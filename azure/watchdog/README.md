@@ -47,7 +47,7 @@ func azure functionapp publish $APP                     # aus diesem Verzeichnis
 
 # App-Einstellungen (SIG_RULE_NAME aus der Gateway-UI kopieren)
 az functionapp config appsettings set -n $APP -g $RG --settings \
-   GATEWAY_HEALTH_URL="https://sig.example.com/health" \
+   GATEWAY_HEALTH_URL="https://gateway.contoso.com/health" \
    EXO_ORGANIZATION="contoso.onmicrosoft.com" \
    SIG_RULE_NAME="Route via EXO Signature Gateway (Signatur)" \
    FAIL_THRESHOLD=3 \
@@ -116,7 +116,7 @@ direkt per `New-ManagementRoleAssignment -App`, das erledigt Schritt 3).
 ## Konfiguration
 | App-Einstellung | Zweck |
 |---|---|
-| `GATEWAY_HEALTH_URL` | z.B. `https://sig.example.com/health` |
+| `GATEWAY_HEALTH_URL` | z.B. `https://gateway.contoso.com/health` |
 | `WATCHDOG_TOKEN` | Klartext-Token; das Gateway prüft dessen PBKDF2-Hash (`/api/watchdog/token/rotate` erzeugt ihn einmalig) |
 | `EXO_ORGANIZATION` | z.B. `contoso.onmicrosoft.com` |
 | `SIG_RULE_NAME` | Name der Signatur-Regel, z.B. `Route via EXO Signature Gateway (Signatur)` (aus der Gateway-UI kopieren: Erweitert → Bypass-Wächter) |

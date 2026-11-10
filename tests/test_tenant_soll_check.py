@@ -16,11 +16,11 @@ _spec.loader.exec_module(tsc)
 
 INPUTS = {
     "gateway_name": "EXO Signature Gateway",
-    "public_hostname": "sig.example.com",
+    "public_hostname": "gateway.contoso.com",
     "tenant_domain": "contoso.onmicrosoft.com",
     "reinject_mode": "smtp",
     "loop_header": "X-Sig-Applied",
-    "tenant_id": "000000c1-0000-4000-8000-000000000001",
+    "tenant_id": "00000000-0000-4000-8000-000000000001",
 }
 MUSTER = tsc.muster_fuer(INPUTS["tenant_id"])
 
@@ -51,12 +51,12 @@ def gut() -> dict:
         ],
         "outbound_connectoren": [
             {"Name": "EXO Signature Gateway - Outbound", "ConnectorType": "OnPremises", "Enabled": True,
-             "IsValidated": True, "UseMXRecord": False, "SmartHosts": ["sig.example.com"],
-             "TlsSettings": "DomainValidation", "TlsDomain": "sig.example.com", "IsTransportRuleScoped": True},
+             "IsValidated": True, "UseMXRecord": False, "SmartHosts": ["gateway.contoso.com"],
+             "TlsSettings": "DomainValidation", "TlsDomain": "gateway.contoso.com", "IsTransportRuleScoped": True},
         ],
         "inbound_connectoren": [
             {"Name": "EXO Signature Gateway - Inbound", "ConnectorType": "OnPremises", "Enabled": True,
-             "SenderDomains": ["smtp:*;1"], "RequireTls": True, "TlsSenderCertificateName": "sig.example.com"},
+             "SenderDomains": ["smtp:*;1"], "RequireTls": True, "TlsSenderCertificateName": "gateway.contoso.com"},
         ],
         "verteilerlisten": [
             {"Name": "EXO Signature Gateway - Enabled Mailboxes", "Alias": "EXOSignatureGateway-EnabledMailboxes",

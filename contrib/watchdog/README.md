@@ -73,7 +73,7 @@ SP-Objekt-ID der Zertifikats-App.
 ## Konfiguration (`/etc/exo-watchdog/watchdog.env`)
 | Variable | Zweck |
 |---|---|
-| `GATEWAY_HEALTH_URL` | z.B. `https://sig.example.com/health` |
+| `GATEWAY_HEALTH_URL` | z.B. `https://gateway.contoso.com/health` |
 | `WATCHDOG_TOKEN` | Klartext-Token; das Gateway prüft dessen PBKDF2-Hash (`/api/watchdog/token/rotate`) |
 | `EXO_ORGANIZATION` | z.B. `contoso.onmicrosoft.com` |
 | `WATCHDOG_APP_ID` | App-ID der Wächter-App |

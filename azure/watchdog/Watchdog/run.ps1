@@ -12,7 +12,7 @@
 # Exchange Administrator. Einrichtung siehe README + setup_watchdog_role.ps1.
 #
 # App-Einstellungen (Function App → Konfiguration):
-#   GATEWAY_HEALTH_URL   z.B. https://sig.example.com/health
+#   GATEWAY_HEALTH_URL   z.B. https://gateway.contoso.com/health
 #   WATCHDOG_TOKEN       Klartext-Token; Gateway prüft dessen PBKDF2-Hash
 #   EXO_ORGANIZATION     z.B. contoso.onmicrosoft.com
 #   SIG_RULE_NAME        z.B. "Route via EXO Signature Gateway"
