@@ -214,10 +214,10 @@ def _m(mid, von, zeit, entwurf=False):
             "from": {"emailAddress": {"address": von}}}
 
 
-# Die Unterhaltung vom 19.10.2026: Anna → Bert → eigene Antwort (signiert).
+# Die Unterhaltung vom 19.10.2026: Anna → Bernd → eigene Antwort (signiert).
 VERLAUF = [
-    _m("<anna@d>", "anna@example.org", "2026-10-19T10:35:00Z"),
-    _m("<bert@d>", "bert@example.org", "2026-10-19T15:50:00Z"),
+    _m("<anna@d>", "anna@kunde.example", "2026-10-19T10:35:00Z"),
+    _m("<bernd@d>", "bernd@kunde.example", "2026-10-19T15:50:00Z"),
     _m("<ich@z>", "alexander@example.com", "2026-10-19T17:55:00Z"),
     _m("<entwurf@z>", "alexander@example.com", "2026-10-19T21:32:00Z", entwurf=True),
 ]
@@ -227,19 +227,19 @@ def test_allen_antworten_auf_die_mail_vor_der_eigenen_antwort():
     """Nicht die jüngste Nachricht der Konversation (die eigene Antwort),
     sondern die des Absenders, dem geantwortet wird."""
     m = graph_client._beantwortete(VERLAUF, "alexander@example.com", "reply",
-                                   ["bert@example.org", "anna@example.org", "clara@example.org"])
-    assert m["internetMessageId"] == "<bert@d>"
+                                   ["bernd@kunde.example", "anna@kunde.example", "clara@kunde.example"])
+    assert m["internetMessageId"] == "<bernd@d>"
 
 
 def test_erster_empfaenger_entscheidet_vor_den_uebrigen():
     m = graph_client._beantwortete(VERLAUF, "alexander@example.com", "reply",
-                                   ["anna@example.org", "bert@example.org"])
+                                   ["anna@kunde.example", "bernd@kunde.example"])
     assert m["internetMessageId"] == "<anna@d>"
 
 
 def test_weiterleitung_nimmt_die_juengste_fremde():
     m = graph_client._beantwortete(VERLAUF, "alexander@example.com", "forward", [])
-    assert m["internetMessageId"] == "<bert@d>"
+    assert m["internetMessageId"] == "<bernd@d>"
 
 
 def test_nur_eigene_nachrichten_nimmt_die_juengste():
@@ -463,34 +463,34 @@ def _mk(mid, von, zeit, an, cc=()):
 
 
 ICH = "alexander@example.com"
-DAAD = [  # wie auf der VM am 19.10.2026
-    _mk("<k@d>", "anna@example.org", "2026-10-19T10:35:00Z", ["clara@example.org", "Alexander@example.com", "bert@example.org"]),
-    _mk("<s@d>", "bert@example.org", "2026-10-19T15:50:00Z", ["anna@example.org", "clara@example.org", "Alexander@example.com"]),
-    _mk("<ich@z>", ICH, "2026-10-19T17:55:00Z", ["bert@example.org"], ["anna@example.org", "clara@example.org"]),
+KUNDE = [  # Verlauf wie im Betrieb beobachtet
+    _mk("<k@d>", "anna@kunde.example", "2026-10-19T10:35:00Z", ["clara@kunde.example", "Alexander@example.com", "bernd@kunde.example"]),
+    _mk("<s@d>", "bernd@kunde.example", "2026-10-19T15:50:00Z", ["anna@kunde.example", "clara@kunde.example", "Alexander@example.com"]),
+    _mk("<ich@z>", ICH, "2026-10-19T17:55:00Z", ["bernd@kunde.example"], ["anna@kunde.example", "clara@kunde.example"]),
 ]
 
 
 def test_cc_trennt_die_eigene_mail_von_einer_juengeren_fremden():
-    """Bert schreibt später nur an mich; ich antworte allen auf MEINE Mail
-    von 17:55 (An Bert, Cc Anna+Clara). Berts jüngere Mail ergäbe
-    An Bert ohne Cc — nur der Cc-Vergleich schliesst sie aus."""
-    verlauf = DAAD + [_mk("<s2@d>", "bert@example.org", "2026-10-19T18:30:00Z", [ICH])]
-    m = graph_client._beantwortete(verlauf, ICH, "reply", ["bert@example.org"],
-                                   ["anna@example.org", "clara@example.org"])
+    """Bernd schreibt später nur an mich; ich antworte allen auf MEINE Mail
+    von 17:55 (An Bernd, Cc Anna+Clara). Bernds jüngere Mail ergäbe
+    An Bernd ohne Cc — nur der Cc-Vergleich schliesst sie aus."""
+    verlauf = KUNDE + [_mk("<s2@d>", "bernd@kunde.example", "2026-10-19T18:30:00Z", [ICH])]
+    m = graph_client._beantwortete(verlauf, ICH, "reply", ["bernd@kunde.example"],
+                                   ["anna@kunde.example", "clara@kunde.example"])
     assert m["internetMessageId"] == "<ich@z>"
 
 
 @pytest.mark.parametrize("an, cc, erwartet", [
-    (["bert@example.org", "anna@example.org", "clara@example.org"], [], "<s@d>"),   # Allen antworten auf Bert
-    (["bert@example.org"], ["anna@example.org", "clara@example.org"], "<ich@z>"),   # Allen antworten auf die eigene
-    (["bert@example.org"], None, "<ich@z>"),          # Cc unbekannt: jüngste passende
-    # „Allen antworten“ auf Anna ergibt dieselben Empfänger wie auf Bert —
+    (["bernd@kunde.example", "anna@kunde.example", "clara@kunde.example"], [], "<s@d>"),   # Allen antworten auf Bernd
+    (["bernd@kunde.example"], ["anna@kunde.example", "clara@kunde.example"], "<ich@z>"),   # Allen antworten auf die eigene
+    (["bernd@kunde.example"], None, "<ich@z>"),          # Cc unbekannt: jüngste passende
+    # „Allen antworten“ auf Anna ergibt dieselben Empfänger wie auf Bernd —
     # nicht unterscheidbar, die jüngere gewinnt (beide ohne eigene Signatur).
-    (["anna@example.org", "clara@example.org", "bert@example.org"], [], "<s@d>"),
+    (["anna@kunde.example", "clara@kunde.example", "bernd@kunde.example"], [], "<s@d>"),
     (["jemand@neu.de"], [], "<s@d>"),                # nichts passt: Rückfall jüngste fremde
 ])
 def test_schaetzung_ueber_an_und_cc(an, cc, erwartet):
-    m = graph_client._beantwortete(DAAD, ICH, "reply", an, cc)
+    m = graph_client._beantwortete(KUNDE, ICH, "reply", an, cc)
     assert m["internetMessageId"] == erwartet
 
 
