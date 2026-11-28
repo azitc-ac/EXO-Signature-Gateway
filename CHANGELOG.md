@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.13.10 — 2026-11-29 — Dokumentation: Stand der Prüfkarten für 1.14.0
+
+`docs/release-test.md` führt für das Release 1.14.0 je Karte Ergebnis und
+Weg (Oberfläche, API oder Skript). Neu ist eine eigene Zeile für die
+Wiederherstellung aus dem Backup auf einer frischen Installation.
+
+**Zu tun:** nichts.
+
 ## v1.13.9 — 2026-11-28 — Wartezeit auch für die Regelprüfung; CSP-Bericht nennt die Datei
 
 **Regelprüfung in der Wartezeit:** Solange die Zugriffsfreigabe eines frisch

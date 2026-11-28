@@ -182,19 +182,22 @@ läuft per Skript. Die Tabelle des Releases nennt je Karte den Weg.
 
 ---
 
-## Release 1.14.0 (Kandidat: v1.13.5, Commit folgt nach grüner CI)
+## Release 1.14.0 (Kandidat `b67e8c5`, v1.13.9)
 
-Vorheriger Kandidat `b7fc5a3` (v1.13.1). Der Wechsel bringt den Fix „wartet
-statt rotem ✗“ (v1.13.5), danach laufen S4 und die Prüfung der Wartezeit im
-Browser erneut.
+Vorherige Kandidaten: `b7fc5a3` (v1.13.1), `7606f7e` (v1.13.6). Die Befunde aus
+den Läufen wurden vor dem Tag behoben (v1.13.5–v1.13.9: „wartet“ statt ✗,
+S/MIME ohne Zertifikat sichtbar, Add-in-Frist ab Aktivierung, Update-Dialog,
+Dateirechte, geplante CSP).
 
 | Karte | Stand | Weg |
 |---|---|---|
-| S1 | Schritt 1 grün (HV1, 28.11.); Schritt 2 nach dem Tag | Weg bei HV1 nachzufragen |
-| S2 | grün für Debian amd64 (HV1, 28.11.); Image unverändert gegenüber 1.12 | Kommandozeile (README) + Oberfläche (HV1) |
-| S3 | grün (Raspi, 28.11.): intern eine Signatur, extern über das Gateway mit DKIM pass; Signaturzahl extern nicht ablesbar (Echo liefert nur Kopfzeilen) | Versand per Graph-Skript (Nutzerversand, keine Gateway-Oberfläche) |
-| S4 | Lauf 1 (b7fc5a3) grün im Protokoll: je Gateway 40 Mails, 49 Eingänge, 49 „processed OK“, 0 Tracebacks, Warteschlange 0; Wiederholung auf dem neuen Kandidaten offen | Versand per Skript; Jobs per Browser (Oberfläche) |
-| F1 | 1a grün (VM gw-test-f1, Raspi soatest1); 1b grün; 2 läuft; 3–4 offen | 1a Oberfläche (Browser), 1b API, 3 Oberfläche |
-| F2 | Schritt 1 grün (HV1, 28.11.); Schritte 2–4 offen | Oberfläche (HV1) |
-| F3 | grün (VM, 28.11., kostenlose Bestellung; bezahlte nicht geprüft) | Oberfläche (von Hand) |
-| F4 | grün über das Relay (IONOS); Weg der Gateway-Oberfläche nicht separat | Oberfläche des Relays |
+| S1 | Schritt 1 grün (HV1, 28.11., 1.12.155 → 1.13.6 per Knopf); Schritt 2 nach dem Tag | Oberfläche (HV1) |
+| S2 amd64 | grün (HV1, 28.11.) | README + Oberfläche (HV1) |
+| S2 arm64 | grün (Raspi, 28.11., 38f9910): TLS per PFX-Import auf der Erstkonfiguration, Kennwort gesetzt, Kanal Stabil, Schalter aus, 0 Fehler | README + Oberfläche (Browser) |
+| Restore | grün (Raspi, 28.11.): Backup (.gwbak) → frische Installation → Wiederherstellen; settings.json bitgleich, Postfächer, S/MIME-Schlüssel, Containerliste gleich; Testmail signiert und S/MIME-signiert | Oberfläche (Browser) |
+| S3 | grün (Raspi, 28.11.); extern über S4 Lauf 2 belegt | Versand per Graph-Skript |
+| S4 | Lauf 1 (b7fc5a3) und Lauf 2 (7606f7e) grün: je Gateway 40 Mails, 49 Eingänge = 49 verarbeitet, 0 Tracebacks, Warteschlange 0; Originale 22/22 genau eine Signatur, S/MIME-Absender vollständig signiert; extern Stichprobe 15 Originale je eine Signatur | Versand per Skript; Jobs per Browser |
+| F1 | grün (Raspi, soatest1, 1a–4); ✗-Fix an neuem Postfach (VM) belegt: Ablage unter GUID, „⏳ Wartet“ | 1a/3 Oberfläche (Browser), 1b API |
+| F2 | Schritt 1 grün; Schritte 2–4 auf gw-test laut HV1 durchlaufen (Abgleich, Kopie per Oberfläche gelöscht) | Oberfläche (HV1) |
+| F3 | kostenlos grün (VM, 28.11.); bezahlt nicht prüfbar — kein bezahltes Angebot eingerichtet (Certum nur Vorschau) | Oberfläche |
+| F4 | grün über das Relay (IONOS); Gateway-Oberfläche nicht prüfbar — kein DNS-Provider-Zugang im Gateway hinterlegt | Oberfläche des Relays |
