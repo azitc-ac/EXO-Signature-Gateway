@@ -5,6 +5,19 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.13.2 — 2026-11-28 — Dokumentation: Prüfkarten für Stabil-Releases
+
+Neu ist `docs/release-test.md`, der Katalog der Prüfungen vor einem
+Stabil-Release. Stammkarten laufen bei jedem Release (Update vom letzten
+Release per Knopf, frische Installation, Signatur-Durchlauf, Betrieb ohne
+Fehler). Funktionskarten gehören zu einzelnen Funktionen und laufen, wenn sich
+diese seit dem letzten Stabil-Release geändert haben; jede Karte nennt
+Ausgangslage, Schritte, Erwartung, Beleg und die automatischen Tests, die
+schon greifen. Stabil-Releases heißen künftig immer `1.Y.0`; getaggt wird
+erst, wenn alle Karten des Releases grün sind.
+
+**Zu tun:** nichts.
+
 ## v1.13.1 — 2026-11-28 — Keine Startwarnung mehr zu Fassungsständen der Add-ins und Teams-Apps
 
 Beim Start meldete das Gateway „Nicht deklarierte Einstellungen in
