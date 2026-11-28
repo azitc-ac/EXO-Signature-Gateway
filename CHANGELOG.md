@@ -5,6 +5,22 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.13.1 — 2026-11-28 — Keine Startwarnung mehr zu Fassungsständen der Add-ins und Teams-Apps
+
+Beim Start meldete das Gateway „Nicht deklarierte Einstellungen in
+settings.json: _ADDIN_KATALOG, _ADDIN_MANIFEST_LOKAL_STAND, _TEAMS_KATALOG“.
+Die drei Schlüssel sind Laufzeitzustand, den das Gateway selbst schreibt
+(Fassung der Add-ins und Teams-Apps im Katalog, Fassung des Manifests für
+Exchange lokal), standen aber nicht in der Liste der internen Einstellungen.
+Die Warnung erschien auf jeder Installation, die einen dieser Stände einmal
+gespeichert hatte, auch nach dem Update von v1.12.155. An der Funktion
+änderte das nichts; die Werte blieben erhalten.
+
+Ein Test sucht jetzt im gesamten Anwendungscode nach Schlüsseln dieser Form
+und verlangt für jeden einen Eintrag als interne oder entfernte Einstellung.
+
+**Zu tun:** nichts.
+
 ## v1.13.0 — 2026-11-28 — Zusammenfassung seit v1.12.155: Stufe „Aktiviert“, EXO-Ausfallschutz (Vorschau), Let's Encrypt per DNS-Provider, DMARC-Einzelheiten
 
 v1.13.0 fasst die Entwicklung seit dem Release v1.12.155 zusammen. Inhaltlich
