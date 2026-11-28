@@ -14,6 +14,9 @@
               border-radius:8px; margin-left:5px; vertical-align:middle; cursor:help }
   .mb-marke[data-marke="wartet"] { background:#e0f2fe; color:#0369a1 }
   [data-theme="dark"] .mb-marke[data-marke="wartet"] { background:#0a1827; color:#7dd3fc }
+  /* 'fehler' = S/MIME eingeschaltet, aber kein Zertifikat: Post geht unsigniert. */
+  .mb-marke[data-marke="fehler"] { background:#fef2f2; color:#991b1b }
+  [data-theme="dark"] .mb-marke[data-marke="fehler"] { background:#1f0a0a; color:#fca5a5 }
   /* Standards und Richtlinien: auf dem Telefon die erklärende Spalte weglassen
      (sie brach Wort für Wort um) und die Auswahlfelder auf die Zellbreite nehmen. */
   @media (max-width: 600px) {
@@ -1421,9 +1424,9 @@ var _CHECK_LABELS = {
 // Zustände aus health_check._make_result — jeder muss hier stehen
 // (tests/test_postfachstatus_anzeige.py). Bis v1.9.174 stand hier „warning“,
 // geliefert wird aber „warn“: Warnungen erschienen grau mit „?“.
-var _STATUS_FARBE = {ok:'#15803d', info:'#0369a1', warn:'#d97706', fixed:'#d97706', error:'#dc2626', skip:'#94a3b8'};
-var _STATUS_ZEICHEN = {ok:'●', info:'ℹ', warn:'⚠', fixed:'⚠', error:'✗', skip:'–'};
-var _STATUS_TEXT = {ok:'● OK', info:'ℹ Hinweis', warn:'⚠ Warnung', fixed:'⚠ Behoben', error:'✗ Fehler', skip:'– entfällt'};
+var _STATUS_FARBE = {ok:'#15803d', info:'#0369a1', warn:'#d97706', fixed:'#d97706', error:'#dc2626', skip:'#94a3b8', wartet:'#0369a1'};
+var _STATUS_ZEICHEN = {ok:'●', info:'ℹ', warn:'⚠', fixed:'⚠', error:'✗', skip:'–', wartet:'⏳'};
+var _STATUS_TEXT = {ok:'● OK', info:'ℹ Hinweis', warn:'⚠ Warnung', fixed:'⚠ Behoben', error:'✗ Fehler', skip:'– entfällt', wartet:'⏳ Wartet'};
 
 function _healthBadge(mb) {
   if (!mb.health_overall) return '<span style="color:#bbb;font-size:16px" title="Noch nicht geprüft">–</span>';
@@ -1533,6 +1536,7 @@ function renderMailboxTable(mailboxes) {
   var HYBRID_SMIME_OHNE_EWS = 'Zertifikat nur über „Importieren“ (S/MIME-Seite) — für den Bezug '
     + 'über eine Zertifizierungsstelle fehlt die Anbindung an Exchange lokal';
   var REGEL_WARTET_TIPP = 'Exchange übernimmt neue Mitglieder der Verteilerliste mit Verzögerung — meist schneller, verlassen kann man sich darauf nicht';
+  var SMIME_OHNE_ZERT_TIPP = 'S/MIME ist eingeschaltet, aber für dieses Postfach liegt kein gültiges Zertifikat vor — ausgehende Post geht unsigniert hinaus. Unter S/MIME ein Zertifikat bestellen oder importieren.';
   var BEREIT_TIPP = 'Exchange hat das Postfach noch nicht erfasst (Transportregel bis zu ~3 h, Zugriffsfreigabe ebenfalls verzögert). '
     + 'Das Gateway prüft alle 20 Minuten mit einer Prüfmail; kommt sie an, lassen sich Signatur und S/MIME einschalten.';
   var AUSFALL_TIPP = 'S/MIME wirkt bereits. Nur der Ausfallschutz (Post wartet, wenn das Gateway ausfällt) greift erst, '
@@ -1561,6 +1565,10 @@ function renderMailboxTable(mailboxes) {
     if (mb.verarbeiten && !mb.bereit) badge += '<span class="mb-marke" data-marke="wartet" title="' + BEREIT_TIPP + '">wartet auf Exchange</span>';
     else if (mb.ausfallschutz_wartet) badge += '<span class="mb-marke" data-marke="wartet" title="' + AUSFALL_TIPP + '">Ausfallschutz wirkt in bis zu 3 h</span>';
     else if (mb.regel_wartet) badge += '<span class="mb-marke" data-marke="wartet" title="' + REGEL_WARTET_TIPP + '">wirkt in bis zu 3 h</span>';
+    // S/MIME eingeschaltet, aber kein Zertifikat (Gesundheit smime_cert = error):
+    // Das Gateway schickt dann unsigniert — sichtbar machen, nicht nur im Protokoll.
+    var _zert = (mb.health_checks || {}).smime_cert;
+    if (mb.smime && _zert && _zert.status === 'error') badge += '<span class="mb-marke" data-marke="fehler" title="' + SMIME_OHNE_ZERT_TIPP + '">S/MIME ohne Zertifikat</span>';
     tdEmail.innerHTML = '<strong>' + mb.email + '</strong>' + badge +
       (mb.name && mb.name !== mb.email ? '<br><span style="color:#888;font-size:11px">' + mb.name + '</span>' : '') +
       (isResource ? '<br><span style="color:#94a3b8;font-size:10px">zählt nicht zur Lizenz</span>' : '');

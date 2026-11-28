@@ -21,6 +21,7 @@ from pathlib import Path
 import re
 
 import config
+import secure_io
 
 log = logging.getLogger(__name__)
 
@@ -95,8 +96,8 @@ def _ende_merken(email: str, art: str, text: str) -> None:
     try:
         pfad = _ende_pfad(email)
         pfad.parent.mkdir(parents=True, exist_ok=True)
-        pfad.write_text(json.dumps({"art": art, "text": text,
-                                    "am": datetime.now(timezone.utc).isoformat()}))
+        secure_io.write_secret_json(pfad, {"art": art, "text": text,
+                                           "am": datetime.now(timezone.utc).isoformat()})
     except OSError as exc:
         log.warning("hub_orders: Ende für %s nicht gemerkt: %s", email, exc)
 
@@ -133,18 +134,19 @@ def save_pending(order_id: str, email: str, provider: str,
     DigiCert direkt statt den Hub)."""
     _init()
     key_path = _DIR / f"{order_id}.key"
-    key_path.write_bytes(key_pem)
-    os.chmod(key_path, 0o600)
+    # 600 schon beim Entstehen (secure_io): write_bytes + chmod danach ließ den
+    # Schlüssel kurz mit den Rechten der umask liegen.
+    secure_io.write_secret_bytes(key_path, key_pem)
     # Neue Bestellung: ein gemerktes Ende („abgelehnt …“) ist überholt.
     _ende_vergessen(email)
-    (_DIR / f"{order_id}.json").write_text(json.dumps({
+    secure_io.write_secret_json(_DIR / f"{order_id}.json", {
         "order_id": order_id,
         "email": email,
         "provider": provider,
         "price_cents": price_cents,
         "source": source,
         "created": datetime.now(timezone.utc).isoformat(),
-    }))
+    })
     log.info("hub_orders: pending order %s gespeichert (%s via %s, source=%s)",
              order_id, email, provider, source)
 
@@ -555,7 +557,7 @@ def _merken(order_id: str, **felder) -> None:
     try:
         daten = json.loads(pfad.read_text())
         daten.update(felder)
-        pfad.write_text(json.dumps(daten))
+        secure_io.write_secret_json(pfad, daten)
     except Exception as exc:
         log.warning("hub_orders: Merkposten für %s nicht geschrieben: %s", order_id, exc)
 
@@ -566,7 +568,7 @@ def _merken_bestaetigt(order_id: str) -> None:
     try:
         daten = json.loads(pfad.read_text())
         daten["bestaetigt_am"] = datetime.now(timezone.utc).isoformat()
-        pfad.write_text(json.dumps(daten))
+        secure_io.write_secret_json(pfad, daten)
     except Exception as exc:
         log.warning("hub_orders: Merkposten für %s nicht geschrieben: %s", order_id, exc)
 
@@ -615,8 +617,9 @@ async def abbrechen(order_id: str, actor: str = "") -> dict:
             meldung = "Bestellung storniert." + (f" Erstattet: {betrag / 100:.2f} €." if betrag else "")
         elif res.get("nachholen"):
             _nachhol_pfad(order_id).parent.mkdir(parents=True, exist_ok=True)
-            _nachhol_pfad(order_id).write_text(json.dumps(
-                {"order_id": order_id, "email": email, "am": datetime.now(timezone.utc).isoformat()}))
+            secure_io.write_secret_json(
+                _nachhol_pfad(order_id),
+                {"order_id": order_id, "email": email, "am": datetime.now(timezone.utc).isoformat()})
             meldung = ("Bestellung hier abgebrochen. Der Betreiber-Hub war nicht erreichbar ("
                        + str(res.get("error", ""))[:120] + "); der Storno dort wird nachgeholt.")
         else:

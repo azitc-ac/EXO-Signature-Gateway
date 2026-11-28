@@ -482,6 +482,29 @@ def _geteilt_eigene_signatur(block: str, vorlagen: dict, cfg: dict, absender: st
             return True
     return False
 
+
+# ── S/MIME eingeschaltet, aber unsigniert: gedrosselte Warnung ─────────────
+_SMIME_UNSIGNIERT_PAUSE_S = 3600
+_smime_unsigniert_zuletzt: dict[str, float] = {}
+
+
+def smime_unsigniert_melden(absender: str) -> bool:
+    """WARNING „S/MIME eingeschaltet, Post unsigniert“ — höchstens einmal je
+    Absender und Stunde, damit ein Postfach ohne Zertifikat das Protokoll nicht
+    flutet. True = gemeldet."""
+    import time as _t
+    a = (absender or "").strip().lower()
+    jetzt = _t.monotonic()
+    vorher = _smime_unsigniert_zuletzt.get(a)
+    if vorher is not None and jetzt - vorher < _SMIME_UNSIGNIERT_PAUSE_S:
+        return False
+    _smime_unsigniert_zuletzt[a] = jetzt
+    log.warning("S/MIME ist für %s eingeschaltet, aber Signieren war nicht möglich "
+                "(kein Zertifikat oder Schlüssel) — Post geht unsigniert hinaus. "
+                "Postfächer → S/MIME prüfen. (Nächste Meldung frühestens in 1 h.)", a)
+    return True
+
+
 class SignatureHandler:
     async def handle_PROXY(self, server, session, envelope, proxy_data):
         """PROXY-Vorspann einer eingetragenen Firewall (smtp_proxy.py).
@@ -1772,6 +1795,12 @@ class SignatureHandler:
                     log.warning("S/MIME: %s schreibt im Auftrag von %s, S/MIME ist für %s "
                                 "eingeschaltet, aber kein Zertifikat vorhanden — unsigniert",
                                 _bearbeiter, _sig_absender, _sig_absender)
+                elif _sender_cfg.get("smime"):
+                    # S/MIME am Postfach eingeschaltet, Signieren gescheitert (kein
+                    # Zertifikat/Schlüssel): Die Post geht unsigniert hinaus. Bis
+                    # v1.13.5 stand das nur auf DEBUG — wer S/MIME eingeschaltet hat,
+                    # merkte es nicht (Lasttest 28.11.2026: 0 von 11 signiert).
+                    smime_unsigniert_melden(_sig_absender)
             log.debug("S/MIME signing: signed=%s for %s", _smime_signed, sender)
 
             # ── S/MIME encryption (#enc# in subject) ─────────────────────────

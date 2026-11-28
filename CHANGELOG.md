@@ -5,6 +5,47 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.13.5 — 2026-11-28 — Postfächer: „wartet“ statt ✗, S/MIME ohne Zertifikat sichtbar, Rechte der Bestelldateien
+
+Nach dem Aktivieren eines Postfachs zeigte die Gesundheitsspalte bis zu rund
+zwei Stunden ein rotes ✗, obwohl nichts kaputt war. Drei Ursachen fielen
+zusammen:
+
+- **Postfach „nicht in EXO gefunden“:** Die Postfachliste wird eine Stunde
+  zwischengespeichert. Ein eben angelegtes Postfach fehlte darin. Das
+  Speichern legte es deshalb unter seiner E-Mail-Adresse statt der
+  ExchangeGuid ab, und die Prüfung meldete es als nicht vorhanden. Jetzt löst
+  eine unbekannte Adresse beim Speichern und in der Prüfung einen frischen
+  Abruf aus (höchstens alle 10 Minuten).
+- **Graph 403 in der Wartezeit:** Die Zugriffsfreigabe für neu aktivierte
+  Postfächer wirkt in Exchange verzögert, gemessen rund 1½ bis 2 Stunden.
+  Solange ein Postfach „wartet auf Exchange“ (aktiviert, Regelprobe noch
+  nicht angekommen, höchstens drei Stunden), führen die Prüfungen
+  „Graph-Zugriff“ und „Abwesenheit“ den 403 jetzt als **⏳ Wartet**. Nach
+  Ablauf der drei Stunden bleibt ein 403 ein Fehler.
+- **Irreführender Rat bei der Abwesenheit:** Bei einem 403 der
+  Zugriffsrichtlinie empfahl die Prüfung, die Berechtigung
+  MailboxSettings.ReadWrite zu prüfen. Sie nennt jetzt die verzögerte
+  Freigabe bzw. RBAC for Applications. Der Rat zur Berechtigung bleibt für
+  den Fall, dass wirklich die Zustimmung fehlt.
+
+**S/MIME eingeschaltet, aber kein Zertifikat:** Das Gateway schickte die
+Post dann unsigniert. Das Protokoll vermerkte das nur auf DEBUG, ein
+Betreiber merkte also nicht, dass seine Post ohne S/MIME-Signatur hinausging.
+Jetzt erscheint eine WARNING (je Absender höchstens einmal pro Stunde), und
+die Postfachzeile trägt die Marke **S/MIME ohne Zertifikat**, solange die
+Prüfung kein Zertifikat findet.
+
+**Rechte der Bestelldateien:** Die Metadaten einer Zertifikatsbestellung
+(`data/hub_orders/*.json`, mit E-Mail-Adresse) entstanden mit den Rechten der
+umask, meist 644. Der private Schlüssel der Bestellung lag zwischen Schreiben
+und `chmod` kurz ebenso. Der Ordner selbst ist 700, von außen war also nichts
+lesbar. Jetzt entstehen alle Bestelldateien atomar mit 600. Bestehende
+Metadateien behalten ihre Rechte, bis sie neu geschrieben werden. Sie
+enthalten kein Geheimnis.
+
+**Zu tun:** nichts.
+
 ## v1.13.4 — 2026-11-28 — Rückbau-Vorschau: Datenverzeichnis und fehlende Anbindung
 
 `app/rueckbau.py` nimmt das Datenverzeichnis jetzt aus `config.DATA_DIR`

@@ -21,6 +21,13 @@ Jede Karte nennt: **Ausgangslage**, **Schritte**, **Erwartung** je Schritt,
 **Beleg** (was festgehalten wird) und **Automatisch** (was CI-Tests schon
 prüfen).
 
+**Weg: Oberfläche.** Was ein Betreiber in der Oberfläche tut, wird auch über
+die Oberfläche geprüft: im Browser, mit echten Klicks und dem, was die Seite
+zeigt (Browser-Test oder von Hand, Screenshot als Beleg). Ein Aufruf der API
+oder ein Skript ist höchstens eine Zusatzprüfung, etwa für die Sperre auf dem
+Server. Nur was keine Oberfläche hat (Mailversand der Nutzer, Mailfluss),
+läuft per Skript. Die Tabelle des Releases nennt je Karte den Weg.
+
 ---
 
 ## Stammkarten
@@ -69,14 +76,30 @@ prüfen).
   in *Gesendete Elemente*.
 - **Beleg:** Kopfzeilen beider Empfänger, Protokollzeile.
 
-### S4 — Betrieb ohne Fehler
+### S4 — Last ohne Fehler
 
-- **Ausgangslage:** Kandidat auf VM und Raspi.
-- **Schritte:** mindestens 2 Tage laufen lassen, dann Protokoll auswerten.
-- **Erwartung:** 0 Tracebacks, 0 Rückgabefehler, Warteschlange 0; jede WARNING-
-  und ERROR-Art einzeln eingeordnet (bekannt / neu).
-- **Beleg:** Zählung je Art mit Zeitraum und Anzahl verarbeiteter Mails
-  (Bezugsgröße; bei wenig Verkehr ausdrücklich sagen).
+- **Ausgangslage:** Kandidat auf VM und Raspi, je zwei Testpostfächer mit
+  Signatur (mindestens eines mit S/MIME), eine Test-Verteilerliste, eine
+  Echo-Adresse, die das Original als Anlage zurückschickt.
+- **Schritte:**
+  1. Je Gateway mindestens 40 Mails per Graph `sendMail` als die
+     Testpostfächer (echter Weg Exchange → Regel → Gateway), Takt ~10 s.
+     Mindest-Mix: intern, extern, gemischt intern+extern (Aufteilung durch
+     Exchange), Anhang ~1 MB, an die Verteilerliste, Antworten und
+     Weiterleitungen.
+  2. Seltene Jobs von Hand anstoßen, statt auf den Takt zu warten:
+     Gesundheitsprüfung, Abwesenheit lesen, DMARC-Abruf, Regelprüfung des
+     Wächters, Absender-Postfächer auffrischen, Abnahme; Notbetrieb-Abgleich,
+     wo eingeschaltet. Jobs ohne Endpunkt (Tagesjob: TLS-, SMTP-, S/MIME-
+     und Lizenzprüfung) als „nicht angestoßen“ nennen.
+  3. 30 min Nachlauf, dann auswerten.
+- **Erwartung:** jede Mail genau einmal beim Empfänger, mit genau einer
+  Signatur (intern per Graph gelesen, extern aus dem Original des Echos);
+  0 Tracebacks, 0 Rückgabefehler, Warteschlange 0; jede WARNING- und
+  ERROR-Art einzeln eingeordnet (bekannt / neu).
+- **Beleg:** Zählung je Art mit Zeitraum und Bezugsgröße (Zahl verarbeiteter
+  Mails), Signaturzahl je Empfängerkopie, Inhalt der Warteschlange, Antworten
+  der angestoßenen Jobs.
 
 ---
 
@@ -86,16 +109,23 @@ prüfen).
 
 - **Ausgangslage:** Testpostfach, das in keiner Gateway-Verteilerliste steht.
 - **Schritte:**
-  1. Unter *Postfächer* Haken **Aktiviert** und **Signatur** setzen,
-     speichern.
+  1. a) *Oberfläche:* Unter *Postfächer* Haken **Aktiviert** setzen,
+        speichern; danach versuchen, **Signatur** zu setzen.
+     b) *Server:* dasselbe Postfach mit `sig=true` und `verarbeiten=true`
+        über `POST /api/mailboxes/save` speichern (der Weg von Massenaktion,
+        veralteter Seite und API).
   2. Warten, bis die Regelprobe „greift“ meldet (bis zu ~3 h; der Takt prüft
-     alle 20 min).
-  3. Signatur erneut einschalten, speichern.
+     alle 20 min). Mit eingeschalteter Zugriffsbeschränkung kommen bis zu
+     ~2 h hinzu, in denen Graph das Postfach noch mit 403 [RAOP] ablehnt
+     und die Probe gar nicht sendet (gemessen 28.11.2026, Raspi).
+  3. Signatur in der Oberfläche einschalten, speichern.
   4. Testmail vom Postfach senden.
 - **Erwartung:**
-  1. Antwort nennt das Postfach als *zurückgestellt*; gespeichert ist nur
-     „Aktiviert“, Signatur bleibt aus; Postfach steht in Verteilerliste und
-     Zugriffsfreigabe; Marke „wartet“.
+  1. a) Haken **Signatur** ausgegraut mit Hinweis, Marke „wartet auf
+        Exchange“.
+     b) Antwort nennt das Postfach als *zurückgestellt*; gespeichert ist nur
+        „Aktiviert“, Signatur bleibt aus; Postfach steht in Verteilerliste
+        und Zugriffsfreigabe.
   2. Regelprobe „greift“, Marke verschwindet; nie ein grünes Ampelzeichen,
      solange die Probe nur „wartet“.
   3. Signatur bleibt an (keine Zurückstellung mehr).
@@ -147,15 +177,19 @@ prüfen).
 
 ---
 
-## Release 1.14.0 (Kandidat `b7fc5a3`, v1.13.1)
+## Release 1.14.0 (Kandidat: v1.13.5, Commit folgt nach grüner CI)
 
-| Karte | Stand |
-|---|---|
-| S1 | Schritt 1 grün (HV1, 28.11.); Schritt 2 nach dem Tag |
-| S2 | grün für Debian amd64 (HV1, 28.11.); Image unverändert gegenüber 1.12 |
-| S3 | offen |
-| S4 | läuft (VM und Raspi seit 28.11.) |
-| F1 | läuft (Raspi, Testpostfach seit 28.11. 17:54 UTC) |
-| F2 | Schritt 1 grün (HV1, 28.11.); Schritte 2–4 offen |
-| F3 | grün (VM, 28.11., kostenlose Bestellung; bezahlte nicht geprüft) |
-| F4 | grün über das Relay (IONOS); Weg der Gateway-Oberfläche nicht separat |
+Vorheriger Kandidat `b7fc5a3` (v1.13.1). Der Wechsel bringt den Fix „wartet
+statt rotem ✗“ (v1.13.5), danach laufen S4 und die Prüfung der Wartezeit im
+Browser erneut.
+
+| Karte | Stand | Weg |
+|---|---|---|
+| S1 | Schritt 1 grün (HV1, 28.11.); Schritt 2 nach dem Tag | Weg bei HV1 nachzufragen |
+| S2 | grün für Debian amd64 (HV1, 28.11.); Image unverändert gegenüber 1.12 | Kommandozeile (README) + Oberfläche (HV1) |
+| S3 | grün (Raspi, 28.11.): intern eine Signatur, extern über das Gateway mit DKIM pass; Signaturzahl extern nicht ablesbar (Echo liefert nur Kopfzeilen) | Versand per Graph-Skript (Nutzerversand, keine Gateway-Oberfläche) |
+| S4 | Lauf 1 (b7fc5a3) grün im Protokoll: je Gateway 40 Mails, 49 Eingänge, 49 „processed OK“, 0 Tracebacks, Warteschlange 0; Wiederholung auf dem neuen Kandidaten offen | Versand per Skript; Jobs per Browser (Oberfläche) |
+| F1 | 1a grün (VM gw-test-f1, Raspi soatest1); 1b grün; 2 läuft; 3–4 offen | 1a Oberfläche (Browser), 1b API, 3 Oberfläche |
+| F2 | Schritt 1 grün (HV1, 28.11.); Schritte 2–4 offen | Oberfläche (HV1) |
+| F3 | grün (VM, 28.11., kostenlose Bestellung; bezahlte nicht geprüft) | Oberfläche (von Hand) |
+| F4 | grün über das Relay (IONOS); Weg der Gateway-Oberfläche nicht separat | Oberfläche des Relays |
