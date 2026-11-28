@@ -5,6 +5,19 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.13.8 — 2026-11-28 — Geplante CSP: Office.js auf den Add-in-Seiten
+
+Die Content-Security-Policy ist weiterhin nur berichtend. Auf den Seiten,
+die in Outlook und Teams laufen (Add-in, Self-Service), erlaubt sie jetzt
+die Quellen, die Office.js braucht: appsforoffice.microsoft.com,
+ajax.aspnetcdn.com und res.cdn.office.net (Skripte, bei res.cdn.office.net
+auch Verbindungen), dazu `eval`. Diese Quellen standen bisher als Verstöße im
+CSP-Bericht der Abnahme. Würde die Richtlinie später durchgesetzt, hätten sie
+die Add-ins gebrochen. Auf allen anderen Seiten bleibt die Richtlinie
+unverändert streng.
+
+**Zu tun:** nichts.
+
 ## v1.13.7 — 2026-11-28 — Update-Dialog nach Neuladen, Rechte von Fallnetz und Self-Service-Tokens
 
 **Update-Dialog nach dem Neuladen:** Wer die Seite *Update & Backup* nach

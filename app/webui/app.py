@@ -253,17 +253,37 @@ async def _sicherheits_header(request: Request, call_next):
     # CSP zunächst nur berichtend (die Oberfläche nutzt viele Inline-Styles/-Skripte):
     # bricht nichts, dokumentiert die Zielrichtung, schränkt object-/base-uri und die
     # zulässigen Rahmen-Eltern (Office fürs Add-in) bereits ein.
-    response.headers.setdefault(
-        "Content-Security-Policy-Report-Only",
-        "default-src 'self'; script-src 'self' 'unsafe-inline'; "
-        "style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
-        "object-src 'none'; base-uri 'self'; "
-        # Microsoft-365-Hosts (Outlook, Teams-Reiter) — Liste in hilfen.M365_RAHMEN:
-        + frame_ancestors() + "; "
-        # Ohne Berichtsadresse meldet der Browser nichts — „keine Berichte"
-        # war dann keine Aussage (csp_berichte.py).
-        "report-uri /api/csp-bericht")
+    response.headers.setdefault("Content-Security-Policy-Report-Only",
+                                geplante_csp(request.url.path))
     return response
+
+
+# Office.js lädt sich und seine Teile von diesen Hosts und nutzt eval — nur auf
+# den Seiten, die in Outlook/Teams laufen (Add-in, /self). Gemessen im
+# CSP-Bericht der VM (11.–27.11.2026): script-src-elem appsforoffice.microsoft.com,
+# ajax.aspnetcdn.com, res.cdn.office.net; connect-src res.cdn.office.net;
+# script-src eval. Ohne diese Quellen würde die Richtlinie beim Durchsetzen die
+# Add-ins brechen; bis dahin füllten sie nur den Bericht.
+OFFICE_SKRIPT_QUELLEN = ("https://appsforoffice.microsoft.com", "https://ajax.aspnetcdn.com",
+                         "https://res.cdn.office.net")
+OFFICE_VERBINDUNG_QUELLEN = ("https://res.cdn.office.net",)
+
+
+def geplante_csp(pfad: str) -> str:
+    """Die (noch berichtende) Content-Security-Policy für einen Pfad."""
+    skript = "script-src 'self' 'unsafe-inline'"
+    verbindung = ""
+    if _rahmen_erlaubt(pfad):
+        skript += " 'unsafe-eval' " + " ".join(OFFICE_SKRIPT_QUELLEN)
+        verbindung = "connect-src 'self' " + " ".join(OFFICE_VERBINDUNG_QUELLEN) + "; "
+    return ("default-src 'self'; " + skript + "; " + verbindung
+            + "style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+            "object-src 'none'; base-uri 'self'; "
+            # Microsoft-365-Hosts (Outlook, Teams-Reiter) — Liste in hilfen.M365_RAHMEN:
+            + frame_ancestors() + "; "
+            # Ohne Berichtsadresse meldet der Browser nichts — „keine Berichte"
+            # war dann keine Aussage (csp_berichte.py).
+            "report-uri /api/csp-bericht")
 
 
 @app.post("/api/csp-bericht")
