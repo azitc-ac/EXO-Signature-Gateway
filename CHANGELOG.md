@@ -5,6 +5,19 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.13.6 — 2026-11-28 — Add-ins: Frist für neu aktivierte Postfächer
+
+Ein eben aktiviertes Postfach galt in Postfachprüfung und Abnahme sofort als
+„seit über 72 Stunden ohne neue Fassung des Add-ins“, mit der Aufforderung,
+die Zuweisung im Admin Center zu prüfen. Die 72 Stunden zählten ab dem
+Zeitpunkt, an dem die Fassung das erste andere Postfach erreicht hatte. Das
+neue Postfach bekommt die an „Jeder“ zugewiesenen Add-ins aber erst nach
+Stunden. Die Frist läuft jetzt je Postfach frühestens ab seiner Aktivierung
+im Gateway. Für Postfächer, die schon vorher aktiv waren, bleibt alles wie
+bisher.
+
+**Zu tun:** nichts.
+
 ## v1.13.5 — 2026-11-28 — Postfächer: „wartet“ statt ✗, S/MIME ohne Zertifikat sichtbar, Rechte der Bestelldateien
 
 Nach dem Aktivieren eines Postfachs zeigte die Gesundheitsspalte bis zu rund

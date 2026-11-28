@@ -132,8 +132,15 @@ def im_katalog_aktuell(art: str, soll: str) -> bool | None:
     return ist_aktuell(k.get("version") or "", soll)
 
 
-def einordnen(art: str, soll: str, ist: str, jetzt: datetime | None = None) -> str:
-    """Lage EINES Postfachs (siehe Modulkopf)."""
+def einordnen(art: str, soll: str, ist: str, jetzt: datetime | None = None,
+              seit: datetime | None = None) -> str:
+    """Lage EINES Postfachs (siehe Modulkopf).
+
+    `seit`: seit wann das Postfach im Gateway aktiviert ist (aktiviert_seit).
+    Die 72-h-Frist läuft frühestens ab dann. Ein eben angelegtes Postfach
+    bekommt das Add-in (an „Jeder“ zugewiesen) erst nach Stunden; bis v1.13.5
+    galt es sofort als „seit über 72 Stunden nicht ausgeliefert“, weil die
+    Frist ab dem ersten Postfach mit der neuen Fassung zählte (28.11.2026)."""
     if ist_aktuell(ist, soll):
         return AKTUELL
     # Katalog alt: wie ohne Katalog (kein Postfach kann neuer sein als er).
@@ -144,6 +151,8 @@ def einordnen(art: str, soll: str, ist: str, jetzt: datetime | None = None) -> s
         beginn = min(b for b in (beginn, k_beginn) if b) if (beginn or k_beginn) else None
     if beginn is None:
         return NICHT_INSTALLIERT if not (ist or "").strip() else AKTUALISIEREN
+    if seit is not None and seit > beginn:
+        beginn = seit
     if (jetzt or _jetzt()) - beginn < FENSTER:
         return NICHT_INSTALLIERT if not (ist or "").strip() else VERTEILUNG
     return ZUWEISUNG

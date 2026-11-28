@@ -479,7 +479,7 @@ def _addins_geteilt(addins: dict[str, dict]) -> dict[str, dict]:
 _NICHT_GEFUNDEN = re.compile(r"couldn'?t be found|could not be found|wurde nicht gefunden", re.I)
 
 
-def _check_addins(installiert: dict | None) -> dict[str, dict]:
+def _check_addins(installiert: dict | None, seit=None) -> dict[str, dict]:
     """Fassung der Outlook-Add-ins, die Exchange dem Postfach ausgeliefert hat,
     gegen die Fassung, die das Gateway ausliefert — EIN Ergebnis je Add-in
     ({art: result} für jede Art aus `_ADDINS`).
@@ -522,7 +522,7 @@ def _check_addins(installiert: dict | None) -> dict[str, dict]:
         # Handlungsanweisung.
         import addin_verteilung as av
         av.gesehen(art, a["version"], ist)
-        lage = av.einordnen(art, a["version"], ist)
+        lage = av.einordnen(art, a["version"], ist, seit=seit)
         if lage == av.AKTUELL:
             ergebnis[art] = _make_result("ok", f"{ist} — aktuell")
         elif lage == av.NICHT_INSTALLIERT:
@@ -949,7 +949,9 @@ async def run_checks_for_mailbox(email: str, exo_data: dict | None = None,
                 checks["imap_permission"] = _make_result("skip", "SP nicht gefunden")
         else:
             checks["imap_permission"] = _make_result("skip", "REINJECT_MODE != graph_plus")
-    addins = _check_addins(None if err else data.get("addins"))
+    import verarbeitung
+    addins = _check_addins(None if err else data.get("addins"),
+                           seit=verarbeitung._zeit((cfg or {}).get("aktiviert_seit")))
     if exo_mailboxes.ist_geteilt(email):
         addins = _addins_geteilt(addins)
     checks["addin_verfassen"] = addins["verfassen"]
