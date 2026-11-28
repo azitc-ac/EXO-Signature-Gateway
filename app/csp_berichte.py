@@ -85,6 +85,11 @@ def merken(bericht: dict) -> None:
             log.info("CSP-Verstoß (neu): %s %s auf %s", direktive, quelle, seite)
         e["anzahl"] += 1
         e["zuletzt"] = jetzt
+        # Welche Datei den Verstoß auslöst (bei `eval` die einzige Spur, denn
+        # blocked-uri ist dort nur „eval“). Gemerkt wird die zuletzt gemeldete.
+        datei = _kurz(urlparse(_kurz(r.get("source-file"), 500))._replace(query="", fragment="").geturl(), 160)
+        if datei:
+            e["datei"] = datei
         # Nicht mit 0.0 beginnen: `monotonic()` zählt ab Systemstart und liegt
         # auf einem frisch gestarteten Rechner unter SCHREIB_ABSTAND_S — der
         # erste Bericht wäre dann nur im Speicher gelandet.

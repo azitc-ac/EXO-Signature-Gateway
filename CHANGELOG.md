@@ -5,6 +5,21 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.13.9 — 2026-11-28 — Wartezeit auch für die Regelprüfung; CSP-Bericht nennt die Datei
+
+**Regelprüfung in der Wartezeit:** Solange die Zugriffsfreigabe eines frisch
+aktivierten Postfachs noch nicht wirkt, kann das Gateway die Prüfmail gar
+nicht senden. Die Zeile „Transportregel“ meldete dann „Probe nicht gesendet:
+… 403“ als Warnung, und das Postfach stand auf ⚠. Sie folgt jetzt derselben
+Regel wie Graph-Zugriff und Abwesenheit (v1.13.5) und zeigt **⏳ Wartet**,
+höchstens drei Stunden ab der Aktivierung. Andere Fehler der Prüfmail bleiben
+Warnungen.
+
+**CSP-Bericht:** Bei einem Verstoß speichert die Auswertung jetzt auch die
+auslösende Datei. Für `eval` ist das die einzige Spur, woher es kommt.
+
+**Zu tun:** nichts.
+
 ## v1.13.8 — 2026-11-28 — Geplante CSP: Office.js auf den Add-in-Seiten
 
 Die Content-Security-Policy ist weiterhin nur berichtend. Auf den Seiten,

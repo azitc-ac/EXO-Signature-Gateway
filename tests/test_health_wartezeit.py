@@ -137,3 +137,27 @@ def test_addin_aufrufer_geben_die_aktivierung_mit():
     assert 'av.einordnen(art, a["version"], ist, seit=seit)' in hc
     assert 'seit=verarbeitung._zeit((cfg or {}).get("aktiviert_seit"))' in hc
     assert 'av.einordnen(art, soll, c.get("ist") or "", seit=seit)' in ab
+
+
+# ── Regelprobe kann in der Wartezeit nicht senden (v1.13.9) ─────────────────
+def test_regelprobe_403_in_der_wartezeit_wartet():
+    c = _checks()
+    c["regel_greift"] = health_check._make_result(
+        "warn", 'Probe nicht gesendet: sendMail HTTP 403: {"error":{"code":"ErrorAccessDenied"}}')
+    c = health_check._wartezeit_anwenden(c, _cfg(), None)
+    assert c["regel_greift"]["status"] == "wartet"
+    assert health_check._compute_overall(c) == "wartet"
+
+
+def test_regelprobe_anderer_fehler_bleibt():
+    c = _checks()
+    c["regel_greift"] = health_check._make_result("warn", "Probe nicht gesendet: HTTP 500")
+    c = health_check._wartezeit_anwenden(c, _cfg(), None)
+    assert c["regel_greift"]["status"] == "warn"
+
+
+def test_beide_schreibwege_der_regelprobe_wenden_die_wartezeit_an():
+    hc = (APP / "health_check.py").read_text(encoding="utf-8")
+    rp = (APP / "regel_probe.py").read_text(encoding="utf-8")
+    assert "_wartezeit_anwenden(checks, adr_idx.get(email.lower()), health.get(email))" in hc
+    assert "health_check._wartezeit_anwenden(checks, cfg, eintrag)" in rp

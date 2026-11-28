@@ -264,6 +264,13 @@ async def _sicherheits_header(request: Request, call_next):
 # ajax.aspnetcdn.com, res.cdn.office.net; connect-src res.cdn.office.net;
 # script-src eval. Ohne diese Quellen würde die Richtlinie beim Durchsetzen die
 # Add-ins brechen; bis dahin füllten sie nur den Bericht.
+# 'unsafe-eval' — Beleg und offene Frage: Der Bericht zeigt eval auf
+# /addin/compose (5×), /addin/verfassen/laufzeit.html (5×), /addin/auth-complete
+# (1×) und /self (5×), jeweils aus Outlook heraus. Im normalen Browser (ohne
+# Office-Host) löst keine dieser Seiten eval aus (28.11.2026 gemessen). Welche
+# Datei es ist, nannte der Bericht bis v1.13.9 nicht; seither speichert
+# csp_berichte `source-file` als „datei“. Bevor die Richtlinie je durchgesetzt
+# wird: dort nachsehen und 'unsafe-eval' streichen, wenn es nicht Office.js ist.
 OFFICE_SKRIPT_QUELLEN = ("https://appsforoffice.microsoft.com", "https://ajax.aspnetcdn.com",
                          "https://res.cdn.office.net")
 OFFICE_VERBINDUNG_QUELLEN = ("https://res.cdn.office.net",)

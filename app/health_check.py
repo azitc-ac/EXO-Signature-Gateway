@@ -848,7 +848,17 @@ WARTET = "wartet"
 # Prüfungen, deren 403 in der Wartezeit nach dem Aktivieren erwartet ist: Die
 # Zugriffsfreigabe (App-Scope-Gruppe) wirkt verzögert, gemessen 28.11.2026
 # rund 1½–2 h. Bis dahin ist das kein Fehler, sondern „wartet auf Exchange“.
-_WARTEN_PRUEFUNGEN = ("graph_postfach", "abwesenheit")
+_WARTEN_PRUEFUNGEN = ("graph_postfach", "abwesenheit", "regel_greift")
+
+
+def _wartet_auf_freigabe(name: str, c: dict) -> bool:
+    """Ist diese Prüfzeile der 403 der noch nicht wirksamen Zugriffsfreigabe?
+    graph_postfach/abwesenheit melden ihn als error; die Regelprobe kann dann
+    gar nicht senden und meldet „Probe nicht gesendet: … 403“ als warn."""
+    if c.get("status") == "error" and name != "regel_greift":
+        return True
+    return (name == "regel_greift" and c.get("status") in ("warn", "error")
+            and "403" in (c.get("detail") or ""))
 
 
 def _wartezeit_anwenden(checks: dict, cfg: dict | None, gesundheit: dict | None) -> dict:
@@ -861,7 +871,7 @@ def _wartezeit_anwenden(checks: dict, cfg: dict | None, gesundheit: dict | None)
         return checks
     for name in _WARTEN_PRUEFUNGEN:
         c = checks.get(name)
-        if c and c.get("status") == "error":
+        if c and _wartet_auf_freigabe(name, c):
             checks[name] = _make_result(WARTET, "Wartet auf Exchange: Die Zugriffsfreigabe für "
                                         "frisch aktivierte Postfächer wirkt verzögert (gemessen "
                                         "rund 1½–2 Stunden). " + (c.get("detail") or ""))
@@ -1060,6 +1070,7 @@ def _ergebnisse_schreiben(ergebnisse: dict) -> None:
             else:
                 checks.pop("regel_greift", None)
                 result.pop("regel_probe", None)
+            _wartezeit_anwenden(checks, adr_idx.get(email.lower()), health.get(email))
             result["overall"] = _compute_overall(checks)
             health[email] = result
         settings_store.force_update({"MAILBOX_HEALTH": health})
