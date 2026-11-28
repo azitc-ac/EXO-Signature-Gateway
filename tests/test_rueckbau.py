@@ -94,3 +94,14 @@ def test_parameter_aus_einstellungen():
     assert p[p.index("-GatewayName") + 1] == "GW A"
     assert p[p.index("-Mailboxes") + 1] == "a@x.de,b@x.de"
     assert rueckbau.parameter({})[1] == "EXO Signature Gateway"
+
+
+def test_ohne_anbindung_kein_anmeldeversuch(tmp_path, capsys):
+    zert = tmp_path / "auth.pfx"
+    assert rueckbau.fehlt({"CLIENT_ID": "", "TENANT_DOMAIN": "t"}, zert) == ["CLIENT_ID", str(zert)]
+    zert.write_bytes(b"x")
+    assert rueckbau.fehlt({"CLIENT_ID": "id", "TENANT_DOMAIN": "t"}, zert) == []
+    datei = tmp_path / "settings.json"
+    datei.write_text("{}", encoding="utf-8")
+    assert rueckbau.main(["--einstellungen", str(datei)]) == 2
+    assert "Keine Exchange-Anbindung" in capsys.readouterr().out

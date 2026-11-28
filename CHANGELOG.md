@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.13.4 — 2026-11-28 — Rückbau-Vorschau: Datenverzeichnis und fehlende Anbindung
+
+`app/rueckbau.py` nimmt das Datenverzeichnis jetzt aus `config.DATA_DIR`
+statt aus einem festen Pfad. Ist das Gateway noch nicht an Exchange
+angebunden (keine App-ID, keine Tenant-Domäne oder kein `auth.pfx`), meldet
+der Aufruf, was fehlt, und versucht keine Anmeldung.
+
+**Zu tun:** nichts.
+
 ## v1.13.3 — 2026-11-28 — Rückbau-Vorschau für Exchange-Objekte (Kommandozeile)
 
 Neu ist `app/scripts/rueckbau.ps1` mit dem Aufruf
