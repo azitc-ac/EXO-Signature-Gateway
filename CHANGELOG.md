@@ -5,6 +5,33 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.13.3 — 2026-11-28 — Rückbau-Vorschau für Exchange-Objekte (Kommandozeile)
+
+Neu ist `app/scripts/rueckbau.ps1` mit dem Aufruf
+`docker exec exo-signature-gateway python3 /app/rueckbau.py`. Das Skript zeigt
+die Objekte, die dieses Gateway in Exchange Online angelegt hat:
+Transportregeln, Connectoren, Verteilerlisten, App-Scope-Gruppe,
+ApplicationAccessPolicy, RBAC-Scope und Rollenzuweisungen, FullAccess-Rechte
+und den Dienstprinzipal. Ohne weitere Angabe ändert es nichts. Erst
+`--ausfuehren --bestaetigung "<Gateway-Name>"` entfernt die Objekte.
+
+Gefunden wird nur über exakte Namen, gebildet aus dem Gateway-Namen wie bei
+der Einrichtung, nie über Platzhalter. Im selben Tenant stehen oft Objekte
+eines zweiten Gateways mit ähnlichem Namen. Entfernt wird nur, was einen
+Vermerk „##Managed by <Name>“ trägt oder eindeutig darauf verweist: die
+Verteilerliste im `FromMemberOf` einer Regel mit Vermerk, Policy, Scope und
+Rollen über die App-ID dieses Gateways. Alles andere erscheint als „Name
+passt, kein Vermerk“ oder „unklar“ und bleibt stehen, ebenso die
+RemoteDomain „Castle ACME“, die sich mehrere Gateways teilen können. Die
+Regeln fallen vor ihren Verteilerlisten, damit keine Regel ohne Gate
+zurückbleibt.
+
+Entra-Apps, Add-ins, Postfachinhalte, DNS, Zertifikate und der Wächter in
+Azure gehören nicht zum Skript. Die Ausgabe führt sie als Handarbeit auf.
+Einen Knopf in der Oberfläche gibt es noch nicht.
+
+**Zu tun:** nichts.
+
 ## v1.13.2 — 2026-11-28 — Dokumentation: Prüfkarten für Stabil-Releases
 
 Neu ist `docs/release-test.md`, der Katalog der Prüfungen vor einem

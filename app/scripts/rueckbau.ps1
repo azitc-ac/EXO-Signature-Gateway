@@ -1,0 +1,192 @@
+# Rückbau: Objekte DIESES Gateways in Exchange Online finden — und nur auf
+# ausdrücklichen Wunsch entfernen.
+#
+# Ohne -Ausfuehren ändert das Skript NICHTS (reine Vorschau). Mit -Ausfuehren
+# muss -Bestaetigung genau den Gateway-Namen enthalten (Tippschutz).
+#
+# Erkennung, nie per Wildcard oder Präfix (im selben Tenant stehen oft Objekte
+# anderer Gateways mit ähnlichen Namen):
+#   * Namen exakt aus dem Gateway-Namen gebildet, wie die Einrichtung sie anlegt
+#     (Gleichlauf mit den Python-Quellen: tests/test_rueckbau.py).
+#   * „Vermerk“: Comments/Comment beginnt mit „##Managed by <Name>, last update“
+#     bzw. „##Managed by <Name> (Split), last update“.
+#   * „Anker“: ein Objekt ohne Vermerk verweist eindeutig auf etwas Eigenes —
+#     die Verteilerliste steht im FromMemberOf einer Regel mit Vermerk; Policy,
+#     Scope und Rollenzuweisungen gehören zur App-ID dieses Gateways.
+#   * „Name passt, kein Vermerk“ und „unklar“ werden angezeigt, nie entfernt.
+#
+# Reihenfolge beim Entfernen (Gate-Invariante, CLAUDE.md „FromMemberOf-Gate“):
+# erst die Regeln, dann die Connectoren, dann Zugriffsrechte, zuletzt Gruppen.
+# Eine Gruppe vor ihrer Regel zu löschen, ließe eine Regel ohne Gate zurück.
+param(
+    [Parameter(Mandatory = $true)][string]$GatewayName,
+    [Parameter(Mandatory = $true)][string]$AppId,
+    [Parameter(Mandatory = $true)][string]$Organization,
+    [string]$CertPath = "/app/data/auth.pfx",
+    [string]$RuleSig = "",
+    [string]$RuleSmime = "",
+    [string]$Mailboxes = "",
+    # Nur zum Gegenprüfen: mit der Anmeldung eines ANDEREN Gateways im selben
+    # Tenant nachsehen (lesend). Leer = mit -AppId anmelden.
+    [string]$AnmeldeAppId = "",
+    [switch]$Ausfuehren,
+    [string]$Bestaetigung = ""
+)
+
+$ErrorActionPreference = 'Stop'
+$gw = $GatewayName.Trim()
+if (-not $gw) { throw "Gateway-Name fehlt." }
+if ($Ausfuehren -and $Bestaetigung -cne $gw) {
+    throw "Zum Entfernen muss -Bestaetigung genau den Gateway-Namen enthalten."
+}
+
+$funde = New-Object System.Collections.Generic.List[object]
+function Fund($typ, $name, $klasse, $grund, $entfernen, $id = $null) {
+    $funde.Add([pscustomobject]@{ typ = $typ; name = $name; klasse = $klasse; grund = $grund; entfernen = $entfernen; id = $(if ($id) { [string]$id } else { [string]$name }) })
+}
+function Hat-Vermerk([string]$text) {
+    if (-not $text) { return $false }
+    $a = "##Managed by $gw, last update"
+    $b = "##Managed by $gw (Split), last update"
+    return ($text.StartsWith($a, [StringComparison]::Ordinal) -or $text.StartsWith($b, [StringComparison]::Ordinal))
+}
+
+# ── Namen (exakt; Gleichlauf mit waechter_regel, regel_split, regel_kennung,
+#    setup_wizard — geprüft in tests/test_rueckbau.py) ─────────────────────────
+$regelnamen = @(
+    $(if ($RuleSig) { $RuleSig } else { "Route via $gw (Signatur)" }),
+    $(if ($RuleSig) { $RuleSig } else { "Route via $gw" }),
+    $(if ($RuleSmime) { $RuleSmime } else { "Route via $gw (S/MIME)" }),
+    "$gw - SMIME Signed Inbound",
+    "$gw - SMIME Encrypted Inbound"
+) | Select-Object -Unique
+$outName   = "$gw - Outbound"
+$inName    = "$gw - Inbound"
+$dgSig     = "$gw - Enabled Mailboxes"
+$dgSmime   = "$gw - SMIME Mailboxes"
+$grpScope  = "$gw - App Scope"
+$rbacScope = "$grpScope - RBAC Scope"
+
+$cert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
+    $CertPath, [string]$null,
+    ([System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::EphemeralKeySet))
+Import-Module ExchangeOnlineManagement
+Connect-ExchangeOnline -AppId $(if ($AnmeldeAppId) { $AnmeldeAppId } else { $AppId }) -Certificate $cert -Organization $Organization -ShowBanner:$false 3>$null | Out-Null
+
+try {
+    # ── 1. Transportregeln ────────────────────────────────────────────────
+    $regelnMitVermerk = @()
+    foreach ($n in $regelnamen) {
+        $r = Get-TransportRule -Identity $n -ErrorAction SilentlyContinue
+        if (-not $r) { continue }
+        if (Hat-Vermerk $r.Comments) {
+            $regelnMitVermerk += $r
+            Fund 'Transportregel' $n 'Vermerk' 'Comments' $true
+        } else {
+            Fund 'Transportregel' $n 'Name passt, kein Vermerk' ("Comments: " + [string]$r.Comments) $false
+        }
+    }
+    $gateDGs = @($regelnMitVermerk | ForEach-Object { @($_.FromMemberOf) } | ForEach-Object { [string]$_ })
+
+    # ── 2. Connectoren ────────────────────────────────────────────────────
+    foreach ($c in @(@{ t = 'OutboundConnector'; n = $outName; o = (Get-OutboundConnector -Identity $outName -ErrorAction SilentlyContinue) },
+                     @{ t = 'InboundConnector';  n = $inName;  o = (Get-InboundConnector  -Identity $inName  -ErrorAction SilentlyContinue) })) {
+        if (-not $c.o) { continue }
+        if (Hat-Vermerk $c.o.Comment) { Fund $c.t $c.n 'Vermerk' 'Comment' $true }
+        else { Fund $c.t $c.n 'Name passt, kein Vermerk' ("Comment: " + [string]$c.o.Comment) $false }
+    }
+
+    # ── 3. Verteilerlisten der Regeln ─────────────────────────────────────
+    foreach ($n in @($dgSig, $dgSmime)) {
+        $g = Get-DistributionGroup -Identity $n -ErrorAction SilentlyContinue
+        if (-not $g) { continue }
+        $ids = @([string]$g.Name, [string]$g.DisplayName, [string]$g.Alias, [string]$g.PrimarySmtpAddress, [string]$g.Identity)
+        $verankert = @($gateDGs | Where-Object { $ids -contains $_ }).Count -gt 0
+        if ($verankert) { Fund 'Verteilerliste' $n 'Anker' 'FromMemberOf einer Regel mit Vermerk' $true }
+        else { Fund 'Verteilerliste' $n 'Name passt, kein Vermerk' 'keine Regel mit Vermerk verweist darauf' $false }
+    }
+
+    # ── 4. App-Zugriff: Policy, Gruppe, RBAC-Scope, Rollen, Dienstprinzipal ─
+    $aap = @(Get-ApplicationAccessPolicy -ErrorAction SilentlyContinue | Where-Object { [string]$_.AppId -eq $AppId })
+    $scopeGrp = Get-DistributionGroup -Identity $grpScope -ErrorAction SilentlyContinue
+    foreach ($p in $aap) {
+        $passt = $scopeGrp -and (@([string]$scopeGrp.Name, [string]$scopeGrp.PrimarySmtpAddress, [string]$scopeGrp.Identity, [string]$scopeGrp.DistinguishedName) -contains [string]$p.ScopeName)
+        if ($passt) { Fund 'ApplicationAccessPolicy' ("$AppId → " + $p.ScopeName) 'Anker' 'App-ID dieses Gateways, Scope = eigene Gruppe' $true $p.Identity }
+        else { Fund 'ApplicationAccessPolicy' ("$AppId → " + $p.ScopeName) 'unklar' 'App-ID dieses Gateways, Scope ist nicht die eigene Gruppe' $false $p.Identity }
+    }
+    $sp = Get-ServicePrincipal -ErrorAction SilentlyContinue | Where-Object { [string]$_.AppId -eq $AppId } | Select-Object -First 1
+    $scope = Get-ManagementScope -Identity $rbacScope -ErrorAction SilentlyContinue
+    $scopeVerankert = $false
+    if ($scope) {
+        $scopeVerankert = $scopeGrp -and ([string]$scope.RecipientFilter -eq ("MemberOfGroup -eq '" + $scopeGrp.DistinguishedName + "'"))
+        if ($scopeVerankert) { Fund 'ManagementScope' $rbacScope 'Anker' 'Filter = eigene App-Scope-Gruppe' $true }
+        else { Fund 'ManagementScope' $rbacScope 'Name passt, kein Vermerk' ("Filter: " + [string]$scope.RecipientFilter) $false }
+    }
+    if ($sp) {
+        foreach ($ra in @(Get-ManagementRoleAssignment -RoleAssignee $sp.ObjectId -ErrorAction SilentlyContinue)) {
+            if ($scope -and [string]$ra.CustomResourceScope -eq $rbacScope) {
+                Fund 'RoleAssignment' $ra.Name 'Anker' ("Rolle " + $ra.Role + " am eigenen Scope") $true
+            } else {
+                Fund 'RoleAssignment' $ra.Name 'unklar' ("Rolle " + $ra.Role + ", Scope '" + $ra.CustomResourceScope + "'") $false
+            }
+        }
+        # FullAccess des Dienstprinzipals (Graph++ / IMAP) auf den Gateway-Postfächern
+        $mbx = @($Mailboxes -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+        foreach ($m in $mbx) {
+            $perm = Get-MailboxPermission -Identity $m -ErrorAction SilentlyContinue |
+                Where-Object { [string]$_.User -eq [string]$sp.ObjectId -or [string]$_.User -eq [string]$sp.Identity -or [string]$_.User -eq [string]$sp.DisplayName }
+            if ($perm) { Fund 'FullAccess' $m 'Anker' 'Dienstprinzipal der App dieses Gateways' $true }
+        }
+        Fund 'ServicePrincipal (EXO)' ("$AppId (" + $sp.DisplayName + ")") 'Anker' 'App-ID dieses Gateways' $true $sp.Identity
+    }
+    if ($scopeGrp) {
+        $verankert = @($aap | Where-Object { @([string]$scopeGrp.Name, [string]$scopeGrp.PrimarySmtpAddress, [string]$scopeGrp.Identity, [string]$scopeGrp.DistinguishedName) -contains [string]$_.ScopeName }).Count -gt 0
+        if ($verankert -or $scopeVerankert) { Fund 'Sicherheitsgruppe' $grpScope 'Anker' 'Scope der Policy/des RBAC-Scopes dieser App' $true }
+        else { Fund 'Sicherheitsgruppe' $grpScope 'Name passt, kein Vermerk' 'keine Policy dieser App verweist darauf' $false }
+    }
+
+    # ── 5. Gemeinsam genutzt: nie entfernen ──────────────────────────────
+    if (Get-RemoteDomain -Identity 'Castle ACME' -ErrorAction SilentlyContinue) {
+        Fund 'RemoteDomain' 'Castle ACME' 'unklar' 'kann von mehreren Gateways im Tenant genutzt werden' $false
+    }
+
+    # ── Ausgabe ──────────────────────────────────────────────────────────
+    ""
+    "Rückbau-Vorschau für '$gw' (App $AppId, $Organization)"
+    $funde | Sort-Object typ, name | Format-Table typ, name, klasse, entfernen, grund -AutoSize -Wrap | Out-String -Width 220
+    $funde | Group-Object klasse | ForEach-Object { "{0}: {1}" -f $_.Name, $_.Count }
+    ""
+    "Handarbeit (nicht Teil des Skripts):"
+    "  - Entra: Haupt-App und Bootstrap-App samt Zertifikaten, Geheimnissen und Zustimmungen"
+    "  - Integrierte Apps (Add-ins) und Teams-App im Katalog"
+    "  - OWA-Signaturen und Abwesenheitstexte in den Postfächern"
+    "  - Geteilte Postfächer des Gateways (Benachrichtigung, Absender-Identitäten) — Inhalt prüfen"
+    "  - Wächter: Azure-Ressourcen und dessen Dienstprinzipal/Rolle in Exchange"
+    "  - DNS-Einträge, TLS-Zertifikat, S/MIME-Zertifikate (Widerruf nie automatisch), Hub-Abo"
+    "  - On-Prem (Hybrid): EWS-Gruppe, Scope und Zuweisung im lokalen Exchange"
+    "  - RemoteDomain 'Castle ACME', falls kein anderes Gateway sie nutzt"
+    "RUECKBAU-JSON: " + (ConvertTo-Json -InputObject $funde.ToArray() -Depth 3 -Compress)
+
+    if (-not $Ausfuehren) { "Vorschau — nichts geändert."; return }
+
+    # ── Entfernen in fester Reihenfolge ──────────────────────────────────
+    $weg = @($funde | Where-Object { $_.entfernen })
+    function Schritt($typ, [scriptblock]$tun) {
+        foreach ($f in @($weg | Where-Object { $_.typ -eq $typ })) {
+            try { & $tun $f; "[OK] entfernt: $typ $($f.name)" }
+            catch { "[FEHLER] $typ $($f.name): $($_.Exception.Message)" }
+        }
+    }
+    Schritt 'Transportregel'          { param($f) Remove-TransportRule -Identity $f.name -Confirm:$false }
+    Schritt 'OutboundConnector'       { param($f) Remove-OutboundConnector -Identity $f.name -Confirm:$false }
+    Schritt 'InboundConnector'        { param($f) Remove-InboundConnector -Identity $f.name -Confirm:$false }
+    Schritt 'RoleAssignment'          { param($f) Remove-ManagementRoleAssignment -Identity $f.name -Confirm:$false }
+    Schritt 'ManagementScope'         { param($f) Remove-ManagementScope -Identity $f.name -Confirm:$false }
+    Schritt 'ApplicationAccessPolicy' { param($f) Remove-ApplicationAccessPolicy -Identity $f.id -Confirm:$false }
+    Schritt 'FullAccess'              { param($f) Remove-MailboxPermission -Identity $f.name -User $sp.ObjectId -AccessRights FullAccess -Confirm:$false }
+    Schritt 'Verteilerliste'          { param($f) Remove-DistributionGroup -Identity $f.name -BypassSecurityGroupManagerCheck -Confirm:$false }
+    Schritt 'Sicherheitsgruppe'       { param($f) Remove-DistributionGroup -Identity $f.name -BypassSecurityGroupManagerCheck -Confirm:$false }
+    Schritt 'ServicePrincipal (EXO)'  { param($f) Remove-ServicePrincipal -Identity $f.id -Confirm:$false }
+} finally {
+    Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue | Out-Null
+}
