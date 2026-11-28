@@ -109,6 +109,8 @@ läuft per Skript. Die Tabelle des Releases nennt je Karte den Weg.
 
 - **Ausgangslage:** Testpostfach, das in keiner Gateway-Verteilerliste steht.
 - **Schritte:**
+  0. Neu angelegtes Postfach: unter *Postfächer* **Postfächer laden** — erst
+     dann steht es in der Liste (die Liste ist eine Stunde zwischengespeichert).
   1. a) *Oberfläche:* Unter *Postfächer* Haken **Aktiviert** setzen,
         speichern; danach versuchen, **Signatur** zu setzen.
      b) *Server:* dasselbe Postfach mit `sig=true` und `verarbeiten=true`
@@ -126,6 +128,9 @@ läuft per Skript. Die Tabelle des Releases nennt je Karte den Weg.
      b) Antwort nennt das Postfach als *zurückgestellt*; gespeichert ist nur
         „Aktiviert“, Signatur bleibt aus; Postfach steht in Verteilerliste
         und Zugriffsfreigabe.
+     In beiden Fällen: Eintrag unter der ExchangeGuid gespeichert (nicht
+     unter der E-Mail); Gesundheitsspalte zeigt in der Wartezeit kein ✗
+     (Graph-Zugriff und Abwesenheit „⏳ Wartet“).
   2. Regelprobe „greift“, Marke verschwindet; nie ein grünes Ampelzeichen,
      solange die Probe nur „wartet“.
   3. Signatur bleibt an (keine Zurückstellung mehr).
