@@ -596,6 +596,10 @@ INTERNAL_KEYS = frozenset({
     "_TEAMS_APP_STAND",           # webui/routen/addin.py — dasselbe für das Teams-App-Paket (Tab)
     "_TEAMS_NOTFALL_STAND",       # webui/routen/addin.py — dasselbe für die Teams-App „Notfall-Mail“
     "_ADDIN_VERFASSEN_STAND",     # webui/routen/addin_verfassen.py — dasselbe für das Verfassen-Add-in
+    "_ADDIN_MANIFEST_LOKAL_STAND",  # webui/routen/addin.py — dasselbe für das Manifest
+                                  # „Bereitstellung in Exchange lokal“
+    "_ADDIN_KATALOG",             # addin_verteilung.py — Fassung der Add-ins im Admin-Katalog
+    "_TEAMS_KATALOG",             # teams_katalog.py — Fassung der Teams-Apps im Katalog
     "_SCHEMA_VERSION",            # Migrationsstand, s.u.
     "_DIREKTVERSAND_PROBE",       # direktversand_probe.py — Stand der letzten Probe
     "_DMARC_ZIEL",                # dmarc_berichte.py — aufgelöstes Ziel {adresse, art, id}
