@@ -450,15 +450,29 @@ async def api_save_mailboxes(body: dict, _=Depends(_require_admin)):
     # address → EXO record (cached; empty on EXO failure → graceful e-mail-key fallback)
     # Mit Hybrid-Nutzern (nur solange die Option wirkt): auch sie werden an ihrer
     # ExchangeGuid verankert — sie überlebt eine spätere Migration nach EXO.
+    def _adressindex(liste: list[dict]) -> dict:
+        idx: dict = {}
+        for mb in liste:
+            for a in mb.get("addresses", []):
+                idx[str(a).lower()] = mb
+            p = (mb.get("primary") or "").lower()
+            if p:
+                idx[p] = mb
+        return idx
+
     exo_list = await asyncio.to_thread(exo_mailboxes.mit_hybrid, False)
     hybrid_wirkt = exo_mailboxes.hybrid_aktiv()
-    addr_to_mb: dict = {}
-    for mb in exo_list:
-        for a in mb.get("addresses", []):
-            addr_to_mb[str(a).lower()] = mb
-        p = (mb.get("primary") or "").lower()
-        if p:
-            addr_to_mb[p] = mb
+    addr_to_mb: dict = _adressindex(exo_list)
+    # Eine Adresse, die der Zwischenspeicher (1 h) noch nicht kennt — typisch ein
+    # eben angelegtes Postfach —, löst einen frischen Abruf aus (höchstens alle
+    # 10 min, exo_mailboxes.frisch_abrufen). Sonst landete der Eintrag unter
+    # der E-Mail statt der ExchangeGuid, und die Gesundheitsprüfung meldete das
+    # Postfach als „nicht in EXO“ (28.11.2026, VM).
+    _neu = [e for e in ((m.get("email") or "").lower().strip() for m in mailboxes if isinstance(m, dict))
+            if e and e not in addr_to_mb]
+    if _neu and await asyncio.to_thread(exo_mailboxes.frisch_abrufen):
+        exo_list = await asyncio.to_thread(exo_mailboxes.mit_hybrid, False)
+        addr_to_mb = _adressindex(exo_list)
     config_map: dict = {}
     enabled_members: list[str] = []
     hybrid_mitglieder: set[str] = set()

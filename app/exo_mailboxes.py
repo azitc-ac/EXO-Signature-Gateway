@@ -423,6 +423,39 @@ def resolve_guid(email: str) -> str | None:
     return None
 
 
+_FRISCH_PAUSE_S = 600
+_frisch_ts: float = _ABGELAUFEN
+
+
+def resolve_guid_frisch(email: str) -> str | None:
+    """Wie `resolve_guid`, aber eine im Zwischenspeicher fehlende Adresse löst
+    EINEN frischen Abruf aus (höchstens alle 10 min) — danach erst „nicht da“.
+
+    Anlass (28.11.2026, VM): Ein neu angelegtes Postfach, aktiviert innerhalb
+    der Speicherfrist (1 h), fehlte im Zwischenspeicher. Das Speichern legte es
+    deshalb unter der E-Mail statt der ExchangeGuid ab, und die Gesundheits-
+    prüfung meldete „Postfach nicht in EXO gefunden“ — ein roter Fehler für ein
+    Postfach, das es gab. Beide fragten denselben veralteten Stand."""
+    guid = resolve_guid(email)
+    if guid:
+        return guid
+    return resolve_guid(email) if frisch_abrufen() else None
+
+
+def frisch_abrufen() -> bool:
+    """Den Zwischenspeicher sofort neu füllen — gedrosselt auf einen Abruf je
+    10 min, damit ein wirklich fehlendes Postfach nicht jeden Prüflauf und jedes
+    Speichern einen PowerShell-Abruf kostet. True = es wurde abgerufen."""
+    global _frisch_ts
+    with _lock:
+        jetzt = time.monotonic()
+        if jetzt - _frisch_ts < _FRISCH_PAUSE_S:
+            return False
+        _frisch_ts = jetzt
+    list_mailboxes(True)
+    return True
+
+
 def as_sender_list() -> list[dict]:
     """list_mailboxes(), reshaped to {"email","name","type"} for UI dropdowns
     (e.g. notification-sender selection) — both User and Shared mailboxes are

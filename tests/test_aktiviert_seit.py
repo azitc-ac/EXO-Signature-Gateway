@@ -146,7 +146,7 @@ def test_oberflaeche_zeigt_marke_aus_dem_serverzustand():
     # Jeder Zustandswert, den das JS setzt, braucht eine helle UND eine dunkle Regel
     import re
     werte = set(re.findall(r'data-marke="(\w+)"', html.split("<script", 1)[1]))
-    assert werte == {"wartet"}
+    assert werte == {"wartet", "fehler"}   # fehler: S/MIME ohne Zertifikat (v1.13.5)
     for w in werte:
         assert f'.mb-marke[data-marke="{w}"] {{' in html
         assert f'[data-theme="dark"] .mb-marke[data-marke="{w}"]' in html

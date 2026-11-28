@@ -104,7 +104,7 @@ def _check_exo_mailbox_sync(email: str) -> dict:
     Get-EXOMailbox is the direct, correct answer to "does this mailbox exist".
     """
     import exo_mailboxes
-    guid = exo_mailboxes.resolve_guid(email)
+    guid = exo_mailboxes.resolve_guid_frisch(email)
     if guid:
         return _make_result("ok", "Postfach in EXO vorhanden")
     return _make_result("error", "Postfach nicht in EXO gefunden (auch nicht als Alias)")
@@ -731,6 +731,15 @@ async def _check_abwesenheit(email: str, token: str | None) -> dict:
     if zustand == "ok":
         return _make_result("ok", "Abwesenheit lesbar")
     if zustand == "kein_zugriff":
+        # Zwei Ursachen mit demselben 403: die Zugriffsfreigabe (RAOP/Policy —
+        # bei frisch aktivierten Postfächern nur verzögert) oder die fehlende
+        # Zustimmung zu MailboxSettings.ReadWrite. Nur die zweite ist eine
+        # Berechtigungsfrage; bei der ersten führte der Rat in die Irre.
+        grund = (abwesenheit._zugriff_laden().get(email.lower()) or {}).get("grund")
+        if grund == abwesenheit.RICHTLINIE:
+            import graph_reinject
+            return _make_result("error", "Kein Zugriff auf die Abwesenheit: "
+                                + graph_reinject.zugriff_verweigert_text(email))
         return _make_result("error", "Kein Zugriff auf die Abwesenheit (403) — Berechtigung "
                             "MailboxSettings.ReadWrite prüfen: Abwesenheit → Einstellungen")
     return _make_result("warn", "Abwesenheit nicht lesbar (siehe Protokoll)")
@@ -835,12 +844,38 @@ def _alt_check(email: str, name: str) -> dict | None:
 
 # ── Overall status ────────────────────────────────────────────────────────────
 
+WARTET = "wartet"
+# Prüfungen, deren 403 in der Wartezeit nach dem Aktivieren erwartet ist: Die
+# Zugriffsfreigabe (App-Scope-Gruppe) wirkt verzögert, gemessen 28.11.2026
+# rund 1½–2 h. Bis dahin ist das kein Fehler, sondern „wartet auf Exchange“.
+_WARTEN_PRUEFUNGEN = ("graph_postfach", "abwesenheit")
+
+
+def _wartezeit_anwenden(checks: dict, cfg: dict | None, gesundheit: dict | None) -> dict:
+    """Postfach wartet auf Exchange (aktiviert, noch nicht bereit, innerhalb der
+    Frist aus verarbeitung.REGEL_VERZOEGERUNG): ein 403 der Zugriffsprüfungen
+    wird zu „wartet“. Nach Ablauf der Frist bleibt der Fehler ein Fehler."""
+    import verarbeitung
+    if not (isinstance(cfg, dict) and verarbeitung.verarbeitet(cfg)
+            and not verarbeitung.bereit(cfg, gesundheit) and verarbeitung._frisch(cfg)):
+        return checks
+    for name in _WARTEN_PRUEFUNGEN:
+        c = checks.get(name)
+        if c and c.get("status") == "error":
+            checks[name] = _make_result(WARTET, "Wartet auf Exchange: Die Zugriffsfreigabe für "
+                                        "frisch aktivierte Postfächer wirkt verzögert (gemessen "
+                                        "rund 1½–2 Stunden). " + (c.get("detail") or ""))
+    return checks
+
+
 def _compute_overall(checks: dict) -> str:
     statuses = [v.get("status", "skip") for v in checks.values()]
     if "error" in statuses:
         return "error"
     if "warn" in statuses or "fixed" in statuses:
         return "warn"
+    if WARTET in statuses:
+        return WARTET
     return "ok"
 
 
@@ -933,6 +968,7 @@ async def run_checks_for_mailbox(email: str, exo_data: dict | None = None,
     checks["abwesenheit"] = await _check_abwesenheit(email, token)
 
     checks.update(await _checks_smime(email, smime_active, kv_url))
+    _wartezeit_anwenden(checks, cfg, (settings_store.get("MAILBOX_HEALTH") or {}).get(email))
     return _ergebnis_speichern(email, checks, _puffer)
 
 
