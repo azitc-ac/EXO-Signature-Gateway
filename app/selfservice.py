@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from threading import RLock
 import config
+import secure_io
 
 log = logging.getLogger(__name__)
 
@@ -54,8 +55,8 @@ def _persist() -> None:
         info["email"]: {"token": tok, "expires": info["expires"]}
         for tok, info in _by_token.items()
     }
-    _TOKEN_FILE.parent.mkdir(parents=True, exist_ok=True)
-    _TOKEN_FILE.write_text(json.dumps(data, indent=2))
+    # Anmelde-Tokens: 600 (secure_io), nicht die Rechte der umask.
+    secure_io.write_secret_json(_TOKEN_FILE, data)
 
 
 def generate_token(email: str) -> str:

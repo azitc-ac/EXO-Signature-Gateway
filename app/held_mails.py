@@ -17,6 +17,7 @@ from pathlib import Path
 
 import mail_processor
 import config
+import secure_io
 import probelauf
 
 log = logging.getLogger(__name__)
@@ -119,7 +120,7 @@ def merke_zugestellt(raw_bytes: bytes, empfaenger: list[str]) -> int:
         ausgetragen += weg
         if rest:
             d["to_addrs"] = rest
-            p.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+            secure_io.write_secret_json(p, d)
         else:
             p.unlink(missing_ok=True)
         log.info("held_mails: %s — %d Empfänger inzwischen zugestellt, Kopie %s "
@@ -233,9 +234,10 @@ def hold(sender: str, recipients: list[str], raw_bytes: bytes,
         entry["first_failed"] = now.isoformat()
         entry["next_retry"] = (now + timedelta(seconds=_abstand_fuer(0))).isoformat()
         entry["retry_exhausted"] = False
-    (_HELD_DIR / f"{mail_id}.json").write_text(
-        json.dumps(entry, ensure_ascii=False), encoding="utf-8"
-    )
+    # Mailinhalt: 600 und Ordner 700 (secure_io), nicht die Rechte der umask —
+    # bis v1.13.6 lagen die Dateien mit 644 in einem Ordner mit 755 und waren
+    # nur durch data/ (700) geschützt.
+    secure_io.write_secret_json(_HELD_DIR / f"{mail_id}.json", entry)
     log.info("held_mails: stored %s (from=%s, to=%s, subject=%r)",
              mail_id, sender, recipients, subject)
     return mail_id
@@ -346,7 +348,7 @@ def mark_retry_failed(mail_id: str, now: "datetime | None" = None) -> dict:
         d.pop("next_retry", None)
     else:
         d["next_retry"] = (now + timedelta(seconds=_abstand_fuer(versuche))).isoformat()
-    p.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+    secure_io.write_secret_json(p, d)
     return {"attempts": versuche, "retry_exhausted": bool(d.get("retry_exhausted"))}
 
 

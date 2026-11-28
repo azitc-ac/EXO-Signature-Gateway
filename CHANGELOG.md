@@ -5,6 +5,25 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.13.7 — 2026-11-28 — Update-Dialog nach Neuladen, Rechte von Fallnetz und Self-Service-Tokens
+
+**Update-Dialog nach dem Neuladen:** Wer die Seite *Update & Backup* nach
+einem Update neu lud, sah „Neu gebaut — Version unverändert“, obwohl das
+Update gelaufen war (z. B. 1.12.155 → 1.13.6). Der Dialog nahm als
+„vorher“ die Fassung, die die Seite ausliefert. Nach dem Neuladen ist das
+bereits die neue. Ist sie gleich der neuen Fassung, gilt jetzt der Stand aus
+der Statusdatei des Updates.
+
+**Rechte:** Zurückgehaltene Mails im Fallnetz (`data/held_mails`, mit
+Mailinhalt) und die Anmelde-Tokens der Self-Service-Seite
+(`data/selfservice_tokens.json`) entstanden mit den Rechten der umask
+(Dateien 644, Fallnetz-Ordner 755). Geschützt waren sie nur durch das
+Datenverzeichnis mit 700. Jetzt werden sie mit 600 geschrieben, der Ordner
+des Fallnetzes mit 700. Bestehende Dateien erhalten die Rechte beim nächsten
+Schreiben.
+
+**Zu tun:** nichts.
+
 ## v1.13.6 — 2026-11-28 — Add-ins: Frist für neu aktivierte Postfächer
 
 Ein eben aktiviertes Postfach galt in Postfachprüfung und Abnahme sofort als
