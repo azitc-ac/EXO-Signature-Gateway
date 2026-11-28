@@ -388,6 +388,12 @@ def speichern(adresse: str, probe: dict) -> None:
         checks["regel_greift"] = als_pruefung(probe)
         eintrag["checks"] = checks
         eintrag["regel_probe"] = probe
+        # Wartezeit der Zugriffsfreigabe: „Probe nicht gesendet: … 403“ ist dann
+        # „wartet“, nicht ⚠ (dieselbe Regel wie in der Postfachprüfung).
+        import mailbox_match
+        cfg = mailbox_match.build_address_index(
+            settings_store.get("MAILBOX_CONFIG") or {}).get(adresse.lower())
+        health_check._wartezeit_anwenden(checks, cfg, eintrag)
         eintrag["overall"] = health_check._compute_overall(checks)
         alle[adresse] = eintrag
         settings_store.force_update({"MAILBOX_HEALTH": alle})

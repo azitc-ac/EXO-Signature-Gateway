@@ -68,3 +68,15 @@ def test_abnahme(leer):
     csp_berichte.merken(_bericht())
     p = abnahme._csp_berichte()
     assert p["zustand"] == abnahme.OFFEN and "appsforoffice" in p["befund"]
+
+
+def test_eval_verstoss_nennt_die_datei(leer):
+    """Bei eval ist blocked-uri nur „eval“ — die auslösende Datei steht in
+    source-file und muss mit, sonst lässt sich 'unsafe-eval' nie begründen."""
+    csp_berichte.merken({"csp-report": {
+        "document-uri": "https://gw.firma.at/addin/compose", "effective-directive": "script-src",
+        "blocked-uri": "eval",
+        "source-file": "https://appsforoffice.microsoft.com/lib/1/hosted/outlook-web-16.01.js?x=1#y"}})
+    e = csp_berichte.liste()[0]
+    assert e["quelle"] == "eval"
+    assert e["datei"] == "https://appsforoffice.microsoft.com/lib/1/hosted/outlook-web-16.01.js"
