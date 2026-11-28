@@ -19,8 +19,11 @@ import subprocess
 import sys
 from pathlib import Path
 
+import config
+
 _SKRIPT = Path(__file__).resolve().parent / "scripts" / "rueckbau.ps1"
-_EINSTELLUNGEN = Path("/app/data/settings.json")
+_EINSTELLUNGEN = Path(config.DATA_DIR) / "settings.json"
+_ZERTIFIKAT = Path(config.DATA_DIR) / "auth.pfx"
 
 
 def parameter(einstellungen: dict) -> list[str]:
@@ -37,7 +40,17 @@ def parameter(einstellungen: dict) -> list[str]:
     return ["-GatewayName", gw, "-AppId", wert("CLIENT_ID"),
             "-Organization", wert("TENANT_DOMAIN"),
             "-RuleSig", wert("EXO_RULE_SIG"), "-RuleSmime", wert("EXO_RULE_SMIME"),
-            "-Mailboxes", ",".join(postfaecher)]
+            "-Mailboxes", ",".join(postfaecher), "-CertPath", str(_ZERTIFIKAT)]
+
+
+def fehlt(einstellungen: dict, zertifikat: Path = _ZERTIFIKAT) -> list[str]:
+    """Was für die Anmeldung an Exchange fehlt — ohne Anbindung gibt es nichts
+    zu finden, und ein Anmeldeversuch endete nur in einer PowerShell-Fehlermeldung."""
+    luecken = [k for k in ("CLIENT_ID", "TENANT_DOMAIN")
+               if not (isinstance(einstellungen.get(k), str) and einstellungen[k].strip())]
+    if not zertifikat.exists():
+        luecken.append(str(zertifikat))
+    return luecken
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -47,6 +60,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--einstellungen", default=str(_EINSTELLUNGEN))
     a = ap.parse_args(argv)
     einstellungen = json.loads(Path(a.einstellungen).read_text(encoding="utf-8"))
+    luecken = fehlt(einstellungen)
+    if luecken:
+        print("Keine Exchange-Anbindung — es fehlt: " + ", ".join(luecken)
+              + ". Ohne Anbindung kann die Vorschau in Exchange nicht nachsehen.")
+        return 2
     befehl = ["pwsh", "-NoLogo", "-NonInteractive", "-File", str(_SKRIPT),
               *parameter(einstellungen)]
     if a.ausfuehren:
