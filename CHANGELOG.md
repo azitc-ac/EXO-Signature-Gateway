@@ -5,6 +5,49 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.13.0 — 2026-11-28 — Zusammenfassung seit v1.12.155: Stufe „Aktiviert“, EXO-Ausfallschutz (Vorschau), Let's Encrypt per DNS-Provider, DMARC-Einzelheiten
+
+v1.13.0 fasst die Entwicklung seit dem Release v1.12.155 zusammen. Inhaltlich
+entspricht sie v1.12.199. Schwerpunkte:
+
+- **Postfächer aktivieren in zwei Stufen:** Der Haken „Aktiviert“ trägt ein
+  Postfach zuerst nur in Verteilerliste und Zugriffsgruppe ein. Signatur und
+  S/MIME wirken erst, wenn eine Regelprobe belegt, dass Exchange die Post des
+  Postfachs ans Gateway leitet (v1.12.188–191, v1.12.194–195). Eine vorläufige
+  Probe („wartet“) wird bis zum endgültigen Ergebnis nachgeprüft (v1.12.199).
+- **EXO-Ausfallschutz (Notbetrieb) als Vorschau,** ab Werk aus (v1.12.159,
+  v1.12.169).
+- **Zertifikate:** Let's Encrypt per DNS-01 über einen DNS-Provider (IONOS,
+  Azure DNS vorbereitet, v1.12.172, v1.12.174); laufende
+  Zertifikatsbestellungen lassen sich abbrechen und hängen nicht mehr ohne
+  Ende (v1.12.177).
+- **DMARC-Auswertung (Vorschau):** Einzelheiten je Befund, Quelle und Abgleich
+  mit dem Mail-Protokoll (v1.12.156, v1.12.158).
+- **Private Mails:** eigene Signatur ohne Banner und Disclaimer (v1.12.157).
+- **Outlook-Add-ins und Teams-Katalog:** neue Fassung mit Grund,
+  Katalogfassung aus dem Admin Center, geteilte Postfächer kein
+  Zuweisungsfehler (v1.12.161–163, v1.12.196).
+- **Betrieb und Überwachung:** Bypass-Wächter prüft den Regelzustand stündlich
+  (v1.12.192–193); Band bei stehenden Hintergrundaufgaben, Raum- und
+  Gerätepostfächer im Speicherweg (v1.12.197); Warnmail bei knappem
+  Datenvolumen (v1.12.180); Tagesbericht zählt Antworten ohne erkannte
+  Zitatgrenze und Verdacht auf Doppelsignatur (v1.12.170).
+- **Signaturen:** Lexware-Belege am Absenderprogramm erkannt, neue Vorlage als
+  Geschäftsbrief (v1.12.167–168); Signatur in der Layout-Box von
+  Werkzeug-Mails (v1.12.166).
+- **Oberfläche:** Mail-Protokoll einzeilig mit ziehbaren Spalten (v1.12.176),
+  Übersicht mit Diagrammen für heute (v1.12.179), Abwesenheitszeitraum je
+  Zeile (v1.12.164), Fußzeile „Über“ und Datenschutz (v1.12.173, v1.12.178).
+- **Fehlerbehebungen:** Testmail bei strenger Herkunftsprüfung (v1.12.185),
+  Adresszuordnung und Zustellfehler in Worten (v1.12.190), Systemangaben der
+  Übersicht (v1.12.181), Datenbankverbindungen der SMTP-Relay-Geräteliste
+  (v1.12.186).
+
+Die Einzelheiten stehen in den Einträgen v1.12.156 bis v1.12.199.
+
+**Zu tun:** nichts. Keiner der Einträge v1.12.156 bis v1.12.199 verlangt einen
+Handgriff; bestehende Postfächer behalten ihre Einstellungen.
+
 ## v1.12.199 — 2026-11-28 — Regelprüfung: „wartet“ bleibt nicht stehen
 
 Die automatische Regelprüfung frisch aktivierter Postfächer lief nur innerhalb
