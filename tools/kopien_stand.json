@@ -53,6 +53,12 @@
    "von": 152,
    "auf": 192,
    "grund": "Neun neue Zeilen in der Datentabelle AKTIONEN (v1.12.149): fünf neue Protokollaktionen (smime_signiert_verschluesselt, smime_decrypt_fehler, tenant_fehler, ohne_zertifikat, zustellfehler) und vier Gruppen-Titel (@verarbeitet …) für die Klicklisten der Übersicht. Tabellenzeilen ähneln sich zwangsläufig; keine Code-Kopie."
+  },
+  {
+   "datei": "app/webui/templates/mailboxes.html",
+   "von": 0,
+   "auf": 189,
+   "grund": "Status-Zuordnungen _STATUS_FARBE/_STATUS_ZEICHEN/_STATUS_TEXT um „wartet“ verlängert (v1.13.5). Drei Datentabellen mit gleichen Schlüsseln ähneln sich zwangsläufig; keine Code-Kopie."
   }
  ]
 }

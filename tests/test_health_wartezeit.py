@@ -111,3 +111,29 @@ def test_unbekanntes_postfach_loest_einen_frischen_abruf_aus(monkeypatch):
 def test_gesundheit_und_speichern_nutzen_den_frischen_weg():
     assert "resolve_guid_frisch(email)" in (APP / "health_check.py").read_text(encoding="utf-8")
     assert "exo_mailboxes.frisch_abrufen" in (APP / "webui" / "routen" / "mailboxes.py").read_text(encoding="utf-8")
+
+
+# ── Add-in-Frist ab der Aktivierung des Postfachs (v1.13.5) ─────────────────
+def test_addin_frist_zaehlt_ab_aktivierung(monkeypatch):
+    import addin_verteilung as av
+    jetzt = datetime.now(timezone.utc)
+    vor_zehn_tagen = jetzt - timedelta(days=10)
+    monkeypatch.setattr(av, "ist_aktuell", lambda ist, soll: False)
+    monkeypatch.setattr(av, "im_katalog_aktuell", lambda art, soll: False)
+    monkeypatch.setattr(av, "erstmals", lambda art, soll: vor_zehn_tagen)
+    # Bestandspostfach (ohne aktiviert_seit) nach 10 Tagen ohne Add-in: Zuweisung prüfen
+    assert av.einordnen("verfassen", "2.0", "", jetzt=jetzt) == av.ZUWEISUNG
+    # Eben aktiviertes Postfach: noch in der Frist, kein Fehler
+    assert av.einordnen("verfassen", "2.0", "", jetzt=jetzt,
+                        seit=jetzt - timedelta(hours=1)) == av.NICHT_INSTALLIERT
+    # Nach Ablauf der Frist auch für das neue Postfach wieder eine Aufgabe
+    assert av.einordnen("verfassen", "2.0", "", jetzt=jetzt,
+                        seit=jetzt - timedelta(days=4)) == av.ZUWEISUNG
+
+
+def test_addin_aufrufer_geben_die_aktivierung_mit():
+    hc = (APP / "health_check.py").read_text(encoding="utf-8")
+    ab = (APP / "abnahme.py").read_text(encoding="utf-8")
+    assert 'av.einordnen(art, a["version"], ist, seit=seit)' in hc
+    assert 'seit=verarbeitung._zeit((cfg or {}).get("aktiviert_seit"))' in hc
+    assert 'av.einordnen(art, soll, c.get("ist") or "", seit=seit)' in ab

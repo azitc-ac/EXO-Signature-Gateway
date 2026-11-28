@@ -959,12 +959,16 @@ def _addin_fassung_art(art: str, name: str) -> dict:
     if not soll:
         return _punkt(name, ENTFAELLT, "Add-in nicht eingerichtet.")
     gesundheit = settings_store.get("MAILBOX_HEALTH") or {}
+    import mailbox_match
+    import verarbeitung
+    adr = mailbox_match.build_address_index(settings_store.get("MAILBOX_CONFIG") or {})
     lagen: dict[str, list[str]] = {}
     for email, h in gesundheit.items():
         c = ((h or {}).get("checks") or {}).get("addin_" + art) or {} if isinstance(h, dict) else {}
         if c.get("soll") != soll:
             continue                       # nicht abgefragt, oder gegen eine ältere Soll-Fassung
-        lagen.setdefault(av.einordnen(art, soll, c.get("ist") or ""), []).append(email)
+        seit = verarbeitung._zeit((adr.get(email.lower()) or {}).get("aktiviert_seit"))
+        lagen.setdefault(av.einordnen(art, soll, c.get("ist") or "", seit=seit), []).append(email)
     gesamt = sum(len(v) for v in lagen.values())
     if not gesamt:
         return _punkt(name, UNBEKANNT, "Noch keine Postfachprüfung gegen die aktuelle Fassung.",
