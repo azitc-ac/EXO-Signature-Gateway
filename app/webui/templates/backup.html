@@ -522,6 +522,19 @@ function _updShowRunning(log) {
 // Text des zuletzt angezeigten Update-Protokolls — für den Kopieren-Knopf.
 let _updModalText = '';
 
+// "Vorher" im Ergebnisdialog. Regel: die Fassung, die DIESE Seite ausliefert
+// (laufender Container beim Laden) — der Watcher meldet den Stand der
+// VERSION-Datei im Repository; wurde dort schon gepullt, aber nicht gebaut,
+// lautete die Anzeige sonst "1.7.54 → 1.7.54". AUSNAHME: Wurde die Seite erst
+// NACH dem Update geladen (F5), liefert sie schon die neue Fassung; dann gilt
+// version_before aus der Statusdatei. Bis v1.13.6 stand dort „Neu gebaut —
+// Version unverändert“, obwohl das Update 1.12.155 → 1.13.6 gelaufen war.
+function _updVorher(seite, d) {
+  const nachher = (d && d.version_after) || '';
+  if (seite && seite !== '0' && seite !== nachher) return seite;
+  return (d && d.version_before) || seite || '?';
+}
+
 function _updShowSuccess(d) {
   if (_updReloadTimer) { clearInterval(_updReloadTimer); _updReloadTimer = null; }
   _updBtnReset();
@@ -533,11 +546,7 @@ function _updShowSuccess(d) {
   const inline = document.getElementById('upd-status');
   if (inline) inline.style.display = 'none';
 
-  // "Vorher" ist die Fassung, die DIESE Seite ausliefert — also die des laufenden
-  // Containers. Der Watcher meldet stattdessen den Stand der VERSION-Datei im
-  // Repository; wurde dort bereits gepullt, aber noch nicht gebaut, sind beide
-  // gleich und die Anzeige lautete "1.7.54 → 1.7.54".
-  const vorher  = UPD_CURRENT_VERSION || d.version_before || '?';
+  const vorher  = _updVorher(UPD_CURRENT_VERSION, d);
   const nachher = d.version_after || '?';
   const geaendert = vorher !== nachher && nachher !== '?';
   const titel = geaendert ? 'Update erfolgreich!' : 'Neu gebaut — Version unverändert.';
