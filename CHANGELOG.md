@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.14.2 — 2026-11-29 — Prüfkarten: Prüfliste für die Nachprüfung des Updates auf 1.14.0
+
+`docs/release-test.md` enthält jetzt die Prüfliste für Schritt 2 der Karte S1:
+das Update von 1.12.155 auf 1.14.0 im Kanal Stabil per Knopf, mit Erwartung und
+Beleg je Schritt (Versionsanzeige, erhaltene Einstellungen, Protokoll ohne
+Fehler und ohne „Nicht deklarierte Einstellungen“, Abnahme-Seite).
+
+**Zu tun:** nichts.
+
 ## v1.14.1 — 2026-11-29 — Prüfung: Gateway-Module mit Zustellbezug im Relay eingeordnet
 
 Das EXO SMTP Relay führt Teile des Gateways als gespiegelte Kopien. Verglichen

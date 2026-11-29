@@ -208,3 +208,25 @@ S/MIME und Zustellwegen zwischen `a98c67b` und `daf3dde`).
 | F3 | kostenlos grün (VM, 28.11.); bezahlt nicht prüfbar — kein bezahltes Angebot eingerichtet (Certum nur Vorschau) | Oberfläche |
 | F4 | grün (Raspi, 29.11., v1.13.19): DNS-01 über IONOS auf frisch geladener Seite ausgestellt; die Erfolgsmeldung trug „Es wirkt erst nach einem Neustart“ samt Knopf, die Aufgabe erschien; Klick auf „Jetzt neu starten“ → Start mit dem neuen Zertifikat, ausgeliefert auf 443 gültig bis 27.02.2027. | Oberfläche (Raspi) |
 | Oberfläche (to_thread) | grün (Raspi, 29.11., v1.13.19, Browser): /settings, /settings/signature, /setup laden; Absender-Postfächer aktualisieren; Test-Benachrichtigung; Test-Mail; verify/connector ✓. verify/imap und verify/smime auf der VM (Raspi ohne diese Schritte): Antwort und Anzeige wie die Funktion liefert. Kein JS-Fehler, 0 Tracebacks. Nicht geprüft, nur AST-Test: Wächter-Rolle erteilen, S/MIME-Uploads | Oberfläche (Browser) |
+
+### S1 Schritt 2 — Prüfliste (vorab eingetragen, Lauf auf HV1)
+
+Ausgangslage: Testmaschine auf dem Checkpoint **G0** (v1.12.155 mit Bestand:
+geänderter Gateway-Name, eine Vorlage, Admin-Kennwort gesetzt). Vor Schritt 2
+`settings.json` sichern (Prüfsumme und Kopie), damit Schritt 6 vergleichen kann.
+Weg: Oberfläche, Screenshot je Schritt.
+
+| # | Schritt | Erwartung | Beleg | Ergebnis |
+|---|---|---|---|---|
+| 1 | Checkpoint G0 zurücksetzen, Maschine starten, anmelden | Oberfläche zeigt v1.12.155; Name, Vorlage vorhanden; Anmeldung mit dem gesetzten Kennwort | Screenshot Versionsanzeige | |
+| 2 | *Update & Backup* → Kanal **Stabil (Releases)** | Kanal gespeichert (Meldung am Feld) | Screenshot | |
+| 3 | Versionsauswahl ansehen | angeboten wird genau `v1.14.0` als neueste | Screenshot Auswahl | |
+| 4 | **Jetzt aktualisieren** | nach dem Neustart zeigt die Oberfläche 1.14.0; `/health` ok mit `smtp_listener`; Container *healthy*; Port 25 lauscht | Screenshot, `/health`-Antwort | |
+| 5 | Einstellungen ansehen | Name, Vorlage, Kennwort und Kanal unverändert | Screenshot | |
+| 6 | `settings.json` gegen die Sicherung | Unterschied höchstens `UPDATE_CHANNEL` | Diff | |
+| 7 | Protokoll seit dem Start | 0 × `ERROR`, 0 × Traceback, keine Zeile „Nicht deklarierte Einstellungen“ | Protokollauszug | |
+| 8 | *Einrichtung* → *Verbindungstest & Abnahme* | Seite lädt ohne Fehler; keine neue offene Aufgabe außer denen, die ein „Zu tun“ im CHANGELOG zwischen 1.12.155 und 1.14.0 nennt | Screenshot | |
+| 9 | Maschine herunterfahren | — | — | |
+
+Fällt ein Schritt durch, wird der Befund geklärt, bevor v1.14.0 weiter im
+Kanal Stabil angeboten wird.
