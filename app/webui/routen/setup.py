@@ -272,42 +272,66 @@ async def api_tls_stand(_=Depends(_require_admin)):
 
 @router.post("/api/setup/tls/dns01/start")
 async def api_tls_dns01_start(request: Request, user: str = Depends(_require_admin)):
-    """Let's Encrypt DNS-01 (manuell), Schritt 1: Order anlegen, TXT-Record zeigen."""
+    """Let's Encrypt DNS-01 (manuell), Schritt 1: Order anlegen, TXT-Record zeigen —
+    als Hintergrundauftrag wie Schritt 2 (Bestellung + Autorisierung bei der CA)."""
     import tls_acme_dns
     data = await request.json()
     domain = (data.get("domain") or settings_store.get("PUBLIC_HOSTNAME")
               or settings_store.get("LE_DOMAIN") or "").strip()
     email = (data.get("email") or settings_store.get("LE_EMAIL") or "").strip()
     staging = bool(data.get("staging"))
-    try:
-        rec = await tls_acme_dns.start(domain, email, staging)
-    except ValueError as exc:
-        raise HTTPException(400, str(exc))
-    except Exception as exc:                                 # noqa: BLE001
-        log.error("TLS DNS-01 start fehlgeschlagen: %s", exc)
-        raise HTTPException(502, f"Let's-Encrypt-Fehler: {exc}")
-    if domain:
-        settings_store.update({"LE_DOMAIN": domain})
+    if not domain:
+        return JSONResponse({"ok": False, "error": "Kein Hostname angegeben."}, status_code=400)
+    settings_store.update({"LE_DOMAIN": domain})
     if email:
         settings_store.update({"LE_EMAIL": email})
-    log.info("TLS DNS-01 gestartet für %s von %s (staging=%s)", domain, user, staging)
-    return JSONResponse({"ok": True, **rec})
+
+    async def _arbeit() -> dict:
+        try:
+            rec = await tls_acme_dns.start(domain, email, staging)
+        except ValueError:
+            raise
+        except Exception as exc:                             # noqa: BLE001
+            raise RuntimeError(f"Let's-Encrypt-Fehler: {exc}") from exc
+        return {**rec, "staging": staging}
+
+    def _erfolg(_rec: dict) -> None:
+        log.info("TLS DNS-01 gestartet für %s von %s (staging=%s)", domain, user, staging)
+    return _auftrag_starten("dns01_start", _arbeit, user, staging, _erfolg)
 
 
 @router.post("/api/setup/tls/dns01/finish")
 async def api_tls_dns01_finish(user: str = Depends(_require_admin)):
-    """Let's Encrypt DNS-01 (manuell), Schritt 2: validieren + Zertifikat holen."""
+    """Let's Encrypt DNS-01 (manuell), Schritt 2: validieren + Zertifikat holen —
+    als Hintergrundauftrag (tls_auftrag), die Antwort kommt sofort."""
     import tls_acme_dns
-    try:
-        info = await tls_acme_dns.finish()
-    except ValueError as exc:
-        raise HTTPException(400, str(exc))
-    except Exception as exc:                                 # noqa: BLE001
-        log.error("TLS DNS-01 finish fehlgeschlagen: %s", exc)
-        raise HTTPException(502, f"Let's-Encrypt-Fehler: {exc}")
-    log.info("TLS DNS-01 abgeschlossen von %s (Namen: %s)%s", user, ", ".join(info["hostnames"]),
-             " (Testumgebung, nicht installiert)" if info.get("staging") else "")
-    return JSONResponse({"ok": True, "detail": _ausgestellt_text(info), **info})
+    p = tls_acme_dns.pending()
+    if not p:
+        return JSONResponse({"ok": False, "error": "Keine offene DNS-01-Bestellung — "
+                             "bitte zuerst Schritt 1 ausführen."}, status_code=400)
+
+    def _erfolg(info: dict) -> None:
+        log.info("TLS DNS-01 abgeschlossen von %s (Namen: %s)%s", user,
+                 ", ".join(info["hostnames"]),
+                 " (Testumgebung, nicht installiert)" if info.get("staging") else "")
+    return _auftrag_starten("dns01_hand", tls_acme_dns.finish, user,
+                            bool(p.get("staging")), _erfolg)
+
+
+@router.get("/api/setup/tls/auftrag")
+async def api_tls_auftrag(_=Depends(_require_admin)):
+    """Stand des letzten Ausstellungsauftrags (tls_auftrag) — nur lesend. Die
+    Seite fragt ihn im Takt, nach einem abgerissenen Abruf und beim Laden ab."""
+    import tls_auftrag
+    st = tls_auftrag.stand()
+    if st and st.get("zustand") == tls_auftrag.FERTIG and st.get("art") != "dns01_start":
+        st["detail"] = _ausgestellt_text(st.get("ergebnis") or {})
+    return JSONResponse({"ok": True, "auftrag": st})
+
+
+def _auftrag_starten(art: str, arbeit, user: str, staging: bool, erfolg_log):
+    import tls_auftrag
+    return tls_auftrag.starten_antwort(art, arbeit, user, staging, erfolg_log)
 
 
 # ── DNS-01 über eine DNS-API (seit v1.12.172, aus dem Relay 0.2.57-beta) ─────
@@ -335,7 +359,9 @@ async def api_tls_dns01_test(request: Request, user: str = Depends(_require_admi
 
 @router.post("/api/setup/tls/dns01/auto")
 async def api_tls_dns01_auto(request: Request, user: str = Depends(_require_admin)):
-    """TXT-Record über den gespeicherten DNS-Provider anlegen, ausstellen, aufräumen."""
+    """TXT-Record über den gespeicherten DNS-Provider anlegen, ausstellen, aufräumen —
+    als Hintergrundauftrag (tls_auftrag): Die Antwort kommt sofort mit der
+    Kennung, das Ergebnis über GET /api/setup/tls/auftrag."""
     import tls_acme_dns
     data = await request.json()
     domain = (data.get("domain") or settings_store.get("LE_DOMAIN")
@@ -353,18 +379,17 @@ async def api_tls_dns01_auto(request: Request, user: str = Depends(_require_admi
                             status_code=400)
     settings_store.update({"LE_DOMAIN": ", ".join(namen), "LE_EMAIL": email})
     staging = bool(data.get("staging"))
-    try:
-        info = await tls_acme_dns.automatisch(namen, email, staging)
-    except Exception as exc:                                  # noqa: BLE001
-        log.error("DNS-01 (%s) für %s fehlgeschlagen: %s", provider, ", ".join(namen), exc)
-        return JSONResponse({"ok": False, "error": str(exc)}, status_code=502)
-    if staging:
-        log.info("Let's-Encrypt-Probe (DNS-01, %s, Testumgebung) für %s durch %s bestanden — "
-                 "nicht installiert", provider, ", ".join(namen), user)
-    else:
-        log.info("Let's-Encrypt-Zertifikat (DNS-01, %s) für %s durch %s übernommen",
-                 provider, ", ".join(namen), user)
-    return JSONResponse({"ok": True, "detail": _ausgestellt_text(info), **info})
+
+    def _erfolg(info: dict) -> None:
+        if staging:
+            log.info("Let's-Encrypt-Probe (DNS-01, %s, Testumgebung) für %s durch %s bestanden — "
+                     "nicht installiert", provider, ", ".join(namen), user)
+        else:
+            log.info("Let's-Encrypt-Zertifikat (DNS-01, %s) für %s durch %s übernommen",
+                     provider, ", ".join(namen), user)
+    return _auftrag_starten("dns01_auto",
+                            lambda: tls_acme_dns.automatisch(namen, email, staging),
+                            user, staging, _erfolg)
 
 
 def _ausgestellt_text(info: dict) -> str:
@@ -562,7 +587,7 @@ async def api_gen_auth_cert(request: Request, user: str = Depends(_require_admin
             "Entra zu registrieren.")
 
     try:
-        cert_der, pfx_bytes = _generate_auth_cert()
+        cert_der, pfx_bytes = await asyncio.to_thread(_generate_auth_cert)
     except Exception as exc:
         raise HTTPException(500, f"Zertifikat-Generierung fehlgeschlagen: {exc}")
 
@@ -570,10 +595,10 @@ async def api_gen_auth_cert(request: Request, user: str = Depends(_require_admin
     log.info("Auth certificate generated and saved to %s by %s", _AUTH_CERT_PATH, user)
 
     # Convert DER → PEM for display/download
-    pem_proc = subprocess.run(
+    pem_proc = await asyncio.to_thread(lambda: subprocess.run(
         ["openssl", "x509", "-inform", "DER", "-outform", "PEM"],
         input=cert_der, capture_output=True, check=True,
-    )
+    ))
     cert_pem = pem_proc.stdout.decode()
     return JSONResponse({"ok": True, "cert_pem": cert_pem})
 
@@ -643,19 +668,19 @@ async def api_verify_connector(_=Depends(_require_admin)):
     import setup_wizard
     reinject_mode = settings_store.reinject_mode()
     smtp_mode = reinject_mode == "smtp"
-    return setup_wizard.verify_connector(smtp_mode=smtp_mode)
+    return await asyncio.to_thread(lambda: setup_wizard.verify_connector(smtp_mode=smtp_mode))
 
 
 @router.get("/api/setup/verify/imap")
 async def api_verify_imap(_=Depends(_require_admin)):
     import setup_wizard
-    return setup_wizard.verify_imap()
+    return await asyncio.to_thread(setup_wizard.verify_imap)
 
 
 @router.get("/api/setup/verify/smime")
 async def api_verify_smime(_=Depends(_require_admin)):
     import setup_wizard
-    return setup_wizard.verify_smime_rules()
+    return await asyncio.to_thread(setup_wizard.verify_smime_rules)
 
 
 @router.get("/api/setup/verify/azure")

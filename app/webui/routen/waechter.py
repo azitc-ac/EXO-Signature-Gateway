@@ -253,7 +253,9 @@ async def watchdog_grant_role(request: Request, user: str = Depends(_require_adm
            "-AppId", gw_app, "-Organization", org, "-CertPath", str(cert),
            "-WatchdogAppId", app_id, "-WatchdogObjectId", obj_id]
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+        # PowerShell bis 180 s — im Thread, sonst steht die ganze Oberfläche.
+        proc = await asyncio.to_thread(
+            lambda: subprocess.run(cmd, capture_output=True, text=True, timeout=180))
         out = ps_text.ausgabe(proc)
         ok = proc.returncode == 0 and "GRANT-ROLE-OK" in proc.stdout
         if ok:

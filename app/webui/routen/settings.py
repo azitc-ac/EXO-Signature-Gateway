@@ -203,7 +203,7 @@ async def api_refresh_sender_mailboxes(user: str = Depends(_require_admin)):
         await asyncio.to_thread(exo_mailboxes.list_mailboxes, True)  # force refresh
     except Exception as exc:
         raise HTTPException(500, str(exc))
-    return JSONResponse({"ok": True, "mailboxes": exo_mailboxes.as_sender_list()})
+    return JSONResponse({"ok": True, "mailboxes": await asyncio.to_thread(exo_mailboxes.as_sender_list)})
 
 
 @router.post("/api/settings/notification-mailbox/create-shared")
@@ -218,7 +218,7 @@ async def api_create_notification_shared_mailbox(user: str = Depends(_require_ad
         await asyncio.to_thread(exo_mailboxes.list_mailboxes, True)
     except Exception:
         pass
-    return JSONResponse({"ok": True, "email": result.get("email", ""), "mailboxes": exo_mailboxes.as_sender_list()})
+    return JSONResponse({"ok": True, "email": result.get("email", ""), "mailboxes": await asyncio.to_thread(exo_mailboxes.as_sender_list)})
 
 
 @router.get("/settings", response_class=HTMLResponse)
@@ -229,7 +229,7 @@ async def settings_page(request: Request, user: str = Depends(_require_admin)):
     import owa_signatur
     try:
         await asyncio.to_thread(exo_mailboxes.list_mailboxes)
-        sender_mailboxes = exo_mailboxes.as_sender_list()
+        sender_mailboxes = await asyncio.to_thread(exo_mailboxes.as_sender_list)
     except Exception:
         sender_mailboxes = []
     return templates.TemplateResponse(
@@ -255,7 +255,7 @@ async def settings_signature_page(request: Request, user: str = Depends(_require
     import exo_mailboxes
     try:
         await asyncio.to_thread(exo_mailboxes.list_mailboxes)
-        sender_mailboxes = exo_mailboxes.as_sender_list()
+        sender_mailboxes = await asyncio.to_thread(exo_mailboxes.as_sender_list)
     except Exception:
         sender_mailboxes = []
     return templates.TemplateResponse(

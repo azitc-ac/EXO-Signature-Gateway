@@ -1638,6 +1638,13 @@
     "name": "api_test_graph"
   },
   {
+    "pfad": "/api/setup/tls/auftrag",
+    "methoden": [
+      "GET"
+    ],
+    "name": "api_tls_auftrag"
+  },
+  {
     "pfad": "/api/setup/tls/dns01/auto",
     "methoden": [
       "POST"

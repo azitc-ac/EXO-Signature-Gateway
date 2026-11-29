@@ -114,21 +114,24 @@ def test_abnahme_und_aufgabe_melden_offenen_neustart(stand):
 
 
 # ── Seite (Node) ─────────────────────────────────────────────────────────────
+# Die Ausstellwege selbst (DNS-01, HTTP-01) laufen seit v1.13.18 als
+# Hintergrundauftrag — tests/test_tls_auftrag.py. Hier: Meldung nach der
+# Ausstellung und der Rückgriff auf den Serverstand nach einem abgerissenen
+# Abruf (PFX-Import).
 
-_NAMEN = ("dns01Auto", "tlsAusgestellt", "tlsNachAbriss", "tlsStandZeigen")
+_NAMEN = ("tlsAusgestellt", "tlsNachAbriss", "tlsStandZeigen")
 
 
 def _funktionen() -> str:
     teile = []
     for name in _NAMEN:
         m = re.search(r"async function %s\(.*?\n\}\n" % name, SEITE, re.S)
-        if m:
-            teile.append(m.group(0))
-    assert teile and "dns01Auto" in teile[0]
+        assert m, name
+        teile.append(m.group(0))
     return "\n".join(teile)
 
 
-def _spielen(auto: dict, stand_antwort: dict) -> dict:
+def _spielen(aufruf: str, stand_antwort: dict) -> dict:
     if not shutil.which("node"):
         pytest.skip("node fehlt")
     js = """
@@ -137,58 +140,53 @@ function el(id){ return els[id] || (els[id] = {id, innerHTML:'', textContent:'',
                                                style:{}, hidden:true, checked:false}); }
 const document = { getElementById: el };
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
-function errText(d){ return d.error || ''; }
-function feldWert(){ return ''; }
 function showAlert(e, art, html){ e.className = 'alert ' + art; e.innerHTML = html; }
-function hideAlert(){}
-async function dns01Speichern(){ return true; }
-async function knopfAktion(btn, text, arbeit){ return arbeit(); }
-const AUTO = %s, STAND = %s;
-async function postJSON(){ return AUTO; }
+const STAND = %s;
 async function getJSON(url){ return url === '/api/setup/tls/stand' ? STAND : {ok:false}; }
 %s
-dns01Auto({}).then(() => console.log(JSON.stringify({
-  art: el('dns01-auto-result').className, text: el('dns01-auto-result').innerHTML,
-  box: !el('tls-neustart').hidden, boxtext: el('tls-neustart-text').innerHTML })));
-""" % (json.dumps(auto), json.dumps(stand_antwort), _funktionen())
+(async () => { const r = el('res'); const erg = await %s; console.log(JSON.stringify({
+  erg, art: r.className, text: r.innerHTML,
+  box: !el('tls-neustart').hidden, boxtext: el('tls-neustart-text').innerHTML })); })();
+""" % (json.dumps(stand_antwort), _funktionen(), aufruf)
     r = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=30)
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
 
 
 _DATEI = {"namen": ["gw.example.com"], "not_after": "2027-02-27T10:31:40+00:00"}
+_ABRISS = json.dumps({"ok": False, "abrufFehler": True,
+                      "error": "Netzwerkfehler: TypeError: Load failed"})
 
 
 def test_abgerissene_antwort_aber_server_fertig_kein_fehler_und_knopf():
-    aus = _spielen({"ok": False, "abrufFehler": True,
-                    "error": "Netzwerkfehler: TypeError: Load failed"},
+    aus = _spielen("tlsNachAbriss(r, %s)" % _ABRISS,
                    {"ok": True, "neustart_noetig": True, "datei": _DATEI})
-    assert "error" not in aus["art"] and "Fehler" not in aus["text"], aus
+    assert aus["erg"] is True and "error" not in aus["art"] and "Fehler" not in aus["text"], aus
     assert aus["box"] and "2027-02-27" in aus["boxtext"], "Neustart-Knopf sichtbar"
 
 
 def test_abgerissene_antwort_und_nichts_ausgestellt_sagt_das():
-    aus = _spielen({"ok": False, "abrufFehler": True, "error": "Load failed"},
+    aus = _spielen("tlsNachAbriss(r, %s)" % _ABRISS,
                    {"ok": True, "neustart_noetig": False, "datei": _DATEI})
     assert "error" in aus["art"] and "unverändert" in aus["text"], aus
     assert not aus["box"]
 
 
-def test_fachlicher_fehler_bleibt_fehler():
-    aus = _spielen({"ok": False, "error": "Zone nicht gefunden"},
+def test_fachlicher_fehler_ist_kein_abriss():
+    aus = _spielen("tlsNachAbriss(r, {ok:false, error:'Zone nicht gefunden'})",
                    {"ok": True, "neustart_noetig": False})
-    assert "error" in aus["art"] and "Zone nicht gefunden" in aus["text"]
+    assert aus["erg"] is False and aus["text"] == ""
 
 
 def test_erfolg_zeigt_knopf_aus_dem_serverstand():
-    aus = _spielen({"ok": True, "hostnames": ["gw.example.com"], "not_after": "2027-02-27"},
+    aus = _spielen("tlsAusgestellt(r, {hostnames:['gw.example.com'], not_after:'2027-02-27'})",
                    {"ok": True, "neustart_noetig": True, "datei": _DATEI})
     assert "success" in aus["art"] and aus["box"]
 
 
 def test_staging_probe_ohne_neustart():
-    aus = _spielen({"ok": True, "staging": True, "hostnames": ["gw.example.com"],
-                    "not_after": "2026-12-01"},
+    aus = _spielen("tlsAusgestellt(r, {staging:true, hostnames:['gw.example.com'], "
+                   "not_after:'2026-12-01'})",
                    {"ok": True, "neustart_noetig": False, "datei": _DATEI})
     assert "success" in aus["art"] and "unverändert" in aus["text"], aus
     assert "Neustart erforderlich" not in aus["text"] and not aus["box"]
