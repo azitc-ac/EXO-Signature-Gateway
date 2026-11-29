@@ -89,7 +89,7 @@ def token() -> str | None:
     if app is None:
         return None
     try:
-        r = app.acquire_token_silent(_SCOPES, account=None) or app.acquire_token_for_client(scopes=_SCOPES)
+        r = app.acquire_token_for_client(scopes=_SCOPES)   # sucht selbst im Cache (MSAL ≥ 1.23)
     except Exception as exc:                                    # noqa: BLE001
         _fehler["text"] = str(exc)[:200]
         log.warning("DMARC-Lese-App: Token fehlgeschlagen: %s", exc)
