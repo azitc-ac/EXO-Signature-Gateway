@@ -1436,11 +1436,7 @@ async function importTlsPfx(btn) {
     if (await tlsNachAbriss(res, d)) return;
     showAlert(res, 'error', 'Fehler: ' + esc(errText(d))); return;
   }
-  let msg = 'Importiert (' + esc((d.hostnames || []).join(', ')) +
-    ', gültig bis ' + esc((d.not_after || '?').slice(0, 10)) + ').';
-  if (d.warnung) msg += '<br>⚠️ ' + esc(d.warnung);
-  showAlert(res, 'success', msg);
-  await tlsStandZeigen();
+  await tlsAusgestellt(res, {...d, staging: false}, '', 'Importiert');
 }
 
 // ── Weg 3: Let's Encrypt DNS-01 (manuell) ────────────────────────────────────
@@ -1601,18 +1597,29 @@ function _tlsZeit(iso) {
 // der Server (tls_stand) — nicht die Antwort des Aufrufs, der es ausgestellt
 // hat. Die kann abreißen (Safari setzt die Seite aus: „Load failed“), obwohl
 // der Server fertig ist.
-async function tlsAusgestellt(res, d, vorsatz) {
+async function tlsAusgestellt(res, d, vorsatz, wort) {
   const namen = esc((d.hostnames || []).join(', '));
   const bis = esc((d.not_after || '?').slice(0, 10));
   vorsatz = vorsatz || '';
   if (d.staging) {
     showAlert(res, 'success', vorsatz + 'Probe bestanden: Let\'s Encrypt (Testumgebung) hat für ' + namen +
       ' ausgestellt. Das Zertifikat am Gateway bleibt unverändert, kein Neustart nötig.');
-  } else {
-    showAlert(res, 'success', vorsatz + 'Zertifikat ausgestellt (' + namen + ', gültig bis ' + bis + ').');
+    await tlsStandZeigen();
+    return;
   }
-  await tlsStandZeigen();
+  const st = await tlsStandZeigen();
+  let msg = vorsatz + (wort || 'Zertifikat ausgestellt') + ' (' + namen + ', gültig bis ' + bis + ').';
+  if (d.warnung) msg += '<br>⚠️ ' + esc(d.warnung);
+  // Der Knopf gehört IN die Meldung: Die Box oben in der Karte ist am Handy
+  // außer Sicht, wenn die Meldung unten beim Abschnitt steht.
+  if (st.ok && st.neustart_noetig) msg += TLS_NEUSTART_IN_MELDUNG;
+  showAlert(res, 'success', msg);
 }
+
+// Hinweis + Knopf für jede Erfolgsmeldung, nach der ein Neustart offen ist.
+const TLS_NEUSTART_IN_MELDUNG = '<br>Es wirkt erst nach einem <strong>Neustart</strong>. ' +
+  '<button type="button" class="btn secondary btn-sm" data-tls-neustart style="margin-left:4px" ' +
+  'onclick="tlsNeustart(this)">Jetzt neu starten</button>';
 
 // Abgerissener Abruf: den Server fragen, statt einen Fehler zu behaupten.
 // true = Meldung gesetzt (der Aufrufer zeigt nichts weiter).
@@ -1621,7 +1628,7 @@ async function tlsNachAbriss(res, d) {
   const st = await tlsStandZeigen();
   if (st.ok && st.neustart_noetig) {
     showAlert(res, 'success', 'Die Antwort ist unterwegs verloren gegangen, der Server ist aber ' +
-      'fertig: Ein neues Zertifikat liegt bereit.');
+      'fertig: Ein neues Zertifikat liegt bereit.' + TLS_NEUSTART_IN_MELDUNG);
   } else if (st.ok) {
     showAlert(res, 'error', 'Die Antwort ist unterwegs verloren gegangen. Laut Server liegt kein ' +
       'neues Zertifikat vor; das bisherige ist unverändert. Bitte erneut versuchen.');
