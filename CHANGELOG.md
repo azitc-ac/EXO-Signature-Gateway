@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.14.3 — 2026-11-29 — Prüfung: Relay-Register ist Pflicht
+
+Das Register im EXO SMTP Relay liegt jetzt vor. Die Prüfung aus v1.14.1 ist
+damit scharf: Fehlt das Register oder ist eine Gateway-Datei mit Zustellbezug
+dort nicht eingeordnet, schlägt sie fehl.
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.14.2 — 2026-11-29 — Prüfkarten: Prüfliste für die Nachprüfung des Updates auf 1.14.0
 
 `docs/release-test.md` enthält jetzt die Prüfliste für Schritt 2 der Karte S1:
