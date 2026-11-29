@@ -5,6 +5,98 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.14.0 — 2026-11-29 — Stabil-Release: Zusammenfassung seit v1.12.155
+
+v1.14.0 ist das nächste Stabil-Release nach v1.12.155. Es fasst die Entwicklung
+seit v1.12.155 zusammen und entspricht inhaltlich v1.13.20. v1.13.0 war
+ein Zwischenstand. Seither kamen die Befunde der Release-Prüfung hinzu
+(v1.13.1–v1.13.20). Schwerpunkte:
+
+- **Postfächer aktivieren in zwei Stufen:** Der Haken „Aktiviert“ trägt ein
+  Postfach zuerst nur in Verteilerliste und Zugriffsgruppe ein. Signatur und
+  S/MIME wirken erst, wenn eine Regelprobe belegt, dass Exchange die Post des
+  Postfachs ans Gateway leitet (v1.12.188–191, v1.12.194–195, v1.12.199).
+  Solange Exchange die Zugriffsfreigabe eines frisch aktivierten Postfachs
+  noch nicht anwendet, zeigen Graph-Zugriff, Abwesenheit und Transportregel
+  „Wartet“ statt eines Fehlers. „Wartet“ hängt am Zustand, nicht an einer
+  Frist, mit einer Obergrenze von 24 Stunden (v1.13.5, v1.13.9, v1.13.12). Ein neu angelegtes Postfach wird unter seiner
+  ExchangeGuid gespeichert, auch wenn die Postfachliste noch nicht neu geladen
+  wurde (v1.13.5).
+- **S/MIME ohne Zertifikat sichtbar:** Ist S/MIME eingeschaltet, aber kein
+  Zertifikat vorhanden, ging die Post bisher still unsigniert hinaus. Jetzt
+  zeigt die Postfachzeile eine Marke, und das Protokoll schreibt eine Warnung,
+  höchstens einmal je Stunde und Absender (v1.13.5).
+- **EXO-Ausfallschutz (Notbetrieb) als Vorschau,** ab Werk aus (v1.12.159,
+  v1.12.169).
+- **Zertifikate:** Let's Encrypt per DNS-01 über einen DNS-Provider (IONOS,
+  Azure DNS vorbereitet, v1.12.172, v1.12.174). Laufende
+  Zertifikatsbestellungen lassen sich abbrechen und hängen nicht mehr ohne
+  Ende (v1.12.177).
+- **TLS-Zertifikat der Oberfläche:** Eine Ausstellung in der Testumgebung von
+  Let's Encrypt ist nur noch eine Probe und ersetzt das Zertifikat am Gateway
+  nicht. Der Ablaufalarm nennt den Weg passend zur Herkunft des Zertifikats
+  (v1.13.17). Die Ausstellung läuft als Hintergrundauftrag am Gateway weiter,
+  auch wenn der Browser die Verbindung schließt, und das Ergebnis bleibt
+  abrufbar (v1.13.18). Die Erfolgsmeldung sagt, dass das neue Zertifikat erst
+  nach einem Neustart wirkt, und trägt den Knopf dafür (v1.13.19).
+- **Rückbau-Vorschau:** Ein Kommandozeilenwerkzeug listet die Exchange- und
+  Entra-Objekte eines Gateways mit Einordnung auf. Entfernt wird erst nach
+  ausdrücklicher Bestätigung mit dem Gateway-Namen (v1.13.3–v1.13.4).
+- **DMARC-Auswertung (Vorschau):** Einzelheiten je Befund, Quelle und Abgleich
+  mit dem Mail-Protokoll (v1.12.156, v1.12.158).
+- **Private Mails:** eigene Signatur ohne Banner und Disclaimer (v1.12.157).
+- **Outlook-Add-ins und Teams-Katalog:** neue Fassung mit Grund,
+  Katalogfassung aus dem Admin Center, geteilte Postfächer kein
+  Zuweisungsfehler (v1.12.161–163, v1.12.196). Die 72-Stunden-Frist der
+  Add-in-Prüfung beginnt je Postfach bei der Aktivierung, damit gibt es keinen
+  Fehlalarm für neue Postfächer mehr (v1.13.6). Die Startwarnung zu
+  Fassungsständen entfällt (v1.13.1).
+- **Sicherheit und Dateirechte:** Bestelldateien, Fallnetz und
+  Self-Service-Tokens werden mit 600 geschrieben (v1.13.5, v1.13.7). Die
+  Härtung beim Start nennt jede korrigierte Datei namentlich im Protokoll
+  (v1.13.11). Die geplante Content-Security-Policy (nur Bericht, nicht
+  erzwungen) kennt die Office.js-Quellen der Add-in-Seiten, und ein
+  CSP-Bericht nennt die auslösende Datei (v1.13.8–9).
+- **Betrieb und Überwachung:** Der Bypass-Wächter prüft den Regelzustand
+  stündlich (v1.12.192–193). Neu sind ein Band bei stehenden
+  Hintergrundaufgaben, Raum- und Gerätepostfächer im Speicherweg (v1.12.197)
+  und eine Warnmail bei knappem Datenvolumen (v1.12.180). Der Tagesbericht
+  zählt Antworten ohne erkannte Zitatgrenze und Verdacht auf Doppelsignatur
+  (v1.12.170). `/health` meldet ein vorhandenes Graph-Token, und eine neu
+  erteilte Anwendungsberechtigung wirkt sofort (v1.13.13).
+- **Signaturen:** Lexware-Belege werden am Absenderprogramm erkannt, die neue
+  Vorlage erscheint als Geschäftsbrief (v1.12.167–168). Bei Werkzeug-Mails
+  steht die Signatur in der Layout-Box (v1.12.166).
+- **Oberfläche:** Mail-Protokoll einzeilig mit ziehbaren Spalten (v1.12.176),
+  Übersicht mit Diagrammen für heute (v1.12.179), Abwesenheitszeitraum je
+  Zeile (v1.12.164), Fußzeile „Über“ und Datenschutz (v1.12.173, v1.12.178).
+  Der Update-Dialog zeigt die vorherige Fassung auch nach dem Neuladen
+  (v1.13.7). Der Status „Wartet“ braucht keine Emoji-Schrift mehr (v1.13.11).
+  Lange Aufrufe wie „Wächter-Rolle erteilen“, Test-Mail und
+  Test-Benachrichtigung halten die übrige Oberfläche nicht mehr an (v1.13.18).
+- **Fehlerbehebungen:** Testmail bei strenger Herkunftsprüfung (v1.12.185),
+  Adresszuordnung und Zustellfehler in Worten (v1.12.190), Systemangaben der
+  Übersicht (v1.12.181), Datenbankverbindungen der SMTP-Relay-Geräteliste
+  (v1.12.186).
+
+**Bekannte Einschränkung:** Post aus einem aktivierten Postfach an eine
+Microsoft-365-Gruppe mit Standardeinstellungen kommt mit `550 5.7.193` als
+unzustellbar zurück. Das gilt auch für frühere Fassungen. Die Behebung folgt
+mit v1.14.1. Bis dahin erreicht Post solche Gruppen nur aus Postfächern, die
+nicht über das Gateway laufen.
+
+Geprüft wurde nach den Prüfkarten in `docs/release-test.md`: Update,
+Neuinstallation auf amd64 und arm64, Wiederherstellung aus dem Backup,
+Lastlauf und die Funktionskarten (Stufe „Aktiviert“, EXO-Ausfallschutz,
+Abbruch einer Zertifikatsbestellung, Let's Encrypt per DNS-01), alle grün.
+Den Abbruch gab es nur für eine kostenlose Bestellung, für eine bezahlte war
+kein Angebot eingerichtet. Die Einzelheiten stehen in den Einträgen v1.12.156 bis v1.13.20.
+
+**Zu tun:** nichts. Keiner der Einträge v1.12.156 bis v1.13.20 verlangt
+einen Handgriff, und bestehende Postfächer behalten ihre Einstellungen.
+
+---
+
 ## v1.13.20 — 2026-11-29 — Dokumentation: Prüfkarten für 1.14.0, Kandidat v1.13.19
 
 `docs/release-test.md` nennt als Kandidaten für 1.14.0 jetzt v1.13.19. Seit dem
