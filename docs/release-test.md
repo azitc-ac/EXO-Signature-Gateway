@@ -182,13 +182,18 @@ läuft per Skript. Die Tabelle des Releases nennt je Karte den Weg.
 
 ---
 
-## Release 1.14.0 (Kandidat `a98c67b`, v1.13.13)
+## Release 1.14.0 (Kandidat `daf3dde`, v1.13.19)
 
-Vorherige Kandidaten: `b7fc5a3` (v1.13.1), `7606f7e` (v1.13.6), `b67e8c5` (v1.13.9). Die Befunde aus
+Vorherige Kandidaten: `b7fc5a3` (v1.13.1), `7606f7e` (v1.13.6), `b67e8c5` (v1.13.9), `a98c67b` (v1.13.13). Die Befunde aus
 den Läufen wurden vor dem Tag behoben (v1.13.5–v1.13.13: „wartet“ statt ✗,
 S/MIME ohne Zertifikat sichtbar, Add-in-Frist ab Aktivierung, Update-Dialog,
 Dateirechte, geplante CSP; „Wartet“ am Zustand mit Obergrenze 24 h,
-`graph_token` in `/health`, Rollenabgleich).
+`graph_token` in `/health`, Rollenabgleich). Seit `a98c67b` (v1.13.14–v1.13.19)
+nur TLS-Zertifikat und Oberfläche: Staging nur als Probe, Neustart-Bedarf aus dem
+Serverstand, Ablaufalarm nach Herkunft, Ausstellung als Hintergrundauftrag,
+Neustart-Knopf in der Erfolgsmeldung, kein blockierender Aufruf in den Routen der
+Oberfläche. Mailpfad seither unverändert (kein Unterschied in Annahme, Signatur,
+S/MIME und Zustellwegen zwischen `a98c67b` und `daf3dde`).
 
 | Karte | Stand | Weg |
 |---|---|---|
@@ -197,8 +202,9 @@ Dateirechte, geplante CSP; „Wartet“ am Zustand mit Obergrenze 24 h,
 | S2 arm64 | grün (Raspi, 28.11., 38f9910): TLS per PFX-Import auf der Erstkonfiguration, Kennwort gesetzt, Kanal Stabil, Schalter aus, 0 Fehler | README + Oberfläche (Browser) |
 | Restore | grün (Raspi, 28.11.): Backup (.gwbak) → frische Installation → Wiederherstellen; settings.json bitgleich, Postfächer, S/MIME-Schlüssel, Containerliste gleich; Testmail signiert und S/MIME-signiert | Oberfläche (Browser) |
 | S3 | grün (Raspi, 28.11.); extern über S4 Lauf 2 belegt | Versand per Graph-Skript |
-| S4 | Lauf 1 (b7fc5a3) und Lauf 2 (7606f7e) grün: je Gateway 40 Mails, 49 Eingänge = 49 verarbeitet, 0 Tracebacks, Warteschlange 0; Originale 22/22 genau eine Signatur, S/MIME-Absender vollständig signiert; extern Stichprobe 15 Originale je eine Signatur. Kurzlauf 3 (a98c67b, 29.11.): je Gateway 10 Mails (intern, extern, gemischt, Anhang), 11 Eingänge = 11 verarbeitet, 0 Tracebacks, 0 ERROR, Warteschlange 0; intern 7/7 genau eine Signatur, keine Doppel, S/MIME-Absender vollständig signiert; Jobs ohne JS-Fehler; extern 8/8 Delivered an mail.de laut Message Trace (TLS1.2); Signaturprüfung der Originale als Nachprüfung, sobald echo25 wieder sendet (mail.de-Tageslimit 554 5.7.1) | Versand per Skript; Jobs per Browser |
+| S4 | Lauf 1 (b7fc5a3) und Lauf 2 (7606f7e) grün: je Gateway 40 Mails, 49 Eingänge = 49 verarbeitet, 0 Tracebacks, Warteschlange 0; Originale 22/22 genau eine Signatur, S/MIME-Absender vollständig signiert; extern Stichprobe 15 Originale je eine Signatur. Kurzlauf 3 (a98c67b, 29.11.): je Gateway 10 Mails (intern, extern, gemischt, Anhang), 11 Eingänge = 11 verarbeitet, 0 Tracebacks, 0 ERROR, Warteschlange 0; intern 7/7 genau eine Signatur, keine Doppel, S/MIME-Absender vollständig signiert; Jobs ohne JS-Fehler; extern 8/8 Delivered an mail.de laut Message Trace (TLS1.2); Signaturprüfung der Originale als Nachprüfung, sobald echo25 wieder sendet (mail.de-Tageslimit 554 5.7.1). Gilt für `daf3dde`: Mailpfad seither unverändert | Versand per Skript; Jobs per Browser |
 | F1 | grün (Raspi, soatest1, 1a–4); ✗-Fix an neuem Postfach (VM) belegt: Ablage unter GUID, „Wartet“ | 1a/3 Oberfläche (Browser), 1b API |
 | F2 | grün (HV1): Schritte 1–4d einzeln belegt, Screenshots je Schritt unter `C:\Lab\gw-test\f2\` auf HV1 | Oberfläche (HV1) |
 | F3 | kostenlos grün (VM, 28.11.); bezahlt nicht prüfbar — kein bezahltes Angebot eingerichtet (Certum nur Vorschau) | Oberfläche |
-| F4 | offen: Alex prüft am 29.11. auf dem Raspi über die Oberfläche (IONOS, eigene Testdomäne) | Oberfläche (Raspi) |
+| F4 | grün (Raspi, 29.11., v1.13.19): DNS-01 über IONOS auf frisch geladener Seite ausgestellt; die Erfolgsmeldung trug „Es wirkt erst nach einem Neustart“ samt Knopf, die Aufgabe erschien; Klick auf „Jetzt neu starten“ → Start mit dem neuen Zertifikat, ausgeliefert auf 443 gültig bis 27.02.2027. | Oberfläche (Raspi) |
+| Oberfläche (to_thread) | grün (Raspi, 29.11., v1.13.19, Browser): /settings, /settings/signature, /setup laden; Absender-Postfächer aktualisieren; Test-Benachrichtigung; Test-Mail; verify/connector ✓. verify/imap und verify/smime auf der VM (Raspi ohne diese Schritte): Antwort und Anzeige wie die Funktion liefert. Kein JS-Fehler, 0 Tracebacks. Nicht geprüft, nur AST-Test: Wächter-Rolle erteilen, S/MIME-Uploads | Oberfläche (Browser) |

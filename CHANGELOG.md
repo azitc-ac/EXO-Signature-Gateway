@@ -5,6 +5,26 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.13.20 — 2026-11-29 — Dokumentation: Prüfkarten für 1.14.0, Kandidat v1.13.19
+
+`docs/release-test.md` nennt als Kandidaten für 1.14.0 jetzt v1.13.19. Seit dem
+vorigen Kandidaten v1.13.13 kamen nur Änderungen am TLS-Zertifikat und an der
+Oberfläche hinzu:
+- **Staging-Probe:** Eine Ausstellung in der Testumgebung von Let's Encrypt ist
+  nur noch eine Probe und ersetzt das Zertifikat am Gateway nicht (v1.13.17).
+- **Hintergrundauftrag:** Die Ausstellung läuft am Gateway weiter, auch wenn der
+  Browser die Verbindung schließt. Das Ergebnis bleibt abrufbar (v1.13.18).
+- **Neustart-Knopf:** Die Erfolgsmeldung sagt selbst, dass das neue Zertifikat
+  erst nach einem Neustart wirkt, und trägt den Knopf dafür (v1.13.19).
+- **Kein Blockieren:** Lange Aufrufe wie „Wächter-Rolle erteilen“, Test-Mail
+  und Test-Benachrichtigung halten die übrige Oberfläche nicht mehr an, solange
+  sie laufen (v1.13.18).
+
+Der Mailpfad ist seit v1.13.13 unverändert, deshalb gilt der Lastlauf (Karte
+S4) weiter. Die Karte F4 (Let's Encrypt per DNS-01) ist grün.
+
+**Zu tun:** nichts.
+
 ## v1.13.19 — 2026-11-29 — TLS-Zertifikat: Neustart-Knopf direkt in der Erfolgsmeldung
 
 Ein neues TLS-Zertifikat wirkt erst nach einem Neustart des Dienstes. Der
