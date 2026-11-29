@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.13.14 — 2026-11-29 — Dokumentation: Prüfkarten für 1.14.0 nachgeführt
+
+`docs/release-test.md` nennt als Kandidaten v1.13.13. Die Karte F4
+(Let's Encrypt per DNS-01) steht auf offen: Belegt war bisher nur der
+DNS-01-Weg des SMTP-Relays, nicht der eigene des Gateways. Die Karte S4 (Last)
+enthält einen Kurzlauf auf v1.13.13.
+
+**Zu tun:** nichts.
+
 ## v1.13.13 — 2026-11-29 — `/health` meldet ein vorhandenes Graph-Token; Rollenabgleich wirkt
 
 Das Feld `graph_token` in `/health` stand immer auf `false`, auch wenn das
