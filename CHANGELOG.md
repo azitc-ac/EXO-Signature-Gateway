@@ -5,6 +5,27 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.13.19 — 2026-11-29 — TLS-Zertifikat: Neustart-Knopf direkt in der Erfolgsmeldung
+
+Ein neues TLS-Zertifikat wirkt erst nach einem Neustart des Dienstes. Der
+Hinweis darauf samt Knopf „Jetzt neu starten“ stand bisher nur oben in der
+Karte TLS-Zertifikat. Die Erfolgsmeldung erscheint dagegen unten beim jeweiligen
+Abschnitt. Auf dem Handy lag der Knopf damit außer Sicht: Die Meldung sagte
+nur „Zertifikat ausgestellt“, und das Gateway lieferte weiter das alte
+Zertifikat aus.
+
+Jetzt sagt die Erfolgsmeldung selbst „Es wirkt erst nach einem Neustart“ und
+trägt den Knopf, sobald das Gateway einen offenen Neustart meldet. Das gilt für
+alle Wege: DNS-01 über die DNS-API, DNS-01 von Hand, HTTP-01 und den
+PFX-Import. Der Import nutzt dafür jetzt dieselbe Meldung wie die Ausstellung.
+Eine Staging-Probe zeigt keinen Knopf, weil sie das Zertifikat am Gateway nicht
+ändert. Der Hinweis oben in der Karte bleibt: Er erscheint auch nach dem
+Neuladen der Seite, solange das neue Zertifikat noch nicht geladen ist.
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.13.18 — 2026-11-29 — TLS-Zertifikat als Hintergrundauftrag, keine blockierenden Aufrufe in der Oberfläche
 
 **Die Antwort einer Ausstellung hing am Browser.** Let's Encrypt braucht je nach

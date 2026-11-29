@@ -128,6 +128,9 @@ def _funktionen() -> str:
         m = re.search(r"async function %s\(.*?\n\}\n" % name, SEITE, re.S)
         assert m, name
         teile.append(m.group(0))
+    m = re.search(r"const TLS_NEUSTART_IN_MELDUNG = .*?;\n", SEITE, re.S)
+    assert m, "TLS_NEUSTART_IN_MELDUNG"
+    teile.append(m.group(0))
     return "\n".join(teile)
 
 
@@ -190,3 +193,45 @@ def test_staging_probe_ohne_neustart():
                    {"ok": True, "neustart_noetig": False, "datei": _DATEI})
     assert "success" in aus["art"] and "unverändert" in aus["text"], aus
     assert "Neustart erforderlich" not in aus["text"] and not aus["box"]
+
+
+# F4 (Handy): Die Box #tls-neustart steht oben in der Karte, die Meldung unten
+# am Abschnitt — außer Sicht. Der Knopf gehört deshalb IN die Meldung.
+
+def test_erfolg_traegt_neustartknopf_in_der_meldung():
+    aus = _spielen("tlsAusgestellt(r, {staging:false, hostnames:['gw.example.com'], "
+                   "not_after:'2027-02-27'})",
+                   {"ok": True, "neustart_noetig": True, "datei": _DATEI})
+    assert "success" in aus["art"], aus
+    assert "Jetzt neu starten" in aus["text"] and "tlsNeustart(this)" in aus["text"], aus
+    assert "erst nach einem <strong>Neustart" in aus["text"], aus
+
+
+def test_ohne_offenen_neustart_kein_knopf_in_der_meldung():
+    aus = _spielen("tlsAusgestellt(r, {staging:false, hostnames:['gw.example.com'], "
+                   "not_after:'2027-02-27'})",
+                   {"ok": True, "neustart_noetig": False, "datei": _DATEI})
+    assert "success" in aus["art"] and "Jetzt neu starten" not in aus["text"], aus
+
+
+def test_pfx_import_meldung_traegt_knopf():
+    aus = _spielen("tlsAusgestellt(r, {hostnames:['gw.example.com'], not_after:'2027-02-27', "
+                   "warnung:'Name weicht ab'}, '', 'Importiert')",
+                   {"ok": True, "neustart_noetig": True, "datei": _DATEI})
+    assert aus["text"].startswith("Importiert") and "Name weicht ab" in aus["text"], aus
+    assert "Jetzt neu starten" in aus["text"], aus
+    m = re.search(r"async function importTlsPfx\(.*?\n\}\n", SEITE, re.S)
+    assert m and "tlsAusgestellt(" in m.group(0), "PFX-Weg über die gemeinsame Meldung"
+
+
+def test_abriss_mit_fertigem_server_traegt_knopf():
+    aus = _spielen("tlsNachAbriss(r, %s)" % _ABRISS,
+                   {"ok": True, "neustart_noetig": True, "datei": _DATEI})
+    assert "Jetzt neu starten" in aus["text"], aus
+
+
+def test_staging_meldung_ohne_knopf():
+    aus = _spielen("tlsAusgestellt(r, {staging:true, hostnames:['gw.example.com'], "
+                   "not_after:'2026-12-01'})",
+                   {"ok": True, "neustart_noetig": True, "datei": _DATEI})
+    assert "Jetzt neu starten" not in aus["text"], aus
