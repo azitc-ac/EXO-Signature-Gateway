@@ -1409,19 +1409,9 @@ async function renewCert() {
   const result = document.getElementById('le-result');
 
   if (!domain || !email) { showAlert(result, 'error', 'Domain und E-Mail sind Pflichtfelder.'); return; }
-  hideAlert(result);
-
-  const d = await knopfAktion('le-btn', 'Läuft… (kann 30 Sek. dauern)', async () => {
-    // Persist LE fields first
-    await postJSON('/settings', {LE_DOMAIN: domain, LE_EMAIL: email});
-    return postJSON('/api/letsencrypt', {domain, email});
-  });
-  if (!d.ok) {
-    if (await tlsNachAbriss(result, d)) return;
-    showAlert(result, 'error', 'certbot-Fehler: ' + esc(errText(d))); return;
-  }
-  showAlert(result, 'success', esc(d.detail || 'Zertifikat erneuert.'));
-  await tlsStandZeigen();
+  await tlsAusstellen('le-btn', 'Läuft… (kann 30 Sek. dauern)', result,
+    async () => (await postJSON('/settings', {LE_DOMAIN: domain, LE_EMAIL: email})).ok,
+    '/api/letsencrypt', {domain, email});
 }
 
 async function saveLeRenew() {
@@ -1455,15 +1445,17 @@ async function importTlsPfx(btn) {
 
 // ── Weg 3: Let's Encrypt DNS-01 (manuell) ────────────────────────────────────
 async function dns01Start(btn) {
+  await tlsAusstellen(btn, 'Fordere an…', document.getElementById('dns01-result'), null,
+    '/api/setup/tls/dns01/start', {
+      domain: feldWert('le-domain'),
+      email: feldWert('le-email'),
+      staging: document.getElementById('dns01-staging').checked,
+    });
+}
+
+// Schritt 1 fertig: TXT-Record zeigen und Schritt 2 freigeben (auch beim Neuladen).
+function dns01RecordZeigen(d) {
   const rec = document.getElementById('dns01-record');
-  const res = document.getElementById('dns01-result');
-  hideAlert(res);
-  const d = await knopfAktion(btn, 'Fordere an…', () => postJSON('/api/setup/tls/dns01/start', {
-    domain: feldWert('le-domain'),
-    email: feldWert('le-email'),
-    staging: document.getElementById('dns01-staging').checked,
-  }));
-  if (!d.ok) { showAlert(res, 'error', 'Fehler: ' + esc(errText(d))); return; }
   rec.style.display = 'block';
   rec.innerHTML = 'Setze diesen TXT-Record und warte, bis er propagiert ist:<br>' +
     '<code>' + esc(d.record_name) + '</code> = <code>' + esc(d.record_value) + '</code>' +
@@ -1518,32 +1510,90 @@ async function dns01Testen(btn) {
 }
 
 async function dns01Auto(btn) {
-  const res = document.getElementById('dns01-auto-result');
-  hideAlert(res);
-  const d = await knopfAktion(btn, 'TXT-Record, DNS, Let\'s Encrypt (einige Minuten)…', async () => {
-    if (!await dns01Speichern()) return {ok: false, error: 'Einstellungen nicht gespeichert.'};
-    return postJSON('/api/setup/tls/dns01/auto', {
+  await tlsAusstellen(btn, 'TXT-Record, DNS, Let\'s Encrypt (einige Minuten)…',
+    document.getElementById('dns01-auto-result'), dns01Speichern,
+    '/api/setup/tls/dns01/auto', {
       domain: feldWert('le-domain'),
       email: feldWert('le-email'),
       staging: document.getElementById('dns01-auto-staging').checked,
     });
-  });
-  if (!d.ok) {
-    if (await tlsNachAbriss(res, d)) return;
-    showAlert(res, 'error', 'Fehler: ' + esc(errText(d))); return;
-  }
-  await tlsAusgestellt(res, d);
 }
 
 async function dns01Finish(btn) {
-  const res = document.getElementById('dns01-result');
+  await tlsAusstellen(btn, 'Stelle aus… (1–2 Min.)', document.getElementById('dns01-result'),
+    null, '/api/setup/tls/dns01/finish', {});
+}
+
+// ── Ausstellung als Hintergrundauftrag (tls_auftrag.py) ─────────────────────
+// Der POST startet nur und antwortet sofort; das Ergebnis holt die Seite im
+// Takt über GET /api/setup/tls/auftrag. Ein langer POST riss auf Mobilgeräten
+// nach rund 16 s ab, obwohl der Server weiterarbeitete. Ein Abriss eines
+// einzelnen Takts schadet nicht — der nächste fragt erneut.
+const TLS_AUFTRAG_ZIEL = {dns01_auto: 'dns01-auto-result', dns01_start: 'dns01-result',
+                          dns01_hand: 'dns01-result', http01: 'le-result'};
+const TLS_AUFTRAG_TAKT_MS = 2000;
+
+async function tlsAusstellen(btn, text, res, vorbereiten, url, body) {
   hideAlert(res);
-  const d = await knopfAktion(btn, 'Stelle aus… (1–2 Min.)', () => postJSON('/api/setup/tls/dns01/finish'));
-  if (!d.ok) {
-    if (await tlsNachAbriss(res, d)) return;
-    showAlert(res, 'error', 'Fehler: ' + esc(errText(d))); return;
+  const d = await knopfAktion(btn, text, async (zeigen) => {
+    if (vorbereiten && !await vorbereiten()) return {ok: false, error: 'Einstellungen nicht gespeichert.'};
+    const vorher = ((await getJSON('/api/setup/tls/auftrag')).auftrag || {}).id || '';
+    const s = await postJSON(url, body);
+    // Fachlich abgelehnt (400): nichts gestartet. 409: es läuft schon einer — ihm folgen.
+    if (!s.ok && !s.abrufFehler && !(s.http === 409 && s.auftrag)) return s;
+    return tlsAuftragFolgen(vorher, (s.auftrag || {}).id || '', (sek) => zeigen(text + ' ' + sek + ' s'));
+  });
+  await tlsAuftragZeigen(res, d);
+}
+
+// Bis der Auftrag fertig ist. `eigene` leer = die Startantwort ging verloren:
+// dann gilt ein Auftrag, der nach `vorher` angelegt wurde, als unserer.
+async function tlsAuftragFolgen(vorher, eigene, fortschritt) {
+  const beginn = Date.now();
+  let ohneSpur = 0;
+  while (Date.now() - beginn < 20 * 60 * 1000) {
+    const d = await getJSON('/api/setup/tls/auftrag');
+    if (d.ok) {
+      const a = d.auftrag;
+      const unserer = a && (eigene ? a.id === eigene : a.id !== vorher);
+      if (unserer && a.zustand !== 'laeuft') return {ok: true, auftrag: a};
+      if (!unserer && !eigene && ++ohneSpur >= 3) {
+        return {ok: false, error: 'Die Anfrage ist nicht beim Gateway angekommen — es wurde nichts ' +
+          'ausgestellt, das bisherige Zertifikat ist unverändert. Bitte erneut versuchen.'};
+      }
+    }
+    if (fortschritt) fortschritt(Math.round((Date.now() - beginn) / 1000));
+    await new Promise((r) => setTimeout(r, TLS_AUFTRAG_TAKT_MS));
   }
-  await tlsAusgestellt(res, d);
+  return {ok: false, error: 'Keine Rückmeldung nach 20 Minuten. Der Stand erscheint beim nächsten Laden der Seite.'};
+}
+
+async function tlsAuftragZeigen(res, d, vorsatz) {
+  if (!d.ok) { showAlert(res, 'error', 'Fehler: ' + esc(errText(d))); return; }
+  const a = d.auftrag;
+  if (a.zustand === 'fertig' && a.art === 'dns01_start') { hideAlert(res); dns01RecordZeigen(a.ergebnis || {}); }
+  else if (a.zustand === 'fertig') await tlsAusgestellt(res, a.ergebnis || {}, vorsatz);
+  else showAlert(res, 'error', (vorsatz || '') + 'Fehler: ' + esc(a.fehler || 'unbekannt'));
+}
+
+// Beim Laden: den letzten Lauf an seiner Stelle zeigen; läuft er noch, ihm folgen.
+async function tlsLetzterAuftrag() {
+  const d = await getJSON('/api/setup/tls/auftrag');
+  const a = d.ok && d.auftrag;
+  const res = a && document.getElementById(TLS_AUFTRAG_ZIEL[a.art] || '');
+  if (!res) return;
+  if (a.zustand === 'laeuft') {
+    showAlert(res, 'warn', 'Ausstellung läuft (gestartet ' + esc(_tlsZeit(a.gestartet)) + ') …');
+    await tlsAuftragZeigen(res, await tlsAuftragFolgen(a.id, a.id, null));
+    return;
+  }
+  await tlsAuftragZeigen(res, {ok: true, auftrag: a},
+    'Letzter Lauf (' + esc(_tlsZeit(a.beendet || a.gestartet)) + '): ');
+}
+
+function _tlsZeit(iso) {
+  const t = new Date(iso || '');
+  return isNaN(t) ? (iso || '?') : t.toLocaleString('de-DE');
 }
 
 // ── Nach jeder Ausstellung: EIN Weg für Meldung und Neustart ────────────────
@@ -1551,14 +1601,15 @@ async function dns01Finish(btn) {
 // der Server (tls_stand) — nicht die Antwort des Aufrufs, der es ausgestellt
 // hat. Die kann abreißen (Safari setzt die Seite aus: „Load failed“), obwohl
 // der Server fertig ist.
-async function tlsAusgestellt(res, d) {
+async function tlsAusgestellt(res, d, vorsatz) {
   const namen = esc((d.hostnames || []).join(', '));
   const bis = esc((d.not_after || '?').slice(0, 10));
+  vorsatz = vorsatz || '';
   if (d.staging) {
-    showAlert(res, 'success', 'Probe bestanden: Let\'s Encrypt (Testumgebung) hat für ' + namen +
+    showAlert(res, 'success', vorsatz + 'Probe bestanden: Let\'s Encrypt (Testumgebung) hat für ' + namen +
       ' ausgestellt. Das Zertifikat am Gateway bleibt unverändert, kein Neustart nötig.');
   } else {
-    showAlert(res, 'success', 'Zertifikat ausgestellt (' + namen + ', gültig bis ' + bis + ').');
+    showAlert(res, 'success', vorsatz + 'Zertifikat ausgestellt (' + namen + ', gültig bis ' + bis + ').');
   }
   await tlsStandZeigen();
 }
@@ -2888,6 +2939,7 @@ function toggleSetupRestorePanel() {
 // Auf frischem Gateway (Hinweis wird gerendert): einmal weggeklickt bleibt weg.
 document.addEventListener('DOMContentLoaded', function () {
   tlsStandZeigen();
+  tlsLetzterAuftrag();
   try {
     if (localStorage.getItem('migrationHintDismissed')) {
       var card = document.getElementById('migration-hint');

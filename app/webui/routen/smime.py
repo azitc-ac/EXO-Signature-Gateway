@@ -315,10 +315,10 @@ async def api_smime_recipient_upload(
     cert_bytes = await cert_file.read()
     # Accept PEM directly; also try DER → PEM conversion via openssl
     if not cert_bytes.strip().startswith(b"-----"):
-        result = subprocess.run(
+        result = await asyncio.to_thread(lambda: subprocess.run(
             ["openssl", "x509", "-inform", "DER", "-outform", "PEM"],
             input=cert_bytes, capture_output=True, timeout=10,
-        )
+        ))
         if result.returncode != 0:
             raise HTTPException(400, "Ungültige Zertifikatsdatei (weder PEM noch DER)")
         cert_bytes = result.stdout
@@ -476,13 +476,13 @@ async def api_renewal_notify(email: str, user: str = Depends(_require_admin)):
     token = selfservice.generate_token(email)
     gw_url = scheduler._get_gateway_url()
     upload_url = f"{gw_url}/smime/renew/{token}"
-    ok = notification.send_renewal_notification_to_user(
+    ok = await asyncio.to_thread(lambda: notification.send_renewal_notification_to_user(
         user_email=email,
         cert_info=c,
         upload_url=upload_url,
         backend_name=ca_cfg.get("backend", "assisted_manual"),
         user_config=ca_cfg,
-    )
+    ))
     if not ok:
         raise HTTPException(500, "Benachrichtigung konnte nicht gesendet werden")
     return JSONResponse({"ok": True, "upload_url": upload_url})
@@ -524,16 +524,16 @@ async def api_smime_selfservice_upload(
         info = smime_store.store_p12_slot(email, p12_bytes, password)
         log.info("Self-service cert upload for %s (slot %s)", email, info.get("slot_id"))
         if settings_store.get("NOTIFY_CERT_RENEWAL") is not False:
-            notification.send_cert_renewal_success(email, info)
+            await asyncio.to_thread(notification.send_cert_renewal_success, email, info)
         return JSONResponse({"ok": True, "info": info})
     except ValueError as exc:
         if settings_store.get("NOTIFY_CERT_RENEWAL") is not False:
-            notification.send_cert_renewal_failure(email, str(exc))
+            await asyncio.to_thread(notification.send_cert_renewal_failure, email, str(exc))
         raise HTTPException(400, str(exc))
     except Exception as exc:
         log.error("Self-service upload error for %s: %s", email, exc)
         if settings_store.get("NOTIFY_CERT_RENEWAL") is not False:
-            notification.send_cert_renewal_failure(email, str(exc))
+            await asyncio.to_thread(notification.send_cert_renewal_failure, email, str(exc))
         raise HTTPException(500, str(exc))
 
 
@@ -637,8 +637,9 @@ async def api_einwilligung(request: Request, email: str, user: str = Depends(_re
         return JSONResponse({"ok": True, **einwilligung.zustand(email)})
     if aktion == "anfragen":
         weg = _ca.bezugsweg((settings_store.get("CA_USER_CONFIG") or {}).get(email))
-        ok = einwilligung.anfrage_senden(email, weg, (data.get("ca_terms_accepted_at") or "").strip(),
-                                         von=f"admin:{user}", erneut=True)
+        ok = await asyncio.to_thread(lambda: einwilligung.anfrage_senden(
+            email, weg, (data.get("ca_terms_accepted_at") or "").strip(),
+            von=f"admin:{user}", erneut=True))
         if not ok:
             return JSONResponse({"ok": False, "error": "Die Mail an den Postfachinhaber ging nicht hinaus — "
                                                        "siehe Protokoll (Absender für Benachrichtigungen?)."})
@@ -949,8 +950,8 @@ async def api_smime_wartend_freigeben(fingerabdruck: str, request: Request,
         daten = await request.json()
     except Exception:
         daten = {}
-    ergebnis = cert_wartestand.freigeben(fingerabdruck,
-                                         bool(daten.get("auch_aussteller")))
+    ergebnis = await asyncio.to_thread(cert_wartestand.freigeben, fingerabdruck,
+                                       bool(daten.get("auch_aussteller")))
     if not ergebnis.get("ok"):
         fehler = ergebnis.get("fehler") or "nicht gefunden"
         raise HTTPException(409 if fehler.startswith("nicht freigebbar") else 404, fehler)

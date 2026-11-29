@@ -5,6 +5,53 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.13.18 — 2026-11-29 — TLS-Zertifikat als Hintergrundauftrag, keine blockierenden Aufrufe in der Oberfläche
+
+**Die Antwort einer Ausstellung hing am Browser.** Let's Encrypt braucht je nach
+Weg 15 Sekunden bis mehrere Minuten (DNS-Verbreitung, Bearbeitung bei der CA).
+Bisher hielt die Oberfläche die Anfrage so lange offen. Mobile Browser schließen
+eine solche Anfrage nach rund 16 Sekunden. Das Gateway stellte trotzdem aus, die
+Antwort kam aber nie an. Die Seite zeigte einen Fehler, bei der Staging-Probe
+sogar „kein neues Zertifikat, bitte erneut versuchen“, obwohl die Probe
+bestanden war.
+
+Jetzt startet der Knopf die Ausstellung nur und bekommt sofort eine Kennung
+zurück. Die Ausstellung läuft am Gateway weiter, und die Seite fragt alle zwei
+Sekunden nach dem Stand. Das gilt für alle Wege unter Einstellungen →
+Einrichtung → TLS-Zertifikat: Let's Encrypt (HTTP-01), DNS-01 über die DNS-API
+und DNS-01 von Hand, dort für beide Schritte. Der TXT-Record aus Schritt 1
+erscheint auch nach dem Neuladen wieder, samt dem Knopf für Schritt 2.
+- Das Ergebnis bleibt am Gateway gespeichert, auch das einer Probe. Lädst du
+  die Seite neu, steht der letzte Lauf mit Uhrzeit an seiner Stelle. Läuft er
+  noch, verfolgt die Seite ihn weiter.
+- Reißt eine einzelne Abfrage ab, fragt die Seite beim nächsten Takt erneut.
+  Geht schon die Startantwort verloren, erkennt die Seite den gestarteten Lauf
+  am Gateway. Kam die Anfrage gar nicht an, sagt sie das.
+- Es läuft höchstens eine Ausstellung zugleich. Ein zweiter Start folgt dem
+  laufenden Auftrag, statt einen neuen anzulegen.
+- Unterbricht ein Neustart des Dienstes eine Ausstellung, steht sie danach als
+  unterbrochen da und nicht dauerhaft als „läuft“.
+
+**Keine blockierenden Aufrufe mehr in der Oberfläche.** Die Oberfläche
+bearbeitet alle Anfragen in einer gemeinsamen Ereignisschleife. Einige
+Funktionen riefen PowerShell, SMTP, synchrones HTTP oder openssl direkt darin
+auf. Solange so ein Aufruf lief, antwortete die gesamte Oberfläche nicht.
+Betroffen waren:
+- Wächter → Rolle erteilen: PowerShell, bis zu 180 s
+- Test-Mail und Test-Benachrichtigung
+- Erneuerungs-Hinweis an den Inhaber, Benachrichtigungen beim
+  Self-Service-Upload und Einwilligungsanfrage
+- Freigabe eines wartenden Zertifikats
+- Prüfungen von Connector, IMAP und S/MIME-Regeln in der Einrichtung
+- Auth-Zertifikat erzeugen und DER-Upload eines Empfängerzertifikats
+- Absenderliste auf den Einstellungsseiten
+Diese Aufrufe laufen jetzt in einem eigenen Thread. Ein Test prüft alle Routen
+und lässt einen blockierenden Aufruf nicht mehr durch, auch nicht über
+Hilfsfunktionen. Der Mailfluss war davon nicht betroffen, der SMTP-Listener hat
+seine eigene Ereignisschleife.
+
+**Zu tun:** nichts.
+
 ## v1.13.17 — 2026-11-29 — TLS-Zertifikat: Staging nur als Probe, Neustart-Bedarf sichtbar, Ablaufalarm nach Herkunft
 
 **Staging überschrieb das Zertifikat in Betrieb.** „Nur testen

@@ -639,11 +639,26 @@ def test_verbindung_testen_route(klient, dns01, caplog):
     assert GEHEIM not in r.text and GEHEIM not in caplog.text
 
 
-def test_ausstellen_route(klient, dns01, einstellungen):
+def _auftrag_abwarten(klient, frist_s=20.0) -> dict:
+    """Ausstellung läuft als Hintergrundauftrag (tls_auftrag): Stand abfragen."""
+    import time
+    ende = time.monotonic() + frist_s
+    while time.monotonic() < ende:
+        a = klient.get("/api/setup/tls/auftrag").json()["auftrag"]
+        if a and a["zustand"] != "laeuft":
+            return a
+        time.sleep(0.05)
+    raise AssertionError("Auftrag nicht fertig geworden")
+
+
+def test_ausstellen_route(klient, dns01, einstellungen, tmp_path, monkeypatch):
     import config
+    monkeypatch.setattr(config, "DATA_DIR", str(tmp_path))
     r = klient.post("/api/setup/tls/dns01/auto", json={"domain": "gw.example.com, *.gw.example.com",
                                                        "email": "it@example.com"})
-    assert r.status_code == 200, r.text
+    assert r.status_code == 202 and r.json()["auftrag"]["zustand"] == "laeuft", r.text
+    a = _auftrag_abwarten(klient)
+    assert a["zustand"] == "fertig", a
     assert sorted(_cert_namen(config.SMTP_TLS_CERT)) == ["*.gw.example.com", "gw.example.com"]
     assert einstellungen.get("LE_DOMAIN") == "gw.example.com, *.gw.example.com"
     assert GEHEIM not in r.text

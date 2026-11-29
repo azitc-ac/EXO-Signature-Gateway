@@ -956,7 +956,8 @@ async def api_test_mail(request: Request, user: str = Depends(_require_admin)):
     import tls_ausgehend
     ctx = tls_ausgehend.kontext(pruefen=False)
 
-    try:
+    def _senden() -> None:
+        # Synchrones smtplib — im Thread (tests/test_kein_blockieren_in_routen.py).
         with smtplib.SMTP("127.0.0.1", config.SMTP_PORT, timeout=10) as smtp:
             smtp.ehlo()
             try:
@@ -965,6 +966,9 @@ async def api_test_mail(request: Request, user: str = Depends(_require_admin)):
             except smtplib.SMTPException:
                 pass
             smtp.sendmail(from_email, [to_email], msg.as_bytes())
+
+    try:
+        await asyncio.to_thread(_senden)
         log.info("Test mail sent from=%s to=%s by %s", from_email, to_email, user)
         return JSONResponse({"ok": True})
     except Exception as exc:
@@ -986,14 +990,20 @@ async def api_letsencrypt(request: Request, user: str = Depends(_require_admin))
     email = (data.get("email") or "").strip()
     if not domain or not email:
         raise HTTPException(400, "domain und email sind erforderlich")
-    ok, info = await asyncio.to_thread(le_certbot.ausstellen, domain, email)
-    if not ok:
-        log.error("certbot für %s fehlgeschlagen: %s", domain, info)
-        raise HTTPException(500, info)
-    log.info("Let's-Encrypt-Zertifikat für %s übernommen (gültig bis %s) durch %s",
-             domain, info, user)
-    return JSONResponse({"ok": True,
-                         "detail": f"Zertifikat übernommen, gültig bis {info}. Neustart erforderlich."})
+    # Als Hintergrundauftrag (tls_auftrag) — certbot braucht leicht länger, als
+    # ein mobiler Browser eine Anfrage offen hält.
+    import tls_auftrag
+
+    async def _arbeit() -> dict:
+        ok, info = await asyncio.to_thread(le_certbot.ausstellen, domain, email)
+        if not ok:
+            raise RuntimeError(f"certbot: {info}")
+        return {"hostnames": [domain], "not_after": info, "staging": False}
+
+    def _erfolg(ergebnis: dict) -> None:
+        log.info("Let's-Encrypt-Zertifikat für %s übernommen (gültig bis %s) durch %s",
+                 domain, ergebnis["not_after"], user)
+    return tls_auftrag.starten_antwort("http01", _arbeit, user, False, _erfolg)
 
 
 @app.post("/api/notification/test")
@@ -1003,9 +1013,12 @@ async def api_notification_test(user: str = Depends(_require_admin)):
     to = _notif._get_notify_to()
     if not to:
         raise HTTPException(400, "Kein Benachrichtigungs-Empfänger konfiguriert")
-    ok = _notif._graph_send(to, "EXO Gateway – Test-Benachrichtigung",
-                            _notif._html_wrap("Test-Benachrichtigung", "#27ae60",
-                                              "<p>Die Benachrichtigungsfunktion ist korrekt konfiguriert.</p>"))
+    # Synchrones httpx — im Thread, sonst steht die Oberfläche bis zu 30 s
+    # (tests/test_kein_blockieren_in_routen.py).
+    ok = await asyncio.to_thread(
+        _notif._graph_send, to, "EXO Gateway – Test-Benachrichtigung",
+        _notif._html_wrap("Test-Benachrichtigung", "#27ae60",
+                          "<p>Die Benachrichtigungsfunktion ist korrekt konfiguriert.</p>"))
     if not ok:
         raise HTTPException(500, "Senden fehlgeschlagen – Einstellungen prüfen")
     return JSONResponse({"ok": True})
