@@ -33,7 +33,7 @@ GATEWAY = Path(__file__).resolve().parent.parent
 # Liegt es vor und steht hier noch False, ist das ein FEHLER — so wird das
 # Umschalten erzwungen statt verabredet. Mit True ist ein fehlendes Register
 # ein Fehler: Löschen oder Umbenennen macht den Check nicht still.
-RELAY_REGISTER_PFLICHT = False
+RELAY_REGISTER_PFLICHT = True
 
 REGISTER_DATEI = Path("tools") / "gateway_register.py"
 STATUS = ("portiert", "bewusst_nicht", "offen")
