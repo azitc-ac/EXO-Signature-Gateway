@@ -80,6 +80,21 @@ def bereit(eintrag, gesundheit: dict | None, jetzt: datetime | None = None) -> b
     return False
 
 
+# Obergrenze für „wartet auf die Zugriffsfreigabe“ (health_check._wartezeit_anwenden).
+# KEIN Messwert: Microsoft nennt für die Wirkung einer ApplicationAccessPolicy bzw.
+# RBAC for Applications keine Dauer (gemessen 28.11.2026: Raspi rund 2 h, VM über
+# 3½ h). „Wartet“ hängt deshalb am Zustand (genau der Richtlinien-403), diese
+# Grenze fängt nur den Fall ab, dass die Freigabe nie wirkt.
+FREIGABE_OBERGRENZE = timedelta(hours=24)
+
+
+def seit_aktivierung(eintrag, jetzt: datetime | None = None) -> timedelta | None:
+    seit = _zeit(eintrag.get("aktiviert_seit")) if isinstance(eintrag, dict) else None
+    if seit is None:
+        return None
+    return (jetzt or datetime.now(timezone.utc)) - seit
+
+
 def _frisch(eintrag, jetzt: datetime | None = None) -> bool:
     """Verarbeitung jünger als REGEL_VERZOEGERUNG (Anzeige „wirkt in bis zu 3 h“)."""
     seit = _zeit(eintrag.get("aktiviert_seit"))

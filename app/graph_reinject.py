@@ -48,11 +48,12 @@ def zugriff_verweigert_text(adresse: str) -> str:
     """EIN Wortlaut für „Graph 403, Zugriffsfreigabe“ — Warteschlange, Freigabe
     und Postfachprüfung (health_check._check_graph_postfach). Häufigste Ursache
     zuerst: frisch aktiviertes Postfach, die Freigabe wirkt verzögert (gemessen
-    28.11.2026 an einem neuen geteilten Postfach: rund 1½ h). Danach die
+    28.11.2026 an neuen geteilten Postfächern: 1½ h bis über 3½ h). Danach die
     seltenere: Premium-Lizenz verlangt RBAC for Applications."""
     return (f"Exchange verweigert der Gateway-App den Zugriff auf {adresse} (HTTP 403). "
             "Ist das Postfach unter Postfächer → Aktiviert eingeschaltet, wirkt die "
-            "Freigabe nach dem Einschalten verzögert (gemessen rund 1½ Stunden). Hält es "
+            "Freigabe nach dem Einschalten verzögert (Microsoft nennt keine Dauer, gemessen "
+            "1½ bis über 3½ Stunden; die Postfachliste zeigt so lange „Wartet“). Hält es "
             "länger an: Postfächer mit Premium-Lizenz (z. B. Copilot) verlangen RBAC for "
             "Applications — Postfächer → Speichern legt die Zuweisung an.")
 
