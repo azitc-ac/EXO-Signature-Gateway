@@ -823,18 +823,35 @@ def send_le_renewed(domain: str, new_expiry: str) -> bool:
     return _graph_send(to, f"Let's Encrypt erneuert – {domain}", html)
 
 
-def send_le_expiry_alert(domain: str, days_left: int, expiry_str: str) -> bool:
+# Was zu tun ist, hängt an der HERKUNFT des Zertifikats. Bis v1.13.16 sagte
+# jeder Alarm „unter Einstellungen → Let's Encrypt erneuern“ — auch für ein
+# importiertes oder das separate SMTP-Zertifikat, die das Gateway gar nicht
+# erneuern kann (und einen Menüpunkt dieses Namens gibt es nicht).
+ZU_TUN_LETS_ENCRYPT = ("Unter Einstellungen → Einrichtung → TLS-Zertifikat über Let's Encrypt "
+                       "erneuern und danach neu starten.")
+ZU_TUN_IMPORTIERT = ("Das Zertifikat ist importiert; das Gateway erneuert es nicht selbst. "
+                     "Unter Einstellungen → Einrichtung → TLS-Zertifikat ein neues als PFX "
+                     "importieren und danach neu starten.")
+ZU_TUN_SMTP_SEPARAT = ("Das ist das separate SMTP-Zertifikat; das Gateway erneuert es nicht "
+                       "selbst. Neues Zertifikat beantragen und unter Einstellungen → Erweitert "
+                       "→ SMTP-Zertifikat (separat) als PFX hochladen, danach neu starten. Läuft "
+                       "es ab, scheitert die TLS-Prüfung der Connectoren, die diesen Namen erwarten.")
+
+
+def send_le_expiry_alert(domain: str, days_left: int, expiry_str: str, *, zu_tun: str) -> bool:
     if not _should_notify("NOTIFY_LE_EVENTS"):
         return False
     to = _get_notify_to()
     if not to:
         return False
+    log.warning("notification: Ablauf-Alarm TLS-Zertifikat %s (noch %d Tage, bis %s) an %s",
+                domain, days_left, expiry_str, to)
     body = (f'<table>'
             f'{_row("Domain", domain)}'
             f'{_row("Ablaufdatum", expiry_str)}'
             f'{_row("Verbleibend", f"{days_left} Tage", "#e74c3c")}'
             f'</table>'
-            f'<p style="margin-top:16px">Bitte manuell unter Einstellungen → Let\'s Encrypt erneuern.</p>')
+            f'<p style="margin-top:16px">{_esc(zu_tun)}</p>')
     html = _html_wrap("⚠ TLS-Zertifikat läuft bald ab", "#e74c3c", body)
     return _graph_send(to, f"⚠ TLS-Zertifikat läuft ab – {domain}", html)
 

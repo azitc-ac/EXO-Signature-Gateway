@@ -5,6 +5,45 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.13.17 — 2026-11-29 — TLS-Zertifikat: Staging nur als Probe, Neustart-Bedarf sichtbar, Ablaufalarm nach Herkunft
+
+**Staging überschrieb das Zertifikat in Betrieb.** „Nur testen
+(Let's-Encrypt-Staging)“ legte das Testzertifikat bis hierhin an dieselbe Stelle
+wie ein echtes, auf beiden DNS-01-Wegen (über die DNS-API und von Hand), und
+setzte die Erneuerungsmethode. Bis zum nächsten Neustart fiel das nicht auf.
+Danach lieferten Oberfläche und SMTP-Listener ein Zertifikat aus, dem kein
+Browser und kein Exchange-Connector traut, und die Oberfläche war nur noch über
+die Warnung des Browsers erreichbar. Jetzt ist Staging eine Probe: Das Gateway
+holt das Zertifikat, meldet das Ergebnis und lässt Zertifikat, Schlüssel und
+Erneuerungsmethode unverändert. Die automatische Erneuerung holt immer ein
+gültiges Zertifikat. Ein Staging-Zertifikat aus einer älteren Fassung wird damit
+bei der nächsten Erneuerung ersetzt.
+
+**Ein neues Zertifikat braucht einen Neustart, und das steht jetzt am Gateway.**
+Oberfläche und SMTP-Listener lesen das Zertifikat beim Start. Bisher sagte das
+nur die Antwort des Aufrufs, der das Zertifikat ausgestellt hatte. Riss diese
+Antwort ab, etwa weil der Browser die Seite während der Ausstellung aussetzte
+(Safari: „Netzwerkfehler: Load failed“), erschien ein Fehler, obwohl das
+Zertifikat schon abgelegt war, und das alte blieb ohne Hinweis in Betrieb.
+Jetzt vergleicht das Gateway das abgelegte Zertifikat mit dem beim Start
+geladenen:
+- Unter Einstellungen → Einrichtung → TLS-Zertifikat erscheint dann ein Hinweis
+  mit dem Knopf „Jetzt neu starten“. Das gilt für jeden Weg: DNS-01, HTTP-01 und
+  PFX-Import.
+- Oben rechts steht die Aufgabe „Neu starten, damit das neue TLS-Zertifikat
+  wirkt“, auch in der Abnahme.
+- Reißt die Antwort einer Ausstellung ab, fragt die Seite den Stand beim Server
+  ab und meldet, ob ein neues Zertifikat bereitliegt.
+
+**Ablaufalarm nach Herkunft.** Die Mail „TLS-Zertifikat läuft ab“ empfahl immer
+„unter Einstellungen → Let's Encrypt erneuern“. Ein importiertes Zertifikat und
+das separate SMTP-Zertifikat erneuert das Gateway aber nicht selbst. Die Mail
+nennt jetzt je nach Herkunft den richtigen Weg: über Let's Encrypt erneuern,
+als PFX neu importieren, oder ein neues Zertifikat beantragen und unter
+Erweitert → SMTP-Zertifikat (separat) hochladen. Jeder versandte Alarm steht zusätzlich im Protokoll.
+
+**Zu tun:** nichts.
+
 ## v1.13.16 — 2026-11-29 — Dokumentation: Prüfkarte F4 ohne Hostnamen
 
 Die Karte F4 in `docs/release-test.md` nennt statt des Hostnamens der

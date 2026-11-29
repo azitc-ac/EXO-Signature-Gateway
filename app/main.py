@@ -780,6 +780,10 @@ def _run_webui() -> None:
     if cert.exists() and key.exists():
         ssl_kwargs = {"ssl_certfile": str(cert), "ssl_keyfile": str(key)}
         log.info("Web UI TLS enabled (https://0.0.0.0:%d)", config.WEBUI_PORT)
+    # Welches Zertifikat diese Laufzeit bedient — Grundlage für „Neustart nötig“
+    # nach jeder Ausstellung (tls_stand, Aufgabe tls-neustart).
+    import tls_stand
+    tls_stand.merken_beim_start(bool(ssl_kwargs))
     # Zugriffsprotokoll AN, aber ohne das Dauerrauschen.
     #
     # Es war abgeschaltet, vermutlich wegen der Erreichbarkeitsabfrage alle 30

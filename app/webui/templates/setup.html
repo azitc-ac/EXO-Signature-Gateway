@@ -177,6 +177,12 @@
       das der EXO Inbound Connector für die Signaturprüfung benötigt (nur SMTP-Modus).
       Drei Wege — je nachdem, ob Port 80 offen ist und ob schon ein Zertifikat vorliegt.
     </p>
+    <!-- Liegt ein neues Zertifikat bereit, das der Dienst noch nicht bedient?
+         Gefüllt von tlsStandZeigen() aus GET /api/setup/tls/stand (tls_stand.py). -->
+    <div id="tls-neustart" hidden style="margin-bottom:12px;padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;font-size:13px;color:#92400e">
+      <span id="tls-neustart-text"></span>
+      <button type="button" class="btn secondary btn-sm" id="tls-neustart-btn" style="margin-left:8px" onclick="tlsNeustart(this)">Jetzt neu starten</button>
+    </div>
 
     <div class="settings-row">
       <label for="le-domain">Domain</label>
@@ -1410,9 +1416,12 @@ async function renewCert() {
     await postJSON('/settings', {LE_DOMAIN: domain, LE_EMAIL: email});
     return postJSON('/api/letsencrypt', {domain, email});
   });
-  if (!d.ok) { showAlert(result, 'error', 'certbot-Fehler: ' + esc(errText(d))); return; }
-  showAlert(result, 'success', (esc(d.detail) || 'Zertifikat erneuert.') + ' Bitte Service neu starten.');
-  setTimeout(() => location.reload(), 3000);
+  if (!d.ok) {
+    if (await tlsNachAbriss(result, d)) return;
+    showAlert(result, 'error', 'certbot-Fehler: ' + esc(errText(d))); return;
+  }
+  showAlert(result, 'success', esc(d.detail || 'Zertifikat erneuert.'));
+  await tlsStandZeigen();
 }
 
 async function saveLeRenew() {
@@ -1433,11 +1442,15 @@ async function importTlsPfx(btn) {
   fd.append('allow_mismatch', document.getElementById('pfx-force').checked ? 'true' : 'false');
   hideAlert(res);
   const d = await knopfAktion(btn, 'Importiere…', () => sendeFormular('/api/setup/tls/import-pfx', fd));
-  if (!d.ok) { showAlert(res, 'error', 'Fehler: ' + esc(errText(d))); return; }
+  if (!d.ok) {
+    if (await tlsNachAbriss(res, d)) return;
+    showAlert(res, 'error', 'Fehler: ' + esc(errText(d))); return;
+  }
   let msg = 'Importiert (' + esc((d.hostnames || []).join(', ')) +
-    ', gültig bis ' + esc((d.not_after || '?').slice(0, 10)) + '). <strong>Neustart erforderlich.</strong>';
+    ', gültig bis ' + esc((d.not_after || '?').slice(0, 10)) + ').';
   if (d.warnung) msg += '<br>⚠️ ' + esc(d.warnung);
   showAlert(res, 'success', msg);
+  await tlsStandZeigen();
 }
 
 // ── Weg 3: Let's Encrypt DNS-01 (manuell) ────────────────────────────────────
@@ -1515,18 +1528,78 @@ async function dns01Auto(btn) {
       staging: document.getElementById('dns01-auto-staging').checked,
     });
   });
-  if (!d.ok) { showAlert(res, 'error', 'Fehler: ' + esc(errText(d))); return; }
-  showAlert(res, 'success', 'Zertifikat ausgestellt (' + esc((d.hostnames || []).join(', ')) +
-    ', gültig bis ' + esc((d.not_after || '?').slice(0, 10)) + '). <strong>Neustart erforderlich.</strong>');
+  if (!d.ok) {
+    if (await tlsNachAbriss(res, d)) return;
+    showAlert(res, 'error', 'Fehler: ' + esc(errText(d))); return;
+  }
+  await tlsAusgestellt(res, d);
 }
 
 async function dns01Finish(btn) {
   const res = document.getElementById('dns01-result');
   hideAlert(res);
   const d = await knopfAktion(btn, 'Stelle aus… (1–2 Min.)', () => postJSON('/api/setup/tls/dns01/finish'));
-  if (!d.ok) { showAlert(res, 'error', 'Fehler: ' + esc(errText(d))); return; }
-  showAlert(res, 'success', 'Zertifikat ausgestellt (' + esc((d.hostnames || []).join(', ')) +
-    '). <strong>Neustart erforderlich.</strong>');
+  if (!d.ok) {
+    if (await tlsNachAbriss(res, d)) return;
+    showAlert(res, 'error', 'Fehler: ' + esc(errText(d))); return;
+  }
+  await tlsAusgestellt(res, d);
+}
+
+// ── Nach jeder Ausstellung: EIN Weg für Meldung und Neustart ────────────────
+// Das neue Zertifikat wirkt erst nach dem Neustart. Ob einer nötig ist, sagt
+// der Server (tls_stand) — nicht die Antwort des Aufrufs, der es ausgestellt
+// hat. Die kann abreißen (Safari setzt die Seite aus: „Load failed“), obwohl
+// der Server fertig ist.
+async function tlsAusgestellt(res, d) {
+  const namen = esc((d.hostnames || []).join(', '));
+  const bis = esc((d.not_after || '?').slice(0, 10));
+  if (d.staging) {
+    showAlert(res, 'success', 'Probe bestanden: Let\'s Encrypt (Testumgebung) hat für ' + namen +
+      ' ausgestellt. Das Zertifikat am Gateway bleibt unverändert, kein Neustart nötig.');
+  } else {
+    showAlert(res, 'success', 'Zertifikat ausgestellt (' + namen + ', gültig bis ' + bis + ').');
+  }
+  await tlsStandZeigen();
+}
+
+// Abgerissener Abruf: den Server fragen, statt einen Fehler zu behaupten.
+// true = Meldung gesetzt (der Aufrufer zeigt nichts weiter).
+async function tlsNachAbriss(res, d) {
+  if (!d.abrufFehler) return false;
+  const st = await tlsStandZeigen();
+  if (st.ok && st.neustart_noetig) {
+    showAlert(res, 'success', 'Die Antwort ist unterwegs verloren gegangen, der Server ist aber ' +
+      'fertig: Ein neues Zertifikat liegt bereit.');
+  } else if (st.ok) {
+    showAlert(res, 'error', 'Die Antwort ist unterwegs verloren gegangen. Laut Server liegt kein ' +
+      'neues Zertifikat vor; das bisherige ist unverändert. Bitte erneut versuchen.');
+  } else {
+    return false;
+  }
+  return true;
+}
+
+async function tlsStandZeigen() {
+  const st = await getJSON('/api/setup/tls/stand');
+  const box = document.getElementById('tls-neustart');
+  if (!box) return st;
+  if (st.ok && st.neustart_noetig) {
+    const f = st.datei || {};
+    document.getElementById('tls-neustart-text').innerHTML =
+      'Neues Zertifikat (' + esc((f.namen || []).join(', ')) + ', gültig bis ' +
+      esc((f.not_after || '?').slice(0, 10)) + ') liegt bereit — es wirkt erst nach einem <strong>Neustart</strong>.';
+    box.hidden = false;
+  } else {
+    box.hidden = true;
+  }
+  return st;
+}
+
+async function tlsNeustart(btn) {
+  // Gesperrt lassen: Der Pfeil dreht, bis die Seite neu lädt.
+  await knopfAktion(btn, 'startet neu …', neustartAnstossen, {gesperrtLassen: true});
+  setTimeout(() => location.reload(), 6000);
 }
 
 // Einrichtungsschritt, der ein PowerShell-Skript laufen lässt und dessen
@@ -2814,6 +2887,7 @@ function toggleSetupRestorePanel() {
 }
 // Auf frischem Gateway (Hinweis wird gerendert): einmal weggeklickt bleibt weg.
 document.addEventListener('DOMContentLoaded', function () {
+  tlsStandZeigen();
   try {
     if (localStorage.getItem('migrationHintDismissed')) {
       var card = document.getElementById('migration-hint');

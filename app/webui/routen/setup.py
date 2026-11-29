@@ -262,6 +262,14 @@ async def api_tls_import_pfx(
                          **info})
 
 
+@router.get("/api/setup/tls/stand")
+async def api_tls_stand(_=Depends(_require_admin)):
+    """Zertifikat auf der Platte gegen das beim Start geladene — nur lesend. Die
+    Seite fragt es nach einem abgerissenen Abruf ab (tls_stand-Docstring)."""
+    import tls_stand
+    return JSONResponse({"ok": True, **tls_stand.stand()})
+
+
 @router.post("/api/setup/tls/dns01/start")
 async def api_tls_dns01_start(request: Request, user: str = Depends(_require_admin)):
     """Let's Encrypt DNS-01 (manuell), Schritt 1: Order anlegen, TXT-Record zeigen."""
@@ -297,10 +305,9 @@ async def api_tls_dns01_finish(user: str = Depends(_require_admin)):
     except Exception as exc:                                 # noqa: BLE001
         log.error("TLS DNS-01 finish fehlgeschlagen: %s", exc)
         raise HTTPException(502, f"Let's-Encrypt-Fehler: {exc}")
-    log.info("TLS DNS-01 abgeschlossen von %s (Namen: %s)", user, ", ".join(info["hostnames"]))
-    return JSONResponse({"ok": True,
-                         "detail": "Zertifikat ausgestellt. Neustart erforderlich.",
-                         **info})
+    log.info("TLS DNS-01 abgeschlossen von %s (Namen: %s)%s", user, ", ".join(info["hostnames"]),
+             " (Testumgebung, nicht installiert)" if info.get("staging") else "")
+    return JSONResponse({"ok": True, "detail": _ausgestellt_text(info), **info})
 
 
 # ── DNS-01 über eine DNS-API (seit v1.12.172, aus dem Relay 0.2.57-beta) ─────
@@ -351,9 +358,20 @@ async def api_tls_dns01_auto(request: Request, user: str = Depends(_require_admi
     except Exception as exc:                                  # noqa: BLE001
         log.error("DNS-01 (%s) für %s fehlgeschlagen: %s", provider, ", ".join(namen), exc)
         return JSONResponse({"ok": False, "error": str(exc)}, status_code=502)
-    log.info("Let's-Encrypt-Zertifikat (DNS-01, %s) für %s durch %s übernommen%s",
-             provider, ", ".join(namen), user, " (Testumgebung)" if staging else "")
-    return JSONResponse({"ok": True, "detail": "Zertifikat ausgestellt. Neustart erforderlich.", **info})
+    if staging:
+        log.info("Let's-Encrypt-Probe (DNS-01, %s, Testumgebung) für %s durch %s bestanden — "
+                 "nicht installiert", provider, ", ".join(namen), user)
+    else:
+        log.info("Let's-Encrypt-Zertifikat (DNS-01, %s) für %s durch %s übernommen",
+                 provider, ", ".join(namen), user)
+    return JSONResponse({"ok": True, "detail": _ausgestellt_text(info), **info})
+
+
+def _ausgestellt_text(info: dict) -> str:
+    if info.get("staging"):
+        return ("Probe bestanden (Let's-Encrypt-Testumgebung). Das Zertifikat am "
+                "Gateway bleibt unverändert, kein Neustart nötig.")
+    return "Zertifikat ausgestellt. Neustart erforderlich."
 
 
 @router.post("/api/setup/auth-paste")

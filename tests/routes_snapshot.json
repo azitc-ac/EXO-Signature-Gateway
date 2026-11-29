@@ -1673,6 +1673,13 @@
     "name": "api_tls_import_pfx"
   },
   {
+    "pfad": "/api/setup/tls/stand",
+    "methoden": [
+      "GET"
+    ],
+    "name": "api_tls_stand"
+  },
+  {
     "pfad": "/api/setup/verify/azure",
     "methoden": [
       "GET"
