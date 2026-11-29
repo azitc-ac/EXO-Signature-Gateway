@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.13.16 — 2026-11-29 — Dokumentation: Prüfkarte F4 ohne Hostnamen
+
+Die Karte F4 in `docs/release-test.md` nennt statt des Hostnamens der
+Testumgebung nur noch „eigene Testdomäne“. Kennungen der eigenen
+Betriebsumgebung gehören nicht ins öffentliche Repository.
+
+**Zu tun:** nichts.
+
 ## v1.13.15 — 2026-11-29 — Dokumentation: Lastkarte S4 nachgeführt
 
 In `docs/release-test.md` nennt der Kurzlauf der Karte S4 die Zustellung der

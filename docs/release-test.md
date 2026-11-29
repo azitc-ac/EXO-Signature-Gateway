@@ -201,4 +201,4 @@ Dateirechte, geplante CSP; „Wartet“ am Zustand mit Obergrenze 24 h,
 | F1 | grün (Raspi, soatest1, 1a–4); ✗-Fix an neuem Postfach (VM) belegt: Ablage unter GUID, „Wartet“ | 1a/3 Oberfläche (Browser), 1b API |
 | F2 | grün (HV1): Schritte 1–4d einzeln belegt, Screenshots je Schritt unter `C:\Lab\gw-test\f2\` auf HV1 | Oberfläche (HV1) |
 | F3 | kostenlos grün (VM, 28.11.); bezahlt nicht prüfbar — kein bezahltes Angebot eingerichtet (Certum nur Vorschau) | Oberfläche |
-| F4 | offen: Alex prüft am 29.11. auf dem Raspi über die Oberfläche (IONOS, sig.azitc.eu) | Oberfläche (Raspi) |
+| F4 | offen: Alex prüft am 29.11. auf dem Raspi über die Oberfläche (IONOS, eigene Testdomäne) | Oberfläche (Raspi) |
