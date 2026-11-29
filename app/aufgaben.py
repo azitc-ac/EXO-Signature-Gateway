@@ -80,6 +80,8 @@ AUFGABEN: tuple[Aufgabe, ...] = (
             abnahme._admin_passwort, "/setup#step-1", dringend=True),
     Aufgabe("tls-zertifikat", "TLS-Zertifikat beziehen oder erneuern",
             abnahme._tls, "/setup#step-le", dringend=True),
+    Aufgabe("tls-neustart", "Neu starten, damit das neue TLS-Zertifikat wirkt",
+            abnahme._tls_neustart, "/setup#step-le", dringend=True),
     Aufgabe("lizenz", "Lizenz an die Zahl der Postfächer anpassen",
             abnahme._fair_use, "/settings/connect#lizenz", dringend=True),
     Aufgabe("benachrichtigung", "Benachrichtigung der Verwaltung einrichten",

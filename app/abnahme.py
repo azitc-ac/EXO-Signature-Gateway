@@ -206,6 +206,23 @@ def _tls() -> dict:
     return _punkt("TLS-Zertifikat", OK, f"gültig, noch {rest} Tage")
 
 
+def _tls_neustart() -> dict:
+    """Bedient der Dienst das Zertifikat, das auf der Platte liegt? Nach jeder
+    Ausstellung wirkt das neue erst mit dem Neustart (tls_stand)."""
+    import tls_stand
+    name = "TLS-Zertifikat in Betrieb"
+    st = tls_stand.stand()
+    if not st["neustart_noetig"]:
+        return _punkt(name, OK, "Der Dienst bedient das abgelegte Zertifikat.")
+    d = st["datei"] or {}
+    bis = (d.get("not_after") or "")[:10]
+    return _punkt(name, OFFEN,
+                  "Ein neues Zertifikat (" + ", ".join(d.get("namen") or []) +
+                  (f", gültig bis {bis}" if bis else "") + ") liegt bereit; "
+                  "ausgeliefert wird bis zum Neustart das alte.",
+                  "Einrichtung → TLS-Zertifikat: „Jetzt neu starten“.")
+
+
 def _anmeldung() -> dict:
     import settings_store
     admins = settings_store.get("ADMIN_USERS") or []
@@ -1305,7 +1322,7 @@ def _teams_katalog_notfall() -> dict:
     return teams_katalog.pruefung("notfall")
 
 
-PRUEFUNGEN = (_aussenadresse, _tls, _anmeldung, _naa, _exchange,
+PRUEFUNGEN = (_aussenadresse, _tls, _tls_neustart, _anmeldung, _naa, _exchange,
               _postfaecher, _signaturvorlage, _vorlage_standard_doppelt, _rueckweg, _regel_empfaenger, _regel_kennung,
               _regel_auto_ausnahme, _implicit_anmeldung,
               _addin_rollen, _addin_fassung, _addin_knopf_fassung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,

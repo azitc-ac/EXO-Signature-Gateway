@@ -144,23 +144,36 @@ async def finish() -> dict:
         raise ValueError(f"Bestellung nicht abgeschlossen (Status {order.get('status')}).")
 
     cert_pem = await client.download_certificate(order["certificate"])
-    not_after = _installieren(cert_pem, domain_key)
+    not_after = _installieren(cert_pem, domain_key, staging=bool(p["staging"]))
     try:
         _PENDING.unlink()
     except OSError:
         pass
-    return {"hostnames": [p["domain"]], "not_after": not_after}
+    return {"hostnames": [p["domain"]], "not_after": not_after, "staging": bool(p["staging"])}
 
 
-def _installieren(cert_pem: bytes, domain_key) -> str:
+def _installieren(cert_pem: bytes, domain_key, *, staging: bool) -> str:
     """Zertifikat und Schlüssel an den Listener-Pfad — EIN Weg für von Hand und
     automatisch. Merkt `LE_METHODE = dns01`, damit die Erneuerung nicht über
     certbot eine ältere Linie zurückschreibt (le_certbot-Docstring).
+
+    Staging ist eine PROBE: Das Zertifikat wird geholt und gelesen, aber weder
+    abgelegt noch `LE_METHODE` gesetzt. Bis v1.13.16 landete es am Listener-Pfad
+    — der nächste Neustart hätte ein Zertifikat ausgeliefert, dem kein Browser
+    traut, und die Oberfläche unbedienbar gemacht. `staging` ist ohne Vorgabe,
+    damit kein Aufrufer die Frage übergeht.
     Rückgabe: Ablauf (ISO) oder ""."""
     import tls_cert
+    if staging:
+        log.info("DNS-01: Staging-Zertifikat geholt und NICHT installiert (Probe)")
+        return _ablauf(cert_pem)
     tls_cert._write_atomar(Path(config.SMTP_TLS_CERT), cert_pem, 0o644)
     tls_cert._write_atomar(Path(config.SMTP_TLS_KEY), _key_to_pem(domain_key).encode(), 0o600)
     settings_store.update({"LE_METHODE": "dns01"})
+    return _ablauf(cert_pem)
+
+
+def _ablauf(cert_pem: bytes) -> str:
     try:
         from cryptography import x509
         return x509.load_pem_x509_certificate(cert_pem).not_valid_after_utc.isoformat()
@@ -368,5 +381,5 @@ async def automatisch(namen: list[str], email: str, staging: bool = False, provi
     if stand.get("status") != "valid":
         raise ValueError(f"Bestellung nicht abgeschlossen (Status {stand.get('status')}).")
     cert_pem = await client.download_certificate(stand["certificate"])
-    return {"hostnames": list(namen), "not_after": _installieren(cert_pem, domain_key),
+    return {"hostnames": list(namen), "not_after": _installieren(cert_pem, domain_key, staging=staging),
             "staging": bool(staging)}

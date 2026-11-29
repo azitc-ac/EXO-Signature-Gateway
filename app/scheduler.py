@@ -135,7 +135,8 @@ def _try_le_renewal(domain: str, days_left: int, expiry_str: str) -> None:
                 status, info)
     if settings_store.get("NOTIFY_LE_EVENTS") is not False:
         import notification
-        notification.send_le_expiry_alert(domain, days_left, expiry_str)
+        notification.send_le_expiry_alert(domain, days_left, expiry_str,
+                                          zu_tun=_zu_tun_gemeinsam())
 
 
 def _dns01_erneuern(days_left: int) -> tuple[str, str]:
@@ -171,7 +172,10 @@ def _dns01_erneuern(days_left: int) -> tuple[str, str]:
              days_left, provider)
     try:
         info = asyncio.run(tls_acme_dns.automatisch(
-            namen, (settings_store.get("LE_EMAIL") or "").strip(), staging="(STAGING)" in aussteller))
+            # Immer Produktion: Staging ist seit v1.13.17 nur eine Probe und wird nie
+            # installiert. Ein Staging-Zertifikat am Listener (aus älteren Fassungen)
+            # bliebe sonst bei jeder Erneuerung liegen, bis es abläuft.
+            namen, (settings_store.get("LE_EMAIL") or "").strip(), staging=False))
     except Exception as exc:                                  # noqa: BLE001
         log.error("scheduler: Erneuerung des TLS-Zertifikats über DNS-01 (%s) fehlgeschlagen: %s",
                   provider, exc)
@@ -182,6 +186,21 @@ def _dns01_erneuern(days_left: int) -> tuple[str, str]:
     except ValueError:
         bis = bis[:10] or "?"
     return "renewed", bis
+
+
+def _zu_tun_gemeinsam() -> str:
+    """Alarmtext für das gemeinsame Zertifikat nach seiner Herkunft: von Let's
+    Encrypt (auch Staging) lässt es sich in der Oberfläche erneuern, alles andere
+    wurde importiert und braucht einen neuen Import."""
+    import notification
+    try:
+        from cryptography import x509
+        cert = x509.load_pem_x509_certificate(Path(config.SMTP_TLS_CERT).read_bytes())
+        if "Let's Encrypt" in cert.issuer.rfc4514_string():
+            return notification.ZU_TUN_LETS_ENCRYPT
+    except Exception:                                         # noqa: BLE001
+        pass
+    return notification.ZU_TUN_IMPORTIERT
 
 
 def _check_tls_cert() -> None:
@@ -197,7 +216,8 @@ def _check_tls_cert() -> None:
     if settings_store.get("LE_AUTO_RENEW") is False:
         if settings_store.get("NOTIFY_LE_EVENTS") is not False:
             import notification
-            notification.send_le_expiry_alert(domain, days, expiry_str)
+            notification.send_le_expiry_alert(domain, days, expiry_str,
+                                              zu_tun=_zu_tun_gemeinsam())
         return
     _try_le_renewal(domain, days, expiry_str)
 
@@ -228,7 +248,8 @@ def _check_smtp_cert() -> None:
         info = smtp_cert.info()
         san = info.get("san") or []
         label = san[0] if san else (info.get("subject") or "SMTP-Listener-Zert")
-        notification.send_le_expiry_alert(label, days, expiry.strftime("%d.%m.%Y"))
+        notification.send_le_expiry_alert(label, days, expiry.strftime("%d.%m.%Y"),
+                                          zu_tun=notification.ZU_TUN_SMTP_SEPARAT)
 
 
 # ── S/MIME cert alerts + lifecycle ───────────────────────────────────────────

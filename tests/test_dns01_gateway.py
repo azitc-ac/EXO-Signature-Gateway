@@ -396,6 +396,38 @@ def test_validierung_scheitert_meldung_und_aufraeumen(dns01, monkeypatch):
     assert ionos.txt("_acme-challenge.gw.example.com") == [FREMD_ACME]
 
 
+def test_staging_laesst_listener_zertifikat_und_methode_unberuehrt(dns01, einstellungen):
+    """„Nur testen“ (Staging) ist eine Probe: Zertifikat und Schlüssel am
+    Listener-Pfad und LE_METHODE bleiben, wie sie waren. Bis v1.13.16 landete das
+    Staging-Zertifikat am Listener — der nächste Neustart hätte ein Zertifikat
+    ausgeliefert, dem kein Browser traut."""
+    import config
+    Path(config.SMTP_TLS_CERT).write_bytes(b"ALT-CERT")
+    Path(config.SMTP_TLS_KEY).write_bytes(b"ALT-KEY")
+    einstellungen.update({"LE_METHODE": "http01"})
+    info = _auto(["gw.example.com"], staging=True)
+    assert info["staging"] is True and info["not_after"], "die Probe meldet ihr Ergebnis"
+    assert Path(config.SMTP_TLS_CERT).read_bytes() == b"ALT-CERT"
+    assert Path(config.SMTP_TLS_KEY).read_bytes() == b"ALT-KEY"
+    assert einstellungen.get("LE_METHODE") == "http01"
+
+
+def test_staging_auch_von_hand_nicht_installiert(dns01, einstellungen, tmp_path, monkeypatch):
+    """Derselbe Schutz für den manuellen Weg (finish): die Übernahme entscheidet
+    nach `staging` aus der offenen Bestellung."""
+    import config
+    import tls_acme_dns
+    Path(config.SMTP_TLS_CERT).write_bytes(b"ALT-CERT")
+    einstellungen.update({"LE_METHODE": "http01"})
+    pem, _k = _blatt(_ca(), "gw.example.com", 60)
+    ergebnis = tls_acme_dns._installieren(pem, ec.generate_private_key(ec.SECP256R1()), staging=True)
+    assert ergebnis, "Ablauf des Probe-Zertifikats wird gemeldet"
+    assert Path(config.SMTP_TLS_CERT).read_bytes() == b"ALT-CERT"
+    assert einstellungen.get("LE_METHODE") == "http01"
+    import inspect
+    assert 'staging=bool(p["staging"])' in inspect.getsource(tls_acme_dns.finish)
+
+
 def test_manuell_und_automatisch_teilen_die_uebernahme():
     """EIN Weg ans Listener-Zertifikat (Lebenszyklus): beide rufen _installieren."""
     import inspect
@@ -433,7 +465,7 @@ def zeitplaner(dns01, monkeypatch):
     monkeypatch.setattr(main, "_schedule_self_restart", lambda: ereignisse.append("neustart"))
     monkeypatch.setattr(notification, "send_le_renewed", lambda d, e: ereignisse.append(("erneuert", d, e)))
     monkeypatch.setattr(notification, "send_le_expiry_alert",
-                        lambda d, t, e: ereignisse.append(("ablauf", d, t)))
+                        lambda d, t, e, *, zu_tun: ereignisse.append(("ablauf", d, t)))
     monkeypatch.setattr(le_certbot, "erneuern",
                         lambda *a, **k: ereignisse.append("certbot") or ("not_managed", ""))
     echt = tls_acme_dns.automatisch
@@ -459,6 +491,21 @@ def test_erneuerung_ueber_dns01_ohne_certbot(zeitplaner, einstellungen):
     assert "neustart" in zeitplaner and zeitplaner[0][0] == "erneuert", zeitplaner
     neu = x509.load_pem_x509_certificate(Path(config.SMTP_TLS_CERT).read_bytes())
     assert (neu.not_valid_after_utc - _dt.datetime.now(_dt.timezone.utc)).days > 80
+
+
+def test_erneuerung_ersetzt_ein_staging_zertifikat(zeitplaner, einstellungen):
+    """Ein Staging-Zertifikat am Listener (aus Fassungen bis v1.13.16) wird durch
+    ein gültiges ersetzt. Erneuerte der Zeitplaner wieder über Staging, würde
+    seit v1.13.17 nichts installiert und das Zertifikat bliebe bis zum Ablauf."""
+    import config
+    import scheduler
+    einstellungen.update({"LE_METHODE": "dns01"})
+    _bald_ablaufend(ca=_ca("(STAGING) Let's Encrypt"))
+    alt = Path(config.SMTP_TLS_CERT).read_bytes()
+    scheduler._try_le_renewal("gw.example.com", 5, "x")
+    assert Path(config.SMTP_TLS_CERT).read_bytes() != alt, zeitplaner
+    neu = x509.load_pem_x509_certificate(Path(config.SMTP_TLS_CERT).read_bytes())
+    assert "STAGING" not in neu.issuer.rfc4514_string().upper()
 
 
 def test_erneuerung_dns01_ohne_provider_meldet_ablauf(zeitplaner, einstellungen):
