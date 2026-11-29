@@ -370,3 +370,23 @@ def test_stand_ohne_datum_nimmt_es_aus_dem_changelog(monkeypatch, tmp_path):
     monkeypatch.setattr(health_check, "_addin_id_aus_adresse", lambda art: VERF)
     r = health_check._check_addins({VERF: "1.9.164"})["verfassen"]
     assert "(seit 17.10.2026)" in r["detail"]
+
+
+# Zeichen mit Emoji-Darstellung als Vorgabe (Unicode Emoji_Presentation, Auszug
+# der Bereiche unterhalb U+1F000) — ohne Emoji-Schrift erscheint ein leeres
+# Kästchen. Gesehen an „⏳“ (U+23F3) im kopflosen Browser.
+_EMOJI_BEREICHE = ((0x231A, 0x231B), (0x23E9, 0x23EC), (0x23F0, 0x23F0), (0x23F3, 0x23F3),
+                   (0x25FD, 0x25FE), (0x2614, 0x2615), (0x2648, 0x2653), (0x267F, 0x267F),
+                   (0x2693, 0x2693), (0x26A1, 0x26A1), (0x26AA, 0x26AB), (0x26BD, 0x26BE),
+                   (0x26C4, 0x26C5), (0x26CE, 0x26CE), (0x26D4, 0x26D4), (0x26EA, 0x26EA),
+                   (0x26F2, 0x26F5), (0x26FA, 0x26FD), (0x2705, 0x2705), (0x270A, 0x270B),
+                   (0x2728, 0x2728), (0x274C, 0x274E), (0x2753, 0x2757), (0x2795, 0x2797),
+                   (0x27B0, 0x27BF), (0x2B1B, 0x2B1C), (0x2B50, 0x2B55), (0x1F000, 0x10FFFF))
+
+
+def test_statuszeichen_ohne_emoji_schrift():
+    html = (WURZEL / "app/webui/templates/mailboxes.html").read_text("utf-8")
+    for tabelle in ("_STATUS_ZEICHEN", "_STATUS_TEXT"):
+        inhalt = re.search(r"var " + tabelle + r" = \{([^}]*)\}", html).group(1)
+        for z in inhalt:
+            assert not any(a <= ord(z) <= e for a, e in _EMOJI_BEREICHE), f"{tabelle}: {z!r} (U+{ord(z):04X})"

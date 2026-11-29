@@ -227,3 +227,28 @@ def test_harden_file_erweitert_nie(data_dir):
     p.chmod(0o400)
     assert secure_io.harden_file(p) is False
     assert mode_of(p) == "400"
+
+
+def test_harden_tree_nennt_jede_korrigierte_datei(data_dir, caplog):
+    """Die Sammelwarnung allein sagt nicht, WELCHE Datei zu offen entstand —
+    ohne den Namen ist die schreibende Stelle nicht zu finden. Nur der Name
+    relativ zur Wurzel, nie der Inhalt."""
+    import logging
+    offen = data_dir / "acme" / "account_key_x.pem"
+    offen.parent.mkdir(parents=True)
+    offen.write_text("GEHEIMNIS-INHALT")
+    offen.chmod(0o644)
+    offen.parent.chmod(0o755)
+    schon_dicht = data_dir / "acme" / "account_key_y.pem"
+    schon_dicht.write_text("y")
+    schon_dicht.chmod(0o600)
+
+    with caplog.at_level(logging.INFO, logger=secure_io.log.name):
+        secure_io.harden_tree(data_dir)
+
+    zeilen = [r.getMessage() for r in caplog.records if "Rechte korrigiert" in r.getMessage()]
+    assert "secure_io: Rechte korrigiert: acme/account_key_x.pem" in zeilen, zeilen
+    assert "secure_io: Rechte korrigiert: acme/" in zeilen, zeilen
+    assert not any("account_key_y" in z for z in zeilen), zeilen       # unverändert → keine Zeile
+    assert not any("GEHEIMNIS" in r.getMessage() for r in caplog.records)
+    assert all(r.levelno == logging.INFO for r in caplog.records if "Rechte korrigiert" in r.getMessage())
