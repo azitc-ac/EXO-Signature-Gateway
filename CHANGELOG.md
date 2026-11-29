@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.13.15 — 2026-11-29 — Dokumentation: Lastkarte S4 nachgeführt
+
+In `docs/release-test.md` nennt der Kurzlauf der Karte S4 die Zustellung der
+externen Mails laut Message Trace. Die Signaturprüfung der externen Originale
+folgt als Nachprüfung, weil die Echo-Adresse wegen eines Tageslimits ihres
+Mailanbieters vorübergehend nicht antwortet.
+
+**Zu tun:** nichts.
+
 ## v1.13.14 — 2026-11-29 — Dokumentation: Prüfkarten für 1.14.0 nachgeführt
 
 `docs/release-test.md` nennt als Kandidaten v1.13.13. Die Karte F4
