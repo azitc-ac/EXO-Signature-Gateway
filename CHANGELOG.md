@@ -5,6 +5,32 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.14.1 — 2026-11-29 — Prüfung: Gateway-Module mit Zustellbezug im Relay eingeordnet
+
+Das EXO SMTP Relay führt Teile des Gateways als gespiegelte Kopien. Verglichen
+wurden bisher nur die Dateien, die das Relay als gespiegelt führt; ein neues
+Gateway-Modul fiel dabei niemandem auf. So kam etwa der Direktversand
+(v1.10.20) nie im Relay an.
+
+`tools/relay_register.py` (aufgerufen von `tools/driftcheck.py`, läuft in der
+CI) verlangt jetzt, dass jede Gateway-Datei mit SMTP-, Relay-, TLS- oder
+Zustellbezug im Relay eingeordnet ist: gespiegelt, portiert (mit Zieldatei im
+Relay), bewusst nicht übernommen (mit Grund) oder offen (mit Frist und
+Zuständigkeit; nach Ablauf der Frist schlägt die Prüfung fehl). Ob eine Datei
+Bezug hat, entscheidet ein festes Merkmal: Import von `smtplib`, `aiosmtpd`,
+`ssl`, `dkim`, `dns` oder `spf`, ein Dateiname wie `smtp_*`/`tls_*`/`relay_*`,
+ein Einstellungsschlüssel wie `SMTP_*`/`DIREKT_*`/`*_ROUTES`, oder ein Dienst in
+`docker-compose.yml`. Am heutigen Stand trifft das 40 Einträge.
+
+Die Liste selbst führt das Relay (`tools/gateway_register.py`, reine Daten,
+wird gelesen, nicht ausgeführt). Solange sie dort fehlt, meldet die Prüfung nur
+einen Hinweis. Liegt sie vor, wird die Prüfung verbindlich; danach ist auch
+ein Fehlen der Liste ein Fehler.
+
+Die Einschränkung zu `550 5.7.193` aus v1.14.0 besteht weiter.
+
+**Zu tun:** nichts — betrifft nur die Entwicklung, nicht den Betrieb.
+
 ## v1.14.0 — 2026-11-29 — Stabil-Release: Zusammenfassung seit v1.12.155
 
 v1.14.0 ist das nächste Stabil-Release nach v1.12.155. Es fasst die Entwicklung
@@ -81,8 +107,9 @@ ein Zwischenstand. Seither kamen die Befunde der Release-Prüfung hinzu
 
 **Bekannte Einschränkung:** Post aus einem aktivierten Postfach an eine
 Microsoft-365-Gruppe mit Standardeinstellungen kommt mit `550 5.7.193` als
-unzustellbar zurück. Das gilt auch für frühere Fassungen. Die Behebung folgt
-mit v1.14.1. Bis dahin erreicht Post solche Gruppen nur aus Postfächern, die
+unzustellbar zurück. Das gilt auch für frühere Fassungen. Behoben wird das
+mit einem der nächsten Updates (zuerst im Kanal Entwicklung, im Kanal Stabil
+mit dem nächsten Stable-Release). Bis dahin erreicht Post solche Gruppen nur aus Postfächern, die
 nicht über das Gateway laufen.
 
 Geprüft wurde nach den Prüfkarten in `docs/release-test.md`: Update,
