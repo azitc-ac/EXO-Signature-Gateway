@@ -346,9 +346,8 @@ def _acquire_token() -> str | None:
         global _last_used_client_id
         _last_used_client_id = entry["client_id"]
         _record_call(entry["client_id"])
-    result = entry["msal"].acquire_token_silent(_SCOPES, account=None)
-    if not result:
-        result = entry["msal"].acquire_token_for_client(scopes=_SCOPES)
+    # acquire_token_for_client sucht seit MSAL 1.23 selbst im Cache (cache_token).
+    result = entry["msal"].acquire_token_for_client(scopes=_SCOPES)
     if "access_token" not in result and _auf_secret_zurueckfallen(entry, result):
         result = entry["msal"].acquire_token_for_client(scopes=_SCOPES)
     if "access_token" in result:
@@ -406,40 +405,41 @@ async def _acquire_token_async() -> str | None:
     return await loop.run_in_executor(None, _acquire_token)
 
 
-def cached_token_valid() -> bool:
-    """True, wenn ein GÜLTIGES Graph-Token im MSAL-Cache liegt — OHNE Netzaufruf.
+def cache_token(scopes: list[str] | None = None) -> str | None:
+    """Gültiges Anwendungstoken aus dem Token-Cache des App-Pools — OHNE Netzaufruf.
 
-    Für `/health`: `acquire_token_silent` liefert bei Client-Credentials nur aus
-    dem Cache; ist keins da oder abgelaufen (kein Refresh-Token in diesem Fluss),
-    kommt None zurück, ohne dass ein neues geholt wird. Der Gesundheitscheck löst
-    also nie einen Token-Abruf aus. Kann direkt nach dem Start (leerer Cache, noch
-    kein Graph-Aufruf) False liefern — das Feld ist bewusst nur informativ und
-    steuert den Bypass NICHT (siehe /health-Status: nur der SMTP-Listener zählt).
-    """
+    ⚠️ Nicht über `acquire_token_silent(…, account=None)`: Das ist in MSAL Python
+    seit Langem ein bewusstes No-op („backward-compatible NO-OP to drop the
+    account=None usage“, msal/application.py) und liefert IMMER None. Damit
+    stand `/health` → `graph_token` dauerhaft auf false, und der Rollenabgleich
+    in berechtigungen.graph_rollen() sah nie ein Betriebstoken. Gelesen wird
+    deshalb direkt im Cache der Pool-Einträge — derselbe Cache, den
+    `acquire_token_for_client` (seit MSAL 1.23 mit Cache-Suche) füllt."""
+    _rebuild_pool_if_needed()
+    ziel = scopes or _SCOPES
+    jetzt = time.time()
+    with _pool_lock:
+        eintraege = list(_pool_entries)
+    for e in eintraege:
+        try:
+            cache = e["msal"].token_cache
+            for at in cache.search(msal.TokenCache.CredentialType.ACCESS_TOKEN, target=ziel):
+                if at.get("client_id") == e["client_id"] and int(at.get("expires_on") or 0) > jetzt + 30:
+                    return at.get("secret")
+        except Exception:                                   # noqa: BLE001
+            continue
+    return None
+
+
+def cached_token_valid() -> bool:
+    """True, wenn ein GÜLTIGES Graph-Token im Cache des App-Pools liegt — OHNE
+    Netzaufruf (cache_token). Kann direkt nach dem Start (leerer Cache, noch kein
+    Graph-Aufruf) False liefern — das Feld ist bewusst nur informativ und steuert
+    den Bypass NICHT (siehe /health-Status: nur der SMTP-Listener zählt)."""
     try:
-        app = _get_msal_app()
-        if app is None:
-            return False
-        result = app.acquire_token_silent(_SCOPES, account=None)
-        return bool(result and "access_token" in result)
+        return bool(cache_token())
     except Exception:                                       # noqa: BLE001
         return False
-
-
-def _get_msal_app():
-    """Return the first available MSAL ConfidentialClientApplication from the pool.
-
-    Used by keyvault.py and smtp_submit.py for non-Graph scopes (vault.azure.net,
-    management.azure.com, outlook.office365.com).
-    """
-    _rebuild_pool_if_needed()
-    now = time.monotonic()
-    with _pool_lock:
-        if not _pool_entries:
-            return None
-        free = [e for e in _pool_entries if now >= _throttled_until.get(e["client_id"], 0)]
-        entry = (free[0] if free else _pool_entries[0])
-        return entry["msal"]
 
 
 def app_token_ergebnis(scopes: list[str]) -> dict | None:
@@ -453,9 +453,8 @@ def app_token_ergebnis(scopes: list[str]) -> dict | None:
             return None
         free = [e for e in _pool_entries if now >= _throttled_until.get(e["client_id"], 0)]
         entry = free[0] if free else _pool_entries[0]
-    result = entry["msal"].acquire_token_silent(scopes, account=None)
-    if not result:
-        result = entry["msal"].acquire_token_for_client(scopes=scopes)
+    # acquire_token_for_client sucht seit MSAL 1.23 selbst im Cache (cache_token).
+    result = entry["msal"].acquire_token_for_client(scopes=scopes)
     if "access_token" not in result and _auf_secret_zurueckfallen(entry, result):
         result = entry["msal"].acquire_token_for_client(scopes=scopes)
     return result

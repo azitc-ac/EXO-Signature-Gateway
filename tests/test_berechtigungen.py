@@ -142,7 +142,7 @@ def test_exo_rollen_aus_frischem_token(monkeypatch):
     scopes = []
     monkeypatch.setattr(graph_client, "frisches_app_token",
                         lambda scope=None: scopes.append(scope) or _jwt(["Exchange.ManageAsApp"]))
-    monkeypatch.setattr(graph_client, "_get_msal_app", lambda: None)
+    monkeypatch.setattr(graph_client, "cache_token", lambda scopes=None: None)
     assert berechtigungen.exo_rollen() == {"Exchange.ManageAsApp"}
     assert scopes == ["https://outlook.office365.com/.default"]
 

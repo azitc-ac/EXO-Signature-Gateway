@@ -5,6 +5,25 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.13.13 — 2026-11-29 — `/health` meldet ein vorhandenes Graph-Token; Rollenabgleich wirkt
+
+Das Feld `graph_token` in `/health` stand immer auf `false`, auch wenn das
+Gateway laufend über Graph arbeitete. Es fragte den Token-Cache über
+`acquire_token_silent` ohne Konto ab. Das ist in der Microsoft-Bibliothek MSAL
+ein bewusstes No-op, das immer leer zurückkommt. Jetzt liest das Feld direkt im
+Token-Cache des App-Pools, den der Betrieb beim Abruf füllt. Nach dem ersten
+Graph-Aufruf steht es auf `true`, nach dem Ablauf des Tokens wieder auf `false`.
+Das Feld ist weiter nur informativ und steuert den Bypass-Wächter nicht.
+
+Derselbe Fehler betraf den Abgleich der Anwendungsberechtigungen. Nach einer
+neu erteilten Rolle sollte das Gateway sein zwischengespeichertes Token
+verwerfen, damit der Betrieb die Rolle sofort nutzt. Weil das Betriebstoken nie
+gefunden wurde, unterblieb das, und die neue Rolle wirkte erst mit dem Ablauf
+des alten Tokens. Eine Prüfung verhindert, dass
+die leere Abfrage wieder als Cache-Leser verwendet wird.
+
+**Zu tun:** nichts.
+
 ## v1.13.12 — 2026-11-29 — „Wartet“ ohne feste Frist: Zustand statt drei Stunden
 
 Ein frisch aktiviertes Postfach zeigt „Wartet“, solange Exchange die

@@ -36,14 +36,12 @@ def token_rollen(token: str) -> set[str] | None:
 
 def _rollen_im_cache() -> set[str] | None:
     """Rollen des Graph-Tokens, das der Betrieb gerade benutzt — ohne Netzaufruf
-    (`acquire_token_silent` liest bei Client-Credentials nur den Cache)."""
+    (graph_client.cache_token — Cache des App-Pools)."""
     import graph_client
     try:
-        app = graph_client._get_msal_app()
-        result = app.acquire_token_silent(graph_client._SCOPES, account=None) if app else None
+        tok = graph_client.cache_token()
     except Exception:                                          # noqa: BLE001
         return None
-    tok = result.get("access_token") if isinstance(result, dict) else None
     return token_rollen(tok) if tok else None
 
 
