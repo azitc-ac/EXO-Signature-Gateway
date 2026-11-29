@@ -16,7 +16,7 @@ import re
 import logging
 import subprocess
 import tempfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import settings_store
@@ -713,9 +713,13 @@ async def _check_graph_postfach(email: str, token: str | None) -> dict:
     if resp.status_code == 403:
         # Derselbe Wortlaut wie in Warteschlange und Freigabe; die rohe
         # Exchange-Meldung („Access to OData is disabled: [RAOP] …“) steht im Protokoll.
+        import abwesenheit
         import graph_reinject
         log.info("Graph-Zugriff %s: 403 %s", email, text)
-        return _make_result("error", graph_reinject.zugriff_verweigert_text(email))
+        erg = _make_result("error", graph_reinject.zugriff_verweigert_text(email))
+        if abwesenheit.zugriff_ursache(text) == abwesenheit.RICHTLINIE:
+            erg[FREIGABE_403] = True        # genau der Richtlinien-403 → darf „wartet“ werden
+        return erg
     return _make_result("warn", f"Graph antwortet {resp.status_code}: {text}")
 
 
@@ -738,8 +742,10 @@ async def _check_abwesenheit(email: str, token: str | None) -> dict:
         grund = (abwesenheit._zugriff_laden().get(email.lower()) or {}).get("grund")
         if grund == abwesenheit.RICHTLINIE:
             import graph_reinject
-            return _make_result("error", "Kein Zugriff auf die Abwesenheit: "
-                                + graph_reinject.zugriff_verweigert_text(email))
+            erg = _make_result("error", "Kein Zugriff auf die Abwesenheit: "
+                               + graph_reinject.zugriff_verweigert_text(email))
+            erg[FREIGABE_403] = True
+            return erg
         return _make_result("error", "Kein Zugriff auf die Abwesenheit (403) — Berechtigung "
                             "MailboxSettings.ReadWrite prüfen: Abwesenheit → Einstellungen")
     return _make_result("warn", "Abwesenheit nicht lesbar (siehe Protokoll)")
@@ -846,35 +852,58 @@ def _alt_check(email: str, name: str) -> dict | None:
 
 WARTET = "wartet"
 # Prüfungen, deren 403 in der Wartezeit nach dem Aktivieren erwartet ist: Die
-# Zugriffsfreigabe (App-Scope-Gruppe) wirkt verzögert, gemessen 28.11.2026
-# rund 1½–2 h. Bis dahin ist das kein Fehler, sondern „wartet auf Exchange“.
+# Zugriffsfreigabe (App-Scope-Gruppe) wirkt verzögert, ohne von Microsoft
+# zugesagte Dauer. Bis dahin ist das kein Fehler, sondern „wartet auf Exchange“.
 _WARTEN_PRUEFUNGEN = ("graph_postfach", "abwesenheit", "regel_greift")
+# Merkmal an der Prüfzeile: Der 403 ist der der Zugriffsrichtlinie ([RAOP] /
+# AccessPolicy, abwesenheit.zugriff_ursache) — nicht irgendein 403.
+FREIGABE_403 = "freigabe_403"
+FREIGABE_UEBERSCHRITTEN = ("Freigabe wirkt seit über 24 h nicht — Microsoft-Seite prüfen "
+                           "(Postfach in der App-Scope-Gruppe? Bei Premium-Lizenz RBAC for Applications). ")
 
 
 def _wartet_auf_freigabe(name: str, c: dict) -> bool:
-    """Ist diese Prüfzeile der 403 der noch nicht wirksamen Zugriffsfreigabe?
-    graph_postfach/abwesenheit melden ihn als error; die Regelprobe kann dann
-    gar nicht senden und meldet „Probe nicht gesendet: … 403“ als warn."""
-    if c.get("status") == "error" and name != "regel_greift":
-        return True
-    return (name == "regel_greift" and c.get("status") in ("warn", "error")
-            and "403" in (c.get("detail") or ""))
+    """Ist diese Prüfzeile GENAU der 403 der noch nicht wirksamen
+    Zugriffsrichtlinie? graph_postfach/abwesenheit tragen dafür das Merkmal
+    FREIGABE_403; die Regelprobe kann dann gar nicht senden und meldet „Probe
+    nicht gesendet: sendMail HTTP 403: … [RAOP] …“ als warn. Jeder andere
+    Fehler (auch ein anderer 403) bleibt, was er ist."""
+    import abwesenheit
+    if name != "regel_greift":
+        return c.get("status") == "error" and c.get(FREIGABE_403) is True
+    d = c.get("detail") or ""
+    return (c.get("status") in ("warn", "error") and "Probe nicht gesendet" in d
+            and "HTTP 403" in d and abwesenheit.zugriff_ursache(d) == abwesenheit.RICHTLINIE)
 
 
 def _wartezeit_anwenden(checks: dict, cfg: dict | None, gesundheit: dict | None) -> dict:
-    """Postfach wartet auf Exchange (aktiviert, noch nicht bereit, innerhalb der
-    Frist aus verarbeitung.REGEL_VERZOEGERUNG): ein 403 der Zugriffsprüfungen
-    wird zu „wartet“. Nach Ablauf der Frist bleibt der Fehler ein Fehler."""
+    """Postfach wartet auf Exchange: aktiviert, noch nicht bereit, in der
+    Verteilerliste, und der Fehler ist genau der Richtlinien-403 → „wartet“.
+    Eine feste Frist gibt es nicht (Microsoft nennt keine Dauer); erst nach
+    verarbeitung.FREIGABE_OBERGRENZE bleibt der Fehler ein Fehler, mit dem
+    Hinweis, auf der Microsoft-Seite nachzusehen."""
     import verarbeitung
     if not (isinstance(cfg, dict) and verarbeitung.verarbeitet(cfg)
-            and not verarbeitung.bereit(cfg, gesundheit) and verarbeitung._frisch(cfg)):
+            and not verarbeitung.bereit(cfg, gesundheit)):
+        return checks
+    if (checks.get("dg_member") or {}).get("status") == "error":
+        return checks                 # nicht in der Liste: kein Warten, sondern ein Fehler
+    dauer = verarbeitung.seit_aktivierung(cfg)
+    if dauer is None or dauer < timedelta(0):
         return checks
     for name in _WARTEN_PRUEFUNGEN:
         c = checks.get(name)
-        if c and _wartet_auf_freigabe(name, c):
-            checks[name] = _make_result(WARTET, "Wartet auf Exchange: Die Zugriffsfreigabe für "
-                                        "frisch aktivierte Postfächer wirkt verzögert (gemessen "
-                                        "rund 1½–2 Stunden). " + (c.get("detail") or ""))
+        if not (c and _wartet_auf_freigabe(name, c)):
+            continue
+        if dauer >= verarbeitung.FREIGABE_OBERGRENZE:
+            if not (c.get("detail") or "").startswith(FREIGABE_UEBERSCHRITTEN):
+                checks[name] = dict(c, status="error", detail=FREIGABE_UEBERSCHRITTEN + (c.get("detail") or ""))
+            continue
+        stunden = int(dauer.total_seconds() // 3600)
+        checks[name] = _make_result(WARTET, "Wartet auf Exchange: Die Zugriffsfreigabe für "
+                                    f"frisch aktivierte Postfächer wirkt verzögert (seit der "
+                                    f"Aktivierung {stunden} h; Microsoft nennt keine Dauer, "
+                                    "gemessen 2 bis über 3½ Stunden). " + (c.get("detail") or ""))
     return checks
 
 

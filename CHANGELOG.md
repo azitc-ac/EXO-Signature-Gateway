@@ -5,6 +5,25 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.13.12 — 2026-11-29 — „Wartet“ ohne feste Frist: Zustand statt drei Stunden
+
+Ein frisch aktiviertes Postfach zeigt „Wartet“, solange Exchange die
+Zugriffsfreigabe der Gateway-App noch nicht anwendet (v1.13.5, v1.13.9). Bisher
+galt das höchstens drei Stunden ab der Aktivierung. Microsoft nennt für die
+Wirkung einer ApplicationAccessPolicy keine Dauer. Gemessen an neuen geteilten
+Postfächern waren es einmal rund zwei Stunden, einmal über dreieinhalb. Nach
+drei Stunden sprang das Postfach deshalb auf ✗, obwohl nichts falsch war.
+
+Jetzt hängt „Wartet“ am Zustand, nicht an einer Frist. Das Postfach ist
+aktiviert, aber noch nicht bereit, und es steht in der Verteilerliste. Der
+Fehler ist genau der 403 der Zugriffsrichtlinie (`[RAOP]` bzw. `AccessPolicy`).
+Jeder andere Fehler bleibt sofort ein Fehler, auch ein anderer 403. Eine
+Obergrenze von 24 Stunden fängt den Fall ab, dass die Freigabe nie wirkt.
+Danach zeigt die Zeile ✗ mit dem Hinweis „Freigabe wirkt seit über 24 h nicht
+— Microsoft-Seite prüfen“.
+
+**Zu tun:** nichts.
+
 ## v1.13.11 — 2026-11-29 — Postfachstatus „Wartet“ ohne Emoji-Zeichen; Härtung nennt korrigierte Dateien
 
 Die Gesundheitsspalte der Postfächer zeigte den Zustand „Wartet“ (v1.13.5)

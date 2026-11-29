@@ -130,7 +130,7 @@ läuft per Skript. Die Tabelle des Releases nennt je Karte den Weg.
         und Zugriffsfreigabe.
      In beiden Fällen: Eintrag unter der ExchangeGuid gespeichert (nicht
      unter der E-Mail); Gesundheitsspalte zeigt in der Wartezeit kein ✗
-     (Graph-Zugriff, Abwesenheit und Transportregel „◷ Wartet“).
+     (Graph-Zugriff, Abwesenheit und Transportregel „◷ Wartet“, solange genau der Richtlinien-403 vorliegt; Obergrenze 24 h).
   2. Regelprobe „greift“, Marke verschwindet; nie ein grünes Ampelzeichen,
      solange die Probe nur „wartet“.
   3. Signatur bleibt an (keine Zurückstellung mehr).
