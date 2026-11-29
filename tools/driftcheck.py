@@ -302,6 +302,21 @@ def _relay_mirrored(relay: Path) -> list[tuple[str, str]]:
     return list(modul.MIRRORED)
 
 
+def check_relay_register(rep: Report, relay: Path | None) -> None:
+    """Jede Gateway-Datei mit Zustellbezug ist im Relay eingeordnet
+    (tools/relay_register.py)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import relay_register
+    mirrored = None
+    if relay is not None and (relay / "tools" / "driftcheck.py").is_file():
+        try:
+            mirrored = [rel for rel, _ in _relay_mirrored(relay)]
+        except Exception:                                      # noqa: BLE001
+            mirrored = None          # meldet check_relay_mirrored bereits
+    relay_register.pruefen(rep, relay if relay is not None and relay.is_dir() else None,
+                           mirrored)
+
+
 def check_relay_mirrored(rep: Report, relay: Path | None) -> None:
     """Gespiegelte Dateien Gateway ↔ EXO SMTP Relay.
 
@@ -482,6 +497,7 @@ def main() -> int:
     check_atomic_writes(rep, roots)
     check_mirrored(rep, hub_verfuegbar=hub_da)
     check_relay_mirrored(rep, relay)
+    check_relay_register(rep, relay)
     check_secret_writes(rep, roots)
     check_gateway_template_secrets(rep)
     check_pinned_requirements(rep, roots)
