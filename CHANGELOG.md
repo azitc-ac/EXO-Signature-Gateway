@@ -5,6 +5,25 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.13.11 — 2026-11-29 — Postfachstatus „Wartet“ ohne Emoji-Zeichen; Härtung nennt korrigierte Dateien
+
+Die Gesundheitsspalte der Postfächer zeigte den Zustand „Wartet“ (v1.13.5)
+als ⏳. Das Zeichen hat Emoji-Darstellung. Auf Systemen ohne Emoji-Schrift
+erscheint es als leeres Kästchen, und weil die Spalte nur das Zeichen zeigt,
+war der Zustand dort nicht zu erkennen. Es heißt jetzt ◷ (Uhrsymbol aus den
+geometrischen Formen, wie ● und ✗ in gewöhnlichen Schriften enthalten). Eine
+Prüfung hält Emoji-Zeichen aus den Statustabellen heraus.
+
+**Dateirechte beim Start:** Das Gateway zieht beim Start die Rechte aller
+Geheimnisdateien unter `data/` auf 600 (Ordner 700) nach. Bisher stand danach
+nur eine Sammelwarnung im Protokoll („1 Datei(en) … korrigiert“). Welche Datei
+zu offen entstanden war, ließ sich damit nicht feststellen. Jetzt steht jede
+korrigierte Datei und jeder korrigierte Ordner mit seinem Pfad relativ zu
+`data/` als eigene Zeile im Protokoll (INFO, ohne Inhalt). Gemeinsamer
+Baustein mit Hub und Relay.
+
+**Zu tun:** nichts.
+
 ## v1.13.10 — 2026-11-29 — Dokumentation: Stand der Prüfkarten für 1.14.0
 
 `docs/release-test.md` führt für das Release 1.14.0 je Karte Ergebnis und

@@ -130,7 +130,7 @@ läuft per Skript. Die Tabelle des Releases nennt je Karte den Weg.
         und Zugriffsfreigabe.
      In beiden Fällen: Eintrag unter der ExchangeGuid gespeichert (nicht
      unter der E-Mail); Gesundheitsspalte zeigt in der Wartezeit kein ✗
-     (Graph-Zugriff und Abwesenheit „⏳ Wartet“).
+     (Graph-Zugriff, Abwesenheit und Transportregel „◷ Wartet“).
   2. Regelprobe „greift“, Marke verschwindet; nie ein grünes Ampelzeichen,
      solange die Probe nur „wartet“.
   3. Signatur bleibt an (keine Zurückstellung mehr).
@@ -197,7 +197,7 @@ Dateirechte, geplante CSP).
 | Restore | grün (Raspi, 28.11.): Backup (.gwbak) → frische Installation → Wiederherstellen; settings.json bitgleich, Postfächer, S/MIME-Schlüssel, Containerliste gleich; Testmail signiert und S/MIME-signiert | Oberfläche (Browser) |
 | S3 | grün (Raspi, 28.11.); extern über S4 Lauf 2 belegt | Versand per Graph-Skript |
 | S4 | Lauf 1 (b7fc5a3) und Lauf 2 (7606f7e) grün: je Gateway 40 Mails, 49 Eingänge = 49 verarbeitet, 0 Tracebacks, Warteschlange 0; Originale 22/22 genau eine Signatur, S/MIME-Absender vollständig signiert; extern Stichprobe 15 Originale je eine Signatur | Versand per Skript; Jobs per Browser |
-| F1 | grün (Raspi, soatest1, 1a–4); ✗-Fix an neuem Postfach (VM) belegt: Ablage unter GUID, „⏳ Wartet“ | 1a/3 Oberfläche (Browser), 1b API |
-| F2 | Schritt 1 grün; Schritte 2–4 auf gw-test laut HV1 durchlaufen (Abgleich, Kopie per Oberfläche gelöscht) | Oberfläche (HV1) |
+| F1 | grün (Raspi, soatest1, 1a–4); ✗-Fix an neuem Postfach (VM) belegt: Ablage unter GUID, „Wartet“ | 1a/3 Oberfläche (Browser), 1b API |
+| F2 | grün (HV1): Schritte 1–4d einzeln belegt, Screenshots je Schritt unter `C:\Lab\gw-test\f2\` auf HV1 | Oberfläche (HV1) |
 | F3 | kostenlos grün (VM, 28.11.); bezahlt nicht prüfbar — kein bezahltes Angebot eingerichtet (Certum nur Vorschau) | Oberfläche |
 | F4 | grün über das Relay (IONOS); Gateway-Oberfläche nicht prüfbar — kein DNS-Provider-Zugang im Gateway hinterlegt | Oberfläche des Relays |
