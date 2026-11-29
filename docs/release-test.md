@@ -182,12 +182,13 @@ läuft per Skript. Die Tabelle des Releases nennt je Karte den Weg.
 
 ---
 
-## Release 1.14.0 (Kandidat `b67e8c5`, v1.13.9)
+## Release 1.14.0 (Kandidat `a98c67b`, v1.13.13)
 
-Vorherige Kandidaten: `b7fc5a3` (v1.13.1), `7606f7e` (v1.13.6). Die Befunde aus
-den Läufen wurden vor dem Tag behoben (v1.13.5–v1.13.9: „wartet“ statt ✗,
+Vorherige Kandidaten: `b7fc5a3` (v1.13.1), `7606f7e` (v1.13.6), `b67e8c5` (v1.13.9). Die Befunde aus
+den Läufen wurden vor dem Tag behoben (v1.13.5–v1.13.13: „wartet“ statt ✗,
 S/MIME ohne Zertifikat sichtbar, Add-in-Frist ab Aktivierung, Update-Dialog,
-Dateirechte, geplante CSP).
+Dateirechte, geplante CSP; „Wartet“ am Zustand mit Obergrenze 24 h,
+`graph_token` in `/health`, Rollenabgleich).
 
 | Karte | Stand | Weg |
 |---|---|---|
@@ -196,8 +197,8 @@ Dateirechte, geplante CSP).
 | S2 arm64 | grün (Raspi, 28.11., 38f9910): TLS per PFX-Import auf der Erstkonfiguration, Kennwort gesetzt, Kanal Stabil, Schalter aus, 0 Fehler | README + Oberfläche (Browser) |
 | Restore | grün (Raspi, 28.11.): Backup (.gwbak) → frische Installation → Wiederherstellen; settings.json bitgleich, Postfächer, S/MIME-Schlüssel, Containerliste gleich; Testmail signiert und S/MIME-signiert | Oberfläche (Browser) |
 | S3 | grün (Raspi, 28.11.); extern über S4 Lauf 2 belegt | Versand per Graph-Skript |
-| S4 | Lauf 1 (b7fc5a3) und Lauf 2 (7606f7e) grün: je Gateway 40 Mails, 49 Eingänge = 49 verarbeitet, 0 Tracebacks, Warteschlange 0; Originale 22/22 genau eine Signatur, S/MIME-Absender vollständig signiert; extern Stichprobe 15 Originale je eine Signatur | Versand per Skript; Jobs per Browser |
+| S4 | Lauf 1 (b7fc5a3) und Lauf 2 (7606f7e) grün: je Gateway 40 Mails, 49 Eingänge = 49 verarbeitet, 0 Tracebacks, Warteschlange 0; Originale 22/22 genau eine Signatur, S/MIME-Absender vollständig signiert; extern Stichprobe 15 Originale je eine Signatur. Kurzlauf 3 (a98c67b, 29.11.): je Gateway 10 Mails (intern, extern, gemischt, Anhang), 11 Eingänge = 11 verarbeitet, 0 Tracebacks, 0 ERROR, Warteschlange 0; intern 7/7 genau eine Signatur, keine Doppel, S/MIME-Absender vollständig signiert; Jobs ohne JS-Fehler; externe Weitergabe laut Protokoll erfolgreich, Originale extern nicht ausgewertet — das Echo antwortete binnen 33 min nicht | Versand per Skript; Jobs per Browser |
 | F1 | grün (Raspi, soatest1, 1a–4); ✗-Fix an neuem Postfach (VM) belegt: Ablage unter GUID, „Wartet“ | 1a/3 Oberfläche (Browser), 1b API |
 | F2 | grün (HV1): Schritte 1–4d einzeln belegt, Screenshots je Schritt unter `C:\Lab\gw-test\f2\` auf HV1 | Oberfläche (HV1) |
 | F3 | kostenlos grün (VM, 28.11.); bezahlt nicht prüfbar — kein bezahltes Angebot eingerichtet (Certum nur Vorschau) | Oberfläche |
-| F4 | grün über das Relay (IONOS); Gateway-Oberfläche nicht prüfbar — kein DNS-Provider-Zugang im Gateway hinterlegt | Oberfläche des Relays |
+| F4 | offen: Alex prüft am 29.11. auf dem Raspi über die Oberfläche (IONOS, sig.azitc.eu) | Oberfläche (Raspi) |
