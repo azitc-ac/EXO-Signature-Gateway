@@ -70,7 +70,13 @@ Multi-Arch).
 ```bash
 git clone https://github.com/azitc-ac/EXO-Signature-Gateway.git
 cd EXO-Signature-Gateway
+bash stand-auschecken.sh release
 ```
+
+`stand-auschecken.sh release` wechselt auf das jüngste Stabil-Release (Kanal
+*Stabil*, die Vorgabe neuer Installationen). Ohne diese Zeile bleibt der Klon auf
+dem Entwicklungsstand `main`, den kein Release freigegeben hat. Die Azure-Vorlage
+ruft dasselbe Skript auf.
 
 ### 2. Starten
 
@@ -82,7 +88,12 @@ fehlende Ordner als root anlegt:
 mkdir -p data certs
 sudo chown -R 1000:1000 data certs templates
 docker compose up -d --build
+sudo bash install-update-watcher.sh
 ```
+
+`install-update-watcher.sh` richtet den Update-Dienst (systemd) ein. Ohne ihn
+bleibt der Knopf „Jetzt aktualisieren“ unter *Update & Backup* wirkungslos. Die
+Azure-Vorlage installiert ihn von selbst.
 
 `--build` baut das Image lokal (es gibt kein vorgebautes Registry-Image) und
 vermeidet die „pull access denied"-Warnung beim ersten Start.
@@ -138,9 +149,48 @@ https://sig.example.com
 
 Der Setup-Wizard führt durch die Erstkonfiguration:
 
-- Azure App-Registrierung (automatisch via PKCE-Flow inkl. Admin-Consent)
+- Eine kleine Anmelde-App legst du einmal von Hand an (Abschnitt 5). Mit ihr
+  meldest du dich als Entra-Administrator an; den Rest erledigt der Assistent:
+- App-Registrierung des Gateways samt Admin-Zustimmung
 - EXO Connector, Transportregel, Verteilerliste
 - Optional: IMAP-Zugriff für Azure-Betrieb (`REINJECT_MODE=graph_plus`, „Graph++“)
+
+### 5. Anmelde-App einmalig von Hand anlegen
+
+Für die Anmeldung im Assistenten braucht das Gateway eine eigene, kleine
+App-Registrierung (im Assistenten „Bootstrap-App“). Sie bekommt keine
+Anwendungsrechte und handelt nur mit deinen, solange du angemeldet bist. Sie dient dazu, dass du dich als Administrator anmeldest und dem
+Gateway erlaubst, seine eigentliche App-Registrierung anzulegen. Microsofts
+eigene öffentliche Apps lassen die Rückadresse des Gateways nicht zu, deshalb
+geht das nicht ohne diesen Schritt.
+
+Der Assistent zeigt dieselben Schritte unter *Einrichtung → Schritt 1 ·
+Bootstrap-App* und dort auch die Rückadressen zum Kopieren:
+
+1. Entra Admin Center öffnen → *Anwendungen → App-Registrierungen*.
+2. **Neue Registrierung**.
+3. Name, z. B. „EXO Signature Gateway Login“.
+4. Kontotyp: **Nur Konten in diesem Organisationsverzeichnis**.
+5. Umleitungs-URI: Plattform **Öffentlicher Client/nativ (mobil und Desktop)**,
+   Adresse exakt `https://<dein-hostname>/auth/callback` (kein Port, kein `/`
+   am Ende, sonst `AADSTS50011`). Danach unter *Authentifizierung* zusätzlich
+   `http://localhost:8080/auth/callback` eintragen. Das ist der Notausgang
+   *Per Localhost anmelden (Copy-Paste)* im Assistenten: Die Anmeldung endet dann
+   auf einer Seite, die nicht lädt, und du kopierst die Adresse aus der
+   Adressleiste zurück in den Assistenten.
+6. **Registrieren**.
+7. *Authentifizierung* → ganz unten **Öffentliche Clientflows zulassen** auf
+   **Ja**, speichern. Das wird beim Anlegen nicht zuverlässig von selbst gesetzt.
+8. *Übersicht* → **Anwendungs-ID (Client-ID)** kopieren, im Assistenten
+   einfügen, **Client-ID speichern**.
+
+Warum „Öffentlicher Client“ und nicht „Web“ oder „SPA“: „Web“ verlangt für den
+Austausch des Codes immer ein Client-Secret (`AADSTS7000218`), „SPA“ einen
+Austausch aus dem Browser (`AADSTS9002327`). Nur diese Plattform erlaubt PKCE
+ohne Secret mit Austausch auf dem Server.
+
+Danach schaltet der Assistent *Als Entra-Administrator anmelden* frei. Ab hier
+legt er alles Weitere selbst an.
 
 ---
 
@@ -250,9 +300,11 @@ vor dem ersten Start anlegen und übereignen:
 ```bash
 git clone https://github.com/azitc-ac/EXO-Signature-Gateway.git
 cd EXO-Signature-Gateway
+bash stand-auschecken.sh release     # jüngstes Stabil-Release statt main
 mkdir -p data certs
 sudo chown -R 1000:1000 data certs templates
 docker compose up -d --build        # --build baut lokal; es gibt kein vorgebautes Registry-Image
+sudo bash install-update-watcher.sh # Update-Dienst für den Knopf „Jetzt aktualisieren“
 docker compose ps                   # exo-signature-gateway "healthy"?
 ```
 
