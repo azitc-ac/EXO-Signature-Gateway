@@ -196,6 +196,15 @@ legt er alles Weitere selbst an.
 
 ## Betrieb auf Azure (kein ausgehender Port 25)
 
+> ⚠️ **Auf einer Azure-VM im Einrichtungsassistenten (Schritt „Modus &
+> Funktionen“) Graph++ wählen, nicht die Vorgabe „SMTP Port 25“.** Azure sperrt
+> ausgehende Verbindungen auf Port 25 für VMs in allen Abonnementarten außer
+> Enterprise Agreement und Microsoft Customer Agreement for Enterprise
+> ([Microsoft Learn: Troubleshoot outbound SMTP connectivity](https://learn.microsoft.com/en-us/troubleshoot/azure/virtual-network/troubleshoot-outbound-smtp-connectivity)).
+> Mit „SMTP Port 25“ kann das Gateway bearbeitete Post dann nicht an Exchange
+> zurückgeben: Sie bleibt in der Warteschlange. Der Assistent erkennt Azure
+> derzeit nicht von selbst und wählt „SMTP Port 25“ vor.
+
 Für den Azure-Betrieb `REINJECT_MODE=graph` (Graph-only) oder `graph_plus` (Graph++) wählen (die Vorgabe `smtp` braucht ausgehenden Port 25, den Azure-VMs sperren). Beide Azure-Modi benötigen nur ausgehend Port 443 (HTTPS); Graph++ ergänzt dies um IMAPS Port 993 für einen speziellen Anwendungsfall (siehe unten).
 
 ### Azure VM anlegen (Vorlage im Portal)
