@@ -5,6 +5,18 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.14.9 — 2026-11-30 — Anleitung: Azure-Bereitstellung bei SkuNotAvailable
+
+Die Vorlage für Azure bricht mit `SkuNotAvailable` ab, wenn die gewählte
+VM-Größe in der Region für das Abo nicht verfügbar ist. Beobachtet in einem Abo
+für alle Größen der Liste in West Europe und für drei davon in Germany West
+Central; North Europe ging. `docs/installation.md` sagt jetzt, was dann zu tun
+ist: andere Größe aus der Liste oder andere Region wählen.
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.14.8 — 2026-11-30 — Anleitung: Auf Azure Graph++ wählen
 
 Azure sperrt ausgehende Verbindungen auf Port 25 für VMs in allen

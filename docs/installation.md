@@ -231,6 +231,10 @@ erreichbar. Die Vorlage legt an:
 
 - eine Debian-12-VM, Vorgabe `Standard_B2pls_v2` (ARM64, 2 vCPU, 4 GB), wahlweise eine x64-Größe.
   In der Größenauswahl sind Größen, die in deinem Abo und deiner Region nicht verfügbar sind, mit einem Hinweis (i) gekennzeichnet.
+  Bricht die Bereitstellung mit `SkuNotAvailable` ab, ist die gewählte Größe in
+  dieser Region für dein Abo gerade nicht zu haben: Wähle eine andere Größe aus
+  der Liste oder eine andere Region, zum Beispiel *North Europe*. Welche Größen
+  wo verfügbar sind, legt Azure je Abo und Region fest und ändert es auch.
 - eine statische öffentliche IP,
 - eine Netzwerk-Sicherheitsgruppe mit 22, 80, 443, 25 und 587 eingehend (SSH auf Wunsch nur von deiner IP, Feld *SSH erlaubt von*),
 - ein eigenes virtuelles Netz.
