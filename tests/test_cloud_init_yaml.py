@@ -1,0 +1,95 @@
+"""cloud-init: jede runcmd-/bootcmd-Zeile ist ein Befehl, kein YAML-Dict.
+
+Anlass (30.11.2026): In deploy/azure/cloud-init.yaml stand seit v1.12.155
+`- bash …/stand-auschecken.sh release || echo "exo-gateway: kein Release …" >&2`.
+Das „: “ in der ungequoteten Zeile macht YAML daraus ein Dict; cloud-init meldet
+„Unable to shellify type 'dict'“ und bricht das GANZE runcmd ab — kein Docker,
+kein Gateway, eine leere VM. Betroffen waren alle drei Azure-Wege (Vorlage im
+Portal, Knopf „Deploy to Azure“, azure-vm-setup.ps1), denn alle lesen diese Datei.
+
+Die übrigen Tests der Vorlage führen die runcmd-Zeilen als Bash aus und sahen
+die Struktur nicht. Dieser Test liest die Datei so, wie cloud-init es tut
+(YAML), und prüft die Typen nach dem cloud-config-Schema: runcmd/bootcmd-
+Einträge sind String oder Liste.
+"""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parent.parent
+
+if os.environ.get("CI"):
+    import yaml  # in der CI Pflicht (ci.yml installiert pyyaml) — nie still überspringen
+else:
+    yaml = pytest.importorskip("yaml")
+
+
+def _cloud_configs() -> list[Path]:
+    """Alle VERSIONIERTEN Dateien, die mit #cloud-config beginnen (git ls-files:
+    lokale Arbeitsbäume, .venv oder Worktrees unter .claude/ zählen nicht)."""
+    import subprocess
+    namen = subprocess.run(["git", "ls-files"], cwd=REPO, capture_output=True, text=True,
+                           check=True).stdout.splitlines()
+    treffer = []
+    for p in (REPO / n for n in namen):
+        if not p.is_file():
+            continue
+        if p.suffix.lower() not in (".yaml", ".yml", ".cfg", ".txt", ""):
+            continue
+        try:
+            with p.open("rb") as f:
+                if f.read(13) == b"#cloud-config":
+                    treffer.append(p)
+        except OSError:
+            pass
+    return treffer
+
+
+def befunde(text: str) -> list[str]:
+    daten = yaml.safe_load(text)
+    if not isinstance(daten, dict):
+        return [f"oberste Ebene ist {type(daten).__name__}, kein Dict"]
+    fehler = []
+    for modul in ("runcmd", "bootcmd"):
+        eintraege = daten.get(modul) or []
+        if not isinstance(eintraege, list):
+            fehler.append(f"{modul} ist {type(eintraege).__name__}, keine Liste")
+            continue
+        for i, e in enumerate(eintraege):
+            if isinstance(e, list):
+                if not all(isinstance(x, str) for x in e):
+                    fehler.append(f"{modul}[{i}]: Liste mit Nicht-Strings")
+            elif not isinstance(e, str):
+                fehler.append(f"{modul}[{i}] ist {type(e).__name__} (cloud-init: „Unable to "
+                              f"shellify“): {str(e)[:80]}")
+    return fehler
+
+
+def test_es_gibt_die_azure_cloud_config():
+    assert REPO / "deploy" / "azure" / "cloud-init.yaml" in _cloud_configs()
+
+
+def test_jede_cloud_config_hat_nur_befehle_als_eintraege():
+    alle = {p.relative_to(REPO).as_posix(): befunde(p.read_text(encoding="utf-8"))
+            for p in _cloud_configs()}
+    assert {k: v for k, v in alle.items() if v} == {}
+
+
+def test_eingebettete_fassung_in_der_arm_vorlage():
+    """azuredeploy.json bettet die Datei ein (tools/azure-vorlage.py); geprüft
+    wird auch der eingebettete Text, falls die Erzeugung einmal abweicht."""
+    vorlage = json.loads((REPO / "deploy" / "azure" / "azuredeploy.json").read_text(encoding="utf-8"))
+    text = vorlage["variables"]["cloudInit"]
+    assert text.startswith("#cloud-config")
+    assert befunde(text) == []
+
+
+def test_gegenprobe_doppelpunkt_macht_ein_dict():
+    kaputt = ('#cloud-config\nruncmd:\n  - echo ok\n'
+              '  - bash x.sh || echo "exo-gateway: kein Release" >&2\n')
+    f = befunde(kaputt)
+    assert len(f) == 1 and "runcmd[1] ist dict" in f[0]

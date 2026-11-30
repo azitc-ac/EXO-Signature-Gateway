@@ -40,7 +40,9 @@ jobs:
       - name: Abhängigkeiten
         run: |
           python -m pip install --upgrade pip
-          pip install pytest
+          # pyyaml nur für tests/test_cloud_init_yaml.py (liest cloud-init.yaml wie
+          # cloud-init selbst); in der CI Pflicht, lokal übersprungen, wenn es fehlt.
+          pip install pytest pyyaml==6.0.2
           # Aus der LOCK-Datei, nicht aus requirements.txt: sonst prueft die CI
           # gegen einen anderen Abhaengigkeitsbaum als den, der im Container
           # laeuft. Am 09.08.2026 unterschied sich allein Starlette zwischen

@@ -31,7 +31,10 @@ runcmd:
   # sie sich ohne neues Marketplace-Paket. Fehlt ein Release-Tag, bleibt der
   # geklonte main-Stand — die Installation scheitert daran nicht.
   - git clone __REPO_URL__ /opt/exo-gateway
-  - bash /opt/exo-gateway/stand-auschecken.sh release || echo "exo-gateway: kein Release ausgecheckt, Installation mit main" >&2
+  # Als Block (|): Ein „: “ in einer ungequoteten Zeile macht YAML daraus ein
+  # Dict, cloud-init bricht dann das ganze runcmd ab (tests/test_cloud_init_yaml.py).
+  - |
+    bash /opt/exo-gateway/stand-auschecken.sh release || echo "exo-gateway: kein Release ausgecheckt, Installation mit main" >&2
   - chown -R __ADMIN_USER__:__ADMIN_USER__ /opt/exo-gateway
   # .env: nur der Sitzungsschlüssel der Oberfläche. Alles Weitere setzt der
   # Einrichtungsassistent in data/settings.json.
