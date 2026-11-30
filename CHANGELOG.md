@@ -5,6 +5,38 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.14.10 — 2026-11-30 — Rechtstexte: Gewährleistung für kostenpflichtige Lizenzen, Support auf Anfrage
+
+Neue Fassungen der Lizenzbedingungen-Ergänzung (4.0), der Nutzungsbedingungen
+für den EXO Signature Hub (3.0), der Preisliste (1.5) und der
+Datenschutzerklärung (1.5):
+
+- **Gewährleistung für kostenpflichtige Lizenzen** (Lizenzbedingungen-Ergänzung,
+  neue Ziffer 8a): Mängel der Software werden während der Laufzeit unentgeltlich
+  beseitigt, Fehlerbehebungs- und Sicherheitsupdates sind geschuldet. „Wie
+  besehen“ gilt nur noch für die unentgeltliche Nutzung, die zwingende Haftung
+  bleibt unberührt (8.1). Dazu Haftung bei Arglist (8.2), wesentliche
+  Vertragspflichten (8.3), Schäden aus dem Betrieb (8.5), Datensicherung (8.7),
+  Erstattung beim Lizenzschlüssel, wenn die Lizenz wegen eines Mangels endet
+  (3.6), und Fernzugriffe nur auf deinen Wunsch (6.5).
+- **Support** (Nutzungsbedingungen Ziffer 7, Preisliste Abschnitt 5): Hilfe aus
+  Kulanz bleibt unentgeltlich und ohne Anspruch. Neu ist Support auf Anfrage für
+  150,00 € netto je Stunde im 15-Minuten-Takt, nur nach vorheriger Beauftragung
+  in Textform. Mängelbeseitigung bei kostenpflichtigen Lizenzen ist kein Support
+  und wird nicht berechnet.
+- **Zertifizierungsstellen** (Preisliste Abschnitt 2, Datenschutzerklärung 4.2
+  und 6): genannt wird nur noch, wer angebunden ist, derzeit Certum.
+
+Ein Test schlägt fehl, wenn in `legal/` Arbeitsvermerke stehen (Entwurfshinweise,
+Annahmen, Fragen, Begründungen).
+
+**Zu tun:** Ist dein Gateway am Hub angebunden, zeigt es die Aufgabe „Geänderten
+Vertragsbedingungen zustimmen“. Sieh dir die neuen Fassungen an und stimme zu.
+Bis dahin gilt die bisherige Fassung, neue kostenpflichtige Vorgänge sind so
+lange nicht möglich; der Mailfluss läuft unverändert weiter.
+
+---
+
 ## v1.14.9 — 2026-11-30 — Anleitung: Azure-Bereitstellung bei SkuNotAvailable
 
 Die Vorlage für Azure bricht mit `SkuNotAvailable` ab, wenn die gewählte

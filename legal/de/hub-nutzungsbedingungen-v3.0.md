@@ -1,6 +1,6 @@
 # Nutzungsbedingungen für den EXO Signature Hub
 
-**Version 2.4 — Stand 30. Oktober 2026**
+**Version 3.0 — Stand 30. November 2026**
 
 Anbieter: Alexander Zarenko - IT Consulting, Triebelsstraße 4, 52066 Aachen
 (nachfolgend „Anbieter")
@@ -9,6 +9,13 @@ Anbieter: Alexander Zarenko - IT Consulting, Triebelsstraße 4, 52066 Aachen
 
 ## Änderungen gegenüber früheren Fassungen
 
+- **3.0 (30. November 2026)** — Ziffer 7 neu gefasst: Neben der unentgeltlichen
+  Hilfe aus Kulanz, auf die weiterhin kein Anspruch besteht, gibt es Support auf
+  Anfrage gegen Vergütung nach Aufwand (Stundensatz laut Preisliste, Abrechnung
+  im 15-Minuten-Takt). Klargestellt, dass die Beseitigung von Mängeln
+  kostenpflichtig lizenzierter Software kein Support ist und nach der
+  Lizenzbedingungen-Ergänzung unentgeltlich geschuldet wird. Ziffer 1.2, 10.3,
+  11.5 und 11.6 entsprechend angepasst.
 - **2.4 (30. Oktober 2026)** — Ziffer 1.3 und 2.1: Das Gateway kann in der
   eigenen Umgebung des Kunden auch durch einen beauftragten Dienstleister oder
   als Managed Service durch den Anbieter oder einen autorisierten Partner
@@ -47,7 +54,9 @@ Anbieter: Alexander Zarenko - IT Consulting, Triebelsstraße 4, 52066 Aachen
 (nachfolgend „Gateway"). Er umfasst:
 
 - die Vermittlung kostenpflichtiger S/MIME-Zertifikate,
-- den Zugang zum Supportkanal des Anbieters (Kulanzleistung, siehe Ziffer 7),
+- den Zugang zum Supportkanal des Anbieters für Support nach Ziffer 7
+  (unentgeltlich aus Kulanz oder entgeltlich auf Anfrage) und für Mängelanzeigen
+  zu kostenpflichtigen Lizenzen,
 - die Verwaltung erworbener Lizenzen.
 
 1.3 **Der Hub umfasst ausdrücklich nicht den Betrieb des Gateways.** Das
@@ -295,33 +304,58 @@ Ziffer 14.4.
 
 ---
 
-## 7. Support (Kulanzleistung)
+## 7. Support
 
-7.1 **Der Anbieter schuldet keinen Support.** Unterstützungsleistungen, die der
-Anbieter über den Hub erbringt, erfolgen ausschließlich freiwillig und ohne
-Rechtsanspruch (Kulanz). Ein Anspruch auf Bearbeitung, Beantwortung, Lösung
-oder Erfolg besteht nicht — auch nicht bei wiederholter Gewährung in der
+7.1 **Begriff; Abgrenzung zur Gewährleistung.** Support sind
+Unterstützungsleistungen des Anbieters bei Einrichtung, Konfiguration und
+Betrieb des Gateways, insbesondere Beratung, Fragen zur Bedienung, die Analyse
+von Störungen im Verantwortungsbereich des Kunden, das Einspielen von
+Aktualisierungen beim Kunden sowie Einrichtungs- und Migrationsleistungen. **Die
+Beseitigung von Mängeln der Software bei kostenpflichtigen Lizenzen ist kein
+Support.** Sie wird nach Ziffer 8a der Lizenzbedingungen-Ergänzung unentgeltlich
+geschuldet; diese Ziffer 7 schränkt sie nicht ein. Supportanfragen im Sinne von
+Ziffer 4.2 schließen Mängelanzeigen ein.
+
+7.2 **Kein Anspruch; Hilfe aus Kulanz.** **Der Anbieter schuldet keinen
+Support.** Er hilft, wenn es ihm möglich ist, freiwillig, unentgeltlich und ohne
+Rechtsanspruch (Kulanz). Ein Anspruch auf Bearbeitung, Beantwortung, Lösung oder
+Erfolg besteht nicht — auch nicht bei wiederholter Gewährung in der
 Vergangenheit.
 
-7.2 Es werden keine Reaktions-, Bearbeitungs- oder Wiederherstellungszeiten,
-keine Erreichbarkeits- oder Servicezeiten und keine Verfügbarkeit des
-Supportkanals zugesagt.
+7.3 **Support auf Anfrage.** Auf Anfrage des Kunden kann der Anbieter Support
+gegen Vergütung nach Aufwand erbringen. Ein Anspruch auf Annahme der Anfrage
+besteht nicht. Entgeltlicher Support setzt voraus, dass der Anbieter vor Beginn
+in Textform darauf hinweist, dass die Leistung vergütet wird, und der Kunde dies
+in Textform bestätigt (Beauftragung). Die Vergütung richtet sich nach dem
+Stundensatz der zum Zeitpunkt der Beauftragung gültigen Preisliste (Abschnitt
+5); abgerechnet wird der tatsächliche Zeitaufwand im 15-Minuten-Takt. Der
+Anbieter schuldet beim entgeltlichen Support ein sorgfältiges Tätigwerden,
+keinen bestimmten Erfolg. Hilfe ohne Beauftragung ist unentgeltlich und richtet
+sich nach Ziffer 7.2.
 
-7.3 Der Anbieter kann Umfang, Art und Bereitstellung von
-Unterstützungsleistungen jederzeit ohne Ankündigung einschränken, aussetzen
-oder einstellen.
+7.4 **Keine Zusagen zu Zeiten und Verfügbarkeit.** Für Hilfe aus Kulanz und für
+Support auf Anfrage werden keine Reaktions-, Bearbeitungs- oder
+Wiederherstellungszeiten, keine Erreichbarkeits- oder Servicezeiten und keine
+Verfügbarkeit des Supportkanals zugesagt. Im Einzelfall vereinbarte Termine
+bleiben unberührt.
 
-7.4 Aus der unentgeltlichen Erbringung von Unterstützungsleistungen ergibt sich
-kein Auftragsverhältnis, kein Beratungsvertrag und keine Übernahme von
-Verantwortung für den Betrieb des Gateways.
+7.5 Der Anbieter kann Umfang, Art und Bereitstellung von Hilfe aus Kulanz
+jederzeit ohne Ankündigung einschränken, aussetzen oder einstellen und die
+Annahme neuer Anfragen nach Ziffer 7.3 ablehnen. Bereits beauftragter Support
+bleibt unberührt.
 
-7.5 Der Kunde bleibt in jedem Fall selbst dafür verantwortlich, erhaltene
+7.6 Aus der unentgeltlichen Hilfe nach Ziffer 7.2 ergibt sich kein
+Auftragsverhältnis, kein Beratungsvertrag und keine Übernahme von Verantwortung
+für den Betrieb des Gateways. Auch entgeltlicher Support nach Ziffer 7.3
+begründet keine Übernahme des Betriebs.
+
+7.7 Der Kunde bleibt in jedem Fall selbst dafür verantwortlich, erhaltene
 Hinweise vor deren Umsetzung auf Eignung für seine Umgebung zu prüfen und
 Datensicherungen vorzuhalten.
 
-7.6 Verbindliche Unterstützungsleistungen mit zugesagtem Umfang und zugesagten
-Reaktionszeiten sind ausschließlich Gegenstand einer gesonderten,
-entgeltlichen Vereinbarung.
+7.8 Weitergehende Unterstützungsleistungen, etwa mit zugesagtem Umfang,
+Kontingenten oder Reaktionszeiten, bestehen nur aufgrund einer gesonderten
+Vereinbarung in Textform.
 
 ---
 
@@ -369,7 +403,10 @@ Alle Preise verstehen sich zuzüglich der gesetzlichen Umsatzsteuer.
 aus einem im Voraus aufgeladenen Guthaben bezahlt (Prepaid-Verfahren). Lizenzen
 werden nicht über das Guthaben abgerechnet, sondern als Abonnement zu Beginn des
 jeweiligen Abrechnungszeitraums über das hinterlegte Zahlungsmittel eingezogen.
-In beiden Fällen erfolgt die Zahlung vor der Leistung.
+In beiden Fällen erfolgt die Zahlung vor der Leistung. Support auf Anfrage
+(Ziffer 7.3) wird nach Erbringung abgerechnet; die Rechnung wird in Textform
+übermittelt und ist innerhalb von 14 Tagen ab Zugang ohne Abzug zur Zahlung
+fällig.
 
 10.4 Lizenzen werden standardmäßig monatlich abgerechnet. Der Kunde kann
 stattdessen die jährliche Abrechnung im Voraus wählen; in diesem Fall wird der
@@ -421,11 +458,15 @@ Schäden, entgangenen Gewinn und Datenverlust.
 11.5 **Der Anbieter haftet nicht für Schäden aus dem Betrieb des Gateways durch
 den Kunden**, insbesondere nicht für Ausfälle des Mailflusses, fehlerhafte oder
 unterbliebene Signaturen, Kompromittierung privater Schlüssel oder Verlust von
-E-Mail-Daten.
+E-Mail-Daten, soweit diese nicht auf einem Mangel der Software beruhen, für den
+nach Ziffer 8a der Lizenzbedingungen-Ergänzung einzustehen ist. Ziffer 11.1
+bleibt in jedem Fall unberührt.
 
-11.6 Für die Software selbst gilt vorrangig der Haftungsausschluss der
-anwendbaren Lizenz. Ziffer 11.1 bleibt unberührt; die dort genannte
-unbeschränkte Haftung wird durch den Lizenzausschluss nicht eingeschränkt.
+11.6 Für die Software selbst gelten vorrangig die Gewährleistungs- und
+Haftungsregeln der anwendbaren Lizenz, bei kostenpflichtigen Lizenzen also
+Ziffer 8 und 8a der Lizenzbedingungen-Ergänzung. Ziffer 11.1 bleibt unberührt;
+die dort genannte unbeschränkte Haftung wird durch einen Ausschluss in der
+Lizenz nicht eingeschränkt.
 
 11.7 Die vorstehenden Beschränkungen gelten auch zugunsten der
 Erfüllungsgehilfen des Anbieters.
@@ -517,4 +558,4 @@ der Information.
 
 ---
 
-*Version 2.4 — 30. Oktober 2026*
+*Version 3.0 — 30. November 2026*
