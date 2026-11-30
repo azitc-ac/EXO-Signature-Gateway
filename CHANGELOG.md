@@ -5,6 +5,21 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.14.11 — 2026-11-30 — Release-Ablauf: Azure-Installation real prüfen, bevor getaggt wird
+
+Lehre aus dem cloud-init-Fehler (v1.14.6): Hat sich der Azure-Installationsweg
+seit dem letzten Stable-Release geändert, läuft vor dem nächsten Tag die neue
+Prüfkarte S5. Sie installiert eine frische VM mit der cloud-init des Kandidaten
+und verlangt `cloud-init status` = done und ein antwortendes Gateway. Ob die
+Karte fällig ist, entscheidet `tools/release_karten.py` anhand der Änderungen
+seit dem letzten Stable-Tag. Fehlt sie im Release-Commit oder steht sie nicht
+auf grün, schlägt die CI fehl. Für das Angebot im Azure Marketplace kommt Karte
+M1 dazu: vor jedem Go live eine Bereitstellung aus der Vorschau.
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.14.10 — 2026-11-30 — Rechtstexte: Gewährleistung für kostenpflichtige Lizenzen, Support auf Anfrage
 
 Neue Fassungen der Lizenzbedingungen-Ergänzung (4.0), der Nutzungsbedingungen
