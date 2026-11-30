@@ -5,6 +5,29 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.14.6 — 2026-11-30 — Azure: Erstinstallation brach seit v1.12.155 in cloud-init ab
+
+In `deploy/azure/cloud-init.yaml` stand seit v1.12.155 eine Befehlszeile mit
+einem Doppelpunkt gefolgt von einem Leerzeichen, ohne Anführungszeichen. YAML
+liest so eine Zeile als Zuordnung statt als Befehl. cloud-init meldet dann
+„Unable to shellify type 'dict'“ und bricht den ganzen Befehlsblock ab: Docker
+wird nicht installiert, das Gateway nicht gebaut, die VM bleibt leer. Betroffen
+sind alle Wege, die diese Datei nutzen: der Knopf „Deploy to Azure“,
+`azure-vm-setup.ps1` und das Angebot im Azure Marketplace, sobald es die Datei
+in dieser Fassung enthält.
+
+Die Zeile steht jetzt als Block. Ein neuer Test liest jede cloud-config im
+Repository so, wie cloud-init es tut, und schlägt fehl, wenn ein Eintrag in
+`runcmd` oder `bootcmd` kein Befehl ist; er prüft auch die in die ARM-Vorlage
+eingebettete Fassung.
+
+**Zu tun:** Hast du seit dem 12.11.2026 eine VM über die Azure-Vorlage, den Knopf
+„Deploy to Azure“ oder `azure-vm-setup.ps1` angelegt und antwortet das Gateway
+dort nicht, lösche die Ressourcengruppe und lege die VM neu an. Laufende
+Installationen sind nicht betroffen: cloud-init läuft nur beim ersten Start.
+
+---
+
 ## v1.14.5 — 2026-11-30 — Installationsanleitung: Release statt Entwicklungsstand, Update-Dienst, Anmelde-App ehrlich beschrieben
 
 **Schnellstart auf dem Release.** Die Anleitung für Docker (README und
