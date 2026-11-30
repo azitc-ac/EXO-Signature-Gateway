@@ -412,6 +412,24 @@ def _admin_passwort() -> dict:
                   "Einrichtung → Schritt 1: ein eigenes Kennwort setzen.")
 
 
+def _update_dienst() -> dict:
+    """Läuft der Update-Dienst des Hosts (exo-gateway-updater)? Ohne ihn wirkt
+    „Jetzt aktualisieren“ unter Update & Backup nicht. Bis v1.14.4 fehlte er im
+    Schnellstart der Docker-Anleitung; nur die Azure-Vorlage richtete ihn ein.
+    Lokal geprüft am Heartbeat, den der Dienst jede Minute in data/ schreibt."""
+    import updater
+    name = "Update-Dienst läuft"
+    if updater.watcher_ok():
+        return _punkt(name, OK, "Der Update-Dienst des Hosts meldet sich regelmäßig.")
+    return _punkt(name, OFFEN,
+                  "Vom Update-Dienst des Hosts kam seit mehr als "
+                  f"{updater.HEARTBEAT_MAX_AGE_S // 60} Minuten kein Lebenszeichen; "
+                  "„Jetzt aktualisieren“ wirkt so nicht.",
+                  "Auf dem Host im Installationsverzeichnis: "
+                  "sudo bash install-update-watcher.sh",
+                  deckt_nicht="ob der Dienst Updates fehlerfrei ausführt")
+
+
 def _tls_rueckweg() -> dict:
     """Kann der Rückweg das TLS-Zertifikat der Gegenstelle prüfen (v1.10.112)?
 
@@ -1328,7 +1346,7 @@ PRUEFUNGEN = (_aussenadresse, _tls, _tls_neustart, _anmeldung, _naa, _exchange,
               _addin_rollen, _addin_fassung, _addin_knopf_fassung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
               _smime_schluessel, _vertragsbedingungen, _erneuerung_unentschieden,
               _ablauf_ohne_erneuerung,
-              _admin_passwort, _fair_use, _wartende_zertifikate, _tls_rueckweg, _direktversand_probe, _dmarc_berichte,
+              _admin_passwort, _update_dienst, _fair_use, _wartende_zertifikate, _tls_rueckweg, _direktversand_probe, _dmarc_berichte,
               _smime_regeln_stand,
               _bestand_durchsicht, _tenant_herkunft, _quell_ip_liste, _exo_erkennung,
               _csp_berichte, _notbetrieb_lokal, _teams_katalog_signatur, _teams_katalog_notfall)

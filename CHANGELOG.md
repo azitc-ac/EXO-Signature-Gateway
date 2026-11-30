@@ -5,6 +5,39 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.14.5 — 2026-11-30 — Installationsanleitung: Release statt Entwicklungsstand, Update-Dienst, Anmelde-App ehrlich beschrieben
+
+**Schnellstart auf dem Release.** Die Anleitung für Docker (README und
+`docs/installation.md`) klonte das Repository und startete es auf `main`, dem
+Entwicklungsstand. Neue Installationen stehen aber im Kanal Stabil; ihr erster
+Stand soll ein freigegebenes Release sein. Nach `cd` steht jetzt
+`bash stand-auschecken.sh release`, wie es die Azure-Vorlage schon tut.
+
+**Update-Dienst als fester Schritt.** `sudo bash install-update-watcher.sh` folgt
+jetzt direkt auf `docker compose up`. Ohne den Dienst bleibt der Knopf „Jetzt
+aktualisieren“ unter *Update & Backup* wirkungslos.
+
+**Anmelde-App.** README und Anleitung versprachen eine vollautomatische
+App-Registrierung. Tatsächlich legst du eine kleine Anmelde-App (im Assistenten
+„Bootstrap-App“) einmal von Hand in Entra ID an; den Rest erledigt der
+Assistent. `docs/installation.md` beschreibt die acht Schritte jetzt in einem
+eigenen Abschnitt.
+
+Ein Test schlägt fehl, sobald eine Anleitung das Repository klont, ohne danach
+auf das Release zu wechseln, oder den Container startet, ohne den Update-Dienst
+einzurichten.
+
+Neue Aufgabe **„Update-Dienst auf dem Host einrichten“** (Sammelpunkt oben rechts
+und Abnahme): Sie erscheint, wenn vom Update-Dienst seit mehr als fünf Minuten
+kein Lebenszeichen kam.
+
+**Zu tun:** Zeigt dein Gateway die Aufgabe „Update-Dienst auf dem Host
+einrichten“, führe auf dem Host im Installationsverzeichnis
+`sudo bash install-update-watcher.sh` aus. Installationen aus der Azure-Vorlage
+haben den Dienst schon.
+
+---
+
 ## v1.14.4 — 2026-11-30 — Prüfkarten: Update 1.12.155 → 1.14.0 per Knopf bestanden
 
 Schritt 2 der Karte S1 ist grün: Eine Installation auf 1.12.155 mit Bestand nahm im

@@ -78,6 +78,8 @@ AUFGABEN: tuple[Aufgabe, ...] = (
             "#vertragsbedingungen", dringend=True),
     Aufgabe("admin-passwort", "Admin-Kennwort ändern",
             abnahme._admin_passwort, "/setup#step-1", dringend=True),
+    Aufgabe("update-dienst", "Update-Dienst auf dem Host einrichten",
+            abnahme._update_dienst, "/backup", seit="1.14.5"),
     Aufgabe("tls-zertifikat", "TLS-Zertifikat beziehen oder erneuern",
             abnahme._tls, "/setup#step-le", dringend=True),
     Aufgabe("tls-neustart", "Neu starten, damit das neue TLS-Zertifikat wirkt",

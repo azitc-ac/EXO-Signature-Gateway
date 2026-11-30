@@ -190,7 +190,8 @@ die das Gateway anlegt und auf Wunsch pflegt. Zuschaltbar, Vorgabe aus.
 
 ### Betrieb
 
-Einrichtungsassistent mit automatischer App-Registrierung, Abnahme der ganzen
+Einrichtungsassistent: Eine kleine Anmelde-App legst du einmal von Hand an, den
+Rest erledigt der Assistent (App-Registrierung, Zustimmung, Exchange). Abnahme der ganzen
 Anlage, Prüfung und Nachtrag der Berechtigungen, Postfach-Status,
 Dashboard, Anmeldung über Entra ID mit Rollen, Update und Backup in der
 Oberfläche, hell und dunkel, bedienbar ab 320 px Breite. Eine Regelprobe zeigt,
@@ -226,17 +227,25 @@ Details zu Rückweg, Ports und Größe des Hosts: **[docs/betrieb.md](docs/betri
 ```bash
 git clone https://github.com/azitc-ac/EXO-Signature-Gateway.git
 cd EXO-Signature-Gateway
+bash stand-auschecken.sh release
 mkdir -p data certs && sudo chown -R 1000:1000 data certs templates
 docker compose up -d --build
+sudo bash install-update-watcher.sh
 ```
+
+`stand-auschecken.sh release` wechselt auf das jüngste Stabil-Release; ohne die
+Zeile liefe der Entwicklungsstand. `install-update-watcher.sh` richtet den Dienst
+ein, über den der Knopf „Jetzt aktualisieren“ unter *Update & Backup* wirkt.
 
 1. `http://<IP-des-Hosts>` öffnen und das TLS-Zertifikat einrichten (Let's
    Encrypt oder eigenes). Die Seite verlangt dieselbe Anmeldung wie Schritt 2.
 2. `https://<dein-hostname>` öffnen, mit dem Kennwort `admin` anmelden und ein
    neues Passwort setzen. Auf einer VM aus der Azure-Vorlage gilt statt `admin`
    das Anfangskennwort, das du im Portal vergeben hast.
-3. Der Einrichtungsassistent legt die App-Registrierung in Entra ID an und
-   richtet Connector, Transportregel und Verteilerliste in Exchange Online ein.
+3. Im Einrichtungsassistenten legst du einmal von Hand eine kleine Anmelde-App
+   in Entra ID an (acht Klicks, [Anleitung](docs/installation.md#5-anmelde-app-einmalig-von-hand-anlegen)).
+   Danach legt der Assistent die eigentliche App-Registrierung an und richtet
+   Connector, Transportregel und Verteilerliste in Exchange Online ein.
 
 In Azure geht es ohne Kommandozeile, über den Azure Marketplace:
 [Im Azure-Portal bereitstellen](https://portal.azure.com/#create/azitc.exo-signature-gatewaygateway-vm) · [Angebot im Azure Marketplace](https://marketplace.microsoft.com/en-us/product/azure-application/azitc.exo-signature-gateway?tab=Overview).
