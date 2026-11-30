@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.14.12 — 2026-11-30 — Anleitung: Anmelde-App steht im Assistenten unter Schritt 4
+
+`docs/installation.md` nannte für die Anleitung zur Anmelde-App (Bootstrap-App)
+den Schritt 1 des Einrichtungsassistenten. Sie steht dort unter Schritt 4
+„Entra-Login“, Teil 1.
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.14.11 — 2026-11-30 — Release-Ablauf: Azure-Installation real prüfen, bevor getaggt wird
 
 Lehre aus dem cloud-init-Fehler (v1.14.6): Hat sich der Azure-Installationsweg
