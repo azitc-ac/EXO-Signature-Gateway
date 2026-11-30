@@ -197,7 +197,7 @@ S/MIME und Zustellwegen zwischen `a98c67b` und `daf3dde`).
 
 | Karte | Stand | Weg |
 |---|---|---|
-| S1 | Schritt 1 grün (HV1, 28.11., 1.12.155 → 1.13.6 per Knopf); Schritt 2 nach dem Tag | Oberfläche (HV1) |
+| S1 | Schritt 1 grün (HV1, 28.11., 1.12.155 → 1.13.6 per Knopf); Schritt 2 grün (HV1, 30.11., Checkpoint G0 1.12.155 → v1.14.0 per Knopf im Kanal Stabil, Einzelheiten unten) | Oberfläche (HV1) |
 | S2 amd64 | grün (HV1, 28.11.) | README + Oberfläche (HV1) |
 | S2 arm64 | grün (Raspi, 28.11., 38f9910): TLS per PFX-Import auf der Erstkonfiguration, Kennwort gesetzt, Kanal Stabil, Schalter aus, 0 Fehler | README + Oberfläche (Browser) |
 | Restore | grün (Raspi, 28.11.): Backup (.gwbak) → frische Installation → Wiederherstellen; settings.json bitgleich, Postfächer, S/MIME-Schlüssel, Containerliste gleich; Testmail signiert und S/MIME-signiert | Oberfläche (Browser) |
@@ -218,15 +218,15 @@ Weg: Oberfläche, Screenshot je Schritt.
 
 | # | Schritt | Erwartung | Beleg | Ergebnis |
 |---|---|---|---|---|
-| 1 | Checkpoint G0 zurücksetzen, Maschine starten, anmelden | Oberfläche zeigt v1.12.155; Name, Vorlage vorhanden; Anmeldung mit dem gesetzten Kennwort | Screenshot Versionsanzeige | |
-| 2 | *Update & Backup* → Kanal **Stabil (Releases)** | Kanal gespeichert (Meldung am Feld) | Screenshot | |
-| 3 | Versionsauswahl ansehen | angeboten wird genau `v1.14.0` als neueste | Screenshot Auswahl | |
-| 4 | **Jetzt aktualisieren** | nach dem Neustart zeigt die Oberfläche 1.14.0; `/health` ok mit `smtp_listener`; Container *healthy*; Port 25 lauscht | Screenshot, `/health`-Antwort | |
-| 5 | Einstellungen ansehen | Name, Vorlage, Kennwort und Kanal unverändert | Screenshot | |
-| 6 | `settings.json` gegen die Sicherung | Unterschied höchstens `UPDATE_CHANNEL` | Diff | |
-| 7 | Protokoll seit dem Start | 0 × `ERROR`, 0 × Traceback, keine Zeile „Nicht deklarierte Einstellungen“ | Protokollauszug | |
-| 8 | *Einrichtung* → *Verbindungstest & Abnahme* | Seite lädt ohne Fehler; keine neue offene Aufgabe außer denen, die ein „Zu tun“ im CHANGELOG zwischen 1.12.155 und 1.14.0 nennt | Screenshot | |
-| 9 | Maschine herunterfahren | — | — | |
+| 1 | Checkpoint G0 zurücksetzen, Maschine starten, anmelden | Oberfläche zeigt v1.12.155; Name, Vorlage vorhanden; Anmeldung mit dem gesetzten Kennwort | Screenshot Versionsanzeige | grün: v1.12.155, Name und Vorlage vorhanden, Anmeldung ok, `/health` ok |
+| 2 | *Update & Backup* → Kanal **Stabil (Releases)** | Kanal gespeichert (Meldung am Feld) | Screenshot | grün: Kanal stand in G0 schon auf Stabil; „Auf Updates prüfen“ meldete „Update verfügbar: 1.14.0“ |
+| 3 | Versionsauswahl ansehen | angeboten wird genau `v1.14.0` als neueste | Screenshot Auswahl | grün: neueste v1.14.0, nichts Neueres |
+| 4 | **Jetzt aktualisieren** | nach dem Neustart zeigt die Oberfläche 1.14.0; `/health` ok mit `smtp_listener`; Container *healthy*; Port 25 lauscht | Screenshot, `/health`-Antwort | grün: nach rund 2 min 1.14.0, `/health` ok mit `smtp_listener`, Container healthy (0 Neustarts), Port 25 lauscht |
+| 5 | Einstellungen ansehen | Name, Vorlage, Kennwort und Kanal unverändert | Screenshot | grün: Name, Vorlage, Kanal unverändert, Anmeldung mit dem Kennwort ok |
+| 6 | `settings.json` gegen die Sicherung | Unterschied höchstens `UPDATE_CHANNEL` | Diff | grün mit Vermerk: `UPDATE_CHANNEL` gleich; vier interne Fassungsmerker der Add-in-Manifeste/Teams-App angehoben (1.12.155 → 1.12.155.1 bzw. 1.12.156), geschrieben noch vom Prozess 1.12.155 vor dem Update (Fassungsform und fehlendes Feld `grund` gibt es erst ab v1.12.161); keine Folgeaufgabe |
+| 7 | Protokoll seit dem Start | 0 × `ERROR`, 0 × Traceback, keine Zeile „Nicht deklarierte Einstellungen“ | Protokollauszug | grün: 0 ERROR, 0 Traceback, 0 „Nicht deklarierte Einstellungen“ |
+| 8 | *Einrichtung* → *Verbindungstest & Abnahme* | Seite lädt ohne Fehler; keine neue offene Aufgabe außer denen, die ein „Zu tun“ im CHANGELOG zwischen 1.12.155 und 1.14.0 nennt | Screenshot | grün: Seite ohne Fehler; „0 offene Aufgaben“ |
+| 9 | Maschine herunterfahren | — | — | grün |
 
 Fällt ein Schritt durch, wird der Befund geklärt, bevor v1.14.0 weiter im
 Kanal Stabil angeboten wird.
