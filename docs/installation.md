@@ -164,8 +164,9 @@ Gateway erlaubst, seine eigentliche App-Registrierung anzulegen. Microsofts
 eigene öffentliche Apps lassen die Rückadresse des Gateways nicht zu, deshalb
 geht das nicht ohne diesen Schritt.
 
-Der Assistent zeigt dieselben Schritte unter *Einrichtung → Schritt 1 ·
-Bootstrap-App* und dort auch die Rückadressen zum Kopieren:
+Der Assistent zeigt dieselben Schritte unter *Einrichtung → Schritt 4
+„Entra-Login“, Teil 1 · Bootstrap-App* und dort auch die Rückadressen zum
+Kopieren:
 
 1. Entra Admin Center öffnen → *Anwendungen → App-Registrierungen*.
 2. **Neue Registrierung**.
