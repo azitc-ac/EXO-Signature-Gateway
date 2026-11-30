@@ -12,17 +12,17 @@
     },
     "hub-terms": {
       "de": {
-        "path": "de/hub-nutzungsbedingungen-v2.4.md",
+        "path": "de/hub-nutzungsbedingungen-v3.0.md",
         "title": "Hub-Nutzungsbedingungen"
       },
-      "version": "2.4"
+      "version": "3.0"
     },
     "license-supplement": {
       "de": {
-        "path": "de/lizenzbedingungen-ergaenzung-v3.0.md",
+        "path": "de/lizenzbedingungen-ergaenzung-v4.0.md",
         "title": "Lizenzbedingungen-Ergänzung"
       },
-      "version": "3.0"
+      "version": "4.0"
     },
     "payment-invoice": {
       "de": {
@@ -33,17 +33,17 @@
     },
     "price-list": {
       "de": {
-        "path": "de/preisliste-v1.4.md",
+        "path": "de/preisliste-v1.5.md",
         "title": "Preisliste"
       },
-      "version": "1.4"
+      "version": "1.5"
     },
     "product-privacy": {
       "de": {
-        "path": "de/produkt-datenschutz-v1.4.md",
+        "path": "de/produkt-datenschutz-v1.5.md",
         "title": "Datenschutzerklärung (Gateway & Hub)"
       },
-      "version": "1.4"
+      "version": "1.5"
     }
   }
 }

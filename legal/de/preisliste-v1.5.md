@@ -1,6 +1,6 @@
 # Preisliste EXO Signature Gateway und EXO Signature Hub
 
-**Version 1.4 — Stand 30. Oktober 2026**
+**Version 1.5 — Stand 30. November 2026**
 
 Alle Preise verstehen sich in Euro zuzüglich der gesetzlichen Umsatzsteuer und
 gelten gegenüber Unternehmern i.S.d. § 14 BGB, juristischen Personen und
@@ -10,6 +10,12 @@ rechtsfähigen Personengesellschaften.
 
 ## Änderungen gegenüber früheren Fassungen
 
+- **1.5 (30. November 2026)** — Abschnitt 5 neu: Support auf Anfrage für 150,00
+  € je Stunde, Abrechnung im 15-Minuten-Takt; Hilfe aus Kulanz bleibt
+  unentgeltlich und ohne Anspruch. Klargestellt, dass die Mangelbeseitigung bei
+  kostenpflichtigen Lizenzen kein Support ist und nicht berechnet wird.
+  Abschnitt 3: Erstattung beim Lizenzschlüssel, wenn die Lizenz wegen eines
+  Mangels endet. Abschnitt 2: Die Zeile „SwissSign S/MIME“ entfällt.
 - **1.4 (30. Oktober 2026)** — Nonprofit Edition: gemeinnützige Organisationen
   nutzen das Gateway kostenlos und ohne Postfach-Obergrenze (Abschnitt 1).
   Die Preise gelten ausdrücklich auch gegenüber juristischen Personen und
@@ -99,7 +105,6 @@ Bestellvorgang zu akzeptieren.
 | Produkt | Validierung | Laufzeit | Preis |
 |---|---|---|---|
 | Certum S/MIME | Mailbox-validiert | 1 Jahr | Richtpreis im Katalog (unter Vorbehalt) |
-| SwissSign S/MIME | Mailbox-validiert | 1 Jahr | Richtpreis im Katalog (unter Vorbehalt) |
 
 Die Richtpreise (unter Vorbehalt) stehen im Zertifikats-Katalog des Gateways
 unter *Anbindung → Zertifikatsbezug*. Verbindlich werden sie, sobald die
@@ -129,7 +134,9 @@ Für Umgebungen ohne Anbindung an den EXO Signature Hub stellt der Lizenzgeber
 einen Lizenzschlüssel aus, der im Gateway hinterlegt wird. Der Schlüssel weist
 die lizenzierte Zahl von Postfächern und die Gültigkeitsdauer aus (in der Regel
 zwölf Monate). Abrechnung im Voraus für die gesamte Laufzeit; eine Erstattung
-erfolgt nicht.
+erfolgt grundsätzlich nicht. Endet die Lizenz wegen eines Mangels der Software
+oder einer nicht behebbaren Änderung durch Microsoft, wird der nicht genutzte
+Anteil taggenau erstattet (Ziffer 3.6 der Lizenzbedingungen-Ergänzung).
 
 ### Abrechnungsintervall für Lizenzen
 
@@ -203,12 +210,35 @@ vorübergehenden Doppelbelegung — bleiben außer Betracht.
 
 ## 5. Support
 
-Unterstützungsleistungen über den Hub erfolgen freiwillig und ohne
-Rechtsanspruch. Verbindliche Unterstützung mit zugesagtem Umfang und zugesagten
-Reaktionszeiten ist Gegenstand einer gesonderten, entgeltlichen Vereinbarung.
+**Kein Anspruch, Hilfe aus Kulanz.** Ein Anspruch auf Support besteht nicht. Wir
+helfen, wenn es uns möglich ist, freiwillig und unentgeltlich (Ziffer 7.2 der
+Nutzungsbedingungen).
 
-Einrichtungs-, Migrations- und Beratungsleistungen werden nach Aufwand oder
-nach gesonderter Vereinbarung berechnet.
+**Support auf Anfrage.** Auf Wunsch erbringen wir Support gegen Vergütung nach
+Aufwand, etwa Beratung, Konfiguration, die Analyse von Störungen in Ihrer
+Umgebung sowie Einrichtungs- und Migrationsleistungen.
+
+| Leistung | Preis (netto) | Abrechnung |
+|---|---|---|
+| Support auf Anfrage | 150,00 € je Stunde | im 15-Minuten-Takt (37,50 € je angefangene 15 Minuten), nach tatsächlichem Aufwand |
+
+- Kostenpflichtig wird Support erst, wenn wir vorher in Textform darauf
+  hinweisen und Sie den Auftrag in Textform bestätigen (Ziffer 7.3 der
+  Nutzungsbedingungen). Ohne Auftrag bleibt die Hilfe unentgeltlich.
+- Ein Anspruch auf Annahme einer Anfrage besteht nicht. Reaktions- und
+  Bearbeitungszeiten werden nicht zugesagt.
+- Es gibt keine Pauschalen, Kontingente oder Supportpakete.
+- Abgerechnet wird nach Erbringung per Rechnung, zahlbar innerhalb von 14 Tagen
+  ab Zugang (Ziffer 10.3 der Nutzungsbedingungen).
+- Größere Einrichtungs- oder Migrationsvorhaben können alternativ nach
+  gesonderter Vereinbarung abgerechnet werden.
+
+**Mängelbeseitigung ist kein Support.** Bei kostenpflichtigen Lizenzen beseitigt
+der Lizenzgeber Mängel der Software und stellt Fehlerbehebungs- und
+Sicherheitsupdates bereit, ohne dafür etwas zu berechnen (Ziffer 8a der
+Lizenzbedingungen-Ergänzung). Stellt sich heraus, dass kein Mangel vorlag und
+dies bei zumutbarer Prüfung erkennbar war, kann der Aufwand zum oben genannten
+Stundensatz berechnet werden (Ziffer 8a.4 d).
 
 ---
 
@@ -225,4 +255,4 @@ Lizenzbedingungen der jeweils genutzten Edition.
 Alexander Zarenko - IT Consulting
 Triebelsstraße 4, 52066 Aachen
 
-*Version 1.4 — 30. Oktober 2026*
+*Version 1.5 — 30. November 2026*

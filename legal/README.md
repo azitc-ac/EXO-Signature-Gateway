@@ -86,6 +86,9 @@ Registry sich decken und jede genannte Datei existiert.
 - **Gerichtsstand / Erfüllungsort**: Aachen. Passt für B2B im EU-Raum. Bei
   Kunden außerhalb der EU ggf. Schiedsgerichtsklausel erwägen.
 
-- **Support-SLA**: Ziffer 7 (Hub-NB) schließt jede Leistungspflicht aus.
-  Wenn künftig ein bezahltes Support-Paket eingeführt wird, braucht es ein
-  separates Dokument (SLA-Ergänzung).
+- **Support-SLA**: Ziffer 7 (Hub-NB, seit 3.0) kennt Hilfe aus Kulanz ohne
+  Anspruch und Support auf Anfrage nach Aufwand (Stundensatz in der Preisliste,
+  Abschnitt 5), beides ohne Zusagen zu Reaktionszeiten. Mängelbeseitigung bei
+  kostenpflichtigen Lizenzen ist kein Support (Lizenzbedingungen-Ergänzung 8a).
+  Pakete mit Kontingenten oder Reaktionszeiten bräuchten eine gesonderte
+  Vereinbarung (Ziffer 7.8) bzw. ein eigenes Dokument (SLA-Ergänzung).

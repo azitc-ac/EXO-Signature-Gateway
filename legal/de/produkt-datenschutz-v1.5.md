@@ -1,6 +1,6 @@
 # Datenschutzerklärung für EXO Signature Gateway und EXO Signature Hub
 
-**Version 1.4 — Stand 12. November 2026**
+**Version 1.5 — Stand 30. November 2026**
 
 Diese Erklärung informiert nach Art. 13 und 14 DSGVO über die Verarbeitung
 personenbezogener Daten im Zusammenhang mit der Software **EXO Signature
@@ -87,17 +87,15 @@ Bedingungen.
 
 Diese Daten werden an die vom Kunden gewählte **Zertifizierungsstelle
 weitergegeben**, da die Ausstellung ohne sie nicht möglich ist. Wir sind selbst
-keine Zertifizierungsstelle, sondern vermitteln lediglich. Je nach Auswahl
-kommen unter anderem in Betracht: Certum (Asseco Data Systems S.A., Polen),
-SwissSign AG (Schweiz), Sectigo, DigiCert und SSL.com. Die konkret gewählte
-Stelle wird im Bestellvorgang angezeigt; deren Bedingungen sind dort zu
-bestätigen.
+keine Zertifizierungsstelle, sondern vermitteln lediglich. Angebunden ist
+derzeit Certum (Asseco Data Systems S.A., Polen). Die konkret gewählte Stelle
+wird im Bestellvorgang angezeigt; deren Bedingungen sind dort zu bestätigen.
 
 Soweit eine Zertifizierungsstelle ihren Sitz außerhalb der EU bzw. des EWR hat
 und für das betreffende Land kein Angemessenheitsbeschluss der Europäischen
 Kommission vorliegt, stützt sich die Übermittlung auf Art. 49 Abs. 1 lit. b
 DSGVO, da sie zur Erfüllung des vom Kunden veranlassten Vertrags erforderlich
-ist. Für die Schweiz besteht ein Angemessenheitsbeschluss.
+ist.
 
 **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO.
 
@@ -194,7 +192,7 @@ sicheren Betrieb).
 
 | Empfänger | Anlass | Übermittelte Daten |
 |---|---|---|
-| Zertifizierungsstelle (Certum, SwissSign, Sectigo, DigiCert, SSL.com) | Zertifikatsbestellung durch den Kunden | Postfachadresse, Zertifikatsantrag |
+| Zertifizierungsstelle (derzeit Certum) | Zertifikatsbestellung durch den Kunden | Postfachadresse, Zertifikatsantrag |
 | Microsoft Ireland Operations Limited | E-Mail-Versand, Betrieb des Hub (Azure) | Empfängeradresse und Nachrichteninhalt; auf dem Hub gespeicherte Daten, Verbindungsdaten |
 | Stripe Payments Europe, Limited | Zahlung per Karte oder Lastschrift | Name, E-Mail-Adresse, Rechnungsanschrift, USt-IdNr., Zahlungsbetrag und -zweck |
 | Wirtschaftsauskunftei | Antrag auf Rechnungskauf | Firmen- und Anschriftsdaten |
@@ -252,4 +250,4 @@ oben genannte Version.
 
 ---
 
-*Version 1.4 — 12. November 2026*
+*Version 1.5 — 30. November 2026*
