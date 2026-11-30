@@ -101,6 +101,63 @@ läuft per Skript. Die Tabelle des Releases nennt je Karte den Weg.
   Mails), Signaturzahl je Empfängerkopie, Inhalt der Warteschlange, Antworten
   der angestoßenen Jobs.
 
+### S5 — Azure-cloud-init real (bedingt)
+
+Pflicht, wenn sich seit dem letzten Stable-Tag der Azure-Installationsweg
+geändert hat. Das entscheidet `python3 tools/release_karten.py` (git diff gegen
+das Tag über `deploy/azure/`, `tools/azure-vorlage.py`, `azure-vm-setup.ps1`,
+`stand-auschecken.sh`, `install-update-watcher.sh`), nicht ein Mensch. Ist die
+Karte verlangt und steht sie in der Tabelle des Releases nicht auf grün, ist die
+CI des Release-Commits rot (`tests/test_release_karten.py`): kein Tag.
+
+- **Ausgangslage:** HV1, frische Debian-12-VM aus dem Cloud-Image, Benutzerdaten
+  per NoCloud (`cidata`) aus `deploy/azure/cloud-init.yaml` des Kandidaten, mit
+  den Platzhaltern wie in `azure-vm-setup.ps1` (`__ADMIN_USER__`,
+  `__REPO_URL__`, `__KENNWORT_WARTEN__` = 0). Ablauf wie beim
+  Installationstest (Skript `44-inst-test.ps1` auf HV1). Kosten: keine.
+- **Schritte:**
+  1. VM starten, ca. 5 min warten.
+  2. `cloud-init status --long`; `grep -c "Unable to shellify"
+     /var/log/cloud-init.log`; `cloud-init schema --system`.
+  3. `curl -s -o /dev/null -w '%{http_code}' http://<IP>`; Version in der
+     Fußzeile der Oberfläche.
+  4. VM löschen.
+- **Erwartung:** Status `done`, 0 × „Unable to shellify“, Schema gültig; HTTP
+  200 mit dem Einrichtungsassistenten; die Fußzeile zeigt die Fassung des
+  jüngsten Stable-Tags (vor dem Tag ist das noch die bisherige: die cloud-init
+  checkt per `stand-auschecken.sh release` das jüngste Tag aus — geprüft wird
+  hier der Installationsweg des Kandidaten, nicht sein Programmstand);
+  Container `healthy`; Update-Dienst läuft (`systemctl is-active
+  exo-gateway-updater`).
+- **Beleg:** Ausgabe von Schritt 2 und 3, Zeitpunkt des Löschens.
+- **Deckt nicht ab:** die Kennwort-Übergabe der Azure-Vorlage
+  (Custom-Script-Erweiterung, `__KENNWORT_WARTEN__` > 0) und alles, was nur das
+  Azure-Portal tut; dafür M1 vor jedem Go live im Marketplace.
+- **Automatisch:** `tests/test_cloud_init_yaml.py` (jede cloud-config, die in
+  `azuredeploy.json` eingebettete Fassung und das gebaute Marketplace-Paket:
+  `runcmd`/`bootcmd` nur Befehle), `tests/test_azure_vorlage.py`.
+
+### M1 — Marketplace: Vorschau vor Go live (bei jedem neuen Paket)
+
+Das Angebot im Azure Marketplace bettet die cloud-init in sein Paket ein
+(`tools/azure-vorlage.py --paket`). Ein Fix auf `main` erreicht es nie von
+selbst, ein fehlerhaftes Paket bleibt bis zum nächsten Paket live.
+
+- **Ausgangslage:** neues Paket im Plan `gateway-vm` hochgeladen, Publish
+  abgeschlossen, Vorschau-Link im Partner Center verfügbar.
+- **Schritte:**
+  1. Aus der Vorschau eine Bereitstellung im **Sponsorship-Abo** (nicht DEV,
+     nicht Pay-as-you-go) in eine neue Ressourcengruppe, Standardwerte des
+     Assistenten, Region mit verfügbarer Größe (bei `SkuNotAvailable` andere
+     Region).
+  2. Auf der VM: `cloud-init status --long`; `http://<IP>` aufrufen; Anmeldung
+     mit dem Anfangskennwort.
+  3. Ressourcengruppe löschen, Löschung abwarten (`az group exists`).
+- **Erwartung:** Status `done`, HTTP 200, Anmeldung mit dem Anfangskennwort
+  geht, `admin` geht nicht; Ressourcengruppe danach nicht mehr vorhanden.
+- **Beleg:** Name der Ressourcengruppe, Ausgaben aus Schritt 2, Ergebnis von
+  `az group exists` nach dem Löschen. Erst danach **Go live**.
+
 ---
 
 ## Funktionskarten
