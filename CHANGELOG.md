@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.14.7 — 2026-11-30 — Prüfung: Marketplace-Paket mit lesbarer cloud-init
+
+Der Test aus v1.14.6 prüft jetzt auch das gebaute Paket für den Azure Marketplace
+(`tools/azure-vorlage.py --paket`): Die darin eingebettete cloud-init muss sich
+so lesen lassen, wie cloud-init sie liest, jede Zeile in `runcmd` ein Befehl.
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.14.6 — 2026-11-30 — Azure: Erstinstallation brach seit v1.12.155 in cloud-init ab
 
 In `deploy/azure/cloud-init.yaml` stand seit v1.12.155 eine Befehlszeile mit
