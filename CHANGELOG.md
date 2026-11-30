@@ -5,6 +5,17 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.14.4 — 2026-11-30 — Prüfkarten: Update 1.12.155 → 1.14.0 per Knopf bestanden
+
+Schritt 2 der Karte S1 ist grün: Eine Installation auf 1.12.155 mit Bestand nahm im
+Kanal Stabil per Knopf v1.14.0 an. Einstellungen, Vorlage, Kennwort und Kanal blieben
+erhalten, das Protokoll blieb ohne Fehler und ohne „Nicht deklarierte Einstellungen“,
+und es entstand keine offene Aufgabe. Einzelheiten je Schritt in `docs/release-test.md`.
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.14.3 — 2026-11-29 — Prüfung: Relay-Register ist Pflicht
 
 Das Register im EXO SMTP Relay liegt jetzt vor. Die Prüfung aus v1.14.1 ist
