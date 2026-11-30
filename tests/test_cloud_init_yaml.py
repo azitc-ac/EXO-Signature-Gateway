@@ -93,3 +93,19 @@ def test_gegenprobe_doppelpunkt_macht_ein_dict():
               '  - bash x.sh || echo "exo-gateway: kein Release" >&2\n')
     f = befunde(kaputt)
     assert len(f) == 1 and "runcmd[1] ist dict" in f[0]
+
+
+def test_marketplace_paket_enthaelt_parsebare_cloud_init(tmp_path):
+    """Das Paket für den Marketplace (tools/azure-vorlage.py --paket) bettet die
+    cloud-init in mainTemplate.json ein — genau das, was Kunden ausrollen."""
+    import importlib.util
+    import zipfile
+    spec = importlib.util.spec_from_file_location("azure_vorlage", REPO / "tools" / "azure-vorlage.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    ziel = tmp_path / "paket.zip"
+    mod.paket(ziel)
+    with zipfile.ZipFile(ziel) as z:
+        text = json.loads(z.read("mainTemplate.json"))["variables"]["cloudInit"]
+    assert text.startswith("#cloud-config")
+    assert befunde(text) == []
