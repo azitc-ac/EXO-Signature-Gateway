@@ -242,6 +242,9 @@ ein, über den der Knopf „Jetzt aktualisieren“ unter *Update & Backup* wirkt
 2. `https://<dein-hostname>` öffnen, mit dem Kennwort `admin` anmelden und ein
    neues Passwort setzen. Auf einer VM aus der Azure-Vorlage gilt statt `admin`
    das Anfangskennwort, das du im Portal vergeben hast.
+   Auf einer Azure-VM wählst du im Assistenten den Modus **Graph++** statt der
+   Vorgabe „SMTP Port 25“: Azure sperrt ausgehenden Port 25
+   ([Einzelheiten](docs/installation.md#betrieb-auf-azure-kein-ausgehender-port-25)).
 3. Im Einrichtungsassistenten legst du einmal von Hand eine kleine Anmelde-App
    in Entra ID an (acht Klicks, [Anleitung](docs/installation.md#5-anmelde-app-einmalig-von-hand-anlegen)).
    Danach legt der Assistent die eigentliche App-Registrierung an und richtet

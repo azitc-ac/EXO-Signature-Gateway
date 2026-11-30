@@ -24,6 +24,9 @@ AB_VERSION = (1, 10, 80)
 
 # „Zu tun“ jenseits von „nichts“, das keine Aufgabe tragen KANN — mit Grund.
 OHNE_AUFGABE: dict[str, str] = {
+    "1.14.8": "Hinweis für Azure-VMs mit Rückweg smtp; eine Aufgabe bräuchte die Azure-"
+              "Erkennung über IMDS (Netzabfrage, gehört nicht in AUFGABEN). Sie folgt "
+              "mit der Vorwahl im Assistenten",
     "1.14.6": "betrifft VMs, deren Erstinstallation in cloud-init abbrach — dort läuft "
               "kein Gateway, das eine Aufgabe anzeigen könnte",
     "1.12.130": "aufgegebene Zustellfehler — das Zustellfehler-Banner zeigt sie auf JEDER "

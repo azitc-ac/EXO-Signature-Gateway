@@ -5,6 +5,20 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.14.8 — 2026-11-30 — Anleitung: Auf Azure Graph++ wählen
+
+Azure sperrt ausgehende Verbindungen auf Port 25 für VMs in allen
+Abonnementarten außer Enterprise Agreement und Microsoft Customer Agreement for
+Enterprise. Mit dem vorgewählten Rückweg „SMTP Port 25“ kann ein Gateway auf
+einer Azure-VM bearbeitete Post deshalb nicht an Exchange zurückgeben; sie
+bleibt in der Warteschlange. README und `docs/installation.md` sagen das jetzt
+an der Stelle, an der du den Modus wählst: auf Azure Graph++.
+
+**Zu tun:** Läuft dein Gateway auf einer Azure-VM, prüfe unter *Einrichtung →
+Modus & Funktionen*, dass Graph++ gewählt ist.
+
+---
+
 ## v1.14.7 — 2026-11-30 — Prüfung: Marketplace-Paket mit lesbarer cloud-init
 
 Der Test aus v1.14.6 prüft jetzt auch das gebaute Paket für den Azure Marketplace
