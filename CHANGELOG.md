@@ -18,31 +18,6 @@ deiner liegt und höchstens der des angebotenen Updates entspricht.
 
 ---
 
-## v1.14.12 — 2026-11-30 — Anleitung: Anmelde-App steht im Assistenten unter Schritt 4
-
-`docs/installation.md` nannte für die Anleitung zur Anmelde-App (Bootstrap-App)
-den Schritt 1 des Einrichtungsassistenten. Sie steht dort unter Schritt 4
-„Entra-Login“, Teil 1.
-
-**Zu tun:** nichts.
-
----
-
-## v1.14.11 — 2026-11-30 — Release-Ablauf: Azure-Installation real prüfen, bevor getaggt wird
-
-Lehre aus dem cloud-init-Fehler (v1.14.6): Hat sich der Azure-Installationsweg
-seit dem letzten Stable-Release geändert, läuft vor dem nächsten Tag die neue
-Prüfkarte S5. Sie installiert eine frische VM mit der cloud-init des Kandidaten
-und verlangt `cloud-init status` = done und ein antwortendes Gateway. Ob die
-Karte fällig ist, entscheidet `tools/release_karten.py` anhand der Änderungen
-seit dem letzten Stable-Tag. Fehlt sie im Release-Commit oder steht sie nicht
-auf grün, schlägt die CI fehl. Für das Angebot im Azure Marketplace kommt Karte
-M1 dazu: vor jedem Go live eine Bereitstellung aus der Vorschau.
-
-**Zu tun:** nichts.
-
----
-
 ## v1.14.10 — 2026-11-30 — Rechtstexte: Gewährleistung für kostenpflichtige Lizenzen, Support auf Anfrage
 
 Neue Fassungen der Lizenzbedingungen-Ergänzung (4.0), der Nutzungsbedingungen
@@ -65,25 +40,10 @@ Datenschutzerklärung (1.5):
 - **Zertifizierungsstellen** (Preisliste Abschnitt 2, Datenschutzerklärung 4.2
   und 6): genannt wird nur noch, wer angebunden ist, derzeit Certum.
 
-Ein Test schlägt fehl, wenn in `legal/` Arbeitsvermerke stehen (Entwurfshinweise,
-Annahmen, Fragen, Begründungen).
-
 **Zu tun:** Ist dein Gateway am Hub angebunden, zeigt es die Aufgabe „Geänderten
 Vertragsbedingungen zustimmen“. Sieh dir die neuen Fassungen an und stimme zu.
 Bis dahin gilt die bisherige Fassung, neue kostenpflichtige Vorgänge sind so
 lange nicht möglich; der Mailfluss läuft unverändert weiter.
-
----
-
-## v1.14.9 — 2026-11-30 — Anleitung: Azure-Bereitstellung bei SkuNotAvailable
-
-Die Vorlage für Azure bricht mit `SkuNotAvailable` ab, wenn die gewählte
-VM-Größe in der Region für das Abo nicht verfügbar ist. Beobachtet in einem Abo
-für alle Größen der Liste in West Europe und für drei davon in Germany West
-Central; North Europe ging. `docs/installation.md` sagt jetzt, was dann zu tun
-ist: andere Größe aus der Liste oder andere Region wählen.
-
-**Zu tun:** nichts.
 
 ---
 
@@ -101,16 +61,6 @@ Modus & Funktionen*, dass Graph++ gewählt ist.
 
 ---
 
-## v1.14.7 — 2026-11-30 — Prüfung: Marketplace-Paket mit lesbarer cloud-init
-
-Der Test aus v1.14.6 prüft jetzt auch das gebaute Paket für den Azure Marketplace
-(`tools/azure-vorlage.py --paket`): Die darin eingebettete cloud-init muss sich
-so lesen lassen, wie cloud-init sie liest, jede Zeile in `runcmd` ein Befehl.
-
-**Zu tun:** nichts.
-
----
-
 ## v1.14.6 — 2026-11-30 — Azure: Erstinstallation brach seit v1.12.155 in cloud-init ab
 
 In `deploy/azure/cloud-init.yaml` stand seit v1.12.155 eine Befehlszeile mit
@@ -122,10 +72,7 @@ sind alle Wege, die diese Datei nutzen: der Knopf „Deploy to Azure“,
 `azure-vm-setup.ps1` und das Angebot im Azure Marketplace, sobald es die Datei
 in dieser Fassung enthält.
 
-Die Zeile steht jetzt als Block. Ein neuer Test liest jede cloud-config im
-Repository so, wie cloud-init es tut, und schlägt fehl, wenn ein Eintrag in
-`runcmd` oder `bootcmd` kein Befehl ist; er prüft auch die in die ARM-Vorlage
-eingebettete Fassung.
+Die Zeile steht jetzt als Block.
 
 **Zu tun:** Hast du seit dem 12.11.2026 eine VM über die Azure-Vorlage, den Knopf
 „Deploy to Azure“ oder `azure-vm-setup.ps1` angelegt und antwortet das Gateway
@@ -152,10 +99,6 @@ App-Registrierung. Tatsächlich legst du eine kleine Anmelde-App (im Assistenten
 Assistent. `docs/installation.md` beschreibt die acht Schritte jetzt in einem
 eigenen Abschnitt.
 
-Ein Test schlägt fehl, sobald eine Anleitung das Repository klont, ohne danach
-auf das Release zu wechseln, oder den Container startet, ohne den Update-Dienst
-einzurichten.
-
 Neue Aufgabe **„Update-Dienst auf dem Host einrichten“** (Sammelpunkt oben rechts
 und Abnahme): Sie erscheint, wenn vom Update-Dienst seit mehr als fünf Minuten
 kein Lebenszeichen kam.
@@ -166,62 +109,6 @@ einrichten“, führe auf dem Host im Installationsverzeichnis
 haben den Dienst schon.
 
 ---
-
-## v1.14.4 — 2026-11-30 — Prüfkarten: Update 1.12.155 → 1.14.0 per Knopf bestanden
-
-Schritt 2 der Karte S1 ist grün: Eine Installation auf 1.12.155 mit Bestand nahm im
-Kanal Stabil per Knopf v1.14.0 an. Einstellungen, Vorlage, Kennwort und Kanal blieben
-erhalten, das Protokoll blieb ohne Fehler und ohne „Nicht deklarierte Einstellungen“,
-und es entstand keine offene Aufgabe. Einzelheiten je Schritt in `docs/release-test.md`.
-
-**Zu tun:** nichts.
-
----
-
-## v1.14.3 — 2026-11-29 — Prüfung: Relay-Register ist Pflicht
-
-Das Register im EXO SMTP Relay liegt jetzt vor. Die Prüfung aus v1.14.1 ist
-damit scharf: Fehlt das Register oder ist eine Gateway-Datei mit Zustellbezug
-dort nicht eingeordnet, schlägt sie fehl.
-
-**Zu tun:** nichts.
-
----
-
-## v1.14.2 — 2026-11-29 — Prüfkarten: Prüfliste für die Nachprüfung des Updates auf 1.14.0
-
-`docs/release-test.md` enthält jetzt die Prüfliste für Schritt 2 der Karte S1:
-das Update von 1.12.155 auf 1.14.0 im Kanal Stabil per Knopf, mit Erwartung und
-Beleg je Schritt (Versionsanzeige, erhaltene Einstellungen, Protokoll ohne
-Fehler und ohne „Nicht deklarierte Einstellungen“, Abnahme-Seite).
-
-**Zu tun:** nichts.
-
-## v1.14.1 — 2026-11-29 — Prüfung: Gateway-Module mit Zustellbezug im Relay eingeordnet
-
-Das EXO SMTP Relay führt Teile des Gateways als gespiegelte Kopien. Verglichen
-wurden bisher nur die Dateien, die das Relay als gespiegelt führt; ein neues
-Gateway-Modul fiel dabei niemandem auf. So kam etwa der Direktversand
-(v1.10.20) nie im Relay an.
-
-`tools/relay_register.py` (aufgerufen von `tools/driftcheck.py`, läuft in der
-CI) verlangt jetzt, dass jede Gateway-Datei mit SMTP-, Relay-, TLS- oder
-Zustellbezug im Relay eingeordnet ist: gespiegelt, portiert (mit Zieldatei im
-Relay), bewusst nicht übernommen (mit Grund) oder offen (mit Frist und
-Zuständigkeit; nach Ablauf der Frist schlägt die Prüfung fehl). Ob eine Datei
-Bezug hat, entscheidet ein festes Merkmal: Import von `smtplib`, `aiosmtpd`,
-`ssl`, `dkim`, `dns` oder `spf`, ein Dateiname wie `smtp_*`/`tls_*`/`relay_*`,
-ein Einstellungsschlüssel wie `SMTP_*`/`DIREKT_*`/`*_ROUTES`, oder ein Dienst in
-`docker-compose.yml`. Am heutigen Stand trifft das 40 Einträge.
-
-Die Liste selbst führt das Relay (`tools/gateway_register.py`, reine Daten,
-wird gelesen, nicht ausgeführt). Solange sie dort fehlt, meldet die Prüfung nur
-einen Hinweis. Liegt sie vor, wird die Prüfung verbindlich; danach ist auch
-ein Fehlen der Liste ein Fehler.
-
-Die Einschränkung zu `550 5.7.193` aus v1.14.0 besteht weiter.
-
-**Zu tun:** nichts — betrifft nur die Entwicklung, nicht den Betrieb.
 
 ## v1.14.0 — 2026-11-29 — Stabil-Release: Zusammenfassung seit v1.12.155
 

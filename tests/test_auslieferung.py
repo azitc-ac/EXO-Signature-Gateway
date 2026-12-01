@@ -1,0 +1,193 @@
+"""Keine Version und kein Changelog-Eintrag für Nicht-Ausgeliefertes.
+
+Der Changelog ist für Betreiber, und das „Was ist neu?“ der Oberfläche zeigt
+ihn ihnen an. Änderungen an Doku, Tests, Werkzeugen, CI oder Prüfabläufen
+gehören in die Commit-Nachricht (CLAUDE.md, „Changelog: was öffentlich wird“).
+
+Drei Ebenen:
+1. Die Liste `tools/nicht_ausgeliefert.txt` widerspricht dem Dockerfile nicht.
+2. Der Hook verhält sich so (in einem Wegwerf-Repository ausgeführt).
+3. Die Historie seit Einführung hält sich daran — auch Commits, die am Hook
+   vorbei entstanden sind (anderer Rechner, --no-verify).
+"""
+from __future__ import annotations
+
+import importlib.util
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parent.parent
+_spec = importlib.util.spec_from_file_location("auslieferung", REPO / "tools" / "auslieferung.py")
+al = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(al)
+
+# Letzter Commit vor Einführung der Regel; geprüft wird alles danach.
+ANKER = "8277e0c"
+
+
+def _git(*args, cwd=REPO, check=True) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=check)
+
+
+# ── 1. Liste gegen das Image ──────────────────────────────────────────────────
+
+def test_was_das_image_kopiert_gilt_als_ausgeliefert():
+    quellen = []
+    for zeile in (REPO / "Dockerfile").read_text().splitlines():
+        if zeile.startswith(("COPY ", "ADD ")) and "--from" not in zeile:
+            quellen += zeile.split()[1:-1]
+    assert quellen, "keine COPY-Zeilen gefunden"
+    dateien = _git("ls-files").stdout.splitlines()
+    for q in quellen:
+        if q in ("VERSION", "CHANGELOG.md"):    # die Buchführung selbst
+            continue
+        betroffen = [d for d in dateien if d == q or d.startswith(q.rstrip("/") + "/")]
+        assert betroffen, f"COPY-Quelle {q} nicht im Repository"
+        assert al.ausgeliefert(betroffen) == betroffen, \
+            f"{q} wird ins Image kopiert, steht aber in tools/nicht_ausgeliefert.txt"
+
+
+def test_host_und_azure_weg_gelten_als_ausgeliefert():
+    for p in ("update-watcher.sh", "install-update-watcher.sh", "stand-auschecken.sh",
+              "docker-compose.yml", "deploy/azure/cloud-init.yaml", "azure-vm-setup.ps1",
+              "tools/azure-vorlage.py", "legal/index.json"):
+        assert al.ausgeliefert([p]) == [p], p
+
+
+def test_jedes_muster_trifft_etwas():
+    dateien = _git("ls-files").stdout.splitlines()
+    weg, doch = al.muster()
+    for m in weg + doch:
+        assert any(d == m or (m.endswith("/") and d.startswith(m)) for d in dateien), \
+            f"Muster {m!r} in tools/nicht_ausgeliefert.txt trifft keine Datei"
+
+
+def unbekannte_oberste(dateien: list[str], text: str | None = None) -> list[str]:
+    """Einträge der obersten Ebene, die die Liste weder so noch so einordnet."""
+    weg, doch = al.muster(text)
+    ebene = sorted({d.split("/")[0] + ("/" if "/" in d else "") for d in dateien})
+    return [e for e in ebene if e not in weg and e not in doch]
+
+
+def test_jeder_oberste_eintrag_ist_eingeordnet():
+    fremd = unbekannte_oberste(_git("ls-files").stdout.splitlines())
+    assert not fremd, (f"{fremd} weder als ausgeliefert (!…) noch als nicht ausgeliefert "
+                       "in tools/nicht_ausgeliefert.txt eingeordnet")
+
+
+def test_gegenprobe_neuer_ordner():
+    assert unbekannte_oberste(["app/a.py", "neu/x.py"], "!app/\n") == ["neu/"]
+    assert unbekannte_oberste(["app/a.py"], "!app/\n") == []
+
+
+def test_ausnahme_geht_vor():
+    text = "tools/\n!tools/x.py\n"
+    assert al.ausgeliefert(["tools/a.py", "tools/x.py", "app/b.py"], text) == ["tools/x.py", "app/b.py"]
+
+
+# ── 2. Der Hook ───────────────────────────────────────────────────────────────
+
+@pytest.fixture
+def wegwerf(tmp_path):
+    r = tmp_path / "r"
+    (r / "tools" / "hooks").mkdir(parents=True)
+    for rel in ("tools/hooks/pre-commit", "tools/auslieferung.py", "tools/nicht_ausgeliefert.txt"):
+        shutil.copy2(REPO / rel, r / rel)
+    (r / "app").mkdir(); (r / "docs").mkdir()
+    (r / "app" / "a.py").write_text("x = 1\n")
+    (r / "docs" / "d.md").write_text("Doku\n")
+    (r / "VERSION").write_text("1.2.3\n")
+    (r / "CHANGELOG.md").write_text("# Changelog\n\n## v1.2.3 — alt\n\nText\n")
+    _git("init", "-q", cwd=r)
+    _git("config", "user.email", "t@example.com", cwd=r)
+    _git("config", "user.name", "Test", cwd=r)
+    _git("add", "-A", cwd=r)
+    _git("commit", "-q", "--no-verify", "-m", "start", cwd=r)
+    _git("config", "core.hooksPath", "tools/hooks", cwd=r)
+    return r
+
+
+def _commit(r, dateien: dict) -> subprocess.CompletedProcess:
+    for rel, inhalt in dateien.items():
+        (r / rel).write_text(inhalt)
+        _git("add", rel, cwd=r)
+    return _git("commit", "-q", "-m", "t", cwd=r, check=False)
+
+
+def _changelog_mit(neu: str) -> str:
+    return f"# Changelog\n\n{neu}\n\n## v1.2.3 — alt\n\nText\n"
+
+
+def test_hook_nur_doku_keine_version(wegwerf):
+    assert _commit(wegwerf, {"docs/d.md": "neu\n"}).returncode == 0
+    assert (wegwerf / "VERSION").read_text().strip() == "1.2.3"
+
+
+def test_hook_doku_mit_changelog_eintrag_abgelehnt(wegwerf):
+    p = _commit(wegwerf, {"docs/d.md": "neu\n", "CHANGELOG.md": _changelog_mit("## v1.2.4 — Doku")})
+    assert p.returncode != 0 and "ohne ausgelieferte" in p.stdout + p.stderr
+
+
+def test_hook_doku_mit_version_abgelehnt(wegwerf):
+    p = _commit(wegwerf, {"docs/d.md": "neu\n", "VERSION": "1.2.4\n"})
+    assert p.returncode != 0
+
+
+def test_hook_produkt_zaehlt_hoch(wegwerf):
+    p = _commit(wegwerf, {"app/a.py": "x = 2\n", "CHANGELOG.md": _changelog_mit("## v1.2.4 — neu")})
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert (wegwerf / "VERSION").read_text().strip() == "1.2.4"
+
+
+def test_hook_produkt_ohne_changelog_abgelehnt(wegwerf):
+    assert _commit(wegwerf, {"app/a.py": "x = 3\n"}).returncode != 0
+
+
+def test_hook_release_commit_bleibt_moeglich(wegwerf):
+    p = _commit(wegwerf, {"VERSION": "1.3.0\n", "CHANGELOG.md": _changelog_mit("## v1.3.0 — Release")})
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert (wegwerf / "VERSION").read_text().strip() == "1.3.0"
+
+
+# ── 3. Die Historie ───────────────────────────────────────────────────────────
+
+def verstoesse(commits: list[tuple[str, list[str], str]]) -> list[str]:
+    """(sha, geänderte Dateien, Changelog-Diff) → Commits, die gegen die Regel verstoßen."""
+    aus = []
+    for sha, dateien, cl_diff in commits:
+        if al.ausgeliefert(dateien):
+            continue
+        neuer_kopf = re.search(r"^\+## v", cl_diff, re.M)
+        if "VERSION" in dateien:
+            version = _git("show", f"{sha}:VERSION", check=False).stdout.strip() if sha else ""
+            if not re.fullmatch(r"\d+\.\d+\.0", version):
+                aus.append(f"{sha}: VERSION ohne ausgelieferte Änderung")
+                continue
+            neuer_kopf = None                     # Release-Commit
+        if neuer_kopf:
+            aus.append(f"{sha}: Changelog-Eintrag ohne ausgelieferte Änderung")
+    return aus
+
+
+def test_historie_seit_einfuehrung():
+    if _git("cat-file", "-e", f"{ANKER}^{{commit}}", check=False).returncode:
+        pytest.fail(f"Anker {ANKER} fehlt — flacher Klon? (fetch-depth 0 in der CI)")
+    commits = []
+    for sha in _git("rev-list", f"{ANKER}..HEAD").stdout.split():
+        dateien = _git("diff-tree", "--no-commit-id", "--name-only", "-r", sha).stdout.split()
+        cl = _git("show", "--format=", "-U0", sha, "--", "CHANGELOG.md").stdout
+        commits.append((sha, dateien, cl))
+    assert not verstoesse(commits)
+
+
+def test_gegenprobe_historie():
+    assert verstoesse([("", ["docs/x.md", "CHANGELOG.md"], "+## v9.9.9 — Doku")])
+    assert verstoesse([("", ["tests/t.py", "VERSION"], "")])
+    assert not verstoesse([("", ["docs/x.md"], "")])
+    assert not verstoesse([("", ["app/x.py", "CHANGELOG.md", "VERSION"], "+## v9.9.9 — x")])
+    # reine Changelog-Korrektur ohne neuen Kopf ist erlaubt
+    assert not verstoesse([("", ["CHANGELOG.md"], "-## v1.0.1 — weg")])

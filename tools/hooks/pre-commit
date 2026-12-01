@@ -12,22 +12,41 @@
 # (tools/driftcheck.py vergleicht die SHA-256).
 #
 # Aufgabe: VERSION hochzählen und einen CHANGELOG-Eintrag erzwingen — aber NUR,
-# wenn der Commit das Produkt betrifft. Vorher galt die Pflicht bedingungslos, mit
-# der Folge, dass ein Changelog-Eintrag für eine reine .gitignore-Änderung
-# entstand. Der Changelog beschreibt das Produkt; solche Einträge machen ihn beim
-# Lesen unbrauchbarer, nicht besser.
+# wenn der Commit das AUSGELIEFERTE Produkt ändert. Was nicht ausgeliefert wird
+# (Doku, Tests, Werkzeuge, CI, Prüfabläufe), steht je Repository in
+# tools/nicht_ausgeliefert.txt; ausgewertet von tools/auslieferung.py, das auch
+# tests/test_auslieferung.py benutzt. Solche Commits bekommen KEINE Version und
+# KEINEN Eintrag: Der Changelog ist für Betreiber, und das „Was ist neu?“ der
+# Oberfläche zeigt ihn ihnen direkt an.
 
-# Dateien, deren Änderung allein KEINEN Changelog-Eintrag rechtfertigt.
-#
-# Lokale, gitignorierte Notizdateien stehen hier bewusst NICHT: was git ignoriert,
-# kann gar nicht gestaged werden und taucht in dieser Liste nie auf. Sie zu nennen
-# war Zierrat — und trug ihren Namen ins öffentliche Repository.
-NICHT_PRODUKT='^(\.gitignore|VERSION|CHANGELOG\.md)$'
+staged=$(git diff --cached --name-only)
 
-relevant=$(git diff --cached --name-only | grep -Ev "$NICHT_PRODUKT")
+if [ -f tools/auslieferung.py ] && [ -f tools/nicht_ausgeliefert.txt ] && command -v python3 >/dev/null; then
+    relevant=$(printf '%s\n' "$staged" | python3 tools/auslieferung.py) || {
+        echo "❌ tools/auslieferung.py schlug fehl."; exit 1; }
+else
+    # Ohne Liste: wie bisher — alles außer VERSION/CHANGELOG/.gitignore zählt.
+    relevant=$(printf '%s\n' "$staged" | grep -Ev '^(\.gitignore|VERSION|CHANGELOG\.md)$')
+fi
 
 if [ -z "$relevant" ]; then
-    echo "ℹ Kein produktrelevanter Inhalt — kein CHANGELOG-Eintrag nötig, keine Versionserhöhung."
+    # Release-Commit: VERSION von Hand auf X.Y.0 plus Sammeleintrag — der Hook
+    # zählt dabei nicht, und der Eintrag ist ausdrücklich gewollt.
+    if printf '%s\n' "$staged" | grep -qx "VERSION" && \
+       git show :VERSION 2>/dev/null | grep -Eqx '[0-9]+\.[0-9]+\.0'; then
+        echo "ℹ Release-Commit $(git show :VERSION) — keine Versionserhöhung."
+        exit 0
+    fi
+    if printf '%s\n' "$staged" | grep -qx "VERSION"; then
+        echo "❌ VERSION geändert, aber nichts Ausgeliefertes — keine neue Version für Doku, Tests, Werkzeuge."
+        exit 1
+    fi
+    if git diff --cached -U0 -- CHANGELOG.md | grep -q '^+## v'; then
+        echo "❌ Neuer Changelog-Eintrag ohne ausgelieferte Änderung. Doku, Tests, Werkzeuge,"
+        echo "   CI und Prüfabläufe gehören in die Commit-Nachricht, nicht in den Changelog."
+        exit 1
+    fi
+    echo "ℹ Nichts Ausgeliefertes geändert — kein CHANGELOG-Eintrag, keine Versionserhöhung."
     exit 0
 fi
 

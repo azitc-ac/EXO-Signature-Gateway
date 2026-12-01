@@ -1,0 +1,39 @@
+# Welche Text- und Dokumentdateien dürfen im ÖFFENTLICHEN Repository liegen?
+# Jede Datei mit Dokument-Endung (.md .txt .rst .adoc .pdf .docx .odt .html in
+# docs/) und JEDE Datei unter docs/ muss hier stehen — sonst ist die CI rot
+# (tests/test_oeffentliche_texte.py). Prozessdoku, Prüfkarten, Entwürfe,
+# Planungen gehören nicht hierher, sondern ins private claude-memory.
+# Muster je Pfadsegment (* passt nicht über /). Grund und Regel: CLAUDE.md,
+# „Changelog: was öffentlich wird — VERBINDLICH“, Regel 5.
+
+# Für Betreiber
+README.md
+CHANGELOG.md
+UPDATE.md
+SECURITY.md
+THREAT_MODEL.md
+docs/installation.md
+docs/betrieb.md
+docs/funktionen.md
+docs/screenshots/*.png
+azure/watchdog/README.md
+contrib/watchdog/README.md
+contrib/beispielvorlagen/LIESMICH.md
+app/dns_provider/LIESMICH.md
+
+# Recht und Lizenzen
+LICENSE.md
+LICENSES/*.txt
+THIRD_PARTY_NOTICES.md
+legal/README.md
+legal/de/*.md
+
+# Daten, keine Doku
+app/requirements.txt
+tests/requirements-browser.txt
+app/seed_templates/*.txt
+app/templates/*.txt
+contrib/beispielvorlagen/templates/*.txt
+tools/nicht_ausgeliefert.txt
+tools/oeffentlich_verboten.txt
+tools/oeffentliche_dokumente.txt

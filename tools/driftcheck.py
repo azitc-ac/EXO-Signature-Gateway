@@ -56,6 +56,7 @@ MIRRORED: list[tuple[str, str]] = [
     ("app/secure_io.py", "Schreiben von Geheimnissen (600/700, atomar)"),
     ("app/update_core.py", "Selbst-Update, Container-Seite"),
     ("tools/hooks/pre-commit", "Commit-Hook (VERSION + Changelog-Pflicht)"),
+    ("tools/auslieferung.py", "Was ausgeliefert wird (Hook + Test; Liste je Repo)"),
     ("app/login_drossel.py", "Brute-Force-Bremse für Anmeldungen (seit Hub v0.24.134)"),
 ]
 
