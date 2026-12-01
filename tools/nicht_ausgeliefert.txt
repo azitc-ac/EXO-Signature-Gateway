@@ -1,0 +1,44 @@
+# Was wird an Betreiber ausgeliefert, was nicht (Gateway)?
+# Format und Regeln: tools/auslieferung.py.
+#   pfad/  oder datei   → NICHT ausgeliefert: keine Version, kein Changelog-Eintrag
+#   !pfad/ oder !datei  → ausgeliefert (geht vor)
+# Jeder Eintrag der obersten Ebene muss hier stehen, in der einen oder anderen
+# Form — ein neuer Ordner ist erst eingeordnet, wenn ihn jemand bewusst
+# einträgt (tests/test_auslieferung.py).
+
+# ── Nicht ausgeliefert ──
+VERSION
+CHANGELOG.md
+.gitignore
+.github/
+docs/
+tests/
+tools/
+README.md
+SECURITY.md
+THREAT_MODEL.md
+UPDATE.md
+pytest.ini
+
+# ── Ausgeliefert ──
+# Image (Dockerfile COPY)
+!app/
+!legal/
+!LICENSE.md
+!LICENSES/
+!THIRD_PARTY_NOTICES.md
+!Dockerfile
+!azure/
+# Host: Start, Update, Mail-Container
+!docker-compose.yml
+!update-watcher.sh
+!install-update-watcher.sh
+!stand-auschecken.sh
+!mta/
+# Azure-Weg
+!deploy/
+!azure-vm-setup.ps1
+!tools/azure-vorlage.py
+# Für Betreiber zum Herunterladen/Verwenden
+!contrib/
+!templates/
