@@ -184,11 +184,23 @@ def test_versionsvergleich(a, b, groesser):
     assert (update_core._version_tuple(a) > update_core._version_tuple(b)) is groesser
 
 
-def test_changelog_wird_nach_versionsabstand_begrenzt(upd):
-    stub(upd, "\n".join(f"## v1.0.{i}\nText {i}" for i in range(30, 0, -1)))
-    entries = upd.fetch_changelog_entries("1.0.1", "1.0.4")
-    assert len(entries) == 3            # Abstand 3
-    assert entries[0]["header"] == "## v1.0.30"
+def test_changelog_nach_versionsnummer_nicht_nach_anzahl(upd):
+    """Einträge mit von < v ≤ bis — auch wenn Versionen ohne Eintrag dazwischen
+    liegen und der Changelog (von main) schon Neueres führt als das Update."""
+    stub(upd, "\n".join(f"## v1.0.{i} — Titel\nText {i}" for i in (30, 12, 9, 7, 4, 2, 1)))
+    entries = upd.fetch_changelog_entries("1.0.2", "1.0.12")
+    assert [e["header"].split()[1] for e in entries] == ["v1.0.12", "v1.0.9", "v1.0.7", "v1.0.4"]
+
+
+def test_changelog_ohne_eintrag_im_bereich_leer(upd):
+    stub(upd, "## v1.0.9 — x\nA\n## v1.0.4 — y\nB")
+    assert upd.fetch_changelog_entries("1.0.5", "1.0.8") == []
+
+
+def test_changelog_sammelkopf_und_kopf_ohne_nummer(upd):
+    stub(upd, "## v1.7.213–214 — Sammel\nA\n## Unveröffentlicht\nB\n## v1.7.200 — alt\nC")
+    entries = upd.fetch_changelog_entries("1.7.200", "1.7.300")
+    assert [e["header"] for e in entries] == ["## v1.7.213–214 — Sammel"]
 
 
 def test_changelog_deckelt_bei_25(upd):

@@ -5,6 +5,19 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.14.13 — 2026-12-01 — Update: „Was ist neu?“ zeigt die Einträge des angebotenen Updates
+
+Die Liste unter *Update & Backup → Was ist neu?* nahm die obersten Einträge des
+Changelogs, so viele, wie die Versionsnummern auseinanderlagen. Der Changelog
+kommt aus dem Entwicklungsstand: Im Kanal Stabil standen dort auch Einträge, die
+erst nach dem angebotenen Release entstanden, und Versionen ohne eigenen Eintrag
+verschoben die Auswahl. Jetzt erscheinen genau die Einträge, deren Version über
+deiner liegt und höchstens der des angebotenen Updates entspricht.
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.14.12 — 2026-11-30 — Anleitung: Anmelde-App steht im Assistenten unter Schritt 4
 
 `docs/installation.md` nannte für die Anleitung zur Anmelde-App (Bootstrap-App)
