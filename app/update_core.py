@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import urllib.error
 import time
 import urllib.request
@@ -67,13 +68,13 @@ def _version_tuple(v: str) -> tuple:
         return (0,)
 
 
-def _version_number(v: str) -> int:
-    """Version als eine Zahl, für die Distanzberechnung beim Changelog."""
-    try:
-        parts = (list(int(x) for x in v.lstrip("v").split(".")) + [0, 0, 0])[:3]
-    except Exception:
-        return 0
-    return parts[0] * 1_000_000 + parts[1] * 1_000 + parts[2]
+def _kopf_version(kopf: str) -> tuple | None:
+    """Version aus einer Changelog-Überschrift „## v1.2.3 — …“; None ohne Nummer.
+
+    Sammelköpfe wie „## v1.7.212–213“ zählen mit ihrer ersten Nummer.
+    """
+    m = re.match(r"## v(\d+)\.(\d+)\.(\d+)", kopf)
+    return tuple(int(x) for x in m.groups()) if m else None
 
 
 class Updater:
@@ -144,11 +145,15 @@ class Updater:
             return None
 
     def fetch_changelog_entries(self, from_version: str, to_version: str) -> list:
-        """Changelog-Einträge zwischen zwei Versionen.
+        """Changelog-Einträge mit from_version < Version ≤ to_version.
 
-        DRIFT-IMMUN: Es werden die obersten K Einträge genommen, K = Abstand der
-        Versionsnummern. Die Nummern im Changelog driften von der VERSION-Datei
-        ab, ein Abgleich auf exakte Überschriften würde also Einträge verlieren.
+        Abgleich über die Nummer in der Überschrift, nicht über die Anzahl:
+        Nicht jede Version hat einen Eintrag (Änderungen an Doku, Tests oder
+        Werkzeugen bekommen keinen), und der Changelog kommt von `main` — im
+        Kanal Stabil stehen dort Einträge NACH dem Release, die nicht zum
+        angebotenen Update gehören. Bis v1.14.12 zählte die Funktion die
+        obersten K Einträge (K = Versionsabstand) und zeigte in beiden Fällen
+        die falschen.
         """
         try:
             text = self._repo_datei("CHANGELOG.md")
@@ -165,8 +170,10 @@ class Updater:
                 body.append(line)
         if header:
             entries.append({"header": header, "body": "\n".join(body).strip()})
-        steps = max(1, _version_number(to_version) - _version_number(from_version))
-        return entries[:min(steps, len(entries), MAX_CHANGELOG_ENTRIES)]
+        von, bis = _version_tuple(from_version), _version_tuple(to_version)
+        treffer = [e for e in entries
+                   if (v := _kopf_version(e["header"])) is not None and von < v <= bis]
+        return treffer[:MAX_CHANGELOG_ENTRIES]
 
     def _result(self, channel: str, current: str, latest: str | None,
                 url: str = "", note: str = "",
