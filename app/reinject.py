@@ -233,7 +233,24 @@ def send(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
     eingereiht: set = set()
     marke = _eingereiht.set(eingereiht)
     try:
-        weg = _senden(mail_from, rcpt_tos, content_bytes, force_mime, queue_on_failure)
+        try:
+            weg = _senden(mail_from, rcpt_tos, content_bytes, force_mime, queue_on_failure)
+        except Exception as exc:                              # noqa: BLE001
+            # Ein Zustellweg ließ eine Ausnahme durch, statt selbst
+            # `_fail_delivery` zu rufen. Bis v1.14.17 ging sie bis zum Handler;
+            # der wertete sie als „Verarbeitung gescheitert“ und schickte im
+            # Rückfall das UNBEARBEITETE Original — eine Mail, die das Gateway
+            # schon signiert hatte, ging ohne Signatur und ohne S/MIME hinaus
+            # (gemessen 02.12.2026: Token-Abruf im 587-Weg). Ein Zustellfehler
+            # ist kein Verarbeitungsfehler: Die BEARBEITETE Mail geht in die
+            # Warteschlange wie bei jedem anderen Zustellfehler.
+            if not queue_on_failure:
+                raise                       # manueller Retry: ehrlich scheitern
+            log.error("Zustellweg warf unerwartet (%s: %s) — bearbeitete Mail in "
+                      "die Warteschlange, nicht das Original", type(exc).__name__, exc)
+            _fail_delivery(mail_from, rcpt_tos, content_bytes,
+                           f"unerwartet: {type(exc).__name__}: {exc}", queue_on_failure)
+            weg = None
     finally:
         _eingereiht.reset(marke)
     _zuletzt.set(bool(eingereiht))

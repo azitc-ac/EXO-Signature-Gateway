@@ -89,7 +89,8 @@ def token() -> str | None:
     if app is None:
         return None
     try:
-        r = app.acquire_token_for_client(scopes=_SCOPES)   # sucht selbst im Cache (MSAL ≥ 1.23)
+        import graph_client
+        r = graph_client.token_holen(app, _SCOPES)   # sucht selbst im Cache (MSAL ≥ 1.23)
     except Exception as exc:                                    # noqa: BLE001
         _fehler["text"] = str(exc)[:200]
         log.warning("DMARC-Lese-App: Token fehlgeschlagen: %s", exc)
@@ -117,8 +118,8 @@ def erteilt() -> bool | None:
     if not (tenant and zert):
         return None
     try:
-        r = graph_client._msal_app(cid, tenant, zert, msal.TokenCache()) \
-            .acquire_token_for_client(scopes=_SCOPES)
+        r = graph_client.token_holen(
+            graph_client._msal_app(cid, tenant, zert, msal.TokenCache()), _SCOPES)
     except Exception:                                           # noqa: BLE001
         return None
     tok = r.get("access_token") if isinstance(r, dict) else None

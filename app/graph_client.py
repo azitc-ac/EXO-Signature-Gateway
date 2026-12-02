@@ -209,6 +209,27 @@ def _verteilungsfrist_laeuft() -> bool:
     return (jetzt - t0).total_seconds() < 15 * 60
 
 
+def token_holen(app, scopes: list[str]) -> dict:
+    """`app.acquire_token_for_client(scopes)` mit EINER Wiederholung bei einem
+    Verbindungsabbruch — der einzige Weg zu einem Anwendungstoken.
+
+    MSAL spricht login.microsoftonline.com über eine requests-Sitzung mit
+    Keep-Alive. Schließt die Gegenseite eine ruhende Verbindung, scheitert der
+    nächste POST mit „Connection aborted / RemoteDisconnected“, und urllib3
+    wiederholt POST nicht. Der zweite Versuch baut eine neue Verbindung auf.
+    Gemessen 02.12.2026 (VM): 48 s Hänger, dann Abbruch; der 587-Weg reichte
+    die Ausnahme bis zum Handler durch, und dessen Rückfall schickte das
+    unbearbeitete Original. Andere Fehler (Zertifikat, Rechte) kommen als
+    Ergebnis ohne access_token zurück und werden hier nicht wiederholt.
+    `tests/test_token_holen.py` erzwingt, dass niemand MSAL daran vorbei ruft."""
+    import requests
+    try:
+        return app.acquire_token_for_client(scopes=scopes)
+    except requests.exceptions.ConnectionError as exc:
+        log.warning("Token-Abruf: Verbindung abgebrochen (%s) — einmal wiederholt", exc)
+        return app.acquire_token_for_client(scopes=scopes)
+
+
 def _msal_app(cid: str, tenant: str, nachweis, cache=None):
     kw = {"token_cache": cache} if cache is not None else {}
     return msal.ConfidentialClientApplication(
@@ -347,9 +368,9 @@ def _acquire_token() -> str | None:
         _last_used_client_id = entry["client_id"]
         _record_call(entry["client_id"])
     # acquire_token_for_client sucht seit MSAL 1.23 selbst im Cache (cache_token).
-    result = entry["msal"].acquire_token_for_client(scopes=_SCOPES)
+    result = token_holen(entry["msal"], _SCOPES)
     if "access_token" not in result and _auf_secret_zurueckfallen(entry, result):
-        result = entry["msal"].acquire_token_for_client(scopes=_SCOPES)
+        result = token_holen(entry["msal"], _SCOPES)
     if "access_token" in result:
         log.debug("Graph token acquired from pool entry '%s'", entry["label"])
         return result["access_token"]
@@ -454,9 +475,9 @@ def app_token_ergebnis(scopes: list[str]) -> dict | None:
         free = [e for e in _pool_entries if now >= _throttled_until.get(e["client_id"], 0)]
         entry = free[0] if free else _pool_entries[0]
     # acquire_token_for_client sucht seit MSAL 1.23 selbst im Cache (cache_token).
-    result = entry["msal"].acquire_token_for_client(scopes=scopes)
+    result = token_holen(entry["msal"], scopes)
     if "access_token" not in result and _auf_secret_zurueckfallen(entry, result):
-        result = entry["msal"].acquire_token_for_client(scopes=scopes)
+        result = token_holen(entry["msal"], scopes)
     return result
 
 
@@ -493,8 +514,7 @@ def frisches_app_token(scope: str = _SCOPES[0]) -> str | None:
     result = None
     for nachweis in [n for n in (zert, secret) if n]:
         try:
-            result = _msal_app(cid, tenant, nachweis, msal.TokenCache()) \
-                .acquire_token_for_client(scopes=[scope])
+            result = token_holen(_msal_app(cid, tenant, nachweis, msal.TokenCache()), [scope])
         except Exception as exc:                               # noqa: BLE001
             log.warning("Frisches App-Token (%s) fehlgeschlagen: %s", scope, exc)
             return None

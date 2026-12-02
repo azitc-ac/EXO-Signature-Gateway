@@ -980,10 +980,10 @@ def _zert_token_klappt(client_id: str) -> bool:
     if not (zert and tenant and client_id):
         return False
     try:
-        r = msal.ConfidentialClientApplication(
+        r = _gc.token_holen(msal.ConfidentialClientApplication(
             client_id, authority=f"https://login.microsoftonline.com/{tenant}",
             client_credential=zert, token_cache=msal.TokenCache(),
-        ).acquire_token_for_client(scopes=_gc._SCOPES)
+        ), _gc._SCOPES)
     except Exception:                                           # noqa: BLE001
         return False
     return bool(isinstance(r, dict) and r.get("access_token"))
