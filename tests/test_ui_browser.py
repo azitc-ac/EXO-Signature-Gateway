@@ -3768,3 +3768,63 @@ def test_uebersicht_diagramme_mobil_ohne_quer_scrollen(seite, monkeypatch):
     for links, rechts, sw, cw in breiten:
         assert links >= 0 and rechts <= 393 + 0.5 and sw <= cw + 1, breiten
     pg.context.close()
+
+
+# ── Speicher-Hinweis verschiebt nichts in der Knopfzeile ─────────────────────
+
+_COMMON_JS = Path(__file__).resolve().parent.parent / "app" / "webui" / "static" / "common.js"
+
+
+def _wache_zeile(browser):
+    ctx = browser.new_context(viewport={"width": 900, "height": 400})
+    pg = ctx.new_page()
+    pg.set_content(
+        "<style>.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}"
+        ".speicher-hinweis{font-size:12px}</style>"
+        '<input id="f" value="a">'
+        '<div class="actions"><button id="b">Speichern</button>'
+        '<button id="t">Verbindung testen</button><span id="erg">Verbunden — 4 Zone(n)</span></div>')
+    pg.add_script_tag(path=str(_COMMON_JS))
+    pg.evaluate("window._w = speicherWache('b', ['f'])")
+    return ctx, pg
+
+
+def test_speicher_hinweis_verschiebt_keine_nachbarn(browser):
+    """Relay-Abnahme 02.12.2026: „✓ gespeichert“ stand direkt hinter dem Knopf;
+    Ein- und Ausblenden schob den Testknopf und dessen Ergebnis seitlich
+    (77 px). Der Hinweis steht jetzt am Ende der Zeile."""
+    ctx, pg = _wache_zeile(browser)
+    try:
+        vorher = {s: pg.locator(s).bounding_box()["x"] for s in ("#t", "#erg")}
+        pg.fill("#f", "b")
+        pg.evaluate("document.getElementById('f').dispatchEvent(new Event('input', {bubbles:true}))")
+        pg.evaluate("window._w.erledigt()")
+        assert pg.evaluate("document.querySelector('.speicher-hinweis').textContent.length") > 0
+        nachher = {s: pg.locator(s).bounding_box()["x"] for s in ("#t", "#erg")}
+        assert nachher == vorher, (vorher, nachher)
+        assert pg.evaluate("document.querySelector('.actions').lastElementChild.classList.contains('speicher-hinweis')")
+    finally:
+        ctx.close()
+
+
+def _fenster_merkmale(browser, popup):
+    ctx = browser.new_context(viewport={"width": 900, "height": 400})
+    pg = ctx.new_page()
+    pg.set_content("<p>x</p>")
+    pg.add_script_tag(path=str(_COMMON_JS))
+    pg.evaluate("window._args = null; window.open = (u, n, f) => { window._args = [u, n, f]; return {focus(){}}; }")
+    pg.evaluate(f"fensterImKlick('w', {popup})")
+    args = pg.evaluate("window._args")
+    ctx.close()
+    return args
+
+
+def test_fenster_links_am_rand_nur_auf_wunsch(browser):
+    """Relay-Erstanmeldung (Alex 03.12.2026): Das Anmeldefenster verdeckte
+    Anleitung und Einfügefeld. Mit popup='links' sitzt es am linken Rand;
+    popup=true (Gateway) bleibt ohne Lage, wie bisher."""
+    links = _fenster_merkmale(browser, "'links'")
+    assert links[0] == "about:blank" and links[1] == "w"
+    assert links[2].startswith("width=520,height=700,left=") and ",top=" in links[2], links
+    assert _fenster_merkmale(browser, "true")[2] == "width=520,height=700"
+    assert _fenster_merkmale(browser, "false")[2] == ""

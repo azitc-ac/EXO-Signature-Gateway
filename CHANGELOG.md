@@ -5,6 +5,21 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.1 — 2026-12-03 — Hinweis „gespeichert“ verschiebt keine Knöpfe mehr
+
+Nach dem Speichern erschien „✓ gespeichert“ direkt hinter dem Speichern-Knopf.
+Standen in derselben Zeile weitere Knöpfe oder ein Ergebnistext, sprangen sie
+dabei für einige Sekunden zur Seite und danach zurück. Der Hinweis steht jetzt
+am Ende der Knopfzeile.
+
+Anmeldefenster lassen sich zusätzlich am linken Bildschirmrand öffnen, damit
+die Seite daneben sichtbar bleibt. Das Gateway nutzt das derzeit nicht; seine
+Fenster öffnen sich wie bisher.
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.15.0 — 2026-12-02 — Stabil-Release: Zusammenfassung seit v1.14.0
 
 v1.15.0 ist das nächste Stabil-Release nach v1.14.0 und entspricht inhaltlich
