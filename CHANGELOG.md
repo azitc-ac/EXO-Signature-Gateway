@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.14.16 — 2026-12-02 — Ergebnistext mittig neben dem Knopf
+
+In Knopfzeilen steht eine Meldung neben einem Knopf (etwa „Verbunden …“ nach
+„Verbindung testen“) jetzt auf halber Knopfhöhe. Vorher saß sie oben, weil die
+Zeile ihre Elemente auf volle Höhe streckte.
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.14.15 — 2026-12-02 — Direktversand: HELO-Name aus Quelle und Rückfall
 
 Intern umgebaut, wie der Direktversand seinen HELO-Namen bestimmt: ausdrücklich
