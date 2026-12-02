@@ -5,6 +5,18 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.14.17 — 2026-12-02 — Update: Kanal Stabil bietet nur Stabil-Releases als Ziel an
+
+Unter *Update & Backup* stand in der Auswahl der Zielversion des Kanals Stabil
+ganz oben „nightly-archiv“, das Release mit dem Archiv des Nightly-Stands.
+Gewählt, brach das Update mit „Tag vnightly-archiv nicht gefunden“ ab; es wurde
+nichts eingespielt. Die Auswahl zeigt jetzt nur Releases, die weder Entwurf
+noch Vorab-Release sind und deren Tag eine Versionsnummer ist.
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.14.16 — 2026-12-02 — Ergebnistext mittig neben dem Knopf
 
 In Knopfzeilen steht eine Meldung neben einem Knopf (etwa „Verbunden …“ nach
