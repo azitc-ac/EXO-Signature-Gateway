@@ -40,10 +40,10 @@
     },
     "product-privacy": {
       "de": {
-        "path": "de/produkt-datenschutz-v1.5.md",
+        "path": "de/produkt-datenschutz-v1.6.md",
         "title": "Datenschutzerklärung (Gateway & Hub)"
       },
-      "version": "1.5"
+      "version": "1.6"
     }
   }
 }

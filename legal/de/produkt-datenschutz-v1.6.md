@@ -1,6 +1,6 @@
 # Datenschutzerklärung für EXO Signature Gateway und EXO Signature Hub
 
-**Version 1.5 — Stand 30. November 2026**
+**Version 1.6 — Stand 2. Dezember 2026**
 
 Diese Erklärung informiert nach Art. 13 und 14 DSGVO über die Verarbeitung
 personenbezogener Daten im Zusammenhang mit der Software **EXO Signature
@@ -17,7 +17,7 @@ https://blog.zarenko.net/datenschutzerklaerung-2/.
 Alexander Zarenko – IT Consulting
 Triebelsstraße 4, 52066 Aachen
 Telefon: +49 241 93688172
-E-Mail: alexander@zarenko.net
+E-Mail: support@zarenko.net
 
 ---
 
