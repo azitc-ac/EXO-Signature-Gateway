@@ -168,6 +168,8 @@ Der Assistent zeigt dieselben Schritte unter *Einrichtung → Schritt 4
 „Entra-Login“, Teil 1 · Bootstrap-App* und dort auch die Rückadressen zum
 Kopieren:
 
+<img src="screenshots/entra-login-schritt4.png" width="700" alt="Assistent, Schritt 4 Entra-Login: Anleitung zur Anmelde-App mit Rückadresse zum Kopieren und Feld für die Client-ID">
+
 1. Entra Admin Center öffnen → *Anwendungen → App-Registrierungen*.
 2. **Neue Registrierung**.
 3. Name, z. B. „EXO Signature Gateway Login“.
