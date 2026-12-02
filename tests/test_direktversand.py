@@ -634,3 +634,44 @@ def test_dns_pruefen_dmarc_ausrichtung_ueber_dkim(werte, txt, spf_dns, monkeypat
     r = direktversand.dns_pruefen("example.com")
     assert r["dkim"]["passt"] is True and r["spf"]["erlaubt"] is False
     assert r["dmarc"]["ausgerichtet"] is True
+
+
+# ── HELO-Name: Quelle und Rückfall (spiegelbar fürs Relay) ───────────────────
+
+def test_helo_gateway_rueckfall_unveraendert(werte, monkeypatch):
+    """Gateway: ohne öffentlichen Hostnamen weiter localhost.localdomain — und
+    Postfix sendet damit (Verhalten für Kunden unverändert)."""
+    import aussenadresse
+    monkeypatch.setattr(aussenadresse, "ehlo_hostname", lambda: None)
+    assert direktversand._helo() == "localhost.localdomain"
+    z = direktversand.postconf_zeilen(_e(), direktversand._helo())
+    assert _wert(z, "myhostname") == "localhost.localdomain"
+    assert _wert(z, "default_transport") == "smtp"
+    monkeypatch.setattr(aussenadresse, "ehlo_hostname", lambda: "gw.firma.at")
+    assert direktversand._helo() == "gw.firma.at"
+
+
+def test_helo_reihenfolge(werte):
+    assert direktversand.helo_name(lambda: "gw.firma.at", None) == "gw.firma.at"
+    assert direktversand.helo_name(lambda: "", "rueck.firma.at") == "rueck.firma.at"
+    # kein gültiger Hostname zählt als keiner
+    assert direktversand.helo_name(lambda: "x\nrelayhost = [evil]:25", None) is None
+    werte["DIREKT_HELO"] = "gesetzt.firma.at"
+    assert direktversand.helo_name(lambda: "gw.firma.at", None) == "gesetzt.firma.at"
+
+
+def test_helo_ohne_rueckfall_sperrt_versand(werte):
+    """Relay-Fall: keine Quelle, kein Rückfall → None, und Postfix lässt nichts
+    hinaus (4.x: Post bleibt in der Warteschlange), mit Klartext."""
+    helo = direktversand.helo_name(lambda: None, None)
+    assert helo is None
+    for e in (_e(), _e(modus="smarthost", smarthost="relay.firma.at")):
+        z = direktversand.postconf_zeilen(e, helo)
+        transport = _wert(z, "default_transport")
+        assert transport.startswith("error:4.") and "HELO" in transport
+        assert _wert(z, "relayhost") == ""
+
+
+def test_gegenprobe_helo_mit_rueckfall_sendet(werte):
+    z = direktversand.postconf_zeilen(_e(), direktversand.helo_name(lambda: None, "a.b"))
+    assert _wert(z, "default_transport") == "smtp"
