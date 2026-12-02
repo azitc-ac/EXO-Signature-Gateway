@@ -266,7 +266,12 @@ class Updater:
 
     def list_release_tags(self, limit: int = 30) -> list:
         """Veröffentlichte GitHub-Releases (Tag, Datum, URL), neueste zuerst.
-        Für die Auswahl einer Zielversion (vor oder zurück) in der Oberfläche."""
+        Für die Auswahl einer Zielversion (vor oder zurück) in der Oberfläche.
+
+        Nur Stabil-Releases: kein Entwurf, kein Vorab-Release, Tag „v“ +
+        Versionsnummer. Das Nightly-Archiv hängt an einem Vorab-Release
+        (`nightly-archiv`), das sonst oben in der Liste stünde; gewählt,
+        fände `stand-auschecken.sh` kein Tag `vnightly-archiv`."""
         try:
             data = json.loads(self._get(
                 f"https://api.github.com/repos/{self.repo}/releases?per_page={limit}"))
@@ -278,7 +283,8 @@ class Updater:
              "url": rel.get("html_url", ""),
              "name": rel.get("name") or rel["tag_name"]}
             for rel in data
-            if rel.get("tag_name") and not rel.get("draft")
+            if not rel.get("draft") and not rel.get("prerelease")
+            and re.fullmatch(r"v\d+(\.\d+)+", rel.get("tag_name") or "")
         ]
 
     # ── Zustand und Auslöser ────────────────────────────────────────────────

@@ -242,3 +242,29 @@ def test_repo_datei_nutzt_die_api_statt_raw():
     assert gesehen["url"].startswith(
         "https://api.github.com/repos/beispiel/repo/contents/VERSION")
     assert gesehen["accept"] == "application/vnd.github.raw"
+
+
+# ── Zielversionen im Kanal Stabil ────────────────────────────────────────────
+
+_RELEASES = [
+    {"tag_name": "nightly-archiv", "prerelease": True, "published_at": "2026-12-02"},
+    {"tag_name": "v1.15.0", "published_at": "2026-12-03"},
+    {"tag_name": "v1.16.0", "draft": True},
+    {"tag_name": "v1.15.1", "prerelease": True},
+    {"tag_name": "v1.14.0", "published_at": "2026-11-29"},
+    {"tag_name": "vnightly", "prerelease": False},
+    {"tag_name": ""},
+]
+
+
+def test_release_liste_nur_stabil_tags(upd):
+    stub(upd, json.dumps(_RELEASES))
+    assert [r["version"] for r in upd.list_release_tags()] == ["1.15.0", "1.14.0"]
+
+
+def test_gegenprobe_vorab_release_ohne_v_tag_fiele_auf(upd):
+    """Das Nightly-Archiv ist ein Vorab-Release mit Tag ohne „v“ — es allein
+    in der Liste muss sie leer lassen (sonst bietet der Kanal Stabil
+    „nightly-archiv“ an und `stand-auschecken.sh` sucht `vnightly-archiv`)."""
+    stub(upd, json.dumps(_RELEASES[:1]))
+    assert upd.list_release_tags() == []
