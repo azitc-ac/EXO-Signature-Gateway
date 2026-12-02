@@ -35,8 +35,6 @@ v1.14.18. Schwerpunkte:
   kostenpflichtige Lizenzen, Nutzungsbedingungen Hub 3.0 mit Support auf
   Anfrage, Preisliste 1.5 (v1.14.10); Datenschutzerklärung 1.6 mit neuer
   Kontaktadresse (v1.14.14).
-- **Direktversand:** Bestimmung des HELO-Namens umgebaut, Verhalten
-  unverändert (v1.14.15).
 - **Oberfläche:** Meldungen neben einem Knopf stehen auf halber Knopfhöhe
   (v1.14.16).
 
