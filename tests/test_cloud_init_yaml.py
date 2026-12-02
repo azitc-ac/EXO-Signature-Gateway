@@ -109,3 +109,39 @@ def test_marketplace_paket_enthaelt_parsebare_cloud_init(tmp_path):
         text = json.loads(z.read("mainTemplate.json"))["variables"]["cloudInit"]
     assert text.startswith("#cloud-config")
     assert befunde(text) == []
+
+
+def _skriptweg_text(cloud_init: str) -> str:
+    """Was azure-vm-setup.ps1 an `az vm create --custom-data` gibt: die Datei
+    neben dem Skript, CRLF→LF, Platzhalter per .Replace(). Die Platzhalter
+    werden aus dem Skript gelesen, nicht hier nachgeschrieben."""
+    import re
+    ps1 = (REPO / "azure-vm-setup.ps1").read_text(encoding="utf-8")
+    assert 'Join-Path $PSScriptRoot "deploy/azure/cloud-init.yaml"' in ps1
+    zeile = next(z for z in ps1.splitlines() if z.lstrip().startswith("$cloudInit = (") and ".Replace(" in z)
+    platzhalter = re.findall(r"\.Replace\('(__[A-Z_]+__)'", zeile)
+    assert set(platzhalter) == {"__ADMIN_USER__", "__REPO_URL__", "__KENNWORT_WARTEN__"}, platzhalter
+    werte = {"__ADMIN_USER__": "azureuser",
+             "__REPO_URL__": "https://github.com/azitc-ac/EXO-Signature-Gateway.git",
+             "__KENNWORT_WARTEN__": "0"}
+    text = cloud_init.replace("\r\n", "\n")
+    for p in platzhalter:
+        text = text.replace(p, werte[p])
+    return text
+
+
+def test_skriptweg_azure_vm_setup_liefert_gueltige_cloud_init():
+    """Skript-Weg (docs/installation.md §1: Release auschecken, dann
+    azure-vm-setup.ps1): die Datei, die das Skript neben sich findet, nach der
+    Ersetzung der Platzhalter."""
+    text = _skriptweg_text((REPO / "deploy" / "azure" / "cloud-init.yaml").read_text(encoding="utf-8"))
+    import re
+    befehle = "\n".join(z for z in text.splitlines() if not z.lstrip().startswith("#"))
+    assert not re.search(r"__[A-Z_]+__", befehle), "Platzhalter nicht ersetzt"
+    assert befunde(text) == []
+
+
+def test_gegenprobe_skriptweg_mit_kaputter_zeile():
+    kaputt = (REPO / "deploy" / "azure" / "cloud-init.yaml").read_text(encoding="utf-8") + \
+        '  - bash x.sh || echo "exo-gateway: kein Release" >&2\n'
+    assert any("ist dict" in f for f in befunde(_skriptweg_text(kaputt)))
