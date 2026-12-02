@@ -5,6 +5,19 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.14.15 — 2026-12-02 — Direktversand: HELO-Name aus Quelle und Rückfall
+
+Intern umgebaut, wie der Direktversand seinen HELO-Namen bestimmt: ausdrücklich
+gesetzter Name, sonst der öffentliche Hostname des Gateways, sonst wie bisher
+`localhost.localdomain`. Am Verhalten ändert sich nichts. Neu ist nur ein Zustand
+ohne Namen und ohne Rückfall: Dann lässt Postfix nichts hinaus („Direktversand
+gesperrt: kein HELO-Hostname“), die Post bleibt in der Warteschlange. Beim
+Gateway tritt er nicht ein, weil es immer einen Rückfall hat.
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.14.14 — 2026-12-02 — Datenschutzerklärung 1.6: Kontaktadresse des Verantwortlichen
 
 Neue Fassung 1.6 der Datenschutzerklärung (Gateway & Hub): Als E-Mail-Adresse

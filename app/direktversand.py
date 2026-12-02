@@ -76,24 +76,47 @@ def einstellungen() -> dict:
     }
 
 
-def helo_name() -> str:
-    """HELO-Name für ausgehende Verbindungen: ausdrücklich gesetzt, sonst der
-    öffentliche Hostname des Gateways. Er sollte zum PTR der Ausgangsadresse
-    passen — sonst werten Empfänger die Verbindung ab."""
+def helo_name(quelle, rueckfall: str | None) -> str | None:
+    """HELO-Name für ausgehende Verbindungen: ausdrücklich gesetzt (DIREKT_HELO),
+    sonst was `quelle()` liefert, sonst `rueckfall`. Er sollte zum PTR der
+    Ausgangsadresse passen — sonst werten Empfänger die Verbindung ab.
+
+    `quelle` ist ein Callable → Hostname oder None; ein Wert, der kein gültiger
+    Hostname ist, zählt als keiner. Mit `rueckfall=None` gibt es dann None, und
+    der Aufrufer sperrt den Versand (`postconf_zeilen`) statt mit einem
+    erfundenen Namen zu senden. Das Gateway übergibt seinen öffentlichen
+    Hostnamen und "localhost.localdomain" (`_helo`), das Relay seinen Namen und
+    None (zum Spiegeln ins Relay gedacht, deshalb ohne festen Bezug auf
+    `aussenadresse`).
+    """
     gesetzt = (settings_store.get("DIREKT_HELO") or "").strip()
     if gesetzt:
         return gesetzt
+    wert = (quelle() or "").strip() if quelle else ""
+    if wert and _HOST_MUSTER.match(wert):
+        return wert
+    return rueckfall
+
+
+def _helo() -> str | None:
+    """HELO-Name des Gateways: öffentlicher Hostname, sonst localhost.localdomain
+    (Verhalten seit v1.10.20, tests/test_direktversand.py)."""
     import aussenadresse
-    return aussenadresse.ehlo_hostname() or "localhost.localdomain"
+    return helo_name(aussenadresse.ehlo_hostname, "localhost.localdomain")
 
 
-def postconf_zeilen(e: dict, helo: str) -> list[str]:
+def postconf_zeilen(e: dict, helo: str | None) -> list[str]:
     """Die Postfix-Einstellungen als Zeilen für `postconf -e` — reine Funktion.
 
     ⚠️ `disable_mime_output_conversion = yes` ist Pflicht: Ohne 8BITMIME bei der
     Gegenstelle wandelte Postfix sonst 8bit in quoted-printable — der Rumpf
     änderte sich nach der DKIM-Signatur, und die Signatur bräche.
+
+    `helo=None` (kein Hostname und kein Rückfall, siehe `helo_name`): nichts
+    hinauslassen, mit Klartext im Postfix-Protokoll; 4.x hält die Post in der
+    Warteschlange, bis ein Name da ist.
     """
+    gesperrt = helo is None
     if not _HOST_MUSTER.match(helo or ""):
         helo = "localhost.localdomain"
     zeilen = [
@@ -117,6 +140,12 @@ def postconf_zeilen(e: dict, helo: str) -> list[str]:
         "maillog_file = /var/log/postfix.log",
         "smtp_tls_loglevel = 1",
     ]
+    if gesperrt:
+        return zeilen + [
+            "default_transport = error:4.3.5 Direktversand gesperrt: kein HELO-Hostname",
+            "relayhost =",
+            "smtp_sasl_auth_enable = no",
+        ]
     if not e.get("aktiv"):
         return zeilen + [
             "default_transport = error:5.3.0 Direktversand ist ausgeschaltet",
@@ -179,7 +208,7 @@ def schreiben() -> None:
     secure_io.write_secret_text(
         d / "postconf.cf",
         "# Vom Gateway erzeugt (direktversand.py) — Änderungen hier gehen verloren.\n"
-        + "\n".join(postconf_zeilen(e, helo_name())) + "\n")
+        + "\n".join(postconf_zeilen(e, _helo())) + "\n")
     pw = settings_store.get("DIREKT_SMARTHOST_PW") or ""
     secure_io.write_secret_text(d / "sasl_passwd", sasl_zeile(e, pw))
 
@@ -354,7 +383,7 @@ def _kopf_ergaenzen(zeilen: list[bytes], content: bytes) -> list[bytes]:
     if b"message-id" not in namen:
         absender = email.message_from_bytes(b"".join(zeilen)).get("From", "")
         adresse = email.utils.parseaddr(absender)[1]
-        domain = adresse.rsplit("@", 1)[-1] if "@" in adresse else helo_name()
+        domain = adresse.rsplit("@", 1)[-1] if "@" in adresse else _helo()
         neu.append(b"Message-ID: " + email.utils.make_msgid(domain=domain).encode() + ende)
     return neu + zeilen
 
@@ -539,7 +568,7 @@ def dns_pruefen(domain: str) -> dict:
     import dkim_signatur
     domain = (domain or "").strip().lower()
     ip = (settings_store.get("DIREKT_AUSSEN_IP") or "").strip()
-    helo = helo_name()
+    helo = _helo() or ""
     spf_alle = [t for t in _txt(domain) if t.lower().split()[:1] == ["v=spf1"]]
     spf = spf_alle[0] if spf_alle else ""
     spf_urteil = spf_auswerten(domain, ip, helo)
