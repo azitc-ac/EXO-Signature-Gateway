@@ -5,6 +5,17 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.14.14 — 2026-12-02 — Datenschutzerklärung 1.6: Kontaktadresse des Verantwortlichen
+
+Neue Fassung 1.6 der Datenschutzerklärung (Gateway & Hub): Als E-Mail-Adresse
+des Verantwortlichen steht jetzt support@zarenko.net. Sonst ist der Text
+unverändert. Die Datenschutzerklärung ist nicht zustimmungspflichtig; eine
+erneute Zustimmung ist nicht nötig.
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.14.13 — 2026-12-01 — Update: „Was ist neu?“ zeigt die Einträge des angebotenen Updates
 
 Die Liste unter *Update & Backup → Was ist neu?* nahm die obersten Einträge des
