@@ -5,6 +5,59 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.0 — 2026-12-02 — Stabil-Release: Zusammenfassung seit v1.14.0
+
+v1.15.0 ist das nächste Stabil-Release nach v1.14.0 und entspricht inhaltlich
+v1.14.18. Schwerpunkte:
+
+- **Azure: Erstinstallation repariert.** Seit v1.12.155 brach die
+  Erstinstallation einer Azure-VM in cloud-init ab: Docker und Gateway wurden
+  nicht installiert, die VM blieb leer (v1.14.6). v1.14.0 enthält die
+  fehlerhafte Datei noch. Wer das Release auscheckt und `azure-vm-setup.ps1`
+  ausführt, bekommt erst ab v1.15.0 eine funktionierende VM.
+- **Zustellfehler schickt nie mehr das unbearbeitete Original.** Scheiterte
+  beim Zurückgeben einer schon signierten Mail an Exchange ein Zustellweg
+  unerwartet, ging bei eingeschaltetem „Fallback bei Fehler“ das Original ohne
+  Signatur und ohne S/MIME hinaus. Jetzt wird das Anmeldetoken bei einem
+  Verbindungsabbruch einmal neu angefordert, der Ersatzweg nimmt die bearbeitete
+  Mail, und im Zweifel kommt die bearbeitete Mail in die Warteschlange
+  (v1.14.18).
+- **Update:** Der Kanal Stabil bietet als Zielversion nur noch Stabil-Releases
+  an (v1.14.17). „Was ist neu?“ zeigt genau die Einträge zwischen deiner Fassung
+  und dem angebotenen Update (v1.14.13).
+- **Installation:** Die Anleitung startet auf dem Release statt auf dem
+  Entwicklungsstand, richtet den Update-Dienst als festen Schritt ein und
+  beschreibt die Anmelde-App so, wie du sie anlegst. Neue Aufgabe
+  „Update-Dienst auf dem Host einrichten“, wenn der Dienst kein Lebenszeichen
+  gibt (v1.14.5). Auf Azure ist Graph++ als Rückweg nötig, weil Azure Port 25
+  ausgehend sperrt (v1.14.8).
+- **Rechtstexte:** Lizenzbedingungen-Ergänzung 4.0 mit Gewährleistung für
+  kostenpflichtige Lizenzen, Nutzungsbedingungen Hub 3.0 mit Support auf
+  Anfrage, Preisliste 1.5 (v1.14.10); Datenschutzerklärung 1.6 mit neuer
+  Kontaktadresse (v1.14.14).
+- **Direktversand:** Bestimmung des HELO-Namens umgebaut, Verhalten
+  unverändert (v1.14.15).
+- **Oberfläche:** Meldungen neben einem Knopf stehen auf halber Knopfhöhe
+  (v1.14.16).
+
+**Bekannte Einschränkung:** Post aus einem aktivierten Postfach an eine
+Microsoft-365-Gruppe mit Standardeinstellungen kommt weiterhin mit
+`550 5.7.193` als unzustellbar zurück (wie in v1.14.0 beschrieben).
+
+**Zu tun:**
+- Ist dein Gateway am Hub angebunden, stimme unter der Aufgabe „Geänderten
+  Vertragsbedingungen zustimmen“ den neuen Fassungen zu (v1.14.10).
+- Zeigt dein Gateway die Aufgabe „Update-Dienst auf dem Host einrichten“,
+  führe auf dem Host im Installationsverzeichnis
+  `sudo bash install-update-watcher.sh` aus (v1.14.5).
+- Läuft dein Gateway auf einer Azure-VM, prüfe unter *Einrichtung → Modus &
+  Funktionen*, dass Graph++ gewählt ist (v1.14.8).
+- Hast du seit dem 12.11.2026 eine Azure-VM angelegt und antwortet das Gateway
+  dort nicht, lösche die Ressourcengruppe und lege die VM mit v1.15.0 neu an
+  (v1.14.6).
+
+---
+
 ## v1.14.18 — 2026-12-02 — Zustellfehler schickt nie mehr das unbearbeitete Original
 
 Scheiterte beim Zurückgeben einer bearbeiteten Mail an Exchange ein Zustellweg

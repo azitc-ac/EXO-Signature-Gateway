@@ -24,6 +24,8 @@ AB_VERSION = (1, 10, 80)
 
 # „Zu tun“ jenseits von „nichts“, das keine Aufgabe tragen KANN — mit Grund.
 OHNE_AUFGABE: dict[str, str] = {
+    "1.15.0": "Zusammenfassung des Stabil-Release: jeder Punkt hat seine Aufgabe bzw. seinen "
+              "Grund schon in der Einzelfassung (1.14.5, 1.14.6, 1.14.8, 1.14.10)",
     "1.14.10": "deckt die bestehende Aufgabe „vertragsbedingungen“ ab: Sie prüft jede "
               "geltende Fassung (legal_consent.offene_fassungen) und erscheint von selbst, "
               "sobald einer neuen Fassung noch nicht zugestimmt ist",
