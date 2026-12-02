@@ -67,6 +67,19 @@ _SMTP_SCOPE = ["https://outlook.office365.com/.default"]
 
 
 def _acquire_smtp_token() -> str | None:
+    """Wie `_smtp_token_roh`, wirft aber nie: Eine Ausnahme beim Token-Abruf
+    hieße sonst „Verarbeitung gescheitert“, und der Rückfall des Handlers
+    schickte das UNBEARBEITETE Original (gemessen 02.12.2026). None führt
+    dagegen in den geordneten Rückfall des Aufrufers (Graph, mit der
+    bearbeiteten Mail)."""
+    try:
+        return _smtp_token_roh()
+    except Exception as exc:                                  # noqa: BLE001
+        log.warning("SMTP submit: Token-Abruf fehlgeschlagen: %s", exc)
+        return None
+
+
+def _smtp_token_roh() -> str | None:
     """
     Get OAuth2 token for SMTP XOAUTH2.  If SMTP_SUBMIT_CLIENT_ID /
     SMTP_SUBMIT_CLIENT_SECRET are set, use a dedicated app registration
@@ -82,7 +95,7 @@ def _acquire_smtp_token() -> str | None:
         authority = f"https://login.microsoftonline.com/{tenant}"
         app = msal.ConfidentialClientApplication(
             client_id, authority=authority, client_credential=client_secret)
-        result = app.acquire_token_for_client(scopes=_SMTP_SCOPE)
+        result = graph_client.token_holen(app, _SMTP_SCOPE)
     else:
         result = graph_client.app_token_ergebnis(_SMTP_SCOPE)
         if not result:
@@ -130,6 +143,16 @@ def _rewrite_from(content_bytes: bytes, relay_user: str) -> bytes:
 
 
 def _acquire_imap_tokens() -> list[str]:
+    """Wie `_imap_tokens_roh`, wirft aber nie (Grund: `_acquire_smtp_token`).
+    Leer führt in den Graph-Rückfall des Aufrufers."""
+    try:
+        return _imap_tokens_roh()
+    except Exception as exc:                                  # noqa: BLE001
+        log.warning("IMAP inject: Token-Abruf fehlgeschlagen: %s", exc)
+        return []
+
+
+def _imap_tokens_roh() -> list[str]:
     """
     Return candidate OAuth tokens for IMAP XOAUTH2, main app first.
 
@@ -156,7 +179,7 @@ def _acquire_imap_tokens() -> list[str]:
         authority = f"https://login.microsoftonline.com/{tenant}"
         alt_app = msal.ConfidentialClientApplication(
             alt_id, authority=authority, client_credential=alt_secret)
-        r = alt_app.acquire_token_for_client(scopes=_SMTP_SCOPE)
+        r = graph_client.token_holen(alt_app, _SMTP_SCOPE)
         if r and "access_token" in r:
             tokens.append(r["access_token"])
 

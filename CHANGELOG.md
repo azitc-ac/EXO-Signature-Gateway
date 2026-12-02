@@ -5,6 +5,28 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.14.18 — 2026-12-02 — Zustellfehler schickt nie mehr das unbearbeitete Original
+
+Scheiterte beim Zurückgeben einer bearbeiteten Mail an Exchange ein Zustellweg
+mit einem unerwarteten Fehler, wertete das Gateway das als gescheiterte
+Verarbeitung. Bei eingeschaltetem „Fallback bei Fehler“ (*Signatur-Einstellungen*) ging dann
+das ursprüngliche Original hinaus, ohne Signatur und ohne S/MIME, obwohl die
+Mail schon signiert war. Beobachtet bei gemischten Empfängern (intern und
+extern) im Modus Graph++: Der Abruf des Anmeldetokens für Port 587 brach ab,
+weil Microsoft eine ruhende Verbindung geschlossen hatte.
+
+Jetzt gilt:
+
+- Ein Anmeldetoken wird bei einem Verbindungsabbruch einmal neu angefordert.
+- Scheitert der Token-Abruf für Port 587 oder IMAP trotzdem, nimmt das Gateway
+  den vorgesehenen Ersatzweg (Graph) mit der bearbeiteten Mail.
+- Wirft ein Zustellweg unerwartet, kommt die bearbeitete Mail in die
+  Warteschlange und wird wie jeder andere Zustellfehler erneut versucht.
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.14.17 — 2026-12-02 — Update: Kanal Stabil bietet nur Stabil-Releases als Ziel an
 
 Unter *Update & Backup* stand in der Auswahl der Zielversion des Kanals Stabil
