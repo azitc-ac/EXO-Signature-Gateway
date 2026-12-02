@@ -1,0 +1,66 @@
+# Download-Spiegel, Kanal Stabil: hängt an jeden veröffentlichten Release
+# exo-gateway-<VERSION>.tar.gz, SHA256SUMS und SHA256SUMS.sig (Ed25519, base64;
+# tools/release_archiv.sh). Der Release-Text bleibt unberührt — hier werden nur
+# Assets hochgeladen. Für bestehende Tags: workflow_dispatch mit Tag.
+#
+# Der Nightly-Kanal läuft in nightly.yml (Release `nightly-archiv`, prerelease).
+
+name: Archiv
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release-Tag (vX.Y.Z), dessen Assets neu gebaut werden"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: archiv-${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  archiv:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Nur Stabil-Tags
+        run: |
+          case "$TAG" in
+            v[0-9]*) ;;
+            *) echo "::error::$TAG ist kein Stabil-Tag (v…)"; exit 1 ;;
+          esac
+          git rev-parse --verify "refs/tags/$TAG^{commit}"
+
+      - name: Bauen
+        id: bau
+        run: |
+          version=$(sh tools/release_archiv.sh bauen "refs/tags/$TAG" archiv)
+          [ "v$version" = "$TAG" ] || { echo "::error::VERSION $version passt nicht zu $TAG"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Signieren und prüfen
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          sh tools/release_archiv.sh signieren archiv
+          sh tools/release_archiv.sh pruefen archiv tools/release-schluessel.pem
+
+      - name: Hochladen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" archiv/* --clobber
+
+      - name: Website anstoßen
+        env:
+          WEBSITE_DISPATCH_TOKEN: ${{ secrets.WEBSITE_DISPATCH_TOKEN }}
+          VERSION: ${{ steps.bau.outputs.version }}
+        run: sh tools/release_archiv.sh anstossen release "$VERSION"

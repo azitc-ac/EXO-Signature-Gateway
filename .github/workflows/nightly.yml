@@ -56,3 +56,58 @@ jobs:
           if [ "$alt" = "$neu" ]; then echo "nightly steht schon auf $neu"; exit 0; fi
           git push origin "$neu:refs/heads/nightly"
           echo "nightly: ${alt:-neu} -> $neu"
+
+      # ── Download-Spiegel, Kanal Nightly ──
+      # Release `nightly-archiv`: NICHT `nightly` — so heißt der Zweig, und
+      # `git fetch origin nightly` (stand-auschecken.sh) nähme bei gleichem Namen
+      # das Tag. Immer prerelease, damit releases/latest (update_core.py) ihn
+      # nie an Stabil-Installationen liefert. Geprüft: tests/test_release_archiv.py.
+      - name: Archiv bauen
+        id: archiv
+        if: steps.wahl.outputs.sha != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.wahl.outputs.sha }}
+        run: |
+          alt=$(git ls-remote origin refs/tags/nightly-archiv | cut -f1)
+          if [ "$alt" = "$SHA" ] && gh release view nightly-archiv --json assets -q '.assets[].name' | grep -qx SHA256SUMS.sig; then
+            echo "nightly-archiv steht schon auf $SHA"; exit 0
+          fi
+          version=$(sh tools/release_archiv.sh bauen "$SHA" archiv)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Archiv signieren und prüfen
+        if: steps.archiv.outputs.version != ''
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          sh tools/release_archiv.sh signieren archiv
+          sh tools/release_archiv.sh pruefen archiv tools/release-schluessel.pem
+
+      - name: Archiv hochladen
+        if: steps.archiv.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.wahl.outputs.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          if git ls-remote --exit-code origin refs/tags/nightly-archiv >/dev/null; then
+            gh api -X PATCH "repos/$REPO/git/refs/tags/nightly-archiv" -f sha="$SHA" -F force=true >/dev/null
+          else
+            gh api -X POST "repos/$REPO/git/refs" -f ref=refs/tags/nightly-archiv -f sha="$SHA" >/dev/null
+          fi
+          gh release view nightly-archiv >/dev/null 2>&1 || gh release create nightly-archiv \
+            --prerelease --latest=false --title "Nightly" \
+            --notes "Täglicher Entwicklungsstand (Kanal Nightly), wird jede Nacht ersetzt."
+          gh release edit nightly-archiv --prerelease --latest=false
+          for a in $(gh release view nightly-archiv --json assets -q '.assets[].name'); do
+            [ -f "archiv/$a" ] || gh release delete-asset nightly-archiv "$a" --yes
+          done
+          gh release upload nightly-archiv archiv/* --clobber
+
+      - name: Website anstoßen
+        if: steps.archiv.outputs.version != ''
+        env:
+          WEBSITE_DISPATCH_TOKEN: ${{ secrets.WEBSITE_DISPATCH_TOKEN }}
+          VERSION: ${{ steps.archiv.outputs.version }}
+        run: sh tools/release_archiv.sh anstossen nightly "$VERSION"
