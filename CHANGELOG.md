@@ -7,9 +7,10 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ## v1.15.13 — 2026-12-03 — S/MIME: Sperrgrund für EC präzisiert
 
-Der Hinweis an den gesperrten EC-Schlüsseln nennt jetzt den tatsächlichen
-Grund: Das Verhalten von Outlook mit EC-Zertifikaten ist noch nicht geprüft,
-und einige Zertifizierungsstellen geben EC nur zum Signieren aus.
+Der Hinweis an den gesperrten EC-Schlüsseln (*Einstellungen → S/MIME →
+Zertifikat bestellen → Schlüssel für neue Zertifikate*) nennt jetzt den
+tatsächlichen Grund: Das Verhalten von Outlook mit EC-Zertifikaten ist noch
+nicht geprüft, und einige Zertifizierungsstellen geben EC nur zum Signieren aus.
 
 **Zu tun:** nichts.
 
