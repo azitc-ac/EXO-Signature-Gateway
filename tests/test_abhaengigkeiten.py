@@ -1,18 +1,11 @@
 """`requirements.txt` und `requirements.lock` dürfen nicht auseinanderlaufen.
 
-ANLASS (09.08.2026)
-`requirements.txt` pinnt die 11 direkt benutzten Pakete exakt. Alles, was nur
-als deren Abhängigkeit mitkam, blieb frei — und wanderte. Bei identischer
-Datei liefen vier verschiedene Starlette-Fassungen:
-
-    Entwicklungsrechner   0.41.3
-    Raspi-Container       1.3.1
-    Azure-VM (produktiv)  1.4.0
-    CI / frische venv     1.6.0
-
-Ab 1.4 hängt `include_router()` einen Stellvertreter ein, statt die Routen
-nach `app.routes` zu kopieren. Die Routen-Momentaufnahme wurde dadurch blind;
-die CI meldete acht verlorene Adressen, während lokal alles grün war.
+`requirements.txt` pinnt die direkt benutzten Pakete exakt. Was nur als
+deren Abhängigkeit mitkommt, bliebe ohne Lock-Datei frei und wanderte: Bei
+identischer `requirements.txt` können verschiedene Installationen verschiedene
+Starlette-Fassungen bekommen. Ab Starlette 1.4 hängt `include_router()` einen
+Stellvertreter ein, statt die Routen nach `app.routes` zu kopieren — eine
+Routen-Momentaufnahme würde dadurch je nach Umgebung blind.
 
 DIE GEFAHR, DIE HIER GEPRÜFT WIRD
 ---------------------------------
@@ -105,12 +98,11 @@ def test_die_wanderer_sind_festgeschrieben(paket):
 
 # ── Das Abbild selbst ────────────────────────────────────────────────────────
 #
-# ANLASS (10.08.2026): Die Frage des Betreibers — bekommt ein Kunde, der
-# demnächst frisch installiert, exakt den geprüften Stand? Für die
-# Python-Pakete ja, für den Rest nein. Drei Bestandteile wanderten weiter:
-# das Basisabbild, die Debian-Pakete und ExchangeOnlineManagement.
+# Eine frische Installation soll exakt den geprüften Stand bekommen — nicht
+# nur bei den Python-Paketen, sondern auch beim Basisabbild, den
+# Debian-Paketen und ExchangeOnlineManagement.
 #
-# Das letzte war der Brocken: `Install-Module` ohne Fassungsangabe holt, was
+# Das letzte wiegt am schwersten: `Install-Module` ohne Fassungsangabe holt, was
 # der Katalog gerade anbietet — und dieses Modul steuert Verteilerlisten und
 # Transportregeln.
 

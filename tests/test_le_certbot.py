@@ -64,7 +64,7 @@ def _managed():
 
 def test_ausstellen_und_erneuern_nutzen_dieselben_verzeichnisse(env, monkeypatch):
     """Anti-Drift-Wache: beide Wege geben certbot dieselben --config/-work/-logs-
-    dirs UNTER DATA_DIR. Der ursprüngliche Bug war, dass der Renew sie wegließ."""
+    dirs UNTER DATA_DIR — auch der Renew."""
     calls = []
     monkeypatch.setattr(le_certbot.subprocess, "run",
                         lambda cmd, **kw: calls.append(list(cmd)) or _FakeProc(1))
@@ -144,9 +144,9 @@ def test_erneuern_meldet_fehler_bei_rc_ungleich_null(env, monkeypatch):
 
 
 def test_certbot_nur_ueber_le_certbot():
-    """Ausstellen/Erneuern hat EINEN Weg. Bis v1.12.75 rief /api/letsencrypt
-    certbot selbst auf (ohne --cert-name) und kopierte aus live/<Domäne> —
-    neben der Linie `gateway` scheiterte das mit „No such file or directory“."""
+    """Ausstellen/Erneuern hat EINEN Weg. Ein eigener certbot-Aufruf (ohne
+    --cert-name, Kopie aus live/<Domäne>) scheitert neben der Linie `gateway`
+    mit „No such file or directory“."""
     app_dir = Path(__file__).resolve().parent.parent / "app"
     fremd = [p.relative_to(app_dir).as_posix() for p in app_dir.rglob("*.py")
              if p.name != "le_certbot.py" and '"certbot"' in p.read_text(encoding="utf-8")]

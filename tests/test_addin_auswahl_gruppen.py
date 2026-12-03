@@ -1,8 +1,8 @@
 """Add-in-Auswahl je Gruppe (v1.11.29).
 
-Wunsch aus einem Kundentermin (11.11.2026): drei Firmen mit eigenem
-Markenauftritt; je Gruppe sollen im Knopf-Add-in nur die passenden Vorlagen
-wählbar sein. Bisher gab es die Freigabe nur je Postfach oder global.
+Mehrere Firmen mit eigenem Markenauftritt in einem Tenant: Je Gruppe sollen im
+Knopf-Add-in nur die passenden Vorlagen wählbar sein — nicht nur je Postfach
+oder global.
 
 Regeln: Gruppen-Regel `applies_to: "addin"` mit Namensliste oder "*". Mehrere
 passende Gruppen → Vereinigung. Keine passende → globale Freigabe. Die

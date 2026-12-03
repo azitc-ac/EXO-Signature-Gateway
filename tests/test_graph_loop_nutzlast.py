@@ -5,10 +5,9 @@ Stellen). Fehlt `X-Sig-Applied` in der sendMail-Nutzlast, routet die
 FromMemberOf-Regel die Mail endlos zurück ans Gateway (Schleife, siehe
 CLAUDE.md „LOOP-GEFAHR“).
 
-Bis v1.12.19 prüften das nur Textsuchen (test_loop_header, test_loop_kennung):
-Sie fanden die ZUWEISUNG `internet_headers = [...]`, nicht, ob die Liste in
-die Nutzlast kommt. Alle Tests, die den Weg benutzten, ersetzten
-`send_via_graph` per monkeypatch. Hier läuft die Funktion echt durch, nur der
+Textsuchen (test_loop_header, test_loop_kennung) finden nur die ZUWEISUNG
+`internet_headers = [...]`, nicht, ob die Liste in die Nutzlast kommt, und
+andere Tests ersetzen `send_via_graph` per monkeypatch. Hier läuft die Funktion echt durch, nur der
 HTTP-Aufruf ist abgefangen.
 """
 import sys

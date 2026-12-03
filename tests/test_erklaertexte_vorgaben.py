@@ -1,16 +1,9 @@
 """Was ein Erklärtext über die Vorgabe sagt, muss die Vorgabe auch sein.
 
-ANLASS (2026-08-24)
--------------------
-Stufe 4 des Konsistenz-Verfahrens: Ein Satz kann in kanonischen Begriffen
-formuliert und trotzdem falsch sein. `begriffecheck.py` prüft Wörter, nicht
-Aussagen — es fand einen erfundenen Modusnamen im Einrichtungsassistenten,
-hätte aber „Vorgabe 25" auch dann durchgelassen, wenn die Vorgabe längst 587
-wäre.
-
-(Der erfundene Name steht hier bewusst nicht wörtlich: Sonst müsste diese Datei
-in die Ausnahmeliste des Begriffsprüfers, und jede weitere Ausnahme verwässert
-ihn. Ein Beispiel lässt sich auch beschreiben, statt es zu zitieren.)
+Ein Satz kann in kanonischen Begriffen formuliert und trotzdem falsch sein.
+`begriffecheck.py` prüft Wörter, nicht Aussagen — es findet einen erfundenen
+Modusnamen, ließe aber „Vorgabe 25" auch dann durch, wenn die Vorgabe längst
+587 wäre.
 
 Semantik lässt sich nicht allgemein prüfen. **Eine Klasse von Zusagen aber
 schon:** Sätze, die einen Vorgabewert nennen. Sie sind zahlreich (neun in der
@@ -46,9 +39,8 @@ VORLAGEN = WURZEL / "app" / "webui" / "templates"
 # Auch die Dokumentation macht solche Zusagen — und sie veraltet schneller,
 # weil sie seltener angefasst wird als die Oberfläche.
 #
-# ANLASS (24.08.2026): Beide READMEs führten `graph` als Vorgabe
-# („### `graph` — Standard / Azure"), während `REINJECT_MODE` seit jeher `smtp`
-# ist. Die Prüfung der Oberfläche hätte das nie gefunden.
+# Beispiel: Eine README, die `graph` als Vorgabe von `REINJECT_MODE` nennt,
+# obwohl sie `smtp` ist — die Prüfung der Oberfläche fände das nicht.
 DOKUMENTE = WURZEL
 
 # (Vorlage, Einstellung, Textstelle die dort stehen MUSS, erwartete Vorgabe)

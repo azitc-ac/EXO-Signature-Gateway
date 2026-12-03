@@ -1,8 +1,8 @@
 """Schnelles Wechseln zwischen Vorlagen darf keine Signaturen stapeln.
 
-ANLASS (06.08.2026)
-Beim wiederholten Umschalten zwischen Vorlagen im Add-in legten sich Signaturen
-übereinander — der Hintergrund stand doppelt und ging nicht mehr weg.
+Ohne Absicherung legen sich beim wiederholten Umschalten zwischen Vorlagen im
+Add-in Signaturen übereinander — der Hintergrund steht doppelt und geht nicht
+mehr weg.
 
 ZWEI WETTLÄUFE
 1. Mehrere Abrufe gleichzeitig: Ihre Antworten treffen in beliebiger Reihenfolge

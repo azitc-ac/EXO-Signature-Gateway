@@ -154,7 +154,7 @@ def test_api_nicht_betreutes_von_bleibt_bei_der_person(api):
 
 # ── Eigenes Postfach unter anderer Adresse (UPN ≠ Hauptadresse) ───────────────
 # Die Anmeldung nennt den UPN (Kurzform), Outlook als Von-Adresse die
-# Hauptadresse. Bis v1.12.39 hielt der Textvergleich die Person für die
+# Hauptadresse. Ein reiner Textvergleich hielte die Person für die
 # Bearbeiterin ihres eigenen Postfachs.
 
 @pytest.fixture

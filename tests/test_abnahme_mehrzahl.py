@@ -1,5 +1,5 @@
 """Befunde der Abnahme/Aufgaben nennen echte Einzahl/Mehrzahl — nicht
-„6 Postfach/Postfächer“ oder „Vorlage(n)“ (Klicktest 20.11.2026, Sammelpunkt)."""
+„6 Postfach/Postfächer“ oder „Vorlage(n)“ (auch im Sammelpunkt)."""
 import re
 import sys
 from pathlib import Path

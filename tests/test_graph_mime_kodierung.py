@@ -1,21 +1,13 @@
 """Der MIME-Weg in ein Postfach schreibt base64 — nicht roh.
 
-ANLASS (24.08.2026)
--------------------
-`deliver_to_mailbox_mime()` schickte die MIME-Bytes roh, weil Docstring und
-CLAUDE.md übereinstimmend behaupteten, dieser Endpunkt wolle sie roh (»NOT
-base64-encoded (which is what sendMail requires)«). Exchange antwortete jedes
-Mal:
+Roh geschickte MIME-Bytes beantwortet Exchange mit
 
     HTTP 400 — ErrorMimeContentInvalidBase64String: Invalid base64 string
     for MIME content.
 
-Auf der Produktions-VM 11 von 11 Versuchen am 20./21.08.2026, kein einziger
-Erfolg im Protokollzeitraum ab dem 24.07. Jede dieser Nachrichten fiel danach
-auf `deliver_to_mailbox()` zurück — den JSON-Nachbau, der in Outlook Classic
-weiss dargestellt wird und den dieser Weg gerade vermeiden soll. Der Fehler war
-also nicht folgenlos, sondern hat still das Gegenteil dessen bewirkt, wofür die
-Funktion da ist.
+Die Nachricht fällt dann still auf `deliver_to_mailbox()` zurück — den
+JSON-Nachbau, den dieser Weg gerade vermeiden soll. Der Fehler bewirkt also
+unbemerkt das Gegenteil dessen, wofür die Funktion da ist.
 
 Primärquelle (Graph v1.0, »Create message«): "provide the MIME content with the
 applicable Internet message headers … all encoded in base64 format in the
@@ -23,13 +15,11 @@ request body".
 
 Eine Asymmetrie zu `sendMail` gibt es nicht — der schickt ebenfalls
 `Content-Type: text/plain` und ebenfalls base64. Der Unterschied besteht
-zwischen MIME und JSON, nicht zwischen den Endpunkten. (Beim Aufräumen war
-zuerst »der Unterschied liegt im Content-Type« notiert; auch das war falsch und
-fiel erst beim Nachsehen in `send_via_graph_mime` auf.)
+zwischen MIME und JSON, nicht zwischen den Endpunkten (und nicht im
+Content-Type).
 
-Warum kein Test das gemeldet hat: Alle vorhandenen prüfen, was das Gateway aus
-einer Nachricht MACHT. Ob das Ergebnis für die Gegenstelle richtig verpackt ist,
-sieht man nur an ihrer Antwort — und die kam im Betrieb, nicht im Testlauf.
+Andere Tests prüfen, was das Gateway aus einer Nachricht MACHT. Ob das Ergebnis
+für die Gegenstelle richtig verpackt ist, prüft erst dieser.
 """
 import base64
 import sys
@@ -105,8 +95,8 @@ def test_content_type_bleibt_text_plain(mitgeschnitten):
 
     `text/plain` unterscheidet die MIME- von der JSON-Variante desselben
     Endpunkts; `application/json` mit einem MIME-Rumpf ergibt
-    `UnableToDeserializePostBody` — der Fehler, aus dem seinerzeit die falsche
-    Lehre »dann eben roh« gezogen wurde.
+    `UnableToDeserializePostBody`. Dieser Fehler belegt NICHT, dass roh
+    richtig wäre.
     """
     graph_reinject.deliver_to_mailbox_mime(
         "partner@example.org", ["empfaenger@firma.de"], MIME)

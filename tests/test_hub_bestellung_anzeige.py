@@ -1,8 +1,8 @@
 """S/MIME-Seite: Eine bestätigte Bestellung bietet keinen Bestätigungslink mehr an.
 
-Am 09.11.2026 hatte das Gateway eine Certum-Testbestellung schon bestätigt
-(HTTP 202); die Seite zeigte weiter „Wartet auf Bestätigung durch den
-Postfachinhaber“ mit Link, und der Klick endete bei Certum mit „The order is
+Hat das Gateway eine Bestellung schon bestätigt (HTTP 202), darf die Seite
+nicht weiter „Wartet auf Bestätigung durch den Postfachinhaber“ mit Link
+zeigen — der Klick endete bei der Zertifizierungsstelle mit „The order is
 being processed or has been canceled“. Gespielt wird `_hubOrderText()` in Node.
 """
 from __future__ import annotations

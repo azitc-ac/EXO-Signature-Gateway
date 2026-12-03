@@ -338,8 +338,8 @@ def test_kein_zugriff_ueber_ews_eigene_meldung(weiche, monkeypatch):
 
 
 def test_kalender_hybrid_ueber_ews_exo_ueber_graph(weiche, monkeypatch):
-    """Die Weiche gilt auch für den Kalender: Hybrid-Nutzer über EWS (seit
-    v1.12.61, vorher gesperrt), EXO-Postfächer unverändert über Graph."""
+    """Die Weiche gilt auch für den Kalender: Hybrid-Nutzer über EWS,
+    EXO-Postfächer unverändert über Graph."""
     werte, _ = weiche
     werte.update(KONFIG, OOO_CALENDAR_READ=True)
     ews = []

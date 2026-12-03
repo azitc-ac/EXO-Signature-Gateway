@@ -1,21 +1,19 @@
 """Die Bestätigung der E-Mail-Adresse läuft ohne offenen Browser.
 
-ANLASS (21.08.2026): Eine Zertifizierungsstelle stellt erst aus, wenn jemand
-den Link in ihrer Bestätigungsmail angeklickt hat. Das Gateway kann das
-übernehmen — bis zu diesem Tag allerdings nur, während eine S/MIME-Seite im
-Browser offen war: Deren Fortschrittsabruf sah den Wartezustand und stiess die
-Bestätigung an.
+Eine Zertifizierungsstelle stellt erst aus, wenn jemand den Link in ihrer
+Bestätigungsmail angeklickt hat. Das Gateway übernimmt das — und zwar nicht nur,
+während eine S/MIME-Seite im Browser offen ist und deren Fortschrittsabruf den
+Wartezustand sieht.
 
-Für eine einzelne Bestellung, bei der jemand zusieht, genügt das. Für alles
+Für eine einzelne Bestellung, bei der jemand zusieht, genügte das. Für alles
 andere nicht:
 
   * Ein Sammellauf über hundert Postfächer wird nicht hundertfach angezeigt.
-  * Beim automatischen Bestellen hat niemand eine Seite offen — dort unterblieb
+  * Beim automatischen Bestellen hat niemand eine Seite offen — dort unterbliebe
     die Bestätigung IMMER.
 
-Die Zusage „läuft ohne Zutun" war damit an eine Bedingung geknüpft, die
-nirgends stand: dass der Betreiber den Browser offen lässt. Im Livelauf am
-20.08.2026 blieben drei von vier Bestellungen genau so liegen.
+Die Zusage „läuft ohne Zutun" darf nicht an die Bedingung geknüpft sein, dass
+der Betreiber den Browser offen lässt.
 """
 import json
 import sys
@@ -186,10 +184,9 @@ def test_zeitplaner_bestaetigt_vor_dem_abfragen(monkeypatch):
 
 
 # ── Bestätigung über die S/MIME-Seite: derselbe Weg ──────────────────────────
-# Bis v1.10.96 bestätigte die Seite über eine eigene Kopie, die `bestaetigt_am`
-# nicht setzte. Die Anzeige bot danach weiter „Wartet auf Bestätigung“ samt
-# Link an; ein zweiter Klick endete bei Certum mit „The order is being
-# processed or has been canceled“ (09.11.2026).
+# Eine eigene Kopie, die `bestaetigt_am` nicht setzt, ließe die Anzeige weiter
+# „Wartet auf Bestätigung“ samt Link anbieten; ein zweiter Klick endet bei der
+# CA mit „The order is being processed or has been canceled“.
 
 def test_seite_bestaetigt_ueber_denselben_weg(offen):
     import asyncio
@@ -224,8 +221,8 @@ def test_gleichzeitige_aufrufe_bestaetigen_nur_einmal(offen, monkeypatch):
     """Seite (Webserver-Schleife) und Hintergrundlauf (Scheduler-Thread mit
     eigener Schleife) zugleich: nur EIN POST bei der Zertifizierungsstelle.
 
-    09.11.2026: Beide lasen `bestaetigt_am` leer, beide POSTeten; der zweite
-    bekam HTTP 400, und die Oberfläche meldete „abgelehnt“.
+    Ohne Sperre lesen beide `bestaetigt_am` leer und POSTen beide; der zweite
+    bekommt HTTP 400, und die Oberfläche meldet „abgelehnt“.
     """
     import asyncio
     import threading

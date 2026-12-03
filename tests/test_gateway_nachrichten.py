@@ -1,7 +1,7 @@
 """Portal-Nachrichten als anpassbare Vorlagen — und die Art von Vorlagen ohne Baukasten.
 
 Die Benachrichtigung über eine verschlüsselte Nachricht, der Zugangscode und
-die Lesebestätigung standen bis v1.9.129 fest im Quelltext. Wer sie liest,
+die Lesebestätigung stehen nicht fest im Quelltext. Wer sie liest,
 kennt das Gateway nicht (Geschäftspartner bzw. Absender) — deshalb gehören sie
 in denselben Baukasten wie die Zertifikatsnachrichten an Postfachinhaber.
 """
@@ -206,9 +206,9 @@ def klient(verz, monkeypatch):
 
 
 def test_art_einer_quelltext_vorlage_laesst_sich_setzen(klient, verz):
-    """Der Befund der Produktions-VM: „Blog-Banner-Text" (von Hand, ohne
-    Baukasten) stand in der Signaturliste, und die Auswahl „Art" im Editor
-    wirkte nur beim Baukasten-Speichern — also nie."""
+    """Eine von Hand (ohne Baukasten) geschriebene Banner-Vorlage darf nicht in
+    der Signaturliste landen; die Auswahl „Art" im Editor muss auch ohne
+    Baukasten-Speichern wirken."""
     (verz / "Handbanner.html").write_text("<p>Banner</p>", encoding="utf-8")
     assert signature_engine.vorlagen_art("Handbanner") == "signatur"
 
@@ -258,7 +258,7 @@ BOESE = '<script>alert(1)</script>'
 ])
 def test_verwaltungsmails_maskieren_fremdtext(monkeypatch, aufruf):
     """Fehlertexte fremder Systeme, Zertifikats-Subjects, Anbieternamen und die
-    Browserkennung gingen bis v1.9.129 roh ins HTML — `_row` maskierte nichts."""
+    Browserkennung werden maskiert, bevor sie ins HTML gehen (`_row`)."""
     g = _abfangen(monkeypatch, NOTIFICATION_RECIPIENTS=["admin@x.de"])
     monkeypatch.setattr(notification, "_should_notify", lambda *_: True)
     aufruf()
@@ -387,7 +387,7 @@ def test_anleitungen_der_anbindungen_maskieren(monkeypatch):
 
 
 
-# ── Farben wie vor dem Umbau (v1.9.129) ──────────────────────────────────────
+# ── Farben der Benachrichtigungen ────────────────────────────────────────────
 
 def test_lesebestaetigung_gruen(monkeypatch):
     g = _abfangen(monkeypatch)

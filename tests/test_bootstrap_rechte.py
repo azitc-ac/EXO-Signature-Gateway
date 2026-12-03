@@ -1,9 +1,9 @@
 """Die Rechte der Administrator-Anmeldung stehen VOR dem Klick da.
 
 Microsofts Zustimmungsseite fragt vier weitreichende delegierte Rechte ab; der
-Assistent sagte vorher nur „Main-App und EXO-Konfiguration werden eingerichtet“
-(Klicktest Relay 03.12.2026, M13 — dieselbe Form im Gateway). Eine Quelle:
-`pkce.BOOTSTRAP_ZWECK`; Oberfläche und Doku müssen ihr folgen.
+Assistent darf vorher nicht nur „Main-App und EXO-Konfiguration werden
+eingerichtet“ sagen. Eine Quelle: `pkce.BOOTSTRAP_ZWECK`; Oberfläche und Doku
+müssen ihr folgen.
 """
 from __future__ import annotations
 

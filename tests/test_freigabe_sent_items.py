@@ -1,16 +1,11 @@
 """Freigabe aus dem Wartungsmodus räumt „Gesendete Elemente" auf.
 
-ANLASS (07.08.2026)
-Ausgehende Rechnungen standen doppelt und dreifach in den gesendeten Elementen.
-Die Kopfzeilen der drei Fassungen wiesen drei Erzeuger aus: das Original des
-Absenders (`X-Mailer: lxo`), eine Fassung per Graph `sendMail` und eine per
-SMTP aus dem Container. Der Prüfprotokoll-Eintrag erklärte den Rest — die Mail
-ging an zwei Empfänger, Exchange teilte sie in zwei Vorgänge, beide wurden im
-Wartungsmodus zurückgehalten und einzeln freigegeben.
-
 Der normale Weg plant nach jeder verarbeiteten Mail eine Aufräumung ein, die
-genau ein gesendetes Element übrig lässt. Die Freigabe rief nur
-`reinject.send()` und liess diesen Schritt aus.
+genau ein gesendetes Element übrig lässt. Die Freigabe muss das ebenso tun,
+nicht nur `reinject.send()` rufen — sonst steht eine Mail an zwei Empfänger,
+die Exchange in zwei Vorgänge teilt und die im Wartungsmodus einzeln
+freigegeben werden, mehrfach in den gesendeten Elementen (Original, Fassung per
+Graph `sendMail`, Fassung per SMTP).
 
 Die Gegenrichtung ist hier genauso wichtig: Bei einer VERSCHLÜSSELTEN Mail
 darf nicht aufgeräumt werden. Der Aufräumer behält die jüngste Fassung — das
@@ -130,8 +125,8 @@ def test_ohne_die_einstellung_passiert_nichts(freigabe, monkeypatch):
 
 
 def test_nur_text_mail_bleibt_nur_text(freigabe):
-    """Bis v1.12.16 nahm die Freigabe nur einen HTML-Teil — eine Nur-Text-Mail
-    bekam gar keine Nachbesserung in „Gesendete Elemente“."""
+    """Auch eine Nur-Text-Mail (ohne HTML-Teil) wird in „Gesendete Elemente“
+    nachgebessert."""
     c, geplant, bereit = freigabe
     roh = (b"From: erika@example.org\r\nTo: extern@example.com\r\nSubject: T\r\n"
            b"Message-ID: <txt@example.org>\r\nMIME-Version: 1.0\r\n"

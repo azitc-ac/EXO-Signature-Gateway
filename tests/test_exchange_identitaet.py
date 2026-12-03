@@ -68,7 +68,7 @@ def _x5t(der):
 
 
 def _metadaten(der=DER, x5t=None):
-    """Aufbau wie /autodiscover/metadata/json/1 einer Exchange SE (gemessen 18.11.2026)."""
+    """Aufbau wie /autodiscover/metadata/json/1 einer Exchange SE."""
     return {"id": "_test", "version": "1.0", "name": "Exchange", "realm": "firma.at",
             "serviceName": ei.EXCHANGE_PRINZIPAL, "issuer": ei.EXCHANGE_PRINZIPAL + "@firma.at",
             "allowedAudiences": [ei.EXCHANGE_PRINZIPAL + "@firma.at"],
@@ -371,7 +371,7 @@ def test_laufzeit_kennt_den_kopf(umgebung):
 
 def test_ablehnung_nennt_form_aber_nicht_den_wert():
     """Die Ablehnung zeigt die Form von msexchuid und die appctx-Schlüssel, nicht
-    die Kennung selbst (Diagnose der ersten Live-Probe, 18.11.2026)."""
+    die Kennung selbst — genug für die Diagnose, ohne den Wert preiszugeben."""
     from exchange_identitaet import Abgelehnt, postfach_zuordnen
     geheim = "3f2504e0-4f89-11d3-9a0c-0305e82c3301x"      # keine GUID-Form
     with pytest.raises(Abgelehnt) as fehler:
@@ -382,7 +382,7 @@ def test_ablehnung_nennt_form_aber_nicht_den_wert():
 
 
 def test_reine_guid_wie_exchange_se(umgebung):
-    """Gemessen 18.11.2026, Exchange SE 15.2.2562: msexchuid ist eine reine GUID
+    """Exchange SE (15.2.2562): msexchuid ist eine reine GUID
     ohne „@Server“ (Form 8-4-4-4-12). Sie muss zugeordnet werden."""
     assert _pruefen(_token(ctx={"msexchuid": G_HYBRID})) == HYBRID
     assert _pruefen(_token(ctx={"msexchuid": G_HYBRID.upper()})) == HYBRID

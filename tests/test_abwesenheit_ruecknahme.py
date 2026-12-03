@@ -1,8 +1,8 @@
 """Kalender-Automatik nimmt eine von ihr gesetzte Abwesenheit zurück (v1.11.33).
 
-Gemeldet am 11.11.2026 (VM): Abwesend-Termin angelegt → „Kalender jetzt lesen“
-setzte die Abwesenheit. Termin gelöscht → die Abwesenheit blieb. Die
-Automatik kannte nur das Einschalten (Status aus + Termin → geplant).
+Abwesend-Termin angelegt → „Kalender jetzt lesen“ setzt die Abwesenheit.
+Termin gelöscht → die Abwesenheit muss wieder gehen. Eine Automatik, die nur
+das Einschalten kennt (Status aus + Termin → geplant), ließe sie stehen.
 """
 import asyncio
 import sys

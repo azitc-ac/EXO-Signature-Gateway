@@ -1,12 +1,10 @@
 """Kein Modul darf im Testlauf auf das echte Datenverzeichnis zeigen.
 
-ANLASS (09.08.2026)
-Der Pfad `/app/data` stand als Literal an 30 Stellen in 18 Modulen. Jeder Test
-musste sein Modul einzeln umbiegen; wer eines vergass, schrieb während des
-Laufs dorthin, wo CLIENT_SECRET, MAILBOX_CONFIG und die S/MIME-Privatschlüssel
-liegen. Am 26.07.2026 ist das beinahe passiert.
+Steht der Pfad `/app/data` als Literal in vielen Modulen, muss jeder Test sein
+Modul einzeln umbiegen; wer eines vergisst, schreibt während des Laufs dorthin,
+wo CLIENT_SECRET, MAILBOX_CONFIG und die S/MIME-Privatschlüssel liegen.
 
-Seit `config.DATA_DIR` genügt eine Stelle — `tests/conftest.py` setzt die
+Mit `config.DATA_DIR` genügt eine Stelle — `tests/conftest.py` setzt die
 Umgebungsvariable, bevor das erste Anwendungsmodul importiert wird.
 
 Diese Prüfung hält das fest. Sie schlägt fehl, sobald jemand wieder ein

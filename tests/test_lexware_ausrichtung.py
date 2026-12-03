@@ -1,11 +1,9 @@
 """Lexware-Rechnungen müssen linksbündig hinausgehen.
 
-WARUM DIESE PRÜFUNG SPÄT KOMMT
-Der Fix gegen die Zentrierung existiert seit v1.6.4 (Juli 2026) — aber ohne
-Test. Als Lexware seine Vorlage änderte und die Zentrierung von
-`<div align=center>` auf `<table align="center">` wanderte, lief er wirkungslos
-mit: Die Rechnungen gingen weiter zentriert hinaus, während der Fix als
-erledigt galt. Aufgefallen ist es erst dem Nutzer, ein zweites Mal.
+WARUM JEDE VARIANTE
+Ändert Lexware seine Vorlage, wandert die Zentrierung (etwa von
+`<div align=center>` auf `<table align="center">`), und ein Fix für nur eine
+Form läuft wirkungslos mit: Die Rechnungen gehen weiter zentriert hinaus.
 
 Deshalb wird hier JEDE bekannte Variante geprüft — und zusätzlich, dass nach
 dem Fix keine Zentrierung übrigbleibt. Letzteres fängt auch eine Variante, an
@@ -41,8 +39,7 @@ def _sichtbar(html: str) -> str:
 
     Formatvorlagen zählen NICHT mit: Ihr Inhalt ist CSS, und genau der wird von
     den Korrekturen absichtlich verändert. Ohne diesen Ausschluss meldete die
-    Prüfung auf Inhaltsverlust jede gewollte Änderung als Schaden — sie war
-    zuerst genau so gebaut und schlug prompt an.
+    Prüfung auf Inhaltsverlust jede gewollte Änderung als Schaden.
     """
     ohne = re.sub(r"<(style|script)\b[^>]*>.*?</\1>", "", html,
                   flags=re.S | re.I)
@@ -225,8 +222,7 @@ def test_absolute_zeilenhoehen_bleiben():
     Absolute Angaben gehören zu Trennlinien und Abstandszellen; dort wäre eine
     Änderung ein Layoutfehler. Geprüft wird mit einem Wert ÜBER der Grenze —
     mit `12px` würde die Grenze schützen und der Test bewiese nichts über den
-    Ausdruck selbst. Genau so war er zuerst gebaut und blieb bei der
-    Gegenprobe stumm.
+    Ausdruck selbst.
     """
     for wert in ("150px", "200px", "12px", "1.5em"):
         roh = (f'<html><style>.mcnDivider{{line-height:{wert}}}</style>'

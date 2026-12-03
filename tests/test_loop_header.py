@@ -50,9 +50,9 @@ def test_exo_regelskripte_nehmen_loopheader_param():
 def test_durchleit_zweig_markiert_loop_header():
     """Der Durchleit-Zweig (Absender nicht in MAILBOX_CONFIG → „forwarding as-is")
     MUSS den Loop-Header setzen. Ohne Markierung routet eine Transportregel die
-    durchgeleitete Fremd-Post endlos zurück zum Gateway (live: eingehende Newsletter
-    an ein nicht-konfiguriertes Postfach → 26 Hops → „hop count exceeded").
-    Jeder Transport-Rückweg braucht X-Sig-Applied (CLAUDE.md, Loop-Gefahr)."""
+    durchgeleitete Fremd-Post endlos zurück zum Gateway (etwa eingehende Newsletter
+    an ein nicht-konfiguriertes Postfach → „hop count exceeded").
+    Jeder Transport-Rückweg braucht X-Sig-Applied."""
     import handler
     src = inspect.getsource(handler)
     i = src.index("ist im Gateway nicht aktiviert")

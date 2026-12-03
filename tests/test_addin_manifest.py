@@ -1,8 +1,8 @@
 """Add-in-Manifest: ein Add-in, zwei Einstiegspunkte (Verfassen/Lesen) mit
 GLEICHER Rubrik (Gateway-Name) und GLEICHEM Knopfnamen.
 
-Der Gateway-Name stand bis v1.9.114 unmaskiert im XML — ein Name mit „&" machte
-das Manifest ungültig, Outlook lehnte es beim Hochladen ab.
+Der Gateway-Name muss im XML maskiert stehen — ein Name mit „&" machte das
+Manifest sonst ungültig, Outlook lehnte es beim Hochladen ab.
 """
 from __future__ import annotations
 
@@ -107,8 +107,8 @@ def test_aenderung_ohne_gateway_update_zaehlt_die_vierte_stelle(monkeypatch):
 
 
 # ── Grund einer neuen Fassung (seit v1.12.161) ───────────────────────────────
-# Anlass: Nach einer Umbenennung las sich die Aufgabe „im Admin Center
-# aktualisieren“ tagelang wie die Folge eines späteren Updates.
+# Ohne Grund liest sich die Aufgabe „im Admin Center aktualisieren“ nach einer
+# Umbenennung wie die Folge eines späteren Updates.
 
 def test_umbenennen_kommt_an_und_nennt_den_grund(monkeypatch):
     """Ein neuer Name (Umfirmierung) muss in den Knöpfen ankommen — neue Fassung,
@@ -294,7 +294,7 @@ def test_addin_neues_symbol_gibt_neue_version(monkeypatch):
 
 def test_kennung_kommt_aus_der_aussenadresse_nicht_aus_der_anfrage(monkeypatch):
     """Abruf über eine andere Adresse (intern, localhost) darf keine andere
-    Kennung erzeugen — sonst „different product ID“ beim Hochladen (25.11.2026).
+    Kennung erzeugen — sonst „different product ID“ beim Hochladen.
     Die Adressen im Manifest bleiben die der Anfrage."""
     from webui.routen import addin_verfassen
     data = {"PUBLIC_HOSTNAME": "sig.firma.at"}

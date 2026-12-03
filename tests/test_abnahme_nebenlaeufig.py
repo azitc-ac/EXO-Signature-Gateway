@@ -1,9 +1,9 @@
 """Abnahme: Prüfpunkte nebeneinander, Weboberfläche bleibt ansprechbar (v1.12.128).
 
-Gemessen 20.11.2026 (Raspi): 41,5 s für 39 Punkte, davon 33 s in zwei Punkten,
-die je eine PowerShell-Sitzung zu Exchange aufbauen. Die Route rief bericht()
-direkt in einer async-Funktion — die ganze Oberfläche (auch Add-in, Self-Service)
-stand so lange still."""
+Ein Abnahmelauf dauert leicht eine halbe Minute und länger, vor allem wegen der
+Punkte, die je eine PowerShell-Sitzung zu Exchange aufbauen. Ruft die Route
+bericht() direkt in einer async-Funktion, steht die ganze Oberfläche (auch
+Add-in, Self-Service) so lange still."""
 import asyncio
 import sys
 import time

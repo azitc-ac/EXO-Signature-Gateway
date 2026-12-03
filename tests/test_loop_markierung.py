@@ -1,12 +1,11 @@
 """Jede Mail, die das Gateway an Exchange zurückgibt, trägt X-Sig-Applied.
 
-ANLASS (23.10.2026, gemessen auf einer Testanlage): Betreff mit „#nosig
-#nodigsig“. Das Gateway unterdrückte beides, entfernte die Trigger aus dem
-Betreff und gab die Mail OHNE Markierung zurück — gesetzt wurde sie nur beim
-Signieren. Die FromMemberOf-Regel schickte sie deshalb erneut zum Gateway; im
-zweiten Durchlauf fehlten die Trigger, und die Mail ging VOLL signiert hinaus.
-Dasselbe bei „#nosig“ mit abgeschaltetem S/MIME und beim Fallback nach einem
-Fehler.
+Auch ohne Signatur: Bei Betreff „#nosig #nodigsig“ unterdrückt das Gateway
+beides und entfernt die Trigger aus dem Betreff. Ginge die Mail OHNE
+Markierung zurück, schickte die FromMemberOf-Regel sie erneut zum Gateway; im
+zweiten Durchlauf fehlten die Trigger, und die Mail ginge VOLL signiert
+hinaus. Dasselbe bei „#nosig“ mit abgeschaltetem S/MIME und beim Fallback
+nach einem Fehler.
 
 Durch den echten `handle_DATA`, nur Graph, Zustellung und Vorlagen ersetzt.
 """
@@ -138,9 +137,8 @@ def test_fallback_ist_markiert(anlage, monkeypatch):
 
 
 def test_fremde_markierung_verhindert_die_bearbeitung_nicht(anlage):
-    """Bis v1.10.43 trug jede Gateway-Mail `X-Sig-Applied: 1` — Post eines
-    ANDEREN Gateways galt hier als schon bearbeitet und lief unbearbeitet durch
-    (gemessen 23.10.2026: kein Zertifikat übernommen)."""
+    """Mit einem festen Wert `X-Sig-Applied: 1` gälte Post eines ANDEREN
+    Gateways hier als schon bearbeitet und liefe unbearbeitet durch."""
     assert _eigene().startswith("1-")
     roh = b"X-Sig-Applied: 1\r\n" + _mail("Angebot")
     asyncio.run(handler.SignatureHandler().handle_DATA(None, _Sitzung(), _Umschlag(roh)))
@@ -154,12 +152,11 @@ def test_fremde_markierung_verhindert_die_bearbeitung_nicht(anlage):
 def test_durchgeleitete_fremdpost_ist_markiert(anlage):
     """Absender NICHT in MAILBOX_CONFIG → „forwarding as-is“. Auch diese Post
     geht zurück in den Exchange-Transport und braucht die eigene Markierung —
-    sonst routet eine Regel sie endlos zurück (live: eingehende Newsletter an
-    ein nicht konfiguriertes Postfach, 26 Hops, „hop count exceeded“).
+    sonst routet eine Regel sie endlos zurück („hop count exceeded“).
 
-    Bis v1.12.19 prüfte das nur eine Textsuche nach der unmarkierten
-    Schreibweise `reinject.send(sender, recipients, raw)` — jede andere
-    Schreibweise (Zwischenvariable, list(recipients)) wäre durchgekommen."""
+    Geprüft am echten Ablauf, nicht per Textsuche nach einer Schreibweise —
+    jede andere Schreibweise (Zwischenvariable, list(recipients)) käme dort
+    durch."""
     fremd = "newsletter@extern.de"
     umschlag = _Umschlag((f"From: {fremd}\r\nTo: {ABS}\r\nSubject: Neu\r\n"
                           "Message-ID: <n1@extern.de>\r\nMIME-Version: 1.0\r\n"

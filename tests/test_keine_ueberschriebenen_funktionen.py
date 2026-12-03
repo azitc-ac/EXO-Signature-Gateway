@@ -1,9 +1,8 @@
 """Keine Funktionsdeklaration, die dieselbe Seite danach per Zuweisung ersetzt.
 
-Anlass (2026-10-21): settings_connect.html deklarierte hubConnect() und
-certRequestInvoice() und ersetzte beide am Ende per `hubConnect = _gatedHubConnect`.
-Die ersten Fassungen waren damit unerreichbar, sahen aber aus wie der gültige
-Code — und nur die tote Fassung prüfte „Firma ist Pflicht“. EINE Fassung je Name.
+Wird eine deklarierte Funktion später per Zuweisung ersetzt (etwa
+`hubConnect = _gatedHubConnect`), ist die erste Fassung unerreichbar, sieht
+aber aus wie der gültige Code. EINE Fassung je Name.
 """
 from __future__ import annotations
 

@@ -1,11 +1,10 @@
 """Lexware wird am Kopf `X-Mailer: lxo` erkannt — nicht an der Vorlage.
 
-Anlass (26.11.2026): Lexware Office wechselte die Mail-Vorlage. Alle
-`_fix_lexware_*`-Korrekturen UND der Wächter `lexware_unbekannt` erkannten
-Lexware nur am Marker `id="templateBody"` der alten Vorlage. Mit der neuen
-liefen die Korrekturen nicht, und der Wächter schwieg — er hing an genau dem
-Merkmal, das sich geändert hatte. Zum dritten Mal derselbe Fehler (Juli,
-August, November): ein Vorlagenwechsel blieb unbemerkt.
+Lexware Office wechselt seine Mail-Vorlage gelegentlich. Hingen die
+`_fix_lexware_*`-Korrekturen UND der Wächter `lexware_unbekannt` am Marker
+einer Vorlage (`id="templateBody"`), liefen nach einem Wechsel die Korrekturen
+nicht, und der Wächter schwiege — er hinge an genau dem Merkmal, das sich
+geändert hat.
 
 Invarianten:
 
@@ -99,7 +98,7 @@ def test_erkennung_am_kopf(wert, erwartet):
 
 def test_tagesbericht_nennt_bezugsgroesse():
     """Die Zeile im Bericht steht mit „von N“ — ohne Bezugsgröße ist eine
-    Zahl nicht zu deuten (CLAUDE.md, Verifikationspflicht 8)."""
+    Zahl nicht zu deuten."""
     import stats
     text = (Path(mp.__file__).parent / "notification.py").read_text(encoding="utf-8")
     assert "lexware_belege" in text and "lexware_unbekannt" in text

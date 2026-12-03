@@ -8,7 +8,7 @@ Interne Signatur (Vorlagen-Slot „intern“):
   kehrt das um);
 - eine interne Signatur des Add-ins geht NIE nach außen: Gateway ersetzt sie.
 
-Im Auftrag von (gemessen 12.11.2026, DEV-Tenant): Umschlag = Person, From =
+Im Auftrag von: Umschlag = Person, From =
 geteiltes Postfach, Sender = Person → Signatur und S/MIME des geteilten
 Postfachs, die Person als {{ bearbeiter }}; S/MIME nur mit DESSEN Zertifikat.
 """
@@ -137,8 +137,8 @@ def test_intern_ohne_schalter_wie_bisher_unveraendert(anlage):
 
 
 def test_intern_ohne_signatur_nennt_den_grund_im_protokoll(anlage, caplog):
-    """Klicktest 03.12.2026: Im Protokoll stand nur „re-inject OK“ — ob und
-    warum keine Signatur kam, war nicht zu sehen (die Zeile lief auf DEBUG)."""
+    """Das Protokoll nennt auf INFO, warum keine Signatur kam — „re-inject OK“
+    allein sagt das nicht."""
     import logging
     with caplog.at_level(logging.INFO, logger="handler"):
         _lauf(MAX, [INTERN])
@@ -246,8 +246,8 @@ def test_ohne_sender_kopf_kein_auftrag(anlage):
 # ── TNEF (winmail.dat): Prüfungen sehen das entpackte HTML ─────────────────────
 
 def test_tnef_antwort_wird_als_kette_erkannt(anlage, monkeypatch):
-    """Antwort per Graph /reply kommt als winmail.dat. Bis v1.11.57 entpackte
-    erst inject(); die Kettenprüfung sah kein HTML → volle Signatur doppelt."""
+    """Antwort per Graph /reply kommt als winmail.dat. Entpackte erst inject(),
+    sähe die Kettenprüfung kein HTML → volle Signatur doppelt."""
     import mail_processor
     zitat = ('<div id="divRplyFwdMsg"><b>Von:</b> Erika</div>'
              + _sig("Sig", MAX, MAX) + _sig("Min", MAX, MAX))
@@ -276,10 +276,10 @@ def test_tnef_antwort_wird_als_kette_erkannt(anlage, monkeypatch):
 
 
 # ── Geteiltes Postfach: Signatur der Person im Entwurf (v1.12.1) ───────────────
-# Gemessen 13.11.2026 (DEV-Tenant): Das Add-in setzte beim Öffnen die Signatur
-# der Person; den Wechsel der Von-Adresse bekam es nicht mit (Manifest ohne
-# OnMessageFromChanged). Das Gateway erkannte „im Auftrag von“, übersprang aber,
-# weil schon eine Signatur im Entwurf stand — beim Empfänger die der Person.
+# Das Add-in setzt beim Öffnen die Signatur der Person; den Wechsel der
+# Von-Adresse bekommt es nicht mit (Manifest ohne OnMessageFromChanged). Das
+# Gateway erkennt „im Auftrag von“ und darf dann nicht überspringen, nur weil
+# schon eine Signatur im Entwurf steht — sonst käme die der Person an.
 
 @pytest.fixture
 def zaehler(monkeypatch):

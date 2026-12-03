@@ -1,8 +1,8 @@
-"""#enc an eigene Postfächer (Entscheidung 21.11.2026, v1.12.153).
+"""#enc an eigene Postfächer.
 
-Die Eingangsregel entschlüsselt nur Post von außen. Verschlüsselte das Gateway
-an ein internes Postfach, dessen Schlüssel nur hier liegt, konnte der Empfänger
-die Mail nirgends öffnen (Release-Gate „Gate 1“). Jetzt:
+Die Eingangsregel entschlüsselt nur Post von außen. Verschlüsselt das Gateway
+an ein internes Postfach, dessen Schlüssel nur hier liegt, kann der Empfänger
+die Mail nirgends öffnen. Deshalb:
 * ENC_INTERN_NORMAL ab Werk AN (rein interne #enc: signiert, unverschlüsselt);
 * ein eigenes Postfach zählt beim Verschlüsseln als „ohne Zertifikat“ (Portal),
   auch wenn sein Zertifikat im Empfängerbestand liegt — auch bei gemischten

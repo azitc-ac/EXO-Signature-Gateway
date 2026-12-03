@@ -1,9 +1,8 @@
 """Abrufe in der Oberfläche laufen über getJSON/postJSON/sendJSON/sendeFormular.
 
-Bis 2026-10-21 bauten rund 150 Stellen ihren Abruf von Hand
-(`await (await fetch(u)).json()`). Bei einer Antwort ohne JSON — etwa einer
-502-Seite des Proxys oder einem Neustart — wirft `json()`, und je nach
-Umgebung blieb die Anzeige still leer oder ein Knopf hing. Die Helfer aus
+Ein Abruf von Hand (`await (await fetch(u)).json()`) wirft bei einer Antwort
+ohne JSON — etwa einer 502-Seite des Proxys oder einem Neustart —, und je nach
+Umgebung bleibt die Anzeige still leer oder ein Knopf hängt. Die Helfer aus
 common.js werfen nie und liefern immer `{ok, …}`; `errText(d)` holt die
 Meldung. Rohes `fetch` bleibt nur, wo ein Helfer nicht passt — mit Grund.
 """
@@ -141,8 +140,8 @@ def test_gescheiterter_abruf_ist_markiert(helfer, fall):
 
 
 def test_anmeldeseite_ist_fuer_getjson_kein_erfolg(helfer):
-    """Eine HTML-Seite mit 200 (etwa nach Weiterleitung zur Anmeldung) war bis
-    2026-10-21 ein leerer Erfolg {ok:true}."""
+    """Eine HTML-Seite mit 200 (etwa nach Weiterleitung zur Anmeldung) ist kein
+    leerer Erfolg {ok:true}, sondern ein gescheiterter Abruf."""
     assert helfer["anmeldeseite"]["get"]["abrufFehler"] is True
 
 

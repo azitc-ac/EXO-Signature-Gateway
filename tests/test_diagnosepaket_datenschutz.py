@@ -1,9 +1,9 @@
-"""Diagnosepaket: was die AVV zusagt, muss das Paket halten (v1.11.47).
+"""Diagnosepaket: was die AVV zusagt, muss das Paket halten.
 
-Bis v1.11.46 maskierte das Paket Geheimnisse über ein eigenes Suchmuster statt
-über settings_store.SECRET_KEYS — HUB_API_KEY, LICENSE_KEY, RELAY_TARGET_PW,
-APP_POOL (Liste) u. a. gingen im Klartext mit. Das Mailprotokoll hieß „letzte 7
-Tage“, war aber die neuesten 1000 Einträge ohne Datumsgrenze.
+Geheimnisse werden über settings_store.SECRET_KEYS maskiert, nicht über ein
+eigenes Suchmuster — das ließe Schlüssel wie HUB_API_KEY, LICENSE_KEY,
+RELAY_TARGET_PW oder APP_POOL (Liste) im Klartext durch. Das Mailprotokoll
+„letzte 7 Tage“ hat eine echte Datumsgrenze, nicht nur eine Höchstzahl Einträge.
 
 Der stärkste Test baut das ECHTE Paket mit erfundenen Geheimnissen und sucht
 jedes davon im gesamten ZIP — gleich, unter welchem Schlüssel oder in welcher

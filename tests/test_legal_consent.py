@@ -265,10 +265,10 @@ def test_kein_eigenes_band_mehr():
 
 
 # ── 3. Zahlwege ──────────────────────────────────────────────────────────────
-# Anlass (28.07.2026): Aufladen war moeglich, obwohl `hub-terms` in Fassung 2.2
-# vorlag und nur 2.1 bestaetigt war. Der Lizenzkauf hatte sein Gate ueber
-# `_HUB_AKTIONEN`, die drei Zahlwege daneben gar keines. Die Registry
-# `_ZAHLWEG_KONTEXT` erzwingt jetzt fuer JEDEN eine Entscheidung; diese Tests
+# Jeder Zahlweg braucht ein Zustimmungs-Gate, nicht nur der Lizenzkauf
+# (`_HUB_AKTIONEN`) — sonst waere Aufladen ohne Bestaetigung der aktuellen
+# `hub-terms`-Fassung moeglich. Die Registry `_ZAHLWEG_KONTEXT` erzwingt
+# fuer JEDEN eine Entscheidung; diese Tests
 # halten fest, dass sie vollstaendig bleibt und die Endpunkte sie auch abrufen.
 
 def test_zahlungskontext_ist_deklariert():
@@ -292,9 +292,8 @@ def test_jeder_kontext_verweist_auf_bekannte_dokumente():
 def _app_quelltext() -> str:
     """Die GESAMTE Oberfläche, nicht nur `app.py`.
 
-    Die Hub-Endpunkte lagen bis v1.7.189 in `app.py` und liegen jetzt in
-    `routen/hub.py`. Eine Prüfung, die weiter nur `app.py` läse, fände sie
-    nicht mehr — und meldete „Endpunkt nicht gefunden" statt „Endpunkt ohne
+    Die Hub-Endpunkte liegen in `routen/hub.py`. Eine Prüfung, die nur
+    `app.py` läse, fände sie nicht — und meldete „Endpunkt nicht gefunden" statt „Endpunkt ohne
     Gate". Siehe `tests/hilfen.py`.
     """
     return webui_quelltext()
@@ -324,8 +323,8 @@ def test_registry_hat_keine_toten_eintraege():
 
 
 def test_geldbewegende_endpunkte_haben_ein_gate():
-    """Die drei Wege, die am 28.07.2026 offen waren. Wer eines der Gates
-    wieder herausnimmt, faellt hier auf."""
+    """Die drei geldbewegenden Wege. Wer eines der Gates herausnimmt,
+    faellt hier auf."""
     quelltext = _app_quelltext()
     for pfad, zahlweg in (("/api/hub/billing/topup", "topup"),
                           ("/api/hub/billing/auto/setup", "auto_setup"),

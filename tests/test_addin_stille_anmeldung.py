@@ -1,8 +1,8 @@
 """Stille Anmeldung im Aufgabenbereich des Knopf-Add-ins (/self, seit v1.12.95).
 
-Der Aufgabenbereich meldete sich nur über das Office-Anmeldefenster an; still
-ging es allein im Teams-/Outlook-Tab (NAA). Jetzt gilt in beiden derselbe
-Baustein (static/addin_anmeldung.js, auch im Verfassen-Add-in):
+Aufgabenbereich und Teams-/Outlook-Tab melden sich über denselben Baustein
+still an (static/addin_anmeldung.js, auch im Verfassen-Add-in), nicht nur über
+das Office-Anmeldefenster:
 
   NAA → Exchange-Identitätstoken (nur Konten auf Exchange lokal) → Fenster.
 
@@ -62,8 +62,8 @@ def _naa(html: str) -> dict:
 
 @pytest.mark.parametrize("pfad", ["/self", "/self?host=teams"])
 def test_self_liefert_naa_auch_ohne_tab_kennzeichen(seite, pfad):
-    """Bis v1.12.94 bekam nur der Tab die Angaben — der Aufgabenbereich (dieselbe
-    Adresse ohne ?host=teams) konnte gar nicht still anmelden."""
+    """Auch der Aufgabenbereich (dieselbe Adresse ohne ?host=teams) bekommt die
+    Angaben, nicht nur der Tab — sonst könnte er nicht still anmelden."""
     naa = _naa(seite(pfad))
     assert naa["clientId"] == "CID" and naa["scope"] == "api://CID/access_as_user"
     assert naa["sitzung"] == av.TAB_SITZUNG_API
@@ -392,8 +392,8 @@ def test_baustein_eine_sitzung_je_instanz_ohne_office_host():
 
 
 # ── Verfassen-Aufgabenbereich /addin/compose (seit v1.12.97) ───────────────────
-# Derselbe Knopf-Add-in, zweiter Aufgabenbereich: bis v1.12.96 nur das
-# Anmeldefenster. Jetzt dieselben Angaben, derselbe Baustein, derselbe Tausch.
+# Derselbe Knopf-Add-in, zweiter Aufgabenbereich: dieselben Angaben, derselbe
+# Baustein, derselbe Tausch wie /self.
 
 def test_compose_liefert_dieselben_naa_angaben_wie_self(seite):
     naa = _naa(seite(addin.KNOPF_FORM_PFAD))

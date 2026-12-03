@@ -1,8 +1,7 @@
 """Wiederherstellung einzelner Elemente.
 
-ANLASS (08.08.2026)
-Die Wiederherstellung ersetzte immer ALLES. Wer eine einzelne versehentlich
-überschriebene Vorlage zurückholen wollte, nahm dabei die gesamte
+Ohne Auswahl ersetzt eine Wiederherstellung ALLES. Wer eine einzelne
+versehentlich überschriebene Vorlage zurückholen will, nähme dabei die gesamte
 Konfiguration des Sicherungszeitpunkts mit — Postfach-Zuordnungen,
 Betriebsmodus, Schlüssel.
 

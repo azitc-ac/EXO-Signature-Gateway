@@ -1,10 +1,9 @@
 """Add-in: Beide Endpunkte (/api/addin/templates und /api/addin/signature) teilen
 EINE wirksame Sicht (_addin_cfg).
 
-Bis v1.9.112 wendete nur /templates die Richtlinie an. /signature las das rohe
-Postfach-Feld: Folgte das Postfach der Richtlinie, bot das Add-in „alle Vorlagen"
-an, der Abruf wies die gewählte aber ab und fiel auf das (oft leere) Feld zurück.
-Seit v1.12.99 ohne `use_policy` (policies.addin_auswahl).
+Läse /signature das rohe Postfach-Feld statt der wirksamen Sicht, böte das
+Add-in Vorlagen an, die der Abruf dann abweist und auf das (oft leere) Feld
+zurückfällt. Die Auswahl kommt aus policies.addin_auswahl (ohne `use_policy`).
 """
 from __future__ import annotations
 

@@ -1,5 +1,5 @@
-"""CSP-Verstöße werden gesammelt (v1.11.7) — Grundlage, um die Richtlinie
-später durchzusetzen. Ohne `report-uri` kam vorher nie ein Bericht an."""
+"""CSP-Verstöße werden gesammelt — Grundlage, um die Richtlinie später
+durchzusetzen. Ohne `report-uri` kommt nie ein Bericht an."""
 import json
 
 import pytest

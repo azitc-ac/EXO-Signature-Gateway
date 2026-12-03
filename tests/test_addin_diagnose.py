@@ -1,9 +1,9 @@
 """Add-in: zu große Signaturen und Fehler aus Outlook im Gateway-Protokoll.
 
-Anlass (12.11.2026): Eine Vorlage mit eingebettetem Bild überschritt die Grenze
-von Office.Body.setSignatureAsync (30.000 Zeichen, MS Learn). Outlook Classic
-meldete nur „Sys.ArgumentOutOfRangeException … Parameter name: data“, das
-Gateway-Protokoll zeigte nichts. Geprüft wird:
+Eine Vorlage mit eingebettetem Bild überschreitet leicht die Grenze von
+Office.Body.setSignatureAsync (30.000 Zeichen, MS Learn). Outlook Classic
+meldet dann nur „Sys.ArgumentOutOfRangeException … Parameter name: data“;
+ohne Meldeweg sähe das Gateway-Protokoll nichts. Geprüft wird:
 
 1. die Grenze selbst (Office zählt UTF-16-Einheiten, nicht Codepunkte),
 2. Verfassen-Ereignis: über der Grenze nichts einfügen, Grund melden und protokollieren,
@@ -151,9 +151,9 @@ def test_editor_warnt_bei_zu_grosser_vorlage(monkeypatch):
 
 
 def test_editor_zaehlt_bilder_nicht_mit_wie_das_addin(monkeypatch):
-    """Kunden-Rückmeldung 20.11.2026: Die Warnung im Editor blieb, obwohl Outlook
-    die Signatur seit v1.12.136 einfügte — der Editor zählte die Bilder noch mit.
-    Jetzt dieselbe Rechnung wie das Add-in (addin.signatur_fuer_outlook)."""
+    """Der Editor zählt die Bilder nicht mit, sonst warnte er, obwohl Outlook
+    die Signatur einfügt — dieselbe Rechnung wie das Add-in
+    (addin.signatur_fuer_outlook)."""
     import base64
     from webui.routen import vorlagen
     gross = base64.b64encode(b"\x00" * 120_000).decode()        # 160.000 Zeichen
@@ -237,8 +237,8 @@ def test_laufzeit_kennt_die_meldeadresse(umgebung):
 
 
 # ── Self-Sitzung: dasselbe Postfach unter UPN und Hauptadresse ─────────────────
-# Gemessen 12.11.2026: Anmeldung (UPN) als Kurzform, Outlook nannte die
-# Hauptadresse mit Vor- und Nachname → 403 „nur das eigene Postfach“.
+# Die Anmeldung (UPN) kann eine Kurzform sein, während Outlook die Hauptadresse
+# mit Vor- und Nachname nennt — das darf kein 403 „nur das eigene Postfach“ geben.
 
 _MB = {
     "guid-1": {"primary": "max.beispiel@firma.at",
@@ -319,9 +319,9 @@ class _ReqInline(_Req):
 
 
 def test_ereignis_mit_inline_bildern_bleibt_unter_der_grenze(umgebung, monkeypatch):
-    """Kunden-Rückmeldung 20.11.2026: Logos mussten bis zur Unkenntlichkeit
-    verkleinert werden, damit die Signatur unter 30.000 Zeichen blieb. Mit
-    inline=1 gehen Bilder getrennt (signatur_bilder.py), gezählt wird das HTML."""
+    """Logos sollen nicht bis zur Unkenntlichkeit verkleinert werden müssen,
+    damit die Signatur unter 30.000 Zeichen bleibt. Mit inline=1 gehen Bilder
+    getrennt (signatur_bilder.py), gezählt wird das HTML."""
     import base64
     import os
 

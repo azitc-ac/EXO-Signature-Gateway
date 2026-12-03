@@ -1,17 +1,17 @@
 """Jede Seite hat ein Favicon — nicht nur die, an die man gerade denkt.
 
-ANLASS (2026-10-11): Das Gateway hatte gar keins; der Browser zeigte das
-Standardsymbol, /favicon.ico lieferte 404. Neben base.html gibt es fünf
+Ohne Favicon zeigt der Browser das Standardsymbol, /favicon.ico liefert 404.
+Neben base.html gibt es fünf
 eigenständige Seiten mit eigenem <head> (Add-in, Self-Service, Portal,
 S/MIME-Selbstbedienung, Einrichtung) — genau dort fehlt so etwas als Erstes.
 Deshalb prüft der Test ALLE Vorlagen mit eigenem <head>, nicht eine Liste.
 
-Quelle ist static/favicon.svg — seit v1.9.180 das EINE Zeichen des Gateways
-(Entwurf C: Umschlag, Signaturschwung, Siegel, Schloss). favicon.ico,
+Quelle ist static/favicon.svg — das EINE Zeichen des Gateways
+(Umschlag, Signaturschwung, Siegel, Schloss). favicon.ico,
 apple-touch-icon.png und die Add-in-/Teams-Symbole (static/symbol/) rendert
 `tools/symbole_rendern.py` daraus. Wer das SVG ändert, rendert neu — der
 Prüfsummen-Test unten schlägt sonst an. Einzige Ausnahme: login-logo.svg, das
-grosse Bild der Anmeldeseite, ist seit v1.9.185 Entwurf D.
+grosse Bild der Anmeldeseite, hat ein eigenes Motiv.
 """
 import re
 import struct
@@ -164,7 +164,7 @@ def _png_pixel(daten: bytes) -> tuple[int, int, int, list[bytes]]:
 def test_maskable_symbol_bleibt_in_der_sicheren_zone_und_fuellt_sie():
     """web.dev „maskable icon“: Alles Wichtige im Kreis mit Radius 40 % der
     Breite. Gemessen am Bild: kein nicht-weißes Pixel außerhalb — und das
-    Motiv nutzt den Kreis auch (Klicktest 15.11.: bei 22 % Rand wirkte es klein)."""
+    Motiv nutzt den Kreis auch (bei 22 % Rand wirkt es zu klein)."""
     breite, hoehe, bpp, zeilen = _png_pixel((STATIC / "symbol" / "maskable-512.png").read_bytes())
     assert (breite, hoehe) == (512, 512)
     mitte, radius, weitester = 255.5, 0.4 * 512, 0.0

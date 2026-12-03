@@ -52,8 +52,8 @@ def test_zeitraum_unbefristet_leer():
 
 def test_zeitraum_eintaegig_wird_geglaettet(utc):
     """Start und Ende am selben Tag → „am X", und weil der Tag nicht ganz
-    gemeint ist, mit Uhrzeit (Testlauf 11.10.2026: sonst las, wer um 21:00
-    schrieb, „am 30.09. abwesend", obwohl die Abwesenheit um 20:00 endete)."""
+    gemeint ist, mit Uhrzeit (sonst liest, wer um 21:00 schreibt, „am 30.09.
+    abwesend", obwohl die Abwesenheit um 20:00 endete)."""
     s = {"status": "scheduled",
          "scheduledStartDateTime": {"dateTime": "2026-09-30T11:30:00.0000000", "timeZone": "UTC"},
          "scheduledEndDateTime": {"dateTime": "2026-09-30T20:00:00.0000000", "timeZone": "UTC"}}
@@ -904,10 +904,10 @@ def test_aktive_postfaecher_email_und_guid(monkeypatch):
 
 
 # ── Signatur/Banner unter der Abwesenheit: EIN Ort für alle Schreibwege ──────
-# Bis v1.9.139 berechnete nur der Poll den Anhang; Self-Service (/self) und
-# Admin-Dashboard setzten den Text ohne Signatur (Outlook-Testlauf T20b,
-# 11.10.2026). Der Poll fand ihn danach abweichend und schrieb ihn neu — jedes
-# Neuschreiben setzt Exchanges „einmal je Absender" zurück.
+# Poll, Self-Service (/self) und Admin-Dashboard berechnen den Anhang über
+# denselben Weg. Setzte ein Weg den Text ohne Signatur, fände der Poll ihn
+# abweichend und schriebe ihn neu — jedes Neuschreiben setzt Exchanges
+# „einmal je Absender" zurück.
 
 def _anhang_umgebung(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "TEMPLATE_DIR", str(tmp_path))
@@ -970,10 +970,10 @@ def test_nur_die_vorschau_schaltet_den_anhang_ab():
         assert inspect.signature(fn).parameters["mit_anhang"].default is True, fn
 
 
-# ── Zeitraum mit Uhrzeit (Testlauf 11.10.2026, /self-Befund 3) ───────────────
+# ── Zeitraum mit Uhrzeit ─────────────────────────────────────────────────────
 
 @pytest.mark.parametrize("ein, de, en", [
-    # T20b: halber Tag — vorher „am 11.10.2026", Uhrzeit fehlte
+    # Halber Tag: nicht nur „am 11.10.2026", sondern mit Uhrzeit
     (("2026-10-11T01:30", "2026-10-11T12:00"),
      "am 11.10.2026 von 01:30 bis 12:00 Uhr", "on 11.10.2026 from 01:30 to 12:00"),
     (("2026-10-11T13:00", "2026-10-11T23:59:59"),
@@ -1038,8 +1038,8 @@ def test_jeder_schreibende_aufrufer_gibt_period_mit():
     assert {(f, n) for f, n, _ in ohne} == {("vorlagen.py", "render_oof")}, ohne
 
 
-# ── Ganztägige Termine und die oben genannte Abwesenheit (17.10.2026) ──────────
-# Gemeldeter Text: „Ich bin vom 19.10.2026 bis 21.10.2026 abwesend … Weitere
+# ── Ganztägige Termine und die oben genannte Abwesenheit ──────────────────────
+# Zu vermeiden: „Ich bin vom 19.10.2026 bis 21.10.2026 abwesend … Weitere
 # geplante Abwesenheiten: vom 19.10.2026, 02:00 Uhr bis 22.10.2026, 02:00 Uhr."
 # Zwei Fehler: dieselbe Abwesenheit zweimal, und ein ganztägiger Termin mit 02:00.
 
@@ -1124,7 +1124,7 @@ def _lokal_ev(tag_ab, tag_bis_exklusiv):
 
 
 @pytest.mark.parametrize("oben, erwartet", [
-    ((2, 4), [16]),          # gemeldeter Fall: Text oben nennt genau diesen Termin
+    ((2, 4), [16]),          # Text oben nennt genau diesen Termin
     ((3, 3), [16]),          # Überschneidung reicht
     (None, [2, 16]),         # unbefristet: oben steht kein Zeitraum
     ((5, 6), [2, 16]),       # Folgetag: eine andere Abwesenheit

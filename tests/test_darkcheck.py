@@ -1,28 +1,20 @@
 """Der Dunkelmodus-Prüfer muss die Fälle sehen, für die er gebaut ist.
 
-ANLASS (2026-08-25)
--------------------
-`tools/darkcheck.py` meldete an diesem Tag 0 Lücken — und übersah dabei einen
-Kasten in `setup.html`, der nach erfolgreicher Einrichtung per
-`el.style.background = '#dcfce7'` hellgrün gefärbt wurde und im Dunkelmodus
-aufleuchtete. Genau dafür gibt es die Prüfung.
+Ein Kasten, der per `el.style.background = '#dcfce7'` hellgrün gefärbt wird,
+leuchtet im Dunkelmodus auf — genau dafür gibt es die Prüfung. Drei Fallen, an
+denen ein Prüfer 0 Lücken meldet und doch etwas übersieht:
 
-Der Grund war eine Kette aus drei kleinen Annahmen:
-
-1. `_JS_STYLE` fing die Zuweisung, `_DECL` suchte im Wert aber ein
+1. `_JS_STYLE` fängt die Zuweisung, `_DECL` sucht im Wert aber ein
    `eigenschaft:#hex`. Bei `el.style.background = '#hex'` steht die
    Eigenschaft LINKS vom Gleichheitszeichen — im Wert also nichts, was das
-   Muster trifft. Die Schleife lief leer durch.
-2. `border-top:1px solid #e2e8f0` traf `_DECL` ebenfalls nicht: zwischen `:`
-   und dem Hex steht noch `1px solid`.
-3. Die Ausnahmeliste galt je DATEI. Der Eintrag für `mailboxes.html` war für
-   das Fair-Use-Badge gedacht und nahm zwei Funktionen weiter einen hellen
-   Trennstrich gleich mit heraus.
+   Muster trifft. Die Schleife liefe leer durch.
+2. `border-top:1px solid #e2e8f0` trifft ein einfaches `_DECL` ebenfalls nicht:
+   zwischen `:` und dem Hex steht noch `1px solid`.
+3. Eine Ausnahme je DATEI (statt je Stelle) nimmt mehr heraus als gemeint —
+   etwa einen hellen Trennstrich zwei Funktionen weiter.
 
-⚠️ Die Lehre steht in CLAUDE.md und wiederholte sich hier: Ein grüner Lauf
-beweist nichts, solange nicht geprüft ist, dass der Prüfer bei zurückgebautem
-Fehler ROT wird. Die erste Fassung der Schärfung liess zwei von drei Mutationen
-durch — bemerkt wurde das erst durch die Gegenprobe, nicht durch den Lauf.
+⚠️ Ein grüner Lauf beweist nichts, solange nicht geprüft ist, dass der Prüfer
+bei zurückgebautem Fehler ROT wird; die Fälle unten sind deshalb Mutationen.
 
 Der letzte Test prüft die GEGENRICHTUNG: Ein Werkzeug, das auch Richtiges
 anmahnt, wird weggedrückt.
@@ -65,11 +57,10 @@ FAELLE = [
      "statusEl.style.background = '#dcfce7';", True),
     # ⚠️ Der Rahmen steht hier NEBEN einer Textfarbe, und das ist der Punkt.
     #
-    # Die erste Fassung dieses Falls setzte den Rahmen allein — und blieb grün,
-    # als die Gegenprobe die Kurzschreibweise aus `_DECL` entfernte: Findet
-    # `_DECL` gar nichts, greift der Rückfall auf den nackten Hex und stuft die
-    # Zuweisung über `cssText` ohnehin als Fläche ein. Der Fall lief also am zu
-    # prüfenden Muster vorbei.
+    # Stünde der Rahmen allein, bliebe der Fall grün, auch wenn die
+    # Kurzschreibweise aus `_DECL` fehlt: Findet `_DECL` gar nichts, greift der
+    # Rückfall auf den nackten Hex und stuft die Zuweisung über `cssText`
+    # ohnehin als Fläche ein. Der Fall liefe also am zu prüfenden Muster vorbei.
     #
     # Steht dagegen eine Textfarbe daneben, hat `_DECL` einen Treffer, der
     # Rückfall entfällt — und der Rahmen wird nur gesehen, wenn das Muster das

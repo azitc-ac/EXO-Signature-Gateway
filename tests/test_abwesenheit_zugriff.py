@@ -1,10 +1,10 @@
 """Kein Zugriff auf die Abwesenheit: Ursache und Dauer statt geratener Meldung (v1.11.32).
 
-ANLASS (11.11.2026): Nach dem Aktivieren eines Shared Mailbox meldete die
-Übersicht, MailboxSettings.ReadWrite sei nicht per Admin-Consent erteilt. Graph
-sagte aber `[RAOP] : Blocked by tenant configured AppOnly AccessPolicy settings`
-— das Postfach war korrekt in der Scope-Gruppe, Microsoft hält die Freigabe nur
-bis zu 2 Stunden zwischengespeichert. Erst danach ist es ein Problem (Band).
+Graph antwortet nach dem Aktivieren eines Postfachs zunächst mit
+`[RAOP] : Blocked by tenant configured AppOnly AccessPolicy settings`, obwohl
+das Postfach korrekt in der Scope-Gruppe steht: Microsoft hält die Freigabe bis
+zu 2 Stunden zwischengespeichert. Das ist kein fehlender Admin-Consent für
+MailboxSettings.ReadWrite; ein Problem (Band) ist es erst nach dieser Frist.
 """
 import asyncio
 import json

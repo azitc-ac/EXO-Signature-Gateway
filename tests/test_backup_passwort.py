@@ -1,8 +1,8 @@
-"""Backup mit optionalem Passwort (v1.11.2).
+"""Backup mit optionalem Passwort.
 
-Das ZIP enthält alle Geheimnisse des Gateways im Klartext. Am 08.11.2026 war
-ein Pflicht-Passwort bewusst verworfen worden (vergessenes Passwort = wertlose
-Sicherung); jetzt ist es ein Angebot. Geprüft:
+Das ZIP enthält alle Geheimnisse des Gateways im Klartext. Ein Pflicht-Passwort
+ist bewusst verworfen (vergessenes Passwort = wertlose Sicherung); das Passwort
+ist ein Angebot. Geprüft:
 1. mit Passwort ist die Datei kein ZIP und ohne Passwort nicht lesbar,
 2. falsches Passwort und veränderter Kopf scheitern laut, nicht still,
 3. ohne Passwort bleibt alles wie bisher (auch alte Backups),

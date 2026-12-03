@@ -1,10 +1,7 @@
 """Die Abnahme sagt, was sie weiss — und was nicht.
 
-ANLASS (2026-08-25)
--------------------
-Etappe 0 des halbautomatischen VM-Aufbaus: Bevor etwas automatisiert wird, muss
-feststehen, WANN eine Installation fertig ist. Sonst automatisiert man ins Blaue
-und weiss am Ende nicht, ob das Ergebnis taugt.
+Die Abnahme legt fest, WANN eine Installation fertig ist. Ohne diese
+Definition liesse sich ein automatischer Aufbau nicht bewerten.
 
 ⚠️ Der wichtigste Test hier ist `test_gescheiterte_pruefung_gilt_nicht_als_ok`.
 Eine Abnahme, die im Zweifel „grün" meldet, ist schlimmer als keine: Sie
@@ -174,8 +171,8 @@ def test_exchange_meldet_fehlende_berechtigung(rollen):
 
 
 def test_exchange_soll_kommt_aus_der_antragsliste(rollen):
-    """Bis v1.12.42 prüfte der Punkt einen festen Auszug: Jede andere fehlende
-    Rolle (Abwesenheit, Kalender …) blieb unbemerkt — JEDE benötigte zählt."""
+    """Der Punkt prüft nicht einen festen Auszug, sondern JEDE benötigte Rolle
+    aus der Antragsliste (Abwesenheit, Kalender …)."""
     for fehlend in _soll_rollen("Graph"):
         rollen["graph"] = [r for r in _soll_rollen("Graph") if r != fehlend]
         p = abnahme._exchange()

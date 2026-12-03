@@ -515,7 +515,7 @@ def test_taskpane_knopf_prueft_nur_text_vor_dem_schreiben():
 
 def test_postfach_nur_mit_smime_bekommt_keine_signatur(umgebung, rendern):
     """Haken „Signatur“ aus, nur S/MIME: auch das Verfassen-Add-in setzt nichts
-    (policies.ohne_signatur, Entscheidung 19.11.2026)."""
+    (policies.ohne_signatur)."""
     umgebung["MAILBOX_CONFIG"] = {"erika@example.com": {"smime": True, "template": "default"}}
     code, body, _k = _abruf("Bearer " + _token())
     assert code == 200 and body == {"html": ""} and rendern == []
@@ -537,9 +537,8 @@ _ANTWORT_BILD = ("{html: '<p>SIG</p><img src=\"cid:gwsig-ab.png\">', vorlage: 'L
 
 
 def test_handler_haengt_bilder_inline_an_bevor_er_die_signatur_setzt():
-    """Kunden-Rückmeldung 20.11.2026: Logos mussten bis zur Unkenntlichkeit
-    verkleinert werden — Outlook nimmt in setSignatureAsync höchstens 30.000
-    Zeichen. MS-Weg: Bild als Inline-Anhang, HTML verweist per cid."""
+    """Logos sollen nicht bis zur Unkenntlichkeit verkleinert werden müssen —
+    Outlook nimmt in setSignatureAsync höchstens 30.000 Zeichen. MS-Weg: Bild als Inline-Anhang, HTML verweist per cid."""
     p = _handler_lauf(_MIT_ANHANG, plattform="PC", antwort=_ANTWORT_BILD)
     assert "&inline=1" in p["url"]
     assert p["anhaenge"] == [{"name": "gwsig-ab.png", "inline": True, "b": "QUJD"}]

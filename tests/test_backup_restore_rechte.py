@@ -1,16 +1,14 @@
 """Wiederherstellung darf Rechte nie lockern.
 
-ANLASS (07.08.2026)
-Beim Wiederherstellungspfad war die Schleife über `data/` bereits auf
-`secure_io.write_secret_bytes()` umgestellt worden — mit ausdrücklichem
-Kommentar, dass sonst Privatschlüssel mit 644 zurückkämen. `settings.json`
-wird aber NACHGELAGERT geschrieben (sie ist der Konsistenz-Anker und soll
-zuletzt entstehen), und dieser eine Aufruf blieb bei `write_bytes()`.
+Die Schleife über `data/` schreibt über `secure_io.write_secret_bytes()`,
+sonst kämen Privatschlüssel mit 644 zurück. `settings.json` wird aber
+NACHGELAGERT geschrieben (sie ist der Konsistenz-Anker und soll zuletzt
+entstehen) und braucht denselben Weg.
 
-Warum es nie auffiel: `write_bytes()` übernimmt die Rechte einer BESTEHENDEN
-Datei. Auf einem eingerichteten Gateway lag settings.json bereits mit 600 da,
-also blieb es dabei. Nur wenn die Datei fehlt — der Wiederherstellungsfall auf
-einem frischen System, also der einzige, auf den es ankommt — entsteht sie mit
+Warum ein Fehler hier unsichtbar bliebe: `write_bytes()` übernimmt die Rechte
+einer BESTEHENDEN Datei. Auf einem eingerichteten Gateway liegt settings.json
+bereits mit 600 da. Nur wenn die Datei fehlt — der Wiederherstellungsfall auf
+einem frischen System, also der einzige, auf den es ankommt — entstünde sie mit
 umask-Rechten.
 
 settings.json enthält CLIENT_SECRET.

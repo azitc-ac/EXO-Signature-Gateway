@@ -1,10 +1,10 @@
 """Exchange Online an Adresse und/oder Client-Zertifikat erkennen (v1.11.24).
 
-ANLASS (11.11.2026): Ein Kunden-Gateway hinter einer Firewall mit Source-NAT
-sah Exchange Online als 10.99.0.1 und wies jede Mail ab. Exchange Online legt
-beim Einliefern ein Client-Zertifikat auf mail.protection.outlook.com vor —
-dasselbe, das ein Exchange vor Ort im Hybrid-Empfang prüft (belegt am selben Tag,
-Serial 0B3937694B175E269928529C54B662D0).
+Hinter einer Firewall mit Source-NAT sieht das Gateway Exchange Online unter
+einer internen Adresse (etwa 10.99.0.1) und würde jede Mail abweisen. Exchange
+Online legt beim Einliefern ein Client-Zertifikat auf
+mail.protection.outlook.com vor — dasselbe, das ein Exchange vor Ort im
+Hybrid-Empfang prüft.
 
 Geprüft:
 * am ECHTEN Listener mit STARTTLS: wann das Zertifikat angefordert wird und was
@@ -294,7 +294,7 @@ def test_nur_adresse_wie_bisher(aufbau):
 
 def test_wurzel_des_exo_clientzertifikats_liegt_bei():
     """Die Wurzel fehlt in certifi; ohne die mitgelieferte Datei scheiterte die
-    Prüfung des echten EXO-Zertifikats (Raspi, 11.11.2026)."""
+    Prüfung des echten EXO-Zertifikats."""
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes
     cert = x509.load_pem_x509_certificate(

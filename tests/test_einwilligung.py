@@ -1,9 +1,8 @@
 """Einwilligung: Das Gateway liest ein Postfach und handelt im Namen seines
 Inhabers nur mit Rechtsgrund (einwilligung.py).
 
-Bis v1.10.34 las und antwortete der CASTLE-Weg immer — der Haken
-„automatische Bestätigung“ wurde dort nie geprüft und nannte den Umfang nicht.
-Diese Tests halten die Kernsperren fest: vor der Bestellung, vor jedem Lesen,
+Das gilt für jeden Bezugsweg, auch CASTLE: Ohne Einwilligung wird weder
+gelesen noch geantwortet. Diese Tests halten die Kernsperren fest: vor der Bestellung, vor jedem Lesen,
 vor jeder Antwort im Namen des Inhabers.
 """
 from __future__ import annotations
@@ -223,7 +222,7 @@ def test_verlaengerung_fragt_statt_still_zu_scheitern(ablage, monkeypatch):
 
 
 def test_automatik_willigt_nur_mit_bewusster_einwilligung_ein(monkeypatch):
-    """Bis v1.10.34 gab die Automatik beim Aktivieren auto_confirm=True fest mit."""
+    """Die Automatik beim Aktivieren setzt auto_confirm nicht von sich aus."""
     import sammelbestellung
     import settings_store
     from webui.routen import mailboxes
@@ -258,8 +257,7 @@ def _hub_backend(monkeypatch, bestellt):
 
 
 def test_hub_bestellt_ohne_einwilligung_nicht(ablage, monkeypatch):
-    """Bis v1.10.39 bestellte der Hub-Weg ohne Einwilligung, und der Inhaber
-    klickte den Link der CA selbst."""
+    """Auch der Hub-Weg bestellt erst mit Einwilligung."""
     import acme_state
     from ca_backends import hub_provider
     bestellt = []
@@ -292,9 +290,9 @@ def test_ankuendigung_verlangt_keinen_klick_mehr():
 
 
 def test_sammelbestellung_beschreibt_den_weg_ohne_haken_richtig():
-    """Seit v1.10.40 fragt auch der Hub-Weg den Inhaber per Mail, bevor bestellt
-    wird. Hinweis und Rückfrage der Sammelbestellung sagten bis v1.10.99 noch,
-    bei Hub-Anbietern klicke der Inhaber den Link der Zertifizierungsstelle."""
+    """Auch der Hub-Weg fragt den Inhaber per Mail, bevor bestellt wird.
+    Hinweis und Rückfrage der Sammelbestellung dürfen nicht behaupten, bei
+    Hub-Anbietern klicke der Inhaber den Link der Zertifizierungsstelle."""
     from pathlib import Path
     seite = (Path(__file__).parent.parent / "app/webui/templates/smime.html").read_text("utf-8")
     assert "Link der Zertifizierungsstelle selbst" not in seite

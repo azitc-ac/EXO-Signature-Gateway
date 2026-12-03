@@ -33,15 +33,14 @@ import crl_check
 
 # Bezugszeitpunkt für alle hier gebauten Zertifikate und Sperrlisten.
 #
-# ⚠️ Stand hier bis 23.08.2026 als festes Datum (16.08.2026 12:00). Die Sperrliste
-# aus `_sperrliste()` gilt sieben Tage — also bis zum 23.08. 12:00. Ab diesem
-# Zeitpunkt schlugen genau die zwei Tests fehl, die den Bezugszeitpunkt NICHT
-# selbst übergeben und deshalb gegen die echte Uhr prüfen (`vorwaermen`,
-# `encrypt_zaehlt_...`): „CRL ist bereits überfällig — nicht verwendet".
+# ⚠️ Kein festes Datum: Die Sperrliste aus `_sperrliste()` gilt sieben Tage. Die
+# Tests, die den Bezugszeitpunkt NICHT selbst übergeben und deshalb gegen die
+# echte Uhr prüfen (`vorwaermen`, `encrypt_zaehlt_...`), schlügen sieben Tage
+# nach einem festen Datum fehl: „CRL ist bereits überfällig — nicht verwendet".
 #
 # Ein festes Datum wirkt wie Reproduzierbarkeit, ist hier aber das Gegenteil:
-# Der Test bestand nur so lange, wie die selbstgebaute Sperrliste zufällig noch
-# in die Zukunft reichte. Wer einen bestimmten Zeitpunkt braucht, übergibt ihn
+# Der Test bestünde nur so lange, wie die selbstgebaute Sperrliste zufällig noch
+# in die Zukunft reicht. Wer einen bestimmten Zeitpunkt braucht, übergibt ihn
 # ausdrücklich (`jetzt=`, `naechste=`) — mehrere Tests tun das und prüfen damit
 # gezielt Ablauf und Vorlauf.
 # Mittag statt „jetzt": Der Widerrufszeitpunkt liegt zwei Tage davor und wird
@@ -172,7 +171,7 @@ def test_fremder_widerruf_trifft_nicht_das_eigene_zertifikat(tmp_path, ca, netz)
 # ── Die Entscheidung: Störung führt zum Portal ───────────────────────────────
 
 def test_nicht_erreichbare_sperrliste_verhindert_verschluesselung(tmp_path, ca, netz):
-    """Der Kern der Entscheidung vom 13.08.2026: im Zweifel Portal."""
+    """Der Kern der Entscheidung: im Zweifel Portal."""
     pfad, _ = _empfaenger(tmp_path, ca, "unerreichbar")
     netz["antwort"] = None          # Trustcenter schweigt
     ok, grund = crl_check.widerruf_geprueft(pfad, JETZT)
@@ -294,7 +293,7 @@ def test_encrypt_lehnt_widerrufenes_zertifikat_ab(tmp_path, ca, netz, monkeypatc
 
 
 def test_encrypt_lehnt_bei_unerreichbarer_sperrliste_ab(tmp_path, ca, netz, monkeypatch):
-    """Die Entscheidung vom 13.08.2026, am echten Weg geprüft."""
+    """Die Entscheidung „im Zweifel Portal“, am echten Weg geprüft."""
     import smime_encrypt
     pfad, _ = _empfaenger(tmp_path, ca, "unerreichbar-e2e")
     netz["antwort"] = None
@@ -380,8 +379,8 @@ def speicher_leeren():
 
 
 def test_zweiter_zugriff_kommt_ohne_dateizugriff_aus(tmp_path, ca, netz, monkeypatch):
-    """Die Datei erspart den Netzabruf, nicht das Auswerten — 127 ms bei der
-    grössten gemessenen Sperrliste, und zwar bei JEDER Nachricht."""
+    """Die Datei erspart den Netzabruf, nicht das Auswerten — das kostet bei
+    großen Sperrlisten über 100 ms, und zwar bei JEDER Nachricht."""
     pfad, _ = _empfaenger(tmp_path, ca, "speicher")
     netz["antwort"] = _als_der(_sperrliste(ca))
     crl_check.widerruf_geprueft(pfad, JETZT)
@@ -407,8 +406,8 @@ def test_speicher_gibt_ueberfaellige_liste_nicht_weiter(tmp_path, ca, netz):
 def test_speicher_waechst_nicht_unbegrenzt(tmp_path, ca, netz, monkeypatch):
     """⚠️ Begrenzt wird der PLATZ, nicht die Anzahl.
 
-    Die erste Fassung zählte sechs Einträge — in der Annahme, sie seien klein.
-    Gemessen am echten Verkehr: SwissSign liefert 24,3 MB, geparst rund 32 MB
+    Eine Höchstzahl von Einträgen setzt voraus, dass sie klein sind. Eine
+    SwissSign-Sperrliste hat aber über 24 MB, geparst rund 32 MB
     Arbeitsspeicher. Sechs davon wären fast 200 MB auf einem Kleinrechner.
     """
     netz["antwort"] = _als_der(_sperrliste(ca))
@@ -434,9 +433,9 @@ def test_eine_einzige_riesige_liste_bleibt_trotzdem(ca, monkeypatch):
 
 
 def test_groessengrenze_deckt_echte_sperrlisten_ab():
-    """SwissSign liefert 24,3 MB (gemessen im Produktivbetrieb, 16.08.2026).
-    Mit der ursprünglichen Grenze von 20 MB galten zwei Empfängerzertifikate
-    als nicht prüfbar — und an sie ging Portal statt Verschlüsselung."""
+    """Sperrlisten großer Trustcenter (SwissSign) überschreiten 24 MB. Eine
+    Grenze von 20 MB ließe solche Empfängerzertifikate als nicht prüfbar
+    gelten — und an sie ginge Portal statt Verschlüsselung."""
     assert crl_check.MAX_GROESSE >= 32 * 1024 * 1024
 
 
@@ -691,7 +690,7 @@ def test_neu_geladene_liste_wird_wieder_geprueft(tmp_path, ca, netz_mehrteilig):
 # ⚠️ Der an httpx übergebene Timeout begrenzt die Zeit ZWISCHEN zwei Paketen,
 # nicht die Gesamtdauer. Eine Gegenstelle, die stetig aber langsam liefert,
 # läuft damit nie in eine Grenze — und der Mailfluss wartet, solange es dauert.
-# Bei 24 MB (SwissSign, gemessen) sind das auf schmaler Leitung Minuten.
+# Bei 24 MB (SwissSign) sind das auf schmaler Leitung Minuten.
 
 class _LangsameAntwort:
     """Antwort, die ihre Daten tröpfchenweise liefert — wie eine schmale Leitung."""

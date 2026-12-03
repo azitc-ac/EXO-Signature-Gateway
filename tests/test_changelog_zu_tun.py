@@ -1,10 +1,8 @@
 """Jeder Changelog-Eintrag sagt dem Betreiber, was nach dem Update zu tun ist.
 
-ANLASS (18.10.2026): Das Verfassen-Add-in (v1.9.164) und die stille
-Tab-Anmeldung (v1.9.170) brauchten Einträge an der Anmelde-App in Entra. Sie
-wurden auf der VM von Hand angelegt, und der Changelog sagte bestehenden
-Installationen nicht, dass sie das ebenfalls tun müssen. Ein Betreiber erfuhr
-davon erst, wenn etwas nicht ging.
+Braucht eine Änderung einen Handgriff an einer bestehenden Installation (etwa
+Einträge an der Anmelde-App in Entra), muss der Changelog das sagen — sonst
+erfährt ein Betreiber davon erst, wenn etwas nicht geht.
 
 Die Passage ist deshalb Pflicht, auch wenn die Antwort „nichts“ lautet. Ein
 ausdrückliches „nichts“ ist eine geprüfte Aussage; eine fehlende Passage lässt

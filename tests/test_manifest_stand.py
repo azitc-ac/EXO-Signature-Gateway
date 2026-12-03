@@ -13,9 +13,9 @@ er fehl. Ist die Änderung gewollt:
 und im Changelog dieser Version ein „Zu tun“, das das Aktualisieren im Admin
 Center nennt (test_neue_fassung_hat_ein_zu_tun prüft das).
 
-Anlass (25.11.2026): Betreiber mussten „alle Nase lang“ bei Microsoft
-aktualisieren — einmal wegen eines neuen Namens, davor wegen Codeänderungen,
-denen niemand ansah, dass sie das Manifest berühren.
+Zweck: Betreiber sollen im Admin Center nur aktualisieren müssen, wenn sich das
+Manifest wirklich ändert — und es dann auch erfahren, auch bei Codeänderungen,
+denen man nicht ansieht, dass sie das Manifest berühren.
 """
 from __future__ import annotations
 

@@ -2,8 +2,8 @@
 
 Sicherheitsinvariante: Der Link führt zur Seite/zum Anker (`/advanced#neustart`),
 NICHT auf einen Aktions-Endpunkt. Ein GET-Link, der den Neustart direkt auslöst,
-würde von Mail-Safe-Links vorab „detoniert" (ungewollter Neustart) — dieselbe
-Lehre wie beim Zustimmungslink. Baut jemand den Link auf einen Aktions-Endpunkt
+würde von Mail-Safe-Links vorab „detoniert" (ungewollter Neustart) — wie beim
+Zustimmungslink. Baut jemand den Link auf einen Aktions-Endpunkt
 um, muss dieser Test fehlschlagen.
 """
 import notification

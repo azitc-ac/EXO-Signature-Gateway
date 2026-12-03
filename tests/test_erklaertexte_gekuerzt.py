@@ -1,11 +1,9 @@
 """Lange Erklärtexte werden auf allen Seiten gekürzt, nicht nur auf einer.
 
-Anlass: initHintClamps() wurde in v1.7.96 eingeführt, aber nur in
-settings_connect.html aufgerufen. Die übrigen sechzehn Vorlagen mit zusammen
-über hundert Erklärtexten blieben ungekürzt — auffindbar nur, indem man jede
-Seite ansieht und sich an die frühere Vereinbarung erinnert. Kein Prüfskript
-schlug an: Die Vorlagen sind syntaktisch einwandfrei, die Funktion existiert,
-sie wird nur nicht gerufen.
+Wird initHintClamps() nur auf einzelnen Seiten aufgerufen, bleiben die
+Erklärtexte aller anderen Vorlagen ungekürzt. Kein Prüfskript fängt das: Die
+Vorlagen sind syntaktisch einwandfrei, die Funktion existiert, sie wird nur
+nicht gerufen.
 
 Der Aufruf gehört deshalb in base.html. Diese Tests halten ihn dort fest.
 """
@@ -45,10 +43,10 @@ def test_kuerzung_entscheidet_nach_darstellung_nicht_nach_tag():
     """Inline dargestellte Hinweise bleiben aussen vor — aber die Entscheidung
     faellt an der Darstellung, nicht am Elementnamen.
 
-    ⚠️ Bis 2026-08-19 stand hier die Bedingung „kein span". Das war eine
-    Naeherung fuer „nichts Inlines" und lag daneben: Auf den Einstellungsseiten
-    sind Hinweise regelmaessig `span.hint` mit display:block. Zwei davon liefen
-    auf einem Telefon ueber vier Zeilen, ohne je einen Schalter zu bekommen.
+    ⚠️ Die Bedingung „kein span" ist als Naeherung fuer „nichts Inlines"
+    falsch: Auf den Einstellungsseiten sind Hinweise regelmaessig `span.hint`
+    mit display:block. Sie liefen sonst auf einem Telefon ueber vier Zeilen,
+    ohne je einen Schalter zu bekommen.
 
     display:-webkit-box aus einem echt inline stehenden Hinweis zu machen,
     verschoebe weiterhin das Layout — deshalb bleibt die Ausnahme, nur eben am
@@ -66,8 +64,8 @@ def test_kuerzung_wird_gemessen_nicht_geschaetzt():
     """Die Textlänge darf nicht darüber entscheiden, ob ein Schalter erscheint.
 
     Ob zwei Zeilen genügen, hängt an der Breite des Kastens. Nach Zeichenzahl
-    zu urteilen erzeugte Schalter, hinter denen nichts steckte — im Browser
-    gemessen (tools/hintcheck.py), 8 von 23 waren leer.
+    zu urteilen erzeugt Schalter, hinter denen nichts steckt (im Browser
+    nachprüfbar mit tools/hintcheck.py).
     """
     js = COMMON.read_text(encoding="utf-8")
     s = _koerper(js, "_hintBewerten")
@@ -79,12 +77,11 @@ def test_kuerzung_wird_gemessen_nicht_geschaetzt():
 def test_css_gilt_fuer_jede_auszeichnung():
     """Ohne die CSS-Regel setzt das JS zwar data-clamp, es passiert aber nichts.
 
-    ⚠️ Der Selektor darf NICHT auf Tags eingeschränkt sein. Bis 2026-08-19 stand
-    hier `p.hint` und `div.hint`; auf den Einstellungsseiten sind Hinweise aber
-    regelmässig `span.hint` mit display:block. Ein solcher span bekam im
-    JavaScript eine Bewertung, aber nie eine Zeilenbegrenzung — die
-    Ueberlaufmessung fiel dadurch immer negativ aus und der Schalter erschien
-    nie. Zwei Texte liefen so auf einem Telefon über vier Zeilen.
+    ⚠️ Der Selektor darf NICHT auf Tags eingeschränkt sein (etwa `p.hint` und
+    `div.hint`); auf den Einstellungsseiten sind Hinweise regelmässig
+    `span.hint` mit display:block. Ein solcher span bekäme im JavaScript eine
+    Bewertung, aber nie eine Zeilenbegrenzung — die Ueberlaufmessung fiele
+    immer negativ aus und der Schalter erschiene nie.
 
     Welche Elemente gemeint sind, entscheidet das JavaScript anhand der
     tatsächlichen Darstellung (inline bleibt aussen vor) — nicht das CSS.

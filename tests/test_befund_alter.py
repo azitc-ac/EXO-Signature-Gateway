@@ -1,5 +1,5 @@
 """Befunde aus gemerkten Werten nennen ihr Alter und werden nicht still grün
-(Prüfung vom 16.11.2026: veraltete Soll-/Ist-Werte in der Abnahme)."""
+(veraltete Soll-/Ist-Werte in der Abnahme)."""
 from __future__ import annotations
 
 import time
@@ -24,7 +24,7 @@ def test_frische_liste_ok_mit_stand(monkeypatch):
 
 
 def test_alte_liste_ist_offen(monkeypatch):
-    """Scheitert der Abruf dauerhaft, blieb bis v1.12.42 jede Liste „OK“."""
+    """Scheitert der Abruf dauerhaft, darf eine alte Liste nicht „OK“ bleiben."""
     _acl(monkeypatch, 120, time.time() - 10 * 86400)
     p = abnahme._quell_ip_liste()
     assert p["zustand"] == abnahme.OFFEN and "10 Tage" in p["befund"]

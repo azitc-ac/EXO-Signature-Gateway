@@ -1,15 +1,13 @@
 """Eine Auswahlliste zeigt nur, was sie kennt — also muss sie den Katalog holen.
 
-ANLASS (19.08.2026): Im Auswahlfeld „Zertifizierungsstelle" fehlten Anbieter.
-Nichts war kaputt: Der Anbieterkatalog liegt in einem Zwischenspeicher, den der
-Zeitplaner füllt, und ein frisch gestarteter Prozess hat ihn noch nicht.
-`list_backends()` meldete daraufhin wahrheitsgemäss nur die örtlichen
-Bezugswege — in einer Auswahlliste sieht das aber nicht nach „noch nicht
-geladen" aus, sondern nach „gibt es nicht".
+Der Anbieterkatalog liegt in einem Zwischenspeicher, den der Zeitplaner füllt;
+ein frisch gestarteter Prozess hat ihn noch nicht. `list_backends()` meldet
+dann wahrheitsgemäss nur die örtlichen Bezugswege — im Auswahlfeld
+„Zertifizierungsstelle" sieht das aber nicht nach „noch nicht geladen" aus,
+sondern nach „gibt es nicht".
 
-Zwei von drei Stellen frischten nicht auf. Die dritte tat es von Hand, mit
-eigenem try/except. Deshalb jetzt EIN Einstieg (`list_backends_aktuell()`) und
-diese Wache, damit es nicht wieder auseinanderläuft.
+Deshalb EIN Einstieg, der vorher auffrischt (`list_backends_aktuell()`), und
+diese Wache, damit keine Stelle daran vorbei liest.
 """
 import ast
 import sys

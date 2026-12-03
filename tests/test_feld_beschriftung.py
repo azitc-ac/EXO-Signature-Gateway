@@ -1,9 +1,9 @@
-"""Jedes Eingabefeld ist über eine Beschriftung erreichbar (Klicktest 03.12.2026, M5/M24).
+"""Jedes Eingabefeld ist über eine Beschriftung erreichbar.
 
-Felder ließen sich weder über ihre sichtbare Beschriftung ansprechen (Bildschirm-
-leser, Klicktest-Werkzeuge) noch eindeutig zuordnen: Auf der Erststart-Seite
-standen „Kennwort der Weboberfläche“ und „Hostname“ in drei Formularen, ohne
-Verknüpfung. Zählung vorher: 83 von 420 Feldern in den Vorlagen.
+Ein Feld ohne Verknüpfung lässt sich weder über seine sichtbare Beschriftung
+ansprechen (Bildschirmleser, Testwerkzeuge) noch eindeutig zuordnen — etwa wenn
+„Kennwort der Weboberfläche“ und „Hostname“ in mehreren Formularen einer Seite
+stehen.
 
 Erlaubt: <label for="id">, ein umschließendes <label>, aria-label(ledby) oder
 title. Das Relay prüft dasselbe (test_jedes_feld_hat_eine_beschriftung).

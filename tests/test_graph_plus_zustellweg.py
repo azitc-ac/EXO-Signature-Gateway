@@ -1,12 +1,10 @@
 """Graph++: Post aus dem Tenant über Graph, Post von außen über IMAP APPEND.
 
-ANLASS (2026-10-11, Outlook-Testlauf T20): Die Abwesenheit war korrekt
-eingeschaltet, eine interne Testmail kam an — aber keine Abwesenheitsantwort.
-Der Rückweg legte im Modus Graph++ JEDE Post an einen Tenant-Empfänger per
-IMAP APPEND in den Ordner, auch rein interne. IMAP APPEND ist kein
-Zustellweg: Abwesenheit und Posteingangsregeln laufen dabei nicht.
+IMAP APPEND ist kein Zustellweg: Abwesenheit und Posteingangsregeln laufen
+dabei nicht. Ginge jede Post an einen Tenant-Empfänger per APPEND, auch rein
+interne, bliebe etwa die Abwesenheitsantwort aus.
 
-Jetzt entscheidet der Absender: im Tenant → Graph sendMail (Exchange-
+Deshalb entscheidet der Absender: im Tenant → Graph sendMail (Exchange-
 Zustellweg); außerhalb → IMAP APPEND (Graph kann nicht als fremde Adresse
 senden). sendMail mit MIME legt immer eine Kopie in „Gesendete Elemente" ab;
 der Handler räumt das Duplikat auf (nur_duplikate).

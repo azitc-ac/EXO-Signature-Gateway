@@ -1,9 +1,8 @@
 """Add-in-Sitzung: Wer das Token speichert, muss es auch wieder vergessen können.
 
-ANLASS (11.10.2026): Das Token lag im partitionierten localStorage des
-Add-in-iframes. Ohne Abmelden ließ sich eine Anmeldung nur testen, indem man in
-den Browserspeicher eingriff — Storage.clearDataForOrigin erfasst die Partition
-nicht. Lebenszyklus: anlegen und löschen gehören zusammen, auf JEDER Seite, die
+Das Token liegt im partitionierten localStorage des Add-in-iframes. Ohne
+Abmelden ließe es sich nur durch Eingriff in den Browserspeicher entfernen —
+Storage.clearDataForOrigin erfasst die Partition nicht. Lebenszyklus: anlegen und löschen gehören zusammen, auf JEDER Seite, die
 das Token setzt.
 """
 import re

@@ -340,7 +340,7 @@ def test_admin_kennwort_nirgends(umgebung, caplog):
     assert v.angemeldet[0] == ("admin@firma.at", ADMIN_KW)        # benutzt — und dann nirgends
     assert _alles_durchsuchen(v, caplog, erg) == []
     # Das neue Dienstkonto-Kennwort liegt im Geheimnis-Schlüssel, nicht im Protokoll.
-    # Seit v1.12.96 zunächst AUSSTEHEND (es gibt ein bisheriges Konto).
+    # Zunächst AUSSTEHEND (es gibt ein bisheriges Konto).
     neu = settings_store.get("EWS_BEREICH_NEU_KENNWORT")
     assert len(neu) >= 32 and neu == v.objekte[f"CN=svc-neu,{OU}"]["_kennwort"]
     assert "EWS_BEREICH_NEU_KENNWORT" in settings_store.SECRET_KEYS
@@ -439,7 +439,7 @@ def test_entfernen_nur_nach_bestaetigung(umgebung):
     mitglieder = [m.decode() for m in v.objekte[GRUPPE_DN]["member"]]
     assert sorted(mitglieder) == sorted([_dn(v, MAX), _dn(v, PAUL)])
     # Die Karte zählt die Übernahme sofort, nicht erst nach dem ersten Abgleich
-    # (vorher „0 Mitglieder“ direkt nach der Einrichtung).
+    # (sonst stünde „0 Mitglieder“ direkt nach der Einrichtung da).
     assert eb.uebersicht()["mitglieder"] == 2
 
 
@@ -479,8 +479,8 @@ def test_eingaben_ohne_sonderzeichen():
 
 
 def test_tls_kontext_auch_ohne_eigene_ca():
-    """LDAPS nutzt den Kontext der EWS-Anbindung auch ohne „Eigene CA“. Bis
-    v1.12.89 lud er `cadata=""` und scheiterte („Empty certificate data“)."""
+    """LDAPS nutzt den Kontext der EWS-Anbindung auch ohne „Eigene CA“ — ohne
+    `cadata=""` zu laden (das scheitert mit „Empty certificate data“)."""
     import ssl
     import ews_onprem
     ctx = ews_onprem._tls_kontext("")
@@ -488,9 +488,9 @@ def test_tls_kontext_auch_ohne_eigene_ca():
 
 
 # ── Kontowechsel: neues Dienstkonto erst nach bestandener Prüfung (v1.12.96) ──
-# Bis v1.12.94 ersetzte „AD-Teil einrichten“ mit neuem Konto sofort
-# EWS_ONPREM_KONTO/_KENNWORT — bevor Scope und Rollenzuweisung bestanden. EWS
-# fiel damit für ALLE Hybrid-Nutzer aus, auch für die, die mit dem alten Konto liefen.
+# „AD-Teil einrichten“ mit neuem Konto darf EWS_ONPREM_KONTO/_KENNWORT nicht
+# ersetzen, bevor Scope und Rollenzuweisung bestehen — sonst fällt EWS für ALLE
+# Hybrid-Nutzer aus, auch für die, die mit dem alten Konto laufen.
 
 ALT_KONTO, ALT_KW = "svc-exo-gateway@firma.at", "dienst-testwert"
 NEU_KONTO = "svc-neu@firma.at"
@@ -545,7 +545,7 @@ def test_neues_konto_bleibt_ausstehend_altes_wirkt_weiter(umgebung, ews):
     _nicht_gewechselt(neu_kw)
     assert erg["konto_ausstehend"] == NEU_KONTO and erg["zugang_gewechselt"] is False
     assert eb.ausstehend() == NEU_KONTO
-    # EWS läuft weiter mit dem ALTEN Konto — der eigentliche Befund aus dem Lab.
+    # EWS läuft weiter mit dem ALTEN Konto — darauf kommt es an.
     assert ews_onprem.verbindung_testen(MAX)["ok"]
     assert ews.aufrufe[-1] == (ALT_KONTO, ALT_KW)
     # Die Karte zeigt beide Namen — und nie ein Kennwort.
@@ -673,7 +673,7 @@ def test_neues_kennwort_geheim_und_nie_gerendert(umgebung):
 
 
 def test_ldaps_tls_fehler_nennt_eigene_ca(umgebung, monkeypatch, tmp_path):
-    """Echter TLS-Handshake gegen ein selbstsigniertes Zertifikat (wie im Lab):
+    """Echter TLS-Handshake gegen ein selbstsigniertes Zertifikat (typisch vor Ort):
     ohne „Eigene CA“ scheitert er, und die Meldung sagt, was zu tun ist. Mit dem
     Zertifikat unter „Eigene CA“ kommt TLS durch (danach scheitert nur noch LDAP,
     weil hier kein LDAP-Server spricht)."""
@@ -766,9 +766,9 @@ def test_befehle_vorschau_ohne_basis_liest_rootdse(umgebung, monkeypatch):
 
 
 def test_kontowechsel_fuellt_die_gruppe_mit_dem_neuen_konto(umgebung, ews):
-    """Lab: Nach den Exchange-Befehlen scheiterte „Prüfen“ an „es fehlen 9“,
-    weil die Gruppe erst der Abgleich füllt — bei ausgeschaltetem Schalter nie.
-    Jetzt nimmt das ausstehende Konto die fehlenden selbst auf (nur hinzu)."""
+    """Füllte erst der Abgleich die Gruppe, scheiterte „Prüfen“ nach den
+    Exchange-Befehlen an „es fehlen N“ — bei ausgeschaltetem Schalter immer.
+    Deshalb nimmt das ausstehende Konto die fehlenden selbst auf (nur hinzu)."""
     v = umgebung
     _erg, neu_kw = _neu_einrichten(v)
     assert not eb.stand().get("mitglieder")            # Gruppe leer, kein Abgleich
@@ -800,8 +800,8 @@ def test_wartezeit_endet_beim_ersten_erfolgreichen_zugriff(umgebung, ews):
 
 
 def test_uebernahme_nach_einrichtung_nicht_mehr_angeboten(umgebung):
-    """Lab: „Befehle anzeigen“ bot nach der Einrichtung weiter „2 Adressen aus
-    der bisherigen festen Liste“ an, obwohl sie längst übernommen waren."""
+    """„Befehle anzeigen“ bietet nach der Einrichtung nicht weiter „2 Adressen
+    aus der bisherigen festen Liste“ an, wenn sie längst übernommen sind."""
     alt = eb.bestand_erkennen(BESTAND, "svc-exo-gateway@firma.at")
     eb._stand_setzen(bestand=alt)
     vorher = [s.kennung for s in eb.plan(eb.parameter({"alt": eb.stand()["bestand"]}, basis=BASIS))]

@@ -1,13 +1,13 @@
 """cloud-init: jede runcmd-/bootcmd-Zeile ist ein Befehl, kein YAML-Dict.
 
-Anlass (30.11.2026): In deploy/azure/cloud-init.yaml stand seit v1.12.155
-`- bash …/stand-auschecken.sh release || echo "exo-gateway: kein Release …" >&2`.
-Das „: “ in der ungequoteten Zeile macht YAML daraus ein Dict; cloud-init meldet
-„Unable to shellify type 'dict'“ und bricht das GANZE runcmd ab — kein Docker,
-kein Gateway, eine leere VM. Betroffen waren alle drei Azure-Wege (Vorlage im
-Portal, Knopf „Deploy to Azure“, azure-vm-setup.ps1), denn alle lesen diese Datei.
+Eine ungequotete Zeile wie
+`- bash …/stand-auschecken.sh release || echo "exo-gateway: kein Release …" >&2`
+wird durch das „: “ zum YAML-Dict; cloud-init meldet „Unable to shellify type
+'dict'“ und bricht das GANZE runcmd ab — kein Docker, kein Gateway, eine leere
+VM. Betroffen wären alle drei Azure-Wege (Vorlage im Portal, Knopf „Deploy to
+Azure“, azure-vm-setup.ps1), denn alle lesen diese Datei.
 
-Die übrigen Tests der Vorlage führen die runcmd-Zeilen als Bash aus und sahen
+Die übrigen Tests der Vorlage führen die runcmd-Zeilen als Bash aus und sehen
 die Struktur nicht. Dieser Test liest die Datei so, wie cloud-init es tut
 (YAML), und prüft die Typen nach dem cloud-config-Schema: runcmd/bootcmd-
 Einträge sind String oder Liste.

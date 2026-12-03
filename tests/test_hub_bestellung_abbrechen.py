@@ -1,12 +1,11 @@
 """Offene Zertifikatsbestellung: abbrechen, Ende anzeigen, kein Hängen ohne Ende.
 
-ANLASS (27.11.2026, Prod): Eine Certum-TEST-Bestellung vom 09.11. stand
-18 Tage auf „Wartet auf Bestätigung durch den Postfachinhaber · seit 17:42 Uhr“.
-Certum hatte die Bestätigung längst (ACCEPTED), nur der lokale Merker fehlte;
-die Seite bot den Link an, und ihre Automatik schickte bei jedem Aufruf einen
-Bestätigungs-POST, den Certum mit HTTP 400 beantwortete. Abbrechen ging nicht.
+Eine Bestellung, die die Zertifizierungsstelle schon als bestätigt führt
+(ACCEPTED), deren lokaler Merker aber fehlt, darf nicht endlos auf „Wartet auf
+Bestätigung“ stehen und bei jedem Aufruf einen weiteren Bestätigungs-POST
+auslösen.
 
-Seither: hub_orders.abbrechen (EIN Weg: Hub-Storno, lokal aufräumen, bei
+Abgesichert: hub_orders.abbrechen (EIN Weg: Hub-Storno, lokal aufräumen, bei
 Hub-Fehler nachholen), ACCEPTED zählt als bestätigt, Alter mit Datum,
 Zeitlimit HAENGT_TAGE, Bestätigungsfehler und letztes Ende sichtbar.
 """

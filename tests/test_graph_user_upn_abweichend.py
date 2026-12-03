@@ -1,12 +1,10 @@
 """Benutzerdaten auch, wenn der UPN nicht der Mailadresse entspricht.
 
-`GET /users/{x}` nimmt nur Objekt-ID oder UPN an. Bis v1.11.10 fragte das
-Gateway mit der Mailadresse; wich der UPN ab, kam 404 und die Signatur entstand
-mit leerem Profil — ohne Namen und ohne die auf Entra-Felder gemappten
-Variablen, nur bei genau diesem Postfach. Live gemessen 11.11.2026: 17 von 59
-Mitgliedskonten eines Tenants haben eine abweichende Mailadresse, alle
-geprüften lieferten 404, die Suche über `mail`/`proxyAddresses` genau einen
-Treffer.
+`GET /users/{x}` nimmt nur Objekt-ID oder UPN an. Fragt das Gateway mit der
+Mailadresse und weicht der UPN ab, kommt 404 und die Signatur entsteht mit
+leerem Profil — ohne Namen und ohne die auf Entra-Felder gemappten Variablen,
+nur bei genau diesem Postfach. Abweichende Mailadressen sind in Tenants häufig;
+die Suche über `mail`/`proxyAddresses` liefert genau einen Treffer.
 """
 import asyncio
 from urllib.parse import unquote
@@ -29,7 +27,7 @@ class _Resp:
 
 
 class _Graph:
-    """Graph wie gemessen: Pfad nur per UPN, Suche per mail/proxyAddresses."""
+    """Graph wie in echt: Pfad nur per UPN, Suche per mail/proxyAddresses."""
     def __init__(self, *a, **k): pass
     async def __aenter__(self): return self
     async def __aexit__(self, *a): return False

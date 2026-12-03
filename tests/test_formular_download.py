@@ -1,8 +1,8 @@
 """Uploads (FormData) und Downloads (Blob): je EIN Weg in common.js.
 
-Bis 2026-10-21 baute jede der zehn Upload-Stellen fetch + json().catch + ihre
-eigene ok-Deutung; manche warfen bei Netzwerkfehlern, eine las r.json() ohne
-Absicherung. Die beiden Downloads waren Zeile für Zeile kopiert.
+Eigene Fassungen aus fetch + json().catch + eigener ok-Deutung verhalten sich
+uneinheitlich: manche werfen bei Netzwerkfehlern, manche lesen r.json() ohne
+Absicherung; kopierte Downloads driften auseinander.
 """
 from __future__ import annotations
 
@@ -90,9 +90,9 @@ def test_neustart_nur_ueber_base_html():
 
 
 def test_jetzt_neu_starten_nur_mit_meldung():
-    """Fünf „Jetzt neu starten“ hatten je eine eigene Fassung mit fester
-    Wartezeit; nach der in der TLS-Karte stand gar nichts (Klicktest 03.12.2026,
-    M8). Seiten rufen neustartMitMeldung(), nie neustartAnstossen() direkt."""
+    """Jedes „Jetzt neu starten“ meldet den Ablauf auf dieselbe Weise, statt
+    eigener Fassungen mit fester Wartezeit oder ganz ohne Meldung. Seiten rufen
+    neustartMitMeldung(), nie neustartAnstossen() direkt."""
     funde = [p.name for p in sorted(VORLAGEN.glob("*.html"))
              if p.name != "base.html" and "neustartAnstossen" in p.read_text(encoding="utf-8")]
     assert not funde, "neustartMitMeldung() aus base.html nutzen: " + ", ".join(funde)

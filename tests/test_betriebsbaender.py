@@ -113,7 +113,7 @@ _AUFGABE = {"kennung": "smime-schluessel", "titel": "Geheimer Befund", "befund":
 
 
 def test_anmeldeseite_verraet_nichts(monkeypatch):
-    """Bis v1.10.87 zeigte /auth/login ohne Anmeldung Aufgaben samt Befund."""
+    """/auth/login zeigt ohne Anmeldung keine Aufgaben samt Befund."""
     pytest.importorskip("starlette.testclient")
     monkeypatch.setattr(aufgaben, "offene", lambda: [_AUFGABE])
     _alles_gemeldet(monkeypatch, **{k: v for k, v in _ALLE.items()})
@@ -236,8 +236,8 @@ def test_notfall_ausgerufen_als_band_nur_fuer_admins(monkeypatch):
 
 
 def test_aufgegebene_zustellfehler_versprechen_keine_wiederholung(monkeypatch):
-    """Raspi 20.11.2026: 11 Mails, alle nach 2 Tagen aufgegeben (bis 196 Versuche),
-    das Banner sagte trotzdem „werden automatisch erneut zugestellt“."""
+    """Sind alle Mails nach Ablauf der Frist aufgegeben, darf das Banner nicht
+    „werden automatisch erneut zugestellt“ versprechen."""
     html = _seite(monkeypatch, fehler=0, aufgegeben=11)
     band = html[html.index('id="zustellfehler-banner"'):]
     band = band[:band.index("</div>")]

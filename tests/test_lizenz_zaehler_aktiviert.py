@@ -1,8 +1,8 @@
 """Zähler „Postfächer mit Signatur oder S/MIME“ nennt die nur aktivierten daneben.
 
-Klicktest 03.12.2026 (M17): Haken „Aktiviert“ gesetzt und gespeichert, der Zähler
-blieb bei „0 / 100“ — die Lizenz zählt bewusst nur Postfächer mit Signatur oder
-S/MIME (CLAUDE.md), aber dass der Haken gewirkt hat, war nirgends zu sehen.
+Die Lizenz zählt bewusst nur Postfächer mit Signatur oder S/MIME. Ein nur
+aktiviertes Postfach ließe den Zähler bei „0 / 100“ — dass der Haken
+„Aktiviert“ gewirkt hat, muss trotzdem daneben sichtbar sein.
 """
 import license as lic
 import settings_store

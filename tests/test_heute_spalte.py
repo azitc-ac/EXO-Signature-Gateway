@@ -1,29 +1,15 @@
 """Die Spalte "Heute" auf der Übersicht zeigt wirklich heute.
 
-ANLASS (13.08.2026)
--------------------
-Auf der Übersicht standen unter "Heute" 369 Fehler — bei 8 verarbeiteten Mails,
-während "3 Tage" und der laufende Monat 0 zeigten. Die Fehler stammten sämtlich
-aus dem Juli.
-
-Ursache: Die Spalte kam aus `_stats - _snapshot`, und der Schnappschuss wird
-ausschliesslich von `take_daily_snapshot()` gesetzt — aufgerufen nur vom
+Die Spalte darf nicht aus `_stats - _snapshot` kommen: Der Schnappschuss
+wird ausschliesslich von `take_daily_snapshot()` gesetzt — aufgerufen nur vom
 Tagesbericht, und der hängt in `scheduler.py` hinter
-`DAILY_REPORT_ENABLED and NOTIFICATION_MAILBOX`.
-
-Wer den Tagesbericht nicht einschaltet, sah unter "Heute" alles seit der
-Installation. Das betrifft nicht nur das Entwicklungsgerät: Jedes Gateway ohne
-Benachrichtigungsadresse zeigt dieselbe Zahl. Und ausgerechnet in dieser Spalte
-stehen seit v1.7.180 die Kennzahlen, an denen ein Ausfall der Ketten-Erkennung
-ablesbar sein soll.
-
-Aufgefallen ist es erst, als jemand die Seite ansah — kein Test hatte je
-geprüft, ob "Heute" heute meint.
+`DAILY_REPORT_ENABLED and NOTIFICATION_MAILBOX`. Ohne Tagesbericht zeigte
+"Heute" sonst alles seit der Installation. In dieser Spalte stehen die
+Kennzahlen, an denen ein Ausfall der Ketten-Erkennung ablesbar sein soll.
 
 ⚠️ In dieser Datei stehen KEINE typografischen Anführungszeichen in
-Code-Zeichenketten. Die erste Fassung hatte sie in den Meldungstexten der
-Zusicherungen, und das schliessende Zeichen beendete dort die Zeichenkette —
-Syntaxfehler. Genau davor warnt CLAUDE.md; es war der fünfte Fall.
+Code-Zeichenketten: Das schliessende Zeichen beendet dort die Zeichenkette
+(Syntaxfehler).
 """
 from __future__ import annotations
 

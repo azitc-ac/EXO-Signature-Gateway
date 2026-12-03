@@ -139,7 +139,7 @@ def test_hauptapp_verlangt_gruppenrolle_nicht_bei_eingrenzung(nb, monkeypatch):
     (spec,) = [s for s in setup_wizard._GRAPH_PERMISSION_SPECS if s["name"] == dm.GRUPPEN_ROLLE]
     dm.ziel_aufloesen()
     assert setup_wizard.benoetigt(spec) is False
-    # Eingrenzung umschalten OHNE neues Auflösen — bis v1.12.145 blieb das Soll stehen.
+    # Eingrenzung umschalten OHNE neues Auflösen — das Soll muss trotzdem folgen.
     nb["APP_ACCESS_POLICY_ENABLED"] = False
     assert setup_wizard.benoetigt(spec) is True
     nb["APP_ACCESS_POLICY_ENABLED"] = True

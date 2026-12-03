@@ -1,12 +1,12 @@
 """Eine Gateway-Kennung im Zitat zählt nur, wenn der Block dem Absender gehört.
 
-Bis v1.12.47 genügte jede Kennung (`<!-- exo-sig-start -->`, `id="exo-sig-s"`,
-`class="exo-gateway-sig"`). Sie ist für alle Absender dieselbe — auch für einen
-Kollegen und für ein anderes Gateway. Folgen:
+Die Kennung allein (`<!-- exo-sig-start -->`, `id="exo-sig-s"`,
+`class="exo-gateway-sig"`) genügt nicht: Sie ist für alle Absender dieselbe —
+auch für einen Kollegen und für ein anderes Gateway. Zählte jede Kennung,
 
-* Wer zum ERSTEN Mal auf eine signierte Mail antwortete, bekam nur die
-  Antwort-Signatur (Gateway und Verfassen-Add-in).
-* Mit `SKIP_SIG_IN_THREAD` (Vorgabe an) ließ `inject()` die Signatur bei einer
+* bekäme, wer zum ERSTEN Mal auf eine signierte Mail antwortet, nur die
+  Antwort-Signatur (Gateway und Verfassen-Add-in);
+* ließe `inject()` mit `SKIP_SIG_IN_THREAD` (Vorgabe an) die Signatur bei einer
   fremden Kennung im Zitat sogar ganz weg.
 
 Zugeordnet wird über das Persönliche einer Signatur: Name und Adresse des

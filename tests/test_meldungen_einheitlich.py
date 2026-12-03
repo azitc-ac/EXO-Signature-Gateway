@@ -1,10 +1,10 @@
 """Meldungen: EINE showAlert/hideAlert (base.html), Farben nie aus JavaScript.
 
-Anlass (2026-10-21): showAlert war sechsmal lokal überschrieben — drei Seiten
-blendeten nach 6 s aus, drei nicht. Eine Fehlermeldung, die verschwindet,
-während man wegsieht, verfehlt Speicher-Regel 3 („meldet am Ort, ob es gewirkt
-hat“). Jetzt bleibt die Meldung überall stehen. Dazu setzten vier Meldungs-
-funktionen ihre Farbe per JS — im Dunkelmodus wirkungslos (Dark-Mode-Regel 2).
+Lokale Überschreibungen von showAlert verhalten sich uneinheitlich (die einen
+blenden aus, die anderen nicht). Eine Fehlermeldung, die verschwindet, während
+man wegsieht, sagt nicht mehr, ob das Speichern gewirkt hat; die Meldung
+bleibt deshalb überall stehen. Per JavaScript gesetzte Farben normalisiert der
+Browser zu rgb(), die Dunkelmodus-Regeln greifen dann nicht.
 """
 from __future__ import annotations
 
@@ -14,12 +14,12 @@ from pathlib import Path
 VORLAGEN = Path(__file__).parent.parent / "app/webui/templates"
 STATISCH = Path(__file__).parent.parent / "app/webui/static"
 
-# Farben aus JavaScript: bis 2026-10-21 als Stand je Vorlage (59), seither null.
+# Farben aus JavaScript: null erlaubt.
 # Erfasst werden Zuweisungen an style.color/background/…Color und style.cssText-
 # Anweisungen (samt Folgezeilen), die eine Farbe enthalten. Zurücksetzen auf ''
 # zählt nicht. Ausnahmen nur mit Grund.
 _JS_FARBE = re.compile(r"\.style\.(color|background|backgroundColor|border\w*Color)\s*=(?!\s*['\"]['\"])")
-# setProperty('color', …) umgeht die Zuweisungsform oben (bis v1.12.23 nicht erfasst).
+# setProperty('color', …) umgeht die Zuweisungsform oben und wird eigens erfasst.
 _SETPROPERTY = re.compile(r"\.style\.setProperty\(\s*['\"](color|background(-color)?|border(-\w+)?-color)['\"]")
 _CSSTEXT = re.compile(r"style\.cssText\s*=")
 _FARBANGABE = re.compile(r"(?<![-\w])(color|background(-color)?|border(-\w+)?-color)\s*:")
@@ -78,8 +78,7 @@ def test_zustimmungs_dialoge_melden_ueber_showmsg():
 
 def test_keine_farben_aus_javascript():
     funde = []
-    # Seit v1.12.24 auch die statischen Skripte: bis dahin nur Vorlagen, obwohl
-    # dieselbe Regel für JEDES Skript gilt (CLAUDE.md, Dark-Mode-Regel 2).
+    # Vorlagen UND statische Skripte: dieselbe Regel gilt für JEDES Skript.
     for p in sorted(VORLAGEN.glob("*.html")) + sorted(STATISCH.glob("*.js")):
         text = p.read_text(encoding="utf-8")
         for i in js_farben(text):
@@ -87,7 +86,7 @@ def test_keine_farben_aus_javascript():
             if any(p.name == d and k in zeile for d, k in AUSNAHMEN):
                 continue
             funde.append(f"{p.name}:{text.count(chr(10), 0, i) + 1}: {zeile[:100]}")
-    assert not funde, ("Farbe per JavaScript gesetzt (Dark-Mode-Regel 2): data-* setzen und im CSS "
+    assert not funde, ("Farbe per JavaScript gesetzt (greift im Dunkelmodus nicht): data-* setzen und im CSS "
                        "färben, Ergebnis per showMsg()/savePartial(), Umschalter per .btn-toggle:\n"
                        + "\n".join(funde))
 

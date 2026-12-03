@@ -1,12 +1,11 @@
 """Erkennt die Speichern-Wache des Baukastens den Tausch eines eingebetteten Logos?
 
-Anlass: Wer in einer Vorlage ein eingebettetes Logo gegen ein anderes tauschte,
-bekam keinen Speichern-Knopf. Die Wache (`speicherWache` mit
-`data-wache-container`) vergleicht nur Werte von Eingabefeldern. Ein
-eingebettetes Bild steht in keinem — das URL-Feld entfällt, sobald eingebettet
-ist —, also ergab „Logo A eingebettet“ und „Logo B eingebettet“ denselben Stand.
-Erkannt wurde nur der Wechsel zwischen URL und Einbettung, weil dabei ein Feld
-erscheint oder verschwindet.
+Die Wache (`speicherWache` mit `data-wache-container`) vergleicht nur Werte von
+Eingabefeldern. Ein eingebettetes Bild steht in keinem — das URL-Feld entfällt,
+sobald eingebettet ist —, also ergäben „Logo A eingebettet“ und „Logo B
+eingebettet“ denselben Stand, und der Tausch bekäme keinen Speichern-Knopf.
+Von selbst erkannt wird nur der Wechsel zwischen URL und Einbettung, weil dabei
+ein Feld erscheint oder verschwindet.
 
 Die Abhilfe ist ein verstecktes Feld mit einer Kennung des Bildes. Geprüft wird:
 1. das Feld steht im Einbettungszweig des Logo-Formulars,

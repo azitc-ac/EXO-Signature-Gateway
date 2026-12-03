@@ -1,10 +1,9 @@
 """Entschlüsseln mit dem Schlüssel des Zertifikats, an das verschlüsselt wurde.
 
 Nach einer Erneuerung ist der Standard-Slot das NEUE Zertifikat. Partner, die
-noch das alte kennen, verschlüsseln weiter daran. Bis v1.12.126 versuchte das
-Gateway nur den Standard-Slot — solche Post blieb verschlüsselt. Mit der
-automatischen Verlängerung (v1.12.115) und dem Widerruf vor jeder Neuausstellung
-ist das kein Randfall mehr."""
+noch das alte kennen, verschlüsseln weiter daran. Versucht das Gateway nur den
+Standard-Slot, bleibt solche Post verschlüsselt. Mit der automatischen
+Verlängerung und dem Widerruf vor jeder Neuausstellung ist das kein Randfall."""
 import email
 import email.policy
 import subprocess

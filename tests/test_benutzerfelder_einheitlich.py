@@ -1,9 +1,9 @@
 """Die Benutzerfelder (`user.…`) stehen an mehreren Stellen — sie müssen übereinstimmen.
 
-ANLASS (11.11.2026): Vor- und Nachname (`givenName`, `surname`) sollten
-Standardvariablen werden. Die Feldliste stand an fünf Stellen (Renderer,
-Import, Datenklasse, Editor, Postfach-Überschreibungen); ein Feld, das an einer
-davon fehlt, ist im Editor wählbar und rendert leer — oder umgekehrt.
+Die Feldliste steht an fünf Stellen (Renderer, Import, Datenklasse, Editor,
+Postfach-Überschreibungen); ein Feld, das an einer davon fehlt, ist im Editor
+wählbar und rendert leer — oder umgekehrt. Vor- und Nachname (`givenName`,
+`surname`) sind Standardfelder.
 """
 import asyncio
 import dataclasses

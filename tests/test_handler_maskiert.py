@@ -1,10 +1,10 @@
 """Werte in Inline-Handlern (onclick="f('…')") laufen über escJsAttr().
 
 Zwei Ebenen: Der Browser dekodiert erst das Attribut (&#39; → '), DANN liest er
-das Skript. `esc()` allein ließ den JS-String deshalb aufbrechen — etwa beim
-Entfernen einer Gruppe namens „O'Brien“ oder bei Block-IDs aus einer Vorlage,
-die die schwächere Rolle „Signatur-Editor“ schreibt. Bis 2026-10-21 standen
-dort an 47 Stellen esc(), escAttr(), ein `.replace(/'/g, …)` oder gar nichts.
+das Skript. `esc()`, `escAttr()` oder ein `.replace(/'/g, …)` allein lassen
+den JS-String deshalb aufbrechen — etwa beim Entfernen einer Gruppe namens
+„O'Brien“ oder bei Block-IDs aus einer Vorlage, die die schwächere Rolle
+„Signatur-Editor“ schreibt.
 """
 from __future__ import annotations
 
@@ -68,9 +68,9 @@ def test_rundreise():
 
 
 def test_jinja_werte_in_inline_handlern_als_json():
-    """UI-Review 20.11.2026: `onclick="f('{{ u.email }}')"` — Autoescape macht aus
-    ' ein &#39;, der HTML-Parser wieder ein ', der JS-String bricht (Adresse
-    o'brien@… ist gültig). Seitdem `{{ x|tojson|forceescape }}`."""
+    """`onclick="f('{{ u.email }}')"` — Autoescape macht aus ' ein &#39;, der
+    HTML-Parser wieder ein ', der JS-String bricht (Adresse o'brien@… ist
+    gültig). Richtig: `{{ x|tojson|forceescape }}`."""
     import re
     from pathlib import Path
     treffer = []

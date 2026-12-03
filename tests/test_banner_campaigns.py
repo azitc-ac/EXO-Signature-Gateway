@@ -158,9 +158,9 @@ def test_loeschen(store):
 
 
 # ── banner_fuer: die EINE Auswahl für Mailweg und Vorschauen ─────────────────
-# Anlass: Bis v1.10.71 wählte nur handler.py den Kampagnen-Banner. Die
-# Vorschauen (Self-Service, Vorlagen-Editor) zeigten während einer Kampagne den
-# regulären Banner — also nicht das, was die Mail trug.
+# Mailweg und Vorschauen (Self-Service, Vorlagen-Editor) wählen den Banner über
+# dieselbe Funktion — sonst zeigte eine Vorschau während einer Kampagne den
+# regulären Banner, also nicht das, was die Mail trägt.
 
 def test_banner_fuer_kampagne_vor_regulaerem(store):
     store["BANNER_CAMPAIGNS"] = [_kmp(banner="sommer")]
@@ -174,8 +174,7 @@ def test_banner_fuer_ohne_kampagne_regulaer(store):
 
 
 def test_banner_fuer_kampagne_auch_ohne_regulaeren_banner(store):
-    # Postfächer ohne Banner erreicht eine Kampagne nur, wenn sie „ohne“ wählt
-    # (seit v1.12.51; vorher immer).
+    # Postfächer ohne Banner erreicht eine Kampagne nur, wenn sie „ohne“ wählt.
     store["BANNER_CAMPAIGNS"] = [_kmp(banner="sommer", fuer=["ohne"])]
     assert bc.banner_fuer("a@x.de", "", NOW) == "sommer"
     store["BANNER_CAMPAIGNS"] = [_kmp(banner="sommer")]
@@ -191,14 +190,12 @@ def test_banner_fuer_gruppe_ueber_postfachschluessel(store):
 
 
 # ── Übernahme erzwingen für: Richtlinien-Banner / eigener / ohne ────────────
-# Anlass: Ein Postfach ohne Richtlinien-Übernahme und ohne eigenen Banner bekam
-# bis v1.12.48 den Banner jeder Kampagne. Gewünscht: Wer bewusst keinen Banner
-# hat (einzeln oder als Gruppe), bleibt auch während der Kampagne ohne; wer
-# einen hat, bekommt den der Kampagne.
+# Wer bewusst keinen Banner hat (einzeln oder als Gruppe), bleibt auch während
+# der Kampagne ohne; wer einen hat, bekommt den der Kampagne.
 
 def _postfaecher(store):
     store["MAILBOX_CONFIG"] = {
-        # Seit v1.12.99: eigener Banner = Feld gewählt und nicht fest (ohne Gruppen-Regel).
+        # Eigener Banner = Feld gewählt und nicht fest (ohne Gruppen-Regel).
         "guid-r": {"primary": "r@x.de"},                              # Richtlinien-Banner
         "guid-e": {"primary": "e@x.de", "banner_template": "eigen-banner"},   # eigener Banner
         "guid-o": {"primary": "o@x.de", "banner_template": ""},       # keiner
@@ -281,7 +278,7 @@ _BANNER_OHNE_KAMPAGNE = {
 
 
 def test_ausnahme_abwesenheit_steht_in_hilfe_und_doku():
-    """Entscheidung 26.11.2026: Die Abwesenheitsnotiz bekommt KEINEN
+    """Die Abwesenheitsnotiz bekommt KEINEN
     Kampagnen-Banner. Steht die Ausnahme im Code, muss sie auch auf der
     Kampagnen-Seite und in der Funktionsübersicht stehen — sonst fällt sie
     wieder als Fehler auf (Vorschau der Notiz ohne Kampagnen-Banner)."""

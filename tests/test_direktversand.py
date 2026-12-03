@@ -297,8 +297,8 @@ def test_organisationskoepfe_verlassen_das_haus_nicht():
 def test_fehlende_date_und_message_id_werden_vor_dem_signieren_ergaenzt():
     """Postfix ergänzt sie im Direktversand nicht (always_add_missing_headers=no,
     Einlieferung übers Docker-Netz) — und dürfte es nicht, die DKIM-Signatur
-    nennt date/message-id in h=. Live auf einem Gateway: die ACME-Challenge-
-    Antwort ging mit message-id=<> und ohne Date hinaus."""
+    nennt date/message-id in h=. Ohne Ergänzung ginge etwa die ACME-Challenge-
+    Antwort mit message-id=<> und ohne Date hinaus."""
     import email
     roh = b"From: Alex <alexw@example.org>\r\nTo: acme@castle.cloud\r\nSubject: Re: ACME: x\r\n\r\nRumpf\r\n"
     raus = direktversand.kopf_bereinigen(roh)
@@ -370,7 +370,7 @@ def spf_dns(monkeypatch):
 
 
 @pytest.mark.parametrize("eintrag,ergebnis,erlaubt", [
-    # der Anlassfall: nur per include auf Microsoft — die Gateway-Adresse fehlt
+    # typischer Fall: nur per include auf Microsoft — die Gateway-Adresse fehlt
     (f"v=spf1 include:{MS} ~all", "softfail", False),
     (f"v=spf1 include:{MS} -all", "fail", False),
     (f"v=spf1 include:{MS} ip4:{IP} ~all", "pass", True),
@@ -448,7 +448,7 @@ def test_spf_dns_ohne_veraltete_abfrage(monkeypatch):
 
 
 @pytest.mark.parametrize("eintrag,erwartet", [
-    # der Anlassfall: ip4 VOR das abschließende all, Qualifier bleibt
+    # typischer Fall: ip4 VOR das abschließende all, Qualifier bleibt
     ("v=spf1 include:spf.protection.outlook.com ~all",
      f"v=spf1 include:spf.protection.outlook.com ip4:{IP} ~all"),
     ("v=spf1 include:spf.protection.outlook.com -all",

@@ -1,11 +1,9 @@
 """Ein Rücklauf des eigenen Graph-Versands darf nicht still verworfen werden.
 
-ANLASS (15.11.2026, gemessen)
------------------------------
-Graph sendMail aus einem GETEILTEN Postfach verwirft alle eigenen X-Köpfe,
-auch X-Sig-Applied. Die Transportregel schickt die Mail dann erneut ans
-Gateway: gleiche Message-ID, gleiche Empfänger. Die Duplikat-Sperre hielt das
-für ein Duplikat, meldete „OK“, und die Mail war verloren.
+Graph sendMail aus einem GETEILTEN Postfach kann alle eigenen X-Köpfe
+verwerfen, auch X-Sig-Applied. Die Transportregel schickt die Mail dann erneut
+ans Gateway: gleiche Message-ID, gleiche Empfänger. Hält die Duplikat-Sperre
+das für ein Duplikat und meldet „OK“, ist die Mail verloren.
 
 Merkmal: Der Rücklauf ist eine neue Einlieferung bei Exchange und trägt eine
 andere Network-Message-Id. Ein echtes Duplikat (dieselbe Einlieferung
