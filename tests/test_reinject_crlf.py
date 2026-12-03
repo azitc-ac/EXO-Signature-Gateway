@@ -16,6 +16,8 @@ dann tauchen bare LF auf und die Zählung CRLF==LF bricht.
 """
 import email
 
+import pytest
+
 import handler
 
 RAW = (
@@ -53,3 +55,65 @@ def test_kontrast_plain_as_bytes_haette_bare_lf():
     plain = msg.as_bytes()
     assert plain.count(b"\n") > plain.count(b"\r\n"), (
         "Erwartet bare LF aus plain as_bytes() — sonst greift der Test nicht.")
+
+
+# ── Ausgang reinject.send: auch Durchgereichtes trägt CRLF ───────────────────
+# Anlass (Klicktest 03.12.2026): Die Testmail des Assistenten ging mit bloßen LF
+# ans Gateway; an einen internen Empfänger reichte es sie unverändert durch, und
+# Exchange stellte sie mit leerem Rumpf zu (Kopf da, 0 Byte Inhalt).
+
+BARE = (b"Content-Type: text/html; charset=\"utf-8\"\nMIME-Version: 1.0\n"
+        b"Content-Transfer-Encoding: base64\nSubject: t\nFrom: a@firma.at\n"
+        b"To: b@firma.at\n\nPGh0bWw+PGJvZHk+SGFsbG88L2JvZHk+PC9odG1sPg==\n")
+
+
+def test_send_normalisiert_bloße_lf(monkeypatch):
+    import reinject
+    gesehen = []
+    monkeypatch.setattr(reinject, "_umleitung", type("U", (), {"get": staticmethod(lambda: None)})())
+    monkeypatch.setattr(reinject, "_notfall_ausgerufen", lambda: False)
+    monkeypatch.setattr(reinject, "_senden", lambda f, r, c, *a, **k: gesehen.append(c) or "smtp")
+    reinject.send("a@firma.at", ["b@firma.at"], BARE)
+    out = gesehen[0]
+    assert out.count(b"\n") == out.count(b"\r\n")
+    kopf, _, rumpf = out.partition(b"\r\n\r\n")
+    assert rumpf.strip() == b"PGh0bWw+PGJvZHk+SGFsbG88L2JvZHk+PC9odG1sPg=="
+
+
+@pytest.mark.parametrize("roh, soll", [
+    (b"a\r\nb\r\n", b"a\r\nb\r\n"),          # schon CRLF: unverändert
+    (b"a\nb\n", b"a\r\nb\r\n"),
+    (b"a\r\nb\nc\r\n", b"a\r\nb\r\nc\r\n"),  # gemischt
+    (b"a\rb\n", b"a\rb\r\n"),                # einzelnes CR bleibt
+])
+def test_zeilenenden_crlf(roh, soll):
+    import reinject
+    assert reinject.zeilenenden_crlf(roh) == soll
+
+
+def test_testmail_geht_mit_crlf_an_den_listener(monkeypatch):
+    """api_test_mail selbst schickt CRLF (wie jedes Mailprogramm)."""
+    import asyncio
+    import smtplib
+    from webui import app as wa
+    gesendet = []
+
+    class _SMTP:
+        def __init__(self, *a, **k): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def ehlo(self): pass
+        def starttls(self, **k): pass
+        def sendmail(self, f, t, daten): gesendet.append(daten)
+
+    monkeypatch.setattr(smtplib, "SMTP", _SMTP)
+    monkeypatch.setattr(wa, "testmail_absender_hinderung", lambda a: "")
+
+    class _Req:
+        async def json(self):
+            return {"from_email": "a@firma.at", "to_email": "b@firma.at", "mail_type": "html"}
+
+    asyncio.run(wa.api_test_mail(_Req(), user="admin"))
+    daten = gesendet[0]
+    assert daten.count(b"\n") == daten.count(b"\r\n")
+    assert daten.partition(b"\r\n\r\n")[2].strip()               # Rumpf vorhanden

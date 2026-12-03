@@ -1252,7 +1252,10 @@ class SignatureHandler:
                     log.info("Senden als (Webmail): %s schreibt als %s — Bearbeiter %s",
                              _wb, _sig_absender, _wb)
             if not _mailbox_cfg or not (_sender_cfg.get("sig") or _sender_cfg.get("smime")):
-                log.debug("Sender %s not in active MAILBOX_CONFIG — forwarding as-is", sender)
+                # INFO, nicht DEBUG: Sonst steht im Protokoll nur „re-inject OK“,
+                # und niemand sieht, warum die Mail ohne Signatur ankam.
+                log.info("Keine Signatur: Absender %s ist im Gateway nicht aktiviert "
+                         "(Postfächer → Signatur/S/MIME) — unverändert weitergeleitet", sender)
                 # mark_as_signed_bytes ist PFLICHT wie auf jedem anderen Rückweg:
                 # Diese durchgeleitete Fremd-Post geht zurück in den Exchange-
                 # Transport. Wird sie von einer Regel wieder zum Gateway geroutet
@@ -1324,8 +1327,10 @@ class SignatureHandler:
                                        and _sender_internal
                                        and not _hdr_all_internal)
                     if not _is_mixed_fork:
-                        log.debug("All recipients internal, SIGN_INTERNAL_ONLY_MAIL off — "
-                                  "forwarding as-is: %s", recipients)
+                        log.info("Keine Signatur: rein interne Post von %s an %s — "
+                                 "„Rein interne Mails auch signieren“ ist aus "
+                                 "(Einstellungen → Signatur); unverändert weitergeleitet",
+                                 sender, ", ".join(recipients))
                         # mark_as_signed_bytes is MANDATORY here: the forwarded copy
                         # re-enters Exchange transport (esp. via the 587 path), and
                         # without X-Sig-Applied the FromMemberOf rule routes it right

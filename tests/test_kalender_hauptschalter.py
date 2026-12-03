@@ -115,7 +115,7 @@ def test_calendars_read_nur_beantragt_wenn_gelesen_wird(monkeypatch, lesen, erwa
         return {}
     monkeypatch.setattr(setup_wizard, "_gh", gh)
     monkeypatch.setattr(setup_wizard._gc, "reset_msal_app", lambda: None)
-    _werte(monkeypatch, CLIENT_ID="cid", OOO_CALENDAR_READ=lesen)
+    _werte(monkeypatch, CLIENT_ID="cid", OOO_CALENDAR_READ=lesen, ABWESENHEIT_AKTIV=True)
     _run(setup_wizard.berechtigungen_nachziehen("tok"))
     beantragt = [r["id"] for m, u, j in aufrufe if m == "patch"
                  for res in j["requiredResourceAccess"] for r in res["resourceAccess"]]
@@ -131,7 +131,7 @@ def test_status_meldet_nicht_benoetigte_rolle(monkeypatch):
     st = {b["name"]: b for b in berechtigungen.status()}
     assert st["Calendars.Read"]["benoetigt"] is False and st["Calendars.Read"]["erteilt"] is True
     assert st["Mail.Send"]["benoetigt"] is True
-    _werte(monkeypatch)
+    _werte(monkeypatch, ABWESENHEIT_AKTIV=True)
     assert {b["name"]: b for b in berechtigungen.status()}["Calendars.Read"]["benoetigt"] is True
 
 

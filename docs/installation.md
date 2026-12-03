@@ -6,7 +6,12 @@
 
 - Docker + Docker Compose
 - Microsoft 365 / Exchange Online Tenant
-- Azure App-Registrierung mit diesen **Application Permissions**:
+
+Die App-Registrierung des Gateways legst du **nicht** von Hand an: Das erledigt
+der Einrichtungsassistent samt Admin-Zustimmung (siehe [Schnellstart](#schnellstart)).
+Von Hand registrierst du nur die kleine Anmelde-App ([Abschnitt 5](#5-anmelde-app-einmalig-von-hand-anlegen)). Die folgende
+Tabelle dient zur Information, welche **Application Permissions** der Assistent
+für die Gateway-App beantragt:
 
 | Permission | Pflicht | Zweck |
 |---|---|---|
@@ -173,7 +178,8 @@ Kopieren:
 1. Entra Admin Center öffnen → *Anwendungen → App-Registrierungen*.
 2. **Neue Registrierung**.
 3. Name, z. B. „EXO Signature Gateway Login“.
-4. Kontotyp: **Nur Konten in diesem Organisationsverzeichnis**.
+4. Kontotyp: **Nur ein Mandant** (ältere Ansicht: *Nur Konten in diesem
+   Organisationsverzeichnis*, englisch *Single tenant*).
 5. Umleitungs-URI: Plattform **Öffentlicher Client/nativ (mobil und Desktop)**,
    Adresse exakt `https://<dein-hostname>/auth/callback` (kein Port, kein `/`
    am Ende, sonst `AADSTS50011`). Danach unter *Authentifizierung* zusätzlich
@@ -182,8 +188,9 @@ Kopieren:
    auf einer Seite, die nicht lädt, und du kopierst die Adresse aus der
    Adressleiste zurück in den Assistenten.
 6. **Registrieren**.
-7. *Authentifizierung* → ganz unten **Öffentliche Clientflows zulassen** auf
-   **Ja**, speichern. Das wird beim Anlegen nicht zuverlässig von selbst gesetzt.
+7. *Authentifizierung* (neuere Ansicht: *Authentication (Preview)* →
+   Registerkarte *Einstellungen*) → **Öffentliche Clientflows zulassen**
+   einschalten (*Ja* bzw. *Aktiviert*), speichern. Das wird beim Anlegen nicht zuverlässig von selbst gesetzt.
 8. *Übersicht* → **Anwendungs-ID (Client-ID)** kopieren, im Assistenten
    einfügen, **Client-ID speichern**.
 
@@ -197,7 +204,8 @@ legt er alles Weitere selbst an.
 
 Bei dieser Anmeldung fragt Microsoft deine Zustimmung zu folgenden
 **delegierten** Rechten ab. Sie gelten nur zusammen mit deinem Konto und nur so
-weit, wie deine eigene Rolle reicht. Der Assistent zeigt dieselbe Liste unter
+weit, wie deine eigene Rolle reicht. Der Assistent zeigt dieselbe Liste (ab
+v1.15.2) im Abschnitt *Als Entra-Administrator anmelden* unter
 *Welche Rechte fragt die Anmeldung an?*
 
 | Recht | wofür |
@@ -307,17 +315,18 @@ kommen nur wenige Punkte hinzu:
 
 ```bash
 sudo apt update
-sudo apt install -y docker.io docker-compose
+sudo apt install -y git docker.io docker-compose
 sudo systemctl enable --now docker
 sudo usermod -aG docker "$USER"     # danach einmal ab- und wieder anmelden
 ```
 
-Die nativen Debian-Pakete liefern den Befehl **`docker-compose`** (mit
-Bindestrich): auf Debian 13 ist das Compose v2, auf Debian 12 Compose v1 (1.29) —
-beide funktionieren mit der mitgelieferten `docker-compose.yml` (sie hat keinen
-`version:`-Schlüssel). Das plugin-basierte **`docker compose`** (ohne Bindestrich)
-gibt es nur über das offizielle Docker-CE-Repo. In dieser Doku steht überall
-`docker compose`; je nach Installation stattdessen `docker-compose` verwenden.
+Mit diesen Paketen heißt der Befehl **`docker-compose`** (mit Bindestrich): auf
+Debian 13 ist das Compose v2, auf Debian 12 Compose v1 (1.29). Beide
+funktionieren mit der mitgelieferten `docker-compose.yml`. Die Befehle in diesem
+Abschnitt verwenden deshalb `docker-compose`. Das plugin-basierte
+**`docker compose`** (ohne Bindestrich) gibt es nur über das offizielle
+Docker-CE-Repo; wo die übrige Doku `docker compose` schreibt, nimmst du mit den
+Debian-Paketen `docker-compose`. Der Update-Dienst erkennt beide selbst.
 
 ### Verzeichnis-Rechte setzen (sonst Crash beim Start)
 
@@ -332,9 +341,9 @@ cd EXO-Signature-Gateway
 bash stand-auschecken.sh release     # jüngstes Stabil-Release statt main
 mkdir -p data certs
 sudo chown -R 1000:1000 data certs templates
-docker compose up -d --build        # --build baut lokal; es gibt kein vorgebautes Registry-Image
+docker-compose up -d --build        # --build baut lokal; es gibt kein vorgebautes Registry-Image
 sudo bash install-update-watcher.sh # Update-Dienst für den Knopf „Jetzt aktualisieren“
-docker compose ps                   # exo-signature-gateway "healthy"?
+docker-compose ps                   # exo-signature-gateway "healthy"?
 ```
 
 ### Zertifikat ohne offenen Port 80

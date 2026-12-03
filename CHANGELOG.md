@@ -5,6 +5,52 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.6 — 2026-12-03 — Testmail mit Inhalt, Grund für fehlende Signatur
+
+- **Testmail kam ohne Inhalt an.** Die Testmail aus dem Assistenten und unter
+  *Erweitert* ging mit bloßen LF-Zeilenenden ans Gateway. An einen internen
+  Empfänger reichte das Gateway sie unverändert durch, und Exchange stellte sie
+  mit leerem Inhalt zu. Die Testmail trägt jetzt CRLF. Zusätzlich bringt das
+  Gateway jede Mail vor der Rückgabe an Exchange auf CRLF, auch unverändert
+  durchgereichte (etwa von Geräten, die bloße LF schicken).
+- **Grund für fehlende Signatur im Protokoll.** Bleibt eine Mail unsigniert,
+  weil alle Empfänger intern sind oder der Absender nicht aktiviert ist, steht
+  das jetzt im Protokoll (`Keine Signatur: …`) samt der Einstellung, die es
+  ändert. Bisher erschien dort nur „re-inject OK“.
+- **Testmail-Ergebnis nennt die Signatur.** Nach dem Senden steht da, welche
+  Signatur beim Empfänger zu erwarten ist, oder warum keine: Rein interne Post
+  bleibt ab Werk unsigniert (*Einstellungen → Signatur → „Rein interne Mails auch
+  signieren“*). Zum Prüfen einen externen Empfänger nehmen.
+- **`X-Sig-Applied` heißt „verarbeitet“, nicht „signiert“.** Die Kopfzeile trägt
+  jede Mail, die das Gateway zurückgibt, auch unverändert durchgereichte;
+  sonst schickte die Transportregel sie erneut ans Gateway. Assistent und
+  Einstellung sagen das jetzt.
+- **Assistent, Schritt 6:** Die Transportregel erfasst die Post der aktivierten
+  Postfächer (Mitglieder der Verteilergruppe), nicht „alle ausgehenden Mails“.
+  Die Gruppe steht jetzt unter *Angelegte Objekte anzeigen*. Verweise auf andere
+  Schritte nennen die richtige Nummer samt Titel („Erst Schritt 4 (Entra-Login)
+  abschließen“ statt „Schritt 3“).
+- **Anwendungsrechte nur für gewählte Funktionen.** `MailboxSettings.ReadWrite`
+  beantragt der Assistent nur noch mit zentraler Abwesenheit oder in den
+  Graph-Modi (Abwesenheitsantwort bei Ablage im Posteingang). `Calendars.Read`
+  folgt zentraler Abwesenheit bzw. Notbetrieb, `IMAP.AccessAsApp` dem Modus
+  Graph++. Schaltest du eine dieser Funktionen später ein, meldet die
+  Rechteprüfung das fehlende Recht, und *Fehlende Berechtigungen erteilen*
+  ergänzt es. Schon erteilte Rechte bleiben; die Prüfung zeigt sie als „erteilt,
+  nicht benötigt — in Entra widerrufbar“.
+- **Anleitung zur Anmelde-App:** nennt die heutigen Bezeichnungen im Entra
+  Admin Center (*Nur ein Mandant*, *Öffentlicher Client/nativ (mobil und
+  Desktop)*, *Authentication (Preview) → Einstellungen*) neben den älteren.
+- **Graue Knöpfe:** Ein aktiver grauer Knopf hat jetzt einen sichtbaren Rand, ein
+  gesperrter ist durchsichtig mit gestricheltem Rand. Bisher sahen beide fast
+  gleich aus.
+- **Protokollseite** nutzt die Breite wie die Postfächer-Seite (bis 1600 Pixel),
+  lange Zeilen sind auf einen Blick lesbar.
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.15.5 — 2026-12-03 — Anmeldeseite: Kennwortfeld so breit wie der Knopf
 
 Unter *Notfall-Zugang* (bzw. *Lokaler Zugang*) war das Kennwortfeld fest 200

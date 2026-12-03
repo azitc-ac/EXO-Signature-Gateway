@@ -55,7 +55,7 @@ def test_durchleit_zweig_markiert_loop_header():
     Jeder Transport-Rückweg braucht X-Sig-Applied (CLAUDE.md, Loop-Gefahr)."""
     import handler
     src = inspect.getsource(handler)
-    i = src.index("not in active MAILBOX_CONFIG")
+    i = src.index("ist im Gateway nicht aktiviert")
     j = src.index('_audit("durchgereicht")', i)
     block = src[i:j]
     # Die nackte (unmarkierte) Variante darf im Durchleit-Zweig NICHT vorkommen —

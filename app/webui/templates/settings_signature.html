@@ -89,7 +89,7 @@
     <label for="loop-header">Loop-Detection-Header</label>
     <div class="settings-control">
       <input type="text" id="loop-header" value="{{ s.LOOP_HEADER }}" placeholder="X-Sig-Applied">
-      <span class="hint">Header der gesetzten Mails kennzeichnet (verhindert Doppel-Injektion). Nach einer Änderung „Regeln angleichen“ ausführen — sonst prüfen die Transportregeln weiter den alten Namen.</span>
+      <span class="hint">Kopfzeile, mit der das Gateway jede Mail markiert, die es zurück an Exchange gibt — auch unverändert durchgereichte (verhindert, dass die Transportregel sie erneut ans Gateway schickt). Sie besagt „verarbeitet“, nicht „signiert“. Nach einer Änderung „Regeln angleichen“ ausführen — sonst prüfen die Transportregeln weiter den alten Namen.</span>
       {# regel_kennung.py: Wert je Tenant eigen (seit v1.10.44) — bis dahin überall „1“,
          wodurch Post eines anderen Gateways die eigenen S/MIME-Regeln umging. #}
       <div id="loop-kennung" style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px">

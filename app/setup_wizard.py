@@ -45,9 +45,11 @@ _GRAPH_PERMISSION_SPECS = [
     {"name": "Mail.Send",                "id": "b633e1c5-b582-4048-a93e-9f11b44c7e96",
      "zweck": "Zustellung über Graph"},
     {"name": "MailboxSettings.ReadWrite","id": "6931bccd-447a-43d1-b442-00a195474933",
-     "zweck": "Zentrale Abwesenheitsnotiz"},
+     "zweck": "Zentrale Abwesenheitsnotiz, Abwesenheitsantwort bei Ablage im Posteingang",
+     "nur_wenn_fn": "setup_wizard.postfacheinstellungen_noetig"},
     {"name": "Calendars.Read",           "id": "798ee544-9d2d-430c-a058-570e29e34338",
-     "zweck": "Abwesenheit aus dem Kalender, Kalender im Notbetrieb", "nur_wenn": "OOO_CALENDAR_READ"},
+     "zweck": "Abwesenheit aus dem Kalender, Kalender im Notbetrieb",
+     "nur_wenn_fn": "setup_wizard.kalender_noetig"},
     {"name": "Contacts.Read",            "id": "089fe4d0-434a-44c5-8827-41ba8a0b17f5",
      "zweck": "Persönliche Kontakte im Notbetrieb", "nur_wenn": "NOTBETRIEB_AKTIV",
      "vorgabe": False},
@@ -62,7 +64,7 @@ _EXO_PERMISSION_SPECS = [
     {"name": "Exchange.ManageAsApp",     "id": "dc50a0fb-09a3-484d-be87-e023b12c6440",
      "zweck": "Connector, Verteilerliste, Transportregeln"},
     {"name": "IMAP.AccessAsApp",         "id": "5e5addcd-3e8d-4e90-baf5-964efab2b20a",
-     "zweck": "IMAP-Zustellung (Graph++)"},
+     "zweck": "IMAP-Zustellung (Graph++)", "nur_wenn_fn": "setup_wizard.imap_noetig"},
 ]
 
 
@@ -90,7 +92,38 @@ def _graph_permissions() -> list[dict]:
     return [{"id": s["id"], "type": "Role"} for s in _GRAPH_PERMISSION_SPECS if benoetigt(s)]
 
 
-_EXO_PERMISSIONS = [{"id": s["id"], "type": "Role"} for s in _EXO_PERMISSION_SPECS]
+def _exo_permissions() -> list[dict]:
+    """resourceAccess für Exchange — zur Laufzeit wie `_graph_permissions`."""
+    return [{"id": s["id"], "type": "Role"} for s in _EXO_PERMISSION_SPECS if benoetigt(s)]
+
+
+# ── Wann eine Rolle gebraucht wird (nur_wenn_fn) ─────────────────────────────
+# Anlass (Klicktest 03.12.2026): Im Modus „SMTP Port 25“ ohne Abwesenheiten
+# erteilte der Assistent trotzdem MailboxSettings.ReadWrite, Calendars.Read und
+# IMAP.AccessAsApp. Wird eine Funktion später eingeschaltet, meldet die
+# Rechteprüfung das fehlende Recht, und „Fehlende Berechtigungen erteilen“
+# ergänzt es (derselbe Weg wie bei Contacts.Read/AppCatalog.Read.All).
+
+def postfacheinstellungen_noetig() -> bool:
+    """MailboxSettings: zentrale Abwesenheit (abwesenheit.py) oder die
+    Abwesenheitsantwort bei Ablage im Posteingang (oof_ablage.py, nur in den
+    Graph-Modi — im Modus smtp stellt Exchange selbst zu)."""
+    return (settings_store.get("ABWESENHEIT_AKTIV") is True
+            or settings_store.reinject_mode() in ("graph", "graph_plus"))
+
+
+def kalender_noetig() -> bool:
+    """Calendars.Read: Abwesenheit aus dem Kalender oder Kalender im Notbetrieb,
+    und nur, solange „Kalender der Postfächer lesen“ (OOO_CALENDAR_READ) an ist."""
+    if settings_store.get("OOO_CALENDAR_READ") is False:
+        return False
+    return (settings_store.get("ABWESENHEIT_AKTIV") is True
+            or settings_store.get("NOTBETRIEB_AKTIV") is True)
+
+
+def imap_noetig() -> bool:
+    """IMAP.AccessAsApp: nur Graph++ legt per IMAP APPEND ab."""
+    return settings_store.reinject_mode() == "graph_plus"
 
 
 # Exchange Administrator built-in role ID (constant across all tenants)
@@ -251,7 +284,7 @@ async def create_app_registration(token: str, public_hostname: str) -> dict:
             await _gh("patch", f"{GRAPH}/applications/{app_object_id}", token, json={
                 "requiredResourceAccess": [
                     {"resourceAppId": _GRAPH_APP_ID, "resourceAccess": _graph_permissions()},
-                    {"resourceAppId": _EXO_APP_ID, "resourceAccess": _EXO_PERMISSIONS},
+                    {"resourceAppId": _EXO_APP_ID, "resourceAccess": _exo_permissions()},
                 ],
             })
             log.info("Updated requiredResourceAccess on existing app to desired set")
@@ -268,7 +301,7 @@ async def create_app_registration(token: str, public_hostname: str) -> dict:
                 },
                 {
                     "resourceAppId": _EXO_APP_ID,
-                    "resourceAccess": _EXO_PERMISSIONS,
+                    "resourceAccess": _exo_permissions(),
                 },
             ],
         }
@@ -420,7 +453,7 @@ async def _grant_admin_consent(token: str, our_sp_id: str) -> list[str]:
 
     try:
         exo_sp_id = await _get_sp_id_for_resource(token, _EXO_APP_ID)
-        for perm in _EXO_PERMISSIONS:
+        for perm in _exo_permissions():
             try:
                 await _gh(
                     "post",
@@ -465,7 +498,7 @@ async def berechtigungen_nachziehen(token: str) -> dict:
         await _gh("patch", f"{GRAPH}/applications/{items[0]['id']}", token, json={
             "requiredResourceAccess": [
                 {"resourceAppId": _GRAPH_APP_ID, "resourceAccess": _graph_permissions()},
-                {"resourceAppId": _EXO_APP_ID, "resourceAccess": _EXO_PERMISSIONS},
+                {"resourceAppId": _EXO_APP_ID, "resourceAccess": _exo_permissions()},
             ],
         })
     except Exception as exc:                                    # noqa: BLE001

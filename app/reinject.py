@@ -1,6 +1,7 @@
 import smtplib
 import ssl
 import logging
+import re
 import contextlib
 import contextvars
 import threading
@@ -208,11 +209,28 @@ def _notfall_ausgerufen() -> bool:
         return False
 
 
+def zeilenenden_crlf(raw: bytes) -> bytes:
+    """Jede Zeile endet auf CRLF (RFC 5322 §2.3). Bloße LF werden ergänzt,
+    vorhandene CRLF bleiben, einzelne CR bleiben unangetastet.
+
+    Warum an dieser Stelle: `reinject.send` ist der gemeinsame Ausgang für
+    alles, was zurück an Exchange oder hinaus geht. Was das Gateway unverändert
+    durchreicht (rein intern, nicht aktiviert, Gerät ohne Signatur), kam bis
+    hierher mit den Zeilenenden des Einlieferers — und `smtplib` reicht Bytes
+    roh weiter. Exchange stellt eine Nachricht mit bloßen LF ohne Inhalt zu
+    (Kopf da, Rumpf leer); so kam die Testmail des Assistenten an
+    (`tests/test_reinject_crlf.py`)."""
+    if b"\n" not in raw.replace(b"\r\n", b""):
+        return raw
+    return re.sub(rb"(?<!\r)\n", b"\r\n", raw)
+
+
 def send(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
          force_mime: bool = False, queue_on_failure: bool = True) -> str | None:
     """Zustellen (siehe `_senden`) und danach festhalten, wer die Nachricht
     bekommen hat. Eine Kopie, die wegen eines früheren Zustellfehlers noch in
     der Warteschlange liegt, würde sonst ein zweites Mal zugestellt."""
+    content_bytes = zeilenenden_crlf(content_bytes)
     ziel = _umleitung.get()
     if ziel is not None:
         ziel(mail_from, list(rcpt_tos), content_bytes)
