@@ -183,6 +183,9 @@ def test_hook_code_unter_kommentar_ausweg_abgelehnt(wegwerf):
     ("app/a.py", 'x = "a"\n', 'x = "b"\n', False),                       # Literal ist Code
     ("app/t.html", "<p>Hallo</p>\n", "{# Hinweis #}<p>Hallo</p><!-- x -->\n", True),
     ("app/t.html", "<p>Hallo</p>\n", "<p>Hallo Welt</p>\n", False),        # sichtbarer Text = Produkt
+    ("app/t.html", "<script>\nlet a = 1;\n</script>\n",
+     "<script>\n// warum\nlet a = 1; /* x */\n</script>\n", True),              # Skriptkommentar
+    ("app/t.html", "<script>\nlet a = 1;\n</script>\n", "<script>\nlet a = 2;\n</script>\n", False),
     ("app/s.js", "let a = 1;\n", "// warum\nlet a = 1; /* x */\n", True),
     ("app/s.js", "let a = 1;\n", "let a = 2;\n", False),
     ("app/x.json", "{}", "{ }", False),                                     # unbekannter Typ zählt
