@@ -20,6 +20,7 @@ azure/watchdog/README.md
 contrib/watchdog/README.md
 contrib/beispielvorlagen/LIESMICH.md
 app/dns_provider/LIESMICH.md
+app/dns_provider/AZURE-DNS.md
 
 # Recht und Lizenzen
 LICENSE.md
