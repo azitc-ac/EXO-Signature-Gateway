@@ -85,6 +85,9 @@ def kern(pfad: str, text: str) -> str | None:
     if pfad.endswith((".html", ".j2")):
         text = re.sub(r"\{#.*?#\}", "", text, flags=re.S)
         text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+        # Skript- und Stilblöcke der Vorlage: Block- und ganze Zeilenkommentare
+        text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+        text = re.sub(r"(?m)^\s*//.*$", "", text)
     elif pfad.endswith((".js", ".css")):
         text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
         if pfad.endswith(".js"):
