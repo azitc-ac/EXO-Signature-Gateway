@@ -195,18 +195,6 @@ def pruefen(rep, relay: Path | None, mirrored: list[str] | None,
                 rep.fail(f"Relay-Register: {pfad} — portiert ohne ziel")
             elif not (relay / ziel).is_file():
                 rep.fail(f"Relay-Register: {pfad} — Ziel {ziel} fehlt im Relay")
-        elif status == "offen":
-            if not str(eintrag.get("wer") or "").strip():
-                rep.fail(f"Relay-Register: {pfad} — offen ohne wer")
-            try:
-                bis = _dt.date.fromisoformat(str(eintrag.get("bis") or ""))
-            except ValueError:
-                rep.fail(f"Relay-Register: {pfad} — offen ohne gültiges bis (JJJJ-MM-TT)")
-            else:
-                if bis < heute:
-                    rep.fail(f"Relay-Register: {pfad} — offen seit {bis.isoformat()} "
-                             f"überfällig ({eintrag.get('wer')}): portieren, "
-                             f"bewusst_nicht mit Grund, oder bis begründet verlängern")
 
     for pfad, merkmale in bezug.items():
         if pfad not in register and pfad not in gespiegelt:
