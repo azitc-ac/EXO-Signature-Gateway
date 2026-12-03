@@ -1,27 +1,12 @@
-"""Selbst-Update über Trigger-Dateien — EINE Umsetzung für Gateway UND Hub.
+"""Selbst-Update über Trigger-Dateien — Container-Seite.
 
-DIESE DATEI MUSS IN BEIDEN ANWENDUNGEN INHALTSGLEICH SEIN.
-tools/driftcheck.py vergleicht die SHA-256.
-
-WARUM DAS EXISTIERT
--------------------
-`updater.py` existierte zweimal, zu 77 % identisch, mit identischer
-Funktionsliste — und war auseinandergelaufen. Konkret fehlte dem Gateway die
-Behandlung **privater Repositorys**, die der Hub am 2026-07-26 bekam:
-
-  * Der Hub liest die Fernversion vorrangig aus `data/.remote-version`, einer
-    Datei, die das Watcher-Skript per `git fetch` befüllt — die GitHub-API
-    liefert für private Repos 404.
-  * Der Hub fängt `HTTPError 404` ab und erklärt die Lage, statt einen rohen
-    Fehler zu zeigen. Beim Gateway landete derselbe Fall im generischen
-    Exception-Zweig als „Not Found" — genau die Meldung, über die sich der
-    Betreiber beim Hub beschwert hatte.
-
-Gemessen: `azitc-ac/EXO-Signature-Gateway` ist öffentlich (VERSION per HTTP 200
-abrufbar), `azitc-ac/sig-provider` privat (404). Das Gateway brauchte den
-Rückfall also heute nicht — aber sobald das Gateway-Repo privat wird (bei einem
-kommerziellen Produkt naheliegend), bräche dort dieselbe Meldung ohne Rückfall.
-Eine Umsetzung für beide beseitigt diese Asymmetrie dauerhaft.
+WAS ES KANN
+-----------
+  * Die Fernversion wird vorrangig aus `data/.remote-version` gelesen, einer
+    Datei, die das Watcher-Skript per `git fetch` befüllt. Das funktioniert
+    auch für ein privates Repository, für das die GitHub-API 404 liefert.
+  * Ein `HTTPError 404` wird abgefangen und erklärt, statt als rohes
+    „Not Found“ zu erscheinen.
 
 ABGRENZUNG
 ----------
@@ -151,9 +136,8 @@ class Updater:
         Nicht jede Version hat einen Eintrag (Änderungen an Doku, Tests oder
         Werkzeugen bekommen keinen), und der Changelog kommt von `main` — im
         Kanal Stabil stehen dort Einträge NACH dem Release, die nicht zum
-        angebotenen Update gehören. Bis v1.14.12 zählte die Funktion die
-        obersten K Einträge (K = Versionsabstand) und zeigte in beiden Fällen
-        die falschen.
+        angebotenen Update gehören. Die obersten K Einträge zu zählen
+        (K = Versionsabstand) zeigte in beiden Fällen die falschen.
         """
         try:
             text = self._repo_datei("CHANGELOG.md")
