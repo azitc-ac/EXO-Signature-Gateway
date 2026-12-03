@@ -19,11 +19,11 @@ import smtp_submit
 
 MID = "<AMBPR05MB120506B07CD9078AB2747CD69A1912@AMBPR05MB12050.eurprd05.prod.outlook.com>"
 RAW = (
-    "From: Alexander <alexander@zarenko.net>\r\nTo: echo25@mail.de\r\n"
+    "From: Felix <felix@firma.at>\r\nTo: echo@partner.example\r\n"
     "Subject: =?utf-8?q?AW=3A_Pr=C3=BCfung?=\r\n"
     f"Message-ID: {MID.replace('A1912', 'B1912')}\r\n"
-    "In-Reply-To: <179167236058.107.8929157007164733220@mail.de>\r\n"
-    f"References: {MID}\r\n <179167236058.107.8929157007164733220@mail.de>\r\n"
+    "In-Reply-To: <179167236058.107.8929157007164733220@partner.example>\r\n"
+    f"References: {MID}\r\n <179167236058.107.8929157007164733220@partner.example>\r\n"
     "MIME-Version: 1.0\r\n"
     'Content-Type: multipart/alternative; boundary="B"\r\n\r\n'
     "--B\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nAntwort\r\n"
@@ -64,9 +64,9 @@ def test_mit_signatur_eingefuegt_bleiben_references_im_klartext():
 
 
 def test_587_weg_laesst_lange_references_im_klartext():
-    out = smtp_submit._rewrite_from(RAW, "relay@zarenko.net")
+    out = smtp_submit._rewrite_from(RAW, "relay@firma.at")
     _referenzen_klartext(out)
-    assert "relay@zarenko.net" in _kopf(out)
+    assert "relay@firma.at" in _kopf(out)
 
 
 def test_selbst_gesetzter_umlaut_betreff_bleibt_kodierbar():
