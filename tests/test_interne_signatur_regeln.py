@@ -39,16 +39,16 @@ def test_slot_ist_registriert():
 
 @pytest.fixture
 def tenant(monkeypatch):
-    monkeypatch.setattr(intern, "_postfaecher", lambda: {"max@firma.de", "info@andere.de"})
-    monkeypatch.setattr(intern, "_domaenen", lambda: {"firma.de", "firma.at"})
+    monkeypatch.setattr(intern, "_postfaecher", lambda: {"max@firma-de.example", "info@andere.de"})
+    monkeypatch.setattr(intern, "_domaenen", lambda: {"firma-de.example", "firma.example"})
 
 
 @pytest.mark.parametrize("adressen, erwartet", [
-    (["max@firma.de"], True),
-    (["Verteiler@FIRMA.at"], True),               # Domäne, Groß-/Kleinschreibung egal
+    (["max@firma-de.example"], True),
+    (["Verteiler@firma.example"], True),               # Domäne, Groß-/Kleinschreibung egal
     (["info@andere.de"], True),                   # Postfach unter fremder Domäne
-    (["max@firma.de", "kunde@extern.de"], False),
-    (["max@firma.de.extern.com"], False),         # kein Suffix-Trick
+    (["max@firma-de.example", "kunde@extern.example"], False),
+    (["max@firma-de.example.extern.com"], False),         # kein Suffix-Trick
     ([], False),                                  # keine Empfänger: nicht intern
     (["kaputt"], False),
 ])
@@ -59,7 +59,7 @@ def test_alle_intern(tenant, adressen, erwartet):
 def test_ohne_wissen_nie_intern(monkeypatch):
     monkeypatch.setattr(intern, "_postfaecher", lambda: set())
     monkeypatch.setattr(intern, "_domaenen", lambda: set())
-    assert intern.alle_intern(["max@firma.de"]) is False
+    assert intern.alle_intern(["max@firma-de.example"]) is False
 
 
 # ── Erkennung der Add-in-Signatur am Text ──────────────────────────────────────
@@ -89,10 +89,10 @@ def test_bearbeiter_ist_ohne_auftrag_der_inhaber(monkeypatch):
                                                       "x.txt": "{{ bearbeiter.mail }}"}))
     monkeypatch.setattr(signature_engine, "_get_env", lambda: env)
     monkeypatch.setattr(signature_engine, "_resolve_template_names", lambda n: ("x.html", "x.txt"))
-    inhaber = graph_client.UserData(mail="team@firma.de")
-    person = graph_client.UserData(mail="max@firma.de")
-    assert signature_engine.render(inhaber, "x")[0] == "team@firma.de"
-    assert signature_engine.render(inhaber, "x", {"bearbeiter": person})[0] == "max@firma.de"
+    inhaber = graph_client.UserData(mail="team@firma-de.example")
+    person = graph_client.UserData(mail="max@firma-de.example")
+    assert signature_engine.render(inhaber, "x")[0] == "team@firma-de.example"
+    assert signature_engine.render(inhaber, "x", {"bearbeiter": person})[0] == "max@firma-de.example"
 
 
 # ── Add-in-Schnittstelle ───────────────────────────────────────────────────────
@@ -118,9 +118,9 @@ def api(umgebung, monkeypatch, tenant):
                         lambda u, t, extra=None: (f"<p>{t} {u.mail} "
                                                   f"{(extra or {}).get('bearbeiter', u).mail}</p>", ""))
     umgebung["MAILBOX_CONFIG"] = {
-        "erika@example.com": {"sig": True, "template": "Sig", "intern_template": "Intern",
+        "erika@firma-test.example": {"sig": True, "template": "Sig", "intern_template": "Intern",
                               "use_policy": False},
-        "team@firma.de": {"sig": True, "template": "Team", "use_policy": False},
+        "team@firma-de.example": {"sig": True, "template": "Team", "use_policy": False},
     }
     return umgebung
 
@@ -132,23 +132,23 @@ def _abruf(**q):
 
 
 def test_api_intern_bei_internen_empfaengern(api):
-    d = _abruf(empfaenger="max@firma.de")
+    d = _abruf(empfaenger="max@firma-de.example")
     assert d["art"] == "intern" and d["vorlage"] == "Intern"
 
 
 def test_api_standard_sobald_ein_externer(api):
-    d = _abruf(empfaenger="max@firma.de,kunde@extern.de")
+    d = _abruf(empfaenger="max@firma-de.example,kunde@extern.example")
     assert d["art"] == "standard" and d["vorlage"] == "Sig"
 
 
 def test_api_geteiltes_postfach(api):
-    d = _abruf(von="team@firma.de", empfaenger="kunde@extern.de")
+    d = _abruf(von="team@firma-de.example", empfaenger="kunde@extern.example")
     assert d["vorlage"] == "Team"
-    assert "team@firma.de erika@example.com" in d["html"]      # Inhaber + Bearbeiter
+    assert "team@firma-de.example erika@firma-test.example" in d["html"]      # Inhaber + Bearbeiter
 
 
 def test_api_nicht_betreutes_von_bleibt_bei_der_person(api):
-    d = _abruf(von="fremd@firma.de", empfaenger="kunde@extern.de")
+    d = _abruf(von="fremd@firma-de.example", empfaenger="kunde@extern.example")
     assert d["vorlage"] == "Sig"
 
 
@@ -161,29 +161,29 @@ def test_api_nicht_betreutes_von_bleibt_bei_der_person(api):
 def api_upn(api):
     api["MAILBOX_CONFIG"] = {
         "0f0e0d0c-0000-4000-8000-000000000001": {
-            "primary": "erika.mustermann@example.com",
-            "known_addresses": ["erika.mustermann@example.com", "erika@example.com"],
+            "primary": "erika.mustermann@firma-test.example",
+            "known_addresses": ["erika.mustermann@firma-test.example", "erika@firma-test.example"],
             "sig": True, "template": "Sig", "intern_template": "Intern", "use_policy": False},
-        "team@firma.de": {"sig": True, "template": "Team", "use_policy": False},
+        "team@firma-de.example": {"sig": True, "template": "Team", "use_policy": False},
     }
     return api
 
 
 def test_api_upn_ist_kein_bearbeiter_des_eigenen_postfachs(api_upn):
-    d = _abruf(von="erika.mustermann@example.com", empfaenger="kunde@extern.de")
+    d = _abruf(von="erika.mustermann@firma-test.example", empfaenger="kunde@extern.example")
     assert d["vorlage"] == "Sig"
     # Inhaber und „Bearbeiter“ sind dieselbe Person, keine zweite Identität.
-    assert "erika.mustermann@example.com erika.mustermann@example.com" in d["html"]
+    assert "erika.mustermann@firma-test.example erika.mustermann@firma-test.example" in d["html"]
 
 
 def test_api_upn_schaltet_auf_intern(api_upn):
-    d = _abruf(von="erika.mustermann@example.com", empfaenger="max@firma.de")
+    d = _abruf(von="erika.mustermann@firma-test.example", empfaenger="max@firma-de.example")
     assert d["art"] == "intern" and d["vorlage"] == "Intern"
 
 
 def test_api_upn_im_geteilten_postfach_bleibt_bearbeiter(api_upn):
-    d = _abruf(von="team@firma.de", empfaenger="kunde@extern.de")
-    assert d["vorlage"] == "Team" and "team@firma.de erika@example.com" in d["html"]
+    d = _abruf(von="team@firma-de.example", empfaenger="kunde@extern.example")
+    assert d["vorlage"] == "Team" and "team@firma-de.example erika@firma-test.example" in d["html"]
 
 
 def test_selbes_postfach():

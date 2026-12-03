@@ -69,7 +69,7 @@ def test_ereignis_liefert_ueber_der_grenze_nichts(umgebung, gross_rendern, caplo
     assert body["zu_gross"] == GRENZE + 500 and body["max"] == GRENZE
     assert body["vorlage"] == "default"
     zeilen = [s for s in caplog.records if s.levelno == logging.WARNING]
-    assert any("30500 Zeichen" in s.getMessage() and "erika@example.com" in s.getMessage()
+    assert any("30500 Zeichen" in s.getMessage() and "erika@firma-test.example" in s.getMessage()
                for s in zeilen)
 
 
@@ -107,7 +107,7 @@ class _TaskReq:
     headers: dict = {}
 
 
-def _taskpane(email="erika@example.com"):
+def _taskpane(email="erika@firma-test.example"):
     r = asyncio.run(addin.api_addin_signature(_TaskReq(), email=email, template="",
                                               user=email))
     return json.loads(r.body)
@@ -206,7 +206,7 @@ def test_meldung_landet_im_protokoll(umgebung, meldungen, caplog):
     assert r.status_code == 204
     assert r.headers["access-control-allow-origin"] == "*"
     zeile = [s.getMessage() for s in caplog.records if s.levelno == logging.WARNING][-1]
-    assert "verfassen, erika@example.com, PC, Vorlage Grossbild" in zeile
+    assert "verfassen, erika@firma-test.example, PC, Vorlage Grossbild" in zeile
     assert "\n" not in zeile and "\x00" not in zeile
     assert zeile.endswith("x" * 10) and len(zeile) < 450     # Text auf 300 Zeichen gekürzt
 
@@ -241,9 +241,9 @@ def test_laufzeit_kennt_die_meldeadresse(umgebung):
 # mit Vor- und Nachname nennt — das darf kein 403 „nur das eigene Postfach“ geben.
 
 _MB = {
-    "guid-1": {"primary": "max.beispiel@firma.at",
-               "known_addresses": ["max.beispiel@firma.at", "m.beispiel@firma.at"]},
-    "guid-2": {"primary": "erika@firma.at", "known_addresses": ["erika@firma.at"]},
+    "guid-1": {"primary": "max.beispiel@firma.example",
+               "known_addresses": ["max.beispiel@firma.example", "m.beispiel@firma.example"]},
+    "guid-2": {"primary": "erika@firma.example", "known_addresses": ["erika@firma.example"]},
 }
 
 
@@ -257,18 +257,18 @@ def self_sitzung(monkeypatch):
 
 
 @pytest.mark.parametrize("anmeldung, abgefragt", [
-    ("m.beispiel@firma.at", "max.beispiel@firma.at"),     # UPN → Hauptadresse
-    ("max.beispiel@firma.at", "m.beispiel@firma.at"),     # umgekehrt
-    ("max.beispiel@firma.at", "max.beispiel@firma.at"),
+    ("m.beispiel@firma.example", "max.beispiel@firma.example"),     # UPN → Hauptadresse
+    ("max.beispiel@firma.example", "m.beispiel@firma.example"),     # umgekehrt
+    ("max.beispiel@firma.example", "max.beispiel@firma.example"),
 ])
 def test_self_dasselbe_postfach_erlaubt(self_sitzung, anmeldung, abgefragt):
     assert addin._addin_postfach(_TaskReq(), abgefragt, anmeldung) == abgefragt
 
 
 @pytest.mark.parametrize("anmeldung, abgefragt", [
-    ("m.beispiel@firma.at", "erika@firma.at"),            # fremdes Postfach
-    ("unbekannt@firma.at", "max.beispiel@firma.at"),      # Anmeldung ohne Eintrag
-    ("m.beispiel@firma.at", "unbekannt@firma.at"),        # Abfrage ohne Eintrag
+    ("m.beispiel@firma.example", "erika@firma.example"),            # fremdes Postfach
+    ("unbekannt@firma.example", "max.beispiel@firma.example"),      # Anmeldung ohne Eintrag
+    ("m.beispiel@firma.example", "unbekannt@firma.example"),        # Abfrage ohne Eintrag
 ])
 def test_self_fremdes_postfach_403(self_sitzung, anmeldung, abgefragt):
     from fastapi import HTTPException
@@ -280,9 +280,9 @@ def test_self_fremdes_postfach_403(self_sitzung, anmeldung, abgefragt):
 # ── Messpunkt geteiltes Postfach: Von-Adresse des Entwurfs ──────────────────────
 
 def test_handler_schickt_die_von_adresse():
-    item = _VOLL[:-1] + ", from: {getAsync: " + _OK % "{emailAddress: 'team@firma.at'}" + "}}"
+    item = _VOLL[:-1] + ", from: {getAsync: " + _OK % "{emailAddress: 'team@firma.example'}" + "}}"
     p = _handler_lauf(item, plattform="PC")
-    assert p["url"] == "https://x/api?client=PC&anlass=start&js=&von=team%40firma.at"
+    assert p["url"] == "https://x/api?client=PC&anlass=start&js=&von=team%40firma.example"
     assert p["gesetzt"] == "<p>SIG</p>"                  # Verhalten unverändert
 
 
@@ -300,15 +300,15 @@ class _ReqVon(_Req):
 def test_abweichende_von_adresse_im_protokoll(umgebung, gross_rendern, caplog):
     caplog.set_level(logging.INFO)
     gross_rendern["n"] = 100
-    asyncio.run(av.verfassen_signatur(_ReqVon("Bearer " + _token(), "Team@Firma.at")))
+    asyncio.run(av.verfassen_signatur(_ReqVon("Bearer " + _token(), "Team@firma.example")))
     zeilen = [s.getMessage() for s in caplog.records if "Von-Adresse" in s.getMessage()]
-    assert zeilen and "team@firma.at" in zeilen[0] and "erika@example.com" in zeilen[0]
+    assert zeilen and "team@firma.example" in zeilen[0] and "erika@firma-test.example" in zeilen[0]
 
 
 def test_gleiche_von_adresse_ohne_zeile(umgebung, gross_rendern, caplog):
     caplog.set_level(logging.INFO)
     gross_rendern["n"] = 100
-    asyncio.run(av.verfassen_signatur(_ReqVon("Bearer " + _token(), "erika@example.com")))
+    asyncio.run(av.verfassen_signatur(_ReqVon("Bearer " + _token(), "erika@firma-test.example")))
     assert not [s for s in caplog.records if "Von-Adresse" in s.getMessage()]
 
 

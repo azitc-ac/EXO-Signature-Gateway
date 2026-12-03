@@ -46,9 +46,9 @@ def test_umgeleiteter_empfaenger_geht_ueber_reinject(monkeypatch, umgebung):
               "data": base64.b64encode(b"Inhalt").decode()}
     assert notification._graph_send("p@partner.example", "Betreff ä", "<p>Hallo</p>",
                                     reply_to="r@firma.example",
-                                    sender="alexw@firma.example", attachments=[anhang])
+                                    sender="maxm@firma.example", attachments=[anhang])
     (von, an, roh), = umgebung
-    assert von == "alexw@firma.example" and an == ["p@partner.example"]
+    assert von == "maxm@firma.example" and an == ["p@partner.example"]
     assert b"\r\n" in roh and b"\n" not in roh.replace(b"\r\n", b"")
     m = message_from_bytes(roh, policy=policy.default)
     assert m["X-Sig-Applied"] == "1-abcdef012345"
@@ -85,5 +85,5 @@ def test_sonst_bleibt_es_bei_graph(monkeypatch, umgebung, modus, ziel):
 
     monkeypatch.setattr(notification.httpx, "Client", _Client)
     assert notification._graph_send("p@partner.example", "B", "<p>x</p>",
-                                    sender="alexw@firma.example")
+                                    sender="maxm@firma.example")
     assert gepostet and not umgebung

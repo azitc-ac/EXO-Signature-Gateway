@@ -30,8 +30,8 @@ CID = "image001.png@01DD72E0.C19C2720"
 
 def _mail(blob: bytes) -> email.message.Message:
     m = email.mime.multipart.MIMEMultipart("mixed")
-    m["From"] = "Erika Mustermann <erika@example.com>"
-    m["To"] = "alexander@example.com"
+    m["From"] = "Erika Mustermann <erika@firma.example>"
+    m["To"] = "max@firma.example"
     m["Subject"] = "Logo-Test"
     m.attach(email.mime.text.MIMEText("hallo", "plain", "utf-8"))
     t = email.mime.base.MIMEBase("application", "ms-tnef")
@@ -62,7 +62,7 @@ def test_logo_bleibt_eingebettet(entpackt):
 
 
 def test_kopfzeilen_bleiben(entpackt):
-    assert entpackt["From"] == "Erika Mustermann <erika@example.com>"
+    assert entpackt["From"] == "Erika Mustermann <erika@firma.example>"
     assert entpackt["Subject"] == "Logo-Test"
 
 

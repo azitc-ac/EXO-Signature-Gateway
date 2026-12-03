@@ -39,7 +39,7 @@ def test_create_implicit_session_url_und_sitzung(monkeypatch):
 
 
 @pytest.mark.parametrize("hinweis,erwartet", [
-    ("max.mustermann@firma.at", ["max.mustermann@firma.at"]),
+    ("max.mustermann@firma.example", ["max.mustermann@firma.example"]),
     ("", None),
     ("kein-konto", None),
     ("a@b.at\r\nx", None),
@@ -63,10 +63,10 @@ def test_anmelderoute_reicht_den_hinweis_durch(monkeypatch):
     from webui.app import app
     monkeypatch.setattr(pkce, "_get_client_id", lambda: "CID")
     c = TestClient(app, base_url="https://testserver")
-    r = c.get("/auth/login/microsoft", params={"next": "/notfall/einrichten", "login_hint": "max@firma.at"},
+    r = c.get("/auth/login/microsoft", params={"next": "/notfall/einrichten", "login_hint": "max@firma.example"},
               follow_redirects=False)
     q = urllib.parse.parse_qs(urllib.parse.urlparse(r.headers["location"]).query)
-    assert q["login_hint"] == ["max@firma.at"]
+    assert q["login_hint"] == ["max@firma.example"]
 
 
 # ── id_token-Verifikation ───────────────────────────────────────────────────────
@@ -102,7 +102,7 @@ def _token(priv, **over):
     now = int(time.time())
     claims = {"aud": "CID", "iss": "https://login.microsoftonline.com/TID/v2.0",
               "tid": "TID", "exp": now + 300, "iat": now, "nonce": "N1",
-              "oid": "OID-1", "preferred_username": "erika@example.com"}
+              "oid": "OID-1", "preferred_username": "erika@firma.example"}
     claims.update(over)
     return jwt.encode(claims, priv, algorithm="RS256")
 
@@ -111,7 +111,7 @@ def test_verify_ok(monkeypatch):
     priv, pub = _keypair()
     _setup(monkeypatch, pub)
     c = sso.verify_id_token(_token(priv), "N1")
-    assert c and c["oid"] == "OID-1" and c["preferred_username"] == "erika@example.com"
+    assert c and c["oid"] == "OID-1" and c["preferred_username"] == "erika@firma.example"
 
 
 def test_verify_falscher_nonce(monkeypatch):

@@ -53,7 +53,7 @@ def _region(body: str):
     return json.loads(out.stdout)
 
 
-SIG = '<p>Alexander Zarenko - IT Consulting</p>'
+SIG = '<p>Max Mustermann - Beratung</p>'
 
 
 @pytest.mark.parametrize("oeffner", [

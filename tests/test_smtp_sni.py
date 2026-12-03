@@ -84,7 +84,7 @@ def _peer_san(server_ctx: ssl.SSLContext, sni: str | None) -> set[str]:
 
 # ── Namen aus Zert lesen ─────────────────────────────────────────────────────
 def test_zert_namen_liest_san(tmp_path):
-    cp, _ = _mk_cert(tmp_path, "azitc", "gateway.fabrikam.com", ["gateway.fabrikam.com"])
+    cp, _ = _mk_cert(tmp_path, "zweites", "gateway.fabrikam.com", ["gateway.fabrikam.com"])
     assert smtp_cert.zert_namen(cp) == {"gateway.fabrikam.com"}
 
 
@@ -110,10 +110,10 @@ def test_name_passt(sn, namen, erwartet):
 
 # ── SNI-Auswahl über echten Handshake ────────────────────────────────────────
 def test_sni_waehlt_passendes_zert(tmp_path):
-    zarenko = _mk_cert(tmp_path, "zarenko", "*.contoso.com", ["*.contoso.com"])
-    azitc = _mk_cert(tmp_path, "azitc", "gateway.fabrikam.com", ["gateway.fabrikam.com"])
-    # Reihenfolge = Vorrang: zarenko ist Default (wie im Betrieb das separate Zert)
-    ctx = smtp_cert.baue_listener_kontext([zarenko, azitc])
+    erstes = _mk_cert(tmp_path, "erstes", "*.contoso.com", ["*.contoso.com"])
+    zweites = _mk_cert(tmp_path, "zweites", "gateway.fabrikam.com", ["gateway.fabrikam.com"])
+    # Reihenfolge = Vorrang: erstes ist Default (wie im Betrieb das separate Zert)
+    ctx = smtp_cert.baue_listener_kontext([erstes, zweites])
 
     assert _peer_san(ctx, "gateway.fabrikam.com") == {"gateway.fabrikam.com"}      # der Fix
     assert _peer_san(ctx, "mail.contoso.com") == {"*.contoso.com"}
@@ -123,8 +123,8 @@ def test_sni_waehlt_passendes_zert(tmp_path):
 
 
 def test_ein_zert_ohne_sni_immer_dasselbe(tmp_path):
-    azitc = _mk_cert(tmp_path, "azitc", "gateway.fabrikam.com", ["gateway.fabrikam.com"])
-    ctx = smtp_cert.baue_listener_kontext([azitc])
+    zweites = _mk_cert(tmp_path, "zweites", "gateway.fabrikam.com", ["gateway.fabrikam.com"])
+    ctx = smtp_cert.baue_listener_kontext([zweites])
     assert ctx.sni_callback is None                                # kein SNI nötig
     assert _peer_san(ctx, "mail.contoso.com") == {"gateway.fabrikam.com"}
 

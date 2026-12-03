@@ -24,18 +24,18 @@ def db(monkeypatch, tmp_path):
     return relay_stats
 
 
-MAIL = b"From: a@example.com\r\n\r\nkorpus"
+MAIL = b"From: a@firma.example\r\n\r\nkorpus"
 
 
 def test_fehler_mit_text_absender_und_empfaengern(db):
-    db.merke_routing("onprem", len(MAIL), ok=False, absender="A@example.com",
+    db.merke_routing("onprem", len(MAIL), ok=False, absender="A@firma.example",
                      empfaenger=["x@contoso.de", "Y@contoso.de"], inhalt=MAIL,
                      fehler_text="SMTPRecipientsRefused: 550 5.1.1 unbekannt")
     e = db.routing_ereignisse()["ereignisse"]
     assert len(e) == 1
     assert e[0]["ok"] is False
     assert e[0]["fehler"] == "SMTPRecipientsRefused: 550 5.1.1 unbekannt"
-    assert e[0]["absender"] == "a@example.com"
+    assert e[0]["absender"] == "a@firma.example"
     assert e[0]["empfaenger"] == "x@contoso.de, y@contoso.de"
     assert e[0]["bytes"] == len(MAIL) and e[0]["ziel"] == "onprem"
 
@@ -117,12 +117,12 @@ def test_reinject_reicht_fehlertext_und_umschlag_durch(monkeypatch, tmp_path):
     monkeypatch.setattr(reinject, "_send_smtp", lambda *a: None)
     monkeypatch.setattr(reinject, "_fail_delivery", lambda *a, **k: None)
 
-    reinject.send("erika@example.com", ["a@contoso.de"], MAIL)
+    reinject.send("erika@firma.example", ["a@contoso.de"], MAIL)
 
     e = relay_stats.routing_ereignisse()["ereignisse"]
     assert len(e) == 1
     assert e[0]["fehler"] == "ConnectionRefusedError: [Errno 111] Connection refused"
-    assert e[0]["absender"] == "erika@example.com" and e[0]["empfaenger"] == "a@contoso.de"
+    assert e[0]["absender"] == "erika@firma.example" and e[0]["empfaenger"] == "a@contoso.de"
     assert e[0]["kennung"]
 
 

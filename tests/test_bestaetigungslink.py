@@ -62,12 +62,12 @@ def postfach(monkeypatch):
     return stand
 
 
-def _hole(email="mig3@example.net", ref="exo0000000000000002"):
+def _hole(email="max@beispiel.example", ref="exo0a1b2c3d4e5f6a7b"):
     return asyncio.run(hub_orders.bestaetigungslink(email, ref))
 
 
 def test_findet_die_mail_zur_referenz(postfach):
-    postfach["mails"] = [_mail("E-mail verification - exo0000000000000002")]
+    postfach["mails"] = [_mail("E-mail verification - exo0a1b2c3d4e5f6a7b")]
     assert _hole() == ECHT
 
 
@@ -77,7 +77,7 @@ def test_nimmt_nicht_die_neueste_sondern_die_passende(postfach):
     postfach["mails"] = [
         _mail("E-mail verification - exo0000000000000001",
               koerper=f'<a href="{anderer}">Verify</a>'),      # neuer, aber fremd
-        _mail("E-mail verification - exo0000000000000002"),
+        _mail("E-mail verification - exo0a1b2c3d4e5f6a7b"),
     ]
     assert _hole() == ECHT
 
@@ -86,19 +86,19 @@ def test_fremder_absender_wird_ignoriert(postfach):
     """Sonst genügt eine Mail mit passendem Betreff, um einen Link
     einzuschleusen — geklickt würde er von einem Menschen im Vertrauen auf
     die Anzeige."""
-    postfach["mails"] = [_mail("E-mail verification - exo0000000000000002",
+    postfach["mails"] = [_mail("E-mail verification - exo0a1b2c3d4e5f6a7b",
                                absender="angreifer@example.org")]
     assert _hole() == ""
 
 
 def test_ohne_referenz_wird_nicht_gesucht(postfach):
-    postfach["mails"] = [_mail("E-mail verification - exo0000000000000002")]
+    postfach["mails"] = [_mail("E-mail verification - exo0a1b2c3d4e5f6a7b")]
     assert _hole(ref="") == ""
 
 
 def test_bilder_und_fusszeilen_sind_keine_bestaetigungsadresse(postfach):
     postfach["mails"] = [_mail(
-        "E-mail verification - exo0000000000000002",
+        "E-mail verification - exo0a1b2c3d4e5f6a7b",
         koerper='<img src="https://repository.certum.pl/mail/banner-arrow.png">'
                 '<a href="https://www.certum.eu/en/repository/">Repository</a>')]
     assert _hole() == ""

@@ -32,9 +32,9 @@ def _run(monkeypatch, signing, recipient):
 
 def test_eigenes_signaturzert_loest_alarm_aus(monkeypatch):
     gesendet = _run(monkeypatch,
-                    signing=[{"email": "erika@example.com", "days_left": 5}],
+                    signing=[{"email": "erika@firma.example", "days_left": 5}],
                     recipient=[])
-    assert "erika@example.com" in gesendet
+    assert "erika@firma.example" in gesendet
 
 
 def test_empfaengerzert_loest_keinen_alarm_aus(monkeypatch):
