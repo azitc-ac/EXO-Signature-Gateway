@@ -14,7 +14,7 @@ Schlüssel) liegt mit Rechten 600 unter DATA_DIR/tls_dns01_pending.json.
 
 AUTOMATISCH (seit v1.12.172, aus dem Relay 0.2.57-beta übernommen):
 `automatisch()` legt den TXT-Record über einen Provider aus dem Katalog
-`dns_provider` an (IONOS; Azure DNS vorbereitet), wartet, bis er auf JEDEM
+`dns_provider` an (IONOS, Azure DNS), wartet, bis er auf JEDEM
 autoritativen Nameserver steht, löst die Challenge aus und räumt den eigenen
 Wert IMMER wieder ab (finally) — fremde TXT-Werte unter demselben Namen
 bleiben. Ausstellen (Einrichtung) und Erneuern (scheduler) gehen durch DIESE

@@ -120,7 +120,7 @@ Der Wizard bietet drei Wege zum Zertifikat:
   ist aus dem Internet erreichbar.
 - **Let's Encrypt DNS-01**: Prüfung über einen TXT-Record, **ohne** eingehenden Port —
   für NAT/rein interne Hosts. Hier setzt du den Record von Hand; ⚠️ die Erneuerung
-  ~alle 90 Tage dann ebenso. Mit einem DNS-Provider (IONOS; Azure DNS vorbereitet)
+  ~alle 90 Tage dann ebenso. Mit einem DNS-Provider (IONOS, Azure DNS)
   erledigt das Gateway Ausstellen und Erneuern selbst — einzurichten danach in der
   Weboberfläche unter *Einrichtung → TLS-Zertifikat → Let's Encrypt über DNS-01*.
 - **PFX-Import**: eigenes Zertifikat hochladen (auch Wildcard oder interne CA).

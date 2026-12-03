@@ -5,6 +5,19 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.17 — 2026-12-03 — DNS-01: Azure DNS erprobt, Anleitung zum Vorbereiten
+
+Let's Encrypt über DNS-01 mit **Azure DNS** ist gegen einen echten Azure-Tenant
+erprobt (Anmeldung über eine App-Registrierung mit Rolle nur auf die Zone) und
+in der Auswahl nicht mehr als „vorbereitet“ gekennzeichnet. Die Anmeldung über
+eine verwaltete Identität bleibt ungeprüft. Neben dem Provider steht unter
+*Einrichtung → TLS-Zertifikat → Let's Encrypt über DNS-01* ein Link auf die
+Anleitung „Azure DNS vorbereiten“ (`app/dns_provider/AZURE-DNS.md`).
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.15.16 — 2026-12-03 — S/MIME-Signaturen enthalten die Zwischenzertifikate
 
 Signierte Mails trugen nur das eigene Zertifikat, nicht die Zwischenzertifikate
