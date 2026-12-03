@@ -5,6 +5,23 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.16 — 2026-12-03 — S/MIME-Signaturen enthalten die Zwischenzertifikate
+
+Signierte Mails trugen nur das eigene Zertifikat, nicht die Zwischenzertifikate
+der ausstellenden Zertifizierungsstelle. Beim Import (PFX) und bei der
+Ausstellung (Hub, DigiCert, CASTLE) wurden sie verworfen. Outlook konnte die
+Kette dann nicht selbst bilden und zeigte die Signatur bei vielen Empfängern
+zunächst als ungültig, bis jemand das Zertifikat einmal öffnete.
+
+Jetzt speichert das Gateway die Zwischenzertifikate mit und schickt sie bei
+jeder Signatur mit, auch beim Signieren über Azure Key Vault. Für vorhandene
+Zertifikate lädt der tägliche Lauf die fehlenden Zwischenzertifikate über die
+im Zertifikat angegebene Adresse der Zertifizierungsstelle nach.
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.15.15 — 2026-12-03 — Protokollseite: eindeutige Kopieren-Knöpfe
 
 Die beiden Knöpfe „Kopieren“ der Protokollseite heißen jetzt *Treffer kopieren*

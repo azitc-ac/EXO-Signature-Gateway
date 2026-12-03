@@ -593,6 +593,15 @@ def _run_daily() -> None:
     _check_tls_cert()
     _check_smtp_cert()
     _check_smime_lifecycle()
+    # Bestand: fehlende Zwischenzertifikate über AIA nachladen (smime_store,
+    # Abschnitt Kette) — sonst profitierten vorhandene Zertifikate erst beim Erneuern.
+    try:
+        import smime_store
+        n = smime_store.ketten_nachtragen()
+        if n:
+            log.info("scheduler: Kette für %d S/MIME-Zertifikat(e) nachgeladen", n)
+    except Exception as exc:                                  # noqa: BLE001
+        log.warning("scheduler: Ketten nicht nachgetragen: %s", exc)
     _check_license_expiry()
 
     # Die Prüfung des Signatur-Regelzustands lief bis v1.12.192 hier, also

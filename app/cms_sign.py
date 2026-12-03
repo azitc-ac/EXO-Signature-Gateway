@@ -209,6 +209,7 @@ def _build_pkcs7(
     signed_attrs_set: bytes,   # DER-encoded SET (tag 0x31) — used to build SignerInfo
     signature_bytes: bytes,    # signature from Key Vault (RSA: raw PKCS#1; EC: DER SEQUENCE)
     key_type: str = "RSA",     # "RSA" or "EC"
+    kette_der: list[bytes] | None = None,   # Zwischenzertifikate (RFC 8551 §2.4.1)
 ) -> bytes:
     """
     Build a DER-encoded PKCS#7 / CMS SignedData structure with detached content.
@@ -255,8 +256,10 @@ def _build_pkcs7(
 
     digest_algorithms = _set(_sha256_alg_id())
 
-    # certificates [0] IMPLICIT — wrap cert_der in [0]
-    certificates = _tlv(0xA0, cert_der)
+    # certificates [0] IMPLICIT — Blatt plus Zwischenzertifikate. Mit dem Blatt
+    # allein kann der Empfänger die Kette offline nicht bilden (smime_store,
+    # Abschnitt Kette).
+    certificates = _tlv(0xA0, cert_der + b"".join(kette_der or []))
 
     signer_infos = _set(signer_info)
 
@@ -283,6 +286,7 @@ async def sign_smime_keyvault(
     message_bytes: bytes,
     sender_email: str,
     cert_pem: bytes,
+    kette_pem: bytes = b"",
 ) -> bytes | None:
     """
     Sign an email message using Azure Key Vault.
@@ -327,7 +331,10 @@ async def sign_smime_keyvault(
 
     # 5. Build PKCS#7 DER structure
     try:
-        pkcs7_der = _build_pkcs7(cert_der, signed_attrs_set, kv_sig, key_type=key_type)
+        kette_der = [base64.b64decode(m) for m in re.findall(
+            rb"-----BEGIN CERTIFICATE-----\s*(.*?)\s*-----END CERTIFICATE-----", kette_pem or b"", re.DOTALL)]
+        pkcs7_der = _build_pkcs7(cert_der, signed_attrs_set, kv_sig, key_type=key_type,
+                                 kette_der=kette_der)
     except Exception as exc:
         log.error("cms_sign: PKCS#7 build failed for %s: %s", sender_email, exc)
         return None
