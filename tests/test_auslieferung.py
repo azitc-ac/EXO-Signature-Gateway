@@ -189,6 +189,8 @@ def test_hook_code_unter_kommentar_ausweg_abgelehnt(wegwerf):
     ("app/s.js", "let a = 1;\n", "// warum\nlet a = 1; /* x */\n", True),
     ("app/s.js", "let a = 1;\n", "let a = 2;\n", False),
     ("app/x.json", "{}", "{ }", False),                                     # unbekannter Typ zählt
+    ("app/x/LIESMICH.md", "a\n", "b\n", True),                              # Begleitdokument
+    ("app/dns_provider/KATALOG_VERSION", "version 1\n", "version 2\n", True),  # Katalog-Metadaten
 ])
 def test_nur_kommentare_erkannt(pfad, alt, neu, nur_kommentar):
     mehr = al.mehr_als_kommentare([pfad], lambda p: alt, lambda p: neu)
