@@ -56,9 +56,9 @@
         {% if sso_host_matches %}Notfall-Zugang{% else %}Lokaler Zugang{% endif %}
       </summary>
       <div style="margin-top:14px">
-        <div class="settings-row" style="margin-bottom:12px">
-          <label for="local-pw">Kennwort</label>
-          <div class="pw-wrap"><input type="password" id="local-pw" style="width:200px" autocomplete="current-password" onkeydown="if(event.key==='Enter')localLogin()"><button type="button" class="pw-eye" tabindex="-1" onmousedown="showPw('local-pw')" onmouseup="hidePw('local-pw')" onmouseleave="hidePw('local-pw')" ontouchstart="event.preventDefault();showPw('local-pw')" ontouchend="hidePw('local-pw')">&#128065;</button></div>
+        <div style="margin-bottom:12px">
+          <label for="local-pw" style="display:block;margin-bottom:4px">Kennwort</label>
+          <div class="pw-wrap" style="display:block"><input type="password" id="local-pw" style="width:100%" autocomplete="current-password" onkeydown="if(event.key==='Enter')localLogin()"><button type="button" class="pw-eye" tabindex="-1" onmousedown="showPw('local-pw')" onmouseup="hidePw('local-pw')" onmouseleave="hidePw('local-pw')" ontouchstart="event.preventDefault();showPw('local-pw')" ontouchend="hidePw('local-pw')">&#128065;</button></div>
         </div>
         <div id="local-error" class="alert error" style="display:none;margin-bottom:8px"></div>
         <button type="button" class="btn secondary" style="width:100%" onclick="localLogin()">Anmelden</button>
