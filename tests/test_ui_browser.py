@@ -4034,6 +4034,17 @@ def test_protokollkasten_hat_feste_leiste(seite):
     assert m == {"hoehe": "12px", "breite": "12px"}, m
 
 
+def test_protokollseite_kopieren_knoepfe_eindeutig(seite):
+    """Zwei Knöpfe „Kopieren“ auf einer Seite waren nicht zu unterscheiden (Relay-
+    Klicktest); wie im Relay heißen sie „Treffer kopieren“ und „Protokoll kopieren“,
+    auch nachdem _knoepfeBeschriften sie zurückgesetzt hat."""
+    pg = seite("/log", breite=1280, hoehe=900)
+    pg.evaluate("_knoepfeBeschriften()")
+    texte = pg.evaluate("""() => ['btnKopierenSuche', 'btnKopieren'].map(
+        id => document.getElementById(id).textContent.trim())""")
+    assert texte == ["Treffer kopieren", "Protokoll kopieren"], texte
+
+
 def test_protokollseite_felder_ueber_beschriftung_erreichbar(seite):
     """Wie im Relay (Abgleich 03.12.2026): Suchfeld, Live-Filter, Von/Bis sind über
     ihre Beschriftung ansprechbar (Bildschirmleser, Klicktest-Werkzeuge)."""

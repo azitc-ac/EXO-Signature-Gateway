@@ -41,8 +41,8 @@
   <script>if (window.innerWidth > 600) document.getElementById('qs-details').open = true;</script>
   <div id="searchStats" style="font-size:12px;color:#666;margin-top:6px;display:none"></div>
   <div id="searchResults" style="margin-top:10px;display:none">
-    <button id="btnKopierenSuche" class="btn secondary btn-sm" style="margin-bottom:6px"
-            onclick="kopiereProtokoll(this, document.getElementById('searchPre'))">Kopieren</button>
+    <button id="btnKopierenSuche" class="btn secondary btn-sm" style="margin-bottom:6px" data-titel="Treffer kopieren"
+            onclick="kopiereProtokoll(this, document.getElementById('searchPre'))">Treffer kopieren</button>
     <div class="log-wrap" style="max-height:300px">
       <pre id="searchPre" class="log-pre"></pre>
     </div>
@@ -56,7 +56,7 @@
         style="flex:1;min-width:140px;padding:5px 10px;font-size:13px;border:1px solid #ccc;border-radius:6px"
         oninput="applyFilter()">
     <div style="display:flex;gap:6px;align-items:center;min-width:0;flex-wrap:wrap">
-        <button id="btnKopieren" class="btn secondary btn-sm" onclick="kopiereProtokoll(this, pre)">Kopieren</button>
+        <button id="btnKopieren" class="btn secondary btn-sm" data-titel="Protokoll kopieren" onclick="kopiereProtokoll(this, pre)">Protokoll kopieren</button>
         <button class="btn secondary btn-sm" onclick="clearLog()">Anzeige leeren</button>
         <button id="btnScroll"   class="btn-toggle active" onclick="toggleScroll()">Mitlaufen ✓</button>
         <button id="btnVerbose"  class="btn-toggle"        onclick="toggleVerbose()">DEBUG zeigen ✗</button>
@@ -218,7 +218,7 @@ function _knoepfeBeschriften() {
     [pre, document.getElementById('searchPre')].forEach(function (q) {
         var b = _knopfFuer(q);
         if (!b || b.dataset.meldet) return;
-        b.textContent = _merkFrisch(q) ? 'Markierung kopieren (' + _merk.text.length + ' Zeichen)' : 'Kopieren';
+        b.textContent = _merkFrisch(q) ? 'Markierung kopieren (' + _merk.text.length + ' Zeichen)' : (b.dataset.titel || 'Kopieren');
     });
 }
 document.addEventListener('selectionchange', function () {

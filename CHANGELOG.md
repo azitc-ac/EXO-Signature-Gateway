@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.15 — 2026-12-03 — Protokollseite: eindeutige Kopieren-Knöpfe
+
+Die beiden Knöpfe „Kopieren“ der Protokollseite heißen jetzt *Treffer kopieren*
+(Suchergebnisse) und *Protokoll kopieren* (Live-Protokoll).
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.15.13 — 2026-12-03 — S/MIME: Sperrgrund für EC präzisiert
 
 Der Hinweis an den gesperrten EC-Schlüsseln (*Einstellungen → S/MIME →
