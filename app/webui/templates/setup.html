@@ -194,10 +194,30 @@
     </div>
 
     {% if e.cert_exists %}
-    <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;padding:10px 12px;font-size:13px;color:#065f46;margin:14px 0 8px">
-      ✓ Zertifikat aktiv — HTTPS läuft. Die Erneuerung erfolgt automatisch; hier ist normalerweise
-      nichts zu tun. Nur bei Bedarf (neuer Hostname, Wechsel des Bezugswegs) unten manuell eingreifen.
+    {# Eine Quelle mit dem Zeitplaner: tls_erneuerung.stand() (Klicktest 03.12.2026:
+       hier stand „automatisch“, obwohl DNS-01 von Hand eingerichtet war). #}
+    {% set ern = e.tls_erneuerung %}
+    {% if ern and ern.automatisch and not ern.fehler %}
+    <div id="tls-erneuerung" data-erneuerung="automatisch" style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;padding:10px 12px;font-size:13px;color:#065f46;margin:14px 0 8px">
+      ✓ Zertifikat aktiv, gültig bis {{ ern.ablauf }}. Wird {{ ern.tage }} Tage vor Ablauf
+      automatisch erneuert; hier ist nichts zu tun. Nur bei Bedarf (neuer Hostname, Wechsel des
+      Bezugswegs) unten eingreifen.
     </div>
+    {% elif ern and ern.automatisch %}
+    <div id="tls-erneuerung" data-erneuerung="fehler" style="background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:10px 12px;font-size:13px;color:#92400e;margin:14px 0 8px">
+      Zertifikat aktiv, gültig bis {{ ern.ablauf }}. <strong>Letzte automatische Erneuerung
+      fehlgeschlagen:</strong> {{ ern.fehler }}. Wird täglich erneut versucht.
+    </div>
+    {% elif ern %}
+    <div id="tls-erneuerung" data-erneuerung="von_hand" style="background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:10px 12px;font-size:13px;color:#92400e;margin:14px 0 8px">
+      Zertifikat aktiv, gültig bis {{ ern.ablauf }}. <strong>Erneuerung NICHT automatisch:</strong>
+      {{ ern.grund }}. {{ ern.tun }}
+    </div>
+    {% else %}
+    <div id="tls-erneuerung" style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;padding:10px 12px;font-size:13px;color:#065f46;margin:14px 0 8px">
+      ✓ Zertifikat aktiv — HTTPS läuft.
+    </div>
+    {% endif %}
     <p style="font-weight:600;font-size:14px;margin:16px 0 8px">Zertifikat neu ausstellen, importieren oder Bezugsweg wechseln</p>
     {% else %}
     <p style="font-weight:600;font-size:14px;margin:16px 0 8px">Wo soll das TLS-Zertifikat herkommen?</p>

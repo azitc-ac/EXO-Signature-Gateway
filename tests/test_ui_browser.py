@@ -3892,6 +3892,36 @@ def test_relay_meldung_verschwindet_beim_tippen(seite):
     assert pg.locator("#neu-result").is_visible()
 
 
+@pytest.mark.parametrize("stand, art, text", [
+    ({"automatisch": False, "grund": "DNS-01 von Hand", "fehler": "",
+      "tun": "DNS-Provider eintragen oder bis 01.02.2027 von Hand erneuern.",
+      "ablauf": "15.02.2027", "spaetestens": "01.02.2027", "tage": 14},
+     "von_hand", "NICHT automatisch"),
+    ({"automatisch": True, "grund": "", "tun": "", "fehler": "401 vom DNS-Provider",
+      "ablauf": "15.02.2027", "spaetestens": "01.02.2027", "tage": 14},
+     "fehler", "fehlgeschlagen"),
+    ({"automatisch": True, "grund": "", "tun": "", "fehler": "",
+      "ablauf": "15.02.2027", "spaetestens": "01.02.2027", "tage": 14},
+     "automatisch", "automatisch erneuert"),
+])
+def test_tls_karte_sagt_ehrlich_ob_automatisch_erneuert_wird(seite, monkeypatch, tmp_path,
+                                                            stand, art, text):
+    """Klicktest 03.12.2026 (M6): „Die Erneuerung erfolgt automatisch“ stand auch bei
+    DNS-01 von Hand da. Die Karte zeigt jetzt, was tls_erneuerung.stand() sagt."""
+    import config
+    import tls_erneuerung
+    pem = tmp_path / "c.pem"
+    pem.write_text("x")
+    monkeypatch.setattr(config, "SMTP_TLS_CERT", str(pem))
+    monkeypatch.setattr(tls_erneuerung, "stand", lambda cert=None: stand)
+    pg = seite("/setup", breite=1280, hoehe=900)
+    box = pg.locator("#tls-erneuerung")
+    assert box.get_attribute("data-erneuerung") == art
+    assert text in box.inner_text()
+    if art != "automatisch":
+        assert "erfolgt automatisch" not in box.inner_text()
+
+
 def test_protokollkasten_hat_feste_leiste(seite):
     """Zeilen brechen nicht um; die waagerechte Leiste muss deshalb fest stehen.
     Chrome/Edge unter Windows 11 blenden Überlagerungs-Leisten aus — der eigene

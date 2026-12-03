@@ -167,6 +167,8 @@ async def setup_wizard(
     effective["exo_rule_smime"] = regel_split.smime_regelname()
     effective["exo_dg_sig"] = regel_split.signatur_dg_name()
     effective["exo_dg_smime"] = regel_split.smime_dg_name()
+    import tls_erneuerung
+    effective["tls_erneuerung"] = tls_erneuerung.stand()
     addin_base_url = _addin_base_url(request)
     # Fassungen der Outlook-Add-ins frisch bestimmen — sonst zeigte die Seite
     # den Stand des letzten Manifest-Abrufs (nach einem Update oft veraltet).
