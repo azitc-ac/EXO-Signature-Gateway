@@ -1,5 +1,5 @@
 #!/bin/bash
-# Commit-msg-Hook — VERSIONIERT, aktiv über `git config core.hooksPath tools/hooks`.
+# Commit-msg-Hook — versioniert, aktiv über `sh tools/hooks/installieren.sh`.
 #
 # Aufgabe: Vertrauliches (Kunden, Personen, Vorlagennamen, Domänen, Netze) darf
 # weder in den Inhalt noch in die Nachricht eines Commits. Das Repository ist
@@ -13,10 +13,9 @@
 #
 # Geprüft werden die HINZUGEFÜGTEN Zeilen des Commits und die Commit-Nachricht
 # (darum commit-msg und nicht pre-commit: erst hier liegt die Nachricht vor).
-# Fehlt die Liste, warnt der Hook DEUTLICH, lässt den Commit aber durch: Ein
+# Fehlt die Liste, warnt der Hook deutlich, lässt den Commit aber durch: Ein
 # frischer Klon (Fremdbeitrag) soll committen können. Dafür prüft die CI
-# dasselbe (tests/test_keine_kundendaten.py, geschlüsselte Sperrliste) — bis
-# v1.12.23 war die stille Warnung hier die einzige Linie.
+# dasselbe (tests/test_keine_kundendaten.py, geschlüsselte Sperrliste).
 
 liste="${EXO_VERTRAULICH:-$HOME/.config/exo-gateway/vertraulich.txt}"
 if [ ! -r "$liste" ]; then
