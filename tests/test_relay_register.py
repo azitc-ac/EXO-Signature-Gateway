@@ -14,7 +14,6 @@ import driftcheck  # noqa: E402
 import relay_register as rr  # noqa: E402
 
 HEUTE = dt.date.today()
-FRIST = HEUTE + dt.timedelta(days=30)
 
 
 def _baeume(tmp_path, module: dict[str, str], register: str | None,
@@ -110,30 +109,21 @@ def test_grund_und_status_pflicht(tmp_path):
     assert "smtp_b.py — Status 'gespiegelt' unbekannt" in probleme
 
 
-OFFEN = ('REGISTER = {"app/smtp_a.py": {"status": "offen", "grund": "Phase 1 Schritt 2",'
-         ' "bis": "%s", "wer": "Relay-Session"}}\n')
+OFFEN = ('REGISTER = {"app/smtp_a.py": {"status": "offen", "grund": "wartet auf eine Schnittstelle im Relay"}}\n')
 
 
-def test_offen_mit_frist_ist_gruen_und_gezaehlt(tmp_path):
-    gw, relay = _baeume(tmp_path, {"smtp_a.py": ""}, OFFEN % FRIST.isoformat())
+def test_offen_mit_grund_ist_gruen_und_gezaehlt(tmp_path):
+    """Ein offener Eintrag braucht einen technischen Grund wie jeder andere."""
+    gw, relay = _baeume(tmp_path, {"smtp_a.py": ""}, OFFEN)
     rep = _lauf(gw, relay)
     assert rep.problems == []
     assert any("1 offen" in n for n in rep.notes)
 
 
-def test_gegenprobe_offen_abgelaufen_ist_rot(tmp_path):
-    gw, relay = _baeume(tmp_path, {"smtp_a.py": ""}, OFFEN % FRIST.isoformat())
-    rep = _lauf(gw, relay, heute=FRIST + dt.timedelta(days=1))
-    assert len(rep.problems) == 1 and "überfällig" in rep.problems[0]
-    # Stichtag selbst ist noch nicht überfällig
-    assert _lauf(gw, relay, heute=FRIST).problems == []
-
-
-def test_offen_ohne_bis_oder_wer_ist_rot(tmp_path):
+def test_offen_ohne_grund_ist_rot(tmp_path):
     gw, relay = _baeume(tmp_path, {"smtp_a.py": ""},
-                        'REGISTER = {"app/smtp_a.py": {"status": "offen", "grund": "Phase 1 Schritt 2"}}\n')
-    probleme = " ".join(_lauf(gw, relay).problems)
-    assert "offen ohne wer" in probleme and "ohne gültiges bis" in probleme
+                        'REGISTER = {"app/smtp_a.py": {"status": "offen", "grund": ""}}\n')
+    assert any("Grund fehlt" in p for p in _lauf(gw, relay).problems)
 
 
 def test_register_wird_nicht_ausgefuehrt(tmp_path):
