@@ -14,6 +14,14 @@
 
 staged=$(git diff --cached --name-only)
 
+# Kommt im Index eine Versionsnummer im Changelog vor, die in HEAD fehlt? Ein
+# umformulierter Titel eines bestehenden Eintrags zählt nicht als neuer Eintrag.
+neue_eintraege() {
+    alt=$(git show HEAD:CHANGELOG.md 2>/dev/null | grep -oE '^## v[0-9.]+' | sort -u)
+    neu=$(git show :CHANGELOG.md 2>/dev/null | grep -oE '^## v[0-9.]+' | sort -u)
+    [ -n "$(comm -13 <(printf '%s\n' "$alt") <(printf '%s\n' "$neu"))" ]
+}
+
 if [ -f tools/auslieferung.py ] && [ -f tools/nicht_ausgeliefert.txt ] && command -v python3 >/dev/null; then
     relevant=$(printf '%s\n' "$staged" | python3 tools/auslieferung.py) || {
         echo "❌ tools/auslieferung.py schlug fehl."; exit 1; }
@@ -34,7 +42,7 @@ if [ -z "$relevant" ]; then
         echo "❌ VERSION geändert, aber nichts Ausgeliefertes — keine neue Version für Doku, Tests, Werkzeuge."
         exit 1
     fi
-    if git diff --cached -U0 -- CHANGELOG.md | grep -q '^+## v'; then
+    if neue_eintraege; then
         echo "❌ Neuer Changelog-Eintrag ohne ausgelieferte Änderung. Doku, Tests, Werkzeuge,"
         echo "   CI und Prüfabläufe gehören in die Commit-Nachricht, nicht in den Changelog."
         exit 1
@@ -55,7 +63,7 @@ if [ "${EXO_OHNE_AUSLIEFERUNG:-}" = 1 ]; then
         exit 1
     fi
     if printf '%s\n' "$staged" | grep -qx "VERSION" || \
-       git diff --cached -U0 -- CHANGELOG.md | grep -q '^+## v'; then
+       neue_eintraege; then
         echo "❌ Reine Kommentaränderung: VERSION und neuer Changelog-Eintrag gehören nicht dazu."
         exit 1
     fi
