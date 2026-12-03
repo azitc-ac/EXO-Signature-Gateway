@@ -75,6 +75,12 @@ def sign(message_bytes: bytes, sender: str, use_backup: bool = False) -> bytes |
             "-md", "sha256",
             "-outform", "SMIME",
         ]
+        # Zwischenzertifikate mitschicken (RFC 8551 §2.4.1) — ohne sie bildet
+        # Outlook die Kette offline nicht und zeigt die Signatur zuerst
+        # „ungültig“ (smime_store, Abschnitt Kette).
+        kette = smime_store.kette_pfad(cert_path)
+        if kette:
+            cmd += ["-certfile", str(kette)]
         passin, umgebung = smime_store.openssl_passin()
         cmd += passin
         result = subprocess.run(
@@ -140,8 +146,10 @@ async def sign_async(message_bytes: bytes, sender: str) -> bytes | None:
                                                           nur_gueltig=True)
             if cert_path and cert_path.exists():
                 import cms_sign
+                kette = smime_store.kette_pfad(cert_path)
                 result = await cms_sign.sign_smime_keyvault(
-                    message_bytes, sender, cert_path.read_bytes()
+                    message_bytes, sender, cert_path.read_bytes(),
+                    kette.read_bytes() if kette else b"",
                 )
                 if result:
                     import stats

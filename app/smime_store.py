@@ -368,12 +368,146 @@ def list_user_certs(email: str) -> list[dict]:
     return result
 
 
+# ── Zwischenzertifikate (Kette) ───────────────────────────────────────────────
+# Früher verwarfen alle Speicherwege die Kette: store_p12_slot ignorierte die
+# Zertifikate neben dem Blatt, store_pem_slot behielt nur den ersten PEM-Block
+# (ACME, Hub, DigiCert). Signiert wurde deshalb nur mit dem Blatt. Outlook kann
+# die Kette dann offline nicht bilden und zeigt die Signatur zuerst „ungültig“,
+# bis eine Online-Kettenbildung sie nachholt. RFC 8551 §2.4.1: Der Signierende soll die Zertifikate
+# mitschicken, die der Empfänger zur Prüfung braucht — Zwischenzertifikate, die
+# Wurzel nicht. Gespeichert wird je Slot `chain.pem` (nur Zwischenzertifikate).
+
+KETTE = "chain.pem"
+KETTE_VERSUCHT = "chain.versucht"
+_KETTE_TIEFE = 4
+
+
+def _selbstsigniert(c) -> bool:
+    return c.issuer == c.subject
+
+
+def _kette_schreiben(slot_dir: Path, blatt, zertifikate) -> int:
+    """Zwischenzertifikate aus `zertifikate` (beliebige Reihenfolge, Blatt und
+    Wurzel dürfen dabei sein) als chain.pem ablegen. Rückgabe: Anzahl."""
+    blatt_fp = blatt.fingerprint(hashes.SHA256())
+    zwischen, gesehen = [], set()
+    for c in zertifikate or []:
+        fp = c.fingerprint(hashes.SHA256())
+        if fp == blatt_fp or fp in gesehen or _selbstsigniert(c):
+            continue
+        gesehen.add(fp)
+        zwischen.append(c)
+    if not zwischen:
+        return 0
+    (slot_dir / KETTE).write_bytes(b"".join(c.public_bytes(Encoding.PEM) for c in zwischen))
+    (slot_dir / KETTE_VERSUCHT).unlink(missing_ok=True)
+    return len(zwischen)
+
+
+def kette_pfad(cert_path: Path) -> Path | None:
+    """chain.pem neben cert.pem — None, wenn keine gespeichert ist."""
+    k = Path(cert_path).parent / KETTE
+    return k if k.is_file() and k.stat().st_size else None
+
+
+def _aia_laden(cert, zeitlimit: float):
+    """Ausstellerzertifikat über AIA caIssuers (DER, PEM oder PKCS#7) — None bei Fehlschlag."""
+    import httpx
+    from cryptography.hazmat.primitives.serialization import pkcs7
+    from cryptography.x509.oid import AuthorityInformationAccessOID, ExtensionOID
+    try:
+        aia = cert.extensions.get_extension_for_oid(ExtensionOID.AUTHORITY_INFORMATION_ACCESS).value
+    except x509.ExtensionNotFound:
+        return None
+    for d in aia:
+        if d.access_method != AuthorityInformationAccessOID.CA_ISSUERS:
+            continue
+        url = d.access_location.value
+        if not url.lower().startswith("http"):
+            continue
+        try:
+            r = httpx.get(url, timeout=zeitlimit, follow_redirects=True)
+            r.raise_for_status()
+            daten = r.content
+        except Exception as exc:                              # noqa: BLE001
+            log.info("Kette: AIA %s nicht ladbar: %s", url, exc)
+            continue
+        for laden in (x509.load_der_x509_certificate, x509.load_pem_x509_certificate):
+            try:
+                return laden(daten)
+            except Exception:                                 # noqa: BLE001
+                pass
+        for laden in (pkcs7.load_der_pkcs7_certificates, pkcs7.load_pem_pkcs7_certificates):
+            try:
+                kandidaten = laden(daten)
+            except Exception:                                 # noqa: BLE001
+                continue
+            for k in kandidaten:
+                if k.subject == cert.issuer:
+                    return k
+    return None
+
+
+def kette_ergaenzen(slot_dir: Path, zeitlimit: float = 10.0) -> int:
+    """Fehlende Kette eines Slots über AIA caIssuers nachladen (bis zur Wurzel,
+    ohne sie). Fehlschlag nur protokollieren; ein Versuch wird vermerkt, damit
+    nicht jeder Lauf erneut lädt. Rückgabe: Anzahl gespeicherter Zertifikate."""
+    slot_dir = Path(slot_dir)
+    if kette_pfad(slot_dir / "cert.pem"):
+        return 0
+    try:
+        blatt = x509.load_pem_x509_certificate((slot_dir / "cert.pem").read_bytes())
+    except Exception:                                         # noqa: BLE001
+        return 0
+    kette, aktuell = [], blatt
+    for _ in range(_KETTE_TIEFE):
+        if _selbstsigniert(aktuell):
+            break
+        aussteller = _aia_laden(aktuell, zeitlimit)
+        if aussteller is None:
+            break
+        kette.append(aussteller)
+        aktuell = aussteller
+    n = _kette_schreiben(slot_dir, blatt, kette)
+    if n:
+        log.info("Kette: %d Zwischenzertifikat(e) für %s nachgeladen", n, slot_dir)
+    else:
+        (slot_dir / KETTE_VERSUCHT).write_text(datetime.now(timezone.utc).isoformat())
+    return n
+
+
+def ketten_nachtragen(zeitlimit: float = 10.0, alle_tage: int = 7) -> int:
+    """Bestand: Für jeden Slot ohne chain.pem einmal (danach höchstens alle
+    `alle_tage`) die Kette über AIA nachladen. Läuft im Zeitplaner, nicht im
+    Mailweg. Rückgabe: Anzahl ergänzter Slots."""
+    if not SMIME_DIR.exists():
+        return 0
+    jetzt, n = datetime.now(timezone.utc), 0
+    for slot_dir in SMIME_DIR.glob("*/certs/*"):
+        if not (slot_dir / "cert.pem").is_file() or kette_pfad(slot_dir / "cert.pem"):
+            continue
+        versucht = slot_dir / KETTE_VERSUCHT
+        if versucht.is_file():
+            try:
+                zuletzt = datetime.fromisoformat(versucht.read_text().strip())
+                if (jetzt - zuletzt).days < alle_tage:
+                    continue
+            except ValueError:
+                pass
+        try:
+            if kette_ergaenzen(slot_dir, zeitlimit):
+                n += 1
+        except Exception as exc:                              # noqa: BLE001
+            log.warning("Kette: %s nicht ergänzt: %s", slot_dir, exc)
+    return n
+
+
 def store_p12_slot(email: str, p12_bytes: bytes, password: str = "") -> dict:
     """Import a PKCS12 bundle as a new cert slot. Returns cert info dict with slot_id."""
     email = email.lower().strip()
     pw = password.encode() if password else None
     try:
-        private_key, cert, _chain = pkcs12.load_key_and_certificates(p12_bytes, pw)
+        private_key, cert, kette = pkcs12.load_key_and_certificates(p12_bytes, pw)
     except Exception as exc:
         raise ValueError(f"Ungültiges PKCS12 oder falsches Passwort: {exc}") from exc
     if not private_key or not cert:
@@ -385,6 +519,7 @@ def store_p12_slot(email: str, p12_bytes: bytes, password: str = "") -> dict:
     slot_dir = user_dir / "certs" / slot
     slot_dir.mkdir(parents=True, exist_ok=True)
     (slot_dir / "cert.pem").write_bytes(cert.public_bytes(Encoding.PEM))
+    _kette_schreiben(slot_dir, cert, kette)
     secure_io.write_secret_bytes(
         slot_dir / "key.pem",
         private_key.private_bytes(Encoding.PEM, PrivateFormat.PKCS8, _key_encryption()))
@@ -647,7 +782,9 @@ def list_certs() -> list[dict]:
 def store_pem_slot(email: str, cert_chain_pem: bytes, key_pem: bytes) -> dict:
     """
     Import a (PEM cert chain, PEM private key) pair as a new slot.
-    The leaf cert (first in chain) is stored. Used by ACME auto-renewal.
+    The leaf cert (first in chain) is stored as cert.pem, the remaining
+    certificates (minus a self-signed root) as chain.pem. Used by ACME, Hub and
+    DigiCert.
     The new cert always becomes the default for this user.
     """
     # Extract leaf cert (first PEM block)
@@ -669,6 +806,11 @@ def store_pem_slot(email: str, cert_chain_pem: bytes, key_pem: bytes) -> dict:
     slot_dir = user_dir / "certs" / slot
     slot_dir.mkdir(parents=True, exist_ok=True)
     (slot_dir / "cert.pem").write_bytes(leaf_pem)
+    try:
+        alle = x509.load_pem_x509_certificates(cert_chain_pem)
+    except Exception:                                          # noqa: BLE001
+        alle = []
+    _kette_schreiben(slot_dir, cert, alle[1:])
     secure_io.write_secret_bytes(
         slot_dir / "key.pem",
         private_key.private_bytes(Encoding.PEM, PrivateFormat.PKCS8, _key_encryption()))
