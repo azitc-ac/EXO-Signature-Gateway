@@ -1319,10 +1319,39 @@ def test_liste_zerlegt_nicht_unter_der_sperre(schatten, monkeypatch):
     import notbetrieb
     with notbetrieb._conn() as conn:
         conn.execute("UPDATE mails SET betreff=NULL")                  # Altbestand ohne Kopfdaten
+    import threading
+
+    class _Besitz:
+        """Sperre, die ihren Besitzer kennt. `locked()` der echten Sperre ist auch
+        wahr, wenn ein anderer Thread (Hintergrundarbeit) sie gerade hält — geprüft
+        wird hier nur, ob DIESER Aufruf beim Zerlegen die Sperre hält."""
+        def __init__(self):
+            self._l, self.besitzer = threading.Lock(), None
+
+        def acquire(self, *a, **k):
+            ok = self._l.acquire(*a, **k)
+            if ok:
+                self.besitzer = threading.get_ident()
+            return ok
+
+        def release(self):
+            self.besitzer = None
+            self._l.release()
+
+        def locked(self):
+            return self._l.locked()
+
+        __enter__ = acquire
+
+        def __exit__(self, *a):
+            self.release()
+
+    sperre = _Besitz()
+    monkeypatch.setattr(notbetrieb, "_lock", sperre)
     echt, gesehen = notbetrieb_lesen._laden, []
 
     def laden(datei):
-        gesehen.append(notbetrieb._lock.locked())
+        gesehen.append(sperre.besitzer == threading.get_ident())
         return echt(datei)
     monkeypatch.setattr(notbetrieb_lesen, "_laden", laden)
     erg = notbetrieb_lesen.liste("a@firma.at", "ord-in")
