@@ -76,6 +76,11 @@ def kern(pfad: str, text: str) -> str | None:
     """Inhalt ohne Kommentare — None, wenn der Dateityp nicht unterstützt ist
     (dann gilt jede Änderung als Produktänderung)."""
     import re
+    # Begleitdokumente und Katalog-Metadaten ändern das Verhalten nicht: Text
+    # für Leser bzw. Fassung und Prüfsummen eines Katalogs, dessen Code eigens
+    # geprüft wird.
+    if pfad.endswith(".md") or Path(pfad).name in ("FASSUNGEN", "KATALOG_VERSION"):
+        return ""
     if pfad.endswith(".py"):
         import ast
         try:
