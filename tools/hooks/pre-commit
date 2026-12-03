@@ -43,6 +43,26 @@ if [ -z "$relevant" ]; then
     exit 0
 fi
 
+# Reine Kommentaränderung am ausgelieferten Produkt: keine Version, kein Eintrag —
+# aber nur, wenn auslieferung.py --nur-kommentare das bestätigt. Aufruf:
+#     EXO_OHNE_AUSLIEFERUNG=1 git commit …
+if [ "${EXO_OHNE_AUSLIEFERUNG:-}" = 1 ]; then
+    mehr=$(printf '%s\n' "$relevant" | python3 tools/auslieferung.py --nur-kommentare) || {
+        echo "❌ tools/auslieferung.py --nur-kommentare schlug fehl."; exit 1; }
+    if [ -n "$mehr" ]; then
+        echo "❌ EXO_OHNE_AUSLIEFERUNG=1, aber mehr als Kommentare geändert:"
+        printf '   %s\n' $mehr
+        exit 1
+    fi
+    if printf '%s\n' "$staged" | grep -qx "VERSION" || \
+       git diff --cached -U0 -- CHANGELOG.md | grep -q '^+## v'; then
+        echo "❌ Reine Kommentaränderung: VERSION und neuer Changelog-Eintrag gehören nicht dazu."
+        exit 1
+    fi
+    echo "ℹ Nur Kommentare im ausgelieferten Produkt geändert — keine Versionserhöhung."
+    exit 0
+fi
+
 # ZUERST pruefen, DANN erhoehen. Andersherum liess ein abgelehnter Commit eine
 # bereits hochgezaehlte VERSION in der Arbeitskopie zurueck — bei mehreren
 # Anlaeufen waechst die Nummer, ohne dass je etwas veroeffentlicht wurde.

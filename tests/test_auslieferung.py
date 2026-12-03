@@ -153,6 +153,45 @@ def test_hook_release_commit_bleibt_moeglich(wegwerf):
     assert (wegwerf / "VERSION").read_text().strip() == "1.3.0"
 
 
+# ── 2b. Reine Kommentaränderung (EXO_OHNE_AUSLIEFERUNG=1) ─────────────────────
+
+def _commit_ohne(r, dateien: dict) -> subprocess.CompletedProcess:
+    import os
+    for rel, inhalt in dateien.items():
+        (r / rel).write_text(inhalt)
+        subprocess.run(["git", "add", rel], cwd=r, check=True)
+    return subprocess.run(["git", "commit", "-q", "-m", "t"], cwd=r, capture_output=True, text=True,
+                          env={**os.environ, "EXO_OHNE_AUSLIEFERUNG": "1"})
+
+
+def test_hook_nur_kommentar_ohne_version(wegwerf):
+    p = _commit_ohne(wegwerf, {"app/a.py": '"""Erklärung."""\n# Hinweis\nx = 1  # eins\n'})
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert (wegwerf / "VERSION").read_text().strip() == "1.2.3"
+
+
+def test_hook_code_unter_kommentar_ausweg_abgelehnt(wegwerf):
+    p = _commit_ohne(wegwerf, {"app/a.py": "x = 2  # nur ein Kommentar?\n"})
+    assert p.returncode != 0 and "mehr als Kommentare" in p.stdout + p.stderr
+    assert (wegwerf / "VERSION").read_text().strip() == "1.2.3"
+
+
+@pytest.mark.parametrize("pfad, alt, neu, nur_kommentar", [
+    ("app/a.py", "x = 1\n", '"""Doku."""\nx = 1  # warum\n', True),
+    ("app/a.py", "def f():\n    return 1\n", 'def f():\n    """Doku."""\n    return 1\n', True),
+    ("app/a.py", "x = 1\n", "x = 2\n", False),
+    ("app/a.py", 'x = "a"\n', 'x = "b"\n', False),                       # Literal ist Code
+    ("app/t.html", "<p>Hallo</p>\n", "{# Hinweis #}<p>Hallo</p><!-- x -->\n", True),
+    ("app/t.html", "<p>Hallo</p>\n", "<p>Hallo Welt</p>\n", False),        # sichtbarer Text = Produkt
+    ("app/s.js", "let a = 1;\n", "// warum\nlet a = 1; /* x */\n", True),
+    ("app/s.js", "let a = 1;\n", "let a = 2;\n", False),
+    ("app/x.json", "{}", "{ }", False),                                     # unbekannter Typ zählt
+])
+def test_nur_kommentare_erkannt(pfad, alt, neu, nur_kommentar):
+    mehr = al.mehr_als_kommentare([pfad], lambda p: alt, lambda p: neu)
+    assert (mehr == []) is nur_kommentar, mehr
+
+
 # ── 3. Die Historie ───────────────────────────────────────────────────────────
 
 def verstoesse(commits: list[tuple[str, list[str], str]]) -> list[str]:

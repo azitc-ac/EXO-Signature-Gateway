@@ -17,9 +17,16 @@ Eintrag — ein vergessener Eintrag in der Liste kostet einen überflüssigen
 Changelog-Eintrag, ein zu breites Muster dagegen eine stille Produktänderung.
 
 Benutzt von `tools/hooks/pre-commit` und `tests/test_auslieferung.py`.
-DIESE DATEI IST IN GATEWAY UND HUB INHALTSGLEICH (tools/driftcheck.py).
 
 Aufruf (Hook): Pfade zeilenweise auf stdin, Ausgabe = die ausgelieferten.
+
+Ausnahme für reine Kommentaränderungen: `--nur-kommentare` prüft je Pfad den
+Stand im Index gegen HEAD. Ändern sich ausschließlich Kommentare (Python-
+Kommentare und Docstrings, Jinja- und HTML-Kommentare, JS-/CSS-Block- und
+Zeilenkommentare), ändert sich am ausgelieferten Verhalten nichts — dann ist
+keine neue Version nötig. Sichtbarer Text in Vorlagen zählt NICHT als
+Kommentar: Er ist Produkt. Ausgabe = die Pfade, bei denen mehr als Kommentare
+geändert ist (leer = alles nur Kommentar).
 """
 from __future__ import annotations
 
@@ -52,6 +59,68 @@ def ausgeliefert(pfade: list[str], text: str | None = None) -> list[str]:
             if any(_trifft(p, m) for m in doch) or not any(_trifft(p, m) for m in weg)]
 
 
+# ── Nur Kommentare geändert? ─────────────────────────────────────────────────
+
+def _ohne_docstrings(baum):
+    import ast
+    for knoten in ast.walk(baum):
+        if isinstance(knoten, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            rumpf = knoten.body
+            if rumpf and isinstance(rumpf[0], ast.Expr) and isinstance(rumpf[0].value, ast.Constant) \
+                    and isinstance(rumpf[0].value.value, str):
+                knoten.body = rumpf[1:] or [ast.Pass()]
+    return baum
+
+
+def kern(pfad: str, text: str) -> str | None:
+    """Inhalt ohne Kommentare — None, wenn der Dateityp nicht unterstützt ist
+    (dann gilt jede Änderung als Produktänderung)."""
+    import re
+    if pfad.endswith(".py"):
+        import ast
+        try:
+            return ast.dump(_ohne_docstrings(ast.parse(text)))
+        except SyntaxError:
+            return None
+    if pfad.endswith((".html", ".j2")):
+        text = re.sub(r"\{#.*?#\}", "", text, flags=re.S)
+        text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    elif pfad.endswith((".js", ".css")):
+        text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+        if pfad.endswith(".js"):
+            text = re.sub(r"(?m)^\s*//.*$", "", text)
+    elif pfad.endswith(".sh") or Path(pfad).name in ("Dockerfile",):
+        text = re.sub(r"(?m)^\s*#(?!!).*$", "", text)
+    else:
+        return None
+    return "\n".join(z.rstrip() for z in text.splitlines() if z.strip())
+
+
+def mehr_als_kommentare(pfade: list[str], alt, neu) -> list[str]:
+    """Pfade, bei denen sich mehr als Kommentare ändert. `alt`/`neu`: Funktionen
+    Pfad -> Text oder None (neu angelegt bzw. gelöscht zählt immer)."""
+    raus = []
+    for p in pfade:
+        a, n = alt(p), neu(p)
+        if a is None or n is None:
+            raus.append(p)
+            continue
+        ka, kn = kern(p, a), kern(p, n)
+        if ka is None or kn is None or ka != kn:
+            raus.append(p)
+    return raus
+
+
+def _git_text(rev_pfad: str) -> str | None:
+    import subprocess
+    r = subprocess.run(["git", "show", rev_pfad], capture_output=True)
+    return r.stdout.decode("utf-8", "replace") if r.returncode == 0 else None
+
+
 if __name__ == "__main__":
     pfade = [z.strip() for z in sys.stdin if z.strip()]
-    print("\n".join(ausgeliefert(pfade)))
+    if "--nur-kommentare" in sys.argv:
+        print("\n".join(mehr_als_kommentare(pfade, lambda p: _git_text(f"HEAD:{p}"),
+                                             lambda p: _git_text(f":{p}"))))
+    else:
+        print("\n".join(ausgeliefert(pfade)))
