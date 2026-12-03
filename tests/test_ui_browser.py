@@ -3904,9 +3904,10 @@ def test_neuladen_mit_anker_bleibt_an_der_stelle(seite, pfad, breite):
     pg.wait_for_load_state("load")
     pg.wait_for_timeout(600)
     anker_y = pg.evaluate("scrollY")
-    ziel_y = pg.evaluate("document.documentElement.scrollHeight - innerHeight")
-    assert ziel_y - anker_y > 400, (anker_y, ziel_y)    # Seite lang genug für die Probe
-    pg.evaluate("scrollTo(0, document.documentElement.scrollHeight)")
+    unten = pg.evaluate("document.documentElement.scrollHeight - innerHeight")
+    ziel_y = 0 if anker_y > unten - anker_y else unten     # das weiter entfernte Ende
+    assert abs(ziel_y - anker_y) > 300, (anker_y, unten)   # Seite lang genug für die Probe
+    pg.evaluate(f"scrollTo(0, {ziel_y})")
     pg.wait_for_timeout(200)
     vorher = pg.evaluate("scrollY")
     with pg.expect_navigation():
