@@ -132,6 +132,14 @@ def test_hook_doku_mit_changelog_eintrag_abgelehnt(wegwerf):
     assert p.returncode != 0 and "ohne ausgelieferte" in p.stdout + p.stderr
 
 
+def test_hook_titel_eines_bestehenden_eintrags_umformulieren(wegwerf):
+    """Ein bestehender Eintrag darf sprachlich überarbeitet werden — auch sein
+    Titel —, ohne als neuer Eintrag zu gelten."""
+    p = _commit(wegwerf, {"CHANGELOG.md": "# Changelog\n\n## v1.2.3 — neu gefasst\n\nText\n"})
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert (wegwerf / "VERSION").read_text().strip() == "1.2.3"
+
+
 def test_hook_doku_mit_version_abgelehnt(wegwerf):
     p = _commit(wegwerf, {"docs/d.md": "neu\n", "VERSION": "1.2.4\n"})
     assert p.returncode != 0
