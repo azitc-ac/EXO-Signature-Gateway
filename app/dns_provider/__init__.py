@@ -3,8 +3,8 @@
 # Herkunft: EXO SMTP Relay (github.com/azitc-ac/exo-smtp-relay), app/dns_provider/.
 """DNS-Provider-Katalog für ACME DNS-01 — gemeinsam für Relay und Gateway.
 
-Entstanden im Relay („Relay zuerst“, 27.11.2026); wandert UNVERÄNDERT ins
-Gateway. Deshalb:
+Der Katalog ist in allen Anwendungen inhaltsgleich (Änderungen: LIESMICH.md).
+Deshalb:
 
 * keine Abhängigkeit auf die Anwendung (kein config, settings_store, log der
   Anwendung) — nur Standardbibliothek und httpx;
@@ -12,7 +12,7 @@ Gateway. Deshalb:
 * `KATALOG_VERSION` trägt Fassung und SHA-256 jeder Datei. Ein Test in jeder
   Anwendung vergleicht Manifest und Inhalt; wer eine Datei ändert, schreibt
   das Manifest neu (``python -m dns_provider schreiben`` aus app/) und hebt
-  die Fassung an. Im Gateway kommt beim Port ein Gleichlauf-Test hinzu.
+  die Fassung an.
 
 Provider: IONOS (erprobt), Azure DNS (erprobt 03.12.2026; Anmeldung managed ungeprüft). Ein neuer Provider ist
 eine Unterklasse von `basis.DnsProvider` plus ein Eintrag in `PROVIDER`.
