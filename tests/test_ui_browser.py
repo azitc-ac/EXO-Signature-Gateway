@@ -510,6 +510,8 @@ def test_knopf_und_auswahl_in_der_feldspalte_nicht_gedehnt(seite, pfad):
 @pytest.mark.parametrize("pfad, ziel", [
     ("/setup#exo-auto-ausnahme", "exo-auto-ausnahme"),
     ("/advanced#watchdog", "watchdog"),
+    ("/advanced#maintenance", "maintenance"),
+    ("/settings/signature#festschreiben", "festschreiben"),
 ])
 def test_ankersprung_zeigt_die_karte_ab_ihrem_kopf(seite, monkeypatch, pfad, ziel, breite):
     """Ein Ankerziel tief in einer Karte landete unter der festen Navigation,
@@ -3888,6 +3890,31 @@ def test_relay_meldung_verschwindet_beim_tippen(seite):
     pg.evaluate("showAlert(document.getElementById('neu-result'), 'success', 'gespeichert')")
     pg.locator("#neu-kommentar").press_sequentially("x")
     assert pg.locator("#neu-result").is_visible()
+
+
+@pytest.mark.parametrize("breite", [1280, 393])
+@pytest.mark.parametrize("pfad", ["/advanced#watchdog", "/advanced#maintenance",
+                                  "/settings/signature#festschreiben"])
+def test_neuladen_mit_anker_bleibt_an_der_stelle(seite, pfad, breite):
+    """Viele Aktionen laden die Seite neu (location.reload). Trug die Adresse
+    noch einen Anker, sprang ankerZeigen nach dem Neuladen dorthin zurück und
+    überschrieb die Stelle, die der Browser wiederherstellt — man stand nach
+    jeder Aktion wieder oben beim Einstiegsziel."""
+    pg = seite(pfad, breite=breite, hoehe=850)
+    pg.wait_for_load_state("load")
+    pg.wait_for_timeout(600)
+    anker_y = pg.evaluate("scrollY")
+    ziel_y = pg.evaluate("document.documentElement.scrollHeight - innerHeight")
+    assert ziel_y - anker_y > 400, (anker_y, ziel_y)    # Seite lang genug für die Probe
+    pg.evaluate("scrollTo(0, document.documentElement.scrollHeight)")
+    pg.wait_for_timeout(200)
+    vorher = pg.evaluate("scrollY")
+    with pg.expect_navigation():
+        pg.evaluate("location.reload()")
+    pg.wait_for_load_state("load")
+    pg.wait_for_timeout(600)
+    nachher = pg.evaluate("scrollY")
+    assert abs(nachher - vorher) < 60, (anker_y, vorher, nachher)
 
 
 @pytest.mark.parametrize("breite", [1280, 393])

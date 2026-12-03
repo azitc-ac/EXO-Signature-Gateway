@@ -5,6 +5,21 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.4 — 2026-12-03 — Weboberfläche: Neuladen bleibt an der Stelle
+
+Viele Aktionen laden die Seite neu. Trug die Adresse noch einen Anker (etwa
+`/setup#step-1` nach der Anmeldung oder `/advanced#watchdog` aus einem
+Verweis), sprang die Seite danach wieder zu diesem Anker statt an die Stelle,
+an der man gearbeitet hatte. Beim Neuladen und bei Zurück/Vor stellt jetzt der
+Browser die letzte Stelle wieder her; der Ankersprung gilt nur noch für den
+ersten Aufruf und für Klicks auf Verweise. Auf *Erweitert* (Wartung,
+Watchdog) und *Signatur* (Festschreiben) entfallen eigene, doppelte
+Sprungroutinen.
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.15.3 — 2026-12-03 — Weboberfläche: TLS-Einstellung vereinfacht
 
 Der TLS-Kontext der Weboberfläche entsteht jetzt direkt aus Zertifikat und

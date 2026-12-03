@@ -1173,14 +1173,6 @@ smtpCertLaden();
   if (_modal) _modal.addEventListener('click', function(e) {
     if (e.target === this) window.closePreview();
   });
-
-  // Smooth-scroll to section when navigated via anchor
-  if (window.location.hash === '#maintenance') {
-    setTimeout(function() {
-      var el = document.getElementById('maintenance');
-      if (el) el.scrollIntoView({behavior:'smooth'});
-    }, 100);
-  }
 })();
 </script>
 
@@ -1591,10 +1583,6 @@ smtpCertLaden();
   };
 
   window.loadWatchdogStatus();
-
-  if (window.location.hash === '#watchdog'){
-    setTimeout(function(){ var el=document.getElementById('watchdog'); if(el) el.scrollIntoView({behavior:'smooth'}); }, 100);
-  }
 })();
 </script>
 
