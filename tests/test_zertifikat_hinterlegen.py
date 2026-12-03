@@ -1,9 +1,8 @@
 """Auth-Zertifikat an der App: Gültigkeit aus dem Zertifikat, nicht neu gerechnet.
 
 Entra weist ein endDateTime hinter dem Ablauf des Zertifikats mit
-„KeyCredentialsInvalidEndDate“ ab. Bis v1.11.53 stand dort „jetzt + 3650 Tage“,
-gerechnet NACH dem Erzeugen des Zertifikats — gemessen 12.11.2026 auf dem
-Raspi: Einrichtung abgebrochen.
+„KeyCredentialsInvalidEndDate“ ab. „Jetzt + 3650 Tage“, gerechnet NACH dem
+Erzeugen des Zertifikats, liegt dahinter — die Einrichtung bräche ab.
 """
 import asyncio
 import time

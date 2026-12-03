@@ -1,7 +1,5 @@
 """STARTTLS ist Pflicht — ausser für ein freigegebenes Relay-Gerät.
 
-ANLASS (2026-08-25)
--------------------
 Ein Etikettendrucker von 2011 kann kein STARTTLS, ein Scanner nur TLS 1.0.
 Genau diese Geräte sind der Grund für das Relay; bestünde die Pflicht, liefe
 das Feature für seinen Hauptanwendungsfall nicht.

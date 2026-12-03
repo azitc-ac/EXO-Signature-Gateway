@@ -1,8 +1,7 @@
 """Wächter nach dem Einfügen: Zähler für still wirkungslose Erkennung.
 
-Anlass (26.11.2026): Ein Vorlagenwechsel bei Lexware ließ die Korrekturen
-wochenlang still ausfallen, weil sie (und ihr Wächter) an einem Merkmal der
-Vorlage hingen. Dieselbe Gefahr besteht bei den Zitatgrenzen der
+Hängen Korrekturen (und ihr Wächter) an einem Merkmal einer fremden Vorlage,
+fallen sie bei deren Wechsel still aus. Dieselbe Gefahr besteht bei den Zitatgrenzen der
 Mail-Programme und beim Entfernen ihrer Signaturen. Reine Zähler, das
 Ergebnis der Mail bleibt unverändert.
 

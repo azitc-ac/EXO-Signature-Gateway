@@ -1,9 +1,9 @@
 """Vorschau mit getrennter schreibender Person (`bearbeiter`).
 
 Im Betrieb füllen handler und Verfassen-Add-in `{{ bearbeiter.* }}` mit der
-Person, die „im Auftrag von“ eines geteilten Postfachs schreibt. Die Vorschau
-setzte bis v1.12.51 immer den Inhaber ein — eine Vorlage mit getrenntem
-Bearbeiter liess sich nur durch echtes Senden prüfen.
+Person, die „im Auftrag von“ eines geteilten Postfachs schreibt. Setzte die
+Vorschau immer den Inhaber ein, liesse sich eine Vorlage mit getrenntem
+Bearbeiter nur durch echtes Senden prüfen.
 """
 import pytest
 

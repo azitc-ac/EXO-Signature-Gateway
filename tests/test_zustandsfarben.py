@@ -1,7 +1,7 @@
 """Zustandsfarben: JavaScript setzt den Zustand, das CSS färbt — und beide reden
 über dieselben Werte.
 
-Seit 2026-10-21 setzt kein Skript mehr Farben (test_meldungen_einheitlich).
+Kein Skript setzt Farben (test_meldungen_einheitlich).
 Die Kehrseite: Setzt ein Skript einen Zustandswert, für den es keine Regel
 gibt, bleibt die Anzeige einfach ungefärbt — kein Fehler, keine Meldung. Und
 fehlt nur die Regel für den Dunkelmodus, leuchtet sie dort auf.

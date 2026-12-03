@@ -3,24 +3,22 @@
 WARUM DIESE TESTS ANDERS GEBAUT SIND
 ------------------------------------
 Der bestehende `app/self_test.py` prüft dieselbe Fachlichkeit an MIME, das er
-sich selbst zusammensetzt — mitsamt den Gateway-Markern. Er war 12/12 grün,
-während die Erkennung im Betrieb zwölf Tage lang kein einziges Mal griff: Die
-Marker, die er einbaut, kommen in echter Post nie an.
+sich selbst zusammensetzt — mitsamt den Gateway-Markern. Er kann grün sein,
+während die Erkennung im Betrieb nie greift: Die Marker, die er einbaut,
+kommen in echter Post nicht an.
 
 Diese Datei prüft deshalb gegen die STRUKTUR, die tatsächlich ankommt — eine
 von Outlooks Word-Editor umgeschriebene Antwort, in der es keinen Marker mehr
 gibt, dafür aber `References`. Der Aufbau unten ist einer echten Mail
 nachgebildet (Anfrage → Antwort → Antwort, drei Kennungen in `References`).
 
-ANLASS (10.08.2026)
--------------------
-Eine Antwort an einen Kunden trug die vollständige Signatur ein zweites Mal,
-obwohl sie in der zitierten Kette bereits stand. Ursache war nicht das
-Signaturbanner, sondern: Alle drei Erkennungsmerkmale saßen im HTML-Körper
-(`<!-- exo-sig-start -->`, `id="exo-sig-s"`, `class="exo-gateway-sig"`), und
-Outlook verwirft beim Zitieren Kommentare, IDs und Klassen. An 400 echten
-Mails nachgemessen: bei internen Absendern erhalten, bei keinem einzigen
-externen.
+WARUM REFERENCES
+----------------
+Erkennungsmerkmale im HTML-Körper (`<!-- exo-sig-start -->`, `id="exo-sig-s"`,
+`class="exo-gateway-sig"`) reichen nicht: Outlook verwirft beim Zitieren
+Kommentare, IDs und Klassen — bei internen Absendern bleiben sie erhalten, bei
+externen nicht. Ohne andere Erkennung trüge eine Antwort die vollständige
+Signatur ein zweites Mal, obwohl sie in der zitierten Kette bereits steht.
 """
 from __future__ import annotations
 
@@ -110,11 +108,11 @@ def test_anderes_postfach_wird_nicht_unterdrueckt():
 
 
 def test_bookings_fall_erzeugt_keinen_fehlalarm():
-    """Der Fehler, an dem die frühere Textheuristik gescheitert ist.
+    """Der Fall, an dem eine Textheuristik scheitert.
 
     Microsoft Bookings verschickt Benachrichtigungen UNTER der Adresse des
-    Veranstalters — im Zitat steht dann „Von: alexander@…", obwohl er in
-    diesem Thread nie geschrieben hat. Der `Von:`-Zeilenabgleich hielt das für
+    Veranstalters — im Zitat steht dann „Von: max@…", obwohl er in
+    diesem Thread nie geschrieben hat. Ein `Von:`-Zeilenabgleich hielte das für
     einen eigenen Beitrag und unterdrückte die Signatur.
 
     Ein Identitätsvergleich kann diesen Fehler nicht machen: Die

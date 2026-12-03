@@ -1,9 +1,9 @@
 """S/MIME mit EC-Zertifikaten (z. B. CASTLE, P-256): verschlüsseln und entschlüsseln.
 
-Bis v1.11.35 konnte das Gateway an EC-Empfänger nicht verschlüsseln (eigener
-CMS-Weg nur RSA, `openssl smime` baut PKCS#7 ohne ECDH) und eine Hülle mit
-EC-Empfänger nicht entschlüsseln (`openssl smime -decrypt` liest sie nicht —
-auch dann nicht, wenn der eigene Empfänger darin RSA ist).
+Fallen dabei: Ein CMS-Weg nur für RSA und `openssl smime` (baut PKCS#7 ohne
+ECDH) können an EC-Empfänger nicht verschlüsseln, und `openssl smime -decrypt`
+liest eine Hülle mit EC-Empfänger nicht — auch dann nicht, wenn der eigene
+Empfänger darin RSA ist.
 """
 import shutil
 import subprocess

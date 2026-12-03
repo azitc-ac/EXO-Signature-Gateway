@@ -1,10 +1,9 @@
 """Zeitraum der Abwesenheit: EIN Baustein für Selbstbedienung und Admin-Seite.
 
-Anlass (26.11.2026, Outlook iOS, Add-in „Signatur & Abwesenheit“): Von-Datum,
-Uhrzeit und Bis-Datum standen gequetscht in einer Zeile, die Bis-Uhrzeit
-rutschte allein in die nächste. Ursache: vier Kästchen in einer umbrechenden
-Flex-Zeile — derselbe Aufbau zweimal von Hand, in self.html und
-abwesenheit.html.
+Vier Kästchen in einer umbrechenden Flex-Zeile quetschen auf schmalen
+Bildschirmen (Outlook iOS, Add-in) Von-Datum, Uhrzeit und Bis-Datum in eine
+Zeile, und die Bis-Uhrzeit rutscht allein in die nächste. Deshalb ein Baustein
+statt desselben Aufbaus zweimal von Hand in self.html und abwesenheit.html.
 
 Invarianten:
 

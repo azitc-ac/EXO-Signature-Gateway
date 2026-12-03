@@ -1,9 +1,9 @@
 """Gerenderte Signaturen nie per innerHTML in eine Seite des Gateways.
 
-Freitext-Bausteine sind rohes HTML, und seit v1.12.123 kommen Vorlagen auch aus
-importierten Paketen: Ein <img onerror=…> liefe im Ursprung der Oberfläche
-(bzw. mit der Add-in-Sitzung). Review 20.11. stellte /self um, Review 21.11.
-fand den Aufgabenbereich des Einstell-Add-ins (addin_compose.html). Einziger Weg:
+Freitext-Bausteine sind rohes HTML, und Vorlagen kommen auch aus importierten
+Paketen: Ein <img onerror=…> liefe im Ursprung der Oberfläche (bzw. mit der
+Add-in-Sitzung) — auf /self ebenso wie im Aufgabenbereich des Einstell-Add-ins
+(addin_compose.html). Einziger Weg:
 sigVorschau() aus static/sig_preview.js (iframe, sandbox ohne allow-scripts).
 """
 import re

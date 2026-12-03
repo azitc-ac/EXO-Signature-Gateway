@@ -387,13 +387,13 @@ GAL = json.loads(ROH) | {
          "versteckt": False, "nur_intern": False, "mitglieder": [None]},
         {"adresse": "falsch@firma.at", "art": "unbekannt", "mitglieder": ["a@firma.at"]}],
     "extern": [
-        # Die externe Adresse steht (wie live gesehen) auch unter den Proxyadressen.
+        # Die externe Adresse steht (wie bei Exchange) auch unter den Proxyadressen.
         {"adresse": "partner@firma.at", "aliase": ["partner@firma.at", "partner@anderswo.de"], "name": "Partner",
          "art": "extern", "versteckt": False, "ziel": "Partner@Anderswo.de"},
         {"adresse": "lieferant@lieferant.de", "aliase": ["lieferant@lieferant.de"], "name": "Lieferant",
          "art": "kontakt", "versteckt": False, "ziel": "lieferant@lieferant.de"},
         {"adresse": "ohne@firma.at", "aliase": [], "name": "Ohne", "art": "extern", "versteckt": False, "ziel": ""},
-        # Gemeinsamer Namensraum mit on-prem (live gesehen): externe Adresse = eigene Adresse.
+        # Gemeinsamer Namensraum mit on-prem: externe Adresse = eigene Adresse.
         {"adresse": "hybrid@firma.at", "aliase": ["hybrid@firma.at"], "name": "Hybrid", "art": "extern",
          "versteckt": False, "ziel": "hybrid@firma.at"}]}
 
@@ -527,7 +527,7 @@ def test_domaenen_route_hat_vorrang_exo_und_direkt_nie(onprem, monkeypatch):
 
 
 def test_verteiler_behaelt_onprem_mitglied(onprem):
-    """(b) Bis 11/2026 verlor ein Verteiler ein On-Prem-Mitglied still."""
+    """(b) Ein Verteiler darf ein On-Prem-Mitglied nicht still verlieren."""
     e = {x["adresse"]: x for x in notbetrieb_rechte.parse(json.dumps(GAL_ONPREM))["empfaenger"]}
     assert e["mitonprem@firma.at"]["ziele"] == ["a@firma.at", "hybrid@firma.at"]
     onprem["NOTBETRIEB_ONPREM_ZIEL"] = "onprem"

@@ -6,7 +6,7 @@ es nicht erneuern, und es erneuert sich beim nächsten signierten Eingang von
 selbst. Eine tägliche, dringlich wirkende Mail darüber ist Rauschen.
 
 Der Test schlägt fehl, wenn Empfänger-Zertifikate wieder in den Admin-Alarm
-aufgenommen werden (die zuvor behobene Lärmquelle).
+aufgenommen werden.
 """
 import scheduler
 import smime_store

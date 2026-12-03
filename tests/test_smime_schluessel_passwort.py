@@ -1,10 +1,9 @@
 """Das S/MIME-Schlüsselpasswort hat EINE Quelle (v1.10.82).
 
-Bis v1.10.81 las `smime_signer` das Passwort nur aus der Umgebung (`.env`),
-das Neuverschlüsseln nach dem Setzen in der Oberfläche aber aus den
-Einstellungen. Wer das Passwort in der Oberfläche setzte, bekam verschlüsselte
-Schlüssel, die `openssl smime -sign` nicht mehr öffnete — die Signatur fiel
-still aus. Geprüft wird:
+Lesen Signieren und Neuverschlüsseln das Passwort aus verschiedenen Quellen
+(Umgebung `.env` gegen Einstellungen), entstehen nach dem Setzen in der
+Oberfläche verschlüsselte Schlüssel, die `openssl smime -sign` nicht mehr
+öffnet — die Signatur fiele still aus. Geprüft wird:
 1. kein Modul liest das Passwort an `smime_store.schluessel_passwort()` vorbei,
 2. mit einem NUR in der Oberfläche gesetzten Passwort wird echt signiert und
    entschlüsselt (openssl),

@@ -1,10 +1,9 @@
 """Stilregeln, die still brechen können.
 
-ANLASS (07.08.2026)
-Die feste Kopfzeile der Postfachtabelle hing an `min-width: 1100px`. Ein
-verkleinertes Browserfenster am Rechner fiel damit in die Telefon-Behandlung —
+Hängt die feste Kopfzeile der Postfachtabelle allein an `min-width: 1100px`,
+fällt ein verkleinertes Browserfenster am Rechner in die Telefon-Behandlung —
 schmal, aber mit Maus, und dort ist der waagerechte Rollbalken genauso schwer
-zu erreichen. Gemeldet als „die Titelleiste scrollt raus".
+zu erreichen; die Titelleiste scrollt heraus.
 
 Die eigentliche Falle steckt aber tiefer und ist die, gegen die hier geprüft
 wird: `position: sticky` bezieht sich auf den nächsten Rollbereich. Der Wrapper
@@ -14,9 +13,8 @@ aussieht. Trennt jemand später `max-height` und `position: sticky` in
 verschiedene Media-Blöcke, ist die Kopfzeile lautlos wieder weg.
 
 Das ist eine Textprüfung und kein Ersatz für den Blick in den Browser. Sie
-fängt genau den Rückbau, der niemandem auffällt: Im Browser gemessen wurde mit
-Playwright (nicht in der CI verfügbar) — bei 900x700 rutschte die Kopfzeile mit
-der alten Regel auf y=-39, mit der neuen bleibt sie stehen.
+fängt genau den Rückbau, der niemandem auffällt: Bei 900x700 rutscht die
+Kopfzeile ohne die Regel auf y=-39, mit ihr bleibt sie stehen.
 """
 import re
 from pathlib import Path
@@ -30,9 +28,9 @@ STIL = Path(__file__).resolve().parent.parent / "app" / "webui" / "static" / "st
 def css() -> str:
     """OHNE Kommentare.
 
-    Die erste Fassung dieser Prüfungen suchte im Rohtext nach `max-height`.
-    Als die Eigenschaft aus der Regel verschwand und nur noch im erklärenden
-    Kommentar stand, blieb die Prüfung grün — sie sprach auf den Kommentar an.
+    Eine Suche im Rohtext nach `max-height` bliebe grün, wenn die Eigenschaft
+    aus der Regel verschwindet und nur noch im erklärenden Kommentar steht —
+    sie spräche auf den Kommentar an.
     Ein Test, der die Beschreibung einer Sache für die Sache selbst hält, ist
     schlimmer als keiner: Er meldet Sicherheit, wo keine ist.
     """
@@ -64,10 +62,10 @@ def test_kopfzeile_und_ausschnitt_stehen_im_selben_block(css):
 def test_keine_untergrenze_fuer_den_ausschnitt(css):
     """Eine `min-height` schiebt die Unterkante in niedrigen Fenstern wieder
     aus dem Bild — und damit den waagerechten Rollbalken ausser Reichweite,
-    also genau das zurück, was behoben werden sollte.
+    also genau das, was die Regel verhindern soll.
 
-    Bei 900x540 im Browser gemessen: mit `min-height: 300px` endete der
-    Ausschnitt bei 661 in einem 540 hohen Fenster, ohne bei 524.
+    Bei 900x540: mit `min-height: 300px` endet der Ausschnitt bei 661 in einem
+    540 hohen Fenster, ohne bei 524.
     """
     block = _block(css, "(pointer: fine), (min-width: 1100px)")
     assert "min-height" not in block, \
@@ -76,10 +74,10 @@ def test_keine_untergrenze_fuer_den_ausschnitt(css):
 
 def test_die_hoehe_wird_gemessen_und_nicht_geraten(css):
     """Der Abstand von der Seitenoberkante bis zur Tabelle hängt davon ab, was
-    darüber steht. In CSS ist er nicht auszudrücken; `calc(100vh - 240px)` war
-    geraten und um 90 bis 120px daneben. Die Höhe kommt deshalb aus dem Skript
+    darüber steht. In CSS ist er nicht auszudrücken; ein geratenes
+    `calc(100vh - 240px)` liegt um 90 bis 120px daneben. Die Höhe kommt deshalb aus dem Skript
     — und die Stelle, die sie setzt, muss es auch geben."""
-    # Seit v1.12.86 ein gemeinsamer Baustein in base.html (rollbereichHoehe),
+    # Ein gemeinsamer Baustein in base.html (rollbereichHoehe),
     # den die Postfachliste beim Zeichnen ruft; er hängt sich selbst an resize.
     vorlagen = STIL.parent.parent / "templates"
     basis = (vorlagen / "base.html").read_text(encoding="utf-8")
@@ -104,9 +102,8 @@ def test_tabelle_haengt_nicht_allein_an_der_fensterbreite(css):
 
 
 def test_vorschau_klebt_ab_der_gemessenen_umbruchschwelle(css):
-    """Die beiden Baukasten-Spalten stehen bis 760px nebeneinander (im Browser
-    nachgemessen). Eine höhere Grenze liesse die Vorschau davonrollen, obwohl
-    daneben Platz ist — genau der Fehler, der hier behoben wurde."""
+    """Die beiden Baukasten-Spalten stehen bis 760px nebeneinander. Eine
+    höhere Grenze liesse die Vorschau davonrollen, obwohl daneben Platz ist."""
     stelle = css.index(".baukasten-vorschau")
     davor = css[:stelle]
     bedingung = davor[davor.rindex("@media"):].splitlines()[0]

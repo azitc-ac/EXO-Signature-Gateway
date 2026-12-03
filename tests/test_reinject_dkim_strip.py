@@ -61,8 +61,8 @@ def test_ohne_dkim_arc_unveraendert():
 
 def test_587_weg_strippt_ebenfalls(monkeypatch):
     """Port 587 (Graph++, aufgeteilte Mails) liefert ebenfalls zurück an Exchange,
-    das neu signiert. Bis v1.12.137 blieb dort die gebrochene Signatur von vor
-    dem Gateway stehen → beim Empfänger „dkim=pass; fail“."""
+    das neu signiert. Bliebe dort die gebrochene Signatur von vor dem Gateway
+    stehen, sähe der Empfänger „dkim=pass; fail“."""
     import smtplib
     import smtp_submit
     gesendet = []
@@ -88,8 +88,8 @@ def test_587_weg_strippt_ebenfalls(monkeypatch):
 
 
 def test_direktversand_strippt_ebenfalls(monkeypatch):
-    """Review 21.11.: Auch der Direktversand (eigener Postfix) lieferte die
-    gebrochene Exchange-DKIM/ARC neben der eigenen Signatur aus. Die eigene
+    """Auch der Direktversand (eigener Postfix) darf die gebrochene
+    Exchange-DKIM/ARC nicht neben der eigenen Signatur ausliefern. Die eigene
     (dkim_signatur.signieren) kommt danach und bleibt."""
     import smtplib
     import dkim_signatur

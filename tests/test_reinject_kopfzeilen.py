@@ -1,14 +1,14 @@
 """Lange fremde Kopfzeilen überstehen den Rückweg unverändert.
 
-ANLASS (2026-10-10, Outlook-Testlauf T05b): Eine Antwort von Outlook trug in
-`References` die Message-ID der Ursprungsmail — bei Exchange Online 85 Zeichen
-ohne Leerzeichen. Nach dem Gateway stand dort
-`=?utf-8?q?=3CAMBPR05MB…=40AMBPR05M?= =?utf-8?q?B12050=2E…?=`.
+Eine Antwort von Outlook trägt in `References` die Message-ID der
+Ursprungsmail — bei Exchange Online 85 Zeichen ohne Leerzeichen.
 `email.policy.SMTP` faltet bei 78 Zeichen; was sich nicht umbrechen lässt,
-kodiert das email-Paket nach RFC 2047. In References erkennt darin kein
-Mailprogramm mehr eine Kennung, beim Empfänger zerfällt die Konversation.
+kodiert das email-Paket nach RFC 2047
+(`=?utf-8?q?=3CAMBPR05MB…=40AMBPR05M?= =?utf-8?q?B12050=2E…?=`). In References
+erkennt darin kein Mailprogramm mehr eine Kennung, beim Empfänger zerfällt die
+Konversation.
 
-Fix: `mime_policy.SMTP_REINJECT` (SMTP mit 998 Zeichen je Zeile) an beiden
+Deshalb: `mime_policy.SMTP_REINJECT` (SMTP mit 998 Zeichen je Zeile) an beiden
 Stellen, die empfangene Mails neu serialisieren.
 """
 import email

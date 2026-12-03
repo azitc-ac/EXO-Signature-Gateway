@@ -1,7 +1,7 @@
 """Teams-App bereitgestellt (TEAMS_APP_AKTIV): Fassung im Teams-Katalog.
 
-Bis v1.10.1 ließ sich nicht prüfen, ob das hochgeladene Teams-Paket angekommen
-ist — Graph verlangt dafür AppCatalog.Read.All. Die Rolle wird nur beantragt,
+Ob das hochgeladene Teams-Paket angekommen ist, lässt sich nur mit
+AppCatalog.Read.All prüfen. Die Rolle wird nur beantragt,
 wenn die Teams-App bereitgestellt ist (Least Privilege).
 """
 from __future__ import annotations
@@ -191,15 +191,15 @@ def test_nachlauf_laedt_dasselbe_paket_wie_der_download(monkeypatch):
 
 
 def test_anmeldung_fragt_appcatalog_readwrite_an():
-    """AppCatalog.Submit erlaubt nur Einreichen — gemessen 16.11.2026: 403
-    beim Veröffentlichen, auch als Global Admin. Genau diese eine Berechtigung."""
+    """AppCatalog.Submit erlaubt nur Einreichen — 403 beim Veröffentlichen,
+    auch als Global Admin. Genau diese eine Berechtigung."""
     import pkce
     assert pkce.TEAMS_KATALOG_SCOPES == ["https://graph.microsoft.com/AppCatalog.ReadWrite.All"]
 
 
-# ── Veraltete Fassung im Katalog als Aufgabe (seit 17.11.2026) ──────────────
-# Stand bis dahin nur auf der jeweiligen Seite; auf exohv blieb die
-# Notfall-App so unbemerkt auf einer älteren Fassung.
+# ── Veraltete Fassung im Katalog als Aufgabe ────────────────────────────────
+# Nur auf der jeweiligen Seite angezeigt, bliebe eine App unbemerkt auf einer
+# älteren Fassung.
 
 import abnahme  # noqa: E402
 import aufgaben  # noqa: E402
@@ -269,7 +269,7 @@ def test_seitenabruf_merkt_den_stand(werte, monkeypatch):
 
 
 def test_seite_wartet_nicht_auf_graph_wenn_ein_stand_gemerkt_ist(werte, monkeypatch):
-    """Eine Katalog-Abfrage dauert ~1 s (gemessen 17.11.2026) — die Seite
+    """Eine Katalog-Abfrage dauert ~1 s — die Seite
     zeigt das Gemerkte; ist es älter als FRISCH_S, liest das Gateway im
     Hintergrund neu und merkt das Ergebnis für den nächsten Aufruf."""
     abrufe = []
@@ -313,8 +313,8 @@ def test_taeglicher_abgleich_liest_immer_live(werte, monkeypatch):
 
 
 def test_mit_anmeldung_unsichtbar_laedt_an_die_id_der_gateway_app(monkeypatch):
-    """exohv 25.11.2026: Notfall-App delegiert 0 Treffer, App-Token fand sie.
-    Dann Katalog-ID über die Gateway-App, Hochladen mit der Anmeldung, Prüfen
+    """Eine App kann delegiert unsichtbar sein (0 Treffer), per App-Token aber
+    gefunden werden. Dann Katalog-ID über die Gateway-App, Hochladen mit der Anmeldung, Prüfen
     wieder über die Gateway-App."""
     async def _tok():
         return "APP"
@@ -350,7 +350,7 @@ def _zip(version):
 
 
 def test_ablehnung_aber_fassung_im_katalog_ist_erfolg(monkeypatch):
-    """exohv 25.11.2026: 400 „entity null“ hatte trotzdem hochgeladen, danach
+    """Ein 400 „entity null“ kann trotzdem hochgeladen haben, danach kommt
     409 „version exists“ — Erfolg ist, was im Katalog steht."""
     _graph_schreibend(monkeypatch, [
         (200, _katalog_app(("1.12.48", "published"))),

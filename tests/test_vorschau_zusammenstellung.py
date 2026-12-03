@@ -1,13 +1,12 @@
 """Die Vorschau-Seite stellt Signatur, Banner und Disclaimer frei zusammen.
 
-ANLASS (07.08.2026)
-`/api/preview-data` liess einen leeren Banner auf die Postfach-Konfiguration
-zurueckfallen. Für die Vorschau-Seite, auf der man Zusammenstellungen
-durchspielt, war das falsch: „ausdrücklich keiner" liess sich gar nicht
-ausdrücken, weil leer schon „nimm den konfigurierten" bedeutete. Das
-Kennzeichen `explizit=1` trennt das.
+`/api/preview-data` lässt einen leeren Banner auf die Postfach-Konfiguration
+zurückfallen. Auf der Vorschau-Seite, auf der man Zusammenstellungen
+durchspielt, muss sich aber „ausdrücklich keiner" ausdrücken lassen, obwohl
+leer schon „nimm den konfigurierten" bedeutet. Das Kennzeichen `explizit=1`
+trennt das.
 
-Seit v1.12.110 hängt auch die Editor-Vorschau (ohne `explizit`) nichts vom
+Auch die Editor-Vorschau (ohne `explizit`) hängt nichts vom
 Postfach an — sie zeigt NUR die bearbeitete Vorlage. Was das Postfach
 tatsächlich bekommt, liefert /api/richtlinienergebnis (Seite
 Richtlinienergebnis). Beide Richtungen gehören geprüft.
@@ -108,8 +107,7 @@ def test_richtlinienergebnis_zeigt_die_postfach_konfiguration(client, mit_konfig
 
 def test_richtlinienergebnis_bei_richtlinie_der_richtlinien_banner(client, mit_konfiguriertem_banner):
     """Folgt das Postfach der Richtlinie, steht DEREN Banner im Ergebnis —
-    nicht ein (wirkungsloses) Feld im Postfach-Eintrag. Bis v1.9.112 las die
-    Vorschau das rohe Feld."""
+    nicht ein (wirkungsloses) Feld im Postfach-Eintrag."""
     neu = _richtlinie(client, email="max@example.org")["neu"]
     assert [(t["slot"], t["vorlage"]) for t in neu["teile"]] == [
         ("sig", "default"), ("banner", "Werbung")]
@@ -154,9 +152,9 @@ def _art(tmp_path, name, art, html):
 
 def test_abwesenheit_rendert_wie_im_betrieb_ohne_postfach_banner(
         client, mit_konfiguriertem_banner, tmp_path):
-    """Anlass (08.10.2026): Im Baukasten einer Abwesenheitsvorlage zeigte die
-    Live-Vorschau nur den Banner des Postfachs. Die Vorlage wurde als Signatur
-    gerendert, `{{ oof.zeitraum }}` brach dort ab, der Text blieb leer."""
+    """Die Live-Vorschau einer Abwesenheitsvorlage rendert sie als
+    Abwesenheit, nicht als Signatur — dort bräche `{{ oof.zeitraum }}` ab, der
+    Text bliebe leer und nur der Banner des Postfachs stünde da."""
     _art(tmp_path, "Weg", "oof", "<p>Ich bin {{ oof.zeitraum }} abwesend.</p>")
     import signature_engine
     signature_engine._reload_env()
@@ -168,9 +166,9 @@ def test_abwesenheit_rendert_wie_im_betrieb_ohne_postfach_banner(
 @pytest.mark.parametrize("art", ["banner", "disclaimer"])
 def test_banner_und_disclaimer_nie_doppelt(client, mit_konfiguriertem_banner,
                                            tmp_path, art):
-    """Bis v1.9.132 erschien beim Bearbeiten eines Banners zusätzlich der Banner
-    des Postfachs — zwei Banner, von denen einer nicht der bearbeitete war.
-    Die Editor-Vorschau zeigt den bearbeiteten für sich allein, einmal."""
+    """Beim Bearbeiten eines Banners darf nicht zusätzlich der Banner des
+    Postfachs erscheinen. Die Editor-Vorschau zeigt den bearbeiteten für sich
+    allein, einmal."""
     _art(tmp_path, "Neu", art, "<p>NEU</p>")
     import signature_engine
     signature_engine._reload_env()

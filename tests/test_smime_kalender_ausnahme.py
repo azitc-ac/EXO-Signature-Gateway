@@ -100,9 +100,9 @@ def test_abnahme_ok_nach_neuem_schreiben(monkeypatch):
 
 
 def test_einrichtung_merkt_den_stand(monkeypatch, tmp_path):
-    """Mit dem ECHTEN settings_store auf einer Testdatei. Die erste Fassung
-    ersetzte update() durch dict.update — dessen Filter auf DEFAULTS kam so nie
-    zum Zug, und der Merker ging auf der VM still verloren."""
+    """Mit dem ECHTEN settings_store auf einer Testdatei. Ein Ersatz von
+    update() durch dict.update umginge dessen Filter auf DEFAULTS — ein
+    Merker, der dort fehlt, ginge im Betrieb still verloren."""
     import settings_store
     import setup_wizard
     monkeypatch.setattr(settings_store, "SETTINGS_FILE", tmp_path / "settings.json")

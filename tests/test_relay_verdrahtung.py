@@ -1,10 +1,8 @@
 """Der Relay-Zweig umgeht die Quell-IP-Prüfung — und darf sie nicht aushebeln.
 
-ANLASS (2026-08-25)
--------------------
 `smtp_relay` selbst ist an anderer Stelle geprüft. Hier geht es um die vier
 Zeilen Verdrahtung in `handler.handle_DATA`, und die tragen die gefährlichere
-Invariante: Bis heute schützt eine einzige Bedingung den Listener auf Port 25 —
+Invariante: Ansonsten schützt eine einzige Bedingung den Listener auf Port 25 —
 `smtp_acl.is_allowed(peer_ip)`. Der Relay-Zweig hängt sich davor.
 
 ⚠️ Warum das getestet gehört, obwohl es nur eine Verzweigung ist: Ein Fehler in

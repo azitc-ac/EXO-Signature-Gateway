@@ -1,12 +1,11 @@
 """Werkzeug-Mails mit Layout-Box: Die Signatur gehört IN die Box.
 
-Anlass (26.11.2026): Eine Auftragsbestätigung aus Lexware Office (neue Vorlage
-aus einem E-Mail-Baukasten, Kennzeichen `es-wrapper`) legt den Text in eine
-zentrierte weiße Box mit 600 px Breite auf grauem Rahmen. Das Gateway setzte
-die Signatur vor `</body>` — unter den Rahmen, ausserhalb der Box,
-linksbündig auf Grau, mit anderem Rand als der Text. Die Lexware-Korrekturen
-(`_fix_lexware_*`) griffen nicht: Sie erkennen nur die ältere Vorlage am
-Marker `id="templateBody"`.
+Eine Auftragsbestätigung aus Lexware Office (Vorlage aus einem
+E-Mail-Baukasten, Kennzeichen `es-wrapper`) legt den Text in eine zentrierte
+weiße Box mit 600 px Breite auf grauem Rahmen. Vor `</body>` gesetzt, stünde
+die Signatur unter dem Rahmen, ausserhalb der Box, linksbündig auf Grau, mit
+anderem Rand als der Text. Die Lexware-Korrekturen (`_fix_lexware_*`) greifen
+hier nicht: Sie erkennen nur die ältere Vorlage am Marker `id="templateBody"`.
 
 Allgemeine Regel statt Sonderfall (`mail_processor._inhalts_container`):
 Steckt der Inhalt hinter einer Kette einzelner Hüllen, und ist darunter eine

@@ -1,19 +1,15 @@
 """OWA-Hülle `divtagdefaultwrapper` ist keine Zitatgrenze, wenn sie den eigenen
-Text umschliesst (v1.12.74).
+Text umschliesst.
 
-ANLASS (18.11.2026, Exchange SE lokal, OWA): Eine NEUE Mail mit der von OWA
-eingefügten Gateway-Signatur kam beim Empfänger mit zwei Blöcken an — der
-OWA-Signatur und zusätzlich der Antwort-Signatur des Gateways, samt Trennlinie
-ÜBER dem Text. Protokoll: „SIG-KETTE: … Antwort-Signatur … (erkannt: Kennung
-im Zitat)“ und „Signature inserted before OWA forward wrapper“.
+Klassisches OWA (Exchange SE lokal) umschliesst den ganzen Rumpf mit
+`<div id="divtagdefaultwrapper">`. Hielte das Gateway jede solche Hülle für den
+Anfang eines Zitats, wäre der ganze Rumpf „Zitat“: Der Verfassenbereich wäre
+leer (keine Kennung → nicht überspringen), die Kette fände die eigene,
+markierte Signatur „im Zitat“. Eine NEUE Mail mit der von OWA eingefügten
+Gateway-Signatur käme dann mit zwei Blöcken an — der OWA-Signatur und
+zusätzlich der Antwort-Signatur des Gateways, samt Trennlinie ÜBER dem Text.
 
-Ursache: Klassisches OWA umschliesst den ganzen Rumpf mit
-`<div id="divtagdefaultwrapper">`, und das Gateway hielt jede solche Hülle für
-den Anfang eines Zitats. Damit war der ganze Rumpf „Zitat“: Der
-Verfassenbereich war leer (keine Kennung → nicht überspringen), die Kette fand
-die eigene, markierte Signatur „im Zitat“.
-
-Aufbau unten wie in der gesendeten Mail gemessen (Gesendete Elemente, per EWS
+Aufbau unten wie in einer von OWA gesendeten Mail (Gesendete Elemente, per EWS
 MimeContent), Inhalte erfunden.
 """
 import email

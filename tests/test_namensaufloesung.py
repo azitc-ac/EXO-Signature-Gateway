@@ -1,8 +1,8 @@
 """Eigene Hosts-Einträge (namensaufloesung.py): Name im Gateway → feste Adresse.
 
-Anlass (17.11.2026): Ein On-Prem-Ziel löste nur öffentlich auf; die Probe lief
-über die Firewall zurück ins eigene Netz. Mit einem Eintrag geht die
-Verbindung direkt, und TLS prüft weiter gegen den Namen.
+Löst ein On-Prem-Ziel nur öffentlich auf, läuft die Verbindung über die
+Firewall zurück ins eigene Netz. Mit einem Eintrag geht sie direkt, und TLS
+prüft weiter gegen den Namen.
 """
 from __future__ import annotations
 

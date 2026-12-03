@@ -13,18 +13,15 @@ setzt — und das ist von Client zu Client verschieden:
   der Signatur, unten klafft nichts.
 * **Apple Mail / Gmail / Thunderbird** setzen gar keinen Strich.
 
-⚠️ Die Unterscheidung ist NICHT „mobil gegen Desktop". Die frühere Annahme
-„mobile Clients setzen keine Linie" stammte aus einer Messung an Apple Mail und
-war für Outlook für iOS falsch: Das setzt sehr wohl eine, sie wurde nur
-überschrieben.
+⚠️ Die Unterscheidung ist NICHT „mobil gegen Desktop". „Mobile Clients setzen
+keine Linie" gilt für Apple Mail, nicht für Outlook für iOS: Das setzt sehr
+wohl eine.
 
 WOHER DIE TESTDATEN STAMMEN
 ---------------------------
-Aus echtem Verkehr, nicht ausgedacht: Die Gerüste unten sind den gesendeten
-Nachrichten eines produktiven Postfachs entnommen (14.08.2026), Inhalte durch
-Platzhalter ersetzt. Ein Test, der sich seine Eingabe selbst ausdenkt, prüft die
-eigene Annahme über den fremden Client — genau daran ist die Sache schon einmal
-vorbeigelaufen.
+Die Gerüste unten folgen dem Aufbau echter, von Outlook gesendeter
+Nachrichten; Inhalte sind Platzhalter. Ein Test, der sich seine Eingabe selbst ausdenkt, prüft nur die
+eigene Annahme über den fremden Client.
 
 Von Outlook für iOS liegen ZWEI Fassungen vor, beide echt: mit
 `mail-editor-reference-message-container` und ohne (dort steht der blosse
@@ -51,7 +48,7 @@ def _pos(html: str, muster: str) -> int:
 
 # ── Echte Gerüste ────────────────────────────────────────────────────────────
 
-# Outlook für iOS, Fassung OHNE Container (Antwort vom 14.08.2026):
+# Outlook für iOS, Fassung OHNE Container:
 # leeres Signatur-Div, dann der Strich, dann der Zitatkopf.
 IOS_OHNE_CONTAINER = (
     '<html><body><div dir="ltr">Antworttext</div>'
@@ -62,7 +59,7 @@ IOS_OHNE_CONTAINER = (
     '<div>zitierter Text</div></body></html>'
 )
 
-# Outlook für iOS, Fassung MIT Container (Antwort vom 10.08.2026).
+# Outlook für iOS, Fassung MIT Container.
 IOS_MIT_CONTAINER = (
     '<html><body><div dir="ltr">Antworttext</div>'
     '<div id="ms-outlook-mobile-signature" dir="ltr" style="font-size:12pt"></div>'
@@ -143,9 +140,8 @@ def _vor_dem_trenner(html: str) -> str:
 def test_outlook_desktop_leerabsatz_vor_dem_trenner(zusatz):
     """Outlook Classic zeichnet den Strich nicht, wenn direkt davor eine Tabelle endet.
 
-    Signatur und Banner enden mit einer. Gegengeprüft am 30.10.2026 in Outlook
-    Classic an einer echten Antwort (Banner vor dem Desktop-Trenner): ohne
-    Leerabsatz kein Strich, mit Leerabsatz Strich. Outlook selbst setzt dort
+    Signatur und Banner enden mit einer. In Outlook Classic (Banner vor dem
+    Desktop-Trenner): ohne Leerabsatz kein Strich, mit Leerabsatz Strich. Outlook selbst setzt dort
     immer einen leeren Absatz.
     """
     aus = mp._append_html_sig(OUTLOOK_DESKTOP, SIG, zusatz=zusatz)

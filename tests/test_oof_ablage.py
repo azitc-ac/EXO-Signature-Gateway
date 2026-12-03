@@ -1,10 +1,9 @@
 """Abwesenheitsantwort für Post, die per Ablage (IMAP APPEND / Graph-Inject) ins
 Postfach kommt — dort schickt Exchange keine.
 
-ANLASS (2026-10-11, Outlook-Testlauf): Seit v1.9.139 nimmt Post aus dem Tenant
-im Modus Graph++ den Exchange-Zustellweg, Post von außen aber weiter IMAP
-APPEND. Eingehende S/MIME-Post von außen bekam damit nie eine
-Abwesenheitsantwort, obwohl der Empfänger sie eingeschaltet hatte.
+Im Modus Graph++ nimmt Post aus dem Tenant den Exchange-Zustellweg, Post von
+außen aber IMAP APPEND. Ohne das Gateway bekäme eingehende S/MIME-Post von
+außen nie eine Abwesenheitsantwort, obwohl der Empfänger sie eingeschaltet hat.
 """
 import ast
 import email
@@ -87,9 +86,9 @@ def test_externe_post_bekommt_externen_text(graph):
     assert frm == "b@t.de" and an == ["kunde@extern.de"]
     m = email.message_from_bytes(roh, policy=email.policy.default)
     assert m["Auto-Submitted"] == "auto-replied"
-    # Graph sendMail verwirft Auto-Submitted (gemessen 11.10.2026); nur X-Köpfe
-    # kommen an. Ohne X-Sig-Applied lief die Antwort durchs Gateway und wurde
-    # ein zweites Mal signiert.
+    # Graph sendMail verwirft Auto-Submitted; nur X-Köpfe kommen an. Ohne
+    # X-Sig-Applied liefe die Antwort durchs Gateway und würde ein zweites Mal
+    # signiert.
     import loop_detector
     assert m["X-Sig-Applied"] == loop_detector.marker_wert()
     assert m["X-Auto-Response-Suppress"] == "All"

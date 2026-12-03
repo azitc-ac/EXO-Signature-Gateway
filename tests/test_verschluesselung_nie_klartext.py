@@ -1,9 +1,8 @@
 """Wer verschlüsseln will, schickt nie Klartext.
 
-ANLASS (11.11.2026, Testanlage im DEV-Tenant): „#enc“ an einen Empfänger mit
-EC-Zertifikat (CASTLE, P-256). `smime_encrypt.encrypt()` scheiterte und gab
-(None, []) zurück — kein fehlendes Zertifikat, also weder Portal noch
-Unzustellbarkeit. Der Handler fiel durch und stellte die Mail im KLARTEXT zu,
+Gefahr: `smime_encrypt.encrypt()` scheitert (etwa an einem EC-Zertifikat) und
+gibt (None, []) zurück — kein fehlendes Zertifikat, also weder Portal noch
+Unzustellbarkeit. Fiele der Handler durch, ginge die Mail im KLARTEXT hinaus,
 protokolliert als „smime_encrypted“.
 
 Invarianten (durch den echten `handle_DATA`):
@@ -174,9 +173,9 @@ def test_smime_aus_und_nur_antwort_tag_bleibt_unverschluesselt(anlage):
 
 
 def test_trigger_verlaesst_das_haus_nicht_auch_nicht_in_der_huelle(anlage):
-    """Verschlüsselt wird die ganze Nachricht samt Kopf. Bis v1.11.38 stand
-    „#enc“ darin noch in Betreff und Thread-Topic — beim Empfänger nach dem
-    Entschlüsseln sichtbar (Thread-Topic als Unterhaltungsthema)."""
+    """Verschlüsselt wird die ganze Nachricht samt Kopf. „#enc“ darf darin
+    weder in Betreff noch in Thread-Topic stehen — beim Empfänger wäre es nach
+    dem Entschlüsseln sichtbar (Thread-Topic als Unterhaltungsthema)."""
     _verschluesselung(anlage, (ENC, []))
     assert _lauf("Vertrag #enc").startswith("250")
     import email
@@ -195,9 +194,9 @@ def test_portal_betreff_ohne_trigger(anlage):
     assert betreff == "Vertrag"
 
 
-# ── Signieren, dann verschlüsseln (v1.12.7) ───────────────────────────────────
-# Bis v1.12.6 wurde „#enc“-Post nur verschlüsselt: Nach dem Entschlüsseln sah
-# der Empfänger nicht, von wem sie stammt.
+# ── Signieren, dann verschlüsseln ─────────────────────────────────────────────
+# Nur verschlüsselte „#enc“-Post ließe den Empfänger nach dem Entschlüsseln
+# nicht erkennen, von wem sie stammt.
 
 MARKE = b"X-Test-Signiert: ja\r\n"
 
@@ -236,9 +235,9 @@ def test_enc_wird_signiert_und_dann_verschluesselt(anlage):
 
 @pytest.mark.parametrize("betreff,werte", [
     ("Vertrag #enc #nodigsig", {}),
-    # Globaler Schalter „Signieren“ aus: verschlüsselt wird trotzdem (bis
-    # v1.12.7 sperrte er auch #enc). Entscheidung 13.11.2026: Verschlüsseln
-    # geht immer, wenn S/MIME für das Postfach freigegeben ist.
+    # Globaler Schalter „Signieren“ aus: verschlüsselt wird trotzdem — er sperrt
+    # #enc nicht. Verschlüsseln geht immer, wenn S/MIME für das Postfach
+    # freigegeben ist.
     ("Vertrag #enc", {"SMIME_SIGNING_ENABLED": False}),
 ])
 def test_ohne_signaturwunsch_nur_verschluesselt(anlage, betreff, werte):

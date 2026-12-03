@@ -1,13 +1,9 @@
 """Eine Linie beim Speichern — und eine Prüfung, die sie hält.
 
-ANLASS (19.08.2026): Auf den Einstellungsseiten standen 44 Speichern-Knöpfe,
-`savePartial()` war viermal implementiert (drei Fassungen ohne Rückgabewert),
-zwei allgemeine Endpunkte schrieben unterschiedlich streng, und einzelne
-Schalter speicherten sofort, während optisch gleiche daneben einen Knopf
-verlangten. Jede Stelle für sich war erklärbar; zusammen ergaben sie keine
-Regel, die man vor einem Feld hätte ablesen können.
-
-Die Regeln stehen in CLAUDE.md. Hier stehen die, die sich prüfen lassen:
+Viele Speichern-Knöpfe, mehrfach implementiertes `savePartial()` (teils ohne
+Rückgabewert), unterschiedlich strenge Endpunkte und Schalter, die teils sofort
+speichern und teils einen Knopf verlangen, ergeben keine Regel, die man vor
+einem Feld ablesen kann. Hier stehen die Regeln, die sich prüfen lassen:
 
 1. `savePartial()` gibt es nur in `common.js` — keine Kopie in einer Vorlage.
 2. Wer Einstellungen speichert, färbt seine Meldung nicht per JS
@@ -102,18 +98,16 @@ def test_wachknoepfe_melden_ihr_ergebnis():
         for knopf_id in set(ids) - submits:
             # ⚠️ Der ERFOLGSFALL muss gemeldet werden, nicht irgendeiner.
             #
-            # Bis 2026-08-25 genügte ein Vorkommen des Knopfnamens. Ein Knopf,
-            # der nur `wacheFertig(id, false, …)` ruft, erfüllte den Test — und
-            # bliebe nach erfolgreichem Speichern auf „noch nicht gespeichert"
-            # stehen, also genau in dem Zustand, den der Test verhindern soll.
-            # Aufgefallen ist das an einer Mutation, die den Erfolgszweig
-            # entfernte und trotzdem grün blieb.
+            # Ein bloßes Vorkommen des Knopfnamens genügt nicht: Ein Knopf,
+            # der nur `wacheFertig(id, false, …)` ruft, bliebe nach
+            # erfolgreichem Speichern auf „noch nicht gespeichert" stehen,
+            # also genau in dem Zustand, den der Test verhindern soll.
             #
             # Zwei zulässige Formen: `wacheFertig(id, true|<ausdruck>, …)` oder
             # `wacheNeuMessen(id)` — Letzteres dort, wo ein eigener Meldekasten
             # bereits den Erfolg nennt und zwei Hinweise nebeneinander stünden.
             #
-            # ⚠️ GRENZE DIESER PRÜFUNG, gemessen an drei Mutationen:
+            # ⚠️ GRENZE DIESER PRÜFUNG:
             # `wacheNeuMessen(id)` wird hier nur GEZÄHLT, nicht verortet. Steht
             # es allein in der Ladefunktion — wo es ebenfalls hingehört —, gilt
             # der Knopf als meldend, obwohl der Speicherpfad stumm bliebe. Wer
@@ -129,9 +123,9 @@ def test_wachknoepfe_melden_ihr_ergebnis():
 
 
 def test_der_schreibweg_filtert():
-    """Gegenprobe zur Endpunktseite — die Einzelheiten prüft
-    `test_einstellungen_schreibwege.py`. Seit 2026-10-21 gibt es EINEN
-    allgemeinen Schreibweg (POST /settings); der zweite ist entfallen."""
+    """Gegenstück zur Endpunktseite — die Einzelheiten prüft
+    `test_einstellungen_schreibwege.py`. Es gibt EINEN allgemeinen
+    Schreibweg (POST /settings)."""
     quelle = (WURZEL / "app" / "webui" / "routen" / "settings.py").read_text("utf-8")
     assert quelle.count("settings_store.nur_bekannte(") == 1, (
         "Der allgemeine Schreibweg muss filtern — und es gibt nur einen")
@@ -183,15 +177,12 @@ def test_kein_steuerzeichen_im_gemeinsamen_javascript():
 def test_genau_ein_hinweis_je_knopf():
     """Ein Speichern-Knopf, EINE Rückmeldung.
 
-    ANLASS (2026-08-25), Nutzer: „als ich gerade Speichern gedrückt habe […]
-    erschienen 2 (!) leicht zueinander versetzte gespeichert Hinweise".
+    `speicherWache()` legt sich einen eigenen Hinweis-Span an, WENN keiner
+    benannt ist (`data-wache-hinweis`). Steht daneben schon ein Ergebnisfeld,
+    das die Speicherfunktion selbst beschreibt, melden beide — zwei versetzte
+    „gespeichert“-Hinweise.
 
-    Ursache: `speicherWache()` legt sich einen eigenen Hinweis-Span an, WENN
-    keiner benannt ist (`data-wache-hinweis`). Steht daneben schon ein
-    Ergebnisfeld, das die Speicherfunktion selbst beschreibt, meldeten beide.
-
-    ⚠️ Es waren ELF Knöpfe auf vier Seiten, nicht der eine gemeldete. Genau
-    deshalb prüft dieser Test die Form und nicht die Fundstelle: Ein Knopf mit
+    Deshalb prüft dieser Test die Form und nicht eine Fundstelle: Ein Knopf mit
     Wache, neben dem ein Ergebnisfeld steht, muss dieses Feld auch benennen.
     """
     import re
@@ -221,15 +212,15 @@ def test_hinweis_sitzt_auf_knopfhoehe():
 
     Im Fliesstext richtet `vertical-align` ihn aus, im Flex-Kasten `align-self`
     — und dort ist `vertical-align` wirkungslos. Ohne `align-self` streckt die
-    Vorgabe `stretch` den Hinweis auf die volle Knopfhöhe (gemessen: 32px statt
+    Vorgabe `stretch` den Hinweis auf die volle Knopfhöhe (32px statt
     14px); sein Text klebt dann oben statt auf der Zeile des Knopftextes.
     """
     import re
     css = (WURZEL / "app" / "webui" / "static" / "style.css").read_text("utf-8")
     # ⚠️ Kommentare ZUERST entfernen. Der Block erklärt beide Eigenschaften im
-    # Fliesstext; ohne diesen Schritt fand der Test die Wörter im Kommentar und
-    # blieb grün, nachdem die Eigenschaft entfernt worden war. Die Gegenprobe
-    # hat das aufgedeckt — der Test hätte sonst eine Absicherung vorgetäuscht.
+    # Fliesstext; ohne diesen Schritt fände der Test die Wörter im Kommentar und
+    # bliebe grün, obwohl die Eigenschaft entfernt ist — eine vorgetäuschte
+    # Absicherung.
     css = re.sub(r"/\*.*?\*/", " ", css, flags=re.S)
     regel = re.search(r"\.speicher-hinweis\s*\{(.*?)\}", css, re.S)
     assert regel, ".speicher-hinweis ist nicht gestaltet"
@@ -242,15 +233,10 @@ def test_hinweis_sitzt_auf_knopfhoehe():
 def test_keine_meldung_springt_an_den_seitenanfang():
     """Eine Rückmeldung erscheint dort, wo gehandelt wurde.
 
-    ANLASS (2026-08-25), Nutzer nach dem Setzen des Schlüsselpassworts:
-    „erschien ganz oben auf der seite eine meldung, die denke ich hifreich war,
-    aber zu weit oben (lieber unten bei der option) und zu kurz, ich kam gar
-    nicht zum lesen. das hatten wir schon mal".
-
-    ⚠️ „Das hatten wir schon mal" trifft zu — Regel 3 der Speichern-Linie sagt
-    seit dem 19.08., dass jeder Vorgang AM ORT meldet. Die Regel stand, geprüft
-    wurde sie nicht. Vier Stellen sprangen an den Seitenanfang, drei davon
-    hatten ein Meldungsfeld direkt daneben, das leer blieb.
+    Regel 3 der Speichern-Linie: Jeder Vorgang meldet AM ORT. Eine Meldung
+    ganz oben auf der Seite ist zu weit weg von der Option und oft schon
+    verschwunden, bevor man sie liest — während ein Meldungsfeld direkt
+    daneben leer bliebe.
 
     Geprüft wird die Form: `window.scrollTo(0, 0)` nach einer Meldung. Wo eine
     Seite wirklich an den Anfang muss (etwa nach dem Wechsel einer Ansicht),
@@ -340,23 +326,15 @@ def test_submit_wache_steht_wirklich_in_einem_formular():
 def test_beobachter_loest_sich_nicht_selbst_aus():
     """⚠️ Der Fehler, der eine ganze Seite unbedienbar machte.
 
-    ANLASS (2026-08-26), Nutzer: „Alle Seiten antworten nur Signaturen nicht.
-    Ich sehe sie wenn sie fertig geladen ist, aber dann ist Essig." Und davor:
-    „Ich kann nicht mal mehr das hauptmenue anklicken."
-
     `zeichnen()` ändert selbst das DOM — `btn.disabled` und den Hinweistext.
-    Der MutationObserver der Container-Wache meldete genau diese Änderung und
-    rief `zeichnen()` erneut. Beim Signatur-Baukasten liegt der Knopf INNERHALB
-    des beobachteten Bereichs, also lief das endlos und hielt den Hauptthread
-    fest. Die Seite erschien fertig gerendert und nahm danach keinen Klick mehr
-    an — auch das Hauptmenü nicht, das am selben Thread hängt.
+    Ohne Abklemmen meldet der MutationObserver der Container-Wache genau diese
+    Änderung und ruft `zeichnen()` erneut. Beim Signatur-Baukasten liegt der
+    Knopf INNERHALB des beobachteten Bereichs, also liefe das endlos und hielte
+    den Hauptthread fest. Die Seite erschiene fertig gerendert und nähme danach
+    keinen Klick mehr an — auch das Hauptmenü nicht, das am selben Thread hängt.
 
-    Bei den älteren Container-Wachen ging es nur zufällig gut: Dort steht der
-    Knopf ausserhalb der Tabelle. Auf diesen Zufall darf sich nichts verlassen.
-
-    ⚠️ Gemessen im Browser, weil ein Blick in den Quelltext das nicht zeigt:
-    Ein Zähler per `setInterval` stand nach zwei Sekunden still; nach der
-    Behebung läuft er (119 von 120 erwarteten Schritten in 12 Sekunden).
+    Bei Container-Wachen, deren Knopf ausserhalb der Tabelle steht, geht es nur
+    zufällig gut. Auf diesen Zufall darf sich nichts verlassen.
     """
     js = (WURZEL / "app" / "webui" / "static" / "common.js").read_text("utf-8")
     code = "\n".join(z for z in js.splitlines() if not z.strip().startswith("//"))
@@ -377,11 +355,10 @@ def test_beobachter_loest_sich_nicht_selbst_aus():
 
 def test_baukasten_misst_nach_dem_laden_neu():
     """Sonst steht beim Öffnen „noch nicht gespeichert" an einer Vorlage, die
-    niemand angefasst hat — gemessen, bevor diese Zeile da war."""
+    niemand angefasst hat."""
     q = (WURZEL / "app" / "webui" / "templates" / "template_editor.html").read_text("utf-8")
-    # ⚠️ ZWEI Stellen, und beide sind nötig. Die erste Fassung dieses Tests
-    # fragte nur, ob der Aufruf vorkommt — eine Mutation, die eine der beiden
-    # entfernte, blieb deshalb grün.
+    # ⚠️ ZWEI Stellen, und beide sind nötig. Nur zu fragen, ob der Aufruf
+    # vorkommt, ließe das Fehlen einer der beiden durch.
     #
     #   * nach dem Laden der Vorlage (`renderBlockList()`): sonst steht beim
     #     Öffnen „noch nicht gespeichert" an einer unangetasteten Vorlage,
@@ -400,7 +377,7 @@ def test_formular_mit_wache_gibt_sie_beim_absenden_frei():
     """Ein Speichern-Knopf mit `data-wache`, der ein Formular ABSCHICKT, löst
     einen Seitenwechsel aus — während er noch bedienbar ist. Die Wache fragt
     dann „Website verlassen?“, beim Speichern selbst (Vorlagen-Editor,
-    Quelltext-Reiter, gemeldet 09.11.2026). Das Formular muss die Wache in
+    Quelltext-Reiter). Das Formular muss die Wache in
     `onsubmit` freigeben (`wacheFertig(…, true, …)`)."""
     import re
     from pathlib import Path

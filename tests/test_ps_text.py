@@ -1,7 +1,7 @@
 """Werte in PowerShell-Skripttext nur als Literal (v1.10.117).
 
-Bis v1.10.116 setzten mehrere Skripte Einstellungswerte roh ein, einige in
-doppelte Anführungszeichen, in denen PowerShell `$(...)` ausführt. Siehe
+Roh eingesetzte Einstellungswerte, zumal in doppelten Anführungszeichen, in
+denen PowerShell `$(...)` ausführt, wären einschleusbarer Code. Siehe
 `app/ps_text.py`.
 """
 from __future__ import annotations

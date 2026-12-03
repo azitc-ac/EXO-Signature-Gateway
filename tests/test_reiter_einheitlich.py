@@ -1,8 +1,8 @@
 """Derselbe Reiter heisst auf jeder Seite gleich.
 
-ANLASS (2026-08-24): Sieben Seiten führten den Reiter als „Anbindung", die
-Seite selbst und alle Verweise darauf als „Anbindung & Lizenzen". Wer nach dem
-Lizenzbereich suchte, fand einen Reiter, der ihn nicht nannte.
+Hiesse der Reiter auf einigen Seiten „Anbindung", während die Seite selbst und
+alle Verweise darauf „Anbindung & Lizenzen" sagen, fände, wer den
+Lizenzbereich sucht, einen Reiter, der ihn nicht nennt.
 
 Dieselbe Klasse wie das Begriffsregister (`tools/begriffecheck.py`), nur eine
 Ebene konkreter: Dort geht es um Wörter im Fliesstext, hier um die Beschriftung

@@ -1,12 +1,10 @@
 """Banner und Disclaimer hängen nicht an der Gateway-Signatur.
 
-ANLASS (18.10.2026): Banner und Disclaimer standen im Zweig der Signatur und
-entfielen mit ihr. Seit das Verfassen-Add-in die Signatur schon beim Schreiben
-einfügt, überspringt das Gateway seine eigene — und damit auch Banner und
-Disclaimer. Jede so verfasste Mail ging ohne sie hinaus (auf der VM betraf das
-ein Postfach mit eigenem Banner).
+Fügt das Verfassen-Add-in die Signatur schon beim Schreiben ein, überspringt
+das Gateway seine eigene. Stünden Banner und Disclaimer im Zweig der Signatur,
+entfielen sie mit ihr, und jede so verfasste Mail ginge ohne sie hinaus.
 
-Jetzt:
+Deshalb:
 - Add-in-Signatur schon da → Banner und Disclaimer trotzdem.
 - #nosig → NOSIG_BEHAELT bestimmt, was bleibt (Vorgabe: nichts).
 - Antwort in einer schon signierten Kette → KETTE_BEHAELT (Vorgabe: nichts).

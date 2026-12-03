@@ -1,7 +1,6 @@
 """Warnmail bei knappem Datenvolumen — und dieselben Schwellen wie die Kachel.
 
-Bis v1.12.179 färbte nur die Kachel der Übersicht die Zahl (75/90 im
-JavaScript); eine Benachrichtigung gab es nicht. Jetzt plattenplatz.py:
+Die Schwellen stehen in plattenplatz.py, nicht im JavaScript der Kachel:
 ≥ KRIT_PCT → Mail an die Verwaltung, höchstens einmal pro Tag; Entwarnung erst
 unter ENTWARNUNG_PCT (Hysterese).
 """

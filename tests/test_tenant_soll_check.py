@@ -1,9 +1,9 @@
 """Der Soll-Abgleich muss die Tenant-Fehlerklasse fangen — ohne Tenant.
 
 `pruefe()` ist rein: gefüttert mit einem erfassten Zustand + freien Eingaben
-liefert es Befunde. Damit läuft genau die Prüfung, die den Vorfall vom 04.09.
+liefert es Befunde. Damit fängt die Prüfung die gefährlichste Fehlerklasse
 (Route-Regel aktiv, FromMemberOf leer → aller interner Mailverkehr durchs
-Gateway) in der CI reproduzierbar fängt.
+Gateway) reproduzierbar in der CI.
 """
 import copy
 import importlib.util
@@ -121,7 +121,7 @@ def test_fehlende_route_regel_ist_kritisch():
 def test_fehlende_auto_antwort_ausnahme_ist_warnung():
     """Ohne die Auto-Submitted-Ausnahme läuft die OOF eines DL-Postfachs durchs
     Gateway und scheitert extern (451, leerer Absender) — muss als WARNUNG
-    auffallen. Gegenprobe zum Gut-Zustand, der die Ausnahme trägt."""
+    auffallen. Gegenstück zum Gut-Zustand, der die Ausnahme trägt."""
     st = gut()
     for r in st["transportregeln"]:
         if "Route via" in r["Name"]:
@@ -136,8 +136,8 @@ def _regel_von(zustand, name):
 
 
 def test_altes_loop_muster_an_smime_inbound_ist_warnung():
-    """Der Fall vom 23.10.: Muster „1“ nimmt die Markierung JEDES Gateways aus —
-    signierte Post eines fremden Gateways umging die Inbound-Regel."""
+    """Muster „1“ nimmt die Markierung JEDES Gateways aus — signierte Post
+    eines fremden Gateways umginge die Inbound-Regel."""
     for name in ("EXO Signature Gateway - SMIME Signed Inbound",
                  "Route via EXO Signature Gateway (Signatur)"):
         z = gut()

@@ -2,8 +2,8 @@
 
 Exchange nimmt Thread-Topic als Unterhaltungsthema, wenn der Betreff darauf
 ENDET, und behandelt alles davor wie „AW:“ (MS-OXCMAIL, Conversation Topic /
-Normalizing the Subject). Gemessen 11.11.2026: „[signiert von …] Betreff“ mit
-altem Thread-Topic „Betreff“ — OWA zeigte den Tag nicht. Thread-Topic SOLL
+Normalizing the Subject). „[signiert von …] Betreff“ mit altem Thread-Topic
+„Betreff“ — OWA zeigt den Tag dann nicht. Thread-Topic SOLL
 der Betreff ohne Präfix sein.
 """
 import email

@@ -1,11 +1,11 @@
 """SMTP-Listener wählt sein Zertifikat per SNI.
 
-ANLASS (2026-09-24): Das Dev-Gateway bedient zwei Connectoren mit
-DomainValidation über EINEN :25-Listener — der Signatur-Connector validiert
-`gateway.fabrikam.com`, der Hybrid-Koexistenz-Inbound `mail.contoso.com`. Mit nur einem
-Zert scheiterte zwangsläufig einer: Exchange lehnte mit
+Ein Gateway kann zwei Connectoren mit DomainValidation über EINEN
+:25-Listener bedienen — etwa der Signatur-Connector für `gateway.fabrikam.com`,
+der Hybrid-Koexistenz-Inbound für `mail.contoso.com`. Mit nur einem Zert
+scheitert zwangsläufig einer: Exchange lehnt mit
 `450 4.4.317 … SubjectMismatch. Expected Subject: gateway.fabrikam.com. Presented
-Subject: CN=*.contoso.com` ab, die Mail blieb hängen.
+Subject: CN=*.contoso.com` ab, die Mail bleibt hängen.
 
 Geprüft wird die eigentliche Invariante über einen echten TLS-Handshake: Der
 Listener präsentiert das zum angefragten Namen passende Zert. Ohne bzw. ohne

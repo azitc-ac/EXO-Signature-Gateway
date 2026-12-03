@@ -1,12 +1,11 @@
 """Bypass-Wächter (Azure): Code bestehender Wächter aktualisierbar, Exchange-Sitzung
-nach einem Fehler aufgeräumt (v1.11.64).
+nach einem Fehler aufgeräumt.
 
-ANLASS (12.11.2026): Während einer Exchange-Störung meldete der Wächter u. a.
-„Module could not be correctly formed. Please run Connect-ExchangeOnline again.“
-Er erholte sich nach der Störung von selbst; das Aufräumen in run.ps1 ist
-Vorsorge gegen liegengebliebene Sitzungsmodule. Dabei fiel auf: Bis v1.11.63 lud
-das Gateway den Wächter-Code NUR beim Anlegen hoch — bestehende Wächter hätten
-eine Korrektur nie bekommen.
+Bei einer Exchange-Störung kann der Wächter etwa „Module could not be
+correctly formed. Please run Connect-ExchangeOnline again.“ melden; das
+Aufräumen in run.ps1 ist Vorsorge gegen liegengebliebene Sitzungsmodule.
+Lädt das Gateway den Wächter-Code NUR beim Anlegen hoch, bekämen bestehende
+Wächter eine Korrektur nie.
 """
 import asyncio
 import shutil
@@ -79,8 +78,8 @@ def test_aktueller_code_ist_ok(register):
 
 
 def test_veraltete_einstellungen_sind_offen(register, monkeypatch):
-    """Regel umbenannt (Gateway-Name) — bis v1.12.42 prüfte der Wächter die
-    alte weiter, und der Punkt stand auf OK."""
+    """Regel umbenannt (Gateway-Name) — prüft der Wächter die alte weiter,
+    darf der Punkt nicht auf OK stehen."""
     import waechter_regel
     register.registrieren(id="wd_a", name="A", kind="azure", token_hash="h",
                           azure={"app_name": "a", "code_stand": watchdog_deploy.code_stand(),

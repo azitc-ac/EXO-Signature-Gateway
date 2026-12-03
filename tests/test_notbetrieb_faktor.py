@@ -192,8 +192,8 @@ def test_kopie_loeschen_laesst_faktoren_stehen(faktor):
 
 
 def test_bereitschaft_teilweise_ist_gelb_nicht_gruen(monkeypatch):
-    """„1 von 18“ stand grün als „bereit“ da — 17 hätten sich im Notfall nicht
-    anmelden können. Jetzt `teilweise` (gelb in der Tabelle), ohne Daueraufgabe
+    """„1 von 18“ darf nicht grün als „bereit“ dastehen — 17 könnten sich im
+    Notfall nicht anmelden. Deshalb `teilweise` (gelb in der Tabelle), ohne Daueraufgabe
     im Sammelpunkt (Zustand bleibt ok)."""
     import abnahme
     import notbetrieb_bereitschaft as nbb

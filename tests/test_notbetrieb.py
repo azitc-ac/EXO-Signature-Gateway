@@ -54,9 +54,9 @@ class Graph:
         self.mime: dict[str, bytes] = {}
         # internetMessageIds in Exchange — JE POSTFACH wie die echte Suche
         # (/users/{id}/messages). Ein bloßes imid gilt für alle Postfächer
-        # (bequem für „liegt schon dort“). Bis 14.11.2026 nur global: Dann galt
+        # (bequem für „liegt schon dort“). Nur global genügt nicht: Dann gälte
         # die Gesendet-Kopie als vorhanden, sobald die Kopie beim internen
-        # Empfänger (gleiche Message-ID) eingespielt war.
+        # Empfänger (gleiche Message-ID) eingespielt ist.
         self.im_postfach: set = set()
         self.aufrufe: list[tuple] = []
         self.angelegt = 0
@@ -255,7 +255,7 @@ def test_rueckspielen_ist_idempotent(nb, graph):
 @pytest.mark.parametrize("gelesen, flags", [(True, "1"), (False, "0")])
 def test_rueckspielen_legt_echte_mail_an_kein_entwurf(nb, graph, gelesen, flags):
     """Per JSON mit PR_MESSAGE_FLAGS ohne MSGFLAG_UNSENT — eine MIME-Anlage wäre
-    unwiderruflich Entwurf, ein isDraft-PATCH danach wirkungslos (exohv 14.11.2026)."""
+    unwiderruflich Entwurf, ein isDraft-PATCH danach wirkungslos."""
     notbetrieb.lokal_ablegen("a@firma.at", "inbox", MIME, gelesen=gelesen,
                              empfangen=JETZT - timedelta(days=4))
     notbetrieb.zurueckspielen()
@@ -341,7 +341,7 @@ def test_rueckspielen_mail_an_sich_selbst_beide_ordner(nb, graph):
 
 def test_abgleich_uebernimmt_zurueckgespielte_mail_statt_doppelt(nb, graph):
     """Nach dem Rückspielen meldet das Delta die Mail mit neuer Graph-ID — die
-    lokale Zeile wird zur Exchange-Kopie (exohv 14.11.2026: 5 von 5 doppelt).
+    lokale Zeile wird zur Exchange-Kopie, sonst läge die Mail doppelt vor.
     Bei der Mail an sich selbst je Ordner die passende Zeile."""
     mime = _webmail_mime()
     imid = notbetrieb.lokal_ablegen("a@firma.at", "inbox", mime)
@@ -586,8 +586,8 @@ def test_messung_summiert_groessen_je_tag_und_wartet_bei_429(nb, monkeypatch):
     assert "0x0E08" in gesehen[0] and "$select=receivedDateTime" in gesehen[0]
     assert nb["_NOTBETRIEB_MESSUNG"]["postfaecher"]
     assert notbetrieb.messlauf()["laeuft"] is False
-    # Graph antwortet mit „Integer 0xe08“ (echte Antwort, exohv 14.11.2026), nicht
-    # in der angefragten Schreibweise — ein Textvergleich ergab Bedarf 0.
+    # Graph antwortet mit „Integer 0xe08“ (Schreibweise echter Antworten), nicht
+    # in der angefragten Schreibweise — ein Textvergleich ergäbe Bedarf 0.
     # Eichung: 2 Stichproben à 250 B MIME gegen 1500 B Exchange-Größe.
     assert m["eich_n"] == 2 and m["faktor"] == round(500 / 1500, 3)
     assert "stichprobe" not in pf
@@ -846,8 +846,8 @@ def test_kennwort_landet_nicht_im_protokoll(ldap, caplog):
 
 
 def test_erreichbarer_dc_wird_trotz_open_none_erkannt(monkeypatch):
-    """ldap3.Connection.open() liefert None (live exohv 14.11.2026) — ein
-    Wahrheitstest darauf meldete jeden DC als unerreichbar."""
+    """ldap3.Connection.open() liefert None — ein Wahrheitstest darauf
+    meldete jeden DC als unerreichbar."""
     f = _FalschesLdap()
     f.einsetzen(monkeypatch)
     assert nba._ldap_pruefen("a@firma.at", "geheim", {"server": "ldaps://dc01", "basis": "DC=x", "ca": ""}) \

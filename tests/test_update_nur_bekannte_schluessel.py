@@ -1,10 +1,9 @@
 """settings_store.update() verwirft Schlüssel, die nicht in DEFAULTS stehen — still.
 
 Interne Laufzeitschlüssel (INTERNAL_KEYS, meist mit „_“ am Anfang) gehören in
-force_update(). Bis v1.12.34 schrieb die Einrichtung der S/MIME-Regeln ihren
-Merker `_SMIME_REGELN_STAND` per update(); er ging verloren, und die Aufgabe
-blieb nach dem Nachhol-Knopf offen. Der zugehörige Test hatte update() durch
-dict.update ersetzt und sah den Filter nie.
+force_update(). Ein Merker wie `_SMIME_REGELN_STAND`, per update() geschrieben,
+ginge verloren, und die zugehörige Aufgabe bliebe nach dem Nachhol-Knopf offen.
+Ein Test, der update() durch dict.update ersetzt, sähe den Filter nie.
 
 Dieser Test prüft jeden update()-Aufruf mit einem Wörterbuch-Literal im Code.
 """

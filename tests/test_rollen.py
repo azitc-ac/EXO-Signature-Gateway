@@ -65,8 +65,7 @@ def verwaltungs_sitzung(monkeypatch):
         yield c
 
 
-# Je eine Adresse aus den Bereichen, die dem Bearbeiter am 19.08.2026 entzogen
-# wurden — plus zwei, die er nie durfte.
+# Je eine Adresse aus den Bereichen, die dem Bearbeiter nicht zustehen.
 VERBOTEN = [
     ("/api/mailboxes", "Betriebssicht auf alle Postfächer"),
     ("/api/settings/template-policies", "Zuweisung Vorlage → Postfach"),
@@ -111,9 +110,9 @@ def self_sitzung(monkeypatch):
 @pytest.mark.parametrize("adresse,zweck",
                          VERBOTEN + [("/api/templates", "Vorlagen lesen/ändern")])
 def test_self_service_nutzer_wird_abgewiesen(self_sitzung, adresse, zweck):
-    """⚠️ Kernschutz (gemeldet 2026-10-03): ROLE_SELF ist streng auf die
-    Self-Endpunkte begrenzt. Eine Self-Sitzung darf WEDER an die Vorlagen (der
-    gemeldete Fehler) NOCH an irgendeine Editor-/Verwaltungsroute. 403, nicht 401."""
+    """⚠️ Kernschutz: ROLE_SELF ist streng auf die
+    Self-Endpunkte begrenzt. Eine Self-Sitzung darf WEDER an die Vorlagen
+    NOCH an irgendeine Editor-/Verwaltungsroute. 403, nicht 401."""
     antwort = self_sitzung.get(adresse)
     assert antwort.status_code == 403, f"{adresse} ({zweck}) → {antwort.status_code}"
 
@@ -135,9 +134,9 @@ def test_die_verwaltung_kommt_ueberall_hin(verwaltungs_sitzung, adresse, zweck):
 
 def test_bearbeiter_per_addin_header_ist_kein_admin(monkeypatch):
     """⚠️ Rechteausweitung: `_get_session_user` akzeptiert das Token auch aus dem
-    Kopffeld `X-Addin-Session` (Add-in-Weg). `_get_session_role` las früher nur
-    den Cookie und gab sonst ADMIN zurück — ein Bearbeiter, der sein Token als
-    Header OHNE Cookie schickt, wäre damit Verwaltung geworden. Editor-Token per
+    Kopffeld `X-Addin-Session` (Add-in-Weg). Läse `_get_session_role` nur
+    den Cookie und gäbe sonst ADMIN zurück, würde ein Bearbeiter, der sein Token
+    als Header OHNE Cookie schickt, zur Verwaltung. Editor-Token per
     Header an eine Admin-Route muss 403 ergeben; Rolle kommt aus demselben Weg.
     """
     from starlette.testclient import TestClient
@@ -208,8 +207,7 @@ def test_kampagnen_manager_kommt_an_vorlagen(kampagnen_sitzung):
 
 def test_schnittstellenbeschreibung_ist_abgeschaltet():
     """⚠️ FastAPI liefert /docs, /redoc und /openapi.json ohne Anmeldung aus.
-    Am 19.08.2026 lagen dort 229 Endpunkte samt Parametern offen — die
-    Voreinstellung, nie entschieden. Wer Rechte einschränkt, legt nicht
+    Das wäre die Landkarte aller Endpunkte samt Parametern. Wer Rechte einschränkt, legt nicht
     gleichzeitig die Landkarte der eigenen Angriffsfläche aus.
     """
     from webui.app import app
@@ -222,9 +220,9 @@ def test_schnittstellenbeschreibung_ist_abgeschaltet():
 
 def test_self_sitzung_erreicht_die_verfassen_taskpane(self_sitzung):
     """Die Verfassen-Taskpane (/addin/compose) meldet Postfach-Nutzer mit
-    ROLE_SELF an. Bis v1.10.62 wiesen /api/addin/signature und
-    /api/addin/templates diese Rolle mit 403 ab — jeder Nutzer ohne
-    Verwaltungsrolle sah „Fehler beim Laden: HTTP 403“."""
+    ROLE_SELF an. /api/addin/signature und /api/addin/templates dürfen diese
+    Rolle nicht mit 403 abweisen — sonst sähe jeder Nutzer ohne
+    Verwaltungsrolle „Fehler beim Laden: HTTP 403“."""
     antwort = self_sitzung.get("/api/addin/templates", params={"email": "MIG3@azitc.eu"})
     assert antwort.status_code == 200, antwort.text[:200]
     assert "templates" in antwort.json()

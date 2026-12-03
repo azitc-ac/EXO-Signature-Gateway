@@ -1,8 +1,8 @@
 """Test-Mail: ein Baustein für Einrichtung und Erweitert, Vorgabe HTML.
 
-Bis v1.12.44 stand das Formular zweimal da. Im Assistenten fehlte die
-Formatwahl, und das Backend fiel ohne Angabe auf Nur-Text zurück — die
-Signaturprüfung lief damit an einer Form, die Outlook nie sendet.
+EIN Formular für beide Stellen, mit Formatwahl. Ohne Angabe fällt das Backend
+nicht auf Nur-Text zurück — die Signaturprüfung liefe sonst an einer Form, die
+Outlook nie sendet.
 """
 import sys
 from pathlib import Path
@@ -73,7 +73,7 @@ def test_unbekanntes_format_wird_abgewiesen(monkeypatch):
         wa.app.dependency_overrides.clear()
 
 
-# ── Ergebnis nennt die erwartete Signatur oder den Grund (Klicktest 03.12.2026) ─
+# ── Ergebnis nennt die erwartete Signatur oder den Grund ───────────────────────
 
 @pytest.fixture
 def anlage(monkeypatch):

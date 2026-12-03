@@ -2,8 +2,8 @@
 
 Die CI ruft `pytest tests/` auf; dort ist `tests` kein Paket. Lokal mit
 `python -m pytest` liegt das Arbeitsverzeichnis im Suchpfad, und
-`from tests.x import …` geht durch — am 21.10.2026 deshalb lokal grün und in
-der CI ein ModuleNotFoundError für die ganze Suite.
+`from tests.x import …` geht durch — lokal grün, in der CI aber ein
+ModuleNotFoundError für die ganze Suite.
 """
 import re
 from pathlib import Path

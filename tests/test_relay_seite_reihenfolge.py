@@ -3,9 +3,8 @@
 Die Kernfunktion des Relays — Geräte einliefern lassen — steht oben:
 Statistik, Lernmodus, Geräte, Abgewiesen, Protokoll. Sende-Identitäten sind
 eine Erweiterung und gehören dahinter. Domänen-Routing, Direktversand und
-Hybrid-Koexistenz stehen seit v1.12.18 unter Einstellungen → Mail-Routing.
-Sie waren schon einmal nach oben gerutscht und mussten auf Wunsch wieder ans
-Ende (2026-10-12); deshalb hält dieser Test die Reihenfolge fest.
+Hybrid-Koexistenz stehen unter Einstellungen → Mail-Routing. Dieser Test hält
+die Reihenfolge fest, damit die Erweiterungen nicht nach oben rutschen.
 """
 import re
 from pathlib import Path

@@ -147,7 +147,8 @@ def test_export_und_reimport_sind_gleich(verz, monkeypatch):
 
 
 def test_grenzen_gelten_ueber_mehrere_zips(verz):
-    """Review 20.11.: Die Grenzen galten je ZIP — 5 ZIPs ergaben 90 MB entpackt."""
+    """Die Grenzen gelten über alle ZIPs eines Uploads, nicht je ZIP — sonst
+    ergäben 5 ZIPs 90 MB entpackt."""
     eins = io.BytesIO()
     with zipfile.ZipFile(eins, "w") as z:
         for i in range(9):
@@ -183,8 +184,8 @@ def test_ueberschreiben_sichert_auch_baukasten_und_text(verz):
 
 
 def test_kaputter_zip_eintrag_ist_ein_paketfehler():
-    """Review 21.11.: zf.open/read lag außerhalb des try — ein kaputter Eintrag
-    ergab 500 statt einer Meldung im Dialog."""
+    """zf.open/read gehören in das try — ein kaputter Eintrag ergibt eine
+    Meldung im Dialog, nicht 500."""
     roh = bytearray(_zip({"Signatur.html": b"<p>" + b"x" * 2000 + b"</p>"}))
     i = roh.index(b"PK\x03\x04")
     roh[i + 30 + len("Signatur.html"):i + 60 + len("Signatur.html")] = b"\xff" * 30   # Daten zerstören
@@ -192,7 +193,7 @@ def test_kaputter_zip_eintrag_ist_ein_paketfehler():
         vp.eingaben_aus_upload([("paket.zip", bytes(roh))])
 
 
-# ── Review 21.11.: Probe-Rendern und Art beim Überschreiben ─────────────────
+# ── Probe-Rendern und Art beim Überschreiben ────────────────────────────────
 
 @pytest.mark.parametrize("html", ['<p>{{ user.displayName|gibtsnicht }}</p>',
                                   '<p>{% include "fehlt.html" %}</p>'])

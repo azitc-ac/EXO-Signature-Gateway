@@ -1,11 +1,10 @@
 """NAA an der Bootstrap-App: Setzer (Einrichtungs-Login) und Prüfung teilen EIN Soll.
 
-ANLASS (18.10.2026): Verfassen-Add-in und stille Tab-Anmeldung brauchen an der
-Bootstrap-App vier Einträge (SPA-Umleitung brk-multihub://, API-Adresse
-api://<id>, Bereich access_as_user mit Vorabberechtigung der App selbst,
-Tokenversion 2). Sie standen nur als Text in einem Docstring und wurden auf
-der VM von Hand eingetragen — neue Installationen hatten sie nie, und die
-Anmeldeprüfung meldete trotzdem alles grün.
+Verfassen-Add-in und stille Tab-Anmeldung brauchen an der Bootstrap-App vier
+Einträge (SPA-Umleitung brk-multihub://, API-Adresse api://<id>, Bereich
+access_as_user mit Vorabberechtigung der App selbst, Tokenversion 2). Der
+Einrichtungsweg muss sie setzen und die Anmeldeprüfung eine Lücke melden —
+sonst fehlen sie neuen Installationen, während die Prüfung grün meldet.
 """
 import asyncio
 import json
@@ -18,8 +17,8 @@ from setup_wizard import _naa_patches
 
 CID = "00000000-0000-0000-0000-0000000000b1"
 
-# So sieht die von Hand eingerichtete Registrierung auf der VM aus (live
-# gelesen 18.10.2026) — das Soll, das der Code nun selbst herstellt.
+# So sieht eine vollständig eingerichtete Registrierung aus — das Soll, das
+# der Code selbst herstellt.
 VOLLSTAENDIG = {
     "identifierUris": [f"api://{CID}"],
     "spa": {"redirectUris": ["brk-multihub://sig.example"]},
@@ -223,9 +222,9 @@ def test_abnahme_fuehrt_den_punkt():
 def test_eingetragene_rueckadresse_ist_die_der_anmeldung(monkeypatch):
     """Die Adresse, die patch_bootstrap_redirect_uri an der Bootstrap-App
     einträgt, muss ZEICHENGLEICH die sein, über die die Admin-Anmeldung
-    zurückkehrt — sonst endet jede Anmeldung auf localhost. Bis v1.10.26 kam
-    ohne ADDIN_BASE_URL der INTERNE Port hinein (https://host:8080/…), während
-    die Anmeldung https://host/… erwartet."""
+    zurückkehrt — sonst endet jede Anmeldung auf localhost. Ohne ADDIN_BASE_URL
+    darf nicht der INTERNE Port hinein (https://host:8080/…), denn die
+    Anmeldung erwartet https://host/…."""
     import config
     from webui import hilfen
     from webui.routen import anmeldung
@@ -250,8 +249,8 @@ def test_eingetragene_rueckadresse_ist_die_der_anmeldung(monkeypatch):
 
 
 # ── Anmeldung per Microsoft-Knopf (Implicit, v1.12.43) ────────────────────────
-# Setzer _implicit_web_patch gab es seit 2026-10, eine Prüfung nicht: Fehlte
-# es, kam AADSTS700054, und Abnahme wie „Anmeldung prüfen“ blieben grün.
+# Zum Setzer _implicit_web_patch gehört eine Prüfung: Fehlt der Eintrag, kommt
+# AADSTS700054 — Abnahme und „Anmeldung prüfen“ dürfen dann nicht grün melden.
 
 @pytest.mark.parametrize("web, fehlt", [
     ({}, ["Web-Rückadresse", "ID-Token-Ausgabe"]),

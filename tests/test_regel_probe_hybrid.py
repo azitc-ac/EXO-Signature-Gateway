@@ -287,8 +287,8 @@ def test_regelprobe_senden_ohne_anbindung_kein_netz(monkeypatch):
 
 # ── Routing-Adresse der Koexistenz-Domäne (v1.12.72) ────────────────────────
 #
-# Lab 18.11.2026: Probe an die PRIMÄRE Adresse des reinen Cloud-Postfachs
-# scheiterte lokal mit 550 5.1.10 RecipientNotFound (Domäne lokal
+# Eine Probe an die PRIMÄRE Adresse des reinen Cloud-Postfachs scheitert
+# lokal mit 550 5.1.10 RecipientNotFound (Domäne lokal
 # Authoritative, kein MailUser). Ziel ist deshalb die …mail.onmicrosoft.com-
 # Adresse, die der Hybrid-Send-Connector nach Exchange Online leitet.
 
@@ -344,7 +344,7 @@ def test_bindung_routing_fremdes_postfach_streng(umgebung):
 
 # ── Unzustellbarkeitsmeldung (NDR) der lokalen Exchange ─────────────────────
 
-# Form wie live gelesen (Lab, Exchange SE, 18.11.2026), Adressen erfunden.
+# Form wie von Exchange SE geliefert, Adressen erfunden.
 NDR_TEXT = (
     "Delivery has failed to these recipients or groups:\r\n\r\n"
     "gateway-meldungen@firma.at (gateway-meldungen@firma.at)\r\n"

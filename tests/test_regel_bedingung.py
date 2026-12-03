@@ -166,8 +166,8 @@ def test_routen_verlangen_die_verwaltungsrolle():
 
 
 def test_abnahme_meldet_offenes_gate(monkeypatch, zustand):
-    """Bis v1.12.42 meldete ein offenes Absender-Gate nur das Band, und das nur
-    mit eingerichtetem Bypass-Wächter — die Abnahme stand auf OK."""
+    """Ein offenes Absender-Gate meldet auch die Abnahme, nicht nur das Band
+    (und das nur mit eingerichtetem Bypass-Wächter) — sonst stünde sie auf OK."""
     _ps_liefert(monkeypatch, {"ok": True, "state": "Enabled", "sent_to_scope": "",
                               "from_member_of": []})
     p = abnahme._regel_empfaenger()

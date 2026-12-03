@@ -1,17 +1,9 @@
 """Die Reiterleiste rollt — und man sieht es.
 
-ANLASS (2026-08-25)
--------------------
-Der Nutzer auf Windows/Edge: „der Menüpunkt Einrichtung ist rechts
-abgeschnitten bei den anderen Seiten, nicht bei SMTP-Relay."
-
-Gemessen: Die Leiste braucht mit acht Reitern 1095px, sichtbar sind 912px.
-⚠️ Mit SIEBEN Reitern fehlten bereits 50px — der Relay-Reiter hat den Befund
-vergrössert, nicht verursacht. Auf der Relay-Seite fiel es nicht auf, weil die
-`weit` gesetzt hatte und damit als einzige Einstellungsseite 1600px breit war.
-
-Zwei Dinge sind seither anders: Die Relay-Seite ist so breit wie ihre
-Geschwister, und die Leiste zeigt mit einem Verlauf an, dass es seitlich
+Die Leiste braucht mit acht Reitern rund 1095px, sichtbar sind auf üblichen
+Bildschirmen (Windows/Edge) etwa 912px — der letzte Reiter wäre rechts
+abgeschnitten. Deshalb ist die Relay-Seite so breit wie ihre Geschwister (kein
+`weit`), und die Leiste zeigt mit einem Verlauf an, dass es seitlich
 weitergeht (`data-rollen`, gesetzt in base.html, gezeichnet in style.css).
 
 WAS DIESER TEST PRÜFT — und was nicht
@@ -21,8 +13,8 @@ CSS über dieselben Zustände reden. Setzt das Skript einen vierten Wert, den
 keine Regel kennt, bleibt der Verlauf einfach aus — kein Fehler, keine Meldung,
 nur eine Leiste, die wieder wie abgeschnitten aussieht.
 
-Er prüft NICHT, ob der Verlauf gut aussieht. Das ist im Browser gemessen
-worden und lässt sich hier nicht nachstellen.
+Er prüft NICHT, ob der Verlauf gut aussieht. Das lässt sich nur im Browser
+beurteilen, nicht hier.
 """
 import re
 from pathlib import Path
@@ -97,11 +89,10 @@ def test_webkit_praefix_ist_dabei():
 
 @pytest.mark.parametrize("vorlage", ["relay.html", "settings_routing.html"])
 def test_einstellungsseiten_sind_gleich_breit(vorlage):
-    """⚠️ Der zweite Teil des Befunds.
+    """⚠️ Alle Einstellungsseiten sind gleich breit.
 
-    Die Relay-Seite hatte `weit` (1600px statt 960px) und war damit die einzige
-    Einstellungsseite, die aus der Reihe fiel — auffällig beim Reiterwechsel,
-    und sie verdeckte nebenbei, dass die Leiste überhaupt zu breit ist.
+    Eine Seite mit `weit` (1600px statt 960px) fiele aus der Reihe — auffällig
+    beim Reiterwechsel, und sie verdeckte, dass die Leiste zu breit ist.
 
     Die Tabellen darin rollen in ihrem eigenen Bereich; sie brauchen die
     Sonderbreite nicht.

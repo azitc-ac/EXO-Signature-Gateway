@@ -1,17 +1,14 @@
 """Drei Update-Kanäle: Stabil (release), Nightly, Entwicklung (main).
 
-ANLASS (2026-11-10)
--------------------
-Bis v1.10.106 gab es „main“ und „release“, und den Kanal merkte sich nur der
-Browser (localStorage, Vorgabe main). Wer auf main stand, bekam jeden Push —
-auch einen, dessen CI noch lief oder rot war. Jetzt:
+Merkt sich nur der Browser den Kanal (localStorage), bekommt main jeden Push —
+auch einen, dessen CI noch läuft oder rot ist. Deshalb:
 
 1. Der Kanal ist die Einstellung UPDATE_CHANNEL. Neue Installationen: release;
    Bestand (Einrichtung begonnen): nightly — per Migration v6.
 2. nightly = Zweig `nightly`, den .github/workflows/nightly.yml täglich auf den
    jüngsten grünen main-Stand vor 23:59 Berlin setzt (tools/nightly_stand.py).
-3. Unbekannte Kanäle werden abgelehnt — auch im Watcher, der früher alles
-   außer „release“ als main behandelte.
+3. Unbekannte Kanäle werden abgelehnt — auch im Watcher, der sie sonst als
+   main behandeln würde.
 """
 import json
 import shutil

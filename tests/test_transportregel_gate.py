@@ -22,9 +22,9 @@ SKRIPTE = WURZEL / "app" / "scripts"
 
 def _anweisungen(text: str) -> list[str]:
     """PowerShell-Anweisungen ohne Kommentarzeilen, Backtick-Fortsetzungen
-    zusammengeführt. Bis v1.12.19 suchten die Tests im Rohtext — im
-    Aktualisieren-Zweig stand `-FromMemberOf @($dgName)` auch in einem
-    Kommentar, und der Test blieb grün, wenn die echte Codezeile fehlte."""
+    zusammengeführt. Eine Suche im Rohtext genügt nicht — steht
+    `-FromMemberOf @($dgName)` auch in einem Kommentar, bliebe der Test grün,
+    obwohl die echte Codezeile fehlt."""
     zeilen = [z for z in text.splitlines() if not z.lstrip().startswith("#")]
     anweisungen, teil = [], ""
     for z in zeilen:
@@ -84,10 +84,9 @@ def test_connector_regel_hat_keine_empfaengerbedingung():
     sonst bifurkiert Exchange die interne Fork am Gateway vorbei (CLAUDE.md,
     Bifurkations-Falle). Absender-Gate = FromScope InOrganization + FromMemberOf.
 
-    Bis v1.12.23 stand diese Prüfung (auch) in test_loop_header.py und verbot
-    nur das Literal `-SentToScope NotInOrganization` — `-SentToScope
-    InOrganization` oder `-SentToMemberOf` im Aktualisieren-Zweig kamen durch.
-    Erlaubt ist dort genau eine Form: `-SentToScope $null` heilt eine alt
+    Nur das Literal `-SentToScope NotInOrganization` zu verbieten genügt nicht —
+    `-SentToScope InOrganization` oder `-SentToMemberOf` im Aktualisieren-Zweig
+    kämen durch. Erlaubt ist dort genau eine Form: `-SentToScope $null` heilt eine alt
     installierte Regel."""
     s = (SKRIPTE / "setup_exo_connector.ps1").read_text()
     anlage = _aufrufe(_anweisungen(s), "New-TransportRule")

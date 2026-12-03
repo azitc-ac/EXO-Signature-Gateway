@@ -84,8 +84,7 @@ def test_auch_als_signatur_genutzt_bleibt_signatur(verz, monkeypatch):
 def test_ohne_meta_bekommt_nur_die_art(verz, monkeypatch):
     """Handgeschriebene Vorlage ohne Meta, nur als Banner zugewiesen.
 
-    Bis v1.9.129 wurde sie ausgelassen — genau so blieb „Blog-Banner-Orange"
-    auf der Produktions-VM in der Signaturliste stehen. Jetzt entsteht eine
+    Ausgelassen bliebe sie in der Signaturliste stehen. Es entsteht eine
     Meta, die NUR die Art trägt: keine Bausteine, damit der Editor sie weiter
     als Quelltext öffnet (`hat_bausteine` False)."""
     _vorlage(verz, "Handbanner", kind=None)
@@ -124,8 +123,8 @@ def _ohne_art(verz, name):
 
 
 def test_seed_banner_ohne_art_wird_banner(verz, seed, monkeypatch):
-    """Der Befund der Produktions-VM: „Banner" und „Disclaimer" aus dem Seed
-    standen als Signatur in der Liste, weil der Seed keine Art trug."""
+    """„Banner" und „Disclaimer" aus dem Seed tragen keine Art und stünden
+    sonst als Signatur in der Liste."""
     _ohne_art(verz, "Banner")
     _settings(monkeypatch)
 

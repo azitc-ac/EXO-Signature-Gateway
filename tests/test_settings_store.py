@@ -144,9 +144,9 @@ def test_purge_ist_idempotent(store):
 
 
 def test_purge_entfernt_die_alten_ca_zugangsdaten(store):
-    """Der konkrete Anlass: nach dem Ausbau der CA-Direktanbindung (v1.5.125)
-    blieben Zugangsdaten in settings.json stehen, ohne dass Code sie las oder
-    eine Oberfläche sie löschen konnte."""
+    """Zugangsdaten einer entfallenen CA-Direktanbindung liest kein Code mehr,
+    und keine Oberfläche kann sie löschen — purge_obsolete räumt sie aus
+    settings.json weg."""
     assert "SECTIGO_PASSWORD" in ss.OBSOLETE_KEYS
     ss.force_update({"SECTIGO_PASSWORD": "altes-passwort"})
     ss.purge_obsolete()
@@ -205,8 +205,8 @@ def test_backup_datei_bekommt_ebenfalls_600(store):
 # ── Selbstinitialisierung ────────────────────────────────────────────────────
 
 def test_lesen_ohne_init_liefert_die_datei_nicht_die_vorgaben(data_dir, monkeypatch):
-    """Vorher lieferten get()/get_all() ohne init() STILL die Vorgabewerte —
-    in Subprozessen also verlässlich das Falsche."""
+    """get()/get_all() dürfen ohne init() nicht STILL die Vorgabewerte
+    liefern — in Subprozessen wäre das verlässlich das Falsche."""
     f = data_dir / "settings.json"
     f.write_text(json.dumps({"CLIENT_ID": "aus-der-datei"}))
     monkeypatch.setattr(ss, "SETTINGS_FILE", f)
@@ -253,8 +253,8 @@ def test_migrationskette_setzt_desktop_und_entfernt_alt(store):
 
 
 def test_schemaversion_folgt_der_letzten_migration():
-    """SETTINGS_SCHEMA_VERSION steht vor der Liste und wurde in v1.10.107 beim
-    Anfügen von v6 vergessen. Tests nehmen die Konstante als neuesten Stand —
+    """SETTINGS_SCHEMA_VERSION steht vor der Liste und wird beim Anfügen einer
+    Migration leicht vergessen. Tests nehmen die Konstante als neuesten Stand —
     zeigt sie zu niedrig, prüfen sie eine Migrationskette, die es nicht gibt."""
     import settings_store as ss
     assert ss.SETTINGS_SCHEMA_VERSION == ss._MIGRATIONS[-1][0]

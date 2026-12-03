@@ -334,7 +334,7 @@ def test_ausgeschaltet_gibt_es_kein_webmail(client, schatten):
 
 
 
-# ── Echte Strukturen (exohv, 14.11.2026, durchs Gateway signierte Testmails) ──
+# ── Echte Strukturen (durchs Gateway signierte Testmails) ─────────────────────
 
 SIG_HTML = (b"--ALT\r\nContent-Type: text/plain\r\n\r\nText\r\n"
             b"--ALT\r\nContent-Type: multipart/related; boundary=\"REL\"\r\n\r\n"
@@ -392,9 +392,9 @@ def test_alte_kopfdaten_werden_nach_regelwechsel_neu_gelesen(schatten):
 
 
 def test_kopfzeile_lesbar_und_auf_der_anmeldeseite_leer():
-    """Klicktest 14.11.2026: Postfachwahl und „Abmelden“ waren im hellen Modus
-    weiß auf weiß (Flächenfarbe in der dunklen Kopfzeile) und standen schon auf
-    der Anmeldeseite (display:flex schlug das hidden-Attribut)."""
+    """Postfachwahl und „Abmelden“ dürfen im hellen Modus nicht weiß auf
+    weiß stehen (Flächenfarbe in der dunklen Kopfzeile) und nicht schon auf der
+    Anmeldeseite erscheinen (display:flex schlägt sonst das hidden-Attribut)."""
     html = (WURZEL / "app/webui/templates/notfall.html").read_text(encoding="utf-8")
     assert "[hidden] { display: none !important; }" in html
     assert "header button, header select { background: transparent; color: #fff;" in html
@@ -1269,10 +1269,10 @@ def test_manifest_der_homescreen_app(client, schatten):
     # Feste Kennung: ändert sich start_url, bleibt es dieselbe installierte App.
     assert m["id"] == "/notfall"
     # Windows schneidet den Namen im Startmenü nach rund 25 Zeichen ab
-    # (Edge 157: „Notfall-Mail HV1 Signature…“) — der Gateway-Name gehört
+    # (Edge: „Notfall-Mail Gateway Signature…“) — der Gateway-Name gehört
     # in die Beschreibung, nicht in den Namen.
     assert len(m["name"]) <= 20 and len(m["short_name"]) <= 12
-    # Kein SVG: Edge lud favicon.svg als App-Symbol nicht (16.11.2026).
+    # Kein SVG: Edge lädt favicon.svg als App-Symbol nicht.
     assert all(s["type"] == "image/png" for s in m["icons"])
     import struct
     for symbol in m["icons"]:                                       # jedes Symbol wird auch ausgeliefert …
@@ -1414,8 +1414,8 @@ def test_handy_eingabefelder_16px_gegen_zoom(schatten):
 
 
 def test_ausgeblendete_postfaecher_nicht_vorgeschlagen_aber_erreichbar(client, schatten):
-    """HiddenFromAddressListsEnabled (live exohv: 1 von 3 geteilten Postfächern)
-    — Outlook schlägt sie nicht vor; das Webmail bis dahin schon."""
+    """HiddenFromAddressListsEnabled — Outlook schlägt solche Postfächer
+    nicht vor, das Webmail darum auch nicht."""
     import notbetrieb_rechte
     abbild = notbetrieb_rechte.parse(json.dumps({
         "konten": [{"primary": "a@firma.at", "upn": "a@firma.at", "typ": "UserMailbox"},
@@ -1495,8 +1495,7 @@ def test_notbetrieb_seite_zeigt_richtlinie_zum_kopieren_und_faktor_abdeckung():
     # Wert im Codeblock, Kopierknopf liest ihn über data-copy-target (base.html).
     assert '<pre id="nb-edge-richtlinie" class="code-block">{{ edge_richtlinie }}</pre>' in html
     assert 'data-copy-target="nb-edge-richtlinie"' in html
-    # Gemessen 16.11.2026 (vm-ej7, Edge 157): Richtlinie entfernt → Edge
-    # deinstalliert die App von selbst. Wer das nicht weiß, räumt sie weg.
+    # Richtlinie entfernt → Edge deinstalliert die App von selbst. Wer das nicht weiß, räumt sie weg.
     assert "Lass die Richtlinie dauerhaft stehen" in html
     assert '"edge_richtlinie": edge_richtlinie(webmail_url)' in route
     # Zweiter Faktor mit Bezugsgröße und Weg zum Einrichten unter demselben Link.

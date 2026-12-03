@@ -1,8 +1,8 @@
-"""Erneuerungsanzeige und Zeitplaner entscheiden gleich (Klicktest 03.12.2026, M6).
+"""Erneuerungsanzeige und Zeitplaner entscheiden gleich.
 
-Die TLS-Karte versprach „Erneuerung erfolgt automatisch“, obwohl DNS-01 von Hand
-eingerichtet war. Jetzt gibt `tls_erneuerung.stand()` die Antwort, und der
-Zeitplaner nutzt dieselbe Bedingung. Abgestimmt mit dem Relay.
+Die TLS-Karte darf nicht „Erneuerung erfolgt automatisch“ versprechen, wenn
+DNS-01 von Hand eingerichtet ist. `tls_erneuerung.stand()` gibt die Antwort,
+und der Zeitplaner nutzt dieselbe Bedingung. Abgestimmt mit dem Relay.
 """
 import asyncio
 import datetime

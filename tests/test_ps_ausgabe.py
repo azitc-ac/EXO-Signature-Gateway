@@ -1,7 +1,7 @@
 """PowerShell-Ausgabe geht über EINEN Weg (ps_text.ausgabe), ohne ANSI-Farbcodes.
 
-Anlass (28.11.2026): Unter „Gespeichert“ stand nach dem Speichern der
-Postfachliste die rohe Warnung „[33;1mWARNING: …“.
+Sonst steht etwa unter „Gespeichert“ nach dem Speichern der Postfachliste die
+rohe Warnung „[33;1mWARNING: …“.
 """
 from __future__ import annotations
 

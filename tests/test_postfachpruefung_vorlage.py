@@ -1,9 +1,9 @@
 """Die Postfach-Prüfung muss eine kaputte Signaturvorlage erkennen.
 
-Bis v1.9.134 rief sie `signature_engine.render()` und wartete auf eine
-Ausnahme. render fängt aber jeden Fehler selbst ab (Mailfluss vor Strenge)
-und liefert "" bzw. nimmt bei fehlender Vorlage still `signature.html` — die
-Prüfung meldete deshalb jede kaputte Vorlage als „ok".
+`signature_engine.render()` taugt dafür nicht: Es fängt jeden Fehler selbst ab
+(Mailfluss vor Strenge) und liefert "" bzw. nimmt bei fehlender Vorlage still
+`signature.html` — eine Prüfung, die auf eine Ausnahme wartet, meldete jede
+kaputte Vorlage als „ok".
 """
 import asyncio
 
@@ -93,8 +93,8 @@ def test_oof_platzhalter_decken_sich_mit_render_oof():
 def test_vorlage_mit_bearbeiter_ist_ok(verz, monkeypatch):
     """Vorlagen geteilter Postfächer nennen die schreibende Person
     ({{ bearbeiter.* }}). Die Prüfung rendert mit demselben Kontext wie der
-    Versand (signature_engine._kontext) — bis v1.12.1 fehlte ihr `bearbeiter`
-    und sie meldete „'bearbeiter' is undefined“."""
+    Versand (signature_engine._kontext) — ohne `bearbeiter` meldete sie
+    „'bearbeiter' is undefined“."""
     (verz / "Team.html").write_text("<p>{{ bearbeiter.displayName }} für {{ user.displayName }}</p>",
                                     encoding="utf-8")
     assert signature_engine.render_fehler(graph_client.UserData(displayName="X"), "Team") is None

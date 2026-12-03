@@ -1,12 +1,9 @@
 """Fenster öffnen: EIN Weg — `fensterImKlick()` / `anmeldeFenster()` in common.js.
 
-Anlass (2026-10-20): Sieben Stellen öffneten Fenster in vier Bauweisen (Name,
-Ersatzweg, Meldung). Die jüngste (Berechtigungsblock) öffnete das Fenster erst
-nach einem `await`. Damit gilt der Klick nicht mehr als Nutzergeste, der Browser
-blockierte das Fenster stumm, und der Knopf schien nichts zu tun. Die
-Konsolidierung vom Juli hatte „Fenster öffnen“ nie als Kategorie, deshalb wuchs
-es nach. Jetzt erzwungen: `window.open` gibt es nur in common.js, und dort vor
-jedem `await`.
+Öffnet eine Stelle das Fenster erst nach einem `await`, gilt der Klick nicht
+mehr als Nutzergeste: Der Browser blockiert das Fenster stumm, und der Knopf
+scheint nichts zu tun. Deshalb erzwungen: `window.open` gibt es nur in
+common.js, und dort vor jedem `await`.
 """
 from __future__ import annotations
 

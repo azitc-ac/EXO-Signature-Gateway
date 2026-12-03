@@ -1,9 +1,9 @@
 """PFX-Import: Aussteller nennen und vor einer nicht öffentlichen CA warnen.
 
-Vorher hieß es nach dem Import nur „Zertifikat ausgestellt“ (auch auf der
-Port-80-Seite, wo gar nichts ausgestellt wurde), und der Browser leitete auf
-HTTPS um — direkt in eine Zertifikatswarnung, wenn eine interne CA ausgestellt
-hatte. Jetzt: Aussteller in der Meldung, Hinweis zum Verteilen des
+Nur „Zertifikat ausgestellt“ nach dem Import genügt nicht (auf der
+Port-80-Seite wird gar nichts ausgestellt), und eine Weiterleitung auf HTTPS
+führte direkt in eine Zertifikatswarnung, wenn eine interne CA ausgestellt
+hat. Deshalb: Aussteller in der Meldung, Hinweis zum Verteilen des
 Stammzertifikats, und auf der Port-80-Seite keine automatische Weiterleitung,
 solange der Hinweis gilt.
 """

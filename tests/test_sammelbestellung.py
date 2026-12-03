@@ -103,8 +103,8 @@ def test_fehlbetrag_wird_beziffert(welt):
 
 
 def test_kostenloser_anbieter_kostet_nichts(welt):
-    """Preis 0 ist kostenlos, nicht „nicht gesetzt" — derselbe Fehler hat am
-    18.08.2026 echtes Geld gekostet."""
+    """Preis 0 ist kostenlos, nicht „nicht gesetzt" — eine Verwechslung
+    kostet echtes Geld."""
     welt["provider"]["price_cents"] = 0
     v = _vorschau(["a@x.de", "b@x.de"])
     assert v["kosten_cents"] == 0
@@ -141,16 +141,16 @@ def test_rechnungskunde_hat_keinen_fehlbetrag(welt):
 
 
 def test_unbekannter_anbieter_nennt_keine_erfundenen_kosten(welt, monkeypatch):
-    """⚠️ Zuerst falsch gebaut und live aufgefallen: Ein nicht gefundener
-    Anbieter fiel still auf den Vorgabepreis zurück — die Vorschau zeigte für
-    einen kostenlosen Anbieter 11,90 € je Postfach. Eine Kostenangabe, die im
+    """⚠️ Ein nicht gefundener Anbieter darf nicht still auf den Vorgabepreis
+    zurückfallen — die Vorschau zeigte sonst für einen kostenlosen Anbieter
+    einen Preis je Postfach. Eine Kostenangabe, die im
     Zweifel rät, ist schlimmer als keine: Sie wird geglaubt."""
     import hub_catalog
     monkeypatch.setattr(hub_catalog, "get", lambda pid: None)
     v = _vorschau(["a@x.de"])
     assert v["ok"] is False
     assert v["kosten_cents"] == 0
-    # Der Wortlaut kann sich ändern (seit die Bereitschaft des Bezugswegs zuerst
+    # Der Wortlaut kann sich ändern (da die Bereitschaft des Bezugswegs zuerst
     # geprüft wird, meldet der Hub-Stub „nicht verfügbar"). Die Sache bleibt:
     # kein Start, kein erfundener Preis, und ein Grund steht da.
     assert v["hindernisse"], "kein Grund genannt"
@@ -438,7 +438,7 @@ def test_grund_verdraengt_nicht_den_guthabenhinweis(startprobe):
 
 def test_falscher_bezugsweg_bestellt_nicht_ueber_einen_anderen(startprobe, monkeypatch):
     """⚠️ ca_backends.get_backend() faellt bei unbekanntem Namen still auf
-    `assisted_manual` zurueck. Ohne Gegenprobe haette ein Sammellauf lautlos
+    `assisted_manual` zurueck. Ohne diese Pruefung haette ein Sammellauf lautlos
     ueber den falschen Bezugsweg bestellt — bei hundert Postfaechern hundertmal.
     """
     import asyncio, ca_backends
@@ -542,16 +542,14 @@ def test_nicht_eingerichteter_bezugsweg_startet_nicht(welt, monkeypatch):
 
 # ── Zustimmung zu den Bedingungen der Zertifizierungsstelle ──────────────────
 """
-⚠️ Am 20.08.2026 im Livelauf aufgefallen: Ein Sammellauf über vier Postfächer
-startete, schickte vier Bestellungen los und bekam viermal dieselbe Absage —
-„Zustimmung zu den Bedingungen der Zertifizierungsstelle erforderlich". Der
-Beleg wurde nirgends mitgegeben; die Einzelbestellung holt ihn über einen
-Dialog, der Sammellauf kannte ihn nicht.
+⚠️ Ohne Zustimmungsbeleg bekommt jede Bestellung eines Sammellaufs dieselbe
+Absage — „Zustimmung zu den Bedingungen der Zertifizierungsstelle
+erforderlich". Die Einzelbestellung holt den Beleg über einen Dialog; der
+Sammellauf muss ihn ebenfalls mitgeben.
 
-Zwei Lehren, beide hier geprüft:
-  * Was für ALLE Bestellungen gleichermassen gilt, gehört vor den Lauf. Vier
-    Einzelfehler für eine gemeinsame Ursache sind vier Gelegenheiten, die
-    Ursache zu übersehen.
+Zwei Regeln, beide hier geprüft:
+  * Was für ALLE Bestellungen gleichermassen gilt, gehört vor den Lauf — eine
+    gemeinsame Ursache soll nicht als viele Einzelfehler erscheinen.
   * Der Beleg darf nicht im Server entstehen. Ein Zeitstempel, den sich die
     Anwendung selbst ausstellt, belegt keine Zustimmung.
 """
@@ -580,8 +578,8 @@ def test_mit_zustimmung_laeuft_er(mit_bedingungen, startprobe):
 
 def test_der_beleg_erreicht_die_bestellung(startprobe, monkeypatch):
     """⚠️ Der eigentliche Punkt: Er muss bis zur Zertifizierungsstelle kommen.
-    Ein Beleg, der auf halbem Weg verlorengeht, sieht bis zum Livelauf wie eine
-    funktionierende Zustimmung aus."""
+    Ein Beleg, der auf halbem Weg verlorengeht, sieht bis zur echten Bestellung
+    wie eine funktionierende Zustimmung aus."""
     import asyncio, ca_backends
     gesehen = {}
 
@@ -628,14 +626,13 @@ def test_vorschau_kennt_postfaecher_die_gerade_eingeschaltet_werden(welt):
 
 # ── Was übergeben wird, ist ein Wunsch — kein Auftrag ────────────────────────
 """
-⚠️ Am 20.08.2026 im Livelauf aufgefallen und von KEINEM Test bemerkt: Die
-Vorschau wies „3 bestellbar, 1 übersprungen" aus, der Lauf legte vier
-Bestellungen an. Er arbeitete die Liste ab, die ihm gereicht wurde.
+⚠️ Weist die Vorschau „3 bestellbar, 1 übersprungen" aus, darf der Lauf nicht
+vier Bestellungen anlegen, nur weil ihm vier Postfächer gereicht wurden.
 
-Warum die vorhandenen Tests blind waren: Sie geben nur bestellbare Postfächer
-in die Auswahl. Damit war „Auswahl == bestellbare Menge" nie eine Annahme, die
-schiefgehen konnte. Der teure Fall — jemand markiert alle Postfächer, ein paar
-davon sind längst versorgt — kam darin nicht vor.
+Tests, die nur bestellbare Postfächer in die Auswahl geben, sehen das nicht:
+Bei ihnen ist „Auswahl == bestellbare Menge" nie eine Annahme, die schiefgehen
+kann. Der teure Fall — jemand markiert alle Postfächer, ein paar davon sind
+längst versorgt — wird hier eigens geprüft.
 """
 
 
@@ -741,8 +738,8 @@ def test_lauf_zustand_zeigt_aktuell_und_stand_je_bestellung(monkeypatch):
 
 
 def test_bezugsweg_wird_der_bestellende_anbieter(monkeypatch):
-    """Review 20.11.: setdefault ließ einen alten, abweichenden Bezugsweg stehen —
-    die Verlängerung wäre über einen anderen Anbieter gelaufen. Eine bewusste
+    """setdefault ließe einen alten, abweichenden Bezugsweg stehen — die
+    Verlängerung liefe über einen anderen Anbieter. Eine bewusste
     Abwahl (auto_renew False) bleibt."""
     import settings_store
     werte = {"CA_USER_CONFIG": {"a@x.de": {"backend": "castle_acme", "auto_renew": False}}}

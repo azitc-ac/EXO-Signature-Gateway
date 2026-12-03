@@ -1,8 +1,8 @@
 """Ausgehendes TLS prüft das Zertifikat der Gegenstelle (v1.10.112).
 
-Bis v1.10.111 bauten Smarthost-Rückweg, Routing-Ziele und Unzustellbarkeits-
-meldung ihren TLS-Kontext mit `CERT_NONE`, und die IMAP-Ablage nahm die
-Vorgabe von `imaplib`, die ebenfalls nichts prüft (darüber geht ein
+Smarthost-Rückweg, Routing-Ziele, Unzustellbarkeitsmeldung und IMAP-Ablage
+dürfen ihren TLS-Kontext weder mit `CERT_NONE` bauen noch die Vorgabe von
+`imaplib` nehmen, die ebenfalls nichts prüft (über IMAP geht ein
 Bearer-Token). Siehe `app/tls_ausgehend.py`.
 """
 from __future__ import annotations

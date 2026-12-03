@@ -1,14 +1,12 @@
 """Eingehende S/MIME-Signaturen werden geprüft, bevor das Gateway ihnen glaubt.
 
-ANLASS (v1.10.110)
-------------------
-Bis v1.10.109 kam der Name im Betreff-Vermerk „signiert von …“ aus dem
-beigelegten Zertifikat, ohne dass die Signatur geprüft wurde; die Signatur
-wurde danach entfernt. Ein selbst ausgestelltes Zertifikat mit frei gewähltem
-Namen und ein nach dem Signieren veränderter Inhalt ergaben denselben Vermerk
-wie eine echte Signatur. Beim Einsammeln fehlten Adress- und Ausstellerprüfung:
-Ein Zertifikat für eine fremde Adresse kam unter dem Absender in den Bestand,
-ebenso eines, das ein Endzertifikat „ausgestellt“ hatte.
+Der Name im Betreff-Vermerk „signiert von …“ stammt aus dem beigelegten
+Zertifikat, und die Signatur wird danach entfernt. Ohne Prüfung ergäben ein
+selbst ausgestelltes Zertifikat mit frei gewähltem Namen und ein nach dem
+Signieren veränderter Inhalt denselben Vermerk wie eine echte Signatur. Ohne
+Adress- und Ausstellerprüfung beim Einsammeln käme ein Zertifikat für eine
+fremde Adresse unter dem Absender in den Bestand, ebenso eines, das ein
+Endzertifikat „ausgestellt“ hat.
 
 Invarianten:
 1. Entfernt und vermerkt wird nur bei gültiger Inhaltssignatur, Zertifikat
@@ -169,8 +167,8 @@ def test_fremde_adresse_laesst_sich_nicht_per_klick_freigeben(umgebung):
 
 
 def test_massgeblich_ist_der_from_kopf_nicht_der_envelope(umgebung):
-    """Im Produktivbestand lagen Zertifikate unter VERP-Bounce-Adressen, weil
-    der Envelope-Absender zählte. Der From-Kopf ist, was der Empfänger sieht."""
+    """Zählt der Envelope-Absender, landen Zertifikate unter
+    VERP-Bounce-Adressen. Der From-Kopf ist, was der Empfänger sieht."""
     cert, key = _mk("Versand", umgebung["ca"], umgebung["ca_key"],
                     san="no-reply@shop.example")
     roh = _signiert("Shop <no-reply@shop.example>", cert, key, [umgebung["ca"]])

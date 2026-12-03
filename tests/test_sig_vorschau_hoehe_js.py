@@ -1,9 +1,9 @@
 """Signatur-Vorschau (static/sig_preview.js): Höhe auch nach dem Sichtbarwerden.
 
-Lab 19.11.: Im Vorlagen-Editor wird die als unwirksam markierte Vorlage in ein
-geschlossenes <details> gerendert. Dort misst scrollHeight 0; gemessen wurde
-nur beim Laden (+400 ms) — nach dem Aufklappen blieb der Rahmen bei 60 px und
-schnitt den Inhalt ab. Seit v1.12.107 misst ein ResizeObserver neu.
+Im Vorlagen-Editor wird die als unwirksam markierte Vorlage in ein
+geschlossenes <details> gerendert. Dort misst scrollHeight 0; eine Messung nur
+beim Laden (+400 ms) liesse den Rahmen nach dem Aufklappen bei 60 px und
+schnitte den Inhalt ab. Deshalb misst ein ResizeObserver neu.
 
 In node mit nachgebautem DOM: Der Test MUSS fehlschlagen, wenn der
 Beobachter fehlt.

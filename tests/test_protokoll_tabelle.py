@@ -1,11 +1,11 @@
 """Protokoll- und Mail-Listen: ein Weg, einzeilig, Spaltenbreite ziehbar.
 
-Bis v1.12.175 kürzte das Mail-Protokoll den Betreff, brach Absender und
-Empfänger aber um (word-break:break-all) — je nach Inhalt sah dieselbe Ansicht
-an einem Tag einzeilig und an einem anderen mehrzeilig aus. Die übrigen Listen
-mit Absender/Empfänger/Betreff kürzten jede auf eigene Art (max-width je Zelle).
+Bricht eine Liste Absender und Empfänger um (word-break:break-all) und kürzt
+nur den Betreff, sieht dieselbe Ansicht je nach Inhalt mal einzeilig, mal
+mehrzeilig aus; kürzt jede Liste auf eigene Art (max-width je Zelle), weichen
+sie voneinander ab.
 
-Seither: `protokollTabelle()` + protokoll_tabelle.css (static/). Jede Tabelle,
+Deshalb EIN Weg: `protokollTabelle()` + protokoll_tabelle.css (static/). Jede Tabelle,
 deren Kopf eine Absender- UND eine Empfänger- oder Betreffspalte hat, muss
 darüber laufen; die Zellen bauen weder Umbruch noch eigene Kürzung. Im Browser
 prüft tests/test_ui_browser.py die Zeilenhöhe und das Ziehen.

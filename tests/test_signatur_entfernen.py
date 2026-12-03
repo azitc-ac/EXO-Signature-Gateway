@@ -40,9 +40,9 @@ def schalter(monkeypatch):
 def test_schalter_aus_entfernt_trotzdem_die_eigene_signatur(schalter):
     """Sonst stünden bei einem zweiten Durchlauf zwei Gateway-Signaturen da.
 
-    Bis v1.7.190 lag die Schalterprüfung ganz oben in der Funktion und nahm
-    diesen Schritt stillschweigend mit — obwohl die Beschriftung nur von
-    Client-Signaturen spricht.
+    Die Schalterprüfung darf deshalb nicht ganz oben in der Funktion stehen
+    und diesen Schritt mitnehmen — die Beschriftung spricht nur von
+    Client-Signaturen.
     """
     schalter(False)
     aus = mp._strip_client_sig_divs(MAIL, "EIGENE-GATEWAY-SIGNATUR")
@@ -89,7 +89,7 @@ def test_desktop_heuristik_bei_frischen_settings_aus(monkeypatch):
 
 
 def test_desktop_heuristik_eingeschaltet_greift(monkeypatch):
-    """Gegenprobe: mit STRIP_CLIENT_SIGS_DESKTOP=True fällt die Desktop-Signatur."""
+    """Mit STRIP_CLIENT_SIGS_DESKTOP=True fällt die Desktop-Signatur."""
     werte = {"STRIP_CLIENT_SIGS_DESKTOP": True, "SIG_STRIP_MIN_MATCH_PCT": 50}
     monkeypatch.setattr(mp.settings_store, "get", lambda k, *a, **kw: werte.get(k))
     aus = mp._strip_client_sig_divs(WORDSECTION, WS_FINGERPRINT)
@@ -99,7 +99,7 @@ def test_desktop_heuristik_eingeschaltet_greift(monkeypatch):
 
 # ── Der eingepackte Antworttrenner ───────────────────────────────────────────
 
-# Echte Form aus dem Verkehr (14.08.2026): Outlook legt den Trenner in ein
+# Echte Form aus dem Verkehr: Outlook legt den Trenner in ein
 # ATTRIBUTLOSES Div. Wer nur das äussere Tag ansieht, hält den ganzen Block für
 # einen Signaturkandidaten — und `_strip_wordsection_sig()` entfernt den
 # letzten solchen Block, also den zitierten Text des Gegenübers.

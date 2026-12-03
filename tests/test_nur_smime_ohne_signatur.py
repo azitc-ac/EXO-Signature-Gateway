@@ -1,9 +1,8 @@
 """Postfach nur für S/MIME (Haken „Signatur“ aus): NIRGENDS eine Signatur.
 
-Entscheidung 19.11.2026: keine Signatur, kein Banner, kein Disclaimer — im
-Mailweg (policies.entscheiden, tests/test_richtlinienergebnis.py), im
-Verfassen-Add-in, im Knopf-Add-in und unter der Abwesenheitsnotiz. Bis
-v1.12.103 bekam ein solches Postfach überall die volle Signatur.
+Keine Signatur, kein Banner, kein Disclaimer — im Mailweg
+(policies.entscheiden, tests/test_richtlinienergebnis.py), im Verfassen-Add-in,
+im Knopf-Add-in und unter der Abwesenheitsnotiz.
 
 Diese Tests MÜSSEN fehlschlagen, wenn einer der Wege policies.ohne_signatur
 nicht mehr fragt.

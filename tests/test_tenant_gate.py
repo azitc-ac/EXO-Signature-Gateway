@@ -1,11 +1,11 @@
 """Post aus dem EXO-IP-Raum muss aus dem EIGENEN Tenant stammen.
 
-ANLASS: Microsofts Exchange-Online-Adressbereiche (gegen die die Quell-IP-Liste
-prüft) teilen sich ALLE M365-Tenants weltweit. `handle_DATA` leitete Post, deren
+Microsofts Exchange-Online-Adressbereiche (gegen die die Quell-IP-Liste
+prüft) teilen sich ALLE M365-Tenants weltweit. `handle_DATA` leitet Post, deren
 Absender nicht in MAILBOX_CONFIG steht, unverändert weiter — im Vorgabe-Modus
-`smtp` an den Smarthost. Ein fremder Tenant konnte so über einen
-Outbound-Connector auf unseren Hostnamen den Gateway als offenes Relay unter der
-Reputation des eigenen Tenants missbrauchen. Das Gate prüft
+`smtp` an den Smarthost. Ohne Gate könnte ein fremder Tenant über einen
+Outbound-Connector auf den Gateway-Hostnamen das Gateway als offenes Relay
+unter der Reputation des eigenen Tenants missbrauchen. Das Gate prüft
 `X-MS-Exchange-CrossTenant-Id` gegen die eigene TENANT_ID.
 
 Der Test schlägt fehl, wenn das Gate entfernt wird (fremde Post käme durch).
@@ -195,9 +195,9 @@ def test_angemeldete_einlieferung_587_ist_ausgenommen(anlage, zaehler, monkeypat
     assert "tenant_ohne_kopf" not in zaehler
 
 
-# ── Testmail aus der Oberfläche (v1.12.185) ──────────────────────────────────
-# Prod 27.11.2026: Mit RELAY_TENANT_STRENG wies das Gate die eigene Testmail ab
-# („554 … carries no tenant identifier“, zweimal von 127.0.0.1 im Protokoll).
+# ── Testmail aus der Oberfläche ──────────────────────────────────────────────
+# Mit RELAY_TENANT_STRENG darf das Gate die eigene Testmail (von 127.0.0.1)
+# nicht mit „554 … carries no tenant identifier“ abweisen.
 
 def _testmail(kennung: str | None) -> bytes:
     import testmail_kennung

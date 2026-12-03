@@ -1,10 +1,10 @@
 """Nachrichtenportal: eingebettete Bilder (Logo der Signatur) werden angezeigt
 (v1.12.6).
 
-ANLASS (13.11.2026, DEV-Tenant): „#enc“ an einen Empfänger ohne Zertifikat →
-Portal. Dort stand an der Stelle des Logos ein kaputtes Bild (src="cid:…"), und
-unter ANHÄNGE derselbe Teil als „image001.png 0 KB“. Der Browser kennt kein
-cid:, und `_extract_mime_payload` legte jeden Teil mit Dateinamen als Anhang ab.
+„#enc“ an einen Empfänger ohne Zertifikat → Portal. Der Browser kennt kein
+cid:; ohne Umschreiben stünde an der Stelle des Logos ein kaputtes Bild
+(src="cid:…"), und legte `_extract_mime_payload` jeden Teil mit Dateinamen als
+Anhang ab, erschiene derselbe Teil unter ANHÄNGE als „image001.png 0 KB“.
 """
 import base64
 import email.mime.application

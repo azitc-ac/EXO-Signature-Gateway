@@ -1,8 +1,7 @@
 """Bereitschaft: Kennt ein Hybrid-Eingangsconnector die Ausgangsadresse des
 Direktversands, ordnet Microsoft Notfall-Post an andere Microsoft-Kunden dem
-EIGENEN (gestörten) Tenant zu. Gemessen 16.11.2026 auf der Testinstallation:
-DIR:OUT, DKIM selector1 des Tenants — Ursache war ein OnPremises-Connector
-mit der Gateway-IP. Alle Werte erfunden.
+EIGENEN (gestörten) Tenant zu (DIR:OUT, DKIM selector1 des Tenants) — etwa ein
+OnPremises-Connector mit der Gateway-IP. Alle Werte erfunden.
 """
 from __future__ import annotations
 

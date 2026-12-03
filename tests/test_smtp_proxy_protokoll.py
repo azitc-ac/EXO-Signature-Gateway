@@ -135,7 +135,7 @@ def _proxy_warnungen(caplog):
 
 
 def test_fehlender_vorspann_steht_mit_abhilfe_im_protokoll(listener, caplog):
-    """Exchange sieht nur „Connection closed by remote host“ (12.11.2026) — das
+    """Exchange sieht nur „Connection closed by remote host“ — das
     Protokoll muss Ursache und Abhilfe nennen."""
     caplog.set_level(logging.INFO)
     port, werte, _merker = listener

@@ -1,8 +1,8 @@
 """http:// am HTTPS-Port der Weboberfläche bekommt eine Weiterleitung.
 
-Vorher (Raspi, 03.12.2026): `curl http://<gateway>:9443/` → leere Antwort
-(exit 52) — ein Lesezeichen aus der Zeit vor dem Zertifikat sah aus wie ein
-ausgefallener Dienst. Gemessen an einem echten uvicorn-Server mit der Weiche
+Ohne Weiche liefert `curl http://<gateway>:9443/` eine leere Antwort
+(exit 52) — ein Lesezeichen aus der Zeit vor dem Zertifikat sähe aus wie ein
+ausgefallener Dienst. Geprüft an einem echten uvicorn-Server mit der Weiche
 aus `web_listener.konfiguration`, genau wie `main._run_webui` ihn startet.
 """
 from __future__ import annotations

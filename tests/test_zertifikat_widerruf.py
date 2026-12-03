@@ -1,6 +1,6 @@
-"""Zertifikat widerrufen (CASTLE, seit v1.12.124).
+"""Zertifikat widerrufen (CASTLE).
 
-Zusagen (Entscheidung 20.11.2026): Nach dem Widerruf signiert das Gateway mit
+Zusagen: Nach dem Widerruf signiert das Gateway mit
 dem Zertifikat NICHT mehr — weder lokal noch über den Key Vault —, entschlüsselt
 aber weiter. Der Knopf und der Widerruf vor einer Neuausstellung gehen EINEN Weg
 und vermerken beide."""
@@ -173,8 +173,8 @@ def test_key_vault_signiert_nicht_mit_widerrufenem(ablage, monkeypatch):
 
 
 def test_kein_rueckfall_auf_aeltere_oder_abgelaufene(ablage, monkeypatch):
-    """Review 20.11.: Ältere Slots wurden bei CASTLE vor jeder Neuausstellung
-    widerrufen, tragen aber oft keinen Vermerk. Ist der Standard widerrufen, darf
+    """Ältere Slots können bei CASTLE vor einer Neuausstellung widerrufen
+    worden sein, ohne einen Vermerk zu tragen. Ist der Standard widerrufen, darf
     das Gateway nur auf ein NEUERES, noch gültiges Zertifikat ausweichen."""
     _slot(ablage, standard=False, tage=100)                  # älter, unvermerkt widerrufen
     _slot(ablage, standard=False, tage=-5)                   # abgelaufen
@@ -193,8 +193,8 @@ def test_widerruf_vor_neuausstellung_nur_standard_und_nur_castle(ablage, monkeyp
 
 
 def test_vermerk_scheitert_kein_erfolg_melden(ablage, monkeypatch):
-    """Review 20.11.: CASTLE widerruft, der Vermerk scheitert (Rechte, Platte) —
-    die Oberfläche meldete Erfolg, das Gateway signierte weiter."""
+    """CASTLE widerruft, der Vermerk scheitert (Rechte, Platte) — dann darf die
+    Oberfläche keinen Erfolg melden, und das Gateway darf nicht weiter signieren."""
     slot = _slot(ablage)
 
     def kaputt(*a, **k):

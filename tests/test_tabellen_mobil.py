@@ -1,16 +1,9 @@
 """Breite Tabellen müssen auf dem Telefon bedienbar bleiben.
 
-ANLASS (2026-08-25)
--------------------
-Der Nutzer: *„die Tabelle ist nicht scrollbar ich komme auf dem Handy kaum an
-die Buttons rechts wenn der Modus aktiv ist"* — die Warteschlange des
-Wartungsmodus. Bei 393px gemessen: Der Löschen-Knopf lag bei x=896, das Fenster
-war 393 breit, und nichts liess sich schieben.
-
-Die Klasse `.tabellen-rollbereich` existierte da bereits — benutzt haben sie
-GENAU ZWEI Vorlagen, beide kurz zuvor gebaut. Neun ältere Tabellen standen
-daneben. Genau der Befund, für den CLAUDE.md eine Struktur verlangt statt eines
-Vermerks im Changelog.
+Ohne Rollbereich liegt etwa in der Warteschlange des Wartungsmodus der
+Löschen-Knopf bei 393px Fensterbreite bei x=896, und nichts lässt sich
+schieben. Jede breite Tabelle gehört deshalb in `.tabellen-rollbereich` —
+geprüft für alle Vorlagen, nicht nur für einzelne.
 
 Mobile Kompatibilität (≤393px) gehört zur Fertigdefinition wie der Dunkelmodus.
 Beides hält nur, weil ein Skript es prüft.
