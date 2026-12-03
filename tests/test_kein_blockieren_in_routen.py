@@ -4,8 +4,7 @@ Die Oberfläche läuft in EINER Event-Loop (eigener Thread, main._run_webui).
 Ein `subprocess.run`, `smtplib.SMTP`, synchrones `httpx`/`requests` oder
 `time.sleep` direkt in einem `async def` hält diese Loop an — für die Dauer
 des Aufrufs antwortet die GESAMTE Oberfläche nicht, auch kein Abfragetakt einer
-anderen Seite. Bis v1.13.17 blockierte so „Wächter-Rolle erteilen“ (PowerShell,
-bis 180 s), dazu Test-Mail, Test-Benachrichtigung und Erneuerungs-Hinweis.
+anderen Seite (bei PowerShell-Aufrufen bis zu 180 s).
 
 Richtig: `await asyncio.to_thread(f, …)` — dort ist `f` ein Argument, kein
 Aufruf, und fällt hier nicht auf.

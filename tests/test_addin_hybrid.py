@@ -1,8 +1,7 @@
 """Outlook-Add-in für Hybrid-Nutzer (seit v1.12.69).
 
 Hybrid-Nutzer haben ihr Postfach in der lokalen Exchange-Organisation; in EXO
-sind sie nur ein MailUser. Bis v1.12.67 war das Add-in für sie gesperrt
-(Auswahl verworfen, Spalte ausgegraut, Prüfung „entfällt“). Geprüft:
+sind sie nur ein MailUser. Das Add-in steht ihnen trotzdem offen. Geprüft:
 
 * Signatur liefern geht ohne Postfach (Entra-Daten), auch für Hybrid-Nutzer.
 * Antworten: EXO-Postfach → Graph (unverändert); Hybrid mit Anbindung → EWS

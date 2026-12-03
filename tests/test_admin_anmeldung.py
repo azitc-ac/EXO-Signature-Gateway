@@ -1,10 +1,10 @@
 """Örtliche Admin-Anmeldung: EINE Prüfung, auch für die Einrichtungsseite auf Port 80.
 
-Anlass (v1.10.74): Die Einrichtungsseite (Port 80, vor dem ersten TLS-Zertifikat)
-nahm Hostname, Let's-Encrypt-Bestellung, PFX-Upload und DNS-01 ohne jede
-Anmeldung an. Wer die IP einer frischen Installation fand, konnte vor dem
-Betreiber ein Zertifikat für einen fremden Namen setzen. Daneben stand die
-Kennwortprüfung dreimal im Code, je verschieden gedrosselt (/setup gar nicht).
+Die Einrichtungsseite (Port 80, vor dem ersten TLS-Zertifikat) nimmt Hostname,
+Let's-Encrypt-Bestellung, PFX-Upload und DNS-01 entgegen. Ohne Anmeldung
+könnte, wer die IP einer frischen Installation findet, vor dem Betreiber ein
+Zertifikat für einen fremden Namen setzen. Die Kennwortprüfung gibt es nur
+einmal, mit EINER Drosselung für alle Wege (auch /setup).
 
 Geprüft wird:
 1. jede Kennwortprüfung läuft über webui.deps.admin_anmeldung,
@@ -163,8 +163,8 @@ def test_anmeldeseite_ohne_benutzerfeld():
 
 
 def test_einrichtungsseite_nennt_keinen_benutzernamen():
-    # Das Feld war entfernt, der Hinweistext darüber nannte bis v1.10.95 weiter
-    # „Benutzer admin“.
+    # Es gibt kein Benutzerfeld; auch der Hinweistext darf keinen
+    # „Benutzer admin“ nennen.
     html = (main._setup_page().decode() + main._dns01_pending_block()
             + main._dns01_record_block("_acme-challenge.x", "wert"))
     assert not re.search(r"Benutzer(name)?\b", html), "es gibt nur ein Kennwort"

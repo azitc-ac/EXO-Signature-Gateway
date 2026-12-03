@@ -1,10 +1,11 @@
-"""Fehlerbilder vom 27./28.11.2026 (v1.12.190):
+"""Adressen und Absender:
 
-* Eine Nebenadresse wurde aus einem Postfach entfernt und als eigenes geteiltes
-  Postfach angelegt. Der alte Eintrag führte sie weiter; `match_sender_key`
-  ordnete sie dem alten Postfach zu, `match_sender` dem neuen.
-* Die Testmail mit einem nicht verarbeiteten Absender lag still in der
-  Warteschlange (Graph 403), die Freigabe meldete nur „fehlgeschlagen“ (500).
+* Wird eine Nebenadresse aus einem Postfach entfernt und als eigenes geteiltes
+  Postfach angelegt, darf der alte Eintrag sie nicht weiterführen — sonst
+  ordnet `match_sender_key` sie dem alten Postfach zu, `match_sender` dem neuen.
+* Eine Testmail mit einem nicht verarbeiteten Absender darf nicht still in der
+  Warteschlange liegen (Graph 403), und die Freigabe muss mehr melden als nur
+  „fehlgeschlagen“ (500).
 
 Testdaten erfunden (firma.at).
 """

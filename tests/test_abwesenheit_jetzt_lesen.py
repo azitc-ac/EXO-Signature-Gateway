@@ -1,10 +1,8 @@
 """„Kalender jetzt lesen“ und nachvollziehbarer Abgleich (v1.11.26).
 
-ANLASS (11.11.2026): Ein Betreiber fragte, wann eine Abwesenheit aus einem
-Abwesend-Termin gesetzt wird. Der Abgleich läuft alle 10 Minuten, den Kalender
-liest er aber nur alle OOO_CALENDAR_REFRESH_HOURS (Vorgabe 6 h) — ein neuer
-Termin wirkte also erst nach bis zu gut sechs Stunden, ohne dass das irgendwo
-stand.
+Der Abgleich läuft alle 10 Minuten, den Kalender liest er aber nur alle
+OOO_CALENDAR_REFRESH_HOURS (Vorgabe 6 h) — ein neuer Abwesend-Termin wirkt
+also erst nach bis zu gut sechs Stunden.
 """
 import asyncio
 import sys

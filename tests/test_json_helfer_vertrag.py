@@ -1,9 +1,8 @@
 """getJSON/postJSON/sendJSON liefern NIE null — immer ein Objekt, im Fehlerfall
 {ok:false, error}. Ein `if (!d)` danach greift deshalb nie.
 
-Anlass (2026-10-21): Abnahme und SSO-Prüfung in setup.html fragten `if (!d)`.
-Scheiterte der Abruf, lief der Code weiter und zeigte „undefined offen,
-undefined ungeklärt“. Gefunden beim Durchsehen der Kopien-Gruppen.
+Scheitert der Abruf, läuft Code mit `if (!d)` weiter und zeigt etwa
+„undefined offen, undefined ungeklärt“.
 """
 from __future__ import annotations
 
@@ -49,6 +48,6 @@ def test_relay_identitaet_meldet_sichtbar():
     t = (WEBUI / "templates/relay.html").read_text(encoding="utf-8")
     assert "showMsg(cb," not in t
     assert 'id="identitaeten-meldung"' in t
-    # beide Schalter (extern/aktiv) laufen seit 2026-10-21 über identitaetSchalter()
+    # beide Schalter (extern/aktiv) laufen über identitaetSchalter()
     assert t.count("showMsg('identitaeten-meldung'") == 1
     assert t.count("identitaetSchalter(\\'") == 2

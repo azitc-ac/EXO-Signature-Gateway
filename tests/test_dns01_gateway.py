@@ -398,9 +398,9 @@ def test_validierung_scheitert_meldung_und_aufraeumen(dns01, monkeypatch):
 
 def test_staging_laesst_listener_zertifikat_und_methode_unberuehrt(dns01, einstellungen):
     """„Nur testen“ (Staging) ist eine Probe: Zertifikat und Schlüssel am
-    Listener-Pfad und LE_METHODE bleiben, wie sie waren. Bis v1.13.16 landete das
-    Staging-Zertifikat am Listener — der nächste Neustart hätte ein Zertifikat
-    ausgeliefert, dem kein Browser traut."""
+    Listener-Pfad und LE_METHODE bleiben, wie sie waren. Landete das
+    Staging-Zertifikat am Listener, lieferte der nächste Neustart ein Zertifikat
+    aus, dem kein Browser traut."""
     import config
     Path(config.SMTP_TLS_CERT).write_bytes(b"ALT-CERT")
     Path(config.SMTP_TLS_KEY).write_bytes(b"ALT-KEY")

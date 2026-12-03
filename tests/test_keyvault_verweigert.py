@@ -1,9 +1,8 @@
 """Key Vault antwortet 403: kein „Schlüssel fehlt“ (v1.12.3).
 
-ANLASS (13.11.2026, DEV-Gateway): GET …/keys/smime-… → 403, danach „S/MIME
-signed for sender=…“. `key_exists` wertete 403 wie 404; das Signieren nahm
-still den lokalen Schlüssel — auch bei KV_KEY_MODE=strict, das genau diesen
-Rückfall verbietet. Ein Rechteproblem am Vault blieb unsichtbar.
+`key_exists` darf 403 nicht wie 404 werten: Sonst nimmt das Signieren still
+den lokalen Schlüssel — auch bei KV_KEY_MODE=strict, das genau diesen Rückfall
+verbietet —, und ein Rechteproblem am Vault bleibt unsichtbar.
 """
 import asyncio
 
@@ -200,9 +199,9 @@ def test_status_pruefen_laedt_die_seite_nicht_neu():
 
 
 # ── Austragen räumt die Ressourcen-ID mit ab (v1.12.5) ────────────────────────
-# Gemessen 13.11.2026: URL geleert, KEYVAULT_RESOURCE_ID blieb stehen. Die
+# Wird die URL geleert, darf KEYVAULT_RESOURCE_ID nicht stehen bleiben: Die
 # Einrichtung reicht sie an „Rolle sicherstellen“ weiter (_kvLastResourceId) —
-# nach einem Vault-Wechsel wäre die Rolle am alten Vault vergeben worden.
+# nach einem Vault-Wechsel würde die Rolle am alten Vault vergeben.
 
 @pytest.mark.parametrize("neu,erwartet", [
     ("", ""),                                                    # ausgetragen

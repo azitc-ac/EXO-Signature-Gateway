@@ -1,5 +1,5 @@
 """Die Erneuerungs-Mail an den Postfachinhaber (CASTLE) geht nur hinaus, wenn das
-Gateway NICHT selbst bestellt hat. Bis v1.12.112 behauptete sie das Gegenteil
+Gateway NICHT selbst bestellt hat — und behauptet dann nicht das Gegenteil
 („hat automatisch beantragt … kein weiterer Schritt erforderlich“)."""
 import sys
 from pathlib import Path

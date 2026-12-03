@@ -1,19 +1,15 @@
 """Kästchen in den Vorlagen werden auch ausgelesen.
 
-Anlass (06.08.2026): Der Haken „Verteilerliste nimmt auch Mail von außerhalb
-des Tenants an" stand bei den Benachrichtigungen und wurde von
-`saveBenachrichtigungen()` nicht mitgeschickt — nur der Knopf „In EXO
-speichern" las ihn. Wer ihn setzte und auf „Speichern" drückte, bekam eine
-Erfolgsmeldung, und in Exchange änderte sich nichts. Der Fehler war von außen
-nur daran zu erkennen, dass die erwartete Mail ausblieb.
+Ein Kästchen, das niemand ausliest, ist ein Bedienelement ohne Wirkung: Wer
+es setzt und auf „Speichern" drückt, bekommt eine Erfolgsmeldung, und es
+ändert sich nichts.
 
-Ein Kästchen, das niemand ausliest, ist ein Bedienelement ohne Wirkung.
-
-EHRLICHE GRENZE: Den Fall von heute hätte der erste Test NICHT gefunden. Der
-Haken wurde ja ausgelesen — nur von der falschen Stelle. „Wird irgendwo
-gelesen" und „wird dort gelesen, wo der Nutzer es erwartet" sind zwei
-verschiedene Aussagen, und nur die erste ist allgemein prüfbar. Für die zweite
-braucht es je einen benannten Test; der steht unten.
+GRENZE: Ein Kästchen, das von der FALSCHEN Stelle ausgelesen wird, findet der
+erste Test nicht (z. B. einen Haken, den nur ein anderer Knopf mitschickt als
+der Speichern-Knopf seines Abschnitts). „Wird
+irgendwo gelesen" und „wird dort gelesen, wo der Anwender es erwartet" sind
+zwei verschiedene Aussagen, und nur die erste ist allgemein prüfbar. Für die
+zweite braucht es je einen benannten Test; der steht unten.
 
 Der erste Test fängt trotzdem etwas, das sonst niemand sieht: das komplett
 vergessene Kästchen.

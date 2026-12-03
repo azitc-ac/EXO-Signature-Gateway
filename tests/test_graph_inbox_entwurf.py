@@ -1,22 +1,18 @@
 """In den Posteingang gelegte Post darf kein Entwurf sein.
 
-ANLASS (14.11.2026)
--------------------
-`deliver_to_mailbox()` (JSON) und `deliver_to_mailbox_mime()` legten die
-Nachricht per POST /mailFolders/inbox/messages an und schickten danach einen
-PATCH {"isDraft": false, PR_MESSAGE_FLAGS 0x0E07}. CLAUDE.md und Notiz nannten
-ihn „zwingend“, gemessen war er nie. Gemessen im DEV-Tenant: Der PATCH liefert
-200 und ändert nichts (5 von 5, die Nachricht blieb ein Entwurf mit
-Senden-Knopf). Graph v1.0 »Update message«: isDraft ist nicht änderbar, die
-Flags nur, solange die Nachricht ein Entwurf ist.
+POST /mailFolders/inbox/messages legt einen Entwurf an. Ein nachträglicher
+PATCH {"isDraft": false, PR_MESSAGE_FLAGS 0x0E07} liefert 200 und ändert
+nichts — die Nachricht bleibt ein Entwurf mit Senden-Knopf. Graph v1.0
+»Update message«: isDraft ist nicht änderbar, die Flags nur, solange die
+Nachricht ein Entwurf ist.
 
-Was wirkt, ebenfalls gemessen: PR_MESSAGE_FLAGS BEIM ANLEGEN
-(singleValueExtendedProperties). Ohne → Entwurf (Flags 1033), "0" → empfangen
-und ungelesen (1024), "1" → empfangen und gelesen (1025). Beim MIME-Anlegen
-lässt sich nichts mitgeben; der Weg bleibt ein Entwurf.
+Was wirkt: PR_MESSAGE_FLAGS BEIM ANLEGEN (singleValueExtendedProperties).
+Ohne → Entwurf (Flags 1033), "0" → empfangen und ungelesen (1024), "1" →
+empfangen und gelesen (1025). Beim MIME-Anlegen lässt sich nichts mitgeben;
+der Weg bleibt ein Entwurf.
 
 Diese Tests sehen nur, was das Gateway SCHICKT. Ob Exchange es so umsetzt,
-belegt allein die Messung oben.
+lässt sich nur gegen einen echten Tenant belegen.
 """
 import sys
 from pathlib import Path
@@ -94,9 +90,9 @@ def test_kein_wirkungsloser_patch(mitgeschnitten, weg):
     assert not [a for a in mitgeschnitten if a[0] == "patch"]
 
 
-# ── Herkunft der Originalmail (Messmatrix 15.11.2026, Fall 5) ─────────────────
-# Ohne diese Felder vergab Exchange eine neue Message-ID, das Datum wurde die
-# Einlieferzeit und eine Antwort bekam eine eigene Unterhaltung.
+# ── Herkunft der Originalmail ─────────────────────────────────────────────────
+# Ohne diese Felder vergibt Exchange eine neue Message-ID, das Datum wird die
+# Einlieferzeit und eine Antwort bekommt eine eigene Unterhaltung.
 
 ANTWORT = (b"From: partner@example.org\r\n"
            b"To: empfaenger@firma.de\r\n"

@@ -1,9 +1,8 @@
 """Knöpfe mit Aktion: EIN Weg (knopfAktion/laeuftZeigen in common.js).
 
-Bestand 2026-10-21: 87 Funktionen in 16 Vorlagen sperrten ihren Knopf von
-Hand, in vier Bauweisen. 15 gaben ihn mit `finally` frei, die übrigen blieben
-bei einem Netzwerkfehler gesperrt. Einen drehenden Pfeil hatte genau einer (das
-Update), und zwar über einen eigenen Helfer, den keine andere Seite kannte.
+Knöpfe, die von Hand gesperrt werden, bleiben ohne `finally` bei einem
+Netzwerkfehler gesperrt, und jede Bauweise zeigt den Fortschritt anders. Ein
+gemeinsamer Helfer löst beides einmal.
 
 Geprüft wird:
   * das Verhalten von knopfAktion() — in Node, gegen die echte Funktion aus

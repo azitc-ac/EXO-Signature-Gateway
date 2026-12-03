@@ -1,10 +1,8 @@
 """Keine Funktion und keine Klasse zweimal im selben Gültigkeitsbereich.
 
-ANLASS (2026-11-16): `secure_io.harden_file` stand zweimal in der Datei — erst
-mit festem Modus 600, weiter unten nur einschränkend. Python nimmt
-stillschweigend die spätere Definition; die frühere samt ihrer Begründung
-war toter Text, und wer sie las, hielt das falsche Verhalten für gültig.
-Kein Linter im Projekt meldet das, und die Datei ist mit dem Hub gespiegelt.
+Python nimmt stillschweigend die spätere Definition; die frühere samt ihrer
+Begründung ist toter Text, und wer sie liest, hält das falsche Verhalten für
+gültig. Kein Linter im Projekt meldet das.
 """
 from __future__ import annotations
 
@@ -37,9 +35,8 @@ def doppelte(quelle: str) -> list[str]:
             and not ausgenommen(n))
         funde.extend(f"{ort}.{k}" for k, v in namen.items() if v > 1)
         # Konstanten (GROSS geschrieben, auch mit führendem _) einmal zugewiesen —
-        # Anlass 26.11.2026: ein zweites `_ALIGN_CENTER_RE` weiter unten in
-        # mail_processor.py ersetzte still das der Lexware-Korrektur (andere
-        # Gruppenzahl → IndexError erst zur Laufzeit dieser Korrektur).
+        # Eine zweite Zuweisung weiter unten ersetzt die erste still (etwa
+        # andere Gruppenzahl eines Regex → IndexError erst zur Laufzeit).
         konst = collections.Counter(
             t.id for n in body if isinstance(n, (ast.Assign, ast.AnnAssign))
             for t in (n.targets if isinstance(n, ast.Assign) else [n.target])

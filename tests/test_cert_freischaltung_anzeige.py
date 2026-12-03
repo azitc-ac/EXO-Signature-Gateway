@@ -1,13 +1,13 @@
 """Zertifikatsbezug nicht freigeschaltet: Die Oberfläche nennt den Grund vom Hub.
 
 Der Hub schaltet den Bezug von selbst frei (Zustimmung + Guthaben bzw.
-automatische Aufladung) und schickt in `reason` den fehlenden Schritt. Bis
-v1.10.95 zeigte `certLoadEligibility()` diesen Grund nur, wenn der Bezug schon
-freigeschaltet war; sonst blieb das Feld leer und das Kopfzeichen sagte
+automatische Aufladung) und schickt in `reason` den fehlenden Schritt.
+`certLoadEligibility()` zeigt diesen Grund auch, solange der Bezug noch nicht
+freigeschaltet ist — sonst bliebe das Feld leer und das Kopfzeichen sagte
 „noch nicht aktiv“, ohne den Weg zu nennen.
 
-Gespielt wird die Funktion in Node mit der Antwort, die eine Installation
-ohne Guthaben tatsächlich bekam.
+Gespielt wird die Funktion in Node mit einer Antwort, wie sie eine Installation
+ohne Guthaben bekommt.
 """
 from __future__ import annotations
 

@@ -1,11 +1,9 @@
 """Einstellungen → Mail-Routing: die Einrichtung ist immer erreichbar.
 
-ANLASS (v1.12.18): Domänen-Routing, Direktversand und Hybrid-Koexistenz standen
-als Karten auf der SMTP-Relay-Seite. Die erschien nur bei aktivem Relay, die
-Karten nur mit dem Anzeige-Schalter DOMAIN_ROUTING_ENABLED (bzw. COEX_ENABLED)
-unter Erweitert. Wer den Direktversand für etwas anderes als das Relay brauchte,
-kam an die Einrichtung nicht heran. Funktion (Hauptmenü) und Einrichtung
-(Einstellungen) sind jetzt getrennt.
+Domänen-Routing, Direktversand und Hybrid-Koexistenz dürfen nicht nur auf der
+SMTP-Relay-Seite oder hinter einem Anzeige-Schalter (DOMAIN_ROUTING_ENABLED,
+COEX_ENABLED) einrichtbar sein — der Direktversand wird auch ohne Relay
+gebraucht. Funktion (Hauptmenü) und Einrichtung (Einstellungen) sind getrennt.
 """
 import re
 import sys

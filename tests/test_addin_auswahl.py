@@ -1,5 +1,5 @@
 """Auswahl der Add-in-Vorlagen (mailboxes.html): EIN Baustein für Richtlinie und
-Postfachzeile (_addinAuswahl), seit 2026-10-21 statt zweier Kopien.
+Postfachzeile (_addinAuswahl), keine zwei Kopien.
 
 Das Skript läuft in Node gegen ein kleines nachgebautes DOM — genau die Teile,
 die der Baustein benutzt. Geprüft wird das Verhalten UND die Namen, über die der

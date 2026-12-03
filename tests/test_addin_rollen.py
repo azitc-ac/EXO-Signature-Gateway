@@ -1,11 +1,10 @@
 """Fehlen die Benutzerrollen für Add-ins, laufen die Add-ins nur bei Admins.
 
-Gemessen 26.10.2026: Die Standard-Rollenzuweisungsrichtlinie des Tenants war
-leer. Beim Admin lief alles (eine Admin-Rolle hebt die Sperre auf), bei
-erika@ zeigte Outlook iOS „Der Zugriff auf Add-Ins wurde von Ihrer
-Organisation eingeschränkt“, und das Verfassen-Add-in startete nie. Nach dem
-Anhaken der drei Rollen sofort „geliefert (iOS)“. Die Abnahme muss das
-melden — wer einrichtet, ist Admin und sieht es sonst nie.
+Ist die Standard-Rollenzuweisungsrichtlinie des Tenants leer, läuft beim
+Admin alles (eine Admin-Rolle hebt die Sperre auf), bei normalen Nutzern zeigt
+Outlook „Der Zugriff auf Add-Ins wurde von Ihrer Organisation eingeschränkt“,
+und das Verfassen-Add-in startet nie. Mit den drei Rollen wirkt es sofort. Die
+Abnahme muss das melden — wer einrichtet, ist Admin und sieht es sonst nie.
 """
 from __future__ import annotations
 

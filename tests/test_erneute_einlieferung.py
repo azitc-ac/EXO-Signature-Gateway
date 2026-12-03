@@ -1,12 +1,11 @@
 """Erneute Einlieferung: keine doppelte Zustellung aus der Warteschlange,
 Tenant-Weiterleitung wartet länger als das Ziel (v1.12.1).
 
-ANLASS (12.11.2026, Exchange-Störung): Ein Gateway leitete Post eines fremden
-Tenants an ein zweites Gateway weiter und gab nach 30 s auf. Das Ziel hatte da
-die Mail schon angenommen; sein eigener Rückweg zu Exchange hing 30 s, dann
-reihte es sie ein und antwortete nach 33 s mit 250. Exchange lieferte erneut
-ein, und jeder gescheiterte Versuch legte eine weitere Kopie in die
-Warteschlange (drei Stück). Jede wurde später nachgestellt.
+Fall: Ein Gateway leitet Post eines fremden Tenants an ein zweites Gateway
+weiter und gibt nach 30 s auf. Das Ziel hat die Mail da schon angenommen; hängt
+sein eigener Rückweg zu Exchange, reiht es sie ein und antwortet erst danach mit
+250. Exchange liefert erneut ein, und ohne Schutz legt jeder Versuch eine
+weitere Kopie in die Warteschlange, die später jeweils nachgestellt wird.
 """
 import asyncio
 import inspect

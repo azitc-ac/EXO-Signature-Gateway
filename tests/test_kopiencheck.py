@@ -1,9 +1,8 @@
 """tools/kopiencheck.js findet Kopien auch bei umbenannten Variablen und
 ignoriert Ähnlichkeit, die nur aus gleichen Bezeichnern besteht.
 
-Anlass: Fenster-Öffnen in vier Bauweisen und eine vergessene 140-Zeilen-Kopie
-(setup.html ↔ debug.html) fielen keiner Prüfung auf, weil die nur bekannte
-Kategorien kannte. Der Finder sucht ohne Kategorie — und muss selbst geprüft sein.
+Eine Prüfung, die nur bekannte Kategorien kennt, übersieht neue Kopien. Der
+Finder sucht ohne Kategorie — und muss selbst geprüft sein.
 """
 from __future__ import annotations
 
@@ -87,8 +86,8 @@ def test_stand_sperrt_neue_kopie_und_verlangt_festschreiben_bei_weniger(tmp_path
     assert r.returncode == 1 and "c.js" in r.stdout
     (quelle / "c.js").unlink()
     (quelle / "b.js").write_text("function nix() { return 1; }", encoding="utf-8")
-    # Weniger ist ein Gewinn, der festgeschrieben werden MUSS — bis v1.12.23
-    # nur ein Hinweis mit Exit 0, und der Spielraum blieb stehen.
+    # Weniger ist ein Gewinn, der festgeschrieben werden MUSS — ein Hinweis mit
+    # Exit 0 ließe den Spielraum stehen.
     r = lauf()
     assert r.returncode == 1 and "Weniger Kopien als im Stand" in r.stdout
     stand.write_text(stand.read_text().replace('"begruendungen": []',

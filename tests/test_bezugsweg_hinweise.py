@@ -1,15 +1,14 @@
 """Erneuerungshinweise dürfen keine Wege nennen, die es nicht gibt.
 
-Alle vier Bezugswege verwiesen im Text an den Postfachinhaber auf den
-Selbstbedienungs-Upload — bei den automatischen als „Fallback, falls die
-automatische Erneuerung fehlschlägt". Das beschreibt keinen gangbaren Weg: Dort
-beschafft das Gateway das Zertifikat, der Postfachinhaber hat nichts in der Hand.
-Der Verweis führte ihn auf ein leeres Formular, und zwar genau in dem Moment, in
-dem etwas schiefgegangen ist.
+Ein Verweis auf den Selbstbedienungs-Upload bei den automatischen Bezugswegen
+(„Fallback, falls die automatische Erneuerung fehlschlägt") beschreibt keinen
+gangbaren Weg: Dort beschafft das Gateway das Zertifikat, der Postfachinhaber
+hat nichts in der Hand. Der Verweis führte ihn auf ein leeres Formular, und zwar
+genau in dem Moment, in dem etwas schiefgegangen ist.
 
 ⚠️ Diese Prüfung ist bewusst textnah. Das ist sonst zu vermeiden, hier aber der
-Punkt: Der Fehler war ein Versprechen im Fliesstext, nicht in der Logik. Ein
-Test auf Funktionsverhalten hätte ihn nie gefunden — er war formal korrekt und
+Punkt: Ein solcher Fehler ist ein Versprechen im Fliesstext, nicht in der Logik.
+Ein Test auf Funktionsverhalten fände ihn nie — er ist formal korrekt und
 inhaltlich falsch.
 """
 import inspect
@@ -69,15 +68,15 @@ def test_kein_automatischer_bezug_nennt_einen_fallback(name, klasse, aufbau):
 def test_manueller_bezug_verweist_weiterhin_auf_den_upload():
     """Gegenprobe: Beim manuellen Weg holt der Postfachinhaber das Zertifikat
     selbst — dort ist der Upload sein einziger Weg, es einzuspielen. Ihn dort zu
-    entfernen wäre schlimmer als der ursprüngliche Fehler."""
+    entfernen wäre schlimmer als ein überflüssiger Hinweis anderswo."""
     text = _text(assisted_manual.AssistedManualBackend)
     assert "selfservice" in text.lower(), "der manuelle Weg braucht den Upload"
 
 
 @pytest.mark.parametrize("name,klasse,aufbau", AUTOMATISCH)
 def test_anleitung_nennt_keine_restlaufzeit(name, klasse, aufbau):
-    """Die Restlaufzeit nennt die Vorlage `cert_renewal` darüber. Stand sie
-    zusätzlich in der Anleitung, hiess es bei abgelaufenem Zertifikat
+    """Die Restlaufzeit nennt die Vorlage `cert_renewal` darüber. Stünde sie
+    zusätzlich in der Anleitung, hieße es bei abgelaufenem Zertifikat
     „läuft in -3 Tagen ab"."""
     text = _text(klasse, aufbau, days_left=-3)
     assert "-3" not in text and "Tagen ab" not in text

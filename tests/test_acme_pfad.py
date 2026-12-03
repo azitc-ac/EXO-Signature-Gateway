@@ -1,6 +1,6 @@
 """Der ACME-Challenge-Handler auf Port 80 darf nicht aus dem webroot ausbrechen.
 
-ANLASS: `BaseHTTPRequestHandler` normalisiert `..` nicht. Ohne Containment-Prüfung
+`BaseHTTPRequestHandler` normalisiert `..` nicht. Ohne Containment-Prüfung
 liesse `/.well-known/acme-challenge/../../../settings.json` das Auslesen von
 Geheimnissen zu (settings.json trägt CLIENT_SECRET, SSO-Secret, S/MIME-Passwort).
 Port 80 ist dauerhaft offen, der Challenge-Zweig läuft vor der HTTPS-Umleitung.

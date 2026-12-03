@@ -47,8 +47,7 @@ def test_pruefung_greift():
 
 def test_html_zeile_nicht_direkt_vor_markdown():
     """Auf GitHub reicht ein HTML-Block bis zur nächsten Leerzeile. Steht direkt
-    unter einem <img> ein Listenpunkt, erscheint er roh, mit sichtbaren ** und -
-    (docs/funktionen.md, drei Stellen bis v1.10.9)."""
+    unter einem <img> ein Listenpunkt, erscheint er roh, mit sichtbaren ** und -."""
     import re
     html = re.compile(r"^\s*</?(img|p|div|br|table|details|summary)\b")
     fehler = []

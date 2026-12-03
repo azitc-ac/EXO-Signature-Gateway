@@ -1,11 +1,11 @@
 """Empfängerzertifikate, die auf eine Freigabe warten.
 
-Bis v1.7.199 landete jedes eingesammelte Zertifikat unbesehen im Bestand: Wer
-eine signierte Nachricht schicken konnte, bestimmte damit, mit welchem Schlüssel
-künftig an diese Adresse verschlüsselt wird. Die Absenderadresse einer Mail ist
-keine geprüfte Angabe.
+Landete jedes eingesammelte Zertifikat unbesehen im Bestand, bestimmte jeder,
+der eine signierte Nachricht schicken kann, mit welchem Schlüssel künftig an
+diese Adresse verschlüsselt wird. Die Absenderadresse einer Mail ist keine
+geprüfte Angabe.
 
-Jetzt entscheidet der Aussteller — und was nicht zuzuordnen ist, wartet.
+Deshalb entscheidet der Aussteller — und was nicht zuzuordnen ist, wartet.
 """
 from __future__ import annotations
 

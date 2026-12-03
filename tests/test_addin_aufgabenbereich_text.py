@@ -1,21 +1,20 @@
 """Der Aufgabenbereich darf getippten Text nie löschen.
 
-ANLASS (16.10.2026, Classic Outlook, gemessen per COM)
-Mit dem Verfassen-Add-in stand die Signatur schon in der Mail, darüber eine
-getippte Zeile. Nach der Anmeldung im Aufgabenbereich war die Zeile weg (der
-Text schrumpfte von 48 075 auf 20 604 Zeichen), nach „Einfügen“ ebenso — und
-zwei Kennungen `exo-sig-s` steckten ineinander.
+Steht die Signatur des Verfassen-Add-ins schon in der Mail und darüber eine
+getippte Zeile, darf weder die Anmeldung im Aufgabenbereich noch „Einfügen“
+die Zeile entfernen oder eine zweite Kennung `exo-sig-s` hineinschachteln.
 
-Drei Ursachen, je ein Test:
-1. Die Erkennung verlangte `id="exo-sig-s"` MIT Anführungszeichen. Classic
-   speichert `<div id=exo-sig-s>` ohne und entfernt den Kommentar
-   `<!-- exo-sig-start -->` — die Signatur galt als nicht vorhanden.
-2. Daraufhin setzte das automatische Einfügen den GANZEN Text auf die Signatur.
-   Das automatische Einfügen übernimmt jetzt das Verfassen-Add-in; der Bereich
-   fügt nur auf Klick ein.
-3. „Einfügen“ griff, wenn es nichts fand, auf den zuletzt selbst gesetzten Text
-   zurück — der kennt nichts, was danach getippt wurde. Jetzt setzt es mit
-   Mailbox 1.10 nur den Signaturbereich (`setSignatureAsync`).
+Drei Fallen, je ein Test:
+1. Die Erkennung darf nicht `id="exo-sig-s"` MIT Anführungszeichen verlangen.
+   Classic Outlook speichert `<div id=exo-sig-s>` ohne und entfernt den
+   Kommentar `<!-- exo-sig-start -->` — sonst gilt die Signatur als nicht
+   vorhanden.
+2. Der Aufgabenbereich fügt nicht automatisch ein (das übernimmt das
+   Verfassen-Add-in), sondern nur auf Klick — ein automatisches Einfügen
+   würde den GANZEN Text auf die Signatur setzen.
+3. „Einfügen“ greift nicht auf den zuletzt selbst gesetzten Text zurück (der
+   kennt nichts, was danach getippt wurde), sondern setzt mit Mailbox 1.10
+   nur den Signaturbereich (`setSignatureAsync`).
 """
 import json
 import shutil
@@ -58,7 +57,7 @@ SIG = '<p>Alexander Zarenko - IT Consulting</p>'
 
 
 @pytest.mark.parametrize("oeffner", [
-    '<div id=exo-sig-s>',                              # Classic, so gemessen
+    '<div id=exo-sig-s>',                              # Classic Outlook
     '<div id="exo-sig-s" class="exo-gateway-sig">',
     "<div id='exo-sig-s'>",
     '<div id="x_exo-sig-s">',                          # OWA

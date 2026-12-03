@@ -1,12 +1,11 @@
 """Neue Add-in-Fassung: „Aktualisieren“ nur, wenn wirklich etwas zu tun ist.
 
-Befund 15.11.2026: Die Postfachprüfung und die Aufgabe „Verfassen-Add-in
-aktuell“ forderten zum Aktualisieren im Admin Center auf, obwohl das längst
-geschehen war — 6 von 9 Postfächern standen schon auf der neuen Fassung,
-Exchange verteilte nur noch. „Diese Meldung ist sehr irreführend … ich kann ja
-auch überhaupt nichts tun.“
+Postfachprüfung und Aufgabe „Verfassen-Add-in aktuell“ dürfen nicht zum
+Aktualisieren im Admin Center auffordern, wenn das längst geschehen ist und
+Exchange die neue Fassung nur noch verteilt — der Betreiber kann dann nichts
+tun.
 
-Jetzt (addin_verteilung.einordnen, für beide Stellen):
+Regel (addin_verteilung.einordnen, für beide Stellen):
   a) kein Postfach auf der Soll-Fassung      → OFFEN, Weg ins Admin Center
   b) mindestens eins, < 72 h seit erstem Sehen → Verteilung, KEINE Aufgabe
   c) ≥ 72 h und noch alte/keine Fassung       → OFFEN, Zuweisung prüfen
@@ -191,8 +190,8 @@ def test_sammellauf_merkt_vor_bevor_er_bewertet(stand, monkeypatch):
 # ── Get-App gescheitert ≠ nicht installiert (v1.12.43) ────────────────────────
 
 def test_abfragefehler_ist_nicht_nicht_installiert(stand, monkeypatch):
-    """Bis v1.12.42 verschluckte -ErrorAction SilentlyContinue jeden Fehler von
-    Get-App: aus „nicht abfragbar“ wurde „nicht installiert“, in der Abnahme
+    """-ErrorAction SilentlyContinue darf keinen Fehler von Get-App verschlucken:
+    Sonst wird aus „nicht abfragbar“ „nicht installiert“, in der Abnahme
     „entfällt“."""
     _uhr(monkeypatch, T0)
     r = health_check._check_addins({VERF: "!Der Vorgang wurde gedrosselt", KNOPF: "1.9.163"})

@@ -1,13 +1,7 @@
 """Der Kopien-Stand (tools/kopien_stand.json) darf nur mit Begründung steigen.
 
-ANLASS (2026-11-15)
--------------------
 kopiencheck lässt in der CI nur einen ZUWACHS gegenüber dem Stand scheitern.
-Den Stand selbst schreibt `--schreiben` beliebig neu — er wurde nach seiner
-Einführung fünfmal angehoben, die Begründung stand jeweils nur als Prosa in
-der Commit-Nachricht. Erzwungen hat sie nichts.
-
-Jetzt: Steigt ein Wert gegenüber der vorherigen Fassung, muss die neue Fassung
+Den Stand selbst schreibt `--schreiben` beliebig neu. Deshalb: Steigt ein Wert gegenüber der vorherigen Fassung, muss die neue Fassung
 in `begruendungen` einen Eintrag dafür tragen:
 
     {"datei": "app/webui/templates/x.html", "von": 0, "auf": 60, "grund": "…"}
@@ -17,7 +11,7 @@ Regel (erkennbar am Schlüssel `begruendungen`), dazu die ungespeicherte Fassung
 im Arbeitsbaum gegen HEAD. Braucht die volle Git-Historie (CI: fetch-depth 0).
 
 Die Gegenrichtung — ein Rückgang, der nicht festgeschrieben wird — lässt
-kopiencheck selbst scheitern (Exit 1 seit v1.12.24).
+kopiencheck selbst scheitern (Exit 1).
 """
 from __future__ import annotations
 

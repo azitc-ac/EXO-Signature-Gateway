@@ -1,7 +1,7 @@
 """feldWert(): EIN Weg, den getrimmten Wert eines Feldes zu lesen.
 
-Bis 2026-10-21 stand `(document.getElementById(x).value || '').trim()` bzw.
-`….value.trim()` an 89 Stellen in 14 Vorlagen.
+Statt `(document.getElementById(x).value || '').trim()` bzw. `….value.trim()`
+von Hand in jeder Vorlage.
 """
 from __future__ import annotations
 

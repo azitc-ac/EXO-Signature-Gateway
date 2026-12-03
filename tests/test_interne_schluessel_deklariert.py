@@ -3,9 +3,8 @@
 Schlüssel der Form `_NAME` sind Laufzeitzustand (Merker, Fassungsstände). Fehlt
 einer in `settings_store.INTERNAL_KEYS`, meldet `main` bei jedem Start
 „Nicht deklarierte Einstellungen in settings.json“ — auf JEDER Installation,
-die den Schlüssel einmal geschrieben hat. Drei Schlüssel (`_ADDIN_KATALOG`,
-`_ADDIN_MANIFEST_LOKAL_STAND`, `_TEAMS_KATALOG`) waren bis v1.13.0 nicht
-eingetragen; aufgefallen beim Update einer Installation von v1.12.155.
+die den Schlüssel einmal geschrieben hat. Beispiele:
+`_ADDIN_KATALOG`, `_ADDIN_MANIFEST_LOKAL_STAND`, `_TEAMS_KATALOG`.
 
 Gesucht wird nach der CODE-FORM (jede Zeichenkettenkonstante `_GROSS_…` im
 Anwendungscode), nicht nach einzelnen Namen — so fällt auch ein Schlüssel auf,
@@ -38,7 +37,7 @@ def test_jeder_unterstrich_schluessel_ist_deklariert():
 
 
 def test_suche_findet_die_schreibstellen():
-    """Gegenprobe, dass die Suche greift: die drei Schlüssel aus v1.13.0 werden gefunden."""
+    """Gegenprobe, dass die Suche greift: die drei Beispielschlüssel werden gefunden."""
     k = _kandidaten()
     for name in ("_ADDIN_KATALOG", "_ADDIN_MANIFEST_LOKAL_STAND", "_TEAMS_KATALOG"):
         assert name in k, name

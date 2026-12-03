@@ -232,8 +232,8 @@ def test_cloud_init_ohne_wartezeit_laeuft_weiter(tmp_path):
 
 
 # ── SSH-Schlüssel ─────────────────────────────────────────────────────────────
-# Bis 1.10.74 ein Textfeld: Wer keinen öffentlichen Schlüssel zur Hand hatte,
-# kam im Assistenten nicht weiter. Jetzt Microsoft.Compute.CredentialsCombo mit
+# Kein reines Textfeld (wer keinen öffentlichen Schlüssel zur Hand hat, käme
+# im Assistenten nicht weiter), sondern Microsoft.Compute.CredentialsCombo mit
 # „Neues Schlüsselpaar generieren“. Dann ist sshPublicKey LEER und nur
 # sshKeyName gesetzt (Learn, CredentialsCombo „Sample output“) — die Vorlage
 # muss beide Wege annehmen.

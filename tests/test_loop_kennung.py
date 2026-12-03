@@ -1,10 +1,9 @@
 """Die Loop-Markierung ist je Installation eigen (loop_detector.marker_wert).
 
-Bis v1.10.43 setzte jedes Gateway `X-Sig-Applied: 1`, und jede Regel nahm `1`
-aus. Post eines ANDEREN Gateways (anderer Kunde, anderer Tenant) trug die
-Markierung schon — die eingehenden S/MIME-Regeln des Empfängers nahmen sie
-aus: kein Absenderzertifikat übernommen, verschlüsselte Post nicht
-entschlüsselt (gemessen 23.10.2026, a-az@azitc.org → alexander@zarenko.net).
+Ein fester Wert (`X-Sig-Applied: 1` für jedes Gateway) hieße: Post eines
+ANDEREN Gateways (anderer Kunde, anderer Tenant) trägt die Markierung schon —
+die eingehenden S/MIME-Regeln des Empfängers nähmen sie aus: kein
+Absenderzertifikat übernommen, verschlüsselte Post nicht entschlüsselt.
 """
 from __future__ import annotations
 

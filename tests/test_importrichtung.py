@@ -13,17 +13,9 @@ aus einem Routenmodul) läuft dagegen klaglos — und ist genau deshalb gefährl
 Er macht `app.py` von seinen eigenen Bausteinen abhängig und dreht die Richtung
 für jeden um, der sie danach liest.
 
-ANLASS
-------
-Beim Add-in-Modul blieb ein solcher Rückimport stehen (`_addin_base_url`), weil
-die Einstellungsseite die Funktion ebenfalls braucht. Er wurde als Unsauberkeit
-notiert — und stand beim S/MIME-Modul prompt ein zweites Mal an
-(`_cert_expiry`). Ein zweiter Einzelfall ist kein Einzelfall mehr, sondern ein
-Muster: Beide Helfer liegen jetzt in `hilfen.py`, und diese Datei sorgt dafür,
-dass es dabei bleibt.
-
-Ein Befund ohne Durchsetzung wiederholt sich. Deshalb eine Prüfung statt eines
-Absatzes in der Übergabe.
+Helfer, die sowohl `app.py` als auch ein Routenmodul brauchen (etwa
+`_addin_base_url`, `_cert_expiry`), liegen in `hilfen.py` — nicht im
+Routenmodul. Diese Datei sorgt dafür, dass es dabei bleibt.
 """
 from __future__ import annotations
 

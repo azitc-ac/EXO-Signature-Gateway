@@ -1,13 +1,13 @@
 """Der Guthabengrund muss vom Hub bis zur Oberfläche durchkommen.
 
-Anlass (18.08.2026): Der Hub antwortet bei zu kleinem Guthaben mit HTTP 403 und
-einem strukturierten Körper (`grund`, `fehlbetrag_cents`). `hub_client.cert_order`
-fasste 401 und 403 zusammen und meldete pauschal „Nicht freigegeben/ungültiger
-Key" — das schickte den Betreiber zur Anbindung, obwohl nur Geld fehlte.
+Der Hub antwortet bei zu kleinem Guthaben mit HTTP 403 und einem
+strukturierten Körper (`grund`, `fehlbetrag_cents`). Fasst
+`hub_client.cert_order` 401 und 403 pauschal zu „Nicht freigegeben/ungültiger
+Key" zusammen, schickt das den Betreiber zur Anbindung, obwohl nur Geld fehlt.
 
-Die Folge war schlimmer als eine unglückliche Meldung: Der Sammellauf erkennt
-Guthabenmangel an `fehlbetrag_cents` bzw. am Wort „Guthaben" und hätte den Lauf
-angehalten statt hundertmal dasselbe zu versuchen. Er sah beides nie. Eine
+Schlimmer noch: Der Sammellauf erkennt Guthabenmangel an `fehlbetrag_cents`
+bzw. am Wort „Guthaben" und hält dann an, statt hundertmal dasselbe zu
+versuchen — aber nur, wenn der Grund bei ihm ankommt. Eine
 Schutzfunktion, die wirkungslos mitläuft, sieht wie Sicherheit aus und ist keine.
 """
 import sys, types, pathlib

@@ -1,9 +1,9 @@
 """Jede Einstellung ist eingeordnet, und jede Einordnung hält, was sie zusagt.
 
-Warum diese Prüfung: Die 587-Verwirrung vom 23.08.2026 entstand nicht daran,
-dass Code falsch war, sondern daran, dass niemand sehen konnte, was es gibt.
-Vier Einstellungen steuerten einen ganzen Zustellweg, ohne dass die Oberfläche,
-die Erklärtexte oder der Changelog davon wussten.
+Warum diese Prüfung: Unübersichtlichkeit entsteht nicht durch falschen Code,
+sondern dadurch, dass niemand sehen kann, was es gibt — etwa Einstellungen, die
+einen ganzen Zustellweg steuern, ohne dass Oberfläche, Erklärtexte oder
+Changelog davon wissen.
 
 Der Test hindert daran, dass so etwas UNBEMERKT hinzukommt. Er verlangt nicht,
 dass alles bedienbar ist — er verlangt, dass jede Ausnahme benannt und gezählt
@@ -25,8 +25,7 @@ from einstellungen_register import (  # noqa: E402
 VORLAGEN = WURZEL / "app" / "webui" / "templates"
 _alle_vorlagen = "\n".join(p.read_text("utf-8") for p in VORLAGEN.glob("*.html"))
 
-# Am 23.08.2026 waren es zehn; alle sind abgearbeitet. Die Null ist der
-# Sollzustand — wer eine Einstellung einführt, ohne sie bedienbar zu machen,
+# Die Null ist der Sollzustand — wer eine Einstellung einführt, ohne sie bedienbar zu machen,
 # soll das ausdrücklich als NOTNAGEL tun und begründen, nicht als OFFEN
 # liegenlassen.
 OFFENE_HOECHSTZAHL = 0
@@ -66,10 +65,9 @@ def test_der_ort_existiert(schluessel):
     """Ein Ort, den es nicht gibt, ist schlimmer als keiner — er beruhigt.
 
     Bei einer Vorlage genügt es NICHT, dass sie den Schlüssel erwähnt: Ein
-    Erklärtext, der den eingestellten Wert anzeigt (`{{ s.EXO_PORT }}`), sah
-    für die erste Fassung dieser Prüfung wie eine Bedienung aus. Neun
-    Einstellungen hatten so einen Scheinort, zwei davon waren tatsächlich
-    nirgends einstellbar. Verlangt wird deshalb, dass der Schlüssel dort auch
+    Erklärtext, der den eingestellten Wert anzeigt (`{{ s.EXO_PORT }}`), sieht
+    für eine reine Textsuche wie eine Bedienung aus — ein Scheinort für eine
+    Einstellung, die womöglich nirgends einstellbar ist. Verlangt wird deshalb, dass der Schlüssel dort auch
     GESPEICHERT wird — als Feld im Speicher-Objekt.
     """
     import re
@@ -142,15 +140,12 @@ def _benutzte_schluessel() -> dict[str, list[str]]:
         if p.name == "settings_store.py":
             continue
         # Kommentarzeilen zählen nicht: Ein erklärender Kommentar über einen
-        # entfernten Zugriff ist kein Zugriff. (Diese Zeile war nötig, weil der
-        # Test genau daran zuerst falsch anschlug — an der Erklärung des Fundes,
-        # den er melden sollte.)
+        # entfernten Zugriff ist kein Zugriff.
         code = "\n".join(z for z in p.read_text("utf-8").splitlines()
                          if not z.lstrip().startswith("#"))
         # Führender Unterstrich zählt mit: Laufzeitzustand wie
-        # `_ADDIN_VERFASSEN_STAND` stand sonst außerhalb jeder Prüfung (v1.9.164
-        # schrieb ihn ohne Eintrag in INTERNAL_KEYS; aufgefallen erst als
-        # Warnung beim Start auf der VM).
+        # `_ADDIN_VERFASSEN_STAND` stünde sonst außerhalb jeder Prüfung (ohne
+        # Eintrag in INTERNAL_KEYS fiele er erst als Warnung beim Start auf).
         for m in re.finditer(
                 r'settings_store\.(?:get|get_bool|update|force_update)\(\s*'
                 r'[{"\']*(_?[A-Z][A-Z0-9_]{3,})["\']', code):
@@ -173,15 +168,12 @@ def _benutzte_schluessel() -> dict[str, list[str]]:
 def test_kein_schalter_ohne_vorgabe():
     """Was benutzt wird, muss in DEFAULTS stehen — sonst verwirft update() es still.
 
-    ANLASS (23.08.2026): Vier Einstellungen wurden in der Oberfläche angeboten
-    und im Code gelesen, standen aber nicht in DEFAULTS. `update()` nimmt nur
-    an, was es kennt — die Schalter liessen sich bedienen, der Endpunkt meldete
-    Erfolg, gespeichert wurde nichts. Betroffen waren die Bildeinbettung der
-    Signatur, die Unterdrückung der zweiten Signatur im Thread, das Entfernen
-    der Betreff-Marken und das Wegklicken des Erstinstallations-Hinweises.
+    `update()` nimmt nur an, was es kennt. Fehlt ein Schlüssel in DEFAULTS,
+    lässt sich der Schalter bedienen, der Endpunkt meldet Erfolg, gespeichert
+    wird nichts.
 
-    Kein einziger der damals 820 Tests schlug an: Jeder prüfte eine Funktion,
-    keiner die Frage, ob das Bedienelement daneben denselben Schlüssel meint.
+    Funktionstests fangen das nicht: Jeder prüft eine Funktion, keiner, ob das
+    Bedienelement daneben denselben Schlüssel meint.
     """
     erlaubt = set(settings_store.DEFAULTS) | set(settings_store.INTERNAL_KEYS)
     unbekannt = {k: v for k, v in _benutzte_schluessel().items() if k not in erlaubt}

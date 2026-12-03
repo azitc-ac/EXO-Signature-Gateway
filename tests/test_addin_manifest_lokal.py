@@ -127,7 +127,7 @@ class _ReqMitClient(_Req):
 ])
 def test_jeder_manifest_abruf_wird_protokolliert(daten, caplog, aufruf, welches):
     """Ob New-App -Url den Gateway überhaupt erreicht, muss im Protokoll stehen
-    (18.11.2026: „couldn't be downloaded“ war nicht zuzuordnen)."""
+    (sonst ist ein „couldn't be downloaded“ nicht zuzuordnen)."""
     import logging
     with caplog.at_level(logging.INFO):
         asyncio.run(aufruf(_ReqMitClient()))

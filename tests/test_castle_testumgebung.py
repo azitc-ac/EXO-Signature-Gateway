@@ -1,12 +1,12 @@
 """CASTLE-Testumgebung ist ein eigener Bezugsweg, kein Ankreuzfeld.
 
-Bis 18.08.2026 stand „Staging-Server verwenden" als Ankreuzfeld NEBEN der
-Auswahl des Bezugswegs. Zwei Nachteile, die erst auffallen, wenn es zu spät ist:
+Ein Ankreuzfeld „Staging-Server verwenden" NEBEN der Auswahl des Bezugswegs
+hätte zwei Nachteile, die erst auffallen, wenn es zu spät ist:
 
 * Die Wahl „echte oder unechte Zertifikate" ist die Wahl des Wegs — sie gehört
   in dieselbe Liste wie alle anderen, nicht daneben.
-* Das Feld blieb gesetzt, wenn jemand den Bezugsweg wechselte. Dort unsichtbar,
-  aber vorhanden: Wer später zu CASTLE zurückkehrte, bekam ohne weiteres Zutun
+* Das Feld bliebe gesetzt, wenn jemand den Bezugsweg wechselt. Dort unsichtbar,
+  aber vorhanden: Wer später zu CASTLE zurückkehrt, bekäme ohne weiteres Zutun
   wieder Testzertifikate — also unbrauchbare, ohne es zu merken.
 
 Invarianten:

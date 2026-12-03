@@ -1,9 +1,8 @@
 """Veraltetes Knopf-Add-in wird eine Aufgabe, nicht nur eine Warnung je Postfach.
 
-Bis v1.12.84 gab es `addin-fassung` nur für das Verfassen-Add-in. Ein Knopf-Add-in
-(„Signatur und Abwesenheit“) auf alter Fassung erschien allein in der
-Postfachprüfung mit Warndreieck; im Sammelpunkt stand nichts. Jetzt teilen beide
-Add-ins EINE Prüfung (`abnahme._addin_fassung_art`), je Art eine Aufgabe.
+Auch ein Knopf-Add-in („Signatur und Abwesenheit“) auf alter Fassung muss im
+Sammelpunkt erscheinen, nicht nur in der Postfachprüfung mit Warndreieck. Beide
+Add-ins teilen EINE Prüfung (`abnahme._addin_fassung_art`), je Art eine Aufgabe.
 """
 from test_addin_verteilung import KNOPF, T0, VERF, _uhr, stand  # noqa: F401
 

@@ -1,10 +1,10 @@
 """Aktion einer Mail im Protokoll: EIN Name und EINE Farbgruppe je Aktion.
 
-Bis 2026-10-21 hielten Dashboard und Relay-Seite je eine eigene Tabelle aus
-Namen und Hex-Farben. Die Farben kamen über eine Variable in den HTML-Text
-(`style="color:${color}"`), zwei davon ohne Dunkelregel — für die Suche nach
-`style="color:#…"` unsichtbar. Jetzt: `AKTIONEN`/`aktionMarke()` in base.html,
-Farbe über `.aktion-marke[data-art]` in style.css + dark-mode.css.
+Eigene Tabellen je Seite aus Namen und Hex-Farben laufen auseinander; Farben
+über eine Variable im HTML-Text (`style="color:${color}"`) sind für die Suche
+nach `style="color:#…"` unsichtbar und bekommen leicht keine Dunkelregel.
+Deshalb: `AKTIONEN`/`aktionMarke()` in base.html, Farbe über
+`.aktion-marke[data-art]` in style.css + dark-mode.css.
 """
 from __future__ import annotations
 

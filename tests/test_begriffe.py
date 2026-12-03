@@ -1,23 +1,20 @@
 """Ein Begriff, eine Schreibweise — und das Werkzeug dazu meldet nicht zu viel.
 
-ANLASS (2026-08-23/24)
-----------------------
-Die 587-Verwirrung entstand, weil dasselbe Ding vier Namen trug: `smtp587` in
-der Konfiguration, „IMAP + Graph" in der Oberfläche, „587-Modus" im Erklärtext —
-den es gar nicht gibt. Kein Test schlug an, weil alle Verhalten prüfen und
-keiner die Sprache daneben.
+Trägt dasselbe Ding mehrere Namen (`smtp587` in der Konfiguration, „IMAP +
+Graph" in der Oberfläche, „587-Modus" im Erklärtext — den es gar nicht gibt),
+entsteht Verwirrung, die kein Verhaltenstest sieht. Dieser Prüfer prüft die
+Sprache daneben.
 
-⚠️ Der zweite Test ist der wichtigere. Der erste Lauf des Prüfers meldete zwölf
-Stellen, **elf davon zu Recht bestehend**:
+⚠️ Der zweite Test ist der wichtigere. Viele Fundstellen eines Begriffs sind zu
+Recht da:
 
     if s.REINJECT_MODE in ('imap','smtp587')    ← MUSS so sein, Bestandsanlagen
     „Der Altname `smtp587` bezeichnet …"        ← erklärt ihn gerade
     „einen 587-Modus gibt es nicht"             ← widerlegt ihn gerade
 
-Ein Werkzeug, das elf richtige Stellen anmahnt, um eine falsche zu finden, wird
-weggedrückt — und dann hört man es auch nicht mehr, wenn es recht hat. Nach den
-zwei Ausnahmen (Vergleich im Code, erklärende Umgebung) blieb genau eine
-Meldung übrig, und die war ein echter Fehler.
+Ein Werkzeug, das viele richtige Stellen anmahnt, um eine falsche zu finden,
+wird weggedrückt — und dann hört man es auch nicht mehr, wenn es recht hat.
+Deshalb die zwei Ausnahmen: Vergleich im Code, erklärende Umgebung.
 """
 import subprocess
 import sys
@@ -81,12 +78,10 @@ def test_pruefung_laeuft_in_der_ci():
 
 # ── Jede Registerregel muss zünden ───────────────────────────────────────────
 #
-# ANLASS (2026-08-25): Beim Eintragen der Connector-Regel fiel auf, dass keiner
-# der bestehenden Tests prüft, ob ein Muster im Register überhaupt JEMALS
-# greift. Genau das war beim „eingeschaltet"-Muster schon einmal der Fall: Die
-# erste Fassung erlaubte nur EIN Wort zwischen „für" und „eingeschaltet" und
-# fand den vom Nutzer gemeldeten Satz nicht. Der Bestand war sauber, der Test
-# grün — und das Werkzeug blind.
+# Ein sauberer Bestand beweist nicht, dass ein Muster im Register überhaupt
+# JEMALS greift: Erlaubt es etwa nur EIN Wort zwischen „für" und
+# „eingeschaltet", findet es typische Sätze nicht — der Bestand ist sauber, der
+# Test grün und das Werkzeug blind.
 #
 # Ein Muster, das nichts fängt, ist schlimmer als keines: Es sieht im Register
 # nach Absicherung aus.

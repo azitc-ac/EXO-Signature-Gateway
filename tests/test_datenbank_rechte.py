@@ -1,13 +1,10 @@
 """Eine zur Laufzeit entstehende Datenbank ist ab dem ersten Moment 600.
 
-ANLASS (2026-08-25)
--------------------
-Beim Bau der Relay-Geräteliste gemessen: SQLite legt seine Datei mit der umask
-des Prozesses an — im Container 022, also **644**. `secure_io.harden_tree()`
-räumt das auf, läuft aber nur beim Start.
+SQLite legt seine Datei mit der umask des Prozesses an — im Container 022,
+also **644**. `secure_io.harden_tree()` räumt das auf, läuft aber nur beim Start.
 
-⚠️ Warum das im Bestand niemandem auffiel: Jede vorhandene `.db` hat längst
-einen Neustart erlebt. Ein `ls -la` im laufenden Betrieb zeigt überall 600 und
+⚠️ Warum das im Bestand nicht auffällt: Jede vorhandene `.db` hat längst einen
+Neustart erlebt. Ein `ls -la` im laufenden Betrieb zeigt überall 600 und
 bestätigt scheinbar, dass alles stimmt. Betroffen ist ausschliesslich das
 Zeitfenster zwischen dem ERSTEN Schreiben und dem nächsten Start — bei
 `portal.db` (Nachrichteninhalte) und `mail_audit.db` (Absender, Empfänger,

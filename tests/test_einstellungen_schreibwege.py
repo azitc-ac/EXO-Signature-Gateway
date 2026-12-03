@@ -1,14 +1,10 @@
 """Beide Schreibwege der Oberfläche prüfen gleich streng.
 
-ANLASS (19.08.2026): Es gibt zwei allgemeine Endpunkte, die Einstellungen
-schreiben — `POST /settings` (Formular) und `POST /api/settings/partial`
-(einzelne Felder aus dem Betrieb). Der erste filterte gegen
-`settings_store.DEFAULTS`, der zweite schrieb ungeprüft, was ihm geschickt
-wurde; im Code stand als Begründung, der Aufrufer sei ohnehin angemeldet.
+Jeder Schreibweg für Einstellungen filtert gegen `settings_store.DEFAULTS`.
+Dass der Aufrufer angemeldet ist, ist kein Grund, ungeprüft zu schreiben.
 
-Das ist kein Argument für Beliebigkeit. Zwei Wege zur selben Datei mit
-unterschiedlicher Strenge sind keine Entscheidung, sondern ein Versehen — und
-der laxere gewinnt, weil er der bequemere ist. Praktisch liess sich jeder
+Zwei Wege zur selben Datei mit unterschiedlicher Strenge sind ein Versehen —
+der laxere gewinnt, weil er der bequemere ist. Ungefiltert liesse sich jeder
 erfundene Schlüssel dauerhaft in `settings.json` schreiben; aufgeräumt wird nur,
 was in `OBSOLETE_KEYS` steht, und dort steht nur, was jemand kannte.
 """
@@ -63,7 +59,7 @@ def klient(monkeypatch):
     wa.app.dependency_overrides.clear()
 
 
-# Seit 2026-10-21 der EINE Weg (der zweite, /api/settings/partial, ist entfallen).
+# Der EINE Schreibweg (/api/settings/partial ist entfallen).
 WEGE = ["/settings"]
 
 

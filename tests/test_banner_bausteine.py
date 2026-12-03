@@ -1,8 +1,8 @@
 """Lassen sich die vorhandenen Hinweisbänder mit dem Baukasten nachbauen?
 
-Anlass: Die drei Blog-Banner (templates/Blog-Banner*.html) wurden von Hand
-geschrieben. Der Baukasten konnte sie nicht abbilden — ihm fehlten der
-einseitige Rahmen, getrennte Innenabstände und das Etikett.
+Die drei Blog-Banner (templates/Blog-Banner*.html) sind von Hand
+geschrieben. Der Baukasten muss sie abbilden können — dazu braucht er den
+einseitigen Rahmen, getrennte Innenabstände und das Etikett.
 
 Diese Prüfung vergleicht nicht Zeichen für Zeichen (Reihenfolge und
 Leerraum dürfen abweichen), sondern die MERKMALE, an denen das Band hängt.
@@ -342,15 +342,13 @@ def test_schriftart_kann_kein_attribut_sprengen():
     """Ein Anführungszeichen beendet das style-Attribut, ein Semikolon hängt
     weitere CSS-Regeln an. Beides muss die Schriftart verlieren.
 
-    Die erste Fassung dieser Prüfung enthielt `or True` und bewies nichts —
-    bei der Gegenprobe (Schriftart ungeprüft übernehmen) blieb sie stumm.
+    Die Prüfung muss scheitern, wenn die Schriftart ungeprüft übernommen wird.
     """
     html = _html([{"type": "text", "text": "x",
                    "font": 'Arial";color:red;background:url(x)'}])
     # Das GANZE Tag ansehen, nicht am Anführungszeichen splitten: Ein Test, der
     # selbst am `"` trennt, sieht die Sprengung nicht — er liest brav den Teil
-    # davor und ist zufrieden. Genau daran blieben die ersten beiden Fassungen
-    # dieser Prüfung stumm.
+    # davor und ist zufrieden.
     tag = re.search(r"<td[^>]*>", html).group(0)
     assert tag.count('"') == 2, (
         f"Attribut gesprengt — das Tag trägt mehr als ein Attributpaar: {tag!r}")
@@ -371,8 +369,8 @@ def test_verschachtelte_tabellen_tragen_die_schrift():
 
     Ohne die Angabe fällt der Inhalt einer Spalte oder eines Kastens auf die
     Vorgabegröße des Programms zurück (meist 16px), während der Text daneben
-    die eingestellte Größe behält. Im Browser gemessen: 19px gegen 17px
-    Zeilenhöhe bei angeblich derselben Schrift.
+    die eingestellte Größe behält — sichtbar als unterschiedliche Zeilenhöhe
+    bei angeblich derselben Schrift.
     """
     for block in ({"type": "two_col",
                    "left": [{"type": "logo", "url": "x.png"}],
@@ -400,8 +398,8 @@ def test_zahlenfelder_vertragen_einheiten():
     verkraften. Sie heissen „(px)", und wer aus dem Schriftgrössenfeld das
     Mitschreiben gewohnt ist, tippt sie auch hier.
 
-    Vor der Korrektur warf jedes einzelne einen Fehler, der als Serverfehler
-    beim Nutzer ankam.
+    Sonst wirft jedes einzelne einen Fehler, der als Serverfehler beim Anwender
+    ankommt.
     """
     faelle = [
         {"type": "box", "padding": "12pt", "children": [{"type": "freetext", "html": "x"}]},
@@ -487,9 +485,8 @@ def test_link_traegt_die_linkfarbe():
 def test_textfassung_ohne_auszeichnung():
     """Auszeichnung fällt weg; ein Link wird „Text (Adresse)“.
 
-    Bis v1.10.89 entfiel die Adresse („für den Leser nutzlos“). In einer
-    Nur-Text-Mail ist der Link aber nicht anklickbar — „Blog“ allein führt
-    nirgends hin. Seit v1.10.90 dieselbe Regel wie für HTML-Vorlagen
+    In einer Nur-Text-Mail ist der Link nicht anklickbar — „Blog“ allein führt
+    nirgends hin, die Adresse muss mit. Dieselbe Regel wie für HTML-Vorlagen
     (signature_engine.html_zu_text); steht die Adresse schon im Text, bleibt
     sie einfach."""
     txt = tb.render_txt({"version": 1, "blocks": [{"type": "text",

@@ -1,13 +1,10 @@
 """Relay-Geräte bekommen am Listener TLS 1.0/1.1 und statisches RSA.
 
-ANLASS (2026-10-11)
--------------------
-Der Listener nutzte Pythons Vorgaben. Unter OpenSSL 3 heisst das: kein TLS
-1.0/1.1, und unter OpenSSL 3.5 (im Abbild) keine Suite mit statischem RSA. Ein
-Relay-Gerät, das STARTTLS versucht — angeboten wird es —, scheiterte am
-Handshake und fiel in der Regel nicht auf Klartext zurück. Dass STARTTLS für
-Relay-Geräte keine Pflicht ist (test_relay_tls.py), half ihm damit nicht.
-Gemessen am SMTP-Relay, das denselben Unterbau hat.
+Pythons Vorgaben heissen unter OpenSSL 3: kein TLS 1.0/1.1, und unter
+OpenSSL 3.5 (im Abbild) keine Suite mit statischem RSA. Ein Relay-Gerät, das
+STARTTLS versucht — angeboten wird es —, scheiterte damit am Handshake und
+fällt in der Regel nicht auf Klartext zurück. Dass STARTTLS für Relay-Geräte
+keine Pflicht ist (test_relay_tls.py), hilft ihm dann nicht.
 
 Echte Handshakes gegen baue_listener_kontext(). Die Gegenrichtung gehört dazu:
 Exchange und moderne Clients bekommen weiter TLS 1.3 bzw. Forward Secrecy, und

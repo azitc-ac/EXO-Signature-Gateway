@@ -1,14 +1,8 @@
 """Kein Test darf an einem Stichtag umkippen.
 
-ANLASS (23.08.2026)
--------------------
-`tests/test_crl_widerruf.py` hatte `JETZT = datetime(2026, 8, 16, 12, 0)` fest
-verdrahtet. Die dort gebaute Sperrliste gilt sieben Tage — also bis zum 23.08.
-um 12:00. Ab diesem Moment schlugen zwei Tests fehl, ohne dass jemand etwas
-geändert hatte: „CRL ist bereits überfällig — nicht verwendet".
-
-Zwei weitere Dateien trugen dieselbe Konstante mit Zertifikaten über 200 bzw.
-365 Tage. Die wären im März und August 2027 gefolgt.
+Ein fest verdrahtetes `JETZT = datetime(…)` kippt, sobald die selbstgebaute
+Gültigkeit (Sperrliste, Zertifikat) abläuft — ohne dass jemand etwas geändert
+hat.
 
 Ein festes Datum sieht wie Reproduzierbarkeit aus, ist hier aber das Gegenteil:
 Der Test besteht nur so lange, wie die selbstgebauten Gültigkeiten zufällig noch

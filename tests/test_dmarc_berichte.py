@@ -388,7 +388,7 @@ def test_gruppe_mit_eingrenzung_liest_ueber_die_lese_app(umgebung, monkeypatch):
     assert gruppe and all(t.endswith("lese-tok") for t in gruppe)
 
 
-# ── Review 21.11.2026: Robustheit des Abrufs ────────────────────────────────
+# ── Robustheit des Abrufs ───────────────────────────────────────────────────
 
 @pytest.mark.parametrize("kaputt", [
     b"\x1f\x8b\x08\x00" + b"\x00" * 6 + b"kaputtes deflate",     # gzip: zlib.error

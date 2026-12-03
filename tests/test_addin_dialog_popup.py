@@ -1,8 +1,7 @@
 """Office-Dialog: Kein Aufruf darf den Popup-Hinweis von Office abschalten.
 
-ANLASS (11.10.2026): Mit ``promptBeforeOpen: false`` öffnete Outlook im Web
-(Edge, Standard-Popup-Blocker) das Anmeldefenster des Add-ins nicht. Office
-meldete „Browser restrictions prevented us from creating the dialog box“. Der
+Mit ``promptBeforeOpen: false`` öffnet Outlook im Web (Edge,
+Standard-Popup-Blocker) das Anmeldefenster des Add-ins nicht. Office meldet „Browser restrictions prevented us from creating the dialog box“. Der
 Klick im Add-in-iframe gilt für den Host nicht als Benutzeraktion. Mit dem
 Standard (true) zeigt Office einen eigenen „Zulassen“-Hinweis, dessen Klick das
 Popup erlaubt. Primärquelle: learn.microsoft.com/office/dev/add-ins/develop/

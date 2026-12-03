@@ -1,9 +1,9 @@
 """Nach einer Änderung der Anbindung an Exchange lokal (EWS_ONPREM_*) werden
 die Hybrid-Nutzer im Hintergrund neu geprüft (v1.12.72).
 
-Anlass: Nach dem Einrichten der Anbindung zeigte der Status weiter
-„Abwesenheit: entfällt“ und „Postfach lesen (EWS): entfällt“ — der Stand von
-vor der Einrichtung, bis zum nächsten Prüflauf.
+Ohne Nachlauf zeigt der Status nach dem Einrichten weiter „Abwesenheit:
+entfällt“ und „Postfach lesen (EWS): entfällt“ — den Stand von vor der
+Einrichtung, bis zum nächsten Prüflauf.
 
 Schlägt fehl, wenn
   * der Speicherweg den Nachlauf nicht mehr anstößt (oder bei jeder anderen

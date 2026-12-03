@@ -1,23 +1,15 @@
 """Jede benutzte CSS-Klasse muss es geben — und das Werkzeug meldet nicht zu viel.
 
-ANLASS (2026-08-25)
--------------------
-`class="data-table"` auf den Tabellen der Relay-Seite. Die Klasse gab es nie;
-Rahmen, Zeilentrenner und Dunkelmodus-Abdeckung fehlten deshalb. Der Nutzer
-musste es melden — nicht zum ersten Mal (`wizard-step-header` war derselbe
-Fall).
+Eine Klasse, die es nicht gibt (etwa `class="data-table"` statt
+`config-table`), fällt nicht auf: Rahmen, Zeilentrenner und Dunkelmodus-Abdeckung
+fehlen einfach.
 
-Der Nutzer: „können wir das in Zukunft irgendwie verhindern? ich weiß nicht,
-wie oft wir diesen Fall schon hatten. das nervt kolossal!"
+⚠️ Der zweite Test ist der wichtigere — wie beim Begriffsprüfer. Viele Fundstellen
+sind zu Recht da: eigenständige Seiten mit `<style>`-Block in der Vorlage,
+Bruchstücke aus JavaScript-Stringverkettung (`class="' + (aktiv ? 'an' : 'aus') + '"`)
+und reine Zugriffsanker für JavaScript.
 
-⚠️ Der zweite Test ist der wichtigere — dieselbe Lehre wie beim Begriffsprüfer.
-Der erste Lauf meldete **128** Stellen, über hundert davon zu Recht bestehend:
-eigenständige Seiten mit `<style>`-Block in der Vorlage, und Bruchstücke aus
-JavaScript-Stringverkettung (`class="' + (aktiv ? 'an' : 'aus') + '"`). Nach
-zwei Verfeinerungen blieben 39, davon 31 reine Zugriffsanker für JavaScript.
-Übrig blieben acht — und darunter vier echte Fehler.
-
-Ein Werkzeug, das 127 richtige Stellen anmahnt, um eine falsche zu finden, wird
+Ein Werkzeug, das viele richtige Stellen anmahnt, um eine falsche zu finden, wird
 weggedrückt. Dann hört man es auch nicht mehr, wenn es recht hat.
 """
 import subprocess
@@ -39,7 +31,7 @@ def test_bestand_ist_sauber():
 
 
 def test_erfundene_klasse_wird_gefunden():
-    """Die Gegenprobe: Der Fall, der den Anlass gab, muss auffallen."""
+    """Die Gegenprobe: Eine erfundene Klasse muss auffallen."""
     definiert = c.definierte_klassen(WURZEL)
     assert "data-table" not in definiert, (
         "Wenn es die Klasse inzwischen gibt, prüft dieser Test nichts mehr.")
@@ -85,11 +77,11 @@ def test_zugriffsanker_werden_verschont():
 
 
 def test_elementname_vor_dem_punkt_gilt_als_zugriff():
-    """⚠️ Diese eine Zeile hat mich einen Fehler gekostet.
+    """⚠️ Ein Elementname vor dem Punkt ist ebenfalls ein Zugriff.
 
-    Der erste Entwurf verlangte, dass der Selektor mit dem Punkt beginnt.
-    `closest('details.lifecycle-section')` galt damit als kein Zugriff — ich
-    habe die Klasse daraufhin entfernt und einen Aufklapper zerstört.
+    Verlangte die Erkennung, dass der Selektor mit dem Punkt beginnt, gälte
+    `closest('details.lifecycle-section')` als kein Zugriff — wer der Meldung
+    folgt und die Klasse entfernt, zerstört einen Aufklapper.
 
     Eine Erkennung, die hier zu eng greift, ist gefährlicher als eine, die zu
     weit greift: Sie meldet nicht nur zu viel, sie verleitet zum Löschen.
@@ -118,9 +110,9 @@ def test_backticks_gelten_als_zugriff():
 
         document.querySelector(`.lc-backend[data-email="${CSS.escape(e)}"]`)
 
-    Die erste Fassung des Anker-Musters kannte nur ' und " — und hielt neun
-    Klassen für erfunden, die sehr wohl benutzt werden. Ein Werkzeug, das neun
-    richtige Stellen anmahnt, um keine falsche zu finden, wird weggedrückt.
+    Ein Anker-Muster, das nur ' und " kennt, hält benutzte Klassen für
+    erfunden. Ein Werkzeug, das richtige Stellen anmahnt, um keine falsche zu
+    finden, wird weggedrückt.
     """
     assert c._ist_anker("lc-backend",
                         'document.querySelector(`.lc-backend[data-email="${x}"]`)')

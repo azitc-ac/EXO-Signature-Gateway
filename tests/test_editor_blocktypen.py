@@ -1,13 +1,12 @@
 """Kennt der Editor jeden Blocktyp, den der Renderer kann?
 
-Anlass: Beim Einbau des Etiketts (v1.7.122) blieb `badge` in UNTER_TYPEN
-liegen. Folge wäre gewesen: Das Etikett lässt sich auf oberster Ebene anlegen,
-aber nicht in einem Kasten — ausgerechnet die Kombination „eingerahmtes
-Hinweisband", für die der Baustein gebaut wurde.
+Fehlt ein Typ in einer der Listen (etwa `badge` in UNTER_TYPEN), lässt er sich
+auf oberster Ebene anlegen, aber nicht in einem Kasten — etwa das „eingerahmte
+Hinweisband", für das das Etikett gedacht ist.
 
-Das ist die wiederkehrende Klasse: ein neuer Typ wird an der Stelle eingetragen,
-die man gerade ansieht, und die drei anderen Listen bleiben zurück. Kein Test
-schlug an, weil syntaktisch alles stimmte.
+Typische Fehlerklasse: ein neuer Typ wird in einer Liste eingetragen, die
+anderen bleiben zurück. Syntaktisch stimmt dann alles, kein anderer Test
+schlägt an.
 
 Geprüft wird die Vorlage als TEXT. Ein Browser ist dafür nicht nötig — die
 Listen sind Literale, und genau ihr Inhalt ist die Invariante.

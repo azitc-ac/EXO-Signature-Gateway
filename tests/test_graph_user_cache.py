@@ -1,6 +1,6 @@
 """get_user cacht NUR das Graph-Profil, nicht die settings-abhängigen Felder.
 
-Grund (2026-10-03): Der OOO-Poll ruft get_user je Postfach je Durchlauf. Ungecacht
+Grund: Der OOO-Poll ruft get_user je Postfach je Durchlauf. Ungecacht
 ist das je Postfach ein Graph-Call alle 10 min — skaliert nicht auf Tausende. Der
 TTL-Cache halbiert die Poll-Last. ⚠️ Er darf aber NUR die Graph-Daten cachen: Admin-
 Änderungen an Overrides/Gruppen-/Custom-Variablen müssen sofort greifen, nicht erst

@@ -1,17 +1,12 @@
 """Jede Seite der Oberfläche auf Telefonbreite — gemessen, nicht fotografiert.
 
-ANLASS (2026-11-15)
--------------------
-In der Liste der Bypass-Wächter standen drei Knöpfe per `nowrap` neben dem
-Text; auf dem Telefon blieben dem Namen wenige Zeichen, er stand Wort für Wort
-untereinander. Kein Test hat es gefunden:
+Typischer Fehler: Knöpfe per `nowrap` neben einem Text lassen dem Text auf
+dem Telefon nur wenige Zeichen, er steht Wort für Wort untereinander. Zwei
+Dinge machen ihn unsichtbar:
 
-* `tools/mobilecheck.py` (seit 27.07.) fotografierte alle Seiten — und
-  beurteilte nichts. Es lief nirgends automatisch; wer die Bilder nicht ansah,
-  hatte nichts geprüft. Ein Netz, das nichts hält.
-* Die Liste entsteht per JavaScript aus einer API. In der Testumgebung gibt es
-  keinen Wächter, also stand dort „— noch keiner —“. Eine leere Liste kann
-  nicht umbrechen.
+* Bildschirmfotos ohne Urteil prüfen nichts.
+* Listen, die per JavaScript aus einer API entstehen, sind in der
+  Testumgebung leer („— noch keiner —“). Eine leere Liste kann nicht umbrechen.
 
 Deshalb hier: Seitenliste aus der Routen-Momentaufnahme (eine neue Seite wird
 automatisch mitgeprüft), Listen mit Beispieldaten gefüllt, und zwei Messungen
@@ -36,9 +31,9 @@ import pytest
 from test_ui_browser import _infrastruktur_fehlt, browser, server  # noqa: F401
 
 GRENZE_PX = 120
-# Ab so vielen Zeilen gilt ein schmaler Textblock als gequetscht. Kalibriert
-# 15.11.2026: Kurzbeschriftungen in engen Spalten (1–2 Zeilen) sind kein Befund,
-# der Wächtername (Wort für Wort untereinander) brach auf 8+ Zeilen.
+# Ab so vielen Zeilen gilt ein schmaler Textblock als gequetscht.
+# Kurzbeschriftungen in engen Spalten (1–2 Zeilen) sind kein Befund, ein Name
+# Wort für Wort untereinander bricht auf 8+ Zeilen.
 ZEILEN_MIN = 3
 BREITEN = (393, 320)
 
@@ -236,7 +231,7 @@ def test_seitenliste_ist_vollstaendig(html_seiten):
 
 
 def test_beispieldaten_kommen_an(browser, server, sitzung):  # noqa: F811
-    """Ohne gefüllte Listen misst der Test leere Platzhalter — wie bis v1.12.18."""
+    """Ohne gefüllte Listen misst der Test nur leere Platzhalter."""
     import sso
     ctx = browser.new_context(viewport={"width": 393, "height": 850})
     try:

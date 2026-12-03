@@ -41,7 +41,7 @@ def test_smime_key_ok_wenn_im_vault(monkeypatch):
 
 def test_smime_key_ohne_vault_kein_ok(monkeypatch):
     """„kv“ heisst nur: Zertifikat da, lokal kein Schlüssel. Ohne Key Vault liegt
-    er nirgends — bis v1.12.42 stand trotzdem „ok / Key Vault“."""
+    er nirgends — „ok / Key Vault“ wäre dann falsch."""
     import smime_store
     monkeypatch.setattr(smime_store, "get_signing_paths", lambda *a, **k: None)
     monkeypatch.setattr(smime_store, "default_key_location", lambda e: "kv")

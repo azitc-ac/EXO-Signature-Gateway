@@ -1,10 +1,9 @@
 """`_optional` behandelt „gesetzt aber leer" wie „nicht gesetzt" — sonst Lockout.
 
-ANLASS: docker-compose setzt die WebUI-Kennung als `${VAR:-}`. Die Variable ist
+docker-compose setzt die WebUI-Kennung als `${VAR:-}`. Die Variable ist
 damit GESETZT, aber leer. `os.environ.get(name, default)` liefert dann den leeren
-String statt des Defaults — auf einem frischen Gateway hätte das den
-dokumentierten Standardzugang ausgesperrt und nur ein leeres Kennwort akzeptiert.
-Der Test schlägt fehl, wenn man `_optional` auf die alte Fassung zurückbaut.
+String statt des Defaults — auf einem frischen Gateway sperrte das den
+dokumentierten Standardzugang aus und akzeptierte nur ein leeres Kennwort.
 
 Hinweis: Die Werte unten sind Test-Dummies, keine echten Geheimnisse. Sie stehen
 bewusst NICHT als Literal direkt neben dem Schlüssel `WEBUI_PASSWORD`, damit

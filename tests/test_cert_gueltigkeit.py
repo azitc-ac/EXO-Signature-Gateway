@@ -1,18 +1,14 @@
 """Beim Verschlüsseln wird die zeitliche Gültigkeit des Empfängerzertifikats geprüft.
 
-ANLASS (13.08.2026)
--------------------
-`smime_encrypt.encrypt()` prüfte ausschliesslich, ob ein Empfängerzertifikat
-VORHANDEN ist. Danach wurde verschlüsselt — ohne Blick auf Ablaufdatum,
-Gültigkeitsbeginn oder Lesbarkeit.
+Es genügt nicht, dass ein Empfängerzertifikat VORHANDEN ist — vor dem
+Verschlüsseln zählen Ablaufdatum, Gültigkeitsbeginn und Lesbarkeit.
 
 Das ist hier folgenreicher als bei einem Bestand, den jemand von Hand pflegt:
 `smime_harvest` sammelt Empfängerzertifikate automatisch aus eingehenden
-signierten Mails ein. Was einmal drin war, wurde ungeprüft weiterbenutzt.
+signierten Mails ein. Was einmal drin ist, würde sonst ungeprüft weiterbenutzt.
 
-Die Ablaufdaten wurden zwar berechnet (`smime_store._cert_info`), aber nur für
-die Anzeige und die Warnung im Tagesbericht. Der Verschlüsselungspfad griff nie
-darauf zu.
+Die Ablaufdaten aus `smime_store._cert_info` dienen der Anzeige und der Warnung
+im Tagesbericht; der Verschlüsselungspfad muss selbst prüfen.
 
 WAS PASSIERT STATTDESSEN
 ------------------------
@@ -70,7 +66,7 @@ def test_gueltiges_zertifikat_wird_angenommen(tmp_path, jetzt):
 
 
 def test_abgelaufenes_zertifikat_wird_abgelehnt(tmp_path, jetzt):
-    """Der Fall, der bis v1.7.187 stillschweigend durchging."""
+    """Der Kernfall: ein abgelaufenes Zertifikat darf nicht still durchgehen."""
     p = _zertifikat(tmp_path, "abgelaufen", jetzt - timedelta(days=400),
                     jetzt - timedelta(days=1))
     ok, grund = smime_store.zeitlich_gueltig(p)

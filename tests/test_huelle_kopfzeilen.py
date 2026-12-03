@@ -1,8 +1,7 @@
 """S/MIME-Hüllen tragen dieselben Kopfzeilen — auch Sender und Thread-Topic.
 
-Gemessen 12.11.2026 im DEV-Tenant: Bei „Senden im Auftrag von“ kam die
-signierte Mail ohne Sender-Kopf an; der Empfänger sah nur das geteilte
-Postfach, nicht die Person. Geprüft mit ECHTER openssl-Signatur.
+Bei „Senden im Auftrag von“ muss die signierte Mail den Sender-Kopf tragen;
+sonst sieht der Empfänger nur das geteilte Postfach, nicht die Person. Geprüft mit ECHTER openssl-Signatur.
 """
 import email
 import subprocess

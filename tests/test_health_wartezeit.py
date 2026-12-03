@@ -179,7 +179,7 @@ def test_beide_schreibwege_der_regelprobe_wenden_die_wartezeit_an():
 # ── Kein fester Zeitrahmen: Zustand + Obergrenze 24 h (v1.13.12) ────────────
 @pytest.mark.parametrize("stunden", [0, 2, 4, 8, 23.9])
 def test_wartet_solange_der_zustand_passt(stunden):
-    """3 h reichten auf der VM nicht (gemessen 28.11.: über 3½ h) — es gibt keine feste Frist."""
+    """Die Wartezeit kann über 3 h liegen — es gibt keine feste Frist."""
     c = _checks()
     c["regel_greift"] = health_check._make_result("warn", RAOP)
     c = health_check._wartezeit_anwenden(c, _cfg(aktiviert_seit=_vor(stunden)), None)

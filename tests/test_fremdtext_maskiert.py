@@ -1,21 +1,17 @@
 """Fremdtext aus fremden Systemen darf kein HTML in die Seite bringen.
 
-ANLASS (2026-08-25)
--------------------
-Auf einem Gateway stand die Überschrift der S/MIME-Seite hinter der Navigation,
-und ganz nach oben liess sich nicht scrollen. Ursache war kein Layoutfehler:
-
-In einem gespeicherten ACME-Vorgang lag als Fehlertext die vollständige
-Fehlerseite der Zertifizierungsstelle (HTTP 500, Django-Traceback) — mitsamt
+Beispiel: Ein gespeicherter ACME-Vorgang enthält als Fehlertext die
+vollständige Fehlerseite der Zertifizierungsstelle (HTTP 500, Django-Traceback)
+— mitsamt
 
     <style type="text/css">html * { padding:0; margin:0; }</style>
 
-Dieser Text wurde ungefiltert in `innerHTML` gesetzt. Der Browser übernahm die
-Regel und setzte damit die Abstände der GANZEN Seite auf null: `body` verlor
-seine Polsterung für die feste Navigation, `main` seinen Rand.
+Ungefiltert in `innerHTML` gesetzt, übernimmt der Browser die Regel und setzt
+die Abstände der GANZEN Seite auf null: `body` verliert seine Polsterung für
+die feste Navigation, die Überschrift rutscht hinter die Navigation.
 
-⚠️ Heute war es ein `<style>`. Derselbe Weg trägt auch ein `<script>` — und der
-Text stammt von einem fremden System, dessen Antwort niemand hier kontrolliert.
+⚠️ Derselbe Weg trägt auch ein `<script>` — und der Text stammt von einem
+fremden System, dessen Antwort niemand hier kontrolliert.
 
 Die Prüfung sucht die CODE-FORM, nicht diese eine Stelle: eine Einsetzung mit
 Fremdtext in einem Template-Literal, das HTML baut.
@@ -45,8 +41,7 @@ _EINSETZUNG = re.compile(r"\$\{\s*(" + FREMDFELDER + r")\b[^}]*\}")
 #     const detail  = errFull ? ': ' + errFull  ← weitergereicht
 #     el.innerHTML  = `…${detail}…`             ← hier erst ins Dokument
 #
-# Ein Muster, das nur `${d.error}` sucht, hätte genau diesen Fehler übersehen —
-# die erste Fassung dieser Prüfung tat das, und die Gegenprobe blieb grün.
+# Ein Muster, das nur `${d.error}` sucht, übersieht genau diesen Fall.
 # Deshalb werden Variablen mitverfolgt, die aus einem Fremdfeld befüllt werden.
 _ZUWEISUNG = re.compile(
     r"(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=[^;\n]*(?:" + FREMDFELDER + r")")

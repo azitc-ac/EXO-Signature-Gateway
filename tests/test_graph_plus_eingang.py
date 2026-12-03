@@ -1,8 +1,8 @@
 """Graph++: Eingang per Graph statt IMAP APPEND (GRAPH_PLUS_EINGANG).
 
-Gemessen 15.11.2026 (DEV-Tenant): Die Graph-Anlage mit PR_MESSAGE_FLAGS beim
-Anlegen trägt HTML mit Inline-Bild, große Anhänge, Nur-Text und — mit den
-Herkunftsfeldern aus v1.12.32 — das Threading. Eine noch signierte oder
+Die Graph-Anlage mit PR_MESSAGE_FLAGS beim Anlegen trägt HTML mit
+Inline-Bild, große Anhänge, Nur-Text und — mit den Herkunftsfeldern — das
+Threading. Eine noch signierte oder
 verschlüsselte Hülle kann sie NICHT abbilden; solche Post bleibt bei IMAP.
 Die Vorgabe „imap" lässt alles beim Alten.
 """

@@ -1,8 +1,7 @@
 """Aktivierungszeitpunkt je Postfach und die Marke „wirkt in bis zu 3 h“.
 
 Die Transportregel (FromMemberOf) erfasst ein neues Mitglied der
-Verteilerliste erst nach bis zu ~3 Stunden (gemessen 17.11.2026, zwei
-Tenants), obwohl die Mitgliedsliste schon nach Minuten stimmt. Damit ein frisch
+Verteilerliste erst nach bis zu ~3 Stunden, obwohl die Mitgliedsliste schon nach Minuten stimmt. Damit ein frisch
 aktiviertes Postfach in dieser Zeit nicht „kaputt“ wirkt, merkt sich das
 Speichern den Übergang „nicht aktiv → aktiv“ (`aktiviert_seit`) und die
 Postfachliste zeigt `regel_wartet`.

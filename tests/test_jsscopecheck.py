@@ -1,9 +1,9 @@
 """tools/jsscopecheck.js: Helfer aus base.html gelten nur für Seiten, die
 base.html erweitern — nicht für eigenständige Seiten, die bloß common.js laden.
 
-Anlass (2026-11-15): notfall.html rief escJsAttr (base.html) und lud nur
-common.js. Die Prüfung hatte beide Quellen in einem Topf und meldete nichts;
-im Browser warf die Einrichten-Seite „escJsAttr is not defined“.
+Eine Seite, die escJsAttr (base.html) ruft, aber nur common.js lädt, wirft
+im Browser „escJsAttr is not defined“. Die Prüfung darf beide Quellen deshalb
+nicht in einen Topf werfen.
 """
 from __future__ import annotations
 

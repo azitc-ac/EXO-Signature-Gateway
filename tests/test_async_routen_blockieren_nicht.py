@@ -2,8 +2,8 @@
 Unterprozess) startet, direkt auf — sonst steht die ganze Oberfläche (auch
 Add-in und Self-Service) für die Dauer der Exchange-Sitzung still.
 
-Anlass 20.11.2026: /api/abnahme rief abnahme.bericht() direkt (41 s auf dem
-Raspi), ebenso drei Einrichtungsschritte in setup.py. Erlaubt ist der Aufruf
+Ein Abnahmelauf (abnahme.bericht()) dauert leicht eine halbe Minute und länger,
+ebenso manche Einrichtungsschritte in setup.py. Erlaubt ist der Aufruf
 über asyncio.to_thread / run_in_executor (dort steht die Funktion als Wert oder
 in einem lambda, nicht als Aufruf)."""
 import ast

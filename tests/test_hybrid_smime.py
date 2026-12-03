@@ -604,9 +604,9 @@ def test_ndr_hybrid_ohne_graph_versuch(lage, monkeypatch, absender, graph_versuc
 
 @pytest.mark.parametrize("override", [None, "Verschlüsselung fehlgeschlagen.\n"])
 def test_ndr_umlaut_betreff_wird_serialisiert(lage, monkeypatch, override):
-    """Beide NDR-Betreffs enthalten „ü“. Bis v1.12.61 brach die Serialisierung
-    mit UnicodeEncodeError ab (SMTP-Policy, compat32-Nachricht) — die Meldung
-    ging für JEDES Postfach nie hinaus."""
+    """Beide NDR-Betreffs enthalten „ü“. Die Serialisierung darf
+    nicht mit UnicodeEncodeError abbrechen (SMTP-Policy, compat32-Nachricht) —
+    sonst ginge die Meldung für JEDES Postfach nie hinaus."""
     import email as _email
     import email.policy
     import graph_reinject

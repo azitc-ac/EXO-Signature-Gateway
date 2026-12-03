@@ -1,11 +1,10 @@
 """Ziel nach der Anmeldung: nur Pfade auf diesem Server, und es geht nicht verloren.
 
-ANLASS (2026-10-11, Outlook-Testlauf): /self → Anmeldeseite → „Mit Microsoft
-anmelden" landete auf "/" statt auf /self. Der Knopf holte die Login-URL über
-/api/auth/sso-url, das kein `next` kannte. Beim Nachverfolgen fiel auf, dass
-`next` auch ungeprüft benutzt wurde: login.html setzte es aus der Adresszeile
-direkt in `location.href`, der Code-Flow-Rückruf leitete es ungeprüft weiter,
-der id_token-Rückruf prüfte nur `startswith("/")` (lässt `//fremd` durch).
+/self → Anmeldeseite → „Mit Microsoft anmelden" muss wieder auf /self landen,
+nicht auf "/": /api/auth/sso-url muss `next` weitertragen. Und `next` darf an
+keiner Stelle ungeprüft benutzt werden — weder aus der Adresszeile direkt in
+`location.href` (login.html) noch im Code-Flow- oder id_token-Rückruf. Ein
+bloßes `startswith("/")` genügt nicht, es lässt `//fremd` durch.
 """
 import re
 import sys

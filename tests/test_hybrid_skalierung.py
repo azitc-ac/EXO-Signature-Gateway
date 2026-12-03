@@ -2,8 +2,8 @@
 
 Was hier gesichert wird — jeder Test schlägt fehl, wenn der Engpass zurückkehrt:
 
-* Postfachliste: EIN Adressindex je Anfrage statt einer je Zeile (n²; gemessen
-  700 Postfächer 3,7 s → 0,3 s auf dem Raspi). `build_key_index` und
+* Postfachliste: EIN Adressindex je Anfrage statt einer je Zeile (sonst n²
+  bei Hunderten Postfächern). `build_key_index` und
   `standards_alle` liefern exakt, was die Einzelfunktionen liefern.
 * EXO-Abruf: Zeitgrenze mit Hybrid-Nutzern 600 s; nach einem Fehlschlag kein
   erneuter Abruf bei jedem Aufruf (alter Stand bleibt, Pause FEHL_PAUSE_S).
@@ -435,7 +435,7 @@ def _ps_funktionen(text: str):
     """(Name, Parameternamen, Rumpf) je PowerShell-Funktion mit param()-Block.
     Klammern gezählt, nicht per Regex: `[Parameter(Mandatory)]` enthält selbst
     eine schliessende Klammer — ein nicht-gieriger Regex endete dort und sah
-    keinen einzigen Parameter (Gegenprobe 18.11.2026). Auch die Kurzform
+    keinen einzigen Parameter. Auch die Kurzform
     `function Name([string]$a) {…}`."""
     for m in re.finditer(r"function\s+([\w-]+)\s*(\([^)]*\))?\s*\{", text):
         auf = m.end() - 1

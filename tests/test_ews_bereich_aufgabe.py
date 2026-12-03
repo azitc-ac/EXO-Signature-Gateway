@@ -1,7 +1,7 @@
 """Verweigert Exchange lokal dem EWS-Dienstkonto Postfächer, entsteht eine Aufgabe.
 
-Bis v1.12.84 stand ErrorImpersonateUserDenied nur in der Prüfung des einzelnen
-Postfachs. Das Gateway kann den Management Scope nicht selbst erweitern; die
+ErrorImpersonateUserDenied gehört nicht nur in die Prüfung des einzelnen
+Postfachs, sondern in eine Aufgabe. Das Gateway kann den Management Scope nicht selbst erweitern; die
 Aufgabe nennt den Weg und die betroffenen Postfächer.
 """
 import asyncio

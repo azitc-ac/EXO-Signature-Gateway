@@ -1,12 +1,12 @@
 """Verfassen-Add-in bei Antworten und Weiterleitungen.
 
-Bis v1.9.177 fügte das Add-in nur bei NEUEN Mails ein; Antworten blieben im
-Entwurf leer, und das Gateway setzte die Signatur erst beim Versand — der
-Nutzer sah beim Schreiben nicht, was hinausgeht. Office.js löst
+Fügte das Add-in nur bei NEUEN Mails ein, blieben Antworten im Entwurf leer
+und das Gateway setzte die Signatur erst beim Versand — der Nutzer sähe beim
+Schreiben nicht, was hinausgeht. Office.js löst
 OnNewMessageCompose auch bei Antwort/Weiterleitung aus (auch auf iOS/Android),
 kennt dort aber nur die `conversationId`, nicht References/In-Reply-To.
 
-Jetzt:
+Deshalb:
 - Das Add-in schickt die `conversationId`; das Gateway holt deren Kennungen
   per Graph und wendet DIESELBE Regel an wie beim Versand
   (`policies.antwort_vorlage`): signierte Mail des Absenders in der
@@ -77,7 +77,7 @@ def test_erste_antwort_bekommt_die_volle_signatur(antwort):
 
 
 def test_verweis_auf_signierte_mail_allein_reicht_nicht(antwort):
-    # Echo-Dienst 17.10.2026: verweist auf die signierte Mail, zitiert sie nicht.
+    # Echo-Dienst: verweist auf die signierte Mail, zitiert sie nicht.
     antwort["bekannt"] = {"<b@x>"}
     assert _abruf(KONV) == {"html": addin.markiert("<p>SIG Voll</p>"), "kette": False, "art": "standard", "vorlage": "Voll"}
 
@@ -131,7 +131,7 @@ def test_gateway_und_addin_teilen_eine_regel():
 @pytest.mark.parametrize("block, erwartet", [
     # Eigener markierter Block (Adresse des Postfachs darin) → in der Kette.
     ("<p>Erika Mustermann</p><p>erika@zarenko.net</p>", True),
-    # Markierter Block eines Kollegen — bis v1.12.47 zählte auch der.
+    # Markierter Block eines Kollegen — zählt NICHT als eigene Kette.
     ("<p>Max Kollege</p><p>max.kollege@zarenko.net</p>", False),
 ])
 def test_signatur_im_text_der_beantworteten_mail_zaehlt_wie_im_gateway(antwort, block, erwartet):
@@ -214,7 +214,7 @@ def _m(mid, von, zeit, entwurf=False):
             "from": {"emailAddress": {"address": von}}}
 
 
-# Die Unterhaltung vom 19.10.2026: Anna → Bernd → eigene Antwort (signiert).
+# Beispielunterhaltung: zwei eingehende Nachrichten, dann die eigene Antwort (signiert).
 VERLAUF = [
     _m("<anna@d>", "anna@kunde.example", "2026-10-19T10:35:00Z"),
     _m("<bernd@d>", "bernd@kunde.example", "2026-10-19T15:50:00Z"),
@@ -274,7 +274,7 @@ def test_antwort_fragt_mit_konversation_und_setzt_signatur(art):
 
 
 def test_ohne_kennung_schickt_betreff_und_empfaenger():
-    """iOS: conversationId im Antwortentwurf leer (VM 19.10.2026)."""
+    """iOS: conversationId im Antwortentwurf leer."""
     p = _handler_lauf(_item("reply", betreff="AW: Angebot & Termin",
                             an=["kunde@extern.de", "b@x.de"]))
     assert p["url"] == ("https://x/api?client=iOS&anlass=start&js=&empfaenger=kunde%40extern.de%2Cb%40x.de&art=reply"
@@ -398,8 +398,8 @@ def test_gateway_ersetzt_falsche_antwortsignatur_durch_die_volle(anlage, zaehler
 
 
 def test_gateway_ersetzt_falsche_volle_durch_die_antwortsignatur(anlage, zaehler):  # noqa: F811
-    """Antwort auf die eigene Mail (VM 20.10.2026, 00:30) als Antwort auf eine
-    fremde geschätzt — volle Signatur ein zweites Mal."""
+    """Antwort auf die eigene Mail, vom Add-in als Antwort auf eine fremde
+    geschätzt — sonst stünde die volle Signatur ein zweites Mal da."""
     anlage["MAILBOX_CONFIG"]["max@firma.de"]["min_template"] = "Kurz"
     anlage["_kette"]["an"] = True
     html = _versand(anlage, _kopf("0", _mail(betreff="AW: Hallo", rumpf="<p>T</p>" + ADDIN_SIG)))
@@ -536,9 +536,9 @@ def test_von_hand_eingefuegter_block_ohne_kopf_zaehlt_nicht(anlage, zaehler):  #
 
 
 def test_kopf_allein_nimmt_dem_gateway_die_signatur_nicht(anlage, zaehler):  # noqa: F811
-    """Bis v1.9.180 galt der Kopf als Kette. Lag das Add-in falsch (ganze
-    Konversation statt beantworteter Mail), fehlte die Signatur auch beim
-    Versand. Der Kopf zählt nur noch — die Kette bestimmt das Gateway."""
+    """Der Kopf gilt nicht als Kette. Läge das Add-in falsch (ganze
+    Konversation statt beantworteter Mail), fehlte sonst die Signatur auch
+    beim Versand. Der Kopf zählt nur — die Kette bestimmt das Gateway."""
     html = _versand(anlage, _mit_kopf(_mail(betreff="AW: Hallo")))
     assert "[Sig]" in html
     assert "stapel_verhindert" not in zaehler
@@ -676,7 +676,7 @@ def _suche(postfach, betreff, an):
 
 
 def test_aeltere_mail_wird_ueber_den_absender_gefunden(monkeypatch):
-    # VM 20.10.2026: Die beantwortete Mail vom 17.10. lag ausserhalb der letzten 100.
+    # Die beantwortete Mail kann ausserhalb der letzten 100 liegen.
     urls = _graph_liste(monkeypatch, [_n("Anderes", "X", "a@b.de")], je_absender={
         "echo25@mail.de": [_n("Header-Echo: (ohne Betreff)", "ALT", "echo25@mail.de",
                               zeit="2026-10-17T19:06:00Z"),
@@ -756,7 +756,7 @@ def _bekam(html):
 
 
 def test_gw_verweis_ohne_zitat_bekommt_die_volle(gw_kette):
-    # Echo-Dienst (VM 17.10.2026): References nennt die signierte Mail, die
+    # Echo-Dienst: References nennt die signierte Mail, die
     # beantwortete Mail selbst ist eine andere und zitiert sie nicht.
     html = _versand(gw_kette, _antwort_mail("<p>Danke</p>", in_reply_to="<echo@x.de>",
                                             references="<signiert@firma.de> <echo@x.de>"))

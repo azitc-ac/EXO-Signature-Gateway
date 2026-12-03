@@ -1,7 +1,7 @@
-"""Bausteine in Kasten / Zwei Spalten hinein und heraus verschieben (v1.11.27).
+"""Bausteine in Kasten / Zwei Spalten hinein und heraus verschieben.
 
-Wunsch aus einem Kundentermin (11.11.2026): Bisher ließ sich ein Baustein nur
-durch Löschen und Neuanlegen in einen Behälter bringen. Geprüft wird die
+Ein Baustein lässt sich ohne Löschen und Neuanlegen in einen Behälter bringen
+und wieder heraus. Geprüft wird die
 Datenlogik selbst — die Funktionen werden aus der Vorlage gezogen und in node
 ausgeführt (die Browser-Tests laufen in der CI nicht).
 """

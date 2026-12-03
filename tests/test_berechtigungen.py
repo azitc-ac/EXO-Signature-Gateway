@@ -97,8 +97,8 @@ def test_nachziehen_meldet_echte_fehler(monkeypatch, caplog):
 
 
 def test_doku_nennt_jede_beantragte_rolle():
-    """Die Tabelle in der Doku (bis v1.10.2 im README, jetzt docs/installation.md) driftete: MailboxSettings.ReadWrite und Calendars.Read
-    fehlten, und dort stand „Mail.ReadWrite.All“ — eine Rolle, die Graph nicht kennt."""
+    """Die Tabelle in docs/installation.md darf nicht driften: Jede beantragte
+    Rolle muss darin stehen, und keine, die Graph nicht kennt (etwa „Mail.ReadWrite.All“)."""
     import re
     from pathlib import Path
     readme = (Path(__file__).resolve().parent.parent / "docs" / "installation.md").read_text(encoding="utf-8")

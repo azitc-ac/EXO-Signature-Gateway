@@ -2,14 +2,14 @@
 
 Nach einer Bestellung schickt die CA eine Mail an das Postfach; erst der Klick
 darin löst die Ausstellung aus. Wer die Anlage betreut, sitzt aber nicht
-zwangsläufig an diesem Postfach — am 18.08.2026 lag die Mail seit einer Stunde
-da, und in der Oberfläche stand nur, dass kein Zertifikat vorhanden sei.
+zwangsläufig an diesem Postfach; ohne diesen Link stünde in der Oberfläche nur,
+dass kein Zertifikat vorhanden sei, während die Mail längst daliegt.
 
 Invarianten:
 
 1. ⚠️ Gefunden wird über die **Referenz der Zertifizierungsstelle**, nicht über
-   „die neueste Mail". Im Postfach lagen zwei Bestellungen kurz hintereinander;
-   „die neueste" wäre in der Hälfte der Fälle die falsche gewesen.
+   „die neueste Mail". Liegen zwei Bestellungen kurz hintereinander im Postfach,
+   wäre „die neueste" in der Hälfte der Fälle die falsche.
 2. Nur Mails der Zertifizierungsstelle zählen — sonst genügte eine
    untergeschobene Mail mit passendem Betreff, um einen fremden Link
    einzuschleusen.
@@ -133,7 +133,7 @@ def test_unlesbare_zeitangabe_filtert_nicht_statt_zu_scheitern():
 
 def test_ohne_einwilligung_wird_das_postfach_nicht_gelesen(monkeypatch):
     """Ohne Einwilligung liest das Gateway im Postfach eines anderen NICHT —
-    auch nicht für die Anzeige. Bis v1.10.34 las die Statusabfrage immer."""
+    auch nicht für die Anzeige."""
     import asyncio
     import httpx
     import einwilligung
@@ -144,8 +144,7 @@ def test_ohne_einwilligung_wird_das_postfach_nicht_gelesen(monkeypatch):
     async def _token():
         pytest.fail("Graph-Token zum Lesen ohne Einwilligung geholt")
     # ⚠️ Schon beim Token anschlagen: Ohne Zugangsdaten bräche die Funktion sonst
-    # vor dem Lesen ab, und der Test bliebe grün, auch wenn die Sperre fehlt
-    # (Gegenprobe am 22.10. genau so ins Leere gelaufen).
+    # vor dem Lesen ab, und der Test bliebe grün, auch wenn die Sperre fehlt.
     monkeypatch.setattr(graph_client, "_acquire_token_async", _token)
     monkeypatch.setattr(httpx, "AsyncClient",
                         lambda **kw: pytest.fail("Postfach ohne Einwilligung gelesen"))

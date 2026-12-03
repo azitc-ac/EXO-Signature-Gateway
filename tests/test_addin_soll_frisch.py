@@ -1,9 +1,9 @@
 """Soll-Fassung der Add-ins ohne Abruf des Manifests (v1.12.42).
 
-Bis v1.12.41 entstand die Fassung nur, wenn jemand das Manifest abrief. Ein
-per Adresse bereitgestelltes Add-in ruft Microsoft selten ab — nach einem
-Update mit geändertem Manifest (hier: neue Ereignisse) blieb der gemerkte
-Stand alt, die Postfachprüfung verglich alt mit alt und meldete „aktuell“.
+Ein per Adresse bereitgestelltes Add-in ruft Microsoft selten ab. Entstünde
+die Soll-Fassung nur beim Abruf des Manifests, bliebe sie nach einem Update mit
+geändertem Manifest (z. B. neue Ereignisse) alt — die Postfachprüfung verglich
+alt mit alt und meldete „aktuell“.
 """
 from __future__ import annotations
 

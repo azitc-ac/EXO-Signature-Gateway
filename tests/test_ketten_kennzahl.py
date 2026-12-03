@@ -3,14 +3,10 @@
 WOFÜR
 -----
 Eine Schutzfunktion, deren Wirken nirgends erscheint, kann beliebig lange
-ausfallen. Die Erkennung „in dieser Kette wurde schon signiert" lief vom
-29.07. bis 10.08.2026 zwölf Tage wirkungslos mit: Empfänger bekamen die
-Signatur doppelt, keiner der damals 500 Tests schlug an, und im Protokoll
-stand es zwar — nur sieht dorthin im Normalbetrieb niemand.
-
-Dieselbe Lehre steht schon einmal im Bestand, bei `lexware_unbekannt`: „Der
-Lexware-Fix lief von Juli bis August 2026 wirkungslos mit, weil ein
-Vorlagenwechsel unbemerkt blieb." Zweimal dasselbe Muster ist kein Einzelfall.
+ausfallen. Fällt die Erkennung „in dieser Kette wurde schon signiert" aus,
+bekommen Empfänger die Signatur doppelt — Tests schlagen dabei nicht
+zwingend an, und ins Protokoll sieht im Normalbetrieb niemand. Dasselbe gilt
+für `lexware_unbekannt`.
 
 DAS BESONDERE HIER
 ------------------
@@ -142,27 +138,22 @@ def test_beide_ausgaenge_tragen_dasselbe_log_merkmal():
 
     Der Zweig teilt sich: Ist eine Antwort-Signatur hinterlegt, wird sie
     gesetzt; sonst bleibt die Signatur ganz aus. Wer eine hinterlegt hat, sieht
-    die eine Logzeile nie — wer keine hat, die andere nicht.
-
-    Aufgefallen ist das erst, als der Betreiber nachfragte, ob die Kennzahl
-    auch bei gesetzter Minimalsignatur steigt: Bei ihm IST eine hinterlegt, und
-    die Zeile, nach der er hätte suchen sollen, wäre nie erschienen. Er hätte
-    einen funktionierenden Fix für tot gehalten.
+    die eine Logzeile nie — wer keine hat, die andere nicht. Ohne gemeinsames
+    Merkmal hielte man einen funktionierenden Fix für tot.
 
     Ein gemeinsames Merkmal macht `grep "SIG-KETTE"` zur vollständigen Probe.
     """
     quelle = (Path(__file__).resolve().parent.parent / "app" / "handler.py").read_text()
     zweig = quelle.index('elif not suppress_html_sig and _entscheid["art"] == "antwort":')
-    # Bis zum Ende des Zweigs, nicht auf gut Glück ein paar Zeichen weit: Die
-    # zweite Logzeile liegt 1.861 Zeichen hinter dem `elif`, ein Fenster von
-    # 1.800 schnitt sie ab — der Test war dadurch rot, ohne dass etwas kaputt
-    # war. Die nächste Anweisung auf gleicher Ebene begrenzt sauber.
+    # Bis zum Ende des Zweigs, nicht auf gut Glück ein paar Zeichen weit: Ein
+    # festes Fenster schneidet die zweite Logzeile leicht ab. Die nächste
+    # Anweisung auf gleicher Ebene begrenzt sauber.
     ende = quelle.index("if not suppress_html_sig and not _force_sig:", zweig)
     block = quelle[zweig:ende]
     # ⚠️ Auf `log.info("SIG-KETTE:` prüfen, nicht auf `SIG-KETTE:` allein — das
-    # Merkmal kommt im erklärenden Kommentar daneben ebenfalls vor. Die erste
-    # Fassung zählte ihn mit und blieb deshalb grün, als das Merkmal aus einem
-    # der beiden Zweige entfernt wurde: zwei Treffer, aber nur eine Logzeile.
+    # Merkmal kommt im erklärenden Kommentar daneben ebenfalls vor. Zählte er
+    # mit, bliebe der Test grün, wenn das Merkmal aus einem der beiden Zweige
+    # entfernt würde: zwei Treffer, aber nur eine Logzeile.
     assert block.count('log.info("SIG-KETTE:') == 2, (
         "Beide Ausgänge des Ketten-Zweigs müssen dasselbe Log-Merkmal tragen — "
         "sonst ist die Wirkung nur bei einer der beiden Konfigurationen "
@@ -172,15 +163,14 @@ def test_beide_ausgaenge_tragen_dasselbe_log_merkmal():
 def test_zaehler_haengt_an_der_wirkung_nicht_am_befund():
     """⚠️ Gezählt wird, wo GEHANDELT wird — nicht, wo erkannt wird.
 
-    Die erste Fassung zählte direkt nach `_in_kette = …`, also vor der
-    Entscheidung. Damit hätte die Zahl auch Fälle mitgenommen, in denen der
+    Direkt nach `_in_kette = …`, also vor der Entscheidung, gezählt, nähme die
+    Zahl auch Fälle mit, in denen der
     doppelte Block aus einem ANDEREN Grund ausblieb: `#nosig` im Betreff oder
     eine Signatur des Add-ins im Verfassenbereich — beides greift vorher und
-    lässt den `elif`-Zweig gar nicht laufen. Die Kennzahl hätte sich eine
-    Wirkung zugeschrieben, die woanders herkam.
+    lässt den `elif`-Zweig gar nicht laufen. Die Kennzahl schriebe sich eine
+    Wirkung zu, die woanders herkam.
 
-    Aufgefallen ist das nicht beim Bauen, sondern durch die Frage »was wird
-    da eigentlich konkret gezählt?«. Eine Kennzahl, deren Name die Wirkung
+    Eine Kennzahl, deren Name die Wirkung
     verspricht, muss die Wirkung messen — sonst ist sie schlimmer als keine,
     weil man sich auf sie verlässt.
     """

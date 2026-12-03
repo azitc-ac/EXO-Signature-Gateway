@@ -1,9 +1,8 @@
-"""Die Abnahme meldet Befunde, keine Dauerfloskeln (09.11.2026).
+"""Die Abnahme meldet Befunde, keine Dauerfloskeln.
 
-„Nicht geprüft: … zeigt erst der Betrieb“ stand an sechs Punkten, dazu drei
-Lücken, die längst geschlossen waren (Secrets in Entra, Schlüsselpasswort im
-Backup). Für den Betreiber las sich das wie eine Mängelliste ohne Aussicht auf
-Besserung — und eine Liste, die immer da ist, liest niemand. `deckt_nicht`
+Ein „Nicht geprüft: … zeigt erst der Betrieb“ an vielen Punkten, dazu längst
+geschlossene Lücken, liest sich für den Betreiber wie eine Mängelliste ohne
+Aussicht auf Besserung — und eine Liste, die immer da ist, liest niemand. `deckt_nicht`
 bleibt für den Einzelfall, in dem eine Prüfung wirklich nicht möglich war.
 """
 import re

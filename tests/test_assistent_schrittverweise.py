@@ -1,11 +1,10 @@
 """Verweise „Schritt N (Titel)“ im Einrichtungsassistenten passen zur Nummer auf
 der Karte.
 
-Anlass (Klicktest 03.12.2026): Karte 6 sagte „Erst Schritt 3 (Entra-Login)
-abschließen“ — Entra-Login ist Schritt 4, seit „Modus & Funktionen“ als
-Schritt 3 dazukam. Fünf solche Verweise waren veraltet, einer nannte
-„Schritt 2.1“, den es nicht gibt. Feste Nummern im Fließtext driften bei jeder
-neuen Karte; dieser Test bindet jede Nummer an den Kartentitel.
+Feste Nummern im Fließtext driften bei jeder neuen Karte: Kommt eine Karte
+dazu, zeigt „Erst Schritt 3 (Entra-Login) abschließen“ auf die falsche Karte,
+oder ein Verweis nennt einen Schritt, den es nicht gibt. Dieser Test bindet
+jede Nummer an den Kartentitel.
 """
 import re
 from pathlib import Path

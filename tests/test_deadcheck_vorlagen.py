@@ -1,10 +1,9 @@
 """deadcheck prüft auch Funktionen in den Vorlagen — je SEITE, nicht über alle Dateien.
 
-Anlass (2026-10-21): 140 Zeilen Diagnose-Funktionen blieben in setup.html liegen,
-als die Diagnose nach debug.html umzog. deadcheck prüfte nur static/*.js; eine
-Textsuche über alle Dateien hätte die Kopie für benutzt gehalten, weil die
-gleichnamigen Funktionen in debug.html leben. Der erste Lauf der geschärften
-Prüfung fand fünf weitere tote Funktionen.
+Zieht Code von einer Seite auf eine andere um (etwa Diagnose-Funktionen von
+setup.html nach debug.html), bleibt leicht eine tote Kopie liegen. Eine
+Textsuche über alle Dateien hielte sie für benutzt, weil die gleichnamigen
+Funktionen auf der anderen Seite leben — deshalb die Prüfung je Seite.
 """
 from __future__ import annotations
 

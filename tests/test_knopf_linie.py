@@ -1,13 +1,6 @@
 """Knöpfe folgen auf allen Seiten einer Linie.
 
-ANLASS (2026-10-11/12): Auf „Einstellungen → Erweitert" standen 40 Knöpfe in
-elf Varianten — kräftig blau neben grau ohne erkennbaren Grund, ein Link im
-selbst gebauten Knopf-Gewand, Grössen von Hand. Auf den übrigen Seiten dasselbe
-in 89 Fällen, darunter ein „Wiederherstellen", der als blauer Knopf
-ausgezeichnet und per Stil rot übermalt war, und zwei Reiterleisten, deren
-aktiver Reiter per JavaScript eingefärbt wurde (Dark-Mode-Regel 2).
-
-Die Linie (abgeleitet aus dem, was die Oberfläche überwiegend schon tat):
+Die Linie:
 
 * **Blau (`primary`)** ist der eine nächste Schritt eines Ablaufs: Anmelden,
   Zustimmen, der Einrichtungsassistent, die Bestätigung in einem Dialog, eine
@@ -110,9 +103,9 @@ def test_kein_link_im_knopf_gewand(seite):
 
 
 def test_reiter_in_dialogen_faerben_per_klasse():
-    """Der aktive Reiter wurde per `style.borderBottom = '…#2563eb'` eingefärbt —
-    der Browser normalisiert das zu rgb(), der Dunkelmodus greift dann nicht."""
-    for name in ("base.html", "_zustimmung.html"):   # Zustimmungs-Dialoge seit 2026-10-21 im Baustein
+    """Den aktiven Reiter per `style.borderBottom = '…#2563eb'` einzufärben geht
+    nicht — der Browser normalisiert das zu rgb(), der Dunkelmodus greift dann nicht."""
+    for name in ("base.html", "_zustimmung.html"):   # Zustimmungs-Dialoge liegen im Baustein
         text = (VORLAGEN / name).read_text(encoding="utf-8")
         assert "style.borderBottom" not in text, name
         assert "btn-toggle" in text, name
@@ -139,7 +132,7 @@ class _AdvBereich(HTMLParser):
 def test_portal_basis_url_steht_unter_erweitert():
     """Leer leitet das Gateway die Adresse selbst ab — eine Angabe für den
     Sonderfall, deshalb hinter „Erweiterte Einstellungen", nicht in der
-    Grundansicht des Portals (2026-10-11)."""
+    Grundansicht des Portals."""
     p = _AdvBereich("portal-base-url")
     p.feed((VORLAGEN / "settings_smime.html").read_text(encoding="utf-8"))
     assert p.ergebnis is not None, "Feld portal-base-url nicht gefunden"

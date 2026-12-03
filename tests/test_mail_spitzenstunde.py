@@ -1,8 +1,8 @@
 """Spitzenstunde und Stundenverlauf in Ortszeit (LOG_TIMEZONE), nicht in UTC.
 
-mail_log.ts ist UTC. Bis v1.12.99 gruppierten peak_hour() und get_mail_hourly()
-nach substr(ts,12,2) — der UTC-Stunde — und nach dem UTC-Kalendertag. Die
-Übersicht zeigte „9–10 Uhr“ für Post, die in Berlin um 10 Uhr lief.
+mail_log.ts ist UTC. Gruppierten peak_hour() und get_mail_hourly() nach
+substr(ts,12,2) — der UTC-Stunde — und nach dem UTC-Kalendertag, zeigte die
+Übersicht „9–10 Uhr“ für Post, die in Berlin um 10 Uhr lief.
 
 Diese Tests MÜSSEN fehlschlagen, wenn:
   - wieder nach UTC-Stunde gruppiert wird,
@@ -82,7 +82,7 @@ def test_graph_zaehler_nutzen_ortszeit():
 
 
 def test_keine_angehaengte_pluralendung_fuer_postfach():
-    """„Postfach“ + 'fächer' ergab „Postfachfächer“ (6 Stellen bis v1.12.99).
+    """„Postfach“ + 'fächer' ergibt „Postfachfächer“.
     Der Plural ist ein eigenes Wort, keine Endung."""
     import re
     wurzel = Path(__file__).resolve().parent.parent / "app"

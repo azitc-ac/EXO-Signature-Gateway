@@ -1,18 +1,10 @@
 """Ein leerer Anbieterkatalog sagt, ob er leer IST oder nur nicht geladen wurde.
 
-ANLASS (24.08.2026)
--------------------
-Im Protokoll der Produktions-VM standen drei fehlgeschlagene Katalogabrufe
-(ein Zertifikatsfehler, zwei Zeitüberschreitungen). Dass ein Fehlschlag den
-letzten bekannten Stand stehen lässt, ist richtig — nach einem Neustart gibt es
-diesen Stand aber nicht, und die Anbindungsseite zeigte ihre Anbieterbox dann
-gar nicht erst an („Box nur zeigen, wenn es etwas zu zeigen gibt"). Der
-Betreiber sah keine Störung, sondern eine Welt ohne Zertifizierungsstellen.
-
-Dieselbe Klasse war hier schon einmal aufgetreten: `ca_backends/registry.py`
-hält fest, dass am 19.08.2026 „die Hälfte der Zertifizierungsstellen fehlte,
-ohne dass etwas kaputt war". Behoben wurde damals der Abbruch — nicht die
-Unsichtbarkeit. Genau das ist CLAUDE.md Regel 8: Wo die Null die Meldung ist,
+Dass ein fehlgeschlagener Katalogabruf (Zertifikatsfehler,
+Zeitüberschreitung) den letzten bekannten Stand stehen lässt, ist richtig —
+nach einem Neustart gibt es diesen Stand aber nicht. Zeigte die Anbindungsseite
+ihre Anbieterbox dann gar nicht erst an, sähe der Betreiber keine Störung,
+sondern eine Welt ohne Zertifizierungsstellen. Wo die Null die Meldung ist,
 muss die Zeile erscheinen.
 """
 import asyncio

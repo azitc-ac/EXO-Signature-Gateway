@@ -1,8 +1,8 @@
 """Gesendete Elemente: Suchverzug darf kein Duplikat stehen lassen.
 
-ANLASS (12.11.2026, VM v1.11.58, Graph++): sendMail-Kopie um :41 angelegt, die
-$filter-Suche um :50 fand nur das Original. Der Einzel-Element-Zweig patchte es
-und meldete „fertig“ — danach standen Original und signierte Kopie nebeneinander.
+Die $filter-Suche kann eine soeben per sendMail angelegte Kopie noch nicht
+finden und liefert nur das Original. Meldet der Einzel-Element-Zweig dann
+„fertig“, stehen danach Original und signierte Kopie nebeneinander.
 
 Erwartet: Ein Element → nachbessern, aber weiter suchen; taucht die Kopie im
 nächsten Durchgang auf, wird das Original gelöscht und die Kopie bleibt.
