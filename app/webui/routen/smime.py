@@ -348,7 +348,6 @@ async def api_smime_cert_details(
     """Return human-readable cert details for the detail modal (no download)."""
     import smime_store
     from cryptography import x509 as _x509
-    from cryptography.hazmat.primitives.asymmetric import rsa, ec
     from cryptography.x509.oid import NameOID, ExtensionOID
     import hashlib
 
@@ -374,13 +373,8 @@ async def api_smime_cert_details(
                 parts.append(attrs[0].value)
         return ", ".join(parts) if parts else name.rfc4514_string()
 
-    pub = cert.public_key()
-    if isinstance(pub, rsa.RSAPublicKey):
-        key_info = f"RSA {pub.key_size} bit"
-    elif isinstance(pub, ec.EllipticCurvePublicKey):
-        key_info = f"EC {pub.curve.name}"
-    else:
-        key_info = type(pub).__name__
+    import smime_schluessel
+    key_info = smime_schluessel.beschreibung(cert.public_key())   # „RSA 3072 Bit“ / „EC P-256“
 
     der = cert.public_bytes(__import__("cryptography").hazmat.primitives.serialization.Encoding.DER)
     # Fingerabdruck zur Anzeige (wie Windows ihn nennt), kein Schutzzweck.

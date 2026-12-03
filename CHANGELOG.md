@@ -5,6 +5,27 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.12 — 2026-12-03 — S/MIME: neue Zertifikate mit RSA 3072
+
+- **Stärkerer Schlüssel.** Zertifikate über den Betreiber-Hub (Certum,
+  SwissSign, Sectigo, DigiCert, SSL.com) und über DigiCert direkt bekommen
+  jetzt einen RSA-Schlüssel mit 3072 statt 2048 Bit. Alle diese
+  Zertifizierungsstellen nehmen RSA 3072 an.
+- **Wählbar** unter *Einstellungen → S/MIME → Zertifikat bestellen →
+  Schlüssel für neue Zertifikate*: RSA 3072 (Vorgabe) oder RSA 2048. EC-Schlüssel
+  sind dort sichtbar, aber gesperrt: Microsoft rät von EC-Zertifikaten für
+  S/MIME ab, weil Windows ECDSA nicht durchgängig unterstützt, und einige
+  Zertifizierungsstellen geben EC nur zum Signieren aus.
+- Über die CASTLE Platform bestellte Zertifikate behalten ihren bisherigen
+  Schlüssel (EC P-256).
+- Die Zertifikatsdetails nennen den Schlüssel einheitlich („RSA 3072 Bit“,
+  „EC P-256“).
+
+**Zu tun:** nichts. Vorhandene Zertifikate bleiben unverändert; der neue
+Schlüssel gilt ab der nächsten Bestellung oder Erneuerung.
+
+---
+
 ## v1.15.11 — 2026-12-03 — Jedes Eingabefeld hat eine Beschriftung
 
 83 von 420 Eingabefeldern der Oberfläche waren nicht mit ihrer Beschriftung
