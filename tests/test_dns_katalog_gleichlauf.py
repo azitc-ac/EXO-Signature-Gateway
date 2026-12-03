@@ -45,20 +45,19 @@ KATALOG = WURZEL / "app" / "dns_provider"
 RELAY_ROH = "https://raw.githubusercontent.com/azitc-ac/exo-smtp-relay/main/app/dns_provider/"
 RELAY_MANIFEST_URL = RELAY_ROH + "KATALOG_VERSION"
 
-# Zuletzt übernommener Relay-Stand (Katalog 1.0.3, Relay e0510b7: Azure DNS
-# erprobt, Anleitung AZURE-DNS.md neu).
-RELAY_STAND = ("1.0.3", {
-    "__init__.py": "c5b0564860a4b7dfa102532b64ecc58325d9196583ee02e57573662260629585",
+# Zuletzt übernommener Stand (Katalog 1.0.6).
+RELAY_STAND = ("1.0.6", {
+    "__init__.py": "f68ca1e852d4758f115c92770eb568244fb40fd2f9b61625060830f7e95c58dc",
     "__main__.py": "c21902fd9c243e0cd565791fc17822ba0a1367b508085fe37914b58120bfc2f9",
-    "azure.py": "eb9942258d4c4b20ba0562f526cbd8f6c15f65deab80e8d09744d0e113220081",
+    "azure.py": "6471710bb8d0a248a3545856fc757e560480bd18b5c8e9416791d9a5d42ab58b",
     "basis.py": "9407d688ae02803039f98704d80b31db490e8e73e705399ef398d2c29cabc4f7",
     "dnsabfrage.py": "e02722c515d92d3cfbd2469a32d3d4f179e126576c49096690e3ee9125812103",
-    "ionos.py": "8ad24da07c2cfbae4c26b2899d05f76c6721b4311fccdb5fa9ed3fd293d20be5",
+    "ionos.py": "02885dacb959d9e64e6e1550b4eb6497f5c8fb79fb76ffe7b2982e9fc3b353f5",
 })
 # Beilagen ohne Eintrag im Manifest (das deckt nur *.py) — SHA-256 der Datei.
 RELAY_BEILAGEN = {
-    "FASSUNGEN": "86352c4efc3f80043fd13e18c70602df22caae016382d53b3dbd5d099dab177b",
-    "LIESMICH.md": "ceb03bd2a4766572702757ab76cc48997650804bd0cac1d8e613ce12b4c15caa",
+    "FASSUNGEN": "cc00167327cbaccf4193266b912298d970cd596574c501bb45bdd83c282b2dbc",
+    "LIESMICH.md": "7afcb1bac1aee4203347ff93c22cd434d94b78047f0ff381d9f9dbd758e30ed1",
     "AZURE-DNS.md": "f5972c68fe5b462278d497fbe7f208f3a98079999a6c684b34c8407460bf7aad",
 }
 
