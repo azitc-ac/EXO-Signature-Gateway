@@ -512,7 +512,7 @@ async function ankerAnwenden() {
         <td style="padding:6px 8px;font-size:12px;font-weight:500">Standardsignatur</td>
         <td class="pol-gilt" style="padding:6px 8px;font-size:12px;color:#555">{{ pol_gilt }}</td>
         <td style="padding:6px 8px">
-          <select id="policy-sig-tpl" style="font-size:12px;width:160px">
+          <select id="policy-sig-tpl" aria-label="Standardsignatur" style="font-size:12px;width:160px">
             <!-- filled by JS -->
           </select>
         </td>
@@ -525,7 +525,7 @@ async function ankerAnwenden() {
         </td>
         <td class="pol-gilt" style="padding:6px 8px;font-size:12px;color:#555">{{ pol_gilt }}</td>
         <td style="padding:6px 8px">
-          <select id="policy-min-tpl" style="font-size:12px;width:160px"></select>
+          <select id="policy-min-tpl" aria-label="Antwort-Signatur" style="font-size:12px;width:160px"></select>
         </td>
       </tr>
       <!-- Interne Signatur -->
@@ -536,7 +536,7 @@ async function ankerAnwenden() {
         </td>
         <td class="pol-gilt" style="padding:6px 8px;font-size:12px;color:#555">{{ pol_gilt }}</td>
         <td style="padding:6px 8px">
-          <select id="policy-intern-tpl" style="font-size:12px;width:160px"></select>
+          <select id="policy-intern-tpl" aria-label="Interne Signatur" style="font-size:12px;width:160px"></select>
         </td>
       </tr>
       <!-- Banner -->
@@ -544,7 +544,7 @@ async function ankerAnwenden() {
         <td style="padding:6px 8px;font-size:12px;font-weight:500">Banner</td>
         <td class="pol-gilt" style="padding:6px 8px;font-size:12px;color:#555">{{ pol_gilt }}</td>
         <td style="padding:6px 8px">
-          <select id="policy-banner-tpl" style="font-size:12px;width:160px"></select>
+          <select id="policy-banner-tpl" aria-label="Banner" style="font-size:12px;width:160px"></select>
         </td>
       </tr>
       <!-- Disclaimer -->
@@ -555,7 +555,7 @@ async function ankerAnwenden() {
         </td>
         <td class="pol-gilt" style="padding:6px 8px;font-size:12px;color:#555">{{ pol_gilt }}</td>
         <td style="padding:6px 8px">
-          <select id="policy-disclaimer-tpl" style="font-size:12px;width:160px"></select>
+          <select id="policy-disclaimer-tpl" aria-label="Disclaimer" style="font-size:12px;width:160px"></select>
         </td>
       </tr>
       <!-- Abwesenheit (OOO) — bei ausgeschalteter Funktion nur VERBORGEN, nicht
@@ -567,7 +567,7 @@ async function ankerAnwenden() {
         </td>
         <td class="pol-gilt" style="padding:6px 8px;font-size:12px;color:#555">{{ pol_gilt }}</td>
         <td style="padding:6px 8px">
-          <select id="policy-oof-tpl" style="font-size:12px;width:160px"></select>
+          <select id="policy-oof-tpl" aria-label="Abwesenheitsnotiz" style="font-size:12px;width:160px"></select>
         </td>
       </tr>
       <!-- Outlook Add-In — aktiv -->
@@ -774,7 +774,7 @@ async function ankerAnwenden() {
       Werte werden getrimmt. Eine Regel ohne Bedingung trifft niemanden.
     </p>
     <div class="regel-kopf">Mitglied, wenn
-      <select id="regel-wurzel" onchange="_regelWurzel(this.value)">
+      <select id="regel-wurzel" aria-label="Verknüpfung der Bedingungen" onchange="_regelWurzel(this.value)">
         <option value="alle">alle</option><option value="eine">mindestens eine</option>
       </select> der folgenden zutreffen:</div>
     <div id="regel-baum"></div>
@@ -786,7 +786,7 @@ async function ankerAnwenden() {
     <div id="regel-immer" class="regel-chips"></div>
     <div class="regel-zeile">
       <span class="pa-huelle">
-        <input id="regel-immer-neu" class="regel-wert" placeholder="Name oder Adresse"
+        <input id="regel-immer-neu" aria-label="Immer dabei: Person hinzufügen" class="regel-wert" placeholder="Name oder Adresse"
                autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
       </span>
       <button class="btn secondary btn-sm" onclick="_regelListeDazu('immer')">Hinzufügen</button>
@@ -795,7 +795,7 @@ async function ankerAnwenden() {
     <div id="regel-nie" class="regel-chips"></div>
     <div class="regel-zeile">
       <span class="pa-huelle">
-        <input id="regel-nie-neu" class="regel-wert" placeholder="Name oder Adresse"
+        <input id="regel-nie-neu" aria-label="Nie dabei: Person hinzufügen" class="regel-wert" placeholder="Name oder Adresse"
                autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
       </span>
       <button class="btn secondary btn-sm" onclick="_regelListeDazu('nie')">Hinzufügen</button>
@@ -808,7 +808,7 @@ async function ankerAnwenden() {
     </div>
     <div id="regel-vorschau-zahl" aria-live="polite" style="font-size:12px;margin:4px 0"></div>
     <div class="regel-zeile">
-      <input id="regel-filter" class="regel-wert" placeholder="Mitglieder filtern …"
+      <input id="regel-filter" aria-label="Mitglieder filtern" class="regel-wert" placeholder="Mitglieder filtern …"
              autocapitalize="off" autocorrect="off" spellcheck="false" oninput="_regelVorschauBald()">
     </div>
     <div id="regel-vorschau-liste" style="max-height:300px;overflow-y:auto"></div>

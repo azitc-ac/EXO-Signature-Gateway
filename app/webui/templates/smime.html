@@ -128,12 +128,12 @@
       </div>
       {% else %}
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
-        <select id="sammel-anbieter" style="font-size:13px;min-width:220px">
+        <select id="sammel-anbieter" aria-label="Anbieter" style="font-size:13px;min-width:220px">
           {% for b in sammel_backends %}
           <option value="{{ b.name }}">{{ b.label }}</option>
           {% endfor %}
         </select>
-        <input readonly type="text" id="sammel-filter" placeholder="Postfächer filtern…"
+        <input readonly type="text" id="sammel-filter" aria-label="Postfächer filtern" placeholder="Postfächer filtern…"
                oninput="sammelFiltern()"
                style="padding:6px 10px;border:1px solid #ccc;border-radius:6px;font-size:13px;flex:1;min-width:160px" onfocus="this.removeAttribute('readonly')">
         <button class="btn secondary btn-sm" onclick="sammelAlle(true)">Alle sichtbaren</button>
@@ -400,7 +400,7 @@
         <div style="padding:14px 16px;background:#fafafa;border-top:1px solid #f0f0f0">
           <div class="settings-row" style="margin-bottom:10px">
             <label style="width:160px;min-width:160px;font-size:13px">Backend</label>
-            <select class="lc-backend" data-email="{{ u.email }}"
+            <select class="lc-backend" aria-label="Bezugsweg für {{ u.email }}" data-email="{{ u.email }}"
                     style="width:300px;font-size:13px"
                     onchange="_onBackendChange({{ u.email|tojson|forceescape }},this.value)">
               {% for b in backends %}
@@ -421,7 +421,7 @@
           <div class="settings-row lc-portal-row" data-email="{{ u.email }}"
                style="{% if _weg != 'assisted_manual' %}display:none;{% endif %}margin-bottom:10px">
             <label style="width:160px;min-width:160px;font-size:13px">CA-Portal-URL</label>
-            <input type="url" class="lc-portal" data-email="{{ u.email }}"
+            <input type="url" class="lc-portal" aria-label="Portal-Adresse für {{ u.email }}" data-email="{{ u.email }}"
                    value="{{ ca_cfg.get('portal_url','') }}"
                    placeholder="https://extrassl.actalis.it/portal/…"
                    style="width:300px;font-size:13px">

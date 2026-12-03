@@ -22,7 +22,7 @@
       Indikator: verschlüsselt
     </label>
     <div class="settings-control">
-      <input type="text" id="smime-tag-encrypted" value="{{ s.SMIME_TAG_ENCRYPTED }}"
+      <input type="text" id="smime-tag-encrypted" aria-label="Betreff-Vermerk für verschlüsselte Mails" value="{{ s.SMIME_TAG_ENCRYPTED }}"
         placeholder="verschlüsselt" style="width:200px"
         {% if s.SMIME_TAG_ENCRYPTED_ENABLED is false %}disabled{% endif %}
         oninput="updateSubjectPreview()">
@@ -38,7 +38,7 @@
       Indikator: signiert
     </label>
     <div class="settings-control">
-      <input type="text" id="smime-tag-signed" value="{{ s.SMIME_TAG_SIGNED }}"
+      <input type="text" id="smime-tag-signed" aria-label="Betreff-Vermerk für signierte Mails" value="{{ s.SMIME_TAG_SIGNED }}"
         placeholder="signiert von {signer}" style="width:260px"
         {% if s.SMIME_TAG_SIGNED_ENABLED is false %}disabled{% endif %}
         oninput="updateSubjectPreview()">
@@ -403,7 +403,7 @@
           class="portal-logo-preview"
           style="max-height:44px;max-width:200px;border:1px solid #e2e8f0;border-radius:6px;
                  padding:4px 8px;display:none">
-        <input type="file" id="portal-logo-file" accept="image/png,image/jpeg,image/gif" style="display:none"
+        <input type="file" id="portal-logo-file" aria-label="Logo-Datei" accept="image/png,image/jpeg,image/gif" style="display:none"
           onchange="uploadPortalLogo(this)">
         <button class="btn secondary btn-sm" type="button"
           onclick="document.getElementById('portal-logo-file').click()">Logo hochladen…</button>
@@ -574,14 +574,14 @@
       <div id="smime-key-pw-form" {% if s.SMIME_KEY_PASSWORD %}style="display:none"{% endif %}>
         {% if s.SMIME_KEY_PASSWORD %}
         <div style="margin-bottom:6px">
-          <div class="pw-wrap"><input type="password" id="smime-key-password-old" placeholder="Aktuelles Passwort" style="width:260px"><button type="button" class="pw-eye" tabindex="-1" onmousedown="showPw('smime-key-password-old')" onmouseup="hidePw('smime-key-password-old')" onmouseleave="hidePw('smime-key-password-old')" ontouchstart="event.preventDefault();showPw('smime-key-password-old')" ontouchend="hidePw('smime-key-password-old')">&#128065;</button></div>
+          <div class="pw-wrap"><input type="password" id="smime-key-password-old" aria-label="Aktuelles Passwort" placeholder="Aktuelles Passwort" style="width:260px"><button type="button" class="pw-eye" tabindex="-1" onmousedown="showPw('smime-key-password-old')" onmouseup="hidePw('smime-key-password-old')" onmouseleave="hidePw('smime-key-password-old')" ontouchstart="event.preventDefault();showPw('smime-key-password-old')" ontouchend="hidePw('smime-key-password-old')">&#128065;</button></div>
         </div>
         {% endif %}
         <div style="margin-bottom:6px">
-          <div class="pw-wrap"><input type="password" id="smime-key-password" placeholder="Neues Passwort" style="width:260px" oninput="checkKeyPasswords()"><button type="button" class="pw-eye" tabindex="-1" onmousedown="showPw('smime-key-password')" onmouseup="hidePw('smime-key-password')" onmouseleave="hidePw('smime-key-password')" ontouchstart="event.preventDefault();showPw('smime-key-password')" ontouchend="hidePw('smime-key-password')">&#128065;</button></div>
+          <div class="pw-wrap"><input type="password" id="smime-key-password" aria-label="Neues Passwort" placeholder="Neues Passwort" style="width:260px" oninput="checkKeyPasswords()"><button type="button" class="pw-eye" tabindex="-1" onmousedown="showPw('smime-key-password')" onmouseup="hidePw('smime-key-password')" onmouseleave="hidePw('smime-key-password')" ontouchstart="event.preventDefault();showPw('smime-key-password')" ontouchend="hidePw('smime-key-password')">&#128065;</button></div>
         </div>
         <div style="margin-bottom:6px">
-          <div class="pw-wrap"><input type="password" id="smime-key-password2" placeholder="Passwort bestätigen" style="width:260px" oninput="checkKeyPasswords()"><button type="button" class="pw-eye" tabindex="-1" onmousedown="showPw('smime-key-password2')" onmouseup="hidePw('smime-key-password2')" onmouseleave="hidePw('smime-key-password2')" ontouchstart="event.preventDefault();showPw('smime-key-password2')" ontouchend="hidePw('smime-key-password2')">&#128065;</button></div>
+          <div class="pw-wrap"><input type="password" id="smime-key-password2" aria-label="Passwort bestätigen" placeholder="Passwort bestätigen" style="width:260px" oninput="checkKeyPasswords()"><button type="button" class="pw-eye" tabindex="-1" onmousedown="showPw('smime-key-password2')" onmouseup="hidePw('smime-key-password2')" onmouseleave="hidePw('smime-key-password2')" ontouchstart="event.preventDefault();showPw('smime-key-password2')" ontouchend="hidePw('smime-key-password2')">&#128065;</button></div>
         </div>
         <span id="key-pw-mismatch" style="color:#dc2626;font-size:12px;display:none">Passwörter stimmen nicht überein.</span>
         <!-- Die Rückmeldung zum Neuverschlüsseln gehört hierher, nicht an den
@@ -676,14 +676,14 @@ function renderSmimeRules() {
   tbody.innerHTML = smimeRules.map(function(r, i) {
     function sel(val, opt) { return val === opt ? ' selected' : ''; }
     return '<tr>'
-      + '<td><select class="rule-action" style="width:100%">'
+      + '<td><select class="rule-action" aria-label="Aktion" style="width:100%">'
       +   '<option value="encrypt"' + sel(r.action, 'encrypt') + '>Verschlüsseln</option>'
       +   '<option value="sign"' + sel(r.action, 'sign') + '>Signieren</option>'
       +   '<option value="nosign"' + sel(r.action, 'nosign') + '>Nicht signieren</option>'
       + '</select></td>'
       + '<td><input type="text" class="rule-sender" value="' + esc(r.sender) + '" placeholder="alle Absender" style="width:100%"></td>'
       + '<td><input type="text" class="rule-recipient" value="' + esc(r.recipient) + '" placeholder="alle Empfänger" style="width:100%"></td>'
-      + '<td><select class="rule-mode" style="width:100%">'
+      + '<td><select class="rule-mode" aria-label="Modus" style="width:100%">'
       +   '<option value="and"' + sel(r.mode || 'and', 'and') + '>Absender UND Empfänger</option>'
       +   '<option value="or"' + sel(r.mode, 'or') + '>Absender ODER Empfänger</option>'
       + '</select></td>'

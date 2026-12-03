@@ -12,7 +12,7 @@
 -#}
 {% macro filterfeld(feld_id, placeholder="Filtern…", oninput="", gegen_autofill=false) %}
 <span style="position:relative;flex:1 1 200px;max-width:320px;display:inline-flex">
-  <input type="text" id="{{ feld_id }}" placeholder="{{ placeholder }}" autocomplete="off"
+  <input type="text" id="{{ feld_id }}" aria-label="{{ placeholder }}" placeholder="{{ placeholder }}" autocomplete="off"
          autocapitalize="off" autocorrect="off" spellcheck="false"
          {% if oninput %}oninput="{{ oninput }}"{% endif %}
          {% if gegen_autofill %}readonly onfocus="this.removeAttribute('readonly')"{% endif %}

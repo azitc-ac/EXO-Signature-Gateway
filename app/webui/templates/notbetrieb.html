@@ -621,7 +621,7 @@ function nbRegelnZeichnen() {
   if (!nbRegeln.length) { tabelleHinweis(tb, 5, 'Keine Abweichungen — für alle gilt die Vorgabe.'); return; }
   tb.innerHTML = nbRegeln.map((r, i) =>
     '<tr data-i="' + i + '">'
-    + '<td><select class="nb-ziel">' + nbZielOptionen(r.ziel) + '</select></td>'
+    + '<td><select class="nb-ziel" aria-label="Ziel">' + nbZielOptionen(r.ziel) + '</select></td>'
     + ['mail', 'kal_zurueck', 'kal_vor'].map(k =>
         '<td><input type="number" class="nb-tage" data-k="' + k + '" min="0" max="{{ max_tage }}" value="'
         + escAttr(r[k] == null ? '' : r[k]) + '"></td>').join('')

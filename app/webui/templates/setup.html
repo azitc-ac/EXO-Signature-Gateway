@@ -64,9 +64,9 @@
         Nach der Wiederherstellung ist ein Neustart erforderlich.
       </p>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
-        <input type="file" id="setup-restore-file" accept=".zip,.gwbak"
+        <input type="file" id="setup-restore-file" aria-label="Backup-Datei" accept=".zip,.gwbak"
                style="font-size:13px;border:1px solid #e2e8f0;border-radius:6px;padding:5px 8px;background:#fff">
-        <input type="password" id="setup-restore-passwort" autocomplete="off"
+        <input type="password" id="setup-restore-passwort" aria-label="Passwort des Backups" autocomplete="off"
                placeholder="Passwort (nur .gwbak)" style="font-size:13px;max-width:200px">
         <button class="btn danger" id="setup-restore-btn" onclick="setupRestoreConfirm()"
 >
@@ -239,7 +239,7 @@
           Automatisch erneuern
         </label>
         <div style="margin-top:6px;font-size:13px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <span><input type="number" class="eng" id="le-renew-days" value="{{ s.LE_RENEW_DAYS or 14 }}" min="1" max="30" style="width:64px"> Tage vor Ablauf</span>
+          <span><input type="number" class="eng" id="le-renew-days" aria-label="Tage vor Ablauf erneuern" value="{{ s.LE_RENEW_DAYS or 14 }}" min="1" max="30" style="width:64px"> Tage vor Ablauf</span>
           <button class="btn secondary btn-sm" id="le-renew-btn" data-wache-hinweis="le-renew-result" data-wache="le-auto-renew,le-renew-days" onclick="saveLeRenew()">Speichern</button>
           <span id="le-renew-result" style="font-size:12px"></span>
         </div>
@@ -822,13 +822,13 @@
     </p>
     <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px">
       <div style="flex:1;min-width:160px">
-        <label style="font-size:12px;color:#555;display:block;margin-bottom:4px">Anzahl Postfächer</label>
+        <label for="poolMailboxCount" style="font-size:12px;color:#555;display:block;margin-bottom:4px">Anzahl Postfächer</label>
         <input type="number" id="poolMailboxCount" value="100" min="1" max="10000"
                oninput="updatePoolRecommendation()"
                style="width:100%;padding:6px 8px;border:1px solid #d4d0cc;border-radius:4px;font-size:13px">
       </div>
       <div style="flex:1;min-width:160px">
-        <label style="font-size:12px;color:#555;display:block;margin-bottom:4px">Mailaufkommen</label>
+        <label for="poolVolume" style="font-size:12px;color:#555;display:block;margin-bottom:4px">Mailaufkommen</label>
         <select id="poolVolume" onchange="updatePoolRecommendation()"
                 style="width:100%;padding:6px 8px;border:1px solid #d4d0cc;border-radius:4px;font-size:13px">
           <option value="low">Niedrig (&lt; 20 Mails/Tag/User)</option>
@@ -932,7 +932,7 @@
           <p style="font-size:12px;color:#64748b;margin:0 0 6px 0">
             Falls der Login-Tab eine Fehlerseite zeigt: URL aus der Adressleiste kopieren und hier einfügen.
           </p>
-          <input type="text" id="kv-arm-paste-url"
+          <input type="text" id="kv-arm-paste-url" aria-label="Adresse aus der Adressleiste"
             placeholder="https://sig.contoso.com/auth/callback?code=…"
             style="width:100%;box-sizing:border-box;font-family:monospace;font-size:11px;margin-bottom:6px" autocapitalize="off" autocorrect="off" spellcheck="false">
           <button type="button" class="btn primary btn-sm" 
@@ -944,12 +944,12 @@
       <div id="kv-selection-rows" style="display:none">
         <!-- Subscription -->
         <div class="settings-row" style="margin-bottom:10px">
-          <label>Subscription</label>
+          <label for="kv-subscription-sel">Subscription</label>
           <div>
             <select id="kv-subscription-sel" style="width:320px" onchange="onKvSubscriptionChange()">
               <option value="">— Lade Subscriptions… —</option>
             </select>
-            <input type="text" id="kv-subscription-id-manual"
+            <input type="text" id="kv-subscription-id-manual" aria-label="Subscription-ID"
               placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
               style="display:none;margin-top:6px;width:300px;font-family:monospace;font-size:12px" autocapitalize="off" autocorrect="off" spellcheck="false">
           </div>
@@ -957,7 +957,7 @@
 
         <!-- Key Vault auswählen -->
         <div class="settings-row" style="margin-bottom:10px">
-          <label>Key Vault</label>
+          <label for="kv-vault-sel">Key Vault</label>
           <div>
             <select id="kv-vault-sel" style="width:320px" onchange="onKvVaultChange()" disabled>
               <option value="">— Bitte erst Subscription wählen —</option>
@@ -974,18 +974,18 @@
       <!-- Neu erstellen: RG, Name, Region -->
       <div id="kv-new-vault-section" style="display:none">
         <div class="settings-row" style="margin-bottom:10px">
-          <label>Resource Group</label>
+          <label for="kv-rg-sel">Resource Group</label>
           <div>
             <select id="kv-rg-sel" style="width:280px" onchange="onKvRgChange()" disabled
                     data-vm-rg="{{ e.vm_resource_group }}">
               <option value="">— Lade… —</option>
             </select>
-            <input type="text" id="kv-rg-manual"
+            <input type="text" id="kv-rg-manual" aria-label="Resource Group"
               placeholder="{{ e.vm_resource_group or 'vorhandene-resource-group' }}"
               style="display:none;margin-top:6px;width:260px" autocapitalize="off" autocorrect="off" spellcheck="false">
             <div id="kv-new-rg-row" style="display:none;margin-top:6px">
               <span style="font-size:12px;color:#6b7280">Name der neuen Resource Group:</span>
-              <input type="text" id="kv-new-rg-name" value="{{ e.vm_resource_group or 'rg-exo-signature' }}" style="margin-left:8px;width:220px" autocapitalize="off" autocorrect="off" spellcheck="false">
+              <input type="text" id="kv-new-rg-name" aria-label="Name der neuen Resource Group" value="{{ e.vm_resource_group or 'rg-exo-signature' }}" style="margin-left:8px;width:220px" autocapitalize="off" autocorrect="off" spellcheck="false">
             </div>
             {% if e.vm_resource_group %}
             <span class="hint" style="display:block;margin-top:4px">Vorbelegt mit der Ressourcengruppe der VM (<code>{{ e.vm_resource_group }}</code>).</span>
@@ -1026,7 +1026,7 @@
       <!-- Andere URL manuell eingeben -->
       <div id="kv-other-url-section" style="display:none;margin-bottom:10px">
         <div class="settings-row">
-          <label>Vault URL</label>
+          <label for="kv-other-url-input">Vault URL</label>
           <input type="url" id="kv-other-url-input"
             placeholder="https://myvault.vault.azure.net"
             style="width:320px;font-family:monospace;font-size:12px">
@@ -2522,7 +2522,7 @@ async function saveKeyvault() {
           {% if addin_url_warning %}
           <span style="font-size:11.5px;color:#b45309">⚠️ {{ addin_url_warning }}</span>
           <div style="display:flex;flex-direction:column;gap:4px;margin-top:2px">
-            <input type="url" id="addin-base-url" value="{{ s.ADDIN_BASE_URL or '' }}"
+            <input type="url" id="addin-base-url" aria-label="Basis-URL des Add-ins" value="{{ s.ADDIN_BASE_URL or '' }}"
                    placeholder="https://sig.contoso.com"
                    style="width:300px">
             <span class="hint">Öffentliche externe HTTPS-URL eintragen um die erkannte URL zu überschreiben</span>
@@ -2547,7 +2547,7 @@ async function saveKeyvault() {
           <details style="margin-top:6px">
             <summary style="font-size:11px;color:#94a3b8;cursor:pointer">URL manuell überschreiben</summary>
             <div style="display:flex;flex-direction:column;gap:4px;margin-top:6px">
-              <input type="url" id="addin-base-url" value="{{ s.ADDIN_BASE_URL or '' }}"
+              <input type="url" id="addin-base-url" aria-label="Basis-URL des Add-ins" value="{{ s.ADDIN_BASE_URL or '' }}"
                      placeholder="https://sig.contoso.com  (leer = automatisch)"
                      style="width:300px">
               <div style="display:flex;align-items:center;gap:8px">

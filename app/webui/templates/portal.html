@@ -107,7 +107,7 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Se
         <p style="font-size:13px;color:var(--muted);margin-bottom:12px">
           Der Code wurde gesendet — bitte prüfen Sie Ihren Posteingang (ggf. auch Spam).
         </p>
-        <input type="text" id="otp-code" inputmode="numeric" autocomplete="one-time-code"
+        <input type="text" id="otp-code" aria-label="Einmalcode" inputmode="numeric" autocomplete="one-time-code"
           maxlength="6" placeholder="······"
           style="font-size:26px;letter-spacing:10px;text-align:center;width:220px;padding:10px;
                  border:1px solid var(--border);border-radius:8px;background:var(--surface);
@@ -136,10 +136,10 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Se
     </div>
     <div class="reply-box" id="reply-box">
       <h3>Antwort verfassen</h3>
-      <textarea id="reply-text" placeholder="Ihre Antwort…"></textarea>
-      <input type="text" id="reply-name" placeholder="Ihr Name (optional)">
+      <textarea id="reply-text" aria-label="Antwort" placeholder="Ihre Antwort…"></textarea>
+      <input type="text" id="reply-name" aria-label="Ihr Name" placeholder="Ihr Name (optional)">
       <div class="reply-files-row">
-        <input type="file" id="reply-files" multiple style="display:none" onchange="updateFileList()">
+        <input type="file" id="reply-files" aria-label="Anhänge" multiple style="display:none" onchange="updateFileList()">
         <button class="btn btn-sec" type="button"
           onclick="document.getElementById('reply-files').click()">📎 Anhang hinzufügen</button>
         <span class="reply-file-list" id="reply-file-list"></span>

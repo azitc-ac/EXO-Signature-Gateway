@@ -138,7 +138,7 @@
             <select id="wd-rg-sel" onchange="wdRgGewaehlt()" style="width:100%;font-size:12px;padding:5px 8px;margin-top:3px"></select>
           </label>
           <div id="wd-rg-new" style="display:none;padding:8px;border:1px dashed #bfdbfe;border-radius:6px;background:#f0f9ff">
-            <input id="wd-rg-name" placeholder="Name der neuen Ressourcengruppe" style="width:100%;font-size:12px;padding:5px 8px;box-sizing:border-box">
+            <input id="wd-rg-name" aria-label="Name der neuen Ressourcengruppe" placeholder="Name der neuen Ressourcengruppe" style="width:100%;font-size:12px;padding:5px 8px;box-sizing:border-box">
           </div>
           <label style="font-size:12px;color:#334155">Region
             <select id="wd-region-sel" style="width:100%;font-size:12px;padding:5px 8px;margin-top:3px">
@@ -169,13 +169,13 @@
         Zertifikat). Vollständige Anleitung: <code>contrib/watchdog/README.md</code>.
       </p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
-        <input id="wd-cron-name" placeholder="Name (z. B. cron auf host2)" style="font-size:12px;padding:5px 8px;width:260px;max-width:100%">
+        <input id="wd-cron-name" aria-label="Name des Wächters" placeholder="Name (z. B. cron auf host2)" style="font-size:12px;padding:5px 8px;width:260px;max-width:100%">
         <button class="btn secondary" onclick="wdCronGenerate()">Bundle erzeugen</button>
       </div>
       <span id="wd-cron-result" class="field-msg" style="font-size:12px;display:block;margin-bottom:6px"></span>
       <div id="wd-cron-box" style="display:none">
         <div style="font-size:12px;color:#92400e;margin-bottom:4px">Einmalig sichtbar — jetzt kopieren (enthält das Token):</div>
-        <textarea id="wd-cron-env" readonly style="width:100%;box-sizing:border-box;font-size:11px;font-family:monospace;min-height:170px;border:1px solid #e2e8f0;border-radius:5px;padding:8px"></textarea>
+        <textarea id="wd-cron-env" aria-label="Umgebungsdatei des Wächters" readonly style="width:100%;box-sizing:border-box;font-size:11px;font-family:monospace;min-height:170px;border:1px solid #e2e8f0;border-radius:5px;padding:8px"></textarea>
       </div>
     </div>
   </div>
@@ -187,8 +187,8 @@
       <div style="font-size:13px;color:#334155;line-height:1.6;margin-top:8px">
         <p style="margin:0 0 8px">Für <strong>Azure-Wächter</strong> geht das per Knopf <strong>„Berechtigungen"</strong> direkt am Wächter (IDs kommen aus dem Register). Hier der manuelle Weg (z. B. cron mit eigener Zertifikats-App): drei Zuweisungen — <strong>kein</strong> „Exchange Administrator". IDs der Identität eintragen:</p>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px">
-          <input id="wd-mi-appid" placeholder="MI AppId (Client-ID)" style="font-size:12px;padding:5px 8px;width:290px;max-width:100%">
-          <input id="wd-mi-objid" placeholder="MI Objekt-ID (principalId)" style="font-size:12px;padding:5px 8px;width:290px;max-width:100%">
+          <input id="wd-mi-appid" aria-label="App-ID der verwalteten Identität" placeholder="MI AppId (Client-ID)" style="font-size:12px;padding:5px 8px;width:290px;max-width:100%">
+          <input id="wd-mi-objid" aria-label="Objekt-ID der verwalteten Identität" placeholder="MI Objekt-ID (principalId)" style="font-size:12px;padding:5px 8px;width:290px;max-width:100%">
         </div>
 
         <p style="margin:8px 0 4px"><strong>1+2 — App-Rolle <code>Exchange.ManageAsApp</code> + Entra „Global Reader"</strong> (Anmelden/Lesen):</p>
@@ -345,7 +345,7 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
       und die Einstellung hat keine Wirkung.</span>
     </p>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-      <select id="mixed-fork-select" style="width:360px;max-width:100%">
+      <select id="mixed-fork-select" aria-label="Gemischte Empfänger im Graph-Modus" style="width:360px;max-width:100%">
         <option value="send_to_all" {% if (s.GRAPH_MIXED_FORK_MODE or 'send_to_all') == 'send_to_all' %}selected{% endif %}>Vollständige Empfängerliste (Standard, empfohlen)</option>
         <option value="scoped" {% if s.GRAPH_MIXED_FORK_MODE == 'scoped' %}selected{% endif %}>Getrennte Zustellung</option>
       </select>
@@ -417,7 +417,7 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
       Scheitert das, versucht es IMAP; erst wenn beides scheitert, gilt die Mail als nicht zugestellt.
     </p>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-      <select id="graph-plus-eingang-select" style="width:360px;max-width:100%">
+      <select id="graph-plus-eingang-select" aria-label="Eingang in Graph++" style="width:360px;max-width:100%">
         <option value="imap" {% if (s.GRAPH_PLUS_EINGANG or 'imap') != 'graph' %}selected{% endif %}>IMAP APPEND (Standard)</option>
         <option value="graph" {% if s.GRAPH_PLUS_EINGANG == 'graph' %}selected{% endif %}>Graph (in Erprobung)</option>
       </select>
@@ -910,7 +910,7 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
   </div>
   <div class="step-body">
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-      <select id="acme-method-select" style="width:320px;max-width:100%">
+      <select id="acme-method-select" aria-label="Zustellweg der ACME-Antwort" style="width:320px;max-width:100%">
         <option value="auto">Automatisch (Standard) — folgt Gateway-Modus über Exchange</option>
         <option value="graph">Graph API erzwingen — über Exchange</option>
         <option value="direct_smtp">Debug: Direktversand zum CA-MX — an Exchange vorbei</option>

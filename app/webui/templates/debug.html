@@ -102,7 +102,7 @@ document.addEventListener('DOMContentLoaded', acmeProxyLoad);
 
     <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px">
       <div>
-        <label style="display:block;font-size:12px;font-weight:600;color:#44403c;margin-bottom:6px">
+        <label for="acme-reset-user" style="display:block;font-size:12px;font-weight:600;color:#44403c;margin-bottom:6px">
           CASTLE-ACME-Benutzer
         </label>
         <select id="acme-reset-user" onchange="acmeAccountUpdateStatus()"
@@ -704,13 +704,13 @@ async function loadAuditLogInline() {
 
     <div style="display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px">
       <div>
-        <label style="display:block;font-size:12px;color:#64748b;margin-bottom:5px;font-weight:500">Signaturvorlage</label>
+        <label for="selftest-template" style="display:block;font-size:12px;color:#64748b;margin-bottom:5px;font-weight:500">Signaturvorlage</label>
         <select id="selftest-template" style="font-size:13px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;min-width:180px">
           <option value="">— Testdaten (intern) —</option>
         </select>
       </div>
       <div>
-        <label style="display:block;font-size:12px;color:#64748b;margin-bottom:5px;font-weight:500">Benutzer</label>
+        <label for="selftest-email" style="display:block;font-size:12px;color:#64748b;margin-bottom:5px;font-weight:500">Benutzer</label>
         <select id="selftest-email" style="font-size:13px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;min-width:220px">
           <option value="">— kein (Testdaten) —</option>
         </select>

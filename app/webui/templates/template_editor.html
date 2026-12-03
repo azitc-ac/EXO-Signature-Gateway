@@ -10,7 +10,7 @@
 <!-- Template-Auswahl -->
 <div class="settings-card" style="margin-bottom:16px">
   <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-    <label style="font-weight:600;white-space:nowrap">Aktive Vorlage:</label>
+    <label for="tpl-selector" style="font-weight:600;white-space:nowrap">Aktive Vorlage:</label>
     <select id="tpl-selector" style="min-width:180px;padding:5px 8px;border:1px solid #d1d5db;border-radius:4px;font-size:13px"
             onchange="switchTemplate(this.value)">
       {# Auswahl nach Art gruppiert: Signaturen, Banner, Disclaimer. Jede Art
@@ -124,7 +124,7 @@
     <h3 style="margin-top:0">Vorlagen importieren</h3>
     <p class="hint" style="margin:0 0 10px">Ein ZIP (wie aus „Exportieren“ oder einem Backup) oder einzelne Dateien
       <code>Name.html</code>, <code>Name.txt</code>, <code>Name.meta.json</code>. Erst nach der Auswahl wird etwas gespeichert.</p>
-    <input type="file" id="import-dateien" multiple accept=".zip,.html,.txt,.json" onchange="importPruefen()">
+    <input type="file" id="import-dateien" aria-label="Vorlagen-Dateien" multiple accept=".zip,.html,.txt,.json" onchange="importPruefen()">
     <span id="import-stand" class="field-msg" style="display:block;margin:6px 0"></span>
     <div class="tabellen-rollbereich">
     <table id="import-tabelle" hidden style="width:100%;border-collapse:collapse;font-size:12px;min-width:520px">
@@ -366,7 +366,7 @@
       </div>
     </div>
     <div id="preview-email-wrap" style="margin-bottom:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-      <select id="preview-email-sel" style="font-size:12px;padding:4px 8px;border:1px solid #d1d5db;border-radius:4px"
+      <select id="preview-email-sel" aria-label="Vorschau für Postfach" style="font-size:12px;padding:4px 8px;border:1px solid #d1d5db;border-radius:4px"
         onchange="vorschauPostfachMerken(this.value); refreshPreview()">
         <option value="">— Postfach für Vorschau —</option>
       </select>

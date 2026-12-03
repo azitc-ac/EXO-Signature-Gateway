@@ -5,6 +5,20 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.11 — 2026-12-03 — Jedes Eingabefeld hat eine Beschriftung
+
+83 von 420 Eingabefeldern der Oberfläche waren nicht mit ihrer Beschriftung
+verknüpft. Bildschirmleser lasen sie ohne Namen vor, und ein Klick auf die
+Beschriftung setzte den Cursor nicht ins Feld. Auf der Erststart-Seite standen
+„Kennwort der Weboberfläche“ und „Hostname“ in drei Formularen ohne eindeutige
+Zuordnung. Jetzt hat jedes Feld eine verknüpfte Beschriftung oder einen
+zugänglichen Namen, auch die Auswahlfelder, die erst beim Laden entstehen
+(Rollen, Regeln, Notbetrieb-Ziele).
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.15.10 — 2026-12-03 — Rückmeldungen: Neustart, DNS-Provider, Update-Seite
 
 - **„Jetzt neu starten“** meldet am Ort „Gateway startet neu …“, wartet, bis der
