@@ -975,11 +975,11 @@ async def api_smime_durchsicht(request: Request, _=Depends(_require_admin)):
 
 
 # ── Offene Bestellung bei einer Zertifizierungsstelle ────────────────────────
-# ⚠️ Bis v1.7.211 war eine laufende Bestellung in der Oberfläche unsichtbar. Wer
-# bestellt hatte, sah kein Zertifikat — und konnte nicht unterscheiden zwischen
+# ⚠️ Eine laufende Bestellung muss in der Oberfläche sichtbar sein. Wer bestellt
+# hat, sieht noch kein Zertifikat — und muss unterscheiden können zwischen
 # „wartet auf meine Bestätigung", „wartet auf die Zertifizierungsstelle" und
-# „fehlgeschlagen". Genau dieser Fall trat am 18.08.2026 auf: Die Bestellung lag
-# bei Certum, die Bestätigungsmail im Postfach, und im Gateway stand nichts.
+# „fehlgeschlagen" (etwa: Bestellung liegt bei der Zertifizierungsstelle, die
+# Bestätigungsmail im Postfach).
 
 _WARTET_AUF_BESTAETIGUNG = {"submitted", "pending", "waiting"}
 
@@ -1071,7 +1071,7 @@ async def api_hub_order_status(email: str, user: str = Depends(_require_admin)):
         # (Klick direkt in der Mail; vor v1.10.96 bestätigt). Ohne dies zeigte
         # die Seite „wartet auf den Postfachinhaber“, bot den Link an, und die
         # Automatik schickte bei jedem Seitenaufruf einen Bestätigungs-POST an
-        # die Stelle — Antwort HTTP 400 (Prod, Bestellung vom 09.11.2026).
+        # die Stelle — Antwort HTTP 400.
         bestaetigt = res.get("ca_zustand_seit") or meta.get("created", "")
     wartet = status in _WARTET_AUF_BESTAETIGUNG and not bestaetigt
 
@@ -1100,7 +1100,7 @@ async def api_hub_order_status(email: str, user: str = Depends(_require_admin)):
         "alter_tage": alter,
         # Zeitlimit: so lange ohne Ausstellung gilt sie als hängend; Abbrechen anbieten.
         "haengt": alter is not None and alter >= hub_orders.HAENGT_TAGE and status not in ("issued", "rejected"),
-        # Letzter gescheiterter Bestätigungsversuch (stand bis v1.12.176 nur im Protokoll).
+        # Letzter gescheiterter Bestätigungsversuch (nicht nur im Protokoll).
         "bestaetigung_fehler": meta.get("bestaetigung_fehler", "") if wartet else "",
         # Für die Rückfrage am Knopf „Bestellung abbrechen“ (Hub ab 0.24.169;
         # None = älterer Hub, Betrag unbekannt).

@@ -7,9 +7,6 @@ Zustand, sowie das Paket für den Fernzugriff durch die Betreuung.
 ⚠️ Der Aktualisierungslauf ersetzt den laufenden Dienst. Er gehört deshalb
 sichtbar an einen Ort und nicht verstreut zwischen Fachlogik.
 
-Aus `app/webui/app.py` herausgelöst (21.08.2026). Reines Umsortieren — der
-Inhalt der Funktionen ist unverändert; die Routen-Momentaufnahme in
-`tests/test_routes.py` belegt, dass dieselbe Oberfläche herauskommt.
 """
 from __future__ import annotations
 
@@ -39,8 +36,8 @@ async def api_system_info(user: str = Depends(_require_admin)):
     import handler as _handler_mod
 
     # Belegung des Datenvolumens — dieselbe Messung und dieselben Schwellen wie
-    # die Warnmail (plattenplatz.py). Bis v1.12.179 fest "/app/data" und die
-    # Schwellen 75/90 als Zahlen im JavaScript der Übersicht.
+    # die Warnmail (plattenplatz.py), kein fester Pfad und keine eigenen
+    # Schwellen im JavaScript der Übersicht.
     import plattenplatz
     _m = plattenplatz.messen()
     disk_total_mb, disk_used_mb, disk_free_mb, disk_pct = (

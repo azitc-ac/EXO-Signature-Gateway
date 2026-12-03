@@ -1,13 +1,11 @@
 /* Eingebettete Bilder für Signaturen verkleinern — im Browser, vor dem Speichern.
  *
- * ANLASS (Ideenliste 20.11.2026)
- * ------------------------------
- * Bis v1.12.134 nahm der Baukasten ein hochgeladenes Bild unverändert als
- * Data-URI und lehnte alles über 512 KB ab („Bitte vorher verkleinern“). Ein
- * Firmenlogo direkt aus der Grafikabteilung (3000 px breit, PNG) sprengte so
- * Outlooks Grenze für den Signaturbereich (30.000 Zeichen); die Anzeigebreite im
- * Baukasten verkleinert die DATEI nicht. Wer kein Bildprogramm zur Hand hatte,
- * kam nicht weiter.
+ * WARUM
+ * -----
+ * Ein unverändert als Data-URI eingebettetes Bild — etwa ein Firmenlogo direkt
+ * aus der Grafikabteilung (3000 px breit, PNG) — sprengt Outlooks Grenze für den
+ * Signaturbereich (30.000 Zeichen); die Anzeigebreite im Baukasten verkleinert
+ * die DATEI nicht. So braucht niemand ein Bildprogramm.
  *
  * WAS ES TUT
  * ----------

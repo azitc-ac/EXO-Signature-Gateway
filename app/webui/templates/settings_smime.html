@@ -133,7 +133,7 @@
       <span class="hint">Schlüsselwort im Betreff, das ausgehende S/MIME-Verschlüsselung auslöst</span>
     </div>
   </div>
-  {# Vorgabe an und meist richtig — unter Erweitert (Neuordnung 20.11.2026). #}
+  {# Vorgabe an und meist richtig — unter Erweitert. #}
   <div class="settings-row" data-adv="smime" style="margin-top:10px;display:none">
     <label class="checkbox-label">
       <input type="checkbox" id="crl-check" {% if s.CRL_CHECK is not false %}checked{% endif %}>
@@ -221,7 +221,7 @@
     dem Speichern.
   </p>
   {# Einwilligung (einwilligung.py), bewusst und mit Umfang — Vorgabe aus.
-     Bis v1.10.34 gab die Automatik sie stillschweigend mit. #}
+     Die Automatik gibt sie nicht stillschweigend mit. #}
   <div class="settings-row">
     <label class="checkbox-label">
       <input type="checkbox" id="auto-enroll-einwilligung" {% if s.SMIME_AUTO_ENROLL_EINWILLIGUNG_AT %}checked{% endif %}>
@@ -427,11 +427,9 @@
           style="display:none" onclick="removePortalLogo()">Entfernen</button>
         <span id="portal-logo-result" class="fortschritt" hidden></span>
       </div>
-      {# „Sofort wirksam — Speichern-Button nicht nötig" stand hier bis v1.7.186
-         und las sich wie eine Aussage über die ganze Karte: Der Knopf darunter
-         gilt sehr wohl für Firmenname und Aufbewahrungsdauer. Nur das Logo
-         speichert beim Hochladen selbst (eigener Endpunkt). Deshalb jetzt am
-         Logo festgemacht statt als allgemeine Ansage. #}
+      {# Der Knopf darunter gilt für Firmenname und Aufbewahrungsdauer; nur das
+         Logo speichert beim Hochladen selbst (eigener Endpunkt). Deshalb steht
+         der Hinweis am Logo, nicht als allgemeine Ansage für die ganze Karte. #}
       <span class="hint">PNG, JPEG oder GIF, max. 512&nbsp;KB. Wird in den Benachrichtigungs- und
         Zugangscode-Mails sowie im Portal-Kopf angezeigt. Das Logo ist öffentlich unter
         <code>/portal/logo</code> abrufbar. Hochladen und Entfernen wirken sofort — der
@@ -629,17 +627,10 @@
 
 // ── Speichern je Rubrik ────────────────────────────────────────────────────
 //
-// ANLASS (2026-08-25), Nutzer: „mir gefällt nicht, dass es zusätzliche
-// speichern knöpfe auf der einstellungen smime seite gibt vor dem der
-// eigentlich für ALLES zuständig ist."
-//
-// Er hatte recht: Ein Knopf speicherte 20 Felder über 400 Zeilen hinweg — und
-// drei Rubriken standen DAHINTER, jede mit eigenem Knopf. Wer unten etwas
-// änderte, sah oben einen Knopf, der etwas anderes meinte.
-//
-// Jetzt trägt jede Karte ihren eigenen Knopf für genau ihre Felder. Das ist
-// auch die Regel des Projekts: „Der Knopf steht am Abschnitt" (CLAUDE.md,
-// Speichern in der Oberfläche).
+// Jede Karte trägt ihren eigenen Knopf für genau ihre Felder: Der Knopf steht
+// am Abschnitt. Ein Sammelknopf über viele Felder und Rubriken hinweg hiesse,
+// dass man unten etwas ändert und oben einen Knopf sieht, der etwas anderes
+// meint.
 
 async function smime_betreffSpeichern() {
   wacheFertig('smime-betreff-btn', await savePartial({
@@ -835,13 +826,9 @@ async function speichereAutoEnroll() {
 
 async function toggleKeyEncrypt(checked) {
   document.getElementById('smime-key-password-wrap').style.display = checked ? '' : 'none';
-  // ⚠️ Speichert SOFORT. Der Schalter hing bis 2026-08-25 am Sammelknopf der
-  // Seite; nach dessen Auflösung in Rubrikknöpfe hätte er sonst gar keinen
-  // Speicherweg mehr gehabt — man hätte umgeschaltet und nichts wäre passiert.
-  //
-  // Sofort und ohne eigenen Knopf ist hier auch richtig: Das Passwort daneben
+  // ⚠️ Speichert SOFORT, ohne eigenen Knopf — das ist hier richtig: Das Passwort daneben
   // hat seinen eigenen Vorgang (es verschlüsselt alle abgelegten Schlüssel
-  // neu). Der Schalter für sich ist ein reiner Schalter — Speichern-Regel 4.
+  // neu). Der Schalter für sich ist ein reiner Schalter ohne Begleitfeld.
   await savePartial({SMIME_KEY_ENCRYPT: checked}, 'key-encrypt-result');
 }
 

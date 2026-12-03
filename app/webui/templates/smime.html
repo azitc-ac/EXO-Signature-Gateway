@@ -20,16 +20,12 @@
 
   {% if kv_configured or has_any_local_key or has_any_unmigrated_key %}
   <!-- ⚠️ Zugeklappt, nicht in den Sammel-Dropdown.
-       ANLASS (2026-08-25), Nutzer: „ist die Schlüsselverwaltung dort oben gut
-       aufgehoben? Sollten die Aktionen nicht vielleicht in den Dropdown für
-       Massenoperationen wandern?"
        Nicht dorthin: Der Dropdown wählt eine Aktion FÜR AUSGEWÄHLTE POSTFÄCHER.
        Diese drei betreffen die Ablage als Ganzes — sichern, umziehen, den
        Stand nachsehen; keine davon kennt eine Auswahl. Sie dort einzuhängen
        hiesse, dem Dropdown zwei verschiedene Bedeutungen zu geben.
-       Berechtigt ist der andere Teil des Einwands: Sie standen als Erstes auf
-       einer Seite, auf der es um Zertifikate geht, und werden selten
-       gebraucht. Deshalb jetzt zugeklappt. -->
+       Zugeklappt, weil sie selten gebraucht werden und sonst als Erstes auf
+       einer Seite stünden, auf der es um Zertifikate geht. -->
   <details id="schluesselverwaltung" style="margin-bottom:16px">
   <summary style="cursor:pointer;font-size:12px;color:#666;font-weight:500;
                   padding:8px 12px;background:#f8fafc;border:1px solid #e2e8f0;
@@ -68,11 +64,8 @@
   {% endif %}
 
   {% if smime_users %}
-  <!-- ⚠️ Zwei Umschalter für die ganze Liste.
-       ANLASS (2026-08-25), Nutzer: „Können wir eine komprimierte ansicht
-       ermöglichen durch einen Alle einklappen/ausklappen button sowie einen
-       Lifecycle ein/aufklappen button."
-       Getrennt, weil es zwei verschiedene Fragen sind: „was hat dieses
+  <!-- ⚠️ Zwei Umschalter für die ganze Liste (Zertifikate, Lifecycle) —
+       für eine kompakte Ansicht. Getrennt, weil es zwei verschiedene Fragen sind: „was hat dieses
        Postfach" (Zertifikate) und „wie wird nachbestellt" (Lifecycle). Wer
        Bestände prüft, braucht das erste; wer Bezugswege einrichtet, das
        zweite. Beides zugleich aufzuklappen macht die Seite wieder unlesbar. -->
@@ -196,10 +189,9 @@
     {% set _weg = wege.get(u.email, 'assisted_manual') %}
     {% set _search = (u.email ~ ' ' ~ (u.certs | map(attribute='subject') | select | join(' ')) ~ ' ' ~ (u.certs | map(attribute='issuer') | select | join(' '))) | lower %}
     <div class="smime-user" data-search="{{ _search }}" style="border:1px solid #e2e8f0;border-radius:6px;margin-bottom:14px;">
-      <!-- ⚠️ Der KOPF ist der Umschalter, nicht ein Pfeil daneben.
-           ANLASS (2026-08-25), Nutzer: „beim klick auf die Zeile sollen die
-           Zertifikate ausklappen, beim klick auf die ... soll (zusätzlich)
-           Lifecycle / Auto-Enroll-Einstellungen aufklappen“.
+      <!-- ⚠️ Der KOPF ist der Umschalter, nicht ein Pfeil daneben: Klick auf
+           die Zeile klappt die Zertifikate auf, Klick auf „…“ zusätzlich
+           Lifecycle / Auto-Enroll-Einstellungen.
            Die Knöpfe im Kopf (Importieren, Auto-Enroll) dürfen dabei nicht
            mitschalten — `_zeileUmschalten` prüft deshalb, ob der Klick aus
            einem Bedienelement kam. -->
@@ -256,19 +248,16 @@
                   title="Lifecycle- und Auto-Enroll-Einstellungen"
                   onclick="_zeileMehr(event, this)">…</button>
         </div>
-        <!-- Laufende Bestellung bei einer Zertifizierungsstelle. Bis v1.7.211
-             war dieser Zustand unsichtbar: Wer bestellt hatte, sah kein
-             Zertifikat und wusste nicht, ob auf ihn, auf die CA oder auf gar
-             nichts gewartet wird. -->
+        <!-- Laufende Bestellung bei einer Zertifizierungsstelle: Wer bestellt
+             hat, sieht noch kein Zertifikat und soll erkennen, ob auf ihn, auf
+             die CA oder auf gar nichts gewartet wird. -->
         <div class="hub-order" data-email="{{ u.email }}"
              id="hub-order-{{ u.email | replace('@','_') | replace('.','_') }}"
              style="display:none"></div>
         <!-- ⚠️ Die Statusmeldung der Zertifizierungsstelle steht UNTER der
-             Kopfzeile, nicht darin.
-             ANLASS (2026-08-25), Bildschirmfoto des Nutzers: Ein Fehlertext von
-             mehreren hundert Zeichen (die vollständige Fehlerseite der CA) sass
-             in der Knopfleiste und drückte „Importieren", „Auto-Enroll" und „…"
-             auseinander — die Zeile zerfiel in drei. Hier hat sie die volle
+             Kopfzeile, nicht darin: Ein Fehlertext von mehreren hundert
+             Zeichen (die vollständige Fehlerseite der CA) drückte in der
+             Knopfleiste „Importieren", „Auto-Enroll" und „…" auseinander. Hier hat sie die volle
              Breite und verhält sich wie die Bestellungs-Box darüber. -->
         <div id="acme-status-{{ u.email | replace('@','_') | replace('.','_') }}"
              class="acme-status"></div>
@@ -452,9 +441,7 @@
             </div>
           </div>
           <!-- Einwilligung (einwilligung.py): Das Gateway liest das Postfach und
-               bestätigt im Namen des Inhabers. Bis v1.10.34 ein Haken
-               „automatische Bestätigung“, der beim CASTLE-Weg nie geprüft wurde
-               und den Umfang nicht nannte — er gilt nicht mehr. -->
+               bestätigt im Namen des Inhabers — mit Nennung des Umfangs. -->
           {% set ew = einwilligungen.get(u.email, {}) %}
           <div class="einwilligung" data-email="{{ u.email }}" style="margin-bottom:12px;font-size:13px">
             <strong>Einwilligung</strong>
@@ -487,12 +474,11 @@
               Benutzer bei ablaufendem Zertifikat automatisch benachrichtigen
             </label>
           </div>
-          <!-- Die CASTLE-Testumgebung war bis v1.7.207 ein Ankreuzfeld an dieser
-               Stelle. Sie ist jetzt ein eigener Eintrag in der Auswahl oben:
-               „echte oder unechte Zertifikate" ist die Wahl des Bezugswegs, keine
-               Feineinstellung daneben. Als Ankreuzfeld blieb der Wert ausserdem
-               gesetzt, wenn jemand den Bezugsweg wechselte — unsichtbar, aber
-               wirksam, sobald er zurückwechselte. -->
+          <!-- Die CASTLE-Testumgebung ist ein eigener Eintrag in der Auswahl oben,
+               kein Ankreuzfeld hier: „echte oder unechte Zertifikate" ist die Wahl
+               des Bezugswegs, keine Feineinstellung daneben. Als Ankreuzfeld bliebe
+               der Wert ausserdem gesetzt, wenn jemand den Bezugsweg wechselt —
+               unsichtbar, aber wirksam, sobald er zurückwechselt. -->
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
             <button class="btn secondary btn-sm"
                     onclick="saveCaConfig({{ u.email|tojson|forceescape }})">Speichern</button>
@@ -770,9 +756,7 @@ function _zeileUmschalten(ev, kopf) {
   if (!karte) return;
   const auf = karte.classList.contains('zeigt-zert');
   karte.classList.toggle('zeigt-zert', !auf);
-  // ⚠️ Beim Zuklappen geht die Lifecycle-Zeile MIT.
-  // Nutzer: „kannst du beim einklappen auch die Zeile pro eintrag
-  // 'Lifecycle / blabla' mit einklappen". Sonst bleibt im kompakten Zustand
+  // ⚠️ Beim Zuklappen geht die Lifecycle-Zeile MIT. Sonst bleibt im kompakten Zustand
   // eine Zeile stehen, die dort nichts erklärt — sie ist ja zu.
   if (auf) {
     karte.classList.remove('zeigt-lc');
@@ -847,16 +831,15 @@ const _acmeTimers = {};
 function _acmeKey(email) { return email.replace(/@/g,'_').replace(/\./g,'_'); }
 
 // ⚠️ FREMDTEXT — muss maskiert werden. `data.error` trägt die Antwort der
-// Zertifizierungsstelle, und die kann alles enthalten. Auf einem Gateway lag
-// hier die vollständige Fehlerseite von CASTLE (HTTP 500, Django-Traceback)
-// — mitsamt `<style>html * { padding:0; margin:0; }</style>`. Ungefiltert in
-// `innerHTML` gesetzt, übernahm der Browser diese Regel und setzte damit die
-// Abstände der GANZEN Seite auf null.
+// Zertifizierungsstelle, und die kann alles enthalten — etwa eine vollständige
+// Fehlerseite (HTTP 500, Django-Traceback) mitsamt
+// `<style>html * { padding:0; margin:0; }</style>`. Ungefiltert in `innerHTML`
+// gesetzt, übernähme der Browser diese Regel und setzte die Abstände der
+// GANZEN Seite auf null.
 //
-// Maskieren allein genügte aber nicht: Der Text war weiterhin mehrere hundert
-// Zeichen lang und sass in der Knopfleiste — er drückte „Importieren",
-// „Auto-Enroll" und „…" auseinander, die Zeile zerfiel in drei (Bildschirmfoto
-// vom 25.08.). Deshalb wird er jetzt AUFBEREITET: eine Zeile Kernaussage,
+// Maskieren allein genügt nicht: Der Text ist oft mehrere hundert Zeichen lang
+// und drückte in der Knopfleiste „Importieren", „Auto-Enroll" und „…"
+// auseinander. Deshalb wird er AUFBEREITET: eine Zeile Kernaussage,
 // der Rest auf Wunsch.
 function _acmeFehlerKurz(roh) {
   const text = String(roh || '');
@@ -883,7 +866,7 @@ function _renderAcmeStatus(email, data) {
   const s = data.status;
   const lbl = _ACME_LABELS[s] || {icon:'ℹ️', text: s};
   // Farbe über `data-zustand`, nicht über style — sonst greift der
-  // Dunkelmodus nicht (Dark-Mode-Regel 2). Dieselbe Gestalt wie `.hub-order`.
+  // Dunkelmodus nicht. Dieselbe Gestalt wie `.hub-order`.
   el.dataset.zustand = s === 'error' ? 'fehler'
                      : s === 'issued' ? 'ok' : '';
 
@@ -987,8 +970,8 @@ function _renderHubOrder(email, d) {
   // ⚠️ Der Zeitstempel kommt in UTC. Zeichen herauszuschneiden ergab im Sommer
   // eine um zwei Stunden zurückliegende Uhrzeit — als Datum geparst und lokal
   // formatiert stimmt sie in jeder Zeitzone und über die Zeitumstellung hinweg.
-  // Mit Datum: „seit 17:42 Uhr“ allein liess eine 18 Tage alte Bestellung
-  // frisch aussehen (Prod, 27.11.2026).
+  // Mit Datum: „seit 17:42 Uhr“ allein liesse eine Wochen alte Bestellung
+  // frisch aussehen.
   let seit = '';
   if (d.aktiv && d.seit) {
     const ts = new Date(d.seit);
@@ -1240,8 +1223,8 @@ async function sammelStarten() {
   if (!confirm(frage)) return;
 
   // Bedingungen der Zertifizierungsstelle — einmal für den ganzen Lauf.
-  // ⚠️ Ohne diesen Beleg lehnt sie jede Bestellung ab; am 20.08.2026
-  // scheiterten so vier von vier, jede einzeln und erst nach dem Start.
+  // ⚠️ Ohne diesen Beleg lehnt sie jede Bestellung ab — jede einzeln und erst
+  // nach dem Start.
   const wegName = document.getElementById('sammel-anbieter').value;
   const wegInfo = (_BACKEND_CAPS || []).find(b => b.name === wegName) || {};
   let zustimmung = '';
@@ -1283,10 +1266,9 @@ async function sammelLaufPollen() {
   if (!d.lauf) { ziel.style.display = 'none'; return; }
 
   const l = d.lauf;
-  // ⚠️ Das Backend liefert die Zustände klein ('laeuft', 'pausiert' …). Hier
-  // wurde bis v1.10.29 gegen 'LAEUFT' verglichen: Text roh („laeuft“), keine
-  // Knöpfe, kein Nachladen — und die Farbregeln (großgeschrieben, auch in
-  // dark-mode.css) griffen nie. Einmal umrechnen, überall diesen Wert nehmen.
+  // ⚠️ Das Backend liefert die Zustände klein ('laeuft', 'pausiert' …), die
+  // Vergleiche und Farbregeln (auch in dark-mode.css) erwarten sie groß.
+  // Einmal umrechnen, überall diesen Wert nehmen.
   const st = String(l.status || '').toUpperCase();
   ziel.style.display = '';
   ziel.dataset.zustand = st;
@@ -1398,9 +1380,9 @@ function _startAcmePolling(email) {
     } else {
       delete _acmeTimers[key];
       // ⚠️ Nach erfolgreicher Ausstellung räumt das Gateway die Bestellung ab
-      // (clear_order) — `active` ist dann false. Bis v1.10.33 lud die Seite nur
-      // bei `active && status !== 'error'` neu, also nach dem Erfolg NIE: Die
-      // Zeile blieb bei „kein Zertifikat“, bis man selbst neu lud. Neu laden
+      // (clear_order) — `active` ist dann false. Ein Neuladen nur bei
+      // `active && status !== 'error'` griffe nach dem Erfolg NIE, die Zeile
+      // bliebe bei „kein Zertifikat“. Neu laden
       // beim beobachteten Übergang „lief → fertig“, nicht beim ersten Blick
       // (sonst Ladeschleife bei einer längst erledigten Bestellung).
       if (warAktiv && !(data && data.active && data.status === 'error')) location.reload();
@@ -1789,14 +1771,12 @@ async function deleteRcptCert(email) {
   else alert('Löschen fehlgeschlagen: ' + errText(d));
 }
 
-// ⚠️ Drei Mängel, alle aus der Meldung des Nutzers („es fehlt das visuelle
-// feedback, dass ein ergebnis da ist und welches"):
+// ⚠️ Sichtbare Rückmeldung, dass ein Ergebnis da ist und welches:
 //
-//   1. Das Ergebnis nannte nur die ZAHL der geprüften Postfächer, nicht den
-//      Befund. Ob neun Schlüssel gefunden wurden oder keiner, stand nirgends.
-//   2. Nach 1,2 s wurde neu geladen — zu kurz, um es zu lesen.
-//   3. Die Fehlerfarbe kam aus JavaScript und war im Dunkelmodus wirkungslos
-//      (Dark-Mode-Regel 2).
+//   1. Das Ergebnis nennt den Befund, nicht nur die ZAHL der geprüften
+//      Postfächer — ob neun Schlüssel gefunden wurden oder keiner.
+//   2. Kein schnelles Neuladen, das die Meldung vor dem Lesen verschluckt.
+//   3. Keine Fehlerfarbe aus JavaScript — im Dunkelmodus wirkungslos.
 //
 // Zur Frage „braucht es den Knopf überhaupt": ja. `KV_KEY_STATUS` wird
 // ausschliesslich hier geschrieben — es gibt keinen Hintergrundlauf. Ohne den
@@ -1823,8 +1803,8 @@ async function refreshKvStatus(btn) {
         + `${werte.length - mit - unklar} ohne`
         + (unklar ? ` · ${unklar} nicht feststellbar (keine Leseberechtigung am Key Vault?)` : '');
   }
-  // Kein Neuladen (bis v1.12.4 nach 4 s): Es klappte die Schlüsselverwaltung
-  // wieder zu und nahm den Befund mit, und die Seite zeigt den Tresor-Stand
+  // Kein Neuladen: Ein Neuladen klappte die Schlüsselverwaltung zu und nähme den
+  // Befund mit, und die Seite zeigt den Tresor-Stand
   // sonst nirgends — nur „Stand:“ ändert sich, das geht an Ort und Stelle.
   const stand = document.getElementById('kv-stand');
   if (stand) stand.textContent = 'Stand: gerade eben';
@@ -1916,13 +1896,12 @@ async function migrateSlotToKv(email, slotId, btn) {
   .hub-order[data-zustand="fehler"] { background:#fef2f2; border-color:#fca5a5; color:#991b1b; }
   .hub-order[data-zustand="unklar"] { background:#fffbeb; border-color:#fde68a; color:#92400e; }
   /* Die Statusmeldung der Zertifizierungsstelle teilt sich die Gestalt mit der
-     Bestellungs-Box darüber. Vom Nutzer so gewünscht: „ich wünsche mir dass
-     beide so sind wie die erste meldung" — die zweite war durcheinander, weil
-     sie in der Knopfleiste sass und ein Fehlertext sie sprengte. */
+     Bestellungs-Box darüber — einheitlich, und nicht in der Knopfleiste, wo
+     ein Fehlertext sie sprengen würde. */
   /* ⚠️ `flex-basis:100%` — beide Meldungskästen stehen UNTER der Kopfzeile,
      nicht daneben. `.user-hdr` ist ein Flex-Container mit Umbruch; ohne die
      volle Basis rutscht ein kurzer Kasten neben die Knöpfe und die Zeile wird
-     unlesbar (im Bildschirmfoto vom 25.08. genau so zu sehen). */
+     unlesbar. */
   .hub-order, .acme-status { flex: 0 0 100%; }
   .acme-status { margin-top:8px; font-size:12px; border-radius:6px;
                  padding:8px 12px; border:1px solid #bfdbfe;

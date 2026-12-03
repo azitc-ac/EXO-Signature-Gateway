@@ -103,7 +103,7 @@ def _sender(benutzer: str = Depends(_leser)) -> str:
 async def _postfach(benutzer: str, postfach: str) -> str:
     """Zugriffsprüfung je Anfrage — im Thread: Sie liest das Rechte-Abbild
     unter der Sperre der Kopie. Direkt in der Event-Loop wartete jede andere
-    Anfrage mit, solange ein Abruf die Sperre hielt (Lasttest 16.11.2026)."""
+    Anfrage mit, solange ein Abruf die Sperre hält."""
     postfach = (postfach or "").strip().lower()
     if not await asyncio.to_thread(notbetrieb_lesen.darf_lesen, benutzer, postfach):
         raise HTTPException(403, "Kein Zugriff auf dieses Postfach.")
@@ -139,7 +139,7 @@ async def notfall_manifest():
         raise HTTPException(404)
     return JSONResponse({
         # Kurz: Windows zeigt `name` im Startmenü und schneidet nach rund 25
-        # Zeichen ab („Notfall-Mail HV1 Signature…“). Der Gateway-Name steht
+        # Zeichen ab („Notfall-Mail Firma Signature…“). Der Gateway-Name steht
         # in der Beschreibung. `id` hält die Installation fest, auch wenn sich
         # start_url einmal ändert (sonst gälte sie als neue App).
         "id": "/notfall", "name": "Notfall-Mail", "short_name": "Notfall-Mail",

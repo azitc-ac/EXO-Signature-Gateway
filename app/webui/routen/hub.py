@@ -48,9 +48,9 @@ router = APIRouter()
 # davon die Wache zu vergessen. Eine Zuordnung zwingt dazu, fuer JEDEN eine
 # Entscheidung zu treffen — auch die Entscheidung "bewusst frei" (None).
 #
-# Anlass (28.07.2026): Aufladen war moeglich, obwohl `hub-terms` in Fassung 2.2
-# vorlag und nur Fassung 2.1 bestaetigt war. Der Lizenzkauf hatte sein Gate,
-# die drei Zahlwege daneben nicht — dieselbe Luecke, nur eine Datei weiter.
+# Ohne diese Zuordnung waere etwa Aufladen moeglich, obwohl `hub-terms` in
+# neuerer Fassung vorliegt als bestaetigt — haette nur der Lizenzkauf sein Gate,
+# die Zahlwege daneben aber nicht.
 #
 # `disable` ist bewusst frei: wer die Automatik abstellen will, darf daran nicht
 # durch eine ausstehende Zustimmung gehindert werden. Dieselbe Ueberlegung wie
@@ -322,8 +322,8 @@ async def api_hub_billing_refund(request: Request, user: str = Depends(_require_
 
     Gegenstueck zur Zusage auf dieser Seite: „Nicht verbrauchtes Guthaben
     erstatten wir jederzeit auf Verlangen, ohne Kuendigung und ohne
-    Begruendung." Bis v1.7.90 gab es dafuer keinen Weg — erstattet wurde nur
-    beim Trennen des Kontos oder beim Abbestellen des Zertifikatsbezugs.
+    Begruendung." — unabhaengig vom Trennen des Kontos oder vom Abbestellen
+    des Zertifikatsbezugs.
 
     Die Bankverbindung wird nur durchgereicht, nicht gespeichert: sie gehoert zu
     genau dieser Ueberweisung und liegt beim Betreiber an der offenen Buchung.
@@ -361,9 +361,8 @@ async def api_hub_billing_me(user: str = Depends(_require_admin)):
 async def api_hub_billing_topup(request: Request, user: str = Depends(_require_admin)):
     """Bezahlseite zum Aufladen des Kontoguthabens.
 
-    Hiess bis v1.7.71 `/api/hub/cert/topup` und lag damit unter dem
-    Zertifikatsbezug. Das Guthaben bezahlt aber auch Lizenzen — der Name hat
-    den Vorgang falsch einsortiert.
+    Liegt bewusst nicht unter `/api/hub/cert/`: Das Guthaben bezahlt auch
+    Lizenzen, nicht nur den Zertifikatsbezug.
     """
     import hub_client
     _zahlweg_gate("topup")

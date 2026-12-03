@@ -952,7 +952,7 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
 </div>
 
 <script>
-// Sofort-Schalter: speichert über savePartial (Speicher-Linie Regel 4/5)
+// Sofort-Schalter (reiner Schalter ohne Begleitfeld): speichert über savePartial
 async function saveLexwareFix(enabled) {
   await savePartial({LEXWARE_FIX_FORMAT: enabled}, 'lexware-fix-result', 'advanced:lexware');
 }
@@ -1462,9 +1462,9 @@ smtpCertLaden();
 
   // Fehlt der delegierte Azure-Login (Aktualisieren, Entfernen brauchen ihn),
   // erscheint am Wächter ein Knopf, der die Anmeldung öffnet; danach läuft die
-  // Aktion von selbst weiter. Bis v1.12.43 verwies eine Meldung auf „Wächter
-  // hinzufügen → Azure-Zugriff holen“ — der Knopf dort erscheint aber erst nach
-  // Wahl von „Azure Function“, war also nicht zu finden. Ein Anmeldefenster
+  // Aktion von selbst weiter. Ein Verweis auf „Wächter hinzufügen → Azure-Zugriff
+  // holen“ genügt nicht — der Knopf dort erscheint erst nach Wahl von „Azure
+  // Function“, wäre also nicht zu finden. Ein Anmeldefenster
   // direkt nach der Antwort ginge nicht: Der Browser öffnet Fenster nur im Klick.
   // true = behandelt.
   var _wdNachArm = null;
@@ -1549,8 +1549,7 @@ smtpCertLaden();
           knoepfe += '<button class="btn secondary btn-sm" onclick="wdRename(\'' + escJsAttr(w.id) + '\')">Umbenennen</button>';
           knoepfe += '<button class="btn secondary btn-sm" onclick="wdRemove(\'' + escJsAttr(w.id) + '\',\'' + escJsAttr(w.kind) + '\')">Entfernen</button>';
           // flex-wrap + Mindestbreite: auf dem Handy rutschen die Knöpfe unter
-          // den Text. Bis v1.12.18 hielt nowrap sie daneben, und der Name
-          // stand Wort für Wort untereinander.
+          // den Text. Mit nowrap stünde der Name Wort für Wort untereinander.
           return '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px;'
             + 'padding:9px 0;border-bottom:1px solid #f0f0f0">'
             + '<div style="flex:1 1 240px;min-width:0;overflow-wrap:anywhere"><strong>' + esc(w.name || w.id) + '</strong>'
@@ -1683,17 +1682,17 @@ async function anmLoad() {
   } catch(e) {}
 }
 async function aclToggle() {
-  // Sofort-Schalter: speichert über savePartial (Speicher-Linie Regel 4/5)
+  // Sofort-Schalter (reiner Schalter ohne Begleitfeld): speichert über savePartial
   await savePartial({SMTP_SOURCE_ACL_ENABLED: document.getElementById('acl-enabled').checked},
                     'acl-enabled-result', 'advanced:acl');
 }
 async function tenantStrengToggle() {
-  // Sofort-Schalter wie die Allowlist (Speicher-Linie Regel 4/5)
+  // Sofort-Schalter wie die Allowlist
   await savePartial({RELAY_TENANT_STRENG: document.getElementById('tenant-streng').checked},
                     'tenant-streng-result', 'advanced:tenant');
 }
 async function exoErkennungSpeichern() {
-  // Auswahl ohne Begleitfeld: speichert sofort (Speicher-Linie Regel 4/5)
+  // Auswahl ohne Begleitfeld: speichert sofort über savePartial
   await savePartial({EXO_ERKENNUNG: document.getElementById('exo-erkennung').value},
                     'exo-erkennung-result', 'advanced:exo');
 }

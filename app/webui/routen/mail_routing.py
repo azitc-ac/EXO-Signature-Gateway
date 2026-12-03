@@ -1,11 +1,9 @@
 """Einstellungen → Mail-Routing — Seite und Direktversand-Schnittstelle.
 
 Die Einrichtung des Routings (Weiterleitungsziele, Routen je Domäne/Tenant,
-Direktversand, Hybrid-Koexistenz) stand bis v1.12.17 als Karten auf der
-SMTP-Relay-Seite und war nur sichtbar, wenn das Relay aktiv UND der
-Anzeige-Schalter „Domänen-Routing“ gesetzt war. Wer den Direktversand für
-etwas anderes brauchte, kam an die Einrichtung nicht heran. Jetzt eine
-eigene Einstellungsseite, unabhängig vom Relay.
+Direktversand, Hybrid-Koexistenz) hat eine eigene Einstellungsseite,
+unabhängig vom Relay: Der Direktversand wird auch ohne aktives SMTP-Relay
+gebraucht.
 
 Die Routing-Endpunkte unter /api/relay/* bleiben in `relay.py` (Pfade
 unverändert); hier stehen die Seite und /api/direkt/*.

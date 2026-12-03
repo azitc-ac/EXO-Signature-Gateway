@@ -524,8 +524,7 @@
 /* Schriftart: Auswahl, darunter bei „Eigene …“ das Freitextfeld. */
 .schrift-wahl { display:flex;flex-direction:column;gap:4px }
 /* Lange Eingaben (Freitext, HTML-Code): Beschriftung über dem Feld, damit es
-   die volle Kartenbreite bekommt; Höhe wächst mit dem Inhalt (langWachsen).
-   Bis v1.12.49 stand das Feld 60px hoch neben einer 110px-Beschriftung. */
+   die volle Kartenbreite bekommt; Höhe wächst mit dem Inhalt (langWachsen). */
 .prop-row.weit { grid-template-columns:1fr;gap:4px }
 .prop-row.weit .weit-kopf { display:flex;align-items:center;justify-content:space-between;gap:8px }
 .prop-row textarea.lang-eingabe { min-height:110px;max-height:60vh;line-height:1.45 }
@@ -885,8 +884,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // der bekannten Variablen (wie IntelliSense). Verhindert Tippfehler/Namens-
 // Mismatches. Wirkt in allen <textarea> des Editors (Bausteine + Roh-HTML/-Text)
 // und in den einzeiligen Textfeldern der Bausteine (Link des Logos, Präfix,
-// Anzeigetext, URL) — dort werden Platzhalter genauso ausgewertet. Bis v1.11.12
-// nur in <textarea>; im Link-Feld des Logos kam deshalb keine Liste.
+// Anzeigetext, URL) — dort werden Platzhalter genauso ausgewertet.
 (function () {
   const mitVorschlag = el => el && (el.tagName === 'TEXTAREA'
     || (el.tagName === 'INPUT' && el.type === 'text' && el.dataset && el.dataset.bid !== undefined));
@@ -894,8 +892,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const OOF_FIELDS = (TEMPLATE_KIND === 'oof')
     ? ['oof.name', 'oof.zeitraum', 'oof.period', 'oof.abwesend_ab', 'oof.abwesend_bis',
        'oof.ankuendigung', 'oof.announcement'] : [];
-  // bearbeiter.* wie in der Feldauswahl (fieldSelect) — bis v1.12.51 fehlte es
-  // hier, obwohl Hinweistext und Auswahl es anboten.
+  // bearbeiter.* wie in der Feldauswahl (fieldSelect) und im Hinweistext.
   // <praefix> (tests/test_variablen_klammern_js.py führt diesen Abschnitt in node aus.)
   const FELDER = USER_FIELDS.map(f => 'user.' + f)
     .concat(CUSTOM_VARS.map(c => 'custom_u.' + c))
@@ -1032,10 +1029,9 @@ function iconBtnStyle(color) {
 // Ein Pfeil, der nichts bewirken KANN, muss auch so aussehen.
 //
 // Beim ersten Block gibt es nichts darüber, beim letzten nichts darunter, und
-// bei einem einzelnen Block gar nichts zu tauschen. Bisher sahen die Pfeile
-// dort genauso klickbar aus wie sonst und taten beim Klick schlicht nichts —
-// das ist von „kaputt" nicht zu unterscheiden. Genau so wurde es gemeldet
-// (2026-08-03, Blog-Banner: eine Vorlage aus einem einzigen Kasten).
+// bei einem einzelnen Block gar nichts zu tauschen. Sähen die Pfeile dort
+// genauso klickbar aus wie sonst und täten beim Klick schlicht nichts, wäre
+// das von „kaputt" nicht zu unterscheiden.
 function pfeilStyle(kannWirken) {
   return kannWirken
     ? iconBtnStyle()
@@ -1131,7 +1127,7 @@ function buildBlockForm(b) {
   // der Zwischenablage; das Textfeld allein ist unbequem.
   // Der Wähler kennt nur #rrggbb — „base“ (= Grundfarbe der Vorlage) und leer
   // zeigt er als Grundfarbe an; das Textfeld behält den eigentlichen Wert.
-  // Bis v1.12.111 bekam er „base“ und meldete eine Konsolenwarnung.
+  // Bekäme er „base“, meldete er eine Konsolenwarnung.
   const alsHex = v => /^#[0-9a-fA-F]{6}$/.test(v || '') ? v
     : /^#[0-9a-fA-F]{3}$/.test(v || '') ? '#' + v.slice(1).split('').map(z => z + z).join('')
     : (/^#[0-9a-fA-F]{6}$/.test(feldWert('g-base-color')) ? feldWert('g-base-color') : '#1f2937');
@@ -1496,9 +1492,9 @@ window.deleteColBlock = function(e, parentId, side, blockId) {
   // Über kindListen() neu zeichnen, NICHT über 'left'/'right'.
   //
   // Der Kasten führt seine Bausteine unter `children`. Fest verdrahtet auf
-  // left/right wurde dessen Liste nie neu gezeichnet: Der Baustein war aus den
-  // Daten entfernt, stand aber weiter auf dem Bildschirm — für den Nutzer
-  // schlicht ein Knopf, der nicht wirkt. Genau so gemeldet (2026-08-03).
+  // left/right würde dessen Liste nie neu gezeichnet: Der Baustein wäre aus den
+  // Daten entfernt, stünde aber weiter auf dem Bildschirm — für den Nutzer
+  // schlicht ein Knopf, der nicht wirkt.
   kindListen(parent).forEach(k => renderColBlocks(parent, k));
 };
 
@@ -1639,8 +1635,7 @@ function kindListen(b) {
 
 // ── Zwischen Ebenen verschieben ──────────────────────────────────────────────
 // Bausteine in einen Kasten oder eine Spalte hinein- und wieder herausnehmen
-// (Wunsch aus einem Kundentermin, 11.11.2026: bisher ging das nur durch
-// Löschen und Neuanlegen). Erlaubt ist, was „+ Block hinzufügen“ am Ziel auch
+// (ohne Löschen und Neuanlegen). Erlaubt ist, was „+ Block hinzufügen“ am Ziel auch
 // anbietet (UNTER_TYPEN bzw. KASTEN_TYPEN) — ein Verschieben darf keine Lage
 // erzeugen, die sich nicht auch von Hand bauen ließe. Nie in sich selbst oder
 // einen eigenen Unterbaustein.
@@ -1754,8 +1749,7 @@ const BILD_MAX_ROH = 15 * 1024 * 1024;     // Ausgangsdatei: wird ja verkleinert
 const BILD_MAX_EINGEBETTET = 512 * 1024;   // nach dem Verkleinern
 
 // Bild hochladen: verkleinern (static/bild_optimieren.js), dann einbetten.
-// Bis v1.12.134 lehnte der Baukasten alles über 512 KB ab und nahm den Rest
-// unverändert — Logos mussten vorher von Hand und oft zu stark verkleinert werden.
+// So müssen Logos nicht vorher von Hand (und oft zu stark) verkleinert werden.
 window.logoFileUpload = async function(input) {
   const bid = input.dataset.bid;
   const b = findBlock(bid);
@@ -1867,10 +1861,10 @@ function buildMeta() {
   return meta;
 }
 
-// Die Art speichert SOFORT (Speicher-Regel 4: reiner Schalter ohne
-// Begleitfelder). Bis v1.9.129 wurde sie nur beim Baukasten-Speichern
-// mitgeschrieben — bei einer handgeschriebenen Vorlage also nie, und auch im
-// Baukasten blieb der Knopf nach einer reinen Art-Änderung gesperrt.
+// Die Art speichert SOFORT (reiner Schalter ohne Begleitfelder) — nicht erst
+// beim Baukasten-Speichern, sonst würde sie bei einer handgeschriebenen Vorlage
+// nie geschrieben, und im Baukasten bliebe der Knopf nach einer reinen
+// Art-Änderung gesperrt.
 window.artSpeichern = async function(sel) {
   const vorher = TEMPLATE_KIND;
   const d = await postJSON('/api/templates/' + encodeURIComponent(TEMPLATE_NAME) + '/kind',
@@ -2037,7 +2031,7 @@ async function loadMailboxes() {
 }
 
 // ── Load existing meta (if any) ───────────────────────────────────────────────
-// Bis v1.7.115 trug `label` beim Telefon den PRÄFIX, bei allen anderen
+// In älteren Vorlagen trägt `label` beim Telefon den PRÄFIX, bei allen anderen
 // Bausteinen den ANZEIGETEXT — dasselbe Feld mit zwei Bedeutungen. Beim Laden
 // auf die eindeutige Form umschreiben. template_builder liest den Altbestand
 // weiterhin richtig, solange eine Vorlage nicht neu gespeichert wurde.
@@ -2192,7 +2186,7 @@ const VORLAGEN_GRUPPEN = {{ template_gruppen | tojson }};
 const ART_TEXT = {signatur: 'Signatur', banner: 'Banner', disclaimer: 'Disclaimer', oof: 'Abwesenheit'};
 // Laufnummer der Prüfung: Wechselt die Datei schnell zweimal, darf eine ältere
 // Antwort die Tabelle nicht zuletzt füllen — sonst passte die Auswahl nicht zum
-// gesendeten Paket (UI-Review 20.11.2026).
+// gesendeten Paket.
 let _importLauf = 0;
 window.importOeffnen = function() {
   _importLauf++;

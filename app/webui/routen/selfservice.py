@@ -1,7 +1,7 @@
 """Self-Service: Postfach-Nutzer verwalten ihre EIGENE Abwesenheit und ihre
 eigene Standard-Signaturvorlage — ohne Admin-Zugang.
 
-Anlass: Der native Outlook-OOF-Dialog rendert die Vorschau kaputt (WordMail-
+Hintergrund: Der native Outlook-OOF-Dialog rendert die Vorschau kaputt (WordMail-
 Spaltenkollaps), obwohl das Ergebnis gut ist — irreführend. Diese Seite zeigt
 die KORREKTE Vorschau (dieselbe Pipeline wie /preview) und erlaubt An/Aus,
 Zeitraum und Vorlagenwahl.
@@ -97,9 +97,8 @@ def _wahl_ins_eintrag(eintrag: dict, wahl, waehlbar: dict, by_kind: dict) -> Non
     Signatur eintragen.
 
     Banner, Disclaimer und Add-in-Auswahl sind hier nicht wählbar (nur in der
-    Postfachliste). Bis v1.9.113 setzte eine Signaturwahl `use_policy` auf
-    false und nahm dem Postfach damit still Banner und Disclaimer der
-    Richtlinie; seit v1.12.99 gibt es `use_policy` nicht mehr.
+    Postfachliste). Eine Signaturwahl lässt Banner und Disclaimer der
+    Richtlinie unberührt.
     """
     if not isinstance(wahl, dict):
         raise HTTPException(400, "Ungültige Vorlagenwahl")
@@ -253,7 +252,7 @@ async def self_context(email: str = Depends(_require_self)):
         "sig_template": sig_eff,
         # Wirksame Antwort-Signatur (policies.aufloesen) — für den Reiter als
         # reine Ansicht, wenn sie weder wählbar noch festgeschrieben ist
-        # (Entscheidung 19.11.2026). "" = keine, dann entfällt der Reiter.
+        # "" = keine, dann entfällt der Reiter.
         "min_template": aufgeloest.get("min", ""),
         # Je Wahl-Slot: der Standard, den das Postfach ohne eigene Wahl bekäme, und
         # die eigene Wahl (STANDARD = keine eigene Wahl, "" = ausdrücklich keine).
@@ -323,11 +322,11 @@ async def self_preview(oof: str | None = None, sig: str | None = None, min: str 
     Kette, in der das Postfach schon signiert hat) sind fertige Ergebnisse,
     Banner und Disclaimer schon dort angehängt, wo der Mailweg sie anhängt.
 
-    Bis v1.12.102 rechnete die Seite die wirksame Vorlage selbst nach
-    (`wirksam()` in self.html): Ein Slot, den der Nutzer weder wählen durfte
-    noch festgeschrieben bekam, ergab "" — „Keine Antwort-Signatur“, obwohl
-    die Richtlinie eine lieferte —, und Banner und Disclaimer standen bei
-    Antworten immer bzw. nie darunter, statt nach KETTE_BEHAELT.
+    Die Seite rechnet die wirksame Vorlage NICHT selbst nach: Ein eigener
+    Nachbau ergäbe für einen Slot, den der Nutzer weder wählen darf noch
+    festgeschrieben bekommt, "" — „Keine Antwort-Signatur“, obwohl die
+    Richtlinie eine liefert —, und Banner und Disclaimer stünden bei Antworten
+    immer bzw. nie darunter, statt nach KETTE_BEHAELT.
 
     `sig_html`/`banner_html`/`disclaimer_html` sind die Teile unter der
     Abwesenheitsnotiz (abwesenheit.oof_anhang_teile — ohne Kampagne, die Notiz

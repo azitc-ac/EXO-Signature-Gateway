@@ -424,13 +424,12 @@ _initAdv('digicert');
     Microsoft-Tenant gebunden; das gilt auch nach einem Online-Kauf.</span>
     </details></span>
   </p>
-  <!-- Zustand zuerst, Änderung danach und zugeklappt. Bis v1.7.77 stand hier
-       ein Fließtext und darunter sofort ein Eingabefeld — man musste sich aus
-       drei Sätzen zusammensuchen, was man überhaupt hat. -->
-  <!-- Zustand zuerst, Handlungen danach. Bis v1.7.79 lagen Kaufen, Aufstocken,
-       Kündigen und Umstellen in drei aufklappbaren Kästen mit je eigenem Text —
-       man musste raten, welcher gerade zutrifft. Jetzt zeigt die Tabelle, was
-       gilt, und darunter stehen genau die Knöpfe, die dazu passen. -->
+  <!-- Zustand zuerst, Änderung danach und zugeklappt — kein Fließtext, aus dem
+       man sich zusammensuchen muss, was man überhaupt hat. -->
+  <!-- Zustand zuerst, Handlungen danach: Die Tabelle zeigt, was gilt, und
+       darunter stehen genau die Knöpfe, die dazu passen — statt Kaufen,
+       Aufstocken, Kündigen und Umstellen in Kästen, bei denen man raten müsste,
+       welcher gerade zutrifft. -->
   <div id="lic-uebersicht" style="margin-bottom:12px"></div>
   <div id="lic-status" class="hint" style="margin-bottom:12px">Lade…</div>
   <div id="lic-abo-actions" class="actions" style="margin-bottom:8px"></div>
@@ -526,8 +525,7 @@ _initAdv('digicert');
 
   {# Bedingungen der Zertifizierungsstelle: fremde Dokumente, deshalb NICHT in
      der Liste oben — die führt die eigenen, versioniert und mit Prüfsumme.
-     Bis 24.08.2026 fehlten sie hier ganz, und es war nirgends zu sehen, ob und
-     wofür je zugestimmt wurde. #}
+     Hier ist zu sehen, ob und wofür je zugestimmt wurde. #}
   <div style="margin-top:14px;padding-top:12px;border-top:1px solid #f0f0f0">
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
       <span style="font-size:13px;font-weight:500;flex:1;min-width:220px">
@@ -1264,7 +1262,7 @@ async function autoTopupLoad() {
   body.innerHTML = html;
 }
 
-// Regel 2 (CLAUDE.md): Farbe NICHT per JS setzen — der Browser normalisiert
+// Farbe NICHT per JS setzen — der Browser normalisiert
 // Inline-Styles zu rgb() und die Dark-Mode-Attribut-Selektoren greifen dann nicht.
 // Stattdessen Zustand als data-Attribut, Farbe in CSS (#auto-topup-msg[data-state]).
 function _autoMsg(t, ok){
@@ -1513,8 +1511,8 @@ async function certLoadCatalog() {
     // (der Hub gated die Bestellung). Daher: available!=false ODER preview.
     const provs = (d.providers || []).filter(function(p){ return p.available !== false || p.preview; });
     // Leere Liste ist zweideutig: „es gibt nichts" oder „Abruf gescheitert".
-    // Bis 24.08.2026 verschwand die Box in beiden Fällen wortlos, und ein
-    // gestörter Abruf sah aus wie eine Welt ohne Zertifizierungsstellen.
+    // Verschwände die Box in beiden Fällen wortlos, sähe ein gestörter Abruf
+    // aus wie eine Welt ohne Zertifizierungsstellen.
     if (d.registered && !provs.length) certKatalogStoerungZeigen(d.zustand || {});
     if (!d.registered || !provs.length) return;   // Box nur zeigen, wenn es etwas zu zeigen gibt
     const disabled = d.disabled || [];
@@ -1597,10 +1595,9 @@ async function licLoad() {
   } catch(e) { document.getElementById('lic-status').textContent = 'Status nicht abrufbar.' + ursache(e, 'settings_connect:987'); }
 }
 // ── Abo-Zustand: was gilt gerade? ────────────────────────────────────────────
-// EINE Abfrage für alles. Bis v1.7.79 holte diese Seite den Guthabenstand an
-// zwei Stellen getrennt — oben aus /api/account, unten aus der Lizenzansicht.
-// Nach einer Buchung wurde nur eine davon neu geladen, und es standen zwei
-// verschiedene Beträge für dieselbe Sache auf einem Bildschirm.
+// EINE Abfrage für alles. Zwei getrennte Quellen für den Guthabenstand
+// (/api/account und Lizenzansicht) zeigten nach einer Buchung, wenn nur eine
+// neu geladen wird, zwei verschiedene Beträge für dieselbe Sache.
 let _licAbo = null;         // zuletzt gelesener Abo-Zustand, für die Knöpfe
 let _licPreise = null;
 
@@ -1732,19 +1729,16 @@ function _licAboMsg(text, ok) {
 // Vier benannte Fälle statt einer Rechnung in der Oberfläche. Was etwas kostet,
 // rechnet der Zahlungsdienst; hier steht nur, was es kosten WIRD.
 
-// ⚠️ Die Felder tragen seit 24.08.2026 die KOSTENPFLICHTIGEN Postfächer, nicht
-// mehr die Gesamtzahl. Nur `_gesamt()` rechnet um — und zwar an genau einer
+// ⚠️ Die Felder tragen die KOSTENPFLICHTIGEN Postfächer, nicht die Gesamtzahl. Nur `_gesamt()` rechnet um — und zwar an genau einer
 // Stelle, weil der Hub weiterhin die Gesamtzahl erwartet (die freien sind dort
 // enthalten). Wer diese Umrechnung dupliziert, kauft irgendwann die falsche
 // Menge, und das kostet echtes Geld.
 // Wieviel steht beim ersten Aufruf im Kauffeld? Der Betrag, den der Betrieb
 // heute TATSAECHLICH ueberzieht — meist 0.
 //
-// ⚠️ Als eigene Funktion, nicht inline in `licAboLaden()`: Dort lief sie nur
-// bei bestehender Hub-Anbindung und war deshalb nicht pruefbar. Die Gegenprobe
-// (Vorbelegung auf `frei + 1` zurueckgebaut) blieb gruen — der Test sah nur
-// das HTML-Attribut. Ein Test, der den zurueckgebauten Fehler nicht faengt,
-// ist wertlos.
+// ⚠️ Als eigene Funktion, nicht inline in `licAboLaden()`: Dort liefe sie nur
+// bei bestehender Hub-Anbindung und waere nicht pruefbar — ein Test am
+// HTML-Attribut faengt eine falsche Vorbelegung nicht.
 function _kaufVorbelegung(aktiv, frei) {
   return Math.max(0, (aktiv || 0) - (frei || 0));
 }
@@ -1963,7 +1957,7 @@ async function legalLoadStatus() {
         ? '<div class="hint" style="font-size:11px;margin-top:1px">wird ' + esc(doc.wann) + ' akzeptiert</div>'
         : '';
       // flex-wrap + Mindestbreite wie die Wächterzeile: auf dem Telefon rutschen
-      // Kennzeichen und Knöpfe unter den Titel (bis v1.12.19 drei Zeilen à 90 px).
+      // Kennzeichen und Knöpfe unter den Titel.
       return '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #f0f0f0">'
         + '<div style="flex:1 1 200px;min-width:0"><div style="font-size:13px;font-weight:500">' + esc(st.title || doc.label) + ' <span class="muted" style="font-weight:400">v' + (st.version||'1.0') + '</span></div>' + hint + '</div>'
         + badge

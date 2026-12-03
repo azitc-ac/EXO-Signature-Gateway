@@ -55,8 +55,7 @@
     {% endif %}
 
     {# Ohne Entra-Admins (Erstanmeldung) ist das Kennwort der einzige Weg — dann
-       offen und so benannt (Klicktest 03.12.2026: Feld steckte zugeklappt im
-       „Notfall-Zugang“, die Anleitung sagte nur „Kennwort admin“). #}
+       offen und so benannt, nicht zugeklappt im „Notfall-Zugang“. #}
     {% set nur_kennwort = not sso_configured %}
     <details id="lokal-zugang" style="margin-top:20px" {% if not sso_host_matches or nur_kennwort %}open{% endif %}>
       <summary style="font-size:12px;color:#888;cursor:pointer;user-select:none;text-align:center">

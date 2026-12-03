@@ -21,8 +21,8 @@ Gateway nie; umgekehrt läuft sie durch, ohne verarbeitet zu werden.
 
 Die Mitgliedsliste der Verteilerliste ist nach wenigen Minuten aktuell, die
 Transportregel (`FromMemberOf`) erfasst ein neues Mitglied aber erst nach bis
-zu **~3 Stunden**, oft schneller (gemessen 17.11.2026 in zwei Tenants;
-Exchange hält die Gruppen-Expansion zwischengespeichert). Wer direkt danach
+zu **~3 Stunden**, oft schneller (Exchange hält die Gruppen-Expansion
+zwischengespeichert). Wer direkt danach
 prüft und nichts sieht, hat nicht zwangsläufig einen Fehler gefunden. Darum
 merkt sich das Speichern den Zeitpunkt der Aktivierung (`aktiviert_seit`), und
 die Postfachliste zeigt in dieser Zeit eine Marke (`regel_wartet`).
@@ -49,7 +49,7 @@ router = APIRouter()
 
 
 # ── Verzögerung der Transportregel nach der Aktivierung ──────────────────────
-# Gemessen 17.11.2026 (zwei Tenants): Ein neues Mitglied der Verteilerliste
+# Ein neues Mitglied der Verteilerliste
 # steht nach Minuten in der Liste, die FromMemberOf-Regel greift aber erst nach
 # bis zu ~3 Stunden. In diesem Fenster ist „kommt nicht am Gateway an" kein
 # Fehler. Bestandseinträge ohne `aktiviert_seit` gelten als lange aktiv.
@@ -183,8 +183,8 @@ async def api_get_mailboxes(refresh: bool = False, _=Depends(_require_admin)):
     health_map: dict = settings_store.get("MAILBOX_HEALTH") or {}
     bookings_map: dict = settings_store.get("USER_BOOKINGS") or {}
     # Indizes EINMAL bauen: match_sender/match_sender_key/standards je Zeile
-    # bauten sie jedes Mal neu — n² (700 Postfächer: 3,7 s auf dem Raspi, im
-    # Event-Loop). Gleiches Ergebnis, tests/test_postfach_index.py.
+    # bauten sie sonst jedes Mal neu — n² (bei Hunderten Postfächern Sekunden
+    # im Event-Loop).
     adr_idx = mailbox_match.build_address_index(config_map)
     key_idx = mailbox_match.build_key_index(config_map)
     nachtrag = [(key, cfg, key.lower() if "@" in key else (cfg.get("primary") or "").lower())
@@ -467,7 +467,7 @@ async def api_save_mailboxes(body: dict, _=Depends(_require_admin)):
     # eben angelegtes Postfach —, löst einen frischen Abruf aus (höchstens alle
     # 10 min, exo_mailboxes.frisch_abrufen). Sonst landete der Eintrag unter
     # der E-Mail statt der ExchangeGuid, und die Gesundheitsprüfung meldete das
-    # Postfach als „nicht in EXO“ (28.11.2026, VM).
+    # Postfach als „nicht in EXO“.
     _neu = [e for e in ((m.get("email") or "").lower().strip() for m in mailboxes if isinstance(m, dict))
             if e and e not in addr_to_mb]
     if _neu and await asyncio.to_thread(exo_mailboxes.frisch_abrufen):
@@ -509,9 +509,9 @@ async def api_save_mailboxes(body: dict, _=Depends(_require_admin)):
         if not verarbeiten:
             continue    # nicht verarbeitet → passthrough by default, not stored
         # Raum- und Gerätepostfächer senden keine Post; die Liste sperrt ihre
-        # Haken. Bis v1.12.196 nahm der Speicherweg sie trotzdem an (Sammelaktion
-        # aus einer alten Seite, direkter Aufruf) — dann kamen sie in Verteiler-
-        # liste und Zugriffsfreigabe und zählten zur Lizenz. Jetzt auch hier.
+        # Haken. Der Speicherweg lehnt sie ebenfalls ab (Sammelaktion aus einer
+        # alten Seite, direkter Aufruf) — sonst kämen sie in Verteilerliste und
+        # Zugriffsfreigabe und zählten zur Lizenz.
         if mb and mb.get("type") in RESSOURCEN_TYPEN:
             log.info("Postfach speichern: %s ist ein Raum-/Gerätepostfach — nicht aktiviert", email)
             continue
@@ -573,7 +573,7 @@ async def api_save_mailboxes(body: dict, _=Depends(_require_admin)):
             entry["hybrid"] = True
             # Add-in-Auswahl bleibt (seit v1.12.69): Das Add-in läuft auch für
             # Hybrid-Nutzer, bereitgestellt in Exchange lokal (Einrichtung →
-            # Outlook-Add-in → Exchange lokal). Bis v1.12.67 wurde sie hier verworfen.
+            # Outlook-Add-in → Exchange lokal).
         # ⚠️ Carryover: Dieser Speichervorgang baut `entry` KOMPLETT NEU und ersetzt
         # danach MAILBOX_CONFIG ganz. Felder, die NICHT aus dieser Tabelle stammen,
         # sondern anderswo gesetzt werden (Abwesenheits-Dashboard, Self-Service),
@@ -766,9 +766,8 @@ async def mailboxes_page(request: Request, user: str = Depends(_require_admin)):
     # nur die vorhandenen Schlüssel ansehen, KEIN EXO-Abruf. Der teure Teil
     # (Live-Abgleich) passiert erst, wenn jemand die Vorschau anfordert.
     #
-    # Bis 24.08.2026 gab es zu `mailbox_migrate` überhaupt keine Bedienung:
-    # zwei Endpunkte, ein Modul, kein Aufrufer. Die Umstellung lief einmalig von
-    # Hand und war danach für jeden unerreichbar, der sie gebraucht hätte.
+    # `mailbox_migrate` braucht eine Bedienung in der Oberfläche — ohne sie
+    # wäre die Umstellung für jeden unerreichbar, der sie braucht.
     altbestand = sum(1 for k in (settings_store.get("MAILBOX_CONFIG") or {})
                      if mailbox_migrate._is_email_key(k))
     return templates.TemplateResponse(

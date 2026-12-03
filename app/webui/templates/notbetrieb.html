@@ -758,8 +758,8 @@ async function nbStand() {
 
 async function nbAbgleich() {
   // Fortschritt neben den Knöpfen — sonst zeigt der Stand bis zum Ende den vorigen
-  // Lauf (Klicktest). Nicht AM Stand: Die Anzeige wird danach versteckt und geleert,
-  // und mit ihr verschwand bis 17.11.2026 die ganze Standzeile bis zum Neuladen.
+  // Lauf. Nicht AM Stand: Die Anzeige wird danach versteckt und geleert, und mit
+  // ihr verschwände die ganze Standzeile bis zum Neuladen.
   const d = await knopfAktion('nb-abgleich-btn', 'Gleiche ab…', () => postJSON('/api/notbetrieb/abgleich', {}),
                               {anzeige: 'nb-abgleich-laeuft'});
   showMsg('nb-msg', d.ok ? 'Abgleich gelaufen: ' + d.neu + ' neu, ' + d.entfernt + ' entfernt.'
@@ -859,7 +859,7 @@ async function nbProbeSpeichern() {
   wacheFertig('nb-probe-btn', await savePartial({NOTBETRIEB_PROBEGRUPPE: liste}, 'nb-probe-result'));
 }
 
-// Reine Schalter → speichern sofort (Speichern-Linie Regel 4). Der Schlüssel
+// Reine Schalter → speichern sofort. Der Schlüssel
 // steht wörtlich im onchange (test_einstellungen_register sucht „KEY:“).
 async function nbSchalter(el, werte, meldung) {
   if (!await savePartial(werte, meldung)) el.checked = !el.checked;
@@ -874,7 +874,7 @@ async function nbEingangSpeichern() {
   }, 'nb-eingang-result'));
 }
 
-// Auswahl ohne Begleitfeld → speichert sofort (Speichern-Linie Regel 4).
+// Auswahl ohne Begleitfeld → speichert sofort.
 async function nbOnpremZiel(el) {
   const vorher = el.dataset.vorher;
   if (await savePartial({NOTBETRIEB_ONPREM_ZIEL: el.value}, 'nb-onprem-ziel-msg')) el.dataset.vorher = el.value;

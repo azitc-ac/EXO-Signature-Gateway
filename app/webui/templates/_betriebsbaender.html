@@ -42,7 +42,7 @@
 {% endif %}
 
 {# Regel aktiv ohne Absender-Gate: JEDER interne Absender läuft durchs Gateway
-   (Vorfall 04.09.). Aus der Regelabfrage des Schedulers, regel_soll.gate_offen. #}
+   — Totalausfall, wenn es nicht zustellt. Aus der Regelabfrage des Schedulers, regel_soll.gate_offen. #}
 {% set _gate_offen = gate_offen_gemeldet() %}
 {% if _gate_offen %}
 <div id="gate-offen-banner"

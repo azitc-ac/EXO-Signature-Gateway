@@ -14,10 +14,8 @@ mit dem Anmeldegeheimnis, private Schlüssel, Postfachkonfiguration.
 ihre Wache verliert, öffnet also beides.
 
 Geprüft wird das von `tests/test_wachen.py`, und zwar für JEDE Route der
-Anwendung. Diese Datei war der Anlass dafür: Beim Herauslösen liess sich
-`Depends(_require_admin)` von `/api/backup/download` entfernen, ohne dass einer
-der damals 500 Tests etwas merkte — `tests/test_seiten.py` prüft die Anmeldung
-nur an zwei Stichproben, und die trafen ausgerechnet die angefasste Route nicht.
+Anwendung — Stichproben einzelner Routen reichen nicht: Ein fehlendes
+`Depends(_require_admin)` an einer nicht beprobten Route bliebe unbemerkt.
 
 Die Arbeitsteilung zwischen `inspect` und `restore` ist Absicht und soll so
 bleiben: Ein Aufruf, der nichts verändert, heisst nicht wie einer, der es tut.

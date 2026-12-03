@@ -1,7 +1,7 @@
 """Verfassen-Add-in: fügt die Gateway-Signatur beim Öffnen einer NEUEN Mail ein.
 
-ERPROBUNG (Stand 2026-10-14). Ein zweites, vom bisherigen getrenntes Add-in mit
-eigener Kennung — der Plan sieht zwei Manifeste vor: Das bisherige (Einstellen,
+Ein zweites, vom bisherigen getrenntes Add-in mit eigener Kennung — zwei
+Manifeste: Das bisherige (Einstellen,
 Lese-Knopf) bleibt unangetastet; dieses hier läuft über ein Start-Ereignis.
 Grund für die Trennung: Bei Event-Add-ins verlangt JEDE Manifest-Änderung eine
 neue Admin-Zustimmung, und bis dahin sind die Nutzer vom Add-in gesperrt
@@ -344,8 +344,8 @@ def _herkunft(request) -> str:
     der Laufzeit im Client, als Klammerzusatz fürs Protokoll. Web und neues
     Outlook laden die Laufzeit je Mail (no-store greift); das klassische Outlook
     legt sie als bundle.js im Wef-Ordner ab und erneuert sie nur beim Start von
-    Outlook (MS Learn, „Troubleshoot event-based add-ins“) — gemessen 12.11.2026:
-    Abrufe ohne `anlass` bis zum Neustart. Eine abweichende Fassung zeigt das."""
+    Outlook (MS Learn, „Troubleshoot event-based add-ins“) — bis zum Neustart
+    kommen dann Abrufe ohne `anlass`. Eine abweichende Fassung zeigt das."""
     import config as _config
     teile = [_plattform(request)]
     try:
@@ -503,7 +503,7 @@ async def verfassen_signatur(request: Request):
             and mailbox_match.selbes_postfach(settings_store.get("MAILBOX_CONFIG") or {}, email, von)):
         # Dasselbe Postfach, nur unter anderer Adresse: Die Anmeldung nennt den
         # UPN, Outlook die Hauptadresse. Kein geteiltes Postfach, kein Bearbeiter
-        # — bis v1.12.39 hielt der Textvergleich die Person für den Bearbeiter
+        # — ein reiner Textvergleich hielte die Person für den Bearbeiter
         # ihres eigenen Postfachs.
         ident = von
     elif von and "@" in von and len(von) <= 254 and von != email:
@@ -559,7 +559,7 @@ async def verfassen_signatur(request: Request):
                 konversation = await graph_client.konversation_per_betreff(
                     ident, antwort["betreff"], antwort["an"])
                 weg = "Betreff"
-            # Zeigt, was der Client liefert — auf iOS fehlte die Kennung (19.10.2026).
+            # Zeigt, was der Client liefert — auf iOS kann die Kennung fehlen.
             log.info("Verfassen-Add-in: %s von %s — inReplyTo %s, Kennung %s, Betreff %s, "
                      "Konversation %s (%s)", art_text, email,
                      "ja (nicht gefunden)" if antwort["bezug"] else "nein",
@@ -646,9 +646,8 @@ async def verfassen_signatur(request: Request):
 
 # ── Rückmeldung aus Outlook ins Gateway-Protokoll ──────────────────────────────
 # Was in Outlook schiefgeht (Office-Fehler beim Einfügen, gescheiterter Abruf),
-# sah bisher nur der Anwender — als Hinweiszeile oder rote Meldung. Für die
-# Fehlersuche musste man ihn um ein Bildschirmfoto bitten. Die Add-ins melden
-# solche Fehler jetzt hierher; sie stehen dann im Protokoll, das ein Betreiber
+# sieht sonst nur der Anwender — als Hinweiszeile oder rote Meldung. Die
+# Add-ins melden solche Fehler deshalb hierher; sie stehen dann im Protokoll, das ein Betreiber
 # mitschicken kann.
 #
 # Annahme auch OHNE Anmeldung: Gerade ein gescheiterter Token-Abruf ist eine

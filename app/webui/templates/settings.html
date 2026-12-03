@@ -20,10 +20,8 @@
       <!-- ⚠️ `readonly` bis zum ersten Anfassen — gegen das Ausfüllen durch den
            Browser.
 
-           ANLASS (2026-08-25): Im Feld stand auf dem Raspi „immer (wieder)
-           admin", ohne dass etwas gefiltert war. Der Wert kam nicht aus dem
-           Code (das Feld wird leer gerendert), sondern von Chromes
-           Passwortverwaltung: Direkt darunter steht der Benutzername des
+           Sonst setzt Chromes Passwortverwaltung „admin" ein, obwohl das Feld
+           leer gerendert wird: Direkt darunter steht der Benutzername des
            lokalen Zugangs, und ein Feld namens „admin-search" in derselben
            Karte sieht für die Heuristik nach einem Anmeldefeld aus.
 
@@ -32,9 +30,8 @@
            ist, wird dagegen nicht befüllt; beim Hineinklicken entfällt die
            Sperre, sodass niemand etwas davon merkt.
 
-           ⚠️ Das eigentlich Ärgerliche war nicht der Text, sondern dass er
-           NICHTS tat: Ein vom Browser gesetzter Wert löst kein `input`-
-           Ereignis aus. Das Feld sah gefüllt aus und filterte nicht. -->
+           ⚠️ Ein vom Browser gesetzter Wert löst kein `input`-Ereignis aus:
+           Das Feld sähe gefüllt aus und filterte nicht. -->
       <input type="text" id="admin-search-input" aria-label="Benutzer suchen" autocomplete="off" readonly
              placeholder="Benutzer suchen (Name oder E-Mail)…"
              style="width:100%;box-sizing:border-box;height:34px;border:1px solid #d1d5db;border-radius:6px;padding:0 10px;font-size:13px"
@@ -178,10 +175,9 @@
           die Liste schreibt, etwa für die Bestätigungsmails des Lizenz-Hubs.
         </p>
         <div style="display:flex;align-items:center;gap:10px">
-          <!-- ⚠️ Der Haken darüber gehörte bis 2026-08-25 ZWEI Knöpfen: diesem
-               und dem Sammelknopf am Ende der Karte. Speichern-Regel 1 sagt,
-               ein Feld gehört zu genau einem — und zwar zu dem, der seine
-               Wirkung auslöst. Die entsteht in Exchange, und dorthin schreibt
+          <!-- ⚠️ Der Haken darüber gehört nur zu diesem Knopf, nicht auch zum
+               Sammelknopf am Ende der Karte: Ein Feld gehört zu genau einem
+               Knopf — und zwar zu dem, der seine Wirkung auslöst. Die entsteht in Exchange, und dorthin schreibt
                nur dieser Knopf. -->
           <button class="btn secondary" id="notif-dg-btn"
                   data-wache="notif-dg-external" data-wache-hinweis="notif-dg-result"
@@ -215,7 +211,7 @@
     <h3 style="font-size:14px;margin:0 0 8px">Welche Ereignisse sollen gemeldet werden?</h3>
     <div class="settings-row">
       <div class="settings-control" style="flex-basis:100%">
-        {# Technisch — unter Erweitert (Neuordnung 20.11.2026); wirkt auch verborgen. #}
+        {# Technisch — unter Erweitert; wirkt auch verborgen. #}
         <div data-adv="benachrichtigungen" style="display:none">
         <label class="checkbox-label">
           <input type="checkbox" id="notify-startup"
@@ -994,11 +990,11 @@ function removeAdminUser(upn) {
 async function saveAdminUsers() {
   // ⚠️ Rueckmeldung ueber `wacheFertig()`, nicht ueber `style.color`:
   //   * Es ist derselbe Span, den die Wache als Hinweis benutzt — zwei
-  //     Schreiber auf einem Element ergaben widerspruechliche Anzeigen.
+  //     Schreiber auf einem Element ergaeben widerspruechliche Anzeigen.
   //   * JS-gesetzte Farben normalisiert der Browser zu rgb(), die
-  //     Dark-Mode-Selektoren greifen danach nicht mehr (Dark-Mode-Regel 2).
+  //     Dark-Mode-Selektoren greifen danach nicht mehr.
   //   * Die Wache kennt den Unterschied zwischen "gespeichert" und "noch
-  //     nicht gespeichert" — genau das fehlte hier.
+  //     nicht gespeichert".
   var alertEl = document.getElementById('admin-users-alert');
   try {
     var d = await sendJSON('PUT', '/api/admin-users', {users: _adminUsersLocal});
@@ -1126,8 +1122,8 @@ function _renderNotifPicker() {
   _notifRecipients.forEach(function(em) {
     const row = document.createElement('div');
     // Beide Klassen: die erste findet das Neuzeichnen oben zum Entfernen, die
-    // zweite trägt die Optik. Bis v1.12.115 überschrieb eine zweite Zuweisung
-    // die erste — jede Änderung hängte die ganze Liste noch einmal an.
+    // zweite trägt die Optik. Ohne die erste hinge jede Änderung die ganze
+    // Liste noch einmal an.
     row.className = 'notif-recipient-row empfaenger-zeile';
     row.innerHTML = '<span style="font-family:monospace;font-size:12px">' + esc(em) + '</span>' +
       '<button type="button" onclick="removeNotifRecipient(\'' + escJsAttr(em) + '\')" ' +
@@ -1207,9 +1203,8 @@ async function sendTestNotification() {
   const result = document.getElementById('notif-test-result');
   // ⚠️ Zustand als data-Attribut, nicht als Farbe: JS-gesetzte Farben
   // normalisiert der Browser zu rgb(), die Dark-Mode-Selektoren greifen danach
-  // nicht mehr (Dark-Mode-Regel 2). Die beiden bisherigen Werte (#27ae60 /
-  // #e74c3c) standen ausserdem in keiner Palette — die Meldung sah dadurch
-  // anders aus als jede andere Rückmeldung der Oberfläche.
+  // nicht mehr. Über die Klasse sieht die Meldung zudem aus wie jede andere
+  // Rückmeldung der Oberfläche.
   result.classList.add('speicher-hinweis');
   result.dataset.zustand = '';
   result.textContent = 'Sende…';

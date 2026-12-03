@@ -1,8 +1,7 @@
 {#- Test-Mail durch den eigenen Listener — EIN Baustein für Einrichtung und Erweitert.
 
-    Bis v1.12.44 stand das Formular zweimal da, mit zwei `sendTestMail()`: Unter
-    Erweitert gab es eine Formatwahl, im Assistenten nicht — dort ging jede
-    Test-Mail als Nur-Text hinaus, obwohl Outlook HTML sendet.
+    Ein Formular, ein `sendTestMail()` — mit Formatwahl an beiden Stellen, damit
+    die Test-Mail nicht nur als Nur-Text hinausgeht, obwohl Outlook HTML sendet.
 
     Aufruf:  {% from "_testmail.html" import testmail %}
              {{ testmail() }}
