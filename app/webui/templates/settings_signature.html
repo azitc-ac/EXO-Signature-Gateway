@@ -791,12 +791,12 @@ async function saveRichtlinieStandardFest(an) {
 
 _initAdv('sig');
 // Verweis aus Postfächer (#festschreiben): Die Karte liegt unter „Erweitert“.
+// Nur aufklappen — den Sprung macht ankersprungEinrichten (common.js), das ihn
+// nach dem Neuladen auch auslässt.
 if (location.hash === '#festschreiben') {
   var _advCb = document.getElementById('adv-cb-sig');
   if (_advCb) _advCb.checked = true;
   _toggleAdv('sig', true);
-  var _karte = document.getElementById('festschreiben');
-  if (_karte) _karte.scrollIntoView();
 }
 </script>
 {% endblock %}
