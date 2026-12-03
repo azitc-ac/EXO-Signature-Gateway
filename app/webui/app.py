@@ -39,10 +39,8 @@ from contextlib import asynccontextmanager
 
 @asynccontextmanager
 async def _lifespan(application):
-    # Die Testumgebung war bis v1.7.207 ein Ankreuzfeld neben der Auswahl des
-    # Bezugswegs; sie ist jetzt ein eigener Eintrag in derselben Liste.
-    # Bestehende Konfigurationen mit gesetztem Flag werden hier überführt —
-    # idempotent, ändert nur, was noch nicht überführt ist.
+    # Überführt ein altes Konfigurationsflag in den entsprechenden Eintrag
+    # der Bezugswege — idempotent, ändert nur, was noch nicht überführt ist.
     try:
         from ca_backends import registry as _ca_registry
         _umgestellt = _ca_registry.migriere_staging_flag()
@@ -73,8 +71,7 @@ async def _lifespan(application):
 # ⚠️ Die selbsterzeugte Schnittstellenbeschreibung ist ABGESCHALTET.
 #
 # FastAPI liefert /docs, /redoc und /openapi.json standardmässig aus — ohne
-# Anmeldung. Am 19.08.2026 lagen dort 229 Endpunkte samt Parametern offen; das
-# war nie entschieden, sondern die Voreinstellung. Für ein Gateway, das im
+# Anmeldung — alle Endpunkte samt Parametern. Für ein Gateway, das im
 # Internet steht, ist die vollständige Landkarte der eigenen Angriffsfläche
 # keine sinnvolle Beigabe — zumal die Oberfläche sie nirgends benutzt.
 #
@@ -217,8 +214,8 @@ async def _attach_user_role(request: Request, call_next):
 # ⚠️ Add-in-Seiten (/addin/…) werden von Office in einem iframe gerahmt — dort
 # darf KEIN Frame-Verbot gesetzt werden, sonst lädt das Add-in nicht. Dasselbe
 # gilt für /self: Es ist die Taskpane des Lesen-Knopfs und der Tab in der
-# linken Leiste von Outlook/Teams. Bis v1.9.147 bekam /self „DENY" — in
-# Outlook im Web (iframe) konnte die Lesen-Ansicht damit nie laden.
+# linken Leiste von Outlook/Teams. Mit „DENY" kann die Lesen-Ansicht in
+# Outlook im Web (iframe) nie laden.
 _ADDIN_FRAME_FREI = "/addin/"
 
 
@@ -259,18 +256,16 @@ async def _sicherheits_header(request: Request, call_next):
 
 
 # Office.js lädt sich und seine Teile von diesen Hosts und nutzt eval — nur auf
-# den Seiten, die in Outlook/Teams laufen (Add-in, /self). Gemessen im
-# CSP-Bericht der VM (11.–27.11.2026): script-src-elem appsforoffice.microsoft.com,
+# den Seiten, die in Outlook/Teams laufen (Add-in, /self). Benötigt werden:
+# script-src-elem appsforoffice.microsoft.com,
 # ajax.aspnetcdn.com, res.cdn.office.net; connect-src res.cdn.office.net;
 # script-src eval. Ohne diese Quellen würde die Richtlinie beim Durchsetzen die
-# Add-ins brechen; bis dahin füllten sie nur den Bericht.
-# 'unsafe-eval' — Beleg und offene Frage: Der Bericht zeigt eval auf
-# /addin/compose (5×), /addin/verfassen/laufzeit.html (5×), /addin/auth-complete
-# (1×) und /self (5×), jeweils aus Outlook heraus. Im normalen Browser (ohne
-# Office-Host) löst keine dieser Seiten eval aus (28.11.2026 gemessen). Welche
-# Datei es ist, nannte der Bericht bis v1.13.9 nicht; seither speichert
-# csp_berichte `source-file` als „datei“. Bevor die Richtlinie je durchgesetzt
-# wird: dort nachsehen und 'unsafe-eval' streichen, wenn es nicht Office.js ist.
+# Add-ins brechen; im Nur-Bericht-Modus füllen sie nur den Bericht.
+# 'unsafe-eval': Aus Outlook heraus melden /addin/compose,
+# /addin/verfassen/laufzeit.html, /addin/auth-complete und /self eval-Aufrufe,
+# im normalen Browser (ohne Office-Host) keine. Die auslösende Datei speichert
+# csp_berichte aus `source-file` als „datei“; stammt sie nicht von Office.js,
+# kann 'unsafe-eval' vor dem Durchsetzen der Richtlinie entfallen.
 OFFICE_SKRIPT_QUELLEN = ("https://appsforoffice.microsoft.com", "https://ajax.aspnetcdn.com",
                          "https://res.cdn.office.net")
 OFFICE_VERBINDUNG_QUELLEN = ("https://res.cdn.office.net",)
@@ -520,7 +515,8 @@ async def dashboard(request: Request, user: str = Depends(_check_auth)):
     m2y, m2m = _prev_month(now.year, now.month, 2)
     # Zentrale Abwesenheitsnotiz: laufende Zahl mit Bezugsgröße für die Übersicht.
     # None = Funktion aus (dann keine Zeile). kein_zugriff>0 = stiller Ausfall
-    # (fehlender Consent) → im Template rot. (CLAUDE.md Regel 8.)
+    # (fehlender Consent) → im Template rot: Eine Schutzfunktion, deren Wirken
+    # nirgends sichtbar ist, fällt unbemerkt aus.
     ooo_status = None
     import abwesenheit as _abw
     if _abw.zentral_aktiv():
@@ -530,7 +526,7 @@ async def dashboard(request: Request, user: str = Depends(_check_auth)):
             "gesamt": _ol.get("gesamt", 0),
             "kein_zugriff": _ol.get("kein_zugriff", 0),
             # Stand des letzten Abgleichs — „X von N“ ist dessen Ergebnis, die
-            # Ursachen darunter dagegen live (Übersicht-Prüfung 21.11.).
+            # Ursachen darunter dagegen live.
             "stand": _ortszeit_kurz(_ol.get("ts")),
         }
         _zs = _abw.zugriff_stand()
@@ -550,9 +546,8 @@ async def dashboard(request: Request, user: str = Depends(_check_auth)):
     expiring_certs = [c for c in signing_certs
                       if not c.get("error") and c.get("days_left", 999) <= warn_days]
     prev_yearly = _stats_mod2.get_period(prev_year)
-    # Welche Zeilen der Mail-Tabelle gelten hier überhaupt (Übersicht-Prüfung
-    # 20.11.2026: neun von fünfzehn Zeilen standen auf einem Raspi überall auf 0,
-    # weil die Funktion dort gar nicht an ist). Eine Zeile mit Zählung im Jahr
+    # Welche Zeilen der Mail-Tabelle gelten hier überhaupt (sonst stehen Zeilen
+    # überall auf 0, weil die Funktion gar nicht an ist). Eine Zeile mit Zählung im Jahr
     # bleibt trotzdem — sonst verschwände Geschichte. Schutzzeilen („davon
     # Stapel verhindert“) erscheinen immer, dort ist die Null die Aussage.
     _mc = settings_store.get("MAILBOX_CONFIG") or {}
@@ -600,7 +595,7 @@ async def dashboard(request: Request, user: str = Depends(_check_auth)):
             "stats_prev_year_label": str(prev_year),
             "today": now.strftime("%Y-%m-%d"),
             # Diagramme „Heute gesendet/empfangen“ — Zählung im Mail-Protokoll
-            # wie die Klicklisten (heute_verteilung.py).
+            # wie die Listen hinter den Zahlen (heute_verteilung.py).
             "heute_verteilung": __import__("heute_verteilung").verteilung(now.strftime("%Y-%m-%d")),
             "today_month": now.strftime("%Y-%m"),
             "today_year": str(now.year),
@@ -747,17 +742,10 @@ async def api_license_renewal(user: str = Depends(_require_admin)):
 
 # Ein Durchreicher für ALLE Abo-Aktionen statt einer je Aktion.
 #
-# Vorher stand hier je Handlung ein eigener Endpunkt, der die Felder von Hand
-# abschrieb. Genau daran ging am 27.07.2026 dreimal an einem Tag dieselbe
-# Zahlungsweise verloren: beim Kauf, in der Ansicht, beim Umschalten. Eine
-# Schicht, die aufzählt, vergisst irgendwann etwas — eine, die durchreicht,
-# kann es nicht.
 # Aktion → benötigter Zustimmungskontext, oder None.
 #
-# ⚠️ NICHT als Menge, sondern als Zuordnung. Als der alte Kaufendpunkt hier
-# aufging, blieb sein `context_consented("license_purchase")` zurück — und der
-# Kauf lief ohne Zustimmung durch. Eine Menge lädt dazu ein, die Wache zu
-# vergessen; eine Zuordnung zwingt dazu, für JEDE Aktion zu entscheiden.
+# Als Zuordnung, nicht als Menge: Für JEDE Aktion steht ausdrücklich fest,
+# welche Zustimmung sie braucht.
 #
 # `cancel` und `portal` sind bewusst frei: wer geänderten Bedingungen NICHT
 # zustimmt, muss beenden können. Eine Kündigung an die Zustimmung zu den
@@ -899,9 +887,9 @@ def testmail_absender_hinderung(absender: str) -> str:
     """Grund, warum die Testmail mit diesem Absender nicht zugestellt werden
     kann, sonst ''. In den Graph-Modi sendet das Gateway ALS der Absender —
     das darf es nur für Postfächer mit Verarbeitung (Zugriffsfreigabe,
-    verarbeitung.verarbeitet). Anlass (27.11.2026): Testmail mit einem eben
-    angelegten geteilten Postfach als Absender; Graph lehnte mit 403 ab, die
-    Mail lag still in der Warteschlange und die Oberfläche meldete „übergeben“.
+    verarbeitung.verarbeitet). Sonst lehnt Graph mit 403 ab (etwa bei einem eben
+    angelegten geteilten Postfach), die Mail liegt still in der Warteschlange
+    und die Oberfläche meldet „übergeben“.
     Im Modus smtp geht jeder Absender über den Smarthost — keine Hinderung."""
     if settings_store.reinject_mode() == "smtp":
         return ""
@@ -920,9 +908,9 @@ def testmail_erwartung(absender: str, empfaenger: str) -> dict:
     wie im Mailweg (policies.entscheiden, Fall „intern“, wenn der Empfänger im
     Tenant liegt). {"signatur": Anzeigename oder "", "hinweis": Grund oder ""}.
 
-    Anlass (Klicktest 03.12.2026): Eine Testmail an einen internen Empfänger kam
-    ohne Signatur an, die Oberfläche meldete nur „übergeben“, und der Grund
-    (rein interne Post bleibt ab Werk unsigniert) stand nirgends."""
+    Ohne diese Angabe kommt eine Testmail an einen internen Empfänger ohne
+    Signatur an, die Oberfläche meldet nur „übergeben“, und der Grund (rein
+    interne Post bleibt ab Werk unsigniert) steht nirgends."""
     import intern
     import policies
     import signature_engine
@@ -999,10 +987,7 @@ async def api_test_mail(request: Request, user: str = Depends(_require_admin)):
 async def api_letsencrypt(request: Request, user: str = Depends(_require_admin)):
     """Let's-Encrypt-Zertifikat beantragen bzw. erneuern — über DENSELBEN Weg wie
     Ersteinrichtung und automatische Erneuerung (`le_certbot`, fester
-    Zertifikatsname). Bis v1.12.75 rief diese Route certbot selbst auf, ohne
-    `--cert-name`, und kopierte danach aus `live/<Domäne>`: Gab es die Linie
-    `gateway` schon, legte certbot kein solches Verzeichnis an (z. B. „noch
-    nicht fällig“) und das Kopieren scheiterte mit „No such file or directory“."""
+    Zertifikatsname)."""
     import asyncio
     import le_certbot
     data = await request.json()
@@ -1135,10 +1120,8 @@ async def debug_page(request: Request, user: str = Depends(_require_admin)):
 
 # ── Config export / import ─────────────────────────────────────────────────────
 
-# Aus der Deklaration abgeleitet statt von Hand gepflegt: die frühere Liste
-# nannte SECTIGO_PASSWORD (längst obsolet), aber weder SMIME_KEY_PASSWORD noch
-# SSO_SESSION_SECRET, SMTP_SUBMIT_PASSWORD, APP_POOL oder LICENSE_KEY — der
-# Konfigurations-Export enthielt sie also im Klartext.
+# Aus settings_store.SECRET_KEYS abgeleitet: Jedes dort deklarierte Geheimnis
+# bleibt aus dem Konfigurations-Export heraus.
 _EXPORT_EXCLUDE = set(settings_store.SECRET_KEYS) | {"_SCHEMA_VERSION"}
 
 
@@ -1266,7 +1249,7 @@ async def api_config_import(
         except Exception:
             pass
 
-    # Zurückgespielter Altstand: `use_policy` (bis v1.12.98) gleich ablösen,
+    # Zurückgespielter Altstand: `use_policy` gleich ablösen,
     # sonst griffen dessen wirkungslose Banner-/Disclaimer-Felder als Wahl.
     if isinstance(patch.get("MAILBOX_CONFIG"), dict):
         import policies as _pol

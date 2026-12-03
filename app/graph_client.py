@@ -217,9 +217,7 @@ def token_holen(app, scopes: list[str]) -> dict:
     Keep-Alive. Schließt die Gegenseite eine ruhende Verbindung, scheitert der
     nächste POST mit „Connection aborted / RemoteDisconnected“, und urllib3
     wiederholt POST nicht. Der zweite Versuch baut eine neue Verbindung auf.
-    Gemessen 02.12.2026 (VM): 48 s Hänger, dann Abbruch; der 587-Weg reichte
-    die Ausnahme bis zum Handler durch, und dessen Rückfall schickte das
-    unbearbeitete Original. Andere Fehler (Zertifikat, Rechte) kommen als
+    Andere Fehler (Zertifikat, Rechte) kommen als
     Ergebnis ohne access_token zurück und werden hier nicht wiederholt.
     `tests/test_token_holen.py` erzwingt, dass niemand MSAL daran vorbei ruft."""
     import requests
@@ -571,8 +569,8 @@ def _beantwortete(nachrichten: list[dict], postfach: str, art: str, an: list[str
     Antwort auf die eigene Mail: An = ihr An, Cc = ihr Cc; auf eine fremde:
     An = Absender (+ ihr An), Cc = ihr Cc — jeweils ohne einen selbst.
     Passt keine (Empfänger geändert), die jüngste des ersten Empfängers, dann
-    die jüngste fremde, zuletzt die jüngste (VM 20.10.2026: Antwort auf die
-    eigene Mail an Bernd wurde als Antwort auf Bernds ältere Mail
+    die jüngste fremde, zuletzt die jüngste (sonst wird eine Antwort auf die
+    eigene Mail an einen Empfänger als Antwort auf dessen ältere Mail
     geschätzt)."""
     selbst = postfach.lower()
     echt = [m for m in nachrichten if not m.get("isDraft") and m.get("internetMessageId")]
@@ -612,8 +610,8 @@ async def antwort_bezug(postfach: str, konversation: str, art: str = "reply",
     ⚠️ Nicht die ganze Konversation: Sie enthält auch Zweige, die in der
     beantworteten Mail nicht vorkommen. Wer auf eine ältere Mail antwortet,
     bekäme sonst die Antwort-Signatur, obwohl die Empfänger die volle nie
-    gesehen haben (VM 19.10.2026, „Allen antworten“ auf eine Mail vor der
-    eigenen signierten Antwort). `None` = nicht ermittelbar."""
+    gesehen haben (etwa „Allen antworten“ auf eine Mail vor der eigenen
+    signierten Antwort). `None` = nicht ermittelbar."""
     import httpx
     from urllib.parse import quote
     tok = await _acquire_token_async()
@@ -784,11 +782,10 @@ async def teams_katalog_aktualisieren(token: str, externe_id: str, paket: bytes)
         apps = r.json().get("value", [])
         ergebnis = _katalog_auswerten(apps)
         if not ergebnis["katalog_id"]:
-            # Mit dem delegierten Token blieb die Notfall-App am 25.11.2026 auf exohv
-            # unsichtbar, obwohl der Anwendungs-Token sie unter derselben
-            # externalId fand (Fassung 1.12.48). Ursache offen — deshalb das
-            # Gelesene ins Protokoll, damit der nächste Versuch belegt, was Graph
-            # dem Konto zeigt.
+            # Mit dem delegierten Token kann eine App unsichtbar bleiben, die
+            # der Anwendungs-Token unter derselben externalId findet. Das
+            # Gelesene geht deshalb ins Protokoll: Es zeigt, was Graph dem
+            # Konto liefert.
             log.warning("teams_katalog_aktualisieren: %s mit Anmeldung nicht gefunden — %d App(s), "
                         "Fassungen %s", externe_id, len(apps),
                         [(d.get("version"), d.get("publishingState")) for a in apps
@@ -804,11 +801,11 @@ async def teams_katalog_aktualisieren(token: str, externe_id: str, paket: bytes)
             sichtbar = True
             if not vorher["katalog_id"]:
                 # Mit der Anmeldung unsichtbar heisst nicht „nicht im Katalog“:
-                # exohv 25.11.2026 — die Notfall-App lieferte delegiert 0 Apps, der
-                # Anwendungs-Token fand sie (organization, 1.12.48), die Signatur-App
-                # war mit derselben Anmeldung sichtbar. Vermutung (ungeprüft): Die
-                # App ist für das Konto gesperrt oder nur bestimmten Nutzern
-                # zugewiesen. Dann die Katalog-ID über die Gateway-App holen und mit
+                # delegiert kann eine App fehlen, die der Anwendungs-Token findet
+                # (organization), während eine andere App mit derselben Anmeldung
+                # sichtbar ist, etwa wenn die App für das Konto gesperrt oder nur
+                # bestimmten Nutzern zugewiesen ist. Dann die Katalog-ID über die
+                # Gateway-App holen und mit
                 # der Anmeldung hochladen; gelesen wird danach ebenfalls so.
                 app_sicht = await teams_katalog(externe_id)
                 if not app_sicht.get("katalog_id"):
@@ -829,7 +826,7 @@ async def teams_katalog_aktualisieren(token: str, externe_id: str, paket: bytes)
                 log.warning("teams_katalog_aktualisieren: 403 %s", resp.text[:300])
                 # Zwei Ursachen, und Graph unterscheidet sie im Text nicht
                 # verlässlich: fehlende Rolle des Kontos ODER fehlende
-                # Berechtigung des Tokens (bis v1.12.48 AppCatalog.Submit —
+                # Berechtigung des Tokens (AppCatalog.Submit wird selbst
                 # mit Global Admin abgelehnt). Deshalb beide nennen und die
                 # Meldung von Graph mitgeben, statt eine zu raten.
                 fehler = ""
@@ -850,9 +847,9 @@ async def teams_katalog_aktualisieren(token: str, externe_id: str, paket: bytes)
                     fehler = (resp.json().get("error") or {}).get("message", "")
                 except ValueError:
                     pass
-                # Erfolg ist, was im Katalog steht: exohv 25.11.2026 — ein 400
-                # („Value cannot be null. (Parameter 'entity')“) hatte trotzdem
-                # hochgeladen, der nächste Klick bekam 409 „version exists“.
+                # Erfolg ist, was im Katalog steht: Auch nach einem 400
+                # („Value cannot be null. (Parameter 'entity')“) kann das Paket
+                # hochgeladen sein; der nächste Versuch bekommt 409 „version exists“.
                 # Deshalb nach jeder Ablehnung nachlesen.
                 soll = _paket_version(paket)
                 danach = await _lesen(client) if sichtbar else await teams_katalog(externe_id)
@@ -906,15 +903,15 @@ async def konversation_per_betreff(postfach: str, betreff: str,
     """`conversationId` der jüngsten Mail im Postfach mit demselben Betreff-Kern.
 
     Rückfall für Outlook auf iOS: Im Antwortentwurf ist `item.conversationId`
-    dort leer (VM 19.10.2026, drei Antworten ohne Abruf). Zwei Stufen:
+    dort leer. Zwei Stufen:
 
     1. Die letzten 100 Nachrichten des Postfachs. Unter mehreren Treffern
        gewinnt eine Mail, deren Absender unter den Empfängern des Entwurfs
        steht (bei einer Antwort der ursprüngliche Absender), sonst die jüngste.
     2. Nur wenn Stufe 1 gar keinen Treffer hat: je Empfänger die letzten 50
-       Mails VON dieser Adresse (Graph-Filter). Die 100 reichten auf der VM
-       am 20.10.2026 nur zwei Tage zurück; die beantwortete Mail vom 17.10.
-       lag knapp ausserhalb. Stufe 2 greift bewusst nicht, wenn Stufe 1 etwas
+       Mails VON dieser Adresse (Graph-Filter). Die 100 reichen in einem
+       belebten Postfach nur wenige Tage zurück; eine etwas ältere
+       beantwortete Mail liegt dann ausserhalb. Stufe 2 greift bewusst nicht, wenn Stufe 1 etwas
        fand — sonst gewönne bei einer Antwort auf die eigene, neue Mail eine
        alte gleichnamige Mail des Empfängers."""
     import httpx
@@ -1024,7 +1021,7 @@ async def cleanup_sent_items(
     """Find all Sent Items with this Message-ID and clean up duplicates.
 
     rumpf_art: "html" oder "text" — Graph-`contentType` des Patches. Eine
-    Nur-Text-Mail bleibt so Nur-Text (bis v1.12.16 als <pre>-HTML überschrieben).
+    Nur-Text-Mail bleibt so Nur-Text (statt als <pre>-HTML überschrieben).
 
     Exchange creates a Sent Item when the user sends mail AND another when our
     gateway calls sendMail.
@@ -1116,10 +1113,9 @@ async def cleanup_sent_items(
                 return False  # caller retries to catch & delete the sendMail copy
             # Signed mail: patch the single item, then KEEP WAITING (False).
             # Ein Element heißt nicht „es kommt keins mehr“: Die $filter-Suche
-            # sieht ein frisch angelegtes Element erst mit Verzögerung. Gemessen
-            # 12.11.2026: sendMail-Kopie um :41 angelegt, Suche um :50 fand nur
-            # das Original — bis v1.11.58 wurde das gepatcht und als fertig
-            # gemeldet, die Kopie erschien danach daneben (zwei Gesendete).
+            # sieht ein frisch angelegtes Element erst mit Verzögerung. Würde das
+            # gepatcht und als fertig gemeldet, erschiene die Kopie danach
+            # daneben (zwei Gesendete).
             # Weiter warten: erscheint die Kopie, löscht ein späterer Durchgang
             # das Original (Zweig unten); erscheint sie nie (SMTP-Weg), bleibt
             # das nachgebesserte Original — der Patch ist idempotent.
