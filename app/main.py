@@ -404,10 +404,10 @@ das Netz. Ändere es im ersten Schritt des Einrichtungsassistenten.</p>
   <strong>https://{hostname_hint}</strong> weiter.</p>
   <form method="POST" action="/">
     <input type="hidden" name="action" value="letsencrypt">
-{anmeldung}    <label>Hostname (öffentlich erreichbar)</label>
-    <input name="hostname" type="text" placeholder="sig.example.com" value="{hostname}" required>
-    <label>E-Mail für Let's Encrypt</label>
-    <input name="email" type="email" placeholder="admin@example.com" value="{email}">
+{anmeldung_le}    <label for="le-hostname">Hostname (öffentlich erreichbar)</label>
+    <input id="le-hostname" name="hostname" type="text" placeholder="sig.example.com" value="{hostname}" required>
+    <label for="le-email">E-Mail für Let's Encrypt</label>
+    <input id="le-email" name="email" type="email" placeholder="admin@example.com" value="{email}">
     <button type="submit">Zertifikat beantragen</button>
   </form>
 </details>
@@ -418,12 +418,12 @@ das Netz. Ändere es im ersten Schritt des Einrichtungsassistenten.</p>
   (auch Wildcard oder interne CA). Es sollte zum Hostnamen passen.</p>
   <form method="POST" action="/" enctype="multipart/form-data">
     <input type="hidden" name="action" value="pfx">
-{anmeldung}    <label>Hostname (muss zum Zertifikat passen)</label>
-    <input name="hostname" type="text" placeholder="sig.example.com" value="{hostname}" required>
-    <label>PFX-Datei</label>
-    <input name="pfx_file" type="file" accept=".pfx,.p12" required>
-    <label>Passwort (falls gesetzt)</label>
-    <input name="pfx_pass" type="password" autocomplete="new-password">
+{anmeldung_pfx}    <label for="pfx-hostname">Hostname (muss zum Zertifikat passen)</label>
+    <input id="pfx-hostname" name="hostname" type="text" placeholder="sig.example.com" value="{hostname}" required>
+    <label for="pfx-datei">PFX-Datei</label>
+    <input id="pfx-datei" name="pfx_file" type="file" accept=".pfx,.p12" required>
+    <label for="pfx-pass">Passwort (falls gesetzt)</label>
+    <input id="pfx-pass" name="pfx_pass" type="password" autocomplete="new-password">
     <label class="cb"><input type="checkbox" name="pfx_force" value="1"> Prüfung übergehen (Zertifikat trotzdem verwenden)</label>
     <button type="submit">Zertifikat importieren</button>
   </form>
@@ -441,10 +441,10 @@ das Netz. Ändere es im ersten Schritt des Einrichtungsassistenten.</p>
   {dns01_block}
   <form method="POST" action="/">
     <input type="hidden" name="action" value="dns01-start">
-{anmeldung}    <label>Hostname</label>
-    <input name="hostname" type="text" placeholder="sig.example.com" value="{hostname}" required>
-    <label>E-Mail für Let's Encrypt</label>
-    <input name="email" type="email" placeholder="admin@example.com" value="{email}">
+{anmeldung_dns}    <label for="dns-hostname">Hostname</label>
+    <input id="dns-hostname" name="hostname" type="text" placeholder="sig.example.com" value="{hostname}" required>
+    <label for="dns-email">E-Mail für Let's Encrypt</label>
+    <input id="dns-email" name="email" type="email" placeholder="admin@example.com" value="{email}">
     <label class="cb"><input type="checkbox" name="staging" value="1"> Nur testen (Let's-Encrypt-Staging, kein gültiges Zertifikat)</label>
     <button type="submit">TXT-Record anfordern</button>
   </form>
@@ -512,10 +512,13 @@ def _favicon_data_uri() -> str:
 # TLS-Zertifikat setzen (Let's Encrypt, PFX, DNS-01) — vor dem Betreiber.
 # Geprüft wird über webui.deps.admin_anmeldung, dieselbe Stelle wie die
 # Anmeldung der Oberfläche (Drossel, Protokoll).
-_ANMELDE_FELDER = """\
-    <label>Kennwort der Weboberfläche</label>
-    <input name="admin_pass" type="password" autocomplete="current-password" required>
-"""
+def _anmelde_felder(weg: str) -> str:
+    """Je Formular eigene id: Die Seite trägt mehrere Formulare mit demselben
+    Feld, und eine Beschriftung ohne Verknüpfung war nicht ansprechbar
+    (Klicktest 03.12.2026, M5)."""
+    return (f'    <label for="admin-pass-{weg}">Kennwort der Weboberfläche</label>\n'
+            f'    <input id="admin-pass-{weg}" name="admin_pass" type="password" '
+            f'autocomplete="current-password" required>\n')
 
 
 def _setup_page(hostname: str = "", email: str = "", message: str = "",
@@ -534,7 +537,9 @@ def _setup_page(hostname: str = "", email: str = "", message: str = "",
         le_open=" open" if le_open else "",
         dns01_open=" open" if dns01_aktiv else "",
         pfx_open=" open" if pfx_open else "",
-        anmeldung=_ANMELDE_FELDER,
+        anmeldung_le=_anmelde_felder("le"),
+        anmeldung_pfx=_anmelde_felder("pfx"),
+        anmeldung_dns=_anmelde_felder("dns"),
         version=_html_escape(config.VERSION),
         provider_namen=_html_escape(_dns_provider_namen()),
     ).encode("utf-8")
@@ -615,7 +620,7 @@ def _dns01_record_block(record_name: str, record_value: str) -> str:
 <p class="note">Nach dem Setzen kurz auf die DNS-Verbreitung warten, dann ausstellen.</p>
 <form method="POST" action="/">
   <input type="hidden" name="action" value="dns01-finish">
-""" + _ANMELDE_FELDER + """\
+""" + _anmelde_felder("dns-fertig") + """\
   <button type="submit">Record gesetzt — jetzt ausstellen</button>
 </form></div>"""
 
@@ -628,7 +633,7 @@ def _dns01_pending_block() -> str:
 <p class="note">Wenn der TXT-Record gesetzt und verbreitet ist, jetzt ausstellen.</p>
 <form method="POST" action="/">
   <input type="hidden" name="action" value="dns01-finish">
-""" + _ANMELDE_FELDER + """\
+""" + _anmelde_felder("dns-offen") + """\
   <button type="submit">Record gesetzt — jetzt ausstellen</button>
 </form></div>"""
 

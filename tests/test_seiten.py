@@ -579,7 +579,7 @@ def test_postfach_ohne_zertifikat_hat_knopf_zertifikat_bestellen(client, monkeyp
     assert "Zertifikat bestellen" in zeile
     assert 'startAutoEnroll(&#34;neu@x.de&#34;' in knopf and "disabled" not in knopf
     # Lifecycle-Auswahl zeigt den Weg aus der Vorgabe
-    auswahl = html[html.index('class="lc-backend" data-email="neu@x.de"'):]
+    auswahl = html[html.index('class="lc-backend" aria-label="Bezugsweg für neu@x.de"'):]
     auswahl = auswahl[:auswahl.index("</select>")]
     assert re.search(r'value="castle_acme"\s+selected', auswahl), auswahl
 

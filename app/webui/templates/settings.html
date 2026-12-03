@@ -35,7 +35,7 @@
            ⚠️ Das eigentlich Ärgerliche war nicht der Text, sondern dass er
            NICHTS tat: Ein vom Browser gesetzter Wert löst kein `input`-
            Ereignis aus. Das Feld sah gefüllt aus und filterte nicht. -->
-      <input type="text" id="admin-search-input" autocomplete="off" readonly
+      <input type="text" id="admin-search-input" aria-label="Benutzer suchen" autocomplete="off" readonly
              placeholder="Benutzer suchen (Name oder E-Mail)…"
              style="width:100%;box-sizing:border-box;height:34px;border:1px solid #d1d5db;border-radius:6px;padding:0 10px;font-size:13px"
              onfocus="this.removeAttribute('readonly')">
@@ -47,7 +47,7 @@
         <span id="admin-selected-upn-label" style="font-family:monospace;color:#0284c7;margin-left:6px;font-size:11px"></span>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <select id="admin-role-input" style="height:30px;border:1px solid #cbd5e1;border-radius:6px;padding:0 8px;font-size:13px">
+        <select id="admin-role-input" aria-label="Rolle" style="height:30px;border:1px solid #cbd5e1;border-radius:6px;padding:0 8px;font-size:13px">
           <option value="admin">Admin</option>
           <option value="editor">Signatur-Editor</option>
           <option value="kampagnen">Kampagnen-Manager</option>
@@ -149,7 +149,7 @@
 
     <!-- Recipient picker -->
     <div class="settings-row" style="align-items:flex-start">
-      <label style="padding-top:4px">Empfänger</label>
+      <label for="notif-search-input" style="padding-top:4px">Empfänger</label>
       <div class="settings-control" style="flex:1;min-width:0;max-width:420px">
         <div class="pa-huelle" style="width:100%;max-width:360px;margin-bottom:8px">
           <!-- Wie beim Suchfeld darüber: `readonly` bis zum Anfassen, sonst
@@ -876,7 +876,7 @@ function renderAdminUsers(users) {
   }
   var rows = users.map(function(u) {
     var isSelf = u.upn === _currentUserUpn;
-    var select = '<select onchange="updateUserRole(\'' + escJsAttr(u.upn) + '\', this.value)" ' +
+    var select = '<select aria-label="Rolle von ' + escAttr(u.upn) + '" onchange="updateUserRole(\'' + escJsAttr(u.upn) + '\', this.value)" ' +
       (isSelf ? 'disabled title="Eigene Rolle kann nicht geändert werden"' : '') +
       ' style="height:28px;border:1px solid #cbd5e1;border-radius:4px;padding:0 6px;font-size:12px' +
       (isSelf ? ';opacity:0.5;cursor:not-allowed' : '') + '">' +

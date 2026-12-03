@@ -53,7 +53,7 @@
     </p>
     <div id="hub-rech-form" style="display:none;margin-top:10px">
       <div class="settings-row" style="margin-bottom:6px">
-        <label>Rechnungsadresse</label>
+        <label for="hub-rech-neu">Rechnungsadresse</label>
         <input type="email" id="hub-rech-neu" placeholder="buchhaltung@firma.de"
                style="width:100%;max-width:360px;font-size:13px"
                autocapitalize="off" autocorrect="off" spellcheck="false">
@@ -76,7 +76,7 @@
     </div>
     <div id="hub-konto-form" style="display:none;margin-top:10px">
       <div class="settings-row" style="margin-bottom:6px">
-        <label>Neue Adresse</label>
+        <label for="hub-konto-neu">Neue Adresse</label>
         <input type="email" id="hub-konto-neu" placeholder="rechnung@firma.de"
                style="width:100%;max-width:360px;font-size:13px"
                autocapitalize="off" autocorrect="off" spellcheck="false">
@@ -104,14 +104,14 @@
     Registriere dieses Gateway einmalig bei EXO Signature HUB. Nach dessen Freigabe trägst du den
     erhaltenen API-Key ein — er gilt für Support-Upload und (falls freigeschaltet) Zertifikatsbezug.
   </p>
-  <div class="settings-row" style="margin-bottom:8px"><label>EXO Signature HUB-Adresse</label>
+  <div class="settings-row" style="margin-bottom:8px"><label for="hub-base-select">EXO Signature HUB-Adresse</label>
     <select id="hub-base-select" onchange="hubBaseSelectChanged()" style="width:100%;max-width:360px;font-size:13px">
       <option value="https://sighub.zarenko.net">https://sighub.zarenko.net</option>
       <option value="__other__">…andere</option>
     </select>
-    <input type="url" id="hub-base" placeholder="https://..." style="width:100%;max-width:360px;font-size:13px;margin-top:6px;display:none" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <input type="url" id="hub-base" aria-label="Andere Hub-Adresse" placeholder="https://..." style="width:100%;max-width:360px;font-size:13px;margin-top:6px;display:none" autocapitalize="off" autocorrect="off" spellcheck="false">
   </div>
-  <div class="settings-row" style="margin-bottom:8px"><label>Konto-E-Mail</label>
+  <div class="settings-row" style="margin-bottom:8px"><label for="hub-email-mode">Konto-E-Mail</label>
     <div style="width:100%;max-width:360px">
       <span id="hub-notif-dg" data-email="{{ s.NOTIFICATION_DG_EMAIL or '' }}"
             data-external="{{ '1' if s.NOTIFICATION_DG_ACCEPT_EXTERNAL else '0' }}" style="display:none"></span>
@@ -119,14 +119,14 @@
         <option value="dg">Benachrichtigungs-Verteilerliste verwenden (empfohlen)</option>
         <option value="manual">Mail-Adresse eingeben…</option>
       </select>
-      <input type="email" id="hub-email" placeholder="kunde@firma.de"
+      <input type="email" id="hub-email" aria-label="Mail-Adresse" placeholder="kunde@firma.de"
              style="width:100%;font-size:13px;margin-top:6px;display:none"
              autocapitalize="off" autocorrect="off" spellcheck="false">
       <div id="hub-email-dg-info" style="display:none;margin-top:6px;font-size:12px"></div>
     </div></div>
-  <div class="settings-row" style="margin-bottom:8px"><label>Firma / Rechtsform</label>
+  <div class="settings-row" style="margin-bottom:8px"><label for="hub-company">Firma / Rechtsform</label>
     <input type="text" id="hub-company" placeholder="Musterfirma GmbH" required style="width:100%;max-width:360px;font-size:13px"></div>
-  <div class="settings-row" style="margin-bottom:8px"><label>Ansprechpartner (optional)</label>
+  <div class="settings-row" style="margin-bottom:8px"><label for="hub-name">Ansprechpartner (optional)</label>
     <input type="text" id="hub-name" style="width:100%;max-width:360px;font-size:13px"></div>
   <div class="actions" style="margin:6px 0 10px">
     <button data-wache="hub-base,hub-email,hub-company,hub-name" data-wache-hinweis="hub-config-btn-hinweis" id="hub-config-btn" class="btn secondary" onclick="hubSaveConfig()">Speichern</button>
@@ -136,7 +136,7 @@
     <button class="btn secondary" onclick="hubStatus()">Status prüfen</button>
   </div>
   <p class="hint" style="margin:0 0 10px;font-size:12px">„Verbinden" schickt dir eine Bestätigungsmail — nach dem Klick auf den Link trägt sich der Zugang automatisch ein. (Manuell: API-Key unten eintragen.)</p>
-  <div class="settings-row" style="margin-bottom:8px"><label>API-Key (manuell)</label>
+  <div class="settings-row" style="margin-bottom:8px"><label for="hub-key">API-Key (manuell)</label>
     <input type="password" id="hub-key" autocomplete="new-password"
            placeholder="von EXO Signature HUB erhalten"
            style="width:100%;max-width:360px;font-size:13px" autocapitalize="off" autocorrect="off" spellcheck="false">
@@ -200,11 +200,11 @@
     <details class="feld-gruppe">
       <summary>Anschrift und USt-IdNr. bearbeiten</summary>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-top:8px">
-        <input type="text" id="cert-bill-company" placeholder="Firma / Rechtsform" style="font-size:13px">
-        <input type="text" id="cert-bill-address" placeholder="Rechnungsadresse" style="font-size:13px">
-        <input type="text" id="cert-bill-vat" placeholder="USt-IdNr (optional)" style="font-size:13px" autocapitalize="off" autocorrect="off" spellcheck="false">
-        <input type="text" id="cert-bill-contact" placeholder="Ansprechpartner" style="font-size:13px">
-        <input type="text" id="cert-bill-website" placeholder="Webseite (optional)" style="font-size:13px" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <input type="text" id="cert-bill-company" aria-label="Firma / Rechtsform" placeholder="Firma / Rechtsform" style="font-size:13px">
+        <input type="text" id="cert-bill-address" aria-label="Rechnungsadresse" placeholder="Rechnungsadresse" style="font-size:13px">
+        <input type="text" id="cert-bill-vat" aria-label="USt-IdNr." placeholder="USt-IdNr (optional)" style="font-size:13px" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <input type="text" id="cert-bill-contact" aria-label="Ansprechpartner" placeholder="Ansprechpartner" style="font-size:13px">
+        <input type="text" id="cert-bill-website" aria-label="Webseite" placeholder="Webseite (optional)" style="font-size:13px" autocapitalize="off" autocorrect="off" spellcheck="false">
       </div>
       <div style="margin-top:8px"><button data-wache="cert-bill-address,cert-bill-company,cert-bill-contact,cert-bill-vat,cert-bill-website,cert-domain-input" data-wache-hinweis="cert-billing-btn-hinweis" id="cert-billing-btn" class="btn secondary" onclick="certSaveBilling()">Speichern</button>
     <span id="cert-billing-btn-hinweis" style="font-size:12px;margin-left:8px"></span></div>
@@ -270,7 +270,7 @@
       </p>
       <div id="cert-domains-list" style="margin-bottom:10px"></div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-        <input type="text" id="cert-domain-input" placeholder="firma.de" style="width:200px;font-size:13px" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <input type="text" id="cert-domain-input" aria-label="Domain" placeholder="firma.de" style="width:200px;font-size:13px" autocapitalize="off" autocorrect="off" spellcheck="false">
         <button class="btn secondary" onclick="certDomainRequest()">TXT-Eintrag anfordern</button>
       </div>
       <div id="cert-domain-record" style="display:none;margin-top:10px;padding:10px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px"></div>
@@ -306,11 +306,11 @@
     („DigiCert — eigenes CertCentral-Konto").
   </p>
   <div style="display:flex;flex-direction:column;gap:6px;max-width:460px">
-    <input type="password" id="dc-api-key" placeholder="API-Key (X-DC-DEVKEY) — leer lassen = unverändert" style="font-size:13px" autocomplete="new-password">
+    <input type="password" id="dc-api-key" aria-label="DigiCert API-Key" placeholder="API-Key (X-DC-DEVKEY) — leer lassen = unverändert" style="font-size:13px" autocomplete="new-password">
     <div style="display:flex;gap:6px;flex-wrap:wrap">
-      <input type="text" id="dc-org-id" placeholder="Org-ID (numerisch)" style="width:150px;font-size:13px" autocapitalize="off" spellcheck="false">
-      <input type="text" id="dc-validity" placeholder="Laufzeit Tage (365)" style="width:150px;font-size:13px">
-      <select id="dc-payment" style="font-size:13px">
+      <input type="text" id="dc-org-id" aria-label="DigiCert Org-ID" placeholder="Org-ID (numerisch)" style="width:150px;font-size:13px" autocapitalize="off" spellcheck="false">
+      <input type="text" id="dc-validity" aria-label="Laufzeit in Tagen" placeholder="Laufzeit Tage (365)" style="width:150px;font-size:13px">
+      <select id="dc-payment" aria-label="Zahlungsweise" style="font-size:13px">
         <option value="profile">Hinterlegte Kreditkarte</option>
         <option value="balance">Konto-Guthaben</option>
       </select>
@@ -329,7 +329,7 @@
       validiert ist (DNS-TXT am Domain-Apex, 398 Tage gültig). Hier anlegen, TXT setzen, prüfen.
     </p>
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-      <input type="text" id="dc-domain-input" placeholder="firma.de" style="width:200px;font-size:13px" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <input type="text" id="dc-domain-input" aria-label="Domain" placeholder="firma.de" style="width:200px;font-size:13px" autocapitalize="off" autocorrect="off" spellcheck="false">
       <button class="btn secondary" onclick="dcDomainSetup()">TXT-Eintrag anfordern</button>
     </div>
     <div id="dc-domain-record" style="display:none;margin-top:10px;padding:10px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px"></div>
@@ -447,11 +447,11 @@ _initAdv('digicert');
       Jederzeit kündbar, der nicht genutzte Anteil wird zurückgezahlt.
     </p>
     <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
-      <div><label style="font-size:12px;display:block">Kostenpflichtige Postfächer</label>
+      <div><label for="lic-buy-mailboxes" style="font-size:12px;display:block">Kostenpflichtige Postfächer</label>
         <input type="number" id="lic-buy-mailboxes" class="eng" min="0" step="1" value="0"
                style="width:120px" oninput="licBuyPrice()">
         <span class="hint" style="display:block;margin-top:2px" id="lic-buy-unit">zusätzlich zu den 100 freien</span></div>
-      <div><label style="font-size:12px;display:block">Zahlungsweise</label>
+      <div><label for="lic-buy-interval" style="font-size:12px;display:block">Zahlungsweise</label>
         <select id="lic-buy-interval" onchange="licBuyPrice()" style="min-width:190px">
           <option value="monatlich">monatlich</option>
           <option value="jaehrlich">jährlich im Voraus (10 % Nachlass)</option>
@@ -473,7 +473,7 @@ _initAdv('digicert');
   <!-- ── Postfachzahl ändern (nur bei bestehendem Abo) ────────────────────── -->
   <div id="lic-aendern-box" style="display:none;margin-bottom:12px">
     <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
-      <div><label style="font-size:12px;display:block">Kostenpflichtige Postfächer</label>
+      <div><label for="lic-menge" style="font-size:12px;display:block">Kostenpflichtige Postfächer</label>
         <input type="number" id="lic-menge" class="eng" min="0" step="1" style="width:120px"
                oninput="licMengeVorschau()">
         <span class="hint" style="display:block;margin-top:2px" id="lic-menge-hint"></span></div>
@@ -500,7 +500,7 @@ _initAdv('digicert');
       Ohne Anbindung: Schlüssel per Mail an
       <a href="mailto:support@zarenko.net">support@zarenko.net</a> anfordern und hier einsetzen.
     </p>
-    <div class="settings-row" style="margin-bottom:8px"><label>Lizenzschlüssel</label>
+    <div class="settings-row" style="margin-bottom:8px"><label for="lic-key">Lizenzschlüssel</label>
       <input type="text" id="lic-key" placeholder="EXOSIG1.…"
         style="width:100%;max-width:520px;font-size:12px;font-family:monospace"
         autocapitalize="off" autocorrect="off" spellcheck="false">

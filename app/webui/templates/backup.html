@@ -27,7 +27,7 @@
 
   <!-- Kanal + Prüfen -->
   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-    <label style="font-size:13px;color:#374151;font-weight:500">Kanal:</label>
+    <label for="upd-channel" style="font-size:13px;color:#374151;font-weight:500">Kanal:</label>
     <select id="upd-channel" onchange="_updSaveChannel()" style="font-size:13px;padding:4px 8px;border:1px solid #d1d5db;border-radius:6px;background:#fff">
       {% set _kanal = s.UPDATE_CHANNEL or 'release' %}
       <option value="release"{% if _kanal == 'release' %} selected{% endif %}>Stabil (Releases)</option>
@@ -42,7 +42,7 @@
 
   <!-- Ziel-Version (nur Release-Kanal) — erlaubt gezielten Wechsel inkl. Rollback -->
   <div id="upd-version-picker" style="display:none;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-    <label style="font-size:13px;color:#374151;font-weight:500">Ziel-Version:</label>
+    <label for="upd-target-version" style="font-size:13px;color:#374151;font-weight:500">Ziel-Version:</label>
     <select id="upd-target-version" onchange="_updOnTargetChange()" style="font-size:13px;padding:4px 8px;border:1px solid #d1d5db;border-radius:6px;background:#fff;min-width:160px">
       <option value="">Neueste (Standard)</option>
     </select>
@@ -193,7 +193,7 @@
   </p>
 
   <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
-    <input type="file" id="backup-file-input" accept=".zip,.gwbak"
+    <input type="file" id="backup-file-input" aria-label="Backup-Datei" accept=".zip,.gwbak"
            onchange="backupInhaltLaden()"
            style="font-size:13px;border:1px solid #e2e8f0;border-radius:6px;padding:6px 10px;background:#fff">
     <span id="backup-inspect-spinner" hidden></span>
