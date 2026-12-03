@@ -68,7 +68,7 @@ def test_ausstellen_und_erneuern_nutzen_dieselben_verzeichnisse(env, monkeypatch
     calls = []
     monkeypatch.setattr(le_certbot.subprocess, "run",
                         lambda cmd, **kw: calls.append(list(cmd)) or _FakeProc(1))
-    le_certbot.ausstellen("sig.test", "a@test")
+    le_certbot.ausstellen("sig.firma.at", "a@firma.at")   # .test: kein öffentlicher Name
     _managed()
     le_certbot.erneuern()
     assert len(calls) == 2, "ausstellen UND erneuern müssen certbot je einmal rufen"

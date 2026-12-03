@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.3 — 2026-12-03 — Weboberfläche: TLS-Einstellung vereinfacht
+
+Der TLS-Kontext der Weboberfläche entsteht jetzt direkt aus Zertifikat und
+Schlüssel statt über eine Hilfsfunktion des Webservers. Am Verhalten ändert sich
+nichts: HTTPS wie bisher, http:// am selben Port leitet weiter (v1.15.2).
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.15.2 — 2026-12-03 — HTTP-Weiterleitung am Web-Port, SMTP-Begrüßung, Ortszeit, Zertifikatshinweise
 
 - **SMTP-Begrüßung ohne Softwareangabe.** Die Listener auf Port 25 und 587

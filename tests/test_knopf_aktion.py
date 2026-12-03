@@ -155,6 +155,8 @@ AUSNAHMEN = {
         "sperrt den Update-Knopf, solange die Prüfung läuft (Zustand, kein Laufanzeiger)",
     ("backup.html", "_updCheckWatcher", "document.getElementById('upd-btn')"):
         "Zustand: ohne Watcher kein Update",
+    ("backup.html", "_updStandNachUpdate", "btn"):
+        "Zustand: nach erfolgreichem Update gibt es nichts mehr zu aktualisieren",
     ("backup.html", "backupInhaltLaden", "knopf"):
         "Zustand: Wiederherstellen erst, wenn ein Backup gelesen ist",
     ("advanced.html", "wdDeployStart", "btn"):
