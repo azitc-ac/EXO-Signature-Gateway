@@ -218,9 +218,39 @@
       // Passwort sichtbar, solange das Auge gedrückt ist (.pw-eye)
       function showPw(id) { var el = document.getElementById(id); if (el) el.type = 'text'; }
       function hidePw(id) { var el = document.getElementById(id); if (el) el.type = 'password'; }
+      // Escape schließt den zuletzt geöffneten Dialog, der es erlaubt: `data-esc`
+      // nennt den Knopf, der ihn schließt (dessen Logik läuft also mit). Anlass:
+      // „Neuerungen in …“ ließ sich nur per ✕ schließen (Klicktest 03.12.2026).
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        var offen = Array.prototype.filter.call(document.querySelectorAll('[data-esc]'),
+          function (o) { return getComputedStyle(o).display !== 'none' && !o.hidden; });
+        var o = offen[offen.length - 1];
+        var knopf = o && o.querySelector(o.getAttribute('data-esc'));
+        if (knopf) { e.preventDefault(); knopf.click(); }
+      });
       async function neustartAnstossen(){
         try { await fetch('/api/restart', {method: 'POST'}); } catch (e) { /* bricht beim Neustart ab */ }
         return {ok: true};
+      }
+      // Neustart mit Rückmeldung — die EINE Fassung für alle „Jetzt neu starten“.
+      // Bis 03.12.2026 gab es vier, jede mit fester Wartezeit; nach der in der
+      // TLS-Karte stand nichts (Klicktest M8). Jetzt: Meldung am Ort, warten,
+      // bis der Dienst weg war und wieder antwortet (höchstens 90 s), dann neu laden.
+      async function neustartMitMeldung(btn, meldung){
+        var zeige = function(t){ var el = typeof meldung === 'string' ? document.getElementById(meldung) : meldung;
+          if (el) { el.hidden = false; el.style.display = ''; el.textContent = t; } };
+        await knopfAktion(btn, 'startet neu …', neustartAnstossen, {gesperrtLassen: true});
+        zeige('Gateway startet neu … die Seite lädt danach von selbst neu.');
+        var weg = false;
+        for (var i = 0; i < 90; i++) {
+          await new Promise(function(r){ setTimeout(r, (window.NEUSTART_TAKT_MS || 1000)); });
+          var d = await getJSON('/api/whoami');
+          if (d.abrufFehler) { weg = true; continue; }
+          if (weg || i >= 20) break;
+        }
+        zeige('Gateway läuft wieder — lade neu …');
+        location.reload();
       }
       // Theme toggle
       (function(){
@@ -761,8 +791,19 @@
               // auf einer Seite landet, deren Reiter rechts liegt, saehe ihn
               // sonst nicht — und haette keinen Hinweis, wo er steht.
               var aktiv = ul.querySelector('.nav-sub-tab.active');
-              if (aktiv && aktiv.offsetLeft + aktiv.offsetWidth > ul.clientWidth) {
-                ul.scrollLeft = aktiv.offsetLeft + aktiv.offsetWidth - ul.clientWidth + 16;
+              if (aktiv && aktiv.getBoundingClientRect().right > ul.getBoundingClientRect().right) {
+                // Auf den Anfang eines Reiters einrasten: Sonst begann die Leiste
+                // mitten im Wort („MIME“ statt „S/MIME“, Klicktest 03.12.2026).
+                // Lage relativ zur Leiste (offsetLeft zählt ab dem nächsten
+                // positionierten Vorfahren, nicht ab der Leiste).
+                var basis = ul.getBoundingClientRect().left - ul.scrollLeft;
+                var lage = function (el) { return el.getBoundingClientRect().left - basis; };
+                var noetig = lage(aktiv) + aktiv.offsetWidth - ul.clientWidth + 16;
+                var reiter = ul.querySelectorAll('.nav-sub-tab'), ziel = noetig;
+                for (var j = 0; j < reiter.length; j++) {
+                  if (lage(reiter[j]) >= noetig) { ziel = lage(reiter[j]); break; }
+                }
+                ul.scrollLeft = Math.min(ziel, lage(aktiv));
               }
             })(leisten[i]);
           }

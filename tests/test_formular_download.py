@@ -87,3 +87,12 @@ def test_neustart_nur_ueber_base_html():
     funde = [p.name for p in sorted(VORLAGEN.glob("*.html"))
              if p.name != "base.html" and "fetch('/api/restart'" in p.read_text(encoding="utf-8")]
     assert not funde, "neustartAnstossen() aus base.html nutzen: " + ", ".join(funde)
+
+
+def test_jetzt_neu_starten_nur_mit_meldung():
+    """Fünf „Jetzt neu starten“ hatten je eine eigene Fassung mit fester
+    Wartezeit; nach der in der TLS-Karte stand gar nichts (Klicktest 03.12.2026,
+    M8). Seiten rufen neustartMitMeldung(), nie neustartAnstossen() direkt."""
+    funde = [p.name for p in sorted(VORLAGEN.glob("*.html"))
+             if p.name != "base.html" and "neustartAnstossen" in p.read_text(encoding="utf-8")]
+    assert not funde, "neustartMitMeldung() aus base.html nutzen: " + ", ".join(funde)

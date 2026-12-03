@@ -5,6 +5,27 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.10 — 2026-12-03 — Rückmeldungen: Neustart, DNS-Provider, Update-Seite
+
+- **„Jetzt neu starten“** meldet am Ort „Gateway startet neu …“, wartet, bis der
+  Dienst wieder antwortet, und lädt die Seite dann neu. Bisher stand in der
+  TLS-Karte danach gar nichts, und die Seite lud nach fester Zeit, auch wenn
+  der Dienst noch nicht zurück war. Gilt für alle fünf Neustart-Knöpfe.
+- **DNS-Provider speichern:** „noch nicht gespeichert“ blieb nach dem Speichern
+  stehen, weil das Leeren des Geheimnisfelds als neue Änderung galt.
+- **Update & Backup:**
+  - Der Kanalwechsel meldet bleibend „Kanal … eingestellt“.
+  - Der Dialog „Neuerungen in …“ und der Dialog nach dem Update schließen
+    mit Escape.
+  - Während des Updates steht der Kanalname wie in der Auswahl
+    („Entwicklung (experimentell)“ statt „main“).
+- **Reiterleiste der Einstellungen:** Muss sie zum aktiven Reiter rollen,
+  beginnt sie an einem ganzen Reiter statt mitten im Wort.
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.15.9 — 2026-12-03 — Erststart, Anmeldung und Postfächer: klarere Hinweise
 
 - **Erststart, Weg DNS-01:** Der Hinweis nennt jetzt die unterstützten

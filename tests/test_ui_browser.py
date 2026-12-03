@@ -3892,6 +3892,82 @@ def test_relay_meldung_verschwindet_beim_tippen(seite):
     assert pg.locator("#neu-result").is_visible()
 
 
+def test_update_seite_rueckmeldungen(seite):
+    """Klicktest 03.12.2026 (M20/M21) auf Update & Backup: Kanalwechsel ohne
+    sichtbare Rückmeldung, „Neuerungen in …“ nur per ✕ zu schließen, während des
+    Updates „Kanal main“ statt des angezeigten Namens, Reiterleiste begann mitten
+    im Wort („MIME“)."""
+    pg = seite("/backup", breite=1000, hoehe=800)
+    pg.route("**/settings", lambda r: r.fulfill(json={"ok": True})
+             if r.request.method == "POST" else r.continue_())
+    pg.wait_for_timeout(300)
+    # Reiterleiste: rastet auf den Anfang eines Reiters ein
+    m = pg.evaluate("""() => { const ul = document.querySelector('.nav-sub-tabs');
+      const b = ul.getBoundingClientRect().left - ul.scrollLeft;
+      const starts = Array.from(ul.querySelectorAll('.nav-sub-tab')).map(a => a.getBoundingClientRect().left - b);
+      return {links: ul.scrollLeft, starts, rollt: ul.scrollWidth > ul.clientWidth}; }""")
+    assert m["rollt"] and m["links"] > 0, m                 # bei 1000 px rollt die Leiste
+    assert any(abs(m["links"] - x) <= 1 for x in m["starts"]), m
+    # Kanal: bleibende Rückmeldung mit Namen
+    pg.select_option("#upd-channel", "nightly")
+    pg.wait_for_timeout(500)
+    assert "Nightly" in pg.locator("#upd-channel-result").inner_text()
+    # Kanalname im Update-Status
+    pg.evaluate("_updShowRunning('Kanal main: wird aktualisiert...')")
+    assert "Entwicklung" in pg.locator("#upd-status").inner_text()
+    # Escape schließt „Neuerungen in …“
+    pg.evaluate("showWhatsNew()")
+    assert pg.locator("#whats-new-overlay").is_visible()
+    pg.keyboard.press("Escape")
+    assert not pg.locator("#whats-new-overlay").is_visible()
+
+
+def test_neustart_meldet_sich_und_laedt_nach_rueckkehr_neu(seite):
+    """Klicktest 03.12.2026 (M8): Nach „Jetzt neu starten“ in der TLS-Karte stand
+    nichts. Jetzt: Meldung am Ort, warten, bis der Dienst weg war und wieder
+    antwortet, dann neu laden."""
+    pg = seite("/setup", breite=1280, hoehe=900)
+    zaehler = {"n": 0}
+    pg.route("**/api/restart", lambda r: r.fulfill(json={"ok": True}))
+
+    def whoami(r):
+        zaehler["n"] += 1
+        if zaehler["n"] <= 2:
+            r.abort()                                     # Dienst kurz weg
+        else:
+            r.fulfill(json={"upn": "chefin@example.org", "role": "admin"})
+    pg.route("**/api/whoami", whoami)
+    pg.evaluate("""() => { window.NEUSTART_TAKT_MS = 50;
+      document.getElementById('tls-neustart').hidden = false; }""")
+    with pg.expect_navigation(timeout=15000):
+        pg.click("#tls-neustart-btn")
+        pg.wait_for_function("""() => /startet neu|läuft wieder/.test(
+            document.getElementById('tls-neustart-text').textContent)""", timeout=5000)
+    assert zaehler["n"] >= 3
+
+
+def test_dns_provider_speichern_laesst_keinen_offenen_hinweis_stehen(seite):
+    """Klicktest 03.12.2026 (M7): Nach „Speichern“ der IONOS-Daten blieb „← noch
+    nicht gespeichert“ stehen — das Leeren des Geheimnisfelds kam NACH wacheFertig
+    und galt der Wache als neue Änderung."""
+    import tls_acme_dns
+    geheim = next(f["id"] for p in tls_acme_dns.katalog() if p["name"] == "ionos"
+                  for f in p["felder"] if f["geheim"])
+    pg = seite("/setup", breite=1280, hoehe=900)
+    pg.route("**/settings", lambda r: r.fulfill(json={"ok": True})
+             if r.request.method == "POST" else r.continue_())
+    pg.evaluate("""() => { document.querySelectorAll('details').forEach(d => d.open = true); }""")
+    pg.select_option("#dns01-provider", "ionos")
+    pg.fill(f"#{geheim}", "geheimes-token-123")
+    pg.click("#dns01-save-btn")
+    pg.wait_for_timeout(600)
+    m = pg.evaluate("""g => ({zustand: document.getElementById('dns01-save-result').dataset.zustand,
+                              text: document.getElementById('dns01-save-result').textContent,
+                              gesperrt: document.getElementById('dns01-save-btn').disabled,
+                              wert: document.getElementById(g).value})""", geheim)
+    assert m["wert"] == "" and m["zustand"] != "offen" and m["gesperrt"], m
+
+
 @pytest.mark.parametrize("stand, art, text", [
     ({"automatisch": False, "grund": "DNS-01 von Hand", "fehler": "",
       "tun": "DNS-Provider eintragen oder bis 01.02.2027 von Hand erneuern.",

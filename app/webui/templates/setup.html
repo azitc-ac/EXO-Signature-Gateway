@@ -1513,11 +1513,13 @@ async function dns01Speichern() {
     DNS01_PROVIDER: p,
     DNS01_WARTEN_S: parseInt(feldWert('DNS01_WARTEN_S'), 10) || 300,
   }, _dns01Werte(p)), 'dns01-save-result');
-  wacheFertig('dns01-save-btn', ok);
+  // Geheimnisfelder VOR wacheFertig leeren: Danach sah die Wache das Leeren als
+  // neue Änderung, und „noch nicht gespeichert“ blieb stehen (Klicktest 03.12.2026).
   if (ok) _dns01Felder(p).forEach(f => {
     const el = document.getElementById(f.id);
     if (f.geheim && el.value) { el.value = ''; el.placeholder = 'gespeichert — leer lassen = unverändert'; }
   });
+  wacheFertig('dns01-save-btn', ok);
   return ok;
 }
 
@@ -1680,10 +1682,8 @@ async function tlsStandZeigen() {
   return st;
 }
 
-async function tlsNeustart(btn) {
-  // Gesperrt lassen: Der Pfeil dreht, bis die Seite neu lädt.
-  await knopfAktion(btn, 'startet neu …', neustartAnstossen, {gesperrtLassen: true});
-  setTimeout(() => location.reload(), 6000);
+function tlsNeustart(btn) {
+  return neustartMitMeldung(btn, 'tls-neustart-text');
 }
 
 // Einrichtungsschritt, der ein PowerShell-Skript laufen lässt und dessen
@@ -3017,12 +3017,8 @@ async function setupRestore() {
     + '<span id="setup-restart-note" style="font-size:12px;color:#555">Übernimmt die wiederhergestellten Daten.</span>'
     + '</div></div>';
 }
-async function setupRestartNow() {
-  var note = document.getElementById('setup-restart-note');
-  if (note) note.textContent = 'Startet neu…';
-  // Gesperrt lassen: Der Pfeil dreht, bis die Seite neu lädt.
-  await knopfAktion('setup-restart-btn', null, neustartAnstossen, {gesperrtLassen: true});
-  setTimeout(function() { window.location.reload(); }, 4000);
+function setupRestartNow() {
+  return neustartMitMeldung('setup-restart-btn', 'setup-restart-note');
 }
 
 function saveAddinBaseUrl() {

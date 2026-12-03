@@ -1002,10 +1002,8 @@ async function smtpCertEntfernen(btn) {
   smtpCertLaden();
 }
 
-async function smtpCertNeustart(btn) {
-  // Gesperrt lassen: Der Pfeil dreht, bis die Seite neu lädt.
-  await knopfAktion(btn, 'startet neu …', neustartAnstossen, {gesperrtLassen: true});
-  setTimeout(() => location.reload(), 6000);
+function smtpCertNeustart(btn) {
+  return neustartMitMeldung(btn, 'smtp-cert-restart');
 }
 smtpCertLaden();
 </script>
@@ -1826,11 +1824,9 @@ async function saveLogging() {
 <script>
 async function restartService(btn) {
   if (!confirm('Prozess jetzt neu starten?')) return;
-  // Gesperrt lassen: Der Pfeil dreht, bis die Seite neu lädt.
-  await knopfAktion(btn, null, neustartAnstossen, {gesperrtLassen: true});
   const status = document.getElementById('restart-service-status');
-  showAlert(status, 'warn', 'Dienst wird neu gestartet… Seite lädt in 5 Sekunden neu.');
-  setTimeout(() => location.reload(), 5000);
+  status.className = 'alert warn';
+  return neustartMitMeldung(btn, status);
 }
 
 async function restartContainer() {
