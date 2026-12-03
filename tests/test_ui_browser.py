@@ -3892,6 +3892,29 @@ def test_relay_meldung_verschwindet_beim_tippen(seite):
     assert pg.locator("#neu-result").is_visible()
 
 
+@pytest.mark.parametrize("breite, hoehe", [(1366, 768), (393, 850)])
+def test_notfall_kennwort_so_breit_wie_der_knopf(browser, server, breite, hoehe):
+    """Das Kennwortfeld unter „Notfall-Zugang“ war fest 200 px breit, der Knopf
+    „Anmelden“ darunter füllte die Karte — Feld und Knopf wirkten wie zwei
+    Formulare. Jetzt reichen Feld (samt Augen-Knopf) und Knopf gleich weit."""
+    ctx = browser.new_context(viewport={"width": breite, "height": hoehe})
+    pg = ctx.new_page()
+    pg.goto(f"{server}/auth/login", wait_until="domcontentloaded", timeout=30000)
+    pg.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
+    pg.wait_for_timeout(200)
+    m = pg.evaluate("""() => {
+      const r = el => { const b = el.getBoundingClientRect(); return [b.left, b.right]; };
+      const feld = document.getElementById('local-pw');
+      const knopf = feld.closest('details').querySelector('button.btn');
+      const auge = feld.parentElement.querySelector('.pw-eye');
+      return {feld: r(feld), knopf: r(knopf), auge: r(auge)};
+    }""")
+    ctx.close()
+    assert abs(m["feld"][0] - m["knopf"][0]) <= 2, m
+    assert abs(m["feld"][1] - m["knopf"][1]) <= 2, m
+    assert m["feld"][0] < m["auge"][0] and m["auge"][1] <= m["feld"][1] + 1, m   # Auge im Feld
+
+
 @pytest.mark.parametrize("breite", [1280, 393])
 @pytest.mark.parametrize("pfad", ["/advanced#watchdog", "/advanced#maintenance",
                                   "/settings/signature#festschreiben"])

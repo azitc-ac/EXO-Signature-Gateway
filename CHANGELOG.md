@@ -5,6 +5,17 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.5 — 2026-12-03 — Anmeldeseite: Kennwortfeld so breit wie der Knopf
+
+Unter *Notfall-Zugang* (bzw. *Lokaler Zugang*) war das Kennwortfeld fest 200
+Pixel breit, der Knopf *Anmelden* darunter so breit wie die Karte. Feld und
+Augen-Knopf reichen jetzt über dieselbe Breite, die Beschriftung steht über
+dem Feld.
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.15.4 — 2026-12-03 — Weboberfläche: Neuladen bleibt an der Stelle
 
 Viele Aktionen laden die Seite neu. Trug die Adresse noch einen Anker (etwa
