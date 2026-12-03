@@ -3892,6 +3892,53 @@ def test_relay_meldung_verschwindet_beim_tippen(seite):
     assert pg.locator("#neu-result").is_visible()
 
 
+def test_protokollkasten_hat_feste_leiste(seite):
+    """Zeilen brechen nicht um; die waagerechte Leiste muss deshalb fest stehen.
+    Chrome/Edge unter Windows 11 blenden Überlagerungs-Leisten aus — der eigene
+    ::-webkit-scrollbar-Stil schaltet auf feste 12 px. Gemessen wird die Höhe der
+    Leiste als berechneter Stil des Pseudo-Elements — Playwright startet Chromium mit
+    --hide-scrollbars, die Leiste selbst ist hier nie zu messen."""
+    pg = seite("/log", breite=1280, hoehe=900)
+    m = pg.evaluate("""() => { const w = document.getElementById('logWrap');
+      const c = getComputedStyle(w, '::-webkit-scrollbar');
+      return {hoehe: c.height, breite: c.width}; }""")
+    assert m == {"hoehe": "12px", "breite": "12px"}, m
+
+
+def test_protokollseite_felder_ueber_beschriftung_erreichbar(seite):
+    """Wie im Relay (Abgleich 03.12.2026): Suchfeld, Live-Filter, Von/Bis sind über
+    ihre Beschriftung ansprechbar (Bildschirmleser, Klicktest-Werkzeuge)."""
+    pg = seite("/log", breite=1280, hoehe=900)
+    for name in ("Suchbegriff", "Live-Filter", "Von", "Bis"):
+        assert pg.get_by_label(name, exact=True).count() == 1, name
+
+
+def test_protokollkasten_bleibt_im_fenster_wenn_suchergebnisse_aufgehen(seite):
+    """Ohne Nachmessen rutschte der Kasten samt Leiste unter den Fensterrand,
+    sobald die Suchergebnisse aufgingen (ResizeObserver auf der Suchkarte)."""
+    pg = seite("/log", breite=1280, hoehe=900)
+    pg.wait_for_timeout(300)
+    pg.evaluate("""() => { const r = document.getElementById('searchResults');
+      document.getElementById('searchPre').textContent = 'x'.repeat(40).split('').join(String.fromCharCode(10));
+      r.style.display = 'block'; }""")
+    pg.wait_for_timeout(400)
+    m = pg.evaluate("""() => { const w = document.getElementById('logWrap');
+      return {hoehe: parseFloat(w.style.height),
+              top: w.getBoundingClientRect().top + scrollY, fenster: innerHeight}; }""")
+    assert abs(m["hoehe"] - max(200, m["fenster"] - m["top"] - 20)) < 2, m
+
+
+def test_protokoll_laedt_neu_wenn_der_stream_nach_neustart_abgelehnt_wird(seite):
+    """Nach einem Dienstneustart ist das Stream-Token ungültig; es stand endlos
+    „Verbinde…“. Jetzt: zweimal gescheitert, /health antwortet → neu laden."""
+    pg = seite("/log", breite=1280, hoehe=900)
+    pg.route("**/log/stream**", lambda r: r.fulfill(status=403, body="nein"))
+    meldungen = []
+    pg.on("console", lambda m: meldungen.append(m.text))
+    with pg.expect_navigation(timeout=20000):
+        pg.evaluate("connect()")
+
+
 def test_protokollseite_nutzt_die_breite_wie_die_postfaecher(seite):
     """Protokollzeilen sind lang; die Seite war auf 960 px begrenzt. Jetzt so breit
     wie die Postfächer-Seite (main.weit, bis 1600 px)."""

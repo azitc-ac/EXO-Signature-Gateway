@@ -5,6 +5,25 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.7 — 2026-12-03 — Protokollseite: verständliche Schalter, feste Leiste, Neuverbinden
+
+- **Schalter mit deutschen Namen:** *Mitlaufen*, *DEBUG zeigen*, *Live* /
+  *Live angehalten* statt autoscroll/verbose/logging; die beiden Leeren-Knöpfe
+  heißen *Suche leeren* und *Anzeige leeren*.
+- **Feste Bildlaufleiste am Protokollkasten.** Lange Zeilen brechen nicht um;
+  Chrome und Edge unter Windows 11 blendeten die Leiste aber aus, bis man
+  darüberfuhr. Jetzt steht sie fest.
+- **Nach einem Neustart des Gateways** stand im Live-Protokoll endlos
+  „Verbinde…“, weil die Verbindungskennung des alten Dienstes nicht mehr galt.
+  Jetzt lädt die Seite selbst neu, sobald das Gateway wieder antwortet.
+- **Der Kasten bleibt im Fenster**, wenn Suchergebnisse aufgehen.
+- Suchfeld, Live-Filter und Zeitraum sind über ihre Beschriftung erreichbar
+  (Bildschirmleser).
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.15.6 — 2026-12-03 — Testmail mit Inhalt, Grund für fehlende Signatur
 
 - **Testmail kam ohne Inhalt an.** Die Testmail aus dem Assistenten und unter

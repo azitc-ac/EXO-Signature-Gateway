@@ -14,15 +14,15 @@
 <div class="settings-card" style="margin-bottom:20px">
   <h2 style="margin-top:0">Protokoll-Suche</h2>
   <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap">
-    <input readonly type="text" id="searchInput" placeholder="Suchbegriff (z.B. E-Mail-Adresse, ERROR, [mail:…], [acme:…])"
+    <input readonly type="text" id="searchInput" aria-label="Suchbegriff" placeholder="Suchbegriff (z.B. E-Mail-Adresse, ERROR, [mail:…], [acme:…])"
       style="flex:1; min-width:180px" onkeydown="if(event.key==='Enter') doSearch()" onfocus="this.removeAttribute('readonly')">
-    <button class="btn secondary" onclick="doSearch()">Suchen</button>
-    <button class="btn secondary" onclick="clearSearch()">Leeren</button>
+    <button class="btn primary" onclick="doSearch()">Suchen</button>
+    <button class="btn secondary" onclick="clearSearch()">Suche leeren</button>
   </div>
   <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:8px">
-    <label style="font-size:12px;color:#888">Von</label>
+    <label for="searchFrom" style="font-size:12px;color:#888">Von</label>
     <input type="datetime-local" id="searchFrom" style="font-size:13px">
-    <label style="font-size:12px;color:#888">Bis</label>
+    <label for="searchTo" style="font-size:12px;color:#888">Bis</label>
     <input type="datetime-local" id="searchTo" style="font-size:13px">
     <span class="hint" style="font-size:12px">Zeitraum optional — mit Zeitraum darf der Suchbegriff auch leer sein.
       Tipp: Jede Mail trägt eine <code>[mail:…]</code>-Trace-ID; danach suchen zeigt alle Einträge dieser Nachricht.</span>
@@ -52,15 +52,15 @@
 <!-- ── Live-Protokoll ─────────────────────────────────────────────────────── -->
 <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
     <h1 style="margin:0;flex-shrink:0">Live-Protokoll</h1>
-    <input type="text" id="liveFilter" placeholder="Live-Filter…"
+    <input type="text" id="liveFilter" aria-label="Live-Filter" placeholder="Live-Filter…"
         style="flex:1;min-width:140px;padding:5px 10px;font-size:13px;border:1px solid #ccc;border-radius:6px"
         oninput="applyFilter()">
     <div style="display:flex;gap:6px;align-items:center;min-width:0;flex-wrap:wrap">
         <button id="btnKopieren" class="btn secondary btn-sm" onclick="kopiereProtokoll(this, pre)">Kopieren</button>
-        <button class="btn secondary btn-sm" onclick="clearLog()">Leeren</button>
-        <button id="btnScroll"   class="btn-toggle active" onclick="toggleScroll()">autoscroll ✓</button>
-        <button id="btnVerbose"  class="btn-toggle"        onclick="toggleVerbose()">verbose ✗</button>
-        <button id="btnLogging"  class="btn-toggle active" onclick="toggleLogging()">logging ✓</button>
+        <button class="btn secondary btn-sm" onclick="clearLog()">Anzeige leeren</button>
+        <button id="btnScroll"   class="btn-toggle active" onclick="toggleScroll()">Mitlaufen ✓</button>
+        <button id="btnVerbose"  class="btn-toggle"        onclick="toggleVerbose()">DEBUG zeigen ✗</button>
+        <button id="btnLogging"  class="btn-toggle active" onclick="toggleLogging()">Live ✓</button>
         <span id="connStatus" class="log-status connecting">Verbinde…</span>
     </div>
 </div>
@@ -265,15 +265,32 @@ function setStatus(label, cls) {
     status.className   = 'log-status ' + cls;
 }
 
+// Das Stream-Token lebt nur im Speicher des Dienstes. Nach einem Neustart lehnt
+// /log/stream es ab, und es stand endlos „Verbinde…“. Scheitert das Verbinden
+// zweimal, obwohl /api/whoami mit JSON antwortet, läuft der Dienst wieder und
+// nur das Token ist alt → Seite neu laden (gleiche Lösung wie im Relay, dort
+// /health). Nicht /health: das meldet 503, solange SMTP noch startet.
+let _fehlVersuche = 0;
+async function wiederverbinden() {
+    _fehlVersuche++;
+    if (_fehlVersuche >= 2) {
+        const h = await getJSON('/api/whoami');
+        if (!h.abrufFehler) {
+            setStatus('Dienst neu gestartet — lade neu …', 'connecting'); location.reload(); return;
+        }
+    }
+    connect();
+}
+
 function connect() {
     if (es) { es.close(); es = null; }
     setStatus('Verbinde…', 'connecting');
     es = new EventSource('/log/stream?token={{ stream_token }}');
-    es.onopen    = function() { setStatus('Live', 'live'); };
+    es.onopen    = function() { _fehlVersuche = 0; setStatus('Live', 'live'); };
     es.onmessage = function(e) { try { appendLine(JSON.parse(e.data)); } catch(_) { ursache(_, 'log:170'); } };
     es.onerror   = function() {
         es.close(); es = null;
-        if (loggingOn) { setStatus('Verbinde…', 'connecting'); setTimeout(connect, 3000); }
+        if (loggingOn) { setStatus('Verbinde…', 'connecting'); setTimeout(wiederverbinden, 3000); }
     };
 }
 
@@ -290,7 +307,7 @@ function applyFilter() {
 function toggleScroll() {
     autoScroll = !autoScroll;
     var btn = document.getElementById('btnScroll');
-    btn.textContent = autoScroll ? 'autoscroll ✓' : 'autoscroll ✗';
+    btn.textContent = autoScroll ? 'Mitlaufen ✓' : 'Mitlaufen ✗';
     btn.classList.toggle('active', autoScroll);
     if (autoScroll) wrap.scrollTop = wrap.scrollHeight;
 }
@@ -298,7 +315,7 @@ function toggleScroll() {
 function toggleVerbose() {
     verboseOn = !verboseOn;
     var btn = document.getElementById('btnVerbose');
-    btn.textContent = verboseOn ? 'verbose ✓' : 'verbose ✗';
+    btn.textContent = verboseOn ? 'DEBUG zeigen ✓' : 'DEBUG zeigen ✗';
     btn.classList.toggle('active', verboseOn);
     renderBuffer();
 }
@@ -306,7 +323,7 @@ function toggleVerbose() {
 function toggleLogging() {
     loggingOn = !loggingOn;
     var btn = document.getElementById('btnLogging');
-    btn.textContent = loggingOn ? 'logging ✓' : 'logging ✗';
+    btn.textContent = loggingOn ? 'Live ✓' : 'Live angehalten';
     btn.classList.toggle('active', loggingOn);
     if (loggingOn) {
         connect();
@@ -325,6 +342,9 @@ function _resizeLog() {
     w.style.height = Math.max(200, window.innerHeight - top - 20) + 'px';
 }
 window.addEventListener('resize', _resizeLog);
+// Gehen Suchergebnisse auf, wächst die Suchkarte und schiebt den Kasten samt
+// Leiste unter den Fensterrand — deshalb auch auf die Karte hören.
+if (window.ResizeObserver) new ResizeObserver(_resizeLog).observe(document.querySelector('.settings-card'));
 _resizeLog();
 
 // Diagnose (?diag=1): Was passiert beim langen Drücken im Protokollkasten?
