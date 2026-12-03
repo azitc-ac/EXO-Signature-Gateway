@@ -5,6 +5,25 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.8 — 2026-12-03 — TLS-Karte sagt ehrlich, ob automatisch erneuert wird
+
+Die Karte *TLS-Zertifikat* versprach „Die Erneuerung erfolgt automatisch“,
+auch wenn das Zertifikat über DNS-01 von Hand, per Import oder bei
+ausgeschaltetem „Automatisch erneuern“ gar nicht selbst erneuert wird. Jetzt
+entscheidet dieselbe Prüfung wie beim täglichen Erneuerungslauf:
+
+- **automatisch:** „gültig bis …, wird N Tage vor Ablauf automatisch erneuert“.
+- **nicht automatisch:** gelber Hinweis mit Grund (DNS-01 von Hand, importiertes
+  Zertifikat, Schalter aus, Zertifikat nicht über HTTP-01 ausgestellt oder ohne
+  alle eingetragenen Namen) und was zu tun ist, mit Datum („DNS-Provider
+  eintragen oder bis … von Hand erneuern“).
+- **letzter Versuch fehlgeschlagen:** gelb mit der Fehlermeldung, etwa bei einem
+  ungültigen Schlüssel des DNS-Providers. Das Gateway versucht es täglich erneut.
+
+**Zu tun:** nichts. Steht bei dir jetzt der gelbe Hinweis, folge ihm.
+
+---
+
 ## v1.15.7 — 2026-12-03 — Protokollseite: verständliche Schalter, feste Leiste, Neuverbinden
 
 - **Schalter mit deutschen Namen:** *Mitlaufen*, *DEBUG zeigen*, *Live* /

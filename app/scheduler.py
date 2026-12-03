@@ -121,6 +121,8 @@ def _try_le_renewal(domain: str, days_left: int, expiry_str: str) -> None:
         import le_certbot
         log.info("scheduler: TLS cert expires in %d days, running certbot renew…", days_left)
         status, info = le_certbot.erneuern()
+    import tls_erneuerung
+    tls_erneuerung.lauf_merken(status, info)
 
     if status == "renewed":
         log.info("scheduler: TLS cert renewed – new expiry %s. Restarting to load it.", info)
@@ -157,13 +159,11 @@ def _dns01_erneuern(days_left: int) -> tuple[str, str]:
         return "error", str(exc)
     try:
         cert = x509.load_pem_x509_certificate(Path(config.SMTP_TLS_CERT).read_bytes())
-        aussteller = cert.issuer.rfc4514_string()
-        san = cert.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
-        vorhanden = {n.lower() for n in san.get_values_for_type(x509.DNSName)}
     except Exception as exc:                                  # noqa: BLE001
         return "error", f"Zertifikat nicht lesbar: {exc}"
-    lets_encrypt = "Let's Encrypt" in aussteller
-    if not provider or not namen or not lets_encrypt or not set(namen) <= vorhanden:
+    # Dieselbe Bedingung, nach der die TLS-Karte „automatisch“ anzeigt.
+    import tls_erneuerung
+    if tls_erneuerung.dns01_hindernis(cert):
         log.warning("scheduler: TLS-Zertifikat läuft in %d Tagen ab und wird nicht automatisch "
                     "erneuert (DNS-01 ohne DNS-Provider bzw. kein passendes Let's-Encrypt-"
                     "Zertifikat) — bitte selbst erneuern", days_left)
