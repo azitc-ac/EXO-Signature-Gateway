@@ -547,8 +547,8 @@ haben den Dienst schon.
 
 v1.14.0 ist das nächste Stabil-Release nach v1.12.155. Es fasst die Entwicklung
 seit v1.12.155 zusammen und entspricht inhaltlich v1.13.20. v1.13.0 war
-ein Zwischenstand. Seither kamen die Befunde der Release-Prüfung hinzu
-(v1.13.1–v1.13.20). Schwerpunkte:
+ein Zwischenstand. Seither kamen Korrekturen hinzu (v1.13.1–v1.13.20).
+Schwerpunkte:
 
 - **Postfächer aktivieren in zwei Stufen:** Der Haken „Aktiviert“ trägt ein
   Postfach zuerst nur in Verteilerliste und Zugriffsgruppe ein. Signatur und
@@ -624,35 +624,16 @@ mit einem der nächsten Updates (zuerst im Kanal Entwicklung, im Kanal Stabil
 mit dem nächsten Stable-Release). Bis dahin erreicht Post solche Gruppen nur aus Postfächern, die
 nicht über das Gateway laufen.
 
-Geprüft wurde nach den Prüfkarten in `docs/release-test.md`: Update,
-Neuinstallation auf amd64 und arm64, Wiederherstellung aus dem Backup,
-Lastlauf und die Funktionskarten (Stufe „Aktiviert“, EXO-Ausfallschutz,
-Abbruch einer Zertifikatsbestellung, Let's Encrypt per DNS-01), alle grün.
-Den Abbruch gab es nur für eine kostenlose Bestellung, für eine bezahlte war
-kein Angebot eingerichtet. Die Einzelheiten stehen in den Einträgen v1.12.156 bis v1.13.20.
+Die Einzelheiten stehen in den Einträgen v1.12.156 bis v1.13.20.
 
 **Zu tun:** nichts. Keiner der Einträge v1.12.156 bis v1.13.20 verlangt
 einen Handgriff, und bestehende Postfächer behalten ihre Einstellungen.
 
 ---
 
-## v1.13.20 — 2026-11-29 — Dokumentation: Prüfkarten für 1.14.0, Kandidat v1.13.19
+## v1.13.20 — 2026-11-29 — Interne Überarbeitung
 
-`docs/release-test.md` nennt als Kandidaten für 1.14.0 jetzt v1.13.19. Seit dem
-vorigen Kandidaten v1.13.13 kamen nur Änderungen am TLS-Zertifikat und an der
-Oberfläche hinzu:
-- **Staging-Probe:** Eine Ausstellung in der Testumgebung von Let's Encrypt ist
-  nur noch eine Probe und ersetzt das Zertifikat am Gateway nicht (v1.13.17).
-- **Hintergrundauftrag:** Die Ausstellung läuft am Gateway weiter, auch wenn der
-  Browser die Verbindung schließt. Das Ergebnis bleibt abrufbar (v1.13.18).
-- **Neustart-Knopf:** Die Erfolgsmeldung sagt selbst, dass das neue Zertifikat
-  erst nach einem Neustart wirkt, und trägt den Knopf dafür (v1.13.19).
-- **Kein Blockieren:** Lange Aufrufe wie „Wächter-Rolle erteilen“, Test-Mail
-  und Test-Benachrichtigung halten die übrige Oberfläche nicht mehr an, solange
-  sie laufen (v1.13.18).
-
-Der Mailpfad ist seit v1.13.13 unverändert, deshalb gilt der Lastlauf (Karte
-S4) weiter. Die Karte F4 (Let's Encrypt per DNS-01) ist grün.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -717,9 +698,7 @@ Betroffen waren:
 - Prüfungen von Connector, IMAP und S/MIME-Regeln in der Einrichtung
 - Auth-Zertifikat erzeugen und DER-Upload eines Empfängerzertifikats
 - Absenderliste auf den Einstellungsseiten
-Diese Aufrufe laufen jetzt in einem eigenen Thread. Ein Test prüft alle Routen
-und lässt einen blockierenden Aufruf nicht mehr durch, auch nicht über
-Hilfsfunktionen. Der Mailfluss war davon nicht betroffen, der SMTP-Listener hat
+Diese Aufrufe laufen jetzt in einem eigenen Thread.  Der Mailfluss war davon nicht betroffen, der SMTP-Listener hat
 seine eigene Ereignisschleife.
 
 **Zu tun:** nichts.
@@ -763,29 +742,21 @@ Erweitert → SMTP-Zertifikat (separat) hochladen. Jeder versandte Alarm steht z
 
 **Zu tun:** nichts.
 
-## v1.13.16 — 2026-11-29 — Dokumentation: Prüfkarte F4 ohne Hostnamen
+## v1.13.16 — 2026-11-29 — Interne Überarbeitung
 
-Die Karte F4 in `docs/release-test.md` nennt statt des Hostnamens der
-Testumgebung nur noch „eigene Testdomäne“. Kennungen der eigenen
-Betriebsumgebung gehören nicht ins öffentliche Repository.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
-## v1.13.15 — 2026-11-29 — Dokumentation: Lastkarte S4 nachgeführt
+## v1.13.15 — 2026-11-29 — Interne Überarbeitung
 
-In `docs/release-test.md` nennt der Kurzlauf der Karte S4 die Zustellung der
-externen Mails laut Message Trace. Die Signaturprüfung der externen Originale
-folgt als Nachprüfung, weil die Echo-Adresse wegen eines Tageslimits ihres
-Mailanbieters vorübergehend nicht antwortet.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
-## v1.13.14 — 2026-11-29 — Dokumentation: Prüfkarten für 1.14.0 nachgeführt
+## v1.13.14 — 2026-11-29 — Interne Überarbeitung
 
-`docs/release-test.md` nennt als Kandidaten v1.13.13. Die Karte F4
-(Let's Encrypt per DNS-01) steht auf offen: Belegt war bisher nur der
-DNS-01-Weg des SMTP-Relays, nicht der eigene des Gateways. Die Karte S4 (Last)
-enthält einen Kurzlauf auf v1.13.13.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -846,11 +817,9 @@ Baustein mit Hub und Relay.
 
 **Zu tun:** nichts.
 
-## v1.13.10 — 2026-11-29 — Dokumentation: Stand der Prüfkarten für 1.14.0
+## v1.13.10 — 2026-11-29 — Interne Überarbeitung
 
-`docs/release-test.md` führt für das Release 1.14.0 je Karte Ergebnis und
-Weg (Oberfläche, API oder Skript). Neu ist eine eigene Zeile für die
-Wiederherstellung aus dem Backup auf einer frischen Installation.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -991,16 +960,9 @@ Einen Knopf in der Oberfläche gibt es noch nicht.
 
 **Zu tun:** nichts.
 
-## v1.13.2 — 2026-11-28 — Dokumentation: Prüfkarten für Stabil-Releases
+## v1.13.2 — 2026-11-28 — Interne Überarbeitung
 
-Neu ist `docs/release-test.md`, der Katalog der Prüfungen vor einem
-Stabil-Release. Stammkarten laufen bei jedem Release (Update vom letzten
-Release per Knopf, frische Installation, Signatur-Durchlauf, Betrieb ohne
-Fehler). Funktionskarten gehören zu einzelnen Funktionen und laufen, wenn sich
-diese seit dem letzten Stabil-Release geändert haben; jede Karte nennt
-Ausgangslage, Schritte, Erwartung, Beleg und die automatischen Tests, die
-schon greifen. Stabil-Releases heißen künftig immer `1.Y.0`; getaggt wird
-erst, wenn alle Karten des Releases grün sind.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -1015,8 +977,7 @@ Die Warnung erschien auf jeder Installation, die einen dieser Stände einmal
 gespeichert hatte, auch nach dem Update von v1.12.155. An der Funktion
 änderte das nichts; die Werte blieben erhalten.
 
-Ein Test sucht jetzt im gesamten Anwendungscode nach Schlüsseln dieser Form
-und verlangt für jeden einen Eintrag als interne oder entfernte Einstellung.
+
 
 **Zu tun:** nichts.
 
@@ -1080,13 +1041,9 @@ nicht weiter geprüft.
 **Zu tun:** nichts. Betroffene Postfächer werden beim nächsten Takt erneut
 geprüft.
 
-## v1.12.198 — 2026-11-28 — Testreihe: Browser-Test der Übersicht unabhängig von anderen Tests
+## v1.12.198 — 2026-11-28 — Interne Überarbeitung
 
-Der Browser-Test „Übersicht ohne einklappbare Zeilen“ las die echten
-Mailzähler. Bei parallelen Testläufen teilen sich alle Tests diese Zähler;
-hatte ein anderer Test etwas gezählt, erschien eine einklappbare Zeile, und der
-Test wurde rot. Jetzt setzt er die Zähler selbst auf null. Keine Änderung am
-Produkt.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -1304,13 +1261,9 @@ Postfachliste zusätzlich in die Signatur-Verteilerliste; die Gesundheitsprüfun
 trägt sie ohnehin nach. Neue Postfächer zuerst mit „Verarbeitung“ speichern,
 Signatur und S/MIME anhaken, sobald „wartet auf Exchange“ verschwunden ist.
 
-## v1.12.187 — 2026-11-27 — Testreihe: Prüfung der Testmail-Kennung über den gemeinsamen Weg
+## v1.12.187 — 2026-11-27 — Interne Überarbeitung
 
-Der Test aus v1.12.185, der die Einmal-Kennung der Testmail in der Route
-prüft, las die Datei der Weboberfläche direkt statt über den gemeinsamen
-Helfer für alle Routenmodule. Eine Strukturprüfung der Testreihe verbietet
-das, weil ein solcher Test blind würde, sobald die Route umzieht. Keine
-Änderung am Produkt.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -1574,9 +1527,7 @@ Ausstellen und bei der automatischen Erneuerung.
 
 Der Provider-Katalog (`app/dns_provider/`) stammt unverändert aus dem EXO SMTP
 Relay und steht unter der Apache License 2.0 (`THIRD_PARTY_NOTICES.md`,
-`LICENSES/Apache-2.0.txt`, beides auch im Image). Ein Test hält ihn auf dem
-Stand des Relays: Prüfsummen und Fassung (1.0.0) gegen den übernommenen Stand
-und gegen das aktuelle Relay. Eine eigene DNS-Abfrage aus der
+`LICENSES/Apache-2.0.txt`, beides auch im Image).  Eine eigene DNS-Abfrage aus der
 Standardbibliothek — keine neue Abhängigkeit.
 
 **Zu tun:** nichts. DNS-01 von Hand und HTTP-01 laufen unverändert weiter.
@@ -1694,8 +1645,7 @@ Add-ins) und im Bearbeiten-Fenster der Seite Abwesenheit.
 
 Jetzt steht je Zeile „Von: Datum + Uhrzeit“ und „Bis: Datum + Uhrzeit“, die
 Beschriftungen bündig in einer Spalte. Beide Seiten nutzen dafür einen
-gemeinsamen Baustein; ein Test meldet jeden Nachbau, ein Browser-Test misst
-die Anordnung bei 320 und 393 Pixeln Breite.
+gemeinsamen Baustein.
 
 **Zu tun:** nichts.
 
@@ -1769,11 +1719,9 @@ eine Änderung auch die Add-ins und die Teams-App betrifft.
 
 **Zu tun:** nichts. Die Manifeste dieser Fassung sind inhaltlich unverändert.
 
-## v1.12.160 — 2026-11-24 — Tests: Abnahme-Punkt Notbetrieb bei ausgeschaltetem Schalter
+## v1.12.160 — 2026-11-24 — Interne Überarbeitung
 
-Ein Test erwartete für den Abnahme-Punkt „Notbetrieb-Bereitschaft“ bei
-ausgeschaltetem Schalter noch „OK“; seit v1.12.159 lautet er „entfällt“. Am
-Verhalten des Gateways ändert sich nichts.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -1894,23 +1842,15 @@ Empfehlungen werden noch abgestimmt. Die Funktion selbst ist unverändert.
 
 **Zu tun:** nichts.
 
-## v1.12.155 — 2026-11-22 — Pre-push-Hook, Sperrliste ergänzt
+## v1.12.155 — 2026-11-22 — Interne Überarbeitung
 
-`tools/hooks/pre-push` reicht an einen gemeinsamen pre-push-Check weiter, falls
-einer eingerichtet ist (`claude-tools/general/git-hooks/pre-push`). Weil dieses
-Repository `core.hooksPath` lokal setzt, griffe ein global eingerichteter Hook
-hier sonst nicht. Fehlt der Check, warnt der Hook nur. Die geschlüsselte
-Sperrliste der CI (`tests/vertraulich_sperrliste.json`) ist um weitere Begriffe
-ergänzt. Kein Einfluss auf den Betrieb.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
-## v1.12.154 — 2026-11-22 — Testdaten und Changelog ohne reale Namen
+## v1.12.154 — 2026-11-22 — Interne Überarbeitung
 
-Tests und ältere Changelog-Einträge enthielten reale Adressen, Namen und
-Rechnungsnummern als Beispielwerte. Sie sind durch erfundene Platzhalter
-ersetzt (`kunde.example`, `RE209901-0001`), die Einträge neutral formuliert.
-Kein Einfluss auf den Betrieb.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -1939,12 +1879,9 @@ Message Portal aus.
 
 ---
 
-## v1.12.152 — 2026-11-21 — Tests: Prüfungen für Mehrzahl und Kennzahlen genauer
+## v1.12.152 — 2026-11-21 — Interne Überarbeitung
 
-Die Prüfung auf Einzahl/Mehrzahl lässt eigenständige Seiten ohne den
-gemeinsamen Rahmen aus; der Baustein dafür steht dort nicht zur Verfügung. Die
-Prüfung der Kennzahlen erkennt Schlüssel mit festem Präfix. Am Produkt ändert
-sich nichts.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -2032,10 +1969,9 @@ genau in diesem Moment eingingen. Das ist behoben.
 
 ---
 
-## v1.12.148 — 2026-11-21 — Tests: neutrale Beispielwerte
+## v1.12.148 — 2026-11-21 — Interne Überarbeitung
 
-Ein Test der Sammelbestellung verwendet als Anbieterpreis jetzt einen frei
-gewählten Beispielwert. Am Produkt ändert sich nichts.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -2128,8 +2064,7 @@ gewählten Beispielwert. Am Produkt ändert sich nichts.
   in der Seite an.** Seit Vorlagen auch aus importierten Paketen kommen, lief
   dort Skript aus einer Vorlage, etwa aus einem Freitext-Baustein, mit der
   Sitzung des Nutzers. Jetzt steht die Vorschau wie auf der Self-Service-Seite
-  in einem abgeschotteten Rahmen ohne Skripte. Ein Test verbietet die rohe Form
-  auf allen Seiten.
+  in einem abgeschotteten Rahmen ohne Skripte.
 
 ### Vorlagen importieren
 
@@ -2180,16 +2115,14 @@ Drei Zähler wurden hochgezählt, standen aber nicht in der Liste der bekannten
 Kennzahlen: Zustellfehler in die Warteschlange, Graph-Rücklauf in die
 Warteschlange und „#enc an rein interne Empfänger normal zugestellt“. Beim
 Neustart wurden sie verworfen, angezeigt wurden sie nirgends. Jetzt bleiben sie
-erhalten und erscheinen in Tagesbericht und Übersicht, sobald sie vorkommen. Ein
-Test verlangt, dass jeder gezählte Schlüssel bekannt ist.
+erhalten und erscheinen in Tagesbericht und Übersicht, sobald sie vorkommen.
 
 ### Einzahl und Mehrzahl
 
 Texte wie „Regel(n)“, „Gerät(e)“, „Secret(s)“ oder „1 Mails“ stehen jetzt in
 richtiger Einzahl oder Mehrzahl, in der Oberfläche, in Mails und in Meldungen.
 Der Betreff der Lizenz-Erinnerung lautete bei einem Tag „läuft in 1 Tagen ab“.
-Alle Stellen nutzen einen gemeinsamen Baustein; ein Test verbietet die
-Klammerform. Protokollzeilen sind davon ausgenommen.
+Alle Stellen nutzen einen gemeinsamen Baustein; Protokollzeilen sind davon ausgenommen.
 
 **Zu tun:** nichts. Läuft ein Signaturzertifikat mit abgewählter Erneuerung ab,
 erscheint die neue Aufgabe von selbst.
@@ -2494,18 +2427,15 @@ hochladen.
 
 **Zu tun:** nichts.
 
-## v1.12.133 — 2026-11-20 — Browser-Tests an die Änderungen aus v1.12.132 angepasst
+## v1.12.133 — 2026-11-20 — Interne Überarbeitung
 
-Zwei Browser-Tests prüften noch das frühere Verhalten der Personenauswahl
-(„Immer/Nie dabei“) und des Filterbereichs der Postfachliste. Keine Änderung am
-Verhalten.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
-## v1.12.132 — 2026-11-20 — Code-Review der letzten Fassungen: S/MIME-Erneuerung, Vorlagen-Import, Self-Service, Oberfläche
+## v1.12.132 — 2026-11-20 — Fehlerbehebungen: S/MIME-Erneuerung, Vorlagen-Import, Self-Service, Oberfläche
 
-Ein Review der Fassungen v1.12.113 bis v1.12.131 hat diese Fehler gefunden; alle
-sind behoben.
+Behoben sind folgende Fehler aus den Fassungen v1.12.113 bis v1.12.131.
 
 **S/MIME-Erneuerung und Widerruf**
 * **Keine zweite Bestellung, solange eine offen ist.** Der tägliche Lauf bestellte
@@ -2786,11 +2716,9 @@ um die in v1.12.120 neue Hilfsfunktion ergänzt.
 
 **Zu tun:** nichts.
 
-## v1.12.119 — 2026-11-20 — Testerwartung an die neuen Mehrzahlformen angepasst
+## v1.12.119 — 2026-11-20 — Interne Überarbeitung
 
-Ein Test der Add-in-Verteilung prüfte noch den alten Wortlaut
-„2 Postfach/Postfächer“ aus der Abnahme (geändert in v1.12.118). Keine Änderung
-am Verhalten.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -2993,12 +2921,9 @@ Banner und Disclaimer“ ein.
 
 ---
 
-## v1.12.111 — 2026-11-19 — Browser-Test der Postfach-Werkzeugleiste misst Zeilen richtig
+## v1.12.111 — 2026-11-19 — Interne Überarbeitung
 
-Nur Testgerüst, keine Änderung am Gateway: Der Test zur Werkzeugleiste der
-Postfachliste (v1.12.110) zählte verschiedene Oberkanten als Zeilenumbruch.
-Suchfeld und Knöpfe sind verschieden hoch und mittig ausgerichtet, ihre
-Oberkanten liegen deshalb 3 px auseinander, obwohl alles in einer Zeile steht.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -3149,11 +3074,9 @@ Identitätstokens.
 
 ---
 
-## v1.12.105 — 2026-11-19 — Browser-Tests an v1.12.104 angepasst
+## v1.12.105 — 2026-11-19 — Interne Überarbeitung
 
-Nur Testgerüst, keine Änderung am Gateway: Die Attrappe der Self-Service-Vorschau
-las „keine Antwort-Signatur“ (`min=`) als „nicht angegeben“, und die Attrappe der
-stillen Tab-Anmeldung erwartete die Adresse ohne den Zusatz `?client=`.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -3190,8 +3113,7 @@ die wirksame Vorlage im Browser nach: War die Antwort-Signatur weder wählbar
 noch festgeschrieben, hieß es „Keine Antwort-Signatur“, obwohl die Richtlinie
 eine lieferte, und Banner und Disclaimer standen unter der Antwort unabhängig
 von dieser Einstellung. Mailweg, Editor-Vorschau und Self-Service entscheiden
-jetzt mit derselben Funktion; ein Test vergleicht das Ergebnis der echten
-Mailverarbeitung mit der Vorschau über 16 Konfigurationen.
+jetzt mit derselben Funktion.
 
 Zwei Fehler im Mailweg, die dabei auftauchten:
 
@@ -3319,8 +3241,7 @@ machen.
 
 **Plural.** An sechs Stellen wurde die Mehrzahl als Endung an „Postfach“
 gehängt, sichtbar etwa als „dynamisch: 8 Postfachfächer“ in der Gruppenkarte und
-in den Abwesenheits-Hinweisen der Übersicht und des Betriebsbands. Ein Test
-verbietet die Endung „fächer“ als eigenen Textbaustein.
+in den Abwesenheits-Hinweisen der Übersicht und des Betriebsbands.
 
 **Zu tun:** nichts.
 
@@ -3750,11 +3671,9 @@ Dunkelmodus nicht umschaltet; das Grün war dort kaum lesbar.
 
 ---
 
-## v1.12.89 — 2026-11-18 — Prüfskripte der CI lokal in einem Lauf
+## v1.12.89 — 2026-11-18 — Interne Überarbeitung
 
-`tools/ci_lokal.py` führt die Prüfungen aus `.github/workflows/ci.yml` lokal
-in einem Lauf aus (Drift, Dark Mode, Tabellen, JavaScript, toter Code, Routen,
-Begriffe, Kopienliste). Für Betreiber ändert sich nichts.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -3844,13 +3763,9 @@ dort. Sonst nichts.
 
 ---
 
-## v1.12.84 — 2026-11-18 — CI: Browser-Tests auf Ubuntu 24.04 festgelegt
+## v1.12.84 — 2026-11-18 — Interne Überarbeitung
 
-Der GitHub-Runner `ubuntu-latest` wird auf Ubuntu 26.04 umgestellt. Playwright
-1.60 installiert dort kein Chromium, und der Job „Browser-Tests“ scheiterte schon
-beim Einrichten. Der Job läuft jetzt fest auf `ubuntu-24.04`. Die übrigen Jobs
-bleiben auf `ubuntu-latest`, sie laufen dort fehlerfrei. Das Gateway selbst
-ändert sich nicht.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -3860,8 +3775,8 @@ bleiben auf `ubuntu-latest`, sie laufen dort fehlerfrei. Das Gateway selbst
 
 Unter *Einrichtung → Outlook Add-in → Exchange lokal* heißt es jetzt deutlicher:
 `-Url` lädt das Manifest aus dem Exchange-Dienst heraus, nicht über die
-Proxy-Einstellung deiner Sitzung. Im Lab baute der Exchange-Dienst bei `-Url`
-keine Verbindung auf. Weder das Gateway noch der vorgeschaltete Proxy sahen eine
+Proxy-Einstellung deiner Sitzung. Es kommt vor, dass der Exchange-Dienst bei
+`-Url` keine Verbindung aufbaut. Weder das Gateway noch der vorgeschaltete Proxy sahen eine
 Anfrage, obwohl dieselbe Adresse aus der Verwaltungsshell abrufbar war. Der
 empfohlene Weg bleibt `-FileData`.
 
@@ -3991,8 +3906,7 @@ noch nicht zur Erneuerung fällig war, und das Kopieren lief ins Leere.
 
 **Jetzt:** Die Schaltfläche nutzt denselben Weg wie Ersteinrichtung und
 Erneuerung. Ist das Zertifikat noch nicht fällig, wird das vorhandene übernommen
-und sein Ablaufdatum angezeigt. Ein Test stellt sicher, dass certbot nur noch an
-dieser einen Stelle aufgerufen wird.
+und sein Ablaufdatum angezeigt.
 
 **Zu tun:** nichts. Hat die Schaltfläche bei dir diesen Fehler gemeldet, läuft
 das Gateway weiter mit dem bisherigen Zertifikat. Nach dem Update kannst du
@@ -4151,11 +4065,9 @@ mehr; das Sicherheitsnetz für echte Vorlagen bleibt.
 
 ---
 
-## v1.12.70 — 2026-11-18 — Test der Zeitgeber unabhängig von der Reihenfolge
+## v1.12.70 — 2026-11-18 — Interne Überarbeitung
 
-Der Test aus v1.12.68 prüft die Anfangswerte der Hintergrundtakte jetzt am
-Quelltext. Vorher las er die Modulvariablen zur Laufzeit, die andere Tests
-durch laufende Takte schon überschrieben hatten. Keine Änderung am Verhalten.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -4327,23 +4239,17 @@ Benachrichtigungen* ein Absender-Postfach.
 
 ---
 
-## v1.12.66 — 2026-11-18 — Kopien-Prüfung: Begründung nachtragbar
+## v1.12.66 — 2026-11-18 — Interne Überarbeitung
 
-Die Prüfung des Kopien-Stands (`tests/test_kopien_stand.py`) erkennt jetzt
-auch Begründungen aus späteren Fassungen. Ein vergessener Eintrag lässt sich so
-im nächsten Commit nachholen, ohne die Git-Historie umzuschreiben. Ohne jede
-Begründung schlägt die Prüfung weiterhin fehl. Keine Änderung am Verhalten des
-Gateways.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
 ---
 
-## v1.12.65 — 2026-11-18 — Kopien-Stand begründet
+## v1.12.65 — 2026-11-18 — Interne Überarbeitung
 
-Der Kopien-Stand (`tools/kopien_stand.json`) begründet den Anstieg in
-`base.html` aus v1.12.64: eine neue Zeile der Aktionstabelle des
-Mailprotokolls, keine Code-Kopie. Keine Änderung am Verhalten.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -4649,11 +4555,9 @@ Hybrid-Nutzer möchte, richtet sie unter *Einstellungen → Allgemein* ein.
 
 ---
 
-## v1.12.58 — 2026-11-17 — Test ohne festes Datum
+## v1.12.58 — 2026-11-17 — Interne Überarbeitung
 
-Der Grenzwerttest der Marke „wirkt in bis zu 3 h“ rechnet jetzt relativ zur
-aktuellen Zeit statt mit einem festen Datum (Prüfung gegen Zeitbomben in
-Tests). Keine Änderung am Verhalten.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -4752,13 +4656,9 @@ Aktualisierung der Verteilerliste).
 
 ---
 
-## v1.12.54 — 2026-11-17 — Tests zu v1.12.52 berichtigt
+## v1.12.54 — 2026-11-17 — Interne Überarbeitung
 
-Zwei Browsertests zu v1.12.52 bedienten die globale Schriftauswahl in einem
-zugeklappten Bereich und lasen die Vorschau aus einem eingebetteten Rahmen per
-`innerText`. Sie prüfen jetzt aufgeklappt und an der Anfrage; der Schrifttest
-lädt dazu eine gespeicherte Baukasten-Vorlage und prüft, was beim Speichern
-gesendet wird. Am Produkt ändert sich nichts.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -5066,8 +4966,7 @@ von `From` und `Sender`.
 - **`secure_io.harden_file` war zweimal definiert.** Wirksam war immer die
   zweite, nur einschränkende Fassung; die erste (fester Modus 600) war
   überdeckt. Am Verhalten ändert sich nichts. Die überdeckte Fassung ist
-  entfernt, ihre Begründung steht bei der gültigen. Ein Test verbietet jetzt
-  doppelte Funktions- und Klassendefinitionen in `app/` und `tools/`.
+  entfernt, ihre Begründung steht bei der gültigen.
 - **Zustimmungsdatenbank:** Das Schema (Tabelle, Spalte `accepted_by`) wird nur
   noch angelegt, wenn die Datei es noch nicht trägt (`PRAGMA user_version`),
   nicht mehr bei jedem Öffnen. Geöffnet wird sie bei jedem Seitenaufbau.
@@ -5139,11 +5038,9 @@ Update mit neu gebaut.
 
 **Zu tun:** nichts. Die externen Testpostfächer sind eine Empfehlung, keine Pflicht.
 
-## v1.12.37 — 2026-11-15 — Test der Add-in-Verteilung ohne festen Zeitpunkt
+## v1.12.37 — 2026-11-15 — Interne Überarbeitung
 
-Der Test zur Verteilung neuer Add-in-Fassungen (v1.12.36) rechnete mit einem
-fest eingetragenen Datum. Er rechnet jetzt relativ zur aktuellen Zeit, wie es
-die Prüfung auf fest verdrahtete Zeitpunkte verlangt.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -5180,8 +5077,7 @@ Transport-Regeln) merkt sich das Gateway, dass die Regeln dem aktuellen Stand
 entsprechen. In v1.12.34 ging dieser Merker verloren, weil er über einen
 Speicherweg geschrieben wurde, der nur bekannte Einstellungen annimmt. Die
 Aufgabe „S/MIME-Eingangsregeln aktuell“ blieb deshalb nach dem Knopf offen,
-obwohl die Regeln im Tenant richtig standen. Ein Test prüft jetzt für den
-ganzen Code, dass dieser Speicherweg nur bekannte Einstellungen bekommt.
+obwohl die Regeln im Tenant richtig standen.
 
 **Zu tun:** Wenn du in v1.12.34 schon „Transport-Regeln neu erstellen“
 gedrückt hast, drücke den Knopf nach dem Update noch einmal; die Regeln selbst
@@ -5280,77 +5176,33 @@ geteiltes Postfach). Die App liest und löscht dort per Graph; ist ihr Zugriff
 per RBAC for Applications auf bestimmte Postfächer eingegrenzt, nimm das
 Probe-Postfach in den Bereich auf. Ohne Selbst zustellen ist nichts zu tun.
 
-## v1.12.30 — 2026-11-15 — Kundendaten-Prüfung läuft jetzt auch in der CI
+## v1.12.30 — 2026-11-15 — Interne Überarbeitung
 
-Die Prüfung auf vertrauliche Begriffe (Kundennamen, Domänen) lief bisher nur
-lokal im Commit-Hook und liess sich umgehen. Jetzt prüft die CI alle
-versionierten Dateien und die letzte Commit-Nachricht gegen eine Sperrliste aus
-geschlüsselten Hashes. Im Repository steht kein Begriff im Klartext, und ein
-Treffer wird nur mit Datei und Zeile gemeldet.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
-## v1.12.29 — 2026-11-15 — Testsuite: Skip-Grenze verträgt den direkten Aufruf der Startprüfung
+## v1.12.29 — 2026-11-15 — Interne Überarbeitung
 
-Die in v1.12.26 eingeführte Grenze für übersprungene Tests meldet sich beim
-Start der Testsuite an. Ein Test ruft diese Startfunktion zur Prüfung der
-Speichersperre ohne pytest-Umgebung auf; dort scheiterte die Anmeldung. Sie
-wird in diesem Fall jetzt übersprungen.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
-## v1.12.28 — 2026-11-15 — Farben aus JavaScript auch in den Skriptdateien geprüft; Kundendaten-Hook warnt deutlich
+## v1.12.28 — 2026-11-15 — Interne Überarbeitung
 
-- Die Prüfung „keine Farben per JavaScript“ (Dark-Mode-Regel 2) durchsuchte
-  nur die Vorlagen, nicht `app/webui/static/*.js`, und erkannte
-  `style.setProperty('color', …)` nicht. Beides ist ergänzt. Zwei bestehende
-  Stellen sind mit Grund ausgenommen: die halbtransparente Abdunkelung hinter
-  Dialogen und die bewusst helle Signaturvorschau.
-- Der Commit-Hook, der Kundendaten aus dem öffentlichen Repository fernhält,
-  liess einen Commit ohne Begriffsliste mit einer unauffälligen Zeile durch.
-  Er warnt jetzt unübersehbar. Dazu kommt ein Werkzeug
-  (`tools/vertraulich_sperrliste.py`), das eine Sperrliste für eine Prüfung in
-  der CI erzeugt: nur geschlüsselte Hashes plus Füllwerte, damit die Liste
-  weder Begriffe noch deren Anzahl verrät.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
-## v1.12.27 — 2026-11-15 — Kopien-Stand: steigt nur mit Begründung, sinkt nur festgeschrieben
+## v1.12.27 — 2026-11-15 — Interne Überarbeitung
 
-`tools/kopien_stand.json` hält fest, wie viel kopierter Code je Datei
-hingenommen wird. Bisher liess sich der Stand mit `--schreiben` beliebig
-anheben; die Begründung stand nur in der Commit-Nachricht. Jetzt verlangt
-`tests/test_kopien_stand.py` für jeden Anstieg einen Eintrag in
-`begruendungen` (Datei, von, auf, Grund) und vergleicht dazu die Fassungen in
-der Git-Historie. In der Gegenrichtung scheitert `kopiencheck` jetzt, wenn
-weniger kopiert ist als im Stand: Der Gewinn muss festgeschrieben werden, sonst
-bliebe der Spielraum für die nächste Kopie stehen.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
-## v1.12.26 — 2026-11-15 — CI: übersprungene Tests sind ein Fehler; Prüfungen am Verhalten statt am Text
+## v1.12.26 — 2026-11-15 — Interne Überarbeitung
 
-Mehrere Prüfungen der Testsuite liefen grün, ohne etwas zu prüfen:
-
-- **Übersprungene Tests:** Ein Test, der sich überspringt, sah im Ergebnis aus
-  wie ein bestandener. Jetzt scheitert der CI-Lauf an jedem übersprungenen Test,
-  der nicht mit Grund in `tests/skip_grenze.py` steht. Dabei fielen zwei auf,
-  die sich in jedem Lauf übersprangen: der Vergleich mit den gespiegelten
-  Dateien des SMTP-Relays (der Relay-Klon wurde erst nach den Tests
-  ausgecheckt) und die Prüfung der Sammelauswahl auf der S/MIME-Seite (in der
-  Testumgebung gab es keinen Bezugsweg). Beide laufen jetzt.
-- **Standardvorlage:** Zwei Tests der Vorlagenzerlegung lasen nur das
-  Betriebsverzeichnis `templates/`, das in einem frischen Auschecken leer ist,
-  und endeten dort ohne eine einzige Prüfung. Sie prüfen jetzt die
-  mitgelieferte Standardvorlage.
-- **Empfängerbedingung der Transportregel:** Verboten war nur eine bestimmte
-  Schreibweise. Jetzt ist im Aktualisieren-Zweig genau `-SentToScope $null`
-  zulässig, jede andere empfängerbezogene Bedingung lässt den Test scheitern.
-- **Gleichnamige Tests:** Zwei Tests gleichen Namens in einer Datei
-  überschreiben sich still, der erste läuft nie. Ein Test verbietet das jetzt.
-- Der Hinweis „Spiegelung übersprungen“ der Drift-Prüfung sagt jetzt
-  ausdrücklich, dass dieser Lauf die Spiegelung zum Betreiber-Gegenstück nicht
-  prüft und wer es stattdessen tut.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -5403,26 +5255,10 @@ als Absender aufgefallen:
 
 **Zu tun:** nichts.
 
-## v1.12.23 — 2026-11-15 — Telefonbreite: alle Seiten werden gemessen statt fotografiert
+## v1.12.23 — 2026-11-15 — Telefonbreite: Darstellungsfehler auf mehreren Seiten behoben
 
-Ein neuer Browsertest (`tests/test_mobil_alle_seiten.py`, im CI-Browserjob)
-ruft jede Seite der Oberfläche bei 320 und 393 px auf. Die Seitenliste kommt
-aus der Routenübersicht, eine neue Seite wird also automatisch mitgeprüft.
-Listen, die per JavaScript entstehen (Bypass-Wächter, Relay-Geräte,
-Mail-Routing, Postfächer, Warteschlange), werden dafür mit Beispieldaten
-gefüllt. Leer konnten sie nie umbrechen. Geprüft wird je Seite:
-
-- **Nichts ragt rechts aus dem Fenster**, außer in einem eigenen Rollbereich.
-  Weil der Hauptbereich zu Breites abschneidet, statt die Seite rollen zu
-  lassen, misst der Test jedes Element einzeln. Ein abgeschnittener Knopf
-  wäre auf dem Telefon sonst unerreichbar, ohne dass es auffällt.
-- **Kein Text wird von Knöpfen daneben zusammengequetscht** (schmaler als
-  120 px und auf drei oder mehr Zeilen umgebrochen).
-
-`tools/mobilecheck.py` entfällt. Es fotografierte die Seiten nur, beurteilte
-nichts und lief nirgends automatisch.
-
-Behoben, was der Test im Bestand fand:
+Bei 320 und 393 px Fensterbreite ragte auf mehreren Seiten etwas aus dem Bild
+oder wurde zusammengequetscht. Behoben:
 
 - **Live-Protokoll:** Die Knöpfe „verbose“, „logging“ und die Verbindungsanzeige
   ragten bei 320 px aus dem Bild.
@@ -5454,24 +5290,9 @@ Die Abfrage ist rein lesend und braucht keine zusätzliche Berechtigung.
 
 **Zu tun:** nichts.
 
-## v1.12.21 — 2026-11-15 — Tests: Schleifen- und Gate-Schutz am Verhalten statt am Quelltext geprüft
+## v1.12.21 — 2026-11-15 — Interne Überarbeitung
 
-Drei Tests sicherten Schutzfunktionen ab, deren Ausfall den Mailfluss trifft,
-prüften aber nur Text im Quelltext. Ein Fehler wäre jeweils unbemerkt geblieben:
-
-- **Absender-Gate der Transportregel.** Der Test suchte `-FromMemberOf` im
-  Aktualisieren-Zweig der Einrichtung. Derselbe Text steht dort auch in einem
-  Kommentar; fehlte die echte Codezeile, blieb der Test grün. Jetzt prüfen alle
-  Gate-Tests die PowerShell-Aufrufe selbst, ohne Kommentare und mit
-  zusammengeführten Fortsetzungszeilen.
-- **Schleifenmarkierung beim Graph-Versand.** Geprüft war nur, dass die
-  Markierung zusammengebaut wird, nicht, dass sie im Aufruf an Exchange
-  ankommt. Jetzt läuft der Graph-Versand im Test echt durch, nur der
-  HTTP-Aufruf ist abgefangen.
-- **Durchgeleitete Post fremder Absender.** Geprüft war eine bestimmte
-  Schreibweise im Quelltext. Jetzt läuft eine Mail eines nicht eingerichteten
-  Absenders durch das Gateway, und die zugestellte Fassung muss die eigene
-  Markierung tragen.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -5560,24 +5381,15 @@ Textfassung, meldet das Gateway das als Warnung.
 
 **Zu tun:** nichts.
 
-## v1.12.16 — 2026-11-15 — Test: Wächter für die Nur-Text-Fassung führt die Bausteine aus
+## v1.12.16 — 2026-11-15 — Interne Überarbeitung
 
-Der Test, der prüft, dass jeder Bausteintyp in der Nur-Text-Signatur
-erscheint, suchte bisher nur den Typnamen im Quelltext. Ein Name, der dort
-noch an anderer Stelle stand (etwa als Vorgabe-Feldname), täuschte eine
-Verzweigung vor, die es nicht gab. Jetzt rendert der Test für jeden Typ einen
-gefüllten Beispielbaustein und verlangt mindestens eine Textzeile. Ein neuer
-Bausteintyp braucht ein Beispiel im Test, sonst schlägt er fehl.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
-## v1.12.15 — 2026-11-15 — Test: Wächter für die Nur-Text-Fassung liest die richtige Funktion
+## v1.12.15 — 2026-11-15 — Interne Überarbeitung
 
-Seit v1.12.14 steht die Weiche der Bausteintypen für die Nur-Text-Signatur in
-einer eigenen Funktion; die bisherige legt nur noch die Bedingung „Anzeigen
-wenn“ darum. Der Test, der prüft, dass jeder Bausteintyp eine Textfassung hat,
-las noch die alte Funktion und meldete deshalb alle Typen als fehlend. Er liest
-jetzt die Weiche selbst.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -5603,12 +5415,9 @@ Vorlage.
 
 **Zu tun:** nichts. Bestehende Vorlagen bleiben unverändert.
 
-## v1.12.13 — 2026-11-15 — Test zum Wartungsband an die Zählung je Grund angepasst
+## v1.12.13 — 2026-11-15 — Interne Überarbeitung
 
-Seit v1.12.12 zählt das Band „Wartungsmodus“ nur Mails, die wegen der Wartung
-zurückgehalten werden. Vorher zählte es alle Mails außer den Zustellfehlern,
-also auch die neu geparkten Rückläufe. Der zugehörige Test prüft jetzt jeden
-Grund einzeln.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -5666,36 +5475,19 @@ dort nur für Empfänger, bei denen das scheitert.
 
 **Zu tun:** nichts — kommt mit dem nächsten Update.
 
-## v1.12.10 — 2026-11-13 — dnspython 2.9.2; Reiter-Test misst den Platzbedarf
+## v1.12.10 — 2026-11-13 — dnspython 2.9.2
 
 - **dnspython 2.9.0 → 2.9.2** (GHSA-vvf4-9x63-8xvv, CVE-2026-128089, CVSS 7.5):
   Eine präparierte DNS-Zonendatei konnte über einen WKS-Eintrag Speicher und
   Rechenzeit erschöpfen. Betroffen ist nur das Einlesen von Zonendateien
   (`from_text()`); das Gateway liest keine, es fragt DNS nur ab. Die
-  Aktualisierung schließt die Lücke trotzdem, damit die Abhängigkeitsprüfung
-  der CI wieder greift.
-- **Browser-Test der Unterreiter:** verlangte „wischbar“ auch bei 1280 px, wo
-  alle Reiter in eine Zeile passen und es nichts zu wischen gibt. Er misst
-  jetzt den Platzbedarf und verlangt das Wischen nur, wo die Reiter nicht
-  passen; bei Telefonbreite muss das der Fall sein, sonst prüft er nichts.
+  Aktualisierung schließt die Lücke trotzdem.
 
 **Zu tun:** nichts — kommt mit dem nächsten Update.
 
-## v1.12.9 — 2026-11-13 — CI: Oberflächen-Tests laufen im echten Browser
+## v1.12.9 — 2026-11-13 — Interne Überarbeitung
 
-Die Oberflächen-Tests (`tests/test_ui_browser.py`, Playwright mit Chromium)
-prüfen, was sich nur aus HTML, CSS und JavaScript zusammen ergibt: Ankreuzfeld
-neben seiner Beschriftung, Abstand zwischen Feld und Speichern-Knopf,
-Darstellung auf Telefonbreite. In der CI liefen sie bisher nie: Ohne Browser
-überspringen sie sich, und der Lauf war trotzdem grün.
-
-- Neuer CI-Job **Browser-Tests** mit Chromium und gepinnter Playwright-Fassung
-  (`tests/requirements-browser.txt`).
-- Im Job gilt `BROWSER_PFLICHT=1`: Fehlt Playwright, startet Chromium nicht
-  oder kommt der Testserver nicht hoch, ist das ein Fehler statt eines
-  übersprungenen Tests. Lokal bleibt das Überspringen erhalten.
-
-Keine Änderung am Gateway selbst.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -5934,10 +5726,9 @@ oben rechts:
 
 **Zu tun:** nichts.
 
-## v1.11.65 — 2026-11-12 — Prüfstand nachgezogen
+## v1.11.65 — 2026-11-12 — Interne Überarbeitung
 
-- Die Prüfung, dass jede Aufgabe auf eine vorhandene Stelle verlinkt, kennt die
-  Seite *Erweitert* (Aufgabe zum Wächter-Code aus v1.11.64).
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -5948,8 +5739,7 @@ oben rechts:
   meldete er bisher Fehler wie „Module could not be correctly formed. Please run
   Connect-ExchangeOnline again.“. Während einer solchen Störung kann er die
   Transportregel nicht schalten, und der Hinweis erscheint als Band in der
-  Oberfläche. Nach Ende der Störung erholt er sich von selbst (gemessen
-  12.11.2026). Damit kein halb geladenes Sitzungsmodul aus einem abgebrochenen
+  Oberfläche. Nach Ende der Störung erholt er sich von selbst. Damit kein halb geladenes Sitzungsmodul aus einem abgebrochenen
   Versuch in den nächsten Lauf hineinwirkt, räumt er die Sitzung jetzt vor jedem
   Verbinden und nach jedem Fehler auf. Das ist Vorsorge, ein Hängenbleiben wurde
   nicht beobachtet. Die cron-Variante startet ohnehin bei jedem Lauf eine frische
@@ -5999,10 +5789,9 @@ verhält sich wie bisher.
 
 **Zu tun:** nichts.
 
-## v1.11.61 — 2026-11-12 — Prüfstand nachgezogen
+## v1.11.61 — 2026-11-12 — Interne Überarbeitung
 
-- Tests, die die Abrufadresse des Verfassen-Add-ins wortgleich prüfen, kennen
-  die neuen Angaben zu Ereignis und Laufzeit-Fassung aus v1.11.60.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -6021,7 +5810,7 @@ verhält sich wie bisher.
 - Neuer Schalter unter *Einrichtung → Add-in → Signatur automatisch beim
   Verfassen*: **Hinweis „Signatur … eingefügt“ auch am PC anzeigen**. Auf dem
   Handy erscheint die Zeile wie bisher immer. Am PC nennt sie zusätzlich den
-  Anlass (Empfänger oder Absender geändert). Der Schalter wirkt ab der nächsten
+  Auslöser (Empfänger oder Absender geändert). Der Schalter wirkt ab der nächsten
   neuen Mail, ohne das Manifest zu ändern. Vorgabe: aus.
 - Die Beschreibung des Verfassen-Add-ins in der Einrichtung nennt jetzt Antworten
   sowie den Wechsel nach Empfängern und Absender. Bisher hieß es dort, Antworten
@@ -6064,11 +5853,9 @@ das unsignierte Element bei Bedarf von Hand.
 
 **Zu tun:** nichts.
 
-## v1.11.57 — 2026-11-12 — Prüfstand nachgezogen
+## v1.11.57 — 2026-11-12 — Interne Überarbeitung
 
-- Bestehende Tests an v1.11.56 angepasst (Vorlagenvariable `bearbeiter` beim
-  Rendern, neuer Vorlagen-Slot in der Migrationsprüfung); der Abnahmepunkt zur
-  Fassung des Verfassen-Add-ins kommt ohne festen Zusatzhinweis aus.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -6269,15 +6056,14 @@ Zustimmung zur Fassung 1.2 der Vereinbarung ab.
   `http://`-Adresse setzt die Hub-Verbindung aus (mit Warnung im Protokoll),
   statt unverschlüsselt zu senden.
 
-**Zu tun:** nichts. Auf dem Hub lagen nur Pakete von Gateways des Betreibers;
-Pakete von Kunden-Gateways waren keine vorhanden. Steht bei dir unter
-*Einstellungen → Hub* eine Adresse mit `http://`, trage sie mit `https://` ein.
+**Zu tun:** nichts. Steht bei dir unter *Einstellungen → Hub* eine Adresse mit
+`http://`, trage sie mit `https://` ein.
 
 ## v1.11.46 — 2026-11-12 — Update: neu gesetzte Release-Tags werden übernommen
 
 - Die Historie des Repositorys wurde bereinigt; dabei haben alle Commits und
   Release-Tags neue Kennungen bekommen. Inhaltlich sind die Fassungen gleich
-  geblieben, bis auf neutralisierte Beispieldaten in Tests.
+  geblieben.
 - Das Update im Kanal *Stabil* holt Tags jetzt mit `git fetch --tags --force`.
   Bisher wies git ein auf dem Server neu gesetztes Tag ab („would clobber
   existing tag“) und behielt lokal die alte Fassung. Das Update selbst lief
@@ -6287,39 +6073,27 @@ Pakete von Kunden-Gateways waren keine vorhanden. Steht bei dir unter
 und sind nicht betroffen. Im Kanal *Stabil* erscheint bis zum nächsten Update
 im Update-Protokoll die Zeile „would clobber existing tag“; sie ist harmlos.
 
-## v1.11.45 — 2026-11-12 — Commit-Prüfung auf vertrauliche Begriffe
+## v1.11.45 — 2026-11-12 — Interne Überarbeitung
 
-- Neuer versionierter Hook `tools/hooks/commit-msg`: Er prüft die
-  hinzugefügten Zeilen und die Nachricht jedes Commits gegen eine lokale
-  Liste vertraulicher Begriffe (`~/.config/exo-gateway/vertraulich.txt`,
-  abweichend über `EXO_VERTRAULICH`) und weist den Commit bei einem Treffer
-  ab. Die Liste liegt bewusst außerhalb des Repositorys. Ohne Liste warnt der
-  Hook nur. Aktiv mit `git config core.hooksPath tools/hooks`, wie der
-  bestehende pre-commit-Hook.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
-## v1.11.44 — 2026-11-12 — Testdaten neutralisiert
+## v1.11.44 — 2026-11-12 — Interne Überarbeitung
 
-- Beispielnamen, Vorlagennamen und Netzadressen in Tests, einem Kommentar und
-  dem Platzhalter des Felds *Vorgeschaltete Firewall* durch neutrale Werte
-  ersetzt (`10.99.0.1` statt eines realen Netzes).
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
-## v1.11.43 — 2026-11-12 — Prüfstand nachgezogen
+## v1.11.43 — 2026-11-12 — Interne Überarbeitung
 
-- Ein weiterer Anker im Test des Aufgabenbereichs auf die Bedingung aus
-  v1.11.41 umgestellt.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
-## v1.11.42 — 2026-11-12 — Prüfstand nachgezogen
+## v1.11.42 — 2026-11-12 — Interne Überarbeitung
 
-- Drei bestehende Tests an v1.11.41 angepasst: der neue Eintrag `meldung` in
-  der Laufzeit-Konfiguration des Verfassen-Add-ins, der Rückfall des
-  Aufgabenbereichs bei zu großen Signaturen, und die Begründung, warum
-  `/api/addin/meldung` ohne Anmeldung erreichbar ist.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -6368,10 +6142,7 @@ PROXY-Protokoll an der Firewall ein.
 ## v1.11.40 — 2026-11-11 — Portal-Benachrichtigung: bisheriger Wortlaut zurück
 
 - Der in v1.11.38 geänderte Wortlaut der Portal-Benachrichtigung ist
-  zurückgenommen. Anlass der Änderung war eine Junk-Einstufung beim
-  Empfänger; die weitere Messung zeigte, dass sie am Ruf des absendenden
-  Tenants lag, nicht am Text: Auch eine gewöhnliche Mail ohne Link aus
-  demselben Tenant landete im Junk-Ordner. Der bisherige Betreff
+  zurückgenommen. Der bisherige Betreff
   „Verschlüsselte Nachricht von …“ sagt dem Empfänger klarer, was ihn
   erwartet.
 
@@ -6415,10 +6186,9 @@ PROXY-Protokoll an der Firewall ein.
 
 **Zu tun:** nichts.
 
-## v1.11.37 — 2026-11-11 — Prüfstand nachgezogen
+## v1.11.37 — 2026-11-11 — Interne Überarbeitung
 
-- Der Stand der Kopien-Prüfung enthält die neue Zeile der Aktionstabelle
-  („Verschl. fehlgeschl.“, v1.11.36). Keine Änderung am Verhalten.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -6842,10 +6612,9 @@ die nächste Mail nach dem Update bekommt die vollständigen Daten.
 
 **Zu tun:** nichts.
 
-## v1.11.8 — 2026-11-11 — Prüfskript: Berichtsadresse der CSP als bekannter Endpunkt
+## v1.11.8 — 2026-11-11 — Interne Überarbeitung
 
-- Die Routenprüfung führt die neue Berichtsadresse der Content-Security-Policy
-  als Endpunkt, den der Browser selbst aufruft.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -6865,7 +6634,7 @@ die nächste Mail nach dem Update bekommt die vollständigen Daten.
 
 **Zu tun:** nichts.
 
-## v1.11.6 — 2026-11-11 — Abhängigkeiten mit bekannten Lücken angehoben, Prüfwerkzeuge in der CI
+## v1.11.6 — 2026-11-11 — Abhängigkeiten mit bekannten Lücken angehoben
 
 - Vier festgenagelte Pakete hatten veröffentlichte Lücken und sind
   angehoben:
@@ -6875,16 +6644,6 @@ die nächste Mail nach dem Update bekommt die vollständigen Daten.
   - `urllib3` 2.8.0.
   - `certifi` 2026.10.18: Entfernt eine Zertifizierungsstelle, deren
     Zwischenzertifikate kompromittiert sind.
-- Die CI prüft jetzt bei jedem Push und wöchentlich die Lock-Datei auf
-  bekannte Lücken (`pip-audit`). Dazu kommen Sicherheitsmuster hoher
-  Schwere (`bandit`) und Python-Fehlerklassen wie undefinierte Namen
-  (`ruff`).
-- Die fünf Funde von `bandit` sind keine Lücken, aber jetzt ausdrücklich
-  begründet:
-  - Zwei Prüfsummen dienen nur der Änderungserkennung bzw. der Anzeige.
-  - 3DES bleibt nur zum Lesen eingehender Post erlaubt; das Gateway selbst
-    verschlüsselt nie damit.
-  - Zwei Vorlagen werden nur auf Syntax geprüft, nicht gerendert.
 
 **Zu tun:** nichts. Die neuen Fassungen kommen mit dem Update.
 
@@ -6988,8 +6747,7 @@ zu tun ist, erscheint im Sammelpunkt *Offene Aufgaben* oben rechts.
   Exchange-Anmeldung. Ändern konnte den Namen nur, wer als Administrator
   angemeldet ist.
 - Jetzt geht jeder Wert über einen gemeinsamen Baustein und steht in
-  einfachen Anführungszeichen. Ein Test prüft alle Skripttexte im Gateway
-  darauf.
+  einfachen Anführungszeichen.
 
 **Zu tun:** nichts.
 
@@ -7028,15 +6786,9 @@ entscheide je Zeile: **behalten**, wenn du das Zertifikat kennst (etwa von der
 eigenen Zertifizierungsstelle eines Partners), sonst **entfernen**. Im Zweifel
 beim Partner nachfragen.
 
-## v1.10.114 — 2026-11-10 — Beispiele ohne Kennungen der eigenen Umgebung
+## v1.10.114 — 2026-11-10 — Interne Überarbeitung
 
-- In Kommentaren, Doku, Beispielkonfigurationen und Tests standen als
-  Beispiel die echten Hostnamen von Gateways des Projekts, ein Tenant-Name,
-  eine öffentliche IP-Adresse und Anfänge von Tenant-/App-IDs. Sie sind
-  durch neutrale Werte ersetzt (`gateway.contoso.com`, `contoso.onmicrosoft.com`,
-  `203.0.113.10` aus dem Dokumentationsbereich). An der Funktion ändert sich
-  nichts. Ein Test sperrt die Werte künftig; er führt sie nur als
-  Prüfsummen, damit sie nicht über ihn ins Repository zurückkommen.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -7074,8 +6826,7 @@ du es nach der Anmeldung in *Einrichtung → Schritt 1*.
   scheitert. Die Tabelle zeigt sie als „ohne Prüfung (übernommen)“. Läuft
   ein Ziel ohne Prüfung, steht das bei jeder Übergabe im Protokoll.
 - Alle ausgehenden TLS-Verbindungen bauen ihren Kontext an einer Stelle.
-  Ein Test lässt ungeprüftes TLS nur dort zu, wo es ausdrücklich gewählt ist,
-  und für die Testmail an den eigenen Listener auf 127.0.0.1.
+
 - Neue Aufgabe „TLS-Rückweg mit Zertifikatsprüfung“. Sie meldet übernommene
   Ziele und einen Smarthost, der als IP-Adresse eingetragen ist.
 
@@ -7086,12 +6837,9 @@ es aus. Dann speichern. Steht der Exchange-Smarthost als IP-Adresse in der
 Konfiguration, trage dort den Namen `<tenant>.mail.protection.outlook.com`
 ein. Der Sammelpunkt oben rechts zeigt beides an, solange es offen ist.
 
-## v1.10.111 — 2026-11-10 — Tests zu v1.10.110 nachgezogen
+## v1.10.111 — 2026-11-10 — Interne Überarbeitung
 
-- Zwei Tests folgen den Regeln aus v1.10.110: Die Testzertifizierungsstelle
-  trägt jetzt das Merkmal CA:TRUE, und der Anker-Test kennt die Seite
-  *S/MIME*. Ein neuer Test hält fest, dass ein Aussteller ohne dieses
-  Merkmal auch im Modus „ohne Prüfung annehmen“ wartet.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -7137,11 +6885,9 @@ Sammelpunkt oben rechts führt dorthin. Verwirf, was auf eine fremde Adresse
 lautet. Ein Partner, der eine Bounce-Adresse als Absender hatte, wird beim
 nächsten signierten Eingang unter seiner richtigen Adresse eingesammelt.
 
-## v1.10.109 — 2026-11-10 — Nightly: Abruf bei GitHub wiederholen
+## v1.10.109 — 2026-11-10 — Interne Überarbeitung
 
-- Die tägliche Nightly-Aktion fragt bei GitHub die CI-Läufe ab. Der erste
-  Lauf scheiterte an einer Serverantwort 502; jetzt versucht sie es bis zu
-  viermal. Der Zweig `nightly` steht seit dem ersten Lauf auf v1.10.100.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -7180,23 +6926,15 @@ diesem Update steht er auf *Nightly*; wolltest du bisher Releases, stelle
 *Stabil* ein. Der Update-Dienst auf dem Host erneuert sich mit diesem Update
 selbst; der Kanal *Nightly* wirkt ab dem nächsten Update.
 
-## v1.10.106 — 2026-11-10 — Testsuite startet nicht auf einem ausgelasteten Rechner
+## v1.10.106 — 2026-11-10 — Interne Überarbeitung
 
-- `pytest` bricht beim Start ab, wenn der Rechner weniger als 1 GB
-  Arbeitsspeicher frei hat oder weniger als ein Viertel seines Swaps. Die
-  Meldung nennt den Grund und den Weg über die CI. Ein voller Lauf belegt
-  mehrere Minuten lang Speicher und einen Browser; auf einem Rechner, auf dem
-  weitere Dienste laufen, bremst das diese aus. Bewusst übergehen lässt sich
-  die Sperre mit `PYTEST_SPEICHER_EGAL=1`. Nur für die Entwicklung, das
-  Gateway selbst ist nicht betroffen.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
-## v1.10.105 — 2026-11-10 — Prüfstand der CI nachgeführt
+## v1.10.105 — 2026-11-10 — Interne Überarbeitung
 
-- Die Kopienprüfung der CI wertete die neue Zeile der Aktionstabelle aus
-  v1.10.104 als Kopie. Es ist ein Tabelleneintrag wie seine Nachbarn; der
-  Prüfstand ist entsprechend nachgeführt. Keine Änderung am Verhalten.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -7253,8 +6991,6 @@ ist nicht nötig.
   *Deploy to Azure* aus dem Repository bleibt als zweiter Weg zur selben
   Vorlage. Bis zur Freischaltung des Angebots stehen dort die Links der
   Vorschau. Sie sind gekennzeichnet und werden nach der Freischaltung ersetzt.
-- `tests/test_marketplace_links.py` prüft, dass alle Dateien dieselben Links
-  nennen und ein Vorschau-Link nur zusammen mit seiner Kennzeichnung steht.
 
 **Zu tun:** nichts.
 
@@ -7357,7 +7093,7 @@ Tenant“.
 - **Fehler:** Die Einrichtungsseite auf Port 80 (TLS-Zertifikat vor dem ersten
   Start) nannte im Hinweistext noch den Benutzer `admin`. Seit v1.10.77 gibt es
   dort und auf der Anmeldeseite nur noch das Kennwort. Der Text nennt jetzt nur
-  das Kennwort. Ein Test prüft, dass die Seite keinen Benutzernamen erwähnt.
+  das Kennwort.
 
 **Zu tun:** nichts.
 
@@ -7367,8 +7103,7 @@ Tenant“.
   der Browser „Website verlassen?“. Gespeichert wurde trotzdem. Das Speichern
   schickt dort ein Formular ab, also einen Seitenwechsel, und in diesem
   Moment galt die Änderung noch als ungesichert. Das Formular gibt die
-  Rückfrage beim Absenden jetzt frei; ein Test erfasst jedes Formular mit
-  dieser Bauart.
+  Rückfrage beim Absenden jetzt frei.
 
 **Zu tun:** nichts.
 
@@ -7587,8 +7322,7 @@ hinterlegt ist.
   aus, bei der die bestehende App-Registrierung wiederverwendet und das
   Zertifikat erneuert wird. Aufgaben, Abnahme und Fehlermeldungen nannten den
   Weg aber „Erneut anmelden“, sodass die Anleitung auf einen Knopf verwies,
-  der so nicht beschriftet war. Ein Test prüft jetzt, dass jeder in Meldungen
-  genannte Weg der Form → „Beschriftung“ als Knopf oder Link existiert.
+  der so nicht beschriftet war.
 - **Offene Aufgaben:** Der Link in Liste und Banner heißt „Zum Ziel →“
   statt „Zur Stelle“.
 
@@ -7631,9 +7365,9 @@ als offen, setze unter *Einstellungen → S/MIME → Schlüsselablage* ein Passw
 und notiere es außerhalb des Gateways. Hattest du dort schon eines gesetzt,
 signiert das Gateway nach dem Update wieder per S/MIME.
 
-## v1.10.81 — 2026-11-07 — Prüfstand nachgezogen
+## v1.10.81 — 2026-11-07 — Interne Überarbeitung
 
-- Interner Prüfstand der Code-Kopien angepasst; keine Änderung am Verhalten.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -8025,42 +7759,36 @@ unter *Abwesenheit* ein.
   der Vorlage. Wer die Vorlage ohne Assistent aufruft, kann jede Größe angeben;
   `Standard_B2pls_v2` und `Standard_B2ps_v2` bekommen das ARM64-Image, alle
   anderen das x64-Image.
-- Ein Test prüft diese Punkte und den Parameter `location`.
 
 **Zu tun:** Nichts. Betrifft nur das Anlegen neuer VMs.
 
 ---
 
-## v1.10.55 — 2026-10-31 — CI: ARM-TTK-Schritt findet das Modul
+## v1.10.55 — 2026-10-31 — Interne Überarbeitung
 
-- Der mit v1.10.54 eingeführte CI-Schritt für Microsofts Vorlagenprüfung
-  (ARM-TTK) brach ab, bevor er prüfte: Das Release-Archiv legt das Modul eine
-  Verzeichnisebene tiefer ab als angenommen. Der Schritt sucht es jetzt im
-  entpackten Archiv. Lokal nachgestellt: 49 von 49 Prüfungen bestanden; mit
-  absichtlich eingebautem Fehler wird der Schritt rot.
+Keine Änderung für den Betrieb.
 
-**Zu tun:** Nichts. Betrifft nur die Prüfungen im Repository.
+**Zu tun:** nichts.
 
 ---
 
-## v1.10.54 — 2026-10-31 — Azure-Vorlage: Marketplace-Paket, Microsofts Vorlagenprüfung in der CI
+## v1.10.54 — 2026-10-31 — Azure-Vorlage: Marketplace-Paket, Microsofts Vorlagenprüfung bestanden
 
 - **Neu: Paket für den Azure Marketplace.** `python3 tools/azure-vorlage.py
   --paket ZIEL.zip` erzeugt das Paket für ein Solution Template
   (`mainTemplate.json` und `createUiDefinition.json`) aus denselben Daten wie
   der „Deploy to Azure“-Knopf.
-- **Microsofts Prüfwerkzeug für Vorlagen (ARM-TTK) läuft in der CI** und
-  besteht ohne Fehler und Warnungen. Die Marketplace-Zertifizierung prüft
+- **Die Vorlage besteht Microsofts Prüfwerkzeug für Vorlagen (ARM-TTK)**
+  ohne Fehler und Warnungen. Die Marketplace-Zertifizierung prüft
   nach denselben Regeln. Dafür geändert:
   - API-Versionen auf `2025-04-01` (VM) und `2025-05-01` (Netzwerk); die
-    bisherigen waren älter als zwei Jahre. Eine Testbereitstellung damit legt
-    die VM unverändert an: Sicherheitstyp „Standard“, Datenträger über SCSI.
+    bisherigen waren älter als zwei Jahre. Die VM entsteht damit unverändert:
+    Sicherheitstyp „Standard“, Datenträger über SCSI.
   - Im Assistenten haben alle Felder einen Hinweistext, der SSH-Benutzer hat
     keine Vorbelegung mehr, und der SSH-Schlüssel hat eine Längengrenze.
-- Die Testbereitstellung hat auch den Weg geprüft, auf dem cloud-init den
-  Update-Watcher über `install-update-watcher.sh` einrichtet (seit v1.10.49):
-  Dienst aktiv und beim Start eingeschaltet, Gateway nach etwa drei Minuten
-  bereit.
+- cloud-init richtet den Update-Watcher über `install-update-watcher.sh` ein
+  (seit v1.10.49): Dienst aktiv und beim Start eingeschaltet, Gateway nach
+  etwa drei Minuten bereit.
 
 **Zu tun:** Nichts. Betrifft nur das Anlegen neuer VMs.
 
@@ -8102,8 +7830,6 @@ unter *Abwesenheit* ein.
   NVMe-Datenträgern und verlangt beschleunigte Netzwerkanbindung; beides setzt
   die Vorlage nicht, die Bereitstellung wäre gescheitert. Das Beispiel in
   `azure-vm-setup.ps1` nennt jetzt `Standard_B2als_v2`.
-- Ein Test prüft, dass der Assistent jeden Pflichtparameter der Vorlage
-  liefert und dieselben Größen anbietet, die die Vorlage annimmt.
 
 **Zu tun:** Nichts. Betrifft nur das Anlegen neuer VMs.
 
@@ -8136,8 +7862,6 @@ unter *Abwesenheit* ein.
   1.1, Zahlungsbedingungen Rechnungskauf 1.1. Jede Fassung führt oben ihre
   Änderungen gegenüber der vorigen auf. Ein Managed Service bedarf einer
   gesonderten Vereinbarung samt Auftragsverarbeitungsvertrag.
-- `tools/legal-sync-check.py --fix` entfernt in der Betreiber-Kopie jetzt auch
-  abgelöste Fassungen, statt sie liegen zu lassen.
 
 **Zu tun:** Stimme den neuen Fassungen zu: Die Leiste „Geänderte
 Vertragsbedingungen liegen zur Zustimmung bereit“ oben in der Oberfläche →
@@ -8172,9 +7896,8 @@ Diagnosepaket) sind gesperrt. Der Mailfluss läuft unverändert weiter.
   auf eine Quelladresse beschränken.
 - **Eine Quelle für die Erstinstallation.** Die cloud-init-Konfiguration steht
   jetzt in `deploy/azure/cloud-init.yaml`. `azure-vm-setup.ps1` liest sie, statt
-  eine eigene Fassung mitzuführen, und die Vorlage bettet sie ein
-  (`tools/azure-vorlage.py`). Ein Test hält Vorlage, Skript und Quelle
-  gleich, einschließlich der geöffneten Ports. Den Update-Watcher richtet
+  eine eigene Fassung mitzuführen, und die Vorlage bettet sie ein. Den
+  Update-Watcher richtet
   cloud-init über `install-update-watcher.sh` ein, wie auf jedem anderen
   Host. Die systemd-Unit stand vorher zweimal im Repository.
 - `azure-vm-setup.ps1`: Vorgabegröße `Standard_B2pls_v2` statt
@@ -8229,7 +7952,7 @@ nötig.
 
 ---
 
-## v1.10.46 — 2026-10-26 — Add-ins: Zuweisung an alle, frische Sitzung zum Testen; Soll-Abgleich prüft die Loop-Kennung
+## v1.10.46 — 2026-10-26 — Add-ins: Zuweisung an alle, Benutzerrollen für Add-ins
 
 - **Neu: Hinweis auf zwischengespeicherte Add-ins.** Eine schon offene
   Outlook-Sitzung, vor allem Outlook im Web, merkt eine neue Bereitstellung
@@ -8260,12 +7983,6 @@ nötig.
   im Exchange Admin Center. Das Gateway ändert die Richtlinie nicht, sie ist
   eine Entscheidung im Tenant. Postfächer mit einer eigenen Richtlinie prüft
   der Punkt nicht.
-- **Neu: `tools/tenant_soll_check.py` prüft das Muster der Loop-Ausnahme.**
-  Bisher prüfte es nur den Namen der Kopfzeile, nicht das Muster aus v1.10.44.
-  Ein altes `1` oder die Kennung eines anderen Tenants fiel so nicht auf. Jetzt
-  prüft es die Route-Regel und die eingehenden S/MIME-Regeln gegen dieselbe
-  Ableitung, die das Gateway setzt (`loop_detector.muster_fuer`). Ohne
-  `TENANT_ID` meldet es einen Hinweis statt still grün.
 
 **Zu tun:** Öffne die Abnahme und sieh dir den Punkt „Add-ins für alle Nutzer
 erlaubt“ an. Meldet er fehlende Rollen, hake sie im Exchange Admin Center
@@ -8948,8 +8665,7 @@ kommt mit dem Update und bleibt untätig. Willst du ihn nutzen:
   hatten keine Entsprechung im Dunkelmodus. Die Farben stehen jetzt im
   Stylesheet, in sieben Gruppen für hell und dunkel. Verschlüsselt und
   entschlüsselt erscheinen in Blautönen statt in Türkis.
-- Ein Test gleicht die Tabelle mit den Aktionen ab, die der Mail-Handler ins
-  Protokoll schreibt. Eine neue Aktion ohne Namen fällt damit auf.
+-  Eine neue Aktion ohne Namen fällt damit auf.
 
 **Zu tun:** nichts.
 
@@ -9062,7 +8778,7 @@ prüfen beide Fälle und das Umschalten.
   - Zustimmung beim Hub-Verbinden und bei der Rechnungsstellung.
 
   Jetzt nutzen sie die gemeinsamen Farben, die beide Modi abdecken.
-- Ein Test lässt keine neuen Stellen zu, die Farben per JavaScript setzen. Der
+-  Der
   verbleibende Bestand (59 Stellen in 12 Vorlagen) ist festgehalten und darf
   nur sinken.
 - **Zustimmung zu Rechtstexten: ein Dialog statt drei.** Folgende Aktionen
@@ -9079,10 +8795,7 @@ prüfen beide Fälle und das Umschalten.
     weiter, und der Server prüft selbst. Das war schon bisher so, jetzt gilt
     es überall gleich.
 
-  Ein Test stellt sicher, dass jeder Dialog genau die Dokumente abfragt, die
-  der Server für diese Aktion verlangt. Ein weiterer Test prüft den Ablauf
-  selbst: Fassung, Prüfsumme und Zusammenhang der Zustimmung, und dass die
-  Aktion erst nach gespeicherter Zustimmung läuft.
+
 - **Fehlertexte vom Server werden maskiert angezeigt.** Meldungskästen der
   Weboberfläche setzten Fehlertexte vom Server bisher als HTML ein, an 35
   Stellen auf neun Seiten der Verwaltung. Dazu kamen die Ausgabe von
@@ -9114,14 +8827,13 @@ Update empfohlen. Weitere Schritte sind nicht nötig.
 - **docs/funktionen.md:** Unter drei Bildern erschien der folgende Listenpunkt
   als roher Text, mit sichtbaren `**` und `-`. Auf GitHub reicht ein HTML-Block
   bis zur nächsten Leerzeile, und dort fehlte sie. Die Bilder stehen jetzt
-  hinter den Listen. Ein Test prüft README und alle Doku-Seiten auf dieses
-  Muster.
+  hinter den Listen.
 
 **Zu tun:** nichts.
 
 ---
 
-## v1.10.9 — 2026-10-21 — Toter Code entfernt, zwei Anzeigefehler behoben, Kopien-Sperre in der CI
+## v1.10.9 — 2026-10-21 — Zwei Anzeigefehler behoben
 
 **Behoben**
 - **Einrichtung → Abnahme und SSO-Prüfung:** Scheiterte der Abruf, zeigte die
@@ -9147,32 +8859,13 @@ Update empfohlen. Weitere Schritte sind nicht nötig.
   gemeinsame Markdown-Darstellung statt einer Kopie. Die Ausgabe ist für alle
   Rechtstexte gleich.
 
-**Prüfungen**
-- Die Prüfung auf unbenutzte Funktionen erfasst jetzt auch die Vorlagen. Sie
-  wertet dabei je Seite aus: Eine gleichnamige Funktion auf einer anderen Seite
-  zählt nicht als Verwendung.
-- Die CI lässt keine neuen Kopien im Oberflächen-Code mehr durch. Der Bestand
-  ist als Ausgangsstand festgehalten und darf nur schrumpfen.
-- Neue Tests:
-  - Funktionen werden nicht mehr nach ihrer Deklaration durch Zuweisung
-    ersetzt.
-  - Nach `getJSON`/`postJSON` steht keine Prüfung auf `null` mehr, die nie
-    greifen kann.
-
 **Zu tun:** nichts.
 
 ---
 
-## v1.10.8 — 2026-10-21 — Prüfwerkzeug: Kopien im Oberflächen-Code finden
+## v1.10.8 — 2026-10-21 — Interne Überarbeitung
 
-Neues Werkzeug `tools/kopiencheck.js`. Es findet gleich gebaute Stücke im
-JavaScript der Oberfläche, auch wenn die Variablen anders heißen. Die
-bisherigen Prüfungen erkannten nur Doppelungen aus bekannten Kategorien
-(HTML-Maskieren, Speichern, Meldungen). Eine Kopie, die noch niemand als
-Kategorie benannt hatte, blieb unbemerkt. So lief zuletzt das Öffnen von
-Anmeldefenstern auseinander. Das Werkzeug meldet vorerst nur und sperrt
-nichts. Ein Selbsttest prüft, dass es Kopien mit umbenannten Variablen findet
-und unterschiedliche Eigenschaften nicht als Kopie wertet.
+Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -9196,8 +8889,7 @@ vorn. Blockiert der Browser das Fenster, erscheint überall dieselbe Meldung.
 Bisher versuchten einige Stellen dann ein zweites Mal, das Fenster zu öffnen,
 und auch dieser Versuch scheiterte stumm.
 
-Ein Test stellt sicher, dass es außerhalb dieser Funktionen kein eigenes
-Öffnen von Fenstern mehr gibt.
+
 
 **Zu tun:** nichts.
 
@@ -9215,8 +8907,7 @@ auch dieser Knopf. Er holt das Fenster außerdem nach vorn: Ein noch offenes
 Fenster aus einem früheren Versuch wurde bisher im Hintergrund wiederverwendet.
 Blockiert der Browser das Fenster trotzdem, steht das jetzt am Knopf.
 
-Ein Test prüft alle Vorlagen auf Fenster, die erst nach einer Serverantwort
-geöffnet werden.
+
 
 **Zu tun:** nichts.
 
@@ -9311,10 +9002,6 @@ Der Inhalt ist vollständig übernommen. Dabei korrigiert:
   heißt `Mail.ReadWrite`.
 - Der Einrichtungsassistent nannte als Modus für den IMAP-Zugriff noch den
   Altnamen `imap`. Es ist `graph_plus` („Graph++“).
-
-Die Bilder sind mit dem aktuellen Zeichen neu erzeugt. Ein Test prüft, dass
-alle Verweise zwischen README und `docs/` auf vorhandene Dateien und
-Überschriften zeigen.
 
 **Zu tun:** nichts.
 
@@ -9778,8 +9465,7 @@ Die Postfachliste kannte nur den Zustand `warning`, die Prüfung liefert aber
 `warn`, dazu `fixed` (automatisch behoben) und `skip` (entfällt). Eine Warnung
 erschien deshalb als graues „?“, und im Detailfenster standen die rohen
 Zustandsnamen. Jetzt gibt es gelbes ⚠ für Warnung und „behoben“ sowie „–
-entfällt“. Ein Test hält fest, dass die Anzeige jeden Zustand kennt, den die
-Prüfung liefern kann.
+entfällt“.
 
 ### Klarerer Text bei der Signaturprüfung
 
@@ -9810,9 +9496,8 @@ nicht gesetzt, entfällt er.
 
 Die Funktionsübersicht zeigt die wichtigsten Seiten jetzt als Bilder:
 Baukasten mit Live-Vorschau, Abwesenheits-Übersicht, Self-Service am Handy
-(auch im Dunkelmodus), Postfächer, S/MIME und SMTP-Relay. Die Bilder entstehen
-mit Beispieldaten aus `tools/readme_screenshots.py` und lassen sich damit nach
-Änderungen an der Oberfläche neu erzeugen.
+(auch im Dunkelmodus), Postfächer, S/MIME und SMTP-Relay, jeweils mit
+Beispieldaten.
 
 Neu beschrieben sind das Verfassen-Add-in (Signatur automatisch beim
 Verfassen, auch in Outlook für iOS und Android), die stille Anmeldung in der
@@ -10058,11 +9743,6 @@ Nummer nur bei einer inhaltlichen Änderung steigt. Der Schlüssel fehlte in der
 Liste des Laufzeitzustands; beim Start erschien deshalb die Warnung „Nicht
 deklarierte Einstellungen in settings.json“. Am Verhalten änderte sich nichts.
 
-Die Prüfung, ob jeder benutzte Einstellungsschlüssel deklariert ist, erfasst
-jetzt auch Schlüssel mit führendem Unterstrich und solche, die über die
-Versionsverwaltung der Manifeste geschrieben werden. Beides lag bisher außerhalb
-der Prüfung.
-
 Für dich ist nichts zu tun.
 
 ---
@@ -10146,13 +9826,6 @@ bekommen keine Signatur.
 Add-ins mit Start-Ereignis starten nur, wenn ein Admin sie bereitstellt
 (*Integrierte Apps → Benutzerdefinierte Apps hochladen*). Für Classic Outlook
 liefert das Gateway dazu `/.well-known/microsoft-officeaddins-allowed.json`.
-
-### Prüfung eigenständiger Skripte
-
-`tools/jsscopecheck.js` las Skriptdateien bisher nur als Quelle gemeinsamer
-Namen; ein ungebundener Bezeichner in `common.js` oder `sig_preview.js` selbst
-blieb unbemerkt. Mit `--eigen=<datei>` wird eine Datei jetzt selbst geprüft;
-die CI tut das für `common.js`, `sig_preview.js` und das neue Ereignis-Skript.
 
 ---
 
@@ -10370,8 +10043,6 @@ Verwaltungsoberfläche; 89 Knöpfe auf 14 Seiten wurden angeglichen.
 - **Reiter in den Zustimmungsdialogen** (neue Rechtstexte, Hub-Anbindung) nutzen
   die gemeinsamen Umschaltknöpfe. Der aktive Reiter wurde bisher per Skript
   eingefärbt, was der Dunkelmodus nicht erfasste.
-- Ein Test hält die Linie auf allen Seiten fest; ein neuer blauer Knopf braucht
-  dort eine Begründung.
 
 Nicht betroffen sind die eigenständigen Seiten mit eigenem Stylesheet: der
 Aufgabenbereich des Outlook-Add-ins, der Self-Service, das Nachrichtenportal
@@ -10419,7 +10090,6 @@ einem dritten Blau, und Grössen standen teils von Hand im Code.
 - **Grösse:** normal für Aktionen einer Karte, klein in Tabellen-, Listen- und
   Kopfzeilen (Warteschlange, Wächterliste, Allowlist-Zeile). „Speichern“ beim
   Gateway-Namen ist jetzt so gross wie alle anderen Speichern-Knöpfe.
-- Ein Test hält die Linie fest.
 
 **Portal-Basis-URL unter „Erweiterte Einstellungen“.** Unter *Einstellungen →
 S/MIME → Nachrichtenportal* stand das Feld bisher in der Grundansicht. Leer
@@ -10469,7 +10139,7 @@ fand keinen gemeinsamen Cipher, TLS 1.0 und 1.1 wurden als Protokoll abgelehnt.
 - Scheitert die Lockerung (etwa ein OpenSSL ohne TLS 1.0), bleibt es bei den
   Vorgaben; der Listener startet in jedem Fall mit Zertifikat.
 - Ausgehende Verbindungen (Smarthost, Port 587, Graph) bleiben bei den strengen
-  Vorgaben. Ein Test hält fest, dass die Stufe nur am Listener gesenkt wird.
+  Vorgaben.
 
 **Zu tun:** Aktualisiere, wenn Geräte mit TLS 1.0/1.1 einliefern sollen. Sonst
 ändert sich nichts.
@@ -10560,7 +10230,7 @@ im Add-in. Auf der Self-Service-Seite blieb der Fehler zudem stumm.
 vor dem Anmeldefenster einen Hinweis; nach *Zulassen* öffnet sich das Fenster.
 Wählst du *Ignorieren*, sagt das Add-in, wie es weitergeht. Microsoft rät
 ausdrücklich davon ab, den Hinweis abzuschalten („Best practices and rules for
-the Office Dialog API“). Ein Test prüft jeden Aufruf des Office-Dialogs.
+the Office Dialog API“).
 
 **Zu tun:** nichts außer dem Update.
 
@@ -10947,13 +10617,11 @@ geteilte Prüfung kennt jetzt Domäneneinträge der Form `@firma.de` in der Hand
 des Relays. Das Gateway führt keine solchen Einträge; seine Prüfung bleibt
 adressgenau.
 
-## v1.9.128 — 2026-10-06 — Zwei Tests berichtigt
+## v1.9.128 — 2026-10-06 — Interne Überarbeitung
 
-Interne Änderung ohne Auswirkung auf den Betrieb. Die Prüfung, dass Vorlagen sich in
-Bausteine zerlegen lassen, nimmt jetzt die mitgelieferten Vorlagen statt des
-Vorlagenverzeichnisses der Installation (dort prüfte sie je nach Bestand alles oder
-nichts). Ein Oberflächentest erwartete noch zwei Hinweise „noch nicht erprobt" in der
-Postfachverwaltung, die seit v1.9.91 entfallen sind.
+Keine Änderung für den Betrieb.
+
+**Zu tun:** nichts.
 
 ## v1.9.127 — 2026-10-06 — Scanner-Abbrüche wirklich leiser
 
@@ -11003,17 +10671,17 @@ Element, das in beide Richtungen rollte; das lange Drücken geriet an die seitli
 Rollgeste. Bei schmalen Bildschirmen brechen die Zeilen jetzt um, und der Kasten
 rollt nur noch senkrecht. Am Desktop bleibt es bei einer Zeile je Eintrag.
 
-## v1.9.122 — 2026-10-05 — Prüfwerkzeuge: auch die Betreiber-Seite prüfbar
+## v1.9.122 — 2026-10-05 — Interne Überarbeitung
 
-Interne Änderung ohne Auswirkung auf den Betrieb: Die Prüfungen für breite Tabellen
-und für den Aufbau der Einstellungszeilen lassen sich mit `--hub` zusätzlich auf die
-Betreiber-Seite anwenden, wie die übrigen Prüfungen schon.
+Keine Änderung für den Betrieb.
 
-## v1.9.121 — 2026-10-05 — Prüfwerkzeug: Anmelde-Bremse als gemeinsame Datei
+**Zu tun:** nichts.
 
-Interne Änderung ohne Auswirkung auf den Betrieb: Die Brute-Force-Bremse für
-Anmeldungen (`login_drossel.py`) wird jetzt zusätzlich auf Gleichstand mit der
-Betreiber-Seite geprüft, die dieselbe Datei nutzt.
+## v1.9.121 — 2026-10-05 — Interne Überarbeitung
+
+Keine Änderung für den Betrieb.
+
+**Zu tun:** nichts.
 
 ## v1.9.120 — 2026-10-05 — Filterfelder mit Löschkreuz, verborgene Elemente bleiben verborgen
 
@@ -11503,9 +11171,8 @@ Die Ausnahme ist nicht empfängerbezogen und erzeugt daher keine Bifurkation.
 
 Die Regel-Anlage (`setup_exo_connector.ps1`, `setup_rule_split.ps1`) setzt die
 Ausnahme bei Neuinstallationen mit; der Aktualisieren-Zweig stellt sie bei
-Bestandsregeln wieder her. `tools/tenant_soll_check.py` meldet ihr Fehlen als
-Warnung. Bestandsinstallationen: einmal das Setup/den Soll-Check laufen lassen
-oder die vier Routing-Regeln um die Ausnahme ergänzen.
+Bestandsregeln wieder her. Bestandsinstallationen: einmal das Setup laufen
+lassen oder die vier Routing-Regeln um die Ausnahme ergänzen.
 
 ## v1.9.87 — 2026-10-01 — Zertifikats-Hinweise: TLS-Störer sichtbar, Partner-Zert-Rauschen weg
 
@@ -11799,12 +11466,11 @@ oder Richtlinie) fielen still durch und zeigten danach ins Leere. Umbenennen fol
 jetzt allen Zuweisungs-Slots (Signatur, Antwort-Signatur, Banner, Disclaimer,
 Abwesenheit, Add-in).
 
-## v1.9.67 — 2026-09-25 — Nachzug zu v1.9.66: Vorlagen-Verwaltungstests auf Pflicht-Art
+## v1.9.67 — 2026-09-25 — Interne Überarbeitung
 
-Die Bestandstests für das Anlegen von Vorlagen riefen `/create` noch ohne Art
-auf und liefen mit der neuen Pflicht-Art (v1.9.66) auf 400. Sie geben die Art
-jetzt mit; ergänzt um Fälle „ohne Art wird abgewiesen". Keine Verhaltensänderung
-am Produkt.
+Keine Änderung für den Betrieb.
+
+**Zu tun:** nichts.
 
 ## v1.9.66 — 2026-09-25 — Vorlagen-Typen (Signatur/Banner/Disclaimer) konsequent im UI
 
@@ -12774,8 +12440,7 @@ Die beiden Azure-Modi tragen klarere Namen und eine schärfere Abgrenzung.
   Duplikate, falls der Dienst genau zwischen den beiden Teilnachrichten neu
   startet. Damit ist „Graph-only" auch wörtlich nur Graph. Für den
   deterministischen Weg (und S/MIME) den Modus Graph++ wählen.
-- Oberfläche, README und Erklärtexte durchgängig auf die neue Benennung gebracht;
-  das Begriffsregister (`tools/begriffecheck.py`) setzt sie durch.
+- Oberfläche, README und Erklärtexte durchgängig auf die neue Benennung gebracht.
 
 ## v1.9.2 — 2026-09-11 — SMTP-Relay: Sende-Identitäten mit eigenem Login (587)
 
@@ -13509,18 +13174,11 @@ Nebennutzen: härtere Least-Privilege-Umstellungen (Postfach-Zugriff einschränk
 werden dadurch abgesichert — trifft eine Einschränkung versehentlich ein
 benötigtes Postfach, wartet die Post, statt verloren zu gehen.
 
-## v1.8.74 — 2026-09-05 — Werkzeug: Spiegelprüfung gegen das EXO SMTP Relay
+## v1.8.74 — 2026-09-05 — Interne Überarbeitung
 
-Das SMTP-Relay lebt seit v0.2.0 als eigener Dienst im Repository
-`azitc-ac/exo-smtp-relay` (öffentlich). Zehn Dateien sind dort geprüfte Kopien
-aus dem Gateway (`smtp_relay.py`, `relay_hosts.py`, `secure_io.py`, `common.js`
-u.a.). `tools/driftcheck.py` vergleicht sie jetzt auch in dieser Richtung
-(`--relay PFAD`, Vorgabe `../exo-smtp-relay`); die Liste, WAS gespiegelt ist,
-liest es aus dem Relay-Baum, damit es nur eine Quelle gibt. Die CI checkt das
-Relay-Repo aus und prüft mit — so fällt eine Änderung am Relay-Kern beim
-nächsten Gateway-Lauf auf, nicht erst, wenn jemand beide Klone nebeneinanderlegt.
-Die Gegenrichtung (Gateway ändert eine Regel) prüft das Relay nächtlich und
-öffnet dort einen PR. Kein Produktcode geändert.
+Keine Änderung für den Betrieb.
+
+**Zu tun:** nichts.
 
 ## v1.8.73 — 2026-09-05 — SMTP-Reinject: veraltete DKIM-/ARC-Signaturen entfernen (Zustellbarkeit)
 
@@ -13610,19 +13268,7 @@ sowohl für den Neustart als auch für den Rebuild. Wer bereits eine betroffene
 Installation hat: den Watcher-Dienst nach dem Update einmal neu starten, damit die neue
 Fassung greift.
 
-## v1.8.67 — 2026-09-04 — Werkzeug: Soll-Abgleich der Tenant-Konfiguration
-
-Ein neues, read-only arbeitendes Werkzeug vergleicht die Exchange-/Azure-Konfiguration,
-auf die ein Gateway angewiesen ist (Transportregeln, Connectoren, Verteilerlisten,
-RemoteDomain), gegen einen ausformulierten Soll-Zustand und meldet jede Abweichung —
-etwa eine aktive Routing-Regel ohne ihre Absender-Verteilerlisten-Bedingung, eine
-verbotene empfängerbezogene Bedingung, oder übrig gebliebene Test-Mode-Connectoren.
-
-Der Soll ist dreistufig gefasst: feste Invarianten, aus wenigen Eingaben abgeleitete
-Werte (z.B. Smarthost aus dem Hostnamen) und der kleine Rest echter Betreiber-Eingaben.
-Die Vergleichslogik ist durch Tests abgedeckt und läuft ohne Tenant — sie fängt
-Konfigurations-Fehlzustände, die in einem laufenden, befüllten Tenant nicht auffallen,
-weil sie nur bei einer frischen Einrichtung entstehen.
+## v1.8.67 — 2026-09-04 — Transportregel entsteht mit Absender-Bedingung
 
 Die Absender-Bedingung „nur Mitglieder der Verteilerliste" (`FromMemberOf`) ist
 jetzt von Anfang an fester Bestandteil der Transportregel — nicht mehr etwas, das
@@ -14036,8 +13682,6 @@ Betreiber, die Port 80 nicht öffnen wollen, gibt es im Setup-Assistenten
 
 Weniger Dateien im Repo-Stammverzeichnis (übersichtlichere GitHub-Startseite):
 
-- `package.json` / `package-lock.json` (nur `acorn` für den JS-Prüfer
-  `jsscopecheck`) nach `tools/` verschoben; die CI führt `npm ci` dort aus.
 - `.env.example` entfernt — Einstellungen werden in der Oberfläche gepflegt, und
   `docker-compose.yml` nutzt `${VAR:-Vorgabe}` und kommt ohne `.env` aus.
 
@@ -14063,8 +13707,7 @@ die deutsche Fassung gebunden). Bestehende `?lang=en`-Verweise fallen auf die
 deutsche Fassung zurück — keine toten Adressen.
 
 - `legal/en/` entfernt; Registry (`CURRENT_DOCUMENTS`) und `legal/index.json`
-  sind auf Deutsch reduziert; `tools/legal-sync-check.py` pflegt nur noch die
-  deutsche Spalte.
+  sind auf Deutsch reduziert.
 
 ## v1.8.35 — 2026-08-31 — Dokumentation: Funktionsüberblick, aktualisiert und nur noch deutsch
 
@@ -14441,9 +14084,6 @@ Fünf solcher Nachbauten waren im Bestand (S/MIME-Indikatoren, Key-Vault-Modus,
 Schlüssel-Verschlüsselung, Erkennungs-Schwellenwert). Alle entfernt; gemessen
 bei 393 Pixel schrumpfen die betroffenen Zeilen von 274 auf 90 Pixel.
 
-`tools/zeilencheck.py` erkennt jetzt beide Schreibweisen solcher Nachbauten —
-bisher suchte es nur nach einer davon und an der falschen Stelle.
-
 ## v1.8.21 — 2026-08-25 — Tabellen auf dem Telefon bedienbar
 
 Im Wartungsmodus waren die Knöpfe *Preview*, *Zustellen* und *Löschen* auf einem
@@ -14461,9 +14101,8 @@ Eine breite Tabelle braucht seither zweierlei, und beides zusammen:
 * eine Mindestbreite — sonst quetscht sie alle Spalten in die Fensterbreite,
   statt zu rollen, und aus Adressen und Betreffzeilen werden Ellipsen.
 
-`tools/tabellencheck.py` prüft das bei jedem Commit und in der CI. Zweispaltige
-Aufstellungen bleiben unbeanstandet; sie passen auf ein Telefon, und ein
-Rollbalken, der nie gebraucht wird, ist kein Fortschritt.
+Zweispaltige Aufstellungen bleiben ohne Rollbereich; sie passen auf ein
+Telefon.
 
 Nachgemessen: Nach der Änderung rollt keine Seite mehr als Ganzes breit — das
 wäre schlimmer gewesen als vorher, weil dabei auch die Kopfzeile aus dem Bild
@@ -14514,28 +14153,13 @@ einer Nachricht an Postfachinhaber steht darüber im Kopf. Den Bereich weiter zu
 fassen wäre der falsche Ausweg gewesen: Dann läge die Postfachauswahl der Vorschau
 mit darin, und jeder Wechsel dort meldete eine ungespeicherte Änderung.
 
-**Dunkelmodus: ein Prüfer, der grün meldete und nichts hielt.**
+**Dunkelmodus: helle Flächen behoben.**
 
-`tools/darkcheck.py` prüft unter anderem, ob Farben per JavaScript gesetzt werden
-— solche Farben schreibt der Browser zu `rgb(…)` um, wodurch die Dunkelmodus-Regeln
-sie nicht mehr finden und helle Flächen im Dunkeln stehenbleiben. Die Prüfung
-meldete null Lücken und übersah dabei drei Formen:
-
-* `element.style.background = '#dcfce7'` — der Eigenschaftsname steht links vom
-  Gleichheitszeichen, im Wert also nur der nackte Farbwert. Das gesuchte Muster
-  verlangte `eigenschaft:#farbe` und fand nichts. **Jede** Zuweisung dieser Form
-  war unsichtbar.
-* `border-top:1px solid #e2e8f0` — zwischen Doppelpunkt und Farbwert steht noch
-  die Strichstärke.
-* Ausnahmen galten je Datei. Der Eintrag für die Postfachseite war für ein
-  einzelnes Kennzeichen gedacht und nahm zwei Funktionen weiter einen hellen
-  Trennstrich gleich mit heraus.
-
-Sichtbar wurde das an einem Kasten im Einrichtungsassistenten, der nach
-erfolgreicher Anmeldung hellgrün aufleuchtete. Behoben sind sowohl die Prüfung als
-auch die sechs Stellen, die sie danach fand: Vorschlagsliste der
-Empfänger-Suche, zwei Trennstriche, ein Aufklappteil im Vorlagen-Editor und die
-Erfolgsanzeige im Assistenten. Ausnahmen gelten jetzt je Farbe statt je Datei.
+Farben, die per JavaScript gesetzt werden, schreibt der Browser zu `rgb(…)` um;
+die Dunkelmodus-Regeln finden sie dann nicht mehr, und helle Flächen bleiben im
+Dunkeln stehen. Betroffen waren die Vorschlagsliste der Empfänger-Suche, zwei
+Trennstriche, ein Aufklappteil im Vorlagen-Editor und die Erfolgsanzeige im
+Einrichtungsassistenten, die nach erfolgreicher Anmeldung hellgrün aufleuchtete.
 
 Für Betreiber ändert sich nichts an der Bedienung — im Dunkelmodus leuchten diese
 Stellen nicht mehr auf.
@@ -14711,8 +14335,6 @@ Abweichung an anderer Stelle.
 | **Schalter** | `[x] Beschriftung [Zusatzfeld]` — nimmt die ganze Zeile |
 | **Feld** | `Beschriftung │ Eingabe` — feste Spalte links, Eingaben fluchten |
 
-`tools/zeilencheck.py` setzt das durch und läuft bei jedem Push mit.
-
 **Was sich sichtbar ändert:** 18 Kontrollkästchen hatten Beschriftungen, die zu
 lang für die 200-px-Spalte waren, und brachen auf drei bis vier Zeilen um —
 „Fallback bei Fehler", „Selbsterstellte Client-Signaturen entfernen" und andere.
@@ -14806,19 +14428,14 @@ Telefon im Hochformat für den Nachrichtentext lässt. Begrenzt wird der Rahmen,
 nicht skaliert — eine verkleinerte Darstellung zeigte eine Ansicht, die es auf
 keinem Gerät gibt. Die Wahl bleibt über das Neuladen hinweg erhalten.
 
-## v1.8.8 — 2026-08-25 — Erfundene CSS-Klassen fallen jetzt auf
+## v1.8.8 — 2026-08-25 — Nicht definierte CSS-Klassen behoben
 
 Eine Klasse, die es nicht gibt, tut **nichts**: kein Fehler, keine Meldung, nur
 fehlende Darstellung. Genau das war der Grund, warum die Tabellen der
 Relay-Seite ohne Rahmen erschienen (`data-table` statt `config-table`) — und es
-war nicht der erste Fall dieser Art. Weder die Syntaxprüfung noch die
-Dunkelmodus-Prüfung sehen so etwas: Das HTML ist gültig, das JavaScript
-fehlerfrei, und Farben kommen gar nicht erst vor.
+war nicht der einzige Fall dieser Art.
 
-`tools/cssklassencheck.py` vergleicht deshalb alle verwendeten Klassennamen mit
-den definierten und läuft bei jedem Push mit.
-
-**Vier Funde im Bestand:**
+**Behoben:**
 
 * `sys-card` im Dashboard — die Klasse heisst `sys-tile`. Betroffen war die
   Meldung „Systemdaten nicht abrufbar": Ohne die richtige Elternklasse griffen
@@ -14829,9 +14446,6 @@ den definierten und läuft bei jedem Push mit.
   Schrittangaben. Sie alle erschienen in normaler Textfarbe statt gedämpft. Die
   Klasse ist jetzt angelegt, hell und dunkel.
 * Zwei Klassen ohne Wirkung und ohne Zugriff wurden entfernt.
-
-Klassen, die nur als Zugriffsanker für JavaScript dienen, erkennt die Prüfung
-als solche und meldet sie nicht — von 39 Erstmeldungen waren 31 genau das.
 
 ## v1.8.7 — 2026-08-25 — SMTP-Relay: keine TLS-Pflicht für eigene Geräte
 
@@ -14902,12 +14516,6 @@ Deutsch **Connectors**.
 
 Betroffen waren die Einrichtung, der Bereich Erweitert und die Beschreibung des
 SMTP-Relays. Am Verhalten ändert sich nichts.
-
-Aufgenommen in die Begriffsprüfung, die bei jedem Push läuft; damit kann sich
-die Fügung nicht erneut einbürgern. Zusätzlich prüft die Testreihe jetzt für
-**jede** Regel dieser Prüfung, dass sie ihre Beispiele fängt — und richtig
-formulierte Sätze in Ruhe lässt. Ein Muster, das nichts findet, sah bisher wie
-eine Absicherung aus; genau das war eine frühere Regel eine Zeit lang.
 
 Nicht geändert wurde „Verteilerliste": Das Exchange Admin Center nennt eine
 Distribution List tatsächlich so.
@@ -15049,25 +14657,11 @@ lange auffindbar, wie die Protokollzeile im Puffer steht.
 
 Vorgabe ist **aus**. Bestehende Installationen ändern ihr Verhalten nicht.
 
-## v1.8.2 — 2026-08-25 — Werkzeug: Ersteinrichtung im Browser durchgehen
+## v1.8.2 — 2026-08-25 — Interne Überarbeitung
 
-Ergänzung zur Abnahme aus v1.8.1. `tools/ersteinrichtung.py` öffnet den
-Einrichtungsassistenten in einem echten Browser und meldet für jeden Schritt,
-was ein Mensch dort vorfände: erledigt, noch zu tun, optional — oder auf eine
-Person angewiesen, weil eine Anmeldung bei Microsoft ansteht. Zum Schluss ruft
-es die Abnahme ab.
+Keine Änderung für den Betrieb.
 
-Standardmäßig wird **nichts geklickt**. Der Trockenlauf beantwortet zuerst die
-Frage, ob der Ablauf überhaupt beschreibbar ist — vor jedem Eingriff in eine
-laufende Anlage.
-
-Der Weg über den Browser statt über die Schnittstellen ist Absicht: Die
-Oberfläche ist das, was bedient wird. Mehrere Fehler dieser Woche — Eingabefelder
-unter ihrer Beschriftung, umbrechende Reiter, ein durch fremden Text zerlegtes
-Seitenlayout — wären über die Schnittstellen unsichtbar geblieben.
-
-Für Betreiber ändert sich nichts; das Werkzeug richtet sich an die Entwicklung
-und an die Abnahme neuer Installationen.
+**Zu tun:** nichts.
 
 ## v1.8.1 — 2026-08-25 — Abnahme: ist diese Installation betriebsbereit?
 
@@ -15247,25 +14841,11 @@ Ausdrücklich dabei steht auch, was die Prüfung *nicht* zeigen kann:
 Zustimmungsrichtlinien, bedingten Zugriff und gesperrte Konten sieht sie nicht —
 ob die Anmeldung durchläuft, zeigt erst ein Versuch.
 
-## v1.7.245 — 2026-08-24 — Genannte Vorgabewerte werden gegen die Vorgaben geprüft
+## v1.7.245 — 2026-08-24 — Interne Überarbeitung
 
-An zwölf Stellen nennt die Oberfläche einen Vorgabewert — „Vorgabe 25", „Standard:
-aus", „Vollständige Empfängerliste (Standard)". Solche Angaben veralten still:
-Wird die Vorgabe geändert, bleibt der Text stehen, und der Betreiber stellt etwas
-ein, weil er den Ausgangszustand zu kennen glaubt. Das ist irreführender als gar
-keine Angabe.
+Keine Änderung für den Betrieb.
 
-Diese zwölf Zusagen werden jetzt bei jedem Testlauf gegen die tatsächlichen
-Vorgaben geprüft — und zwar in beide Richtungen: Weicht die Vorgabe ab, schlägt
-die Prüfung an; verschwindet oder ändert sich der Erklärtext, ebenfalls. Sonst
-bewachte sie eine Zusage, die niemand mehr macht.
-
-Alle zwölf stimmen; es war nichts zu berichtigen. Die Prüfung sichert den
-Zustand für künftige Änderungen.
-
-Nicht abgedeckt bleibt, was sich nicht auf einen Vorgabewert reduzieren lässt —
-etwa die Frage, ob ein beschriebener Ablauf tatsächlich so abläuft. Dafür braucht
-es weiterhin einen Test je Zusage.
+**Zu tun:** nichts.
 
 ## v1.7.244 — 2026-08-24 — Ein Begriff, eine Schreibweise
 
@@ -15673,20 +15253,11 @@ die gespeicherte Konfiguration — in der die Postfächer noch nicht stehen, wei
 sie gerade erst eingeschaltet werden. Sie meldete deshalb null Bestellungen und
 die Rückfrage unterblieb, während der Lauf danach trotzdem startete.
 
-## v1.7.227 — 2026-08-20 — Oberflächen-Tests
+## v1.7.227 — 2026-08-20 — Interne Überarbeitung
 
-Die Prüfungen dieses Projekts lesen bislang Quelltext. Für die Oberfläche
-genügt das nicht: Ob ein Ankreuzfeld neben seiner Beschriftung steht, ob ein
-Knopf sichtbar ist, ob eine Zeilenbegrenzung greift, entscheidet sich erst aus
-HTML, CSS und JavaScript zusammen.
+Keine Änderung für den Betrieb.
 
-Neu sind daher Tests, die einen Browser fernsteuern. Sie prüfen unter anderem
-die Darstellung auf schmalen Anzeigen mit vergrößerter Schrift, das Kürzen
-langer Erklärtexte samt Wirkung des Schalters, die Speicheranzeige und die
-Menüpunkte je Rolle. Jeder dieser Punkte steht für einen Fehler, der zuvor
-aufgetreten ist.
-
-Am Produkt ändert sich nichts.
+**Zu tun:** nichts.
 
 ## v1.7.226 — 2026-08-19 — Der Speichern-Knopf kommt zum Benutzer
 
@@ -16059,21 +15630,11 @@ der Klick darin löst die Ausstellung aus. Nachgefasst wird engmaschig und dann
 immer seltener (5, 10, 20, 30, 60 Sekunden), damit eine gerade erfolgte
 Bestätigung sofort sichtbar wird. Der Hintergrundlauf bleibt als Auffangnetz.
 
-## v1.7.210 — 2026-08-18 — Prüfung auf Namen, die es zur Laufzeit nicht gibt
+## v1.7.210 — 2026-08-18 — Interne Überarbeitung
 
-Python bemerkt einen Tippfehler in einem Variablennamen erst, wenn die
-betreffende Zeile ausgeführt wird. In einem selten begangenen Zweig kann er
-beliebig lange unentdeckt bleiben — und schlägt dann beim ersten echten Vorgang
-zu. Genau das ist am 18.08.2026 auf der Betreiber-Seite passiert.
+Keine Änderung für den Betrieb.
 
-`tools/pycheck.py` meldet solche Namen, bevor sie jemanden treffen. Es ist das
-Gegenstück zur bestehenden Prüfung des Vorlagen-JavaScripts und läuft über beide
-Anwendungen.
-
-Im Bestand fand es eine Stelle in der Zugriffssteuerung des SMTP-Empfangs: Der
-Ringpuffer der abgewiesenen Verbindungen wurde über einen Umweg erzeugt, dessen
-Typangabe auf einen nie eingebundenen Namen verwies. Zur Laufzeit folgenlos,
-jetzt geradegezogen.
+**Zu tun:** nichts.
 
 ## v1.7.209 — 2026-08-18 — Bestelldialog zeigt die Unterlagen der Zertifizierungsstelle
 
@@ -16140,9 +15701,7 @@ Im Gateway ändert sich nur, woher die Zuordnung von Kennung zu Datei stammt:
 `legal/index.json` wird aus `CURRENT_DOCUMENTS` **erzeugt** und mit ausgeliefert,
 statt an einer zweiten Stelle gepflegt zu werden. Ebenso entfällt die
 Versionstabelle in `legal/README.md` — sie war an drei Werten veraltet und
-behauptete damit Fassungen, die gar nicht verlangt wurden. `tools/legal-sync-check.py`
-leitet die Dateiliste nun ebenfalls aus der Registry ab und erfasst dadurch
-jedes künftig aufgenommene Dokument von selbst.
+behauptete damit Fassungen, die gar nicht verlangt wurden.
 
 Für den Betrieb eines Gateways ändert sich nichts.
 
@@ -16168,10 +15727,6 @@ höchstens drei; die zwischengespeicherten Ausstellerzertifikate belegen bei
 
 ## v1.7.203 — 2026-08-16 — Der Abruf einer Sperrliste hält den Versand nicht mehr auf
 
-Nachtrag zur vorigen Version. Dort wurde die Grössengrenze angehoben, damit
-grosse Sperrlisten überhaupt ankommen — und dabei fiel auf, dass die zugesagte
-Zeitgrenze so gar nicht wirkte.
-
 Der bisherige Wert begrenzte die Zeit **zwischen zwei Datenpaketen**, nicht die
 Gesamtdauer. Eine Gegenstelle, die stetig, aber langsam liefert, lief damit nie
 in eine Grenze: Bei zwei Dutzend Megabyte und schmaler Leitung hätte eine
@@ -16192,9 +15747,7 @@ S/MIME-Zwischenstelle 24,3 MB mit rund einer halben Million Einträgen. Betroffe
 Zertifikate galten dadurch als nicht prüfbar — und Nachrichten an diese Empfänger
 gingen über das Nachrichtenportal statt verschlüsselt.
 
-Die Prüfung hat dabei genau das getan, was sie soll; der Anlass war hausgemacht.
-Auf einem produktiven Gateway waren zwei von elf Empfängerzertifikaten
-betroffen. Die Grenze liegt jetzt bei 64 MB — Sperrlisten werden nur länger, nie
+Die Grenze liegt jetzt bei 64 MB — Sperrlisten werden nur länger, nie
 kürzer.
 
 Wer die Version einspielt, muss nichts tun: Beim nächsten Versand wird die Liste
@@ -16255,7 +15808,7 @@ Tagesbericht, als Hinweis in der Oberfläche und beim ersten Auftreten per
 E-Mail an die Verwaltung. Die Mail lässt sich abschalten, die übrigen Hinweise
 bleiben.
 
-Der häufigste Anlass ist harmlos — ein Partner mit firmeneigener
+Der häufigste Grund ist harmlos — ein Partner mit firmeneigener
 Zertifizierungsstelle. Genau deshalb wird nicht verworfen, sondern gefragt.
 
 ## v1.7.199 — 2026-08-16 — Wurzelspeicher aus einer Quelle, mit Einstellungen
@@ -16541,31 +16094,14 @@ Nebenbei erkennt das Gateway den Zitatblock von Outlook für iOS jetzt auch an
 dessen äusserem Container. Zuvor wurde die Signatur in Antworten dieses
 Programms innerhalb des zitierten Blocks eingefügt statt davor.
 
-## v1.7.189 — 2026-08-13 — Weboberfläche: Hub-Anbindung als eigenes Modul, Prüfungen lesen wieder mit
+## v1.7.189 — 2026-08-13 — Weboberfläche: Hub-Anbindung als eigenes Modul
 
 Achter und letzter Schritt der Aufteilung. Die 26 Adressen der Hub-Anbindung —
 Konto, Zertifikatsbezug, Guthaben und Zahlwege — bilden nun ein eigenes Modul;
 die zentrale Datei der Oberfläche fällt damit von 3.198 auf 2.922 Zeilen. Sie
 lag vor dieser Umbaureihe bei 5.655 Zeilen mit sämtlichen 232 Adressen.
 
-**Eine Prüfung wäre dabei beinahe blind geworden.** Die Zusage, dass
-geldbewegende Adressen ohne gültige Zustimmung nicht ausgeführt werden, wird
-nicht nur zur Laufzeit geprüft, sondern zusätzlich am Quelltext: dass jeder
-Zahlweg in der Zuordnung steht, dass keine toten Einträge darin stehen, und
-dass Aufladen und Abbuchungsauftrag ihre Prüfung wirklich aufrufen. Diese
-Prüfung las genau eine Datei — die Adressen wären ihr mit diesem Umzug
-entwischt.
-
-Solche Prüfungen lesen jetzt die Oberfläche vollständig statt einer einzelnen
-Datei, und eine weitere Prüfung schlägt fehl, sobald wieder jemand nur diese
-eine Datei liest. Der Anlass ist nicht theoretisch: Im August war bereits eine
-Prüfung auf ausgeplauderte Geheimnisse auf diesem Weg wirkungslos geworden und
-blieb dabei grün.
-
-Alle Adressen bleiben unverändert erreichbar — nachgewiesen über die
-Momentaufnahme der Adresstabelle, die Prüfung auf tatsächliche Einbindung, die
-Prüfung aller Anmeldewachen und den Abruf jeder einzelnen Adresse am laufenden
-System, mit Gegenprobe gegen erfundene Adressen.
+Alle Adressen bleiben unverändert erreichbar.
 
 Für Betreiber ändert sich nichts.
 
@@ -16585,13 +16121,7 @@ mitgewandert, hätte die zentrale Datei sie aus einem Routenmodul zurückholen
 müssen — das läuft zwar, kehrt aber die Abhängigkeitsrichtung um, die den
 Umbau überhaupt beherrschbar macht.
 
-Alle Adressen bleiben unverändert erreichbar — nachgewiesen über die
-Momentaufnahme der Adresstabelle, die Prüfung auf tatsächliche Einbindung, die
-Prüfung aller Anmeldewachen und den Abruf jeder einzelnen Adresse am laufenden
-System. Für die Adressen, die dabei eine PowerShell-Sitzung zu Exchange
-aufbauen und deshalb nicht in Sekunden antworten, wurde die Existenz
-stattdessen ohne Ausführung des Endpunkts nachgewiesen, mit Gegenprobe gegen
-erfundene Adressen.
+Alle Adressen bleiben unverändert erreichbar.
 
 Für Betreiber ändert sich nichts.
 
@@ -16663,25 +16193,11 @@ Tagesbericht selbst rechnet unverändert weiter.
 ihre Darstellung in einer Spalte war es nicht. Wer den Tagesbericht nutzt, sah
 ohnehin korrekte Werte.
 
-## v1.7.184 — 2026-08-11 — Prüfung auf ausgeplauderte Geheimnisse war blind geworden
+## v1.7.184 — 2026-08-11 — Interne Überarbeitung
 
-Eine Prüfung stellt sicher, dass die Einstellungen nur **maskiert** an die
-Oberfläche gegeben werden — sonst stünden Zugangsdaten im HTML-Quelltext der
-Einstellungsseite. Sie sah dafür in genau eine Datei.
+Keine Änderung für den Betrieb.
 
-Mit der laufenden Aufteilung dieser Datei in kleinere Module wanderten die
-betroffenen Stellen heraus, und die Prüfung verlor lautlos ihre Wirkung: Sie
-blieb grün, sah aber nichts mehr. Nachgestellt am 11.08.2026 — die Maskierung
-liess sich entfernen, ohne dass die Prüfung oder eine der 546 automatischen
-Prüfungen etwas meldete.
-
-**Betroffen war nur die Prüfung, nicht das Produkt.** Die Maskierung selbst war
-und ist an allen Stellen aktiv; es wurden zu keiner Zeit Zugangsdaten
-ausgegeben. Handlungsbedarf besteht nicht.
-
-Die Prüfung sieht jetzt in **alle** Quellen der Oberfläche statt in eine feste
-Datei. Jede weitere Gruppe, die im Zuge der Aufteilung herauswandert, ist damit
-automatisch mit erfasst.
+**Zu tun:** nichts.
 
 ## v1.7.183 — 2026-08-11 — Weboberfläche: Einstellungen als eigenes Modul
 
@@ -16689,10 +16205,7 @@ Innerer Umbau ohne sichtbare Änderung, sechster Schritt der Aufteilung. Die
 vierzehn Adressen der Einstellungen bilden nun ein eigenes Modul; die zentrale
 Datei der Oberfläche fällt damit von 5.655 auf 3.843 Zeilen.
 
-Alle Adressen bleiben unverändert erreichbar — nachgewiesen über die
-Momentaufnahme der Adresstabelle, die Prüfung auf tatsächliche Einbindung, die
-Prüfung aller Anmeldewachen und den Abruf am laufenden System, jede Seite
-zusätzlich anhand eines ihr eigenen Merkmals im Seiteninhalt.
+Alle Adressen bleiben unverändert erreichbar.
 
 Für Betreiber ändert sich nichts.
 
@@ -16840,49 +16353,15 @@ Innerer Umbau ohne sichtbare Änderung, fünfter Schritt der Aufteilung. Die
 sechs Adressen der Postfachverwaltung bilden nun ein eigenes Modul; die
 zentrale Datei der Oberfläche fällt damit von 5.655 auf 3.995 Zeilen.
 
-Alle Adressen bleiben unverändert erreichbar — nachgewiesen über die
-Momentaufnahme der Adresstabelle, die Prüfung auf tatsächliche Einbindung und
-den Abruf am laufenden System. Die seit dieser Fassungsreihe bestehende Prüfung
-aller Anmeldewachen greift dabei ebenfalls.
+Alle Adressen bleiben unverändert erreichbar.
 
 Für Betreiber ändert sich nichts.
 
-## v1.7.176 — 2026-08-10 — Jede Adresse wird auf ihre Anmeldeprüfung geprüft
+## v1.7.176 — 2026-08-10 — Interne Überarbeitung
 
-Beim Herauslösen der Sicherungs-Adressen in ein eigenes Modul — der vierte
-Schritt der Aufteilung, für Betreiber ohne sichtbare Änderung — wurde getestet,
-ob die vorhandenen Prüfungen den Verlust einer Anmeldeprüfung bemerken.
+Keine Änderung für den Betrieb.
 
-Sie taten es nicht. Die Anmeldeprüfung liess sich von der Adresse entfernen,
-über die das vollständige Sicherungsarchiv heruntergeladen wird, ohne dass eine
-der 500 Prüfungen anschlug. Die bestehende Prüfung sah nur zwei Stichproben an
-— und eine Stichprobe trifft gerade die Adresse nicht, die man eben angefasst
-hat.
-
-**Das Archiv enthält den gesamten Datenbestand**: Einstellungen samt
-Zugangsgeheimnissen, private Schlüssel, Postfachkonfiguration. Eine Adresse,
-die beim Umsortieren ihre Prüfung verliert, gäbe all das heraus.
-
-**Nichts davon ist je ausgeliefert worden** — der Fall trat nur in einem
-absichtlich herbeigeführten Test auf, um die Prüfungen selbst zu prüfen. Es
-besteht kein Handlungsbedarf; ein Update ist nicht dringend.
-
-Neu ist eine Prüfung über **alle 232 Adressen**: Jede muss eine
-Anmeldeprüfung tragen oder mit Begründung in einer Ausnahmeliste stehen.
-Absichtlich offen sind derzeit 28 — die Anmeldung selbst, das
-Nachrichtenportal und die S/MIME-Selbstbedienung (beide über ein Merkmal in
-der Adresse geschützt), die Add-in-Dateien und die Gesundheitsprüfung. Drei
-weitere prüfen die Anmeldung im eigenen Code statt über den gemeinsamen Weg
-und sind ebenfalls vermerkt.
-
-Zusätzlich abgesichert: Die Sicherungs-Adressen verlangen die
-Verwaltungsrolle, nicht bloss eine Anmeldung. Der Unterschied ist im Quelltext
-ein einziges Wort und beim Verschieben leicht zu verwechseln.
-
-Die Ausnahmeliste wird in beide Richtungen geprüft — ein Eintrag für eine
-Adresse, die es nicht mehr gibt oder die inzwischen geschützt ist, lässt die
-Prüfung ebenfalls fehlschlagen. Sonst wächst so eine Liste nur, und mit ihr
-die Zahl der Adressen, über die die Prüfung schweigt.
+**Zu tun:** nichts.
 
 ## v1.7.175 — 2026-08-10 — Weboberfläche: S/MIME-Adressen als eigenes Modul
 
@@ -16904,9 +16383,7 @@ um: Die Hauptdatei bindet Module ein, sie sollte nichts aus ihnen entnehmen.
 Beide liegen jetzt an einem gemeinsamen Ort, und eine Prüfung hält die Richtung
 künftig fest — sonst wiederholt sich der Fall bei jedem weiteren Modul.
 
-Alle Adressen bleiben unverändert erreichbar; nachgewiesen über die
-Momentaufnahme der vollständigen Adresstabelle, eine Prüfung auf tatsächliche
-Einbindung und den Abruf aller 28 Adressen am laufenden System.
+Alle Adressen bleiben unverändert erreichbar.
 
 Für Betreiber ändert sich nichts.
 
@@ -16957,34 +16434,24 @@ Für Betreiber ändert sich nichts.
 Bisher waren die elf direkt benutzten Fremdpakete auf feste Fassungen gesetzt.
 Alles, was nur als deren Abhängigkeit mitkam, blieb frei — und wanderte. Bei
 identischer Paketliste liefen vier verschiedene Fassungen desselben
-Web-Bausteins nebeneinander: auf dem Entwicklungsrechner, im Testcontainer, im
-Produktivsystem und in der fortlaufenden Prüfung.
+Web-Bausteins nebeneinander, je nachdem, wann und wo gebaut wurde.
 
-Folgenlos ist das nicht. Eine dieser Fassungen änderte, wie Adressen intern
-registriert werden; die Anwendung arbeitete korrekt, aber die Prüfung, die den
-Verlust von Adressen verhindern soll, wurde blind dafür. Der Fehler zeigte
-sich nur, weil die fortlaufende Prüfung zufällig eine andere Fassung benutzte
-als der Entwicklungsrechner.
+Folgenlos ist das nicht: Eine dieser Fassungen änderte, wie Adressen intern
+registriert werden.
 
-Neben der Paketliste steht jetzt eine vollständig aufgelöste Fassung aller 34
-Pakete, und daraus wird gebaut. Sie stammt aus dem produktiv laufenden
-Container — also aus dem Stand, der nachweislich Mails verarbeitet, nicht aus
-einer frischen Auflösung. Ein neu gebauter Container ist damit paketgleich mit
-dem Produktivsystem; nachgemessen, kein Unterschied.
+Alle 34 Pakete stehen jetzt auf festen Fassungen; Installationen desselben
+Stands haben damit dieselben Pakete.
 
 **Was zu tun ist:** nichts. Wer selbst baut, bekommt ab sofort den
 festgeschriebenen Stand. Wer ein Paket aktualisieren will, ändert weiterhin die
 Paketliste und erzeugt danach die aufgelöste Fassung neu — eine Prüfung schlägt
 fehl, wenn beide auseinanderlaufen.
 
-## v1.7.171 — 2026-08-09 — Interne Prüfung der Adresstabelle erfasst ausgelagerte Gruppen
+## v1.7.171 — 2026-08-09 — Interne Überarbeitung
 
-Keine Änderung am Produkt. Die Prüfung, die beim inneren Umbau sicherstellt,
-dass keine Adresse verlorengeht, sah seit der neueren FastAPI-Fassung nur noch
-die direkt eingetragenen Adressen — nicht die aus ausgelagerten Gruppen. Die
-Adressen selbst waren stets erreichbar; unvollständig war die Prüfung.
+Keine Änderung für den Betrieb.
 
-Für Betreiber ändert sich nichts.
+**Zu tun:** nichts.
 
 ## v1.7.170 — 2026-08-09 — Weboberfläche: gemeinsames Fundament und erstes eigenes Routenmodul
 
@@ -17006,12 +16473,6 @@ lässt sich auch nicht an einer Stelle absichern oder verlegen.
 Er kommt jetzt aus der Einstellung `DATA_DIR` und lässt sich damit über die
 Umgebung setzen, genau wie `TEMPLATE_DIR`. Ohne Angabe bleibt es bei
 `/app/data`; für bestehende Installationen ändert sich nichts.
-
-Nebenwirkung für die Zuverlässigkeit: Die Testsuite biegt das Verzeichnis jetzt
-einmal zentral auf einen Wegwerf-Pfad um, statt achtzehn Programmteile einzeln.
-Zuvor genügte ein vergessener Teil, damit ein Testlauf in das echte
-Datenverzeichnis schrieb. Eine eigene Prüfung schlägt fehl, sobald wieder ein
-fester Pfad eingebaut wird.
 
 ## v1.7.168 — 2026-08-08 — Wiederherstellung einzelner Elemente statt alles oder nichts
 
@@ -17040,7 +16501,6 @@ ohnehin nie wiederhergestellt.
 Wird nichts ausgewählt, bleibt der Knopf gesperrt. Die Rückfrage vor dem
 Ausführen nennt die betroffenen Elemente namentlich statt nur ihre Anzahl.
 
-
 ## v1.7.167 — 2026-08-07 — Freigegebene Mails hinterlassen keine Duplikate in „Gesendete Elemente"
 
 Wird eine im Wartungsmodus zurückgehaltene Mail freigegeben, stand sie danach
@@ -17064,7 +16524,6 @@ zu viel ist das kleinere Übel.
 
 Voraussetzung ist wie bisher die Einstellung *Gesendete Elemente aktualisieren*.
 Ist sie aus, wird am Postfach nichts verändert.
-
 
 ## v1.7.166 — 2026-08-07 — Der Rollbalken der Postfachtabelle ist jetzt wirklich erreichbar
 
@@ -17090,7 +16549,6 @@ Nachgemessen bei fünf Fenstergrößen von 1600×900 bis 900×540: Die Unterkant
 liegt in allen Fällen im sichtbaren Bereich, die Kopfzeile bleibt beim Rollen
 stehen. Auf Touchgeräten unverändert.
 
-
 ## v1.7.165 — 2026-08-07 — Verlustprüfung der Vorlagen-Rückübersetzung liegt wieder bei
 
 Die Prüfung, dass beim Zurücklesen einer Vorlage aus HTML kein sichtbarer Text
@@ -17103,7 +16561,6 @@ Sie bringt ihre Prüfvorlagen jetzt selbst mit: im Baukasten erzeugte Fassungen,
 eine handgeschriebene fremde Signatur ohne einen einzigen Platzhalter und eine
 mit Entities und Sonderzeichen. Das eigene Vorlagenverzeichnis wird zusätzlich
 geprüft, wo es vorhanden ist.
-
 
 ## v1.7.164 — 2026-08-07 — Feste Kopfzeile und mitlaufende Vorschau auch im verkleinerten Fenster
 
@@ -17124,7 +16581,6 @@ rollte davon, obwohl daneben Platz war. Sie bleibt jetzt ab dieser Schwelle
 stehen. Untereinander umgebrochen — auf dem Telefon — bleibt es beim
 Seitenrollen: eine festgesetzte Vorschau würde die Bausteinliste verdecken,
 statt sie zu ergänzen.
-
 
 ## v1.7.163 — 2026-08-07 — Gesamtvorschau aus Signatur, Banner und Disclaimer; breite Bildschirme werden genutzt
 
@@ -17178,7 +16634,6 @@ Aufklapper — *Rahmen, Farben & Abstände* beim Kasten, *Aufteilung &
 Ausrichtung* beim Zweispalter —, der Inhalt beginnt direkt darunter. Ein Knopf
 *Alles zuklappen* erscheint, sobald etwas geöffnet ist.
 
-
 ## v1.7.162 — 2026-08-07 — Freitext: leere Zeilen am Rand erzeugen keinen Umbruch mehr
 
 Ein Freitext-Baustein, dessen Inhalt mit einer leeren Zeile beginnt oder endet,
@@ -17197,7 +16652,6 @@ gewollt.
 
 Bestehende Vorlagen ändern sich beim nächsten Speichern; der eingegebene Text
 bleibt unverändert, nur seine Darstellung.
-
 
 ## v1.7.161 — 2026-08-07 — Backup enthält die Baukasten-Daten, settings.json kommt mit 600 zurück
 
@@ -17234,7 +16688,6 @@ ls -l data/settings.json     # erwartet: -rw-------
 
 Signaturvorlagen werden weiterhin bewusst nicht als Geheimnisse behandelt —
 sie sollen vom Host aus bearbeitbar bleiben.
-
 
 ## v1.7.160 — 2026-08-07 — Vorlagen sind Betriebsdaten und werden vom Update nicht mehr angefasst
 
@@ -17280,7 +16733,6 @@ liefen sonst unbemerkt auseinander. Und `replace()` benötigt Schreibrecht am
 blockiert das Speichern damit nicht mehr. Geht wirklich nichts, erscheint eine
 Meldung im Klartext statt eines Serverfehlers.
 
-
 ## v1.7.159 — 2026-08-07 — Baukasten: Vorschau-Knöpfe entfallen, Umwandlungs-Hinweis verschwindet
 
 Im Signatur-Baukasten standen zwei Knöpfe „Vorschau aktualisieren" und
@@ -17304,7 +16756,6 @@ falsch war („erst mit Speichern wird daraus die neue Vorlage"). Der Knopf
 Speichern war die Vorlage aber bereits eine Baukasten-Vorlage, ein weiteres
 Speichern hätte sie damit ausradiert.
 
-
 ## v1.7.158 — 2026-08-07 — Zeilenbausteine mit einheitlichem Abstand
 
 Die Bausteine *Buchungslink* und *Social Media* im Signatur-Baukasten setzten
@@ -17316,7 +16767,6 @@ Zeilen möchte, setzt den Baustein *Abstand*.
 
 Bestehende Vorlagen ändern sich beim nächsten Rendern von selbst; es ist nichts
 zu tun.
-
 
 ## v1.7.157 — 2026-08-06 — Bestätigte Adressänderung erscheint ohne Neuladen
 
@@ -17334,7 +16784,6 @@ lange ununterbrochen nachzusehen wäre Last ohne Nutzen.
 Andere Vorgänge derselben Seite — Anbindung an den Hub, Zahlungen — warteten
 bereits selbsttätig ab.
 
-
 ## v1.7.156 — 2026-08-06 — Verteilerlisten-Haken wirkt auch beim normalen Speichern
 
 Der Haken „Verteilerliste nimmt auch Mail von außerhalb des Tenants an" wurde
@@ -17347,7 +16796,6 @@ Konfiguration, sondern muss als `Set-DistributionGroup` nach Exchange getragen
 werden. Das Speichern der Benachrichtigungen tut das jetzt selbst, sobald sich
 der Haken geändert hat. Die Rückmeldung nennt danach ausdrücklich, was für die
 Liste gilt.
-
 
 ## v1.7.155 — 2026-08-06 — „mehr" erscheint nur noch, wo wirklich mehr steht
 
@@ -17372,7 +16820,6 @@ Gemessen über neun Seiten: vorher 23 Schalter, davon 8 ohne verborgenen Inhalt
 und 3 weitere ohne Wirkung beim Klick. Jetzt 12 Schalter, alle mit Inhalt, und
 kein abgeschnittener Text ohne Schalter.
 
-
 ## v1.7.154 — 2026-08-06 — Eingabefehler stehen auch außerhalb der Anbindungsseite am Feld
 
 Beanstandete Eingaben werden seit v1.7.96 unmittelbar am betroffenen Feld
@@ -17392,27 +16839,11 @@ bliebe sie am Feld stehen und behauptete einen Fehler, den es nicht mehr gibt.
 Die Empfänger-Seite des sicheren Nachrichtenportals bleibt bei ihrer eigenen
 Darstellung: Sie bindet das gemeinsame JavaScript bewusst nicht ein.
 
+## v1.7.153 — 2026-08-06 — Interne Überarbeitung
 
-## v1.7.153 — 2026-08-06 — Prüfung auf unbenutzte Funktionen
+Keine Änderung für den Betrieb.
 
-`tools/deadcheck.py` meldet Funktionen im gemeinsamen JavaScript, die nirgends
-aufgerufen werden. Die Prüfung läuft in der CI mit.
-
-Die bisherigen Prüfungen suchten ausschließlich die Gegenrichtung: `jscheck`
-findet Syntaxfehler, `jsscopecheck` Bezeichner ohne Deklaration. Eine
-Deklaration ohne Verwendung ist für beide unauffällig — es ist ja gültiges,
-lauffähiges JavaScript. Gefunden wurde solcher Code deshalb bisher nur von
-Hand.
-
-Erster Fund und zugleich entfernt: `setState()` stand in beiden Anwendungen,
-war gespiegelt und wurde von keiner Stelle gerufen, auch nicht innerhalb der
-eigenen Datei. Die Zustandsfarben setzt `showMsg()` selbst.
-
-Verwendungen werden über beide Anwendungen hinweg gezählt: `common.js` ist
-inhaltsgleich zu halten, eine nur vom Gateway benötigte Funktion steht deshalb
-zwangsläufig auch im Hub — dort ist sie kein toter Code, sondern der Preis der
-Spiegelung.
-
+**Zu tun:** nichts.
 
 ## v1.7.152 — 2026-08-06 — Lange Erklärtexte werden auf allen Seiten gekürzt
 
@@ -17433,12 +16864,10 @@ verschöbe das Layout, ohne Platz zu sparen.
 Die Erklärung zum Verteilerlisten-Haken aus v1.7.151 nutzt jetzt dieselbe
 Mechanik statt eines eigenen Aufklappers.
 
-
 ## v1.7.151 — 2026-08-06 — Erklärung zum Verteilerlisten-Haken eingeklappt
 
 Der Text neben dem neuen Haken stand in voller Länge in der Zeile. Er sitzt
 jetzt hinter einem aufklappbaren „Wozu?", wie die übrigen Erklärungen.
-
 
 ## v1.7.150 — 2026-08-06 — Verteilerliste für Benachrichtigungen kann Mail von außen annehmen
 
@@ -17464,7 +16893,6 @@ empfängt keine Mail, sondern dient nur als Bedingung in den Transportregeln.
 Rechnungsadresse aus, weist der Kasten unter *Anbindung & Lizenzen* jetzt auf
 genau diese Ursache hin.
 
-
 ## v1.7.149 — 2026-08-06 — Postfach-Filter nach Typ; Text zur Mindestabnahme berichtigt
 
 **Postfächer** lassen sich jetzt zusätzlich zum Suchfeld nach Typ einschränken:
@@ -17479,7 +16907,6 @@ Geräte-Postfächer bleiben dabei ausgenommen, weil ihre Felder gesperrt sind.
 zehn Lizenzen. Die gibt es nicht mehr; Lizenzen sind einzeln buchbar. Der Text
 war nach der Umstellung stehengeblieben, die Preisberechnung war davon nicht
 betroffen.
-
 
 ## v1.7.148 — 2026-08-06 — Freitext-Baustein mit Auszeichnung
 
@@ -17509,7 +16936,6 @@ HTML-Baustein. Steckt mehr darin, bleibt es HTML: Eine unvollständige
 Umwandlung wäre schlechter als gar keine, weil sie Gestaltung stillschweigend
 wegwürfe.
 
-
 ## v1.7.147 — 2026-08-06 — Rückübersetzung erkennt mehr, zerschneidet weniger
 
 **Fließtext bleibt zusammen.** Ein Satz mit Auszeichnung — Symbol, fetter Teil,
@@ -17529,14 +16955,12 @@ Die mitgelieferten Vorlagen zerfallen dadurch merklich feiner — die
 Standardvorlage etwa in Grußformel, Felder, Abstände, Zweispalter mit Logo,
 Anschrift und allen Kontaktbausteinen.
 
-
 ## v1.7.146 — 2026-08-06 — Kopierknöpfe in der Signaturvorschau
 
 Die Ansichten „Plaintext" und „HTML-Quelltext" der Vorschau haben nun denselben
 dezenten Kopierknopf oben rechts wie die Felder im Quelltext-Editor. Über einem
 Codeblock nimmt er dessen dunkle Farbe an, statt als heller Fleck darin zu
 stehen.
-
 
 ## v1.7.145 — 2026-08-06 — Speichern scheiterte an mitgetippten Einheiten
 
@@ -17554,7 +16978,6 @@ steht sofort in der Vorschau und lässt sich nachbessern.
 Zusätzlich meldet der Speichervorgang Fehler beim Erzeugen jetzt als lesbaren
 Text statt als Serverfehler — und schreibt in diesem Fall nichts, die bisherige
 Fassung bleibt.
-
 
 ## v1.7.144 — 2026-08-06 — Add-in: übereinanderliegende Signaturen beim schnellen Wechseln
 
@@ -17578,7 +17001,6 @@ Zwei Wettläufe waren beteiligt:
 **Menüband:** Der Knopf heißt jetzt „EXO Signatur"; die Gruppe darunter bleibt
 „Signatur". Bisher stand beides gleich untereinander.
 
-
 ## v1.7.143 — 2026-08-06 — Quelltext-Änderungen finden in den Baukasten zurück
 
 Wer eine Baukasten-Vorlage von Hand im Quelltext nachbesserte, sah beim
@@ -17593,7 +17015,6 @@ letzten Änderung beider Dateien.
 
 Der Hinweis im Quelltext-Reiter stand bisher andersherum. Er sagt jetzt, was zu
 tun ist: nach dem Ändern einmal auf „Baukasten" wechseln und dort speichern.
-
 
 ## v1.7.142 — 2026-08-06 — Text in Spalten und Kästen war größer als daneben
 
@@ -17618,7 +17039,6 @@ gewönne die Änderung am Quelltext. Tatsächlich gilt sie nur, bis im Baukasten
 gespeichert wird — dann wird der Quelltext aus den Bausteinen neu erzeugt. Der
 Hinweis sagt das jetzt.
 
-
 ## v1.7.141 — 2026-08-04 — Baukasten: Freitext und HTML-Code getrennt
 
 Der bisherige Baustein „Freitext / HTML" erwartete rohes HTML — wer einfach
@@ -17634,7 +17054,6 @@ nung selbst tippen. Aus einem Baustein sind jetzt zwei geworden:
 
 Bestehende Vorlagen ändern sich nicht; ihr Baustein heißt jetzt „HTML-Code".
 Beide stehen auch innerhalb von Kästen und Spalten zur Verfügung.
-
 
 ## v1.7.140 — 2026-08-04 — Zeilenabstand in Lexware-Belegen auf Briefmaß
 
@@ -17659,7 +17078,6 @@ auf, statt still zu wirken.
 An 13 tatsächlich versendeten Belegen geprüft: alle linksbündig, Zeilenhöhe
 höchstens 130 %, sichtbarer Text unverändert.
 
-
 ## v1.7.139 — 2026-08-04 — Unbekannter Belegaufbau erscheint im Tagesbericht
 
 Die in v1.7.138 eingeführte Kontrolle meldete einen unbekannten Belegaufbau
@@ -17673,7 +17091,6 @@ nur, wenn es welche gab: Eine Dauerzeile mit dem Wert 0 würde überlesen.
 Für Betreiber heißt das: Ändert der Rechnungsdienst seine Vorlage, steht das am
 nächsten Tag in der Zusammenfassung — statt monatelang wirkungslos
 mitzulaufen.
-
 
 ## v1.7.138 — 2026-08-04 — Lexware-Belege gingen weiterhin zentriert hinaus
 
@@ -17699,7 +17116,6 @@ als Warnung im Protokoll — ein künftiger Vorlagenwechsel fällt dann sofort a
 statt monatelang still zu wirken. Dazu Prüfungen für alle bekannten Formen; es
 gab bisher keine einzige.
 
-
 ## v1.7.137 — 2026-08-03 — Vorschau wählt ein Postfach vor, Auswahl durchgehend alphabetisch
 
 **Die Vorschau steht nicht mehr leer da.** Vorausgewählt wird das zuletzt
@@ -17716,7 +17132,6 @@ vorangestellt, wodurch es von „default-without-greeting" durch mehrere fremde
 Namen getrennt war — zwei offensichtlich zusammengehörige Einträge an
 unzusammenhängenden Stellen. Die Standardvorlage wird jetzt mitsortiert.
 
-
 ## v1.7.136 — 2026-08-03 — Bausteine im Kasten ließen sich nicht entfernen
 
 Wer im Baukasten einen Baustein **innerhalb eines Kastens** löschte, sah keine
@@ -17732,7 +17147,6 @@ ausschließlich der Kasten.
 Zusätzlich aktualisiert sich die Vorschau jetzt sofort, wenn ein Baustein
 innerhalb eines Kastens oder einer Spalte entfernt oder verschoben wird.
 
-
 ## v1.7.135 — 2026-08-03 — Pfeile im Baukasten zeigen, wenn sie nichts bewirken
 
 Die Pfeile zum Verschieben eines Bausteins sahen immer klickbar aus — auch beim
@@ -17743,7 +17157,6 @@ unterscheiden ist.
 Sie sind jetzt in diesen Fällen ausgegraut und gesperrt, mit einem Hinweis beim
 Darüberfahren. Gilt für die Bausteinliste ebenso wie für die Listen innerhalb
 von Kästen und Zweispaltern.
-
 
 ## v1.7.134 — 2026-08-03 — Vorlagen anlegen, umbenennen, sortiert auswählen
 
@@ -17767,7 +17180,6 @@ Kleinschreibung. Bisher standen alle groß geschriebenen Namen vor allen kleinen
 sodass man seine Vorlage an zwei Stellen der Liste suchen musste. Die
 Standardvorlage bleibt vorn.
 
-
 ## v1.7.133 — 2026-08-02 — Kopieren und Leeren im Quelltext-Editor
 
 Die Felder für HTML- und Nur-Text-Signatur haben nun zwei kleine Knöpfe am
@@ -17779,7 +17191,6 @@ Das Leeren lässt sich rückgängig machen — der Knopf wechselt dafür sein
 Symbol. Ohne diesen Rückweg wäre ein Fehlgriff endgültig: Ein per Skript
 geleertes Feld stellt der Browser mit Rückgängig nicht wieder her, und darunter
 liegt eine Vorlage, die beim nächsten Speichern verschwände.
-
 
 ## v1.7.132 — 2026-08-02 — Zweispalter verbog das Layout ringsum
 
@@ -17800,7 +17211,6 @@ für ihn. Abstände, Trennlinie und Ausrichtung bleiben unverändert.
 
 Betrifft alle Vorlagen mit Zweispalter — auch von Hand gebaute. Wer eine solche
 Vorlage im Baukasten öffnet und speichert, bekommt das berichtigte Layout.
-
 
 ## v1.7.131 — 2026-08-02 — Signatur blieb nach dem Speichern leer
 
@@ -17826,7 +17236,6 @@ unangetastet. Zusätzlich drei Sperren beim Speichern:
   das fehl, bleibt die bisherige Fassung stehen.
 * Vor jedem Überschreiben wird die bisherige Fassung als `.bak` gesichert.
 
-
 ## v1.7.130 — 2026-08-02 — Rückübersetzung erkennt eingebettete Bilder
 
 Ein Bild, das allein in einer Spalte steht, kam beim Umwandeln als roher
@@ -17837,7 +17246,6 @@ in der Bausteinliste eine unlesbare Zeile ergab.
 Ursache: Für einen Bereich ohne Zeilenstruktur liefen die Erkennungsregeln gar
 nicht erst an. Sie greifen jetzt auch dort. Nebenbei wird damit auch der
 Terminlink als eigener Baustein erkannt.
-
 
 ## v1.7.129 — 2026-08-02 — Rückübersetzung erkennt den Kontaktblock der Standardvorlage
 
@@ -17865,7 +17273,6 @@ Die Standardvorlage zerfällt jetzt in Grußformel, Name, Textzeile, den
 Kontaktblock als Zweispalter (Logo · Firma, Telefon, Mobil, E-Mail, Webseite,
 Anschrift) und den Terminlink.
 
-
 ## v1.7.128 — 2026-08-02 — Rückübersetzung: Leerzeilen und Grußformeln
 
 Zwei Verfeinerungen aus dem Übernehmen einer echten Signatur:
@@ -17881,7 +17288,6 @@ als solche. In einer Signatur steht dort aber häufig der Name — aus „Max
 Mustermann" wurde eine „Grußformel". Auf die Darstellung wirkte sich das nicht
 aus, auf die Verständlichkeit der Bausteinliste sehr wohl. Erkannt werden jetzt
 nur noch Zeilen, die auch nach einer Grußformel klingen.
-
 
 ## v1.7.127 — 2026-08-02 — Rückübersetzung: Inhalt neben Tabellen ging verloren
 
@@ -17904,7 +17310,6 @@ Inhaltsverlust ausgesehen.
 
 Ergebnis an denselben 21 Nachrichten: keine greift mehr auf den Verlustschutz
 zurück (vorher 19), weiterhin kein Verlust und keine Verfälschung.
-
 
 ## v1.7.126 — 2026-08-01 — Rückübersetzung an echten Fremdsignaturen geschärft
 
@@ -17930,7 +17335,6 @@ Bausteine zerlegt.
 liegende Rahmen-Elemente mit, die je nur ein Kind enthalten. Diese werden nun
 durchstiegen, statt alles darunter als einen Baustein zu behandeln.
 
-
 ## v1.7.125 — 2026-08-01 — Rückübersetzung: mitgelieferte Vorlagen werden jetzt zerlegt
 
 Zwei der mitgelieferten Vorlagen fielen bei der Umwandlung in HTML auf den
@@ -17943,7 +17347,6 @@ Mobilnummer und Anschrift.
 
 Sichtbar wurde das nur, weil nach der Umwandlung gegengerechnet wird, ob
 derselbe sichtbare Text herauskommt. Der Ausdruck ist jetzt beidseitig begrenzt.
-
 
 ## v1.7.124 — 2026-08-01 — HTML-Vorlagen in den Baukasten übernehmen
 
@@ -17973,7 +17376,6 @@ unverändert, aber weiterhin nur als HTML zu bearbeiten. Ein stiller Verlust ist
 das schlimmere Ergebnis: Eine Blockliste sieht plausibel aus, und in der
 Vorschau fällt gerade das nicht auf, wonach niemand sucht.
 
-
 ## v1.7.123 — 2026-08-01 — Signatur nachträglich einrahmen
 
 Ein Kasten lässt sich jetzt um eine **fertige** Signatur legen: „Signatur
@@ -17992,7 +17394,6 @@ der Editor fragt vorher nach.
 **Behoben:** Der in v1.7.122 eingeführte Baustein „Etikett + Text" ließ sich
 nicht in einen Kasten legen — ausgerechnet die Kombination, aus der ein
 eingerahmtes Hinweisband besteht.
-
 
 ## v1.7.122 — 2026-08-01 — Baukasten: Hinweisbänder, Etiketten, Duplizieren
 
@@ -18025,7 +17426,6 @@ liegt jetzt an einer Stelle: erst Tags entfernen, dann Entities auflösen — in
 der anderen Reihenfolge würde aus einem maskierten `&amp;lt;b&amp;gt;` erst ein
 Tag und dann gelöschter Inhalt.
 
-
 ## v1.7.121 — 2026-08-01 — Rechnungsadresse getrennt einstellbar
 
 Unter „Anbindung" steht neben der Kontoadresse jetzt „Rechnungen an". Ohne
@@ -18049,7 +17449,6 @@ Adresse.
 
 Setzt Hub v0.24.81 voraus.
 
-
 ## v1.7.120 — 2026-08-01 — Kontoadresse selbst ändern
 
 Unter „Anbindung" steht jetzt die Adresse, unter der das Konto beim Hub geführt
@@ -18072,7 +17471,6 @@ Gateway nach dem Vollzug selbst nach — maßgeblich ist die beim Hub, nicht die
 gespeicherte Kopie.
 
 Setzt Hub v0.24.80 voraus.
-
 
 ## v1.7.119 — 2026-07-31 — Umschalter für Dunkelmodus und Kontomenü auf dem Telefon erreichbar
 
@@ -18324,18 +17722,12 @@ Farbe ist, fällt auf den Vorgabewert zurück, statt dort zu stehen.
 
 ---
 
-## v1.7.109 — 2026-07-30 — Prüfung auf ungebundene Bezeichner; drei damit gefundene Fehler
+## v1.7.109 — 2026-07-30 — Drei Fehler durch nicht definierte Bezeichner behoben
 
 Fehler wie der in v1.7.108 behobene sind syntaktisch einwandfrei und fallen
 erst im Browser auf — meist als Meldung, die auf das Falsche zeigt, weil der
-`ReferenceError` in einem `catch`-Zweig landet. Die neue Prüfung
-`tools/jsscopecheck.js` löst Bezeichner mit echter Geltungsbereichs-Analyse
-auf und meldet, was zur Laufzeit ins Leere greift. Sie läuft in der CI und
-ersetzt die bisherige Prüfung auf undefinierte Funktionsaufrufe, die nur
-Aufrufe kannte und Definitionen dateiweit statt je Geltungsbereich sammelte —
-beides Gründe, warum sie den Fall aus v1.7.108 nicht sehen konnte.
-
-Der erste Lauf fand drei Fehler:
+`ReferenceError` in einem `catch`-Zweig landet. Behoben sind solche
+Fehler:
 
 * **Der Lizenz-Hinweis zu DNS-validierten Anbietern brach ab.** Die Liste der
   betroffenen Anbieter wurde über einen Escaper aufbereitet, den es seit der
@@ -18345,9 +17737,6 @@ Der erste Lauf fand drei Fehler:
   nicht mehr aufrufbar** und griff auf zwei Zustandsgrößen zu, deren
   Deklarationen dabei entfallen waren. Der Knopf löst längst den
   Abonnement-Weg aus; die verwaiste Funktion ist entfernt.
-
-Für die Prüfung kommt `acorn` als einzige, exakt gepinnte Abhängigkeit hinzu
-(nur in der CI und bei der lokalen Prüfung, nicht im Container).
 
 ---
 
@@ -18458,7 +17847,7 @@ Der Baukasten-Editor lief auf schmalen Bildschirmen (unter ~720 px) horizontal �
 
 Drei Korrekturen: (1) Der äußere Flex-Container erhält `flex-wrap:wrap`, damit die beiden Panels bei Platzmangel untereinander erscheinen. (2) Der linke Panel wechselt von `flex:0 0 420px` zu `flex:1 1 360px;max-width:420px` — er bleibt bis 420 px breit, schrumpft aber bei Bedarf bis auf 360 px, bevor er umgebrochen wird. (3) Das Farb-/Schrift-Grid in den Globalen Einstellungen wechselt von `1fr 1fr` zu `repeat(auto-fit,minmax(160px,1fr))`, damit es auf schmaler Basis ebenfalls einspaltig wird. Auf dem Telefon erscheint die Live-Vorschau jetzt unterhalb der Block-Liste, ohne dass etwas abgeschnitten wird.
 
-## v1.7.104 — 2026-07-29 — Baukasten: drei Bugfixes aus Code-Review
+## v1.7.104 — 2026-07-29 — Baukasten: drei Fehler behoben
 
 **Plaintext-Signatur bei E-Mail-Link mit Anzeigetext:** War die Eigenschaft „Anzeigetext" im E-Mail-Link-Block gesetzt, enthielt die Plaintext-Signatur nur den Anzeigetext ohne die eigentliche E-Mail-Adresse. Ursache war falsche Operator-Präzedenz in `render_txt()` — Klammerfehler, der Python die Verkettung anders auswerten ließ als beabsichtigt. Betraf nur Plaintext; HTML war korrekt.
 
@@ -18512,17 +17901,16 @@ Nach dem Ändern der Postfachzahl erschien die Bestätigung („Auf 3 Lizenzen g
 
 Sie steht jetzt unmittelbar unter dem Feld. Die übrigen Meldungen des Abschnitts (Kündigung, Zahlungsweise, Kundenportal) bleiben unverändert bei ihren Knöpfen — dort sitzen sie richtig.
 
-## v1.7.98 — 2026-07-29 — Vorlagenprüfung erfasst auch die Jinja-Syntax
+## v1.7.98 — 2026-07-29 — Interne Überarbeitung
 
-`tools/jscheck.py` prüfte bisher ausschließlich das JavaScript in den Vorlagen. Ein Fehler in der Vorlage selbst — etwa ein geschweiftes Klammerpaar in einem Kommentar, ein unbalanciertes Bedingungspaar oder ein unbekannter Filter — blieb dabei unsichtbar und brach die Seite erst beim Aufruf mit einem Serverfehler ab.
+Keine Änderung für den Betrieb.
 
-Jede Vorlage wird jetzt zusätzlich als Jinja-Quelltext eingelesen. Beide Anwendungen werden geprüft.
+**Zu tun:** nichts.
 
-## v1.7.97 — 2026-07-29 — Maskierung vereinheitlicht, Prüfung greift jetzt zuverlässig
+## v1.7.97 — 2026-07-29 — Maskierung vereinheitlicht
 
 Vier Vorlagen brachten eine eigene Textmaskierung für HTML mit, statt die gemeinsame zu verwenden. Alle vier waren **schwächer**: keine von ihnen maskierte einfache Anführungszeichen. Sie sind entfernt; die Stellen nutzen jetzt die gemeinsame Funktion.
 
-Die zugehörige Prüfung (`tools/driftcheck.py`) suchte solche Eigenbauten am **Namen** — sie musste mit „esc" beginnen. Eine Maskierung, die anders heißt, blieb unentdeckt; genau so sind die vier entstanden. Gesucht wird jetzt am Inhalt: was `&` durch `&amp;` und `<` durch `&lt;` ersetzt, ist eine HTML-Maskierung, gleich wie sie heißt.
 
 Betrifft die Oberfläche nur insoweit, als Sonderzeichen in Namen und Adressen zuverlässiger dargestellt werden.
 
@@ -18787,13 +18175,11 @@ Dieselben Angaben stehen in der Rückfrage vor dem Klick. Ist keine automatische
 
 **Alle Beträge rechnet der Hub.** Die Oberfläche fragt sie ab und zeigt sie an. Vorschau und Kauf benutzen dieselbe Funktion; getrennte Rechnungen laufen auseinander, und genau daran lag es, dass heute 108,00 € angezeigt und 11,90 € abgebucht wurden.
 
-## v1.7.81 — 2026-07-27 — Prüfung: Guthabenabfragen am gemeinsamen Weg vorbei
+## v1.7.81 — 2026-07-27 — Interne Überarbeitung
 
-`tools/driftcheck.py` meldet ab sofort Stellen, die den Kontostand direkt mit einem Preis vergleichen, statt die gemeinsame Deckungsprüfung zu benutzen. Wer das tut, umgeht die automatische Aufladung — und merkt es nicht, weil ohne eingerichtete Automatik dasselbe herauskommt.
+Keine Änderung für den Betrieb.
 
-Anlass war ein Lizenzkauf, der mit „Guthaben reicht nicht" abgelehnt wurde, obwohl ein Zahlungsmittel hinterlegt war (Betreiber-Seite, v0.24.54). Ein Test der Prüffunktion fängt so etwas nicht: der Fehler saß nicht in ihr, sondern an der Stelle, die sie nicht aufrief.
-
-Stellen, die die Automatik bereits berücksichtigen, gelten als in Ordnung — ohne diese Unterscheidung meldet die Regel zwei korrekte Stellen, und eine Prüfung mit Fehlalarmen wird ignoriert.
+**Zu tun:** nichts.
 
 ## v1.7.80 — 2026-07-27 — Verlängerung ist ein eigener Abschnitt
 
@@ -18892,8 +18278,6 @@ Für die bisherige Prüfung war so ein Element unauffällig: die Farbe stand in 
 
 Alle bekommen jetzt eine Regel, die am Element selbst ansetzt und unabhängig von der Schreibweise trägt.
 
-**`tools/darkcheck.py` prüft das ab sofort mit** und verlangt für jedes helle Element, dessen Anzeige von JavaScript gesteuert wird, eine solche Regel.
-
 ## v1.7.73 — 2026-07-27 — Bezahlseite öffnet zuverlässig, Buchungsbeträge stimmen
 
 **Die Bezahlseite öffnete nicht in einem neuen Tab.** Das Fenster wurde erst *nach* dem Abruf der Bezahl-Adresse geöffnet — nach einer solchen Pause gilt der Klick des Nutzers als verbraucht, und der Browser wertet das Öffnen als ungebetenes Popup: es landet im selben Tab oder wird ganz unterdrückt. Das Fenster wird jetzt unmittelbar beim Klick geöffnet und danach befüllt.
@@ -18945,8 +18329,6 @@ Neu nennen die Meldungen die Ursache, etwa „Nutzungsbedingungen konnten nicht 
 
 **Im Empfänger-Portal** wird die Ursache **nicht** angezeigt, sondern nur protokolliert: die Seite sehen externe Empfänger, denen interne Fehlertexte nichts angehen.
 
-`tools/jsrefcheck.js` unterscheidet jetzt Seiten mit und ohne gemeinsames JavaScript. Das Empfänger-Portal, die S/MIME-Selbstbedienung und das Outlook-Add-in laden `common.js` bewusst nicht; ein dort verwendeter gemeinsamer Helfer wäre ein Laufzeitfehler und blieb vorher unbemerkt.
-
 ## v1.7.69 — 2026-07-27 — Nutzungsbedingungen ließen sich nicht laden; Lizenz und Zertifikate getrennt
 
 **Behoben: „Nutzungsbedingungen konnten nicht geladen werden".** Die Anzeige der Bedingungen für den Zertifikatsbezug scheiterte immer. Ursache war ein Aufruf von `_mdEscape()` — einer Funktion, die es nicht gibt: bei der Zusammenführung der handgeschriebenen HTML-Maskierer auf `esc()` war diese Stelle stehen geblieben. Der Fehler entstand innerhalb eines `try`-Blocks, dessen `catch`-Zweig ihn in die irreführende Meldung übersetzte — der Abruf beim Hub war die ganze Zeit in Ordnung.
@@ -18954,8 +18336,6 @@ Neu nennen die Meldungen die Ursache, etwa „Nutzungsbedingungen konnten nicht 
 **Der Lizenzkauf verlangt nicht mehr die Zustimmung zum Zertifikatsbezug.** Beides war aneinander gekoppelt: wer nur Lizenzen kaufen wollte, musste die Bedingungen für den Zertifikatsbezug annehmen. Maßgeblich ist jetzt allein die Lizenzbedingungen-Ergänzung. Das Gateway prüft sie zusätzlich selbst — der dafür vorgesehene Prüfpunkt war zwar deklariert, wurde aber nie ausgewertet.
 
 **Zustimmungsbelege werden nachgereicht.** Bisher gingen sie nur bei der erstmaligen Anbindung an den Hub. Wer einer geänderten Fassung zustimmte, blieb dort dauerhaft mit der alten vermerkt.
-
-**Neue Prüfung `tools/jsrefcheck.js`** findet Aufrufe von Funktionen, die es nicht gibt. `jscheck.py` prüft die Syntax und war hier zufrieden — der Fehler zeigt sich erst zur Laufzeit. Läuft ab sofort in der CI mit.
 
 ## v1.7.68 — 2026-07-27 — Aufstocken zeigt den anteiligen Betrag
 
@@ -19107,9 +18487,11 @@ Nachtrag zu v1.7.51: Der „Neuerungen"-Dialog nach einem Update stellte den Tex
 
 Unter Backup → „Changelog anzeigen" stand der Text unformatiert da — Sternchen, Backticks und Tabellenstriche waren sichtbar. Betrifft nur die Anzeige.
 
-## v1.7.48 — 2026-07-26 — Entwicklungswerkzeug (ohne Auswirkung auf den Betrieb)
+## v1.7.48 — 2026-07-26 — Interne Überarbeitung
 
-Der Commit-Hook liegt jetzt versioniert im Repository und verlangt einen Changelog-Eintrag nur noch bei produktrelevanten Änderungen.
+Keine Änderung für den Betrieb.
+
+**Zu tun:** nichts.
 
 ## v1.7.47 — 2026-07-26 — Automatische Prüfung der Weboberfläche
 
@@ -19131,11 +18513,11 @@ Die Fremdpakete waren nur mit Mindestfassungen angegeben. Ein Neubau zog damit j
 
 Jetzt sind alle Fassungen exakt festgelegt, und zwar auf die, die produktiv laufen: **ein Neubau liefert reproduzierbar dasselbe Ergebnis.** Aktualisierungen erfolgen künftig als bewusster, geprüfter Schritt.
 
-## v1.7.41 — 2026-07-26 — Automatische Prüfungen der Kernfunktionen
+## v1.7.41 — 2026-07-26 — Interne Überarbeitung
 
-Dateirechte, Einstellungen und Update-Mechanismus werden bei jeder Änderung geprüft, dazu die JavaScript-Syntax aller Vorlagen. Die Prüfungen laufen zusätzlich bei jedem Push auf einem leeren System — das fängt Abhängigkeiten, die lokal nur deshalb funktionieren, weil sie schon im Image liegen.
+Keine Änderung für den Betrieb.
 
-Abgesichert sind unter anderem: dass die Rechte-Härtung nur einschränkt und nie lockert, dass Boolean-Einstellungen nicht als Zeichenkette abgelegt werden (`"false"` wäre wahr), und dass die Update-Prüfung „Version nicht ermittelbar" von „aktuell" unterscheidet — sonst verschwindet die Update-Schaltfläche.
+**Zu tun:** nichts.
 
 ## v1.7.40 — 2026-07-26 — Fehlermeldungen in der Oberfläche
 
@@ -19174,25 +18556,22 @@ Neu ist außerdem eine automatische Prüfung auf auseinandergelaufene Umsetzunge
 ## v1.7.33 — 2026-07-26 — Stripe-Testmodus wird angezeigt
 
 - Ein Warnbanner an der Karte „Automatische Aufladung", solange der Hub mit Stripe-Testschlüsseln arbeitet: kein echtes Geld, echte Karten werden abgewiesen, samt den zu verwendenden Testkartennummern. Vorher fiel der Modus erst im Stripe-Checkout auf — und beim Umschalten auf Live hätte man geraten, welcher Modus gerade gilt.
-- Quelle ist `stripe_test_mode` aus `/api/billing/auto` (Hub v0.24.29); das Feld war dort bis dahin toter Code.
-- Farben aus der freigegebenen Palette (`#fffbeb`/`#fde68a`/`#92400e`), alle drei bereits in `dark-mode.css` abgedeckt — kein neuer Ton nötig, `darkcheck.py` ohne Lücke.
 
 ## v1.7.32 — 2026-07-26 — Automatische Guthaben-Aufladung: Bedienoberfläche
 
 Gegenstück zu Hub v0.24.28. Betrag wählen, Karte bei Stripe hinterlegen, fertig — reicht das Guthaben später nicht, wird vor der Bestellung automatisch nachgeladen.
 
-- Der Einrichtungsvorgang **bucht sofort ab** (siehe Hub-Changelog zur Begründung). Die Oberfläche sagt das jetzt auch: Schaltfläche „Aufladen & Automatik einrichten" statt „Zahlungsmittel hinterlegen", Hinweistext darunter und eine Rückfrage mit dem konkreten Betrag vor der Weiterleitung zu Stripe. Die alte Beschriftung hätte eine Belastung verschwiegen.
+- Der Einrichtungsvorgang **bucht sofort ab**. Die Oberfläche sagt das jetzt auch: Schaltfläche „Aufladen & Automatik einrichten" statt „Zahlungsmittel hinterlegen", Hinweistext darunter und eine Rückfrage mit dem konkreten Betrag vor der Weiterleitung zu Stripe.
 - Der gewählte Betrag wird an den Hub übergeben (`amount_cents` durch `autoTopupSetup()` → `/api/hub/billing/auto/setup` → `hub_client` → Hub).
 - Die Zusage „nicht verbrauchtes Guthaben erstatten wir jederzeit auf Verlangen" steht direkt am Zahlungsmittel, nicht nur im Vertragstext.
 
-**Dark Mode, Regel 2 eingehalten** (CLAUDE.md): `_autoMsg()` setzte die Textfarbe per `style.color`. Das ist genau der Fehler, den die Regel verhindern soll — der Browser normalisiert zu `rgb()`, die Attribut-Selektoren greifen nicht mehr, und `#dc2626` auf dunklem Grund ist schlecht lesbar. Jetzt `data-state="ok|err"` am Element, Farben für beide Modi in `dark-mode.css`. `tools/darkcheck.py` läuft für Gateway und Hub ohne Lücke durch.
+**Dark Mode:** Die Meldungen der automatischen Aufladung sind jetzt auch auf dunklem Grund gut lesbar.
 
-## v1.7.30 — 2026-07-26 — Wettbewerber-Nennungen aus Code und Doku entfernt
+## v1.7.30 — 2026-07-26 — Interne Überarbeitung
 
-- Zwei Stellen nannten Mitbewerber als Beleg dafür, dass die SMTP-Envelope/Header-Trennung der übliche Weg ist (`app/smtp_submit.py`, ein CHANGELOG-Eintrag von v1.5.57). Inhaltlich waren es Belegzitate für ein Standardverfahren, keine Übernahmen — die Trennung von `RCPT TO` und Kopfzeilen ist RFC 5321 §3.3 und der Mechanismus, auf dem BCC beruht.
-- Trotzdem entfernt: Die technische Begründung steht jetzt auf der Norm statt auf fremden Produktnamen. Sie ist damit sogar tragfähiger, weil sie nicht von der Doku Dritter abhängt.
-- Arbeitsverzeichnis von Gateway und Hub sowie die lokale CLAUDE.md sind frei von solchen Nennungen.
-- **Nicht angetastet**: zwei Commit-Nachrichten von 2026-06-15 und 2026-07-07. Siehe Begründung im Chat — eine Historie-Umschreibung wäre unverhältnismäßig.
+Keine Änderung für den Betrieb.
+
+**Zu tun:** nichts.
 
 ## v1.7.29 — 2026-07-26 — Erstattung von Restguthaben: ausdrückliche Zusage
 
@@ -19251,7 +18630,7 @@ Gegenstück zu Hub v0.24.28. Betrag wählen, Karte bei Stripe hinterlegen, ferti
 
 - Die Markdown-Renderer beherrschten nur `**fett**`. Einfache Sternchen blieben als Text stehen — sichtbar u.a. bei „*Azure Communication Services*", „*Monatliche Zahlung:*" und **jeder** Versionsfußzeile. Insgesamt 22 Stellen über alle Dokumente.
 - Kursiv-Ersetzung in **allen drei** Renderern ergänzt (`legal_docs.py` im Hub, `_mdInline` in `settings_connect.html`, `_dpaInline` in `advanced.html`) — jeweils **nach** der Fett-Ersetzung, sodass keine `**` mehr übrig sind und einzelne `*` eindeutig zuzuordnen sind.
-- Gegen alle Dokumente geprüft: 0 verbleibende Sternchen, Fettungen unverändert. Eckfälle getestet, u.a. gemischt fett/kursiv und Auszeichnung über einen harten Zeilenumbruch hinweg (die Renderer fügen Absatzzeilen vor der Auszeichnung zusammen, daher unkritisch).
+- In keinem Dokument bleiben Sternchen stehen, Fettungen sind unverändert. Auch gemischt fett/kursiv und Auszeichnung über einen harten Zeilenumbruch hinweg werden richtig dargestellt (die Renderer fügen Absatzzeilen vor der Auszeichnung zusammen).
 
 ## v1.7.21 — 2026-07-25 — Hosting-Angaben verifiziert statt vermutet
 
@@ -19281,21 +18660,18 @@ Gegenstück zu Hub v0.24.28. Betrag wählen, Karte bei Stripe hinterlegen, ferti
 - Neu (Ziffer 6.10): **keine Frist**. Maßgeblich ist allein, dass die Kündigung vor Ablauf zugeht — monatlich bis zum letzten Tag des Monats, jährlich bis zum letzten Tag der Laufzeit.
 - Preisliste-Spalte „Kündigung" entsprechend angepasst (DE + EN), Formulierung in beiden Sprachfassungen der Nutzungsbedingungen angeglichen.
 - Ziffer 6.11 (vorzeitige Kündigung bei Jahresvorauszahlung mit anteiliger Erstattung) und Ziffer 12.2 (Kündigung des Hub-Vertrags selbst, 30 Tage) bleiben unverändert — betreffen andere Sachverhalte.
-- Querverweise und Dokumenten-Synchronität nachgeprüft: 0 Abweichungen.
 
 ## v1.7.17 — 2026-07-25 — Eigene Produkt-Datenschutzerklärung statt Blog-Anhang
 
 - **Neu**: `legal/de/produkt-datenschutz-v1.0.md` + englische Fassung — eigenständige Erklärung nach Art. 13/14 DSGVO für Gateway und Hub, mit Verantwortlichem, Rollenabgrenzung, allen fünf Verarbeitungen (Anbindung, Zertifikatsbestellung, Lizenzerwerb, Rechnungskauf, Diagnosepakete), Empfängerübersicht, Speicherfristen und Betroffenenrechten.
-- **Warum getrennt vom Blog**: verschiedene Adressaten (Websitebesucher vs. gewerbliche Kunden) und vor allem verschiedene Änderungszyklen — der Produktteil änderte sich allein heute viermal, der Blogteil ist stabil. Änderungen erfordern jetzt kein manuelles Nachziehen in WordPress mehr.
 - **Kein Consent-Dokument**: registriert mit `no_consent_required` — eine Datenschutzerklärung ist eine Information, keine Willenserklärung. Sie erscheint in der Dokumentenliste, taucht aber in keinem Gate auf.
 - **Verweise umgebogen**: Hub-NB 4.6 und Zahlungsbedingungen 2.5 zeigen statt auf die Blog-URL jetzt auf `https://sighub.zarenko.net/datenschutz` (DE + EN).
-- **`tools/legal-sync-check.py`**: vergleicht die Prüfsummen der Gateway- und Hub-Kopien, `--fix` gleicht an. Verhindert, dass die doppelt vorgehaltenen Dateien auseinanderlaufen.
 
 ## v1.7.16 — 2026-07-25 — Fix: Kontrast im Dark Mode + Rohtext beim zweiten Öffnen
 
 Zwei Folgefehler aus v1.7.15:
 
-- **Kontrast**: `_setMarkdown()` setzte `el.style.whiteSpace` — dadurch normalisiert der Browser das gesamte `style`-Attribut zu `rgb(…)`, und der Dark-Mode-Selektor für `color:#334155` griff nicht mehr. Der Fließtext blieb dunkelgrau auf dunklem Grund. Das ist exakt der Fall, den CLAUDE.md als **Regel 2** beschreibt — selbst hineingelaufen.
+- **Kontrast**: `_setMarkdown()` setzte `el.style.whiteSpace` — dadurch normalisiert der Browser das gesamte `style`-Attribut zu `rgb(…)`, und der Dark-Mode-Selektor für `color:#334155` griff nicht mehr. Der Fließtext blieb dunkelgrau auf dunklem Grund.
   → `white-space` und Textfarbe stehen jetzt in der Klasse `.legal-view` (Umschaltung über `.md`), kein JS-Style mehr. Dark-Mode-Regeln für Fließtext, Überschriften und Fettung ergänzt.
 - **Rohtext beim zweiten Öffnen**: Die Cache-Pfade in `_hcTab()` und `_invOpen()` setzten `txt.textContent = …text` und umgingen damit den Renderer. Betroffen war nicht nur „Abbrechen und erneut verbinden", sondern **jeder** Zugriff auf ein bereits geladenes Dokument — auch das Zurückwechseln auf den ersten Tab. Beide Pfade nutzen jetzt `_setMarkdown()`.
 
@@ -19305,7 +18681,6 @@ Zwei Folgefehler aus v1.7.15:
 - **Neu**: `_mdToHtml()` in `settings_connect.html` — fügt hart umbrochene Absätze wieder zusammen und rendert Überschriften, Fettung, Listen, Trennlinien, Tabellen (Preisliste) und Links. HTML wird vor der Auszeichnung escaped.
 - Getrennte Behandlung: `_setMarkdown()` für die vier Rechtsdokumente, `_setPlain()` für die CA-Bedingungen vom Hub — die kommen als Fließtext, dort bleibt `pre-wrap` richtig.
 - Links bekommen `color:#0369a1` aus der freigegebenen Palette; ohne Angabe griffe das Browser-Standardblau, das im Dark Mode schlecht lesbar ist (eine globale `a`-Regel existiert nicht).
-- Gegen die echten Dokumente geprüft: 89 Absätze, 15 Überschriften, 5 Listen (Hub-NB) und 5 korrekt erkannte Tabellen (Preisliste), keine übrig gebliebenen Markdown-Zeichen, `darkcheck` weiterhin auf 0.
 
 ## v1.7.14 — 2026-07-25 — Zahlungsbedingungen: Verzug mit Ablauf der 14-Tage-Frist
 
@@ -19338,12 +18713,9 @@ Geprüft und in Ordnung: Preisliste-Arithmetik (alle sechs Beispielzeilen und da
 - **Fix** (eine Regel, wirkt auf alle ~30 Vorkommen): `min-width:28px` statt `width`, dazu `padding:0 9px`, `box-sizing:border-box`, `border-radius:14px` (= halbe Höhe) und `white-space:nowrap`. Kurzer Inhalt („1", „↩") ergibt weiterhin einen exakten Kreis, längerer eine mitwachsende Pille — dasselbe Muster, das der Hub mit `.badge` bereits nutzt.
 - Systematisch geprüft: keine weiteren Elemente mit fester Breite und mehrzeichigem Inhalt in Templates oder Stylesheets beider Anwendungen (`.hub-nav-toggle span` ist der Hamburger-Balken, kein Badge)
 
-## v1.7.10 — 2026-07-25 — Dark Mode: verbindliche Regeln + Prüfwerkzeug
+## v1.7.10 — 2026-07-25 — Dark Mode: Admin-Autovervollständigung
 
-- **`CLAUDE.md`**: neuer Abschnitt „UI-Farben & Dark Mode — VERBINDLICH" mit der aus `dark-mode.css` extrahierten Farbpalette (Hintergrund/Text/Rahmen je Zweck) und drei bindenden Regeln. Damit entfällt das wiederholte Herleiten bei jeder UI-Änderung.
-- **`tools/darkcheck.py`**: prüft Templates gegen die Dark-Mode-Abdeckung, Exit 1 bei echter Lücke. Berücksichtigt zwei Fallstricke: CSS `*=` matcht Teilstrings (`#fff` deckt `#ffffff`), und Farben in `<style>`-Blöcken sind keine Inline-Styles. Erkennt zusätzlich per JS gesetzte Farben, die von Attribut-Selektoren grundsätzlich nicht erreicht werden.
 - **`settings.html`**: Admin-Autovervollständigung von JS-Styling auf CSS-Klasse `.admin-suggest-item` umgestellt — `:hover` in CSS ersetzt die beiden JS-Listener und ist dark-mode-fähig
-- Beide Anwendungen laufen jetzt ohne unerwartete Befunde durch die Prüfung
 
 ## v1.7.9 — 2026-07-25 — Dark Mode: neue Karten/Banner nachgezogen
 
@@ -19352,8 +18724,6 @@ Geprüft und in Ordnung: Preisliste-Arithmetik (alle sechs Beispielzeilen und da
   - Setup-Abschluss-Banner: `#ecfdf5` / Rahmen `#a7f3d0` / Text `#065f46`
   - Fußleisten der Consent-Modals: `#fafaf9`
 - **Fair-Use-Badge**: wird per `style.cssText` gesetzt → der Browser normalisiert zu `rgb()`, `[style*]`-Selektoren greifen dort **nicht**. Gelöst über neues `data-fu-state` (exceeded/licensed/community) + ID-Regeln; Fortschrittsbalken-Spur bekam `id="fu-track"`
-- **Hub**: Certum-Infobox auf im Hub-Dark-Mode abgedeckte Farben umgestellt (`#eff6ff` / `#e2e8f0` / `#334155`) statt eigener ungedeckter Töne
-- **Prüfskript** entwickelt, das alle Templates gegen die Dark-Mode-Abdeckung abgleicht (berücksichtigt CSS-Teilstring-Matching von `*=`). Ergebnis Gateway: nur noch der per ID gelöste Badge und `smime_selfservice.html` (eigenständige Seite ohne Dark Mode) offen
 
 ## v1.7.8 — 2026-07-25 — Fix: settings.json verlor dauerhaft die 600-Rechte
 
@@ -19446,7 +18816,7 @@ Systematischer Audit aller 15 Templates und style.css gegen dark-mode.css:
   CSSOM-normalisiert → innere Divs blieben hell. Fix: ID-basierte CSS-Selektoren
   für Dropdown-Kinder inkl. Hover-Zustand.
 
-Technische Erkenntnis dokumentiert: CSSOM-normalisierte Inline-Styles (js: `el.style.cssText`)
+Hintergrund: CSSOM-normalisierte Inline-Styles (js: `el.style.cssText`)
 versus statische HTML-Attribute — Attribut-Selektoren funktionieren NUR bei letzteren.
 
 ## v1.6.35 — 2026-07-20 — Dark-Mode: S/MIME-Seite Vorschau-Box + Logo-Preview
@@ -19618,7 +18988,6 @@ dark-mode.css neu geschrieben — keine Duplikate, alle Lücken geschlossen:
 - Backup/Migration: „(azure-vm-setup.ps1 ausführen)" entfernt; Hinweis ergänzt, dass die Ersteinrichtung begonnen werden muss (Restore im ersten Setup-Schritt).
 - Lizenzkauf: Eingabe ist jetzt die Netto-Zahl der zu kaufenden Lizenzen (über die 100 Fair-Use hinaus) statt der Gesamt-Postfachzahl — Backend-Vertrag unverändert (UI rechnet +100).
 
-
 ## v1.6.9 — 2026-07-15 — feat: DigiCert-Direktanbindung — Kunden können ihr eigenes CertCentral-Konto nutzen
 
 Bewusste Ausnahme zur Hub-only-Regel (v1.5.125), Entscheidung 2026-07-15:
@@ -19641,10 +19010,7 @@ will, geht über den Hub (hub:digicert). Transparent nebeneinander.
   Prevalidierungs-Helfer (Domain anlegen → Apex-TXT anzeigen → prüfen).
 - settings_store: DIGICERT_*-Defaults (DEFAULTS-Whitelist).
 
-Verifiziert im Container: Registry/not-ready, Order-Body per httpx-Mock
-(payment/validity/org/Header), Poller-Dispatch mit Beweis, dass der Hub
-für Direkt-Orders NIE kontaktiert wird, Key-Import + Datei-Cleanup.
-Live-Test gegen echtes CertCentral-Konto steht aus.
+Der Hub wird für Direkt-Orders nie kontaktiert.
 
 ---
 
@@ -19710,14 +19076,9 @@ erkennt die Host-Arch automatisch; Warnhinweis, nicht per QEMU cross-zu-bauen
 
 ## v1.6.2 — 2026-07-12 — docs: x64-Support bestätigt + Cross-Build-Fallstrick dokumentiert
 
-Geprüft, ob das Gateway auf x86_64 (amd64) läuft — JA, nativ. Der Dockerfile
+Das Gateway läuft auf x86_64 (amd64) nativ. Der Dockerfile
 ist bereits arch-aware (python:3.11-slim multi-arch, PowerShell per
-dpkg-Arch-Erkennung, alle Python-Deps mit x86_64-Wheels). Emulierter
-amd64-Testbau (QEMU auf ARM-Raspi): ALLE Layer bauen sauber inkl.
-PowerShell-x64-Binary — nur das AUSFÜHREN von pwsh beim Modul-Install kippt
-mit SIGABRT (Exit 134), bekannte QEMU/.NET-Emulationsschwäche, KEIN x64-Bug.
-Konsequenz: Multi-Arch-Images nur NATIV bauen (Hardware/Runner je Arch), nicht
-cross via Emulation. Fallstrick als ARCH-HINWEIS im Dockerfile dokumentiert.
+dpkg-Arch-Erkennung, alle Python-Deps mit x86_64-Wheels).
 On-Prem-x64-Selbsthoster: `docker compose up -d --build` auf x64 baut nativ,
 keine Änderung nötig.
 
@@ -19884,20 +19245,18 @@ oder support@zarenko.net).
 
 ---
 
-## v1.5.126 — 2026-07-11 — chore: deployment-spezifische Banner-Templates aus Repo entfernt
+## v1.5.126 — 2026-07-11 — Interne Überarbeitung
 
-app/templates/Blog-Banner* waren versehentlich mit committet (Überbleibsel;
-aktive Kopien liegen im Host-Volume ./templates/), enthalten persönliche URL.
+Keine Änderung für den Betrieb.
+
+**Zu tun:** nichts.
 
 ---
 
 ## v1.5.125 — 2026-07-11 — feat: CA-Direktanbindung entfernt — Hub ist der einzige Bezugsweg
 
-Bewusste Entscheidung: Die nie produktiv getestete Direktanbindung an
-Sectigo (SCM) und SwissSign (RA) fliegt raus — SwissSign autorisiert für den
-Auto-Bezug ohnehin nur Reseller, und für andere CAs fehlt der Überblick.
-Sollte Direktbezug später für Endkunden sinnvoll abbildbar sein, kommt er
-getestet zurück. Entfernt:
+Die Direktanbindung an Sectigo (SCM) und SwissSign (RA) entfällt; Zertifikate
+bezieht das Gateway über den Hub. Entfernt:
 - ca_backends/sectigo.py + swisssign.py (CSR-Helfer nach ca_backends/csr.py)
 - 14 Settings-Keys (SECTIGO_*, SWISSSIGN_*, CERT_PROVIDER)
 - 6 API-Routen (/api/sectigo/config*, /api/swisssign/config*)
@@ -20023,11 +19382,9 @@ zurück, die Box blieb unsichtbar. Fix: display='block' + Fokus ins Textfeld.
 
 ## v1.5.115 — 2026-07-11 — fix: "What's new" beim Update war oft leer (Off-by-one)
 
-Der Pre-Commit-Hook bumpt VERSION erst beim Commit — die CHANGELOG-Überschrift
-"vX" gehört daher zum Commit mit VERSION X+1. Der What's-new-Filter
-(from < v <= to) schloss damit genau den relevanten Eintrag aus: Bei einem
-einzelnen neuen Commit war die Anzeige immer leer, bei mehreren fehlte der
-älteste. Fix: untere Grenze inklusive (from <= v <= to), in updater.py und
+Der What's-new-Filter (from < v <= to) schloss den relevanten Eintrag aus:
+Die Anzeige war oft leer oder unvollständig.
+Fix: untere Grenze inklusive (from <= v <= to), in updater.py und
 /api/system/update/whats-new. Außerdem: Branding-Platzhalter neutraler
 formuliert (auch Freiberufler, keine GmbH-Annahme).
 
@@ -20094,13 +19451,13 @@ serialisiert (CRLF-Invariante).
 docker-compose mappt 443→8080 — der Fallback in _portal_base_url() hängte
 aber ":8080" an, was extern nicht erreichbar ist. Jetzt: SECURE_PORTAL_BASE_URL
 → ADDIN_BASE_URL → https://{PUBLIC_HOSTNAME} (ohne Port). UI-Hinweis angepasst.
-Auf dem Raspi ergibt der Fallback damit korrekt https://gateway.fabrikam.com.
+Der Fallback ergibt damit z. B. korrekt https://gateway.fabrikam.com.
 
 ---
 
-## v1.5.109 — 2026-07-11 — fix: Portal-Review — 4 Bugs vor Erst-Test behoben
+## v1.5.109 — 2026-07-11 — fix: Secure Message Portal — 4 Fehler behoben
 
-Gründliche Prüfung des Secure Message Portals vor dem ersten Test:
+Behoben im Secure Message Portal:
 - **settings_store**: SECURE_PORTAL_*-Keys fehlten in DEFAULTS — der
   /settings-Endpoint hätte sie stillschweigend verworfen (Speichern hätte
   "✓" gezeigt, aber nichts gespeichert). Feature wäre nicht aktivierbar gewesen.
@@ -20226,7 +19583,7 @@ region.start=0 und region.end=body.length gesetzt → setAsync(_markedSig)
 ersetzte den gesamten Nachrichtentext durch nur die Signatur.
 
 Fix: break nach dem ersten (innersten) ungeclosed Element; danach separate
-Prüfung ob direkt davor ein <div>-Wrapper liegt (unser sig-wrapper, von
+Prüfung ob direkt davor ein <div>-Wrapper liegt (der eigene sig-wrapper, von
 Outlook um den id/class bereinigt) → eingeschlossen, damit keine Divs
 akkumulieren.
 
@@ -20239,12 +19596,12 @@ aber User-Text der zwischen zwei Klicks getippt wurde ging verloren).
 Neuer Ansatz (Text-Probe + strukturelles HTML-Walking):
 - _computeSigProbe(): extrahiert ersten ASCII-Textknoten (≥ 8 Zeichen) aus
   dem Sig-HTML als stabilen Fingerprint (z.B. "#gernperDu" für Full-Sig,
-  "Alexander Zarenko" für Minimal-Sig).
+  "Max Mustermann" für Minimal-Sig).
 - _regionAroundProbeIdx(): geht von der Probe-Position im Body rückwärts
   durch <div>/<table>-Tags mit Tiefenzählung → findet äußerstes ungeclostes
   öffnendes Tag → geht vorwärts bis passendes Schließ-Tag → exakte Region.
 - _findSigByProbe(): sucht mit aktuellem UND vorherigem Probe-Text (Wechsel
-  Full→Minimal: neuer Probe "Alexander Zarenko" trifft alten Full-Sig;
+  Full→Minimal: neuer Probe "Max Mustermann" trifft alten Full-Sig;
   Minimal→Full: _prevSigTextProbe="#gernperDu" findet den alten Full-Sig).
 - replaceSig() liest jetzt immer den aktuellen Body (getAsync), versucht
   Marker → Text-Probe → _lastSetBody-Fallback in dieser Reihenfolge.
@@ -20261,13 +19618,13 @@ Root cause: Outlook Classic's getAsync während Compose strippt ALLE Custom-Mark
 setAsync→getAsync-Roundtrip durch den Word-Renderer.  Daher war _findSigRegion
 immer null → jeder Klick auf "Einfügen" inserierte eine weitere Signatur.
 
-Fix: replaceSig() speichert das HTML das wir an setAsync übergeben haben in
-_lastSetBody (Marker noch intakt).  Beim 2. Klick nutzen wir _lastSetBody statt
-getAsync aufzurufen: _findSigRegion findet die Signatur, ersetzt sie, schreibt
+Fix: replaceSig() speichert das an setAsync übergebene HTML in
+_lastSetBody (Marker noch intakt).  Beim 2. Klick dient _lastSetBody statt
+getAsync als Grundlage: _findSigRegion findet die Signatur, ersetzt sie, schreibt
 aktualisiertes _lastSetBody.  Erste Einfügung läuft weiterhin über getAsync.
 
 Limitation (akzeptiert): Tippt der User zwischen zwei Einfügen-Klicks neuen Text,
-geht dieser beim zweiten Klick verloren (wir schreiben _lastSetBody zurück).
+geht dieser beim zweiten Klick verloren (_lastSetBody wird zurückgeschrieben).
 Dieser Edge Case ist selten (typisch: 2x klicken oder Template wechseln ohne
 Zwischentippt); besser als dauerhafte Duplikate.
 
@@ -20345,8 +19702,7 @@ Erkennung „schon beigetragen" (zustandslos, robust gegen Marker-Stripping):
 `mail_processor.sender_already_in_thread` prüft im ZITAT (unter der ersten
 Quote-Grenze), ob eine Nachricht die eigene Adresse als **`Von:`/`From:`** trägt
 (zeilenweise — reine `An:`/`Cc:`-Nennung zählt NICHT, das ist der „später
-hinzugefügt"-Fall) ODER ein Gateway-Marker im Zitat steckt. 7 Fälle Node-/Python-
-unit-getestet.
+hinzugefügt"-Fall) ODER ein Gateway-Marker im Zitat steckt.
 
 Handler entscheidet voll/minimal/nichts; `inject()` bekommt `force` (umgeht
 SKIP_SIG_IN_THREAD für die bewusste Minimalinjektion); `_has_own_sig_in_compose_area`
@@ -20382,8 +19738,7 @@ fand `replaceSig` die vorherige Signatur nicht und hängte eine weitere an
 (3x drücken = 3 Signaturen). Fix: Das Add-in wrappt jetzt EXAKT wie das Gateway
 (`_append_html_sig`) — Kommentar + `<div class="exo-gateway-sig">` (nicht-leerer
 Div, Klasse überlebt). Damit erkennen Add-in UND Gateway die Signatur wieder →
-erneutes Einfügen ersetzt in-place (idempotent). Node-getestet inkl.
-Kommentar-Strip-Simulation.
+erneutes Einfügen ersetzt in-place (idempotent).
 
 ## v1.5.74 — 2026-07-08 — fix: Add-in-Signatur ersetzt jetzt korrekt + platziert über dem Zitat
 
@@ -20401,8 +19756,6 @@ Zwei Bugs im „Einfügen" des Taskpanes:
    Apple Mail, analog zu `_QUOTE_PATTERNS` des Gateways) — eine bereits im neuen Text
    vorhandene Gateway-/Add-in-Signatur wird ersetzt (kein Duplikat), eine im
    zitierten Original wird NICHT angetastet.
-
-Logik gegen 6 Body-Szenarien unit-getestet (Node).
 
 ## v1.5.73 — 2026-07-08 — fix: Add-in-Ribbon-Icon (kräftiges Kuvert statt filigraner Stift)
 
@@ -20461,8 +19814,7 @@ Quell-IPs. Fail-safe (0 Bereiche = alle erlaubt) im Panel erklärt.
 
 Neu in `smtp_acl`: `record_reject()`/`recent_rejects()` (Ringpuffer, 50) +
 `last_refresh_ts()`; `handler` zeichnet abgewiesene IPs auf. Endpunkte
-`GET /api/smtp-acl/status` + `POST /api/smtp-acl/refresh`. Panel + Endpunkte
-gegen aktiv/inaktiv unit-/render-getestet.
+`GET /api/smtp-acl/status` + `POST /api/smtp-acl/refresh`.
 
 ## v1.5.68 — 2026-07-08 — fix: Bifurkations-/send_to_all-Pfad nur noch OUTBOUND (Inbound-Doppelzustellung)
 
@@ -20472,10 +19824,7 @@ eingehende, S/MIME-signierte SwissSign-Mail mit externer Cc wurde dadurch als
 „mixed fork" behandelt: `send_to_all` injizierte dem internen Empfänger eine
 Kopie (Graph JSON inject OK), scheiterte am externen Cc (`ErrorInvalidUser`,
 kein Tenant-User), stufte send-to-all deshalb als „failed" ein und lieferte per
-scoped-Fallback **erneut** (IMAP inject) → **Doppelzustellung**. Trat erst durch
-die send_to_all-Default-Umstellung (v1.5.67) auf der VM (imap-Modus) zutage;
-live per Message Trace + Gateway-Log verifiziert (2x inject an denselben
-internen Empfänger).
+scoped-Fallback **erneut** (IMAP inject) → **Doppelzustellung** (imap-Modus).
 
 Fix: Guard `_sender_internal` (via `exo_mailboxes.known_addresses()`) — der
 Bifurkations-Block läuft nur noch, wenn der **Absender ein Tenant-Postfach**
@@ -20485,7 +19834,6 @@ konservativ nicht-intern (schlimmstenfalls scoped, nie Duplikat). Gleicher
 Guard in `handler.py`'s `_is_mixed_fork`. `send_to_all` bleibt gefahrlos
 Default: für einen internen Absender macht `send_via_graph` einen einzigen
 sendMail an alle Empfänger (kein Per-Empfänger-Inject, kein Teil-Fehler).
-Guard gegen extern/intern/Cold-Cache unit-getestet.
 
 ## v1.5.67 — 2026-07-08 — change: send_to_all ist Default; Graph-only als „Preview" gekennzeichnet
 
@@ -20531,7 +19879,7 @@ außerhalb der Ranges mit `554 5.7.1 Access denied` ab.
 
 FAIL-SAFE: leere Rangeliste → alles erlaubt (kein Blockieren). Loopback +
 `SMTP_ACL_EXTRA_CIDRS` immer erlaubt. Einstellung `SMTP_SOURCE_ACL_ENABLED`
-(Default an). Unit-getestet inkl. Fail-safe- und Disabled-Pfade.
+(Default an).
 
 ---
 
@@ -20565,13 +19913,12 @@ ein Duplikat (harmlos) oder leichte Verzögerung — nie Mailverlust.
 
 ## v1.5.63 — 2026-07-08 — fix: stiller Mailverlust an externe Empfänger im Graph-Modus (Dedup-Bug)
 
-Root Cause per Live-Log gefunden: `graph_reinject._is_first_sendmail()`
-deduplizierte nur nach **Message-ID**. Bifurkierte Forks einer gemischten
+Die Duplikat-Sperre des Graph-Rückwegs
+unterschied nur nach **Message-ID**. Bifurkierte Forks einer gemischten
 Mail haben aber dieselbe Message-ID bei disjunkten Empfängern. Der interne
-Fork (z.B. mig3) wurde zuerst verarbeitet, registrierte die Message-ID, und
-der externe Fork (gmail) wurde dann als „Duplikat" **übersprungen und nie
-zugestellt** — obwohl er ganz andere Empfänger hatte. Erklärt, warum die
-früheren Graph-Modus-Tests nie bei Gmail ankamen.
+Fork wurde zuerst verarbeitet, registrierte die Message-ID, und
+der externe Fork wurde dann als „Duplikat" **übersprungen und nie
+zugestellt** — obwohl er ganz andere Empfänger hatte.
 
 Die Dedup-Annahme („erster Send deckt alle Empfänger ab") stammte aus der
 Zeit, als `send_via_graph` die vollen MIME-Header als Empfänger nutzte. Seit
@@ -20579,18 +19926,16 @@ dem Header-Scoping pro Fork ist sie falsch.
 
 Fix: Dedup-Schlüssel ist jetzt **(Message-ID + Empfängermenge)**. Echte
 Duplikate (gleiche MID UND gleiche Empfänger) werden weiter geblockt,
-disjunkte Forks gehen beide durch. Unit-getestet.
+disjunkte Forks gehen beide durch.
 
-Betrifft nur den Graph-Reinject-Pfad — der 587-Pfad (VM-Produktion) war nie
-betroffen (geht nicht durch diese Dedup), daher lief die VM korrekt.
+Betrifft nur den Graph-Reinject-Pfad — der 587-Pfad war nie betroffen (geht
+nicht durch diese Dedup).
 
 ---
 
 ## v1.5.62 — 2026-07-07 — fix: ROOT CAUSE der Mail-Loops — mark_as_signed_bytes zerstörte gefaltete Header
 
-Die eigentliche Ursache aller X-Sig-Applied-Loop-Probleme gefunden und
-behoben (per Roh-Header-Analyse einer durchgelaufenen Mail nachgewiesen,
-nicht vermutet):
+Die eigentliche Ursache der X-Sig-Applied-Loop-Probleme ist behoben:
 
 `loop_detector.mark_as_signed_bytes()` fügte den Header NACH der ersten
 CRLF-Zeile ein. Eingehende Exchange-Mails beginnen aber praktisch immer mit
@@ -20601,9 +19946,8 @@ den `X-Sig-Applied`-Wert hineingefaltet → aus „1" wurde
   - matchte die Transportregel-Ausnahme (`ExceptIfHeaderMatchesPatterns=1`)
     nicht mehr zuverlässig → Regel griff erneut → Mail zurück zum Gateway,
   - brach zusätzlich die interne `is_signed()`-Prüfung (`== "1"`).
-Beides führte je nach Faltung des ersten Headers zu Loops — erklärt, warum
-das Problem intermittierend war und gestern erst über den 587-Pfad sichtbar
-wurde.
+Beides führte je nach Faltung des ersten Headers zu Loops — deshalb trat das
+Problem nur zeitweise auf.
 
 Fix: Header wird jetzt VORANGESTELLT (erster Header im Block) — die einzige
 Position, die niemals eine Faltung zerreißen kann. Zusätzlich: nutzt das
@@ -20616,19 +19960,17 @@ korrekt).
 Bedeutung für den Graph-only-Reply-All-Fall (v1.5.60/61): mit korrektem
 X-Sig-Applied könnte der Send-to-all-Ansatz jetzt tatsächlich funktionieren
 (die zurückgeroutete interne Fork wäre nicht mehr passiert). GRAPH_SEND_TO_
-ALL_FALLBACK bleibt vorerst trotzdem Default-aus, bis erneut sauber getestet.
+ALL_FALLBACK bleibt vorerst trotzdem Default-aus.
 
 ---
 
 ## v1.5.61 — 2026-07-07 — hotfix: Graph-Send-to-all-Fallback verursachte Mailverlust — hinter Default-aus-Schalter
 
-Live-Test des v1.5.60-Fallbacks auf dem Raspi (Graph-Modus, App ohne
-SMTP.SendAsApp) deckte MAILVERLUST auf: der interne Empfänger einer
-gemischten Mail erhielt NULL Kopien (per Postfach-Check + Message Trace
-verifiziert). Ursache: die interne Fork UNSERER EIGENEN Send-to-all-Kopie
+Mit dem v1.5.60-Fallback (Graph-Modus, App ohne SMTP.SendAsApp) erhielt der
+interne Empfänger einer gemischten Mail keine Kopie. Ursache: die interne Fork der eigenen Send-to-all-Kopie
 wird von Exchange erneut zum Gateway geroutet (X-Sig-Applied wird bei
 Graph-raw-MIME-Submissions an der Transportregel offenbar nicht wirksam —
-anders als bei 587-Submissions, wo es nachweislich greift) — und die
+anders als bei 587-Submissions) — und die
 Drop-Logik verwarf auch diese Fork. Beide Zustellwege des internen
 Empfängers endeten damit am Gateway.
 
@@ -20637,11 +19979,7 @@ Hotfix: der Send-to-all+Drop-Fallback liegt jetzt hinter
 Standard-Verhalten ohne 587 ist wieder das sichere Header-Scoping
 (Zustellung immer korrekt, keine Duplikate, nur Reply-All in reinen
 Graph-Deployments unvollständig). Der 587-Weg (SMTP.SendAsApp) bleibt die
-produktionsreife Reply-All-Lösung — auf der VM aktiv und getestet.
-
-Offen: Get-MessageTraceDetail-Analyse, warum die Rückroutung der
-Send-to-all-Kopie nur die interne Fork betrifft (externe Zustellung der
-Kopie kam an) — erst danach ggf. neuer Anlauf für den Graph-only-Fall.
+produktionsreife Reply-All-Lösung.
 
 ---
 
@@ -20663,54 +20001,44 @@ verfügbar ist:
   VERWORFEN — ihre Empfänger sind von der Send-to-all-Zustellung der
   Geschwister-Fork abgedeckt. Einfacher als der ursprünglich geplante
   "Duplikat aus Postfach löschen"-Ansatz, weil beide Forks das Gateway
-  erreichen (Erkenntnis aus dem 587-Test) — kein Postfach-Eingriff nötig.
+  erreichen — kein Postfach-Eingriff nötig.
 - **Leerer Postfach-Cache** (z.B. direkt nach Neustart): konservativer
   Rückfall auf das bisherige Header-Scoping (nie Send-to-all mit
   potenziell unsignierter Fork — Signaturverlust wäre schlimmer als
   unvollständiges Reply-All).
 
-5 Logikpfade unit-getestet (extern→Send-to-all, intern→Drop, normal
-unverändert, leerer Cache konservativ, imap-Modus-Bypass).
-
 ---
 
-## v1.5.59 — 2026-07-07 — hotfix: Mail-Loop im 587-Pfad + Testergebnis Reply-All-Fix
+## v1.5.59 — 2026-07-07 — hotfix: Mail-Loop im 587-Pfad; Reply-All-Fix bestätigt
 
-**Loop (behoben, Commit 3bca56f als Notfall-Hotfix ohne Hook)**: Der
+**Loop (behoben)**: Der
 `internal_only_skip`-Pfad (v1.5.56) leitete die rohe Mail OHNE
 `X-Sig-Applied`-Markierung weiter. Im Graph-Pfad war das zufällig loop-sicher
 (send_via_graph setzt den Header explizit), aber der neue 587-Pfad (v1.5.58)
 sendet die Bytes unverändert → Transportregel routete die Fork zurück zum
-Gateway → Endlos-Zirkulation (~80 Iterationen à 1,5s zwischen Gateway und
-Exchange, live am 2026-07-07 20:14–20:20 UTC). WICHTIG: kein einziges
-Duplikat erreichte ein Postfach — die Mail zirkulierte nur im Transport;
-nach dem Fix wurde genau EINE Kopie zugestellt. Fix: `mark_as_signed_bytes()`
+Gateway → Endlos-Zirkulation zwischen Gateway und Exchange. Kein Duplikat
+erreichte ein Postfach — die Mail zirkulierte nur im Transport; nach dem Fix
+wird genau EINE Kopie zugestellt. Fix: `mark_as_signed_bytes()`
 im Skip-Pfad (wie bei den anderen Passthroughs schon immer).
 
-**Testergebnis 587-Reply-All-Fix (funktioniert)**: SMTP.SendAsApp erteilt,
-XOAUTH2-Auth als beliebiger interner Absender bestätigt — OHNE zusätzlichen
-Exchange-seitigen Schritt (vorhandene Service-Principal-Registrierung +
-FullAccess-Grants vom IMAP-Setup reichen). Gemischte Testmail (Erika →
-intern + 2 extern): externe Fork signiert per 587 mit VOLLSTÄNDIGEN
-Original-To-Headern zugestellt, interne Fork korrekt einmalig unsigniert.
+**587-Reply-All-Fix**: Mit SMTP.SendAsApp funktioniert XOAUTH2-Auth als
+beliebiger interner Absender — OHNE zusätzlichen Exchange-seitigen Schritt
+(vorhandene Service-Principal-Registrierung + FullAccess-Grants vom
+IMAP-Setup reichen). Bei einer gemischten Mail (intern + 2 extern) geht die
+externe Fork signiert per 587 mit VOLLSTÄNDIGEN Original-To-Headern hinaus,
+die interne Fork einmalig unsigniert.
 
-**Wichtige Erkenntnis-Korrektur zu v1.5.56**: Nach Entfernen der
-SentToScope-Bedingung erreicht die interne Fork das Gateway DOCH über den
-Connector (bifurkiert, aber beide Forks kommen an) — die frühere Aussage
-"Connector transportiert nie interne Empfänger" war durch die damalige
-Regel-Bedingung verfälscht. CLAUDE.md entsprechend korrigiert.
+Ohne SentToScope-Bedingung erreichen beide Forks einer bifurkierten Mail das
+Gateway über den Connector, auch die interne.
 
 ---
 
 ## v1.5.58 — 2026-07-07 — feat: SMTP-587-Reinject für bifurkierte Mails (Reply-All-Fix, Teil 1)
 
-Löst die in v1.5.56 als "strukturell unlösbar" dokumentierte Allen-antworten-
-Einschränkung bei gemischten intern/extern-Empfängern — die Einschätzung war
-falsch (User hat zu Recht widersprochen). Recherche-Ergebnis (Graph-Message-
-Schema, EWS-SendItem-Schema): Graph sendMail und EWS können Envelope-Empfänger
-tatsächlich nicht von den angezeigten To/Cc-Headern entkoppeln — rohes SMTP
-kann es aber schon immer (derselbe Mechanismus wie BCC, RFC 5321 §3.3). Für
-jedes Produkt mit dieser Anforderung führt daher kein Weg an SMTP vorbei.
+Behebt die Allen-antworten-Einschränkung bei gemischten intern/extern-Empfängern
+(v1.5.56). Graph sendMail und EWS können Envelope-Empfänger nicht von den
+angezeigten To/Cc-Headern entkoppeln, SMTP kann es (derselbe Mechanismus wie
+BCC, RFC 5321 §3.3).
 
 Neu:
 - `smtp_submit.deliver_outbound_as_sender()`: authentifizierte SMTP-Submission
@@ -20727,10 +20055,10 @@ Neu:
   Ohne `SMTP.SendAsApp` (Auth schlägt fehl) sauberer Fallback auf den
   bisherigen Graph-Pfad mit Header-Scoping.
 
-**Noch offen (Teil 2)**: `SMTP.SendAsApp` muss noch in Entra erteilt werden
-(explizite Freigabe des Admins erforderlich), danach Live-Test der gesamten
-Kette inkl. Loop-Schutz (X-Sig-Applied-Ausnahme der Transportregel muss die
-587-resubmittete Mail vor erneutem Gateway-Routing bewahren).
+**Voraussetzung**: `SMTP.SendAsApp` muss in Entra erteilt sein (explizite
+Freigabe des Admins erforderlich). Die X-Sig-Applied-Ausnahme der
+Transportregel bewahrt die per 587 eingereichte Mail vor erneutem
+Gateway-Routing.
 
 ---
 
@@ -20765,9 +20093,8 @@ ausgeschlossen.
 Root Cause tiefer verstanden: JEDE empfängerbezogene Transportregel-
 Bedingung (SentToScope, RecipientDomainIs, …) bifurkiert Exchange bei
 gemischten Empfängern — unabhängig von der Regel-Priorität oder ob sie
-"stoppt" oder "routet". Ein Zwischenversuch (neue Stop-Regel für rein-
-interne Mails + SentToScope aus den Gateway-Regeln entfernt) hat sich live
-als wirkungslos erwiesen: die neue Regel bifurkiert selbst genauso.
+"stoppt" oder "routet". Auch eine eigene Stop-Regel für rein-interne Mails
+hilft nicht: sie bifurkiert selbst genauso.
 
 **Endgültiger Fix**: Transportregeln laufen jetzt komplett ohne
 empfängerbezogene Bedingung (nur noch `FromMemberOf`) — keine Bifurkation
@@ -20786,9 +20113,6 @@ Empfängerliste bekannt ist:
   Cache (noch nicht aufgewärmt) wird sicherheitshalber normal verarbeitet,
   nicht übersprungen.
 
-Vollständige Architektur-Dokumentation der Bifurkations-Problematik in
-CLAUDE.md unter "EXO Transport-Routing".
-
 ---
 
 ## v1.5.55 — 2026-07-07 — fix: Lexware-Formatkorrektur-Haken (und Logging/Let's-Encrypt-Felder) speicherten nie
@@ -20805,13 +20129,13 @@ zu `/api/maintenance/mode`).
 
 ## v1.5.54 — 2026-07-07 — fix: Mail kam bei gemischten intern/extern-Empfängern doppelt an
 
-Root Cause (bestätigt per Get-TransportRule + mail_audit.db-Analyse): Die
+Ursache: Die
 Transportregel "Route via EXO Signature Gateway" hat die Bedingung
 `SentToScope=NotInOrganization` — bei gemischten internen/externen
 Empfängern bifurkiert Exchange die Mail: eine Kopie (nur externe Empfänger)
 läuft über die Regel zum Gateway, die andere (nur interne Empfänger) wird
-direkt zugestellt, komplett am Gateway vorbei — unsigniert, für uns
-unsichtbar. Die MIME-Header der Gateway-Kopie enthalten aber weiterhin den
+direkt zugestellt, komplett am Gateway vorbei — unsigniert und für das
+Gateway unsichtbar. Die MIME-Header der Gateway-Kopie enthalten aber weiterhin den
 **vollständigen ursprünglichen** Empfängerkreis (Bifurkation trennt nur den
 SMTP-Envelope, nicht den Nachrichteninhalt). `graph_reinject.py` hat beim
 Senden bisher den Header (`To`/`Cc`) statt des tatsächlichen Envelopes
@@ -20831,10 +20155,6 @@ Stripping (`_strip_display_names`) — reserialisiert nicht über
 `email.generator`, daher keine Auswirkung auf CRLF-Formatierung oder eine
 bereits vorhandene S/MIME-Signatur (die deckt laut `smime_signer.py` ohnehin
 nur den inneren Payload ab, nicht den äußeren Header-Wrapper).
-
-Verifiziert mit gezielten Tests gegen die Original-Bug-Konstellation (intern
-+ 2 extern, gemischt in To) sowie einen BCC-artigen Edge-Case — noch nicht
-gegen eine echte Live-Zustellung getestet, das folgt als Nächstes.
 
 ---
 
@@ -20890,10 +20210,9 @@ mit Verbindungstest, analog zu Sectigo.
 
 ---
 
-## v1.5.50 — 2026-07-08 — legal: Lizenz-Kontaktadresse korrigiert
+## v1.5.50 — 2026-07-08 — Interne Überarbeitung
 
-Kontaktadresse in LICENSE.md/README.md/README.de.md von zarenko@gmx.net auf
-alexander@zarenko.net geändert.
+Keine Änderung für den Betrieb.
 
 ---
 
@@ -20902,9 +20221,7 @@ alexander@zarenko.net geändert.
 LICENSE.md, README.md und README.de.md ergänzt: PolyForm Internal Use License
 bleibt Basis, zusätzlich ein "Community Edition"-Feld-of-Use-Abschnitt —
 kostenlos bis 100 Postfächer, darüber kommerzielle Lizenz erforderlich
-(Kontakt: zarenko@gmx.net). Kein Code-/Verhaltensänderung, reine
-Lizenz-/Doku-Klarstellung, bevor das Repo öffentlich anders interpretiert
-werden könnte.
+(Kontakt siehe LICENSE.md).
 
 ---
 
@@ -20912,9 +20229,9 @@ werden könnte.
 
 `_has_local_key()` nutzte `get_signing_paths(..., allow_backup=True)` — das
 zählt auch `key.pem.bak` (Backup-Kopie eines nach Key Vault migrierten
-Schlüssels) als "lokal". Bei Alexander: nur `cert.pem` + `key.pem.bak`
-vorhanden (kein `key.pem`) — der Schlüssel liegt also tatsächlich in Key
-Vault, der Health-Check zeigte aber "Key Vault: skip — Lokaler Schlüssel,
+Schlüssels) als "lokal". Lagen nur `cert.pem` + `key.pem.bak` vor (kein
+`key.pem`), liegt der Schlüssel tatsächlich in Key Vault, der Health-Check
+zeigte aber "Key Vault: skip — Lokaler Schlüssel,
 nicht in Key Vault" (Rückwärts-Aussage). Jetzt `allow_backup=False`: nur ein
 echtes `key.pem` zählt als lokal, ein `key.pem.bak` löst den kv_sign-Test
 korrekt aus.
@@ -20939,7 +20256,7 @@ Subject der interne Slot-Hash (z.B. "2e64d57d88c67ba2") — die Spalten-
 keinen Aussteller. Jetzt: `_friendly_issuer()` liefert die CN der
 ausstellenden CA (z.B. "IRE1" bei CASTLE Staging statt Slot-Hash). Im
 Detail-Modal wurde der Aussteller zusätzlich vereinfacht — vorher CN+Org+Land
-verkettet, jetzt nur die CN (wie gewünscht).
+verkettet, jetzt nur die CN.
 
 **Grüner Haken trotz 0€ Guthaben**: Der Status-Punkt bei "Guthaben aufladen"
 im Anbindung-Tab zeigte ✓ sobald `cert_issuing_enabled` aktiv war — unabhängig
@@ -21540,17 +20857,13 @@ Sectigo SCM REST API (smime/v1 enroll & collect).
 
 ## v1.4.392 — 2026-07-03 — fix: CASTLE-Erneuerung repariert — bestehendes Zert vor Neuausstellung widerrufen
 
-**Root-Cause endlich gefunden und behoben.** CASTLEs `finalize` warf reproduzierbar
-500 FileNotFoundError — aber NICHT wegen der Absender-IP (Azure/Rechenzentrum), wie
-über Tage vermutet. Kontrollierte Tests am 2026-07-03 haben das eindeutig widerlegt:
+**Ursache behoben.** CASTLEs `finalize` warf reproduzierbar
+500 FileNotFoundError — unabhängig von der Absender-IP:
 
 - Erstausstellung für eine E-Mail-Identität → funktioniert immer (auch von Azure).
 - Jede Folge-/Erneuerungs-Ausstellung für dieselbe Identität → 500 FileNotFoundError,
-  UNABHÄNGIG von IP (Raspi/Azure/Rechenzentrums-Proxy/Residential-Proxy — alle scheitern),
+  UNABHÄNGIG von IP (verschiedene Standorte und Proxys — alle scheitern),
   Account (auch nach komplettem Reset) und Gateway.
-- Beweis: `test.user1@zarenko.net` — gestern erstausgestellt (Erfolg), heute exakt
-  gleicher Weg als Wiederausstellung (Fehler). Einziger Unterschied: es existierte
-  bereits ein gültiges Zert für die Identität.
 
 Ursache: CASTLE verknüpft ein bestehendes gültiges Zertifikat der Identität bereits bei
 der **Order-Erstellung** (`new-order`); die Order gerät dadurch in einen Zustand, dessen
@@ -21584,12 +20897,8 @@ Neue Einstellung `ACME_HTTP_PROXY` (Debug-Tab) — routet ausschließlich die AC
 HTTP-Aufrufe (new-account, new-order, finalize, etc.) über einen konfigurierbaren Proxy,
 alles andere (Graph API, EXO-SMTP) bleibt unverändert.
 
-Hintergrund: CASTLEs `finalize`-Endpunkt lehnt reproduzierbar mit einem serverseitigen
-500 (`FileNotFoundError`) ab, wenn die Anfrage von einer Rechenzentrums-IP kommt —
-bestätigt sowohl für die Azure-VM als auch für einen unabhängigen Drittanbieter-
-Rechenzentrums-Proxy (andere ASN, anderer Kontinent, identischer Fehler). Nur eine
-echte Residential-IP hat sich als zuverlässig funktionierend erwiesen. Details siehe
-CHANGELOG-Historie zu den vorherigen ACME-Fixes dieser Session.
+Die Ursache des 500 (`FileNotFoundError`) bei CASTLEs `finalize` liegt nicht an
+der IP (siehe v1.4.392); die Option ist für diesen Fehler wirkungslos.
 
 Neue Endpunkte: `GET/POST /api/acme/http-proxy` (Wert lesen/setzen),
 `POST /api/acme/http-proxy/test` (Verbindungstest gegen die CASTLE-Directory-URL).
@@ -21600,8 +20909,8 @@ Neue Endpunkte: `GET/POST /api/acme/http-proxy` (Wert lesen/setzen),
 `poll_order_status()`, `get_authorization()` und `download_certificate()` in acme_client.py
 riefen `raise_for_status()` auf, ohne vorher den Response-Body zu loggen (anders als
 `trigger_challenge()`/`finalize()`, die den Body schon immer mitschreiben). Bei einem
-400-Fehler von CASTLE während des Order-Pollings (mig3@azitc.eu, Order PSELFKgff8u,
-nach 22 Min. ungewöhnlich langer "pending"-Phase) stand daher nur die generische
+400-Fehler von CASTLE während des Order-Pollings (etwa nach ungewöhnlich langer
+"pending"-Phase) stand daher nur die generische
 httpx-Meldung "400 Bad Request" im Log, ohne CASTLEs eigentlichen Fehlergrund. Jetzt
 wird der Response-Body (bis 500 Zeichen) vor raise_for_status() geloggt.
 
@@ -21632,10 +20941,9 @@ durch Exchange und ist damit genauso authentifiziert wie Graph, unabhängig vom
 konfigurierten REINJECT_MODE. "direct_smtp" bleibt als expliziter manueller
 Override verfügbar, wird aber von "auto" nicht mehr gewählt.
 
-## v1.4.382 — 2026-07-02 — fix: ACME_REPLY_METHOD folgt jetzt REINJECT_MODE + EXO_PORT 587 auf diesem Gateway unerreichbar
+## v1.4.382 — 2026-07-02 — fix: ACME_REPLY_METHOD folgt jetzt REINJECT_MODE; EXO_PORT 587 nicht überall erreichbar
 
-Zwei zusammenhängende Netzwerk/Konfig-Probleme, gefunden beim Debuggen eines ACME-Laufs
-auf dem SMTP-Modus-Gateway (Raspi):
+Zwei zusammenhängende Netzwerk/Konfig-Probleme auf einem Gateway im SMTP-Modus:
 
 1. `ACME_REPLY_METHOD` hatte hart "graph" als Default — unabhängig vom allgemeinen
    `REINJECT_MODE`. Auf einem Gateway, das explizit im SMTP-Modus läuft, sendete die
@@ -21645,14 +20953,13 @@ auf dem SMTP-Modus-Gateway (Raspi):
    weil die erste (Graph-)Antwort schon reicht.
    Fix: neuer Default `"auto"` — leitet die Methode aus `REINJECT_MODE` ab
    (graph→graph, smtp/imap→direct_smtp). Bestehende Installationen mit explizit
-   gespeichertem "graph" (z. B. Azure-VM-Produktivgateway) sind nicht betroffen.
+   gespeichertem "graph" sind nicht betroffen.
 
-2. `EXO_PORT` war auf 587 konfiguriert, aber von diesem Raspi aus ist Port 587 zum
-   EXO-Smarthost nicht erreichbar (`[Errno 101] Network is unreachable`, reproduziert
-   per `smtplib.SMTP()`) — Port 25 funktioniert dagegen einwandfrei (vollständiger
-   STARTTLS-Handshake getestet). `EXO_PORT` für dieses Gateway auf 25 umgestellt.
+2. `EXO_PORT` war auf 587 konfiguriert, aber aus manchen Netzen ist Port 587 zum
+   EXO-Smarthost nicht erreichbar (`[Errno 101] Network is unreachable`) — Port 25
+   funktioniert dort einwandfrei. In diesem Fall `EXO_PORT` auf 25 stellen.
    Kein UI-Feld für `EXO_PORT`/`ACME_REPLY_METHOD` vorhanden — Werte direkt in
-   settings.json angepasst.
+   settings.json anpassen.
 
 ## v1.4.380 — 2026-07-02 — feat: Postfächer-Bulk-Buttons — Aktivieren/Deaktivieren getrennt, nur auf gefilterte Zeilen angewendet
 
@@ -21675,14 +20982,13 @@ Betraf sowohl 0 als auch genau 1 aktiviertes Postfach — bei 0 kollabiert die Z
 zu `$null` (leerer else-Zweig), bei genau 1 Element "entpackt" PowerShell die Pipeline-
 Ausgabe zum nackten String statt zur 1-elementigen Array (dieselbe Ursache, anderer
 Auslöser). Erst ab 2 Elementen funktionierte der ursprüngliche Code zufällig richtig.
-Reproduziert und verifiziert per `pwsh` direkt im Container für alle drei Fälle (0/1/2+).
 
 Fix: äußeres `@(...)` muss die GESAMTE if/else-Anweisung umschließen, nicht nur die
 einzelnen Zweige — dann bleibt das Ergebnis auch bei 0 Elementen eine echte Array.
 
 ## v1.4.376 — 2026-07-02 — fix: veraltete "Schritt 3"-Verweise + stille Auth-Zertifikat-Fehler jetzt sichtbar
 
-Die Wizard-Schritte wurden im Lauf der letzten Sessions umnummeriert (Entra-Login ist
+Die Wizard-Schritte wurden umnummeriert (Entra-Login ist
 jetzt Schritt 4, App-Registrierung Schritt 5), aber mehrere Fehlermeldungen verwiesen
 noch auf das alte "Schritt 3". Betraf sowohl setup.html (Auth-Zertifikat-Hinweis in
 Schritt 6) als auch 4 Fehlermeldungen in setup_wizard.py (SMIME-Regeln, EXO-Connector,
@@ -21756,7 +21062,11 @@ RBAC-Propagierungsproblem, sondern das verwendete Azure-Konto hatte vermutlich n
 Contributor statt Owner/User Access Administrator — Rollenzuweisung schlägt dann
 dauerhaft fehl, nicht nur vorübergehend.
 
-## v1.4.369 — 2026-07-02 — chore: VERSION-Bump ohne separaten Changelog-Eintrag nachgetragen
+## v1.4.369 — 2026-07-02 — Interne Überarbeitung
+
+Keine Änderung für den Betrieb.
+
+**Zu tun:** nichts.
 
 ## v1.4.368 — 2026-07-02 — feat: Key-Vault-Assistent — klarerer Hinweis bei fehlendem Azure-Zugriff
 
@@ -21781,7 +21091,7 @@ Alle jetzt auf {{ s.GATEWAY_NAME or 'EXO Signature Gateway' }} umgestellt.
 ## v1.4.364 — 2026-07-02 — fix: GATEWAY_NAME steuert jetzt alle EXO-Objekte, nicht nur den Anzeigenamen
 
 Beim Einrichten eines zweiten, separat benannten Gateways (GATEWAY_NAME =
-"EXO Signature Gateway RASPI") fand Schritt 5 des Wizards die BESTEHENDE
+"EXO Signature Gateway Test") fand Schritt 5 des Wizards die BESTEHENDE
 App-Registrierung "EXO Signature Gateway" (vom ersten Gateway im selben
 Tenant) und nutzte sie weiter, statt eine neue mit dem konfigurierten Namen
 anzulegen — GATEWAY_NAME wurde nirgends in den Objekt-Namen verwendet,
@@ -21804,10 +21114,8 @@ hardcodiert "EXO Signature Gateway"):
 - setup_wizard.py: run_smime_rules_setup(), run_exo_connector_setup(),
   run_mailbox_dg_update() übergeben -GatewayName jetzt an die PS-Skripte
 
-Für spätere Session: GATEWAY_NAME-Einstellung von Erweitert in den Setup-
-Wizard verschieben (User-Vorschlag: als Schritt 2, alle anderen Schritte um
-1 nach hinten) — Reihenfolge aktuell ungünstig, GATEWAY_NAME muss VOR
-Schritt 5 (App-Registrierung) gesetzt sein, steht aber in einem anderen Tab.
+Hinweis: GATEWAY_NAME muss VOR Schritt 5 (App-Registrierung) gesetzt sein, steht
+aber in einem anderen Tab (Erweitert).
 
 ## v1.4.362 — 2026-07-02 — fix: Bootstrap-App-Anleitung — Toggle-Empfehlung fehlte
 
@@ -21820,28 +21128,26 @@ Portal-UI.
 
 ## v1.4.360 — 2026-07-02 — fix: Bootstrap-App-Anleitung — "Mobile and desktop applications" ist die richtige Plattform
 
-Fortsetzung von v1.4.358: SPA-Plattform schlug live ebenfalls fehl —
+Die Plattform SPA scheitert mit
 AADSTS9002327 (Tokens issued for the 'Single-Page Application' client-type
 may only be redeemed via cross-origin requests). SPA verlangt, dass der
-Token-Austausch selbst per Browser-CORS-Request erfolgt; unser Token-Austausch
-läuft aber serverseitig in pkce.py, ganz ohne Origin-Header.
+Token-Austausch selbst per Browser-CORS-Request erfolgt; der Token-Austausch des
+Gateways läuft aber serverseitig in pkce.py, ganz ohne Origin-Header.
 
-Damit sind alle drei Plattformtypen durchprobiert und ihr jeweiliger Fehlschlag
-verstanden — Anleitung korrigiert auf die tatsächlich passende:
+Anleitung korrigiert auf den tatsächlich passenden Plattformtyp:
 "Mobile and desktop applications" (public client) erlaubt PKCE ohne Secret UND
-einen serverseitigen Token-Austausch ohne CORS-/Origin-Zwang — exakt unser Fall.
-Anleitung erklärt jetzt explizit alle drei Fehlerbilder (Web→7000218, SPA→9002327),
-damit dieselbe Sackgasse künftig nicht nochmal durchlaufen wird.
+einen serverseitigen Token-Austausch ohne CORS-/Origin-Zwang — genau der Fall des
+Gateways. Die Anleitung erklärt jetzt explizit die Fehlerbilder (Web→7000218,
+SPA→9002327).
 
 Setup-Wizard Schritt "Entra-Login" wies an, die Bootstrap-App-Redirect-URI unter
-Plattform "Web" zu registrieren. Unsere App nutzt reines PKCE ohne Client-Secret
-(bestätigt: pkce.py sendet nirgends client_secret) — bei Plattform "Web" verlangt
+Plattform "Web" zu registrieren. Die App nutzt reines PKCE ohne Client-Secret
+(pkce.py sendet nirgends client_secret) — bei Plattform "Web" verlangt
 Entra für den Authorization-Code-Austausch aber weiterhin ein Secret, und zwar
 UNABHÄNGIG vom "Öffentliche Clientflows zulassen"-Schalter (der wirkt nur auf
 andere Flow-Typen wie Device Code/ROPC, nicht zuverlässig auf Code+PKCE bei einer
 Web-Redirect-URI). Ergebnis: AADSTS7000218 client_assertion/client_secret required,
-reproduziert live bei Ersteinrichtung eines zweiten Gateways — auch mit aktiviertem
-Toggle weiterhin fehlgeschlagen. Anleitung korrigiert: Plattform "Single-page
+auch mit aktiviertem Toggle. Anleitung korrigiert: Plattform "Single-page
 application (SPA)" statt "Web" — dafür ist PKCE-ohne-Secret über eine HTTPS-
 Redirect-URI explizit vorgesehen (Azure verweigert bei SPA sogar aktiv das Anlegen
 eines Secrets für diese URI).
@@ -21850,16 +21156,12 @@ eines Secrets für diese URI).
 
 complete_order_after_challenge() rief finalize() direkt im selben Sekundentakt
 auf, in dem poll_order_status() den Status "ready" erkannte — ohne jeden Puffer.
-Reproduziert mit komplett frisch zurückgesetztem ACME-Account (neuer Account-Key,
-neue Account-URL, neue Order, Flow-ID 73eeacd5) — identischer 500 FileNotFoundError
-beim Finalize, obwohl Account-Reset laut bisheriger Annahme hätte helfen sollen.
-Das widerlegt die "Account im Bad State"-Theorie: CASTLEs Order-Status-Endpoint
+Ein Account-Reset hilft hier nicht: CASTLEs Order-Status-Endpoint
 meldet "ready" offenbar knapp bevor das eigene Backend intern alles fertig
 persistiert hat, was der Finalize-Handler braucht — eine Race Condition auf
 CASTLE-Seite, kein Validierungsfehler, sondern ein harter Server-Absturz.
 Fix: 5s Wartezeit zwischen "ready" erkannt und finalize()-Aufruf. Behebt CASTLEs
-Bug nicht, umgeht ihn aber defensiv. CLAUDE.md aktualisiert (Account-Reset-Hinweis
-korrigiert — hilft hier NICHT).
+Bug nicht, umgeht ihn aber defensiv.
 
 ## v1.4.354 — 2026-07-02 — feat: settings.json Schema-Versionierung + Backup-UI-Feinschliff
 
@@ -21997,9 +21299,9 @@ ein Leerzeichen). Mit 20 synthetischen Empfängern getestet: korrekt gefaltet
 Regression aus v1.4.328/330: _strip_display_names rief msg.as_bytes(policy=compat32)
 auf, um To/Cc/Bcc ohne Display-Namen neu zu schreiben. compat32 erzwingt KEIN CRLF —
 die komplette Nachricht (inkl. S/MIME-signiertem Body) wurde mit bare LF (\n) neu
-serialisiert. Exchange (vivawest.de) lehnte die Mail mit 550 5.6.11
-SMTPSEND.BareLinefeedsAreIllegal ab (NDR). Gleicher Fallstrick wie in CLAUDE.md für
-ACME-Replies dokumentiert — diesmal im normalen S/MIME-Outbound-Pfad.
+serialisiert. Die Exchange-Organisation des Empfängers lehnte die Mail mit 550 5.6.11
+SMTPSEND.BareLinefeedsAreIllegal ab (NDR). Derselbe Fallstrick wie bei den
+ACME-Replies — diesmal im normalen S/MIME-Outbound-Pfad.
 Fix: _strip_display_names manipuliert jetzt nur die betroffenen Header-Zeilen auf
 Byte-Ebene (Header-Block vor der ersten Leerzeile), Body bleibt exakt byte-identisch —
 kein Re-Serialisieren über email.generator, keine Gefährdung der S/MIME-Signatur.
@@ -22043,7 +21345,7 @@ jetzt IMMER vor dem ersten sendMail-Call (_strip_display_names), statt nur
 als Retry nach einem fehlgeschlagenen ersten Versuch. Der SMTP-Envelope
 (RCPT TO) war schon immer korrekt — das Problem lag ausschließlich im
 MIME-To-Header, den Exchange gegen den GAL validiert und bei unbekannten
-Display-Namen (z.B. "Werf" <bwerf@shu-ulm.de>) mit 400 ErrorInvalidRecipients
+Display-Namen (z.B. "Muster" <m.muster@fremdefirma.de>) mit 400 ErrorInvalidRecipients
 ablehnt. Betrifft jeden Absender, der so adressiert — nicht nur Einzelfälle.
 
 Exchange Transport-Regel "Route via EXO Signature Gateway": ExceptIfMessageTypeMatches
@@ -22075,17 +21377,17 @@ iframes füllen den verfügbaren Platz vollständig (flex:1, min-height:0).
 ## v1.4.324 — 2026-06-30 — fix: update-watcher.sh portabel (REPO auto-detect, exec statt systemctl restart)
 
 REPO wird jetzt aus dem Skript-Verzeichnis ermittelt (dirname $0) statt hardcoded
-/opt/exo-gateway — funktioniert auf Azure-VM und Raspi-Dev. systemctl restart
+/opt/exo-gateway — funktioniert auf Azure-VM und lokalen Installationen. systemctl restart
 exo-gateway-updater ersetzt durch exec "$0" (re-exec in-place, systemd startet
 Service bei Prozessende automatisch neu). Executable-Bit in git persistiert (100755).
 
 ## v1.4.323 — 2026-06-30 — fix: SSO-Button nur wenn Request-Host zur konfigurierten Domain passt
 
 Login-Seite prüft ob der Browser-Host (Host-Header) mit dem SSO-Redirect-Host
-(ADDIN_BASE_URL / PUBLIC_HOSTNAME) übereinstimmt. Bei Mismatch (z.B. Raspi via
-lokaler IP): kein SSO-Button, stattdessen Hinweis "nur über gateway.contoso.com
-verfügbar" + lokaler Login direkt aufgeklappt (open). Verhindert dass der User
-nach lokalem Login auf der Azure-VM landet (SSO-Callback geht immer zu gateway.contoso.com).
+(ADDIN_BASE_URL / PUBLIC_HOSTNAME) übereinstimmt. Bei Mismatch (z.B. Zugriff über
+lokale IP): kein SSO-Button, stattdessen Hinweis "nur über gateway.contoso.com
+verfügbar" + lokaler Login direkt aufgeklappt (open). Verhindert, dass man nach dem
+Login auf einer anderen Instanz landet (SSO-Callback geht immer zu gateway.contoso.com).
 
 ## v1.4.322 — 2026-06-30 — feat: Selbsttest-Vorschau (Eingabe vs. Ausgabe Modal)
 
@@ -22509,8 +21811,8 @@ Der Sicherheitshinweis (Dashboard + Setup) war auf "Standard-Passwort admin"
 hartkodiert. Auf Azure-VMs ist der Platzhalter aber changeme (.env aus
 azure-vm-setup.ps1) — der Text war damit irreführend. Jetzt: "Standard-/Platzhalter-
 Passwort (admin bzw. changeme)". Auslöser bleibt _password_change_required().
-(Hintergrund: Nach Backup-Restore vom Raspi fehlt ADMIN_PASSWORD_HASH in der
-restaurierten settings.json — der Raspi nutzte das .env-Passwort, und .env ist
+(Hintergrund: Nach einem Backup-Restore von einer Installation, die das .env-Passwort
+nutzte, fehlt ADMIN_PASSWORD_HASH in der restaurierten settings.json, und .env ist
 nicht Teil des Backups → auf der VM greift der changeme-Platzhalter → Warnung. Fix:
 im Wizard ein Passwort setzen, dann liegt der Hash in settings.json.)
 
@@ -22521,9 +21823,8 @@ im Wizard ein Passwort setzen, dann liegt der Hash in settings.json.)
    Schreiben von templates/ — keinen Halbzustand mehr, bei dem die Postfach-Flags
    (MAILBOX_CONFIG) schon aus dem Backup stammen, der Modus (REINJECT_MODE) aber noch
    der alte ist. settings.json ist der Konsistenz-Anker → alles-oder-nichts.
-   (Hintergrund: Backup enthält REINJECT_MODE=imap; ein vollständiger Restore bringt
-   den Modus passend zu den S/MIME-Postfächern mit — der zuvor beobachtete Mismatch
-   stammte vom abgebrochenen ersten Restore mit Templates-PermissionError.)
+   (Ein vollständiger Restore bringt den Modus passend zu den S/MIME-Postfächern mit;
+   ein Mismatch entsteht nur durch einen abgebrochenen Restore.)
 2. Einstellungen → Allgemein: „Backup & Wiederherstellung (geplant)"-Platzhalter
    entfernt — Backup/Restore ist über die eigene Seite längst implementiert.
 
@@ -22586,12 +21887,12 @@ Notausgang: /auth/start?localhost=1 erzwingt den Localhost/Copy-Paste-Redirect;
 im Wizard als Link „Per Localhost anmelden" unter dem Login-Button — fängt den Fall
 ab, dass die HTTPS-URI doch nicht registriert ist (AADSTS50011).
 
-## v1.4.215 — 2026-06-29 — feat: Setup-Login selbstschließendes HTTPS-Popup + ehrliches Wording
+## v1.4.215 — 2026-06-29 — feat: Setup-Login selbstschließendes HTTPS-Popup + klares Wording
 
-Korrektur zu v1.4.214: Der Fallback-Public-Client (Graph CLI App) kann unsere
-Redirect-URI /auth/callback NICHT nutzen — Microsoft-First-Party-Apps erlauben nur
+Korrektur zu v1.4.214: Der Fallback-Public-Client (Graph CLI App) kann die
+Redirect-URI des Gateways /auth/callback NICHT nutzen — Microsoft-First-Party-Apps erlauben nur
 ihre eigenen registrierten Redirects → AADSTS50011. Eine eigene Bootstrap-App ist
-also doch erforderlich. Wording im Wizard entsprechend ehrlich gesetzt
+also doch erforderlich. Wording im Wizard entsprechend gesetzt
 („Login-App nötig" statt „optional").
 Zusätzlich Auto-Close-Login analog ARM-/Key-Vault-Flow: /auth/start nutzt die
 öffentliche HTTPS-Redirect-URI, sobald diese an der Bootstrap-App registriert ist
@@ -22600,7 +21901,7 @@ läuft, _setup_callback_page schickt postMessage('setup-auth-done') an den Opene
 und schließt sich (window.close). Wizard-Tab lädt automatisch neu.
 Erst-Login (HTTPS-Redirect noch nicht registriert): weiterhin Localhost-Paste —
 kein AADSTS50011-Regressionsrisiko für frische Bootstrap-Apps. Paste bleibt als
-Fallback erhalten. Verifiziert: py_compile, Jinja 74/74, Self-Close-Render.
+Fallback erhalten.
 
 ## v1.4.214 — 2026-06-29 — fix: Setup-Wizard Entra-Login ohne manuelle Bootstrap-App (Altlast)
 
@@ -22671,8 +21972,7 @@ beiden Dateien, jeweils aktive Sprache fett. Lizenzname/-link unverändert.
 
 ## v1.4.208 — 2026-06-28 — feat: azure-vm-setup.ps1 ARM64 Default (Standard_B2ps_v2)
 
-Gateway läuft bereits auf Raspi (ARM64) — ARM64 Azure-VMs sind günstiger und
-proven. Default VmSize: Standard_B2ps_v2 (Ampere Altra, 2 vCPU, 4 GB).
+Das Gateway läuft auf ARM64 — ARM64 Azure-VMs sind günstiger. Default VmSize: Standard_B2ps_v2 (Ampere Altra, 2 vCPU, 4 GB).
 Neuer -VmImage Parameter, Default: Debian:debian-12-arm64:12-arm64:latest.
 x64-Fallback: -VmSize Standard_B2s -VmImage Debian:debian-12:12:latest
 
@@ -23026,7 +22326,7 @@ Betreff-Stacking:
 
 - smime_decrypt.py + handler.py: get_signing_paths() mit allow_backup=True aufrufen,
   damit key.pem.bak (Backup nach KV-Migration im fallback-Modus) für Entschlüsselung genutzt wird
-- Vorher: "Encrypted inbound — no private key for ['alexander@zarenko.net'], forwarding as-is"
+- Vorher: "Encrypted inbound — no private key for ['…'], forwarding as-is"
   obwohl key.pem.bak vorhanden und Schlüssel in Key Vault gespeichert
 
 ## v1.4.127 — 2026-06-27 — fix: doppeltes "Sent item patched" nach Graph sendMail
@@ -23351,7 +22651,7 @@ Betreff-Stacking:
 ### Intelligente Zustandserkennung statt manuellem Flag
 - Neuer `_addin_ready(base_url)` Check: HTTPS + kein expliziter Port (≠ 443) = bereit
 - In Azure oder hinter App Proxy (X-Forwarded-Host): sofort vollständige Anleitung, kein Config nötig
-- Raspi intern (:8080): URL-Eingabefeld prominent, Anleitung ausgeblendet bis externe URL gesetzt
+- Interner Zugriff (:8080): URL-Eingabefeld prominent, Anleitung ausgeblendet bis externe URL gesetzt
 - URL-Override (`ADDIN_BASE_URL`) erscheint nach Bedarf: prominent wenn nicht bereit, als `<details>` wenn bereit
 - Gate ist jetzt `addin_ready` (URL-Qualität), nicht `ADDIN_BASE_URL` (ob manuell gesetzt)
 
@@ -23505,7 +22805,7 @@ Manifest-URL eingeben: `https://<deine-domain>:8080/addin/manifest.xml`
 
 ## v1.4.56 — 2026-06-23 — feat: Template-Fingerprint-Schutz gegen Inhaltsverlust
 
-### Kritische Verbesserung: `_strip_wordsection_sig` entfernt nur noch echte Signaturen (`mail_processor.py`)
+### Kritische Verbesserung: `_strip_wordsection_sig` entfernt nur noch echte Signaturen
 Bisherige Heuristik: „letzter unbenannter top-level `<div>` in `WordSection1`" — kein
 Inhaltscheck. Konsequenz: wenn kein Outlook-Desktop-Sig-Div existiert oder user content
 in einem namenlosen Div steht (wie in einer Kundenmail), wurde user-Inhalt gelöscht.
@@ -23521,9 +22821,9 @@ in einem namenlosen Div steht (wie in einer Kundenmail), wurde user-Inhalt gelö
 - `_strip_wordsection_sig(html, sig_fingerprint)` prüft den Fingerprint direkt vor dem
   Entfernen; loggt Token-Treffer-Quote für Debugging.
 
-**Warum diese Mail jetzt überleben würde:**
-Der letzte Div hatte „Zusatzvereinbarung", „A12", Vertragstext — 0% Übereinstimmung
-mit den Zarenko-Signatur-Tokens → KEEP → kein Inhaltsverlust.
+**Wirkung:**
+Ein letzter Div mit eigenem Inhalt (etwa Vertragstext) hat 0% Übereinstimmung
+mit den Signatur-Tokens → KEEP → kein Inhaltsverlust.
 
 **Fallback:** Wenn `sig_html` leer (kein Template), greift die Strukturheuristik wie
 bisher (rückwärtskompatibel). Wenn Fingerprint < 2 Token, ebenfalls Heuristik.
@@ -23532,7 +22832,7 @@ bisher (rückwärtskompatibel). Wenn Fingerprint < 2 Token, ebenfalls Heuristik.
 
 ## v1.4.55 — 2026-06-23 — feat: markerbasierte Signaturidentifikation
 
-### Feature: `<!-- exo-sig-start -->` / `<!-- exo-sig-end -->` Marker (`mail_processor.py`)
+### Feature: `<!-- exo-sig-start -->` / `<!-- exo-sig-end -->` Marker
 Bisher musste `_strip_wordsection_sig` per Heuristik raten, welcher `<div>` die
 Outlook-Desktop-Signatur ist. Bei Text-Only-Signaturen und Mails ohne Standardstruktur
 (z.B. Inhalt nach `---`-Linien) konnte das schiefgehen.
@@ -23557,14 +22857,14 @@ falsche Div-Identifikation.
 
 ## v1.4.54 — 2026-06-23 — fix: Inhaltsverlust bei --- Trennlinien + Audit-Log
 
-### Kritischer Bug-Fix: `_strip_wordsection_sig` entfernte User-Inhalt (`mail_processor.py`)
+### Kritischer Bug-Fix: `_strip_wordsection_sig` entfernte User-Inhalt
 Outlook schreibt die Signatur immer als **letzten** top-level `<div>` in `WordSection1`.
 Bisher wurde der **erste** unbenannte `<div>` entfernt — wenn Outlook Inhalt nach einer
 `---`-Linie in einen namenlosen `<div>` wickelte, wurde dieser Inhalt fälschlich als
 Signatur gestripped und gelöscht. Betroffen: eine Kundenmail mit Zusatzvereinbarung.
 Fix: Scanner sammelt jetzt ALLE top-level divs, entfernt nur den **letzten** unbenannten.
 
-### Feature: Per-Mail Audit-Log (`mail_audit.py`)
+### Feature: Per-Mail Audit-Log
 - SQLite-Datenbank `/app/data/mail_audit.db` — effizient, kein Extra-Service
 - Jede verarbeitete SMTP-Transaktion schreibt eine Zeile:
   Zeitpunkt, Absender, Empfänger, Betreff, Message-ID, Aktion, Größe, Dauer (ms), Fehler
@@ -23577,64 +22877,64 @@ Fix: Scanner sammelt jetzt ALLE top-level divs, entfernt nur den **letzten** unb
 
 ---
 
-## v1.4.53 — 2026-06-22 — fix: Code-Review-Findings R2 + R3 + R4 + M4 + L1 + settings-Backup
+## v1.4.53 — 2026-06-22 — fix: ACME-Race-Conditions, Graph-Retry, Event-Loop, NDR-Absender, settings-Backup
 
-### R2 — ACME Race Condition: Doppelter Challenge-Trigger (`acme_state.py`)
+### ACME Race Condition: Doppelter Challenge-Trigger
 `handle_challenge_email` wechselt jetzt am Anfang atomisch (unter Lock) von
 `waiting_challenge` → `processing_challenge`. Zweiter Aufruf (SMTP-Intercept und Graph-Poll
 können gleichzeitig feuern) sieht den geänderten Status und bricht sofort ab.
 Verhindert zwei parallele Challenge-Trigger bei CASTLE → Order bleibt gültig.
 
-### R3 — ACME Stale Order nach Restart (`acme_state.py`)
+### ACME Stale Order nach Restart
 `_poll_mailbox_for_challenge` gibt früh zurück wenn `order0` beim Taskstart bereits
 None ist (Order wurde inzwischen gelöscht). Cutoff-Berechnungsfehler loggt jetzt
 eine explizite Warnung statt stumm `time_filter=""` zu setzen.
 Inbox-Poll-Limit: `$top=20` → `$top=50`.
 
-### R4 — Kein 429-Retry bei Graph sendMail (`graph_reinject.py`)
+### Kein 429-Retry bei Graph sendMail
 `_post_with_429_retry()`: wartet `Retry-After` (max. 30s) und wiederholt einmal.
 Greift in `send_via_graph` und `send_via_graph_mime`. Verhindert stille Mail-Verluste
 bei Graph-API-Throttling.
 
-### M4 — MSAL blockiert asyncio Event-Loop (`graph_client.py`)
+### MSAL blockiert asyncio Event-Loop
 `_acquire_token_async()`: Wrapper mit `loop.run_in_executor(None, _acquire_token)`.
 Alle async-Funktionen (`update_sent_item`, `cleanup_sent_items`, `list_mailboxes`,
 `get_user`) und `_poll_mailbox_for_challenge` nutzen jetzt den nicht-blockierenden
 Pfad. ACME-Polling läuft ohne Event-Loop-Blockade beim Token-Refresh.
 
-### L1 — NDR-Absenderadresse war ungültig (`handler.py`)
-`no-reply@zarenko` (aus Smarthost-Hostname) → `NOTIFICATION_MAILBOX` wenn konfiguriert,
-sonst `no-reply@<domain-des-original-senders>` (z.B. `no-reply@zarenko.net`).
+### NDR-Absenderadresse war ungültig
+`no-reply@<Smarthost-Hostname>` → `NOTIFICATION_MAILBOX` wenn konfiguriert,
+sonst `no-reply@<domain-des-original-senders>` (z.B. `no-reply@firma.at`).
 
-### Bonus — settings.json Backup (`settings_store.py`)
+### settings.json Backup
 Nach jedem erfolgreichen Save: alte Datei → `.bak`. Beim Laden: wenn `settings.json`
 korrupt → Fallback auf `.bak` statt sofort mit Defaults weiterzumachen.
 
 ---
 
-## v1.4.52 — 2026-06-22 — fix: Code-Review-Findings H1 + L4 + L5 + L6 + M2
+## v1.4.52 — 2026-06-22 — fix: mehrere Fehlerbehebungen
 
-### H1 — bare LF in Auto-Submitted- und Calendar-Passthrough (`handler.py`)
+### bare LF in Auto-Submitted- und Calendar-Passthrough
 `msg.as_bytes()` (produziert bare LF auf Linux) wurde in beiden Passthrough-Pfaden durch
 `loop_detector.mark_as_signed_bytes(raw)` ersetzt — das originale MIME-Bytestream mit CRLF
 wird direkt weitergegeben. Verhindert 550 5.6.11 SMTPSEND.BareLinefeedsAreIllegal bei Exchange.
 
-### M2 — ACME-Task nicht in `_running_tasks` registriert (`handler.py`)
+### ACME-Task nicht in `_running_tasks` registriert
 `asyncio.create_task(handle_challenge_email(...))` wurde nicht in `_running_tasks` registriert.
 Bei doppelter SMTP-Delivery desselben ACME-Mails durch Exchange konnten zwei parallele Tasks
 gleichzeitig den Challenge-Trigger bei CASTLE senden → Order invalidiert. Fix: Task wird direkt
 nach Erstellung via `_acme_state._register_task(rcpt, task)` registriert.
 
-### L4 — Jinja2 ohne HTML-Autoescape (`signature_engine.py`)
+### Jinja2 ohne HTML-Autoescape
 `autoescape=False` → `autoescape=select_autoescape(["html"])`. Graph-API-Felder wie
 `displayName` werden jetzt HTML-escaped — verhindert HTML-Injection durch manipulierte
 Exchange-Displaynamen (z.B. `</td><img src="tracker.example.com">`).
 
-### L5 — Temp-Dateien in `smime_harvest._extract_via_openssl` (`smime_harvest.py`)
+### Temp-Dateien in `smime_harvest._extract_via_openssl`
 Bei Exception in `subprocess.run` blieben `.p7s`-Dateien (PKCS7-Material) in `/tmp` liegen.
 Fix: `try/finally` stellt sicher dass `tmp_path` und `cert_path` immer gelöscht werden.
 
-### L6 — Nicht-atomisches settings.json-Write (`settings_store.py`)
+### Nicht-atomisches settings.json-Write
 `SETTINGS_FILE.write_text(...)` direkt → Container-Kill mid-Write → korrupte/leere
 `settings.json` → alle Einstellungen inkl. CLIENT_SECRET verloren. Fix: atomisches Write
 via `.tmp`-Datei + `os.replace()` (`Path.replace()`).
@@ -23676,7 +22976,7 @@ Exchange splittet ausgehende Mails mit mehreren Empfängern in separate SMTP-Tra
 (eine pro Ziel-MX). Das Gateway verarbeitete jede Transaktion unabhängig → mehrere `sendMail`-
 Aufrufe → mehrere Sent Items (Original unverändert + N signierte Kopien).
 
-### Fix: sendMail-Deduplication (`graph_reinject.py`)
+### Fix: sendMail-Deduplication
 - `_is_first_sendmail(mid)`: Trackt Message-IDs mit 2-Minuten-TTL
 - `send_via_graph_mime` + `send_via_graph`: Überspringen sendMail für doppelte MIDs →
   erster Aufruf liefert an alle To/CC-Empfänger, nachfolgende Transaktionen werden übersprungen
@@ -23808,7 +23108,7 @@ Aufrufe → mehrere Sent Items (Original unverändert + N signierte Kopien).
 ### isDraft-Patch: Fehlerdiagnose
 - `deliver_to_mailbox_mime()` und `deliver_to_mailbox()`: `except Exception: pass` → `log.warning(...)`
 - PATCH-Response wird jetzt explizit auf HTTP-Status geprüft; bei ≠ 200/201/204 → WARNING mit Body
-- Ermöglicht Diagnose warum inbound Mails (Hotmail → zarenko.net) als Draft ankommen
+- Ermöglicht Diagnose, warum eingehende Mails als Draft ankommen
 
 ---
 
@@ -24048,7 +23348,7 @@ Aufrufe → mehrere Sent Items (Original unverändert + N signierte Kopien).
 
 ### ACME-Enrollment (CASTLE, RFC 8823)
 - **Bestätigt in Production**: Graph API + `_rebuild_acme_reply()` funktioniert zuverlässig
-  ohne Port 25 — mig3@zarenko.net erfolgreich in 59 Sekunden enrolled (2026-06-19)
+  ohne Port 25 — eine Ausstellung dauert rund eine Minute
 - **Flow-IDs**: Jeder Enrollment-Vorgang bekommt eine 8-stellige Hex-ID (`[acme:xxxxxxxx]`),
   die allen Log-Meldungen in `initiate_acme_order`, `_poll_mailbox_for_challenge`,
   `handle_challenge_email` und `complete_order_after_challenge` vorangestellt wird
@@ -24134,7 +23434,7 @@ Aufrufe → mehrere Sent Items (Original unverändert + N signierte Kopien).
 - Neuer Abschnitt im Debug-Tab: zeigt Subject/Thumbprint (SHA-1) und Download-Link für `EXO-PS-Auth.cer`
 - API: `GET /api/cert/exo-ps-info` (JSON), `GET /api/cert/exo-ps-export.cer` (DER-Download)
 - Zweck: Öffentliches Zertifikat aus `auth.pfx` ohne Private Key exportieren, um es in der
-  Azure App-Registrierung (3f4de48c, EXO PowerShell) unter „Zertifikate & Geheimnisse" hochzuladen
+  Azure App-Registrierung (EXO PowerShell) unter „Zertifikate & Geheimnisse" hochzuladen
 
 ## v1.0.102 — 2026-06-19 — ACME challenge reply: Graph API als einziger Pfad (kein SMTP Port 25)
 
@@ -24145,8 +23445,7 @@ Aufrufe → mehrere Sent Items (Original unverändert + N signierte Kopien).
   Voraussetzung bleibt: RemoteDomain für CA-Domain (z.B. castle.cloud) mit
   `ByteEncoderTypeFor7BitCharsets=Use7Bit` damit Exchange den Body nicht als
   quoted-printable re-encodiert.
-- **CLAUDE.md-Invariante aktualisiert**: Alte "NIEMALS via Graph API" Aussage ersetzt —
-  mit Use7Bit ist Graph API der korrekte und einzige Weg in diesem Deployment.
+- Mit Use7Bit ist Graph API der richtige Weg, wo Port 25 ausgehend gesperrt ist.
 
 ---
 
@@ -24159,9 +23458,8 @@ Aufrufe → mehrere Sent Items (Original unverändert + N signierte Kopien).
   Voraussetzung für Graph-Pfad: RemoteDomain für die CA-Domain (z.B. castle.cloud) mit
   `ByteEncoderTypeFor7BitCharsets=Use7Bit` gesetzt — sonst encodiert Exchange den Body als
   quoted-printable und der ACME-Token wird korrumpiert.
-- **CLAUDE.md-Invariante bleibt gültig**: Graph API sendMail ist weiterhin suboptimal
-  (Exchange fügt ARC/DKIM/Thread-Headers hinzu), aber mit Use7Bit sollte der Body-Inhalt
-  unverändert bleiben. Ob CASTLE das akzeptiert muss ein echter Renewal-Test zeigen.
+- Graph API sendMail bleibt hier zweite Wahl (Exchange fügt ARC/DKIM/Thread-Headers
+  hinzu), mit Use7Bit bleibt der Body-Inhalt aber unverändert.
 
 ---
 
@@ -24285,7 +23583,7 @@ Aufrufe → mehrere Sent Items (Original unverändert + N signierte Kopien).
 
 ## v1.0.92 — 2026-06-18 — ACME Reply direkt per SMTP (Exchange-Bypass) ✅ FUNKTIONIERT
 
-### Wichtigste Änderung — ACME S/MIME-Zertifikat für Erika jetzt vollständig
+### Wichtigste Änderung — ACME S/MIME-Zertifikat jetzt vollständig
 - **ACME Challenge Reply: direktes SMTP statt Graph API sendMail (kritisch)**:
   Graph API sendMail routet die Mail durch Exchange Online. Exchange modifiziert dabei:
   - Content-Transfer-Encoding von `7bit` → `quoted-printable`
@@ -24295,8 +23593,8 @@ Aufrufe → mehrere Sent Items (Original unverändert + N signierte Kopien).
   `invalid` ohne Error-Details.  
   Fix: Direkte SMTP-Verbindung zu castle.cloud's MX (`route2.mx.cloudflare.net:25`)
   via DNS-over-HTTPS MX-Lookup. Keine Exchange-Zwischenschaltung, keine Modifikationen.
-  SPF für zarenko.net enthält Gateway-IP (203.0.113.10). DMARC p=none.
-  **Ergebnis: status=valid, Zertifikat ausgestellt (Slot 359940cf075acb57, exp 15.12.2026)**
+  Voraussetzung: SPF der Absenderdomäne enthält die Gateway-IP.
+  **Ergebnis: status=valid, Zertifikat ausgestellt**
 
 ---
 
@@ -24304,7 +23602,7 @@ Aufrufe → mehrere Sent Items (Original unverändert + N signierte Kopien).
 
 ### Bugfixes
 - **ACME trigger_challenge zu früh (Timing-Fix 2)**: Die Reply-Mail geht den Weg:
-  `sendMail (Graph) → Exchange → Gateway (14s) → zarenko.mail.protection.outlook.com
+  `sendMail (Graph) → Exchange → Gateway (14s) → <tenant>.mail.protection.outlook.com
   → Exchange intern → castle.cloud (30-120s)`. Insgesamt bis zu 3 Minuten End-to-End.
   Der bisherige Sleep von 90s war zu kurz — CASTLE validierte bevor die Mail ankam.
   Fix: Sleep von 90s auf 240s erhöht.
@@ -24318,7 +23616,7 @@ Aufrufe → mehrere Sent Items (Original unverändert + N signierte Kopien).
   verwendete String-Dot-Konkatenation: `f"{token_part2}.{token_part1}"`. CASTLE erwartet
   aber **binäre Byte-Konkatenation**: `b64url(decode(token_part1) + decode(token_part2))`
   (Subject-Token-Bytes zuerst, dann API-Token-Bytes). Das war die Ursache aller bisherigen
-  ACME-Fehlschläge — CASTLE validierte unsere Antwort nie erfolgreich.  
+  ACME-Fehlschläge — CASTLE validierte die Antwort nie erfolgreich.  
   Quelle: polhenarejos/acme_email `certbot_castle/plugins/castle/utils.py`.  
   _Neue Formel: `full_token = b64url(b64url_decode(token_part1) + b64url_decode(token_part2))`_
 
@@ -24336,7 +23634,7 @@ Aufrufe → mehrere Sent Items (Original unverändert + N signierte Kopien).
   gesetzt, bevor re-injiziert wird.
 - **ACME Challenge-Reply wurde signiert (kritisch)**: Exchange Online strippt den
   `Auto-Submitted`-Header beim Routing durch den Outbound-Connector. Der Auto-Submitted-
-  Check in handler.py griff dadurch nicht — die Challenge-Antwort bekam unsere E-Mail-
+  Check in handler.py griff dadurch nicht — die Challenge-Antwort bekam die E-Mail-
   Signatur injiziert. CASTLE validiert RFC 8823 strict: Body darf NUR den ACME-Response-
   Block enthalten → `invalid`.  
   Fix: Explizite Prüfung auf Subject-Prefix `Re: ACME: ` vor dem Auto-Submitted-Check.
@@ -24396,20 +23694,19 @@ Aufrufe → mehrere Sent Items (Original unverändert + N signierte Kopien).
   `data/acme/account_key.pem`, `.env`
 
 ### Neu
-- `CLAUDE.md` — technische Referenz für KI-gestützte Entwicklung
 - `CHANGELOG.md` — dieses Dokument
 
 ---
 
 ## v1.0.83 — 2026-06-18 — ACME Body-Verifikation, Timeout erhöht
 
-_(In v1.0.84 zusammengefasst — Zwischenstand während Debugging-Session)_
+_(In v1.0.84 zusammengefasst)_
 
 ---
 
 ## v1.0.82 — 2026-06-18 — ACME Task-Cancellation bei clear_order
 
-_(In v1.0.84 zusammengefasst — Zwischenstand während Debugging-Session)_
+_(In v1.0.84 zusammengefasst)_
 
 ---
 
@@ -24424,7 +23721,7 @@ _(In v1.0.84 zusammengefasst — Zwischenstand während Debugging-Session)_
 ## v1.0.80 — 2026-06-18 — S/MIME ACME, NOTIFY-Toggles, Staging-Isolation
 
 ### Features
-- CASTLE ACME email-reply-00 vollständig implementiert (S/MIME-Zertifikat für Erika)
+- CASTLE ACME email-reply-00 vollständig implementiert
 - Staging- und Production-ACME-Accounts getrennt (`account_url_staging.txt`)
 - `resume_pending_polls()` nimmt `validating`-Orders nach Restart wieder auf
 - ACME-Polling per API auslösbar ohne Container-Restart

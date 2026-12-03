@@ -213,7 +213,11 @@ def verstoesse(commits: list[tuple[str, list[str], str]]) -> list[str]:
     for sha, dateien, cl_diff in commits:
         if al.ausgeliefert(dateien):
             continue
-        neuer_kopf = re.search(r"^\+## v", cl_diff, re.M)
+        # Neu ist nur eine Versionsnummer, die nicht zugleich entfernt wurde —
+        # ein umformulierter Titel eines bestehenden Eintrags zählt nicht.
+        plus = set(re.findall(r"^\+## v([0-9.]+)", cl_diff, re.M))
+        minus = set(re.findall(r"^-## v([0-9.]+)", cl_diff, re.M))
+        neuer_kopf = bool(plus - minus)
         if "VERSION" in dateien:
             version = _git("show", f"{sha}:VERSION", check=False).stdout.strip() if sha else ""
             if not re.fullmatch(r"\d+\.\d+\.0", version):
@@ -238,6 +242,10 @@ def test_historie_seit_einfuehrung():
 
 def test_gegenprobe_historie():
     assert verstoesse([("", ["docs/x.md", "CHANGELOG.md"], "+## v9.9.9 — Doku")])
+
+
+def test_historie_umformulierter_titel_ist_kein_neuer_eintrag():
+    assert not verstoesse([("", ["CHANGELOG.md"], "-## v1.2.3 — alt\n+## v1.2.3 — neu gefasst")])
     assert verstoesse([("", ["tests/t.py", "VERSION"], "")])
     assert not verstoesse([("", ["docs/x.md"], "")])
     assert not verstoesse([("", ["app/x.py", "CHANGELOG.md", "VERSION"], "+## v9.9.9 — x")])
