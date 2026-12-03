@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.13 — 2026-12-03 — S/MIME: Sperrgrund für EC präzisiert
+
+Der Hinweis an den gesperrten EC-Schlüsseln nennt jetzt den tatsächlichen
+Grund: Das Verhalten von Outlook mit EC-Zertifikaten ist noch nicht geprüft,
+und einige Zertifizierungsstellen geben EC nur zum Signieren aus.
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.15.12 — 2026-12-03 — S/MIME: neue Zertifikate mit RSA 3072
 
 - **Stärkerer Schlüssel.** Zertifikate über den Betreiber-Hub (Certum,
@@ -13,9 +23,9 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
   Zertifizierungsstellen nehmen RSA 3072 an.
 - **Wählbar** unter *Einstellungen → S/MIME → Zertifikat bestellen →
   Schlüssel für neue Zertifikate*: RSA 3072 (Vorgabe) oder RSA 2048. EC-Schlüssel
-  sind dort sichtbar, aber gesperrt: Microsoft rät von EC-Zertifikaten für
-  S/MIME ab, weil Windows ECDSA nicht durchgängig unterstützt, und einige
-  Zertifizierungsstellen geben EC nur zum Signieren aus.
+  sind dort sichtbar, aber gesperrt: Wie Outlook EC-Zertifikate behandelt, ist
+  noch nicht geprüft (Microsoft rät allgemein von EC-Zertifikaten ab, erlaubt
+  sie aber), und einige Zertifizierungsstellen geben EC nur zum Signieren aus.
 - Über die CASTLE Platform bestellte Zertifikate behalten ihren bisherigen
   Schlüssel (EC P-256).
 - Die Zertifikatsdetails nennen den Schlüssel einheitlich („RSA 3072 Bit“,

@@ -33,13 +33,15 @@ TYPEN: dict[str, dict] = {
 # Quellenprüfung je CA und der Rundlauf Signieren/Verschlüsseln grün sind
 # (Auftrag 03.12.2026). Grund für die Anzeige: SPERRGRUND.
 FREIGEGEBEN = ("rsa3072", "rsa2048")
-# Belegt 03.12.2026: Microsoft Trusted Root Program, Program Requirements §3.B —
-# „Signatures using elliptical curve cryptography (ECC), such as ECDSA, aren't
-# supported in Windows … recommends that ECC/ECDSA certificates shouldn't be
-# issued to subscribers“. Dazu Certum: EC nur zum Signieren; SwissSign: nur RSA.
+# Stand 03.12.2026: Microsoft Root Program Requirements (GitHub, §3.1.20; früher
+# learn.microsoft.com §3.B) erlaubt ECC P-256/384/521 laut Tabelle für alle
+# Zwecke außer Code Signing, rät im Hinweis darunter aber allgemein davon ab
+# („recommends that ECC/ECDSA certificates shouldn't be issued to subscribers“).
+# S/MIME nennt die Stelle nicht; wie Outlook EC-S/MIME behandelt, ist UNBELEGT
+# (Live-Test offen). Dazu Certum: EC nur zum Signieren; SwissSign: nur RSA.
 # Alle angebundenen CAs (Certum, SwissSign, Sectigo, DigiCert, SSL.com) nennen
 # RSA 3072 als zulässig; CASTLE belegt nur RSA 2048 und (im Betrieb) EC P-256.
-_EC_GRUND = ("nicht freigegeben — Microsoft rät von EC-Zertifikaten ab (Windows/Outlook), "
+_EC_GRUND = ("nicht freigegeben — Verhalten von Outlook mit EC noch nicht geprüft, "
              "einige Zertifizierungsstellen geben EC nur zum Signieren aus")
 SPERRGRUND = {"ec_p256": _EC_GRUND, "ec_p384": _EC_GRUND}
 
