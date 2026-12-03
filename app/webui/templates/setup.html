@@ -612,6 +612,7 @@
     <details id="retry-login-details" style="margin-top:12px">
       <summary style="cursor:pointer;font-size:13px;color:#64748b">↩ Erneut anmelden (z.B. um Auth-Zertifikat neu zu generieren)</summary>
       <div style="margin-top:12px">
+        {% include "_bootstrap_rechte.html" %}
         <ol style="margin:0 0 14px 16px;line-height:2;font-size:13px">
           <li>Klicke auf <strong>„Jetzt anmelden"</strong> — Microsoft-Login öffnet sich in einem neuen Fenster.</li>
           <li>Nach dem Login schließt sich das Fenster von selbst, und diese Seite lädt neu.</li>
@@ -705,6 +706,7 @@
         werden danach <strong>automatisch</strong> eingerichtet. Redirect-URI der Bootstrap-App:
       </p>
       <p style="margin:0 0 10px"><code style="font-size:12px;background:#f1f5f9;padding:3px 6px;border-radius:4px">{{ e.sso_redirect_uri }}</code></p>
+      {% include "_bootstrap_rechte.html" %}
       <ol style="margin:0 0 14px 16px;line-height:2;font-size:13px">
         <li>Klicke auf <strong>„Jetzt anmelden"</strong> — Microsoft-Login öffnet sich in einem neuen Fenster.</li>
         <li>Melde dich als Entra-Administrator an (MFA wird unterstützt).<br>
@@ -1608,8 +1610,10 @@ async function tlsAusgestellt(res, d, vorsatz, wort) {
     return;
   }
   const st = await tlsStandZeigen();
-  let msg = vorsatz + (wort || 'Zertifikat ausgestellt') + ' (' + namen + ', gültig bis ' + bis + ').';
+  const von = d.aussteller ? ', Aussteller ' + esc(d.aussteller) : '';
+  let msg = vorsatz + (wort || 'Zertifikat ausgestellt') + ' (' + namen + von + ', gültig bis ' + bis + ').';
   if (d.warnung) msg += '<br>⚠️ ' + esc(d.warnung);
+  if (d.ca_hinweis) msg += '<br>⚠️ ' + esc(d.ca_hinweis);
   // Der Knopf gehört IN die Meldung: Die Box oben in der Karte ist am Handy
   // außer Sicht, wenn die Meldung unten beim Abschnitt steht.
   if (st.ok && st.neustart_noetig) msg += TLS_NEUSTART_IN_MELDUNG;

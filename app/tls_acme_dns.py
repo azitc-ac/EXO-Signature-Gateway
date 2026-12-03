@@ -81,6 +81,8 @@ async def start(domain: str, email: str, staging: bool = False) -> dict:
     domain = (domain or "").strip().lower()
     if not domain:
         raise ValueError("Kein Hostname angegeben.")
+    if tls_cert.intern_grund(domain):
+        raise ValueError(tls_cert.intern_grund(domain))
 
     account_key = _new_ec()
     client = acme_client.AcmeClient(_dir(staging), account_key)
@@ -315,6 +317,10 @@ async def automatisch(namen: list[str], email: str, staging: bool = False, provi
     from dns_provider import dnsabfrage
     if not namen:
         raise ValueError("Kein Name im Zertifikat angegeben.")
+    import tls_cert
+    for n in namen:
+        if tls_cert.intern_grund(n):
+            raise ValueError(tls_cert.intern_grund(n))
     try:
         if provider is None:
             provider = provider_aus_einstellungen()

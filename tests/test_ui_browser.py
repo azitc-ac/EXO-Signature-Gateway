@@ -33,6 +33,7 @@ kein Überspringen. Bis 2026-11-13 liefen diese Tests in der CI nie — der Lauf
 war grün, weil alles übersprungen wurde. Ein Netz, das sich still abmeldet,
 hält nichts.
 """
+import re
 import os
 import socket
 import sys
@@ -3828,3 +3829,82 @@ def test_fenster_links_am_rand_nur_auf_wunsch(browser):
     assert links[2].startswith("width=520,height=700,left=") and ",top=" in links[2], links
     assert _fenster_merkmale(browser, "true")[2] == "width=520,height=700"
     assert _fenster_merkmale(browser, "false")[2] == ""
+
+
+# ── Update: die Seite zeigt nach dem Abschluss den neuen Stand ───────────────
+
+def test_nach_update_zeigt_seite_neue_version_ohne_neuladen(seite):
+    """Nach „Update erfolgreich!“ und „Später“ standen bis F5 die alte Fassung
+    und „▲ Update verfügbar“ auf der Seite (S1-1, 02.12.2026)."""
+    pg = seite("/backup", breite=1280)
+    pg.evaluate("""() => {
+      document.getElementById('upd-check-result').innerHTML = '▲ Update verfügbar: 9.9.9';
+      _updShowSuccess({version_before: '1.0.0', version_after: '9.9.9', log: 'fertig'});
+    }""")
+    pg.click("#upd-modal-later")
+    stand = pg.evaluate("""() => ({
+      aktuell: document.getElementById('upd-current-version').textContent,
+      nav: document.querySelector('.nav-version').textContent,
+      weitere: [...document.querySelectorAll('#backup-dl-version, #ueber-version')].map(e => e.textContent),
+      hinweis: document.getElementById('upd-check-result').textContent,
+      knopf: document.getElementById('upd-btn').disabled,
+      dialog: getComputedStyle(document.getElementById('upd-modal')).display})""")
+    assert stand["dialog"] == "none", stand
+    assert stand["aktuell"] == "9.9.9" and stand["nav"] == "v9.9.9", stand
+    assert stand["weitere"] == ["v9.9.9", "v9.9.9"], stand
+    assert "Update verfügbar" not in stand["hinweis"] and stand["knopf"] is True, stand
+
+
+# ── Ortszeit: der Helfer steht auf den Seiten bereit, die ihn rufen ──────────
+
+@pytest.mark.parametrize("pfad", ["/", "/settings", "/settings/routing"])
+def test_ortszeit_auf_der_seite(seite, pfad):
+    """Die Zeitangaben dort laufen über ortszeit() aus base.html (vorher rohes
+    UTC). Fehlt der Helfer, bricht die Anzeige mit ReferenceError ab."""
+    pg = seite(pfad, breite=1280)
+    fehler = []
+    pg.on("pageerror", lambda e: fehler.append(str(e)))
+    wert = pg.evaluate("() => typeof ortszeit === 'function' ? ortszeit('2026-12-02T23:53:00Z') : null")
+    assert wert and re.fullmatch(r"\d\d\.\d\d\.\d{4}, \d\d:\d\d", wert), wert
+    assert "UTC" not in pg.inner_text("body"), pfad
+    assert not fehler, fehler
+
+
+# ── Relay-Geräte: Beschriftung und Fehlermeldung, die beim Tippen geht ───────
+
+def test_relay_meldung_verschwindet_beim_tippen(seite):
+    """„Ohne Adresse geht es nicht.“ blieb neben dem inzwischen ausgefüllten
+    Feld stehen; das Bemerkungsfeld hatte nur einen Platzhalter (Klicktest
+    Relay 03.12.2026, M14 — dieselbe Form im Gateway)."""
+    pg = seite("/relay", breite=1280)
+    assert pg.locator("label[for='neu-kommentar']").inner_text().strip() == "Name / Bemerkung"
+    pg.click("button[onclick^='geraetHinzufuegen']")
+    box = pg.locator("#neu-result")
+    box.wait_for(state="visible")
+    assert "Adresse" in box.inner_text()
+    pg.locator("#neu-ip").press_sequentially("10.99.0.5")
+    box.wait_for(state="hidden", timeout=2000)
+    # Erfolgs- oder Hinweismeldungen bleiben stehen — nur Fehler gehen.
+    pg.evaluate("showAlert(document.getElementById('neu-result'), 'success', 'gespeichert')")
+    pg.locator("#neu-kommentar").press_sequentially("x")
+    assert pg.locator("#neu-result").is_visible()
+
+
+@pytest.mark.parametrize("breite", [1280, 393])
+def test_ziel_nach_der_anmeldung_steht_unter_der_navigation(seite, breite):
+    """Nach der Anmeldung landet man auf /setup#step-1 (app.py). Im Relay lag
+    genau dieses Ziel samt Seitentitel unter der festen Kopfleiste (Klicktest
+    03.12.2026, M8). Hier: Kopf von Schritt 1 sichtbar unter der Navigation."""
+    pg = seite("/setup#step-1", breite=breite, hoehe=850)
+    pg.wait_for_load_state("load")
+    pg.wait_for_timeout(600)
+    lage = pg.evaluate("""() => {
+      const nav = document.querySelector('nav').getBoundingClientRect().bottom;
+      const el = document.getElementById('step-1');
+      if (!el) return null;
+      return {nav, oben: el.getBoundingClientRect().top, hoehe: innerHeight,
+              polster: getComputedStyle(document.documentElement).scrollPaddingTop};
+    }""")
+    assert lage, "step-1 fehlt"
+    assert lage["nav"] <= lage["oben"] < lage["hoehe"], lage
+    assert lage["polster"] not in ("", "auto", "0px"), lage

@@ -282,6 +282,9 @@ async def api_tls_dns01_start(request: Request, user: str = Depends(_require_adm
     staging = bool(data.get("staging"))
     if not domain:
         return JSONResponse({"ok": False, "error": "Kein Hostname angegeben."}, status_code=400)
+    import tls_cert
+    if tls_cert.intern_grund(domain):
+        return JSONResponse({"ok": False, "error": tls_cert.intern_grund(domain)}, status_code=400)
     settings_store.update({"LE_DOMAIN": domain})
     if email:
         settings_store.update({"LE_EMAIL": email})
@@ -373,6 +376,10 @@ async def api_tls_dns01_auto(request: Request, user: str = Depends(_require_admi
         return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
     if not namen:
         return JSONResponse({"ok": False, "error": "Domain fehlt."}, status_code=400)
+    import tls_cert
+    intern = next((tls_cert.intern_grund(n) for n in namen if tls_cert.intern_grund(n)), "")
+    if intern:
+        return JSONResponse({"ok": False, "error": intern}, status_code=400)
     provider = settings_store.get("DNS01_PROVIDER") or ""
     if not provider:
         return JSONResponse({"ok": False, "error": "Kein DNS-Provider gewählt und gespeichert."},

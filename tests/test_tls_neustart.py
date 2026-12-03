@@ -235,3 +235,14 @@ def test_staging_meldung_ohne_knopf():
                    "not_after:'2026-12-01'})",
                    {"ok": True, "neustart_noetig": True, "datei": _DATEI})
     assert "Jetzt neu starten" not in aus["text"], aus
+
+
+def test_import_nennt_aussteller_und_ca_hinweis():
+    """PFX einer internen CA: Aussteller und Hinweis zum Stammzertifikat stehen
+    in der Erfolgsmeldung (vorher nur Name und Ablaufdatum)."""
+    aus = _spielen("tlsAusgestellt(r, {staging:false, hostnames:['gw.example.com'], "
+                   "not_after:'2027-02-27', aussteller:'Firma <Test>-CA', "
+                   "ca_hinweis:'Verteile das Stammzertifikat <x>'}, '', 'Importiert')",
+                   {"ok": True, "neustart_noetig": False, "datei": _DATEI})
+    assert "Importiert (gw.example.com, Aussteller Firma &lt;Test>-CA" in aus["text"], aus
+    assert "Verteile das Stammzertifikat &lt;x>" in aus["text"], aus

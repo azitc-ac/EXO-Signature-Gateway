@@ -475,18 +475,7 @@ def _prev_month(year: int, month: int, delta: int = 1) -> tuple[int, int]:
     return year, m
 
 
-def _ortszeit_kurz(iso: str | None) -> str:
-    """ISO-Zeitstempel (UTC) → „21.11. 10:37“ in der Anzeige-Zeitzone, "" ohne Wert."""
-    from datetime import datetime as _dt, timezone as _tz
-    if not iso:
-        return ""
-    try:
-        t = _dt.fromisoformat(str(iso).replace("Z", "+00:00"))
-        if t.tzinfo is None:
-            t = t.replace(tzinfo=_tz.utc)
-        return t.astimezone(settings_store.anzeige_zone()).strftime("%d.%m. %H:%M")
-    except ValueError:
-        return ""
+from webui.deps import ortszeit_kurz as _ortszeit_kurz   # noqa: E402
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -990,6 +979,9 @@ async def api_letsencrypt(request: Request, user: str = Depends(_require_admin))
     email = (data.get("email") or "").strip()
     if not domain or not email:
         raise HTTPException(400, "domain und email sind erforderlich")
+    import tls_cert
+    if tls_cert.intern_grund(domain):
+        raise HTTPException(400, tls_cert.intern_grund(domain))
     # Als Hintergrundauftrag (tls_auftrag) — certbot braucht leicht länger, als
     # ein mobiler Browser eine Anfrage offen hält.
     import tls_auftrag

@@ -54,7 +54,7 @@
   <!-- Version + Check-Ergebnis -->
   <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
     <div style="font-size:13px;color:#374151">
-      Aktuelle Version: <code style="background:#f1f5f9;padding:2px 6px;border-radius:4px">{{ version or 'unbekannt' }}</code>
+      Aktuelle Version: <code id="upd-current-version" style="background:#f1f5f9;padding:2px 6px;border-radius:4px">{{ version or 'unbekannt' }}</code>
     </div>
     <div id="upd-check-result" style="font-size:13px"></div>
   </div>
@@ -171,7 +171,7 @@
       Backup herunterladen
     </button>
     <span id="backup-dl-spinner" hidden></span>
-    <span style="font-size:12px;color:#94a3b8">v{{ version }}</span>
+    <span id="backup-dl-version" style="font-size:12px;color:#94a3b8">v{{ version }}</span>
   </div>
   <div id="backup-dl-result" style="display:none;margin-top:10px"></div>
 </div>
@@ -570,6 +570,23 @@ function _updShowSuccess(d) {
   }
   _updModalText = `${titel} ${geaendert ? vorher + ' -> ' + nachher : nachher + ' (unveraendert)'}\n\n${log}`;
   document.getElementById('upd-modal').style.display = 'flex';
+  if (nachher !== '?') _updStandNachUpdate(nachher);
+}
+
+// Nach dem Update stimmt die Seite nicht mehr: „Aktuelle Version“, die Fassung
+// in der Navigation und „▲ Update verfügbar“ stammten vom Laden. Wer im Dialog
+// „Später“ wählte, sah bis zum Neuladen die alte Fassung neben „Update
+// erfolgreich!“. Jetzt zeigt die Seite sofort den neuen Stand.
+function _updStandNachUpdate(v) {
+  const cur = document.getElementById('upd-current-version');
+  if (cur) cur.textContent = v;
+  // Alle „vX.Y.Z“ der Seite: Navigation, Backup-Zeile, Fuß.
+  document.querySelectorAll('.nav-version, #backup-dl-version, #ueber-version')
+    .forEach((el) => { el.textContent = 'v' + v; });
+  const res = document.getElementById('upd-check-result');
+  if (res) res.textContent = 'Aktualisiert — die neue Oberfläche erscheint nach dem Neuladen.';
+  const btn = document.getElementById('upd-btn');
+  if (btn) btn.disabled = true;
 }
 
 function _updModalReload() {

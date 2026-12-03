@@ -195,6 +195,19 @@ ohne Secret mit Austausch auf dem Server.
 Danach schaltet der Assistent *Als Entra-Administrator anmelden* frei. Ab hier
 legt er alles Weitere selbst an.
 
+Bei dieser Anmeldung fragt Microsoft deine Zustimmung zu folgenden
+**delegierten** Rechten ab. Sie gelten nur zusammen mit deinem Konto und nur so
+weit, wie deine eigene Rolle reicht. Der Assistent zeigt dieselbe Liste unter
+*Welche Rechte fragt die Anmeldung an?*
+
+| Recht | wofür |
+|---|---|
+| `Application.ReadWrite.All` | die App-Registrierung des Gateways anlegen und pflegen (Rechte, Zertifikat, Rückadressen) |
+| `AppRoleAssignment.ReadWrite.All` | der Gateway-App ihre Anwendungsrechte erteilen (Administratorzustimmung) |
+| `Directory.ReadWrite.All` | Verzeichnis lesen und schreiben (Organisation, Dienstprinzipale) |
+| `RoleManagement.ReadWrite.Directory` | der Gateway-App Verzeichnisrollen zuweisen (Exchange-Administrator für die Exchange-Verwaltung, auf Azure Globaler Leser für die verwaltete Identität) |
+| `offline_access` | die Anmeldung während der Einrichtung aufrechterhalten |
+
 ---
 
 ## Betrieb auf Azure (kein ausgehender Port 25)
@@ -379,6 +392,30 @@ In der Weboberfläche wählst du unter *Update & Backup* den Kanal:
 | **Entwicklung** | jeder Stand sofort, auch ungeprüft — experimentell | Testinstallationen |
 
 Die Befehlszeile oben holt immer den Entwicklungsstand (`main`).
+
+### Release-Archiv selbst prüfen (optional)
+
+Jedes Release trägt neben `exo-gateway-<version>.tar.gz` die Dateien
+`SHA256SUMS` und `SHA256SUMS.sig` (Ed25519-Signatur über `SHA256SUMS`). Das
+Update in der Weboberfläche prüft beides selbst. Lädst du ein Archiv von Hand,
+lege alle drei Dateien in einen Ordner.
+
+Linux (openssl ab 3.0), mit dem öffentlichen Schlüssel aus
+[`tools/release-schluessel.pem`](../tools/release-schluessel.pem):
+
+```bash
+base64 -d SHA256SUMS.sig > SHA256SUMS.bin
+openssl pkeyutl -verify -pubin -inkey release-schluessel.pem -rawin \
+    -in SHA256SUMS -sigfile SHA256SUMS.bin      # → Signature Verified Successfully
+sha256sum -c SHA256SUMS                          # → exo-gateway-<version>.tar.gz: OK
+```
+
+Windows (PowerShell), nur die Prüfsumme:
+
+```powershell
+$soll = ((Get-Content .\SHA256SUMS) -split '\s+')[0]
+(Get-FileHash .\exo-gateway-<version>.tar.gz).Hash -eq $soll   # → True
+```
 
 ---
 
