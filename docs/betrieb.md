@@ -33,6 +33,8 @@ Exchange Online (EXO) → Zustellung an Empfänger
 2. Eine **EXO-Transportregel** leitet ausgehende Mails der konfigurierten Absender über einen **Send Connector** an dieses Gateway weiter (SMTP Port 25, eingehend zum Gateway-Container).
 3. Das Gateway schlägt den Absender per Microsoft Graph API nach und injiziert die Jinja2-Signatur (HTML + Plaintext) – auch bei Nur-Text- und TNEF-Mails (Outlook RTF).
 4. Die signierte Mail wird je nach `REINJECT_MODE` zurück an Exchange übergeben (Details unten).
+5. Jede Mail, die das Gateway zurückgibt, trägt die Kopfzeile `X-Sig-Applied` (Name unter *Einstellungen → Signatur* änderbar) mit der Kennung dieser Installation. Sie bedeutet **„ist durchs Gateway gelaufen“**, nicht „wurde signiert“: Auch unverändert durchgereichte Post trägt sie, sonst schickte die Transportregel sie erneut ans Gateway. Ob und warum eine Mail keine Signatur bekam, steht im Protokoll (`Keine Signatur: …`) und im Mailprotokoll.
+6. **Rein interne Post** (alle Empfänger im eigenen Tenant) bleibt ab Werk unsigniert. Einschalten unter *Einstellungen → Signatur → „Rein interne Mails auch signieren“*. Zum Prüfen der Signatur deshalb eine Testmail an einen externen Empfänger schicken.
 
 ### Postfächer einschalten: erst „Aktiviert“, dann Signatur und S/MIME
 

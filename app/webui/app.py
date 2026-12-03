@@ -915,6 +915,29 @@ def testmail_absender_hinderung(absender: str) -> str:
             "Aktiviert). Sonst liegt die Testmail danach in der Warteschlange.")
 
 
+def testmail_erwartung(absender: str, empfaenger: str) -> dict:
+    """Was die Testmail beim Empfänger zeigen wird — aus DERSELBEN Entscheidung
+    wie im Mailweg (policies.entscheiden, Fall „intern“, wenn der Empfänger im
+    Tenant liegt). {"signatur": Anzeigename oder "", "hinweis": Grund oder ""}.
+
+    Anlass (Klicktest 03.12.2026): Eine Testmail an einen internen Empfänger kam
+    ohne Signatur an, die Oberfläche meldete nur „übergeben“, und der Grund
+    (rein interne Post bleibt ab Werk unsigniert) stand nirgends."""
+    import intern
+    import policies
+    import signature_engine
+    import vorschau
+    fall = "intern" if intern.alle_intern([empfaenger]) else "neu"
+    e = policies.entscheiden_fall(absender, fall)
+    if e.get("signatur") and not e.get("signatur_unterdrueckt"):
+        return {"signatur": signature_engine.anzeigename(e["signatur"]["vorlage"]), "hinweis": ""}
+    hinweis = vorschau.GRUND_TEXT.get(e.get("grund"), "")
+    if e.get("grund") == policies.GRUND_INTERN_UNVERAENDERT:
+        hinweis = ("Der Empfänger liegt in deinem Tenant. " + hinweis +
+                   " Zum Prüfen der Signatur einen externen Empfänger nehmen.")
+    return {"signatur": "", "hinweis": hinweis}
+
+
 @app.post("/api/test-mail")
 async def api_test_mail(request: Request, user: str = Depends(_require_admin)):
     data = await request.json()
@@ -954,12 +977,20 @@ async def api_test_mail(request: Request, user: str = Depends(_require_admin)):
                 smtp.ehlo()
             except smtplib.SMTPException:
                 pass
-            smtp.sendmail(from_email, [to_email], msg.as_bytes())
+            # policy SMTP: CRLF wie jedes Mailprogramm. Mit bloßen LF kam die
+            # Testmail bei internen Empfängern leer an (unverändert durchgereicht).
+            import mime_policy
+            smtp.sendmail(from_email, [to_email], msg.as_bytes(policy=mime_policy.SMTP_REINJECT))
 
     try:
         await asyncio.to_thread(_senden)
         log.info("Test mail sent from=%s to=%s by %s", from_email, to_email, user)
-        return JSONResponse({"ok": True})
+        try:
+            erwartung = testmail_erwartung(from_email, to_email)
+        except Exception as exc:                                    # noqa: BLE001
+            log.debug("Testmail: Erwartung nicht bestimmbar: %s", exc)
+            erwartung = {"signatur": "", "hinweis": ""}
+        return JSONResponse({"ok": True, **erwartung})
     except Exception as exc:
         raise HTTPException(500, str(exc))
 

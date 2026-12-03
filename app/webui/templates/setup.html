@@ -655,8 +655,8 @@
           <li>Öffne das <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noopener">Entra Admin Center → App-Registrierungen</a></li>
           <li>Klicke <strong>„Neue Registrierung"</strong></li>
           <li>Name: z.B. <code>{{ s.GATEWAY_NAME or 'EXO Signature Gateway' }} Login</code><button class="copy-btn" data-copy="{{ s.GATEWAY_NAME or 'EXO Signature Gateway' }} Login" title="Kopieren" type="button"></button></li>
-          <li>Kontotyp: <em>Nur Konten in diesem Organisationsverzeichnis</em></li>
-          <li>Redirect-URI-Typ <strong>„Public client/native (mobile &amp; desktop)"</strong> wählen (im Anmelde-Dialog so benannt; unter <em>Authentifizierung</em> heißt dieselbe Plattform „Mobile and desktop applications"). Redirect-URI <strong>exakt</strong>:
+          <li>Kontotyp: <em>Nur ein Mandant</em> (ältere Ansicht: <em>Nur Konten in diesem Organisationsverzeichnis</em>, englisch <em>Single tenant</em>)</li>
+          <li>Redirect-URI-Typ <strong>„Öffentlicher Client/nativ (mobil und Desktop)"</strong> wählen (englisch „Public client/native (mobile &amp; desktop)“; im Anmelde-Dialog so benannt; unter <em>Authentifizierung</em> heißt dieselbe Plattform „Mobile and desktop applications"). Redirect-URI <strong>exakt</strong>:
             <br><code style="font-size:12px;background:#f1f5f9;padding:2px 5px;border-radius:4px">{{ e.sso_redirect_uri }}</code><button class="copy-btn" data-copy="{{ e.sso_redirect_uri }}" title="Kopieren" type="button"></button>
             <br><small style="color:#888">Kein Port, kein Slash am Ende — sonst AADSTS50011. Gleich mit hinzufügen:
             <code>http://localhost:{{ e.webui_port }}/auth/callback</code><button class="copy-btn" data-copy="http://localhost:{{ e.webui_port }}/auth/callback" title="Kopieren" type="button"></button> (Localhost-Notausgang).</small>
@@ -672,7 +672,7 @@
               </small>
             </details></li>
           <li>Klicke <strong>Registrieren</strong></li>
-          <li>Unter <strong>„Authentifizierung"</strong> ganz unten: <strong>„Öffentliche Clientflows zulassen" → Ja</strong> stellen und speichern.
+          <li>Unter <strong>„Authentifizierung"</strong> (neuere Ansicht: <em>Authentication (Preview)</em> → Registerkarte <em>Einstellungen</em>) <strong>„Öffentliche Clientflows zulassen"</strong> einschalten (<em>Ja</em> bzw. <em>Aktiviert</em>) und speichern.
             <br><small style="color:#888">Muss explizit an sein — wird beim Anlegen der Plattform nicht zuverlässig automatisch gesetzt.</small></li>
           <li>Kopiere die <strong>Anwendungs-ID (Client-ID)</strong> und füge sie unten ein</li>
         </ol>
@@ -749,7 +749,7 @@
     <button class="verify-btn" onclick="verifyStep('azure', this)" title="Graph-Verbindung prüfen">↻</button>
     <span class="verify-result" id="verify-azure-result"></span>
     {% else %}
-    <span class="step-status waiting">Wird nach Schritt 4 automatisch erledigt</span>
+    <span class="step-status waiting">Wird nach Schritt 4 (Entra-Login) automatisch erledigt</span>
     {% endif %}
   </div>
   <div class="step-body">
@@ -768,14 +768,14 @@
       <strong>Auth-Zertifikat fehlt.</strong> Die App-Registrierung wurde erstellt, aber die
       automatische Zertifikat-Generierung/-Hochladung ist dabei fehlgeschlagen (kann bei
       Graph-API-Timing passieren). Ohne dieses Zertifikat funktioniert die Exchange-Online-
-      Anbindung in Schritt 6 nicht.<br>
+      Anbindung in Schritt 6 (EXO Outbound Connector + Transport Rule) nicht.<br>
       Fix: unten „Erneut anmelden" ausführen — die App-Registrierung wird dabei
       wiederverwendet (nicht neu angelegt), nur das Zertifikat wird neu generiert und
       hochgeladen.
     </div>
     {% endif %}
     {% else %}
-    <p class="hint">Erstellt nach erfolgreichem Entra-Login (Schritt 4).</p>
+    <p class="hint">Erstellt nach erfolgreichem Schritt 4 (Entra-Login).</p>
     {% endif %}
     {% if e.azure_app_created %}
     <div class="actions" style="margin-top:12px">
@@ -1079,13 +1079,13 @@
         {% if s.REINJECT_MODE == 'smtp' %}
         <li><strong>Inbound Connector</strong> ← <code>{{ e.public_hostname or "hostname" }}</code> (Gateway → EXO, TLS required)</li>
         {% endif %}
-        <li><strong>Transport Rule</strong>: alle ausgehenden Mails via Gateway, außer <code>{{ s.LOOP_HEADER or 'X-Sig-Applied' }}: 1</code></li>
+        <li><strong>Transport Rule</strong>: Post der im Gateway aktivierten Postfächer (Mitglieder der Gruppe <code>{{ e.exo_dg_sig }}</code>) via Gateway — außer Mails, die schon durchs Gateway gelaufen sind (Kopfzeile <code>{{ s.LOOP_HEADER or 'X-Sig-Applied' }}</code>; sie besagt nur „verarbeitet“, nicht „signiert“)</li>
       </ul>
     </p>
     {% if not e.azure_app_created %}
-    <div class="alert warn" style="margin-bottom:0">Erst Schritt 3 (Entra-Login) abschließen.</div>
+    <div class="alert warn" style="margin-bottom:0">Erst Schritt 4 (Entra-Login) abschließen.</div>
     {% elif not e.cert_exists and s.REINJECT_MODE == 'smtp' %}
-    <div class="alert warn" style="margin-bottom:0">Empfohlen: erst ein TLS-Zertifikat einrichten (Schritt 2.1).</div>
+    <div class="alert warn" style="margin-bottom:0">Empfohlen: erst ein TLS-Zertifikat einrichten (Karte „TLS-Zertifikat“ oben).</div>
     {% endif %}
 
     <!-- Auth-Zertifikat für Exchange Online -->
@@ -1095,7 +1095,7 @@
       {% if e.auth_cert_exists %}
       <div style="margin:8px 0 0 0;font-size:13px;color:#15803d">✓ Auth-Zertifikat vorhanden</div>
       {% else %}
-      <p class="hint" style="margin:8px 0">Kein Auth-Zertifikat gefunden. Entweder oben in Schritt 5 „Erneut anmelden" ausführen (generiert & lädt automatisch hoch) <em>oder</em> hier manuell generieren und im Entra Admin Center hochladen.</p>
+      <p class="hint" style="margin:8px 0">Kein Auth-Zertifikat gefunden. Entweder oben in Schritt 5 (Entra App-Registrierung) „Erneut anmelden" ausführen (generiert & lädt automatisch hoch) <em>oder</em> hier manuell generieren und im Entra Admin Center hochladen.</p>
       <div id="cert-gen-result" style="display:none;margin-top:8px"></div>
       <div class="actions" style="margin-top:8px">
         <button class="btn secondary" id="cert-gen-btn" onclick="generateAuthCert()">Auth-Zertifikat generieren</button>
@@ -1162,7 +1162,9 @@
         <li>Outbound Connector: <code>{{ e.exo_connector_out }}</code></li>
         {% if s.REINJECT_MODE == 'smtp' %}<li>Inbound Connector: <code>{{ e.exo_connector_in }}</code></li>{% endif %}
         <li>Transportregel (Signatur): <code>{{ e.exo_rule_sig }}</code></li>
-        {% if e.exo_split_aktiv %}<li>Transportregel (S/MIME): <code>{{ e.exo_rule_smime }}</code></li>{% endif %}
+        <li>Verteilergruppe (aktivierte Postfächer): <code>{{ e.exo_dg_sig }}</code></li>
+        {% if e.exo_split_aktiv %}<li>Transportregel (S/MIME): <code>{{ e.exo_rule_smime }}</code></li>
+        <li>Verteilergruppe (S/MIME): <code>{{ e.exo_dg_smime }}</code></li>{% endif %}
       </ul>
     </details>
     {% endif %}
@@ -1259,16 +1261,16 @@
       <strong>Voraussetzung:</strong> Die App-Registrierung benötigt die Permission
       <code>IMAP.AccessAsApp</code> (Exchange) mit Admin-Consent.<br>
       {% if e.azure_app_created %}
-      Diese Permission wird bei Schritt 3 automatisch beantragt.<br>
+      Diese Permission beantragt Schritt 4 (Entra-Login) automatisch, wenn dabei schon Graph++ gewählt ist. Wechselst du erst später zu Graph++, erteilst du sie unter <em>Berechtigungen → Fehlende Berechtigungen erteilen</em>.<br>
       Falls noch nicht erteilt: <em>Entra Admin Center → App-Registrierungen →
       {{ s.GATEWAY_NAME or 'EXO Signature Gateway' }} → API-Berechtigungen → IMAP.AccessAsApp → Admin-Zustimmung erteilen.</em>
       {% else %}
-      Erst Schritt 3 (Entra-Login) abschließen — die Permission wird dann automatisch beantragt.
+      Erst Schritt 4 (Entra-Login) abschließen — die Permission wird dann automatisch beantragt.
       {% endif %}
     </div>
 
     {% if not e.azure_app_created %}
-    <div class="alert warn" style="margin-bottom:0">Erst Schritt 3 (Entra-Login) abschließen.</div>
+    <div class="alert warn" style="margin-bottom:0">Erst Schritt 4 (Entra-Login) abschließen.</div>
     {% else %}
     <div id="imap-access-result" style="margin-top:8px;display:none"></div>
     <div class="actions" style="margin-top:12px">
@@ -1302,7 +1304,7 @@
     <p class="hint" style="margin-bottom:12px">
       Sende eine Test-Mail durch den Service und bestätige, dass die Signatur korrekt eingefügt wird.
     </p>
-    {{ testmail(absender="Absender (interner Benutzer)", empfaenger="Empfänger (extern)") }}
+    {{ testmail(absender="Absender (interner Benutzer)", empfaenger="Empfänger (am besten extern)") }}
 
     {# Abnahme: die Anlage als Ganzes, nicht die Einzelschritte darueber.
        Wer alle Haekchen im Assistenten hat, weiss damit noch nicht, ob Post

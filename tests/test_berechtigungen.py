@@ -76,7 +76,7 @@ def test_nachziehen_erteilt_nur_rollen(monkeypatch, caplog):
     assert "addPassword" not in urls, "kein neues Secret"
     assert "keyCredentials" not in json.dumps([j for _, _, j in aufrufe if j]), "kein neues Zertifikat"
     erteilt = [j["appRoleId"] for m, _, j in aufrufe if m == "post"]
-    soll = [p["id"] for p in setup_wizard._graph_permissions() + setup_wizard._EXO_PERMISSIONS]
+    soll = [p["id"] for p in setup_wizard._graph_permissions() + setup_wizard._exo_permissions()]
     assert erteilt == soll
 
 

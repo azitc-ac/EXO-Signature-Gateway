@@ -3892,6 +3892,39 @@ def test_relay_meldung_verschwindet_beim_tippen(seite):
     assert pg.locator("#neu-result").is_visible()
 
 
+def test_protokollseite_nutzt_die_breite_wie_die_postfaecher(seite):
+    """Protokollzeilen sind lang; die Seite war auf 960 px begrenzt. Jetzt so breit
+    wie die Postfächer-Seite (main.weit, bis 1600 px)."""
+    breiten = {}
+    for pfad in ("/log", "/mailboxes"):
+        pg = seite(pfad, breite=1600, hoehe=900)
+        breiten[pfad] = pg.evaluate("document.querySelector('main').getBoundingClientRect().width")
+    assert breiten["/log"] > 1200 and abs(breiten["/log"] - breiten["/mailboxes"]) < 2, breiten
+
+
+@pytest.mark.parametrize("thema", ["light", "dark"])
+def test_grauer_knopf_aktiv_und_gesperrt_unterscheidbar(seite, thema):
+    """Ein aktiver grauer Knopf („Speichern“) und ein gesperrter sahen fast gleich
+    aus: Hellgrau mit 45 % Deckkraft bleibt hellgrau. Jetzt: aktiv gefüllt mit
+    Rand, gesperrt durchsichtig mit gestricheltem Rand — gemessen, nicht geschätzt."""
+    pg = seite("/settings", breite=1280, thema=thema)
+    m = pg.evaluate("""() => {
+      const box = document.createElement('div');
+      box.innerHTML = '<button class="btn secondary" id="k-an">Speichern</button>' +
+                      '<button class="btn secondary" id="k-aus" disabled>Speichern</button>';
+      document.querySelector('main, .container, body').appendChild(box);
+      const st = id => { const c = getComputedStyle(document.getElementById(id));
+        return {bg: c.backgroundColor, rand: c.outlineStyle, schatten: c.boxShadow,
+                deck: c.opacity, h: document.getElementById(id).offsetHeight}; };
+      return {an: st('k-an'), aus: st('k-aus')};
+    }""")
+    an, aus = m["an"], m["aus"]
+    durchsichtig = aus["bg"] in ("transparent", "rgba(0, 0, 0, 0)")
+    assert durchsichtig and an["bg"] not in ("transparent", "rgba(0, 0, 0, 0)"), m
+    assert aus["rand"] == "dashed" and an["schatten"] != "none", m
+    assert an["h"] == aus["h"], m                     # gleiche Größe, kein Springen
+
+
 @pytest.mark.parametrize("breite, hoehe", [(1366, 768), (393, 850)])
 def test_notfall_kennwort_so_breit_wie_der_knopf(browser, server, breite, hoehe):
     """Das Kennwortfeld unter „Notfall-Zugang“ war fest 200 px breit, der Knopf

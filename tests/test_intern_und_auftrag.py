@@ -136,6 +136,26 @@ def test_intern_ohne_schalter_wie_bisher_unveraendert(anlage):
     assert "Signatur" not in _text(anlage)
 
 
+def test_intern_ohne_signatur_nennt_den_grund_im_protokoll(anlage, caplog):
+    """Klicktest 03.12.2026: Im Protokoll stand nur „re-inject OK“ — ob und
+    warum keine Signatur kam, war nicht zu sehen (die Zeile lief auf DEBUG)."""
+    import logging
+    with caplog.at_level(logging.INFO, logger="handler"):
+        _lauf(MAX, [INTERN])
+    zeilen = [r.getMessage() for r in caplog.records if r.levelno >= logging.INFO]
+    assert any("Keine Signatur: rein interne Post" in z and "Rein interne Mails auch signieren" in z
+               for z in zeilen), zeilen
+
+
+def test_nicht_aktivierter_absender_nennt_den_grund_im_protokoll(anlage, caplog):
+    import logging
+    anlage["werte"]["MAILBOX_CONFIG"][MAX]["sig"] = False
+    with caplog.at_level(logging.INFO, logger="handler"):
+        _lauf(MAX, [EXTERN])
+    zeilen = [r.getMessage() for r in caplog.records if r.levelno >= logging.INFO]
+    assert any("Keine Signatur: Absender" in z and "nicht aktiviert" in z for z in zeilen), zeilen
+
+
 def test_intern_mit_schalter_bekommt_die_interne(anlage):
     anlage["werte"]["INTERN_OHNE_ADDIN"] = True
     _lauf(MAX, [INTERN])

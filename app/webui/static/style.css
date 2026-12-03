@@ -620,8 +620,16 @@ input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
 }
 .btn.primary { background: #0078d4; color: #fff; }
 .btn.primary:hover { background: #106ebe; }
-.btn.secondary { background: #e5e7eb; color: #333; }
+/* Grauer Knopf: aktiv mit Rand, gesperrt durchsichtig mit gestricheltem Rand.
+   Nur über die Deckkraft (opacity .45) blieb Hellgrau hellgrau — ein aktiver und
+   ein gesperrter „Speichern“ sahen fast gleich aus. Rand als inset-Schatten bzw.
+   outline, damit sich die Knopfgröße nicht ändert. Gespiegelt ins Relay. */
+.btn.secondary { background: #e5e7eb; color: #1f2937; box-shadow: inset 0 0 0 1px #9ca3af; }
 .btn.secondary:hover { background: #d1d5db; }
+.btn.secondary:disabled, .btn.secondary:disabled:hover {
+  background: transparent; color: #9ca3af; box-shadow: none;
+  outline: 1px dashed #d1d5db; outline-offset: -1px; opacity: 1;
+}
 .btn.danger { background: #dc2626; color: #fff; }
 .btn.danger:hover { background: #b91c1c; }
 

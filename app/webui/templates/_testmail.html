@@ -48,9 +48,12 @@ async function sendTestMail() {
   // „Angenommen" ist nicht „zugestellt": Die Test-Mail wird nur an den
   // Gateway-Listener übergeben; die eigentliche Zustellung läuft danach
   // asynchron über Exchange und kann noch scheitern.
-  showAlert(result, 'success', 'Test-Mail an das Gateway übergeben &rarr; ' + esc(to_email) +
-    '. Das bestätigt noch keine Zustellung — ob sie ankommt, zeigt der Posteingang bzw. die ' +
-    'Exchange-Nachrichtenverfolgung (Message Trace).');
+  const erwartet = d.signatur
+    ? ' Erwartet beim Empfänger: Signatur „' + esc(d.signatur) + '“.'
+    : (d.hinweis ? ' <strong>Ohne Signatur:</strong> ' + esc(d.hinweis) : '');
+  showAlert(result, d.hinweis ? 'warn' : 'success', 'Test-Mail an das Gateway übergeben &rarr; ' +
+    esc(to_email) + '.' + erwartet + ' Das bestätigt noch keine Zustellung — ob sie ankommt, ' +
+    'zeigt der Posteingang bzw. die Exchange-Nachrichtenverfolgung (Message Trace).');
 }
 </script>
 {% endmacro %}
