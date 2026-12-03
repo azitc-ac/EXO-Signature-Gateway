@@ -458,7 +458,8 @@ def test_karte_zeigt_zaehlung_mit_bezugsgroesse(client):
         r = client.get("/settings")
         assert r.status_code == 200
         text = " ".join(_html.unescape(r.text).split())
-        assert ("Letzter Abgleich 2030-01-02 03:04 UTC: von 7 Hybrid-Nutzern 0 übertragen, "
+        from webui.deps import ortszeit_kurz          # Anzeige-Zeitzone, nicht rohes UTC
+        assert (f"Letzter Abgleich {ortszeit_kurz('2030-01-02T03:04:05Z')}: von 7 Hybrid-Nutzern 0 übertragen, "
                 "5 unverändert, 1 ohne Signatur, 0 entfernt, 1 ohne Zugriff, 0 Fehler.") in text
         assert 'id="owa-sig-btn"' in r.text
         settings_store.force_update({"OWA_SIGNATUR_LOKAL": False})

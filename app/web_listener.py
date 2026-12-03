@@ -207,10 +207,12 @@ def weiche_fuer(tls_kontext: ssl.SSLContext, echte_klasse: type) -> type:
 def konfiguration(app, host: str, port: int, certfile: str, keyfile: str, **kw):
     """uvicorn-Konfiguration: TLS über die Weiche statt über `ssl_certfile`."""
     import uvicorn
-    from uvicorn.config import SSL_PROTOCOL_VERSION, create_ssl_context, HTTP_PROTOCOLS
+    from uvicorn.config import HTTP_PROTOCOLS
     from uvicorn.importer import import_from_string
-    kontext = create_ssl_context(certfile, keyfile, None, SSL_PROTOCOL_VERSION,
-                                 ssl.CERT_NONE, None, None)
+    # Wie uvicorns create_ssl_context mit dessen Vorgaben: Server-Kontext,
+    # kein Client-Zertifikat verlangt (Vorgabe von PROTOCOL_TLS_SERVER).
+    kontext = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    kontext.load_cert_chain(certfile, keyfile)
     echte = import_from_string(HTTP_PROTOCOLS["auto"])
     return uvicorn.Config(app, host=host, port=port,
                           http=weiche_fuer(kontext, echte), **kw)
