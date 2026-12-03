@@ -46,7 +46,7 @@ def _token(priv=_PRIV, **over):
     claims = {"aud": "CID", "iss": "https://login.microsoftonline.com/TID/v2.0",
               "tid": "TID", "ver": "2.0", "azp": "CID", "scp": "access_as_user",
               "exp": now + 300, "iat": now, "oid": "OID-1",
-              "preferred_username": "Erika@Zarenko.net"}
+              "preferred_username": "Erika@firma-test.example"}
     claims.update(over)
     claims = {k: v for k, v in claims.items() if v is not None}
     return jwt.encode(claims, priv, algorithm="RS256")
@@ -56,7 +56,7 @@ def _token(priv=_PRIV, **over):
 def umgebung(monkeypatch):
     daten = {"BOOTSTRAP_CLIENT_ID": "CID", "TENANT_ID": "TID",
              "ADDIN_BASE_URL": "https://sig.example",
-             "MAILBOX_CONFIG": {"erika@zarenko.net": {"sig": True, "template": "default"}}}
+             "MAILBOX_CONFIG": {"erika@firma-test.example": {"sig": True, "template": "default"}}}
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: daten.get(k, d))
     monkeypatch.setattr(settings_store, "force_update", lambda patch: daten.update(patch))
     monkeypatch.setattr(sso, "_jwks_client", lambda uri: _JWKS(_PUB))
@@ -65,7 +65,7 @@ def umgebung(monkeypatch):
 
 def test_gueltiges_token_wird_angenommen(umgebung):
     c = sso.verify_access_token(_token())
-    assert c and c["preferred_username"] == "Erika@Zarenko.net"
+    assert c and c["preferred_username"] == "Erika@firma-test.example"
 
 
 @pytest.mark.parametrize("abweichung", [
@@ -133,8 +133,8 @@ def _abruf(auth):
 def test_signatur_des_token_inhabers_markiert(umgebung, rendern):
     code, body, kopf = _abruf("Bearer " + _token())
     assert code == 200
-    assert rendern == ["erika@zarenko.net"]                  # aus dem Token, kleingeschrieben
-    assert body["html"] == addin.markiert("<p>SIG erika@zarenko.net default</p>")
+    assert rendern == ["erika@firma-test.example"]                  # aus dem Token, kleingeschrieben
+    assert body["html"] == addin.markiert("<p>SIG erika@firma-test.example default</p>")
     assert body["vorlage"] == "default"                      # für den Hinweis auf dem Handy
     assert 'id="exo-sig-s"' in body["html"]                  # Gateway erkennt sie wieder
     assert kopf["access-control-allow-origin"] == "*"
@@ -153,7 +153,7 @@ def test_falsches_token_401_auch_mit_bekannter_adresse(umgebung, rendern):
 
 
 def test_nicht_betreutes_postfach_bekommt_nichts(umgebung, rendern):
-    umgebung["MAILBOX_CONFIG"] = {"andere@zarenko.net": {}}
+    umgebung["MAILBOX_CONFIG"] = {"andere@firma-test.example": {}}
     code, body, _k = _abruf("Bearer " + _token())
     assert code == 200 and body == {"html": ""} and rendern == []
 
@@ -432,7 +432,7 @@ def test_tab_tauscht_naa_token_gegen_self_sitzung(umgebung, monkeypatch):
     code, body, kopf, deps = _tab("Bearer " + _token(), monkeypatch)
     assert code == 200
     sitzung = sso.verify_session_cookie(body["token"])
-    assert sitzung["u"] == "erika@zarenko.net"                 # aus dem Token, klein
+    assert sitzung["u"] == "erika@firma-test.example"                 # aus dem Token, klein
     assert sitzung["r"] == sso.ROLE_SELF
     assert "no-store" in kopf["cache-control"]
 
@@ -440,7 +440,7 @@ def test_tab_tauscht_naa_token_gegen_self_sitzung(umgebung, monkeypatch):
 def test_tab_gibt_auch_verwaltern_nur_self(umgebung, monkeypatch):
     """Ein Bearer-Token eröffnet keine Verwaltungssitzung."""
     code, body, _k, _d = _tab("Bearer " + _token(), monkeypatch,
-                              admins=[{"upn": "erika@zarenko.net", "role": "admin"}])
+                              admins=[{"upn": "erika@firma-test.example", "role": "admin"}])
     assert code == 200 and sso.verify_session_cookie(body["token"])["r"] == sso.ROLE_SELF
 
 
@@ -461,7 +461,7 @@ def test_tab_ohne_self_service_403(umgebung, monkeypatch):
 
 
 def test_tab_nicht_betreutes_postfach_403(umgebung, monkeypatch):
-    code, body, _k, _d = _tab("Bearer " + _token(preferred_username="fremd@zarenko.net"), monkeypatch)
+    code, body, _k, _d = _tab("Bearer " + _token(preferred_username="fremd@firma-test.example"), monkeypatch)
     assert code == 403 and "token" not in body
 
 
@@ -516,7 +516,7 @@ def test_taskpane_knopf_prueft_nur_text_vor_dem_schreiben():
 def test_postfach_nur_mit_smime_bekommt_keine_signatur(umgebung, rendern):
     """Haken „Signatur“ aus, nur S/MIME: auch das Verfassen-Add-in setzt nichts
     (policies.ohne_signatur)."""
-    umgebung["MAILBOX_CONFIG"] = {"erika@zarenko.net": {"smime": True, "template": "default"}}
+    umgebung["MAILBOX_CONFIG"] = {"erika@firma-test.example": {"smime": True, "template": "default"}}
     code, body, _k = _abruf("Bearer " + _token())
     assert code == 200 and body == {"html": ""} and rendern == []
 

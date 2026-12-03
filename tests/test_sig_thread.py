@@ -42,9 +42,9 @@ MID_KUNDE_2 = "<FRVP281MB58321704792433EB85B8258080DE2@FRVP281MB5832.DEUP281.PRO
 OUTLOOK_ZITAT = (
     '<html><body><p class="MsoNormal">Danke für die Rückmeldung.</p>'
     '<div><div style="border:none; border-top:solid #E1E1E1 1.0pt; padding:3.0pt 0cm 0cm 0cm">'
-    '<p class="MsoNormal"><b>Von:</b> Alexander Zarenko</p></div>'
-    '<p class="MsoNormal"><span style="font-family:Roboto">Alexander Zarenko - IT Consulting</span></p>'
-    '<p class="MsoNormal"><span style="font-family:Roboto">Triebelsstr. 4, 52066 Aachen</span></p>'
+    '<p class="MsoNormal"><b>Von:</b> Max Mustermann</p></div>'
+    '<p class="MsoNormal"><span style="font-family:Roboto">Max Mustermann - Beratung</span></p>'
+    '<p class="MsoNormal"><span style="font-family:Roboto">Musterweg 1, 12345 Musterstadt</span></p>'
     '</div></body></html>'
 )
 
@@ -74,37 +74,37 @@ def _eigene_db(tmp_path, monkeypatch):
 def test_erkennt_kette_obwohl_im_html_kein_marker_mehr_steht():
     """DER Fall, an dem die alte Erkennung gescheitert ist."""
     assert "exo-sig" not in OUTLOOK_ZITAT, "Vorlage soll bewusst markerfrei sein"
-    sig_thread.merken("alexander@zarenko.net", MID_WIR_1)
+    sig_thread.merken("max@firma.example", MID_WIR_1)
     msg = _antwort([MID_KUNDE_1, MID_WIR_1], in_reply_to=MID_WIR_1)
-    assert sig_thread.kennt("alexander@zarenko.net", sig_thread.kennungen(msg))
+    assert sig_thread.kennt("max@firma.example", sig_thread.kennungen(msg))
 
 
 def test_ohne_vorherige_signatur_kein_treffer():
     """Erste eigene Mail im Thread: volle Signatur, kein Unterdrücken."""
     msg = _antwort([MID_KUNDE_1], in_reply_to=MID_KUNDE_1)
-    assert not sig_thread.kennt("alexander@zarenko.net", sig_thread.kennungen(msg))
+    assert not sig_thread.kennt("max@firma.example", sig_thread.kennungen(msg))
 
 
 def test_in_reply_to_allein_genuegt():
     """Manche Programme setzen nur In-Reply-To, kein References."""
-    sig_thread.merken("alexander@zarenko.net", MID_WIR_1)
+    sig_thread.merken("max@firma.example", MID_WIR_1)
     msg = _antwort([], in_reply_to=MID_WIR_1)
-    assert sig_thread.kennt("alexander@zarenko.net", sig_thread.kennungen(msg))
+    assert sig_thread.kennt("max@firma.example", sig_thread.kennungen(msg))
 
 
 def test_lange_kette_findet_treffer_in_der_mitte():
-    sig_thread.merken("alexander@zarenko.net", MID_WIR_1)
+    sig_thread.merken("max@firma.example", MID_WIR_1)
     msg = _antwort([MID_KUNDE_1, MID_WIR_1, MID_KUNDE_2], in_reply_to=MID_KUNDE_2)
-    assert sig_thread.kennt("alexander@zarenko.net", sig_thread.kennungen(msg))
+    assert sig_thread.kennt("max@firma.example", sig_thread.kennungen(msg))
 
 
 # ── Abgrenzung: keine falschen Treffer ──────────────────────────────────────
 
 def test_anderes_postfach_wird_nicht_unterdrueckt():
     """Sonst würde eine Kette von Postfach A die Signatur von B abschalten."""
-    sig_thread.merken("alexander@zarenko.net", MID_WIR_1)
+    sig_thread.merken("max@firma.example", MID_WIR_1)
     msg = _antwort([MID_WIR_1], in_reply_to=MID_WIR_1)
-    assert not sig_thread.kennt("karen@zarenko.net", sig_thread.kennungen(msg))
+    assert not sig_thread.kennt("erika@firma.example", sig_thread.kennungen(msg))
 
 
 def test_bookings_fall_erzeugt_keinen_fehlalarm():
@@ -121,25 +121,25 @@ def test_bookings_fall_erzeugt_keinen_fehlalarm():
     """
     msg = _antwort(["<bookings-notification-xyz@microsoft.com>"])
     msg.set_payload(
-        '<html><body><p class="MsoNormal"><b>Von:</b> alexander@zarenko.net</p>'
-        '<p class="MsoNormal">Alexander Zarenko - IT Consulting</p></body></html>')
-    assert not sig_thread.kennt("alexander@zarenko.net", sig_thread.kennungen(msg))
+        '<html><body><p class="MsoNormal"><b>Von:</b> max@firma.example</p>'
+        '<p class="MsoNormal">Max Mustermann - Beratung</p></body></html>')
+    assert not sig_thread.kennt("max@firma.example", sig_thread.kennungen(msg))
 
 
 def test_ohne_references_kein_treffer():
     """Neue Mail mit kopiertem Betreff ist keine Antwort — volle Signatur."""
     msg = _antwort([])
     assert sig_thread.kennungen(msg) == []
-    assert not sig_thread.kennt("alexander@zarenko.net", sig_thread.kennungen(msg))
+    assert not sig_thread.kennt("max@firma.example", sig_thread.kennungen(msg))
 
 
 def test_eigene_message_id_zaehlt_nicht_als_bezug():
     """Sonst gälte jede Mail als Antwort auf sich selbst."""
     msg = _antwort([])
     msg.replace_header("Message-ID", MID_WIR_1)
-    sig_thread.merken("alexander@zarenko.net", MID_WIR_1)
+    sig_thread.merken("max@firma.example", MID_WIR_1)
     assert MID_WIR_1 not in sig_thread.kennungen(msg)
-    assert not sig_thread.kennt("alexander@zarenko.net", sig_thread.kennungen(msg))
+    assert not sig_thread.kennt("max@firma.example", sig_thread.kennungen(msg))
 
 
 # ── Speicherform ────────────────────────────────────────────────────────────
@@ -147,31 +147,31 @@ def test_eigene_message_id_zaehlt_nicht_als_bezug():
 def test_kennungen_liegen_nicht_im_klartext_auf_der_platte():
     """Gespeichert wird ein Hash — es sollen keine Nachrichtenkennungen aus
     Kundenkorrespondenz auf der Platte liegen."""
-    sig_thread.merken("alexander@zarenko.net", MID_WIR_1)
+    sig_thread.merken("max@firma.example", MID_WIR_1)
     roh = sig_thread.DB_PATH.read_bytes()
     assert MID_WIR_1.encode() not in roh
-    assert b"alexander@zarenko.net" not in roh
+    assert b"max@firma.example" not in roh
 
 
 def test_doppeltes_merken_ist_harmlos():
     """Bifurkierte Mehr-Empfänger-Mails laufen mehrfach durch dieselbe Stelle."""
     for _ in range(3):
-        sig_thread.merken("alexander@zarenko.net", MID_WIR_1)
+        sig_thread.merken("max@firma.example", MID_WIR_1)
     msg = _antwort([MID_WIR_1])
-    assert sig_thread.kennt("alexander@zarenko.net", sig_thread.kennungen(msg))
+    assert sig_thread.kennt("max@firma.example", sig_thread.kennungen(msg))
 
 
 def test_leere_eingaben_werfen_nicht():
     sig_thread.merken("", MID_WIR_1)
-    sig_thread.merken("alexander@zarenko.net", "")
+    sig_thread.merken("max@firma.example", "")
     assert not sig_thread.kennt("", [MID_WIR_1])
-    assert not sig_thread.kennt("alexander@zarenko.net", [])
-    assert not sig_thread.kennt("alexander@zarenko.net", None)
+    assert not sig_thread.kennt("max@firma.example", [])
+    assert not sig_thread.kennt("max@firma.example", None)
 
 
 def test_aufraeumen_verwirft_nur_alte_monate():
     import sqlite3
-    sig_thread.merken("alexander@zarenko.net", MID_WIR_1)      # legt aktuellen Monat an
+    sig_thread.merken("max@firma.example", MID_WIR_1)      # legt aktuellen Monat an
     with sqlite3.connect(str(sig_thread.DB_PATH)) as c:
         for alt in ("sig_202001", "sig_202002", "sig_202003"):
             c.execute(f"CREATE TABLE IF NOT EXISTS {alt} (h BLOB PRIMARY KEY) WITHOUT ROWID")
@@ -179,4 +179,4 @@ def test_aufraeumen_verwirft_nur_alte_monate():
     assert weg >= 1, "alte Monatstabellen wurden nicht verworfen"
     # Der aktuelle Monat muss den Lauf überleben — sonst wäre jede Kette sofort vergessen.
     msg = _antwort([MID_WIR_1])
-    assert sig_thread.kennt("alexander@zarenko.net", sig_thread.kennungen(msg))
+    assert sig_thread.kennt("max@firma.example", sig_thread.kennungen(msg))

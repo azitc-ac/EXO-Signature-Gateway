@@ -48,10 +48,10 @@ def test_eingangs_tag_mit_altem_thread_topic(monkeypatch):
     import settings_store
     monkeypatch.setattr(settings_store, "get", lambda k, *a, **kw: None)
     m = _msg("Rueckmeldung Angebot", "Rueckmeldung Angebot")
-    handler._apply_subject_tag(m, "[signiert von erika@zarenko.net]", "Rueckmeldung Angebot")
+    handler._apply_subject_tag(m, "[signiert von erika@firma.example]", "Rueckmeldung Angebot")
     betreff = handler._decode_subject(m["Subject"])
     thema = handler._decode_subject(m["Thread-Topic"])
-    assert betreff == "[signiert von erika@zarenko.net] Rueckmeldung Angebot"
+    assert betreff == "[signiert von erika@firma.example] Rueckmeldung Angebot"
     # Exchange-Regel nachgebildet: endet der Betreff auf dem Thema und ist das
     # Präfix nicht leer, wird der Tag zum „Präfix“ und verschwindet aus der Ansicht.
     assert not (betreff.endswith(thema) and betreff != thema)

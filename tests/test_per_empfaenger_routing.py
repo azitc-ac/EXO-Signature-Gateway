@@ -22,40 +22,40 @@ def _fake_settings(monkeypatch, werte):
 
 _ROUTES = {
     "RELAY_TARGETS": {"onprem": {"host": "ex.home.local"}},
-    "DOMAIN_ROUTES": {"zarenko.net": "onprem"},
-    "ONPREM_MAILUSERS": ["max.mustermann@zarenko.net", "maxm@zarenko.net"],
+    "DOMAIN_ROUTES": {"firma.example": "onprem"},
+    "ONPREM_MAILUSERS": ["max.mustermann@firma.example", "maxm@firma.example"],
 }
 
 
 def test_option_an_nur_onprem_mailuser_gehen_aufs_ziel(monkeypatch):
     _fake_settings(monkeypatch, {**_ROUTES, "PER_RECIPIENT_ROUTING": True})
     # echtes onprem-Postfach (primär und Alias) → Ziel
-    assert domain_routing.route_fuer_empfaenger("maxm@zarenko.net") == "onprem"
-    assert domain_routing.route_fuer_empfaenger("Max.Mustermann@zarenko.net") == "onprem"
+    assert domain_routing.route_fuer_empfaenger("maxm@firma.example") == "onprem"
+    assert domain_routing.route_fuer_empfaenger("Max.Mustermann@firma.example") == "onprem"
     # Cloud-Postfach derselben Domäne → EXO (der Fix)
-    assert domain_routing.route_fuer_empfaenger("alexander@zarenko.net") == domain_routing.EXO
+    assert domain_routing.route_fuer_empfaenger("erika@firma.example") == domain_routing.EXO
     # nicht geroutete Domäne → EXO
-    assert domain_routing.route_fuer_empfaenger("wer@extern.de") == domain_routing.EXO
+    assert domain_routing.route_fuer_empfaenger("wer@extern.example") == domain_routing.EXO
 
 
 def test_option_aus_ist_klassische_domaenenroute(monkeypatch):
     _fake_settings(monkeypatch, {**_ROUTES, "PER_RECIPIENT_ROUTING": False})
     # Rückwärtskompatibel: ohne Option geht die GANZE Domäne aufs Ziel
-    assert domain_routing.route_fuer_empfaenger("alexander@zarenko.net") == "onprem"
-    assert domain_routing.route_fuer_empfaenger("maxm@zarenko.net") == "onprem"
+    assert domain_routing.route_fuer_empfaenger("erika@firma.example") == "onprem"
+    assert domain_routing.route_fuer_empfaenger("maxm@firma.example") == "onprem"
 
 
 def test_gruppiere_trennt_onprem_und_cloud(monkeypatch):
     _fake_settings(monkeypatch, {**_ROUTES, "PER_RECIPIENT_ROUTING": True})
-    g = domain_routing.gruppiere(["maxm@zarenko.net", "alexander@zarenko.net"])
-    assert g.get("onprem") == ["maxm@zarenko.net"]
-    assert g.get(domain_routing.EXO) == ["alexander@zarenko.net"]
+    g = domain_routing.gruppiere(["maxm@firma.example", "erika@firma.example"])
+    assert g.get("onprem") == ["maxm@firma.example"]
+    assert g.get(domain_routing.EXO) == ["erika@firma.example"]
 
 
 # ── exo_mailusers._parse: Gäste/Teams raus, echte MailUser rein ──────────────
 _JSON = """[
-  {"primary":"Max.Mustermann@zarenko.net","RecipientTypeDetails":"MailUser",
-   "addresses":["SMTP:Max.Mustermann@zarenko.net","smtp:maxm@zarenko.net","SIP:max@zarenko.net"]},
+  {"primary":"Max.Mustermann@firma.example","RecipientTypeDetails":"MailUser",
+   "addresses":["SMTP:Max.Mustermann@firma.example","smtp:maxm@firma.example","SIP:max@firma.example"]},
   {"primary":"justin.braun@regioit.de","RecipientTypeDetails":"GuestMailUser",
    "addresses":["SMTP:justin.braun@regioit.de"]},
   {"primary":"b9e4eced.contoso.onmicrosoft.com@emea.teams.ms","RecipientTypeDetails":"MailUser",
@@ -65,8 +65,8 @@ _JSON = """[
 
 def test_parse_filtert_gaeste_und_teams():
     adr = exo_mailusers._parse(_JSON)
-    assert "max.mustermann@zarenko.net" in adr        # primär, kleingeschrieben
-    assert "maxm@zarenko.net" in adr                  # Proxy-Adresse
+    assert "max.mustermann@firma.example" in adr        # primär, kleingeschrieben
+    assert "maxm@firma.example" in adr                  # Proxy-Adresse
     assert "justin.braun@regioit.de" not in adr       # GuestMailUser raus
     assert not any("teams.ms" in a for a in adr)       # Teams raus
     assert not any(a.startswith("sip:") for a in adr)  # nur SMTP
@@ -78,7 +78,7 @@ def test_parse_leer_und_kaputt():
 
 
 # ── Domänenregel → DIREKT wirkt auch bei eingeschalteter Option ──────────────
-# Domänenregel „extern.de → Selbst zustellen“ bei PER_RECIPIENT_ROUTING=True
+# Domänenregel „extern.example → Selbst zustellen“ bei PER_RECIPIENT_ROUTING=True
 # darf nicht über EXO gehen. DIREKT hat keine Postfächer; eine MailUser-Prüfung
 # schickte sonst jeden an EXO.
 
@@ -86,18 +86,18 @@ def test_domaenenregel_direkt_wirkt_trotz_per_empfaenger(monkeypatch):
     import direktversand
     monkeypatch.setattr(direktversand, "aktiv", lambda: True)
     _fake_settings(monkeypatch, {**_ROUTES, "PER_RECIPIENT_ROUTING": True,
-                                 "DOMAIN_ROUTES": {"zarenko.net": "onprem",
-                                                   "partner.firma.de": domain_routing.DIREKT}})
-    assert domain_routing.route_fuer_empfaenger("wer@partner.firma.de") == domain_routing.DIREKT
+                                 "DOMAIN_ROUTES": {"firma.example": "onprem",
+                                                   "partner.firma-de.example": domain_routing.DIREKT}})
+    assert domain_routing.route_fuer_empfaenger("wer@partner.firma-de.example") == domain_routing.DIREKT
     # Die Option wirkt für Postfach-Ziele unverändert weiter.
-    assert domain_routing.route_fuer_empfaenger("alexander@zarenko.net") == domain_routing.EXO
-    g = domain_routing.gruppiere(["wer@partner.firma.de", "maxm@zarenko.net"])
-    assert g == {domain_routing.DIREKT: ["wer@partner.firma.de"], "onprem": ["maxm@zarenko.net"]}
+    assert domain_routing.route_fuer_empfaenger("erika@firma.example") == domain_routing.EXO
+    g = domain_routing.gruppiere(["wer@partner.firma-de.example", "maxm@firma.example"])
+    assert g == {domain_routing.DIREKT: ["wer@partner.firma-de.example"], "onprem": ["maxm@firma.example"]}
 
 
 def test_direkt_ausgeschaltet_bleibt_rueckfall_auf_exo(monkeypatch):
     import direktversand
     monkeypatch.setattr(direktversand, "aktiv", lambda: False)
     _fake_settings(monkeypatch, {**_ROUTES, "PER_RECIPIENT_ROUTING": True,
-                                 "DOMAIN_ROUTES": {"partner.firma.de": domain_routing.DIREKT}})
-    assert domain_routing.route_fuer_empfaenger("wer@partner.firma.de") == domain_routing.EXO
+                                 "DOMAIN_ROUTES": {"partner.firma-de.example": domain_routing.DIREKT}})
+    assert domain_routing.route_fuer_empfaenger("wer@partner.firma-de.example") == domain_routing.EXO

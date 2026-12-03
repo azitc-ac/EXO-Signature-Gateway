@@ -37,7 +37,7 @@ def test_graph_send_setzt_die_markierung(monkeypatch):
     monkeypatch.setattr(loop_detector, "marker_wert", lambda: "1-abcdef012345")
     monkeypatch.setattr(loop_detector, "header_name", lambda: "X-Sig-Applied")
     assert notification._graph_send("p@partner.example", "Betreff", "<p>x</p>",
-                                    sender="alexw@firma.example")
-    assert gesendet["url"].endswith("/users/alexw@firma.example/sendMail")
+                                    sender="maxm@firma.example")
+    assert gesendet["url"].endswith("/users/maxm@firma.example/sendMail")
     assert gesendet["json"]["message"]["internetMessageHeaders"] == [
         {"name": "X-Sig-Applied", "value": "1-abcdef012345"}]

@@ -300,11 +300,11 @@ def test_fehlende_date_und_message_id_werden_vor_dem_signieren_ergaenzt():
     nennt date/message-id in h=. Ohne Ergänzung ginge etwa die ACME-Challenge-
     Antwort mit message-id=<> und ohne Date hinaus."""
     import email
-    roh = b"From: Alex <alexw@azitc.org>\r\nTo: acme@castle.cloud\r\nSubject: Re: ACME: x\r\n\r\nRumpf\r\n"
+    roh = b"From: Max <maxm@firma-test.example>\r\nTo: acme@ca.example\r\nSubject: Re: ACME: x\r\n\r\nRumpf\r\n"
     raus = direktversand.kopf_bereinigen(roh)
     m = email.message_from_bytes(raus)
     assert m["Date"] and email.utils.parsedate_to_datetime(m["Date"])
-    assert m["Message-ID"].endswith("@azitc.org>")
+    assert m["Message-ID"].endswith("@firma-test.example>")
     assert raus.endswith(b"\r\n\r\nRumpf\r\n") and b"\n" not in raus.replace(b"\r\n", b"")
 
 
@@ -319,10 +319,10 @@ def test_acme_antwort_traegt_date_und_message_id():
     import email
     import acme_state
     raw = acme_state._build_challenge_reply_mime(
-        "alexw@azitc.org", "acme@castle.cloud", "Re: ACME: tok", "digest", "<c@castle.cloud>")
+        "maxm@firma-test.example", "acme@ca.example", "Re: ACME: tok", "digest", "<c@ca.example>")
     m = email.message_from_bytes(raw)
-    assert m["Date"] and m["Message-ID"].endswith("@azitc.org>")
-    assert m["In-Reply-To"] == "<c@castle.cloud>" and m["References"] == "<c@castle.cloud>"
+    assert m["Date"] and m["Message-ID"].endswith("@firma-test.example>")
+    assert m["In-Reply-To"] == "<c@ca.example>" and m["References"] == "<c@ca.example>"
 
 
 def test_uebergabe_an_postfix_signiert_ohne_tls(werte, monkeypatch):
@@ -546,10 +546,10 @@ def txt(monkeypatch):
 
 
 def test_dmarc_kein_eintrag_liefert_einstieg(txt):
-    r = direktversand.dmarc_pruefen("azitc.org")
+    r = direktversand.dmarc_pruefen("firma-test.example")
     assert r["ergebnis"] == "none"
-    assert r["soll"] == "v=DMARC1; p=none; rua=mailto:dmarc@azitc.org"
-    assert r["soll_name"] == "_dmarc.azitc.org"
+    assert r["soll"] == "v=DMARC1; p=none; rua=mailto:dmarc@firma-test.example"
+    assert r["soll_name"] == "_dmarc.firma-test.example"
 
 
 def test_dmarc_vorschlag_ist_selbst_gueltig(txt):
@@ -647,17 +647,17 @@ def test_helo_gateway_rueckfall_unveraendert(werte, monkeypatch):
     z = direktversand.postconf_zeilen(_e(), direktversand._helo())
     assert _wert(z, "myhostname") == "localhost.localdomain"
     assert _wert(z, "default_transport") == "smtp"
-    monkeypatch.setattr(aussenadresse, "ehlo_hostname", lambda: "gw.firma.at")
-    assert direktversand._helo() == "gw.firma.at"
+    monkeypatch.setattr(aussenadresse, "ehlo_hostname", lambda: "gw.firma.example")
+    assert direktversand._helo() == "gw.firma.example"
 
 
 def test_helo_reihenfolge(werte):
-    assert direktversand.helo_name(lambda: "gw.firma.at", None) == "gw.firma.at"
-    assert direktversand.helo_name(lambda: "", "rueck.firma.at") == "rueck.firma.at"
+    assert direktversand.helo_name(lambda: "gw.firma.example", None) == "gw.firma.example"
+    assert direktversand.helo_name(lambda: "", "rueck.firma.example") == "rueck.firma.example"
     # kein gültiger Hostname zählt als keiner
     assert direktversand.helo_name(lambda: "x\nrelayhost = [evil]:25", None) is None
-    werte["DIREKT_HELO"] = "gesetzt.firma.at"
-    assert direktversand.helo_name(lambda: "gw.firma.at", None) == "gesetzt.firma.at"
+    werte["DIREKT_HELO"] = "gesetzt.firma.example"
+    assert direktversand.helo_name(lambda: "gw.firma.example", None) == "gesetzt.firma.example"
 
 
 def test_helo_ohne_rueckfall_sperrt_versand(werte):
@@ -665,7 +665,7 @@ def test_helo_ohne_rueckfall_sperrt_versand(werte):
     hinaus (4.x: Post bleibt in der Warteschlange), mit Klartext."""
     helo = direktversand.helo_name(lambda: None, None)
     assert helo is None
-    for e in (_e(), _e(modus="smarthost", smarthost="relay.firma.at")):
+    for e in (_e(), _e(modus="smarthost", smarthost="relay.firma.example")):
         z = direktversand.postconf_zeilen(e, helo)
         transport = _wert(z, "default_transport")
         assert transport.startswith("error:4.") and "HELO" in transport

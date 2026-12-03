@@ -61,7 +61,7 @@ def gut() -> dict:
         "verteilerlisten": [
             {"Name": "EXO Signature Gateway - Enabled Mailboxes", "Alias": "EXOSignatureGateway-EnabledMailboxes",
              "MemberJoinRestriction": "Closed", "MemberDepartRestriction": "Closed",
-             "RequireSenderAuthenticationEnabled": True, "Mitglieder": ["a@zarenko.net"]},
+             "RequireSenderAuthenticationEnabled": True, "Mitglieder": ["a@firma.example"]},
         ],
         "remotedomain_castle": [
             {"Name": "Castle ACME", "DomainName": "castle.cloud",

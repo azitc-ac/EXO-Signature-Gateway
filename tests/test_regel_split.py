@@ -22,14 +22,14 @@ def rs(monkeypatch):
 
 def test_smime_postfach_kommt_in_die_warte_liste(rs):
     cfg = {
-        "g1": {"sig": True, "smime": True, "primary": "enc@zarenko.net"},
-        "g2": {"sig": True, "smime": False, "primary": "sig@zarenko.net"},
+        "g1": {"sig": True, "smime": True, "primary": "enc@firma.example"},
+        "g2": {"sig": True, "smime": False, "primary": "sig@firma.example"},
     }
     p = rs.partitioniere(cfg)
-    assert p["smime"] == ["enc@zarenko.net"]
+    assert p["smime"] == ["enc@firma.example"]
     # Obermenge seit v1.12.188: Die Signatur-Liste bringt JEDE Post zum Gateway
     # (tests/test_verarbeitung.py); die S/MIME-Liste nur den Ausfallschutz.
-    assert p["signatur"] == ["enc@zarenko.net", "sig@zarenko.net"]
+    assert p["signatur"] == ["enc@firma.example", "sig@firma.example"]
 
 
 def test_smime_only_ohne_sig_ist_trotzdem_warte(rs):

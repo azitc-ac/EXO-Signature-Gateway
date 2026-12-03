@@ -32,12 +32,12 @@ def store(tmp_path, monkeypatch):
 
 @pytest.fixture
 def tenant(monkeypatch):
-    """Tut so, als kenne das Gateway die Domäne firma.de und zwei Postfächer."""
+    """Tut so, als kenne das Gateway die Domäne firma-de.example und zwei Postfächer."""
     import smtp_relay
     import exo_mailboxes
-    monkeypatch.setattr(smtp_relay, "_eigene_domaenen", lambda: {"firma.de"})
+    monkeypatch.setattr(smtp_relay, "_eigene_domaenen", lambda: {"firma-de.example"})
     monkeypatch.setattr(exo_mailboxes, "known_addresses",
-                        lambda: {"chef@firma.de", "kd@firma.de"})
+                        lambda: {"chef@firma-de.example", "kd@firma-de.example"})
     yield
 
 
@@ -52,29 +52,29 @@ def test_alias_gueltig():
 
 
 def test_abgeleitete_adresse():
-    assert si.abgeleitete_adresse("Drucker.EG", " Main.Zarenko.net ") == "drucker.eg@main.zarenko.net"
+    assert si.abgeleitete_adresse("Drucker.EG", " Main.firma.example ") == "drucker.eg@main.firma.example"
     assert si.abgeleitete_adresse("x", "") == ""     # ohne Domäne kein Pin
-    assert si.abgeleitete_adresse("", "firma.de") == ""
+    assert si.abgeleitete_adresse("", "firma-de.example") == ""
 
 
 def test_login_mit_at_wird_abgelehnt(store):
     with pytest.raises(ValueError):
-        si.anlegen("X", "kd@firma.de", "passwort1", domaene="firma.de")
+        si.anlegen("X", "kd@firma-de.example", "passwort1", domaene="firma-de.example")
 
 
 def test_login_mit_leerzeichen_wird_abgelehnt(store):
     with pytest.raises(ValueError):
-        si.anlegen("X", "mit leer", "passwort1", domaene="firma.de")
+        si.anlegen("X", "mit leer", "passwort1", domaene="firma-de.example")
 
 
 # ── Anlage ────────────────────────────────────────────────────────────────────
 
 def test_anlegen_leitet_adresse_ab_und_pinnt(store):
-    rec = si.anlegen("Drucker EG", "Drucker.EG", "geheim123", domaene="Firma.de")
+    rec = si.anlegen("Drucker EG", "Drucker.EG", "geheim123", domaene="firma-de.example")
     assert rec["login"] == "drucker.eg"           # normalisiert (lowercase)
-    assert rec["domaene"] == "firma.de"
-    assert rec["adresse"] == "drucker.eg@firma.de"   # login@domäne
-    assert rec["absender"] == "drucker.eg@firma.de"  # zugleich der Pin
+    assert rec["domaene"] == "firma-de.example"
+    assert rec["adresse"] == "drucker.eg@firma-de.example"   # login@domäne
+    assert rec["absender"] == "drucker.eg@firma-de.example"  # zugleich der Pin
     assert rec["name"] == "Drucker EG"            # wird zum EXO-Anzeigenamen
     assert "passwort_hash" not in rec             # öffentliche Sicht ohne Hash
     liste = si.liste()
@@ -137,19 +137,19 @@ def test_pruefe_login_akzeptiert_bytes(store):
 
 def test_pruefe_grenze_bei_gepinntem_absender(store, tenant):
     # extern=True isoliert die Pin-Grenze von der intern/extern-Grenze.
-    ident = si.anlegen("KD", "kd", "passwort1", domaene="firma.de", extern=True)
-    assert ident["adresse"] == "kd@firma.de"
-    erlaubt, _, _ = si.pruefe(ident, "kd@firma.de", ["x@extern.de"])
+    ident = si.anlegen("KD", "kd", "passwort1", domaene="firma-de.example", extern=True)
+    assert ident["adresse"] == "kd@firma-de.example"
+    erlaubt, _, _ = si.pruefe(ident, "kd@firma-de.example", ["x@extern.example"])
     assert erlaubt is True
-    erlaubt, grund, antwort = si.pruefe(ident, "fremd@firma.de", ["x@extern.de"])
+    erlaubt, grund, antwort = si.pruefe(ident, "fremd@firma-de.example", ["x@extern.example"])
     assert erlaubt is False
     assert antwort.startswith("553")                # Pin schlägt vor den übrigen Grenzen an
-    assert "fremd@firma.de" in grund
+    assert "fremd@firma-de.example" in grund
 
 
 def test_pruefe_ohne_pin_aber_extern_erlaubt_jeden_absender_der_domaene(store, tenant):
     ident = si.anlegen("Frei", "frei", "passwort1", extern=True)  # kein Pin (keine Domäne)
-    erlaubt, _, _ = si.pruefe(ident, "beliebig@firma.de", ["x@extern.de"])
+    erlaubt, _, _ = si.pruefe(ident, "beliebig@firma-de.example", ["x@extern.example"])
     assert erlaubt is True
 
 
@@ -157,7 +157,7 @@ def test_pruefe_ohne_pin_aber_extern_erlaubt_jeden_absender_der_domaene(store, t
 
 def test_pruefe_absenderdomaene_muss_zum_tenant_gehoeren(store, tenant):
     ident = si.anlegen("KD", "kd", "passwort1", extern=True)
-    erlaubt, grund, antwort = si.pruefe(ident, "kd@fremd.de", ["chef@firma.de"])
+    erlaubt, grund, antwort = si.pruefe(ident, "kd@fremd.de", ["chef@firma-de.example"])
     assert erlaubt is False
     assert antwort.startswith("550")
     assert "fremd.de" in grund
@@ -167,7 +167,7 @@ def test_pruefe_temporaer_wenn_tenant_domaenen_unbekannt(store, monkeypatch):
     import smtp_relay
     monkeypatch.setattr(smtp_relay, "_eigene_domaenen", lambda: set())
     ident = si.anlegen("KD", "kd", "passwort1")
-    erlaubt, _, antwort = si.pruefe(ident, "kd@firma.de", ["chef@firma.de"])
+    erlaubt, _, antwort = si.pruefe(ident, "kd@firma-de.example", ["chef@firma-de.example"])
     assert erlaubt is False
     assert antwort.startswith("451")           # im Zweifel NICHT zustellen
 
@@ -182,7 +182,7 @@ def test_pruefe_temporaer_ohne_postfachliste_trotz_tenant_domain(store, monkeypa
     monkeypatch.setattr(settings_store, "get",
                         lambda k, d=None: "firma.onmicrosoft.com" if k == "TENANT_DOMAIN" else d)
     ident = si.anlegen("KD", "kd", "passwort1", extern=True)
-    erlaubt, _, antwort = si.pruefe(ident, "kd@firma.de", ["kunde@example.com"])
+    erlaubt, _, antwort = si.pruefe(ident, "kd@firma-de.example", ["kunde@example.com"])
     assert erlaubt is False
     assert antwort.startswith("451"), antwort
 
@@ -198,23 +198,23 @@ def test_extern_flag_gespeichert_vorgabe_intern(store):
 
 
 def test_pruefe_intern_nur_interne_empfaenger(store, tenant):
-    ident = si.anlegen("KD", "kd", "passwort1", domaene="firma.de")   # extern=False
-    erlaubt, _, _ = si.pruefe(ident, "kd@firma.de", ["chef@firma.de"])
+    ident = si.anlegen("KD", "kd", "passwort1", domaene="firma-de.example")   # extern=False
+    erlaubt, _, _ = si.pruefe(ident, "kd@firma-de.example", ["chef@firma-de.example"])
     assert erlaubt is True                                   # rein intern: ok
     erlaubt, grund, antwort = si.pruefe(
-        ident, "kd@firma.de", ["chef@firma.de", "aussen@extern.de"])
+        ident, "kd@firma-de.example", ["chef@firma-de.example", "aussen@extern.example"])
     assert erlaubt is False                                  # ein externes Ziel dabei
     assert antwort.startswith("550")
-    assert "aussen@extern.de" in grund
+    assert "aussen@extern.example" in grund
 
 
 def test_pruefe_intern_temporaer_wenn_postfaecher_unbekannt(store, monkeypatch):
     import smtp_relay
     import exo_mailboxes
-    monkeypatch.setattr(smtp_relay, "_eigene_domaenen", lambda: {"firma.de"})
+    monkeypatch.setattr(smtp_relay, "_eigene_domaenen", lambda: {"firma-de.example"})
     monkeypatch.setattr(exo_mailboxes, "known_addresses", lambda: set())
-    ident = si.anlegen("KD", "kd", "passwort1", domaene="firma.de")     # intern
-    erlaubt, _, antwort = si.pruefe(ident, "kd@firma.de", ["chef@firma.de"])
+    ident = si.anlegen("KD", "kd", "passwort1", domaene="firma-de.example")     # intern
+    erlaubt, _, antwort = si.pruefe(ident, "kd@firma-de.example", ["chef@firma-de.example"])
     assert erlaubt is False
     assert antwort.startswith("451")
 
@@ -224,8 +224,8 @@ def test_aktualisieren_absender_pin_setzen_und_leeren(store):
     UI). Der reguläre Weg ist die Ableitung aus Login+Domäne beim Anlegen."""
     rec = si.anlegen("A", "a", "passwort1")                 # ohne Domäne → kein Pin
     assert si.liste()[0]["absender"] == ""
-    si.aktualisieren(rec["id"], absender="KD@Firma.de")     # setzen (normalisiert)
-    assert si.liste()[0]["absender"] == "kd@firma.de"
+    si.aktualisieren(rec["id"], absender="KD@firma-de.example")     # setzen (normalisiert)
+    assert si.liste()[0]["absender"] == "kd@firma-de.example"
     si.aktualisieren(rec["id"], absender="")                # leeren = Pin entfernen
     assert si.liste()[0]["absender"] == ""
     si.aktualisieren(rec["id"], passwort="ganzneu9")        # None-Felder lassen Pin unberührt

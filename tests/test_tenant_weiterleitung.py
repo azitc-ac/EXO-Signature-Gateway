@@ -40,13 +40,13 @@ class _Sitzung:
 
 class _Umschlag:
     def __init__(self, content: bytes, empfaenger=("extern@example.com",)):
-        self.mail_from = "nutzer@azitc.org"
+        self.mail_from = "nutzer@firma-test.example"
         self.rcpt_tos = list(empfaenger)
         self.content = content
 
 
-def _nachricht(cross_tenant: str | None, mid: str = "<test-1@azitc.org>") -> bytes:
-    kopf = "Subject: Hallo\r\nFrom: nutzer@azitc.org\r\n"
+def _nachricht(cross_tenant: str | None, mid: str = "<test-1@firma-test.example>") -> bytes:
+    kopf = "Subject: Hallo\r\nFrom: nutzer@firma-test.example\r\n"
     if mid:
         kopf += f"Message-ID: {mid}\r\n"
     if cross_tenant is not None:
@@ -105,7 +105,7 @@ def test_eingetragener_tenant_geht_bytegenau_ans_ziel(anlage):
     roh = _nachricht(FREMD)
     antwort = _lauf(roh)
     assert antwort.startswith("250"), antwort
-    assert anlage["_weiter"] == [("org", "nutzer@azitc.org", ["extern@example.com"], roh)]
+    assert anlage["_weiter"] == [("org", "nutzer@firma-test.example", ["extern@example.com"], roh)]
     assert anlage["_eigen"] == [], "darf nicht über den eigenen Rückweg gehen"
     assert any(e.get("action") == "tenant_weitergeleitet" for e in anlage["_ereignisse"])
 
@@ -193,7 +193,7 @@ def test_bifurkation_ist_keine_schleife(anlage):
 
 def test_verschiedene_nachrichten_zaehlen_getrennt(anlage):
     for i in range(4):
-        assert _lauf(_nachricht(FREMD, mid=f"<n{i}@azitc.org>")).startswith("250")
+        assert _lauf(_nachricht(FREMD, mid=f"<n{i}@firma-test.example>")).startswith("250")
 
 
 def test_gescheiterter_hop_zaehlt_nicht(anlage):

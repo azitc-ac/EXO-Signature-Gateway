@@ -48,12 +48,12 @@ def test_gruppiere_mehrere_domaenen(monkeypatch):
         "DOMAIN_ROUTES": {"contoso.de": "onprem", "partner.de": "ses"},
     })
     gruppen = domain_routing.gruppiere(
-        ["a@contoso.de", "b@zarenko.net", "c@partner.de", "d@contoso.de",
+        ["a@contoso.de", "b@firma.example", "c@partner.de", "d@contoso.de",
          "keine-adresse"])
     assert gruppen["onprem"] == ["a@contoso.de", "d@contoso.de"]
     assert gruppen["ses"] == ["c@partner.de"]
     # Standardziel + Empfänger ohne Domäne landen bei EXO
-    assert gruppen[domain_routing.EXO] == ["b@zarenko.net", "keine-adresse"]
+    assert gruppen[domain_routing.EXO] == ["b@firma.example", "keine-adresse"]
 
 
 def test_gruppiere_nur_exo_wenn_keine_route(monkeypatch):

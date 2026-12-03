@@ -101,7 +101,7 @@ def self_sitzung(monkeypatch):
     # Widerruf (sso._noch_gueltig) ist hier nicht Gegenstand — eigene Tests
     # in test_sitzung_widerruf.py; die Testkonten stehen in keiner ADMIN_USERS.
     monkeypatch.setattr(sso, "_noch_gueltig", lambda p: True)
-    keks = sso.create_session_cookie("mig3@azitc.eu", role=sso.ROLE_SELF)
+    keks = sso.create_session_cookie("max@beispiel.example", role=sso.ROLE_SELF)
     with TestClient(wa.app) as c:
         c.cookies.set(sso.SESSION_COOKIE, keks)
         yield c
@@ -223,7 +223,7 @@ def test_self_sitzung_erreicht_die_verfassen_taskpane(self_sitzung):
     ROLE_SELF an. /api/addin/signature und /api/addin/templates dürfen diese
     Rolle nicht mit 403 abweisen — sonst sähe jeder Nutzer ohne
     Verwaltungsrolle „Fehler beim Laden: HTTP 403“."""
-    antwort = self_sitzung.get("/api/addin/templates", params={"email": "MIG3@azitc.eu"})
+    antwort = self_sitzung.get("/api/addin/templates", params={"email": "max@beispiel.example"})
     assert antwort.status_code == 200, antwort.text[:200]
     assert "templates" in antwort.json()
 
@@ -232,5 +232,5 @@ def test_self_sitzung_erreicht_die_verfassen_taskpane(self_sitzung):
 def test_self_sitzung_bekommt_nur_das_eigene_postfach(self_sitzung, adresse):
     """Gegenstück zur Öffnung: Eine Self-Sitzung darf über die Taskpane-
     Endpunkte kein FREMDES Postfach abfragen."""
-    antwort = self_sitzung.get(adresse, params={"email": "chefin@azitc.eu"})
+    antwort = self_sitzung.get(adresse, params={"email": "chefin@beispiel.example"})
     assert antwort.status_code == 403, f"{adresse} → {antwort.status_code}"

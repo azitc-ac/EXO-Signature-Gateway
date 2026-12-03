@@ -40,12 +40,12 @@ def test_smtp_modus_spaltet_routende_empfaenger_ab(monkeypatch):
     monkeypatch.setattr(relay_stats, "merke_routing",
                         lambda z, bytes_=0, ok=True, **kw: stats_calls.append((z, ok)))
 
-    reinject.send("erika@zarenko.net",
-                  ["a@contoso.de", "b@zarenko.net", "c@contoso.de"],
-                  b"From: erika@zarenko.net\r\n\r\nkorpus")
+    reinject.send("erika@firma.example",
+                  ["a@contoso.de", "b@firma.example", "c@contoso.de"],
+                  b"From: erika@firma.example\r\n\r\nkorpus")
 
     assert relay_calls == [("onprem", ["a@contoso.de", "c@contoso.de"])]
-    assert smtp_calls == [["b@zarenko.net"]]
+    assert smtp_calls == [["b@firma.example"]]
     assert stats_calls == [("onprem", True)]        # geroutete Mail wird verbucht
 
 
@@ -65,8 +65,8 @@ def test_alle_empfaenger_gerouted_kein_exo_versand(monkeypatch):
     monkeypatch.setattr(relay_stats, "merke_routing",
                         lambda z, bytes_=0, ok=True, **kw: None)
 
-    reinject.send("erika@zarenko.net", ["a@contoso.de", "b@contoso.de"],
-                  b"From: erika@zarenko.net\r\n\r\nkorpus")
+    reinject.send("erika@firma.example", ["a@contoso.de", "b@contoso.de"],
+                  b"From: erika@firma.example\r\n\r\nkorpus")
 
     assert relay_calls == [("onprem", ["a@contoso.de", "b@contoso.de"])]
     assert smtp_calls == []          # kein EXO-Rest → gar kein _send_smtp
@@ -89,8 +89,8 @@ def test_relay_fehler_wird_als_fehler_verbucht(monkeypatch):
     monkeypatch.setattr(relay_stats, "merke_routing",
                         lambda z, bytes_=0, ok=True, **kw: stats_calls.append((z, ok)))
 
-    reinject.send("erika@zarenko.net", ["a@contoso.de"],
-                  b"From: erika@zarenko.net\r\n\r\nkorpus")
+    reinject.send("erika@firma.example", ["a@contoso.de"],
+                  b"From: erika@firma.example\r\n\r\nkorpus")
 
     assert stats_calls == [("onprem", False)]      # Fehlversuch als Fehler verbucht
     assert fail_calls                              # _fail_delivery wurde gerufen
@@ -117,11 +117,11 @@ def test_graph_modus_routing_inaktiv(monkeypatch):
     monkeypatch.setattr(graph_reinject, "send_via_graph_mime",
                         lambda mf, rt, cb: graph_calls.append(list(rt)) or True)
 
-    reinject.send("erika@zarenko.net", ["a@contoso.de", "b@zarenko.net"],
-                  b"From: erika@zarenko.net\r\n\r\nkorpus")
+    reinject.send("erika@firma.example", ["a@contoso.de", "b@firma.example"],
+                  b"From: erika@firma.example\r\n\r\nkorpus")
 
     assert relay_calls == []          # kein Routing im Graph-Modus
-    assert graph_calls == [["a@contoso.de", "b@zarenko.net"]]   # volle Liste
+    assert graph_calls == [["a@contoso.de", "b@firma.example"]]   # volle Liste
 
 
 def test_relay_to_target_reicht_byte_genau_durch_ohne_dkim_strip(monkeypatch):
@@ -165,15 +165,15 @@ def test_relay_to_target_reicht_byte_genau_durch_ohne_dkim_strip(monkeypatch):
 
     monkeypatch.setattr(reinject.smtplib, "SMTP", FakeSMTP)
 
-    raw = (b"From: erika@zarenko.net\r\n"
+    raw = (b"From: erika@firma.example\r\n"
            b"To: a@contoso.de\r\n"
-           b"DKIM-Signature: v=1; a=rsa-sha256; d=zarenko.net; b=SIG==\r\n"
+           b"DKIM-Signature: v=1; a=rsa-sha256; d=firma.example; b=SIG==\r\n"
            b"\r\nkorpus")
-    reinject._relay_to_target("onprem", "erika@zarenko.net",
+    reinject._relay_to_target("onprem", "erika@firma.example",
                               ["a@contoso.de"], raw)
 
     mf, rt, content = gesendet["args"]
-    assert mf == "erika@zarenko.net"
+    assert mf == "erika@firma.example"
     assert rt == ["a@contoso.de"]
     # BYTE-GENAU durchgereicht: DKIM bleibt, nichts angefasst
     assert content == raw
