@@ -6,7 +6,7 @@ Submission-Listener (587) mit einem **Login** an, das hier verwaltet wird —
 unabhängig von der IP. Das ist der niedrige Auth-Balken (Basic über TLS), den
 ältere Geräte brauchen und den EXO für die Direkteinlieferung nicht mehr bietet.
 
-Ein Login gehört zu **genau einer** Identität (bewusste Entscheidung 11.09.);
+Ein Login gehört zu **genau einer** Identität (bewusst so festgelegt);
 mehrere Geräte dürfen sich dasselbe Login teilen. Statistik und Protokoll ordnen
 authentifizierte Post deshalb der Identität zu, nicht dem einzelnen Gerät.
 
@@ -170,7 +170,7 @@ def anlegen(name: str, login: str, passwort: str, domaene: str = "",
             extern: bool = False) -> dict:
     """Legt eine Identität an. Wirft ValueError bei leerem/doppeltem/ungültigem Login.
 
-    Verwaltetes-Identitäten-Modell (Plan 11.09.): Der `login` IST der EXO-Alias;
+    Verwaltetes-Identitäten-Modell: Der `login` IST der EXO-Alias;
     zusammen mit `domaene` ergibt er die Shared-Mailbox-Adresse `login@domäne`,
     die zugleich der Absender-Pin ist (`absender`). Es gibt kein separates
     Absender-Feld mehr — „als wer" ist damit eindeutig die Shared Mailbox.

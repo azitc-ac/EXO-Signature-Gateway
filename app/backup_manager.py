@@ -17,9 +17,8 @@ PASSWORT (optional, seit v1.11.2)
 ---------------------------------
 Das ZIP enthält alle Geheimnisse des Gateways im Klartext. Mit Passwort wird es
 als Ganzes verschlüsselt (`verschluesseln`): AES-256-GCM, Schlüssel per scrypt
-aus dem Passwort, Datei `*.gwbak`. Ohne Passwort bleibt es ein ZIP wie bisher —
-am 08.11.2026 bewusst so entschieden, weil ein Backup mit vergessenem Passwort
-wertlos ist; das Passwort ist deshalb ein Angebot, keine Pflicht.
+aus dem Passwort, Datei `*.gwbak`. Ohne Passwort bleibt es ein ZIP — bewusst,
+weil ein Backup mit vergessenem Passwort wertlos ist; das Passwort ist deshalb ein Angebot, keine Pflicht.
 Wiederherstellen erkennt die Art am Dateianfang (`MAGIE`), nicht am Namen.
 """
 
@@ -431,9 +430,9 @@ def restore_backup(zip_bytes: bytes, auswahl: list[str] | None = None) -> dict:
                     # uebersehen worden.
                     #
                     # `write_bytes()` uebernimmt die Rechte einer BESTEHENDEN
-                    # Datei — auf einem eingerichteten Gateway blieb es deshalb
-                    # bei 600 und fiel nie auf. Existiert settings.json aber noch
-                    # nicht, entsteht sie mit umask-Rechten (644 gemessen). Genau
+                    # Datei — auf einem eingerichteten Gateway bleibt es deshalb
+                    # bei 600. Existiert settings.json aber noch nicht, entsteht
+                    # sie mit umask-Rechten (meist 644). Genau
                     # das ist der Wiederherstellungsfall auf einem frischen
                     # System, also der einzige, auf den es ankommt.
                     secure_io.write_secret_bytes(target, backup_settings_bytes)

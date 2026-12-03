@@ -9,8 +9,8 @@ nennt als NAA-Konten nur Microsoft-Konten und Entra-ID-Identitäten (MS Learn,
 „Nested app auth requirement sets“, Abschnitt „Supported accounts and hosts“). MSAL
 findet dann keine NAA-Brücke, fällt auf den Browser-Weg zurück und scheitert im
 klassischen Outlook an der JavaScript-only-Laufzeit der Ereignisse (keine Web
-Crypto API) mit `crypto_nonexistent` (gemessen 18.11.2026, Classic Outlook,
-Konto auf Exchange SE).
+Crypto API) mit `crypto_nonexistent` (beobachtet mit Classic Outlook, Konto
+auf Exchange SE).
 
 Der Weg dafür ist das Exchange-Identitätstoken (`getUserIdentityTokenAsync`,
 Mailbox 1.1). MS Learn, „Inside the Exchange identity token“: „Legacy Exchange
@@ -33,18 +33,16 @@ angenommen, und geladen wird das Dokument über dieselbe TLS-Sitzung wie EWS
 (eigene CA, „Verbinden mit“) — nie eine Adresse, die das Token frei nennt.
 Signatur: Schlüssel aus `keys[]` des Metadaten-Dokuments mit passendem
 `keyinfo.x5t`; zusätzlich muss der SHA-1-Fingerabdruck des Zertifikats selbst
-diesem x5t entsprechen (gemessen 18.11.2026 an Exchange SE: x5t =
-base64url(SHA-1(DER))). Zusätzlich zur Vorgabe: `iss` beginnt mit dem
+diesem x5t entsprechen (Exchange SE: x5t = base64url(SHA-1(DER))). Zusätzlich zur Vorgabe: `iss` beginnt mit dem
 Exchange-Dienstprinzipal `00000002-0000-0ff1-ce00-000000000000@`.
 
 IDENTITÄT
 ---------
 Das Token nennt KEINE Adresse: `appctx` hat nur `msexchuid`, `version`,
 `amurl` (MS Learn, Tabelle „appctx“). `msexchuid` hat die Form
-eine GUID — gemessen an Exchange SE 15.2.2562 OHNE Zusatz, laut Fremdquelle
-auch `<GUID>@<Server>`; beides wird angenommen. Belegt am 18.11.2026 (Classic
-Outlook, Exchange SE, Lab): die GUID ist die ExchangeGuid des Postfachs — die
-Anmeldung über diese Zuordnung gelang. (Nicht von Microsoft dokumentiert):
+eine GUID — bei Exchange SE 15.2.2562 OHNE Zusatz, laut Fremdquelle auch
+`<GUID>@<Server>`; beides wird angenommen. Mit Classic Outlook an Exchange SE
+belegt: die GUID ist die ExchangeGuid des Postfachs. (Nicht von Microsoft dokumentiert):
 die GUID ist die msExchMailboxGuid = ExchangeGuid des Postfachs. Die
 Zuordnung ist deshalb streng: Die GUID muss der ExchangeGuid eines
 Hybrid-Eintrags gehören (Zwischenspeicher `exo_mailboxes`, Typ MailUser, oder
@@ -83,7 +81,7 @@ METADATEN_GILT_S = 3600                   # Zwischenspeicher je Dokument
 NEU_LADEN_PAUSE_S = 300                   # unbekanntes x5t: frühestens dann neu laden
 ZEITLIMIT_S = 10
 
-# Gemessen 18.11.2026 (Exchange SE 15.2.2562, Classic Outlook): msexchuid ist eine
+# Exchange SE 15.2.2562 mit Classic Outlook: msexchuid ist eine
 # REINE GUID (Form 8-4-4-4-12), ohne „@Server“. Die Form <GUID>@<Server> aus der
 # Fremdquelle bleibt zugelassen (ältere Fassungen); geprüft wird nur die GUID.
 _GUID_RE = re.compile(r"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
@@ -310,8 +308,8 @@ def _schluessel(url: str, x5t: str, laden, jetzt: float):
 def form_beschreiben(wert) -> str:
     """Form eines Werts für das Protokoll, OHNE seinen Inhalt preiszugeben:
     Buchstaben-/Ziffernfolgen werden zu ihrer Länge, Trennzeichen bleiben
-    („8-4-4-4-12@a6.a7.a3“). Anlass (18.11.2026): Die erste Live-Probe lehnte
-    msexchuid ab, ohne dass erkennbar war, welche Form Exchange SE liefert."""
+    („8-4-4-4-12@a6.a7.a3“). So ist bei einer Ablehnung von msexchuid
+    erkennbar, welche Form der Server liefert."""
     if wert is None:
         return "fehlt"
     if not isinstance(wert, str):

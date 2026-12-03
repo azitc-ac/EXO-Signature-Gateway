@@ -110,8 +110,8 @@ def regel_umgeschaltet() -> None:
     gerade angelegt oder an-/abgeschaltet hat (Connector-Einrichtung,
     Verteilerlisten-Abgleich, Regel-Split). Sonst bleibt ein „Disabled“ aus
     der Zeit vor dem ersten aktivierten Postfach stehen, und das Banner meldet
-    einen Bypass, den es nicht gibt (Vorschau-VM 06.11.2026: Abnahme las die
-    Regel um 23:03 aus, das erste Postfach kam um 00:09). Die nächste echte
+    einen Bypass, den es nicht gibt (Regel ausgelesen, bevor das erste
+    Postfach dazukam). Die nächste echte
     Abfrage trägt den Zustand neu ein. Wirft nie."""
     try:
         waechter_state.merge(rule_state="", rule_checked="")

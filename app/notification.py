@@ -75,7 +75,7 @@ def _extern_umgeleitet(to: str) -> bool:
     gibt sie in den Exchange-Transport, die Markierung lässt sie an der
     Transportregel und damit am Gateway vorbei, und Exchange stellt sie über
     Microsofts eigenen Ausgang zu — genau den Weg, den der Betreiber mit der
-    Route umgangen hat (im DEV-Tenant: 550 5.7.708, Absender-IP gesperrt).
+    Route umgangen hat (etwa 550 5.7.708, Absender-IP gesperrt).
     Routing wirkt nur im smtp-Modus (reinject.send), deshalb hier dieselbe
     Bedingung."""
     try:
@@ -177,7 +177,7 @@ def _graph_send(to: str, subject: str, html: str, reply_to: str = "",
             # Der Absender kann ein aktiviertes Postfach sein (Portal-Mails gehen
             # vom ursprünglichen Absender aus); ohne Markierung führt ihn die
             # FromMemberOf-Regel erneut über das Gateway. Graph verwirft
-            # Auto-Submitted, X-Kopfzeilen kommen durch (gemessen 11.10.2026).
+            # Auto-Submitted, X-Kopfzeilen kommen durch.
             "internetMessageHeaders": [{"name": loop_detector.header_name(),
                                         "value": loop_detector.marker_wert()}],
         },
@@ -219,11 +219,9 @@ def _esc(wert) -> str:
 def _row(label: str, value, color: str = "") -> str:
     """Eine Zeile Beschriftung │ Wert. Maskiert BEIDES.
 
-    ⚠️ Bis v1.9.129 maskierte `_row` nichts, und nur drei von über vierzig
-    Aufrufern taten es selbst. Roh hinein gingen damit u.a. Fehlertexte
-    fremder Systeme, das Subject eines Zertifikats, der Anbietername aus dem
-    Hub-Katalog und die Browserkennung einer Anmeldung. Die Maskierung sitzt
-    deshalb hier — ein Aufrufer, der sie vergisst, kann nichts mehr anrichten.
+    ⚠️ Roh hinein gehen sonst u.a. Fehlertexte fremder Systeme, das Subject
+    eines Zertifikats, der Anbietername aus dem Hub-Katalog und die
+    Browserkennung einer Anmeldung. Die Maskierung sitzt deshalb hier — ein Aufrufer, der sie vergisst, kann nichts mehr anrichten.
     Aufrufer übergeben ROHEN Text; selbst maskieren ergäbe `&amp;lt;`.
     """
     style = f' style="color:{color};font-weight:700"' if color else ' style="font-weight:700"'
@@ -347,8 +345,7 @@ _PROBE_FARBE = {"fehler": "#e74c3c", "warnung": "#e67e22", "keine": "#888", "ok"
 def _direktversand_probe_row() -> str:
     """Zeile „Direktversand-Probe“ — IMMER, sobald der Direktversand an ist.
 
-    Hier ist die fehlende Meldung die Meldung (CLAUDE.md, Verifikationspflicht
-    8): Ohne Probe-Postfach oder ohne bestandene Probe weiss niemand, ob Post
+    Hier ist die fehlende Meldung die Meldung: Ohne Probe-Postfach oder ohne bestandene Probe weiss niemand, ob Post
     über den eigenen Weg ankommt. Die Bewertung kommt aus derselben Funktion
     wie Oberfläche und Aufgabe (direktversand_probe.bewertung)."""
     import direktversand
@@ -453,7 +450,7 @@ def send_daily_report(daily: dict, total: dict) -> bool:
     # Abgewiesene/gedrosselte Anmeldungen (Web-UI, 587) und Quell-IP-Ablehnungen
     # (Port 25) seit dem letzten Bericht — dieselbe „seit-letztem-Bericht"-Herkunft
     # wie die übrigen Tageswerte (verbraucht den eigenen Snapshot, daher genau
-    # einmal je Bericht). Sichtbarkeit gegen stille Angriffe (CLAUDE.md Regel 8).
+    # einmal je Bericht). Sichtbarkeit gegen stille Angriffe.
     import anmelde_ereignisse as _ae
     _abgewiesen = _ae.seit_letztem_bericht()
 
@@ -514,8 +511,8 @@ def send_daily_report(daily: dict, total: dict) -> bool:
         _eingang_rows(dval),
         # ⚠️ Hier gilt das UMGEKEHRTE: Diese Zeile erscheint IMMER, auch mit 0.
         # Bei der Ketten-Erkennung ist die Null die Meldung — sie bedeutet,
-        # dass Signaturen womoeglich doppelt hinausgehen. Genau dieser Zustand
-        # blieb vom 29.07. bis 10.08.2026 zwoelf Tage lang unbemerkt.
+        # dass Signaturen womoeglich doppelt hinausgehen — ohne Dauerzeile
+        # bliebe ein Ausfall der Erkennung unbemerkt.
         _row("Antworten in Ketten", _ketten_text(dval("antworten"),
                                                   dval("stapel_verhindert")),
              _ketten_farbe(dval("antworten"), dval("stapel_verhindert"))),
@@ -539,7 +536,7 @@ def send_daily_report(daily: dict, total: dict) -> bool:
         (_row("Unsigniert versandt (Zertifikat abgelaufen/widerrufen)",
               str(dval("smime_unsigniert_abgelaufen")), "#e74c3c")
          if dval("smime_unsigniert_abgelaufen") else ""),
-        # Bis v1.12.145 gezählt, aber verworfen (nicht in stats.KEYS).
+        # Muss in stats.KEYS stehen, sonst wird der Zähler verworfen.
         (_row("Zustellfehler, in die Warteschlange gelegt", str(dval("delivery_queued")), "#e67e22")
          if dval("delivery_queued") else ""),
         (_row("Graph-Rücklauf, in die Warteschlange gelegt", str(dval("graph_ruecklauf")), "#e67e22")
@@ -596,7 +593,7 @@ def send_daily_report(daily: dict, total: dict) -> bool:
     # Zentrale Abwesenheitsnotiz: laufende Zahl MIT Bezugsgröße. Erscheint immer,
     # wenn die Funktion an ist — die Null („0 von N aktiv") ist hier die Meldung.
     # Fehlender Consent (kein_zugriff) ist ein STILLER Ausfall (die Notiz würde
-    # nicht normalisiert, ohne dass es auffällt) → rot. (CLAUDE.md Regel 8.)
+    # nicht normalisiert, ohne dass es auffällt) → rot.
     ooo_row = ""
     import abwesenheit as _abw
     if _abw.zentral_aktiv():
@@ -667,7 +664,7 @@ def send_daily_report(daily: dict, total: dict) -> bool:
     # ── Unzustellbare Mails in der Warteschlange (Fallnetz) ──
     # Nach Verarbeitung/Entschlüsselung endgültig unzustellbare Post landet in der
     # Warteschlange statt verloren zu gehen. Damit dieses Fallnetz nicht still
-    # anwächst, gehört die Zahl in den Tagesbericht (CLAUDE.md).
+    # anwächst, gehört die Zahl in den Tagesbericht.
     import held_mails as _held
     _df = _held.count("delivery_failed")
     queue_block = ""
@@ -681,7 +678,7 @@ def send_daily_report(daily: dict, total: dict) -> bool:
             f'die Zustellwege prüfen — einsehen und sofort zustellen in der Oberfläche.</p>'
         )
     # Rücklauf (graph_reinject._ruecklauf_parken): eigener Graph-Versand kam ohne
-    # Markierung zurück. Bis v1.12.11 still verworfen — deshalb hier sichtbar.
+    # Markierung zurück. Hier sichtbar, damit er nicht still untergeht.
     _rl = _held.count("ruecklauf")
     if _rl:
         queue_block += (
@@ -823,10 +820,9 @@ def send_le_renewed(domain: str, new_expiry: str) -> bool:
     return _graph_send(to, f"Let's Encrypt erneuert – {domain}", html)
 
 
-# Was zu tun ist, hängt an der HERKUNFT des Zertifikats. Bis v1.13.16 sagte
-# jeder Alarm „unter Einstellungen → Let's Encrypt erneuern“ — auch für ein
-# importiertes oder das separate SMTP-Zertifikat, die das Gateway gar nicht
-# erneuern kann (und einen Menüpunkt dieses Namens gibt es nicht).
+# Was zu tun ist, hängt an der HERKUNFT des Zertifikats. Ein importiertes oder
+# das separate SMTP-Zertifikat kann das Gateway gar nicht erneuern — der Alarm
+# darf dort nicht „Let's Encrypt erneuern“ empfehlen.
 ZU_TUN_LETS_ENCRYPT = ("Unter Einstellungen → Einrichtung → TLS-Zertifikat über Let's Encrypt "
                        "erneuern und danach neu starten.")
 ZU_TUN_IMPORTIERT = ("Das Zertifikat ist importiert; das Gateway erneuert es nicht selbst. "
@@ -867,8 +863,8 @@ def send_renewal_notification_to_user(
 ) -> bool:
     """Send renewal instructions directly to the affected user's mailbox.
 
-    Folgt NOTIFY_USER_CERT wie alle Mails an Postfachinhaber (bis v1.12.145
-    nicht: Der Schalter „keine Mails an Postfachinhaber“ wirkte hier nicht)."""
+    Folgt NOTIFY_USER_CERT wie alle Mails an Postfachinhaber (Schalter „keine
+    Mails an Postfachinhaber“)."""
     if not _should_notify("NOTIFY_USER_CERT"):
         return False
     from ca_backends import get_backend

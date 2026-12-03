@@ -190,9 +190,8 @@ def _auswerten(rg: list[dict], groups: dict, sender_key: str) -> tuple[dict, dic
 
     Je Einzelwert-Slot die ERSTE passende Regel, die ihn trägt
     (first-match-wins); `quelle` nennt deren Gruppe. `addin` ist die
-    VEREINIGUNG über alle passenden Regeln (Wunsch aus einem Kundentermin,
-    11.11.2026: drei Firmen mit eigenem Markenauftritt, je Gruppe die passenden
-    Vorlagen) — eine Auswahl, die von der Regelreihenfolge abhängt, wäre nicht
+    VEREINIGUNG über alle passenden Regeln (Anwendungsfall: mehrere Firmen
+    mit eigenem Markenauftritt, je Gruppe die passenden Vorlagen) — eine Auswahl, die von der Regelreihenfolge abhängt, wäre nicht
     vorhersehbar; `quelle["addin"]` nennt alle beteiligten Gruppen. `rg` kommt
     aus `regeln()`."""
     if not sender_key:
@@ -532,8 +531,7 @@ def ohne_signatur(eintrag: dict | None) -> bool:
     """Postfach ist eingetragen, aber nur für S/MIME (Haken „Signatur“ aus):
     Es bekommt NIRGENDS eine Signatur, Banner oder Disclaimer — weder im
     Mailweg noch im Verfassen-/Knopf-Add-in noch unter der Abwesenheitsnotiz.
-    EINE Regel für alle Wege (Entscheidung 19.11.2026; bis v1.12.103 bekam
-    ein solches Postfach überall die volle Signatur). Nicht eingetragen
+    EINE Regel für alle Wege. Nicht eingetragen
     (leer/None) ist kein Fall dieser Regel — dafür gilt „nicht betreut“."""
     return bool(eintrag) and not eintrag.get("sig")
 GRUND_NOSIG = "nosig"                              # #nosig im Betreff
@@ -550,8 +548,7 @@ def zusatz_umfang(per_nosig: bool, in_kette: bool, alle_intern: bool = False) ->
     Absender schon signiert hat → KETTE_BEHAELT; sonst beide. Sind ALLE
     Empfänger intern, gilt zusätzlich INTERN_BEHAELT (Schnittmenge: es bleibt
     nur, was beide Regeln erlauben). Vorgabe "" = interne Post ohne Banner und
-    Disclaimer (Entscheidung 19.11.2026; bis v1.12.112 bekam sie beides, sobald
-    das Gateway sie signierte). Die Signatur selbst entscheidet `entscheiden` —
+    Disclaimer. Die Signatur selbst entscheidet `entscheiden` —
     eine schon vorhandene Add-in-Signatur ändert hieran nichts (Banner und
     Disclaimer liefert kein Add-in mit). Unbekannte Werte gelten wie "" (nichts
     anhängen) — so wie die Vorgabe."""
@@ -613,7 +610,6 @@ def entscheiden(sender: str, *, in_kette: bool, alle_intern: bool, per_nosig: bo
     Ein Postfach mit S/MIME, aber ohne Haken „Signatur“ bekommt weder Signatur
     noch Banner noch Disclaimer: In der Postfachliste hängen Antwort-, interne
     Signatur, Banner und Disclaimer am Signatur-Haken (ohne ihn ausgegraut).
-    Bis v1.12.102 hängte der handler sie trotzdem an.
     """
     if mailbox_cfg is None:
         mailbox_cfg = settings_store.get("MAILBOX_CONFIG") or {}

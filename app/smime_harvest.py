@@ -12,14 +12,14 @@ Two operating modes:
 
 ERST PRÜFEN, DANN ENTFERNEN
 ---------------------------
-Bis v1.10.109 wurde die Signatur nie kryptografisch geprüft: Der Name für den
-Betreff-Vermerk „signiert von …“ kam aus dem beigelegten Zertifikat, die
-Signatur wurde entfernt und die Mail ausgeliefert — auch wenn der Inhalt nach
-dem Signieren verändert oder das Zertifikat selbst ausgestellt war. Der
-Vermerk bescheinigte damit eine Prüfung, die nie stattfand, und das Entfernen
-nahm Outlook die Möglichkeit, selbst zu warnen.
+Ohne kryptografische Prüfung käme der Name für den Betreff-Vermerk „signiert
+von …“ aus dem beigelegten Zertifikat, die Signatur würde entfernt und die
+Mail ausgeliefert — auch wenn der Inhalt nach dem Signieren verändert oder das
+Zertifikat selbst ausgestellt ist. Der Vermerk bescheinigte damit eine
+Prüfung, die nie stattfand, und das Entfernen nähme Outlook die Möglichkeit,
+selbst zu warnen.
 
-Seitdem gilt (`pruefen()`):
+Deshalb gilt (`pruefen()`):
 
 1. Die Signatur über den Inhalt muss stimmen (`openssl cms -verify`).
 2. Das Zertifikat muss zum Absender passen — From- oder Sender-Kopf, nicht
@@ -412,15 +412,15 @@ def _uebernehmen(sender: str, cert_pem: bytes, mitgelieferte=None, kette=None,
                  adressen=None) -> None:
     """In den Bestand — oder in den Wartestand, je nach Zertifikat und Aussteller.
 
-    ⚠️ Hier entscheidet sich, WESSEN Zertifikate benutzt werden. Bis v1.7.200
-    landete jedes eingesammelte Zertifikat unbesehen im Bestand: Wer eine
-    signierte Nachricht schicken konnte, bestimmte damit, mit welchem Schlüssel
-    künftig an diese Adresse verschlüsselt wird. Der Absender einer Mail ist
+    ⚠️ Hier entscheidet sich, WESSEN Zertifikate benutzt werden. Landete jedes
+    eingesammelte Zertifikat unbesehen im Bestand, bestimmte jeder, der eine
+    signierte Nachricht schicken kann, mit welchem Schlüssel künftig an diese
+    Adresse verschlüsselt wird. Der Absender einer Mail ist
     keine geprüfte Angabe.
 
-    ⚠️ Bis v1.10.109 prüfte diese Stelle nur den Aussteller. Ein echtes
-    Zertifikat einer bekannten Stelle für eine FREMDE Adresse kam so unter dem
-    Absender in den Bestand. Jetzt muss es auf den Absender lauten, ein
+    ⚠️ Den Aussteller allein zu prüfen reicht nicht: Ein echtes Zertifikat
+    einer bekannten Stelle für eine FREMDE Adresse käme so unter dem Absender
+    in den Bestand. Es muss auf den Absender lauten, ein
     Personenzertifikat für E-Mail sein und gelten (`trust_store.blatt_maengel`).
 
     ⚠️ Die **mitgelieferte Kette** wird bevorzugt. Eine signierte Nachricht

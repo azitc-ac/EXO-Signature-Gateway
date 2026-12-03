@@ -7,9 +7,9 @@ Intern ist eine Adresse, wenn sie
   2. auf eine akzeptierte Domäne des Tenants endet (Authoritative oder
      InternalRelay — setup_wizard.list_accepted_domains, zwischengespeichert).
 
-Bis v1.11.55 zählte nur (1). Kontakte, Verteiler und Gruppen ohne eigenes
-Postfach unter der eigenen Domäne galten als extern; eine rein interne Mail an
-einen Verteiler wurde dadurch signiert wie eine Mail nach außen.
+Zählte nur (1), gälten Kontakte, Verteiler und Gruppen ohne eigenes Postfach
+unter der eigenen Domäne als extern; eine rein interne Mail an einen Verteiler
+würde dadurch signiert wie eine Mail nach außen.
 
 Beide Quellen werden NIE live abgefragt (heißer SMTP-Pfad), nur der
 vorhandene Zwischenspeicher gelesen. Ist beides leer, ist „intern“ unbekannt:

@@ -1,11 +1,11 @@
 """TLS-Ausstellung als Hintergrundauftrag — die Antwort hängt nicht am Browser.
 
 Let's Encrypt braucht je nach Weg 15 s bis mehrere Minuten (DNS-Verbreitung,
-„processing“ bei der CA). Bis v1.13.17 hielt der POST die Verbindung so lange
-offen. Mobile Browser schließen eine solche Anfrage nach rund 16 s; der Server
-stellte trotzdem aus, die Antwort ging ins Leere, und die Seite zeigte einen
+„processing“ bei der CA). Hielte der POST die Verbindung so lange offen:
+Mobile Browser schließen eine solche Anfrage nach rund 16 s; der Server
+stellte trotzdem aus, die Antwort ginge ins Leere, und die Seite zeigte einen
 Fehler — bei der Staging-Probe sogar „kein neues Zertifikat, bitte erneut
-versuchen“, obwohl die Probe bestanden war.
+versuchen“, obwohl die Probe bestanden wäre.
 
 Jetzt startet der POST nur den Auftrag und antwortet sofort mit dessen Kennung.
 Das Ergebnis (auch das einer Probe) liegt am Server in `DATA_DIR/tls_auftrag.json`

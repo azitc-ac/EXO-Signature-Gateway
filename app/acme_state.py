@@ -7,7 +7,7 @@ Persistent storage (per user):
   /app/data/acme/account_url_staging_{tag}.txt — registered account URL (staging)
   /app/data/acme/orders.json                   — active order state per user email
 
-  {tag} = email with '@' replaced by '_' (e.g. erika.mustermann_zarenko.net)
+  {tag} = email with '@' replaced by '_' (e.g. erika.mustermann_firma.at)
 
 Legacy global files (account_key.pem etc.) are migrated on first access per user.
 """
@@ -209,7 +209,7 @@ def generate_cert_key_and_csr(email: str) -> tuple[str, bytes]:
     Returns (key_pem_str, csr_der_bytes).
 
     Über smime_schluessel (EINE Erzeugerstelle), aber fest P-256: Welche Typen
-    CASTLE annimmt, ist noch nicht belegt (Auftrag Schlüsselstärke 03.12.2026);
+    CASTLE annimmt, ist noch nicht belegt;
     bis dahin bleibt der bisherige, im Betrieb erprobte Typ.
     """
     import smime_schluessel
@@ -334,7 +334,7 @@ async def _send_challenge_reply(
       "direct_smtp" — direct SMTP straight to the CA domain's MX, bypassing Exchange
                       entirely. UNRELIABLE for any domain with real SPF/DKIM — the
                       receiving MTA will typically reject it as unauthenticated
-                      (confirmed 2026-07-02: Cloudflare Email Routing 550 5.7.26
+                      (observed: Cloudflare Email Routing 550 5.7.26
                       "Cannot forward emails that are not authenticated" for castle.cloud).
                       Kept only as an explicit manual override — "auto" never selects it.
 
@@ -509,11 +509,9 @@ async def _revoke_existing_cert_before_reissue(email: str, client: "AcmeClient",
     CASTLE (acme.castle.cloud) has a server-side bug: finalize() throws a hard
     500 FileNotFoundError whenever a *valid* certificate already exists for the
     email identity — i.e. every renewal/re-issuance fails, while first issuance
-    works. Verified 2026-07-03 across all egress IPs (Raspi/Azure/datacenter &
-    residential proxy) and with fresh ACME accounts, so it is neither an IP nor
-    an account-state problem. Revoking the existing cert first clears CASTLE's
-    broken state and lets re-issuance succeed (STEP1 issue → revoke → STEP3
-    re-issue: all COMPLETE in controlled test).
+    works. It does not depend on the client IP or the ACME account. Revoking
+    the existing cert first clears CASTLE's broken state and lets re-issuance
+    succeed.
 
     We revoke using the OLD certificate's own private key (JWK-signed), so this
     works even if the issuing ACME account was reset/lost (the stuck-identity
@@ -523,8 +521,8 @@ async def _revoke_existing_cert_before_reissue(email: str, client: "AcmeClient",
     """
     import smime_store
     # NUR das aktuelle Standard-Zertifikat, und nur, wenn es von CASTLE ist und
-    # noch nicht widerrufen. Bis v1.12.131 kam über get_signing_paths ggf. ein
-    # anderer Slot heraus — auch ein fremder Aussteller (Review 20.11.).
+    # noch nicht widerrufen. get_signing_paths liefert ggf. einen anderen
+    # Slot — auch einen fremden Aussteller — und taugt hier deshalb nicht.
     paths = smime_store.standard_paar(email)
     if not paths or not ist_castle_zertifikat(paths[0]):
         return  # first issuance, already revoked, or not CASTLE — nothing to revoke
@@ -539,7 +537,7 @@ async def _revoke_existing_cert_before_reissue(email: str, client: "AcmeClient",
 
 
 # RFC 5280 CRLReason, wie sie der Knopf „Widerrufen“ anbietet. 4 (superseded)
-# nutzt die Neuausstellung; live gegen CASTLE belegt (20.11.2026, flow f8749862).
+# nutzt die Neuausstellung; von CASTLE angenommen.
 WIDERRUF_GRUENDE: dict[str, tuple[int, str]] = {
     "nicht_mehr_benoetigt": (5, "nicht mehr benötigt (Postfach stillgelegt o. ä.)"),
     "ersetzt": (4, "durch ein neues Zertifikat ersetzt"),
@@ -569,8 +567,8 @@ async def _widerruf_ausfuehren(email: str, client: "AcmeClient", fid: str, cert_
 
     def _vermerken() -> None:
         # Scheitert der Vermerk, signiert das Gateway weiter mit einem bei CASTLE
-        # widerrufenen Zertifikat — das darf nicht als Erfolg durchgehen
-        # (Review 20.11.2026). Der Fehler geht an den Aufrufer.
+        # widerrufenen Zertifikat — das darf nicht als Erfolg durchgehen.
+        # Der Fehler geht an den Aufrufer.
         if cert_path.parent.parent.name == "certs":           # Slot-Layout
             smime_store.widerruf_vermerken(email, cert_path.parent.name, grund, wer)
 
@@ -661,7 +659,7 @@ WIDERRUF_MIT_NEUBESTELLUNG = ("ersetzt", "schluessel_kompromittiert")
 
 def _erneuerung_nach_widerruf(email: str, slot_id: str, grund: str, fid: str) -> bool:
     """Nach dem Widerruf des STANDARD-Zertifikats „Automatisch erneuern“
-    abschalten — außer bei „ersetzt“/„kompromittiert“ (Entscheidung 21.11.2026).
+    abschalten — außer bei „ersetzt“/„kompromittiert“.
 
     Warum: Der Scheduler behandelt ein widerrufenes Standardzertifikat wie
     abgelaufen (days=0) und bestellte am Folgetag ohne Ankündigung neu — auch
@@ -967,7 +965,7 @@ async def initiate_acme_order(
 
     # ── Guard: Einwilligung — VOR jeder Bestellung ─────────────────────────────
     # Der CASTLE-Weg liest das Postfach (Challenge) und antwortet ALS die Adresse.
-    # Bis v1.10.34 fragte er dafür nichts ab. Ohne Einwilligung keine Order:
+    # Ohne Einwilligung keine Order:
     # Nur das Gateway kann die Challenge beantworten (ACME-Kontoschlüssel), ein
     # Warten auf den Postfachinhaber gibt es nicht — und eine angelegte Order
     # liefe sonst ins Leere. Aufrufer fangen EinwilligungFehlt und fragen an.
@@ -1065,10 +1063,10 @@ def resume_pending_polls() -> None:
             log.info("[acme:%s] resuming mailbox poll for %s after restart", fid, email)
             _register_task(email, asyncio.create_task(_poll_mailbox_for_challenge(email)))
         elif status in ("validating", "challenge_replied", "finalizing"):
-            # challenge_replied/finalizing blieben bis v1.12.146 nach einem Neustart
-            # liegen (Review 21.11.): keine Aufgabe, keine Fehlermail, eine
-            # Neubestellung einen Tag gesperrt — und das alte Zertifikat war vor
-            # der Bestellung schon widerrufen. complete_order_after_challenge
+            # Auch challenge_replied/finalizing wieder aufnehmen: Bleiben sie nach
+            # einem Neustart liegen, gibt es keine Aufgabe, keine Fehlermail, eine
+            # Neubestellung ist einen Tag gesperrt — und das alte Zertifikat ist
+            # vor der Bestellung schon widerrufen. complete_order_after_challenge
             # kennt alle drei Einstiege (auslösen / nur warten / nur abholen).
             log.info("[acme:%s] resuming %s order for %s after restart", fid, status, email)
             _register_task(email, asyncio.create_task(complete_order_after_challenge(order)))

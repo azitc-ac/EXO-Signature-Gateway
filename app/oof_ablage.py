@@ -4,8 +4,8 @@ Exchange schickt die Abwesenheitsantwort nur, wenn eine Mail über den
 Zustellweg ankommt. Das Gateway legt manche Post aber direkt in den Posteingang
 ab — IMAP APPEND (Graph++) oder Graph „Create message" (Graph-only) —, weil
 Graph nicht im Namen einer fremden Adresse senden kann. Das betrifft vor allem
-eingehende S/MIME-Post von außen. Für sie lief bis v1.9.143 keine
-Abwesenheitsantwort, obwohl der Empfänger sie eingeschaltet hatte.
+eingehende S/MIME-Post von außen. Für sie liefe sonst keine
+Abwesenheitsantwort, obwohl der Empfänger sie eingeschaltet hat.
 
 Dieses Modul schickt die Antwort dann selbst, mit Exchanges eigenen Regeln:
 
@@ -20,13 +20,13 @@ Dieses Modul schickt die Antwort dann selbst, mit Exchanges eigenen Regeln:
   `X-Auto-Response-Suppress` mit OOF/AutoReply/All, leerer Umschlag-Absender,
   Systemadressen (mailer-daemon, postmaster, …), Absender = Empfänger.
 
-Die Antwort geht über Graph sendMail ALS der Empfänger. ⚠️ Gemessen am
-11.10.2026 (VM): sendMail mit MIME **entfernt `Auto-Submitted` und
-`Precedence`**, `X-`-Kopfzeilen kommen an. Deshalb:
+Die Antwort geht über Graph sendMail ALS der Empfänger. ⚠️ sendMail mit MIME
+**entfernt `Auto-Submitted` und `Precedence`**, `X-`-Kopfzeilen kommen an.
+Deshalb:
 
 * `X-Sig-Applied: 1` — die Transportregel nimmt die Antwort damit aus; ohne
-  ihn lief sie durchs Gateway und wurde wie normale Post signiert, obwohl der
-  Abwesenheitstext Signatur, Banner bzw. Disclaimer schon enthält (v1.9.140). Die
+  ihn liefe sie durchs Gateway und würde wie normale Post signiert, obwohl der
+  Abwesenheitstext Signatur, Banner bzw. Disclaimer schon enthält. Die
   Regel-Ausnahme für `Auto-Submitted` greift nicht, der Kopf ist bei der
   Regelprüfung schon fort.
 * `X-Auto-Response-Suppress: All` — kommt an; Exchange und Outlook antworten

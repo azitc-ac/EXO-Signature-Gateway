@@ -86,8 +86,8 @@ class _LenientSMTP(_BaseSMTP):
     def connection_made(self, transport) -> None:
         """STARTTLS bleibt Pflicht — ausser fuer ein freigegebenes Relay-Geraet.
 
-        ANLASS (2026-08-25): Ein Etikettendrucker von 2011 kann kein STARTTLS,
-        ein Scanner nur TLS 1.0. Genau diese Geraete sind der Grund fuer das
+        Ein aelterer Etikettendrucker kann oft kein STARTTLS, ein Scanner nur
+        TLS 1.0. Genau diese Geraete sind der Grund fuer das
         Relay — bestuende die Pflicht, liefe das Feature fuer seinen
         Hauptanwendungsfall nicht.
 
@@ -158,12 +158,12 @@ class _LenientSMTP(_BaseSMTP):
         """Endet eine Verbindung einer eingetragenen Firewall, ohne dass ein
         gültiger PROXY-Vorspann kam, steht das mit Abhilfe im Protokoll.
 
-        Anlass (12.11.2026): Eine Firewall ohne PROXY-Protokoll war eingetragen.
-        aiosmtpd wartete auf den Vorspann, Exchange auf den Gruß; nach der
-        Wartezeit schloss das Gateway. Exchange meldete nur „451 4.4.0 Socket
-        error: Connection closed by remote host“, das Gateway-Protokoll zeigte
-        nichts Verwertbares (mail.log läuft auf WARNING, die Zeitüberschreitung
-        auf INFO). STARTTLS gibt es erst nach angenommenem Vorspann — vorher
+        Ist eine Firewall ohne PROXY-Protokoll eingetragen, wartet aiosmtpd auf
+        den Vorspann, Exchange auf den Gruß; nach der Wartezeit schließt das
+        Gateway. Exchange meldet nur „451 4.4.0 Socket error: Connection closed
+        by remote host“, und ohne diese Zeile zeigte das Gateway-Protokoll nichts
+        Verwertbares (mail.log läuft auf WARNING, die Zeitüberschreitung auf
+        INFO). STARTTLS gibt es erst nach angenommenem Vorspann — vorher
         ist `_original_transport` leer."""
         try:
             if (getattr(self, "_proxy_timeout", None) is not None
@@ -198,7 +198,7 @@ class _LenientSMTP(_BaseSMTP):
             ip = (self.session.peer or ("",))[0]
             # Submission (587, Anmeldung Pflicht): dort spricht nie Exchange,
             # sondern ein Programm oder Gerät — keine Anforderung. Outlook
-            # Classic hing nach einer CertificateRequest still (Klicktest).
+            # Classic hängt nach einer CertificateRequest still.
             if (anfordern is not None and not self._auth_required
                     and exo_erkennung.zertifikat_anfordern(ip)):
                 self.tls_context = anfordern
@@ -514,8 +514,7 @@ def _favicon_data_uri() -> str:
 # Anmeldung der Oberfläche (Drossel, Protokoll).
 def _anmelde_felder(weg: str) -> str:
     """Je Formular eigene id: Die Seite trägt mehrere Formulare mit demselben
-    Feld, und eine Beschriftung ohne Verknüpfung war nicht ansprechbar
-    (Klicktest 03.12.2026, M5)."""
+    Feld, und eine Beschriftung ohne Verknüpfung ist nicht ansprechbar."""
     return (f'    <label for="admin-pass-{weg}">Kennwort der Weboberfläche</label>\n'
             f'    <input id="admin-pass-{weg}" name="admin_pass" type="password" '
             f'autocomplete="current-password" required>\n')
@@ -816,7 +815,7 @@ def _run_acme_http() -> None:
 class _Port80Server(ThreadingHTTPServer):
     """Port 80 ist aus dem Internet erreichbar (HTTP-01). Scanner brechen
     Verbindungen ab oder lassen sie auslaufen; socketserver schrieb dafür je
-    einen vollständigen Traceback auf stderr (Raspi 20.11.2026). Abgebrochene
+    einen vollständigen Traceback auf stderr. Abgebrochene
     Verbindungen sind eine Zeile auf debug, alles andere bleibt ein Fehler mit
     Traceback — aber im Protokoll, nicht auf stderr."""
 
@@ -842,12 +841,10 @@ def _run_webui() -> None:
     tls_stand.merken_beim_start(bool(ssl_kwargs))
     # Zugriffsprotokoll AN, aber ohne das Dauerrauschen.
     #
-    # Es war abgeschaltet, vermutlich wegen der Erreichbarkeitsabfrage alle 30
-    # Sekunden. Der Preis dafuer fiel am 27.07.2026 an: ein Nutzer meldete
-    # "Netzwerkfehler: Load failed" bei einem Klick, und es liess sich nicht
-    # einmal feststellen, OB die Anfrage das Gateway erreicht hatte. Vier
-    # Ursachen mussten einzeln ausgeschlossen werden, ohne dass eine davon
-    # zutraf. Ein Protokoll haette die Frage in Sekunden beantwortet.
+    # Ohne Zugriffsprotokoll laesst sich bei einer Meldung wie
+    # "Netzwerkfehler: Load failed" nicht einmal feststellen, OB die Anfrage
+    # das Gateway erreicht hat. Nur die Erreichbarkeitsabfrage alle 30 Sekunden
+    # und statische Dateien werden ausgefiltert.
     class _OhneRauschen(logging.Filter):
         """Erreichbarkeitsabfragen und statische Dateien nicht protokollieren —
         sie wiederholen sich staendig und wuerden echte Aufrufe zudecken."""
@@ -971,7 +968,7 @@ def main() -> None:
     # Dateirechte unter data/ härten (600/700). Ohne diesen Lauf bliebe jede
     # BEREITS ausgelieferte Installation auf den alten Rechten stehen: neue
     # Schreibvorgänge gehen über secure_io, die vorhandenen S/MIME-Privatschlüssel
-    # und ACME-Account-Keys lagen aber mit 644 im Datenvolume (Audit 2026-07-26).
+    # und ACME-Account-Keys konnten aber mit 644 im Datenvolume liegen.
     # Härtet nur, lockert nie — certbots 400er-Dateien bleiben unberührt.
     # Idempotent und still, wenn nichts zu tun ist.
     try:

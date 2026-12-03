@@ -435,7 +435,7 @@ async def _hinaus(benutzer: str, postfach: str, recht: str, alle: list, inhalt: 
     Handler (Signatur …), zustellen, Gesendet-Kopie ablegen. Gibt den
     Sendeweg zurück (notbetrieb.sendeweg).
 
-    Der Handler läuft IMMER umgeleitet: So sehen wir, ob er die Mail
+    Der Handler läuft IMMER umgeleitet: So zeigt sich, ob er die Mail
     überhaupt hinausgab (Verschlüsselung ohne Zertifikat …), und Zusätze des
     Normalbetriebs, die eine Outlook-Kopie voraussetzen (SENT_ITEMS_UPDATE),
     bleiben aus. Zugestellt wird danach je nach Weg."""
@@ -458,8 +458,7 @@ async def _durch_den_handler(benutzer: str, postfach: str, recht: str, alle: lis
     für Versand und Vorschau. Umschlag-Absender wie bei Exchange: „im Auftrag
     von“ ist die PERSON (From = Postfach, Sender = Person), „als“ und eigen
     das Postfach. Nur so erkennt der Handler die Person als Bearbeiter
-    ({{ bearbeiter.* }} in der Signatur des geteilten Postfachs); bis
-    Notbetrieb-Stand 17.11.2026 blieb sie hier leer."""
+    ({{ bearbeiter.* }} in der Signatur des geteilten Postfachs)."""
     import handler
     import reinject
     zustellungen: list[tuple[str, list, bytes]] = []

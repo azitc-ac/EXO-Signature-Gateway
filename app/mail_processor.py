@@ -69,9 +69,8 @@ def _expand_tnef(msg: email.message.Message) -> email.message.Message:
     # Anhänge aus der TNEF-Hülle. Eingebettete Bilder (im HTML per cid:
     # referenziert, etwa das Logo einer vom Add-in eingefügten Signatur) MÜSSEN
     # ihre Content-ID behalten und als Teil von multipart/related inline
-    # bleiben. Bis v1.11.65 kamen sie als application/octet-stream-Anhang ohne
-    # Content-ID zurück: Das Bild erschien als loser Anhang über der Mail, an
-    # seiner Stelle stand „Das verknüpfte Bild kann nicht angezeigt werden“.
+    # bleiben. Als application/octet-stream-Anhang ohne Content-ID erschiene
+    # das Bild als loser Anhang über der Mail, an seiner Stelle stünde „Das verknüpfte Bild kann nicht angezeigt werden“.
     inline_parts: list = []
     for att in t.attachments or []:
         data = getattr(att, "data", None)
@@ -334,8 +333,8 @@ def _has_sig_in_thread(msg: email.message.Message, sig_html: str = "",
     Absender selbst eingefügt hat, etwa per Add-in). Im ZITAT nur ein
     markierter Block, der zu *sig_html* gehört (`_gehoert_dem_absender`).
 
-    ⚠️ Bis v1.12.47 genügte jede Kennung irgendwo in der Mail. Die Signatur
-    eines Kollegen oder eines anderen Gateways im Zitat liess die eigene ganz
+    ⚠️ Jede Kennung irgendwo in der Mail genügt NICHT: Die Signatur eines
+    Kollegen oder eines anderen Gateways im Zitat liesse die eigene ganz
     wegfallen — die Kennung ist für alle Absender dieselbe.
 
     *nur_entwurf*: Der Handler hat die Kette schon mit Absenderbindung geprüft
@@ -433,13 +432,13 @@ def signatur_grund(region_html: str, zeilenlisten=(), merkmale=()) -> str:
 
     * "kennung": ein von diesem Gateway markierter Block, der dem ABSENDER
       gehört (`marker_im_zitat`). Die Kennung übersteht das Zitieren durch
-      fremde Programme oft nicht (an 400 echten Mails: extern in keinem Fall,
-      VM 20.10.2026: 0 von 8) — und sie ist für jeden Absender dieselbe.
+      fremde Programme oft nicht (an 400 echten Mails: extern in keinem Fall)
+      — und sie ist für jeden Absender dieselbe.
     * "text": der TEXT der Signatur — mindestens die Hälfte ihrer Zeilen,
       mindestens zwei, je Vorlage aus *zeilenlisten* (volle und
-      Antwort-Signatur, siehe `signature_engine.erkennungs_zeilen`). VM
-      20.10.2026: 7 von 8 Zeilen in jeder echten Antwort, 0 in einer Mail, die
-      nur auf die signierte Mail verweist, ohne sie zu zitieren.
+      Antwort-Signatur, siehe `signature_engine.erkennungs_zeilen`). Eine
+      echte Antwort enthält fast alle Zeilen, eine Mail, die nur auf die
+      signierte Mail verweist, ohne sie zu zitieren, keine.
 
     *merkmale*: Name und Adressen des Absenders
     (`signature_engine.erkennungs_merkmale`), für die Zuordnung eines
@@ -516,9 +515,9 @@ def _gehoert_dem_absender(block: str, zeilenlisten=(), merkmale=()) -> bool:
 
 def marker_im_zitat(region: str, zeilenlisten=(), merkmale=()) -> bool:
     """Steht in *region* ein von diesem Gateway markierter Block, der dem
-    Absender gehört? Bis v1.12.47 genügte jede Kennung — die eines Kollegen
-    oder eines anderen Gateways ebenso, und wer zum ersten Mal antwortete,
-    bekam die Antwort-Signatur."""
+    Absender gehört? Jede Kennung genügt nicht — sonst zählte die eines
+    Kollegen oder eines anderen Gateways ebenso, und wer zum ersten Mal
+    antwortete, bekäme die Antwort-Signatur."""
     return any(_gehoert_dem_absender(b, zeilenlisten, merkmale) for b in _kennung_bloecke(region))
 
 
@@ -789,11 +788,10 @@ def _matches_sig_fp(candidate_html: str, fp: frozenset[str]) -> bool:
 _LEXWARE_MARKER_RE = re.compile(r'id=["\']?templateBody["\']?', re.IGNORECASE)
 # align="center" an JEDEM Element, nicht nur an <div>.
 #
-# Die Lexware-Vorlage vom August 2026 zentriert ueber `<table align="center">`
-# und verwendet weder <div align=center> noch <center> noch text-align. Die
-# bisherige Fassung erfasste nur <div> und ging deshalb wirkungslos darueber
-# hinweg — die Rechnungen gingen weiter zentriert hinaus, obwohl der Fix als
-# erledigt galt.
+# Neuere Lexware-Vorlagen zentrieren ueber `<table align="center">` und
+# verwenden weder <div align=center> noch <center> noch text-align. Wer nur
+# <div> erfasst, geht wirkungslos darueber hinweg — die Rechnungen gingen
+# weiter zentriert hinaus.
 #
 # Die Ersetzung ist auf den Lexware-Block beschraenkt (Marker id="templateBody"
 # wird vorher geprueft), trifft also keine fremden Layouttabellen.
@@ -849,8 +847,8 @@ def _fix_lexware_empty_p(html: str) -> str:
 def _fix_lexware_centering(html: str) -> str:
     """
     Lexware zentriert den Nachrichtentext je nach Vorlagenalter unterschiedlich:
-    ueber `<div align=center>`, ueber `<center>…</center>` oder — Stand August
-    2026 — ueber `<table align="center">`. Erkennungsmerkmal ist in allen
+    ueber `<div align=center>`, ueber `<center>…</center>` oder — neuere
+    Vorlagen — ueber `<table align="center">`. Erkennungsmerkmal ist in allen
     Faellen der Marker id="templateBody".
 
     Dreht jedes `align="center"` auf `left` und ersetzt `<center>`-Tags durch
@@ -877,11 +875,9 @@ def _fix_lexware_centering(html: str) -> str:
 
     # Nachrechnen: ist ueberhaupt noch etwas zentriert?
     #
-    # Der Fix galt seit Juli 2026 als erledigt und lief trotzdem wirkungslos
-    # mit, als Lexware die Zentrierung von <div align=center> auf
-    # <table align="center"> verlegte. Niemand merkte es — die Funktion lief ja,
-    # sie fand nur nichts mehr. Aufgefallen ist es erst dem Nutzer an den
-    # versendeten Rechnungen.
+    # Verlegt Lexware die Zentrierung (etwa von <div align=center> auf
+    # <table align="center">), laeuft die Korrektur wirkungslos mit — die
+    # Funktion laeuft ja, sie findet nur nichts mehr.
     #
     # Diese Meldung macht den naechsten Vorlagenwechsel sichtbar, statt ihn
     # still zu verschlucken. Sie aendert nichts, sie sagt nur Bescheid.
@@ -1104,7 +1100,7 @@ def _fix_lexware_zeilenhoehe(html: str) -> str:
 # ── Neue Lexware-Vorlage (E-Mail-Baukasten, seit November 2026) ─────────────
 # Gerüst: body > div.es-wrapper-color[#F6F6F6] (+ VML-Hintergrund für Outlook)
 # > table.es-wrapper 100% > … > table 600px weiß (align=center, bgcolor) > … >
-# td (Text). Zielbild (26.11.2026): „Box weg, wie früher“ — kein Rahmen, kein
+# td (Text). Zielbild: Box weg — kein Rahmen, kein
 # Hintergrund, keine Zentrierung, Schrift wie die übrigen Korrekturen; die
 # Signatur sitzt nach dem letzten Text (_inhalts_container).
 _LEXWARE_BAUKASTEN_RE = re.compile(r'class=["\'][^"\']*\bes-wrapper(?:-color)?\b', re.IGNORECASE)
@@ -1167,12 +1163,10 @@ def ist_lexware(msg: email.message.Message | None) -> bool:
     """Kommt die Mail aus Lexware Office? Erkannt am Kopf `X-Mailer: lxo` der
     GESAMTEN Mail — unabhängig vom Aufbau des HTML.
 
-    Anlass (26.11.2026): Alle Korrekturen UND ihr Wächter `lexware_unbekannt`
-    erkannten Lexware nur am Marker `id="templateBody"` der Vorlage. Die neue
-    Vorlage (E-Mail-Baukasten, `es-wrapper`) hat ihn nicht — die Korrekturen
-    liefen nicht, und der Wächter schwieg, weil er am selben Merkmal hing, das
-    sich geändert hatte. Ein Wächter darf nicht an dem hängen, was er
-    überwachen soll."""
+    Der Marker `id="templateBody"` der älteren Vorlage reicht nicht: Die
+    neuere Vorlage (E-Mail-Baukasten, `es-wrapper`) hat ihn nicht. Hinge der
+    Wächter `lexware_unbekannt` am selben Merkmal wie die Korrekturen, schwiege
+    er genau dann, wenn sie ausfallen."""
     if msg is None:
         return False
     werte = msg.get_all("X-Mailer") or []
@@ -1243,11 +1237,11 @@ def _strip_client_sig_divs(html: str, sig_html: str = "") -> str:
     ⚠️ Schritt 2 hängt bewusst an KEINEM der beiden Schalter. Er beschriftet das Entfernen
     fremder, geratener Signaturen — die eigene erkennen wir dagegen an einem
     Merkmal, das wir selbst gesetzt haben; dabei ist nichts zu raten und nichts
-    falsch zuzuschneiden. Bis v1.7.190 lag die Prüfung ganz oben und schaltete
-    Schritt 2 stillschweigend mit ab, obwohl die Beschriftung nur von
-    Client-Signaturen spricht.
+    falsch zuzuschneiden. Läge die Prüfung ganz oben, schaltete sie Schritt 2
+    stillschweigend mit ab, obwohl die Beschriftung nur von Client-Signaturen
+    spricht.
 
-    Folgenlos war das, weil `inject()` vorher `SKIP_SIG_IN_THREAD` prüft und
+    Folgenlos wäre das, weil `inject()` vorher `SKIP_SIG_IN_THREAD` prüft und
     eine Nachricht mit vorhandenem Gateway-Merkmal gar nicht erst verarbeitet.
     Wer aber beides abschaltet, bekäme zwei Gateway-Signaturen — Riegel davor
     weg, Aufräumen dahinter weg.
@@ -1357,13 +1351,11 @@ _SIG_DIV_ATTR_E = 'id="exo-sig-e"'
 # has stripped the <!-- exo-sig-start --> comment.
 _SIG_CLASS = "exo-gateway-sig"
 
-# EINE Erkennung der Gateway-/Add-in-Kennzeichen, für jede Schreibweise. Die
-# Prüfungen suchten bis v1.11.65 einzeln nach festen Zeichenketten (`id="…"`,
-# `id='…'`, `id="x_…"`) — die Form OHNE Anführungszeichen fehlte überall. Genau
-# so schreibt sie aber das klassische Outlook, wenn es eine Mail intern als
-# TNEF (winmail.dat) verschickt: `<div id=exo-sig-s>` (gemessen 12.11.2026).
-# Folge: Die Signatur des Add-ins wurde nicht erkannt und das Gateway hängte
-# eine zweite an.
+# EINE Erkennung der Gateway-/Add-in-Kennzeichen, für jede Schreibweise —
+# nicht nur feste Zeichenketten (`id="…"`, `id='…'`, `id="x_…"`), sondern auch
+# die Form OHNE Anführungszeichen. So schreibt sie das klassische Outlook, wenn
+# es eine Mail intern als TNEF (winmail.dat) verschickt: `<div id=exo-sig-s>`.
+# Bliebe sie unerkannt, hängte das Gateway eine zweite Signatur an.
 _KENNUNG_ID_RE = re.compile(r"""\bid\s*=\s*["']?(?:x_)?exo-sig-s(?![\w-])""", re.IGNORECASE)
 _KENNUNG_RE = re.compile(
     r"""<!--\s*exo-sig-start\s*-->"""
@@ -1419,23 +1411,22 @@ _SIG_TRENNER = '<hr style="display:inline-block; width:98%">'
 #
 # Outlook Classic (Word-Engine) zeichnet den `border-top` des Trenner-Divs NICHT,
 # wenn unmittelbar davor eine Tabelle endet — und Signatur wie Banner enden mit
-# einer. Im Browser ist der Strich da, in Outlook Classic fehlt er (Antwort vom
-# 30.10.2026, in Outlook Classic gegengeprüft: dieselbe Mail ohne Absatz ohne
-# Strich, mit Absatz mit Strich). Outlook selbst setzt an dieser Stelle immer
+# einer. Im Browser ist der Strich da, in Outlook Classic fehlt er (dieselbe
+# Mail ohne Absatz ohne Strich, mit Absatz mit Strich). Outlook selbst setzt an dieser Stelle immer
 # einen leeren Absatz; genau den stellt das Gateway wieder her.
 _DESKTOP_ABSTAND = '<p class="MsoNormal">&nbsp;</p>'
 
 
 # OWA-Hülle `divtagdefaultwrapper`: Klassisches OWA (Exchange 2016/2019/SE
 # lokal, früher auch Exchange Online) umschliesst damit den GANZEN eigenen Text
-# einer Mail — samt der Signatur, die OWA einfügt. Gemessen 18.11.2026 (Exchange
-# SE, neue Mail aus OWA): `<body><div id="divtagdefaultwrapper" …><p>Text</p>
+# einer Mail — samt der Signatur, die OWA einfügt. Aufbau (Exchange SE, neue
+# Mail aus OWA): `<body><div id="divtagdefaultwrapper" …><p>Text</p>
 # <div id="Signature"><!-- exo-sig-start -->…</div></div></body>`. Zitatgrenze
 # ist sie nur, wenn sie zu einer ZITIERTEN Mail gehört, also hinter eigenem
-# Text steht. Bis v1.12.73 galt jede als Grenze: Bei einer neuen Mail aus OWA
-# lokal war dann der ganze Rumpf „Zitat“, die von OWA eingefügte Signatur galt
-# als „Kennung im Zitat“ (Antwort-Signatur statt Überspringen), und das
-# Gateway setzte seine Signatur samt Trennlinie ÜBER den Text.
+# Text steht. Gälte jede als Grenze, wäre bei einer neuen Mail aus OWA lokal
+# der ganze Rumpf „Zitat“, die von OWA eingefügte Signatur gälte als „Kennung
+# im Zitat“ (Antwort-Signatur statt Überspringen), und das Gateway setzte
+# seine Signatur samt Trennlinie ÜBER den Text.
 # Das Verfassen-Add-in (addin_compose.html, _QUOTE_RES) lässt sie aus
 # demselben Grund ganz weg.
 _OWA_HUELLE_RE = re.compile(r'<div\b[^>]*\bid=["\'](?:x_)?divtagdefaultwrapper["\']', re.IGNORECASE)
@@ -1676,7 +1667,7 @@ def _trennstelle(html: str, idx: int) -> tuple[int, str, str]:
 
     Liefert `(Einfügeposition, Trenner-HTML, Begründung)`.
 
-    Hintergrund (an echtem Verkehr gemessen, 14.08.2026): Die Einfügestelle
+    Hintergrund (an echtem Verkehr beobachtet): Die Einfügestelle
     „direkt vor dem Zitat" ist richtig — aber ob dabei eine sichtbare Trennung
     zum zitierten Text entsteht, hängt davon ab, WIE der Client seinen Strich
     setzt:
@@ -1696,8 +1687,8 @@ def _trennstelle(html: str, idx: int) -> tuple[int, str, str]:
 
     ⚠️ Die Unterscheidung ist NICHT „mobil gegen Desktop", sondern: gehört der
     Strich zum Zitatelement oder ist er ein eigenes Element davor. Genau daran
-    ist die frühere Annahme „mobile Clients setzen keine Linie" gescheitert —
-    Outlook für iOS setzt eine, sie wurde nur überschrieben.
+    scheitert die Annahme „mobile Clients setzen keine Linie" — Outlook für
+    iOS setzt eine, sie würde nur überschrieben.
     """
     # a) Eigenständiger Strich unmittelbar davor → davor einfügen.
     #    Dazwischen dürfen nur Leerraum, <br> und leere Divs stehen (Outlook für
@@ -1729,7 +1720,7 @@ def _trennstelle(html: str, idx: int) -> tuple[int, str, str]:
 
 
 # ── Innerster Inhalts-Container (Werkzeug-Mails mit Layout-Box) ──────────────
-# Anlass (26.11.2026): Rechnungs-/Newsletter-Werkzeuge (hier Lexware Office,
+# Rechnungs-/Newsletter-Werkzeuge (etwa Lexware Office,
 # Vorlage aus einem E-Mail-Baukasten) legen den Text in eine zentrierte Box
 # fester Breite mit eigenem Hintergrund, umgeben von einem farbigen Rahmen:
 #   body > div[Hintergrund] > table 100% > … > table 600px weiß > … > td (Text)
@@ -1821,8 +1812,8 @@ _QUOTE_PATTERNS = [
     # Vor dem Container einzufügen hält die Signatur ausserhalb des zitierten
     # Blocks und lässt den Strich dort, wo er hingehört. Ohne diesen Eintrag
     # gewänne `divRplyFwdMsg` — mitten im Container, hinter dem Strich.
-    # ⚠️ Nicht jede Fassung der App setzt den Container (in einer Antwort vom
-    # 14.08.2026 stand nur der blosse <hr>) — deshalb fängt `_trennstelle()`
+    # ⚠️ Nicht jede Fassung der App setzt den Container (manche Antworten
+    # tragen nur den blossen <hr>) — deshalb fängt `_trennstelle()`
     # den Fall zusätzlich ab.
     (re.compile(r'<div\b[^>]*\bid=["\'](?:x_)?mail-editor-reference-message-container["\']',
                 re.IGNORECASE),
@@ -1873,9 +1864,8 @@ def _zitatgrenze(html: str) -> tuple[int, str] | None:
 def _waechter_nach_einfuegen(msg: email.message.Message | None, vorher: str, nachher: str,
                              sig_html: str, zusatz: bool) -> None:
     """Zähler, die einen still wirkungslosen Erkennungsschritt sichtbar machen —
-    ohne das Ergebnis zu ändern. Anlass (26.11.2026): Ein Vorlagenwechsel bei
-    Lexware ließ die Korrekturen wochenlang still ausfallen; dieselbe Gefahr
-    besteht überall, wo das Gateway ein fremdes Programm an einem Merkmal
+    ohne das Ergebnis zu ändern. Ein Vorlagenwechsel beim Absenderprogramm
+    kann die Korrekturen still ausfallen lassen; diese Gefahr besteht überall, wo das Gateway ein fremdes Programm an einem Merkmal
     erkennt.
 
     * `antwort_ohne_zitatgrenze` von `antwort_einfuegungen`: Antwort/Weiterleitung

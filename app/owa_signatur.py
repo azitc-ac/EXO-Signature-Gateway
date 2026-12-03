@@ -17,7 +17,7 @@ findet `_has_own_sig_in_compose_area` die Kennung im Verfassenbereich und das
 Gateway setzt keine zweite Signatur — derselbe Weg wie beim Add-in. Antworten
 fügt OWA NICHT ein (`autoaddsignatureonreply` aus): Über die Antwort entscheidet
 weiter das Gateway (volle oder Antwort-Signatur, Kette). Ob OWA die Kennung
-beim Einfügen behält, ist nur per Klicktest belegbar (siehe CHANGELOG).
+beim Einfügen behält, ist nur in OWA selbst belegbar.
 
 WANN
 ----
@@ -26,10 +26,10 @@ sich die Signatur seit dem letzten Schreiben geändert hat (Prüfsumme je
 Postfach in `_OWA_SIGNATUR_STAND`); der Knopf schreibt immer. Postfächer
 nacheinander, mit kurzer Pause zwischen zwei Aufrufen an die lokale Exchange —
 hunderte Postfächer dürfen sie nicht fluten; ein Fehler bei einem Postfach
-bricht den Lauf nicht ab. Die Pause gilt nur vor einem EWS-Aufruf: Bis v1.12.66
-schlief der Lauf auch vor jedem unveränderten Postfach, ohne dass etwas
-hinausging — bei 500 Hybrid-Nutzern 100 s je Stunde im Scheduler-Faden, in
-denen auch die Wiederholung zurückgehaltener Post wartete. Den Stand des
+bricht den Lauf nicht ab. Die Pause gilt nur vor einem EWS-Aufruf: Schliefe
+der Lauf auch vor jedem unveränderten Postfach, kostete das bei 500
+Hybrid-Nutzern 100 s je Stunde im Scheduler-Faden, in denen auch die
+Wiederholung zurückgehaltener Post wartete. Den Stand des
 laufenden Abgleichs zeigt `uebersicht()["laeuft"]`.
 
 LEBENSZYKLUS

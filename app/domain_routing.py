@@ -308,7 +308,8 @@ def aufloesen(ziel_id: str) -> dict:
 
 # ── Verwaltung (für die Oberfläche) ──────────────────────────────────────────
 # Schreibt über settings_store.update() — NUR aus dem Web-Prozess aufrufen, nie
-# aus einem Subprozess (dort ist _data nicht initialisiert; siehe CLAUDE.md).
+# aus einem Subprozess (dort ist _data nicht initialisiert, und _save()
+# überschriebe die Datei mit Vorgaben).
 
 def oeffentliche_ziele() -> list[dict]:
     """Ziele für die Oberfläche — OHNE Klartext-Passwort, nur mit dem Merkmal,

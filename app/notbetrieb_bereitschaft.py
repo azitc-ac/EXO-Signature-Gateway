@@ -153,8 +153,8 @@ def _onprem() -> dict:
 # Absenderdomäne dort akzeptiert ist — gleich, welchen MX der Sender angewählt
 # hat (Exchange Team Blog „Office 365 Message Attribution“; MC1226222). Die
 # Absenderdomänen sind die eigenen, also zählen alle eigenen Connectoren.
-# Gemessen 16.11.2026 (exohv): Direktversand an einen anderen Microsoft-Kunden
-# lief so über den eigenen Tenant (DIR:OUT, DKIM selector1).
+# Direktversand an einen anderen Microsoft-Kunden läuft so über den eigenen
+# Tenant (DIR:OUT, DKIM selector1).
 
 HYBRID = "Notfall-Post an Microsoft-Kunden"
 HYBRID_WARUM = (
@@ -287,7 +287,7 @@ def _zweitfaktor() -> dict:
         return _p("Zweiter Faktor", abnahme.OFFEN, befund + " — im Notfall könnte sich niemand anmelden.",
                   "Notbetrieb → Anmeldung: Link zum Einrichten an alle verteilen.")
     elif ab["eingerichtet"] < ab["nutzer"]:
-        # Gelb, nicht offen: „1 von 18“ hieß bis 17.11.2026 grün „bereit“. Offen
+        # Gelb, nicht offen: „1 von 18“ ist nicht „bereit“. Offen
         # (und damit eine Daueraufgabe im Sammelpunkt, bis wirklich jede Person
         # einen Faktor hat) wäre zu viel — `teilweise` färbt nur die Zeile.
         fehlt = ab["nutzer"] - ab["eingerichtet"]

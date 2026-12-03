@@ -3,9 +3,9 @@
 WOFÜR
 -----
 Ein neues Mitglied der Verteilerliste erfasst die FromMemberOf-Regel erst nach
-bis zu ~3 Stunden (gemessen 17.11.2026, siehe webui/routen/mailboxes.py
-`REGEL_VERZOEGERUNG`). Ob es schon so weit ist, zeigt nur ein echter Durchlauf.
-Diese Probe liefert ihn auf Knopfdruck und — seit v1.12.188 — von selbst für
+bis zu ~3 Stunden (siehe webui/routen/mailboxes.py `REGEL_VERZOEGERUNG`). Ob
+es schon so weit ist, zeigt nur ein echter Durchlauf. Diese Probe liefert ihn
+auf Knopfdruck und von selbst für
 Postfächer, deren Verarbeitung vorbereitet, aber noch nicht belegt ist
 (scheduler._vorbereitung_pruefen, verarbeitung.offen). Aus der
 Gesundheitsprüfung wird sie nie aufgerufen.
@@ -27,10 +27,10 @@ ABLAUF
 
 WARUM DIE KENNUNG AUCH IM BETREFF STEHT
 ---------------------------------------
-Der Kopf allein ist nicht belegt: Gemessen (18.11.2026, Raspi) ist nur, dass
-die selbstadressierte Mail am Gateway ankommt — die Kopfzeilen protokolliert
-das Gateway erst auf Stufe DEBUG. Für Graph-sendMail aus geteilten Postfächern
-sind verlorene X-Köpfe sogar gemessen (CLAUDE.md, „Rücklauf“). Ginge der Kopf
+Der Kopf allein ist nicht belegt: Belegt ist nur, dass die selbstadressierte
+Mail am Gateway ankommt — die Kopfzeilen protokolliert das Gateway erst auf
+Stufe DEBUG. Graph-sendMail aus geteilten Postfächern verliert X-Köpfe
+nachweislich (siehe graph_reinject, „Rücklauf“). Ginge der Kopf
 verloren, verarbeitete das Gateway die Probe wie jede Mail, stellte sie
 signiert zu, und die Suche im Posteingang meldete fälschlich „greift nicht“.
 Den Betreff verändert Exchange nicht.
@@ -107,7 +107,7 @@ log = logging.getLogger("regel_probe")
 KOPF = "X-GW-Regelprobe"
 BETREFF = "GW-Regelprobe"
 
-# Fristen. Gemessen 18.11.2026: Probe 6 s nach dem Senden am Gateway.
+# Fristen. Üblich: Probe wenige Sekunden nach dem Senden am Gateway.
 ANKUNFT_FRIST_S = 150     # so lange nur auf die Ankunft am Gateway warten
 GESAMT_FRIST_S = 600      # danach zusätzlich im Posteingang suchen, bis hierher
 TAKT_S = 3.0              # Abfrage der Ankunft (nur Speicher, kein Netz)
@@ -144,7 +144,7 @@ def ausstellen(adresse: str, absender=None, empfaenger=None) -> tuple[str, str]:
 
     Bindung: Umschlag-Absender ∈ `absender`, einziger Empfänger ∈ `empfaenger`.
     Ohne Angabe beide = {adresse} — die Probe eines EXO-Postfachs an sich selbst
-    (Stand bis v1.12.66, unverändert streng)."""
+    (unverändert streng)."""
     probe_id = secrets.token_hex(6)
     geheim = secrets.token_urlsafe(24)          # 32 Zeichen, 192 Bit
     jetzt = time.monotonic()
@@ -452,9 +452,9 @@ def routing_adresse(adressen: list[str]) -> str:
 
     Warum nicht die primäre: Ist deren Domäne lokal Authoritative und gibt es
     für das reine Cloud-Postfach lokal weder MailUser noch RemoteMailbox,
-    scheitert die Probe schon dort (`550 5.1.10 RecipientNotFound`, Lab
-    18.11.2026). Die Koexistenz-Domäne dagegen ist lokal ein Accepted Domain
-    mit eigenem Send-Connector nach Exchange Online. Rückfall (seit v1.12.72):
+    scheitert die Probe schon dort (`550 5.1.10 RecipientNotFound`). Die
+    Koexistenz-Domäne dagegen ist lokal ein Accepted Domain
+    mit eigenem Send-Connector nach Exchange Online. Rückfall:
     `…@<tenant>.onmicrosoft.com` (RUECKFALL_SUFFIX) über den smtp:*-Connector."""
     koexistenz, rueckfall = [], []
     for a in adressen or []:
@@ -498,7 +498,7 @@ def _plan(adresse: str) -> tuple[str, dict | None]:
     # Empfänger-Bindung: ALLE Adressen des Prüfpostfachs — die Routing-Adresse
     # (falls Exchange Online den Umschlag-Empfänger so lässt) ebenso wie die
     # primäre (falls es ihn beim Auflösen umschreibt). Welche davon am Gateway
-    # ankommt, ist nicht gemessen; beide gehören zu genau diesem einen Postfach.
+    # ankommt, ist nicht belegt; beide gehören zu genau diesem einen Postfach.
     return "", {"hybrid": True, "postfach": pf, "ziel": ziel, "absender": sorted(absender),
                 "empfaenger": empfaenger}
 
@@ -596,7 +596,7 @@ async def _nicht_gegriffen(adresse: str, probe_id: str, fund: dict,
 # ── Hybrid: Unzustellbarkeitsmeldung der lokalen Exchange ────────────────────
 #
 # Statuscode aus dem Text der Meldung, z. B. „Remote Server returned '550 5.1.10
-# RESOLVER.ADR.RecipientNotFound; …'“ (Lab, Exchange SE, 18.11.2026). Der
+# RESOLVER.ADR.RecipientNotFound; …'“ (Exchange SE). Der
 # Vorspann ist lokalisiert, Code und Kurzname sind es nicht.
 _NDR_CODE = re.compile(r"\b([45]\d\d)[ -]([45]\.\d{1,3}\.\d{1,3})(?:\s+([A-Z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+))?")
 _NDR_ERWEITERT = re.compile(r"(?<![\d.])([45]\.\d{1,3}\.\d{1,3})(?![\d.])")

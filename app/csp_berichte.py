@@ -1,11 +1,10 @@
 """Berichte über Verstöße gegen die geplante Content-Security-Policy.
 
-ANLASS (v1.11.7)
-----------------
-Die CSP steht seit Langem nur berichtend im Kopf (`Content-Security-Policy-
-Report-Only`, webui/app.py) — aber ohne `report-uri`. Kein Browser hat je
-einen Verstoß gemeldet, und „die Berichte sind leer" war damit keine Aussage:
-Es gab keine. Bevor die CSP scharf geschaltet werden kann, muss sichtbar sein,
+WOZU
+----
+Die CSP steht nur berichtend im Kopf (`Content-Security-Policy-Report-Only`,
+webui/app.py). Ohne `report-uri` meldet kein Browser einen Verstoß, und „die
+Berichte sind leer" wäre keine Aussage. Bevor die CSP scharf geschaltet werden kann, muss sichtbar sein,
 was sie brechen würde (Inline-Skripte, fremde Quellen wie Office.js).
 
 Gesammelt wird je Art (Direktive, blockierte Quelle, Seite) mit Zähler und

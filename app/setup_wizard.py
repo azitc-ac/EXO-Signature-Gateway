@@ -98,9 +98,9 @@ def _exo_permissions() -> list[dict]:
 
 
 # ── Wann eine Rolle gebraucht wird (nur_wenn_fn) ─────────────────────────────
-# Anlass (Klicktest 03.12.2026): Im Modus „SMTP Port 25“ ohne Abwesenheiten
-# erteilte der Assistent trotzdem MailboxSettings.ReadWrite, Calendars.Read und
-# IMAP.AccessAsApp. Wird eine Funktion später eingeschaltet, meldet die
+# Nur anfordern, was die eingestellten Funktionen brauchen: Im Modus „SMTP
+# Port 25“ ohne Abwesenheiten sind MailboxSettings.ReadWrite, Calendars.Read und
+# IMAP.AccessAsApp überflüssig. Wird eine Funktion später eingeschaltet, meldet die
 # Rechteprüfung das fehlende Recht, und „Fehlende Berechtigungen erteilen“
 # ergänzt es (derselbe Weg wie bei Contacts.Read/AppCatalog.Read.All).
 
@@ -208,8 +208,7 @@ def _write_auth_pfx(pfx_bytes: bytes) -> None:
     """auth.pfx sicher ablegen — 600, Ordner 700, atomar. EINE Stelle für BEIDE
     Schreibwege (Setup-Flow + Rotier-Endpunkt), damit die Rechte nicht
     auseinanderlaufen. Die PFX ist passwortlos (privater EXO-Auth-Schlüssel im
-    Klartext), steht namentlich in der 600-Tabelle (CLAUDE.md) — früher schrieben
-    beide Stellen mit `write_bytes` (umask 644)."""
+    Klartext); `write_bytes` ergäbe umask-Rechte (644)."""
     import secure_io
     secure_io.write_secret_bytes(_AUTH_CERT_PATH, pfx_bytes)
 
@@ -218,10 +217,9 @@ def _zert_zeitraum(cert_der: bytes) -> tuple[str, str]:
     """(Beginn, Ende) der Gültigkeit aus dem Zertifikat selbst, ISO in UTC.
 
     Entra weist ein endDateTime hinter dem Ablauf des Zertifikats ab
-    („KeyCredentialsInvalidEndDate“). Bis v1.11.53 stand hier „jetzt + 3650
-    Tage“, gerechnet NACH dem Erzeugen — schon Sekunden später lag das hinter
-    dem notAfter, und beim Wiederverwenden einer älteren auth.pfx (Pool-Apps)
-    um Wochen."""
+    („KeyCredentialsInvalidEndDate“). Ein „jetzt + 3650 Tage“, gerechnet NACH
+    dem Erzeugen, liegt schon Sekunden später hinter dem notAfter, und beim
+    Wiederverwenden einer älteren auth.pfx (Pool-Apps) um Wochen."""
     from cryptography import x509
     zert = x509.load_der_x509_certificate(cert_der)
     try:
@@ -579,7 +577,7 @@ async def _assign_exchange_admin_role(token: str, sp_id: str) -> None:
         log.info("Exchange Administrator role assigned to sp=%s", sp_id)
     except Exception as exc:
         # Bei jeder erneuten Anmeldung besteht die Zuweisung schon; Entra meldet
-        # das als 400 „A conflicting object …“ — bis v1.10.84 ein WARNING.
+        # das als 400 „A conflicting object …“ — kein Grund für ein WARNING.
         if _schon_erteilt(exc):
             log.info("Exchange Administrator role bereits zugewiesen (sp=%s)", sp_id)
         else:
@@ -606,10 +604,9 @@ def rueckadressen(app_obj: dict) -> list[str]:
     """Alle Rückadressen einer App-Registrierung: `publicClient` UND `web`.
 
     EINE Definition für den gemerkten Stand (BOOTSTRAP_REDIRECT_URIS) und die
-    Prüfung „Anmeldung prüfen“. Bis v1.10.93 merkte sich die Einrichtung nur
-    `publicClient`, die Prüfung verglich beide — nach jeder Einrichtung „wichen
-    die Rückadressen ab“ (die id-callback-Adresse steht unter `web`), ohne dass
-    in Azure etwas falsch war."""
+    Prüfung „Anmeldung prüfen“. Merkte sich die Einrichtung nur `publicClient`,
+    während die Prüfung beide vergleicht, „wichen die Rückadressen ab“ (die
+    id-callback-Adresse steht unter `web`), ohne dass in Azure etwas falsch war."""
     return (list((app_obj.get("publicClient") or {}).get("redirectUris") or [])
             + list((app_obj.get("web") or {}).get("redirectUris") or []))
 
@@ -624,9 +621,8 @@ def _implicit_web_patch(web: dict | None, id_callback: str) -> dict | None:
     UND `implicitGrantSettings.enableIdTokenIssuance=true`. Fehlt das, antwortet
     Entra mit AADSTS700054 („response_type 'id_token' is not enabled").
 
-    Bis 2026-10 war das ein MANUELLER Azure-Schritt (nur prod hatte ihn, der Raspi
-    nie) — es gab kein Code-Gegenstück. Dieser Helfer schließt die Lücke: er wird
-    beim Setup-Login (Schritt 4) angewandt und zieht jede Umgebung nach.
+    Der Helfer wird beim Setup-Login (Schritt 4) angewandt und zieht jede
+    Installation nach, auch ältere, bei denen das von Hand fehlen kann.
 
     Das volle (aus Graph gelesene) `web` wird zurückgegeben, nur um die beiden
     Felder ergänzt — so bleiben andere web-Unterfelder (homePageUrl, logoutUrl,
@@ -662,9 +658,9 @@ def id_callback_adresse(hostname: str = "") -> str:
 def implicit_luecke(app_obj: dict) -> str:
     """Was für die Anmeldung per Microsoft-Knopf (Implicit-id_token) an der
     Bootstrap-App fehlt, in Worten — leer heisst vollständig. Aus DERSELBEN
-    Soll-Funktion wie der Setzer (`_implicit_web_patch`). Bis v1.12.42 prüfte
-    das nichts: Fehlte es, kam AADSTS700054 bei Anmeldung und Self-Service,
-    und Abnahme wie „Anmeldung prüfen“ blieben grün."""
+    Soll-Funktion wie der Setzer (`_implicit_web_patch`). Fehlt es, kommt
+    AADSTS700054 bei Anmeldung und Self-Service — Abnahme und „Anmeldung
+    prüfen“ dürfen dann nicht grün sein."""
     id_callback = id_callback_adresse()
     if not id_callback:
         return ""
@@ -694,8 +690,8 @@ def _naa_patches(app_obj: dict, client_id: str, ursprung: str) -> list[dict]:
         jeden Nutzer nach einer Zustimmung, die im Ereignis niemand geben kann,
       * Zugriffstoken Version 2 (sso.verify_access_token prüft genau diese).
 
-    Bis v1.9.172 stand das nur als Text im Docstring von addin_verfassen.py;
-    eingetragen wurde es auf der VM von Hand. Neue Installationen hatten es nie.
+    Installationen vor v1.9.173 haben das nur, wenn es von Hand eingetragen
+    wurde; dieser Setzer zieht sie nach.
 
     Nur ERGÄNZEN, nie ersetzen: vorhandene Umleitungen, Adressen und Bereiche
     bleiben. `api` ist ein Komplextyp — ein PATCH ersetzt ihn ganz, deshalb
@@ -782,9 +778,9 @@ async def patch_bootstrap_redirect_uri(token: str, hostname: str) -> None:
     # Dieselbe Quelle wie die Anmeldung (`_build_redirect_uri(sso=True)` →
     # aussenadresse.konfiguriert()): Die eingetragene Adresse muss ZEICHENGLEICH
     # sein, sonst nimmt `_setup_redirect_uri()` sie nie und jede Admin-Anmeldung
-    # endet auf localhost. Bis v1.10.26 stand hier ohne ADDIN_BASE_URL
-    # `https://{hostname}:{WEBUI_PORT}` — WEBUI_PORT ist der INTERNE Port (8080),
-    # öffentlich wird auf 443 ausgeliefert; die Adresse passte nie.
+    # endet auf localhost. Nicht `https://{hostname}:{WEBUI_PORT}` bilden —
+    # WEBUI_PORT ist der INTERNE Port (8080), öffentlich wird auf 443
+    # ausgeliefert; die Adresse passte nie.
     import aussenadresse
     extern = aussenadresse.konfiguriert()
     if not extern:
@@ -1095,7 +1091,7 @@ def _secret_aus_einstellungen(client_id: str) -> None:
 
 def _loop_muster() -> str:
     """Muster der Loop-Ausnahme für alle Gateway-Regeln — je Installation eigen
-    (loop_detector.marker_muster; bis v1.10.43 überall `1`)."""
+    (loop_detector.marker_muster; vor v1.10.44 überall `1`)."""
     import loop_detector
     return loop_detector.marker_muster()
 
@@ -1147,8 +1143,8 @@ def run_smime_rules_setup(
             # Kalender-Ausnahme, v1.12.34), meldet die Abnahme ältere Stände als offen.
             settings_store.update({"SMIME_RULES_CREATED": True})
             # Interner Laufzeitschlüssel → force_update. update() nimmt nur
-            # DEFAULTS-Schlüssel an und verwarf ihn bis v1.12.34 still: Auf der VM
-            # blieb die Aufgabe „S/MIME-Eingangsregeln“ nach dem Knopf offen.
+            # DEFAULTS-Schlüssel an und verwürfe ihn still — die Aufgabe
+            # „S/MIME-Eingangsregeln“ bliebe nach dem Knopf offen.
             settings_store.force_update({"_SMIME_REGELN_STAND": regel_soll.SMIME_REGELN_STAND})
             log.info("S/MIME transport rules setup succeeded")
             return {"ok": True, "output": output}
@@ -1358,7 +1354,7 @@ def dg_zeitlimit(basis: int, mitglieder: int) -> int:
     """Zeitgrenze eines Verteilerlisten-Laufs: mindestens `basis`, dazu 2 s je
     Mitglied. Ab vielen Änderungen setzt dg_mitglieder.ps1 die Liste in EINEM
     Aufruf; scheitert der, gleicht es einzeln ab — rund ein Aufruf je Mitglied
-    (Annahme ~1 s, wie Get-App 0,8–1,3 s, VM 18.10.2026), im Modus Graph++
+    (Annahme ~1 s, wie Get-App 0,8–1,3 s), im Modus Graph++
     zusätzlich je Mitglied der FullAccess-Grant. Eine feste Grenze von 180 s
     brach bei hunderten Postfächern mitten im Abgleich ab."""
     return max(basis, 120 + 2 * mitglieder)

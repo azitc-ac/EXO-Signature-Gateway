@@ -1,12 +1,11 @@
 """Offene Aufgaben des Betreibers — der Sammelpunkt oben rechts.
 
-ANLASS (2026-11-07)
--------------------
-Was nach einem Update zu tun ist, stand bis dahin nur im Changelog
-(„**Zu tun:**“). Wer ihn nicht las, erfuhr es nie — etwa, dass nach v1.10.80
-eine erneute Anmeldung das Client Secret ablöst, oder dass die
-S/MIME-Privatschlüssel ohne Passwort im Klartext liegen (das stand nur als
-kleiner Hinweis auf einer Unterseite).
+ZWECK
+-----
+Was nach einem Update zu tun ist, steht im Changelog („**Zu tun:**“). Wer ihn
+nicht liest, erführe es sonst nie — etwa, dass nach v1.10.80 eine erneute
+Anmeldung das Client Secret ablöst, oder dass die S/MIME-Privatschlüssel ohne
+Passwort im Klartext liegen.
 
 WIE ES GEBAUT IST
 -----------------
@@ -149,8 +148,8 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     # sonst erst im Ernstfall auf. Kein `seit` — die Aufgabe entsteht aus dem
     # Zustand, nicht aus einem Update.
     Aufgabe("notbetrieb-bereit", "Notbetrieb bereit machen", abnahme._notbetrieb_lokal, "/notbetrieb"),
-    # Teams-Apps: neue Paketfassung, im Katalog noch die alte — stand bis
-    # 17.11.2026 nur auf der jeweiligen Seite. Aus dem Zustand, ohne `seit`.
+    # Teams-Apps: neue Paketfassung, im Katalog noch die alte. Aus dem
+    # Zustand, ohne `seit`.
     Aufgabe("teams-katalog-signatur", "Teams-App „Signatur & Abwesenheit“ im Katalog aktualisieren",
             abnahme._teams_katalog_signatur, "/setup#teams-app-schalter"),
     Aufgabe("teams-katalog-notfall", "Teams-App „Notfall-Mail“ im Katalog aktualisieren",
@@ -214,7 +213,7 @@ def offene() -> list[dict]:
                           "befund": p.get("befund", ""), "zu_tun": p.get("zu_tun", ""),
                           "link": a.link, "dringend": a.dringend, "seit": a.seit,
                           # Wiederkehrende Aufgaben (neue Add-in-Fassung) nennen ihren
-                          # tatsächlichen Anlass; „seit v1.11.56“ las sich wie die Ursache.
+                          # tatsächlichen Anlass statt „seit v…“, das wie die Ursache wirkt.
                           "anlass": p.get("anlass", ""),
                           "stempel": _stempel(p)})
     liste.sort(key=lambda x: not x["dringend"])

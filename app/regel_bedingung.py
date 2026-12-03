@@ -7,7 +7,7 @@ Bis v1.8.63 legte die Einrichtung die Signatur-Regel mit
 * rein interne Post erreicht das Gateway nie — „Rein interne Mails auch
   signieren“ (SIGN_INTERNAL_ONLY_MAIL) wirkt dann nicht;
 * bei gemischten Empfängern spaltet Exchange die Mail auf, und der interne
-  Teil läuft unsigniert am Gateway vorbei (Bifurkation, siehe CLAUDE.md).
+  Teil läuft unsigniert am Gateway vorbei (Bifurkation).
 
 Seit v1.8.64 entsteht die Regel ohne Empfängerbedingung, und „Connector neu
 einrichten“ entfernt sie an bestehenden Regeln. Dieser Weg setzt aber auch die

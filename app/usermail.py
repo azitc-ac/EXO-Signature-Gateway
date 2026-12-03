@@ -282,10 +282,10 @@ VORLAGEN: dict[str, dict] = {
             "tage": 30,
             "zugangscode": True,
         },
-        # ⚠️ Wortlaut ist NICHT der Grund für eine Junk-Einstufung: Gemessen
-        # 11.11.2026 landete bei einem Absender-Tenant mit schlechtem Ruf auch
-        # eine gewöhnliche OWA-Mail ohne Link im Junk (SCL 5), eine neutral
-        # formulierte Benachrichtigung ebenso. Nicht auf Verdacht umformulieren.
+        # ⚠️ Wortlaut ist NICHT der Grund für eine Junk-Einstufung: Bei einem
+        # Absender-Tenant mit schlechtem Ruf landet auch eine gewöhnliche
+        # OWA-Mail ohne Link im Junk (SCL 5), eine neutral formulierte
+        # Benachrichtigung ebenso. Nicht auf Verdacht umformulieren.
         "betreff": "Verschlüsselte Nachricht von {{ absender_name }}: {{ betreff }}",
         "farbe": "#2563eb",
         # Weiss, weil der einzige Link der Knopf auf blauem Grund ist.

@@ -60,9 +60,9 @@ KEIN_SMIME = "kein_smime"
 
 def _gueltige_zertifikate(email: str) -> int:
     """Anzahl brauchbarer Zertifikate — abgelaufene, widerrufene und defekte zählen
-    nicht. Widerrufene zählten bis v1.12.146 mit (Review 21.11.): Ein Postfach,
-    dessen einziges Zertifikat widerrufen war, galt als „hat Zertifikat“ und
-    wurde übersprungen, obwohl das Gateway damit nicht mehr signiert."""
+    nicht. Zählten Widerrufene mit, gälte ein Postfach, dessen einziges
+    Zertifikat widerrufen ist, als „hat Zertifikat“ und würde übersprungen,
+    obwohl das Gateway damit nicht mehr signiert."""
     import smime_store
     from datetime import datetime
     heute = datetime.now()
@@ -423,11 +423,10 @@ async def lauf_starten(provider_id: str, adressen: list[str], actor: str = "",
     if _lauf and _lauf["status"] in (LAEUFT, PAUSIERT):
         return {"ok": False, "error": "Es läuft bereits ein Sammelvorgang."}
 
-    # ⚠️ Fehlende Zustimmung VOR dem Start abfangen. Am 20.08.2026 lief ein
-    # Sammellauf über vier Postfächer an und scheiterte viermal einzeln an
-    # derselben Ursache — jede Bestellung ging zur Gegenstelle, wurde dort
-    # abgelehnt und kam als Einzelfehler zurück. Was für alle gleichermassen
-    # gilt, gehört vor den Lauf.
+    # ⚠️ Fehlende Zustimmung VOR dem Start abfangen. Sonst scheitert ein
+    # Sammellauf je Postfach einzeln an derselben Ursache — jede Bestellung
+    # geht zur Gegenstelle, wird dort abgelehnt und kommt als Einzelfehler
+    # zurück. Was für alle gleichermassen gilt, gehört vor den Lauf.
     fehlt = _zustimmung_fehlt(provider_id, ca_terms_accepted_at)
     if fehlt:
         return {"ok": False, "error": fehlt}
@@ -447,11 +446,10 @@ async def lauf_starten(provider_id: str, adressen: list[str], actor: str = "",
 
     # ⚠️ NUR die bestellbaren übernehmen, nicht die übergebene Auswahl.
     #
-    # Am 20.08.2026 im Livelauf aufgefallen: Die Vorschau wies „3 bestellbar,
-    # 1 übersprungen" aus, der Lauf legte vier Bestellungen an — er arbeitete
-    # die Liste ab, die ihm gereicht wurde. Bei einem kostenpflichtigen
-    # Bezugsweg ist das eine bezahlte Bestellung für ein Postfach, das schon
-    # versorgt ist; sichtbar wird es erst auf der Rechnung.
+    # Arbeitete der Lauf die gereichte Liste ab, legte er auch für Postfächer
+    # Bestellungen an, die die Vorschau als „übersprungen“ ausweist. Bei einem
+    # kostenpflichtigen Bezugsweg ist das eine bezahlte Bestellung für ein
+    # Postfach, das schon versorgt ist; sichtbar wird es erst auf der Rechnung.
     #
     # Die Auswahl des Betreibers ist ein Wunsch, kein Auftrag: Was davon
     # tatsächlich zu bestellen ist, hat die Vorschau eine Zeile weiter oben
@@ -533,16 +531,16 @@ async def _arbeiten() -> None:
 
 def _automatisch_erneuern(adresse: str, provider_id: str) -> None:
     """Nach gestarteter Sammel-/Auto-Bestellung: Bezugsweg und „Automatisch
-    erneuern“ festhalten. Bis v1.12.114 setzte nur der Haken in der Oberfläche
-    `auto_renew` — so bestellte Postfächer erneuerte der tägliche Lauf nie, es
-    kam nur die Ablaufwarnung an die Verwaltung. Ein ausdrücklich abgewählter
+    erneuern“ festhalten. Setzte nur der Haken in der Oberfläche `auto_renew`,
+    erneuerte der tägliche Lauf so bestellte Postfächer nie, es käme nur die
+    Ablaufwarnung an die Verwaltung. Ein ausdrücklich abgewählter
     Haken (auto_renew False) bleibt abgewählt."""
     import settings_store
     cfg = dict(settings_store.get("CA_USER_CONFIG") or {})
     eintrag = dict(cfg.get(adresse) or {})
     # Bezugsweg = der Anbieter, über den gerade bestellt wurde. setdefault ließ
     # einen alten, abweichenden stehen — verlängert hätte dann ein anderer
-    # Anbieter als der, der ausgestellt hat (Review 20.11.2026).
+    # Anbieter als der, der ausgestellt hat.
     eintrag["backend"] = provider_id
     eintrag.setdefault("auto_renew", True)
     if eintrag != (cfg.get(adresse) or {}):
@@ -567,9 +565,8 @@ async def _eine_bestellung(adresse: str, provider_id: str,
                          f"damit nichts über einen anderen Weg bestellt wird."}
     try:
         # ⚠️ Der Zustimmungsbeleg MUSS mit. Ohne ihn lehnt die Gegenstelle bei
-        # jedem Anbieter mit Bedingungen ab — am 20.08.2026 scheiterten so vier
-        # von vier Bestellungen eines Sammellaufs, jede einzeln und erst nach
-        # dem Start.
+        # jedem Anbieter mit Bedingungen ab — jede Bestellung eines Sammellaufs
+        # einzeln und erst nach dem Start.
         await backend.initiate_renewal(
             adresse, cfg, extra={"ca_terms_accepted_at": ca_terms_accepted_at})
         _automatisch_erneuern(adresse, provider_id)

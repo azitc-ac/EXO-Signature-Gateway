@@ -1,13 +1,13 @@
 """Verteilung einer neuen Add-in-Fassung: Handlungsbedarf oder nur Warten?
 
-ANLASS (2026-11-15)
--------------------
-Stand ein Postfach noch auf der alten Fassung des Verfassen-Add-ins, meldeten
-Postfachprüfung und Aufgabe „Admin Center → Integrierte Apps → Aktualisieren“ —
-auch dann, als das längst geschehen war und Exchange die neue Fassung nur noch
-Postfach für Postfach verteilte (gemessen: 6 von 9 Postfächern aktuell, 2 auf
-der alten Fassung, 1 ohne Installation). Der Betreiber konnte nichts tun und
-bekam trotzdem eine Handlungsanweisung.
+ZWECK
+-----
+Steht ein Postfach noch auf der alten Fassung des Verfassen-Add-ins, ist das
+nicht immer ein Auftrag „Admin Center → Integrierte Apps → Aktualisieren“:
+Oft ist das längst geschehen, und Exchange verteilt die neue Fassung nur noch
+Postfach für Postfach (einige aktuell, einige alt, einzelne ohne
+Installation). Dann kann der Betreiber nichts tun und darf keine
+Handlungsanweisung bekommen.
 
 DIE EINE SOLL-FUNKTION (`einordnen`)
 ------------------------------------
@@ -33,8 +33,8 @@ Soll-Fassung beginnt neu).
 KATALOG (seit v1.12.161)
 ------------------------
 `Get-App -OrganizationApp -PrivateCatalog` zeigt app-only die Fassung im
-Katalog „Integrierte Apps“ (DEV-Tenant 25.11.2026: Minuten nach dem Klick auf
-„Aktualisieren“ schon neu, das Postfach noch tagelang alt). Ist sie bekannt,
+Katalog „Integrierte Apps“ (Minuten nach dem Klick auf „Aktualisieren“ schon
+neu, das Postfach unter Umständen noch tagelang alt). Ist sie bekannt,
 entscheidet SIE, ob aktualisiert wurde — nicht erst das erste Postfach. Die Uhr
 startet dann beim ersten Prüflauf, der den Katalog auf der Soll-Fassung sah.
 Ohne Katalogwert (Abfrage gescheitert, ältere Läufe) gilt die Regel oben.
@@ -138,9 +138,9 @@ def einordnen(art: str, soll: str, ist: str, jetzt: datetime | None = None,
 
     `seit`: seit wann das Postfach im Gateway aktiviert ist (aktiviert_seit).
     Die 72-h-Frist läuft frühestens ab dann. Ein eben angelegtes Postfach
-    bekommt das Add-in (an „Jeder“ zugewiesen) erst nach Stunden; bis v1.13.5
-    galt es sofort als „seit über 72 Stunden nicht ausgeliefert“, weil die
-    Frist ab dem ersten Postfach mit der neuen Fassung zählte (28.11.2026)."""
+    bekommt das Add-in (an „Jeder“ zugewiesen) erst nach Stunden; zählte die
+    Frist nur ab dem ersten Postfach mit der neuen Fassung, gälte es sofort
+    als „seit über 72 Stunden nicht ausgeliefert“."""
     if ist_aktuell(ist, soll):
         return AKTUELL
     # Katalog alt: wie ohne Katalog (kein Postfach kann neuer sein als er).

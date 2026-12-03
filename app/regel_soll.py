@@ -1,10 +1,9 @@
 """Soll-Zustand der Signatur-Transportregel — EINE Quelle, ohne Abhängigkeiten.
 
 Benutzt vom laufenden Gateway (waechter_regel → Band auf jeder Seite) UND vom
-Offline-Abgleich tools/tenant_soll_check.py. Bis v1.12.19 stand `_gate_leer`
-nur im Werkzeug, das nirgends automatisch lief; der Wächter las FromMemberOf
-gar nicht. Der Vorfall vom 04.09. (Regel aktiv, Gate leer → jeder interne
-Absender läuft durchs Gateway) wäre im Betrieb von nichts gemeldet worden.
+Offline-Abgleich tools/tenant_soll_check.py. Stünde `_gate_leer` nur im
+Werkzeug, meldete im Betrieb nichts den gefährlichsten Fall (Regel aktiv,
+Gate leer → jeder interne Absender läuft durchs Gateway).
 """
 from __future__ import annotations
 
@@ -23,8 +22,8 @@ def gate_offen(state: str | None, from_member_of) -> bool:
 
 
 # ── S/MIME-Eingangsregeln ─────────────────────────────────────────────────────
-# Kalender-Ausnahme je Regeltyp. Signierte Einladungen externer Absender liefen
-# bis v1.12.34 übers Gateway: Es nahm die Signatur ab und stellte neu zu — in
+# Kalender-Ausnahme je Regeltyp. Liefen signierte Einladungen externer
+# Absender übers Gateway, nähme es die Signatur ab und stellte neu zu — in
 # Graph++ per Ablage, wo Exchange keinen Kalendereintrag anlegt. Mit der
 # Ausnahme stellt Exchange sie selbst zu. Verschlüsselte Einladungen sind von
 # außen nicht als Kalenderelement erkennbar; dort gibt es keine Ausnahme.

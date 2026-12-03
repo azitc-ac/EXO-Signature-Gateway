@@ -95,8 +95,8 @@ _LAST_KEY = "_NOTBETRIEB_LAST"      # Zählung des letzten Abgleichs (für die O
 _MESS_KEY = "_NOTBETRIEB_MESSUNG"   # Platzmessung aus Exchange (Was-wäre-wenn)
 MESS_TAGE = 30                      # so weit zurück wird gemessen; darüber hochgerechnet
 # Verhältnis MIME-Original zu Exchanges Größenangabe. NICHT fest annehmen:
-# Am 14.11.2026 im DEV-Tenant gemessen lag es bei 0,44 (Summe, 25 Mails;
-# Einzelwerte 0,08–0,87) — vermutet war 1,37. Jede Messung eicht deshalb an
+# Es streut stark (Einzelwerte etwa 0,08–0,87, Summe um 0,44 statt der
+# naheliegenden Annahme > 1). Jede Messung eicht deshalb an
 # einer Zufallsstichprobe (EICH_PROBEN); ohne Eichung gilt 1,0, was den
 # Bedarf eher überschätzt als unterschätzt.
 MIME_FAKTOR_OHNE_EICHUNG = 1.0
@@ -519,8 +519,8 @@ def fenster_fuer(config_key: str, upn: str = "", regeln: list | None = None,
 # ── Ablage ──────────────────────────────────────────────────────────────────
 
 # Schema der Kopie — angelegt bzw. nachgezogen, wenn die Datei es noch nicht
-# trägt, nicht bei jedem Öffnen. Gemessen 16.11.2026 (Lasttest, 1000 Nutzer):
-# _conn() kostete rund 1 ms, fast alles CREATE/PRAGMA, und das unter der
+# trägt, nicht bei jedem Öffnen. Unter Last (1000 Nutzer) kostete _conn()
+# sonst rund 1 ms, fast alles CREATE/PRAGMA, und das unter der
 # Sperre — jede Anfrage öffnet zwei, drei Verbindungen. Der Stand steht in
 # der Datei selbst (PRAGMA user_version): Er überlebt Löschen, Neuanlage und
 # Wiederherstellen, wo ein Merker im Prozess auf eine falsche Datei zeigen
@@ -918,7 +918,7 @@ def _abgleich_ordner(client: httpx.Client, token: str, postfach: str, ordner: st
                     continue
                 # Zurückgespielte lokale Post kommt mit neuer Graph-ID wieder an.
                 # Die lokale Zeile wird zur Exchange-Kopie, statt dass die Mail
-                # doppelt in der Kopie steht (exohv 14.11.2026: 5 von 5 doppelt).
+                # doppelt in der Kopie steht.
                 imid = m.get("internetMessageId") or ""
                 # Erst im selben Ordner suchen: Eine Mail an sich selbst liegt mit
                 # derselben Message-ID im Posteingang UND unter Gesendet.
@@ -1044,8 +1044,8 @@ def _odata_text(wert: str) -> str:
 
 
 # Anhänge bis zu dieser Gesamtgröße gehen mit der Anlage, größere einzeln per
-# Upload-Sitzung. Gemessen exohv 14.11.2026: 3,5 MB beim Anlegen angenommen,
-# Upload-Sitzung (5 MB in 3-MB-Stücken) an einer Nicht-Entwurf-Mail ebenfalls.
+# Upload-Sitzung. Belegt: 3,5 MB beim Anlegen angenommen, Upload-Sitzung
+# (5 MB in 3-MB-Stücken) an einer Nicht-Entwurf-Mail ebenfalls.
 _ANLAGE_BUDGET = 3 * 1024 * 1024
 _STUECK = 3 * 1024 * 1024
 
@@ -1065,9 +1065,9 @@ def _als_graph(mime: bytes, gelesen: bool, empfangen: datetime | None) -> tuple[
 
     Warum nicht MIME: Eine per MIME angelegte Nachricht ist IMMER ein Entwurf,
     und `isDraft` ist danach nicht mehr änderbar (Graph v1.0 „Update message“;
-    gemessen 5 von 5, der PATCH antwortet trotzdem 200). Nur bei der Anlage
+    der PATCH antwortet trotzdem 200). Nur bei der Anlage
     per JSON wirkt PR_MESSAGE_FLAGS (0x0E07) — ohne MSGFLAG_UNSENT ist die
-    Nachricht kein Entwurf (gemessen exohv 14.11.2026). Lokale Post baut
+    Nachricht kein Entwurf. Lokale Post baut
     ausschließlich das Webmail (Text, Anhänge, weitergeleitete Mail), der
     JSON-Nachbau verliert dabei nichts Wesentliches.
 
@@ -1387,8 +1387,8 @@ _GROESSE = "Integer 0x0E08"
 
 def _ist_groesse(kennung) -> bool:
     """Ist das die Größen-Eigenschaft? Graph liefert sie NICHT in der angefragten
-    Schreibweise zurück, sondern als „Integer 0xe08“ (ohne führende Null, klein;
-    gemessen 14.11.2026). Deshalb der Zahlenwert, nicht der Text."""
+    Schreibweise zurück, sondern als „Integer 0xe08“ (ohne führende Null,
+    klein). Deshalb der Zahlenwert, nicht der Text."""
     typ, _, tag = str(kennung or "").partition(" ")
     try:
         return typ.lower() == "integer" and int(tag, 16) == 0x0E08

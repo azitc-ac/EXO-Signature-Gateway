@@ -20,7 +20,8 @@ Dieses Modul schreibt die Konfiguration für den Container
 prüft, ob ausgehender Port 25 überhaupt offen ist (in Azure ist er gesperrt).
 
 ⚠️ Schreibt über `settings_store.update()` nur in `speichern()` — NUR aus dem
-Web-Prozess aufrufen, nie aus einem Subprozess (CLAUDE.md).
+Web-Prozess aufrufen, nie aus einem Subprozess (dort ist settings_store nicht
+initialisiert).
 """
 from __future__ import annotations
 
@@ -348,8 +349,8 @@ def kopf_bereinigen(content: bytes) -> bytes:
     hier NICHT (`always_add_missing_headers = no`, und das Gateway liefert über
     das Docker-Netz, nicht örtlich ein) — und es DÜRFTE es auch nicht: Die
     DKIM-Signatur nennt `date` und `message-id` in h=, eine nachträglich
-    eingefügte Zeile bräche sie. Deshalb hier, vor dem Signieren. Bis v1.10.32
-    ging so die ACME-Challenge-Antwort ohne Datum hinaus.
+    eingefügte Zeile bräche sie. Deshalb hier, vor dem Signieren — sonst ginge
+    etwa die ACME-Challenge-Antwort ohne Datum hinaus.
 
     `X-MS-Exchange-Organization-*` trägt Exchange nur innerhalb der Organisation
     (Spam-Bewertung, interne Kennungen, Absender-Metadaten) und entfernt es auf

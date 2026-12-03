@@ -19,8 +19,8 @@ lokalen Änderung geändert (lastModifiedDateTime), verfällt die lokale — der
 nächste Abgleich bringt den Stand aus Exchange. Ist sie dort weg, ebenso.
 
 ⚠️ Den Gelesen-Stand sieht lastModifiedDateTime NICHT: Exchange ändert dabei
-weder die Zeit noch den changeKey (gemessen 15.11.2026, Graph v1.0, isRead per
-PATCH dreimal umgestellt; eine Markierung/flag änderte beides). Für „gelesen“
+weder die Zeit noch den changeKey (Graph v1.0, isRead per PATCH umgestellt;
+eine Markierung/flag ändert beides). Für „gelesen“
 gilt deshalb ein Dreiwegevergleich: Jede Änderung merkt sich den Stand der
 Kopie davor (`vorher` = Exchange beim letzten Abgleich). Steht Exchange beim
 Schreiben nicht mehr darauf, hat dort jemand geändert — Exchange gilt, und

@@ -643,10 +643,10 @@ def _erbstil(g: dict) -> str:
     Vorgabegröße des Programms zurück (meist 16px), während der Text daneben
     die eingestellte Größe behält.
 
-    Sichtbar wurde das an einer Signatur mit Zweispalter: Die Kontaktzeilen
-    rechts standen 19px hoch, die Anschrift daneben 17px — bei angeblich
-    derselben Schrift. Gemessen: 16px gegen 14,67px. Der Nutzer nahm es als zu
-    grossen Zeilenabstand wahr; tatsächlich war die Schrift grösser.
+    Beispiel Zweispalter: Die Kontaktzeilen rechts stehen 19px hoch, die
+    Anschrift daneben 17px — bei angeblich derselben Schrift (16px gegen
+    14,67px). Das wirkt wie zu grosser Zeilenabstand; tatsächlich ist die
+    Schrift grösser.
     """
     return (f'font-family:{_schriftart(g)};'
             f'font-size:{_laenge(g["font_size"]) or "11pt"};'
@@ -925,10 +925,10 @@ def _nur_text(roh: str) -> str:
     `&lt;b&gt;` im Text ein `<b>`, das die naechste Regel als Tag entfernt —
     aus einer harmlosen Zeichenfolge verschwaende so Inhalt.
 
-    Seit v1.10.89 derselbe Umwandler wie für handgeschriebene Vorlagen
-    (`signature_engine.html_zu_text`): Vorher blieben hier Zeilenumbrüche und
+    Derselbe Umwandler wie für handgeschriebene Vorlagen
+    (`signature_engine.html_zu_text`): Ein eigener ließe Zeilenumbrüche,
     Einrückung des Quelltexts und geschützte Leerzeichen stehen — „mehr —
-    \\n      blog.zarenko.net“ mitten im Satz. Der Parser löst Entities als
+    \\n      blog.firma.at“ mitten im Satz. Der Parser löst Entities als
     TEXT auf, ein `&lt;b&gt;` bleibt also „<b>“ und verschwindet nicht.
     """
     import signature_engine

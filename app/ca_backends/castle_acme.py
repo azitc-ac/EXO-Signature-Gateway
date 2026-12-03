@@ -54,9 +54,9 @@ class CastleAcmeBackend(CABackend):
         # ⚠️ Diese Mail geht NUR hinaus, wenn das Gateway NICHT selbst bestellt
         # hat (scheduler._send_user_renewal_notification kehrt nach einer
         # gestarteten Erneuerung zurück): Haken „Automatisch erneuern“ aus, oder
-        # der Start ist gescheitert. Bis v1.12.112 stand hier „Das Gateway hat
-        # automatisch ein neues Zertifikat beantragt … Kein weiterer Schritt
-        # erforderlich“ — in genau diesen Fällen falsch. Ablaufdatum und
+        # der Start ist gescheitert. „Das Gateway hat automatisch ein neues
+        # Zertifikat beantragt … Kein weiterer Schritt erforderlich“ wäre in
+        # genau diesen Fällen falsch. Ablaufdatum und
         # Resttage nennt die Vorlage „cert_renewal“ selbst (notification.py).
         return """
 <p>Ein neues Zertifikat wurde noch <strong>nicht</strong> beantragt. Bei diesem Bezugsweg
@@ -69,12 +69,11 @@ class CastleAcmeBackend(CABackend):
   der Link in der Anfrage.
 </p>
 """
-        # ⚠️ Hier stand bis 18.08.2026 „Manueller Upload als Fallback" mit einem
-        # Link auf das Selbstbedienungs-Formular. Das beschrieb keinen gangbaren
-        # Weg: Bei diesem Bezugsweg entsteht ein Zertifikat ausschliesslich über
-        # den ACME-Ablauf, den das Gateway führt. Scheitert der, hat der
-        # Postfachinhaber nichts, was er hochladen könnte — der Verweis führte
-        # auf ein leeres Formular. Handeln kann dann nur der Administrator
+        # ⚠️ Kein „Manueller Upload als Fallback" mit Link auf das
+        # Selbstbedienungs-Formular: Das wäre kein gangbarer Weg. Bei diesem
+        # Bezugsweg entsteht ein Zertifikat ausschliesslich über den
+        # ACME-Ablauf, den das Gateway führt. Scheitert der, hat der
+        # Postfachinhaber nichts, was er hochladen könnte. Handeln kann dann nur der Administrator
         # (Account-Key zurücksetzen, Flow-ID im Protokoll verfolgen).
         # `upload_url` bleibt im Aufruf, weil `base.get_instructions_html()` es
         # für alle Bezugswege übergibt; genutzt wird es nur dort, wo der

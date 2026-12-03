@@ -1,12 +1,12 @@
 """PROXY-Protokoll an Port 25: die echte Absenderadresse hinter einer Firewall.
 
-ANLASS (2026-11-11)
--------------------
-Ein Gateway läuft beim Kunden im eigenen Netz. Die Firewall leitet Port 25
-weiter und schreibt dabei die Quelladresse auf ihre eigene um (Source-NAT).
-Für das Gateway kam Exchange Online damit aus 10.99.0.1 statt aus Microsofts
-Adressbereichen — die Quell-IP-Prüfung wies jede Mail des ersten aktivierten
-Postfachs mit 554 ab („nicht in der Geräteliste“).
+WOZU
+----
+Läuft ein Gateway im eigenen Netz, leitet die Firewall Port 25 weiter und
+schreibt dabei oft die Quelladresse auf ihre eigene um (Source-NAT). Für das
+Gateway kommt Exchange Online dann aus z. B. 10.99.0.1 statt aus Microsofts
+Adressbereichen — die Quell-IP-Prüfung weist jede Mail mit 554 ab („nicht in
+der Geräteliste“).
 
 Das PROXY-Protokoll (HAProxy, v1 Text / v2 binär) ist der Standardweg, die
 ursprüngliche Adresse mitzugeben: Die vorgeschaltete Komponente setzt vor die

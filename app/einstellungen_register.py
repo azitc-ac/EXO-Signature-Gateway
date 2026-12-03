@@ -1,20 +1,16 @@
 """Was jede Einstellung ist — und wo man sie bedient.
 
-ANLASS (2026-08-23)
--------------------
-Der Nutzer fragte nach Port 587 und deckte dabei auf, dass Funktionalität,
-Bedienoberfläche, Erklärtexte und Kommentare vier verschiedene Dinge sagten.
-Sein Befund: *„Wir haben 100e Tests und dennoch ist alles Kraut und Rüben."*
+ZWECK
+-----
+Funktionalität, Bedienoberfläche, Erklärtexte und Kommentare können
+auseinanderlaufen, ohne dass ein Test es merkt: Tests fragen, ob der Code tut,
+was er soll. **Keiner fragt, ob das, was danebensteht, dasselbe meint** — und
+keiner fragt, ob ein Stück Code überhaupt eine Berechtigung hat, also ob ihm
+ein Merkmal entspricht, das jemand bedienen und nachlesen kann.
 
-Er hat recht, und der Grund ist strukturell: Alle Prüfungen dieses Projekts
-fragen, ob der Code tut, was er soll. **Keine fragt, ob das, was danebensteht,
-dasselbe meint** — und keine fragt, ob ein Stück Code überhaupt eine
-Berechtigung hat, also ob ihm ein Merkmal entspricht, das jemand bedienen und
-nachlesen kann.
-
-Sein Anspruch, wörtlich: *„Jedes Stück Code soll seine Existenzberechtigung
-durch ein Feature haben, das im UI repräsentiert ist. Nichts soll unter der
-Oberfläche schlummern."*
+Grundsatz: Jedes Stück Code hat seine Existenzberechtigung durch ein Merkmal,
+das in der Oberfläche repräsentiert ist. Nichts schlummert unter der
+Oberfläche.
 
 WAS HIER STEHT
 --------------

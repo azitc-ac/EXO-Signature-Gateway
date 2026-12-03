@@ -1,13 +1,13 @@
 """TLS für ausgehende Verbindungen — ein Weg, ab Werk mit Zertifikatsprüfung.
 
-ANLASS (v1.10.112)
-------------------
-Der Rückweg an den Exchange-Smarthost, die Weiterleitung an eigene Ziele und
-die Unzustellbarkeitsmeldung bauten ihren TLS-Kontext je von Hand, alle drei mit
-`CERT_NONE` und ohne Hostnamenprüfung. Die IMAP-Ablage rief `IMAP4_SSL` ohne
-`ssl_context` auf; dessen Vorgabe (`ssl._create_stdlib_context`) prüft ebenfalls
-nichts — und über diese Verbindung geht ein OAuth-Bearer-Token. Gegen einen
-Mittelsmann auf dem Weg schützte TLS damit nicht.
+WARUM
+-----
+Rückweg an den Exchange-Smarthost, Weiterleitung an eigene Ziele,
+Unzustellbarkeitsmeldung und IMAP-Ablage bauen ihren TLS-Kontext hier, nicht je
+von Hand. Ein Kontext mit `CERT_NONE` ohne Hostnamenprüfung schützt nicht gegen
+einen Mittelsmann; `IMAP4_SSL` ohne `ssl_context` ebenso wenig (die Vorgabe
+`ssl._create_stdlib_context` prüft nichts) — und über diese Verbindung geht ein
+OAuth-Bearer-Token (seit v1.10.112 geprüft).
 
 REGEL
 -----

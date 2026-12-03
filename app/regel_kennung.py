@@ -5,7 +5,7 @@ die Markierung `LOOP_HEADER` aus. Bis v1.10.43 war deren Wert überall `1` —
 auch bei jedem ANDEREN Gateway. Post eines fremden Gateways (anderer Kunde,
 anderer Tenant) trug sie schon und wurde von den eigenen Regeln ausgenommen:
 Die eingehenden S/MIME-Regeln übernahmen kein Absenderzertifikat und
-entschlüsselten nichts (gemessen 23.10.2026). Seit v1.10.44 ist der Wert je
+entschlüsselten nichts. Seit v1.10.44 ist der Wert je
 Tenant eigen (`loop_detector.marker_wert`), die Regeln prüfen ihn verankert
 (`loop_detector.marker_muster`).
 

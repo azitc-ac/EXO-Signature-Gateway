@@ -1,7 +1,7 @@
 """Vorankündigung der automatischen S/MIME-Verlängerung — mit Link zum Abwählen.
 
-ANLASS (2026-11-20)
--------------------
+ZWECK
+-----
 Seit v1.12.115 verlängert der tägliche Lauf auch über den Hub (kostenpflichtig)
 und nach Sammelbestellungen. Eine Verlängerung ohne Vorwarnung wäre eine
 Bestellung, von der niemand weiß. Deshalb: Bei der ersten Schwelle
@@ -9,7 +9,7 @@ Bestellung, von der niemand weiß. Deshalb: Bei der ersten Schwelle
 bestellt wird bei der nächsten (Vorgabe 14 Tage). Dazwischen lässt sich die
 Verlängerung über einen Link abwählen.
 
-Empfänger (Entscheidung Alex 20.11.):
+Empfänger:
 * Hat der Postfachinhaber eingewilligt, dass das Gateway für ihn bestellt
   (`einwilligung.liegt_vor`), geht die Ankündigung an die VERWALTUNG — sie ist
   dann die, die bestellt. Abschaltbar über NOTIFY_RENEWAL_NOTICE.
@@ -94,10 +94,10 @@ def ankuendigen(email: str, cert_info: dict, anbieter: str, tage_vorher: int) ->
 
 
 def bestellt(email: str) -> None:
-    """Nach gestarteter Bestellung: als bestellt markieren (Link verfällt). Bis
-    v1.12.131 wurde der Eintrag gelöscht — an der nächsten Schwelle kam dann eine
-    zweite Ankündigung und eine zweite Bestellung, solange die erste noch nicht
-    ausgestellt war (Review 20.11.2026). Der Eintrag gilt nur für sein
+    """Nach gestarteter Bestellung: als bestellt markieren (Link verfällt).
+    Nicht löschen — sonst käme an der nächsten Schwelle eine zweite
+    Ankündigung und eine zweite Bestellung, solange die erste noch nicht
+    ausgestellt ist. Der Eintrag gilt nur für sein
     Ablaufdatum; mit dem neuen Zertifikat ist er von selbst bedeutungslos."""
     alle = _alle()
     e = alle.get(_norm(email))
@@ -124,7 +124,7 @@ def _zum_token(token: str) -> tuple[str, dict] | None:
     """Ankündigung zu einem Link — nur solange er gilt: noch nicht bestellt und
     für das AKTUELLE Standard-Zertifikat. Wurde inzwischen (auch von Hand) ein
     neues eingespielt, schaltete ein später Klick sonst die Verlängerung des
-    neuen ab (Review 20.11.2026)."""
+    neuen ab."""
     if not token:
         return None
     h = _hash(token)

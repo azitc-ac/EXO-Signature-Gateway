@@ -1,20 +1,14 @@
 """Unter welcher Adresse ist dieses Gateway von aussen erreichbar?
 
-ANLASS (2026-08-23)
--------------------
-Diese Frage wurde an drei Stellen unabhaengig beantwortet, mit vier
-verschiedenen Quellen und drei verschiedenen Rangfolgen:
-
-    hilfen._build_redirect_uri   ADDIN_BASE_URL → PUBLIC_HOSTNAME → localhost
-    scheduler._get_gateway_url   GATEWAY_EXTERNAL_URL → LE_DOMAIN → localhost
-    hilfen._addin_base_url       ADDIN_BASE_URL → X-Forwarded-Host → request
-
-Praktische Folge auf einem Gateway, das PUBLIC_HOSTNAME gesetzt hatte, aber
-weder GATEWAY_EXTERNAL_URL noch LE_DOMAIN: Der Zeitplaner baute
-`https://localhost:8080/smime/renew/<token>` — und genau diese Adresse ging per
-Mail an Postfachinhaber, die ihr Zertifikat erneuern sollten. Fuer den
-Empfaenger ein toter Link. Die Anmeldung fand denselben Rechner ueber dieselbe
-Frage korrekt, weil sie eine andere Rangfolge benutzte.
+WOZU
+----
+Beantworten mehrere Stellen diese Frage unabhaengig, mit verschiedenen Quellen
+und Rangfolgen, widersprechen sie sich: Ein Gateway mit PUBLIC_HOSTNAME, aber
+ohne GATEWAY_EXTERNAL_URL und LE_DOMAIN, baute dann im Zeitplaner
+`https://localhost:8080/smime/renew/<token>` — und genau diese Adresse ginge per
+Mail an Postfachinhaber, die ihr Zertifikat erneuern sollen. Fuer den
+Empfaenger ein toter Link, waehrend die Anmeldung denselben Rechner korrekt
+fand.
 
 DIE EINE RANGFOLGE
 ------------------

@@ -9,12 +9,11 @@ _DEFAULT_HEADER = "X-Sig-Applied"
 def marker_wert() -> str:
     """Der Wert der Markierung — JE INSTALLATION (genauer: je Tenant) eigen.
 
-    Bis v1.10.43 war er überall `1`. Eine Mail von einem ANDEREN Gateway
-    (anderer Kunde, anderer Tenant) trug deshalb schon die Markierung, und die
-    eingehenden S/MIME-Regeln des Empfängers nahmen sie aus: kein Zertifikat
-    übernommen, verschlüsselte Post nicht entschlüsselt (gemessen 23.10.2026,
-    zwischen zwei Tenants). Jetzt erkennt jedes Gateway nur
-    seine eigene Markierung.
+    Bis v1.10.43 war er überall `1`. Mit einem festen Wert trägt eine Mail von
+    einem ANDEREN Gateway (anderer Tenant) schon die Markierung, und die
+    eingehenden S/MIME-Regeln des Empfängers nehmen sie aus: kein Zertifikat
+    übernommen, verschlüsselte Post nicht entschlüsselt. Mit dem eigenen Wert
+    erkennt jedes Gateway nur seine eigene Markierung.
 
     ⚠️ Beginnt mit `1-`: Regeln vor der Umstellung prüfen das UNVERANKERTE
     Muster `1` und nehmen die neue Markierung damit weiter aus, bis sie
@@ -88,9 +87,8 @@ def mark_as_signed_bytes(raw: bytes) -> bytes:
         'X-Sig-Applied: 1' into 'X-Sig-Applied: 1 by <host> ... id ...;'.
     That corrupted value no longer exactly matched the transport-rule loop
     exception (pattern '1'), so the exception stopped firing and the message
-    was re-routed back through the gateway -> loop (root cause of the
-    2026-07-07 mail loops). Verified via raw-header inspection of a
-    round-tripped message.
+    was re-routed back through the gateway -> mail loop. Verified via
+    raw-header inspection of a round-tripped message.
 
     Uses the message's own line ending so it never introduces a bare LF
     (which Exchange rejects: 550 5.6.11 BareLinefeedsAreIllegal). Idempotent:

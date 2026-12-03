@@ -110,15 +110,15 @@ def enabled_mailbox_count() -> int:
     nothing is processed (pass-through for all)"): dort bricht der Filter bei
     `not _mailbox_cfg` ab und reicht die Mail unverändert durch.
 
-    Früher fiel diese Funktion bei leerem Config auf die EXO-Gesamtzahl zurück
-    ("leer = alle") — das widersprach dem Handler und meldete auf frisch
-    eingerichteten Gateways ohne aktiviertes Postfach fälschlich eine
+    Ein Rückfall auf die EXO-Gesamtzahl bei leerem Config ("leer = alle")
+    widerspräche dem Handler und meldete auf frisch eingerichteten Gateways
+    ohne aktiviertes Postfach fälschlich eine
     Fair-Use-Auslastung (in großen Tenants sogar eine Überschreitung).
 
     Hybrid-Einträge zählen nur, solange die Hybrid-Option WIRKT
     (`exo_mailboxes.hybrid_aktiv`): Ist sie aus (oder der Rückweg nicht smtp),
     bleibt der Eintrag zwar gespeichert, das Gateway bedient das Postfach aber
-    nicht — weder Verteilerliste noch Signatur (Entscheidung 18.11.2026).
+    nicht — weder Verteilerliste noch Signatur.
     """
     import exo_mailboxes
     hybrid_zaehlt = exo_mailboxes.hybrid_aktiv()
@@ -145,7 +145,7 @@ def fair_use_state() -> dict:
 def nur_aktiviert_count() -> int:
     """Postfächer mit Haken „Aktiviert“ (Verteilerliste), aber noch ohne Signatur
     und S/MIME — zählen nicht zur Lizenz, sollen am Zähler aber sichtbar sein
-    (Klicktest 03.12.2026: „0 / 100“ trotz gesetztem Haken)."""
+    (sonst stünde „0 / 100“ trotz gesetztem Haken)."""
     import verarbeitung
     mc = settings_store.get("MAILBOX_CONFIG") or {}
     return sum(1 for cfg in mc.values()

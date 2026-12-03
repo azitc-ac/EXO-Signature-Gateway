@@ -15,7 +15,7 @@ WIE
   - Benutzer-/geteiltes Postfach → `/users/{adresse}/messages` (Mail.ReadWrite der
     Gateway-App genügt; keine neue Berechtigung).
   - Microsoft-365-Gruppe → `/groups/{id}/threads/…/posts`. Der Postfachweg liefert
-    dort `ErrorInvalidUser` (gemessen 20.11.2026). Braucht
+    dort `ErrorInvalidUser`. Braucht
     `Group-Conversation.Read.All` (Application, laut Graph-Doku das schmalste
     Recht dafür; nicht über RBAC for Applications eingrenzbar). Die Rolle wird
     nur verlangt, wenn eine Gruppe eingetragen ist (`gruppen_rolle_noetig()`,
@@ -564,8 +564,8 @@ def abrufen() -> dict:
                     except Exception as exc:                    # noqa: BLE001
                         # JEDER Anhangsfehler bleibt beim Anhang. Eine fremde Mail
                         # an die öffentliche rua-Adresse (kaputtes Deflate:
-                        # zlib.error, kein OSError) brach bis v1.12.145 den ganzen
-                        # Abruf ab — `bis` rückte nie weiter, die Anzeige blieb
+                        # zlib.error, kein OSError) bräche sonst den ganzen
+                        # Abruf ab — `bis` rückte nie weiter, die Anzeige bliebe
                         # beim letzten Erfolg stehen.
                         abruf["fehler"] += 1
                         if len(abruf["fehlertexte"]) < 5:

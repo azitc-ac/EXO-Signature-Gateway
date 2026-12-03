@@ -84,10 +84,9 @@ def _b64url_encode(data: bytes) -> str:
 
 
 # Ergebnis von key_zustand(). „verweigert“ (HTTP 403) ist NICHT „fehlt“: Der
-# Schlüssel kann im Vault liegen, nur die Gateway-App darf ihn nicht lesen. Bis
-# v1.12.2 galt 403 als „fehlt“ — das Signieren nahm still den lokalen Schlüssel,
-# auch bei KV_KEY_MODE=strict, das genau das verbieten soll (gemessen
-# 13.11.2026, DEV-Gateway: 403, danach „S/MIME signed“).
+# Schlüssel kann im Vault liegen, nur die Gateway-App darf ihn nicht lesen.
+# Gälte 403 als „fehlt“, nähme das Signieren still den lokalen Schlüssel, auch
+# bei KV_KEY_MODE=strict, das genau das verbieten soll.
 KEY_VORHANDEN, KEY_FEHLT, KEY_VERWEIGERT, KEY_FEHLER = "vorhanden", "fehlt", "verweigert", "fehler"
 
 

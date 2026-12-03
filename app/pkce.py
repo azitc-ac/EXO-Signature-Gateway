@@ -39,7 +39,7 @@ BOOTSTRAP_SCOPES = [
 # Was die Anmeldung im Assistenten anfragt, im Klartext — angezeigt VOR dem
 # Klick (setup.html, _bootstrap_rechte.html) und in docs/installation.md.
 # Microsofts Zustimmungsseite listet dieselben Rechte; wer sie vorher nicht
-# kennt, bricht dort ab (Klicktest Relay 03.12.2026). Jeder Eintrag in
+# kennt, bricht dort ab. Jeder Eintrag in
 # BOOTSTRAP_SCOPES braucht hier eine Zeile (tests/test_bootstrap_rechte.py).
 BOOTSTRAP_ZWECK = {
     "https://graph.microsoft.com/Application.ReadWrite.All":
@@ -64,8 +64,8 @@ def bootstrap_rechte() -> list[tuple[str, str]]:
 # Nur Anwendungsberechtigungen der BESTEHENDEN Gateway-App nachtragen
 # (setup_wizard.berechtigungen_nachziehen): requiredResourceAccess patchen
 # (Application.ReadWrite.All) und App-Rollen zuweisen (AppRoleAssignment.ReadWrite.All).
-# Bis v1.10.3 lief das mit BOOTSTRAP_SCOPES — das Zustimmungsfenster verlangte dann
-# auch Directory.ReadWrite.All und RoleManagement.ReadWrite.Directory, die nur der
+# Nicht BOOTSTRAP_SCOPES — das Zustimmungsfenster verlangte dann auch
+# Directory.ReadWrite.All und RoleManagement.ReadWrite.Directory, die nur der
 # volle Einrichtungslauf braucht (Exchange-Rolle, App anlegen). Kein offline_access:
 # der Token wird einmal benutzt und nicht gespeichert.
 BERECHTIGUNGEN_SCOPES = [
@@ -77,8 +77,7 @@ BERECHTIGUNGEN_SCOPES = [
 # möglich. Die Doku nennt AppCatalog.Submit als kleinste Berechtigung — die
 # erlaubt aber nur EINREICHEN (Permissions reference: „submit application
 # packages … and cancel pending submissions“). Veröffentlichen verlangt
-# AppCatalog.ReadWrite.All; gemessen 16.11.2026 (DEV-Tenant, Global Admin):
-# mit Submit 403 „Caller doesn't have permissions to publish to the Teams App
+# AppCatalog.ReadWrite.All; mit Submit allein (auch als Global Admin) 403 „Caller doesn't have permissions to publish to the Teams App
 # catalog“. ReadWrite.All braucht Admin-Zustimmung — der Dialog bietet sie dem
 # Admin bei der Anmeldung an; an der Registrierung ist nichts nachzutragen.
 # Delegiert, also nie mehr als das angemeldete Konto selbst darf.
@@ -96,7 +95,7 @@ ARM_SCOPES = ["https://management.azure.com/user_impersonation", "offline_access
 # In-memory session store: state → {verifier, created_at, redirect_uri, flow}
 _sessions: dict[str, dict] = {}
 # 30 Minuten: Eine Admin-Zustimmung mit Prüfen der Rechte und MFA dauert mitunter
-# länger als die früheren 10 — die Rückkehr fand dann keine Sitzung mehr.
+# länger als 10 — die Rückkehr fände dann keine Sitzung mehr.
 _SESSION_TTL = 1800
 
 
@@ -246,7 +245,7 @@ def create_implicit_session(redirect_uri: str, next_url: str = "/", login_hint: 
     if login_hint_gueltig(login_hint):
         params["login_hint"] = login_hint.strip()
         # Mit select_account zeigt Microsoft trotz Hinweis nur die Kontoliste,
-        # ohne Vorauswahl (Klicktest Teams Desktop, 17.11.2026). Ohne prompt
+        # ohne Vorauswahl (Teams Desktop). Ohne prompt
         # nimmt es das genannte Konto — andere Konten bleiben über „Anderes
         # Konto“ erreichbar.
         params.pop("prompt", None)

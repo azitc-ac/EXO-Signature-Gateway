@@ -1,12 +1,12 @@
 """Eingebettete Bilder einer Add-in-Signatur als Inline-Anhang statt Data-URI.
 
-ANLASS (20.11.2026)
--------------------
+WOZU
+----
 Outlooks `Body.setSignatureAsync` nimmt höchstens 30.000 Zeichen — das ganze
 HTML, Base64-Bilder eingeschlossen (MS Learn, Office.Body). Ein ordentliches
 Logo verbraucht davon schnell den größten Teil; das Verfassen-Add-in fügte die
-Signatur dann nicht ein („zu groß – das Gateway fügt sie beim Versand an“), und
-Kunden verkleinerten ihre Bilder, bis die Qualität litt.
+Signatur dann nicht ein („zu groß – das Gateway fügt sie beim Versand an“), oder
+Bilder müssten verkleinert werden, bis die Qualität leidet.
 
 Microsofts eigener Weg (Beispiel „outlook-set-signature“, Seite „Add and remove
 attachments“): das Bild mit `addFileAttachmentFromBase64Async(…, {isInline:

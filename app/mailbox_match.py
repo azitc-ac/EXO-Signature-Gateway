@@ -16,10 +16,9 @@ def build_address_index(mailbox_config: dict) -> dict:
     """address(lower) → cfg, from an e-mail-, guid-, or mixed-keyed config.
 
     Dieselbe Zuordnung wie `build_key_index` (eine Regel für alle drei
-    Zugriffe): Haupt- vor Nebenadresse. Bis v1.12.189 gewann hier der LETZTE
-    Eintrag, in `match_sender_key` der ERSTE — trug ein Eintrag eine veraltete
-    Nebenadresse (Adresse inzwischen ein eigenes Postfach), landete dieselbe
-    Adresse je nach Aufrufer in zwei verschiedenen Einträgen."""
+    Zugriffe): Haupt- vor Nebenadresse. Mit abweichenden Regeln je Zugriff
+    landete eine veraltete Nebenadresse (Adresse inzwischen ein eigenes
+    Postfach) je nach Aufrufer in zwei verschiedenen Einträgen."""
     return {a: mailbox_config[k] for a, k in build_key_index(mailbox_config).items()}
 
 
@@ -43,13 +42,13 @@ def build_key_index(mailbox_config: dict) -> dict[str, str]:
 
     Vorrang: Schlüssel-Adresse bzw. Hauptadresse (`primary`) eines Eintrags vor
     jeder Nebenadresse (`known_addresses`) eines ANDEREN Eintrags; innerhalb
-    einer Stufe gewinnt der erste Eintrag. Anlass (28.11.2026): Eine Adresse
-    wurde aus einem Postfach entfernt und als eigenes geteiltes Postfach
-    angelegt; der alte Eintrag führte sie noch als Nebenadresse, und
-    `match_sender_key` ordnete sie dem alten Postfach zu.
+    einer Stufe gewinnt der erste Eintrag. Fall: Eine Adresse wird aus einem
+    Postfach entfernt und als eigenes geteiltes Postfach angelegt; führt der
+    alte Eintrag sie noch als Nebenadresse, darf sie nicht dem alten Postfach
+    zugeordnet werden.
 
-    Einmal gebaut für Schleifen über viele Postfächer (18.11.2026: je Zeile neu
-    gebaut war n², 700 Postfächer 3,7 s auf dem Raspi)."""
+    Einmal gebaut für Schleifen über viele Postfächer (je Zeile neu gebaut
+    wäre n², bei 700 Postfächern mehrere Sekunden auf einem Kleinrechner)."""
     idx: dict[str, str] = {}
     eintraege = [(k, c) for k, c in (mailbox_config or {}).items() if isinstance(c, dict)]
     for key, cfg in eintraege:
@@ -71,8 +70,8 @@ def selbes_postfach(mailbox_config: dict, a: str, b: str) -> bool:
     bekannter Adressen)? Für jeden Vergleich „angemeldete Person ↔ Adresse
     aus Outlook“: Die Anmeldung liefert den UPN, Outlook die Hauptadresse —
     weichen beide ab (UPN = Kurzform, Hauptadresse = Langform), ist es
-    trotzdem das eigene Postfach. Ein Textvergleich hielt das bis v1.12.39
-    im Verfassen-Add-in für „schreibt für ein fremdes Postfach“."""
+    trotzdem das eigene Postfach. Ein Textvergleich hielte das im
+    Verfassen-Add-in für „schreibt für ein fremdes Postfach“."""
     ka = match_sender_key(mailbox_config, a)
     return bool(ka) and ka == match_sender_key(mailbox_config, b)
 
@@ -96,9 +95,9 @@ def adressen_nachfuehren(mailbox_config: dict, exo_liste: list[dict]) -> dict | 
     `primary`, `display_name`) an den aktuellen EXO-Stand angleichen. Rein:
     liefert die neue Konfiguration oder None, wenn sich nichts ändert.
 
-    Bis v1.12.189 wurde der Zwischenspeicher nur beim Speichern der
-    Postfachliste neu geschrieben. Wurde eine Nebenadresse in Exchange entfernt
-    (etwa, weil sie ein eigenes Postfach wurde), führte der Eintrag sie weiter.
+    Würde der Zwischenspeicher nur beim Speichern der Postfachliste neu
+    geschrieben, führte ein Eintrag eine in Exchange entfernte Nebenadresse
+    (etwa, weil sie ein eigenes Postfach wurde) weiter.
 
     Nur Einträge, deren GUID in der Liste steht — eine leere oder unvollständige
     Liste (EXO nicht erreichbar, Hybrid-Nutzer ohne Option) ändert nichts."""

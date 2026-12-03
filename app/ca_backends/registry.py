@@ -2,7 +2,7 @@
 
 Lokal: Backends, die zwingend Postfach-/Gateway-Zugriff brauchen
 (castle_acme pollt die Mailbox, assisted_manual = Anleitung+Upload) — sowie
-seit 2026-07-15 die DigiCert-DIREKTANBINDUNG als bewusste Ausnahme zur
+die DigiCert-DIREKTANBINDUNG als bewusste Ausnahme zur
 Hub-only-Regel: Kunden mit eigenem CertCentral-Konto sollen die Wahl haben
 (transparent neben dem Hub-Angebot; wer es einfach will, nimmt hub:digicert).
 
@@ -89,8 +89,8 @@ async def list_backends_aktuell() -> list[dict]:
     beim Start kurz nicht erreichbar, bleibt er leer. `list_backends()` meldet
     dann wahrheitsgemäss, aber irreführend: nur die örtlichen Bezugswege. In
     einer Auswahlliste sieht das nicht nach „noch nicht geladen" aus, sondern
-    nach „gibt es nicht" — am 19.08.2026 fehlte auf diese Weise die Hälfte der
-    Zertifizierungsstellen, ohne dass etwas kaputt war.
+    nach „gibt es nicht" — dann fehlt etwa die Hälfte der
+    Zertifizierungsstellen, ohne dass etwas kaputt ist.
 
     Ein Fehlschlag beim Auffrischen ist kein Grund abzubrechen: Dann steht eben
     der letzte bekannte Stand da, und das ist immer noch besser als nichts.
@@ -134,8 +134,8 @@ def list_backends() -> list[dict]:
 def migriere_staging_flag() -> int:
     """`staging: true` → Bezugsweg `castle_acme_staging`. Gibt die Anzahl zurück.
 
-    Bis 18.08.2026 war die Testumgebung ein Ankreuzfeld NEBEN der Auswahl des
-    Bezugswegs. Das hatte zwei Nachteile, die beide erst auffallen, wenn es zu
+    Ältere Konfigurationen führen die Testumgebung als Ankreuzfeld NEBEN der
+    Auswahl des Bezugswegs. Das hatte zwei Nachteile, die beide erst auffallen, wenn es zu
     spät ist:
 
     * Die Wahl „echte oder unechte Zertifikate" stand nicht in derselben Liste

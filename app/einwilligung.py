@@ -192,9 +192,9 @@ def zustand(email: str) -> dict:
 def verlangen(email: str) -> None:
     """Sperre VOR jeder Bestellung, für alle Bezugswege (CASTLE und Hub).
 
-    Bis v1.10.39 bestellte der Hub-Weg auch ohne Einwilligung; der Inhaber
-    klickte dann den Link der Zertifizierungsstelle selbst. Jetzt gilt überall:
-    erst die Zustimmung, dann die Bestellung. Wirft
+    Überall gilt: erst die Zustimmung, dann die Bestellung — auch auf dem
+    Hub-Weg, bei dem der Inhaber sonst den Link der Zertifizierungsstelle selbst
+    klicken müsste. Wirft
     `acme_state.EinwilligungFehlt` — alle Aufrufer (Einzelbestellung,
     Sammellauf, Verlängerung) fangen sie und fragen den Inhaber an.
 

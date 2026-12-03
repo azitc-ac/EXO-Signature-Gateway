@@ -57,7 +57,7 @@ def _abstand_fuer(versuche: int) -> int:
 # Gibt die einliefernde Stelle (Exchange, ein vorgelagertes Gateway) auf, bevor
 # das Gateway geantwortet hat, liefert sie dieselbe Nachricht erneut ein. Lag die
 # erste Fassung da schon hier, entstand je Versuch eine Kopie, und jede wurde
-# später nachgestellt (Messung 12.11.2026: drei Kopien nach einer Exchange-Störung).
+# später nachgestellt (etwa mehrere Kopien nach einer Exchange-Störung).
 # Schlüssel je Empfänger: Message-ID + Date + Empfänger. Date gehört dazu, weil
 # manche Geräte jede Nachricht mit derselben Message-ID schreiben — eine erneute
 # Einlieferung trägt dagegen denselben Date-Kopf. Ohne Message-ID oder Date keine
@@ -234,9 +234,8 @@ def hold(sender: str, recipients: list[str], raw_bytes: bytes,
         entry["first_failed"] = now.isoformat()
         entry["next_retry"] = (now + timedelta(seconds=_abstand_fuer(0))).isoformat()
         entry["retry_exhausted"] = False
-    # Mailinhalt: 600 und Ordner 700 (secure_io), nicht die Rechte der umask —
-    # bis v1.13.6 lagen die Dateien mit 644 in einem Ordner mit 755 und waren
-    # nur durch data/ (700) geschützt.
+    # Mailinhalt: 600 und Ordner 700 (secure_io), nicht die Rechte der umask
+    # (sonst 644 in einem Ordner mit 755, nur durch data/ (700) geschützt).
     secure_io.write_secret_json(_HELD_DIR / f"{mail_id}.json", entry)
     log.info("held_mails: stored %s (from=%s, to=%s, subject=%r)",
              mail_id, sender, recipients, subject)
@@ -354,9 +353,9 @@ def mark_retry_failed(mail_id: str, now: "datetime | None" = None) -> dict:
 
 def zustellfehler_stand() -> dict:
     """Zustellfehler getrennt nach „wird noch automatisch wiederholt“ und
-    „nach 2 Tagen aufgegeben, wartet auf Entscheidung“. Bis v1.12.129 zählte
-    beides als eine Zahl, und das Banner versprach für alle eine automatische
-    Zustellung — auch für Mails, die seit Wochen aufgegeben lagen (Raspi 20.11.)."""
+    „nach 2 Tagen aufgegeben, wartet auf Entscheidung“. Als eine Zahl gezählt,
+    verspräche das Banner für alle eine automatische Zustellung — auch für
+    Mails, die seit Wochen aufgegeben liegen."""
     _ensure_dir()
     stand = {"wiederholt": 0, "aufgegeben": 0}
     for p in _HELD_DIR.glob("*.json"):

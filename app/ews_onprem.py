@@ -32,8 +32,8 @@ OHNE KONFIGURATION
 niemand dieses Modul auf, und `requests_ntlm` wird nie geladen (Import erst in
 `_senden`). Das Verhalten ist exakt wie vor der Anbindung.
 
-PROTOKOLL (live gemessen gegen Exchange SE 15.2)
-------------------------------------------------
+PROTOKOLL (geprüft gegen Exchange SE 15.2)
+------------------------------------------
 * Anmeldung NTLM (Basic ist auf dem EWS-Verzeichnis meist aus, OAuth/HMA nicht
   vorausgesetzt). Das Dienstkonto braucht die RBAC-Rolle
   ApplicationImpersonation, empfohlen eingeschränkt per Management Scope.
@@ -134,12 +134,12 @@ class EwsFehler(Exception):
 
 
 # ── Ausfallsperre ─────────────────────────────────────────────────────────────
-# Anlass (18.11.2026, Skalierung auf hunderte Hybrid-Nutzer): Gesundheitsprüfung,
-# Abwesenheit und OWA-Abgleich rufen EWS je Postfach. Ist die lokale Exchange
-# nicht erreichbar, wartete JEDER Aufruf bis zum Fehler — gemessen im Lab 3,1 s
-# bei abgelehnter Verbindung, bis ZEITLIMIT_S (20 s) bei verworfenen Paketen.
-# 500 Postfächer × 2 Aufrufe ergaben so 50 Minuten bis über fünf Stunden, in
-# denen der Scheduler-Faden (auch die Wiederholung zurückgehaltener Post) stand.
+# Skalierung auf hunderte Hybrid-Nutzer: Gesundheitsprüfung, Abwesenheit und
+# OWA-Abgleich rufen EWS je Postfach. Ist die lokale Exchange nicht erreichbar,
+# wartet ohne Sperre JEDER Aufruf bis zum Fehler — rund 3 s bei abgelehnter
+# Verbindung, bis ZEITLIMIT_S (20 s) bei verworfenen Paketen. 500 Postfächer
+# × 2 Aufrufe ergäben so 50 Minuten bis über fünf Stunden, in denen der
+# Scheduler-Faden (auch die Wiederholung zurückgehaltener Post) stünde.
 #
 # Nach einem Fehler, der die ANBINDUNG betrifft (nicht ein Postfach), schlagen
 # weitere Aufrufe AUSFALL_PAUSE_S lang sofort mit demselben Code fehl — ohne
@@ -466,8 +466,8 @@ def anfrage_posteingang_suchen(ziel: str, ab: datetime | None = None,
 # Zusätzlich für die Kette einer beantworteten Mail (Verfassen-Add-in): Entwurf
 # ja/nein und die Kopfzeilen References/In-Reply-To — dieselben Angaben, die
 # Graph über `isDraft` und `internetMessageHeaders` liefert. ⚠️ `item:InReplyTo`,
-# nicht `message:…` — im Lab (Exchange SE, 18.11.2026) gemessen: „message:InReplyTo“
-# lässt das ganze GetItem mit ErrorInvalidRequest scheitern; References dagegen
+# nicht `message:…` — bei Exchange SE lässt „message:InReplyTo“
+# das ganze GetItem mit ErrorInvalidRequest scheitern; References dagegen
 # heißt `message:References`.
 KETTE_FELDER = ("item:IsDraft", "message:References", "item:InReplyTo")
 
@@ -1066,9 +1066,9 @@ def anfrage_regelprobe(von: str, an: str, betreff: str, kopf: str, kopf_wert: st
     <Message> laut EWS-Schema (learn.microsoft.com, „Message“): Subject, Body,
     ExtendedProperty, ToRecipients. Der x-Kopf als erweiterte Eigenschaft im
     Satz InternetHeaders (ExtendedFieldURI, DistinguishedPropertySetId). Dass
-    Exchange ihn als Kopfzeile hinausgibt, belegt die Unzustellbarkeitsmeldung
-    einer Lab-Probe (18.11.2026: `x-gw-regelprobe:` unter den Kopfzeilen des
-    Originals); die Kennung steht trotzdem auch im Betreff (wie beim Graph-Weg)."""
+    Exchange ihn als Kopfzeile hinausgibt, zeigt die Unzustellbarkeitsmeldung
+    einer Probe (`x-gw-regelprobe:` unter den Kopfzeilen des Originals); die
+    Kennung steht trotzdem auch im Betreff (wie beim Graph-Weg)."""
     req = ET.Element(_m("CreateItem"), {"MessageDisposition": "SendOnly"})
     nachricht = ET.SubElement(ET.SubElement(req, _m("Items")), _t("Message"))
     ET.SubElement(nachricht, _t("Subject")).text = betreff
@@ -1095,12 +1095,12 @@ def regelprobe_senden(von: str, an: str, betreff: str, kopf: str, kopf_wert: str
 
 # ── Unzustellbarkeitsmeldung der Regelprobe (seit v1.12.72) ───────────────────
 #
-# Scheitert die Probe schon in der lokalen Organisation (Lab 18.11.2026: Domäne
+# Scheitert die Probe schon in der lokalen Organisation (etwa: Domäne
 # lokal Authoritative, für das reine Cloud-Postfach kein MailUser/RemoteMailbox
 # → `550 5.1.10 RESOLVER.ADR.RecipientNotFound`), legt Exchange die Meldung in
-# den Posteingang des Hybrid-Nutzers. Live gelesen (Exchange SE, englisch):
+# den Posteingang des Hybrid-Nutzers. Bei Exchange SE (englisch):
 # ItemClass `REPORT.IPM.Note.NDR`, Betreff „Undeliverable: <Betreff der Probe>“
-# (deutsch „Unzustellbar: …“ — Annahme, nicht gemessen), Text mit der Zeile
+# (deutsch „Unzustellbar: …“ — Annahme, nicht belegt), Text mit der Zeile
 # „Remote Server returned '550 5.1.10 RESOLVER.ADR.RecipientNotFound; …'“ und
 # den Kopfzeilen der Probe (darunter `x-gw-regelprobe` — der Kopf geht also
 # tatsächlich hinaus). Erkannt wird über ItemClass + Betreff, nie über den
@@ -1308,7 +1308,7 @@ def bezug_per_kennung(adresse: str, message_id: str) -> list[dict]:
 # OWA der lokalen Exchange hält ihre Einstellungen in der Benutzerkonfiguration
 # „OWA.UserOptions“ im Stammordner (`root`) des Postfachs: ein Wörterbuch aus
 # typisierten Einträgen (EWS GetUserConfiguration / UpdateUserConfiguration /
-# CreateUserConfiguration). Im Lab gemessen (Exchange SE 15.2, 18.11.2026):
+# CreateUserConfiguration). Verhalten bei Exchange SE 15.2:
 #
 # * Fehlt das Objekt (Postfach hat OWA-Optionen nie gespeichert), antwortet
 #   GetUserConfiguration mit ErrorItemNotFound; CreateUserConfiguration legt es
@@ -1323,9 +1323,8 @@ def bezug_per_kennung(adresse: str, message_id: str) -> list[dict]:
 # Die Schlüsselnamen (`signaturehtml`, `signaturetext`, `autoaddsignature`)
 # stammen aus Microsofts Beispiel zu OWA.UserOptions (Exchange 2010, EWS
 # Managed API); `autoaddsignatureonreply` ist aus dem Cmdlet-Parameter
-# AutoAddSignatureOnReply (Exchange 2016+) abgeleitet. Im Lab-Postfach gab es
-# das Objekt nicht — die Namen und dass OWA sie so liest, sind bis zum
-# Klicktest in OWA eine ANNAHME.
+# AutoAddSignatureOnReply (Exchange 2016+) abgeleitet. Die Namen und dass OWA
+# sie so liest, sind bis zu einer Bestätigung in OWA eine ANNAHME.
 
 UC_OWA = "OWA.UserOptions"
 OWA_SIG_HTML = "signaturehtml"
@@ -1409,7 +1408,7 @@ def uc_aus_antwort(root: ET.Element) -> dict:
 
 
 def _bool_wert(vtyp: str, an: bool) -> str:
-    # Boolean schreibt EWS klein („true“, im Lab so zurückgelesen); steht der
+    # Boolean schreibt EWS klein („true“, so zurückgelesen); steht der
     # Eintrag schon als String da, bleibt er String in .NET-Schreibweise.
     return ("True" if an else "False") if vtyp == "String" else ("true" if an else "false")
 

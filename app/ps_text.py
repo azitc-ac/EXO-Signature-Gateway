@@ -1,12 +1,12 @@
 """Werte in PowerShell-Skripttext einsetzen — ein Weg, immer als Literal.
 
-ANLASS (v1.10.117)
-------------------
-Die Skripte für Exchange Online entstehen als Python-f-Strings. Einige setzten
-Einstellungswerte (Gateway-Name, Mitgliederliste, Regelnamen) roh ein, teils in
-doppelte Anführungszeichen. Dort wertet PowerShell `$(...)` und `$variable`
-aus; ein Gateway-Name mit `$(...)` liefe als Befehl, mit den Rechten der
-Exchange-Anmeldung. Ein Apostroph in einfachen Anführungszeichen brach das
+WOZU
+----
+Die Skripte für Exchange Online entstehen als Python-f-Strings. Roh
+eingesetzte Einstellungswerte (Gateway-Name, Mitgliederliste, Regelnamen) in
+doppelten Anführungszeichen wertet PowerShell aus (`$(...)`, `$variable`); ein
+Gateway-Name mit `$(...)` liefe als Befehl, mit den Rechten der
+Exchange-Anmeldung. Ein Apostroph in einfachen Anführungszeichen bräche das
 Skript.
 
 REGEL
@@ -49,6 +49,6 @@ def ausgabe(proc) -> str:
 
     pwsh färbt Warnungen auch bei umgeleiteter Ausgabe; in der Oberfläche
     erschienen sie roh („[33;1mWARNING: The command completed successfully
-    but no settings … have been modified“, 28.11.2026). EIN Weg für alle
+    but no settings … have been modified“). EIN Weg für alle
     Aufrufer — tests/test_ps_ausgabe.py verbietet das Zusammensetzen von Hand."""
     return _FARBCODE.sub("", ((proc.stdout or "") + "\n" + (proc.stderr or ""))).strip()

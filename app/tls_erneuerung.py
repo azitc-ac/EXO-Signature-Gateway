@@ -1,9 +1,9 @@
 """Wird das TLS-Zertifikat automatisch erneuert? EINE Antwort für Anzeige und Zeitplaner.
 
-Anlass (Klicktest 03.12.2026): Die TLS-Karte versprach „Die Erneuerung erfolgt
-automatisch“, während auf derselben Karte „DNS-01 von Hand: jedes Mal
-wiederholen“ stand. Die Anzeige wusste nicht, was der Zeitplaner tut. Jetzt
-entscheidet `stand()`; der Zeitplaner (`scheduler._dns01_erneuern`) fragt
+Die TLS-Karte darf nicht „Die Erneuerung erfolgt automatisch“ versprechen,
+während auf derselben Karte „DNS-01 von Hand: jedes Mal wiederholen“ steht —
+die Anzeige muss wissen, was der Zeitplaner tut. Deshalb entscheidet
+`stand()`; der Zeitplaner (`scheduler._dns01_erneuern`) fragt
 `dns01_hindernis()` aus diesem Modul, und jeder Erneuerungsversuch wird mit
 `lauf_merken()` festgehalten — ein fehlgeschlagener Lauf färbt die Anzeige gelb,
 auch wenn der Weg grundsätzlich automatisch ist (sonst wäre der grüne Kasten bei

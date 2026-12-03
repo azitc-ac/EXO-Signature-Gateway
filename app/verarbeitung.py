@@ -3,10 +3,10 @@
 WARUM ES DIE STUFE „VERARBEITUNG“ GIBT
 --------------------------------------
 Exchange erfasst ein neues Mitglied der Verteilerliste in der FromMemberOf-Regel
-erst nach bis zu ~3 Stunden (gemessen 17.11.2026, `webui/routen/mailboxes.py`
-`REGEL_VERZOEGERUNG`), und eine neue Zugriffsfreigabe (ApplicationAccessPolicy /
+erst nach bis zu ~3 Stunden (`webui/routen/mailboxes.py` `REGEL_VERZOEGERUNG`),
+und eine neue Zugriffsfreigabe (ApplicationAccessPolicy /
 RBAC for Applications) wirkt ebenfalls verzögert. Wer Signatur oder S/MIME
-einschaltet, wusste bisher nicht, ab wann es greift.
+einschaltet, soll erkennen können, ab wann es greift.
 
 Die Exchange-Seite (langsam) ist deshalb von der Gateway-Seite (sofort)
 getrennt:
@@ -82,8 +82,8 @@ def bereit(eintrag, gesundheit: dict | None, jetzt: datetime | None = None) -> b
 
 # Obergrenze für „wartet auf die Zugriffsfreigabe“ (health_check._wartezeit_anwenden).
 # KEIN Messwert: Microsoft nennt für die Wirkung einer ApplicationAccessPolicy bzw.
-# RBAC for Applications keine Dauer (gemessen 28.11.2026: Raspi rund 2 h, VM über
-# 3½ h). „Wartet“ hängt deshalb am Zustand (genau der Richtlinien-403), diese
+# RBAC for Applications keine Dauer (beobachtet: zwischen rund 2 und über 3½ h).
+# „Wartet“ hängt deshalb am Zustand (genau der Richtlinien-403), diese
 # Grenze fängt nur den Fall ab, dass die Freigabe nie wirkt.
 FREIGABE_OBERGRENZE = timedelta(hours=24)
 
