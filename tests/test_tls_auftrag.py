@@ -1,11 +1,10 @@
 """TLS-Ausstellung als Hintergrundauftrag: Das Ergebnis hängt nicht am Browser.
 
-Anlass: Auf einem Mobilgerät riss der POST der DNS-01-Ausstellung zweimal nach
-rund 16 s ab. Der Server brauchte 27 s und stellte aus (bzw. bestand die
-Staging-Probe), die Antwort ging verloren, und die Seite schickte den Betreiber
-in einen unnötigen zweiten Lauf. Jetzt startet der POST nur den Auftrag
-(tls_auftrag.py), das Ergebnis liegt am Server und ist über
-GET /api/setup/tls/auftrag abrufbar.
+Auf Mobilgeräten kann ein langer POST (DNS-01-Ausstellung, rund 27 s) nach
+etwa 16 s abreißen, obwohl der Server ausstellt; die Antwort ginge verloren und
+die Seite schickte den Betreiber in einen unnötigen zweiten Lauf. Deshalb
+startet der POST nur den Auftrag (tls_auftrag.py), das Ergebnis liegt am Server
+und ist über GET /api/setup/tls/auftrag abrufbar.
 
 Geprüft:
   * über einen ECHTEN Socket: Der Client bricht nach 1 s ab, die Ausstellung

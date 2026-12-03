@@ -1,8 +1,8 @@
 """Automatische Zertifikatserneuerung aus dem Scheduler-Thread.
 
-Bis v1.12.112 rief der Scheduler `asyncio.run(backend.initiate_renewal(...))`.
+`asyncio.run(backend.initiate_renewal(...))` taugt im Scheduler nicht:
 `initiate_acme_order` legt die ACME-Postfachabfrage per `create_task` an und
-kehrt zurück; `asyncio.run` brach sie beim Beenden ab. Bei CASTLE war das alte
+kehrt zurück; `asyncio.run` bricht sie beim Beenden ab. Bei CASTLE ist das alte
 Zertifikat da schon widerrufen — kein neues, keine Meldung.
 
 Nachgestellt wird genau diese Form: Das Backend legt eine Folgeaufgabe an, die

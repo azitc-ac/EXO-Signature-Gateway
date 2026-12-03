@@ -220,8 +220,7 @@ def test_write_secret_haertet_mit_entstehende_eltern(data_dir):
 
 
 def test_harden_file_erweitert_nie(data_dir):
-    """400 bleibt 400 — die frühere, gleichnamige Fassung mit festem Modus
-    600 hätte es erweitert (sie war überdeckt und ist entfernt)."""
+    """400 bleibt 400 — ein fester Modus 600 würde es erweitern."""
     p = data_dir / "private_key.json"
     p.write_text("x")
     p.chmod(0o400)

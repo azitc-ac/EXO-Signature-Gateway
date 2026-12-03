@@ -1,11 +1,11 @@
 """Tab in der linken Leiste: Teams-App-Paket für den Self-Service (/self).
 
-ANLASS (11.10.2026): Abwesenheit und Self-Service waren nur über einen Knopf
-beim Lesen oder Verfassen einer Mail erreichbar. Ein Teams-App-Paket
-(Manifest ≥ 1.13) mit persönlichem Tab legt /self links unter „Apps" ab — in
-Outlook (Web, Windows, iOS/Android) und Teams. Dabei fiel auf: /self wurde mit
-„X-Frame-Options: DENY" ausgeliefert und konnte weder als Taskpane in Outlook
-im Web noch als Tab laden.
+Ohne Tab sind Abwesenheit und Self-Service nur über einen Knopf beim Lesen
+oder Verfassen einer Mail erreichbar. Ein Teams-App-Paket (Manifest ≥ 1.13)
+mit persönlichem Tab legt /self links unter „Apps" ab — in Outlook (Web,
+Windows, iOS/Android) und Teams. Dafür darf /self nicht mit
+„X-Frame-Options: DENY" ausgeliefert werden, sonst lädt es weder als Taskpane
+in Outlook im Web noch als Tab.
 """
 from __future__ import annotations
 
@@ -234,7 +234,7 @@ def test_tab_meldet_sich_wenn_der_host_nie_antwortet():
 # ── Rechtstexte im Paket ──────────────────────────────────────────────────────
 
 def test_rechtstexte_ohne_eintrag_zeigen_auf_die_oeffentliche_seite(monkeypatch):
-    """Bis v1.9.155 zeigten sie auf die Startseite — hinter der Anmeldung."""
+    """Nicht auf die Startseite — die liegt hinter der Anmeldung."""
     m = json.loads(_paket(monkeypatch).read("manifest.json"))
     assert m["developer"]["privacyUrl"] == "https://sig.example/self/rechtliches#datenschutz"
     assert m["developer"]["termsOfUseUrl"] == "https://sig.example/self/rechtliches#nutzung"
@@ -269,10 +269,10 @@ def test_rechtsseite_ist_ohne_anmeldung_lesbar(client):
 
 
 # ── Symbolwechsel zählt die Version hoch (v1.10.0) ───────────────────────────
-# Bis v1.9.185 ging nur manifest.json in die Version ein. Das Symbol liegt aber
-# als Datei im Paket: Nach dem Symbolwechsel in v1.9.180 trug das Paket das neue
-# Bild unter der alten Nummer 1.9.156, und ein erneutes Hochladen konnte nicht
-# greifen (ein ersetztes Teams-Paket braucht eine höhere Version).
+# Nicht nur manifest.json geht in die Version ein. Das Symbol liegt als Datei
+# im Paket: Ohne Abdruck trüge das Paket nach einem Symbolwechsel das neue Bild
+# unter der alten Nummer, und ein erneutes Hochladen griffe nicht (ein
+# ersetztes Teams-Paket braucht eine höhere Version).
 
 def test_neues_symbol_gibt_neue_paketversion(monkeypatch):
     data = {}

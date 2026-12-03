@@ -1,9 +1,8 @@
 """Ein Weg in der Oberfläche heißt überall so, wie der Knopf beschriftet ist.
 
-Anlass (2026-11-08): Die Aufgabe „Anmeldung per Zertifikat“ verwies auf
-„Erneut anmelden“, der sichtbare Knopf in Schritt 5 hieß aber „App-Registrierung
-neu einrichten“ — derselbe Weg unter zwei Namen. Wer der Anleitung folgte,
-suchte einen Knopf, den es so nicht gab. Geprüft wird: jeder in Meldungen
+Derselbe Weg unter zwei Namen (Meldung „Erneut anmelden“, Knopf
+„App-Registrierung neu einrichten“) schickt den Leser auf die Suche nach einem
+Knopf, den es so nicht gibt. Geprüft wird: jeder in Meldungen
 genannte Weg der Form `→ „Beschriftung“` steht als Beschriftung eines
 Bedienelements in den Vorlagen.
 """

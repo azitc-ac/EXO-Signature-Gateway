@@ -191,8 +191,8 @@ def test_jede_neue_routing_regel_hat_die_ausnahme():
 
 
 def test_bestehende_smime_regel_bekommt_die_ausnahme():
-    """Bis v1.12.38 bekam eine schon vorhandene getrennte S/MIME-Regel die
-    Ausnahme auf keinem Weg."""
+    """Auch eine schon vorhandene getrennte S/MIME-Regel bekommt die
+    Ausnahme."""
     text = (SKRIPTE / "setup_rule_split.ps1").read_text("utf-8")
     zweig = text[text.index('Write-OK "S/MIME-Regel angelegt"'):text.index("Set-RuleGate $smimeRule")]
     assert "} else {" in zweig and '-ExceptIfHeaderContainsWords "auto"' in zweig

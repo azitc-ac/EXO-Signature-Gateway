@@ -1,8 +1,8 @@
-"""Anwendungsrechte nur für gewählte Funktionen (Klicktest 03.12.2026, M13).
+"""Anwendungsrechte nur für gewählte Funktionen.
 
-Im Modus „SMTP Port 25“ ohne zentrale Abwesenheit erteilte der Assistent
-trotzdem MailboxSettings.ReadWrite, Calendars.Read und IMAP.AccessAsApp.
-Jetzt hängen sie an der Funktion, die sie braucht; wird sie später
+Im Modus „SMTP Port 25“ ohne zentrale Abwesenheit erteilt der Assistent weder
+MailboxSettings.ReadWrite noch Calendars.Read noch IMAP.AccessAsApp. Jedes
+Recht hängt an der Funktion, die es braucht; wird sie später
 eingeschaltet, meldet die Rechteprüfung das fehlende Recht.
 """
 import pytest

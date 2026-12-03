@@ -90,8 +90,8 @@ def test_gegenprobe_summen_manipuliert(signiert):
     ziel, pub, _ = signiert
     s = ziel / "SHA256SUMS"
     alt = s.read_text()
-    # Ein anderes Zeichen als das vorhandene — mit fest "0" blieb die Datei bei
-    # einer Prüfsumme, die mit 0 beginnt, unverändert (1 zu 16, CI 03.12.2026).
+    # Ein anderes Zeichen als das vorhandene — mit fest "0" bliebe die Datei bei
+    # einer Prüfsumme, die mit 0 beginnt, unverändert (1 zu 16).
     s.write_text(("1" if alt[0] == "0" else "0") + alt[1:])
     assert _pruefen(ziel, pub) != 0
 

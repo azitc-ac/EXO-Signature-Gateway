@@ -7,13 +7,10 @@ kann seine Wache (`Depends(_check_auth)` / `Depends(_require_admin)`)
 verlorengehen: eine Zeile im Funktionskopf, die man beim Umsortieren übersieht.
 Die Route funktioniert danach weiterhin — sie ist nur für jeden offen.
 
-ANLASS (10.08.2026)
--------------------
-Beim Herauslösen der Sicherungs-Routen wurde geprüft, ob die Netze einen
-solchen Verlust fangen. Sie taten es nicht: `Depends(_require_admin)` liess
-sich von `/api/backup/download` entfernen, und alle 500 Tests blieben grün.
-Dieser Endpunkt gibt den **gesamten Datenbestand** heraus — Einstellungen mit
-dem Anmeldegeheimnis, private Schlüssel, Postfachkonfiguration.
+Ein Beispiel für die Tragweite: `/api/backup/download` gibt den **gesamten
+Datenbestand** heraus — Einstellungen mit dem Anmeldegeheimnis, private
+Schlüssel, Postfachkonfiguration. Ohne diesen Test fiele das Entfernen seiner
+Wache keinem anderen Test auf.
 
 `tests/test_seiten.py` prüft zwar auf Anmeldung, aber nur an zwei Stichproben
 (`/settings`, `/api/mailboxes`). Eine Stichprobe erwischt genau die Route
@@ -219,8 +216,8 @@ def test_ausnahmeliste_enthaelt_nichts_verwaistes():
 # Was die Rolle `editor` (in der Oberfläche: „Signatur-Editor") darf.
 # Alles andere verlangt die Verwaltungsrolle.
 #
-# ⚠️ ENTSCHIEDEN AM 19.08.2026: Signaturen lesen und schreiben, Vorlagen
-# erstellen und bearbeiten — sonst nichts. Daraufhin entzogen wurden:
+# ⚠️ Festgelegt: Signaturen lesen und schreiben, Vorlagen erstellen und
+# bearbeiten — sonst nichts. Ausdrücklich NICHT dazu gehören:
 #
 #   /api/mailboxes                  Betriebssicht auf alle Postfächer (S/MIME-
 #                                   Zustand, Zustellzustand, Buchungsdaten).
@@ -233,8 +230,7 @@ def test_ausnahmeliste_enthaelt_nichts_verwaistes():
 #   /api/smime/sammel/postfaecher   dito
 #   /api/smime/hub-order/{email}    dito
 #
-# Die früheren Begründungen („reine Anzeige") waren nicht falsch, aber sie
-# beantworteten die falsche Frage: nicht ob etwas harmlos ist, sondern ob es
+# Die Frage ist nicht, ob etwas harmlos ist („reine Anzeige"), sondern ob es
 # zur Rolle gehört.
 #
 # Abgeleitet aus der erklärten Absicht — Vorlagen und Inhalte pflegen — und
@@ -309,14 +305,12 @@ def test_nur_die_kampagnen_liste_traegt_die_kampagnen_wache():
 def test_nur_die_editor_liste_kommt_ohne_verwaltungsrolle_aus():
     """Alles ausserhalb von EDITOR_DARF verlangt `_require_admin`.
 
-    ANLASS (10.08.2026): Die Rolle `editor` war für die Pflege von Vorlagen und
-    Inhalten gedacht, konnte tatsächlich aber 52 schreibende Endpunkte
-    auslösen — darunter `POST /api/restart`, `/api/config/import`,
-    `/api/setup/change-password`, `/api/smime/key-password` und eine
-    kostenpflichtige Zertifikatsbestellung. Gewachsen ist das, weil
-    `Depends(_check_auth)` beim Schreiben eines Endpunkts der kürzere und
-    naheliegendere Weg ist; ohne Prüfung fällt niemandem auf, dass damit eine
-    Rolle mitgemeint ist.
+    Die Rolle `editor` ist für die Pflege von Vorlagen und Inhalten gedacht.
+    `Depends(_check_auth)` ist beim Schreiben eines Endpunkts der kürzere und
+    naheliegendere Weg; ohne Prüfung fiele niemandem auf, dass damit diese
+    Rolle mitgemeint ist — etwa für `POST /api/restart`, `/api/config/import`,
+    `/api/setup/change-password`, `/api/smime/key-password` oder eine
+    kostenpflichtige Zertifikatsbestellung.
     """
     from webui.deps import _check_auth, _require_admin, _require_kampagnen
     # Ein Editor erreicht NUR Routen mit reiner `_check_auth`-Wache — nicht die

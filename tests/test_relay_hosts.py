@@ -1,7 +1,5 @@
 """Die Geräteliste und ihre Zahlen.
 
-ANLASS (2026-08-25)
--------------------
 Die Übersicht zeigt je Gerät, wie viel es in den letzten 30/90/180/360 Tagen
 eingeliefert hat. Solche Zahlen sind heikel: Sie sehen nach Messung aus, und
 niemand rechnet nach. Eine Zahl, die zu hoch ist, führt zu der Annahme, ein

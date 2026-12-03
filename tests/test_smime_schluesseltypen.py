@@ -1,7 +1,7 @@
 """S/MIME-Schlüsseltypen: eine Erzeugerstelle, Vorgabe RSA-3072, Rundlauf je Typ.
 
-Auftrag 03.12.2026 (Schlüsselstärke): `ca_backends/csr.py` erzeugte fest
-RSA-2048. Jetzt `smime_schluessel.erzeugen()`, Vorgabe RSA-3072. EC wird erst
+Schlüssel entstehen an EINER Stelle, `smime_schluessel.erzeugen()`, Vorgabe
+RSA-3072 (nicht fest RSA-2048 in `ca_backends/csr.py`). EC wird erst
 wählbar, wenn je CA belegt ist, dass sie EC annimmt und die Verschlüsselung
 (ECDH, KeyAgreeRecipientInfo) trägt — der Rundlauf unten prüft die Gateway-Seite:
 signieren (smime_signer), Signatur prüfen (openssl), an das Zertifikat

@@ -1,8 +1,8 @@
 """Links in HTML-Vorschauen öffnen in einem neuen Tab — ohne die Sandbox aufzuweichen.
 
-Bis v1.12.174 öffnete ein Klick auf einen Link in einer Vorschau (Signatur,
-Banner, Disclaimer, Abwesenheit, Warteschlange, Selbsttest, Portal,
-Notbetrieb) die Seite IM Rahmen. Seither:
+Ein Klick auf einen Link in einer Vorschau (Signatur, Banner, Disclaimer,
+Abwesenheit, Warteschlange, Selbsttest, Portal, Notbetrieb) darf die Seite
+nicht IM Rahmen öffnen. Deshalb:
 
 * Rahmen mit gleichem Ursprung (`allow-same-origin`): `VORSCHAU_SANDBOX` und
   `vorschauLinksNeuerTab()` aus static/sig_preview.js. Nur http(s)/mailto

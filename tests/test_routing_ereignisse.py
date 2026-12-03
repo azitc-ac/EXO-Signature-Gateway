@@ -1,8 +1,8 @@
 """Einzelvorgänge hinter den Routing-Zahlen („was war Sache").
 
-ANLASS (2026-10-12): Die Tabelle „Durch das Gateway geroutet" zeigte z.B.
-„21 Fehler" an einem Tag, ohne dass irgendwo stand, welche Mail, an wen und
-warum. Die Tagessummen bleiben; daneben hält `routing_ereignis` jeden Vorgang
+Die Tabelle „Durch das Gateway geroutet" zeigt Tagessummen (z.B. „21 Fehler");
+ohne Einzelvorgänge stünde nirgends, welche Mail, an wen und warum. Die
+Tagessummen bleiben; daneben hält `routing_ereignis` jeden Vorgang
 fest — Umschlagdaten, Ergebnis, Fehlertext und eine Kennung, an der
 Wiederholungen DERSELBEN Mail erkennbar sind (die Warteschlange versucht nach
 Exchange-Kadenz erneut, und jeder Versuch zählt in der Summe mit).

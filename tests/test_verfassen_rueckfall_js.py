@@ -4,14 +4,14 @@ Das echte Skript `verfassen_ereignis.js` läuft in Node gegen nachgespielte
 Office-, MSAL- und fetch-Schnittstellen. Geprüft:
 
 * Konto in Exchange Online, NAA klappt → Bearer, nie ein Identitätstoken.
-* Konto auf Exchange lokal, MSAL scheitert mit `crypto_nonexistent` (gemessen
-  18.11.2026, klassisches Outlook) → Identitätstoken im Kopf
+* Konto auf Exchange lokal, MSAL scheitert mit `crypto_nonexistent`
+  (klassisches Outlook) → Identitätstoken im Kopf
   X-Exchange-Identitaet, Signatur wird eingefügt.
 * accountType office365 → nie der Rückfall, auch nicht bei crypto_nonexistent.
 * Andere NAA-Fehler bei unterstütztem NAA und unbekannter Kontoart → kein
   Rückfall (Meldung wie bisher); Kontoart „enterprise“ → Rückfall.
 * NAA laut isSetSupported nicht vorhanden → gleich das Identitätstoken, ohne
-  MSAL-Versuch (seit v1.12.95, gemeinsamer Baustein addin_anmeldung.js).
+  MSAL-Versuch (gemeinsamer Baustein addin_anmeldung.js).
 """
 from __future__ import annotations
 

@@ -1,12 +1,9 @@
 """Das Relay hat drei Grenzen — und keine davon darf still ausfallen.
 
-ANLASS (2026-08-25)
--------------------
-Wiederkehrende Kundenanforderung: Drucker und Anwendungen liefern anonym per
-SMTP ab, wie bei einem Exchange vor Ort.
+Zweck: Drucker und Anwendungen liefern anonym per SMTP ab, wie bei einem
+Exchange vor Ort.
 
-⚠️ Der Ausgangspunkt war nicht „das kann das Gateway noch nicht", sondern das
-Gegenteil: `handler.py` reicht jede Nachricht weiter, deren Absender nicht in
+⚠️ Die Fähigkeit selbst ist nicht neu: `handler.py` reicht jede Nachricht weiter, deren Absender nicht in
 `MAILBOX_CONFIG` steht. Wer ein Netz in die Quell-IP-Liste einträgt, hat damit
 ein Relay — ohne Absenderprüfung, ohne Zielbeschränkung, ohne dass es irgendwo
 stünde. Dieses Modul macht daraus eine Entscheidung mit Grenzen.
@@ -378,7 +375,7 @@ def test_lerndauer_wird_gedeckelt(anlage):
 
 
 def test_kuerzere_dauer_bleibt_unangetastet(anlage):
-    """Gegenprobe: Der Deckel darf nicht jede Angabe auf 120 Minuten strecken."""
+    """Der Deckel darf nicht jede Angabe auf 120 Minuten strecken."""
     from datetime import datetime, timezone
     anlage["SMTP_RELAY_LERN_BIS"] = _lernfenster(0.25)          # 15 Minuten
     bis = smtp_relay.lernmodus_bis()

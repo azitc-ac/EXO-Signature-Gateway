@@ -1,6 +1,6 @@
-"""Texte im Statusfenster der Postfachliste (28.11.2026, Telefon-Screenshot):
-rohe PowerShell-Meldungen („Get-App: ||The operation couldn't be performed …“)
-und rohe Speicherausgabe mit Farbcodes."""
+"""Texte im Statusfenster der Postfachliste: keine rohen PowerShell-Meldungen
+(„Get-App: ||The operation couldn't be performed …“) und keine rohe
+Speicherausgabe mit Farbcodes."""
 from __future__ import annotations
 
 from pathlib import Path

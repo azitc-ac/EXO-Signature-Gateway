@@ -1,14 +1,11 @@
 """Eingehende S/MIME-Post hinterlässt eine Spur in Protokoll und Zähler.
 
-ANLASS (2026-11-10)
--------------------
-Eingehend SIGNIERTE Mails von aussen liefen durchs Gateway (Signatur entfernt,
-Zertifikat eingesammelt, Betreff „[signiert von …]“), schrieben aber weder eine
-Zeile ins Mail-Protokoll noch einen eigenen Zähler. Im Dashboard waren sie
-unsichtbar, nur „Zertifikate gesammelt“ deutete auf sie. Dasselbe galt für
-eingehend VERSCHLÜSSELTE Mails, die das Gateway nicht entschlüsseln konnte
-(kein Schlüssel, Entschlüsselung gescheitert): verschlüsselt zugestellt, ohne
-Spur.
+Eingehend SIGNIERTE Mails von aussen laufen durchs Gateway (Signatur entfernt,
+Zertifikat eingesammelt, Betreff „[signiert von …]“). Ohne eigene Zeile im
+Mail-Protokoll und eigenen Zähler wären sie im Dashboard unsichtbar. Dasselbe
+gilt für eingehend VERSCHLÜSSELTE Mails, die das Gateway nicht entschlüsseln
+kann (kein Schlüssel, Entschlüsselung gescheitert): Sie werden verschlüsselt
+zugestellt und brauchen trotzdem eine Spur.
 
 Invarianten:
 1. Signiert empfangen → Aktion `smime_signiert_empfangen` + Zähler, auch wenn

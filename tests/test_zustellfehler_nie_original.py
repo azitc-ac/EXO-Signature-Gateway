@@ -1,12 +1,10 @@
 """Ein Zustellfehler schickt nie das unbearbeitete Original hinaus.
 
-Gemessen 02.12.2026 (VM, Graph++, gemischte Mail mit S/MIME): Der Token-Abruf
-für den 587-Weg lief über eine veraltete Keep-Alive-Verbindung, hing 48 s und
-endete mit „Connection aborted / RemoteDisconnected“. `_acquire_smtp_token()`
-stand vor dem try in `deliver_outbound_as_sender`, die Ausnahme ging durch
-`reinject.send` bis zum Handler; der wertete sie als Verarbeitungsfehler und
-schickte im Rückfall das ORIGINAL — die externe Kopie kam ohne Signatur und
-ohne S/MIME an.
+Gefahr (Graph++, gemischte Mail mit S/MIME): Der Token-Abruf für den 587-Weg
+läuft über eine veraltete Keep-Alive-Verbindung und endet mit „Connection
+aborted / RemoteDisconnected“. Entkommt die Ausnahme durch `reinject.send` bis
+zum Handler, wertet der sie als Verarbeitungsfehler und schickt im Rückfall das
+ORIGINAL — die externe Kopie käme ohne Signatur und ohne S/MIME an.
 
 Drei Schichten, je ein Test, jeder mit Gegenprobe:
 1. `graph_client.token_holen` wiederholt einmal bei Verbindungsabbruch, und
@@ -153,7 +151,7 @@ def test_manueller_retry_wirft_weiter(monkeypatch):
 
 
 def test_587_abbruch_ende_zu_ende_kein_original(monkeypatch):
-    """Der gemessene Fall als Kette: Graph++, gemischte Fork, Token-Abruf bricht
+    """Der Fall als Kette: Graph++, gemischte Fork, Token-Abruf bricht
     ab. Erwartet: 587 meldet False, Graph send-to-all bekommt die BEARBEITETE
     Mail; nichts wirft bis zum Handler."""
     monkeypatch.setattr(settings_store, "reinject_mode", lambda: "graph_plus")

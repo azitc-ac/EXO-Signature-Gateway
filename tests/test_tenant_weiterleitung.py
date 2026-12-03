@@ -1,6 +1,6 @@
 """Post eines eingetragenen FREMDEN Tenants geht byte-genau an dessen Ziel.
 
-ANLASS: Zwei Gateways teilen sich eine öffentliche Adresse und damit Port 25.
+Fall: Zwei Gateways teilen sich eine öffentliche Adresse und damit Port 25.
 Exchange Online kann für einen Outbound-Connector keinen anderen Port wählen,
 also nimmt das erste Gateway die Post beider Tenants an. Die des zweiten muss
 unverändert weiter — und zwar nach der Kennung, die Exchange selbst stempelt
@@ -169,9 +169,9 @@ def test_authentifizierte_einlieferung_wird_nicht_weitergeleitet(anlage, monkeyp
 
 
 # ── Schleifenbremse ─────────────────────────────────────────────────────────
-# Anlass: Am 21.10.2026 schickte die Gegenseite (Regel ohne Ausnahme) jede
-# weitergereichte Kopie sofort wieder auf den Connector; ~10 Runden in 40 s,
-# beendet erst vom Hop-Zähler von Exchange Online.
+# Hat die Gegenseite eine Regel ohne Ausnahme, schickt sie jede
+# weitergereichte Kopie sofort wieder auf den Connector — ohne Bremse endet
+# das erst am Hop-Zähler von Exchange Online.
 
 def test_schleife_wird_nach_zwei_runden_abgewiesen(anlage):
     roh = _nachricht(FREMD)

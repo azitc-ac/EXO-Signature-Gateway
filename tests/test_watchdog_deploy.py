@@ -1,9 +1,9 @@
 """ARM-Provisionierung des Azure-Wächters (watchdog_deploy).
 
-E2E gegen echtes Azure am 2026-09-07 validiert (RG→Storage→Function+MI→ZipDeploy→
-Settings; „Watchdog"-Function registriert). Diese Tests halten die Formen/Invarianten
-mit gemocktem ARM fest — insbesondere die Regression: der Storage-PUT MUSS den Rumpf
-mitsenden (der Bug, der live „resource definition is invalid" auslöste).
+Ablauf: RG→Storage→Function+MI→ZipDeploy→Settings („Watchdog"-Function
+registriert). Diese Tests halten die Formen/Invarianten mit gemocktem ARM fest —
+insbesondere: der Storage-PUT MUSS den Rumpf mitsenden (sonst antwortet Azure mit
+„resource definition is invalid").
 """
 import asyncio
 import sys

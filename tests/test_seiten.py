@@ -92,9 +92,9 @@ def client():
 
 # Merkmal je Seite: eine Element-ID, die NUR in dieser Vorlage vorkommt.
 #
-# Erst standen hier sprechende Wörter ("S/MIME", "Backup"). Die Gegenprobe zeigte,
-# dass das zu schwach ist: liess man `/settings/smime` versehentlich `backup.html`
-# rendern, bestand der Test weiterhin — das Wort "S/MIME" steht auch dort. Eine
+# Sprechende Wörter ("S/MIME", "Backup") wären zu schwach: liesse man
+# `/settings/smime` versehentlich `backup.html` rendern, bestünde der Test
+# weiterhin — das Wort "S/MIME" steht auch dort. Eine
 # eindeutige ID beantwortet dagegen wirklich die Frage "ist es DIESE Seite".
 SEITEN = [
     ("/",                    "auditContent"),
@@ -294,8 +294,8 @@ def test_verfassen_leiste_fuehrt_zum_self_service_und_zurueck(client):
 
 
 def test_abwesenheit_aus_hinweis_zeigt_auf_den_schalter_dieser_seite(client):
-    """Der Schalter zog in v1.9.112 von „Postfächer“ auf diese Seite. Der Hinweis
-    verwies danach weiter auf /mailboxes, wo es ihn nicht mehr gab."""
+    """Der Schalter steht auf dieser Seite, nicht unter „Postfächer“ — der
+    Hinweis darf nicht auf /mailboxes verweisen, wo es ihn nicht gibt."""
     import re
     import settings_store
     settings_store.update({"ABWESENHEIT_AKTIV": True})
@@ -369,9 +369,10 @@ def test_setup_vergleicht_teams_katalog_mit_dem_paket(client, monkeypatch, katal
 
 
 def test_setup_bietet_das_verfassen_addin_an(client):
-    """Bis v1.10.35 bot die Einrichtung nur den Knopf an; das Add-in, das beim
-    Verfassen selbst einfügt, war gemountet, aber nirgends verlinkt — und der
-    Hinweis am Knopf las sich wie das automatische Einfügen."""
+    """Die Einrichtung bietet neben dem Knopf auch das Add-in an, das beim
+    Verfassen selbst einfügt — gemountet allein genügt nicht, es muss verlinkt
+    sein, und der Hinweis am Knopf darf sich nicht wie das automatische
+    Einfügen lesen."""
     import re
     import settings_store as ss
     import config as _cfg
@@ -401,8 +402,8 @@ async def _gleich(version):
 def test_berechtigungen_erteilen_verlangt_nur_zwei_scopes(client, monkeypatch):
     """Nachtragen einer App-Rolle braucht nicht die Schreibrechte des vollen
     Einrichtungslaufs (Directory.ReadWrite.All, RoleManagement.ReadWrite.Directory).
-    Bis v1.10.3 verlangte das Zustimmungsfenster sie trotzdem — und der Code-Tausch
-    im Callback verlangte unabhängig vom /authorize die Vorgabe."""
+    Weder das Zustimmungsfenster noch der Code-Tausch im Callback darf sie
+    verlangen."""
     import urllib.parse
     import pkce
     import setup_wizard
@@ -465,8 +466,8 @@ def _eingefuegt(client, monkeypatch, start_url, gerufen):
 
 def test_eingefuegte_berechtigungs_anmeldung_ist_keine_einrichtung(client, monkeypatch):
     """Endet „Fehlende Berechtigungen erteilen“ auf localhost, fügt der Betreiber
-    die Adresse ein. Bis v1.10.26 lief dafür die komplette Ersteinrichtung
-    (run_post_auth_setup) — mit Token-Tausch über die Bootstrap-Vorgabe."""
+    die Adresse ein. Das darf nicht die komplette Ersteinrichtung
+    (run_post_auth_setup) auslösen — mit Token-Tausch über die Bootstrap-Vorgabe."""
     import pkce
     gerufen = {}
     d, r = _eingefuegt(client, monkeypatch, "/api/setup/berechtigungen/erteilen", gerufen)
@@ -703,8 +704,8 @@ def test_jede_seite_zeigt_admins_die_admin_sicht(client, monkeypatch):
     """Jede HTML-Seite zeigt einer ECHTEN Admin-Sitzung die Admin-Sicht
     (Sammelpunkt). Ohne dependency_overrides — gerade die Anmeldeprüfung ist
     gemeint: base.html zeigt sie nur mit `request.state.angemeldet`, den
-    `_check_auth` setzt. `/setup` prüfte selbst und zeigte seit v1.10.88 das
-    Menü eines Nicht-Admins (Testinstallation, 09.11.2026)."""
+    `_check_auth` setzt. Prüft eine Seite wie `/setup` selbst, zeigt sie
+    sonst das Menü eines Nicht-Admins."""
     import aufgaben
     import sso
     from fastapi.routing import APIRoute

@@ -11,11 +11,9 @@ Die Module lesen `config.DATA_DIR` beim Import und legen daraus ihre Pfade fest
 (`settings_store.SETTINGS_FILE`, `smime_store.SMIME_DIR`, …). Wer die Variable
 erst danach umbiegt, ändert nichts mehr — die Konstanten stehen bereits.
 
-Vorher stand in jedem Modul das Literal `"/app/data"`, und jeder Test musste
-sein Modul einzeln umbiegen (`tests/test_seiten.py` führt dafür eine Liste).
-Wer eines vergass, schrieb während des Testlaufs in das ECHTE Datenverzeichnis
-— also dorthin, wo CLIENT_SECRET und MAILBOX_CONFIG liegen. Am 26.07.2026 ist
-das beinahe passiert. Ein Verzeichnis, das es im Testlauf gar nicht gibt, kann
+Müsste jeder Test sein Modul einzeln umbiegen, schriebe ein vergessenes Modul
+während des Testlaufs in das ECHTE Datenverzeichnis — also dorthin, wo
+CLIENT_SECRET und MAILBOX_CONFIG liegen. Ein Verzeichnis, das es im Testlauf gar nicht gibt, kann
 niemand versehentlich treffen: Der Pfad zeigt auf ein Wegwerf-Verzeichnis, und
 `/app/data` existiert auf dem Entwicklungsrechner ohnehin nicht.
 """
@@ -42,7 +40,7 @@ def test_datenverzeichnis() -> Path:
 def data_dir(tmp_path):
     """Leeres Datenverzeichnis. NIEMALS gegen /app/data testen — ein
     versehentlicher Schreibvorgang würde dort CLIENT_SECRET und MAILBOX_CONFIG
-    überschreiben (in der Entwicklung am 2026-07-26 beinahe passiert).
+    überschreiben.
 
     Nach dem Test werden die Rechte wieder gelockert: die Tests härten
     absichtlich auf 600/700, und pytest bekommt seinen temporären Baum danach

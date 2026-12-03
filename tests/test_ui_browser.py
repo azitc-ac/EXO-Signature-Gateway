@@ -29,9 +29,7 @@ Lokal:  .venv/bin/python -m pytest tests/test_ui_browser.py
 
 ⚠️ In der CI läuft ein eigener Job mit BROWSER_PFLICHT=1. Dann ist fehlende
 Infrastruktur (kein playwright, kein Chromium, Server nicht hoch) ein FEHLER,
-kein Überspringen. Bis 2026-11-13 liefen diese Tests in der CI nie — der Lauf
-war grün, weil alles übersprungen wurde. Ein Netz, das sich still abmeldet,
-hält nichts.
+kein Überspringen — sonst wäre der Lauf grün, weil alles übersprungen wurde.
 """
 import re
 import os
@@ -202,9 +200,9 @@ def test_lange_erklaertexte_bekommen_einen_schalter_der_wirkt(seite):
 
 def test_nachtraeglich_gesetzter_hinweis_bekommt_einen_schalter(seite):
     """Ein Hinweis, der beim Seitenaufbau leer ist und dessen Text ein Skript
-    erst danach setzt (DMARC-Ziel, „Letzter Abruf …“), wurde bis 2026-11-21 beim
-    nächsten resize auf zwei Zeilen gekürzt — OHNE Schalter: abgeschnitten, nicht
-    aufklappbar. `data-clamp="nie"` aus der Vorlage muss dabei ungekürzt bleiben."""
+    erst danach setzt (DMARC-Ziel, „Letzter Abruf …“), darf beim nächsten resize
+    nicht OHNE Schalter auf zwei Zeilen gekürzt werden (abgeschnitten, nicht
+    aufklappbar). `data-clamp="nie"` aus der Vorlage muss dabei ungekürzt bleiben."""
     pg = seite("/settings/dmarc")
     pg.evaluate("""() => {
       const karte = document.querySelector('.settings-card') || document.body;
@@ -302,13 +300,13 @@ def test_die_leiste_liegt_im_blick_nicht_am_seitenende(seite):
 # ── Auswahlfelder ────────────────────────────────────────────────────────────
 
 def test_sammelauswahl_bietet_nur_taugliche_bezugswege(seite, monkeypatch):
-    """⚠️ Das Feld war mit „assistiert manuell" vorbelegt — ein Weg, über den
-    sich nicht sammelbestellen lässt. Der erste Klick quittierte mit einer
-    Meldung über den Katalog.
+    """⚠️ Das Feld darf nicht mit „assistiert manuell" vorbelegt sein — ein
+    Weg, über den sich nicht sammelbestellen lässt; der erste Klick quittierte
+    sonst mit einer Meldung über den Katalog.
 
     Die Bezugswege werden vorgegeben: In der Testumgebung ist keiner
-    einsatzbereit, der Sammelbereich fehlte, und der Test übersprang sich in
-    JEDEM CI-Lauf (bis v1.12.23) — er prüfte also nie etwas."""
+    einsatzbereit, ohne Vorgabe fehlte der Sammelbereich, und der Test
+    übersprünge sich in jedem CI-Lauf."""
     import ca_backends
 
     async def _wege():
@@ -429,15 +427,10 @@ def test_neue_zeile_zaehlt_als_aenderung(seite, pfad, knopf):
 def test_eingabefeld_steht_neben_seiner_beschriftung(seite, pfad):
     """Auf breitem Bildschirm gehört das Feld NEBEN die Beschriftung, nicht darunter.
 
-    ⚠️ ANLASS (24.08.2026): An sieben Stellen auf drei Seiten stand das
-    Eingabefeld unter seiner Beschriftung, obwohl daneben reichlich Platz war —
-    Portal-Basis-URL, Sammeladresse, Firmenname, beide Trigger-Felder und zwei
-    Ankreuzfelder.
-
-    Ursache war nicht die Breite, sondern der Erklärtext: `.settings-control`
-    hatte keine Flex-Basis, also bestimmte der längste Hinweistext dieser Spalte
-    ihre Breite. Zusammen mit der 200px-Beschriftung sprengte das den Rahmen,
-    und `flex-wrap` am Elternteil schob das Feld nach unten. Mit
+    ⚠️ Die Falle ist nicht die Breite, sondern der Erklärtext: Ohne Flex-Basis
+    an `.settings-control` bestimmt der längste Hinweistext dieser Spalte ihre
+    Breite. Zusammen mit der 200px-Beschriftung sprengt das den Rahmen, und
+    `flex-wrap` am Elternteil schiebt das Feld nach unten. Mit
     `flex: 1 1 0; min-width: 0` nimmt die Spalte den Restplatz, und der Text
     umbricht darin.
 
@@ -454,8 +447,8 @@ def test_eingabefeld_steht_neben_seiner_beschriftung(seite, pfad):
     umgebrochen = pg.evaluate("""() => {
       const fehler = [];
       document.querySelectorAll('.settings-row').forEach(row => {
-        // ⚠️ NUR die Feld-Form. Seit 2026-08-25 gibt es zwei Formen (CLAUDE.md,
-        // „Aufbau der Einstellungszeilen"): Beim SCHALTER steht das Kästchen
+        // ⚠️ NUR die Feld-Form. Es gibt zwei Formen (Aufbau der
+        // Einstellungszeilen): Beim SCHALTER steht das Kästchen
         // oben und der Erklärtext ABSICHTLICH darunter — dort ist der Umbruch
         // kein Fehler, sondern die Form. Ohne diese Einschränkung meldete der
         // Test fünf richtig gebaute Zeilen.
@@ -553,10 +546,10 @@ def test_ankersprung_zeigt_die_karte_ab_ihrem_kopf(seite, monkeypatch, pfad, zie
 def test_lizenzfeld_meint_kostenpflichtige_postfaecher(seite):
     """Das Feld trägt die kostenpflichtigen Postfächer — der Hub die Gesamtzahl.
 
-    ⚠️ ANLASS (24.08.2026): Das Feld hiess „Postfächer insgesamt (einschliesslich
-    der freien)" und war mit `frei + 1` vorbelegt — also mit einer Kaufabsicht,
-    die niemand geäussert hatte. Wer 20 zusätzliche Postfächer wollte, musste
-    120 eintragen und selbst umrechnen.
+    ⚠️ Ein Feld „Postfächer insgesamt (einschliesslich der freien)", vorbelegt
+    mit `frei + 1`, unterstellte eine Kaufabsicht, die niemand geäussert hat,
+    und wer 20 zusätzliche Postfächer will, müsste 120 eintragen und selbst
+    umrechnen.
 
     Hier hängt echtes Geld dran: Die Umrechnung liegt deshalb an genau EINER
     Stelle (`_gesamt()`), und dieser Test hält sie fest. Der Kauf selbst wird
@@ -604,8 +597,8 @@ def test_lizenzfeld_ist_mit_null_vorbelegt(seite):
 def test_massenoperation_zeigt_erst_nach_der_aktionswahl(seite, monkeypatch):
     """Der Sammelbereich beginnt mit der Frage, WAS geschehen soll.
 
-    Bis v1.8.0 klappte das Aufklappen direkt die Zertifikatsbestellung auf —
-    der Sonderfall war das Ganze. Mit der Zwischenebene ist der Aufbau sichtbar:
+    Das Aufklappen öffnet nicht direkt die Zertifikatsbestellung — sonst wäre
+    der Sonderfall das Ganze. Mit der Zwischenebene ist der Aufbau sichtbar:
     Auswahl von Postfächern plus eine Aktion darauf. Heute gibt es genau eine
     Aktion; weitere hängen sich über einen Block `sammel-aktion-<wert>` ein,
     ohne dass hier etwas nachzuziehen wäre.
@@ -647,9 +640,8 @@ def test_massenoperation_zeigt_erst_nach_der_aktionswahl(seite, monkeypatch):
 
 # ── Hinweis auf nicht erprobte Bereiche ──────────────────────────────────────
 
-# /mailboxes trug bis 01.10.2026 zwei Hinweise (Gruppen, Richtlinien) — beide als
-# erprobt entfernt (8b67c5a, bc20213). Der Test lief seither lokal rot; in der CI
-# fiel es nicht auf, weil dort kein Playwright installiert ist.
+# /mailboxes trägt keinen solchen Hinweis mehr (Gruppen und Richtlinien gelten
+# als erprobt).
 @pytest.mark.parametrize("pfad,anzahl", [("/settings/smime", 1)])
 @pytest.mark.parametrize("thema", ["light", "dark"])
 def test_preview_hinweis_steht_und_leuchtet_nicht(seite, thema, pfad, anzahl):
@@ -690,12 +682,12 @@ def test_preview_hinweis_steht_und_leuchtet_nicht(seite, thema, pfad, anzahl):
 def test_unterreiter_bleiben_einzeilig_und_wischbar(seite, breite):
     """Die Unterreiter der Einstellungen stehen in EINER Zeile.
 
-    ⚠️ ANLASS (24.08.2026): Eine Medienabfrage drehte die Grundregel für
-    schmale Anzeigen von `nowrap` auf `wrap`. Gemessen: bei 393px drei Zeilen,
-    bei 320px vier — die Reiter nahmen mehr Platz ein als der Inhalt darunter.
+    ⚠️ Dreht eine Medienabfrage die Grundregel für schmale Anzeigen von
+    `nowrap` auf `wrap`, werden es bei 393px drei Zeilen, bei 320px vier — die
+    Reiter nähmen mehr Platz ein als der Inhalt darunter.
 
-    Die Grundregel kann das Wischen längst (`overflow-x`, `nowrap`,
-    `-webkit-overflow-scrolling`); sie wurde nur überschrieben. Zusätzlich
+    Die Grundregel kann das Wischen (`overflow-x`, `nowrap`,
+    `-webkit-overflow-scrolling`); sie darf nicht überschrieben werden. Zusätzlich
     braucht es `flex-shrink: 0` auf den Einträgen: Ohne das staucht Flexbox sie
     auf die verfügbare Breite, statt überzulaufen — dann steht zwar alles in
     einer Zeile, aber wischen lässt sich nichts.
@@ -718,10 +710,8 @@ def test_unterreiter_bleiben_einzeilig_und_wischbar(seite, breite):
     }""")
     assert d["zeilen"] == 1, (
         f"Bei {breite}px stehen die Unterreiter in {d['zeilen']} Zeilen.")
-    # Wischen nur verlangen, wo die Reiter nicht in die Zeile passen. Bis
-    # 2026-11-13 hiess es hier pauschal „wischbar“ — lokal lief das bei 1280px
-    # grün (breitere Schrift), im ersten CI-Lauf mit Browser nicht: dort passt
-    # alles in die Zeile.
+    # Wischen nur verlangen, wo die Reiter nicht in die Zeile passen — bei
+    # 1280px passt je nach Schrift alles in die Zeile.
     if breite <= 393:
         assert d["bedarf"] > d["platz"], (
             f"Bei {breite}px passen die Reiter in die Zeile — dann prüft dieser "
@@ -739,10 +729,9 @@ def test_unterreiter_bleiben_einzeilig_und_wischbar(seite, breite):
 def test_auswahl_im_protokoll_ueberlebt_neue_zeilen(seite):
     """Markierter Text darf nicht verschwinden, sobald eine Zeile eintrifft.
 
-    ⚠️ ANLASS (25.08.2026): Auf dem Telefon liess sich im Live-Protokoll nichts
-    markieren. Long-Press setzt die Auswahl — im selben Moment trifft die
-    nächste Zeile ein, `autoScroll` springt ans Ende, und die Auswahl ist weg.
-    Läuft die markierte Zeile zusätzlich aus dem Puffer, wird ihr Element
+    ⚠️ Auf dem Telefon setzt Long-Press die Auswahl — trifft im selben Moment
+    die nächste Zeile ein und springt `autoScroll` ans Ende, ist die Auswahl
+    weg. Läuft die markierte Zeile zusätzlich aus dem Puffer, wird ihr Element
     entfernt.
 
     Geprüft wird der Kern: Besteht eine Auswahl im Protokoll, setzt
@@ -776,7 +765,7 @@ def test_auswahl_im_protokoll_ueberlebt_neue_zeilen(seite):
 def test_kopieren_nimmt_die_markierung(seite):
     """Besteht eine Markierung im Kasten, kopiert der Knopf genau sie.
 
-    ⚠️ ANLASS (06.10.2026): iOS legt im Protokollkasten eine echte Auswahl an,
+    ⚠️ iOS legt im Protokollkasten eine echte Auswahl an,
     zeichnet sie aber nicht — kein Menü, kein „Kopieren". Der Knopf ist dort der
     einzige Weg; kopierte er weiter den ganzen Kasten, wäre Markieren nutzlos.
     """
@@ -931,7 +920,7 @@ def test_filterfelder_nur_ueber_das_makro():
     assert not treffer, f"Filterfeld am Makro vorbei: {treffer}"
 
 
-# ── /self: Zeitraum-Prüfung, Hinweise, Meldung nach Status (Testlauf 11.10.2026) ──
+# ── /self: Zeitraum-Prüfung, Hinweise, Meldung nach Status ──
 
 def test_self_zeitraum_pruefung_und_meldungen(browser, server):
     """/self bei 393 px mit nachgebildeten APIs:
@@ -991,7 +980,7 @@ def test_self_zeitraum_pruefung_und_meldungen(browser, server):
     ctx.close()
 
 
-# ── /self: Reiter Abwesenheit · Signatur · Antwort-Signatur (13.10.2026) ─────
+# ── /self: Reiter Abwesenheit · Signatur · Antwort-Signatur ──────────────────
 
 def _self_kontext(**ueber):
     k = {"email": "a@x.de", "freigeschaltet": True, "abwesenheit_aktiv": True,
@@ -1126,7 +1115,7 @@ def _vorschau_enthaelt(pg, sel, text, timeout=5000):
 def test_self_abwesenheits_vorschau_wie_in_exchange(browser, server, mit_sig, mit_ban, mit_disc):
     """Die Vorschau der Abwesenheitsnotiz trägt Signatur, Banner und Disclaimer
     nur, wenn das Gateway sie anhängt (OOO_APPEND_SIGNATURE/_BANNER/_DISCLAIMER)
-    — bis v1.9.161 immer alles, danach bis v1.10.60 nie den Disclaimer."""
+    — weder immer alles noch pauschal ohne Disclaimer."""
     ctx, pg = _self_seite(browser, server, _self_kontext(
         oof_mit_signatur=mit_sig, oof_mit_banner=mit_ban, oof_mit_disclaimer=mit_disc), 393, [])
     _vorschau_enthaelt(pg, "#vorschau", "OOF")
@@ -1154,8 +1143,7 @@ def test_self_nur_ein_reiter_ohne_leiste(browser, server):
 
 def test_self_antwort_signatur_als_reine_ansicht(browser, server):
     """Weder wählbar noch festgeschrieben, aber eine Antwort-Signatur wirkt:
-    Reiter als Ansicht (Entscheidung 19.11.2026) — ohne Auswahl und Knopf, mit
-    Hinweis. Bis v1.12.107 blieb er verborgen."""
+    Reiter als Ansicht — ohne Auswahl und Knopf, mit Hinweis, statt verborgen."""
     gesendet = []
     k = _self_kontext(waehlbar={"sig": True, "min": False, "oof": False}, min_template="Kurz")
     ctx, pg = _self_seite(browser, server, k, 393, gesendet)
@@ -1178,12 +1166,11 @@ def test_self_ohne_antwort_signatur_kein_ansichts_reiter(browser, server):
 
 # ── Self-Service im Aufgabenbereich des Add-ins ──────────────────────────────
 #
-# Anlass (13.10.2026): Der Lese-Knopf öffnete /self?et= im Aufgabenbereich von
-# Outlook im Web; der Bereich zeigte nur das Sperrsymbol. Die Seite startete per
-# 1,5-s-Zeitgeber vor Office.onReady, imOffice() war beim 401 noch falsch, und
-# anmelden() leitete IM RAHMEN zu /auth/login um — die Seite trägt
-# X-Frame-Options: DENY. Hier wird office.js durch einen Nachbau ersetzt, der
-# sich erst nach 3 s meldet (langsamer als der alte Zeitgeber).
+# Der Lese-Knopf öffnet /self?et= im Aufgabenbereich von Outlook im Web. Startet
+# die Seite per Zeitgeber vor Office.onReady, ist imOffice() beim 401 noch
+# falsch, und anmelden() leitet IM RAHMEN zu /auth/login um — die Seite trägt
+# X-Frame-Options: DENY, der Bereich zeigt nur das Sperrsymbol. Hier wird
+# office.js durch einen Nachbau ersetzt, der sich erst nach 3 s meldet.
 
 _OFFICE_LANGSAM = """
 window.__dialoge = [];
@@ -1283,10 +1270,10 @@ def test_eigenes_fenster_leitet_weiter_zur_anmeldung(browser, server):
 
 # ── Tab: stille Anmeldung per NAA ────────────────────────────────────────────
 #
-# Anlass (17.10.2026): Im Tab auf dem iPhone bat die Anmeldung um den
-# Benutzernamen, statt das Konto des Authenticators zu nehmen —
-# `authentication.authenticate` ist eine Webanmeldung ohne Broker. Jetzt
-# versucht der Tab zuerst still NAA; das Fenster bleibt der Rückfall.
+# `authentication.authenticate` ist eine Webanmeldung ohne Broker und fragt im
+# Tab auf dem iPhone nach dem Benutzernamen, statt das Konto des
+# Authenticators zu nehmen. Deshalb versucht der Tab zuerst still NAA; das
+# Fenster bleibt der Rückfall.
 # TeamsJS und MSAL werden hier nachgebaut.
 
 _TEAMS_NACHBAU = """
@@ -1682,9 +1669,9 @@ def test_festgelegte_auswahl_zeigt_nur_die_quelle_als_farbchip(seite, thema):
 
 
 def test_sammellauf_anzeige_mit_echten_zustaenden(seite):
-    """Das Backend liefert 'laeuft'/'fertig' klein. Bis v1.10.29 verglich die
-    Anzeige mit 'LAEUFT': Text roh („laeuft“), keine Knöpfe, KEIN Nachladen —
-    der Betreiber sah „0 von 1 erledigt“ bis zum Neuladen der Seite."""
+    """Das Backend liefert 'laeuft'/'fertig' klein. Verglicht die Anzeige mit
+    'LAEUFT', bleibt der Text roh („laeuft“), ohne Knöpfe und OHNE Nachladen —
+    „0 von 1 erledigt“ bis zum Neuladen der Seite."""
     import sammelbestellung as sb
     pg = seite("/smime", breite=1280)
     pg.wait_for_load_state("networkidle")
@@ -1785,9 +1772,9 @@ def test_zeile_ohne_laufende_bestellung_laedt_nicht_neu(seite):
 def test_assistent_relay_auch_ausserhalb_von_smtp_waehlbar(seite, modus):
     """Die Seite „SMTP-Relay“ trägt auch die Einlieferung mit Login auf 587
     (Sende-Identitäten), die in JEDEM Modus läuft. Ihr Menüpunkt hängt an
-    SMTP_RELAY_ENABLED. Bis v1.10.66 sperrte der Assistent den Haken ausser im
-    Modus smtp und schrieb ihn dort als false — in Azure gab es damit keinen
-    Weg für Geräte. Jetzt: wählbar, mit Hinweis, und er wird gespeichert."""
+    SMTP_RELAY_ENABLED. Der Assistent darf den Haken ausserhalb des Modus smtp
+    nicht sperren und als false schreiben — in Azure gäbe es sonst keinen Weg
+    für Geräte. Deshalb: wählbar, mit Hinweis, und er wird gespeichert."""
     import json
     pg = seite("/setup", breite=1100)
     gesendet = []
@@ -1815,7 +1802,7 @@ def test_assistent_relay_auch_ausserhalb_von_smtp_waehlbar(seite, modus):
 def test_waechterzeile_quetscht_den_namen_nicht(browser, server, monkeypatch, breite):
     """Bypass-Wächter auf dem Handy: Drei Knöpfe standen per nowrap neben dem
     Text und liessen dem Namen wenige Zeichen — er stand Wort für Wort
-    untereinander (Bildschirmfoto 15.11.2026). Jetzt rutschen die Knöpfe
+    untereinander. Deshalb rutschen die Knöpfe
     darunter; der Textblock behält eine brauchbare Breite."""
     import json
     import sso
@@ -1850,10 +1837,10 @@ def test_waechterzeile_quetscht_den_namen_nicht(browser, server, monkeypatch, br
 
 
 def test_code_aktualisieren_ohne_azure_login_bietet_die_anmeldung_an(browser, server, monkeypatch):
-    """Fehlt die Azure-Anmeldung, verwies bis v1.12.43 eine Meldung auf
-    „Wächter hinzufügen → Azure-Zugriff holen“ — den Knopf gab es dort erst nach
-    Wahl von „Azure Function“. Jetzt erscheint am Wächter ein Knopf, und nach
-    der Anmeldung läuft „Code aktualisieren“ von selbst weiter."""
+    """Fehlt die Azure-Anmeldung, erscheint am Wächter ein Knopf (ein Verweis
+    auf „Wächter hinzufügen → Azure-Zugriff holen“ führte ins Leere — den Knopf
+    gibt es dort erst nach Wahl von „Azure Function“), und nach der Anmeldung
+    läuft „Code aktualisieren“ von selbst weiter."""
     import json
     import sso
     monkeypatch.setattr(sso, "_get_secret", lambda: "testgeheimnis-fuer-die-oberflaeche")
@@ -2513,7 +2500,7 @@ def test_notfall_im_teams_reiter_richtet_im_browser_ein(browser, server, monkeyp
 def test_notfall_teams_konto_geht_als_anmeldehinweis_mit(browser, server, monkeypatch):
     """Teams-Reiter → „Im Browser einrichten“ trägt das Teams-Konto mit; die
     Einrichtung im Browser gibt es an die Microsoft-Anmeldung weiter (dort
-    war sonst ein anderes Konto angemeldet, Klicktest 17.11.2026)."""
+    kann sonst ein anderes Konto angemeldet sein)."""
     import json as _json
     import notbetrieb
     monkeypatch.setattr(notbetrieb, "funktion_aktiv", lambda: True)
@@ -2551,8 +2538,8 @@ def test_webmail_hat_konto_menue(browser, server, monkeypatch):
 
 
 # ── Baukasten: lange Eingaben (Freitext, HTML-Code) ──────────────────────────
-# Anlass: Beide Felder waren 60px hoch und standen neben einer 110px-Beschriftung
-# in einer rund 400px breiten Spalte — längere Texte waren kaum zu bearbeiten.
+# 60px hohe Felder neben einer 110px-Beschriftung in einer rund 400px breiten
+# Spalte machen längere Texte kaum bearbeitbar.
 
 @pytest.mark.parametrize("typ,feld", [("text", "text"), ("freetext", "html")])
 @pytest.mark.parametrize("breite", [1280, 393])
@@ -2633,9 +2620,9 @@ def test_kampagne_speichert_die_gewaehlten_postfacharten(seite):
 
 @pytest.mark.parametrize("thema", ["light", "dark"])
 def test_gruppen_punkt_in_der_textfarbe_des_chips(seite, thema):
-    """Lab 19.11. (Klickliste E, Befund 1): Der Farbpunkt vor Gruppennamen war
-    mit dem blassen Chip-Hintergrund gefüllt — hell kaum, dunkel fast nicht zu
-    sehen. Er trägt jetzt die Textfarbe des Chips."""
+    """Der Farbpunkt vor Gruppennamen trägt die Textfarbe des Chips — mit dem
+    blassen Chip-Hintergrund gefüllt wäre er hell kaum, dunkel fast nicht zu
+    sehen."""
     pg = seite("/mailboxes", breite=1280, thema=thema)
     pg.wait_for_load_state("networkidle")
     r = pg.evaluate("""() => {
@@ -2650,8 +2637,8 @@ def test_gruppen_punkt_in_der_textfarbe_des_chips(seite, thema):
 
 
 def test_farbfeld_bekommt_nie_base(seite, monkeypatch, tmp_path):
-    """Klickliste E, Hinweis 4: Ein Textbaustein mit Farbe „base“ gab den Wert
-    an <input type=color> weiter — Konsolenwarnung „does not conform“."""
+    """Ein Textbaustein mit Farbe „base“ darf den Wert nicht an
+    <input type=color> weitergeben — Konsolenwarnung „does not conform“."""
     import json
     import config
     import signature_engine
@@ -2899,8 +2886,8 @@ def test_regel_editor_vorschau_und_keine_querrolle(seite, monkeypatch, tmp_path)
 
 
 # ── Dynamische Gruppen: Personenauswahl für „Immer/Nie dabei“ ───────────────
-# Vorher eine <datalist>: auf iOS/Teams-Webview kaum bedienbar, Name und Adresse
-# nicht zusammen sichtbar. Jetzt personenAuswahl() in mailboxes.html.
+# personenAuswahl() in mailboxes.html statt einer <datalist>: die ist auf
+# iOS/Teams-Webview kaum bedienbar und zeigt Name und Adresse nicht zusammen.
 
 _PA_POSTFAECHER = [
     {"email": "erika.mustermann@firma.at", "name": "Erika Mustermann", "config_key": "g-1", "sig": True},
@@ -2996,8 +2983,7 @@ def test_personenauswahl_bereits_gewaehlte_nicht_doppelt(seite):
     feld.fill("erika.mustermann@firma.at")
     feld.press("Enter")
     assert _chips(pg, "immer") == ["erika.mustermann@firma.at"] and _chips(pg, "nie") == []
-    # Andere Liste: wählbar, mit Hinweis — und VERSCHIEBT (UI-Review 20.11.2026;
-    # bis v1.12.131 gesperrt, während „Hinzufügen“ verschob).
+    # Andere Liste: wählbar, mit Hinweis — und VERSCHIEBT (wie „Hinzufügen“).
     nie = pg.locator("#regel-nie-neu")
     nie.fill("erika")
     treffer = _pa_treffer(pg, "nie")
@@ -3117,8 +3103,8 @@ def test_einstellungen_verwaltung_sucht_auch_in_entra(seite):
 @pytest.mark.parametrize("breite", [1280, 393])
 def test_personenauswahl_huelle_so_hoch_wie_das_feld(seite, breite):
     """Die Hülle darf nicht höher sein als ihr Feld: sonst hängt ▼ in einer Lücke
-    und die Liste (top:100%) öffnet darunter. Anlass v1.12.114: `flex:1 1 150px`
-    in der Spalte `.settings-control` wirkte als HÖHE (150 px statt 34 px)."""
+    und die Liste (top:100%) öffnet darunter. Falle: `flex:1 1 150px` in der
+    Spalte `.settings-control` wirkt als HÖHE (150 px statt 34 px)."""
     pg = seite("/settings", breite=breite)
     pg.wait_for_load_state("networkidle")
     masse = pg.evaluate("""() => Array.from(document.querySelectorAll('.pa-huelle')).map(h => {
@@ -3203,8 +3189,8 @@ def test_gruppenknoepfe_kleben_nicht_aneinander(seite, breite):
 
 
 def test_gruppenregel_addin_in_derselben_zeile(seite):
-    """Breite Regelkarte: Die Add-in-Auswahl stand bis v1.12.119 allein in einer
-    zweiten Zeile, obwohl Platz war. Jetzt neben Disclaimer & Co."""
+    """Breite Regelkarte: Die Add-in-Auswahl steht neben Disclaimer & Co., nicht
+    allein in einer zweiten Zeile, wenn Platz ist."""
     pg = seite("/mailboxes", breite=1600)
     pg.wait_for_load_state("networkidle")
     pg.evaluate("""() => {
@@ -3219,8 +3205,8 @@ def test_gruppenregel_addin_in_derselben_zeile(seite):
 
 
 def test_postfaecher_hinweistexte_einheitlich_breit(seite):
-    """Erklärtexte auf /mailboxes liefen bis v1.12.119 mal über die ganze Breite,
-    mal fest auf 640 px, mit zwei Zeilenhöhen. Jetzt eine Regel für alle."""
+    """Erklärtexte auf /mailboxes folgen einer Regel für Breite und
+    Zeilenhöhe — nicht mal über die ganze Breite, mal fest auf 640 px."""
     pg = seite("/mailboxes", breite=1600)
     pg.wait_for_load_state("networkidle")
     werte = pg.evaluate("""() => Array.from(document.querySelectorAll('.settings-card p.hint'))
@@ -3247,8 +3233,7 @@ def test_postfachfilter_bleiben_nach_neuladen(seite):
     assert pg.is_checked("#mb-ausnahme-filter")
     assert pg.input_value("#mb-smime-filter") == ""
     assert pg.inner_text("#mb-filter-knopf").startswith("Filter (2)")
-    # Aktive gemerkte Filter klappen den Bereich auf — sonst wirkten sie unbemerkt
-    # (UI-Review 20.11.2026).
+    # Aktive gemerkte Filter klappen den Bereich auf — sonst wirkten sie unbemerkt.
     assert pg.is_visible("#mb-sig-filter")
     # Zurücksetzen wirkt ebenso über das Neuladen hinaus.
     pg.select_option("#mb-sig-filter", "")
@@ -3349,7 +3334,7 @@ def test_vorlagen_exportieren_als_zip(seite, monkeypatch, tmp_path):
     pg.context.close()
 
 
-# Basis gegen Erweitert (Neuordnung 20.11.2026): was im einfachen Fall zu
+# Basis gegen Erweitert: was im einfachen Fall zu
 # entscheiden ist, steht ohne den Schalter da; Technik erst mit ihm.
 _BASIS_ERWEITERT = {
     "/settings/signature": (["nosig-trigger", "nosig-behaelt", "kette-behaelt", "intern-behaelt"],
@@ -3442,10 +3427,10 @@ def test_uebersicht_zeigt_nur_zeilen_die_hier_gelten(seite):
 
 
 def test_self_vorschau_fuehrt_kein_skript_aus(browser, server):
-    """Review 20.11.2026: /self setzte die gerenderte Signatur per innerHTML in die
-    Seite. Seit Vorlagen aus Paketen importiert werden (v1.12.123), liefe ein
-    <img onerror=…> darin im Ursprung der Oberfläche. Jetzt im abgeschotteten
-    Rahmen (sig_preview.js, sandbox ohne allow-scripts)."""
+    """/self setzt die gerenderte Signatur nicht per innerHTML in die Seite: Da
+    Vorlagen auch aus Paketen importiert werden, liefe ein <img onerror=…> darin
+    im Ursprung der Oberfläche. Stattdessen im abgeschotteten Rahmen
+    (sig_preview.js, sandbox ohne allow-scripts)."""
     ctx, pg = _self_seite(browser, server, _self_kontext(), 393, [])
     boese = '<p class="sig-test">SIG</p><img src="x" onerror="window.top.__xss=(window.top.__xss||0)+1">'
     pg.unroute("**/api/self/preview*")
@@ -3493,9 +3478,9 @@ def _png(breite, hoehe, rgba=False, rauschen=True):
 
 @pytest.mark.parametrize("art", ["foto", "transparent"])
 def test_baukasten_verkleinert_hochgeladene_bilder(seite, monkeypatch, tmp_path, art):
-    """Ideenliste 20.11.2026: Bis v1.12.134 lehnte der Baukasten Bilder über 512 KB
-    ab und nahm kleinere unverändert — Logos mussten von Hand, oft zu stark,
-    verkleinert werden. Jetzt: doppelte Anzeigebreite, Foto → JPG, Transparenz → PNG."""
+    """Der Baukasten verkleinert hochgeladene Bilder selbst, statt große
+    abzulehnen und Handarbeit zu verlangen: doppelte Anzeigebreite,
+    Foto → JPG, Transparenz → PNG."""
     import json
     import config
     import signature_engine
@@ -3528,9 +3513,9 @@ def test_baukasten_verkleinert_hochgeladene_bilder(seite, monkeypatch, tmp_path,
 
 @pytest.mark.parametrize("breite", [320, 393])
 def test_zeitraum_je_zeile_datum_und_uhrzeit(browser, breite):
-    """Abwesenheit, Zeitraum mit Uhrzeit (26.11.2026, Outlook iOS): je Zeile
-    „Von: Datum + Uhrzeit“ und „Bis: Datum + Uhrzeit“, Beschriftungen bündig.
-    Vorher rutschte die Bis-Uhrzeit allein in die nächste Zeile. Gemessen am
+    """Abwesenheit, Zeitraum mit Uhrzeit (schmal wie Outlook iOS): je Zeile
+    „Von: Datum + Uhrzeit“ und „Bis: Datum + Uhrzeit“, Beschriftungen bündig;
+    die Bis-Uhrzeit rutscht nicht allein in die nächste Zeile. Gemessen am
     Baustein selbst, mit der Beschriftungsregel von self.html."""
     from test_zeitraum_felder import baustein
     html = ("<style>body{margin:0;padding:16px;font:16px sans-serif}"
@@ -3603,8 +3588,8 @@ def test_vorschau_links_oeffnen_im_neuen_tab(seite):
 # ── Mail-Protokoll: einzeilig, Spaltenbreite ziehbar und gemerkt ────────────
 
 def test_mail_protokoll_einzeilig_und_spalten_ziehbar(seite, monkeypatch):
-    """Bis v1.12.175 brach der Absender um („max.mustermann@bei / spiel.at“), der
-    Betreff nicht. Jetzt: jede Zeile gleich hoch (einzeilig), Langes gekürzt mit
+    """Kein Umbruch im Absender („max.mustermann@bei / spiel.at“): jede Zeile
+    gleich hoch (einzeilig), Langes gekürzt mit
     vollem Text im title; die Absenderspalte lässt sich ziehen, die Breite gilt
     nach dem Neuladen weiter (localStorage)."""
     lang = "max.mustermann.mit.einem.sehr.langen.namen@beispiel-firma-mit-langem-namen.at"
@@ -3823,8 +3808,8 @@ def _fenster_merkmale(browser, popup):
 
 
 def test_fenster_links_am_rand_nur_auf_wunsch(browser):
-    """Relay-Erstanmeldung (Alex 03.12.2026): Das Anmeldefenster verdeckte
-    Anleitung und Einfügefeld. Mit popup='links' sitzt es am linken Rand;
+    """Relay-Erstanmeldung: Das Anmeldefenster soll Anleitung und Einfügefeld
+    nicht verdecken. Mit popup='links' sitzt es am linken Rand;
     popup=true (Gateway) bleibt ohne Lage, wie bisher."""
     links = _fenster_merkmale(browser, "'links'")
     assert links[0] == "about:blank" and links[1] == "w"
@@ -3836,8 +3821,8 @@ def test_fenster_links_am_rand_nur_auf_wunsch(browser):
 # ── Update: die Seite zeigt nach dem Abschluss den neuen Stand ───────────────
 
 def test_nach_update_zeigt_seite_neue_version_ohne_neuladen(seite):
-    """Nach „Update erfolgreich!“ und „Später“ standen bis F5 die alte Fassung
-    und „▲ Update verfügbar“ auf der Seite (S1-1, 02.12.2026)."""
+    """Nach „Update erfolgreich!“ und „Später“ dürfen nicht bis F5 die alte
+    Fassung und „▲ Update verfügbar“ auf der Seite stehen."""
     pg = seite("/backup", breite=1280)
     pg.evaluate("""() => {
       document.getElementById('upd-check-result').innerHTML = '▲ Update verfügbar: 9.9.9';
@@ -3875,9 +3860,9 @@ def test_ortszeit_auf_der_seite(seite, pfad):
 # ── Relay-Geräte: Beschriftung und Fehlermeldung, die beim Tippen geht ───────
 
 def test_relay_meldung_verschwindet_beim_tippen(seite):
-    """„Ohne Adresse geht es nicht.“ blieb neben dem inzwischen ausgefüllten
-    Feld stehen; das Bemerkungsfeld hatte nur einen Platzhalter (Klicktest
-    Relay 03.12.2026, M14 — dieselbe Form im Gateway)."""
+    """„Ohne Adresse geht es nicht.“ verschwindet, sobald das Feld ausgefüllt
+    ist; das Bemerkungsfeld hat eine Beschriftung, nicht nur einen Platzhalter
+    (dieselbe Form wie im Relay)."""
     pg = seite("/relay", breite=1280)
     assert pg.locator("label[for='neu-kommentar']").inner_text().strip() == "Name / Bemerkung"
     pg.click("button[onclick^='geraetHinzufuegen']")
@@ -3916,10 +3901,10 @@ def test_schluesseltyp_waehlbar_ec_gesperrt_mit_grund(seite):
 
 
 def test_update_seite_rueckmeldungen(seite):
-    """Klicktest 03.12.2026 (M20/M21) auf Update & Backup: Kanalwechsel ohne
-    sichtbare Rückmeldung, „Neuerungen in …“ nur per ✕ zu schließen, während des
-    Updates „Kanal main“ statt des angezeigten Namens, Reiterleiste begann mitten
-    im Wort („MIME“)."""
+    """Update & Backup: Kanalwechsel mit sichtbarer Rückmeldung, „Neuerungen
+    in …“ nicht nur per ✕ zu schließen, während des Updates der angezeigte
+    Kanalname statt „Kanal main“, Reiterleiste beginnt nicht mitten im Wort
+    („MIME“)."""
     pg = seite("/backup", breite=1000, hoehe=800)
     pg.route("**/settings", lambda r: r.fulfill(json={"ok": True})
              if r.request.method == "POST" else r.continue_())
@@ -3946,8 +3931,7 @@ def test_update_seite_rueckmeldungen(seite):
 
 
 def test_neustart_meldet_sich_und_laedt_nach_rueckkehr_neu(seite):
-    """Klicktest 03.12.2026 (M8): Nach „Jetzt neu starten“ in der TLS-Karte stand
-    nichts. Jetzt: Meldung am Ort, warten, bis der Dienst weg war und wieder
+    """Nach „Jetzt neu starten“ in der TLS-Karte: Meldung am Ort, warten, bis der Dienst weg war und wieder
     antwortet, dann neu laden."""
     pg = seite("/setup", breite=1280, hoehe=900)
     zaehler = {"n": 0}
@@ -3970,9 +3954,9 @@ def test_neustart_meldet_sich_und_laedt_nach_rueckkehr_neu(seite):
 
 
 def test_dns_provider_speichern_laesst_keinen_offenen_hinweis_stehen(seite):
-    """Klicktest 03.12.2026 (M7): Nach „Speichern“ der IONOS-Daten blieb „← noch
-    nicht gespeichert“ stehen — das Leeren des Geheimnisfelds kam NACH wacheFertig
-    und galt der Wache als neue Änderung."""
+    """Nach „Speichern“ der DNS-Anbieter-Daten darf „← noch nicht gespeichert“
+    nicht stehen bleiben — käme das Leeren des Geheimnisfelds NACH wacheFertig,
+    gälte es der Wache als neue Änderung."""
     import tls_acme_dns
     geheim = next(f["id"] for p in tls_acme_dns.katalog() if p["name"] == "ionos"
                   for f in p["felder"] if f["geheim"])
@@ -4005,8 +3989,8 @@ def test_dns_provider_speichern_laesst_keinen_offenen_hinweis_stehen(seite):
 ])
 def test_tls_karte_sagt_ehrlich_ob_automatisch_erneuert_wird(seite, monkeypatch, tmp_path,
                                                             stand, art, text):
-    """Klicktest 03.12.2026 (M6): „Die Erneuerung erfolgt automatisch“ stand auch bei
-    DNS-01 von Hand da. Die Karte zeigt jetzt, was tls_erneuerung.stand() sagt."""
+    """„Die Erneuerung erfolgt automatisch“ darf bei DNS-01 von Hand nicht
+    stehen. Die Karte zeigt, was tls_erneuerung.stand() sagt."""
     import config
     import tls_erneuerung
     pem = tmp_path / "c.pem"
@@ -4035,8 +4019,8 @@ def test_protokollkasten_hat_feste_leiste(seite):
 
 
 def test_protokollseite_kopieren_knoepfe_eindeutig(seite):
-    """Zwei Knöpfe „Kopieren“ auf einer Seite waren nicht zu unterscheiden (Relay-
-    Klicktest); wie im Relay heißen sie „Treffer kopieren“ und „Protokoll kopieren“,
+    """Zwei Knöpfe „Kopieren“ auf einer Seite wären nicht zu unterscheiden; wie
+    im Relay heißen sie „Treffer kopieren“ und „Protokoll kopieren“,
     auch nachdem _knoepfeBeschriften sie zurückgesetzt hat."""
     pg = seite("/log", breite=1280, hoehe=900)
     pg.evaluate("_knoepfeBeschriften()")
@@ -4046,8 +4030,8 @@ def test_protokollseite_kopieren_knoepfe_eindeutig(seite):
 
 
 def test_protokollseite_felder_ueber_beschriftung_erreichbar(seite):
-    """Wie im Relay (Abgleich 03.12.2026): Suchfeld, Live-Filter, Von/Bis sind über
-    ihre Beschriftung ansprechbar (Bildschirmleser, Klicktest-Werkzeuge)."""
+    """Wie im Relay: Suchfeld, Live-Filter, Von/Bis sind über ihre Beschriftung
+    ansprechbar (Bildschirmleser, Testwerkzeuge)."""
     pg = seite("/log", breite=1280, hoehe=900)
     for name in ("Suchbegriff", "Live-Filter", "Von", "Bis"):
         assert pg.get_by_label(name, exact=True).count() == 1, name
@@ -4113,8 +4097,8 @@ def test_grauer_knopf_aktiv_und_gesperrt_unterscheidbar(seite, thema):
 
 
 def test_nach_kennwortwechsel_sagt_die_anmeldeseite_warum(browser, server):
-    """Klicktest 03.12.2026 (M9): „Passwort setzen“ führte kommentarlos auf die
-    Anmeldeseite. Jetzt steht dort, dass das Kennwort geändert wurde."""
+    """„Passwort setzen“ führt auf die Anmeldeseite, und dort steht, dass das
+    Kennwort geändert wurde — nicht kommentarlos."""
     ctx = browser.new_context()
     pg = ctx.new_page()
     pg.goto(f"{server}/auth/logout?hinweis=kennwort", wait_until="domcontentloaded")
@@ -4129,8 +4113,8 @@ def test_nach_kennwortwechsel_sagt_die_anmeldeseite_warum(browser, server):
 @pytest.mark.parametrize("konfiguriert, offen", [(False, True), (True, False)])
 def test_erstanmeldung_zeigt_das_kennwortfeld_offen(browser, server, monkeypatch,
                                                     konfiguriert, offen):
-    """Klicktest 03.12.2026 (M10): Ohne Entra-Admins ist das Kennwort der einzige
-    Weg, stand aber zugeklappt unter „Notfall-Zugang“. Mit Entra-Admins bleibt es
+    """Ohne Entra-Admins ist das Kennwort der einzige Weg und steht deshalb
+    offen, nicht zugeklappt unter „Notfall-Zugang“. Mit Entra-Admins bleibt es
     der zugeklappte Notfall-Zugang."""
     import sso
     import settings_store
@@ -4201,9 +4185,9 @@ def test_neuladen_mit_anker_bleibt_an_der_stelle(seite, pfad, breite):
 
 @pytest.mark.parametrize("breite", [1280, 393])
 def test_ziel_nach_der_anmeldung_steht_unter_der_navigation(seite, breite):
-    """Nach der Anmeldung landet man auf /setup#step-1 (app.py). Im Relay lag
-    genau dieses Ziel samt Seitentitel unter der festen Kopfleiste (Klicktest
-    03.12.2026, M8). Hier: Kopf von Schritt 1 sichtbar unter der Navigation."""
+    """Nach der Anmeldung landet man auf /setup#step-1 (app.py). Das Ziel samt
+    Seitentitel darf nicht unter der festen Kopfleiste liegen: Kopf von
+    Schritt 1 sichtbar unter der Navigation."""
     pg = seite("/setup#step-1", breite=breite, hoehe=850)
     pg.wait_for_load_state("load")
     pg.wait_for_timeout(600)

@@ -218,13 +218,10 @@ def test_repo_datei_nutzt_die_api_statt_raw():
 
     Der Dienst liefert ueber ein Auslieferungsnetz mit max-age=300 aus und
     meldet direkt nach einer Veroeffentlichung bis zu fuenf Minuten lang die
-    vorige Fassung. Am 2026-07-31 gemessen: raw lieferte 1.7.113
-    (source-age 271), waehrend im Repository 1.7.114 stand.
+    vorige Fassung.
 
-    Drei naheliegende Auswege wurden am selben Fall geprueft und blieben
-    wirkungslos: ein wechselnder Abfrageparameter, `Cache-Control: no-cache`
-    und `Pragma: no-cache`. Nur die API antwortete frisch. Wer hier auf raw
-    zurueckbaut, bekommt das Verhalten zurueck — deshalb dieser Test.
+    Ein wechselnder Abfrageparameter, `Cache-Control: no-cache` und
+    `Pragma: no-cache` helfen dagegen nicht; nur die API antwortet frisch.
     """
     import update_core
 

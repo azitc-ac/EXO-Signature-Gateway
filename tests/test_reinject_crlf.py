@@ -1,14 +1,12 @@
 """Reinject-Bytes tragen CRLF, keinen bare LF — sonst leerer Body.
 
-ANLASS (2026-09-24): Im Modus REINJECT_MODE=smtp kam signierte Post mit
-**leerem Body** an. Ursache: `handler` serialisierte die reinjizierte MIME mit
-`msg.as_bytes()` OHNE `policy=SMTP` → bare LF (\\n). `smtplib.sendmail` reicht
-Bytes roh weiter (nur Dot-Stuffing, keine Zeilenenden-Normalisierung), Exchange
-zerlegt ein Multipart mit bare-LF-Boundaries nicht → text/plain mit leerem Body
-zugestellt. (Im Graph-Modus fiel es nie auf, weil der Graph-Pfad vor dem Base64
-auf CRLF normalisiert.)
+Im Modus REINJECT_MODE=smtp: `msg.as_bytes()` OHNE `policy=SMTP` erzeugt bare
+LF (\\n). `smtplib.sendmail` reicht Bytes roh weiter (nur Dot-Stuffing, keine
+Zeilenenden-Normalisierung), Exchange zerlegt ein Multipart mit
+bare-LF-Boundaries nicht → text/plain mit **leerem Body** zugestellt. (Der
+Graph-Pfad normalisiert vor dem Base64 ohnehin auf CRLF.)
 
-Fix: alle Reinject-Serialisierungen laufen über `handler._smtp_bytes()`, das
+Deshalb: alle Reinject-Serialisierungen laufen über `handler._smtp_bytes()`, das
 IMMER `policy=SMTP` (CRLF) nutzt. CRLF ist zugleich die S/MIME-Kanonform.
 
 Der Test schlägt fehl, wenn man `_smtp_bytes` auf plain `as_bytes()` zurückbaut:
@@ -58,9 +56,9 @@ def test_kontrast_plain_as_bytes_haette_bare_lf():
 
 
 # ── Ausgang reinject.send: auch Durchgereichtes trägt CRLF ───────────────────
-# Anlass (Klicktest 03.12.2026): Die Testmail des Assistenten ging mit bloßen LF
-# ans Gateway; an einen internen Empfänger reichte es sie unverändert durch, und
-# Exchange stellte sie mit leerem Rumpf zu (Kopf da, 0 Byte Inhalt).
+# Kommt Post mit bloßen LF ans Gateway (etwa die Testmail des Assistenten) und
+# wird an einen internen Empfänger unverändert durchgereicht, stellt Exchange sie
+# sonst mit leerem Rumpf zu (Kopf da, 0 Byte Inhalt).
 
 BARE = (b"Content-Type: text/html; charset=\"utf-8\"\nMIME-Version: 1.0\n"
         b"Content-Transfer-Encoding: base64\nSubject: t\nFrom: a@firma.at\n"

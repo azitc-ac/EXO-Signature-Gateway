@@ -1,9 +1,9 @@
 """Vorlagen-Auswahl einer Postfachzeile (mailboxes.html, _buildWahlSelect).
 
-Folgt ein Postfach dem Standard, übergab die Zeile STANDARD_WAHL als `aktuell`
-an _fuelleVorlagenSelect. Dessen Sicherheitsnetz (fremde Werte trotzdem
-anzeigen) hängte den Wert als Vorlage an: je Zeile eine zweite Option
-„__standard__ (andere Art)“ mit demselben Wert wie „Standard (…)“.
+Folgt ein Postfach dem Standard, darf die Zeile STANDARD_WAHL nicht als
+`aktuell` an _fuelleVorlagenSelect übergeben: Dessen Sicherheitsnetz (fremde
+Werte trotzdem anzeigen) hinge den Wert als Vorlage an — je Zeile eine zweite
+Option „__standard__ (andere Art)“ mit demselben Wert wie „Standard (…)“.
 
 Das Skript läuft in Node gegen ein kleines nachgebautes DOM; `sel.value = x`
 wählt wie im Browser die ERSTE passende Option.

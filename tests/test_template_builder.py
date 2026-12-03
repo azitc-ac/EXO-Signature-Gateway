@@ -305,7 +305,7 @@ def test_adressfelder_sind_echte_felder():
 # ── Link-Bausteine: Formatierung, Feldwahl, Anzeigetext ──────────────────────
 
 def test_links_lassen_sich_formatieren():
-    """Vorher konnten nur Feld-Blöcke fett/kursiv/gefärbt werden."""
+    """Nicht nur Feld-Blöcke lassen sich fett/kursiv/gefärbt setzen."""
     for blk in ({"type": "phone", "field": "phone"},
                 {"type": "email_link"},
                 {"type": "web_link"},
@@ -506,10 +506,9 @@ def test_social_kennt_praefix_und_formatierung():
 
 # ── Leerzeilen am Rand eines Freitext-Bausteins ──────────────────────────────
 #
-# ANLASS (07.08.2026): Vor der ersten Zeile eines Kastens stand ein <br>, das
-# niemand getippt hatte — im Eingabefeld ist eine leere erste Zeile praktisch
-# unsichtbar. Die Textfassung desselben Bausteins verwarf leere Zeilen laengst;
-# die beiden Ausgaben widersprachen sich also.
+# Eine leere erste Zeile ist im Eingabefeld praktisch unsichtbar und darf kein
+# <br> vor der ersten Zeile eines Kastens erzeugen. Die Textfassung desselben
+# Bausteins verwirft leere Zeilen; beide Ausgaben sollen sich nicht widersprechen.
 
 def test_leerzeile_am_anfang_erzeugt_kein_br():
     src = tb.render_html(_meta({"id": "1", "type": "text",
@@ -524,7 +523,7 @@ def test_leerzeile_am_ende_erzeugt_kein_br():
 
 
 def test_leerzeile_MITTENDRIN_bleibt_erhalten():
-    """Die Gegenprobe: dort ist die Leerzeile gewollt und darf nicht
+    """Mittendrin ist die Leerzeile gewollt und darf nicht
     wegoptimiert werden."""
     src = tb.render_html(_meta({"id": "1", "type": "text",
                                 "text": "Oben\n\nUnten"}))

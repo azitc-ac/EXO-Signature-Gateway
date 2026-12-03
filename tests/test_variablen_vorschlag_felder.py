@@ -1,8 +1,8 @@
 """Variablen-Vorschläge (user./custom.) auch in den einzeiligen Baustein-Feldern.
 
-Bis v1.11.12 hing die Vorschlagsliste nur an <textarea>. Das Link-Feld des
-Logos, Präfix, Anzeigetext und die Social-URL sind <input type="text"> —
-dort kam keine Liste, obwohl Platzhalter beim Erzeugen ausgewertet werden.
+Das Link-Feld des Logos, Präfix, Anzeigetext und die Social-URL sind
+<input type="text">, nicht <textarea> — auch dort braucht es die Liste, weil
+Platzhalter beim Erzeugen ausgewertet werden.
 
 Geprüft wird die Entscheidung `mitVorschlag(el)` selbst, ausgeführt in node
 gegen nachgebildete Felder. Die Browser-Tests (test_ui_browser) laufen in der

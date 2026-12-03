@@ -222,7 +222,7 @@ def test_liste_schickt_verarbeitung_und_sperrt_haken():
 
 
 def test_spalte_heisst_aktiviert_mit_erklaerung():
-    """Spaltenkopf „Aktiviert“ (Alex 28.11.2026), der Hinweis im Tooltip nennt
+    """Spaltenkopf „Aktiviert“, der Hinweis im Tooltip nennt
     die Verzögerung und dass Signatur/S/MIME erst danach verfügbar sind."""
     import re
     from pathlib import Path

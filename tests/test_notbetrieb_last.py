@@ -1,9 +1,9 @@
 """Notbetrieb unter Last: was jede Anfrage des Webmails kostet.
 
-Lasttest 16.11.2026 (1000 Nutzer, ein Kern): Jede Anfrage öffnete zwei, drei
-Verbindungen zur Kopie, jede mit dem ganzen Schema (rund 1 ms, unter der
-Sperre); die Zugriffsprüfung las alle Konten und lief in der Event-Loop, wo
-sie auf die Sperre wartete. Diese Tests halten die Gegenmittel fest:
+Unter Last (etwa 1000 Nutzer auf einem Kern) zählt jede Verbindung zur Kopie:
+Öffnet jede Anfrage mehrere, jede mit dem ganzen Schema (rund 1 ms, unter der
+Sperre), und liest die Zugriffsprüfung alle Konten in der Event-Loop, wo sie
+auf die Sperre wartet, staut sich alles. Diese Tests halten fest:
 
 * Schema nur, wenn die Datei es noch nicht trägt (PRAGMA user_version) — und
   trotzdem immer für neue, gelöschte und ältere Dateien.
@@ -260,8 +260,7 @@ def _ziel(k: ast.Call, modul: str) -> str:
 def test_keine_sperre_in_der_event_loop():
     """Eine async-Funktion (Route des Webmails oder Senden), die direkt etwas
     ruft, das auf notbetrieb._lock wartet, hält die ganze Event-Loop an — alle
-    anderen Anfragen warten mit (Lasttest 16.11.2026: _postfach → darf_lesen
-    → zugriff). Ins Thread damit (asyncio.to_thread) oder selbst async.
+    anderen Anfragen warten mit (etwa _postfach → darf_lesen → zugriff). Ins Thread damit (asyncio.to_thread) oder selbst async.
     Erlaubt ist nur das Warten auf eine async-Funktion."""
     sperrt = _sperrende_funktionen()
     asynchron = _async_funktionen()
@@ -301,10 +300,10 @@ def test_verborgener_tab_fragt_seltener_und_sofort_beim_zurueckkehren():
 
 
 def test_zusatzspalten_der_mails_mit_typ():
-    """Die nachgerüsteten Spalten (_MAIL_ZUSATZ) entstehen MIT Typ. Bis
-    v1.12.167 überschrieb eine zweite Zuweisung die Liste mit den blossen
-    Namen — jede Datenbank, auch eine neue, bekam `anhang` ohne INTEGER.
-    Gefunden von test_keine_doppelten_definitionen (Konstanten, 26.11.2026)."""
+    """Die nachgerüsteten Spalten (_MAIL_ZUSATZ) entstehen MIT Typ. Eine
+    zweite Zuweisung mit den blossen Namen hätte jeder Datenbank, auch einer
+    neuen, `anhang` ohne INTEGER gegeben (siehe auch
+    test_keine_doppelten_definitionen)."""
     import sqlite3
     conn = sqlite3.connect(":memory:")
     notbetrieb._schema_kern(conn)

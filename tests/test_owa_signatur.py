@@ -5,7 +5,7 @@ Was hier gesichert wird:
 * XML der Benutzerkonfiguration (OWA.UserOptions) über xml.etree: Sonderzeichen
   und HTML kommen Zeichen für Zeichen zurück, Typen (Boolean, Integer32,
   StringArray, Eintrag ohne Wert) bleiben erhalten.
-* UpdateUserConfiguration ERSETZT das Wörterbuch (im Lab gemessen) — die falsche
+* UpdateUserConfiguration ERSETZT das Wörterbuch — die falsche
   Exchange unten tut dasselbe. Fremde Einträge überleben nur, weil
   `owa_signatur_setzen` liest, zusammenführt und vollständig zurückschreibt.
 * Fehlt das Objekt, wird es angelegt (Create); ein zweites Create scheitert wie
@@ -43,8 +43,8 @@ TXT = "Grüße & Max Mustermann — <Vertrieb>"
 
 
 class FalscheExchange:
-    """EWS im Speicher, je Postfach ein OWA.UserOptions. Verhalten wie im Lab
-    gemessen: Get ohne Objekt → ErrorItemNotFound; Create auf Vorhandenes →
+    """EWS im Speicher, je Postfach ein OWA.UserOptions. Verhalten wie der
+    echte Server: Get ohne Objekt → ErrorItemNotFound; Create auf Vorhandenes →
     ErrorItemSave; Update ERSETZT das Wörterbuch als Ganzes."""
 
     def __init__(self):
@@ -212,7 +212,7 @@ def test_setzen_legt_fehlendes_objekt_an(exchange):
 
 def test_setzen_fuehrt_mit_bestand_zusammen(exchange):
     """Update ersetzt das Wörterbuch — ohne Zusammenführen wären die fremden
-    Einträge weg (im Lab so gemessen)."""
+    Einträge weg."""
     fremd = [_e("timezone", "String", "W. Europe Standard Time"), _e("zahl", "Integer32", "42"),
              _e("liste", "StringArray", "x", "y")]
     exchange.objekte[HYBRID] = {"eintraege": [*fremd, _e("signaturehtml", "String", "alt")],
@@ -497,9 +497,9 @@ def test_knopf_route(client, monkeypatch):
 # ── Hunderte Hybrid-Nutzer (v1.12.67) ────────────────────────────────────────
 
 def test_pause_nur_vor_einem_ews_aufruf(abgleich, exchange, monkeypatch):
-    """Bis v1.12.66 schlief der Lauf vor JEDEM Postfach, auch vor unveränderten
-    (500 Hybrid-Nutzer: 100 s je Stunde im Scheduler-Faden). Jetzt nur zwischen
-    zwei Aufrufen an die lokale Exchange."""
+    """Der Lauf pausiert nur zwischen zwei Aufrufen an die lokale Exchange,
+    nicht vor JEDEM Postfach — vor unveränderten zu schlafen kostete bei 500
+    Hybrid-Nutzern 100 s je Stunde im Scheduler-Faden."""
     werte, inhalte = abgleich
     for i in range(8):
         u = f"weitere{i}@firma.at"

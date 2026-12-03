@@ -1,8 +1,8 @@
 """Herzschlag-Altfelder in watchdog_state.json (waechter_state.HERZSCHLAG_ALT).
 
-Seit dem Mehrwächter-Register schreibt sie niemand mehr. Bis v1.12.192 wurden
-sie trotzdem als Rückfall gelesen: Ein alter Fehlertext oder ein alter „Bypass
-aktiv“ hätte für immer im Band gestanden.
+Seit dem Mehrwächter-Register schreibt sie niemand mehr; sie dürfen auch nicht
+als Rückfall gelesen werden: Ein alter Fehlertext oder ein alter „Bypass
+aktiv“ stünde sonst für immer im Band.
 """
 from __future__ import annotations
 

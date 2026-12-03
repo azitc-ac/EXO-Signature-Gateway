@@ -41,11 +41,9 @@ def _alle_route_objekte():
     dessen `path` `None` ist — die Routen dahinter werden zur Laufzeit korrekt
     bedient, tauchen in `app.routes` aber nicht mehr auf.
 
-    Genau das ist am 09.08.2026 passiert: Nach dem Herauslösen des ersten
-    Routenmoduls meldete die CI acht verlorene Adressen, während lokal alles
-    grün war. Der Unterschied war die FastAPI-Fassung — `requirements.txt`
-    pinnt 0.139.0, auf dem Entwicklungsrechner lag 0.115.6. Die Anwendung war
-    in Ordnung; blind war die Prüfung.
+    Eine Prüfung über `app.routes` meldet dann verlorene Adressen, obwohl die
+    Anwendung in Ordnung ist — oder bleibt grün, wo eine ältere FastAPI-Fassung
+    installiert ist als die in `requirements.txt` gepinnte.
 
     Deshalb wird NICHT in die Innereien von `_IncludedRouter` gegriffen (privat,
     ändert sich wieder), sondern über `app.ROUTENMODULE` — dieselbe Liste, aus
@@ -144,11 +142,11 @@ def test_alle_api_routen_haben_einen_namen():
 def test_aufzaehlung_sieht_routen_aus_modulen():
     """Die Aufzählung muss Router-Routen erfassen, nicht nur `app.routes`.
 
-    ANLASS (09.08.2026): Ab FastAPI 0.139 kopiert `include_router()` die Routen
-    nicht mehr nach `app.routes`, sondern hängt einen Stellvertreter ein. Die
-    Anwendung bedient sie weiterhin korrekt — die Momentaufnahme sah sie aber
-    nicht und meldete acht verlorene Adressen. Lokal blieb es grün, weil dort
-    eine ältere FastAPI-Fassung lag als die in `requirements.txt` gepinnte.
+    Ab FastAPI 0.139 kopiert `include_router()` die Routen nicht mehr nach
+    `app.routes`, sondern hängt einen Stellvertreter ein. Die Anwendung bedient
+    sie weiterhin korrekt — eine Momentaufnahme nur aus `app.routes` sähe sie
+    aber nicht und meldete verlorene Adressen (oder blieb grün, wo eine ältere
+    FastAPI-Fassung installiert ist als die in `requirements.txt` gepinnte).
 
     Ohne diese Prüfung wäre der umgekehrte Fall unsichtbar: eine Aufzählung,
     die Modulrouten übersieht, meldet bei jedem weiteren herausgelösten Modul
@@ -172,8 +170,8 @@ def test_module_sind_auch_wirklich_eingebunden():
     schlimmere Fassung des Fehlers — die Prüfung wäre grün und die Oberfläche
     kaputt.
 
-    ⚠️ NICHT über den Antwortcode geprüft. Die erste Fassung tat das und fiel
-    sofort über `/portal/logo`: Die Route wirft selbst 404, wenn kein Logo
+    ⚠️ NICHT über den Antwortcode geprüft — das fiele sofort über
+    `/portal/logo`: Die Route wirft selbst 404, wenn kein Logo
     hinterlegt ist, und zwar ohne Meldungstext — von „Adresse gibt es nicht"
     ist das im Antwortkörper nicht zu unterscheiden. Eine Ausnahmeliste hätte
     das kaschiert und beim nächsten solchen Fall wieder gefehlt.
@@ -210,10 +208,7 @@ def test_keine_pruefung_verdrahtet_app_py_fest():
 
     Eine Prüfung, die `app/webui/app.py` fest anspricht, verliert lautlos ihre
     Wirkung, sobald die geprüfte Gruppe in ein Routenmodul zieht: Sie liest
-    weiter eine Datei, in der das Gesuchte nicht mehr steht. Am 11.08.2026 ist
-    das `driftcheck` passiert (Einstellungen → `routen/settings.py`), und bei
-    den Zahlweg-Gates in `test_legal_consent.py` stand es beim Hub-Modul
-    erneut an.
+    weiter eine Datei, in der das Gesuchte nicht mehr steht.
 
     Der einzige zulässige Weg ist `hilfen.webui_quelltext()` bzw.
     `driftcheck.webui_quellen()`. Die beiden Dateien, die diesen Weg

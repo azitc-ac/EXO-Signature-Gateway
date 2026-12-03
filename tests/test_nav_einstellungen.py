@@ -1,17 +1,11 @@
 """Die Reiterleiste der Einstellungen kommt aus EINER Quelle.
 
-ANLASS (2026-08-25)
--------------------
-Sie stand wortgleich in acht Vorlagen. Beim Hinzufügen eines Reiters wären acht
-gleichlautende Änderungen fällig gewesen — und dabei bleibt erfahrungsgemäss
-eine liegen. Der Befund gehört in die Klasse „X ist der einzige, der Y nicht
-macht": nicht vermerken, sondern die Struktur ändern und prüfbar machen
-(CLAUDE.md, Gemeinsame Bausteine, Regel 4).
+Stünde sie wortgleich in mehreren Vorlagen, wären beim Hinzufügen eines
+Reiters ebenso viele gleichlautende Änderungen fällig — und dabei bleibt leicht
+eine liegen. Deshalb eine Quelle, hier prüfbar gemacht.
 
-NACHTRAG (2026-08-31)
----------------------
-SMTP-Relay ist vom Einstellungen-Unterreiter zum eigenen Hauptmenüpunkt geworden
-(zwischen S/MIME und Einstellungen). Die Tests darunter sichern beide Seiten:
+SMTP-Relay ist ein eigener Hauptmenüpunkt (zwischen S/MIME und Einstellungen),
+kein Unterreiter der Einstellungen. Die Tests darunter sichern beide Seiten:
 die eine Quelle der Reiterleiste UND die neue Einordnung des Relays.
 """
 import re

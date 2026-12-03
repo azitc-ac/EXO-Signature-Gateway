@@ -1,7 +1,6 @@
 """Technische Eingaben ohne Autokorrektur und automatische Großschreibung.
 
-Anlass (17.11.2026): Ein Hostname kam als „Mail.firma.at“ ins Feld — die
-Autokorrektur schrieb ihn groß. Für Namen, Domänen und Mailadressen ist das
+Mobile Autokorrektur schreibt etwa einen Hostnamen als „Mail.firma.at“ groß. Für Namen, Domänen und Mailadressen ist das
 nur lästig (DNS ignoriert Groß/klein), für Kennungen und Pfade falsch.
 
 Regel: Ein <input>, dessen Platzhalter wie ein Hostname oder eine Mailadresse

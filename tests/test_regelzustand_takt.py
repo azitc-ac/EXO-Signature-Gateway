@@ -1,8 +1,8 @@
 """Unabhängige Prüfung des Signatur-Regelzustands (scheduler._regelzustand_pruefen).
 
-Sie erkennt einen hängenden Bypass auch bei totem Wächter. Bis v1.12.192 lief
-sie nur im Tageslauf, und jedes Speichern der Postfachliste verwarf ihr
-Ergebnis (waechter_regel.regel_umgeschaltet) — bis zu 24 h ohne Absicherung.
+Sie erkennt einen hängenden Bypass auch bei totem Wächter. Liefe sie nur im
+Tageslauf und verwürfe jedes Speichern der Postfachliste ihr Ergebnis
+(waechter_regel.regel_umgeschaltet), blieben bis zu 24 h ohne Absicherung.
 """
 from __future__ import annotations
 

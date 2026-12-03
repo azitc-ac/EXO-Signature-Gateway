@@ -1,9 +1,9 @@
 """Gemerkte und geprüfte Rückadressen haben EINE Definition (v1.10.93).
 
-Die Einrichtung merkte sich nur `publicClient`, „Anmeldung prüfen“ verglich
-`publicClient` + `web`. Weil die Einrichtung selbst die id-callback-Adresse
-unter `web` setzt, meldete die Prüfung nach JEDER Einrichtung „Rückadressen
-wichen ab und wurden nachgezogen“ — in Azure war nichts falsch.
+Die Einrichtung setzt selbst die id-callback-Adresse unter `web`. Merkte sie
+sich nur `publicClient`, während „Anmeldung prüfen“ `publicClient` + `web`
+vergleicht, meldete die Prüfung nach JEDER Einrichtung „Rückadressen wichen ab
+und wurden nachgezogen“, obwohl in Azure nichts falsch ist.
 """
 import re
 from pathlib import Path

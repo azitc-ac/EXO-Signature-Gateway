@@ -162,9 +162,9 @@ def test_bootstrap_dns01_start_ohne_hostname():
 
 
 def test_dns01_weg_nennt_die_provider_automatik():
-    """Klicktest 03.12.2026 (M4/M25): Weg 3 sagte nur „jedes Mal von Hand“ — dass
-    sich nach dem Start ein DNS-Provider eintragen lässt, stand nirgends. Die
-    Namen kommen aus dem Provider-Verzeichnis."""
+    """Weg 3 sagt nicht nur „jedes Mal von Hand“, sondern auch, dass sich nach
+    dem Start ein DNS-Provider eintragen lässt. Die Namen kommen aus dem
+    Provider-Verzeichnis."""
     import dns_provider
     import main
     seite = main._setup_page().decode("utf-8")

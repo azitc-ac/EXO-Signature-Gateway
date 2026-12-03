@@ -1,8 +1,8 @@
 """Webmail: Eine abgelaufene Sitzung führt bei JEDEM Inhaltsabruf zur Anmeldung.
 
-Befund (Klicktest Teams, 18.11.2026): Nach einem Neustart des Gateways zeigte nur
-die Ordnerleiste „Nicht angemeldet.“, Kopf, Liste und Befehlsleiste standen mit
-dem alten Stand weiter da. Die Wache in notfall.html (SITZUNG-WACHE) hängt sich
+Nach einem Neustart des Gateways darf nicht nur die Ordnerleiste „Nicht
+angemeldet.“ zeigen, während Kopf, Liste und Befehlsleiste mit dem alten Stand
+weiter dastehen. Die Wache in notfall.html (SITZUNG-WACHE) hängt sich
 an getJSON/postJSON. Hier in Node mit nachgespielten Abrufen ausgeführt.
 """
 import json
@@ -91,8 +91,8 @@ def test_start_kehrt_in_den_gemerkten_ordner_zurueck():
 
 
 def test_sonderordner_werden_wiederhergestellt():
-    """Klicktest 18.11.: gemerkt war "__entwuerfe", nach der Anmeldung kam der
-    Posteingang — die festen Bereiche stehen nicht in der Ordnerliste."""
+    """Ist "__entwuerfe" gemerkt, muss nach der Anmeldung dieser Bereich kommen,
+    nicht der Posteingang — die festen Bereiche stehen nicht in der Ordnerliste."""
     s = SEITE.read_text(encoding="utf-8")
     sonder = s[s.index("const SONDERORDNER = ["):]
     sonder = sonder[:sonder.index("];")]
@@ -106,7 +106,7 @@ def test_sonderordner_werden_wiederhergestellt():
 
 
 def test_sonderbereiche_ohne_mailfilter_und_mailbefehle():
-    """Klicktest 18.11.: Kalender zeigte Ungelesen/Mit Anhang/… und die
+    """Der Kalender zeigt weder Ungelesen/Mit Anhang/… noch die
     Mail-Befehlsleiste. ordnerWaehlen setzt data-art am #app, die Regel blendet aus."""
     s = SEITE.read_text(encoding="utf-8")
     zweige = s[s.index("function ordnerWaehlen(id)"):]

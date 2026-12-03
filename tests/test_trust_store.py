@@ -1,9 +1,9 @@
 """Welche Zertifizierungsstellen dürfen Empfängerzertifikate ausstellen?
 
 Empfängerzertifikate kommen zum Teil selbsttätig herein (`smime_harvest` aus
-eingehenden signierten Nachrichten). Bis v1.7.196 fragte niemand, WER sie
-ausgestellt hat — ein selbst betriebener Aussteller kam genauso in den Bestand
-wie ein Trustcenter, und verschlüsselt wurde an beides.
+eingehenden signierten Nachrichten). Ohne Prüfung, WER sie ausgestellt hat,
+käme ein selbst betriebener Aussteller genauso in den Bestand wie ein
+Trustcenter, und verschlüsselt würde an beides.
 
 Grundlage ist Microsofts Wurzelprogramm (über die CCADB als CSV), gefiltert auf
 den Verwendungszweck „Secure Email". Dieselbe Liste, gegen die Outlook prüft.
@@ -75,8 +75,8 @@ def test_der_zweck_steckt_in_der_adresse():
     kämen auch Wurzeln herein, die nur für Webserver oder Codesignatur
     zugelassen sind — und das fiele sonst niemandem auf.
 
-    Gemessen am 16.08.2026: mit Parameter 204 Wurzeln, die ungefilterte Liste
-    hat 549 Einträge.
+    Größenordnung: mit Parameter rund 200 Wurzeln, die ungefilterte Liste hat
+    mehr als doppelt so viele Einträge.
     """
     assert "MicrosoftEKUs=Secure%20Email" in trust_store.QUELLE
     assert "IncludedRootsPEMCSVForMSFT" in trust_store.QUELLE
@@ -116,11 +116,11 @@ def test_liste_wird_nicht_bei_jedem_aufruf_geholt(monkeypatch):
 def test_veraltete_liste_wird_erneuert(monkeypatch, wegwerfverzeichnis):
     """Der Stand kommt aus der Datei, nicht von der echten Uhr.
 
-    ⚠️ Ein erster Anlauf schrieb die Liste über `aktualisieren()` und fragte
-    dann mit einem weit in der Zukunft liegenden Zeitpunkt nach. Das hing an
-    der Tageszeit des Testlaufs: `aktualisieren()` stempelt mit der ECHTEN Uhr,
-    und ob die Differenz zum erfundenen Zeitpunkt über der Frist lag, war
-    Zufall. Hier wird der Stand deshalb direkt gesetzt.
+    ⚠️ Die Liste über `aktualisieren()` zu schreiben und dann mit einem weit
+    in der Zukunft liegenden Zeitpunkt nachzufragen, hinge an der Tageszeit:
+    `aktualisieren()` stempelt mit der ECHTEN Uhr, und ob die Differenz zum
+    erfundenen Zeitpunkt über der Frist liegt, wäre Zufall. Hier wird der Stand
+    deshalb direkt gesetzt.
     """
     alt_stand = (JETZT - timedelta(hours=trust_store.HOECHSTALTER_STUNDEN + 2)).isoformat()
     pem = WURZEL.public_bytes(serialization.Encoding.PEM).decode()
@@ -192,8 +192,7 @@ def test_oertliche_freigabe_sticht(monkeypatch):
 
 
 def test_einzelfreigabe_wirkt_auch_ohne_aussteller(monkeypatch):
-    """CASTLEs Testumgebung liefert ihr Ausstellerzertifikat nicht aus (404,
-    gemessen). Dann muss sich das einzelne Zertifikat freigeben lassen."""
+    """CASTLEs Testumgebung liefert ihr Ausstellerzertifikat nicht aus (404). Dann muss sich das einzelne Zertifikat freigeben lassen."""
     blatt = _zert("test@castle", "CASTLE FakeS1 CA")
     monkeypatch.setattr(trust_store, "wurzeln", lambda *a, **kw: {})
     monkeypatch.setattr(trust_store, "freigaben",
@@ -213,18 +212,17 @@ def test_ohne_wurzelspeicher_wird_nichts_automatisch_angenommen(monkeypatch):
 
 def test_castle_ist_ab_werk_freigegeben():
     """Ohne diese Vorbelegung wäre der eigene Bezugsweg des Gateways blockiert:
-    CASTLE steht nicht in Microsofts Liste (nachgemessen 16.08.2026)."""
+    CASTLE steht nicht in Microsofts Liste."""
     assert any("CASTLE" in v for v in trust_store.AB_WERK.values())
     assert all(len(k) == 64 for k in trust_store.AB_WERK)
 
 
 # ── Kettenaufbau ─────────────────────────────────────────────────────────────
 #
-# ⚠️ Der erste Anlauf baute die Kette ausschliesslich über die im Zertifikat
-# genannte Ausstelleradresse. An den Ausstellern des produktiven Bestands
-# gemessen bestanden damit nur 3 von 9 — Wurzelzertifikate werden praktisch nie
-# verlinkt, weil sie im Vertrauensspeicher liegen sollen. Mit dem Systemspeicher
-# als zweiter Quelle sind es 9 von 9.
+# ⚠️ Die im Zertifikat genannte Ausstelleradresse allein reicht für den
+# Kettenaufbau nicht — Wurzelzertifikate werden praktisch nie verlinkt, weil sie
+# im Vertrauensspeicher liegen sollen. Der Systemspeicher ist deshalb die
+# zweite Quelle.
 
 def _ca_paar(name="Test-Root"):
     """Wurzel und ein davon ausgestelltes Zwischenzertifikat."""
@@ -363,8 +361,7 @@ def test_der_tageslauf_frischt_den_wurzelspeicher_auf():
     während eine eingehende Nachricht darauf wartet, dass über ihr Zertifikat
     entschieden wird.
 
-    Für die Sperrlisten gab es diesen Vorlauf von Anfang an, für die Wurzeln
-    fehlte er; aufgefallen beim Durchgehen der Grenzwerte.
+    Den Vorlauf brauchen Sperrlisten und Wurzeln gleichermaßen.
     """
     from pathlib import Path
     quelle = (Path(__file__).resolve().parent.parent / "app" / "scheduler.py").read_text()
@@ -408,7 +405,7 @@ def test_langsamer_abruf_wird_abgebrochen(monkeypatch):
 
     Der Test stellt deshalb eine schmale Leitung nach, statt die Konstante zu
     behaupten: Ein Test gegen den Zahlenwert hätte die httpx-Semantik nie
-    aufgedeckt — genau daran ist die erste Fassung vorbeigelaufen.
+    aufgedeckt.
     """
     import httpx, time as _t
     monkeypatch.setattr(trust_store, "GESAMT_ABRUF", 0.3)
@@ -420,7 +417,7 @@ def test_langsamer_abruf_wird_abgebrochen(monkeypatch):
 
 
 def test_schneller_abruf_geht_durch(monkeypatch):
-    """Gegenprobe — sonst wäre die Frist nur eine Bremse."""
+    """Gegenrichtung — sonst wäre die Frist nur eine Bremse."""
     import httpx
     daten = _bericht(WURZEL)
     monkeypatch.setattr(trust_store, "GESAMT_ABRUF", 30.0)
@@ -429,6 +426,5 @@ def test_schneller_abruf_geht_durch(monkeypatch):
 
 
 def test_kettenlaenge_deckt_die_echten_faelle():
-    """Im produktiven Bestand gemessen: höchstens drei Glieder (16.08.2026).
-    Die Grenze ist die Notbremse gegen Verweisschleifen, keine Sparmassnahme."""
+    """Echte Ketten haben höchstens drei Glieder. Die Grenze ist die Notbremse gegen Verweisschleifen, keine Sparmassnahme."""
     assert trust_store.MAX_KETTENLAENGE >= 5

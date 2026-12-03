@@ -1,7 +1,7 @@
-"""Mit dem Auslieferungs-Kennwort lässt sich nur das Kennwort ändern (v1.10.113).
+"""Mit dem Auslieferungs-Kennwort lässt sich nur das Kennwort ändern.
 
-Bis v1.10.112 meldete `admin` (Vorgabe von WEBUI_PASSWORD im Compose-Weg) voll
-an. Assistent und Sammelpunkt wiesen darauf hin, gesperrt war nichts.
+`admin` (Vorgabe von WEBUI_PASSWORD im Compose-Weg) darf nicht voll anmelden;
+ein Hinweis in Assistent und Sammelpunkt allein sperrt nichts.
 """
 import sys
 from pathlib import Path

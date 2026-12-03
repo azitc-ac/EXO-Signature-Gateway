@@ -97,7 +97,7 @@ def test_rundlauf_erkennt_die_typen_und_raet_nicht():
 # ── Fremdes HTML: Inhalt erhalten, Struktur nicht erfinden ───────────────────
 
 def test_fremdes_hinweisband_wird_erkannt():
-    """Der konkrete Anlass: die von Hand geschriebenen Blog-Banner."""
+    """Typischer Fall: von Hand geschriebene Hinweisbanner."""
     roh = ('<table cellpadding="0" cellspacing="0" border="0">'
            '<tr><td style="background:#EFF6FF;border-left:3px solid #2563EB;'
            'padding:6px 14px;color:#1E3A5F;">'
@@ -169,7 +169,7 @@ def test_unbekannte_variable_wird_kein_feldblock():
     assert "erfundenesFeld" in b["html"]
 
 
-# ── Stellen, an denen frühere Fassungen still danebenlagen ───────────────────
+# ── Stellen, an denen ein Parser still danebenliegen kann ───────────────────
 
 def test_jinja_innerhalb_einer_zelle_verdoppelt_sich_nicht():
     """Die Anschrift trägt ihre `{% if %}` INNERHALB der Zelle.
@@ -179,7 +179,7 @@ def test_jinja_innerhalb_einer_zelle_verdoppelt_sich_nicht():
     stünde die Bedingung doppelt im Quelltext.
 
     Der Rundlauf-Fall `anschrift` deckt das mit ab; diese Prüfung benennt es
-    ausdrücklich, weil eine frühere Fassung genau hier durchrutschte: die
+    ausdrücklich, weil genau hier der Fehler durchrutschen kann: die
     Hüllen ausserhalb der Zeile werden ohnehin ignoriert, die innerhalb nicht.
     """
     blocks = [{"type": "address"}]
@@ -447,7 +447,7 @@ def test_feste_rufnummer_wird_kein_kontaktbaustein():
 
 
 def test_platzhalter_werden_weiterhin_erkannt():
-    """Die Gegenprobe — sonst wäre die Absicherung zu scharf."""
+    """Gegenrichtung — sonst wäre die Absicherung zu scharf."""
     assert tp._als_link_block(_zelle(
         '<td><a href="mailto:{{ user.mail }}">{{ user.mail }}</a></td>'
     ))["type"] == "email_link"
@@ -502,8 +502,7 @@ def test_alternativtext_wird_nicht_erfunden():
     """Ein Logo ohne oder mit eigenem Alternativtext darf nicht den
     Firmennamen des Postfachs bekommen — das erfände Inhalt.
 
-    An 276 empfangenen Fremdmails aufgefallen: dort trugen die Bilder eigene
-    Alternativtexte oder gar keine.
+    In Fremdmails tragen Bilder eigene Alternativtexte oder gar keine.
     """
     # eigener Text bleibt
     meta = tp.parse_html('<table><tr><td><img src="x.png" width="90" '
@@ -522,7 +521,7 @@ def test_alternativtext_wird_nicht_erfunden():
 
 
 def test_eigene_vorlagen_behalten_den_platzhalter():
-    """Gegenprobe: Im Baukasten angelegte Logos sollen weiter den Firmennamen
+    """Im Baukasten angelegte Logos sollen weiter den Firmennamen
     tragen — sonst wäre der Rundlauf kaputt."""
     einmal = tb.render_html({"version": 1, "blocks": [
         {"type": "logo", "url": "x.png", "width": 90}]})
@@ -533,12 +532,13 @@ def test_eigene_vorlagen_behalten_den_platzhalter():
 
 
 def test_fliesstext_neben_tabelle_geht_nicht_verloren():
-    """Der schwerste Fund aus dem Lauf gegen echte Geschäftsmails.
+    """Text neben einer Tabelle geht nicht verloren.
 
-    Steht in einem Behälter sowohl Text als AUCH eine Tabelle, sammelte die
-    Zeilensuche nur die Tabellenzeilen ein — alles daneben fiel weg. An einer
-    echten Nachricht gemessen: 164 von 174 Wörtern. Das trifft auch Vorlagen,
-    sobald jemand eine Zeile über oder unter seine Tabelle schreibt.
+    Steht in einem Behälter sowohl Text als AUCH eine Tabelle, darf die
+    Zeilensuche nicht nur die Tabellenzeilen einsammeln — sonst fiele alles
+    daneben weg, bei Geschäftsmails oft der Großteil des Textes. Das trifft
+    auch Vorlagen, sobald jemand eine Zeile über oder unter seine Tabelle
+    schreibt.
     """
     roh = ('<div>'
            '<p>Text VOR der Tabelle</p>'
@@ -558,7 +558,7 @@ def test_fliesstext_neben_tabelle_geht_nicht_verloren():
 
 
 def test_reine_tabelle_bleibt_zeilenweise():
-    """Gegenprobe: eine Vorlage, die NUR aus einer Tabelle besteht, muss
+    """Eine Vorlage, die NUR aus einer Tabelle besteht, muss
     weiterhin Zeile für Zeile zerlegt werden — sonst wäre der ganze
     Baukasten-Rundlauf hinfällig."""
     einmal = tb.render_html({"version": 1, "blocks": [
@@ -575,8 +575,7 @@ def test_huellen_mit_head_werden_durchstiegen():
 
     <html> hat damit ZWEI Kinder, und ein Abstieg, der nur bei genau einem
     weitergeht, bleibt sofort stehen — die ganze Signatur landete in einem
-    einzigen Baustein. Der frühere Test hatte keinen <head> und konnte das
-    nicht zeigen.
+    einzigen Baustein. Ein Test ohne <head> könnte das nicht zeigen.
     """
     roh = ('<html><head><style>p{margin:0}</style></head><body>'
            '<p>Zeile eins</p><p>Zeile zwei</p><p>Zeile drei</p>'
@@ -620,7 +619,7 @@ def test_leerzeile_mit_hoehe_uebernimmt_sie():
 
 
 def test_zeile_mit_inhalt_wird_kein_abstand():
-    """Gegenprobe — sonst verschwände Text."""
+    """Gegenrichtung — sonst verschwände Text."""
     for roh in ('<td>Text</td>', '<td><o:p>Text</o:p></td>',
                 '<td><img src="x.png"></td>', '<td><a href="x">y</a></td>'):
         wurzel = tp._baum(roh)
@@ -644,7 +643,7 @@ def test_name_ist_keine_grussformel():
 
 
 def test_echte_grussformeln_werden_weiter_erkannt():
-    """Gegenprobe — sonst wäre die Verschärfung zu scharf."""
+    """Gegenrichtung — sonst wäre die Verschärfung zu scharf."""
     for text in ("Mit freundlichen Grüßen", "Freundliche Grüße",
                  "Viele Grüße", "Kind regards", "Best regards"):
         meta = tp.parse_html(f'<table><tr><td>{text}</td></tr>'
@@ -656,9 +655,9 @@ def test_echte_grussformeln_werden_weiter_erkannt():
 def test_leerzeile_kommt_auch_ueber_den_ganzen_weg_als_abstand_an():
     """Nicht nur die Einzelfunktion — auch die Verdrahtung.
 
-    Die erste Fassung dieser Prüfungen rief `_als_leerzeile` direkt auf. Nimmt
-    man den Erkenner aus der Liste, bestanden sie trotzdem: Der Test sah die
-    Funktion, nicht ihren Einsatz.
+    Ruft ein Test nur `_als_leerzeile` direkt auf, besteht er auch, wenn man
+    den Erkenner aus der Liste nimmt: Er sieht die Funktion, nicht ihren
+    Einsatz.
     """
     meta = tp.parse_html('<table><tr><td>Max Mustermann</td></tr>'
                          '<tr><td><o:p>&nbsp;</o:p></td></tr>'
@@ -692,7 +691,7 @@ def test_trennzelle_zaehlt_nicht_als_spalte():
 
 
 def test_leere_zelle_ohne_rahmen_bleibt_eine_spalte():
-    """Gegenprobe: Nicht jede leere Zelle ist ein Trenner — ohne Rahmen ist es
+    """Nicht jede leere Zelle ist ein Trenner — ohne Rahmen ist es
     eine echte, nur leere Spalte, und drei davon sind kein Zweispalter."""
     roh = ('<table><tr>'
            '<td>A</td><td style="padding:0">&nbsp;</td><td>B</td>'
@@ -724,10 +723,10 @@ def _standardvorlagen():
     """Die MITGELIEFERTE Standardvorlage (app/seed_templates/) — plus die örtliche
     Fassung in templates/, wo vorhanden.
 
-    Bis v1.12.23 lasen die beiden Tests darunter nur `templates/`. Das ist in
-    einem frischen Auschecken leer (.gitignore); die Tests liefen in der CI
-    ohne eine einzige Assertion durch und standen trotzdem als PASSED da —
-    dieselbe Falle, die _pruefvorlagen() oben schon beschreibt."""
+    Nur `templates/` zu lesen genügt nicht: Das ist in einem frischen
+    Auschecken leer (.gitignore); die Tests liefen in der CI ohne eine einzige
+    Assertion durch und stünden trotzdem als PASSED da — dieselbe Falle, die
+    _pruefvorlagen() oben schon beschreibt."""
     from pathlib import Path
     wurzel = Path(__file__).resolve().parents[1]
     seed = wurzel / "app" / "seed_templates" / "signature.html"
@@ -892,7 +891,7 @@ def test_fliesstext_bleibt_ein_baustein():
 
 
 def test_echte_absatzgrenzen_trennen_weiterhin():
-    """Gegenprobe: An <p> und <div> wird sehr wohl getrennt — sonst klebte die
+    """An <p> und <div> wird sehr wohl getrennt — sonst klebte die
     ganze Signatur in einem Baustein."""
     roh = "<div><p>Erster Absatz</p><p>Zweiter Absatz</p><p>Dritter</p></div>"
     meta = tp.parse_html(roh)

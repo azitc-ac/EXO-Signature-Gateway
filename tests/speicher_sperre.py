@@ -1,10 +1,8 @@
 """Sperre gegen Testläufe auf einem ausgelasteten Rechner.
 
-ANLASS (2026-11-10): Auf dem Raspi laufen neben dem Gateway weitere Projekte.
-Ein voller Lauf (13 min, Chromium) füllte den Swap, ein anderer Container fiel
-aus. Danach liefen zwei Teilläufe bei VOLLEM Swap, obwohl die Notiz „vorher
-free -m prüfen“ gerade geschrieben war — und wieder scheiterte dort ein Upload.
-Eine Notiz hat das nicht verhindert; deshalb prüft pytest selbst beim Start.
+Ein voller Lauf (mit Chromium) braucht viel Arbeitsspeicher. Damit er auf
+einem Rechner mit weiteren Diensten diese nicht verdrängt, prüft pytest beim
+Start den freien Speicher.
 
 Bewusst übergehen: PYTEST_SPEICHER_EGAL=1.
 """

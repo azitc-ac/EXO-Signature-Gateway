@@ -1,10 +1,10 @@
 """Neues TLS-Zertifikat: der Neustart-Bedarf hängt nicht an einer einzelnen Antwort.
 
-Anlass: Die DNS-01-Ausstellung lief auf dem Server durch (200, Zertifikat
-abgelegt), der Browser zeigte aber „Netzwerkfehler: Load failed“. Safari hatte
-die Seite während der rund 16 s ausgesetzt, die Antwort kam nie an. Der Betreiber
-sah einen Fehler, und das alte Zertifikat blieb bis zum nächsten Neustart in
-Betrieb, ohne dass es irgendwo stand.
+Die DNS-01-Ausstellung kann auf dem Server durchlaufen (200, Zertifikat
+abgelegt), während der Browser „Netzwerkfehler: Load failed“ zeigt — etwa wenn
+Safari die Seite während der rund 16 s aussetzt. Der Betreiber sähe einen
+Fehler, und das alte Zertifikat bliebe bis zum nächsten Neustart in Betrieb,
+ohne dass es irgendwo steht.
 
 Geprüft:
   * tls_stand vergleicht die Datei mit dem beim Start geladenen Zertifikat,

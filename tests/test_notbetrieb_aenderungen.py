@@ -54,7 +54,7 @@ class Exchange:
         mid = url.rsplit("/", 1)[1]
         if mid not in self.mails:
             return _Resp(404)
-        # Wie Exchange: isRead ändert lastModifiedDateTime NICHT (gemessen 15.11.).
+        # Wie Exchange: isRead ändert lastModifiedDateTime NICHT.
         return _Resp(200, {"lastModifiedDateTime": self.mails[mid]["geaendert"],
                            "isRead": self.mails[mid].get("isRead", False)})
 

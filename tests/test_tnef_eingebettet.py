@@ -1,18 +1,17 @@
 """TNEF (winmail.dat) mit Add-in-Signatur: eingebettetes Logo und Kennzeichen
 bleiben erhalten (v1.11.66).
 
-ANLASS (12.11.2026): Das klassische Outlook schickt interne Post als TNEF. Steckt
-darin eine vom Verfassen-Add-in gesetzte Signatur mit Logo, passierte zweierlei:
-  1. `_expand_tnef` hängte das Logo als application/octet-stream-Anhang OHNE
-     Content-ID an — das Bild erschien als loser Anhang, an seiner Stelle stand
+Das klassische Outlook schickt interne Post als TNEF. Steckt darin eine vom
+Verfassen-Add-in gesetzte Signatur mit Logo, drohen zwei Fehler:
+  1. `_expand_tnef` hängt das Logo als application/octet-stream-Anhang OHNE
+     Content-ID an — das Bild erscheint als loser Anhang, an seiner Stelle steht
      „Das verknüpfte Bild kann nicht angezeigt werden“.
   2. Outlook schreibt das Kennzeichen des Add-ins in TNEF ohne Anführungszeichen
-     (`<div id=exo-sig-s>`). Die Prüfungen suchten nur `id="…"`/`id='…'` — die
-     Signatur galt als fehlend, das Gateway hängte eine zweite an.
+     (`<div id=exo-sig-s>`). Suchen die Prüfungen nur `id="…"`/`id='…'`, gilt
+     die Signatur als fehlend, und das Gateway hängt eine zweite an.
 
-`daten/winmail_addin_logo.dat` ist die TNEF-Hülle einer echten Mail aus dem
-eigenen Test-Tenant (Erika → Alexander, „ACME: TEST-logo“), aufgenommen über den
-MIME-Mitschnitt des Gateways.
+`daten/winmail_addin_logo.dat` ist die TNEF-Hülle einer von Outlook erzeugten
+Testmail mit eingebettetem Logo.
 """
 import email
 import email.mime.base

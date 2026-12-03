@@ -1,7 +1,7 @@
-"""Aufgabe „Update-Dienst auf dem Host einrichten“ (v1.14.5).
+"""Aufgabe „Update-Dienst auf dem Host einrichten“.
 
-Bis v1.14.4 richtete nur die Azure-Vorlage den Update-Dienst ein; wer nach der
-Docker-Anleitung installierte, hatte einen Knopf „Jetzt aktualisieren“ ohne
+Die Azure-Vorlage richtet den Update-Dienst selbst ein; bei einer Installation
+nach der Docker-Anleitung fehlt er, und „Jetzt aktualisieren“ bliebe ohne
 Wirkung. Die Prüfung liest den Heartbeat, den der Dienst jede Minute schreibt.
 """
 from __future__ import annotations

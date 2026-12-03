@@ -1,10 +1,10 @@
 """Sent-Item-Patch muss den (bereinigten) Betreff mitschreiben.
 
-ANLASS (2026-09-14): Eine Mail mit `#nosig #nodigsig` im Betreff wurde korrekt
-zugestellt (Message Tracking = sauberer Betreff), aber das Sent Item des Absenders
-behielt die Schlüsselwörter. Ursache: im Einzel-Item-Fall (signiert/nosig,
-`replace_all=False`) rief `cleanup_sent_items` den Patch OHNE `patch_subject` —
-nur der Verschlüsselungspfad gab ihn mit.
+Eine Mail mit `#nosig #nodigsig` im Betreff wird mit sauberem Betreff
+zugestellt; das Sent Item des Absenders darf die Schlüsselwörter ebenfalls nicht
+behalten. Deshalb muss `cleanup_sent_items` auch im Einzel-Item-Fall
+(signiert/nosig, `replace_all=False`) den Patch MIT `patch_subject` rufen, nicht
+nur im Verschlüsselungspfad.
 
 Dieser Test MUSS fehlschlagen, wenn der Einzel-Item-Patch den Betreff wieder fallen
 lässt.
@@ -81,7 +81,7 @@ def test_einzel_item_patcht_den_betreff(monkeypatch):
 
 
 def test_verschluesselt_patcht_den_betreff_weiterhin(monkeypatch):
-    # Gegenprobe: der Verschlüsselungspfad (replace_all) gab den Betreff schon mit.
+    # Der Verschlüsselungspfad (replace_all) gibt den Betreff ebenfalls mit.
     items = [{"id": "ID1", "createdDateTime": "2026-01-01T00:00:00Z"}]
     _res, patches = _lauf(monkeypatch, items, subject="Geheim", replace_all=True)
     assert patches and patches[0].get("subject") == "Geheim"
@@ -89,7 +89,7 @@ def test_verschluesselt_patcht_den_betreff_weiterhin(monkeypatch):
 
 @pytest.mark.parametrize("art,erwartet", [("text", "text"), ("html", "html")])
 def test_rumpf_art_bestimmt_den_content_type(monkeypatch, art, erwartet):
-    """Nur-Text bleibt Nur-Text: bis v1.12.16 immer contentType html."""
+    """Nur-Text bleibt Nur-Text: nicht pauschal contentType html."""
     items = [{"id": "ID1", "createdDateTime": "2026-01-01T00:00:00Z"}]
     patches = []
 

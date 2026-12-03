@@ -1,6 +1,6 @@
 """Sende-Identitäten — Anlage, Anmeldung und die Absender-Grenze.
 
-Verwaltetes-Identitäten-Modell (Plan 11.09.): Der `login` IST der EXO-Alias;
+Verwaltetes-Identitäten-Modell: Der `login` IST der EXO-Alias;
 zusammen mit `domaene` ergibt er die Shared-Mailbox-Adresse `login@domäne`, die
 zugleich der Absender-Pin ist. Es gibt kein separates Absender-Feld mehr.
 

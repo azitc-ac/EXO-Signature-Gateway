@@ -4,8 +4,8 @@ Zwei Nachrichten gehen an die Belegschaft des Betreibers, nicht an dessen
 Verwaltung. Sie sollen sich anpassen lassen — ohne dass dabei die Aussagen
 verlorengehen, wegen derer es sie gibt.
 
-DIE ENTSCHEIDUNG (16.08.2026)
------------------------------
+DIE ENTSCHEIDUNG
+----------------
 Freier Text, aber **mit der geprüften Fassung vorbelegt**, plus „Standard
 wiederherstellen". Nichts wird verboten: Es ist die Belegschaft des Betreibers.
 Der Normalfall — nichts anfassen — ergibt aber den Text, der die

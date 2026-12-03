@@ -1,17 +1,14 @@
 """Vorschau (Richtlinienergebnis) = Mailweg — EINE Entscheidung (v1.12.103).
 
-ANLASS: Die Vorschauen zeigten nicht immer, was das Gateway anhängt. Der
-Vorlagen-Editor renderte die bearbeitete Vorlage als Signatur, ob das Postfach
-sie bekam oder nicht, und hängte Banner und Disclaimer auch an Antworten, an
-denen der Mailweg sie nach KETTE_BEHAELT weglässt. Die Self-Service-Seite
-rechnete die wirksame Vorlage im Browser nach (`wirksam()`) und meldete „Keine
-Antwort-Signatur“, wenn ein Slot weder wählbar noch fest war.
+Eine Vorschau muss zeigen, was das Gateway tatsächlich anhängt. Rechnet jede
+Ansicht selbst (etwa die wirksame Vorlage im Browser nach), weicht sie vom
+Mailweg ab — z. B. Banner und Disclaimer an Antworten, an denen der Mailweg sie
+nach KETTE_BEHAELT weglässt.
 
-Seitdem entscheidet `policies.entscheiden` für den Mailweg (handler.py) UND
-`vorschau.zusammenstellen` (Seite Richtlinienergebnis, Self-Service). Bis
-v1.12.109 zeigte die Editor-Vorschau das Richtlinienergebnis; seit v1.12.110
-hat es eine eigene Seite (/richtlinienergebnis), und der Editor zeigt nur die
-bearbeitete Vorlage. Diese Datei prüft:
+Deshalb entscheidet `policies.entscheiden` für den Mailweg (handler.py) UND
+`vorschau.zusammenstellen` (Seite Richtlinienergebnis, Self-Service). Das
+Richtlinienergebnis hat eine eigene Seite (/richtlinienergebnis), der Editor
+zeigt nur die bearbeitete Vorlage. Diese Datei prüft:
 
 * Gleichheit am ECHTEN `handle_DATA` gegen die Vorschau, über viele
   Konfigurationen — und gegen festgeschriebene Erwartungen, damit nicht beide
@@ -221,7 +218,7 @@ FAELLE = [
     ("ohne-min-kette-disc", _k_ohne_min_kette_disc, "antwort", False, ["StdDis"]),
     ("nosig", _k_nosig_banner, "neu", True, ["StdBan"]),
     ("nosig-vorgabe", _k_standard, "neu", True, []),
-    # Interne Post: Vorgabe INTERN_BEHAELT="" → ohne Banner und Disclaimer (19.11.2026).
+    # Interne Post: Vorgabe INTERN_BEHAELT="" → ohne Banner und Disclaimer.
     ("intern", _k_intern, "intern", False, ["InternSig"]),
     ("intern-beide", lambda w: (_k_intern(w), w.update(INTERN_BEHAELT="beide")),
      "intern", False, ["InternSig", "StdBan", "StdDis"]),
@@ -261,10 +258,10 @@ def test_intern_vor_antwort_in_der_kette(anlage):
     assert _namen(html)[0] == e["signatur"]["vorlage"] == "InternSig"
 
 
-# ── Befund 1: Postfach nur mit S/MIME ────────────────────────────────────────
+# ── Postfach nur mit S/MIME ──────────────────────────────────────────────────
 
 def test_nur_smime_bekommt_keine_signatur_und_keinen_zusatz(anlage):
-    """Gegen v1.12.102 rot: Die Mail trug „[StdSig][StdBan][StdDis]“.
+    """Die Mail trägt nicht „[StdSig][StdBan][StdDis]“.
     Absicht laut Postfachliste: Antwort-, interne Signatur, Banner und
     Disclaimer hängen am Haken „Signatur“ (ohne ihn ausgegraut)."""
     _k_nur_smime(anlage)
@@ -274,12 +271,12 @@ def test_nur_smime_bekommt_keine_signatur_und_keinen_zusatz(anlage):
     assert "S/MIME" in erg["grund_text"]
 
 
-# ── Befund 2: Kampagne bei „im Auftrag von“ ──────────────────────────────────
+# ── Kampagne bei „im Auftrag von“ ────────────────────────────────────────────
 
 def test_kampagne_prueft_das_geteilte_postfach_nicht_die_person(anlage):
-    """Gegen v1.12.102 rot: TEAM wählt seinen Banner selbst, die Kampagne gilt
-    nur für Postfächer mit Richtlinien-Banner — sie ersetzte TEAMs Banner
-    trotzdem, weil die Art an MAX (folgt der Richtlinie) bestimmt wurde."""
+    """TEAM wählt seinen Banner selbst, die Kampagne gilt nur für Postfächer
+    mit Richtlinien-Banner — sie darf TEAMs Banner nicht ersetzen, auch wenn
+    die schreibende Person MAX der Richtlinie folgt."""
     anlage["MAILBOX_CONFIG"][TEAM] = {"sig": True, "template": "Team", "banner_template": "TeamBan"}
     anlage["BANNER_CAMPAIGNS"] = [{"id": "kmp_aaaaaa", "name": "Sommer", "banner": "KmpBan",
                                    "enabled": True, "fuer": ["richtlinie"]}]
@@ -516,8 +513,7 @@ def test_self_ungespeicherte_wahl(selbst, client):
 # ── Was-wäre-wenn-Vorschau: Textfassung mit Banner und Disclaimer ────────────
 
 def test_was_waere_wenn_textfassung_traegt_banner_und_disclaimer(client):
-    """Die Mail trägt Banner und Disclaimer auch im Textteil (handler, seit
-    v1.9.142); die Seite /preview zeigte bis v1.12.102 nur die Signatur."""
+    """Die Mail trägt Banner und Disclaimer auch im Textteil (handler); die Seite /preview zeigt beides, nicht nur die Signatur."""
     r = client.get("/api/preview-data", params={
         "email": ABS, "template": "Eigen", "banner": "B1", "disclaimer": "D1", "explizit": "1"})
     d = r.json()

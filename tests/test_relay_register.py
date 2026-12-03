@@ -158,7 +158,7 @@ def test_scharfschaltung(tmp_path):
 
 def test_echter_gateway_baum_hat_bezug():
     """Das Merkmal trifft die bekannten Module des echten Baums — sonst wäre
-    es zu eng (Direktversand war der Anlass)."""
+    es zu eng (etwa für den Direktversand)."""
     bezug = rr.mit_bezug()
     for pfad in ("app/direktversand.py", "app/smtp_relay.py", "app/reinject.py",
                  "app/tls_cert.py", "app/dkim_signatur.py", "compose:mta"):

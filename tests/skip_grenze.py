@@ -1,12 +1,9 @@
 """Grenze für übersprungene Tests — ein Skip ist in der CI ein Fehler.
 
-ANLASS (2026-11-15)
--------------------
 Ein Test, der sich überspringt, sieht im Ergebnis aus wie ein bestandener: Der
 Lauf ist grün. 15 Module hängen an `pytest.importorskip("starlette.testclient")`
 — fehlte httpx in der Lock-Datei, verschwänden sie alle still, darunter die
-Rechteprüfung (test_rollen.py). Die Browser-Tests liefen bis 13.11. aus genau
-diesem Grund nie. Ein Netz, das sich still abmeldet, hält nichts.
+Rechteprüfung (test_rollen.py). Ein Netz, das sich still abmeldet, hält nichts.
 
 Mit `SKIP_GRENZE=1` (in der CI gesetzt) scheitert der Lauf an jedem Skip, der
 nicht in ERLAUBT steht. Lokal bleibt ein Skip ein Skip: Dort fehlt mitunter

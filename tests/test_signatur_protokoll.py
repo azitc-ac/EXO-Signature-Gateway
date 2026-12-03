@@ -1,9 +1,9 @@
 """Jede Signatur hinterlässt eine Protokollzeile — auch bei Nur-Text.
 
-Bis v1.12.16 protokollierte nur der HTML-Weg (mail_processor), welche
-Signatur eingefügt wurde. Eine signierte Nur-Text-Mail hatte zwischen
-„Eingang“ und „Mail processed OK“ keine Zeile: Ob und mit welcher Vorlage
-signiert wurde, war im Protokoll nicht zu sehen.
+Nicht nur der HTML-Weg (mail_processor) protokolliert, welche Signatur
+eingefügt wurde: Auch eine signierte Nur-Text-Mail bekommt zwischen
+„Eingang“ und „Mail processed OK“ eine Zeile, sonst wäre im Protokoll nicht
+zu sehen, ob und mit welcher Vorlage signiert wurde.
 """
 import asyncio
 import logging
@@ -70,7 +70,7 @@ def test_nur_text_wird_als_text_nachgebessert(anlage, monkeypatch):  # noqa: F81
 
 
 def test_nur_text_mit_anhang_wird_ebenfalls_nachgebessert(anlage, monkeypatch):  # noqa: F811
-    """multipart/mixed ohne HTML-Teil: bis v1.12.16 gar keine Nachbesserung."""
+    """multipart/mixed ohne HTML-Teil wird ebenfalls nachgebessert."""
     roh = (f"From: {ABS}\r\nTo: kunde@extern.de\r\nSubject: Anhang\r\n"
            "Message-ID: <t2@firma.de>\r\nMIME-Version: 1.0\r\n"
            'Content-Type: multipart/mixed; boundary="b"\r\n\r\n'

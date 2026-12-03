@@ -4,8 +4,9 @@ unberührt.
 
 Die Routen werden nicht einzeln aufgezählt, sondern aus den beiden Routern
 gelesen: Eine künftige Route ohne eigene Prüfung fällt hier auf, solange sie
-im selben Router steht. Gegenprobe: Ohne die Router-Sperren
-(`_nur_wenn_an`/`_nur_wenn_sichtbar`) antworten mehrere Routen nicht mehr mit 404.
+im selben Router steht. Fehlen die Router-Sperren (`_nur_wenn_an`/
+`_nur_wenn_sichtbar`), antworten mehrere Routen nicht mehr mit 404 und der Test
+scheitert.
 """
 from __future__ import annotations
 

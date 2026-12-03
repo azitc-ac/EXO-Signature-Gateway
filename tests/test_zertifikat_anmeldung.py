@@ -1,9 +1,8 @@
-"""App-Anmeldung per Zertifikat statt Client Secret (v1.10.80).
+"""App-Anmeldung per Zertifikat statt Client Secret.
 
-Bis v1.10.79 holte das Gateway Graph-Tokens mit einem Client Secret (Laufzeit
-bis 2099); jede erneute Anmeldung in Schritt 5 legte ein weiteres an. Das
-Zertifikat aus auth.pfx, mit dem sich Exchange-PowerShell ohnehin anmeldet,
-genügt. Geprüft wird:
+Ein Client Secret für Graph-Tokens (Laufzeit bis 2099) entstünde bei jeder
+erneuten Anmeldung in Schritt 5 neu. Das Zertifikat aus auth.pfx, mit dem sich
+Exchange-PowerShell ohnehin anmeldet, genügt. Geprüft wird:
 1. der Nachweis wird aus auth.pfx gelesen,
 2. der Pool nimmt das Zertifikat, das Secret nur als Rückfall,
 3. die Einrichtung legt kein Secret mehr an,
@@ -166,10 +165,10 @@ def test_abnahme_meldet_restliches_secret(pfx, monkeypatch):
     assert abnahme._anmeldenachweis in abnahme.PRUEFUNGEN
 
 
-# ── Rückmeldung nach „Erneut anmelden“ (v1.10.84) ────────────────────────────
-# Bis v1.10.83 meldete das Fenster „abgeschlossen“, auch wenn Entra das
-# Hinterlegen des Zertifikats mit 403 abwies — die Aufgabe blieb offen, ohne
-# dass jemand sah, warum.
+# ── Rückmeldung nach „Erneut anmelden“ ───────────────────────────────────────
+# Das Fenster darf nicht „abgeschlossen“ melden, wenn Entra das Hinterlegen des
+# Zertifikats mit 403 abweist — die Aufgabe bliebe offen, ohne dass jemand
+# sähe, warum.
 
 def _nachlauf(monkeypatch, ergebnis):
     from webui.routen import anmeldung

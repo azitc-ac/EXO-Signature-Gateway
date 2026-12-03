@@ -130,7 +130,7 @@ CB = "https://sig.example/auth/id-callback"
 
 
 def test_implicit_patch_leere_web_setzt_beides():
-    """Raspi-Fall: web leer → id-callback-Redirect + ID-Token-Erteilung werden gesetzt."""
+    """web leer → id-callback-Redirect + ID-Token-Erteilung werden gesetzt."""
     import setup_wizard
     neu = setup_wizard._implicit_web_patch({}, CB)
     assert neu["redirectUris"] == [CB]
@@ -239,8 +239,8 @@ def test_waehlbar_je_kategorie(monkeypatch):
 
 def test_nicht_freigeschaltet_bleibt_durchspielbar():
     """Der Hinweis verspricht „Du kannst alles durchspielen, aber nicht
-    speichern". Bis v1.9.133 sperrte das Skript im selben Zustand jedes Feld —
-    durchspielen ging nicht. Gesperrt wird nur der Speichern-Knopf; das
+    speichern". Das Skript darf deshalb nicht jedes Feld sperren, sonst ginge
+    durchspielen nicht. Gesperrt wird nur der Speichern-Knopf; das
     Speichern selbst verweigert der Server (siehe unten)."""
     import re
     from pathlib import Path
@@ -272,8 +272,7 @@ class _JsonReq:
 
 
 def test_speichern_lehnt_ende_vor_beginn_ab_ohne_zu_schreiben(monkeypatch):
-    """Testlauf 11.10.2026: „von 11.10. bis 09.10." wurde angenommen. Jetzt
-    400, bevor die Konfiguration geschrieben wird (sonst stünde die
+    """„von 11.10. bis 09.10." wird abgelehnt: 400, bevor die Konfiguration geschrieben wird (sonst stünde die
     Vorlagenwahl schon drin, während die Abwesenheit abgelehnt wird)."""
     import asyncio
     from fastapi import HTTPException

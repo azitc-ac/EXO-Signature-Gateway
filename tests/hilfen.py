@@ -7,11 +7,10 @@ importieren — etwa „bewegt dieser Endpunkt Geld, ruft er auch `_zahlweg_gate
 auf?". Solche Prüfungen sind wertvoll, weil sie eine Absicht festhalten, die
 sich zur Laufzeit nicht abfragen lässt.
 
-Sie haben aber eine Sollbruchstelle: `app/webui/app.py` wird seit dem
-09.08.2026 in Routenmodule aufgeteilt. Jede Gruppe, die herauswandert, entzieht
-sich einer Prüfung, die nur diese eine Datei liest. Am 11.08. ist genau das
-passiert — `driftcheck` verlor seine Wirkung, als die Einstellungen nach
-`routen/settings.py` zogen, und blieb dabei grün.
+Sie haben aber eine Sollbruchstelle: `app/webui/app.py` ist in Routenmodule
+aufgeteilt. Jede Gruppe, die herauswandert, entzieht sich einer Prüfung, die
+nur diese eine Datei liest — die Prüfung verliert ihre Wirkung und bleibt
+dabei grün.
 
 Deshalb liest hier niemand mehr eine einzelne Datei: `webui_quelltext()`
 liefert die Oberfläche vollständig. `tests/test_routes.py` setzt das durch —

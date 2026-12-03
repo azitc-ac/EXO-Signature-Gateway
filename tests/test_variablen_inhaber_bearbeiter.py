@@ -85,8 +85,8 @@ def _zellen(html):
 
 @pytest.mark.parametrize("feld", ["custom.abt", "custom_u.abt", "custom_b.abt"])
 def test_import_behaelt_den_vollen_pfad(feld):
-    """Bis v1.12.105 las der Import `{{ custom.abt }}` als Feld „abt“ — das
-    der Baukasten für ein unbekanntes Benutzerfeld hielt und verwarf."""
+    """Der Import liest `{{ custom.abt }}` mit vollem Pfad — als Feld „abt“
+    hielte der Baukasten es für ein unbekanntes Benutzerfeld und verwürfe es."""
     b = tp._als_feld(_zellen(f"<table><tr><td>Abt: {{{{ {feld} }}}}</td></tr></table>")[0])
     assert b and b["field"] == feld, b
     assert tb._resolve_var(b["field"]) == feld

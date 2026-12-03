@@ -1,13 +1,11 @@
 """Postfach-Status: Anzeige aller Zustände und Fassung der Outlook-Add-ins.
 
-Zwei Befunde vom 18.10.2026:
-
-* Die Postfachliste kannte „warning“, die Prüfung liefert „warn“ (dazu „fixed“
-  und „skip“). Eine Warnung erschien grau mit „?“.
+* Die Prüfung liefert „warn“ (dazu „fixed“ und „skip“); kennt die Liste nur
+  „warning“, erscheint eine Warnung grau mit „?“.
 * Ob Exchange einem Postfach die aktuelle Fassung eines Add-ins ausgeliefert
-  hat, war nirgends sichtbar. Ein Manifest-Update im Admin Center, das nicht
-  bestätigt oder noch nicht verteilt ist, fiel erst auf, als ein Gerät nichts
-  tat.
+  hat, muss sichtbar sein. Ein Manifest-Update im Admin Center, das nicht
+  bestätigt oder noch nicht verteilt ist, fiele sonst erst auf, wenn ein Gerät
+  nichts tut.
 """
 import re
 from pathlib import Path

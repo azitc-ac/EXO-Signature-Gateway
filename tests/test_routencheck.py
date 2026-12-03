@@ -1,19 +1,13 @@
 """Endpunkte ohne Bedienelement fallen auf — und Fehlalarme bleiben aus.
 
-ANLASS (24.08.2026)
--------------------
-Rückwärtsrichtung des Auftrags „nichts soll unter der Oberfläche schlummern":
-`jsscopecheck.js` findet Bedienelemente ohne Funktion, für die Gegenrichtung gab
-es nichts. Ein Endpunkt sieht durch seinen Dekorator immer benutzt aus, und
-`deadcheck.py` prüft ausdrücklich nur JavaScript.
-
-Erster Lauf: vier tote Endpunkte, darunter `/api/system/update/whats-new` mit
-einer zweiten, abweichenden Changelog-Auswertung neben der tatsächlich
-benutzten aus `update_core.py`.
+Gegenrichtung zu `jsscopecheck.js`, das Bedienelemente ohne Funktion findet:
+Ein Endpunkt sieht durch seinen Dekorator immer benutzt aus, und
+`deadcheck.py` prüft ausdrücklich nur JavaScript. Ein toter Endpunkt kann etwa
+eine zweite, abweichende Auswertung neben der tatsächlich benutzten enthalten.
 
 ⚠️ Der zweite Test ist der wichtigere. Aufrufe werden zur Laufzeit
-zusammengesetzt (`fetch('/api/setup/verify/' + type)`), und beim ersten Entwurf
-waren **vier von zehn Funden** genau das — Fehlalarm. Ein Werkzeug, dessen
+zusammengesetzt (`fetch('/api/setup/verify/' + type)`); ohne das zu erkennen,
+wäre ein großer Teil der Funde Fehlalarm. Ein Werkzeug, dessen
 Meldungen man wegdrückt, hört man auch dann nicht mehr, wenn es recht hat.
 """
 import subprocess
@@ -65,11 +59,9 @@ def test_echter_fund_wird_gemeldet():
 def test_bedientes_geschwister_entlastet_nicht():
     """`/api/logs/search` beweist nichts über `/api/logs/files`.
 
-    Der erste Entwurf liess einen blossen Präfixtreffer als „zu prüfen" durch,
-    ohne den Rückgabewert zu setzen. Die Gegenprobe zeigte, was das wert war:
-    Ein wieder eingebautes, totes `/api/logs/files` blieb unbeanstandet, weil
-    daneben `/api/logs/search` bedient wird — genau der häufige Fall wäre
-    durchgerutscht. Entlastend ist ein Präfix nur mit Zusammensetzung.
+    Ließe ein blosser Präfixtreffer einen Endpunkt als „zu prüfen" durch, bliebe
+    ein totes `/api/logs/files` unbeanstandet, weil daneben `/api/logs/search`
+    bedient wird — genau der häufige Fall rutschte durch. Entlastend ist ein Präfix nur mit Zusammensetzung.
     """
     sys.path.insert(0, str(WURZEL / "tools"))
     import routencheck

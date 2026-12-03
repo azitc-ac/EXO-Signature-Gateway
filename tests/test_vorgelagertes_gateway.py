@@ -1,15 +1,12 @@
 """Vorgelagertes Gateway (Tenant-Weiterleitung): gilt wie der Exchange-Connector.
 
-ANLASS (2026-11-09)
--------------------
 Zwei Gateways teilen sich eine öffentliche Adresse. Das erste nimmt die Post
 aus Exchange an und reicht die des zweiten Tenants byte-genau weiter. Beim
 zweiten kommt damit JEDE Post von einer Adresse ausserhalb von Microsofts
-Bereichen, und der einzige Weg, sie zuzulassen, war die Relay-Geräteliste.
-Dort galten die Relay-Grenzen: Absenderdomäne muss zum Tenant gehören. Jede
-Post mit externem Absender, die eine Transportregel ans Gateway schickt (etwa
-signierte Mails von aussen), wurde abgewiesen — zuerst sichtbar an den
-Bestätigungsmails der Zertifizierungsstelle.
+Bereichen. Als reines Relay-Gerät eingetragen, gälten die Relay-Grenzen
+(Absenderdomäne muss zum Tenant gehören), und jede Post mit externem Absender,
+die eine Transportregel ans Gateway schickt (etwa Bestätigungsmails der
+Zertifizierungsstelle), würde abgewiesen.
 
 Invarianten:
 
@@ -104,7 +101,7 @@ def test_gateway_liefert_post_mit_fremdem_absender_ein(anlage):
 
 
 def test_ohne_rolle_bleibt_es_ein_relay_geraet(anlage):
-    """Gegenprobe: genau der Zustand vom 09.11. — eingetragen, aber als Gerät."""
+    """Gegenprobe: eingetragen, aber als Gerät statt als Gateway."""
     import relay_hosts
     relay_hosts.speichern(UPSTREAM, extern=True)
     antwort = _lauf()

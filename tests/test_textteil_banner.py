@@ -1,11 +1,9 @@
 """Banner und Disclaimer stehen auch im Textteil der Mail.
 
-ANLASS (Outlook-Testlauf T02/T04, 10./11.10.2026): Mit S/MIME fehlte der
-Banner im text/plain, ohne S/MIME stand er dort. Der Handler hängte Banner und
-Disclaimer nur an sig_html; den Textteil schrieb er nur mit der Signatur. Ohne
-Signatur baute Exchange den Textteil aus dem HTML neu (daher dort der Banner),
-eine signierte Mail kann Exchange nicht mehr ändern. Für den Disclaimer heißt
-das: Leser der Textfassung signierter Mails sahen ihn nie.
+Hängt der Handler Banner und Disclaimer nur an sig_html, fehlen sie mit
+S/MIME im text/plain: Ohne S/MIME baut Exchange den Textteil aus dem HTML neu
+(daher steht der Banner dann dort), eine signierte Mail kann Exchange nicht
+mehr ändern. Leser der Textfassung signierter Mails sähen den Disclaimer nie.
 """
 import email
 import re

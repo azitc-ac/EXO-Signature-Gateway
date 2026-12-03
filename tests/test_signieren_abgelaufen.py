@@ -1,4 +1,4 @@
-"""Abgelaufene Signaturzertifikate (Entscheidung 21.11.2026, v1.12.145).
+"""Abgelaufene Signaturzertifikate.
 
 Zusagen:
 1. Mit einem abgelaufenen Zertifikat wird NICHT signiert — weder lokal noch über
@@ -163,9 +163,9 @@ def test_aufgabe_ablauf_ohne_erneuerung(ablage, auto_renew, tage, offen):
 
 
 def test_jeder_zaehler_steht_in_keys():
-    """delivery_queued, graph_ruecklauf, enc_intern_normal wurden bis v1.12.145
-    gezählt, standen aber nicht in KEYS — _load verwarf sie, angezeigt wurden
-    sie nirgends."""
+    """Ein gezählter Schlüssel, der nicht in KEYS steht (etwa delivery_queued,
+    graph_ruecklauf, enc_intern_normal), würde von _load verworfen und nirgends
+    angezeigt."""
     app = Path(__file__).resolve().parent.parent / "app"
     fehlt, dynamisch = set(), []
     for p in app.rglob("*.py"):
@@ -182,8 +182,8 @@ def test_jeder_zaehler_steht_in_keys():
 
 
 def test_nur_widerrufenes_zertifikat_wird_gezaehlt(ablage):
-    """Review 21.11.: Geschwister zu „abgelaufen“ — ein nur noch widerrufenes
-    Zertifikat ließ die Post ebenfalls unsigniert, ohne Zahl."""
+    """Geschwister zu „abgelaufen“ — ein nur noch widerrufenes Zertifikat
+    lässt die Post ebenfalls unsigniert und muss gezählt werden."""
     basis, _, gezaehlt = ablage
     slot = _slot(basis, tage=300)
     d = basis / EMAIL / "certs" / slot
@@ -204,7 +204,7 @@ def test_sammelbestellung_zaehlt_widerrufene_nicht(ablage):
     assert sammelbestellung._gueltige_zertifikate(EMAIL) == 0
 
 
-# ── S1 (Review 21.11.): Widerruf bestellt nicht still neu ───────────────────
+# ── Widerruf bestellt nicht still neu ──────────────────────────────────────
 
 @pytest.mark.parametrize("grund,standard,aus", [
     ("nicht_mehr_benoetigt", True, True),
@@ -223,7 +223,7 @@ def test_widerruf_schaltet_erneuerung_ab(ablage, monkeypatch, grund, standard, a
     assert werte["CA_USER_CONFIG"][EMAIL]["auto_renew"] is (not aus)
 
 
-# ── S2 (Review 21.11.): Bestellungen nach einem Neustart wieder aufnehmen ───
+# ── Bestellungen nach einem Neustart wieder aufnehmen ──────────────────────
 
 @pytest.mark.parametrize("status", ["challenge_replied", "validating", "finalizing"])
 def test_neustart_nimmt_bestellung_wieder_auf(monkeypatch, status):

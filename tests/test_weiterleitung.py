@@ -6,11 +6,10 @@ Ein Wert wandert durch vier Schichten: Oberfläche → Gateway-Endpunkt →
 `hub_client` → Hub-Endpunkt. Zählte jede Schicht die Felder einzeln auf, muss
 man bei jedem neuen Feld an vier Stellen denken.
 
-Am 27.07.2026 ist genau das dreimal an einem Tag schiefgegangen — mit derselben
-Zahlungsweise: erst kam sie beim Kauf nicht am Hub an (der Kunde sah den
-Jahrespreis und bekam einen Monat berechnet), dann fehlte sie in der
-Verlängerungsansicht, dann ihr Umschaltwunsch. Jedes Mal war die Ursache eine
-Schicht, die Felder von Hand abschrieb.
+Ein Beispiel ist die Zahlungsweise: Kommt sie beim Kauf nicht am Hub an, sieht
+der Käufer den Jahrespreis und bekommt einen Monat berechnet; dasselbe gilt für
+Verlängerungsansicht und Umschaltwunsch. Die Ursache wäre jedes Mal eine
+Schicht, die Felder von Hand abschreibt.
 
 Deshalb ist „durchreichen" hier eine zugesicherte Eigenschaft und kein Stil:
 Diese Tests schlagen fehl, sobald eine Schicht wieder aufzählt.
@@ -141,14 +140,12 @@ def test_unbekannte_abo_aktion_wird_abgelehnt(client):
 
 
 # ── Zustimmungs-Gate ─────────────────────────────────────────────────────────
-# Am 28.07.2026 lief ein Kauf durch, obwohl den geänderten Bedingungen nicht
-# zugestimmt war. Beim Zusammenlegen der fünf Weiterleitungs-Endpunkte auf einen
-# blieb die Prüfung des alten Kaufendpunkts zurück.
+# Ein Kauf darf nicht durchlaufen, solange den geänderten Bedingungen nicht
+# zugestimmt ist — auch nicht über den gemeinsamen Weiterleitungs-Endpunkt.
 #
-# ⚠️ Diese Tests rufen den ENDPUNKT auf, nicht `context_consented()`. Genau
-# dieser Unterschied war der Grund, warum der Fehler unbemerkt blieb: die
-# Hilfsfunktion lieferte isoliert das richtige Ergebnis — sie wurde nur
-# nirgends mehr gefragt.
+# ⚠️ Diese Tests rufen den ENDPUNKT auf, nicht `context_consented()`: die
+# Hilfsfunktion kann isoliert das richtige Ergebnis liefern und doch
+# nirgends mehr gefragt werden.
 
 @pytest.fixture
 def ohne_zustimmung(monkeypatch):
@@ -210,10 +207,9 @@ def test_geltende_fassungen_gehen_an_den_hub(client, hub_attrappe, monkeypatch):
 
 
 # ── Zustimmungs-Gate auf den Zahlwegen ───────────────────────────────────────
-# Am 28.07.2026 liess sich Guthaben aufladen, obwohl `hub-terms` in Fassung 2.2
-# vorlag und nur 2.1 bestaetigt war. Der Lizenzkauf oben hatte sein Gate seit
-# demselben Tag — die drei Zahlwege daneben hatten nie eines. Dieselbe Luecke,
-# eine Bildschirmseite weiter.
+# Auch Guthaben aufladen und die übrigen Zahlwege verlangen die Zustimmung zur
+# geltenden Fassung von `hub-terms` (2.2 vorliegend, nur 2.1 bestätigt → nein),
+# nicht nur der Lizenzkauf oben.
 #
 # ⚠️ Auch diese Tests rufen den ENDPUNKT auf, aus dem Grund, der oben steht.
 

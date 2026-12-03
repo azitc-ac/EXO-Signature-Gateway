@@ -1,8 +1,8 @@
 """Zahlen der Übersicht: was sie messen, und dass die Klickliste dieselben
-Mails zeigt (Entscheidung 21.11.2026, v1.12.149).
+Mails zeigt.
 
 * „Heute“ ist der Tag in der Anzeige-Zeitzone (LOG_TIMEZONE) — Tageszahlen,
-  Klicklisten und Peak rechnen gleich. Bis v1.12.148: Zahlen UTC, Peak lokal.
+  Klicklisten und Peak rechnen gleich (nicht Zahlen in UTC, Peak lokal).
 * Jede Zählstelle von „Verarbeitet“ protokolliert eine Aktion aus der Gruppe
   @verarbeitet; „S/MIME signiert“ findet auch signiert+verschlüsselte Mails.
 * Der Peak-Klick filtert nach der Stunde.

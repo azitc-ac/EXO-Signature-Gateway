@@ -1,15 +1,15 @@
 """Per-Empfänger-Routing: nur echte onprem-Postfächer gehen aufs Nicht-EXO-Ziel.
 
-ANLASS (2026-09-24): Das Domänen-Routing schickte `example.com` pauschal nach
-onprem — auch das Cloud-Postfach `alexander@example.com`. Onprem erkannte es als
-Cloud-Postfach und wollte es zurück in die Cloud leiten; das scheiterte (der
-Hairpin traf auf einen onprem-Server im Wartungsmodus). Mit Per-Empfänger-Routing
+Reines Domänen-Routing schickt eine Domäne pauschal nach onprem — auch ihre
+Cloud-Postfächer. Onprem erkennt sie als Cloud-Postfach und leitet sie zurück in
+die Cloud; dieser Hairpin kann scheitern (etwa an einem onprem-Server im
+Wartungsmodus). Mit Per-Empfänger-Routing
 geht nur, wer WIRKLICH onprem liegt (in EXO ein MailUser), aufs Ziel — der Rest
 der Domäne direkt an EXO.
 
 Der Test fällt bei Rückbau um: stellt man `gruppiere`/`route_fuer_empfaenger`
-wieder auf die reine Domänen-Route, landet `alexander@` bei aktiver Option wieder
-auf onprem.
+wieder auf die reine Domänen-Route, landet das Cloud-Postfach bei aktiver Option
+wieder auf onprem.
 """
 import domain_routing
 import exo_mailusers
@@ -78,9 +78,9 @@ def test_parse_leer_und_kaputt():
 
 
 # ── Domänenregel → DIREKT wirkt auch bei eingeschalteter Option ──────────────
-# Befund 02.12.2026 (Raspi, Direktversand-Probe): Domänenregel „extern.de →
-# Selbst zustellen“ bei PER_RECIPIENT_ROUTING=True ging trotzdem über EXO.
-# DIREKT hat keine Postfächer; die MailUser-Prüfung schickte jeden an EXO.
+# Domänenregel „extern.de → Selbst zustellen“ bei PER_RECIPIENT_ROUTING=True
+# darf nicht über EXO gehen. DIREKT hat keine Postfächer; eine MailUser-Prüfung
+# schickte sonst jeden an EXO.
 
 def test_domaenenregel_direkt_wirkt_trotz_per_empfaenger(monkeypatch):
     import direktversand

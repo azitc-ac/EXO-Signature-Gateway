@@ -1,11 +1,10 @@
 """Speichern darf eine funktionierende Vorlage nie zerstören.
 
-ANLASS (02.08.2026)
-Nach dem Speichern einer rückübersetzten Vorlage kam beim Empfänger nur noch
-Leerraum an. Zwei Wege führten dorthin, beide unbemerkt:
+Zwei Wege führen dazu, dass nach dem Speichern einer rückübersetzten Vorlage
+beim Empfänger nur noch Leerraum ankommt, beide unbemerkt:
 
-* Die Bausteinliste war LEER. Gespeichert wurde trotzdem — die Vorlage war weg.
-* Die erzeugte Vorlage enthielt `{% else %}` ohne `{% if %}`. Sie ist damit kein
+* Die Bausteinliste ist LEER. Würde trotzdem gespeichert, wäre die Vorlage weg.
+* Die erzeugte Vorlage enthält `{% else %}` ohne `{% if %}`. Sie ist damit kein
   gültiges Template; Jinja bricht ab und liefert nichts.
 
 Der zweite Fall ist der tückischere: Die Datei ist gefüllt, sieht im Editor
@@ -22,8 +21,8 @@ def klient(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "TEMPLATE_DIR", str(tmp_path))
     # NUR über dependency_overrides — ein monkeypatch auf `wa._check_auth`
     # tauscht die Referenz aus, während die Routen noch auf das ursprüngliche
-    # Objekt zeigen. Der Übergabewert passte dann zu keinem Depends, und alle
-    # Aufrufe endeten in 401.
+    # Objekt zeigen. Der Übergabewert passt dann zu keinem Depends, und alle
+    # Aufrufe enden in 401.
     wa.app.dependency_overrides[wa._check_auth] = lambda: "test"
     with TestClient(wa.app) as c:
         yield c, tmp_path
@@ -70,10 +69,9 @@ def test_gueltige_vorlage_wird_gespeichert_und_gesichert(klient):
 def test_zahleneingabe_mit_einheit_bricht_nicht(klient):
     """Wer in ein px-Feld „12pt" tippt, darf keinen Serverfehler bekommen.
 
-    Gemeldet am 06.08.2026: „Speichern fehlgeschlagen: Unexpected token 'I',
-    "Internal S"… is not valid JSON". Der Endpunkt lieferte einen 500er mit
-    Text, und der Editor konnte ihn nicht deuten — die Meldung nannte weder
-    Feld noch Ursache.
+    Ein 500er mit Text kann der Editor nicht deuten („Speichern fehlgeschlagen:
+    Unexpected token 'I', "Internal S"… is not valid JSON") — die Meldung
+    nennt dann weder Feld noch Ursache.
     """
     c, verz = klient
     r = c.post("/api/templates/Probe/meta", json={
@@ -99,12 +97,12 @@ def test_fehler_beim_erzeugen_kommt_als_meldung(klient, monkeypatch):
     assert "<p>bisher</p>" in (verz / "Probe.html").read_text(), "trotzdem geschrieben"
 
 
-# ── Schreibfehler (07.08.2026, Azure-VM) ─────────────────────────────────────
+# ── Schreibfehler ────────────────────────────────────────────────────────────
 #
-# Die Vorlagen lagen im Repository, der Deploy schreibt sie als root zurueck,
-# der Dienst laeuft als appuser: `write_text()` auf die fremde ZIELDATEI
-# scheiterte mit EACCES. Herausgekommen ist ein nackter 500, im Editor als
-# „Unexpected token 'I', "Internal S"... is not valid JSON".
+# Schreibt ein Deploy die Vorlagen als root zurueck und laeuft der Dienst als
+# appuser, scheitert `write_text()` auf die fremde ZIELDATEI mit EACCES — ein
+# nackter 500, im Editor als „Unexpected token 'I', "Internal S"... is not
+# valid JSON".
 
 def test_fremde_zieldatei_blockiert_das_speichern_nicht(klient):
     """Gehoert die alte Datei jemand anderem, zaehlt das Verzeichnisrecht.

@@ -110,7 +110,7 @@ def test_umbenennen_zieht_jeden_verweis_mit(klient, einstellungen):
     mc = einstellungen["MAILBOX_CONFIG"]
     assert mc["a@x.de"]["template"] == "Neu"
     assert mc["a@x.de"]["min_template"] == "Neu"
-    # banner/disclaimer folgten bis 2026-09-25 NICHT mit — jetzt schon.
+    # banner/disclaimer folgen ebenfalls mit.
     assert mc["a@x.de"]["banner_template"] == "Neu"
     assert mc["a@x.de"]["disclaimer_template"] == "Neu"
     assert mc["b@x.de"]["addin_templates"] == ["Neu", "Andere"]

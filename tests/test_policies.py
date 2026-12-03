@@ -110,7 +110,7 @@ def _alt_aufloesen(cfg: dict, tp: dict) -> dict:
 
 
 _BESTAND = {
-    # use_policy=false ohne template (Raspi-Fall): hiess „default"
+    # use_policy=false ohne template: hiess „default"
     "g1": {"sig": True, "use_policy": False, "min_template": "Kurz",
            "oof_template": "Urlaub", "banner_template": "B"},
     # use_policy=false ganz ohne Felder: hiess default/keine/keine

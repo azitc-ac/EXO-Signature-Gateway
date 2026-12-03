@@ -1,11 +1,10 @@
 """Postfachliste: Ausnahmen sichtbar, filterbar, zurücksetzbar — und ein Haken,
 der sagt, was er tut (mailboxes.html, v1.12.91).
 
-Ausgangslage: „Standard (X)“ (das Postfach folgt Gruppe/global) und eine
-bewusst gewählte Vorlage X sahen in der Zeile fast gleich aus, und der Haken
-„Vorlagen-Richtlinien“ klang nach allen Vorlagen, betraf seit v1.9.113 aber nur
-Banner, Disclaimer und Add-in-Auswahl. Im Self-Service stand die Vorgabe
-(„Standardmäßig können Nutzer … nicht“) statt dessen, was gerade gilt.
+„Standard (X)“ (das Postfach folgt Gruppe/global) und eine bewusst gewählte
+Vorlage X müssen in der Zeile unterscheidbar sein; der Haken betrifft nur
+Banner, Disclaimer und Add-in-Auswahl und muss das sagen. Im Self-Service steht,
+was gerade gilt, nicht die Vorgabe („Standardmäßig können Nutzer … nicht“).
 
 Die Skripte laufen in Node gegen ein kleines nachgebautes DOM (Vorbild
 test_wahl_select.py); `sel.value = x` wählt wie im Browser die ERSTE passende

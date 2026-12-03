@@ -1,16 +1,13 @@
 """Die Nur-Text-Fassung einer Vorlage entsteht automatisch — außer sie ist
-ausdrücklich selbst angepasst (v1.10.89).
+ausdrücklich selbst angepasst.
 
-ANLASS
-------
-24.08.2026: `Blog-Banner-Orange.html` lag auf der Produktions-VM ohne `.txt`;
-`render()` fiel auf `signature.txt` zurück. Damals wurde der Rückfall nur
-sichtbar gemacht. 09.11.2026 zeigte sich, was er bei einem BANNER anrichtet:
-Im Nur-Text-Teil stand unter der Signatur die Standardsignatur ein zweites
-Mal, vom Blog-Hinweis kein Wort. Und eine handgeschriebene Textfassung
-veraltet bei jeder Änderung am HTML, ohne dass es jemand merkt.
+Fehlt zu einer Vorlage die `.txt`, darf `render()` nicht auf `signature.txt`
+zurückfallen: Bei einem BANNER stünde im Nur-Text-Teil sonst die
+Standardsignatur ein zweites Mal, vom Banner kein Wort. Und eine
+handgeschriebene Textfassung veraltet bei jeder Änderung am HTML, ohne dass es
+jemand merkt.
 
-Jetzt: Ohne den Haken „Selbst anpassen“ (`text_eigen`) entsteht die
+Deshalb: Ohne den Haken „Selbst anpassen“ (`text_eigen`) entsteht die
 Textfassung beim Versand aus derselben Vorlage — bei Baukasten-Vorlagen aus
 den Bausteinen, sonst aus dem HTML. Geprüft wird hier:
 
@@ -298,8 +295,8 @@ def test_endpunkt_liefert_die_vorschau(klient, ordner):
 
 
 def test_baukasten_freitext_ueber_denselben_umwandler():
-    """Der Blog-Banner auf dem Raspi (09.11.): Quelltext-Umbruch mit Einrückung
-    und &nbsp; standen mitten im Satz der Textfassung."""
+    """Quelltext-Umbruch mit Einrückung und &nbsp; im Freitext eines Banners
+    dürfen nicht mitten im Satz der Textfassung landen."""
     import template_builder
     meta = {"version": 1, "blocks": [{"type": "freetext", "html":
             "💡 <strong>Schon gewusst?</strong>&nbsp; Tipps &amp; Tools zu Exchange&nbsp;Online —\n"
@@ -312,7 +309,7 @@ def test_baukasten_freitext_ueber_denselben_umwandler():
 def test_bestand_baukasten_nach_zeitstempel(ordner, txt_zeit, eigen):
     """Der Baukasten schrieb .txt und Meta immer zusammen. Weicht eine
     gleichzeitig geschriebene .txt ab, hat sich nur seine Ausgabe geändert
-    (Raspi 09.11.: „Demo-Banner“) — automatisch. Nach der Meta geändert und
+    — automatisch. Nach der Meta geändert und
     abweichend: von Hand — eigen."""
     import template_builder
     meta = _baukasten_meta("Neu")
