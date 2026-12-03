@@ -61,8 +61,8 @@ def _addin_postfach(request: Request, email: str, user: str) -> str:
     if _get_session_role(request) == sso_mod.ROLE_SELF and email and email != user:
         # Dasselbe Postfach unter anderer Adresse: Outlook nennt die Hauptadresse
         # (userProfile.emailAddress), die Anmeldung den UPN — weicht der ab
-        # (gemessen 12.11.2026: Anmeldung als Kurzform, Outlook mit Vor- und
-        # Nachname), schlug der reine Textvergleich mit 403 fehl. Maßgeblich ist
+        # (etwa Anmeldung als Kurzform, Outlook mit Vor- und Nachname), scheitert
+        # ein reiner Textvergleich mit 403. Maßgeblich ist
         # der Postfach-Eintrag (ExchangeGuid samt bekannter Adressen) — dieselbe
         # Zuordnung, mit der Verfassen-Ereignis und Versand das Postfach finden.
         if mailbox_match.selbes_postfach(settings_store.get("MAILBOX_CONFIG") or {}, email, user):
@@ -139,9 +139,9 @@ def _addin_cfg(email: str) -> dict:
                         ohne Wahl der Standard (Vereinigung der Gruppen, sonst
                         die Standardrichtlinie). Seit v1.12.99 ohne `use_policy`.
 
-    ⚠️ Bis v1.9.112 wendete nur /api/addin/templates die Richtlinie an,
-    /api/addin/signature nicht — eine dort angebotene Vorlage wurde beim Abruf
-    abgewiesen und fiel auf das rohe (oft leere) Feld zurück.
+    ⚠️ /api/addin/templates und /api/addin/signature müssen dieselbe Richtlinie
+    anwenden — sonst wird eine angebotene Vorlage beim Abruf abgewiesen und
+    fällt auf das rohe (oft leere) Feld zurück.
     """
     import mailbox_match
     import policies
@@ -292,8 +292,8 @@ def _teams_manifest(base: str) -> dict:
     beim Add-in: steigt nur bei inhaltlicher Änderung, aber dreistellig (das
     Teams-Schema erlaubt keine vierte Stelle).
     Datenschutz/Nutzungsbedingungen sind Pflichtfelder und erscheinen im Store
-    bei jedem Nutzer. Bis v1.9.155 zeigten sie auf die Startseite des Gateways —
-    hinter der Anmeldung, für Nutzer also eine Sackgasse. Jetzt: die Seiten des
+    bei jedem Nutzer. Die Startseite des Gateways liegt hinter der Anmeldung und
+    wäre für Nutzer eine Sackgasse. Deshalb: die Seiten des
     Betreibers (SELF_DATENSCHUTZ_URL / SELF_NUTZUNGSBEDINGUNGEN_URL), sonst die
     öffentliche Seite /self/rechtliches.
     """
@@ -456,8 +456,8 @@ def _manifest_texte(quelle: dict | None = None) -> dict[str, str]:
     der Knopf heisst an beiden gleich: „Signatur & Abwesenheit", oder nur
     „Signatur", solange „Zentrale Abwesenheiten verwalten" aus ist.
 
-    ⚠️ Der Gateway-Name stand bis v1.9.114 unmaskiert in <ProviderName> — ein
-    Name mit „&" oder „<" machte das Manifest ungültig.
+    ⚠️ Der Gateway-Name wird in <ProviderName> maskiert — ein Name mit „&" oder
+    „<" machte das Manifest sonst ungültig.
     ⚠️ Die Texte werden beim ABRUF eingesetzt. Outlook kennt sie erst nach erneutem
     Verteilen des Manifests; ein späteres Umschalten benennt installierte Knöpfe
     nicht um.
@@ -524,10 +524,10 @@ def kennungs_host(hostname: str) -> str:
     die eingestellte Außenadresse (aussenadresse.konfiguriert), sonst der
     Host der Anfrage.
 
-    Anlass (25.11.2026): Wer das Teams-Paket oder ein Manifest über eine andere
-    Adresse abrief (intern, localhost), bekam eine andere Kennung — Microsoft
+    Würde die Kennung aus dem Host der Anfrage gebildet, bekäme ein Abruf über
+    eine andere Adresse (intern, localhost) eine andere Kennung — Microsoft
     lehnt das Hochladen dann mit „different product ID“ ab, und die
-    Postfachprüfung (health_check._addin_id_aus_adresse) suchte ohnehin unter
+    Postfachprüfung (health_check._addin_id_aus_adresse) sucht ohnehin unter
     der Kennung der Außenadresse. Die ADRESSEN im Manifest bleiben die der
     Anfrage: Die Weboberfläche kann unter einem anderen Namen erreichbar sein
     als der eingestellte Host."""
@@ -563,8 +563,8 @@ def _manifest_version(inhalt: str, schluessel: str = "_ADDIN_MANIFEST_STAND",
 
     Das Symbol zählt mit (`symbol`, siehe _symbol_abdruck): Es steht nicht im
     Manifest, sondern als Datei im Teams-Paket bzw. hinter einer gleichbleibenden
-    Adresse. Bis v1.9.185 blieb die Version deshalb beim Symbolwechsel stehen, und
-    ein erneut hochgeladenes Teams-Paket trug dieselbe Nummer wie das alte.
+    Adresse. Ohne diesen Anteil bliebe die Version beim Symbolwechsel stehen, und
+    ein erneut hochgeladenes Teams-Paket trüge dieselbe Nummer wie das alte.
 
     `ohne_abdruck_veraltet`: Was gilt für einen Stand, der vor dem Abdruck
     entstand? Teams-App: veraltet — ihr Name blieb beim Symbolwechsel (v1.9.180)
@@ -664,9 +664,8 @@ def mit_fassung(schluessel: str, bauen, *, stellen: int = 4,
     die Texte, aus denen die Fassung entstand, damit eine neue Fassung ihren Grund
     nennen kann: Anzeigename, Knopfbeschriftung, Berechtigung, Symbol — und ob
     sich darüber hinaus der Code geändert hat (geprüft, indem das Manifest mit den
-    ALTEN Texten gebaut und mit dem gemerkten Hash verglichen wird).
-    Anlass (25.11.2026): Die Aufgabe nach einer Umbenennung las sich wie die
-    Folge eines späteren Updates.
+    ALTEN Texten gebaut und mit dem gemerkten Hash verglichen wird). So liest
+    sich die Aufgabe nach einer Umbenennung nicht wie die Folge eines Updates.
     """
     import hashlib
     stand = settings_store.get(schluessel) or {}
@@ -764,9 +763,9 @@ def _manifest_hosts(v11: bool) -> str:
 
 def manifest_abruf_loggen(request, welches: str) -> None:
     """Jeden Manifest-Abruf protokollieren: wer (IP, weitergereichte IP) mit
-    welchem Programm. Anlass (18.11.2026): „New-App -Url … couldn't be
-    downloaded“ ließ sich nicht zuordnen — das Zugriffsprotokoll hat keine
-    Zeiten, und ob der Exchange-Server überhaupt ankam, war nicht zu sehen."""
+    welchem Programm. Damit lässt sich etwa „New-App -Url … couldn't be
+    downloaded“ zuordnen — das Zugriffsprotokoll hat keine Zeiten und zeigt
+    nicht, ob der Exchange-Server überhaupt ankam."""
     try:
         h = request.headers
         log.info("Add-in-Manifest %s abgerufen: von %s (weitergereicht %s), Programm %r",
@@ -854,7 +853,7 @@ def knopf_manifest_xml(base: str, lokal: bool = False) -> str:
     Exchange lokal unterstützt die Mailbox-Sätze 1.1–1.5 (MS Learn, „Outlook
     JavaScript API requirement sets“, Tabelle „Exchange server support“) und
     lehnt das Manifest beim Einspielen ab, sobald irgendwo mehr verlangt wird —
-    auch in einer VersionOverrides (Exchange SE 15.2.2562.17, 18.11.2026: „The
+    auch in einer VersionOverrides (Exchange SE 15.2.2562.17: „The
     API version (1.13) required by this app isn't supported by the Exchange
     Server version“). Dieselbe Kennung wie für Exchange Online (Begründung beim
     Abschnitt „Bereitstellung in Exchange lokal“). Eigene Fassung (`_ADDIN_MANIFEST_LOKAL_STAND`), sonst
@@ -960,15 +959,13 @@ def _knopf_bauen(base: str, hostname: str, addin_id: str, lokal: bool, t: dict) 
 # Exchange 2016/2019/SE). Parameter dort belegt: -OrganizationApp, -Url bzw.
 # -FileData, -ProvidedTo Everyone, -DefaultStateForUser Enabled. Für -Url muss
 # der Exchange-SERVER die Adresse erreichen, Umleitungen nimmt er nicht („URLs
-# with redirections are not supported“). Hauptweg ist -FileData: Im Lab
-# (Exchange SE, 18.11.2026) scheiterte -Url mit „The app couldn't be
-# downloaded.“, obwohl Invoke-WebRequest auf demselben Server die Adresse
-# abrief und die Route ohne Anmeldung 200 + XML ohne Umleitung liefert.
-# Gegenprobe (Remove-App, dann nur -Url): erneut gescheitert, und weder das
-# Gateway-Protokoll (manifest_abruf_loggen) noch der vorgeschaltete Proxy sah
-# eine Verbindung — der Exchange-Dienst scheitert VOR dem Netz (eigener
-# Dienstkontext/WinHTTP statt Sitzungs-Proxy; genaue Ursache offen). „AppId
-# schon vorhanden“ ist damit widerlegt.
+# with redirections are not supported“). Hauptweg ist -FileData: Mit Exchange SE
+# scheitert -Url mit „The app couldn't be downloaded.“, obwohl Invoke-WebRequest
+# auf demselben Server die Adresse abruft und die Route ohne Anmeldung 200 + XML
+# ohne Umleitung liefert. Weder das Gateway-Protokoll (manifest_abruf_loggen)
+# noch ein vorgeschalteter Proxy sieht dabei eine Verbindung — der
+# Exchange-Dienst scheitert VOR dem Netz (eigener Dienstkontext/WinHTTP statt
+# Sitzungs-Proxy). An einer schon vorhandenen AppId liegt es nicht.
 # Manifeste: Verfassen-Add-in unverändert (verlangt höchstens Mailbox 1.5, lokal
 # eingespielt ✓). Knopf-Add-in in eigener Fassung ohne Mailbox 1.13
 # (knopf_manifest_xml(lokal=True), KNOPF_LOKAL_PFAD) — die Exchange-Online-
@@ -1016,11 +1013,11 @@ def manifest_staende_auffrischen() -> None:
     """Fassungen aller Manifeste neu bestimmen, ohne dass jemand sie abruft.
 
     Die Fassung entsteht beim Erzeugen des Manifests (_manifest_version) und
-    wird gemerkt. Bis v1.12.41 geschah das NUR beim Abruf — und ein per Adresse
-    in „Integrierte Apps“ bereitgestelltes Add-in ruft Microsoft selten ab.
-    Nach einem Gateway-Update mit geändertem Manifest blieb der gemerkte Stand
-    deshalb alt, die Postfachprüfung verglich alt mit alt und meldete
-    „aktuell“, obwohl Outlook das Manifest ohne die neuen Ereignisse hatte.
+    wird gemerkt — nicht nur beim Abruf, denn ein per Adresse in „Integrierte
+    Apps“ bereitgestelltes Add-in ruft Microsoft selten ab. Sonst bliebe nach
+    einem Gateway-Update mit geändertem Manifest der gemerkte Stand alt, die
+    Postfachprüfung vergliche alt mit alt und meldete „aktuell“, obwohl Outlook
+    das Manifest ohne die neuen Ereignisse hat.
 
     Die Adresse ist für die Fassung ohne Belang (_ohne_adresse nimmt sie
     heraus); ohne eingestellte Außenadresse wird nichts aufgefrischt."""

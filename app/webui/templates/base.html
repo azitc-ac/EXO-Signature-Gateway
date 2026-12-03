@@ -163,7 +163,7 @@
       // der Pfeil dreht, bis die Seite neu lädt).
       // Aktion einer Mail im Protokoll (mail_audit, `_audit()` in handler.py) —
       // Name und Farbgruppe an EINER Stelle für Dashboard und Relay-Seite.
-      // Farbe aus style.css/dark-mode.css über data-art (Dark-Mode-Regel 2);
+      // Farbe aus style.css/dark-mode.css über data-art (nie per JS gesetzt);
       // tests/test_aktion_marke.py prüft, dass jede Aktion des Servers hier steht.
       const AKTIONEN = {
         signed:             ['Signiert',       'signiert'],
@@ -185,13 +185,13 @@
         relay_abgelehnt:    ['Abgewiesen',     'fehler'],
         smime_encrypt_fehler: ['Verschl. fehlgeschl.', 'fehler'],
         regel_probe:        ['Regelprobe',     'neutral'],
-        // seit v1.12.148 getrennt (Übersicht: Zahl und Klickliste decken sich)
+        // eigene Aktion, damit Zahl und Liste der Übersicht sich decken
         smime_signiert_verschluesselt: ['S/MIME sign.+enc.', 'verschluesselt'],
         smime_decrypt_fehler: ['Entschl. fehlgeschl.', 'fehler'],
         tenant_fehler:      ['Weiterl. fehlgeschl.', 'fehler'],
         ohne_zertifikat:    ['Ohne Zertifikat', 'warnung'],
         zustellfehler:      ['Zustellfehler',  'warnung'],
-        // Gruppen (mail_audit.AKTIONSGRUPPEN) — nur als Titel der Klickliste
+        // Gruppen (mail_audit.AKTIONSGRUPPEN) — nur als Titel der Liste hinter der Zahl
         '@verarbeitet':     ['Verarbeitet',    'neutral'],
         '@smime_signiert':  ['S/MIME signiert', 'smime'],
         '@smime_verschluesselt': ['S/MIME verschlüsselt', 'verschluesselt'],
@@ -204,7 +204,7 @@
           + esc(a ? a[0] : (aktion || '')) + '</span>';
       }
       // Azure-Zugriffskasten (.arm-box: Einrichtung → Key Vault, Erweitert → Wächter).
-      // Zustand als data-arm, Farbe aus style.css/dark-mode.css (Dark-Mode-Regel 2):
+      // Zustand als data-arm, Farbe aus style.css/dark-mode.css (nie per JS gesetzt):
       // '' kein Zugriff (gelb) · 'ok' verbunden (blau) · 'fehler' (gelb, Text rot).
       // text/symbol: undefined = unverändert. Elemente: <praefix>-box/-status-text/-status-icon.
       function armKasten(praefix, zustand, text, symbol) {
@@ -219,8 +219,7 @@
       function showPw(id) { var el = document.getElementById(id); if (el) el.type = 'text'; }
       function hidePw(id) { var el = document.getElementById(id); if (el) el.type = 'password'; }
       // Escape schließt den zuletzt geöffneten Dialog, der es erlaubt: `data-esc`
-      // nennt den Knopf, der ihn schließt (dessen Logik läuft also mit). Anlass:
-      // „Neuerungen in …“ ließ sich nur per ✕ schließen (Klicktest 03.12.2026).
+      // nennt den Knopf, der ihn schließt (dessen Logik läuft also mit).
       document.addEventListener('keydown', function (e) {
         if (e.key !== 'Escape') return;
         var offen = Array.prototype.filter.call(document.querySelectorAll('[data-esc]'),
@@ -234,8 +233,7 @@
         return {ok: true};
       }
       // Neustart mit Rückmeldung — die EINE Fassung für alle „Jetzt neu starten“.
-      // Bis 03.12.2026 gab es vier, jede mit fester Wartezeit; nach der in der
-      // TLS-Karte stand nichts (Klicktest M8). Jetzt: Meldung am Ort, warten,
+      // Keine feste Wartezeit, nach der nichts mehr angezeigt wird: Meldung am Ort, warten,
       // bis der Dienst weg war und wieder antwortet (höchstens 90 s), dann neu laden.
       async function neustartMitMeldung(btn, meldung){
         var zeige = function(t){ var el = typeof meldung === 'string' ? document.getElementById(meldung) : meldung;
@@ -411,9 +409,7 @@
         });
       });
       // Lange Erklaertexte auf zwei Zeilen kuerzen — auf JEDER Seite, nicht nur
-      // dort, wo jemand daran gedacht hat. Von v1.7.96 bis v1.7.151 stand der
-      // Aufruf allein in settings_connect.html; die uebrigen Vorlagen mit
-      // zusammen ueber hundert Erklaertexten blieben ungekuerzt. Hier greift er
+      // dort, wo jemand daran gedacht hat. Hier greift er
       // fuer alles, was base.html erbt, auch fuer kuenftige Seiten. Seiten, die
       // Abschnitte nachrendern, rufen zusaetzlich selbst auf — bereits
       // behandelte Absaetze werden uebersprungen.
@@ -467,7 +463,6 @@
       }
 
       // Rollbereich einer langen Tabelle auf das Fenster begrenzen — EIN Baustein
-      // (bis v1.12.86 nur in mailboxes.html, fest auf das erste .tabellen-rollbereich).
       // Kopfzeile bleibt stehen (style.css), die Seite rollt nicht mit.
       //   rueckfall 'frei'   (Vorgabe): passt der Bereich nicht mehr ins Fenster
       //                       (unter 160px), wächst die Tabelle wie früher mit.
@@ -502,8 +497,7 @@
         var obenImDokument = box.getBoundingClientRect().top + window.scrollY;
         var platz = window.innerHeight - obenImDokument - 16;
         // Unter etwa 160px bliebe ein Guckloch mit drei Zeilen. Eine feste
-        // UNTERGRENZE wäre falsch — sie schöbe die Unterkante wieder aus dem Bild
-        // (bei 900x540 gemessen: mit Untergrenze 300 endete der Ausschnitt bei 661).
+        // UNTERGRENZE wäre falsch — sie schöbe die Unterkante wieder aus dem Bild.
         if (platz < 160) {
           box.style.maxHeight = box.dataset.rueckfall === 'fenster'
             ? Math.max(240, window.innerHeight - 96) + 'px' : '';
@@ -606,7 +600,7 @@
         return escAttr(String(wert == null ? '' : wert).replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
       }
       // Pause in einer async-Funktion: `await warten(2000)`. Eine Schreibweise
-      // für alle Abfrageschleifen (bis v1.10.85 drei verschiedene).
+      // für alle Abfrageschleifen.
       function warten(ms) {
         return new Promise(function (fertig) { setTimeout(fertig, ms); });
       }
@@ -757,7 +751,7 @@
       // ⚠️ Der Zustand wird als data-Attribut gesetzt, nicht als Farbe im
       // style-Attribut: JS-gesetzte Inline-Styles normalisiert der Browser zu
       // rgb(), und die Dark-Mode-Selektoren greifen danach nicht mehr
-      // (Dark-Mode-Regel 2). Hier faerbt ohnehin nichts — `mask-image` braucht
+      // Hier faerbt ohnehin nichts — `mask-image` braucht
       // keine Hintergrundfarbe und ist im Dunkelmodus von selbst richtig.
       (function () {
         function _leistenRollhinweis(ul) {
@@ -793,7 +787,7 @@
               var aktiv = ul.querySelector('.nav-sub-tab.active');
               if (aktiv && aktiv.getBoundingClientRect().right > ul.getBoundingClientRect().right) {
                 // Auf den Anfang eines Reiters einrasten: Sonst begann die Leiste
-                // mitten im Wort („MIME“ statt „S/MIME“, Klicktest 03.12.2026).
+                // mitten im Wort („MIME“ statt „S/MIME“).
                 // Lage relativ zur Leiste (offsetLeft zählt ab dem nächsten
                 // positionierten Vorfahren, nicht ab der Leiste).
                 var basis = ul.getBoundingClientRect().left - ul.scrollLeft;

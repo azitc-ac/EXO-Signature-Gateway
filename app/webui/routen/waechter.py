@@ -52,9 +52,8 @@ def zustand() -> dict:
 # Abgewiesene Herzschläge je Absender-IP: {ip: {"zuletzt", "anzahl", "kennung"}}.
 # Ein Wächter, der aus dem Register genommen oder ersetzt wurde, aber in Azure
 # weiterläuft, meldet sich jede Minute mit einem ungültigen Token — und schaltet
-# im Ausfall die Transportregel trotzdem, unbemerkt vom Gateway. Bis v1.11.63
-# stand das nur als „401“ im Zugriffsprotokoll (gefunden 12.11.2026: ein solcher
-# Wächter lief seit dem 08.09. weiter). Nur im Speicher; nach einem Neustart
+# im Ausfall die Transportregel trotzdem, unbemerkt vom Gateway — im
+# Zugriffsprotokoll stünde nur „401“. Deshalb hier gemerkt. Nur im Speicher; nach einem Neustart
 # meldet er sich binnen einer Minute wieder.
 _abgewiesen: dict[str, dict] = {}
 _ABGEWIESEN_MELDEN_S = 3600
@@ -458,7 +457,7 @@ async def watchdog_code_aktualisieren(request: Request, user: str = Depends(_req
     stand = wd.code_stand()
     waechter_register.merke_azure(wid, code_stand=stand)
     # Einstellungen, die aus der Konfiguration folgen (Regelname, Health-Adresse,
-    # Organisation), im selben Zug nachziehen — bis v1.12.42 nur beim Anlegen.
+    # Organisation), im selben Zug nachziehen — nicht nur beim Anlegen.
     ok, msg = await wd.set_app_settings(az["subscription"], az["resource_group"], az["app_name"],
                                         wd.einstellungen_soll(), token)
     if not ok:

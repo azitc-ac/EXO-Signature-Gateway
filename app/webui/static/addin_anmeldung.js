@@ -24,7 +24,7 @@ var ExoAnmeldung = (function () {
 
   // NAA-Fehler, die „hier gibt es kein NAA“ bedeuten: MSAL fand keine
   // NAA-Brücke und scheiterte am Browser-Weg (Classic Outlook, Ereignis-
-  // Laufzeit ohne Web Crypto: crypto_nonexistent, gemessen 18.11.2026).
+  // Laufzeit ohne Web Crypto: crypto_nonexistent).
   var NAA_FEHLT = { crypto_nonexistent: true, unsupported_method: true };
   // Konten, die nie ein Exchange-Identitätstoken bekommen (Exchange Online:
   // abgeschaltet; Outlook.com/Gmail: laut MS Learn nicht unterstützt).

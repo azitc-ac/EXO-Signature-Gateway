@@ -5,9 +5,6 @@ Dienst gesund? Läuft der Wartungsmodus? Was liegt zurückgehalten? Was steht im
 Protokoll? Alles davon verlangt die Verwaltungsrolle — bis auf `/health`, das
 der Container selbst abfragt, bevor es überhaupt eine Anmeldung gibt.
 
-Aus `app/webui/app.py` herausgelöst (21.08.2026). Reines Umsortieren — der
-Inhalt der Funktionen ist unverändert; die Routen-Momentaufnahme in
-`tests/test_routes.py` belegt, dass dieselbe Oberfläche herauskommt.
 """
 from __future__ import annotations
 
@@ -47,9 +44,9 @@ def _sent_items_nach_freigabe_aufraeumen(sender: str, empfaenger: list[str],
     ohne diesen Schritt zu Ende. Das fiel doppelt ins Gewicht, weil Exchange
     eine Mail an mehrere Empfänger in getrennte Vorgänge aufteilt: Jeder
     Vorgang wird einzeln zurückgehalten, einzeln freigegeben und legt sein
-    eigenes gesendetes Element an. Am 07.08.2026 nachgewiesen — eine Rechnung
-    an zwei Empfänger stand dreifach in „Gesendete Elemente": das Original des
-    Absenders (`X-Mailer: lxo`) und zwei Fassungen des Gateways.
+    eigenes gesendetes Element an — eine Mail an zwei Empfänger stünde sonst
+    dreifach in „Gesendete Elemente": das Original des Absenders und zwei
+    Fassungen des Gateways.
 
     `_is_first_for_mid()` sorgt dafür, dass die Aufräumung je Nachricht nur
     einmal läuft, auch wenn mehrere Vorgänge derselben Mail freigegeben werden.
@@ -92,8 +89,8 @@ def _sent_items_nach_freigabe_aufraeumen(sender: str, empfaenger: list[str],
         log.info("Freigabe: verschlüsselte Mail — gesendete Elemente bleiben unberührt")
         return
 
-    # Wie im Handler: Nur-Text bleibt Nur-Text (bis v1.12.16 ging eine
-    # freigegebene Nur-Text-Mail hier leer aus).
+    # Wie im Handler: Nur-Text bleibt Nur-Text (sonst ginge eine freigegebene
+    # Nur-Text-Mail hier leer aus).
     rumpf, art = _mp.extract_html(msg), "html"
     if not rumpf:
         rumpf, art = _mp.extract_text(msg), "text"
@@ -304,15 +301,13 @@ async def api_abnahme(_=Depends(_require_admin)):
     Einrichtung) und `health_check` (je Postfach): Wer alle Häkchen im
     Assistenten hat, weiss damit noch nicht, ob Post durchläuft.
 
-    Gedacht auch zum Abfragen von aussen — der halbautomatische Aufbau einer
-    Gateway-VM soll am Ende diesen Endpunkt fragen, statt dass jemand Bildschirme
-    vergleicht. Siehe `abnahme.py` für die Punkte und für das, was sie
-    ausdrücklich NICHT abdecken.
+    Auch von aussen abfragbar, etwa am Ende einer automatisierten
+    Installation. Die einzelnen Punkte und ihre Grenzen: `abnahme.py`.
     """
     import asyncio
     import abnahme
     # Im Thread: bericht() wartet bis zu ~20 s auf Exchange — direkt in der
-    # Ereignisschleife stand bis v1.12.127 so lange die ganze Oberfläche still.
+    # Ereignisschleife stünde so lange die ganze Oberfläche still.
     return JSONResponse(await asyncio.to_thread(abnahme.bericht))
 
 

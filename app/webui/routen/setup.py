@@ -59,8 +59,8 @@ router = APIRouter()
 
 # Einrichtungsschritte mit PowerShell laufen seit v1.12.128 im Thread — zwei
 # Klicks (zwei Tabs, zwei Admins) liefen damit gleichzeitig an denselben
-# Connectoren und Regeln. Vorher serialisierte sie ungewollt die blockierte
-# Ereignisschleife (Review 20.11.2026). Je Schritt eine Sperre.
+# Connectoren und Regeln (die blockierte Ereignisschleife serialisierte sie
+# nur ungewollt). Je Schritt eine Sperre.
 _SCHRITT_SPERREN: dict[str, asyncio.Lock] = {}
 
 
@@ -200,9 +200,8 @@ async def setup_wizard(
             "addin_manifest_url": addin_base_url + "/addin/manifest.xml",
             "addin_url_warning": _addin_url_warning(addin_base_url),
             "teams_app": teams_app,
-            # Das Add-in, das beim Verfassen selbst einfügt — bis v1.10.35 bot
-            # die Seite nur den Knopf an.
-            # Fassung des Knopf-Manifests (wie beim Verfassen-Add-in) — sonst stand
+            # Das Add-in, das beim Verfassen selbst einfügt, und der Knopf.
+            # Fassung des Knopf-Manifests (wie beim Verfassen-Add-in) — sonst stünde
             # die Soll-Fassung nur in der Aufgabe, nicht am Abschnitt.
             "addin_knopf": {k: (settings_store.get("_ADDIN_MANIFEST_STAND") or {}).get(k, "")
                             for k in ("version", "seit", "grund")},
@@ -445,8 +444,8 @@ async def api_auth_paste(request: Request, user: str = Depends(_require_admin)):
         raise HTTPException(400, "PKCE-Session abgelaufen — bitte erneut auf 'Anmelden' klicken.")
 
     # Der Ablauf entscheidet die Wirkung — dieselbe Funktion wie beim Rücksprung.
-    # Bis v1.10.26 lief hier für JEDEN eingefügten Code die Ersteinrichtung, auch
-    # für einen aus „Fehlende Berechtigungen erteilen“. SSO/ARM erzeugen eine
+    # Nicht für JEDEN eingefügten Code die Ersteinrichtung — auch nicht für
+    # einen aus „Fehlende Berechtigungen erteilen“. SSO/ARM erzeugen eine
     # Browser-Sitzung bzw. ein Nutzer-Token — die gehören nicht in diesen Weg.
     from webui.routen import anmeldung
     flow = session.get("flow", "setup")
@@ -717,11 +716,9 @@ async def api_verify_azure(_=Depends(_require_admin)):
 async def api_verify_sso(_=Depends(_require_admin)):
     """Kann sich jemand über Entra anmelden? Live bei Microsoft nachgefragt.
 
-    ANLASS (24.08.2026): Die Einrichtungsseite behauptete „✓ … ist in Entra
-    registriert — SSO-Login funktioniert." Geschlossen war das aus einem
-    einzigen Vergleich gegen `BOOTSTRAP_REDIRECT_URIS` — also gegen die EIGENE
-    Kopie, die beim letzten Schreibvorgang entstand. Ändert jemand die
-    Registrierung in Azure, merkt das Gateway nichts und behauptet weiter, es
+    Ein Vergleich gegen `BOOTSTRAP_REDIRECT_URIS` genügt nicht — das ist die
+    EIGENE Kopie, die beim letzten Schreibvorgang entstand. Ändert jemand die
+    Registrierung in Azure, merkte das Gateway nichts und behauptete weiter, es
     funktioniere.
 
     ⚠️ Registriert ist nicht dasselbe wie funktioniert. Diese Prüfung nennt
@@ -818,8 +815,7 @@ async def api_verify_sso(_=Depends(_require_admin)):
         ergebnis["nachholen"] = "/api/addin/update-redirect-uri"
 
     # Den gemerkten Stand (Anzeige „Aktuell registriert“) still auffrischen —
-    # eine Buchhaltung der Oberfläche, kein Befund. Bis v1.10.93 kam dazu eine
-    # Meldung, die wegen zweier Definitionen nach jeder Einrichtung erschien.
+    # eine Buchhaltung der Oberfläche, kein Befund, deshalb ohne Meldung.
     if sorted(registriert) != sorted(settings_store.get("BOOTSTRAP_REDIRECT_URIS") or []):
         settings_store.update({"BOOTSTRAP_REDIRECT_URIS": registriert})
 
@@ -1041,8 +1037,8 @@ async def api_keyvault_save(request: Request, _: str = Depends(_require_admin)):
         to_save["KEYVAULT_RESOURCE_ID"] = resource_id
     elif kv_url != bisher:
         # Ausgetragen oder anderer Vault ohne neue Ressourcen-ID: Die alte
-        # gehört nicht mehr dazu. Stehen bleibend (bis v1.12.4) hätte „Rolle
-        # sicherstellen“ sie für die Rollenzuweisung benutzt — am alten Vault.
+        # gehört nicht mehr dazu. Bliebe sie stehen, benutzte „Rolle
+        # sicherstellen“ sie für die Rollenzuweisung — am alten Vault.
         # Der Assistent löst sie bei Bedarf über den Vault-Namen neu auf.
         to_save["KEYVAULT_RESOURCE_ID"] = ""
     settings_store.update(to_save)

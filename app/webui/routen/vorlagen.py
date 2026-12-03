@@ -1,8 +1,5 @@
 """Signaturvorlagen: bearbeiten, ansehen, in Bausteine zerlegen.
 
-Aus `app/webui/app.py` herausgelöst (21.08.2026). Reines Umsortieren — der
-Inhalt ist unverändert; die Routen-Momentaufnahme in `tests/test_routes.py`
-belegt, dass dieselbe Oberfläche herauskommt.
 
 Warum gerade diese Gruppe zuerst: Sie ist thematisch geschlossen und die
 einzige, die auch der **Signatur-Editor** benutzt (siehe `EDITOR_DARF` in
@@ -45,7 +42,7 @@ def _vorlagenverweise_umbenennen(alt: str, neu: str) -> dict:
     mehr gibt. Der Signaturdienst fällt dann wortlos auf „default" zurück; der
     Betreiber merkt es erst an einer falschen Signatur.
 
-    Orte (Stand 2026-09-25):
+    Orte:
       MAILBOX_CONFIG[*]  -> "template", "min_template", "banner_template",
                             "disclaimer_template" (Strings), "addin_templates" (Liste)
       TEMPLATE_POLICIES  -> "sig", "min", "banner", "disclaimer", "oof" (Strings),
@@ -53,9 +50,8 @@ def _vorlagenverweise_umbenennen(alt: str, neu: str) -> dict:
       CUSTOM_POLICIES[*] -> "vorlagen"[slot] (Strings, "addin" Liste) — über
                             policies.regeln, also auch im Altformat
 
-    ⚠️ Bis 2026-09-25 folgten Umbenennungen nur sig/min/addin bzw. template/
-    min_template — banner/disclaimer/oof fielen still durch. Renaming ist damit
-    gefährlicher als Löschen (das fällt sofort auf). Deshalb: die per-Postfach-
+    ⚠️ Fehlt ein Ort, fällt er still durch. Renaming ist damit gefährlicher als
+    Löschen (das fällt sofort auf). Deshalb: die per-Postfach-
     Stringfelder und die Policy-Slots aus signature_engine.SLOT_ART führen; wer
     einen Slot ergänzt, ergänzt ihn dort und ist hier automatisch dabei.
     """
@@ -398,17 +394,15 @@ async def api_save_template_meta(name: str, request: Request, _=Depends(_check_a
     meta["text_eigen"] = signature_engine.textfassung_eigen(fname)
     if not (meta.get("blocks") or []):
         # Eine leere Bausteinliste ergibt eine leere Vorlage — und jede damit
-        # versandte Mail traegt gar keine Signatur mehr. Am 02.08.2026 ist
-        # genau das passiert: Die Ruecklesung lieferte nichts, gespeichert
-        # wurde trotzdem, und die Vorlage war weg.
+        # versandte Mail traegt gar keine Signatur mehr — etwa wenn die
+        # Ruecklesung nichts lieferte.
         raise HTTPException(400, "Die Vorlage enthält keine Bausteine. "
                                  "Speichern würde die Signatur löschen.")
 
     # Ein Fehler beim Erzeugen darf NIE als nackter Serverfehler herauskommen:
     # Der Editor bekommt dann HTML statt JSON und meldet „Speichern
     # fehlgeschlagen: … is not valid JSON" — eine Meldung, aus der niemand auf
-    # sein Eingabefeld schliessen kann. Genau so gemeldet am 06.08.2026, nachdem
-    # in ein px-Feld „12pt" getippt worden war.
+    # sein Eingabefeld schliessen kann (etwa „12pt" in einem px-Feld).
     try:
         html_content = _tb.render_html(meta)
         txt_content = _tb.render_txt(meta)
@@ -441,19 +435,18 @@ async def api_save_template_meta(name: str, request: Request, _=Depends(_check_a
             log.warning("Sicherung von %s fehlgeschlagen: %s", fname, exc)
     # Entweder alle drei Dateien oder keine — und ueber tmp+replace().
     #
-    # Vorher liefen hier drei nackte write_text() hintereinander. Zwei Fehler
-    # steckten darin, beide am 07.08.2026 auf der Azure-VM aufgeschlagen:
+    # Drei nackte write_text() hintereinander haetten zwei Fehler:
     #
-    # 1. Ein Fehlschlag beim zweiten Aufruf hinterliess die neue meta.json neben
-    #    dem alten HTML. Baukasten und ausgelieferte Signatur waren dann
-    #    verschieden, ohne dass es irgendwo auffiel.
+    # 1. Ein Fehlschlag beim zweiten Aufruf hinterliesse die neue meta.json neben
+    #    dem alten HTML. Baukasten und ausgelieferte Signatur waeren dann
+    #    verschieden, ohne dass es irgendwo auffiele.
     # 2. `write_text()` oeffnet die ZIELDATEI. Gehoert die einem anderen Nutzer
-    #    (auf der VM schrieb der als root laufende Deploy die Vorlagen), scheitert
+    #    (etwa weil ein als root laufender Deploy die Vorlagen schrieb), scheitert
     #    das mit EACCES — obwohl das Verzeichnis dem Dienst gehoert. `replace()`
     #    braucht nur Schreibrecht am VERZEICHNIS und kommt damit durch.
     #
-    # Der Fehler kam als nackter 500 heraus; der Editor bekam HTML statt JSON und
-    # meldete „Unexpected token 'I', "Internal S"... is not valid JSON". Aus so
+    # Ein solcher Fehler kaeme als nackter 500 heraus; der Editor bekaeme HTML
+    # statt JSON und meldete „Unexpected token 'I', "Internal S"... is not valid JSON". Aus so
     # einer Meldung ist die Ursache nicht zu erraten.
     ziele = [
         (Path(config.TEMPLATE_DIR) / f"{fname}.meta.json",
@@ -500,7 +493,7 @@ async def _paket_lesen(dateien: list[UploadFile]) -> list[tuple[str, bytes]]:
     roh: list[tuple[str, bytes]] = []
     gelesen = 0
     for f in dateien:
-        # Über ALLE Dateien zusammen begrenzt — nicht je Datei (Review 20.11.2026).
+        # Über ALLE Dateien zusammen begrenzt — nicht je Datei.
         inhalt = await f.read(vp.MAX_GESAMT - gelesen + 1)
         gelesen += len(inhalt)
         if gelesen > vp.MAX_GESAMT:
@@ -575,9 +568,9 @@ async def api_textfassung(request: Request, _=Depends(_check_auth)):
 async def api_template_kind(name: str, request: Request, _=Depends(_check_auth)):
     """Art einer Vorlage sofort setzen — für Baukasten- UND Quelltext-Vorlagen.
 
-    Bis v1.9.129 schrieb nur das Baukasten-Speichern die Art. Eine
-    handgeschriebene Vorlage (ohne Bausteine) liess sich damit nie aus der
-    Signaturliste holen, obwohl die Auswahl über dem Quelltext stand.
+    Nicht nur das Baukasten-Speichern schreibt die Art — sonst liesse sich eine
+    handgeschriebene Vorlage (ohne Bausteine) nie aus der Signaturliste holen,
+    obwohl die Auswahl über dem Quelltext steht.
     """
     import signature_engine
     safe = _re.sub(r"[^a-zA-Z0-9_\-]", "", name).strip("-_")
@@ -849,10 +842,8 @@ async def api_preview_data(
         import usermail
         # Beispielwert, kein Einstellungswert: In der echten Nachricht reicht der
         # Aufrufer den Namen der Zertifizierungsstelle aus der konkreten Bestellung
-        # durch (notification._sende_nutzer_mail). Hier stand bis 23.08.2026
-        # settings_store.get("CA_ANZEIGENAME") — eine Einstellung, die es nie gab,
-        # sodass immer der Ersatztext griff und die Vorschau eine Einstellbarkeit
-        # vortäuschte, die niemand herstellen konnte.
+        # durch (notification._sende_nutzer_mail). Eine Einstellung dafür gibt
+        # es nicht — die Vorschau soll keine Einstellbarkeit vortäuschen.
         # Beispielwerte bringt jede Vorlage selbst mit (`beispiel`) — die
         # Portal-Nachrichten kennen ganz andere Platzhalter als die
         # Zertifikatsnachrichten. Eine eingegebene Adresse ersetzt nur
@@ -865,8 +856,7 @@ async def api_preview_data(
         return JSONResponse({"html": rumpf, "txt": "", "betreff": betreff,
                              "banner_html": "", "disclaimer_html": "", "error": None})
 
-    # ⚠️ Kein Richtlinienergebnis hier (v1.12.104 bis v1.12.109 lief der Editor
-    # darüber). Die Editor-Vorschau zeigt seit v1.12.110 wieder NUR die
+    # ⚠️ Kein Richtlinienergebnis hier. Die Editor-Vorschau zeigt NUR die
     # bearbeitete Vorlage für das gewählte Postfach; was das Postfach im
     # Betrieb bekommt, zeigt die eigene Seite /richtlinienergebnis.
     user_data = _gc.UserData()
@@ -890,11 +880,11 @@ async def api_preview_data(
             error = error or str(exc)
 
     # ⚠️ Die Live-Vorschau im Baukasten schickt JEDE Vorlage als `template` —
-    # auch Abwesenheit, Banner und Disclaimer. Bis v1.9.132 wurden die wie eine
-    # Signatur gerendert und der Banner/Disclaimer des Postfachs angehängt:
-    # Eine Abwesenheitsvorlage mit `{{ oof.zeitraum }}` brach dabei ab (`oof`
-    # gibt es nur im Abwesenheitsweg), der Text blieb leer, und in der Vorschau
-    # stand nur der Banner des Postfachs. Ein Banner erschien doppelt.
+    # auch Abwesenheit, Banner und Disclaimer. Wie eine Signatur gerendert (mit
+    # Banner/Disclaimer des Postfachs) bräche eine Abwesenheitsvorlage mit
+    # `{{ oof.zeitraum }}` ab (`oof` gibt es nur im Abwesenheitsweg), der Text
+    # bliebe leer, und in der Vorschau stünde nur der Banner des Postfachs.
+    # Ein Banner erschiene doppelt.
     # Deshalb hier nach der Art: Abwesenheit wie im Betrieb über render_oof,
     # Banner und Disclaimer für sich allein.
     art = "" if explizit else signature_engine.vorlagen_art(template or "")
@@ -922,8 +912,8 @@ async def api_preview_data(
     disclaimer_html = disclaimer_txt = ""
     if disclaimer:
         disclaimer_html, disclaimer_txt = signature_engine.render(user_data, template_name=disclaimer)
-    # Textfassung wie im Mailweg: Banner und Disclaimer stehen auch im Textteil
-    # (handler, seit v1.9.142). Bis v1.12.102 zeigte die Seite nur die Signatur.
+    # Textfassung wie im Mailweg (handler): Banner und Disclaimer stehen auch
+    # im Textteil.
     txt_gesamt = sig_txt
     for zusatz_txt in (banner_txt, disclaimer_txt):
         if zusatz_txt.strip():

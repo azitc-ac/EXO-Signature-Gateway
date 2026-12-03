@@ -8,9 +8,6 @@ Adressen sind bewusst ohne Wache erreichbar, weil vor der Anmeldung noch keine
 Sitzung besteht (`/auth/local`, `/auth/callback`); `tests/test_wachen.py`
 führt sie namentlich, damit das eine Entscheidung bleibt und keine Lücke wird.
 
-Aus `app/webui/app.py` herausgelöst (21.08.2026). Reines Umsortieren — der
-Inhalt der Funktionen ist unverändert; die Routen-Momentaufnahme in
-`tests/test_routes.py` belegt, dass dieselbe Oberfläche herauskommt.
 """
 from __future__ import annotations
 
@@ -115,9 +112,9 @@ def _popup_seite(ok: bool, ueberschrift: str, text: str, nachricht: dict,
     """Abschlussfenster eines Anmelde-Popups: zeigt das Ergebnis, meldet es dem
     öffnenden Fenster und schließt sich bei Erfolg.
 
-    EIN Baustein für alle Abläufe. Bis v1.10.83 gab es vier Kopien; zwei
-    setzten den Fehlertext (oft eine Graph-Antwort) roh ins HTML und bauten die
-    Nachricht mit `repr` — ein Python-, kein JavaScript-Literal."""
+    EIN Baustein für alle Abläufe. Der Fehlertext (oft eine Graph-Antwort) darf
+    nicht roh ins HTML, und die Nachricht nicht per `repr` entstehen — das ist
+    ein Python-, kein JavaScript-Literal."""
     # Jedes „<“ als \u003c: kein Fehlertext kann den Skriptblock beenden.
     nachricht_js = _json.dumps(nachricht).replace("<", "\\u003c")
     farbe = "#16a34a" if ok else "#dc2626"
@@ -322,9 +319,9 @@ async def nachlauf(flow: str, session_obj: dict, access_token: str) -> dict:
     EIN Ort für beide Rückwege: den Rücksprung `/auth/callback` (Popup kehrt
     über die HTTPS-Adresse zurück) und das Einfügen der Adresse
     (`/api/setup/auth-paste`, wenn die Anmeldung auf localhost endet, weil die
-    HTTPS-Rücksprungadresse an der Bootstrap-App fehlt). Bis v1.10.26 kannte
-    das Einfügen nur die Ersteinrichtung: ein eingefügter Code aus „Fehlende
-    Berechtigungen erteilen“ hätte `run_post_auth_setup` ausgelöst.
+    HTTPS-Rücksprungadresse an der Bootstrap-App fehlt). Kennte das Einfügen
+    nur die Ersteinrichtung, löste ein eingefügter Code aus „Fehlende
+    Berechtigungen erteilen“ `run_post_auth_setup` aus.
 
     Liefert {ok, msg, app_id}; wirft bei unbekanntem Ablauf ValueError.
     """
@@ -673,8 +670,8 @@ async def auth_login_microsoft(request: Request, next: str = "/", login_hint: st
     nicht in die Quere kommen.
 
     `login_hint`: vorgeschlagenes Konto — aus dem Teams-Reiter das Teams-Konto,
-    damit im Standardbrowser nicht ein anderes angemeldetes Konto greift
-    (Klicktest 17.11.2026). Nur eine Adresse geht weiter (pkce.login_hint_gueltig)."""
+    damit im Standardbrowser nicht ein anderes angemeldetes Konto greift.
+    Nur eine Adresse geht weiter (pkce.login_hint_gueltig)."""
     redirect_uri = _build_redirect_uri(sso=True, path="/auth/id-callback")
     _state, auth_url = pkce_mod.create_implicit_session(redirect_uri,
                                                         next_url=_sicheres_ziel(next),

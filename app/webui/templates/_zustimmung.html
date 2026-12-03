@@ -1,11 +1,9 @@
 {#- Zustimmung zu Rechtstexten vor einer Aktion — EIN Baustein für alle Gates.
 
-    Anlass (2026-10-21): Hub-Anbindung (Gate A), Rechnungskauf (Gate B) und
-    Diagnosepaket (Gate C) hatten je einen eigenen Dialog mit eigenem Laden,
-    eigener Zustimmungs-Speicherung und eigener Meldung — dreimal dasselbe
-    Muster in zwei Bauweisen (der Kopien-Finder fand sie). Unterschiede lagen
-    nur darin, ob der Haken beim erneuten Öffnen zurückgesetzt wurde und wie
-    ein Fehler beim Statusabruf behandelt wurde.
+    Hub-Anbindung (Gate A), Rechnungskauf (Gate B) und Diagnosepaket (Gate C)
+    teilen Dialog, Laden, Zustimmungs-Speicherung und Meldung — statt je eigener
+    Kopie, die sich nur darin unterschiede, ob der Haken beim erneuten Öffnen
+    zurückgesetzt wird und wie ein Fehler beim Statusabruf behandelt wird.
 
     Aufruf (Vorlage):
       {% from "_zustimmung.html" import zustimmung_dialog %}

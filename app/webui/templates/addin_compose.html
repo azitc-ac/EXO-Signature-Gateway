@@ -133,10 +133,10 @@
     //   1. _sigTextProbe / _prevSigTextProbe: first substantial ASCII text node from the
     //      sig HTML.  Walk backward from probe position to outermost unclosed <div>/<table>
     //      for exact region boundaries.  Tries current and previous template's probe to
-    //      handle template switches (Minimal→Full: old probe "#gernperDu" isn't in Minimal;
-    //      Full→Minimal: new probe "Alexander Zarenko" IS in Full → works directly).
+    //      handle template switches (Minimal→Full: old probe "#beispiel" isn't in Minimal;
+    //      Full→Minimal: new probe "Max Mustermann" IS in Full → works directly).
     //   Kein Rückgriff auf einen früher gesetzten Text: Er kennt nicht, was danach
-    //   getippt wurde, und hat genau das gelöscht (Classic, 16.10.2026).
+    //   getippt wurde, und würde genau das löschen (Classic).
     var _sigTextProbe  = '';   // probe from current sig
     var _prevSigTextProbe = ''; // probe from previous sig (template switch support)
     // Laufende Nummer JEDES Abrufs. Wer schnell zwischen Vorlagen wechselt,
@@ -366,7 +366,7 @@
     // 1. id="exo-sig-s" on the wrapper div: survives Outlook Classic compose
     //    getAsync (class/comments/<a name> all stripped; id is kept as-is in
     //    compose mode, x_-prefixed only in read/quote context).
-    //    Classic writes it WITHOUT quotes (<div id=exo-sig-s>, measured 2026-10-16)
+    //    Classic writes it WITHOUT quotes (<div id=exo-sig-s>)
     //    — quotes are optional, and a blank must precede id= (not data-id=).
     // 2. Comment markers: survive in OWA.
     // 3. class="exo-gateway-sig": survives in OWA.
@@ -651,7 +651,7 @@
       // promptBeforeOpen bleibt beim Standard (true): Office im Web zeigt dann einen
       // eigenen „Zulassen“-Hinweis, dessen Klick die Benutzeraktion für das Popup
       // liefert. Mit false blockt der Popup-Blocker des Browsers das Fenster, und
-      // der Klick im Add-in-iframe zählt für den Host nicht (OWA, Edge, 11.10.2026).
+      // der Klick im Add-in-iframe zählt für den Host nicht (OWA, Edge).
       Office.context.ui.displayDialogAsync(url, { height: 60, width: 30 }, function(res) {
         if (res.status !== Office.AsyncResultStatus.Succeeded) {
           showStatus(dialogFehlerText(res), 'err');

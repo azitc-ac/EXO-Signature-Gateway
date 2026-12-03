@@ -289,8 +289,8 @@
 <script src="/static/addin_anmeldung.js?v={{ version }}"></script>
 <script src="/static/vorlagen_name.js?v={{ version }}"></script>
 {# Vorschauen im abgeschotteten Rahmen (sandbox ohne Skripte): Vorlagen lassen
-   sich seit v1.12.123 aus Paketen importieren — ein <img onerror=…> darin lief
-   per innerHTML hier im Ursprung der Oberfläche (Review 20.11.2026). #}
+   sich aus Paketen importieren — ein <img onerror=…> darin liefe per innerHTML
+   hier im Ursprung der Oberfläche. #}
 <script src="/static/sig_preview.js?v={{ version }}"></script>
 <script>
 // Hinweiszeile in einer Vorschau-Box („keine Signatur“) — als Text, nie HTML.
@@ -490,8 +490,7 @@ function keineSig(text) {
     if (istFest('min')) el('min-speichern').hidden = true;
     // Weder wählbar noch festgeschrieben, aber eine Antwort-Signatur wirkt
     // (Standard/Gruppe): Reiter als reine Ansicht — ohne Auswahl und Knopf,
-    // mit Hinweis. Bis v1.12.107 blieb der Reiter dann ganz verborgen, und
-    // niemand sah, welche Antwort-Signatur gilt.
+    // mit Hinweis — verborgen sähe niemand, welche Antwort-Signatur gilt.
     var minNurAnsicht = !w.min && !istFest('min') && !!ctx.min_template;
     if (minNurAnsicht) {
       el('min-block').hidden = true;
@@ -547,8 +546,7 @@ function keineSig(text) {
 
     // Nicht freigeschaltet: nur der Speichern-Knopf entfällt. Die Felder bleiben
     // bedienbar, damit sich alles in der Vorschau durchspielen lässt — so
-    // verspricht es der Hinweis oben. Bis v1.9.133 wurden hier auch alle Felder
-    // gesperrt; „durchspielen" ging dann nicht. Das Speichern verweigert der
+    // verspricht es der Hinweis oben. Das Speichern verweigert der
     // Server ohnehin selbst (/api/self/save → 403).
     if (!ctx.freigeschaltet) {
       el('speichern').hidden = true;
@@ -599,8 +597,8 @@ function keineSig(text) {
   }
   // Festgeschrieben? (ctx.fest, /api/self/context) — nur für die Anzeige.
   // Welche Vorlage WIRKT, entscheidet der Server (/api/self/preview, dieselbe
-  // Entscheidung wie der Mailweg). Bis v1.12.102 rechnete die Seite das hier
-  // nach und lag daneben, wenn ein Slot weder wählbar noch fest war.
+  // Entscheidung wie der Mailweg). Ein Nachrechnen hier läge daneben, wenn
+  // ein Slot weder wählbar noch fest ist.
   function istFest(slot) {
     return !!ctx.fest && Object.prototype.hasOwnProperty.call(ctx.fest, slot);
   }
@@ -680,7 +678,6 @@ function keineSig(text) {
         var d = await r.json();
         // Abwesenheitsnotiz wie in Exchange: Signatur, Banner und Disclaimer
         // nur, wenn das Gateway sie anhängt (abwesenheit._oof_anhang).
-        // Bis v1.9.161 hing die Vorschau immer alles an.
         var oofHtml = (d.oof_html || '')
           + (ctx.oof_mit_signatur ? (d.sig_html || '') : '')
           + (ctx.oof_mit_banner ? (d.banner_html || '') : '')
@@ -709,7 +706,7 @@ function keineSig(text) {
   }
 
   // Was nach dem Speichern gilt — die Meldung muss den gespeicherten Zustand
-  // nennen. Bis v1.9.140 hieß es auch beim Ausschalten „Abwesenheit … gesetzt".
+  // nennen, beim Ausschalten also nicht „Abwesenheit … gesetzt".
   function gespeichertText(status) {
     if (ctx.abwesenheit_aktiv === false) return '✓ Gespeichert. Deine Signatur ist gesetzt.';
     var t = { disabled: 'Deine Abwesenheit ist aus.',
@@ -718,9 +715,9 @@ function keineSig(text) {
     return '✓ Gespeichert. ' + t;
   }
 
-  // EIN Versandweg für alle drei Knöpfe — mit Zeitlimit: Ohne es blieb der
+  // EIN Versandweg für alle drei Knöpfe — mit Zeitlimit: Ohne es bliebe der
   // Knopf bei einer hängenden Verbindung für immer auf „Speichert…" stehen,
-  // ohne jeden Hinweis (Testlauf 11.10.2026). Liefert die Antwortdaten oder null.
+  // ohne jeden Hinweis. Liefert die Antwortdaten oder null.
   async function senden(body, btn, hinweis) {
     btn.disabled = true; var alt = btn.textContent; btn.textContent = 'Speichert…';
     el(hinweis).hidden = true;

@@ -291,11 +291,11 @@ function _updGetTargetVersion() {
   return el ? el.value : '';
 }
 // Der Kanal ist eine Einstellung des Gateways (UPDATE_CHANNEL), nicht des
-// Browsers: bis v1.10.106 lag er in localStorage, je Browser verschieden.
-// Reiner Schalter ohne Begleitfeld → speichert sofort (Speichern-Regel 4).
+// Browsers (nicht localStorage, sonst je Browser verschieden).
+// Reiner Schalter ohne Begleitfeld → speichert sofort.
 async function _updSaveChannel() {
   const ok = await savePartial({UPDATE_CHANNEL: _updGetChannel()}, 'upd-channel-result', 'backup:kanal');
-  // Bleibende Rückmeldung statt nur kurz „✓ gespeichert“ (Klicktest 03.12.2026).
+  // Bleibende Rückmeldung statt nur kurz „✓ gespeichert“.
   if (ok) showMsg('upd-channel-result', '✓ Kanal „' + document.querySelector('#upd-channel option:checked').textContent.trim()
                   + '“ eingestellt — „Auf Updates prüfen“ zeigt, was er anbietet.', true);
   document.getElementById('upd-check-result').innerHTML = '';
@@ -540,8 +540,8 @@ let _updModalText = '';
 // VERSION-Datei im Repository; wurde dort schon gepullt, aber nicht gebaut,
 // lautete die Anzeige sonst "1.7.54 → 1.7.54". AUSNAHME: Wurde die Seite erst
 // NACH dem Update geladen (F5), liefert sie schon die neue Fassung; dann gilt
-// version_before aus der Statusdatei. Bis v1.13.6 stand dort „Neu gebaut —
-// Version unverändert“, obwohl das Update 1.12.155 → 1.13.6 gelaufen war.
+// version_before aus der Statusdatei — sonst hiesse es „Neu gebaut — Version
+// unverändert“, obwohl ein Update gelaufen ist.
 function _updVorher(seite, d) {
   const nachher = (d && d.version_after) || '';
   if (seite && seite !== '0' && seite !== nachher) return seite;
@@ -708,11 +708,9 @@ async function toggleChangelog() {
 async function importConfig(input) {
   const file = input.files[0];
   if (!file) return;
-  // ⚠️ Rückfrage vor dem Überschreiben. Bis 19.08.2026 genügte die Auswahl der
-  // Datei: Der Import lief sofort und ersetzte die gesamte Konfiguration —
-  // ohne Weg zurück, denn die vorherigen Werte sind danach fort. Die
-  // Wiederherstellung einer Sicherung direkt daneben fragt seit jeher nach;
-  // ausgerechnet der folgenreichere Vorgang tat es nicht.
+  // ⚠️ Rückfrage vor dem Überschreiben: Der Import ersetzt die gesamte
+  // Konfiguration — ohne Weg zurück, denn die vorherigen Werte sind danach
+  // fort. Die Auswahl der Datei allein darf ihn nicht auslösen.
   if (!confirm('Konfiguration aus „' + file.name + '" einspielen?\n\n' +
                'Die vorhandenen Einstellungen werden überschrieben. ' +
                'Das lässt sich nur über eine vorher angelegte Sicherung rückgängig machen.')) {

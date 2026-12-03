@@ -19,7 +19,8 @@
 // Das Feld steht in einer <span class="pa-huelle"> (Bezug für die Liste, die
 // genau so breit ist wie das Feld). `gruppe` ergibt Zwischenüberschriften; die
 // Einträge kommen in der Reihenfolge, in der eintraege() sie liefert.
-// Farben setzt das Skript keine (Dark-Mode-Regel 2): Zustände über .pa-aktiv,
+// Farben setzt das Skript keine (JS-gesetzte Farben erreicht der Dunkelmodus
+// nicht): Zustände über .pa-aktiv,
 // aria-disabled und hidden.
 
 /* global esc, escAttr */  // common.js — jede nutzende Seite erbt es über base.html

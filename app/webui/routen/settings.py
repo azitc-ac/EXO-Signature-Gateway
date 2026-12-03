@@ -14,18 +14,15 @@ Die Seiten geben den Einstellungsstand an eine Vorlage. `public_view()`
 maskiert dabei die als geheim deklarierten Schluessel (`SECRET_KEYS`);
 `get_all()` gaebe sie im Klartext ins HTML. Geheimnisfelder bekommen im
 Formular ausserdem `placeholder` statt `value` — kaeme die Maskierung
-zurueck, wuerde sie das echte Kennwort ueberschreiben. Beides steht als
-verbindliche Regel in `CLAUDE.md`.
+zurueck, wuerde sie das echte Kennwort ueberschreiben.
 
 ZUM SPEICHERN
 -------------
 `POST /settings` (`settings_save`) ist der EINE allgemeine Schreibweg — für
 das Formular wie für einzelne Felder (`savePartial()` in common.js). Er
 verlangt die Verwaltungsrolle; `tests/test_wachen.py` führt ihn namentlich
-unter den besonders folgenreichen Adressen. Bis 2026-10-21 gab es daneben
-`POST /api/settings/partial` mit derselben Prüfung; zwei Sofort-Schalter
-riefen ihn an savePartial vorbei auf. Nach deren Umstellung hatte er keinen
-Aufrufer mehr und ist entfallen.
+unter den besonders folgenreichen Adressen. Einen zweiten Schreibweg gibt es
+nicht.
 """
 from __future__ import annotations
 

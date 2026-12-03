@@ -293,7 +293,7 @@ textarea:focus-visible, h2[tabindex]:focus-visible { outline: 2px solid var(--ak
 
 @media (max-width: 800px) {
   /* Schmal steht die Adresse schon in der Postfach-Auswahl — der Text daneben
-     wiederholte sie (Klicktest 393 px). */
+     wiederholte sie. */
   #kopf-rechts #ich { display: none; }
   /* 16 px in Eingabefeldern: Darunter zoomt Safari (iOS) beim Fokussieren
      heran — „Neue Mail“ setzt den Fokus sofort ins Feld „An“, danach lag die
@@ -552,7 +552,7 @@ postJSON = async (url, body) => sitzungPruefen(url, await _postJSON(url, body));
 // den Browser — die Microsoft-Anmeldung lässt sich im Reiter nicht einbetten.
 // Antwortet TeamsJS nicht, bleibt es beim gewöhnlichen Link (target=_blank).
 // Das Teams-Konto geht als Anmeldehinweis mit: Im Standardbrowser ist oft ein
-// anderes Konto angemeldet (Klicktest 17.11.2026), Microsoft schlägt sonst das vor.
+// anderes Konto angemeldet, Microsoft schlägt sonst das vor.
 if (IM_TEAMS && window.microsoftTeams) {
   microsoftTeams.app.initialize().then(async () => {
     nb.teamsOk = true;
@@ -792,9 +792,8 @@ function bytesB64u(b) {
 }
 // Passkeys nur, wenn der Browser sie kann UND der Rahmen sie erlaubt. Ein
 // eingebettetes Fenster ohne allow="publickey-credentials-get|create" lässt
-// navigator.credentials ohne Dialog und ohne Fehler hängen — beobachtet im
-// Teams-Desktop-Reiter (Klicktest 17.11.2026; Ursache dort vermutet, nicht
-// gemessen). `art`: 'get' (Anmelden) oder 'create' (Einrichten).
+// navigator.credentials ohne Dialog und ohne Fehler hängen, etwa im
+// Teams-Desktop-Reiter. `art`: 'get' (Anmelden) oder 'create' (Einrichten).
 function pkMoeglich(art) {
   if (!(window.PublicKeyCredential && navigator.credentials)) return false;
   const regel = document.permissionsPolicy || document.featurePolicy;
@@ -830,7 +829,7 @@ async function passkeyAnmelden() {
     if (!o.ok) return o;
     let c;
     // Abbrechbar: Wer stattdessen einen Code eingibt, soll nicht auf das Ende
-    // eines übersehenen Passkey-Dialogs warten (Klicktest: knapp 3 Minuten).
+    // eines übersehenen Passkey-Dialogs warten (mehrere Minuten).
     nb.pkAbbruch = new AbortController();
     // Kommt kein Passkey-Fenster, sagt das sonst niemand: nach 8 s ein Hinweis
     // (der Dialog darf weiterlaufen — vielleicht ist er nur verdeckt).
@@ -868,7 +867,7 @@ async function einrichtenStart() {
     ? 'Die Kopie deiner Post kannst du schon jetzt lesen — angemeldet wird mit Windows-Kennwort und Faktor.'
     : 'Ist alles eingerichtet, probier die Notfall-Anmeldung einmal aus.';
   // Als Blöcke, nicht als Tabelle: Die Karte ist schmal (~380 px), eine
-  // Tabelle schnitt „Entfernen“ selbst am Desktop ab (Klicktest). Der Name
+  // Tabelle schnitte „Entfernen“ selbst am Desktop ab. Der Name
   // des Gateways steht nur, wenn er von dieser Seite abweicht.
   const kurz = iso => new Date(iso).toLocaleString('de-DE', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
   document.getElementById('ein-passkeys').innerHTML = d.passkeys.length
@@ -946,7 +945,7 @@ async function faktorBeginnen() {
   document.getElementById('ein-qr-bild').innerHTML = d.qr_svg;
   document.getElementById('ein-geheimnis').textContent = d.geheimnis.replace(/(.{4})/g, '$1 ').trim();
   // Stand samt Knopf ausblenden: ein zweiter Klick erzeugte still einen neuen
-  // Schlüssel, und der schon gescannte passte nicht mehr (Klicktest).
+  // Schlüssel, und der schon gescannte passte nicht mehr.
   document.getElementById('ein-stand').hidden = true;
   document.getElementById('ein-qr').hidden = false;
   document.getElementById('ein-code').focus();
@@ -1653,7 +1652,7 @@ async function absenden(ev) {
   const dateien = [...document.getElementById('vf-dateien').files];
   const meldung = document.getElementById('vf-meldung');
   // Das Abwarten eines laufenden Sicherns gehört in den Knopf: gesperrt, „Sende…“
-  // (Klicktest: sonst sah man Sekunden lang nichts und klickte womöglich nochmal).
+  // (sonst sähe man Sekunden lang nichts und klickte womöglich nochmal).
   const d = await knopfAktion('vf-senden', 'Sende…', async () => {
     await entwurfFertig();                    // erst danach steht die Kennung des Entwurfs fest
     return postJSON('/notfall/api/senden', {
@@ -1679,9 +1678,9 @@ function entwurfMerken() {
   nb.entwurf.takt = setTimeout(entwurfSichern, 1500);
 }
 
-// Ein laufendes Sichern merken: Senden und Verwerfen warten es ab. Sonst kannte
+// Ein laufendes Sichern merken: Senden und Verwerfen warten es ab. Sonst kennte
 // das Senden die Kennung eines gerade erst angelegten Entwurfs noch nicht, und
-// das Sichern legte ihn danach trotzdem an (Klicktest: Entwurf blieb stehen).
+// das Sichern legte ihn danach trotzdem an (der Entwurf bliebe stehen).
 function entwurfSichern() {
   nb.entwurf.laeuft = entwurfSichernJetzt().finally(() => { nb.entwurf.laeuft = null; });
   return nb.entwurf.laeuft;

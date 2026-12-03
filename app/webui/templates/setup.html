@@ -194,8 +194,8 @@
     </div>
 
     {% if e.cert_exists %}
-    {# Eine Quelle mit dem Zeitplaner: tls_erneuerung.stand() (Klicktest 03.12.2026:
-       hier stand „automatisch“, obwohl DNS-01 von Hand eingerichtet war). #}
+    {# Eine Quelle mit dem Zeitplaner: tls_erneuerung.stand() — sonst stünde hier
+       „automatisch“, obwohl DNS-01 von Hand eingerichtet ist. #}
     {% set ern = e.tls_erneuerung %}
     {% if ern and ern.automatisch and not ern.fehler %}
     <div id="tls-erneuerung" data-erneuerung="automatisch" style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;padding:10px 12px;font-size:13px;color:#065f46;margin:14px 0 8px">
@@ -528,7 +528,7 @@
     </div>
 
     <!-- ── Notbetrieb „Exchange-Schatten“ ────────────────────────────────────
-         Funktionsschalter am selben Knopf (Speichern-Regel 1). Aus → kein
+         Funktionsschalter am selben Knopf (ein Feld, ein Knopf). Aus → kein
          Abgleich (notbetrieb.funktion_aktiv); ein vorhandener Schatten wird
          unten zum Löschen angeboten, damit nichts unsichtbar liegen bleibt. -->
     <div style="border-top:1px solid #e2e8f0;padding-top:12px;margin-bottom:12px">
@@ -1516,8 +1516,8 @@ async function dns01Speichern() {
     DNS01_PROVIDER: p,
     DNS01_WARTEN_S: parseInt(feldWert('DNS01_WARTEN_S'), 10) || 300,
   }, _dns01Werte(p)), 'dns01-save-result');
-  // Geheimnisfelder VOR wacheFertig leeren: Danach sah die Wache das Leeren als
-  // neue Änderung, und „noch nicht gespeichert“ blieb stehen (Klicktest 03.12.2026).
+  // Geheimnisfelder VOR wacheFertig leeren: Danach sähe die Wache das Leeren als
+  // neue Änderung, und „noch nicht gespeichert“ bliebe stehen.
   if (ok) _dns01Felder(p).forEach(f => {
     const el = document.getElementById(f.id);
     if (f.geheim && el.value) { el.value = ''; el.placeholder = 'gespeichert — leer lassen = unverändert'; }
@@ -1870,8 +1870,8 @@ function updateModeSelection() {
   // Relay: in JEDEM Modus wählbar. Die Geräteerkennung nach Adresse (Port 25)
   // wirkt nur im Modus smtp — das Gateway lehnt sie sonst ab (smtp_relay.pruefe).
   // Die Einlieferung mit Login auf 587 (Sende-Identitäten) läuft dagegen in
-  // jedem Modus und liegt auf derselben Seite. Bis v1.10.66 war der Haken hier
-  // ausserhalb von smtp gesperrt; damit fehlte in Azure der Menüpunkt und mit
+  // jedem Modus und liegt auf derselben Seite. Der Haken ist deshalb auch
+  // ausserhalb von smtp bedienbar — sonst fehlte in Azure der Menüpunkt und mit
   // ihm der einzige Weg für Geräte.
   const relayCb = document.getElementById('relay-enabled-wizard');
   if (relayCb) {
@@ -1887,7 +1887,7 @@ async function saveModeSelection() {
   hideAlert(result);
 
   // Der Relay-Schalter hängt am selben Knopf — er gehört zur Modusfrage und
-  // darf nicht getrennt davon speicherbar sein (Speichern-Regel 1). Welche
+  // darf nicht getrennt davon speicherbar sein (ein Feld, ein Knopf). Welche
   // Geräte einliefern dürfen, steht dagegen in der Geräteliste unter /relay.
   const relayCb = document.getElementById('relay-enabled-wizard');
   const relayAn = !!(relayCb && relayCb.checked);
@@ -1898,7 +1898,7 @@ async function saveModeSelection() {
   const smimeCb = document.getElementById('smime-enabled-wizard');
   const smimeAn = !!(smimeCb && smimeCb.checked && mode !== 'graph');
 
-  // Abwesenheiten: Funktionsschalter am selben Knopf (Speichern-Regel 1).
+  // Abwesenheiten: Funktionsschalter am selben Knopf (ein Feld, ein Knopf).
   const abwCb = document.getElementById('abwesenheit-wizard');
   const abwAn = !!(abwCb && abwCb.checked);
   const nbCb = document.getElementById('notbetrieb-wizard');
@@ -2497,9 +2497,8 @@ async function saveKeyvault() {
         <span id="addin-enabled-result" style="font-size:12px;margin-left:8px"></span>
       </label>
     </div>
-    {# Bis v1.10.35 stand hier „Zeigt die Gateway-Signatur beim Verfassen direkt
-       in Outlook“ — das las sich wie das automatische Einfügen, gemeint war der
-       Knopf. Das Verfassen-Add-in bot die Seite gar nicht an. #}
+    {# Knopf und Verfassen-Add-in klar getrennt benennen — „Zeigt die
+       Gateway-Signatur beim Verfassen“ läse sich wie das automatische Einfügen. #}
     <p class="hint" style="margin:0 0 4px">Zwei Add-ins, beide einmalig im M365 Admin Center bereitzustellen:
       der <strong>Knopf</strong> (Signatur und Abwesenheit per Klick) und das <strong>Verfassen-Add-in</strong>,
       das die Signatur bei neuen Mails selbst einfügt</p>
@@ -2799,11 +2798,10 @@ async function saveKeyvault() {
       {% set sso_uri = e.sso_redirect_uri %}
       {% set new_uri_registered = sso_uri in (s.BOOTSTRAP_REDIRECT_URIS or []) %}
       {% if new_uri_registered %}
-      {# „registriert" ist nicht „funktioniert". Hier stand bis 24.08.2026
-         „SSO-Login funktioniert" — geschlossen aus einem Vergleich gegen die
-         EIGENE Kopie der Registrierung, die beim letzten Schreiben entstand.
-         Wer in Azure etwas ändert, bekam davon nichts mit. Die Prüfung daneben
-         fragt live nach und nennt einzeln, was sie weiss. #}
+      {# „registriert" ist nicht „funktioniert": Der Vergleich hier läuft gegen
+         die EIGENE Kopie der Registrierung, die beim letzten Schreiben entstand —
+         eine Änderung in Azure sieht er nicht. Die Prüfung daneben fragt live
+         nach und nennt einzeln, was sie weiss. #}
       <p style="font-size:12px;color:#16a34a;margin-bottom:6px">
         ✓ <code>{{ sso_uri }}</code> steht in der zuletzt gelesenen Registrierung.
       </p>
@@ -2901,7 +2899,7 @@ async function ssoPruefen() {
   liste.style.display = '';
 }
 
-// Reiner Schalter → speichert sofort (Speicher-Linie, Regel 4); scheitert das
+// Reiner Schalter → speichert sofort; scheitert das
 // Speichern, gehen Haken und Sichtbarkeit zurück.
 async function addinEnabledUmschalten(cb) {
   document.getElementById('addin-setup').style.display = cb.checked ? '' : 'none';

@@ -86,12 +86,12 @@ function dismissWelcome() {
 {% endmacro %}
 
 {# Eine Kennzahl-Zeile aus ihrem stats-Schlüssel. `action` = Aktion oder Gruppe
-   (mail_audit.AKTIONSGRUPPEN, „@verarbeitet“) — Zahl und Klickliste meinen
+   (mail_audit.AKTIONSGRUPPEN, „@verarbeitet“) — Zahl und Liste meinen
    dieselben Mails (tests/test_uebersicht_zahlen.py). `art`: "" | "warn" | "fehler". #}
 {#- `immer`: Zeile auch im eingeklappten Zustand (Standard) — Verarbeitet,
     Fehler samt „davon“, und die Schutzzeilen „Antworten in Ketten / davon
-    Stapel verhindert“ (CLAUDE.md Regel 8: wo die Null die Meldung ist, muss
-    die Zeile immer erscheinen). Alles andere hinter „Alle Zeilen“. -#}
+    Stapel verhindert“ (wo die Null die Meldung ist, muss die Zeile immer
+    erscheinen). Alles andere hinter „Alle Zeilen“. -#}
 {% macro kz(label, k, action, art="", immer=false) %}
 {{ stat_row(label, stats_daily[k], stats_3d[k], stats_monthly_m2[k], stats_monthly_m1[k],
             stats_monthly[k], stats_prev_yearly[k], stats_yearly[k], action, art, immer) }}
@@ -112,7 +112,7 @@ function dismissWelcome() {
 {% endmacro %}
 
 <style>
-/* Pool-Zeile: Hover per CSS statt onmouseover/style.background (Dark-Mode-Regel 2) */
+/* Pool-Zeile: Hover per CSS statt onmouseover/style.background (JS-Farben erreicht der Dunkelmodus nicht) */
 .pool-zeile:hover { background: #fafaf9; }
 [data-theme="dark"] .pool-zeile:hover { background: #262b3a; }
 @media (max-width: 520px) { .col-m2, .col-m1 { display:none; } }
@@ -148,7 +148,7 @@ function dismissWelcome() {
 [data-theme="dark"] .donut-teil[data-teil="portal"] { stroke:#fbbf24; } [data-theme="dark"] .donut-punkt[data-teil="portal"] { background:#fbbf24; }
 [data-theme="dark"] .donut-teil[data-teil="signatur"] { stroke:#4ade80; } [data-theme="dark"] .donut-punkt[data-teil="signatur"] { background:#4ade80; }
 [data-theme="dark"] .donut-teil[data-teil="zustellfehler"] { stroke:#f87171; } [data-theme="dark"] .donut-punkt[data-teil="zustellfehler"] { background:#f87171; }
-/* Vorjahr ohne Daten: Spalte weg (Übersicht-Prüfung 20.11.2026, „2025“ überall 0). */
+/* Vorjahr ohne Daten: Spalte weg (sonst überall 0). */
 .ohne-vorjahr .col-py { display:none; }
 </style>
 
@@ -227,9 +227,8 @@ function dismissWelcome() {
           bereits signiert ist. BEIDE Zeilen: Die zweite allein waere nicht zu
           deuten — eine Null kann "nichts erkannt, obwohl es zu erkennen gab"
           heissen (Fehler) oder "niemand hat auf eine eigene Kette geantwortet"
-          (normal). Erst im Verhaeltnis wird daraus eine Aussage.
-          Anlass: Genau diese Erkennung lief vom 29.07. bis 10.08.2026 zwoelf
-          Tage wirkungslos mit, ohne dass es irgendwo sichtbar wurde. -#}
+          (normal). Erst im Verhaeltnis wird daraus eine Aussage — und eine
+          wirkungslos mitlaufende Erkennung wird sichtbar. -#}
       {{ kz("Antworten in Ketten", "antworten", "", immer=true) }}
       {{ kz("davon Stapel verhindert", "stapel_verhindert", "", immer=true) }}
       {#- Korrekturen von Add-in-Signaturen: Schutzzeilen, sobald das Add-in an ist.
@@ -342,8 +341,8 @@ function kzAlleZeilen() {
   </table></div>
   {% if signing_certs %}
   {% set _abg = signing_certs | selectattr("expired") | list %}
-  {# Eine Schwelle für Band oben und Liste hier: CERT_WARN_DAYS (bis v1.12.148
-     galt hier fest „unter 30 Tagen“ aus smime_store, oben die Einstellung). #}
+  {# Eine Schwelle für Band oben und Liste hier: CERT_WARN_DAYS, kein fester
+     Wert aus smime_store. #}
   {% set _bald = signing_certs | rejectattr("expired") | selectattr("days_left", "le", warn_days) | list %}
   {% set _naechst = signing_certs | rejectattr("expired") | sort(attribute="days_left") | first %}
   {# Zusammengefasst statt einer Zeile je Postfach: Bei hunderten Nutzern war die
@@ -583,7 +582,6 @@ function closePoolModal() {
 var _sysToday = '{{ today }}';
 
 // Speichergrösse lesbar: ab 1 GB in GB mit einer Nachkommastelle (de-DE).
-// Vorher „15151.6 MB“ (Übersicht-Prüfung 20.11.2026).
 function groesseMb(mb) {
   if (mb == null) return '—';
   const zahl = (x) => Number(x).toLocaleString('de-DE', {maximumFractionDigits: 1});
@@ -650,8 +648,8 @@ function openInFlightInfo(active, maintHeld, dfCount) {
       const diskClass = d.disk_pct >= d.disk_krit_pct ? 'sys-disk-crit' : d.disk_pct >= d.disk_warn_pct ? 'sys-disk-warn' : '';
       const heldCount = d.held_mail_count || 0;
       const dfCount   = d.delivery_failed_count || 0;   // Zustellfehler-Teilmenge
-      // Je Grund — der Rest war bis v1.12.148 pauschal „Wartungsmodus“, enthielt
-      // aber auch den Graph-Rücklauf.
+      // Je Grund — nicht pauschal „Wartungsmodus“, der Rest enthält auch den
+      // Graph-Rücklauf.
       const maintHeld = d.maintenance_count != null ? d.maintenance_count : Math.max(0, heldCount - dfCount);
       const rueckHeld = d.ruecklauf_count || 0;
       const sonstHeld = Math.max(0, heldCount - dfCount - maintHeld - rueckHeld);
@@ -821,7 +819,7 @@ function _fmtPeriod(date) {
 
 function openAuditModal(date, action, hour, titel) {
   const stunde = (hour != null && hour !== 'null' && hour !== '') ? String(Number(hour)) : '';
-  // Die Stunde FILTERT (bis v1.12.148 stand sie nur im Titel — der Peak-Klick zeigte den ganzen Tag).
+  // Die Stunde FILTERT (nicht nur im Titel — sonst zeigte der Peak-Klick den ganzen Tag).
   _auditParams = {date: date || '', date_from: '', date_to: '', action: action || '', stunde, offset: 0, limit: 100};
   document.getElementById('auditModal').style.display = 'block';
   document.body.style.overflow = 'hidden';
