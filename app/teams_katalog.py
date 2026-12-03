@@ -1,11 +1,11 @@
 """Teams-Apps im Katalog des Tenants: Fassung lesen, merken, als Aufgabe melden.
 
-ANLASS (2026-11-17)
--------------------
-Lag im Teams-Katalog eine ältere Fassung als das Paket des Gateways, sah das
-nur, wer die Einrichtung bzw. die Notbetrieb-Seite öffnete — eine Aufgabe im
-Sammelpunkt gab es nicht (anders als beim Verfassen-Add-in, `addin-fassung`).
-Auf exohv stand die Notfall-App so unbemerkt auf einer älteren Fassung.
+WOFÜR
+-----
+Liegt im Teams-Katalog eine ältere Fassung als das Paket des Gateways, soll
+das nicht nur sehen, wer die Einrichtung bzw. die Notbetrieb-Seite öffnet,
+sondern als Aufgabe im Sammelpunkt erscheinen (wie beim Verfassen-Add-in,
+`addin-fassung`) — sonst bleibt eine App unbemerkt auf einer älteren Fassung.
 
 EINE Stelle für beide Apps (Self-Service „signatur“, Notfall-Mail „notfall“):
 `stand()` liest live (Seitenaufbau, täglicher Takt im Scheduler) und MERKT das
@@ -29,8 +29,8 @@ NAME = {"signatur": "Teams-App „Signatur & Abwesenheit“", "notfall": "Teams-
 STAND = {"signatur": "_TEAMS_APP_STAND", "notfall": "_TEAMS_NOTFALL_STAND"}   # Paketfassung (addin._manifest_version)
 LINK = {"signatur": "/setup#teams-app-schalter", "notfall": "/notbetrieb#nb-teams-app"}
 # Seitenaufbau wartet nicht auf Graph: Eine Katalog-Abfrage dauert rund 1 s
-# (gemessen 17.11.2026, exohv) — die Notbetrieb-Seite brauchte deshalb 1,1 s
-# statt 0,02 s. Jünger als FRISCH_S gilt das Gemerkte, älter wird im
+# — die Notbetrieb-Seite bräuchte deshalb gut 1 s statt einiger Millisekunden.
+# Jünger als FRISCH_S gilt das Gemerkte, älter wird im
 # Hintergrund neu gelesen (der nächste Aufruf zeigt es).
 FRISCH_S = 600
 _gelesen: dict[str, float] = {}            # app → monotonic des letzten Lesens

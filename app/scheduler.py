@@ -224,9 +224,9 @@ def _check_tls_cert() -> None:
 
 def _check_smtp_cert() -> None:
     """Separates SMTP-Listener-Zert (smtp_cert): der Listener serviert es bevorzugt,
-    es wird aber nur per Upload gesetzt und hat KEINEN Auto-Renew. Scheduler und
-    Health prüften bisher nur das gemeinsame Zert — ein separates lief STILL ab
-    (Schutzfunktion, deren Ausfall unsichtbar ist, CLAUDE.md-Regel 8). Hier daher
+    es wird aber nur per Upload gesetzt und hat KEINEN Auto-Renew. Prüften
+    Scheduler und Health nur das gemeinsame Zert, liefe ein separates STILL ab.
+    Hier daher
     NUR Ablauf-Alarm, kein certbot (das separate Zert verwaltet certbot nicht)."""
     import smtp_cert
     if not smtp_cert.aktiv():
@@ -257,10 +257,10 @@ def _check_smtp_cert() -> None:
 def _get_gateway_url() -> str:
     """Aussenadresse für die Selbstbedienungs-Links in Erinnerungsmails.
 
-    Bis 23.08.2026 stand hier eine eigene Rangfolge (GATEWAY_EXTERNAL_URL →
-    LE_DOMAIN → localhost), die PUBLIC_HOSTNAME nicht kannte. Auf einem Gateway,
-    das nur diesen gesetzt hatte, gingen die Links als `https://localhost:8080`
-    an die Postfachinhaber. Siehe `aussenadresse` für die eine Rangfolge.
+    Keine eigene Rangfolge: Eine, die PUBLIC_HOSTNAME nicht kennt, schickte
+    auf einem Gateway, das nur diesen gesetzt hat, Links als
+    `https://localhost:8080` an die Postfachinhaber. Siehe `aussenadresse` für
+    die eine Rangfolge.
     """
     import aussenadresse
     return aussenadresse.basis()
@@ -293,10 +293,9 @@ def _erneuerung_starten(coro, timeout: float = 180):
 
     ⚠️ Nicht `asyncio.run(coro)`: `initiate_acme_order` legt die Postfachabfrage
     per `create_task` an und kehrt zurück — `asyncio.run` bricht beim Beenden alle
-    offenen Aufgaben ab. Bis v1.12.112 lief die Abfrage deshalb NIE: Bei CASTLE
-    war das alte Zertifikat zu diesem Zeitpunkt schon widerrufen, ein neues kam
-    nicht, und keine Meldung (die 20-Minuten-Frist lief in der abgebrochenen
-    Aufgabe). Deshalb in der Schleife der Weboberfläche — derselbe Ort wie
+    offenen Aufgaben ab — die Abfrage liefe NIE: Bei CASTLE ist das alte
+    Zertifikat zu diesem Zeitpunkt schon widerrufen, ein neues käme nicht, und
+    keine Meldung (die 20-Minuten-Frist liefe in der abgebrochenen Aufgabe). Deshalb in der Schleife der Weboberfläche — derselbe Ort wie
     „Jetzt erneuern“ in der Oberfläche. Ausnahmen (EinwilligungFehlt …) kommen
     hier an. Ohne laufende Weboberfläche (Tests, Werkzeuge): eigene Schleife,
     die bis zum Ende der Folgeaufgaben wartet."""
@@ -314,9 +313,9 @@ _ACME_LAEUFT = ("waiting_challenge", "processing_challenge", "challenge_replied"
 def _bestellung_offen(email: str) -> str:
     """Läuft für dieses Postfach schon eine Bestellung? Grund als Text, sonst "".
 
-    Review 20.11.2026: Der tägliche Lauf bestellte an JEDER Schwelle neu, solange
-    das alte Zertifikat Standard war — bei Hub-Anbietern mit Bestätigungsmail
-    (kostenpflichtig) und bei einer laufenden CASTLE-Challenge entstand so eine
+    Ohne diese Prüfung bestellte der tägliche Lauf an JEDER Schwelle neu, solange
+    das alte Zertifikat Standard ist — bei Hub-Anbietern mit Bestätigungsmail
+    (kostenpflichtig) und bei einer laufenden CASTLE-Challenge entstünde so eine
     zweite Bestellung. Eine CASTLE-Challenge gilt höchstens einen Tag als
     laufend (Zeitgrenze 30 min); eine Hub-Bestellung, bis der Hub sie erfüllt
     oder ablehnt — sie steht sichtbar unter S/MIME."""
@@ -477,8 +476,7 @@ def _check_smime_lifecycle() -> None:
 
     # ── Admin alerts (eigene Signatur-Zertifikate) ─────────────────────────
     # Vor dem Ablauf täglich. NACH dem Ablauf nur noch alle ABGELAUFEN_TAKT
-    # Tage (Entscheidung 21.11.2026): Bis v1.12.145 kam die Mail jeden Tag ohne
-    # Ende — wie früher bei den Lizenzen. Gemerkt in den Einstellungen, nicht im
+    # Tage, nicht jeden Tag ohne Ende. Gemerkt in den Einstellungen, nicht im
     # Speicher: Ein täglich neu startendes Gateway mahnte sonst täglich weiter.
     gemeldet_alt = settings_store.get("_ZERT_ABGELAUFEN_GEMELDET") or {}
     gemeldet = {}
@@ -604,8 +602,8 @@ def _run_daily() -> None:
         log.warning("scheduler: Ketten nicht nachgetragen: %s", exc)
     _check_license_expiry()
 
-    # Die Prüfung des Signatur-Regelzustands lief bis v1.12.192 hier, also
-    # einmal täglich — seither eigener Takt (_regelzustand_pruefen).
+    # Die Prüfung des Signatur-Regelzustands hat einen eigenen Takt
+    # (_regelzustand_pruefen), nicht den Tageslauf.
 
     # Portal cleanup
     try:
@@ -738,10 +736,9 @@ def _poll_hub_orders() -> None:
                     log.info("scheduler: %d Storno(s) beim Hub nachgeholt", s)
             if hub_orders.list_pending():
                 # ⚠️ ERST bestätigen, DANN abfragen. Ohne Bestätigung bleibt eine
-                # Bestellung liegen, und das Abfragen fände nichts Neues. Bis
-                # zum 21.08.2026 geschah das nur aus einer geöffneten
-                # Browser-Seite heraus — bei einem Sammellauf oder beim
-                # automatischen Bestellen also gar nicht.
+                # Bestellung liegen, und das Abfragen fände nichts Neues. Nicht
+                # nur aus einer geöffneten Browser-Seite heraus — auch bei einem
+                # Sammellauf und beim automatischen Bestellen.
                 m = asyncio.run(hub_orders.bestaetigungen_nachholen())
                 if m:
                     log.info("scheduler: %d Zertifikatsbestellung(en) bestätigt", m)
@@ -790,9 +787,9 @@ def _regelzustand_pruefen() -> None:
     """Unabhängige, NUR LESENDE Prüfung des Signatur-Regelzustands — nur mit
     eingerichtetem Bypass-Wächter (sonst gibt es keinen Bypass zu erkennen, und
     andere Gateways sparen sich den EXO-Login). Fängt einen hängenden Bypass
-    auch dann, wenn der Wächter selbst tot ist. Bis v1.12.192 lief sie nur im
-    Tageslauf, und jedes Speichern der Postfachliste löschte ihr Ergebnis — bis
-    zu 24 h ohne diese Absicherung."""
+    auch dann, wenn der Wächter selbst tot ist. Eigener Takt statt Tageslauf:
+    Jedes Speichern der Postfachliste löscht ihr Ergebnis — sonst bis zu 24 h
+    ohne diese Absicherung."""
     global _last_regelzustand_run
     try:
         if settings_store.get("WATCHDOG_ENABLED") is True:
@@ -975,7 +972,7 @@ def _sync_notbetrieb() -> None:
                 notbetrieb.profile_sichern()
             notbetrieb.abgleich_alle()
             # Altbestand ohne Kopfdaten im Hintergrund nachtragen, nicht beim
-            # ersten Abruf im Webmail (Lasttest 15.11.: kalt 30–60× teurer).
+            # ersten Abruf im Webmail (kalt um ein Vielfaches teurer).
             import notbetrieb_lesen
             notbetrieb_lesen.kopf_auffuellen_offen()
     except Exception as exc:                                        # noqa: BLE001
@@ -1058,7 +1055,7 @@ def _plattenplatz() -> None:
 # Herzschlag des Scheduler-Fadens. ALLE Hintergrundaufgaben laufen in diesem
 # EINEN Faden — Nachstellen zurückgehaltener Post, Statusprüfung, Regelprüfung,
 # Zertifikatsprüfungen. Hängt er (etwa an einem PowerShell-Aufruf ohne
-# Zeitgrenze), fallen alle zugleich aus, und bis v1.12.197 zeigte das nichts an.
+# Zeitgrenze), fallen alle zugleich aus — der Herzschlag macht das sichtbar.
 # Gesetzt zu Beginn jedes Durchlaufs; deps._scheduler_steht macht daraus das Band.
 _takt_zuletzt: float | None = None
 STILLSTAND_MIN = 60     # ein Durchlauf mit Statusprüfung vieler Postfächer dauert Minuten

@@ -141,10 +141,9 @@ def erkennungs_merkmale(user: UserData, *adressen: str) -> list[str]:
 
 def _kontext(user: UserData, extra: dict | None) -> dict:
     """Die Variablen jeder Signaturvorlage — EINE Stelle für Versand und Prüfung.
-    Bis v1.12.1 baute `render_fehler` den Kontext selbst nach und ließ
-    `bearbeiter` weg; die Postfach-Prüfung meldete jede Vorlage mit
-    {{ bearbeiter.* }} als „'bearbeiter' is undefined“, obwohl sie beim Versand
-    renderte."""
+    Ein eigener Nachbau in `render_fehler` ohne `bearbeiter` ließe die
+    Postfach-Prüfung jede Vorlage mit {{ bearbeiter.* }} als „'bearbeiter' is
+    undefined“ melden, obwohl sie beim Versand rendert."""
     bearbeiter = (extra or {}).get("bearbeiter") or user
     return {
         "user": user,
@@ -193,7 +192,7 @@ def render_fehler(user: UserData, template_name: str | None = None,
     Mailfluss nicht anhalten, also gibt es bei einem Fehler "" zurück und
     nimmt bei einer fehlenden Vorlage still `signature.html`. Wer wissen will,
     OB eine Vorlage funktioniert, erfährt es dort deshalb nie — die
-    Postfach-Prüfung meldete bis v1.9.134 jede kaputte Vorlage als „ok".
+    Postfach-Prüfung meldete sonst jede kaputte Vorlage als „ok".
 
     Nur der HTML-Teil: Eine `.txt`-Fassung fehlt bei handgeschriebenen
     Vorlagen regelmässig, das ist kein Fehler.
@@ -219,8 +218,8 @@ def quelle_rendert_nicht(html: str, art: str = "signatur") -> str | None:
     """Wie `render_fehler`, aber für eine Vorlage, die noch NICHT abgelegt ist
     (Import eines Pakets): mit derselben Sandbox-Umgebung kompilieren und mit
     einem Beispielnutzer rendern. `parse()` allein prüft weder Filter noch
-    Includes — eine importierte Vorlage mit unbekanntem Filter galt als
-    importierbar, und `render()` lieferte danach still "" (Review 21.11.2026)."""
+    Includes — eine importierte Vorlage mit unbekanntem Filter gälte als
+    importierbar, und `render()` lieferte danach still ""."""
     import graph_client
     extra = None
     if art == "oof":
@@ -269,9 +268,9 @@ def render(user: UserData, template_name: str | None = None,
         html = ""
 
     # Textfassung: die eigene (.txt), wenn sie ausdrücklich angepasst ist —
-    # sonst automatisch aus dem HTML DIESER Vorlage. Bis v1.10.88 fiel eine
-    # Vorlage ohne .txt auf signature.txt zurück; ein Banner hängte so im
-    # Nur-Text-Teil die Standardsignatur ein zweites Mal an.
+    # sonst automatisch aus dem HTML DIESER Vorlage. Fiele eine Vorlage ohne
+    # .txt auf signature.txt zurück, hängte ein Banner im Nur-Text-Teil die
+    # Standardsignatur ein zweites Mal an.
     name = "default" if html_file == "signature.html" else html_file[:-5]
     if not os.path.exists(os.path.join(config.TEMPLATE_DIR, html_file)):
         name = "default"                          # wie beim HTML oben
@@ -510,7 +509,7 @@ def textfassung_eigen(name: str) -> bool:
         # IMMER zusammen. Von Hand bearbeitet ist die .txt nur, wenn sie danach
         # geändert wurde. Ein blosser Inhaltsvergleich hielte dagegen jede vom
         # Baukasten erzeugte Fassung fest, sobald sich dessen Ausgabe ändert
-        # (Raspi 09.11.: „Demo-Banner“ — neu mit Link-Adresse).
+        # (etwa ein Banner, das neu mit Link-Adresse ausgegeben wird).
         try:
             txt_neuer = (os.stat(pfad).st_mtime >
                          os.stat(os.path.join(config.TEMPLATE_DIR,
@@ -548,7 +547,7 @@ def textfassung_auto(name: str) -> str:
 
     Baukasten-Vorlagen: aus den Bausteinen (`template_builder.render_txt`) —
     derselbe Inhalt, aus dem ihr HTML entsteht, aber mit Wissen um Bezeichner
-    und Trenner; am Bestand (Raspi, 09.11.2026) deutlich lesbarer als der Weg
+    und Trenner; deutlich lesbarer als der Weg
     über das HTML. Sonst, und wenn das HTML danach von Hand geändert wurde:
     `html_zu_text` aus dem HTML."""
     datei = _datei(name)

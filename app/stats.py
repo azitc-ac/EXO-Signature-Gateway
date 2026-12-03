@@ -26,7 +26,7 @@ _daily_lock = RLock()
 KEYS = (
     "processed", "fallback", "errors", "held",
     "smime_signed", "smime_encrypted", "smime_decrypted", "certs_harvested",
-    # Eingehend signierte Post (von aussen) — bis v1.10.103 weder gezaehlt noch protokolliert.
+    # Eingehend signierte Post (von aussen).
     "smime_signiert_empfangen",
     "graph_api_calls", "kv_sign_calls",
     # Schlüssel-Prüfung des Gesundheits-Checks (halbstündliche Test-Signatur im
@@ -35,12 +35,12 @@ KEYS = (
     "kv_key_pruefung",
     # Belege eines Fremdsystems, deren Aufbau die Korrektur nicht mehr trifft.
     # Zaehlt, damit es im Tagesbericht auffaellt statt nur im Protokoll zu
-    # stehen: Der Lexware-Fix lief von Juli bis August 2026 wirkungslos mit,
-    # weil ein Vorlagenwechsel unbemerkt blieb.
+    # stehen: Ein unbemerkter Vorlagenwechsel liesse die Korrektur sonst
+    # wirkungslos mitlaufen.
     "lexware_unbekannt",
     # Bezugsgröße dazu: alle als Lexware erkannten Belege (X-Mailer lxo).
     "lexware_belege",
-    # Wächter für Erkennung an Merkmalen fremder Mail-Programme (26.11.2026),
+    # Wächter für Erkennung an Merkmalen fremder Mail-Programme,
     # je mit Bezugsgröße — mail_processor._waechter_nach_einfuegen:
     "antwort_einfuegungen", "antwort_ohne_zitatgrenze",
     "sig_eingefuegt", "doppelsignatur_verdacht",
@@ -62,11 +62,9 @@ KEYS = (
     # heissen (Fehler) oder "es gab nichts zu greifen" (normal). Erst das
     # Verhaeltnis trennt beides.
     #
-    # Anlass: Genau diese Erkennung lief vom 29.07. bis 10.08.2026 wirkungslos
-    # mit — zwoelf Tage, in denen Empfaenger die Signatur doppelt bekamen.
-    # Keiner der damals 500 Tests schlug an, weil alle gegen selbstgebautes
-    # MIME liefen; im Protokoll stand es, aber dorthin sieht im Normalbetrieb
-    # niemand.
+    # Eine wirkungslose Erkennung bleibt sonst unbemerkt: Tests gegen
+    # selbstgebautes MIME schlagen nicht an, und ins Protokoll sieht im
+    # Normalbetrieb niemand.
     "antworten",
     "stapel_verhindert",
     # Antworten, bei denen das Gateway die Signatur des Verfassen-Add-ins
@@ -95,8 +93,7 @@ KEYS = (
     "eingang_graph",
     "eingang_imap",
     # Eingehende Signatur nicht bestätigt: Hülle trotzdem entfernt, Betreff mit
-    # Warnvermerk (SMIME_TAG_UNBESTAETIGT). Bis v1.12.32 ging solche Post
-    # signiert weiter und Outlook warnte selbst.
+    # Warnvermerk (SMIME_TAG_UNBESTAETIGT).
     "smime_unbestaetigt",
     # Empfaengerzertifikate, die beim Verschluesseln abgelehnt wurden (abgelaufen,
     # noch nicht gueltig oder unlesbar). Die Nachricht geht dann ueber das Portal
@@ -149,11 +146,10 @@ KEYS = (
     # Ausgehend UNSIGNIERT, weil das Signaturzertifikat abgelaufen/noch nicht
     # gültig ist (smime_signer.nur_abgelaufen, seit v1.12.145). Tagesbericht + Übersicht.
     "smime_unsigniert_abgelaufen",
-    # Bis v1.12.145 gezählt, aber nicht in KEYS — _load verwarf sie beim Neustart,
-    # angezeigt wurden sie nirgends: Zustellfehler in die Warteschlange
-    # (reinject._fail_delivery), Graph-Rücklauf (graph_reinject), intern
-    # verschlüsselt normal zugestellt (handler). test_stats_keys verlangt jetzt,
-    # dass jeder increment()-Schlüssel hier steht.
+    # Zustellfehler in die Warteschlange (reinject._fail_delivery),
+    # Graph-Rücklauf (graph_reinject), intern verschlüsselt normal zugestellt
+    # (handler). Was nicht in KEYS steht, verwirft _load beim Neustart;
+    # test_stats_keys verlangt, dass jeder increment()-Schlüssel hier steht.
     "delivery_queued", "graph_ruecklauf", "enc_intern_normal",
     # Seit v1.12.148 getrennt gezählt (Übersicht „Fehler (Gateway)“ bzw. „ohne
     # Zertifikat abgewiesen“): Entschlüsselung gescheitert, Tenant-Weiterleitung
@@ -197,11 +193,11 @@ def _persist_total() -> None:
 def heute():
     """Heutiges Datum in der ANZEIGE-Zeitzone (LOG_TIMEZONE).
 
-    Bis v1.12.148 `datetime.now()` ohne Zone — der Container läuft in UTC, also
+    Nicht `datetime.now()` ohne Zone — der Container läuft in UTC, also
     zählte „Heute“ bis 01:00/02:00 Uhr Ortszeit noch den Vortag, während Peak,
-    Stundenansicht und App-Pool schon lokal rechneten. Tage davor bleiben, wie
-    sie gezählt wurden (UTC-Tage); der Unterschied betrifft je Tag nur die
-    Stunden um Mitternacht."""
+    Stundenansicht und App-Pool lokal rechnen. Ältere Tage (vor v1.12.149)
+    bleiben, wie sie gezählt wurden (UTC-Tage); der Unterschied betrifft je
+    Tag nur die Stunden um Mitternacht."""
     import settings_store
     return datetime.now(settings_store.anzeige_zone()).date()
 
@@ -235,17 +231,14 @@ def get() -> dict:
 def get_today() -> dict:
     """Die Zahlen des heutigen Kalendertages.
 
-    ⚠️ HIESS BIS v1.7.185 `get_daily()` UND RECHNETE `_stats - _snapshot`.
-    Das war etwas anderes, als der Name auf der Übersicht verspricht: Der
+    ⚠️ NICHT `_stats - _snapshot` rechnen. Das ist etwas anderes, als der
+    Name auf der Übersicht verspricht: Der
     Schnappschuss wird ausschliesslich von `take_daily_snapshot()` gesetzt, und
     das ruft nur der Tagesbericht — `scheduler.py` fuehrt ihn hinter
     `DAILY_REPORT_ENABLED and NOTIFICATION_MAILBOX`.
 
     Wer den Tagesbericht also nicht eingeschaltet oder keine Empfaengeradresse
-    hinterlegt hat, bekam unter „Heute" ALLES SEIT DER INSTALLATION. Auf dem
-    Entwicklungsgeraet standen am 13.08.2026 unter „Heute" 369 Fehler, die
-    saemtlich aus dem Juli stammten — waehrend „3 Tage" und der laufende Monat
-    korrekt 0 zeigten. Aufgefallen ist es erst, als jemand die Seite ansah.
+    hinterlegt hat, bekaeme unter „Heute" ALLES SEIT DER INSTALLATION.
 
     Die Tagesdatei ist die verlaessliche Quelle: `increment()` schreibt sie bei
     JEDEM Ereignis mit, unabhaengig von Berichten und Einstellungen.
@@ -308,10 +301,10 @@ def increment(key: str) -> None:
 def take_daily_snapshot() -> dict:
     """Snapshot current totals (for daily report). Returns daily delta.
 
-    Ganz unter der Sperre (bis v1.12.148 nicht): Zwischen Schnappschuss und
-    Schreiben konnte increment() laufen; `_save_snapshot` schrieb dann
-    `total = snapshot` und verlor diese Zählungen in stats.json — der nächste
-    Bericht rechnete gegen einen zu niedrigen Stand."""
+    Ganz unter der Sperre: Sonst kann zwischen Schnappschuss und Schreiben
+    increment() laufen; `_save_snapshot` schriebe dann `total = snapshot` und
+    verlöre diese Zählungen in stats.json — der nächste Bericht rechnete gegen
+    einen zu niedrigen Stand."""
     with _lock:
         daily = {k: max(0, _stats[k] - _snapshot.get(k, 0)) for k in KEYS}
         new_snap = dict(_stats)

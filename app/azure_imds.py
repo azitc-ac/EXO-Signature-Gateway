@@ -1,6 +1,6 @@
 """Azure Instance Metadata Service (IMDS) — best effort, nie blockierend.
 
-ANLASS
+ZWECK
 ---------------------------
 Mehrere Stellen wollen wissen, WO die VM läuft (Region, Ressourcengruppe) und
 unter welcher öffentlichen IP sie erreichbar ist:

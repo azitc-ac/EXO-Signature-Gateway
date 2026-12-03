@@ -160,8 +160,8 @@ def _installieren(cert_pem: bytes, domain_key, *, staging: bool) -> str:
     certbot eine ältere Linie zurückschreibt (le_certbot-Docstring).
 
     Staging ist eine PROBE: Das Zertifikat wird geholt und gelesen, aber weder
-    abgelegt noch `LE_METHODE` gesetzt. Bis v1.13.16 landete es am Listener-Pfad
-    — der nächste Neustart hätte ein Zertifikat ausgeliefert, dem kein Browser
+    abgelegt noch `LE_METHODE` gesetzt. Am Listener-Pfad abgelegt, hätte der
+    nächste Neustart ein Zertifikat ausgeliefert, dem kein Browser
     traut, und die Oberfläche unbedienbar gemacht. `staging` ist ohne Vorgabe,
     damit kein Aufrufer die Frage übergeht.
     Rückgabe: Ablauf (ISO) oder ""."""

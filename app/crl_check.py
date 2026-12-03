@@ -102,12 +102,10 @@ GESAMT_ABRUF = 15.0
 # Liste vorab holt, erspart sie dem Versandweg. Deshalb viel mehr Geduld.
 GESAMT_VORLAUF = 180.0
 
-# ⚠️ Die Grenze war zuerst mit 20 MB angesetzt, in der Annahme, Sperrlisten
-# seien „einige hundert Kilobyte". Das ist falsch: SwissSign liefert für seine
-# S/MIME-Zwischenstelle **24,3 MB** (gemessen am 16.08.2026 im Produktivbetrieb).
-# Zwei Empfängerzertifikate galten dadurch als nicht prüfbar, und an sie ging
-# das Portal statt Verschlüsselung — die Prüfung tat genau das, was sie soll,
-# nur war der Anlass hausgemacht.
+# ⚠️ Sperrlisten sind nicht „einige hundert Kilobyte": SwissSign liefert für
+# seine S/MIME-Zwischenstelle rund **24 MB**. Eine zu knappe Grenze machte
+# Empfängerzertifikate nicht prüfbar, und an sie ginge das Portal statt
+# Verschlüsselung.
 #
 # 64 MB lassen Luft für Wachstum: Eine Sperrliste wird nur länger, nie kürzer.
 MAX_GROESSE = 64 * 1024 * 1024
@@ -121,29 +119,28 @@ OHNE_NEXTUPDATE_GUELTIG = 24 * 3600
 #
 # WARUM ZWEI EBENEN
 # -----------------
-# Der Dateispeicher erspart den Netzabruf, nicht das Auswerten. Gemessen am
-# 16.08.2026 im laufenden Container, gegen drei echte Trustcenter:
+# Der Dateispeicher erspart den Netzabruf, nicht das Auswerten. Größenordnung
+# bei drei Trustcentern:
 #
 #     Sectigo   5,6 MB   Abruf 956 ms   aus der Datei  62 ms
 #     DigiCert  0,6 MB   Abruf 118 ms   aus der Datei   6 ms
 #     HARICA    9,3 MB   Abruf 1045 ms  aus der Datei 127 ms
 #
-# Die 127 ms fielen sonst bei JEDER verschlüsselten Nachricht an, nur um
+# Die ~130 ms fielen sonst bei JEDER verschlüsselten Nachricht an, nur um
 # dieselbe Datei erneut zu zerlegen. Mit dieser Ebene kostet der zweite Zugriff
 # nichts mehr.
 #
 # ⚠️ Begrenzt wird der PLATZ, nicht die Anzahl.
 #
-# Die erste Fassung zählte Einträge (sechs) — mit der Begründung, mehr als eine
-# Handvoll Trustcenter komme kaum vor. Was dabei fehlte, ist die Spanne der
-# Grössen: Gemessen am 16.08.2026 belegt SwissSigns Liste 24,3 MB als Datei und
-# rund ebenso viel im Arbeitsspeicher (498.280 Einträge), eine kleine dagegen
+# Eine Grenze nach Anzahl der Einträge übersähe die Spanne der Grössen:
+# SwissSigns Liste belegt rund 24 MB als Datei und rund ebenso viel im
+# Arbeitsspeicher (knapp 500.000 Einträge), eine kleine dagegen
 # unter einem Megabyte. Sechs grosse wären knapp 150 MB — auf einem
 # Kleinrechner viel, und der Fehler fiele erst im Betrieb auf.
 #
 # Das Budget zählt deshalb die Rohgrösse, die dem Speicherbedarf entspricht.
 # Reicht es nicht, fällt der älteste Eintrag heraus und wird beim nächsten Mal
-# aus der Datei gelesen — das kostet die gemessenen Millisekunden, mehr nicht.
+# aus der Datei gelesen — das kostet die obigen Millisekunden, mehr nicht.
 #
 # ⚠️ Die zuletzt gebrauchte Liste bleibt IMMER, auch wenn sie allein das Budget
 # sprengt. Sie gerade wieder zu verwerfen hiesse, sie bei jeder Nachricht neu
@@ -274,7 +271,7 @@ def _abrufen(url: str, gesamt: float | None = None) -> bytes | None:
 #
 # Sie sind winzig (ein bis zwei Kilobyte) und ändern sich über Jahre nicht —
 # aber ohne diese Ebene lädt sie JEDE Prüfung neu, auch wenn die Sperrliste
-# längst im Speicher liegt. Am laufenden Container gemessen: 1.688 ms für eine
+# längst im Speicher liegt — in der Größenordnung von 1,7 s für eine
 # Nachricht bei warmem Sperrlisten-Cache, allein für diesen einen Abruf. Im
 # Versandweg ist das nicht tragbar.
 #
@@ -327,10 +324,10 @@ def _zert_laden(rohdaten: bytes) -> x509.Certificate | None:
     """Ausstellerzertifikat aus DER, PEM — oder einem PKCS#7-Bündel.
 
     ⚠️ Die dritte Form ist kein Sonderfall: Sectigo liefert unter der im
-    Zertifikat genannten Adresse eine `.p7c`-Datei aus (gemessen 16.08.2026,
-    `SectigoPublicEmailProtectionRootR46.p7c`). Ohne diesen Zweig brach die
+    Zertifikat genannten Adresse eine `.p7c`-Datei aus (etwa
+    `SectigoPublicEmailProtectionRootR46.p7c`). Ohne diesen Zweig bräche die
     Kette dort ab, und ein Zertifikat einer der grössten Stellen für
-    E-Mail-Zertifikate wäre als unbekannt eingestuft worden.
+    E-Mail-Zertifikate würde als unbekannt eingestuft.
 
     Aus einem Bündel wird das erste Zertifikat genommen; die Bindung an das
     ausgestellte Zertifikat prüft ohnehin der Aufrufer.
@@ -402,9 +399,9 @@ def ausstellerzertifikat(cert: x509.Certificate) -> x509.Certificate | None:
 # gegen die sie erfolgreich geprüft wurde.
 #
 # ⚠️ Ohne das wird bei JEDER Nachricht die gesamte Liste neu gehasht — die
-# Signatur deckt schliesslich die ganze Datei. Am laufenden Container gemessen:
-# 1.275 ms je Nachricht bei einer 9,3-MB-Liste, obwohl Liste UND
-# Ausstellerzertifikat längst im Speicher lagen. Der Abruf war nie das Teure.
+# Signatur deckt schliesslich die ganze Datei — in der Größenordnung von
+# 1,3 s je Nachricht bei einer 9-MB-Liste, obwohl Liste UND
+# Ausstellerzertifikat längst im Speicher liegen. Der Abruf ist nicht das Teure.
 #
 # Der Fingerabdruck gehört in den Schlüssel: Käme unter derselben Adresse eine
 # andere CA, müsste neu geprüft werden. Beim Neuladen einer Liste fällt der

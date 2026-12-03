@@ -135,9 +135,9 @@ def zeitraum_utc(date: str, zone=None, stunde: int | None = None) -> tuple[str, 
     """UTC-Grenzen [start, ende) von Tag/Monat/Jahr (YYYY-MM-DD | YYYY-MM | YYYY)
     in der ANZEIGE-Zeitzone, wahlweise nur einer lokalen Stunde des Tags.
 
-    Bis v1.12.147 galten hier UTC-Grenzen, während Peak und Stundenansicht
-    lokal rechneten — der Klick auf „Mail-Peak 10 Uhr“ zeigte den ganzen
-    UTC-Tag. Die Tageszahlen (stats) zählen seit v1.12.148 ebenfalls lokal."""
+    Lokal wie Peak und Stundenansicht, damit ein Klick auf „Mail-Peak 10 Uhr“
+    genau diese lokale Stunde zeigt. Die Tageszahlen (stats) zählen ebenfalls
+    lokal."""
     if zone is None:
         import settings_store
         zone = settings_store.anzeige_zone()
@@ -433,10 +433,8 @@ LANGZEIT_ACTIONS = (
 )
 
 
-# Gruppen von Aktionen hinter je EINER Zahl der Übersicht (seit v1.12.148).
-# Zahl und Klickliste meinen damit dieselben Mails — bis dahin öffnete
-# „Verarbeitet“ ALLE Aktionen, „S/MIME signiert“ ließ signiert+verschlüsselte
-# aus, „Fehler“ zeigte Zeilen, die nicht gezählt waren. Die Zähler dazu stehen
+# Gruppen von Aktionen hinter je EINER Zahl der Übersicht: Zahl und Liste
+# meinen damit dieselben Mails. Die Zähler dazu stehen
 # in stats (siehe test_uebersicht_zahlen.py: je Gruppe Zähler ↔ Aktionen).
 AKTIONSGRUPPEN: dict[str, tuple[str, ...]] = {
     # bearbeitet oder geprüft: Signatur, S/MIME, Portal, eingehende Prüfung

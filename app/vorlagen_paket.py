@@ -1,7 +1,7 @@
 """Vorlagen importieren und exportieren — Paket aus `templates/<Name>.html|.txt|.meta.json`.
 
-ANLASS (2026-11-20)
--------------------
+ZWECK
+-----
 Die Webseite bietet ein Paket Beispielvorlagen zum Herunterladen. *Backup
 wiederherstellen* nimmt es nicht an (`backup_manager.validate_backup` verlangt
 `data/settings.json`), und eine settings.json einem Download beizulegen wäre
@@ -51,7 +51,7 @@ MAX_DATEIEN = 200
 MAX_DATEI = 2 * 1024 * 1024
 MAX_GESAMT = 20 * 1024 * 1024
 # fullmatch statt match mit „$“: „$“ passt auch vor einem abschließenden „\n“
-# — „abc\n.html“ landete so als Datei im Vorlagenordner (Review 20.11.2026).
+# — „abc\n.html“ landete sonst als Datei im Vorlagenordner.
 _NAME = re.compile(r"[A-Za-z0-9_-]+")
 USERMAIL_PRAEFIX = "usermail_"        # Nachrichten an Postfachinhaber: eigener Weg, nie importieren
 STANDARD_DATEI = "signature"          # Dateiname der Standardvorlage
@@ -111,7 +111,7 @@ def _dateien_lesen(eingaben: list[tuple[str, bytes]]) -> tuple[dict[str, dict[st
             continue
         if basis.lower().startswith(USERMAIL_PRAEFIX):
             # Ohne Meta gälte sie als Signatur und überschriebe die angepasste
-            # Nachricht an Postfachinhaber (Review 20.11.2026).
+            # Nachricht an Postfachinhaber.
             uebersprungen.append({"datei": pfad, "grund": "Nachricht an Postfachinhaber — nicht importierbar"})
             continue
         gruppen.setdefault(basis, {})[endung] = inhalt
@@ -119,8 +119,8 @@ def _dateien_lesen(eingaben: list[tuple[str, bytes]]) -> tuple[dict[str, dict[st
 
 
 class _Zaehler:
-    """Grenzen über ALLE hochgeladenen Dateien und ZIPs zusammen — bis v1.12.131
-    galten sie je ZIP; 200 ZIPs ergaben gut 4 GB im Speicher (Review 20.11.2026)."""
+    """Grenzen über ALLE hochgeladenen Dateien und ZIPs zusammen — Grenzen je
+    ZIP ließen mit 200 ZIPs gut 4 GB im Speicher zu."""
     def __init__(self):
         self.dateien = 0
         self.bytes = 0
@@ -150,7 +150,7 @@ def _aus_zip(daten: bytes, zaehler: "_Zaehler") -> list[tuple[str, bytes]]:
             # Tatsächlich gelesene Bytes zählen — die Grösse im ZIP-Verzeichnis
             # kann gelogen sein.
             # Kaputte, verschlüsselte oder unbekannt komprimierte Einträge sind
-            # ein Fehler des Pakets (400), kein Absturz der Route (bis v1.12.145: 500).
+            # ein Fehler des Pakets (400), kein Absturz der Route (500).
             try:
                 with zf.open(e) as f:
                     inhalt = f.read(MAX_DATEI + 1)
@@ -188,7 +188,7 @@ def _pruefen(basis: str, teile: dict[str, bytes]) -> dict:
          # „Standard“ o. ä. als Dateiname: kollidiert mit dem Anzeigenamen der
          # Standardvorlage — nur umbenannt importierbar.
          # Eine Datei „default.*“ hiesse in der Oberfläche wie die Standardvorlage
-         # (signature.*) — zwei Einträge „default“ im selben Paket (Review 20.11.).
+         # (signature.*) — zwei Einträge „default“ im selben Paket.
          "reserviert": (name != "default" and signature_engine.name_reserviert(name))
                        or basis.lower() == "default"}
     if e["reserviert"]:
@@ -262,8 +262,8 @@ def freier_name(name: str, belegt: set[str] | None = None) -> str:
 def _schreiben(datei: str, teile: dict[str, bytes], ueberschreiben: bool) -> None:
     verz = _verz()
     if ueberschreiben:
-        # ALLE vorhandenen Dateien sichern — bis v1.12.131 nur die .html; die
-        # Baukasten-Daten der alten Fassung waren danach weg (Review 20.11.).
+        # ALLE vorhandenen Dateien sichern, nicht nur die .html — sonst sind
+        # die Baukasten-Daten der alten Fassung danach weg.
         for endung in ENDUNGEN:
             alt = verz / f"{datei}{endung}"
             if alt.exists():

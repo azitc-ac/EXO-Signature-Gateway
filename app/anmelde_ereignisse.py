@@ -2,8 +2,8 @@
 
 Erfasst abgewiesene bzw. gedrosselte Anmelde-/Verbindungsversuche über alle
 Wege, damit ein Angriff nicht nur im Logbuch, sondern auch in Tagesbericht und
-Oberfläche sichtbar wird (CLAUDE.md, Verifikationspflicht 8 — eine Schutzfunktion,
-deren Wirken nirgends sichtbar ist, fällt unbemerkt aus):
+Oberfläche sichtbar wird (eine Schutzfunktion, deren Wirken nirgends
+sichtbar ist, fällt unbemerkt aus):
 
   - ``web``    Web-UI-Login (Formular ``/auth/local`` + HTTP-Basic-Notzugang)
   - ``587``    Submission-Port (Sende-Identitäten)

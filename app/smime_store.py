@@ -148,10 +148,10 @@ def zeitlich_gueltig(cert_path, jetzt: datetime | None = None) -> tuple[bool, st
     ------------------------------------------------
     Empfängerzertifikate kommen zum Teil automatisch in den Bestand:
     `smime_harvest` zieht sie aus eingehenden signierten Mails. Was einmal
-    eingesammelt war, blieb bis v1.7.187 ungeprüft in Gebrauch — die
-    Ablaufdaten wurden zwar berechnet (`_cert_info`), aber nur für die Anzeige
-    und die Warnung im Tagesbericht. Der Verschlüsselungspfad sah nie hin und
-    verschlüsselte an abgelaufene Zertifikate.
+    eingesammelt ist, darf nicht ungeprüft in Gebrauch bleiben — die
+    Ablaufdaten aus `_cert_info` dienen nicht nur der Anzeige und der Warnung
+    im Tagesbericht; auch der Verschlüsselungspfad muss sie prüfen, sonst
+    verschlüsselte er an abgelaufene Zertifikate.
 
     ⚠️ FAIL CLOSED: Ein Zertifikat, das sich nicht lesen lässt, gilt als
     ungültig. Verschlüsseln heisst, dem Inhaber des zugehörigen Schlüssels zu
@@ -265,10 +265,10 @@ def _migrate_legacy(email: str) -> None:
         log.warning("Legacy S/MIME cert migration failed for %s: %s", email, exc)
 
 
-# ── Widerruf (seit v1.12.124) ─────────────────────────────────────────────────
+# ── Widerruf ──────────────────────────────────────────────────────────────────
 # Ein widerrufenes Zertifikat bleibt mit Schlüssel liegen — damit lassen sich an
 # es verschlüsselte Mails weiter öffnen. Signiert wird damit NICHT mehr
-# (Entscheidung 20.11.2026): Signierwege fragen `nur_unwiderrufen=True`.
+# Signierwege fragen `nur_unwiderrufen=True`.
 # Entschlüsseln fragt bewusst ohne — dort zählt der Schlüssel, nicht die
 # Gültigkeit.
 WIDERRUF_DATEI = "widerrufen.json"
@@ -637,9 +637,9 @@ def get_signing_paths(email: str, allow_backup: bool = False,
     If allow_backup=True, also considers key.pem.bak when no key.pem is present.
     `nur_unwiderrufen=True` (Signieren, Widerruf vor Neuausstellung): widerrufene
     Slots überspringen. Entschlüsseln ruft OHNE — der Schlüssel bleibt nutzbar.
-    `nur_gueltig=True` (Signieren, seit v1.12.145): nur zeitlich gültige
+    `nur_gueltig=True` (Signieren): nur zeitlich gültige
     Zertifikate. Mit einem abgelaufenen signiert, sähe jeder Empfänger eine
-    ungültige Signatur; die Mail geht dann unsigniert (Entscheidung 21.11.2026)."""
+    ungültige Signatur; die Mail geht dann unsigniert."""
     email_low = email.lower().strip()
     user_dir = SMIME_DIR / email_low
     certs_dir = user_dir / "certs"
@@ -656,8 +656,8 @@ def get_signing_paths(email: str, allow_backup: bool = False,
                 return c, slot_dir / "key.pem.bak"
         # Standard widerrufen → nur auf ein NEUERES, noch gültiges Zertifikat
         # ausweichen. Ältere Slots sind bei CASTLE vor jeder Neuausstellung
-        # widerrufen worden (seit Juli), tragen aber erst seit v1.12.125 einen
-        # Vermerk — „nicht vermerkt“ heißt bei ihnen nicht „gültig“ (Review 20.11.).
+        # widerrufen worden, tragen aber erst seit v1.12.125 einen
+        # Vermerk — „nicht vermerkt“ heißt bei ihnen nicht „gültig“.
         mindest_ablauf = None
         if nur_unwiderrufen and default and _widerrufen(certs_dir / default):
             mindest_ablauf = _ablauf_von(certs_dir / default / "cert.pem")
@@ -919,10 +919,10 @@ def verschluesselungs_cert_path(email: str) -> Path | None:
 
     Für eigene Postfächer, deren Signaturschlüssel dieses Gateway hält, gibt es
     hier KEIN Zertifikat, auch wenn eines im Empfängerbestand liegt (eingesammelt,
-    freigegeben, importiert). Grund (Release-Gate 21.11.2026): Die Eingangsregel
+    freigegeben, importiert). Grund: Die Eingangsregel
     entschlüsselt nur Post von AUSSEN (FromScope NotInOrganization), und den
     Schlüssel hat der Nutzer auf keinem Gerät — eine intern verschlüsselte Mail
-    war für ihn nirgends lesbar. Nur hier gebraucht: handler (frühe Prüfung) und
+    wäre für ihn nirgends lesbar. Nur hier gebraucht: handler (frühe Prüfung) und
     smime_encrypt; Anzeige und Pflege nutzen get_recipient_cert_path."""
     if hat_eigenes_zertifikat(email):
         return None

@@ -14,8 +14,8 @@ def _decrypt_local(message_bytes: bytes, recipient: str) -> bytes | None:
     """Decrypt using a local key file (key.pem or key.pem.bak).
 
     Alle Slots des Postfachs, der Standard zuerst (smime_store.entschluessel_paare):
-    Bis v1.12.126 nur der Standard-Slot — nach einer Erneuerung blieb Post an
-    das alte Zertifikat verschlüsselt."""
+    Nur mit dem Standard-Slot bliebe nach einer Erneuerung Post an das alte
+    Zertifikat verschlüsselt."""
     paare = smime_store.entschluessel_paare(recipient)
     if not paare:
         return None
@@ -37,8 +37,8 @@ def _decrypt_mit(message_bytes: bytes, recipient: str, cert_path, key_path) -> t
     cmd = [
         # cms statt smime: `openssl smime` liest nur PKCS#7 und bricht an jeder
         # Hülle mit EC-Empfänger ab (KeyAgreeRecipientInfo) — auch wenn der
-        # eigene Empfänger darin RSA ist. `cms` liest beides (gemessen:
-        # bisherige Formate byte-identisch).
+        # eigene Empfänger darin RSA ist. `cms` liest beides (PKCS#7-Hüllen
+        # byte-identisch).
         "openssl", "cms", "-decrypt",
         "-recip", str(cert_path),
         "-inkey", str(key_path),

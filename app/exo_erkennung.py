@@ -1,18 +1,17 @@
 """Exchange Online an Port 25 erkennen: an der Absenderadresse, am Client-Zertifikat oder an beidem.
 
-ANLASS (11.11.2026)
--------------------
-Ein lokal betriebenes Kunden-Gateway stand hinter einer Firewall, die bei der
+WOZU
+----
+Steht ein lokal betriebenes Gateway hinter einer Firewall, die bei der
 Weiterleitung von Port 25 die Absenderadresse auf ihre eigene umschreibt
-(Source-NAT). Die Quell-IP-Prüfung (`smtp_acl`) sah Exchange Online dann als
-internes Gerät und wies jede Mail ab.
+(Source-NAT), sieht die Quell-IP-Prüfung (`smtp_acl`) Exchange Online als
+internes Gerät und weist jede Mail ab.
 
-Am selben Tag belegt: Exchange Online legt beim Einliefern ein Client-Zertifikat
-vor — `CN=mail.protection.outlook.com`, Aussteller DigiCert SHA2 Secure Server
+Exchange Online legt beim Einliefern ein Client-Zertifikat vor — `CN=mail.protection.outlook.com`, Aussteller DigiCert SHA2 Secure Server
 CA, dasselbe (Serial/SHA-1), das ein Exchange vor Ort im Hybrid-Empfang
 anfordert und prüft (`TlsDomainCapabilities mail.protection.outlook.com:
-AcceptCloudServicesMail`). Am Raspi-Gateway erfolgreich geprüft, sobald die
-Wurzel „DigiCert Global Root CA“ bekannt war (smtp_clientzert_wurzeln.pem).
+AcceptCloudServicesMail`). Prüfbar, sobald die Wurzel „DigiCert Global Root
+CA“ bekannt ist (smtp_clientzert_wurzeln.pem).
 
 STUFEN (`EXO_ERKENNUNG`)
 ------------------------

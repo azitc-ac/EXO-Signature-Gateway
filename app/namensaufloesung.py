@@ -1,11 +1,11 @@
 """Eigene Hosts-Einträge: Namen im Gateway auf feste Adressen auflösen.
 
-ANLASS (2026-11-17)
--------------------
-Ein On-Prem-Ziel war als `mail.firma.at` eingetragen. Der Name löste auf
-exohv nur öffentlich auf; die Probe lief über die öffentliche Adresse und
-die Firewall zurück ins eigene Netz. Fällt im Ernstfall der Internet-
-anschluss aus, trägt dieser Weg nicht. Eine IP-Adresse als Ziel hätte die
+WOZU
+----
+Ein On-Prem-Ziel ist etwa als `mail.firma.at` eingetragen, und der Name löst
+im Gateway nur öffentlich auf; die Probe läuft dann über die öffentliche
+Adresse und die Firewall zurück ins eigene Netz. Fällt im Ernstfall der
+Internetanschluss aus, trägt dieser Weg nicht. Eine IP-Adresse als Ziel hätte die
 Zertifikatsprüfung gekostet (der Name muss zum Zertifikat passen). Lokal
 gesplittetes DNS ist nicht überall zu haben — dafür diese Tabelle.
 

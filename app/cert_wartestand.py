@@ -16,8 +16,7 @@ was hier auffallen soll.
 
 WARUM NICHT EINFACH ÜBERNEHMEN
 ------------------------------
-Das war das Verhalten bis v1.7.199 — und es hiess: Wer eine signierte Nachricht
-schicken kann, bestimmt, mit welchem Schlüssel künftig an diese Adresse
+Das hiesse: Wer eine signierte Nachricht schicken kann, bestimmt, mit welchem Schlüssel künftig an diese Adresse
 verschlüsselt wird. Der Absender einer Mail ist keine geprüfte Angabe.
 
 ZUM SPEICHER

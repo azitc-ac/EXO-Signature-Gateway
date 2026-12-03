@@ -722,8 +722,8 @@ def _mail_von(v: Verzeichnis, dn: str) -> str:
 
 def zugriff_bestaetigt(adresse: str) -> None:
     """Erster erfolgreicher EWS-Zugriff auf ein frisches Mitglied: Die
-    Wartezeit ist vorbei. Gemessen im Lab ~50 s statt der pauschalen 2 h —
-    „wartet“ verdeckte so lange auch echte Fehler. Aufgerufen von
+    Wartezeit ist vorbei. Das geht oft in rund einer Minute statt der
+    pauschalen 2 h — „wartet“ verdeckte so lange auch echte Fehler. Aufgerufen von
     ews_onprem._aufruf nach NoError; billig, wenn nichts wartet."""
     a = (adresse or "").strip().lower()
     if not a or a not in (stand().get("wartet") or {}):
@@ -1012,8 +1012,8 @@ def plan(p: Parameter) -> list[Schritt]:
     alte = sorted({a for z in (p.alt.get("zuweisungen") or [])
                    if z.get("art") == "liste" for a in z.get("adressen") or []})
     # Schon übernommen (einrichten hat die Adressen eingetragen)? Dann nicht
-    # erneut anbieten — sonst stand der Schritt in „Befehle anzeigen“, obwohl
-    # die alte Zuweisung längst entfernt war (Lab 19.11.).
+    # erneut anbieten — sonst stünde der Schritt in „Befehle anzeigen“, obwohl
+    # die alte Zuweisung längst entfernt ist.
     if alte and not p.alt.get("uebernommen"):
         schritte.append(Schritt(
             "uebernahme", "ad", f"{kommentar(len(alte))} Adressen aus der bisherigen festen Liste in die Gruppe",
@@ -1381,7 +1381,7 @@ def _pruefpunkte(wer: str, konto: str, kw: str, neu: bool) -> list[dict]:
             # hinzufügen, mit SEINER Delegation — belegt sie zugleich). Sonst
             # scheiterte „Prüfen“ nach den Exchange-Befehlen an „es fehlen N“,
             # obwohl EWS schon ging, solange der Schalter „automatisch pflegen“
-            # aus war (Lab: 9 von 11 fehlten).
+            # aus war.
             if ok and neu:
                 erg_neu = abgleichen(f"Kontowechsel, Prüfung durch {wer}", aendern=True,
                                      verzeichnis=v, nur_hinzu=True)

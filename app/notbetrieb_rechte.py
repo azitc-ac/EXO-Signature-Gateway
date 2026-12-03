@@ -381,8 +381,8 @@ def zugriff(anmeldung: str) -> list[dict]:
         for z in conn.execute("SELECT postfach, recht FROM rechte WHERE nutzer=?", (eigen,)):
             fremd.setdefault(z["postfach"], set()).add(z["recht"])
         # Nur die Typen der eigenen Postfächer: Das läuft bei JEDER Anfrage
-        # des Webmails (darf_lesen) — alle Konten zu lesen kostete im Lasttest
-        # vom 16.11.2026 rund ein Achtel der Rechenzeit.
+        # des Webmails (darf_lesen) — alle Konten zu lesen kostete unter Last
+        # rund ein Achtel der Rechenzeit.
         pfe = [eigen, *fremd]
         typen = {z["primary_adr"]: z["typ"] for z in conn.execute(
             f"SELECT primary_adr, typ FROM konten WHERE primary_adr IN ({','.join('?' * len(pfe))})", pfe)}

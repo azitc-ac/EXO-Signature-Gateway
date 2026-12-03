@@ -1,9 +1,9 @@
 """S/MIME-Schlüssel erzeugen — die EINE Stelle für Typ und Größe.
 
-Bis 03.12.2026 stand der Schlüsseltyp an zwei Stellen fest: RSA-2048 in
-`ca_backends/csr.py` (Hub-Anbieter, DigiCert direkt) und EC P-256 in
-`acme_state.generate_cert_key_and_csr` (CASTLE). Jetzt entscheidet
-`SMIME_SCHLUESSELTYP`; Vorgabe RSA-3072 (stärkerer Schlüssel als 2048).
+`ca_backends/csr.py` (Hub-Anbieter, DigiCert direkt) und
+`acme_state.generate_cert_key_and_csr` (CASTLE) erzeugen hierüber. Es
+entscheidet `SMIME_SCHLUESSELTYP`; Vorgabe RSA-3072 (stärkerer Schlüssel als
+2048).
 
 `TYPEN` ist zugleich die Liste für die Oberfläche. EC-Typen sind dort erst
 wählbar, wenn je Zertifizierungsstelle belegt ist, dass sie EC annimmt UND die
@@ -30,15 +30,14 @@ TYPEN: dict[str, dict] = {
 }
 
 # Was die Oberfläche anbietet und `typ()` akzeptiert. EC fehlt bewusst, bis die
-# Quellenprüfung je CA und der Rundlauf Signieren/Verschlüsseln grün sind
-# (Auftrag 03.12.2026). Grund für die Anzeige: SPERRGRUND.
+# Quellenprüfung je CA und der Rundlauf Signieren/Verschlüsseln grün sind.
+# Grund für die Anzeige: SPERRGRUND.
 FREIGEGEBEN = ("rsa3072", "rsa2048")
-# Stand 03.12.2026: Microsoft Root Program Requirements (GitHub, §3.1.20; früher
+# Stand Dezember 2026: Microsoft Root Program Requirements (GitHub, §3.1.20; früher
 # learn.microsoft.com §3.B) erlaubt ECC P-256/384/521 laut Tabelle für alle
 # Zwecke außer Code Signing, rät im Hinweis darunter aber allgemein davon ab
 # („recommends that ECC/ECDSA certificates shouldn't be issued to subscribers“).
-# S/MIME nennt die Stelle nicht; wie Outlook EC-S/MIME behandelt, ist UNBELEGT
-# (Live-Test offen). Dazu Certum: EC nur zum Signieren; SwissSign: nur RSA.
+# S/MIME nennt die Stelle nicht; wie Outlook EC-S/MIME behandelt, ist UNBELEGT. Dazu Certum: EC nur zum Signieren; SwissSign: nur RSA.
 # Alle angebundenen CAs (Certum, SwissSign, Sectigo, DigiCert, SSL.com) nennen
 # RSA 3072 als zulässig; CASTLE belegt nur RSA 2048 und (im Betrieb) EC P-256.
 _EC_GRUND = ("nicht freigegeben — Verhalten von Outlook mit EC noch nicht geprüft, "

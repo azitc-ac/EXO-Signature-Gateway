@@ -1,7 +1,7 @@
 """Auto-Antwort-Ausnahme an den Gateway-Routing-Regeln: prüfen und ergänzen.
 
-ANLASS (2026-11-16)
--------------------
+WOFÜR
+-----
 Die Routing-Regel (`FromMemberOf` → Gateway) zieht den gesamten Ausgang eines
 Postfachs ins Gateway — auch die Abwesenheitsnotiz, die Exchange selbst
 erzeugt. Die hat nach RFC 3834 einen leeren Umschlag-Absender (`MAIL FROM:<>`).
@@ -11,11 +11,11 @@ Domäne des Tenants, lehnt Exchange das Relay an externe Empfänger ab
 (`550 5.7.64 TenantAttribution`, sonst `451 4.4.4`). Die Notiz bleibt in der
 Warteschlange, und auch „Freigeben“ scheitert.
 
-Seit v1.9.88 (01.10.2026) nehmen die Regeln Auto-Antworten aus
+Seit v1.9.88 nehmen die Regeln Auto-Antworten aus
 (`ExceptIfHeaderContainsMessageHeader 'Auto-Submitted'` + Wort `auto`, deckt
 auto-replied/auto-generated/auto-notified ab, lässt `no` frei); Exchange
-versendet sie dann selbst. Das kam aber nur an NEU angelegte Regeln — ältere
-Installationen hatten es nie, und keine Prüfung im Produkt sah es.
+versendet sie dann selbst. Das Anlegen setzt die Ausnahme nur an NEUE Regeln —
+Regeln älterer Installationen fehlt sie, deshalb prüft und ergänzt dieses Modul.
 
 DIE EINE SOLL-FUNKTION
 ----------------------
@@ -69,8 +69,8 @@ def _liste(wert) -> list[str]:
 
 def ist_soll(regel: dict) -> bool:
     """Header `Auto-Submitted` mit dem Wort `auto` UND Kalenderelemente
-    ausgenommen. Die Kalender-Ausnahme steht seit v1.4.331 im Anlegen, wurde aber
-    bis v1.12.43 im Produkt nie geprüft (nur tools/tenant_soll_check.py)."""
+    ausgenommen. Die Kalender-Ausnahme setzt das Anlegen seit v1.4.331; ältere
+    Regeln können sie nicht haben."""
     return (str(regel.get("header") or "").strip().lower() == HEADER.lower()
             and WORT in _liste(regel.get("words"))
             and KALENDER.lower() in _liste(regel.get("message_types")))

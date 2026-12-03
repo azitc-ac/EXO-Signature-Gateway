@@ -24,11 +24,11 @@ log = logging.getLogger(__name__)
 
 # Maskierung — zweistufig (seit v1.11.47):
 #
-# 1. settings_store.public_view() — die EINE Geheimnisliste (SECRET_KEYS). Bis
-#    v1.11.46 stand hier nur ein eigenes Suchmuster; damit gingen HUB_API_KEY,
-#    LICENSE_KEY, DIGICERT_API_KEY, RELAY_TARGET_PW, DIREKT_SMARTHOST_PW und
-#    APP_POOL (Liste mit client_secret — Listen wurden nicht durchsucht) im
-#    Klartext ins Paket, obwohl die AVV maskierte Geheimnisse zusagt.
+# 1. settings_store.public_view() — die EINE Geheimnisliste (SECRET_KEYS). Ein
+#    eigenes Suchmuster allein ließe Schlüssel wie HUB_API_KEY, LICENSE_KEY,
+#    DIGICERT_API_KEY, RELAY_TARGET_PW, DIREKT_SMARTHOST_PW und APP_POOL (Liste
+#    mit client_secret) im Klartext ins Paket, obwohl die AVV maskierte
+#    Geheimnisse zusagt.
 # 2. Zusätzlich dieses Muster auf JEDER Ebene, auch in Listen — für Schlüssel,
 #    die (noch) nicht in SECRET_KEYS stehen, etwa veraltete Einträge.
 _SENSITIVE = re.compile(
@@ -205,9 +205,9 @@ def build_bundle(runtime_log_lines: list[str]) -> tuple[bytes, str]:
         for name, content in _acme_files().items():
             zf.writestr(f"acme/{name}", content)
 
-        # Audit-Events: wirklich nur die letzten AUDIT_TAGE Tage. Bis v1.11.46
-        # stand hier „letzte 7 Tage“, abgefragt wurden aber die neuesten 1000
-        # Einträge ohne Datumsgrenze — bei wenig Verkehr bis zu zwei Jahre.
+        # Audit-Events: wirklich nur die letzten AUDIT_TAGE Tage — die neuesten
+        # 1000 Einträge ohne Datumsgrenze reichten bei wenig Verkehr bis zu zwei
+        # Jahre zurück.
         von = (datetime.now(timezone.utc) - timedelta(days=AUDIT_TAGE)).strftime("%Y-%m-%d")
         events = mail_audit.query_events(date_from=von, limit=AUDIT_HOECHSTENS)
         lines = [json.dumps(e, ensure_ascii=False) for e in events]

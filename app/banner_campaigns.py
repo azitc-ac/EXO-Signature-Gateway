@@ -17,8 +17,7 @@ Banner (dem ohne Kampagne): `fuer` nennt die Arten, die den Kampagnen-Banner
 bekommen — "richtlinie" (Banner aus der Richtlinie), "eigen" (eigener Banner
 am Postfach, gewählt und nicht festgeschrieben) und "ohne" (kein Banner). So bleibt
 ein Postfach, für das bewusst kein Banner gilt, auch während einer Kampagne
-ohne. Bis v1.12.48 galt jede Kampagne ungefragt für alle; v1.12.49 kannte nur
-den Schalter `erzwingen` (für Postfächer ohne Richtlinien-Übernahme).
+ohne. Ältere Kampagnen ohne `fuer` übersetzt `fuer()`.
 
 Reine Logik (`aktive_kampagne`) und Verwaltung (`liste/speichern/loeschen`) sind
 getrennt: Erstere läuft im Mailpfad (auch im Subprozess denkbar) und schreibt
@@ -122,9 +121,9 @@ def banner_fuer(sender: str, regulaer: str, now: datetime | None = None) -> str:
     passenden Kampagne, sonst `regulaer` (Richtlinie bzw. Postfach).
 
     Die EINE Stelle, an der Kampagnen den Banner bestimmen — für den Mailweg
-    UND für jede Vorschau. Bis v1.10.71 stand die Auswahl nur in handler.py;
-    die Vorschauen zeigten während einer Kampagne den regulären Banner, also
-    nicht das, was die Mail tatsächlich trug. tests/test_banner_campaigns.py
+    UND für jede Vorschau. Stünde die Auswahl nur im Mailweg, zeigten die
+    Vorschauen während einer Kampagne den regulären Banner, also nicht das, was
+    die Mail tatsächlich trägt. tests/test_banner_campaigns.py
     verlangt, dass jede Stelle, die den Banner eines Postfachs auflöst, hier
     (oder über `kampagne_fuer`) durchgeht.
 

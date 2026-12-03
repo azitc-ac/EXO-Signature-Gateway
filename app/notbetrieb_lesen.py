@@ -100,10 +100,9 @@ _SMIME_HUELLE = {"application/pkcs7-mime", "application/x-pkcs7-mime"}
 
 def _anhaenge(msg) -> list:
     """Was der Nutzer als Anhang sehen soll — über ALLE Ebenen, nicht nur die
-    oberste. Gemessen an echten Mails (exohv, 14.11.2026): Bei S/MIME-Signatur
-    steckt ein PDF in multipart/signed → multipart/mixed; iter_attachments()
-    der obersten Ebene fand es nicht und meldete stattdessen smime.p7s und den
-    multipart/mixed-Container.
+    oberste. Bei S/MIME-Signatur steckt ein PDF in multipart/signed →
+    multipart/mixed; iter_attachments() der obersten Ebene findet es nicht und
+    meldet stattdessen smime.p7s und den multipart/mixed-Container.
 
     Nicht dabei: die Signatur selbst (→ `signiert`), Textteile ohne Dateinamen
     (der Rumpf) und eingebettete Teile mit Content-ID ohne „attachment“ — die
@@ -154,12 +153,12 @@ def kopf_auffuellen(zeilen) -> int:
     """Kopfdaten (Betreff, Von, An, Anhänge, Vorschautext) für die Liste aus
     dem MIME lesen und merken — EIN Weg für Ablage, Hintergrund und Liste.
 
-    Zerlegt wird OHNE die Sperre der Kopie, geschrieben mit ihr. Lasttest
-    15.11.2026 (1020 Postfächer, 61 200 Mails): Der erste Listenabruf je
-    Postfach kostete 314–781 ms statt 11–13 ms, weil er das hier unter der
-    Sperre tat; mit 500 Nutzern in einer Minute standen dahinter alle anderen
-    Aufrufe an (p50 18 s, 436 Zeitüberschreitungen). Deshalb geschieht es jetzt
-    schon beim Ablegen — die Liste trägt nur noch Ausnahmen nach."""
+    Zerlegt wird OHNE die Sperre der Kopie, geschrieben mit ihr. Unter Last
+    (rund 1000 Postfächer, 60 000 Mails) kostete der erste Listenabruf je
+    Postfach sonst 314–781 ms statt 11–13 ms, weil er das unter der Sperre
+    tat; bei vielen Nutzern gleichzeitig standen dahinter alle anderen Aufrufe
+    an. Deshalb geschieht es schon beim Ablegen — die Liste trägt nur noch
+    Ausnahmen nach."""
     werte = [(*_kopf_werte(z["datei"], z["graph_id"]), z["postfach"], z["graph_id"])
              for z in zeilen if z["datei"]]
     if werte:

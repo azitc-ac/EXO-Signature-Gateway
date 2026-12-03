@@ -47,8 +47,8 @@ _letzter_fehler: dict[str, str] = {}
 def zugriff_verweigert_text(adresse: str) -> str:
     """EIN Wortlaut für „Graph 403, Zugriffsfreigabe“ — Warteschlange, Freigabe
     und Postfachprüfung (health_check._check_graph_postfach). Häufigste Ursache
-    zuerst: frisch aktiviertes Postfach, die Freigabe wirkt verzögert (gemessen
-    28.11.2026 an neuen geteilten Postfächern: 1½ h bis über 3½ h). Danach die
+    zuerst: frisch aktiviertes Postfach, die Freigabe wirkt verzögert (bei neuen
+    geteilten Postfächern 1½ h bis über 3½ h). Danach die
     seltenere: Premium-Lizenz verlangt RBAC for Applications."""
     return (f"Exchange verweigert der Gateway-App den Zugriff auf {adresse} (HTTP 403). "
             "Ist das Postfach unter Postfächer → Aktiviert eingeschaltet, wirkt die "
@@ -95,17 +95,17 @@ def _post_with_429_retry(client: httpx.Client, url: str, **kwargs) -> httpx.Resp
 # internal recipient, another to the external one), and we now deliver each
 # fork scoped to its own recipients. Deduping on Message-ID alone would let the
 # first fork register the MID and then SILENTLY DROP every other fork —
-# losing delivery to the recipients only that fork covered (observed live
-# 2026-07-07: the internal fork sent first, the external gmail fork was then
-# skipped as a "duplicate" and never delivered). Keying on (MID, recipients)
+# losing delivery to the recipients only that fork covered (e.g. the internal
+# fork is sent first, the external fork is then skipped as a "duplicate" and
+# never delivered). Keying on (MID, recipients)
 # still blocks a genuine duplicate (same MID AND same recipients, e.g. Exchange
 # handing us the identical fork twice) while letting disjoint forks through.
 #
-# ⚠️ RÜCKLAUF (gemessen 15.11.2026): Graph sendMail aus einem GETEILTEN Postfach
+# ⚠️ RÜCKLAUF: Graph sendMail aus einem GETEILTEN Postfach
 # verwirft alle eigenen X-Köpfe, auch X-Sig-Applied. Die Transportregel schickt
 # die Mail dann ein zweites Mal ans Gateway — gleiche Message-ID, gleiche
-# Empfänger. Die Sperre hielt das für ein Duplikat, meldete „OK“ und die Mail
-# war verloren. Unterscheidungsmerkmal: Der Rücklauf ist eine NEUE Einlieferung
+# Empfänger. Hielte die Sperre das für ein Duplikat, meldete sie „OK“ und die
+# Mail wäre verloren. Unterscheidungsmerkmal: Der Rücklauf ist eine NEUE Einlieferung
 # bei Exchange und trägt eine andere Network-Message-Id als die erste. Ein
 # Rücklauf wird deshalb nicht verworfen, sondern mit der Fassung des ERSTEN
 # Durchlaufs geparkt (der zweite ist doppelt bearbeitet).
@@ -127,9 +127,9 @@ def _sendmail_pruefen(message_id: str, recipients: list[str] | None,
     Durchlauf (absender, bytes). Ohne Message-ID immer NEU.
 
     Vorgemerkt wird erst nach ANGENOMMENEM Versand (`_sendmail_vormerken`).
-    Bis v1.12.11 geschah das schon vor dem Aufruf: Scheiterte er, hielt die
-    Sperre den Wiederholungsversuch aus der Warteschlange (erster nach 1 min,
-    Fenster 120 s) für ein Duplikat und meldete ihn als zugestellt."""
+    Geschähe das schon vor dem Aufruf und scheiterte er, hielte die Sperre den
+    Wiederholungsversuch aus der Warteschlange (erster nach 1 min, Fenster
+    120 s) für ein Duplikat und meldete ihn als zugestellt."""
     if not message_id:
         return NEU, None
     now = time.monotonic()
@@ -470,20 +470,16 @@ def deliver_to_mailbox_mime(mail_from: str, rcpt_tos: list[str], content_bytes: 
     Unlike deliver_to_mailbox (JSON), this preserves the full MIME structure.
 
     ⚠️ Das Ergebnis ist IMMER ein Entwurf (MSGFLAG_UNSENT, Senden-Knopf in
-    Outlook). Hier folgte bis 14.11.2026 ein PATCH {"isDraft": false, 0x0E07},
-    als „zwingend“ geführt, aber nie gemessen: Er liefert 200 und ändert nichts
-    (DEV-Tenant, 5 von 5; Graph v1.0 »Update message«: isDraft nicht änderbar,
+    Outlook). Ein nachträglicher PATCH {"isDraft": false, 0x0E07} liefert 200
+    und ändert nichts (Graph v1.0 »Update message«: isDraft nicht änderbar,
     die Flags nur, solange die Nachricht ein Entwurf ist). Beim MIME-Anlegen
     lassen sich keine Extended Properties mitgeben — anders als bei JSON, siehe
     deliver_to_mailbox.
 
     ⚠️ Content-Type text/plain UND base64 — beides zusammen.
 
-    Hier stand bis 24.08.2026 »raw MIME bytes … NOT base64-encoded (which is
-    what sendMail requires)«, und der Code hielt sich daran. Exchange antwortete
-    jedes Mal mit HTTP 400 ErrorMimeContentInvalidBase64String: auf der
-    Produktions-VM 11 von 11 Versuchen am 20./21.08.2026, kein einziger Erfolg
-    im Protokollzeitraum ab 24.07. Jede dieser Nachrichten fiel danach auf
+    Rohe, nicht kodierte MIME-Bytes beantwortet Exchange mit HTTP 400
+    ErrorMimeContentInvalidBase64String. Die Nachricht fiele dann auf
     deliver_to_mailbox() zurück — den JSON-Nachbau, der in Outlook Classic
     weiss dargestellt wird und den dieser Weg gerade vermeiden soll.
 
@@ -559,9 +555,8 @@ def _herkunft_felder(msg) -> tuple[str | None, list[dict]]:
 
     Ohne sie vergibt Exchange eine neue Message-ID, das Datum wird die
     Einlieferzeit, und eine Antwort landet in einer eigenen Unterhaltung
-    (Messmatrix 15.11.2026, DEV-Tenant, Fall 5). Mit internetMessageId und
-    0x0E06/0x0039/0x1042/0x1039 BEIM ANLEGEN blieben MID, Datum und
-    Unterhaltung erhalten. Leere Werte gehen nicht mit.
+    Mit internetMessageId und 0x0E06/0x0039/0x1042/0x1039 BEIM ANLEGEN bleiben
+    MID, Datum und Unterhaltung erhalten. Leere Werte gehen nicht mit.
     """
     from datetime import datetime, timezone
     jetzt = datetime.now(timezone.utc)
@@ -587,10 +582,10 @@ def deliver_to_mailbox(mail_from: str, rcpt_tos: list[str], content_bytes: bytes
     Write a message into each recipient's inbox via Graph API (JSON fallback).
     Used when the MIME path fails.  Reconstructs body+attachments from MIME.
 
-    Kein Entwurf nur, weil PR_MESSAGE_FLAGS (0x0E07) BEIM ANLEGEN mitgeht —
-    gemessen 14.11.2026 (DEV-Tenant): ohne → Entwurf (Flags 1033), mit "0" →
-    empfangen, ungelesen (1024), mit "1" → empfangen, gelesen (1025). Der PATCH,
-    der hier bis dahin folgte, wirkte nie. Geprüft von tests/test_graph_inbox_entwurf.py.
+    Kein Entwurf nur, weil PR_MESSAGE_FLAGS (0x0E07) BEIM ANLEGEN mitgeht:
+    ohne → Entwurf (Flags 1033), mit "0" → empfangen, ungelesen (1024), mit
+    "1" → empfangen, gelesen (1025). Ein nachträglicher PATCH wirkt nicht.
+    Geprüft von tests/test_graph_inbox_entwurf.py.
     Requires Mail.ReadWrite.All.
     """
     token = graph_client._acquire_token()
@@ -793,10 +788,8 @@ def send_via_graph_mime(mail_from: str, rcpt_tos: list[str], content_bytes: byte
     Falls back to deliver_to_mailbox_mime() when the sender is external, and
     erst danach auf deliver_to_mailbox() (JSON).
 
-    ⚠️ Hier stand bis 24.08.2026, /mailFolders/inbox/messages nehme kein MIME
-    an. Das ist falsch — der Endpunkt nimmt MIME, nur base64-kodiert (siehe
-    deliver_to_mailbox_mime). Die Behauptung passte zu der fehlerhaften
-    Kodierung eine Ebene tiefer und hat sie plausibel aussehen lassen.
+    ⚠️ /mailFolders/inbox/messages nimmt MIME an, nur base64-kodiert (siehe
+    deliver_to_mailbox_mime).
     """
     token = graph_client._acquire_token()
     if not token:

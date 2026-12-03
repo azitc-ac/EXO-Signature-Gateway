@@ -2,7 +2,7 @@
 „Heute gesendet“ / „Heute empfangen“ oben in der Übersicht.
 
 EIN Weg mit der Tabelle: Gezählt wird im Mail-Protokoll (mail_audit), genau wie
-die Klicklisten hinter den Zahlen, und ein Klick auf ein Stück öffnet die Liste
+die Listen hinter den Zahlen, und ein Klick auf ein Stück öffnet die Liste
 derselben Aktionen. Jede Protokollzeile trägt GENAU EINE Aktion je Mail
 (handler.py), deshalb sind die Stücke überschneidungsfrei: Eine signierte UND
 verschlüsselte Mail ist `smime_signiert_verschluesselt` und zählt nur unter

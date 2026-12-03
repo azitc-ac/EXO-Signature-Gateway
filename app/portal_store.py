@@ -84,7 +84,7 @@ def _init():
         pass
 
 
-AUFBEWAHRUNG_VORGABE = 30   # Tage (bis v1.12.133: 14) — Entscheidung 20.11.2026
+AUFBEWAHRUNG_VORGABE = 30   # Tage (bis v1.12.133: 14)
 
 
 def aufbewahrung_tage() -> int:

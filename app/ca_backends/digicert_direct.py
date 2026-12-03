@@ -47,8 +47,8 @@ Administrator — Sie selbst müssen nichts veranlassen.</p>
 """
         # ⚠️ Kein Verweis auf den Selbstbedienungs-Upload: Die Bestellung läuft
         # über das Gateway gegen das CertCentral-Konto, der Postfachinhaber hat
-        # kein Zertifikat in der Hand. Der Verweis stand hier bis 18.08.2026 und
-        # führte auf ein leeres Formular. Begründung siehe castle_acme.py.
+        # kein Zertifikat in der Hand; ein Verweis führte auf ein leeres
+        # Formular. Begründung siehe castle_acme.py.
 
     async def initiate_renewal(self, email: str, user_config: dict, extra: dict | None = None) -> bool:
         import digicert_client

@@ -431,11 +431,10 @@ def resolve_guid_frisch(email: str) -> str | None:
     """Wie `resolve_guid`, aber eine im Zwischenspeicher fehlende Adresse löst
     EINEN frischen Abruf aus (höchstens alle 10 min) — danach erst „nicht da“.
 
-    Anlass (28.11.2026, VM): Ein neu angelegtes Postfach, aktiviert innerhalb
-    der Speicherfrist (1 h), fehlte im Zwischenspeicher. Das Speichern legte es
-    deshalb unter der E-Mail statt der ExchangeGuid ab, und die Gesundheits-
-    prüfung meldete „Postfach nicht in EXO gefunden“ — ein roter Fehler für ein
-    Postfach, das es gab. Beide fragten denselben veralteten Stand."""
+    Ein neu angelegtes Postfach, aktiviert innerhalb der Speicherfrist (1 h),
+    fehlt sonst im Zwischenspeicher: Das Speichern legte es unter der E-Mail
+    statt der ExchangeGuid ab, und die Gesundheitsprüfung meldete „Postfach
+    nicht in EXO gefunden“ — ein roter Fehler für ein Postfach, das es gibt."""
     guid = resolve_guid(email)
     if guid:
         return guid

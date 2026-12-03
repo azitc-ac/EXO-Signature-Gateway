@@ -1,12 +1,11 @@
 """DigiCert CertCentral Direktanbindung — Kunde nutzt sein EIGENES Konto.
 
-Bewusste Ausnahme zur Hub-only-Regel (Entscheidung 2026-07-15): Wer sich
+Bewusste Ausnahme zur Hub-only-Regel: Wer sich
 selbst kümmern will, hinterlegt hier seinen eigenen CertCentral-API-Key;
 wer es einfach haben will, geht über den Hub (hub:digicert). Beide Wege
 existieren transparent nebeneinander.
 
-API (dev.digicert.com, verifiziert 2026-07-14/15 — identisch zur
-Hub-Implementierung in sig-provider/certrelay.py):
+API (dev.digicert.com):
   Auth: Header X-DC-DEVKEY
   POST /order/certificate/secure_email_mailbox  → {id}
   GET  /order/certificate/{order_id}            → status, certificate.id

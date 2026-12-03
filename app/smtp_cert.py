@@ -92,8 +92,7 @@ def _altgeraete_zulassen(ctx: ssl.SSLContext) -> None:
     aus. Mit Pythons Vorgaben scheitert er unter OpenSSL 3: Sicherheitsstufe 2
     verbietet TLS 1.0/1.1 samt SHA-1-Signaturen, und unter OpenSSL 3.5 (im
     Abbild) bleibt keine kRSA-Suite übrig — ein HP-Gerät mit nur
-    TLS_RSA_WITH_AES_128_CBC_SHA256 bekam keinen gemeinsamen Cipher (gemessen
-    2026-10-11 am Relay, das denselben Unterbau hat).
+    TLS_RSA_WITH_AES_128_CBC_SHA256 bekommt keinen gemeinsamen Cipher.
 
     Die Reihenfolge bestimmt der Server (create_default_context setzt
     OP_CIPHER_SERVER_PREFERENCE), DEFAULT ordnet TLS 1.3 und ECDHE/AES-GCM vorn
@@ -123,16 +122,15 @@ def _clientzert_anfordern(ctx: ssl.SSLContext) -> None:
     """Client-Zertifikat ANFORDERN (nicht verlangen) — für die Erkennung von
     Exchange Online am Zertifikat (exo_erkennung.py).
 
-    ERGEBNIS (11.11.2026, belegt):
+    BELEGT:
     * EXO legt beim Einliefern ein Client-Zertifikat vor: CN=mail.protection.
       outlook.com, Aussteller DigiCert SHA2 Secure Server CA → DigiCert Global
       Root CA, Serial 0B3937694B175E269928529C54B662D0, SHA-1 C88E32B4…08FE.
-    * Exchange vor Ort (EX11, Hybrid-Empfang, „Received certificate“) bekommt
+    * Exchange vor Ort (Hybrid-Empfang, „Received certificate“) bekommt
       DASSELBE Zertifikat (gleiche Serial/SHA-1) und validiert es.
-    * Erster Raspi-Versuch 14:22: Abbruch, weil die Wurzel DigiCert Global
-      Root CA in certifi fehlt (Mozilla-Entzug), NICHT wegen des
-      Verwendungszwecks. Mit smtp_clientzert_wurzeln.pem 15:53: Prüfung
-      erfolgreich, Mail zugestellt.
+    * Gegen certifi allein scheitert die Prüfung, weil die Wurzel DigiCert
+      Global Root CA dort fehlt (Mozilla-Entzug), NICHT wegen des
+      Verwendungszwecks. Mit smtp_clientzert_wurzeln.pem gelingt sie.
 
     ⚠️ CERT_OPTIONAL bricht den Handshake ab, wenn eine Gegenstelle ein
     Zertifikat vorlegt, das sich nicht prüfen lässt. Dieser Kontext wird

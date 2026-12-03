@@ -50,11 +50,11 @@ def encrypt(message_bytes: bytes, recipients: list[str]) -> tuple[bytes | None, 
         if not path:
             missing.append(rcpt)
             continue
-        # ⚠️ Ein vorhandenes Zertifikat ist noch kein gültiges. Bis v1.7.187
-        # genügte die blosse Anwesenheit — Empfängerzertifikate kommen zum Teil
-        # automatisch herein (smime_harvest aus signierten Eingangsmails), und
-        # was einmal im Bestand war, wurde ungeprüft weiterbenutzt. Abgelaufene
-        # wurden dadurch stillschweigend zum Verschlüsseln genommen.
+        # ⚠️ Ein vorhandenes Zertifikat ist noch kein gültiges. Die blosse
+        # Anwesenheit genügt nicht — Empfängerzertifikate kommen zum Teil
+        # automatisch herein (smime_harvest aus signierten Eingangsmails); ohne
+        # Prüfung würde, was einmal im Bestand war, weiterbenutzt, und
+        # Abgelaufene würden stillschweigend zum Verschlüsseln genommen.
         #
         # Ungültige zählen wie fehlende: Dafür gibt es beim Aufrufer bereits
         # einen Weg — das Nachrichtenportal, ersatzweise eine Unzustellbarkeits-
@@ -226,8 +226,8 @@ def _encrypt_openssl(
     Rückfall. NICHT `openssl smime`: Das baut PKCS#7 und kennt nur RSA
     (KeyTransRecipientInfo); an einem EC-Zertifikat scheitert es mit „Error
     creating PKCS#7 structure“. `-binary` gibt die Bytes unverändert hinein,
-    sodass alle MIME-Teile erhalten bleiben (gemessen: Entschlüsselt
-    byte-identisch zum Original)."""
+    sodass alle MIME-Teile erhalten bleiben (entschlüsselt byte-identisch zum
+    Original)."""
     try:
         with tempfile.NamedTemporaryFile(suffix=".eml", delete=False) as tmp:
             tmp.write(message_bytes)

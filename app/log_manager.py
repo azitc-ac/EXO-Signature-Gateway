@@ -56,10 +56,9 @@ def stufe_anwenden(wert: str | None = None) -> str:
     """Protokollstufe aus den Einstellungen auf den Wurzel-Logger anwenden —
     beim Start und sofort beim Speichern.
 
-    Bis v1.11.55 setzte basicConfig die Stufe nur aus der Umgebungsvariable;
-    die Einstellung in der Oberfläche erreichte nur uvicorn. Wer dort DEBUG
-    wählte, bekam für den Mail-Handler weiterhin nur INFO (gemessen 12.11.2026,
-    DEV-Gateway)."""
+    basicConfig setzt die Stufe nur aus der Umgebungsvariable; ohne diesen
+    Schritt erreichte die Einstellung in der Oberfläche nur uvicorn, und wer
+    dort DEBUG wählte, bekam für den Mail-Handler weiterhin nur INFO."""
     import settings_store
     name = str(wert or settings_store.get("LOG_LEVEL") or "INFO").upper()
     stufe = getattr(logging, name, None)

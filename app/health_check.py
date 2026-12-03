@@ -120,9 +120,9 @@ def _check_exo_batch_sync(emails: list[str], ohne_app: set[str] | None = None) -
 
     `ohne_app`: Adressen ohne Get-App-Abfrage — Hybrid-Nutzer. Get-App braucht
     ein EXO-Postfach; für einen MailUser scheitert jeder Aufruf, und
-    `_checks_hybrid` wertet die Add-ins ohnehin nicht aus. Bis v1.12.66 lief er
-    trotzdem: je Hybrid-Nutzer und Add-in ein Aufruf (0,8–1,3 s), bei 500
-    Hybrid-Nutzern und zwei Add-ins rund eine Viertelstunde je Prüflauf.
+    `_checks_hybrid` wertet die Add-ins ohnehin nicht aus. Je Hybrid-Nutzer und
+    Add-in ein Aufruf (0,8–1,3 s) ergäbe bei 500 Hybrid-Nutzern und zwei Add-ins
+    rund eine Viertelstunde je Prüflauf.
     """
     if ohne_app is None:
         import exo_mailboxes
@@ -312,7 +312,7 @@ Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue
 
         proc = subprocess.run(
             ["pwsh", "-NoProfile", "-NonInteractive", "-File", ps_path],
-            # Get-App ist ein Aufruf je Postfach und Add-in (VM 18.10.2026: 0,8–1,3 s) —
+            # Get-App ist ein Aufruf je Postfach und Add-in (0,8–1,3 s) —
             # die feste Grenze reichte für große Tenants nicht mehr.
             capture_output=True, text=True,
             timeout=180 + 2 * len([e for e in emails if e.lower() not in ohne_app])
@@ -467,9 +467,9 @@ def _addins_geteilt(addins: dict[str, dict]) -> dict[str, dict]:
     empfiehlt ausdrücklich, Add-ins nicht an ein geteiltes Postfach zu verteilen,
     sondern an das Hauptpostfach der Nutzer — dort laufen sie auch im geteilten
     (learn.microsoft.com, Office Add-ins, „Implement shared folders and shared
-    mailbox scenarios“, Abschnitt „Add-ins in shared mailbox scenarios“). Bis
-    v1.12.195 zählte ein geteiltes Postfach ohne Add-in als Zuweisungsfehler und
-    löste die Aufgabe „im Admin Center aktualisieren“ aus. Ohne `soll` zählt
+    mailbox scenarios“, Abschnitt „Add-ins in shared mailbox scenarios“). Ein
+    geteiltes Postfach ohne Add-in ist deshalb kein Zuweisungsfehler und löst
+    keine Aufgabe „im Admin Center aktualisieren“ aus. Ohne `soll` zählt
     die Abnahme (abnahme._addin_fassung_art) das Postfach nicht mit."""
     return {art: {**_make_result("skip", ADDIN_GETEILT),
                   **({"name": e["name"]} if e.get("name") else {})}
@@ -508,7 +508,7 @@ def _check_addins(installiert: dict | None, seit=None) -> dict[str, dict]:
         if ist.startswith("!") and _NICHT_GEFUNDEN.search(ist):
             # „Objekt nicht gefunden“ heisst: dem Postfach nicht ausgeliefert. Das
             # REST-Modul liefert dafür nicht immer ManagementObjectNotFoundException
-            # (gesehen 28.11.2026 an einem geteilten Postfach), der Text ist eindeutig.
+            # (etwa bei geteilten Postfächern), der Text ist eindeutig.
             ist = ""
         if ist.startswith("!"):
             # Abfrage gescheitert — weder „nicht installiert“ noch eine Fassung.
@@ -571,8 +571,8 @@ async def _check_template(email: str, cfg: dict) -> dict:
         import signature_engine
         user = await graph_client.get_user(email)
         # ⚠️ Nicht `render()` und auf eine Ausnahme warten: render fängt jeden
-        # Fehler selbst ab und liefert "" — diese Prüfung meldete bis v1.9.134
-        # deshalb jede kaputte Vorlage als „ok". render_fehler sagt es.
+        # Fehler selbst ab und liefert "" — diese Prüfung meldete so jede
+        # kaputte Vorlage als „ok". render_fehler sagt es.
         template_name = _vorlage(email, cfg)
         fehler = signature_engine.render_fehler(user, template_name=template_name)
         if fehler:
@@ -644,7 +644,7 @@ def _check_smime_key(email: str) -> dict:
     # behauptet die Anzeige „Key Vault" bei einem Postfach ganz ohne Schlüssel.
     if smime_store.default_key_location(email) == "kv":
         # „kv“ heisst nur: Zertifikat da, lokal kein Schlüssel. Ohne eingetragenen
-        # Key Vault liegt er nirgends — bis v1.12.42 stand dann trotzdem „ok“.
+        # Key Vault liegt er nirgends — das ist kein „ok“.
         if not (settings_store.get("KEYVAULT_URL") or "").strip():
             return _make_result("error", "Zertifikat ohne Schlüssel: lokal keiner, "
                                          "und kein Key Vault eingetragen")
@@ -695,8 +695,8 @@ async def _check_graph_postfach(email: str, token: str | None) -> dict:
     Darüber laufen Zustellung und Ablage (Modi graph/graph_plus). Postfächer mit
     Premium-Lizenzen (z. B. Copilot) verlangen RBAC for Applications; ohne
     Zuweisung antwortet Graph 403 „[RAOP]“, während andere Postfächer derselben
-    App funktionieren — Post dieses Absenders blieb dann still liegen
-    (VM 06./07.09.2026). `Test-ApplicationAccessPolicy` erkennt das NICHT, nur
+    App funktionieren — Post dieses Absenders bleibt dann still liegen.
+    `Test-ApplicationAccessPolicy` erkennt das NICHT, nur
     ein echter Aufruf. Gelesen wird nur die Kennung des Posteingangs."""
     if not token:
         return _make_result("skip", "Kein Graph-Token")
@@ -834,7 +834,7 @@ def _frisch(alt: dict | None, gueltig: float) -> dict | None:
 
 
 # Die EWS-Proben der Hybrid-Nutzer (Abwesenheit lesbar, Posteingang lesbar)
-# kosten je Postfach einen Aufruf an die lokale Exchange (Lab: 0,30 s median).
+# kosten je Postfach einen Aufruf an die lokale Exchange (rund 0,3 s).
 # Bei 500 Hybrid-Nutzern mit S/MIME rund fünf Minuten je Prüflauf im
 # Scheduler-Faden, alle 30 Minuten. Ein Erfolg gilt deshalb sechs Stunden; ein
 # Fehler wird bei jedem Lauf neu geprüft (Behebung sofort sichtbar). Ob der
@@ -1060,10 +1060,10 @@ def _ergebnis_speichern(email: str, checks: dict, puffer: dict | None = None) ->
     """Ergebnis eines Postfachs ablegen. Ohne `puffer` sofort (Einzelprüfung);
     mit `puffer` (Sammellauf) erst beim nächsten `_puffer_schreiben`.
 
-    Anlass für den Puffer (18.11.2026): `settings.json` trägt MAILBOX_CONFIG
-    und MAILBOX_HEALTH aller Postfächer — gemessen 1,7 MB bei 700 Postfächern,
-    328 ms je Schreiben auf dem Raspi. Je Postfach geschrieben waren das rund
-    vier Minuten und gut 1 GB Schreiblast je Prüflauf (alle 30 min)."""
+    Grund für den Puffer: `settings.json` trägt MAILBOX_CONFIG und
+    MAILBOX_HEALTH aller Postfächer — rund 1,7 MB bei 700 Postfächern, auf
+    kleiner Hardware einige hundert ms je Schreiben. Je Postfach geschrieben
+    wären das Minuten und über 1 GB Schreiblast je Prüflauf (alle 30 min)."""
     result = {"last_checked": _now_str(), "overall": _compute_overall(checks),
               "checks": checks}
     if puffer is None:
@@ -1204,9 +1204,8 @@ async def _checks_hybrid(email: str, cfg: dict, exo_data: dict | None) -> dict:
 def _veraltete_entfernen(aktuell: list[str]) -> None:
     """Status von Postfächern löschen, die nicht mehr konfiguriert sind.
 
-    Ein abgeschaltetes Postfach behielt seinen letzten Status — auf der VM
-    standen zwei Einträge vom 30.06. mit „Fehler“, die nie wieder geprüft
-    wurden. Nur im Lauf über ALLE Postfächer (eine Teilliste sagt nichts
+    Sonst behielte ein abgeschaltetes Postfach seinen letzten Status (etwa
+    „Fehler“), der nie wieder geprüft wird. Nur im Lauf über ALLE Postfächer (eine Teilliste sagt nichts
     darüber, was sonst noch konfiguriert ist)."""
     health: dict = dict(settings_store.get("MAILBOX_HEALTH") or {})
     soll = {e.lower() for e in aktuell}

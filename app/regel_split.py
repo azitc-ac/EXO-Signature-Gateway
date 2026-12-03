@@ -77,12 +77,13 @@ def partitioniere(mailbox_config: dict | None, mit_hybrid: bool | None = None) -
         leiten zum selben Gateway; fällt es aus, schaltet der Wächter nur die
         Signatur-Regel ab, und die S/MIME-Regel hält die Post zurück.
       - nicht verarbeitet → in keiner Liste.
-      Warum Obermenge: Bis v1.12.187 wechselte ein Postfach beim Einschalten von
-      S/MIME die Liste und wartete erneut bis zu ~3 h auf die FromMemberOf-Regel
-      (verarbeitung.py). Jetzt ändert sich beim Ein-/Ausschalten von Signatur
+      Warum Obermenge: Wechselte ein Postfach beim Einschalten von S/MIME die
+      Liste, wartete es erneut bis zu ~3 h auf die FromMemberOf-Regel
+      (verarbeitung.py). So ändert sich beim Ein-/Ausschalten von Signatur
       und S/MIME die Signatur-Liste nie; nur der Ausfallschutz (S/MIME-Liste)
-      kommt verzögert. Zudem nahm die Gesundheitsprüfung jedes Postfach in die
-      Signatur-Liste auf und dieser Abgleich S/MIME-Postfächer wieder heraus.
+      kommt verzögert. Zudem nimmt die Gesundheitsprüfung jedes Postfach in die
+      Signatur-Liste auf; ein Abgleich, der S/MIME-Postfächer herausnähme,
+      liefe dagegen.
       - Hybrid-Nutzer (`hybrid`) nur, solange die Option wirkt
         (`exo_mailboxes.hybrid_aktiv()`, Vorgabe für `mit_hybrid=None`) —
         sonst käme ihre Post ans Gateway, das sie nicht zurückgeben kann.

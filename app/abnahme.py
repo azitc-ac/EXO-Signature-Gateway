@@ -1,11 +1,8 @@
 """Ist diese Installation betriebsbereit? — die Abnahme.
 
-ANLASS (2026-08-25)
--------------------
-Vorbereitung für den halbautomatischen Aufbau einer Gateway-VM. Bevor
-irgendetwas automatisiert wird, muss feststehen, WANN eine Installation fertig
-ist — sonst automatisiert man ins Blaue und weiss am Ende nicht, ob das
-Ergebnis taugt.
+ZWECK
+-----
+Die Abnahme legt fest, WANN eine Installation fertig eingerichtet ist.
 
 WAS DIESE PRÜFUNG ANDERS MACHT
 ------------------------------
@@ -46,8 +43,8 @@ ENTFAELLT = "entfaellt"          # in dieser Betriebsart ohne Bedeutung
 
 # `deckt_nicht` („Nicht geprüft: …“ in der Oberfläche) NUR, wenn im Einzelfall
 # etwas nicht prüfbar war oder eine echte, benennbare Lücke bleibt — nie als
-# Dauerfloskel („zeigt erst der Betrieb“). Am 09.11.2026 standen elf davon da,
-# drei längst behoben; die Abnahme las sich wie eine Mängelliste ohne Aussicht.
+# Dauerfloskel („zeigt erst der Betrieb“) — sonst liest sich die Abnahme wie
+# eine Mängelliste ohne Aussicht.
 # tests/test_abnahme_ton.py.
 from texte import zahl as _zahl, wort as _wort   # noqa: E402  (gemeinsam, siehe texte.py)
 
@@ -189,9 +186,9 @@ def _tls() -> dict:
                       "Datei prüfen — ein unlesbares Zertifikat bedeutet keine "
                       "gesicherte Verbindung.")
     # Dieselbe Schwelle wie die automatische Erneuerung: Ist sie erreicht und
-    # das Zertifikat noch alt, hat die Erneuerung nicht gegriffen (TLS-Vorfall
-    # 30.09.). Bis v1.10.92 rechnete die Abnahme fest mit 14 Tagen, die
-    # Übersicht mit LE_RENEW_DAYS — zwei Antworten auf dieselbe Frage.
+    # das Zertifikat noch alt, hat die Erneuerung nicht gegriffen. Eine feste
+    # Schwelle hier neben LE_RENEW_DAYS in der Übersicht ergäbe zwei Antworten
+    # auf dieselbe Frage.
     import settings_store
     schwelle = int(settings_store.get("LE_RENEW_DAYS") or 14)
     if rest <= 0:
@@ -244,10 +241,9 @@ def _exchange() -> dict:
                       "Einrichtung durchlaufen — ohne Graph kann das Gateway "
                       "weder lesen noch zustellen.")
     # Soll aus der EINEN Liste, aus der auch der Antrag entsteht
-    # (berechtigungen.status ← setup_wizard._GRAPH/_EXO_PERMISSION_SPECS). Bis
-    # v1.12.42 stand hier ein fester Auszug ({Mail.Send, User.Read.All} +
-    # Mail.ReadWrite + ManageAsApp): Fehlten etwa MailboxSettings.ReadWrite
-    # (Abwesenheit) oder Calendars.Read, meldete der Punkt trotzdem OK.
+    # (berechtigungen.status ← setup_wizard._GRAPH/_EXO_PERMISSION_SPECS). Ein
+    # fester Auszug hier meldete OK, obwohl etwa MailboxSettings.ReadWrite
+    # (Abwesenheit) oder Calendars.Read fehlten.
     import berechtigungen
     liste = berechtigungen.status()
     unbekannt = sorted({b["api"] for b in liste if b["erteilt"] is None})
@@ -355,8 +351,8 @@ def _signaturvorlage() -> dict:
 
 def _anmeldenachweis() -> dict:
     """Meldet sich das Gateway mit dem Zertifikat an — und ist kein Client
-    Secret mehr übrig? Bis v1.10.79 legte jede erneute Anmeldung in Schritt 5
-    ein weiteres Secret mit Laufzeit bis 2099 an."""
+    Secret mehr übrig? Installationen vor v1.10.80 legten bei jeder erneuten
+    Anmeldung in Schritt 5 ein weiteres Secret mit Laufzeit bis 2099 an."""
     import graph_client
     import setup_wizard
     name = "Anmeldung der App per Zertifikat"
@@ -414,8 +410,9 @@ def _admin_passwort() -> dict:
 
 def _update_dienst() -> dict:
     """Läuft der Update-Dienst des Hosts (exo-gateway-updater)? Ohne ihn wirkt
-    „Jetzt aktualisieren“ unter Update & Backup nicht. Bis v1.14.4 fehlte er im
-    Schnellstart der Docker-Anleitung; nur die Azure-Vorlage richtete ihn ein.
+    „Jetzt aktualisieren“ unter Update & Backup nicht. Installationen nach dem
+    Schnellstart der Docker-Anleitung vor v1.14.5 haben ihn nicht; nur die
+    Azure-Vorlage richtete ihn ein.
     Lokal geprüft am Heartbeat, den der Dienst jede Minute in data/ schreibt."""
     import updater
     name = "Update-Dienst läuft"
@@ -554,9 +551,9 @@ def _wartende_zertifikate() -> dict:
 
 def _erneuerung_unentschieden() -> dict:
     """Gibt es Postfächer mit selbst bestellendem Bezugsweg, bei denen „Automatisch
-    erneuern“ nie entschieden wurde (Schlüssel fehlt)? Bis v1.12.114 setzten
+    erneuern“ nie entschieden wurde (Schlüssel fehlt)? Vor v1.12.115 setzten
     Sammel- und Auto-Bestellung den Haken nicht — der tägliche Lauf erneuerte sie
-    nie. Seit v1.12.115 setzen sie ihn; den Bestand still umzustellen hieße,
+    nie. Seither setzen sie ihn; den Bestand still umzustellen hieße,
     ungefragt (womöglich kostenpflichtige) Verlängerungen einzuschalten. Erledigt
     durch Speichern der Einstellung des Postfachs (an ODER aus). Nur lokal."""
     import ca_backends
@@ -714,8 +711,8 @@ def _quell_ip_liste() -> dict:
                       "die Prüfung jede Quelle durch.",
                       "Erweitert → Quell-IP-Allowlist → „Jetzt aktualisieren“; scheitert das, "
                       "den Abruf von endpoints.office.com prüfen.")
-    # Alter mitprüfen: Der Abruf läuft alle 12 h. Scheitert er dauerhaft, blieb
-    # bis v1.12.42 eine beliebig alte Liste „OK“ — neue Microsoft-Bereiche
+    # Alter mitprüfen: Der Abruf läuft alle 12 h. Scheitert er dauerhaft, darf
+    # eine beliebig alte Liste nicht „OK“ sein — neue Microsoft-Bereiche
     # fehlen dann, und Exchange wird an Port 25 abgewiesen.
     import time
     stand = smtp_acl.stand_ts()
@@ -802,8 +799,8 @@ def _benachrichtigung() -> dict:
 
 def _naa() -> dict:
     """Bootstrap-App für NAA vorbereitet? Trägt das Verfassen-Add-in und die
-    stille Anmeldung im Self-Service-Tab. Bis v1.9.172 wurde das nur von Hand
-    eingetragen — eine Neuinstallation hatte es nie, ohne dass es auffiel."""
+    stille Anmeldung im Self-Service-Tab. Installationen vor v1.9.173 haben es
+    nur, wenn es von Hand eingetragen wurde."""
     import settings_store
     name = "Add-in und Tab: Anmeldung ohne Fenster (NAA)"
     if not (settings_store.get("ADDIN_ENABLED") or settings_store.get("SELF_SERVICE_ENABLED")):
@@ -844,8 +841,8 @@ def _regel_empfaenger() -> dict:
     if p["zustand"] == regel_bedingung.UNBEKANNT:
         return _punkt(name, UNBEKANNT, f"Regel „{p['regel']}“ ließ sich nicht lesen.",
                       "Exchange-Zugang prüfen (Einrichtung → Connector).")
-    # Das Absender-Gate liest dieselbe Abfrage mit. Bis v1.12.42 meldete es nur
-    # das Band, und das nur mit eingerichtetem Bypass-Wächter (täglicher Lauf).
+    # Das Absender-Gate liest dieselbe Abfrage mit — unabhängig davon, ob ein
+    # Bypass-Wächter eingerichtet ist.
     if p.get("gate_offen"):
         return _punkt(name, OFFEN,
                       f"Die Regel „{p['regel']}“ ist AKTIV, aber ohne Absender-Gate "
@@ -861,7 +858,7 @@ def _regel_empfaenger() -> dict:
 
 
 def _regel_kennung() -> dict:
-    """Nehmen die Gateway-Regeln GENAU die eigene Markierung aus? Bis v1.10.43
+    """Nehmen die Gateway-Regeln GENAU die eigene Markierung aus? Vor v1.10.44
     war sie überall `1` — Post eines anderen Gateways umging dadurch die
     eingehenden S/MIME-Regeln (kein Zertifikat übernommen, nichts entschlüsselt)."""
     import regel_kennung
@@ -916,7 +913,7 @@ def _regel_auto_ausnahme() -> dict:
 def _implicit_anmeldung() -> dict:
     """Trägt die Bootstrap-App die Anmeldung per Microsoft-Knopf (Web-
     Rückadresse + ID-Token-Ausgabe)? Gebraucht von SSO, Add-in-Login und
-    Self-Service. Bis v1.12.42 ungeprüft (setup_wizard.implicit_luecke)."""
+    Self-Service. Soll aus setup_wizard.implicit_luecke."""
     import settings_store
     name = "Anmeldung per Microsoft-Knopf (Bootstrap-App)"
     if not (settings_store.get("ADMIN_USERS") or settings_store.get("ADDIN_ENABLED")
@@ -950,8 +947,8 @@ def _implicit_anmeldung() -> dict:
 def _addin_rollen() -> dict:
     """Dürfen normale Nutzer Add-ins benutzen? Fehlen die Benutzerrollen in der
     Standard-Rollenzuweisungsrichtlinie, laufen die Add-ins nur bei Admins —
-    beim Einrichten fällt das nicht auf (26.10.2026: leere Richtlinie im Tenant,
-    Verfassen-Add-in bei Nutzern nie gestartet)."""
+    beim Einrichten fällt das nicht auf (leere Richtlinie im Tenant: das
+    Verfassen-Add-in startet bei Nutzern nie)."""
     import addin_rollen
     import settings_store
     name = "Add-ins für alle Nutzer erlaubt (Benutzerrollen)"
@@ -983,8 +980,7 @@ def _addin_fassung_art(art: str, name: str) -> dict:
     `addin_verteilung.einordnen` — derselben wie in der Postfachprüfung:
     Ist die neue Fassung schon bei einem Postfach angekommen, ist das
     Aktualisieren erledigt, und solange die Verteilung läuft, gibt es keine
-    Aufgabe (bis v1.12.34 gab es eine, mit „Aktualisieren“ — obwohl nichts zu
-    tun war). Liest nur das Ergebnis der letzten Postfachprüfung
+    Aufgabe (ein „Aktualisieren“ wäre dann ohne Gegenstand). Liest nur das Ergebnis der letzten Postfachprüfung
     (MAILBOX_HEALTH), fragt nichts live ab; die 72-h-Frist wird hier gegen
     JETZT gerechnet, nicht gegen den Prüfzeitpunkt."""
     import addin_verteilung as av
@@ -1058,9 +1054,9 @@ def _datum(iso: str | None) -> str:
 def _fassung_text(soll: str, stand: dict) -> str:
     """„Neue Fassung 1.12.121 vom 20.11.2026 — Grund: … .“ Der Grund kommt aus
     dem Fassungs-Stand (webui/routen/addin.mit_fassung, seit v1.12.161); ältere
-    Stände haben keinen, dann nur Fassung und Datum. Anlass: Ohne Grund las sich
-    die Aufgabe nach jedem Update wie eine Folge DIESES Updates — tatsächlich
-    hatte eine Umbenennung Tage zuvor die Fassung erzeugt."""
+    Stände haben keinen, dann nur Fassung und Datum. Ohne Grund liest sich die
+    Aufgabe nach jedem Update wie eine Folge DIESES Updates, auch wenn etwa eine
+    Umbenennung Tage zuvor die Fassung erzeugt hat."""
     vom = f" vom {_datum(stand.get('seit'))}" if stand.get("seit") else ""
     grund = "; ".join(g for g in (stand.get("grund") or []) if isinstance(g, str))
     return f"Neue Fassung {soll}{vom}" + (f" — Grund: {grund}." if grund else ".")
@@ -1077,8 +1073,8 @@ def _addin_fassung() -> dict:
 
 def _addin_knopf_fassung() -> dict:
     """Wie `_addin_fassung`, für das Knopf-Add-in („Signatur und Abwesenheit“).
-    Bis v1.12.85 gab es die Aufgabe nur für das Verfassen-Add-in; ein veralteter
-    Knopf zeigte sich allein als Warnung in der Postfachprüfung."""
+    Ein veralteter Knopf zeigt sich sonst allein als Warnung in der
+    Postfachprüfung."""
     return _addin_fassung_art("knopf", "Knopf-Add-in aktuell")
 
 
@@ -1099,8 +1095,8 @@ def _ews_bereich() -> dict:
 
     Das Gateway kann den Management Scope der lokalen Organisation nicht selbst
     erweitern — es spricht dort nur EWS mit dem Dienstkonto, keine
-    Verwaltungsshell. Bis v1.12.85 stand die Ablehnung nur in der Prüfung des
-    einzelnen Postfachs. Liest nur MAILBOX_HEALTH (`ews_code` aus
+    Verwaltungsshell. Sammelt die Ablehnungen aus der Prüfung der einzelnen
+    Postfächer. Liest nur MAILBOX_HEALTH (`ews_code` aus
     health_check._check_ews_zugriff/_check_postfach_lesen), fragt nichts live ab."""
     import settings_store
     name = "EWS-Zugriff auf alle Hybrid-Postfächer"
@@ -1250,9 +1246,8 @@ def _richtlinien_ruhend() -> dict:
 
 def _waechter_code() -> dict:
     """Läuft auf jedem Azure-Wächter der Function-Code, den dieses Gateway
-    mitbringt? Bis v1.11.63 wurde er nur beim Anlegen hochgeladen; ein Fix am
-    Wächter (etwa das Aufräumen der Exchange-Sitzung nach einem Netzaussetzer,
-    v1.11.64) erreichte bestehende Wächter nie. Liest nur das Register."""
+    mitbringt? Vor v1.11.64 wurde er nur beim Anlegen hochgeladen; ein Fix am
+    Wächter erreichte bestehende Wächter dann nie. Liest nur das Register."""
     name = "Bypass-Wächter aktuell"
     try:
         import waechter_register
@@ -1264,7 +1259,7 @@ def _waechter_code() -> dict:
     if not azure:
         return _punkt(name, ENTFAELLT, "Kein Azure-Wächter eingerichtet.")
     # Auch die Einstellungen, die aus der Konfiguration folgen (Regelname,
-    # Health-Adresse) — bis v1.12.42 nur beim Anlegen gesetzt. Ein Wächter ohne
+    # Health-Adresse) — ältere Wächter haben sie nur vom Anlegen. Ein Wächter ohne
     # gemerkten Stand gilt als veraltet: Was er hat, weiss niemand.
     einst = watchdog_deploy.einstellungen_stand()
     alt = [w.get("name") or w.get("id") for w in azure
@@ -1280,8 +1275,8 @@ def _waechter_code() -> dict:
 
 def _key_vault_zugriff() -> dict:
     """Ist ein eingetragener Key Vault auch nutzbar? Eine halbe Einrichtung
-    (Adresse gespeichert, Rolle der App fehlt) fiel bis v1.12.4 nirgends auf:
-    Jeder Schlüssel blieb lokal, die Postfach-Prüfung nannte das neutral
+    (Adresse gespeichert, Rolle der App fehlt) fällt sonst nirgends auf:
+    Jeder Schlüssel bleibt lokal, die Postfach-Prüfung nennt das neutral
     „Lokaler Schlüssel — nicht in Key Vault“. Fragt selbst nicht beim Vault
     nach (läuft bei jedem Seitenaufbau), sondern liest den letzten Befund aus
     Signieren, Statusprüfung oder „Verbindung testen“ (keyvault._zugriff_merken)."""
@@ -1368,7 +1363,7 @@ def bericht() -> dict:
 
     Nebeneinander (höchstens 8 zugleich), Reihenfolge wie in PRUEFUNGEN: Zwei
     Punkte bauen je eine PowerShell-Sitzung zu Exchange auf (~15 s); nacheinander
-    dauerte die Abnahme auf dem Raspi 41 s (gemessen 20.11.2026)."""
+    dauert die Abnahme auf schwacher Hardware rund 40 s."""
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=8, thread_name_prefix="abnahme") as pool:
         punkte = list(pool.map(_ein_punkt, PRUEFUNGEN))

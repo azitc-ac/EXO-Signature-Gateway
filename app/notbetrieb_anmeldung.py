@@ -107,7 +107,7 @@ def _verbinden(e: dict, benutzer: str | None = None, passwort: str | None = None
                             receive_timeout=ZEITLIMIT_S, raise_exceptions=False, read_only=True,
                             auto_bind=ldap3.AUTO_BIND_NONE)
     try:
-        # ldap3 gibt bei open() NICHTS zurück (None, gemessen 14.11.2026) —
+        # ldap3 gibt bei open() NICHTS zurück (None) —
         # erreicht ist der DC, wenn die Verbindung danach offen ist.
         conn.open()
         if conn.closed:

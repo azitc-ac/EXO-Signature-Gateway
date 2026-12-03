@@ -226,10 +226,9 @@ def einstellungen_soll() -> dict:
     """Die App-Einstellungen eines Azure-Wächters, die aus der Gateway-
     Konfiguration folgen — EINE Quelle für Anlegen und „Code aktualisieren“.
 
-    Bis v1.12.42 setzte sie nur das Anlegen. Wurde danach die Signatur-Regel
-    umbenannt (Gateway-Name, EXO_RULE_SIG) oder die Außenadresse geändert,
-    prüfte der Wächter weiter die alte Regel bzw. Adresse, und keine Prüfung
-    sah es. FAIL_THRESHOLD, WATCHDOG_TOKEN und WATCHDOG_ID bleiben aussen vor:
+    Setzte sie nur das Anlegen und würde danach die Signatur-Regel umbenannt
+    (Gateway-Name, EXO_RULE_SIG) oder die Außenadresse geändert, prüfte der
+    Wächter weiter die alte Regel bzw. Adresse. FAIL_THRESHOLD, WATCHDOG_TOKEN und WATCHDOG_ID bleiben aussen vor:
     Sie entstehen beim Anlegen und folgen nicht aus der Konfiguration."""
     import aussenadresse
     import settings_store
@@ -253,8 +252,8 @@ def code_stand() -> str:
     Wächter im Register, sobald sein Code hochgeladen wurde; weicht er ab, ist
     der Wächter veraltet (abnahme._waechter_code, Aufgabe „waechter-code“).
 
-    Bis v1.11.63 lud das Gateway den Code NUR beim Anlegen hoch. Ein Fix am
-    Wächter erreichte bestehende Wächter dadurch nie."""
+    Ohne diesen Abgleich käme der Code NUR beim Anlegen hinauf, und ein Fix
+    am Wächter erreichte bestehende Wächter nie."""
     import hashlib
     h = hashlib.sha256()
     for rel in FUNKTION_DATEIEN:

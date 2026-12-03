@@ -9,7 +9,7 @@ def generate_key_and_csr_pem(email: str, schluesseltyp: str | None = None) -> tu
     """Schlüssel + PEM-CSR (CN + rfc822-SAN = E-Mail).
 
     Typ und Größe aus `smime_schluessel` (Einstellung SMIME_SCHLUESSELTYP,
-    Vorgabe RSA-3072) — bis 03.12.2026 stand hier fest RSA-2048.
+    Vorgabe RSA-3072).
     Rückgabe: (key_pem, csr_pem).
     """
     from cryptography import x509

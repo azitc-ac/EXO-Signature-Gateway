@@ -2,8 +2,7 @@
 Zustellwege über SMTP AUTH (Port 587) und IMAP APPEND.
 
 ⚠️ DER MODULNAME TÄUSCHT: Hier liegen DREI verschiedene Wege, und der
-meistbenutzte ist nicht der, den diese Überschrift früher nannte. Diese
-Verwechslung hat am 23.08.2026 eine ganze Fehlersuche in die Irre geführt.
+meistbenutzte ist nicht der, den der Name nahelegt.
 
   deliver_outbound_as_sender()  Port 587, authentifiziert ALS DER ABSENDER.
       Der praktisch relevante Weg. Für ausgehende Post, die Exchange in
@@ -39,7 +38,7 @@ Auth: OAuth2 XOAUTH2 using the existing app credentials
 
 Required settings:
   SMTP_SUBMIT_USER    EXO mailbox for SMTP AUTH envelope sender
-                      (e.g. relay@example.com or any licensed EXO mailbox)
+                      (e.g. relay@firma.at or any licensed EXO mailbox)
   SMTP_SUBMIT_HOST    Default: smtp.office365.com
   SMTP_SUBMIT_PORT    Default: 587
 
@@ -69,7 +68,7 @@ _SMTP_SCOPE = ["https://outlook.office365.com/.default"]
 def _acquire_smtp_token() -> str | None:
     """Wie `_smtp_token_roh`, wirft aber nie: Eine Ausnahme beim Token-Abruf
     hieße sonst „Verarbeitung gescheitert“, und der Rückfall des Handlers
-    schickte das UNBEARBEITETE Original (gemessen 02.12.2026). None führt
+    schickte das UNBEARBEITETE Original. None führt
     dagegen in den geordneten Rückfall des Aufrufers (Graph, mit der
     bearbeiteten Mail)."""
     try:
@@ -212,13 +211,12 @@ def deliver_inbound_imap(rcpt_to: str, content_bytes: bytes, mail_from: str = ""
         return False
 
     # IMAP-Endpunkt von Exchange Online, NICHT der SMTP-Übermittlungsserver.
-    # Bis 23.08.2026 stand hier `SMTP_SUBMIT_HOST or "outlook.office365.com"` —
-    # der Ersatz konnte nie greifen, weil die Vorgabe `smtp.office365.com` lautet.
-    # Wirkungslos blieb das nur, weil Microsoft beide Namen auf dieselben
-    # Frontends legt: `smtp.office365.com:993` antwortet tatsächlich als IMAP
-    # (nachgemessen). Eine Falle war es trotzdem — sobald jemand SMTP_SUBMIT_HOST
-    # auf einen eigenen Übermittlungsserver stellt, hätte der IMAP-Weg dorthin
-    # verbunden. Der Weg gilt ohnehin nur für Exchange Online, also fest.
+    # Nicht `SMTP_SUBMIT_HOST or "outlook.office365.com"`: Die Vorgabe lautet
+    # `smtp.office365.com`, der Ersatz griffe nie. Das fiele nicht auf, weil
+    # Microsoft beide Namen auf dieselben Frontends legt (`smtp.office365.com:993`
+    # antwortet als IMAP) — stellte aber jemand SMTP_SUBMIT_HOST auf einen
+    # eigenen Übermittlungsserver, verbände der IMAP-Weg dorthin. Der Weg gilt
+    # ohnehin nur für Exchange Online, also fest.
     host = "outlook.office365.com"
     tokens = _acquire_imap_tokens()
     if not tokens:
@@ -282,10 +280,8 @@ def deliver_inbound(mail_from: str, rcpt_tos: list[str], content_bytes: bytes) -
     if not user:
         # INFO, nicht DEBUG: Der Aufrufer hat eine Zeile weiter oben bereits
         # „is external — SMTP submit" ins Protokoll geschrieben. Blieb das
-        # Ueberspringen unsichtbar (Betrieb laeuft auf INFO), sah es aus, als
-        # sei dieser Weg gegangen worden — und die in CLAUDE.md empfohlene
-        # Pruefung „taucht die Meldung je auf?" belegte das Gegenteil dessen,
-        # wonach sie aussah.
+        # Ueberspringen unsichtbar (Betrieb laeuft auf INFO), saehe es aus, als
+        # sei dieser Weg gegangen worden.
         log.info("SMTP submit: kein Relaispostfach hinterlegt "
                  "(Einstellungen → Erweitert → SMTP-Übermittlung) — Weg entfällt")
         return False
@@ -375,8 +371,7 @@ def deliver_outbound_as_sender(sender: str, rcpt_tos: list[str],
     # Die DKIM-Signatur, die Exchange VOR dem Gateway gesetzt hat, passt nach dem
     # Body-Umbau nicht mehr. Exchange signiert diese Einlieferung am Ausgang neu;
     # bliebe die alte stehen, sähe der Empfänger „dkim=pass; fail“ und eine
-    # gebrochene ARC-Kette. Derselbe Schritt wie beim smtp-Reinject (v1.8.73) —
-    # bis v1.12.137 fehlte er hier.
+    # gebrochene ARC-Kette. Derselbe Schritt wie beim smtp-Reinject.
     import reinject
     content_bytes = reinject._strip_stale_signatures(content_bytes)
 

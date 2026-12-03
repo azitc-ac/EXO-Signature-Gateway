@@ -255,11 +255,11 @@ def send(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
             weg = _senden(mail_from, rcpt_tos, content_bytes, force_mime, queue_on_failure)
         except Exception as exc:                              # noqa: BLE001
             # Ein Zustellweg ließ eine Ausnahme durch, statt selbst
-            # `_fail_delivery` zu rufen. Bis v1.14.17 ging sie bis zum Handler;
-            # der wertete sie als „Verarbeitung gescheitert“ und schickte im
-            # Rückfall das UNBEARBEITETE Original — eine Mail, die das Gateway
-            # schon signiert hatte, ging ohne Signatur und ohne S/MIME hinaus
-            # (gemessen 02.12.2026: Token-Abruf im 587-Weg). Ein Zustellfehler
+            # `_fail_delivery` zu rufen (etwa Token-Abruf im 587-Weg). Ginge sie
+            # bis zum Handler, wertete der sie als „Verarbeitung gescheitert“
+            # und schickte im Rückfall das UNBEARBEITETE Original — eine Mail,
+            # die das Gateway schon signiert hatte, ginge ohne Signatur und ohne
+            # S/MIME hinaus. Ein Zustellfehler
             # ist kein Verarbeitungsfehler: Die BEARBEITETE Mail geht in die
             # Warteschlange wie bei jedem anderen Zustellfehler.
             if not queue_on_failure:
@@ -392,9 +392,9 @@ def _senden(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
     # message from a CA with an external Cc) can ALSO show To/Cc header
     # recipients outside this fork's envelope, but it must NEVER enter this
     # path — the sender isn't ours, so 587 as-sender auth fails and send_to_all
-    # degrades into per-recipient mailbox injects that double-deliver
-    # (2026-07-08: an inbound SwissSign mail with an external Cc was delivered
-    # to the internal recipient TWICE). Empty known-set = "unknown" -> treat as
+    # degrades into per-recipient mailbox injects that double-deliver (an
+    # inbound mail with an external Cc would reach the internal recipient
+    # TWICE). Empty known-set = "unknown" -> treat as
     # NOT internal (conservative: at worst scoped delivery, never a duplicate).
     _known = exo_mailboxes.known_addresses()
     _sender_internal = bool(_known) and (mail_from or "").strip().lower() in _known
@@ -417,8 +417,7 @@ def _senden(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
             # IMMER Raw-MIME: Identitätspost kommt fertig vom Gerät — sie 1:1 an
             # Graph zu geben bewahrt Aufbau/Anhänge und vermeidet die
             # JSON-Rekonstruktion (`send_via_graph`), die einfache Nachrichten als
-            # TNEF/`winmail.dat` verpackt bzw. in Outlook Classic weiß darstellt
-            # (CLAUDE.md: „Immer Raw-MIME verwenden").
+            # TNEF/`winmail.dat` verpackt bzw. in Outlook Classic weiß darstellt.
             ok = graph_reinject.send_via_graph_mime(mail_from, rcpt_tos, content_bytes)
             if ok:
                 stats.increment("graph_api_calls")
@@ -496,11 +495,9 @@ def _senden(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
         # ── Absender im Tenant → Graph sendMail ──────────────────────────────
         # Die Post nimmt so den Exchange-Zustellweg: Abwesenheitsantwort und
         # Posteingangsregeln greifen. IMAP APPEND legt nur in den Ordner ab —
-        # bis v1.9.138 lief JEDE Post an einen Tenant-Empfänger so, auch rein
-        # interne Mails zwischen aktivierten Postfächern, und keine einzige
-        # davon löste eine Abwesenheitsantwort aus (Testlauf 11.10.2026).
+        # so zugestellte Post löst keine Abwesenheitsantwort aus.
         # Immer Raw-MIME: Die Post kommt fertig an, sie 1:1 weiterzugeben bewahrt
-        # Aufbau und Anhänge (keine JSON-Rekonstruktion, CLAUDE.md).
+        # Aufbau und Anhänge (keine JSON-Rekonstruktion).
         if _sender_internal:
             import graph_reinject
             if graph_reinject.send_via_graph_mime(mail_from, rcpt_tos, content_bytes):
@@ -556,8 +553,8 @@ def _eingang_ablegen(rcpt_to: str, content_bytes: bytes, mail_from: str) -> bool
     * ``"imap"`` (Vorgabe) — IMAP APPEND, wie bisher.
     * ``"graph"`` — Graph-Anlage mit PR_MESSAGE_FLAGS beim Anlegen
       (`graph_reinject.deliver_to_mailbox`; Message-ID, Zeiten und Thread-Bezug
-      seit v1.12.32). Gemessen 15.11.2026: trägt HTML mit Inline-Bild, große
-      Anhänge, Nur-Text und Threading. Verschlüsselte oder signierte Einladungen
+      seit v1.12.32). Trägt HTML mit Inline-Bild, große Anhänge, Nur-Text und
+      Threading. Verschlüsselte oder signierte Einladungen
       externer Absender kommen über diesen Weg als .ics-Anlage an.
 
     Noch verschlüsselte oder noch signierte Post (``application/pkcs7-mime``,
@@ -652,8 +649,8 @@ def _send_smtp(mail_from: str, rcpt_tos: list[str], content_bytes: bytes) -> Non
     # Present our proxy TLS cert during STARTTLS so EXO's inbound connector
     # (TlsSenderCertificateName = gateway.contoso.com) matches and bypasses
     # spam filtering for stripped inbound mails. Das Zertifikat des Smarthosts
-    # wird geprüft (tls_ausgehend) — *.mail.protection.outlook.com, gemessen
-    # 10.11.2026; ein Smarthost als IP-Adresse scheitert daran.
+    # wird geprüft (tls_ausgehend) — *.mail.protection.outlook.com; ein
+    # Smarthost als IP-Adresse scheitert daran.
     import tls_ausgehend
     tls_ctx = tls_ausgehend.kontext(pruefen=True, client_zert=True)
 
@@ -690,7 +687,7 @@ def _an_postfix(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
     import dkim_signatur
     # Alte DKIM/ARC von vor dem Gateway entfernen (wie _send_smtp und der
     # 587-Weg): Der Rumpf ist verändert, sie bestünden beim Empfänger nicht
-    # („dkim=fail“ neben der eigenen, ARC cv=fail). Fehlte hier bis v1.12.146.
+    # („dkim=fail“ neben der eigenen, ARC cv=fail).
     inhalt, ergebnis = dkim_signatur.signieren(
         _strip_stale_signatures(direktversand.kopf_bereinigen(content_bytes)))
     with smtplib.SMTP(host, port, timeout=30,
@@ -712,9 +709,9 @@ def _an_postfix(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
 # ⚠️ Nur in einem eigenen Thread (handler: asyncio.to_thread). handle_DATA läuft
 # in der einen Ereignisschleife des SMTP-Servers; ein blockierender Aufruf hält
 # dort JEDE andere Verbindung an. Die Aufrufe aus send() behalten deshalb 30 s.
-# Messung 12.11.2026: Das Ziel antwortete nach 33 s (eigener Rückweg 30 s
-# blockiert, dann eingereiht), die Weiterleitung hatte nach 30 s aufgegeben —
-# Exchange lieferte erneut ein, die erste Fassung lag schon in der Warteschlange.
+# Mit nur 30 s hier gäbe die Weiterleitung auf, während das Ziel (dessen eigener
+# Rückweg selbst bis zu 30 s wartet) noch arbeitet — Exchange lieferte erneut
+# ein, obwohl die erste Fassung schon in der Warteschlange liegt.
 ANTWORT_NACH_DATEN_S = 240
 
 

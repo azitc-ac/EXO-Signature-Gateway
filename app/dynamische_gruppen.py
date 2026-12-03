@@ -685,7 +685,7 @@ def mitglieder(gespeichert: dict, dyn: dict, mc: dict) -> dict[str, list[str]]:
     with _lock:
         snap = schnappschuss()
         # Stufe 1: Keine Einstellung geändert, kein neuer Schnappschuss → gemerkt
-        # (gemessen 700 Postfächer: Stufe 2 allein kostete 1,3 ms je Aufruf).
+        # (bei 700 Postfächern kostet Stufe 2 allein gut 1 ms je Aufruf).
         rev = (settings_store.revision(), _snap_gen)
         if rev == _cache_rev and _cache_schluessel is not None:
             return _cache_wert

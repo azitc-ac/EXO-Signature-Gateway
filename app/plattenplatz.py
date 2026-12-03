@@ -1,21 +1,20 @@
 """Belegung des Datenvolumens — EINE Quelle für die Kachel der Übersicht und
 die Warnmail an die Verwaltung.
 
-Bis v1.12.179 färbte nur die Kachel die Zahl (Schwellen 75/90 als Zahlen im
-JavaScript der Übersicht); eine aktive Benachrichtigung gab es nicht. Wer die
-Übersicht nicht öffnete, bemerkte ein volles Volumen erst, wenn Warteschlange,
-Protokoll oder Notbetrieb-Kopie nicht mehr schreiben konnten.
+Färbte nur die Kachel die Zahl, bemerkte, wer die Übersicht nicht öffnet, ein
+volles Volumen erst, wenn Warteschlange, Protokoll oder Notbetrieb-Kopie nicht
+mehr schreiben können.
 
 Schwellen bewusst als feste Konstanten, nicht als Einstellung: Eine Einstellung
-bräuchte UI-Punkt, Register und Prüfung (Prinzip 6) — für eine Sicherheitsgrenze,
+bräuchte UI-Punkt, Register und Prüfung — für eine Sicherheitsgrenze,
 die niemand verstellen muss, wäre das ein Knopf mehr, der falsch stehen kann.
 
 Gemessen wird `DATA_DIR`. Dort liegen auch die Notbetrieb-Kopie
 (data/notbetrieb) und die MTA-Daten (data/mta). Die Postfix-Warteschlange liegt
 in einem eigenen Docker-Volume (mta-spool) unter /var/lib/docker, das im
 Gateway-Container nicht eingehängt ist; auf der Standardinstallation ist das
-dasselbe Dateisystem (gemessen auf der Produktiv-VM 27.11.2026: /dev/sda1 für
-beide) — ANNAHME für andere Installationen.
+dasselbe Dateisystem (auf einer Azure-Installation geprüft) — ANNAHME für
+andere Installationen.
 
 Mail: höchstens einmal pro Tag (Ortszeit), solange die Belegung ≥ KRIT_PCT ist;
 Entwarnung einmal, wenn sie unter ENTWARNUNG_PCT fällt (Hysterese — zwischen 85

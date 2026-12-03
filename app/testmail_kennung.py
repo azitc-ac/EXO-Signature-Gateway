@@ -3,10 +3,9 @@
 Die Testmail wird per SMTP an den eigenen Listener auf 127.0.0.1 eingeliefert,
 damit sie denselben Weg nimmt wie echte Post. Sie kommt damit aber nicht aus
 Exchange und trägt keine `X-MS-Exchange-CrossTenant-Id` — mit der strengen
-Herkunftsprüfung (RELAY_TENANT_STRENG) wurde sie bis v1.12.184 abgewiesen
-(„554 5.7.1 Access denied: message carries no tenant identifier“, Prod
-27.11.2026), ohne sie zählte jede Testmail als `tenant_ohne_kopf` und
-verfälschte die Zahl, aus der die Abnahme die strenge Prüfung empfiehlt.
+Herkunftsprüfung (RELAY_TENANT_STRENG) würde sie abgewiesen („554 5.7.1
+Access denied: message carries no tenant identifier“), ohne sie zählte jede
+Testmail als `tenant_ohne_kopf` und verfälschte die Zahl, aus der die Abnahme die strenge Prüfung empfiehlt.
 
 Ausgenommen wird deshalb nicht „Loopback“ pauschal, sondern genau die eine
 Testmail: Kopf `X-Gateway-Testmail` mit einer Kennung, die nur dieser Prozess

@@ -841,9 +841,9 @@ def _bloecke_aus(behaelter: Knoten, oberste_ebene: bool = False) -> list[dict]:
     #
     # Sonst gilt: Steht in einem <body> oder <div> sowohl Fliesstext ALS AUCH
     # eine Tabelle, sammelte die Zeilensuche nur die Tabellenzeilen ein und
-    # verwarf den Rest stillschweigend. An einer echten Geschaeftsmail
-    # gemessen: 164 von 174 Woertern fielen weg — die Anrede, der ganze
-    # Fliesstext, alles ausserhalb der Signaturtabelle.
+    # verwarf den Rest stillschweigend — bei einer typischen Geschaeftsmail
+    # fast alles: die Anrede, der ganze Fliesstext, alles ausserhalb der
+    # Signaturtabelle.
     #
     # Der Weg ueber die Zeilen-Tags nimmt Tabellen als Kinder mit und verliert
     # deshalb nichts.

@@ -207,7 +207,8 @@ templates.env.globals["bypass_gemeldet"] = _bypass_gemeldet
 
 def _gate_offen_gemeldet() -> dict | None:
     """Fürs Band: Signatur-Regel AKTIV und ohne Absender-Gate (FromMemberOf leer)?
-    Dann läuft JEDER interne Absender durchs Gateway — der Vorfall vom 04.09.
+    Dann läuft JEDER interne Absender durchs Gateway (Totalausfall, wenn es
+    nicht zustellt).
     Quelle ist die Regelabfrage des Schedulers (waechter_regel.regel_lesen),
     die Soll-Funktion regel_soll.gate_offen. Rückgabe {geprueft} oder None."""
     try:
@@ -224,9 +225,9 @@ templates.env.globals["gate_offen_gemeldet"] = _gate_offen_gemeldet
 
 
 # ── Betriebszustände als Band auf JEDER Seite (wie Lernmodus und Bypass) ─────
-# Bis v1.10.86 standen Wartungsmodus, Zustellfehler und Wächter-Ausfall nur auf
-# der Übersicht. Wer auf einer anderen Seite arbeitete, sah sie nicht — und
-# ein vergessener Wartungsmodus hält stillschweigend alle Post zurück.
+# Wartungsmodus, Zustellfehler und Wächter-Ausfall nicht nur auf der Übersicht:
+# Wer auf einer anderen Seite arbeitet, sähe sie sonst nicht — und ein
+# vergessener Wartungsmodus hält stillschweigend alle Post zurück.
 
 def _wartung_gemeldet() -> dict | None:
     """Wartungsmodus an? Rückgabe {zurueck: Anzahl wegen Wartung gehaltener
@@ -405,10 +406,10 @@ NUR_MIT_VORGABE_KENNWORT = frozenset({"/api/setup/change-password"})
 def _vorgabe_kennwort_sperre(request: Request, user: str) -> None:
     """Örtlicher admin mit Vorgabe-Kennwort → nur Kennwort ändern.
 
-    ⚠️ Bis v1.10.112 meldete das Auslieferungs-Kennwort (`admin`) voll an; der
-    Hinweis darauf im Assistenten und im Sammelpunkt sperrte nichts. Wer ein
-    per Compose aufgesetztes Gateway erreichte, bevor der Betreiber Schritt 1
-    abgeschlossen hatte, hatte die Verwaltung.
+    ⚠️ Das Auslieferungs-Kennwort (`admin`) darf nicht voll anmelden; ein
+    Hinweis im Assistenten und im Sammelpunkt allein sperrt nichts. Wer ein
+    per Compose aufgesetztes Gateway erreicht, bevor der Betreiber Schritt 1
+    abgeschlossen hat, hätte sonst die Verwaltung.
 
     Nur für `LOKALER_ADMIN`: Eine Entra-Anmeldung (SSO) kommt nicht über das
     Vorgabe-Kennwort herein und bleibt unberührt.
@@ -453,8 +454,8 @@ def _check_password(password: str) -> bool:
 
 
 # Kennung der örtlichen Verwaltung in Sitzung und Protokoll. Einen
-# Benutzernamen fragt die Anmeldung seit v1.10.77 nicht mehr ab: Es gibt genau
-# ein örtliches Konto, und das Feld verleitete dazu, den SSH-Benutzer der VM
+# Benutzernamen fragt die Anmeldung nicht ab: Es gibt genau ein örtliches
+# Konto, und ein Feld verleitete dazu, den SSH-Benutzer des Rechners
 # einzutragen.
 LOKALER_ADMIN = "admin"
 
@@ -466,9 +467,8 @@ def admin_anmeldung(password_in: str, ip: str, art: str) -> tuple[bool, float]:
     Aufrufer meldet „kurz warten“. `art` erscheint im Anmeldeprotokoll
     (Formular, HTTP-Basic, Einrichtungsseite).
 
-    Bis v1.10.73 stand dieser Ablauf dreimal, je verschieden: Das Formular
-    drosselte nach IP und Benutzer, HTTP-Basic nur nach IP, /setup gar nicht —
-    und die Einrichtungsseite auf Port 80 fragte überhaupt nicht nach.
+    EIN Ablauf für Formular, HTTP-Basic, /setup und die Einrichtungsseite auf
+    Port 80 — getrennte Fassungen drosselten unterschiedlich oder gar nicht.
     tests/test_admin_anmeldung.py verlangt, dass jede Stelle hier durchgeht.
     """
     import login_drossel
@@ -544,8 +544,8 @@ def _check_auth(request: Request,
 
     Setzt `request.state.angemeldet`. ⚠️ base.html zeigt Aufgaben und
     Betriebsbänder NUR damit: `user_role` aus der Middleware steht auch ohne
-    Anmeldung auf „admin“ (Basic hat keinen Keks), und bis v1.10.87 zeigte die
-    öffentliche Anmeldeseite deshalb Befunde, die nur Admins sehen dürfen."""
+    Anmeldung auf „admin“ (Basic hat keinen Keks); ohne `angemeldet` zeigte
+    die öffentliche Anmeldeseite Befunde, die nur Admins sehen dürfen."""
     user = _get_session_user(request)
     if user:
         # ⚠️ Eine Self-Service-Sitzung (ROLE_SELF) ist KEINE Verwaltungs-/Editor-
@@ -633,7 +633,7 @@ def _require_kampagnen(request: Request, user: str = Depends(_check_auth)) -> st
 
 # ── Protokollstrom im Arbeitsspeicher ────────────────────────────────────────
 #
-# Aus `app.py` hierher verschoben (21.08.2026). Beide Seiten brauchen sie: Dort
+# Liegt hier statt in `app.py`. Beide Seiten brauchen sie: Dort
 # wird der Handler eingehängt, der die Zeilen einsammelt, hier lesen die
 # Betriebs-Routen sie aus. Ein Import aus `app.py` heraus wäre ein Zirkel,
 # denn `app.py` bindet die Routenmodule selbst ein.

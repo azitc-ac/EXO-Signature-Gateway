@@ -57,7 +57,7 @@ def _freigeben(art: str, order_id: str) -> None:
 # gilt die Bestellung als hängend — Anzeige „hängt bei der Stelle, abbrechen
 # und neu bestellen“ und eine Warnung im Protokoll. Bewusst KEIN automatischer
 # Storno: Nach der Annahme durch die Stelle erstattet der Hub nicht mehr, das
-# entscheidet ein Mensch. (Bis v1.12.176: nur eine Logzeile nach 30 Tagen.)
+# entscheidet ein Mensch.
 HAENGT_TAGE = 14
 STALE_DAYS = HAENGT_TAGE  # alter Name (Log-Warnung)
 
@@ -307,8 +307,7 @@ _CA_ABSENDER = ("certum.pl", "certum.eu", "swisssign", "sectigo", "digicert")
 # verschickt die Bestätigungsmail, sobald sie die Bestellung annimmt — der
 # lokale Zeitstempel entsteht aber erst danach: nach Antwort, Weiterreichen und
 # Speichern. Die Mail ist also regelmässig ein paar Sekunden ÄLTER als der
-# Vorgang, zu dem sie gehört. Am 18.08.2026 lagen 23:51:1x (Mail) und 23:51:25
-# (Vorgang) auseinander, und die Suche kam leer zurück.
+# Vorgang, zu dem sie gehört; ohne Vorlauf kommt die Suche leer zurück.
 #
 # Grosszügig bemessen, weil der Filter ohnehin nur die Datenmenge begrenzt:
 # Gefunden wird über die Referenz der Zertifizierungsstelle, und die ist
@@ -344,8 +343,7 @@ async def bestaetigungslink(email: str, ref: str, seit: str = "") -> str:
 
     Die Mail wird über die **Referenz der Zertifizierungsstelle** gefunden, die
     im Betreff steht. „Die neueste Mail der CA" zu nehmen wäre bei zwei
-    Bestellungen kurz hintereinander die falsche — genau das lag am 18.08.2026
-    im Postfach.
+    Bestellungen kurz hintereinander die falsche.
 
     Rein lesend. Der Klick bleibt beim Menschen; diese Funktion sucht nur die
     Adresse heraus.
@@ -445,18 +443,18 @@ async def _posteingang_ews(email: str, ref: str, seit: str) -> list | None:
 async def bestaetigungen_nachholen() -> int:
     """Offene Bestellungen bestätigen, sofern die Automatik dafür aktiviert ist.
 
-    ⚠️ WARUM SERVERSEITIG. Die automatische Bestätigung lief bis zum 21.08.2026
-    ausschliesslich aus einer geöffneten Browser-Seite heraus: Der Fortschritts-
-    Abruf der S/MIME-Seite sah, dass eine Bestellung auf den Nutzer wartet, und
-    stiess sie an. Für eine einzelne Bestellung, bei der jemand zusieht, genügt
-    das. Für alles andere nicht:
+    ⚠️ WARUM SERVERSEITIG. Liefe die automatische Bestätigung nur aus einer
+    geöffneten Browser-Seite heraus (der Fortschritts-Abruf der S/MIME-Seite
+    sieht, dass eine Bestellung auf den Nutzer wartet, und stösst sie an),
+    genügte das für eine einzelne Bestellung, bei der jemand zusieht. Für alles
+    andere nicht:
 
       * Ein Sammellauf über hundert Postfächer wird nicht hundertfach angezeigt.
       * Beim automatischen Bestellen (Postfach wird eingeschaltet) hat niemand
-        eine Seite offen — die Bestätigung unterblieb dort IMMER.
+        eine Seite offen — die Bestätigung unterbliebe dort IMMER.
 
-    Damit war die Zusage „läuft ohne Zutun" an eine Bedingung geknüpft, die
-    nirgends stand: dass der Betreiber den Browser offen lässt.
+    Die Zusage „läuft ohne Zutun" wäre damit an eine Bedingung geknüpft, die
+    nirgends steht: dass der Betreiber den Browser offen lässt.
 
     Der Merkposten `bestaetigt_am` steht in der Metadatei der Bestellung. Ohne
     ihn liefe bei jedem Durchgang ein weiterer Aufruf zur Zertifizierungsstelle
@@ -487,17 +485,16 @@ async def bestaetigen(meta: dict) -> tuple[bool, str]:
     Ergebnis in der Metadatei festhalten.
 
     ⚠️ EIN Weg für den Hintergrundlauf UND den Knopf/die Automatik der
-    S/MIME-Seite. Bis v1.10.96 bestätigte die Seite über eine eigene Kopie, die
-    `bestaetigt_am` nicht setzte. Die Anzeige hielt eine längst bestätigte
-    Bestellung deshalb weiter für „wartet auf den Postfachinhaber“ und bot den
-    Link an — ein zweiter Klick endete bei Certum mit „The order is being
-    processed“ (09.11.2026).
+    S/MIME-Seite. Eine eigene Kopie, die `bestaetigt_am` nicht setzt, ließe die
+    Anzeige eine längst bestätigte Bestellung weiter für „wartet auf den
+    Postfachinhaber“ halten und den Link anbieten — ein zweiter Klick endet bei
+    Certum mit „The order is being processed“.
 
-    ⚠️ HÖCHSTENS EIN AUFRUF JE BESTELLUNG ZUGLEICH. Seite und Hintergrundlauf
-    lasen beide `bestaetigt_am` als leer und schickten je einen POST; der
-    zweite bekam von Certum HTTP 400 („being processed“), und wer ihn
-    ausgelöst hatte, sah „abgelehnt“ — obwohl der erste mit 202 bestätigt
-    hatte (09.11.2026). Wer zu spät kommt, ruft nicht mehr nach aussen, und
+    ⚠️ HÖCHSTENS EIN AUFRUF JE BESTELLUNG ZUGLEICH. Lesen Seite und
+    Hintergrundlauf beide `bestaetigt_am` als leer und schicken je einen POST,
+    bekommt der zweite von Certum HTTP 400 („being processed“), und wer ihn
+    ausgelöst hat, sieht „abgelehnt“ — obwohl der erste mit 202 bestätigt
+    hat. Wer zu spät kommt, ruft nicht mehr nach aussen, und
     der Merker wird frisch von der Platte gelesen, nicht aus dem `meta`, das
     der Aufrufer vor Sekunden geladen hat.
 
@@ -546,7 +543,7 @@ async def _bestaetigen(meta: dict) -> tuple[bool, str]:
     if ok:
         _merken_bestaetigt(meta["order_id"])
     else:
-        # Für die Anzeige: Der Fehler stand bis v1.12.176 nur im Protokoll.
+        # Für die Anzeige, nicht nur im Protokoll.
         _merken(meta["order_id"], bestaetigung_fehler=meldung,
                 bestaetigung_fehler_am=datetime.now(timezone.utc).isoformat())
     return ok, meldung

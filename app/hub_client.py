@@ -550,12 +550,9 @@ async def get_license() -> dict:
         if r.status_code == 200 and data.get("ok"):
             # DURCHREICHEN, nicht Feld für Feld abschreiben.
             #
-            # Hier stand bis v1.7.75 eine Aufzählung. Jedes neue Feld musste
-            # dann an vier Stellen erinnert werden — Hub-Endpunkt, hier,
-            # Gateway-Endpunkt, Oberfläche — und genau das ist am 27.07.2026
-            # dreimal an einem Tag schiefgegangen: die Zahlungsweise kam beim
-            # Kauf nicht an, danach fehlte sie in der Verlängerungsansicht,
-            # danach ihr Umschaltwunsch. Der Hub liefert bereits eine kuratierte
+            # Eine Aufzählung hier hiesse: Jedes neue Feld muss an vier Stellen
+            # erinnert werden — Hub-Endpunkt, hier, Gateway-Endpunkt,
+            # Oberfläche — und fehlt sonst still. Der Hub liefert bereits eine kuratierte
             # Sicht; sie zu wiederholen bringt nichts als Gelegenheit zum
             # Vergessen.
             return {**data, "ok": True}
@@ -787,8 +784,7 @@ async def billing_topup(amount_cents: int, doc_versions: dict | None = None) -> 
 
     `doc_versions` trägt die im Gateway GELTENDEN Fassungen zum Hub. Der Hub hat
     die Dokumente nicht und könnte sonst nicht erkennen, dass ein vorhandener
-    Beleg eine überholte Fassung betrifft — genau daran lief das Gate am
-    28.07.2026 vorbei.
+    Beleg eine überholte Fassung betrifft.
     """
     return await _billing_auto("POST", "/api/billing/topup",
                                {"amount_cents": int(amount_cents),

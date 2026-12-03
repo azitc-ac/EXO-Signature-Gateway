@@ -163,7 +163,7 @@ DEFAULTS: dict = {
     "SECURE_PORTAL_OTP": True,            # Zugangscode per Mail beim Öffnen (wie Microsoft OME)
     # #enc an AUSSCHLIESSLICH interne Empfänger (Umschlag und An/Cc): normal
     # zustellen (signiert, nicht verschlüsselt) statt Portal/Unzustellbarkeit.
-    # Vorgabe AN seit v1.12.153 (Entscheidung 21.11.2026; vorher aus): Ohne den
+    # Vorgabe AN seit v1.12.153 (vorher aus): Ohne den
     # Schalter verschlüsselte das Gateway an ein internes Postfach, dessen
     # Schlüssel es selbst hält — der Empfänger konnte die Mail nirgends öffnen.
     # Ein gespeichertes „aus“ bleibt. Gemischte Mails bleiben unverändert — eine
@@ -211,7 +211,7 @@ DEFAULTS: dict = {
     "SIGN_INTERNAL_ONLY_MAIL": False,  # False (default) = skip signing when EVERY recipient is a known
                                         # tenant mailbox (no external recipient at all). Needed since the
                                         # transport rule routes all sender-DG mail through the gateway
-                                        # unconditionally now (see CLAUDE.md "Bifurkations-Falle").
+                                        # unconditionally (recipient conditions on the rule bifurcate).
     # Interne Signatur (Vorlagen-Slot „intern“, seit v1.11.56):
     # INTERN_VOR_ANTWORT — sind alle Empfänger intern, gilt die interne Vorlage
     #   auch in einer Antwortkette (sonst hat die Antwort-Signatur Vorrang).
@@ -272,8 +272,8 @@ DEFAULTS: dict = {
     # weiter — Ersatz für einen Exchange vor Ort. Siehe smtp_relay.py.
     #
     # ⚠️ Die FREIGABE steht in der Geräteliste (`relay_hosts`), nicht hier.
-    # Bis v1.8.14 gab es daneben `SMTP_ACL_EXTRA_CIDRS` — eine zweite Liste
-    # erlaubter Quellnetze ohne Absender- und Zielprüfung. Sie ist entfallen.
+    # Eine zweite Liste erlaubter Quellnetze ohne Absender- und Zielprüfung
+    # (`SMTP_ACL_EXTRA_CIDRS`) gibt es nicht mehr.
     "RELAY_TENANT_STRENG": False,      # Post aus dem EXO-Weg OHNE CrossTenant-Id abweisen (554)
     "RELAY_TENANT_CHECK": True,        # Post aus EXO-IP-Raum muss aus eigenem Tenant sein (CrossTenant-Id)
     "SMTP_RELAY_ENABLED": False,       # bewusste Freischaltung, Vorgabe aus
@@ -332,7 +332,7 @@ DEFAULTS: dict = {
     "DMARC_POSTFACH": "",               # Postfach oder M365-Gruppe mit den DMARC-Sammelberichten (dmarc_berichte.py)
     "NOTIFY_DMARC": None,               # None/True = neue DMARC-Befunde (hoch/mittel) per Mail melden
     "DKIM_DOMAINS": {},       # {"example.com": "gw202610"} — Schlüssel in data/dkim/<domain>.<selektor>.pem
-    "ONPREM_MAILUSERS": [],   # ["max.mustermann@example.com", …] — via EXO Get-MailUser
+    "ONPREM_MAILUSERS": [],   # ["max.mustermann@firma.at", …] — via EXO Get-MailUser
     "ONPREM_MAILUSERS_TS": "", # ISO8601 des letzten erfolgreichen Abgleichs
     # Hybrid-Nutzer (Postfach in der lokalen Exchange-Organisation, in EXO als
     # dir-synchronisierter MailUser) in die Postfachliste aufnehmen — Signatur,
@@ -367,8 +367,6 @@ DEFAULTS: dict = {
     #      nur SMTP.SendAsApp. Das ist der praktisch benutzte Weg.
     #   2. eingehende Post über ein Relaispostfach (SMTP_SUBMIT_USER) —
     #      schreibt den Absender um und ist kaum je erreichbar.
-    # Die Überschrift nannte bis 23.08.2026 nur (2); das hat eine Fehlersuche
-    # in die falsche Richtung geschickt.
     "SMTP_SUBMIT_HOST": "smtp.office365.com",
     "SMTP_SUBMIT_PORT": 587,
     "SMTP_SUBMIT_USER": "",          # EXO mailbox for SMTP AUTH envelope sender
@@ -430,7 +428,7 @@ DEFAULTS: dict = {
                                          # a residential proxy; empty = direct connection. Some CAs
                                          # (confirmed: CASTLE) reject finalize() from datacenter IPs.
     # ── Provider Hub (EXO Signature Hub) — ONE account (support + cert) ────────
-    "HUB_BASE_URL": "",              # e.g. https://sighub.zarenko.net — the provider hub
+    "HUB_BASE_URL": "",              # e.g. https://hub.example.com — the provider hub
     "HUB_CUSTOMER_EMAIL": "",        # this gateway's registered email (username at the hub)
     "HUB_CUSTOMER_NAME": "",         # Ansprechpartner (optional), sent on registration
     "HUB_CUSTOMER_COMPANY": "",      # Firma / Rechtsform — Pflicht bei der Registrierung
@@ -442,7 +440,7 @@ DEFAULTS: dict = {
     # frühere Direktanbindung (SECTIGO_*/SWISSSIGN_*, CERT_PROVIDER) wurde
     # entfernt (v1.5.125): kein CA-Zugang je Gateway, komplette Musik im Hub.
     # ── DigiCert CertCentral Direktanbindung (eigenes Kundenkonto) ────────────
-    # Bewusste Ausnahme zur Hub-only-Regel (Entscheidung 2026-07-15): Kunden,
+    # Bewusste Ausnahme zur Hub-only-Regel: Kunden,
     # die sich selbst kümmern wollen, nutzen ihr EIGENES CertCentral-Konto —
     # transparent neben dem Hub-Angebot. Zugangsdaten bleiben im Gateway.
     "DIGICERT_API_BASE": "https://www.digicert.com/services/v2",
@@ -510,12 +508,10 @@ DEFAULTS: dict = {
     # None/True = senden. Der Tagesbericht zeigt es unabhaengig davon.
     "NOTIFY_CERT_WAITING": True,
     "SKIP_DUPLICATE_SIG": True,         # Skip re-injection if gateway signature already in compose area
-    # Die folgenden vier standen bis 23.08.2026 NICHT hier, obwohl die Oberflaeche
-    # sie anbietet und der Code sie liest. update() verwirft alles, was DEFAULTS
-    # nicht kennt — die Schalter liessen sich bedienen, aber nicht speichern, und
-    # der Endpunkt meldete trotzdem Erfolg. Wirksam war immer nur der Wert, den
-    # die Lesestelle als Ersatz einsetzt; genau der steht jetzt als Vorgabe hier,
-    # damit sich am Verhalten nichts aendert und nur das Umstellen hinzukommt.
+    # Die folgenden vier bietet die Oberflaeche an und der Code liest sie.
+    # update() verwirft alles, was DEFAULTS nicht kennt — ohne Eintrag hier
+    # liessen sich die Schalter bedienen, aber nicht speichern. Die Vorgabe ist
+    # der Wert, den die Lesestelle als Ersatz einsetzt.
     "SIG_IMAGE_MODE": "auto",           # "auto" | "cid" | "inline" — handler.py
     "SKIP_SIG_IN_THREAD": True,         # keine zweite Gateway-Signatur im Thread
     "STRIP_SUBJECT_TAGS": True,         # [Signiert]-Marken aus dem Betreff nehmen
@@ -533,12 +529,11 @@ DEFAULTS: dict = {
 # ── Klassifizierung der Schlüssel ─────────────────────────────────────────────
 # EINE Deklaration, aus der abgeleitet wird: Maskierung für Vorlagen
 # (public_view), Ausschluss beim Konfigurations-Export, und die Erkennung
-# verwaister Schlüssel. Vorher war das eine handgepflegte Liste in
-# `app.py` (`_EXPORT_EXCLUDE`) — unvollständig und ohne Bezug zu DEFAULTS.
+# verwaister Schlüssel.
 #
-# Audit 2026-07-26: `settings_store.get_all()` reichte alle Werte im Klartext an
-# sämtliche Vorlagen. Keine gab ein Geheimnis aus (geprüft, und `driftcheck.py`
-# hält das fest), aber ein einziges `{{ s.CLIENT_SECRET }}` hätte gereicht.
+# Vorlagen bekommen `public_view()`, nie `get_all()`: Ein einziges
+# `{{ s.CLIENT_SECRET }}` würde sonst ein Geheimnis ausgeben (`driftcheck.py`
+# prüft das).
 
 def _dns01_felder() -> tuple[dict, set]:
     """Einstellungen je Provider-Feld aus dem DNS-Katalog — EINE Quelle für
@@ -584,8 +579,7 @@ SECRET_KEYS = frozenset({
 # DEFAULTS, aber legitim — hier deklariert, damit er nicht als verwaist gilt.
 INTERNAL_KEYS = frozenset({
     "MAILBOX_HEALTH",             # health_check.py
-    "GATEWAY_AUDIT_LOG",          # health_check.py — stand hier bis 23.08.2026
-                                  # nicht, obwohl daneben geschrieben
+    "GATEWAY_AUDIT_LOG",          # health_check.py
     "_DAILY_LAST_RUN",            # scheduler.py
     "_OOO_STATE",                 # abwesenheit.py — zuletzt gesetzter OOF-Text je Postfach
     "_OOO_LAST",                  # abwesenheit.py — Zählung des letzten Poll-Laufs
@@ -661,10 +655,9 @@ OBSOLETE_KEYS = {
     "GRAPH_SEND_TO_ALL_FALLBACK":  "send_to_all ist seit v1.5.68 Standard",
     "GATEWAY_EXTERNAL_URL":        "aufgegangen in ADDIN_BASE_URL (v1.7.237) — "
                                    "ein vorhandener Wert wird beim Start übernommen",
-    # Am 27.06.2026 mit v1.4.91 ausgebaut (Port 443 statt 8080), aber nie hier
-    # eingetragen. Folge: `unknown_keys()` meldete den Schlüssel bei JEDEM Start
-    # — auf der Produktions-VM 42-mal, ohne dass ihn je jemand aufräumte. Genau
-    # dafür ist diese Liste da; die Warnung allein bewirkt nichts.
+    # Mit v1.4.91 ausgebaut (Port 443 statt 8080). Ohne Eintrag hier meldet
+    # `unknown_keys()` den Schlüssel bei JEDEM Start; die Warnung allein
+    # räumt nichts auf.
     "SMTP_HOSTNAME":               "SMTP-Hostname-Sektion entfernt (v1.4.91)",
     "SMTP_TLS_CERT_SMTP":          "SMTP-Hostname-Sektion entfernt (v1.4.91)",
 }
@@ -697,7 +690,7 @@ def unknown_keys() -> list:
     """Gespeicherte Schlüssel ohne Deklaration — Kandidaten für OBSOLETE_KEYS.
 
     Wird beim Start protokolliert, damit künftige Verwaisungen auffallen,
-    statt sich still anzusammeln (23 Stück waren es beim Audit 2026-07-26).
+    statt sich still anzusammeln.
     """
     with _lock:
         if not _data:
@@ -924,7 +917,7 @@ def _migrate_v7_to_v8(data: dict) -> dict:
 def _migrate_v8_to_v9(data: dict) -> dict:
     """Zwei Ebenen mit Festschreiben statt `use_policy` und `fest` je Regel (v1.12.99).
 
-    Bis v1.12.98: `use_policy` am Postfach entschied, ob Banner, Disclaimer und
+    Bis v1.12.98 entschied `use_policy` am Postfach, ob Banner, Disclaimer und
     Add-in-Auswahl aus der Richtlinie kamen; Signatur, Antwort-, interne
     Signatur und Abwesenheit waren Postfach-Wahl, festschreibbar nur über
     `fest` je Gruppen-Regel. Seither gilt für JEDEN Slot dieselbe Regel
@@ -1157,9 +1150,7 @@ def _coerce(key: str, value):
     Hand, Konfigurationsimport), wäre sie dauerhaft eingeschaltet — und zwar
     still. Genau dieser Fehler steckte im Hub bei `SECTIGO_RES_TEST`.
 
-    Gemessen am 2026-07-26: aktuell ist kein einziger der 135 gespeicherten
-    Werte typabweichend. Das ist Vorbeugung, keine Fehlerbehebung — deshalb
-    bewusst schmal gehalten:
+    Vorbeugung, keine Fehlerbehebung — deshalb bewusst schmal gehalten:
       * bool: Zeichenketten und Zahlen werden umgesetzt
       * int:  ziffernartige Zeichenketten werden umgesetzt
       * str/list/dict/None: unverändert. Eine Zeichenkette dort zu erzwingen
@@ -1183,13 +1174,9 @@ def nur_bekannte(daten: dict) -> tuple[dict, list[str]]:
     """Aus einer Eingabe alles herausnehmen, was keine Einstellung ist.
 
     Gibt (übernommen, verworfen) zurück. ⚠️ Der Schreibweg der Oberfläche
-    (`POST /settings`) benutzt DIESE Funktion; bis 2026-10-21 auch der
-    entfallene zweite (`POST /api/settings/partial`).
-
-    Bis 19.08.2026 filterte nur der erste; der zweite schrieb ungeprüft, was
-    ihm geschickt wurde. Zwei Wege zur selben Datei mit unterschiedlicher
-    Strenge sind keine Entscheidung, sondern ein Versehen — und der laxere
-    gewinnt immer, weil er der bequemere ist.
+    (`POST /settings`) benutzt DIESE Funktion, und es gibt keinen zweiten.
+    Zwei Wege zur selben Datei mit unterschiedlicher Strenge wären ein
+    Versehen — und der laxere gewinnt immer, weil er der bequemere ist.
 
     Verworfene Schlüssel werden zurückgegeben statt still geschluckt: Ein
     Tippfehler oder eine verpasste Umbenennung sieht sonst aus wie „gespeichert,

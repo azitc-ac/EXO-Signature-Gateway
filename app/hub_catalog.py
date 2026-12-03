@@ -18,18 +18,13 @@ _cache: dict = {"ts": 0.0, "providers": [], "currency": "EUR", "vat_percent": 19
 
 # Was beim letzten Abruf geschah — für die Anzeige, nicht für die Logik.
 #
-# ANLASS (24.08.2026): Im Protokoll der Produktions-VM standen drei
-# fehlgeschlagene Abrufe (ein Zertifikatsfehler, zwei Zeitüberschreitungen).
+# Abrufe scheitern gelegentlich (Zertifikatsfehler, Zeitüberschreitungen).
 # Dass ein Fehlschlag den letzten Stand stehen lässt, ist richtig. Nur: Nach
 # einem Neustart GIBT es keinen letzten Stand, und die Anbindungsseite zeigt
 # ihre Anbieterbox dann gar nicht erst („nur zeigen, wenn es etwas zu zeigen
 # gibt"). Der Betreiber sieht dann keine Störung, sondern eine Welt ohne
-# Zertifizierungsstellen.
-#
-# Dieselbe Klasse ist hier schon einmal aufgetreten: Der Kommentar in
-# `ca_backends/registry.py` hält fest, dass am 19.08.2026 „die Hälfte der
-# Zertifizierungsstellen fehlte, ohne dass etwas kaputt war". Behoben wurde
-# damals der Abbruch — nicht die Unsichtbarkeit.
+# Zertifizierungsstellen. Verwandt: `ca_backends/registry.py` (leerer Katalog
+# beim Start) — dort geht es um den Abbruch, hier um die Sichtbarkeit.
 _stand: dict = {"letzter_erfolg": 0.0, "fehler": "", "fehler_zeit": 0.0}
 
 

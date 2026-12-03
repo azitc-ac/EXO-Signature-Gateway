@@ -20,8 +20,8 @@ WARUM DIESE QUELLE
 Microsoft speist sein Wurzelprogramm in die **CCADB** (Common CA Database) und
 veröffentlicht es dort. Benutzt wird der Bericht, der die Wurzeln **mitsamt
 Zertifikat** liefert und sich beim Abruf auf einen Verwendungszweck einschränken
-lässt: `?MicrosoftEKUs=Secure Email`. Gemessen am 16.08.2026: 204 Wurzeln,
-324 KB — gegenüber 549 Einträgen in der ungefilterten Liste.
+lässt: `?MicrosoftEKUs=Secure Email`. Größenordnung: rund 200 Wurzeln,
+gut 300 KB — gegenüber rund 550 Einträgen in der ungefilterten Liste.
 
 Der Zweck ist entscheidend: Ein Wurzelzertifikat, das nur für Webserver oder
 Codesignatur zugelassen ist, soll keine E-Mail-Zertifikate beglaubigen.
@@ -39,7 +39,7 @@ das hier durchfällt, hätte beim Empfänger ohnehin eine Warnung ausgelöst.
 
 ⚠️ CASTLE STEHT NICHT DARIN
 ---------------------------
-Nachgemessen: Sectigo, DigiCert, SwissSign, Certum, HARICA und SSL.com sind in
+Sectigo, DigiCert, SwissSign, Certum, HARICA und SSL.com sind in
 Microsofts Liste — CASTLE nicht. Da das Gateway seine eigenen Zertifikate über
 CASTLE bezieht, wäre der Bestand ohne Vorbelegung ab der ersten Nachricht
 blockiert. Der Aussteller der Produktivumgebung ist deshalb ab Werk freigegeben.
@@ -74,10 +74,9 @@ ZWECK = "Secure Email"
 # einer Kette braucht es den öffentlichen Schlüssel der Wurzel, sonst lässt sich
 # nicht prüfen, ob sie die Zwischenstelle wirklich ausgestellt hat.
 #
-# Der erste Anlauf nahm den Bericht ohne Zertifikate und lieh sich die
-# fehlenden aus dem Zertifikatsspeicher des Systems — 104 von 217 waren dort zu
-# finden. Das war ein Umweg: Microsoft veröffentlicht beides, man muss nur den
-# richtigen Bericht nehmen. Gemessen am 16.08.2026: 204 Wurzeln, 324 KB.
+# Der Bericht ohne Zertifikate reicht nicht: Im Zertifikatsspeicher des Systems
+# findet sich nur etwa die Hälfte der Wurzeln. Microsoft veröffentlicht beides,
+# man muss nur den richtigen Bericht nehmen.
 QUELLE = ("https://ccadb.my.salesforce-sites.com/microsoft/"
           "IncludedRootsPEMCSVForMSFT?MicrosoftEKUs=Secure%20Email")
 
@@ -89,14 +88,14 @@ HOECHSTALTER_STUNDEN = 36
 # ist die Uhr, die zählt — auch dieser Bericht wird im Bedarfsfall geholt,
 # während eine eingehende Nachricht darauf wartet.
 #
-# Gemessen am 16.08.2026: 324 KB in 1,5 s. Die Frist ist entsprechend
+# Der Bericht (gut 300 KB) kommt in wenigen Sekunden. Die Frist ist entsprechend
 # grosszügig, aber endlich.
 ABRUF_TIMEOUT = 30.0
 GESAMT_ABRUF = 45.0
 
 # Ab Werk freigegeben: der Aussteller, über den dieses Gateway seine eigenen
 # Zertifikate bezieht. Ohne ihn wäre der eigene Bezugsweg blockiert.
-# Ermittelt am 16.08.2026 über die im Zertifikat genannte Ausstelleradresse
+# Ermittelt über die im Zertifikat genannte Ausstelleradresse
 # (`http://ca.castle.cloud/certs/CASTLE_IRE1.crt`).
 AB_WERK: dict[str, str] = {
     "92966A8D8FBC35CAFA320FCF32F805DC7BE483E95615DF258B8D38EACE0CFBB9":
@@ -271,8 +270,7 @@ MAX_KETTENLAENGE = 6
 # ⚠️ Ohne sie bleibt fast jede Kette unvollständig, und das ist kein Zufall:
 # Wurzelzertifikate werden praktisch **nie** über die Ausstelleradresse
 # verlinkt — sie sollen ja im Vertrauensspeicher liegen, nicht nachgeladen
-# werden. Gemessen an den Ausstellern des produktiven Bestands (16.08.2026):
-# Bei DigiCert und SwissSign endete die Kette am vorletzten Glied, weil das
+# werden. Bei DigiCert und SwissSign etwa endet die Kette am vorletzten Glied, weil das
 # Zwischenzertifikat keine Ausstelleradresse mehr nennt.
 #
 # Der Systemspeicher liefert die fehlenden Zertifikate, Microsofts Liste
@@ -349,8 +347,8 @@ def bewerten(kette: list[x509.Certificate]) -> tuple[bool, str]:
     sich ermitteln liessen. Geprüft wird **jede Stufe**, nicht nur die Wurzel:
 
     * Die Kette lässt sich nicht immer bis zur Wurzel aufbauen — CASTLEs
-      Testumgebung etwa liefert ihr Ausstellerzertifikat gar nicht aus (404,
-      gemessen am 16.08.2026). Bestünde die Prüfung auf einer Wurzel, wäre alles
+      Testumgebung etwa liefert ihr Ausstellerzertifikat gar nicht aus
+      (404). Bestünde die Prüfung auf einer Wurzel, wäre alles
       dahinter unentscheidbar.
     * Eine Freigabe auf einer Zwischenstufe ist zudem das, was ein Betreiber
       tatsächlich aussprechen will: „Zertifikate von DIESER Stelle sind in

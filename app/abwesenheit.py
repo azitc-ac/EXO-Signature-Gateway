@@ -1,6 +1,6 @@
 """Zentrale Abwesenheitsnotiz (Out-of-Office) — Ansatz B: native OOF normalisieren.
 
-MODELL (2026-09-25 entschieden): „User schaltet nativ, Gateway normalisiert Text".
+MODELL: „User schaltet nativ, Gateway normalisiert Text".
 Der Postfachinhaber schaltet seine Abwesenheit wie gewohnt in Outlook/OWA ein
 (inkl. Zeitraum). Das Gateway pollt periodisch, liest je Postfach
 `automaticRepliesSetting` und legt den intern/extern-Text auf den einheitlichen
@@ -146,10 +146,10 @@ def _zeitraum_aus(start: datetime | None, ende: datetime | None) -> Zeitraum:
     """EINE Stelle, die aus Start/Ende (lokal, naiv) den Text baut — für die
     native Abwesenheit, Kalendertermine, die Ankündigung, Self-Service und Admin.
 
-    Zwei Regeln, beide aus dem Testlauf vom 11.10.2026:
+    Zwei Regeln:
 
-    * **Uhrzeit nennen, wo der Tag nicht ganz gemeint ist.** Bis v1.9.140 stand
-      bei 01:30–12:00 „am 11.10.2026 abwesend" — wer um 13:00 schrieb, las
+    * **Uhrzeit nennen, wo der Tag nicht ganz gemeint ist.** Bei 01:30–12:00
+      wäre „am 11.10.2026 abwesend" falsch — wer um 13:00 schreibt, läse
       etwas Falsches. Ganztägig heißt: Beginn 00:00, Ende 23:59.
     * **Ende um 00:00 ist das Ende des Vortags.** So enden ganztägige
       Kalendertermine und viele Outlook-Abwesenheiten. Ohne die Regel hieß ein
@@ -246,9 +246,9 @@ def synth_setting(status: str, start: str, ende: str,
 def zeitraum_fehler(setting: dict) -> str:
     """Warum dieser Zeitplan nicht gespeichert werden darf, oder "".
 
-    EINE Prüfung für Self-Service und Admin-Dashboard. Bis v1.9.140 nahm /self
+    EINE Prüfung für Self-Service und Admin-Dashboard. Ohne sie nähme /self
     „bis 09.10. — von 11.10." ohne Widerspruch an, und die Vorschau zeigte
-    „vom 11.10.2026 bis 09.10.2026 abwesend" (Testlauf 11.10.2026)."""
+    „vom 11.10.2026 bis 09.10.2026 abwesend"."""
     if setting.get("status") != "scheduled":
         return ""
     start = _dt(setting.get("scheduledStartDateTime"))
@@ -302,7 +302,7 @@ _FONT_KEYS = ("font-family", "font-size", "color")
 def _nachricht_als_absatz(html: str) -> str:
     """Wandelt die einspaltige Baukasten-Tabelle der OOF-Nachricht in <p>-Absätze.
 
-    Grund (belegt an einer echt empfangenen OOF, 2026-10-01): Outlooks Word-Engine
+    Grund: Outlooks Word-Engine
     vergibt BREITENLOSEN Tabellenzellen `width:24pt` und kollabiert den Text auf ein
     Wort pro Zeile. Ein echter Absatz entgeht dem. Betrifft NUR den Nachrichtentext
     — die Signatur (separat angehängt) bleibt Baukasten.
@@ -413,8 +413,7 @@ def _oof_anhang(user_data, sender: str, mailbox_cfg: dict, sender_cfg: dict) -> 
     ⚠️ Statischer Schnappschuss (Ansatz B). Bilder bleiben hier `data:`-URIs —
     anders als im Mailweg wandelt nichts sie in CID-Anhänge um (eine native
     Abwesenheitsantwort hat keine Anhänge). Outlook & Co. zeigen sie an; Gmail
-    blendet `data:`-Bilder aus. Bis v1.9.117 stand hier „Bilder per CID rendern
-    meist nicht" — eine ungeprüfte Annahme, im Betrieb widerlegt.
+    blendet `data:`-Bilder aus.
     """
     schalter = {"sig": settings_store.get("OOO_APPEND_SIGNATURE"),
                 "banner": settings_store.get("OOO_APPEND_BANNER"),
@@ -451,12 +450,11 @@ def oof_anhang_teile(user_data, sender: str, mailbox_cfg: dict | None, sender_cf
 
 
 # ── Kein Zugriff: Ursache und Dauer ───────────────────────────────────────────
-# ANLASS (11.11.2026): Nach dem Aktivieren eines Shared Mailbox meldete die
-# Übersicht „MailboxSettings.ReadWrite ist nicht per Admin-Consent erteilt“. Das
-# war geraten und falsch: Graph antwortete `ErrorAccessDenied … [RAOP] : Blocked
-# by tenant configured AppOnly AccessPolicy settings`. Das Gateway hatte das
-# Postfach korrekt in die Scope-Gruppe der App eingetragen (Test-Application-
-# AccessPolicy: Granted), Graph hält App-Berechtigungen aber 30 Minuten bis
+# Ein 403 heißt nicht automatisch „MailboxSettings.ReadWrite ist nicht per
+# Admin-Consent erteilt“. Nach dem Aktivieren eines Postfachs antwortet Graph
+# auch `ErrorAccessDenied … [RAOP] : Blocked by tenant configured AppOnly
+# AccessPolicy settings`, obwohl das Postfach korrekt in der Scope-Gruppe der
+# App steht (Test-ApplicationAccessPolicy: Granted): Graph hält App-Berechtigungen 30 Minuten bis
 # 2 Stunden im Zwischenspeicher (Microsoft, „RBAC for Applications“, Limitations).
 # Deshalb: Ursache aus dem Fehlertext, und erst nach ZUGRIFF_GEDULD_STUNDEN als
 # Band (webui/deps.py) — vorher ist es der normale Übergang.
@@ -538,8 +536,8 @@ def zugriff_stand() -> list[dict]:
 
 def zugriff_meldung(upn: str) -> str:
     """Kurzer Text für eine 403 beim Lesen/Speichern — nach der erkannten Ursache.
-    EINE Quelle für Admin-Seite und Self-Service (bis v1.11.31 stand dort fest
-    „Consent fehlt“, auch wenn es die Zugriffsrichtlinie war)."""
+    EINE Quelle für Admin-Seite und Self-Service — „Consent fehlt“ wäre falsch,
+    wenn es die Zugriffsrichtlinie ist."""
     e = _zugriff_laden().get(upn.lower()) or {}
     if e.get("grund") == EWS_IMPERSONATION:
         return ("Kein Zugriff auf die Abwesenheit: Das Dienstkonto der lokalen Exchange darf "
@@ -588,7 +586,7 @@ def _ueber_ews(upn: str) -> bool:
     Übersicht, Admin-Editor, Self-Service, Gesundheitsprüfung) laufen über
     _get_setting/_patch_setting und damit über diese eine Stelle.
 
-    Seit v1.12.62 steht die Entscheidung selbst in `ews_onprem.zustaendig` —
+    Die Entscheidung selbst steht in `ews_onprem.zustaendig` —
     dieselbe Weiche gilt dort auch für das Lesen der CA-Mails beim
     Zertifikatsbezug (`ews_onprem.postfach_weg`)."""
     import ews_onprem
@@ -996,9 +994,8 @@ def _ankuendigung_auswahl(events: list[dict], cfg: dict,
 
     `oben` = (ab, bis) der Abwesenheit, die der Text selbst nennt (TT.MM.JJJJ).
     Ein Termin, der sich mit diesen Tagen überschneidet, IST diese Abwesenheit
-    und wird nicht noch einmal als „weitere" angekündigt. Bis v1.9.167 galt das
-    nur für eine gerade laufende — eine geplante, noch nicht begonnene stand
-    oben UND in der Ankündigung."""
+    und wird nicht noch einmal als „weitere" angekündigt — das gilt auch für
+    eine geplante, noch nicht begonnene, nicht nur für eine gerade laufende."""
     from datetime import datetime, timezone, timedelta
     jetzt = datetime.now(timezone.utc).replace(tzinfo=None)   # _dt liefert naiv (UTC)
     oben_tage = _tage(*oben)
@@ -1068,11 +1065,10 @@ async def render_intern_extern(user_data, upn: str, token: str, template: str,
     """(html_intern, html_extern) der Abwesenheit inkl. Ankündigung und — nach
     OOO_APPEND_SIGNATURE/_BANNER/_DISCLAIMER — Signatur, Banner, Disclaimer darunter.
 
-    Den Anhang berechnet DIESE Funktion, nicht der Aufrufer. Bis v1.9.139 tat
-    das nur der Poll; Self-Service und Admin-Dashboard riefen ohne ihn auf und
-    setzten den Text ohne Signatur. Der nächste Poll fand ihn abweichend und
-    schrieb ihn neu — und jedes Neuschreiben setzt bei Exchange „einmal je
-    Absender" zurück. `mit_anhang=False` nur für eine Vorschau, die Signatur,
+    Den Anhang berechnet DIESE Funktion, nicht der Aufrufer: Riefe Self-Service
+    oder Admin-Dashboard ohne ihn auf, stünde der Text ohne Signatur da, der
+    nächste Poll fände ihn abweichend und schriebe ihn neu — und jedes
+    Neuschreiben setzt bei Exchange „einmal je Absender" zurück. `mit_anhang=False` nur für eine Vorschau, die Signatur,
     Banner und Disclaimer selbst darunter setzt.
 
     Die Ankündigung steht standardmäßig NUR im internen Text; ist nichts
@@ -1147,8 +1143,8 @@ async def setze_fuer_postfach(upn: str, sender: str, mailbox_cfg: dict,
                 z = _fenster_texte(fenster[0], fenster[1])
     elif (_kalender_auto_an(sender_cfg) and setting.get("status") == "scheduled"
             and _von_uns_geplant(setting, auto_win)):
-        # Rücknahme (11.11.2026 gemeldet: Termin gelöscht, Abwesenheit blieb an).
-        # Bis dahin schaltete die Automatik nur EIN. Jetzt: Gehört das von uns
+        # Rücknahme (Termin gelöscht → Abwesenheit darf nicht anbleiben):
+        # Gehört das vom Gateway
         # gesetzte Fenster zu keinem Termin mehr, folgt die Abwesenheit dem
         # nächsten Termin — oder wird ausgeschaltet. NUR nach einem erfolgreichen
         # Kalenderlesen (Cache mit Zeitstempel): Ein Lesefehler ist kein
@@ -1251,7 +1247,7 @@ def _aktive_postfaecher(mailbox_cfg: dict) -> list[tuple[str, dict]]:
 
 def _persist_last(summary: dict) -> None:
     """Zählung des letzten Laufs merken — für die laufende Zahl in Tagesbericht
-    und Übersicht (Sichtbarkeit gegen stillen Ausfall, CLAUDE.md Regel 8)."""
+    und Übersicht (Sichtbarkeit gegen stillen Ausfall)."""
     from datetime import datetime, timezone
     settings_store.force_update({_LAST_KEY: {**summary, "ts": datetime.now(timezone.utc).isoformat()}})
 
@@ -1267,8 +1263,8 @@ def fuer_postfach(upn: str) -> bool:
     für den Self-Service (Reiter, Speichern, Vorlagenwahl). Ein Hybrid-Nutzer
     nur mit Anbindung an Exchange lokal — ohne sie scheiterte jeder Graph-Abruf
     (das Postfach liegt nicht in EXO), der Reiter zeigte trotzdem „Abwesenheit“
-    (bis v1.12.67; seit v1.12.69 erreicht der Hybrid-Nutzer /self auch über
-    das Add-in). Ein EXO-Postfach: wie funktion_aktiv()."""
+    (der Hybrid-Nutzer erreicht /self auch über das Add-in). Ein EXO-Postfach:
+    wie funktion_aktiv()."""
     if not funktion_aktiv():
         return False
     if ews_verfuegbar():
@@ -1357,8 +1353,8 @@ async def poll_alle(kalender_frisch: bool = False) -> dict:
 def abgleich_stand() -> dict:
     """Wann lief der Abgleich, wann wurde der Kalender gelesen, wann wieder?
 
-    Anlass (11.11.2026): Ein Betreiber konnte nicht nachvollziehen, wann ein
-    neuer Abwesend-Termin wirkt. Der Abgleich läuft im Takt des Schedulers, den
+    Damit ist nachvollziehbar, wann ein neuer Abwesend-Termin wirkt: Der
+    Abgleich läuft im Takt des Schedulers, den
     Kalender liest er aber nur alle OOO_CALENDAR_REFRESH_HOURS. Maßgeblich für
     „spätestens wieder" ist der ÄLTESTE Kalenderstand unter den aktiven
     Postfächern."""

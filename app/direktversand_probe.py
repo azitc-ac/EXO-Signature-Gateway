@@ -299,8 +299,8 @@ def pruefen() -> dict:
         m = treffer[0]
         # Junk? Graph v1.0 kennt an mailFolder kein wellKnownName (nur beta) —
         # verglichen wird mit der Kennung des bekannten Ordners „junkemail“.
-        # Live 15.11.: Mit $select=wellKnownName scheiterte die Abfrage still,
-        # der Ordner blieb leer und „im Junk“ wäre nie erkannt worden.
+        # Mit $select=wellKnownName scheitert die Abfrage still, der Ordner
+        # bleibt leer und „im Junk“ würde nie erkannt.
         ordner = ""
         j = client.get(f"https://graph.microsoft.com/v1.0/users/{pf}/mailFolders/junkemail",
                        headers=hdr, params={"$select": "id"})

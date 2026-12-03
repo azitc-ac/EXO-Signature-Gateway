@@ -63,10 +63,10 @@ def normalize_users() -> list[dict]:
 
 
 # ── Widerruf (seit v1.11.3) ──────────────────────────────────────────────────
-# Ein Sitzungsmerkmal galt bis v1.11.2 seine vollen 8 Stunden — auch nachdem
-# das örtliche Kennwort geändert oder einem Entra-Konto die Rolle entzogen war.
+# Ohne Widerruf gilt ein Sitzungsmerkmal seine vollen 8 Stunden — auch nachdem
+# das örtliche Kennwort geändert oder einem Entra-Konto die Rolle entzogen ist.
 # Wer das Kennwort ändert, weil es bekannt geworden ist, sperrte damit niemanden
-# aus. Jetzt prüft `verify_session_cookie` bei JEDER Anfrage:
+# aus. Deshalb prüft `verify_session_cookie` bei JEDER Anfrage:
 #   * örtliche Sitzung: Kennung des gerade gültigen Kennworts (`k`) — ein
 #     Kennwortwechsel macht alle älteren Sitzungen ungültig;
 #   * Entra-Sitzung: Rolle noch dieselbe wie in ADMIN_USERS — Entzug oder

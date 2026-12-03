@@ -20,10 +20,10 @@ aktuell zugewiesene Vorlage zusätzlich).
 ⚠️ KONSERVATIV MIT ABSICHT
 --------------------------
 * Handgeschriebene Vorlagen ohne Meta bekommen eine, die NUR `kind` trägt.
-  Bis v1.9.129 wurden sie ausgelassen, weil eine solche Meta im Editor einen
-  leeren Baukasten vorgetäuscht hätte; seit `signature_engine.hat_bausteine()`
-  öffnet der Editor sie weiter als Quelltext. Ausgelassen blieb damit gerade
-  der häufigste Fall — ein von Hand abgelegter Banner.
+  Eine solche Meta täuscht im Editor keinen leeren Baukasten vor:
+  `signature_engine.hat_bausteine()` lässt ihn sie weiter als Quelltext
+  öffnen. Ausgelassen bliebe sonst gerade der häufigste Fall — ein von Hand
+  abgelegter Banner.
 * Idempotent: eine Vorlage, deren `kind` schon passt, wird nicht angefasst.
 * Ein bereits gesetztes abweichendes `kind` (z.B. schon `disclaimer`) wird NICHT
   überschrieben — eine bewusste Zuordnung sticht die Heuristik.
@@ -158,9 +158,9 @@ def migriere_bestand() -> list[tuple[str, str]]:
     zuweisungen = zuweisungen_nach_art()
     geaendert: list[tuple[str, str]] = []
 
-    # 1) Mitgelieferte Vorlagen: Bis v1.9.129 trugen „Banner" und „Disclaimer"
-    #    im Seed KEINE Art und landeten auf jeder Installation in der
-    #    Signaturliste. Die Art kommt jetzt aus dem Seed — aber nur, wenn die
+    # 1) Mitgelieferte Vorlagen: Ältere Installationen haben „Banner" und
+    #    „Disclaimer" aus dem Seed ohne Art (sie landeten in der
+    #    Signaturliste). Die Art kommt aus dem Seed — aber nur, wenn die
     #    Vorlage nirgends als etwas anderes zugewiesen ist. Wer den Seed-
     #    „Banner" zu seiner Signatur umgebaut und so zugewiesen hat, behält sie.
     #

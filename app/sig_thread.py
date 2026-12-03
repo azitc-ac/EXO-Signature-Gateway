@@ -8,20 +8,18 @@ soll nicht erneut der volle Block angehängt werden. Die Frage lautet also:
 
 WARUM NICHT AM NACHRICHTENTEXT
 ------------------------------
-Bis v1.7.178 wurde das an Merkmalen IM HTML entschieden — einem Kommentar
-`<!-- exo-sig-start -->`, der Kennung `id="exo-sig-s"` und der Klasse
-`class="exo-gateway-sig"`. Alle drei überleben die Grenze der eigenen
+Merkmale IM HTML — ein Kommentar `<!-- exo-sig-start -->`, die Kennung
+`id="exo-sig-s"` oder die Klasse `class="exo-gateway-sig"` — überleben die Grenze der eigenen
 Organisation nicht: Outlooks Word-Editor schreibt zitiertes HTML beim Antworten
 nach `MsoNormal` mit Zentimeter-Einheiten um und verwirft dabei Klassen, IDs
-und Kommentare gleichermaßen. An 400 echten Mails nachgemessen: bei internen
-Absendern blieb die Kennung erhalten, bei **keinem einzigen** externen.
+und Kommentare gleichermaßen. Bei internen Absendern bleibt die Kennung
+erhalten, bei externen praktisch nie.
 
 `References:` und `In-Reply-To:` stehen dagegen im Kopf, nicht im Körper. Kein
 Client schreibt sie beim Zitieren um — sie sind der einzige Faden, der eine
 Kette über fremde Programme hinweg zusammenhält (RFC 5322 §3.6.4).
 
-Nebenwirkung, die einen alten Fehler mit erledigt: Der früher benutzte
-`Von:`-Zeilenabgleich hielt Microsoft-Bookings-Benachrichtigungen für eigene
+Nebenwirkung: Ein `Von:`-Zeilenabgleich hielte Microsoft-Bookings-Benachrichtigungen für eigene
 Beiträge, weil die unter der Adresse des Veranstalters verschickt werden. Ein
 Identitätsvergleich kann diesen Fehler nicht machen — eine solche
 Benachrichtigung verweist auf keine Nachricht, die dieses Gateway signiert hat.
@@ -133,8 +131,8 @@ def beantwortete(msg) -> list[str]:
 
     Anders als `kennungen` NICHT die ganze Kette — die Antwort-Signatur hängt
     an der beantworteten Mail, nicht daran, dass irgendwann vorher eine
-    signierte Mail lief (Echo-Dienst 17.10.2026: verweist auf die signierte
-    Mail, zitiert sie aber nicht)."""
+    signierte Mail lief (etwa ein Echo-Dienst, der auf die signierte Mail
+    verweist, sie aber nicht zitiert)."""
     direkt = _MID_RE.findall(msg.get("In-Reply-To") or "")
     if direkt:
         return direkt[-1:]

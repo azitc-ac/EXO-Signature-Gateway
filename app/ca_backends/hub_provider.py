@@ -94,9 +94,8 @@ fehlschlägt, informiert das Gateway den Administrator — Sie selbst müssen ni
 veranlassen.</p>
 """
         # ⚠️ Kein Verweis auf den Selbstbedienungs-Upload: Die Bestellung läuft
-        # über den Hub, der Postfachinhaber hat kein Zertifikat in der Hand. Der
-        # Verweis stand hier bis 18.08.2026 und führte auf ein leeres Formular.
-        # Begründung siehe castle_acme.py.
+        # über den Hub, der Postfachinhaber hat kein Zertifikat in der Hand; ein
+        # Verweis führte auf ein leeres Formular. Begründung siehe castle_acme.py.
 
     async def initiate_renewal(self, email: str, user_config: dict,
                                extra: dict | None = None) -> bool:
@@ -118,9 +117,9 @@ veranlassen.</p>
         provider_id = self._p.get("id", "")
         # Zustimmungsbeleg: der mitgegebene (Bestellung aus der Oberfläche,
         # Sammellauf, Auto-Enrollment), sonst der der letzten Bestellung dieses
-        # Postfachs beim selben Anbieter. Bis v1.12.114 schickte die automatische
-        # Verlängerung (scheduler) gar keinen — die Gegenstelle lehnt das bei
-        # Anbietern mit Bedingungen ab, die Verlängerung kam nie zustande.
+        # Postfachs beim selben Anbieter. Auch die automatische Verlängerung
+        # (scheduler) braucht einen — ohne lehnt die Gegenstelle bei Anbietern
+        # mit Bedingungen ab, und die Verlängerung käme nie zustande.
         mitgegeben = ((extra or {}).get("ca_terms_accepted_at") or "").strip()
         ca_terms_accepted_at = mitgegeben or zustimmung_gespeichert(email, provider_id)
         key_pem, csr_pem = _generate_key_and_csr_pem(email)

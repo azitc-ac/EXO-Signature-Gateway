@@ -352,7 +352,7 @@ def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
     # Der Absender ist DL-Mitglied → die FromMemberOf-Regel routet die NDR
     # zurück zum Gateway. X-Sig-Applied sorgt dafür, dass sie dort unverändert
     # durchgereicht wird (keine Signatur, kein Loop). Auto-Submitted allein
-    # trüge das NICHT: Graph sendMail verwirft den Kopf (gemessen 11.10.2026).
+    # trüge das NICHT: Graph sendMail verwirft den Kopf.
     msg["Auto-Submitted"] = "auto-replied"
     loop_detector.mark_as_signed(msg)
     import mime_policy
@@ -411,10 +411,10 @@ def _extract_mime_payload(msg_bytes: bytes, from_header: str, to_header: str,
 
     html_body, plain_body, attachments = "", "", []
     # Eingebettete Bilder (Content-ID, im HTML als „cid:…“). Das Portal zeigt die
-    # Nachricht im Browser, und der kennt kein cid: — bis v1.12.5 stand dort ein
-    # kaputtes Bild (Logo der Signatur) und darunter derselbe Teil als Anhang
-    # (gemessen 13.11.2026). Jetzt als data:-URI ins HTML; Anhang bleibt nur,
-    # was das HTML nicht einbettet.
+    # Nachricht im Browser, und der kennt kein cid: — sonst stünde dort ein
+    # kaputtes Bild (Logo der Signatur) und darunter derselbe Teil als Anhang.
+    # Deshalb als data:-URI ins HTML; Anhang bleibt nur, was das HTML nicht
+    # einbettet.
     bilder = mail_processor.eingebettete_bilder(msg)
     bild_cids = {b[0] for b in bilder}
     for part in (msg.walk() if msg.is_multipart() else [msg]):
@@ -580,8 +580,8 @@ class SignatureHandler:
         # Ein vorgelagertes Gateway (Tenant-Weiterleitung) reicht Post aus
         # Exchange weiter: Es gilt wie der Connector und NICHT als Relay-Geraet.
         # Sonst traefen die Relay-Grenzen jede Post mit fremdem Absender — die
-        # gesamte eingehende Post, die eine Transportregel herschickt
-        # (09.11.2026: Bestaetigungsmails der CA, sechsmal abgewiesen).
+        # gesamte eingehende Post, die eine Transportregel herschickt (etwa
+        # Bestaetigungsmails der CA).
         vorgelagert = smtp_relay.ist_vorgelagertes_gateway(peer_ip) if peer_ip else False
         aus_relay_netz = (not vorgelagert and smtp_relay.ist_relay_quelle(peer_ip)
                           if peer_ip else False)
@@ -727,7 +727,7 @@ class SignatureHandler:
                 log.warning("%s", grund)
                 # ⚠️ Die Ablehnung gehoert ins Mail-Protokoll, nicht nur ins
                 # Logbuch: Eine Grenze, deren Wirken nirgends nachschlagbar ist,
-                # faellt unbemerkt aus (CLAUDE.md, Verifikationspflicht 8). Ein
+                # faellt unbemerkt aus. Ein
                 # Drucker, der seit Wochen abgewiesen wird, waere sonst erst
                 # auffindbar, solange die Logzeile noch im Puffer steht.
                 try:
@@ -887,7 +887,7 @@ class SignatureHandler:
             # gehört weder in die Zählung noch unter die strenge Prüfung.
             # `_eigene_testmail`: die Testmail aus der Oberfläche (/api/test-mail) über
             # 127.0.0.1 — Einmal-Kennung, siehe testmail_kennung.py. Sie kommt nicht aus
-            # Exchange; bis v1.12.184 wies STRENG sie ab, sonst zählte sie als ohne Kopf.
+            # Exchange; STRENG wiese sie sonst ab, ohne STRENG zählte sie als ohne Kopf.
             import testmail_kennung
             _eigene_testmail = testmail_kennung.einloesen(msg, peer_ip)
             if _eigene_testmail:
@@ -1206,8 +1206,8 @@ class SignatureHandler:
                         # Auch ohne Entfernen ist es eine signiert empfangene Mail:
                         # Zähler und Protokoll zeigen jede, nicht nur die bearbeiteten.
                         # „Verarbeitet“ = jede Mail, die das Gateway bearbeitet ODER
-                        # geprüft hat (mail_audit.AKTIONSGRUPPEN). Mit abgenommener
-                        # Hülle zählte sie schon, ohne bis v1.12.147 nicht.
+                        # geprüft hat (mail_audit.AKTIONSGRUPPEN) — mit und ohne
+                        # abgenommene Hülle.
                         stats.increment("processed")
                         stats.increment("smime_signiert_empfangen")
                         _audit("smime_signiert_empfangen", error=_fehler)
@@ -1222,10 +1222,9 @@ class SignatureHandler:
             _sender_cfg: dict = mailbox_match.match_sender(_mailbox_cfg, sender)
             # ── Senden im Auftrag von (geteiltes Postfach) ────────────────────
             # Exchange setzt dann den Umschlag-Absender auf die PERSON, From auf
-            # das geteilte Postfach und Sender auf die Person (gemessen
-            # 12.11.2026, DEV-Tenant). Signatur und S/MIME gehören zum
-            # geteilten Postfach (Entscheidung: Absenderadresse und Signatur
-            # stimmen überein) — `_sig_absender`. Die Person bleibt als
+            # das geteilte Postfach und Sender auf die Person. Signatur und
+            # S/MIME gehören zum geteilten Postfach (Absenderadresse und
+            # Signatur stimmen überein) — `_sig_absender`. Die Person bleibt als
             # `_bearbeiter` für die Vorlage ({{ bearbeiter.* }}). Umschlag,
             # Rückweg, Regeln und Protokoll bleiben beim echten Absender.
             # „Senden als“ braucht das nicht: Dort ist der Umschlag schon das
@@ -1283,8 +1282,8 @@ class SignatureHandler:
             # ── Internal-only mail: optionally skip signing entirely ───────────
             # The transport rule now routes ALL sender-DG mail through the
             # gateway unconditionally (a recipient-scoped condition here would
-            # bifurcate mixed-recipient messages — see CLAUDE.md "Bifurkations-
-            # Falle"). That means purely-internal mail (every recipient a known
+            # bifurcate mixed-recipient messages, and the internal fork would
+            # bypass the gateway). That means purely-internal mail (every recipient a known
             # mailbox in this tenant) reaches us too now. Default: skip signing
             # for it, matching the old behaviour where a transport-rule
             # condition kept internal-only mail from ever reaching the gateway.
@@ -1299,7 +1298,7 @@ class SignatureHandler:
             # Quelle für Hot-Path, Abwesenheit, Self-Service, Add-in und Vorschau
             # (policies.aufloesen: je Slot Postfach-Wahl, außer die greifende
             # Ebene — Gruppen-Regel oder Standardrichtlinie — schreibt fest).
-            # Bis v1.12.102 hier und unten je einmal berechnet.
+            # Einmal berechnet, hier und unten benutzt.
             _vorlagen = _pol_frueh.aufloesen(_sig_absender, _mailbox_cfg, _sender_cfg)
             _gw_signiert_intern = _pol_frueh.gateway_signiert_intern(_vorlagen)
             if not _gw_signiert_intern:
@@ -1320,7 +1319,7 @@ class SignatureHandler:
                     _hdr_all_internal = (not _hdr_rcpts) or _intern.alle_intern(_hdr_rcpts)
                     # A mixed fork is OUTBOUND from a tenant mailbox; an inbound
                     # external sender must never be treated as one (see the
-                    # _sender_internal guard in reinject.send — 2026-07-08 dup bug).
+                    # _sender_internal guard in reinject.send — otherwise duplicates).
                     _sender_internal = (sender or "").strip().lower() in _known
                     _is_mixed_fork = (_rmode in ("graph", "graph_plus")
                                        and _fork_mode == "send_to_all"
@@ -1334,7 +1333,7 @@ class SignatureHandler:
                         # mark_as_signed_bytes is MANDATORY here: the forwarded copy
                         # re-enters Exchange transport (esp. via the 587 path), and
                         # without X-Sig-Applied the FromMemberOf rule routes it right
-                        # back to us — infinite loop (happened live on 2026-07-07).
+                        # back to us — infinite loop.
                         weg = reinject.send(sender, recipients,
                                             loop_detector.mark_as_signed_bytes(raw))
                         _audit("internal_only_skip")
@@ -1431,7 +1430,7 @@ class SignatureHandler:
             # Empfängern erreichte eine Teilzustellung im Graph-Modus
             # (send_to_all) alle Kopf-Empfänger — auch externe, unverschlüsselt.
             # Ist „intern“ unbekannt (leerer Zwischenspeicher), liefert
-            # alle_intern False → unverändert. Entscheidung 20.11.2026.
+            # alle_intern False → unverändert.
             if wants_encryption and settings_store.get("ENC_INTERN_NORMAL") is True:
                 import intern as _intern_enc
                 _kopf_adressen = [a for _n, a in email.utils.getaddresses(
@@ -1458,8 +1457,8 @@ class SignatureHandler:
                         _send_ndr(sender, missing_early)
                         log.warning("Encryption blocked: no cert for %s — NDR sent to %s",
                                     missing_early, sender)
-                        # Bedienfall, kein Gateway-Fehler (bis v1.12.147 in „errors“
-                        # gezählt — und ohne Protokollzeile, die Klickliste blieb leer).
+                        # Bedienfall, kein Gateway-Fehler: nicht in „errors“ zählen,
+                        # aber mit Protokollzeile, damit das Mailprotokoll ihn zeigt.
                         stats.increment("ohne_zertifikat")
                         _audit("ohne_zertifikat", error=f"kein Zertifikat für {', '.join(missing_early)[:200]}")
                         return "250 OK"
@@ -1467,11 +1466,10 @@ class SignatureHandler:
             # ── Normal outbound: inject signature ─────────────────────────────
             # TNEF (winmail.dat) ZUERST entpacken: Alle Prüfungen unten lesen das
             # HTML — Kette („bereits in dieser Kette signiert“), Signatur des
-            # Add-ins im Entwurf, interne Signatur. Bis v1.11.57 entpackte erst
-            # inject(); davor sahen sie bei TNEF-Post gar kein HTML, und eine
-            # Antwort per Graph /reply bekam die volle Signatur ein zweites Mal
-            # (gemessen 12.11.2026, DEV-Tenant). inject() entpackt erneut — dann
-            # ohne Wirkung, weil kein TNEF-Teil mehr da ist.
+            # Add-ins im Entwurf, interne Signatur. Entpackte erst inject(),
+            # sähen sie bei TNEF-Post gar kein HTML, und eine Antwort per
+            # Graph /reply bekäme die volle Signatur ein zweites Mal. inject()
+            # entpackt erneut — dann ohne Wirkung, weil kein TNEF-Teil mehr da ist.
             msg = mail_processor._expand_tnef(msg)
             user_data = await graph_client.get_user(_sig_absender)
             # {{ bearbeiter.* }} in Vorlagen: wer die Mail tatsächlich schreibt —
@@ -1491,22 +1489,22 @@ class SignatureHandler:
             # lesen ist (mail_processor.signatur_zu_lesen, dieselbe Prüfung wie
             # im Verfassen-Add-in): Gateway-Kennung oder Text der Signatur im
             # Zitat. Die Kennung allein reicht nicht — fremde Programme
-            # verwerfen sie beim Zitieren (400 echte Mails: extern in keinem
-            # Fall). Bis v1.9.183 galt stattdessen jede signierte Mail irgendwo
-            # in References als Kette; ein Echo-Dienst, der auf die signierte
-            # Mail verweist, ohne sie zu zitieren, nahm so die volle Signatur.
+            # verwerfen sie beim Zitieren. Jede signierte Mail irgendwo in
+            # References als Kette zu werten, reicht ebenso wenig: Ein
+            # Echo-Dienst, der auf die signierte Mail verweist, ohne sie zu
+            # zitieren, nähme so die volle Signatur.
             # Zusätzlich: Ist die beantwortete Mail selbst deine signierte Mail
             # (In-Reply-To), gilt sie auch ohne Zitat.
             _bezuege = sig_thread.kennungen(msg)
             # Wahl des Verfassen-Add-ins (Kopf am Entwurf). Sie entscheidet NICHT
-            # mit: Bis v1.9.180 galt der Kopf als Kette, und eine Fehl-
-            # entscheidung des Add-ins nahm so auch dem Gateway die Signatur.
+            # mit: Gälte der Kopf als Kette, nähme eine Fehlentscheidung des
+            # Add-ins auch dem Gateway die Signatur.
             _addin_wahl = sig_thread.addin_wahl(msg)
             # Woran die Kette erkannt wurde — im Protokoll trennbar: "Kennung"
             # (diese Mail ist deine signierte, sig_thread), "Kennung im Zitat"
             # (markierter Block, der DIR gehört) oder "Text" (Zeilen deiner
-            # Signatur im Zitat). Bis v1.12.47 zählte jede markierte Signatur im
-            # Zitat, auch die eines Kollegen oder eines anderen Gateways.
+            # Signatur im Zitat). Eine markierte Signatur eines Kollegen oder
+            # eines anderen Gateways im Zitat zählt nicht.
             if sig_thread.kennt(_sig_absender, sig_thread.beantwortete(msg)):
                 _kette_grund = "Kennung der beantworteten Mail"
             else:
@@ -1568,7 +1566,7 @@ class SignatureHandler:
             # Von-Adresse bekommt es nur mit OnMessageFromChanged mit (neues
             # Manifest, nicht jeder Client). Gehört die Signatur im Entwurf nicht
             # zum geteilten Postfach, ersetzt das Gateway sie — Absenderadresse
-            # und Signatur stimmen überein (Entscheidung v1.11.56). Bei „Senden
+            # und Signatur stimmen überein. Bei „Senden
             # als“ ist die Person unbekannt; deshalb zählt, ob der Block die
             # Zeilen des geteilten Postfachs trägt, nicht, wem er sonst gehört.
             import exo_mailboxes as _exo_mb
@@ -1630,7 +1628,7 @@ class SignatureHandler:
                     and _entscheid["grund"] == _policies_mod.GRUND_POSTFACH_OHNE_SIGNATUR):
                 # Postfach nur für S/MIME freigeschaltet (Haken „Signatur“ aus):
                 # keine Signatur, auch kein Banner/Disclaimer (_entscheid["zusatz"]
-                # ist leer). Bis v1.12.102 bekam es die volle Signatur.
+                # ist leer).
                 suppress_html_sig = True
                 log.info("SIGNATUR: %s hat keine Signatur (nur S/MIME) — nichts angehängt",
                          _sig_absender)
@@ -1681,10 +1679,10 @@ class SignatureHandler:
                 sig_html, sig_txt = signature_engine.render(user_data, template_name=template_name,
                                                             extra=_vorlage_extra)
 
-            # Banner und Disclaimer hängen NICHT an der Signatur. Bis v1.9.168
-            # standen sie in deren Zweig und entfielen mit ihr — auch dann, wenn
-            # das Verfassen-Add-in die Signatur schon gesetzt hatte: Jede so
-            # verfasste Mail ging ohne Pflicht-Disclaimer hinaus.
+            # Banner und Disclaimer hängen NICHT an der Signatur. Stünden sie in
+            # deren Zweig, entfielen sie mit ihr — auch dann, wenn das
+            # Verfassen-Add-in die Signatur schon gesetzt hat: Jede so verfasste
+            # Mail ginge ohne Pflicht-Disclaimer hinaus.
             # Was bleibt, entscheiden zwei Einstellungen: #nosig (NOSIG_BEHAELT)
             # und Antworten in einer Kette (KETTE_BEHAELT); sonst beide
             # (policies.zusatz_umfang, in policies.entscheiden).
@@ -1700,14 +1698,13 @@ class SignatureHandler:
             # Postfach-Attribut. Rein additiv, kein Mailfluss-Eingriff.
             # Auswahl in banner_campaigns.kampagne_fuer (über policies.entscheiden)
             # — dieselbe wie in den Vorschauen, und für DAS Postfach, dessen
-            # Banner es ist: Bis v1.12.102 prüfte sie bei „im Auftrag von“ die
-            # Art (eigener Banner/Richtlinie) der schreibenden Person.
+            # Banner es ist — bei „im Auftrag von“ also nicht die Art (eigener
+            # Banner/Richtlinie) der schreibenden Person.
             _banner_tpl = (_entscheid["banner"] or {}).get("vorlage", "")
-            # Banner und Disclaimer in BEIDE Teile — HTML und Text. Bis
-            # v1.9.141 nur ins HTML: Bei S/MIME-signierter Post, deren
-            # Textteil Exchange nicht mehr anfassen kann, fehlten sie Lesern
-            # der Textfassung; ohne Signatur erzeugte Exchange den Textteil
-            # neu aus dem HTML, und dort standen sie (Testlauf T02/T04).
+            # Banner und Disclaimer in BEIDE Teile — HTML und Text. Nur im HTML
+            # fehlten sie bei S/MIME-signierter Post, deren Textteil Exchange
+            # nicht mehr anfassen kann, den Lesern der Textfassung; ohne
+            # Signatur erzeugt Exchange den Textteil neu aus dem HTML.
             if _banner_tpl:
                 _banner_html, _banner_txt = signature_engine.render(
                     user_data, template_name=_banner_tpl)
@@ -1751,9 +1748,9 @@ class SignatureHandler:
                 outbound = _smtp_bytes(msg)
                 log.info("HTML-Auto-Signatur unterdrückt für %s", sender)
             else:
-                # Eine Zeile je Signatur, in JEDEM Format. Bis v1.12.16 schrieb
-                # nur der HTML-Weg (in mail_processor) etwas — eine signierte
-                # Nur-Text-Mail hinterliess keine Spur, welche Vorlage griff.
+                # Eine Zeile je Signatur, in JEDEM Format — nicht nur der
+                # HTML-Weg (in mail_processor): Auch eine signierte Nur-Text-Mail
+                # hinterlässt eine Spur, welche Vorlage griff.
                 log.info("SIGNATUR: Vorlage %r für %s (%s%s)", template_name, sender,
                          msg.get_content_type(),
                          f", Bearbeiter {_bearbeiter}" if _bearbeiter else "")
@@ -1770,14 +1767,14 @@ class SignatureHandler:
             # For encrypted mail the pkcs7 envelope itself provides integrity.
             # Freigabe des Postfachs für S/MIME — entscheidet über Verschlüsseln.
             # Der globale Schalter „Signieren“ (SMIME_SIGNING_ENABLED) betrifft
-            # nur das Signieren: Bis v1.12.7 sperrte er auch „#enc“ (Unzustell-
-            # barkeit „S/MIME nicht freigegeben“), obwohl das Postfach frei war.
+            # nur das Signieren, nicht „#enc“ (sonst Unzustellbarkeit „S/MIME
+            # nicht freigegeben“, obwohl das Postfach frei ist).
             _smime_erlaubt = not _mailbox_cfg or bool(_sender_cfg.get("smime", True))
             _smime_ok = (settings_store.get("SMIME_SIGNING_ENABLED") is not False
                          and _smime_erlaubt)
             # _smime_erlaubt steht vor #nodigsig: Die Signatur zu unterdrücken ist
-            # kein Verzicht auf Verschlüsselung. Bis v1.11.35 schaltete „#enc
-            # #nodigsig“ die Verschlüsselung mit ab — die Mail ging im Klartext hinaus.
+            # kein Verzicht auf Verschlüsselung. „#enc #nodigsig“ darf die
+            # Verschlüsselung nicht mit abschalten — sonst ginge die Mail im Klartext hinaus.
             if _smime_ok and suppress_smime_sig:
                 _smime_ok = False
                 log.info("S/MIME-Signierung durch %r-Trigger unterdrückt für %s", _nodigsig_kw, sender)
@@ -1802,9 +1799,9 @@ class SignatureHandler:
                                 _bearbeiter, _sig_absender, _sig_absender)
                 elif _sender_cfg.get("smime"):
                     # S/MIME am Postfach eingeschaltet, Signieren gescheitert (kein
-                    # Zertifikat/Schlüssel): Die Post geht unsigniert hinaus. Bis
-                    # v1.13.5 stand das nur auf DEBUG — wer S/MIME eingeschaltet hat,
-                    # merkte es nicht (Lasttest 28.11.2026: 0 von 11 signiert).
+                    # Zertifikat/Schlüssel): Die Post geht unsigniert hinaus. Nicht
+                    # nur auf DEBUG melden — wer S/MIME eingeschaltet hat, merkte es
+                    # sonst nicht.
                     smime_unsigniert_melden(_sig_absender)
             log.debug("S/MIME signing: signed=%s for %s", _smime_signed, sender)
 
@@ -1813,7 +1810,7 @@ class SignatureHandler:
             _verschluesselt = False
             if wants_encryption and not _smime_erlaubt:
                 if _enc_ausdruecklich:
-                    # Bis v1.11.37 ging die Mail hier im Klartext hinaus.
+                    # Nie im Klartext hinaus.
                     _send_ndr(sender, recipients, override_body=(
                         "Ihre E-Mail wurde NICHT versandt: Sie haben Verschlüsselung "
                         "verlangt, S/MIME ist für Ihr Postfach aber nicht freigegeben.\n\n"
@@ -1842,8 +1839,7 @@ class SignatureHandler:
                 _innen = email.message_from_bytes(outbound)
                 _betreff_setzen(_innen, new_subject)
                 outbound = _smtp_bytes(_innen)
-                # Erst signieren, dann verschlüsseln (bis v1.12.6 nur
-                # verschlüsselt): Nach dem Entschlüsseln sieht der Empfänger,
+                # Erst signieren, dann verschlüsseln: Nach dem Entschlüsseln sieht der Empfänger,
                 # von wem die Nachricht stammt. Nach dem Betreff-Umbau oben —
                 # ein Neuaufbau mit der email-Bibliothek NACH dem Signieren
                 # könnte die Signatur brechen. Dieselben Schalter wie ohne
@@ -1857,7 +1853,7 @@ class SignatureHandler:
                         _smime_signed = True
                 encrypted, missing = smime_encrypt.encrypt(outbound, recipients)
                 # Verschlüsselung gescheitert, obwohl alle Zertifikate da sind
-                # (bis v1.11.35: EC-Zertifikat). Dann NIE Klartext — wie
+                # (etwa EC-Zertifikat). Dann NIE Klartext — wie
                 # „Zertifikat fehlt“ behandeln: Portal, sonst Unzustellbarkeit.
                 _enc_fehler = not encrypted and not missing
                 if _enc_fehler:
@@ -1893,8 +1889,8 @@ class SignatureHandler:
                                          "encryption failed" if _enc_fehler else "no cert")
                             except Exception as _exc:
                                 log.error("Portal creation failed for %s: %s", _rcpt, _exc)
-                        # EINE Protokollzeile je Mail (bis v1.12.147 je Empfänger —
-                        # die Klickliste zeigte mehr Zeilen als die Zahl „Verarbeitet“).
+                        # EINE Protokollzeile je Mail, nicht je Empfänger — sonst
+                        # zeigte das Mailprotokoll mehr Zeilen als die Zahl „Verarbeitet“.
                         _audit("portal")
                         # All missing recipients handled via portal — no cert_rcpts since
                         # smime_encrypt returns (None, all_rcpts) when ANY cert is missing.
@@ -1978,7 +1974,7 @@ class SignatureHandler:
             log.info("Mail processed OK: from=%s to=%s", sender, recipients)
 
             # Signiert UND verschlüsselt bekommt eine eigene Aktion: Unter
-            # „smime_encrypted“ allein fehlte die Mail in der Klickliste von
+            # „smime_encrypted“ allein fehlte die Mail in der Liste von
             # „S/MIME signiert“, obwohl sie dort gezählt war.
             if _verschluesselt:
                 _action = "smime_signiert_verschluesselt" if _smime_signed else "smime_encrypted"
@@ -2023,10 +2019,9 @@ class SignatureHandler:
                 and not _exo_hy.ist_hybrid(sender)
             )
             if _do_cleanup:
-                # Nur-Text bleibt Nur-Text: Bis v1.12.16 wurde der Rumpf als
-                # <pre>-HTML eingesetzt, der Eintrag erschien danach als HTML.
-                # Auch Nur-Text MIT Anhang (multipart/mixed ohne HTML-Teil)
-                # bekam bis dahin gar keine Nachbesserung.
+                # Nur-Text bleibt Nur-Text: Als <pre>-HTML eingesetzt, erschiene
+                # der Eintrag danach als HTML. Auch Nur-Text MIT Anhang
+                # (multipart/mixed ohne HTML-Teil) wird nachgebessert.
                 rumpf, art = mail_processor.extract_html(modified), "html"
                 if rumpf is None:
                     rumpf, art = mail_processor.extract_text(modified), "text"

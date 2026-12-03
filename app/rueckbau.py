@@ -9,7 +9,8 @@ Aufruf im Container (liest settings.json nur, schreibt nichts):
 Die Arbeit macht `scripts/rueckbau.ps1`: Namen exakt aus GATEWAY_NAME, Vermerk
 „##Managed by <Name>…“, Anker über FromMemberOf bzw. die App-ID, feste
 Reihenfolge (Regeln vor Gruppen). Bewusst ohne settings_store: ein Subprozess
-darf ihn nicht initialisieren (CLAUDE.md, settings_store-Invariante).
+darf ihn nicht initialisieren (settings_store.update() vor init() schriebe
+die Vorgaben zurück).
 """
 from __future__ import annotations
 
