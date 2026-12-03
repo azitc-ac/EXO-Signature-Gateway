@@ -36,6 +36,31 @@ BOOTSTRAP_SCOPES = [
     "offline_access",
 ]
 
+# Was die Anmeldung im Assistenten anfragt, im Klartext — angezeigt VOR dem
+# Klick (setup.html, _bootstrap_rechte.html) und in docs/installation.md.
+# Microsofts Zustimmungsseite listet dieselben Rechte; wer sie vorher nicht
+# kennt, bricht dort ab (Klicktest Relay 03.12.2026). Jeder Eintrag in
+# BOOTSTRAP_SCOPES braucht hier eine Zeile (tests/test_bootstrap_rechte.py).
+BOOTSTRAP_ZWECK = {
+    "https://graph.microsoft.com/Application.ReadWrite.All":
+        "die App-Registrierung des Gateways anlegen und pflegen (Rechte, Zertifikat, Rückadressen)",
+    "https://graph.microsoft.com/AppRoleAssignment.ReadWrite.All":
+        "der Gateway-App ihre Anwendungsrechte erteilen (Administratorzustimmung)",
+    "https://graph.microsoft.com/Directory.ReadWrite.All":
+        "Verzeichnis lesen und schreiben (Organisation, Dienstprinzipale)",
+    "https://graph.microsoft.com/RoleManagement.ReadWrite.Directory":
+        "der Gateway-App Verzeichnisrollen zuweisen (Exchange-Administrator für die "
+        "Exchange-Verwaltung, auf Azure Globaler Leser für die verwaltete Identität)",
+    "offline_access":
+        "die Anmeldung während der Einrichtung aufrechterhalten",
+}
+
+
+def bootstrap_rechte() -> list[tuple[str, str]]:
+    """[(Kurzname, Zweck)] in der Reihenfolge der Anfrage."""
+    return [(s.rsplit("/", 1)[-1], BOOTSTRAP_ZWECK[s]) for s in BOOTSTRAP_SCOPES]
+
+
 # Nur Anwendungsberechtigungen der BESTEHENDEN Gateway-App nachtragen
 # (setup_wizard.berechtigungen_nachziehen): requiredResourceAccess patchen
 # (Application.ReadWrite.All) und App-Rollen zuweisen (AppRoleAssignment.ReadWrite.All).

@@ -12,6 +12,7 @@ abgelehnt und ist fast immer ein Versehen.
 """
 from __future__ import annotations
 
+import functools
 from pathlib import Path
 
 import config
@@ -42,6 +43,79 @@ def cert_hostnames(cert) -> list[str]:
         if n and n not in out:
             out.append(n)
     return out
+
+
+# Endungen ohne öffentliches DNS (RFC 6761/6762/8375 und verbreitete interne
+# Namen): Let's Encrypt kann dafür nie ausstellen.
+_INTERNE_ENDUNGEN = {"local", "lan", "internal", "intranet", "corp", "home", "localdomain",
+                     "localhost", "test", "invalid", "example", "home.arpa", "private"}
+
+
+def intern_grund(host: str) -> str:
+    """'' für einen Namen, für den Let's Encrypt ausstellen kann, sonst der
+    Hinweis, warum nicht — mit dem Weg, der stattdessen trägt (PFX)."""
+    name = (host or "").strip().lower().rstrip(".")
+    if name.startswith("*."):
+        name = name[2:]
+    if not name:
+        return ""
+    teile = name.split(".")
+    intern = (len(teile) < 2
+              or teile[-1] in _INTERNE_ENDUNGEN
+              or ".".join(teile[-2:]) in _INTERNE_ENDUNGEN)
+    if not intern:
+        return ""
+    return (f"„{host.strip()}“ ist kein öffentlicher Name — dafür stellt Let's Encrypt "
+            f"nicht aus. Nimm stattdessen „Vorhandenes Zertifikat importieren (PFX)“, "
+            f"etwa von deiner internen CA, oder einen öffentlichen Namen.")
+
+
+@functools.lru_cache(maxsize=1)
+def _oeffentliche_ca_namen() -> frozenset:
+    """Subjects der öffentlich vertrauten Stammzertifikate (certifi — dieselbe
+    Liste, gegen die requests im Gateway prüft; Browser haben eigene, im Kern
+    gleiche Listen)."""
+    import certifi
+    import warnings
+    from cryptography import x509
+    with open(certifi.where(), "rb") as f, warnings.catch_warnings():
+        warnings.simplefilter("ignore")        # Altbestand mit negativer Seriennummer
+        return frozenset(c.subject for c in x509.load_pem_x509_certificates(f.read()))
+
+
+def _name(n) -> str:
+    from cryptography.x509.oid import NameOID
+    werte = n.get_attributes_for_oid(NameOID.COMMON_NAME) or \
+        n.get_attributes_for_oid(NameOID.ORGANIZATION_NAME)
+    return str(werte[0].value) if werte else n.rfc4514_string()
+
+
+def aussteller(cert, kette=()) -> dict:
+    """Wer hat ausgestellt, und kennt ein Browser diese CA von sich aus?
+
+    Öffentlich, wenn der Aussteller des Zertifikats oder eines Kettenglieds
+    ein öffentlich vertrautes Stammzertifikat ist. Selbst signiert oder eine
+    interne CA → nicht öffentlich: Browser und prüfende Geräte warnen, bis das
+    Stammzertifikat dort verteilt ist.
+    """
+    bekannt = _oeffentliche_ca_namen()
+    glieder = [cert, *kette]
+    oeffentlich = any(g.issuer in bekannt or g.subject in bekannt for g in glieder) \
+        and cert.issuer != cert.subject
+    wurzel = glieder[-1]
+    return {"aussteller": _name(cert.issuer),
+            "stamm": _name(wurzel.issuer),
+            "oeffentlich": bool(oeffentlich)}
+
+
+def ca_hinweis(info: dict) -> str:
+    """Hinweistext für eine nicht öffentliche CA, sonst ''."""
+    if info.get("oeffentlich", True):
+        return ""
+    return (f"Ausgestellt von {info.get('aussteller')} — keine öffentlich vertraute CA. "
+            f"Verteile das Stammzertifikat ({info.get('stamm')}) an die Arbeitsplätze "
+            f"(z. B. per Gruppenrichtlinie), sonst zeigt der Browser nach dem Wechsel "
+            f"auf HTTPS eine Zertifikatswarnung.")
 
 
 def host_matches(host: str, namen: list[str]) -> bool:
@@ -78,7 +152,7 @@ def install_pfx(pfx_bytes: bytes, password: str, expected_host: str = "",
 
     Wirft `ValueError` bei ungültigem PFX, fehlendem Schlüssel oder (ohne
     Übergehen) Hostname-Nichtübereinstimmung. Gibt `{hostnames, not_after,
-    warnung}` zurück.
+    warnung, aussteller, stamm, oeffentlich, ca_hinweis}` zurück.
     """
     from cryptography.hazmat.primitives.serialization import (
         pkcs12, Encoding, PrivateFormat, NoEncryption)
@@ -109,5 +183,7 @@ def install_pfx(pfx_bytes: bytes, password: str, expected_host: str = "",
     _write_atomar(Path(config.SMTP_TLS_CERT), cert_pem, 0o644)
     _write_atomar(Path(config.SMTP_TLS_KEY), key_pem, 0o600)
 
+    herkunft = aussteller(cert, chain or [])
     return {"hostnames": namen, "warnung": warnung,
-            "not_after": cert.not_valid_after_utc.isoformat()}
+            "not_after": cert.not_valid_after_utc.isoformat(),
+            **herkunft, "ca_hinweis": ca_hinweis(herkunft)}

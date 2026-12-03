@@ -75,3 +75,29 @@ def test_parse_filtert_gaeste_und_teams():
 def test_parse_leer_und_kaputt():
     assert exo_mailusers._parse("") == []
     assert exo_mailusers._parse("kein json") == []
+
+
+# ── Domänenregel → DIREKT wirkt auch bei eingeschalteter Option ──────────────
+# Befund 02.12.2026 (Raspi, Direktversand-Probe): Domänenregel „extern.de →
+# Selbst zustellen“ bei PER_RECIPIENT_ROUTING=True ging trotzdem über EXO.
+# DIREKT hat keine Postfächer; die MailUser-Prüfung schickte jeden an EXO.
+
+def test_domaenenregel_direkt_wirkt_trotz_per_empfaenger(monkeypatch):
+    import direktversand
+    monkeypatch.setattr(direktversand, "aktiv", lambda: True)
+    _fake_settings(monkeypatch, {**_ROUTES, "PER_RECIPIENT_ROUTING": True,
+                                 "DOMAIN_ROUTES": {"zarenko.net": "onprem",
+                                                   "partner.firma.de": domain_routing.DIREKT}})
+    assert domain_routing.route_fuer_empfaenger("wer@partner.firma.de") == domain_routing.DIREKT
+    # Die Option wirkt für Postfach-Ziele unverändert weiter.
+    assert domain_routing.route_fuer_empfaenger("alexander@zarenko.net") == domain_routing.EXO
+    g = domain_routing.gruppiere(["wer@partner.firma.de", "maxm@zarenko.net"])
+    assert g == {domain_routing.DIREKT: ["wer@partner.firma.de"], "onprem": ["maxm@zarenko.net"]}
+
+
+def test_direkt_ausgeschaltet_bleibt_rueckfall_auf_exo(monkeypatch):
+    import direktversand
+    monkeypatch.setattr(direktversand, "aktiv", lambda: False)
+    _fake_settings(monkeypatch, {**_ROUTES, "PER_RECIPIENT_ROUTING": True,
+                                 "DOMAIN_ROUTES": {"partner.firma.de": domain_routing.DIREKT}})
+    assert domain_routing.route_fuer_empfaenger("wer@partner.firma.de") == domain_routing.EXO

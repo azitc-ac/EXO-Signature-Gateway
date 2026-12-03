@@ -465,7 +465,7 @@ function zeichneMailuserStand(mu) {
   const n = (mu && typeof mu.count === 'number') ? mu.count : 0;
   const ts = (mu && mu.ts) ? mu.ts : '';
   el.textContent = anzahlText(n, 'Postfach', 'Postfächer') + ' außerhalb von Exchange Online'
-    + (ts ? ' · Stand ' + ts.replace('T', ' ').replace('Z', ' UTC')
+    + (ts ? ' · Stand ' + ortszeit(ts)
           : ' · noch kein Abgleich');
 }
 
@@ -1072,7 +1072,7 @@ function probeZeigen(r) {
   }
   const zeichen = { ok: '✓ ', warnung: '⚠ ', fehler: '✗ ' }[r.ampel] || '';
   const st = r.stand || {};
-  el.textContent = zeichen + r.text + (st.ts ? ' · zuletzt gesendet ' + st.ts.replace('T', ' ').slice(0, 16) + ' UTC' : '');
+  el.textContent = zeichen + r.text + (st.ts ? ' · zuletzt gesendet ' + ortszeit(st.ts) : '');
   // Externe Probe: je Adresse eine eigene Zeile, ohne Einfluss auf die Ampel oben.
   document.getElementById('probe-extern-stand').innerHTML = (r.extern || []).map(e =>
     '<div class="probe-ampel" data-ampel="' + escAttr(PROBE_AMPELN.includes(e.ampel) ? e.ampel : '') + '"'

@@ -878,7 +878,7 @@ function renderAuditTable(events) {
     return;
   }
   tbody.innerHTML = events.map(e => {
-    const ts = e.ts ? e.ts.replace('T', ' ').replace('Z', '') : '';
+    const ts = ortszeit(e.ts, true);   // Protokoll: mit Sekunden
     const rcpts = (e.recipients || []).join(', ');
     const subj  = e.subject ? esc(e.subject) : '<span style="color:#aaa">—</span>';
     // Fehler in derselben Zeile hinter dem Betreff (einzeilig, voller Text im title).

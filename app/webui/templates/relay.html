@@ -105,7 +105,7 @@
 
   <div id="lern-formular">
     <label for="lern-bereiche" style="font-size:12px;color:#555">Bereich</label>
-    <input type="text" id="lern-bereiche" style="width:100%;margin-top:3px"
+    <input type="text" id="lern-bereiche" data-meldung="lern-result" style="width:100%;margin-top:3px"
            placeholder="192.168.1.0/24  oder  172.16.16.10-172.16.17.20">
     <p class="hint" style="margin:5px 0 0">
       Ein Netz oder eine Spanne; mehrere durch Komma getrennt. Ausserhalb des
@@ -116,7 +116,7 @@
     <div style="display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-top:12px">
       <div>
         <label for="lern-minuten" style="font-size:12px;color:#555">Dauer (Minuten)</label><br>
-        <input type="number" id="lern-minuten" min="1" max="120" value="15"
+        <input type="number" id="lern-minuten" data-meldung="lern-result" min="1" max="120" value="15"
                style="width:110px;margin-top:3px">
       </div>
       <label style="display:flex;gap:8px;align-items:center;cursor:pointer;padding-bottom:6px">
@@ -191,9 +191,12 @@
     <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
       <div>
         <label for="neu-ip" style="font-size:12px;color:#555">Gerät von Hand hinzufügen</label><br>
-        <input type="text" id="neu-ip" placeholder="10.1.5.7" style="margin-top:3px">
+        <input type="text" id="neu-ip" data-meldung="neu-result" placeholder="10.1.5.7" style="margin-top:3px">
       </div>
-      <input type="text" id="neu-kommentar" placeholder="Kopierer Empfang" style="flex:1;min-width:min(320px,100%)">
+      <div style="flex:1;min-width:min(320px,100%)">
+        <label for="neu-kommentar" style="font-size:12px;color:#555">Name / Bemerkung</label><br>
+        <input type="text" id="neu-kommentar" data-meldung="neu-result" placeholder="Kopierer Empfang" style="margin-top:3px;width:100%;box-sizing:border-box">
+      </div>
       <button class="btn secondary" onclick="geraetHinzufuegen(this)">Hinzufügen</button>
     </div>
     <div id="neu-result" style="display:none;margin-top:10px"></div>
@@ -310,21 +313,21 @@
       <div>
         <label for="neu-id-name" style="display:block;margin:0 0 3px;font-size:12px;color:#555">Anzeigename</label>
         <div style="display:flex;gap:6px;align-items:center">
-          <input type="text" id="neu-id-name" placeholder="Drucker EG" autocomplete="off" style="flex:1;min-width:0;margin:0;box-sizing:border-box">
+          <input type="text" id="neu-id-name" data-meldung="neu-id-result" placeholder="Drucker EG" autocomplete="off" style="flex:1;min-width:0;margin:0;box-sizing:border-box">
           <button type="button" class="copy-btn" data-copy-field="neu-id-name" title="Anzeigename kopieren"></button>
         </div>
       </div>
       <div>
         <label for="neu-id-login" style="display:block;margin:0 0 3px;font-size:12px;color:#555">Login <span class="hint" style="font-weight:400">(= EXO-Alias)</span></label>
         <div style="display:flex;gap:6px;align-items:center">
-          <input spellcheck="false" autocorrect="off" autocapitalize="none" type="text" id="neu-id-login" placeholder="drucker.eg" oninput="idAdressVorschau()" autocomplete="off" style="flex:1;min-width:0;margin:0;box-sizing:border-box">
+          <input spellcheck="false" autocorrect="off" autocapitalize="none" type="text" id="neu-id-login" data-meldung="neu-id-result" placeholder="drucker.eg" oninput="idAdressVorschau()" autocomplete="off" style="flex:1;min-width:0;margin:0;box-sizing:border-box">
           <button type="button" class="copy-btn" data-copy-field="neu-id-login" title="Login kopieren"></button>
         </div>
       </div>
       <div>
         <label for="neu-id-pw" style="display:block;margin:0 0 3px;font-size:12px;color:#555">Passwort</label>
         <div style="display:flex;gap:6px;align-items:center">
-          <input type="password" id="neu-id-pw" placeholder="mind. 8 Zeichen" autocomplete="new-password" style="flex:1;min-width:0;margin:0;box-sizing:border-box">
+          <input type="password" id="neu-id-pw" data-meldung="neu-id-result" placeholder="mind. 8 Zeichen" autocomplete="new-password" style="flex:1;min-width:0;margin:0;box-sizing:border-box">
           <button type="button" class="copy-btn" data-copy-field="neu-id-pw" title="Passwort kopieren"></button>
         </div>
         <div style="display:flex;gap:8px;align-items:center;margin-top:6px">
@@ -336,7 +339,7 @@
       <div>
         <label for="neu-id-domaene" style="display:block;margin:0 0 3px;font-size:12px;color:#555">Domäne
           <a href="#" onclick="idDomaenenLaden(true);return false;" style="font-weight:400;font-size:11px;color:#0369a1;margin-left:6px">aktualisieren</a></label>
-        <select id="neu-id-domaene" onchange="idAdressVorschau()" style="width:100%;margin:0;box-sizing:border-box">
+        <select id="neu-id-domaene" data-meldung="neu-id-result" onchange="idAdressVorschau()" style="width:100%;margin:0;box-sizing:border-box">
           <option value="">— lädt …</option>
         </select>
       </div>

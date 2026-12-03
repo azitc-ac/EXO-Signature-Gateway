@@ -5,6 +5,54 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.2 — 2026-12-03 — HTTP-Weiterleitung am Web-Port, SMTP-Begrüßung, Ortszeit, Zertifikatshinweise
+
+- **SMTP-Begrüßung ohne Softwareangabe.** Die Listener auf Port 25 und 587
+  meldeten sich mit `220 <Container-Kennung> Python SMTP 1.4.6`, also mit
+  Software, Version und einem internen Namen. Jetzt heißt es
+  `220 <öffentlicher Hostname> ESMTP`, auch in der EHLO-Antwort. Der Name kommt
+  aus dem öffentlichen Hostnamen, sonst aus der Zertifikatsdomain; eine
+  Änderung wirkt ohne Neustart.
+- **http:// am Port der Weboberfläche leitet weiter.** Mit Zertifikat lieferte
+  ein Aufruf per http:// an diesem Port eine leere Antwort, ein altes Lesezeichen
+  sah aus wie ein ausgefallener Dienst. Jetzt kommt eine Weiterleitung auf
+  https:// mit demselben Namen, Port und Pfad.
+- **Zertifikat importieren: Aussteller und Hinweis auf eine interne CA.** Die
+  Erfolgsmeldung nennt den Aussteller. Stammt das Zertifikat nicht von einer
+  öffentlich vertrauten CA (interne CA oder selbst signiert), steht dabei, dass
+  du ihr Stammzertifikat an die Arbeitsplätze verteilen musst, sonst warnt der
+  Browser nach dem Wechsel auf HTTPS. Die Einrichtungsseite auf Port 80 meldet
+  einen Import jetzt als „Zertifikat importiert“ statt „ausgestellt“, leitet in
+  diesem Fall nicht mehr selbsttätig weiter und zeigt die Version.
+- **Let's Encrypt für interne Namen wird sofort abgelehnt.** Für Namen wie
+  `gw.firma.local` oder einen Namen ohne Domäne kann Let's Encrypt nicht
+  ausstellen. Statt eines Fehlers der CA kommt jetzt gleich der Hinweis auf den
+  Import eines vorhandenen Zertifikats (PFX).
+- **Zeiten in Ortszeit.** Mehrere Angaben unter *Einstellungen* und
+  *Weiterleitung* sowie die Zeitspalte im Mailprotokoll der Übersicht zeigten
+  rohes UTC; nachts wirkte das Datum wie gestern. Sie erscheinen jetzt in deiner
+  Ortszeit.
+- **Anmeldung im Assistenten: die Rechte vorher sehen.** Vor *Jetzt anmelden*
+  listet der Assistent die delegierten Rechte, die Microsoft danach zur
+  Zustimmung vorlegt, mit ihrem Zweck. Dieselbe Liste steht in
+  `docs/installation.md`.
+- **Domänenregel „Selbst zustellen“ wirkt auch mit Weiterleitung je
+  Empfänger.** War *Weiterleitung je Empfänger* eingeschaltet, ging Post an eine
+  Domäne mit der Regel „Selbst zustellen“ trotzdem über Exchange Online. Die
+  Prüfung je Empfänger gilt jetzt nur für Ziele mit Postfächern.
+- **Update & Backup:** Nach einem Update zeigt die Seite sofort die neue Version
+  (Navigation, „Aktuelle Version“, Fuß). Bisher stand bis zum Neuladen weiter
+  „Update verfügbar“ neben „Update erfolgreich!“.
+- **SMTP-Relay, Geräte:** Das Feld neben der Adresse ist als „Name / Bemerkung“
+  beschriftet. Fehlermeldungen verschwinden, sobald du im betreffenden Feld
+  tippst.
+- **Doku:** `docs/installation.md` beschreibt, wie du ein Release-Archiv selbst
+  prüfst (Signatur und Prüfsumme, auch unter Windows).
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.15.1 — 2026-12-03 — Hinweis „gespeichert“ verschiebt keine Knöpfe mehr
 
 Nach dem Speichern erschien „✓ gespeichert“ direkt hinter dem Speichern-Knopf.

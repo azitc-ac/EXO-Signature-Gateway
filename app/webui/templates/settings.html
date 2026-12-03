@@ -573,9 +573,9 @@
   {% if s.OWA_SIGNATUR_LOKAL is true %}
   {% set l = owa_sig.letzter %}
   <p class="hint" id="owa-signatur-stand" style="margin:6px 0 0">
-    {% if owa_sig.laeuft %}Abgleich läuft seit {{ owa_sig.laeuft.seit[:16] | replace('T', ' ') }} UTC:
+    {% if owa_sig.laeuft %}Abgleich läuft seit {{ owa_sig.laeuft.seit | ortszeit }}:
     {{ owa_sig.laeuft.erledigt }} von {{ owa_sig.laeuft.gesamt }} Hybrid-Nutzern bearbeitet.<br>{% endif %}
-    {% if l.ts %}Letzter Abgleich {{ l.ts[:16] | replace('T', ' ') }} UTC: von {{ l.gesamt or 0 }}
+    {% if l.ts %}Letzter Abgleich {{ l.ts | ortszeit }}: von {{ l.gesamt or 0 }}
     Hybrid-Nutzern {{ l.gesetzt or 0 }} übertragen, {{ l.unveraendert or 0 }} unverändert,
     {{ l.keine_vorlage or 0 }} ohne Signatur, {{ l.entfernt or 0 }} entfernt,
     {{ l.kein_zugriff or 0 }} ohne Zugriff, {{ l.fehler or 0 }} Fehler.
@@ -676,7 +676,7 @@ function ewsBereichZeigen(d) {
     document.getElementById('ews-bereich-ausstehend-text').textContent =
       'Neues Dienstkonto ' + d.ausstehend + ' wartet auf die Exchange-Befehle und „Prüfen“ — bis dahin '
       + 'arbeitet das Gateway mit ' + (d.wirksam || '—') + '.'
-      + (d.ausstehend_seit ? ' Angelegt ' + d.ausstehend_seit.slice(0, 16).replace('T', ' ') + ' UTC.' : '');
+      + (d.ausstehend_seit ? ' Angelegt ' + ortszeit(d.ausstehend_seit) + '.' : '');
   }
   const el = document.getElementById('ews-bereich-stand');
   if (!d.eingerichtet) {
@@ -688,8 +688,8 @@ function ewsBereichZeigen(d) {
   const a = d.abweichung || {};
   let h = 'Gruppe <code>' + esc(d.gruppe) + '</code>: ' + esc(d.mitglieder) + ' Mitglieder, Soll '
     + esc(d.soll) + '. Pflege ' + (d.auto ? 'automatisch' : 'von Hand (nur Messung)') + '.<br>';
-  h += m.ts ? 'Zuletzt ' + (m.geaendert ? 'abgeglichen' : 'gemessen') + ' ' + esc(m.ts.slice(0, 16).replace('T', ' '))
-    + ' UTC (' + esc(m.ausloeser || '') + ').' : 'Noch nicht abgeglichen.';
+  h += m.ts ? 'Zuletzt ' + (m.geaendert ? 'abgeglichen' : 'gemessen') + ' ' + esc(ortszeit(m.ts))
+    + ' (' + esc(m.ausloeser || '') + ').' : 'Noch nicht abgeglichen.';
   if (a.zustand === 'offen') {
     if ((a.fehlen || []).length) h += '<br>✗ Fehlen: ' + _ewsListe(a.fehlen);
     if ((a.zuviel || []).length) h += '<br>✗ Zu viel: ' + _ewsListe(a.zuviel);
@@ -704,13 +704,13 @@ function ewsBereichZeigen(d) {
   if ((d.wartend || []).length) h += '<br>Wartet auf Exchange: ' + _ewsListe(d.wartend);
   const p = d.pruefung || {};
   if (p.ts) {
-    h += '<br>Letzte Prüfung ' + esc(p.ts.slice(0, 16).replace('T', ' ')) + ' UTC: '
+    h += '<br>Letzte Prüfung ' + esc(ortszeit(p.ts)) + ': '
       + (p.punkte || []).map(x => (x.ok === true ? '✓ ' : x.ok === false ? '✗ ' : '– ')
         + esc(x.name) + ' (' + esc(x.detail) + ')').join('; ');
   }
   if ((d.aenderungen || []).length) {
     h += '<br>Letzte Änderungen: ' + d.aenderungen.slice(0, 5).map(e =>
-      esc((e.ts || '').slice(0, 16).replace('T', ' ')) + ' ' + esc(e.mailbox) + ' — ' + esc(e.detail)).join('; ');
+      esc(ortszeit(e.ts)) + ' ' + esc(e.mailbox) + ' — ' + esc(e.detail)).join('; ');
   }
   el.innerHTML = h;
 }

@@ -39,10 +39,34 @@ def smtp_ascii(text: str) -> str:
     return text.translate(_ASCII_ERSATZ).encode("ascii", "replace").decode("ascii")
 
 
+def smtp_servername() -> str | None:
+    """Name in Begrüßung und EHLO-Antwort der Listener 25/587: der öffentliche
+    Hostname, sonst die Zertifikatsdomain. None → aiosmtpd-Vorgabe."""
+    import aussenadresse
+    name = aussenadresse.ehlo_hostname()
+    if name:
+        return name
+    roh = (settings_store.get("LE_DOMAIN") or "").strip()
+    return roh.split("://", 1)[-1].split("/", 1)[0].split(":", 1)[0].strip() or None
+
+
 class _LenientSMTP(_BaseSMTP):
     """Like aiosmtpd.SMTP but silently discards unrecognized MAIL FROM
     parameters instead of returning 555.  EXO may send AUTH=, REQUIRETLS
     etc. when forwarding messages; we don't need them but must not reject."""
+
+    def __init__(self, handler, *args, **kwargs):
+        # Begrüßung „220 <Name> ESMTP“: aiosmtpd nennt sonst Software und
+        # Version („Python SMTP 1.4.6“) und als Namen socket.getfqdn() — im
+        # Container dessen ID. Der Name wird je Verbindung ermittelt (die
+        # Fabrik baut für jede Verbindung eine Instanz), eine Änderung des
+        # öffentlichen Namens wirkt also ohne Neustart.
+        kwargs.setdefault("ident", "ESMTP")
+        super().__init__(handler, *args, **kwargs)
+        if "hostname" not in kwargs:
+            name = smtp_servername()
+            if name:
+                self.hostname = name
 
     async def push(self, status):
         """Antwortzeilen nur in ASCII (RFC 5321 §4.2) — Texte im Code dürfen
@@ -366,7 +390,7 @@ _SETUP_PAGE_TEMPLATE = """\
 </style></head>
 <body>
 <h1>EXO Signature Gateway</h1>
-<p class="sub">Erstkonfiguration — TLS-Zertifikat</p>
+<p class="sub">Erstkonfiguration — TLS-Zertifikat · Version {version}</p>
 <p class="note">Jeder Schritt verlangt das Kennwort der Weboberfläche: <code>admin</code>,
 auf einer VM aus der Azure-Vorlage das Anfangskennwort aus dem Portal. Die Seite läuft noch ohne TLS; das Kennwort geht hier unverschlüsselt über
 das Netz. Ändere es im ersten Schritt des Einrichtungsassistenten.</p>
@@ -430,11 +454,23 @@ _RESTART_DELAY = 2.0      # Sekunden bis Self-Exit (Response zuerst ausliefern)
 _REDIRECT_COUNTDOWN = 12  # Sekunden bis Browser-Redirect auf HTTPS
 
 
-def _setup_ok_message(hostname: str) -> str:
-    """Erfolgsseite: Dienst startet automatisch neu, Browser leitet auf HTTPS um."""
+def _setup_ok_message(hostname: str, wort: str = "Zertifikat ausgestellt",
+                      ca_hinweis: str = "") -> str:
+    """Erfolgsseite: Dienst startet automatisch neu, Browser leitet auf HTTPS um.
+
+    Mit `ca_hinweis` (interne CA) keine automatische Weiterleitung: Der Browser
+    zeigte sonst ohne Vorwarnung eine Zertifikatswarnung — der Hinweis bleibt
+    stehen, der Wechsel geht über den Link."""
     target = f"https://{hostname}/" if hostname else "/"
+    if ca_hinweis:
+        return f"""\
+<div class="ok"><strong>{_html_escape(wort)}.</strong><br>
+Der Dienst startet automatisch neu — danach läuft die Web-UI über HTTPS.</div>
+<div class="warn">⚠️ {_html_escape(ca_hinweis)}<br>
+<a href="{_html_escape(target)}">Weiter zu {_html_escape(target)}</a></div>
+"""
     return f"""\
-<div class="ok"><strong>Zertifikat ausgestellt.</strong><br>
+<div class="ok"><strong>{_html_escape(wort)}.</strong><br>
 Der Dienst startet automatisch neu — danach läuft die Web-UI über HTTPS.<br>
 <span id="cd">Weiterleitung in {_REDIRECT_COUNTDOWN} Sekunden…</span></div>
 <script>
@@ -497,6 +533,7 @@ def _setup_page(hostname: str = "", email: str = "", message: str = "",
         dns01_open=" open" if dns01_aktiv else "",
         pfx_open=" open" if pfx_open else "",
         anmeldung=_ANMELDE_FELDER,
+        version=_html_escape(config.VERSION),
     ).encode("utf-8")
 
 
@@ -640,7 +677,7 @@ def _bootstrap_import_pfx(hostname: str, pfx_bytes: bytes, password: str,
     if info.get("warnung"):
         log.warning("PFX importiert trotz Nichtübereinstimmung: %s", info["warnung"])
     _schedule_self_restart()
-    return _setup_ok_message(hostname)
+    return _setup_ok_message(hostname, "Zertifikat importiert", info.get("ca_hinweis", ""))
 
 
 def _bootstrap_dns01_start(hostname: str, email: str, staging: bool):
@@ -803,14 +840,16 @@ def _run_webui() -> None:
 
     logging.getLogger("uvicorn.access").addFilter(_OhneRauschen())
 
-    uvicorn.run(
-        fastapi_app,
-        host="0.0.0.0",
-        port=config.WEBUI_PORT,
-        log_level=settings_store.get("LOG_LEVEL").lower(),
-        access_log=True,
-        **ssl_kwargs,
-    )
+    allgemein = dict(log_level=settings_store.get("LOG_LEVEL").lower(), access_log=True)
+    if ssl_kwargs:
+        # TLS über die Weiche: http:// am selben Port bekommt eine Weiterleitung
+        # statt einer leeren Antwort (web_listener.py).
+        import web_listener
+        uvicorn.Server(web_listener.konfiguration(
+            fastapi_app, "0.0.0.0", config.WEBUI_PORT,
+            ssl_kwargs["ssl_certfile"], ssl_kwargs["ssl_keyfile"], **allgemein)).run()
+    else:
+        uvicorn.run(fastapi_app, host="0.0.0.0", port=config.WEBUI_PORT, **allgemein)
 
 
 async def _run_smtp() -> None:

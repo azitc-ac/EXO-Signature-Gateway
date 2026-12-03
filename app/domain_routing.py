@@ -204,12 +204,16 @@ def route_fuer_empfaenger(adresse: str) -> str:
     also kein Mailverlust, nur kein unnötiger Umweg über onprem.
 
     Ist die Option aus, gilt die reine Domänen-Route (Rückwärtskompatibilität:
-    ganze Domäne → Ziel).
+    ganze Domäne → Ziel). Für DIREKT gilt sie immer (keine Postfächer dort).
     """
     ziel = route_fuer(_domain(adresse))
     if ziel == EXO:
         return route_fuer_extern(adresse)
-    if not _per_empfaenger_aktiv():
+    # DIREKT (Selbst zustellen) beherbergt keine Postfächer: Kein Empfänger
+    # steht je in der Onprem-MailUser-Liste, die Prüfung unten schickte also
+    # JEDEN an EXO — die Domänenregel wirkte bei eingeschalteter Option still
+    # nicht. Die Per-Empfänger-Entscheidung gilt nur für Ziele mit Postfächern.
+    if ziel == DIREKT or not _per_empfaenger_aktiv():
         return ziel
     import exo_mailusers
     adr = (adresse or "").strip().lower()

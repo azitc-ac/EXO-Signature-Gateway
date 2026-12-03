@@ -72,6 +72,28 @@ templates.env.globals["ueber"] = _ueber
 templates.env.filters["vorlage"] = signature_engine.anzeigename
 
 
+def ortszeit_kurz(iso: str | None) -> str:
+    """ISO-Zeitstempel (UTC) → „21.11. 10:37“ in der Anzeige-Zeitzone
+    (LOG_TIMEZONE), "" ohne oder mit unlesbarem Wert. Ohne Zonenangabe gilt UTC.
+    In Vorlagen: {{ ts|ortszeit }} — nie `ts[:16]|replace('T',' ')` + „UTC“."""
+    from datetime import datetime as _dt, timezone as _tz
+    if not iso:
+        return ""
+    try:
+        t = _dt.fromisoformat(str(iso).replace("Z", "+00:00"))
+    except ValueError:
+        return ""
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=_tz.utc)
+    return t.astimezone(settings_store.anzeige_zone()).strftime("%d.%m. %H:%M")
+
+
+templates.env.filters["ortszeit"] = ortszeit_kurz
+# Rechte der Administrator-Anmeldung im Assistenten (_bootstrap_rechte.html).
+import pkce as _pkce  # noqa: E402
+templates.env.globals["bootstrap_rechte"] = _pkce.bootstrap_rechte
+
+
 def _lernmodus_rest_min() -> int:
     """Restminuten des SMTP-Lernmodus — 0, wenn er nicht läuft.
 

@@ -109,6 +109,10 @@ def uebernehmen() -> str:
 def ausstellen(hostname: str, email: str) -> tuple[bool, str]:
     """`certbot certonly --webroot`. Rückgabe (True, Ablaufdatum) bei Erfolg,
     sonst (False, Fehlertext)."""
+    import tls_cert
+    grund = tls_cert.intern_grund(hostname)
+    if grund:
+        return False, grund
     dd = _dirs()
     for d in dd.values():
         d.mkdir(parents=True, exist_ok=True)
