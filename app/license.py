@@ -138,4 +138,15 @@ def fair_use_state() -> dict:
     else:
         limit = FAIR_USE_LIMIT
         exceeded = count > FAIR_USE_LIMIT
-    return {**st, "count": count, "limit": limit, "exceeded": exceeded}
+    return {**st, "count": count, "limit": limit, "exceeded": exceeded,
+            "nur_aktiviert": nur_aktiviert_count()}
+
+
+def nur_aktiviert_count() -> int:
+    """Postfächer mit Haken „Aktiviert“ (Verteilerliste), aber noch ohne Signatur
+    und S/MIME — zählen nicht zur Lizenz, sollen am Zähler aber sichtbar sein
+    (Klicktest 03.12.2026: „0 / 100“ trotz gesetztem Haken)."""
+    import verarbeitung
+    mc = settings_store.get("MAILBOX_CONFIG") or {}
+    return sum(1 for cfg in mc.values()
+               if verarbeitung.verarbeitet(cfg) and not verarbeitung.aktiv(cfg))

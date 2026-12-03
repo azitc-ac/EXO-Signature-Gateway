@@ -614,7 +614,7 @@
   <div class="step-body">
     {% if e.azure_app_created %}
     <div class="alert success" style="margin-bottom:0">
-      App-Registrierung <strong>{{ s.GATEWAY_NAME or 'EXO Signature Gateway' }} Login</strong> wurde erstellt.<br>
+      Anmelde-App (Bootstrap-App) eingebunden.<br>
       {% if e.bootstrap_client_id %}App-ID: <code>{{ e.bootstrap_client_id }}</code><button class="copy-btn" data-copy="{{ e.bootstrap_client_id }}" title="Kopieren" type="button"></button><br>{% endif %}
       {% if e.bootstrap_redirect_uris %}
       Redirect-URIs in Azure:
@@ -1400,7 +1400,7 @@ async function changePassword() {
   // Nach dem Passwortwechsel abmelden → Neu-Anmeldung mit dem neuen Passwort
   // erzwingen (die alte Sitzung entstand ggf. aus admin/admin).
   showAlert(result, 'success', 'Passwort geändert. Bitte neu anmelden…');
-  setTimeout(() => { location.href = '/auth/logout'; }, 1500);
+  setTimeout(() => { location.href = '/auth/logout?hinweis=kennwort'; }, 1500);
 }
 
 async function saveHostname() {
