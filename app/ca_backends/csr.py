@@ -5,19 +5,19 @@ nur der CSR geht zum Hub/zur CA.
 """
 
 
-def generate_key_and_csr_pem(email: str) -> tuple[bytes, bytes]:
-    """RSA-2048-Schlüssel + PEM-CSR (CN + rfc822-SAN = E-Mail).
+def generate_key_and_csr_pem(email: str, schluesseltyp: str | None = None) -> tuple[bytes, bytes]:
+    """Schlüssel + PEM-CSR (CN + rfc822-SAN = E-Mail).
 
-    RSA ist der sicherste Default für S/MIME über alle CAs hinweg; Key-Typ
-    bei Bedarf später konfigurierbar machen (falls ein Profil EC verlangt).
+    Typ und Größe aus `smime_schluessel` (Einstellung SMIME_SCHLUESSELTYP,
+    Vorgabe RSA-3072) — bis 03.12.2026 stand hier fest RSA-2048.
     Rückgabe: (key_pem, csr_pem).
     """
     from cryptography import x509
     from cryptography.x509.oid import NameOID
     from cryptography.hazmat.primitives import hashes, serialization
-    from cryptography.hazmat.primitives.asymmetric import rsa
 
-    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    import smime_schluessel
+    key = smime_schluessel.erzeugen(schluesseltyp)
     key_pem = key.private_bytes(
         serialization.Encoding.PEM,
         serialization.PrivateFormat.PKCS8,

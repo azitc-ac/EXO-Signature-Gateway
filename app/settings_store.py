@@ -400,6 +400,7 @@ DEFAULTS: dict = {
     "DAILY_REPORT_ENABLED": False,   # Send daily stats email
     "DAILY_REPORT_TIME": "08:00",    # HH:MM in LOG_TIMEZONE
     "CERT_WARN_DAYS": 14,            # Warn this many days before S/MIME cert expiry
+    "SMIME_SCHLUESSELTYP": "rsa3072",  # smime_schluessel.TYPEN; nur FREIGEGEBEN wirkt
     "LE_AUTO_RENEW": True,           # Zeitplaner erneuert (HTTP-01 über certbot, DNS-01 über die DNS-API)
     # Methodenschalter (seit v1.12.172): http01 = certbot/Port 80, dns01 = TXT-Record
     # über DNS01_PROVIDER. Gilt für die automatische Erneuerung (scheduler._try_le_renewal);

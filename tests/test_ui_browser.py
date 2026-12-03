@@ -3892,6 +3892,29 @@ def test_relay_meldung_verschwindet_beim_tippen(seite):
     assert pg.locator("#neu-result").is_visible()
 
 
+def test_schluesseltyp_waehlbar_ec_gesperrt_mit_grund(seite):
+    """Schlüsselstärke (Auftrag 03.12.2026): Vorgabe RSA 3072; EC steht da, ist
+    aber gesperrt und nennt den Grund, solange es nicht freigegeben ist. Das
+    Speichern schickt den Typ mit."""
+    import smime_schluessel
+    pg = seite("/settings/smime", breite=1280, hoehe=900)
+    gesendet = []
+    pg.route("**/settings", lambda r: (gesendet.append(r.request.post_data_json),
+                                       r.fulfill(json={"ok": True}))
+             if r.request.method == "POST" else r.continue_())
+    m = pg.evaluate("""() => Array.from(document.querySelectorAll('#smime-schluesseltyp option'))
+        .map(o => ({wert: o.value, aus: o.disabled, gewaehlt: o.selected, text: o.textContent}))""")
+    werte = {o["wert"]: o for o in m}
+    assert werte["rsa3072"]["gewaehlt"] and not werte["rsa3072"]["aus"], m
+    for name in smime_schluessel.TYPEN:
+        if name not in smime_schluessel.FREIGEGEBEN:
+            assert werte[name]["aus"] and "nicht freigegeben" in werte[name]["text"], m
+    pg.select_option("#smime-schluesseltyp", "rsa2048")
+    pg.click("#auto-enroll-btn")
+    pg.wait_for_timeout(500)
+    assert any(g and g.get("SMIME_SCHLUESSELTYP") == "rsa2048" for g in gesendet), gesendet
+
+
 def test_update_seite_rueckmeldungen(seite):
     """Klicktest 03.12.2026 (M20/M21) auf Update & Backup: Kanalwechsel ohne
     sichtbare Rückmeldung, „Neuerungen in …“ nur per ✕ zu schließen, während des

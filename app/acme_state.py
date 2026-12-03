@@ -207,8 +207,13 @@ def get_pending_order_for_challenge(email: str) -> dict | None:
 def generate_cert_key_and_csr(email: str) -> tuple[str, bytes]:
     """Generate an EC P-256 key pair + CSR for the email address.
     Returns (key_pem_str, csr_der_bytes).
+
+    Über smime_schluessel (EINE Erzeugerstelle), aber fest P-256: Welche Typen
+    CASTLE annimmt, ist noch nicht belegt (Auftrag Schlüsselstärke 03.12.2026);
+    bis dahin bleibt der bisherige, im Betrieb erprobte Typ.
     """
-    key = ec.generate_private_key(ec.SECP256R1())
+    import smime_schluessel
+    key = smime_schluessel.erzeugen("ec_p256")
     key_pem = key.private_bytes(Encoding.PEM, PrivateFormat.PKCS8, NoEncryption()).decode()
     csr = (
         x509.CertificateSigningRequestBuilder()

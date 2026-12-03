@@ -192,6 +192,22 @@
     Postfachinhabers bestellen können. Kostenpflichtige Wege belasten das
     Guthaben.
   </p>
+  {# Schlüsseltyp neuer Zertifikate — EINE Quelle: smime_schluessel (TYPEN,
+     FREIGEGEBEN, SPERRGRUND). EC bleibt gesperrt, bis je Zertifizierungsstelle
+     belegt ist, dass sie EC annimmt und die Verschlüsselung trägt. #}
+  <div class="settings-row">
+    <label for="smime-schluesseltyp">Schlüssel für neue Zertifikate</label>
+    <div class="settings-control">
+      <select id="smime-schluesseltyp" style="font-size:13px;min-width:260px">
+        {% set _st = smime_schluessel.typ() %}
+        {% for name, t in smime_schluessel.TYPEN.items() %}
+        <option value="{{ name }}" {% if name == _st %}selected{% endif %}
+          {% if name not in smime_schluessel.FREIGEGEBEN %}disabled title="{{ smime_schluessel.SPERRGRUND.get(name, '') }}"{% endif %}>{{ t.titel }}{% if name not in smime_schluessel.FREIGEGEBEN %} — {{ smime_schluessel.SPERRGRUND.get(name, '') }}{% endif %}</option>
+        {% endfor %}
+      </select>
+      <span class="hint">Gilt für die nächste Bestellung bzw. Erneuerung, nicht für vorhandene Zertifikate. RSA 3072 ist ein stärkerer Schlüssel als RSA 2048. Bezugswege über CASTLE erzeugen weiterhin EC P-256.</span>
+    </div>
+  </div>
   <div class="settings-row">
     <label class="checkbox-label">
       <input type="checkbox" id="auto-enroll" {% if s.SMIME_AUTO_ENROLL %}checked{% endif %}>
@@ -221,7 +237,7 @@
   </p>
   <div style="margin-top:8px">
     <button type="button" id="auto-enroll-btn" class="btn secondary btn-sm"
-      data-wache="auto-enroll,auto-enroll-weg,auto-enroll-einwilligung" data-wache-hinweis="auto-enroll-result"
+      data-wache="smime-schluesseltyp,auto-enroll,auto-enroll-weg,auto-enroll-einwilligung" data-wache-hinweis="auto-enroll-result"
       onclick="speichereAutoEnroll()">Speichern</button>
     <span id="auto-enroll-result"></span>
   </div>
@@ -779,7 +795,8 @@ async function speichereAutoEnroll() {
   const an = document.getElementById('auto-enroll').checked;
   const sel = document.getElementById('auto-enroll-weg');
   const weg = sel ? sel.value : '';
-  const nutzlast = {SMIME_AUTO_ENROLL: an, SMIME_AUTO_ENROLL_CA: weg};
+  const nutzlast = {SMIME_AUTO_ENROLL: an, SMIME_AUTO_ENROLL_CA: weg,
+                    SMIME_SCHLUESSELTYP: feldWert('smime-schluesseltyp')};
   // Einwilligung: Zeitpunkt nur beim bewussten SETZEN neu, beim Wegnehmen leer.
   const ewEl = document.getElementById('auto-enroll-einwilligung');
   const ewVorher = {{ 'true' if s.SMIME_AUTO_ENROLL_EINWILLIGUNG_AT else 'false' }};
