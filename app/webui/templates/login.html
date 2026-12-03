@@ -11,6 +11,9 @@
   <div class="settings-card">
     <h2 style="margin-top:0;margin-bottom:20px;text-align:center">Anmelden</h2>
 
+    {% if hinweis == "kennwort" %}
+    <div class="alert success" id="login-hinweis" style="margin-bottom:16px">Kennwort geändert. Bitte mit dem neuen Kennwort anmelden.</div>
+    {% endif %}
     {% if error %}
     <div class="alert error" style="margin-bottom:16px">
       {% if error == "not_admin" %}Kein Zugang — {{ upn or "dieses Konto" }} ist nicht als Admin konfiguriert.
@@ -51,9 +54,13 @@
     <p class="hint" style="text-align:center;margin-bottom:16px">Keine Bootstrap-App konfiguriert — nach der Anmeldung die Einrichtung abschließen.</p>
     {% endif %}
 
-    <details style="margin-top:20px" {% if not sso_host_matches %}open{% endif %}>
+    {# Ohne Entra-Admins (Erstanmeldung) ist das Kennwort der einzige Weg — dann
+       offen und so benannt (Klicktest 03.12.2026: Feld steckte zugeklappt im
+       „Notfall-Zugang“, die Anleitung sagte nur „Kennwort admin“). #}
+    {% set nur_kennwort = not sso_configured %}
+    <details id="lokal-zugang" style="margin-top:20px" {% if not sso_host_matches or nur_kennwort %}open{% endif %}>
       <summary style="font-size:12px;color:#888;cursor:pointer;user-select:none;text-align:center">
-        {% if sso_host_matches %}Notfall-Zugang{% else %}Lokaler Zugang{% endif %}
+        {% if nur_kennwort %}Anmeldung mit dem Kennwort der Weboberfläche{% elif sso_host_matches %}Notfall-Zugang{% else %}Lokaler Zugang{% endif %}
       </summary>
       <div style="margin-top:14px">
         <div style="margin-bottom:12px">

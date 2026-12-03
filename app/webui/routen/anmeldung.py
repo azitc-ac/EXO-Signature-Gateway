@@ -654,6 +654,7 @@ async def auth_login(request: Request, error: str = "", next: str = "/"):
             "error": error,
             "next": _sicheres_ziel(next),
             "upn": request.query_params.get("upn", ""),
+            "hinweis": request.query_params.get("hinweis", ""),
             "sso_configured": sso_mod.sso_configured(),
             "sso_available": bool((settings_store.get("BOOTSTRAP_CLIENT_ID") or "").strip()),
             "sso_host_matches": _sso_host_matches(request),
@@ -770,9 +771,12 @@ async def auth_logout(request: Request):
     return resp
 
 @router.get("/auth/logout")
-async def auth_logout_get(request: Request):
-    """Clear session cookie and redirect to login."""
-    resp = RedirectResponse("/auth/login", status_code=302)
+async def auth_logout_get(request: Request, hinweis: str = ""):
+    """Clear session cookie and redirect to login. `hinweis` (nur bekannte
+    Kennungen, siehe login.html) erscheint dort als Meldung — etwa nach dem
+    Kennwortwechsel, damit die Abmeldung nicht kommentarlos geschieht."""
+    ziel = "/auth/login?hinweis=kennwort" if hinweis == "kennwort" else "/auth/login"
+    resp = RedirectResponse(ziel, status_code=302)
     resp.delete_cookie(sso_mod.SESSION_COOKIE)
     return resp
 

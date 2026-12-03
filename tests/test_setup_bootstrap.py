@@ -159,3 +159,16 @@ def test_bootstrap_pfx_mismatch_mit_uebergehen(tmp_path, monkeypatch, _kein_neus
 def test_bootstrap_dns01_start_ohne_hostname():
     msg, block = main._bootstrap_dns01_start("", "a@b.de", False)
     assert "class=\"err\"" in msg and block == ""
+
+
+def test_dns01_weg_nennt_die_provider_automatik():
+    """Klicktest 03.12.2026 (M4/M25): Weg 3 sagte nur „jedes Mal von Hand“ — dass
+    sich nach dem Start ein DNS-Provider eintragen lässt, stand nirgends. Die
+    Namen kommen aus dem Provider-Verzeichnis."""
+    import dns_provider
+    import main
+    seite = main._setup_page().decode("utf-8")
+    weg3 = seite.split("3 · Let's Encrypt über DNS-01", 1)[1]
+    assert "Einrichtung → TLS-Zertifikat → Let's Encrypt über DNS-01" in weg3
+    for cls in dns_provider.PROVIDER.values():
+        assert cls.TITEL in weg3, cls.TITEL

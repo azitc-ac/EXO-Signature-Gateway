@@ -4002,6 +4002,44 @@ def test_grauer_knopf_aktiv_und_gesperrt_unterscheidbar(seite, thema):
     assert an["h"] == aus["h"], m                     # gleiche Größe, kein Springen
 
 
+def test_nach_kennwortwechsel_sagt_die_anmeldeseite_warum(browser, server):
+    """Klicktest 03.12.2026 (M9): „Passwort setzen“ führte kommentarlos auf die
+    Anmeldeseite. Jetzt steht dort, dass das Kennwort geändert wurde."""
+    ctx = browser.new_context()
+    pg = ctx.new_page()
+    pg.goto(f"{server}/auth/logout?hinweis=kennwort", wait_until="domcontentloaded")
+    text = pg.locator("#login-hinweis").inner_text() if pg.locator("#login-hinweis").count() else ""
+    pg.goto(f"{server}/auth/logout?hinweis=<b>x</b>", wait_until="domcontentloaded")
+    fremd = pg.locator("#login-hinweis").count()
+    ctx.close()
+    assert "Kennwort geändert" in text
+    assert fremd == 0                                   # nur bekannte Kennungen
+
+
+@pytest.mark.parametrize("konfiguriert, offen", [(False, True), (True, False)])
+def test_erstanmeldung_zeigt_das_kennwortfeld_offen(browser, server, monkeypatch,
+                                                    konfiguriert, offen):
+    """Klicktest 03.12.2026 (M10): Ohne Entra-Admins ist das Kennwort der einzige
+    Weg, stand aber zugeklappt unter „Notfall-Zugang“. Mit Entra-Admins bleibt es
+    der zugeklappte Notfall-Zugang."""
+    import sso
+    import settings_store
+    monkeypatch.setattr(sso, "sso_configured", lambda: konfiguriert)
+    alt = settings_store.get("BOOTSTRAP_CLIENT_ID")
+    settings_store.update({"BOOTSTRAP_CLIENT_ID": "11111111-2222-3333-4444-555555555555"})
+    try:
+        ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+        pg = ctx.new_page()
+        pg.goto(f"{server}/auth/login", wait_until="domcontentloaded", timeout=30000)
+        sichtbar = pg.locator("#local-pw").is_visible()
+        titel = pg.locator("#lokal-zugang summary").inner_text()
+        ctx.close()
+    finally:
+        settings_store.update({"BOOTSTRAP_CLIENT_ID": alt or ""})
+    assert sichtbar is offen, titel
+    assert ("Kennwort der Weboberfläche" in titel) is offen, titel
+
+
 @pytest.mark.parametrize("breite, hoehe", [(1366, 768), (393, 850)])
 def test_notfall_kennwort_so_breit_wie_der_knopf(browser, server, breite, hoehe):
     """Das Kennwortfeld unter „Notfall-Zugang“ war fest 200 px breit, der Knopf

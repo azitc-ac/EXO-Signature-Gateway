@@ -173,10 +173,10 @@
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
     <div style="flex:1;min-width:180px">
       <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:#374151;margin-bottom:4px">
-        <span>Aktivierte Postfächer
+        <span>Postfächer mit Signatur oder S/MIME
           <span id="fu-info-btn" title="Was zählt zur Lizenz?" style="cursor:pointer;color:#94a3b8;font-size:11px;margin-left:4px" onclick="_fuInfoToggle()">ⓘ</span>
         </span>
-        <span><span id="fu-count">0</span> / <span id="fu-limit">100</span></span>
+        <span><span id="fu-count">0</span> / <span id="fu-limit">100</span><span id="fu-zusatz" style="font-weight:400;color:#64748b" hidden></span></span>
       </div>
       <div id="fu-track" style="height:6px;background:#e2e8f0;border-radius:3px;overflow:hidden">
         <div id="fu-bar" style="height:100%;border-radius:3px;transition:width .3s,background .3s;width:0%"></div>
@@ -209,6 +209,11 @@ function refreshFairUse(){
     var pct = limit > 0 ? Math.min(100, Math.round(count / limit * 100)) : 0;
     document.getElementById('fu-count').textContent = count;
     document.getElementById('fu-limit').textContent = limit > 0 ? limit : '∞';
+    // Nur „Aktiviert“ (Verteilerliste, noch ohne Signatur/S/MIME) zählt nicht zur
+    // Lizenz — steht aber daneben, sonst wirkt ein gesetzter Haken wirkungslos.
+    var zusatz = document.getElementById('fu-zusatz');
+    zusatz.textContent = d.nur_aktiviert ? ' · ' + d.nur_aktiviert + ' nur aktiviert' : '';
+    zusatz.hidden = !d.nur_aktiviert;
     document.getElementById('fu-bar').style.width = pct + '%';
     document.getElementById('fu-bar').dataset.fuStufe = d.exceeded ? 'ueber' : pct >= 80 ? 'hoch' : 'ok';
     var badge = document.getElementById('fu-badge');
@@ -2089,6 +2094,13 @@ async function saveMailboxes() {
   var d = await knopfAktion('mb-save-btn', 'Wird gespeichert… (EXO, kann 2 Min. dauern)', function() {
     return postJSON('/api/mailboxes/save', {mailboxes: payload, update_dg: true});
   });
+  // Kam ein Postfach NEU in die Verarbeitung (Verteilerliste)? Nur dann gilt der
+  // Hinweis auf die Verzögerung durch Exchange. Wer bei einem schon verarbeiteten
+  // Postfach nur „Signatur“ setzt, bekam ihn bisher auch (Klicktest 03.12.2026).
+  var neuInListe = d.ok ? payload.filter(function(p) {
+    var mb = (_mbData || []).find(function(m) { return m.email === p.email; });
+    return (p.verarbeiten || p.sig || p.smime) && !(mb && mb.verarbeiten);
+  }).length : 0;
   // Gespeicherte Verarbeitung nachführen: Regelprobe im Detailfenster und
   // „Sichtbare prüfen“ richten sich nach dem GESPEICHERTEN Stand.
   if (d.ok) payload.forEach(function(p) {
@@ -2107,10 +2119,13 @@ async function saveMailboxes() {
     // würden zwischenzeitlich neue Änderungen fälschlich als gespeichert gelten).
     refreshFairUse();
     wacheFertig('mb-save-btn', true);
-    result.className = 'alert';
-    result.innerHTML = 'Gespeichert. Die Verteilerliste wird im Hintergrund aktualisiert. Neu aktivierte '
-      + 'Postfächer übernimmt Exchange verzögert (bis zu 3 Stunden); das Gateway prüft das alle 20 Minuten, '
-      + 'danach lassen sich Signatur und S/MIME anhaken.' + _zurueckgestelltText(d);
+    result.className = neuInListe ? 'alert' : 'alert success';
+    result.innerHTML = neuInListe
+      ? 'Gespeichert. Die Verteilerliste wird im Hintergrund aktualisiert. Neu aktivierte '
+        + 'Postfächer übernimmt Exchange verzögert (bis zu 3 Stunden); das Gateway prüft das alle 20 Minuten, '
+        + 'danach lassen sich Signatur und S/MIME anhaken.' + _zurueckgestelltText(d)
+      : 'Gespeichert.' + ((d.zurueckgestellt || []).length ? '' : ' Die Änderung gilt ab sofort.')
+        + _zurueckgestelltText(d);
     result.style.display = 'block';
     _pollDgStatus(result, d);
   } else if (d.ok) {

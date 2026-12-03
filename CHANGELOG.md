@@ -5,6 +5,31 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.9 — 2026-12-03 — Erststart, Anmeldung und Postfächer: klarere Hinweise
+
+- **Erststart, Weg DNS-01:** Der Hinweis nennt jetzt die unterstützten
+  DNS-Provider. Nach dem Start stellst du unter *Einrichtung → TLS-Zertifikat →
+  Let's Encrypt über DNS-01* auf den Provider um, dann erneuert das Gateway
+  selbst. Die Zugangsdaten des Providers fragt die Erststart-Seite bewusst nicht
+  ab: Sie läuft über unverschlüsseltes HTTP.
+- **Erstanmeldung:** Solange keine Entra-Admins eingerichtet sind, steht das
+  Kennwortfeld offen da („Anmeldung mit dem Kennwort der Weboberfläche“) statt
+  zugeklappt unter „Notfall-Zugang“.
+- **Nach dem Kennwortwechsel** im Assistenten sagt die Anmeldeseite „Kennwort
+  geändert. Bitte mit dem neuen Kennwort anmelden.“ statt kommentarlos
+  abzumelden.
+- **Assistent, Schritt 4:** „Anmelde-App (Bootstrap-App) eingebunden“ statt
+  „… wurde erstellt“ — die Anmelde-App legst du selbst an.
+- **Postfächer:** Der Zähler heißt „Postfächer mit Signatur oder S/MIME“ und
+  nennt daneben, wie viele nur „Aktiviert“ sind (zählen nicht zur Lizenz).
+  Setzt du bei einem schon verarbeiteten Postfach nur „Signatur“, meldet das
+  Speichern „gilt ab sofort“ statt des Hinweises auf bis zu drei Stunden
+  Wartezeit — der gilt nur für neu aktivierte Postfächer.
+
+**Zu tun:** nichts.
+
+---
+
 ## v1.15.8 — 2026-12-03 — TLS-Karte sagt ehrlich, ob automatisch erneuert wird
 
 Die Karte *TLS-Zertifikat* versprach „Die Erneuerung erfolgt automatisch“,

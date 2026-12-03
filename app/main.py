@@ -433,9 +433,11 @@ das Netz. Ändere es im ersten Schritt des Einrichtungsassistenten.</p>
   <summary>3 · Let's Encrypt über DNS-01 (ohne Port 80)</summary>
   <p class="note">Ohne offenen Port 80 und ohne vorhandenes Zertifikat: Du setzt einen
   TXT-Record im DNS, danach stellt Let's Encrypt aus.</p>
-  <div class="warn">⚠️ <strong>Manuell:</strong> Die Erneuerung (~alle 90 Tage) musst du auf
-  diesem Weg jedes Mal wiederholen. Wo möglich ist Weg 1 oder ein importiertes
-  Zertifikat pflegeleichter.</div>
+  <div class="warn">⚠️ <strong>Erst von Hand:</strong> Den ersten TXT-Record setzt du selbst.
+  Liegt deine Domain bei einem unterstützten DNS-Provider ({provider_namen}), stellst du
+  nach dem Start unter <em>Einrichtung → TLS-Zertifikat → Let's Encrypt über DNS-01</em> auf den Provider um;
+  dann erneuert das Gateway selbst. Sonst musst du die Erneuerung (~alle 90 Tage) jedes Mal
+  von Hand wiederholen.</div>
   {dns01_block}
   <form method="POST" action="/">
     <input type="hidden" name="action" value="dns01-start">
@@ -534,7 +536,19 @@ def _setup_page(hostname: str = "", email: str = "", message: str = "",
         pfx_open=" open" if pfx_open else "",
         anmeldung=_ANMELDE_FELDER,
         version=_html_escape(config.VERSION),
+        provider_namen=_html_escape(_dns_provider_namen()),
     ).encode("utf-8")
+
+
+def _dns_provider_namen() -> str:
+    """„IONOS, Azure DNS“ — aus dem Provider-Verzeichnis, nicht abgeschrieben.
+    Die Provider-Daten selbst werden NICHT auf dieser Seite abgefragt: Sie läuft
+    über unverschlüsseltes HTTP, und ein DNS-API-Schlüssel darf die Zone ändern."""
+    try:
+        import dns_provider
+        return ", ".join(sorted(c.TITEL for c in dns_provider.PROVIDER.values()))
+    except Exception:                                         # noqa: BLE001
+        return "z. B. IONOS"
 
 
 def _html_escape(s: str) -> str:
