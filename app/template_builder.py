@@ -77,7 +77,7 @@ def _resolve_var(fname: str) -> str | None:
 
     None bedeutet: nicht darstellbar, der Block entfällt. JEDE Stelle, die
     einen Feldnamen in eine Vorlage schreibt, muss hier durch — sonst
-    entsteht wieder eine Einsetzung ohne Prüfung.
+    entsteht eine Einsetzung ohne Prüfung.
     """
     if not fname:
         return None
@@ -229,8 +229,8 @@ def _ganzzahl(wert, vorgabe: int) -> int:
 
     Die Felder heissen „(px)", und wer aus dem Schriftgroessenfeld das
     Mitschreiben der Einheit gewohnt ist, tippt auch hier „12px" oder „12pt".
-    `int()` warf darauf einen Fehler, der Endpunkt lieferte einen Serverfehler,
-    und im Editor stand nur „Speichern fehlgeschlagen: … is not valid JSON" —
+    `int()` wirft darauf einen Fehler, der Endpunkt liefert einen Serverfehler,
+    und im Editor stuende nur „Speichern fehlgeschlagen: … is not valid JSON" —
     eine Meldung, aus der niemand auf ein Eingabefeld schliessen kann.
 
     Genommen wird die fuehrende Zahl; steht keine da, gilt die Vorgabe. Eine
@@ -250,8 +250,8 @@ def _laenge(wert, vorgabe_einheit: str = "pt") -> str | None:
 
     Eine nackte Zahl ist als CSS-Länge UNGÜLTIG: `font-size:20` wird vom
     Browser stillschweigend verworfen, der Text bleibt bei der Grundgröße.
-    Genau das ergab im Baukasten den Eindruck, die Größe sei wirkungslos —
-    das Eingabefeld nahm "20" an, die Vorschau blieb unverändert.
+    Im Baukasten entstünde so der Eindruck, die Größe sei wirkungslos —
+    das Eingabefeld nimmt "20" an, die Vorschau bliebe unverändert.
 
     Eine nackte Zahl bekommt deshalb die Vorgabe-Einheit. Was gar keine Länge
     ist, entfällt ganz, statt als unwirksames CSS stehenzubleiben.
@@ -431,10 +431,9 @@ def _logo(b, _g, pad, _ind):
         return ""
     # Alternativtext: eigener Wert, sonst der Firmenname des Postfachs.
     #
-    # Bisher stand dort IMMER `{{ user.companyName }}`. Beim Übernehmen einer
-    # fremden Signatur wurde damit deren Alternativtext durch den Firmennamen
-    # des jeweiligen Postfachinhabers ersetzt — eine stille Änderung am Inhalt.
-    # Aufgefallen an vier von 276 empfangenen Fremdmails.
+    # Stünde dort IMMER `{{ user.companyName }}`, würde beim Übernehmen einer
+    # fremden Signatur deren Alternativtext durch den Firmennamen des
+    # jeweiligen Postfachinhabers ersetzt — eine stille Änderung am Inhalt.
     alt = b.get("alt")
     alt_html = (_htmllib.escape(alt) if alt is not None
                 else "{{ user.companyName }}")
@@ -558,10 +557,10 @@ def _text(b, g, pad, _ind):
     # Leere Zeilen am ANFANG und am ENDE sind Tippreste, kein Layout.
     #
     # Im Eingabefeld ist eine leere erste Zeile praktisch unsichtbar — im
-    # Ergebnis stand dafuer ein <br> vor der ersten Textzeile, und der Kasten
-    # klaffte oben auf. Die Textfassung desselben Bausteins verwarf leere
-    # Zeilen ohnehin schon (`if klar.strip()` in _render_block_txt); die beiden
-    # Ausgaben desselben Bausteins widersprachen sich also.
+    # Ergebnis stuende dafuer ein <br> vor der ersten Textzeile, und der Kasten
+    # klaffte oben auf. Die Textfassung desselben Bausteins verwirft leere
+    # Zeilen ohnehin (`if klar.strip()` in _render_block_txt); beide Ausgaben
+    # desselben Bausteins bleiben so einig.
     #
     # Zeilen INNERHALB bleiben erhalten: dort ist die Leerzeile gewollt. Wer
     # Abstand VOR dem Text will, nimmt den Baustein „Abstand".
@@ -597,8 +596,8 @@ def _text(b, g, pad, _ind):
 def _anschrift_zeilen(b) -> list[tuple[str, str]]:
     """(Bedingung, Ausdruck) je Anschriftzeile — EINE Quelle für HTML und Text.
 
-    Läge das in beiden Rendern getrennt, würde eine Änderung an der
-    Zusammensetzung erfahrungsgemäß nur in einem davon ankommen.
+    Läge das in beiden Rendern getrennt, könnte eine Änderung an der
+    Zusammensetzung nur in einem davon ankommen.
     """
     plz_ort = "(user.postalCode ~ ' ' ~ user.city)|trim"
     mit_land = bool(b.get("show_country"))
@@ -915,9 +914,8 @@ def _link_zeile_txt(b, path: str, praefix_vorgabe: str = "",
 def _nur_text(roh: str) -> str:
     """HTML zu Klartext: Tags entfernen UND Entities aufloesen.
 
-    Das Aufloesen fehlte und fiel nicht auf, weil die uebliche Freitext-Zeile
-    keine Entities enthaelt. Sobald eine drin ist — `&nbsp;` fuer einen festen
-    Abstand, `&amp;` in „Tipps & Tools" —, stand sie woertlich in der
+    Ohne das Aufloesen stuende eine Entity — `&nbsp;` fuer einen festen
+    Abstand, `&amp;` in „Tipps & Tools" — woertlich in der
     Nur-Text-Signatur: „Tipps &amp; Tools". Beim Empfaenger sieht das nach
     kaputter Software aus.
 
@@ -1001,8 +999,8 @@ def _render_block_txt_roh(b: dict, g: dict, lines: list[str]) -> None:
     elif t == "text":
         # Auszeichnung faellt weg. Ein Link wird „Text (Adresse)“, ausser die
         # Adresse steht schon im Text — dieselbe Regel wie
-        # signature_engine.html_zu_text (seit v1.10.90; vorher fiel die Adresse
-        # weg, und „jetzt lesen“ stand im Nur-Text-Teil ohne Ziel).
+        # signature_engine.html_zu_text. Sonst fiele die Adresse weg, und „jetzt
+        # lesen“ stuende im Nur-Text-Teil ohne Ziel.
         import signature_engine
         for zeile in (b.get("text") or "").splitlines() or [""]:
             klar = _AUS_LINK.sub(

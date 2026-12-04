@@ -1,9 +1,8 @@
 """Routen der Banner-Kampagnen — Seite + Verwaltung.
 
 Eine Kampagne zeigt ein Banner zeitfenster-/gruppengesteuert (banner_campaigns.py).
-Die Zuweisung ist ein Marketing-Vorgang; ab Stufe 2 gehört sie der Rolle
-`kampagnen-manager`. In dieser Stufe noch `_require_admin` — die Wache wird
-gemeinsam mit der Rolle auf `_require_kampagnen` umgestellt.
+Die Zuweisung ist ein Marketing-Vorgang und gehört der Rolle
+`kampagnen-manager` (Wache `_require_kampagnen`).
 """
 from __future__ import annotations
 

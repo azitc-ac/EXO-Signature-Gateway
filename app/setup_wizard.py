@@ -35,8 +35,8 @@ _EXO_APP_ID = "00000002-0000-0ff1-ce00-000000000000"    # Exchange Online
 # resourceAccess-Rumpf für Graph ({id, type}) und (b) der Soll-Stand, gegen den
 # berechtigungen.status() das echte App-Token prüft (Anzeige im Assistenten). Wer eine
 # Rolle ergänzt, trägt sie HIER ein — API-Antrag und Anzeige bleiben dann
-# zwangsläufig deckungsgleich (vorher war die Anzeige eine handgepflegte Liste, die
-# von den tatsächlich beantragten Rollen abgedriftet war).
+# zwangsläufig deckungsgleich (eine getrennt gepflegte Anzeigeliste würde von den
+# tatsächlich beantragten Rollen abdriften).
 _GRAPH_PERMISSION_SPECS = [
     {"name": "User.Read.All",            "id": "df021288-bdef-4463-88db-98f22de89214",
      "zweck": "Benutzerdaten für die Signatur"},
@@ -255,8 +255,7 @@ async def create_app_registration(token: str, public_hostname: str) -> dict:
 
     Seit v1.10.80 ohne Client Secret: Das Gateway meldet sich mit dem
     Zertifikat aus auth.pfx an (graph_client.zertifikat_nachweis), das
-    run_post_auth_setup an der App hinterlegt. Bis dahin legte JEDER Aufruf ein
-    weiteres Secret mit Laufzeit bis 2099 an.
+    run_post_auth_setup an der App hinterlegt.
     """
     gateway_name = settings_store.get("GATEWAY_NAME") or "EXO Signature Gateway"
     gateway_name_odata = gateway_name.replace("'", "''")  # OData string literal escaping
@@ -273,8 +272,9 @@ async def create_app_registration(token: str, public_hostname: str) -> dict:
         app_id = existing_apps[0]["appId"]
         log.info("Reusing existing app: appId=%s objectId=%s", app_id, app_object_id)
         # Angeforderte Berechtigungen auf den Soll-Stand bringen. Ohne diesen PATCH
-        # fehlte eine später hinzugekommene Rolle (z.B. MailboxSettings.ReadWrite
-        # für die zentrale Abwesenheitsnotiz) in der Portal-Liste des Bestands —
+        # fehlt eine später hinzugekommene Rolle (z.B. MailboxSettings.ReadWrite
+        # für die zentrale Abwesenheitsnotiz) in der Portal-Liste bestehender
+        # Installationen —
         # der eigentliche Grant folgt unten idempotent über appRoleAssignments,
         # aber die „API-Berechtigungen" sollen den tatsächlichen Stand zeigen.
         # Best-effort: schlägt der PATCH fehl, trägt der Grant die Funktion trotzdem.
@@ -441,8 +441,8 @@ async def _grant_admin_consent(token: str, our_sp_id: str) -> list[str]:
             )
             log.info("Granted Graph role %s", perm["id"])
         except Exception as exc:
-            # Schon erteilt ist kein Fehlschlag (idempotent) — als WARNING sah es
-            # im Protokoll aus wie einer, bei jedem Erteilen für jede Rolle.
+            # Schon erteilt ist kein Fehlschlag (idempotent) — als WARNING sähe es
+            # im Protokoll wie einer aus, bei jedem Erteilen für jede Rolle.
             if _schon_erteilt(exc):
                 log.info("Graph role %s bereits erteilt", perm["id"])
             else:
@@ -606,7 +606,7 @@ def rueckadressen(app_obj: dict) -> list[str]:
     EINE Definition für den gemerkten Stand (BOOTSTRAP_REDIRECT_URIS) und die
     Prüfung „Anmeldung prüfen“. Merkte sich die Einrichtung nur `publicClient`,
     während die Prüfung beide vergleicht, „wichen die Rückadressen ab“ (die
-    id-callback-Adresse steht unter `web`), ohne dass in Azure etwas falsch war."""
+    id-callback-Adresse steht unter `web`), ohne dass in Azure etwas falsch ist."""
     return (list((app_obj.get("publicClient") or {}).get("redirectUris") or [])
             + list((app_obj.get("web") or {}).get("redirectUris") or []))
 
@@ -780,7 +780,7 @@ async def patch_bootstrap_redirect_uri(token: str, hostname: str) -> None:
     # sein, sonst nimmt `_setup_redirect_uri()` sie nie und jede Admin-Anmeldung
     # endet auf localhost. Nicht `https://{hostname}:{WEBUI_PORT}` bilden —
     # WEBUI_PORT ist der INTERNE Port (8080), öffentlich wird auf 443
-    # ausgeliefert; die Adresse passte nie.
+    # ausgeliefert; die Adresse passte so nicht.
     import aussenadresse
     extern = aussenadresse.konfiguriert()
     if not extern:
@@ -1354,9 +1354,8 @@ def dg_zeitlimit(basis: int, mitglieder: int) -> int:
     """Zeitgrenze eines Verteilerlisten-Laufs: mindestens `basis`, dazu 2 s je
     Mitglied. Ab vielen Änderungen setzt dg_mitglieder.ps1 die Liste in EINEM
     Aufruf; scheitert der, gleicht es einzeln ab — rund ein Aufruf je Mitglied
-    (Annahme ~1 s, wie Get-App 0,8–1,3 s), im Modus Graph++
-    zusätzlich je Mitglied der FullAccess-Grant. Eine feste Grenze von 180 s
-    brach bei hunderten Postfächern mitten im Abgleich ab."""
+    (etwa 1 s), im Modus Graph++ zusätzlich je Mitglied der FullAccess-Grant.
+    Eine feste Grenze bräche bei hunderten Postfächern mitten im Abgleich ab."""
     return max(basis, 120 + 2 * mitglieder)
 
 
@@ -1896,8 +1895,8 @@ def list_accepted_domains(refresh: bool = False) -> dict:
 
     `Authoritative` UND `InternalRelay`: In einem geteilten Namensraum ist EXO bei
     InternalRelay nur EINER der Zustellwege (unbekannte Empfänger werden relayed),
-    ein normales EXO-Postfach mit Primäradresse dort ist aber völlig gängig — die
-    frühere Beschränkung auf `Authoritative` war zu eng. `ExternalRelay` (EXO trägt
+    ein normales EXO-Postfach mit Primäradresse dort ist aber völlig gängig — nur
+    `Authoritative` wäre zu eng. `ExternalRelay` (EXO trägt
     dort gar kein Postfach) bleibt aussen vor. Zusätzlich die EXO-Default-Domäne
     (i.d.R. `*.onmicrosoft.com`) als Information; die Vorauswahl im UI ist NICHT
     diese, sondern eine bewusst gewählte (Route/Einstellung).

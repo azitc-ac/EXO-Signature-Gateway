@@ -24,8 +24,8 @@ Deshalb gilt (`pruefen()`):
 1. Die Signatur über den Inhalt muss stimmen (`openssl cms -verify`).
 2. Das Zertifikat muss zum Absender passen — From- oder Sender-Kopf, nicht
    der Envelope (RFC 8550 §3). Der Envelope trägt bei Versanddiensten eine
-   Bounce-Adresse (VERP); im Produktivbestand lagen deshalb Zertifikate unter
-   `bounce_…@`-Adressen.
+   Bounce-Adresse (VERP); ohne diese Regel landeten Zertifikate unter
+   `bounce_…@`-Adressen im Bestand.
    Für Entfernen und Vermerk muss es auf den **From**-Kopf lauten (seit
    v1.10.115). Der Leser sieht From als Absender; ein Vermerk aus einem
    Zertifikat, das nur auf den Sender-Kopf passt, bescheinigte einer anderen
@@ -273,9 +273,9 @@ def bestand_nachpruefen() -> list[dict]:
     """Den Empfängerbestand mit den Regeln von `blatt_maengel`/`kette_maengel`
     nachprüfen; Treffer wandern in den Wartestand.
 
-    Bis v1.10.109 kamen Zertifikate ohne Adressprüfung in den Bestand, und der
-    openssl-Rückfall ging ganz am Vertrauensspeicher vorbei. Was damals
-    hineinkam, prüft dieser Lauf mit denselben Regeln wie heute ein Neuzugang —
+    Ältere Bestandseinträge können ohne die heutige Adress- und
+    Vertrauensprüfung aufgenommen worden sein. Dieser Lauf prüft sie mit
+    denselben Regeln wie einen Neuzugang —
     mit zwei bewussten Ausnahmen:
 
     * **Gültigkeit** zählt nicht: Abgelaufene Empfängerzertifikate bleiben im

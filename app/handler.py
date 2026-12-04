@@ -757,7 +757,8 @@ class SignatureHandler:
             # diese Angabe waere nicht mehr erkennbar, wer im Klartext liefert.
             relay_hosts.merke_zustellung(peer_ip, tls=bool(getattr(session, "ssl", None)))
             # Volumen + Top-Absender/-Empfänger in der gateway-eigenen Statistik
-            # (nicht in relay_hosts — das ist mit exo-smtp-relay gespiegelt).
+            # (nicht in relay_hosts — das Modul bleibt frei von
+            # Gateway-eigener Statistik).
             import relay_stats
             relay_stats.merke(peer_ip, absender=sender, empfaenger=recipients, bytes_=len(raw))
         elif vorgelagert and not _ident:
@@ -1264,15 +1265,14 @@ class SignatureHandler:
                 # Diese durchgeleitete Fremd-Post geht zurück in den Exchange-
                 # Transport. Wird sie von einer Regel wieder zum Gateway geroutet
                 # (die Loop-Ausnahme greift nur bei gesetztem X-Sig-Applied), läuft
-                # sie sonst endlos im Kreis bis „hop count exceeded" — live passiert
-                # mit eingehenden Newslettern an ein nicht-konfiguriertes Postfach.
+                # sie sonst endlos im Kreis bis „hop count exceeded" — etwa bei
+                # eingehenden Newslettern an ein nicht-konfiguriertes Postfach.
                 reinject.send(sender, recipients, loop_detector.mark_as_signed_bytes(raw))
-                # ⚠️ Diese Zeile war lange der Blind-Fleck des Mail-Protokolls: Ein
-                # Relay-Gerät (Drucker, App) hat als Absender praktisch NIE ein
+                # ⚠️ Ein Relay-Gerät (Drucker, App) hat als Absender praktisch NIE ein
                 # konfiguriertes Signatur-Postfach — seine Post läuft also GENAU
                 # hier durch. Ohne diesen Audit-Eintrag füllte die Einlieferung
-                # zwar relay_stats (→ Statistik), tauchte aber nirgends im Protokoll
-                # auf ("8 in der Statistik, 0 im Protokoll"). relay_ip/relay_id sind
+                # nur relay_stats (→ Statistik) und erschiene nirgends im
+                # Mail-Protokoll. relay_ip/relay_id sind
                 # in _relay_quelle/_relay_id bereits gesetzt, sobald es Relay-Post
                 # ist — die relay-fokussierte Ansicht findet die Zeile dann.
                 _audit("durchgereicht")

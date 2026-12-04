@@ -21,7 +21,7 @@
      Kopf darf einen Zustand tragen (.nb-klapp-zustand), damit er auch
      zugeklappt sichtbar bleibt. Ein Anker aufs <details> öffnet es (base.html). */
   /* Lage des Notfalls: Zustand und EIN Knopf — der folgenreichste Schalter
-     des Gateways sah vorher aus wie jedes andere Kästchen. */
+     des Gateways soll nicht aussehen wie jedes andere Kästchen. */
   .nb-lage { display:flex; align-items:center; gap:16px; flex-wrap:wrap; padding:12px 14px; border-radius:8px;
              border:1px solid #bbf7d0; background:#f0fdf4; color:#166534 }
   .nb-lage[data-lage="notfall"] { border-color:#fca5a5; background:#fef2f2; color:#991b1b }
@@ -235,7 +235,7 @@
   </div>
 
   <!-- Platzbedarf: direkt bei den Feldern, damit „was wäre wenn“ ohne Speichern
-       sichtbar ist — vorher stand es in einer eigenen Karte darunter. -->
+       sichtbar ist. -->
   <h3>Reicht der Platz?</h3>
   <div class="msg" id="nb-platz-urteil" style="margin-top:0" hidden></div>
   <p class="hint" id="nb-platz-wofuer" style="margin:6px 0 0">Gerechnet für die Werte oben — ändere sie und sieh

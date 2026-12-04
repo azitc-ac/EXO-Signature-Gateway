@@ -495,7 +495,7 @@
     <label for="ews-bereich-ausgabe">Bisherige Zuweisung (optional)</label>
     {# align-self/width: Unter 600 px stellt die Zeile auf Spalten um (align-items:
        flex-start) — die Spalte nähme sonst die volle Breite des <pre> an und ragte
-       hinaus (test_mobil_alle_seiten, 393 px). #}
+       hinaus (schmale Bildschirme, etwa 393 px). #}
     <div class="settings-control" style="align-self:stretch;width:100%">
       <div style="display:flex;gap:6px;align-items:flex-start">
         <pre id="ews-bereich-bestand-befehl" style="margin:0;flex:1;min-width:0;font-size:11px;border:1px solid #e2e8f0;border-radius:5px;padding:6px;overflow-x:auto;white-space:pre">{{ ews_bereich_befehl }}</pre>
@@ -1168,8 +1168,8 @@ async function saveNotifDg() {
 
 // Zustand des Hakens, wie er in EXO gilt. Der Haken ist KEINE gewöhnliche
 // Einstellung: Er muss als Set-DistributionGroup nach Exchange, und das kann
-// nur der DG-Weg. Wer ihn setzte und auf „Speichern" drückte, bekam vorher
-// eine Erfolgsmeldung — und in Exchange änderte sich nichts.
+// nur der DG-Weg. Über das gewöhnliche Speichern käme eine Erfolgsmeldung,
+// ohne dass sich in Exchange etwas ändert.
 var _dgExternInExo = {{ 'true' if s.NOTIFICATION_DG_ACCEPT_EXTERNAL else 'false' }};
 
 async function saveBenachrichtigungen() {

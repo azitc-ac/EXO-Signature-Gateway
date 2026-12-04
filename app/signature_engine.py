@@ -51,8 +51,8 @@ def _get_env() -> Environment:
     gelangen. Vorlagen darf auch die Editor-Rolle speichern.
 
     Die Sandbox unterbindet genau diesen Zugriff (SecurityError), lässt
-    `{{ user.x }}`, Filter und `{% if %}` aber unverändert. Gegengeprüft:
-    alle mitgelieferten Vorlagen rendern zeichengleich wie zuvor.
+    `{{ user.x }}`, Filter und `{% if %}` aber unverändert; die mitgelieferten
+    Vorlagen rendern darin zeichengleich.
     """
     global _env
     if _env is None:
@@ -290,8 +290,7 @@ def vorlagen_art(name: str) -> str:
     """Art einer Vorlage: eine aus `ARTEN` (`signatur`/`banner`/`disclaimer`/`usermail`).
 
     Massgeblich ist `kind` in der Meta-Datei, nicht der Dateiname. Vorlagen ohne
-    Meta — von Hand abgelegte HTML-Dateien — gelten als Signatur; so waren sie
-    immer gemeint, bevor es die Unterscheidung gab. Ein unbekanntes `kind` fällt
+    Meta — von Hand abgelegte HTML-Dateien — gelten als Signatur. Ein unbekanntes `kind` fällt
     ebenfalls auf `signatur` zurück (defensiv: lieber sichtbar in der
     Signaturliste als in gar keiner).
     """
@@ -654,10 +653,10 @@ def list_templates(art: str = "signatur") -> list[str]:
     # Durchgehend alphabetisch, ohne Ruecksicht auf Gross-/Kleinschreibung.
     #
     # `sorted()` allein ordnet nach Zeichenwerten, dort stehen alle
-    # Grossbuchstaben vor allen kleinen: "Minimal" kam vor
+    # Grossbuchstaben vor allen kleinen: "Minimal" käme vor
     # "default-without-greeting", und man sucht seine Vorlage an zwei Stellen.
     #
-    # "default" wird MITSORTIERT, nicht vorangestellt. Vorangestellt standen
+    # "default" wird MITSORTIERT, nicht vorangestellt. Vorangestellt stünden
     # "default" und "default-without-greeting" durch mehrere fremde Namen
     # getrennt — zwei offensichtlich zusammengehoerige Eintraege an
     # unzusammenhaengenden Stellen. Eine Sonderstellung, die man beim Suchen

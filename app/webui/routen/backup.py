@@ -1,17 +1,15 @@
 """Routen der Sicherung — Herunterladen, Ansehen, Wiederherstellen.
 
-Viertes Modul der Aufteilung von `app.py`. Muster siehe `addin.py`.
-
-Nach S/MIME der einfache Fall: vier Endpunkte, ein zusammenhängender Block,
-keine geteilten Hilfsfunktionen. Die eigentliche Arbeit liegt ohnehin nicht
+Aufbau wie in `addin.py`. Vier Endpunkte, keine geteilten Hilfsfunktionen.
+Die eigentliche Arbeit liegt ohnehin nicht
 hier, sondern in `backup_manager` — diese Routen nehmen die Datei entgegen,
 prüfen die Auswahl und reichen weiter.
 
 ⚠️ ALLE HÄNGEN AN `_require_admin`, und das ist hier keine Formalie:
 `/api/backup/download` gibt den gesamten Datenbestand heraus — Einstellungen
 mit dem Anmeldegeheimnis, private Schlüssel, Postfachkonfiguration.
-`/api/backup/restore` schreibt ihn zurück. Eine Route, die beim Verschieben
-ihre Wache verliert, öffnet also beides.
+`/api/backup/restore` schreibt ihn zurück. Eine Route ohne Wache öffnete
+also beides.
 
 Geprüft wird das von `tests/test_wachen.py`, und zwar für JEDE Route der
 Anwendung — Stichproben einzelner Routen reichen nicht: Ein fehlendes

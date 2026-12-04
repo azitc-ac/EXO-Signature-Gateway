@@ -36,11 +36,10 @@ RECIPIENT_DIR = Path(config.DATA_DIR) / "smime" / "recipients"
 def schluessel_passwort() -> str:
     """Das EINE Passwort der abgelegten S/MIME-Privatschlüssel.
 
-    Oberfläche vor Umgebung (`.env`) — dieselbe Rangfolge wie überall. Bis
-    v1.10.81 las das Signieren nur die Umgebung, das Neuverschlüsseln nach dem
-    Setzen in der Oberfläche aber die Einstellungen: Wer das Passwort in der
-    Oberfläche setzte, bekam verschlüsselte Schlüssel, die `openssl smime
-    -sign` nicht mehr öffnen konnte. Jeder Leser holt es deshalb HIER
+    Oberfläche vor Umgebung (`.env`) — dieselbe Rangfolge wie überall. Läse
+    das Signieren nur die Umgebung, das Neuverschlüsseln nach dem Setzen in der
+    Oberfläche aber die Einstellungen, entstünden verschlüsselte Schlüssel, die
+    `openssl smime -sign` nicht öffnen kann. Jeder Leser holt es deshalb HIER
     (`tests/test_smime_schluessel_passwort.py` erzwingt das)."""
     import settings_store
     return settings_store.get("SMIME_KEY_PASSWORD") or config.SMIME_KEY_PASSWORD or ""
@@ -157,9 +156,9 @@ def zeitlich_gueltig(cert_path, jetzt: datetime | None = None) -> tuple[bool, st
     ungültig. Verschlüsseln heisst, dem Inhaber des zugehörigen Schlüssels zu
     vertrauen; wer die Datei nicht einmal lesen kann, weiss nicht, wem.
 
-    NICHT geprüft wird der WIDERRUF (CRL/OCSP) — das ist der nächste Schritt.
+    NICHT hier geprüft wird der WIDERRUF (CRL/OCSP).
 
-    Für ihn ist die schwierige Frage bereits entschieden: Ist das Trustcenter
+    Grundsatz für ihn: Ist das Trustcenter
     nicht erreichbar, wird das Zertifikat wie ein ungültiges behandelt und die
     Nachricht geht über das Portal hinaus. Das ist die dritte Möglichkeit
     neben den beiden schlechten — hart abweisen würde den Versand bei einer
@@ -369,10 +368,9 @@ def list_user_certs(email: str) -> list[dict]:
 
 
 # ── Zwischenzertifikate (Kette) ───────────────────────────────────────────────
-# Früher verwarfen alle Speicherwege die Kette: store_p12_slot ignorierte die
-# Zertifikate neben dem Blatt, store_pem_slot behielt nur den ersten PEM-Block
-# (ACME, Hub, DigiCert). Signiert wurde deshalb nur mit dem Blatt. Outlook kann
-# die Kette dann offline nicht bilden und zeigt die Signatur zuerst „ungültig“,
+# Alle Speicherwege (store_p12_slot, store_pem_slot für ACME, Hub, DigiCert)
+# behalten die Zertifikate neben dem Blatt. Signiert man nur mit dem Blatt,
+# kann Outlook die Kette offline nicht bilden und zeigt die Signatur zuerst „ungültig“,
 # bis eine Online-Kettenbildung sie nachholt. RFC 8551 §2.4.1: Der Signierende soll die Zertifikate
 # mitschicken, die der Empfänger zur Prüfung braucht — Zwischenzertifikate, die
 # Wurzel nicht. Gespeichert wird je Slot `chain.pem` (nur Zwischenzertifikate).
@@ -524,8 +522,8 @@ def store_p12_slot(email: str, p12_bytes: bytes, password: str = "") -> dict:
         slot_dir / "key.pem",
         private_key.private_bytes(Encoding.PEM, PrivateFormat.PKCS8, _key_encryption()))
     # Ein hochgeladenes/erneuertes Zert wird IMMER der neue Default — wie bei den
-    # ACME-Erneuerungen (store_pem_slot, "always become the new default"). Der
-    # frühere "nur wenn keiner existiert"-Zweig ließ eine Erneuerung per Upload
+    # ACME-Erneuerungen (store_pem_slot, "always become the new default"). Ein
+    # Default "nur wenn keiner existiert" ließe eine Erneuerung per Upload
     # wirkungslos: neuer Slot angelegt, aber der Default zeigte nie um → das
     # Gateway signierte weiter mit dem alten, ablaufenden Zert.
     default_file = user_dir / "default"
@@ -543,8 +541,7 @@ def import_signing_pem(email: str, cert_pem: bytes, key_pem: bytes) -> None:
 
     Schreibt in die SLOT-Struktur (`certs/{slot}/`), NICHT ins Altlayout
     `cert.pem` flach, und setzt den Default. Sonst lädt der Listener das
-    importierte Zert nie — genau der frühere Export/Import-Bug (Export las das
-    leere Altlayout, Import schrieb dorthin zurück, am aktiven Slot vorbei).
+    importierte Zert nie (Import ins Altlayout landet am aktiven Slot vorbei).
     Bewahrt die Bytes exakt (kein Re-Encrypt), damit es unabhängig vom
     Key-Passwort round-trippt — symmetrisch zum Export über `get_signing_paths`."""
     email = email.lower().strip()
@@ -722,9 +719,9 @@ def default_key_location(email: str) -> str:
         'kv'         — no local key file at all, cert present (key in KV only)
         'none'       — no cert for this mailbox
     ONLY the default slot is considered: a leftover local key in ANOTHER slot
-    must not make a KV-backed mailbox look purely local (that was the cause of
-    the misleading 'Lokaler Schlüssel — nicht in Key Vault' health-check status
-    for kv+backup mailboxes)."""
+    must not make a KV-backed mailbox look purely local (the health check would
+    otherwise misleadingly report 'Lokaler Schlüssel — nicht in Key Vault' for
+    kv+backup mailboxes)."""
     email_low = email.lower().strip()
     user_dir = SMIME_DIR / email_low
     certs_dir = user_dir / "certs"

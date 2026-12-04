@@ -432,7 +432,7 @@ async function loadMessage(){
 loadMessage();
 
 // 'block' zwingend — die Box ist per CSS-Klasse versteckt, ein leerer
-// Inline-Style fällt auf display:none aus der Klasse zurück (Knopf tat nichts)
+// Inline-Style fällt auf display:none aus der Klasse zurück (Knopf ohne Wirkung)
 window.showReply = function(){
   document.getElementById('reply-box').style.display='block';
   document.getElementById('reply-text').focus();

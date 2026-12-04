@@ -23,7 +23,7 @@ import settings_store
 
 log = logging.getLogger(__name__)
 
-# Zugehöriger privater Schlüssel: nur im EXO Signature HUB (data/license_signing.key)
+# Zugehöriger privater Schlüssel: liegt nur beim Lizenzaussteller, nie im Gateway
 PUBLIC_KEY_HEX = "9d6782ed004fb515dd3f1eec1c35f3d520da05af5a2c9f01bfec612e6c0506b9"
 
 FAIR_USE_LIMIT = 100

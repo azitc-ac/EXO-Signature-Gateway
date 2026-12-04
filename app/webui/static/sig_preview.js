@@ -3,22 +3,21 @@
  * WARUM EIN IFRAME
  * ----------------
  * Die Vorschau zeigt E-Mail-HTML, das beim Empfänger auf weißem Grund und
- * ohne unser Stylesheet erscheint. Wurde es per innerHTML in die Seite
- * gesetzt, griffen die Dark-Mode-Regeln hinein: `color:#1f2937` (Grundfarbe
- * einer Vorlage) wurde zu `#cbd5e1`, `color:#6b7280` (gedämpft) zu `#94a3b8`.
- * Die Grundfarbe erschien damit HELLER als die gedämpfte — die Vorschau
- * widersprach der Einstellung, und der Fehler schien in der Vorlage zu
- * liegen. Ein eigenes Dokument erbt nichts davon.
+ * ohne unser Stylesheet erscheint. Per innerHTML in die Seite gesetzt,
+ * griffen die Dark-Mode-Regeln hinein: `color:#1f2937` (Grundfarbe einer
+ * Vorlage) würde zu `#cbd5e1`, `color:#6b7280` (gedämpft) zu `#94a3b8`.
+ * Die Grundfarbe erschiene damit HELLER als die gedämpfte, und die Vorschau
+ * widerspräche der Einstellung. Ein eigenes Dokument erbt nichts davon.
  *
  * Zweiter Grund: `sandbox` ohne `allow-scripts`. Ein Freitext-Block enthält
  * rohes HTML; über innerHTML führte etwa ein `<img onerror=…>` seinen Code in
  * der Oberfläche aus. Im Rahmen läuft nichts davon. `allow-same-origin`
  * bleibt, sonst käme man an die Höhe des Inhalts nicht heran.
  *
- * LINKS IN EINEM NEUEN TAB (seit v1.12.175)
- * -----------------------------------------
- * Ein Klick auf einen Link der Vorschau öffnete die Seite IM Rahmen. Jetzt geht
- * er in einen neuen Tab — für ALLE Vorschauen mit gleichem Ursprung über
+ * LINKS IN EINEM NEUEN TAB
+ * ------------------------
+ * Ein Klick auf einen Link der Vorschau würde die Seite IM Rahmen öffnen. Er
+ * geht deshalb in einen neuen Tab — für ALLE Vorschauen mit gleichem Ursprung über
  * `vorschauLinksNeuerTab()` und `VORSCHAU_SANDBOX` (Warteschlange, Selbsttest,
  * Portal laden diese Datei dafür mit). Die Vorlage selbst bleibt unverändert;
  * umgeschrieben wird nur das angezeigte Dokument.
@@ -97,7 +96,7 @@ function sigVorschau(box, html) {
 /* Postfach- und „Schreibt“-Auswahl der Signatur-Vorschauen füllen.
  *
  * EINE Stelle für Vorlagen-Editor, Was-wäre-wenn-Vorschau und
- * Richtlinienergebnis (seit v1.12.110; vorher je Seite eine Kopie).
+ * Richtlinienergebnis.
  * `postfaecher` aus /api/mailboxes/namen ({email, name}). „Schreibt“ bekommt
  * dieselben Postfächer ohne die Leerzeile. Eine Adresse aus der Aufrufadresse
  * (`vorgabe`) geht vor, sonst das zuletzt gewählte bzw. erste Postfach.

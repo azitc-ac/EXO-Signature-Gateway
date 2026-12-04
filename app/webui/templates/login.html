@@ -84,7 +84,7 @@ async function startSsoLogin() {
   const data = await knopfAktion('btn-ms-login', 'Öffne Microsoft-Login…',
     () => getJSON('/api/auth/sso-url?next=' + encodeURIComponent(ANMELDE_ZIEL)), {gesperrtLassen: true});
   if (!data.ok) { alert('Fehler beim Starten des Logins: ' + errText(data)); return; }
-  // Same-tab navigation (wie der Hub) — der Button erscheint nur, wenn der
+  // Same-tab navigation — der Button erscheint nur, wenn der
   // aktuelle Host = SSO-Host ist, daher kommt der Callback sicher hierher zurück.
   window.location.href = data.auth_url;
 }

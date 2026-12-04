@@ -12,7 +12,7 @@ Zweistufig (der Nutzer muss dazwischen den DNS-Record setzen):
 Oberfläche weist darauf hin. Der Zwischenzustand (inkl. zweier privater
 Schlüssel) liegt mit Rechten 600 unter DATA_DIR/tls_dns01_pending.json.
 
-AUTOMATISCH (seit v1.12.172, aus dem Relay 0.2.57-beta übernommen):
+AUTOMATISCH (seit v1.12.172):
 `automatisch()` legt den TXT-Record über einen Provider aus dem Katalog
 `dns_provider` an (IONOS, Azure DNS), wartet, bis er auf JEDEM
 autoritativen Nameserver steht, löst die Challenge aus und räumt den eigenen
@@ -24,7 +24,7 @@ und Wildcards gehen nur hier.
 Der Katalog `dns_provider/` ist eine unveränderte Kopie aus dem Relay
 (Apache-2.0, THIRD_PARTY_NOTICES.md). Hier steht die Kopplung an das Gateway
 (Einstellungen, Zertifikat schreiben) — im Katalog selbst nie;
-`tests/test_dns_katalog_gleichlauf.py` hält ihn auf dem Relay-Stand.
+`tests/test_dns_katalog_gleichlauf.py` prüft, dass die Kopie unverändert bleibt.
 
 ABWEICHUNG VOM RELAY: Domain-Schlüssel EC P-256 (wie bisher im Gateway; Exchange
 Online braucht kein RSA), Schreiben über `tls_cert._write_atomar`, und das

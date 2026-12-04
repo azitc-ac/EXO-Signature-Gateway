@@ -40,8 +40,8 @@ def _sent_items_nach_freigabe_aufraeumen(sender: str, empfaenger: list[str],
     Nutzer sendet, und ein weiteres, wenn das Gateway die Mail neu einspeist —
     der Aufräumer behält davon genau eines.
 
-    Die Freigabe aus dem Wartungsmodus rief nur `reinject.send()` und ging
-    ohne diesen Schritt zu Ende. Das fiel doppelt ins Gewicht, weil Exchange
+    Die Freigabe aus dem Wartungsmodus braucht diesen Schritt ebenso, und
+    hier besonders, weil Exchange
     eine Mail an mehrere Empfänger in getrennte Vorgänge aufteilt: Jeder
     Vorgang wird einzeln zurückgehalten, einzeln freigegeben und legt sein
     eigenes gesendetes Element an — eine Mail an zwei Empfänger stünde sonst

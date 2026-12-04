@@ -256,14 +256,14 @@
              style="display:none"></div>
         <!-- ⚠️ Die Statusmeldung der Zertifizierungsstelle steht UNTER der
              Kopfzeile, nicht darin: Ein Fehlertext von mehreren hundert
-             Zeichen (die vollständige Fehlerseite der CA) drückte in der
+             Zeichen (die vollständige Fehlerseite der CA) drückte sonst in der
              Knopfleiste „Importieren", „Auto-Enroll" und „…" auseinander. Hier hat sie die volle
              Breite und verhält sich wie die Bestellungs-Box darüber. -->
         <div id="acme-status-{{ u.email | replace('@','_') | replace('.','_') }}"
              class="acme-status"></div>
       </div>
       <!-- ⚠️ Zertifikate sind ZUGEKLAPPT die Vorgabe.
-           Bei zwanzig Postfächern war die Seite vorher mehrere Bildschirme
+           Bei zwanzig Postfächern wäre die Seite sonst mehrere Bildschirme
            lang, obwohl man meist nur wissen will, wer wie viele hat. Die
            Kopfzeile trägt die Antwort darauf bereits; alles Weitere holt man
            sich mit einem Klick. -->
@@ -406,7 +406,7 @@
           <!-- CA-Portal-URL: NUR „assistiert manuell" liest dieses Feld
                (assisted_manual.get_portal_url). castle_acme und digicert_direct
                liefern ihre Adresse fest aus dem Code, hub_provider hat gar keine
-               — dort war es ein Eingabefeld ohne jede Wirkung. -->
+               — dort hätte ein Eingabefeld keine Wirkung. -->
           <div class="settings-row lc-portal-row" data-email="{{ u.email }}"
                style="{% if _weg != 'assisted_manual' %}display:none;{% endif %}margin-bottom:10px">
             <label style="width:160px;min-width:160px;font-size:13px">CA-Portal-URL</label>
@@ -741,14 +741,14 @@ const _BACKEND_CAPS = {{ backends | tojson }};
 // ── Kompakte Liste: aufklappen auf Klick ───────────────────────────────────
 //
 // Die Liste zeigt in Ruhe nur die Kopfzeile je Postfach — Adresse, Anzahl der
-// Zertifikate, die beiden Aktionen. Bei zwanzig Postfächern war die Seite
-// vorher mehrere Bildschirme lang, obwohl man meist nur wissen will, wer wie
+// Zertifikate, die beiden Aktionen. Bei zwanzig Postfächern wäre die Seite
+// sonst mehrere Bildschirme lang, obwohl man meist nur wissen will, wer wie
 // viele hat.
 //
 // ⚠️ Der Klick auf die ZEILE darf die Knöpfe darin nicht auslösen und
 // umgekehrt. `closest('button, a, input, select')` fängt das ab — ohne diese
 // Prüfung klappte die Zeile bei jedem „Importieren" mit auf und der Blick
-// sprang weg.
+// spränge weg.
 
 function _zeileUmschalten(ev, kopf) {
   if (ev.target.closest('button, a, input, select, label')) return;
@@ -832,19 +832,19 @@ function _acmeKey(email) { return email.replace(/@/g,'_').replace(/\./g,'_'); }
 
 // ⚠️ FREMDTEXT — muss maskiert werden. `data.error` trägt die Antwort der
 // Zertifizierungsstelle, und die kann alles enthalten — etwa eine vollständige
-// Fehlerseite (HTTP 500, Django-Traceback) mitsamt
+// Fehlerseite (HTTP 500 mit Traceback) mitsamt
 // `<style>html * { padding:0; margin:0; }</style>`. Ungefiltert in `innerHTML`
 // gesetzt, übernähme der Browser diese Regel und setzte die Abstände der
 // GANZEN Seite auf null.
 //
 // Maskieren allein genügt nicht: Der Text ist oft mehrere hundert Zeichen lang
-// und drückte in der Knopfleiste „Importieren", „Auto-Enroll" und „…"
+// und drückte sonst in der Knopfleiste „Importieren", „Auto-Enroll" und „…"
 // auseinander. Deshalb wird er AUFBEREITET: eine Zeile Kernaussage,
 // der Rest auf Wunsch.
 function _acmeFehlerKurz(roh) {
   const text = String(roh || '');
-  // Eine HTML-Fehlerseite trägt ihre Aussage im <title> — „FileNotFoundError
-  // at /acme/order/…/finalize" sagt mehr als die ersten 200 Zeichen Markup.
+  // Eine HTML-Fehlerseite trägt ihre Aussage im <title> — der sagt mehr als
+  // die ersten 200 Zeichen Markup.
   const titel = text.match(/<title>([^<]{3,160})<\/title>/i);
   if (titel) return titel[1].trim();
   // Sonst: Markup entfernen, zusammenfassen, kürzen.
@@ -911,8 +911,8 @@ function _hubOrderEl(email) {
 
 // ⚠️ Zustand als data-Attribut, NICHT als Inline-Farbe. Der Browser normalisiert
 // JS-gesetzte Farben zu rgb(…); die Dark-Mode-Regeln greifen über
-// [style*="#hex"] und würden dann nicht mehr passen — die Box leuchtete im
-// Dunkelmodus. Gefärbt wird deshalb per CSS über [data-zustand].
+// [style*="#hex"] und würden dann nicht mehr passen — die Box leuchtete sonst
+// im Dunkelmodus. Gefärbt wird deshalb per CSS über [data-zustand].
 function _hubOrderText(d) {
   if (!d.aktiv && d.beendet) {
     // Zuletzt beendete Bestellung — sonst verschwände die Anzeige wortlos.
@@ -967,7 +967,7 @@ function _renderHubOrder(email, d) {
   if (!d || (!d.aktiv && !d.beendet)) { el.style.display = 'none'; return; }
   d.email = email;
   const [text, zustand] = _hubOrderText(d);
-  // ⚠️ Der Zeitstempel kommt in UTC. Zeichen herauszuschneiden ergab im Sommer
+  // ⚠️ Der Zeitstempel kommt in UTC. Zeichen herauszuschneiden ergäbe im Sommer
   // eine um zwei Stunden zurückliegende Uhrzeit — als Datum geparst und lokal
   // formatiert stimmt sie in jeder Zeitzone und über die Zeitumstellung hinweg.
   // Mit Datum: „seit 17:42 Uhr“ allein liesse eine Wochen alte Bestellung
@@ -1778,10 +1778,10 @@ async function deleteRcptCert(email) {
 //   2. Kein schnelles Neuladen, das die Meldung vor dem Lesen verschluckt.
 //   3. Keine Fehlerfarbe aus JavaScript — im Dunkelmodus wirkungslos.
 //
-// Zur Frage „braucht es den Knopf überhaupt": ja. `KV_KEY_STATUS` wird
-// ausschliesslich hier geschrieben — es gibt keinen Hintergrundlauf. Ohne den
-// Knopf veraltet die Anzeige stillschweigend. Deshalb steht jetzt auch am
-// Knopf, wie alt der angezeigte Stand ist.
+// Der Knopf ist nötig: `KV_KEY_STATUS` wird ausschliesslich hier
+// geschrieben — es gibt keinen Hintergrundlauf. Ohne den Knopf veraltet die
+// Anzeige stillschweigend. Deshalb steht am Knopf auch, wie alt der
+// angezeigte Stand ist.
 async function refreshKvStatus(btn) {
   const resultEl = document.getElementById('kv-status-result');
   if (resultEl) { resultEl.textContent = ''; resultEl.dataset.zustand = ''; }

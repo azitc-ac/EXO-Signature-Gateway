@@ -8,8 +8,7 @@
     <link rel="stylesheet" href="/static/style.css?v={{ version }}">
     <link rel="stylesheet" href="/static/dark-mode.css?v={{ version }}">
     <link rel="stylesheet" href="/static/protokoll_tabelle.css?v={{ version }}">
-    <!-- Gemeinsame Helfer (esc, showMsg, postJSON). Inhaltsgleich mit dem Hub,
-         geprueft von tools/driftcheck.py. -->
+    <!-- Gemeinsame Helfer (esc, showMsg, postJSON). -->
     <script src="/static/common.js?v={{ version }}"></script>
     <script src="/static/protokoll_tabelle.js?v={{ version }}"></script>
     <script src="/static/vorlagen_name.js?v={{ version }}"></script>
@@ -452,8 +451,7 @@
       // Eine Zeile über die ganze Tabellenbreite statt Inhalt: „Noch keine …“,
       // „Wird geladen …“ oder ein Fehler. `html` ist HTML — Werte darin maskiert
       // der Aufrufer (esc). Gedämpft über .muted, Fehler im Palettenrot.
-      // Byte-Angabe für Menschen (deutsches Komma). EINE Fassung — bis zum
-      // Notbetrieb gab es zwei abweichende (relay.html, backup.html).
+      // Byte-Angabe für Menschen (deutsches Komma). EINE Fassung für alle Seiten.
       function groesseText(bytes) {
         var b = Number(bytes) || 0;
         if (b < 1024) return b + ' B';
@@ -807,7 +805,7 @@
               // sonst nicht — und haette keinen Hinweis, wo er steht.
               var aktiv = ul.querySelector('.nav-sub-tab.active');
               if (aktiv && aktiv.getBoundingClientRect().right > ul.getBoundingClientRect().right) {
-                // Auf den Anfang eines Reiters einrasten: Sonst begann die Leiste
+                // Auf den Anfang eines Reiters einrasten: Sonst begänne die Leiste
                 // mitten im Wort („MIME“ statt „S/MIME“).
                 // Lage relativ zur Leiste (offsetLeft zählt ab dem nächsten
                 // positionierten Vorfahren, nicht ab der Leiste).

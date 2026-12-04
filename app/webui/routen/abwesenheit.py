@@ -7,8 +7,8 @@ und mit TTL, damit auch viele hundert Postfächer das Laden nicht sprengen. Die
 per-Postfach-Konfiguration (zugewiesene Vorlage, Kalender-Automatik, Ankündigung)
 wird aus MAILBOX_CONFIG angereichert, ohne weitere Graph-Aufrufe.
 
-⚠️ Das eigentliche zentrale SETZEN pro Nutzer (OOF an/aus, Zeitraum, Vorlage …)
-ist die nächste Stufe; hier steht zunächst die Übersicht + die Vorgaben.
+Je Postfach setzt der Admin hier zentral OOF-Status und Zeitraum,
+Kalender-Automatik und Ankündigung (`/api/abwesenheit/postfach`).
 """
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ async def abwesenheit_page(request: Request, _user: str = Depends(_require_admin
             "active": "abwesenheit",
             "gateway_name": _gateway_name(),
             "ooo_enabled": bool(settings_store.get("OOO_ENABLED")),
-            # OOF-/Kalender-Betreiberschalter (von der Postfächer-Seite hierher gezogen).
+            # OOF-/Kalender-Betreiberschalter.
             "ooo_calendar_read": abwesenheit.kalender_lesen(),
             "ooo_calendar_auto": bool(settings_store.get("OOO_CALENDAR_AUTO")),
             "ooo_calendar_min_hours": int(settings_store.get("OOO_CALENDAR_MIN_HOURS") or 8),

@@ -1,11 +1,10 @@
 """Signaturvorlagen: bearbeiten, ansehen, in Bausteine zerlegen.
 
 
-Warum gerade diese Gruppe zuerst: Sie ist thematisch geschlossen und die
-einzige, die auch der **Signatur-Editor** benutzt (siehe `EDITOR_DARF` in
+Die Gruppe ist thematisch geschlossen und die einzige, die auch der
+**Signatur-Editor** benutzt (siehe `EDITOR_DARF` in
 `tests/test_wachen.py`). Was hier steht, entscheidet mit darüber, was diese
-Rolle kann — das gehört an einen Ort und nicht verteilt in eine
-Dreitausend-Zeilen-Datei.
+Rolle kann — das gehört an einen Ort.
 
 ⚠️ Die Nachrichten an Postfachinhaber (`/api/usermails`) liegen bewusst hier:
 Sie sind technisch dieselben Vorlagen und werden im selben Editor bearbeitet.
@@ -218,10 +217,9 @@ async def api_create_template(name: str, request: Request, _=Depends(_check_auth
     """Leere Vorlage einer gewählten Art anlegen, damit sie sofort in der
     passenden Auswahl steht.
 
-    Bisher fuehrte „+ Neue Vorlage" nur auf die Bearbeitungsseite; auf der
-    Platte entstand nichts. Die Vorlage tauchte deshalb erst nach dem ersten
-    Speichern in der Liste auf — wer zwischendurch wegnavigierte, fand seine
-    Arbeit nicht wieder und legte sie ein zweites Mal an.
+    Entstuende auf der Platte erst beim ersten Speichern etwas, tauchte die
+    Vorlage erst dann in der Liste auf — wer zwischendurch wegnavigiert,
+    faende seine Arbeit nicht wieder und legte sie ein zweites Mal an.
 
     Die Art ist beim Anlegen PFLICHT: ohne sie fiele die Vorlage auf 'signatur'
     und liesse sich als Signatur zuweisen, auch wenn sie als Banner gemeint war.
@@ -366,7 +364,7 @@ async def api_get_template_meta(name: str, _=Depends(_check_auth)):
 async def api_save_template_meta(name: str, request: Request, _=Depends(_check_auth)):
     """Save builder meta JSON, regenerate .html from it.
 
-    Die Textfassung schreibt der Baukasten nicht mehr als Datei (seit v1.10.89):
+    Die Textfassung schreibt der Baukasten nicht als Datei (seit v1.10.89):
     Ist sie automatisch, entsteht sie beim Versand aus den Bausteinen; ist sie
     selbst angepasst, bleibt die .txt unangetastet. Der Zustand wird VOR dem
     Schreiben bestimmt und ausdrücklich in die Meta gelegt — danach verglichen,
@@ -692,12 +690,11 @@ async def template_editor(request: Request, user: str = Depends(_check_auth)):
             # geaendert? Dann sind die Bausteine veraltet, und der Editor bietet
             # an, sie aus dem Quelltext neu zu lesen.
             #
-            # Genau dafuer wurde die Ruecklesung gebaut: Handaenderungen am
-            # HTML sollen in den Baukasten UEBERNOMMEN werden. Ohne diese
-            # Pruefung griff sie nur bei Vorlagen ohne Bausteine — wer eine
-            # Baukasten-Vorlage von Hand nachbesserte, sah beim naechsten
-            # Oeffnen die alten Bausteine und verlor seine Arbeit beim
-            # Speichern.
+            # Zweck der Ruecklesung: Handaenderungen am HTML sollen in den
+            # Baukasten UEBERNOMMEN werden. Ohne diese Pruefung griffe sie nur
+            # bei Vorlagen ohne Bausteine — wer eine Baukasten-Vorlage von Hand
+            # nachbessert, saehe beim naechsten Oeffnen die alten Bausteine und
+            # verloere seine Arbeit beim Speichern.
             "quelltext_neuer": _sig_engine.quelltext_neuer(fname),
             "active": "template",
             "saved": request.query_params.get("saved"),

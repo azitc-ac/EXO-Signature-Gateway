@@ -80,10 +80,9 @@ $exoError = ""
 # Vorsorge: Die Function behält ihre PowerShell-Sitzung zwischen den Aufrufen.
 # Bricht Connect-ExchangeOnline mittendrin ab (Netzaussetzer, Störung bei
 # Microsoft), kann ein halb geladenes Sitzungsmodul (tmp_*) liegen bleiben. Bei
-# der Exchange-Störung am 12.11.2026 meldete der Wächter u. a. „Module could not
-# be correctly formed. Please run Connect-ExchangeOnline again.“ — er erholte sich
-# nach Ende der Störung aber von selbst; ein dauerhaftes Hängen ist NICHT belegt.
-# Aufräumen vor jedem Verbinden und nach jedem Fehler schließt es trotzdem aus.
+# einer Exchange-Störung meldet der Wächter dann u. a. „Module could not be
+# correctly formed. Please run Connect-ExchangeOnline again.“ Aufräumen vor
+# jedem Verbinden und nach jedem Fehler schließt ein Hängenbleiben aus.
 function Clear-ExoSitzung {
     try { Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue | Out-Null } catch { }
     Get-Module -Name 'tmp_*' -ErrorAction SilentlyContinue |

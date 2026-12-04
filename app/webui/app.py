@@ -82,7 +82,7 @@ app = FastAPI(title="EXO Signature Gateway", lifespan=_lifespan,
 # Gemeinsames Fundament — dieselben Objekte, die auch die Routenmodule nutzen.
 # Weitergereicht statt neu definiert: Die Tests haengen sich ueber
 # `app.dependency_overrides[_check_auth]` ein, und der Schluessel ist das
-# Funktionsobjekt. Zwei Kopien, und die Umgehung passte zu keinem Depends mehr.
+# Funktionsobjekt; bei zwei Kopien passte die Umgehung zu keinem Depends mehr.
 from webui.deps import (                                    # noqa: E402
     log, templates, _STATIC_DIR, _TEMPLATE_DIR, _gateway_name,
     _NotAuthenticated, _KennwortZuerst, _check_password,
@@ -92,20 +92,18 @@ from webui.deps import (                                    # noqa: E402
 )
 
 # Der Mount haengt an der ANWENDUNG und bleibt deshalb hier, waehrend das
-# Verzeichnis aus dem Fundament kommt. Beim Verschieben fiel er zunaechst mit
-# heraus — die Routen-Momentaufnahme meldete prompt „/static VERLOREN".
+# Verzeichnis aus dem Fundament kommt. Die Routen-Momentaufnahme
+# (tests/test_routes.py) meldet ein fehlendes „/static".
 app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
 
-# Geteilte Helfer. `_addin_base_url` kam frueher aus `routen/addin.py` zurueck —
-# das lief, war aber die falsche Richtung: `app.py` bindet Routenmodule ein und
-# holt nichts aus ihnen. Mit `_cert_expiry` stand derselbe Fall ein zweites Mal
-# an, deshalb jetzt ein eigener Ort. (`_addin_base_url` braucht `app.py` selbst
-# inzwischen nicht mehr — es teilen sich Add-in- und Einrichtungsmodul.)
+# Geteilte Helfer an einem eigenen Ort: `app.py` bindet Routenmodule ein und
+# holt nichts aus ihnen. (`_addin_base_url` braucht `app.py` selbst nicht —
+# es teilen sich Add-in- und Einrichtungsmodul.)
 #
-# `_build_redirect_uri` und `_password_change_required` kamen mit dem
-# Einrichtungsmodul dazu: Beide werden dort UND hier gebraucht (Anmelderouten
-# bzw. Uebersichtsseite) — waeren sie mitgewandert, holte `app.py` sie aus einem
-# Routenmodul zurueck, also genau die verkehrte Richtung.
+# `_build_redirect_uri` und `_password_change_required` werden im
+# Einrichtungsmodul UND hier gebraucht (Anmelderouten bzw. Uebersichtsseite) —
+# laegen sie im Routenmodul, holte `app.py` sie von dort, also die verkehrte
+# Richtung.
 from webui.hilfen import (                                   # noqa: E402
     _cert_expiry, _build_redirect_uri, _password_change_required, frame_ancestors,
 )
@@ -141,8 +139,7 @@ from webui.routen import dmarc as _routen_dmarc              # noqa: E402
 # nach `app.routes` kopiert, sondern einen Stellvertreter (`_IncludedRouter`)
 # einhaengt. Zur Laufzeit stimmt alles — von aussen sind die Adressen aber
 # nicht mehr aufzaehlbar. Ohne diese Liste verloere die Routen-Momentaufnahme
-# mit jedem weiteren Modul stillschweigend an Abdeckung, also genau das Netz,
-# das diesen Umbau ueberhaupt verantwortbar macht.
+# mit jedem weiteren Modul stillschweigend an Abdeckung.
 ROUTENMODULE = [_routen_addin, _routen_backup, _routen_hub, _routen_mailboxes,
                 _routen_portal, _routen_settings, _routen_setup, _routen_smime,
                 _routen_vorlagen, _routen_betrieb, _routen_aktualisierung,
@@ -234,8 +231,8 @@ async def _sicherheits_header(request: Request, call_next):
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     # Keine Seite des Gateways gehört in einen Suchindex. Als Header, NICHT als
     # robots.txt-Disallow: Eine gesperrte Adresse ruft der Crawler nicht mehr
-    # ab, sieht das noindex also nie — schon erfasste Adressen (Google führte
-    # /auth/login?next=/) blieben dann im Index stehen.
+    # ab, sieht das noindex also nie — schon erfasste Adressen blieben dann im
+    # Index stehen.
     response.headers.setdefault("X-Robots-Tag", "noindex, nofollow")
     if _notfall_pfad(request.url.path):
         # Notfall-Mail als Teams-Reiter: einrahmen NUR durch Microsoft 365 —
@@ -778,7 +775,7 @@ async def api_license_hub(aktion: str, body: dict | None = None,
     nutzlast = dict(body or {})
     nutzlast["tenant_id"] = (settings_store.get("TENANT_ID") or "").strip()
     # Welche Fassungen hier gerade gelten. Der Hub hat die Dokumente nicht und
-    # könnte die Aktualität eines Belegs sonst gar nicht beurteilen — er liess
+    # könnte die Aktualität eines Belegs sonst gar nicht beurteilen und ließe
     # einen Beleg über eine ÜBERHOLTE Fassung durchgehen.
     nutzlast["doc_versions"] = legal_consent.current_versions()
     res = await hub_client._license_json(aktion, nutzlast)
@@ -965,7 +962,7 @@ async def api_test_mail(request: Request, user: str = Depends(_require_admin)):
                 smtp.ehlo()
             except smtplib.SMTPException:
                 pass
-            # policy SMTP: CRLF wie jedes Mailprogramm. Mit bloßen LF kam die
+            # policy SMTP: CRLF wie jedes Mailprogramm. Mit bloßen LF käme die
             # Testmail bei internen Empfängern leer an (unverändert durchgereicht).
             import mime_policy
             smtp.sendmail(from_email, [to_email], msg.as_bytes(policy=mime_policy.SMTP_REINJECT))
@@ -1156,8 +1153,8 @@ async def api_config_export(user: str = Depends(_require_admin)):
     smime_dir = _ss.SMIME_DIR
     if smime_dir.exists():
         # Aktives (Default-)Signaturzert je Nutzer aus der SLOT-Struktur lesen —
-        # NICHT mehr das Altlayout `user_dir/cert.pem`, das seit dem Multi-Cert-
-        # Refactor leer ist (sonst exportiert die Schleife still null Zertifikate).
+        # nicht das Altlayout `user_dir/cert.pem`, das bei mehreren Zertifikaten
+        # je Nutzer leer bleibt (sonst exportiert die Schleife still null Zertifikate).
         for user_dir in sorted(smime_dir.iterdir()):
             if not user_dir.is_dir():
                 continue

@@ -374,7 +374,7 @@ def kette_grund(msg: email.message.Message, sender_addrs=(), zeilenlisten=(),
 
     Nur das Zitat, nie die ganze Mail: Im Verfassenbereich steht womöglich die
     Client-Signatur des Absenders, und ein Textabgleich dort schlüge bei jeder
-    Antwort an (v1.4.312–316). Ohne erkanntes Zitat → "" (volle Signatur).
+    Antwort an. Ohne erkanntes Zitat → "" (volle Signatur).
 
     Eine „Von:"-Zeile mit der Absenderadresse zählt bewusst nicht: Microsoft
     Bookings verschickt Benachrichtigungen VON der Adresse des Postfachs, ohne
@@ -432,7 +432,7 @@ def signatur_grund(region_html: str, zeilenlisten=(), merkmale=()) -> str:
 
     * "kennung": ein von diesem Gateway markierter Block, der dem ABSENDER
       gehört (`marker_im_zitat`). Die Kennung übersteht das Zitieren durch
-      fremde Programme oft nicht (an 400 echten Mails: extern in keinem Fall)
+      fremde Programme in der Regel nicht
       — und sie ist für jeden Absender dieselbe.
     * "text": der TEXT der Signatur — mindestens die Hälfte ihrer Zeilen,
       mindestens zwei, je Vorlage aus *zeilenlisten* (volle und
@@ -789,17 +789,16 @@ _LEXWARE_MARKER_RE = re.compile(r'id=["\']?templateBody["\']?', re.IGNORECASE)
 # align="center" an JEDEM Element, nicht nur an <div>.
 #
 # Neuere Lexware-Vorlagen zentrieren ueber `<table align="center">` und
-# verwenden weder <div align=center> noch <center> noch text-align. Wer nur
-# <div> erfasst, geht wirkungslos darueber hinweg — die Rechnungen gingen
-# weiter zentriert hinaus.
+# verwenden weder <div align=center> noch <center> noch text-align. Eine
+# Erkennung nur fuer <div> liesse solche Rechnungen zentriert.
 #
 # Die Ersetzung ist auf den Lexware-Block beschraenkt (Marker id="templateBody"
 # wird vorher geprueft), trifft also keine fremden Layouttabellen.
 #
 # Der Wert ist auf `center` festgenagelt und der Ausdruck endet am Attribut:
 # Er ersetzt NUR das Wort, nie einen Bereich. Das ist hier ausdruecklich
-# wichtig — eine fruehere Fassung eines Nachbarausdrucks fror ueber das
-# Attributende hinaus und verschluckte Mailinhalt (v1.6.6).
+# wichtig — ein offener Ausdruck koennte ueber das Attributende hinaus
+# greifen und Mailinhalt verschlucken.
 _ALIGN_CENTER_RE = re.compile(
     r'(<(?:div|table|td|tr|p|th|tbody)\b[^>]*\balign\s*=\s*)(["\']?)center\2',
     re.IGNORECASE)
@@ -882,8 +881,8 @@ def _fix_lexware_centering(html: str) -> str:
     # Diese Meldung macht den naechsten Vorlagenwechsel sichtbar, statt ihn
     # still zu verschlucken. Sie aendert nichts, sie sagt nur Bescheid.
     if _RESTZENTRIERUNG_RE.search(fixed2):
-        # Mitzaehlen, nicht nur protokollieren: Eine Zeile im Protokoll liest
-        # niemand. Ueber die Zaehlung erscheint der Fall im Tagesbericht.
+        # Mitzaehlen, nicht nur protokollieren: Ueber die Zaehlung erscheint
+        # der Fall im Tagesbericht.
         try:
             import stats
             stats.increment("lexware_unbekannt")
@@ -1061,9 +1060,9 @@ def _fix_lexware_zeilenhoehe(html: str) -> str:
     briefartig und bleiben unangetastet.
 
     Der Ausdruck ersetzt ausschliesslich die Zahl zwischen `line-height:` und
-    `%` — er kann keinen Inhalt verschlucken. Das ist an dieser Datei nicht
-    selbstverstaendlich: Ein frueherer Ausdruck lief ueber das Attributende
-    hinaus bis zum Semikolon einer HTML-Entity im Fliesstext (v1.6.6).
+    `%` — er kann keinen Inhalt verschlucken. Ein offener Ausdruck koennte
+    ueber das Attributende hinaus bis zum Semikolon einer HTML-Entity im
+    Fliesstext laufen.
     """
     if not _LEXWARE_MARKER_RE.search(html):
         return html
@@ -1498,13 +1497,12 @@ def _zitatblock_erkannt(html: str, pos: int) -> str | None:
     der Signatur-Merkmale im Kandidaten vorkommen — nicht, ob der Kandidat
     überwiegend Signatur IST. Ein zitierter Block, in dem die eigene Signatur
     steht (Antwort auf die eigene Mail, also der Normalfall in einer Kette),
-    erfüllt das mühelos. An 38 echten Nachrichten mit `WordSection1` gemessen:
-    16 Blöcke hätte die Struktur-Erkennung fälschlich gewählt, 12 rettete der
-    Fingerprint, bei 4 wären zitierte Zeilen mit gelöscht worden.
+    erfüllt das mühelos. Bei Nachrichten mit `WordSection1` wählt die
+    Struktur-Erkennung dann oft den falschen Block; der Fingerprint fängt nur
+    einen Teil davon ab, im Rest würden zitierte Zeilen mit gelöscht.
 
-    Eine Ebene genügt: An denselben Nachrichten öffnen vor dem Trenner entweder
-    kein Div (46 Fundstellen) oder genau eines (13). Tiefer verschachtelt kam er
-    nicht vor.
+    Eine Ebene genügt: Vor dem Trenner öffnet in solchen Nachrichten entweder
+    kein Div oder genau eines; tiefere Verschachtelung ist nicht üblich.
     """
     for _ebene in (0, 1):
         ende = html.find(">", pos)
@@ -1667,7 +1665,7 @@ def _trennstelle(html: str, idx: int) -> tuple[int, str, str]:
 
     Liefert `(Einfügeposition, Trenner-HTML, Begründung)`.
 
-    Hintergrund (an echtem Verkehr beobachtet): Die Einfügestelle
+    Hintergrund: Die Einfügestelle
     „direkt vor dem Zitat" ist richtig — aber ob dabei eine sichtbare Trennung
     zum zitierten Text entsteht, hängt davon ab, WIE der Client seinen Strich
     setzt:

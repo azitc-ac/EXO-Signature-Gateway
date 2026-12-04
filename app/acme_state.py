@@ -334,16 +334,15 @@ async def _send_challenge_reply(
       "direct_smtp" — direct SMTP straight to the CA domain's MX, bypassing Exchange
                       entirely. UNRELIABLE for any domain with real SPF/DKIM — the
                       receiving MTA will typically reject it as unauthenticated
-                      (observed: Cloudflare Email Routing 550 5.7.26
-                      "Cannot forward emails that are not authenticated" for castle.cloud).
+                      (e.g. Cloudflare Email Routing answers 550 5.7.26
+                      "Cannot forward emails that are not authenticated").
                       Kept only as an explicit manual override — "auto" never selects it.
 
-    Earlier version of "auto" resolved smtp/graph_plus REINJECT_MODE to "direct_smtp", which
-    caused exactly the above 550 rejection — direct-to-MX bypasses Exchange's own
-    SPF/DKIM-aligned outbound path, so any real-world CA that checks sender
-    authentication (like CASTLE's Cloudflare-routed inbox) rejects it. Routing through
-    the normal reinject path instead keeps the mail inside Exchange's authenticated
-    path just like Graph does, regardless of which REINJECT_MODE is configured.
+    "auto" must never resolve to "direct_smtp": direct-to-MX bypasses Exchange's own
+    SPF/DKIM-aligned outbound path, so any CA that checks sender authentication
+    rejects it. Routing through the normal reinject path keeps the mail inside
+    Exchange's authenticated path just like Graph does, regardless of which
+    REINJECT_MODE is configured.
     """
     import asyncio
 

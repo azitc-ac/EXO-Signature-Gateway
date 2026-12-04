@@ -86,9 +86,9 @@ def _tls_days_left() -> tuple[int, str, str] | None:
         if not domain:
             # ⚠️ Ohne diese Ableitung schaltet eine leere LE_DOMAIN in
             # _check_tls_cert („or not domain") die Auto-Erneuerung UND den
-            # Ablauf-Alarm still ab — genau so lief das Gateway-Zert (certbot-
-            # verwaltet, aber LE_DOMAIN leer) unbemerkt ab. Die Domain aus dem
-            # Zertifikat (CN) ableiten, damit beides wieder greift.
+            # Ablauf-Alarm still ab — ein certbot-verwaltetes Zertifikat mit
+            # leerer LE_DOMAIN liefe unbemerkt ab. Die Domain aus dem
+            # Zertifikat (CN) ableiten, damit beides greift.
             try:
                 from cryptography.x509.oid import NameOID
                 domain = cert.subject.get_attributes_for_oid(NameOID.COMMON_NAME)[0].value
@@ -556,9 +556,9 @@ def _check_license_expiry() -> None:
     ⚠️ Ist die Lizenz bereits ABGELAUFEN, wird NICHT (mehr) benachrichtigt. Das ist
     ein Dauerzustand; die Vorab-Warnungen haben rechtzeitig erinnert. Ein
     Fair-Use-Produkt mahnt den Betreiber danach nicht täglich per Mail — unabhängig
-    davon, ob die Freigrenze überschritten wird. (Vorher lief genau das: der
-    In-Memory-Dedup wurde bei jedem Container-Neustart geleert, ein täglich neu
-    startendes Gateway mahnte täglich erneut die längst abgelaufene Lizenz an.)
+    davon, ob die Freigrenze überschritten wird. (Der In-Memory-Dedup wird bei
+    jedem Container-Neustart geleert; ein täglich neu startendes Gateway mahnte
+    sonst täglich erneut die längst abgelaufene Lizenz an.)
     status() liefert für eine abgelaufene Lizenz kein `expires` → der frühe
     Ausstieg unten greift von selbst.
 
@@ -614,9 +614,8 @@ def _run_daily() -> None:
     except Exception as exc:
         log.warning("scheduler: portal cleanup failed: %s", exc)
 
-    # Relay-Zähler/-Aggregate jenseits der Aufbewahrung verwerfen. (relay_hosts
-    # brachte die Funktion mit, rief sie aber nie — hier vom gateway-eigenen
-    # Scheduler aus, ohne das gespiegelte Modul selbst anzufassen.)
+    # Relay-Zähler/-Aggregate jenseits der Aufbewahrung verwerfen (Funktion aus
+    # relay_hosts, der Takt kommt von hier).
     try:
         import relay_hosts
         import relay_stats
@@ -642,8 +641,7 @@ def _wurzelspeicher_auffrischen() -> None:
 
     ⚠️ Ohne diesen Lauf wird sie erst geholt, wenn sie GEBRAUCHT wird — also
     während eine eingehende Nachricht darauf wartet, dass über ihr Zertifikat
-    entschieden wird. Für die Sperrlisten war dieser Vorlauf von Anfang an da,
-    für die Wurzeln fehlte er; aufgefallen beim Durchgehen der Grenzwerte.
+    entschieden wird. Die Sperrlisten werden ebenso im Voraus geholt.
 
     Fehlschläge sind folgenlos: Die gespeicherte Fassung gilt weiter, und im
     Bedarfsfall wird selbst geholt.

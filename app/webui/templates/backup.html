@@ -74,7 +74,7 @@
   <div id="upd-status" style="display:none"></div>
 </div>
 
-<!-- Update-Erfolg als Modal im Vordergrund: kein Timer (der brach beim
+<!-- Update-Erfolg als Modal im Vordergrund: kein Timer (der bräche beim
      Wegnavigieren ab), der Neustart erfolgt erst beim Klick. Statisches Gerüst
      wie das Vorschau-Modal, per JS gefüllt — so greift der Dark-Mode. -->
 <div id="upd-modal" data-esc="#upd-modal-later" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1000;align-items:center;justify-content:center">
@@ -264,7 +264,7 @@
       <li>Einrichtungsassistent durchlaufen</li>
     </ol>
     <!-- Kein `alert success`: Das ist eine Auskunft, keine Erfolgsmeldung.
-         Grün signalisiert „hat geklappt" und war hier nur Verzierung. -->
+         Grün signalisiert „hat geklappt" und passt hier nicht. -->
     <div style="margin-top:14px;background:#f8fafc;border:1px solid #e2e8f0;
                 border-radius:8px;padding:10px 12px;font-size:13px;color:#334155">
       <strong>S/MIME &amp; ACME:</strong> Account Keys, Zertifikate und ACME-Zustand werden
@@ -281,8 +281,8 @@ let _updReloadTimer = null;
 
 // Fassung, die DIESE Seite ausliefert — also die des laufenden Containers.
 // Auf Blockebene, weil _updOnTargetChange() UND _updShowSuccess() sie brauchen:
-// stand sie nur funktionslokal in _updOnTargetChange(), warf der Zugriff aus
-// _updShowSuccess() einen ReferenceError und das Update blieb hängen.
+// stünde sie nur funktionslokal in _updOnTargetChange(), würfe der Zugriff aus
+// _updShowSuccess() einen ReferenceError und das Update bliebe hängen.
 const UPD_CURRENT_VERSION = "{{ version or '0' }}";
 
 function _updGetChannel() { return document.getElementById('upd-channel').value; }
@@ -295,7 +295,7 @@ function _updGetTargetVersion() {
 // Reiner Schalter ohne Begleitfeld → speichert sofort.
 async function _updSaveChannel() {
   const ok = await savePartial({UPDATE_CHANNEL: _updGetChannel()}, 'upd-channel-result', 'backup:kanal');
-  // Bleibende Rückmeldung statt nur kurz „✓ gespeichert“.
+  // Bleibende Rückmeldung mit dem gewählten Kanal, nicht nur kurz „✓ gespeichert“.
   if (ok) showMsg('upd-channel-result', '✓ Kanal „' + document.querySelector('#upd-channel option:checked').textContent.trim()
                   + '“ eingestellt — „Auf Updates prüfen“ zeigt, was er anbietet.', true);
   document.getElementById('upd-check-result').innerHTML = '';
@@ -499,10 +499,10 @@ async function _updPoll() {
       }
     }
   } catch(e) {
-    // Ein Fehler BEIM ANZEIGEN ist kein Netzwerkproblem. Lief er in denselben
-    // catch wie der Abruf, erschien "Container wird neu gestartet…" — obwohl
-    // das Update längst fertig war — und weil das Polling oben schon gestoppt
-    // ist, blieb die Anzeige endgültig dort stehen. Deshalb getrennt.
+    // Ein Fehler BEIM ANZEIGEN ist kein Netzwerkproblem. Liefe er in denselben
+    // catch wie der Abruf, erschiene "Container wird neu gestartet…" — obwohl
+    // das Update längst fertig ist — und weil das Polling oben schon gestoppt
+    // ist, bliebe die Anzeige endgültig dort stehen. Deshalb getrennt.
     ursache(e, 'backup:_updPoll/anzeige');
     _updShowError('Update abgeschlossen, aber die Statusanzeige ist fehlgeschlagen: '
                   + ((e && e.message) ? e.message : e));
@@ -587,9 +587,9 @@ function _updShowSuccess(d) {
 }
 
 // Nach dem Update stimmt die Seite nicht mehr: „Aktuelle Version“, die Fassung
-// in der Navigation und „▲ Update verfügbar“ stammten vom Laden. Wer im Dialog
-// „Später“ wählte, sah bis zum Neuladen die alte Fassung neben „Update
-// erfolgreich!“. Jetzt zeigt die Seite sofort den neuen Stand.
+// in der Navigation und „▲ Update verfügbar“ stammen vom Laden. Wer im Dialog
+// „Später“ wählt, sähe bis zum Neuladen die alte Fassung neben „Update
+// erfolgreich!“. Deshalb zeigt die Seite sofort den neuen Stand.
 function _updStandNachUpdate(v) {
   const cur = document.getElementById('upd-current-version');
   if (cur) cur.textContent = v;
@@ -721,8 +721,8 @@ async function importConfig(input) {
   const fd = new FormData();
   fd.append('xml_file', file);
   const d = await sendeFormular('/api/config/import', fd);
-  // Die Meldung gehört neben den Knopf, nicht an den Seitenanfang: `result`
-  // steht hier bereits und blieb leer, während oben etwas aufblitzte.
+  // Die Meldung gehört neben den Knopf, nicht an den Seitenanfang: Dort steht
+  // `result` bereits, und dorthin schaut der Anwender.
   if (d.ok) {
     showAlert(result, 'success', `Konfiguration importiert (${esc(d.imported)} Einstellungen). Bitte speichern und neu starten.`);
     setTimeout(() => location.reload(), 1500);
@@ -760,10 +760,10 @@ function restartNow() {
 
 // ── Inhalt des Backups anzeigen und auswählen ────────────────────────────────
 //
-// Die Wiederherstellung ersetzte bisher IMMER alles. Wer eine einzelne
-// versehentlich überschriebene Vorlage zurückholen wollte, nahm dabei die
-// gesamte Konfiguration des Sicherungszeitpunkts mit — Postfach-Zuordnungen,
-// Betriebsmodus, Schlüssel. Deshalb erst ansehen, dann wählen.
+// Wer eine einzelne versehentlich überschriebene Vorlage zurückholen will,
+// soll nicht die gesamte Konfiguration des Sicherungszeitpunkts mitnehmen
+// müssen — Postfach-Zuordnungen, Betriebsmodus, Schlüssel. Deshalb erst
+// ansehen, dann wählen.
 //
 // Eine Vorlage ist EIN Eintrag, keine drei Dateien: `.html`, `.txt` und
 // `.meta.json` gehören zusammen. Einzeln wählbar wäre jede Antwort ausser

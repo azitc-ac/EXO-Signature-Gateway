@@ -151,8 +151,8 @@ def _kv_exportable() -> bool:
     Ein exportierbarer Schlüssel verlangt in Azure zwingend eine Release-Policy
     (Secure Key Release, Premium-Vault/Managed HSM) — ohne sie lehnt ein
     gewöhnlicher Standard-Vault den Import ab (`AKV.SKR.1004: Exportable keys
-    must have release policy`). Das traf jeden Standard-Migrationsweg
-    (Fallback-Modus) und war damit für Neukunden unbenutzbar.
+    must have release policy`). Das beträfe jeden Standard-Migrationsweg
+    (Fallback-Modus).
 
     Exportierbarkeit AUS dem Vault wird auch nicht gebraucht: Die
     Wiederherstellbarkeit im Fallback-Modus kommt aus dem lokalen `key.pem.bak`,

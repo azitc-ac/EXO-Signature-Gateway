@@ -143,9 +143,9 @@ def create_backup(passwort: str = "") -> tuple[bytes, str]:
 
         # /app/templates/ — *.html, *.txt und die Baukasten-Daten *.meta.json
         #
-        # Die .meta.json fehlte hier. Wiederhergestellt kamen damit nur HTML und
-        # Text zurueck; der Baukasten sah eine Vorlage ohne Bausteindaten und
-        # bot an, sie aus dem HTML zurueckzuuebersetzen. Das ist verlustbehaftet
+        # Ohne die .meta.json kaemen nur HTML und Text zurueck; der Baukasten
+        # saehe eine Vorlage ohne Bausteindaten und boete an, sie aus dem HTML
+        # zurueckzuuebersetzen. Das ist verlustbehaftet
         # — der Parser erkennt nur, was er kennt, und eine feste Adresse bleibt
         # bewusst Freitext statt Kontaktbaustein (siehe template_parser).
         # Wer sichert, um im Ernstfall weiterarbeiten zu koennen, braucht die
@@ -350,8 +350,8 @@ def restore_backup(zip_bytes: bytes, auswahl: list[str] | None = None) -> dict:
 
                 if name.startswith("data/"):
                     rel    = name[len("data/"):]
-                    # Zip-Slip-Schutz über secure_io.safe_join: der frühere
-                    # startswith()-Vergleich liess Geschwisterpfade mit gleichem
+                    # Zip-Slip-Schutz über secure_io.safe_join: ein blosser
+                    # startswith()-Vergleich liesse Geschwisterpfade mit gleichem
                     # Präfix durch (/app/data-evil). Siehe dort.
                     target = secure_io.safe_join(DATA_DIR, rel)
                     if target is None:
@@ -362,12 +362,11 @@ def restore_backup(zip_bytes: bytes, auswahl: list[str] | None = None) -> dict:
                     if parts and parts[0] in _EXCLUDE_DATA_SUBDIRS:
                         continue
                     target.parent.mkdir(parents=True, exist_ok=True)
-                    # ZWINGEND ueber secure_io: der Wiederherstellungspfad
-                    # schrieb auth.pfx, settings.json und S/MIME-Privatschluessel
-                    # mit umask-Rechten (644) zurueck — er verschlechterte die
-                    # Rechte also genau dann, wenn ein Betreiber ein Problem
-                    # behebt. Das Hub-Gegenstueck machte es richtig; eine
-                    # gedriftete Kopie derselben Funktion.
+                    # ZWINGEND ueber secure_io: ohne das schriebe der
+                    # Wiederherstellungspfad auth.pfx, settings.json und
+                    # S/MIME-Privatschluessel mit umask-Rechten (644) zurueck —
+                    # er verschlechterte die Rechte also genau dann, wenn ein
+                    # Betreiber ein Problem behebt.
                     secure_io.write_secret_bytes(target, zf.read(name))
                     restored += 1
                     if rel == "auth.pfx":
@@ -426,8 +425,7 @@ def restore_backup(zip_bytes: bytes, auswahl: list[str] | None = None) -> dict:
                     # ZWINGEND ueber secure_io — dieselbe Begruendung wie oben in
                     # der Schleife, und settings.json ist die heikelste Datei
                     # ueberhaupt (CLIENT_SECRET). Sie wird hier nachgelagert
-                    # geschrieben und war deshalb bei der damaligen Haertung
-                    # uebersehen worden.
+                    # geschrieben, ausserhalb der Schleife.
                     #
                     # `write_bytes()` uebernimmt die Rechte einer BESTEHENDEN
                     # Datei — auf einem eingerichteten Gateway bleibt es deshalb

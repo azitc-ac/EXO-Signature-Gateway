@@ -68,12 +68,11 @@ _JINJA_IF = re.compile(r"\{%-?\s*(?:if|endif)[^%]*-?%\}")
 # fuer optionale Felder erzeugt.
 # `bed` darf KEIN `%}` enthalten und `zeile` kein weiteres `<tr`.
 #
-# Ohne diese Schranken spannte der Ausdruck bei signature.html vom ersten
-# `{% if %}` mitten in einer Zelle bis zum letzten `{% endif %}` am Dateiende:
-# `.+?` frisst mit `re.S` auch Zeilenumbrüche, und die Ersetzung behielt nur
-# die gefundene Zeile — der gesamte Kontaktblock (Telefon, Mobil, Anschrift)
-# fiel weg. Sichtbar wurde das erst beim Lauf gegen die echten Vorlagen; alle
-# selbstgebauten Testfälle hatten je nur EINE Bedingung.
+# Ohne diese Schranken spannt der Ausdruck vom ersten `{% if %}` mitten in
+# einer Zelle bis zum letzten `{% endif %}` am Dateiende: `.+?` frisst mit
+# `re.S` auch Zeilenumbrüche, und die Ersetzung behielte nur die gefundene
+# Zeile — der gesamte Kontaktblock (Telefon, Mobil, Anschrift) fiele weg.
+# Das zeigt sich erst bei Vorlagen mit MEHREREN Bedingungen.
 _IF_UM_ZEILE = re.compile(
     r"\{%-?\s*if\s+(?P<bed>[^%]+?)\s*-?%\}\s*"
     r"(?P<zeile><tr\b(?:(?!<tr\b).)*?</tr>)\s*"
@@ -99,8 +98,7 @@ class Knoten:
 
         Ein pauschales Entfernen aller Leerzeichen macht mehrwertige Angaben
         kaputt: aus `padding:6px 14px` wird `padding:6px14px`, und der
-        waagerechte Innenabstand geht beim Zurücklesen verloren. Genau so
-        verschwand er im ersten Entwurf.
+        waagerechte Innenabstand geht beim Zurücklesen verloren.
         """
         roh = self.attrs.get("style") or ""
         return re.sub(r"\s*([:;])\s*", r"\1", roh).strip().lower()
@@ -304,9 +302,8 @@ def _als_link_block(td: Knoten) -> dict | None:
     # Absenders — die Signatur saehe unveraendert aus, zeigte aber etwas
     # anderes. Feste Adressen bleiben Freitext und damit wortgetreu.
     #
-    # Aufgefallen beim Durchlauf durch 276 empfangene Fremdmails: dort steht
-    # naturgemaess NIE ein Platzhalter, und genau dort waere der Schaden
-    # entstanden.
+    # Betrifft vor allem aus empfangenen Mails übernommene Signaturen: dort
+    # steht naturgemaess NIE ein Platzhalter.
     feld = _VAR.search(href)
     if not feld:
         return None
@@ -453,11 +450,11 @@ def _ist_trennzelle(td: Knoten) -> bool:
 def _zweispalter_aus_zeile(tr: Knoten) -> dict | None:
     """Zwei Spalten sind eine ZEILE mit zwei Zellen — kein Zelleninhalt.
 
-    Der erste Entwurf suchte in einer Zelle nach einer inneren Tabelle und
-    fand deshalb nie etwas: Der Renderer setzt die beiden `<td>` direkt
-    nebeneinander in dieselbe `<tr>`. Die Folge war kein Fehler, sondern
-    Schweigen — die Zeile wurde uebersprungen, die Blockliste blieb leer, und
-    am Ende landete die ganze Vorlage als EIN Freitext.
+    Eine Suche nach einer inneren Tabelle in einer Zelle faende nie etwas:
+    Der Renderer setzt die beiden `<td>` direkt nebeneinander in dieselbe
+    `<tr>`. Die Folge waere kein Fehler, sondern Schweigen — die Zeile wuerde
+    uebersprungen, die Blockliste bliebe leer, und am Ende landete die ganze
+    Vorlage als EIN Freitext.
     """
     zellen = [z for z in tr.kinder if z.tag == "td"]
     # Trennzellen zaehlen NICHT als Spalte. Der uebliche Aufbau ist
@@ -516,7 +513,7 @@ def _als_kasten_direkt(td: Knoten) -> dict | None:
 
     # Den Inhalt ueber die Zeilen-Tags lesen, NICHT ueber `_bloecke_aus(td)`:
     # Das liefe fuer eine Zelle ohne <tr> wieder hierher zurueck — dieselbe
-    # Zelle, derselbe Erkenner, endlos. Genau so ist es beim Umbau passiert.
+    # Zelle, derselbe Erkenner, endlos.
     b: dict = {"type": "box", "children": _bloecke_aus_zeilen_tags(td, False)}
     pad = _stil_wert(stil, "padding").split()
     if pad:
@@ -621,7 +618,7 @@ def _block_aus_zelle(td: Knoten, erster: bool, oberste_ebene: bool = True) -> di
     txt = _htmllib.unescape(re.sub(r"<[^>]+>", "", roh)).strip()
     # Die allererste reine Textzeile der Vorlage ist erfahrungsgemaess die
     # Grussformel. NUR dort: im Kasten oder in einer Spalte ist die erste Zeile
-    # fast nie eine Anrede, und aus einem Hinweistext wurde im ersten Entwurf
+    # fast nie eine Anrede, und aus einem Hinweistext wuerde sonst
     # prompt eine "Grussformel".
     #
     # Warum die Einschraenkung ueberhaupt zaehlt, obwohl beide gleich
@@ -679,7 +676,7 @@ def _inhaltswurzel(k: Knoten) -> Knoten:
     Echte Mails bringen `<html><body><div><div>…` mit — jeweils ein einziges
     Kind. Ohne dieses Absteigen landete die ganze Nachricht als EIN Block, weil
     die aeusserste Huelle genau ein Element enthaelt und deshalb nichts zu
-    trennen ist. Ermittelt an 276 empfangenen Mails: dort waren es bis zu vier
+    trennen ist. In empfangenen Mails liegen oft mehrere (bis zu vier)
     Huellen uebereinander.
     """
     for _ in range(8):                       # Schranke gegen tiefe Verschachtelung
@@ -703,8 +700,8 @@ def _inhaltswurzel(k: Knoten) -> Knoten:
 def _bloecke_aus_zeilen_tags(behaelter: Knoten, oberste_ebene: bool) -> list[dict]:
     """Blöcke aus `<p>`/`<div>`-Kindern — Signaturen ohne Tabellenlayout.
 
-    Von 276 empfangenen Fremdmails hatten 156 gar keine Tabelle auf oberster
-    Ebene. Ohne diesen Weg fiel jede davon als EIN Freitext an: verlustfrei,
+    Viele empfangene Mails haben gar keine Tabelle auf oberster Ebene.
+    Ohne diesen Weg fiele jede davon als EIN Freitext an: verlustfrei,
     aber im Baukasten nutzlos.
 
     Ein `<div>`, das selbst wieder Absaetze enthaelt, wird aufgeklappt statt
@@ -862,9 +859,8 @@ def _bloecke_aus(behaelter: Knoten, oberste_ebene: bool = False) -> list[dict]:
             zwei = _zweispalter_aus_zeile(tr)
             # Kein Zweispalter (drei Spalten, leere Zellen, was auch immer):
             # die Zeile als Freitext uebernehmen, NICHT ueberspringen. Ein
-            # blosses `continue` liess sie spurlos verschwinden — bei
-            # signature.html gingen so drei von sieben Zeilen verloren, und
-            # zwar lautlos: Die Blockliste sah plausibel aus, nur die
+            # blosses `continue` liesse sie spurlos verschwinden, und
+            # zwar lautlos: Die Blockliste saehe plausibel aus, nur die
             # Kontaktdaten fehlten.
             bloecke.append(zwei or {"type": "freetext", "html": tr.innen_html().strip()})
             continue
@@ -882,10 +878,8 @@ def _bloecke_aus(behaelter: Knoten, oberste_ebene: bool = False) -> list[dict]:
         # Kein Tabellenlayout — ueber <p>/<div> versuchen, bevor die ganze
         # Vorlage zu EINEM Freitext wird.
         ueber_tags = _bloecke_aus_zeilen_tags(behaelter, oberste_ebene)
-        # EIN Block genuegt. Frueher wurde erst ab zwei uebernommen, weil der
-        # Fliesstext je Element zerschnitten wurde und ein einzelner Block
-        # bedeutete: nichts erkannt. Seit der Fliesstext gesammelt wird, ist
-        # EIN Block der Normalfall — und der Rueckfall darunter fuehrte in eine
+        # EIN Block genuegt: Der Fliesstext wird gesammelt, EIN Block ist
+        # damit der Normalfall — und der Rueckfall darunter fuehrte in eine
         # Endlosschleife ueber `_als_kasten_direkt`.
         if ueber_tags and not (len(ueber_tags) == 1
                                and ueber_tags[0].get("type") == "freetext"
@@ -992,12 +986,12 @@ def parse_html(html: str) -> dict:
     # Bedingungen um einzelne Zeilen an die Zeile HEFTEN statt sie zu
     # entfernen.
     #
-    # Der erste Entwurf loeschte sie pauschal. Das ging gut, solange die Zeile
-    # als Feldblock erkannt wurde — der Renderer erzeugt die Bedingung dann
-    # ohnehin neu. Fiel die Zeile aber auf Freitext zurueck (die zweite
-    # Anschriftzeile ist ein zusammengesetzter Ausdruck, kein blosses Feld),
-    # verschwand die Bedingung ersatzlos: Aus einer Zeile, die nur bei
-    # gefuellter PLZ erscheint, wurde eine, die IMMER erscheint — und bei
+    # Pauschales Loeschen genuegt nur, solange die Zeile als Feldblock
+    # erkannt wird — der Renderer erzeugt die Bedingung dann ohnehin neu.
+    # Faellt die Zeile aber auf Freitext zurueck (die zweite Anschriftzeile
+    # ist ein zusammengesetzter Ausdruck, kein blosses Feld), verschwaende
+    # die Bedingung ersatzlos: Aus einer Zeile, die nur bei gefuellter PLZ
+    # erscheint, wuerde eine, die IMMER erscheint — und bei
     # leerem Feld stuende dort eine leere Zeile in jeder Signatur.
     #
     # Deshalb: als Attribut anheften, beim Bauen des Blocks entscheiden.
@@ -1008,14 +1002,14 @@ def parse_html(html: str) -> dict:
     sauber = _IF_UM_ZEILE.sub(_anheften, html)
     # ALLES ANDERE BLEIBT STEHEN.
     #
-    # Frueher wurden hier alle uebrigen `{% if %}`/`{% endif %}` global
-    # entfernt. Das zerstoerte Bedingungen INNERHALB einer Zelle: Aus
-    # `{% if x %}A{% else %}B{% endif %}` wurde `A{% else %}B` — ein `{% else %}`
-    # ohne `{% if %}`. Jinja bricht darauf ab, und die Signatur erschien beim
-    # Empfaenger LEER. Die Vorlagenpruefung sah nichts davon: Sie misst
-    # sichtbaren Text, und Steueranweisungen zaehlen dort zu Recht nicht mit.
+    # Uebrige `{% if %}`/`{% endif %}` global zu entfernen, zerstoerte
+    # Bedingungen INNERHALB einer Zelle: Aus `{% if x %}A{% else %}B{% endif %}`
+    # wuerde `A{% else %}B` — ein `{% else %}` ohne `{% if %}`. Jinja bricht
+    # darauf ab, und die Signatur erschiene beim Empfaenger LEER. Die
+    # Vorlagenpruefung saehe nichts davon: Sie misst sichtbaren Text, und
+    # Steueranweisungen zaehlen dort zu Recht nicht mit.
     #
-    # Stehen bleibende Huellen landen jetzt vollstaendig im Freitext — dort
+    # Stehen bleibende Huellen landen vollstaendig im Freitext — dort
     # richten sie keinen Schaden an und werden unveraendert wieder ausgegeben.
 
     wurzel = _inhaltswurzel(_baum(sauber))
@@ -1055,8 +1049,8 @@ def parse_html(html: str) -> dict:
     # SICHERHEITSNETZ — die wichtigste Regel dieses Moduls.
     #
     # Alle Erkenner zusammen sind Heuristik. Ein Muster, an das niemand gedacht
-    # hat, kann eine Zeile verschlucken; beim Bestand geschah das mit
-    # verschachtelten Tabellen. Der Nutzer merkt es nicht: Er sieht eine
+    # hat, kann eine Zeile verschlucken, etwa bei verschachtelten
+    # Tabellen. Der Nutzer merkt es nicht: Er sieht eine
     # plausible Blockliste und eine Vorschau, in der nur das FEHLT, was er
     # gerade nicht sucht — und speichert.
     #

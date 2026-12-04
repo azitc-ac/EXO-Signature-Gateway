@@ -7,7 +7,7 @@ stellte trotzdem aus, die Antwort ginge ins Leere, und die Seite zeigte einen
 Fehler — bei der Staging-Probe sogar „kein neues Zertifikat, bitte erneut
 versuchen“, obwohl die Probe bestanden wäre.
 
-Jetzt startet der POST nur den Auftrag und antwortet sofort mit dessen Kennung.
+Deshalb startet der POST nur den Auftrag und antwortet sofort mit dessen Kennung.
 Das Ergebnis (auch das einer Probe) liegt am Server in `DATA_DIR/tls_auftrag.json`
 und ist über `GET /api/setup/tls/auftrag` abrufbar — von der Seite im Takt, nach
 einem Abriss und beim Neuladen. Gilt für alle Ausstellwege der Oberfläche:

@@ -5,7 +5,7 @@ WARUM ES DIESE DATEI GIBT
 Einige Nachrichten gehen nicht an die Verwaltung, sondern an Menschen, die mit
 dem Gateway nichts zu tun haben: an den Postfachinhaber (Zertifikat angekündigt
 und fertig, Lesebestätigung des Portals) und an EXTERNE Empfänger (Hinweis auf
-eine verschlüsselte Nachricht, Zugangscode). Sie standen fest im Quelltext,
+eine verschlüsselte Nachricht, Zugangscode). Fest im Quelltext wären sie
 deutsch und unveränderlich — in einem Produkt, das fremde Unternehmen
 betreiben, deren Belegschaft und deren Geschäftspartner sie lesen.
 
@@ -13,7 +13,7 @@ Faustregel, welche Nachricht hierher gehört: Wer sie liest, kennt das Gateway
 nicht. Meldungen an die Verwaltung (Tagesbericht, Ablaufwarnungen, Anmeldungen)
 bleiben fest — sie richten sich an den, der das Produkt bedient.
 
-Sie sind jetzt Vorlagen wie jede andere: dieselben Dateien, derselbe Editor,
+Sie sind deshalb Vorlagen wie jede andere: dieselben Dateien, derselbe Editor,
 dieselben Bausteine. Nur ein Feld unterscheidet sie, `kind: "usermail"`.
 
 ⚠️ WARUM DAS TYPFELD UND NICHT BLOSS EIN NAME
@@ -26,7 +26,7 @@ umgekehrt eine Signatur als Nachricht verschicken. Beides wäre ein Klick.
 
 ⚠️ WARUM DIE VORGABE MITGELIEFERT WIRD
 --------------------------------------
-Eine leere Vorlage wäre der bequeme Weg gewesen. Diese Nachrichten tragen aber
+Eine leere Vorgabe genügt nicht. Diese Nachrichten tragen
 drei Aussagen, wegen derer es sie überhaupt gibt: **„Diese Mail ist echt"**,
 **„Sie geben kein Passwort ein"**, **„Sie installieren nichts"**. Genau sie
 unterscheiden die Ankündigung von der Phishing-Mail, für die die CA-Bestätigung
@@ -62,10 +62,8 @@ def _abs(text: str, **felder) -> dict:
     müsste dort `<strong>` schreiben. Der Baustein `text` heisst „Freitext",
     maskiert die Eingabe und kennt eine schlanke Auszeichnung: `**fett**`,
     `*kursiv*`, `[Text](Ziel)`. Das ist für eine Nachricht, die jemand
-    umformulieren soll, das richtige Werkzeug.
-
-    Die erste Fassung nahm `freetext`, weil der Parser diesen Typ für rohe
-    Absätze benutzt — ohne zu prüfen, wie er im Editor heisst.
+    umformulieren soll, das richtige Werkzeug — auch wenn der Parser für
+    rohe Absätze `freetext` benutzt.
     """
     return {"type": "text", "text": text, **felder}
 
@@ -169,7 +167,7 @@ VORLAGEN: dict[str, dict] = {
         "betreff": ("⚠ S/MIME-Zertifikat {% if abgelaufen %}ABGELAUFEN{% else %}"
                     "läuft in {{ tage }} Tagen ab{% endif %} – {{ empfaenger }}"),
         "farbe": "#e67e22",
-        # Rot ab 7 Tagen vor dem Ablauf, sonst orange — wie vor dem Umbau. Die
+        # Rot ab 7 Tagen vor dem Ablauf, sonst orange. Die
         # Bedingung steht im Text, weil eine Bausteinfarbe fest ist.
         # ⚠️ `dringend` statt `tage <= 7`: Der Freitext wird vor dem Rendern
         # maskiert, aus `<=` würde `&lt;=` und die Bedingung bräche.
@@ -361,7 +359,7 @@ VORLAGEN: dict[str, dict] = {
                      "gelesen_am": "08.10.2026 14:32 Uhr"},
         "betreff": "✓ Lesebestätigung: {{ betreff }}",
         "farbe": "#16a34a",
-        # Grüne Überschrift und grüner Zeitpunkt wie vor dem Umbau (v1.9.129).
+        # Grüne Überschrift und grüner Zeitpunkt.
         "bloecke": [
             _abs('✓ Sichere Nachricht gelesen', bold=True, size="15pt",
                  color="#16a34a"),

@@ -22,7 +22,7 @@
          (403) und der Reinject scheitert. Best-effort: fehlt RBAC im Tenant,
          bleibt die Policy aus Schritt 3 wirksam.
 
-    ⚠️ ZWEI FALLEN (aus dem Live-Test):
+    ⚠️ ZWEI FALLEN:
       - NIE die Gruppe leeren, solange eine RestrictAccess-Policy greift: eine
         leere Scope-Gruppe = Deny-all = bricht ALLEN Graph-/IMAP-Zugriff. Ist die
         Ziel-Liste leer, bleiben die Mitglieder unangetastet (+ Warnung).

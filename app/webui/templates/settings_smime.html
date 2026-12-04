@@ -511,10 +511,10 @@
       <span class="hint">Leer lassen um lokale Schlüsseldateien zu verwenden</span>
     </div>
   </div>
-  <!-- Der Einzug richtet die Knoepfe an der Beschriftungsspalte aus. Als
-       festes margin-left:200px schob er sie auf schmalen Schirmen ueber den
-       Rand — „Speichern" war dort nur noch halb zu sehen. Als schrumpfender
-       Platzhalter bleibt die Ausrichtung breit erhalten und faellt schmal weg. -->
+  <!-- Der Einzug richtet die Knoepfe an der Beschriftungsspalte aus. Ein
+       festes margin-left:200px schöbe sie auf schmalen Schirmen ueber den
+       Rand. Als schrumpfender Platzhalter bleibt die Ausrichtung breit
+       erhalten und faellt schmal weg. -->
   <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">
     <div style="flex:0 1 200px;min-width:0"></div>
     <button type="button" class="btn secondary btn-sm" onclick="testKvUrl()">Verbindung testen</button>
@@ -622,7 +622,7 @@
 
 // Liefert true/false zurueck — wer eine Speicherwache benutzt, muss wissen, ob
 // es geklappt hat. Ohne Rueckgabewert meldete sie „gespeichert", sobald der
-// Aufruf zurueckkam, auch bei HTTP 400.
+// Aufruf zurueckkaeme, auch bei HTTP 400.
 // savePartial() steht in common.js — eine Fassung fuer alle Seiten.
 
 // ── Speichern je Rubrik ────────────────────────────────────────────────────
@@ -826,7 +826,7 @@ async function speichereAutoEnroll() {
 
 async function toggleKeyEncrypt(checked) {
   document.getElementById('smime-key-password-wrap').style.display = checked ? '' : 'none';
-  // ⚠️ Speichert SOFORT, ohne eigenen Knopf — das ist hier richtig: Das Passwort daneben
+  // ⚠️ Speichert SOFORT, ohne eigenen Knopf, bewusst: Das Passwort daneben
   // hat seinen eigenen Vorgang (es verschlüsselt alle abgelegten Schlüssel
   // neu). Der Schalter für sich ist ein reiner Schalter ohne Begleitfeld.
   await savePartial({SMIME_KEY_ENCRYPT: checked}, 'key-encrypt-result');
@@ -864,16 +864,12 @@ async function saveSmimeKeyPassword() {
   var body = {new_password: p1};
   if (oldEl) body.old_password = oldEl.value;
   var d = await postJSON('/api/smime/key-password', body);
-  // ⚠️ Die Meldung gehört AN DIE STELLE, an der gehandelt wurde.
-  //
-  // Vorher: `page-alert` ganz oben, `scrollTo(0,0)` und nach 1,8 s ein
-  // Neuladen — man sah eine Meldung am oberen Rand aufblitzen und war weg,
-  // bevor man sie gelesen hatte. Sie erklärt aber gerade das Wichtigste
-  // (welche Schlüssel neu verschlüsselt wurden und welche nicht).
-  //
-  // Jetzt: Meldung neben dem Knopf, kein Sprung, und das Neuladen erst nach
-  // sechs Sekunden — lang genug für zwei Sätze. Bei einem FEHLER wird gar
-  // nicht neu geladen; sonst verschwände die Begründung mitsamt der Eingabe.
+  // ⚠️ Die Meldung gehört AN DIE STELLE, an der gehandelt wurde: Sie erklärt
+  // das Wichtigste (welche Schlüssel neu verschlüsselt wurden und welche nicht)
+  // und muss lesbar bleiben. Deshalb Meldung neben dem Knopf, kein Sprung, und
+  // das Neuladen erst nach sechs Sekunden — lang genug für zwei Sätze. Bei
+  // einem FEHLER wird gar nicht neu geladen; sonst verschwände die Begründung
+  // mitsamt der Eingabe.
   var ziel = document.getElementById('key-pw-result');
   if (d.ok) {
     var msg = d.warnings && d.warnings.length

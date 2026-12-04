@@ -1,6 +1,6 @@
 """Routen des Einrichtungsassistenten — Seite, Azure-Anbindung, Key Vault, App-Pool.
 
-Siebtes Modul der Aufteilung von `app.py`. Muster siehe `addin.py`.
+Aufbau wie in `addin.py`.
 
 ZUM PFADFILTER
 --------------
@@ -109,8 +109,8 @@ async def setup_wizard(
             status_code=302,
         )
     # Wie `_check_auth`: base.html zeigt die Admin-Sicht (Menü, Sammelpunkt,
-    # Bänder) nur mit diesem Vermerk. Ohne ihn erschien diese Seite seit
-    # v1.10.88 mit dem Menü eines Nicht-Admins.
+    # Bänder) nur mit diesem Vermerk. Ohne ihn erschiene diese Seite mit dem
+    # Menü eines Nicht-Admins.
     request.state.angemeldet = True
 
     # Maskierte Sicht: `s` landet unten im Vorlagen-Kontext. Die hier gelesenen
@@ -342,7 +342,7 @@ def _auftrag_starten(art: str, arbeit, user: str, staging: bool, erfolg_log):
     return tls_auftrag.starten_antwort(art, arbeit, user, staging, erfolg_log)
 
 
-# ── DNS-01 über eine DNS-API (seit v1.12.172, aus dem Relay 0.2.57-beta) ─────
+# ── DNS-01 über eine DNS-API (seit v1.12.172) ───────────────────────────────
 # Ausstellen hier und Erneuern im Zeitplaner gehen durch tls_acme_dns.automatisch
 # — mit den GESPEICHERTEN Einstellungen (die Seite speichert vorher über POST /settings).
 

@@ -2,17 +2,11 @@
 #
 # WARUM EXAKT (== statt >=)
 # -------------------------
-# Bis zum 26.07.2026 stand hier durchgehend `>=`. Die Folge: jeder
-# `docker compose build` zog, was PyPI gerade anbot. Der Abstand zwischen
-# Anspruch und Wirklichkeit war erheblich — gefordert war `fastapi>=0.104.0`,
-# installiert lief `0.139.0`; gefordert `cryptography>=41.0.0`, installiert
-# `49.0.0`. Damit war weder reproduzierbar, was ein Kunde bekommt, noch
-# nachvollziehbar, welche Kombination je getestet wurde. Ein Breaking Change
-# eines Fremdpakets hätte ungefiltert eine Kundeninstallation erreicht.
-#
-# Die Fassungen unten sind die, die am 26.07.2026 produktiv liefen — die
-# Umstellung ändert also nichts am Verhalten, sie friert den erprobten Stand
-# ein. Der Hub war bereits so gepinnt; hier wird nur nachgezogen.
+# Mit `>=` zöge jeder `docker compose build`, was PyPI gerade anbietet. Dann
+# wäre weder reproduzierbar, was eine Installation bekommt, noch
+# nachvollziehbar, welche Kombination getestet wurde; ein Breaking Change
+# eines Fremdpakets erreichte ungefiltert eine Installation. Die Fassungen
+# unten sind der erprobte Stand.
 #
 # AKTUALISIEREN
 # -------------
@@ -48,7 +42,7 @@ ldap3==2.9.1
 pyasn1==0.6.5
 
 # ── Notbetrieb: Anmeldung am lokalen AD (LDAP-Bind) ──────────────────────────
-# ldap3 steht seit main v1.12.92 oben (ews_bereich) — hier nicht doppelt.
+# ldap3 steht bereits oben (ews_bereich) — hier nicht doppelt.
 
 # ── Notbetrieb: QR-Code für den zweiten Faktor (TOTP) ────────────────────────
 # Reines Python, BSD-Lizenz, ab Python 3.10 ohne weitere Abhängigkeiten.

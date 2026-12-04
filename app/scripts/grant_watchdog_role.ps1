@@ -1,7 +1,7 @@
 # grant_watchdog_role.ps1
 # Erteilt der Wächter-Identität (Managed Identity ODER Zertifikats-App) die EXO-RBAC
 # SCHREIB-Rolle "Transport Rules" — nichts weiter. Läuft im Gateway-Container
-# (Phase-2-Wizard, /api/watchdog/grant-role), verbindet sich mit dem Gateway-Auth-
+# (Einrichtung des Wächters, /api/watchdog/grant-role), verbindet sich mit dem Gateway-Auth-
 # Zertifikat (Exchange.ManageAsApp).
 #
 # ⚠️ Das ist NUR der EXO-Schreibteil. Damit die MI sich ueberhaupt anmelden kann,

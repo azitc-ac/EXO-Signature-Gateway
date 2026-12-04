@@ -17,8 +17,9 @@ oben nach unten wie die Gruppen-Richtlinien), sonst `NOTBETRIEB_FENSTER`, sonst
 `VORGABE_FENSTER`. Die Werte kommen ungeprüft aus der Oberfläche und werden
 hier begrenzt (`_tage`), nicht beim Speichern.
 
-Diese Stufe enthält Abgleich, Aufbewahrung, Rückspielen und Löschen. Die Zugänge
-für die Clients (IMAP, EAS, Webmail) und das Annehmen von Post im Störfall folgen.
+Dieses Modul enthält Abgleich, Aufbewahrung, Rückspielen und Löschen. Lesen,
+Senden, Eingang im Störfall sowie Kalender/Kontakte liegen in den Modulen
+`notbetrieb_*`.
 
 ABLAGE
 ------
@@ -87,7 +88,7 @@ log = logging.getLogger(__name__)
 
 GRAPH = "https://graph.microsoft.com/v1.0"
 
-# Mail: Tage zurück. Kalender: Tage zurück und voraus (Kalender folgt).
+# Mail: Tage zurück. Kalender: Tage zurück und voraus.
 VORGABE_FENSTER = {"mail": 3, "kal_zurueck": 3, "kal_vor": 3}
 MAX_TAGE = 365
 

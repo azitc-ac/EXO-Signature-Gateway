@@ -89,7 +89,7 @@ _user_data_cache: dict[str, tuple[dict, float]] = {}   # email → (data, ablauf
 
 def _jetzt_lokal() -> "datetime.datetime":
     """Jetzt in der Anzeige-Zeitzone (LOG_TIMEZONE). Der Container läuft in UTC;
-    datetime.now() ohne Zone zählte die Aufrufstunden deshalb in UTC."""
+    datetime.now() ohne Zone würde die Aufrufstunden in UTC zählen."""
     import settings_store
     return datetime.datetime.now(settings_store.anzeige_zone())
 
@@ -149,8 +149,7 @@ _start_flush_thread()
 # ── Anmeldenachweis: Zertifikat, Secret nur noch als Rückfall ───────────────
 # Seit v1.10.80 holt das Gateway App-Tokens mit dem Zertifikat aus auth.pfx —
 # demselben, mit dem Exchange-PowerShell sich anmeldet und das an der Haupt-App
-# ohnehin hinterlegt ist. Ein Client Secret (bis dahin mit Laufzeit bis 2099,
-# bei jeder erneuten Anmeldung ein weiteres) ist damit überflüssig. Liegt noch
+# ohnehin hinterlegt ist. Ein Client Secret ist damit überflüssig. Liegt noch
 # eines vor und ist das Zertifikat an einer App (noch) nicht hinterlegt, springt
 # es ein — sonst bräche ein Gateway nach dem Update.
 AUTH_PFX = None   # Pfad; in Tests ersetzbar. None = DATA_DIR/auth.pfx
@@ -471,9 +470,9 @@ def cache_token(scopes: list[str] | None = None) -> str | None:
 
     ⚠️ Nicht über `acquire_token_silent(…, account=None)`: Das ist in MSAL Python
     seit Langem ein bewusstes No-op („backward-compatible NO-OP to drop the
-    account=None usage“, msal/application.py) und liefert IMMER None. Damit
-    stand `/health` → `graph_token` dauerhaft auf false, und der Rollenabgleich
-    in berechtigungen.graph_rollen() sah nie ein Betriebstoken. Gelesen wird
+    account=None usage“, msal/application.py) und liefert IMMER None — `/health` → `graph_token`
+    stünde dauerhaft auf false, und der Rollenabgleich in
+    berechtigungen.graph_rollen() sähe nie ein Betriebstoken. Gelesen wird
     deshalb direkt im Cache der Pool-Einträge — derselbe Cache, den
     `acquire_token_for_client` (seit MSAL 1.23 mit Cache-Suche) füllt."""
     _rebuild_pool_if_needed()

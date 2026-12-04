@@ -8,8 +8,6 @@ die Anzeige muss wissen, was der Zeitplaner tut. Deshalb entscheidet
 `lauf_merken()` festgehalten — ein fehlgeschlagener Lauf färbt die Anzeige gelb,
 auch wenn der Weg grundsätzlich automatisch ist (sonst wäre der grüne Kasten bei
 einem ungültigen Provider-Schlüssel eine Falschaussage).
-
-Gründe und Texte sind mit dem SMTP-Relay abgestimmt (gleiche Funktion dort).
 """
 from __future__ import annotations
 
@@ -36,7 +34,7 @@ def _lets_encrypt(cert) -> bool:
 
 def dns01_hindernis(cert) -> str:
     """Warum DNS-01 dieses Zertifikat NICHT selbst erneuert — "" wenn es geht.
-    Dieselbe Bedingung wie bisher in scheduler._dns01_erneuern."""
+    Diese Bedingung nutzt auch scheduler._dns01_erneuern."""
     from cryptography import x509
     import tls_acme_dns
     if not (settings_store.get("DNS01_PROVIDER") or "").strip():

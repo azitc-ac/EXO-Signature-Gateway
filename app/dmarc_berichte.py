@@ -129,11 +129,10 @@ def gruppen_rolle_noetig() -> bool:
     Ziel UND ohne Postfach-Eingrenzung — mit Eingrenzung wäre sie wirkungslos,
     dann trägt die DMARC-Lese-App sie (dmarc_lese_app.noetig).
 
-    Beim LESEN abgeleitet (setup_wizard-Spezifikation `nur_wenn_fn`). Bis
-    v1.12.145 stand das als `_DMARC_GRUPPE` in den Einstellungen und entstand nur
-    beim Auflösen des Ziels — wer danach die Eingrenzung umschaltete, bekam die
-    Rolle weder beantragt noch angezeigt, und „Fehlende Berechtigungen erteilen“
-    half nie."""
+    Beim LESEN abgeleitet (setup_wizard-Spezifikation `nur_wenn_fn`), nicht
+    gespeichert: Ein beim Auflösen des Ziels gemerkter Wert veraltet, sobald die
+    Eingrenzung umgeschaltet wird — dann würde die Rolle weder beantragt noch
+    angezeigt."""
     return ziel().get("art") == "gruppe" and not eingrenzung_aktiv()
 
 
@@ -594,8 +593,8 @@ def abrufen() -> dict:
             return _abruf_merken(abruf)
         except (httpx.HTTPError, ValueError) as exc:
             # Netz/Zeitüberschreitung oder unlesbare Graph-Antwort: als Abruf-
-            # Ergebnis merken, nicht als Ausnahme aus abrufen() hinaus (dann
-            # blieb der letzte Erfolg stehen und „Jetzt abrufen“ lieferte 500).
+            # Ergebnis merken, nicht als Ausnahme aus abrufen() hinaus (sonst
+            # bliebe der letzte Erfolg stehen und „Jetzt abrufen“ lieferte 500).
             abruf["meldung"] = f"Abruf gescheitert ({exc.__class__.__name__}): {exc}"[:300]
             log.warning("DMARC: %s", abruf["meldung"])
             return _abruf_merken(abruf)

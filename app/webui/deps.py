@@ -2,8 +2,8 @@
 
 WARUM ES DIESE DATEI GIBT
 -------------------------
-`app.py` war 5.655 Zeilen mit 232 Routen. Zum Aufteilen braucht jedes
-Routenmodul dieselben paar Dinge: die Anmeldeprüfung, das Vorlagenverzeichnis,
+Die Routen sind auf mehrere Module verteilt. Jedes Routenmodul braucht
+dieselben paar Dinge: die Anmeldeprüfung, das Vorlagenverzeichnis,
 den Protokollkanal. Holte es sie aus `app.py`, entstünde ein Ringschluss —
 `app.py` bindet die Routenmodule ein, die Routenmodule importieren `app.py`.
 
@@ -18,14 +18,12 @@ also erst im Betrieb, nicht beim Schreiben.
 
 ZUR ANMELDEPRÜFUNG
 ------------------
-`_check_auth` und `_require_admin` bleiben DIESELBEN Objekte, die `app.py`
-bisher führte (es importiert sie von hier und reicht sie weiter). Das ist kein
+`_check_auth` und `_require_admin` sind DIESELBEN Objekte, die `app.py`
+führt (es importiert sie von hier und reicht sie weiter). Das ist kein
 Zufall, sondern Bedingung: Die Tests hängen sich über
 `app.dependency_overrides[_check_auth]` ein, und der Schlüssel ist das
-Funktionsobjekt selbst. Eine Kopie hier und eine dort — und die Umgehung in den
-Tests passte zu keinem `Depends` mehr; alle Aufrufe endeten in 401. Genau
-dieser Fehler ist beim Bau von `test_speichern_schutz.py` schon einmal
-aufgetreten und dort dokumentiert.
+Funktionsobjekt selbst. Gäbe es je eine Kopie hier und dort, passte die
+Umgehung in den Tests zu keinem `Depends`, und jeder Aufruf endete in 401.
 """
 from __future__ import annotations
 
@@ -522,11 +520,11 @@ def _get_session_role(request: Request) -> str:
     (Cookie ODER `X-Addin-Session`-Header). Nur wenn gar kein gültiges
     Sitzungsmerkmal vorliegt, gilt der HTTP-Basic-Notzugang als Verwaltung.
 
-    ⚠️ Früher las diese Funktion NUR den Cookie und gab sonst `ROLE_ADMIN`
-    zurück. Ein Bearbeiter, der sein (per Add-in an JS zurückgereichtes) Token
-    als Header ohne Cookie schickte, wurde von `_get_session_user` angemeldet,
-    hier aber mangels Cookie zur Verwaltung — eine Rechteausweitung. Rolle und
-    Kennung müssen aus derselben Quelle kommen.
+    ⚠️ Rolle und Kennung müssen aus derselben Quelle kommen. Läse diese
+    Funktion NUR den Cookie, würde ein Bearbeiter, der sein (per Add-in an JS
+    zurückgereichtes) Token als Header ohne Cookie schickt, von
+    `_get_session_user` angemeldet, hier aber mangels Cookie zur Verwaltung —
+    eine Rechteausweitung.
     """
     token = (request.cookies.get(sso_mod.SESSION_COOKIE)
              or request.headers.get("X-Addin-Session"))

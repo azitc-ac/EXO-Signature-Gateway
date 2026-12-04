@@ -20,7 +20,8 @@
 <style>
   /* Eine Zahl, hinter der eine Liste steht (Routing: Mails/Fehler). Ein
      <button>, kein <a>: es wird nichts navigiert, sondern aufgeklappt. Hier
-     statt in style.css, weil jene mit dem SMTP-Relay gespiegelt ist. */
+     statt in style.css, damit die mit dem SMTP-Relay gemeinsame Datei
+     unberührt bleibt. */
   .zahl-knopf {
     background: none; border: none; padding: 0; font: inherit; cursor: pointer;
     color: #0369a1; text-decoration: underline dotted; text-underline-offset: 3px;
@@ -1031,7 +1032,7 @@ async function coexVorgaengeZeigen(knopf) {
   // Die Tagessummen reichen weiter zurück als die Einzelvorgänge — das sagen,
   // statt eine kürzere Liste kommentarlos neben eine grössere Zahl zu stellen.
   // Ohne `seit` gibt es noch keinen Einzelvorgang — dann nichts über ältere
-  // Vorgänge behaupten (früher: „erst ab jetzt“, ein Übergangstext vom Einbau).
+  // Vorgänge behaupten.
   hinweis.textContent = (seit
       ? 'Einzelheiten werden seit ' + seit + ' festgehalten; ältere Vorgänge zählen nur in den Summen oben. '
       : '')
