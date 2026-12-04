@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.29 — 2026-12-04 — Knöpfe mit Serveraufruf zeigen, dass sie arbeiten
+
+- **Knöpfe, die etwas beim Server auslösen oder abfragen** (Verbindung prüfen, Hub, Lizenz, Zertifikate, Key Vault, Weiterleitung, Notbetrieb, Sicherung, Diagnose u. a.), sind während des Abrufs gesperrt und zeigen den drehenden Pfeil. Bisher blieben viele davon bis zur Antwort unverändert bedienbar; ein zweiter Klick löste die Aktion ein weiteres Mal aus. Reiter, Blättern und Abläufe mit eigener Anzeige am Ort bleiben wie bisher.
+
+**Zu tun:** nichts.
+
 ## v1.15.28 — 2026-12-04 — Speichern-Knöpfe zeigen, dass gespeichert wird
 
 - **Speichern-Knöpfe** sind während des Speicherns gesperrt und zeigen den drehenden Pfeil – auch wenn das Speichern über die Leiste am unteren Rand ausgelöst wird. Bisher blieb der Knopf bis zur Antwort unverändert bedienbar; ein zweiter Klick schickte dieselben Einstellungen ein weiteres Mal.

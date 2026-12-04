@@ -306,35 +306,37 @@ async function abJetztLesen(btn) {
 }
 
 async function abLaden(force) {
-  var tbody = document.getElementById('ab-tbody');
-  var d = await getJSON('/api/abwesenheit/uebersicht' + (force ? '?force=1' : ''));
-  if (!d.ok) { tabelleHinweis(tbody, 7, 'Fehler: ' + esc(errText(d)), true); return; }
-  document.getElementById('ooo-aus-hinweis').style.display = d.ooo_enabled ? 'none' : 'block';
-  document.getElementById('ab-summe').textContent = d.abwesend + ' von ' + d.gesamt;
-  var stand = document.getElementById('ab-stand');
-  if (d.kein_token) stand.textContent = '· kein Graph-Zugriff';
-  else if (d.ts) stand.textContent = '· Stand: ' + new Date(d.ts).toLocaleString('de-DE');
-  else stand.textContent = '';
-  abAbgleichZeigen(d.abgleich);
-  if (!d.items || !d.items.length) {
-    tabelleHinweis(tbody, 7, 'Keine aktivierten Postfächer.'); return;
-  }
-  AB_ITEMS = d.items;
-  tbody.innerHTML = d.items.map(function (it, i) {
-    // Merkmale für den Filter: Suchtext und ob die Abwesenheit eingeschaltet ist.
-    var an = it.status === 'alwaysEnabled' || it.status === 'scheduled';
-    return '<tr data-search="' + escAttr(((it.name || '') + ' ' + (it.upn || '')).toLowerCase())
-      + '" data-an="' + (an ? '1' : '0') + '">'
-      + '<td>' + esc(it.name || it.upn) + '</td>'
-      + '<td>' + abBadge(it) + '</td>'
-      + '<td>' + esc(it.zeitraum || '') + '</td>'
-      + '<td>' + (it.oof_template ? esc(it.oof_template) : '<span class="muted">— keine —</span>') + '</td>'
-      + '<td>' + abKalender(it.kalender) + '</td>'
-      + '<td>' + (it.ankuendigung ? 'an' : '<span class="muted">—</span>') + '</td>'
-      + '<td style="text-align:right"><button class="btn secondary btn-sm" onclick="abOeffne(' + i + ')">Bearbeiten</button></td>'
-      + '</tr>';
-  }).join('');
-  abFiltern();
+  return knopfAktion(klickKnopf(), '', async () => {
+    var tbody = document.getElementById('ab-tbody');
+    var d = await getJSON('/api/abwesenheit/uebersicht' + (force ? '?force=1' : ''));
+    if (!d.ok) { tabelleHinweis(tbody, 7, 'Fehler: ' + esc(errText(d)), true); return; }
+    document.getElementById('ooo-aus-hinweis').style.display = d.ooo_enabled ? 'none' : 'block';
+    document.getElementById('ab-summe').textContent = d.abwesend + ' von ' + d.gesamt;
+    var stand = document.getElementById('ab-stand');
+    if (d.kein_token) stand.textContent = '· kein Graph-Zugriff';
+    else if (d.ts) stand.textContent = '· Stand: ' + new Date(d.ts).toLocaleString('de-DE');
+    else stand.textContent = '';
+    abAbgleichZeigen(d.abgleich);
+    if (!d.items || !d.items.length) {
+      tabelleHinweis(tbody, 7, 'Keine aktivierten Postfächer.'); return;
+    }
+    AB_ITEMS = d.items;
+    tbody.innerHTML = d.items.map(function (it, i) {
+      // Merkmale für den Filter: Suchtext und ob die Abwesenheit eingeschaltet ist.
+      var an = it.status === 'alwaysEnabled' || it.status === 'scheduled';
+      return '<tr data-search="' + escAttr(((it.name || '') + ' ' + (it.upn || '')).toLowerCase())
+        + '" data-an="' + (an ? '1' : '0') + '">'
+        + '<td>' + esc(it.name || it.upn) + '</td>'
+        + '<td>' + abBadge(it) + '</td>'
+        + '<td>' + esc(it.zeitraum || '') + '</td>'
+        + '<td>' + (it.oof_template ? esc(it.oof_template) : '<span class="muted">— keine —</span>') + '</td>'
+        + '<td>' + abKalender(it.kalender) + '</td>'
+        + '<td>' + (it.ankuendigung ? 'an' : '<span class="muted">—</span>') + '</td>'
+        + '<td style="text-align:right"><button class="btn secondary btn-sm" onclick="abOeffne(' + i + ')">Bearbeiten</button></td>'
+        + '</tr>';
+    }).join('');
+    abFiltern();
+  });
 }
 
 // ── Filter: Freitext + „Status = an" ───────────────────────────────────────────
@@ -396,42 +398,44 @@ function abmSichtbar() {
 }
 
 async function abOeffne(i) {
-  var it = AB_ITEMS[i]; if (!it) return;
-  AB_EDIT = it.upn;
-  abm('abm-titel').textContent = it.name || it.upn;
-  abm('abm-sub').textContent = it.upn;
-  abm('abm-result').textContent = '';
-  abmZeiten();
-  abm('ab-modal').style.display = 'flex';
-  // Aktuellen Stand laden
-  var d = await getJSON('/api/abwesenheit/postfach?email=' + encodeURIComponent(it.upn));
-  if (!d.ok) { abm('abm-result').textContent = 'Fehler beim Laden: ' + errText(d); return; }
-  abm('abm-kein-zugriff').style.display = d.zugriff === false ? 'block' : 'none';
-  // Ursache vom Server (abwesenheit.zugriff_meldung) — Richtlinie oder Zustimmung.
-  if (d.zugriff === false && d.zugriff_meldung) abm('abm-kein-zugriff').textContent = d.zugriff_meldung;
-  abm('abm-body').style.opacity = d.zugriff === false ? '0.5' : '1';
-  var st = (d.ooo && d.ooo.status) || 'disabled';
-  var rb = document.querySelector('input[name=abm-status][value="' + st + '"]'); if (rb) rb.checked = true;
-  if (d.ooo) {
-    abm('abm-von').value = d.ooo.start || ''; abm('abm-bis').value = d.ooo.ende || '';
-    abm('abm-ganztaegig').checked = d.ooo.ganztaegig !== false;
-    abm('abm-von-zeit').value = d.ooo.start_zeit || '09:00';
-    abm('abm-bis-zeit').value = d.ooo.ende_zeit || '17:00';
-  }
-  abm('abm-kalender').value = (d.kalender === true) ? '1' : (d.kalender === false) ? '0' : '';
-  abm('abm-kalender').disabled = !KALENDER_LESEN;
-  // Ankündigungs-Block nur zeigen, wenn die Vorlage die Variable nutzt.
-  abm('abm-ank-block').style.display = d.announce_supported ? 'block' : 'none';
-  abm('abm-ank-hinweis').textContent = d.oof_template
-    ? ('Vorlage: ' + d.oof_template) : 'Keine Abwesenheitsvorlage zugewiesen.';
-  if (d.announce) {
-    abm('abm-ank-an').checked = d.announce.an !== false;
-    abm('abm-ank-mode').value = d.announce.mode || 'anzahl';
-    abm('abm-ank-x').value = d.announce.x || 3;
-    abm('abm-ank-privat').checked = d.announce.privat !== false;
-    abm('abm-ank-extern').checked = !!d.announce.extern;
-  }
-  abmSichtbar();
+  return knopfAktion(klickKnopf(), '', async () => {
+    var it = AB_ITEMS[i]; if (!it) return;
+    AB_EDIT = it.upn;
+    abm('abm-titel').textContent = it.name || it.upn;
+    abm('abm-sub').textContent = it.upn;
+    abm('abm-result').textContent = '';
+    abmZeiten();
+    abm('ab-modal').style.display = 'flex';
+    // Aktuellen Stand laden
+    var d = await getJSON('/api/abwesenheit/postfach?email=' + encodeURIComponent(it.upn));
+    if (!d.ok) { abm('abm-result').textContent = 'Fehler beim Laden: ' + errText(d); return; }
+    abm('abm-kein-zugriff').style.display = d.zugriff === false ? 'block' : 'none';
+    // Ursache vom Server (abwesenheit.zugriff_meldung) — Richtlinie oder Zustimmung.
+    if (d.zugriff === false && d.zugriff_meldung) abm('abm-kein-zugriff').textContent = d.zugriff_meldung;
+    abm('abm-body').style.opacity = d.zugriff === false ? '0.5' : '1';
+    var st = (d.ooo && d.ooo.status) || 'disabled';
+    var rb = document.querySelector('input[name=abm-status][value="' + st + '"]'); if (rb) rb.checked = true;
+    if (d.ooo) {
+      abm('abm-von').value = d.ooo.start || ''; abm('abm-bis').value = d.ooo.ende || '';
+      abm('abm-ganztaegig').checked = d.ooo.ganztaegig !== false;
+      abm('abm-von-zeit').value = d.ooo.start_zeit || '09:00';
+      abm('abm-bis-zeit').value = d.ooo.ende_zeit || '17:00';
+    }
+    abm('abm-kalender').value = (d.kalender === true) ? '1' : (d.kalender === false) ? '0' : '';
+    abm('abm-kalender').disabled = !KALENDER_LESEN;
+    // Ankündigungs-Block nur zeigen, wenn die Vorlage die Variable nutzt.
+    abm('abm-ank-block').style.display = d.announce_supported ? 'block' : 'none';
+    abm('abm-ank-hinweis').textContent = d.oof_template
+      ? ('Vorlage: ' + d.oof_template) : 'Keine Abwesenheitsvorlage zugewiesen.';
+    if (d.announce) {
+      abm('abm-ank-an').checked = d.announce.an !== false;
+      abm('abm-ank-mode').value = d.announce.mode || 'anzahl';
+      abm('abm-ank-x').value = d.announce.x || 3;
+      abm('abm-ank-privat').checked = d.announce.privat !== false;
+      abm('abm-ank-extern').checked = !!d.announce.extern;
+    }
+    abmSichtbar();
+  });
 }
 
 function abSchliesse() { abm('ab-modal').style.display = 'none'; AB_EDIT = null; }

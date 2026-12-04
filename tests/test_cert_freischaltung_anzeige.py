@@ -19,6 +19,8 @@ from pathlib import Path
 
 import pytest
 
+from test_knopf_aktion import common_funktion
+
 WURZEL = Path(__file__).parent.parent
 SEITE = (WURZEL / "app/webui/templates/settings_connect.html").read_text(encoding="utf-8")
 
@@ -45,10 +47,14 @@ function errText(d){ return 'x'; }
 function _renderCertSteps(){} function _renderCertDomains(){} function _certMsg(){}
 const ANTWORT = %s;
 async function getJSON(){ return ANTWORT; }
+function klickKnopf(){ return null; }
+%s
+%s
 %s
 certLoadEligibility(false).then(() => console.log(JSON.stringify({
   feld: el('cert-eligibility').innerHTML, zeichen: el('cert-header-badge').textContent })));
-""" % (json.dumps(antwort), _funktion())
+""" % (json.dumps(antwort), common_funktion("knopfAktion"), common_funktion("laeuftZeigen"),
+       _funktion())
     r = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=30)
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)

@@ -857,33 +857,35 @@ function hideSmimeKeyPwForm() {
 }
 
 async function saveSmimeKeyPassword() {
-  var oldEl = document.getElementById('smime-key-password-old');
-  var p1 = document.getElementById('smime-key-password').value;
-  var p2 = document.getElementById('smime-key-password2').value;
-  if (p1 !== p2) { document.getElementById('key-pw-mismatch').style.display = ''; return; }
-  var body = {new_password: p1};
-  if (oldEl) body.old_password = oldEl.value;
-  var d = await postJSON('/api/smime/key-password', body);
-  // ⚠️ Die Meldung gehört AN DIE STELLE, an der gehandelt wurde: Sie erklärt
-  // das Wichtigste (welche Schlüssel neu verschlüsselt wurden und welche nicht)
-  // und muss lesbar bleiben. Deshalb Meldung neben dem Knopf, kein Sprung, und
-  // das Neuladen erst nach sechs Sekunden — lang genug für zwei Sätze. Bei
-  // einem FEHLER wird gar nicht neu geladen; sonst verschwände die Begründung
-  // mitsamt der Eingabe.
-  var ziel = document.getElementById('key-pw-result');
-  if (d.ok) {
-    var msg = d.warnings && d.warnings.length
-      ? 'Passwort gespeichert — neu verschlüsseln fehlgeschlagen für: ' + d.warnings.join(', ')
-      : 'Passwort gespeichert. Alle abgelegten Schlüssel wurden neu verschlüsselt.';
-    showAlert(ziel, d.warnings && d.warnings.length ? 'warn' : 'success', msg);
-    // Die Seite lädt gleich neu; bis dahin soll der Knopf nicht so aussehen,
-    // als sei noch etwas offen.
-    wacheNeuMessen('key-pw-btn');
-    setTimeout(function() { location.reload(); }, 6000);
-  } else {
-    showAlert(ziel, 'error', 'Fehler: ' + esc(errText(d)));
-    wacheFertig('key-pw-btn', false, '');
-  }
+  return knopfAktion(klickKnopf(), '', async () => {
+    var oldEl = document.getElementById('smime-key-password-old');
+    var p1 = document.getElementById('smime-key-password').value;
+    var p2 = document.getElementById('smime-key-password2').value;
+    if (p1 !== p2) { document.getElementById('key-pw-mismatch').style.display = ''; return; }
+    var body = {new_password: p1};
+    if (oldEl) body.old_password = oldEl.value;
+    var d = await postJSON('/api/smime/key-password', body);
+    // ⚠️ Die Meldung gehört AN DIE STELLE, an der gehandelt wurde: Sie erklärt
+    // das Wichtigste (welche Schlüssel neu verschlüsselt wurden und welche nicht)
+    // und muss lesbar bleiben. Deshalb Meldung neben dem Knopf, kein Sprung, und
+    // das Neuladen erst nach sechs Sekunden — lang genug für zwei Sätze. Bei
+    // einem FEHLER wird gar nicht neu geladen; sonst verschwände die Begründung
+    // mitsamt der Eingabe.
+    var ziel = document.getElementById('key-pw-result');
+    if (d.ok) {
+      var msg = d.warnings && d.warnings.length
+        ? 'Passwort gespeichert — neu verschlüsseln fehlgeschlagen für: ' + d.warnings.join(', ')
+        : 'Passwort gespeichert. Alle abgelegten Schlüssel wurden neu verschlüsselt.';
+      showAlert(ziel, d.warnings && d.warnings.length ? 'warn' : 'success', msg);
+      // Die Seite lädt gleich neu; bis dahin soll der Knopf nicht so aussehen,
+      // als sei noch etwas offen.
+      wacheNeuMessen('key-pw-btn');
+      setTimeout(function() { location.reload(); }, 6000);
+    } else {
+      showAlert(ziel, 'error', 'Fehler: ' + esc(errText(d)));
+      wacheFertig('key-pw-btn', false, '');
+    }
+  });
 }
 
 function updateSubjectPreview() {
@@ -906,20 +908,22 @@ function updateSubjectPreview() {
 }
 
 async function testKvUrl() {
-  const url = feldWert('kv-url');
-  const el = document.getElementById('kv-url-result');
-  el.style.display = 'block';
-  el.className = 'alert';
-  el.textContent = 'Verbinde...';
-  try {
-    const params = url ? '?url=' + encodeURIComponent(url) : '';
-    const d = await getJSON('/api/setup/keyvault/test' + params);
-    el.className = 'alert ' + (d.ok ? 'success' : 'error');
-    el.textContent = d.ok ? d.message : errText(d);
-  } catch (err) {
-    el.className = 'alert error';
-    el.textContent = 'Netzwerkfehler: ' + err;
-  }
+  return knopfAktion(klickKnopf(), '', async () => {
+    const url = feldWert('kv-url');
+    const el = document.getElementById('kv-url-result');
+    el.style.display = 'block';
+    el.className = 'alert';
+    el.textContent = 'Verbinde...';
+    try {
+      const params = url ? '?url=' + encodeURIComponent(url) : '';
+      const d = await getJSON('/api/setup/keyvault/test' + params);
+      el.className = 'alert ' + (d.ok ? 'success' : 'error');
+      el.textContent = d.ok ? d.message : errText(d);
+    } catch (err) {
+      el.className = 'alert error';
+      el.textContent = 'Netzwerkfehler: ' + err;
+    }
+  });
 }
 
 async function saveKvMode() {
@@ -930,22 +934,24 @@ async function saveKvMode() {
 }
 
 async function saveKvUrl() {
-  const url = feldWert('kv-url');
-  const el = document.getElementById('kv-url-result');
-  el.style.display = 'block';
-  el.className = 'alert';
-  el.textContent = 'Speichere...';
-  try {
-    const d = await postJSON('/api/setup/keyvault/save', {url});
-    el.className = 'alert ' + (d.ok ? 'success' : 'error');
-    el.textContent = d.ok ? 'Key Vault URL gespeichert.' : errText(d);
-    if (d.ok) wacheNeuMessen('kv-url-btn');
-    else wacheFertig('kv-url-btn', false, '');
-  } catch (err) {
-    el.className = 'alert error';
-    el.textContent = 'Netzwerkfehler: ' + err;
-    wacheFertig('kv-url-btn', false, '');
-  }
+  return knopfAktion(klickKnopf(), '', async () => {
+    const url = feldWert('kv-url');
+    const el = document.getElementById('kv-url-result');
+    el.style.display = 'block';
+    el.className = 'alert';
+    el.textContent = 'Speichere...';
+    try {
+      const d = await postJSON('/api/setup/keyvault/save', {url});
+      el.className = 'alert ' + (d.ok ? 'success' : 'error');
+      el.textContent = d.ok ? 'Key Vault URL gespeichert.' : errText(d);
+      if (d.ok) wacheNeuMessen('kv-url-btn');
+      else wacheFertig('kv-url-btn', false, '');
+    } catch (err) {
+      el.className = 'alert error';
+      el.textContent = 'Netzwerkfehler: ' + err;
+      wacheFertig('kv-url-btn', false, '');
+    }
+  });
 }
 
 document.addEventListener('DOMContentLoaded', function() {

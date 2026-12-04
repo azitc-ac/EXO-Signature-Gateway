@@ -430,14 +430,16 @@ function _updLaeuft(text) {
 }
 
 async function startUpdate() {
-  _updLaeuft('Wird gestartet…');
-  document.getElementById('upd-status').style.display = 'none';
-  clearInterval(_updPollTimer);
-  try {
-    const d = await postJSON('/api/system/update', {channel: _updGetChannel(), target_version: _updGetTargetVersion()});
-    if (!d.ok) { _updShowError(errText(d)); _updBtnReset(); return; }
-    _updStartPolling();
-  } catch(e) { _updShowError(e.message); _updBtnReset(); }
+  return knopfAktion(klickKnopf(), '', async () => {
+    _updLaeuft('Wird gestartet…');
+    document.getElementById('upd-status').style.display = 'none';
+    clearInterval(_updPollTimer);
+    try {
+      const d = await postJSON('/api/system/update', {channel: _updGetChannel(), target_version: _updGetTargetVersion()});
+      if (!d.ok) { _updShowError(errText(d)); _updBtnReset(); return; }
+      _updStartPolling();
+    } catch(e) { _updShowError(e.message); _updBtnReset(); }
+  });
 }
 
 // --- Polling ---
@@ -644,9 +646,11 @@ function _updShowError(msg) {
 }
 
 async function _updClear() {
-  await sendJSON('POST', '/api/system/update/clear');
-  document.getElementById('upd-status').style.display = 'none';
-  _updBtnReset();
+  return knopfAktion(klickKnopf(), '', async () => {
+    await sendJSON('POST', '/api/system/update/clear');
+    document.getElementById('upd-status').style.display = 'none';
+    _updBtnReset();
+  });
 }
 
 // --- Watcher-Badge ---
@@ -668,9 +672,8 @@ async function toggleChangelog() {
   const box = document.getElementById('upd-changelog');
   const btn = document.getElementById('cl-btn');
   if (_clVisible) { box.style.display = 'none'; btn.textContent = 'Changelog anzeigen'; _clVisible = false; return; }
-  btn.textContent = 'Lade…';
   try {
-    const d = await getJSON('/api/system/changelog?n=8');
+    const d = await knopfAktion(btn, 'Lade…', () => getJSON('/api/system/changelog?n=8'));
     box.innerHTML = d.error ? `<p style="color:#dc2626;font-size:13px">${esc(d.error)}</p>`
       : d.entries.map(e => {
           const lines = e.split('\n');

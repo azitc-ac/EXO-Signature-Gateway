@@ -149,6 +149,11 @@ jobs:
       - name: Neue Kopien im Vorlagen-JavaScript
         run: node tools/kopiencheck.js --stand=tools/kopien_stand.json app/webui/templates app/webui/static
 
+      # Knöpfe mit Serveraufruf sperren und zeigen den Pfeil (knopfAktion),
+      # geprüft am Aufrufgraphen; Ausnahmen mit Grund in AUSNAHMEN.
+      - name: Knöpfe mit Abruf über knopfAktion
+        run: node tools/spinnercheck.js app/webui/templates app/webui/static/common.js
+
       - name: Unbenutzte Funktionen (nur Gateway)
         run: python tools/deadcheck.py --gateway-only
 

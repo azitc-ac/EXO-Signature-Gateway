@@ -76,34 +76,36 @@ function quickSearch(term) {
 }
 
 async function doSearch() {
-  const q    = feldWert('searchInput');
-  const from = document.getElementById('searchFrom').value;
-  const to   = document.getElementById('searchTo').value;
-  if (!q && !from && !to) return;
-  const stats   = document.getElementById('searchStats');
-  const results = document.getElementById('searchResults');
-  const pre     = document.getElementById('searchPre');
-  stats.textContent = 'Suche läuft…';
-  stats.style.display = 'block';
-  results.style.display = 'none';
+  return knopfAktion(klickKnopf(), '', async () => {
+    const q    = feldWert('searchInput');
+    const from = document.getElementById('searchFrom').value;
+    const to   = document.getElementById('searchTo').value;
+    if (!q && !from && !to) return;
+    const stats   = document.getElementById('searchStats');
+    const results = document.getElementById('searchResults');
+    const pre     = document.getElementById('searchPre');
+    stats.textContent = 'Suche läuft…';
+    stats.style.display = 'block';
+    results.style.display = 'none';
 
-  const data = await getJSON('/api/logs/search?q=' + encodeURIComponent(q)
-    + '&time_from=' + encodeURIComponent(from) + '&time_to=' + encodeURIComponent(to));
-  if (!data.ok) { stats.textContent = 'Fehler bei der Suche: ' + errText(data); return; }
-  const lines = data.results || [];
-  stats.textContent = lines.length + ' Treffer' + (lines.length === 500 ? ' (Limit erreicht)' : '');
-  pre.innerHTML = '';
-  if (lines.length === 0) {
-    pre.textContent = '(keine Treffer)';
-  } else {
-    lines.forEach(function(line) {
-      var span = document.createElement('span');
-      span.className = levelClass(line);
-      span.textContent = line + '\n';
-      pre.appendChild(span);
-    });
-  }
-  results.style.display = 'block';
+    const data = await getJSON('/api/logs/search?q=' + encodeURIComponent(q)
+      + '&time_from=' + encodeURIComponent(from) + '&time_to=' + encodeURIComponent(to));
+    if (!data.ok) { stats.textContent = 'Fehler bei der Suche: ' + errText(data); return; }
+    const lines = data.results || [];
+    stats.textContent = lines.length + ' Treffer' + (lines.length === 500 ? ' (Limit erreicht)' : '');
+    pre.innerHTML = '';
+    if (lines.length === 0) {
+      pre.textContent = '(keine Treffer)';
+    } else {
+      lines.forEach(function(line) {
+        var span = document.createElement('span');
+        span.className = levelClass(line);
+        span.textContent = line + '\n';
+        pre.appendChild(span);
+      });
+    }
+    results.style.display = 'block';
+  });
 }
 
 function clearSearch() {

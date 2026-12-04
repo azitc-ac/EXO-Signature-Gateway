@@ -348,25 +348,29 @@ async function dcLoadConfig(){
 }
 function _dcMsg(t,ok){ showMsg('dc-msg', t, ok); }   // Farbe aus .field-msg[data-state]
 async function dcSaveConfig(){
-  const body={
-    api_key:document.getElementById('dc-api-key').value,
-    org_id:feldWert('dc-org-id'),
-    validity_days:feldWert('dc-validity'),
-    payment_method:document.getElementById('dc-payment').value,
-  };
-  const d=await postJSON('/api/digicert/config',body);
-  _dcMsg(d.ok?'Gespeichert.':'Fehler beim Speichern.',d.ok);
-  wacheFertig('dc-config-btn', !!d.ok);
-  // ⚠️ NACH `wacheFertig`: `dcLoadConfig()` schreibt die Felder neu, und das
-  // Leeren des Schlüsselfeldes ist selbst eine Änderung. Andersherum stünde
-  // sofort wieder „noch nicht gespeichert".
-  if(d.ok){ document.getElementById('dc-api-key').value=''; dcLoadConfig();
-            setTimeout(() => wacheNeuMessen('dc-config-btn'), 400); }
+  return knopfAktion(klickKnopf(), '', async () => {
+    const body={
+      api_key:document.getElementById('dc-api-key').value,
+      org_id:feldWert('dc-org-id'),
+      validity_days:feldWert('dc-validity'),
+      payment_method:document.getElementById('dc-payment').value,
+    };
+    const d=await postJSON('/api/digicert/config',body);
+    _dcMsg(d.ok?'Gespeichert.':'Fehler beim Speichern.',d.ok);
+    wacheFertig('dc-config-btn', !!d.ok);
+    // ⚠️ NACH `wacheFertig`: `dcLoadConfig()` schreibt die Felder neu, und das
+    // Leeren des Schlüsselfeldes ist selbst eine Änderung. Andersherum stünde
+    // sofort wieder „noch nicht gespeichert".
+    if(d.ok){ document.getElementById('dc-api-key').value=''; dcLoadConfig();
+              setTimeout(() => wacheNeuMessen('dc-config-btn'), 400); }
+  });
 }
 async function dcTest(){
-  _dcMsg('Teste…',true);
-  const d=await sendJSON('POST','/api/digicert/test');
-  _dcMsg(d.ok?(d.message||'OK'):errText(d),d.ok);
+  return knopfAktion(klickKnopf(), '', async () => {
+    _dcMsg('Teste…',true);
+    const d=await sendJSON('POST','/api/digicert/test');
+    _dcMsg(d.ok?(d.message||'OK'):errText(d),d.ok);
+  });
 }
 let _dcDomainId=null;
 // Domäne aus einem Eingabefeld: klein geschrieben, mit Punkt — sonst Meldung
@@ -378,27 +382,31 @@ function _domainAusFeld(id){
   return domain;
 }
 async function dcDomainSetup(){
-  const domain=_domainAusFeld('dc-domain-input'); if(!domain) return;
-  const d=await postJSON('/api/digicert/domain/setup',{domain});
-  if(!d.ok){ _dcMsg(errText(d),false); return; }
-  _dcDomainId=d.domain_id;
-  const rec=document.getElementById('dc-domain-record');
-  rec.style.display='block';
-  rec.innerHTML='DNS-TXT-Eintrag am <strong>Domain-Apex</strong> anlegen (Name leer bzw. @):<br><br>'
-    +'Name: <code>'+esc(domain)+'</code>'+copyBtnHtml(domain)+'<br>'
-    +'Typ: <code>TXT</code><br>'
-    +'Wert: <code>'+esc(d.token)+'</code>'+copyBtnHtml(d.token)
-    +'<div style="margin-top:10px"><button class="btn secondary" onclick="dcDomainCheck()">Jetzt prüfen</button></div>'
-    +'<p class="hint" style="margin:6px 0 0">Token 30 Tage gültig; erfolgreiche Validierung hält 398 Tage.</p>';
-  _dcMsg(d.message||'Token erzeugt.',true);
+  return knopfAktion(klickKnopf(), '', async () => {
+    const domain=_domainAusFeld('dc-domain-input'); if(!domain) return;
+    const d=await postJSON('/api/digicert/domain/setup',{domain});
+    if(!d.ok){ _dcMsg(errText(d),false); return; }
+    _dcDomainId=d.domain_id;
+    const rec=document.getElementById('dc-domain-record');
+    rec.style.display='block';
+    rec.innerHTML='DNS-TXT-Eintrag am <strong>Domain-Apex</strong> anlegen (Name leer bzw. @):<br><br>'
+      +'Name: <code>'+esc(domain)+'</code>'+copyBtnHtml(domain)+'<br>'
+      +'Typ: <code>TXT</code><br>'
+      +'Wert: <code>'+esc(d.token)+'</code>'+copyBtnHtml(d.token)
+      +'<div style="margin-top:10px"><button class="btn secondary" onclick="dcDomainCheck()">Jetzt prüfen</button></div>'
+      +'<p class="hint" style="margin:6px 0 0">Token 30 Tage gültig; erfolgreiche Validierung hält 398 Tage.</p>';
+    _dcMsg(d.message||'Token erzeugt.',true);
+  });
 }
 async function dcDomainCheck(){
-  if(!_dcDomainId) return;
-  const d=await postJSON('/api/digicert/domain/check',{domain_id:_dcDomainId});
-  if(d.ok){ _dcMsg('✓ '+(d.message||'Validiert.'),true);
-    const rec=document.getElementById('dc-domain-record'); if(rec) rec.style.display='none';
-    const inp=document.getElementById('dc-domain-input'); if(inp) inp.value=''; }
-  else _dcMsg(errText(d),false);
+  return knopfAktion(klickKnopf(), '', async () => {
+    if(!_dcDomainId) return;
+    const d=await postJSON('/api/digicert/domain/check',{domain_id:_dcDomainId});
+    if(d.ok){ _dcMsg('✓ '+(d.message||'Validiert.'),true);
+      const rec=document.getElementById('dc-domain-record'); if(rec) rec.style.display='none';
+      const inp=document.getElementById('dc-domain-input'); if(inp) inp.value=''; }
+    else _dcMsg(errText(d),false);
+  });
 }
 dcLoadConfig();
 _initAdv('digicert');
@@ -668,10 +676,13 @@ async function hubLoadConfig() { try { const d=await getJSON('/api/hub/config');
   const gw=document.getElementById('hub-gwid'); if(gw && d.gateway_id) gw.innerHTML='Diese Gateway-ID: <code>'+esc(d.gateway_id)+'</code>'+copyBtnHtml(d.gateway_id);
   if(d.claim_pending){ _startHubPoll(); }
   } catch(e){ ursache(e, 'settings_connect:485'); } }
-async function hubSaveConfig() { const body={base_url:feldWert('hub-base'),email:feldWert('hub-email'),company:feldWert('hub-company'),name:feldWert('hub-name')};
-  const d=await postJSON('/api/hub/config',body);
-  _hubMsg(d.ok?'Anbindung gespeichert.':('Fehler: '+esc(errText(d))), d.ok);
-  wacheFertig('hub-config-btn', !!d.ok); }
+async function hubSaveConfig() {
+  return knopfAktion(klickKnopf(), '', async () => { const body={base_url:feldWert('hub-base'),email:feldWert('hub-email'),company:feldWert('hub-company'),name:feldWert('hub-name')};
+    const d=await postJSON('/api/hub/config',body);
+    _hubMsg(d.ok?'Anbindung gespeichert.':('Fehler: '+esc(errText(d))), d.ok);
+    wacheFertig('hub-config-btn', !!d.ok);
+  });
+}
 let _hubTimer=null;
 const HUB_POLL_SECS=5;   // Auto-Prüfung alle 5s, solange die Seite offen ist
 function _hubWaitMsg(secs, sentTo){
@@ -709,27 +720,38 @@ function _startHubPoll(sentTo){
   },1000);
 }
 async function hubPollClaim(manual){
-  const st=await _hubClaimTick();
-  if(manual && st==='pending'){ _startHubPoll(); }   // wirklich noch offen → Countdown zeigen
+  return knopfAktion(klickKnopf(), '', async () => {
+    const st=await _hubClaimTick();
+    if(manual && st==='pending'){ _startHubPoll(); }   // wirklich noch offen → Countdown zeigen
+  });
 }
 async function hubDisconnect(){
-  if(!confirm('Anbindung an den Hub entfernen? Der lokale API-Key wird gelöscht.'))return;
-  const full=confirm('Zusätzlich das Konto bei EXO Signature HUB vollständig kündigen (deregistrieren)?\n\n'
-    +'Das kündigt auch den Zertifikatsbezug — verbleibendes Guthaben wird erstattet.\n\n'
-    +'OK = vollständig kündigen · Abbrechen = nur dieses Gateway trennen (Konto bleibt bestehen, später wieder verbindbar)');
-  const d=await postJSON('/api/hub/disconnect',{close_remote:full});
-  if(d.ok){ _hubMsg((full?'Anbindung entfernt und Konto bei EXO Signature HUB gekündigt.':'Anbindung entfernt.')+' Seite lädt neu…',true); setTimeout(()=>location.reload(),1200);} else _hubMsg('Fehler.',false); }
-async function hubSaveKey() { const key=document.getElementById('hub-key').value;
-  fieldClear('hub-key');
-  if(!key){fieldMsg('hub-key','Bitte API-Key eingeben.',false);return;}
-  const d=await postJSON('/api/hub/api-key',{api_key:key});
-  if(d.ok){document.getElementById('hub-key').value='';_hubMsg('API-Key gespeichert. Bitte Seite neu laden.',true);} else _hubMsg('Fehler beim Speichern.',false);
-  // Das Feld wird beim Erfolg geleert — das ist selbst eine Änderung. Deshalb
-  // den Ausgangsstand neu setzen statt nur „fertig" zu melden.
-  wacheFertig('hub-key-btn', !!d.ok);
-  if(d.ok) setTimeout(() => wacheNeuMessen('hub-key-btn'), 200); }
-async function hubStatus() { _hubMsg('Prüfe Status…',true); const d=await getJSON('/api/hub/status');
-  if(d.ok)_hubMsg('Freigegeben: Log-Upload <strong>'+(d.log_upload_enabled?'an':'aus')+'</strong>, Kontingent '+esc(d.quota_mb_per_day)+' MB/Tag (heute '+esc(d.used_today_mb)+' MB genutzt).',true); else _hubMsg('Status: '+esc(errText(d)),false); }
+  return knopfAktion(klickKnopf(), '', async () => {
+    if(!confirm('Anbindung an den Hub entfernen? Der lokale API-Key wird gelöscht.'))return;
+    const full=confirm('Zusätzlich das Konto bei EXO Signature HUB vollständig kündigen (deregistrieren)?\n\n'
+      +'Das kündigt auch den Zertifikatsbezug — verbleibendes Guthaben wird erstattet.\n\n'
+      +'OK = vollständig kündigen · Abbrechen = nur dieses Gateway trennen (Konto bleibt bestehen, später wieder verbindbar)');
+    const d=await postJSON('/api/hub/disconnect',{close_remote:full});
+    if(d.ok){ _hubMsg((full?'Anbindung entfernt und Konto bei EXO Signature HUB gekündigt.':'Anbindung entfernt.')+' Seite lädt neu…',true); setTimeout(()=>location.reload(),1200);} else _hubMsg('Fehler.',false);
+  });
+}
+async function hubSaveKey() {
+  return knopfAktion(klickKnopf(), '', async () => { const key=document.getElementById('hub-key').value;
+    fieldClear('hub-key');
+    if(!key){fieldMsg('hub-key','Bitte API-Key eingeben.',false);return;}
+    const d=await postJSON('/api/hub/api-key',{api_key:key});
+    if(d.ok){document.getElementById('hub-key').value='';_hubMsg('API-Key gespeichert. Bitte Seite neu laden.',true);} else _hubMsg('Fehler beim Speichern.',false);
+    // Das Feld wird beim Erfolg geleert — das ist selbst eine Änderung. Deshalb
+    // den Ausgangsstand neu setzen statt nur „fertig" zu melden.
+    wacheFertig('hub-key-btn', !!d.ok);
+    if(d.ok) setTimeout(() => wacheNeuMessen('hub-key-btn'), 200);
+  });
+}
+async function hubStatus() {
+  return knopfAktion(klickKnopf(), '', async () => { _hubMsg('Prüfe Status…',true); const d=await getJSON('/api/hub/status');
+    if(d.ok)_hubMsg('Freigegeben: Log-Upload <strong>'+(d.log_upload_enabled?'an':'aus')+'</strong>, Kontingent '+esc(d.quota_mb_per_day)+' MB/Tag (heute '+esc(d.used_today_mb)+' MB genutzt).',true); else _hubMsg('Status: '+esc(errText(d)),false);
+  });
+}
 // ── Kontoadresse wechseln ───────────────────────────────────────────────────
 // Zweistufig, und das ist der Punkt: Anfordern darf, wer hier Zugang hat —
 // vollziehen nur, wer das ZIELPOSTFACH liest. Sonst wäre der Zugang zu diesem
@@ -744,19 +766,21 @@ function kontoWechselSchliessen(){
   const m=document.getElementById('hub-konto-msg'); if(m) m.style.display='none';
 }
 async function kontoWechselAnfordern(){
-  const el=document.getElementById('hub-konto-neu');
-  const neu=(el.value||'').trim();
-  const msg=document.getElementById('hub-konto-msg');
-  if(!neu.includes('@')){ showMsg(msg,'Bitte eine gültige E-Mail-Adresse eingeben.',false); return; }
-  showMsg(msg,'Sende Bestätigungsmail…',true);
-  const d=await postJSON('/api/hub/account/email',{email:neu});
-  if(d.ok){
-    showMsg(msg,'Bestätigungsmail an '+neu+' gesendet. Der Wechsel erfolgt erst nach dem Klick darin.',true);
-    el.value='';
-    offeneAenderungAnzeigen({zweck:'kontowechsel', ziel:neu});
-  } else {
-    showMsg(msg,'Fehler: '+(d.error||d.detail||'unbekannt'),false);
-  }
+  return knopfAktion(klickKnopf(), '', async () => {
+    const el=document.getElementById('hub-konto-neu');
+    const neu=(el.value||'').trim();
+    const msg=document.getElementById('hub-konto-msg');
+    if(!neu.includes('@')){ showMsg(msg,'Bitte eine gültige E-Mail-Adresse eingeben.',false); return; }
+    showMsg(msg,'Sende Bestätigungsmail…',true);
+    const d=await postJSON('/api/hub/account/email',{email:neu});
+    if(d.ok){
+      showMsg(msg,'Bestätigungsmail an '+neu+' gesendet. Der Wechsel erfolgt erst nach dem Klick darin.',true);
+      el.value='';
+      offeneAenderungAnzeigen({zweck:'kontowechsel', ziel:neu});
+    } else {
+      showMsg(msg,'Fehler: '+(d.error||d.detail||'unbekannt'),false);
+    }
+  });
 }
 // EINE offene Vormerkung je Konto — der Hub laesst nur eine zu, deshalb hier
 // auch nur ein Kasten. Der Zweck entscheidet ueber den Text.
@@ -825,29 +849,33 @@ function rechAdresseSchliessen(){
   const m=document.getElementById('hub-rech-msg'); if(m) m.style.display='none';
 }
 async function rechAdresseSpeichern(){
-  const el=document.getElementById('hub-rech-neu');
-  const wert=(el.value||'').trim();
-  const msg=document.getElementById('hub-rech-msg');
-  if(wert && !wert.includes('@')){ showMsg(msg,'Bitte eine gültige E-Mail-Adresse eingeben.',false); return; }
-  showMsg(msg, wert?'Sende Bestätigungsmail…':'Setze zurück…', true);
-  const d=await postJSON('/api/hub/account/billing-email',{email:wert});
-  if(!d.ok){ showMsg(msg,'Fehler: '+(d.error||d.detail||'unbekannt'),false);
-             wacheFertig('rech-btn', false, ''); return; }
-  if(wert){
-    showMsg(msg,'Bestätigungsmail an '+wert+' gesendet. Bis zum Klick darin gehen Rechnungen weiter an die Kontoadresse.',true);
-    offeneAenderungAnzeigen({zweck:'rechnungsadresse', ziel:wert});
-  } else {
-    showMsg(msg,'Rechnungen gehen wieder an die Kontoadresse.',true);
-    kontoAdresseLaden();
-  }
-  // Das Feld wird geleert — der Ausgangsstand ist danach ein anderer.
-  el.value='';
-  wacheNeuMessen('rech-btn');
+  return knopfAktion(klickKnopf(), '', async () => {
+    const el=document.getElementById('hub-rech-neu');
+    const wert=(el.value||'').trim();
+    const msg=document.getElementById('hub-rech-msg');
+    if(wert && !wert.includes('@')){ showMsg(msg,'Bitte eine gültige E-Mail-Adresse eingeben.',false); return; }
+    showMsg(msg, wert?'Sende Bestätigungsmail…':'Setze zurück…', true);
+    const d=await postJSON('/api/hub/account/billing-email',{email:wert});
+    if(!d.ok){ showMsg(msg,'Fehler: '+(d.error||d.detail||'unbekannt'),false);
+               wacheFertig('rech-btn', false, ''); return; }
+    if(wert){
+      showMsg(msg,'Bestätigungsmail an '+wert+' gesendet. Bis zum Klick darin gehen Rechnungen weiter an die Kontoadresse.',true);
+      offeneAenderungAnzeigen({zweck:'rechnungsadresse', ziel:wert});
+    } else {
+      showMsg(msg,'Rechnungen gehen wieder an die Kontoadresse.',true);
+      kontoAdresseLaden();
+    }
+    // Das Feld wird geleert — der Ausgangsstand ist danach ein anderer.
+    el.value='';
+    wacheNeuMessen('rech-btn');
+  });
 }
 async function kontoWechselAbbrechen(){
-  const d=await postJSON('/api/hub/account/email/cancel',{});
-  offeneAenderungAnzeigen(null);
-  _hubMsg(d.ok?'Die angeforderte Änderung wurde zurückgenommen.':'Konnte nicht zurückgenommen werden.',!!d.ok);
+  return knopfAktion(klickKnopf(), '', async () => {
+    const d=await postJSON('/api/hub/account/email/cancel',{});
+    offeneAenderungAnzeigen(null);
+    _hubMsg(d.ok?'Die angeforderte Änderung wurde zurückgenommen.':'Konnte nicht zurückgenommen werden.',!!d.ok);
+  });
 }
 // Adresse und offene Anforderung kommen vom Hub, nicht aus der lokalen Kopie:
 // nach einem vollzogenen Wechsel wäre die lokale veraltet.
@@ -881,9 +909,12 @@ document.addEventListener('DOMContentLoaded', kontoAdresseLaden);
 // damit frei. Guthaben prüft erst die einzelne kostenpflichtige Bestellung
 // (seit Hub 0.24.151; vorher war es Voraussetzung der Freischaltung).
 function _certMsg(html, ok) { const el=document.getElementById('cert-msg'); el.className='alert '+(ok?'success':'error'); el.innerHTML=html; el.style.display='block'; }
-async function certOptOut() { if(!confirm('Zertifikatsbezug für dieses Konto abbestellen? Verbleibendes Guthaben wird erstattet.'))return;
-  const d=await sendJSON('POST','/api/hub/cert/opt-out');
-  if(d.ok){_certMsg('Zertifikatsbezug abbestellt. Verbleibendes Guthaben wird erstattet.',true); certLoadEligibility();} else _certMsg('Fehler: '+esc(errText(d)),false); }
+async function certOptOut() {
+  return knopfAktion(klickKnopf(), '', async () => { if(!confirm('Zertifikatsbezug für dieses Konto abbestellen? Verbleibendes Guthaben wird erstattet.'))return;
+    const d=await sendJSON('POST','/api/hub/cert/opt-out');
+    if(d.ok){_certMsg('Zertifikatsbezug abbestellt. Verbleibendes Guthaben wird erstattet.',true); certLoadEligibility();} else _certMsg('Fehler: '+esc(errText(d)),false);
+  });
+}
 let _termsVersion='1';
 let _termsViewOnly=false;
 async function _openTermsModal(viewOnly) {
@@ -902,13 +933,22 @@ async function _openTermsModal(viewOnly) {
     else { txt.textContent='Nutzungsbedingungen konnten nicht geladen werden: '+errText(d); }
   } catch(e){ txt.textContent='Nutzungsbedingungen konnten nicht geladen werden.' + ursache(e, 'settings_connect:572'); }
 }
-async function certAcceptTerms() { await _openTermsModal(false); }
-async function certViewTerms() { await _openTermsModal(true); }
+async function certAcceptTerms() {
+  return knopfAktion(klickKnopf(), '', async () => { await _openTermsModal(false);
+  });
+}
+async function certViewTerms() {
+  return knopfAktion(klickKnopf(), '', async () => { await _openTermsModal(true);
+  });
+}
 function _termsClose(){ document.getElementById('terms-modal').style.display='none'; }
 async function _termsConfirm() {
-  _termsClose();
-  const d=await postJSON('/api/hub/cert/accept-terms',{version:_termsVersion});
-  if(d.ok){_certMsg('Nutzungsbedingungen akzeptiert — Antrag gestellt.',true); certLoadEligibility();} else _certMsg('Fehler: '+esc(errText(d)),false); }
+  return knopfAktion(klickKnopf(), '', async () => {
+    _termsClose();
+    const d=await postJSON('/api/hub/cert/accept-terms',{version:_termsVersion});
+    if(d.ok){_certMsg('Nutzungsbedingungen akzeptiert — Antrag gestellt.',true); certLoadEligibility();} else _certMsg('Fehler: '+esc(errText(d)),false);
+  });
+}
 // ── Konto & Guthaben ────────────────────────────────────────────────────────
 // Eigener Abruf über /api/hub/billing/me statt über die Zertifikatsberechtigung:
 // wer nie ein Zertifikat bezieht, soll seinen Kontostand trotzdem sehen und
@@ -1088,25 +1128,27 @@ function _bezahlseiteZeigen(fenster, url, msgEl) {
 }
 
 async function acctTopup() {
-  const feld = document.getElementById('acct-topup-amount');
-  const betrag = parseFloat(feld && feld.value);
-  const min = Math.round(_acctMin / 100), max = Math.round(_acctMax / 100);
-  // Eingabefehler gehören ANS FELD, nicht in die Sammelmeldung am Abschnittsende:
-  // dort steht die Rüge weit weg von der Eingabe, auf die sie sich bezieht.
-  fieldClear(feld);
-  if (!betrag || betrag < min) { fieldMsg(feld, 'Mindestbetrag ' + min + ' €.', false); return; }
-  if (betrag > max) { fieldMsg(feld, 'Höchstbetrag ' + max + ' €.', false); return; }
-  const fenster = _bezahlfenster();          // vor dem await, siehe oben
-  const vorher = await _standGuthaben();
-  const r = await postJSON('/api/hub/billing/topup', {amount_eur: betrag});
-  if (r.ok && r.checkout_url) {
-    _acctMsg('Bezahlseite geöffnet. Die Seite wird nach Zahlungseingang automatisch aktualisiert.', true);
-    _bezahlseiteZeigen(fenster, r.checkout_url, document.getElementById('acct-msg'));
-    _zahlungAbwarten(vorher, _standGuthaben, acctLoad, _acctMsg);
-  } else {
-    if (fenster && !fenster.closed) fenster.close();
-    _acctMsg('Aufladen fehlgeschlagen: ' + errText(r), false);
-  }
+  return knopfAktion(klickKnopf(), '', async () => {
+    const feld = document.getElementById('acct-topup-amount');
+    const betrag = parseFloat(feld && feld.value);
+    const min = Math.round(_acctMin / 100), max = Math.round(_acctMax / 100);
+    // Eingabefehler gehören ANS FELD, nicht in die Sammelmeldung am Abschnittsende:
+    // dort steht die Rüge weit weg von der Eingabe, auf die sie sich bezieht.
+    fieldClear(feld);
+    if (!betrag || betrag < min) { fieldMsg(feld, 'Mindestbetrag ' + min + ' €.', false); return; }
+    if (betrag > max) { fieldMsg(feld, 'Höchstbetrag ' + max + ' €.', false); return; }
+    const fenster = _bezahlfenster();          // vor dem await, siehe oben
+    const vorher = await _standGuthaben();
+    const r = await postJSON('/api/hub/billing/topup', {amount_eur: betrag});
+    if (r.ok && r.checkout_url) {
+      _acctMsg('Bezahlseite geöffnet. Die Seite wird nach Zahlungseingang automatisch aktualisiert.', true);
+      _bezahlseiteZeigen(fenster, r.checkout_url, document.getElementById('acct-msg'));
+      _zahlungAbwarten(vorher, _standGuthaben, acctLoad, _acctMsg);
+    } else {
+      if (fenster && !fenster.closed) fenster.close();
+      _acctMsg('Aufladen fehlgeschlagen: ' + errText(r), false);
+    }
+  });
 }
 
 // Auszahlung des nicht verbrauchten Guthabens — ohne Kündigung, ohne
@@ -1114,85 +1156,89 @@ async function acctTopup() {
 // wurde; ein Rest, der sich keiner Zahlung zuordnen lässt (etwa eine Gutschrift
 // des Anbieters), wird überwiesen — dafür braucht es eine Bankverbindung.
 async function acctRefund() {
-  // Zuerst die Vorschau, dann erst fragen: nach der Bankverbindung wird nur
-  // gefragt, wenn wirklich ein nicht zuordenbarer Anteil bleibt. Sie immer zu
-  // erheben wäre unnötig (Art. 5 Abs. 1 lit. c DSGVO) und eine zusätzliche
-  // Hürde vor der eigenen Auszahlung.
-  let v;
-  try { v = await getJSON('/api/hub/billing/refund/preview'); }
-  catch (e) {
-    _acctMsg('Auszahlung nicht vorbereitbar.' + ursache(e, 'settings_connect:acctRefund'), false);
-    return;
-  }
-  if (!v || !v.ok) { _acctMsg('Auszahlung nicht vorbereitbar: ' + errText(v), false); return; }
-  if (!v.total_cents) { _acctMsg('Kein Guthaben vorhanden — nichts auszuzahlen.', true); return; }
-
-  let text = 'Nicht verbrauchtes Guthaben auszahlen?\n\n'
-           + eur(v.total_cents) + ' insgesamt.\n';
-  if (v.attributable_cents > 0) {
-    text += '• ' + eur(v.attributable_cents)
-          + ' zurück auf das Zahlungsmittel, mit dem aufgeladen wurde\n';
-  }
-  if (v.manual_cents > 0) {
-    text += '• ' + eur(v.manual_cents)
-          + ' per Überweisung — dafür wird gleich eine Bankverbindung abgefragt\n';
-  }
-  text += '\nDer Zertifikatsbezug bleibt aktiv. Für weitere Bestellungen muss '
-        + 'danach neu aufgeladen werden.';
-  if (!confirm(text)) return;
-
-  let konto = null;
-  if (v.manual_cents > 0) {
-    const iban = prompt('IBAN für die Überweisung von ' + eur(v.manual_cents) + ':', '');
-    if (iban === null) return;                       // abgebrochen
-    const inhaber = prompt('Kontoinhaber (wie bei der Bank hinterlegt):', '');
-    if (inhaber === null) return;
-    konto = {iban: iban, holder: inhaber};
-  }
-
-  _acctMsg('Auszahlung wird veranlasst…', true);
-  const r = await postJSON('/api/hub/billing/refund', {bank_account: konto});
-  if (!r.ok) { _acctMsg('Auszahlung fehlgeschlagen: ' + errText(r), false); return; }
-  const e = r.refund || {};
-  if (!e.total_cents) { _acctMsg('Kein Guthaben vorhanden — nichts auszuzahlen.', true); }
-  else {
-    // Beide Teilbeträge nennen: „erstattet" allein wäre falsch, wenn ein Teil
-    // erst per Überweisung kommt.
-    let m = eur(e.total_cents) + ' werden ausgezahlt.';
-    if (e.manual_cents > 0) {
-      m += ' Davon ' + eur(e.stripe_refunded_cents || 0) + ' auf das Zahlungsmittel, '
-         + eur(e.manual_cents) + ' per Überweisung auf das angegebene Konto.';
+  return knopfAktion(klickKnopf(), '', async () => {
+    // Zuerst die Vorschau, dann erst fragen: nach der Bankverbindung wird nur
+    // gefragt, wenn wirklich ein nicht zuordenbarer Anteil bleibt. Sie immer zu
+    // erheben wäre unnötig (Art. 5 Abs. 1 lit. c DSGVO) und eine zusätzliche
+    // Hürde vor der eigenen Auszahlung.
+    let v;
+    try { v = await getJSON('/api/hub/billing/refund/preview'); }
+    catch (e) {
+      _acctMsg('Auszahlung nicht vorbereitbar.' + ursache(e, 'settings_connect:acctRefund'), false);
+      return;
     }
-    _acctMsg(m, true);
-  }
-  acctLoad();
+    if (!v || !v.ok) { _acctMsg('Auszahlung nicht vorbereitbar: ' + errText(v), false); return; }
+    if (!v.total_cents) { _acctMsg('Kein Guthaben vorhanden — nichts auszuzahlen.', true); return; }
+
+    let text = 'Nicht verbrauchtes Guthaben auszahlen?\n\n'
+             + eur(v.total_cents) + ' insgesamt.\n';
+    if (v.attributable_cents > 0) {
+      text += '• ' + eur(v.attributable_cents)
+            + ' zurück auf das Zahlungsmittel, mit dem aufgeladen wurde\n';
+    }
+    if (v.manual_cents > 0) {
+      text += '• ' + eur(v.manual_cents)
+            + ' per Überweisung — dafür wird gleich eine Bankverbindung abgefragt\n';
+    }
+    text += '\nDer Zertifikatsbezug bleibt aktiv. Für weitere Bestellungen muss '
+          + 'danach neu aufgeladen werden.';
+    if (!confirm(text)) return;
+
+    let konto = null;
+    if (v.manual_cents > 0) {
+      const iban = prompt('IBAN für die Überweisung von ' + eur(v.manual_cents) + ':', '');
+      if (iban === null) return;                       // abgebrochen
+      const inhaber = prompt('Kontoinhaber (wie bei der Bank hinterlegt):', '');
+      if (inhaber === null) return;
+      konto = {iban: iban, holder: inhaber};
+    }
+
+    _acctMsg('Auszahlung wird veranlasst…', true);
+    const r = await postJSON('/api/hub/billing/refund', {bank_account: konto});
+    if (!r.ok) { _acctMsg('Auszahlung fehlgeschlagen: ' + errText(r), false); return; }
+    const e = r.refund || {};
+    if (!e.total_cents) { _acctMsg('Kein Guthaben vorhanden — nichts auszuzahlen.', true); }
+    else {
+      // Beide Teilbeträge nennen: „erstattet" allein wäre falsch, wenn ein Teil
+      // erst per Überweisung kommt.
+      let m = eur(e.total_cents) + ' werden ausgezahlt.';
+      if (e.manual_cents > 0) {
+        m += ' Davon ' + eur(e.stripe_refunded_cents || 0) + ' auf das Zahlungsmittel, '
+           + eur(e.manual_cents) + ' per Überweisung auf das angegebene Konto.';
+      }
+      _acctMsg(m, true);
+    }
+    acctLoad();
+  });
 }
 
 async function certLoadEligibility(manual) {
-  const el=document.getElementById('cert-eligibility');
-  let d;
-  d = await getJSON('/api/hub/cert/eligibility');
-  if(d.abrufFehler){ el.textContent='Berechtigung konnte nicht geprüft werden ('+errText(d)+')'; return; }
-  _renderCertSteps(d);
-  _renderCertDomains(d);
-  if(d.ok){ el.innerHTML='<strong style="color:#166534">✓ Zertifikatsbezug aktiviert.</strong> '
-    +'Kontingent '+esc(d.used_this_month||0)+'/'+esc((d.monthly_limit>0)?d.monthly_limit:'∞')+' diesen Monat · Domains: '+esc((d.verified_domains||[]).join(', ')||'–'); }
-  else if(d.cert_issuing_enabled){ el.innerHTML='<strong style="color:#92400e">⚠ Freigeschaltet, aber noch nicht bezugsbereit:</strong> '+esc(d.reason||d.error||'unbekannt'); }
-  // Nicht freigeschaltet: Der Hub nennt den Weg (Zustimmung, Guthaben …). Das
-  // Kopfzeichen allein sagt nur „noch nicht aktiv“ — wer bestellen will, soll
-  // sehen, was fehlt.
-  else if(d.reason && !d.cert_issuing_enabled){ el.innerHTML='<strong style="color:#92400e">⚠ Noch nicht freigeschaltet:</strong> '+esc(d.reason); }
-  else { el.innerHTML=''; }
-  const optBtn=document.getElementById('cert-optout-btn'), optHint=document.getElementById('cert-optout-hint');
-  optBtn.style.display = d.cert_issuing_enabled ? 'inline-block' : 'none';
-  optHint.style.display = d.cert_issuing_enabled ? 'block' : 'none';
-  const badge=document.getElementById('cert-header-badge');
-  if(badge){
-    if(d.ok){ badge.className='conn-badge conn-ok'; badge.textContent='✓ Zertifikatsbezug aktiviert'; }
-    else if(d.cert_issuing_enabled){ badge.className='conn-badge conn-wait'; badge.textContent='⚠ freigeschaltet, Voraussetzung fehlt: '+(d.reason||'unbekannt'); }
-    else { badge.className='conn-badge conn-wait'; badge.textContent='⚠ noch nicht aktiv'+(d.reason?' — Voraussetzung unten':''); }
-  }
-  if(manual){ _certMsg('✓ Aktualisiert ('+new Date().toLocaleTimeString('de-DE')+')', true); }
+  return knopfAktion(klickKnopf(), '', async () => {
+    const el=document.getElementById('cert-eligibility');
+    let d;
+    d = await getJSON('/api/hub/cert/eligibility');
+    if(d.abrufFehler){ el.textContent='Berechtigung konnte nicht geprüft werden ('+errText(d)+')'; return; }
+    _renderCertSteps(d);
+    _renderCertDomains(d);
+    if(d.ok){ el.innerHTML='<strong style="color:#166534">✓ Zertifikatsbezug aktiviert.</strong> '
+      +'Kontingent '+esc(d.used_this_month||0)+'/'+esc((d.monthly_limit>0)?d.monthly_limit:'∞')+' diesen Monat · Domains: '+esc((d.verified_domains||[]).join(', ')||'–'); }
+    else if(d.cert_issuing_enabled){ el.innerHTML='<strong style="color:#92400e">⚠ Freigeschaltet, aber noch nicht bezugsbereit:</strong> '+esc(d.reason||d.error||'unbekannt'); }
+    // Nicht freigeschaltet: Der Hub nennt den Weg (Zustimmung, Guthaben …). Das
+    // Kopfzeichen allein sagt nur „noch nicht aktiv“ — wer bestellen will, soll
+    // sehen, was fehlt.
+    else if(d.reason && !d.cert_issuing_enabled){ el.innerHTML='<strong style="color:#92400e">⚠ Noch nicht freigeschaltet:</strong> '+esc(d.reason); }
+    else { el.innerHTML=''; }
+    const optBtn=document.getElementById('cert-optout-btn'), optHint=document.getElementById('cert-optout-hint');
+    optBtn.style.display = d.cert_issuing_enabled ? 'inline-block' : 'none';
+    optHint.style.display = d.cert_issuing_enabled ? 'block' : 'none';
+    const badge=document.getElementById('cert-header-badge');
+    if(badge){
+      if(d.ok){ badge.className='conn-badge conn-ok'; badge.textContent='✓ Zertifikatsbezug aktiviert'; }
+      else if(d.cert_issuing_enabled){ badge.className='conn-badge conn-wait'; badge.textContent='⚠ freigeschaltet, Voraussetzung fehlt: '+(d.reason||'unbekannt'); }
+      else { badge.className='conn-badge conn-wait'; badge.textContent='⚠ noch nicht aktiv'+(d.reason?' — Voraussetzung unten':''); }
+    }
+    if(manual){ _certMsg('✓ Aktualisiert ('+new Date().toLocaleTimeString('de-DE')+')', true); }
+  });
 }
 
 // ── Automatische Guthabenaufladung ──────────────────────────────────────────
@@ -1267,38 +1313,44 @@ function _autoMsg(t, ok){
 }
 
 async function autoTopupSetup(){
-  const el = document.getElementById('auto-topup-amount');
-  const v = el ? parseInt(el.value, 10) : 0;
-  fieldClear(el);
-  if(!v){ fieldMsg(el, 'Bitte einen Betrag angeben.', false); return; }
-  // Einrichtung lädt sofort auf — das gehört vorher gesagt, nicht erst bei Stripe.
-  if(!confirm('Jetzt ' + v + ' € aufladen und die Karte für spätere automatische '
-            + 'Nachladungen hinterlegen?\n\nNicht verbrauchtes Guthaben erstatten '
-            + 'wir dir jederzeit auf Verlangen.')) return;
-  const fenster = _bezahlfenster();          // vor dem await, siehe _bezahlfenster()
-  _autoMsg('Bezahlseite wird geöffnet…', true);
-  const d = await postJSON('/api/hub/billing/auto/setup', {amount_cents: v*100});
-  if(d.ok && d.checkout_url){
-    _bezahlseiteZeigen(fenster, d.checkout_url, document.getElementById('auto-topup-msg'));
-  } else {
-    if (fenster && !fenster.closed) fenster.close();
-    _autoMsg('Fehler: '+errText(d), false);
-  }
+  return knopfAktion(klickKnopf(), '', async () => {
+    const el = document.getElementById('auto-topup-amount');
+    const v = el ? parseInt(el.value, 10) : 0;
+    fieldClear(el);
+    if(!v){ fieldMsg(el, 'Bitte einen Betrag angeben.', false); return; }
+    // Einrichtung lädt sofort auf — das gehört vorher gesagt, nicht erst bei Stripe.
+    if(!confirm('Jetzt ' + v + ' € aufladen und die Karte für spätere automatische '
+              + 'Nachladungen hinterlegen?\n\nNicht verbrauchtes Guthaben erstatten '
+              + 'wir dir jederzeit auf Verlangen.')) return;
+    const fenster = _bezahlfenster();          // vor dem await, siehe _bezahlfenster()
+    _autoMsg('Bezahlseite wird geöffnet…', true);
+    const d = await postJSON('/api/hub/billing/auto/setup', {amount_cents: v*100});
+    if(d.ok && d.checkout_url){
+      _bezahlseiteZeigen(fenster, d.checkout_url, document.getElementById('auto-topup-msg'));
+    } else {
+      if (fenster && !fenster.closed) fenster.close();
+      _autoMsg('Fehler: '+errText(d), false);
+    }
+  });
 }
 
 async function autoTopupSaveAmount(){
-  const v = parseInt(document.getElementById('auto-topup-amount').value, 10);
-  fieldClear('auto-topup-amount');
-  if(!v){ fieldMsg('auto-topup-amount', 'Bitte einen Betrag angeben.', false); return; }
-  const d = await postJSON('/api/hub/billing/auto/amount', {amount_cents: v*100});
-  if(d.ok){ _autoMsg('Betrag gespeichert: '+_eur(v*100), true); }
-  else _autoMsg('Fehler: '+errText(d), false);
+  return knopfAktion(klickKnopf(), '', async () => {
+    const v = parseInt(document.getElementById('auto-topup-amount').value, 10);
+    fieldClear('auto-topup-amount');
+    if(!v){ fieldMsg('auto-topup-amount', 'Bitte einen Betrag angeben.', false); return; }
+    const d = await postJSON('/api/hub/billing/auto/amount', {amount_cents: v*100});
+    if(d.ok){ _autoMsg('Betrag gespeichert: '+_eur(v*100), true); }
+    else _autoMsg('Fehler: '+errText(d), false);
+  });
 }
 
 async function autoTopupDisable(){
-  if(!confirm('Automatische Aufladung beenden und das hinterlegte Zahlungsmittel löschen?')) return;
-  const d = await sendJSON('POST', '/api/hub/billing/auto/disable');
-  if(d.ok){ autoTopupLoad(); } else _autoMsg('Fehler: '+errText(d), false);
+  return knopfAktion(klickKnopf(), '', async () => {
+    if(!confirm('Automatische Aufladung beenden und das hinterlegte Zahlungsmittel löschen?')) return;
+    const d = await sendJSON('POST', '/api/hub/billing/auto/disable');
+    if(d.ok){ autoTopupLoad(); } else _autoMsg('Fehler: '+errText(d), false);
+  });
 }
 
 function _renderCertDomains(d) {
@@ -1388,59 +1440,66 @@ function _pflichtfelder(paare) {
 }
 
 async function certSaveBilling() {
-  const body={
-    billing_company:feldWert('cert-bill-company'),
-    billing_address:feldWert('cert-bill-address'),
-    billing_vat:feldWert('cert-bill-vat'),
-    billing_contact:feldWert('cert-bill-contact'),
-    billing_website:feldWert('cert-bill-website'),
-  };
-  if(!_pflichtfelder([['cert-bill-company', body.billing_company],
-                     ['cert-bill-address', body.billing_address]])) return;
-  const d=await postJSON('/api/hub/cert/billing',body);
-  if(d.ok){ _billingFilled=true; _acctMsg('Abrechnungsdaten gespeichert.',true); acctLoad(); } else _acctMsg('Fehler: '+errText(d),false);
-  wacheFertig('cert-billing-btn', !!d.ok);
-  // `acctLoad()` schreibt die Felder neu — danach den Ausgangsstand setzen.
-  if(d.ok) setTimeout(() => wacheNeuMessen('cert-billing-btn'), 400); }
-async function certDomainRequest() {
-  const domain=_domainAusFeld('cert-domain-input'); if(!domain) return;
-  const d=await postJSON('/api/hub/cert/domain/request',{domain});
-  if(!d.ok){ _certMsg('Fehler: '+esc(errText(d)),false); return; }
-  _pendingDomain=domain;
-  const rec=document.getElementById('cert-domain-record');
-  rec.style.display='block';
-  const extra=(d.additional_records||[]);
-  let html='Bitte folgende'+(extra.length?'n':'n')+' DNS-TXT-Eintr'+(extra.length?'äge':'ag')+' bei deinem Domain-Provider anlegen:<br><br>'
-    +'<strong>1. Hub-Verifikation</strong><br>'
-    +'Name: <code>'+esc(d.record_name)+'</code>'+copyBtnHtml(d.record_name)+'<br>'
-    +'Typ: <code>TXT</code><br>'
-    +'Wert: <code>'+esc(d.record_value)+'</code>'+copyBtnHtml(d.record_value);
-  extra.forEach((r,i)=>{
-    html+='<br><br><strong>'+(i+2)+'. CA-Prevalidierung'+(r.purpose?(' ('+esc(r.purpose)+')'):'')+'</strong><br>'
-      +'Name: <code>'+esc(r.record_name)+'</code>'+copyBtnHtml(r.record_name)+'<br>'
-      +'Typ: <code>'+esc(r.record_type||'TXT')+'</code><br>'
-      +'Wert: <code>'+esc(r.record_value)+'</code>'+copyBtnHtml(r.record_value)
-      +(r.hint?('<br><span class="hint">'+esc(r.hint)+'</span>'):'');
+  return knopfAktion(klickKnopf(), '', async () => {
+    const body={
+      billing_company:feldWert('cert-bill-company'),
+      billing_address:feldWert('cert-bill-address'),
+      billing_vat:feldWert('cert-bill-vat'),
+      billing_contact:feldWert('cert-bill-contact'),
+      billing_website:feldWert('cert-bill-website'),
+    };
+    if(!_pflichtfelder([['cert-bill-company', body.billing_company],
+                       ['cert-bill-address', body.billing_address]])) return;
+    const d=await postJSON('/api/hub/cert/billing',body);
+    if(d.ok){ _billingFilled=true; _acctMsg('Abrechnungsdaten gespeichert.',true); acctLoad(); } else _acctMsg('Fehler: '+errText(d),false);
+    wacheFertig('cert-billing-btn', !!d.ok);
+    // `acctLoad()` schreibt die Felder neu — danach den Ausgangsstand setzen.
+    if(d.ok) setTimeout(() => wacheNeuMessen('cert-billing-btn'), 400);
   });
-  html+='<div style="margin-top:10px"><button class="btn secondary" onclick="certDomainVerify()">Jetzt prüfen</button></div>'
-    +'<p class="hint" style="margin:6px 0 0">DNS-Propagation kann einige Minuten dauern.'
-    +(extra.length?' Beide Einträge können in derselben DNS-Sitzung gesetzt werden.':'')+'</p>';
-  rec.innerHTML=html;
+}
+async function certDomainRequest() {
+  return knopfAktion(klickKnopf(), '', async () => {
+    const domain=_domainAusFeld('cert-domain-input'); if(!domain) return;
+    const d=await postJSON('/api/hub/cert/domain/request',{domain});
+    if(!d.ok){ _certMsg('Fehler: '+esc(errText(d)),false); return; }
+    _pendingDomain=domain;
+    const rec=document.getElementById('cert-domain-record');
+    rec.style.display='block';
+    const extra=(d.additional_records||[]);
+    let html='Bitte folgende'+(extra.length?'n':'n')+' DNS-TXT-Eintr'+(extra.length?'äge':'ag')+' bei deinem Domain-Provider anlegen:<br><br>'
+      +'<strong>1. Hub-Verifikation</strong><br>'
+      +'Name: <code>'+esc(d.record_name)+'</code>'+copyBtnHtml(d.record_name)+'<br>'
+      +'Typ: <code>TXT</code><br>'
+      +'Wert: <code>'+esc(d.record_value)+'</code>'+copyBtnHtml(d.record_value);
+    extra.forEach((r,i)=>{
+      html+='<br><br><strong>'+(i+2)+'. CA-Prevalidierung'+(r.purpose?(' ('+esc(r.purpose)+')'):'')+'</strong><br>'
+        +'Name: <code>'+esc(r.record_name)+'</code>'+copyBtnHtml(r.record_name)+'<br>'
+        +'Typ: <code>'+esc(r.record_type||'TXT')+'</code><br>'
+        +'Wert: <code>'+esc(r.record_value)+'</code>'+copyBtnHtml(r.record_value)
+        +(r.hint?('<br><span class="hint">'+esc(r.hint)+'</span>'):'');
+    });
+    html+='<div style="margin-top:10px"><button class="btn secondary" onclick="certDomainVerify()">Jetzt prüfen</button></div>'
+      +'<p class="hint" style="margin:6px 0 0">DNS-Propagation kann einige Minuten dauern.'
+      +(extra.length?' Beide Einträge können in derselben DNS-Sitzung gesetzt werden.':'')+'</p>';
+    rec.innerHTML=html;
+  });
 }
 let _pendingDomain=null;
 async function certDomainVerify(domainArg) {
-  const domain = domainArg || _pendingDomain;
-  if(!domain) return;
-  const d=await postJSON('/api/hub/cert/domain/verify',{domain});
-  if(d.ok){
-    let m='✓ Domain '+esc(domain)+' verifiziert.';
-    if(d.digicert==='validated') m+=' CA-Prevalidierung ebenfalls bestätigt.';
-    else if(d.digicert) m+=' CA-Prevalidierung: '+esc(d.digicert);
-    _certMsg(m,true);
-    const rec=document.getElementById('cert-domain-record'); if(rec) rec.style.display='none';
-    const inp=document.getElementById('cert-domain-input'); if(inp) inp.value='';
-    certLoadEligibility(); }
-  else { _certMsg('Noch nicht verifiziert ('+esc(domain)+'): '+esc(errText(d)),false); }
+  return knopfAktion(klickKnopf(), '', async () => {
+    const domain = domainArg || _pendingDomain;
+    if(!domain) return;
+    const d=await postJSON('/api/hub/cert/domain/verify',{domain});
+    if(d.ok){
+      let m='✓ Domain '+esc(domain)+' verifiziert.';
+      if(d.digicert==='validated') m+=' CA-Prevalidierung ebenfalls bestätigt.';
+      else if(d.digicert) m+=' CA-Prevalidierung: '+esc(d.digicert);
+      _certMsg(m,true);
+      const rec=document.getElementById('cert-domain-record'); if(rec) rec.style.display='none';
+      const inp=document.getElementById('cert-domain-input'); if(inp) inp.value='';
+      certLoadEligibility(); }
+    else { _certMsg('Noch nicht verifiziert ('+esc(domain)+'): '+esc(errText(d)),false); }
+  });
 }
 function _renderCertSteps(d) {
   // Nur die Zustimmung zu den ZERTIFIKATSbedingungen. Guthaben, Automatik
@@ -1791,93 +1850,109 @@ async function _licAboPost(aktion, body, laufText) {
 }
 
 async function licAboKaufen() {
-  const n = parseInt(document.getElementById('lic-buy-mailboxes').value || '0', 10);
-  const zw = document.getElementById('lic-buy-interval').value;
-  // Fenster SYNCHRON öffnen, vor dem await: nach einem await wertet der Browser
-  // den Klick nicht mehr als Nutzergeste und blockiert das Fenster als Popup.
-  const fenster = _bezahlfenster();
-  const vorher = await _standAbo();     // nach dem Fenster, sonst ist die Geste verbraucht
-  const r = await _licAboPost('checkout', {mailboxes: _gesamt(n), zahlungsweise: zw},
-                              'Bezahlseite wird vorbereitet…');
-  if (!r) { if (fenster) fenster.close(); return; }
-  _bezahlseiteZeigen(fenster, r.url);
-  _licAboMsg('Bezahlseite geöffnet. Die Seite wird nach Zahlungseingang automatisch aktualisiert.', true);
-  _zahlungAbwarten(vorher, _standAbo,
-                   async () => { await licAboLaden(); await licLoad(); },
-                   _licAboMsg);
+  return knopfAktion(klickKnopf(), '', async () => {
+    const n = parseInt(document.getElementById('lic-buy-mailboxes').value || '0', 10);
+    const zw = document.getElementById('lic-buy-interval').value;
+    // Fenster SYNCHRON öffnen, vor dem await: nach einem await wertet der Browser
+    // den Klick nicht mehr als Nutzergeste und blockiert das Fenster als Popup.
+    const fenster = _bezahlfenster();
+    const vorher = await _standAbo();     // nach dem Fenster, sonst ist die Geste verbraucht
+    const r = await _licAboPost('checkout', {mailboxes: _gesamt(n), zahlungsweise: zw},
+                                'Bezahlseite wird vorbereitet…');
+    if (!r) { if (fenster) fenster.close(); return; }
+    _bezahlseiteZeigen(fenster, r.url);
+    _licAboMsg('Bezahlseite geöffnet. Die Seite wird nach Zahlungseingang automatisch aktualisiert.', true);
+    _zahlungAbwarten(vorher, _standAbo,
+                     async () => { await licAboLaden(); await licLoad(); },
+                     _licAboMsg);
+  });
 }
 
 async function licAboMenge() {
-  const feld = document.getElementById('lic-menge');
-  const n = parseInt(feld.value || '0', 10);
-  const ziel = document.getElementById('lic-menge-msg');
-  showMsg(ziel, 'Wird geändert…', true);
-  // Das Feld trägt die kostenpflichtigen, der Hub erwartet die Gesamtzahl.
-  const r = await postJSON('/api/license/hub/quantity', {mailboxes: _gesamt(n)});
-  if (!r.ok) { wacheFertig('lic-menge-btn', false, r.error || 'Fehlgeschlagen.'); return; }
-  wacheFertig('lic-menge-btn', true, r.message || 'Geändert.');
-  await licAboLaden(); await licLoad();
-  // ⚠️ `licAboLaden()` schreibt das Feld neu. Ohne Neumessung stünde danach
-  // „noch nicht gespeichert" an einem gerade gespeicherten Wert.
-  wacheNeuMessen('lic-menge-btn');
+  return knopfAktion(klickKnopf(), '', async () => {
+    const feld = document.getElementById('lic-menge');
+    const n = parseInt(feld.value || '0', 10);
+    const ziel = document.getElementById('lic-menge-msg');
+    showMsg(ziel, 'Wird geändert…', true);
+    // Das Feld trägt die kostenpflichtigen, der Hub erwartet die Gesamtzahl.
+    const r = await postJSON('/api/license/hub/quantity', {mailboxes: _gesamt(n)});
+    if (!r.ok) { wacheFertig('lic-menge-btn', false, r.error || 'Fehlgeschlagen.'); return; }
+    wacheFertig('lic-menge-btn', true, r.message || 'Geändert.');
+    await licAboLaden(); await licLoad();
+    // ⚠️ `licAboLaden()` schreibt das Feld neu. Ohne Neumessung stünde danach
+    // „noch nicht gespeichert" an einem gerade gespeicherten Wert.
+    wacheNeuMessen('lic-menge-btn');
+  });
 }
 
 async function licAboZahlungsweise(zw) {
-  const r = await _licAboPost('zahlungsweise', {zahlungsweise: zw}, 'Wird umgestellt…');
-  if (!r) return;
-  _licAboMsg(r.message || 'Umgestellt.', true);
-  await licAboLaden();
+  return knopfAktion(klickKnopf(), '', async () => {
+    const r = await _licAboPost('zahlungsweise', {zahlungsweise: zw}, 'Wird umgestellt…');
+    if (!r) return;
+    _licAboMsg(r.message || 'Umgestellt.', true);
+    await licAboLaden();
+  });
 }
 
 async function licAboPortal() {
-  const fenster = _bezahlfenster();
-  const r = await _licAboPost('portal', {}, 'Kundenportal wird geöffnet…');
-  if (!r) { if (fenster) fenster.close(); return; }
-  _bezahlseiteZeigen(fenster, r.url);
-  _licAboMsg('Kundenportal geöffnet — dort gibt es Rechnungen, Zahlungsmittel und Anschrift.', true);
+  return knopfAktion(klickKnopf(), '', async () => {
+    const fenster = _bezahlfenster();
+    const r = await _licAboPost('portal', {}, 'Kundenportal wird geöffnet…');
+    if (!r) { if (fenster) fenster.close(); return; }
+    _bezahlseiteZeigen(fenster, r.url);
+    _licAboMsg('Kundenportal geöffnet — dort gibt es Rechnungen, Zahlungsmittel und Anschrift.', true);
+  });
 }
 
 async function licAboKuendigen() {
-  if (!_licAbo) return;
-  const bis = _datumTs(_licAbo.laufzeit_ende);
-  const frei = (_licPreise && _licPreise.frei_postfaecher) || 100;
-  if (!confirm('Abo jetzt beenden?\n\n'
-      + 'Die Lizenz endet SOFORT, nicht erst am ' + bis + '. Der bezahlte, aber nicht '
-      + 'genutzte Anteil wird auf das Zahlungsmittel zurückgezahlt.\n\n'
-      + 'Danach gilt wieder die kostenfreie Grenze von ' + frei + ' Postfächern.')) return;
-  const r = await _licAboPost('cancel', {}, 'Wird beendet…');
-  if (!r) return;
-  _licAboMsg(r.message || 'Beendet.', true);
-  await licAboLaden(); await licLoad();
+  return knopfAktion(klickKnopf(), '', async () => {
+    if (!_licAbo) return;
+    const bis = _datumTs(_licAbo.laufzeit_ende);
+    const frei = (_licPreise && _licPreise.frei_postfaecher) || 100;
+    if (!confirm('Abo jetzt beenden?\n\n'
+        + 'Die Lizenz endet SOFORT, nicht erst am ' + bis + '. Der bezahlte, aber nicht '
+        + 'genutzte Anteil wird auf das Zahlungsmittel zurückgezahlt.\n\n'
+        + 'Danach gilt wieder die kostenfreie Grenze von ' + frei + ' Postfächern.')) return;
+    const r = await _licAboPost('cancel', {}, 'Wird beendet…');
+    if (!r) return;
+    _licAboMsg(r.message || 'Beendet.', true);
+    await licAboLaden(); await licLoad();
+  });
 }
 
 async function licApply() {
-  const key = feldWert('lic-key');
-  fieldClear('lic-key');
-  if (!key) { fieldMsg('lic-key', 'Bitte Lizenzschlüssel eingeben.', false); return; }
-  const d = await postJSON('/api/license', {key});
-  if (d.ok) { _licMsg('✓ Lizenz eingespielt.', true); document.getElementById('lic-key').value=''; licLoad(); }
-  else _licMsg(errText(d), false);
+  return knopfAktion(klickKnopf(), '', async () => {
+    const key = feldWert('lic-key');
+    fieldClear('lic-key');
+    if (!key) { fieldMsg('lic-key', 'Bitte Lizenzschlüssel eingeben.', false); return; }
+    const d = await postJSON('/api/license', {key});
+    if (d.ok) { _licMsg('✓ Lizenz eingespielt.', true); document.getElementById('lic-key').value=''; licLoad(); }
+    else _licMsg(errText(d), false);
+  });
 }
 async function licFetchHub() {
-  _licMsg('Rufe Lizenz vom Hub ab…', true);
-  const d = await sendJSON('POST', '/api/license/fetch-hub');
-  if (d.ok) { _licMsg('✓ Lizenz vom Hub abgerufen und eingespielt.', true); licLoad(); }
-  else _licMsg(errText(d), false);
+  return knopfAktion(klickKnopf(), '', async () => {
+    _licMsg('Rufe Lizenz vom Hub ab…', true);
+    const d = await sendJSON('POST', '/api/license/fetch-hub');
+    if (d.ok) { _licMsg('✓ Lizenz vom Hub abgerufen und eingespielt.', true); licLoad(); }
+    else _licMsg(errText(d), false);
+  });
 }
 async function licRemove() {
-  // Das Wichtigste gehört in die Rückfrage: entfernt wird nur der SCHLÜSSEL in diesem
-  // Gateway. Der Kauf beim Hub bleibt bestehen, es wird nichts gekündigt und
-  // nichts erstattet. Wer das verwechselt, glaubt gekündigt zu haben.
-  if (!confirm('Lizenzschlüssel aus diesem Gateway entfernen?\n\n'
-             + 'Danach gilt hier wieder Fair Use (bis 100 Postfächer).\n\n'
-             + 'Der Kauf beim Hub bleibt davon unberührt: nichts wird gekündigt, '
-             + 'nichts erstattet, und der Schlüssel lässt sich jederzeit über '
-             + '„Vom Hub abrufen" zurückholen.')) return;
-  // Ergebnis pruefen, damit ein gescheitertes Entfernen gemeldet wird.
-  const d = await sendJSON('DELETE', '/api/license');
-  if (!d.ok) { _licMsg('Entfernen fehlgeschlagen: ' + errText(d), false); return; }
-  licLoad();
+  return knopfAktion(klickKnopf(), '', async () => {
+    // Das Wichtigste gehört in die Rückfrage: entfernt wird nur der SCHLÜSSEL in diesem
+    // Gateway. Der Kauf beim Hub bleibt bestehen, es wird nichts gekündigt und
+    // nichts erstattet. Wer das verwechselt, glaubt gekündigt zu haben.
+    if (!confirm('Lizenzschlüssel aus diesem Gateway entfernen?\n\n'
+               + 'Danach gilt hier wieder Fair Use (bis 100 Postfächer).\n\n'
+               + 'Der Kauf beim Hub bleibt davon unberührt: nichts wird gekündigt, '
+               + 'nichts erstattet, und der Schlüssel lässt sich jederzeit über '
+               + '„Vom Hub abrufen" zurückholen.')) return;
+    // Ergebnis pruefen, damit ein gescheitertes Entfernen gemeldet wird.
+    const d = await sendJSON('DELETE', '/api/license');
+    if (!d.ok) { _licMsg('Entfernen fehlgeschlagen: ' + errText(d), false); return; }
+    licLoad();
+  });
 }
 
 // ── Markdown-Anzeige für Rechtsdokumente ────────────────────────────────────
@@ -1967,51 +2042,55 @@ async function legalLoadStatus() {
 var _termsCurrentDoc = null;
 
 async function legalViewDoc(docId) {
-  const d = await getJSON('/api/legal/doc/' + docId + '?lang=de');
-  if (!d.ok) { alert('Dokument nicht verfügbar: ' + errText(d)); return; }
-  const modal = document.getElementById('terms-modal');
-  const txt = document.getElementById('terms-text');
-  const confirmBtn = document.getElementById('terms-confirm-btn');
-  const cancelBtn = document.getElementById('terms-cancel-btn');
-  // Überschrift = echter Dokumenttitel (aus der H1), nicht die feste
-  // „Zertifikatsbezug"-Zeile — die passte nur zum Zertifikats-Fluss.
-  document.getElementById('terms-modal-title').textContent =
-    (d.title || d.label || 'Rechtstext') + ' · v' + (d.version || '');
-  _termsCurrentDoc = docId;
-  document.getElementById('terms-pdf-btn').style.display = '';
-  _setMarkdown(txt, d.text);
-  confirmBtn.style.display = 'none';
-  cancelBtn.textContent = 'Schließen';
-  modal.style.display = 'flex';
+  return knopfAktion(klickKnopf(), '', async () => {
+    const d = await getJSON('/api/legal/doc/' + docId + '?lang=de');
+    if (!d.ok) { alert('Dokument nicht verfügbar: ' + errText(d)); return; }
+    const modal = document.getElementById('terms-modal');
+    const txt = document.getElementById('terms-text');
+    const confirmBtn = document.getElementById('terms-confirm-btn');
+    const cancelBtn = document.getElementById('terms-cancel-btn');
+    // Überschrift = echter Dokumenttitel (aus der H1), nicht die feste
+    // „Zertifikatsbezug"-Zeile — die passte nur zum Zertifikats-Fluss.
+    document.getElementById('terms-modal-title').textContent =
+      (d.title || d.label || 'Rechtstext') + ' · v' + (d.version || '');
+    _termsCurrentDoc = docId;
+    document.getElementById('terms-pdf-btn').style.display = '';
+    _setMarkdown(txt, d.text);
+    confirmBtn.style.display = 'none';
+    cancelBtn.textContent = 'Schließen';
+    modal.style.display = 'flex';
+  });
 }
 
 // Rechtstext als PDF: eigenständige Druckseite in neuem Fenster (Browser →
 // „Als PDF speichern"). Kein Server-PDF nötig; nutzt denselben Renderer wie die
 // Ansicht, das PDF sieht also genauso aus. Fenster SYNCHRON öffnen (Popup-Blocker).
 window.legalPrintDoc = async function(docId){
-  if (!docId) return;
-  var win = fensterImKlick('_blank');
-  if (!win){ alert(FENSTER_BLOCKIERT); return; }
-  try { win.document.write('<!doctype html><meta charset=utf-8><title>Lädt…</title><body style="font:14px sans-serif;padding:24px">Lädt…</body>'); } catch(e){}
-  var d = await getJSON('/api/legal/doc/' + encodeURIComponent(docId) + '?lang=de');
-  if (!d.ok){ try { win.document.body.textContent = 'Dokument nicht verfügbar.'; } catch(e){} return; }
-  var titel = (d.title || d.label || 'Rechtstext') + ' · v' + (d.version || '');
-  var seite = '<!doctype html><html lang="de"><head><meta charset="utf-8">'
-    + '<meta name="viewport" content="width=device-width, initial-scale=1">'
-    + '<title>' + esc(titel) + '</title><style>'
-    + 'body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;max-width:820px;'
-    + 'margin:0 auto;padding:28px 32px;color:#1e293b;line-height:1.55}'
-    + '.wd-bar{position:sticky;top:0;background:#f8fafc;border-bottom:1px solid #e2e8f0;'
-    + 'margin:-28px -32px 18px;padding:10px 32px;display:flex;gap:12px;align-items:center}'
-    + '.wd-bar button{font-size:13px;padding:6px 14px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;cursor:pointer}'
-    + '.wd-bar span{font-size:12px;color:#64748b}'
-    + '@media print{.wd-bar{display:none}body{padding:0}}'
-    + '</style></head><body>'
-    + '<div class="wd-bar"><button onclick="window.print()">Als PDF speichern / Drucken</button>'
-    + '<span>' + esc(titel) + '</span></div>'
-    + _mdToHtml(d.text)
-    + '</body></html>';
-  try { win.document.open(); win.document.write(seite); win.document.close(); } catch(e){ alert('Konnte Druckansicht nicht öffnen.'); }
+  return knopfAktion(klickKnopf(), '', async () => {
+    if (!docId) return;
+    var win = fensterImKlick('_blank');
+    if (!win){ alert(FENSTER_BLOCKIERT); return; }
+    try { win.document.write('<!doctype html><meta charset=utf-8><title>Lädt…</title><body style="font:14px sans-serif;padding:24px">Lädt…</body>'); } catch(e){}
+    var d = await getJSON('/api/legal/doc/' + encodeURIComponent(docId) + '?lang=de');
+    if (!d.ok){ try { win.document.body.textContent = 'Dokument nicht verfügbar.'; } catch(e){} return; }
+    var titel = (d.title || d.label || 'Rechtstext') + ' · v' + (d.version || '');
+    var seite = '<!doctype html><html lang="de"><head><meta charset="utf-8">'
+      + '<meta name="viewport" content="width=device-width, initial-scale=1">'
+      + '<title>' + esc(titel) + '</title><style>'
+      + 'body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;max-width:820px;'
+      + 'margin:0 auto;padding:28px 32px;color:#1e293b;line-height:1.55}'
+      + '.wd-bar{position:sticky;top:0;background:#f8fafc;border-bottom:1px solid #e2e8f0;'
+      + 'margin:-28px -32px 18px;padding:10px 32px;display:flex;gap:12px;align-items:center}'
+      + '.wd-bar button{font-size:13px;padding:6px 14px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;cursor:pointer}'
+      + '.wd-bar span{font-size:12px;color:#64748b}'
+      + '@media print{.wd-bar{display:none}body{padding:0}}'
+      + '</style></head><body>'
+      + '<div class="wd-bar"><button onclick="window.print()">Als PDF speichern / Drucken</button>'
+      + '<span>' + esc(titel) + '</span></div>'
+      + _mdToHtml(d.text)
+      + '</body></html>';
+    try { win.document.open(); win.document.write(seite); win.document.close(); } catch(e){ alert('Konnte Druckansicht nicht öffnen.'); }
+  });
 };
 
 document.addEventListener('DOMContentLoaded', legalLoadStatus);
@@ -2020,13 +2099,15 @@ document.addEventListener('DOMContentLoaded', legalLoadStatus);
 // hubConnect() prüft zuerst das Pflichtfeld Firma (der Server verlangt die
 // Firma ebenfalls).
 async function hubConnect() {
-  if (!feldWert('hub-company')) {
-    _hubMsg('Firma / Rechtsform ist Pflicht.', false);
-    document.getElementById('hub-company').focus();
-    return;
-  }
-  // Gate A: Hub-Nutzungsbedingungen + Lizenzbedingungen-Ergänzung (_zustimmung.html)
-  await zustimmungDann('hub', async function () { legalLoadStatus(); await _doHubConnect(); });
+  return knopfAktion(klickKnopf(), '', async () => {
+    if (!feldWert('hub-company')) {
+      _hubMsg('Firma / Rechtsform ist Pflicht.', false);
+      document.getElementById('hub-company').focus();
+      return;
+    }
+    // Gate A: Hub-Nutzungsbedingungen + Lizenzbedingungen-Ergänzung (_zustimmung.html)
+    await zustimmungDann('hub', async function () { legalLoadStatus(); await _doHubConnect(); });
+  });
 }
 
 async function _doHubConnect() {
@@ -2044,8 +2125,10 @@ async function _doHubConnect() {
 
 // ── Invoice-Request: Gate B prüfen ───────────────────────────────────────────
 async function certRequestInvoice() {
-  // Gate B: Zahlungsbedingungen für Rechnungskauf (_zustimmung.html)
-  await zustimmungDann('rechnung', async function () { legalLoadStatus(); await _doCertRequestInvoice(); });
+  return knopfAktion(klickKnopf(), '', async () => {
+    // Gate B: Zahlungsbedingungen für Rechnungskauf (_zustimmung.html)
+    await zustimmungDann('rechnung', async function () { legalLoadStatus(); await _doCertRequestInvoice(); });
+  });
 }
 
 async function _doCertRequestInvoice() {

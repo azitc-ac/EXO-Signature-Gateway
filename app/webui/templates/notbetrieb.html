@@ -665,12 +665,14 @@ function nbRegelWeg(i) {
 }
 
 async function nbFensterSpeichern() {
-  const f = nbFormular();
-  const umfang = (document.querySelector('input[name="nb-umfang"]:checked') || {}).value || 'alle';
-  const ok = await savePartial({NOTBETRIEB_FENSTER: f.fenster, NOTBETRIEB_REGELN: f.regeln,
-                                NOTBETRIEB_UMFANG: umfang}, 'nb-fenster-result');
-  wacheFertig('nb-fenster-btn', ok);
-  if (ok) { nbFensterGespeichert = nbFensterStand(); nbRechnen(); nbPostfaecher(); }
+  return knopfAktion(klickKnopf(), '', async () => {
+    const f = nbFormular();
+    const umfang = (document.querySelector('input[name="nb-umfang"]:checked') || {}).value || 'alle';
+    const ok = await savePartial({NOTBETRIEB_FENSTER: f.fenster, NOTBETRIEB_REGELN: f.regeln,
+                                  NOTBETRIEB_UMFANG: umfang}, 'nb-fenster-result');
+    wacheFertig('nb-fenster-btn', ok);
+    if (ok) { nbFensterGespeichert = nbFensterStand(); nbRechnen(); nbPostfaecher(); }
+  });
 }
 
 // ── Notfall ──────────────────────────────────────────────────────────────

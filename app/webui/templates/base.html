@@ -646,42 +646,46 @@
       var _rcText = {};
 
       async function _rcOpen() {
-        const d = await getJSON('/api/legal/pending');
-        if (!d.ok) return;                      // Abruf gescheitert — Aufgabe bleibt stehen
-        _rcPending = d.pending || [];
-        if (!_rcPending.length) { location.reload(); return; }   // inzwischen zugestimmt
-        var liste = document.getElementById('aufgaben-liste');
-        if (liste) liste.hidden = true;
-        document.getElementById('reconsent-modal').style.display = 'flex';
-        var tabs = _rcPending.map(function(p, i) {
-          return '<button type="button" id="rc-tab-' + i + '" class="btn-toggle" onclick="_rcTab(' + i + ')">' + esc(p.label_de) + '</button>';
-        }).join('');
-        document.getElementById('rc-tabs').innerHTML = tabs;
-        document.getElementById('rc-checks').innerHTML = _rcPending.map(function(p, i) {
-          return '<label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px;margin-bottom:8px">'
-               + '<input type="checkbox" id="rc-cb-' + i + '" onchange="_rcCheck()" style="margin-top:2px;flex-shrink:0">'
-               + '<span>Ich habe die geänderte Fassung der <strong>' + esc(p.label_de) + '</strong> gelesen und stimme ihr zu.</span></label>';
-        }).join('');
-        _rcTab(0);
+        return knopfAktion(klickKnopf(), '', async () => {
+          const d = await getJSON('/api/legal/pending');
+          if (!d.ok) return;                      // Abruf gescheitert — Aufgabe bleibt stehen
+          _rcPending = d.pending || [];
+          if (!_rcPending.length) { location.reload(); return; }   // inzwischen zugestimmt
+          var liste = document.getElementById('aufgaben-liste');
+          if (liste) liste.hidden = true;
+          document.getElementById('reconsent-modal').style.display = 'flex';
+          var tabs = _rcPending.map(function(p, i) {
+            return '<button type="button" id="rc-tab-' + i + '" class="btn-toggle" onclick="_rcTab(' + i + ')">' + esc(p.label_de) + '</button>';
+          }).join('');
+          document.getElementById('rc-tabs').innerHTML = tabs;
+          document.getElementById('rc-checks').innerHTML = _rcPending.map(function(p, i) {
+            return '<label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px;margin-bottom:8px">'
+                 + '<input type="checkbox" id="rc-cb-' + i + '" onchange="_rcCheck()" style="margin-top:2px;flex-shrink:0">'
+                 + '<span>Ich habe die geänderte Fassung der <strong>' + esc(p.label_de) + '</strong> gelesen und stimme ihr zu.</span></label>';
+          }).join('');
+          _rcTab(0);
+        });
       }
 
       function _rcClose() { document.getElementById('reconsent-modal').style.display = 'none'; }
 
       async function _rcTab(idx) {
-        _rcPending.forEach(function(_, i) {
-          var t = document.getElementById('rc-tab-' + i);
-          if (t) t.classList.toggle('active', i === idx);   // Klasse statt JS-Farbe (Dark-Mode-Regel 2)
+        return knopfAktion(klickKnopf(), '', async () => {
+          _rcPending.forEach(function(_, i) {
+            var t = document.getElementById('rc-tab-' + i);
+            if (t) t.classList.toggle('active', i === idx);   // Klasse statt JS-Farbe (Dark-Mode-Regel 2)
+          });
+          document.getElementById('rc-step-label').textContent = 'Dokument ' + (idx + 1) + ' von ' + _rcPending.length;
+          var el = document.getElementById('rc-text');
+          var id = _rcPending[idx].doc_id;
+          if (_rcText[id]) { el.innerHTML = _mdToHtml(_rcText[id].text); return; }
+          el.textContent = 'Lade…';
+          try {
+            const d = await getJSON('/api/legal/doc/' + encodeURIComponent(id) + '?lang=de');
+            if (d.ok) { _rcText[id] = d; el.innerHTML = _mdToHtml(d.text); }
+            else el.textContent = 'Fehler beim Laden.';
+          } catch (e) { el.textContent = 'Netzwerkfehler.' + ursache(e, 'base:287'); }
         });
-        document.getElementById('rc-step-label').textContent = 'Dokument ' + (idx + 1) + ' von ' + _rcPending.length;
-        var el = document.getElementById('rc-text');
-        var id = _rcPending[idx].doc_id;
-        if (_rcText[id]) { el.innerHTML = _mdToHtml(_rcText[id].text); return; }
-        el.textContent = 'Lade…';
-        try {
-          const d = await getJSON('/api/legal/doc/' + encodeURIComponent(id) + '?lang=de');
-          if (d.ok) { _rcText[id] = d; el.innerHTML = _mdToHtml(d.text); }
-          else el.textContent = 'Fehler beim Laden.';
-        } catch (e) { el.textContent = 'Netzwerkfehler.' + ursache(e, 'base:287'); }
       }
 
       function _rcCheck() {

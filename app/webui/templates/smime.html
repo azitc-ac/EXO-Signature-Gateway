@@ -1133,38 +1133,40 @@ function sammelAktionWechseln() {
 }
 
 async function sammelVorschau() {
-  const ziel = document.getElementById('sammel-ergebnis');
-  const auswahl = _sammelAuswahl();
-  ziel.style.display = '';
-  ziel.dataset.zustand = '';
-  if (!auswahl.length) { ziel.textContent = 'Keine Postfächer ausgewählt.'; return; }
-  ziel.textContent = 'Wird berechnet…';
+  return knopfAktion(klickKnopf(), '', async () => {
+    const ziel = document.getElementById('sammel-ergebnis');
+    const auswahl = _sammelAuswahl();
+    ziel.style.display = '';
+    ziel.dataset.zustand = '';
+    if (!auswahl.length) { ziel.textContent = 'Keine Postfächer ausgewählt.'; return; }
+    ziel.textContent = 'Wird berechnet…';
 
-  const d = await postJSON('/api/smime/sammel/vorschau',
-                           {anbieter: document.getElementById('sammel-anbieter').value,
-                            postfaecher: auswahl});
+    const d = await postJSON('/api/smime/sammel/vorschau',
+                             {anbieter: document.getElementById('sammel-anbieter').value,
+                              postfaecher: auswahl});
 
-  const hind = (d.hindernisse || []).map(function (h) { return '<li>' + esc(h) + '</li>'; }).join('');
-  if (!d.ok) {
-    ziel.dataset.zustand = 'warnung';
-    // Ohne Hindernisliste (HTTP-/Netzwerkfehler) die Ursache nennen statt einer leeren Liste.
-    if (!hind) { ziel.textContent = 'Vorschau nicht abrufbar: ' + errText(d); return; }
-    ziel.innerHTML = '<ul style="margin:0;padding-left:18px">' + hind + '</ul>';
-    return;
-  }
-  ziel.dataset.zustand = d.startbereit ? (hind ? 'warnung' : 'bereit') : 'warnung';
-  _sammelVorschau = d;
-  ziel.innerHTML =
-    '<strong>' + d.bestellbar + (d.bestellbar === 1
-        ? ' Zertifikat würde bestellt' : ' Zertifikate würden bestellt') + '</strong>' +
-    (d.uebersprungen ? ' · ' + d.uebersprungen + ' übersprungen' : '') + '<br>' +
-    _sammelKosten(d) +
-    (hind ? '<ul style="margin:8px 0 0;padding-left:18px">' + hind + '</ul>' : '') +
-    (d.startbereit && d.bestellbar
-       ? '<div style="margin-top:10px"><button class="btn primary btn-sm" ' +
-         'onclick="sammelStarten()">' + anzahlText(d.bestellbar, 'Zertifikat', 'Zertifikate') +
-         ' jetzt bestellen</button></div>'
-       : '');
+    const hind = (d.hindernisse || []).map(function (h) { return '<li>' + esc(h) + '</li>'; }).join('');
+    if (!d.ok) {
+      ziel.dataset.zustand = 'warnung';
+      // Ohne Hindernisliste (HTTP-/Netzwerkfehler) die Ursache nennen statt einer leeren Liste.
+      if (!hind) { ziel.textContent = 'Vorschau nicht abrufbar: ' + errText(d); return; }
+      ziel.innerHTML = '<ul style="margin:0;padding-left:18px">' + hind + '</ul>';
+      return;
+    }
+    ziel.dataset.zustand = d.startbereit ? (hind ? 'warnung' : 'bereit') : 'warnung';
+    _sammelVorschau = d;
+    ziel.innerHTML =
+      '<strong>' + d.bestellbar + (d.bestellbar === 1
+          ? ' Zertifikat würde bestellt' : ' Zertifikate würden bestellt') + '</strong>' +
+      (d.uebersprungen ? ' · ' + d.uebersprungen + ' übersprungen' : '') + '<br>' +
+      _sammelKosten(d) +
+      (hind ? '<ul style="margin:8px 0 0;padding-left:18px">' + hind + '</ul>' : '') +
+      (d.startbereit && d.bestellbar
+         ? '<div style="margin-top:10px"><button class="btn primary btn-sm" ' +
+           'onclick="sammelStarten()">' + anzahlText(d.bestellbar, 'Zertifikat', 'Zertifikate') +
+           ' jetzt bestellen</button></div>'
+         : '');
+  });
 }
 
 // Der Betrag, den die Bestätigung nennt, stammt aus DIESER Vorschau — nicht aus
@@ -1193,66 +1195,68 @@ function _sammelKosten(d) {
 }
 
 async function sammelStarten() {
-  const d = _sammelVorschau;
-  if (!d) return;
-  // ⚠️ Rückfrage ist Pflicht, nicht Höflichkeit: Was bei der Zertifizierungs-
-  // stelle liegt, lässt sich nicht zurückholen. Der Betrag steht deshalb IM
-  // Dialog, nicht nur darüber auf der Seite.
-  const stueck = anzahlText(d.bestellbar, 'Zertifikat', 'Zertifikate');
-  let frage;
-  if (d.abrechnung === 'kostenlos') {
-    frage = stueck + ' bestellen?\n\nDieser Bezugsweg ist kostenlos, es wird nichts abgebucht.';
-  } else if (d.abrechnung === 'fremd') {
-    frage = stueck + ' bestellen?\n\nDie Abrechnung läuft über den eigenen Vertrag mit ' +
-            'der Zertifizierungsstelle; der Betrag ist hier nicht bekannt.';
-  } else {
-    frage = stueck + ' für ' + _eur(d.kosten_cents) + ' brutto bestellen?';
-    frage += d.nachladung_cents
-      ? '\n\nDafür werden ' + _eur(d.nachladung_cents) +
-        ' automatisch vom hinterlegten Zahlungsmittel eingezogen.'
-      : '\n\nDer Betrag wird vom Guthaben (' + _eur(d.guthaben_cents) + ') abgezogen.';
-  }
-  const autoBestaetigen = (document.getElementById('sammel-autoconfirm') || {}).checked;
-  frage += autoBestaetigen
-    ? '\n\nSie willigen als Administrator ein: Das Gateway liest die Postfächer ' +
-      'und bestätigt im Namen der Inhaber bei der Zertifizierungsstelle. ' +
-      'Das wird je Postfach mit Ihrem Namen festgehalten.'
-    : '\n\nOhne Ihre Einwilligung wird jeder Postfachinhaber, der noch nicht ' +
-      'zugestimmt hat, per Mail gefragt; seine Bestellung startet nach der Zustimmung.';
-  frage += '\n\nBereits erteilte Bestellungen lassen sich nicht zurücknehmen.';
-  if (!confirm(frage)) return;
+  return knopfAktion(klickKnopf(), '', async () => {
+    const d = _sammelVorschau;
+    if (!d) return;
+    // ⚠️ Rückfrage ist Pflicht, nicht Höflichkeit: Was bei der Zertifizierungs-
+    // stelle liegt, lässt sich nicht zurückholen. Der Betrag steht deshalb IM
+    // Dialog, nicht nur darüber auf der Seite.
+    const stueck = anzahlText(d.bestellbar, 'Zertifikat', 'Zertifikate');
+    let frage;
+    if (d.abrechnung === 'kostenlos') {
+      frage = stueck + ' bestellen?\n\nDieser Bezugsweg ist kostenlos, es wird nichts abgebucht.';
+    } else if (d.abrechnung === 'fremd') {
+      frage = stueck + ' bestellen?\n\nDie Abrechnung läuft über den eigenen Vertrag mit ' +
+              'der Zertifizierungsstelle; der Betrag ist hier nicht bekannt.';
+    } else {
+      frage = stueck + ' für ' + _eur(d.kosten_cents) + ' brutto bestellen?';
+      frage += d.nachladung_cents
+        ? '\n\nDafür werden ' + _eur(d.nachladung_cents) +
+          ' automatisch vom hinterlegten Zahlungsmittel eingezogen.'
+        : '\n\nDer Betrag wird vom Guthaben (' + _eur(d.guthaben_cents) + ') abgezogen.';
+    }
+    const autoBestaetigen = (document.getElementById('sammel-autoconfirm') || {}).checked;
+    frage += autoBestaetigen
+      ? '\n\nSie willigen als Administrator ein: Das Gateway liest die Postfächer ' +
+        'und bestätigt im Namen der Inhaber bei der Zertifizierungsstelle. ' +
+        'Das wird je Postfach mit Ihrem Namen festgehalten.'
+      : '\n\nOhne Ihre Einwilligung wird jeder Postfachinhaber, der noch nicht ' +
+        'zugestimmt hat, per Mail gefragt; seine Bestellung startet nach der Zustimmung.';
+    frage += '\n\nBereits erteilte Bestellungen lassen sich nicht zurücknehmen.';
+    if (!confirm(frage)) return;
 
-  // Bedingungen der Zertifizierungsstelle — einmal für den ganzen Lauf.
-  // ⚠️ Ohne diesen Beleg lehnt sie jede Bestellung ab — jede einzeln und erst
-  // nach dem Start.
-  const wegName = document.getElementById('sammel-anbieter').value;
-  const wegInfo = (_BACKEND_CAPS || []).find(b => b.name === wegName) || {};
-  let zustimmung = '';
-  if (wegInfo.terms_url) {
-    const anzahl = anzahlText(d.bestellbar, 'Postfach', 'Postfächer');
-    const ok = await caBedingungenZeigen(anzahl, wegInfo.label || wegName,
-                                         wegInfo.terms_url, wegInfo.docs || [],
-                                         'Bestellungen aufgeben');
-    if (!ok) return;
-    zustimmung = new Date().toISOString();
-  }
+    // Bedingungen der Zertifizierungsstelle — einmal für den ganzen Lauf.
+    // ⚠️ Ohne diesen Beleg lehnt sie jede Bestellung ab — jede einzeln und erst
+    // nach dem Start.
+    const wegName = document.getElementById('sammel-anbieter').value;
+    const wegInfo = (_BACKEND_CAPS || []).find(b => b.name === wegName) || {};
+    let zustimmung = '';
+    if (wegInfo.terms_url) {
+      const anzahl = anzahlText(d.bestellbar, 'Postfach', 'Postfächer');
+      const ok = await caBedingungenZeigen(anzahl, wegInfo.label || wegName,
+                                           wegInfo.terms_url, wegInfo.docs || [],
+                                           'Bestellungen aufgeben');
+      if (!ok) return;
+      zustimmung = new Date().toISOString();
+    }
 
-  const ziel = document.getElementById('sammel-lauf');
-  ziel.style.display = '';
-  ziel.textContent = 'Wird gestartet…';
-  const r = await postJSON('/api/smime/sammel/start', {
-    anbieter: wegName,
-    postfaecher: _sammelAuswahl(),
-    ca_terms_accepted_at: zustimmung,
-    auto_confirm: autoBestaetigen,
+    const ziel = document.getElementById('sammel-lauf');
+    ziel.style.display = '';
+    ziel.textContent = 'Wird gestartet…';
+    const r = await postJSON('/api/smime/sammel/start', {
+      anbieter: wegName,
+      postfaecher: _sammelAuswahl(),
+      ca_terms_accepted_at: zustimmung,
+      auto_confirm: autoBestaetigen,
+    });
+    if (!r.ok) {
+      ziel.dataset.zustand = 'PAUSIERT';
+      ziel.textContent = r.error || 'Start fehlgeschlagen.';
+      return;
+    }
+    document.getElementById('sammel-ergebnis').style.display = 'none';
+    sammelLaufPollen();
   });
-  if (!r.ok) {
-    ziel.dataset.zustand = 'PAUSIERT';
-    ziel.textContent = r.error || 'Start fehlgeschlagen.';
-    return;
-  }
-  document.getElementById('sammel-ergebnis').style.display = 'none';
-  sammelLaufPollen();
 }
 
 let _sammelTimer = null;
@@ -1341,21 +1345,25 @@ function _sammelPhaseText(phase) {
 }
 
 async function sammelFortsetzen() {
-  const r = await postJSON('/api/smime/sammel/fortsetzen', {});
-  if (!r.ok) {
-    const ziel = document.getElementById('sammel-lauf');
-    ziel.dataset.zustand = 'PAUSIERT';
-    ziel.textContent = r.error || 'Fortsetzen nicht möglich.';
-    return;
-  }
-  sammelLaufPollen();
+  return knopfAktion(klickKnopf(), '', async () => {
+    const r = await postJSON('/api/smime/sammel/fortsetzen', {});
+    if (!r.ok) {
+      const ziel = document.getElementById('sammel-lauf');
+      ziel.dataset.zustand = 'PAUSIERT';
+      ziel.textContent = r.error || 'Fortsetzen nicht möglich.';
+      return;
+    }
+    sammelLaufPollen();
+  });
 }
 
 async function sammelAbbrechen() {
-  if (!confirm('Sammelvorgang abbrechen?\n\nDie gerade laufende Bestellung wird noch ' +
-               'zu Ende geführt — sie liegt bereits bei der Zertifizierungsstelle.')) return;
-  await postJSON('/api/smime/sammel/abbrechen', {});
-  sammelLaufPollen();
+  return knopfAktion(klickKnopf(), '', async () => {
+    if (!confirm('Sammelvorgang abbrechen?\n\nDie gerade laufende Bestellung wird noch ' +
+                 'zu Ende geführt — sie liegt bereits bei der Zertifizierungsstelle.')) return;
+    await postJSON('/api/smime/sammel/abbrechen', {});
+    sammelLaufPollen();
+  });
 }
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -1464,19 +1472,21 @@ function _onBackendChange(email, backend) {
 }
 
 async function saveCaConfig(email) {
-  const backend = document.querySelector(`.lc-backend[data-email="${CSS.escape(email)}"]`).value;
-  const portal  = document.querySelector(`.lc-portal[data-email="${CSS.escape(email)}"]`).value;
-  const notify  = document.querySelector(`.lc-notify[data-email="${CSS.escape(email)}"]`).checked;
-  const autoRenewEl = document.querySelector(`.lc-auto-renew[data-email="${CSS.escape(email)}"]`);
-  const auto_renew = autoRenewEl ? autoRenewEl.checked : false;
-  // `staging` wird NICHT mehr mitgeschickt: Die Testumgebung ist ein eigener
-  // Bezugsweg. Ein hier mitgesendetes `false` würde das Flag bei Altbeständen
-  // löschen, bevor die Umstellung beim nächsten Start greifen kann.
-  const result  = _lcResultEl(email);
-  const d = await postJSON('/api/smime/ca-config/' + encodeURIComponent(email),
-    {backend, portal_url: portal, notify_user: notify, auto_renew});
-  showAlert(result, d.ok ? 'success' : 'error',
-    d.ok ? 'Lifecycle-Einstellungen gespeichert.' : 'Fehler beim Speichern: ' + esc(errText(d)));
+  return knopfAktion(klickKnopf(), '', async () => {
+    const backend = document.querySelector(`.lc-backend[data-email="${CSS.escape(email)}"]`).value;
+    const portal  = document.querySelector(`.lc-portal[data-email="${CSS.escape(email)}"]`).value;
+    const notify  = document.querySelector(`.lc-notify[data-email="${CSS.escape(email)}"]`).checked;
+    const autoRenewEl = document.querySelector(`.lc-auto-renew[data-email="${CSS.escape(email)}"]`);
+    const auto_renew = autoRenewEl ? autoRenewEl.checked : false;
+    // `staging` wird NICHT mehr mitgeschickt: Die Testumgebung ist ein eigener
+    // Bezugsweg. Ein hier mitgesendetes `false` würde das Flag bei Altbeständen
+    // löschen, bevor die Umstellung beim nächsten Start greifen kann.
+    const result  = _lcResultEl(email);
+    const d = await postJSON('/api/smime/ca-config/' + encodeURIComponent(email),
+      {backend, portal_url: portal, notify_user: notify, auto_renew});
+    showAlert(result, d.ok ? 'success' : 'error',
+      d.ok ? 'Lifecycle-Einstellungen gespeichert.' : 'Fehler beim Speichern: ' + esc(errText(d)));
+  });
 }
 
 function _onAutoRenewChange(email, checked) {
@@ -1637,10 +1647,12 @@ async function doImport() {
 
 // ── Cert actions ──────────────────────────────────────────────────────────────
 async function deleteCertSlot(email, slotId) {
-  if (!confirm(`Zertifikat (${slotId}) für ${email} wirklich löschen?`)) return;
-  const d = await sendJSON('POST', `/api/smime/delete-slot/${encodeURIComponent(email)}/${slotId}`);
-  if (d.ok) location.reload();
-  else alert('Löschen fehlgeschlagen: ' + errText(d));
+  return knopfAktion(klickKnopf(), '', async () => {
+    if (!confirm(`Zertifikat (${slotId}) für ${email} wirklich löschen?`)) return;
+    const d = await sendJSON('POST', `/api/smime/delete-slot/${encodeURIComponent(email)}/${slotId}`);
+    if (d.ok) location.reload();
+    else alert('Löschen fehlgeschlagen: ' + errText(d));
+  });
 }
 
 let _widerruf = null;   // {email, slot}
@@ -1677,21 +1689,22 @@ async function setDefaultCert(email, slotId, radio) {
 }
 
 async function showCertDetails(email, kind, slot) {
-  const modal = document.getElementById('cert-modal');
-  const body  = document.getElementById('cert-modal-body');
-  body.innerHTML = 'Lade…';
-  modal.style.display = 'flex';
-  try {
-    let url = `/api/smime/cert/details?email=${encodeURIComponent(email)}&kind=${kind}`;
-    if (slot) url += `&slot=${encodeURIComponent(slot)}`;
-    const d = await getJSON(url);
-    if (!d.ok) { body.innerHTML = 'Fehler beim Laden: ' + esc(errText(d)); return; }
-    // Empfängerzertifikate kommen aus eingehender Post: Subject/Aussteller von außen.
-    const row = (label, val, zusatz) => val
-      ? `<tr><td style="color:#888;padding:4px 12px 4px 0;white-space:nowrap">${label}</td>` +
-        `<td style="font-family:monospace;word-break:break-all">${esc(val)}${zusatz || ''}</td></tr>`
-      : '';
-    body.innerHTML = `
+  return knopfAktion(klickKnopf(), '', async () => {
+    const modal = document.getElementById('cert-modal');
+    const body  = document.getElementById('cert-modal-body');
+    body.innerHTML = 'Lade…';
+    modal.style.display = 'flex';
+    try {
+      let url = `/api/smime/cert/details?email=${encodeURIComponent(email)}&kind=${kind}`;
+      if (slot) url += `&slot=${encodeURIComponent(slot)}`;
+      const d = await getJSON(url);
+      if (!d.ok) { body.innerHTML = 'Fehler beim Laden: ' + esc(errText(d)); return; }
+      // Empfängerzertifikate kommen aus eingehender Post: Subject/Aussteller von außen.
+      const row = (label, val, zusatz) => val
+        ? `<tr><td style="color:#888;padding:4px 12px 4px 0;white-space:nowrap">${label}</td>` +
+          `<td style="font-family:monospace;word-break:break-all">${esc(val)}${zusatz || ''}</td></tr>`
+        : '';
+      body.innerHTML = `
       <h3 style="margin:0 0 12px">${esc(email)}</h3>
       <table style="border-collapse:collapse;width:100%">
         ${row('Ausgestellt für', d.subject)}
@@ -1703,33 +1716,38 @@ async function showCertDetails(email, kind, slot) {
         ${row('Seriennummer', d.serial, d.serial ? copyBtnHtml(d.serial) : '')}
         ${row('SHA-1 Fingerprint', d.sha1)}
       </table>`;
-  } catch(e) {
-    body.innerHTML = 'Fehler: ' + esc(String(e));
-  }
+    } catch(e) {
+      body.innerHTML = 'Fehler: ' + esc(String(e));
+    }
+  });
 }
 
 // ── Recipient certs ───────────────────────────────────────────────────────────
 async function wartendFreigeben(fp, auchAussteller) {
-  const frage = auchAussteller
-    ? 'Diese Zertifizierungsstelle künftig anerkennen?\n\nAlle weiteren Zertifikate derselben '
-      + 'Stelle werden dann ohne Rückfrage übernommen.'
-    : 'Nur dieses eine Zertifikat übernehmen?\n\nWeitere Zertifikate derselben Stelle warten '
-      + 'weiterhin auf eine Entscheidung.';
-  if (!confirm(frage)) return;
-  const box = document.getElementById('wartend-result');
-  const d = await postJSON('/api/smime/wartend/' + encodeURIComponent(fp) + '/freigeben',
-                           { auch_aussteller: !!auchAussteller });
-  showMsg(box, d.ok ? 'Freigegeben: ' + (d.adresse || '') : errText(d), !!d.ok);
-  if (d.ok) setTimeout(() => location.reload(), 900);
+  return knopfAktion(klickKnopf(), '', async () => {
+    const frage = auchAussteller
+      ? 'Diese Zertifizierungsstelle künftig anerkennen?\n\nAlle weiteren Zertifikate derselben '
+        + 'Stelle werden dann ohne Rückfrage übernommen.'
+      : 'Nur dieses eine Zertifikat übernehmen?\n\nWeitere Zertifikate derselben Stelle warten '
+        + 'weiterhin auf eine Entscheidung.';
+    if (!confirm(frage)) return;
+    const box = document.getElementById('wartend-result');
+    const d = await postJSON('/api/smime/wartend/' + encodeURIComponent(fp) + '/freigeben',
+                             { auch_aussteller: !!auchAussteller });
+    showMsg(box, d.ok ? 'Freigegeben: ' + (d.adresse || '') : errText(d), !!d.ok);
+    if (d.ok) setTimeout(() => location.reload(), 900);
+  });
 }
 
 async function wartendVerwerfen(fp) {
-  if (!confirm('Zertifikat verwerfen?\n\nEs verschwindet aus der Liste. Trifft es erneut ein, '
-             + 'steht es wieder hier.')) return;
-  const box = document.getElementById('wartend-result');
-  const d = await sendJSON('DELETE', '/api/smime/wartend/' + encodeURIComponent(fp));
-  showMsg(box, d.ok ? 'Verworfen.' : 'Fehler beim Verwerfen: ' + errText(d), d.ok);
-  if (d.ok) setTimeout(() => location.reload(), 900);
+  return knopfAktion(klickKnopf(), '', async () => {
+    if (!confirm('Zertifikat verwerfen?\n\nEs verschwindet aus der Liste. Trifft es erneut ein, '
+               + 'steht es wieder hier.')) return;
+    const box = document.getElementById('wartend-result');
+    const d = await sendJSON('DELETE', '/api/smime/wartend/' + encodeURIComponent(fp));
+    showMsg(box, d.ok ? 'Verworfen.' : 'Fehler beim Verwerfen: ' + errText(d), d.ok);
+    if (d.ok) setTimeout(() => location.reload(), 900);
+  });
 }
 
 async function durchsichtEntscheiden(btn, behalten) {
@@ -1765,10 +1783,12 @@ async function uploadRcptCert(btn) {
 }
 
 async function deleteRcptCert(email) {
-  if (!confirm(`Empfänger-Zertifikat für ${email} wirklich löschen?`)) return;
-  const d = await sendJSON('POST', '/api/smime/recipient/delete/' + encodeURIComponent(email));
-  if (d.ok) location.reload();
-  else alert('Löschen fehlgeschlagen: ' + errText(d));
+  return knopfAktion(klickKnopf(), '', async () => {
+    if (!confirm(`Empfänger-Zertifikat für ${email} wirklich löschen?`)) return;
+    const d = await sendJSON('POST', '/api/smime/recipient/delete/' + encodeURIComponent(email));
+    if (d.ok) location.reload();
+    else alert('Löschen fehlgeschlagen: ' + errText(d));
+  });
 }
 
 // ⚠️ Sichtbare Rückmeldung, dass ein Ergebnis da ist und welches:

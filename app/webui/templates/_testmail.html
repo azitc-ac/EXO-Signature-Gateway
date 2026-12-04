@@ -31,28 +31,30 @@
 <div id="test-result" style="margin-top:10px;display:none"></div>
 <script>
 async function sendTestMail() {
-  const from_email = feldWert('test-from');
-  const to_email   = feldWert('test-to');
-  const mail_type  = feldWert('test-type');
-  const result     = document.getElementById('test-result');
+  return knopfAktion(klickKnopf(), '', async () => {
+    const from_email = feldWert('test-from');
+    const to_email   = feldWert('test-to');
+    const mail_type  = feldWert('test-type');
+    const result     = document.getElementById('test-result');
 
-  if (!from_email || !to_email) {
-    showAlert(result, 'error', 'Bitte Absender und Empfänger angeben.');
-    return;
-  }
-  hideAlert(result);
+    if (!from_email || !to_email) {
+      showAlert(result, 'error', 'Bitte Absender und Empfänger angeben.');
+      return;
+    }
+    hideAlert(result);
 
-  const d = await postJSON('/api/test-mail', {from_email, to_email, mail_type});
-  if (!d.ok) { showAlert(result, 'error', 'Fehler: ' + esc(errText(d))); return; }
-  // „Angenommen" ist nicht „zugestellt": Die Test-Mail wird nur an den
-  // Gateway-Listener übergeben; die eigentliche Zustellung läuft danach
-  // asynchron über Exchange und kann noch scheitern.
-  const erwartet = d.signatur
-    ? ' Erwartet beim Empfänger: Signatur „' + esc(d.signatur) + '“.'
-    : (d.hinweis ? ' <strong>Ohne Signatur:</strong> ' + esc(d.hinweis) : '');
-  showAlert(result, d.hinweis ? 'warn' : 'success', 'Test-Mail an das Gateway übergeben &rarr; ' +
-    esc(to_email) + '.' + erwartet + ' Das bestätigt noch keine Zustellung — ob sie ankommt, ' +
-    'zeigt der Posteingang bzw. die Exchange-Nachrichtenverfolgung (Message Trace).');
+    const d = await postJSON('/api/test-mail', {from_email, to_email, mail_type});
+    if (!d.ok) { showAlert(result, 'error', 'Fehler: ' + esc(errText(d))); return; }
+    // „Angenommen" ist nicht „zugestellt": Die Test-Mail wird nur an den
+    // Gateway-Listener übergeben; die eigentliche Zustellung läuft danach
+    // asynchron über Exchange und kann noch scheitern.
+    const erwartet = d.signatur
+      ? ' Erwartet beim Empfänger: Signatur „' + esc(d.signatur) + '“.'
+      : (d.hinweis ? ' <strong>Ohne Signatur:</strong> ' + esc(d.hinweis) : '');
+    showAlert(result, d.hinweis ? 'warn' : 'success', 'Test-Mail an das Gateway übergeben &rarr; ' +
+      esc(to_email) + '.' + erwartet + ' Das bestätigt noch keine Zustellung — ob sie ankommt, ' +
+      'zeigt der Posteingang bzw. die Exchange-Nachrichtenverfolgung (Message Trace).');
+  });
 }
 </script>
 {% endmacro %}

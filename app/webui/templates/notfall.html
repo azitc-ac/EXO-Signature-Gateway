@@ -726,14 +726,16 @@ function anmeldungZeigen() {
 
 // Vom Zugang weiter: Läuft schon eine Sitzung, direkt zur Post, sonst anmelden.
 async function weiter() {
-  // Ab hier gilt die Adresse des Webmails: Ein Favorit, ein Neuladen nach der
-  // Anmeldung und der Notfall selbst landen dort — nicht auf der Einrichtung,
-  // die die Microsoft-Anmeldung braucht.
-  try { history.replaceState(null, '', '/notfall' + location.search); } catch (e) { /* Rahmen ohne Verlauf */ }
-  const d = await getJSON('/notfall/api/ich');
-  if (!d.ok) { anmeldungZeigen(); return; }
-  document.getElementById('einrichten').hidden = true;
-  start().then(kopfhoeheMerken);
+  return knopfAktion(klickKnopf(), '', async () => {
+    // Ab hier gilt die Adresse des Webmails: Ein Favorit, ein Neuladen nach der
+    // Anmeldung und der Notfall selbst landen dort — nicht auf der Einrichtung,
+    // die die Microsoft-Anmeldung braucht.
+    try { history.replaceState(null, '', '/notfall' + location.search); } catch (e) { /* Rahmen ohne Verlauf */ }
+    const d = await getJSON('/notfall/api/ich');
+    if (!d.ok) { anmeldungZeigen(); return; }
+    document.getElementById('einrichten').hidden = true;
+    start().then(kopfhoeheMerken);
+  });
 }
 
 async function anmelden(ev) {
@@ -1011,8 +1013,10 @@ async function hinweiseErlauben() {
 }
 
 async function abmelden() {
-  await postJSON('/notfall/abmelden', {});
-  location.reload();
+  return knopfAktion(klickKnopf(), '', async () => {
+    await postJSON('/notfall/abmelden', {});
+    location.reload();
+  });
 }
 
 // Normalbetrieb: Hinweis, wie alt die Kopie ist und wie weit sie zurückreicht.
@@ -1032,14 +1036,16 @@ function vorschauZeigen() {
 }
 
 async function postfachWaehlen(pf, ordnerWunsch) {
-  nb.postfach = pf; nb.ordner = '';
-  vorschauZeigen();
-  const erster = await ordnerLaden();
-  // Auch die festen Bereiche (Entwürfe, Kalender, Kontakte) — sie stehen nicht
-  // in der Ordnerliste des Postfachs.
-  const gewuenscht = ordnerWunsch && (SONDERORDNER.includes(ordnerWunsch)
-    || (nb.ordnerliste || []).some(o => o.id === ordnerWunsch)) ? ordnerWunsch : null;
-  if (gewuenscht || erster) ordnerWaehlen(gewuenscht || erster.id);
+  return knopfAktion(klickKnopf(), '', async () => {
+    nb.postfach = pf; nb.ordner = '';
+    vorschauZeigen();
+    const erster = await ordnerLaden();
+    // Auch die festen Bereiche (Entwürfe, Kalender, Kontakte) — sie stehen nicht
+    // in der Ordnerliste des Postfachs.
+    const gewuenscht = ordnerWunsch && (SONDERORDNER.includes(ordnerWunsch)
+      || (nb.ordnerliste || []).some(o => o.id === ordnerWunsch)) ? ordnerWunsch : null;
+    if (gewuenscht || erster) ordnerWaehlen(gewuenscht || erster.id);
+  });
 }
 
 // Ordnerbaum (und mobil die Auswahlliste) samt Zählern zeichnen. Auch nach dem
@@ -1112,9 +1118,11 @@ async function entwuerfeZeigen() {
 }
 
 async function entwurfOeffnen(id) {
-  const e = await getJSON('/notfall/api/entwurf?' + q({id: id}));
-  if (!e.ok) { alert(errText(e)); return; }
-  await verfassen(e.art && e.art !== 'neu' ? e.art : '', e);
+  return knopfAktion(klickKnopf(), '', async () => {
+    const e = await getJSON('/notfall/api/entwurf?' + q({id: id}));
+    if (!e.ok) { alert(errText(e)); return; }
+    await verfassen(e.art && e.art !== 'neu' ? e.art : '', e);
+  });
 }
 
 // ── Kalender und Kontakte (nur lesend) ───────────────────────────────────
@@ -1198,8 +1206,10 @@ function kontaktZeigen(i) {
 }
 
 async function anSchreiben(adresse) {
-  await verfassen();
-  const an = document.getElementById('vf-an'); if (an) { an.value = adresse; document.getElementById('vf-betreff').focus(); }
+  return knopfAktion(klickKnopf(), '', async () => {
+    await verfassen();
+    const an = document.getElementById('vf-an'); if (an) { an.value = adresse; document.getElementById('vf-betreff').focus(); }
+  });
 }
 
 // ── Adresshilfe: Kontakte und globale Adressliste beim Tippen ────────────
@@ -1299,111 +1309,115 @@ function markiert(text, woerter) {
 function trifft(text, woerter) { return suchMuster(woerter).test(String(text || '')); }
 
 async function listeLaden(seite) {
-  clearTimeout(nb.suchTakt);
-  document.getElementById('listenspalte').dataset.art = 'post';
-  const suche = feldWert('suche');
-  const nr = nb.listeNr = (nb.listeNr || 0) + 1;
-  const d = await getJSON('/notfall/api/liste?' + q({postfach: nb.postfach, ordner: suche ? '' : nb.ordner,
-                                                     suche: suche, seite: seite,
-                                                     ungelesen: document.getElementById('f-ungelesen').checked,
-                                                     anhang: document.getElementById('f-anhang').checked,
-                                                     unterhaltungen: document.getElementById('f-unterhaltungen').checked}));
-  if (nr !== nb.listeNr) return;   // inzwischen weitergetippt: veraltete Antwort
-  const w = nb.suchwoerter = suche.split(/\s+/).filter(Boolean).slice(0, 5);
-  nb.weitere = Object.fromEntries(d.ok ? d.mails.map(m => [m.graph_id, m.weitere || []]) : []);
-  // Suche über alle Ordner: zu jedem Treffer den Ordner nennen.
-  const ordnerName = id => ((nb.ordnerliste || []).find(o => o.id === id || o.wk === id) || {}).name || '';
-  const el = document.getElementById('liste');
-  listentitel(suche ? 'Suchergebnisse' : ordnerName(nb.ordner));
-  if (!d.ok) { el.textContent = errText(d); return; }
-  if (!d.mails.length) {
-    el.innerHTML = '<p class="leise" style="padding:12px">' + (suche ? 'Nichts gefunden — gesucht wird in Betreff, '
-      + 'Absender, Empfängern und Text der Post in der Kopie.' : 'Keine Nachrichten.') + '</p>';
-    return;
-  }
-  // Gruppen nach Datum (Heute, Gestern, …) — Kopf nur, wenn sie wechselt.
-  let gruppe = null;
-  el.innerHTML = d.mails.map(m => (datumGruppe(m.empfangen) !== gruppe
-      ? '<div class="gruppe">' + esc(gruppe = datumGruppe(m.empfangen)) + '</div>' : '')
-    + '<div class="eintrag" data-id="' + escAttr(m.graph_id) + '" data-ungelesen="'
-    + (m.gelesen ? 0 : 1) + '" onclick="mailOeffnen(this.dataset.id)">' + avatar(m.von)
-    + '<div class="kopf"><span class="von">' + markiert(m.von, w) + '</span><span class="datum" title="'
-    + escAttr(datumKurz(m.empfangen)) + '">' + esc(datumListe(m.empfangen)) + '</span></div>'
-    + '<div class="betreff">' + (m.anhang ? '<span role="img" aria-label="Mit Anhang">' + ikon('anhang') + '</span>' : '') + markiert(m.betreff || '(kein Betreff)', w)
-    + (m.anzahl > 1 ? ' <span class="zahl" title="Mails in dieser Unterhaltung">' + m.anzahl + '</span>' : '') + '</div>'
-    + (suche && ordnerName(m.ordner) ? '<div class="ort">in ' + esc(ordnerName(m.ordner)) + '</div>' : '')
-    // Treffer nur beim Empfänger: Die Liste zeigt sonst kein An — ohne diese
-    // Zeile stünde der Fund ohne sichtbaren Grund in der Liste.
-    + '<div class="vorschau">' + (w.length && m.an && trifft(m.an, w) && !trifft(m.von, w)
-         ? '<span class="an">An: ' + markiert(m.an, w) + '</span> · ' : '')
-    + markiert(m.vorschau, w) + '</div></div>').join('')
-    + (d.gesamt > (seite + 1) * d.je_seite
-       ? '<div style="padding:10px"><button onclick="listeLaden(' + (seite + 1) + ')">Ältere</button></div>' : '')
-    + (seite ? '<div style="padding:0 10px 10px"><button onclick="listeLaden(' + (seite - 1) + ')">Neuere</button></div>' : '');
+  return knopfAktion(klickKnopf(), '', async () => {
+    clearTimeout(nb.suchTakt);
+    document.getElementById('listenspalte').dataset.art = 'post';
+    const suche = feldWert('suche');
+    const nr = nb.listeNr = (nb.listeNr || 0) + 1;
+    const d = await getJSON('/notfall/api/liste?' + q({postfach: nb.postfach, ordner: suche ? '' : nb.ordner,
+                                                       suche: suche, seite: seite,
+                                                       ungelesen: document.getElementById('f-ungelesen').checked,
+                                                       anhang: document.getElementById('f-anhang').checked,
+                                                       unterhaltungen: document.getElementById('f-unterhaltungen').checked}));
+    if (nr !== nb.listeNr) return;   // inzwischen weitergetippt: veraltete Antwort
+    const w = nb.suchwoerter = suche.split(/\s+/).filter(Boolean).slice(0, 5);
+    nb.weitere = Object.fromEntries(d.ok ? d.mails.map(m => [m.graph_id, m.weitere || []]) : []);
+    // Suche über alle Ordner: zu jedem Treffer den Ordner nennen.
+    const ordnerName = id => ((nb.ordnerliste || []).find(o => o.id === id || o.wk === id) || {}).name || '';
+    const el = document.getElementById('liste');
+    listentitel(suche ? 'Suchergebnisse' : ordnerName(nb.ordner));
+    if (!d.ok) { el.textContent = errText(d); return; }
+    if (!d.mails.length) {
+      el.innerHTML = '<p class="leise" style="padding:12px">' + (suche ? 'Nichts gefunden — gesucht wird in Betreff, '
+        + 'Absender, Empfängern und Text der Post in der Kopie.' : 'Keine Nachrichten.') + '</p>';
+      return;
+    }
+    // Gruppen nach Datum (Heute, Gestern, …) — Kopf nur, wenn sie wechselt.
+    let gruppe = null;
+    el.innerHTML = d.mails.map(m => (datumGruppe(m.empfangen) !== gruppe
+        ? '<div class="gruppe">' + esc(gruppe = datumGruppe(m.empfangen)) + '</div>' : '')
+      + '<div class="eintrag" data-id="' + escAttr(m.graph_id) + '" data-ungelesen="'
+      + (m.gelesen ? 0 : 1) + '" onclick="mailOeffnen(this.dataset.id)">' + avatar(m.von)
+      + '<div class="kopf"><span class="von">' + markiert(m.von, w) + '</span><span class="datum" title="'
+      + escAttr(datumKurz(m.empfangen)) + '">' + esc(datumListe(m.empfangen)) + '</span></div>'
+      + '<div class="betreff">' + (m.anhang ? '<span role="img" aria-label="Mit Anhang">' + ikon('anhang') + '</span>' : '') + markiert(m.betreff || '(kein Betreff)', w)
+      + (m.anzahl > 1 ? ' <span class="zahl" title="Mails in dieser Unterhaltung">' + m.anzahl + '</span>' : '') + '</div>'
+      + (suche && ordnerName(m.ordner) ? '<div class="ort">in ' + esc(ordnerName(m.ordner)) + '</div>' : '')
+      // Treffer nur beim Empfänger: Die Liste zeigt sonst kein An — ohne diese
+      // Zeile stünde der Fund ohne sichtbaren Grund in der Liste.
+      + '<div class="vorschau">' + (w.length && m.an && trifft(m.an, w) && !trifft(m.von, w)
+           ? '<span class="an">An: ' + markiert(m.an, w) + '</span> · ' : '')
+      + markiert(m.vorschau, w) + '</div></div>').join('')
+      + (d.gesamt > (seite + 1) * d.je_seite
+         ? '<div style="padding:10px"><button onclick="listeLaden(' + (seite + 1) + ')">Ältere</button></div>' : '')
+      + (seite ? '<div style="padding:0 10px 10px"><button onclick="listeLaden(' + (seite - 1) + ')">Neuere</button></div>' : '');
+  });
 }
 
 function adressen(liste) { return liste.map(a => a.name ? a.name + ' <' + a.adresse + '>' : a.adresse).join(', '); }
 
 async function mailOeffnen(id) {
-  document.querySelectorAll('#liste .eintrag').forEach(e => e.setAttribute('aria-current', e.dataset.id === id));
-  const d = await getJSON('/notfall/api/mail?' + q({postfach: nb.postfach, id: id}));
-  const el = document.getElementById('lesen');
-  if (!d.ok) { el.textContent = errText(d); return; }
-  const zeile = document.querySelector('#liste .eintrag[data-id="' + CSS.escape(id) + '"]');
-  if (zeile && zeile.dataset.ungelesen === '1') { zeile.dataset.ungelesen = '0'; ordnerLaden(); }
-  nb.mailGelesen = true;            // Öffnen markiert als gelesen (Server: notfall_mail)
-  const p = q({postfach: nb.postfach, id: id});
-  const w = nb.suchwoerter || [];
-  nb.mail = id;
-  const von = d.von[0] || {name: '', adresse: ''};
-  const datum = new Date(d.datum);
-  const anhangLink = a => '/notfall/anhang?' + escAttr(p) + '&nr=' + a.nr;
-  const ansehenLink = a => '/notfall/anhang/ansehen?' + escAttr(p) + '&nr=' + a.nr;
-  el.innerHTML = '<button class="zurueck" onclick="ansicht(\'liste\')">← Zurück</button>'
-    + '<div class="mailansicht"><h2 id="lesen-betreff" tabindex="-1">' + markiert(d.betreff || '(kein Betreff)', w) + '</h2>'
-    + '<div class="kopfbereich"><div class="absender">' + avatar(von.name || von.adresse, true)
-    + '<div class="wer"><div><span class="name">' + markiert(von.name || von.adresse, w) + '</span>'
-    + (von.name ? ' <span class="adresse">&lt;' + markiert(von.adresse, w) + '&gt;</span>' : '')
-    + (d.von.length > 1 ? ' <span class="adresse">' + markiert(adressen(d.von.slice(1)), w) + '</span>' : '') + '</div>'
-    + '<div class="empf">An: ' + markiert(adressen(d.an), w) + '</div>'
-    + (d.cc.length ? '<div class="empf">Cc: ' + markiert(adressen(d.cc), w) + '</div>' : '') + '</div>'
-    + '<div class="rechts">'
-    + (nb.senden ? '<div class="symbole">'
-      + '<button onclick="verfassen(\'antwort\')" title="Antworten" aria-label="Antworten">' + ikon('antworten') + '</button>'
-      + '<button onclick="verfassen(\'allen\')" title="Allen antworten" aria-label="Allen antworten">' + ikon('allen') + '</button>'
-      + '<button onclick="verfassen(\'weiterleiten\')" title="Weiterleiten" aria-label="Weiterleiten">' + ikon('weiter') + '</button></div>' : '')
-    + '<div class="datum">' + esc(isNaN(datum) ? '' : datum.toLocaleString('de-DE', {weekday: 'short', day: '2-digit',
-        month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'})) + '</div></div></div>'
-    // Die Signatur wird hier NICHT geprüft — nur angezeigt, dass eine da ist.
-    + (d.signiert || d.verschluesselt ? '<div class="hinweis">'
-       + [d.signiert ? 'S/MIME-signiert (Signatur im Notbetrieb nicht geprüft)' : '',
-          d.verschluesselt ? 'verschlüsselt — im Notbetrieb nicht lesbar' : ''].filter(Boolean).join(' · ') + '</div>' : '')
-    + (d.echtheit === 'unbestaetigt' ? '<div class="meldung" style="margin:10px 0 0">Absender nicht bestätigt '
-       + '(SPF/DKIM/DMARC) — Vorsicht bei Links, Anhängen und Zahlungsaufforderungen.</div>' : '')
-    + (d.anhaenge.length ? '<div class="anhaenge">' + d.anhaenge.map(a => '<span class="anhang">' + ikon('anhang')
-        + '<span><a href="' + anhangLink(a) + '" title="Herunterladen">' + esc(a.name) + '</a> <span class="groesse">'
-        + Math.max(1, Math.round(a.groesse / 1024)) + ' KB</span>'
-        // Vorschau nur, wo das Gateway den Typ an den Bytes erkannt hat (Bild, PDF).
-        + (a.vorschau ? ' · <a href="' + ansehenLink(a) + '" target="_blank" rel="noopener noreferrer">Ansehen</a>' : '')
-        + '</span></span>').join('') + '</div>'
-      + (d.anhaenge.some(a => a.vorschau.startsWith('image/')) ? '<div class="bilder">' + d.anhaenge
-          .filter(a => a.vorschau.startsWith('image/')).map(a => '<a href="' + ansehenLink(a)
-          + '" target="_blank" rel="noopener noreferrer"><img loading="lazy" alt="' + escAttr(a.name)
-          + '" src="' + ansehenLink(a) + '"></a>').join('') + '</div>' : '') : '')
-    // Option „Unterhaltungen“: die übrigen Mails derselben Unterhaltung.
-    + ((nb.weitere || {})[id] && nb.weitere[id].length ? '<div class="unterhaltung"><b>In dieser Unterhaltung:</b>'
-       + nb.weitere[id].map(w => '<div class="eintrag" data-id="' + escAttr(w.graph_id) + '" data-ungelesen="'
-         + (w.gelesen ? 0 : 1) + '" onclick="mailOeffnen(this.dataset.id)">' + esc(w.von || '') + ' · '
-         + datumKurz(w.empfangen) + '</div>').join('') + '</div>' : '')
-    + '</div>'
-    + (d.html
-       // sandbox nur mit Popups (Links im neuen Tab): kein Skript, kein Formular, kein
-       // Zugriff auf diese Seite.
-       // Zusätzlich liefert der Server den Inhalt mit durchgesetzter CSP.
-       ? '<iframe sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" src="/notfall/inhalt?' + escAttr(p + (w.length ? '&' + q({markieren: w.join(' ')}) : '')) + '" title="Nachricht"></iframe>'
-       : '<pre>' + markiert(d.text, w) + '</pre>') + '</div>';
-  ansicht('lesen');
-  document.getElementById('lesen-betreff').focus();   // Screenreader und Tastatur landen bei der Mail
+  return knopfAktion(klickKnopf(), '', async () => {
+    document.querySelectorAll('#liste .eintrag').forEach(e => e.setAttribute('aria-current', e.dataset.id === id));
+    const d = await getJSON('/notfall/api/mail?' + q({postfach: nb.postfach, id: id}));
+    const el = document.getElementById('lesen');
+    if (!d.ok) { el.textContent = errText(d); return; }
+    const zeile = document.querySelector('#liste .eintrag[data-id="' + CSS.escape(id) + '"]');
+    if (zeile && zeile.dataset.ungelesen === '1') { zeile.dataset.ungelesen = '0'; ordnerLaden(); }
+    nb.mailGelesen = true;            // Öffnen markiert als gelesen (Server: notfall_mail)
+    const p = q({postfach: nb.postfach, id: id});
+    const w = nb.suchwoerter || [];
+    nb.mail = id;
+    const von = d.von[0] || {name: '', adresse: ''};
+    const datum = new Date(d.datum);
+    const anhangLink = a => '/notfall/anhang?' + escAttr(p) + '&nr=' + a.nr;
+    const ansehenLink = a => '/notfall/anhang/ansehen?' + escAttr(p) + '&nr=' + a.nr;
+    el.innerHTML = '<button class="zurueck" onclick="ansicht(\'liste\')">← Zurück</button>'
+      + '<div class="mailansicht"><h2 id="lesen-betreff" tabindex="-1">' + markiert(d.betreff || '(kein Betreff)', w) + '</h2>'
+      + '<div class="kopfbereich"><div class="absender">' + avatar(von.name || von.adresse, true)
+      + '<div class="wer"><div><span class="name">' + markiert(von.name || von.adresse, w) + '</span>'
+      + (von.name ? ' <span class="adresse">&lt;' + markiert(von.adresse, w) + '&gt;</span>' : '')
+      + (d.von.length > 1 ? ' <span class="adresse">' + markiert(adressen(d.von.slice(1)), w) + '</span>' : '') + '</div>'
+      + '<div class="empf">An: ' + markiert(adressen(d.an), w) + '</div>'
+      + (d.cc.length ? '<div class="empf">Cc: ' + markiert(adressen(d.cc), w) + '</div>' : '') + '</div>'
+      + '<div class="rechts">'
+      + (nb.senden ? '<div class="symbole">'
+        + '<button onclick="verfassen(\'antwort\')" title="Antworten" aria-label="Antworten">' + ikon('antworten') + '</button>'
+        + '<button onclick="verfassen(\'allen\')" title="Allen antworten" aria-label="Allen antworten">' + ikon('allen') + '</button>'
+        + '<button onclick="verfassen(\'weiterleiten\')" title="Weiterleiten" aria-label="Weiterleiten">' + ikon('weiter') + '</button></div>' : '')
+      + '<div class="datum">' + esc(isNaN(datum) ? '' : datum.toLocaleString('de-DE', {weekday: 'short', day: '2-digit',
+          month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'})) + '</div></div></div>'
+      // Die Signatur wird hier NICHT geprüft — nur angezeigt, dass eine da ist.
+      + (d.signiert || d.verschluesselt ? '<div class="hinweis">'
+         + [d.signiert ? 'S/MIME-signiert (Signatur im Notbetrieb nicht geprüft)' : '',
+            d.verschluesselt ? 'verschlüsselt — im Notbetrieb nicht lesbar' : ''].filter(Boolean).join(' · ') + '</div>' : '')
+      + (d.echtheit === 'unbestaetigt' ? '<div class="meldung" style="margin:10px 0 0">Absender nicht bestätigt '
+         + '(SPF/DKIM/DMARC) — Vorsicht bei Links, Anhängen und Zahlungsaufforderungen.</div>' : '')
+      + (d.anhaenge.length ? '<div class="anhaenge">' + d.anhaenge.map(a => '<span class="anhang">' + ikon('anhang')
+          + '<span><a href="' + anhangLink(a) + '" title="Herunterladen">' + esc(a.name) + '</a> <span class="groesse">'
+          + Math.max(1, Math.round(a.groesse / 1024)) + ' KB</span>'
+          // Vorschau nur, wo das Gateway den Typ an den Bytes erkannt hat (Bild, PDF).
+          + (a.vorschau ? ' · <a href="' + ansehenLink(a) + '" target="_blank" rel="noopener noreferrer">Ansehen</a>' : '')
+          + '</span></span>').join('') + '</div>'
+        + (d.anhaenge.some(a => a.vorschau.startsWith('image/')) ? '<div class="bilder">' + d.anhaenge
+            .filter(a => a.vorschau.startsWith('image/')).map(a => '<a href="' + ansehenLink(a)
+            + '" target="_blank" rel="noopener noreferrer"><img loading="lazy" alt="' + escAttr(a.name)
+            + '" src="' + ansehenLink(a) + '"></a>').join('') + '</div>' : '') : '')
+      // Option „Unterhaltungen“: die übrigen Mails derselben Unterhaltung.
+      + ((nb.weitere || {})[id] && nb.weitere[id].length ? '<div class="unterhaltung"><b>In dieser Unterhaltung:</b>'
+         + nb.weitere[id].map(w => '<div class="eintrag" data-id="' + escAttr(w.graph_id) + '" data-ungelesen="'
+           + (w.gelesen ? 0 : 1) + '" onclick="mailOeffnen(this.dataset.id)">' + esc(w.von || '') + ' · '
+           + datumKurz(w.empfangen) + '</div>').join('') + '</div>' : '')
+      + '</div>'
+      + (d.html
+         // sandbox nur mit Popups (Links im neuen Tab): kein Skript, kein Formular, kein
+         // Zugriff auf diese Seite.
+         // Zusätzlich liefert der Server den Inhalt mit durchgesetzter CSP.
+         ? '<iframe sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" src="/notfall/inhalt?' + escAttr(p + (w.length ? '&' + q({markieren: w.join(' ')}) : '')) + '" title="Nachricht"></iframe>'
+         : '<pre>' + markiert(d.text, w) + '</pre>') + '</div>';
+    ansicht('lesen');
+    document.getElementById('lesen-betreff').focus();   // Screenreader und Tastatur landen bei der Mail
+  });
 }
 
 // ── Spaltenbreiten ───────────────────────────────────────────────────────
@@ -1538,51 +1552,53 @@ async function gelesenUmschalten(knopf) {
 
 // art: '' (neu) | 'antwort' | 'allen' | 'weiterleiten' (bezieht sich auf nb.mail)
 async function verfassen(art, entwurf) {
-  let v = {an: '', cc: '', bcc: '', betreff: '', text: ''};
-  // Bezug fest am Formular — nicht nb.mail, das sich beim Weiterlesen ändert.
-  let bezug = art ? nb.mail : '', bezugPf = art ? nb.postfach : '';
-  let zitat = null;
-  if (entwurf) {
-    v = entwurf; bezug = entwurf.bezug; bezugPf = entwurf.bezug_postfach;
-  }
-  if (art && bezug) {
-    const d = await getJSON('/notfall/api/vorlage?' + q({postfach: bezugPf || nb.postfach, id: bezug, art: art}));
-    if (!d.ok) { alert(errText(d)); return; }
-    if (!entwurf) v = d;
-    // Ältere Entwürfe tragen das Zitat noch als „> “-Text: dann hängt der
-    // Server es nicht noch einmal an (notbetrieb_senden._ALTES_ZITAT).
-    if (!/^Am .+ schrieb .+:\n> /m.test(v.text || '')) zitat = d.zitat;
-  }
-  if (!nb.absender.length) { alert('Du darfst aus keinem Postfach senden.'); return; }
-  // Vorbelegter Absender: das gerade geöffnete Postfach, wenn es ein Senderecht hat.
-  const von = entwurf && nb.absender.find(a => a.postfach === entwurf.postfach) ? entwurf.postfach
-    : nb.absender.find(a => a.postfach === nb.postfach) ? nb.postfach : nb.absender[0].postfach;
-  const recht = {eigen: '', als: ' (senden als)', auftrag: ' (im Auftrag)'};
-  const el = document.getElementById('lesen');
-  el.innerHTML = '<button class="zurueck" onclick="ansicht(\'liste\')">← Zurück</button>'
-    + '<form id="verfassen" onsubmit="absenden(event)" oninput="entwurfMerken(); sigVorschauBald(event)">'
-    + '<div class="zeile"><label for="vf-von">Von</label><select id="vf-von">' + nb.absender.map(a =>
-        '<option value="' + escAttr(a.postfach) + '"' + (a.postfach === von ? ' selected' : '') + '>'
-        + esc(a.postfach + recht[a.recht]) + '</option>').join('') + '</select></div>'
-    + '<div class="zeile"><button type="button" class="feldknopf" data-feld="vf-an" onclick="adressbuchOeffnen(this.dataset.feld)" title="Adressbuch öffnen">An</button><input id="vf-an" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="An" list="vf-vorschlaege" autocomplete="off" oninput="adressVorschlag(this)" value="' + escAttr(v.an) + '"></div>'
-    + '<div class="zeile"><button type="button" class="feldknopf" data-feld="vf-cc" onclick="adressbuchOeffnen(this.dataset.feld)" title="Adressbuch öffnen">Cc</button><input id="vf-cc" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Cc" list="vf-vorschlaege" autocomplete="off" oninput="adressVorschlag(this)" value="' + escAttr(v.cc) + '"></div>'
-    + '<div class="zeile"><button type="button" class="feldknopf" data-feld="vf-bcc" onclick="adressbuchOeffnen(this.dataset.feld)" title="Adressbuch öffnen">Bcc</button><input id="vf-bcc" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Bcc" list="vf-vorschlaege" autocomplete="off" oninput="adressVorschlag(this)" value="' + escAttr(v.bcc || '') + '"><datalist id="vf-vorschlaege"></datalist></div>'
-    + '<div class="zeile"><label for="vf-betreff">Betreff</label><input id="vf-betreff" value="' + escAttr(v.betreff) + '"></div>'
-    + '<textarea id="vf-text" aria-label="Text">' + esc(v.text) + '</textarea>'
-    + (zitat ? zitatVorschau(zitat, art, bezugPf || nb.postfach, bezug) : '')
-    + '<details class="sigvorschau" id="vf-sig" open><summary id="vf-sig-titel">Was beim Senden angehängt wird</summary>'
-    + '<div id="vf-sig-inhalt"><div class="leise">Wird berechnet…</div></div></details>'
-    + '<div class="zeile"><label for="vf-dateien">Anhänge</label><input id="vf-dateien" type="file" multiple></div>'
-    + '<div class="aktionen"><button class="haupt" id="vf-senden" type="submit">Senden</button>'
-    + '<button type="button" onclick="verwerfen(this)">Verwerfen</button>'
-    + '<span class="leise" id="vf-entwurf">' + (entwurf ? 'Entwurf vom ' + esc(datumKurz(entwurf.ts)) : '') + '</span></div>'
-    + '<div class="leise">Entwürfe sichern sich von selbst (ohne Anhänge).</div>'
-    + '<div class="meldung" id="vf-meldung" hidden></div></form>';
-  el.dataset.art = art || '';
-  nb.entwurf = {id: entwurf ? entwurf.id : '', bezug: bezug || '', bezugPf: bezugPf || '', takt: null};
-  sigVorschau();
-  ansicht('lesen');
-  document.getElementById(art ? 'vf-text' : 'vf-an').focus();
+  return knopfAktion(klickKnopf(), '', async () => {
+    let v = {an: '', cc: '', bcc: '', betreff: '', text: ''};
+    // Bezug fest am Formular — nicht nb.mail, das sich beim Weiterlesen ändert.
+    let bezug = art ? nb.mail : '', bezugPf = art ? nb.postfach : '';
+    let zitat = null;
+    if (entwurf) {
+      v = entwurf; bezug = entwurf.bezug; bezugPf = entwurf.bezug_postfach;
+    }
+    if (art && bezug) {
+      const d = await getJSON('/notfall/api/vorlage?' + q({postfach: bezugPf || nb.postfach, id: bezug, art: art}));
+      if (!d.ok) { alert(errText(d)); return; }
+      if (!entwurf) v = d;
+      // Ältere Entwürfe tragen das Zitat noch als „> “-Text: dann hängt der
+      // Server es nicht noch einmal an (notbetrieb_senden._ALTES_ZITAT).
+      if (!/^Am .+ schrieb .+:\n> /m.test(v.text || '')) zitat = d.zitat;
+    }
+    if (!nb.absender.length) { alert('Du darfst aus keinem Postfach senden.'); return; }
+    // Vorbelegter Absender: das gerade geöffnete Postfach, wenn es ein Senderecht hat.
+    const von = entwurf && nb.absender.find(a => a.postfach === entwurf.postfach) ? entwurf.postfach
+      : nb.absender.find(a => a.postfach === nb.postfach) ? nb.postfach : nb.absender[0].postfach;
+    const recht = {eigen: '', als: ' (senden als)', auftrag: ' (im Auftrag)'};
+    const el = document.getElementById('lesen');
+    el.innerHTML = '<button class="zurueck" onclick="ansicht(\'liste\')">← Zurück</button>'
+      + '<form id="verfassen" onsubmit="absenden(event)" oninput="entwurfMerken(); sigVorschauBald(event)">'
+      + '<div class="zeile"><label for="vf-von">Von</label><select id="vf-von">' + nb.absender.map(a =>
+          '<option value="' + escAttr(a.postfach) + '"' + (a.postfach === von ? ' selected' : '') + '>'
+          + esc(a.postfach + recht[a.recht]) + '</option>').join('') + '</select></div>'
+      + '<div class="zeile"><button type="button" class="feldknopf" data-feld="vf-an" onclick="adressbuchOeffnen(this.dataset.feld)" title="Adressbuch öffnen">An</button><input id="vf-an" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="An" list="vf-vorschlaege" autocomplete="off" oninput="adressVorschlag(this)" value="' + escAttr(v.an) + '"></div>'
+      + '<div class="zeile"><button type="button" class="feldknopf" data-feld="vf-cc" onclick="adressbuchOeffnen(this.dataset.feld)" title="Adressbuch öffnen">Cc</button><input id="vf-cc" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Cc" list="vf-vorschlaege" autocomplete="off" oninput="adressVorschlag(this)" value="' + escAttr(v.cc) + '"></div>'
+      + '<div class="zeile"><button type="button" class="feldknopf" data-feld="vf-bcc" onclick="adressbuchOeffnen(this.dataset.feld)" title="Adressbuch öffnen">Bcc</button><input id="vf-bcc" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Bcc" list="vf-vorschlaege" autocomplete="off" oninput="adressVorschlag(this)" value="' + escAttr(v.bcc || '') + '"><datalist id="vf-vorschlaege"></datalist></div>'
+      + '<div class="zeile"><label for="vf-betreff">Betreff</label><input id="vf-betreff" value="' + escAttr(v.betreff) + '"></div>'
+      + '<textarea id="vf-text" aria-label="Text">' + esc(v.text) + '</textarea>'
+      + (zitat ? zitatVorschau(zitat, art, bezugPf || nb.postfach, bezug) : '')
+      + '<details class="sigvorschau" id="vf-sig" open><summary id="vf-sig-titel">Was beim Senden angehängt wird</summary>'
+      + '<div id="vf-sig-inhalt"><div class="leise">Wird berechnet…</div></div></details>'
+      + '<div class="zeile"><label for="vf-dateien">Anhänge</label><input id="vf-dateien" type="file" multiple></div>'
+      + '<div class="aktionen"><button class="haupt" id="vf-senden" type="submit">Senden</button>'
+      + '<button type="button" onclick="verwerfen(this)">Verwerfen</button>'
+      + '<span class="leise" id="vf-entwurf">' + (entwurf ? 'Entwurf vom ' + esc(datumKurz(entwurf.ts)) : '') + '</span></div>'
+      + '<div class="leise">Entwürfe sichern sich von selbst (ohne Anhänge).</div>'
+      + '<div class="meldung" id="vf-meldung" hidden></div></form>';
+    el.dataset.art = art || '';
+    nb.entwurf = {id: entwurf ? entwurf.id : '', bezug: bezug || '', bezugPf: bezugPf || '', takt: null};
+    sigVorschau();
+    ansicht('lesen');
+    document.getElementById(art ? 'vf-text' : 'vf-an').focus();
+  });
 }
 
 // Das Original unter dem Textfeld, eingeklappt: Der Server hängt es beim

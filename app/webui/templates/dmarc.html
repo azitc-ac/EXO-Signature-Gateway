@@ -239,10 +239,12 @@ async function dmarcLaden(aufloesen) {
 // Postfach oder Gruppe wird erst nach erfolgreichem Speichern neu bestimmt —
 // davon hängt ab, ob Group-Conversation.Read.All gebraucht wird.
 async function dmarcZielSpeichern() {
-  const gespeichert = await savePartial({ DMARC_POSTFACH: feldWert('dmarc-postfach').toLowerCase() },
-                                        'dmarc-result', 'dmarc:ziel');
-  wacheFertig('dmarc-postfach-btn', gespeichert);
-  if (gespeichert) await dmarcLaden(true);
+  return knopfAktion(klickKnopf(), '', async () => {
+    const gespeichert = await savePartial({ DMARC_POSTFACH: feldWert('dmarc-postfach').toLowerCase() },
+                                          'dmarc-result', 'dmarc:ziel');
+    wacheFertig('dmarc-postfach-btn', gespeichert);
+    if (gespeichert) await dmarcLaden(true);
+  });
 }
 
 async function dmarcAbrufen(btn) {

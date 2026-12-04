@@ -104,16 +104,18 @@ async function submitSsoPaste() {
 }
 
 async function localLogin() {
-  var p = document.getElementById('local-pw').value;
-  var errEl = document.getElementById('local-error');
-  errEl.style.display = 'none';
-  var d = await postJSON('/auth/local', {password: p});
-  if (d.ok) {
-    window.location.href = ANMELDE_ZIEL;
-  } else {
-    errEl.textContent = errText(d);
-    errEl.style.display = 'block';
-  }
+  return knopfAktion(klickKnopf(), '', async () => {
+    var p = document.getElementById('local-pw').value;
+    var errEl = document.getElementById('local-error');
+    errEl.style.display = 'none';
+    var d = await postJSON('/auth/local', {password: p});
+    if (d.ok) {
+      window.location.href = ANMELDE_ZIEL;
+    } else {
+      errEl.textContent = errText(d);
+      errEl.style.display = 'block';
+    }
+  });
 }
 </script>
 {% endblock %}
