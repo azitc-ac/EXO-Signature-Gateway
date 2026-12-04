@@ -12,7 +12,8 @@ Invarianten:
 2. Manifest == Relay-Stand: Fassung und Prüfsummen gleichen dem zuletzt
    übernommenen Relay-Stand (`RELAY_STAND` unten, Tag v0.2.58-beta). Wer den
    Katalog hier verändert UND das Manifest neu schreibt, scheitert hier.
-   Dasselbe für die Beilagen `FASSUNGEN` und `LIESMICH.md` (`RELAY_BEILAGEN`).
+   Dasselbe für die Beilagen `FASSUNGEN`, `LIESMICH.md` und `docs/azure-dns.md`
+   (`RELAY_BEILAGEN`).
 3. Relay-Stand == Relay heute: Das Manifest auf `main` des (öffentlichen)
    Relay-Repositorys wird abgerufen und verglichen. Hat das Relay den Katalog
    weiterentwickelt, wird dieser Test rot, bis das Gateway nachzieht — dann
@@ -42,23 +43,24 @@ import pytest
 
 WURZEL = Path(__file__).resolve().parent.parent
 KATALOG = WURZEL / "app" / "dns_provider"
-RELAY_ROH = "https://raw.githubusercontent.com/azitc-ac/exo-smtp-relay/main/app/dns_provider/"
-RELAY_MANIFEST_URL = RELAY_ROH + "KATALOG_VERSION"
+RELAY_WURZEL = "https://raw.githubusercontent.com/azitc-ac/exo-smtp-relay/main/"
+RELAY_MANIFEST_URL = RELAY_WURZEL + "app/dns_provider/KATALOG_VERSION"
 
-# Zuletzt übernommener Stand (Katalog 1.0.6).
-RELAY_STAND = ("1.0.6", {
+# Zuletzt übernommener Stand (Katalog 1.0.7).
+RELAY_STAND = ("1.0.7", {
     "__init__.py": "f68ca1e852d4758f115c92770eb568244fb40fd2f9b61625060830f7e95c58dc",
     "__main__.py": "c21902fd9c243e0cd565791fc17822ba0a1367b508085fe37914b58120bfc2f9",
-    "azure.py": "6471710bb8d0a248a3545856fc757e560480bd18b5c8e9416791d9a5d42ab58b",
+    "azure.py": "82515d84155d1ab3411d5e9d7ae310e3af34d441e2e9dbff9b238ad3aea509b4",
     "basis.py": "9407d688ae02803039f98704d80b31db490e8e73e705399ef398d2c29cabc4f7",
     "dnsabfrage.py": "e02722c515d92d3cfbd2469a32d3d4f179e126576c49096690e3ee9125812103",
     "ionos.py": "02885dacb959d9e64e6e1550b4eb6497f5c8fb79fb76ffe7b2982e9fc3b353f5",
 })
-# Beilagen ohne Eintrag im Manifest (das deckt nur *.py) — SHA-256 der Datei.
+# Beilagen ohne Eintrag im Manifest (das deckt nur *.py) — SHA-256 der Datei,
+# Pfad relativ zur Wurzel beider Repositorys.
 RELAY_BEILAGEN = {
-    "FASSUNGEN": "cc00167327cbaccf4193266b912298d970cd596574c501bb45bdd83c282b2dbc",
-    "LIESMICH.md": "7afcb1bac1aee4203347ff93c22cd434d94b78047f0ff381d9f9dbd758e30ed1",
-    "AZURE-DNS.md": "f5972c68fe5b462278d497fbe7f208f3a98079999a6c684b34c8407460bf7aad",
+    "app/dns_provider/FASSUNGEN": "1d1e6df60f43fe5e2c8c08bc1f5f85df75a63af40aece47322fd9678cde5adf7",
+    "app/dns_provider/LIESMICH.md": "088752ce0e5abbe22e747bb4dd20c260976ceca21e1270ecef23e842594f0d43",
+    "docs/azure-dns.md": "9daf39027cf4c3e7ff5bf3832129831825fb97afd798588e65bf9c9a6a8051be",
 }
 
 
@@ -99,7 +101,7 @@ def test_manifest_gleich_dem_uebernommenen_relay_stand():
 
 
 def test_beilagen_gleich_dem_uebernommenen_relay_stand():
-    ist = {n: hashlib.sha256((KATALOG / n).read_bytes()).hexdigest() for n in RELAY_BEILAGEN}
+    ist = {n: hashlib.sha256((WURZEL / n).read_bytes()).hexdigest() for n in RELAY_BEILAGEN}
     abw = _abweichung(RELAY_BEILAGEN, ist)
     assert not abw, (f"{abw} weicht vom Relay-Stand ab — die Beilagen werden wie der Katalog "
                      "unverändert aus dem Relay übernommen.")
@@ -121,7 +123,7 @@ def test_relay_hat_denselben_stand():
         f"Das Relay hat den DNS-Katalog auf Fassung {fassung} weiterentwickelt "
         f"(Abweichung: {_abweichung(RELAY_STAND[1], summen) or 'Fassung'}). Gateway nachziehen: "
         "app/dns_provider/ aus dem Relay übernehmen und RELAY_STAND in diesem Test neu setzen.")
-    ist = {n: hashlib.sha256(_abrufen(RELAY_ROH + n)).hexdigest() for n in RELAY_BEILAGEN}
+    ist = {n: hashlib.sha256(_abrufen(RELAY_WURZEL + n)).hexdigest() for n in RELAY_BEILAGEN}
     assert not _abweichung(RELAY_BEILAGEN, ist), (
         f"Das Relay hat {_abweichung(RELAY_BEILAGEN, ist)} geändert — übernehmen und "
         "RELAY_BEILAGEN neu setzen.")
