@@ -199,8 +199,7 @@ def main(argv: list[str]) -> int:
               f"Befund: sie stehen auf dem Grund der Seite.")
     unexpected = 0
     if js_hits:
-        print("JS-gesetzte Flächen/Rahmen (brauchen data-*/ID-Regel, "
-              "siehe CLAUDE.md Regel 2):")
+        print("JS-gesetzte Flächen/Rahmen (brauchen eine data-*/ID-Regel):")
         for fname, hexes in sorted(js_hits.items()):
             erlaubt = JS_FLAECHEN_OK.get(fname, {})
             offen = sorted(h for h in hexes if h not in erlaubt)

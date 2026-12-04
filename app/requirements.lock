@@ -3,13 +3,9 @@
 # WARUM ES DIESE DATEI GIBT
 # -------------------------
 # requirements.txt pinnt die DIREKT benutzten Pakete exakt. Alles, was nur
-# als deren Abhängigkeit mitkommt, blieb dabei frei — und wanderte. Am
-# 09.08.2026 gemessen, bei identischer requirements.txt:
-#
-#   Entwicklungsrechner   starlette 0.41.3
-#   Raspi-Container       starlette 1.3.1
-#   Azure-VM (produktiv)  starlette 1.4.0
-#   CI / frische venv     starlette 1.6.0
+# als deren Abhängigkeit mitkommt, bliebe frei — und wandert: Bei identischer
+# requirements.txt bekommen Builds zu verschiedenen Zeitpunkten verschiedene
+# Fassungen (etwa starlette 0.41 bis 1.6).
 #
 # Das ist nicht kosmetisch. Ab Starlette 1.4 kopiert include_router() die
 # Routen nicht mehr nach app.routes, sondern haengt einen Stellvertreter ein.

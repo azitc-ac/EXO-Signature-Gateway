@@ -21,8 +21,7 @@ import pytest
 
 SEITE = Path(__file__).parent.parent / "app/webui/templates/mailboxes.html"
 
-# Freigegebene helle Werte (CLAUDE.md, „UI-Farben & Dark Mode“). CLAUDE.md liegt
-# nicht im Repository — deshalb hier ausgeschrieben.
+# Freigegebene helle Werte, für die dark-mode.css eine Dunkel-Regel hat.
 PALETTE_HG = {"#eff6ff", "#f0f9ff", "#e0f2fe", "#dbeafe", "#ecfdf5", "#dcfce7", "#f0fdf4",
               "#fef2f2", "#fffbeb", "#fef3c7", "#fef9c3", "#fefce8", "#fff7ed", "#ede9fe",
               "#f3e8ff", "#f5f3ff", "#fff", "#f8fafc", "#f1f5f9", "#f3f4f6", "#fafafa", "#fafaf9"}

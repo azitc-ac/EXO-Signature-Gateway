@@ -4,8 +4,7 @@
 WOFÜR
 -----
 Kundennamen, Ansprechpartner, Vorlagennamen, Domänen und Netze eines Kunden
-dürfen nicht ins öffentliche Repository (CLAUDE.md, „Kundendaten — ULTRA
-wichtig“). Der commit-msg-Hook prüft das lokal gegen
+dürfen nicht ins öffentliche Repository. Der commit-msg-Hook prüft das lokal gegen
 ~/.config/exo-gateway/vertraulich.txt. Er lässt sich aber umgehen (--no-verify,
 Bearbeitung im Browser, Rechner ohne Liste) — die CI prüft deshalb zusätzlich
 (tests/test_keine_kundendaten.py).

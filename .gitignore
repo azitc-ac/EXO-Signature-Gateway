@@ -31,6 +31,5 @@ templates/*
 node_modules/
 .venv/
 
-# Betriebswerkzeug, kein Produktbestandteil — eigenes privates
-# Repository (exo-abnahme). Siehe CLAUDE.md, Trennregel.
+# Betriebswerkzeug, kein Produktbestandteil.
 docs/runbook-abnahme.html

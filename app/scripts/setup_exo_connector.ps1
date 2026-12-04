@@ -188,7 +188,7 @@ $existingRule = Get-TransportRule -Identity $ruleName -ErrorAction SilentlyConti
 # zunächst leere DG). Die DL-Bedingung ist FESTER Regelbestandteil ab Anlage.
 # KEINE empfängerbezogene Bedingung (SentToScope o.ä.): Exchange spaltet
 # Mehr-Empfänger-Mails im Categorizer auf (Bifurkation); eine Empfänger-Bedingung
-# ließe die interne Fork am Gateway VORBEI (der "Duplikat-Fehler"). Siehe CLAUDE.md.
+# ließe die interne Fork am Gateway vorbei.
 if ($existingRule) {
     Write-Warn "Transport Rule '$ruleName' exists — updating gate + comment + Loop-Header + Calendaring-Ausnahme"
     # -FromMemberOf @($dgName) STELLT das Gate wieder her, falls es einer Regel

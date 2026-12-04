@@ -81,8 +81,7 @@ def test_connector_update_stellt_gate_wieder_her():
 
 def test_connector_regel_hat_keine_empfaengerbedingung():
     """KEINE empfängerbezogene Bedingung (SentToScope, SentToMemberOf, SentTo …):
-    sonst bifurkiert Exchange die interne Fork am Gateway vorbei (CLAUDE.md,
-    Bifurkations-Falle). Absender-Gate = FromScope InOrganization + FromMemberOf.
+    sonst bifurkiert Exchange die interne Fork am Gateway vorbei. Absender-Gate = FromScope InOrganization + FromMemberOf.
 
     Nur das Literal `-SentToScope NotInOrganization` zu verbieten genügt nicht —
     `-SentToScope InOrganization` oder `-SentToMemberOf` im Aktualisieren-Zweig

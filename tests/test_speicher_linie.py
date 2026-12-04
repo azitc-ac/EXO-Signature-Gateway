@@ -38,7 +38,7 @@ def test_savepartial_gibt_es_nur_einmal():
 
 
 def test_speicherwache_faerbt_nicht_in_js():
-    """Regel aus CLAUDE.md: JS-gesetzte Farben normalisiert der Browser zu
+    """JS-gesetzte Farben normalisiert der Browser zu
     rgb(), und die Dark-Mode-Selektoren greifen dann nicht mehr."""
     gemeinsam = (WURZEL / "app" / "webui" / "static" / "common.js").read_text("utf-8")
     anfang = gemeinsam.index("function speicherWache(")

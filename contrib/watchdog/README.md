@@ -14,7 +14,7 @@ immer an** — verschlüsselungsfähige Post darf nie unverschlüsselt hinaus.
 
 ## ⚠️ Muss auf einem ANDEREN Host laufen
 Ein Wächter auf demselben Host stirbt mit dem Gateway und schaltet nie um. Nimm
-einen zweiten kleinen Rechner (anderer Raspi, andere VM, ein Always-on-Gerät).
+einen zweiten kleinen Rechner (etwa ein Raspberry Pi, eine andere VM, ein Always-on-Gerät).
 
 ## Voraussetzungen (auf dem Zweithost)
 ```bash

@@ -1,18 +1,11 @@
 #!/usr/bin/env python3
 """Jede breite Tabelle gehört in einen waagerecht rollbaren Bereich.
 
-ANLASS (2026-08-25)
--------------------
-Der Nutzer am Telefon: *„die Tabelle ist nicht scrollbar ich komme auf dem
-Handy kaum an die Buttons rechts wenn der Modus aktiv ist"* — die
-Warteschlange des Wartungsmodus. Gemessen bei 393px: Der Löschen-Knopf saß
-bei x=896 bei einem 393px breiten Fenster, und der Bereich liess sich nicht
-schieben. Die Knöpfe waren schlicht nicht erreichbar.
-
-Die Klasse `.tabellen-rollbereich` gab es zu dem Zeitpunkt bereits — genutzt
-haben sie **zwei** Vorlagen, beide erst kurz zuvor gebaut. Alle älteren
-Tabellen standen daneben. Das ist der Befund „X ist der einzige, der Y macht",
-und CLAUDE.md verlangt dafür eine Struktur statt eines Vermerks.
+WARUM
+-----
+Ohne rollbaren Bereich laufen breite Tabellen auf schmalen Bildschirmen über
+den Rand; Knöpfe rechts sind dann nicht erreichbar. Die Klasse
+`.tabellen-rollbereich` löst das nur, wenn jede Tabelle sie benutzt.
 
 WAS GEPRÜFT WIRD
 ----------------

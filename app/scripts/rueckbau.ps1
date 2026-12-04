@@ -15,7 +15,7 @@
 #     Scope und Rollenzuweisungen gehören zur App-ID dieses Gateways.
 #   * „Name passt, kein Vermerk“ und „unklar“ werden angezeigt, nie entfernt.
 #
-# Reihenfolge beim Entfernen (Gate-Invariante, CLAUDE.md „FromMemberOf-Gate“):
+# Reihenfolge beim Entfernen (die Regel braucht immer ihr FromMemberOf-Gate):
 # erst die Regeln, dann die Connectoren, dann Zugriffsrechte, zuletzt Gruppen.
 # Eine Gruppe vor ihrer Regel zu löschen, ließe eine Regel ohne Gate zurück.
 param(
