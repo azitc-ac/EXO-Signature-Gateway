@@ -19,7 +19,7 @@ import smtp_submit
 
 MID = "<AMBPR05MB120506B07CD9078AB2747CD69A1912@AMBPR05MB12050.eurprd05.prod.outlook.com>"
 RAW = (
-    "From: Felix <felix@firma.at>\r\nTo: echo@partner.example\r\n"
+    "From: Felix <felix@firma.example>\r\nTo: echo@partner.example\r\n"
     "Subject: =?utf-8?q?AW=3A_Pr=C3=BCfung?=\r\n"
     f"Message-ID: {MID.replace('A1912', 'B1912')}\r\n"
     "In-Reply-To: <179167236058.107.8929157007164733220@partner.example>\r\n"
@@ -64,9 +64,9 @@ def test_mit_signatur_eingefuegt_bleiben_references_im_klartext():
 
 
 def test_587_weg_laesst_lange_references_im_klartext():
-    out = smtp_submit._rewrite_from(RAW, "relay@firma.at")
+    out = smtp_submit._rewrite_from(RAW, "relay@firma.example")
     _referenzen_klartext(out)
-    assert "relay@firma.at" in _kopf(out)
+    assert "relay@firma.example" in _kopf(out)
 
 
 def test_selbst_gesetzter_umlaut_betreff_bleibt_kodierbar():
@@ -87,7 +87,7 @@ def test_acme_antwort_behaelt_die_exchange_kennung():
     Challenge-Mail und serialisierte mit email.policy.SMTP — 78er-Faltung."""
     import acme_state
     roh = acme_state._build_challenge_reply_mime(
-        "max.mustermann@firma.at", "acme@ca.example", "Re: ACME: abc", "digest", MID)
+        "max.mustermann@firma.example", "acme@ca.example", "Re: ACME: abc", "digest", MID)
     kopf = _kopf(roh)
     assert f"In-Reply-To: {MID}" in kopf and f"References: {MID}" in kopf
     assert "=?utf-8?" not in kopf
@@ -97,7 +97,7 @@ def test_acme_antwort_behaelt_die_exchange_kennung():
 def test_abwesenheitsantwort_behaelt_die_kennung():
     import oof_ablage
     original = email.message_from_bytes(RAW)
-    kopf = _kopf(oof_ablage.antwort_bauen("max.mustermann@firma.at", "erika@extern.example",
+    kopf = _kopf(oof_ablage.antwort_bauen("max.mustermann@firma.example", "erika@extern.example",
                                           original, "<p>weg</p>", "de"))
     assert f"In-Reply-To: {MID.replace('A1912', 'B1912')}" in kopf
     assert "=?utf-8?q?=3C" not in kopf
