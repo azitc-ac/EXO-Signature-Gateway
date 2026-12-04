@@ -103,13 +103,13 @@ class Updater:
         Prüfung dort bis zu fünf Minuten lang die VORIGE Fassung; "Bereits
         aktuell" ist dann schlicht falsch.
 
-        Am selben Fall gemessen (raw lieferte 1.7.113 bei `source-age: 129`,
-        im Repository stand 1.7.114) — drei naheliegende Auswege halfen NICHT:
+        Gegen raw wirken diese Mittel nicht; nur die API liefert den Stand
+        des Repositorys:
 
-            wechselnder Abfrageparameter  -> 1.7.113   (nicht im Schlüssel)
-            Cache-Control: no-cache       -> 1.7.113   (ignoriert)
-            Pragma: no-cache              -> 1.7.113   (ignoriert)
-            API /contents                 -> 1.7.114   ✓
+            wechselnder Abfrageparameter  -> vorige Fassung (nicht im Schlüssel)
+            Cache-Control: no-cache       -> vorige Fassung (ignoriert)
+            Pragma: no-cache              -> vorige Fassung (ignoriert)
+            API /contents                 -> aktueller Stand
 
         Die API hält nur 60s vor, wird für den Release-Kanal ohnehin benutzt,
         und ihr Kontingent (60/Stunde ohne Anmeldung) reicht für eine von Hand
@@ -137,7 +137,7 @@ class Updater:
         Werkzeugen bekommen keinen), und der Changelog kommt von `main` — im
         Kanal Stabil stehen dort Einträge NACH dem Release, die nicht zum
         angebotenen Update gehören. Die obersten K Einträge zu zählen
-        (K = Versionsabstand) zeigte in beiden Fällen die falschen.
+        (K = Versionsabstand) zeigte in beiden Fällen falsche Einträge.
         """
         try:
             text = self._repo_datei("CHANGELOG.md")
@@ -285,7 +285,7 @@ class Updater:
             pass
 
     def _write_trigger(self, path: Path, payload: dict) -> dict:
-        # 644 ist hier RICHTIG und kein Versehen: die Datei wird vom
+        # 644 ist hier gewollt: die Datei wird vom
         # HOST-Watcher gelesen, der als anderer Benutzer läuft. Sie enthält
         # keine Geheimnisse (Auslöser, Zeitstempel, Zielversion) und geht
         # deshalb absichtlich NICHT über secure_io.
