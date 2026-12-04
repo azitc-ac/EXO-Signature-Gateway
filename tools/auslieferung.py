@@ -72,6 +72,34 @@ def _ohne_docstrings(baum):
     return baum
 
 
+def _ps_ohne_kommentare(text: str) -> str:
+    """PowerShell ohne ganze Kommentarzeilen und <# … #>-Blöcke. Zeilen in
+    Here-Strings (@" … "@, @' … '@) sind Inhalt und bleiben stehen."""
+    import re
+    raus, im_string, im_block = [], None, False
+    for zeile in text.splitlines():
+        rumpf = zeile.strip()
+        if im_string:
+            raus.append(zeile)
+            if rumpf.startswith(im_string):
+                im_string = None
+            continue
+        if im_block:
+            if "#>" in zeile:
+                im_block = False
+            continue
+        if rumpf.startswith("<#"):
+            im_block = "#>" not in rumpf[2:]
+            continue
+        if rumpf.startswith("#"):
+            continue
+        m = re.search(r"@([\"'])\s*$", zeile)
+        if m:
+            im_string = m.group(1) + "@"
+        raus.append(zeile)
+    return "\n".join(raus)
+
+
 def kern(pfad: str, text: str) -> str | None:
     """Inhalt ohne Kommentare — None, wenn der Dateityp nicht unterstützt ist
     (dann gilt jede Änderung als Produktänderung)."""
@@ -99,6 +127,10 @@ def kern(pfad: str, text: str) -> str | None:
             text = re.sub(r"(?m)^\s*//.*$", "", text)
     elif pfad.endswith(".sh") or Path(pfad).name in ("Dockerfile",):
         text = re.sub(r"(?m)^\s*#(?!!).*$", "", text)
+    elif pfad.endswith((".lock", "requirements.txt")):
+        text = re.sub(r"(?m)^\s*#.*$", "", text)
+    elif pfad.endswith(".ps1"):
+        text = _ps_ohne_kommentare(text)
     else:
         return None
     return "\n".join(z.rstrip() for z in text.splitlines() if z.strip())

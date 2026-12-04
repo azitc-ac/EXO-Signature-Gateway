@@ -2,7 +2,7 @@
 
 Der Changelog ist für Betreiber, und das „Was ist neu?“ der Oberfläche zeigt
 ihn ihnen an. Änderungen an Doku, Tests, Werkzeugen, CI oder Prüfabläufen
-gehören in die Commit-Nachricht (CLAUDE.md, „Changelog: was öffentlich wird“).
+gehören in die Commit-Nachricht.
 
 Drei Ebenen:
 1. Die Liste `tools/nicht_ausgeliefert.txt` widerspricht dem Dockerfile nicht.
@@ -199,6 +199,11 @@ def test_hook_code_unter_kommentar_ausweg_abgelehnt(wegwerf):
     ("app/x.json", "{}", "{ }", False),                                     # unbekannter Typ zählt
     ("app/x/LIESMICH.md", "a\n", "b\n", True),                              # Begleitdokument
     ("app/dns_provider/KATALOG_VERSION", "version 1\n", "version 2\n", True),  # Katalog-Metadaten
+    ("app/s.ps1", "$a = 1\n", "# warum\n<# Block\nmehr #>\n$a = 1\n", True),
+    ("app/s.ps1", "$a = 1\n", "$a = 2\n", False),
+    ("app/s.ps1", '$t = @"\n# Zeile\n"@\n', '$t = @"\n# andere Zeile\n"@\n', False),  # Here-String ist Inhalt
+    ("app/requirements.lock", "a==1\n", "# warum\na==1\n", True),
+    ("app/requirements.lock", "a==1\n", "a==2\n", False),
 ])
 def test_nur_kommentare_erkannt(pfad, alt, neu, nur_kommentar):
     mehr = al.mehr_als_kommentare([pfad], lambda p: alt, lambda p: neu)
