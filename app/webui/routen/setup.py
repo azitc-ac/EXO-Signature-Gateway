@@ -125,6 +125,8 @@ async def setup_wizard(
         "public_hostname": s.get("PUBLIC_HOSTNAME", ""),
         "setup_complete": s.get("SETUP_COMPLETE", False),
         "azure_app_created": s.get("AZURE_APP_CREATED", False),
+        # Entra hat die App beim letzten Tokenversuch als gelöscht abgelehnt.
+        "app_fehlt": graph_client.app_fehlt(),
         "exo_connector_created": s.get("EXO_CONNECTOR_CREATED", False),
         "smime_rules_created": s.get("SMIME_RULES_CREATED", False),
         "imap_access_configured": s.get("IMAP_ACCESS_CONFIGURED", False),
@@ -693,23 +695,11 @@ async def api_verify_smime(_=Depends(_require_admin)):
     return await asyncio.to_thread(setup_wizard.verify_smime_rules)
 
 
-def _ohne_token_grund() -> str:
-    """Warum es kein Graph-Token gibt — in Worten, die den Ausweg nennen."""
-    fehlt = graph_client.app_fehlt()
-    if fehlt:
-        return (f"Die App-Registrierung {fehlt} gibt es im Tenant nicht mehr. "
-                "„Erneut anmelden“ in Schritt 4 legt sie neu an; fehlt auch die "
-                "Anmelde-App, dort zuerst „Anmelde-App fehlt im Tenant“ öffnen.")
-    if not (settings_store.get("CLIENT_ID") or "").strip():
-        return "Keine Graph-Zugangsdaten konfiguriert"
-    return "Kein Graph-Token — Ursache im Protokoll (graph_client)"
-
-
 @router.get("/api/setup/verify/azure")
 async def api_verify_azure(_=Depends(_require_admin)):
     token = graph_client._acquire_token()
     if not token:
-        return JSONResponse({"ok": False, "error": _ohne_token_grund()})
+        return JSONResponse({"ok": False, "error": graph_client.ohne_token_grund()})
     try:
         async with __import__("httpx").AsyncClient(timeout=10) as client:
             resp = await client.get(

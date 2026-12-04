@@ -716,7 +716,7 @@
         <p class="hint" style="margin-bottom:10px">
           Meldet Microsoft beim Anmelden <code>AADSTS700016</code> („Application … was not found in the
           directory“), gibt es die Anmelde-App im Tenant nicht mehr. Lege eine neue an, trage ihre
-          Client-ID hier ein und melde dich danach erneut an. Fehlt auch die Haupt-App, legt die
+          Client-ID hier ein und klicke danach in Schritt 5 (Entra App-Registrierung) auf <strong>„Erneut anmelden“</strong>. Fehlt auch die Haupt-App, legt die
           Anmeldung sie neu an und hinterlegt ein frisches Zertifikat.
         </p>
         {{ bootstrap_app_anlegen() }}
@@ -788,7 +788,8 @@
     <span class="step-badge">5</span>
     <span class="step-title">Entra App-Registrierung</span>
     {% if e.azure_app_created %}
-    <span class="step-status done">Automatisch erstellt</span>
+    {% if e.app_fehlt %}<span class="step-status pending">App fehlt im Tenant</span>
+    {% else %}<span class="step-status done">Automatisch erstellt</span>{% endif %}
     <button class="verify-btn" onclick="verifyStep('azure', this)" title="Graph-Verbindung prüfen">↻</button>
     <span class="verify-result" id="verify-azure-result"></span>
     {% else %}
@@ -796,12 +797,25 @@
     {% endif %}
   </div>
   <div class="step-body">
-    {% if e.azure_app_created %}
+    {% if e.azure_app_created and e.app_fehlt %}
+    <div class="alert error" style="margin-bottom:0" id="app-fehlt-hinweis">
+      <strong>Die App-Registrierung <code>{{ e.app_fehlt }}</code> gibt es im Tenant nicht mehr.</strong>
+      Entra lehnt die Anmeldung des Gateways ab (<code>AADSTS700016</code>); Graph und Exchange Online
+      sind bis zur Neuanlage nicht erreichbar.<br>
+      Weiter: unten <strong>„Erneut anmelden“</strong> — die Anmeldung legt die App-Registrierung
+      neu an, hinterlegt ein frisches Zertifikat und erteilt die Berechtigungen.
+      Scheitert schon die Anmeldung mit <code>AADSTS700016</code>, fehlt auch die Anmelde-App:
+      dann zuerst in Schritt 4 (Entra-Login) „Anmelde-App fehlt im Tenant oder soll ersetzt werden“.
+    </div>
+    {% endif %}
+    {% if e.azure_app_created and not e.app_fehlt %}
     <div class="alert success" style="margin-bottom:0">
       App-Registrierung <strong>{{ s.GATEWAY_NAME or 'EXO Signature Gateway' }}</strong> wurde erstellt.<br>
       App-ID: <code>{{ e.client_id if e.client_id else "–" }}</code>{% if e.client_id %}<button class="copy-btn" data-copy="{{ e.client_id }}" title="Kopieren" type="button"></button>{% endif %}<br>
       Exchange-Administrator-Rolle: zugewiesen
     </div>
+    {% endif %}
+    {% if e.azure_app_created %}
     {# Statt „Admin-Consent: erteilt" als fester Text: der echte Stand aus dem
        App-Token, mit Knopf zum Nachziehen fehlender Rollen. #}
     <h3 style="font-size:13px;margin:14px 0 4px">Anwendungsberechtigungen</h3>
@@ -1792,7 +1806,8 @@ async function nachAnmeldungNeuLaden() {
     if (!d.ok || !d.laeuft) break;
     await warten(2000);
   }
-  location.reload();
+  // Bei Schritt 5 (Entra App-Registrierung) landen, wo das Ergebnis steht.
+  neuLadenBei('step-4');
 }
 
 async function submitPastedUrl(pasteInputId, resultId) {
@@ -2939,8 +2954,7 @@ async function teamsAppAktivUmschalten(cb) {
   document.getElementById('teams-app-setup').style.display = cb.checked ? '' : 'none';
   // Neu laden: Katalogstand und Berechtigungsbox kommen vom Server.
   if (await savePartial({ TEAMS_APP_AKTIV: cb.checked }, 'teams-app-aktiv-result')) {
-    location.hash = 'teams-app-schalter';
-    location.reload();
+    neuLadenBei('teams-app-schalter');
   } else {
     cb.checked = !cb.checked;
     document.getElementById('teams-app-setup').style.display = cb.checked ? '' : 'none';
@@ -2951,15 +2965,13 @@ async function teamsAppAktivUmschalten(cb) {
 async function autoAusnahmePruefen(btn) {
   var d = await knopfAktion(btn, 'Prüfe…', () => getJSON('/api/setup/regel/auto-ausnahme'));
   if (!d.ok || d.zustand === 'unbekannt') { showMsg('auto-ausnahme-result', '✗ Regeln nicht lesbar' + (d.ok ? '' : ': ' + errText(d)), false); return; }
-  location.hash = 'exo-auto-ausnahme';
-  location.reload();
+  neuLadenBei('exo-auto-ausnahme');
 }
 async function autoAusnahmeErgaenzen(btn) {
   var d = await knopfAktion(btn, 'Ergänze…', () => postJSON('/api/setup/regel/auto-ausnahme-ergaenzen', {}));
   if (!d.ok) { showMsg('auto-ausnahme-result', '✗ ' + (d.error || errText(d) || 'nicht ergänzt'), false); return; }
   showMsg('auto-ausnahme-result', '✓ Ergänzt an ' + anzahlText((d.regeln || []).length, 'Regel', 'Regeln') + ' — die Seite lädt neu', true);
-  location.hash = 'exo-auto-ausnahme';
-  setTimeout(function () { location.reload(); }, 1200);
+  setTimeout(function () { neuLadenBei('exo-auto-ausnahme'); }, 1200);
 }
 
 

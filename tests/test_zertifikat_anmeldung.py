@@ -310,8 +310,13 @@ def test_seite_wartet_vor_dem_neuladen():
     html = (WURZEL / "app" / "webui" / "templates" / "setup.html").read_text("utf-8")
     zweig = html[html.index("e.data.type === 'setup-auth-done'"):][:120]
     assert "nachAnmeldungNeuLaden()" in zweig and "location.reload" not in zweig
-    fn = html[html.index("async function nachAnmeldungNeuLaden"):][:900]
+    fn = html[html.index("async function nachAnmeldungNeuLaden"):]
+    fn = fn[:fn.index("\n}\n")]
     assert "/api/setup/zertifikat-abbau" in fn and "laeuft" in fn
+    # Nach dem Neuladen bei Schritt 5 landen, nicht auf der alten Scrollhöhe.
+    ziel = fn.split("neuLadenBei('")[1].split("'")[0]
+    schritt = html[html.index(f'id="{ziel}"'):][:400]
+    assert "Entra App-Registrierung" in schritt
 
 
 # ── Exchange-Administratorrolle bereits zugewiesen ───────────────────────────

@@ -222,7 +222,9 @@ async def setup_berechtigungen_status(nur: str = "", _: str = Depends(_require_a
     import berechtigungen
     namen = [n.strip() for n in nur.split(",") if n.strip()] or None
     liste = await asyncio.to_thread(berechtigungen.status, namen)
-    return JSONResponse({"ok": True, "berechtigungen": liste})
+    import graph_client
+    grund = graph_client.token_wartegrund()
+    return JSONResponse({"ok": True, "berechtigungen": liste, "grund": grund})
 
 
 @router.get("/api/setup/berechtigungen/erteilen")

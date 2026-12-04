@@ -43,14 +43,16 @@ def test_anderer_fehler_ist_keine_fehlende_app(pool, monkeypatch):
 
 def test_pruefung_nennt_den_ausweg(pool, monkeypatch):
     import settings_store
-    from webui.routen import setup as setup_routen
     monkeypatch.setattr(graph_client, "token_holen", lambda *a, **k: FEHLT)
     graph_client._acquire_token()
-    grund = setup_routen._ohne_token_grund()
+    grund = graph_client.ohne_token_grund()
     assert "cid-1" in grund and "Erneut anmelden" in grund and "Anmelde-App" in grund
     assert "Keine Graph-Zugangsdaten" not in grund
 
     graph_client._app_fehlt.clear()
+    monkeypatch.setattr(graph_client, "_verteilungsfrist_laeuft", lambda: True)
+    assert "verteilt das neue Zertifikat" in graph_client.ohne_token_grund()
+    monkeypatch.setattr(graph_client, "_verteilungsfrist_laeuft", lambda: False)
     monkeypatch.setattr(settings_store, "get",
                         lambda k, d=None: "" if k == "CLIENT_ID" else d)
-    assert setup_routen._ohne_token_grund() == "Keine Graph-Zugangsdaten konfiguriert"
+    assert graph_client.ohne_token_grund() == "Keine Graph-Zugangsdaten konfiguriert"
