@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.22 — 2026-12-04 — DNS-01: Hinweis zur Tenant-ID allgemeiner gefasst
+
+Der Hinweis am Feld „Tenant-ID“ von Azure DNS lautet jetzt: Tenant der Azure-Subscription mit der DNS-Zone; kann ein anderer sein als der Microsoft-365-Tenant, an den die Post geht. DNS-Provider-Katalog 1.0.8.
+
+**Zu tun:** nichts.
+
 ## v1.15.21 — 2026-12-04 — Einrichtung: Ausweg, wenn App-Registrierungen im Tenant fehlen
 
 Wurde die App-Registrierung des Gateways im Tenant gelöscht, meldete die Einrichtung „Keine Graph-Zugangsdaten konfiguriert“, obwohl alles konfiguriert war. Fehlte zusätzlich die Anmelde-App (Bootstrap-App), gab es keinen Weg zurück: „Erneut anmelden“ scheiterte bei Microsoft mit `AADSTS700016`, und nach abgeschlossener Einrichtung ließ sich keine neue Client-ID der Anmelde-App eintragen.
