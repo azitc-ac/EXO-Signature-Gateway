@@ -20,9 +20,9 @@ git config --global --add safe.directory "$REPO" 2>/dev/null || true
 
 # Compose-Variante des HOSTS ermitteln: v2 ("docker compose") bevorzugt, sonst
 # v1 ("docker-compose"). ⚠️ Der Watcher läuft als root; das v2-Plugin kann
-# NUTZER-LOKAL liegen (~/.docker/cli-plugins) und für root fehlen — dann schlug
-# der Rebuild mit "unknown shorthand flag: 'd' in -d" fehl, obwohl "docker compose"
-# im Login des Betreibers funktioniert. Fallback auf v1 statt hartem Abbruch.
+# NUTZER-LOKAL liegen (~/.docker/cli-plugins) und für root fehlen — dann scheitert
+# der Rebuild mit "unknown shorthand flag: 'd' in -d", obwohl "docker compose"
+# im Login des Betreibers funktioniert. Daher Fallback auf v1 statt Abbruch.
 if docker compose version >/dev/null 2>&1; then
   DC=(docker compose)
 elif command -v docker-compose >/dev/null 2>&1; then

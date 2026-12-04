@@ -262,7 +262,7 @@ def verbinden_pruefen(adresse: str) -> str:
     try:
         ipaddress.ip_address(a)
     except ValueError:
-        return "„Verbinden mit“ erwartet eine IP-Adresse (z. B. 10.99.0.20) oder bleibt leer"
+        return "„Verbinden mit“ erwartet eine IP-Adresse (z. B. 192.0.2.20) oder bleibt leer"
     return ""
 
 

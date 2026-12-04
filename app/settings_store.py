@@ -621,8 +621,8 @@ INTERNAL_KEYS = frozenset({
 # Oberfläche, um sie zu löschen. Zugangsdaten einer früher konfigurierten
 # Sectigo- oder SwissSign-Anbindung blieben sonst in der Datei.
 OBSOLETE_KEYS = {
-    "NOTBETRIEB_IMAP":             "IMAP-Zugang des Ausfallschutzes — vorerst ausgebaut (Mailprogramme folgen gesondert)",
-    "NOTBETRIEB_SMTP":             "Senden aus Mailprogrammen (587) des Ausfallschutzes — vorerst ausgebaut",
+    "NOTBETRIEB_IMAP":             "IMAP-Zugang des Ausfallschutzes — entfernt",
+    "NOTBETRIEB_SMTP":             "Senden aus Mailprogrammen (587) des Ausfallschutzes — entfernt",
     "NOTBETRIEB_PROBE_POSTFACH":   "Probe-Postfach des Direktversands — jetzt DIREKTVERSAND_PROBE_POSTFACH (Einstellungen → Mail-Routing)",
     "_NOTBETRIEB_PROBE":           "Stand der Direktversand-Probe — jetzt _DIREKTVERSAND_PROBE",
     "_DMARC_GRUPPE":               "Rollen-Soll für Group-Conversation.Read.All wird seit v1.12.146 beim Lesen abgeleitet (dmarc_berichte.gruppen_rolle_noetig) — der gespeicherte Wert folgte dem Umschalten der Eingrenzung nicht",

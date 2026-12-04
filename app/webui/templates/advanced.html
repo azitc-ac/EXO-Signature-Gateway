@@ -301,7 +301,7 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
       <div class="settings-control">
         <textarea id="hosts-text" rows="4" style="width:100%;font-family:monospace" spellcheck="false"
                   autocapitalize="none" autocorrect="off" autocomplete="off"
-                  placeholder="10.99.0.25  mail.firma.example">{{ s.HOSTS_EINTRAEGE or '' }}</textarea>
+                  placeholder="192.0.2.25  mail.firma.example">{{ s.HOSTS_EINTRAEGE or '' }}</textarea>
         <div class="hint" style="margin-top:4px">Je Zeile eine IP-Adresse, dann ein oder mehrere Namen;
           <code>#</code> leitet einen Kommentar ein.</div>
       </div>
@@ -642,7 +642,7 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
     <div class="settings-row">
       <label for="proxy-quellen">Vorgeschaltete Firewall (PROXY-Protokoll)</label>
       <div class="settings-control">
-        <input type="text" id="proxy-quellen" placeholder="z.B. 10.99.0.1"
+        <input type="text" id="proxy-quellen" placeholder="z.B. 192.0.2.1"
                value="{{ (s.SMTP_PROXY_QUELLEN or []) | join(', ') }}">
         <button class="btn secondary btn-sm" id="proxy-quellen-btn" data-wache="proxy-quellen" data-wache-hinweis="proxy-quellen-result"
                 onclick="proxyQuellenSpeichern()">Speichern</button>
@@ -1701,7 +1701,7 @@ async function proxyQuellenSpeichern() {
   wacheFertig('proxy-quellen-btn', ok);
   // savePartial nennt den Grund nicht; abgelehnt wird hier nur eine ungültige Angabe.
   if (!ok) document.getElementById('proxy-quellen-result').textContent =
-    '✗ nicht gespeichert — nur IP-Adressen oder Netze wie 10.99.0.1 oder 10.99.0.0/24';
+    '✗ nicht gespeichert — nur IP-Adressen oder Netze wie 192.0.2.1 oder 192.0.2.0/24';
 }
 async function aclRefresh(btn) {
   const el = 'acl-refresh-result';

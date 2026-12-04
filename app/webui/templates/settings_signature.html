@@ -352,7 +352,7 @@
           <td colspan="2" style="padding:6px 0">
             <code>user.website</code>
             <div style="margin-top:5px;display:flex;align-items:center;gap:6px">
-              <input type="url" id="website-url" aria-label="Webseite" value="{{ s.WEBSITE_URL or '' }}" placeholder="https://www.beispiel.de"
+              <input type="url" id="website-url" aria-label="Webseite" value="{{ s.WEBSITE_URL or '' }}" placeholder="https://www.example.com"
                 style="font-size:12px;padding:3px 8px;border:1px solid #d1d5db;border-radius:4px;width:280px">
               <button class="btn secondary btn-sm" id="website-btn" data-wache-hinweis="website-field-result" data-wache="website-url" onclick="saveWebsiteField()">Speichern</button>
               <span id="website-field-result" style="font-size:11px"></span>
@@ -722,7 +722,7 @@ function _orBuildEmailCell(email) {
   const txtHide = (!known && email) ? '' : 'display:none;';
   const txtVal = (!known && email) ? ` value="${esc(email)}"` : '';
   return `<div><select class="or-email-sel" style="width:100%" onchange="_orEmailChange(this)">${opts}</select>`
-       + `<input type="email" class="or-email-txt" placeholder="user@domain.com" style="${txtHide}margin-top:4px;width:100%"${txtVal}></div>`;
+       + `<input type="email" class="or-email-txt" placeholder="user@example.com" style="${txtHide}margin-top:4px;width:100%"${txtVal}></div>`;
 }
 
 function _orEmailChange(sel) {

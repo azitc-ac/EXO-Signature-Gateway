@@ -298,7 +298,7 @@ def _als_link_block(td: Knoten) -> dict | None:
     # NUR mit Platzhalter im Ziel. Eine FESTE Adresse darf nicht zu einem
     # Kontaktbaustein werden: Der rendert `{{ user.mail }}` bzw.
     # `{{ user.phone }}`, also die Daten des jeweiligen Postfachs. Aus
-    # `mailto:info@fremdefirma.de` wuerde damit stillschweigend die Adresse des
+    # `mailto:info@fremdefirma.example` wuerde damit stillschweigend die Adresse des
     # Absenders — die Signatur saehe unveraendert aus, zeigte aber etwas
     # anderes. Feste Adressen bleiben Freitext und damit wortgetreu.
     #

@@ -3,10 +3,11 @@
 ZWECK
 -----
 Funktionalität, Bedienoberfläche, Erklärtexte und Kommentare können
-auseinanderlaufen, ohne dass ein Test es merkt: Tests fragen, ob der Code tut,
-was er soll. **Keiner fragt, ob das, was danebensteht, dasselbe meint** — und
-keiner fragt, ob ein Stück Code überhaupt eine Berechtigung hat, also ob ihm
-ein Merkmal entspricht, das jemand bedienen und nachlesen kann.
+auseinanderlaufen, ohne dass ein Funktionstest es bemerkt: Er prüft, ob der
+Code tut, was er soll, nicht ob Beschriftung und Erklärung dasselbe meinen.
+Das Register hält deshalb je Einstellung fest, was sie ist und wo man sie
+bedient, sodass jedem Stück Code ein Merkmal entspricht, das man bedienen
+und nachlesen kann.
 
 Grundsatz: Jedes Stück Code hat seine Existenzberechtigung durch ein Merkmal,
 das in der Oberfläche repräsentiert ist. Nichts schlummert unter der

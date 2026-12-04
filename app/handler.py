@@ -1618,13 +1618,12 @@ class SignatureHandler:
                 suppress_html_sig = True
                 log.info("Signatur bereits im Compose-Bereich (z.B. Add-in) — überspringe für %s", sender)
                 if _addin_wahl is True:
-                    # Seit v1.9.178 setzt das Verfassen-Add-in auch bei Antworten
-                    # die Signatur, nach derselben Regel (policies.antwort_vorlage),
-                    # und kennzeichnet den Entwurf, wenn es die Antwort-Signatur
-                    # statt des vollen Blocks gewählt hat. Die Wirkung tritt dann
-                    # hier ein — ohne diese Zählung fiele „von N Antworten X
-                    # Stapel verhindert" auf null und meldete die Erkennung als
-                    # ausgefallen. Am Kopf, nicht an `_in_kette`: Ein von Hand
+                    # Das Verfassen-Add-in setzt auch bei Antworten die Signatur,
+                    # nach derselben Regel (policies.antwort_vorlage), und
+                    # kennzeichnet den Entwurf, wenn es die Antwort-Signatur statt
+                    # des vollen Blocks gewählt hat. Die Wirkung tritt dann hier
+                    # ein — ohne diese Zählung fiele „von N Antworten X Stapel
+                    # verhindert" auf null, obwohl die Erkennung wirkt. Am Kopf, nicht an `_in_kette`: Ein von Hand
                     # eingefügter voller Block in einer Kette verhindert nichts.
                     stats.increment("stapel_verhindert")
                     log.info("SIG-KETTE: bereits in dieser Kette signiert — Signatur des "
@@ -1647,8 +1646,8 @@ class SignatureHandler:
             elif not suppress_html_sig and _entscheid["art"] == "antwort":
                 # Ab der 2. eigenen Mail im Thread: Antwort-Signatur statt vollem Block.
                 #
-                # ⚠️ HIER wird gezählt, nicht oben bei der Erkennung: Gemessen
-                # werden soll die WIRKUNG, nicht der Befund. Steht die Mail zwar
+                # Gezählt wird hier, nicht oben bei der Erkennung: Die Zahl
+                # erfasst die Wirkung, nicht den Befund. Steht die Mail zwar
                 # in einer bekannten Kette, greift aber vorher schon ein anderer
                 # Grund (#nosig, Signatur des Add-ins im Verfassenbereich), dann
                 # ist der doppelte Block nicht hier verhindert worden — die Zahl
@@ -1659,12 +1658,11 @@ class SignatureHandler:
                 # und genau das ist gemeint.
                 stats.increment("stapel_verhindert")
                 _min_tpl = "" if _entscheid["signatur_unterdrueckt"] else _entscheid["signatur"]["vorlage"]
-                # ⚠️ BEIDE Zeilen tragen dasselbe Merkmal `SIG-KETTE:`. Sonst
-                # haengt die Nachprüfbarkeit an der Konfiguration: Wer eine
-                # Antwort-Signatur hinterlegt hat, sieht die eine Zeile nie,
-                # wer keine hat, die andere nicht — und wer nach der falschen
-                # sucht, haelt eine funktionierende Erkennung fuer tot.
-                # Ein `grep "SIG-KETTE"` findet jetzt jeden Fall.
+                # Beide Zeilen tragen dasselbe Merkmal `SIG-KETTE:`, damit die
+                # Erkennung im Protokoll unabhängig von der Konfiguration
+                # nachprüfbar ist: Mit hinterlegter Antwort-Signatur erscheint
+                # nur die eine Zeile, ohne nur die andere. `grep "SIG-KETTE"`
+                # findet jeden Fall.
                 if _min_tpl:
                     template_name = _min_tpl
                     _force_sig = True
@@ -1858,8 +1856,8 @@ class SignatureHandler:
                         _smime_signed = True
                 encrypted, missing = smime_encrypt.encrypt(outbound, recipients)
                 # Verschlüsselung gescheitert, obwohl alle Zertifikate da sind
-                # (etwa EC-Zertifikat). Dann NIE Klartext — wie
-                # „Zertifikat fehlt“ behandeln: Portal, sonst Unzustellbarkeit.
+                # (etwa EC-Zertifikat). Dann nie Klartext, sondern wie bei
+                # fehlendem Zertifikat: Portal, sonst Unzustellbarkeit.
                 _enc_fehler = not encrypted and not missing
                 if _enc_fehler:
                     missing = list(recipients)

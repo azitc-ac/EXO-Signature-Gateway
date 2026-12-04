@@ -232,10 +232,9 @@ def test_owa_reply() -> TestResult:
 
 
 def test_ios_mail_reply() -> TestResult:
-    # ⚠️ Gemeint ist Apple Mail, NICHT „iOS" als Ganzes. Outlook für iOS baut
-    # etwas voellig anderes (eigenstaendiges <hr> vor `divRplyFwdMsg`, siehe
-    # `test_owa_reply`). Mobile Clients setzen also nicht generell keinen
-    # Trenner — Outlook für iOS setzt sehr wohl einen.
+    # Gemeint ist Apple Mail, nicht „iOS" als Ganzes: Outlook für iOS baut die
+    # Antwort anders (eigenständiges <hr> vor `divRplyFwdMsg`, siehe
+    # `test_owa_reply`) und setzt damit einen Trenner.
     name = "Apple Mail Reply (blockquote type=cite)"
     html_in = (
         "<html><body>"
