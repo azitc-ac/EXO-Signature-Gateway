@@ -1,26 +1,18 @@
 #!/usr/bin/env python3
 """driftcheck — findet auseinanderlaufende Umsetzungen derselben Sache.
 
-WARUM
------
-Wiederkehrendes Muster in diesem Projekt: "X ist der einzige, der Y nicht macht."
-Elf handgeschriebene HTML-Escaper. Zwei Einstellungsspeicher mit demselben
-644-Rechte-Fehler, einmal am 25.07. und einmal am 26.07. behoben. Stripe-Schlüssel
-als einziger Zugangsdatensatz nur aus der Umgebung lesbar.
-
-Die zwei Bereiche, die NICHT driften, sind genau die zwei mit einem Prüfskript:
-Dark Mode (darkcheck.py) und Rechtstexte (legal-sync-check.py). Eine Regel ohne
-Prüfung wird gebrochen; eine Prüfung ohne Regel erklärt nicht, warum. Deshalb
-beides: die Regeln stehen in CLAUDE.md, hier ist die Durchsetzung.
+Geprüft werden: handgeschriebene HTML-Escaper statt esc(), atomares Schreiben
+ohne Rechte auf der Temp-Datei, Geheimnisse ohne secure_io, in Vorlagen
+gerenderte Geheimnisse, nicht exakt gepinnte Abhängigkeiten und die mit dem
+EXO SMTP Relay gespiegelten Dateien.
 
 AUFRUF
 ------
-    python3 tools/driftcheck.py                 # beide Anwendungen
-    python3 tools/driftcheck.py --gateway-only
-    python3 tools/driftcheck.py --relay PFAD    # zusaetzlich gegen das EXO SMTP Relay
+    python3 tools/driftcheck.py
+    python3 tools/driftcheck.py --relay PFAD    # Relay-Baum an anderem Ort
 
-Rückgabe 1, wenn eine echte Lücke gefunden wurde. Bekannte, bewusst akzeptierte
-Fälle stehen in ACCEPTED — mit Begründung, nicht nur mit Namen.
+Rückgabe 1, wenn eine echte Lücke gefunden wurde. Bewusst akzeptierte Fälle
+stehen in ACCEPTED — mit Begründung, nicht nur mit Namen.
 """
 from __future__ import annotations
 
@@ -32,7 +24,6 @@ import sys
 from pathlib import Path
 
 GATEWAY = Path(__file__).resolve().parent.parent
-HUB = GATEWAY.parent / "sig-provider"
 # Das EXO SMTP Relay — die Auskopplung des Relays als eigener Dienst. Welche
 # Dateien gespiegelt sind, weiss das Relay selbst (tools/driftcheck.py dort);
 # die Liste wird von dort geladen, damit es nur EINE Quelle gibt.
@@ -48,24 +39,12 @@ ACCEPTED: dict[str, str] = {
     "smime_selfservice.html": "eigenständige Seite ohne gemeinsames JS",
 }
 
-# Dateien, die in beiden Anwendungen inhaltsgleich sein MÜSSEN. Der Nutzer hat
-# sich bewusst für "geprüfte Kopie" statt git-subtree entschieden: der Deploy-Weg
-# (update-watcher.sh) bleibt unangetastet, die Gleichheit wird hier erzwungen.
-MIRRORED: list[tuple[str, str]] = [
-    ("app/webui/static/common.js", "gemeinsame Frontend-Helfer (esc() usw.)"),
-    ("app/secure_io.py", "Schreiben von Geheimnissen (600/700, atomar)"),
-    ("app/update_core.py", "Selbst-Update, Container-Seite"),
-    ("tools/hooks/pre-commit", "Commit-Hook (VERSION + Changelog-Pflicht)"),
-    ("tools/auslieferung.py", "Was ausgeliefert wird (Hook + Test; Liste je Repo)"),
-    ("app/login_drossel.py", "Brute-Force-Bremse für Anmeldungen (seit Hub v0.24.134)"),
-]
-
 # Dateinamen, die ein Geheimnis enthalten. Wer eine davon schreibt, muss
 # secure_io benutzen — sonst entstehen sie mit umask-Rechten (meist 644).
 # Grundlage: Audit 2026-07-26, das S/MIME-Privatschluessel mit 644 fand.
 SECRET_FILE_HINTS = ("key.pem", "auth.pfx", ".p12", ".pfx",
                      "account_key", "private_key",
-                     "settings.json", "customers.json", "hub_settings.json")
+                     "settings.json")
 
 
 class Report:
@@ -161,136 +140,6 @@ def check_atomic_writes(rep: Report, roots: list[tuple[str, Path]]) -> None:
                              f"die Zieldatei erbt umask-Rechte (meist 644)")
     if hits and not rep.problems:
         rep.note(f"{hits} atomare Schreibvorgänge, alle mit chmod auf der Temp-Datei")
-
-
-# ── 3. Einstellungen am deklarierten Weg vorbei ──────────────────────────────
-# Im Hub ist settings_schema die einzige Quelle. Ein direkter hub_settings_store-
-# Zugriff auf einen Schlüssel umgeht Rangfolge, Typprüfung und Maskierung.
-def check_settings_registry(rep: Report) -> None:
-    schema_file = HUB / "app/settings_schema.py"
-    if not schema_file.is_file():
-        rep.fail("Hub: app/settings_schema.py fehlt — Registry ist die Quelle der Wahrheit")
-        return
-    declared = set(re.findall(r'_s\(\s*"([A-Z0-9_]+)"', schema_file.read_text()))
-    rep.note(f"Hub-Registry: {len(declared)} Schlüssel deklariert")
-
-    # Direktzugriffe hs.get("KEY") außerhalb der Registry selbst
-    allowed_direct = {"settings_schema.py", "hub_settings_store.py"}
-    for f in sorted((HUB / "app").rglob("*.py")):
-        if f.name in allowed_direct:
-            continue
-        src = f.read_text(encoding="utf-8", errors="replace")
-        for key in re.findall(r'hs\.get\(\s*"([A-Z0-9_]+)"', src):
-            rep.fail(f"Hub/{f.relative_to(HUB)}: hs.get(\"{key}\") umgeht die Registry — "
-                     f"settings_schema.get() bzw. get_bool() verwenden")
-
-    # Geheimnisse dürfen nicht in Templates gerendert werden: masked() liefert
-    # dort Punkte, die beim Speichern zurückkämen und das Passwort ersetzen.
-    secrets = set(re.findall(r'_s\(\s*"([A-Z0-9_]+)"[^)]*secret=True', schema_file.read_text()))
-    tpl = HUB / "app/webui/templates"
-    for f in sorted(tpl.glob("*.html")):
-        src = f.read_text(encoding="utf-8", errors="replace")
-        for key in secrets:
-            if f"cfg.{key}" in src:
-                rep.fail(f"Hub/{f.name}: rendert Geheimnis cfg.{key} — "
-                         f"Geheimnisfelder bleiben leer (placeholder statt value)")
-
-
-# ── 3b. Guthabenpruefung am gemeinsamen Weg vorbei ───────────────────────────
-# Jede Zahlstelle im Hub muss billing.deckung_sicherstellen() benutzen. Wer das
-# Guthaben selbst mit einem Preis vergleicht, umgeht die automatische
-# Aufladung — und merkt es nicht, weil ohne Automatik dasselbe herauskommt.
-#
-# Anlass (2026-07-27): Der Lizenzkauf lehnte mit "Guthaben reicht nicht" ab,
-# obwohl ein Zahlungsmittel hinterlegt war. Zertifikatsbestellung und
-# Verlaengerung riefen ensure_balance(), der Kauf verglich `balance_cents`
-# direkt. Ein Test der Hilfsfunktion faengt das NICHT — der Fehler sitzt an der
-# Aufrufstelle, nicht in der Funktion.
-# Stellen, die den Saldo vergleichen DÜRFEN, weil sie keine Zahlstelle sind.
-# Schlüssel: "datei.py::funktion", Wert: die Begründung.
-GUTHABEN_AUSNAHMEN: dict[str, str] = {
-    "store.py::debit": "die Buchung selbst — letzte Verteidigungslinie. Ein Aufruf "
-                       "von deckung_sicherstellen() wäre hier ein Zirkel, denn "
-                       "billing ruft debit() auf. Wer ohne Deckung buchen muss, "
-                       "setzt erzwingen=True und macht das an der Aufrufstelle sichtbar.",
-}
-
-
-def _umgebende_funktion(zeilen: list[str], nr: int) -> str:
-    """Name der def, in der Zeile `nr` (1-basiert) steht — oder ""."""
-    for i in range(nr - 1, -1, -1):
-        m = re.match(r"def\s+([A-Za-z_]\w*)\s*\(", zeilen[i])
-        if m:
-            return m.group(1)
-    return ""
-
-
-def check_guthaben_gate(rep: Report) -> None:
-    ziel = HUB / "app"
-    if not ziel.is_dir():
-        rep.note("Guthabenpruefung uebersprungen — Hub-Baum nicht vorhanden")
-        return
-    # Vergleichsoperator im selben Ausdruck wie balance_cents
-    muster = re.compile(r"balance_cents[^\n]{0,80}?(?:<=|>=|<|>)|"
-                        r"(?:<=|>=|<|>)[^\n]{0,80}?balance_cents")
-    treffer = 0
-    for f in sorted(ziel.rglob("*.py")):
-        if f.name == "billing.py":          # dort GEHOEREN sie hin
-            continue
-        zeilen = f.read_text(encoding="utf-8", errors="replace").splitlines()
-        for nr, zeile in enumerate(zeilen, 1):
-            if zeile.lstrip().startswith("#"):
-                continue
-            if not muster.search(zeile):
-                continue
-            # Eine Stelle, die auto_topup_armed() in der Naehe prueft, hat die
-            # Automatik BEDACHT — etwa die Freischaltung des Zertifikatsbezugs
-            # oder deren Vorpruefung. Nur wer den Saldo blind vergleicht, faellt
-            # auf. Ohne diese Unterscheidung meldet die Regel zwei richtige
-            # Stellen und wird deshalb ignoriert.
-            umfeld = "\n".join(zeilen[max(0, nr - 12):nr + 8])
-            if "auto_topup_armed" in umfeld or "deckung_sicherstellen" in umfeld:
-                continue
-            schluessel = f"{f.name}::{_umgebende_funktion(zeilen, nr)}"
-            if schluessel in GUTHABEN_AUSNAHMEN:
-                rep.note(f"ok Hub/{f.relative_to(HUB)}:{nr} ({schluessel}): "
-                         f"{GUTHABEN_AUSNAHMEN[schluessel]}")
-                continue
-            rep.fail(f"Hub/{f.relative_to(HUB)}:{nr}: vergleicht balance_cents direkt — "
-                     f"billing.deckung_sicherstellen() verwenden, sonst greift die "
-                     f"automatische Aufladung nicht")
-            treffer += 1
-    if not treffer:
-        rep.note("Guthaben: keine Zahlstelle vergleicht den Saldo an billing.py vorbei")
-
-
-# ── 4. Gespiegelte Dateien ───────────────────────────────────────────────────
-def check_mirrored(rep: Report, hub_verfuegbar: bool = True) -> None:
-    if not hub_verfuegbar:
-        # In der CI des Gateways liegt das (private) Hub-Repository nicht vor.
-        # Die Spiegelung prüft der Hub-Lauf, der beide Bäume auscheckt — seit
-        # 2026-11-15 auch TÄGLICH ohne Push. Der Hinweis sagt das ausdrücklich:
-        # „übersprungen“ allein las sich wie „erledigt“.
-        rep.note(f"Spiegelung uebersprungen ({len(MIRRORED)} Dateien) — "
-                 f"Hub-Baum nicht vorhanden. NICHT geprueft in diesem Lauf; "
-                 f"das uebernimmt die taegliche CI des Hubs")
-        return
-    for rel, why in MIRRORED:
-        a, b = GATEWAY / rel, HUB / rel
-        if not a.is_file() and not b.is_file():
-            rep.note(f"— {rel} existiert noch in keiner Anwendung ({why})")
-            continue
-        if not a.is_file() or not b.is_file():
-            missing = "Gateway" if not a.is_file() else "Hub"
-            rep.fail(f"{rel} fehlt in {missing} — muss in beiden gleich sein ({why})")
-            continue
-        ha = hashlib.sha256(a.read_bytes()).hexdigest()
-        hb = hashlib.sha256(b.read_bytes()).hexdigest()
-        if ha != hb:
-            rep.fail(f"{rel} weicht ab (Gateway {ha[:8]} / Hub {hb[:8]}) — "
-                     f"eine Fassung in die andere kopieren ({why})")
-        else:
-            rep.note(f"{rel}: identisch ({ha[:8]})")
 
 
 def _relay_mirrored(relay: Path) -> list[tuple[str, str]]:
@@ -452,7 +301,7 @@ def check_gateway_template_secrets(rep: Report) -> None:
 # Offene Angaben (>=, ~=, ohne Fassung) machen Builds unreproduzierbar: was ein
 # Kunde bekommt, hängt vom Tag des Builds ab. Der Abstand war real — gefordert
 # `fastapi>=0.104.0`, installiert lief `0.139.0`.
-REQUIREMENTS = [("Gateway", "app/requirements.txt"), ("Hub", "requirements.txt")]
+REQUIREMENTS = [("Gateway", "app/requirements.txt")]
 
 
 def check_pinned_requirements(rep: Report, roots: list[tuple[str, Path]]) -> None:
@@ -480,31 +329,21 @@ def check_pinned_requirements(rep: Report, roots: list[tuple[str, Path]]) -> Non
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--gateway-only", action="store_true")
+    ap.add_argument("--gateway-only", action="store_true",
+                    help="ohne Wirkung, für ältere Aufrufe")
     ap.add_argument("--relay", help="Pfad zum EXO-SMTP-Relay-Baum (Vorgabe: ../exo-smtp-relay)")
     args = ap.parse_args()
     relay = Path(args.relay) if args.relay else (RELAY if RELAY.is_dir() else None)
 
     roots = [("Gateway", GATEWAY)]
-    if not args.gateway_only:
-        if not HUB.is_dir():
-            print(f"Hub nicht gefunden unter {HUB} — nur Gateway geprüft", file=sys.stderr)
-        else:
-            roots.append(("Hub", HUB))
-
-    hub_da = any(app == "Hub" for app, _ in roots)
     rep = Report()
     check_escapers(rep, roots)
     check_atomic_writes(rep, roots)
-    check_mirrored(rep, hub_verfuegbar=hub_da)
     check_relay_mirrored(rep, relay)
     check_relay_register(rep, relay)
     check_secret_writes(rep, roots)
     check_gateway_template_secrets(rep)
     check_pinned_requirements(rep, roots)
-    if hub_da:
-        check_settings_registry(rep)
-    check_guthaben_gate(rep)
 
     for n in rep.notes:
         print(f"  {n}")
