@@ -11,9 +11,9 @@
 #            .github/workflows/nightly.yml)
 #   main     Entwicklungsstand
 #
-# Bis v1.11.62 klonte die Erstinstallation main und blieb dort, obwohl neue
-# Installationen auf dem Kanal Stabil (release) stehen: Ihr erster Stand war
-# keiner, den ein Release freigegeben hatte. Steht die Regel hier im Repository,
+# Die Erstinstallation klont main. Ohne diesen Schritt bliebe sie dort, obwohl
+# neue Installationen auf dem Kanal Stabil (release) stehen, und ihr erster
+# Stand wäre keiner, den ein Release freigegeben hat. Steht die Regel hier im Repository,
 # lässt sie sich ändern, ohne das Marketplace-Paket neu zertifizieren zu lassen.
 set -euo pipefail
 

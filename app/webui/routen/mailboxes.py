@@ -292,9 +292,9 @@ async def api_mailbox_namen(_=Depends(_check_auth)):
 def _namens_schluessel(name: str) -> str:
     """Sortierschlüssel für Namen: ohne Groß-/Kleinschreibung und Akzente.
 
-    Mit bloßem `.lower()` landete „Özdemir" hinter „Zander" — `ö` liegt im
+    Mit bloßem `.lower()` landete „Öl" hinter „Zebra" — `ö` liegt im
     Zeichensatz nach `z`. Zerlegt (NFKD) und ohne Kombinationszeichen sortiert
-    es als „Ozdemir", wie im Telefonbuch.
+    es als „Ol", wie im Telefonbuch.
     """
     import unicodedata
     zerlegt = unicodedata.normalize("NFKD", name or "")

@@ -1162,8 +1162,8 @@ async def cleanup_sent_items(
             # das nachgebesserte Original — der Patch ist idempotent.
             # patch_subject MUSS mit: bei Betreff-Triggern (#nosig/#nodigsig/#enc)
             # hat der Handler den Betreff bereinigt und reicht ihn als `subject`
-            # durch — ohne diesen Parameter behielt das Sent Item den Roh-Betreff
-            # samt Schlüsselwörtern (der Verschlüsselungspfad gab ihn schon mit).
+            # durch — ohne diesen Parameter behielte das Sent Item den Roh-Betreff
+            # samt Schlüsselwörtern (der Verschlüsselungspfad gibt ihn ebenfalls mit).
             r = await _patch_item(items[0]["id"], patch_subject=subject)
             if r is None:
                 return None
@@ -1302,10 +1302,10 @@ async def _graph_user_data(email: str) -> dict | None:
             resp = await client.get(url, headers=headers)
             if resp.status_code == 404:
                 # `/users/{x}` nimmt nur Objekt-ID oder UPN an. Weicht der UPN
-                # von der Mailadresse ab, kam hier 404 — und die Signatur wurde
-                # mit LEEREM Datensatz gebaut: kein Name, keine Entra-Variablen,
-                # nur bei genau diesem Postfach. Deshalb über Mail- und
-                # Proxy-Adresse nachschlagen.
+                # von der Mailadresse ab, kommt hier 404 — ohne Nachschlagen
+                # entstünde die Signatur mit LEEREM Datensatz: kein Name, keine
+                # Entra-Variablen. Deshalb über Mail- und Proxy-Adresse
+                # nachschlagen.
                 data = await _graph_user_per_adresse(client, headers, email)
                 if data is None:
                     log.warning("Graph: user not found (weder UPN noch Mail-/Proxy-Adresse): %s", email)

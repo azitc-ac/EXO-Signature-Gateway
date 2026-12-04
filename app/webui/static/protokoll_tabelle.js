@@ -2,9 +2,9 @@
  * Empfänger und Betreff (Mail-Protokoll im Dashboard, Relay-Protokoll,
  * Direktversand-Vorgänge, Portal-Nachrichten, Warteschlange).
  *
- * Baute jede Ansicht ihre Zellen selbst, liefen die Listen auseinander: eine
- * kürzte den Betreff, bräche Adressen aber mit word-break:break-all mitten im
- * Wort um („max.mustermann@fir / ma.at“), andere kürzten mit eigenen max-width.
+ * Bauten die Ansichten ihre Zellen je selbst, liefen die Listen auseinander:
+ * word-break:break-all etwa bricht Adressen mitten im Wort um
+ * („max.mustermann@fir / ma.at“), eigene max-width kürzen uneinheitlich.
  *
  * Regeln (CSS in protokoll_tabelle.css, geprüft von tests/test_protokoll_tabelle.py):
  * - jede Zeile einzeilig, zu Langes endet mit „…“, der volle Text steht im

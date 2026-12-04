@@ -6,7 +6,7 @@ contacts mixed in) and needs inbox-probing to confirm a real mailbox — EXO's
 Get-EXOMailbox answers it directly and correctly.
 
 The ExchangeGuid survives rename / primary-SMTP change, so it is the stable
-anchor for mailbox-scoped config (see the MAILBOX_CONFIG GUID refactor).
+anchor for mailbox-scoped config (MAILBOX_CONFIG is keyed by ExchangeGuid).
 
 HYBRID-NUTZER (seit v1.12.55, Schalter HYBRID_POSTFAECHER, nur Modus `smtp`)
 --------------------------------------------------------------------------

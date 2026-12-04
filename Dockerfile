@@ -1,17 +1,15 @@
 # Basisabbild AUF DEN DIGEST festgenagelt, nicht auf den Tag.
 #
 # `python:3.11-slim` bewegt sich: Derselbe Tag lieferte ueber die Monate
-# verschiedene Python- und Debian-Staende. Damit bekaeme ein Betreiber, der in
-# einem halben Jahr baut, etwas anderes als das, was hier geprueft wurde — und
-# niemand haette das entschieden. Dieselbe Ueberlegung wie bei
-# `requirements.lock`; siehe deren Kopf fuer den Vorfall, der dazu fuehrte.
+# verschiedene Python- und Debian-Staende. Ohne festen Digest bekaeme ein
+# Betreiber, der spaeter baut, etwas anderes als das, was hier geprueft wurde.
+# Dieselbe Ueberlegung wie bei `requirements.lock`.
 #
 # Dies ist der INDEX-Digest (arch-uebergreifend). Ein architekturspezifischer
 # Digest wuerde den Build auf der jeweils anderen Plattform unmoeglich machen —
 # das Gateway laeuft auf arm64 UND amd64.
 #
-# Stand: python 3.11.15-slim-trixie (Debian 13.6) — dieselbe Fassung, die am
-# 10.08.2026 produktiv lief.
+# Stand: python 3.11.15-slim-trixie (Debian 13.6).
 #
 # AKTUALISIEREN: `docker buildx imagetools inspect python:3.11-slim` liefert
 # den neuen Index-Digest. Danach bauen, testen, erst dann ausrollen.
@@ -92,11 +90,10 @@ RUN pwsh -NoProfile -NonInteractive -Command \
 # Installiert wird aus der LOCK-Datei, nicht aus requirements.txt.
 #
 # requirements.txt pinnt nur die direkt benutzten Pakete; alles, was als
-# deren Abhaengigkeit mitkommt, blieb frei und wanderte zwischen den Umgebungen
-# (am 09.08.2026 gemessen: vier verschiedene Starlette-Fassungen bei
-# identischer requirements.txt — Begruendung und Messwerte stehen im Kopf der
-# Lock-Datei). Damit war der Baum, gegen den die CI prueft, nicht der Baum, der
-# beim Betreiber laeuft.
+# deren Abhaengigkeit mitkommt, waere ohne Lock-Datei frei und koennte zwischen
+# den Umgebungen wandern (bei identischer requirements.txt verschiedene
+# Starlette-Fassungen). Dann waere der Baum, gegen den die CI prueft, nicht der
+# Baum, der beim Betreiber laeuft.
 #
 # BEIDE Dateien werden kopiert, obwohl nur die Lock-Datei installiert wird:
 # requirements.txt gehoert ins Abbild, damit im Container nachlesbar ist, was

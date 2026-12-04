@@ -763,9 +763,9 @@ async function kontoWechselAnfordern(){
 // Auf die Bestätigung warten, ohne dass jemand neu laden muss.
 //
 // Bestätigt wird in einem anderen Fenster — im Postfach, oft auf dem Telefon.
-// Diese Seite erfährt davon nichts und zeigte weiter „wartet auf die
-// Bestätigung", obwohl der Wechsel längst vollzogen war. Andere Vorgänge auf
-// dieser Seite (Anbindung, Zahlung) warten längst selbsttätig ab.
+// Diese Seite erfährt davon nichts und zeigte sonst weiter „wartet auf die
+// Bestätigung", obwohl der Wechsel vollzogen ist. Andere Vorgänge auf dieser
+// Seite (Anbindung, Zahlung) warten ebenso selbsttätig ab.
 //
 // Der Rückkehr-Fall ist der häufigste und wird deshalb eigens behandelt: Wer
 // im Nachbartab bestätigt und zurückwechselt, soll den neuen Stand sofort
@@ -912,8 +912,8 @@ async function _termsConfirm() {
 // ── Konto & Guthaben ────────────────────────────────────────────────────────
 // Eigener Abruf über /api/hub/billing/me statt über die Zertifikatsberechtigung:
 // wer nie ein Zertifikat bezieht, soll seinen Kontostand trotzdem sehen und
-// aufladen können. Das Guthaben trägt seit dem Abo-Umbau NUR den Zertifikats-
-// bezug; die Lizenz wird beim Zahlungsdienst direkt abgebucht.
+// aufladen können. Das Guthaben trägt NUR den Zertifikatsbezug; die Lizenz
+// wird beim Zahlungsdienst direkt abgebucht.
 var _acctMin = 2500, _acctMax = 100000;
 
 function _acctMsg(t, ok) { showMsg(document.getElementById('acct-msg'), t, ok); }
@@ -971,9 +971,9 @@ async function acctLoad() {
 function _acctLedger(ledger) {
   const zeilen = (ledger || []).slice().reverse().slice(0, 8);
   if (!zeilen.length) return '';
-  // Das Feld heisst delta_cents und ist vorzeichenbehaftet. Ein falscher
-  // Feldname zeigt JEDE Buchung als 0,00 € — gegen einen leeren Verlauf
-  // unsichtbar.
+  // Das Feld heisst delta_cents und ist vorzeichenbehaftet. Mit einem anderen
+  // Feldnamen erschiene JEDE Buchung als 0,00 € — neben einem leeren Verlauf
+  // fiele das nicht auf.
   const ZWECK = {topup: 'Aufladung', cert: 'Zertifikat', license: 'Lizenz',
                  license_refund: 'Erstattung Lizenz', refund: 'Erstattung',
                  manual: 'Korrektur durch den Anbieter'};
@@ -1443,11 +1443,11 @@ async function certDomainVerify(domainArg) {
   else { _certMsg('Noch nicht verifiziert ('+esc(domain)+'): '+esc(errText(d)),false); }
 }
 function _renderCertSteps(d) {
-  // Nur noch die Zustimmung zu den ZERTIFIKATSbedingungen. Guthaben, Automatik
-  // und Abrechnungsdaten sind in die Karte „Konto & Guthaben" gewandert — sie
-  // gehoeren zum Konto, nicht zum Zertifikatsbezug, und lagen hier hinter
-  // dieser Zustimmung. Wer nur Lizenzen kaufen wollte, musste dafuer die
-  // Bedingungen eines Dienstes annehmen, den er nicht nutzt.
+  // Nur die Zustimmung zu den ZERTIFIKATSbedingungen. Guthaben, Automatik
+  // und Abrechnungsdaten stehen in der Karte „Konto & Guthaben" — sie
+  // gehoeren zum Konto, nicht zum Zertifikatsbezug. Wer nur Lizenzen kauft,
+  // soll dafuer nicht die Bedingungen eines Dienstes annehmen muessen, den er
+  // nicht nutzt.
   const s1body = document.getElementById('cert-step1-body');
   const termsOk = !!(d && d.terms_accepted);
   if (termsOk) {
@@ -1591,9 +1591,9 @@ async function licLoad() {
   } catch(e) { document.getElementById('lic-status').textContent = 'Status nicht abrufbar.' + ursache(e, 'settings_connect:987'); }
 }
 // ── Abo-Zustand: was gilt gerade? ────────────────────────────────────────────
-// EINE Abfrage für alles. Zwei getrennte Quellen für den Guthabenstand
-// (/api/account und Lizenzansicht) zeigten nach einer Buchung, wenn nur eine
-// neu geladen würde, zwei verschiedene Beträge für dieselbe Sache.
+// EINE Abfrage für alles. Mit zwei getrennten Quellen für den Guthabenstand
+// (/api/account und Lizenzansicht) stünden nach einer Buchung, wenn nur eine
+// neu geladen würde, zwei verschiedene Beträge für dieselbe Sache da.
 let _licAbo = null;         // zuletzt gelesener Abo-Zustand, für die Knöpfe
 let _licPreise = null;
 
@@ -2017,8 +2017,8 @@ window.legalPrintDoc = async function(docId){
 document.addEventListener('DOMContentLoaded', legalLoadStatus);
 
 // ── Hub-Connect: Gate A prüfen vor Verbinden ──────────────────────────────────
-// EINE Fassung von hubConnect(), die Pflichtprüfung der Firma vorn (der Server
-// verlangt die Firma ebenfalls).
+// hubConnect() prüft zuerst das Pflichtfeld Firma (der Server verlangt die
+// Firma ebenfalls).
 async function hubConnect() {
   if (!feldWert('hub-company')) {
     _hubMsg('Firma / Rechtsform ist Pflicht.', false);

@@ -2,10 +2,10 @@
 # Richtet den Update-Watcher als systemd-Dienst ein — auf JEDEM Host mit systemd
 # (Raspberry Pi, on-prem, reines `docker compose`), nicht nur auf Azure.
 #
-# ANLASS: Bislang installierte nur `azure-vm-setup.ps1` den
-# Watcher automatisch. Der Dienst wird aber für UI-gesteuerte Updates
-# (Erweitert → Gateway aktualisieren) auf ALLEN Installationswegen gebraucht.
-# Dieses Skript setzt dieselbe systemd-Unit auf, unabhängig von Azure.
+# `azure-vm-setup.ps1` installiert den Watcher selbst. Der Dienst wird aber
+# für UI-gesteuerte Updates (Erweitert → Gateway aktualisieren) auf ALLEN
+# Installationswegen gebraucht. Dieses Skript setzt dieselbe systemd-Unit auf,
+# unabhängig von Azure.
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

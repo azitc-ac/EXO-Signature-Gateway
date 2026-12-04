@@ -162,8 +162,8 @@ Write-Ok "cloud-init-Datei vorbereitet"
 
 # ── Netzwerk-Sicherheitsgruppe explizit anlegen ───────────────────────────────
 # "az vm create" legt eine implizite NSG unter dem von Azure abgeleiteten Namen
-# "${VmName}NSG" an — OHNE Bindestrich. Die Regel-Erstellung sprach dagegen
-# "$VmName-NSG" an und starb mit ResourceNotFound. Deshalb die NSG hier mit einem
+# "${VmName}NSG" an — OHNE Bindestrich. Spräche die Regel-Erstellung einen
+# anderen Namen an, endete sie mit ResourceNotFound. Deshalb die NSG hier mit einem
 # selbst gewählten Namen anlegen und exakt diesen Namen an "az vm create" wie an
 # die Regeln übergeben — nichts wird geraten.
 $nsgName = "$VmName-nsg"
@@ -200,8 +200,8 @@ try {
 catch {
     # Kapazitätssperre der gewählten Größe in dieser Region ist ein häufiger,
     # betreiberseitig lösbarer Fall — nicht kommentarlos hart sterben, sondern
-    # den Ausweg nennen. Anlass: Standard_B2ps_v2 war in germanywestcentral
-    # zeitweise SkuNotAvailable, während dieselbe Größe in northeurope lief.
+    # den Ausweg nennen. Eine Größe kann in einer Region zeitweise
+    # SkuNotAvailable melden, während sie in einer anderen verfügbar ist.
     if ($_.Exception.Message -match 'SkuNotAvailable') {
         Write-Host ""
         Write-Host "    Die VM-Größe '$VmSize' ist in der Region '$Location' derzeit nicht verfügbar (SkuNotAvailable)." -ForegroundColor Yellow

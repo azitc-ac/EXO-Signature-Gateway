@@ -191,8 +191,8 @@ $existingRule = Get-TransportRule -Identity $ruleName -ErrorAction SilentlyConti
 # ließe die interne Fork am Gateway vorbei.
 if ($existingRule) {
     Write-Warn "Transport Rule '$ruleName' exists — updating gate + comment + Loop-Header + Calendaring-Ausnahme"
-    # -FromMemberOf @($dgName) STELLT das Gate wieder her, falls es einer Regel
-    # abhandenkam (z.B. durch ein `-FromMemberOf $null`). Ohne
+    # -FromMemberOf @($dgName) STELLT das Gate wieder her, falls es in der
+    # Regel fehlt (z.B. nach einem `-FromMemberOf $null`). Ohne
     # Gate matcht die Regel jeden internen Absender → Mailausfall.
     # -SentToScope $null heilt eine alt-installierte Regel mit der verbotenen
     # Empfänger-Bedingung (idempotent, wenn sie bereits fehlt).

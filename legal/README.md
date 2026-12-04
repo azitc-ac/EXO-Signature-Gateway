@@ -2,7 +2,7 @@
 
 Dieses Verzeichnis enthält die rechtlich verbindlichen Dokumente des EXO Signature Gateway
 und EXO Signature Hub — **ausschließlich auf Deutsch** (die deutschen Fassungen sind
-maßgeblich; frühere englische Übersetzungen wurden entfernt).
+maßgeblich).
 
 ---
 

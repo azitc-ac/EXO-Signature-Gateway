@@ -3,9 +3,9 @@
 WOZU
 ----
 Empfängerzertifikate kommen zum Teil selbsttätig herein: `smime_harvest` zieht
-sie aus eingehenden signierten Nachrichten. Bis dahin fragte niemand, WER sie
-ausgestellt hat — ein selbst betriebener Aussteller kam genauso in den Bestand
-wie ein Trustcenter. Verschlüsselt wurde anschliessend an beides.
+sie aus eingehenden signierten Nachrichten. Ohne Prüfung, WER sie ausgestellt
+hat, käme ein selbst betriebener Aussteller genauso in den Bestand wie ein
+Trustcenter, und verschlüsselt würde anschliessend an beides.
 
 Diese Datei beantwortet die Frage in drei Stufen:
 

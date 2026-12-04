@@ -74,8 +74,8 @@ def openssl_passin() -> tuple[list[str], dict]:
 def unverschluesselte_schluessel() -> list[Path]:
     """Abgelegte Privatschlüssel (key.pem, key.pem.bak), die im Klartext liegen.
 
-    Gemessen an der DATEI, nicht an der Einstellung — ein gesetztes Passwort
-    sagt nichts über Schlüssel, die davor abgelegt wurden."""
+    Geprüft wird die DATEI, nicht die Einstellung — ein gesetztes Passwort
+    sagt nichts über Schlüssel, die vor dem Setzen abgelegt wurden."""
     if not SMIME_DIR.exists():
         return []
     roh = []
@@ -158,13 +158,11 @@ def zeitlich_gueltig(cert_path, jetzt: datetime | None = None) -> tuple[bool, st
 
     NICHT hier geprüft wird der WIDERRUF (CRL/OCSP).
 
-    Grundsatz für ihn: Ist das Trustcenter
-    nicht erreichbar, wird das Zertifikat wie ein ungültiges behandelt und die
-    Nachricht geht über das Portal hinaus. Das ist die dritte Möglichkeit
-    neben den beiden schlechten — hart abweisen würde den Versand bei einer
-    fremden Störung anhalten, durchwinken machte die Prüfung wertlos. Weil
-    dieses Gateway einen sicheren Ersatzweg hat, kostet Vorsicht hier nichts
-    ausser dem Verschlüsselungsverfahren; die Nachricht kommt trotzdem an.
+    Grundsatz für eine Widerrufsprüfung: Ist das Trustcenter nicht
+    erreichbar, wird das Zertifikat wie ein ungültiges behandelt und die
+    Nachricht geht über das Portal hinaus. Hart abweisen würde den Versand bei
+    einer fremden Störung anhalten, durchwinken machte die Prüfung wertlos.
+    Mit dem Portal als sicherem Ersatzweg kommt die Nachricht trotzdem an.
 
     Die zeitliche Prüfung braucht dagegen kein Netz und kann nicht ausfallen.
     """
@@ -652,9 +650,9 @@ def get_signing_paths(email: str, allow_backup: bool = False,
             if allow_backup and c.exists() and (slot_dir / "key.pem.bak").exists():
                 return c, slot_dir / "key.pem.bak"
         # Standard widerrufen → nur auf ein NEUERES, noch gültiges Zertifikat
-        # ausweichen. Ältere Slots sind bei CASTLE vor jeder Neuausstellung
-        # widerrufen worden, tragen aber erst seit v1.12.125 einen
-        # Vermerk — „nicht vermerkt“ heißt bei ihnen nicht „gültig“.
+        # ausweichen. Bei CASTLE wird vor jeder Neuausstellung widerrufen; Slots
+        # aus Fassungen vor v1.12.125 tragen dafür keinen Vermerk — „nicht
+        # vermerkt“ heißt bei ihnen nicht „gültig“.
         mindest_ablauf = None
         if nur_unwiderrufen and default and _widerrufen(certs_dir / default):
             mindest_ablauf = _ablauf_von(certs_dir / default / "cert.pem")
@@ -848,7 +846,7 @@ def delete_cert(email: str) -> None:
 # ── Recipient public key store (encryption) ───────────────────────────────────
 
 # Woher ein Empfängerzertifikat stammt (Datei `herkunft` neben `cert.pem`).
-# Seit v1.10.115; älterer Bestand hat keine. Daran erkennt
+# Bestand aus Fassungen vor v1.10.115 hat keine. Daran erkennt
 # `smime_harvest.bestand_nachpruefen`, was vor der Signaturprüfung
 # eingesammelt worden sein KANN — ein Hochladen ist dagegen eine bewusste
 # Entscheidung des Administrators.

@@ -144,8 +144,9 @@ try {
             -Mode Enforce | Out-Null
         Write-OK "S/MIME-Regel angelegt"
     } else {
-        # Bestehende Regel: Auto-Antwort-Ausnahme nachziehen (kam mit v1.9.88 nur
-        # an neu angelegte Regeln). Nur diese Ausnahme, Gate und Rest unberührt.
+        # Bestehende Regel: Auto-Antwort-Ausnahme ergänzen (Regeln, die vor
+        # v1.9.88 angelegt wurden, haben sie nicht). Nur diese Ausnahme, Gate und
+        # Rest unberührt.
         Set-TransportRule -Identity $smimeRule `
             -ExceptIfHeaderContainsMessageHeader "Auto-Submitted" `
             -ExceptIfHeaderContainsWords "auto" | Out-Null

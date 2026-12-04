@@ -280,7 +280,7 @@ REGISTER: dict[str, E] = {
     # Festschreiben je Ebene (policies.py) — Signatur → Erweitert.
     "RICHTLINIE_STANDARD_FEST": E(art=OPTION, ort="settings_signature.html"),
     "RICHTLINIE_GRUPPE_FEST": E(art=OPTION, ort="settings_signature.html"),
-    # Von der Umstellung v1.12.99 erfasste ruhende Wahlen (Aufgabe „richtlinien-ruhend“).
+    # Ruhende Postfach-Wahlen nach der Richtlinien-Umstellung (v1.12.99); Aufgabe „richtlinien-ruhend“.
     "RICHTLINIE_RUHT_SEIT_UMSTELLUNG": E(art=ZUSTAND),
     "SIG_IMAGE_MODE": E(art=OPTION, ort="settings_signature.html"),
     "SIG_STRIP_MIN_MATCH_PCT": E(art=OPTION, ort="settings_signature.html"),

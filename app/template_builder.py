@@ -170,7 +170,7 @@ def _color_val(c: str, g: dict) -> str:
 def _praefix_anzeige(b, vorgabe_praefix: str = "") -> tuple[str, str]:
     """(Präfix, Anzeigetext) eines Bausteins.
 
-    Zwei verschiedene Dinge, die vorher vier Namen hatten:
+    Zwei verschiedene Dinge:
       * **Präfix** steht VOR dem Wert, der Wert bleibt sichtbar ("Tel: +49 …").
       * **Anzeigetext** ERSETZT den Wert ("Schreib mir" statt der Adresse).
 
@@ -444,7 +444,7 @@ def _logo(b, _g, pad, _ind):
     # Platzhalter wie `{{ user.website }}`. Ein unbrauchbares Ziel lässt nur
     # den Link fallen, nicht das Bild. `border:0`: ältere Outlook-Fassungen
     # rahmen verlinkte Bilder sonst blau. Der Import (`template_parser._als_logo`)
-    # liefert `link` schon seit Langem — bis hierher fiel er beim Rendern weg.
+    # liefert `link`; hier wird er beim Rendern übernommen.
     ziel = (b.get("link") or "").strip()
     if ziel and (ziel.lower().startswith(_ERLAUBTE_ZIELE) or _AUS_PLATZHALTER.match(ziel)):
         bild = (f'<a href="{_htmllib.escape(ziel, quote=True)}"'

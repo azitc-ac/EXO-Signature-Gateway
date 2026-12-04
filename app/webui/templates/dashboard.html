@@ -638,7 +638,7 @@ function openInFlightInfo(active, maintHeld, dfCount) {
       const d = await getJSON('/api/system/info');
       if (d.ok === false) {
         // Ohne diese Pruefung rechnete die Kachel mit undefined weiter und
-        // zeigte "NaN" an statt eines Hinweises.
+        // zeigte "NaN" statt eines Hinweises.
         const g = document.getElementById('sysGrid');
         if (g) g.innerHTML = '<div class="sys-tile"><div class="sys-val">—</div>'
           + '<div class="sys-sub">Systemdaten nicht abrufbar: ' + esc(errText(d)) + '</div></div>';
