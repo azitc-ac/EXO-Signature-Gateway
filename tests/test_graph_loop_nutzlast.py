@@ -2,8 +2,7 @@
 
 `send_via_graph` ist der Standard-Rückweg (reinject.py ruft ihn an drei
 Stellen). Fehlt `X-Sig-Applied` in der sendMail-Nutzlast, routet die
-FromMemberOf-Regel die Mail endlos zurück ans Gateway (Schleife, siehe
-CLAUDE.md „LOOP-GEFAHR“).
+FromMemberOf-Regel die Mail endlos zurück ans Gateway (Schleife).
 
 Textsuchen (test_loop_header, test_loop_kennung) finden nur die ZUWEISUNG
 `internet_headers = [...]`, nicht, ob die Liste in die Nutzlast kommt, und

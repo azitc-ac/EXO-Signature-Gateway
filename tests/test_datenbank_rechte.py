@@ -10,8 +10,8 @@ Zeitfenster zwischen dem ERSTEN Schreiben und dem nächsten Start — bei
 `portal.db` (Nachrichteninhalte) und `mail_audit.db` (Absender, Empfänger,
 Betreffzeilen) ist genau das der Moment nach einer Neuinstallation.
 
-Es ist dieselbe Klasse wie beim atomaren Schreiben von `settings.json`
-(CLAUDE.md, Secret-Speicherorte): Die Rechte müssen dort gesetzt werden, wo die
+Es ist dieselbe Klasse wie beim atomaren Schreiben von `settings.json`:
+Die Rechte müssen dort gesetzt werden, wo die
 Datei ENTSTEHT, nicht dort, wo man später hinsieht.
 
 Der Test setzt die umask absichtlich auf 022 — mit der laufzeitüblichen umask

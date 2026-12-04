@@ -8,7 +8,7 @@
 #
 # Dies ist der INDEX-Digest (arch-uebergreifend). Ein architekturspezifischer
 # Digest wuerde den Build auf der jeweils anderen Plattform unmoeglich machen —
-# das Gateway laeuft auf arm64 (Raspi) UND amd64 (Azure-VM).
+# das Gateway laeuft auf arm64 UND amd64.
 #
 # Stand: python 3.11.15-slim-trixie (Debian 13.6) — dieselbe Fassung, die am
 # 10.08.2026 produktiv lief.
@@ -79,8 +79,6 @@ RUN set -eux; \
 # Postfachabfragen. Aendert Microsoft dort das Verhalten eines Cmdlets, traefe
 # es einen Betreiber, der spaeter baut, und nicht uns beim Testen. Von allen
 # wandernden Bestandteilen war das der mit der groessten Hebelwirkung.
-#
-# 3.10.1 ist die Fassung, die am 10.08.2026 auf Raspi UND Azure-VM lief.
 #
 # AKTUALISIEREN: bewusst, danach `docker exec … pwsh -c 'Get-Module -ListAvailable
 # ExchangeOnlineManagement'` gegenpruefen und die EXO-Verbindung testen.

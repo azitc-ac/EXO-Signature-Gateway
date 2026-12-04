@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
 """deadcheck — findet Funktionen im gemeinsamen JavaScript, die niemand ruft.
 
-ANLASS (2026-08-06)
--------------------
-`setState()` stand in `common.js` beider Anwendungen: definiert, mit
-Erklärung versehen, gespiegelt, von `driftcheck` auf Gleichheit überwacht — und
-nirgends aufgerufen, nicht einmal innerhalb derselben Datei. `showMsg()` setzt
-`dataset.state` selbst.
+WARUM
+-----
+Eine Funktion kann definiert, gespiegelt und auf Gleichheit überwacht sein und
+trotzdem nirgends aufgerufen werden.
 
 Die vorhandenen Prüfungen konnten das nicht sehen, weil sie alle die
 GEGENRICHTUNG suchen: `jsscopecheck.js` findet Bezeichner ohne Deklaration
@@ -14,9 +12,6 @@ GEGENRICHTUNG suchen: `jsscopecheck.js` findet Bezeichner ohne Deklaration
 Verwendung ist für beide vollkommen unauffällig — sie ist ja gültiges,
 lauffähiges JavaScript.
 
-Im Changelog stehen fünf einzeln von Hand gefundene Fälle dieser Art
-(„verwaiste Funktion entfernt", „war dort toter Code"). Fünf Befunde ohne
-Durchsetzung; genau davor warnt CLAUDE.md Regel 4.
 
 WAS GEMELDET WIRD
 -----------------

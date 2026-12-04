@@ -67,7 +67,7 @@ def _ico(bilder: dict[int, bytes]) -> bytes:
 # der Breite und ist breiter als hoch (~265 × 225 bei 286er Kasten) — die
 # halbe Diagonale des Motivs ist damit ~0,6 der Kastenbreite, nicht 0,707.
 # Rand 17 % (Kasten 338 px) hält sie bei ~204 ≤ 205 px. Mit 22 % war das
-# Motiv sichtbar klein (Klicktest: „etwa 50 % Durchmesser“).
+# Motiv sichtbar klein (etwa 50 % Durchmesser).
 MASKABLE_RAND = 0.17
 
 
