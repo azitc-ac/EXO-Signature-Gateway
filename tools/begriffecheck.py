@@ -1,18 +1,16 @@
 #!/usr/bin/env python3
 """Ein Begriff, eine Schreibweise — überall.
 
-ANLASS (2026-08-23): Der Nutzer fragte, warum das Projekt „von Port 587
-abgekommen" sei. Die Antwort kostete zwei falsche Anläufe und eine
-Stunde Messen, weil dasselbe Ding vier Namen trug:
+Trägt dasselbe Ding mehrere Namen, ist nicht mehr erkennbar, ob zwei Stellen
+dasselbe meinen. Beispiel:
 
     settings.json      REINJECT_MODE = "smtp587"      (Altname)
     Code               mode in ("imap", "smtp587")
     Oberfläche         „IMAP + Graph"
     Erklärtext         „Im SMTP- bzw. 587-Modus …"    (einen 587-Modus gibt es nicht)
 
-Kein Test schlug an. Alle prüften Verhalten — keiner prüfte, ob das, was
-danebensteht, dasselbe meint. Der Nutzer: „Wir haben 100e Tests und dennoch
-ist alles Kraut und Rüben."
+Verhaltenstests erkennen das nicht: Sie prüfen, was der Code tut, nicht, ob
+die Bezeichnungen daneben übereinstimmen.
 
 WAS DIESES SKRIPT TUT
 ---------------------
@@ -33,8 +31,8 @@ behauptete Verhalten nachstellt (siehe tests/test_erklaertexte_stimmen.py).
 
 ⚠️ ZWEI ARTEN, IN DENEN EIN ALTNAME AUFTAUCHT — und nur eine ist ein Fehler
 ---------------------------------------------------------------------------
-Der erste Lauf meldete 12 Stellen. **Elf davon waren richtig**, und das ist
-kein Zufall, sondern der Regelfall:
+Die meisten Vorkommen eines Altnamens sind richtig, und das ist der
+Regelfall:
 
     if s.REINJECT_MODE in ('imap','smtp587')     ← MUSS so sein: Bestandsanlagen
                                                    tragen den Altnamen in ihrer
@@ -43,8 +41,8 @@ kein Zufall, sondern der Regelfall:
      Modus."
     „einen 587-Modus gibt es nicht"               ← widerlegt ihn gerade
 
-Ein Werkzeug, das elf richtige Stellen anmahnt, um eine falsche zu finden, wird
-weggedrückt — dann hört man es auch, wenn es recht hat. Deshalb gelten zwei
+Ein Werkzeug, das viele richtige Stellen anmahnt, um eine falsche zu finden,
+wird übergangen — auch dann, wenn die Meldung zutrifft. Deshalb gelten zwei
 Ausnahmen, beide unten im Code umgesetzt:
 
   * **Vergleich im Code** (`in (…)`, `== "…"`): Abwärtskompatibilität, nie ein
@@ -52,9 +50,6 @@ Ausnahmen, beide unten im Code umgesetzt:
   * **Erklärende Umgebung**: steht in den Zeilen ringsum ein Signalwort
     (Altname, veraltet, „gibt es nicht" …), erklärt die Stelle den Begriff,
     statt ihn zu verwenden.
-
-Nach dieser Verfeinerung blieb von zwölf Meldungen genau eine übrig — und die
-war ein echter Fehler („Graph-only-Modus" in setup.html).
 
 Aufruf:
     python3 tools/begriffecheck.py
@@ -147,10 +142,8 @@ REGISTER = [
             # darf nicht angemahnt werden. Der Unterschied ist das Objekt:
             # Ein Schalter wird eingeschaltet, ein Merkmal wird aktiviert.
             # Bis zu drei Wörter dazwischen: „für S/MIME eingeschaltet", aber
-            # auch „für dieses Postfach nicht eingeschaltet". Die erste Fassung
-            # erlaubte nur EINES — die Gegenprobe (Formulierung zurückgebaut)
-            # blieb dadurch still, und das Werkzeug hätte den gemeldeten Satz
-            # nicht wiedergefunden.
+            # auch „für dieses Postfach nicht eingeschaltet". Mit nur einem
+            # Wort dazwischen bliebe die zweite Fügung unerkannt.
             r"für\s+(?:[A-Za-zÄÖÜäöüß/-]+\s+){1,3}eingeschaltet":
                 "Ein Merkmal wird für ein Postfach AKTIVIERT, nicht "
                 "eingeschaltet — eingeschaltet ist ein Schalter.",
@@ -166,16 +159,13 @@ REGISTER = [
         name="Connector nicht übersetzen",
         kanonisch="Connector (Exchange-Connector, eingehender Connector)",
         verboten={
-            # ANLASS (2026-08-25): Der Nutzer beim Lesen eines Erklärtextes —
-            # „du meinst Connector? Das ist ein stehender Fachbegriff, den
-            # kannst du nicht einfach 1:1 übersetzen. Selbst in der deutschen
-            # EAC heisst der Punkt Connectors."
+            # „Connector“ ist ein stehender Fachbegriff; auch das deutsche
+            # Exchange Admin Center nennt den Punkt „Connectors“.
             #
             # Der Schaden ist nicht sprachlicher Art: Wer „Verbinder" liest und
             # danach im Admin Center danach sucht, findet nichts. Ein Erklärtext,
             # der den Leser an eine Stelle schickt, die es unter diesem Namen
-            # nicht gibt, ist schlechter als gar keiner. Es waren elf Stellen in
-            # sechs Dateien — die Fügung hatte sich also schon eingebürgert.
+            # nicht gibt, ist schlechter als gar keiner.
             #
             # Bewusst NICHT gelistet: „Verteilerliste". Das neue Exchange Admin
             # Center nennt eine Distribution List tatsächlich so; dort wäre die
@@ -215,7 +205,6 @@ def _ist_vergleich(zeile: str, wort: str) -> bool:
 
     Solche Stellen MÜSSEN den Altnamen tragen: In der `settings.json` einer
     Bestandsanlage steht er, und wer ihn aus dem Vergleich nimmt, bricht sie.
-    Sechs der zwölf Erstmeldungen waren genau das.
     """
     w = re.escape(wort)
     return bool(

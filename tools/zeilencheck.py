@@ -1,19 +1,10 @@
 #!/usr/bin/env python3
 """Eine Einstellungszeile hat genau eine von zwei Formen.
 
-ANLASS (2026-08-25)
--------------------
-Der Nutzer mit Bildschirmfoto: *„schau dir mal die einstellungen->Signatur
-seite an bei 960 px. kraut und rüben!"* — und, wichtiger:
-
-    „ich fürchte, ich überfordere dich mit wünschen zum layout die eine sache
-     fixen, aber an anderer stelle neue löcher reißen. Können wir das bitte
-     systematisch angehen"
-
-Er hat recht. Jede Layoutmeldung wurde einzeln behoben, und weil es keine Regel
-gab, gegen die sich prüfen liess, entstand mit jeder Korrektur eine neue Lücke.
-Dieses Skript hält die Regel fest — dasselbe Vorgehen wie bei der
-Speichern-Linie, dem Dunkelmodus und den Begriffen.
+Werden Layoutfehler einzeln behoben, ohne Regel, gegen die sich prüfen
+lässt, reisst jede Korrektur leicht an anderer Stelle eine neue Lücke. Dieses
+Skript hält die Regel fest — dasselbe Vorgehen wie bei der Speichern-Linie,
+dem Dunkelmodus und den Begriffen.
 
 DIE ZWEI FORMEN
 ---------------
@@ -83,21 +74,19 @@ def pruefe(wurzel: Path) -> list[str]:
 
             # [2] Nachgebaute Beschriftungsspalte
             #
-            # ⚠️ Bis 2026-08-26 wurde nur `<div style="min-width:200px">`
-            # gesucht. Der teurere Nachbau steht aber am `<label>` selbst, und
-            # zwar in zwei Schreibweisen:
+            # ⚠️ Nicht nur `<div style="min-width:200px">` zählt. Der teurere
+            # Nachbau steht am `<label>` selbst, und zwar in zwei Schreibweisen:
             #
             #     <label class="checkbox-label" style="flex:0 0 200px">
             #     <label style="min-width:200px;flex-shrink:0">
             #
             # Beides ist ein INLINE-Stil und schlägt damit jede Regel — auch die
             # Medienabfrage, die die 200px-Basis unter 600px zurücknimmt, weil
-            # aus ihr dort eine HÖHE wird. Auf dem Telefon klafften deshalb
-            # 200px Leere unter „Indikator: verschlüsselt" und „Indikator:
-            # signiert"; gemessen wurde die Zeile 274px hoch bei 56px Inhalt.
+            # aus ihr dort eine HÖHE wird. Auf dem Telefon klaffen dann 200px
+            # Leere unter der Zeile.
             #
-            # Die Prüfung fand das nicht, weil sie nach `div` suchte und nach
-            # `min-width` — der Fall stand als `label` und als `flex` da.
+            # Deshalb sucht das Muster nach `div` UND `label` sowie nach
+            # `min-width` UND `flex`.
             if re.search(r'<(?:div|label)[^>]*style="[^"]*'
                          r'(?:min-width:\s*200px|flex:\s*[01]\s+[01]\s+200px)', block):
                 meldungen.append(

@@ -1,21 +1,13 @@
 #!/usr/bin/env python3
 """Die Ersteinrichtung durchklicken — wie ein Mensch, im Browser.
 
-ANLASS (2026-08-25)
--------------------
-Für die Abnahme einer Neuinstallation war zunächst ein Skript geplant, das die
-Schnittstellen des Assistenten der Reihe nach aufruft. Der Nutzer hat das
-verworfen:
-
-    „Und ich dachte, dass du den Aufbau klickst, so wie ein Mensch.
-     Damit es 1:1 vergleichbar ist."
-
-Er hat recht, und der Einwand wiegt schwer: Ein Skript über die Schnittstellen
+WARUM IM BROWSER
+----------------
+Ein Skript, das die Schnittstellen des Assistenten der Reihe nach aufruft,
 prüft genau das, was ohnehin getestet ist — und lässt die Oberfläche aus. Aber
-die Oberfläche ist das, was ein Kunde bedient. Sämtliche Fehler, die am
-24./25.08. gemeldet wurden (Eingabefelder unter der Beschriftung, umbrechende
-Reiter, nicht markierbares Protokoll, ein zerlegtes Seitenlayout), hätte kein
-Schnittstellen-Skript je gesehen.
+die Oberfläche ist das, was ein Kunde bedient. Fehler wie Eingabefelder unter
+der Beschriftung, umbrechende Reiter, ein nicht markierbares Protokoll oder
+ein zerlegtes Seitenlayout sieht kein Schnittstellen-Skript.
 
 WAS DIESES WERKZEUG TUT
 -----------------------
@@ -57,11 +49,10 @@ OPTIONAL = "optional"      # in dieser Anlage nicht nötig
 
 # ⚠️ Gefragt wird, ob etwas OFFEN ist — nicht, ob es erledigt ist.
 #
-# Der erste Entwurf führte eine Liste von Erledigt-Wörtern („erledigt",
-# „eingerichtet", „aktiv" …). Der Trockenlauf zeigte sofort die Lücke: Ein
-# Abzeichen trägt oft schlicht den erreichten WERT — „gateway.fabrikam.com" für den
-# Hostnamen, „SMTP Port 25" für den Modus. Beides ist erledigt, stand aber in
-# keiner Wortliste, und beide Schritte wurden als offen gemeldet.
+# Eine Liste von Erledigt-Wörtern („erledigt", „eingerichtet", „aktiv" …)
+# reicht nicht: Ein Abzeichen trägt oft schlicht den erreichten WERT —
+# „gateway.fabrikam.com" für den Hostnamen, „SMTP Port 25" für den Modus.
+# Beides ist erledigt, stünde aber in keiner Wortliste und gälte als offen.
 #
 # Umgekehrt ist die Liste endlich: Offen sagt der Assistent mit wenigen,
 # festen Wörtern. Alles andere, was überhaupt ein Abzeichen trägt, ist

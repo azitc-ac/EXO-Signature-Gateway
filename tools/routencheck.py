@@ -1,21 +1,19 @@
 #!/usr/bin/env python3
 """routencheck — findet API-Endpunkte, die in der Oberfläche niemand aufruft.
 
-ANLASS (2026-08-24)
--------------------
-Der Auftrag lautete: *„Jedes Stück Code soll seine Existenzberechtigung durch
-ein Feature haben, das im UI repräsentiert ist. Nichts soll unter der Oberfläche
-schlummern."* — und zwar vorwärts UND rückwärts.
+WARUM
+-----
+Jedes Stück Code soll seine Existenzberechtigung durch ein Feature haben, das
+in der Oberfläche repräsentiert ist — vorwärts UND rückwärts.
 
 Vorwärts ist abgedeckt: `jsscopecheck.js` findet Bedienelemente, die eine
-Funktion rufen, die es nicht gibt. Rückwärts gab es nichts. `deadcheck.py`
-prüft ausdrücklich nur JavaScript; ein Endpunkt sieht durch seinen Dekorator
-immer benutzt aus.
+Funktion rufen, die es nicht gibt. Rückwärts prüft dieses Skript.
+`deadcheck.py` prüft ausdrücklich nur JavaScript; ein Endpunkt sieht durch
+seinen Dekorator immer benutzt aus.
 
-Der erste Lauf fand vier tote Endpunkte, darunter einen (`/api/system/update/
-whats-new`), der dieselbe Changelog-Auswertung ein zweites Mal enthielt —
-mitsamt eigenem Versionsvergleich, der von dem in `update_core.py` abweichen
-konnte. Die Oberfläche benutzte längst die andere Fassung.
+Ein toter Endpunkt ist nicht harmlos: Er kann eine zweite Fassung derselben
+Logik enthalten (etwa eine eigene Changelog-Auswertung mit abweichendem
+Versionsvergleich), die niemand mehr pflegt.
 
 ⚠️ DIE PRÄFIX-FALLE — in beide Richtungen
 -----------------------------------------
@@ -24,17 +22,14 @@ Aufrufe werden zur Laufzeit zusammengesetzt:
     fetch('/api/setup/verify/' + type)
 
 Eine Suche nach `/api/setup/verify/azure` findet nichts, obwohl der Endpunkt
-bedient wird. Beim ersten Anlauf waren **vier von zehn Funden** genau das —
-Fehlalarm. Ein Werkzeug, dessen Meldungen man wegdrückt, hört man auch dann
-nicht mehr, wenn es recht hat.
+bedient wird. Solche Fehlalarme führen dazu, dass die Meldungen übergangen
+werden — auch die zutreffenden.
 
-Der Gegenfehler kam prompt: Der zweite Entwurf liess deshalb JEDEN Präfixtreffer
-als „zu prüfen" durchgehen, ohne den Rückgabewert zu setzen. Die Gegenprobe
-zeigte, was das wert war — ein wieder eingebautes, totes `/api/logs/files` blieb
-unbeanstandet, weil daneben `/api/logs/search` bedient wird. Also genau der
-häufige Fall: ein toter Endpunkt neben lebenden Geschwistern.
+Der Gegenfehler: JEDEN Präfixtreffer gelten zu lassen. Dann bliebe ein totes
+`/api/logs/files` unbeanstandet, weil daneben `/api/logs/search` bedient wird —
+also genau der häufige Fall: ein toter Endpunkt neben lebenden Geschwistern.
 
-Deshalb gilt jetzt: Ein Präfix entlastet **nur**, wenn dort auch zusammengesetzt
+Deshalb gilt: Ein Präfix entlastet **nur**, wenn dort auch zusammengesetzt
 wird (`'…/' + x` oder `` `…/${x}` ``). `/api/logs/search` beweist über
 `/api/logs/files` nichts. Zwei Ausgänge, keine Grauzone — was nicht belegt ist,
 ist ein Fund und muss angeschlossen, entfernt oder in ACCEPTED begründet werden.
@@ -101,8 +96,8 @@ def _wird_zusammengesetzt(praefix: str, text: str) -> bool:
     Trifft `fetch('/api/setup/verify/' + type)` und
     `` fetch(`/api/smime/keyvault/migrate/${email}`) `` — beides sind Aufrufe,
     die eine reine Textsuche nach dem vollen Pfad nie findet. Ohne diese
-    Erkennung meldete der erste Entwurf vier bediente Endpunkte als verdächtig,
-    und sechs Dauermeldungen liest nach einer Woche niemand mehr.
+    Erkennung gälten bediente Endpunkte als verdächtig, und Dauermeldungen
+    liest bald niemand mehr.
     """
     p = re.escape(praefix)
     return bool(
@@ -114,11 +109,9 @@ def _wird_zusammengesetzt(praefix: str, text: str) -> bool:
 def einordnen(route: str, text: str) -> tuple[str, str]:
     """('ok'|'fund', gefundenes Präfix).
 
-    ⚠️ Ein blosser Präfixtreffer entlastet NICHT. Der erste Entwurf liess ihn
-    als „zu prüfen" durchgehen, ohne den Rückgabewert zu setzen — und die
-    Gegenprobe zeigte, was das wert ist: Ein wieder eingebautes, totes
-    `/api/logs/files` blieb unbeanstandet, weil das Geschwister
-    `/api/logs/search` bedient wird. Genau der häufige Fall wäre durchgerutscht.
+    ⚠️ Ein blosser Präfixtreffer entlastet NICHT. Sonst bliebe ein totes
+    `/api/logs/files` unbeanstandet, weil das Geschwister `/api/logs/search`
+    bedient wird — genau der häufige Fall rutschte durch.
 
     Entlastend ist ein Präfix nur, wenn dort auch zusammengesetzt wird. Sonst
     beweist `/api/logs/search` über `/api/logs/files` nichts.

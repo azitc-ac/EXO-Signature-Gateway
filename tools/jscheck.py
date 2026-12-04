@@ -7,16 +7,12 @@ Das JS liegt inline in den Vorlagen und wird von niemandem übersetzt oder
 gebündelt. Ein Tippfehler fällt deshalb erst auf, wenn ein Nutzer die Seite
 öffnet und die Konsole öffnet — bis dahin tut die Schaltfläche einfach nichts.
 
-In einer einzigen Sitzung (2026-07-26) sind zwei solche Fehler entstanden:
-`escC()` als `ReferenceError` und ein `esc()`, das es in der Datei gar nicht
-gab. Beide wurden nur gefunden, weil die Blöcke von Hand durch `node --check`
-geschickt wurden. Dieses Skript macht daraus eine wiederholbare Prüfung.
+Dieses Skript schickt die Skriptblöcke jeder Vorlage durch `node --check`
+und macht daraus eine wiederholbare Prüfung.
 
-Seit 2026-07-29 prüft dasselbe Skript auch die **Jinja-Syntax** der Vorlage.
-Anlass: ein Kommentar im JavaScript enthielt ein geschweiftes Klammerpaar zur
-Erläuterung — Jinja wertet solche Paare AUCH innerhalb eines JS-Kommentars aus
-und brach die Seite mit HTTP 500 ab. Das JavaScript war dabei tadellos; diese
-Prüfung sah es sich nur nie als Vorlage an.
+Zusätzlich prüft es die **Jinja-Syntax** der Vorlage: Jinja wertet
+geschweifte Klammerpaare AUCH innerhalb eines JS-Kommentars aus und bricht
+die Seite dann mit HTTP 500 ab, obwohl das JavaScript tadellos ist.
 
 GRENZEN
 -------
