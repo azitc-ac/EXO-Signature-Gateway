@@ -30,7 +30,7 @@ else:
 
 def _cloud_configs() -> list[Path]:
     """Alle VERSIONIERTEN Dateien, die mit #cloud-config beginnen (git ls-files:
-    lokale Arbeitsbäume, .venv oder Worktrees unter .claude/ zählen nicht)."""
+    lokale Arbeitsbäume, .venv oder andere unversionierte Verzeichnisse zählen nicht)."""
     import subprocess
     namen = subprocess.run(["git", "ls-files"], cwd=REPO, capture_output=True, text=True,
                            check=True).stdout.splitlines()

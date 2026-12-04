@@ -67,8 +67,9 @@ HUB = GATEWAY.parent / "sig-provider"
 # Dateiendungen, in denen Begriffe vorkommen können.
 ENDUNGEN = {".py", ".html", ".js", ".css", ".md", ".txt", ".yml", ".yaml"}
 
-# Verzeichnisse, die nie geprüft werden.
-AUS = {".git", ".claude", "node_modules", ".venv", "__pycache__", "data",
+# Verzeichnisse, die nie geprüft werden. Dazu kommen alle versteckten
+# Verzeichnisse (Name beginnt mit „.“, etwa .git oder .venv).
+AUS = {"node_modules", "__pycache__", "data",
        "tools", "backups", ".pytest_cache", ".github", "worktrees"}
 
 
@@ -189,7 +190,7 @@ def dateien(wurzel: Path):
     for pfad in sorted(wurzel.rglob("*")):
         if not pfad.is_file() or pfad.suffix not in ENDUNGEN:
             continue
-        if any(teil in AUS for teil in pfad.parts):
+        if any(teil in AUS or teil.startswith(".") for teil in pfad.relative_to(wurzel).parts[:-1]):
             continue
         yield pfad
 
