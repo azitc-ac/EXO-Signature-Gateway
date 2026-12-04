@@ -3,8 +3,7 @@
 showAlert() nimmt bewusst HTML (viele Aufrufe setzen <strong>, <code>, Links).
 Was dabei vom Server kommt — detail/error/message/output, Ausgaben von
 PowerShell oder certbot, JSON-Dumps — muss deshalb an der Aufrufstelle durch
-esc(). Bis 2026-10-21 taten das 35 Stellen nicht, dazu drei Ausgaben von
-Exchange-PowerShell in der Einrichtung. Geprüft wird das Meldungsargument jedes
+esc() — auch Ausgaben von Exchange-PowerShell in der Einrichtung. Geprüft wird das Meldungsargument jedes
 showAlert-Aufrufs; der Typ (2. Argument) darf Server-Felder vergleichen.
 """
 from __future__ import annotations

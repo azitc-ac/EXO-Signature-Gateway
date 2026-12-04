@@ -39,8 +39,7 @@ def test_zusammengesetzte_aufrufe_gelten_als_aufruf(tmp_path):
     text = "const r = await fetch('/api/setup/verify/' + type);"
     art, _ = routencheck.einordnen("/api/setup/verify/azure", text)
     assert art == "ok", (
-        "Ein zur Laufzeit zusammengesetzter Aufruf darf nicht als Fund gelten — "
-        "das war beim ersten Entwurf bei vier von zehn Meldungen der Fall.")
+        "Ein zur Laufzeit zusammengesetzter Aufruf darf nicht als Fund gelten.")
 
     # Auch die Template-Literal-Schreibweise
     art, _ = routencheck.einordnen(

@@ -1,8 +1,6 @@
 """settings_store — Klassifizierung, Typsicherheit, Bereinigung.
 
-`SETTINGS_FILE` ist im Modul fest verdrahtet (`/app/data/settings.json`), im
-Hub dagegen über `SP_DATA_DIR` einstellbar — eine kleine, bewusst stehen
-gelassene Abweichung. Für die Tests wird der Pfad umgebogen; ein Test, der
+`SETTINGS_FILE` ist im Modul fest verdrahtet (`/app/data/settings.json`). Für die Tests wird der Pfad umgebogen; ein Test, der
 gegen die echte Datei liefe, würde CLIENT_SECRET und MAILBOX_CONFIG
 überschreiben.
 """
@@ -25,8 +23,7 @@ def store(data_dir, monkeypatch):
 
 # ── Typerzwingung ────────────────────────────────────────────────────────────
 # str(False) ist "False" und damit truthy. Käme eine Boolean-Einstellung je als
-# Zeichenkette herein, wäre sie dauerhaft und still eingeschaltet — genau der
-# Fehler, den der Hub bei SECTIGO_RES_TEST hatte.
+# Zeichenkette herein, wäre sie dauerhaft und still eingeschaltet.
 
 @pytest.mark.parametrize("eingabe,erwartet", [
     ("false", False), ("False", False), ("0", False), ("nein", False), ("", False),

@@ -63,11 +63,11 @@ def _ico(bilder: dict[int, bytes]) -> bytes:
 
 
 # Maskable: Das Motiv muss ganz im Kreis mit Radius 0,4·n liegen. Gemessen am
-# gerenderten Bild (15.11.): Das Zeichen füllt seinen Kasten nur zu ~93 % in
+# gerenderten Bild: Das Zeichen füllt seinen Kasten nur zu ~93 % in
 # der Breite und ist breiter als hoch (~265 × 225 bei 286er Kasten) — die
 # halbe Diagonale des Motivs ist damit ~0,6 der Kastenbreite, nicht 0,707.
-# Rand 17 % (Kasten 338 px) hält sie bei ~204 ≤ 205 px. Mit 22 % war das
-# Motiv sichtbar klein (etwa 50 % Durchmesser).
+# Rand 17 % (Kasten 338 px) hält sie bei ~204 ≤ 205 px. Ein grösserer Rand
+# (etwa 22 %) liesse das Motiv sichtbar klein erscheinen (etwa 50 % Durchmesser).
 MASKABLE_RAND = 0.17
 
 

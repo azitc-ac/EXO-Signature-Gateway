@@ -61,8 +61,8 @@ def test_manueller_retry_wirft_statt_neu_einzureihen(monkeypatch):
 
 
 # ── UI-Sichtbarkeit: Zustellfehler-Mails dürfen NICHT am Wartungsmodus hängen ──
-# (Regression vom 2026-09-06: Warteschlange war nur bei aktivem Wartungsmodus
-#  sichtbar → Zustellfehler-Mails wuchsen unsichtbar an.)
+# (Wäre die Warteschlange nur bei aktivem Wartungsmodus sichtbar, wüchsen
+#  Zustellfehler-Mails unbemerkt an.)
 
 def test_advanced_queue_nicht_allein_am_wartungsmodus():
     s = (_TPL / "advanced.html").read_text()

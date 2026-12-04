@@ -4,7 +4,7 @@
    Link-Bausteinen sitzt die Unterstreichung am <a>, nicht an der Zelle — sonst
    wäre der Präfix („Tel:") mit unterstrichen.
 2. Das Logo kann verlinkt werden; nur erlaubte Ziele (wie im Textbaustein).
-   Der Import lieferte `link` schon — der Renderer warf ihn weg.
+   Der Import liefert `link`; der Renderer muss ihn übernehmen.
 3. `/api/mailboxes/namen` liefert alphabetisch, Umlaute wie ihr Grundbuchstabe.
 """
 import re

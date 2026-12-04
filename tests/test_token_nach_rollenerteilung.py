@@ -3,7 +3,8 @@
 Ein Client-Credentials-Token trägt die Rollen seiner Ausstellung und bleibt bis
 zu ~90 min im MSAL-Cache. `berechtigungen_nachziehen` verwirft ihn deshalb
 (`graph_client.reset_msal_app`). Der Test geht über den ECHTEN Ablauf — ein Test
-gegen `_grant_admin_consent` allein übersah 2026-11-21, dass das längst geschah.
+gegen `_grant_admin_consent` allein sähe nicht, an welcher
+Stelle des Ablaufs das Verwerfen tatsächlich geschieht.
 """
 from __future__ import annotations
 

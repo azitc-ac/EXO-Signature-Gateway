@@ -1,6 +1,6 @@
 """Fremdtext aus fremden Systemen darf kein HTML in die Seite bringen.
 
-Beispiel: Ein gespeicherter ACME-Vorgang enthält als Fehlertext die
+Beispiel: Ein gespeicherter ACME-Vorgang kann als Fehlertext die
 vollständige Fehlerseite der Zertifizierungsstelle (HTTP 500, Django-Traceback)
 — mitsamt
 
@@ -35,7 +35,7 @@ FREMDFELDER = r"(?:d|r|data|res|j)\.(?:error|message|detail)|e\.message"
 _EINSETZUNG = re.compile(r"\$\{\s*(" + FREMDFELDER + r")\b[^}]*\}")
 
 
-# ⚠️ Der auslösende Fall lief NICHT direkt, sondern über zwei Zwischenschritte:
+# ⚠️ Fremdtext läuft oft NICHT direkt, sondern über Zwischenschritte ins Dokument:
 #
 #     const errFull = ... data.error ...        ← Fremdtext in eine Variable
 #     const detail  = errFull ? ': ' + errFull  ← weitergereicht
@@ -54,9 +54,8 @@ def _fremdvariablen(text: str) -> set[str]:
         vorher = len(namen)
         for zeile in text.splitlines():
             # Wird bei der Zuweisung maskiert, traegt die Variable keinen
-            # rohen Fremdtext mehr — genau so ist der auslösende Fall behoben
-            # worden (`': ' + esc(errFull)`), und der Test darf ihn dann auch
-            # nicht mehr melden.
+            # rohen Fremdtext mehr (`': ' + esc(errFull)`), und der Test darf
+            # ihn dann auch nicht melden.
             if "esc(" in zeile:
                 continue
             m = _ZUWEISUNG.search(zeile)
@@ -99,13 +98,13 @@ def test_fremdtext_geht_nicht_roh_ins_dokument(pfad):
         f"{pfad.name}: Fremdtext wird ungefiltert in HTML eingesetzt:\n  "
         + "\n  ".join(funde)
         + "\n\nMit `esc(...)` umschliessen. Der Text stammt von einem fremden "
-          "System — auf einem Gateway lag dort die komplette Fehlerseite einer "
-          "Zertifizierungsstelle samt <style>, was das Layout der ganzen Seite "
-          "zerlegte. Ein <script> nähme denselben Weg.")
+          "System — etwa die Fehlerseite einer Zertifizierungsstelle samt "
+          "<style>, die sonst das Layout der ganzen Seite zerlegt. Ein <script> "
+          "nähme denselben Weg.")
 
 
 def test_die_pruefung_erkennt_den_echten_fall():
-    """Gegenprobe an der Form, die den Fehler ausgelöst hat.
+    """Gegenprobe an der Form mit Zwischenvariablen (siehe oben).
 
     Ohne diesen Test bliebe offen, ob das Muster überhaupt greift — eine
     Prüfung, die nie anschlägt, sieht aus wie eine, die nichts findet.

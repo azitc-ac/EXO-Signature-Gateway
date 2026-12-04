@@ -1,8 +1,8 @@
 """auth.pfx wird 600 geschrieben (privater EXO-Auth-Schlüssel, passwortlos).
 
 Eine Schreibstelle für BEIDE Wege (Setup-Flow + Rotier-Endpunkt) → dieselbe
-Härtung. Früher schrieben beide mit `write_bytes` (umask 644) — der private
-Schlüssel lag welt-lesbar (Audit-Fund ⑤). Der Test schlägt fehl, wenn jemand die
+Härtung. Mit einfachem `write_bytes` (umask 644) läge der private Schlüssel
+für alle lesbar. Der Test schlägt fehl, wenn jemand die
 sichere Schreibweise zurückbaut.
 """
 import asyncio
@@ -21,7 +21,7 @@ def test_write_auth_pfx_setzt_600(monkeypatch, tmp_path):
 
 
 def test_gen_auth_cert_ersetzt_bestehendes_nicht_still(monkeypatch, tmp_path):
-    """Fund ③: der manuelle „generieren"-Weg lädt nicht in Entra hoch. Ein
+    """Der manuelle „generieren"-Weg lädt nicht in Entra hoch. Ein
     bestehendes Auth-Zert darf er deshalb NICHT ersetzen (sonst bräche
     Connect-ExchangeOnline still) — er verweist auf den Auto-Weg. Nur bei
     fehlendem Zert (Reparatur) darf er generieren."""

@@ -1,9 +1,8 @@
 """Das separate SMTP-Listener-Zert fällt unter die Ablaufkontrolle.
 
-Audit-Fund ④: Der Listener serviert ein hinterlegtes separates Zert bevorzugt, es
-hat aber keinen Auto-Renew, und Scheduler/Health prüften nur das gemeinsame Zert
-→ ein separates lief STILL ab. `_check_smtp_cert` alarmiert jetzt bei nahendem
-Ablauf. Der Test schlägt fehl, wenn die Prüfung wieder entfällt.
+Der Listener serviert ein hinterlegtes separates Zert bevorzugt, es hat aber
+keinen Auto-Renew. Prüften Scheduler/Health nur das gemeinsame Zert, liefe ein
+separates STILL ab. `_check_smtp_cert` alarmiert deshalb bei nahendem Ablauf. Der Test schlägt fehl, wenn die Prüfung wieder entfällt.
 """
 import datetime
 
@@ -102,8 +101,8 @@ def test_kein_alarm_ohne_separates_zert(umgebung, monkeypatch):
 def test_tls_days_left_leitet_domain_aus_cert_ab(monkeypatch, tmp_path):
     """Leere LE_DOMAIN darf Auto-Renew + Ablauf-Alarm NICHT still abschalten:
     _tls_days_left liefert dann die Domain aus dem Zertifikat (CN). Sonst kehrt
-    _check_tls_cert bei „or not domain" vorzeitig um — genau so lief das
-    certbot-verwaltete Gateway-Zert mit leerer LE_DOMAIN unbemerkt ab."""
+    _check_tls_cert bei „or not domain" vorzeitig um, und ein certbot-verwaltetes
+    Gateway-Zert mit leerer LE_DOMAIN liefe unbemerkt ab."""
     import config
     cf = tmp_path / "cert.pem"
     cf.write_bytes(_cert_pem(days=5))

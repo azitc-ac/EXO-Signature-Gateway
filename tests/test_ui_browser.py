@@ -8,17 +8,15 @@ ein Knopf sichtbar ist, ob eine Zeilenbegrenzung greift — das entscheidet sich
 erst aus HTML, CSS und JavaScript zusammen, und keine dieser Fragen lässt sich
 aus einer Datei beantworten.
 
-Jeder Test hier steht für einen Fehler, der in dieser Form aufgetreten ist:
+Die Tests sichern Fehlerbilder, die nur im Zusammenspiel sichtbar werden, etwa:
 
-* `flex-wrap` liess das Ankreuzfeld bei schmaler Anzeige unter seine
-  Beschriftung rutschen. Auf dem Bildschirmfoto zu sehen — von mir angesehen
-  und nicht als Fehler erkannt.
-* Die Zeilenbegrenzung für lange Erklärtexte galt im CSS nur für `p` und `div`.
-  Ein `span` bekam im JavaScript eine Bewertung, aber nie eine Begrenzung; die
-  Überlaufmessung fiel deshalb immer negativ aus.
-* Zwischen geändertem Feld und Speichern-Knopf lagen bis zu zwei
-  Bildschirmhöhen.
-* Ein Auswahlfeld war mit einem Bezugsweg vorbelegt, über den sich gar nicht
+* `flex-wrap` lässt ein Ankreuzfeld bei schmaler Anzeige unter seine
+  Beschriftung rutschen.
+* Eine Zeilenbegrenzung für lange Erklärtexte, die im CSS nur für `p` und `div`
+  gilt, lässt einen `span` unbegrenzt; die Überlaufmessung fällt dann immer
+  negativ aus.
+* Zwischen geändertem Feld und Speichern-Knopf liegen mehrere Bildschirmhöhen.
+* Ein Auswahlfeld ist mit einem Bezugsweg vorbelegt, über den sich gar nicht
   sammelbestellen lässt.
 
 AUSFÜHRUNG
@@ -373,9 +371,8 @@ def test_container_wachen_sind_eingerichtet_und_gesperrt(seite, pfad, knopf):
     Zeilen entstehen zur Laufzeit (Overrides, eigene Variablen, S/MIME-Regeln),
     und die Key-Vault-Wahl ist eine Radiogruppe ohne id.
 
-    Der erste Anlauf richtete gar keine Wache ein — `wacheEinrichten()` suchte
-    nur `button[data-wache]`, die neuen Knöpfe tragen aber
-    `data-wache-container`. Ein Knopf ohne Wache sieht aus wie einer, bei dem
+    `wacheEinrichten()` muss deshalb auch Knöpfe mit `data-wache-container`
+    erfassen, nicht nur `button[data-wache]`. Ein Knopf ohne Wache sieht aus wie einer, bei dem
     gerade nichts zu tun ist.
     """
     pg = seite(pfad, breite=1280)
@@ -451,7 +448,7 @@ def test_eingabefeld_steht_neben_seiner_beschriftung(seite, pfad):
         // Einstellungszeilen): Beim SCHALTER steht das Kästchen
         // oben und der Erklärtext ABSICHTLICH darunter — dort ist der Umbruch
         // kein Fehler, sondern die Form. Ohne diese Einschränkung meldete der
-        // Test fünf richtig gebaute Zeilen.
+        // Test richtig gebaute Zeilen als Fehler.
         const lb = row.querySelector(':scope > label:not(.checkbox-label)');
         const ctl = row.querySelector(':scope > .settings-control');
         if (!lb || !ctl) return;
@@ -586,9 +583,8 @@ def test_lizenzfeld_meint_kostenpflichtige_postfaecher(seite):
     """Das Feld trägt die kostenpflichtigen Postfächer — der Hub die Gesamtzahl.
 
     ⚠️ Ein Feld „Postfächer insgesamt (einschliesslich der freien)", vorbelegt
-    mit `frei + 1`, unterstellte eine Kaufabsicht, die niemand geäussert hat,
-    und wer 20 zusätzliche Postfächer will, müsste 120 eintragen und selbst
-    umrechnen.
+    mit `frei + 1`, unterstellte eine Kaufabsicht, und wer 20 zusätzliche
+    Postfächer will, müsste 120 eintragen und selbst umrechnen.
 
     Hier hängt echtes Geld dran: Die Umrechnung liegt deshalb an genau EINER
     Stelle (`_gesamt()`), und dieser Test hält sie fest. Der Kauf selbst wird
@@ -615,12 +611,11 @@ def test_lizenzfeld_meint_kostenpflichtige_postfaecher(seite):
 def test_lizenzfeld_ist_mit_null_vorbelegt(seite):
     """Wer nichts eintippt, kauft nichts.
 
-    ⚠️ Geprüft wird die RECHNUNG, nicht das HTML-Attribut. Die erste Fassung
-    dieses Tests las nur `value` aus dem geladenen Dokument und blieb deshalb
-    auch dann grün, als die Vorbelegung testweise wieder auf `frei + 1` stand:
-    Die eigentliche Vorbelegung läuft in `licAboLaden()` und damit nur bei
-    bestehender Hub-Anbindung. Deshalb steht die Rechnung jetzt in
-    `_kaufVorbelegung()`.
+    ⚠️ Geprüft wird die RECHNUNG, nicht das HTML-Attribut. Ein Test, der nur
+    `value` aus dem geladenen Dokument liest, bliebe auch bei einer Vorbelegung
+    `frei + 1` grün (Gegentest): Die eigentliche Vorbelegung läuft in
+    `licAboLaden()` und damit nur bei bestehender Hub-Anbindung. Deshalb steht
+    die Rechnung in `_kaufVorbelegung()`.
     """
     pg = seite("/settings/connect", breite=1280)
     assert pg.evaluate("() => document.getElementById('lic-buy-mailboxes').value") in ("", "0")
@@ -844,11 +839,11 @@ def test_protokoll_diagnose_nur_auf_wunsch(seite):
 # ── Abwesenheits-Seite: normale Breite, versteckte Knöpfe bleiben versteckt ────
 
 def test_abwesenheit_normal_breit_und_hidden_wirkt(seite):
-    """Zwei Befunde aus einem Bildschirmfoto (05.10.2026):
-    1. Die Seite lief auf `weit` (1600px) — die Einstellungs-Karten zogen sich
-       auseinander, Auswahlfelder über 1200px breit.
-    2. „Fehlende Berechtigungen erteilen" stand sichtbar da, obwohl nichts fehlte:
-       `hidden` war gesetzt, aber `.btn { display:inline-flex }` überstimmte es.
+    """Zwei Anforderungen an die Seite:
+    1. Normale Breite statt `weit` (1600px) — sonst ziehen sich die
+       Einstellungs-Karten auseinander, Auswahlfelder über 1200px breit.
+    2. „Fehlende Berechtigungen erteilen" bleibt verborgen, wenn nichts fehlt:
+       `hidden` darf nicht von `.btn { display:inline-flex }` überstimmt werden.
     Ohne App-Zugangsdaten liefert die Prüfung „nicht prüfbar" — der Knopf muss
     dann ebenfalls verborgen sein (es fehlt nichts Bekanntes)."""
     import settings_store
@@ -965,8 +960,8 @@ def test_self_zeitraum_pruefung_und_meldungen(browser, server):
     """/self bei 393 px mit nachgebildeten APIs:
     * „Bis" vor „Von" → Hinweis sichtbar, Speichern gesperrt; korrigiert → frei.
     * „Aus" → die Vorschau sagt, dass sie zeigt, wie die Antwort AUSSÄHE.
-    * Die Erfolgsmeldung nennt den gespeicherten Zustand (vorher hieß es auch
-      beim Ausschalten „Abwesenheit … gesetzt").
+    * Die Erfolgsmeldung nennt den gespeicherten Zustand (beim Ausschalten
+      nicht „Abwesenheit … gesetzt").
     * Keine waagerechte Rollleiste.
     """
     import json
@@ -1588,8 +1583,8 @@ def test_postfachfilter_signatur_und_smime(seite):
     zusammen mit Text- und Typfilter, Zähler „x von y“."""
     pg = seite("/mailboxes", breite=1280)
     # Die Seite lädt beim Öffnen ihre eigene (im Test leere) Postfachliste.
-    # Kam die Antwort NACH dem Zeichnen unten, überschrieb sie die Mustertabelle
-    # — zeitabhängig rot, auf langsamen Rechnern meistens.
+    # Käme die Antwort NACH dem Zeichnen unten, überschriebe sie die
+    # Mustertabelle — der Test wäre zeitabhängig rot.
     pg.wait_for_load_state("networkidle")
     pg.evaluate("""() => {
       document.getElementById('mb-table-wrap').style.display = 'block';
@@ -1604,7 +1599,7 @@ def test_postfachfilter_signatur_und_smime(seite):
             .filter(tr => tr.style.display !== 'none').map(tr => tr.dataset.search.split(' ')[0])""")
 
     assert sichtbar() == ["a@contoso.example", "b@contoso.example", "c@contoso.example"]
-    # Seit v1.12.110 stehen die Filter im aufklappbaren Bereich „Filter“.
+    # Die Filter stehen im aufklappbaren Bereich „Filter“.
     pg.click("#mb-filter-knopf")
     pg.select_option("#mb-sig-filter", "an")
     assert sichtbar() == ["a@contoso.example", "b@contoso.example"]
@@ -1644,9 +1639,9 @@ def _postfaecher_zeichnen(pg):
 
 @pytest.mark.parametrize("breite,hoehe", [(393, 800), (320, 700)])
 def test_erste_postfachzeile_ohne_rollen_sichtbar(seite, breite, hoehe):
-    """v1.12.110: Über der Liste standen Erklärtext, sechs Filter und sechs
-    Sammelaktionen offen — bei 393 px lag die erste Postfachzeile unter dem
-    Bildschirmrand. Jetzt eine Leiste (Suche, „Filter“, „Aktionen“)."""
+    """Stünden über der Liste Erklärtext, sechs Filter und sechs Sammelaktionen
+    offen, läge bei 393 px die erste Postfachzeile unter dem Bildschirmrand.
+    Deshalb eine Leiste (Suche, „Filter“, „Aktionen“)."""
     pg = seite("/mailboxes", breite=breite, hoehe=hoehe)
     _postfaecher_zeichnen(pg)
     r = pg.evaluate("""() => {
@@ -1784,8 +1779,8 @@ def test_sammellauf_laedt_nach_ausstellung_neu(seite):
 
 
 def test_zeile_laedt_nach_erfolgreicher_ausstellung_neu(seite):
-    """Nach Erfolg räumt das Gateway die Bestellung ab (active:false). Bis
-    v1.10.33 lud die Zeile dann NICHT neu und zeigte weiter den alten Stand."""
+    """Nach Erfolg räumt das Gateway die Bestellung ab (active:false). Die Zeile
+    muss dann neu laden, sonst zeigt sie weiter den alten Stand."""
     pg = seite("/smime", breite=1280)
     pg.wait_for_load_state("networkidle")
     pg.evaluate("""() => {
@@ -1839,10 +1834,10 @@ def test_assistent_relay_auch_ausserhalb_von_smtp_waehlbar(seite, modus):
 
 @pytest.mark.parametrize("breite", [393, 320])
 def test_waechterzeile_quetscht_den_namen_nicht(browser, server, monkeypatch, breite):
-    """Bypass-Wächter auf dem Handy: Drei Knöpfe standen per nowrap neben dem
-    Text und liessen dem Namen wenige Zeichen — er stand Wort für Wort
-    untereinander. Deshalb rutschen die Knöpfe
-    darunter; der Textblock behält eine brauchbare Breite."""
+    """Bypass-Wächter auf dem Handy: Drei Knöpfe per nowrap neben dem Text
+    liessen dem Namen wenige Zeichen — er stünde Wort für Wort untereinander.
+    Deshalb rutschen die Knöpfe darunter; der Textblock behält eine brauchbare
+    Breite."""
     import json
     import sso
     monkeypatch.setattr(sso, "_get_secret", lambda: "testgeheimnis-fuer-die-oberflaeche")
@@ -1877,8 +1872,8 @@ def test_waechterzeile_quetscht_den_namen_nicht(browser, server, monkeypatch, br
 
 def test_code_aktualisieren_ohne_azure_login_bietet_die_anmeldung_an(browser, server, monkeypatch):
     """Fehlt die Azure-Anmeldung, erscheint am Wächter ein Knopf (ein Verweis
-    auf „Wächter hinzufügen → Azure-Zugriff holen“ führte ins Leere — den Knopf
-    gibt es dort erst nach Wahl von „Azure Function“), und nach der Anmeldung
+    auf „Wächter hinzufügen → Azure-Zugriff holen“ führte ins Leere, weil es den
+    Knopf dort erst nach Wahl von „Azure Function“ gibt), und nach der Anmeldung
     läuft „Code aktualisieren“ von selbst weiter."""
     import json
     import sso
@@ -2340,9 +2335,9 @@ def test_notbetrieb_lage_knopf_und_vollstaendige_ablaeufe(seite, monkeypatch):
 
 
 def test_notbetrieb_stand_als_uebersicht_bleibt_nach_dem_abgleich(seite, monkeypatch):
-    """Der Stand der Kopie war eine lange Zeile; jetzt Bezeichnung │ Wert,
-    Fehler über 0 gelb. Und: Nach „Jetzt abgleichen“ verschwand die Zeile, weil
-    sie als Fortschrittsanzeige diente (versteckt und geleert am Ende)."""
+    """Der Stand der Kopie steht als Übersicht Bezeichnung │ Wert, Fehler über 0
+    gelb. Und: Nach „Jetzt abgleichen“ bleibt die Zeile stehen — sie dient nicht
+    als Fortschrittsanzeige, die am Ende versteckt und geleert würde."""
     import json as _json
     import notbetrieb
     monkeypatch.setattr(notbetrieb, "funktion_aktiv", lambda: True)
@@ -2695,7 +2690,7 @@ def test_farbfeld_bekommt_nie_base(seite, monkeypatch, tmp_path):
     pg.wait_for_selector(".block-card input[type=color]")
     pg.wait_for_timeout(200)
     # Rohes Attribut, nicht .value: Der Browser bereinigt .value still zu
-    # #000000 — gerade daran sah man den Fehler nicht.
+    # #000000 — ein ungültiger Wert wäre daran nicht zu erkennen.
     werte = pg.evaluate("() => Array.from(document.querySelectorAll('.block-card input[type=color]'))"
                         ".map(i => i.getAttribute('value'))")
     import re as _re
@@ -2823,7 +2818,7 @@ def test_vorschau_schickt_wer_schreibt(seite):
         pg.locator("#preview-bearbeiter-sel").select_option("")
     assert "email=info%40example.org" in anfrage.value.url
     assert "bearbeiter=" not in anfrage.value.url
-    # Seit v1.12.110 nur die bearbeitete Vorlage: kein Fall, keine Herkunft.
+    # Nur die bearbeitete Vorlage: kein Fall, keine Herkunft.
     assert "fall=" not in anfrage.value.url
     assert pg.locator("#vorschau-fall, #vorschau-herkunft, #preview-override-box").count() == 0
     link = pg.locator("#richtlinie-link").get_attribute("href")
@@ -2831,7 +2826,7 @@ def test_vorschau_schickt_wer_schreibt(seite):
     pg.context.close()
 
 
-# ── Richtlinienergebnis: eigene Seite (v1.12.110) ────────────────────────────
+# ── Richtlinienergebnis: eigene Seite ────────────────────────────────────────
 
 @pytest.mark.parametrize("breite,thema", [(1280, "light"), (393, "light"), (393, "dark")])
 def test_richtlinienergebnis_zeigt_teile_mit_herkunft(seite, breite, thema):
@@ -3057,9 +3052,9 @@ def test_personenauswahl_bei_393_ohne_querrollen(seite, thema):
 
 
 # ── Personenauswahl als gemeinsamer Baustein (static/personen_auswahl.js) ────
-# Seit v1.12.114 auch für statische Gruppen und die zwei Suchfelder in den
-# Einstellungen. Deren alte Listen fanden bei Enter keinen Eintrag mehr
-# (`div[style*="cursor:pointer"]`, die Einträge hatten längst Klassen).
+# Auch für statische Gruppen und die zwei Suchfelder in den Einstellungen:
+# Bei Enter muss ein Eintrag gefunden werden (Auswahl über Klassen, nicht über
+# `div[style*="cursor:pointer"]`).
 
 def test_statische_gruppe_mitglieder_ueber_personenauswahl(seite):
     pg = seite("/mailboxes", breite=393)
@@ -3160,10 +3155,10 @@ def test_personenauswahl_huelle_so_hoch_wie_das_feld(seite, breite):
 
 
 def test_postfachzeile_auswahlen_auf_einer_linie(seite):
-    """Eine Auswahl mit Marke „Ausnahme“ darunter macht die Zelle höher. Bis
-    v1.12.119 saßen die Auswahlen dadurch je Zelle mittig und standen in einer
-    Zeile auf verschiedenen Höhen. Jetzt: alle Auswahlen einer Zeile oben
-    bündig, Kästchen auf ihrer Mitte."""
+    """Eine Auswahl mit Marke „Ausnahme“ darunter macht die Zelle höher. Säßen
+    die Auswahlen je Zelle mittig, stünden sie in einer Zeile auf verschiedenen
+    Höhen. Deshalb: alle Auswahlen einer Zeile oben bündig, Kästchen auf ihrer
+    Mitte."""
     pg = seite("/mailboxes", breite=1600)
     pg.wait_for_load_state("networkidle")
     pg.evaluate("""() => {
@@ -3187,8 +3182,8 @@ def test_postfachzeile_auswahlen_auf_einer_linie(seite):
     assert m["ausnahmen"] >= 1 and m["anzahl"] - m["ausnahmen"] >= 1, m   # beide Fälle in der Zeile
     assert max(m["tops"]) - min(m["tops"]) <= 1, m
     # Unterstrich und Unterlängen (g, p, y) dürfen nicht abgeschnitten sein: Die
-    # feste Höhe mit dem globalen Innenabstand (7 px) liess v1.12.120 nur 14 px
-    # Platz für 12-px-Schrift — „Mit_Logo“ erschien als „Mit Logo“.
+    # feste Höhe mit dem globalen Innenabstand (7 px) liesse nur 14 px Platz für
+    # 12-px-Schrift — „Mit_Logo“ erschiene als „Mit Logo“.
     for innen, schrift in m["innen"]:
         assert innen >= schrift * 1.4, m["innen"]
     for k in m["kaestchen"]:
@@ -3198,9 +3193,9 @@ def test_postfachzeile_auswahlen_auf_einer_linie(seite):
 
 @pytest.mark.parametrize("breite", [1280, 393])
 def test_gruppenknoepfe_kleben_nicht_aneinander(seite, breite):
-    """Die Knöpfe einer Gruppenzeile (Regel, Variablen, Umwandeln) brachen bis
-    v1.12.119 in der auf 520 px begrenzten Tabelle untereinander um und
-    berührten sich. Jetzt: breit auf einer Linie, schmal mit Abstand."""
+    """Die Knöpfe einer Gruppenzeile (Regel, Variablen, Umwandeln) dürfen in der
+    auf 520 px begrenzten Tabelle nicht untereinander umbrechen und sich
+    berühren: breit auf einer Linie, schmal mit Abstand."""
     pg = seite("/mailboxes", breite=breite)
     pg.wait_for_load_state("networkidle")
     pg.evaluate("""() => {
@@ -3307,7 +3302,7 @@ def test_gruppenregel_beschriftung_auf_hoehe_der_auswahl_schmal(seite):
 
 @pytest.mark.parametrize("breite", [1280, 393])
 def test_vorlagen_importieren_mit_auswahl(seite, monkeypatch, tmp_path, breite):
-    """Import (v1.12.123): Paket prüfen, vorhandene Vorlage wird per Vorgabe
+    """Import: Paket prüfen, vorhandene Vorlage wird per Vorgabe
     umbenannt statt überschrieben, fehlerhafte ist nicht wählbar, Ergebnis am Ort."""
     import io
     import json
@@ -3420,8 +3415,8 @@ def test_ews_zugriffsbereich_zugeklappt_bis_eingerichtet(seite):
 
 
 def test_uebersicht_zeigt_nur_zeilen_die_hier_gelten(seite):
-    """Übersicht-Prüfung 20.11.2026: Zeilen für Funktionen, die nicht an sind,
-    standen überall auf 0; die Spalte „Vorjahr“ auch. Schutzzeilen bleiben."""
+    """Zeilen für Funktionen, die nicht an sind, entfallen (sie stünden überall
+    auf 0); die Spalte „Vorjahr“ ebenso. Schutzzeilen bleiben."""
     import settings_store
     import stats
     schluessel = ("SETUP_COMPLETE", "ADDIN_ENABLED", "MAILBOX_CONFIG", "REINJECT_MODE",
@@ -3817,9 +3812,9 @@ def _wache_zeile(browser):
 
 
 def test_speicher_hinweis_verschiebt_keine_nachbarn(browser):
-    """Relay-Abnahme 02.12.2026: „✓ gespeichert“ stand direkt hinter dem Knopf;
-    Ein- und Ausblenden schob den Testknopf und dessen Ergebnis seitlich
-    (77 px). Der Hinweis steht jetzt am Ende der Zeile."""
+    """Stünde „✓ gespeichert“ direkt hinter dem Knopf, schöbe Ein- und
+    Ausblenden den Testknopf und dessen Ergebnis seitlich. Der Hinweis steht
+    deshalb am Ende der Zeile."""
     ctx, pg = _wache_zeile(browser)
     try:
         vorher = {s: pg.locator(s).bounding_box()["x"] for s in ("#t", "#erg")}
@@ -3847,8 +3842,8 @@ def _fenster_merkmale(browser, popup):
 
 
 def test_fenster_links_am_rand_nur_auf_wunsch(browser):
-    """Relay-Erstanmeldung: Das Anmeldefenster soll Anleitung und Einfügefeld
-    nicht verdecken. Mit popup='links' sitzt es am linken Rand;
+    """Erstanmeldung mit Anleitung: Das Anmeldefenster soll Anleitung und
+    Einfügefeld nicht verdecken. Mit popup='links' sitzt es am linken Rand;
     popup=true (Gateway) bleibt ohne Lage, wie bisher."""
     links = _fenster_merkmale(browser, "'links'")
     assert links[0] == "about:blank" and links[1] == "w"
@@ -3917,7 +3912,7 @@ def test_relay_meldung_verschwindet_beim_tippen(seite):
 
 
 def test_schluesseltyp_waehlbar_ec_gesperrt_mit_grund(seite):
-    """Schlüsselstärke (Auftrag 03.12.2026): Vorgabe RSA 3072; EC steht da, ist
+    """Schlüsselstärke: Vorgabe RSA 3072; EC steht da, ist
     aber gesperrt und nennt den Grund, solange es nicht freigegeben ist. Das
     Speichern schickt den Typ mit."""
     import smime_schluessel

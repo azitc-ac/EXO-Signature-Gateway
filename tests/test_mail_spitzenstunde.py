@@ -2,7 +2,7 @@
 
 mail_log.ts ist UTC. Gruppierten peak_hour() und get_mail_hourly() nach
 substr(ts,12,2) — der UTC-Stunde — und nach dem UTC-Kalendertag, zeigte die
-Übersicht „9–10 Uhr“ für Post, die in Berlin um 10 Uhr lief.
+Übersicht etwa „9–10 Uhr“ für Post, die in Berlin um 10 Uhr lief.
 
 Diese Tests MÜSSEN fehlschlagen, wenn:
   - wieder nach UTC-Stunde gruppiert wird,

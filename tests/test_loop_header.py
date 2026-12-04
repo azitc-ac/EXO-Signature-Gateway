@@ -68,7 +68,7 @@ def test_durchleit_zweig_markiert_loop_header():
 
 # Die Empfängerbedingung der Connector-Regel prüft test_transportregel_gate.py
 # (test_connector_regel_hat_keine_empfaengerbedingung) — am Cmdlet-Aufruf,
-# ohne Kommentare. Die Textsuche, die hier stand, verbot nur EIN Literal.
+# ohne Kommentare — eine Textsuche nach einem einzelnen Literal genügt dafür nicht.
 
 
 def test_setting_aenderung_setzt_connector_offen(monkeypatch):

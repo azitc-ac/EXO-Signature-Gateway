@@ -1,10 +1,8 @@
 # Fortlaufende Prüfung bei jedem Push und Pull Request.
 #
-# Warum das hier steht: Bis zum 26.07.2026 gab es keine Testsuite und keine CI.
-# Alles, was "geprüft" hiess, waren Einweg-Skripte, die danach verschwanden.
 # Diese Datei sorgt dafür, dass die Prüfungen unabhängig davon laufen, ob
 # jemand daran denkt — und auf einem sauberen Rechner ohne .env, ohne Container
-# und ohne die gewachsene settings.json der Entwicklungsmaschine.
+# und ohne eine über Zeit gewachsene settings.json.
 
 name: CI
 
@@ -45,19 +43,18 @@ jobs:
           pip install pytest pyyaml==6.0.2
           # Aus der LOCK-Datei, nicht aus requirements.txt: sonst prueft die CI
           # gegen einen anderen Abhaengigkeitsbaum als den, der im Container
-          # laeuft. Am 09.08.2026 unterschied sich allein Starlette zwischen
-          # CI (1.6.0) und Produktivsystem (1.4.0) — und genau dort lag ein
-          # Verhaltensunterschied bei der Routen-Registrierung.
+          # laeuft. Schon eine abweichende Starlette-Fassung kann die
+          # Routen-Registrierung anders verhalten lassen.
           pip install -r app/requirements.lock
           (cd tools && npm ci)        # nur acorn, exakt gepinnt (tools/package-lock.json)
 
-      # Vor den Tests, damit test_relay_spiegel.py ihn sieht (bis v1.12.23 lag
-      # der Checkout danach — der Test übersprang sich in JEDEM Lauf). Ausserhalb
+      # Vor den Tests, damit test_relay_spiegel.py ihn sieht (läge der Checkout
+      # danach, überspränge sich der Test in jedem Lauf). Ausserhalb
       # des Arbeitsbereichs abgelegt, damit Prüfungen, die den Baum durchlaufen,
       # nicht in den fremden Code geraten.
       # Zugriff: Ist das Relay-Repo oeffentlich, reicht das eingebaute Token.
       # Ist es privat, braucht dieses Repo das Secret RELAY_TOKEN (Fine-grained
-      # PAT, nur azitc-ac/exo-smtp-relay, Contents: Read-only) — das Token
+      # PAT, nur das Relay-Repo, Contents: Read-only) — das Token
       # eines Repos sieht kein anderes privates Repo, auch nicht in derselben
       # Organisation ("Not Found" beim Auschecken).
       - name: EXO SMTP Relay auschecken
@@ -158,15 +155,15 @@ jobs:
       # Dieselbe Gegenrichtung eine Ebene hoeher: jsscopecheck findet
       # Bedienelemente ohne Funktion, dies hier Endpunkte ohne Bedienelement.
       # Ein Endpunkt sieht durch seinen Dekorator immer benutzt aus, und
-      # deadcheck prueft ausdruecklich nur JavaScript. Erster Lauf: vier tote
-      # Endpunkte, darunter eine zweite, abweichende Changelog-Auswertung neben
-      # der tatsaechlich benutzten.
+      # deadcheck prueft ausdruecklich nur JavaScript. Ein toter Endpunkt kann
+      # etwa eine zweite, abweichende Auswertung neben der tatsaechlich
+      # benutzten sein.
       - name: Endpunkte ohne Aufrufer
         run: python tools/routencheck.py
 
-      # Prueft die SPRACHE, nicht das Verhalten: dasselbe Ding trug im
-      # 587-Fall vier Namen (smtp587 / „IMAP + Graph" / „587-Modus" — den es
-      # nicht gibt). Ausgenommen sind Vergleiche im Code (Bestandsanlagen
+      # Prueft die SPRACHE, nicht das Verhalten: dasselbe Ding soll überall
+      # denselben Namen tragen (etwa Altnamen wie smtp587 oder ein „587-Modus",
+      # den es nicht gibt). Ausgenommen sind Vergleiche im Code (Bestandsanlagen
       # tragen den Altnamen) und Stellen, die den Begriff gerade erklaeren.
       - name: Begriffe einheitlich
         run: python tools/begriffecheck.py
@@ -191,9 +188,9 @@ jobs:
           "Gesamt: $($r.Count), bestanden: $(($r | Where-Object Passed).Count)"
           if (($r | Where-Object { -not $_.Passed -or $_.Warnings }).Count -gt 0 -or $r.Count -eq 0) { exit 1 }
 
-  # Oberfläche im echten Browser (tests/test_ui_browser.py). Bis 2026-11-13
-  # liefen diese Tests in der CI nie: Ohne Browser überspringen sie sich, und
-  # der Lauf war trotzdem grün. BROWSER_PFLICHT=1 macht fehlende Infrastruktur
+  # Oberfläche im echten Browser (tests/test_ui_browser.py). Ohne Browser
+  # überspringen sich diese Tests, und der Lauf wäre trotzdem grün.
+  # BROWSER_PFLICHT=1 macht fehlende Infrastruktur
   # zum Fehler. Eigener Job, damit der Chromium-Download (~150 MB) die
   # übrigen Prüfungen nicht aufhält.
   browser:

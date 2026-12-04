@@ -56,9 +56,9 @@ ACCEPTED: dict[str, str] = {
     "/api/csp-bericht":
         "Der Browser ruft ihn selbst auf (report-uri im CSP-Kopf), nicht das Skript der Oberfläche.",
     "/api/watchdog/status":
-        "Dashboard-/Wizard-Kachel folgt in der nächsten Phase des Bypass-Wächters; Endpunkt steht bereit.",
+        "Für eine Dashboard-/Wizard-Kachel vorgesehen; Endpunkt steht bereit.",
     "/api/watchdog/token/rotate":
-        "Wizard-Schritt folgt in der nächsten Phase des Bypass-Wächters; Endpunkt steht bereit.",
+        "Für einen Wizard-Schritt vorgesehen; Endpunkt steht bereit.",
 }
 
 

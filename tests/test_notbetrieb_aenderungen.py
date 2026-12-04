@@ -1,4 +1,4 @@
-"""Notbetrieb Dauerbetrieb 3b: Änderungen der Kopie zurück nach Exchange.
+"""Notbetrieb Dauerbetrieb: Änderungen der Kopie zurück nach Exchange.
 
 Zusagen: gelesen und verschieben (löschen = nach „Gelöschte Elemente“) wirken
 sofort in der Kopie und gehen danach nach Exchange; das Jüngere gewinnt;
@@ -129,8 +129,8 @@ def test_exchange_juenger_gewinnt(ex):
 
 
 def test_gelesen_in_exchange_geaendert_gewinnt_ohne_neue_zeit(ex):
-    """Live 15.11.: Gelesen ändert in Exchange weder lastModifiedDateTime noch
-    changeKey — die Zeitprüfung allein überschrieb Exchange mit dem lokalen Stand."""
+    """Gelesen ändert in Exchange weder lastModifiedDateTime noch changeKey —
+    eine Zeitprüfung allein würde Exchange mit dem lokalen Stand überschreiben."""
     _zeile()                                                         # Kopie: ungelesen (= Exchange beim Abgleich)
     ex.mails["g1"] = {"geaendert": _vorher(), "isRead": False}
     na.merken(PF, PF, "g1", na.GELESEN, "1")                         # lokal gelesen …

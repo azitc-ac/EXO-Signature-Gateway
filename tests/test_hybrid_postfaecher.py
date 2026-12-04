@@ -371,7 +371,7 @@ def test_fair_use_zaehlt_hybrid_mit(speicher):
 
 def test_fair_use_ohne_wirksame_option_zaehlt_hybrid_nicht(speicher):
     """Ausgeschaltet bzw. Rückweg nicht smtp: Das Gateway bedient den
-    Hybrid-Eintrag nicht — er zählt nicht zur Lizenz (Entscheidung 18.11.)."""
+    Hybrid-Eintrag nicht — er zählt deshalb nicht zur Lizenz."""
     import license
     store, modus = speicher
     store["MAILBOX_CONFIG"] = CFG

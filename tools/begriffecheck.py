@@ -169,8 +169,8 @@ REGISTER = [
             # nicht gibt, ist schlechter als gar keiner.
             #
             # Bewusst NICHT gelistet: „Verteilerliste". Das neue Exchange Admin
-            # Center nennt eine Distribution List tatsächlich so; dort wäre die
-            # Korrektur der Fehler gewesen.
+            # Center nennt eine Distribution List tatsächlich so; dort wäre eine
+            # Korrektur falsch.
             r"\bVerbinder(?:s|n)?\b":
                 "„Connector“ ist ein stehender Fachbegriff und heisst auch im "
                 "deutschen Exchange Admin Center so. Wer „Verbinder“ liest, "

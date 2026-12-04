@@ -112,8 +112,8 @@ def test_relay_durchgereicht_erzeugt_audit_zeile(anlage):
     Signatur-Postfach — seine Post läuft durch den MAILBOX_CONFIG-Pass-Through
     (`sender not in active MAILBOX_CONFIG — forwarding as-is`). Fehlt dort der
     Audit-Eintrag, füllt die Einlieferung zwar relay_stats (→ Statistik zählt
-    sie), taucht aber nirgends im Mail-Protokoll auf. Genau dieser Widerspruch
-    trat auf: 8 in der Statistik, 0 im Protokoll.
+    sie), taucht aber nirgends im Mail-Protokoll auf — Statistik und Protokoll
+    widersprächen sich.
 
     Der Eintrag MUSS als Relay-Zeile erkennbar sein (relay_ip gesetzt), sonst
     findet ihn die relay-fokussierte Protokollansicht nicht.

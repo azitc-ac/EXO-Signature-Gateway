@@ -200,8 +200,7 @@ def test_ausnahmeliste_enthaelt_nichts_verwaistes():
     die inzwischen eine Wache hat, ist Altlast.
 
     Ohne diese Prüfung wüchse die Liste nur noch — und mit ihr die Zahl der
-    Pfade, für die der Test schweigt. Genau daran ist die Stichprobenprüfung in
-    `test_seiten.py` gescheitert.
+    Pfade, für die der Test schweigt.
     """
     wachen = _wachen()
     offen = {r.path for r in _alle_routen()

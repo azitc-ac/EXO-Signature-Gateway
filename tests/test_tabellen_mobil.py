@@ -40,7 +40,7 @@ def test_der_rollbereich_rollt_wirklich():
 
 
 def test_wartungsschlange_ist_erreichbar():
-    """Der gemeldete Fall, als Stellvertreter für die Verdrahtung.
+    """Die Wartungsschlange als Stellvertreter für die Verdrahtung.
 
     Beides zusammen ist nötig: Ohne Bereich läuft die Aktionsspalte aus dem
     Bild, ohne Mindestbreite quetscht `width:100%` fünf Spalten in 393px und

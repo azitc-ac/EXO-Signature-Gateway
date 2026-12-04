@@ -1,12 +1,11 @@
 """Der laufende Wächter meldet „Regel aktiv, Gate leer“ — nicht nur das Werkzeug.
 
-Vorfall 04.09.: Die Signatur-Regel war aktiv, FromMemberOf leer — jeder interne
-Absender lief durchs Gateway. tools/tenant_soll_check.py erkennt das, lief aber
-nirgends automatisch, und die Regelabfrage des Schedulers
-(get_transport_rule_state.ps1 → waechter_regel.regel_lesen) las nur State und
-SentToScope. Im Betrieb hätte nichts gemeldet.
+Ist die Signatur-Regel aktiv und FromMemberOf leer, läuft jeder interne Absender
+durchs Gateway. tools/tenant_soll_check.py erkennt das, läuft aber nicht
+automatisch; im Betrieb muss deshalb die Regelabfrage des Schedulers
+(get_transport_rule_state.ps1 → waechter_regel.regel_lesen) das Gate mitlesen.
 
-Jetzt: Das Skript liefert from_member_of, regel_lesen merkt `rule_gate_offen`
+Das Skript liefert from_member_of, regel_lesen merkt `rule_gate_offen`
 aus regel_soll.gate_offen (dieselbe Funktion wie im Werkzeug), und ein Band auf
 jeder Seite zeigt den Zustand.
 """

@@ -3,9 +3,9 @@
 Eine Regel ohne FromMemberOf (nur `FromScope InOrganization`) matcht JEDEN
 internen Absender und leitet den gesamten internen Mailverkehr durchs Gateway.
 Kann es nicht zustellen (z.B. noch nicht fertig konfiguriert), staut/verwirft
-Exchange die Post — ein Totalausfall. Genau das trat bei einer Erstinstallation
-auf: die Regel entstand aktiv und ungefiltert, und der Null-Postfach-Fall leerte
-das Gate zusätzlich (`-FromMemberOf $null`), statt es zu schließen.
+Exchange die Post — ein Totalausfall. Gefährlich sind zwei Wege dorthin: eine
+Regel, die aktiv und ungefiltert entsteht, und ein Null-Postfach-Fall, der das
+Gate leert (`-FromMemberOf $null`), statt es zu schließen.
 
 Zwei Ausfallsicherungen, die das zusammen verhindern:
 1. Neu angelegt wird die Regel DEAKTIVIERT (setup_exo_connector.ps1) — dort hat
@@ -115,7 +115,7 @@ def test_split_skript_haelt_dieselben_invarianten():
     assert "-Enabled $false" in anlage
     assert "-SentToScope" not in code
     # Array-Flattening-Falle: @() ZWINGEND an der Zuweisung (sonst .Count-Fehler
-    # unter StrictMode bei Ein-Element-Liste; im Dev-Live-Test aufgetreten).
+    # unter StrictMode bei Ein-Element-Liste).
     assert "@(Split-List $SigMembers)" in code
     assert "@(Split-List $SmimeMembers)" in code
 

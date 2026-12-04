@@ -44,7 +44,7 @@ def _fassungen() -> list[tuple[str, dict]]:
 def anstiege_ohne_grund(neu: dict, alt: dict, nachgetragen: list | None = None) -> list[str]:
     """`nachgetragen`: Begründungen aus SPÄTEREN Fassungen. Ein vergessener
     Eintrag lässt sich so im nächsten Commit nachholen, ohne die Historie
-    umzuschreiben (v1.12.64 → v1.12.65)."""
+    umzuschreiben."""
     gruende = (neu.get("begruendungen") or []) + list(nachgetragen or [])
     fehlt = []
     for datei, n in neu["tokens_in_kopien"].items():

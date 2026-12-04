@@ -6,7 +6,7 @@ ansprechen (Bildschirmleser, Testwerkzeuge) noch eindeutig zuordnen — etwa wen
 stehen.
 
 Erlaubt: <label for="id">, ein umschließendes <label>, aria-label(ledby) oder
-title. Das Relay prüft dasselbe (test_jedes_feld_hat_eine_beschriftung).
+title.
 """
 import re
 from html.parser import HTMLParser

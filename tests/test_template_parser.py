@@ -297,9 +297,8 @@ def _pruefvorlagen():
     Diese Prüfung lief allein gegen `templates/`. Das ging gut, solange die
     Vorlagen im Repository lagen; seit sie als Betriebsdaten daraus entfernt
     sind, ist das Verzeichnis in einem frischen Auschecken leer, und die
-    Prüfung schlug in der CI fehl — auf dem Entwicklungsrechner blieb sie grün,
-    weil dort der Bestand liegt. Genau die Sorte Lücke, die man nur in der CI
-    sieht.
+    Prüfung prüfte dort nichts — in einer Arbeitskopie mit Bestand bliebe sie
+    grün, in einem frischen Auschecken nicht.
 
     `tests/vorlagen/` deckt deshalb die Formen ab, auf die es ankommt: im
     Baukasten erzeugte Vorlagen, eine handgeschriebene fremde Signatur ohne
@@ -372,12 +371,11 @@ def test_bedingung_frisst_keinen_inhalt_zwischen_zwei_bedingungen():
 
     Mit `.+?` und re.S griff er vom ersten `{% if %}` mitten in einer Zelle bis
     zum letzten `{% endif %}` am Dateiende — die Ersetzung behielt nur die
-    gefundene Zeile, alles dazwischen fiel weg. Bei signature.html verschwand so
-    der komplette Kontaktblock.
+    gefundene Zeile, alles dazwischen fiel weg — bei einer Vorlage mit mehreren
+    Bedingungen etwa der komplette Kontaktblock.
 
-    Auffällig wurde das erst am echten Bestand: Alle selbstgebauten Testfälle
-    hatten je nur EINE Bedingung, und mit einer allein kann der Ausdruck nicht
-    überspannen.
+    Der Testfall braucht deshalb ZWEI Bedingungen: Mit einer allein kann der
+    Ausdruck nicht überspannen.
     """
     roh = ('<table>'
            '<tr><td>{% if a %}A{% else %}B{% endif %} Mitteldrin</td></tr>'
@@ -424,8 +422,8 @@ def test_bestandsvorlagen_werden_zerlegt_nicht_nur_gerettet():
 # Der gefährlichste Fehler dieses Moduls: Ein Kontaktbaustein rendert
 # `{{ user.mail }}` — die Daten des jeweiligen Postfachs. Wird eine FESTE
 # Adresse dazu gemacht, sieht die Signatur unverändert aus, zeigt aber etwas
-# anderes. Aufgefallen beim Durchlauf durch echte empfangene Fremdmails: dort
-# steht naturgemäß nie ein Platzhalter.
+# anderes. Besonders bei empfangenen Fremdmails: dort steht naturgemäß nie
+# ein Platzhalter.
 
 def _zelle(html: str):
     wurzel = tp._baum(html)
@@ -476,7 +474,7 @@ def test_feste_angaben_bleiben_im_ergebnis_wortgetreu():
 # ── Layout ohne Tabellen ─────────────────────────────────────────────────────
 
 def test_div_layout_wird_zerlegt():
-    """Von 276 empfangenen Fremdmails hatten 156 gar keine Tabelle."""
+    """Viele empfangene Fremdsignaturen haben gar keine Tabelle."""
     roh = ('<div><p>Freundliche Grüße</p><p><b>Max Mustermann</b></p>'
            '<p>Musterfirma GmbH</p><p>Musterweg 1, 12345 Musterstadt</p></div>')
     meta = tp.parse_html(roh)
@@ -596,7 +594,7 @@ def test_formatvorlagen_zaehlen_nicht_als_inhalt():
     assert mit == ohne, "CSS wurde als sichtbarer Text gezählt"
 
 
-# ── Aus dem Praxislauf an echten Signaturen ──────────────────────────────────
+# ── Formen echter Signaturen ─────────────────────────────────────────────────
 
 def test_leerzeilen_werden_abstandshalter():
     """Wer in Outlook eine Leerzeile setzt, erzeugt `&nbsp;` — oft in <o:p>
@@ -671,8 +669,8 @@ def test_trennzelle_zaehlt_nicht_als_spalte():
     """Der übliche Aufbau ist Logo | schmale Trennzelle | Kontaktdaten.
 
     Drei Zellen für zwei Spalten. Zählte die Trennzelle mit, wurde daraus kein
-    Zweispalter, und der ganze Kontaktblock fiel als ein Freitext an — genau
-    das passierte mit der mitgelieferten Standardvorlage.
+    Zweispalter, und der ganze Kontaktblock fiel als ein Freitext an — so ist
+    auch die mitgelieferte Standardvorlage aufgebaut.
     """
     roh = ('<table><tr><td>'
            '<table><tr>'
@@ -796,9 +794,8 @@ def test_standardvorlage_zeigt_ihre_logos_als_bausteine():
 
 # ── Das Ergebnis muss ein GÜLTIGES Template sein ─────────────────────────────
 #
-# Der schwerste Fehler dieser Reihe: Eine erzeugte Vorlage enthielt
-# `{% else %}` ohne `{% if %}`. Jinja bricht darauf ab, und die Signatur kam
-# beim Empfänger LEER an. Die Verlustprüfung sah nichts davon — sie misst
+# Enthielte eine erzeugte Vorlage `{% else %}` ohne `{% if %}`, bräche Jinja
+# ab, und die Signatur käme beim Empfänger LEER an. Die Verlustprüfung sah nichts davon — sie misst
 # sichtbaren Text, und Steueranweisungen zählen dort zu Recht nicht mit.
 # Eine Vorlage kann also inhaltlich vollständig und trotzdem unbrauchbar sein.
 
@@ -826,7 +823,7 @@ def test_ergebnis_ist_gueltiges_jinja_bei_allen_bestandsvorlagen():
 
 def test_bedingung_in_einer_zelle_bleibt_vollstaendig():
     """`{% if %}…{% else %}…{% endif %}` INNERHALB einer Zelle darf nicht
-    zerpflückt werden. Genau daran zerbrach die Standardvorlage."""
+    zerpflückt werden — die Standardvorlage nutzt genau diese Form."""
     roh = ('<table><tr><td>'
            '{% if user.companyName %}{{ user.companyName }}'
            '{% else %}{{ user.displayName }}{% endif %}'

@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
 """Findet Namen, die zur Laufzeit nicht existieren — in beiden Anwendungen.
 
-Anlass (18.08.2026): Die Zertifikatsbestellung im Hub brach mit HTTP 500 ab:
+Ein Name, der an einer Stelle benutzt und nirgends gesetzt wird, fällt Python
+erst auf, wenn die Zeile ausgeführt wird:
 
-    File "/app/main.py", line 1239, in cert_order
-        if prepaid and price_gross > 0:
+    if prepaid and price_gross > 0:
     NameError: name 'prepaid' is not defined
 
-Die Variable wurde an zwei Stellen benutzt und nirgends gesetzt. Python merkt
-das erst, wenn die Zeile ausgeführt wird — und diese Zeile lief zum ersten Mal,
-als ein Kunde ein Zertifikat bestellte. Kein Test schlug an, weil kein Test den
-Bestellweg bis dorthin durchläuft.
+Liegt die Zeile in einem selten begangenen Zweig (etwa einem Bestellweg, den
+kein Test bis dorthin durchläuft), schlägt kein Test an, und der Fehler zeigt
+sich erst beim Anwender als HTTP 500.
 
 Das ist die Python-Entsprechung zu `jsscopecheck.js`, der dasselbe für das
-JavaScript in den Vorlagen tut (dort waren es zwei `ReferenceError` in einer
-Sitzung). Beide Sprachen teilen die Eigenschaft, dass ein Tippfehler in einem
-selten begangenen Zweig beliebig lange unentdeckt bleibt.
+JavaScript in den Vorlagen tut (dort wird daraus ein `ReferenceError`). Beide
+Sprachen teilen die Eigenschaft, dass ein Tippfehler in einem selten begangenen
+Zweig beliebig lange unentdeckt bleibt.
 
 Aufruf (aus dem Gateway-Repo):
     python3 tools/pycheck.py                # beide Bäume

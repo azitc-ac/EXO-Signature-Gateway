@@ -1,12 +1,12 @@
-"""Zentrale Abwesenheitsnotiz (Ansatz B): Zeitraum, Platzhalter, Idempotenz.
+"""Zentrale Abwesenheitsnotiz: Zeitraum, Platzhalter, Idempotenz.
 
 Die tragende Invariante ist die IDEMPOTENZ: ein zweiter Poll ohne echte Änderung
 darf NICHT erneut PATCHen — sonst setzt Exchange seine „einmal je Absender"-Dedup
 zurück und der Empfänger bekommt bei jedem Lauf eine weitere Auto-Antwort. Der
 Test schlägt fehl, wenn man diese Prüfung zurückbaut.
 
-Der echte Graph-Zugriff ist an den Nahtstellen gemockt — die Berechtigung
-(MailboxSettings.ReadWrite) ist bis zum Admin-Consent nicht erteilt.
+Der echte Graph-Zugriff ist an den Nahtstellen gemockt — die Tests laufen
+ohne Tenant und ohne die Berechtigung MailboxSettings.ReadWrite.
 """
 from __future__ import annotations
 
@@ -461,7 +461,7 @@ def test_poll_aus_wenn_deaktiviert(monkeypatch):
 
 
 def test_poll_persistiert_state_einmal_und_verarbeitet_alle(monkeypatch):
-    """B1-Skalierung: State wird GENAU EINMAL persistiert (nicht je Postfach — sonst
+    """Skalierung: State wird GENAU EINMAL persistiert (nicht je Postfach — sonst
     N volle settings.json-Schreibvorgänge pro Poll), und alle Postfächer laufen
     (nebenläufig) durch."""
     speichern = []
@@ -505,7 +505,7 @@ def test_poll_persistiert_letzten_lauf(monkeypatch):
     assert captured["_OOO_LAST"]["gesamt"] == 0 and "ts" in captured["_OOO_LAST"]
 
 
-# ── B2: per-Postfach-Opt-in + Kalender-Cache ──────────────────────────────────
+# ── Per-Postfach-Opt-in + Kalender-Cache ──────────────────────────────────────
 
 def test_kalender_auto_an_per_postfach_uebersteuert_global(monkeypatch):
     """`ooo_calendar` je Postfach schlägt den Tenant-Default OOO_CALENDAR_AUTO;
@@ -636,7 +636,7 @@ def test_kal_cache_ueberlebt_state_neubau(monkeypatch):
     assert reads["n"] == 1, "zweiter Poll hätte den Kalender-Cache nutzen müssen"
 
 
-# ── C: Ankündigung künftiger Abwesenheiten ────────────────────────────────────
+# ── Ankündigung künftiger Abwesenheiten ───────────────────────────────────────
 
 def _ev(tage_ab_jetzt_start, tage_ab_jetzt_ende, privat=False):
     from datetime import datetime, timezone, timedelta

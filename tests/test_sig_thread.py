@@ -2,10 +2,10 @@
 
 WARUM DIESE TESTS ANDERS GEBAUT SIND
 ------------------------------------
-Der bestehende `app/self_test.py` prüft dieselbe Fachlichkeit an MIME, das er
-sich selbst zusammensetzt — mitsamt den Gateway-Markern. Er kann grün sein,
-während die Erkennung im Betrieb nie greift: Die Marker, die er einbaut,
-kommen in echter Post nicht an.
+Der Selbsttest `app/self_test.py` prüft dieselbe Fachlichkeit an MIME, das er
+sich selbst zusammensetzt — mitsamt den Gateway-Markern. Das genügt nicht:
+Die Marker, die er einbaut, kommen in echter Post nicht an; die Erkennung
+muss ohne sie greifen.
 
 Diese Datei prüft deshalb gegen die STRUKTUR, die tatsächlich ankommt — eine
 von Outlooks Word-Editor umgeschriebene Antwort, in der es keinen Marker mehr
@@ -30,11 +30,11 @@ import pytest
 import sig_thread
 
 
-# Eine echte Antwortkette: Anfrage (Kunde) → Antwort (wir) → Antwort (Kunde).
-# Die Kennungen sind Exchange-Format, wie sie tatsächlich vorkommen.
-MID_KUNDE_1 = "<AAAPR00MB00040000000000000000000000@AAAPR00MB0000.eurprd00.prod.outlook.com>"
-MID_WIR_1   = "<AAAPR00MB00000000000000000000000000@AAAPR00MB0000.eurprd00.prod.outlook.com>"
-MID_KUNDE_2 = "<AAAPR00MB00030000000000000000000000@AAAPR00MB0000.eurprd00.prod.outlook.com>"
+# Eine Antwortkette: Anfrage (Kunde) → Antwort (wir) → Antwort (Kunde).
+# Die Kennungen haben das Format von Exchange Online.
+MID_KUNDE_1 = "<BBBP000MB000030123456789ABCDEF0123456@BBBP000MB0000.DEUP000.PROD.OUTLOOK.COM>"
+MID_WIR_1   = "<AAAPR00MB0000040123456789ABCDEF01234@AAAPR00MB00000.eurprd00.prod.outlook.com>"
+MID_KUNDE_2 = "<BBBP000MB000050123456789ABCD@BBBP000MB0000.DEUP000.PROD.OUTLOOK.COM>"
 
 # So sieht die zitierte Signatur an, nachdem Outlooks Word-Editor sie
 # umgeschrieben hat: kein Kommentar, keine Klasse, keine Kennung — nur noch
@@ -72,7 +72,8 @@ def _eigene_db(tmp_path, monkeypatch):
 # ── Kern: erkennt die Kette, obwohl im Körper kein Marker mehr steckt ────────
 
 def test_erkennt_kette_obwohl_im_html_kein_marker_mehr_steht():
-    """DER Fall, an dem die alte Erkennung gescheitert ist."""
+    """Kernfall: Die Kette wird über References erkannt, obwohl der Körper
+    keinen Marker mehr trägt."""
     assert "exo-sig" not in OUTLOOK_ZITAT, "Vorlage soll bewusst markerfrei sein"
     sig_thread.merken("max@firma.example", MID_WIR_1)
     msg = _antwort([MID_KUNDE_1, MID_WIR_1], in_reply_to=MID_WIR_1)

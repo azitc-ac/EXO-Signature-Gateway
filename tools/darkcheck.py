@@ -35,9 +35,9 @@ ACCEPTED = {
 # Ausnahmen für JS-gesetzte FLÄCHEN — je Datei nur die genannten Farben.
 #
 # ⚠️ Bewusst NICHT über ACCEPTED. Eine dateiweite Ausnahme nimmt auch jeden
-# künftigen Befund in derselben Datei mit heraus: Der Eintrag für
-# `mailboxes.html` galt dem Fair-Use-Badge, deckte aber ebenso einen hellen
-# Trennstrich zwei Funktionen weiter ab, der im Dunkelmodus stehenblieb.
+# künftigen Befund in derselben Datei mit heraus: Ein Eintrag für
+# `mailboxes.html` wegen des Fair-Use-Badges deckte sonst ebenso jeden hellen
+# Trennstrich in derselben Datei ab, der im Dunkelmodus stehenbliebe.
 JS_FLAECHEN_OK: dict[str, dict[str, str]] = {
     "mailboxes.html": {
         "#fee2e2": "Fair-Use-Badge, per #fu-badge[data-fu-state] + !important gelöst",
@@ -95,8 +95,7 @@ def _cssom_gefaehrdet(template_dir: Path, css: str) -> list[str]:
     Farben als rgb(…). Der Selektor findet die Hex-Schreibweise dann nicht mehr.
 
     Für die bestehende Prüfung ist so ein Element unauffällig: die Farbe steht
-    in der Palette UND im Attribut. Genau deshalb blieb der
-    Verlängerungskasten der Lizenz am 27.07.2026 hell.
+    in der Palette UND im Attribut — und bliebe im Dunkelmodus trotzdem hell.
 
     Abhilfe ist eine Regel auf die ID (`[data-theme="dark"] #id { … }`), die
     unabhängig von der Serialisierung trägt. Diese Prüfung verlangt sie.
@@ -160,7 +159,7 @@ def main(argv: list[str]) -> int:
     for f in sorted(Path(template_dir).rglob("*.html")):
         for m in _JS_STYLE.finditer(f.read_text(encoding="utf-8")):
             js_prop, decl = m.group(1), m.group(2)
-            # ⚠️ ZWEI Formen, und die zweite fiel bis 2026-08-25 durch.
+            # ⚠️ ZWEI Formen, und die zweite trifft `_DECL` nicht.
             #
             #   el.style.cssText = "background:#dcfce7"   → `_DECL` findet sie
             #   el.style.background = "#dcfce7"           → NACKTER Hex, ohne
@@ -168,10 +167,9 @@ def main(argv: list[str]) -> int:
             #
             # `_DECL` verlangt `eigenschaft:#hex`. Bei der zweiten Form steht
             # der Name links vom Gleichheitszeichen, im Wert also nichts, was
-            # das Muster trifft — die Schleife lief leer durch und meldete
-            # nichts. Sichtbar wurde das an einem Kasten in setup.html, der
-            # nach erfolgreicher Einrichtung hellgrün aufleuchtete: die Prüfung
-            # hatte ihn nie gesehen, obwohl sie genau dafür gebaut ist.
+            # das Muster trifft — ohne den Rückgriff unten liefe die Schleife
+            # leer durch und meldete nichts, obwohl genau das ein heller
+            # Kasten im Dunkelmodus ist.
             treffer = [(prop, hexv) for prop, hexv in _DECL.findall(decl)]
             if not treffer:
                 # `.style.background = '#hex'` → Eigenschaft aus der Zuweisung.
@@ -186,11 +184,10 @@ def main(argv: list[str]) -> int:
                 # Fläche oder ein Rahmen dagegen bringt ihr eigenes Hell mit und
                 # leuchtet im Dunkelmodus auf.
                 #
-                # Ohne diese Trennung meldete die geschärfte Prüfung sieben
-                # Dateien auf einmal, fast nur wegen rot/grün gefärbter
-                # Meldungstexte. Der nächstliegende Ausweg wäre gewesen, die
-                # Dateien auf die Ausnahmeliste zu setzen — und damit auch jeden
-                # künftigen Hintergrund darin blind zu stellen.
+                # Ohne diese Trennung meldete die Prüfung viele Dateien allein
+                # wegen rot/grün gefärbter Meldungstexte. Sie auf die
+                # Ausnahmeliste zu setzen, stellte auch jeden künftigen
+                # Hintergrund darin blind.
                 (js_hits if prop != "color" else js_texte).setdefault(
                     f.name, set()).add(_norm(hexv))
 

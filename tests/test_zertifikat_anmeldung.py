@@ -266,10 +266,10 @@ def test_kein_admin_wird_im_fenster_gemeldet(monkeypatch):
     assert res["ok"] is False and "nichts geändert" in res["msg"] and "PIM" in res["msg"]
 
 
-# ── Neuladen erst nach dem Abbau (v1.10.85) ───────────────────────────────────
-# Die Einrichtungsseite lud neu, sobald das Zertifikat hinterlegt war; das
-# Secret wurde ~8 s später gelöscht. Die Aufgabe stand deshalb noch auf der
-# frisch geladenen Seite.
+# ── Neuladen erst nach dem Abbau ───────────────────────────────────────────
+# Das Secret wird erst einige Sekunden nach dem Hinterlegen des Zertifikats
+# gelöscht. Lädt die Einrichtungsseite vorher neu, steht die Aufgabe noch auf
+# der frisch geladenen Seite.
 
 def test_abbau_leert_den_aufgaben_zwischenspeicher(monkeypatch, einstellungen):
     import aufgaben

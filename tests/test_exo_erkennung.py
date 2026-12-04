@@ -385,7 +385,7 @@ def test_tenant_gate_bleibt_auch_mit_zertifikat(anlage):
 
 def test_alternative_firewall_als_vorgelagertes_gateway(anlage):
     """Ohne Zertifikat: Firewall-Adresse mit Rolle „vorgelagertes Gateway“ →
-    wie der Connector angenommen. Ohne den Eintrag: 554 (der Fall vom 11.11.)."""
+    wie der Connector angenommen. Ohne den Eintrag: 554 (Firewall mit Source-NAT)."""
     assert _lauf("10.99.0.1") == "554 5.7.1 Access denied"
     import relay_hosts
     relay_hosts.speichern("10.99.0.1", gateway=True, kommentar="Firewall")

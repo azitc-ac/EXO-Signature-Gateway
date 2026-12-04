@@ -188,7 +188,7 @@ def test_nach_fehlschlag_alter_stand_ohne_neuen_abruf(monkeypatch):
 
 def test_invalidate_wirkt_kurz_nach_systemstart(monkeypatch):
     """time.monotonic() beginnt beim Systemstart; 0.0 als „abgelaufen“ galt in
-    der ersten Stunde nach einem Neustart als frisch (CI-Runner, v1.12.67)."""
+    der ersten Stunde nach einem Neustart als frisch (frisch gestartete Maschine)."""
     alt = [{"guid": "g", "primary": "c@firma.at", "addresses": ["c@firma.at"],
             "display_name": "", "type": "UserMailbox"}]
     monkeypatch.setattr(exo_mailboxes.time, "monotonic", lambda: 120.0)
@@ -454,8 +454,8 @@ def _ps_funktionen(text: str):
 
 def test_keine_lokale_variable_ueberschreibt_einen_parameter():
     """PowerShell unterscheidet Variablen nicht nach Gross/Klein: `$soll = …`
-    im Rumpf überschrieb den Parameter `$Soll` — im ersten Entwurf von
-    dg_mitglieder.ps1 so passiert (Mitgliederliste leer)."""
+    im Rumpf überschreibt den Parameter `$Soll` — in dg_mitglieder.ps1 wäre
+    die Mitgliederliste dann leer."""
     funde, geprueft = [], 0
     for datei in sorted(SKRIPTE.glob("*.ps1")):
         for name, params, rumpf in _ps_funktionen(datei.read_text("utf-8")):

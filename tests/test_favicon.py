@@ -107,8 +107,8 @@ def _formen(svg: str) -> list[str]:
 
 
 def test_login_logo_ist_entwurf_d():
-    """Anmeldeseite: Entwurf D (Siegel auf der Spitze der höheren Lasche,
-    Schloss unten rechts), mit Schatten — nicht das kleine Zeichen C."""
+    """Anmeldeseite: großes Logo (Siegel auf der Spitze der höheren Lasche,
+    Schloss unten rechts), mit Schatten — nicht das kleine Favicon-Zeichen."""
     fav = (STATIC / "favicon.svg").read_text(encoding="utf-8")
     login = (STATIC / "login-logo.svg").read_text(encoding="utf-8")
     assert _formen(login) != _formen(fav)

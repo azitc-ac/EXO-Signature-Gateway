@@ -113,7 +113,7 @@ def test_signaturvorlage_ok_mit_inhalt(monkeypatch, tmp_path):
 # ── Rückweg-Wording ──────────────────────────────────────────────────
 
 def test_rueckweg_imap_nennt_graph_nicht_imap(monkeypatch):
-    """Im IMAP-Modus ist Graph der Hauptrückweg — »Modus imap« war irreführend."""
+    """Im IMAP-Modus ist Graph der Hauptrückweg; der Befund nennt deshalb Graph, nicht nur »Modus imap«."""
     import settings_store
     monkeypatch.setattr(settings_store, "get",
                         lambda k, *a: "imap" if k == "REINJECT_MODE" else None)

@@ -2,8 +2,8 @@
 """Register Gateway → EXO SMTP Relay: jede Datei mit Zustellbezug ist eingeordnet.
 
 Die Spiegelung (`driftcheck.check_relay_mirrored`) vergleicht nur die Dateien,
-die das Relay in MIRRORED führt. Ein NEUES Gateway-Modul sah dabei niemand — so
-kam der Direktversand nie im Relay an. Dieser Check verlangt deshalb, dass jede
+die das Relay in MIRRORED führt. Ein NEUES Gateway-Modul sieht sie nicht — es
+käme so nie im Relay an. Dieser Check verlangt deshalb, dass jede
 Gateway-Datei mit SMTP-, Relay-, TLS- oder Zustellbezug im Relay eingeordnet ist:
 
     gespiegelt      steht in MIRRORED (Relay tools/driftcheck.py)
@@ -31,7 +31,7 @@ GATEWAY = Path(__file__).resolve().parent.parent
 # ── Scharfschaltung ──────────────────────────────────────────────────────────
 # False, solange das Register im Relay noch nicht existiert: dann nur Hinweis.
 # Liegt es vor und steht hier noch False, ist das ein FEHLER — so wird das
-# Umschalten erzwungen statt verabredet. Mit True ist ein fehlendes Register
+# Umschalten erzwungen, statt dem Gedächtnis überlassen. Mit True ist ein fehlendes Register
 # ein Fehler: Löschen oder Umbenennen macht den Check nicht still.
 RELAY_REGISTER_PFLICHT = True
 

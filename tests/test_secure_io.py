@@ -1,9 +1,8 @@
 """secure_io — Schreiben und Härten von Geheimnissen.
 
-Diese Tests bilden die Prüfungen ab, mit denen der Audit vom 2026-07-26
-abgesichert wurde. Sie existieren, weil dort mehrere Fehler erst beim
-adversarialen Testen auffielen — insbesondere, dass ein pauschales
-`chmod(0o600)` certbots 400er-Datei ERWEITERT hätte.
+Die Tests sind adversarial gebaut: Härten darf Rechte nie lockern —
+insbesondere würde ein pauschales `chmod(0o600)` certbots 400er-Datei
+ERWEITERN.
 """
 import stat
 
@@ -70,8 +69,7 @@ def test_harden_tree_erweitert_niemals_rechte(data_dir):
     """Der wichtigste Test dieser Datei.
 
     certbot legt `private_key.json` mit 400 ab. Ein pauschales chmod(0o600)
-    würde daraus 600 machen — die Härtung hätte die Rechte GELOCKERT. Genau
-    dieser Fehler steckte im ersten Entwurf.
+    würde daraus 600 machen — die Härtung hätte die Rechte GELOCKERT.
     """
     p = data_dir / "le-config" / "accounts" / "x" / "private_key.json"
     p.parent.mkdir(parents=True)
@@ -182,11 +180,11 @@ def test_safe_join_gegen_geschwister_mit_gleichem_praefix(tmp_path):
     assert secure_io.safe_join(base, "../data-evil/x") is None
 
 
-# ── Zwischenverzeichnisse (seit 2026-11) ─────────────────────────────────────
+# ── Zwischenverzeichnisse ──────────────────────────────────────────────────
 
 def test_ensure_dir_haertet_neu_angelegte_zwischenverzeichnisse(data_dir):
-    """`ensure_dir(a/b/c)` legt a und b mit an. Bis 2026-11 bekamen sie die
-    umask (755) — eine 600-Datei darunter war nur halb geschützt."""
+    """`ensure_dir(a/b/c)` legt a und b mit an. Bekämen sie die umask (755),
+    wäre eine 600-Datei darunter nur halb geschützt."""
     import os
     alt = os.umask(0o022)
     try:

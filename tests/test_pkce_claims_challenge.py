@@ -53,7 +53,7 @@ def test_exchange_code_wirft_interaction_required_bei_claims(monkeypatch):
 
 
 def test_exchange_code_50076_ohne_claims_wirft_interaction_required(monkeypatch):
-    # Realität auf Prod: AADSTS50076 kommt bei der Auth-Code-Einlösung OHNE claims-Feld.
+    # In der Praxis kommt AADSTS50076 bei der Auth-Code-Einlösung OHNE claims-Feld.
     import httpx
     data = {"error": "interaction_required", "error_codes": [50076],
             "error_description": "AADSTS50076: ... multi-factor authentication ..."}

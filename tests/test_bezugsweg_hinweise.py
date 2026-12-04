@@ -19,8 +19,8 @@ from ca_backends import assisted_manual, castle_acme, digicert_direct, hub_provi
 
 def _hub_backend():
     """HubProviderBackend braucht einen Anbietersatz — ohne ihn scheitert der
-    Textaufbau. Ihn deshalb wegzulassen wäre der bequeme Weg gewesen: Der Test
-    liefe grün und prüfte einen von drei automatischen Bezugswegen nicht."""
+    Textaufbau. Ohne diesen Aufbau liefe der Test grün und prüfte einen von
+    drei automatischen Bezugswegen nicht."""
     b = hub_provider.HubProviderBackend.__new__(hub_provider.HubProviderBackend)
     b._p = {"id": "certum", "label": "Certum S/MIME"}
     return b

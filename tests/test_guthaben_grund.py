@@ -71,7 +71,8 @@ def test_echtes_key_problem_bleibt_ein_key_problem(monkeypatch):
 
 
 def test_hub_provider_wirft_den_betrag_mit(monkeypatch):
-    """Der Weg durch initiate_renewal() schmolz bisher alles zu RuntimeError(text)."""
+    """Der Weg durch initiate_renewal() darf den Betrag nicht zu einem
+    RuntimeError(text) einschmelzen."""
     import asyncio
     from ca_backends import hub_provider
 

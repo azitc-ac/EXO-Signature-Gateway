@@ -64,8 +64,8 @@ def test_keine_async_route_ruft_powershell_direkt():
 
 
 def test_einrichtungsschritt_laeuft_nicht_doppelt(monkeypatch):
-    """Review 20.11.: Mit to_thread liefen zwei Klicks gleichzeitig an denselben
-    Exchange-Regeln. Der zweite bekommt jetzt 409."""
+    """Mit to_thread könnten zwei Klicks gleichzeitig an denselben
+    Exchange-Regeln arbeiten. Der zweite bekommt deshalb 409."""
     import asyncio
     import sys
     import time

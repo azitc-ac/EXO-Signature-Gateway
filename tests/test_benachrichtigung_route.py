@@ -4,7 +4,8 @@ Steht der Rückweg auf smtp und führt die Route einen Empfänger an Exchange
 vorbei (Direktversand), darf die Benachrichtigung nicht über Graph gehen:
 Graph gibt sie in den Exchange-Transport, die Markierung lässt sie an der
 Transportregel vorbei, und Exchange stellt sie über Microsofts Ausgang zu —
-den Weg, den die Route umgehen soll (DEV-Tenant: 550 5.7.708).
+den Weg, den die Route umgehen soll (Exchange Online kann
+sie dann mit 550 5.7.708 ablehnen).
 """
 import base64
 from email import message_from_bytes, policy

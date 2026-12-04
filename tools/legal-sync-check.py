@@ -5,8 +5,7 @@ Hintergrund: Die Rechtstexte liegen doppelt — im Gateway-Repo (Anzeige in der
 Oberfläche, Versionierung, Hash-Bindung der Zustimmung) und im Hub-Repo
 (öffentliche Auslieferung unter /legal/…). Die Verträge verweisen auf die
 Hub-Adresse, das Gateway zeigt denselben Text. Laufen die Kopien auseinander,
-widersprechen sich zwei Dokumente, die identisch sein sollen — genau die
-Fehlerklasse, die dieses Projekt schon zweimal getroffen hat.
+widersprechen sich zwei Dokumente, die identisch sein sollen.
 
 ⚠️ Die Liste der Dokumente wird NICHT gepflegt, sondern aus
 `app/legal_consent.py` (`CURRENT_DOCUMENTS`) abgeleitet. Eine handgepflegte
@@ -131,9 +130,9 @@ def main(argv: list[str]) -> int:
             probleme += 1
 
     # Abgelöste Fassungen: Beim Anheben einer Version entsteht im Gateway eine
-    # neue Datei, die alte verschwindet (git mv). Ohne diesen Schritt blieb die
+    # neue Datei, die alte verschwindet (git mv). Ohne diesen Schritt bliebe die
     # alte Fassung im Hub liegen, und dessen Test „Gateway und Hub haben
-    # denselben Text" schlug fehl — bis 30.10.2026 wurde das von Hand nachgezogen.
+    # denselben Text" schlüge fehl.
     # Die alte Fassung bleibt über die Git-Historie des Hubs zugänglich.
     soll_pfade = {hub_rel for _, hub_rel in paare}
     for hub_datei in sorted((HUB / "legal").rglob("*.md")):

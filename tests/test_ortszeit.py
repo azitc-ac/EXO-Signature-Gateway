@@ -1,7 +1,7 @@
 """Zeitstempel in der Oberfläche in Ortszeit, nicht als rohes UTC.
 
-Vorher stand an neun Stellen `ts.replace('T', ' ') + ' UTC'` (oder ganz ohne
-Zonenangabe): Nachts wirkte das Datum wie gestern. Jetzt: JS `ortszeit()`
+Die Form `ts.replace('T', ' ') + ' UTC'` (oder ganz ohne Zonenangabe) lässt
+nachts das Datum wie gestern wirken. Einzige Wege: JS `ortszeit()`
 (base.html, Zeitzone des Browsers), Jinja `|ortszeit` (Anzeige-Zeitzone
 LOG_TIMEZONE). Die Regel prüft die Code-Form in allen Vorlagen.
 """

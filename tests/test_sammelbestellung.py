@@ -295,11 +295,11 @@ def test_abbruch_wirkt_nach_der_laufenden_bestellung(lauf):
 
 
 def test_unerwarteter_fehler_reisst_den_lauf_nicht_ab(lauf, monkeypatch):
-    """⚠️ Diese Lücke fiel erst durch eine Mutation auf: Der Test oben provoziert
-    Fehler INNERHALB der Bestellung, und die fängt `_eine_bestellung` selbst ab.
-    Die äussere Absicherung — für alles, was davor schiefgeht (Konfiguration
-    nicht lesbar, Bezugsweg wirft beim Erzeugen) — war damit ungeprüft, und ein
-    entfernter `except` blieb unbemerkt.
+    """⚠️ Der Test oben provoziert Fehler INNERHALB der Bestellung, und die
+    fängt `_eine_bestellung` selbst ab. Die äussere Absicherung — für alles, was
+    davor schiefgeht (Konfiguration nicht lesbar, Bezugsweg wirft beim
+    Erzeugen) — braucht deshalb einen eigenen Test; ohne ihn bliebe ein
+    entfernter `except` unbemerkt (Mutationstest).
 
     Bei hundert Postfächern ist genau das der teure Fall: Ein Ausrutscher bei
     Nummer 37 nimmt die restlichen 63 mit, und niemand weiss, wie weit der Lauf
@@ -324,7 +324,7 @@ def test_unerwarteter_fehler_reisst_den_lauf_nicht_ab(lauf, monkeypatch):
 
 # ── Deckung VOR dem Start ────────────────────────────────────────────────────
 """
-Vom Nutzer angestossen: „Wenn die schief geht, ist eine Menge Geld weg."
+Ein Sammellauf bewegt Geld; die Deckung wird deshalb vor dem Start geprüft.
 
 Ein Lauf, der erst bei der ersten Bestellung merkt, dass das Guthaben nicht
 reicht, hat dann schon bestellt — bei hundert Postfächern womöglich fünf, die
@@ -468,10 +468,9 @@ def test_handbetrieb_ist_nicht_sammelfaehig(startprobe):
 
 # ── Bezugswege ohne Guthaben (CASTLE, DigiCert direkt) ───────────────────────
 """
-CASTLE ist kostenlos und erneuert vollautomatisch — es gab nie einen Grund, es
-vom Sammellauf auszuschliessen. Das erste Kriterium („kommt aus dem Katalog")
-war schlicht falsch gewählt; richtig ist „kann ohne Zutun des Postfachinhabers
-bestellen".
+CASTLE ist kostenlos und erneuert vollautomatisch — es gehört in den
+Sammellauf. Maßgeblich ist nicht „kommt aus dem Katalog", sondern „kann ohne
+Zutun des Postfachinhabers bestellen".
 
 ⚠️ Die drei Abrechnungsarten sind NICHT austauschbar. Ein Betrag von 0 heisst
 bei CASTLE „kostenlos" und bei DigiCert direkt „hier nicht bekannt" — wer das
@@ -679,9 +678,8 @@ def test_sammellauf_kann_die_bestaetigung_uebernehmen(lauf, monkeypatch):
     import asyncio, settings_store
     geschrieben = {}
     # ⚠️ monkeypatch, nicht direkt zuweisen: Eine ohne ihn ersetzte Funktion
-    # bleibt nach dem Test stehen. Genau das hat hier 13 fremde Tests
-    # umgeworfen, die danach in ein Wörterbuch statt in die Einstellungen
-    # schrieben.
+    # bleibt nach dem Test stehen und wirft nachfolgende Tests um, die dann in
+    # ein Wörterbuch statt in die Einstellungen schreiben.
     monkeypatch.setattr(settings_store, "update", lambda d: geschrieben.update(d))
     # Lesen, was geschrieben wurde — wie im Betrieb. Sonst überschreibt jeder
     # zweite Schreibvorgang den ersten mit dem leeren Ausgangsstand.

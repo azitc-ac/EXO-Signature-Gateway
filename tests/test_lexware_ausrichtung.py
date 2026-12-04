@@ -10,9 +10,8 @@ dem Fix keine Zentrierung übrigbleibt. Letzteres fängt auch eine Variante, an
 die niemand gedacht hat.
 
 KEIN INHALT DARF VERLORENGEHEN
-Ein früherer Fix an derselben Funktion fraß Mailinhalt: Sein Ausdruck lief über
-das Attributende hinaus bis zum nächsten `;` — dem einer HTML-Entity im
-Fließtext. Die Prüfungen unten enthalten deshalb ausdrücklich Entities,
+Ein Ausdruck, der über das Attributende hinaus bis zum nächsten `;` läuft —
+etwa dem einer HTML-Entity im Fließtext —, frisst Mailinhalt. Die Prüfungen unten enthalten deshalb ausdrücklich Entities,
 Semikolons und spitze Klammern im sichtbaren Text.
 """
 import re
@@ -48,8 +47,8 @@ def _sichtbar(html: str) -> str:
 
 # ── Die bekannten Varianten ──────────────────────────────────────────────────
 
-def test_table_align_center_august_2026():
-    """Die Fassung, die den Fehler wieder auftreten liess."""
+def test_table_align_center():
+    """Zentrierung per `<table align="center">`."""
     roh = (f'<html><body><div><table align="center" border="0">'
            f'<tr>{MARKER}Rechnung RE209901-0001</td></tr></table></div></body></html>')
     neu = mp._fix_lexware_centering(roh)
@@ -89,8 +88,8 @@ def test_ohne_lexware_marker_bleibt_alles():
 
 
 def test_kein_inhalt_geht_verloren():
-    """Der Fehler, der schon einmal passiert ist: Ein Ausdruck lief über das
-    Attributende hinaus und verschluckte Mailinhalt."""
+    """Kein Ausdruck darf über das Attributende hinauslaufen und Mailinhalt
+    verschlucken."""
     text = ('Grüße &amp; Dank; Betrag: 1.234,56 &euro;; '
             'Hinweis: a &lt; b &gt; c; Fällig: 14 Tage')
     roh = (f'<html><body><table align="center"><tr>{MARKER}{text}</td>'
@@ -131,7 +130,7 @@ def test_unbekannte_zentrierung_wird_gemeldet(caplog):
     """Der Wächter gegen den nächsten Vorlagenwechsel.
 
     Wenn Lexware eine Form wählt, die die Korrektur nicht kennt, soll das im
-    Protokoll stehen — statt still weiterzulaufen wie im Juli 2026.
+    Protokoll stehen, statt dass die Korrektur still wirkungslos bleibt.
     """
     import logging
     roh = (f'<html><body><div style="text-align:center">'
@@ -157,8 +156,8 @@ def test_bekannte_form_meldet_nicht(caplog):
 def test_unbekannte_form_wird_gezaehlt():
     """Die Warnung muss den Tagesbericht erreichen, nicht nur das Protokoll.
 
-    Der Fix lief von Juli bis August 2026 wirkungslos mit. Eine Zeile im
-    Protokoll hätte daran nichts geändert — sie liest niemand. Gezählt
+    Läuft die Korrektur wirkungslos mit, ändert eine Zeile im Protokoll
+    daran nichts — sie liest niemand. Gezählt
     erscheint der Fall im Tagesbericht beim Betreiber.
     """
     import stats
@@ -236,8 +235,8 @@ def test_ohne_marker_keine_aenderung():
 
 
 def test_zeilenhoehe_frisst_keinen_inhalt():
-    """Derselbe Vorbehalt wie bei der Ausrichtung — ein früherer Ausdruck an
-    dieser Datei lief über das Attributende hinaus."""
+    """Derselbe Vorbehalt wie bei der Ausrichtung — kein Ausdruck darf über
+    das Attributende hinauslaufen."""
     text = "Betrag: 1.234,56 &euro;; Frist: 14 Tage; a &lt; b &gt; c"
     roh = (f'<html><style>p{{line-height:150%}}</style><body><table><tr>'
            f'{MARKER}{text}</td></tr></table></body></html>')

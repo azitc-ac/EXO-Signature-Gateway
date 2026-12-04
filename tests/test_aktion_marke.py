@@ -37,7 +37,7 @@ def _server_aktionen() -> set[str]:
     src = (WURZEL / "app/handler.py").read_text(encoding="utf-8")
     werte = set(re.findall(r'\b_audit\("(\w+)"', src))
     werte |= set(re.findall(r'action="(\w+)"', src))
-    # _action = "…" — seit v1.12.149 mehrere Zuweisungen (signiert+verschlüsselt eigen)
+    # _action = "…" — mehrere Zuweisungen möglich (signiert+verschlüsselt eigen)
     zuweisungen = re.findall(r"_action = (.+)", src)
     assert zuweisungen, "Zuweisung _action in handler.py nicht gefunden — Prüfer veraltet"
     for z in zuweisungen:

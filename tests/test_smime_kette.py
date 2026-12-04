@@ -1,9 +1,9 @@
 """Signaturen tragen die Zwischenzertifikate mit (RFC 8551 §2.4.1).
 
-Signierte Mails erschienen bei Empfängern in Outlook zuerst „ungültig“, erst
-nach „Zertifikat anzeigen“ grün. Ursache: Alle Speicherwege verwarfen die Kette (store_p12_slot ignorierte sie,
-store_pem_slot behielt nur den ersten PEM-Block), und signiert wurde nur mit
-dem Blatt — Outlook konnte die Kette offline nicht bilden.
+Fehlt die Kette, erscheinen signierte Mails bei Empfängern in Outlook zuerst
+„ungültig“ und erst nach „Zertifikat anzeigen“ grün: Mit dem Blatt allein kann
+Outlook die Kette offline nicht bilden. Deshalb müssen alle Speicherwege die
+Kette behalten (store_p12_slot ebenso wie store_pem_slot mit allen PEM-Blöcken).
 
 Maßstab hier: `openssl cms -verify` gelingt mit NUR der Wurzel als CAfile, ohne
 -certfile — wie ein Empfänger, der die Zwischenzertifikate nicht kennt.

@@ -100,9 +100,8 @@ ERSTMAIL = '<html><body><div>Ein neuer Text ohne Zitat.</div></body></html>'
 def test_ios_signatur_steht_vor_dem_strich_des_clients(gerueest, name):
     """Der Strich des Clients muss UNTER der Signatur landen, nicht darüber.
 
-    Genau das ging schief: Die Signatur wurde hinter dem `<hr>` eingefügt, der
-    Strich trennte dadurch Text und Signatur, und zwischen Signatur und Zitat
-    blieb nichts.
+    Stünde die Signatur hinter dem `<hr>`, trennte der Strich Text und Signatur,
+    und zwischen Signatur und Zitat bliebe nichts.
     """
     aus = _einfuegen(gerueest)
     assert _pos(aus, r'class="exo-gateway-sig"') < _pos(aus, r'<hr\b'), (

@@ -1,7 +1,7 @@
 """legal/index.json bleibt an CURRENT_DOCUMENTS gebunden.
 
 Der Hub liest `index.json` zur Laufzeit und leitet daraus ab, welche Rechtstexte
-er unter sighub.zarenko.net/legal/… öffentlich ausliefert. Die Datei ist erzeugt,
+er unter /legal/… öffentlich ausliefert. Die Datei ist erzeugt,
 nicht gepflegt — erzeugt von `tools/legal-sync-check.py` aus der Registry in
 `app/legal_consent.py`.
 

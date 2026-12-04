@@ -280,8 +280,8 @@ _BANNER_OHNE_KAMPAGNE = {
 def test_ausnahme_abwesenheit_steht_in_hilfe_und_doku():
     """Die Abwesenheitsnotiz bekommt KEINEN
     Kampagnen-Banner. Steht die Ausnahme im Code, muss sie auch auf der
-    Kampagnen-Seite und in der Funktionsübersicht stehen — sonst fällt sie
-    wieder als Fehler auf (Vorschau der Notiz ohne Kampagnen-Banner)."""
+    Kampagnen-Seite und in der Funktionsübersicht stehen — sonst hält der
+    Betreiber die Vorschau der Notiz ohne Kampagnen-Banner für einen Fehler."""
     from pathlib import Path
     wurzel = Path(__file__).resolve().parents[1]
     assert "abwesenheit.py" in _BANNER_OHNE_KAMPAGNE

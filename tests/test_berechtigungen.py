@@ -176,7 +176,7 @@ def test_frisches_app_token_ohne_zugangsdaten(monkeypatch):
 
 
 def test_erneut_pruefen_meldet_sich_am_ort():
-    """Der Knopf zeichnete dieselbe Tabelle neu und wirkte wie tot. Jetzt: Knopf
+    """Der Knopf muss sichtbar reagieren, sonst wirkt er wie tot: Knopf
     gesperrt (knopfAktion) + „Wird geprüft…", danach „Geprüft um …". Der Klick darf das Ereignis
     nicht als Hinweis durchreichen, und nach dem Erteilen darf die Prüfung die
     Erfolgsmeldung nicht sofort löschen."""

@@ -148,14 +148,13 @@ def test_kein_block_ohne_textfassung(typ):
     assert zeilen, f"Blocktyp {typ!r} fehlt still in der Nur-Text-Signatur."
 
 
-# ── Klartext-Umwandlung: der Eckfall, der beim Nachbau auffiel ────────────────
+# ── Klartext-Umwandlung: HTML-Entities ───────────────────────────────────────
 
 def test_entities_werden_im_textteil_aufgeloest():
     """„Tipps &amp; Tools" darf in der Nur-Text-Signatur nicht wörtlich stehen.
 
-    Gefunden beim Nachbau von Blog-Banner.html: der Text enthält `&nbsp;` und
-    `&amp;`, und beide standen roh in der Textfassung. Beim Empfänger sieht das
-    nach kaputter Software aus.
+    Bannertexte enthalten oft `&nbsp;` und `&amp;`. Stünden sie roh in der
+    Textfassung, sähe das beim Empfänger nach kaputter Software aus.
     """
     txt = tb.render_txt({"version": 1, "blocks": [{
         "type": "freetext",

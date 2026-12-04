@@ -2,7 +2,7 @@
 
 Die TLS-Karte darf nicht „Erneuerung erfolgt automatisch“ versprechen, wenn
 DNS-01 von Hand eingerichtet ist. `tls_erneuerung.stand()` gibt die Antwort,
-und der Zeitplaner nutzt dieselbe Bedingung. Abgestimmt mit dem Relay.
+und der Zeitplaner nutzt dieselbe Bedingung.
 """
 import asyncio
 import datetime

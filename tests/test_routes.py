@@ -173,8 +173,8 @@ def test_module_sind_auch_wirklich_eingebunden():
     ⚠️ NICHT über den Antwortcode geprüft — das fiele sofort über
     `/portal/logo`: Die Route wirft selbst 404, wenn kein Logo
     hinterlegt ist, und zwar ohne Meldungstext — von „Adresse gibt es nicht"
-    ist das im Antwortkörper nicht zu unterscheiden. Eine Ausnahmeliste hätte
-    das kaschiert und beim nächsten solchen Fall wieder gefehlt.
+    ist das im Antwortkörper nicht zu unterscheiden. Eine Ausnahmeliste würde
+    das kaschieren und bei der nächsten solchen Route wieder fehlen.
 
     `url_path_for()` fragt stattdessen die Namenstabelle des Routers. Sie ist
     öffentliche Starlette-API und sieht auch die Routen hinter dem
@@ -190,8 +190,8 @@ def test_module_sind_auch_wirklich_eingebunden():
             name = getattr(r, "name", "") or ""
             assert name, f"{r.path} aus {modul.__name__} hat keinen Namen"
             # Pfadparameter mitgeben, sonst meldet url_path_for auch bei einer
-            # vorhandenen Route „kein Treffer" — `/addin/icon/{size_str}` liess
-            # die Pruefung zunaechst genau daran fehlschlagen. „1" passt auch
+            # vorhandenen Route „kein Treffer" — etwa bei
+            # `/addin/icon/{size_str}`. „1" passt auch
             # fuer die int-Umwandlung.
             params = {p.split(":")[0]: "1"
                       for p in _re.findall(r"\{([^}]+)\}", r.path)}

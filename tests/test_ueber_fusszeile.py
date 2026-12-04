@@ -7,8 +7,7 @@ Invarianten:
 2. Die Fassung ist die laufende: `VERSION` im Repository == config.VERSION ==
    Anzeige.
 3. Die Links sind genau Produktseite, Blog, Impressum der Produktwebseite und
-   die Datenschutzerklärung des Produkts (Hub, /legal/product-privacy), alle https, in neuem Tab ohne Opener. Keine Mail-Adresse
-   (Support-Adresse entscheidet der Herausgeber gesondert).
+   die Datenschutzerklärung des Produkts (Hub, /legal/product-privacy), alle https, in neuem Tab ohne Opener. Keine Mail-Adresse.
 """
 import re
 from pathlib import Path

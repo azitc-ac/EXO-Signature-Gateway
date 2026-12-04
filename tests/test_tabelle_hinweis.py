@@ -1,9 +1,8 @@
 """Hinweiszeile in einer Tabelle („Noch keine …“, „Wird geladen …“, Fehler)
 kommt aus tabelleHinweis() in base.html.
 
-Bis 2026-10-21 bauten 20 Stellen die Zeile von Hand, in vier Stilen
-(#888, #94a3b8 mit eigenem Abstand, .muted, zentriert), und eine
-Fehlerzeile erschien gedämpft statt rot.
+Von Hand gebaute Zeilen laufen im Stil auseinander (Farbe, Abstand,
+Ausrichtung), und eine Fehlerzeile erscheint dann leicht gedämpft statt rot.
 """
 import json
 import re

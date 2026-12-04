@@ -131,8 +131,8 @@ def test_fortschrittsanzeige_neben_dem_knopf():
 def test_ergebnis_erscheint_in_der_fortschrittsanzeige():
     """Das Muster „Fortschritt neben dem Knopf, Ergebnis per showMsg am selben
     Ort“: knopfAktion() blendet die Anzeige am Ende mit `hidden` aus, und gegen
-    [hidden] { display:none !important } kam style.display nicht an — bis
-    v1.10.36 blieb jedes solche Ergebnis unsichtbar."""
+    [hidden] { display:none !important } kommt style.display nicht an — showMsg muss
+    `hidden` aufheben, sonst bliebe jedes solche Ergebnis unsichtbar."""
     log = _node("""
       await knopfAktion(knopf, 'Prüfe…', async () => ({ok: true}), {anzeige: 'anzeige'});
       showMsg('anzeige', 'Erreichbar', true);

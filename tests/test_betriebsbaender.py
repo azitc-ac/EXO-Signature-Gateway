@@ -1,7 +1,7 @@
 """Betriebszustände als Band auf jeder Seite (v1.10.86).
 
-Wartungsmodus, Zustellfehler und ein funktionsunfähiger Bypass-Wächter standen
-bis dahin nur auf der Übersicht. Geprüft:
+Wartungsmodus, Zustellfehler und ein funktionsunfähiger Bypass-Wächter müssen
+auf jeder Seite sichtbar sein, nicht nur auf der Übersicht. Geprüft:
 1. die Bänder kommen aus base.html (Jinja-Globals), nicht mehr aus der Übersicht,
 2. nur Admins sehen sie — die Ziele liegen unter „Erweitert“,
 3. der Wächter-Zustand wird richtig eingeordnet (still / ohne Exchange / gesund),
@@ -134,7 +134,7 @@ def test_auffrischen_nur_fuer_admins(monkeypatch):
 
 
 def test_uebersicht_hat_keinen_eigenen_weg_mehr():
-    """Ein zweiter Weg neben base.html — genau das wurde abgelöst."""
+    """Die Bänder kommen nur aus base.html — kein zweiter Weg über die Übersicht."""
     s = (VORLAGEN / "dashboard.html").read_text("utf-8")
     for alt in ("maintenance-banner", "delivery-failed-banner", "watchdog-dash-banner",
                 "fairuse-banner", "password_change_needed", "tls_warnung"):

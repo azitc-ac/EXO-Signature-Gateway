@@ -35,4 +35,4 @@ def einwand(text: str) -> str | None:
         return None
     return ("Testlauf abgebrochen: " + "; ".join(gruende) + ". Andere Dienste auf diesem "
             "Rechner würden ausgebremst. Prüfen über die CI (push, dann gh run list) oder "
-            "eine andere Sitzung; bewusst übergehen mit PYTEST_SPEICHER_EGAL=1.")
+            "auf einem anderen Rechner; bewusst übergehen mit PYTEST_SPEICHER_EGAL=1.")

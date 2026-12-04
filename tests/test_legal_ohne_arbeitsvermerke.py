@@ -1,8 +1,7 @@
 """In legal/ steht nur Vertragstext — keine Arbeitsvermerke aus der Vorbereitung.
 
-Die Rechtstexte entstehen aus einem Änderungspaket, das neben dem neuen
-Wortlaut Begründungen, Annahmen und Fragen für die anwaltliche Prüfung enthält.
-Was davon versehentlich mit übernommen wird, steht danach öffentlich im
+Entwürfe für Rechtstexte enthalten neben dem Wortlaut oft Begründungen,
+Annahmen und offene Fragen. Was davon versehentlich mit übernommen wird, steht danach öffentlich im
 Vertrag (Hub /legal/…, Gateway „Rechtliche Dokumente“) und wird mit der
 Prüfsumme Teil der Zustimmung. Dieser Test schlägt an, bevor das passiert.
 

@@ -96,7 +96,7 @@ def test_powershell_liest_den_wert_woertlich():
 
 
 def test_verteiler_skript_setzt_name_und_mitglieder_als_literal(monkeypatch, tmp_path):
-    """Der gemeldete Fall: Gateway-Name und Mitglieder roh im Skripttext."""
+    """Gateway-Name und Mitglieder dürfen nicht roh im Skripttext stehen."""
     import setup_wizard
     import settings_store
     cert = tmp_path / "auth.pfx"

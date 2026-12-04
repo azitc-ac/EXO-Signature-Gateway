@@ -41,9 +41,9 @@ def test_regelname_faellt_auf_standard_zurueck(monkeypatch):
 def test_regelname_variiert_mit_gateway_name(monkeypatch):
     # Kein Hardcode: der Name folgt GATEWAY_NAME (je System anders).
     monkeypatch.setattr(wr.settings_store, "get",
-                        lambda k, *a, **kw: {"GATEWAY_NAME": "EXO Signature Gateway RASPI"}.get(k))
-    assert wr.regelname() == "Route via EXO Signature Gateway RASPI (Signatur)"
-    assert wr.basis_regelname() == "Route via EXO Signature Gateway RASPI"
+                        lambda k, *a, **kw: {"GATEWAY_NAME": "EXO Signature Gateway Nord"}.get(k))
+    assert wr.regelname() == "Route via EXO Signature Gateway Nord (Signatur)"
+    assert wr.basis_regelname() == "Route via EXO Signature Gateway Nord"
 
 
 def test_regelname_nimmt_gesetzten_wert(monkeypatch):

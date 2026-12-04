@@ -13,10 +13,10 @@ zeigt nur die bearbeitete Vorlage. Diese Datei prüft:
 * Gleichheit am ECHTEN `handle_DATA` gegen die Vorschau, über viele
   Konfigurationen — und gegen festgeschriebene Erwartungen, damit nicht beide
   gemeinsam falsch sein können.
-* Zwei Mailweg-Befunde, die dabei auftauchten (Test zuerst, gegen v1.12.102
-  rot): Ein Postfach nur mit S/MIME bekam die volle Signatur samt Banner und
-  Disclaimer; eine Kampagne prüfte bei „im Auftrag von“ die Art des Banners der
-  schreibenden PERSON statt des geteilten Postfachs.
+* Zwei Mailweg-Fälle: Ein Postfach nur mit S/MIME bekommt keine Signatur samt
+  Banner und Disclaimer; eine Kampagne prüft bei „im Auftrag von“ die Art des
+  Banners des geteilten Postfachs, nicht der schreibenden PERSON (Gegentest
+  gegen den Stand vor dem Fix rot).
 * Seite Richtlinienergebnis: alle Fälle mit Herkunft je Teil, Gründe; mit
   `vorlage` (Sprung aus dem Editor) wirksam / nicht wirksam.
 * Editor: nur die bearbeitete Vorlage, nichts vom Postfach.
@@ -288,7 +288,7 @@ def test_kampagne_prueft_das_geteilte_postfach_nicht_die_person(anlage):
 
 def test_kampagne_fuer_eine_gruppe_trifft_das_geteilte_postfach(anlage):
     """Die Zielgruppe einer Kampagne gilt für das Postfach, dessen Banner es
-    ist. Gegen v1.12.102 rot: Gesucht wurde die schreibende Person."""
+    ist, nicht für die schreibende Person."""
     anlage["MAILBOX_CONFIG"][TEAM] = {"sig": True, "template": "Team"}
     anlage["INTERNAL_GROUPS"] = {"Geteilt": [TEAM]}
     anlage["BANNER_CAMPAIGNS"] = [{"id": "kmp_aaaaaa", "name": "Sommer", "banner": "KmpBan",
@@ -491,8 +491,8 @@ def test_self_antwort_nach_kette_behaelt(selbst, client):
 
 
 def test_self_nicht_waehlbarer_slot_kommt_aus_der_richtlinie(selbst, client):
-    """Gegen v1.12.102: `wirksam('min','')` ergab "" (weder wählbar noch fest)
-    → „Keine Antwort-Signatur“, obwohl die Richtlinie StdMin lieferte. Ein
+    """`wirksam('min','')` darf nicht "" ergeben (weder wählbar noch fest)
+    → sonst „Keine Antwort-Signatur“, obwohl die Richtlinie StdMin liefert. Ein
     geschickter Wert für einen nicht wählbaren Slot zählt nicht."""
     selbst["SELF_TEMPLATE_KATEGORIEN"] = ["sig"]
     d = _self(client, min="")

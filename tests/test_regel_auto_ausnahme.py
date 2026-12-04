@@ -1,9 +1,9 @@
 """Auto-Antwort-Ausnahme an den Routing-Regeln (regel_auto_ausnahme.py).
 
-Die Ausnahme kam mit v1.9.88 nur an NEU angelegte Regeln. Ältere
-Installationen zogen die Abwesenheitsnotizen ihrer Postfächer (MAIL FROM:<>)
-weiter ins Gateway; der Rückweg an externe Empfänger scheiterte
-(5.7.64 TenantAttribution), und keine Prüfung im Produkt sah es.
+Regeln älterer Installationen haben die Ausnahme nicht von Anfang an. Ohne sie
+ziehen sie die Abwesenheitsnotizen ihrer Postfächer (MAIL FROM:<>) ins Gateway,
+und der Rückweg an externe Empfänger scheitert (5.7.64 TenantAttribution). Die
+Prüfung im Produkt macht diesen Zustand sichtbar.
 """
 from __future__ import annotations
 

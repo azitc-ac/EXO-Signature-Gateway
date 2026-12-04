@@ -52,7 +52,7 @@ def test_eingeordnet_ist_gruen(tmp_path):
 
 
 def test_gegenprobe_nicht_eingeordnetes_modul_ist_rot(tmp_path):
-    """Das absichtlich nicht eingeordnete Testmodul aus dem Auftrag."""
+    """Ein absichtlich nicht eingeordnetes Testmodul muss die Prüfung rot machen."""
     gw, relay = _baeume(tmp_path, {"zustellung.py": "import smtplib\n",
                                    "neu_ohne_eintrag.py": "def f():\n    import ssl\n"}, GUT)
     rep = _lauf(gw, relay)

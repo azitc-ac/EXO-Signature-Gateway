@@ -22,7 +22,7 @@ import trust_store
 
 # Beweglicher Bezugspunkt, Mittag UTC — siehe die ausführliche Begründung in
 # test_crl_widerruf.py: Ein festes Datum sieht wie Reproduzierbarkeit aus und
-# ist eine Zeitbombe. Die hier gebauten Zertifikate hätten sie 2027 gezündet.
+# ist eine Zeitbombe: Die hier gebauten Zertifikate liefen irgendwann ab.
 JETZT = datetime.now(timezone.utc).replace(hour=12, minute=0, second=0, microsecond=0)
 
 
@@ -250,8 +250,8 @@ def _ca_paar(name="Test-Root"):
 
 
 def test_kette_wird_ueber_den_systemspeicher_geschlossen(monkeypatch):
-    """Der Fall, an dem 6 von 9 Ausstellern gescheitert sind: Das
-    Zwischenzertifikat nennt keine Ausstelleradresse mehr."""
+    """Häufiger Fall bei echten Ausstellern: Das Zwischenzertifikat nennt
+    keine Ausstelleradresse."""
     root, zw = _ca_paar()
     monkeypatch.setattr(trust_store, "_system_wurzeln",
                         {root.subject.rfc4514_string(): [root]})
@@ -404,8 +404,7 @@ def test_langsamer_abruf_wird_abgebrochen(monkeypatch):
     darauf wartet.
 
     Der Test stellt deshalb eine schmale Leitung nach, statt die Konstante zu
-    behaupten: Ein Test gegen den Zahlenwert hätte die httpx-Semantik nie
-    aufgedeckt.
+    behaupten: Ein Test gegen den Zahlenwert prüfte die httpx-Semantik nicht.
     """
     import httpx, time as _t
     monkeypatch.setattr(trust_store, "GESAMT_ABRUF", 0.3)

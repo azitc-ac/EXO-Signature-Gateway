@@ -46,8 +46,8 @@ def test_verlaengerungsansicht_reicht_unbekannte_felder_durch(client, hub_antwor
     assert r.status_code == 200
     d = r.json()
     assert d["ein_spaeter_ergaenztes_feld"] == "muss ankommen", (
-        "Der Endpunkt zählt Felder auf, statt durchzureichen — genau so gingen "
-        "zahlungsweise und renew_zahlungsweise verloren.")
+        "Der Endpunkt zählt Felder auf, statt durchzureichen — später ergänzte "
+        "Felder wie zahlungsweise gingen dann verloren.")
 
 
 @pytest.mark.parametrize("feld", [
@@ -69,10 +69,10 @@ def test_lizenzschluessel_geht_NICHT_an_die_oberflaeche(client, hub_antwort):
 
 
 def test_abo_aktion_reicht_jedes_feld_durch(monkeypatch, client):
-    """Der erste der drei Fehler: die Oberfläche schickte die Zahlungsweise, der
-    Gateway-Endpunkt warf sie weg, der Hub nahm seine Vorgabe.
+    """Wirft der Gateway-Endpunkt die von der Oberfläche geschickte Zahlungsweise
+    weg, nimmt der Hub seine Vorgabe.
 
-    Seit dem Umbau auf Abos gibt es nur noch EINEN Durchreicher für alle
+    Es gibt nur EINEN Durchreicher für alle
     Aktionen. Der Test prüft deshalb nicht mehr ein bestimmtes Feld, sondern
     die Eigenschaft: was die Oberfläche schickt, kommt an — auch etwas, das
     es beim Schreiben dieses Tests noch nicht gab.
@@ -189,7 +189,7 @@ def test_beenden_bleibt_ohne_zustimmung_moeglich(client, ohne_zustimmung,
 
 def test_geltende_fassungen_gehen_an_den_hub(client, hub_attrappe, monkeypatch):
     """Der Hub hat die Dokumente nicht und kann die Aktualität eines Belegs
-    sonst nicht beurteilen — er liess einen Beleg über eine ÜBERHOLTE Fassung
+    sonst nicht beurteilen — er liesse einen Beleg über eine ÜBERHOLTE Fassung
     durchgehen."""
     import legal_consent, hub_client
     monkeypatch.setattr(legal_consent, "context_consented", lambda ctx: True)
@@ -286,7 +286,7 @@ def test_zahlwege_melden_die_geltenden_fassungen(client, billing_attrappe,
                                                  monkeypatch, pfad, koerper):
     """Der Hub hat die Dokumente nicht. Ohne `doc_versions` faellt er auf die
     blosse Existenzpruefung zurueck und liesse einen Beleg ueber eine ueberholte
-    Fassung durchgehen — genau der Fehler, der behoben werden sollte.
+    Fassung durchgehen.
     """
     import legal_consent
     monkeypatch.setattr(legal_consent, "context_consented", lambda ctx: True)

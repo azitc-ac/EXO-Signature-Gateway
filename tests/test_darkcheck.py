@@ -71,7 +71,7 @@ FAELLE = [
     ("Fläche per cssText", "settings.html",
      "row.className = 'notif-recipient-row empfaenger-zeile';",
      "row.style.cssText = 'background:#f8fafc';", True),
-    # ⚠️ Der Fall, der die dateiweite Ausnahme entlarvt hat: mailboxes.html ist
+    # ⚠️ Eine dateiweite Ausnahme darf neue Flächen nicht decken: mailboxes.html ist
     # wegen des Fair-Use-Badges ausgenommen — ein NEUER heller Rahmen darin darf
     # davon trotzdem nicht gedeckt sein.
     ("neue Fläche in einer teilweise ausgenommenen Datei", "mailboxes.html",

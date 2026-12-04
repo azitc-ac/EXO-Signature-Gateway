@@ -99,9 +99,9 @@ def test_fehler_beim_erzeugen_kommt_als_meldung(klient, monkeypatch):
 
 # ── Schreibfehler ────────────────────────────────────────────────────────────
 #
-# Schreibt ein Deploy die Vorlagen als root zurueck und laeuft der Dienst als
-# appuser, scheitert `write_text()` auf die fremde ZIELDATEI mit EACCES — ein
-# nackter 500, im Editor als „Unexpected token 'I', "Internal S"... is not
+# Gehoeren die Vorlagen root (etwa nach einer Wiederherstellung als root) und
+# laeuft der Dienst als appuser, scheitert `write_text()` auf die fremde
+# ZIELDATEI mit EACCES — ohne Schutz ein nackter 500, im Editor als „Unexpected token 'I', "Internal S"... is not
 # valid JSON".
 
 def test_fremde_zieldatei_blockiert_das_speichern_nicht(klient):
@@ -130,7 +130,7 @@ def test_fremde_zieldatei_blockiert_das_speichern_nicht(klient):
 
 def test_unbeschreibbares_verzeichnis_meldet_im_klartext(klient):
     """Geht wirklich nichts, kommt eine lesbare Meldung — und nichts ist halb
-    geschrieben. Frueher: 500 mit HTML-Rumpf."""
+    geschrieben — kein 500 mit HTML-Rumpf."""
     c, verz = klient
     (verz / "Probe.html").write_text("<p>bisher</p>", encoding="utf-8")
     (verz / "Probe.meta.json").write_text('{"alt": true}', encoding="utf-8")

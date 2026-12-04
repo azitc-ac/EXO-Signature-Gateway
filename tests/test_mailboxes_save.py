@@ -2,8 +2,8 @@
 
 Die Invariante: Felder, die NICHT aus der Postfächer-Tabelle stammen, sondern
 anderswo gesetzt werden (Abwesenheits-Dashboard, Self-Service) — Kalender-Automatik,
-Ankündigung, Vorlagenfreigabe — müssen ein Speichern der Tabelle ÜBERLEBEN. Vor dem
-Carryover-Fix wurden sie bei jedem Postfach-Speichern stillschweigend gelöscht.
+Ankündigung, Vorlagenfreigabe — müssen ein Speichern der Tabelle ÜBERLEBEN. Ohne Übernahme
+würden sie bei jedem Postfach-Speichern stillschweigend gelöscht.
 """
 from __future__ import annotations
 

@@ -81,8 +81,8 @@ def test_heute_in_anzeige_zeitzone(monkeypatch):
 
 
 def test_schnappschuss_verliert_keine_zaehlung(tmp_path, monkeypatch):
-    """_save_snapshot schrieb total = Schnappschuss; lief dazwischen increment(),
-    fehlte die Zählung in stats.json."""
+    """_save_snapshot darf nicht total = Schnappschuss schreiben; sonst fehlt eine
+    dazwischen gelaufene increment()-Zählung in stats.json."""
     f = tmp_path / "stats.json"
     monkeypatch.setattr(stats, "_STATS_FILE", f)
     monkeypatch.setattr(stats, "_stats", {k: 0 for k in stats.KEYS})
