@@ -83,8 +83,8 @@ def alter_tage(meta: dict) -> int | None:
 
 
 # ── Ende einer Bestellung merken (für die Anzeige „abgelehnt/storniert …“) ───
-# Nach dem Aufräumen ist die Metadatei weg; die Seite zeigte dann gar nichts
-# mehr, und wer nicht hinsah, wusste nicht, warum kein Zertifikat kam.
+# Nach dem Aufräumen ist die Metadatei weg; ohne diesen Vermerk zeigte die
+# Seite nichts mehr an, und es bliebe offen, warum kein Zertifikat kommt.
 _ENDE_TAGE = 14
 
 
@@ -134,7 +134,7 @@ def save_pending(order_id: str, email: str, provider: str,
     DigiCert direkt statt den Hub)."""
     _init()
     key_path = _DIR / f"{order_id}.key"
-    # 600 schon beim Entstehen (secure_io): write_bytes + chmod danach ließ den
+    # 600 schon beim Entstehen (secure_io): write_bytes + chmod danach ließe den
     # Schlüssel kurz mit den Rechten der umask liegen.
     secure_io.write_secret_bytes(key_path, key_pem)
     # Neue Bestellung: ein gemerktes Ende („abgelehnt …“) ist überholt.
@@ -177,8 +177,9 @@ async def poll_all() -> int:
     Rückgabe: Anzahl abgeschlossener.
 
     ⚠️ Je Bestellung höchstens ein Abholen zugleich. Seite (`/abholen`) und
-    Hintergrundlauf konnten dieselbe ausgestellte Bestellung gleichzeitig
-    sehen: zweimal eingespielt, zweimal die Mail „ausgestellt“ an den Inhaber.
+    Hintergrundlauf können dieselbe ausgestellte Bestellung gleichzeitig
+    sehen; ohne Sperre würde sie zweimal eingespielt und der Inhaber bekäme
+    zweimal die Mail „ausgestellt“.
     Wer zu spät kommt, überspringt; wer danach kommt, findet die Metadatei
     nicht mehr (`_remove`).
     """
@@ -338,8 +339,8 @@ async def bestaetigungslink(email: str, ref: str, seit: str = "") -> str:
 
     Warum überhaupt: Nach einer Bestellung schickt die CA eine Mail an das
     Postfach; erst der Klick darin löst die Ausstellung aus. Wer die Anlage
-    betreut, sitzt aber nicht zwangsläufig an diesem Postfach — er sah bisher
-    nur, dass nichts passiert.
+    betreut, sitzt aber nicht zwangsläufig an diesem Postfach — ohne den Link
+    sähe er nur, dass nichts passiert.
 
     Die Mail wird über die **Referenz der Zertifizierungsstelle** gefunden, die
     im Betreff steht. „Die neueste Mail der CA" zu nehmen wäre bei zwei

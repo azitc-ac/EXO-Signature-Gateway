@@ -13,11 +13,10 @@ ui_test.py
 
 # Signaturvorlagen sind Betriebsdaten, keine Quelltexte.
 #
-# Sie lagen frueher im Repository. Der Deploy laeuft als root ueber
-# `git reset --hard origin/main` und schrieb sie damit bei jedem Update neu:
-# root-besitzt (der als appuser laufende Container konnte danach nicht mehr
-# speichern) und inhaltlich auf den Repo-Stand zurueckgesetzt, also ohne die
-# Aenderungen des Betreibers.
+# Laegen sie im Repository, schriebe ein Update per `git reset --hard
+# origin/main` (als root) sie jedes Mal neu: root-besitzt (der als appuser
+# laufende Container koennte nicht mehr speichern) und auf den Repo-Stand
+# zurueckgesetzt, also ohne die Aenderungen des Betreibers.
 #
 # `.gitkeep` bleibt getrackt, damit das Verzeichnis im Clone existiert: Fehlt
 # es, legt der Docker-Daemon den Bind-Mount-Quellpfad beim ersten Start als

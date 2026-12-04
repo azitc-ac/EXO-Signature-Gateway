@@ -1725,9 +1725,9 @@ function findBlock(id, list) {
 
 // ── Logo: file upload → base64 ────────────────────────────────────────────────
 // Die Speichern-Wache vergleicht nur Feldwerte. Ein eingebettetes Bild steht in
-// keinem Feld (das URL-Feld entfällt dann), also sah der Tausch eines
-// eingebetteten Logos gegen ein anderes für sie wie „unverändert“ aus, und der
-// Knopf blieb gesperrt. Das versteckte Feld trägt eine Kennung des Bildes —
+// keinem Feld (das URL-Feld entfällt dann); ohne eigenes Feld sähe der Tausch
+// eines eingebetteten Logos gegen ein anderes für sie wie „unverändert“ aus,
+// und der Knopf bliebe gesperrt. Das versteckte Feld trägt eine Kennung des Bildes —
 // Länge und Prüfsumme statt der ganzen Data-URI, die bis ~700 KB groß sein kann
 // und sonst bei jedem Tastendruck mitverglichen würde.
 function _bildKennung(url) {
@@ -1915,9 +1915,9 @@ window.saveBuilder = async function() {
   if (tb) tb.value = d.txt || '';
   // Der Umwandlungs-Hinweis hat sich mit dem Speichern erledigt — er sagt
   // „erst mit Speichern wird daraus die neue Vorlage" und bietet „Verwerfen,
-  // beim HTML bleiben" an. Blieb er stehen, log er nicht nur: sein Knopf
-  // leerte die Bausteinliste, obwohl die Vorlage bereits als Baukasten
-  // gespeichert war — ein Speichern danach haette sie ausradiert.
+  // beim HTML bleiben" an. Bliebe er stehen, wäre er nicht nur überholt: sein
+  // Knopf leerte die Bausteinliste, obwohl die Vorlage bereits als Baukasten
+  // gespeichert ist — ein Speichern danach haette sie geleert.
   const hinweis = document.getElementById('umwandlung-hinweis');
   if (hinweis) hinweis.remove();
   await refreshPreview();

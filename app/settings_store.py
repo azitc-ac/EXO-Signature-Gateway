@@ -34,8 +34,9 @@ DEFAULTS: dict = {
     # sonst RICHTLINIE_STANDARD_FEST, ob die Postfach-Wahl zählt.
     "RICHTLINIE_STANDARD_FEST": False,
     "RICHTLINIE_GRUPPE_FEST": True,
-    # Bei der Umstellung v1.12.99 (Schema v9) wirksam gewordene Sperren: {config_key: [slot]}
-    # — eine Postfach-Wahl, die bis dahin galt, ruht seither. Aufgabe „richtlinien-ruhend“.
+    # Mit der Umstellung v1.12.99 (Schema v9) wirksame Sperren: {config_key: [slot]}
+    # — Postfach-Wahlen, die seitdem unter einer Gruppen-Regel ruhen; angezeigt
+    # als offene Aufgabe „richtlinien-ruhend“.
     "RICHTLINIE_RUHT_SEIT_UMSTELLUNG": {},
     "GROUP_VARS": {},           # {"Vertrieb": {"vertreter_name": "...", ...}} — Custom-Var-Werte je Gruppe (first-match); Rang: Entra < Gruppe < Postfach-Override
     # Banner-Kampagnen: ein Banner zeitfenster-/gruppengesteuert (banner_campaigns.py).
@@ -292,8 +293,8 @@ DEFAULTS: dict = {
     # ⚠️ Die FREIGABE steht nicht hier, sondern in der Geräteliste
     # (`relay_hosts.py`, eigene Datenbank). Diese Netze sagen nur, WORAUS der
     # Lernmodus lernen darf — ausserhalb seines Zeitfensters lassen sie nichts
-    # durch. Ein Netz als Dauerfreigabe wäre wieder die grobe Kelle, die zu
-    # ersetzen der Zweck dieser Stufe war.
+    # durch. Ein Netz als Dauerfreigabe würde die Freigabe je Gerät
+    # aushebeln.
     "SMTP_RELAY_LERN_NETZE": [],       # z.B. ["10.1.5.0/24"]
     "SMTP_RELAY_LERN_BIS": "",         # ISO-Zeitpunkt; leer/vergangen = aus
     "SMTP_RELAY_EXTERN_VORGABE": False,  # Rechte, die ein gelerntes Gerät bekommt
@@ -436,9 +437,9 @@ DEFAULTS: dict = {
     "HUB_CLAIM_TOKEN": "",           # single-use token to pull the issued API key (self-service registration)
     "GATEWAY_ID": "",                # stable per-install id sent to the hub (X-Gateway-Id, gateway tracking)
     # ── Managed certificate acquisition (via provider hub) ────────────────────
-    # CA-Anbieter kommen dynamisch aus dem Hub-Katalog (hub_catalog) — die
-    # frühere Direktanbindung (SECTIGO_*/SWISSSIGN_*, CERT_PROVIDER) wurde
-    # entfernt (v1.5.125): kein CA-Zugang je Gateway, komplette Musik im Hub.
+    # CA-Anbieter kommen dynamisch aus dem Hub-Katalog (hub_catalog); seit
+    # v1.5.125 gibt es keine Direktanbindung (SECTIGO_*/SWISSSIGN_*,
+    # CERT_PROVIDER) mehr: kein CA-Zugang je Gateway, der Bezug läuft über den Hub.
     # ── DigiCert CertCentral Direktanbindung (eigenes Kundenkonto) ────────────
     # Bewusste Ausnahme zur Hub-only-Regel: Kunden,
     # die sich selbst kümmern wollen, nutzen ihr EIGENES CertCentral-Konto —

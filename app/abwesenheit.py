@@ -1,4 +1,4 @@
-"""Zentrale Abwesenheitsnotiz (Out-of-Office) — Ansatz B: native OOF normalisieren.
+"""Zentrale Abwesenheitsnotiz (Out-of-Office) — native OOF normalisieren.
 
 MODELL: „User schaltet nativ, Gateway normalisiert Text".
 Der Postfachinhaber schaltet seine Abwesenheit wie gewohnt in Outlook/OWA ein
@@ -410,7 +410,7 @@ def _oof_anhang(user_data, sender: str, mailbox_cfg: dict, sender_cfg: dict) -> 
     Richtlinien-/Postfach-Auflösung wie der normale Mailweg, damit dieselbe
     Signatur erscheint, die der Absender sonst trägt.
 
-    ⚠️ Statischer Schnappschuss (Ansatz B). Bilder bleiben hier `data:`-URIs —
+    ⚠️ Statischer Schnappschuss. Bilder bleiben hier `data:`-URIs —
     anders als im Mailweg wandelt nichts sie in CID-Anhänge um (eine native
     Abwesenheitsantwort hat keine Anhänge). Outlook & Co. zeigen sie an; Gmail
     blendet `data:`-Bilder aus.
@@ -581,8 +581,8 @@ def _ueber_ews(upn: str) -> bool:
     Nur für Hybrid-Nutzer (Postfach in der lokalen Organisation) UND nur bei
     eingerichteter Anbindung. Ein EXO-Postfach geht NIE über EWS
     (exo_mailboxes.ist_hybrid ist für jedes bekannte EXO-Postfach falsch). Ohne
-    Anbindung wird ist_hybrid gar nicht erst befragt — der Graph-Weg bleibt
-    byte-gleich wie vorher. Alle Lese-/Schreibwege der Abwesenheit (Abgleich,
+    Anbindung wird ist_hybrid gar nicht erst befragt — es bleibt beim reinen
+    Graph-Weg. Alle Lese-/Schreibwege der Abwesenheit (Abgleich,
     Übersicht, Admin-Editor, Self-Service, Gesundheitsprüfung) laufen über
     _get_setting/_patch_setting und damit über diese eine Stelle.
 

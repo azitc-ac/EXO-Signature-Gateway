@@ -218,8 +218,7 @@ def zeilenenden_crlf(raw: bytes) -> bytes:
     durchreicht (rein intern, nicht aktiviert, Gerät ohne Signatur), kam bis
     hierher mit den Zeilenenden des Einlieferers — und `smtplib` reicht Bytes
     roh weiter. Exchange stellt eine Nachricht mit bloßen LF ohne Inhalt zu
-    (Kopf da, Rumpf leer); so kam die Testmail des Assistenten an
-    (`tests/test_reinject_crlf.py`)."""
+    (Kopf da, Rumpf leer) (`tests/test_reinject_crlf.py`)."""
     if b"\n" not in raw.replace(b"\r\n", b""):
         return raw
     return re.sub(rb"(?<!\r)\n", b"\r\n", raw)

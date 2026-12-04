@@ -399,8 +399,8 @@ def lauf_abbrechen() -> bool:
 
     Kein hartes Abbrechen: Eine Bestellung, die bereits bei der
     Zertifizierungsstelle liegt, lässt sich nicht zurücknehmen — sie muss
-    zu Ende geführt und verbucht werden, sonst entsteht genau der unbezahlte
-    Vorgang, den `store.unbezahlte_bestellungen()` im Hub aufspürt.
+    zu Ende geführt und verbucht werden, sonst entsteht ein unbezahlter
+    Vorgang im Hub.
     """
     if _lauf and _lauf["status"] in (LAEUFT, PAUSIERT):
         _lauf["abbruch_gewuenscht"] = True

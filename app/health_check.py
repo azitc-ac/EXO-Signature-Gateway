@@ -94,13 +94,12 @@ def liveness() -> dict:
 def _check_exo_mailbox_sync(email: str) -> dict:
     """
     Authoritative existence check via EXO (Get-EXOMailbox, through exo_mailboxes'
-    cached enumeration + alias resolution) — replaces the former Graph/license-
-    based check.
+    cached enumeration + alias resolution).
 
     Why: Graph /users assignedPlans answers "does this account have an Exchange
-    license", not "does this mailbox exist and work". That produced a false
-    "Keine aktive Exchange-Lizenz" warning for Shared Mailboxes, which have no
-    license but are perfectly valid, functioning EXO mailboxes. EXO's own
+    license", not "does this mailbox exist and work". A license-based check
+    would flag Shared Mailboxes, which have no license but are perfectly
+    valid, functioning EXO mailboxes. EXO's own
     Get-EXOMailbox is the direct, correct answer to "does this mailbox exist".
     """
     import exo_mailboxes
@@ -571,8 +570,8 @@ async def _check_template(email: str, cfg: dict) -> dict:
         import signature_engine
         user = await graph_client.get_user(email)
         # ⚠️ Nicht `render()` und auf eine Ausnahme warten: render fängt jeden
-        # Fehler selbst ab und liefert "" — diese Prüfung meldete so jede
-        # kaputte Vorlage als „ok". render_fehler nennt den Fehler.
+        # Fehler selbst ab und liefert "" — damit erschiene jede fehlerhafte
+        # Vorlage als „ok". render_fehler nennt den Fehler.
         template_name = _vorlage(email, cfg)
         fehler = signature_engine.render_fehler(user, template_name=template_name)
         if fehler:

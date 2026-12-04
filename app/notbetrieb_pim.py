@@ -175,7 +175,7 @@ _WORTGRENZE = re.compile(r"[\s.,;:()<>@_\-]+")
 
 def _wortanfang(t: str, text: str | None) -> bool:
     """Wie Outlook: Treffer am Anfang eines Wortes in Name oder Adresse
-    („er“ → Erika, erika@…, nicht Wilber oder Foster)."""
+    („ad“ → Adele, adele@…, nicht Grady)."""
     return any(w.startswith(t) for w in _WORTGRENZE.split((text or "").lower()) if w)
 
 

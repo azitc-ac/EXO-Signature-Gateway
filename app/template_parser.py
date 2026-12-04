@@ -459,9 +459,9 @@ def _zweispalter_aus_zeile(tr: Knoten) -> dict | None:
     zellen = [z for z in tr.kinder if z.tag == "td"]
     # Trennzellen zaehlen NICHT als Spalte. Der uebliche Aufbau ist
     # Logo | schmale Zelle mit border-left und &nbsp; | Kontaktdaten — also
-    # DREI Zellen fuer zwei Spalten. Ohne diese Unterscheidung fiel jede so
-    # gebaute Signatur als ein einziger Freitext an; genau das war bei der
-    # mitgelieferten Standardvorlage der Fall.
+    # DREI Zellen fuer zwei Spalten (so auch die mitgelieferte
+    # Standardvorlage). Ohne diese Unterscheidung fiele jede so gebaute
+    # Signatur als ein einziger Freitext an.
     inhalt = [z for z in zellen
               if (z.nur_text().strip() or z.kind_elemente()) and not _ist_trennzelle(z)]
     if len(inhalt) != 2:
@@ -681,7 +681,7 @@ def _inhaltswurzel(k: Knoten) -> Knoten:
     """
     for _ in range(8):                       # Schranke gegen tiefe Verschachtelung
         # <head> traegt keinen sichtbaren Inhalt und darf den Abstieg nicht
-        # aufhalten. Ohne diese Ausnahme blieb der Abstieg bei JEDER echten
+        # aufhalten. Ohne diese Ausnahme bliebe der Abstieg bei JEDER echten
         # Nachricht sofort stehen: <html> hat zwei Kinder, <head> und <body> —
         # und damit landete die gesamte Signatur in einem einzigen Baustein.
         kinder = [x for x in k.kinder
@@ -879,7 +879,7 @@ def _bloecke_aus(behaelter: Knoten, oberste_ebene: bool = False) -> list[dict]:
         # Vorlage zu EINEM Freitext wird.
         ueber_tags = _bloecke_aus_zeilen_tags(behaelter, oberste_ebene)
         # EIN Block genuegt: Der Fliesstext wird gesammelt, EIN Block ist
-        # damit der Normalfall — und der Rueckfall darunter fuehrte in eine
+        # damit der Normalfall — und der Rueckfall darunter geriete sonst in eine
         # Endlosschleife ueber `_als_kasten_direkt`.
         if ueber_tags and not (len(ueber_tags) == 1
                                and ueber_tags[0].get("type") == "freetext"
@@ -888,10 +888,10 @@ def _bloecke_aus(behaelter: Knoten, oberste_ebene: bool = False) -> list[dict]:
         # Ein Behaelter OHNE Zeilenstruktur ist selbst der Block: eine
         # Spaltenzelle mit nur einem Bild darin ist ein Logo, keine Sammlung.
         #
-        # Ohne diesen Schritt lief der Inhalt am Erkenner vorbei: Der Weg ueber
-        # die Zeilen-Tags kennt <img> nicht und macht daraus sofort Freitext.
-        # Sichtbar wurde es an der linken Spalte der Standardvorlage — dort
-        # steht das Firmenlogo, und es kam als roher Quelltext an.
+        # Ohne diesen Schritt liefe der Inhalt am Erkenner vorbei: Der Weg ueber
+        # die Zeilen-Tags kennt <img> nicht und macht daraus sofort Freitext —
+        # ein Logo allein in einer Spaltenzelle (wie in der Standardvorlage)
+        # kaeme als roher Quelltext an.
         eigen = _block_aus_zelle(behaelter, erster=oberste_ebene,
                                  oberste_ebene=oberste_ebene)
         if eigen.get("type") != "freetext":

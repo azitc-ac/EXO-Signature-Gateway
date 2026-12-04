@@ -9,12 +9,13 @@ Das Gateway kann diesen Klick übernehmen — es hat Zugriff auf das Postfach un
 weist damit dieselbe Kontrolle nach, die die Bestätigung belegen soll. Bei
 CASTLE ist genau das der reguläre Weg (RFC 8823 automatisiert ihn vollständig).
 
-⚠️ WAS DABEI ENTFÄLLT: die Absicht der Zertifizierungsstelle, dass ein MENSCH
-zustimmt. Deshalb ist die Automatik opt-in je Postfach und nirgends Vorgabe.
+⚠️ Die Bestätigung erfolgt dann durch das Gateway statt durch den
+Postfachinhaber. Deshalb ist die Automatik opt-in je Postfach und nirgends
+Vorgabe.
 
-⚠️ NACHGEBAUT, NICHT DOKUMENTIERT. Die Partner-API von Certum bietet für die
-E-Mail-Verifizierung nichts an (geprüft). Der hier verwendete Aufruf stammt aus
-dem Kundenportal:
+⚠️ SCHNITTSTELLE: Die Partner-API von Certum enthält keinen Aufruf für die
+E-Mail-Verifizierung. Verwendet wird derselbe Aufruf, den das Certum-
+Kundenportal beim Öffnen des Bestätigungslinks ausführt:
 
     POST {backend.uri}/domain-verification?verificationId=…&partnerId=…
 

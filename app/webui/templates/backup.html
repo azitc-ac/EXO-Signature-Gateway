@@ -552,10 +552,10 @@ function _updShowSuccess(d) {
   if (_updReloadTimer) { clearInterval(_updReloadTimer); _updReloadTimer = null; }
   _updBtnReset();
   // Inline-Statusbox schließen — die Meldung kommt jetzt als Modal in den
-  // Vordergrund. KEIN Timer mehr: der Neustart erfolgt erst beim Klick auf
-  // „Neu laden". Ein Timer brach beim Wegnavigieren ab (dann lud die Seite nie
-  // neu und man blieb auf der alten Oberfläche), und der Protokolltext ließ
-  // sich nicht herauskopieren.
+  // Vordergrund. KEIN Timer: der Neustart erfolgt erst beim Klick auf
+  // „Neu laden". Ein Timer bräche beim Wegnavigieren ab (dann lüde die Seite
+  // nie neu und man bliebe auf der alten Oberfläche), und der Protokolltext
+  // ließe sich nicht herauskopieren.
   const inline = document.getElementById('upd-status');
   if (inline) inline.style.display = 'none';
 

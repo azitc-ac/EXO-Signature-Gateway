@@ -723,7 +723,8 @@ def _mail_von(v: Verzeichnis, dn: str) -> str:
 def zugriff_bestaetigt(adresse: str) -> None:
     """Erster erfolgreicher EWS-Zugriff auf ein frisches Mitglied: Die
     Wartezeit ist vorbei. Das geht oft in rund einer Minute statt der
-    pauschalen 2 h — „wartet“ verdeckte so lange auch echte Fehler. Aufgerufen von
+    pauschalen 2 h — solange „wartet“ steht, bliebe auch ein echter Fehler
+    verdeckt. Aufgerufen von
     ews_onprem._aufruf nach NoError; billig, wenn nichts wartet."""
     a = (adresse or "").strip().lower()
     if not a or a not in (stand().get("wartet") or {}):

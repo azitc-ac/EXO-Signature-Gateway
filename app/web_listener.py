@@ -1,11 +1,11 @@
 """Weboberfläche: HTTPS und HTTP am SELBEN Port — HTTP bekommt eine Weiterleitung.
 
-Mit Zertifikat lief uvicorn bisher mit `ssl_certfile`; asyncio verhandelt TLS
-dann, bevor die Anwendung ein Byte sieht. Ein Aufruf per http:// an diesem Port
-(Lesezeichen aus der Zeit vor dem Zertifikat) endete in einer leeren Antwort
-(ERR_EMPTY_RESPONSE, curl exit 52) — das sah aus wie ein ausgefallener Dienst.
+Mit `ssl_certfile` verhandelt asyncio TLS, bevor die Anwendung ein Byte sieht.
+Ein Aufruf per http:// an diesem Port (etwa ein Lesezeichen aus der Zeit vor dem
+Zertifikat) endete dann in einer leeren Antwort (ERR_EMPTY_RESPONSE, curl
+exit 52) und sähe aus wie ein ausgefallener Dienst.
 
-Jetzt nimmt `_Weiche` die Verbindung an, sieht sich das erste Byte an, ohne es
+Deshalb nimmt `_Weiche` die Verbindung an, sieht sich das erste Byte an, ohne es
 zu verbrauchen (MSG_PEEK), und entscheidet:
 
 * 0x16 (TLS-Handshake) → `loop.start_tls` auf derselben Verbindung, danach die

@@ -287,9 +287,9 @@ def _zweitfaktor() -> dict:
         return _p("Zweiter Faktor", abnahme.OFFEN, befund + " — im Notfall könnte sich niemand anmelden.",
                   "Notbetrieb → Anmeldung: Link zum Einrichten an alle verteilen.")
     elif ab["eingerichtet"] < ab["nutzer"]:
-        # Gelb, nicht offen: „1 von 18“ ist nicht „bereit“. Offen
-        # (und damit eine Daueraufgabe im Sammelpunkt, bis wirklich jede Person
-        # einen Faktor hat) wäre zu viel — `teilweise` färbt nur die Zeile.
+        # Gelb, nicht offen: „1 von 18“ ist nicht „bereit“. Offen würde eine
+        # dauerhafte Aufgabe unter „Offene Aufgaben“ erzeugen, bis wirklich jede
+        # Person einen Faktor hat — `teilweise` färbt nur die Zeile.
         fehlt = ab["nutzer"] - ab["eingerichtet"]
         p = _p("Zweiter Faktor", abnahme.OK,
                befund + f" — {fehlt} {texte.wort(fehlt, 'könnte', 'könnten')} sich im Notfall nicht anmelden.",

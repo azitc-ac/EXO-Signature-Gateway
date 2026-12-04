@@ -146,12 +146,12 @@
     </nav>
     <script>
       // Geteilte Alert-Helfer (global, damit sie auf allen Seiten verfügbar sind —
-      // z. B. Erweitert/Neustart nach dem Auslagern des Observatory auf /debug).
+      // z. B. Erweitert/Neustart und /debug).
       function showAlert(el, type, html){ if(!el) return; el.className='alert '+type; el.innerHTML=html; el.style.display='block'; }
       function hideAlert(el){ if(el) el.style.display='none'; }
       // Eine Fehlermeldung zu einem Feld verschwindet, sobald dort getippt wird:
-      // <input data-meldung="neu-result">. Vorher blieb „Bereich erforderlich“
-      // neben dem inzwischen ausgefüllten Feld stehen.
+      // <input data-meldung="neu-result">. Sonst bliebe z. B. „Bereich
+      // erforderlich“ neben dem inzwischen ausgefüllten Feld stehen.
       document.addEventListener('input', function (ev) {
         var id = ev.target && ev.target.getAttribute && ev.target.getAttribute('data-meldung');
         var box = id && document.getElementById(id);
@@ -407,8 +407,8 @@
           if (!btn.innerHTML.trim()) btn.innerHTML = COPY_ICON;
         });
       });
-      // Lange Erklaertexte auf zwei Zeilen kuerzen — auf JEDER Seite, nicht nur
-      // dort, wo jemand daran gedacht hat. Hier greift er
+      // Lange Erklaertexte auf zwei Zeilen kuerzen — auf JEDER Seite, ohne
+      // eigenen Aufruf je Seite. Hier greift er
       // fuer alles, was base.html erbt, auch fuer kuenftige Seiten. Seiten, die
       // Abschnitte nachrendern, rufen zusaetzlich selbst auf — bereits
       // behandelte Absaetze werden uebersprungen.
@@ -584,7 +584,7 @@
       function anzahlText(n, einzahl, mehrzahl) { return n + ' ' + (n === 1 ? einzahl : mehrzahl); }
       // ISO-Zeitstempel des Servers (UTC) → Ortszeit des Browsers „03.12.2026, 00:53“.
       // Ohne Zonenangabe gilt UTC (new Date liest ihn sonst als Ortszeit).
-      // Nie `ts.replace('T',' ') + ' UTC'`: das Datum wirkte nachts wie gestern.
+      // Nie `ts.replace('T',' ') + ' UTC'`: nachts zeigte das Datum sonst den Vortag.
       function ortszeit(iso, mitSekunden) {
         if (!iso) return '';
         const s = String(iso);
@@ -616,7 +616,7 @@
       }
     </script>
     <!-- Zustimmungsdialog für geänderte Vertragsbedingungen (Ziffer 13.3 der
-         Nutzungsbedingungen). Den Hinweis darauf trägt seit v1.10.86 der
+         Nutzungsbedingungen). Den Hinweis darauf trägt der
          Sammelpunkt (Aufgabe „vertragsbedingungen“, Link #vertragsbedingungen). -->
     <div id="reconsent-modal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:1001;align-items:center;justify-content:center">
       <div class="dlg-card" style="max-width:620px;width:94%;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3)">

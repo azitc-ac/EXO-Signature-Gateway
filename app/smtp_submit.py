@@ -211,12 +211,12 @@ def deliver_inbound_imap(rcpt_to: str, content_bytes: bytes, mail_from: str = ""
         return False
 
     # IMAP-Endpunkt von Exchange Online, NICHT der SMTP-Übermittlungsserver.
-    # Nicht `SMTP_SUBMIT_HOST or "outlook.office365.com"`: Die Vorgabe lautet
-    # `smtp.office365.com`, der Ersatz griffe nie. Das fiele nicht auf, weil
-    # Microsoft beide Namen auf dieselben Frontends legt (`smtp.office365.com:993`
-    # antwortet als IMAP) — stellte aber jemand SMTP_SUBMIT_HOST auf einen
-    # eigenen Übermittlungsserver, verbände der IMAP-Weg dorthin. Der Weg gilt
-    # ohnehin nur für Exchange Online, also fest.
+    # Fest eingetragen, nicht aus SMTP_SUBMIT_HOST abgeleitet: Dessen Vorgabe
+    # lautet `smtp.office365.com`, ein Ersatzwert griffe also nie. Microsoft legt
+    # beide Namen auf dieselben Frontends (`smtp.office365.com:993` antwortet als
+    # IMAP) — zeigte SMTP_SUBMIT_HOST aber auf einen eigenen
+    # Übermittlungsserver, verbände der IMAP-Weg dorthin. Der Weg gilt ohnehin
+    # nur für Exchange Online.
     host = "outlook.office365.com"
     tokens = _acquire_imap_tokens()
     if not tokens:
@@ -279,7 +279,7 @@ def deliver_inbound(mail_from: str, rcpt_tos: list[str], content_bytes: bytes) -
     user = settings_store.get("SMTP_SUBMIT_USER") or ""
     if not user:
         # INFO, nicht DEBUG: Der Aufrufer hat eine Zeile weiter oben bereits
-        # „is external — SMTP submit" ins Protokoll geschrieben. Blieb das
+        # „is external — SMTP submit" ins Protokoll geschrieben. Bliebe das
         # Ueberspringen unsichtbar (Betrieb laeuft auf INFO), saehe es aus, als
         # sei dieser Weg gegangen worden.
         log.info("SMTP submit: kein Relaispostfach hinterlegt "
@@ -348,8 +348,8 @@ def deliver_outbound_as_sender(sender: str, rcpt_tos: list[str],
     recipients — e.g. an internal colleague whose copy Exchange already
     delivered directly via a bifurcated transaction). Graph sendMail cannot
     do this: its toRecipients/ccRecipients are simultaneously the delivery
-    AND display list, with no envelope override (verified against the Graph
-    Message resource schema — no envelope-only field exists). Standard SMTP
+    AND display list, with no envelope override (the Graph v1.0 message
+    resource schema has no envelope-only field). Standard SMTP
     has always separated the two (same mechanism Bcc relies on) — see RFC 5321
     §3.3, where RCPT TO and the message header fields are independent. Any
     signature/relay product facing this constraint necessarily uses SMTP for

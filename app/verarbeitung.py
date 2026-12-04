@@ -107,9 +107,9 @@ def _vorlaeufig(eintrag, gesundheit: dict | None) -> bool:
     innerhalb von REGEL_VERZOEGERUNG vergeben, Status „Hinweis“, zählt nicht in
     die Ampel) und muss aufgelöst werden: Die nächste Probe nach Ablauf der Frist
     ergibt „greift“ (ok) oder „greift_nicht“ (Fehler) — beides endgültig, danach
-    wird nicht weiter geprobt. Ohne diese Bedingung blieb ein bereits aktives
+    wird nicht weiter geprobt. Ohne diese Bedingung bliebe ein bereits aktives
     Postfach nach Ablauf der Frist stumm auf „wartet“ stehen, und die Ampel
-    zeigte grün, obwohl keine Probe je angekommen war."""
+    zeigte grün, obwohl keine Probe je angekommen ist."""
     import regel_probe
     probe = (gesundheit or {}).get("regel_probe")
     return regel_probe.aktuell(probe, eintrag) and probe.get("ergebnis") == "wartet"

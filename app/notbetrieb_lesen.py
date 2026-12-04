@@ -44,7 +44,7 @@ NEUER_TAB = '<base target="_blank">'
 
 def mit_neuem_tab(inhalt: str) -> str:
     """`NEUER_TAB` an den Anfang des Kopfes (sonst hinter <html> bzw. den
-    Doctype, sonst ganz vorn — vor einem Doctype schaltete er den Quirks-Modus
+    Doctype, sonst ganz vorn — vor einem Doctype schaltet er den Quirks-Modus
     ein). Ein `<base>` der Mail selbst steht dahinter und zählt nicht mehr:
     maßgeblich ist das erste mit `target`."""
     m = None
