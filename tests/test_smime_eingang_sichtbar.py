@@ -143,3 +143,41 @@ def test_dashboard_und_tagesbericht_zeigen_die_zeile():
     import mail_audit
     assert "smime_signiert_empfangen" in stats.KEYS
     assert "smime_signiert_empfangen" in mail_audit.LANGZEIT_ACTIONS
+
+
+# ── Innere Signatur entschlüsselter Post folgt demselben Schalter ────────────
+
+def _entschluesselt_signiert(anlage):
+    import smime_store
+    import smime_decrypt
+    import keyvault
+    import smime_harvest
+    anlage["mp"].setattr(smime_store, "get_signing_paths", lambda *a, **kw: ("k", "c"))
+    anlage["mp"].setattr(keyvault, "is_configured", lambda: False)
+
+    async def _klartext(raw, rcpt):
+        return SIGNIERT
+    anlage["mp"].setattr(smime_decrypt, "decrypt", _klartext)
+    aufrufe = []
+
+    def _abnehmen(msg, s, raw=None):
+        aufrufe.append(1)
+        return (b"Subject: Geheim\r\n\r\nHallo\r\n", "Erika Extern", None)
+    anlage["mp"].setattr(smime_harvest, "strip_and_harvest", _abnehmen)
+    assert _lauf(VERSCHLUESSELT).startswith("250")
+    zugestellt = b"".join(x for x in anlage["zugestellt"][-1] if isinstance(x, bytes))
+    return aufrufe, zugestellt
+
+
+def test_entschluesselt_innere_signatur_wird_abgenommen(anlage):
+    aufrufe, zugestellt = _entschluesselt_signiert(anlage)
+    assert aufrufe and b"multipart/signed" not in zugestellt
+
+
+def test_entschluesselt_innere_signatur_bleibt_wenn_abgeschaltet(anlage):
+    """Ausgeschaltet bleibt die innere Signatur stehen — wie bei rein signierter
+    Post. Bisher nahm der Entschlüsselungsweg sie trotzdem ab."""
+    anlage["werte"]["SMIME_STRIP_INBOUND"] = False
+    aufrufe, zugestellt = _entschluesselt_signiert(anlage)
+    assert not aufrufe
+    assert b"multipart/signed" in zugestellt and b"application/pkcs7-signature" in zugestellt

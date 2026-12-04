@@ -1080,7 +1080,11 @@ class SignatureHandler:
                         inner_ct = inner_msg.get_content_type().lower().replace(
                             "application/x-pkcs7-mime", "application/pkcs7-mime")
                         inner_smime = (inner_msg.get_param("smime-type") or "").lower()
-                        if inner_ct == "multipart/signed":
+                        # „S/MIME-Signaturen eingehender Mails entfernen“ gilt auch für
+                        # die innere Signatur entschlüsselter Post — ausgeschaltet bleibt
+                        # sie stehen, und Outlook prüft sie selbst.
+                        abnehmen = settings_store.get("SMIME_STRIP_INBOUND") is not False
+                        if abnehmen and inner_ct == "multipart/signed":
                             inner_proto = (inner_msg.get_param("protocol") or "").lower()
                             if "pkcs7" in inner_proto:
                                 import smime_harvest
@@ -1094,7 +1098,8 @@ class SignatureHandler:
                                     body_msg = email.message_from_bytes(stripped)
                                     _restore_envelope_headers(body_msg, msg)
                                     inner_msg = body_msg
-                        elif inner_ct == "application/pkcs7-mime" and inner_smime == "signed-data":
+                        elif (abnehmen and inner_ct == "application/pkcs7-mime"
+                              and inner_smime == "signed-data"):
                             import smime_harvest
                             stripped, signer_name, _grund = smime_harvest.strip_signed_data(
                                 decrypted, smime_harvest.kopf_adressen(msg) or [sender])

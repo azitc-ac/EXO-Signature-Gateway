@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.25 — 2026-12-04 — S/MIME: „Signaturen eingehender Mails entfernen“ gilt auch für verschlüsselte Post
+
+Ist unter *S/MIME → Signieren* der Schalter „S/MIME-Signaturen eingehender Mails entfernen“ ausgeschaltet, bleibt die Signatur jetzt auch in eingehend **verschlüsselter** Post stehen. Das Gateway entschlüsselt die Mail, lässt die innere Signatur unverändert, und Outlook prüft und zeigt sie selbst an. Bisher galt der Schalter nur für signierte, unverschlüsselte Post. Nach dem Entschlüsseln wurde die Signatur immer entfernt.
+
+Ist der Schalter an (Vorgabe), ändert sich nichts.
+
+**Zu tun:** nichts.
+
 ## v1.15.24 — 2026-12-04 — Einrichtung: klare Anzeige nach gelöschter App, Sprung zum Ergebnis
 
 - **Schritt 5 (Entra App-Registrierung)** zeigt rot „App fehlt im Tenant“ samt nächstem Schritt („Erneut anmelden“), sobald Entra die App des Gateways als gelöscht ablehnt. Bisher stand dort weiter grün „wurde erstellt“.
