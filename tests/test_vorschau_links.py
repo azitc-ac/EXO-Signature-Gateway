@@ -114,7 +114,7 @@ def _funktion(name: str) -> str:
 @pytest.mark.skipif(not shutil.which("node"), reason="node fehlt")
 def test_nur_http_und_mailto_gehen_in_den_neuen_tab():
     konst = re.search(r"const _VORSCHAU_NEUER_TAB = [^\n]+\n", SIG_PREVIEW).group(0)
-    faelle = ["https://exogateway.zarenko.net", "HTTP://beispiel.de/x", "  https://mit-leerraum.de",
+    faelle = ["https://produkt.example.com", "HTTP://beispiel.de/x", "  https://mit-leerraum.de",
               "mailto:max@firma.at", "javascript:alert(1)", " javascript:alert(1)", "JaVaScRiPt:x",
               "data:text/html,<b>x</b>", "#anker", "/relativ", "vbscript:x", ""]
     skript = konst + _funktion("vorschauLinksNeuerTab") + """

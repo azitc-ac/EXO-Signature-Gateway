@@ -114,7 +114,7 @@ def pruefe(state: dict, inputs: dict) -> list[dict]:
                 add(WARNUNG, obj,
                     f"FromMemberOf zeigt nicht auf die erwartete DG ({ab['dg_alias']}): "
                     f"{r.get('FromMemberOf')}")
-        # Empfängerbedingung ist verboten (Bifurkation / Karen-Bug).
+        # Empfängerbedingung ist verboten (Bifurkation: Exchange teilt die Mail auf, ein Teil liefe am Gateway vorbei).
         if (r.get("SentToScope") or "").strip():
             add(KRITISCH, obj,
                 f"SentToScope gesetzt ({r.get('SentToScope')}) — empfängerbezogene "

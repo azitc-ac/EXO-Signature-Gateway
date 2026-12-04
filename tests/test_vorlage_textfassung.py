@@ -300,9 +300,9 @@ def test_baukasten_freitext_ueber_denselben_umwandler():
     import template_builder
     meta = {"version": 1, "blocks": [{"type": "freetext", "html":
             "💡 <strong>Schon gewusst?</strong>&nbsp; Tipps &amp; Tools zu Exchange&nbsp;Online —\n"
-            "      <a href=\"https://blog.zarenko.net\">blog.zarenko.net</a>&lt;b&gt;"}]}
+            "      <a href=\"https://blog.example.com\">blog.example.com</a>&lt;b&gt;"}]}
     assert template_builder.render_txt(meta).strip() == (
-        "💡 Schon gewusst? Tipps & Tools zu Exchange Online — blog.zarenko.net<b>")
+        "💡 Schon gewusst? Tipps & Tools zu Exchange Online — blog.example.com<b>")
 
 
 @pytest.mark.parametrize("txt_zeit,eigen", [(1000, False), (5000, True)])

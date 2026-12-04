@@ -1917,8 +1917,8 @@ def _append_html_sig(html: str, sig_html: str, zusatz: bool = False) -> str:
     # Insert before quoted content so signature sits between new text and quote.
     # IMPORTANT: we take the EARLIEST match across ALL patterns, not just the
     # first pattern that happens to match somewhere.  Without this, an inner
-    # forward separator buried deep in a thread (e.g. Markus→KELLY inside an
-    # Outlook-Desktop reply) would be picked over the true outer reply boundary.
+    # forward separator buried deep in a thread (e.g. an older forward quoted inside
+    # an Outlook-Desktop reply) would be picked over the true outer reply boundary.
     # Erkennung: _zitatgrenze() mit _QUOTE_PATTERNS (Modulebene).
     def _mit_markern(trenner: str = "") -> str:
         """Signatur samt Markern — der Trenner steht INNERHALB.

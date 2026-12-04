@@ -93,7 +93,7 @@ def _portal_otp_required() -> bool:
 
 
 def _mask_email(addr: str) -> str:
-    """papazar73@gmail.com → pa*******@gmail.com (Hinweis, wohin der Code geht)."""
+    """max.muster@example.com → ma********@example.com (Hinweis, wohin der Code geht)."""
     local, _, domain = (addr or "").partition("@")
     if len(local) <= 2:
         return f"{local[:1]}*@{domain}"

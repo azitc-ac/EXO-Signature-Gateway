@@ -603,11 +603,10 @@ _GRUSS_WORTE = ("grüße", "gruss", "grüsse", "regards", "greetings", "verbleib
 def _klingt_nach_gruss(txt: str) -> bool:
     """Ist das eine Grussformel — oder bloss die erste Zeile?
 
-    Vorher galt jede erste Textzeile als Grussformel. In einer echten Signatur
-    steht dort aber oft der NAME: Aus „Mats Barnick" wurde eine „Grussformel",
-    was in der Blockliste schlicht falsch dasteht. Auf die Ausgabe wirkt es
-    sich nicht aus (beide geben denselben Text), auf die Verstaendlichkeit
-    des Baukastens sehr wohl.
+    In einer Signatur steht in der ersten Zeile oft der Name, keine
+    Grussformel. Die Einordnung wirkt nicht auf die Ausgabe (beide geben
+    denselben Text), aber auf die Blockliste des Baukastens: Dort soll ein
+    Name nicht als „Grussformel“ erscheinen.
     """
     k = txt.lower()
     return len(k) <= 60 and any(w in k for w in _GRUSS_WORTE)

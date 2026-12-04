@@ -27,15 +27,15 @@ def test_hinweisband_mit_linkem_balken():
         "padding": 6, "padding_x": 14, "radius": 0, "width": 0,
         "children": [{"type": "freetext",
                       "html": '💡 <strong>Schon gewusst?</strong>&nbsp; Tipps '
-                              '&amp; Tools — <a href="https://blog.zarenko.net">'
-                              'blog.zarenko.net</a>'}],
+                              '&amp; Tools — <a href="https://blog.example.com">'
+                              'blog.example.com</a>'}],
     }])
     assert "border-left:3px solid #2563EB" in html, html
     assert "border:3px" not in html, "Rahmen läuft rundum statt nur links"
     assert "border-right" not in html and "border-top" not in html
     assert "padding:6px 14px" in html, "getrennte Innenabstände fehlen"
     assert "background-color:#EFF6FF" in html
-    assert "Schon gewusst?" in html and "blog.zarenko.net" in html
+    assert "Schon gewusst?" in html and "blog.example.com" in html
 
 
 def test_etikett_band():
@@ -43,15 +43,15 @@ def test_etikett_band():
     html = _html([{
         "type": "badge", "label": "RSS", "badge_color": "#F26522",
         "label_color": "#ffffff", "size": "8pt", "radius": 2,
-        "html": 'Regelmäßig neue Beiträge: <a href="https://blog.zarenko.net">'
-                'blog.zarenko.net</a>',
+        "html": 'Regelmäßig neue Beiträge: <a href="https://blog.example.com">'
+                'blog.example.com</a>',
     }])
     assert ">RSS</span>" in html
     assert "background:#F26522" in html
     assert "color:#ffffff" in html
     assert "border-radius:2px" in html
     assert "vertical-align:middle" in html, "Etikett hinge in Outlook unter der Zeile"
-    assert "blog.zarenko.net" in html
+    assert "blog.example.com" in html
 
 
 def test_etikett_im_textteil_erkennbar():
@@ -59,7 +59,7 @@ def test_etikett_im_textteil_erkennbar():
     Satz mitten im Wort."""
     txt = tb.render_txt({"version": 1, "blocks": [{
         "type": "badge", "label": "RSS",
-        "html": 'Neue Beiträge: <a href="https://blog.zarenko.net">blog.zarenko.net</a>',
+        "html": 'Neue Beiträge: <a href="https://blog.example.com">blog.example.com</a>',
     }]})
     assert "[RSS]" in txt, f"Etikett fehlt in der Textfassung:\n{txt}"
     assert "Neue Beiträge" in txt
@@ -160,7 +160,7 @@ def test_entities_werden_im_textteil_aufgeloest():
     txt = tb.render_txt({"version": 1, "blocks": [{
         "type": "freetext",
         "html": '💡 <strong>Schon gewusst?</strong>&nbsp; Tipps &amp; Tools — '
-                '<a href="https://blog.zarenko.net">blog.zarenko.net</a>'}]})
+                '<a href="https://blog.example.com">blog.example.com</a>'}]})
     assert "&amp;" not in txt and "&nbsp;" not in txt, f"rohe Entities:\n{txt}"
     assert "Tipps & Tools" in txt
     assert "Schon gewusst?" in txt

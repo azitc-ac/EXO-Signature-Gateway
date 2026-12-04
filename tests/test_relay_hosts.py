@@ -92,12 +92,12 @@ def test_zaehler_ohne_eintrag_stuerzen_nicht_ab(db):
 
 
 def test_speichern_ueberschreibt_nicht_uebergebene_felder_nicht(db):
-    db.speichern("10.0.0.4", kommentar="Kopierer", ansprechpartner="Herr Ott",
+    db.speichern("10.0.0.4", kommentar="Kopierer", ansprechpartner="Herr Mustermann",
                  extern=True)
     db.speichern("10.0.0.4", kommentar="Kopierer EG")
     e = db.host("10.0.0.4")
     assert e["kommentar"] == "Kopierer EG"
-    assert e["ansprechpartner"] == "Herr Ott", "nicht übergeben = unverändert"
+    assert e["ansprechpartner"] == "Herr Mustermann", "nicht übergeben = unverändert"
     assert e["extern"] == 1
 
 

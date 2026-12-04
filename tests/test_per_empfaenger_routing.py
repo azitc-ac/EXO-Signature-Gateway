@@ -56,8 +56,8 @@ def test_gruppiere_trennt_onprem_und_cloud(monkeypatch):
 _JSON = """[
   {"primary":"Max.Mustermann@firma.example","RecipientTypeDetails":"MailUser",
    "addresses":["SMTP:Max.Mustermann@firma.example","smtp:maxm@firma.example","SIP:max@firma.example"]},
-  {"primary":"justin.braun@regioit.de","RecipientTypeDetails":"GuestMailUser",
-   "addresses":["SMTP:justin.braun@regioit.de"]},
+  {"primary":"gast.extern@partner.example","RecipientTypeDetails":"GuestMailUser",
+   "addresses":["SMTP:gast.extern@partner.example"]},
   {"primary":"b9e4eced.contoso.onmicrosoft.com@emea.teams.ms","RecipientTypeDetails":"MailUser",
    "addresses":["SMTP:b9e4eced.contoso.onmicrosoft.com@emea.teams.ms"]}
 ]"""
@@ -67,7 +67,7 @@ def test_parse_filtert_gaeste_und_teams():
     adr = exo_mailusers._parse(_JSON)
     assert "max.mustermann@firma.example" in adr        # primär, kleingeschrieben
     assert "maxm@firma.example" in adr                  # Proxy-Adresse
-    assert "justin.braun@regioit.de" not in adr       # GuestMailUser raus
+    assert "gast.extern@partner.example" not in adr       # GuestMailUser raus
     assert not any("teams.ms" in a for a in adr)       # Teams raus
     assert not any(a.startswith("sip:") for a in adr)  # nur SMTP
 
