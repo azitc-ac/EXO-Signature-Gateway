@@ -601,6 +601,55 @@
   </div>
 </div>
 
+{# Anlegen und Eintragen der Anmelde-App (Bootstrap-App): bei der Ersteinrichtung
+   UND unter „Erneut anmelden“ — fehlt die Anmelde-App später im Tenant, ist das
+   der einzige Weg zurück. Ein Makro in DIESER Datei, damit die Prüfungen je
+   Vorlage (Feldmeldungen, Speicher-Wache) Feld und Knopf hier finden. #}
+{% macro bootstrap_app_anlegen() %}
+<p class="hint" style="margin-bottom:10px">
+  Für den Setup-Login wird eine eigene App-Registrierung benötigt (Microsoft-
+  Public-Clients erlauben unsere Redirect-URI <code>/auth/callback</code> nicht).
+  Hast du bereits eine, trage nur die Client-ID ein — andernfalls lege sie so an:
+</p>
+<ol style="margin:0 0 12px 16px;line-height:2">
+  <li>Öffne das <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noopener">Entra Admin Center → App-Registrierungen</a></li>
+  <li>Klicke <strong>„Neue Registrierung"</strong></li>
+  <li>Name: z.B. <code>{{ s.GATEWAY_NAME or 'EXO Signature Gateway' }} Login</code><button class="copy-btn" data-copy="{{ s.GATEWAY_NAME or 'EXO Signature Gateway' }} Login" title="Kopieren" type="button"></button></li>
+  <li>Kontotyp: <em>Nur ein Mandant</em> (ältere Ansicht: <em>Nur Konten in diesem Organisationsverzeichnis</em>, englisch <em>Single tenant</em>)</li>
+  <li>Redirect-URI-Typ <strong>„Öffentlicher Client/nativ (mobil und Desktop)"</strong> wählen (englisch „Public client/native (mobile &amp; desktop)“; im Anmelde-Dialog so benannt; unter <em>Authentifizierung</em> heißt dieselbe Plattform „Mobile and desktop applications"). Redirect-URI <strong>exakt</strong>:
+    <br><code style="font-size:12px;background:#f1f5f9;padding:2px 5px;border-radius:4px">{{ e.sso_redirect_uri }}</code><button class="copy-btn" data-copy="{{ e.sso_redirect_uri }}" title="Kopieren" type="button"></button>
+    <br><small style="color:#888">Kein Port, kein Slash am Ende — sonst AADSTS50011. Gleich mit hinzufügen:
+    <code>http://localhost:{{ e.webui_port }}/auth/callback</code><button class="copy-btn" data-copy="http://localhost:{{ e.webui_port }}/auth/callback" title="Kopieren" type="button"></button> (Localhost-Notausgang).</small>
+    <details style="margin-top:4px">
+      <summary style="cursor:pointer;color:#0369a1;font-size:12px">Warum diese Plattform (nicht „Web"/„SPA")?</summary>
+      <small style="color:#b45309;display:block;margin-top:4px">
+        <strong>„Web"</strong> verlangt für den Code-Austausch immer ein Client-Secret
+        (auch mit aktivierten öffentlichen Clientflows) → <code>AADSTS7000218</code>.
+        <strong>„SPA"</strong> verlangt den Token-Austausch per Browser-CORS-Request —
+        unserer läuft serverseitig → <code>AADSTS9002327</code>.
+        „Mobile and desktop applications" erlaubt als einziger Typ PKCE ohne Secret UND
+        serverseitigen Austausch ohne Origin-Zwang.
+      </small>
+    </details></li>
+  <li>Klicke <strong>Registrieren</strong></li>
+  <li>Unter <strong>„Authentifizierung"</strong> (neuere Ansicht: <em>Authentication (Preview)</em> → Registerkarte <em>Einstellungen</em>) <strong>„Öffentliche Clientflows zulassen"</strong> einschalten (<em>Ja</em> bzw. <em>Aktiviert</em>) und speichern.
+    <br><small style="color:#888">Muss explizit an sein — wird beim Anlegen der Plattform nicht zuverlässig automatisch gesetzt.</small></li>
+  <li>Kopiere die <strong>Anwendungs-ID (Client-ID)</strong> und füge sie unten ein</li>
+</ol>
+<div class="settings-row">
+  <label for="bootstrap-client-id">Bootstrap Client-ID</label>
+  <input type="text" id="bootstrap-client-id"
+         value="{{ e.bootstrap_client_id }}"
+         placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+         style="width:320px;font-family:monospace" autocapitalize="off" autocorrect="off" spellcheck="false">
+</div>
+<div id="bootstrap-result" style="margin-top:8px;display:none"></div>
+<div class="actions" style="margin-top:10px">
+  <button data-wache="bootstrap-client-id" data-wache-hinweis="bootstrap-client-id-btn-hinweis" id="bootstrap-client-id-btn" class="btn primary" onclick="saveBootstrapClientId()">Client-ID speichern</button>
+<span id="bootstrap-client-id-btn-hinweis" style="font-size:12px;margin-left:8px"></span>
+</div>
+{% endmacro %}
+
 <!-- ── Step 3: Entra-Login ────────────────────────────────────────────────── -->
 <div class="wizard-step {% if e.azure_app_created %}done{% endif %}" id="step-3">
   <div class="step-header">
@@ -661,6 +710,18 @@
       </div>
     </details>
     {% endif %}
+    <details id="bootstrap-wechsel-details" style="margin-top:12px">
+      <summary style="cursor:pointer;font-size:13px;color:#64748b">Anmelde-App fehlt im Tenant oder soll ersetzt werden</summary>
+      <div style="margin-top:12px;font-size:13px">
+        <p class="hint" style="margin-bottom:10px">
+          Meldet Microsoft beim Anmelden <code>AADSTS700016</code> („Application … was not found in the
+          directory“), gibt es die Anmelde-App im Tenant nicht mehr. Lege eine neue an, trage ihre
+          Client-ID hier ein und melde dich danach erneut an. Fehlt auch die Haupt-App, legt die
+          Anmeldung sie neu an und hinterlegt ein frisches Zertifikat.
+        </p>
+        {{ bootstrap_app_anlegen() }}
+      </div>
+    </details>
     {% else %}
 
     <!-- Teilschritt 1: Bootstrap-App zuerst — der Login setzt sie voraus -->
@@ -669,48 +730,7 @@
         1 · Bootstrap-App (Login-Registrierung){% if e.bootstrap_client_id %} <span style="color:#16a34a">✓ konfiguriert</span>{% endif %}
       </p>
       <div style="font-size:13px">
-        <p class="hint" style="margin-bottom:10px">
-          Für den Setup-Login wird eine eigene App-Registrierung benötigt (Microsoft-
-          Public-Clients erlauben unsere Redirect-URI <code>/auth/callback</code> nicht).
-          Hast du bereits eine, trage nur die Client-ID ein — andernfalls lege sie so an:
-        </p>
-        <ol style="margin:0 0 12px 16px;line-height:2">
-          <li>Öffne das <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noopener">Entra Admin Center → App-Registrierungen</a></li>
-          <li>Klicke <strong>„Neue Registrierung"</strong></li>
-          <li>Name: z.B. <code>{{ s.GATEWAY_NAME or 'EXO Signature Gateway' }} Login</code><button class="copy-btn" data-copy="{{ s.GATEWAY_NAME or 'EXO Signature Gateway' }} Login" title="Kopieren" type="button"></button></li>
-          <li>Kontotyp: <em>Nur ein Mandant</em> (ältere Ansicht: <em>Nur Konten in diesem Organisationsverzeichnis</em>, englisch <em>Single tenant</em>)</li>
-          <li>Redirect-URI-Typ <strong>„Öffentlicher Client/nativ (mobil und Desktop)"</strong> wählen (englisch „Public client/native (mobile &amp; desktop)“; im Anmelde-Dialog so benannt; unter <em>Authentifizierung</em> heißt dieselbe Plattform „Mobile and desktop applications"). Redirect-URI <strong>exakt</strong>:
-            <br><code style="font-size:12px;background:#f1f5f9;padding:2px 5px;border-radius:4px">{{ e.sso_redirect_uri }}</code><button class="copy-btn" data-copy="{{ e.sso_redirect_uri }}" title="Kopieren" type="button"></button>
-            <br><small style="color:#888">Kein Port, kein Slash am Ende — sonst AADSTS50011. Gleich mit hinzufügen:
-            <code>http://localhost:{{ e.webui_port }}/auth/callback</code><button class="copy-btn" data-copy="http://localhost:{{ e.webui_port }}/auth/callback" title="Kopieren" type="button"></button> (Localhost-Notausgang).</small>
-            <details style="margin-top:4px">
-              <summary style="cursor:pointer;color:#0369a1;font-size:12px">Warum diese Plattform (nicht „Web"/„SPA")?</summary>
-              <small style="color:#b45309;display:block;margin-top:4px">
-                <strong>„Web"</strong> verlangt für den Code-Austausch immer ein Client-Secret
-                (auch mit aktivierten öffentlichen Clientflows) → <code>AADSTS7000218</code>.
-                <strong>„SPA"</strong> verlangt den Token-Austausch per Browser-CORS-Request —
-                unserer läuft serverseitig → <code>AADSTS9002327</code>.
-                „Mobile and desktop applications" erlaubt als einziger Typ PKCE ohne Secret UND
-                serverseitigen Austausch ohne Origin-Zwang.
-              </small>
-            </details></li>
-          <li>Klicke <strong>Registrieren</strong></li>
-          <li>Unter <strong>„Authentifizierung"</strong> (neuere Ansicht: <em>Authentication (Preview)</em> → Registerkarte <em>Einstellungen</em>) <strong>„Öffentliche Clientflows zulassen"</strong> einschalten (<em>Ja</em> bzw. <em>Aktiviert</em>) und speichern.
-            <br><small style="color:#888">Muss explizit an sein — wird beim Anlegen der Plattform nicht zuverlässig automatisch gesetzt.</small></li>
-          <li>Kopiere die <strong>Anwendungs-ID (Client-ID)</strong> und füge sie unten ein</li>
-        </ol>
-        <div class="settings-row">
-          <label for="bootstrap-client-id">Bootstrap Client-ID</label>
-          <input type="text" id="bootstrap-client-id"
-                 value="{{ e.bootstrap_client_id }}"
-                 placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                 style="width:320px;font-family:monospace" autocapitalize="off" autocorrect="off" spellcheck="false">
-        </div>
-        <div id="bootstrap-result" style="margin-top:8px;display:none"></div>
-        <div class="actions" style="margin-top:10px">
-          <button data-wache="bootstrap-client-id" data-wache-hinweis="bootstrap-client-id-btn-hinweis" id="bootstrap-client-id-btn" class="btn primary" onclick="saveBootstrapClientId()">Client-ID speichern</button>
-    <span id="bootstrap-client-id-btn-hinweis" style="font-size:12px;margin-left:8px"></span>
-        </div>
+        {{ bootstrap_app_anlegen() }}
       </div>
     </div>
 
