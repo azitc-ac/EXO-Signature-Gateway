@@ -1,8 +1,8 @@
 """Der Gesundheits-Check darf NICHT als Nachrichten-Signatur zählen.
 
-Hintergrund: „Key Vault Signaturen" im Tagesbericht wurde von der halbstündlichen
-Schlüssel-Probe des Health-Checks mit hochgezählt — an mailfreien Tagen standen
-dort ~48 „Signaturen" ohne eine einzige Mail. Dieser Test schlägt fehl, wenn die
+Hintergrund: Zählte die halbstündliche Schlüssel-Probe des Health-Checks bei
+„Key Vault Signaturen" im Tagesbericht mit, stünden an mailfreien Tagen dort
+~48 „Signaturen" ohne eine einzige Mail. Dieser Test schlägt fehl, wenn die
 Probe wieder als echte Signatur (`zaehlen=True`) gezählt würde.
 """
 import asyncio

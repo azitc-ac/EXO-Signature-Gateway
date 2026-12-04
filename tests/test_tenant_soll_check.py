@@ -80,8 +80,9 @@ def test_guter_zustand_ohne_kritisch_oder_warnung():
     assert _schweren(b, tsc.WARNUNG) == []
 
 
-def test_vorfall_regel_aktiv_ohne_gate_ist_kritisch():
-    """DER Vorfall: Route-Regel aktiv, FromMemberOf leer."""
+def test_regel_aktiv_ohne_gate_ist_kritisch():
+    """Kritischster Fall: Route-Regel aktiv, FromMemberOf leer — sie erfasst
+    dann jeden internen Absender."""
     st = gut()
     st["transportregeln"][0]["FromMemberOf"] = [""]   # Gate geleert, State bleibt Enabled
     b = tsc.pruefe(st, INPUTS)

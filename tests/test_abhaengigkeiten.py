@@ -76,8 +76,8 @@ def test_keine_offenen_fassungen():
 def test_lock_ist_deutlich_groesser():
     """Eine Lock-Datei, die nur die direkten Pakete enthält, ist keine.
 
-    Genau das war der Zustand vorher: 11 gepinnte Pakete, während im Container
-    34 lagen. Die 23 dazwischen waren die, die wanderten.
+    Pinnt sie nur die direkten Pakete, wandern die mitgezogenen Abhängigkeiten
+    von Bau zu Bau unbemerkt auf neue Fassungen.
     """
     txt, lock = _pins(TXT), _pins(LOCK)
     assert len(lock) > len(txt), (
@@ -87,7 +87,7 @@ def test_lock_ist_deutlich_groesser():
 
 @pytest.mark.parametrize("paket", ["starlette", "pydantic", "anyio", "h11"])
 def test_die_wanderer_sind_festgeschrieben(paket):
-    """Namentlich die Pakete, die den Vorfall ausgelöst haben.
+    """Namentlich die mitgezogenen Pakete, deren Fassung das Laufverhalten trägt.
 
     Sie stehen in keiner requirements.txt und würde niemand von Hand eintragen —
     genau deshalb hier festgehalten. Fällt einer heraus, ist die Lock-Datei
@@ -124,10 +124,9 @@ def test_basisabbild_haengt_am_digest():
 def _dockerfile_ohne_kommentare() -> str:
     """Nur die wirksamen Zeilen.
 
-    Beim ersten Anlauf suchte die Prüfung im Gesamttext und fand
-    `Install-Module` in der ERKLÄRUNG darüber statt im Befehl — eine Prüfung,
-    die auf einen Kommentar anspricht, ist wertlos. Denselben Fehler hatte
-    `test_stilregeln.py` schon einmal (dort mit `max-height` im CSS-Kommentar).
+    Eine Suche im Gesamttext fände `Install-Module` auch in einer Erklärung
+    statt im Befehl — eine Prüfung, die auf einen Kommentar anspricht, sichert
+    nichts.
     """
     return "\n".join(z for z in DOCKERFILE.read_text(encoding="utf-8").splitlines()
                      if not z.strip().startswith("#"))

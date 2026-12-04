@@ -47,11 +47,11 @@ KENNWORT_MUSTER = r"^[A-Za-z0-9!%&()*+,\-./:;<=>?@\[\]^_{|}~]{12,128}$"
 KENNWORT_WARTEN = 1800   # Sekunden, die cloud-init höchstens auf das Kennwort wartet
 
 # KANDIDATEN, keine Verfügbarkeitsliste. Welche Größe ein Kunde wirklich
-# bekommt, entscheidet Azure je Abo, Region und Zone — unser eigenes Abo sagt
-# darüber nichts. Der Assistent (createUiDefinition, Microsoft.Compute.SizeSelector)
+# bekommt, entscheidet Azure je Abo, Region und Zone — das Abo, in dem die
+# Vorlage entsteht, sagt darüber nichts. Der Assistent (createUiDefinition, Microsoft.Compute.SizeSelector)
 # zeigt diese Liste im Abo des Kunden an und KENNZEICHNET, was dort nicht
 # verfügbar ist („Größe nicht verfügbar … NotAvailableForSubscription“) — er
-# blendet es NICHT aus (Portal-Test 31.10.2026, devProgram-Abo, East US: 6 von 6
+# blendet es NICHT aus (Azure-Portal geprüft am 31.10.2026, East US: 6 von 6
 # gelistet, B2s/B2ms markiert, deckungsgleich mit `az vm list-skus --all`).
 # Wählt jemand trotzdem eine gesperrte Größe, verwirft Azure sie bei der
 # Validierung, bevor etwas angelegt wird.
@@ -255,7 +255,7 @@ def assistent() -> dict:
     den privaten Teil beim Erstellen herunter. In dem Fall ist sshPublicKey LEER
     und nur sshKeyName gesetzt (learn.microsoft.com, CredentialsCombo, „Sample
     output“); die Vorlage liest den Schlüssel dann aus dem Azure-Objekt dieses
-    Namens. Bis 1.10.74 ein Textfeld — wer keinen Schlüssel kannte, blieb hängen.
+    Namens. Ein reines Textfeld liesse hängen, wer noch keinen Schlüssel hat.
     """
     return {
         "$schema": "https://schema.management.azure.com/schemas/0.1.2-preview/CreateUIDefinition.MultiVm.json#",

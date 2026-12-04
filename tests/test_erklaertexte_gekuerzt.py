@@ -32,7 +32,7 @@ def _koerper(js: str, name: str) -> str:
 
     Nicht das erste querySelectorAll nach dem Funktionsnamen nehmen: Der
     Selektor ist über mehrere Zeilen zusammengesetzt, ein zeilenweiser Regex
-    lief deshalb weiter und erwischte den des resize-Handlers.
+    liefe deshalb weiter und träfe den des resize-Handlers.
     """
     ab = js.index("function " + name)
     ende = js.index("\n}", ab)

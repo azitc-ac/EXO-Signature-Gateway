@@ -31,8 +31,6 @@ def css() -> str:
     Eine Suche im Rohtext nach `max-height` bliebe grün, wenn die Eigenschaft
     aus der Regel verschwindet und nur noch im erklärenden Kommentar steht —
     sie spräche auf den Kommentar an.
-    Ein Test, der die Beschreibung einer Sache für die Sache selbst hält, ist
-    schlimmer als keiner: Er meldet Sicherheit, wo keine ist.
     """
     return re.sub(r"/\*.*?\*/", "", STIL.read_text(encoding="utf-8"), flags=re.S)
 

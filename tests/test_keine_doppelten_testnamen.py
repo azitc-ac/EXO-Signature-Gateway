@@ -1,8 +1,8 @@
 """Zwei gleichnamige Tests in einer Datei: der erste läuft nie.
 
 Python überschreibt die frühere Funktion still mit der späteren; pytest sieht
-nur eine, und der Lauf bleibt grün. Beim Zusammenführen zweier Zweige wäre das
-fast passiert. Die CI fing es nicht: ruff läuft nur über app/ und ohne F811.
+nur eine, und der Lauf bleibt grün. Das passiert leicht beim Zusammenführen
+zweier Zweige; ruff läuft nur über app/ und ohne F811.
 
 Bewusst per AST statt ruff F811 auf tests/: F811 meldet auch die gewollten
 Fixture-Importe (`from test_x import fixture  # noqa: F811`), und es braucht ein

@@ -27,8 +27,8 @@ def _vorlagen():
 
 
 def test_savepartial_gibt_es_nur_einmal():
-    """⚠️ Vier Kopien liefen auseinander: drei lieferten keinen Erfolgswert,
-    weshalb „gespeichert" auch nach einer Ablehnung erschien."""
+    """⚠️ Mehrere Kopien laufen auseinander — eine ohne Erfolgswert meldet
+    „gespeichert" auch nach einer Ablehnung."""
     kopien = [p.name for p in _vorlagen() if re.search(r"function\s+savePartial\s*\(", p.read_text("utf-8"))]
     assert not kopien, (
         "savePartial() steht in common.js. Eigene Fassungen in: " + ", ".join(kopien))
@@ -132,9 +132,8 @@ def test_der_schreibweg_filtert():
     assert '@router.post("/api/settings/partial")' not in quelle
 
 
-# Farben aus JavaScript prüft seit 2026-10-21 test_meldungen_einheitlich::
-# test_keine_farben_aus_javascript für ALLE Vorlagen mit null — die Stand-Liste
-# je Einstellungsseite, die hier stand (bis zu 14 je Seite), ist damit überholt.
+# Farben aus JavaScript prüft test_meldungen_einheitlich::
+# test_keine_farben_aus_javascript für ALLE Vorlagen (erlaubt: null).
 
 
 # ── Mitlaufende Leiste und Kürzung langer Erklärtexte ────────────────────────
@@ -159,13 +158,12 @@ def test_die_leiste_holt_den_knopf_zum_benutzer():
         assert ".speicher-leiste" in css, f"{datei}: Leiste ohne Gestaltung"
 
 
-# Die Kürzung langer Erklärtexte prüft `test_erklaertexte_gekuerzt.py` —
-# dort steht sie seit 2026-08-06. Nicht danebenbauen.
+# Die Kürzung langer Erklärtexte prüft `test_erklaertexte_gekuerzt.py`.
 
 
 def test_kein_steuerzeichen_im_gemeinsamen_javascript():
-    """⚠️ Beim Schreiben von `join('')` war ein \\x01 in die Datei geraten. Es
-    funktionierte zufällig (als Trennzeichen), stand aber nirgends geschrieben.
+    """⚠️ Ein Steuerzeichen wie \\x01 kann als Trennzeichen zufällig
+    funktionieren, steht aber nirgends geschrieben.
     Solche Zeichen sind im Editor unsichtbar und überleben Kopiervorgänge."""
     import re as _re
     for datei in ("common.js", "style.css", "dark-mode.css", "sig_preview.js"):
@@ -264,11 +262,10 @@ def test_keine_meldung_springt_an_den_seitenanfang():
 def test_wache_misst_bereich_UND_einzelfelder():
     """⚠️ Ein `data-wache` neben `data-wache-container` darf nicht verpuffen.
 
-    Bis 2026-08-25 verdrängte ein gesetzter Bereich die Feldliste
-    (`behaelter ? [] : felder`). Ein Knopf mit beiden Attributen sah dann
-    vollständig überwacht aus und übersah jede Änderung am Einzelfeld — beim
-    Signatur-Baukasten wäre das der Betreff einer Nachricht an Postfachinhaber
-    gewesen: Wer nur ihn ändert, bekäme einen gesperrten Speichern-Knopf und
+    Verdrängt ein gesetzter Bereich die Feldliste
+    (`behaelter ? [] : felder`), sieht ein Knopf mit beiden Attributen
+    vollständig überwacht aus und übersieht jede Änderung am Einzelfeld — beim
+    Signatur-Baukasten etwa den Betreff einer Nachricht an Postfachinhaber: Wer nur ihn ändert, bekäme einen gesperrten Speichern-Knopf und
     damit die Aussage „es gibt nichts zu sichern".
 
     Geprüft wird die WIRKUNG (kein Kurzschluss auf einen leeren Feldsatz),
@@ -288,7 +285,7 @@ def test_wache_misst_bereich_UND_einzelfelder():
 
 
 def test_baukasten_ueberwacht_bausteine_und_betreff():
-    """Der Fall, für den die Erweiterung gebaut wurde — Stellvertreter für die
+    """Der Signatur-Baukasten überwacht Bereich UND Betreff — Stellvertreter für die
     Verdrahtung, nicht für die Mechanik."""
     q = (WURZEL / "app" / "webui" / "templates" / "template_editor.html").read_text("utf-8")
     knopf = re.search(r'<button[^>]*id="save-builder-btn"[^>]*>', q, re.S)
@@ -324,7 +321,7 @@ def test_submit_wache_steht_wirklich_in_einem_formular():
 
 
 def test_beobachter_loest_sich_nicht_selbst_aus():
-    """⚠️ Der Fehler, der eine ganze Seite unbedienbar machte.
+    """⚠️ Eine Rückkopplung hier macht die ganze Seite unbedienbar.
 
     `zeichnen()` ändert selbst das DOM — `btn.disabled` und den Hinweistext.
     Ohne Abklemmen meldet der MutationObserver der Container-Wache genau diese

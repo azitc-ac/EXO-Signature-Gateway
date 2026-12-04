@@ -56,7 +56,7 @@ def test_der_schalter_steht_ueber_der_karte_die_er_steuert():
     # ⚠️ Der Anker ist das VOLLSTAENDIGE Karten-Tag, nicht nur die id.
     # Ein Anker auf `id="benachrichtigungen"` liegt INNERHALB des Tags, also
     # stuende `<div class="settings-card"` zwangslaeufig davor und die
-    # Pruefung meldete einen Fehler, den es nicht gibt.
+    # Pruefung wuerde einen Fehler melden, den es nicht gibt.
     FAELLE = [
         ("settings.html", "benachrichtigungen",
          '<div class="settings-card" id="benachrichtigungen">'),

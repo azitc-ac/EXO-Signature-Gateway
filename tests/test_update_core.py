@@ -35,8 +35,9 @@ def stub(upd, antwort=None, fehler=None):
 #   True  → Update anbieten
 #   None  → nicht ermittelbar: Hinweis zeigen, Schaltfläche SICHTBAR lassen
 #   False → aktuell / nichts zu installieren: Schaltfläche VERBERGEN
-# None auf False zu vereinheitlichen sah beim Zusammenlegen wie eine Aufräumung
-# aus und hätte auf privaten Repos das Update-Starten unmöglich gemacht.
+# None und False sind nicht austauschbar: Wird None zu False, ist das Update-
+# Starten unmöglich, sobald der Stand nicht ermittelbar ist (z. B. privates
+# Repository).
 
 def test_available_true_wenn_neuere_version(upd):
     stub(upd, "2.0.0")

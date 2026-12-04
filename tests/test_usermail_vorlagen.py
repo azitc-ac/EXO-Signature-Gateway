@@ -203,8 +203,7 @@ def test_bausteine_sind_freitext_nicht_html():
     den Text anpassen will, müsste dort `<strong>` tippen. Der Baustein `text`
     heisst „Freitext" und kennt `**fett**`.
 
-    Die erste Fassung nahm `freetext`, weil der Parser diesen Typ für rohe
-    Absätze benutzt. Für eine Nachricht, die jemand umformulieren soll, ist das
+    Der Parser benutzt `freetext` für rohe Absätze — für eine Nachricht, die jemand umformulieren soll, ist das
     das falsche Werkzeug.
     """
     import re

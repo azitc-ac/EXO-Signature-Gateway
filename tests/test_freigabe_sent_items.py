@@ -24,9 +24,8 @@ def _mail(mid: str = "<abc@example.org>", verschluesselt: bool = False) -> bytes
         # Die reine `application/pkcs7-mime`-Form taugt als Prüfung NICHT: Dort
         # findet `extract_html()` ohnehin nichts, die Aufräumung unterbliebe
         # also auch ohne den Schutz — der Test wäre aus dem falschen Grund
-        # grün. Genau so ist es beim ersten Anlauf passiert: Der Gegencheck mit
-        # entferntem Schutz blieb grün. Diese Form ist der Fall, den nur der
-        # Schutz abfängt.
+        # grün; ein Gegentest mit entferntem Schutz bliebe grün. Diese Form ist
+        # der Fall, den nur der Schutz abfängt.
         return (
             f"From: erika@example.org\r\nTo: extern@example.com\r\n"
             f"Subject: Geheim\r\nMessage-ID: {mid}\r\n"

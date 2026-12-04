@@ -40,8 +40,8 @@ ACCEPTED: dict[str, str] = {
 }
 
 # Dateinamen, die ein Geheimnis enthalten. Wer eine davon schreibt, muss
-# secure_io benutzen — sonst entstehen sie mit umask-Rechten (meist 644).
-# Grundlage: Audit 2026-07-26, das S/MIME-Privatschluessel mit 644 fand.
+# secure_io benutzen — sonst entstehen sie mit umask-Rechten (meist 644),
+# und ein Privatschlüssel wäre für jeden lesbar.
 SECRET_FILE_HINTS = ("key.pem", "auth.pfx", ".p12", ".pfx",
                      "account_key", "private_key",
                      "settings.json")
@@ -60,13 +60,13 @@ class Report:
 
 
 # ── 1. Handgeschriebene HTML-Escaper ─────────────────────────────────────────
-# Jeder davon ist eine Gelegenheit, den Namen falsch zu schreiben (escC war in
-# einer Session ein ReferenceError, esc() in derselben Session der nächste).
+# Jeder davon ist eine Gelegenheit, den Namen falsch zu schreiben (ein
+# Tippfehler im Namen wird zur Laufzeit ein ReferenceError).
 #
-# ⚠️ Erkennung am RUMPF, nicht am Namen. Bis 2026-07-29 verlangte der Ausdruck
-# einen Namen, der mit „esc" BEGINNT — `_licEsc` in settings.html trug es in
-# der Mitte und blieb jahrelang unentdeckt. Ausgerechnet dieser maskierte keine
-# einfachen Anführungszeichen und stand in einem Inline-Handler.
+# ⚠️ Erkennung am RUMPF, nicht am Namen. Ein Ausdruck, der einen Namen verlangt,
+# der mit „esc" BEGINNT, übersieht etwa `_licEsc` — und gerade ein solcher
+# Nachbau maskiert womöglich keine einfachen Anführungszeichen und steht in
+# einem Inline-Handler.
 #
 # Was `&` durch `&amp;` und `<` durch `&lt;` ersetzt, ist ein HTML-Escaper —
 # gleich, ob er escC, _licEsc, htmlSafe oder clean heisst. Der Name lässt sich
@@ -92,7 +92,7 @@ def check_escapers(rep: Report, roots: list[tuple[str, Path]]) -> None:
                 name = m.group(1) or m.group(2)
                 # Fenster ZUSÄTZLICH am nächsten Funktionskopf abschneiden.
                 # Ohne das greift es in die folgende Funktion hinein: `_catMsg`
-                # wurde gemeldet, weil kurz darauf `_catEsc` steht — ein
+                # würde gemeldet, wenn kurz darauf `_catEsc` steht — ein
                 # Fehlalarm, und Fehlalarme sind der sichere Weg, ein Prüfskript
                 # abzuschalten.
                 grenze = m.end() + RUMPF_FENSTER
@@ -118,7 +118,7 @@ def check_escapers(rep: Report, roots: list[tuple[str, Path]]) -> None:
 # ── 2. Atomares Schreiben ohne Rechte auf der Temp-Datei ─────────────────────
 # rename() übernimmt die Rechte der QUELLdatei; die entsteht mit umask-Default
 # (meist 644). Ein chmod auf dem Ziel wird beim nächsten Speichern still
-# zurückgesetzt. Dieser Fehler trat zweimal unabhängig auf.
+# zurückgesetzt.
 def check_atomic_writes(rep: Report, roots: list[tuple[str, Path]]) -> None:
     hits = 0
     for app, root in roots:
@@ -230,12 +230,11 @@ def webui_quellen() -> list[Path]:
     ⚠️ JEDE textbasierte Prüfung der Oberfläche muss hierüber laufen, niemals
     über einen fest verdrahteten Pfad auf `app/webui/app.py`.
 
-    Grund: `app.py` wird seit dem 09.08.2026 in Routenmodule aufgeteilt
-    (5.655 → 3.843 Zeilen, sechs von acht Gruppen ausgelagert). Jede Gruppe,
-    die herauswandert, entzieht sich einer Prüfung, die nur die eine Datei
-    ansieht — und zwar lautlos: Die Prüfung bleibt grün, sie sieht nur nichts
-    mehr. Genau so verlor die Geheimnis-Prüfung unten ihre Wirkung, als die
-    Einstellungen nach `routen/settings.py` zogen.
+    Grund: Die Routen sind auf `app.py` und Routenmodule verteilt. Jede
+    Gruppe, die herauswandert, entzieht sich einer Prüfung, die nur die eine
+    Datei ansieht — und zwar lautlos: Die Prüfung bleibt grün, sie sieht nur
+    nichts mehr. Die Geheimnis-Prüfung unten etwa muss `routen/settings.py`
+    mit erfassen.
 
     Tests haben dieses Problem nicht, solange sie `webui.app` IMPORTIEREN — die
     App-Instanz kennt die eingebundenen Router. Es trifft nur die Prüfungen,
@@ -276,12 +275,10 @@ def check_gateway_template_secrets(rep: Report) -> None:
                 leaks += 1
     # Zusatzprüfung: reichen die Vorlagen-Kontexte den Klartext durch?
     #
-    # ⚠️ ÜBER ALLE Oberflächen-Quellen, nicht nur app.py. Diese Prüfung sah
-    # früher ausschliesslich `app/webui/app.py` an. Mit dem Herauslösen der
-    # Routenmodule wanderten die Vorlagen-Kontexte nach `webui/routen/*.py` —
-    # und die Prüfung wurde still blind: Am 11.08.2026 liess sich in
-    # `routen/settings.py` `public_view()` durch `get_all()` ersetzen, ohne
-    # dass driftcheck ODER einer der 546 Tests etwas meldete.
+    # ⚠️ ÜBER ALLE Oberflächen-Quellen, nicht nur app.py. Die Vorlagen-Kontexte
+    # liegen auch in `webui/routen/*.py`. Sähe die Prüfung nur `app.py` an,
+    # liesse sich in `routen/settings.py` `public_view()` durch `get_all()`
+    # ersetzen, ohne dass sie etwas meldet.
     #
     # Deshalb ein Glob statt eines festen Pfads: Jede künftige Gruppe, die aus
     # app.py herauswandert, ist damit automatisch erfasst.
@@ -299,8 +296,8 @@ def check_gateway_template_secrets(rep: Report) -> None:
 
 # ── 7. Abhängigkeiten müssen exakt gepinnt sein ──────────────────────────────
 # Offene Angaben (>=, ~=, ohne Fassung) machen Builds unreproduzierbar: was ein
-# Kunde bekommt, hängt vom Tag des Builds ab. Der Abstand war real — gefordert
-# `fastapi>=0.104.0`, installiert lief `0.139.0`.
+# Kunde bekommt, hängt vom Tag des Builds ab. Aus `fastapi>=0.104.0` kann so
+# beim Build eine weit neuere Fassung werden.
 REQUIREMENTS = [("Gateway", "app/requirements.txt")]
 
 

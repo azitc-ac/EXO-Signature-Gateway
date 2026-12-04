@@ -1,10 +1,9 @@
 """Handänderungen am Quelltext müssen in den Baukasten zurückfinden.
 
-DAS WAR DER ZWECK DER RÜCKÜBERSETZUNG
-Sie wurde gebaut, damit bestehendes HTML in Bausteine übergeht. Angeboten
-wurde sie aber nur bei Vorlagen OHNE Bausteine. Wer eine Baukasten-Vorlage von
-Hand nachbesserte — etwa Symbole statt Textbeschriftungen einsetzte —, sah beim
-nächsten Öffnen die alten Bausteine und verlor seine Arbeit beim Speichern.
+Die Rückübersetzung bringt bestehendes HTML in Bausteine — auch bei Vorlagen,
+die schon Bausteine haben. Sonst sähe, wer eine Baukasten-Vorlage von Hand
+nachbessert — etwa Symbole statt Textbeschriftungen einsetzt —, beim nächsten
+Öffnen die alten Bausteine und verlöre seine Arbeit beim Speichern.
 
 Maßgeblich ist der Zeitstempel: Ist die HTML-Datei neuer als die Bausteindatei,
 liegt die Wahrheit im Quelltext.

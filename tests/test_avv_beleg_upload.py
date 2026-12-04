@@ -1,8 +1,8 @@
 """AVV-Beleg geht mit jedem Diagnosepaket an den Hub (v1.11.53).
 
-Bis dahin verlangte das Gateway die Zustimmung zur AVV, übermittelte den Beleg
-aber nie — der Hub konnte nicht nachweisen, dass vor der Übermittlung ein
-Vertrag nach Art. 28 DSGVO bestand.
+Ohne den Beleg könnte der Hub nicht nachweisen, dass vor der Übermittlung
+ein Vertrag nach Art. 28 DSGVO bestand — die Zustimmung allein genügt dafür
+nicht.
 """
 import asyncio
 import json

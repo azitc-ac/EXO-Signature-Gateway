@@ -448,7 +448,7 @@ from test_seiten import client  # noqa: E402,F401  (TestClient mit umgangener An
 
 
 def test_karte_zeigt_zaehlung_mit_bezugsgroesse(client):
-    """Regel 8: Die Zählung des letzten Laufs steht immer da, auch mit Nullen —
+    """Die Zählung des letzten Laufs steht immer da, auch mit Nullen —
     samt der Zahl der Hybrid-Nutzer. Ohne Schalter erscheint sie nicht."""
     import html as _html
     settings_store.force_update({"OWA_SIGNATUR_LOKAL": True, "_OWA_SIGNATUR_LAST": {

@@ -185,7 +185,7 @@ def test_domaenenroute_vor_externroute(werte):
 
 
 def test_tenant_route_auf_ausgeschaltetes_direkt_weist_ab(werte):
-    t = "ca5a81bc-ba86-4b1f-986a-ccb3a5c6b8ea"
+    t = "22222222-2222-2222-2222-222222222222"
     werte.update(TENANT_ROUTES={t: "direkt"})
     assert domain_routing.route_fuer_tenant(t) == ""
     werte["DIREKT_ENABLED"] = True

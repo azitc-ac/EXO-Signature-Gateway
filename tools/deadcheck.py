@@ -36,8 +36,8 @@ auch dann nicht mehr, wenn es recht hat.
 WAS NICHT GEMELDET WIRD
 -----------------------
 Eine Funktion, die zu selten gerufen wird — etwa nur auf einer von siebzehn
-Seiten, obwohl die Regel überall gelten soll. Dieser Fall (initHintClamps,
-v1.7.96 bis v1.7.152) ist hiermit NICHT zu finden: Ein Aufruf ist ein Aufruf.
+Seiten, obwohl die Regel überall gelten soll. Dieser Fall ist hiermit NICHT
+zu finden: Ein Aufruf ist ein Aufruf.
 Wo eine Sollmenge gilt, muss ein Test sie festhalten — siehe
 `tests/test_erklaertexte_gekuerzt.py`.
 """
@@ -52,7 +52,7 @@ from pathlib import Path
 #
 # Erwarteter Fall: eine gespiegelte Funktion, die AUSSCHLIESSLICH der Hub
 # benutzt. Der Gateway-Lauf in der CI hat das Hub-Repository nicht vor sich
-# (privat, nicht ausgecheckt) und meldet sie deshalb — zu Recht aus seiner
+# (nicht ausgecheckt) und meldet sie deshalb — zu Recht aus seiner
 # Sicht, zu Unrecht in der Sache. Solche Namen gehören hierher, mit Verweis auf
 # die Verwendungsstelle im Hub. Der lokale Lauf über beide Bäume erkennt sie
 # von selbst und braucht den Eintrag nicht.
@@ -60,12 +60,11 @@ ACCEPTED: dict[str, str] = {}
 
 DEF = re.compile(r"^\s*(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(", re.M)
 
-# ── Vorlagen (seit 2026-10-21) ────────────────────────────────────────────────
-# Bis dahin prüfte das Werkzeug nur static/*.js. Funktionen in den Vorlagen sah es
-# nicht — und so blieben 140 Zeilen Diagnose-Funktionen in setup.html liegen, als
-# die Diagnose nach debug.html umzog (Kopie, nichts rief sie auf). Eine reine
-# Textsuche über ALLE Dateien hätte sie ebenfalls nicht gefunden: dieselben Namen
-# lebten in debug.html. Maßgeblich ist deshalb, welche Dateien zusammen EINE Seite
+# ── Vorlagen ──────────────────────────────────────────────────────────────────
+# Neben static/*.js auch Funktionen in den Vorlagen. Zieht etwa eine Funktion von
+# einer Seite auf eine andere um und bleibt als Kopie auf der alten liegen, ruft
+# sie dort niemand mehr auf. Eine reine Textsuche über ALLE Dateien fände sie
+# nicht: derselbe Name lebt auf der neuen Seite. Maßgeblich ist deshalb, welche Dateien zusammen EINE Seite
 # bilden: die Vorlage, ihre extends-Kette und alles per include/import Eingebundene.
 _BEZUG = re.compile(r"""\{%-?\s*(?:extends|include|import|from)\s+["']([^"']+)["']""")
 _SKRIPT = re.compile(r"<script(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)</script>")

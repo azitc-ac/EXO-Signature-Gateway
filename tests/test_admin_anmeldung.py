@@ -146,8 +146,8 @@ def test_anonymer_aufruf_zeigt_keine_gespeicherte_email():
 
 
 # ── 5. Kein Benutzername ───────────────────────────────────────────────────────
-# Seit v1.10.77: Das Benutzerfeld verleitete dazu, den SSH-Benutzer der VM
-# einzutragen. Es gibt genau ein örtliches Konto.
+# Es gibt genau ein örtliches Konto und deshalb kein Benutzerfeld — ein solches
+# Feld verleitet dazu, den Benutzer des Betriebssystems einzutragen.
 
 def test_drossel_bremst_auch_ueber_viele_adressen(umgebung):
     for i in range(login_drossel._FREI + 1):

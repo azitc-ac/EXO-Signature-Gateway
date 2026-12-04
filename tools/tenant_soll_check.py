@@ -12,8 +12,8 @@ Drei Tiers je Feld:
   FREI — freie Eingabe: nur Existenz/Form.
 
 Die Vergleichslogik `pruefe()` ist REIN und ohne Tenant testbar — genau darum
-läuft der Regressionstest (tests/test_tenant_soll_check.py) in der CI und würde
-den Vorfall vom 04.09. (Regel aktiv, Gate leer) fangen.
+läuft der Regressionstest (tests/test_tenant_soll_check.py) in der CI und fängt
+den gefährlichsten Fall (Regel aktiv, Gate leer).
 
 Aufruf:
   python3 tools/tenant_soll_check.py --state abzug.json      # offline
@@ -103,7 +103,7 @@ def pruefe(state: dict, inputs: dict) -> list[dict]:
     else:
         obj = ab["regel_name"]
         gate_leer = _gate_leer(r.get("FromMemberOf"))
-        # DER Vorfall: aktiv ohne Gate → matcht jeden internen Absender.
+        # Der gefährlichste Fall: aktiv ohne Gate → matcht jeden internen Absender.
         if r.get("State") == "Enabled" and gate_leer:
             add(KRITISCH, obj,
                 "Regel AKTIV, aber FromMemberOf leer — leitet JEDEN internen Absender "

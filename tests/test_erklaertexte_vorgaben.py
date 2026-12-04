@@ -84,7 +84,7 @@ ZUSAGEN = [
 # (Datei, Einstellung, Textstelle, erwartete Vorgabe) — wie oben, nur für
 # Markdown-Dateien im Wurzelverzeichnis.
 DOKU_ZUSAGEN = [
-    # README ist nur noch deutsch (die englische Fassung wurde entfernt).
+    # Die Betreiberdoku ist deutsch.
     ("docs/betrieb.md", "REINJECT_MODE",
      "`REINJECT_MODE` ist ab Werk `smtp`", "smtp"),
 ]

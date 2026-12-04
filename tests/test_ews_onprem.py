@@ -2,8 +2,8 @@
 
 Was hier gesichert wird:
 
-* XML wird mit xml.etree gebaut und gelesen. Ein Probelauf, der Antworttexte
-  per Regex aus dem XML schnitt und wieder einsetzte, schrieb wörtlich
+* XML wird mit xml.etree gebaut und gelesen. Wer Antworttexte per Regex
+  aus dem XML schneidet und wieder einsetzt, schreibt leicht wörtlich
   „<Message/>“ in die Abwesenheitsnotiz. Deshalb: Sonderzeichen, HTML, leere
   Nachricht und der Rundlauf lesen → setzen → lesen.
 * Fehlercodes (Impersonation verweigert, 401, kaputte Antwort) werden

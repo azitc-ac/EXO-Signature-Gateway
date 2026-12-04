@@ -175,8 +175,8 @@ def test_tab_navigiert_nie_zur_anmeldeseite():
 def test_aufgabenbereich_navigiert_nie_zur_anmeldeseite():
     """Im Rahmen (Lese-Knopf des Add-ins) endet /auth/login an X-Frame-Options:
     DENY. anmelden() muss vor der Weiterleitung abbiegen, und der Start im
-    Rahmen darf keinen Zeitgeber vor Office.onReady haben (der war die Ursache:
-    imOffice() noch falsch beim ersten 401). Im Browser prüft das
+    Rahmen darf keinen Zeitgeber vor Office.onReady haben (sonst ist
+    imOffice() beim ersten 401 noch falsch). Im Browser prüft das
     test_ui_browser.py ausführlich; dies ist die Fassung für die CI."""
     t = (VORLAGEN / "self.html").read_text("utf-8")
     anm = t[t.index("function anmelden()"):]
@@ -213,7 +213,7 @@ def test_fremde_adresse_zaehlt_die_paketversion_nicht_hoch(monkeypatch):
 
 
 def test_tab_zeichnet_vor_den_fremdskripten(client):
-    """Im Tab blieb die Seite in Outlook leer: Skripte im <head> halten das
+    """Sonst bleibt die Seite im Tab in Outlook leer: Skripte im <head> halten das
     Zeichnen an, solange ihr CDN nicht antwortet. Im Tab daher kein office.js
     (dort gibt es keinen Office-Host) und TeamsJS erst hinter dem Inhalt."""
     mit = client.get("/self?host=teams").text

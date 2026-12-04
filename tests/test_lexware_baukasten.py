@@ -1,6 +1,6 @@
 """Neue Lexware-Vorlage (E-Mail-Baukasten): „Box weg, wie früher“.
 
-Zielbild (26.11.2026): Grauer Rahmen, Hintergrund und Zentrierung der neuen
+Soll: Grauer Rahmen, Hintergrund und Zentrierung der neuen
 Vorlage entfernen; linksbündig als Geschäftsbrief, Schrift wie die übrigen
 Lexware-Korrekturen (Calibri 11pt); die Signatur sitzt nach dem letzten Text.
 Nur für als Lexware ERKANNTE Belege (X-Mailer lxo) — die Klasse es-wrapper

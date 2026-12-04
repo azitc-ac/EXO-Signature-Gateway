@@ -55,7 +55,7 @@ def test_alle_registrierten_dokumente_existieren():
     """Jeder Pfad in CURRENT_DOCUMENTS muss auf eine vorhandene Datei zeigen.
 
     Bricht, sobald ein Dokument umbenannt und die Registry nicht nachgezogen
-    wird — der Fehlerfall, der beim Sprung auf v2.0 drohte.
+    wird, etwa bei einer neuen Hauptfassung.
     """
     fehlend = []
     for doc_id, doc in legal_consent.CURRENT_DOCUMENTS.items():
@@ -68,8 +68,8 @@ def test_alle_registrierten_dokumente_existieren():
 
 def test_document_title_ist_die_dokument_h1(monkeypatch):
     """Der angezeigte Titel MUSS die erste Überschrift (# …) des Dokuments sein.
-    Sonst driftet die Liste/Viewer-Überschrift vom Dokument ab — genau der
-    verwirrende Fall, in dem das Modal etwas anderes sagte als das Dokument."""
+    Sonst driftet die Liste/Viewer-Überschrift vom Dokument ab, und das Modal
+    sagt etwas anderes als das Dokument."""
     monkeypatch.setattr(legal_consent, "_LEGAL_DIR", REPO / "legal")
     abweichend = []
     for doc_id in legal_consent.CURRENT_DOCUMENTS:
@@ -160,9 +160,8 @@ def test_textaenderung_macht_zustimmung_ungueltig(lc):
 
 
 def test_schon_ein_geaendertes_zeichen_reicht(lc):
-    """Auch eine redaktionelle Korrektur zieht die Zustimmung. Die README
-    behauptete früher das Gegenteil (Minor-Bump ohne erneute Zustimmung);
-    diesen Pfad gibt es nicht."""
+    """Auch eine redaktionelle Korrektur zieht die Zustimmung; einen Weg
+    ohne erneute Zustimmung (etwa bei kleinen Fassungssprüngen) gibt es nicht."""
     _zustimmen()
     lc.write_text("Fassung eins!\n", encoding="utf-8")
     assert not legal_consent.has_valid_consent("muster")
@@ -257,7 +256,7 @@ def test_aufgabe_meldet_lesefehler_nicht_als_zugestimmt(lc, monkeypatch):
 
 
 def test_kein_eigenes_band_mehr():
-    """Ein zweiter Hinweisweg neben dem Sammelpunkt — genau das wurde abgelöst."""
+    """Kein zweiter Hinweisweg neben dem Sammelpunkt: kein eigenes Band."""
     base = (REPO / "app/webui/templates/base.html").read_text("utf-8")
     assert "reconsent-bar" not in base
     assert "getJSON('/api/legal/pending')" in base.split("async function _rcOpen")[1][:400], \
@@ -358,11 +357,11 @@ def test_abschalten_der_automatik_ist_frei():
         "auto_disable muss bewusst ohne Kontext bleiben")
 
 
-# ── Schema nur einmal (seit 2026-11) ─────────────────────────────────────────
+# ── Schema nur einmal ───────────────────────────────────────────────────────
 
 def test_schema_nur_beim_ersten_oeffnen(lc, monkeypatch):
-    """Geöffnet wird bei jedem Seitenaufbau. Bis 2026-11 liefen dabei jedes
-    Mal CREATE TABLE und PRAGMA table_info."""
+    """Geöffnet wird bei jedem Seitenaufbau. CREATE TABLE und PRAGMA
+    table_info dürfen dabei nur beim ersten Öffnen laufen."""
     import sqlite3
     befehle: list[str] = []
     echt = sqlite3.connect

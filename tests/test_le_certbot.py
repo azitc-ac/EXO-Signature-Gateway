@@ -1,6 +1,6 @@
 """le_certbot: Ausstellen und Erneuern aus EINER Quelle.
 
-Kernvertrag (der behobene Bug): Der Renew nutzt DIESELBEN certbot-Verzeichnisse
+Kernvertrag: Der Renew nutzt DIESELBEN certbot-Verzeichnisse
 wie die Ausstellung (unter DATA_DIR, NICHT die root-eigenen Default-Pfade) und
 übernimmt ein tatsächlich erneuertes Zertifikat an den Listener-Pfad. Bricht das
 wieder auseinander, muss hier ein Test fehlschlagen.
@@ -86,9 +86,9 @@ def test_ausstellen_und_erneuern_nutzen_dieselben_verzeichnisse(env, monkeypatch
 
 def test_erneuern_unterdrueckt_zufallsverzoegerung(env, monkeypatch):
     """certbot legt im non-interactive-Modus sonst bis zu ~8 Min Zufallsverzögerung
-    VOR die Erneuerung, die das Subprozess-Timeout auffrisst (live: „random delay
-    of 172s" bei 180s Timeout → nie erneuert). --no-random-sleep-on-renew ist
-    Pflicht; ohne die Flag kehrt der Timeout-Bug zurück."""
+    VOR die Erneuerung, die das Subprozess-Timeout auffrisst (etwa „random delay
+    of 172s" bei 180s Timeout → keine Erneuerung). --no-random-sleep-on-renew ist
+    Pflicht; ohne die Flag läuft die Erneuerung ins Timeout."""
     captured = []
     monkeypatch.setattr(le_certbot.subprocess, "run",
                         lambda cmd, **kw: captured.append(list(cmd)) or _FakeProc(1))

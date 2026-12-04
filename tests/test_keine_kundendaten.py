@@ -1,6 +1,6 @@
 """Keine vertraulichen Begriffe (Kundendaten) im öffentlichen Repository — in der CI.
 
-Der commit-msg-Hook prüft lokal gegen ~/.config/exo-gateway/vertraulich.txt.
+Der commit-msg-Hook prüft lokal gegen eine nicht versionierte Sperrliste.
 Er lässt sich umgehen (--no-verify, Bearbeitung im Browser, Rechner ohne
 Liste — dann warnt er nur). Dieser Test prüft dasselbe in der CI, ohne dass
 ein Begriff im Repository steht: tests/vertraulich_sperrliste.json enthält nur

@@ -162,7 +162,7 @@ def test_befunde_je_fall():
 
 
 def test_befundtexte_in_einzahl_und_mehrzahl():
-    """„1 Mails … trugen“ stand so in Oberfläche und Tagesbericht."""
+    """Oberfläche und Tagesbericht beugen nach der Anzahl („1 Mail … bestand“)."""
     x = _xml(_rec("192.0.2.7", 1, "fail", "pass") + _rec("192.0.2.8", 4, "fail", "pass")
              + _rec("192.0.2.9", 1, "fail", "fail", "none"))
     t = {f["ip"]: f["text"] for f in dm.befunde(_berichte(x))}
@@ -395,8 +395,8 @@ def test_gruppe_mit_eingrenzung_liest_ueber_die_lese_app(umgebung, monkeypatch):
     b"<feedback><kein-ende>",                                      # XML defekt
 ])
 def test_kaputter_anhang_haelt_den_abruf_nicht_an(umgebung, monkeypatch, kaputt):
-    """Eine fremde Mail an die öffentliche rua-Adresse brach den ganzen Abruf ab
-    (zlib.error ist kein OSError) — `bis` rückte nie weiter."""
+    """Eine fremde Mail an die öffentliche rua-Adresse darf den Abruf nicht abbrechen
+    (zlib.error ist kein OSError) — sonst rückt `bis` nie weiter."""
     nb, _ = umgebung
     monkeypatch.setattr(dm.httpx, "Client", _Graph("postfach", kaputt))
     a = dm.abrufen()
@@ -420,7 +420,7 @@ def test_netzfehler_wird_als_abruf_gemerkt(umgebung, monkeypatch):
 
 
 def test_unbekanntes_ziel_wird_neu_bestimmt(umgebung, monkeypatch):
-    """Ein vorübergehender Graph-Fehler beim Auflösen klebte für immer."""
+    """Ein vorübergehender Graph-Fehler beim Auflösen darf nicht dauerhaft hängen bleiben."""
     nb, _ = umgebung
     nb[dm.ZIEL_KEY] = {"adresse": "dmarc@firma.at", "art": "unbekannt",
                        "meldung": "Graph antwortete mit HTTP 503."}

@@ -516,7 +516,7 @@ def test_ohne_direktversand_geht_nichts_raus_auch_nicht_intern(schatten, monkeyp
 
 
 def test_webmail_an_onprem_braucht_keinen_direktversand(schatten, monkeypatch):
-    """(f) Nur an ein On-Prem-Postfach: über das Notfall-Ziel, ohne
+    """Nur an ein On-Prem-Postfach: über das Notfall-Ziel, ohne
     Direktversand. Ohne Ziel: klare Meldung statt „Direktversand fehlt“."""
     import direktversand
     import reinject
@@ -621,7 +621,7 @@ def test_eigener_text_als_zeilen_mit_entitaeten_und_leerraum():
     assert "x" * 3000 in html and "pre-wrap" not in html
 
 
-LANGE_MID = "<AMBPR05MB120503758CB41BBC5EE32B6A5A17C2@AMBPR05MB12050.eurprd05.prod.outlook.com>"
+LANGE_MID = "<AAAPR00MB0000010123456789ABCDEF0123@AAAPR00MB00000.eurprd00.prod.outlook.com>"
 
 
 def test_lange_message_id_bleibt_unkodiert(postfix, schatten):
@@ -1306,8 +1306,9 @@ def test_echtheit_nur_aus_der_eigenen_kopfzeile(schatten, kopf, erwartet):
 # ── Last: Kopfdaten beim Ablegen, Zerlegen nie unter der Sperre ────────────
 
 def test_kopfdaten_gleich_beim_ablegen(schatten):
-    """Lasttest 15.11.: Der erste Listenabruf je Postfach war 30–60× teurer,
-    weil er die Kopfdaten erst dann aus dem MIME las."""
+    """Die Kopfdaten werden beim Ablegen gespeichert. Läse erst der Listenabruf
+    sie aus dem MIME, wäre der erste Abruf je Postfach unter Last ein Vielfaches
+    teurer."""
     import notbetrieb
     notbetrieb.lokal_ablegen("a@firma.at", "inbox", TEXT_MAIL.replace(b"Nur Text", b"Sofort da"))
     with notbetrieb._conn() as conn:

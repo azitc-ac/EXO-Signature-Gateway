@@ -28,7 +28,7 @@ def test_vollstaendig_ist_ok():
 
 
 def test_leere_richtlinie_meldet_alle_drei():
-    """Der Fall vom 26.10.: Richtlinie ohne eine einzige Rolle."""
+    """Richtlinie ohne eine einzige Rolle: alle drei fehlen."""
     assert addin_rollen.luecken({"apps_for_office": True, "rollen": []}) == ALLE
 
 

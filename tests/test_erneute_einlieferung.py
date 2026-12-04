@@ -125,7 +125,7 @@ def test_send_vermerkt_nur_tatsaechlich_zugestellte(leer, monkeypatch):
 
 
 def test_erfolgreiche_zustellung_raeumt_frueheren_versuch_weg(leer, monkeypatch):
-    """Der Ablauf vom 12.11.: erster Versuch eingereiht, zweiter zugestellt."""
+    """Erster Versuch eingereiht, zweiter zugestellt: die Warteschlange ist leer."""
     held_mails.hold("max@firma.de", ["erika@beispiel.de"], _mail(), reason="delivery_failed")
     monkeypatch.setattr(reinject, "_senden", lambda *a, **k: None)
     reinject.send("max@firma.de", ["erika@beispiel.de"], _mail(koerper="zweiter Versuch"))

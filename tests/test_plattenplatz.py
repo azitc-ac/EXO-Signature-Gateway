@@ -115,9 +115,8 @@ def test_mails_folgen_dem_hauptschalter_und_nennen_die_werte(monkeypatch):
 
 
 def test_systeminfo_liefert_belegung_und_schwellen(tmp_path, monkeypatch):
-    """Die Route selbst aufrufen — beim Umbau auf plattenplatz.messen() fiel eine
-    Variable weg, die die Log-Größe noch brauchte (NameError, von ruff in der CI
-    gefunden, von keinem Test)."""
+    """Die Route selbst aufrufen — nur so fällt auf, wenn eine Variable fehlt,
+    die die Log-Größe braucht (NameError erst zur Laufzeit)."""
     import asyncio
     import json
     import config

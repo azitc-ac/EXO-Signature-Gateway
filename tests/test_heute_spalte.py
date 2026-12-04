@@ -46,15 +46,14 @@ def test_heute_zaehlt_nur_den_heutigen_tag(tagesdatei):
 
 
 def test_alte_zahlen_erscheinen_nicht_unter_heute(tagesdatei):
-    """Der beobachtete Fall: Fehler aus dem Vormonat, heute nichts."""
+    """Fehler aus dem Vormonat, heute nichts: Heute zeigt 0 Fehler."""
     _schreibe(tagesdatei, {
         "2026-07-07": {"processed": 8, "errors": 188},
         "2026-07-26": {"errors": 40},
     })
     h = stats.get_today()
     assert h["errors"] == 0, (
-        "Fehler aus dem Juli erscheinen unter Heute — genau der Fehler, "
-        "wegen dessen die Spalte umgestellt wurde")
+        "Fehler aus einem früheren Monat erscheinen unter Heute")
     assert h["processed"] == 0
 
 

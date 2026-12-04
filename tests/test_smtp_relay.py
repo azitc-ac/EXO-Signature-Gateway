@@ -3,14 +3,14 @@
 Zweck: Drucker und Anwendungen liefern anonym per SMTP ab, wie bei einem
 Exchange vor Ort.
 
-⚠️ Die Fähigkeit selbst ist nicht neu: `handler.py` reicht jede Nachricht weiter, deren Absender nicht in
+⚠️ `handler.py` reicht jede Nachricht weiter, deren Absender nicht in
 `MAILBOX_CONFIG` steht. Wer ein Netz in die Quell-IP-Liste einträgt, hat damit
 ein Relay — ohne Absenderprüfung, ohne Zielbeschränkung, ohne dass es irgendwo
 stünde. Dieses Modul macht daraus eine Entscheidung mit Grenzen.
 
 Die Tests prüfen deshalb vor allem, dass die Grenzen HALTEN — nicht, dass das
-Relay funktioniert. Ein Relay, das zu viel durchlässt, macht dem Kunden Ärger,
-den er nicht uns zuschreibt, sondern seinem Ruf.
+Relay funktioniert. Ein Relay, das zu viel durchlässt, schadet dem Ruf der
+Absenderdomäne des Betreibers.
 """
 import sys
 from pathlib import Path
@@ -158,7 +158,7 @@ def test_nur_im_smtp_modus(anlage):
     assert smtp_relay.pruefe(*gut)[0], "im Modus smtp muss es gehen"
 
     # Jeder Nicht-smtp-Modus (inkl. der Altnamen) wird abgelehnt. smtp_relay liest
-    # den Rohwert (Datei ist mit dem Relay-Repo gespiegelt) und nennt ihn im Grund.
+    # den Rohwert und nennt ihn im Grund.
     for modus in ("graph", "graph_plus", "imap", "smtp587"):
         anlage["REINJECT_MODE"] = modus
         erlaubt, grund, antwort = smtp_relay.pruefe(*gut)
@@ -176,10 +176,10 @@ def test_nur_im_smtp_modus(anlage):
 # und deshalb der Teil, der am genauesten begrenzt sein muss.
 
 def test_lernnetz_ohne_zeitfenster_laesst_nichts_durch(anlage):
-    """⚠️ Der Kern des Umbaus.
+    """⚠️ Die zentrale Grenze.
 
     Ein Netz einzutragen darf für sich genommen NICHTS bewirken. Täte es das,
-    wäre der Unterschied zur alten Netzliste nur ein anderer Name — und die
+    wäre der Unterschied zur Quell-IP-Liste nur ein anderer Name — und die
     Geräteliste keine verlässliche Aussage mehr darüber, wer einliefern darf.
     """
     anlage["SMTP_RELAY_LERN_NETZE"] = ["10.1.5.0/24"]

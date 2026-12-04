@@ -2,8 +2,8 @@
 
 Portal-Benachrichtigungen gehen vom Postfach des ursprünglichen Absenders aus.
 Ist dieses Postfach aktiviert, führte die FromMemberOf-Regel die
-Benachrichtigung ohne Markierung erneut über das Gateway; im DEV-Tenant kam sie
-beim Empfänger nicht an. Jeder andere Rückweg in den Transport setzt die
+Benachrichtigung ohne Markierung erneut über das Gateway, und sie käme beim
+Empfänger nicht an. Jeder andere Rückweg in den Transport setzt die
 Markierung bereits (graph_reinject, handler).
 """
 import notification

@@ -1,10 +1,10 @@
-"""S/MIME-Signaturzert-Lebenszyklus — zwei Bugs derselben Klasse wie der LE-Bug.
+"""S/MIME-Signaturzert-Lebenszyklus.
 
-Fund ①: `store_p12_slot` setzte den Default-Zeiger nur, wenn keiner existierte →
-  eine Erneuerung per PFX-Upload legte einen neuen Slot an, blieb aber wirkungslos
+Erneuerung: Setzte `store_p12_slot` den Default-Zeiger nur, wenn keiner existiert,
+  legte eine Erneuerung per PFX-Upload einen neuen Slot an, bliebe aber wirkungslos
   (weiter mit dem alten Zert signiert). Muss IMMER der neue Default werden.
-Fund ②: Der Konfig-Export las das leere Altlayout `user_dir/cert.pem` → exportierte
-  still null Zertifikate. Muss die SLOT-Struktur erfassen; Import muss sie
+Export/Import: Läse der Konfig-Export das leere Altlayout `user_dir/cert.pem`,
+  exportierte er still null Zertifikate. Muss die SLOT-Struktur erfassen; Import muss sie
   slot-basiert zurückschreiben und als Default setzen.
 
 Die Tests schlagen bei Rückbau fehl — genau das ist der Sinn.
@@ -66,7 +66,7 @@ def store(monkeypatch, tmp_path):
 
 
 def test_p12_upload_wird_immer_neuer_default(store):
-    """Fund ①: der zweite Upload (Erneuerung) muss das servierte Zert werden."""
+    """Der zweite Upload (Erneuerung) muss das servierte Zert werden."""
     pfxA, _ = _pfx("A")
     pfxB, certB = _pfx("B")
     smime_store.store_p12_slot(EMAIL, pfxA, "")
@@ -76,7 +76,7 @@ def test_p12_upload_wird_immer_neuer_default(store):
 
 
 def test_import_signing_pem_landet_im_slot_und_wird_serviert(store):
-    """Fund ② (Import): roh importiertes Zert landet slot-basiert, wird Default, 600."""
+    """Import: roh importiertes Zert landet slot-basiert, wird Default, 600."""
     key, cert = _cert("imp")
     cert_pem, key_pem = _pem(key, cert)
     smime_store.import_signing_pem(EMAIL, cert_pem, key_pem)
@@ -89,7 +89,7 @@ def test_import_signing_pem_landet_im_slot_und_wird_serviert(store):
 
 
 def test_config_export_erfasst_slot_zertifikat(store):
-    """Fund ② (Export): der Config-Export muss slot-basierte Zerts enthalten —
+    """Export: der Config-Export muss slot-basierte Zerts enthalten —
     mit dem alten Altlayout-Code exportierte die Schleife null Zertifikate."""
     import asyncio
     import xml.etree.ElementTree as ET

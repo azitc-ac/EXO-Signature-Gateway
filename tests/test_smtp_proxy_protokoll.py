@@ -1,7 +1,7 @@
 """PROXY-Protokoll an Port 25: Ursprungsadresse hinter einer Firewall (v1.11.14).
 
-Ein lokal betriebenes Gateway sah Exchange Online nur als Adresse der Firewall
-(Source-NAT) und wies jede Mail mit 554 ab. Geprüft am ECHTEN Listener
+Steht vor einem lokal betriebenen Gateway eine Firewall mit Source-NAT, sieht es
+Exchange Online nur als Adresse der Firewall und müsste jede Mail mit 554 abweisen. Geprüft am ECHTEN Listener
 (main._LenientSMTP auf einem freien Port), nicht an Attrappen:
 
 1. Von einer eingetragenen Adresse gilt die Ursprungsadresse aus dem Vorspann,

@@ -72,7 +72,7 @@ def test_findet_die_mail_zur_referenz(postfach):
 
 
 def test_nimmt_nicht_die_neueste_sondern_die_passende(postfach):
-    """⚠️ Der Fall, der live vorlag: zwei Bestellungen, zwei Mails."""
+    """⚠️ Zwei Bestellungen, zwei Mails: die passende zählt, nicht die neueste."""
     anderer = ECHT.replace("cQIBvusg", "FALSCHER")
     postfach["mails"] = [
         _mail("E-mail verification - exo2765cc18758249fd",
@@ -112,7 +112,7 @@ def test_ohne_passende_mail_bleibt_es_leer(postfach):
 # ── Zeitfenster ──────────────────────────────────────────────────────────────
 
 def test_suche_beginnt_vor_dem_bestellzeitpunkt():
-    """⚠️ Live aufgetreten: Die Mail war ÄLTER als der Vorgang, zu dem sie
+    """⚠️ Die Mail kann ÄLTER sein als der Vorgang, zu dem sie
     gehört. Die Zertifizierungsstelle verschickt sie beim Annehmen der
     Bestellung; der lokale Zeitstempel entsteht erst nach Antwort und Speichern
     (23:51:1x gegen 23:51:25). Ein Filter ab dem Bestellzeitpunkt findet sie nie.

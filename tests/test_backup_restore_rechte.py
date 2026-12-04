@@ -62,7 +62,7 @@ def test_settings_json_entsteht_mit_600(bm):
 
 
 def test_privatschluessel_entstehen_mit_600(bm):
-    """Die Schleife über data/ — war schon richtig, bleibt geprüft."""
+    """Privatschlüssel unter data/ entstehen beim Wiederherstellen mit 600."""
     from conftest import mode_of
     backup_manager, daten, _ = bm
 

@@ -1,9 +1,9 @@
 """Baukasten → Jinja2-Vorlage: Feldnamen dürfen nur geprüft eingesetzt werden.
 
 Hintergrund: `template_builder` baut aus den Vorlagen-Metadaten einen
-Jinja2-Quelltext zusammen, indem es Feldnamen als Text einsetzt. Der
-Telefon-Block tat das ohne Prüfung — ein Feldname wie `phone or 7*191` wurde
-so zu einem ausgewerteten Ausdruck. Die Metadaten darf auch die Editor-Rolle
+Jinja2-Quelltext zusammen, indem es Feldnamen als Text einsetzt. Ungeprüft
+würde ein Feldname wie `phone or 7*191` zu einem ausgewerteten Ausdruck. Die
+Metadaten darf auch die Editor-Rolle
 speichern (`POST /api/templates/{name}/meta` hängt an `_check_auth`, nicht an
 `_require_admin`).
 
@@ -47,11 +47,11 @@ def _render(meta, custom=None):
 
 @pytest.mark.parametrize("payload", [
     "phone or 7*191",                                    # Ausdruck statt Feldname
-    "mail.__class__.__mro__[1].__subclasses__()|length",  # Einstieg Gadget-Kette
+    "mail.__class__.__mro__[1].__subclasses__()|length",  # Zugriff auf interne Klassen
     "phone %}{{ 7*191 }}{% if true",                     # Ausbruch aus dem Block
 ])
 def test_telefon_injektion_wird_nicht_ausgewertet(payload):
-    """Der Telefon-Block war die Lücke: Feldname ungeprüft in die Vorlage."""
+    """Der Telefon-Block setzt den Feldnamen nur geprüft in die Vorlage ein."""
     out = _render(_meta({"id": "1", "type": "phone", "field": payload, "label": "Tel:"}))
     assert "1337" not in out          # 7*191
     assert not re.search(r"\b\d{3,}\b", out)   # auch keine Subclass-Anzahl
@@ -341,7 +341,7 @@ def test_telefon_ohne_beschriftung_kein_leerzeichen():
 # ── Längenangaben ─────────────────────────────────────────────────────────────
 
 @pytest.mark.parametrize("eingabe,erwartet", [
-    ("20",    "20pt"),     # nackte Zahl: DAS war der Fehler — CSS verwarf sie
+    ("20",    "20pt"),     # nackte Zahl: CSS verwirft sie ohne Einheit
     ("20pt",  "20pt"),
     ("20px",  "20px"),
     ("1.5em", "1.5em"),

@@ -4,7 +4,7 @@ Eine Antwort von Outlook trägt in `References` die Message-ID der
 Ursprungsmail — bei Exchange Online 85 Zeichen ohne Leerzeichen.
 `email.policy.SMTP` faltet bei 78 Zeichen; was sich nicht umbrechen lässt,
 kodiert das email-Paket nach RFC 2047
-(`=?utf-8?q?=3CAMBPR05MB…=40AMBPR05M?= =?utf-8?q?B12050=2E…?=`). In References
+(`=?utf-8?q?=3CAAAPR00MB…=40AAAPR00M?= =?utf-8?q?B00000=2E…?=`). In References
 erkennt darin kein Mailprogramm mehr eine Kennung, beim Empfänger zerfällt die
 Konversation.
 
@@ -17,9 +17,9 @@ import handler
 import mail_processor
 import smtp_submit
 
-MID = "<AMBPR05MB120506B07CD9078AB2747CD69A1912@AMBPR05MB12050.eurprd05.prod.outlook.com>"
+MID = "<AAAPR00MB0000020123456789ABCDEF0123456@AAAPR00MB00000.eurprd00.prod.outlook.com>"
 RAW = (
-    "From: Felix <felix@firma.example>\r\nTo: echo@partner.example\r\n"
+    "From: Max Mustermann <max@firma.example>\r\nTo: echo@partner.example\r\n"
     "Subject: =?utf-8?q?AW=3A_Pr=C3=BCfung?=\r\n"
     f"Message-ID: {MID.replace('A1912', 'B1912')}\r\n"
     "In-Reply-To: <179167236058.107.8929157007164733220@partner.example>\r\n"

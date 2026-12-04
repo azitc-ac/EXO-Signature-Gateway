@@ -24,7 +24,7 @@ def _payload(roh: bytes) -> dict:
 
 
 def test_echtes_outlook_logo_wird_eingebettet():
-    """Classic Outlook (winmail.dat aus dem Test-Tenant, entpackt wie im Handler)."""
+    """Classic Outlook (echte winmail.dat, entpackt wie im Handler)."""
     msg = mp._expand_tnef(_tnef_mail(DATEI.read_bytes()))
     p = _payload(msg.as_bytes())
     assert f"cid:{CID}" not in p["html"]

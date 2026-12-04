@@ -44,7 +44,7 @@ def test_ohne_thread_topic_wird_keiner_angelegt():
 
 
 def test_eingangs_tag_mit_altem_thread_topic(monkeypatch):
-    """Der beobachtete Fall: vorangestellter Tag, Betreff endete auf Thread-Topic."""
+    """Vorangestellter Tag, Betreff endet auf dem alten Thread-Topic."""
     import settings_store
     monkeypatch.setattr(settings_store, "get", lambda k, *a, **kw: None)
     m = _msg("Rueckmeldung Angebot", "Rueckmeldung Angebot")

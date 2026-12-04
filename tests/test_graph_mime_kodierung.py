@@ -107,8 +107,8 @@ def test_zeilenenden_vor_dem_kodieren(mitgeschnitten):
     """Ein blosses LF muss VOR dem Kodieren zu CRLF werden.
 
     Andernfalls steckt es im kodierten Rumpf und ist für Exchange nicht mehr
-    zu erkennen — derselbe Fallstrick, der bei den ACME-Antworten zu
-    »SMTPSEND.BareLinefeedsAreIllegal« geführt hat.
+    zu erkennen; Exchange lehnt bare LF mit
+    »SMTPSEND.BareLinefeedsAreIllegal« ab.
     """
     graph_reinject.deliver_to_mailbox_mime(
         "partner@example.org", ["empfaenger@firma.de"],

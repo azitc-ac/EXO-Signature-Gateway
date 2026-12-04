@@ -75,8 +75,8 @@ def test_kasten_erlaubt_alles_aus_unter_typen_plus_zweispalter():
 
 
 def test_etikett_ist_im_kasten_erlaubt():
-    """Der konkrete Fall, der die Lücke sichtbar machte: ein eingerahmtes
-    Hinweisband besteht aus Kasten + Etikett."""
+    """Typischer Einsatz: ein eingerahmtes Hinweisband besteht aus
+    Kasten + Etikett."""
     assert "badge" in _liste("UNTER_TYPEN"), (
         "Etikett lässt sich nicht in einen Kasten legen — genau die "
         "Kombination, für die der Baustein gebaut wurde.")
@@ -85,10 +85,9 @@ def test_etikett_ist_im_kasten_erlaubt():
 def test_deleteColBlock_zeichnet_ueber_kindListen_neu():
     """Nach dem Entfernen eines Bausteins muss DESSEN Liste neu gezeichnet werden.
 
-    `deleteColBlock` zeichnete fest `left` und `right` neu. Der Kasten führt
-    seine Bausteine aber unter `children` — dessen Liste wurde also nie
-    aktualisiert: Der Baustein war aus den Daten entfernt, stand aber weiter
-    auf dem Bildschirm. Für den Nutzer ein Knopf, der nicht wirkt.
+    Zeichnete `deleteColBlock` fest `left` und `right` neu, bliebe die Liste
+    `children` des Kastens unberührt: Der Baustein wäre aus den Daten entfernt,
+    stünde aber weiter auf dem Bildschirm. Für den Nutzer ein Knopf, der nicht wirkt.
 
     Geprüft wird die Vorlage als Text: Entscheidend ist, dass die Neuzeichnung
     über `kindListen()` läuft — die einzige Stelle, die weiß, welche Listen ein
@@ -106,8 +105,8 @@ def test_deleteColBlock_zeichnet_ueber_kindListen_neu():
 
 def test_kindlisten_neuzeichnen_ueberall_gleich():
     """Wächter: Wer eine Unterliste ändert, muss sie über kindListen() neu
-    zeichnen. Zwei Stellen taten das bereits, eine nicht — und genau die fiel
-    aus."""
+    zeichnen. Eine einzige Stelle mit fest verdrahteter Liste genügt, damit
+    ein Baustein nach dem Ändern auf dem Bildschirm stehen bleibt."""
     quelle = EDITOR.read_text(encoding="utf-8")
     import re
     fest = re.findall(r"renderColBlocks\(\s*\w+\s*,\s*'(left|right|children)'", quelle)

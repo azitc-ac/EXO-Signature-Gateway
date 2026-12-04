@@ -96,7 +96,7 @@ def test_jinja_und_entities_bleiben_text():
 # ── 2. render() ──────────────────────────────────────────────────────────────
 
 def test_banner_ohne_txt_bekommt_seinen_eigenen_text(ordner):
-    """Der Fehler vom 09.11.: hier stand vorher die Standardsignatur."""
+    """Ein Banner ohne eigene .txt bekommt seinen Text, nicht die Standardsignatur."""
     (ordner / "signature.html").write_text("<p>Standard</p>", encoding="utf-8")
     (ordner / "signature.txt").write_text("Standard-Text", encoding="utf-8")
     (ordner / "Banner.html").write_text(

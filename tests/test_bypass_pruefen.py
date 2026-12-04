@@ -1,7 +1,7 @@
 """Bypass-Banner: „Erneut prüfen“ statt Ausblenden; ausblendbare Hinweise.
 
-Nach dem Einrichtungsassistenten stand das Banner auf einem veralteten
-Regelzustand (v1.10.76). Ein Ausblenden-Knopf hätte auch einen echten Bypass
+Das Banner kann auf einem veralteten Regelzustand stehen, etwa direkt nach
+dem Einrichtungsassistenten. Ein Ausblenden-Knopf hätte auch einen echten Bypass
 weggeklickt; „Erneut prüfen“ liest die Regel live und lässt das Banner nur
 stehen, wenn es stimmt.
 """

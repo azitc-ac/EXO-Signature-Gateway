@@ -8,10 +8,9 @@ Schalter „mehr" an. Ob ein Text tatsächlich abgeschnitten wird, hängt an der
 Breite seines Kastens — das ist im Quelltext nicht zu sehen und mit pytest
 nicht zu prüfen. Es braucht ein Layout.
 
-Am 06.08.2026 fiel dem Betreiber auf: „jetzt steht oft mehr da — auch da wo gar
-nicht mehr steht." Die erste Fassung entschied nach Textlänge (ab 150 Zeichen).
-Gemessen wurden daraufhin 23 Schalter, von denen 8 nichts verbargen und 3
-weitere beim Klick exakt dasselbe zeigten (2px Überlauf durch Rundung).
+Eine Entscheidung nach Textlänge (etwa ab 150 Zeichen) genügt nicht: Dann
+stehen Schalter „mehr" an Texten, die nichts verbergen, oder an solchen, die
+beim Klick exakt dasselbe zeigen (wenige Pixel Überlauf durch Rundung).
 
 Dieses Werkzeug prüft drei Dinge, die alle still fehlschlagen können:
 

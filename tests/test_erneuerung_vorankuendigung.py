@@ -76,7 +76,7 @@ def test_erst_ankuendigen_dann_bestellen(welt):
     _lauf(14)
     assert welt.bestellt == ["a@x.de"]
     assert welt.werte["_ERNEUERUNG_ANGEKUENDIGT"]["a@x.de"]["bestellt_am"]   # markiert, nicht gelöscht
-    # Review 20.11.: Ist die Bestellung noch offen (Hub wartet auf Bestätigung),
+    # Ist die Bestellung noch offen (Hub wartet auf Bestätigung),
     # darf die nächste Schwelle weder erneut ankündigen noch erneut bestellen.
     welt.offen = "offene Bestellung 42 bei hub:certum"
     _lauf(7)
@@ -140,8 +140,8 @@ def test_falsches_merkmal_ist_ungueltig(welt):
 
 
 def test_abwahl_link_gilt_nur_fuer_das_aktuelle_zertifikat(welt):
-    """Review 20.11.: Wurde inzwischen (auch von Hand) ein neues Zertifikat
-    eingespielt, schaltete ein später Klick die Verlängerung des NEUEN ab."""
+    """Wurde inzwischen (auch von Hand) ein neues Zertifikat eingespielt, darf
+    ein später Klick die Verlängerung des NEUEN nicht abschalten."""
     import erneuerung_vorankuendigung as ev
     _lauf(30)
     token = welt.mails[0][2].split("/erneuerung/abwahl/")[1].split('"')[0]
@@ -173,7 +173,7 @@ def test_bestellung_offen_erkennt_hub_und_castle(monkeypatch):
 
 
 def test_widerrufenes_standardzertifikat_wird_sofort_bestellt(welt):
-    """Review 20.11.: Mit widerrufenem Standard wird nicht mehr signiert — keine
+    """Mit widerrufenem Standard wird nicht mehr signiert — keine
     Ankündigungsfrist, sofort bestellen."""
     import scheduler
     scheduler._send_user_renewal_notification("a@x.de", {**CERT, "days_left": 200, "widerrufen": {"grund": "x"}},

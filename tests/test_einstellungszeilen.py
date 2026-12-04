@@ -60,7 +60,7 @@ def test_schalter_bekommt_die_ganze_zeile():
 
 
 def test_feldspalte_gilt_nur_fuer_direkte_kinder():
-    """⚠️ Ein Fehler, der genau einmal live war.
+    """⚠️ Die Feldspalte darf nur direkte Kinder der Zeile treffen.
 
     Ohne Kindkombinator trifft die Regel jedes Label, das erstes Kind seines
     Elternteils ist — auch die Kontrollkästchen in `.settings-control`. Die ist

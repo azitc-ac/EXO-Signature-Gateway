@@ -119,7 +119,7 @@ def test_gateway_und_addin_teilen_eine_regel():
     assert policies.antwort_vorlage(v, True) == "Kurz"
     assert policies.antwort_vorlage({"sig": "Voll", "min": ""}, True) == ""
     from pathlib import Path
-    # Seit v1.12.103 entscheidet der handler über policies.entscheiden, das die
+    # Der handler entscheidet über policies.entscheiden, das die
     # Antwort-Signatur über vorlage_waehlen → antwort_vorlage bestimmt.
     wurzel = Path(__file__).resolve().parents[1]
     assert "_policies_mod.entscheiden(" in (wurzel / "app/handler.py").read_text("utf-8")
@@ -463,7 +463,7 @@ def _mk(mid, von, zeit, an, cc=()):
 
 
 ICH = "felix@firma-test.example"
-KUNDE = [  # Verlauf wie im Betrieb beobachtet
+KUNDE = [  # typischer Verlauf: Antwort an einen Teil der Runde
     _mk("<k@d>", "anna@kunde.example", "2026-10-19T10:35:00Z", ["clara@kunde.example", "Felix@firma-test.example", "bernd@kunde.example"]),
     _mk("<s@d>", "bernd@kunde.example", "2026-10-19T15:50:00Z", ["anna@kunde.example", "clara@kunde.example", "Felix@firma-test.example"]),
     _mk("<ich@z>", ICH, "2026-10-19T17:55:00Z", ["bernd@kunde.example"], ["anna@kunde.example", "clara@kunde.example"]),
@@ -782,7 +782,7 @@ def test_gw_signaturtext_im_zitat_ohne_kennung(gw_kette):
 
 
 def test_gw_signaturtext_nur_im_verfassenbereich_zaehlt_nicht(gw_kette):
-    # v1.4.312–316: Die Client-Signatur im eigenen Text darf keine Kette vortäuschen.
+    # Die Client-Signatur im eigenen Text darf keine Kette vortäuschen.
     eigen = "<p>Antwort</p><p>Max Muster - Beratung<br>Musterweg 1, 52066 Aachen<br>Tel. +49 241 123456</p>"
     html = _versand(gw_kette, _antwort_mail(eigen, in_reply_to="<kunde@x.de>"))
     assert "[Kurz]" not in html

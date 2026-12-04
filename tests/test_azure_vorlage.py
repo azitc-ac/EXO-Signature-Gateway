@@ -2,8 +2,7 @@
 
 `deploy/azure/cloud-init.yaml` wird von `azure-vm-setup.ps1` gelesen und in
 `deploy/azure/azuredeploy.json` („Deploy to Azure“) eingebettet. Eine zweite,
-handgepflegte Kopie liefe auseinander — dieselbe Klasse wie bei den
-Rechtstexten. Diese Tests halten beide Verbraucher an der Quelle.
+handgepflegte Kopie liefe mit der Zeit auseinander. Diese Tests halten beide Verbraucher an der Quelle.
 """
 import importlib.util
 import json
@@ -122,9 +121,9 @@ def test_marketplace_paket_enthaelt_genau_die_erzeugten_dateien(tmp_path):
 
 
 # ── Anfangskennwort ──────────────────────────────────────────────────────────
-# Eine frisch bereitgestellte VM war über ihre öffentliche IP mit admin/admin
-# erreichbar, bis jemand den Assistenten öffnete. Das Kennwort kommt jetzt aus
-# dem Portal — verschlüsselt (protectedSettings), nie über Custom Data, von dem
+# Mit einem festen Anfangskennwort wäre eine frisch bereitgestellte VM über ihre
+# öffentliche IP erreichbar, bis jemand den Assistenten öffnet. Das Kennwort kommt
+# deshalb aus dem Portal — verschlüsselt (protectedSettings), nie über Custom Data, von dem
 # Microsoft für Geheimnisse abrät.
 
 def _vorlage():

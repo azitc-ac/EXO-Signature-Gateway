@@ -151,8 +151,8 @@ def test_ein_fehlschlag_nimmt_die_uebrigen_nicht_mit(offen, monkeypatch):
 
 def test_zeitplaner_bestaetigt_vor_dem_abfragen(monkeypatch):
     """⚠️ Ohne diesen Test wäre die ganze Funktion tot, sobald jemand die eine
-    Zeile im Zeitplaner entfernt — und nichts würde fehlschlagen. Genau die
-    Klasse Fehler, die hier zweimal zwölf Tage unbemerkt lief.
+    Zeile im Zeitplaner entfernt — und nichts würde fehlschlagen. Ein solcher
+    Ausfall bliebe im Betrieb unbemerkt.
 
     Die Reihenfolge zählt: Erst bestätigen, dann abfragen. Andersherum fände
     das Abfragen nichts Neues und die Bestellung bliebe bis zum nächsten

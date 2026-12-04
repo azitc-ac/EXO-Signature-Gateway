@@ -1,8 +1,8 @@
 """Keine Kennungen der eigenen Betriebsumgebung im öffentlichen Repository.
 
 Hostnamen der eigenen Gateways, Tenant-Namen, öffentliche IP-Adressen und
-App-/Tenant-IDs standen als Beispiele in Kommentaren, Doku und Tests. Sie
-verraten, wo ein Gateway dieses Projekts erreichbar ist, und tragen als
+App-/Tenant-IDs gehören nicht als Beispiele in Kommentare, Doku und Tests. Sie
+verraten, wo ein Gateway erreichbar ist, und tragen als
 Beispiel nichts bei, was `contoso.com` nicht auch trüge.
 
 Die verbotenen Werte stehen hier nur als SHA-256-Präfix — sonst stünde genau

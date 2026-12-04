@@ -1,11 +1,9 @@
 """Mehrzahl über EINEN Helfer, nie als Klammerform.
 
-„Regel(n)“, „Gerät(e)“, „Secret(s)“ standen in Oberfläche, Mails und Protokoll,
-daneben neun handgeschriebene `n === 1 ? … : …`-Weichen und drei Kopien eines
-Helfers (abnahme._zahl, mailboxes._mbZahl, dmarc_berichte._n). Eine Weiche war
-falsch: Der Betreff der Lizenz-Erinnerung lautete bei einem Tag „läuft in
-1 Tagen ab“. Einzige Quellen jetzt: texte.zahl/wort (Python) und anzahlText()
-in base.html (JavaScript).
+Klammerformen wie „Regel(n)“ lesen sich in Oberfläche, Mails und Protokoll
+holprig, und jede handgeschriebene `n === 1 ? … : …`-Weiche kann für sich
+falsch beugen („läuft in 1 Tagen ab“). Einzige Quellen: texte.zahl/wort
+(Python) und anzahlText() in base.html (JavaScript).
 """
 import re
 from pathlib import Path

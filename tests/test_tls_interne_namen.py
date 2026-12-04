@@ -2,8 +2,7 @@
 
 Sonst liefe die Anfrage für z. B. `relay.firma.local` bis zur CA und scheiterte
 dort mit einer Fehlermeldung, die den Ausweg (PFX der internen CA) nicht nennt.
-Dieselbe Form wie im Relay. Geprüft: die
-Regel, beide Ausstellwege (certbot, DNS-01) und die drei Eingänge der API.
+Geprüft: die Regel, beide Ausstellwege (certbot, DNS-01) und die drei Eingänge der API.
 """
 from __future__ import annotations
 

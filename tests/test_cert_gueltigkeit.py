@@ -21,8 +21,8 @@ NICHT Gegenstand dieser Datei ist der Widerruf (CRL/OCSP) — der folgt als
 eigener Schritt.
 
 Die Zertifikate hier werden echt erzeugt (`cryptography`), nicht nachgebildet:
-Eine Attrappe würde prüfen, was der Test selbst gebaut hat — und genau daran
-ist `self_test.py` bei der Signatur-Erkennung vorbeigelaufen.
+Eine Attrappe würde nur prüfen, was der Test selbst gebaut hat, und Abweichungen
+echter Zertifikate übersehen.
 """
 from __future__ import annotations
 

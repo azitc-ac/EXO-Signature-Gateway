@@ -646,7 +646,7 @@ def test_classic_aufgabenbereich_gilt_als_office_auch_ohne_rahmen():
     """Classic Outlook (Win32) zeigt den Aufgabenbereich in einem eigenen
     Fenster: window.self === window.top. Ohne Erkennung über _host_Info lief
     /self in den Browser-Zweig mit 1,5-s-Zeitgeber und sprang bei langsamem
-    office.js zur Anmeldeseite (Lab, 1 von 3 Erstaufrufen)."""
+    office.js zur Anmeldeseite."""
     from pathlib import Path
     seite = (Path(__file__).resolve().parent.parent / "app/webui/templates/self.html").read_text("utf-8")
     m = re.search(r"var IM_OFFICE_HOST = ([^;]+);", seite)
@@ -659,9 +659,9 @@ def test_classic_aufgabenbereich_gilt_als_office_auch_ohne_rahmen():
 
 
 def test_jede_zeile_der_stillen_anmeldung_nennt_die_plattform(tausch, caplog):
-    """Lab 19.11.: Die Identitätstoken-Zeile nannte „PC“, die Zeile „Stille
-    Anmeldung per …“ (auch bei NAA) nicht — Desktop und Web waren dort nicht
-    zu unterscheiden, obwohl ?client= mitkam."""
+    """Jede Protokollzeile der stillen Anmeldung nennt die Plattform — auch
+    „Stille Anmeldung per …“ (auch bei NAA), nicht nur die Identitätstoken-Zeile.
+    Sonst sind Desktop und Web dort nicht zu unterscheiden, obwohl ?client= mitkommt."""
     daten, lauf = tausch
     with caplog.at_level(logging.INFO):
         assert lauf({ei.KOPF: _token(aud=AUD_KNOPF)})[0] == 200

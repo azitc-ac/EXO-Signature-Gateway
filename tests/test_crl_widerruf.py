@@ -275,9 +275,8 @@ def test_vorwaermen_holt_jede_adresse_nur_einmal(tmp_path, ca, netz):
 # ── Der Verschlüsselungspfad selbst ──────────────────────────────────────────
 #
 # ⚠️ Der Modultest oben zeigt nur, dass die Prüfung richtig antwortet. Ob sie im
-# Versandweg überhaupt GEFRAGT wird, ist eine andere Sache — und genau daran ist
-# die Ablaufprüfung jahrelang vorbeigelaufen: Die Ablaufdaten wurden berechnet,
-# aber der Verschlüsselungspfad sah nie hin.
+# Versandweg überhaupt GEFRAGT wird, ist eine andere Sache: Eine Prüfung, die richtig
+# rechnet, im Verschlüsselungspfad aber nie aufgerufen wird, schützt nicht.
 
 def test_encrypt_lehnt_widerrufenes_zertifikat_ab(tmp_path, ca, netz, monkeypatch):
     """Der Empfänger muss als »fehlend« zurückkommen — nur dann greift im
@@ -610,8 +609,8 @@ def test_widerruf_wird_auch_mit_signaturpruefung_gefunden(tmp_path, ca, netz_meh
 
 
 def test_ausstellerzertifikat_wird_nur_einmal_geholt(tmp_path, ca, netz_mehrteilig, monkeypatch):
-    """Ohne diesen Zwischenspeicher zahlt JEDE Nachricht den Abruf — am
-    laufenden Container 1.688 ms, obwohl die Sperrliste längst im Speicher lag."""
+    """Ohne diesen Zwischenspeicher zahlt JEDE Nachricht den Abruf des
+    Ausstellerzertifikats (Netzaufruf), obwohl die Sperrliste längst im Speicher liegt."""
     crl_check._ca_im_speicher.clear()
     abrufe = {"n": 0}
     echt = crl_check._abrufen
@@ -644,8 +643,8 @@ def test_abgelaufenes_ausstellerzertifikat_wird_nicht_weiterbenutzt(ca):
 
 def test_signatur_wird_nicht_bei_jeder_nachricht_neu_geprueft(tmp_path, ca, netz_mehrteilig, monkeypatch):
     """Die Signatur deckt die GANZE Liste — sie zu prüfen heisst, mehrere
-    Megabyte zu hashen. Am laufenden Container 1.275 ms je Nachricht, obwohl
-    Liste und Ausstellerzertifikat längst im Speicher lagen."""
+    Megabyte zu hashen — gut eine Sekunde je Nachricht, obwohl
+    Liste und Ausstellerzertifikat längst im Speicher liegen."""
     crl_check._signatur_ok.clear()
     pruefungen = {"n": 0}
     echte_crl = _sperrliste(ca)

@@ -195,7 +195,7 @@ def test_staging_probe_ohne_neustart():
     assert "Neustart erforderlich" not in aus["text"] and not aus["box"]
 
 
-# F4 (Handy): Die Box #tls-neustart steht oben in der Karte, die Meldung unten
+# Handy: Die Box #tls-neustart steht oben in der Karte, die Meldung unten
 # am Abschnitt — außer Sicht. Der Knopf gehört deshalb IN die Meldung.
 
 def test_erfolg_traegt_neustartknopf_in_der_meldung():

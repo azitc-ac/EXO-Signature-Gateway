@@ -2,9 +2,9 @@
 
 Ein `git clone` landet auf `main`, dem Entwicklungsstand. Neue Installationen
 stehen aber im Kanal Stabil; ihr erster Stand muss ein freigegebenes Release
-sein. Die Azure-Vorlage ruft dafür `stand-auschecken.sh release` (cloud-init),
-die Anleitung für Docker tat es nicht — eine Installation nach README lief bis
-zum ersten Update auf einem ungeprüften Stand.
+sein. Die Azure-Vorlage ruft dafür `stand-auschecken.sh release` (cloud-init);
+fehlt der Schritt in der Anleitung für Docker, läuft eine Installation nach
+README bis zum ersten Update auf einem ungeprüften Stand.
 
 Ebenso gehört der Update-Dienst (`install-update-watcher.sh`) zum Schnellstart:
 ohne ihn wirkt der Knopf „Jetzt aktualisieren“ nicht.

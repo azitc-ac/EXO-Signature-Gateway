@@ -1,8 +1,8 @@
 """S/MIME ist Opt-in — der Haken muss aber AKTIVIERBAR bleiben.
 
-Regression: Der Opt-in-Default (S/MIME aus) war korrekt, aber die
-Speichern-Funktion des Modus-Schritts schrieb den Checkbox-Wert nicht mit.
-Default aus + Save ignoriert Haken = S/MIME nie aktivierbar. Diese Tests
+Der Opt-in-Default ist S/MIME aus. Schriebe die Speichern-Funktion des
+Modus-Schritts den Checkbox-Wert nicht mit, wäre S/MIME nie aktivierbar
+(Default aus + Save ignoriert Haken). Diese Tests
 sichern beide Hälften: Default aus UND der Wert wird geschrieben und
 gerendert.
 """

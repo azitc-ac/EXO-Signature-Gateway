@@ -50,7 +50,7 @@ def _markiert(inhalt: str, art: str = "id") -> str:
 
 @pytest.mark.parametrize("art", ["id", "klasse", "kommentar"])
 def test_fremde_kennung_im_zitat_zaehlt_nicht(art):
-    """Fall des Befunds: Signatur eines anderen Gateways im Zitat."""
+    """Signatur eines anderen Gateways im Zitat ist keine eigene Kette."""
     assert mp.kette_grund(_mail(KOPF + _markiert(FREMD, art)), {"max.mustermann@firma.at"},
                           ZEILEN, MERKMALE) == ""
 

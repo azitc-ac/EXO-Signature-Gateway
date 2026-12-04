@@ -1,4 +1,4 @@
-"""Aufruf-Tests der Weboberfläche — zweites Netz für den app.py-Umbau.
+"""Aufruf-Tests der Weboberfläche — zweites Netz bei Umbauten der Routenmodule.
 
 WOFÜR
 -----
@@ -31,7 +31,7 @@ from starlette.testclient import TestClient   # noqa: E402
 
 # Module mit fest verdrahteten /app-Pfaden. Ohne Umbiegen scheitern die
 # betroffenen Endpunkte ausserhalb des Containers mit PermissionError auf '/app'
-# — das waere ein Umgebungsproblem, kein Befund.
+# — das waere ein Umgebungsproblem, kein Fehler der Anwendung.
 _PFADE = [
     ("hub_orders", "_DIR", "hub_orders"),
     ("legal_consent", "_DB_PATH", "legal_consent.db"),
@@ -54,12 +54,12 @@ def client():
     settings_store._data = {}
     settings_store.init()
     # Ohne abgeschlossenes Setup liefert "/" die Einrichtungsseite — der Test
-    # prüfte dann die falsche Seite, ohne dass es auffiel.
+    # prüfte dann unbemerkt die falsche Seite.
     #
     # BEWUSST NUR dieses eine Feld: setzt man zusätzlich TENANT_ID/CLIENT_ID,
     # halten vier Endpunkte die erfundenen Werte für echt und versuchen
-    # Azure-Aufrufe — die dann mit 500 scheitern. Eine Testvorbereitung, die
-    # Netzwerkverkehr auslöst, ist keine.
+    # Azure-Aufrufe — die dann mit 500 scheitern. Die Testvorbereitung
+    # darf keinen Netzwerkverkehr auslösen.
     settings_store.update({"SETUP_COMPLETE": True})
 
     for modul, attribut, unterpfad in _PFADE:
@@ -171,7 +171,7 @@ def test_setup_zeigt_angeforderte_berechtigungen(client):
 def test_setup_nach_einrichtung_laesst_anmelde_app_ersetzen(client):
     """Nach der Einrichtung muss sich die Anmelde-App (Bootstrap) noch ersetzen
     lassen: Ist sie im Tenant gelöscht, scheitert „Erneut anmelden“ an
-    AADSTS700016, und ohne Feld für eine neue Client-ID gab es keinen Weg zurück."""
+    AADSTS700016, und ohne Feld für eine neue Client-ID gäbe es keinen Weg zurück."""
     import settings_store as ss
     import config as _cfg
     for bootstrap in ("abcdef01-0000-4000-8000-000000000001", ""):
@@ -228,10 +228,8 @@ def test_setup_nennt_die_fassung_des_teams_pakets(client):
 # Modulkonstanten lösen lassen. Sie sind damit ausserhalb des Containers nicht
 # aufrufbar — eine Grenze dieses Netzes, kein Freibrief.
 #
-# Hintergrund: im Gateway stehen 35 Literale "/app/data…" verteilt im Code,
-# im Hub nur 3 (dort gibt es `config.DATA_DIR`). Ein zentraler Pfad wäre der
-# richtige Weg und gehört in den app.py-Umbau — eine halb eingeführte Konstante
-# wäre genau das Stückwerk, das vermieden werden soll.
+# Ein zentraler Datenpfad statt verstreuter "/app/data…"-Literale machte diese
+# Liste überflüssig; eine nur halb eingeführte Konstante hülfe nicht.
 UMGEBUNGSGEBUNDEN = {
     "/api/system/info",
     "/api/support/download",
@@ -252,7 +250,7 @@ def test_keine_route_antwortet_mit_serverfehler(client):
     Andere Statuscodes sind hier ausdrücklich in Ordnung — 422 (Pflichtparameter
     fehlt), 503 (Dienst nicht konfiguriert), 404 (Objekt gibt es nicht) sind
     legitime Antworten und hängen von der Testumgebung ab. Nur der Serverfehler
-    ist immer ein Befund.
+    ist immer ein Fehler.
     """
     fehler = []
     for pfad in _parameterlose_get_routen():
@@ -269,7 +267,7 @@ def test_keine_route_antwortet_mit_serverfehler(client):
 
 def test_alle_html_seiten_erben_von_base(client):
     """Eine Seite, die base.html nicht erweitert, verliert Navigation, Dark Mode
-    und common.js — beim Verschieben von Endpunkten schon vorgekommen."""
+    und common.js — beim Verschieben von Endpunkten leicht übersehen."""
     ohne = []
     for pfad, _ in SEITEN:
         if pfad == "/auth/login":
@@ -558,9 +556,9 @@ def test_erteilen_meldet_localhost_rueckkehr(client, monkeypatch):
 
 
 def test_abgelaufene_anmeldung_meldet_sich_im_popup(client, monkeypatch):
-    """Kehrt das Zustimmungs-Popup nach Ablauf der PKCE-Sitzung zurück, landete es
-    auf der Gateway-Anmeldung, nichts war erteilt, und das Hauptfenster erfuhr es
-    nie. Jetzt: Seite meldet „anmeldung-abgelaufen" ans öffnende Fenster; ohne
+    """Kehrt das Zustimmungs-Popup nach Ablauf der PKCE-Sitzung zurück, darf es
+    nicht still auf der Gateway-Anmeldung landen, ohne dass das Hauptfenster es
+    erfährt. Die Seite meldet „anmeldung-abgelaufen" ans öffnende Fenster; ohne
     öffnendes Fenster (SSO als ganze Seite) weiter zur Anmeldung."""
     import time
     import urllib.parse

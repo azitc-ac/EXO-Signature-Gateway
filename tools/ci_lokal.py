@@ -2,9 +2,8 @@
 """Die statischen Prüfungen der CI lokal — gelesen aus .github/workflows/ci.yml.
 
 Warum aus der CI-Datei und nicht als eigene Liste: Eine abgeschriebene Liste
-veraltet. Vor einem Push lief nachweislich nur ein Teil der Prüfungen
-(tabellencheck, cssklassencheck, routencheck und begriffecheck fehlten), und
-die CI meldete erst danach rot.
+veraltet: Fehlt darin eine Prüfung, läuft vor dem Push nur ein Teil, und die
+CI meldet erst danach rot.
 
 Genommen werden einzeilige `run: python tools/…` bzw. `run: node tools/…`.
 Mehrzeilige Schritte (pytest, Abhängigkeiten, Drift mit Fremd-Repo) laufen
@@ -12,9 +11,9 @@ hier nicht — pytest gehört in den Container, nicht auf den Entwicklungsrechne
 
 Ausnahme NUR_GIT: Tests, die allein Git-Historie und JSON lesen. Im Container
 fehlt die Historie — dort scheitern sie immer und gelten als „bekannt“, ein
-echter Befund geht darin unter. Am 17.11.2026 so geschehen: Der Kopien-Stand
-stieg ohne Begründung, lokal unsichtbar, die CI blieb rot, und weil der Test
-JEDES Paar der Historie prüft, half nur das Umschreiben des Commits. Hier
+echter Befund geht darin unter. Weil diese Tests JEDES Paar der Historie
+prüfen, lässt sich ein solcher Fehler nach dem Push nur durch Umschreiben des
+Commits beheben — er muss also vorher auffallen. Hier
 laufen sie ohne pytest (Funktionen `test_*` direkt aufgerufen).
 
     python3 tools/ci_lokal.py            # alle
