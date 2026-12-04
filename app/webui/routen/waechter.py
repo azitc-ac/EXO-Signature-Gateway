@@ -77,8 +77,8 @@ def _abweisung_merken(ip: str, kennung: str) -> None:
 async def watchdog_heartbeat(request: Request):
     """Ein Wächter meldet sich. Token im Kopffeld `X-Watchdog-Token`, optional
     `X-Watchdog-Id` (neue Wächter). Legacy-Wächter ohne Id werden per Token-Scan
-    über das Register zugeordnet — so überlebt der bestehende Prod-Wächter den
-    Umbau ohne Änderung."""
+    über das Register zugeordnet — so laufen bereits installierte Wächter ohne
+    Änderung weiter."""
     token = request.headers.get("X-Watchdog-Token") or ""
     wid_hdr = (request.headers.get("X-Watchdog-Id") or "").strip()
     # Falscher/fehlender Token oder unbekannter Wächter → 401 ohne jedes Detail.
@@ -123,7 +123,7 @@ def _config_hinweise() -> dict:
 async def watchdog_status(user: str = Depends(_require_admin)):
     """Für die Oberfläche: Liste der Wächter (je zuletzt gesehen/Zustand), der
     globale Regelzustand und die Kopierwerte. Zusätzlich Aggregat-Felder für die
-    bisherige Einzelanzeige (bis die Liste in der Oberfläche steht)."""
+    Einzelanzeige."""
     st = zustand()                                            # globaler Regelzustand
     watchers = waechter_register.liste()
     last_seen = max((w.get("last_seen") or "" for w in watchers), default="")
@@ -324,7 +324,7 @@ async def _run_deploy(upn: str, sub: str, rg: str, loc: str, app_name: str, crea
             _deploy.update(running=False, ok=False, msg=msg); return
 
         _step("Einstellungen")
-        # Eigenes Token je Wächter (NICHT mehr das globale rotieren — sonst sperrt
+        # Eigenes Token je Wächter (NICHT das globale rotieren — sonst sperrt
         # ein zweiter Installer den ersten Wächter aus). Registrierung mit den
         # Rückbau-Metadaten, damit das Gateway später GENAU das löschen kann.
         token_klar = secrets.token_urlsafe(32)

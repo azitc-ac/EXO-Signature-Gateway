@@ -9,10 +9,9 @@ Postfachinhaber sonst selbst täte:
    Zertifizierungsstelle (CASTLE: Antwortmail ALS die Adresse; Hub: Klick auf
    den Bestätigungslink).
 
-Beides braucht einen Rechtsgrund. Bis v1.10.34 gab es dafür den Haken
-`auto_confirm` — er wirkte aber nur beim Hub-Bestätigungslink; der CASTLE-Weg
-fragte ihn nie ab und las und antwortete immer. Der Haken nannte zudem den
-Umfang nicht. Bestehende Haken gelten deshalb NICHT als Einwilligung.
+Beides braucht einen Rechtsgrund. Der Haken `auto_confirm` aus Fassungen bis
+v1.10.34 nannte den Umfang nicht und galt nicht für alle Bezugswege; ein
+gesetzter Haken gilt deshalb NICHT als Einwilligung.
 
 Zwei Wege zur Einwilligung:
 
@@ -198,7 +197,7 @@ def verlangen(email: str) -> None:
     `acme_state.EinwilligungFehlt` — alle Aufrufer (Einzelbestellung,
     Sammellauf, Verlängerung) fangen sie und fragen den Inhaber an.
 
-    Davor (seit v1.12.62): Kann das Gateway das Postfach überhaupt lesen? Ein
+    Davor: Kann das Gateway das Postfach überhaupt lesen? Ein
     Hybrid-Nutzer ohne Anbindung an Exchange lokal hat kein Postfach, das
     Graph erreicht — die Bestellung entstünde (und kostete), die Mail der CA
     bliebe ungelesen. Dann `acme_state.EnrollmentNotAllowed` mit dem Grund

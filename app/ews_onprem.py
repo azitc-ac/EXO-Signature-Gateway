@@ -43,9 +43,10 @@ PROTOKOLL (geprüft gegen Exchange SE 15.2)
   `ErrorImpersonateUserDenied`.
 
 ⚠️ XML NUR über xml.etree bauen und lesen — nie per Regex oder
-Zeichenkettenverkettung. Ein Probelauf, der Antworttexte per Regex aus dem XML
-schnitt und wieder einsetzte, schrieb danach wörtlich „<Message/>“ in die
-Abwesenheitsnotiz. `tests/test_ews_onprem.py` prüft Sonderzeichen und den
+Zeichenkettenverkettung. Regex und Verkettung beschädigen Sonderzeichen und
+Struktur; ein per Regex herausgeschnittener und wieder eingesetzter Antworttext
+kann als leeres Element („<Message/>“) in der Abwesenheitsnotiz landen.
+`tests/test_ews_onprem.py` prüft Sonderzeichen und den
 Rundlauf lesen → setzen → lesen.
 
 KALENDER (seit v1.12.61): `kalender_lesen` liest per FindItem/CalendarView die

@@ -766,8 +766,8 @@ def _relay_to_target(ziel_id: str, mail_from: str, rcpt_tos: list[str],
     # Client-Zert für den on-prem-Hop: das gemeinsame Zert. Das on-prem-Vertrauen
     # läuft IP-basiert (ExternalAuthoritative-Receive-Connector auf die LB-Quell-IP),
     # NICHT über den Zertnamen — daher braucht der Hop kein separates SMTP-Zert.
-    # (Der cert-genaue Weg via TlsDomainCapabilities/XOORG ist bewusst zurückgestellt
-    # — siehe Forschungsnotiz; STARTTLS selbst braucht nur irgendein gültiges Zert.)
+    # (STARTTLS selbst braucht nur irgendein gültiges Zert; ein zertifikatsgenauer
+    # Weg über TlsDomainCapabilities/XOORG wird nicht verwendet.)
     #
     # Das Zertifikat des ZIELS wird geprüft, ausser das Ziel ist ausdrücklich
     # anders eingestellt (tls_pruefen; Bestandsziele vor v1.10.112 übernommen

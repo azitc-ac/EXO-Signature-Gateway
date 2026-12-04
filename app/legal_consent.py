@@ -90,9 +90,8 @@ def _conn() -> sqlite3.Connection:
     # Datenbank bliebe bis zum nächsten Neustart mitlesbar.
     secure_io.harden_file(_DB_PATH)
     c.row_factory = sqlite3.Row
-    # Schema nur, wenn die Datei es noch nicht trägt. Bis 2026-11 liefen
-    # CREATE TABLE und PRAGMA table_info bei JEDEM Öffnen — und geöffnet wird
-    # bei jedem Seitenaufbau (Aufgabe „Vertragsbedingungen“). `user_version`
+    # Schema nur, wenn die Datei es noch nicht trägt — geöffnet wird bei jedem
+    # Seitenaufbau (Aufgabe „Vertragsbedingungen“). `user_version`
     # liegt in der Datei selbst: Eine neue oder ersetzte Datenbank (Backup,
     # Test) beginnt bei 0 und bekommt das Schema, ohne Merker im Prozess.
     if c.execute("PRAGMA user_version").fetchone()[0] >= _SCHEMA_STAND:
@@ -157,8 +156,8 @@ def current_versions() -> dict:
     """Welche Fassung je Dokument gerade gilt.
 
     Für Gegenstellen, die die Dokumente selbst nicht haben und die Aktualität
-    eines Zustimmungsbelegs sonst nicht beurteilen können — sie liessen einen
-    Beleg über eine überholte Fassung durchgehen.
+    eines Zustimmungsbelegs sonst nicht beurteilen können — sie würden einen
+    Beleg über eine überholte Fassung durchgehen lassen.
     """
     return {k: d["version"] for k, d in CURRENT_DOCUMENTS.items()}
 

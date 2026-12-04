@@ -313,7 +313,7 @@ Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue
         proc = subprocess.run(
             ["pwsh", "-NoProfile", "-NonInteractive", "-File", ps_path],
             # Get-App ist ein Aufruf je Postfach und Add-in (0,8–1,3 s) —
-            # die feste Grenze reichte für große Tenants nicht mehr.
+            # die Grenze wächst deshalb mit der Zahl der Postfächer.
             capture_output=True, text=True,
             timeout=180 + 2 * len([e for e in emails if e.lower() not in ohne_app])
             * len(_addin_soll()),
@@ -405,7 +405,7 @@ def _addin_soll() -> list[dict]:
     if not settings_store.get("ADDIN_ENABLED"):
         return []
     # Soll frisch bestimmen statt den zuletzt ABGERUFENEN Stand zu lesen — der
-    # blieb nach einem Update alt, und alt gegen alt hieß „aktuell“ (v1.12.42).
+    # bleibt nach einem Update alt, und alt gegen alt hieße „aktuell“.
     try:
         from webui.routen import addin as _addin
         _addin.manifest_staende_auffrischen()
@@ -486,7 +486,7 @@ def _check_addins(installiert: dict | None, seit=None) -> dict[str, dict]:
 
     Getrennt, weil die Add-ins unabhängig voneinander aktualisiert und verteilt
     werden: In einer gemeinsamen Zeile färbte ein veraltetes Add-in die ganze
-    Zeile gelb, und dass das andere längst aktuell war, ging darin unter.
+    Zeile gelb, und dass das andere aktuell ist, ginge darin unter.
 
     Ein über „Integrierte Apps“ bereitgestelltes Add-in übernimmt ein neues
     Manifest erst, wenn ein Admin es dort aktualisiert; danach verteilt
@@ -572,15 +572,15 @@ async def _check_template(email: str, cfg: dict) -> dict:
         user = await graph_client.get_user(email)
         # ⚠️ Nicht `render()` und auf eine Ausnahme warten: render fängt jeden
         # Fehler selbst ab und liefert "" — diese Prüfung meldete so jede
-        # kaputte Vorlage als „ok". render_fehler sagt es.
+        # kaputte Vorlage als „ok". render_fehler nennt den Fehler.
         template_name = _vorlage(email, cfg)
         fehler = signature_engine.render_fehler(user, template_name=template_name)
         if fehler:
             return _make_result("error", f"Vorlage {template_name or 'default'}: {fehler}")
         if not user.displayName:
-            # Ohne Entra-Datensatz baut get_user ein LEERES Profil — die Meldung
-            # hieß dann „displayName leer", obwohl das Konto einen Namen hat und
-            # nur nicht gefunden wurde. Zuordnungsfehler und Datenfehler getrennt
+            # Ohne Entra-Datensatz baut get_user ein LEERES Profil — „displayName leer"
+            # wäre dann irreführend, wenn das Konto einen Namen hat und nur
+            # nicht gefunden wurde. Zuordnungsfehler und Datenfehler getrennt
             # melden.
             if not user.entra_gefunden:
                 return _make_result("warn", "Entra-Konto zu dieser Adresse nicht gefunden — "
@@ -738,7 +738,7 @@ async def _check_abwesenheit(email: str, token: str | None) -> dict:
         # Zwei Ursachen mit demselben 403: die Zugriffsfreigabe (RAOP/Policy —
         # bei frisch aktivierten Postfächern nur verzögert) oder die fehlende
         # Zustimmung zu MailboxSettings.ReadWrite. Nur die zweite ist eine
-        # Berechtigungsfrage; bei der ersten führte der Rat in die Irre.
+        # Berechtigungsfrage; bei der ersten wäre der Rat irreführend.
         grund = (abwesenheit._zugriff_laden().get(email.lower()) or {}).get("grund")
         if grund == abwesenheit.RICHTLINIE:
             import graph_reinject

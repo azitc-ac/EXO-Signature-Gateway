@@ -90,8 +90,8 @@
     <div class="settings-control">
       <input type="text" id="loop-header" value="{{ s.LOOP_HEADER }}" placeholder="X-Sig-Applied">
       <span class="hint">Kopfzeile, mit der das Gateway jede Mail markiert, die es zurück an Exchange gibt — auch unverändert durchgereichte (verhindert, dass die Transportregel sie erneut ans Gateway schickt). Sie besagt „verarbeitet“, nicht „signiert“. Nach einer Änderung „Regeln angleichen“ ausführen — sonst prüfen die Transportregeln weiter den alten Namen.</span>
-      {# regel_kennung.py: Wert je Tenant eigen (seit v1.10.44) — bis dahin überall „1“,
-         wodurch Post eines anderen Gateways die eigenen S/MIME-Regeln umging. #}
+      {# regel_kennung.py: Wert je Tenant eigen (seit v1.10.44) — mit einem festen Wert
+         umginge Post eines anderen Gateways die eigenen S/MIME-Regeln. #}
       <div id="loop-kennung" style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px">
         <span id="loop-kennung-stand" class="hint" style="margin:0">Kennung dieser Installation: <code>{{ loop_marker }}</code>. Die Transportregeln müssen genau sie ausnehmen.</span>
         <button type="button" class="btn secondary btn-sm" id="loop-kennung-pruefen" onclick="loopKennungPruefen(this)">Regeln prüfen</button>
@@ -375,7 +375,7 @@
   </details>
 
   <style>
-    /* Seitenspezifisch (style.css/dark-mode.css sind gespiegelt). Keine Farben:
+    /* Seitenspezifisch (style.css/dark-mode.css tragen nur Allgemeines). Keine Farben:
        code/hint kommen aus style.css und schalten im Dunkelmodus mit um. */
     .var-liste { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:4px 12px;
       margin:0 0 14px; font-size:12px }
@@ -612,7 +612,7 @@ async function saveCustomVars() {
     // Nur der Name ist Pflicht. Leeres Entra-Feld = manuelle Variable: ihr Wert
     // kommt aus einem Benutzer-Override oder einer Gruppen-Zuweisung (z.B.
     // Vertreter). Ohne diese Lockerung liessen sich Variablen ohne AD-Mapping gar
-    // nicht anlegen — die Zeile wurde beim Speichern still verworfen.
+    // nicht anlegen — die Zeile würde beim Speichern still verworfen.
     if (!name) continue;
     if (!/^[a-zA-Z0-9_]+$/.test(name)) {
       // Dieselbe Anzeige, in die savePartial gleich meldet — Zustand statt Farbe
@@ -776,8 +776,8 @@ async function saveOverrides() {
 
 async function saveWebsiteField() {
   const url = feldWert('website-url');
-  // Die Meldung kommt aus der Speicherwache (dasselbe Feld, data-wache-hinweis).
-  // Vorher stand hier „gespeichert" unbedingt — auch wenn der Server ablehnte.
+  // Die Meldung kommt aus der Speicherwache (dasselbe Feld, data-wache-hinweis)
+  // und sagt „gespeichert" nur, wenn der Server angenommen hat.
   wacheFertig('website-btn', await savePartial({ WEBSITE_URL: url }, null));
 }
 

@@ -1,6 +1,6 @@
 """Routen des SMTP-Relays — Geräteliste, Lernmodus, Abweisungen.
 
-Zwölftes Modul der Aufteilung von `app.py`. Muster siehe `addin.py`.
+Aufbau wie die übrigen Routenmodule, Muster siehe `addin.py`.
 
 ⚠️ ALLES HIER HÄNGT AN `_require_admin`, und das ist keine Formalie: Wer hier
 schreibt, entscheidet, welche Geräte Post ins Unternehmen einliefern dürfen.
@@ -127,7 +127,7 @@ def _identitaeten_liste() -> list:
     # Tagesaggregaten anreichern (Login = Schlüssel).
     aktiv = relay_stats.letzte_aktivitaet()
     zaehler = relay_stats.identitaet_zaehler(30)
-    # Signatur je Identität (Etappe 5): die Shared Mailbox der Identität wird wie
+    # Signatur je Identität: die Shared Mailbox der Identität wird wie
     # ein normales Postfach signiert — `signatur_aktiv` sagt, ob ihre Adresse in
     # MAILBOX_CONFIG mit `sig` steht. Konfiguriert wird das in „Postfächer".
     import mailbox_match

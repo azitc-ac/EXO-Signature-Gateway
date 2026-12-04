@@ -1,6 +1,6 @@
 """Routen des sicheren Nachrichtenportals.
 
-Zweites Modul der Aufteilung von `app.py`. Muster siehe `addin.py`:
+Aufbau wie in `addin.py`:
 
     router = APIRouter()          hier, NICHT `app`
     from webui.deps import …      nur das Fundament, nie `webui.app`
@@ -14,8 +14,7 @@ allein am Merkmal in der Adresse und — sofern eingeschaltet — an einer
 Einmalkennzahl per Mail (`_portal_check_access`).
 
 Die Verwaltungsadressen darunter (`/api/portal/admin/…`) verlangen sehr wohl
-die Verwaltungsrolle. Beim Verschieben ist das die Stelle, an der ein Fehler
-teuer waere: eine Adresse, die ihr `Depends(_require_admin)` verliert, gibt
+die Verwaltungsrolle. Eine Adresse, die ihr `Depends(_require_admin)` verliert, gibt
 Fremden die Liste aller Nachrichten preis. `tests/test_seiten.py` prueft
 deshalb, dass ohne Anmeldung keine Route etwas herausgibt.
 """

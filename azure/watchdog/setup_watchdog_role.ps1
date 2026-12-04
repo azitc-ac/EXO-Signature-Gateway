@@ -15,7 +15,7 @@
       - eine unterstuetzte Entra-Directory-Rolle; kleinste mit Schreibrecht ueber
         diese RBAC-Zuweisung ist `Global Reader` (nur-lesen).
     Fehlt eines davon: UnAuthorized. KEIN "Exchange Administrator" noetig
-    (2026-09-07 live bestaetigt).
+    (gegen Exchange Online geprueft am 07.09.2026).
 
     Laeuft einmalig bei der Einrichtung, verbindet sich mit dem bestehenden
     Gateway-/Admin-App-Zertifikat (Exchange.ManageAsApp).

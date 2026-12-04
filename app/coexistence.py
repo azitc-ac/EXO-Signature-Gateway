@@ -30,8 +30,8 @@ import re
 
 import settings_store
 
-# Der cert-genaue Weg (TlsDomainCapabilities/Direct Trust) ist bewusst
-# zurückgestellt (XOORG / unsupported AD). Der IP-Weg ist die stabile Basis.
+# Der Connector erkennt das Gateway über seine IP-Adresse, nicht über das
+# Zertifikat (TlsDomainCapabilities/Direct Trust).
 NAME_VORLAGE = "Inbound from {gw} (Coexistence)"
 
 # Ein Exchange-Servername ist ein Hostname-Label — eng halten, damit nichts

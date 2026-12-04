@@ -10,11 +10,9 @@ Advantages over SMTP:
   - Sent Items automatically contains the signed version
   - EXO handles DKIM re-signing and delivery
 
-Open question (requires testing):
-  Does EXO evaluate the Transport Rule BEFORE or AFTER stripping
-  internetMessageHeaders from the sendMail payload?  If X-Sig-Applied
-  survives to Transport Rule evaluation, the loop is prevented cleanly.
-  If not, a fallback (e.g. subject-based exception) is needed.
+Loop prevention:
+  The gateway sets X-Sig-Applied (loop_detector) so that the transport
+  rule skips mail it has already processed.
 """
 
 import base64
@@ -38,9 +36,9 @@ GRAPH = "https://graph.microsoft.com/v1.0"
 _MAX_RETRY_AFTER_S = 30  # cap for Retry-After header on 429 responses
 
 # Letzter Fehlschlag von Graph sendMail je Absender, in Worten — für Warteschlange
-# und Freigabe (reinject._fail_delivery). Vorher stand dort nur „Graph sendMail
-# und Ablage im Posteingang fehlgeschlagen“; dass Exchange der App den Zugriff
-# verweigert (403, Postfach nicht in der Zugriffsfreigabe), sah man nur im Log.
+# und Freigabe (reinject._fail_delivery), damit dort der Grund steht — etwa,
+# dass Exchange der App den Zugriff verweigert (403, Postfach nicht in der
+# Zugriffsfreigabe) — und nicht nur ein allgemeiner Fehlschlag.
 _letzter_fehler: dict[str, str] = {}
 
 
@@ -192,11 +190,10 @@ def _split_recipients_to_envelope(to_header: str, cc_header: str,
     matches some of them; the rest are delivered directly, bypassing the
     gateway). Every such transaction's MIME headers still carry the FULL
     original To/Cc list, even though its envelope covers only a subset.
-    Sending to whatever's in the headers (the old behaviour) can re-deliver
-    to a recipient already handled by a *different* bifurcated transaction —
-    this was the root cause of a confirmed duplicate-delivery bug (recipient
-    received the mail twice: once signed via the gateway, once unsigned via
-    direct internal routing).
+    Sending to whatever's in the headers would re-deliver to a recipient
+    already handled by a *different* bifurcated transaction — the recipient
+    would receive the mail twice (once signed via the gateway, once unsigned
+    via direct internal routing).
 
     rcpt_tos is always the authoritative source of truth for who this
     specific transaction must deliver to, regardless of what the headers say.
@@ -752,8 +749,8 @@ def send_via_graph(mail_from: str, rcpt_tos: list[str], content_bytes: bytes) ->
             pass
         if error_code == "ErrorInvalidUser":
             # Nicht „SMTP submit" versprechen: Das ist nur der ERSTE von vier
-            # Wegen, und er entfaellt ohne Relaispostfach. Die alte Fassung
-            # sah im Protokoll aus, als sei ueber 587 zugestellt worden.
+            # Wegen, und er entfaellt ohne Relaispostfach. Das Protokoll soll
+            # nicht so aussehen, als sei ueber 587 zugestellt worden.
             log.info("Sender %s is external — Zustellwege der Reihe nach: "
                      "587, sendMail des Empfaengers, MIME-Inject, JSON-Inject",
                      from_addr)
@@ -852,8 +849,8 @@ def send_via_graph_mime(mail_from: str, rcpt_tos: list[str], content_bytes: byte
             pass
         if error_code == "ErrorInvalidUser" or resp.status_code == 404:
             # Nicht „SMTP submit" versprechen: Das ist nur der ERSTE von vier
-            # Wegen, und er entfaellt ohne Relaispostfach. Die alte Fassung
-            # sah im Protokoll aus, als sei ueber 587 zugestellt worden.
+            # Wegen, und er entfaellt ohne Relaispostfach. Das Protokoll soll
+            # nicht so aussehen, als sei ueber 587 zugestellt worden.
             log.info("Sender %s is external — Zustellwege der Reihe nach: "
                      "587, sendMail des Empfaengers, MIME-Inject, JSON-Inject",
                      from_addr)

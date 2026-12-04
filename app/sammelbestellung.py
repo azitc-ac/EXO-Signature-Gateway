@@ -1,9 +1,9 @@
 """Zertifikate für viele Postfächer auf einmal — Vorschau.
 
 Einzeln bestellen ist bei zwanzig Postfächern mühsam und bei hundert nicht mehr
-machbar. Was diesen Weg bisher blockierte, war nicht die Oberfläche, sondern die
-Bestätigung durch jeden einzelnen Postfachinhaber; seit die das Gateway
-übernehmen kann (`ca_bestaetigung`), ist ein Sammellauf überhaupt sinnvoll.
+machbar. Voraussetzung für einen Sammellauf ist, dass das Gateway die
+Bestätigung anstelle jedes einzelnen Postfachinhabers übernehmen kann
+(`ca_bestaetigung`).
 
 DIESES MODUL BESTELLT NICHTS. Es beantwortet ausschliesslich die Frage „was
 würde passieren?" — und zwar bevor Geld fliesst. Das ist kein Beiwerk:
@@ -208,10 +208,10 @@ async def vorschau(provider_id: str, adressen: list[str],
                 "postfaecher": [], "bestellbar": 0, "kosten_cents": 0, "abrechnung": art}
 
     # ⚠️ ALLE Preisgrössen hier vorbelegen, nicht erst im Guthaben-Zweig: Sie
-    # werden unten unbedingt in die Antwort geschrieben. `ust` fehlte zunächst
-    # und riss jede Vorschau über CASTLE mit einem UnboundLocalError ab —
-    # pyflakes findet das nicht, weil der Name existiert, nur eben nicht auf
-    # jedem Weg. Bei kostenlosen und fremd abgerechneten Wegen sagt 0 hier
+    # werden unten unbedingt in die Antwort geschrieben; fehlt einer auf einem
+    # Weg (etwa über CASTLE), bricht die Vorschau mit einem UnboundLocalError
+    # ab — statische Prüfer finden das nicht, weil der Name existiert, nur eben
+    # nicht auf jedem Weg. Bei kostenlosen und fremd abgerechneten Wegen sagt 0 hier
     # nichts über Steuer aus; die Angabe ist dort schlicht bedeutungslos.
     netto = brutto = ust = 0
     prov = {}
@@ -231,7 +231,7 @@ async def vorschau(provider_id: str, adressen: list[str],
             log.warning("Anbieterkatalog nicht auffrischbar: %s", exc)
 
         # ⚠️ Die Oberfläche schickt den BEZUGSWEG ("hub:certum_test"), der
-        # Katalog führt die ANBIETER ("certum_test"). Beides sah lange gleich
+        # Katalog führt die ANBIETER ("certum_test"). Beides sieht ähnlich
         # aus und ist es nicht.
         prov = hub_catalog.get(provider_id[len(HUB_PRAEFIX):]) or {}
         if not prov:
@@ -289,9 +289,9 @@ async def vorschau(provider_id: str, adressen: list[str],
 
     hindernisse = []
     # ⚠️ „Nicht startbereit" ohne Grund ist eine Sackgasse: Der Betreiber sieht
-    # einen abgelehnten Start und keinen Hinweis, was zu tun wäre. Der Fall „gar
-    # nichts zu bestellen" erzeugte bisher kein Hindernis, weil er kein Fehler
-    # im engeren Sinn ist — für den, der davorsteht, aber schon.
+    # einen abgelehnten Start und keinen Hinweis, was zu tun wäre. Auch der Fall
+    # „gar nichts zu bestellen" ist deshalb ein Hindernis, obwohl er kein Fehler
+    # im engeren Sinn ist.
     if not tatsaechlich:
         if not zeilen:
             hindernisse.append("Keine Postfächer ausgewählt.")
@@ -369,8 +369,8 @@ def _phase(adresse: str) -> str:
 
     „Erledigt“ heisst im Lauf nur: bei der Zertifizierungsstelle AUFGEGEBEN.
     Ausgestellt wird danach — bei CASTLE nach Challenge-Mail und Validierung,
-    das dauert Minuten. Ohne diesen Stand stand der Lauf auf „abgeschlossen“,
-    während noch nichts ausgestellt war.
+    das dauert Minuten. Ohne diesen Stand stünde der Lauf auf „abgeschlossen“,
+    während noch nichts ausgestellt ist.
     `ausgestellt` | ACME-Zustand (waiting_challenge, validating, …, error) | "".
     """
     if _gueltige_zertifikate(adresse):
@@ -538,8 +538,8 @@ def _automatisch_erneuern(adresse: str, provider_id: str) -> None:
     import settings_store
     cfg = dict(settings_store.get("CA_USER_CONFIG") or {})
     eintrag = dict(cfg.get(adresse) or {})
-    # Bezugsweg = der Anbieter, über den gerade bestellt wurde. setdefault ließ
-    # einen alten, abweichenden stehen — verlängert hätte dann ein anderer
+    # Bezugsweg = der Anbieter, über den gerade bestellt wurde. Ein setdefault
+    # ließe einen alten, abweichenden stehen — verlängern würde dann ein anderer
     # Anbieter als der, der ausgestellt hat.
     eintrag["backend"] = provider_id
     eintrag.setdefault("auto_renew", True)

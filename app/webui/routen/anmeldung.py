@@ -166,9 +166,9 @@ def _watchdog_callback_page(ok: bool, msg: str = "", app_id: str = "") -> str:
 async def auth_start(request: Request, _: str = Depends(_require_admin)):
     """Return Azure AD auth URL as JSON (for fetch callers in the setup wizard).
 
-    ⚠️ Nur für Gateway-Admins (seit v1.10.84). Bis dahin hieß es hier, die URL
-    zu erzeugen sei harmlos, weil das Microsoft-Token die Rechte trage. Das
-    Token trägt aber nur die Rechte in ENTRA — der Rücksprung führt danach
+    ⚠️ Nur für Gateway-Admins (seit v1.10.84). Die URL zu erzeugen ist nicht
+    harmlos, nur weil das Microsoft-Token die Rechte trägt: Das Token trägt
+    nur die Rechte in ENTRA — der Rücksprung führt danach
     `run_post_auth_setup` aus, und das schreibt im GATEWAY: Tenant, App und
     das angemeldete Konto als Admin in ADMIN_USERS. Ohne Wache hätte jedes
     Konto, das sich bei Microsoft anmelden kann, diesen Ablauf starten können.
@@ -242,9 +242,8 @@ def _sitzung_abgelaufen_page() -> str:
     """Rückkehr von Microsoft, aber die PKCE-Sitzung ist weg (abgelaufen oder
     Neustart). Welcher Ablauf es war, ist damit unbekannt. Im POPUP (Berechtigungen,
     Einrichtung, Azure, Wächter) meldet die Seite das dem öffnenden Fenster und
-    bleibt stehen — vorher landete das Popup auf der Gateway-Anmeldung, nach der
-    nichts geschah. Ohne öffnendes Fenster (SSO als ganze Seite): wie bisher zur
-    Anmeldung."""
+    bleibt stehen, statt auf der Gateway-Anmeldung zu landen, nach der nichts
+    geschähe. Ohne öffnendes Fenster (SSO als ganze Seite): zur Anmeldung."""
     minuten = pkce_mod._SESSION_TTL // 60
     return f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Anmeldung abgelaufen</title></head>
 <body style="font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#f8fafc">
@@ -369,8 +368,8 @@ async def nachlauf(flow: str, session_obj: dict, access_token: str) -> dict:
     if flow == "setup":
         result = await setup_wizard.run_post_auth_setup(access_token)
         log.info("Post-auth setup complete: %s", result)
-        # Ohne hinterlegtes Zertifikat ist die Anmeldung wirkungslos — bis
-        # v1.10.83 meldete das Fenster trotzdem „abgeschlossen“.
+        # Ohne hinterlegtes Zertifikat ist die Anmeldung wirkungslos — das
+        # Fenster darf dann nicht „abgeschlossen“ melden.
         if result.get("konto_fehler") == "kein_globaler_admin":
             return {"ok": False, "app_id": "", "msg": (
                 "Das angemeldete Konto hat keine aktive Rolle Globaler Administrator. "
@@ -685,7 +684,7 @@ async def api_sso_url(request: Request, next: str = "/"):
     """Microsoft-SSO-Auth-URL als JSON (für fetch-Aufrufer). Implicit-id_token-Flow.
 
     `next` reicht das Ziel der Anmeldeseite durch. Fehlte es, landete jeder
-    Microsoft-Login auf "/" — auch der aus dem Add-in, der /self öffnen sollte."""
+    Microsoft-Login auf "/" — auch der aus dem Add-in, der /self öffnen soll."""
     redirect_uri = _build_redirect_uri(sso=True, path="/auth/id-callback")
     _state, auth_url = pkce_mod.create_implicit_session(redirect_uri,
                                                         next_url=_sicheres_ziel(next))

@@ -262,10 +262,10 @@ function setStatus(label, cls) {
 }
 
 // Das Stream-Token lebt nur im Speicher des Dienstes. Nach einem Neustart lehnt
-// /log/stream es ab, und es stand endlos „Verbinde…“. Scheitert das Verbinden
+// /log/stream es ab, und es stünde endlos „Verbinde…“. Scheitert das Verbinden
 // zweimal, obwohl /api/whoami mit JSON antwortet, läuft der Dienst wieder und
-// nur das Token ist alt → Seite neu laden (gleiche Lösung wie im Relay, dort
-// /health). Nicht /health: das meldet 503, solange SMTP noch startet.
+// nur das Token ist alt → Seite neu laden. Nicht /health: das meldet 503,
+// solange SMTP noch startet.
 let _fehlVersuche = 0;
 async function wiederverbinden() {
     _fehlVersuche++;
@@ -344,8 +344,8 @@ if (window.ResizeObserver) new ResizeObserver(_resizeLog).observe(document.query
 _resizeLog();
 
 // Diagnose (?diag=1): Was passiert beim langen Drücken im Protokollkasten?
-// Auf dem iPhone erscheint dort nur die Lupe, eine sichtbare Auswahl entsteht
-// nicht — überall sonst schon. Deshalb misst das Gerät selbst und zeigt es an.
+// Auf dem iPhone erscheint dort mitunter nur die Lupe statt einer sichtbaren
+// Auswahl. Das Gerät misst es selbst und zeigt es an.
 if (/[?&]diag=1/.test(location.search)) (function () {
     var box = document.createElement('div');
     box.id = 'log-diag';

@@ -247,9 +247,8 @@ def naa_seitenangaben() -> dict:
     """Vorlagenkontext für die stille Anmeldung einer SEITE des Knopf-Add-ins —
     Aufgabenbereich/Tab `/self` und Verfassen-Aufgabenbereich `/addin/compose`:
     MSAL-Datei und NAA-Angaben samt Tausch-Endpunkt (`tab_sitzung`) und Kopf
-    für das Exchange-Identitätstoken. EINE Quelle für beide Seiten; bis
-    v1.12.96 stand das nur in der Route von /self, und /addin/compose kannte
-    nur das Anmeldefenster."""
+    für das Exchange-Identitätstoken. EINE Quelle für beide Seiten, damit
+    /addin/compose nicht nur das Anmeldefenster kennt."""
     return {"msal_url": "/static/vendor/" + MSAL_DATEI.name,
             "naa": {**naa_konfiguration(), "sitzung": TAB_SITZUNG_API,
                     "identkopf": exchange_identitaet.KOPF}}
@@ -714,15 +713,15 @@ async def addin_meldung(request: Request):
 
 
 # ── Tab und Aufgabenbereich: stille Anmeldung ──────────────────────────────────
-# Der Tab meldete sich bisher nur über ein Anmeldefenster an
-# (`authentication.authenticate`). Das ist eine Webanmeldung ohne Broker: Auf
+# Ein Anmeldefenster (`authentication.authenticate`) allein genügt nicht:
+# Es ist eine Webanmeldung ohne Broker. Auf
 # dem Handy fragt sie nach dem Benutzernamen, statt das Konto des Authenticators
 # zu nehmen. Mit NAA holt der Tab still ein Zugriffstoken über das Konto, mit
 # dem Teams bzw. Outlook angemeldet ist, und tauscht es hier gegen dasselbe
 # Sitzungsmerkmal, das das Anmeldefenster liefert. Das Fenster bleibt als
 # Rückfall.
 #
-# Seit v1.12.95 meldet sich auch der Aufgabenbereich des Knopf-Add-ins (/self im
+# Auch der Aufgabenbereich des Knopf-Add-ins (/self im
 # Outlook-Rahmen) hier still an — per NAA, und für Konten auf Exchange lokal per
 # Exchange-Identitätstoken (Kopf exchange_identitaet.KOPF, `aud` = erste
 # FormSettings-Adresse des KNOPF-Manifests). Ablauf im Client:

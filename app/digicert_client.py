@@ -1,6 +1,6 @@
 """DigiCert CertCentral Direktanbindung — Kunde nutzt sein EIGENES Konto.
 
-Bewusste Ausnahme zur Hub-only-Regel: Wer sich
+Neben dem Bezug über den Hub: Wer sich
 selbst kümmern will, hinterlegt hier seinen eigenen CertCentral-API-Key;
 wer es einfach haben will, geht über den Hub (hub:digicert). Beide Wege
 existieren transparent nebeneinander.

@@ -70,8 +70,9 @@ class _LenientSMTP(_BaseSMTP):
 
     async def push(self, status):
         """Antwortzeilen nur in ASCII (RFC 5321 §4.2) — Texte im Code dürfen
-        Umlaute tragen. Outlook zeigte „Kein Senderecht fÃ¼r …“: aiosmtpd
-        schickt sonst UTF-8 (oder wirft bei abgeschaltetem SMTPUTF8)."""
+        Umlaute tragen. aiosmtpd schickt sonst UTF-8 (oder wirft bei
+        abgeschaltetem SMTPUTF8), und Outlook zeigt verstümmelte Umlaute
+        („Kein Senderecht fÃ¼r …“)."""
         if isinstance(status, str):
             status = smtp_ascii(status)
         await super().push(status)
@@ -507,8 +508,8 @@ def _favicon_data_uri() -> str:
     return "data:image/svg+xml;base64," + base64.b64encode(svg).decode()
 
 
-# Anmeldefelder für JEDES Formular der Einrichtungsseite. Ohne sie konnte bis
-# v1.10.73 jeder, der die IP einer frischen Installation fand, Hostnamen und
+# Anmeldefelder für JEDES Formular der Einrichtungsseite. Ohne sie könnte
+# jeder, der die IP einer frischen Installation findet, Hostnamen und
 # TLS-Zertifikat setzen (Let's Encrypt, PFX, DNS-01) — vor dem Betreiber.
 # Geprüft wird über webui.deps.admin_anmeldung, dieselbe Stelle wie die
 # Anmeldung der Oberfläche (Drossel, Protokoll).

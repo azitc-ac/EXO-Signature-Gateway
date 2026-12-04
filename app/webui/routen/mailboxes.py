@@ -1,15 +1,11 @@
 """Routen der Postfachverwaltung.
 
-Fünftes Modul der Aufteilung von `app.py`. Muster siehe `addin.py`.
-
-Nicht zusammenhängend: die Endpunkte liegen zwischen Z1462 und Z2084, die
-Seite selbst ganz am Ende. Eingesammelt über den Syntaxbaum, nicht über einen
-Zeilenbereich.
+Aufbau wie in `addin.py`.
 
 ⚠️ ZUM PFADFILTER: `/api/health/mailboxes` gehört NICHT hierher, sondern zur
 Gesundheitsprüfung. Der Filter greift auf `/mailboxes`, `/mailboxes/…` und
 `/api/mailboxes…` — deshalb fällt die Health-Route korrekt heraus. Ein
-schlichtes `"mailbox" in pfad` hätte sie mitgenommen.
+schlichtes `"mailbox" in pfad` nähme sie mit.
 
 ZU `api_save_mailboxes`
 -----------------------
@@ -103,10 +99,10 @@ def regel_wartet(eintrag, jetzt: datetime | None = None) -> bool:
 
 
 # ── Verteilerlisten-Aktualisierung: Hintergrundlauf ──────────────────────────
-# Das DG-Update ruft EXO PowerShell und dauert bis zu zwei Minuten. Früher lief
-# es synchron im Request — und zwar UNGETHREADET, blockierte also den ganzen
-# Event-Loop (alle anderen Anfragen standen zwei Minuten). Jetzt läuft es in
-# einem Hintergrund-Task; die Oberfläche pollt `_dg_status` über
+# Das DG-Update ruft EXO PowerShell und dauert bis zu zwei Minuten. Synchron im
+# Request würde es den ganzen Event-Loop blockieren (alle anderen Anfragen
+# stünden zwei Minuten). Deshalb läuft es in einem Hintergrund-Task;
+# die Oberfläche pollt `_dg_status` über
 # `/api/mailboxes/dg-status`. Der lokale `MAILBOX_CONFIG`-Teil des Speicherns
 # ist davon unberührt und weiterhin sofort fertig.
 #
@@ -408,8 +404,8 @@ async def _auto_enrollment_anstossen(adressen: list[str]) -> dict:
         beleg = (settings_store.get("SMIME_AUTO_ENROLL_TERMS_AT") or "").strip()
         # Einwilligung (Postfach lesen + im Namen bestätigen) nur, wenn sie beim
         # Einschalten der Automatik BEWUSST erteilt wurde — mit genanntem Umfang
-        # (SMIME_AUTO_ENROLL_EINWILLIGUNG_AT, seit v1.10.35). Bis dahin stand hier
-        # fest `True`. Fehlt sie, fragt der Lauf jeden Postfachinhaber per Mail.
+        # (SMIME_AUTO_ENROLL_EINWILLIGUNG_AT, seit v1.10.35). Fehlt sie, fragt
+        # der Lauf jeden Postfachinhaber per Mail.
         einwilligung_at = (settings_store.get("SMIME_AUTO_ENROLL_EINWILLIGUNG_AT") or "").strip()
         ergebnis = await sammelbestellung.lauf_starten(
             weg, adressen, actor="auto-enrollment", ca_terms_accepted_at=beleg,

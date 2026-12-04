@@ -505,8 +505,8 @@ function showPoolTab(tabName, appIdx) {
   var p = _poolData[appIdx];
   var app_id = p ? p.client_id : '';
   _poolLastHistoryTab = tabName;
-  // getJSON wirft nie — bei Netzwerkfehler kam frueher eine unbehandelte
-  // Promise-Ablehnung und das Diagramm blieb kommentarlos leer.
+  // getJSON wirft nie — auch bei Netzwerkfehler gibt es keine unbehandelte
+  // Promise-Ablehnung, und das Diagramm bleibt nicht kommentarlos leer.
   getJSON('/api/setup/app-pool/history?days=' + days)
     .then(function(data) {
       var poolArr = data.pool || data;
@@ -638,7 +638,7 @@ function openInFlightInfo(active, maintHeld, dfCount) {
       const d = await getJSON('/api/system/info');
       if (d.ok === false) {
         // Ohne diese Pruefung rechnete die Kachel mit undefined weiter und
-        // zeigte "NaN" an — schlimmer als ein ehrlicher Hinweis.
+        // zeigte "NaN" an statt eines Hinweises.
         const g = document.getElementById('sysGrid');
         if (g) g.innerHTML = '<div class="sys-tile"><div class="sys-val">—</div>'
           + '<div class="sys-sub">Systemdaten nicht abrufbar: ' + esc(errText(d)) + '</div></div>';

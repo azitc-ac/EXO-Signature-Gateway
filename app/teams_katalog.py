@@ -100,8 +100,7 @@ async def stand(app: str, base: str, warten: bool = False) -> dict:
     else:
         katalog = {"zustand": gemerkt.get("zustand"), "version": gemerkt.get("version")}
         # Nie gelesen heisst None, nicht 0: monotonic() zählt ab Systemstart —
-        # in den ersten zehn Minuten nach einem Neustart hätte 0 als frisch
-        # gegolten (in der CI aufgefallen).
+        # in den ersten zehn Minuten nach einem Neustart gälte 0 als frisch.
         zuletzt = _gelesen.get(app)
         if (zuletzt is None or time.monotonic() - zuletzt > FRISCH_S) and app not in _laeuft:
             _laeuft.add(app)

@@ -1,7 +1,7 @@
 #Requires -Modules ExchangeOnlineManagement
 <#
 .SYNOPSIS
-    Bypass-Wächter Phase 1: pflegt ZWEI Routing-Wege statt einem.
+    Bypass-Wächter: pflegt ZWEI Routing-Wege statt einem.
 
     - Signatur-Weg (bypass-fähig): Regel "Route via <GatewayName> (Signatur)" + DG
       "<GatewayName> - Enabled Mailboxes" — nur reine Signatur-Postfächer.

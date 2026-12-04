@@ -118,9 +118,9 @@ def _drossel(benutzer: str) -> None:
 
 
 # Ausgabe mit der Policy des Rückwegs (mime_policy.SMTP_REINJECT: CRLF, falten
-# erst ab 998). Mit policy.SMTP kodierte Pythons Falter eine lange Message-ID
-# ohne Leerzeichen als RFC-2047-Wort — In-Reply-To und References kamen als
-# „=?utf-8?q?=3CAMBPR…?=“ an, die Antwort fiel aus der Unterhaltung. Der Rumpf
+# erst ab 998). Mit policy.SMTP kodiert Pythons Falter eine lange Message-ID
+# ohne Leerzeichen als RFC-2047-Wort — In-Reply-To und References kämen als
+# „=?utf-8?q?=3CAMBPR…?=“ an, die Antwort fiele aus der Unterhaltung. Der Rumpf
 # ist davon nicht betroffen: Seine Kodierung legt set_content() beim Bauen fest.
 AUSGABE = mime_policy.SMTP_REINJECT
 
@@ -137,7 +137,7 @@ _MONATE = ("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August
 def _zeilen_html(text: str) -> str:
     """Text als HTML: je Zeile ein <div> (leer: <div><br></div>), maskiert,
     Leerzeichenfolgen erhalten. NICHT white-space:pre-wrap — Outlook (Word als
-    Darstellung) kennt es nicht und zog alle Zeilen zu EINEM Absatz zusammen."""
+    Darstellung) kennt es nicht und zöge alle Zeilen zu EINEM Absatz zusammen."""
     out = []
     for zeile in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
         z = html.escape(zeile.replace("\t", "    "))
@@ -224,7 +224,7 @@ def _als_text(text: str, zitat: dict | None = None) -> str:
             + "\n".join(f"{k}: {v}" for k, v in _zitat_kopf(zitat)) + "\n\n" + original)
 
 
-# Entwurf aus der Zeit, als das Zitat als „> “-Text ins Feld kam: nicht noch
+# Entwurf, der das Zitat bereits als „> “-Text im Feld trägt: nicht noch
 # einmal anfügen (sonst stünde das Original doppelt da).
 _ALTES_ZITAT = re.compile(r"(?m)^Am .+ schrieb .+:\n> ")
 

@@ -5,8 +5,8 @@ Apps*, *My Marketplace Apps* und *My ReadWriteMailbox Apps*, laufen die
 Add-ins nur bei Admins — eine Admin-Rolle hebt die Sperre auf (Microsoft Learn,
 „Specify the administrators and users who can install and manage add-ins").
 Normale Nutzer sehen „Der Zugriff auf Add-Ins wurde von Ihrer Organisation
-eingeschränkt", und das Verfassen-Add-in fügt nichts ein (etwa auf iOS nie
-gestartet; nach dem Anhaken der drei Rollen sofort „geliefert (iOS)").
+eingeschränkt", und das Verfassen-Add-in fügt nichts ein (etwa auf iOS startet
+es gar nicht; mit den drei Rollen läuft es sofort).
 
 Beim Einrichten fällt das nicht auf, weil der Einrichtende Admin ist. Das
 Gateway ändert hier nichts — die Richtlinie ist eine Entscheidung im Tenant.

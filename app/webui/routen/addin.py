@@ -1,12 +1,7 @@
 """Routen des Outlook-Add-ins.
 
-Erstes Modul der Aufteilung von `app.py` (5.655 Zeilen, 232 Routen). Bewusst
-dieses zuerst: Die acht Routen hängen an zwei eigenen Hilfsfunktionen und sonst
-nur am gemeinsamen Fundament — ein Schnitt, bei dem sich die Tragfähigkeit des
-Musters zeigt, ohne dass viel schiefgehen kann.
-
-MUSTER FÜR DIE WEITEREN MODULE
-------------------------------
+AUFBAU EINES ROUTENMODULS
+-------------------------
     router = APIRouter()          hier, NICHT `app`
     from webui.deps import …      nur das Fundament, nie `webui.app`
     app.py:  app.include_router(addin.router)
@@ -39,9 +34,8 @@ from webui.deps import (
     templates, log, _gateway_name, _check_auth, _require_admin, _require_self,
     _get_session_role,
 )
-# Liegt in `hilfen.py`, weil die Einstellungsseite in `app.py` die Adresse
-# ebenfalls anzeigt. Vorher holte `app.py` sie von HIER — das lief, war aber
-# die falsche Richtung.
+# Liegt in `hilfen.py`, weil weitere Routenmodule (Verfassen-Add-in,
+# Anmeldung) die Adresse ebenfalls brauchen.
 from webui.hilfen import _addin_base_url
 
 router = APIRouter()
@@ -50,10 +44,9 @@ router = APIRouter()
 def _addin_postfach(request: Request, email: str, user: str) -> str:
     """Postfach, für das die Verfassen-Taskpane Signatur/Vorlagen abfragt.
 
-    Die Taskpane meldet Postfach-Nutzer mit der Self-Service-Rolle an. Bis
-    v1.10.62 hingen beide Endpunkte an `_check_auth`, das ROLE_SELF mit 403
-    abweist — die Taskpane zeigte jedem Nutzer ohne Verwaltungsrolle
-    „Fehler beim Laden: HTTP 403“. Jetzt genügt jede gültige Sitzung; eine
+    Die Taskpane meldet Postfach-Nutzer mit der Self-Service-Rolle an.
+    `_check_auth` weist ROLE_SELF mit 403 ab und taugt hier deshalb nicht —
+    es genügt jede gültige Sitzung; eine
     Self-Sitzung bekommt aber ausschliesslich das EIGENE Postfach, nie das
     eines anderen (sonst läse Nutzer A die Daten von Nutzer B).
     """
@@ -113,9 +106,8 @@ def signatur_fuer_outlook(marked: str, inline: bool = True) -> tuple[str, list[d
     """(HTML, Bilder, Zeichenzahl über der Grenze oder 0) — so, wie das
     Verfassen-Add-in die Signatur bekommt. Mit *inline* gehen eingebettete
     Bilder als Inline-Anhang (signatur_bilder.py, v1.12.136) und zählen nicht
-    zur Grenze. EINE Quelle für Verfassen-Endpunkt und Vorlagen-Editor — bis
-    v1.12.137 zählte der Editor die Bilder noch mit und warnte, wo das Add-in
-    längst einfügte."""
+    zur Grenze. EINE Quelle für Verfassen-Endpunkt und Vorlagen-Editor, damit
+    der Editor nicht warnt, wo das Add-in einfügt."""
     bilder: list[dict] = []
     if inline and marked:
         import signatur_bilder
@@ -550,12 +542,11 @@ def _manifest_version(inhalt: str, schluessel: str = "_ADDIN_MANIFEST_STAND",
 
     Ein über „Integrierte Apps" hochgeladenes Add-in übernimmt Änderungen am
     Manifest nicht von selbst: Der Admin muss es aktualisieren, und das setzt
-    eine höhere Versionsnummer voraus. Mit einer festen „1.0.0" kam ein neuer
-    Knopf (Lesen-Ansicht, v1.9.97) nie bei zentral bereitgestellten Add-ins an.
+    eine höhere Versionsnummer voraus. Mit einer festen Version käme ein neuer
+    Knopf nie bei zentral bereitgestellten Add-ins an; mit der Gateway-Version
+    sähe der Admin bei JEDEM Update ein Add-in-Update, das keines ist.
 
-    Seit v1.9.143 war die Version deshalb die Gateway-Version, bei JEDEM Update
-    also eine neue — auch ohne jede Änderung am Manifest, und der Admin sah
-    dauernd ein Update, das keines war. Jetzt: `inhalt` ist das Manifest OHNE
+    Deshalb: `inhalt` ist das Manifest OHNE
     Versionsnummer. Bleibt sein Hash gleich, bleibt die gespeicherte Version.
     Ändert er sich (Knopf, Text, Einstellung wie ABWESENHEIT_AKTIV — Adresse und
     Kennung zählen nicht, siehe _ohne_adresse),

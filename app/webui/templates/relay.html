@@ -399,7 +399,7 @@ async function laden(mitNamen) {
   // ⚠️ Erst jetzt steht der Ausgangsstand. Die Wache misst ihn beim Laden der
   // Seite — die Tabelle kommt aber per `fetch`. Ohne diese Zeile stünde beim
   // Öffnen „noch nicht gespeichert", und eine leere Liste liesse den Knopf
-  // dauerhaft gesperrt. Derselbe Fall wie bei den Entra-Konten.
+  // dauerhaft gesperrt.
   wacheNeuMessen('geraete-btn');
 }
 
@@ -756,7 +756,7 @@ function zeichneAbgewiesen(liste) {
 
 // ── Aktionen ────────────────────────────────────────────────────────────────
 
-// ⚠️ Kein Sofortspeichern mehr.
+// ⚠️ Kein Sofortspeichern.
 //
 // Kommentar und Ansprechpartner sind Textfelder, und dafür gilt im ganzen
 // Produkt: Sobald ein Textfeld dazugehört, braucht es einen Knopf — halb

@@ -9,20 +9,18 @@
 #
 # Das ist nicht kosmetisch. Ab Starlette 1.4 kopiert include_router() die
 # Routen nicht mehr nach app.routes, sondern haengt einen Stellvertreter ein.
-# Die Anwendung bedient sie weiterhin korrekt, aber die Routen-Momentaufnahme
-# sah sie nicht — CI rot, lokal gruen, und die Ursache lag in einem Paket, das
-# niemand je ausgewaehlt hatte.
+# Die Anwendung bedient sie weiterhin korrekt, aber eine Pruefung, die
+# app.routes liest, sieht sie nicht mehr — die Ursache laege in einem Paket,
+# das niemand ausgewaehlt hat.
 #
 # Ohne diese Datei prueft die CI gegen einen anderen Baum als den, der beim
 # Betreiber laeuft. Ein gruener Lauf beweist dann nichts ueber den Betrieb.
 #
-# HERKUNFT
-# --------
-# pip freeze aus dem PRODUKTIV laufenden Container der Azure-VM
-# (Gateway v1.7.168, 09.08.2026) — also der Stand, der nachweislich Mails
-# verarbeitet, und nicht eine frische Aufloesung, die noch niemand im Betrieb
-# gesehen hat. Die volle Testsuite lief gegen genau diesen Baum gruen (die Zahl
-# der Tests waechst laufend — sie hier festzuschreiben veraltet nur).
+# INHALT
+# ------
+# Vollstaendiger Paketbaum (pip freeze) eines gebauten Gateway-Containers:
+# alle direkten und indirekten Abhaengigkeiten mit fester Fassung. Die
+# Testsuite laeuft gegen genau diesen Baum.
 #
 # AKTUALISIEREN
 # -------------

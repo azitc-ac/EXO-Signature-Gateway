@@ -64,9 +64,9 @@ _LAST_KEY = "_OOO_LAST"         # Zählung des letzten Poll-Laufs (für Tagesber
 _UEBERSICHT_KEY = "_OOO_UEBERSICHT"   # gecachter Status-Scan fürs Admin-Dashboard
 _UEBERSICHT_TTL_S = 300               # 5 Minuten — Dashboard bedient sich daraus
 
-# Begrenzte Nebenläufigkeit im Poll: ohne sie lief die Schleife sequenziell (ein
-# Postfach nach dem anderen), was bei Tausenden Postfächern das 10-Min-Fenster
-# sprengt. Der App-Pool + die 429-Drosselbehandlung in graph_client fangen
+# Begrenzte Nebenläufigkeit im Poll: sequenziell (ein Postfach nach dem
+# anderen) würde bei Tausenden Postfächern das 10-Min-Fenster sprengen.
+# Der App-Pool + die 429-Drosselbehandlung in graph_client fangen
 # gleichzeitige Graph-Aufrufe ab; der Deckel hält die Spitze beherrschbar.
 _POLL_PARALLEL = 16
 
@@ -694,8 +694,8 @@ async def _kalender_oof_events(upn: str, token: str) -> list[dict]:
     das maßgebliche Fenster, die Ankündigung die kommenden Termine.
 
     ⚠️ Rückgabe-Vertrag für den Cache: Eine Liste (auch leer) heißt „zuverlässig
-    gelesen". 403 wird als PermissionError geworfen (seit v1.11.33); kalender_events
-    speichert dann eine leere Liste MIT Fehlermarke — cachebar wie bisher, aber
+    gelesen". 403 wird als PermissionError geworfen; kalender_events
+    speichert dann eine leere Liste MIT Fehlermarke — cachebar, aber
     nicht mit „keine Termine" zu verwechseln. Ein ECHTER Fehler (Netzwerk, 5xx) wird GEWORFEN — sonst würde
     der Cache ein vorübergehendes Problem als „keine Termine" für Stunden
     festschreiben."""
@@ -878,7 +878,7 @@ async def kalender_events(upn: str, token: str, state: dict,
         state[upn.lower()] = merk
     kal = merk.get("kal") or {}
     if kal.get("v") != _KAL_STAND:
-        kal = {}          # vor v1.9.168 gecacht: ganztägige Termine noch zwei Stunden verschoben
+        kal = {}          # älteres Cache-Format (ganztägige Termine anders berechnet)
     refresh_h = float(settings_store.get("OOO_CALENDAR_REFRESH_HOURS") or 6)
     jetzt = datetime.now(timezone.utc)
     if kal.get("ts") and not force:

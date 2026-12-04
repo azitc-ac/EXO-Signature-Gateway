@@ -1,34 +1,27 @@
 """Routen rund um S/MIME — Zertifikate, Erneuerung, Key Vault.
 
-Drittes Modul der Aufteilung von `app.py`. Muster siehe `addin.py`.
+Aufbau wie in `addin.py`.
 
-WARUM DIESER SCHNITT ANDERS WAR
--------------------------------
-Add-in und Portal waren zusammenhängende Blöcke. S/MIME nicht: 28 Endpunkte,
-verteilt über gut 2.800 Zeilen, mit 17 fremden Routen dazwischen (Sicherung,
-Protokollansicht, Key-Vault-Einrichtung). Ein Zeilenbereich ließ sich nicht
-ausschneiden — die Endpunkte wurden über den Syntaxbaum eingesammelt, Anfang
-bei der ersten Dekoratorzeile, Ende bei `end_lineno`.
-
+ZUM PFADFILTER
+--------------
 Der Filter ist bewusst eng gefasst:
 
     p == "/smime" or p.startswith("/smime/") or p.startswith("/api/smime")
 
-Ein schlichtes `"/smime" in p` hätte `/api/setup/smime-rules`,
-`/api/setup/verify/smime` und `/settings/smime` mitgenommen. Die gehören zum
+Ein schlichtes `"/smime" in p` nähme `/api/setup/smime-rules`,
+`/api/setup/verify/smime` und `/settings/smime` mit. Die gehören zum
 Einrichtungsassistenten und zu den Einstellungen, nicht hierher.
 
 ZU DEN HILFSFUNKTIONEN
 ----------------------
-Erwartet worden waren geteilte Helfer für Key Vault, Zertifikatsprüfung und
-Erneuerung. Es gibt keine: Diese Endpunkte holen sich `keyvault`, `acme_state`,
+Geteilte Helfer für Key Vault, Zertifikatsprüfung und Erneuerung gibt es
+nicht: Diese Endpunkte holen sich `keyvault`, `acme_state`,
 `ca_backends` und `hub_catalog` durchweg als lokalen Import in der Funktion.
 Geteilt wird allein `_cert_expiry` — und das betrifft das TLS-Zertifikat des
 SMTP-Lauschers, nicht S/MIME; es liegt deshalb in `hilfen.py`.
 
-`smime_store` kommt dagegen als Modulimport (`_smime_store`), wie schon in
-`app.py`: Drei dieser Endpunkte hatten den Pfad zum Zertifikatsverzeichnis
-früher je einzeln verdrahtet.
+`smime_store` kommt dagegen als Modulimport (`_smime_store`): Der Pfad zum
+Zertifikatsverzeichnis hat damit eine Quelle statt je Endpunkt eine eigene.
 """
 from __future__ import annotations
 
@@ -164,8 +157,8 @@ async def smime_page_v2(request: Request, user: str = Depends(_require_admin)):
     smime_users = [{"email": email, "certs": smime_store.list_user_certs(email)} for email in all_emails]
     acme_orders = {em: _acme_state.get_order(em) for em in all_emails if _acme_state.get_order(em)}
     # Enrich certs with next_renewal date (expiry − FIRST renewal threshold).
-    # Erste = größte: der Scheduler löst bei ≤30 Tagen aus, nicht bei 1 (bis
-    # v1.12.112 stand hier min() — die Anzeige nannte den Tag vor dem Ablauf).
+    # Erste = größte: der Scheduler löst bei ≤30 Tagen aus, nicht bei 1 (mit
+    # min() nennte die Anzeige den Tag vor dem Ablauf).
     from datetime import datetime as _dt, timedelta as _td
     _first_threshold = max(settings_store.get("CERT_RENEWAL_THRESHOLDS") or [30, 14, 7, 1])
     for u in smime_users:
@@ -429,10 +422,10 @@ async def api_ca_config_save(email: str, request: Request, user: str = Depends(_
         "auto_renew": bool(data.get("auto_renew", False)),
         # ⚠️ Nur überschreiben, wenn das Feld auch geschickt wurde. Dieser Aufbau
         # erzeugt den Eintrag NEU; ein pauschales `data.get("staging", False)`
-        # setzte das Flag bei jedem Speichern auf falsch, seit die Oberfläche es
-        # nicht mehr sendet (die Testumgebung ist ein eigener Bezugsweg). Ein
-        # Altbestand hätte damit still auf echte Zertifikate umgestellt, bevor
-        # `migriere_staging_flag()` ihn überführen konnte.
+        # setzte das Flag bei jedem Speichern auf falsch, denn die Oberfläche
+        # sendet es nicht (die Testumgebung ist ein eigener Bezugsweg). Ein
+        # Altbestand stellte damit still auf echte Zertifikate um, bevor
+        # `migriere_staging_flag()` ihn überführen kann.
         "staging": (bool(data["staging"]) if "staging" in data
                     else bool(bisher.get("staging", False))),
         # `auto_confirm` entfällt (seit v1.10.35): Ob das Gateway im Namen des
@@ -770,7 +763,7 @@ async def api_smime_backup_key_download(
 
     email = email.lower().strip()
     # Pfad aus dem Modul, nicht erneut verdrahtet: smime_store.SMIME_DIR ist
-    # die eine Quelle. Drei Endpunkte hatten hier ein eigenes Literal.
+    # die eine Quelle.
     smime_dir = _smime_store.SMIME_DIR
     slot_dir = smime_dir / email / "certs" / slot_id
 
@@ -819,7 +812,7 @@ async def api_smime_backup_all_keys(_: str = Depends(_require_admin)):
         raise HTTPException(403, "Backup-Download im Strict-Modus deaktiviert")
 
     # Pfad aus dem Modul, nicht erneut verdrahtet: smime_store.SMIME_DIR ist
-    # die eine Quelle. Drei Endpunkte hatten hier ein eigenes Literal.
+    # die eine Quelle.
     smime_dir = _smime_store.SMIME_DIR
     pw = _smime_store.schluessel_passwort()
 
@@ -878,7 +871,7 @@ async def api_smime_migrate_all(request: Request, _: str = Depends(_require_admi
         raise HTTPException(400, "Azure Key Vault ist nicht konfiguriert")
 
     # Pfad aus dem Modul, nicht erneut verdrahtet: smime_store.SMIME_DIR ist
-    # die eine Quelle. Drei Endpunkte hatten hier ein eigenes Literal.
+    # die eine Quelle.
     smime_dir = _smime_store.SMIME_DIR
     results = []
     for user_dir in sorted(smime_dir.iterdir()):
@@ -1018,7 +1011,7 @@ async def api_hub_order_abholen(email: str, user: str = Depends(_require_admin))
     """Ein bereitliegendes Zertifikat sofort einspielen.
 
     ⚠️ Ohne diesen Weg zeigte die Oberfläche „ausgestellt — wird eingespielt"
-    und tat dann nichts: Eingespielt wird vom Hintergrundlauf, und der arbeitet
+    und es geschähe vorerst nichts: Eingespielt wird vom Hintergrundlauf, und der arbeitet
     in Abständen von 15 Minuten. Wer gerade bestätigt hat, wartet also bis zu
     einer Viertelstunde auf ein Zertifikat, das längst bereitliegt.
 
@@ -1069,9 +1062,9 @@ async def api_hub_order_status(email: str, user: str = Depends(_require_admin)):
     if not bestaetigt and res.get("ok") and hub_orders.ca_hat_angenommen(res):
         # Die Stelle hat die Bestätigung längst (ACCEPTED), nur der Merker fehlt
         # (Klick direkt in der Mail; vor v1.10.96 bestätigt). Ohne dies zeigte
-        # die Seite „wartet auf den Postfachinhaber“, bot den Link an, und die
+        # die Seite „wartet auf den Postfachinhaber“, böte den Link an, und die
         # Automatik schickte bei jedem Seitenaufruf einen Bestätigungs-POST an
-        # die Stelle — Antwort HTTP 400.
+        # die Stelle, den diese mit HTTP 400 ablehnt.
         bestaetigt = res.get("ca_zustand_seit") or meta.get("created", "")
     wartet = status in _WARTET_AUF_BESTAETIGUNG and not bestaetigt
 
@@ -1155,8 +1148,8 @@ async def api_auto_enroll_vorschau(request: Request, user: str = Depends(_requir
     """Was löst das Einschalten von S/MIME für diese Postfächer aus?
 
     Die Postfachseite fragt das VOR dem Speichern. ⚠️ Ohne diese Auskunft wäre
-    das automatische Bestellen genau die stille Abbuchung, die beim
-    Sammelvorgang mit einer Rückfrage abgewendet wurde: Wer S/MIME für fünfzig
+    das automatische Bestellen genau die stille Abbuchung, die der
+    Sammelvorgang mit einer Rückfrage verhindert: Wer S/MIME für fünfzig
     Postfächer einschaltet, löst sonst unangekündigt eine Bestellung über
     fünfzig Zertifikate aus.
 
@@ -1207,9 +1200,9 @@ async def api_sammel_start(request: Request, user: str = Depends(_require_admin)
         anbieter, data.get("postfaecher") or [], actor=user,
         ca_terms_accepted_at=(data.get("ca_terms_accepted_at") or "").strip(),
         auto_confirm=bool(data.get("auto_confirm")))
-    # ⚠️ Nur bei Erfolg als Start protokollieren. Seit der Deckungsprüfung kann
-    # lauf_starten() ablehnen; die Zeile stand vorher unbedingt da und hätte im
-    # Protokoll Sammelläufe ausgewiesen, die nie stattgefunden haben —
+    # ⚠️ Nur bei Erfolg als Start protokollieren. lauf_starten() kann wegen der
+    # Deckungsprüfung ablehnen; eine unbedingte Zeile wiese im Protokoll
+    # Sammelläufe aus, die nie stattgefunden haben —
     # ausgerechnet dort, wo man später nachsieht, wer was bestellt hat.
     if ergebnis.get("ok"):
         log.info("Sammellauf gestartet von %s: %s Postfächer über %s",

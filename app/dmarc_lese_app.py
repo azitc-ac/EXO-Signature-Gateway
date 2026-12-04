@@ -39,8 +39,9 @@ _fehler: dict = {"text": ""}
 
 def letzter_fehler() -> str:
     """Grund des letzten gescheiterten Token-Abrufs (AADSTS…), leer nach Erfolg.
-    Ohne ihn hieß jede Ursache „Entra braucht einige Minuten“ — auch eine in
-    Entra gelöschte App (AADSTS700016) oder ein fehlendes Zertifikat (AADSTS700027)."""
+    Damit die Oberfläche die tatsächliche Ursache nennt statt pauschal „Entra
+    braucht einige Minuten“ — etwa eine in Entra gelöschte App (AADSTS700016)
+    oder ein fehlendes Zertifikat (AADSTS700027)."""
     return _fehler["text"]
 
 

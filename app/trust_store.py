@@ -26,10 +26,10 @@ gut 300 KB — gegenüber rund 550 Einträgen in der ungefilterten Liste.
 Der Zweck ist entscheidend: Ein Wurzelzertifikat, das nur für Webserver oder
 Codesignatur zugelassen ist, soll keine E-Mail-Zertifikate beglaubigen.
 
-⚠️ Es gibt auch einen Bericht, der nur Fingerabdrücke enthält. Der erste Anlauf
-nahm ihn und lieh sich die fehlenden Zertifikate aus dem Zertifikatsspeicher des
-Systems — von 217 Wurzeln waren dort 104 zu finden. Das war ein Umweg mit zwei
-Beständen und zwei Vertrauensregeln. Zum Schliessen einer Kette braucht es den
+⚠️ Es gibt auch einen Bericht, der nur Fingerabdrücke enthält. Er wird nicht
+benutzt: Die fehlenden Zertifikate müssten aus dem Zertifikatsspeicher des
+Systems kommen, der längst nicht alle Wurzeln enthält — zwei Bestände mit zwei
+Vertrauensregeln. Zum Schliessen einer Kette braucht es den
 öffentlichen Schlüssel der Wurzel; wer den Bericht mit Zertifikaten nimmt, hat
 alles aus einer Hand.
 
@@ -280,10 +280,9 @@ _system_wurzeln: dict[str, list[x509.Certificate]] | None = None
 def system_wurzeln() -> dict[str, list[x509.Certificate]]:
     """Die bezogenen Wurzeln, nach Inhaber-Name gebündelt — zum Kettenschluss.
 
-    Der Name ist historisch: Zuerst kamen diese Zertifikate aus dem
-    Zertifikatsspeicher des Systems, weil der damals benutzte Bericht nur
-    Fingerabdrücke lieferte. Sie kommen jetzt aus derselben Quelle wie die
-    Vertrauensentscheidung — eine Liste, kein Abgleich zweier Bestände.
+    Trotz des Namens stammen sie nicht aus dem Zertifikatsspeicher des
+    Systems, sondern aus derselben Quelle wie die Vertrauensentscheidung —
+    eine Liste, kein Abgleich zweier Bestände.
     """
     global _system_wurzeln
     if _system_wurzeln is not None:

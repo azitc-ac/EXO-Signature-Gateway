@@ -211,8 +211,8 @@ def route_fuer_empfaenger(adresse: str) -> str:
         return route_fuer_extern(adresse)
     # DIREKT (Selbst zustellen) beherbergt keine Postfächer: Kein Empfänger
     # steht je in der Onprem-MailUser-Liste, die Prüfung unten schickte also
-    # JEDEN an EXO — die Domänenregel wirkte bei eingeschalteter Option still
-    # nicht. Die Per-Empfänger-Entscheidung gilt nur für Ziele mit Postfächern.
+    # JEDEN an EXO, und die Domänenregel wirkte bei eingeschalteter Option nicht.
+    # Die Per-Empfänger-Entscheidung gilt nur für Ziele mit Postfächern.
     if ziel == DIREKT or not _per_empfaenger_aktiv():
         return ziel
     import exo_mailusers

@@ -12,15 +12,11 @@ der Ort, an dem alles landet, was nirgends sonst passt.
 
 WARUM ES DIESE DATEI GIBT
 -------------------------
-Beim Herauslösen des Add-in-Moduls blieb eine Umkehrung stehen: `app.py`
-importierte `_addin_base_url` aus `routen/addin.py`, weil die
-Einstellungsseite es braucht. Ringförmig war das nicht, aber die Richtung war
-falsch — `app.py` bindet Routenmodule ein, es holt nichts aus ihnen.
-
-Beim Herauslösen von S/MIME stand derselbe Fall ein zweites Mal an
-(`_cert_expiry`, gebraucht von der Übersichtsseite in `app.py` und der
-S/MIME-Seite). Ein zweiter Einzelfall ist keiner mehr, sondern ein Muster —
-deshalb ein Ort dafür statt einer zweiten Ausnahme.
+Manche Helfer braucht sowohl `app.py` als auch ein Routenmodul (etwa
+`_cert_expiry`: Übersichtsseite in `app.py` und S/MIME-Seite). Lägen sie im
+Routenmodul, importierte `app.py` aus ihm — die falsche Richtung, denn
+`app.py` bindet Routenmodule ein und holt nichts aus ihnen. Deshalb ein
+eigener Ort dafür statt einzelner Ausnahmen.
 
 Die Richtung bleibt damit durchgehend eindeutig:
 

@@ -2824,9 +2824,9 @@ async function saveKeyvault() {
       </div>
       {% endif %}
 
-      {# Dieselbe Adresse wie die Anmeldung (_build_redirect_uri(sso=True)). Bis
-         v1.10.26 nur mit ADDIN_BASE_URL und selbst zusammengesetzt — mit bloßem
-         PUBLIC_HOSTNAME erschien die Warnung nie, obwohl die Adresse fehlte. #}
+      {# Dieselbe Adresse wie die Anmeldung (_build_redirect_uri(sso=True)) —
+         auch bei bloßem PUBLIC_HOSTNAME ohne ADDIN_BASE_URL, damit die Warnung
+         erscheint, wenn die Adresse fehlt. #}
       {% if e.sso_redirect_uri and e.sso_redirect_uri.startswith('https://') %}
       <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
       <h3 style="margin:0 0 8px;font-size:13px;font-weight:600;color:#374151">SSO Redirect URI</h3>
@@ -2994,7 +2994,7 @@ function _migrationSetDone(label, keepPanel) {
 }
 function migrationChooseNo() {
   // Entscheidung merken, sonst kommt der Hinweis bei jedem Neuladen der
-  // Setup-Seite zurück (früher änderte diese Wahl nur das DOM).
+  // Setup-Seite zurück (das DOM allein vergisst die Wahl).
   try { localStorage.setItem('migrationHintDismissed', '1'); } catch (e) {}
   _migrationSetDone('Neuinstallation — kein Backup wiederhergestellt');
 }

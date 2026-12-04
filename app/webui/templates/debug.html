@@ -70,8 +70,8 @@ async function acmeProxyTest() {
 
 async function acmeProxySaveSilent() {
   const proxy = feldWert('acme-proxy-input');
-  // Schlug der Aufruf fehl, blieb es frueher voellig unbemerkt — der Proxy
-  // war nicht gesetzt, die Oberflaeche zeigte trotzdem nichts an.
+  // Schlaegt der Aufruf fehl, muss die Oberflaeche das melden — sonst bliebe
+  // ein nicht gesetzter Proxy unbemerkt.
   const d = await postJSON('/api/acme/http-proxy', {proxy});
   if (!d.ok) {
     const el = document.getElementById('acme-proxy-result');
@@ -793,7 +793,7 @@ async function runSelfTest() {
   const body = (template || email) ? {template, email} : undefined;
   await knopfAktion('selftest-btn', 'Läuft…', async () => {
     try {
-      // Ohne Auswahl ohne Rumpf (Testdaten), wie bisher — sendJSON lässt ihn dann weg.
+      // Ohne Auswahl ohne Rumpf (Testdaten) — sendJSON lässt ihn dann weg.
       const d = await sendJSON('POST', '/api/test/mail-processor', body);
       if (!d.ok) {
         document.getElementById('selftest-summary').innerHTML = `<span style="color:#dc2626">Fehler: ${esc(errText(d))}</span>`;

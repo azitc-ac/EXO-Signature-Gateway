@@ -380,7 +380,7 @@
       </select>
       <span id="preview-loading" style="font-size:12px;color:#888;display:none">Lädt…</span>
     </div>
-    <!-- Seit v1.12.110 zeigt die Vorschau wieder NUR die bearbeitete Vorlage für
+    <!-- Die Vorschau zeigt NUR die bearbeitete Vorlage für
          das gewählte Postfach (und wer schreibt) — ohne Banner/Disclaimer des
          Postfachs und ohne Richtlinienentscheidung. Was das Postfach im Betrieb
          wirklich bekommt, steht auf der eigenen Seite „Richtlinienergebnis“. -->
@@ -727,10 +727,9 @@ function _blockSummaryRoh(b) {
 // ── Add block ─────────────────────────────────────────────────────────────────
 // Einen Kasten NACHTRAEGLICH um eine fertige Signatur legen.
 //
-// Ohne das musste man den Kasten anlegen und danach jeden vorhandenen Block
-// darin von Hand neu aufbauen — bei einer gewachsenen Signatur ein halber
-// Nachmittag und jede Gelegenheit, etwas zu vergessen. Die Blöcke wandern
-// stattdessen unveraendert in den neuen Kasten.
+// Ohne das müsste man den Kasten anlegen und danach jeden vorhandenen Block
+// darin von Hand neu aufbauen — aufwendig und fehleranfällig. Die Blöcke
+// wandern stattdessen unveraendert in den neuen Kasten.
 window.alleEinrahmen = function() {
   if (!blocks.length) { alert('Es gibt noch keine Blöcke zum Einrahmen.'); return; }
   // Ist die Signatur bereits genau ein Kasten, waere ein zweiter drumherum
@@ -787,9 +786,9 @@ const COLOR_OPTIONS = [
 
 // bid MUSS mitgegeben werden: blockPropChange() liest el.dataset.bid, und das
 // nachträgliche Patchen in renderCard()/renderColBlocks() greift nur auf
-// Elemente, die schon ein data-bid tragen. Ohne das Attribut fand
-// blockPropChange() den Block nicht und verwarf die Auswahl stillschweigend —
-// ein geändertes Entra-Feld oder eine geänderte Farbe wurde nie gespeichert.
+// Elemente, die schon ein data-bid tragen. Ohne das Attribut fände
+// blockPropChange() den Block nicht und verwürfe die Auswahl stillschweigend —
+// ein geändertes Entra-Feld oder eine geänderte Farbe würde nie gespeichert.
 function fieldSelect(val, name, bid) {
   const opts = USER_FIELDS.map(f =>
     `<option value="${f}"${f===val?' selected':''}>${f}</option>`).join('');
@@ -1057,10 +1056,9 @@ const KASTEN_TYPEN = UNTER_TYPEN.concat(['two_col']);
 //
 // Kasten und Zweispalter führen ihre EIGENEN Einstellungen und ihren INHALT im
 // selben Kartenkörper. Beim Kasten sind das neun Eingabezeilen und ein
-// Erklärabsatz zu Outlook — der Inhalt begann erst weit darunter. Wer am
-// Inhalt arbeitet, scrollte an Angaben vorbei, die er einmal gesetzt und
-// seitdem nie wieder angefasst hat; die Vorschau daneben war derweil aus dem
-// Bild.
+// Erklärabsatz zu Outlook — der Inhalt begänne erst weit darunter. Wer am
+// Inhalt arbeitet, scrollte an Angaben vorbei, die er einmal gesetzt hat und
+// selten wieder anfasst; die Vorschau daneben wäre derweil aus dem Bild.
 //
 // Die Einstellungen stehen deshalb in einem zugeklappten Aufklapper, der
 // Inhalt direkt darunter.
@@ -1093,8 +1091,8 @@ document.addEventListener('toggle', e => {
 
 // Der Picker liegt IM Textfluss, nicht absolut positioniert: .block-card hat
 // overflow:hidden (für den abgerundeten Kopf), was ein absolut positioniertes
-// Dropdown am unteren Kartenrand abschnitt — der Picker der zweiten Spalte
-// öffnete sich unsichtbar, das Hinzufügen schien wirkungslos. Im Fluss kann
+// Dropdown am unteren Kartenrand abschnitte — der Picker der zweiten Spalte
+// öffnete sich unsichtbar, das Hinzufügen schiene wirkungslos. Im Fluss kann
 // nichts geklippt werden; die Karte wächst stattdessen.
 function unterPicker(bid, seite, typen) {
   return `
@@ -1155,17 +1153,14 @@ function buildBlockForm(b) {
     + `<button type="button" class="btn secondary btn-sm" onclick="grossBearbeiten(this)">Groß bearbeiten</button></div>`
     + feld + `</div>`;
 
-  // Die zwei Begriffe, die es gibt — und nur diese zwei. Vorher hiess
-  // dasselbe je nach Baustein "Praefix", "Beschriftung" oder "Anzeigetext",
-  // und "Beschriftung" bezeichnete sogar BEIDE Verhalten.
+  // Die zwei Begriffe, die es gibt — und nur diese zwei, für alle Bausteine
+  // gleich ("Präfix" und "Anzeigetext").
   const praefixZeile = (vorgabe) =>
     row('Präfix', txt('prefix', b.prefix, vorgabe || 'steht davor, z.B. Tel:'));
   const anzeigeZeile = (leerHinweis) =>
     row('Anzeigetext', txt('label', b.label, leerHinweis));
 
   // Schriftschnitt-Zeilen, gemeinsam fuer Feld-, Anschrift- und Link-Bloecke.
-  // Vorher gab es sie nur beim Feld — die Link-Bausteine liessen sich deshalb
-  // nicht formatieren.
   // Fett/Kursiv/Unterstrichen an EINER Stelle — `fett === null` lässt Fett weg
   // (Grußformel), der Name ist ohne Angabe fett.
   const schnittZeilen = (fett = b.bold) =>
@@ -1196,7 +1191,7 @@ function buildBlockForm(b) {
     rows += row('Farbe', colorSelect(b.color||'muted','color',b.id));
     rows += row('Größe', txt('size', b.size, ''));
   } else if (t === 'address') {
-    // Kontrollkästchen statt Auswahlliste: eine Liste lieferte "1"/"" als
+    // Kontrollkästchen statt Auswahlliste: eine Liste liefert "1"/"" als
     // Zeichenkette, und im JSON stünde dann eine Zeichenkette, wo ein Ja/Nein
     // gemeint ist. Das Kästchen liefert ein echtes true/false.
     rows += row('Einzeilig', chk('one_line', b.one_line));

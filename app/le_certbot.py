@@ -1,22 +1,19 @@
 """Let's Encrypt via certbot (HTTP-01, webroot) — Ausstellen UND Erneuern aus EINER Quelle.
 
-⚠️ HINTERGRUND (der Grund, warum es dieses Modul gibt): Ausstellung (früher inline
-in `main.py`) und Erneuerung (früher inline in `scheduler.py`) waren getrennte
-Code-Wege und drifteten auseinander. Die Ausstellung gab certbot ausdrücklich
-`--config-dir/--work-dir/--logs-dir` UNTER `DATA_DIR` (vom Container-Benutzer
-schreibbar); der Renew nahm dagegen die **Default-Verzeichnisse**
-(`/etc/letsencrypt`, `/var/log/letsencrypt` — root-eigen). Folge: `certbot renew`
-fand die Renewal-Konfiguration nie (rc≠0), erneuerte also nichts und kopierte das
-Zertifikat auch nicht an den Listener-Pfad. Ergebnis im Betrieb: „läuft bald ab,
-bitte manuell erneuern", obwohl Auto-Renew eingeschaltet war.
+⚠️ Ausstellen und Erneuern MÜSSEN dieselben Verzeichnisse nutzen: certbot
+bekommt `--config-dir/--work-dir/--logs-dir` UNTER `DATA_DIR` (vom
+Container-Benutzer schreibbar). Ohne diese Angaben nimmt `certbot renew` die
+**Default-Verzeichnisse** (`/etc/letsencrypt`, `/var/log/letsencrypt` —
+root-eigen), findet die Renewal-Konfiguration nicht (rc≠0), erneuert nichts und
+kopiert das Zertifikat auch nicht an den Listener-Pfad — das Zertifikat liefe
+trotz eingeschalteter automatischer Erneuerung ab.
 
-Diese eine Quelle schließt die Drift strukturell aus: `ausstellen()` und
+Deshalb gibt es nur diese eine Quelle: `ausstellen()` und
 `erneuern()` nutzen **dieselben** Verzeichnisse und **dieselbe** Übernahme ans
 Listener-Zertifikat (`uebernehmen()`).
 
-KEIN root nötig — alle Pfade liegen unter `DATA_DIR` (UID des Containers). Deshalb
-funktionierte die Ausstellung als `appuser` und deshalb funktioniert jetzt auch
-der Renew als `appuser`.
+KEIN root nötig — alle Pfade liegen unter `DATA_DIR` (UID des Containers). Ausstellung
+und Erneuerung laufen deshalb beide als `appuser`.
 
 Der **DNS-01**-Weg (`tls_acme_dns.py`, für Betreiber ohne offenen Port 80) bleibt
 getrennt: von Hand ohne automatische Erneuerung, über einen DNS-Provider mit
@@ -42,7 +39,7 @@ CERT_NAME = "gateway"
 _TIMEOUT_ISSUE = 120
 # ⚠️ Großzügig: certbot ist nach dem Wegfall der Zufallsverzögerung (s.u.) in
 # Sekunden fertig, aber ein langsamer ACME-/Netz-Moment soll nicht ins Timeout
-# laufen. Der eigentliche Fallstrick war NICHT die Dauer der Erneuerung, sondern
+# laufen. Entscheidend ist NICHT die Dauer der Erneuerung, sondern
 # die Zufallsverzögerung davor — siehe --no-random-sleep-on-renew in erneuern().
 _TIMEOUT_RENEW = 300
 
@@ -59,7 +56,7 @@ def _dirs() -> dict[str, Path]:
 
 def _dir_flags() -> list[str]:
     """Die drei Verzeichnis-Flags — GEMEINSAM für Ausstellen und Erneuern.
-    Genau hier lag der Bug: der Renew ließ sie weg und traf die Default-Pfade."""
+    Fehlen sie beim Erneuern, trifft certbot die Default-Pfade."""
     dd = _dirs()
     return ["--config-dir", str(dd["config"]),
             "--work-dir", str(dd["work"]),
@@ -93,8 +90,7 @@ def uebernehmen() -> str:
     Schlüssel 600. Gibt das Ablaufdatum (dd.mm.YYYY) zurück. Wirft OSError.
 
     ⚠️ Der Listener liest die KOPIE unter SMTP_TLS_CERT, nicht das certbot-Live-
-    Verzeichnis. Ohne diese Übernahme bliebe ein erneuertes Zertifikat unbenutzt —
-    genau das fehlte dem alten Renew-Pfad."""
+    Verzeichnis. Ohne diese Übernahme bliebe ein erneuertes Zertifikat unbenutzt."""
     live = _live()
     cert_dest = Path(config.SMTP_TLS_CERT)
     key_dest = Path(config.SMTP_TLS_KEY)
@@ -151,8 +147,7 @@ def erneuern(force: bool = False) -> tuple[str, str]:
     # VOR die Erneuerung (Lastverteilung für breite Cron-Jobs). Das Gateway plant
     # die Erneuerung selbst (einmal täglich im Scheduler), braucht die Streuung
     # nicht — und die Verzögerung frisst sonst das Subprozess-Timeout auf, bevor
-    # certbot überhaupt die Challenge beginnt (etwa „random delay of 172s" bei
-    # 180s Timeout → status=error/timeout, Zert nie erneuert).
+    # certbot überhaupt die Challenge beginnt (das Zertifikat würde nie erneuert).
     cmd = (["certbot", "renew", "--cert-name", CERT_NAME,
             "--non-interactive", "--no-random-sleep-on-renew", "--quiet"] + _dir_flags())
     if force:

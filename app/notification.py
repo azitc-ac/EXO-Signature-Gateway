@@ -400,7 +400,7 @@ def _eingang_rows(dval) -> str:
 
     „Eingang abgelegt (Graph / IMAP)" steht IMMER, wenn Graph++ den Graph-Weg
     nutzt — auch mit 0: Der Weg ist neu, und „0 / 12" heisst, dass er nicht
-    trägt und alles auf IMAP zurückfällt (Verifikationspflicht 8). Die
+    trägt und alles auf IMAP zurückfällt. Die
     Signatur-Zeile nur bei Vorkommen — ein Warnzähler, dessen 0 nichts sagt."""
     zeilen = ""
     if (settings_store.reinject_mode() == "graph_plus"
@@ -471,8 +471,8 @@ def send_daily_report(daily: dict, total: dict) -> bool:
         _row("Graph API Aufrufe",      dval("graph_api_calls")),
         _row("Key Vault Signaturen",   dval("kv_sign_calls")),
         # Getrennt von den Signaturen: die halbstündliche Schlüssel-Prüfung des
-        # Gesundheits-Checks. Früher lief sie in „Key Vault Signaturen" mit und
-        # ließ den Bericht nach Signier-Verkehr aussehen, den es nicht gab.
+        # Gesundheits-Checks. In „Key Vault Signaturen" mitgezählt, ließe sie den
+        # Bericht nach Signier-Verkehr aussehen, den es nicht gab.
         _row("Schlüssel-Prüfungen (Key Vault)", dval("kv_key_pruefung"), "#888"),
         _row("Fallbacks",  dval("fallback"), "#e67e22" if dval("fallback") else ""),
         _row("Fehler",     dval("errors"),   "#e74c3c" if dval("errors")   else ""),
@@ -993,8 +993,7 @@ def _sende_nutzer_mail(schluessel: str, user_email: str, ca_label: str) -> bool:
     ⚠️ Adresse und Anbietername werden hier NICHT maskiert — das erledigt die
     Vorlagenumgebung beim Einsetzen (`autoescape` greift auch bei
     `from_string`). Beides zu tun ergäbe `&amp;lt;script&amp;gt;` in der
-    Nachricht: sichtbarer Unsinn statt Schutz. Genau so ist es beim Umbau
-    zunächst herausgekommen, und `test_ca_name_wird_maskiert` hat es gemeldet.
+    Nachricht: sichtbarer Unsinn statt Schutz (`test_ca_name_wird_maskiert`).
     """
     if not _should_notify("NOTIFY_USER_CERT"):
         return False

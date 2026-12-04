@@ -10,7 +10,7 @@
 #
 # Sicherung: Ohne FromMemberOf-Gate wird nichts geändert. Eine Regel ohne Gate
 # matcht jeden internen Absender; ihr auch noch die Empfängerbedingung zu
-# nehmen, schickte ALLE Post des Tenants durchs Gateway (Ausfall 04.09.).
+# nehmen, schickte ALLE Post des Tenants durchs Gateway.
 #
 # Parameter via -File (keine String-Interpolation). Ausgabe: eine JSON-Zeile
 # {ok, geaendert, vorher, nachher} oder {ok:false, error}.

@@ -1,12 +1,12 @@
 """Routen der Einstellungen — Seiten und Speichern.
 
-Sechstes Modul der Aufteilung von `app.py`. Muster siehe `addin.py`.
+Aufbau wie die übrigen Routen-Module (Muster `addin.py`).
 
 ⚠️ ZUM PFADFILTER: `/settings/smime` gehört HIERHER, nicht ins S/MIME-Modul.
 Der Filter dort greift auf `/smime`, `/smime/…` und `/api/smime…` — die
 Einstellungsseite für S/MIME faellt also korrekt heraus und liegt bei den
 uebrigen Einstellungsseiten, wo sie hingehoert. Ein schlichtes `"smime" in
-pfad` haette sie auseinandergerissen.
+pfad` wuerde sie auseinanderreissen.
 
 ⚠️ `settings_store.public_view()`, NIEMALS `get_all()`
 ------------------------------------------------------

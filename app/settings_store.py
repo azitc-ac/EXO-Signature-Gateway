@@ -423,10 +423,10 @@ DEFAULTS: dict = {
     "KV_KEY_STATUS": {},                # {email: {"exists": bool, "checked": "ISO8601"}} — cached KV key status
     # ── ACME ─────────────────────────────────────────────────────────────────
     "ACME_REPLY_METHOD": "auto",         # "auto" (follow REINJECT_MODE), "graph", or "direct_smtp"
-    "ACME_HTTP_PROXY": "",               # e.g. http://user:pass@gw.dataimpulse.com:823 — routes ONLY
+    "ACME_HTTP_PROXY": "",               # e.g. http://user:pass@proxy.example.com:8080 — routes ONLY
                                          # the ACME/CASTLE HTTP calls (new-order/finalize/etc.) through
-                                         # a residential proxy; empty = direct connection. Some CAs
-                                         # (confirmed: CASTLE) reject finalize() from datacenter IPs.
+                                         # a proxy; empty = direct connection. Some CAs reject
+                                         # finalize() from datacenter IPs.
     # ── Provider Hub (EXO Signature Hub) — ONE account (support + cert) ────────
     "HUB_BASE_URL": "",              # e.g. https://hub.example.com — the provider hub
     "HUB_CUSTOMER_EMAIL": "",        # this gateway's registered email (username at the hub)
@@ -617,8 +617,8 @@ INTERNAL_KEYS = frozenset({
 # _save() unbekannte Schlüssel mitschreibt — auf jedem ausgelieferten Gateway.
 # Die CA-Zugangsdaten sind dabei das Problem: nach dem Ausbau der
 # Direktanbindung (v1.5.125) las sie kein Code mehr, und es gab keine
-# Oberfläche, um sie zu löschen. Wer vorher Sectigo oder SwissSign konfiguriert
-# hatte, dessen Zugangsdaten lagen weiter in der Datei.
+# Oberfläche, um sie zu löschen. Zugangsdaten einer früher konfigurierten
+# Sectigo- oder SwissSign-Anbindung blieben sonst in der Datei.
 OBSOLETE_KEYS = {
     "NOTBETRIEB_IMAP":             "IMAP-Zugang des Ausfallschutzes — vorerst ausgebaut (Mailprogramme folgen gesondert)",
     "NOTBETRIEB_SMTP":             "Senden aus Mailprogrammen (587) des Ausfallschutzes — vorerst ausgebaut",
@@ -931,7 +931,7 @@ def _migrate_v8_to_v9(data: dict) -> dict:
     * Wo eine Postfach-Wahl bisher galt und jetzt unter einer Gruppen-Regel
       ruht, steht das Postfach mit den Slots in RICHTLINIE_RUHT_SEIT_UMSTELLUNG
       (Aufgabe „richtlinien-ruhend“) und im Protokoll. Das ist eine gewollte
-      Verhaltensänderung, keine Panne der Migration.
+      Verhaltensänderung.
     """
     import gruppen
     import policies
@@ -1077,12 +1077,11 @@ def anzeige_zone():
 
 def get(key: str):
     # Selbst initialisierend: ohne vorheriges init() lieferten Lesezugriffe
-    # STILL die Vorgabewerte statt der gespeicherten. In der Anwendung fiel das
-    # nicht auf (main.py ruft init() beim Start), wohl aber in jedem
-    # Subprozess — `docker exec … python3 -c "settings_store.get(…)"` gab
-    # verlässlich das Falsche zurück, ohne Fehler.
+    # STILL die Vorgabewerte statt der gespeicherten. Die Anwendung ruft init()
+    # beim Start (main.py), ein Subprozess aber nicht — etwa
+    # `docker exec … python3 -c "settings_store.get(…)"`.
     # `_lock` ist ein RLock, der Aufruf von init() darin also unbedenklich;
-    # update() nutzt dasselbe Muster seit v1.0.82.
+    # update() nutzt dasselbe Muster.
     with _lock:
         if not _data:
             init()
@@ -1148,7 +1147,7 @@ def _coerce(key: str, value):
     Hintergrund: `str(False)` ist `"False"` und damit **truthy**. Käme eine
     Boolean-Einstellung je als Zeichenkette herein (Formular, API-Aufruf von
     Hand, Konfigurationsimport), wäre sie dauerhaft eingeschaltet — und zwar
-    still. Genau dieser Fehler steckte im Hub bei `SECTIGO_RES_TEST`.
+    still.
 
     Vorbeugung, keine Fehlerbehebung — deshalb bewusst schmal gehalten:
       * bool: Zeichenketten und Zahlen werden umgesetzt
@@ -1175,8 +1174,8 @@ def nur_bekannte(daten: dict) -> tuple[dict, list[str]]:
 
     Gibt (übernommen, verworfen) zurück. ⚠️ Der Schreibweg der Oberfläche
     (`POST /settings`) benutzt DIESE Funktion, und es gibt keinen zweiten.
-    Zwei Wege zur selben Datei mit unterschiedlicher Strenge wären ein
-    Versehen — und der laxere gewinnt immer, weil er der bequemere ist.
+    Ein zweiter Weg zur selben Datei mit geringerer Strenge würde diese
+    Prüfung aushebeln.
 
     Verworfene Schlüssel werden zurückgegeben statt still geschluckt: Ein
     Tippfehler oder eine verpasste Umbenennung sieht sonst aus wie „gespeichert,

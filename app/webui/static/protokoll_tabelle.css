@@ -1,7 +1,7 @@
 /* Protokoll- und Mail-Listen: einzeilig, Kürzung „…“, Spaltenbreite ziehbar.
  * Gemeinsamer Weg für alle Tabellen mit Absender/Empfänger/Betreff — Aufbau und
- * Regeln in protokoll_tabelle.js. Eigene Datei, weil style.css und
- * dark-mode.css mit dem Relay gespiegelt sind. Keine Farben ausser dem
+ * Regeln in protokoll_tabelle.js. Eigene Datei, damit die mit dem SMTP-Relay
+ * gemeinsamen style.css und dark-mode.css unberührt bleiben. Keine Farben ausser dem
  * gedämpften Griff (Palette, in beiden Modi lesbar). */
 table.protokoll-tabelle { table-layout: fixed; border-collapse: collapse; }
 table.protokoll-tabelle th,

@@ -1,11 +1,10 @@
 # Mitgliederpflege der Verteilerlisten des Gateways — EINE Fassung fuer
 # update_mailbox_dg.ps1 und setup_rule_split.ps1 (per Dot-Sourcing).
 #
-# WARUM EIN SAMMELAUFRUF (seit v1.12.67)
-# Bis dahin lief je Mitglied ein eigenes Add-/Remove-DistributionGroupMember.
-# Werden hunderte Postfaecher auf einmal aktiviert (etwa alle Hybrid-Nutzer),
-# sind das hunderte Aufrufe hintereinander — bei rund einer Sekunde je Aufruf
-# (Annahme, Groessenordnung wie Get-App: 0,8-1,3 s gemessen) laenger als die
+# WARUM EIN SAMMELAUFRUF
+# Ein eigenes Add-/Remove-DistributionGroupMember je Mitglied waere bei hunderten
+# gleichzeitig aktivierten Postfaechern (etwa alle Hybrid-Nutzer) eine Folge von
+# hunderten Aufrufen — bei rund einer Sekunde je Aufruf laenger als die
 # Zeitgrenze des Laufs. Ab SammelAb Aenderungen setzt deshalb EIN
 # Update-DistributionGroupMember die ganze Soll-Liste. Laut Microsoft ersetzt
 # das Cmdlet alle Mitglieder, hat eine eingebaute Rueckfrage (-Confirm:$false

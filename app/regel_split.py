@@ -1,4 +1,4 @@
-"""Bypass-Wächter Phase 1: Aufteilung der einen Route-Regel in zwei Wege.
+"""Bypass-Wächter: Aufteilung der einen Route-Regel in zwei Wege.
 
 Zweck (Vertraulichkeit): Fällt das Gateway aus, darf der Wächter die
 **Signatur**-Route abschalten → Post reiner Signatur-Postfächer fließt unsigniert
@@ -8,12 +8,12 @@ warten — sie könnte verschlüsselt gehören, und die darf NIE unverschlüssel
 Warum der Split nach dem Postfach-`smime`-Flag die Vorgabe erfüllt: Verschlüsseln
 ist zwar eine Pro-Nachricht-Entscheidung (`#enc`, Auto-Regeln, Antwort auf
 Verschlüsseltes), aber `handler.py` erzwingt `wants_encryption = False`, sobald
-das Postfach kein S/MIME hat (`_smime_ok`, Z. ~1008/986). Ein Postfach OHNE
+das Postfach kein S/MIME hat (`_smime_ok`). Ein Postfach OHNE
 `smime` kann also nie verschlüsseln → es ist bypass-sicher.
 
 INERT: dieses Modul definiert nur Namen + Partitionierung. Es legt KEINE Regeln
-an und ruft kein EXO. Der Live-Split (zweite DG + zweite Regel) kommt in einem
-eigenen, opt-in-gesteuerten Schritt mit Live-Test.
+an und ruft kein EXO; das Anlegen der zweiten DG und Regel geschieht an
+anderer Stelle.
 
 Namensschema: der Signatur-Weg heißt `Route via <GatewayName> (Signatur)` + DG
 `… - Enabled Mailboxes`, der S/MIME-Weg `Route via <GatewayName> (S/MIME)` + DG

@@ -9,7 +9,7 @@ _DEFAULT_HEADER = "X-Sig-Applied"
 def marker_wert() -> str:
     """Der Wert der Markierung — JE INSTALLATION (genauer: je Tenant) eigen.
 
-    Bis v1.10.43 war er überall `1`. Mit einem festen Wert trägt eine Mail von
+    Mit einem festen Wert trägt eine Mail von
     einem ANDEREN Gateway (anderer Tenant) schon die Markierung, und die
     eingehenden S/MIME-Regeln des Empfängers nehmen sie aus: kein Zertifikat
     übernommen, verschlüsselte Post nicht entschlüsselt. Mit dem eigenen Wert
@@ -79,16 +79,14 @@ def mark_as_signed_bytes(raw: bytes) -> bytes:
 
     PREPENDING (making it the very FIRST header) is the only insertion point
     that can never split a folded header. Inbound Exchange mail almost always
-    leads with a multi-line (folded) Received: header; the previous
-    "insert after the first CRLF" approach dropped the new header INTO that
-    fold, which:
-      - corrupted the original folded header, AND
-      - folded the following continuation into this header's value, turning
+    leads with a multi-line (folded) Received: header; inserting after the
+    first CRLF would drop the new header INTO that fold, which:
+      - corrupts the original folded header, AND
+      - folds the following continuation into this header's value, turning
         'X-Sig-Applied: 1' into 'X-Sig-Applied: 1 by <host> ... id ...;'.
-    That corrupted value no longer exactly matched the transport-rule loop
-    exception (pattern '1'), so the exception stopped firing and the message
-    was re-routed back through the gateway -> mail loop. Verified via
-    raw-header inspection of a round-tripped message.
+    That value no longer matches the transport-rule loop exception, so the
+    exception would not fire and the message would be re-routed back through
+    the gateway -> mail loop.
 
     Uses the message's own line ending so it never introduces a bare LF
     (which Exchange rejects: 550 5.6.11 BareLinefeedsAreIllegal). Idempotent:

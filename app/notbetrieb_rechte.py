@@ -251,8 +251,8 @@ def _empfaenger(daten: dict, domaenen: set) -> list[dict]:
         if e["onprem"]:
             # On-Prem-Postfach: die Adresse selbst ist das Ziel; wohin sie im
             # Notfall geht, entscheidet notbetrieb.aufloesen (On-Prem-Ziel).
-            # Bis 11/2026 lief das in den Selbstbezug unten und ergab [] — auch
-            # jeder Verteiler verlor solche Mitglieder still.
+            # Der Selbstbezug unten ergäbe [] — jeder Verteiler verlöre solche
+            # Mitglieder still.
             return [e["ziel"]]
         if e["art"] in ARTEN[3:]:
             # Externer Benutzer ohne externe Adresse: nicht erreichbar.

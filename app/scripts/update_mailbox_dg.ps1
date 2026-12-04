@@ -106,7 +106,7 @@ try {
         # (nur FromScope InOrganization) matcht JEDEN internen Absender und
         # leitet den gesamten internen Mailverkehr durchs Gateway; kann es nicht
         # zustellen (z.B. noch nicht fertig konfiguriert), staut/verwirft
-        # Exchange die Post. Genau das war der frühere `-FromMemberOf $null`-Fall.
+        # Exchange die Post. `-FromMemberOf $null` hätte genau diese Wirkung.
         #
         # Bei null aktiven Postfächern zeigt das Gate deshalb auf eine LEERE DG
         # (matcht niemanden) UND die Regel wird deaktiviert — doppelt

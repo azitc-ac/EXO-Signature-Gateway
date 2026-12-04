@@ -1,11 +1,7 @@
 // Personenauswahl — EIN Baustein für jedes Feld, in dem man ein Postfach oder
-// einen Benutzer sucht und übernimmt (seit v1.12.114; v1.12.113 noch lokal in
-// mailboxes.html). Stile: _personen_auswahl_stil.html (eingebunden in base.html).
-//
-// Bis dahin gab es drei Bauweisen: eine <datalist> (zeigte auf Telefonen und in
-// Teams nur Adressen) und zwei handgebaute Listen in den Einstellungen, deren
-// Enter den ersten Eintrag über `div[style*="cursor:pointer"]` suchte — die
-// Einträge hatten aber längst Klassen statt Inline-Stil, Enter tat nichts.
+// einen Benutzer sucht und übernimmt. Stile: _personen_auswahl_stil.html
+// (eingebunden in base.html). Keine <datalist>: sie zeigt auf Telefonen und in
+// Teams nur Adressen.
 //
 //   personenAuswahl(feld, {
 //     eintraege: () => [{wert, name, adresse, gesperrt?, gruppe?}],

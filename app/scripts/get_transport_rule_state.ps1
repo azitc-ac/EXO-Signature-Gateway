@@ -28,7 +28,7 @@ try {
     # tragen mitunter noch NotInOrganization — dann erreicht interne Post das
     # Gateway nie (regel_bedingung.py).
     # FromMemberOf: das Absender-Gate. Leer bei aktiver Regel = jeder interne
-    # Absender läuft durchs Gateway (Vorfall 04.09., regel_soll.gate_offen).
+    # Absender läuft durchs Gateway (regel_soll.gate_offen).
     # @(...) hält auch ein einzelnes Element als Liste.
     $gate = @($r.FromMemberOf | ForEach-Object { [string]$_ })
     Write-Output (@{ ok = $true; state = [string]$r.State; sent_to_scope = [string]$r.SentToScope; from_member_of = $gate } | ConvertTo-Json -Compress)

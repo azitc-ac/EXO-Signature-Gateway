@@ -188,7 +188,7 @@ def create_session(redirect_uri: str, scopes: list | None = None, flow: str = "s
         "prompt": prompt,
         # cp1 IMMER deklarieren (+ Step-up-Challenge, falls vorhanden). Ohne cp1
         # schickt Entra bei einem CA-Step-up keinen Challenge, sondern scheitert
-        # wortlos — genau der beobachtete Fall (hat_claims=False).
+        # wortlos.
         "claims": _claims_mit_cp1(claims),
     }
     auth_url = "https://login.microsoftonline.com/organizations/oauth2/v2.0/authorize?" + urllib.parse.urlencode(params)

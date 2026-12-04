@@ -2,8 +2,7 @@
 Client for the sig-provider hub (operator's service-provider backend).
 
 Registers this gateway with the hub, stores the issued API key, and routes
-support/diagnostic bundles to the hub's upload endpoint. Replaces the former
-direct-to-Azure-Blob support upload.
+support/diagnostic bundles to the hub's upload endpoint.
 
 Hub endpoints used:
   POST {base}/api/register          {email,name,want} → status pending
@@ -474,9 +473,9 @@ class GuthabenReichtNicht(RuntimeError):
     """Bestellung scheiterte am Guthaben — mit Betrag, nicht nur mit Text.
 
     Eigene Klasse, weil der Weg vom Hub bis zur Oberfläche durch
-    `initiate_renewal()` führt und dort bisher alles zu `RuntimeError(text)`
-    einschmolz. Wer den Fehlbetrag aus einem Fliesstext zurücklesen muss,
-    verliert ihn beim ersten Umformulieren.
+    `initiate_renewal()` führt; ein bloßes `RuntimeError(text)` trüge den
+    Fehlbetrag nur im Fliesstext, und der ginge beim ersten Umformulieren
+    verloren.
     """
 
     def __init__(self, text: str, fehlbetrag_cents: int = 0,
@@ -522,9 +521,9 @@ async def cert_order(target_email: str, csr_pem: str, extra: dict | None = None,
         if r.status_code == 403 and data.get("grund") == "guthaben":
             # ⚠️ NICHT unter "ungültiger Key" mitverarbeiten. Der Hub schickt
             # Guthabenmangel als 403 mit strukturiertem Körper; die pauschale
-            # Meldung darunter schickte den Betreiber zur Anbindung, während in
-            # Wahrheit nur Geld fehlte — und der Sammellauf, der auf
-            # fehlbetrag_cents wartet, sah nie einen Betrag.
+            # Meldung darunter schickte den Betreiber zur Anbindung, obwohl nur
+            # Guthaben fehlt, und wer auf fehlbetrag_cents wartet, sähe keinen
+            # Betrag.
             return {"ok": False, "grund": "guthaben",
                     "benoetigt_cents": int(data.get("benoetigt_cents") or 0),
                     "guthaben_cents": int(data.get("guthaben_cents") or 0),
@@ -567,8 +566,8 @@ async def get_license() -> dict:
 async def submit_consent_receipts() -> dict:
     """Aktuelle Zustimmungsbelege an den Hub nachreichen.
 
-    Nötig nach einer erneuten Zustimmung: die Belege gingen bisher nur bei der
-    Registrierung mit, sodass der Hub dauerhaft die alte Fassung auswies.
+    Nötig nach einer erneuten Zustimmung: Bei der Registrierung gehen die
+    Belege ohnehin mit; ohne Nachreichen wiese der Hub weiter die alte Fassung aus.
     Scheitert der Aufruf, bleibt die lokale Zustimmung trotzdem gültig — der
     Beleg wird beim nächsten Anlauf nachgereicht.
     """

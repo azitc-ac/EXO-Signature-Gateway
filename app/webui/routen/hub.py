@@ -1,6 +1,6 @@
 """Routen der Hub-Anbindung — Konto, Zertifikatsbezug, Guthaben und Zahlwege.
 
-Achtes und letztes Modul der Aufteilung von `app.py`. Muster siehe `addin.py`.
+Aufbau wie die übrigen Routenmodule, Muster siehe `addin.py`.
 
 ZUM PFADFILTER
 --------------
@@ -23,8 +23,6 @@ vollstaendig ist, keine toten Eintraege hat, und dass die drei geldbewegenden
 Adressen ihr Gate und `doc_versions=_doc_versions()` wirklich aufrufen. Die
 Pruefung liest ueber `tests/hilfen.webui_quelltext()` die gesamte Oberflaeche
 und kennt beide Dekorator-Formen — die in `app.py` und die im Routenmodul.
-Sonst haette sie mit diesem Umzug „Endpunkt nicht gefunden" gemeldet, statt zu
-pruefen.
 """
 from __future__ import annotations
 
@@ -96,7 +94,7 @@ def _doc_versions() -> dict:
     return legal_consent.current_versions()
 
 
-# ── Provider Hub (sig-provider) client ────────────────────────────────────────
+# ── Provider Hub (EXO Signature Hub) client ────────────────────────────────────────
 
 
 @router.get("/api/hub/config")

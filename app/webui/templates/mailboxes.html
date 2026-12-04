@@ -9,7 +9,7 @@
 <style>
   /* Marke am Postfach (JS setzt data-marke). 'wartet' = frisch aktiviert, die
      Transportregel greift erst nach bis zu ~3 h. Hier statt in style.css/
-     dark-mode.css: beide sind mit dem SMTP-Relay gespiegelt. */
+     dark-mode.css: beide teilt sich das Gateway mit dem SMTP-Relay. */
   .mb-marke { display:inline-block; font-size:10px; font-weight:600; padding:1px 6px;
               border-radius:8px; margin-left:5px; vertical-align:middle; cursor:help }
   .mb-marke[data-marke="wartet"] { background:#e0f2fe; color:#0369a1 }
@@ -237,7 +237,7 @@ refreshFairUse();
 
 {% if migration_offen %}
 <!-- Umstellung auf dauerhafte Anker — erscheint nur, solange etwas aussteht.
-     Der Weg gab es seit v1.5.5, nur ohne jede Bedienung (siehe mailboxes.py). -->
+     Ablauf siehe mailboxes.py. -->
 <div id="anker-umstellung" style="margin-bottom:16px;font-size:13px;color:#92400e;
      background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:11px 14px;line-height:1.6">
   <strong>{{ migration_offen }} Postfach{{ 'ächer sind' if migration_offen != 1 else ' ist' }}
@@ -299,11 +299,10 @@ async function ankerAnwenden() {
 
 <!-- Postfach-Konfiguration -->
 <div class="settings-card">
-  <!-- Werkzeugleiste über der Liste (v1.12.110): Suche + EIN Knopf „Filter“ +
-       EIN Knopf „Aktionen“, die Bereiche klappen darunter auf. Vorher standen
-       Erklärtext, sechs Filter und sechs Sammelaktionen offen über der Liste —
-       auf dem Telefon lag die erste Zeile unterhalb des Bildschirms.
-       Die Ids der Felder und Knöpfe sind unverändert (Tests, Sprungziel #ruhend). -->
+  <!-- Werkzeugleiste über der Liste: Suche + EIN Knopf „Filter“ +
+       EIN Knopf „Aktionen“, die Bereiche klappen darunter auf. So bleibt die
+       Liste auch auf dem Telefon im ersten Bildschirm.
+       Die Ids der Felder und Knöpfe sind fest (Tests, Sprungziel #ruhend). -->
   <details class="feld-gruppe" style="margin-bottom:8px">
     <summary>Was bewirken die Haken?</summary>
     <p class="hint" style="margin:4px 0 0">

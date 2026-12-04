@@ -894,7 +894,7 @@ function keineSig(text) {
   } else if (IM_RAHMEN) {
     // Aufgabenbereich: NUR nach Office.onReady starten. Ein Zeitgeber als
     // Fallback startete in Outlook im Web vor der Initialisierung — imOffice()
-    // war beim 401 noch falsch, und die Seite leitete im Rahmen zur Anmeldung
+    // wäre beim 401 noch falsch, und die Seite leitete im Rahmen zur Anmeldung
     // um. Bleibt die Antwort aus, sagen, woran es hängt.
     if (window.Office && Office.onReady) {
       var addinWache = setTimeout(function () {

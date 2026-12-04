@@ -151,10 +151,8 @@
 <!-- ── Konto & Guthaben ───────────────────────────────────────────────────────
      Eigene Karte, NICHT im Zertifikatsbezug — sonst müsste jeder, der nur
      aufladen will, die Zertifikatsbedingungen annehmen.
-     Seit dem Umbau der Lizenz auf ein Abo trägt das Guthaben NUR NOCH den
-     Zertifikatsbezug. Vorher bezahlte es beides, und die Lizenzkarte musste
-     an vier Stellen erklären, wie Guthaben, automatisches Nachladen und
-     Verlängerung zusammenspielen. -->
+     Das Guthaben trägt NUR den Zertifikatsbezug; die Lizenz ist ein Abo
+     und wird nicht aus dem Guthaben bezahlt. -->
 <div class="settings-card" style="margin-bottom:18px">
   <h2 style="margin-top:0">Konto &amp; Guthaben
     <span class="conn-badge conn-wait" id="acct-badge">…</span>
@@ -973,10 +971,9 @@ async function acctLoad() {
 function _acctLedger(ledger) {
   const zeilen = (ledger || []).slice().reverse().slice(0, 8);
   if (!zeilen.length) return '';
-  // Das Feld heisst delta_cents und ist vorzeichenbehaftet (store._add_ledger).
-  // Stand hier zunaechst amount_cents — dann zeigte JEDE Buchung 0,00 €. Beim
-  // ersten echten Zahlungseingang am 27.07. aufgefallen; gegen einen leeren
-  // Verlauf war es unsichtbar.
+  // Das Feld heisst delta_cents und ist vorzeichenbehaftet. Ein falscher
+  // Feldname zeigt JEDE Buchung als 0,00 € — gegen einen leeren Verlauf
+  // unsichtbar.
   const ZWECK = {topup: 'Aufladung', cert: 'Zertifikat', license: 'Lizenz',
                  license_refund: 'Erstattung Lizenz', refund: 'Erstattung',
                  manual: 'Korrektur durch den Anbieter'};
@@ -1004,8 +1001,7 @@ function _acctLedger(ledger) {
 //
 // Das Fenster muss SYNCHRON im Klick geoeffnet werden. Nach einem `await` gilt
 // die Nutzergeste als verbraucht — der Browser wertet window.open dann als
-// ungebetenes Popup und oeffnet es im selben Tab oder blockiert es. Genau das
-// passierte beim ersten Zahlungsversuch am 27.07.
+// ungebetenes Popup und oeffnet es im selben Tab oder blockiert es.
 //
 // Neuer Tab und nicht dieselbe Seite, weil Stripe nach der Zahlung auf den HUB
 // weiterleitet (BILLING_SUCCESS_URL), nicht zurueck aufs Gateway: im selben Tab
@@ -1182,9 +1178,9 @@ async function certLoadEligibility(manual) {
   if(d.ok){ el.innerHTML='<strong style="color:#166534">✓ Zertifikatsbezug aktiviert.</strong> '
     +'Kontingent '+esc(d.used_this_month||0)+'/'+esc((d.monthly_limit>0)?d.monthly_limit:'∞')+' diesen Monat · Domains: '+esc((d.verified_domains||[]).join(', ')||'–'); }
   else if(d.cert_issuing_enabled){ el.innerHTML='<strong style="color:#92400e">⚠ Freigeschaltet, aber noch nicht bezugsbereit:</strong> '+esc(d.reason||d.error||'unbekannt'); }
-  // Nicht freigeschaltet: Der Hub nennt den Weg (Zustimmung, Guthaben …). Bis
-  // v1.10.95 blieb das Feld hier leer, und das Kopfzeichen sagte nur „noch
-  // nicht aktiv“ — wer bestellen wollte, sah nicht, was fehlt.
+  // Nicht freigeschaltet: Der Hub nennt den Weg (Zustimmung, Guthaben …). Das
+  // Kopfzeichen allein sagt nur „noch nicht aktiv“ — wer bestellen will, soll
+  // sehen, was fehlt.
   else if(d.reason && !d.cert_issuing_enabled){ el.innerHTML='<strong style="color:#92400e">⚠ Noch nicht freigeschaltet:</strong> '+esc(d.reason); }
   else { el.innerHTML=''; }
   const optBtn=document.getElementById('cert-optout-btn'), optHint=document.getElementById('cert-optout-hint');
@@ -1220,7 +1216,7 @@ async function autoTopupLoad() {
   let html = '';
   // Stripe-Testmodus sichtbar machen. Sonst faellt er erst im Checkout auf,
   // und beim Umschalten auf Live rät man, welcher Modus gerade aktiv ist.
-  // Farben aus der freigegebenen Palette (Warnung gelb), statisch im Attribut.
+  // Farben aus der Dunkelmodus-Palette (Warnung gelb), statisch im Attribut.
   if(d.stripe_test_mode){
     html += '<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:6px;'
           + 'padding:8px 10px;margin:0 0 10px;font-size:12px;color:#92400e">'
@@ -1597,7 +1593,7 @@ async function licLoad() {
 // ── Abo-Zustand: was gilt gerade? ────────────────────────────────────────────
 // EINE Abfrage für alles. Zwei getrennte Quellen für den Guthabenstand
 // (/api/account und Lizenzansicht) zeigten nach einer Buchung, wenn nur eine
-// neu geladen wird, zwei verschiedene Beträge für dieselbe Sache.
+// neu geladen würde, zwei verschiedene Beträge für dieselbe Sache.
 let _licAbo = null;         // zuletzt gelesener Abo-Zustand, für die Knöpfe
 let _licPreise = null;
 
@@ -1870,7 +1866,7 @@ async function licFetchHub() {
   else _licMsg(errText(d), false);
 }
 async function licRemove() {
-  // Das Wichtigste stand nicht drin: entfernt wird nur der SCHLÜSSEL in diesem
+  // Das Wichtigste gehört in die Rückfrage: entfernt wird nur der SCHLÜSSEL in diesem
   // Gateway. Der Kauf beim Hub bleibt bestehen, es wird nichts gekündigt und
   // nichts erstattet. Wer das verwechselt, glaubt gekündigt zu haben.
   if (!confirm('Lizenzschlüssel aus diesem Gateway entfernen?\n\n'
@@ -1878,7 +1874,7 @@ async function licRemove() {
              + 'Der Kauf beim Hub bleibt davon unberührt: nichts wird gekündigt, '
              + 'nichts erstattet, und der Schlüssel lässt sich jederzeit über '
              + '„Vom Hub abrufen" zurückholen.')) return;
-  // Ohne Pruefung meldete die Oberflaeche nichts, wenn das Entfernen scheiterte.
+  // Ergebnis pruefen, damit ein gescheitertes Entfernen gemeldet wird.
   const d = await sendJSON('DELETE', '/api/license');
   if (!d.ok) { _licMsg('Entfernen fehlgeschlagen: ' + errText(d), false); return; }
   licLoad();
@@ -1894,8 +1890,8 @@ function _setMarkdown(el, md) { el.classList.add('md'); el.innerHTML = _mdToHtml
 // … bzw. Klartext unverändert (CA-Bedingungen kommen als Fließtext, kein Markdown)
 // Klartext-Bedingungen (CA-Bezug) umbrechen. Der Quelltext ist hart auf ~76
 // Zeichen umbrochen; mit white-space:pre-wrap kämen auf schmalen Schirmen die
-// Viewport-Umbrüche dazu — dieselbe zerrissene Optik wie zuvor bei den
-// Rechtsdokumenten. Besonderheit hier: nummerierte Überschriften stehen OHNE
+// Viewport-Umbrüche dazu — wie bei den Rechtsdokumenten (_setMarkdown).
+// Besonderheit hier: nummerierte Überschriften stehen OHNE
 // Leerzeile über ihrem Absatz und dürfen nicht in ihn hineingezogen werden.
 function _reflowPlain(txt) {
   var out = [];
@@ -2021,9 +2017,8 @@ window.legalPrintDoc = async function(docId){
 document.addEventListener('DOMContentLoaded', legalLoadStatus);
 
 // ── Hub-Connect: Gate A prüfen vor Verbinden ──────────────────────────────────
-// Bis 1.10.8 stand hier eine zweite, ältere hubConnect(), die beim Laden durch
-// diese Fassung ersetzt wurde — mitsamt der Pflichtprüfung der Firma, die nur dort
-// stand. Jetzt EINE Fassung, die Prüfung vorn (der Server verlangt die Firma ebenfalls).
+// EINE Fassung von hubConnect(), die Pflichtprüfung der Firma vorn (der Server
+// verlangt die Firma ebenfalls).
 async function hubConnect() {
   if (!feldWert('hub-company')) {
     _hubMsg('Firma / Rechtsform ist Pflicht.', false);

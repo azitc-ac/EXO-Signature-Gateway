@@ -93,8 +93,7 @@ log = logging.getLogger("crl")
 #
 # `GESAMT_ABRUF` ist deshalb die Uhr, auf die es ankommt: Sie läuft über den
 # ganzen Abruf. Wird sie überschritten, gilt die Liste als nicht erreichbar —
-# und die Nachricht geht über das Portal, statt im Versand zu hängen. Genau das
-# war die Zusage im Entwurf; eingelöst wird sie erst hier.
+# und die Nachricht geht über das Portal, statt im Versand zu hängen.
 ABRUF_TIMEOUT = 5.0
 GESAMT_ABRUF = 15.0
 
@@ -240,8 +239,7 @@ def _abrufen(url: str, gesamt: float | None = None) -> bytes | None:
     ⚠️ Bewusst frei von Zwischenspeicher-Logik. Lägen beide hier zusammen,
     liesse sich der Zwischenspeicher nicht mehr prüfen, ohne ihn zugleich zu
     umgehen: Ein Test, der den Abruf ersetzt, ersetzte dann auch das Schreiben —
-    und misst hinterher sein eigenes Ersatzstück statt der Sache. Genau so ist
-    die erste Fassung dieses Tests danebengegangen.
+    und misst hinterher sein eigenes Ersatzstück statt der Sache.
     """
     import httpx
     frist = gesamt if gesamt is not None else GESAMT_ABRUF
