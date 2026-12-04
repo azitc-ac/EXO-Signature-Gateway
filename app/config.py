@@ -54,6 +54,11 @@ TEMPLATE_DIR = _optional("TEMPLATE_DIR", "/app/templates")
 # Ueber `_optional` und damit aus der Umgebung setzbar, genau wie TEMPLATE_DIR.
 DATA_DIR = _optional("DATA_DIR", "/app/data")
 
+# Gateway-eigene Dateinamen, die beim Start zusätzlich zu secure_io.SECRET_GLOBS
+# auf 600 gehärtet werden. key.pem.bak: lokale Sicherung des privaten
+# S/MIME-Schlüssels nach dem Umzug in den Key Vault.
+GEHEIME_DATEIEN = ("*.pem.bak",)
+
 # ── Env seeds for settings that live in settings.json ─────────────────────────
 # Used as initial values when settings.json does not yet exist (migration helper)
 _ENV_SEEDS: dict = {

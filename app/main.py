@@ -973,7 +973,7 @@ def main() -> None:
     # Idempotent und still, wenn nichts zu tun ist.
     try:
         import secure_io
-        secure_io.harden_tree(config.DATA_DIR)
+        secure_io.harden_tree(config.DATA_DIR, secure_io.SECRET_GLOBS + config.GEHEIME_DATEIEN)
     except Exception as exc:
         log.error("Dateirechte-Härtung fehlgeschlagen: %s", exc)
 

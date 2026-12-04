@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.23 — 2026-12-04 — Rechte der Schlüsselsicherung beim Start gehärtet
+
+Nach dem Umzug eines S/MIME-Schlüssels in den Azure Key Vault bleibt eine lokale Sicherung `key.pem.bak` liegen. Die Härtung der Dateirechte beim Start erfasst jetzt auch diese Dateien und setzt sie auf 600, falls sie weiter offen waren (z. B. 644).
+
+**Zu tun:** nichts. Die Rechte werden beim nächsten Start nach dem Update korrigiert.
+
 ## v1.15.22 — 2026-12-04 — DNS-01: Hinweis zur Tenant-ID allgemeiner gefasst
 
 Der Hinweis am Feld „Tenant-ID“ von Azure DNS lautet jetzt: Tenant der Azure-Subscription mit der DNS-Zone; kann ein anderer sein als der Microsoft-365-Tenant, an den die Post geht. DNS-Provider-Katalog 1.0.8.
