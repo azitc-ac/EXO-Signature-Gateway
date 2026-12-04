@@ -168,7 +168,12 @@ def _addin_allowed_templates(email: str, mailbox_cfg: dict) -> list[str]:
 
 
 
-# ── Outlook Add-in (no auth — signatures are not sensitive, gateway is internal) ──
+# ── Outlook Add-in ──
+# Seiten, Manifeste und Symbole sind ohne Anmeldung abrufbar: Outlook und das
+# Admin Center laden sie, bevor eine Sitzung besteht; sie enthalten keine
+# Postfachdaten. Signatur und Vorlagen (/api/addin/…) verlangen eine gültige
+# Sitzung (_require_self), eine Self-Sitzung bekommt nur das eigene Postfach
+# (_addin_postfach).
 
 _NO_STORE = "no-store, no-cache, must-revalidate, max-age=0"
 

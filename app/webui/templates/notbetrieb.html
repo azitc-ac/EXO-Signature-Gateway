@@ -860,7 +860,8 @@ async function nbProbeSpeichern() {
 }
 
 // Reine Schalter → speichern sofort. Der Schlüssel
-// steht wörtlich im onchange (test_einstellungen_register sucht „KEY:“).
+// steht wörtlich im onchange („KEY:“), damit Einstellung und Bedienelement
+// im Quelltext einander zuzuordnen sind.
 async function nbSchalter(el, werte, meldung) {
   if (!await savePartial(werte, meldung)) el.checked = !el.checked;
 }

@@ -1010,10 +1010,10 @@ async def api_hub_order_bestaetigen(email: str, user: str = Depends(_require_adm
 async def api_hub_order_abholen(email: str, user: str = Depends(_require_admin)):
     """Ein bereitliegendes Zertifikat sofort einspielen.
 
-    ⚠️ Ohne diesen Weg zeigte die Oberfläche „ausgestellt — wird eingespielt"
-    und es geschähe vorerst nichts: Eingespielt wird vom Hintergrundlauf, und der arbeitet
-    in Abständen von 15 Minuten. Wer gerade bestätigt hat, wartet also bis zu
-    einer Viertelstunde auf ein Zertifikat, das längst bereitliegt.
+    Sonst spielt erst der Hintergrundlauf ein, der in Abständen von 15 Minuten
+    arbeitet: Die Oberfläche zeigte „ausgestellt — wird eingespielt", und nach
+    dem Bestätigen verginge bis zu eine Viertelstunde, obwohl das Zertifikat
+    bereitliegt.
 
     `poll_all()` ist idempotent — es holt genau die Vorgänge, die offen sind, und
     entfernt sie danach. Ein zusätzlicher Aufruf schadet deshalb nicht.
@@ -1062,9 +1062,9 @@ async def api_hub_order_status(email: str, user: str = Depends(_require_admin)):
     if not bestaetigt and res.get("ok") and hub_orders.ca_hat_angenommen(res):
         # Die Stelle hat die Bestätigung längst (ACCEPTED), nur der Merker fehlt
         # (Klick direkt in der Mail; vor v1.10.96 bestätigt). Ohne dies zeigte
-        # die Seite „wartet auf den Postfachinhaber“, böte den Link an, und die
-        # Automatik schickte bei jedem Seitenaufruf einen Bestätigungs-POST an
-        # die Stelle, den diese mit HTTP 400 ablehnt.
+        # die Seite „wartet auf den Postfachinhaber“ und böte den Link an, und
+        # die Automatik schickte bei jedem Seitenaufruf einen Bestätigungs-POST
+        # an die Stelle, den diese mit HTTP 400 ablehnt.
         bestaetigt = res.get("ca_zustand_seit") or meta.get("created", "")
     wartet = status in _WARTET_AUF_BESTAETIGUNG and not bestaetigt
 
@@ -1170,9 +1170,9 @@ async def api_auto_enroll_vorschau(request: Request, user: str = Depends(_requir
 
     # ⚠️ `nur_zertifikate` ist hier zwingend: Die Postfächer werden GERADE erst
     # eingeschaltet und stehen noch nicht in der gespeicherten Konfiguration.
-    # Ohne das galten sie als „hier nicht eingerichtet", die Vorschau meldete
-    # null bestellbare — und die Rückfrage vor dem Speichern erschien nie. Der
-    # Lauf startete danach trotzdem, denn er läuft nach dem Speichern.
+    # Ohne das gälten sie als „hier nicht eingerichtet", die Vorschau meldete
+    # null bestellbare und die Rückfrage vor dem Speichern entfiele — bestellt
+    # würde trotzdem, denn der Lauf startet nach dem Speichern.
     v = await sammelbestellung.vorschau(weg, adressen, nur_zertifikate=True)
     return JSONResponse({
         "aktiv": True, "bezugsweg": weg,

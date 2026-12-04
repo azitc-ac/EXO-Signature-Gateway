@@ -32,7 +32,7 @@ Sicherheit des Hosts sowie DoS auf Bandbreitenebene.
 | **Port 587** (Geräte/Apps → Gateway, Submission) | Sende-Identitäten mit eigenem Login | STARTTLS-**Pflicht** (Port öffnet nur mit TLS-Zertifikat, AUTH erst nach STARTTLS); Anmeldung gegen die Sende-Identitäten (Passwort-Hash pbkdf2, nie Klartext); **Anmelde-Bremse** je Quell-IP vor der Passwortprüfung (`login_drossel`, Backoff); Absenderdomäne muss dem Tenant gehören, Absender-Pin auf die Shared-Mailbox-Adresse, Ziel intern/extern je Identität; jede Anmeldung nur bei `SUBMISSION_ENABLED` |
 | **Port 80** (öffentlich) | Let's-Encrypt-Server, First-Run-Browser | ACME-Challenges werden **nur** aus dem webroot ausgeliefert (Pfad-Containment, keine `..`-Traversal); First-Run-Wizard ist nach Anmeldung gated; sonst Umleitung auf HTTPS |
 | **Port 443** (Web-UI/API) | Verwaltung, Bearbeiter, Add-in | Rolle & Kennung aus **derselben** signierten Sitzungsquelle (Cookie ODER `X-Addin-Session`); Login-Drosselung (Backoff je IP/Benutzer); Security-Header (nosniff, Referrer, X-Frame-Options, HSTS); Herkunftsprüfung (Origin/Referer) auf mutierende Anfragen; OpenAPI/`/docs` abgeschaltet; Vorlagen in Jinja-Sandbox |
-| **Container ↔ Host** (Update-Kette) | root-Watcher, Trigger-Dateien | Trigger-Werte werden gequotet übergeben (Whitelist-Prüfung offen); Bind-Mount-Rechte 600/700 (`secure_io`) |
+| **Container ↔ Host** (Update-Kette) | root-Watcher, Trigger-Dateien | Trigger-Werte werden gequotet übergeben (Whitelist-Prüfung vorgesehen); Bind-Mount-Rechte 600/700 (`secure_io`) |
 | **Gateway ↔ Exchange/Graph/Azure** | App-Registrierungen | EXO per **Zertifikat** (kein Secret); Sitzungs-Cookies signiert, `httponly`/`samesite=lax`/`secure`; Geheimnisse in `settings.json` mit 600 |
 | **Ruhende Daten** (`data/`) | Dateisystem des Hosts | Schlüssel 0600, Ordner 0700 (`secure_io.harden_tree`); Portalinhalte AES-256-GCM-verschlüsselt (Schlüssel im Link-Fragment, nicht in der DB) |
 
@@ -50,16 +50,16 @@ Sicherheit des Hosts sowie DoS auf Bandbreitenebene.
 - **Lieferkette.** Der Update-Watcher läuft als **root** und macht
   `git reset --hard` ohne Signatur-/Tag-Prüfung. Base-Image per Digest gepinnt,
   `requirements.lock` aus dem Produktivcontainer, **pwsh-Tarball per SHA256
-  geprüft**. (Härtung offen: signierte Tags / `git verify-tag` — braucht zuerst
+  geprüft**. (Härtung vorgesehen: signierte Tags / `git verify-tag` — braucht zuerst
   eine Tag-Signatur-Infrastruktur.)
 - **CSP ist vorerst nur berichtend** (`Content-Security-Policy-Report-Only`), weil
   die Oberfläche viele Inline-Styles/-Skripte nutzt.
 - **Single Point of Failure.** Ein Container im Mailfluss; fällt er aus, staut
-  Exchange die Post. Milderung: Bypass-Wächter (in Arbeit) stellt bei Ausfall
+  Exchange die Post. Milderung: Bypass-Wächter (vorgesehen) stellt bei Ausfall
   unsigniert zu.
 - **Graph-Berechtigungen sind tenantweit** (`Mail.Send`, `Mail.ReadWrite.All`,
   `User.Read.All`). Feineres Scoping (ApplicationAccessPolicy / RBAC for
-  Applications) ist geplant.
+  Applications) ist vorgesehen.
 - **Zwei Gateways im selben Tenant** kollidieren, wenn dieselbe Adresse in
   beiden Verteilerlisten steht bzw. beide „Route via"-Regeln aktiv sind
   (Doppelsignatur/Fremdsignatur). Ein Name → genau ein Gateway.

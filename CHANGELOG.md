@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.27 — 2026-12-04 — Beispielwerte in Eingabefeldern
+
+- **Beispielwerte** in Eingabefeldern und Hinweisen (Mail-Adressen, Domänen, IP-Adressen) nutzen reservierte Beispieladressen (`example.com`, `192.0.2.x`) statt real vergebener Domänen und Netze.
+
+**Zu tun:** nichts.
+
 ## v1.15.26 — 2026-12-04 — Gekürzte Hinweise ohne Strich, Beispielwerte, Rechtstexte
 
 - **Gekürzte Hinweistexte:** Steht in der verborgenen dritten Zeile eines auf zwei Zeilen gekürzten Hinweises ein Code-Ausdruck, ragte dessen Innenabstand als Strich unter die zweite Zeile. Zugeklappt hat er jetzt keinen Innenabstand mehr.

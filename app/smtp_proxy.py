@@ -4,7 +4,7 @@ WOZU
 ----
 Läuft ein Gateway im eigenen Netz, leitet die Firewall Port 25 weiter und
 schreibt dabei oft die Quelladresse auf ihre eigene um (Source-NAT). Für das
-Gateway kommt Exchange Online dann aus z. B. 10.99.0.1 statt aus Microsofts
+Gateway kommt Exchange Online dann aus z. B. 192.0.2.1 statt aus Microsofts
 Adressbereichen — die Quell-IP-Prüfung weist jede Mail mit 554 ab („nicht in
 der Geräteliste“).
 

@@ -136,9 +136,9 @@ Write-Ok "Öffentliche IP: $publicIp"
 # und läuft dadurch als echtes cloud-init beim ersten Boot der VM.
 #
 # NICHT über "az vm run-command invoke --command-id RunShellScript": das ist ein
-# Bash-Interpreter, kein cloud-init. Jede runcmd-Zeile "- <befehl>" liest Bash als
-# Aufruf des Programms "-" ("command not found: -"), sodass nichts installiert wird
-# — der Prozess meldet trotzdem Exit 0, also grün und real leer.
+# Bash-Interpreter, kein cloud-init. Jede runcmd-Zeile "- <befehl>" läse Bash als
+# Aufruf des Programms "-" ("command not found: -"): Installiert würde nichts,
+# und der Aufruf endete trotzdem mit Exit 0.
 Write-Step "cloud-init vorbereiten (Docker + EXO Gateway)"
 
 # Die Konfiguration steht in EINER Datei, die auch die Azure-Vorlage

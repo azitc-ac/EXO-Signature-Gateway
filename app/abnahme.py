@@ -26,8 +26,8 @@ NICHT abdeckt. Ein `unbekannt` ist ein ehrlicheres Ergebnis als ein `ok`, das
 nur bedeutet, dass niemand hingesehen hat.
 
 Was diese Prüfung grundsätzlich nicht kann: bestätigen, dass eine echte
-Nachricht signiert beim Empfänger ankommt. Dafür braucht es einen Versand — der
-gehört in die spätere Etappe, die eine Testnachricht durchschickt.
+Nachricht signiert beim Empfänger ankommt. Dafür braucht es einen Versand;
+diese Prüfung schickt keine Testnachricht.
 """
 from __future__ import annotations
 

@@ -22,8 +22,8 @@ services:
       #
       # Die Form ${VAR:-} ist deshalb Absicht: ohne den Doppelpunkt-Strich warnt
       # docker compose bei jedem Build "variable is not set, defaulting to a
-      # blank string" — vier Zeilen Warnung mitten im Update-Protokoll, die einen
-      # Betreiber genau im falschen Moment an einen Fehler denken lassen.
+      # blank string" — Warnungen im Update-Protokoll, die nach einem Fehler
+      # aussehen, obwohl keiner vorliegt.
       # Azure AD / MS Graph
       TENANT_ID: ${TENANT_ID:-}
       CLIENT_ID: ${CLIENT_ID:-}

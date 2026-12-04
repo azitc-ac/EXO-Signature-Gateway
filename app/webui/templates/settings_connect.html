@@ -54,7 +54,7 @@
     <div id="hub-rech-form" style="display:none;margin-top:10px">
       <div class="settings-row" style="margin-bottom:6px">
         <label for="hub-rech-neu">Rechnungsadresse</label>
-        <input type="email" id="hub-rech-neu" placeholder="buchhaltung@firma.de"
+        <input type="email" id="hub-rech-neu" placeholder="buchhaltung@example.com"
                style="width:100%;max-width:360px;font-size:13px"
                autocapitalize="off" autocorrect="off" spellcheck="false">
       </div>
@@ -77,7 +77,7 @@
     <div id="hub-konto-form" style="display:none;margin-top:10px">
       <div class="settings-row" style="margin-bottom:6px">
         <label for="hub-konto-neu">Neue Adresse</label>
-        <input type="email" id="hub-konto-neu" placeholder="rechnung@firma.de"
+        <input type="email" id="hub-konto-neu" placeholder="rechnung@example.com"
                style="width:100%;max-width:360px;font-size:13px"
                autocapitalize="off" autocorrect="off" spellcheck="false">
       </div>
@@ -119,7 +119,7 @@
         <option value="dg">Benachrichtigungs-Verteilerliste verwenden (empfohlen)</option>
         <option value="manual">Mail-Adresse eingeben…</option>
       </select>
-      <input type="email" id="hub-email" aria-label="Mail-Adresse" placeholder="kunde@firma.de"
+      <input type="email" id="hub-email" aria-label="Mail-Adresse" placeholder="kunde@example.com"
              style="width:100%;font-size:13px;margin-top:6px;display:none"
              autocapitalize="off" autocorrect="off" spellcheck="false">
       <div id="hub-email-dg-info" style="display:none;margin-top:6px;font-size:12px"></div>
@@ -268,7 +268,7 @@
       </p>
       <div id="cert-domains-list" style="margin-bottom:10px"></div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-        <input type="text" id="cert-domain-input" aria-label="Domain" placeholder="firma.de" style="width:200px;font-size:13px" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <input type="text" id="cert-domain-input" aria-label="Domain" placeholder="example.com" style="width:200px;font-size:13px" autocapitalize="off" autocorrect="off" spellcheck="false">
         <button class="btn secondary" onclick="certDomainRequest()">TXT-Eintrag anfordern</button>
       </div>
       <div id="cert-domain-record" style="display:none;margin-top:10px;padding:10px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px"></div>
@@ -327,7 +327,7 @@
       validiert ist (DNS-TXT am Domain-Apex, 398 Tage gültig). Hier anlegen, TXT setzen, prüfen.
     </p>
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-      <input type="text" id="dc-domain-input" aria-label="Domain" placeholder="firma.de" style="width:200px;font-size:13px" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <input type="text" id="dc-domain-input" aria-label="Domain" placeholder="example.com" style="width:200px;font-size:13px" autocapitalize="off" autocorrect="off" spellcheck="false">
       <button class="btn secondary" onclick="dcDomainSetup()">TXT-Eintrag anfordern</button>
     </div>
     <div id="dc-domain-record" style="display:none;margin-top:10px;padding:10px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px"></div>
@@ -374,7 +374,7 @@ let _dcDomainId=null;
 function _domainAusFeld(id){
   const domain=feldWert(id).toLowerCase();
   fieldClear(id);
-  if(!domain||!domain.includes('.')){ fieldMsg(id,'Gültige Domain erforderlich (z.B. firma.de).',false); return null; }
+  if(!domain||!domain.includes('.')){ fieldMsg(id,'Gültige Domain erforderlich (z.B. example.com).',false); return null; }
   return domain;
 }
 async function dcDomainSetup(){

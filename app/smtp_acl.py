@@ -71,14 +71,13 @@ def stand_ts() -> float:
 def _always_allowed_networks() -> list:
     """Immer erlaubt: nur die Rückschleife.
 
-    ⚠️ Bis v1.8.14 kam hier `SMTP_ACL_EXTRA_CIDRS` dazu — eine Liste zusätzlich
-    erlaubter Netze. Sie ist entfallen, weil das SMTP-Relay dasselbe leistet und
-    mehr: Es prüft zusätzlich Absenderdomäne und Ziel, führt eine Geräteliste
-    mit Zählern und macht sichtbar, wer einliefert. Eine zweite, stille Liste
-    daneben hätte genau die Unklarheit erzeugt, die das Relay beseitigen soll —
-    zwei Wege, ein Netz freizugeben, und nur einer davon protokolliert.
+    Weitere Netze werden nicht hier freigegeben, sondern unter „SMTP-Relay":
+    Das Relay prüft zusätzlich Absenderdomäne und Ziel, führt eine Geräteliste
+    mit Zählern und macht sichtbar, wer einliefert. Eine zweite Liste daneben
+    wäre ein zweiter, nicht protokollierter Weg, ein Netz freizugeben.
 
-    Wer die alte Liste genutzt hat, trägt das Gerät unter „SMTP-Relay" ein.
+    Die Einstellung `SMTP_ACL_EXTRA_CIDRS` (bis v1.8.14) wird nicht mehr
+    ausgewertet; Geräte daraus gehören unter „SMTP-Relay".
     """
     return [ipaddress.ip_network("127.0.0.0/8"), ipaddress.ip_network("::1/128")]
 
