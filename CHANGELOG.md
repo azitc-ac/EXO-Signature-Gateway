@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.19 — 2026-12-04 — Rechte-Härtung beim Start auf eigene Dateien beschränkt
+
+Beim Start setzt das Gateway die Rechte schutzbedürftiger Dateien im Datenverzeichnis auf 600. Die Liste der erfassten Dateinamen enthält jetzt nur noch Dateien, die das Gateway selbst anlegt (Schlüssel, Zertifikate, Einstellungen, Datenbanken, ACME-Bestellungen).
+
+**Zu tun:** nichts.
+
 ## v1.15.18 — 2026-12-04 — Standardvorlage einheitlich
 
 Die Standardvorlage im Image (`/app/templates`) ist jetzt identisch mit der Standardvorlage, die beim ersten Start in den Vorlagenordner gelegt wird. Beide Installationswege liefern damit dieselbe Vorlage.
