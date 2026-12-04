@@ -8,11 +8,11 @@
   "app/webui/templates/relay.html": 186,
   "app/webui/templates/self.html": 275,
   "app/webui/templates/settings.html": 71,
-  "app/webui/templates/settings_connect.html": 224,
+  "app/webui/templates/settings_connect.html": 372,
   "app/webui/templates/settings_routing.html": 60,
   "app/webui/templates/settings_signature.html": 71,
-  "app/webui/templates/settings_smime.html": 61,
-  "app/webui/templates/setup.html": 325,
+  "app/webui/templates/settings_smime.html": 192,
+  "app/webui/templates/setup.html": 480,
   "app/webui/templates/smime.html": 138,
   "app/webui/templates/template_editor.html": 79
  },
@@ -58,6 +58,24 @@
    "von": 0,
    "auf": 189,
    "grund": "Status-Zuordnungen _STATUS_FARBE/_STATUS_ZEICHEN/_STATUS_TEXT um „wartet“ verlängert (v1.13.5). Drei Datentabellen mit gleichen Schlüsseln ähneln sich zwangsläufig; keine Code-Kopie."
+  },
+  {
+   "datei": "app/webui/templates/settings_connect.html",
+   "von": 224,
+   "auf": 372,
+   "grund": "Knöpfe mit Serveraufruf über knopfAktion(klickKnopf(), '', async () => {…}): Die Umschlagzeile steht jetzt in beiden Hälften bereits vorher ähnlicher Paare (Key-Vault-Test/-Speichern, Konto-/Rechnungsadresse, Hub-Abrufe) und verlängert diese um je eine Zeile. Kein neu kopierter Code."
+  },
+  {
+   "datei": "app/webui/templates/settings_smime.html",
+   "von": 61,
+   "auf": 192,
+   "grund": "Knöpfe mit Serveraufruf über knopfAktion(klickKnopf(), '', async () => {…}): Die Umschlagzeile steht jetzt in beiden Hälften bereits vorher ähnlicher Paare (Key-Vault-Test/-Speichern, Konto-/Rechnungsadresse, Hub-Abrufe) und verlängert diese um je eine Zeile. Kein neu kopierter Code."
+  },
+  {
+   "datei": "app/webui/templates/setup.html",
+   "von": 325,
+   "auf": 480,
+   "grund": "Knöpfe mit Serveraufruf über knopfAktion(klickKnopf(), '', async () => {…}): Die Umschlagzeile steht jetzt in beiden Hälften bereits vorher ähnlicher Paare (Key-Vault-Test/-Speichern, Konto-/Rechnungsadresse, Hub-Abrufe) und verlängert diese um je eine Zeile. Kein neu kopierter Code."
   }
  ]
 }

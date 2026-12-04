@@ -44,28 +44,32 @@ async function acmeProxyLoad() {
 }
 
 async function acmeProxySave() {
-  const proxy = feldWert('acme-proxy-input');
-  const result = document.getElementById('acme-proxy-result');
-  const d = await postJSON('/api/acme/http-proxy', {proxy});
-  result.className = d.ok ? 'alert success' : 'alert error';
-  result.textContent = d.ok
-    ? (d.proxy ? 'Gespeichert: ' + d.proxy : 'Gespeichert: Direktverbindung (kein Proxy)')
-    : 'Fehler: ' + errText(d);
-  result.style.display = 'block';
-  if (d.ok) wacheNeuMessen('acme-proxy-btn');
-  else wacheFertig('acme-proxy-btn', false, '');
+  return knopfAktion(klickKnopf(), '', async () => {
+    const proxy = feldWert('acme-proxy-input');
+    const result = document.getElementById('acme-proxy-result');
+    const d = await postJSON('/api/acme/http-proxy', {proxy});
+    result.className = d.ok ? 'alert success' : 'alert error';
+    result.textContent = d.ok
+      ? (d.proxy ? 'Gespeichert: ' + d.proxy : 'Gespeichert: Direktverbindung (kein Proxy)')
+      : 'Fehler: ' + errText(d);
+    result.style.display = 'block';
+    if (d.ok) wacheNeuMessen('acme-proxy-btn');
+    else wacheFertig('acme-proxy-btn', false, '');
+  });
 }
 
 async function acmeProxyTest() {
-  const result = document.getElementById('acme-proxy-result');
-  result.className = 'alert';
-  result.textContent = 'Teste Verbindung…';
-  result.style.display = 'block';
-  // Speichert vorher, damit der Test die gerade eingegebene URL prüft
-  await acmeProxySaveSilent();
-  const d = await sendJSON('POST', '/api/acme/http-proxy/test');
-  result.className = 'alert ' + (d.ok ? 'success' : 'error');
-  result.textContent = d.ok ? d.message : errText(d);
+  return knopfAktion(klickKnopf(), '', async () => {
+    const result = document.getElementById('acme-proxy-result');
+    result.className = 'alert';
+    result.textContent = 'Teste Verbindung…';
+    result.style.display = 'block';
+    // Speichert vorher, damit der Test die gerade eingegebene URL prüft
+    await acmeProxySaveSilent();
+    const d = await sendJSON('POST', '/api/acme/http-proxy/test');
+    result.className = 'alert ' + (d.ok ? 'success' : 'error');
+    result.textContent = d.ok ? d.message : errText(d);
+  });
 }
 
 async function acmeProxySaveSilent() {
@@ -165,20 +169,22 @@ function acmeAccountUpdateStatus() {
 }
 
 async function acmeAccountReset() {
-  const sel    = document.getElementById('acme-reset-user');
-  const result = document.getElementById('acme-reset-result');
-  const email  = sel.value;
-  if (!email) return;
-  if (!confirm(`ACME Account Key für ${email} löschen?\n\nDer nächste Erneuerungsversuch registriert einen neuen Account bei CASTLE.\nBestehende S/MIME-Zertifikate bleiben erhalten.`)) return;
+  return knopfAktion(klickKnopf(), '', async () => {
+    const sel    = document.getElementById('acme-reset-user');
+    const result = document.getElementById('acme-reset-result');
+    const email  = sel.value;
+    if (!email) return;
+    if (!confirm(`ACME Account Key für ${email} löschen?\n\nDer nächste Erneuerungsversuch registriert einen neuen Account bei CASTLE.\nBestehende S/MIME-Zertifikate bleiben erhalten.`)) return;
 
-  result.style.display = 'none';
-  const d = await postJSON('/api/acme/account-reset', {email});
-  result.className = d.ok ? 'alert success' : 'alert error';
-  result.textContent = d.ok
-    ? 'Gelöscht: ' + (d.deleted.length ? d.deleted.join(', ') : 'keine Dateien vorhanden')
-    : 'Fehler: ' + errText(d);
-  result.style.display = 'block';
-  await acmeAccountUsersLoad();
+    result.style.display = 'none';
+    const d = await postJSON('/api/acme/account-reset', {email});
+    result.className = d.ok ? 'alert success' : 'alert error';
+    result.textContent = d.ok
+      ? 'Gelöscht: ' + (d.deleted.length ? d.deleted.join(', ') : 'keine Dateien vorhanden')
+      : 'Fehler: ' + errText(d);
+    result.style.display = 'block';
+    await acmeAccountUsersLoad();
+  });
 }
 
 document.addEventListener('DOMContentLoaded', acmeAccountUsersLoad);
@@ -356,34 +362,35 @@ async function obsSendTest() {
 }
 
 async function obsRefreshCaptures() {
-  const d = await getJSON('/api/test/acme-capture');
-  const container = document.getElementById('obs-captures-container');
-  const captures = d.captures || [];
-  if (!captures.length) {
-    container.innerHTML = '<p style="color:#888;font-size:13px">Noch keine Captures.</p>';
-    return;
-  }
-  container.innerHTML = captures.map((c, i) => {
-    const ts = new Date(c.ts * 1000).toLocaleTimeString('de-DE');
-    const {kopf: headers, rumpf: body} = _mimeTeilen(c.raw || '');
-    const headerLines = headers.split(/\r?\n/);
-    const interesting = ['content-transfer-encoding','content-type','content-id',
-      'from','to','subject','auto-submitted','thread-topic','thread-index',
-      'arc-seal','dkim-signature','x-ms-','mime-version'];
-    const highlighted = headerLines.map(l => {
-      const lower = l.toLowerCase();
-      const isInteresting = interesting.some(k => lower.startsWith(k));
-      if (isInteresting) {
-        const isBad = lower.startsWith('thread-') || lower.startsWith('arc-')
-          || lower.startsWith('dkim-') || lower.startsWith('x-ms-')
-          || lower.startsWith('content-id') || (lower.startsWith('content-transfer') && lower.includes('quoted'));
-        const isGood = lower.startsWith('content-transfer') && lower.includes('7bit');
-        const color = isBad ? '#dc2626' : isGood ? '#16a34a' : '#0284c7';
-        return `<span style="color:${color};font-weight:600">${esc(l)}</span>`;
-      }
-      return `<span style="color:#64748b">${esc(l)}</span>`;
-    }).join('\n');
-    return `<div style="margin-bottom:14px;border:1px solid #e2e8f0;border-radius:6px;overflow:hidden">
+  return knopfAktion(klickKnopf(), '', async () => {
+    const d = await getJSON('/api/test/acme-capture');
+    const container = document.getElementById('obs-captures-container');
+    const captures = d.captures || [];
+    if (!captures.length) {
+      container.innerHTML = '<p style="color:#888;font-size:13px">Noch keine Captures.</p>';
+      return;
+    }
+    container.innerHTML = captures.map((c, i) => {
+      const ts = new Date(c.ts * 1000).toLocaleTimeString('de-DE');
+      const {kopf: headers, rumpf: body} = _mimeTeilen(c.raw || '');
+      const headerLines = headers.split(/\r?\n/);
+      const interesting = ['content-transfer-encoding','content-type','content-id',
+        'from','to','subject','auto-submitted','thread-topic','thread-index',
+        'arc-seal','dkim-signature','x-ms-','mime-version'];
+      const highlighted = headerLines.map(l => {
+        const lower = l.toLowerCase();
+        const isInteresting = interesting.some(k => lower.startsWith(k));
+        if (isInteresting) {
+          const isBad = lower.startsWith('thread-') || lower.startsWith('arc-')
+            || lower.startsWith('dkim-') || lower.startsWith('x-ms-')
+            || lower.startsWith('content-id') || (lower.startsWith('content-transfer') && lower.includes('quoted'));
+          const isGood = lower.startsWith('content-transfer') && lower.includes('7bit');
+          const color = isBad ? '#dc2626' : isGood ? '#16a34a' : '#0284c7';
+          return `<span style="color:${color};font-weight:600">${esc(l)}</span>`;
+        }
+        return `<span style="color:#64748b">${esc(l)}</span>`;
+      }).join('\n');
+      return `<div style="margin-bottom:14px;border:1px solid #e2e8f0;border-radius:6px;overflow:hidden">
       <div style="background:#f1f5f9;padding:6px 10px;display:flex;justify-content:space-between;align-items:center">
         <span style="font-weight:600;font-size:13px">#${i+1} — ${ts} — <em style="color:#555;font-weight:400">${esc(c.label||'')}</em></span>
         <button onclick="obsToggle('obs-raw-${i}')" style="font-size:11px;background:none;border:1px solid #cbd5e1;border-radius:4px;padding:2px 6px;cursor:pointer">Body ▾</button>
@@ -393,7 +400,8 @@ async function obsRefreshCaptures() {
         <pre style="margin:0;font-size:11px;white-space:pre-wrap">${esc(body)}</pre>
       </div>
     </div>`;
-  }).join('');
+    }).join('');
+  });
 }
 
 function obsToggle(id) {
@@ -401,9 +409,11 @@ function obsToggle(id) {
   if (el) el.style.display = el.style.display === 'none' ? '' : 'none';
 }
 async function obsClearCaptures() {
-  const d = await sendJSON('DELETE', '/api/test/acme-capture');
-  if (!d.ok) alert('Aufzeichnungen konnten nicht geleert werden: ' + errText(d));
-  obsRefreshCaptures();
+  return knopfAktion(klickKnopf(), '', async () => {
+    const d = await sendJSON('DELETE', '/api/test/acme-capture');
+    if (!d.ok) alert('Aufzeichnungen konnten nicht geleert werden: ' + errText(d));
+    obsRefreshCaptures();
+  });
 }
 
 /* ── Schritt D: MIME-Analyse ───────────────────────────────────────────── */
@@ -610,18 +620,20 @@ function _obsRenderAnalysis(analyses) {
 }
 
 async function obsRunAnalysis() {
-  const container = document.getElementById('obs-analysis-container');
-  container.innerHTML = '<p style="color:#888;font-size:13px">Lade Captures…</p>';
-  const d = await getJSON('/api/test/acme-capture');
-  const captures = d.captures || [];
-  if (!captures.length) {
-    container.innerHTML = '<p style="color:#888;font-size:13px">Keine Captures vorhanden. Erst Schritt B ausführen.</p>';
-    return;
-  }
-  // Analyse läuft auf umgekehrter Reihenfolge (API: neueste zuerst), wir kehren um für Vergleich alt→neu
-  const sorted = [...captures].reverse();
-  const analyses = sorted.map(c => _obsAnalyzeOne(c.raw || '', c.label || ''));
-  container.innerHTML = _obsRenderAnalysis(analyses);
+  return knopfAktion(klickKnopf(), '', async () => {
+    const container = document.getElementById('obs-analysis-container');
+    container.innerHTML = '<p style="color:#888;font-size:13px">Lade Captures…</p>';
+    const d = await getJSON('/api/test/acme-capture');
+    const captures = d.captures || [];
+    if (!captures.length) {
+      container.innerHTML = '<p style="color:#888;font-size:13px">Keine Captures vorhanden. Erst Schritt B ausführen.</p>';
+      return;
+    }
+    // Analyse läuft auf umgekehrter Reihenfolge (API: neueste zuerst), wir kehren um für Vergleich alt→neu
+    const sorted = [...captures].reverse();
+    const analyses = sorted.map(c => _obsAnalyzeOne(c.raw || '', c.label || ''));
+    container.innerHTML = _obsRenderAnalysis(analyses);
+  });
 }
 </script>
 <!-- ── Postfach-Health API ─────────────────────────────────────────────────── -->
@@ -663,29 +675,33 @@ async function obsRunAnalysis() {
 </div>
 <script>
 async function loadHealthInline() {
-  const pre = document.getElementById('health-inline-output');
-  pre.style.display = 'block';
-  pre.textContent = 'Lädt…';
-  try {
-    const r = await fetch('/api/health/mailboxes');
-    const data = await r.json();
-    pre.textContent = JSON.stringify(data, null, 2);
-  } catch(e) {
-    pre.textContent = 'Fehler: ' + e.message;
-  }
+  return knopfAktion(klickKnopf(), '', async () => {
+    const pre = document.getElementById('health-inline-output');
+    pre.style.display = 'block';
+    pre.textContent = 'Lädt…';
+    try {
+      const r = await fetch('/api/health/mailboxes');
+      const data = await r.json();
+      pre.textContent = JSON.stringify(data, null, 2);
+    } catch(e) {
+      pre.textContent = 'Fehler: ' + e.message;
+    }
+  });
 }
 async function loadAuditLogInline() {
-  const wrap = document.getElementById('audit-inline-output');
-  const pre = document.getElementById('audit-inline-pre');
-  wrap.style.display = 'block';
-  pre.textContent = 'Lädt…';
-  try {
-    const data = await getJSON('/api/health/audit-log');
-    if (!Array.isArray(data)) { pre.textContent = 'Fehler: ' + errText(data); return; }
-    pre.textContent = (data && data.length) ? JSON.stringify(data, null, 2) : 'Keine Einträge.';
-  } catch(e) {
-    pre.textContent = 'Fehler: ' + e.message;
-  }
+  return knopfAktion(klickKnopf(), '', async () => {
+    const wrap = document.getElementById('audit-inline-output');
+    const pre = document.getElementById('audit-inline-pre');
+    wrap.style.display = 'block';
+    pre.textContent = 'Lädt…';
+    try {
+      const data = await getJSON('/api/health/audit-log');
+      if (!Array.isArray(data)) { pre.textContent = 'Fehler: ' + errText(data); return; }
+      pre.textContent = (data && data.length) ? JSON.stringify(data, null, 2) : 'Keine Einträge.';
+    } catch(e) {
+      pre.textContent = 'Fehler: ' + e.message;
+    }
+  });
 }
 </script>
 

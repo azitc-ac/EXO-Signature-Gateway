@@ -1010,42 +1010,44 @@ async function loadPolicies() {
 }
 
 async function savePolicies() {
-  var sigSel = document.getElementById('policy-sig-tpl');
-  var res = document.getElementById('policy-save-result');
+  return knopfAktion(klickKnopf(), '', async () => {
+    var sigSel = document.getElementById('policy-sig-tpl');
+    var res = document.getElementById('policy-save-result');
 
-  // Read addin value
-  var addinMaster = document.getElementById('policy-addin-all');
-  var addinValue = '*';
-  if (addinMaster && !addinMaster.checked) {
-    addinValue = [];
-    document.querySelectorAll('.policy-addin-tpl:checked').forEach(function(cb) {
-      addinValue.push(cb.value);
-    });
-  }
+    // Read addin value
+    var addinMaster = document.getElementById('policy-addin-all');
+    var addinValue = '*';
+    if (addinMaster && !addinMaster.checked) {
+      addinValue = [];
+      document.querySelectorAll('.policy-addin-tpl:checked').forEach(function(cb) {
+        addinValue.push(cb.value);
+      });
+    }
 
-  var minSel = document.getElementById('policy-min-tpl');
-  var internPolSel = document.getElementById('policy-intern-tpl');
-  var bannerPolSel = document.getElementById('policy-banner-tpl');
-  var disclaimerPolSel = document.getElementById('policy-disclaimer-tpl');
-  var oofPolSel = document.getElementById('policy-oof-tpl');
-  var policies = {
-    sig: sigSel ? sigSel.value : 'default',
-    min: minSel ? minSel.value : '',
-    intern: internPolSel ? internPolSel.value : '',
-    banner: bannerPolSel ? bannerPolSel.value : '',
-    disclaimer: disclaimerPolSel ? disclaimerPolSel.value : '',
-    oof: oofPolSel ? oofPolSel.value : '',
-    addin: addinValue,
-  };
-  try {
-    var d = await postJSON('/settings', {TEMPLATE_POLICIES: policies});
-    // Rückmeldung über die Wache: Sie kennt den Unterschied zwischen
-    // „gespeichert" und „noch offen" und färbt über `data-zustand` statt
-    // über `style.color` — sonst greift der Dunkelmodus nicht.
-    wacheFertig('policy-btn', !!d.ok, d.ok ? undefined : '\u2717 ' + errText(d));
-  } catch(e) {
-    wacheFertig('policy-btn', false, '\u2717 ' + e.message);
-  }
+    var minSel = document.getElementById('policy-min-tpl');
+    var internPolSel = document.getElementById('policy-intern-tpl');
+    var bannerPolSel = document.getElementById('policy-banner-tpl');
+    var disclaimerPolSel = document.getElementById('policy-disclaimer-tpl');
+    var oofPolSel = document.getElementById('policy-oof-tpl');
+    var policies = {
+      sig: sigSel ? sigSel.value : 'default',
+      min: minSel ? minSel.value : '',
+      intern: internPolSel ? internPolSel.value : '',
+      banner: bannerPolSel ? bannerPolSel.value : '',
+      disclaimer: disclaimerPolSel ? disclaimerPolSel.value : '',
+      oof: oofPolSel ? oofPolSel.value : '',
+      addin: addinValue,
+    };
+    try {
+      var d = await postJSON('/settings', {TEMPLATE_POLICIES: policies});
+      // Rückmeldung über die Wache: Sie kennt den Unterschied zwischen
+      // „gespeichert" und „noch offen" und färbt über `data-zustand` statt
+      // über `style.color` — sonst greift der Dunkelmodus nicht.
+      wacheFertig('policy-btn', !!d.ok, d.ok ? undefined : '\u2717 ' + errText(d));
+    } catch(e) {
+      wacheFertig('policy-btn', false, '\u2717 ' + e.message);
+    }
+  });
 }
 
 // Die OOF-/Kalender-/Anhang-Schalter sind auf die Seite \u201eAbwesenheit" umgezogen.
@@ -2369,15 +2371,17 @@ function closeMembersModal() {
 }
 
 async function saveMembersModal() {
-  if (!_memberModalGroupName) return;
-  _groups[_memberModalGroupName] = _memberArbeit.slice();
-  _renderGroupsTable();
-  _renderCustomPoliciesTable(); // refresh group selects
-  // Sofort persistieren — kein separater Speichern-Schritt mehr. Bei Fehler bleibt
-  // das Modal offen, damit man es erneut versuchen kann (die Änderung steckt noch
-  // im Puffer, und die Wache zeigt sie über das versteckte Zustandsfeld an).
-  if (await saveGroups()) closeMembersModal();
-  else alert('Speichern fehlgeschlagen — bitte erneut versuchen.');
+  return knopfAktion(klickKnopf(), '', async () => {
+    if (!_memberModalGroupName) return;
+    _groups[_memberModalGroupName] = _memberArbeit.slice();
+    _renderGroupsTable();
+    _renderCustomPoliciesTable(); // refresh group selects
+    // Sofort persistieren — kein separater Speichern-Schritt mehr. Bei Fehler bleibt
+    // das Modal offen, damit man es erneut versuchen kann (die Änderung steckt noch
+    // im Puffer, und die Wache zeigt sie über das versteckte Zustandsfeld an).
+    if (await saveGroups()) closeMembersModal();
+    else alert('Speichern fehlgeschlagen — bitte erneut versuchen.');
+  });
 }
 
 // ── Gruppen-Variablen-Modal ────────────────────────────────────────────────
@@ -2440,19 +2444,21 @@ function closeVarsModal() {
 }
 
 async function saveVarsModal() {
-  if (!_varsModalGroupName) return;
-  var werte = {};
-  document.querySelectorAll('#vars-modal-list .vars-row').forEach(function(row) {
-    var n = (row.querySelector('.vars-name').value || '').trim();
-    var w = (row.querySelector('.vars-wert').value || '').trim();
-    if (n && w) werte[n] = w;   // leere Namen/Werte fallen weg
+  return knopfAktion(klickKnopf(), '', async () => {
+    if (!_varsModalGroupName) return;
+    var werte = {};
+    document.querySelectorAll('#vars-modal-list .vars-row').forEach(function(row) {
+      var n = (row.querySelector('.vars-name').value || '').trim();
+      var w = (row.querySelector('.vars-wert').value || '').trim();
+      if (n && w) werte[n] = w;   // leere Namen/Werte fallen weg
+    });
+    if (Object.keys(werte).length) _groupVars[_varsModalGroupName] = werte;
+    else delete _groupVars[_varsModalGroupName];
+    _renderGroupsTable();   // Zähler „Variablen (N)" aktualisieren
+    // Sofort persistieren (siehe saveMembersModal).
+    if (await saveGroups()) closeVarsModal();
+    else alert('Speichern fehlgeschlagen — bitte erneut versuchen.');
   });
-  if (Object.keys(werte).length) _groupVars[_varsModalGroupName] = werte;
-  else delete _groupVars[_varsModalGroupName];
-  _renderGroupsTable();   // Zähler „Variablen (N)" aktualisieren
-  // Sofort persistieren (siehe saveMembersModal).
-  if (await saveGroups()) closeVarsModal();
-  else alert('Speichern fehlgeschlagen — bitte erneut versuchen.');
 }
 
 // Gruppen (Wörterbuch Name → Mitglieder, daher fetch statt getJSON) und die
@@ -2484,22 +2490,24 @@ async function loadGroups() {
 // Persistiert Gruppen UND Gruppen-Variablen. Gibt true bei Erfolg zurück, damit
 // die Modals (sofort speichern) darauf reagieren können.
 async function saveGroups() {
-  try {
-    var d = await postJSON('/api/settings/internal-groups/save',
-                           {groups: _groups, group_vars: _groupVars, dynamic: _dynGroups});
-    // Berechnete Mitglieder dynamischer Gruppen kommen erst vom Server — neu holen.
-    if (d.ok && await _gruppenHolen()) _renderGroupsTable();
-    // Farbe über die Wache, nicht über style.color: JS-gesetzte Farben
-    // normalisiert der Browser zu rgb(), die Dark-Mode-Regeln greifen dann
-    // nicht mehr. `wacheFertig` setzt `data-zustand`, das CSS färbt.
-    _gruppenFehler = d.ok ? '' : errText(d);
-    wacheFertig('groups-btn', !!d.ok, d.ok ? '✓ Gespeichert' : '✗ ' + errText(d));
-    return !!d.ok;
-  } catch(e) {
-    _gruppenFehler = e.message;
-    wacheFertig('groups-btn', false, '✗ ' + e.message);
-    return false;
-  }
+  return knopfAktion(klickKnopf(), '', async () => {
+    try {
+      var d = await postJSON('/api/settings/internal-groups/save',
+                             {groups: _groups, group_vars: _groupVars, dynamic: _dynGroups});
+      // Berechnete Mitglieder dynamischer Gruppen kommen erst vom Server — neu holen.
+      if (d.ok && await _gruppenHolen()) _renderGroupsTable();
+      // Farbe über die Wache, nicht über style.color: JS-gesetzte Farben
+      // normalisiert der Browser zu rgb(), die Dark-Mode-Regeln greifen dann
+      // nicht mehr. `wacheFertig` setzt `data-zustand`, das CSS färbt.
+      _gruppenFehler = d.ok ? '' : errText(d);
+      wacheFertig('groups-btn', !!d.ok, d.ok ? '✓ Gespeichert' : '✗ ' + errText(d));
+      return !!d.ok;
+    } catch(e) {
+      _gruppenFehler = e.message;
+      wacheFertig('groups-btn', false, '✗ ' + e.message);
+      return false;
+    }
+  });
 }
 var _gruppenFehler = '';
 
@@ -2537,21 +2545,25 @@ function _dynStatusZeigen() {
 }
 
 async function zuDynamisch(name) {
-  if (!confirm('„' + name + '“ in eine dynamische Gruppe umwandeln? Die bisherigen ' +
-               'Mitglieder werden „immer dabei“; die Regel legst du danach fest.')) return;
-  _dynGroups[name] = {regel: {verknuepfung: 'alle', bedingungen: []},
-                      immer: (_groups[name] || []).slice(), nie: []};
-  _renderGroupsTable();
-  if (await saveGroups()) openRegelModal(name);
+  return knopfAktion(klickKnopf(), '', async () => {
+    if (!confirm('„' + name + '“ in eine dynamische Gruppe umwandeln? Die bisherigen ' +
+                 'Mitglieder werden „immer dabei“; die Regel legst du danach fest.')) return;
+    _dynGroups[name] = {regel: {verknuepfung: 'alle', bedingungen: []},
+                        immer: (_groups[name] || []).slice(), nie: []};
+    _renderGroupsTable();
+    if (await saveGroups()) openRegelModal(name);
+  });
 }
 
 async function zuStatisch(name) {
-  if (!confirm('„' + name + '“ in eine statische Gruppe umwandeln? Die aktuellen ' +
-               (_groups[name] || []).length + ' Mitglieder werden festgeschrieben; die Regel entfällt.')) return;
-  // _groups[name] trägt die zuletzt berechneten Mitglieder (nach jedem Speichern neu geholt).
-  delete _dynGroups[name];
-  _renderGroupsTable();
-  await saveGroups();
+  return knopfAktion(klickKnopf(), '', async () => {
+    if (!confirm('„' + name + '“ in eine statische Gruppe umwandeln? Die aktuellen ' +
+                 (_groups[name] || []).length + ' Mitglieder werden festgeschrieben; die Regel entfällt.')) return;
+    // _groups[name] trägt die zuletzt berechneten Mitglieder (nach jedem Speichern neu geholt).
+    delete _dynGroups[name];
+    _renderGroupsTable();
+    await saveGroups();
+  });
 }
 
 // Arbeitskopie des Editors — erst „Speichern“ übernimmt sie nach _dynGroups.
@@ -3068,14 +3080,16 @@ function _cpolAddinLesen() {
 }
 
 async function saveCustomPolicies() {
-  _cpolAddinLesen();
-  try {
-    var d = await postJSON('/api/settings/custom-policies/save', {policies: _customPolicies});
-    // Farbe über die Wache, nicht über style.color — siehe saveGroups().
-    wacheFertig('cpol-btn', !!d.ok, d.ok ? '✓ Gespeichert' : '✗ ' + errText(d));
-  } catch(e) {
-    wacheFertig('cpol-btn', false, '✗ ' + e.message);
-  }
+  return knopfAktion(klickKnopf(), '', async () => {
+    _cpolAddinLesen();
+    try {
+      var d = await postJSON('/api/settings/custom-policies/save', {policies: _customPolicies});
+      // Farbe über die Wache, nicht über style.color — siehe saveGroups().
+      wacheFertig('cpol-btn', !!d.ok, d.ok ? '✓ Gespeichert' : '✗ ' + errText(d));
+    } catch(e) {
+      wacheFertig('cpol-btn', false, '✗ ' + e.message);
+    }
+  });
 }
 
 // ── Hoehe des Tabellen-Ausschnitts ───────────────────────────────────────────

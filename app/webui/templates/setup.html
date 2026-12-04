@@ -1419,60 +1419,68 @@
 
 <script>
 async function changePassword() {
-  const pw  = document.getElementById('new-pw').value;
-  const pw2 = document.getElementById('new-pw2').value;
-  const oldEl = document.getElementById('old-pw');   // nur im „Erneut ändern"-Zweig vorhanden
-  const result = document.getElementById('pw-result');
+  return knopfAktion(klickKnopf(), '', async () => {
+    const pw  = document.getElementById('new-pw').value;
+    const pw2 = document.getElementById('new-pw2').value;
+    const oldEl = document.getElementById('old-pw');   // nur im „Erneut ändern"-Zweig vorhanden
+    const result = document.getElementById('pw-result');
 
-  if (pw.length < 8) { showAlert(result, 'error', 'Passwort muss mind. 8 Zeichen haben.'); return; }
-  if (pw !== pw2)    { showAlert(result, 'error', 'Passwörter stimmen nicht überein.'); return; }
-  // Ist bereits ein Passwort gesetzt (Feld sichtbar), verlangt der Server das aktuelle.
-  if (oldEl && !oldEl.value) { showAlert(result, 'error', 'Bitte aktuelles Passwort eingeben.'); return; }
+    if (pw.length < 8) { showAlert(result, 'error', 'Passwort muss mind. 8 Zeichen haben.'); return; }
+    if (pw !== pw2)    { showAlert(result, 'error', 'Passwörter stimmen nicht überein.'); return; }
+    // Ist bereits ein Passwort gesetzt (Feld sichtbar), verlangt der Server das aktuelle.
+    if (oldEl && !oldEl.value) { showAlert(result, 'error', 'Bitte aktuelles Passwort eingeben.'); return; }
 
-  hideAlert(result);
-  const body = {password: pw};
-  if (oldEl) body.old_password = oldEl.value;
-  const d = await postJSON('/api/setup/change-password', body);
-  if (!d.ok) { showAlert(result, 'error', 'Fehler: ' + esc(errText(d))); return; }
-  // Nach dem Passwortwechsel abmelden → Neu-Anmeldung mit dem neuen Passwort
-  // erzwingen (die alte Sitzung entstand ggf. aus admin/admin).
-  showAlert(result, 'success', 'Passwort geändert. Bitte neu anmelden…');
-  setTimeout(() => { location.href = '/auth/logout?hinweis=kennwort'; }, 1500);
+    hideAlert(result);
+    const body = {password: pw};
+    if (oldEl) body.old_password = oldEl.value;
+    const d = await postJSON('/api/setup/change-password', body);
+    if (!d.ok) { showAlert(result, 'error', 'Fehler: ' + esc(errText(d))); return; }
+    // Nach dem Passwortwechsel abmelden → Neu-Anmeldung mit dem neuen Passwort
+    // erzwingen (die alte Sitzung entstand ggf. aus admin/admin).
+    showAlert(result, 'success', 'Passwort geändert. Bitte neu anmelden…');
+    setTimeout(() => { location.href = '/auth/logout?hinweis=kennwort'; }, 1500);
+  });
 }
 
 async function saveHostname() {
-  fieldClear('hostname');
-  const hostname = feldWert('hostname');
-  const result = document.getElementById('hostname-result');
-  if (!hostname) { fieldMsg('hostname', 'Hostname darf nicht leer sein.', false); return; }
+  return knopfAktion(klickKnopf(), '', async () => {
+    fieldClear('hostname');
+    const hostname = feldWert('hostname');
+    const result = document.getElementById('hostname-result');
+    if (!hostname) { fieldMsg('hostname', 'Hostname darf nicht leer sein.', false); return; }
 
-  const d = await postJSON('/api/setup/hostname', {hostname});
-  if (d.ok) {
-    showAlert(result, 'success', 'Hostname gespeichert: ' + esc(hostname));
-    setTimeout(() => location.reload(), 1200);
-  } else {
-    showAlert(result, 'error', 'Fehler: ' + esc(errText(d)));
-  }
-  wacheFertig('hostname-btn', !!d.ok);
+    const d = await postJSON('/api/setup/hostname', {hostname});
+    if (d.ok) {
+      showAlert(result, 'success', 'Hostname gespeichert: ' + esc(hostname));
+      setTimeout(() => location.reload(), 1200);
+    } else {
+      showAlert(result, 'error', 'Fehler: ' + esc(errText(d)));
+    }
+    wacheFertig('hostname-btn', !!d.ok);
+  });
 }
 
 async function testGraph() {
-  const result = document.getElementById('graph-result');
-  hideAlert(result);
-  const d = await postJSON('/api/setup/test-graph');
-  if (d.ok) showAlert(result, 'success', 'Graph-Verbindung OK. Organisation: <strong>' + esc(d.org || '?') + '</strong>');
-  else      showAlert(result, 'error', 'Fehler: ' + esc(errText(d)));
+  return knopfAktion(klickKnopf(), '', async () => {
+    const result = document.getElementById('graph-result');
+    hideAlert(result);
+    const d = await postJSON('/api/setup/test-graph');
+    if (d.ok) showAlert(result, 'success', 'Graph-Verbindung OK. Organisation: <strong>' + esc(d.org || '?') + '</strong>');
+    else      showAlert(result, 'error', 'Fehler: ' + esc(errText(d)));
+  });
 }
 
 async function renewCert() {
-  const domain = feldWert('le-domain');
-  const email  = feldWert('le-email');
-  const result = document.getElementById('le-result');
+  return knopfAktion(klickKnopf(), '', async () => {
+    const domain = feldWert('le-domain');
+    const email  = feldWert('le-email');
+    const result = document.getElementById('le-result');
 
-  if (!domain || !email) { showAlert(result, 'error', 'Domain und E-Mail sind Pflichtfelder.'); return; }
-  await tlsAusstellen('le-btn', 'Läuft… (kann 30 Sek. dauern)', result,
-    async () => (await postJSON('/settings', {LE_DOMAIN: domain, LE_EMAIL: email})).ok,
-    '/api/letsencrypt', {domain, email});
+    if (!domain || !email) { showAlert(result, 'error', 'Domain und E-Mail sind Pflichtfelder.'); return; }
+    await tlsAusstellen('le-btn', 'Läuft… (kann 30 Sek. dauern)', result,
+      async () => (await postJSON('/settings', {LE_DOMAIN: domain, LE_EMAIL: email})).ok,
+      '/api/letsencrypt', {domain, email});
+  });
 }
 
 async function saveLeRenew() {
@@ -1755,19 +1763,21 @@ async function saveWizardGatewayName() {
 }
 
 async function saveBootstrapClientId() {
-  fieldClear('bootstrap-client-id');
-  const clientId = feldWert('bootstrap-client-id');
-  const result   = document.getElementById('bootstrap-result');
-  if (!clientId) { fieldMsg('bootstrap-client-id', 'Client-ID darf nicht leer sein.', false); return; }
+  return knopfAktion(klickKnopf(), '', async () => {
+    fieldClear('bootstrap-client-id');
+    const clientId = feldWert('bootstrap-client-id');
+    const result   = document.getElementById('bootstrap-result');
+    if (!clientId) { fieldMsg('bootstrap-client-id', 'Client-ID darf nicht leer sein.', false); return; }
 
-  const d = await postJSON('/api/setup/bootstrap-client', {client_id: clientId});
-  if (d.ok) {
-    showAlert(result, 'success', 'Client-ID gespeichert. Seite lädt neu…');
-    setTimeout(() => location.reload(), 1200);
-  } else {
-    showAlert(result, 'error', 'Fehler: ' + esc(errText(d)));
-  }
-  wacheFertig('bootstrap-client-id-btn', !!d.ok);
+    const d = await postJSON('/api/setup/bootstrap-client', {client_id: clientId});
+    if (d.ok) {
+      showAlert(result, 'success', 'Client-ID gespeichert. Seite lädt neu…');
+      setTimeout(() => location.reload(), 1200);
+    } else {
+      showAlert(result, 'error', 'Fehler: ' + esc(errText(d)));
+    }
+    wacheFertig('bootstrap-client-id-btn', !!d.ok);
+  });
 }
 
 async function startAzureLogin(btnId, pasteSectionId, forceLocalhost) {
@@ -1860,12 +1870,14 @@ function setupImapAccess() {
 }
 
 async function markComplete() {
-  const d = await postJSON('/api/setup/mark-complete');
-  if (d.ok) {
-    const a = document.getElementById('wizard-alert');
-    showAlert(a, 'success', 'Setup abgeschlossen! Weitergeleitet zur Übersicht…');
-    setTimeout(() => { window.location.href = '/'; }, 2000);
-  }
+  return knopfAktion(klickKnopf(), '', async () => {
+    const d = await postJSON('/api/setup/mark-complete');
+    if (d.ok) {
+      const a = document.getElementById('wizard-alert');
+      showAlert(a, 'success', 'Setup abgeschlossen! Weitergeleitet zur Übersicht…');
+      setTimeout(() => { window.location.href = '/'; }, 2000);
+    }
+  });
 }
 
 function updateModeSelection() {
@@ -1917,38 +1929,40 @@ function updateModeSelection() {
 }
 
 async function saveModeSelection() {
-  const mode = document.querySelector('input[name="reinject-mode-wizard"]:checked')?.value || 'smtp';
-  const result = document.getElementById('mode-result');
-  hideAlert(result);
+  return knopfAktion(klickKnopf(), '', async () => {
+    const mode = document.querySelector('input[name="reinject-mode-wizard"]:checked')?.value || 'smtp';
+    const result = document.getElementById('mode-result');
+    hideAlert(result);
 
-  // Der Relay-Schalter hängt am selben Knopf — er gehört zur Modusfrage und
-  // darf nicht getrennt davon speicherbar sein (ein Feld, ein Knopf). Welche
-  // Geräte einliefern dürfen, steht dagegen in der Geräteliste unter /relay.
-  const relayCb = document.getElementById('relay-enabled-wizard');
-  const relayAn = !!(relayCb && relayCb.checked);
+    // Der Relay-Schalter hängt am selben Knopf — er gehört zur Modusfrage und
+    // darf nicht getrennt davon speicherbar sein (ein Feld, ein Knopf). Welche
+    // Geräte einliefern dürfen, steht dagegen in der Geräteliste unter /relay.
+    const relayCb = document.getElementById('relay-enabled-wizard');
+    const relayAn = !!(relayCb && relayCb.checked);
 
-  // S/MIME ist Opt-in (Default aus). Der Haken MUSS mitgeschrieben werden —
-  // sonst bliebe S/MIME dauerhaft aus und liesse sich nicht aktivieren. In
-  // Graph-Modus ist S/MIME nicht möglich, dort immer aus.
-  const smimeCb = document.getElementById('smime-enabled-wizard');
-  const smimeAn = !!(smimeCb && smimeCb.checked && mode !== 'graph');
+    // S/MIME ist Opt-in (Default aus). Der Haken MUSS mitgeschrieben werden —
+    // sonst bliebe S/MIME dauerhaft aus und liesse sich nicht aktivieren. In
+    // Graph-Modus ist S/MIME nicht möglich, dort immer aus.
+    const smimeCb = document.getElementById('smime-enabled-wizard');
+    const smimeAn = !!(smimeCb && smimeCb.checked && mode !== 'graph');
 
-  // Abwesenheiten: Funktionsschalter am selben Knopf (ein Feld, ein Knopf).
-  const abwCb = document.getElementById('abwesenheit-wizard');
-  const abwAn = !!(abwCb && abwCb.checked);
-  const nbCb = document.getElementById('notbetrieb-wizard');
-  const nbAn = !!(nbCb && nbCb.checked);
+    // Abwesenheiten: Funktionsschalter am selben Knopf (ein Feld, ein Knopf).
+    const abwCb = document.getElementById('abwesenheit-wizard');
+    const abwAn = !!(abwCb && abwCb.checked);
+    const nbCb = document.getElementById('notbetrieb-wizard');
+    const nbAn = !!(nbCb && nbCb.checked);
 
-  const d = await postJSON('/settings', {REINJECT_MODE: mode, SMTP_RELAY_ENABLED: relayAn, SMIME_ENABLED: smimeAn,
-                                         ABWESENHEIT_AKTIV: abwAn, NOTBETRIEB_AKTIV: nbAn});
+    const d = await postJSON('/settings', {REINJECT_MODE: mode, SMTP_RELAY_ENABLED: relayAn, SMIME_ENABLED: smimeAn,
+                                           ABWESENHEIT_AKTIV: abwAn, NOTBETRIEB_AKTIV: nbAn});
 
-  if (d.ok) {
-    showAlert(result, 'success', 'Modus gespeichert: <strong>' + esc(mode) + '</strong>. Assistent wurde angepasst.');
-    updateModeSelection();
-    setTimeout(() => location.reload(), 1500);
-  } else {
-    showAlert(result, 'error', 'Fehler beim Speichern: ' + esc(errText(d)));
-  }
+    if (d.ok) {
+      showAlert(result, 'success', 'Modus gespeichert: <strong>' + esc(mode) + '</strong>. Assistent wurde angepasst.');
+      updateModeSelection();
+      setTimeout(() => location.reload(), 1500);
+    } else {
+      showAlert(result, 'error', 'Fehler beim Speichern: ' + esc(errText(d)));
+    }
+  });
 }
 
 // Apply mode-based visibility on page load
@@ -2043,18 +2057,20 @@ async function startArmLogin() {
 }
 
 async function submitArmPaste() {
-  const url = feldWert('kv-arm-paste-url');
-  if (!url) return;
-  armKasten('kv-arm', '', 'Verbinde…');
-  const d = await postJSON('/api/setup/keyvault/arm-paste', {url});
-  if (!d.ok) { armKasten('kv-arm', 'fehler', '✗ ' + errText(d)); return; }
-  _kvArmOk = true;
-  _kvSetArmBoxOk(true);
-  armKasten('kv-arm', 'ok', 'Azure-Verbindung hergestellt — lade Subscriptions…', '✓');
-  document.getElementById('kv-arm-paste-section').style.display = 'none';
-  document.getElementById('kv-arm-btn').textContent = 'Erneut verbinden';
-  _kvSubsLoaded = false;
-  loadKvSubscriptions();
+  return knopfAktion(klickKnopf(), '', async () => {
+    const url = feldWert('kv-arm-paste-url');
+    if (!url) return;
+    armKasten('kv-arm', '', 'Verbinde…');
+    const d = await postJSON('/api/setup/keyvault/arm-paste', {url});
+    if (!d.ok) { armKasten('kv-arm', 'fehler', '✗ ' + errText(d)); return; }
+    _kvArmOk = true;
+    _kvSetArmBoxOk(true);
+    armKasten('kv-arm', 'ok', 'Azure-Verbindung hergestellt — lade Subscriptions…', '✓');
+    document.getElementById('kv-arm-paste-section').style.display = 'none';
+    document.getElementById('kv-arm-btn').textContent = 'Erneut verbinden';
+    _kvSubsLoaded = false;
+    loadKvSubscriptions();
+  });
 }
 
 // Vault-Namen sind global über ganz Azure eindeutig — ein generisches
@@ -2340,32 +2356,34 @@ function onKvUrlInput() {
 }
 
 async function testKeyvault() {
-  const url = feldWert('kv-url-input');
-  const resultEl = document.getElementById('kv-test-result');
-  resultEl.style.display = 'block';
-  resultEl.className = 'alert';
-  resultEl.textContent = 'Verbinde...';
-  _kvTestPassed = false;
-  document.getElementById('kv-save-btn').disabled = true;
-  try {
-    const params = url ? '?url=' + encodeURIComponent(url) : '';
-    const data = await getJSON('/api/setup/keyvault/test' + params);
-    resultEl.className = 'alert ' + (data.ok ? 'success' : 'error');
-    resultEl.textContent = data.ok ? data.message : errText(data);
-    const assignBtn = document.getElementById('kv-assign-role-btn');
-    if (data.ok) {
-      _kvTestPassed = true;
-      document.getElementById('kv-save-btn').disabled = false;
-      if (assignBtn) assignBtn.style.display = 'none';
-    } else if (assignBtn) {
-      // Verbindung fehlgeschlagen (z.B. 403) — Retry-Button anbieten; der Server kann
-      // die ARM Resource-ID notfalls per Vault-Name selbst auflösen (vault_url reicht)
-      assignBtn.style.display = url ? 'inline-block' : 'none';
+  return knopfAktion(klickKnopf(), '', async () => {
+    const url = feldWert('kv-url-input');
+    const resultEl = document.getElementById('kv-test-result');
+    resultEl.style.display = 'block';
+    resultEl.className = 'alert';
+    resultEl.textContent = 'Verbinde...';
+    _kvTestPassed = false;
+    document.getElementById('kv-save-btn').disabled = true;
+    try {
+      const params = url ? '?url=' + encodeURIComponent(url) : '';
+      const data = await getJSON('/api/setup/keyvault/test' + params);
+      resultEl.className = 'alert ' + (data.ok ? 'success' : 'error');
+      resultEl.textContent = data.ok ? data.message : errText(data);
+      const assignBtn = document.getElementById('kv-assign-role-btn');
+      if (data.ok) {
+        _kvTestPassed = true;
+        document.getElementById('kv-save-btn').disabled = false;
+        if (assignBtn) assignBtn.style.display = 'none';
+      } else if (assignBtn) {
+        // Verbindung fehlgeschlagen (z.B. 403) — Retry-Button anbieten; der Server kann
+        // die ARM Resource-ID notfalls per Vault-Name selbst auflösen (vault_url reicht)
+        assignBtn.style.display = url ? 'inline-block' : 'none';
+      }
+    } catch (err) {
+      resultEl.className = 'alert error';
+      resultEl.textContent = 'Netzwerkfehler: ' + err;
     }
-  } catch (err) {
-    resultEl.className = 'alert error';
-    resultEl.textContent = 'Netzwerkfehler: ' + err;
-  }
+  });
 }
 
 async function assignKvRole() {
@@ -2414,25 +2432,27 @@ async function _kvPollAfterAssign() {
 }
 
 async function saveKeyvault() {
-  const url = feldWert('kv-url-input');
-  const resultEl = document.getElementById('kv-test-result');
-  resultEl.style.display = 'block';
-  resultEl.className = 'alert';
-  resultEl.textContent = 'Speichere...';
-  try {
-    const data = await postJSON('/api/setup/keyvault/save', {url, resource_id: _kvLastResourceId});
-    resultEl.className = 'alert ' + (data.ok ? 'success' : 'error');
-    resultEl.textContent = data.ok ? 'Key Vault URL gespeichert.' : errText(data);
-    wacheFertig('kv-save-btn', !!data.ok);
-    if (data.ok) {
-      _kvTestPassed = true;
-      const step = document.getElementById('step-keyvault');
-      if (step) step.classList.toggle('done', !!url);
+  return knopfAktion(klickKnopf(), '', async () => {
+    const url = feldWert('kv-url-input');
+    const resultEl = document.getElementById('kv-test-result');
+    resultEl.style.display = 'block';
+    resultEl.className = 'alert';
+    resultEl.textContent = 'Speichere...';
+    try {
+      const data = await postJSON('/api/setup/keyvault/save', {url, resource_id: _kvLastResourceId});
+      resultEl.className = 'alert ' + (data.ok ? 'success' : 'error');
+      resultEl.textContent = data.ok ? 'Key Vault URL gespeichert.' : errText(data);
+      wacheFertig('kv-save-btn', !!data.ok);
+      if (data.ok) {
+        _kvTestPassed = true;
+        const step = document.getElementById('step-keyvault');
+        if (step) step.classList.toggle('done', !!url);
+      }
+    } catch (err) {
+      resultEl.className = 'alert error';
+      resultEl.textContent = 'Netzwerkfehler: ' + err;
     }
-  } catch (err) {
-    resultEl.className = 'alert error';
-    resultEl.textContent = 'Netzwerkfehler: ' + err;
-  }
+  });
 }
 
 </script>

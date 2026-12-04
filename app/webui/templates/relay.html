@@ -537,22 +537,24 @@ function idPwGenerieren() {
 // Ergebnis liegt aber auf der Platte gecacht — danach kommt es sofort. Mit
 // `refresh=true` (Link „aktualisieren") wird EXO neu befragt.
 async function idDomaenenLaden(refresh) {
-  const sel = document.getElementById('neu-id-domaene');
-  if (!sel) return;
-  const behalten = sel.value;               // aktuelle Auswahl über den Neuaufbau retten
-  if (refresh) sel.innerHTML = '<option value="">— aktualisiere …</option>';
-  const r = await getJSON('/api/relay/domaenen' + (refresh ? '?refresh=1' : ''));
-  if (!r.ok || !(r.domaenen || []).length) {
-    sel.innerHTML = '<option value="">— keine Domäne abrufbar —</option>';
+  return knopfAktion(klickKnopf(), '', async () => {
+    const sel = document.getElementById('neu-id-domaene');
+    if (!sel) return;
+    const behalten = sel.value;               // aktuelle Auswahl über den Neuaufbau retten
+    if (refresh) sel.innerHTML = '<option value="">— aktualisiere …</option>';
+    const r = await getJSON('/api/relay/domaenen' + (refresh ? '?refresh=1' : ''));
+    if (!r.ok || !(r.domaenen || []).length) {
+      sel.innerHTML = '<option value="">— keine Domäne abrufbar —</option>';
+      idAdressVorschau();
+      return;
+    }
+    const vorwahl = behalten || r.standard;
+    sel.innerHTML = r.domaenen.map(function (d) {
+      return '<option value="' + escAttr(d) + '"' + (d === vorwahl ? ' selected' : '')
+        + '>' + esc(d) + '</option>';
+    }).join('');
     idAdressVorschau();
-    return;
-  }
-  const vorwahl = behalten || r.standard;
-  sel.innerHTML = r.domaenen.map(function (d) {
-    return '<option value="' + escAttr(d) + '"' + (d === vorwahl ? ' selected' : '')
-      + '>' + esc(d) + '</option>';
-  }).join('');
-  idAdressVorschau();
+  });
 }
 
 // Vorschau der Adresse, die beim Anlegen als Shared Mailbox erzeugt wird.
@@ -632,10 +634,12 @@ async function identitaetKontingent(id, input) {
 }
 
 async function identitaetPasswort(id, btn) {
-  const pw = prompt('Neues Passwort (mindestens 8 Zeichen):');
-  if (pw === null) return;
-  const r = await postJSON('/api/relay/identitaet', { id: id, passwort: pw });
-  showMsg(btn, r.ok ? 'gesetzt' : (r.error || 'Fehler'), r.ok);
+  return knopfAktion(klickKnopf(), '', async () => {
+    const pw = prompt('Neues Passwort (mindestens 8 Zeichen):');
+    if (pw === null) return;
+    const r = await postJSON('/api/relay/identitaet', { id: id, passwort: pw });
+    showMsg(btn, r.ok ? 'gesetzt' : (r.error || 'Fehler'), r.ok);
+  });
 }
 
 async function identitaetLoeschen(id, btn) {
@@ -765,20 +769,22 @@ function zeichneAbgewiesen(liste) {
 // Sperren, Löschen und Übernehmen wirken weiterhin sofort: Das sind Aktionen
 // mit eigenem Knopf, keine Feldänderungen.
 async function geraeteSpeichern() {
-  const zeilen = [...document.querySelectorAll('#geraete-body tr[data-relay-ip]')];
-  let fehler = null;
-  for (const tr of zeilen) {
-    const felder = tr.querySelectorAll('input');
-    const rolle = tr.querySelector('select');
-    const r = await postJSON('/api/relay/geraet', Object.assign({
-      ip: tr.dataset.relayIp,
-      kommentar: felder[0] ? felder[0].value : undefined,
-      ansprechpartner: felder[1] ? felder[1].value : undefined,
-    }, rolle ? _ROLLEN[rolle.value] : {}));
-    if (!r.ok) { fehler = r.error || 'Fehler beim Speichern'; break; }
-  }
-  wacheFertig('geraete-btn', !fehler, fehler || undefined);
-  if (!fehler) laden(false);
+  return knopfAktion(klickKnopf(), '', async () => {
+    const zeilen = [...document.querySelectorAll('#geraete-body tr[data-relay-ip]')];
+    let fehler = null;
+    for (const tr of zeilen) {
+      const felder = tr.querySelectorAll('input');
+      const rolle = tr.querySelector('select');
+      const r = await postJSON('/api/relay/geraet', Object.assign({
+        ip: tr.dataset.relayIp,
+        kommentar: felder[0] ? felder[0].value : undefined,
+        ansprechpartner: felder[1] ? felder[1].value : undefined,
+      }, rolle ? _ROLLEN[rolle.value] : {}));
+      if (!r.ok) { fehler = r.error || 'Fehler beim Speichern'; break; }
+    }
+    wacheFertig('geraete-btn', !fehler, fehler || undefined);
+    if (!fehler) laden(false);
+  });
 }
 
 async function sperreUmschalten(ip, sperren, btn) {

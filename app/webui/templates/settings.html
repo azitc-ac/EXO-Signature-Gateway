@@ -822,24 +822,26 @@ function checkAccountPasswords() {
 }
 
 async function changePassword() {
-  const oldPw = (document.getElementById('old-pw').value || '');
-  const pw    = (document.getElementById('new-pw').value || '');
-  const pw2   = (document.getElementById('new-pw2').value || '');
-  const result = document.getElementById('pw-result');
-  if (!oldPw)        { showAlert(result, 'error', 'Bitte aktuelles Passwort eingeben.'); return; }
-  if (pw.length < 8) { showAlert(result, 'error', 'Passwort muss mind. 8 Zeichen haben.'); return; }
-  if (pw !== pw2)    { showAlert(result, 'error', 'Passwörter stimmen nicht überein.'); return; }
-  const d = await postJSON('/api/setup/change-password', {old_password: oldPw, password: pw});
-  if (d.ok) {
-    showAlert(result, 'success', 'Passwort geändert.');
-    // Die Felder werden beim Ausblenden geleert — der Ausgangsstand ist
-    // danach ein anderer und muss neu gemessen werden.
-    hidePwChangeForm();
-    wacheNeuMessen('pw-btn');
-  } else {
-    showAlert(result, 'error', 'Fehler: ' + esc(errText(d)));
-    wacheFertig('pw-btn', false, '');
-  }
+  return knopfAktion(klickKnopf(), '', async () => {
+    const oldPw = (document.getElementById('old-pw').value || '');
+    const pw    = (document.getElementById('new-pw').value || '');
+    const pw2   = (document.getElementById('new-pw2').value || '');
+    const result = document.getElementById('pw-result');
+    if (!oldPw)        { showAlert(result, 'error', 'Bitte aktuelles Passwort eingeben.'); return; }
+    if (pw.length < 8) { showAlert(result, 'error', 'Passwort muss mind. 8 Zeichen haben.'); return; }
+    if (pw !== pw2)    { showAlert(result, 'error', 'Passwörter stimmen nicht überein.'); return; }
+    const d = await postJSON('/api/setup/change-password', {old_password: oldPw, password: pw});
+    if (d.ok) {
+      showAlert(result, 'success', 'Passwort geändert.');
+      // Die Felder werden beim Ausblenden geleert — der Ausgangsstand ist
+      // danach ein anderer und muss neu gemessen werden.
+      hidePwChangeForm();
+      wacheNeuMessen('pw-btn');
+    } else {
+      showAlert(result, 'error', 'Fehler: ' + esc(errText(d)));
+      wacheFertig('pw-btn', false, '');
+    }
+  });
 }
 
 // ── Entra-Benutzer Combobox (Zugangsdaten) ───────────────────────────────────
@@ -988,28 +990,30 @@ function removeAdminUser(upn) {
 }
 
 async function saveAdminUsers() {
-  // ⚠️ Rueckmeldung ueber `wacheFertig()`, nicht ueber `style.color`:
-  //   * Es ist derselbe Span, den die Wache als Hinweis benutzt — zwei
-  //     Schreiber auf einem Element ergaeben widerspruechliche Anzeigen.
-  //   * JS-gesetzte Farben normalisiert der Browser zu rgb(), die
-  //     Dark-Mode-Selektoren greifen danach nicht mehr.
-  //   * Die Wache kennt den Unterschied zwischen "gespeichert" und "noch
-  //     nicht gespeichert".
-  var alertEl = document.getElementById('admin-users-alert');
-  try {
-    var d = await sendJSON('PUT', '/api/admin-users', {users: _adminUsersLocal});
-    if (d.ok) {
-      _adminUsersLocal = (d.users || []).map(function(u) { return Object.assign({}, u); });
-      renderAdminUsers(_adminUsersLocal);
-      alertEl.style.display = 'none';
-      wacheFertig('admin-users-btn', true);
-    } else {
-      wacheFertig('admin-users-btn', false, '✗ ' + errText(d));
+  return knopfAktion(klickKnopf(), '', async () => {
+    // ⚠️ Rueckmeldung ueber `wacheFertig()`, nicht ueber `style.color`:
+    //   * Es ist derselbe Span, den die Wache als Hinweis benutzt — zwei
+    //     Schreiber auf einem Element ergaeben widerspruechliche Anzeigen.
+    //   * JS-gesetzte Farben normalisiert der Browser zu rgb(), die
+    //     Dark-Mode-Selektoren greifen danach nicht mehr.
+    //   * Die Wache kennt den Unterschied zwischen "gespeichert" und "noch
+    //     nicht gespeichert".
+    var alertEl = document.getElementById('admin-users-alert');
+    try {
+      var d = await sendJSON('PUT', '/api/admin-users', {users: _adminUsersLocal});
+      if (d.ok) {
+        _adminUsersLocal = (d.users || []).map(function(u) { return Object.assign({}, u); });
+        renderAdminUsers(_adminUsersLocal);
+        alertEl.style.display = 'none';
+        wacheFertig('admin-users-btn', true);
+      } else {
+        wacheFertig('admin-users-btn', false, '✗ ' + errText(d));
+      }
+    } catch(e) {
+      wacheFertig('admin-users-btn', false,
+                  '✗ Netzwerkfehler' + ursache(e, 'settings:553'));
     }
-  } catch(e) {
-    wacheFertig('admin-users-btn', false,
-                '✗ Netzwerkfehler' + ursache(e, 'settings:553'));
-  }
+  });
 }
 
 // ── Benachrichtigungen ────────────────────────────────────────────────────────
@@ -1200,18 +1204,20 @@ async function saveBenachrichtigungen() {
 }
 
 async function sendTestNotification() {
-  const result = document.getElementById('notif-test-result');
-  // ⚠️ Zustand als data-Attribut, nicht als Farbe: JS-gesetzte Farben
-  // normalisiert der Browser zu rgb(), die Dark-Mode-Selektoren greifen danach
-  // nicht mehr. Über die Klasse sieht die Meldung zudem aus wie jede andere
-  // Rückmeldung der Oberfläche.
-  result.classList.add('speicher-hinweis');
-  result.dataset.zustand = '';
-  result.textContent = 'Sende…';
-  const d = await sendJSON('POST', '/api/notification/test');
-  const ok = d.ok;
-  result.dataset.zustand = ok ? 'fertig' : 'fehler';
-  result.textContent = ok ? '✓ gesendet' : ('Fehler: ' + errText(d));
+  return knopfAktion(klickKnopf(), '', async () => {
+    const result = document.getElementById('notif-test-result');
+    // ⚠️ Zustand als data-Attribut, nicht als Farbe: JS-gesetzte Farben
+    // normalisiert der Browser zu rgb(), die Dark-Mode-Selektoren greifen danach
+    // nicht mehr. Über die Klasse sieht die Meldung zudem aus wie jede andere
+    // Rückmeldung der Oberfläche.
+    result.classList.add('speicher-hinweis');
+    result.dataset.zustand = '';
+    result.textContent = 'Sende…';
+    const d = await sendJSON('POST', '/api/notification/test');
+    const ok = d.ok;
+    result.dataset.zustand = ok ? 'fertig' : 'fehler';
+    result.textContent = ok ? '✓ gesendet' : ('Fehler: ' + errText(d));
+  });
 }
 
 document.addEventListener('DOMContentLoaded', function() {

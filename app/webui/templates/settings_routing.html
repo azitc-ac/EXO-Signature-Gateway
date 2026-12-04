@@ -1006,58 +1006,60 @@ function coexVorgaengeZu() {
 }
 
 async function coexVorgaengeZeigen(knopf) {
-  protokollTabelle(document.getElementById('coex-vorgaenge-tabelle'), 'direktversand-vorgaenge');
-  // Zweiter Klick auf dieselbe Zahl klappt wieder zu.
-  if (knopf.getAttribute('aria-expanded') === 'true') { coexVorgaengeZu(); return; }
-  coexVorgaengeZu();
-  knopf.setAttribute('aria-expanded', 'true');
-  const ziel = knopf.dataset.ziel, nurFehler = knopf.dataset.nurFehler === '1';
-  const box = document.getElementById('coex-vorgaenge');
-  const tb = document.getElementById('coex-vorgaenge-body');
-  const hinweis = document.getElementById('coex-vorgaenge-hinweis');
-  document.getElementById('coex-vorgaenge-titel').textContent =
-    (nurFehler ? 'Fehlgeschlagene Zustellungen an ' : 'Zustellungen an ') + ziel;
-  tabelleHinweis(tb, 5, 'Wird geladen …');
-  hinweis.textContent = '';
-  box.hidden = false;
-  const r = await getJSON('/api/relay/routing-ereignisse?ziel='
-    + encodeURIComponent(ziel) + (nurFehler ? '&fehler=1' : ''));
-  if (!r.ok) {
-    tabelleHinweis(tb, 5, esc(errText(r)), true);
-    return;
-  }
-  const liste = r.ereignisse || [];
-  const seit = r.seit ? new Date(r.seit).toLocaleString('de-DE',
-      { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }) : '';
-  // Die Tagessummen reichen weiter zurück als die Einzelvorgänge — das sagen,
-  // statt eine kürzere Liste kommentarlos neben eine grössere Zahl zu stellen.
-  // Ohne `seit` gibt es noch keinen Einzelvorgang — dann nichts über ältere
-  // Vorgänge behaupten.
-  hinweis.textContent = (seit
-      ? 'Einzelheiten werden seit ' + seit + ' festgehalten; ältere Vorgänge zählen nur in den Summen oben. '
-      : '')
-    + 'Gleiche Kennung = dieselbe Mail, erneut versucht.'
-    + (r.gekuerzt ? ' Gezeigt werden die neuesten 500.' : '');
-  if (!liste.length) {
-    tabelleHinweis(tb, 5, 'Keine Einzelvorgänge im Zeitraum.');
-    return;
-  }
-  tb.innerHTML = liste.map(function (e) {
-    const zeit = new Date(e.zeit).toLocaleString('de-DE',
-      { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit' });
-    const ergebnis = e.ok
-      ? '<span style="color:#166534">zugestellt</span>'
-      : '<span style="color:#991b1b">' + esc(e.fehler || 'Fehler') + '</span>';
-    const kennung = e.kennung
-      ? ' <span class="hint">· Mail ' + esc(e.kennung) + (e.versuch > 1 ? ' · Versuch ' + e.versuch : '') + '</span>'
-      : '';
-    return '<tr>'
-      + '<td style="font-size:12px">' + zeit + kennung + '</td>'
-      + '<td><code>' + esc(e.absender || '—') + '</code></td>'
-      + '<td><code>' + esc(e.empfaenger || '—') + '</code></td>'
-      + '<td>' + volumenText(e.bytes || 0) + '</td>'
-      + '<td style="font-size:12px">' + ergebnis + '</td></tr>';
-  }).join('');
+  return knopfAktion(klickKnopf(), '', async () => {
+    protokollTabelle(document.getElementById('coex-vorgaenge-tabelle'), 'direktversand-vorgaenge');
+    // Zweiter Klick auf dieselbe Zahl klappt wieder zu.
+    if (knopf.getAttribute('aria-expanded') === 'true') { coexVorgaengeZu(); return; }
+    coexVorgaengeZu();
+    knopf.setAttribute('aria-expanded', 'true');
+    const ziel = knopf.dataset.ziel, nurFehler = knopf.dataset.nurFehler === '1';
+    const box = document.getElementById('coex-vorgaenge');
+    const tb = document.getElementById('coex-vorgaenge-body');
+    const hinweis = document.getElementById('coex-vorgaenge-hinweis');
+    document.getElementById('coex-vorgaenge-titel').textContent =
+      (nurFehler ? 'Fehlgeschlagene Zustellungen an ' : 'Zustellungen an ') + ziel;
+    tabelleHinweis(tb, 5, 'Wird geladen …');
+    hinweis.textContent = '';
+    box.hidden = false;
+    const r = await getJSON('/api/relay/routing-ereignisse?ziel='
+      + encodeURIComponent(ziel) + (nurFehler ? '&fehler=1' : ''));
+    if (!r.ok) {
+      tabelleHinweis(tb, 5, esc(errText(r)), true);
+      return;
+    }
+    const liste = r.ereignisse || [];
+    const seit = r.seit ? new Date(r.seit).toLocaleString('de-DE',
+        { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }) : '';
+    // Die Tagessummen reichen weiter zurück als die Einzelvorgänge — das sagen,
+    // statt eine kürzere Liste kommentarlos neben eine grössere Zahl zu stellen.
+    // Ohne `seit` gibt es noch keinen Einzelvorgang — dann nichts über ältere
+    // Vorgänge behaupten.
+    hinweis.textContent = (seit
+        ? 'Einzelheiten werden seit ' + seit + ' festgehalten; ältere Vorgänge zählen nur in den Summen oben. '
+        : '')
+      + 'Gleiche Kennung = dieselbe Mail, erneut versucht.'
+      + (r.gekuerzt ? ' Gezeigt werden die neuesten 500.' : '');
+    if (!liste.length) {
+      tabelleHinweis(tb, 5, 'Keine Einzelvorgänge im Zeitraum.');
+      return;
+    }
+    tb.innerHTML = liste.map(function (e) {
+      const zeit = new Date(e.zeit).toLocaleString('de-DE',
+        { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit' });
+      const ergebnis = e.ok
+        ? '<span style="color:#166534">zugestellt</span>'
+        : '<span style="color:#991b1b">' + esc(e.fehler || 'Fehler') + '</span>';
+      const kennung = e.kennung
+        ? ' <span class="hint">· Mail ' + esc(e.kennung) + (e.versuch > 1 ? ' · Versuch ' + e.versuch : '') + '</span>'
+        : '';
+      return '<tr>'
+        + '<td style="font-size:12px">' + zeit + kennung + '</td>'
+        + '<td><code>' + esc(e.absender || '—') + '</code></td>'
+        + '<td><code>' + esc(e.empfaenger || '—') + '</code></td>'
+        + '<td>' + volumenText(e.bytes || 0) + '</td>'
+        + '<td style="font-size:12px">' + ergebnis + '</td></tr>';
+    }).join('');
+  });
 }
 
 
@@ -1085,15 +1087,17 @@ function probeZeigen(r) {
 const PROBE_ADRESSE = /^[^@\s,;<>]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 
 async function probeExternSpeichern() {
-  const teile = feldWert('probe-extern').split(/[\s,;]+/).map(a => a.trim().toLowerCase()).filter(Boolean);
-  const falsch = teile.filter(a => !PROBE_ADRESSE.test(a));
-  const box = 'probe-extern-result';
-  if (falsch.length) { showMsg(box, 'Keine gültige Adresse: ' + falsch.join(', '), false); return; }
-  if (teile.length > 5) { showMsg(box, 'Höchstens 5 Adressen.', false); return; }
-  wacheFertig('probe-extern-btn',
-              await savePartial({ DIREKTVERSAND_PROBE_EXTERN: [...new Set(teile)].join(', ') },
-                                box, 'routing:probe-extern'));
-  probeLaden();
+  return knopfAktion(klickKnopf(), '', async () => {
+    const teile = feldWert('probe-extern').split(/[\s,;]+/).map(a => a.trim().toLowerCase()).filter(Boolean);
+    const falsch = teile.filter(a => !PROBE_ADRESSE.test(a));
+    const box = 'probe-extern-result';
+    if (falsch.length) { showMsg(box, 'Keine gültige Adresse: ' + falsch.join(', '), false); return; }
+    if (teile.length > 5) { showMsg(box, 'Höchstens 5 Adressen.', false); return; }
+    wacheFertig('probe-extern-btn',
+                await savePartial({ DIREKTVERSAND_PROBE_EXTERN: [...new Set(teile)].join(', ') },
+                                  box, 'routing:probe-extern'));
+    probeLaden();
+  });
 }
 
 async function probeLaden() {
@@ -1103,10 +1107,12 @@ async function probeLaden() {
 }
 
 async function probePostfachSpeichern() {
-  wacheFertig('probe-postfach-btn',
-              await savePartial({ DIREKTVERSAND_PROBE_POSTFACH: feldWert('probe-postfach').toLowerCase() },
-                                'probe-postfach-result', 'routing:probe'));
-  probeLaden();
+  return knopfAktion(klickKnopf(), '', async () => {
+    wacheFertig('probe-postfach-btn',
+                await savePartial({ DIREKTVERSAND_PROBE_POSTFACH: feldWert('probe-postfach').toLowerCase() },
+                                  'probe-postfach-result', 'routing:probe'));
+    probeLaden();
+  });
 }
 
 async function probeJetzt(btn) {

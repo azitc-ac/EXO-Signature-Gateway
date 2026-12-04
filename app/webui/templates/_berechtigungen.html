@@ -76,12 +76,12 @@
     // Endet die Anmeldung auf localhost (Rücksprungadresse fehlt), meldet der
     // Server das mit `einfuegen` — dann die Adresse hier einfügen lassen.
     var einfuegen = false;
-    var auf = anmeldeFenster(async function () {
+    var auf = knopfAktion(knopf, '', function () { return anmeldeFenster(async function () {
       var d = await getJSON('/api/setup/berechtigungen/erteilen');
       if (!d.ok) throw new Error(errText(d));
       einfuegen = !!d.einfuegen;
       return d.auth_url;
-    }, 'ber-login', true);
+    }, 'ber-login', true); });
     wartet = true;
     melde('offen', 'Admin-Anmeldung im neuen Fenster…');
     var r = await auf;

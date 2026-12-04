@@ -1042,61 +1042,63 @@ smtpCertLaden();
   };
 
   window.loadHeldMails = async function() {
-    // Jede Aktion an Modus oder Warteschlange endet hier — die Bänder oben
-    // (Wartungsmodus, Zustellfehler) ziehen ohne Neuladen nach.
-    betriebsbaenderAuffrischen();
-    try {
-      var d = await getJSON('/api/maintenance/mails');
-      if (!d.ok) return;
-      // Update mode UI without recursing
-      _applyModeUI(d.maintenance_mode);
-      _applyQueueVisibility(d.maintenance_mode, d.mails.length > 0);
-      document.getElementById('held-count').textContent = d.mails.length;
-      var container = document.getElementById('held-mails-table');
-      if (!d.mails.length) {
-        container.innerHTML = '<p style="color:#a8a29e;font-size:13px">Keine zurückgehaltenen Mails.</p>';
-        return;
+    return knopfAktion(klickKnopf(), '', async () => {
+      // Jede Aktion an Modus oder Warteschlange endet hier — die Bänder oben
+      // (Wartungsmodus, Zustellfehler) ziehen ohne Neuladen nach.
+      betriebsbaenderAuffrischen();
+      try {
+        var d = await getJSON('/api/maintenance/mails');
+        if (!d.ok) return;
+        // Update mode UI without recursing
+        _applyModeUI(d.maintenance_mode);
+        _applyQueueVisibility(d.maintenance_mode, d.mails.length > 0);
+        document.getElementById('held-count').textContent = d.mails.length;
+        var container = document.getElementById('held-mails-table');
+        if (!d.mails.length) {
+          container.innerHTML = '<p style="color:#a8a29e;font-size:13px">Keine zurückgehaltenen Mails.</p>';
+          return;
+        }
+        var rows = d.mails.map(function(m) {
+          var ts = new Date(m.timestamp).toLocaleString('de-DE');
+          // Absender, Empfänger und Betreff stammen aus der Mail — also von außen.
+          var an = (m.to_addrs||[]).join(", "), id = m.id;
+          return '<tr>' +
+            '<td style="font-size:12px;color:#78716c">' + ts + '</td>' +
+            '<td style="font-size:13px" title="' + escAttr(m.from_addr) + '">' + esc(m.from_addr) + '</td>' +
+            '<td style="font-size:13px" title="' + escAttr(an) + '">' + esc(an) + '</td>' +
+            '<td style="font-size:13px" title="' + escAttr(m.subject||'') + '">' + esc(m.subject || '(kein Betreff)') + '</td>' +
+            '<td style="font-size:12px">' + (m.reason === 'delivery_failed' ? (m.aufgegeben ? '⚠ Zustellfehler · aufgegeben' : '⚠ Zustellfehler') : m.reason === 'ruecklauf' ? '⚠ Rücklauf' : 'Wartung') + '</td>' +
+            '<td>' +
+              '<button class="btn secondary btn-sm" onclick="openPreview(\'' + escJsAttr(id) + '\',this)" style="margin-right:4px">Preview</button>' +
+              '<button class="btn secondary btn-sm" onclick="releaseSingle(\'' + escJsAttr(id) + '\',this)" style="margin-right:4px">Zustellen</button>' +
+              '<button class="btn danger btn-sm" onclick="deleteSingle(\'' + escJsAttr(id) + '\',this)">Löschen</button>' +
+            '</td>' +
+          '</tr>';
+        });
+        // ⚠️ Rollbereich UND min-width, beides zusammen.
+        //
+        // Ohne den Bereich läuft die Aktionsspalte auf dem Telefon rechts aus
+        // dem Bild, ohne dass sich etwas schieben liesse — die drei Knöpfe wären
+        // dort nicht erreichbar. Ohne die Mindestbreite quetscht `width:100%`
+        // fünf Spalten in 393px, statt rollen zu lassen: Zeit, Von, An und
+        // Betreff werden dann zu Ellipsen und die Tabelle sagt nichts mehr.
+        container.innerHTML = '<div class="tabellen-rollbereich">' +
+          '<table style="width:100%;min-width:800px;border-collapse:collapse;font-size:13px">' +
+          '<thead><tr>' +
+            '<th data-breite="140px" style="text-align:left;padding:6px 8px;border-bottom:1px solid #e7e5e4;font-size:11px;color:#78716c">Zeit</th>' +
+            '<th data-spalte="absender" data-anpassbar style="text-align:left;padding:6px 8px;border-bottom:1px solid #e7e5e4;font-size:11px;color:#78716c">Von</th>' +
+            '<th data-spalte="empfaenger" data-anpassbar style="text-align:left;padding:6px 8px;border-bottom:1px solid #e7e5e4;font-size:11px;color:#78716c">An</th>' +
+            '<th data-spalte="betreff" data-anpassbar style="text-align:left;padding:6px 8px;border-bottom:1px solid #e7e5e4;font-size:11px;color:#78716c">Betreff</th>' +
+            '<th data-breite="190px" style="text-align:left;padding:6px 8px;border-bottom:1px solid #e7e5e4;font-size:11px;color:#78716c">Grund</th>' +
+            '<th class="ganz" data-breite="260px" style="text-align:left;padding:6px 8px;border-bottom:1px solid #e7e5e4;font-size:11px;color:#78716c">Aktionen</th>' +
+          '</tr></thead>' +
+          '<tbody>' + rows.join('') + '</tbody>' +
+          '</table></div>';
+        protokollTabelle(container.querySelector('table'), 'warteschlange');
+      } catch(e) {
+        console.error('loadHeldMails error:', e);
       }
-      var rows = d.mails.map(function(m) {
-        var ts = new Date(m.timestamp).toLocaleString('de-DE');
-        // Absender, Empfänger und Betreff stammen aus der Mail — also von außen.
-        var an = (m.to_addrs||[]).join(", "), id = m.id;
-        return '<tr>' +
-          '<td style="font-size:12px;color:#78716c">' + ts + '</td>' +
-          '<td style="font-size:13px" title="' + escAttr(m.from_addr) + '">' + esc(m.from_addr) + '</td>' +
-          '<td style="font-size:13px" title="' + escAttr(an) + '">' + esc(an) + '</td>' +
-          '<td style="font-size:13px" title="' + escAttr(m.subject||'') + '">' + esc(m.subject || '(kein Betreff)') + '</td>' +
-          '<td style="font-size:12px">' + (m.reason === 'delivery_failed' ? (m.aufgegeben ? '⚠ Zustellfehler · aufgegeben' : '⚠ Zustellfehler') : m.reason === 'ruecklauf' ? '⚠ Rücklauf' : 'Wartung') + '</td>' +
-          '<td>' +
-            '<button class="btn secondary btn-sm" onclick="openPreview(\'' + escJsAttr(id) + '\',this)" style="margin-right:4px">Preview</button>' +
-            '<button class="btn secondary btn-sm" onclick="releaseSingle(\'' + escJsAttr(id) + '\',this)" style="margin-right:4px">Zustellen</button>' +
-            '<button class="btn danger btn-sm" onclick="deleteSingle(\'' + escJsAttr(id) + '\',this)">Löschen</button>' +
-          '</td>' +
-        '</tr>';
-      });
-      // ⚠️ Rollbereich UND min-width, beides zusammen.
-      //
-      // Ohne den Bereich läuft die Aktionsspalte auf dem Telefon rechts aus
-      // dem Bild, ohne dass sich etwas schieben liesse — die drei Knöpfe wären
-      // dort nicht erreichbar. Ohne die Mindestbreite quetscht `width:100%`
-      // fünf Spalten in 393px, statt rollen zu lassen: Zeit, Von, An und
-      // Betreff werden dann zu Ellipsen und die Tabelle sagt nichts mehr.
-      container.innerHTML = '<div class="tabellen-rollbereich">' +
-        '<table style="width:100%;min-width:800px;border-collapse:collapse;font-size:13px">' +
-        '<thead><tr>' +
-          '<th data-breite="140px" style="text-align:left;padding:6px 8px;border-bottom:1px solid #e7e5e4;font-size:11px;color:#78716c">Zeit</th>' +
-          '<th data-spalte="absender" data-anpassbar style="text-align:left;padding:6px 8px;border-bottom:1px solid #e7e5e4;font-size:11px;color:#78716c">Von</th>' +
-          '<th data-spalte="empfaenger" data-anpassbar style="text-align:left;padding:6px 8px;border-bottom:1px solid #e7e5e4;font-size:11px;color:#78716c">An</th>' +
-          '<th data-spalte="betreff" data-anpassbar style="text-align:left;padding:6px 8px;border-bottom:1px solid #e7e5e4;font-size:11px;color:#78716c">Betreff</th>' +
-          '<th data-breite="190px" style="text-align:left;padding:6px 8px;border-bottom:1px solid #e7e5e4;font-size:11px;color:#78716c">Grund</th>' +
-          '<th class="ganz" data-breite="260px" style="text-align:left;padding:6px 8px;border-bottom:1px solid #e7e5e4;font-size:11px;color:#78716c">Aktionen</th>' +
-        '</tr></thead>' +
-        '<tbody>' + rows.join('') + '</tbody>' +
-        '</table></div>';
-      protokollTabelle(container.querySelector('table'), 'warteschlange');
-    } catch(e) {
-      console.error('loadHeldMails error:', e);
-    }
+    });
   };
 
   window.openPreview = function(id, btn) {
@@ -1152,12 +1154,14 @@ smtpCertLaden();
   };
 
   window.deleteAllHeld = async function() {
-    if (!confirm('Alle zurückgehaltenen Mails löschen?')) return;
-    var d = await getJSON('/api/maintenance/mails');
-    for (var m of (d.mails || [])) {
-      await sendJSON('DELETE', '/api/maintenance/mails/' + m.id);
-    }
-    window.loadHeldMails();
+    return knopfAktion(klickKnopf(), '', async () => {
+      if (!confirm('Alle zurückgehaltenen Mails löschen?')) return;
+      var d = await getJSON('/api/maintenance/mails');
+      for (var m of (d.mails || [])) {
+        await sendJSON('DELETE', '/api/maintenance/mails/' + m.id);
+      }
+      window.loadHeldMails();
+    });
   };
 
   // Init — Modus-UI aus dem servergerenderten Wert, dann Queue IMMER laden:
@@ -1203,17 +1207,19 @@ smtpCertLaden();
   };
 
   window.wdCronGenerate = async function(){
-    var name = feldWert('wd-cron-name');
-    showMsg('wd-cron-result', 'Erzeuge …', true);
-    var d = await postJSON('/api/watchdog/cron/generate', {name: name});
-    if (d.ok){
-      document.getElementById('wd-cron-env').value = d.env || '';
-      document.getElementById('wd-cron-box').style.display = 'block';
-      showMsg('wd-cron-result', 'Registriert. watchdog.env unten kopieren, AppId/Zertifikat ergänzen.', true);
-      loadWatchdogStatus();
-    } else {
-      showMsg('wd-cron-result', 'Fehler: ' + errText(d), false);
-    }
+    return knopfAktion(klickKnopf(), '', async () => {
+      var name = feldWert('wd-cron-name');
+      showMsg('wd-cron-result', 'Erzeuge …', true);
+      var d = await postJSON('/api/watchdog/cron/generate', {name: name});
+      if (d.ok){
+        document.getElementById('wd-cron-env').value = d.env || '';
+        document.getElementById('wd-cron-box').style.display = 'block';
+        showMsg('wd-cron-result', 'Registriert. watchdog.env unten kopieren, AppId/Zertifikat ergänzen.', true);
+        loadWatchdogStatus();
+      } else {
+        showMsg('wd-cron-result', 'Fehler: ' + errText(d), false);
+      }
+    });
   };
 
   window.setWatchdogEnabled = async function(on){
@@ -1228,20 +1234,24 @@ smtpCertLaden();
   };
 
   window.grantWatchdogGraph = async function(){
-    var objid = feldWert('wd-mi-objid');
-    if (!objid){ showMsg('wd-graph-result', 'MI Objekt-ID angeben.', false); return; }
-    var auf = _wdGrantFenster('/api/watchdog/start-grants?mi_object_id=' + encodeURIComponent(objid));
-    showMsg('wd-graph-result', 'Azure-Login geöffnet — bitte im Popup anmelden …', true);
-    var r = await auf;
-    if (!r.ok) showMsg('wd-graph-result', 'Fehler: ' + r.fehler, false);
+    return knopfAktion(klickKnopf(), '', async () => {
+      var objid = feldWert('wd-mi-objid');
+      if (!objid){ showMsg('wd-graph-result', 'MI Objekt-ID angeben.', false); return; }
+      var auf = _wdGrantFenster('/api/watchdog/start-grants?mi_object_id=' + encodeURIComponent(objid));
+      showMsg('wd-graph-result', 'Azure-Login geöffnet — bitte im Popup anmelden …', true);
+      var r = await auf;
+      if (!r.ok) showMsg('wd-graph-result', 'Fehler: ' + r.fehler, false);
+    });
   };
 
   // Per-Wächter (Azure): Objekt-ID kommt aus dem Register; nach den Graph-Grants
   // zieht der Message-Handler automatisch die EXO-Rolle nach. Keine freien Felder.
   window.wdGrant = async function(id){
-    _wdGrantWatcher = id;   // nach Erfolg zieht der Message-Handler die EXO-Rolle nach
-    var r = await _wdGrantFenster('/api/watchdog/start-grants?watcher_id=' + encodeURIComponent(id));
-    if (!r.ok){ alert('Fehler: ' + r.fehler); _wdGrantWatcher = null; }
+    return knopfAktion(klickKnopf(), '', async () => {
+      _wdGrantWatcher = id;   // nach Erfolg zieht der Message-Handler die EXO-Rolle nach
+      var r = await _wdGrantFenster('/api/watchdog/start-grants?watcher_id=' + encodeURIComponent(id));
+      if (!r.ok){ alert('Fehler: ' + r.fehler); _wdGrantWatcher = null; }
+    });
   };
 
   // Anmeldefenster für die Graph-Zuweisungen. Endet die Anmeldung auf localhost
@@ -1408,16 +1418,18 @@ smtpCertLaden();
   };
 
   window.grantWatchdogRole = async function(){
-    var appid = feldWert('wd-mi-appid');
-    var objid = feldWert('wd-mi-objid');
-    if (!appid || !objid){ showMsg('wd-grant-result', 'AppId und Objekt-ID angeben.', false); return; }
-    showMsg('wd-grant-result', 'Weise Rolle zu … (kann ~30 s dauern)', true);
-    var d = await postJSON('/api/watchdog/grant-role', {watchdog_app_id: appid, watchdog_object_id: objid});
-    if (d.ok){
-      showMsg('wd-grant-result', 'Rolle „Transport Rules" zugewiesen. Schritt 1+2 (App-Rolle + Global Reader) nicht vergessen; danach ~15–30 Min Propagierung.', true);
-    } else {
-      showMsg('wd-grant-result', 'Fehler: ' + (d.detail || d.output || errText(d)), false);
-    }
+    return knopfAktion(klickKnopf(), '', async () => {
+      var appid = feldWert('wd-mi-appid');
+      var objid = feldWert('wd-mi-objid');
+      if (!appid || !objid){ showMsg('wd-grant-result', 'AppId und Objekt-ID angeben.', false); return; }
+      showMsg('wd-grant-result', 'Weise Rolle zu … (kann ~30 s dauern)', true);
+      var d = await postJSON('/api/watchdog/grant-role', {watchdog_app_id: appid, watchdog_object_id: objid});
+      if (d.ok){
+        showMsg('wd-grant-result', 'Rolle „Transport Rules" zugewiesen. Schritt 1+2 (App-Rolle + Global Reader) nicht vergessen; danach ~15–30 Min Propagierung.', true);
+      } else {
+        showMsg('wd-grant-result', 'Fehler: ' + (d.detail || d.output || errText(d)), false);
+      }
+    });
   };
 
   function _relativ(iso){
@@ -1449,14 +1461,16 @@ smtpCertLaden();
   }
 
   window.wdRename = async function(id){
-    var akt = (_wdWatchers.find(function(w){ return w.id === id; }) || {}).name || '';
-    var neu = prompt('Neuer Name für den Wächter:', akt);
-    if (neu === null) return;                 // abgebrochen
-    neu = neu.trim();
-    if (!neu || neu === akt) return;
-    var d = await postJSON('/api/watchdog/rename', {id: id, name: neu});
-    if (d.ok) loadWatchdogStatus();
-    else alert('Umbenennen fehlgeschlagen: ' + errText(d));
+    return knopfAktion(klickKnopf(), '', async () => {
+      var akt = (_wdWatchers.find(function(w){ return w.id === id; }) || {}).name || '';
+      var neu = prompt('Neuer Name für den Wächter:', akt);
+      if (neu === null) return;                 // abgebrochen
+      neu = neu.trim();
+      if (!neu || neu === akt) return;
+      var d = await postJSON('/api/watchdog/rename', {id: id, name: neu});
+      if (d.ok) loadWatchdogStatus();
+      else alert('Umbenennen fehlgeschlagen: ' + errText(d));
+    });
   };
 
   // Fehlt der delegierte Azure-Login (Aktualisieren, Entfernen brauchen ihn),
@@ -1497,85 +1511,89 @@ smtpCertLaden();
   };
 
   window.wdRemove = async function(id, kind, bestaetigt){
-    if (!bestaetigt && !confirm('Wächter „' + id + '" entfernen?' +
-        (kind === 'azure' ? '\n\nDie Azure-Ressourcen (Function/Storage/Plan, ggf. Ressourcengruppe) werden gelöscht.' : ''))) return;
-    var d = await postJSON('/api/watchdog/remove', {id: id});
-    if (d.ok){
-      if (d.kind === 'cron' && d.befehle){ alert((d.hinweis || '') + '\n\n' + d.befehle); }
-      else if (d.detail){ alert(d.detail); }
-      loadWatchdogStatus();
-    } else if (!_azureZugriffFehlt(d, 'den Rückbau eines Azure-Wächters', function(){ wdRemove(id, kind, true); })){
-      alert('Fehler: ' + errText(d));
-    }
+    return knopfAktion(klickKnopf(), '', async () => {
+      if (!bestaetigt && !confirm('Wächter „' + id + '" entfernen?' +
+          (kind === 'azure' ? '\n\nDie Azure-Ressourcen (Function/Storage/Plan, ggf. Ressourcengruppe) werden gelöscht.' : ''))) return;
+      var d = await postJSON('/api/watchdog/remove', {id: id});
+      if (d.ok){
+        if (d.kind === 'cron' && d.befehle){ alert((d.hinweis || '') + '\n\n' + d.befehle); }
+        else if (d.detail){ alert(d.detail); }
+        loadWatchdogStatus();
+      } else if (!_azureZugriffFehlt(d, 'den Rückbau eines Azure-Wächters', function(){ wdRemove(id, kind, true); })){
+        alert('Fehler: ' + errText(d));
+      }
+    });
   };
 
   window.loadWatchdogStatus = async function(){
-    try{
-      var d = await getJSON('/api/watchdog/status'); if(!d.ok) return;
-      var watchers = d.watchers || [];
-      _wdWatchers = watchers;
-      document.getElementById('wd-count').textContent = watchers.length;
-      var art = { azure: 'Azure Function', cron: 'cron' };
-      var liste = document.getElementById('wd-liste');
-      if (!watchers.length){
-        liste.innerHTML = '— noch keiner. Mit „Wächter hinzufügen" einrichten. —';
-      } else {
-        liste.innerHTML = watchers.map(function(w){
-          var az = w.azure || {};
-          var z = _wZustand(w);
-          // Zeile 1: farbiger Zustand (das Wichtigste zuerst).
-          var status = '<span style="color:' + z.farbe + ';font-weight:600">● ' + esc(z.text) + '</span>';
-          // Zeile 2: konkrete Fakten — Heartbeat, Region, Berechtigung, Bypass, EXO-Fehlertext.
-          var fakten = [];
-          if (w.last_seen) fakten.push('Heartbeat ' + esc(_relativ(w.last_seen)));
-          if (az.resource_group) fakten.push('RG ' + esc(az.resource_group));
-          if (az.location) fakten.push(esc(az.location));
-          if (w.kind === 'azure' && (az.location || az.resource_group)) fakten.push(az.grants_done
-            ? '<span style="color:#166534">✓ berechtigt</span>'
-            : '<span style="color:#b45309">Berechtigung offen</span>');
-          else if (w.kind === 'azure') fakten.push('<span style="color:#94a3b8">vor dem Register angelegt — Herkunft unbekannt</span>');
-          if (w.bypass_active) fakten.push('<span style="color:#b45309;font-weight:600">Bypass AKTIV</span>');
-          if (w.exo_error) fakten.push('<span style="color:#dc2626">EXO: ' + esc(w.exo_error) + '</span>');
-          var codeAlt = w.kind === 'azure' && az.app_name && d.code_stand && az.code_stand !== d.code_stand;
-          if (codeAlt) fakten.push('<span style="color:#b45309">älterer Wächter-Code</span>');
-          var knoepfe = '';
-          if (codeAlt){
-            knoepfe += '<button class="btn secondary btn-sm" onclick="wdCodeAktualisieren(this, \'' + escJsAttr(w.id) + '\')">Code aktualisieren</button>';
-          }
-          if (w.kind === 'azure' && az.principal_id && !az.grants_done){
-            knoepfe += '<button class="btn secondary btn-sm" onclick="wdGrant(\'' + escJsAttr(w.id) + '\')">Berechtigungen erteilen</button>';
-          }
-          knoepfe += '<button class="btn secondary btn-sm" onclick="wdRename(\'' + escJsAttr(w.id) + '\')">Umbenennen</button>';
-          knoepfe += '<button class="btn secondary btn-sm" onclick="wdRemove(\'' + escJsAttr(w.id) + '\',\'' + escJsAttr(w.kind) + '\')">Entfernen</button>';
-          // flex-wrap + Mindestbreite: auf dem Handy rutschen die Knöpfe unter
-          // den Text. Mit nowrap stünde der Name Wort für Wort untereinander.
-          return '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px;'
-            + 'padding:9px 0;border-bottom:1px solid #f0f0f0">'
-            + '<div style="flex:1 1 240px;min-width:0;overflow-wrap:anywhere"><strong>' + esc(w.name || w.id) + '</strong>'
-            + ' <span style="color:#94a3b8">· ' + esc(art[w.kind] || w.kind || '') + '</span><br>'
-            + status
-            + (fakten.length ? '<br><span style="font-size:12px;color:#78716c">' + fakten.join(' · ') + '</span>' : '')
-            + '</div>'
-            + '<div style="display:flex;flex-wrap:wrap;gap:6px">' + knoepfe + '</div>'
-            + '</div>';
-        }).join('');
-      }
-      // Herzschläge mit ungültigem Token: ein Wächter läuft noch, den das Gateway
-      // nicht (mehr) kennt — und der die Regel im Ausfall trotzdem schalten kann.
-      (d.abgewiesen || []).forEach(function(a){
-        liste.innerHTML += '<div style="padding:8px 0;color:#b45309;font-size:13px">⚠ Unbekannter Wächter meldet sich von '
-          + esc(a.ip) + (a.kennung ? ' (Kennung ' + esc(a.kennung) + ')' : '') + ' — ' + esc(String(a.anzahl))
-          + '× abgewiesen, zuletzt ' + esc(_relativ(a.zuletzt))
-          + '. Ein entfernter oder alter Wächter läuft vermutlich weiter und kann die Regel im Ausfall schalten: in Azure stoppen oder löschen.</div>';
-      });
-      _applyEnabledUI(d.enabled);
-      var s = document.getElementById('watchdog-status');
-      if (s){
-        s.textContent = watchers.length
-          ? ('Regel: ' + (d.rule_state || 'unbekannt') + '  ·  Bypass: ' + (d.bypass_active ? 'AKTIV' : 'inaktiv'))
-          : '';
-      }
-    } catch(e){ console.error('watchdog status:', e); }
+    return knopfAktion(klickKnopf(), '', async () => {
+      try{
+        var d = await getJSON('/api/watchdog/status'); if(!d.ok) return;
+        var watchers = d.watchers || [];
+        _wdWatchers = watchers;
+        document.getElementById('wd-count').textContent = watchers.length;
+        var art = { azure: 'Azure Function', cron: 'cron' };
+        var liste = document.getElementById('wd-liste');
+        if (!watchers.length){
+          liste.innerHTML = '— noch keiner. Mit „Wächter hinzufügen" einrichten. —';
+        } else {
+          liste.innerHTML = watchers.map(function(w){
+            var az = w.azure || {};
+            var z = _wZustand(w);
+            // Zeile 1: farbiger Zustand (das Wichtigste zuerst).
+            var status = '<span style="color:' + z.farbe + ';font-weight:600">● ' + esc(z.text) + '</span>';
+            // Zeile 2: konkrete Fakten — Heartbeat, Region, Berechtigung, Bypass, EXO-Fehlertext.
+            var fakten = [];
+            if (w.last_seen) fakten.push('Heartbeat ' + esc(_relativ(w.last_seen)));
+            if (az.resource_group) fakten.push('RG ' + esc(az.resource_group));
+            if (az.location) fakten.push(esc(az.location));
+            if (w.kind === 'azure' && (az.location || az.resource_group)) fakten.push(az.grants_done
+              ? '<span style="color:#166534">✓ berechtigt</span>'
+              : '<span style="color:#b45309">Berechtigung offen</span>');
+            else if (w.kind === 'azure') fakten.push('<span style="color:#94a3b8">vor dem Register angelegt — Herkunft unbekannt</span>');
+            if (w.bypass_active) fakten.push('<span style="color:#b45309;font-weight:600">Bypass AKTIV</span>');
+            if (w.exo_error) fakten.push('<span style="color:#dc2626">EXO: ' + esc(w.exo_error) + '</span>');
+            var codeAlt = w.kind === 'azure' && az.app_name && d.code_stand && az.code_stand !== d.code_stand;
+            if (codeAlt) fakten.push('<span style="color:#b45309">älterer Wächter-Code</span>');
+            var knoepfe = '';
+            if (codeAlt){
+              knoepfe += '<button class="btn secondary btn-sm" onclick="wdCodeAktualisieren(this, \'' + escJsAttr(w.id) + '\')">Code aktualisieren</button>';
+            }
+            if (w.kind === 'azure' && az.principal_id && !az.grants_done){
+              knoepfe += '<button class="btn secondary btn-sm" onclick="wdGrant(\'' + escJsAttr(w.id) + '\')">Berechtigungen erteilen</button>';
+            }
+            knoepfe += '<button class="btn secondary btn-sm" onclick="wdRename(\'' + escJsAttr(w.id) + '\')">Umbenennen</button>';
+            knoepfe += '<button class="btn secondary btn-sm" onclick="wdRemove(\'' + escJsAttr(w.id) + '\',\'' + escJsAttr(w.kind) + '\')">Entfernen</button>';
+            // flex-wrap + Mindestbreite: auf dem Handy rutschen die Knöpfe unter
+            // den Text. Mit nowrap stünde der Name Wort für Wort untereinander.
+            return '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px;'
+              + 'padding:9px 0;border-bottom:1px solid #f0f0f0">'
+              + '<div style="flex:1 1 240px;min-width:0;overflow-wrap:anywhere"><strong>' + esc(w.name || w.id) + '</strong>'
+              + ' <span style="color:#94a3b8">· ' + esc(art[w.kind] || w.kind || '') + '</span><br>'
+              + status
+              + (fakten.length ? '<br><span style="font-size:12px;color:#78716c">' + fakten.join(' · ') + '</span>' : '')
+              + '</div>'
+              + '<div style="display:flex;flex-wrap:wrap;gap:6px">' + knoepfe + '</div>'
+              + '</div>';
+          }).join('');
+        }
+        // Herzschläge mit ungültigem Token: ein Wächter läuft noch, den das Gateway
+        // nicht (mehr) kennt — und der die Regel im Ausfall trotzdem schalten kann.
+        (d.abgewiesen || []).forEach(function(a){
+          liste.innerHTML += '<div style="padding:8px 0;color:#b45309;font-size:13px">⚠ Unbekannter Wächter meldet sich von '
+            + esc(a.ip) + (a.kennung ? ' (Kennung ' + esc(a.kennung) + ')' : '') + ' — ' + esc(String(a.anzahl))
+            + '× abgewiesen, zuletzt ' + esc(_relativ(a.zuletzt))
+            + '. Ein entfernter oder alter Wächter läuft vermutlich weiter und kann die Regel im Ausfall schalten: in Azure stoppen oder löschen.</div>';
+        });
+        _applyEnabledUI(d.enabled);
+        var s = document.getElementById('watchdog-status');
+        if (s){
+          s.textContent = watchers.length
+            ? ('Regel: ' + (d.rule_state || 'unbekannt') + '  ·  Bypass: ' + (d.bypass_active ? 'AKTIV' : 'inaktiv'))
+            : '';
+        }
+      } catch(e){ console.error('watchdog status:', e); }
+    });
   };
 
   window.loadWatchdogStatus();
@@ -1745,17 +1763,19 @@ async function acmeMethodLoad() {
 }
 
 async function acmeSetMethod() {
-  const method = document.getElementById('acme-method-select').value;
-  const result = document.getElementById('acme-method-result');
-  const d = await postJSON('/api/acme/reply-method', {method});
-  const labels = {auto: 'Automatisch (folgt Gateway-Modus)', graph: 'Graph API erzwingen', direct_smtp: 'Debug: Direktversand zum CA-MX'};
-  result.className = d.ok ? 'alert success' : 'alert error';
-  result.textContent = d.ok
-    ? 'Gespeichert: ' + (labels[d.method] || d.method)
-    : 'Fehler: ' + errText(d);
-  result.style.display = 'block';
-  if (d.ok) wacheNeuMessen('acme-method-btn');
-  else wacheFertig('acme-method-btn', false, '');
+  return knopfAktion(klickKnopf(), '', async () => {
+    const method = document.getElementById('acme-method-select').value;
+    const result = document.getElementById('acme-method-result');
+    const d = await postJSON('/api/acme/reply-method', {method});
+    const labels = {auto: 'Automatisch (folgt Gateway-Modus)', graph: 'Graph API erzwingen', direct_smtp: 'Debug: Direktversand zum CA-MX'};
+    result.className = d.ok ? 'alert success' : 'alert error';
+    result.textContent = d.ok
+      ? 'Gespeichert: ' + (labels[d.method] || d.method)
+      : 'Fehler: ' + errText(d);
+    result.style.display = 'block';
+    if (d.ok) wacheNeuMessen('acme-method-btn');
+    else wacheFertig('acme-method-btn', false, '');
+  });
 }
 
 document.addEventListener('DOMContentLoaded', acmeMethodLoad);
