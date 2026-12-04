@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.20 — 2026-12-04 — DNS-01: Hinweis zur Tenant-ID bei Azure DNS
+
+Beim Provider **Azure DNS** erklärt das Feld „Tenant-ID“ jetzt, was gemeint ist: der Tenant der Azure-Subscription, in der die DNS-Zone liegt. Das kann ein anderer sein als der Microsoft-365-Tenant des Gateways. Die Anleitung „Azure DNS vorbereiten“ liegt jetzt unter `docs/azure-dns.md` und beschreibt zusätzlich die Tenant-ID, die Einstellung „Warten auf DNS (s)“, die Reihenfolge „DNS-Provider testen“ vor dem Ausstellen und den Zertifikatsnamen bei mehreren Tenants. Der Link unter *Einrichtung → TLS-Zertifikat* zeigt auf den neuen Ort. DNS-Provider-Katalog 1.0.7.
+
+**Zu tun:** nichts.
+
 ## v1.15.19 — 2026-12-04 — Rechte-Härtung beim Start auf eigene Dateien beschränkt
 
 Beim Start setzt das Gateway die Rechte schutzbedürftiger Dateien im Datenverzeichnis auf 600. Die Liste der erfassten Dateinamen enthält jetzt nur noch Dateien, die das Gateway selbst anlegt (Schlüssel, Zertifikate, Einstellungen, Datenbanken, ACME-Bestellungen).
