@@ -250,7 +250,7 @@ def url_pruefen(url: str) -> str:
     """Fehlertext oder "" — nur https mit Hostnamen."""
     teile = urlsplit((url or "").strip())
     if teile.scheme != "https" or not teile.hostname:
-        return "Die EWS-Adresse muss mit https:// beginnen, z. B. https://exchange.firma.at/EWS/Exchange.asmx"
+        return "Die EWS-Adresse muss mit https:// beginnen, z. B. https://exchange.firma.example/EWS/Exchange.asmx"
     return ""
 
 

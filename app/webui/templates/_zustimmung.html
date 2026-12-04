@@ -72,7 +72,7 @@
   window.zustimmungReiter = async function (k, i) {
     var b = box(k), txt = b.querySelector('.zs-text'), ids = dokumente(k);
     b.querySelectorAll('.zs-reiter').forEach(function (r) {
-      r.classList.toggle('active', Number(r.dataset.i) === i);   // Zustand als Klasse (Dark-Mode-Regel 2)
+      r.classList.toggle('active', Number(r.dataset.i) === i);   // Zustand als Klasse, nicht inline (sonst greift der Dunkelmodus nicht)
     });
     var schritt = b.querySelector('.zs-schritt');
     if (schritt) schritt.textContent = 'Schritt ' + (i + 1) + ' von ' + ids.length;

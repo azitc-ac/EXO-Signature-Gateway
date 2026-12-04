@@ -120,7 +120,7 @@ def _drossel(benutzer: str) -> None:
 # Ausgabe mit der Policy des Rückwegs (mime_policy.SMTP_REINJECT: CRLF, falten
 # erst ab 998). Mit policy.SMTP kodiert Pythons Falter eine lange Message-ID
 # ohne Leerzeichen als RFC-2047-Wort — In-Reply-To und References kämen als
-# „=?utf-8?q?=3CAMBPR…?=“ an, die Antwort fiele aus der Unterhaltung. Der Rumpf
+# „=?utf-8?q?=3CAAAPR…?=“ an, die Antwort fiele aus der Unterhaltung. Der Rumpf
 # ist davon nicht betroffen: Seine Kodierung legt set_content() beim Bauen fest.
 AUSGABE = mime_policy.SMTP_REINJECT
 

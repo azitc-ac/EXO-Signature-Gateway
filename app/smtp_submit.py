@@ -38,7 +38,7 @@ Auth: OAuth2 XOAUTH2 using the existing app credentials
 
 Required settings:
   SMTP_SUBMIT_USER    EXO mailbox for SMTP AUTH envelope sender
-                      (e.g. relay@firma.at or any licensed EXO mailbox)
+                      (e.g. relay@firma.example or any licensed EXO mailbox)
   SMTP_SUBMIT_HOST    Default: smtp.office365.com
   SMTP_SUBMIT_PORT    Default: 587
 

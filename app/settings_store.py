@@ -333,7 +333,7 @@ DEFAULTS: dict = {
     "DMARC_POSTFACH": "",               # Postfach oder M365-Gruppe mit den DMARC-Sammelberichten (dmarc_berichte.py)
     "NOTIFY_DMARC": None,               # None/True = neue DMARC-Befunde (hoch/mittel) per Mail melden
     "DKIM_DOMAINS": {},       # {"example.com": "gw202610"} — Schlüssel in data/dkim/<domain>.<selektor>.pem
-    "ONPREM_MAILUSERS": [],   # ["max.mustermann@firma.at", …] — via EXO Get-MailUser
+    "ONPREM_MAILUSERS": [],   # ["max.mustermann@firma.example", …] — via EXO Get-MailUser
     "ONPREM_MAILUSERS_TS": "", # ISO8601 des letzten erfolgreichen Abgleichs
     # Hybrid-Nutzer (Postfach in der lokalen Exchange-Organisation, in EXO als
     # dir-synchronisierter MailUser) in die Postfachliste aufnehmen — Signatur,
@@ -341,7 +341,7 @@ DEFAULTS: dict = {
     "HYBRID_POSTFAECHER": False,
     # Anbindung an die lokale Exchange-Organisation per EWS (ews_onprem.py) —
     # optional. Leer = aus; dann bleibt die Abwesenheit für Hybrid-Nutzer gesperrt.
-    "EWS_ONPREM_URL": "",        # https://exchange.firma.at/EWS/Exchange.asmx
+    "EWS_ONPREM_URL": "",        # https://exchange.firma.example/EWS/Exchange.asmx
     "EWS_ONPREM_KONTO": "",      # DOMÄNE\\konto oder UPN des Dienstkontos (NTLM)
     "EWS_ONPREM_KENNWORT": "",   # Geheimnis (SECRET_KEYS)
     "EWS_ONPREM_VERBINDEN": "",  # optional IP für Split-DNS; TLS prüft weiter den Hostnamen
@@ -626,7 +626,7 @@ OBSOLETE_KEYS = {
     "NOTBETRIEB_PROBE_POSTFACH":   "Probe-Postfach des Direktversands — jetzt DIREKTVERSAND_PROBE_POSTFACH (Einstellungen → Mail-Routing)",
     "_NOTBETRIEB_PROBE":           "Stand der Direktversand-Probe — jetzt _DIREKTVERSAND_PROBE",
     "_DMARC_GRUPPE":               "Rollen-Soll für Group-Conversation.Read.All wird seit v1.12.146 beim Lesen abgeleitet (dmarc_berichte.gruppen_rolle_noetig) — der gespeicherte Wert folgte dem Umschalten der Eingrenzung nicht",
-    "SMTP_CLIENTZERT_BEOBACHTEN":  "Messschalter der Untersuchung vom 11.11.2026 — durch EXO_ERKENNUNG ersetzt (v1.11.24), das das Client-Zertifikat nur anfordert, wo die Adresse nicht reicht",
+    "SMTP_CLIENTZERT_BEOBACHTEN":  "Messschalter — durch EXO_ERKENNUNG ersetzt (v1.11.24), das das Client-Zertifikat nur anfordert, wo die Adresse nicht reicht",
     "WEBUI_USERNAME":              "örtliche Anmeldung nur mit Kennwort (v1.10.77) — es gibt genau ein örtliches Konto",
     "STRIP_CLIENT_SIGS":           "in STRIP_CLIENT_SIGS_MOBILE (sicher, an) und _DESKTOP (experimentell, aus) aufgeteilt (v1.8.56); Migration v2→v3 übernimmt den Wert nach _DESKTOP",
     "DOMAIN_ROUTING_ENABLED":      "blendete nur die Routing-Karten auf der Relay-Seite ein — seit v1.12.18 eigener Reiter Einstellungen → Mail-Routing, immer sichtbar",

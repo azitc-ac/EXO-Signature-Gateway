@@ -358,7 +358,7 @@
   <div class="settings-row">
     <label for="ews-url">EWS-Adresse</label>
     <div class="settings-control"><input type="url" id="ews-url" style="width:360px;max-width:100%"
-         value="{{ s.EWS_ONPREM_URL or '' }}" placeholder="https://exchange.firma.at/EWS/Exchange.asmx"></div>
+         value="{{ s.EWS_ONPREM_URL or '' }}" placeholder="https://exchange.firma.example/EWS/Exchange.asmx"></div>
   </div>
   <div class="settings-row">
     <label for="ews-konto">Dienstkonto</label>
@@ -397,7 +397,7 @@
     <label for="ews-test-adresse">Verbindung testen</label>
     <div class="settings-control">
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <input type="email" id="ews-test-adresse" style="width:240px;max-width:100%" placeholder="max.mustermann@firma.at">
+        <input type="email" id="ews-test-adresse" style="width:240px;max-width:100%" placeholder="max.mustermann@firma.example">
         <button class="btn secondary btn-sm" id="ews-test-btn" onclick="testEwsOnprem()">Testen</button>
         <span id="ews-test-result" style="font-size:12px"></span>
       </div>
@@ -431,7 +431,7 @@
   <div class="settings-row">
     <label for="ews-ldap">Domänencontroller (LDAPS)</label>
     <div class="settings-control"><input type="text" id="ews-ldap" style="width:260px;max-width:100%"
-         value="{{ s.EWS_LDAP_SERVER or '' }}" placeholder="dc01.firma.at" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+         value="{{ s.EWS_LDAP_SERVER or '' }}" placeholder="dc01.firma.example" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
       <small class="hint" style="display:block;margin-top:2px">Port 636, Zertifikat geprüft wie bei EWS (öffentliche CAs plus „Eigene CA“ oben).</small></div>
   </div>
   <div class="settings-row">
@@ -533,7 +533,7 @@
   <div class="settings-row" style="margin-top:10px">
     <label for="ews-bereich-admin">Admin-Konto (einmalig)</label>
     <div class="settings-control"><input type="text" id="ews-bereich-admin" style="width:260px;max-width:100%"
-         placeholder="admin@firma.at" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+         placeholder="admin@firma.example" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
   </div>
   <div class="settings-row">
     <label for="ews-bereich-admin-kw">Admin-Kennwort</label>

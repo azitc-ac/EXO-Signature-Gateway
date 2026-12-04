@@ -926,7 +926,7 @@ def _nur_text(roh: str) -> str:
     Derselbe Umwandler wie für handgeschriebene Vorlagen
     (`signature_engine.html_zu_text`): Ein eigener ließe Zeilenumbrüche,
     Einrückung des Quelltexts und geschützte Leerzeichen stehen — „mehr —
-    \\n      blog.firma.at“ mitten im Satz. Der Parser löst Entities als
+    \\n      blog.firma.example“ mitten im Satz. Der Parser löst Entities als
     TEXT auf, ein `&lt;b&gt;` bleibt also „<b>“ und verschwindet nicht.
     """
     import signature_engine

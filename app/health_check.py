@@ -195,8 +195,8 @@ $results = @{{}}
 
 # Fassung im Katalog „Integrierte Apps“ (seit v1.12.161): Get-App -OrganizationApp
 # -PrivateCatalog liest app-only, was das Admin Center bereitstellt — getrennt
-# von der Postfach-Sicht, die bis zu 72 h hinterherhinkt (DEV-Tenant 25.11.2026:
-# Katalog 1.12.121 Minuten nach dem Aktualisieren, Postfach noch 1.11.57).
+# von der Postfach-Sicht, die bis zu 72 h hinterherhinkt (Exchange Online, geprüft
+# am 25.11.2026: Katalog Minuten nach dem Aktualisieren neu, Postfach noch alt).
 # Fehler als "!<Meldung>" — dann gilt die Einordnung ohne Katalog.
 $katalog = @{{}}
 foreach ($aid in $addinIds) {{
@@ -273,9 +273,9 @@ foreach ($email in $emails) {{
     # Welche Fassung der Add-ins Exchange diesem Postfach ausgeliefert hat (nur lesen)
     $addins = @{{}}
     # „Nicht gefunden“ heisst nicht installiert (""). Jeder ANDERE Fehler
-    # (Drosselung, Sitzung weg) kommt als "!<Meldung>" zurück — bis v1.12.42
-    # verschluckte SilentlyContinue ihn, und aus „nicht abfragbar“ wurde
-    # „nicht installiert“ bzw. in der Abnahme „entfällt“.
+    # (Drosselung, Sitzung weg) kommt als "!<Meldung>" zurück — mit
+    # SilentlyContinue würde aus „nicht abfragbar“ „nicht installiert“ bzw. in
+    # der Abnahme „entfällt“.
     foreach ($aid in $(if ($ohneApp -contains $emailLow) {{ @() }} else {{ $addinIds }})) {{
         try {{
             $app = Get-App -Mailbox $email -Identity $aid -ErrorAction Stop

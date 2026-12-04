@@ -7,7 +7,7 @@ Persistent storage (per user):
   /app/data/acme/account_url_staging_{tag}.txt — registered account URL (staging)
   /app/data/acme/orders.json                   — active order state per user email
 
-  {tag} = email with '@' replaced by '_' (e.g. erika.mustermann_firma.at)
+  {tag} = email with '@' replaced by '_' (e.g. erika.mustermann_firma.example)
 
 Legacy global files (account_key.pem etc.) are migrated on first access per user.
 """

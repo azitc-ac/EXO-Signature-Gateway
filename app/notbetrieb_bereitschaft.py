@@ -26,8 +26,8 @@ from datetime import datetime, timezone
 
 log = logging.getLogger(__name__)
 
-KOPIE_MAX_H = 1          # Abgleich alle 15 min — eine Stunde Pause ist ein Befund
-ABBILD_MAX_H = 48        # täglich — zwei Tage ohne ist ein Befund
+KOPIE_MAX_H = 1          # Abgleich alle 15 min — eine Stunde Pause gilt als Störung
+ABBILD_MAX_H = 48        # täglich — zwei Tage ohne gilt als Störung
 
 
 def _alter_h(iso) -> float | None:

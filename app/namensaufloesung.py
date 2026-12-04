@@ -2,7 +2,7 @@
 
 WOZU
 ----
-Ein On-Prem-Ziel ist etwa als `mail.firma.at` eingetragen, und der Name löst
+Ein On-Prem-Ziel ist etwa als `mail.firma.example` eingetragen, und der Name löst
 im Gateway nur öffentlich auf; die Probe läuft dann über die öffentliche
 Adresse und die Firewall zurück ins eigene Netz. Fällt im Ernstfall der
 Internetanschluss aus, trägt dieser Weg nicht. Eine IP-Adresse als Ziel hätte die
