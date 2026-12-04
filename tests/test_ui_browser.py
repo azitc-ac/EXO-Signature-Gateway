@@ -274,6 +274,40 @@ def test_leiste_erscheint_nur_bei_offenen_aenderungen(seite):
     assert "nicht gespeichert" in text, text
 
 
+_ABRUF_ANHALTEN = """() => {
+  window._offen = [];
+  window.fetch = () => new Promise(r => window._offen.push(() =>
+    r(new Response('{"ok": true}', {status: 200, headers: {'Content-Type': 'application/json'}}))));
+  const el = document.getElementById('smime-tag-encrypted');
+  el.value = (el.value || '') + '!';
+  el.dispatchEvent(new Event('input', {bubbles: true}));
+}"""
+_KNOPF_ZUSTAND = """() => { const b = document.getElementById('smime-betreff-btn');
+  return {gesperrt: b.disabled, laeuft: 'laeuft' in b.dataset, offen: window._offen.length}; }"""
+
+
+@pytest.mark.parametrize("weg", ["knopf", "leiste"])
+def test_speichern_sperrt_den_knopf_und_zeigt_den_pfeil(seite, weg):
+    """savePartial() läuft über knopfAktion(): Während des Abrufs ist der
+    auslösende Knopf gesperrt und dreht den Pfeil — sonst klickt man ein
+    zweites Mal, weil nichts passiert. Auch über die Speicherleiste, die den
+    Knopf per b.click() auslöst."""
+    pg = seite("/settings/smime", breite=1280)
+    pg.evaluate(_ABRUF_ANHALTEN)
+    pg.wait_for_timeout(200)
+    ziel = "#smime-betreff-btn" if weg == "knopf" else "#speicher-leiste button"
+    pg.click(ziel)
+    pg.wait_for_function("() => window._offen.length > 0", timeout=5000)
+    waehrend = pg.evaluate(_KNOPF_ZUSTAND)
+    assert waehrend["gesperrt"] and waehrend["laeuft"], f"während des Abrufs: {waehrend}"
+
+    pg.evaluate("() => window._offen.forEach(f => f())")
+    pg.wait_for_function(
+        "() => !('laeuft' in document.getElementById('smime-betreff-btn').dataset)", timeout=5000)
+    hinweis = pg.evaluate("() => document.getElementById('smime-betreff-btn-result').textContent")
+    assert "gespeichert" in hinweis and "nicht" not in hinweis, hinweis
+
+
 def test_die_leiste_liegt_im_blick_nicht_am_seitenende(seite):
     """Eine Leiste, die mitscrollt statt zu stehen, wäre nur ein weiterer Knopf
     weit unten."""

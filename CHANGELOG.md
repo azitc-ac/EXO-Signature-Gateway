@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.28 — 2026-12-04 — Speichern-Knöpfe zeigen, dass gespeichert wird
+
+- **Speichern-Knöpfe** sind während des Speicherns gesperrt und zeigen den drehenden Pfeil – auch wenn das Speichern über die Leiste am unteren Rand ausgelöst wird. Bisher blieb der Knopf bis zur Antwort unverändert bedienbar; ein zweiter Klick schickte dieselben Einstellungen ein weiteres Mal.
+
+**Zu tun:** nichts.
+
 ## v1.15.27 — 2026-12-04 — Beispielwerte in Eingabefeldern
 
 - **Beispielwerte** in Eingabefeldern und Hinweisen (Mail-Adressen, Domänen, IP-Adressen) nutzen reservierte Beispieladressen (`example.com`, `192.0.2.x`) statt real vergebener Domänen und Netze.
