@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.24 — 2026-12-04 — Einrichtung: klare Anzeige nach gelöschter App, Sprung zum Ergebnis
+
+- **Schritt 5 (Entra App-Registrierung)** zeigt rot „App fehlt im Tenant“ samt nächstem Schritt („Erneut anmelden“), sobald Entra die App des Gateways als gelöscht ablehnt. Bisher stand dort weiter grün „wurde erstellt“.
+- **Anwendungsberechtigungen:** Statt „Ohne eingerichtete App-Zugangsdaten nicht prüfbar“ steht der tatsächliche Grund. Das ist entweder die gelöschte App oder die Verteilung eines neuen Zertifikats durch Entra (bis etwa 15 Minuten), nach der du „Erneut prüfen“ klickst.
+- **Zustimmungsseite von Microsoft:** Die Rechte-Erklärung sagt jetzt, dass der Haken „Im Namen Ihrer Organisation zustimmen“ für die Einrichtung nicht nötig ist.
+- **Nach der Anmeldung** landet die Seite bei Schritt 5, mit dem Kopf der Karte direkt unter der Navigation. Bisher blieb die alte Scrollhöhe stehen und zeigte auf eine andere Stelle, weil sich der Inhalt darüber geändert hatte. Dasselbe gilt für den Schalter der Teams-App, die Auto-Antwort-Ausnahme und die Aktualisierung im Teams-Katalog.
+
+**Zu tun:** nichts.
+
 ## v1.15.23 — 2026-12-04 — Rechte der Schlüsselsicherung beim Start gehärtet
 
 Nach dem Umzug eines S/MIME-Schlüssels in den Azure Key Vault bleibt eine lokale Sicherung `key.pem.bak` liegen. Die Härtung der Dateirechte beim Start erfasst jetzt auch diese Dateien und setzt sie auf 600, falls sie weiter offen waren (z. B. 644).

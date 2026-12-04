@@ -541,6 +541,45 @@ def test_ankersprung_zeigt_die_karte_ab_ihrem_kopf(seite, monkeypatch, pfad, zie
         assert lage["nav"] <= lage["ziel"] <= lage["nav"] + 16, lage
 
 
+@pytest.mark.parametrize("ziel", ["exo-auto-ausnahme", "step-4"])
+def test_neu_laden_bei_landet_am_ziel(seite, ziel):
+    """neuLadenBei(anker) (base.html): nach dem Neuladen steht das Ziel unter der
+    Navigation — auch wenn man vorher ganz woanders stand. Mit location.hash +
+    location.reload() blieb die alte Scrollhöhe stehen (ankersprungEinrichten
+    springt beim Neuladen bewusst nicht)."""
+    import settings_store
+    vorher = {k: settings_store.get(k) for k in ("EXO_CONNECTOR_CREATED", "AZURE_APP_CREATED")}
+    settings_store.update({"EXO_CONNECTOR_CREATED": True, "AZURE_APP_CREATED": True})
+    try:
+        pg = seite("/setup", breite=1280, hoehe=850)
+        pg.wait_for_load_state("load")
+        # Wie nach einer Anmeldung: Über dem Ziel steht vor dem Neuladen mehr
+        # Inhalt als danach (ein Hinweiskasten verschwindet). Die vom Browser
+        # wiederhergestellte Scrollhöhe zeigt dann auf etwas anderes.
+        pg.evaluate("""() => {
+          const d = document.createElement('div');
+          d.style.height = '1500px';
+          document.querySelector('main').prepend(d);
+          window.scrollTo(0, document.body.scrollHeight);
+        }""")
+        with pg.expect_navigation():
+            pg.evaluate("z => neuLadenBei(z)", ziel)
+        pg.wait_for_load_state("load")
+        pg.wait_for_timeout(600)
+        lage = pg.evaluate("""z => {
+          const nav = document.querySelector('nav').getBoundingClientRect().bottom;
+          const el = document.getElementById(z);
+          const karte = el.closest('.wizard-step, .settings-card, .card') || el;
+          return {nav, karte: karte.getBoundingClientRect().top,
+                  ziel: el.getBoundingClientRect().top, hoehe: innerHeight};
+        }""", ziel)
+    finally:
+        settings_store.update(vorher)
+    # Die Karte beginnt direkt unter der Navigation (Kopf mit Schritt-Nummer sichtbar).
+    assert lage["nav"] <= lage["karte"] <= lage["nav"] + 16, lage
+    assert lage["ziel"] < lage["hoehe"], lage
+
+
 # ── Lizenzmenge: kostenpflichtig eingeben, Gesamtzahl senden ─────────────────
 
 def test_lizenzfeld_meint_kostenpflichtige_postfaecher(seite):

@@ -63,7 +63,7 @@
         liste.appendChild(tr);
       });
       knopf.hidden = fehlt === 0;     // wirkt dank [hidden]-Regel in style.css auch auf .btn
-      if (unbekannt) melde('offen', 'Ohne eingerichtete App-Zugangsdaten nicht prüfbar.');
+      if (unbekannt) melde('offen', d.grund || 'Ohne eingerichtete App-Zugangsdaten nicht prüfbar.');
       else if (hinweis) melde(hinweis[0], hinweis[1]);
       else melde('', 'Geprüft um ' + new Date().toLocaleTimeString('de-DE'));
     } catch (e) {

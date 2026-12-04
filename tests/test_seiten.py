@@ -186,6 +186,28 @@ def test_setup_nach_einrichtung_laesst_anmelde_app_ersetzen(client):
     ss.update({"BOOTSTRAP_CLIENT_ID": ""})
 
 
+def test_setup_schritt5_zeigt_geloeschte_app_statt_erfolg(client, monkeypatch):
+    """Hat Entra die App des Gateways als gelöscht abgelehnt (AADSTS700016),
+    darf Schritt 5 nicht grün „wurde erstellt“ zeigen, sondern muss den Weg
+    nennen; die Berechtigungstabelle liefert denselben Grund."""
+    import settings_store as ss
+    import config as _cfg
+    import graph_client
+    ss.update({"AZURE_APP_CREATED": True, "ADMIN_PASSWORD_HASH": ""})
+    monkeypatch.setattr(graph_client, "_app_fehlt", {"abcdef01-0000-4000-8000-000000000002"})
+    r = client.get("/setup", auth=("admin", _cfg.WEBUI_PASSWORD or "admin"), follow_redirects=False)
+    assert r.status_code == 200
+    assert 'id="app-fehlt-hinweis"' in r.text
+    assert "App fehlt im Tenant" in r.text and "Automatisch erstellt" not in r.text
+    monkeypatch.setattr("berechtigungen.status", lambda namen=None: [])
+    d = client.get("/api/setup/berechtigungen").json()
+    assert "abcdef01-0000-4000-8000-000000000002" in d["grund"]
+
+    monkeypatch.setattr(graph_client, "_app_fehlt", set())
+    r = client.get("/setup", auth=("admin", _cfg.WEBUI_PASSWORD or "admin"), follow_redirects=False)
+    assert 'id="app-fehlt-hinweis"' not in r.text and "Automatisch erstellt" in r.text
+
+
 def test_setup_nennt_die_fassung_des_teams_pakets(client):
     """Neben dem Download steht die Fassung, die das Paket gerade trägt — das
     Admin Center zeigt keine Versionsnummer, nur „Last modified“."""

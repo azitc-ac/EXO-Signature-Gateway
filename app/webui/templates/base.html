@@ -567,8 +567,7 @@
         if (ev.data.type === 'teams-katalog-done') {
           _teamsKatalogWartet = null;
           showMsg(w.ergebnis, '✓ Im Katalog aktualisiert — die Seite lädt neu', true);
-          location.hash = w.anker;
-          setTimeout(function () { location.reload(); }, 1500);
+          setTimeout(function () { neuLadenBei(w.anker); }, 1500);
         } else if (ev.data.type === 'teams-katalog-fail') {
           _teamsKatalogWartet = null;
           showMsg(w.ergebnis, '✗ ' + (ev.data.msg || 'Aktualisieren fehlgeschlagen'), false);
@@ -736,6 +735,28 @@
     <script>
       // Ankersprung unter der festen Navigation: common.js (mit dem Relay geteilt).
       ankersprungEinrichten('.wizard-step, .settings-card, .card');
+
+      // Neu laden und danach an einer bestimmten Stelle stehen (z. B. beim
+      // Ergebnis einer Aktion). location.hash + location.reload() reicht dafür
+      // nicht: Beim Neuladen gilt die vom Browser wiederhergestellte Scrollhöhe
+      // (ankersprungEinrichten springt dann bewusst nicht), und hat sich der
+      // Inhalt darüber verändert, zeigt sie auf etwas anderes. Deshalb merkt
+      // sich die Seite das Ziel und setzt den Anker nach dem Laden neu — das
+      // löst hashchange und damit den Sprung samt Abstand zur Navigation aus.
+      function neuLadenBei(anker) {
+        try { sessionStorage.setItem('neuLadenBei', anker); } catch (e) { /* ohne Speicher: nur neu laden */ }
+        location.reload();
+      }
+      window.addEventListener('load', function () {
+        var anker = null;
+        try {
+          anker = sessionStorage.getItem('neuLadenBei');
+          sessionStorage.removeItem('neuLadenBei');
+        } catch (e) { return; }
+        if (!anker) return;
+        history.replaceState(null, '', location.pathname + location.search);
+        location.hash = anker;
+      });
     </script>
 
     <script>

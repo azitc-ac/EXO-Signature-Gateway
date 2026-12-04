@@ -392,6 +392,32 @@ def app_fehlt() -> str:
     return next(iter(sorted(_app_fehlt)), "")
 
 
+def token_wartegrund() -> str:
+    """Bekannter Grund, warum gerade kein Graph-Token kommt — "" wenn keiner
+    bekannt ist. Eine Quelle für die Prüfung in der Einrichtung und die
+    Berechtigungstabelle."""
+    fehlt = app_fehlt()
+    if fehlt:
+        return (f"Die App-Registrierung {fehlt} gibt es im Tenant nicht mehr. "
+                "„Erneut anmelden“ in Schritt 5 (Entra App-Registrierung) legt sie neu "
+                "an; fehlt auch die Anmelde-App, in Schritt 4 (Entra-Login) zuerst "
+                "„Anmelde-App fehlt im Tenant“ öffnen.")
+    if _verteilungsfrist_laeuft():
+        return ("Entra verteilt das neue Zertifikat der App noch (bis etwa 15 Minuten "
+                "nach dem Hinterlegen). Danach „Erneut prüfen“.")
+    return ""
+
+
+def ohne_token_grund() -> str:
+    """Warum es kein Graph-Token gibt — in Worten, die den Ausweg nennen."""
+    grund = token_wartegrund()
+    if grund:
+        return grund
+    if not (settings_store.get("CLIENT_ID") or "").strip():
+        return "Keine Graph-Zugangsdaten konfiguriert"
+    return "Kein Graph-Token — Ursache im Protokoll (graph_client)"
+
+
 # Zertifikat an der App nicht (oder noch nicht) hinterlegt bzw. falsch.
 _NACHWEIS_FEHLER = (700027, 7000215, 700024, 7000222)
 
