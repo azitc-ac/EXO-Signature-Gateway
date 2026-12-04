@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.21 — 2026-12-04 — Einrichtung: Ausweg, wenn App-Registrierungen im Tenant fehlen
+
+Wurde die App-Registrierung des Gateways im Tenant gelöscht, meldete die Einrichtung „Keine Graph-Zugangsdaten konfiguriert“, obwohl alles konfiguriert war. Fehlte zusätzlich die Anmelde-App (Bootstrap-App), gab es keinen Weg zurück: „Erneut anmelden“ scheiterte bei Microsoft mit `AADSTS700016`, und nach abgeschlossener Einrichtung ließ sich keine neue Client-ID der Anmelde-App eintragen.
+
+Jetzt gilt:
+- Lehnt Entra die App des Gateways als „im Tenant nicht vorhanden“ ab, nennt die Prüfung in Schritt 4 das und den Ausweg: „Erneut anmelden“ legt die App-Registrierung neu an und hinterlegt ein frisches Zertifikat.
+- Unter *Einrichtung → Schritt 4* steht auch nach abgeschlossener Einrichtung „Anmelde-App fehlt im Tenant oder soll ersetzt werden“: Anleitung zum Anlegen und Feld für die neue Client-ID.
+
+**Zu tun:** nichts.
+
 ## v1.15.20 — 2026-12-04 — DNS-01: Hinweis zur Tenant-ID bei Azure DNS
 
 Beim Provider **Azure DNS** erklärt das Feld „Tenant-ID“ jetzt, was gemeint ist: der Tenant der Azure-Subscription, in der die DNS-Zone liegt. Das kann ein anderer sein als der Microsoft-365-Tenant des Gateways. Die Anleitung „Azure DNS vorbereiten“ liegt jetzt unter `docs/azure-dns.md` und beschreibt zusätzlich die Tenant-ID, die Einstellung „Warten auf DNS (s)“, die Reihenfolge „DNS-Provider testen“ vor dem Ausstellen und den Zertifikatsnamen bei mehreren Tenants. Der Link unter *Einrichtung → TLS-Zertifikat* zeigt auf den neuen Ort. DNS-Provider-Katalog 1.0.7.

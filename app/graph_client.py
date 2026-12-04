@@ -371,9 +371,25 @@ def _acquire_token() -> str | None:
         result = token_holen(entry["msal"], _SCOPES)
     if "access_token" in result:
         log.debug("Graph token acquired from pool entry '%s'", entry["label"])
+        _app_fehlt.discard(entry["client_id"])
         return result["access_token"]
+    if _APP_FEHLT_CODE in ((result or {}).get("error_codes") or []):
+        _app_fehlt.add(entry["client_id"])
     _token_fehler_melden(entry["label"], result)
     return None
+
+
+# Entra: Anwendung im Verzeichnis nicht gefunden — die App-Registrierung (oder
+# ihr Dienstprinzipal) wurde im Tenant gelöscht. Dann hilft kein Warten und
+# kein neues Zertifikat, nur die Neuanlage über „Erneut anmelden“.
+_APP_FEHLT_CODE = 700016
+_app_fehlt: set[str] = set()
+
+
+def app_fehlt() -> str:
+    """Client-ID einer App, die Entra beim letzten Tokenversuch als „im Tenant
+    nicht vorhanden“ (AADSTS700016) abgelehnt hat — "" sonst."""
+    return next(iter(sorted(_app_fehlt)), "")
 
 
 # Zertifikat an der App nicht (oder noch nicht) hinterlegt bzw. falsch.

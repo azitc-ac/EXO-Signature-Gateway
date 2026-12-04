@@ -168,6 +168,24 @@ def test_setup_zeigt_angeforderte_berechtigungen(client):
         assert name in namen, f"Berechtigung {name} fehlt im Status"
 
 
+def test_setup_nach_einrichtung_laesst_anmelde_app_ersetzen(client):
+    """Nach der Einrichtung muss sich die Anmelde-App (Bootstrap) noch ersetzen
+    lassen: Ist sie im Tenant gelöscht, scheitert „Erneut anmelden“ an
+    AADSTS700016, und ohne Feld für eine neue Client-ID gab es keinen Weg zurück."""
+    import settings_store as ss
+    import config as _cfg
+    for bootstrap in ("abcdef01-0000-4000-8000-000000000001", ""):
+        ss.update({"AZURE_APP_CREATED": True, "ADMIN_PASSWORD_HASH": "",
+                   "BOOTSTRAP_CLIENT_ID": bootstrap})
+        r = client.get("/setup", auth=("admin", _cfg.WEBUI_PASSWORD or "admin"),
+                       follow_redirects=False)
+        assert r.status_code == 200
+        assert 'id="bootstrap-wechsel-details"' in r.text, f"Ausweg fehlt (Bootstrap {bootstrap!r})"
+        assert r.text.count('id="bootstrap-client-id"') == 1
+        assert "AADSTS700016" in r.text
+    ss.update({"BOOTSTRAP_CLIENT_ID": ""})
+
+
 def test_setup_nennt_die_fassung_des_teams_pakets(client):
     """Neben dem Download steht die Fassung, die das Paket gerade trägt — das
     Admin Center zeigt keine Versionsnummer, nur „Last modified“."""
