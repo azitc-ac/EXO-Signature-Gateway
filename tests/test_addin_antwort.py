@@ -73,7 +73,7 @@ def _abruf(konversation=None):
 def test_erste_antwort_bekommt_die_volle_signatur(antwort):
     body = _abruf(KONV)
     assert body == {"html": addin.markiert("<p>SIG Voll</p>"), "kette": False, "art": "standard", "vorlage": "Voll"}
-    assert antwort["graph"] == [("erika@firma-test.at", KONV)]
+    assert antwort["graph"] == [("erika@firma-test.example", KONV)]
 
 
 def test_verweis_auf_signierte_mail_allein_reicht_nicht(antwort):
@@ -130,9 +130,9 @@ def test_gateway_und_addin_teilen_eine_regel():
 
 @pytest.mark.parametrize("block, erwartet", [
     # Eigener markierter Block (Adresse des Postfachs darin) → in der Kette.
-    ("<p>Erika Mustermann</p><p>erika@firma-test.at</p>", True),
+    ("<p>Erika Mustermann</p><p>erika@firma-test.example</p>", True),
     # Markierter Block eines Kollegen — zählt NICHT als eigene Kette.
-    ("<p>Max Kollege</p><p>max.kollege@firma-test.at</p>", False),
+    ("<p>Max Kollege</p><p>max.kollege@firma-test.example</p>", False),
 ])
 def test_signatur_im_text_der_beantworteten_mail_zaehlt_wie_im_gateway(antwort, block, erwartet):
     """Gateway-Kennung im Text der beantworteten Mail, ohne bekannte Kennung:
@@ -143,7 +143,7 @@ def test_signatur_im_text_der_beantworteten_mail_zaehlt_wie_im_gateway(antwort, 
 
 SIG_ZEILEN = ("<table><tr><td>Erika Mustermann - Beratung</td></tr>"
               "<tr><td>Musterweg 1, 52066 Aachen</td></tr><tr><td>Tel. +49 241 123456</td></tr>"
-              "<tr><td>erika@firma-test.at</td></tr></table>")
+              "<tr><td>erika@firma-test.example</td></tr></table>")
 
 
 @pytest.mark.parametrize("html, erwartet", [
@@ -151,7 +151,7 @@ SIG_ZEILEN = ("<table><tr><td>Erika Mustermann - Beratung</td></tr>"
     ("<p>Gern.</p><div>Von: Erika</div><p>Erika Mustermann - Beratung<br>Musterweg 1,"
      "&nbsp;52066 Aachen<br>Tel.  +49 241 123456</p>", True),
     # Nur eine Zeile (die Adresse steht z. B. im Kopf) — zu wenig.
-    ("<p>An: erika@firma-test.at</p><p>Hallo</p>", False),
+    ("<p>An: erika@firma-test.example</p><p>Hallo</p>", False),
     ("<table><tr><td>x-sig-applied</td><td>1</td></tr></table>", False),
 ])
 def test_text_der_signatur_in_der_beantworteten_mail(antwort, monkeypatch, html, erwartet):
@@ -218,27 +218,27 @@ def _m(mid, von, zeit, entwurf=False):
 VERLAUF = [
     _m("<anna@d>", "anna@kunde.example", "2026-10-19T10:35:00Z"),
     _m("<bernd@d>", "bernd@kunde.example", "2026-10-19T15:50:00Z"),
-    _m("<ich@z>", "felix@firma-test.at", "2026-10-19T17:55:00Z"),
-    _m("<entwurf@z>", "felix@firma-test.at", "2026-10-19T21:32:00Z", entwurf=True),
+    _m("<ich@z>", "felix@firma-test.example", "2026-10-19T17:55:00Z"),
+    _m("<entwurf@z>", "felix@firma-test.example", "2026-10-19T21:32:00Z", entwurf=True),
 ]
 
 
 def test_allen_antworten_auf_die_mail_vor_der_eigenen_antwort():
     """Nicht die jüngste Nachricht der Konversation (die eigene Antwort),
     sondern die des Absenders, dem geantwortet wird."""
-    m = graph_client._beantwortete(VERLAUF, "felix@firma-test.at", "reply",
+    m = graph_client._beantwortete(VERLAUF, "felix@firma-test.example", "reply",
                                    ["bernd@kunde.example", "anna@kunde.example", "clara@kunde.example"])
     assert m["internetMessageId"] == "<bernd@d>"
 
 
 def test_erster_empfaenger_entscheidet_vor_den_uebrigen():
-    m = graph_client._beantwortete(VERLAUF, "felix@firma-test.at", "reply",
+    m = graph_client._beantwortete(VERLAUF, "felix@firma-test.example", "reply",
                                    ["anna@kunde.example", "bernd@kunde.example"])
     assert m["internetMessageId"] == "<anna@d>"
 
 
 def test_weiterleitung_nimmt_die_juengste_fremde():
-    m = graph_client._beantwortete(VERLAUF, "felix@firma-test.at", "forward", [])
+    m = graph_client._beantwortete(VERLAUF, "felix@firma-test.example", "forward", [])
     assert m["internetMessageId"] == "<bernd@d>"
 
 
@@ -462,10 +462,10 @@ def _mk(mid, von, zeit, an, cc=()):
             "ccRecipients": [{"emailAddress": {"address": a}} for a in cc]}
 
 
-ICH = "felix@firma-test.at"
+ICH = "felix@firma-test.example"
 KUNDE = [  # Verlauf wie im Betrieb beobachtet
-    _mk("<k@d>", "anna@kunde.example", "2026-10-19T10:35:00Z", ["clara@kunde.example", "Felix@firma-test.at", "bernd@kunde.example"]),
-    _mk("<s@d>", "bernd@kunde.example", "2026-10-19T15:50:00Z", ["anna@kunde.example", "clara@kunde.example", "Felix@firma-test.at"]),
+    _mk("<k@d>", "anna@kunde.example", "2026-10-19T10:35:00Z", ["clara@kunde.example", "Felix@firma-test.example", "bernd@kunde.example"]),
+    _mk("<s@d>", "bernd@kunde.example", "2026-10-19T15:50:00Z", ["anna@kunde.example", "clara@kunde.example", "Felix@firma-test.example"]),
     _mk("<ich@z>", ICH, "2026-10-19T17:55:00Z", ["bernd@kunde.example"], ["anna@kunde.example", "clara@kunde.example"]),
 ]
 
@@ -515,7 +515,7 @@ def test_inreplyto_nicht_gefunden_faellt_auf_die_schaetzung_zurueck(antwort, bet
     monkeypatch.setattr(graph_client, "bezug_per_kennung", _nichts)
     antwort["gefunden"] = "KB"
     _abruf_mit(antwort, art="reply", bezug="<orig@x>", betreff="AW: X")
-    assert betreff_suche and antwort["graph"] == [("erika@firma-test.at", "KB")]
+    assert betreff_suche and antwort["graph"] == [("erika@firma-test.example", "KB")]
 
 
 @pytest.mark.parametrize("roh", ["keine-kennung", "<a b@x>", "<" + "a" * 1000 + "@x>"])
@@ -578,8 +578,8 @@ def test_ohne_kennung_findet_die_konversation_ueber_den_betreff(antwort, betreff
     with caplog.at_level(logging.INFO):
         body = _abruf_mit(antwort, art="reply", betreff="AW: Angebot", an="Kunde@Extern.de,x")
     assert body == {"html": addin.markiert("<p>SIG Kurz</p>"), "kette": True, "art": "antwort", "vorlage": "Kurz"}
-    assert betreff_suche == [("erika@firma-test.at", "AW: Angebot", ["kunde@extern.de"])]
-    assert antwort["graph"] == [("erika@firma-test.at", "KB")]
+    assert betreff_suche == [("erika@firma-test.example", "AW: Angebot", ["kunde@extern.de"])]
+    assert antwort["graph"] == [("erika@firma-test.example", "KB")]
     assert any("Kennung nein, Betreff ja, Konversation über Betreff" in r.getMessage()
                for r in caplog.records)
 
@@ -600,7 +600,7 @@ def test_antwort_ohne_kennung_und_betreff_fragt_graph_nicht(antwort, betreff_suc
 
 def test_kennung_hat_vorrang_vor_dem_betreff(antwort, betreff_suche):
     _abruf_mit(antwort, art="reply", konversation=KONV, betreff="AW: X")
-    assert betreff_suche == [] and antwort["graph"] == [("erika@firma-test.at", KONV)]
+    assert betreff_suche == [] and antwort["graph"] == [("erika@firma-test.example", KONV)]
 
 
 @pytest.mark.parametrize("roh, kern", [
