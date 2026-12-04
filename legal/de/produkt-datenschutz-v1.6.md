@@ -250,4 +250,4 @@ oben genannte Version.
 
 ---
 
-*Version 1.5 — 30. November 2026*
+*Version 1.6 — 2. Dezember 2026*

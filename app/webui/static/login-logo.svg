@@ -1,7 +1,7 @@
 <svg viewBox="46 36 220 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="EXO Signature Gateway">
-<!-- Anmeldeseite: Entwurf D (grosses Bild — Siegel auf der Spitze der Lasche,
-     Schloss unten rechts). Bewusst eine eigene Zeichnung; alle kleinen Symbole
-     (Favicon, Add-ins, Teams) kommen aus favicon.svg (Entwurf C).
+<!-- Anmeldeseite: grosses Bild — Siegel auf der Spitze der Lasche,
+     Schloss unten rechts. Bewusst eine eigene Zeichnung; alle kleinen Symbole
+     (Favicon, Add-ins, Teams) kommen aus favicon.svg.
 
      Einmalige Animation (CSS, läuft auch im <img>): offener Umschlag,
      Brief halb im Einschub → rutscht hinein, parallel die Unterschrift →

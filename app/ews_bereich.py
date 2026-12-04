@@ -385,7 +385,7 @@ def ldap_server_pruefen(roh: str) -> tuple[str, int]:
     roh = (roh or "").strip()
     m = re.fullmatch(r"([A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?)(?::(\d{1,5}))?", roh)
     if not m:
-        raise BereichFehler("konfiguration", "Domänencontroller: Hostname wie dc01.firma.at, "
+        raise BereichFehler("konfiguration", "Domänencontroller: Hostname wie dc01.firma.example, "
                                              "optional mit :Port (Vorgabe 636)")
     port = int(m.group(2) or LDAPS_PORT)
     if not 0 < port < 65536:

@@ -4,7 +4,7 @@
  *
  * Bauten die Ansichten ihre Zellen je selbst, liefen die Listen auseinander:
  * word-break:break-all etwa bricht Adressen mitten im Wort um
- * („max.mustermann@fir / ma.at“), eigene max-width kürzen uneinheitlich.
+ * („max.mustermann@fir / ma.example“), eigene max-width kürzen uneinheitlich.
  *
  * Regeln (CSS in protokoll_tabelle.css, geprüft von tests/test_protokoll_tabelle.py):
  * - jede Zeile einzeilig, zu Langes endet mit „…“, der volle Text steht im

@@ -59,8 +59,8 @@ az functionapp config appsettings set -n $APP -g $RG --settings \
 ```
 
 Die Managed Identity braucht für Exchange **drei** Zuweisungen — least-privilege,
-**ohne** breite „Exchange Administrator"-Rolle (2026-09-07 live bestätigt: der
-Wächter schaltet die Regel damit, ohne EXO-Voll-Admin). Alle einmalig, brauchen
+**ohne** breite „Exchange Administrator"-Rolle (gegen Exchange Online geprüft am
+07.09.2026: der Wächter schaltet die Regel damit, ohne EXO-Voll-Admin). Alle einmalig, brauchen
 Tenant-Directory-Admin. `MI_OBJ` ist die Objekt-ID der MI (`az functionapp identity
 show -n $APP -g $RG --query principalId -o tsv`).
 

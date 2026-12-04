@@ -448,7 +448,7 @@ window.updateFileList = function(){
   if(total > 3*1024*1024){
     el.textContent += ' — zu groß, max. 3 MB gesamt';
   }
-  el.toggleAttribute('data-zu-gross', total > 3*1024*1024);   // Farbe im <style> (Dark-Mode-Regel 2)
+  el.toggleAttribute('data-zu-gross', total > 3*1024*1024);   // Farbe im <style>, nicht inline (sonst greift der Dunkelmodus nicht)
 };
 
 window.sendReply = async function(){

@@ -156,7 +156,7 @@
     <label for="nb-probegruppe">Probegruppe</label>
     <div class="settings-control">
       <textarea id="nb-probegruppe" rows="3" style="width:100%"
-        placeholder="max.mustermann@firma.at">{{ probegruppe | join('\n') }}</textarea>
+        placeholder="max.mustermann@firma.example">{{ probegruppe | join('\n') }}</textarea>
       <div class="hint" style="margin-top:4px">Eine Adresse je Zeile. Liest und sendet schon jetzt wie im
         Notfall: sieht die Kopie auch ohne „für alle lesbar“ und sendet am Exchange vorbei (Probealarm: externe
         per Direktversand, interne nur in die Kopie).</div>
@@ -283,7 +283,7 @@
   <div class="settings-row">
     <label for="nb-wer">Anmeldename oder Adresse</label>
     <div class="settings-control" style="display:flex;gap:6px;flex-wrap:wrap">
-      <input autocapitalize="none" autocorrect="off" spellcheck="false" type="text" id="nb-wer" placeholder="max.mustermann@firma.at" style="min-width:220px">
+      <input autocapitalize="none" autocorrect="off" spellcheck="false" type="text" id="nb-wer" placeholder="max.mustermann@firma.example" style="min-width:220px">
       <button class="btn secondary btn-sm" id="nb-wer-btn" onclick="nbZugriff()">Zeigen</button>
     </div>
   </div>
@@ -554,7 +554,7 @@
   <div class="settings-row">
     <label for="nb-test-name">Anmeldename</label>
     <div class="settings-control"><input spellcheck="false" autocorrect="off" autocapitalize="none" type="text" id="nb-test-name" autocomplete="off"
-      placeholder="max.mustermann@firma.at" style="min-width:220px"></div>
+      placeholder="max.mustermann@firma.example" style="min-width:220px"></div>
   </div>
   <div class="settings-row">
     <label for="nb-test-kennwort">Kennwort</label>

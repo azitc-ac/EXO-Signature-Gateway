@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.26 — 2026-12-04 — Gekürzte Hinweise ohne Strich, Beispielwerte, Rechtstexte
+
+- **Gekürzte Hinweistexte:** Steht in der verborgenen dritten Zeile eines auf zwei Zeilen gekürzten Hinweises ein Code-Ausdruck, ragte dessen Innenabstand als Strich unter die zweite Zeile. Zugeklappt hat er jetzt keinen Innenabstand mehr.
+- **Beispielwerte in Eingabefeldern** (u. a. EWS-Adresse, Domänencontroller, Testadresse, Hosts-Einträge) nutzen eine reservierte Beispieldomäne statt einer echten.
+- **DMARC-Auswertung:** Der Vorschau-Hinweis sagt, dass sich Befunde und Empfehlungen mit den nächsten Fassungen noch ändern können.
+- **Rechtstexte:** In der Datenschutzerklärung nennt die Schlusszeile jetzt dieselbe Fassung wie der Kopf (1.6 vom 2. Dezember 2026). In der Änderungshistorie der Preisliste ist ein überflüssiger Satz zu Fassung 1.2 entfallen. Inhaltlich ändert sich an beiden Dokumenten nichts; beide brauchen keine Zustimmung.
+
+**Zu tun:** nichts.
+
 ## v1.15.25 — 2026-12-04 — S/MIME: „Signaturen eingehender Mails entfernen“ gilt auch für verschlüsselte Post
 
 Ist unter *S/MIME → Signieren* der Schalter „S/MIME-Signaturen eingehender Mails entfernen“ ausgeschaltet, bleibt die Signatur jetzt auch in eingehend **verschlüsselter** Post stehen. Das Gateway entschlüsselt die Mail, lässt die innere Signatur unverändert, und Outlook prüft und zeigt sie selbst an. Bisher galt der Schalter nur für signierte, unverschlüsselte Post. Nach dem Entschlüsseln wurde die Signatur immer entfernt.

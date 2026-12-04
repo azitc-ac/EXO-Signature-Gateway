@@ -350,7 +350,7 @@ def pruefen(postfach: str, code: str, quelle: str = "") -> tuple[bool, str]:
 # ── Passkeys (WebAuthn) ─────────────────────────────────────────────────────
 #
 # rp_id ist der Hostname, unter dem die Seite im Browser offen ist — so, wie
-# der Browser ihn erzwingt (ein Passkey für sig.firma.at signiert nie für eine
+# der Browser ihn erzwingt (ein Passkey für sig.firma.example signiert nie für eine
 # andere Seite). Er wird JE PASSKEY gespeichert: Wer das Webmail unter einem
 # anderen Namen öffnet, bekommt dort keinen Passkey angeboten, sondern den
 # Code-Weg — statt eines rätselhaften Browserfehlers. Unter einer IP-Adresse

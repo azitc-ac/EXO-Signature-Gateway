@@ -9,7 +9,7 @@ Zwei Anforderungen, beide verbindlich:
 2. **Fremde Kopfzeilen nicht umkodieren.** `email.policy.SMTP` faltet bei 78
    Zeichen. Eine Kopfzeile, die das nicht hergibt — die Message-ID von
    Exchange Online ist 85 Zeichen lang und hat kein Leerzeichen — schreibt das
-   email-Paket dann als RFC-2047-Wort (`=?utf-8?q?=3CAMBPR05…=40…?=`). In
+   email-Paket dann als RFC-2047-Wort (`=?utf-8?q?=3CAAAPR00…=40…?=`). In
    `References` und `In-Reply-To` erkennt darin kein Mailprogramm mehr eine
    Kennung: Beim Empfänger zerfällt die Konversation, und eine Antwort, die
    wieder durchs Gateway läuft, wird nicht als Teil der Kette erkannt.

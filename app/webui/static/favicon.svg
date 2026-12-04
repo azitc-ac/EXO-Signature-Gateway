@@ -5,7 +5,7 @@
        Volle Farben, keine Verläufe: Der Azure Marketplace lehnt Logos mit
        Farbverlauf ab, und das Angebots-Logo entsteht aus dieser Datei.
        viewBox mit 1 Einheit Rand: Der weiße Ring des Schlosses reicht bis
-       x=64,25 und wurde bei 0 0 64 64 rechts abgeschnitten. -->
+       x=64,25 und würde bei 0 0 64 64 rechts abgeschnitten. -->
   <defs>
     <clipPath id="body"><rect x="2" y="8" width="60" height="48" rx="10"/></clipPath>
   </defs>
