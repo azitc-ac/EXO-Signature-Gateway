@@ -1,14 +1,9 @@
 #!/usr/bin/env python3
 """Jede benutzte CSS-Klasse muss es auch geben.
 
-ANLASS (2026-08-25)
--------------------
-Die Tabellen der Relay-Seite trugen `class="data-table"`. Diese Klasse gibt es
-in `style.css` nicht — es hatte sie nie gegeben. Folge: keine Rahmen, keine
-Zeilentrenner, keine Dunkelmodus-Abdeckung. Der Nutzer musste es melden.
-
-Der Nutzer: *„können wir das in Zukunft irgendwie verhindern? ich weiß nicht,
-wie oft wir diesen Fall schon hatten. das nervt kolossal!"*
+Eine Klasse, die in keinem Stylesheet definiert ist, wirkt nicht: Eine
+Tabelle mit `class="data-table"` ohne passende Regel in `style.css` hat keine
+Rahmen, keine Zeilentrenner und keine Dunkelmodus-Abdeckung.
 
 ⚠️ WARUM KEINE DER BESTEHENDEN PRÜFUNGEN DAS FINDET
 `jscheck` prüft JavaScript-Syntax, `jsscopecheck` ungebundene Bezeichner,
@@ -18,8 +13,8 @@ kommen gar nicht erst vor — es passiert schlicht **nichts**. Genau das ist die
 Tücke: Ein Tippfehler in einem Attributnamen fällt auf, ein Tippfehler in einem
 Klassennamen sieht aus wie eine Gestaltungsentscheidung.
 
-Frühere Fälle derselben Art: `wizard-step-header` / `wizard-step-body` (die
-Klassen heissen `step-header` / `step-body`).
+Typisches Beispiel: `wizard-step-header` / `wizard-step-body`, wo die
+Klassen `step-header` / `step-body` heissen.
 
 WAS DIESES SKRIPT TUT
 ---------------------
@@ -33,7 +28,7 @@ WAS ES NICHT TUT
 Die Gegenrichtung (Regeln, die niemand benutzt) prüft es bewusst nicht: Eine
 ungenutzte Regel ist Ballast, eine erfundene Klasse ein Fehler. Die beiden in
 einem Werkzeug zu vermengen hiesse, eine lange Liste harmloser Funde vor den
-gefährlichen zu legen — und dann wird es weggedrückt.
+gefährlichen zu legen, und dann wird es übergangen.
 
 Aufruf:
     python3 tools/cssklassencheck.py
@@ -91,9 +86,8 @@ def definierte_klassen(wurzel: Path) -> set[str]:
     ⚠️ Die Stylesheets sind NICHT die einzige Quelle. Eigenständige Seiten
     bringen ihr CSS in einem `<style>`-Block der Vorlage mit — das Portal, die
     Selbstbedienung, die Add-in-Seiten, und auch `dashboard.html` für seine
-    Spaltenbreiten. Der erste Lauf meldete 128 Stellen, weit über hundert davon
-    aus genau diesem Grund. Ein Werkzeug mit dieser Trefferquote wird
-    weggedrückt — und dann hört man es auch nicht mehr, wenn es recht hat.
+    Spaltenbreiten. Ohne diese Quelle gälte ein Grossteil der benutzten
+    Klassen als undefiniert, und die echten Funde gingen darin unter.
     """
     aus: set[str] = set()
     quellen = [d.read_text("utf-8") for d in _stylesheets(wurzel)]
@@ -148,14 +142,13 @@ def _ist_anker(name: str, quelltext: str) -> bool:
     """Wird die Klasse als SELEKTOR benutzt, statt zu gestalten?
 
     Ein `class="mb-sig"`, das nur dazu dient, das Element per JavaScript
-    wiederzufinden, braucht keine CSS-Regel. Von 39 Erstmeldungen waren 31
-    genau das — sie alle in eine Ausnahmenliste zu schreiben hiesse, eine
-    Pflegelast zu erzeugen, die niemand trägt.
+    wiederzufinden, braucht keine CSS-Regel. Solche Anker sind häufig; sie
+    alle in eine Ausnahmenliste zu schreiben hiesse, eine Pflegelast zu
+    erzeugen, die niemand trägt.
 
-    ⚠️ Das Muster muss den Elementnamen VOR dem Punkt zulassen. Der erste
-    Entwurf tat das nicht, hielt `closest('details.lifecycle-section')` für
-    keinen Zugriff — und ich habe die Klasse daraufhin entfernt und damit einen
-    Aufklapper zerstört. Gefunden hat das erst der Suchlauf danach. Eine
+    ⚠️ Das Muster muss den Elementnamen VOR dem Punkt zulassen, sonst gilt
+    etwa `closest('details.lifecycle-section')` nicht als Zugriff, und wer die
+    Klasse daraufhin entfernt, zerstört einen Aufklapper. Eine
     Erkennung, die zu eng greift, ist hier gefährlicher als eine, die zu weit
     greift: Sie meldet nicht nur zu viel, sie verleitet zum Löschen.
 
@@ -167,8 +160,7 @@ def _ist_anker(name: str, quelltext: str) -> bool:
     # stehen in Template-Literalen:
     #     document.querySelector(`.lc-backend[data-email="${CSS.escape(e)}"]`)
     # Ein Muster, das nur ' und " kennt, hält solche Klassen für unbenutzt und
-    # meldet sie als erfunden — neun Stück auf einen Schlag, alle zu Unrecht.
-    # Und ein Werkzeug, das neun richtige Stellen anmahnt, wird weggedrückt.
+    # meldet sie zu Unrecht als erfunden.
     z = r"['\"`]"
     return bool(re.search(
         rf"""(querySelector\w*\(\s*{z}[^'"`]*\.{n}\b"""            # '.x' / `div.x`

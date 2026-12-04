@@ -2,8 +2,9 @@
 # Gleicht an den Gateway-Transportregeln NUR die Loop-Ausnahme an
 # (ExceptIfHeaderMatchesMessageHeader + ExceptIfHeaderMatchesPatterns).
 # Gate, Connector, übrige Bedingungen und Ausnahmen bleiben unberührt.
-# Anlass: Bis v1.10.43 war die Markierung überall `1`; Post eines anderen
-# Gateways nahm die eigenen S/MIME-Regeln dadurch aus (regel_kennung.py).
+# Zweck: Die Markierung ist je Tenant eigen. Prüft eine Regel noch auf einen
+# festen Wert, nimmt Post eines anderen Gateways die eigenen S/MIME-Regeln aus
+# (regel_kennung.py).
 # RuleName = kommagetrennte Liste; fehlende Regeln werden übersprungen.
 # Ausgabe: eine JSON-Zeile {ok, regeln:[{name, found, vorher, nachher}]}.
 param(

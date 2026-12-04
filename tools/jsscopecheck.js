@@ -3,34 +3,19 @@
  * Sucht Bezeichner, die zur Laufzeit nirgends aufgelöst werden — mit echter
  * Geltungsbereichs-Analyse statt Namensliste.
  *
- * Anlass (2026-07-30): `_updShowSuccess()` in backup.html las `current`, um
- * "vorher → nachher" zu bilden. Deklariert war der Name aber nur INNERHALB von
- * `_updOnTargetChange()`. Ergebnis war ein ReferenceError, den der catch-Zweig
- * der Abfrageschleife in "Container wird neu gestartet…" übersetzte — das
- * Update blieb dauerhaft in dieser Anzeige stehen, obwohl es fertig war.
+ * Typischer Fall: Eine Funktion liest einen Namen, der nur INNERHALB einer
+ * anderen Funktion deklariert ist. Zur Laufzeit entsteht ein ReferenceError;
+ * landet er in einem catch-Zweig, erscheint eine Meldung, die auf das Falsche
+ * zeigt (etwa „Container wird neu gestartet…“, obwohl das Update fertig ist).
  *
- * Warum die vorhandenen Prüfungen das NICHT sahen:
- *   jscheck.py   — `node --check` prüft Syntax; die war einwandfrei.
- *   jsrefcheck.js— prüft nur AUFRUFE (`foo(…)`), `current` ist ein reiner
- *                  Lesezugriff. Und es sammelt Definitionen DATEIWEIT in eine
- *                  flache Menge: `current` kam darin vor, nur eben in einer
- *                  anderen Funktion. Ohne Geltungsbereiche ist der Fall
- *                  grundsätzlich nicht zu sehen.
- *
- * Dieses Werkzeug ERSETZT jsrefcheck.js — Aufrufe sind Bezeichner, die
- * Prüfung hier ist die genauere. Sein Anlass bleibt gültig und sei
- * festgehalten: `_reflowPlain()` in settings_connect.html rief viermal
- * `_mdEscape()` auf, das es nach der Zusammenführung der Escaper nicht mehr
- * gab; der ReferenceError landete in einem catch-Zweig und wurde dort als
- * „Nutzungsbedingungen konnten nicht geladen werden" ausgegeben — eine
- * Meldung, die auf das Falsche zeigt. Genau dieselbe Verwechslung erzeugte
- * jetzt „Container wird neu gestartet…".
- *
- * Beim ersten Lauf fand diese Prüfung drei Fehler, die beide Vorgänger nicht
- * sehen konnten: `escC` als Funktionsreferenz in `needing.map(escC)` (Rest
- * derselben Escaper-Zusammenführung — kein Aufruf, daher unsichtbar für
- * jsrefcheck), sowie `_licFall` und `_licState` in `licBuy()`, deren
- * Deklarationen beim Umbau auf das Abonnement entfielen.
+ * Warum andere Prüfungen das NICHT sehen:
+ *   jscheck.py   — `node --check` prüft nur die Syntax.
+ *   Namenslisten — eine dateiweite, flache Menge aller Definitionen enthält
+ *                  den Namen, nur eben aus einer anderen Funktion. Ohne
+ *                  Geltungsbereiche ist der Fall grundsätzlich nicht zu sehen.
+ *                  Eine Prüfung nur auf AUFRUFE (`foo(…)`) übersieht zudem
+ *                  reine Lesezugriffe und Funktionsreferenzen wie
+ *                  `liste.map(escC)`.
  *
  * ABGRENZUNG — was diese Prüfung bewusst NICHT tut
  * ------------------------------------------------
@@ -271,7 +256,7 @@ if (!dir) {
   process.exit(2);
 }
 
-// Wie in jsrefcheck.js: die Helfer aus common.js/base.html stehen NICHT jeder
+// Die Helfer aus common.js/base.html stehen NICHT jeder
 // Seite zur Verfügung — portal.html und smime_selfservice.html sind bewusst
 // eigenständig. Diese Unterscheidung ist der halbe Sinn der Prüfung.
 const gemeinsameNamen = new Set();
@@ -285,9 +270,8 @@ for (const f of gemeinsam) {
 }
 // base.html getrennt: Ihre Helfer (escJsAttr, tabelleHinweis …) hat nur, wer
 // base.html ERWEITERT. Eine eigenständige Seite, die bloß common.js lädt
-// (notfall.html), hat sie nicht. Bis 2026-11-15 lagen beide in einem Topf —
-// escJsAttr auf notfall.html galt als gebunden und warf im Browser
-// „escJsAttr is not defined“.
+// (notfall.html), hat sie nicht. Lägen beide in einem Topf, gälte etwa
+// escJsAttr dort als gebunden und würfe im Browser „escJsAttr is not defined“.
 const basisNamen = new Set();
 const basis = path.join(dir, 'base.html');
 if (fs.existsSync(basis)) {
@@ -325,8 +309,8 @@ function versorgung(html, datei) {
 }
 
 // Gegenrichtung zu versorgung(): Eine SEITE ruft Funktionen auf, die ein
-// eingebundener Baustein bereitstellt (z. B. zustimmungDann() aus _zustimmung.html,
-// seit 2026-10-21). Deren Namen — Deklarationen und `window.x = …` — gelten auf
+// eingebundener Baustein bereitstellt (z. B. zustimmungDann() aus
+// _zustimmung.html). Deren Namen — Deklarationen und `window.x = …` — gelten auf
 // der Seite als gebunden. Nur direkt eingebundene Bausteine, nicht transitiv.
 function bausteinNamen(html) {
   const namen = new Set();
@@ -344,7 +328,7 @@ function bausteinNamen(html) {
 }
 
 // Eigenständige Seite, die ein eigenes Skript aus static/ einbindet (etwa
-// self.html → addin_anmeldung.js, seit 2026-11-19): Dessen Namen gelten auf
+// self.html → addin_anmeldung.js): Dessen Namen gelten auf
 // der Seite als gebunden — wie bei bausteinNamen(), nur über <script src>.
 // Nur Dateien, die es unter static/ wirklich gibt; ein Tippfehler im src
 // bindet also nichts und der Aufruf fällt weiter auf.

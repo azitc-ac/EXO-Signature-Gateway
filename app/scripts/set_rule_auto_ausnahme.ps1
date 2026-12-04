@@ -1,11 +1,11 @@
 # set_rule_auto_ausnahme.ps1
 # Ergänzt an den Gateway-Routing-Regeln NUR deren Ausnahmen: Auto-Antworten
 # (ExceptIfHeaderContainsMessageHeader 'Auto-Submitted' + Wort 'auto') und
-# Kalenderelemente (ExceptIfMessageTypeMatches Calendaring, seit v1.12.43 geprüft).
+# Kalenderelemente (ExceptIfMessageTypeMatches Calendaring).
 # Gate, Connector, übrige Bedingungen und Ausnahmen bleiben unberührt.
-# Anlass: Die Ausnahme kam mit v1.9.88 (01.10.2026) nur an neu angelegte Regeln;
-# ältere Regeln zogen Abwesenheitsnotizen (MAIL FROM:<>) ins Gateway, wo der
-# Rückweg an externe Empfänger scheitert (regel_auto_ausnahme.py).
+# Zweck: Regeln ohne diese Ausnahme ziehen Abwesenheitsnotizen (MAIL FROM:<>)
+# ins Gateway, wo der Rückweg an externe Empfänger scheitert
+# (regel_auto_ausnahme.py).
 # RuleName = kommagetrennte Liste; fehlende Regeln werden übersprungen.
 # Ausgabe: eine JSON-Zeile {ok, regeln:[{name, found, vorher, nachher}]}.
 param(

@@ -3,12 +3,11 @@
  * Sucht KOPIEN im JavaScript der Oberfläche: gleich gebaute Code-Stücke an
  * mehreren Stellen, auch wenn die Variablen anders heißen.
  *
- * Anlass (2026-10-21): Sieben Stellen öffneten ein Anmeldefenster in vier
- * Bauweisen; die jüngste blockierte der Browser stumm. Die Konsolidierung vom
- * 26.07. hatte das nicht erfasst, weil sie nach BEKANNTEN Kategorien vorging
- * (Escaper, Speichern, Meldungen …) und `driftcheck.py` nur diese prüft. Eine
- * Kopie, die noch niemand als Kategorie benannt hat, sieht keine Prüfung.
- * Dieses Werkzeug sucht ohne Kategorie: nach Ähnlichkeit.
+ * Kopien driften: Dieselbe Aufgabe (etwa ein Anmeldefenster öffnen) entsteht
+ * in mehreren Bauweisen, und nicht jede verhält sich gleich. `driftcheck.py`
+ * prüft nur BEKANNTE Kategorien (Escaper, Speichern, Meldungen …); eine Kopie,
+ * die noch niemand als Kategorie benannt hat, sieht es nicht. Dieses Werkzeug
+ * sucht ohne Kategorie: nach Ähnlichkeit.
  *
  * Verfahren: Inline-Skripte der Vorlagen (Jinja neutralisiert wie in
  * jsscopecheck.js) und die eigenen .js-Dateien werden mit acorn in Tokens
@@ -231,8 +230,8 @@ if (STAND) {
     process.exit(1);
   }
   // Weniger als im Stand ist ein Gewinn — aber nur, wenn er festgehalten wird.
-  // Bis v1.12.23 nur ein Hinweis mit Exit 0: Der Spielraum blieb stehen, und
-  // eine spätere Kopie passte wieder hinein, ohne dass etwas anschlug.
+  // Deshalb Exit 1 statt eines blossen Hinweises: Sonst bliebe der Spielraum
+  // stehen, und eine spätere Kopie passte wieder hinein, ohne dass etwas anschlägt.
   if (weniger.length) {
     console.log(`Weniger Kopien als im Stand: ${weniger.join(', ')}.\n`
                 + 'Stand neu schreiben, damit der Gewinn gesichert ist: '
