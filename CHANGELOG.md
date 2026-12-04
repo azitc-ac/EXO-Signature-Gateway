@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.18 — 2026-12-04 — Standardvorlage einheitlich
+
+Die Standardvorlage im Image (`/app/templates`) ist jetzt identisch mit der Standardvorlage, die beim ersten Start in den Vorlagenordner gelegt wird. Beide Installationswege liefern damit dieselbe Vorlage.
+
+**Zu tun:** nichts. Eine Standardvorlage, die bereits in deinem Vorlagenordner liegt, bleibt unverändert.
+
 ## v1.15.17 — 2026-12-03 — DNS-01: Azure DNS erprobt, Anleitung zum Vorbereiten
 
 Let's Encrypt über DNS-01 mit **Azure DNS** ist gegen einen echten Azure-Tenant
