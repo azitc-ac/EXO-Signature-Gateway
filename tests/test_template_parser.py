@@ -102,7 +102,7 @@ def test_fremdes_hinweisband_wird_erkannt():
            '<tr><td style="background:#EFF6FF;border-left:3px solid #2563EB;'
            'padding:6px 14px;color:#1E3A5F;">'
            '💡 <strong>Schon gewusst?</strong>&nbsp; Tipps &amp; Tools — '
-           '<a href="https://blog.zarenko.net">blog.zarenko.net</a>'
+           '<a href="https://blog.example.com">blog.example.com</a>'
            '</td></tr></table>')
     meta = tp.parse_html(roh)
     b = meta["blocks"][0]
@@ -112,7 +112,7 @@ def test_fremdes_hinweisband_wird_erkannt():
     assert b["padding"] == 6 and b["padding_x"] == 14
     # Der Inhalt darin bleibt vollständig.
     inhalt = tb.render_html({"version": 1, "blocks": [b]})
-    assert "Schon gewusst?" in inhalt and "blog.zarenko.net" in inhalt
+    assert "Schon gewusst?" in inhalt and "blog.example.com" in inhalt
 
 
 def test_unbekanntes_html_geht_nicht_verloren():
@@ -630,9 +630,8 @@ def test_zeile_mit_inhalt_wird_kein_abstand():
 def test_name_ist_keine_grussformel():
     """In echten Signaturen steht in der ersten Zeile oft der NAME.
 
-    Aufgefallen beim Übernehmen einer echten Signatur: Aus „Max Mustermann"
-    wurde eine „Grußformel". Auf die Ausgabe wirkt sich das nicht aus — beide
-    geben denselben Text —, auf die Verständlichkeit des Baukastens sehr wohl.
+    Auf die Ausgabe wirkt sich die Einordnung nicht aus — beide geben
+    denselben Text —, auf die Blockliste des Baukastens schon.
     """
     meta = tp.parse_html('<table><tr><td>Max Mustermann</td></tr>'
                          '<tr><td>Musterfirma GmbH</td></tr></table>')
