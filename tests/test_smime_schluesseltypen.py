@@ -52,8 +52,10 @@ def test_csr_traegt_den_gewaehlten_schluessel():
 
 def test_smime_schluessel_entstehen_nur_in_smime_schluessel():
     """Keine zweite Stelle, die S/MIME-Schlüssel mit eigenem Typ erzeugt.
-    Erlaubt außerhalb: ACME-Kontoschlüssel, TLS (DNS-01), DKIM."""
+    Erlaubt außerhalb: ACME-Kontoschlüssel, TLS (DNS-01), DKIM, Zertifikat der
+    Azure-DNS-App (Anmeldung an Azure, kein S/MIME)."""
     erlaubt = {("acme_state.py", "get_or_create_account_key"), ("tls_acme_dns.py", "*"),
+               ("azure_einrichtung.py", "zertifikat_erzeugen"),
                ("dkim_signatur.py", "*"), ("smime_schluessel.py", "*")}
     funde = []
     for p in APP.rglob("*.py"):
