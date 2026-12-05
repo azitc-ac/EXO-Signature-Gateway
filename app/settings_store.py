@@ -761,8 +761,8 @@ def _migrate_v2_to_v3(data: dict) -> dict:
 
     Der eine Schalter gatete zwei verschieden riskante Dinge: das sichere
     Entfernen der Outlook-Mobile-Signatur (an bekannten Div-IDs) und die
-    experimentelle Desktop-Heuristik. Sein Vorgabewert True widersprach seit
-    v1.4.91 der UI-Empfehlung „im Zweifel deaktiviert lassen".
+    experimentelle Desktop-Heuristik. Für die Heuristik empfiehlt die
+    Oberfläche „im Zweifel deaktiviert lassen“; die Vorgabe folgt dem.
 
     Ein GESPEICHERTER Wert war die bewusste Wahl für die Heuristik → nach
     `_DESKTOP`. `_MOBILE` kommt neu auf True (sicher). Wer nie speicherte, hat

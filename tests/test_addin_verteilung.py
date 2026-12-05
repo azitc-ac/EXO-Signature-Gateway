@@ -20,7 +20,7 @@ import aufgaben
 import health_check
 import settings_store
 
-VERF = "00000000-0000-5000-8000-0000000000a4"
+VERF = "00000000-0000-0000-0000-000000000033"
 KNOPF = "11111111-2222-3333-4444-555555555555"
 SOLL = "1.11.57"
 # Relativ zu jetzt (test_keine_zeitbomben); Sekundengenau wie der gespeicherte ISO-Wert.

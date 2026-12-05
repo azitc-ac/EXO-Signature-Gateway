@@ -50,7 +50,7 @@ def _portal_base_url() -> str:
 
 
 def _match_rule_addr(pattern: str, addr: str) -> bool:
-    """'' = beliebig; '@domain.de' = Domain-Suffix; sonst exakte Adresse."""
+    """'' = beliebig; '@example.com' = Domain-Suffix; sonst exakte Adresse."""
     pattern = (pattern or "").strip().lower()
     if not pattern:
         return True
@@ -1145,8 +1145,8 @@ class SignatureHandler:
                     parts = msg.get_payload()
                     inner_part = parts[0] if isinstance(parts, list) and parts else None
 
-                    # Own signed mail returned via external forwarding (e.g. GMX
-                    # auto-forward): outer wrapper has X-Sig-Applied set by our
+                    # Own signed mail returned via external forwarding (an
+                    # external mailbox forwarding automatically): outer wrapper has X-Sig-Applied set by our
                     # signer. Strip the S/MIME and re-deliver to the actual SMTP
                     # recipients; the inner body's To: header still points at the
                     # original external address and must not be used for routing.

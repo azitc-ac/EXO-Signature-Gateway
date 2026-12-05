@@ -25,7 +25,7 @@ def soll(monkeypatch):
 
 
 def test_nicht_gefunden_heisst_nicht_installiert(soll):
-    roh = "!||The operation couldn't be performed because object '000000a4' couldn't be found."
+    roh = "!||The operation couldn't be performed because object '00000000' couldn't be found."
     erg = health_check._check_addins({f"id-{a}": roh for a in soll})
     for a in soll:
         assert erg[a]["status"] == "skip"

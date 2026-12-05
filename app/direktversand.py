@@ -100,8 +100,7 @@ def helo_name(quelle, rueckfall: str | None) -> str | None:
 
 
 def _helo() -> str | None:
-    """HELO-Name des Gateways: öffentlicher Hostname, sonst localhost.localdomain
-    (Verhalten seit v1.10.20, tests/test_direktversand.py)."""
+    """HELO-Name: öffentlicher Hostname, sonst localhost.localdomain."""
     import aussenadresse
     return helo_name(aussenadresse.ehlo_hostname, "localhost.localdomain")
 

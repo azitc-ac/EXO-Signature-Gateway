@@ -460,7 +460,7 @@ async def complete_order_after_challenge(order: dict) -> None:
 async def _finalisieren(client, order: dict, order_data: dict, email: str, fid: str) -> str:
     """CSR einreichen und auf „valid“ warten. Liefert die Zertifikats-URL."""
     log.info("[acme:%s] order ready for %s — submitting CSR", fid, email)
-    # (Existing-cert revocation for the CASTLE renewal bug happens at order
+    # (Revoking an existing certificate for a re-issuance happens at order
     # creation time in initiate_acme_order — it must precede new-order, not
     # finalize.) Small grace period before finalize (eventual-consistency).
     await asyncio.sleep(5)
@@ -505,12 +505,11 @@ def b64url_decode_csr(s: str) -> bytes:
 async def _revoke_existing_cert_before_reissue(email: str, client: "AcmeClient", fid: str) -> None:
     """Revoke the identity's current signing cert before finalizing a new order.
 
-    CASTLE (acme.castle.cloud) has a server-side bug: finalize() throws a hard
-    500 FileNotFoundError whenever a *valid* certificate already exists for the
-    email identity — i.e. every renewal/re-issuance fails, while first issuance
-    works. It does not depend on the client IP or the ACME account. Revoking
-    the existing cert first clears CASTLE's broken state and lets re-issuance
-    succeed.
+    For an email identity that already holds a *valid* certificate, CASTLE
+    (acme.castle.cloud) answers finalize() with HTTP 500 (FileNotFoundError);
+    first issuance is not affected, and neither client IP nor ACME account
+    matter. The code therefore revokes the existing certificate first; the
+    re-issuance then succeeds.
 
     We revoke using the OLD certificate's own private key (JWK-signed), so this
     works even if the issuing ACME account was reset/lost (the stuck-identity
@@ -987,7 +986,7 @@ async def initiate_acme_order(
         save_account_url(account_url, email, staging=staging)
         log.info("[acme:%s] account registered: %s", flow_id, account_url)
 
-    # CASTLE renewal workaround: revoke any existing cert for this identity BEFORE
+    # Re-issuance with CASTLE: revoke any existing cert for this identity BEFORE
     # placing the new order. CASTLE links the identity's existing valid cert at
     # ORDER-CREATION time; if a valid cert exists when new-order runs, the order is
     # born into a state whose finalize() later dies with 500 FileNotFoundError.

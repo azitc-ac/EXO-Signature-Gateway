@@ -957,13 +957,10 @@ def _knopf_bauen(base: str, hostname: str, addin_id: str, lokal: bool, t: dict) 
 # der Exchange-SERVER die Adresse erreichen, Umleitungen nimmt er nicht („URLs
 # with redirections are not supported“). Hauptweg ist -FileData: Mit Exchange SE
 # scheitert -Url mit „The app couldn't be downloaded.“, obwohl Invoke-WebRequest
-# auf demselben Server die Adresse abruft und die Route ohne Anmeldung 200 + XML
-# ohne Umleitung liefert. Weder das Gateway-Protokoll (manifest_abruf_loggen)
-# noch ein vorgeschalteter Proxy sieht dabei eine Verbindung — der
-# Exchange-Dienst scheitert VOR dem Netz (eigener Dienstkontext/WinHTTP statt
-# Sitzungs-Proxy). An einer schon vorhandenen AppId liegt es nicht.
-# Manifeste: Verfassen-Add-in unverändert (verlangt höchstens Mailbox 1.5, lokal
-# eingespielt ✓). Knopf-Add-in in eigener Fassung ohne Mailbox 1.13
+# auf demselben Server die Adresse abruft: Der Exchange-Dienst scheitert vor
+# dem Netz (eigener Dienstkontext/WinHTTP statt Sitzungs-Proxy).
+# Manifeste: Verfassen-Add-in unverändert (verlangt höchstens Mailbox 1.5).
+# Knopf-Add-in in eigener Fassung ohne Mailbox 1.13
 # (knopf_manifest_xml(lokal=True), KNOPF_LOKAL_PFAD) — die Exchange-Online-
 # Fassung lehnt Exchange lokal ab.
 # Kennung: dieselbe wie in Exchange Online. Die lokale Organisation und

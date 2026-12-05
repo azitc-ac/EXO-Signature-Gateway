@@ -1,4 +1,4 @@
-# Postfix für den Direktversand des Gateways (eigener Container).
+# Postfix für den Direktversand (eigener Container).
 #
 # Der Container ist auf JEDER Installation vorhanden, aber untätig, solange der
 # Direktversand in der Oberfläche aus ist: Dann steht `default_transport` auf

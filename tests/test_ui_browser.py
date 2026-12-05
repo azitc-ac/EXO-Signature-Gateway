@@ -3697,7 +3697,7 @@ def test_mail_protokoll_einzeilig_und_spalten_ziehbar(seite, monkeypatch):
     gleich hoch (einzeilig), Langes gekürzt mit
     vollem Text im title; die Absenderspalte lässt sich ziehen, die Breite gilt
     nach dem Neuladen weiter (localStorage)."""
-    lang = "max.mustermann.mit.einem.sehr.langen.namen@beispiel-firma-mit-langem-namen.at"
+    lang = "max.mustermann.mit.einem.sehr.langen.namen@beispiel-firma-mit-langem-namen.example"
     an = ", ".join(f"empfaenger{i}.mit.langer.adresse@firma.at" for i in range(6))
     events = [
         {"ts": "2026-01-02T10:00:00Z", "sender": lang, "recipients": an.split(", "),
