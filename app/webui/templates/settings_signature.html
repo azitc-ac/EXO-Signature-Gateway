@@ -207,7 +207,7 @@
           {%- endif -%}
         </span>
         <button type="button" class="btn secondary btn-sm" id="regel-bedingung-pruefen" onclick="regelBedingungPruefen(this)">Transportregel prüfen</button>
-        <button type="button" class="btn secondary btn-sm" id="regel-bedingung-entfernen" onclick="regelBedingungEntfernen(this)"
+        <button type="button" class="btn danger btn-sm" id="regel-bedingung-entfernen" onclick="regelBedingungEntfernen(this)"
                 {% if not (regel_stand and regel_stand.sent_to_scope) %}hidden{% endif %}>Empfängerbedingung entfernen</button>
         <span id="regel-bedingung-result" class="fortschritt" hidden></span>
       </div>

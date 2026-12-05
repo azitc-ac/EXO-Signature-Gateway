@@ -36,7 +36,7 @@ PRIMARY_ERLAUBT = {
     "smime.html": {"sammelStarten"},          # Sammelbestellung auslösen
 }
 # Eigenes Stylesheet, lädt style.css nicht — dort gelten deren Klassen.
-AUSGENOMMEN = {"addin_compose.html", "portal.html", "self.html", "smime_selfservice.html"}
+AUSGENOMMEN = {"addin_compose.html", "notfall.html", "portal.html", "self.html", "smime_selfservice.html"}
 VERBOTEN_IM_STIL = ("font-size", "padding", "background", "color", "font-weight",
                     "border-radius", "border-color", "border-bottom")
 
@@ -86,6 +86,20 @@ def test_jeder_knopf_hat_eine_farbklasse(seite):
     for t in _knoepfe(seite.read_text(encoding="utf-8")):
         klassen = _attr(t, "class")
         assert any(f in klassen for f in ("primary", "secondary", "danger")), f"{seite.name}: {t}"
+
+
+_ENTFERNEN = re.compile(r"(?i)lösch|entfern|widerruf")
+
+
+@pytest.mark.parametrize("seite", _seiten(), ids=lambda p: p.name)
+def test_loeschen_entfernen_widerrufen_ist_rot(seite):
+    """Ein Knopf, der etwas löscht, entfernt oder widerruft, ist rot (`btn danger`) —
+    auch ohne Klasse oder in per JavaScript gebauten Zeilen."""
+    text = seite.read_text(encoding="utf-8")
+    falsch = [f"{tag[:90]} | {beschriftung.strip()[:30]}"
+              for tag, beschriftung in re.findall(r"(<button\b[^>]*>)([^<]{0,60})", text)
+              if _ENTFERNEN.search(beschriftung) and "danger" not in _attr(tag, "class").split()]
+    assert not falsch, f"{seite.name}: " + "; ".join(falsch)
 
 
 @pytest.mark.parametrize("seite", _seiten(), ids=lambda p: p.name)

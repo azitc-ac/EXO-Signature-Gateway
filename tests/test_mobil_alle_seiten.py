@@ -253,3 +253,96 @@ def test_beispieldaten_kommen_an(browser, server, sitzung):  # noqa: F811
                              timeout=15000)
     finally:
         ctx.close()
+
+
+# ── Knöpfe gerendert: eine Linie auf jeder Seite ─────────────────────────────
+#
+# Die Klassen allein (test_knopf_linie) sagen nicht, wie ein Knopf aussieht:
+# Der Browser gibt <button> eine eigene Schrift, eine fehlende Dunkel-Regel
+# lässt einen hellen Knopf aufleuchten, ein Inline-Stil ändert die Höhe. Hier
+# wird gerendert gemessen, je Seite bei 1024 und 1280 px, hell und dunkel.
+
+KNOPF_BREITEN = (1024, 1280)
+# Höhe je Größenklasse in px (einzeilige Beschriftung). Eine Beschriftung, die
+# umbricht, ist selbst ein Befund: Sie steht dann in einer zu schmalen Spalte.
+KNOPF_HOEHE = {"btn-sm": 22, "btn": 32}
+KNOPF_TOLERANZ = 3
+# Seite → Grund. Leer ist der Sollzustand.
+KNOPF_AKZEPTIERT: dict[str, str] = {}
+
+_KNOPF_MESSUNG = """([hoehe, toleranz]) => {
+  const sichtbar = e => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e);
+    return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
+  const name = e => (e.id ? '#' + e.id : e.tagName.toLowerCase()
+      + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\\s+/).join('.') : ''))
+      + ' „' + (e.innerText || e.value || '').trim().slice(0, 25) + '“';
+  // Seiten mit eigenem Stylesheet (Add-in-Aufgabenbereich, Self-Service) haben
+  // eigene Klassen; die Linie gilt für Seiten mit style.css.
+  if (!document.querySelector('link[href*="/static/style.css"]')) return {schrift: [], hoehen: [], leuchtet: []};
+  const erste = f => f.split(',')[0].replace(/["']/g, '').trim();
+  // Feste Breite für Schlüssel, Kennungen und Konfigurationstext ist Absicht.
+  const code = f => /mono|consolas|menlo|courier/i.test(f);
+  const seite = erste(getComputedStyle(document.body).fontFamily);
+  const hell = farbe => { const m = farbe.match(/\\d+(\\.\\d+)?/g); if (!m) return false;
+    const [r, g, b, a] = m.map(Number); if (a === 0 || farbe === 'transparent') return false;
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.6; };
+  const dunkel = document.documentElement.getAttribute('data-theme') === 'dark';
+  const schrift = [], hoehen = [], leuchtet = [];
+  for (const e of document.querySelectorAll('button, input, select, textarea, a.btn, label.btn')) {
+    if (!sichtbar(e)) continue;
+    const s = getComputedStyle(e);
+    if (erste(s.fontFamily) !== seite && !code(s.fontFamily)) schrift.push(name(e) + ': ' + erste(s.fontFamily));
+    if (e.classList.contains('btn') && !e.classList.contains('btn-toggle')) {
+      const soll = e.classList.contains('btn-sm') ? hoehe['btn-sm'] : hoehe['btn'];
+      const ist = Math.round(e.getBoundingClientRect().height);
+      if (Math.abs(ist - soll) > toleranz) hoehen.push(name(e) + ': ' + ist + ' px statt ' + soll);
+      if (dunkel && hell(s.backgroundColor)) leuchtet.push(name(e) + ': ' + s.backgroundColor);
+    }
+    if (dunkel && e.type === 'file') {
+      const k = getComputedStyle(e, '::file-selector-button').backgroundColor;
+      if (hell(k)) leuchtet.push(name(e) + ' Dateiknopf: ' + k);
+    }
+  }
+  return {schrift: schrift.slice(0, 6), hoehen: hoehen.slice(0, 6), leuchtet: leuchtet.slice(0, 6)};
+}"""
+
+
+def _knoepfe_messen(browser, server, keks, pfad, breite):  # noqa: F811
+    import sso
+    ctx = browser.new_context(viewport={"width": breite, "height": 900})
+    try:
+        ctx.add_cookies([{"name": sso.SESSION_COOKIE, "value": keks,
+                          "domain": "127.0.0.1", "path": "/"}])
+        ctx.route("**/api/watchdog/status*",
+                  lambda r: r.fulfill(status=200, content_type="application/json",
+                                      body=json.dumps(WAECHTER)))
+        pg = ctx.new_page()
+        pg.on("dialog", lambda d: d.dismiss())
+        pg.goto(f"{server}{pfad}", wait_until="domcontentloaded", timeout=30000)
+        try:
+            pg.wait_for_load_state("networkidle", timeout=8000)
+        except Exception:
+            pass                                            # Seiten mit Dauerabfrage
+        pg.wait_for_timeout(300)
+        erg = {}
+        for thema in ("light", "dark"):
+            pg.evaluate("t => document.documentElement.setAttribute('data-theme', t)", thema)
+            pg.wait_for_timeout(50)
+            erg[thema] = pg.evaluate(_KNOPF_MESSUNG, [KNOPF_HOEHE, KNOPF_TOLERANZ])
+        return erg
+    finally:
+        ctx.close()
+
+
+@pytest.mark.parametrize("breite", KNOPF_BREITEN)
+def test_knoepfe_gerendert_einheitlich(browser, server, sitzung, html_seiten, breite):  # noqa: F811
+    befunde = []
+    for pfad in html_seiten:
+        if pfad in KNOPF_AKZEPTIERT:
+            continue
+        for thema, m in _knoepfe_messen(browser, server, sitzung, pfad, breite).items():
+            for art, liste in (("fremde Schrift", m["schrift"]), ("Höhe", m["hoehen"]),
+                               ("hell im Dunkelmodus", m["leuchtet"])):
+                if liste:
+                    befunde.append(f"{pfad} [{thema}] {art}: " + "; ".join(liste))
+    assert not befunde, f"Bei {breite} px:\n  " + "\n  ".join(befunde)

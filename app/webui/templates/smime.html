@@ -363,7 +363,7 @@
                 Widerrufen
               </button>
               {% endif %}
-              <button class="btn secondary btn-sm"
+              <button class="btn danger btn-sm"
                       onclick="deleteCertSlot({{ u.email|tojson|forceescape }},{{ c.slot_id|tojson|forceescape }})">
                 Löschen
               </button>
@@ -661,7 +661,7 @@
       <td style="white-space:nowrap">
         <button class="btn secondary btn-sm" onclick="showCertDetails({{ c.email|tojson|forceescape }},'recipient')">Ansicht</button>
         <a class="btn secondary btn-sm" href="/api/smime/recipient/download/{{ c.email }}" download="{{ c.email }}.cer">Download</a>
-        <button class="btn secondary btn-sm" onclick="deleteRcptCert({{ c.email|tojson|forceescape }})">Löschen</button>
+        <button class="btn danger btn-sm" onclick="deleteRcptCert({{ c.email|tojson|forceescape }})">Löschen</button>
       </td>
     </tr>
     {% endfor %}
@@ -2037,7 +2037,7 @@ async function loadPortalAdmin() {
         + '<td>' + fmtDate(m.created_at) + '</td>'
         + '<td>' + fmtDate(m.expires_at) + '</td>'
         + '<td>' + status + '</td>'
-        + '<td><button class="btn secondary btn-sm" onclick="revokePortalMsg(\'' + escJsAttr(m.token) + '\', this)">Widerrufen</button></td>'
+        + '<td><button class="btn danger btn-sm" onclick="revokePortalMsg(\'' + escJsAttr(m.token) + '\', this)">Widerrufen</button></td>'
         + '</tr>';
     }).join('');
   } catch(e) { /* Seite bleibt ohne Portal-Daten nutzbar */ }

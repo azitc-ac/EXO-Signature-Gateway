@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.30 — 2026-12-05 — Knöpfe einheitlich: Schrift, Löschen in Rot, Dateiauswahl
+
+- **Schrift:** Knöpfe, Eingabefelder und Auswahllisten nutzen die Schrift der Oberfläche. Bisher setzte der Browser dort eine eigene (Arial), sodass ein Knopf neben einem gleich gestalteten Link anders aussah.
+- **Löschen, Entfernen, Widerrufen** sind überall rot, auch in Tabellenzeilen (Geräte, Identitäten, Weiterleitungsziele, DKIM, Zertifikate, Portal-Nachrichten, Kampagnen, Wächter, Lizenz) und beim ACME-Kontoschlüssel unter *Diagnose*.
+- **Dateiauswahl:** Der Knopf „Datei auswählen“ sieht aus wie die übrigen kleinen grauen Knöpfe, hell wie dunkel.
+
+**Zu tun:** nichts.
+
 ## v1.15.29 — 2026-12-04 — Knöpfe mit Serveraufruf zeigen, dass sie arbeiten
 
 - **Knöpfe, die etwas beim Server auslösen oder abfragen** (Verbindung prüfen, Hub, Lizenz, Zertifikate, Key Vault, Weiterleitung, Notbetrieb, Sicherung, Diagnose u. a.), sind während des Abrufs gesperrt und zeigen den drehenden Pfeil. Bisher blieben viele davon bis zur Antwort unverändert bedienbar; ein zweiter Klick löste die Aktion ein weiteres Mal aus. Reiter, Blättern und Abläufe mit eigener Anzeige am Ort bleiben wie bisher.

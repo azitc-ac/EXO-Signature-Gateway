@@ -498,7 +498,7 @@ function zeichneIdentitaeten(liste) {
           + (i.signatur_aktiv ? 'Signatur ✓' : 'Signatur…') + '</button> '
         + '<button class="btn secondary btn-sm" onclick="identitaetPasswort(\''
           + escAttr(i.id) + '\', this)">Passwort…</button> '
-        + '<button class="btn secondary btn-sm" onclick="identitaetLoeschen(\''
+        + '<button class="btn danger btn-sm" onclick="identitaetLoeschen(\''
           + escAttr(i.id) + '\', this)">Löschen</button>'
       + '</td>';
     tb.appendChild(tr);
@@ -722,7 +722,7 @@ function zeichneGeraete(liste) {
         + '<button class="btn secondary btn-sm" onclick="sperreUmschalten(\''
           + escAttr(g.ip) + '\', ' + (g.gesperrt ? 'false' : 'true') + ', this)">'
           + (g.gesperrt ? 'Entsperren' : 'Sperren') + '</button> '
-        + '<button class="btn secondary btn-sm" onclick="geraetLoeschen(\''
+        + '<button class="btn danger btn-sm" onclick="geraetLoeschen(\''
           + escAttr(g.ip) + '\', this)">Löschen</button>'
       + '</td>';
     tb.appendChild(tr);

@@ -1244,8 +1244,8 @@ function buildBlockForm(b) {
         ${isEmbed ? `<button type="button" class="btn secondary btn-sm" style="margin-top:6px"
           onclick="logoVerkleinern('${escJsAttr(b.id)}')"
           title="Auf etwa die doppelte Anzeigebreite verkleinern und als JPG bzw. PNG neu speichern">Verkleinern</button>` : ''}
-        ${isEmbed ? `<button type="button" onclick="logoClear('${escJsAttr(b.id)}')"
-          style="margin-top:6px;font-size:11px;color:#dc2626;background:none;border:none;cursor:pointer;padding:0">✕ Einbettung entfernen</button>` : ''}
+        ${isEmbed ? `<button type="button" class="btn danger btn-sm" onclick="logoClear('${escJsAttr(b.id)}')"
+          style="margin-top:6px">Einbettung entfernen</button>` : ''}
       </div>
     </div>`;
     rows += row('Breite (px)', txt('width', b.width, '100'));
