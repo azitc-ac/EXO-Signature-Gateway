@@ -1,5 +1,5 @@
 """
-Client for the sig-provider hub (operator's service-provider backend).
+Client for the EXO Signature Hub (the provider's service backend).
 
 Registers this gateway with the hub, stores the issued API key, and routes
 support/diagnostic bundles to the hub's upload endpoint.
@@ -826,8 +826,8 @@ async def billing_refund_preview() -> dict:
 async def billing_refund(bank_account: dict | None = None) -> dict:
     """Nicht verbrauchtes Guthaben auszahlen lassen — ohne Kündigung.
 
-    Kein `doc_versions`: an sein eigenes Geld zu kommen hängt nicht an einer
-    Zustimmung (siehe Gegenstück auf der Betreiber-Seite).
+    Kein `doc_versions`: An sein eigenes Geld zu kommen hängt nicht an einer
+    Zustimmung.
 
     `bank_account` ({"iban", "holder"}) ist nur nötig, wenn ein nicht
     zuordenbarer Anteil bleibt — die Gegenseite lehnt sonst mit 400 ab.

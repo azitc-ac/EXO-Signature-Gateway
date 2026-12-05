@@ -566,7 +566,7 @@ _initAdv('digicert');
   </div>
 </div>
 
-<!-- ── Zustimmung vor Hub-Anbindung (Gate A) und Rechnungskauf (Gate B) ──── -->
+<!-- ── Zustimmung vor Hub-Anbindung und Rechnungskauf ──── -->
 {{ zustimmung_dialog("hub", "Nutzungsbedingungen — Hub-Anbindung", "hub_connect", [
      ("hub-terms", "Hub-Nutzungsbedingungen",
       "Ich habe die <strong>Hub-Nutzungsbedingungen</strong> gelesen und akzeptiere sie."),
@@ -1377,7 +1377,7 @@ function _renderBillingSection(d) {
     const body=document.getElementById('acct-invoice-request-body');
     if(!_HUB_REGISTERED){
       // Ohne Anbindung nimmt der Hub den Antrag nicht entgegen. Ohne diese
-      // Sperre würde Gate B sogar die Zustimmung zu den Zahlungsbedingungen
+      // Sperre würde der Dialog sogar die Zustimmung zu den Zahlungsbedingungen
       // aufzeichnen, bevor der Antrag scheitert.
       body.innerHTML='<span class="muted">Erst nach dem Herstellen der Anbindung verf\u00fcgbar '
         + '(Abschnitt „Anbindung“ oben).</span>';
@@ -2095,7 +2095,7 @@ window.legalPrintDoc = async function(docId){
 
 document.addEventListener('DOMContentLoaded', legalLoadStatus);
 
-// ── Hub-Connect: Gate A prüfen vor Verbinden ──────────────────────────────────
+// ── Hub-Connect: Zustimmung prüfen vor Verbinden ──────────────────────────────────
 // hubConnect() prüft zuerst das Pflichtfeld Firma (der Server verlangt die
 // Firma ebenfalls).
 async function hubConnect() {
@@ -2105,7 +2105,7 @@ async function hubConnect() {
       document.getElementById('hub-company').focus();
       return;
     }
-    // Gate A: Hub-Nutzungsbedingungen + Lizenzbedingungen-Ergänzung (_zustimmung.html)
+    // Zustimmung: Hub-Nutzungsbedingungen + Lizenzbedingungen-Ergänzung (_zustimmung.html)
     await zustimmungDann('hub', async function () { legalLoadStatus(); await _doHubConnect(); });
   });
 }
@@ -2123,10 +2123,10 @@ async function _doHubConnect() {
   }
 }
 
-// ── Invoice-Request: Gate B prüfen ───────────────────────────────────────────
+// ── Invoice-Request: Zustimmung prüfen ───────────────────────────────────────────
 async function certRequestInvoice() {
   return knopfAktion(klickKnopf(), '', async () => {
-    // Gate B: Zahlungsbedingungen für Rechnungskauf (_zustimmung.html)
+    // Zustimmung: Zahlungsbedingungen für Rechnungskauf (_zustimmung.html)
     await zustimmungDann('rechnung', async function () { legalLoadStatus(); await _doCertRequestInvoice(); });
   });
 }

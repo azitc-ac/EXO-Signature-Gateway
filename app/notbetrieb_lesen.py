@@ -13,13 +13,13 @@ geladen, die mit einer DURCHGESETZTEN Content-Security-Policy ausgeliefert wird
 Öffnen nach Hause telefonieren. Eingebettete Bilder (cid:) werden als data:-URI
 eingesetzt.
 
-Links öffnen in einem neuen Tab (seit v1.12.175): `mit_neuem_tab()` setzt
+Links öffnen in einem neuen Tab: `mit_neuem_tab()` setzt
 `<base target="_blank">` in das ausgelieferte Dokument, Sandbox (Rahmen und
 CSP) erlauben dafür NUR `allow-popups allow-popups-to-escape-sandbox`. Das ist
-hier ohne Filter vertretbar, anders als bei den Vorschauen mit gleichem
-Ursprung (static/sig_preview.js): Der Rahmen hat keinen Zugriff auf den
-Ursprung des Gateways, und ein `javascript:`-Link liefe auch im neuen Tab
-nicht — der erbt die CSP ohne Skript.
+ohne Filter vertretbar, weil der Rahmen keinen Zugriff auf den Ursprung des
+Gateways hat und ein `javascript:`-Link auch im neuen Tab nicht liefe — der
+erbt die CSP ohne Skript. Vorschauen mit gleichem Ursprung brauchen dagegen
+einen Filter.
 """
 from __future__ import annotations
 
@@ -153,11 +153,10 @@ def kopf_auffuellen(zeilen) -> int:
     """Kopfdaten (Betreff, Von, An, Anhänge, Vorschautext) für die Liste aus
     dem MIME lesen und merken — EIN Weg für Ablage, Hintergrund und Liste.
 
-    Zerlegt wird OHNE die Sperre der Kopie, geschrieben mit ihr. Unter Last
-    (rund 1000 Postfächer, 60 000 Mails) kostete der erste Listenabruf je
-    Postfach sonst 314–781 ms statt 11–13 ms, weil er das unter der Sperre
-    tat; bei vielen Nutzern gleichzeitig standen dahinter alle anderen Aufrufe
-    an. Deshalb geschieht es schon beim Ablegen — die Liste trägt nur noch
+    Zerlegt wird OHNE die Sperre der Kopie, geschrieben mit ihr: Das Zerlegen
+    dauert je Postfach ein Vielfaches des Schreibens, und unter der Sperre
+    müssten bei vielen gleichzeitigen Nutzern alle anderen Aufrufe darauf
+    warten. Deshalb geschieht es schon beim Ablegen — die Liste trägt nur noch
     Ausnahmen nach."""
     werte = [(*_kopf_werte(z["datei"], z["graph_id"]), z["postfach"], z["graph_id"])
              for z in zeilen if z["datei"]]

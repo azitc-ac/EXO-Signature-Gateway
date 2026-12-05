@@ -21,23 +21,23 @@ import settings_store
 # ── Test signature ─────────────────────────────────────────────────────────────
 _SIG_HTML = textwrap.dedent("""\
     <div style="font-family:Arial,sans-serif;font-size:11pt">
-    <b>Felix Mustermann</b><br>
+    <b>Max Mustermann</b><br>
     Musterfirma GmbH &middot; Gesch&auml;ftsf&uuml;hrer<br>
     Tel: <a href="tel:+4312345678">+43 1 234&nbsp;5678</a><br>
-    <a href="mailto:felix.mustermann@firma.example">felix.mustermann@firma.example</a>
+    <a href="mailto:max.mustermann@firma.example">max.mustermann@firma.example</a>
     &middot; <a href="https://firma.example">firma.example</a>
     </div>
 """)
 
-_SIG_TXT = "Felix Mustermann | Musterfirma GmbH | +43 1 234 5678 | felix.mustermann@firma.example"
+_SIG_TXT = "Max Mustermann | Musterfirma GmbH | +43 1 234 5678 | max.mustermann@firma.example"
 
 # Outlook client sig — same key tokens → fingerprint match → STRIP in WordSection1
 _CLIENT_SIG = (
     '<div>'
-    'Felix Mustermann<br>'
+    'Max Mustermann<br>'
     'Musterfirma GmbH | Gesch&auml;ftsf&uuml;hrer<br>'
     'Tel: +43 1 234 5678<br>'
-    '<a href="mailto:felix.mustermann@firma.example">felix.mustermann@firma.example</a>'
+    '<a href="mailto:max.mustermann@firma.example">max.mustermann@firma.example</a>'
     '</div>'
 )
 
@@ -94,7 +94,7 @@ def _outlook_html(
 def _multipart(html: str) -> email.message.Message:
     msg = email.mime.multipart.MIMEMultipart("alternative")
     msg["Subject"] = "Selbsttest"
-    msg["From"] = "felix.mustermann@firma.example"
+    msg["From"] = "max.mustermann@firma.example"
     msg["To"] = "test@example.com"
     msg.attach(email.mime.text.MIMEText("Testinhalt", "plain", "utf-8"))
     msg.attach(email.mime.text.MIMEText(html, "html", "utf-8"))
@@ -104,7 +104,7 @@ def _multipart(html: str) -> email.message.Message:
 def _html_only(html: str) -> email.message.Message:
     msg = email.mime.text.MIMEText(html, "html", "utf-8")
     msg["Subject"] = "Selbsttest"
-    msg["From"] = "felix.mustermann@firma.example"
+    msg["From"] = "max.mustermann@firma.example"
     msg["To"] = "test@example.com"
     return msg
 

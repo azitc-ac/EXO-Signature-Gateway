@@ -26,8 +26,7 @@ if [ "$KANAL" = "release" ]; then
   # --force: Ein Tag, das auf dem Server neu gesetzt wurde (etwa nach einer
   # Bereinigung der Historie), wird übernommen. Ohne --force weist git es mit
   # „would clobber existing tag“ ab, behält die alte Fassung und endet mit 1.
-  # Scheitert der Abruf (Netz), gelten die vorhandenen Tags — so verhielt sich
-  # der Watcher schon, als die Regel noch in ihm stand.
+  # Scheitert der Abruf (Netz), gelten die vorhandenen Tags.
   git fetch --tags --force 2>&1 || echo "WARNUNG: git fetch --tags fehlgeschlagen — vorhandene Tags gelten"
   if [ -n "$ZIEL" ]; then
     TAG="v${ZIEL#v}"

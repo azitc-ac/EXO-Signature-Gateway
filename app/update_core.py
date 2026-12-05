@@ -65,9 +65,8 @@ def _kopf_version(kopf: str) -> tuple | None:
 class Updater:
     """Container-Seite des Selbst-Updates für eine Anwendung.
 
-    Alles Anwendungsspezifische steckt in den Konstruktor-Argumenten. Wer eine
-    dritte Anwendung anbindet, legt eine weitere Instanz an — und nicht eine
-    weitere Kopie dieser Datei.
+    Alles Anwendungsspezifische steckt in den Konstruktor-Argumenten; jede
+    Anwendung hat ihre eigene Instanz.
     """
 
     def __init__(self, repo: str, user_agent: str, data_dir: str = ""):
@@ -75,8 +74,7 @@ class Updater:
         self.user_agent = user_agent
         # Leer = Vorgabe aus der Konfiguration. NICHT `config.DATA_DIR` direkt
         # als Vorgabewert: der wuerde beim Import der Klasse eingefroren, und
-        # ein Test, der `config.DATA_DIR` umbiegt, schriebe weiter ins echte
-        # Verzeichnis.
+        # eine spätere Änderung von `config.DATA_DIR` wirkte nicht.
         self.data = Path(data_dir or config.DATA_DIR)
         self.trigger = self.data / ".update-trigger"
         self.status_file = self.data / ".update-status"

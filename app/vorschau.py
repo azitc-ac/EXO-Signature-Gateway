@@ -6,8 +6,8 @@ Mailweg (handler.py). Hier wird nur gerendert und beschriftet: je Teil
 „Gruppe X“, „Postfach“, „Kampagne Y“) und ob sie festgeschrieben ist — wie
 das Richtlinienergebnis (RSoP) bei Gruppenrichtlinien.
 
-Leser: die Seite Richtlinienergebnis (`/api/richtlinienergebnis`, seit
-v1.12.110 — vorher die Vorschau im Vorlagen-Editor) und die Self-Service-Seite
+Leser: die Seite Richtlinienergebnis (`/api/richtlinienergebnis`) und die
+Self-Service-Seite
 (`/api/self/preview`). Die Vorschau im Editor (nur die bearbeitete Vorlage) und
 die Was-wäre-wenn-Vorschau (`/preview`, `explizit=1`) gehen NICHT hierüber.
 

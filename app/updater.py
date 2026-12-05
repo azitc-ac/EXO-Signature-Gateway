@@ -1,7 +1,7 @@
 """Selbst-Update des Gateways — Adapter auf den gemeinsamen Kern.
 
-Die Logik steckt in `update_core.py`, das mit dem Hub inhaltsgleich ist
-(`tools/driftcheck.py` vergleicht die SHA-256). Hier stehen nur die
+Die Logik steckt in `update_core.py`, dem gemeinsamen Kern für Gateway und Hub.
+Hier stehen nur die
 anwendungsspezifischen Werte und die bisherige Modul-API, damit die
 Aufrufstellen unverändert bleiben.
 

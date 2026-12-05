@@ -1859,13 +1859,13 @@ async function restartContainer() {
   setTimeout(() => location.reload(), 20000);
 }
 
-// ── Gate C: AVV vor dem Diagnosepaket-Upload (_zustimmung.html) ──────────────
+// ── AVV vor dem Diagnosepaket-Upload (_zustimmung.html) ──────────────
 async function supportUpload() {
   await zustimmungDann('avv', _doSupportUpload);
 }
 </script>
 
-<!-- ── AVV-Dialog (Gate C: Diagnosepaket-Upload) ──────────────────────────── -->
+<!-- ── AVV-Dialog (Diagnosepaket-Upload) ──────────────────────────── -->
 {{ zustimmung_dialog("avv", "Auftragsverarbeitungsvertrag", "support_upload", [
      ("dpa", "Auftragsverarbeitungsvertrag",
       "Ich habe den <strong>Auftragsverarbeitungsvertrag</strong> gelesen und schließe ihn ab."),

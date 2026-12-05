@@ -403,7 +403,7 @@ def dn_pruefen(dn: str, was: str) -> str:
     Anführungszeichen, Escape). Solche Namen bleiben dem Weg von Hand."""
     dn = (dn or "").strip()
     if dn and not _DN_TEIL.match(dn):
-        return f"{was}: erwartet wird ein DN wie OU=Dienste,DC=firma,DC=at (ohne Sonderzeichen)"
+        return f"{was}: erwartet wird ein DN wie OU=Dienste,DC=example,DC=com (ohne Sonderzeichen)"
     return ""
 
 

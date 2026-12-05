@@ -8,8 +8,8 @@ gebraucht.
 Die Routing-Endpunkte unter /api/relay/* bleiben in `relay.py` (Pfade
 unverändert); hier stehen die Seite und /api/direkt/*.
 
-⚠️ Alles hinter `_require_admin` — wer hier schreibt, entscheidet, wohin Post
-das Unternehmen verlässt.
+Alle Endpunkte verlangen `_require_admin`: Wer hier schreibt, entscheidet, wohin
+Post das Unternehmen verlässt.
 """
 from __future__ import annotations
 
