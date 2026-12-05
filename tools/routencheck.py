@@ -55,10 +55,8 @@ ACCEPTED: dict[str, str] = {
         "Der externe Bypass-Wächter ruft ihn auf (Token im Kopffeld), nicht die Oberfläche.",
     "/api/csp-bericht":
         "Der Browser ruft ihn selbst auf (report-uri im CSP-Kopf), nicht das Skript der Oberfläche.",
-    "/api/watchdog/status":
-        "Für eine Dashboard-/Wizard-Kachel vorgesehen; Endpunkt steht bereit.",
     "/api/watchdog/token/rotate":
-        "Für einen Wizard-Schritt vorgesehen; Endpunkt steht bereit.",
+        "Token für einen Wächter erzeugen; Aufruf von Hand laut azure/watchdog/README.md.",
 }
 
 
