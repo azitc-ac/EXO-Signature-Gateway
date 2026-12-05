@@ -103,7 +103,7 @@ def test_testmode_connector_wird_gemeldet():
         {"Name": "EXO Signature Gateway - Outbound_Test_2026-06-27T15:08:16Z", "Enabled": True,
          "IsValidated": False, "SmartHosts": [], "TlsSettings": "", "IsTransportRuleScoped": True})
     b = tsc.pruefe(st, INPUTS)
-    assert any("Test-Mode" in x["text"] for x in _schweren(b, tsc.WARNUNG))
+    assert any("Test-Connector" in x["text"] for x in _schweren(b, tsc.WARNUNG))
 
 
 def test_smime_regel_mit_leerem_gate_ist_ok():
