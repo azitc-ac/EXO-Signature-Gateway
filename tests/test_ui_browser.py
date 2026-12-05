@@ -487,24 +487,15 @@ def test_neue_zeile_zaehlt_als_aenderung(seite, pfad, knopf):
         "eine neue Zeile hat den Knopf nicht freigegeben")
 
 
-# ── Beschriftung und Eingabefeld auf einer Zeile ─────────────────────────────
+# ── Beschriftung über dem Eingabefeld ────────────────────────────────────────
 
 @pytest.mark.parametrize("pfad", [
     "/settings/smime", "/settings/signature", "/advanced",
 ])
-def test_eingabefeld_steht_neben_seiner_beschriftung(seite, pfad):
-    """Auf breitem Bildschirm gehört das Feld NEBEN die Beschriftung, nicht darunter.
-
-    ⚠️ Die Falle ist nicht die Breite, sondern der Erklärtext: Ohne Flex-Basis
-    an `.settings-control` bestimmt der längste Hinweistext dieser Spalte ihre
-    Breite. Zusammen mit der 200px-Beschriftung sprengt das den Rahmen, und
-    `flex-wrap` am Elternteil schiebt das Feld nach unten. Mit
-    `flex: 1 1 0; min-width: 0` nimmt die Spalte den Restplatz, und der Text
-    umbricht darin.
-
-    Geprüft wird bei 1280px — schmaler ist der Umbruch richtig und ab 600px
-    ohnehin per Medienabfrage gewollt.
-    """
+def test_eingabefeld_steht_unter_seiner_beschriftung(seite, pfad):
+    """Die Beschriftung steht ÜBER dem Feld, auch auf breitem Bildschirm
+    (Aufbau der Einstellungszeilen). Hier mit aufgeklappten erweiterten
+    Bereichen, die test_mobil_alle_seiten nicht öffnet."""
     pg = seite(pfad, breite=1280)
     # Erweiterte Bereiche aufklappen, sonst sind mehrere Zeilen unsichtbar
     pg.evaluate("""() => document.querySelectorAll('input[id^=adv-cb-]').forEach(cb => {
@@ -512,7 +503,7 @@ def test_eingabefeld_steht_neben_seiner_beschriftung(seite, pfad):
     })""")
     pg.wait_for_timeout(400)
 
-    umgebrochen = pg.evaluate("""() => {
+    daneben = pg.evaluate("""() => {
       const fehler = [];
       document.querySelectorAll('.settings-row').forEach(row => {
         // ⚠️ NUR die Feld-Form. Es gibt zwei Formen (Aufbau der
@@ -525,15 +516,14 @@ def test_eingabefeld_steht_neben_seiner_beschriftung(seite, pfad):
         if (!lb || !ctl) return;
         const a = lb.getBoundingClientRect(), b = ctl.getBoundingClientRect();
         if (!a.height || !b.height) return;                 // eingeklappt
-        // Umgebrochen = die Spalte beginnt unterhalb der Beschriftung
-        if (b.top >= a.bottom - 2) fehler.push((lb.textContent || '').trim().slice(0, 40));
+        // Daneben = die Spalte beginnt, bevor die Beschriftung endet
+        if (b.top < a.bottom - 2) fehler.push((lb.textContent || '').trim().slice(0, 40));
       });
       return fehler;
     }""")
-    assert not umgebrochen, (
-        f"Bei 1280px steht das Feld unter der Beschriftung: {umgebrochen}\n"
-        "Meist fehlt `.settings-control` die Flex-Basis, sodass ein langer "
-        "Erklärtext die Spaltenbreite bestimmt.")
+    assert not daneben, (
+        f"Bei 1280px steht das Feld neben der Beschriftung: {daneben}\n"
+        "Meist setzt ein Stilattribut der Zeile die Richtung oder Ausrichtung.")
 
 
 @pytest.mark.parametrize("pfad", [
