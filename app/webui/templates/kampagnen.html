@@ -138,7 +138,7 @@ function zeichneKampagnen(liste) {
       + '<td style="font-weight:600;color:' + st.farbe + '">' + st.text + '</td>'
       + '<td style="white-space:nowrap">'
         + '<button class="btn secondary btn-sm" onclick="kampagneBearbeiten(' + escAttr(JSON.stringify(k)) + ')">Bearbeiten</button> '
-        + '<button class="btn secondary btn-sm" onclick="kampagneLoeschen(\'' + escJsAttr(k.id) + '\', this)">Löschen</button>'
+        + '<button class="btn danger btn-sm" onclick="kampagneLoeschen(\'' + escJsAttr(k.id) + '\', this)">Löschen</button>'
       + '</td>';
     tb.appendChild(tr);
   });

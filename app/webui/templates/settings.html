@@ -383,7 +383,7 @@
       <textarea id="ews-ca" rows="4" spellcheck="false" style="width:360px;max-width:100%;font-family:monospace;font-size:11px"
                 placeholder="-----BEGIN CERTIFICATE-----">{{ s.EWS_ONPREM_CA or '' }}</textarea>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px">
-        <input type="file" id="ews-ca-datei" accept=".pem,.crt,.cer,.cert" style="font-size:12px;max-width:100%"
+        <input type="file" id="ews-ca-datei" accept=".pem,.crt,.cer,.cert" style="max-width:100%"
                onchange="ewsCaDatei(this)" aria-label="CA-Zertifikat aus Datei laden">
       </div>
       <small class="hint" style="display:block;margin-top:2px">Nur bei einem Exchange-Zertifikat einer internen CA: deren Zertifikat (PEM oder .cer). Ergänzt die öffentlichen CAs, ersetzt sie nicht.</small>
@@ -883,7 +883,7 @@ function renderAdminUsers(users) {
       '<option value="kampagnen"' + (u.role==='kampagnen' ? ' selected' : '') + '>Kampagnen-Manager</option>' +
       '</select>';
     var removeBtn = isSelf
-      ? '<button disabled title="Eigenes Konto" class="btn secondary btn-sm" style="opacity:0.4;cursor:not-allowed">Entfernen</button>'
+      ? '<button disabled title="Eigenes Konto" class="btn danger btn-sm">Entfernen</button>'
       : '<button class="btn danger btn-sm" onclick="removeAdminUser(\'' + escJsAttr(u.upn) + '\')">Entfernen</button>';
     return '<tr style="' + (isSelf ? 'background:#f8fafc' : '') + '">' +
       '<td style="padding:6px 10px;font-family:monospace;font-size:12px;white-space:nowrap;cursor:help" title="Objekt-ID: ' + escAttr(u.id || '(keine hinterlegt)') + '">' + esc(u.upn) + '</td>' +

@@ -541,7 +541,7 @@ function zeichneZiele(liste) {
       + '<td style="font-size:12px;color:#555">' + (z.user ? esc(z.user) + (z.hat_passwort ? ' 🔒' : '') : '<span style="color:#94a3b8">—</span>') + '</td>'
       + '<td style="white-space:nowrap">'
         + '<button class="btn secondary btn-sm" onclick="zielBearbeiten(' + escAttr(JSON.stringify(z)) + ')">Bearbeiten</button> '
-        + '<button class="btn secondary btn-sm" onclick="zielLoeschen(\'' + escJsAttr(z.id) + '\', this)">Löschen</button>'
+        + '<button class="btn danger btn-sm" onclick="zielLoeschen(\'' + escJsAttr(z.id) + '\', this)">Löschen</button>'
       + '</td>';
     tb.appendChild(tr);
   });
@@ -579,7 +579,7 @@ function _routenTabelle(routen, ziele, opt) {
       + '<td style="font-size:12px">' + esc(zid)
         + (gueltig ? ' <span style="color:#94a3b8">(' + esc(bekannt[zid]) + ')</span>'
                    : ' <span style="color:#991b1b" title="' + escAttr(opt.unbekanntTitel) + '">⚠ unbekannt</span>') + '</td>'
-      + '<td><button class="btn secondary btn-sm" onclick="' + opt.loeschen + '(\'' + escJsAttr(k) + '\', this)">Entfernen</button></td>';
+      + '<td><button class="btn danger btn-sm" onclick="' + opt.loeschen + '(\'' + escJsAttr(k) + '\', this)">Entfernen</button></td>';
     tb.appendChild(tr);
   });
 }
@@ -762,7 +762,7 @@ function zeichneDkim(liste) {
         + '<div id="dkim-pruef-' + escAttr(d.domain) + '" style="margin-top:6px"></div></td>'
       + '<td style="white-space:nowrap">'
         + '<button class="btn secondary btn-sm" onclick="dnsPruefen(\'' + escJsAttr(d.domain) + '\', this)">Prüfen</button> '
-        + '<button class="btn secondary btn-sm" onclick="dkimEntfernen(\'' + escJsAttr(d.domain) + '\', this)">Entfernen</button>'
+        + '<button class="btn danger btn-sm" onclick="dkimEntfernen(\'' + escJsAttr(d.domain) + '\', this)">Entfernen</button>'
       + '</td>';
     tb.appendChild(tr);
   });
