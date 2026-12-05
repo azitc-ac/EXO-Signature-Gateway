@@ -532,7 +532,7 @@ def protokoll(monkeypatch, tmp_path):
 
 def test_abgleich_findet_die_mails_im_zeitraum(protokoll):
     # gmail.com ist hier keine Beispieladresse: Die Auswertung ordnet Berichte
-    # des Melders google.com den Empfängern unter gmail.com zu (ANBIETER in
+    # des Melders google.com den Empfängern unter gmail.com zu (_MELDER_DOMAENEN in
     # dmarc_berichte.py).
     protokoll("2026-11-16T10:00:00Z", "Max@firma.at", ["a@gmail.com"], "an Gmail")
     protokoll("2026-11-16T11:00:00Z", "erika@FIRMA.AT", ["b@kunde.example"], "an Kunde")
