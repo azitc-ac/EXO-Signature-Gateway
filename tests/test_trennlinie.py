@@ -13,15 +13,13 @@ setzt — und das ist von Client zu Client verschieden:
   der Signatur, unten klafft nichts.
 * **Apple Mail / Gmail / Thunderbird** setzen gar keinen Strich.
 
-⚠️ Die Unterscheidung ist NICHT „mobil gegen Desktop". „Mobile Clients setzen
-keine Linie" gilt für Apple Mail, nicht für Outlook für iOS: Das setzt sehr
-wohl eine.
+Die Unterscheidung ist nicht „mobil gegen Desktop“: Apple Mail setzt keine
+Linie, Outlook für iOS schon.
 
 WOHER DIE TESTDATEN STAMMEN
 ---------------------------
 Die Gerüste unten folgen dem Aufbau echter, von Outlook gesendeter
-Nachrichten; Inhalte sind Platzhalter. Ein Test, der sich seine Eingabe selbst ausdenkt, prüft nur die
-eigene Annahme über den fremden Client.
+Nachrichten; Inhalte sind Platzhalter.
 
 Von Outlook für iOS liegen ZWEI Fassungen vor, beide echt: mit
 `mail-editor-reference-message-container` und ohne (dort steht der blosse

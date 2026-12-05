@@ -164,9 +164,8 @@
     <div class="settings-control">
       {% if enroll_wege %}
       <select id="auto-enroll-weg" style="font-size:13px;min-width:260px">
-        {# „Keiner“ ausdrücklich: Ohne diese Wahl zeigte der Browser bei leerer
-           Einstellung den ersten Weg an, und ein Speichern machte ihn still
-           zur Vorgabe. #}
+        {# „Keiner“ ausdrücklich: Sonst zeigte der Browser bei leerer Einstellung
+           den ersten Weg an, und ein Speichern machte ihn still zur Vorgabe. #}
         <option value="" {% if not s.SMIME_AUTO_ENROLL_CA %}selected{% endif %}>Keiner — je Postfach wählen</option>
         {% for b in enroll_wege %}
         <option value="{{ b.name }}"
@@ -621,8 +620,7 @@
 <script>
 
 // Liefert true/false zurueck — wer eine Speicherwache benutzt, muss wissen, ob
-// es geklappt hat. Ohne Rueckgabewert meldete sie „gespeichert", sobald der
-// Aufruf zurueckkaeme, auch bei HTTP 400.
+// es geklappt hat; „gespeichert“ erscheint nur bei Erfolg, nicht bei HTTP 400.
 // savePartial() steht in common.js — eine Fassung fuer alle Seiten.
 
 // ── Speichern je Rubrik ────────────────────────────────────────────────────
