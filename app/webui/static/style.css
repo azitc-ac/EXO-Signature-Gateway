@@ -821,15 +821,20 @@ input[type="file"]::file-selector-button:hover { background: #d1d5db; }
 }
 /* Eine Flex-SPALTE dehnt jedes Kind auf die volle Breite (align-items:
    stretch). Fuer Erklaertexte gewollt — ein Knopf, eine Auswahl oder der
-   „mehr“-Schalter nicht: sie stehen links mit ihrer eigenen Breite. */
+   „mehr“-Schalter nicht: sie stehen links mit ihrer eigenen Breite.
+   ⚠️ Hier KEIN max-width für select: Diese Regel steht nach der Feldgrenze
+   und hätte sie mit 100 % aufgehoben. */
 .settings-control > .btn,
 .settings-control > select,
+.settings-row > .btn,
+.settings-row > select,
 .settings-control > .hint-toggle,
 .settings-row > .hint-toggle,
 .settings-row > .pw-wrap {
     align-self: flex-start;
-    max-width: 100%;
 }
+.settings-control > .btn,
+.settings-row > .btn { max-width: 100%; }
 .checkbox-label {
     display: flex !important;
     align-items: center;
@@ -919,6 +924,11 @@ input[type="number"] {
     margin: 0;
     white-space: pre;
     min-height: 100%;
+}
+/* Auf dem Telefon brechen lange Zeilen um: seitliches Rollen in einem
+   300 px hohen Kasten ist dort kaum zu bedienen. */
+@media (max-width: 600px) {
+    .log-pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 }
 .log-pre .log-error    { color: #ff7b72; }
 .log-pre .log-critical { color: #ff7b72; font-weight: 700; }

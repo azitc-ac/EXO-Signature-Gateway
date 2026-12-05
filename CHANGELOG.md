@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.39 — 2026-12-05 — Feldbreiten einheitlich, Protokoll auf dem Telefon
+
+- **Einstellungen:** Auswahlfelder sind wie Textfelder höchstens 560 px breit; Knöpfe direkt in einer Einstellungszeile behalten ihre eigene Breite.
+- **Protokolle:** Auf schmalen Bildschirmen (bis 600 px) brechen lange Protokollzeilen um, statt seitlich zu rollen.
+
+**Zu tun:** nichts.
+
 ## v1.15.38 — 2026-12-05 — Einstellungen: Beschriftung über dem Feld
 
 - **Einstellungszeilen:** Die Beschriftung steht jetzt über dem Eingabefeld, auf jeder Bildschirmbreite. Erklärtexte nutzen die ganze Breite der Karte statt neben einer festen Beschriftungsspalte umzubrechen; „mehr“ steht links unter seinem Text.

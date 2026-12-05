@@ -352,7 +352,7 @@ def test_knoepfe_gerendert_einheitlich(browser, server, sitzung, html_seiten, br
 #
 # Eine Einstellungszeile zeigt die Beschriftung ÜBER der Eingabe, auf jeder
 # Breite. Erklärtexte laufen über die volle Breite ihrer Karte, nur das Feld
-# ist begrenzt; der „mehr“-Schalter steht links unter seinem Text. Und ein
+# ist begrenzt (höchstens 560 px); der „mehr“-Schalter steht links unter seinem Text. Und ein
 # Speichern-Knopf hat überall dieselbe Größe. Klassen allein sagen das nicht —
 # eine `max-width` am Elternteil verengt einen Text, ohne dass eine Klasse
 # fehlt. Deshalb gerendert, je Seite bei 1280 und 390 px.
@@ -366,8 +366,21 @@ _ZEILEN_MESSUNG = """(tol) => {
   const sichtbar = e => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e);
     return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
   const text = e => '„' + (e.innerText || '').trim().replace(/\\s+/g, ' ').slice(0, 40) + '“';
-  if (!document.querySelector('link[href*="/static/style.css"]')) return {oben: [], schmal: [], mehr: [], speichern: []};
-  const oben = [], schmal = [], mehr = [], speichern = [];
+  if (!document.querySelector('link[href*="/static/style.css"]')) return {oben: [], schmal: [], mehr: [], speichern: [], breit: []};
+  const oben = [], schmal = [], mehr = [], speichern = [], breit = [];
+  // Felder einer Zeile höchstens 560 px (style.css, Feldgrenze).
+  for (const f of document.querySelectorAll(':is(.settings-row, .settings-control) > :is(input:not([type=checkbox]):not([type=radio]), select, textarea)')) {
+    if (!sichtbar(f)) continue;
+    const w = Math.round(f.getBoundingClientRect().width);
+    if (w > 560 + tol) breit.push((f.id ? '#' + f.id : f.tagName.toLowerCase()) + ': ' + w + ' px');
+  }
+  // Ein Knopf in der Zeile behält seine eigene Breite; gestreckt über die ganze
+  // Zeile sieht er gesperrt aus wie ein gestrichelter Balken.
+  for (const b of document.querySelectorAll(':is(.settings-row, .settings-control) > .btn')) {
+    if (!sichtbar(b)) continue;
+    const zw = b.parentElement.getBoundingClientRect().width, bw = b.getBoundingClientRect().width;
+    if (zw > 300 && bw >= zw - tol) breit.push((b.id ? '#' + b.id : text(b)) + ': Knopf über die ganze Zeile (' + Math.round(bw) + ' px)');
+  }
   for (const z of document.querySelectorAll('.settings-row')) {
     const l = z.firstElementChild, f = l && l.nextElementSibling;
     if (!l || l.tagName !== 'LABEL' || l.classList.contains('checkbox-label') || !f) continue;
@@ -403,7 +416,7 @@ _ZEILEN_MESSUNG = """(tol) => {
   }
   if (Object.keys(groessen).length > 1)
     speichern.push(Object.entries(groessen).map(([h, l]) => h + ' px: ' + l.slice(0, 4).join(', ')).join(' | '));
-  return {oben: oben.slice(0, 6), schmal: schmal.slice(0, 6), mehr: mehr.slice(0, 6), speichern};
+  return {oben: oben.slice(0, 6), schmal: schmal.slice(0, 6), mehr: mehr.slice(0, 6), speichern, breit: breit.slice(0, 6)};
 }"""
 
 
@@ -437,7 +450,8 @@ def test_einstellungszeilen_gerendert(browser, server, sitzung, html_seiten, bre
             continue
         m = _zeilen_messen(browser, server, sitzung, pfad, breite)
         for art, liste in (("Beschriftung", m["oben"]), ("Erklärtext schmaler als die Karte", m["schmal"]),
-                           ("„mehr“", m["mehr"]), ("Speichern-Knöpfe verschieden groß", m["speichern"])):
+                           ("„mehr“", m["mehr"]), ("Speichern-Knöpfe verschieden groß", m["speichern"]),
+                           ("Feld breiter als 560 px", m["breit"])):
             if liste:
                 befunde.append(f"{pfad} {art}: " + "; ".join(liste))
     assert not befunde, f"Bei {breite} px:\n  " + "\n  ".join(befunde)
