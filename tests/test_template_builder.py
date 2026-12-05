@@ -9,7 +9,7 @@ speichern (`POST /api/templates/{name}/meta` hängt an `_check_auth`, nicht an
 
 Zwei Ebenen sichern das ab, und beide werden hier geprüft:
   * `_resolve_var()` lässt nur bekannte Feldnamen und `custom.NAME` durch —
-    baut man es zurück, schlagen `test_*_injektion_*` fehl;
+    ohne diese Prüfung schlagen `test_*_injektion_*` fehl;
   * die Render-Umgebung ist eine Sandbox — nötig, weil Freitext, Größen-,
     Farb- und URL-Angaben weiterhin roh in den Quelltext gelangen und dort
     ausgewertet werden. Dafür `test_render_umgebung_ist_sandbox`.
@@ -356,8 +356,8 @@ def test_laenge(eingabe, erwartet):
 
 
 def test_groesse_ohne_einheit_wirkt():
-    """`font-size:20` ist ungültiges CSS und wurde stillschweigend verworfen —
-    der Text blieb auf der Grundgröße, obwohl im Quelltext etwas stand."""
+    """`font-size:20` ist ungültiges CSS und würde stillschweigend verworfen —
+    der Text bliebe auf der Grundgröße, obwohl im Quelltext etwas steht."""
     src = tb.render_html(_meta({"id": "1", "type": "field",
                                 "field": "companyName", "size": "20"}))
     assert "font-size:20pt" in src
@@ -467,7 +467,7 @@ def test_textteil_beachtet_den_praefix_beim_website_link():
 # ── Altbestand: `label` war beim Telefon der Präfix ───────────────────────────
 
 def test_altes_telefon_label_bleibt_praefix():
-    """Vorlagen vor v1.7.116 dürfen ihre Beschriftung nicht verlieren."""
+    """Ältere Vorlagen mit Beschriftung im Feld `label` behalten sie als Präfix."""
     h, t = _beide({"type": "phone", "field": "phone", "label": "Tel:"})
     assert h == "Tel: +49 30 1"
     assert t == "Tel: +49 30 1"

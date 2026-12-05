@@ -69,7 +69,7 @@ def audit(monkeypatch):
 _MC = {
     "g-anna": {"sig": True, "primary": "anna@firma.at", "known_addresses": ["anna@firma.at", "a.m@firma.at"]},
     "g-bert": {"sig": True, "smime": True, "primary": "bert@firma.at", "known_addresses": ["bert@firma.at"]},
-    "g-cleo": {"sig": True, "primary": "cleo@tochter.at", "known_addresses": ["cleo@tochter.at"], "hybrid": True},
+    "g-cleo": {"sig": True, "primary": "cleo@tochter.example", "known_addresses": ["cleo@tochter.example"], "hybrid": True},
     "dora@firma.at": {"smime": True},
 }
 
@@ -88,7 +88,7 @@ _NUTZER = [
 ]
 _EXO = [{"guid": "g-anna", "primary": "anna@firma.at", "addresses": [], "type": "UserMailbox"},
         {"guid": "g-bert", "primary": "bert@firma.at", "addresses": [], "type": "SharedMailbox"},
-        {"guid": "g-cleo", "primary": "cleo@tochter.at", "addresses": [], "type": "MailUser"}]
+        {"guid": "g-cleo", "primary": "cleo@tochter.example", "addresses": [], "type": "MailUser"}]
 
 
 def _snap(nutzer=_NUTZER, mc=_MC, exo=_EXO, stand=None):
@@ -142,7 +142,7 @@ def test_zuordnung_ueber_mail_upn_und_proxy():
     (_b("businessPhones[0]", "leer"), {"g-bert", "g-cleo", "dora@firma.at"}),
     (_b("gw.postfachtyp", "ist", "geteilt"), {"g-bert"}),
     (_b("gw.hybrid", "ist", "ja"), {"g-cleo"}),
-    (_b("gw.domaene", "ist", "tochter.at"), {"g-cleo"}),
+    (_b("gw.domaene", "ist", "tochter.example"), {"g-cleo"}),
     (_b("gw.smime", "ist", "JA"), {"g-bert", "dora@firma.at"}),
     (_b("gw.signatur", "ist", "nein"), {"dora@firma.at"}),
 ])
@@ -355,7 +355,7 @@ def test_einlesen_speichert_600_und_fuellt_den_profilcache(monkeypatch, audit):
     # Profil-Cache: Primär- UND Zweitadresse, dieselben Daten
     assert graph_client._user_data_cache["a.m@firma.at"][0]["department"] == "  Vertrieb "
     assert graph_client._user_data_cache["dora@firma.at"][0]["id"] == "4"
-    assert "cleo@tochter.at" not in graph_client._user_data_cache
+    assert "cleo@tochter.example" not in graph_client._user_data_cache
 
 
 def test_abruf_scheitert_gruppe_und_stand_bleiben(monkeypatch, audit):

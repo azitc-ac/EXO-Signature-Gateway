@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.34 — 2026-12-05 — SMTP-Relay: Beispielnetze in Hinweisen
+
+- **SMTP-Relay:** Die Hinweise und Fehlermeldungen für Netz und Spanne nennen reservierte Beispieladressen (`192.0.2.0/24`, `198.51.100.10-198.51.100.20`), passend zum Eingabefeld.
+
+**Zu tun:** nichts.
+
 ## v1.15.33 — 2026-12-05 — Beispielwerte und Hinweistexte; Changelog verdichtet
 
 - **Beispielwerte** in Eingabefeldern und Meldungen nutzen reservierte Beispieladressen: Geräte und Netze unter *SMTP-Relay*, Proxy unter *Diagnose*, Adresse für Zertifikatsmails unter *Einstellungen → S/MIME*, LDAP-Basis unter *Einstellungen*. Der Selbsttest unter *Erweitert* zeigt eine Beispielsignatur von Max Mustermann.

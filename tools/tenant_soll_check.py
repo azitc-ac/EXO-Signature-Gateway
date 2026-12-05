@@ -55,10 +55,10 @@ def ableiten(inputs: dict) -> dict:
 def _loop_pruefen(add, obj: str, r: dict, inputs: dict) -> None:
     """Loop-Ausnahme einer Gateway-Regel: Header-Name UND verankertes Muster.
 
-    Das Muster ist seit v1.10.44 je Tenant eigen (`loop_detector.muster_fuer`).
-    Mit dem alten `1` nehmen die Regeln die Markierung JEDES Gateways aus —
-    signierte Post eines fremden Gateways umgeht dann die S/MIME-Inbound-Regeln
-    (23.10.2026 gemessen). Ohne Tenant-ID ist kein Soll ableitbar: Hinweis."""
+    Das Muster ist je Tenant eigen (`loop_detector.muster_fuer`). Mit dem
+    allgemeinen `1` nähmen die Regeln die Markierung JEDES Gateways aus, und
+    signierte Post eines fremden Gateways umginge die S/MIME-Inbound-Regeln.
+    Ohne Tenant-ID ist kein Soll ableitbar: Hinweis."""
     loop = inputs.get("loop_header", "X-Sig-Applied")
     if r.get("ExceptIfHeaderMatchesMessageHeader") != loop:
         add(WARNUNG, obj,

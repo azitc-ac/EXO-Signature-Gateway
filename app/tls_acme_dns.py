@@ -12,7 +12,7 @@ Zweistufig (der Nutzer muss dazwischen den DNS-Record setzen):
 Oberfläche weist darauf hin. Der Zwischenzustand (inkl. zweier privater
 Schlüssel) liegt mit Rechten 600 unter DATA_DIR/tls_dns01_pending.json.
 
-AUTOMATISCH (seit v1.12.172):
+AUTOMATISCH:
 `automatisch()` legt den TXT-Record über einen Provider aus dem Katalog
 `dns_provider` an (IONOS, Azure DNS), wartet, bis er auf JEDEM
 autoritativen Nameserver steht, löst die Challenge aus und räumt den eigenen
@@ -21,13 +21,11 @@ bleiben. Ausstellen (Einrichtung) und Erneuern (scheduler) gehen durch DIESE
 eine Funktion; der Methodenschalter `LE_METHODE` entscheidet. Mehrere Namen
 und Wildcards gehen nur hier.
 
-Der Katalog `dns_provider/` ist eine unveränderte Kopie aus dem Relay
-(Apache-2.0, THIRD_PARTY_NOTICES.md). Hier steht die Kopplung an das Gateway
-(Einstellungen, Zertifikat schreiben) — im Katalog selbst nie;
-`tests/test_dns_katalog_gleichlauf.py` prüft, dass die Kopie unverändert bleibt.
+Der Katalog `dns_provider/` ist ein eigenständiger Baustein (Apache-2.0,
+THIRD_PARTY_NOTICES.md) und kennt das Gateway nicht. Die Kopplung an das
+Gateway (Einstellungen, Zertifikat schreiben) steht deshalb hier.
 
-ABWEICHUNG VOM RELAY: Domain-Schlüssel EC P-256 (wie bisher im Gateway; Exchange
-Online braucht kein RSA), Schreiben über `tls_cert._write_atomar`, und das
+Domain-Schlüssel ist EC P-256 (Exchange Online braucht kein RSA), Schreiben über `tls_cert._write_atomar`, und das
 neue Zertifikat wirkt erst nach einem Neustart (der Listener liest es beim Start).
 """
 from __future__ import annotations
@@ -281,8 +279,8 @@ def _zeitlimit() -> int:
 async def _bestellen(client, namen: list[str]) -> dict:
     if len(namen) == 1:
         return await client.new_order_dns(namen[0])
-    # Mehrere Namen in EINER Bestellung. acme_client kennt nur einen Namen
-    # (Spiegeldatei des Relays) — deshalb hier direkt, wie dort.
+    # Mehrere Namen in EINER Bestellung. acme_client bestellt nur einen
+    # Namen; deshalb hier direkt über das Verzeichnis.
     d = await client._fetch_directory()
     r = await client._post(d["newOrder"], {"identifiers": [{"type": "dns", "value": n} for n in namen]})
     if r.status_code != 201:

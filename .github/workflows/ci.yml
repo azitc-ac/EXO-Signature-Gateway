@@ -52,11 +52,7 @@ jobs:
       # danach, überspränge sich der Test in jedem Lauf). Ausserhalb
       # des Arbeitsbereichs abgelegt, damit Prüfungen, die den Baum durchlaufen,
       # nicht in den fremden Code geraten.
-      # Zugriff: Ist das Relay-Repo oeffentlich, reicht das eingebaute Token.
-      # Ist es privat, braucht dieses Repo das Secret RELAY_TOKEN (Fine-grained
-      # PAT, nur das Relay-Repo, Contents: Read-only) — das Token
-      # eines Repos sieht kein anderes privates Repo, auch nicht in derselben
-      # Organisation ("Not Found" beim Auschecken).
+      # Zugriff: Das Relay-Repo ist öffentlich, das eingebaute Token reicht.
       - name: EXO SMTP Relay auschecken
         uses: actions/checkout@v4
         with:

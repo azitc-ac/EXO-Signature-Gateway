@@ -30,8 +30,7 @@ GATEWAY = Path(__file__).resolve().parent.parent
 
 # ── Scharfschaltung ──────────────────────────────────────────────────────────
 # False, solange das Register im Relay noch nicht existiert: dann nur Hinweis.
-# Liegt es vor und steht hier noch False, ist das ein FEHLER — so wird das
-# Umschalten erzwungen, statt dem Gedächtnis überlassen. Mit True ist ein fehlendes Register
+# Liegt es vor und steht hier noch False, ist das ein FEHLER. Mit True ist ein fehlendes Register
 # ein Fehler: Löschen oder Umbenennen macht den Check nicht still.
 RELAY_REGISTER_PFLICHT = True
 

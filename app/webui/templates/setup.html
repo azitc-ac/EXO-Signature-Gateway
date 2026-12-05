@@ -2981,7 +2981,7 @@ async function teamsAppAktivUmschalten(cb) {
   }
 }
 
-// Auto-Antwort-Ausnahme an den Routing-Regeln (regel_auto_ausnahme.py).
+// Auto-Antwort-Ausnahme an den Routing-Regeln.
 async function autoAusnahmePruefen(btn) {
   var d = await knopfAktion(btn, 'Prüfe…', () => getJSON('/api/setup/regel/auto-ausnahme'));
   if (!d.ok || d.zustand === 'unbekannt') { showMsg('auto-ausnahme-result', '✗ Regeln nicht lesbar' + (d.ok ? '' : ': ' + errText(d)), false); return; }

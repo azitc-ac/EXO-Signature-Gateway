@@ -5,7 +5,7 @@ Löschen-Knopf bei 393px Fensterbreite bei x=896, und nichts lässt sich
 schieben. Jede breite Tabelle gehört deshalb in `.tabellen-rollbereich` —
 geprüft für alle Vorlagen, nicht nur für einzelne.
 
-Mobile Kompatibilität (≤393px) gehört zur Fertigdefinition wie der Dunkelmodus.
+Jede Tabelle muss wie im Dunkelmodus auch bei 393 px Breite bedienbar sein.
 Beides hält nur, weil ein Skript es prüft.
 """
 import re

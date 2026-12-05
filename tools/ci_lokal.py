@@ -10,10 +10,9 @@ Mehrzeilige Schritte (pytest, Abhängigkeiten, Drift mit Fremd-Repo) laufen
 hier nicht — pytest gehört in den Container, nicht auf den Entwicklungsrechner.
 
 Ausnahme NUR_GIT: Tests, die allein Git-Historie und JSON lesen. Im Container
-fehlt die Historie — dort scheitern sie immer und gelten als „bekannt“, ein
-echter Befund geht darin unter. Weil diese Tests JEDES Paar der Historie
-prüfen, lässt sich ein solcher Fehler nach dem Push nur durch Umschreiben des
-Commits beheben — er muss also vorher auffallen. Hier
+fehlt die Historie, dort könnten sie nicht laufen. Weil sie jedes Paar
+aufeinanderfolgender Fassungen prüfen, muss ein Fehler vor dem Push auffallen.
+Hier
 laufen sie ohne pytest (Funktionen `test_*` direkt aufgerufen).
 
     python3 tools/ci_lokal.py            # alle

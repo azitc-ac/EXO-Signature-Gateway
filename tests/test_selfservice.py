@@ -181,7 +181,7 @@ def test_require_self_identitaet_aus_sitzung(monkeypatch):
     """DER Kernschutz: die Adresse kommt aus der Sitzung (klein), nicht aus einem
     Parameter — sonst könnte Nutzer A das Postfach von Nutzer B anfassen."""
     monkeypatch.setattr(sso, "verify_session_cookie",
-                        lambda v: {"u": "Erika@X.DE", "r": sso.ROLE_SELF})
+                        lambda v: {"u": "Erika@X.example", "r": sso.ROLE_SELF})
     assert deps._require_self(_Req(cookie="tok")) == "erika@x.example"
     assert deps._require_self(_Req(header="tok")) == "erika@x.example"   # Add-in-Weg
 

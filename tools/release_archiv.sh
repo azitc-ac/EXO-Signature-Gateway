@@ -7,8 +7,7 @@
 #   tools/release_archiv.sh pruefen <ordner> <oeffentlicher-schluessel.pem>
 #       erst die Signatur SHA256SUMS.sig über SHA256SUMS, dann die Prüfsummen.
 #
-# Signatur: Ed25519 über die Bytes von SHA256SUMS, base64 — dasselbe Verfahren
-# wie im Relay (tools/release.py). Geprüft wird nur mit openssl (>= 3.0) und
+# Signatur: Ed25519 über die Bytes von SHA256SUMS, base64. Geprüft wird nur mit openssl (>= 3.0) und
 # coreutils, damit es auf einem Host ohne Python-Pakete läuft.
 #   tools/release_archiv.sh signieren <ordner>      (Schlüssel in RELEASE_SIGNING_KEY)
 #   tools/release_archiv.sh anstossen <kanal> <version>  (WEBSITE_DISPATCH_TOKEN)

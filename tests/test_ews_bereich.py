@@ -750,7 +750,7 @@ def test_nicht_aufloesbarer_dc_name_meldet_dns(monkeypatch):
 
 def test_befehle_vorschau_ohne_basis_liest_rootdse(umgebung, monkeypatch):
     """Basis-DN ist optional („leer = aus dem Verzeichnis“); die Vorschau vor
-    der Einrichtung meldete trotzdem „Basis-DN fehlt“."""
+    der Einrichtung meldet dann nicht „Basis-DN fehlt“."""
     from fastapi.testclient import TestClient
     from webui import deps
     from webui.app import app

@@ -1,7 +1,7 @@
 """Die SMTP-Begrüßung der Listener nennt den Gateway-Namen, nicht Software und
 Version und nicht die Container-ID.
 
-Nicht etwa „220 76163cbd6b79 Python SMTP 1.4.6“ auf 25 und 587. Geprüft wird an
+Also nicht „220 <Container-ID> Python SMTP <Fassung>“ auf 25 und 587. Geprüft wird an
 einem echten `_LenientController` auf einem freien Port.
 """
 from __future__ import annotations

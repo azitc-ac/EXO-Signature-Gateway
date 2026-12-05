@@ -13,6 +13,8 @@ import email
 import direktversand_probe as np_
 from test_direktversand_probe import PF, probe  # noqa: F401
 
+# Keine Beispieladressen: Die Probe zielt auf genau diese Anbieter
+# (direktversand._PROBE_DOMAENEN: gmail.com, outlook.com, web.de).
 GMAIL, OUTLOOK = "test@gmail.com", "test@outlook.com"
 
 # Format wie Postfix' maillog_file: cleanup vergibt die Queue-ID zur Message-ID,

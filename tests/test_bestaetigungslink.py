@@ -25,8 +25,8 @@ import pytest
 import hub_orders
 
 ECHT = ("https://certmanager.test.certum.pl/emailVerification?themeId=default"
-        "&partnerId=b62e2d1f415df9f0d232af0e92b025d658d4c126&verificationId=cQIBvusg"
-        "kPtZftoiw2w1viZSnO44BaEbivHfsS8-Wtx905RmUSFp0z&language=en")
+        "&partnerId=1111111111111111111111111111111111111111&verificationId=TestVrfy"
+        "AbCdEfGhIjKlMnOpQrStUvWxYz0123-456789AbCdEfGh&language=en")
 
 
 def _mail(betreff, absender="autoresponder2@certum.pl", koerper=None):
@@ -73,7 +73,7 @@ def test_findet_die_mail_zur_referenz(postfach):
 
 def test_nimmt_nicht_die_neueste_sondern_die_passende(postfach):
     """⚠️ Zwei Bestellungen, zwei Mails: die passende zählt, nicht die neueste."""
-    anderer = ECHT.replace("cQIBvusg", "FALSCHER")
+    anderer = ECHT.replace("TestVrfy", "FALSCHER")
     postfach["mails"] = [
         _mail("E-mail verification - exo2765cc18758249fd",
               koerper=f'<a href="{anderer}">Verify</a>'),      # neuer, aber fremd

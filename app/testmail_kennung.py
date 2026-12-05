@@ -10,7 +10,7 @@ Testmail als `tenant_ohne_kopf` und verfälschte die Zahl, aus der die Abnahme d
 Ausgenommen wird deshalb nicht „Loopback“ pauschal, sondern genau die eine
 Testmail: Kopf `X-Gateway-Testmail` mit einer Kennung, die nur dieser Prozess
 kennt, die einmal gilt, nach fünf Minuten verfällt und nur von 127.0.0.1/::1
-angenommen wird. Gleiches Muster wie die Testmail des EXO SMTP Relays.
+angenommen wird.
 """
 from __future__ import annotations
 

@@ -609,7 +609,7 @@ def _smime_neu(client, monkeypatch, vorgabe):
     assert r.status_code == 200
     zeile = r.text[r.text.index("<strong style=\"font-size:14px\">neu@x.example</strong>"):]
     zeile = zeile[:zeile.index("lifecycle-section")]
-    knopf = re.search(r'<button id="ae-btn-neu_x_de"[^>]*>', zeile, re.S).group(0)
+    knopf = re.search(r'<button id="ae-btn-neu_x_example"[^>]*>', zeile, re.S).group(0)
     return r.text, zeile, knopf
 
 

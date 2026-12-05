@@ -2257,7 +2257,7 @@ def test_notfall_liste_gruppen_initialen_und_ordnerzahl(browser, server, monkeyp
     gruppen = pg.evaluate("""() => { const t = n => new Date(Date.now() - n * 864e5).toISOString();
         return [datumGruppe(t(0)), datumGruppe(t(1)), datumGruppe(t(60))]; }""")
     assert gruppen[:2] == ["Heute", "Gestern"] and gruppen[2] not in ("Heute", "Gestern", "Diese Woche", "Letzte Woche")
-    initialen = pg.evaluate("""() => ['Mustermann, Max', 'max.mustermann@firma.at', '"Erika Musterfrau" <e@x.at>']
+    initialen = pg.evaluate("""() => ['Mustermann, Max', 'max.mustermann@firma.at', '"Erika Musterfrau" <e@x.example>']
         .map(n => avatar(n).match(/>([^<]*)</)[1])""")
     assert initialen == ["MM", "MM", "EM"], initialen
     # Gleicher Name, gleiche Farbe — die Farbe kommt als Attribut, nie als Stil.
