@@ -1504,11 +1504,6 @@ Ausstellen und bei der automatischen Erneuerung.
   Zone. Ist 53 gesperrt, löst das Gateway nach der Wartezeit trotzdem aus
   (siehe *Betrieb*, ausgehende Verbindungen).
 
-Der Provider-Katalog (`app/dns_provider/`) stammt unverändert aus dem EXO SMTP
-Relay und steht unter der Apache License 2.0 (`THIRD_PARTY_NOTICES.md`,
-`LICENSES/Apache-2.0.txt`, beides auch im Image).  Eine eigene DNS-Abfrage aus der
-Standardbibliothek — keine neue Abhängigkeit.
-
 **Zu tun:** nichts. DNS-01 von Hand und HTTP-01 laufen unverändert weiter.
 
 ## v1.12.170 — 2026-11-26 — Tagesbericht: Antworten ohne erkannte Zitatgrenze und Verdacht auf Doppelsignatur
@@ -5513,8 +5508,6 @@ führe sie nach dem Update erneut aus.
   Hub. Der Hub konnte damit nicht nachweisen, dass vor der Übermittlung ein
   Vertrag nach Art. 28 DSGVO bestand. Jetzt geht mit jedem Paket der Beleg mit:
   Fassung, Prüfsumme des Texts, Zeitpunkt der Zustimmung und wer zugestimmt hat.
-  Der Hub prüft ihn gegen seine eigene Fassung der Vereinbarung und legt ihn
-  zum Kundenkonto ab.
 - Zustimmungen speichern jetzt, wer zugestimmt hat. Für ältere Zustimmungen
   ist das nicht mehr zu ermitteln; ihr Beleg bleibt dort leer.
 
@@ -5952,19 +5945,6 @@ erfolgreichen Testmail wieder entfernen.
   (falscher Verwendungszweck). Bisher stand dort nur
   „SSLCertVerificationError“, und die beiden Fälle waren nicht zu
   unterscheiden.
-
-**Zu tun:** nichts.
-
-## v1.11.17 — 2026-11-11 — Port 25: Messschalter für Client-Zertifikate
-
-- Neuer Schalter `SMTP_CLIENTZERT_BEOBACHTEN`, nur in der Konfigurationsdatei,
-  Vorgabe aus. Ist er an, fordert der SMTP-Listener beim TLS-Aufbau ein
-  Client-Zertifikat an, ohne es zu verlangen, und schreibt ins Protokoll, wer
-  welches vorlegt. Entschieden wird darauf nichts.
-- Wirkt erst nach einem Neustart. Legt eine Gegenstelle ein Zertifikat vor,
-  das sich nicht gegen die bekannten Zertifizierungsstellen prüfen lässt,
-  scheitert ihr TLS-Aufbau. Der Schalter gehört deshalb nicht in den
-  Regelbetrieb.
 
 **Zu tun:** nichts.
 
