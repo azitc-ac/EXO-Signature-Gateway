@@ -21,8 +21,8 @@ import settings_store
 
 ROOT = Path(__file__).resolve().parent.parent
 
-ORIG = (b"From: Kunde <kunde@extern.de>\r\nTo: b@t.de\r\n"
-        b"Subject: =?utf-8?q?Angebot_f=C3=BCr_Sie?=\r\nMessage-ID: <orig-1@extern.de>\r\n"
+ORIG = (b"From: Kunde <kunde@extern.example>\r\nTo: b@t.example\r\n"
+        b"Subject: =?utf-8?q?Angebot_f=C3=BCr_Sie?=\r\nMessage-ID: <orig-1@extern.example>\r\n"
         b"Content-Type: text/plain\r\n\r\nhallo\r\n")
 
 
@@ -71,19 +71,19 @@ def graph(monkeypatch, tmp_path):
     monkeypatch.setattr(oof_ablage, "_STATE", tmp_path / "oof.json")
     monkeypatch.setattr(graph_client, "_acquire_token", lambda: "T")
     monkeypatch.setattr(graph_reinject, "send_via_graph_mime", senden)
-    monkeypatch.setattr(exo_mailboxes, "known_addresses", lambda: {"a@t.de", "b@t.de"})
+    monkeypatch.setattr(exo_mailboxes, "known_addresses", lambda: {"a@t.example", "b@t.example"})
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: d)
     return zustand
 
 
-def _lauf(absender="kunde@extern.de", roh=ORIG):
-    return oof_ablage._antworten("b@t.de", absender, roh)
+def _lauf(absender="kunde@extern.example", roh=ORIG):
+    return oof_ablage._antworten("b@t.example", absender, roh)
 
 
 def test_externe_post_bekommt_externen_text(graph):
     assert _lauf() == "gesendet"
     (frm, an, roh), = graph["gesendet"]
-    assert frm == "b@t.de" and an == ["kunde@extern.de"]
+    assert frm == "b@t.example" and an == ["kunde@extern.example"]
     m = email.message_from_bytes(roh, policy=email.policy.default)
     assert m["Auto-Submitted"] == "auto-replied"
     # Graph sendMail verwirft Auto-Submitted; nur X-Köpfe kommen an. Ohne
@@ -92,14 +92,14 @@ def test_externe_post_bekommt_externen_text(graph):
     import loop_detector
     assert m["X-Sig-Applied"] == loop_detector.marker_wert()
     assert m["X-Auto-Response-Suppress"] == "All"
-    assert m["In-Reply-To"] == "<orig-1@extern.de>" == m["References"]
+    assert m["In-Reply-To"] == "<orig-1@extern.example>" == m["References"]
     assert m["Subject"] == "Automatische Antwort: Angebot für Sie"
     assert "extern weg" in m.get_body(("html",)).get_content()
     assert b"\r\n" in roh and b"\n" not in roh.replace(b"\r\n", b"")
 
 
 def test_interner_absender_bekommt_internen_text(graph):
-    assert _lauf("a@t.de") == "gesendet"
+    assert _lauf("a@t.example") == "gesendet"
     roh = graph["gesendet"][0][2]
     html = email.message_from_bytes(roh, policy=email.policy.default).get_body(("html",)).get_content()
     assert "intern weg" in html and "extern weg" not in html
@@ -115,7 +115,7 @@ def test_englisches_postfach_bekommt_englischen_betreff(graph):
 def test_je_absender_nur_einmal_bis_sich_die_abwesenheit_aendert(graph):
     assert _lauf() == "gesendet"
     assert _lauf() == "nicht: schon beantwortet"
-    assert _lauf("zweiter@extern.de") == "gesendet"
+    assert _lauf("zweiter@extern.example") == "gesendet"
     graph["setting"] = dict(graph["setting"], externalReplyMessage="<p>neuer Text</p>")
     assert _lauf() == "gesendet"
     assert len(graph["gesendet"]) == 3
@@ -169,26 +169,26 @@ def test_auto_submitted_no_wird_beantwortet(graph):
     assert _lauf(roh=b"Auto-Submitted: no\r\n" + ORIG) == "gesendet"
 
 
-@pytest.mark.parametrize("absender", ["", "mailer-daemon@x.de", "postmaster@x.de",
-                                      "owner-liste@x.de", "liste-request@x.de",
-                                      "noreply@x.de", "b@t.de"])
+@pytest.mark.parametrize("absender", ["", "mailer-daemon@x.example", "postmaster@x.example",
+                                      "owner-liste@x.example", "liste-request@x.example",
+                                      "noreply@x.example", "b@t.example"])
 def test_nach_ablage_ignoriert_null_system_und_eigene_adresse(monkeypatch, absender):
     monkeypatch.setattr(oof_ablage, "_antworten",
                         lambda *a: pytest.fail("darf nicht antworten"))
-    oof_ablage.nach_ablage(absender, "b@t.de", ORIG, warten=True)
+    oof_ablage.nach_ablage(absender, "b@t.example", ORIG, warten=True)
 
 
 def test_nach_ablage_wirft_nie(monkeypatch):
     def kaputt(*a):
         raise RuntimeError("Graph weg")
     monkeypatch.setattr(oof_ablage, "_antworten", kaputt)
-    oof_ablage.nach_ablage("kunde@extern.de", "b@t.de", ORIG, warten=True)
+    oof_ablage.nach_ablage("kunde@extern.example", "b@t.example", ORIG, warten=True)
 
 
 def test_dedup_datei_hat_600(graph):
     _lauf()
     assert (oof_ablage._STATE.stat().st_mode & 0o777) == 0o600
-    assert json.loads(oof_ablage._STATE.read_text())["b@t.de"]["an"] == ["kunde@extern.de"]
+    assert json.loads(oof_ablage._STATE.read_text())["b@t.example"]["an"] == ["kunde@extern.example"]
 
 
 # ── Struktur: JEDE Ablage-Stelle ruft nach_ablage ──────────────────────────────
@@ -254,9 +254,9 @@ def test_imap_ablage_stoesst_antwort_mit_absender_an(monkeypatch):
             pass
 
     gesehen = []
-    monkeypatch.setattr(exo_mailboxes, "known_addresses", lambda: {"b@t.de"})
+    monkeypatch.setattr(exo_mailboxes, "known_addresses", lambda: {"b@t.example"})
     monkeypatch.setattr(smtp_submit, "_acquire_imap_tokens", lambda: ["T"])
     monkeypatch.setattr(smtp_submit.imaplib, "IMAP4_SSL", Imap)
     monkeypatch.setattr(oof_ablage, "nach_ablage", lambda *a, **kw: gesehen.append(a))
-    assert smtp_submit.deliver_inbound_imap("b@t.de", ORIG, "kunde@extern.de")
-    assert gesehen == [("kunde@extern.de", "b@t.de", ORIG)]
+    assert smtp_submit.deliver_inbound_imap("b@t.example", ORIG, "kunde@extern.example")
+    assert gesehen == [("kunde@extern.example", "b@t.example", ORIG)]

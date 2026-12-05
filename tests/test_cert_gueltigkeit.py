@@ -124,7 +124,7 @@ def test_encrypt_lehnt_abgelaufenes_zertifikat_ab(tmp_path, jetzt, monkeypatch):
                              jetzt - timedelta(days=1))
     monkeypatch.setattr(smime_encrypt.smime_store, "get_recipient_cert_path",
                         lambda rcpt: abgelaufen)
-    daten, fehlend = smime_encrypt.encrypt(b"From: a@b.de\r\n\r\nHallo\r\n",
+    daten, fehlend = smime_encrypt.encrypt(b"From: a@b.example\r\n\r\nHallo\r\n",
                                            ["partner@example.org"])
     assert daten is None, "es wurde trotz abgelaufenem Zertifikat verschlüsselt"
     assert fehlend == ["partner@example.org"], (
@@ -141,7 +141,7 @@ def test_encrypt_zaehlt_die_ablehnung(tmp_path, jetzt, monkeypatch):
     monkeypatch.setattr(smime_encrypt.smime_store, "get_recipient_cert_path",
                         lambda rcpt: abgelaufen)
     vorher = stats.get().get("cert_ungueltig", 0)
-    smime_encrypt.encrypt(b"From: a@b.de\r\n\r\nHallo\r\n", ["partner@example.org"])
+    smime_encrypt.encrypt(b"From: a@b.example\r\n\r\nHallo\r\n", ["partner@example.org"])
     assert stats.get().get("cert_ungueltig", 0) == vorher + 1
 
 

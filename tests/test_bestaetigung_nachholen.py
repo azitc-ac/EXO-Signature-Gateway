@@ -31,7 +31,7 @@ import hub_orders  # noqa: E402
 def offen(tmp_path, monkeypatch):
     """Zwei offene Bestellungen, eine mit automatischer Bestätigung."""
     monkeypatch.setattr(hub_orders, "_DIR", tmp_path)
-    for order_id, email in (("o1", "mit@x.de"), ("o2", "ohne@x.de")):
+    for order_id, email in (("o1", "mit@x.example"), ("o2", "ohne@x.example")):
         (tmp_path / f"{order_id}.json").write_text(json.dumps({
             "order_id": order_id, "email": email, "provider": "certum_test",
             "created": "2026-08-20T10:00:00+00:00", "source": "hub"}))
@@ -40,14 +40,14 @@ def offen(tmp_path, monkeypatch):
     # „ohne“ trägt das ALTE auto_confirm=True (bis v1.10.34): Es gilt nicht mehr
     # als Einwilligung — nur einwilligung.erteilen() zählt.
     monkeypatch.setattr(settings_store, "get", lambda k, *a, **kw: {
-        "mit@x.de": {"backend": "hub:certum_test"},
-        "ohne@x.de": {"auto_confirm": True},
+        "mit@x.example": {"backend": "hub:certum_test"},
+        "ohne@x.example": {"auto_confirm": True},
     } if k == "CA_USER_CONFIG" else None)
     import config
     import einwilligung
     (tmp_path / "ew").mkdir()
     monkeypatch.setattr(config, "DATA_DIR", str(tmp_path / "ew"))
-    einwilligung.erteilen("mit@x.de", "admin:test")
+    einwilligung.erteilen("mit@x.example", "admin:test")
 
     aufgerufen = []
     import ca_bestaetigung
@@ -81,7 +81,7 @@ def test_bestaetigt_nur_wo_es_eingeschaltet_ist(offen):
     _tmp, aufgerufen = offen
     assert _lauf() == 1
     assert len(aufgerufen) == 1
-    assert "mit@x.de" in aufgerufen[0]
+    assert "mit@x.example" in aufgerufen[0]
 
 
 def test_zweiter_durchgang_bestaetigt_nicht_erneut(offen):
@@ -133,7 +133,7 @@ def test_ein_fehlschlag_nimmt_die_uebrigen_nicht_mit(offen, monkeypatch):
     neunundneunzig blockieren."""
     tmp, aufgerufen = offen
     (tmp / "o3.json").write_text(json.dumps({
-        "order_id": "o3", "email": "mit@x.de", "provider": "certum_test",
+        "order_id": "o3", "email": "mit@x.example", "provider": "certum_test",
         "created": "2026-08-20T11:00:00+00:00", "source": "hub"}))
     import hub_client
     erste = {"n": 0}
@@ -192,19 +192,19 @@ def test_seite_bestaetigt_ueber_denselben_weg(offen):
     import asyncio
     from webui.routen import smime
     tmp, aufgerufen = offen
-    asyncio.run(smime.api_hub_order_bestaetigen("mit@x.de", user="admin"))
+    asyncio.run(smime.api_hub_order_bestaetigen("mit@x.example", user="admin"))
     assert len(aufgerufen) == 1
     assert json.loads((tmp / "o1.json").read_text()).get("bestaetigt_am"), (
         "Bestätigung über die Seite hinterlässt keinen Merkposten")
-    asyncio.run(smime.api_hub_order_bestaetigen("mit@x.de", user="admin"))
+    asyncio.run(smime.api_hub_order_bestaetigen("mit@x.example", user="admin"))
     assert len(aufgerufen) == 1, "zweiter Aufruf klopfte erneut bei der CA an"
 
 
 def test_status_nach_bestaetigung_wartet_nicht_mehr(offen):
     import asyncio
     from webui.routen import smime
-    asyncio.run(smime.api_hub_order_bestaetigen("mit@x.de", user="admin"))
-    d = json.loads(asyncio.run(smime.api_hub_order_status("mit@x.de", user="admin")).body)
+    asyncio.run(smime.api_hub_order_bestaetigen("mit@x.example", user="admin"))
+    d = json.loads(asyncio.run(smime.api_hub_order_status("mit@x.example", user="admin")).body)
     assert d["wartet_auf_nutzer"] is False
     assert d["bestaetigt_am"] and not d["bestaetigungslink"]
 
@@ -306,6 +306,6 @@ def test_gleichzeitiges_abholen_spielt_nur_einmal_ein(offen, monkeypatch):
     weiter.set()
     for t in laeufe:
         t.join(5)
-    assert eingespielt == ["mit@x.de"] and gemeldet == ["mit@x.de"], (eingespielt, gemeldet)
+    assert eingespielt == ["mit@x.example"] and gemeldet == ["mit@x.example"], (eingespielt, gemeldet)
     assert sorted(ergebnisse) == [0, 1] and len(drinnen) == 1
     assert not (tmp / "o1.json").exists()

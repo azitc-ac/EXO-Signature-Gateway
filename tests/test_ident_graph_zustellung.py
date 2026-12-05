@@ -21,8 +21,8 @@ import settings_store
 import exo_mailboxes
 import stats
 
-_ROH = b"Subject: Scan\r\nFrom: drucker.eg@firma.de\r\n\r\nAnbei.\r\n"
-_IDENT = "drucker.eg@firma.de"
+_ROH = b"Subject: Scan\r\nFrom: drucker.eg@firma.example\r\n\r\nAnbei.\r\n"
+_IDENT = "drucker.eg@firma.example"
 
 
 @pytest.fixture
@@ -51,32 +51,32 @@ def _setting(monkeypatch, an: bool):
 
 def test_identitaetspost_geht_ueber_graph_als_raw_mime(welt, monkeypatch):
     _setting(monkeypatch, True)
-    reinject.send(_IDENT, ["kunde@extern.de"], _ROH)
+    reinject.send(_IDENT, ["kunde@extern.example"], _ROH)
     # Über Graph — und zwar Raw-MIME, NICHT die JSON-Rekonstruktion (sonst TNEF/
     # winmail.dat bzw. weiß in Outlook Classic).
-    assert welt["mime"] == [(_IDENT, ("kunde@extern.de",))]
+    assert welt["mime"] == [(_IDENT, ("kunde@extern.example",))]
     assert welt["json"] == []
     assert welt["smtp"] == []                    # NICHT über den Smarthost
 
 
 def test_abschalter_laesst_identitaetspost_dem_modus_folgen(welt, monkeypatch):
     _setting(monkeypatch, False)                 # Notnagel: aus
-    reinject.send(_IDENT, ["kunde@extern.de"], _ROH)
+    reinject.send(_IDENT, ["kunde@extern.example"], _ROH)
     assert welt["mime"] == [] and welt["json"] == []   # kein Graph-Zwang
-    assert welt["smtp"] == [(_IDENT, ("kunde@extern.de",))]
+    assert welt["smtp"] == [(_IDENT, ("kunde@extern.example",))]
 
 
 def test_fremde_post_bleibt_beim_modus(welt, monkeypatch):
     _setting(monkeypatch, True)
-    reinject.send("normal@firma.de", ["kunde@extern.de"], _ROH)   # keine Identität
+    reinject.send("normal@firma.example", ["kunde@extern.example"], _ROH)   # keine Identität
     assert welt["mime"] == [] and welt["json"] == []
-    assert welt["smtp"] == [("normal@firma.de", ("kunde@extern.de",))]
+    assert welt["smtp"] == [("normal@firma.example", ("kunde@extern.example",))]
 
 
 def test_graph_fehler_faellt_auf_den_modus_zurueck(welt, monkeypatch):
     _setting(monkeypatch, True)
     # Identitätspost geht über den Raw-MIME-Weg → diesen scheitern lassen.
     monkeypatch.setattr(graph_reinject, "send_via_graph_mime", lambda mf, rc, cb: False)
-    reinject.send(_IDENT, ["kunde@extern.de"], _ROH)
+    reinject.send(_IDENT, ["kunde@extern.example"], _ROH)
     # Graph versucht (und gescheitert) → Rückfall auf den Smarthost, kein Verlust.
-    assert welt["smtp"] == [(_IDENT, ("kunde@extern.de",))]
+    assert welt["smtp"] == [(_IDENT, ("kunde@extern.example",))]

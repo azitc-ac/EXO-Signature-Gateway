@@ -34,8 +34,8 @@ def test_kadenz_entspricht_exchange():
 
 def test_delivery_failed_bekommt_retry_plan_maintenance_nicht(tmp_path, monkeypatch):
     _setup(tmp_path, monkeypatch)
-    df = held_mails.hold("a@x.de", ["b@x.de"], b"From: a@x.de\r\n\r\nx", reason="delivery_failed")
-    mt = held_mails.hold("c@x.de", ["d@x.de"], b"From: c@x.de\r\n\r\ny")  # maintenance
+    df = held_mails.hold("a@x.example", ["b@x.example"], b"From: a@x.example\r\n\r\nx", reason="delivery_failed")
+    mt = held_mails.hold("c@x.example", ["d@x.example"], b"From: c@x.example\r\n\r\ny")  # maintenance
 
     import json
     d_df = json.loads((tmp_path / f"{df}.json").read_text())
@@ -50,8 +50,8 @@ def test_due_for_retry_beachtet_zeitpunkt_grund_und_aufgabe(tmp_path, monkeypatc
     now = _jetzt()
     # next_retry = now+60s bei Anlage → jetzt noch nicht fällig
     monkeypatch.setattr(held_mails, "datetime", _FixedNow(now))
-    mid = held_mails.hold("a@x.de", ["b@x.de"], b"From: a@x.de\r\n\r\nx", reason="delivery_failed")
-    held_mails.hold("c@x.de", ["d@x.de"], b"From: c@x.de\r\n\r\ny")  # maintenance – nie fällig
+    mid = held_mails.hold("a@x.example", ["b@x.example"], b"From: a@x.example\r\n\r\nx", reason="delivery_failed")
+    held_mails.hold("c@x.example", ["d@x.example"], b"From: c@x.example\r\n\r\ny")  # maintenance – nie fällig
 
     assert held_mails.due_for_retry(now=now) == []                       # +0s: zu früh
     assert held_mails.due_for_retry(now=now + timedelta(seconds=61)) == [mid]  # fällig
@@ -63,7 +63,7 @@ def test_mark_retry_failed_plant_nach_und_gibt_nach_2_tagen_auf(tmp_path, monkey
     _setup(tmp_path, monkeypatch)
     start = _jetzt()
     monkeypatch.setattr(held_mails, "datetime", _FixedNow(start))
-    mid = held_mails.hold("a@x.de", ["b@x.de"], b"From: a@x.de\r\n\r\nx", reason="delivery_failed")
+    mid = held_mails.hold("a@x.example", ["b@x.example"], b"From: a@x.example\r\n\r\nx", reason="delivery_failed")
 
     # 1. Fehlschlag kurz nach Anlage → attempts=1, noch nicht aufgegeben
     st = held_mails.mark_retry_failed(mid, now=start + timedelta(minutes=1))
@@ -75,8 +75,8 @@ def test_mark_retry_failed_plant_nach_und_gibt_nach_2_tagen_auf(tmp_path, monkey
     assert (tmp_path / f"{mid}.json").exists()                 # Fallnetz: bleibt liegen
     assert held_mails.due_for_retry(now=start + timedelta(days=3)) == []  # kein Auto-Retry mehr
     # Anzeige: aufgegeben ist nicht „wird wiederholt“ (Banner, Übersicht, Liste)
-    held_mails.hold("c@x.de", ["d@x.de"], b"From: c@x.de\r\n\r\nx", reason="delivery_failed")
-    held_mails.hold("e@x.de", ["f@x.de"], b"From: e@x.de\r\n\r\nx", reason="maintenance")
+    held_mails.hold("c@x.example", ["d@x.example"], b"From: c@x.example\r\n\r\nx", reason="delivery_failed")
+    held_mails.hold("e@x.example", ["f@x.example"], b"From: e@x.example\r\n\r\nx", reason="maintenance")
     assert held_mails.zustellfehler_stand() == {"wiederholt": 1, "aufgegeben": 1}
     assert {m["id"]: m["aufgegeben"] for m in held_mails.list_all()}[mid] is True
 
@@ -89,16 +89,16 @@ def test_scheduler_retry_erfolg_loescht_fehlschlag_plant_nach(tmp_path, monkeypa
     import scheduler
 
     # Erfolg → aus der Warteschlange entfernt
-    mid = held_mails.hold("a@x.de", ["b@x.de"],
-                          b"From: a@x.de\r\nTo: b@x.de\r\n\r\nx", reason="delivery_failed")
+    mid = held_mails.hold("a@x.example", ["b@x.example"],
+                          b"From: a@x.example\r\nTo: b@x.example\r\n\r\nx", reason="delivery_failed")
     monkeypatch.setattr(reinject, "send", lambda *a, **k: None)
     monkeypatch.setattr(held_mails, "due_for_retry", lambda now=None: [mid])
     scheduler._retry_held_deliveries()
     assert not (tmp_path / f"{mid}.json").exists()
 
     # Fehlschlag → bleibt liegen, Versuch hochgezählt
-    mid2 = held_mails.hold("a@x.de", ["b@x.de"],
-                           b"From: a@x.de\r\nTo: b@x.de\r\n\r\nx", reason="delivery_failed")
+    mid2 = held_mails.hold("a@x.example", ["b@x.example"],
+                           b"From: a@x.example\r\nTo: b@x.example\r\n\r\nx", reason="delivery_failed")
 
     def boom(*a, **k):
         raise RuntimeError("down")

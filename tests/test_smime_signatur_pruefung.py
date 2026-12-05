@@ -68,7 +68,7 @@ def _signiert(von, cert, key, mitgeliefert=(), text=b"Bitte 50.000 EUR ueberweis
         p7 = p7.add_certificate(c)
     roh = p7.sign(serialization.Encoding.SMIME, [pkcs7.PKCS7Options.DetachedSignature])
     roh = roh.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
-    return (b"From: " + von.encode() + b"\r\nTo: chefin@firma.de\r\nSubject: Angebot\r\n"
+    return (b"From: " + von.encode() + b"\r\nTo: chefin@firma.example\r\nSubject: Angebot\r\n"
             + envelope_kopf + roh)
 
 
@@ -281,7 +281,7 @@ class _Sitzung:
 class _Umschlag:
     def __init__(self, inhalt, von):
         self.mail_from = von
-        self.rcpt_tos = ["chefin@firma.de"]
+        self.rcpt_tos = ["chefin@firma.example"]
         self.content = inhalt
 
 
@@ -296,7 +296,7 @@ def handler_lauf(umgebung):
     umgebung["werte"].update({"REINJECT_MODE": "smtp", "SMIME_STRIP_INBOUND": True,
                               "TENANT_DOMAIN": "firma.onmicrosoft.com"})
     mp.setattr(smtp_acl, "is_allowed", lambda ip: True)
-    mp.setattr(exo_mailboxes, "known_addresses", lambda: {"chefin@firma.de"})
+    mp.setattr(exo_mailboxes, "known_addresses", lambda: {"chefin@firma.example"})
     zugestellt = []
     mp.setattr(reinject, "send", lambda *a, **kw: zugestellt.append(a))
     mp.setattr(mail_audit, "log_event", lambda **kw: None)

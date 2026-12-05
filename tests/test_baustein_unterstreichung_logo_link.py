@@ -108,10 +108,10 @@ def test_postfachnamen_alphabetisch(monkeypatch):
     from fastapi.testclient import TestClient
     import exo_mailboxes
     import webui.app as wa
-    roh = [{"primary": "z@x.de", "display_name": "Zander"},
-           {"primary": "o@x.de", "display_name": "Özdemir"},
-           {"primary": "a@x.de", "display_name": "anna"},
-           {"primary": "b@x.de", "display_name": ""},
+    roh = [{"primary": "z@x.example", "display_name": "Zander"},
+           {"primary": "o@x.example", "display_name": "Özdemir"},
+           {"primary": "a@x.example", "display_name": "anna"},
+           {"primary": "b@x.example", "display_name": ""},
            {"primary": "", "display_name": "ohne Adresse"}]
     monkeypatch.setattr(exo_mailboxes, "list_mailboxes", lambda *a, **k: roh)
     wa.app.dependency_overrides[wa._check_auth] = lambda: "test"
@@ -119,4 +119,4 @@ def test_postfachnamen_alphabetisch(monkeypatch):
         namen = [m["name"] for m in TestClient(wa.app).get("/api/mailboxes/namen").json()["mailboxes"]]
     finally:
         wa.app.dependency_overrides.pop(wa._check_auth, None)
-    assert namen == ["anna", "b@x.de", "Özdemir", "Zander"]
+    assert namen == ["anna", "b@x.example", "Özdemir", "Zander"]

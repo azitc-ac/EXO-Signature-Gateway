@@ -120,7 +120,7 @@ def test_self_service_nutzer_wird_abgewiesen(self_sitzung, adresse, zweck):
 def test_bearbeiter_kann_keine_testmail_verschicken(bearbeiter_sitzung):
     """Die Route verschickt echte Mail mit frei wählbarem Absender und Empfänger."""
     antwort = bearbeiter_sitzung.post("/api/test-mail",
-                                      json={"from_email": "a@x.de", "to_email": "b@x.de"})
+                                      json={"from_email": "a@x.example", "to_email": "b@x.example"})
     assert antwort.status_code == 403
 
 

@@ -149,17 +149,17 @@ def test_liste_sortiert_nach_letzter_mail(db):
 
 
 def test_abweisungsliste_haelt_den_letzten_stand(db):
-    db.merke_abweisung("10.0.0.11", "a@x.de", ["b@y.de"], "Grund eins")
-    db.merke_abweisung("10.0.0.11", "c@x.de", ["d@y.de"], "Grund zwei")
+    db.merke_abweisung("10.0.0.11", "a@x.example", ["b@y.example"], "Grund eins")
+    db.merke_abweisung("10.0.0.11", "c@x.example", ["d@y.example"], "Grund zwei")
     e = db.abgewiesene()[0]
     assert e["anzahl"] == 2
-    assert e["absender"] == "c@x.de", "der letzte Versuch ist der interessante"
+    assert e["absender"] == "c@x.example", "der letzte Versuch ist der interessante"
     assert e["grund"] == "Grund zwei"
 
 
 def test_abweisungen_leeren(db):
-    db.merke_abweisung("10.0.0.12", "a@x.de", ["b@y.de"], "x")
-    db.merke_abweisung("10.0.0.13", "a@x.de", ["b@y.de"], "x")
+    db.merke_abweisung("10.0.0.12", "a@x.example", ["b@y.example"], "x")
+    db.merke_abweisung("10.0.0.13", "a@x.example", ["b@y.example"], "x")
     assert db.abweisungen_leeren() == 2
     assert db.abgewiesene() == []
 
@@ -182,5 +182,5 @@ def test_kommentieren_hebt_eine_sperre_nicht_auf(db):
     # Und dieselbe Falle bei `extern`: Wer nur den Ansprechpartner nachträgt,
     # darf einem Gerät nicht nebenbei den Versand nach aussen wegnehmen.
     db.speichern("10.0.0.21", extern=True)
-    db.speichern("10.0.0.21", ansprechpartner="Frau Meier")
+    db.speichern("10.0.0.21", ansprechpartner="Frau Mustermann")
     assert db.host("10.0.0.21")["extern"] == 1

@@ -183,7 +183,7 @@ def test_oertliche_freigabe_sticht(monkeypatch):
     """Wofür der Genehmigungsweg da ist: Was Microsoft nicht kennt, kann der
     Betreiber freigeben."""
     eigene = _zert("Firmen-CA")
-    blatt = _zert("kollege@firma.de", "Firmen-CA")
+    blatt = _zert("kollege@firma.example", "Firmen-CA")
     monkeypatch.setattr(trust_store, "wurzeln", lambda *a, **kw: {})
     monkeypatch.setattr(trust_store, "freigaben",
                         lambda: {trust_store.abdruck(eigene): "Firmen-CA (freigegeben)"})
@@ -203,7 +203,7 @@ def test_einzelfreigabe_wirkt_auch_ohne_aussteller(monkeypatch):
 def test_ohne_wurzelspeicher_wird_nichts_automatisch_angenommen(monkeypatch):
     """Der umgekehrte Weg — im Zweifel durchlassen — machte die Prüfung wertlos.
     Hier kostet Vorsicht nichts: Der Bestand bleibt, nur Neuzugänge warten."""
-    blatt = _zert("x@y.de", "Irgendeine CA")
+    blatt = _zert("x@y.example", "Irgendeine CA")
     monkeypatch.setattr(trust_store, "wurzeln", lambda *a, **kw: {})
     monkeypatch.setattr(trust_store, "freigaben", lambda: {})
     ok, grund = trust_store.bewerten([blatt])
@@ -302,20 +302,20 @@ def schalter(monkeypatch):
 def test_vorgaben_nehmen_bekannte_an_und_lassen_andere_warten(monkeypatch, schalter):
     """Der Normalfall soll ohne Zutun laufen."""
     wurzel = _zert("Trustcenter")
-    blatt = _zert("wer@partner.de", "Trustcenter")
+    blatt = _zert("wer@partner.example", "Trustcenter")
     monkeypatch.setattr(trust_store, "wurzeln",
                         lambda *a, **kw: {trust_store.abdruck(wurzel): "Trustcenter"})
     assert trust_store.entscheiden([blatt, wurzel])[0] == trust_store.ANNEHMEN
 
     fremd = _zert("Unbekannte CA")
-    blatt2 = _zert("x@y.de", "Unbekannte CA")
+    blatt2 = _zert("x@y.example", "Unbekannte CA")
     assert trust_store.entscheiden([blatt2, fremd])[0] == trust_store.WARTEN
 
 
 def test_bekannte_koennen_trotzdem_freigabe_verlangen(monkeypatch, schalter):
     """Für Häuser, die jeden Partner einzeln bestätigen wollen."""
     wurzel = _zert("Trustcenter")
-    blatt = _zert("wer@partner.de", "Trustcenter")
+    blatt = _zert("wer@partner.example", "Trustcenter")
     monkeypatch.setattr(trust_store, "wurzeln",
                         lambda *a, **kw: {trust_store.abdruck(wurzel): "Trustcenter"})
     schalter["TRUST_AUTO_KNOWN"] = False
@@ -327,7 +327,7 @@ def test_unbekannte_koennen_ausdruecklich_angenommen_werden(monkeypatch, schalte
     """`auto` stellt das Verhalten von vor v1.7.199 wieder her — bewusst, nicht
     als Vorgabe."""
     fremd = _zert("Eigene CA", ca=True)
-    blatt = _zert("x@y.de", "Eigene CA")
+    blatt = _zert("x@y.example", "Eigene CA")
     monkeypatch.setattr(trust_store, "wurzeln", lambda *a, **kw: {"Z"*64: "x"})
     schalter["TRUST_UNKNOWN_MODE"] = "auto"
     art, grund = trust_store.entscheiden([blatt, fremd])
@@ -338,7 +338,7 @@ def test_aussteller_ohne_ca_merkmal_wartet_auch_bei_auto(monkeypatch, schalter):
     """Ein Aussteller ohne BasicConstraints ist keine CA — ausser er ist eine
     selbstsignierte Wurzel aus Microsofts Liste (Version-1-Wurzeln)."""
     fremd = _zert("Eigene CA")
-    blatt = _zert("x@y.de", "Eigene CA")
+    blatt = _zert("x@y.example", "Eigene CA")
     monkeypatch.setattr(trust_store, "wurzeln", lambda *a, **kw: {"Z"*64: "x"})
     schalter["TRUST_UNKNOWN_MODE"] = "auto"
     art, grund = trust_store.entscheiden([blatt, fremd])

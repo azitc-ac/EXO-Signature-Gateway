@@ -23,13 +23,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "app"))
 
 import handler  # noqa: E402
 
-SIGNIERT = (b"From: Extern <extern@fremd.de>\r\nTo: chefin@firma.de\r\n"
+SIGNIERT = (b"From: Extern <extern@fremd.example>\r\nTo: chefin@firma.example\r\n"
             b"Subject: Angebot\r\nMIME-Version: 1.0\r\n"
             b'Content-Type: multipart/signed; protocol="application/pkcs7-signature"; '
             b'micalg=sha-256; boundary="B"\r\n\r\n'
             b"--B\r\nContent-Type: text/plain\r\n\r\nHallo\r\n"
             b"--B\r\nContent-Type: application/pkcs7-signature\r\n\r\nAAAA\r\n--B--\r\n")
-VERSCHLUESSELT = (b"From: Extern <extern@fremd.de>\r\nTo: chefin@firma.de\r\n"
+VERSCHLUESSELT = (b"From: Extern <extern@fremd.example>\r\nTo: chefin@firma.example\r\n"
                   b"Subject: Geheim\r\nMIME-Version: 1.0\r\n"
                   b'Content-Type: application/pkcs7-mime; smime-type=enveloped-data; '
                   b'name="smime.p7m"\r\nContent-Transfer-Encoding: base64\r\n\r\nAAAA\r\n')
@@ -42,8 +42,8 @@ class _Sitzung:
 
 class _Umschlag:
     def __init__(self, inhalt):
-        self.mail_from = "extern@fremd.de"
-        self.rcpt_tos = ["chefin@firma.de"]
+        self.mail_from = "extern@fremd.example"
+        self.rcpt_tos = ["chefin@firma.example"]
         self.content = inhalt
 
 
@@ -56,7 +56,7 @@ def anlage(monkeypatch):
     import smtp_acl
     monkeypatch.setattr(smtp_acl, "is_allowed", lambda ip: True)
     import exo_mailboxes
-    monkeypatch.setattr(exo_mailboxes, "known_addresses", lambda: {"chefin@firma.de"})
+    monkeypatch.setattr(exo_mailboxes, "known_addresses", lambda: {"chefin@firma.example"})
     import reinject
     zugestellt = []
     monkeypatch.setattr(reinject, "send", lambda *a, **kw: zugestellt.append(a))

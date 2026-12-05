@@ -56,7 +56,7 @@ def test_migration_nur_einmal():
 
 def test_self_service_bietet_abwesenheit_nicht_an_wenn_aus(monkeypatch):
     from webui.routen import selfservice as sv
-    mb = {"g1": {"known_addresses": ["a@x.de"], "primary": "a@x.de", "self_templates": True}}
+    mb = {"g1": {"known_addresses": ["a@x.example"], "primary": "a@x.example", "self_templates": True}}
     _store(monkeypatch, MAILBOX_CONFIG=mb, SELF_TEMPLATE_KATEGORIEN=["sig", "oof"],
            INTERNAL_GROUPS={}, ABWESENHEIT_AKTIV=False)
-    assert sv._waehlbar("a@x.de") == {"sig": True, "min": False, "oof": False}
+    assert sv._waehlbar("a@x.example") == {"sig": True, "min": False, "oof": False}

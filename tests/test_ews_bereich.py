@@ -766,9 +766,9 @@ def test_befehle_vorschau_ohne_basis_liest_rootdse(umgebung, monkeypatch):
 
 
 def test_kontowechsel_fuellt_die_gruppe_mit_dem_neuen_konto(umgebung, ews):
-    """Füllte erst der Abgleich die Gruppe, scheiterte „Prüfen“ nach den
-    Exchange-Befehlen an „es fehlen N“ — bei ausgeschaltetem Schalter immer.
-    Deshalb nimmt das ausstehende Konto die fehlenden selbst auf (nur hinzu)."""
+    """Das ausstehende Konto nimmt fehlende Mitglieder selbst in die Gruppe auf
+    (nur hinzu), damit „Prüfen“ direkt nach den Exchange-Befehlen vollständig
+    ist, auch bei ausgeschaltetem Abgleich."""
     v = umgebung
     _erg, neu_kw = _neu_einrichten(v)
     assert not eb.stand().get("mitglieder")            # Gruppe leer, kein Abgleich

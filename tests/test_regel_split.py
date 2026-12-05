@@ -34,23 +34,23 @@ def test_smime_postfach_kommt_in_die_warte_liste(rs):
 
 def test_smime_only_ohne_sig_ist_trotzdem_warte(rs):
     """smime=True, sig=False → kann verschlüsseln → Warte-Liste (und Signatur-Liste)."""
-    p = rs.partitioniere({"g": {"sig": False, "smime": True, "primary": "a@x.de"}})
-    assert p["smime"] == ["a@x.de"]
-    assert p["signatur"] == ["a@x.de"]
+    p = rs.partitioniere({"g": {"sig": False, "smime": True, "primary": "a@x.example"}})
+    assert p["smime"] == ["a@x.example"]
+    assert p["signatur"] == ["a@x.example"]
 
 
 def test_inaktive_postfaecher_in_keiner_liste(rs):
-    p = rs.partitioniere({"g": {"sig": False, "smime": False, "primary": "x@x.de"}})
+    p = rs.partitioniere({"g": {"sig": False, "smime": False, "primary": "x@x.example"}})
     assert p == {"signatur": [], "smime": []}
 
 
 def test_dedupe_und_sortierung(rs):
     cfg = {
-        "g1": {"sig": True, "smime": False, "primary": "B@x.de"},
-        "g2": {"sig": True, "smime": False, "primary": "a@x.de"},
-        "g3": {"sig": True, "smime": False, "primary": "b@x.de"},  # dup (case)
+        "g1": {"sig": True, "smime": False, "primary": "B@x.example"},
+        "g2": {"sig": True, "smime": False, "primary": "a@x.example"},
+        "g3": {"sig": True, "smime": False, "primary": "b@x.example"},  # dup (case)
     }
-    assert rs.partitioniere(cfg)["signatur"] == ["a@x.de", "b@x.de"]
+    assert rs.partitioniere(cfg)["signatur"] == ["a@x.example", "b@x.example"]
 
 
 def test_leere_config(rs):
@@ -60,11 +60,11 @@ def test_leere_config(rs):
 
 def test_aktive_adressen_union(rs):
     cfg = {
-        "g1": {"sig": True, "smime": True, "primary": "enc@x.de"},
-        "g2": {"sig": True, "smime": False, "primary": "sig@x.de"},
-        "g3": {"sig": False, "smime": False, "primary": "off@x.de"},  # inaktiv
+        "g1": {"sig": True, "smime": True, "primary": "enc@x.example"},
+        "g2": {"sig": True, "smime": False, "primary": "sig@x.example"},
+        "g3": {"sig": False, "smime": False, "primary": "off@x.example"},  # inaktiv
     }
-    assert rs.aktive_adressen(cfg) == ["enc@x.de", "sig@x.de"]
+    assert rs.aktive_adressen(cfg) == ["enc@x.example", "sig@x.example"]
 
 
 def test_imap_grant_nur_aktive_postfaecher():
@@ -87,18 +87,18 @@ def test_split_aktiv_liest_setting(monkeypatch):
 def test_dg_update_delegiert_an_split_wenn_aktiv(monkeypatch):
     """Bei aktivem Split partitioniert run_mailbox_dg_update und ruft den Split-Weg."""
     import settings_store, regel_split, setup_wizard
-    cfg = {"g1": {"sig": True, "smime": True, "primary": "enc@x.de"},
-           "g2": {"sig": True, "smime": False, "primary": "sig@x.de"}}
+    cfg = {"g1": {"sig": True, "smime": True, "primary": "enc@x.example"},
+           "g2": {"sig": True, "smime": False, "primary": "sig@x.example"}}
     monkeypatch.setattr(regel_split, "split_aktiv", lambda: True)
     monkeypatch.setattr(settings_store, "get",
                         lambda k, *a: cfg if k == "MAILBOX_CONFIG" else "")
     captured = {}
     monkeypatch.setattr(setup_wizard, "run_rule_split_setup",
                         lambda app, tenant, sig, smime: captured.update(sig=sig, smime=smime) or {"ok": True, "output": ""})
-    r = setup_wizard.run_mailbox_dg_update("app", "t.onmicrosoft.com", ["enc@x.de", "sig@x.de"])
+    r = setup_wizard.run_mailbox_dg_update("app", "t.onmicrosoft.com", ["enc@x.example", "sig@x.example"])
     assert r["ok"]
-    assert captured["sig"] == ["enc@x.de", "sig@x.de"]   # alle verarbeiteten → Weg zum Gateway
-    assert captured["smime"] == ["enc@x.de"]    # verschlüsselungsfähig → zusätzlich Warte-Weg
+    assert captured["sig"] == ["enc@x.example", "sig@x.example"]   # alle verarbeiteten → Weg zum Gateway
+    assert captured["smime"] == ["enc@x.example"]    # verschlüsselungsfähig → zusätzlich Warte-Weg
 
 
 def test_split_wrapper_uebergibt_regelnamen_als_parameter(monkeypatch):
@@ -119,7 +119,7 @@ def test_split_wrapper_uebergibt_regelnamen_als_parameter(monkeypatch):
         stderr = ""
     monkeypatch.setattr(sp, "run", lambda cmd, **k: cap.update(cmd=cmd) or _Proc())
 
-    setup_wizard.run_rule_split_setup("app", "t.onmicrosoft.com", ["sig@x.de"], ["enc@x.de"])
+    setup_wizard.run_rule_split_setup("app", "t.onmicrosoft.com", ["sig@x.example"], ["enc@x.example"])
     cmd = cap["cmd"]
     assert "-SigRuleName" in cmd and "Route via EXO Signature Gateway (Signatur)" in cmd
     assert "-SmimeRuleName" in cmd and "Route via EXO Signature Gateway (S/MIME)" in cmd
@@ -144,7 +144,7 @@ def test_dg_update_wrapper_uebergibt_regelnamen(monkeypatch):
         stderr = ""
     monkeypatch.setattr(sp, "run", lambda cmd, **k: cap.update(cmd=cmd) or _Proc())
 
-    setup_wizard.run_mailbox_dg_update("app", "t.onmicrosoft.com", ["sig@x.de"])
+    setup_wizard.run_mailbox_dg_update("app", "t.onmicrosoft.com", ["sig@x.example"])
     cmd = cap["cmd"]
     assert "-RuleName" in cmd and "Route via EXO Signature Gateway (Signatur)" in cmd
     assert "-RuleNameOld" in cmd and "Route via EXO Signature Gateway" in cmd

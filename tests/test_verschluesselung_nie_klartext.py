@@ -22,8 +22,8 @@ sys.path.insert(0, str(WURZEL / "app"))
 
 import handler  # noqa: E402
 
-ABS = "max@firma.de"
-EMPF = "kunde@extern.de"
+ABS = "max@firma.example"
+EMPF = "kunde@extern.example"
 
 
 class _Sitzung:
@@ -41,7 +41,7 @@ class _Umschlag:
 def _mail(betreff):
     return (f"From: {ABS}\r\nTo: {EMPF}\r\nSubject: {betreff}\r\n"
             f"Thread-Topic: {betreff}\r\n"
-            "Message-ID: <x1@firma.de>\r\nMIME-Version: 1.0\r\n"
+            "Message-ID: <x1@firma.example>\r\nMIME-Version: 1.0\r\n"
             "Content-Type: text/plain; charset=utf-8\r\n\r\nGeheimer Inhalt\r\n").encode()
 
 

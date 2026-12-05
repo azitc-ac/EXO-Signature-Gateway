@@ -36,10 +36,10 @@ sys.path.insert(0, str(WURZEL / "app"))
 
 import handler  # noqa: E402
 
-ABS = "max@firma.de"
-TEAM = "team@firma.de"
-INTERN = "erika@firma.de"
-EXTERN = "kunde@extern.de"
+ABS = "max@firma.example"
+TEAM = "team@firma.example"
+INTERN = "erika@firma.example"
+EXTERN = "kunde@extern.example"
 
 
 class _Sitzung:
@@ -78,7 +78,7 @@ def anlage(monkeypatch):
     monkeypatch.setattr(smtp_acl, "record_reject", lambda ip: None)
     import intern
     monkeypatch.setattr(intern, "_postfaecher", lambda: {ABS, TEAM, INTERN})
-    monkeypatch.setattr(intern, "_domaenen", lambda: {"firma.de"})
+    monkeypatch.setattr(intern, "_domaenen", lambda: {"firma.example"})
     zugestellt = []
     import reinject
     monkeypatch.setattr(reinject, "send", lambda *a, **kw: zugestellt.append(a) or True)
@@ -109,7 +109,7 @@ def anlage(monkeypatch):
 def _mail(an, betreff="Hallo", von_kopf=ABS, sender_kopf=""):
     kopf = f"From: {von_kopf}\r\n" + (f"Sender: {sender_kopf}\r\n" if sender_kopf else "")
     return (kopf + f"To: {', '.join(an)}\r\nSubject: {betreff}\r\n"
-            "Message-ID: <m1@firma.de>\r\nMIME-Version: 1.0\r\n"
+            "Message-ID: <m1@firma.example>\r\nMIME-Version: 1.0\r\n"
             "Content-Type: text/html; charset=utf-8\r\n\r\n"
             "<html><body><p>Text</p></body></html>\r\n").encode()
 
@@ -163,7 +163,7 @@ def _k_gruppe_offen(w):
 
 def _k_ausserhalb_mit_wahl(w):
     _gruppe(w, sig="GrpSig")
-    w["INTERNAL_GROUPS"] = {"Vertrieb": ["andere@firma.de"]}
+    w["INTERNAL_GROUPS"] = {"Vertrieb": ["andere@firma.example"]}
     w["MAILBOX_CONFIG"][ABS].update(template="Eigen", banner_template="EigenBan")
 
 

@@ -44,7 +44,7 @@ def test_jeder_schrittverweis_nennt_den_passenden_titel():
 
 def test_verweise_anderer_seiten_auf_den_assistenten():
     """Andere Seiten verweisen als „Einrichtung → Schritt N (Titel)“ — auch hier
-    muss die Nummer zur Karte passen (Erweitert nannte „Schritt 3“ für die App-ID)."""
+    muss die Nummer zur Karte passen."""
     karten = {n: t.replace("&amp;", "&") for n, t in _karten(SETUP.read_text(encoding="utf-8")).items()}
     fehler = []
     for datei in SETUP.parent.glob("*.html"):

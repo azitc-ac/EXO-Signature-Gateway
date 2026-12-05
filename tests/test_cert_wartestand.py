@@ -123,7 +123,7 @@ def test_verwerfen_entfernt_den_eintrag():
 
 
 def test_unlesbares_zertifikat_landet_nicht_im_wartestand():
-    assert cert_wartestand.merken("x@y.de", b"kein zertifikat", "unbekannt") is None
+    assert cert_wartestand.merken("x@y.example", b"kein zertifikat", "unbekannt") is None
     assert cert_wartestand.liste() == []
 
 
@@ -162,11 +162,11 @@ def test_wartendes_zertifikat_wird_gezaehlt(monkeypatch):
     """Ohne Zahl bliebe unbemerkt, dass eine ausstehende Entscheidung die
     Verschlüsselung verhindert."""
     import smime_harvest, stats
-    _, pem = _zert("x@y.de")
+    _, pem = _zert("x@y.example")
     monkeypatch.setattr(trust_store, "entscheiden", lambda k: (trust_store.WARTEN, "unbekannt"))
     monkeypatch.setattr(smime_harvest.smime_store, "store_recipient_cert", lambda a, p, herkunft: None)
     vorher = stats.get().get("cert_wartet", 0)
-    smime_harvest._uebernehmen("x@y.de", pem)
+    smime_harvest._uebernehmen("x@y.example", pem)
     assert stats.get().get("cert_wartet", 0) == vorher + 1
 
 

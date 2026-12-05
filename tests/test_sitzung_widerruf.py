@@ -12,8 +12,8 @@ import sso
 @pytest.fixture
 def stand(monkeypatch):
     werte = {"ADMIN_PASSWORD_HASH": "pbkdf2:sha256:alt",
-             "ADMIN_USERS": [{"upn": "chefin@firma.de", "role": sso.ROLE_ADMIN},
-                             {"upn": "bearbeiter@firma.de", "role": sso.ROLE_EDITOR}]}
+             "ADMIN_USERS": [{"upn": "chefin@firma.example", "role": sso.ROLE_ADMIN},
+                             {"upn": "bearbeiter@firma.example", "role": sso.ROLE_EDITOR}]}
     monkeypatch.setattr(settings_store, "get", lambda k, *a, **kw: werte.get(k))
     monkeypatch.setattr(sso, "_get_secret", lambda: "testgeheimnis-widerruf")
     return werte
@@ -37,7 +37,7 @@ def test_alte_oertliche_merkmale_ohne_kennung_gelten_nicht(stand):
 
 @pytest.mark.parametrize("aenderung", ["entzogen", "herabgestuft"])
 def test_rollenentzug_beendet_entra_sitzung(stand, aenderung):
-    keks = sso.create_session_cookie("chefin@firma.de", role=sso.ROLE_ADMIN)
+    keks = sso.create_session_cookie("chefin@firma.example", role=sso.ROLE_ADMIN)
     assert sso.verify_session_cookie(keks)
     if aenderung == "entzogen":
         stand["ADMIN_USERS"] = stand["ADMIN_USERS"][1:]
@@ -47,13 +47,13 @@ def test_rollenentzug_beendet_entra_sitzung(stand, aenderung):
 
 
 def test_kennwortwechsel_laesst_entra_sitzungen_stehen(stand):
-    keks = sso.create_session_cookie("bearbeiter@firma.de", role=sso.ROLE_EDITOR)
+    keks = sso.create_session_cookie("bearbeiter@firma.example", role=sso.ROLE_EDITOR)
     stand["ADMIN_PASSWORD_HASH"] = "pbkdf2:sha256:neu"
     assert sso.verify_session_cookie(keks)["r"] == sso.ROLE_EDITOR
 
 
 def test_self_service_haengt_an_keiner_rolle(stand):
-    keks = sso.create_session_cookie("irgendwer@firma.de", role=sso.ROLE_SELF)
+    keks = sso.create_session_cookie("irgendwer@firma.example", role=sso.ROLE_SELF)
     assert sso.verify_session_cookie(keks)["r"] == sso.ROLE_SELF
 
 

@@ -20,7 +20,7 @@ PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 40
 
 
 def _payload(roh: bytes) -> dict:
-    return handler._extract_mime_payload(roh, "a@firma.de", "b@extern.de", "", "Test", "")
+    return handler._extract_mime_payload(roh, "a@firma.example", "b@extern.example", "", "Test", "")
 
 
 def test_echtes_outlook_logo_wird_eingebettet():
@@ -92,6 +92,6 @@ def test_vorschau_der_warteschlange_zeigt_das_logo(tmp_path, monkeypatch):
     import held_mails
     monkeypatch.setattr(held_mails, "_HELD_DIR", tmp_path)
     roh = _gebaut('<p>x</p><img src="cid:logo@1">', _bild("logo@1"))
-    mid = held_mails.hold("a@firma.de", ["b@extern.de"], roh, reason="delivery_failed")
+    mid = held_mails.hold("a@firma.example", ["b@extern.example"], roh, reason="delivery_failed")
     vorschau = json.loads((tmp_path / f"{mid}.json").read_text("utf-8"))["html_preview"]
     assert "cid:logo@1" not in vorschau and "data:image/png;base64," in vorschau

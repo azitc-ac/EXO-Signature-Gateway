@@ -43,7 +43,7 @@ def anlage(monkeypatch, tmp_path):
 
     import exo_mailboxes
     monkeypatch.setattr(exo_mailboxes, "known_addresses",
-                        lambda: {"chefin@firma.de", "lager@firma.de"})
+                        lambda: {"chefin@firma.example", "lager@firma.example"})
 
     import relay_hosts
     monkeypatch.setattr(relay_hosts, "DB_PATH", tmp_path / "relay_hosts.db")
@@ -59,7 +59,7 @@ def _lernfenster(stunden=1):
 
 def test_eingetragenes_geraet_darf_intern_zustellen(anlage):
     assert smtp_relay.ist_relay_quelle("10.1.5.30")
-    erlaubt, grund, _ = smtp_relay.pruefe("drucker@firma.de", ["chefin@firma.de"], "10.1.5.30")
+    erlaubt, grund, _ = smtp_relay.pruefe("drucker@firma.example", ["chefin@firma.example"], "10.1.5.30")
     assert erlaubt, grund
 
 
@@ -82,41 +82,41 @@ def test_abgeschaltet_ist_abgeschaltet(anlage):
 def test_fremde_absenderdomaene_wird_abgewiesen(anlage):
     """Ein übernommenes Gerät soll nicht als fremde Firma versenden können."""
     erlaubt, grund, antwort = smtp_relay.pruefe(
-        "rechnung@paypal.com", ["chefin@firma.de"], "10.1.5.30")
+        "rechnung@bezahldienst.example", ["chefin@firma.example"], "10.1.5.30")
     assert not erlaubt
-    assert "paypal.com" in grund
+    assert "bezahldienst.example" in grund
     assert antwort.startswith("550"), "dauerhafte Ablehnung, kein Wiederversuch"
 
 
 def test_leerer_absender_wird_abgewiesen(anlage):
     """Ein leerer Absender ist bei Zustellberichten üblich — über ein Relay
     hat er nichts zu suchen, denn er lässt sich keiner Domäne zuordnen."""
-    erlaubt, _, _ = smtp_relay.pruefe("", ["chefin@firma.de"], "10.1.5.30")
+    erlaubt, _, _ = smtp_relay.pruefe("", ["chefin@firma.example"], "10.1.5.30")
     assert not erlaubt
 
 
 def test_externes_ziel_nur_nach_freigabe(anlage):
     erlaubt, grund, antwort = smtp_relay.pruefe(
-        "drucker@firma.de", ["kunde@extern.de"], "10.1.5.30")
+        "drucker@firma.example", ["kunde@extern.example"], "10.1.5.30")
     assert not erlaubt
-    assert "kunde@extern.de" in grund
+    assert "kunde@extern.example" in grund
     assert antwort.startswith("550")
 
     import relay_hosts
     relay_hosts.speichern("10.1.5.30", extern=True)
     erlaubt, grund, _ = smtp_relay.pruefe(
-        "drucker@firma.de", ["kunde@extern.de"], "10.1.5.30")
+        "drucker@firma.example", ["kunde@extern.example"], "10.1.5.30")
     assert erlaubt, grund
 
 
 def test_unbekannte_adresse_eigener_domaene_zaehlt_nicht_als_intern(anlage):
-    """⚠️ Feinheit mit Aussenwirkung: `gibtsnicht@firma.de` hat die richtige
+    """⚠️ Feinheit mit Aussenwirkung: `gibtsnicht@firma.example` hat die richtige
     Domäne, aber kein Postfach. Exchange erzeugte daraus einen
     Unzustellbarkeitsbericht — der nach aussen geht. Damit wäre die
     Zielbeschränkung umgangen.
     """
     erlaubt, _, _ = smtp_relay.pruefe(
-        "drucker@firma.de", ["gibtsnicht@firma.de"], "10.1.5.30")
+        "drucker@firma.example", ["gibtsnicht@firma.example"], "10.1.5.30")
     assert not erlaubt
 
 
@@ -130,7 +130,7 @@ def test_ohne_bekannte_adressen_wird_verweigert(anlage, monkeypatch):
     import exo_mailboxes
     monkeypatch.setattr(exo_mailboxes, "known_addresses", set)
     erlaubt, grund, antwort = smtp_relay.pruefe(
-        "drucker@firma.de", ["chefin@firma.de"], "10.1.5.30")
+        "drucker@firma.example", ["chefin@firma.example"], "10.1.5.30")
     assert not erlaubt
     assert "nicht bekannt" in grund
     assert antwort.startswith("451"), (
@@ -154,7 +154,7 @@ def test_nur_im_smtp_modus(anlage):
     an, die anschliessend niemand zustellen kann. Angenommen und dann verworfen
     ist der schlechteste aller Ausgänge — das Gerät meldet Erfolg.
     """
-    gut = ("drucker@firma.de", ["chefin@firma.de"], "10.1.5.30")
+    gut = ("drucker@firma.example", ["chefin@firma.example"], "10.1.5.30")
     assert smtp_relay.pruefe(*gut)[0], "im Modus smtp muss es gehen"
 
     # Jeder Nicht-smtp-Modus (inkl. der Altnamen) wird abgelehnt. smtp_relay liest
@@ -203,7 +203,7 @@ def test_im_lernfenster_wird_das_geraet_aufgenommen(anlage):
 
     assert smtp_relay.ist_relay_quelle("10.1.5.44")
     erlaubt, grund, _ = smtp_relay.pruefe(
-        "scanner@firma.de", ["lager@firma.de"], "10.1.5.44")
+        "scanner@firma.example", ["lager@firma.example"], "10.1.5.44")
     assert erlaubt, grund
 
     eintrag = relay_hosts.host("10.1.5.44")
@@ -228,7 +228,7 @@ def test_abgewiesenes_geraet_wird_nicht_gelernt(anlage):
     anlage["SMTP_RELAY_LERN_BIS"] = _lernfenster()
 
     erlaubt, _, _ = smtp_relay.pruefe(
-        "spam@fremd.example", ["chefin@firma.de"], "10.1.5.55")
+        "spam@fremd.example", ["chefin@firma.example"], "10.1.5.55")
     assert not erlaubt
     assert relay_hosts.host("10.1.5.55") is None, (
         "abgewiesene Absender dürfen die Geräteliste nicht füllen")
@@ -241,7 +241,7 @@ def test_lernen_folgt_der_vorgabe_fuer_externe_ziele(anlage):
     anlage["SMTP_RELAY_EXTERN_VORGABE"] = True
 
     erlaubt, grund, _ = smtp_relay.pruefe(
-        "scanner@firma.de", ["kunde@extern.example"], "10.1.5.44")
+        "scanner@firma.example", ["kunde@extern.example"], "10.1.5.44")
     assert erlaubt, grund
     assert relay_hosts.host("10.1.5.44")["extern"] == 1
 
@@ -295,28 +295,28 @@ def test_sperren_laesst_kommentar_stehen(anlage):
     """`None` heisst unverändert — sonst räumte das Sperren die Beschreibung ab."""
     import relay_hosts
     relay_hosts.speichern("10.1.5.30", kommentar="Kopierer Empfang",
-                          ansprechpartner="Frau Meier")
+                          ansprechpartner="Frau Mustermann")
     relay_hosts.speichern("10.1.5.30", gesperrt=True)
     eintrag = relay_hosts.host("10.1.5.30")
     assert eintrag["kommentar"] == "Kopierer Empfang"
-    assert eintrag["ansprechpartner"] == "Frau Meier"
+    assert eintrag["ansprechpartner"] == "Frau Mustermann"
 
 
 def test_abweisungen_werden_gesammelt_und_gezaehlt(anlage):
     import relay_hosts
     for _ in range(3):
-        relay_hosts.merke_abweisung("10.1.5.77", "neu@firma.de",
-                                    ["chefin@firma.de"], "nicht in der Geräteliste")
+        relay_hosts.merke_abweisung("10.1.5.77", "neu@firma.example",
+                                    ["chefin@firma.example"], "nicht in der Geräteliste")
     liste = relay_hosts.abgewiesene()
     assert len(liste) == 1, "eine Zeile je Adresse, kein Verlauf"
     assert liste[0]["anzahl"] == 3
-    assert liste[0]["absender"] == "neu@firma.de"
+    assert liste[0]["absender"] == "neu@firma.example"
     assert liste[0]["erstmals"] and liste[0]["zuletzt"]
 
 
 def test_uebernommenes_geraet_verschwindet_aus_der_abweisungsliste(anlage):
     import relay_hosts
-    relay_hosts.merke_abweisung("10.1.5.77", "neu@firma.de", ["chefin@firma.de"], "x")
+    relay_hosts.merke_abweisung("10.1.5.77", "neu@firma.example", ["chefin@firma.example"], "x")
     relay_hosts.speichern("10.1.5.77", kommentar="Neuer Scanner")
     relay_hosts.vergiss_abweisung("10.1.5.77")
     assert relay_hosts.abgewiesene() == []

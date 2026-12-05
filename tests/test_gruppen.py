@@ -37,18 +37,18 @@ def test_alle_postfaecher_steht_zuletzt_und_verdraengt_gleichnamige(monkeypatch)
 
 
 def test_gruppenregel_auf_alle_gilt_fuer_neues_postfach(monkeypatch):
-    mc = {"a@x.de": {}, "neu@x.de": {}}
+    mc = {"a@x.example": {}, "neu@x.example": {}}
     _store(monkeypatch, MAILBOX_CONFIG=mc, INTERNAL_GROUPS={}, TEMPLATE_POLICIES={},
            CUSTOM_POLICIES=[{"condition_type": "group", "group_name": gruppen.ALLE,
                              "applies_to": "banner", "template": "Alle"}])
-    assert policies.vorlage_fuer("neu@x.de", "banner", mc, mc["neu@x.de"]) == "Alle"
+    assert policies.vorlage_fuer("neu@x.example", "banner", mc, mc["neu@x.example"]) == "Alle"
 
 
 def test_gezielte_gruppe_schlaegt_alle_bei_variablen(monkeypatch):
-    mc = {"a@x.de": {}}
-    _store(monkeypatch, MAILBOX_CONFIG=mc, INTERNAL_GROUPS={"Vertrieb": ["a@x.de"]},
+    mc = {"a@x.example": {}}
+    _store(monkeypatch, MAILBOX_CONFIG=mc, INTERNAL_GROUPS={"Vertrieb": ["a@x.example"]},
            GROUP_VARS={gruppen.ALLE: {"v": "allgemein"}, "Vertrieb": {"v": "gezielt"}})
-    assert policies.group_vars_for("a@x.de", mc) == {"v": "gezielt"}
+    assert policies.group_vars_for("a@x.example", mc) == {"v": "gezielt"}
 
 
 def test_speichern_persistiert_die_berechnete_gruppe_nicht(monkeypatch):

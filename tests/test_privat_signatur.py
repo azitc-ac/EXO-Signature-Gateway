@@ -67,7 +67,7 @@ def test_ausgeschaltet_bleibt_alles_wie_bisher(privat):
 
 
 def test_postfach_ohne_private_signatur_behaelt_banner_und_disclaimer(privat):
-    privat["PRIVAT_SIGNATUREN"] = {"andere@firma.de": "Priv"}
+    privat["PRIVAT_SIGNATUREN"] = {"andere@firma.example": "Priv"}
     _, html = _versand(privat, _mit_kopf(_mail(betreff="Hallo #privat")))
     assert "[Priv]" not in html
     assert "[Sig]" in html and "[Ban]" in html and "[Dis]" in html

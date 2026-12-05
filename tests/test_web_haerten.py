@@ -54,7 +54,7 @@ def test_addin_seite_ohne_frame_verbot(client):
 
 
 def test_fremde_herkunft_wird_abgewiesen(client):
-    r = client.post("/api/test-mail", json={"from_email": "a@x.de", "to_email": "b@x.de"},
+    r = client.post("/api/test-mail", json={"from_email": "a@x.example", "to_email": "b@x.example"},
                     headers={"Origin": "https://boese.example"})
     assert r.status_code == 403
     assert "Herkunft" in r.text
@@ -63,14 +63,14 @@ def test_fremde_herkunft_wird_abgewiesen(client):
 def test_eigene_herkunft_passiert_die_pruefung(client):
     # testserver ist der Host des TestClients → gilt als eigene Herkunft.
     # Danach greift die Anmeldung (401), NICHT die Herkunftsprüfung (403/Herkunft).
-    r = client.post("/api/test-mail", json={"from_email": "a@x.de", "to_email": "b@x.de"},
+    r = client.post("/api/test-mail", json={"from_email": "a@x.example", "to_email": "b@x.example"},
                     headers={"Origin": "http://testserver"})
     assert "Herkunft" not in r.text
 
 
 def test_ohne_herkunft_passiert_die_pruefung(client):
     # Kein Origin/Referer (z.B. Nicht-Browser) → Herkunftsprüfung greift nicht.
-    r = client.post("/api/test-mail", json={"from_email": "a@x.de", "to_email": "b@x.de"})
+    r = client.post("/api/test-mail", json={"from_email": "a@x.example", "to_email": "b@x.example"})
     assert "Herkunft" not in r.text
 
 
@@ -92,6 +92,6 @@ def test_auth_local_wird_nach_fehlversuchen_gedrosselt(client):
 def test_addin_token_ist_von_der_pruefung_ausgenommen(client):
     # Add-in schickt das Token im Kopffeld (kein Cookie-CSRF) → auch bei fremder
     # Herkunft kein Herkunfts-403.
-    r = client.post("/api/test-mail", json={"from_email": "a@x.de", "to_email": "b@x.de"},
+    r = client.post("/api/test-mail", json={"from_email": "a@x.example", "to_email": "b@x.example"},
                     headers={"Origin": "https://boese.example", "X-Addin-Session": "x"})
     assert "Herkunft" not in r.text

@@ -115,7 +115,7 @@ def test_namen_fuer_das_auslesen_bleiben():
 
 
 def test_banner_und_disclaimer_sind_wahl_wie_die_signatur():
-    """Seit v1.12.99 gibt es keine Richtlinien-Zelle mehr (use_policy entfiel):
+    """Es gibt keine Richtlinien-Zelle (use_policy entfällt):
     Banner und Disclaimer laufen über denselben Baustein wie die Antwort-Signatur,
     die Add-in-Auswahl über _addinWahlZelle (Verhalten: tests/test_wahl_select.py)."""
     t = SEITE.read_text(encoding="utf-8")

@@ -33,7 +33,7 @@ def _insert(action: str, ts: str) -> None:
         conn.execute(
             "INSERT INTO mail_log (ts, sender, recipients, subject, message_id, action) "
             "VALUES (?,?,?,?,?,?)",
-            (ts, "a@x.de", "[]", "s", "m", action),
+            (ts, "a@x.example", "[]", "s", "m", action),
         )
 
 

@@ -1,7 +1,7 @@
 """Gemeinsame Vorlagen-Auflösung (policies.aufloesen) — EINE Quelle für Hot-Path,
 Abwesenheit, Self-Service, Add-in, Vorschau und Health-Check.
 
-Seit v1.12.99 gilt für jeden Slot dieselbe Regel: Postfach-Feld (auch "") >
+Für jeden Slot gilt dieselbe Regel: Postfach-Feld (auch "") >
 Gruppen-Regel > Standardrichtlinie — außer die greifende Ebene schreibt fest
 (Schalter RICHTLINIE_GRUPPE_FEST / RICHTLINIE_STANDARD_FEST; die Matrix steht in
 tests/test_gruppenregeln_fest.py). Dazu die Bestandsmigrationen v3→v4 und — für
@@ -23,20 +23,20 @@ _GRUPPE = {"CUSTOM_POLICIES": [
     {"condition_type": "group", "group_name": "G", "applies_to": "oof", "template": "GruppeOof"},
     {"condition_type": "group", "group_name": "G", "applies_to": "sig", "template": "GruppeSig"},
     {"condition_type": "group", "group_name": "G", "applies_to": "banner", "template": "GruppeBanner"},
-], "INTERNAL_GROUPS": {"G": ["a@x.de"]}}
+], "INTERNAL_GROUPS": {"G": ["a@x.example"]}}
 
 
 def test_ohne_gruppen_gilt_der_globale_default(monkeypatch):
     _store(monkeypatch, TEMPLATE_POLICIES={"sig": "S", "oof": "O", "banner": "B"},
            CUSTOM_POLICIES=[], INTERNAL_GROUPS={})
-    v = policies.aufloesen("a@x.de", {"a@x.de": {}}, {})
+    v = policies.aufloesen("a@x.example", {"a@x.example": {}}, {})
     assert v == {"sig": "S", "min": "", "oof": "O", "intern": "", "banner": "B", "disclaimer": ""}
 
 
 def test_gruppe_uebersteuert_den_default(monkeypatch):
-    mc = {"a@x.de": {"use_policy": True}}
+    mc = {"a@x.example": {"use_policy": True}}
     _store(monkeypatch, TEMPLATE_POLICIES={"oof": "Global", "sig": "GlobalSig"}, **_GRUPPE)
-    v = policies.aufloesen("a@x.de", mc, mc["a@x.de"])
+    v = policies.aufloesen("a@x.example", mc, mc["a@x.example"])
     assert v["oof"] == "GruppeOof" and v["sig"] == "GruppeSig"
     assert v["banner"] == "GruppeBanner"
 
@@ -47,53 +47,53 @@ def test_banner_ist_wahl_wie_die_signatur(monkeypatch):
     _store(monkeypatch, TEMPLATE_POLICIES={"oof": "Global", "min": "Kurz", "banner": "Firma",
                                            "disclaimer": "Recht"},
            RICHTLINIE_GRUPPE_FEST=False, **_GRUPPE)
-    mc = {"a@x.de": {"banner_template": "EigenBanner", "use_policy": True}}
-    v = policies.aufloesen("a@x.de", mc, mc["a@x.de"])
+    mc = {"a@x.example": {"banner_template": "EigenBanner", "use_policy": True}}
+    v = policies.aufloesen("a@x.example", mc, mc["a@x.example"])
     assert v["banner"] == "EigenBanner", "eigene Banner-Wahl gilt, use_policy ist bedeutungslos"
     assert v["disclaimer"] == "Recht" and v["min"] == "Kurz"
-    mc = {"a@x.de": {"banner_template": ""}}
-    assert policies.aufloesen("a@x.de", mc, mc["a@x.de"])["banner"] == "", "\"\" = ausdrücklich keiner"
+    mc = {"a@x.example": {"banner_template": ""}}
+    assert policies.aufloesen("a@x.example", mc, mc["a@x.example"])["banner"] == "", "\"\" = ausdrücklich keiner"
 
 
 def test_leeres_feld_heisst_ausdruecklich_keine(monkeypatch):
     cfg = {"min_template": "", "oof_template": ""}
     _store(monkeypatch, TEMPLATE_POLICIES={"min": "Kurz", "oof": "Global"},
            RICHTLINIE_GRUPPE_FEST=False, **_GRUPPE)
-    v = policies.aufloesen("a@x.de", {"a@x.de": cfg}, cfg)
+    v = policies.aufloesen("a@x.example", {"a@x.example": cfg}, cfg)
     assert v["min"] == "" and v["oof"] == ""
 
 
 def test_eigene_wahl_schlaegt_die_gruppe_nur_ohne_festschreiben(monkeypatch):
     cfg = {"oof_template": "Eigene"}
     _store(monkeypatch, TEMPLATE_POLICIES={}, RICHTLINIE_GRUPPE_FEST=False, **_GRUPPE)
-    assert policies.vorlage_fuer("a@x.de", "oof", {"a@x.de": cfg}, cfg) == "Eigene"
+    assert policies.vorlage_fuer("a@x.example", "oof", {"a@x.example": cfg}, cfg) == "Eigene"
     # Vorgabe (Schalter fehlt = an): die Gruppe schreibt fest.
     _store(monkeypatch, TEMPLATE_POLICIES={}, **_GRUPPE)
-    assert policies.vorlage_fuer("a@x.de", "oof", {"a@x.de": cfg}, cfg) == "GruppeOof"
+    assert policies.vorlage_fuer("a@x.example", "oof", {"a@x.example": cfg}, cfg) == "GruppeOof"
 
 
 def test_signatur_ist_nie_leer(monkeypatch):
     _store(monkeypatch, TEMPLATE_POLICIES={}, CUSTOM_POLICIES=[], INTERNAL_GROUPS={})
-    assert policies.vorlage_fuer("a@x.de", "sig", {"a@x.de": {}}, {}) == "default"
+    assert policies.vorlage_fuer("a@x.example", "sig", {"a@x.example": {}}, {}) == "default"
     cfg = {"template": ""}
-    assert policies.vorlage_fuer("a@x.de", "sig", {"a@x.de": cfg}, cfg) == "default"
+    assert policies.vorlage_fuer("a@x.example", "sig", {"a@x.example": cfg}, cfg) == "default"
 
 
 def test_standards_ignorieren_die_eigene_wahl(monkeypatch):
-    mc = {"a@x.de": {"oof_template": "Eigene", "use_policy": False}}
+    mc = {"a@x.example": {"oof_template": "Eigene", "use_policy": False}}
     _store(monkeypatch, TEMPLATE_POLICIES={"oof": "Global"}, **_GRUPPE)
-    assert policies.standards("a@x.de", mc)["oof"] == "GruppeOof"
+    assert policies.standards("a@x.example", mc)["oof"] == "GruppeOof"
 
 
 def test_first_match_wins(monkeypatch):
-    mc = {"a@x.de": {"use_policy": True}}
+    mc = {"a@x.example": {"use_policy": True}}
     _store(monkeypatch, TEMPLATE_POLICIES={},
            CUSTOM_POLICIES=[
                {"condition_type": "group", "group_name": "G", "applies_to": "oof", "template": "Erste"},
                {"condition_type": "group", "group_name": "G", "applies_to": "oof", "template": "Zweite"},
            ],
-           INTERNAL_GROUPS={"G": ["a@x.de"]})
-    assert policies.vorlage_fuer("a@x.de", "oof", mc, mc["a@x.de"]) == "Erste"
+           INTERNAL_GROUPS={"G": ["a@x.example"]})
+    assert policies.vorlage_fuer("a@x.example", "oof", mc, mc["a@x.example"]) == "Erste"
 
 
 # ── Bestandsmigration v3 → v4 ──────────────────────────────────────────────────
@@ -161,27 +161,27 @@ def test_migrationskette_ab_v3():
 # ── Gruppenbasierte Variablen ──────────────────────────────────────────────────
 
 def test_group_vars_fuer_mitglied(monkeypatch):
-    mc = {"a@x.de": {}}
+    mc = {"a@x.example": {}}
     _store(monkeypatch,
-           INTERNAL_GROUPS={"Vertrieb": ["a@x.de"]},
-           GROUP_VARS={"Vertrieb": {"vertreter_mail": "chef@x.de", "vertreter_tel": "123"}})
-    v = policies.group_vars_for("a@x.de", mc)
-    assert v == {"vertreter_mail": "chef@x.de", "vertreter_tel": "123"}
+           INTERNAL_GROUPS={"Vertrieb": ["a@x.example"]},
+           GROUP_VARS={"Vertrieb": {"vertreter_mail": "chef@x.example", "vertreter_tel": "123"}})
+    v = policies.group_vars_for("a@x.example", mc)
+    assert v == {"vertreter_mail": "chef@x.example", "vertreter_tel": "123"}
 
 
 def test_group_vars_nicht_mitglied_leer(monkeypatch):
-    mc = {"a@x.de": {}}
+    mc = {"a@x.example": {}}
     _store(monkeypatch,
-           INTERNAL_GROUPS={"Vertrieb": ["b@x.de"]},
-           GROUP_VARS={"Vertrieb": {"vertreter_mail": "chef@x.de"}})
-    assert policies.group_vars_for("a@x.de", mc) == {}
+           INTERNAL_GROUPS={"Vertrieb": ["b@x.example"]},
+           GROUP_VARS={"Vertrieb": {"vertreter_mail": "chef@x.example"}})
+    assert policies.group_vars_for("a@x.example", mc) == {}
 
 
 def test_group_vars_first_match_bei_mehreren_gruppen(monkeypatch):
-    mc = {"a@x.de": {}}
+    mc = {"a@x.example": {}}
     _store(monkeypatch,
-           INTERNAL_GROUPS={"A": ["a@x.de"], "B": ["a@x.de"]},
-           GROUP_VARS={"A": {"vertreter_mail": "erste@x.de"},
-                       "B": {"vertreter_mail": "zweite@x.de"}})
+           INTERNAL_GROUPS={"A": ["a@x.example"], "B": ["a@x.example"]},
+           GROUP_VARS={"A": {"vertreter_mail": "erste@x.example"},
+                       "B": {"vertreter_mail": "zweite@x.example"}})
     # A steht in INTERNAL_GROUPS zuerst → gewinnt
-    assert policies.group_vars_for("a@x.de", mc)["vertreter_mail"] == "erste@x.de"
+    assert policies.group_vars_for("a@x.example", mc)["vertreter_mail"] == "erste@x.example"

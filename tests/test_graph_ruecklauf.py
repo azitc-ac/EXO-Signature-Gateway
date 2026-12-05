@@ -23,10 +23,10 @@ import stats  # noqa: E402
 
 
 def _mail(nmid: str, zusatz: str = "") -> bytes:
-    return (f"From: rechnungen@firma.de\r\n"
+    return (f"From: rechnungen@firma.example\r\n"
             f"To: partner@example.org\r\n"
             f"Subject: Test\r\n"
-            f"Message-ID: <abc123@firma.de>\r\n"
+            f"Message-ID: <abc123@firma.example>\r\n"
             f"X-MS-Exchange-CrossTenant-Network-Message-Id: {nmid}\r\n"
             f"Content-Type: text/plain; charset=utf-8\r\n\r\n"
             f"Inhalt{zusatz}\r\n").encode()
@@ -82,10 +82,10 @@ def test_ruecklauf_wird_geparkt(umgebung, weg):
     gesendet, geparkt = umgebung
     senden = getattr(graph_reinject, weg)
     erste = _mail("aaaa-1111")
-    assert senden("rechnungen@firma.de", ["partner@example.org"], erste)
+    assert senden("rechnungen@firma.example", ["partner@example.org"], erste)
     assert len(gesendet) == 1
     # Rücklauf: neue Einlieferung, zweiter Durchlauf (doppelt bearbeitet)
-    assert senden("rechnungen@firma.de", ["partner@example.org"],
+    assert senden("rechnungen@firma.example", ["partner@example.org"],
                   _mail("bbbb-2222", " + Banner nochmal"))
     assert len(gesendet) == 1, "Rücklauf darf nicht erneut gesendet werden (Schleife)"
     assert len(geparkt) == 1, "Rücklauf wurde still verworfen statt geparkt"
@@ -100,16 +100,16 @@ def test_echtes_duplikat_bleibt_uebersprungen(umgebung, weg):
     gesendet, geparkt = umgebung
     senden = getattr(graph_reinject, weg)
     m = _mail("aaaa-1111")
-    assert senden("rechnungen@firma.de", ["partner@example.org"], m)
-    assert senden("rechnungen@firma.de", ["partner@example.org"], m)
+    assert senden("rechnungen@firma.example", ["partner@example.org"], m)
+    assert senden("rechnungen@firma.example", ["partner@example.org"], m)
     assert len(gesendet) == 1 and not geparkt
 
 
 def test_getrennte_forks_gehen_beide(umgebung):
     gesendet, geparkt = umgebung
     m = _mail("aaaa-1111")
-    assert graph_reinject.send_via_graph_mime("rechnungen@firma.de", ["partner@example.org"], m)
-    assert graph_reinject.send_via_graph_mime("rechnungen@firma.de", ["kollege@firma.de"], m)
+    assert graph_reinject.send_via_graph_mime("rechnungen@firma.example", ["partner@example.org"], m)
+    assert graph_reinject.send_via_graph_mime("rechnungen@firma.example", ["kollege@firma.example"], m)
     assert len(gesendet) == 2 and not geparkt
 
 
@@ -119,7 +119,7 @@ def test_gescheiterter_versand_sperrt_wiederholung_nicht(umgebung):
     gesendet, geparkt = umgebung
     m = _mail("aaaa-1111")
     gesendet.status[0] = 500
-    assert not graph_reinject.send_via_graph_mime("rechnungen@firma.de", ["partner@example.org"], m)
+    assert not graph_reinject.send_via_graph_mime("rechnungen@firma.example", ["partner@example.org"], m)
     gesendet.status[0] = 202
-    assert graph_reinject.send_via_graph_mime("rechnungen@firma.de", ["partner@example.org"], m)
+    assert graph_reinject.send_via_graph_mime("rechnungen@firma.example", ["partner@example.org"], m)
     assert len(gesendet) == 2, "Wiederholung nach Fehlschlag wurde als Duplikat übersprungen"

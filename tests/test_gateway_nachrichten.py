@@ -133,8 +133,8 @@ def test_lesebestaetigung_kommt_aus_der_vorlage(monkeypatch, verz):
         json.dumps(meta), encoding="utf-8")
     g = _abfangen(monkeypatch)
     notification.send_portal_read_receipt({
-        "sender_email": "e@x.de", "recipient_email": "m@y.de", "subject": "S"})
-    assert "Read by m@y.de" in g[0]["html"]
+        "sender_email": "e@x.example", "recipient_email": "m@y.example", "subject": "S"})
+    assert "Read by m@y.example" in g[0]["html"]
 
 
 def test_jede_vorlage_rendert_mit_ihren_beispielwerten():
@@ -246,20 +246,20 @@ BOESE = '<script>alert(1)</script>'
 
 
 @pytest.mark.parametrize("aufruf", [
-    lambda: notification.send_cert_renewal_success("a@b.de", {"subject": BOESE, "expiry": BOESE}),
+    lambda: notification.send_cert_renewal_success("a@b.example", {"subject": BOESE, "expiry": BOESE}),
     lambda: notification.send_cert_renewal_failure(BOESE, BOESE),
     lambda: notification.send_hub_cert_issued(BOESE, BOESE),
     lambda: notification.send_hub_cert_rejected(BOESE, BOESE, BOESE),
     lambda: notification.send_local_admin_login(BOESE, BOESE),
     lambda: notification.send_cert_expiry_alert({"email": BOESE, "expiry": BOESE}),
     lambda: notification.send_portal_reply(
-        {"sender_email": "e@x.de", "recipient_email": BOESE, "subject": BOESE},
+        {"sender_email": "e@x.example", "recipient_email": BOESE, "subject": BOESE},
         BOESE, BOESE, [{"name": BOESE, "data": ""}]),
 ])
 def test_verwaltungsmails_maskieren_fremdtext(monkeypatch, aufruf):
     """Fehlertexte fremder Systeme, Zertifikats-Subjects, Anbieternamen und die
     Browserkennung werden maskiert, bevor sie ins HTML gehen (`_row`)."""
-    g = _abfangen(monkeypatch, NOTIFICATION_RECIPIENTS=["admin@x.de"])
+    g = _abfangen(monkeypatch, NOTIFICATION_RECIPIENTS=["admin@x.example"])
     monkeypatch.setattr(notification, "_should_notify", lambda *_: True)
     aufruf()
     assert g, "nichts gesendet"
@@ -392,7 +392,7 @@ def test_anleitungen_der_anbindungen_maskieren(monkeypatch):
 def test_lesebestaetigung_gruen(monkeypatch):
     g = _abfangen(monkeypatch)
     notification.send_portal_read_receipt({
-        "sender_email": "e@x.de", "recipient_email": "m@y.de", "subject": "S",
+        "sender_email": "e@x.example", "recipient_email": "m@y.example", "subject": "S",
         "read_at": "2026-10-08T12:32:00+00:00"})
     html = g[0]["html"]
     assert "✓ Sichere Nachricht gelesen" in html

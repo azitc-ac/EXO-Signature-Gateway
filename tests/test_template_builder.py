@@ -413,8 +413,8 @@ def test_schriftart_kann_das_attribut_nicht_verlassen():
 
 def _beide(block, **user_kw):
     class U:
-        displayName = "X"; mail = "e@x.de"; website = "https://beispiel.de"
-        phone = "+49 30 1"; mobilePhone = "+49 170 2"; bookingsUrl = "https://buchen.de"
+        displayName = "X"; mail = "e@x.example"; website = "https://beispiel.example"
+        phone = "+49 30 1"; mobilePhone = "+49 170 2"; bookingsUrl = "https://buchen.example"
         companyName = "C"
     for k, v in user_kw.items():
         setattr(U, k, v)
@@ -427,11 +427,11 @@ def _beide(block, **user_kw):
 def test_praefix_steht_davor_anzeigetext_ersetzt():
     """Die zwei Begriffe müssen sich unterscheidbar verhalten."""
     h, _ = _beide({"type": "web_link", "prefix": "Web:"})
-    assert h == "Web: https://beispiel.de"
-    h, _ = _beide({"type": "web_link", "label": "beispiel.de"})
-    assert h == "beispiel.de"
-    h, _ = _beide({"type": "web_link", "prefix": "Web:", "label": "beispiel.de"})
-    assert h == "Web: beispiel.de"
+    assert h == "Web: https://beispiel.example"
+    h, _ = _beide({"type": "web_link", "label": "beispiel.example"})
+    assert h == "beispiel.example"
+    h, _ = _beide({"type": "web_link", "prefix": "Web:", "label": "beispiel.example"})
+    assert h == "Web: beispiel.example"
 
 
 @pytest.mark.parametrize("typ,feld", [
@@ -446,22 +446,22 @@ def test_praefix_bei_allen_linkbausteinen(typ, feld):
 def test_textteil_zeigt_die_adresse_trotz_anzeigetext():
     """Im Text gibt es keinen Verweis — ein ersetzter Wert wäre verloren."""
     _, t = _beide({"type": "email_link", "label": "Schreib mir"})
-    assert "e@x.de" in t and "Schreib mir" in t
+    assert "e@x.example" in t and "Schreib mir" in t
 
 
 def test_textteil_folgt_der_feldwahl():
     """Der Textteil setzte user.mail bzw. user.website fest ein und
     überging die Feldwahl aus dem HTML-Pfad."""
     _, t = _beide({"type": "email_link", "field": "website"})
-    assert "https://beispiel.de" in t and "e@x.de" not in t
+    assert "https://beispiel.example" in t and "e@x.example" not in t
     _, t = _beide({"type": "web_link", "field": "mail"})
-    assert "e@x.de" in t
+    assert "e@x.example" in t
 
 
 def test_textteil_beachtet_den_praefix_beim_website_link():
     """Der Website-Link überging im Text Präfix UND Anzeigetext."""
     _, t = _beide({"type": "web_link", "prefix": "Web:"})
-    assert t == "Web: https://beispiel.de"
+    assert t == "Web: https://beispiel.example"
 
 
 # ── Altbestand: `label` war beim Telefon der Präfix ───────────────────────────

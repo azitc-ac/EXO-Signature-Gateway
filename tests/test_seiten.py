@@ -598,7 +598,7 @@ def _smime_neu(client, monkeypatch, vorgabe):
     import ca_backends
     import settings_store
     monkeypatch.setitem(settings_store._data, "MAILBOX_CONFIG",
-                        {"g1": {"primary": "neu@x.de", "smime": True}})
+                        {"g1": {"primary": "neu@x.example", "smime": True}})
     monkeypatch.setitem(settings_store._data, "CA_USER_CONFIG", {})
     monkeypatch.setitem(settings_store._data, "SMIME_AUTO_ENROLL_CA", vorgabe)
 
@@ -607,7 +607,7 @@ def _smime_neu(client, monkeypatch, vorgabe):
     monkeypatch.setattr(ca_backends, "list_backends_aktuell", wege)
     r = client.get("/smime")
     assert r.status_code == 200
-    zeile = r.text[r.text.index("<strong style=\"font-size:14px\">neu@x.de</strong>"):]
+    zeile = r.text[r.text.index("<strong style=\"font-size:14px\">neu@x.example</strong>"):]
     zeile = zeile[:zeile.index("lifecycle-section")]
     knopf = re.search(r'<button id="ae-btn-neu_x_de"[^>]*>', zeile, re.S).group(0)
     return r.text, zeile, knopf
@@ -616,9 +616,9 @@ def _smime_neu(client, monkeypatch, vorgabe):
 def test_postfach_ohne_zertifikat_hat_knopf_zertifikat_bestellen(client, monkeypatch):
     html, zeile, knopf = _smime_neu(client, monkeypatch, "castle_acme")
     assert "Zertifikat bestellen" in zeile
-    assert 'startAutoEnroll(&#34;neu@x.de&#34;' in knopf and "disabled" not in knopf
+    assert 'startAutoEnroll(&#34;neu@x.example&#34;' in knopf and "disabled" not in knopf
     # Lifecycle-Auswahl zeigt den Weg aus der Vorgabe
-    auswahl = html[html.index('class="lc-backend" aria-label="Bezugsweg für neu@x.de"'):]
+    auswahl = html[html.index('class="lc-backend" aria-label="Bezugsweg für neu@x.example"'):]
     auswahl = auswahl[:auswahl.index("</select>")]
     assert re.search(r'value="castle_acme"\s+selected', auswahl), auswahl
 
@@ -633,7 +633,7 @@ def test_bestellung_ueber_vorgabe_haelt_den_weg_am_postfach_fest(client, monkeyp
     import ca_backends
     import settings_store
     monkeypatch.setitem(settings_store._data, "MAILBOX_CONFIG",
-                        {"g1": {"primary": "neu@x.de", "smime": True}})
+                        {"g1": {"primary": "neu@x.example", "smime": True}})
     monkeypatch.setitem(settings_store._data, "CA_USER_CONFIG", {})
     monkeypatch.setitem(settings_store._data, "SMIME_AUTO_ENROLL_CA", "castle_acme")
     gerufen = {}
@@ -645,10 +645,10 @@ def test_bestellung_ueber_vorgabe_haelt_den_weg_am_postfach_fest(client, monkeyp
             gerufen["email"] = email
 
     monkeypatch.setattr(ca_backends, "get_backend", lambda name: _Weg())
-    r = client.post("/api/smime/renewal/initiate/neu@x.de", json={})
+    r = client.post("/api/smime/renewal/initiate/neu@x.example", json={})
     assert r.status_code == 200, r.text
-    assert gerufen["email"] == "neu@x.de"
-    assert settings_store.get("CA_USER_CONFIG")["neu@x.de"]["backend"] == "castle_acme"
+    assert gerufen["email"] == "neu@x.example"
+    assert settings_store.get("CA_USER_CONFIG")["neu@x.example"]["backend"] == "castle_acme"
 
 
 # ── Einwilligung: Bestätigungsseite des Postfachinhabers ────────────────────
@@ -663,19 +663,19 @@ def ew_ablage(tmp_path, monkeypatch):
 def test_einwilligung_get_aendert_nichts(client, ew_ablage):
     """Mail-Scanner öffnen Links vorab — der Aufruf allein darf nicht zustimmen."""
     import einwilligung
-    token = einwilligung.anfrage_erstellen("inhaber@x.de", "castle_acme")
+    token = einwilligung.anfrage_erstellen("inhaber@x.example", "castle_acme")
     r = client.get(f"/einwilligung/{token}")
     assert r.status_code == 200 and 'name="lesen"' in r.text and 'name="im_namen"' in r.text
-    assert einwilligung.liegt_vor("inhaber@x.de") is None
+    assert einwilligung.liegt_vor("inhaber@x.example") is None
     assert einwilligung.anfrage_lesen(token), "Link durch blosses Öffnen verbraucht"
 
 
 def test_einwilligung_nur_mit_beiden_teilen(client, ew_ablage):
     import einwilligung
-    token = einwilligung.anfrage_erstellen("inhaber@x.de", "castle_acme")
+    token = einwilligung.anfrage_erstellen("inhaber@x.example", "castle_acme")
     r = client.post(f"/einwilligung/{token}", data={"antwort": "ja", "lesen": "1"})
     assert r.status_code == 200 and "beiden Punkten" in r.text
-    assert einwilligung.liegt_vor("inhaber@x.de") is None
+    assert einwilligung.liegt_vor("inhaber@x.example") is None
     assert einwilligung.anfrage_lesen(token), "Link bei unvollständiger Antwort verbraucht"
 
 
@@ -689,20 +689,20 @@ def test_einwilligung_zustimmung_startet_bestellung(client, ew_ablage, monkeypat
         async def initiate_renewal(self, email, cfg, extra=None):
             gestartet.update(email=email, extra=extra, backend=cfg.get("backend"))
     monkeypatch.setattr(ca_backends, "get_backend", lambda name: _Weg())
-    token = einwilligung.anfrage_erstellen("inhaber@x.de", "castle_acme", "2026-10-22T10:00:00Z")
+    token = einwilligung.anfrage_erstellen("inhaber@x.example", "castle_acme", "2026-10-22T10:00:00Z")
     r = client.post(f"/einwilligung/{token}", data={"antwort": "ja", "lesen": "1", "im_namen": "1"})
     assert r.status_code == 200 and "Danke" in r.text
-    assert einwilligung.liegt_vor("inhaber@x.de")["von"] == "nutzer"
-    assert gestartet == {"email": "inhaber@x.de", "backend": "castle_acme",
+    assert einwilligung.liegt_vor("inhaber@x.example")["von"] == "nutzer"
+    assert gestartet == {"email": "inhaber@x.example", "backend": "castle_acme",
                          "extra": {"ca_terms_accepted_at": "2026-10-22T10:00:00Z"}}
     assert "nicht mehr gültig" in client.get(f"/einwilligung/{token}").text, "einmalig"
 
 
 def test_einwilligung_ablehnen(client, ew_ablage):
     import einwilligung
-    token = einwilligung.anfrage_erstellen("inhaber@x.de", "castle_acme")
+    token = einwilligung.anfrage_erstellen("inhaber@x.example", "castle_acme")
     r = client.post(f"/einwilligung/{token}", data={"antwort": "nein"})
-    assert "Abgelehnt" in r.text and einwilligung.liegt_vor("inhaber@x.de") is None
+    assert "Abgelehnt" in r.text and einwilligung.liegt_vor("inhaber@x.example") is None
 
 
 def test_unbekannter_link(client, ew_ablage):
@@ -716,8 +716,8 @@ def test_bestellen_ohne_einwilligung_meldet_409(client, ew_ablage, monkeypatch):
     import ca_backends
     import settings_store
     monkeypatch.setitem(settings_store._data, "MAILBOX_CONFIG",
-                        {"g1": {"primary": "neu@x.de", "smime": True}})
-    monkeypatch.setitem(settings_store._data, "CA_USER_CONFIG", {"neu@x.de": {"backend": "castle_acme"}})
+                        {"g1": {"primary": "neu@x.example", "smime": True}})
+    monkeypatch.setitem(settings_store._data, "CA_USER_CONFIG", {"neu@x.example": {"backend": "castle_acme"}})
 
     class _Weg:
         def get_name(self): return "castle_acme"
@@ -725,16 +725,16 @@ def test_bestellen_ohne_einwilligung_meldet_409(client, ew_ablage, monkeypatch):
         async def initiate_renewal(self, email, cfg, extra=None):
             raise acme_state.EinwilligungFehlt("fehlt")
     monkeypatch.setattr(ca_backends, "get_backend", lambda name: _Weg())
-    r = client.post("/api/smime/renewal/initiate/neu@x.de", json={})
+    r = client.post("/api/smime/renewal/initiate/neu@x.example", json={})
     assert r.status_code == 409 and r.json()["einwilligung_fehlt"] is True
 
 
 def test_admin_einwilligung_haelt_den_namen_fest(client, ew_ablage):
     import einwilligung
-    r = client.post("/api/smime/einwilligung/neu@x.de", json={"aktion": "admin"})
+    r = client.post("/api/smime/einwilligung/neu@x.example", json={"aktion": "admin"})
     assert r.status_code == 200 and r.json()["zustand"] == "erteilt"
-    assert einwilligung.liegt_vor("neu@x.de")["von"] == "admin:testadmin"
-    r = client.post("/api/smime/einwilligung/neu@x.de", json={"aktion": "widerrufen"})
+    assert einwilligung.liegt_vor("neu@x.example")["von"] == "admin:testadmin"
+    r = client.post("/api/smime/einwilligung/neu@x.example", json={"aktion": "widerrufen"})
     assert r.json()["zustand"] == "fehlt"
 
 

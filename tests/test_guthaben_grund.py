@@ -50,7 +50,7 @@ def test_guthaben_403_liefert_den_betrag(monkeypatch):
     zurückzulesen bricht beim ersten Umformulieren."""
     import asyncio
     _hub_antwortet(monkeypatch, GUTHABEN_403)
-    r = asyncio.run(hub_client.cert_order("a@x.de", "csr"))
+    r = asyncio.run(hub_client.cert_order("a@x.example", "csr"))
     assert r["ok"] is False
     assert r["grund"] == "guthaben"
     assert r["fehlbetrag_cents"] == 1090
@@ -63,11 +63,11 @@ def test_echtes_key_problem_bleibt_ein_key_problem(monkeypatch):
     sonst lädt der Betreiber Guthaben nach, während der Schlüssel falsch ist."""
     import asyncio
     _hub_antwortet(monkeypatch, _Antwort(403, {"ok": False, "error": "forbidden"}))
-    r = asyncio.run(hub_client.cert_order("a@x.de", "csr"))
+    r = asyncio.run(hub_client.cert_order("a@x.example", "csr"))
     assert r.get("grund") != "guthaben"
     assert "Key" in r["error"]
     _hub_antwortet(monkeypatch, _Antwort(401, {"ok": False}))
-    assert "Key" in asyncio.run(hub_client.cert_order("a@x.de", "csr"))["error"]
+    assert "Key" in asyncio.run(hub_client.cert_order("a@x.example", "csr"))["error"]
 
 
 def test_hub_provider_wirft_den_betrag_mit(monkeypatch):
@@ -87,7 +87,7 @@ def test_hub_provider_wirft_den_betrag_mit(monkeypatch):
     monkeypatch.setattr(einwilligung, "liegt_vor", lambda email: {"von": "test"})
     b = hub_provider.HubProviderBackend({"id": "certum", "label": "Certum"})
     with pytest.raises(hub_client.GuthabenReichtNicht) as exc:
-        asyncio.run(b.initiate_renewal("a@x.de", {}))
+        asyncio.run(b.initiate_renewal("a@x.example", {}))
     assert exc.value.fehlbetrag_cents == 1090
     assert exc.value.benoetigt_cents == 1190
 
@@ -109,7 +109,7 @@ def test_sammellauf_erkennt_den_mangel_am_betrag(monkeypatch):
         async def initiate_renewal(self, email, cfg, extra=None):
             raise hub_client.GuthabenReichtNicht("Guthaben zu niedrig.", 1090, 1190, 100)
     monkeypatch.setattr(ca_backends, "get_backend", lambda pid: _Backend())
-    r = asyncio.run(sb._eine_bestellung("a@x.de", "hub:certum"))
+    r = asyncio.run(sb._eine_bestellung("a@x.example", "hub:certum"))
     assert r["ok"] is False
     assert r["grund_kurz"] == "guthaben", "Lauf erkennt den Guthabenmangel nicht"
     assert r["fehlbetrag_cents"] == 1090

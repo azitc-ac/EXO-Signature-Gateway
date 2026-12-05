@@ -23,7 +23,7 @@ def test_health_probe_ruft_sign_mit_zaehlen_false(monkeypatch):
         return b"sig"
 
     monkeypatch.setattr(keyvault, "sign", fake_sign)
-    res = asyncio.run(health_check._check_kv_sign("a@f.de"))
+    res = asyncio.run(health_check._check_kv_sign("a@f.example"))
     assert res["status"] == "ok"
     assert erfasst.get("zaehlen") is False        # Probe zählt NICHT als Signatur
 

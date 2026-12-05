@@ -947,9 +947,9 @@ def test_abwesenheit_filter_und_status_knopf(browser, server, monkeypatch):
     keks = sso.create_session_cookie("chefin@example.org", role=sso.ROLE_ADMIN)
     daten = {"ts": None, "gesamt": 3, "abwesend": 1, "kein_token": False, "ooo_enabled": True,
              "items": [
-                 {"upn": "anna@x.de", "name": "Anna", "status": "alwaysEnabled", "abwesend": True},
-                 {"upn": "bert@x.de", "name": "Bert", "status": "disabled"},
-                 {"upn": "carla@x.de", "name": "Carla", "status": "scheduled", "abwesend": False},
+                 {"upn": "anna@x.example", "name": "Anna", "status": "alwaysEnabled", "abwesend": True},
+                 {"upn": "bert@x.example", "name": "Bert", "status": "disabled"},
+                 {"upn": "carla@x.example", "name": "Carla", "status": "scheduled", "abwesend": False},
              ]}
     vorher = settings_store.get("ABWESENHEIT_AKTIV")
     settings_store.update({"ABWESENHEIT_AKTIV": True})
@@ -1036,7 +1036,7 @@ def test_self_zeitraum_pruefung_und_meldungen(browser, server):
     * Keine waagerechte Rollleiste.
     """
     import json
-    kontext = {"email": "a@x.de", "freigeschaltet": True, "abwesenheit_aktiv": True,
+    kontext = {"email": "a@x.example", "freigeschaltet": True, "abwesenheit_aktiv": True,
                "darf_vorlagen": False, "waehlbar": {"sig": False, "min": False, "oof": False},
                "oof_template": "K", "sig_template": "S", "standard": {}, "wahl": {}, "listen": {},
                "ooo": {"status": "scheduled", "start": "2026-10-11", "ende": "2026-10-12",
@@ -1088,7 +1088,7 @@ def test_self_zeitraum_pruefung_und_meldungen(browser, server):
 # ── /self: Reiter Abwesenheit · Signatur · Antwort-Signatur ──────────────────
 
 def _self_kontext(**ueber):
-    k = {"email": "a@x.de", "freigeschaltet": True, "abwesenheit_aktiv": True,
+    k = {"email": "a@x.example", "freigeschaltet": True, "abwesenheit_aktiv": True,
          "oof_mit_signatur": True, "darf_vorlagen": True,
          "waehlbar": {"sig": True, "min": True, "oof": False},
          "oof_template": "K", "sig_template": "S",
@@ -1402,7 +1402,7 @@ window.msal = { createNestablePublicClientApplication: function (konf) {
 } };
 """
 
-_TAB_KONTEXT = {"email": "a@x.de", "freigeschaltet": True, "abwesenheit_aktiv": True,
+_TAB_KONTEXT = {"email": "a@x.example", "freigeschaltet": True, "abwesenheit_aktiv": True,
                 "darf_vorlagen": False, "waehlbar": {"sig": False, "min": False, "oof": False},
                 "oof_template": "K", "sig_template": "S", "standard": {}, "wahl": {}, "listen": {},
                 "ooo": {"status": "scheduled", "start": "2026-10-11", "ende": "2026-10-12",
@@ -1797,23 +1797,23 @@ def test_sammellauf_anzeige_mit_echten_zustaenden(seite):
                 pg.evaluate("() => document.getElementById('sammel-lauf').dataset.zustand"),
                 pg.evaluate("() => _sammelTimer !== null && _sammelTimer !== undefined"))
 
-    text, zustand, timer = zeige({"status": sb.LAEUFT, "gesamt": 2, "aktuell": "b@x.de", "meldung": "",
-                                  "erledigt": [{"email": "a@x.de", "ok": True, "phase": "waiting_challenge"}]})
+    text, zustand, timer = zeige({"status": sb.LAEUFT, "gesamt": 2, "aktuell": "b@x.example", "meldung": "",
+                                  "erledigt": [{"email": "a@x.example", "ok": True, "phase": "waiting_challenge"}]})
     assert "Läuft" in text and "laeuft" not in text
-    assert "1 von 2 aufgegeben" in text and "Wird bestellt: b@x.de" in text
+    assert "1 von 2 aufgegeben" in text and "Wird bestellt: b@x.example" in text
     assert "Warte auf Challenge" in text
     assert "Abbrechen" in text and zustand == "LAEUFT" and timer
 
     pg.evaluate("() => { clearTimeout(_sammelTimer); _sammelTimer = null; }")
     text, zustand, timer = zeige({"status": sb.FERTIG, "gesamt": 1, "aktuell": "", "meldung": "1 von 1 bestellt.",
-                                  "erledigt": [{"email": "a@x.de", "ok": True, "phase": "validating"}]})
+                                  "erledigt": [{"email": "a@x.example", "ok": True, "phase": "validating"}]})
     assert "Abgeschlossen" in text and zustand == "FERTIG"
     assert timer, "Bestellung noch unterwegs — die Anzeige muss weiter nachfragen"
 
     pg.evaluate("() => { clearTimeout(_sammelTimer); _sammelTimer = null; }")
     # Ausgestellt, ohne dass die Seite den Lauf vorher gesehen hat: kein Neuladen
     text, zustand, timer = zeige({"status": sb.FERTIG, "gesamt": 1, "aktuell": "", "meldung": "",
-                                  "erledigt": [{"email": "neu@x.de", "ok": True, "phase": "ausgestellt"}]})
+                                  "erledigt": [{"email": "neu@x.example", "ok": True, "phase": "ausgestellt"}]})
     assert "Zertifikat ausgestellt" in text and not timer
     assert "Seite wird aktualisiert" not in text
 
@@ -1840,10 +1840,10 @@ def test_sammellauf_laedt_nach_ausstellung_neu(seite):
       window.__markiert = true;
     }""")
     unterwegs = {"status": sb.FERTIG, "gesamt": 1, "aktuell": "", "meldung": "",
-                 "erledigt": [{"email": "a@x.de", "ok": True, "phase": "validating"}]}
+                 "erledigt": [{"email": "a@x.example", "ok": True, "phase": "validating"}]}
     pg.evaluate("l => { window.__lauf = l; return sammelLaufPollen(); }", unterwegs)
     pg.evaluate("() => { clearTimeout(_sammelTimer); }")
-    fertig = {**unterwegs, "erledigt": [{"email": "a@x.de", "ok": True, "phase": "ausgestellt"}]}
+    fertig = {**unterwegs, "erledigt": [{"email": "a@x.example", "ok": True, "phase": "ausgestellt"}]}
     with pg.expect_navigation(timeout=5000):
         pg.evaluate("l => { window.__lauf = l; return sammelLaufPollen(); }", fertig)
     assert pg.evaluate("() => window.__markiert") is None, "Seite wurde neu geladen"
@@ -1860,7 +1860,7 @@ def test_zeile_laedt_nach_erfolgreicher_ausstellung_neu(seite):
       window.__markiert = true;
     }""")
     with pg.expect_navigation(timeout=9000):
-        pg.evaluate("() => _startAcmePolling('zeile@x.de')")
+        pg.evaluate("() => _startAcmePolling('zeile@x.example')")
     assert pg.evaluate("() => window.__markiert") is None
 
 
@@ -1868,7 +1868,7 @@ def test_zeile_ohne_laufende_bestellung_laedt_nicht_neu(seite):
     pg = seite("/smime", breite=1280)
     pg.wait_for_load_state("networkidle")
     pg.evaluate("""() => { window._fetchAcmeStatus = async () => ({active: false});
-                          window.__markiert = true; _startAcmePolling('ruhig@x.de'); }""")
+                          window.__markiert = true; _startAcmePolling('ruhig@x.example'); }""")
     pg.wait_for_timeout(1500)
     assert pg.evaluate("() => window.__markiert") is True, "keine Ladeschleife"
 

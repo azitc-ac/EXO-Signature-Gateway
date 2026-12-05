@@ -59,7 +59,7 @@ def anlage(monkeypatch, tmp_path):
 
     import exo_mailboxes
     monkeypatch.setattr(exo_mailboxes, "known_addresses",
-                        lambda: {"chefin@firma.de"})
+                        lambda: {"chefin@firma.example"})
 
     import relay_hosts
     monkeypatch.setattr(relay_hosts, "DB_PATH", tmp_path / "relay_hosts.db")
@@ -91,7 +91,7 @@ def anlage(monkeypatch, tmp_path):
     return werte
 
 
-def _lauf(ip, absender="drucker@firma.de", empfaenger=("chefin@firma.de",),
+def _lauf(ip, absender="drucker@firma.example", empfaenger=("chefin@firma.example",),
           ssl=None):
     h = handler.SignatureHandler()
     return asyncio.run(h.handle_DATA(None, _Sitzung(ip, ssl),
@@ -157,10 +157,10 @@ def test_unbekanntes_geraet_landet_in_der_abweisungsliste(anlage):
     Adresse, um die es geht, stünde nirgends.
     """
     import relay_hosts
-    assert _lauf("10.1.5.99", absender="neu@firma.de") == "554 5.7.1 Access denied"
+    assert _lauf("10.1.5.99", absender="neu@firma.example") == "554 5.7.1 Access denied"
     offen = relay_hosts.abgewiesene()
     assert [z["ip"] for z in offen] == ["10.1.5.99"]
-    assert offen[0]["absender"] == "neu@firma.de"
+    assert offen[0]["absender"] == "neu@firma.example"
     assert "Geräteliste" in offen[0]["grund"]
 
 

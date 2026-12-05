@@ -23,7 +23,7 @@ def _msg(betreff, thema=None):
 
 
 @pytest.mark.parametrize("neu,thema", [
-    ("[signiert von erika@x.de] Angebot", "[signiert von erika@x.de] Angebot"),
+    ("[signiert von erika@x.example] Angebot", "[signiert von erika@x.example] Angebot"),
     ("AW: Angebot", "Angebot"),
     ("WG: Angebot", "Angebot"),
     ("[verschlüsselt] AW: Angebot", "[verschlüsselt] AW: Angebot"),

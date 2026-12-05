@@ -1,4 +1,4 @@
-"""Add-in-Auswahl je Gruppe (v1.11.29).
+"""Add-in-Auswahl je Gruppe.
 
 Mehrere Firmen mit eigenem Markenauftritt in einem Tenant: Je Gruppe sollen im
 Knopf-Add-in nur die passenden Vorlagen wählbar sein — nicht nur je Postfach
@@ -97,7 +97,7 @@ def test_ohne_gruppe_gilt_die_globale_freigabe(stand):
 
 
 def test_eigene_liste_ruht_unter_der_gruppe_und_gilt_ohne_festschreiben(stand):
-    """Seit v1.12.99: Die Gruppen-Regel schreibt die Add-in-Auswahl fest (wie jede
+    """Die Gruppen-Regel schreibt die Add-in-Auswahl fest (wie jede
     Vorlage); die eigene Liste gilt nur, wenn Gruppen-Regeln nicht festschreiben."""
     stand["MAILBOX_CONFIG"]["anna@a.at"] = {"sig": True, "addin_templates": ["FirmaC"]}
     assert _im_addin("anna@a.at") == ["default", "FirmaA", "FirmaA-kurz"]
@@ -118,5 +118,5 @@ def test_umbenennen_erreicht_die_liste(stand, monkeypatch):
     import settings_store
     monkeypatch.setattr(settings_store, "update", lambda d: gespeichert.update(d))
     vorlagen._vorlagenverweise_umbenennen("FirmaA", "FirmaA-neu")
-    # Gespeichert wird das Regelformat seit v1.12.90 ({vorlagen: {slot: wert}}).
+    # Gespeichert wird das Regelformat {vorlagen: {slot: wert}}.
     assert gespeichert["CUSTOM_POLICIES"][0]["vorlagen"]["addin"] == ["FirmaA-neu", "FirmaA-kurz"]

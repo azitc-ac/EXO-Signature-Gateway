@@ -106,7 +106,7 @@ def _senden(port, vorspann=b"", starttls=False):
         kontext.verify_mode = ssl.CERT_NONE
         c.starttls(context=kontext)
         c.ehlo("exchange.test")
-    c.sendmail("a@firma.at", ["b@extern.de"], b"Subject: x\r\n\r\nx\r\n")
+    c.sendmail("a@firma.at", ["b@extern.example"], b"Subject: x\r\n\r\nx\r\n")
     c.quit()
 
 

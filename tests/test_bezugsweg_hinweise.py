@@ -61,7 +61,7 @@ def test_automatischer_bezug_nennt_den_tatsaechlichen_weg(name, klasse, aufbau):
 
 @pytest.mark.parametrize("name,klasse,aufbau", AUTOMATISCH)
 def test_kein_automatischer_bezug_nennt_einen_fallback(name, klasse, aufbau):
-    """Die konkrete Formulierung, die in die Irre führte."""
+    """Ein automatischer Bezug nennt keinen Fallback — es gibt keinen."""
     assert "fallback" not in _text(klasse, aufbau).lower(), f"{name} nennt einen Fallback"
 
 

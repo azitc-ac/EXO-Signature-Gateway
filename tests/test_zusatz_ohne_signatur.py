@@ -23,7 +23,7 @@ sys.path.insert(0, str(WURZEL / "app"))
 
 import handler  # noqa: E402
 
-ABS = "max@firma.de"
+ABS = "max@firma.example"
 
 
 class _Sitzung:
@@ -34,7 +34,7 @@ class _Sitzung:
 class _Umschlag:
     def __init__(self, content):
         self.mail_from = ABS
-        self.rcpt_tos = ["kunde@extern.de"]
+        self.rcpt_tos = ["kunde@extern.example"]
         self.content = content
 
 
@@ -79,8 +79,8 @@ def anlage(monkeypatch, tmp_path):
 
 
 def _mail(betreff="Hallo", rumpf="<p>Text</p>"):
-    return (f"From: {ABS}\r\nTo: kunde@extern.de\r\nSubject: {betreff}\r\n"
-            "Message-ID: <m1@firma.de>\r\nMIME-Version: 1.0\r\n"
+    return (f"From: {ABS}\r\nTo: kunde@extern.example\r\nSubject: {betreff}\r\n"
+            "Message-ID: <m1@firma.example>\r\nMIME-Version: 1.0\r\n"
             "Content-Type: text/html; charset=utf-8\r\n\r\n"
             f"<html><body>{rumpf}</body></html>\r\n").encode()
 

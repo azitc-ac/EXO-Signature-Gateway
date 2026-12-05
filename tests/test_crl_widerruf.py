@@ -285,7 +285,7 @@ def test_encrypt_lehnt_widerrufenes_zertifikat_ab(tmp_path, ca, netz, monkeypatc
     pfad, cert = _empfaenger(tmp_path, ca, "gesperrt-e2e")
     netz["antwort"] = _als_der(_sperrliste(ca, widerrufen=[cert.serial_number]))
     monkeypatch.setattr(smime_encrypt.smime_store, "get_recipient_cert_path", lambda r: pfad)
-    daten, fehlend = smime_encrypt.encrypt(b"From: a@b.de\r\n\r\nHallo\r\n",
+    daten, fehlend = smime_encrypt.encrypt(b"From: a@b.example\r\n\r\nHallo\r\n",
                                            ["partner@example.org"])
     assert daten is None, "es wurde an ein widerrufenes Zertifikat verschlüsselt"
     assert fehlend == ["partner@example.org"]
@@ -297,7 +297,7 @@ def test_encrypt_lehnt_bei_unerreichbarer_sperrliste_ab(tmp_path, ca, netz, monk
     pfad, _ = _empfaenger(tmp_path, ca, "unerreichbar-e2e")
     netz["antwort"] = None
     monkeypatch.setattr(smime_encrypt.smime_store, "get_recipient_cert_path", lambda r: pfad)
-    daten, fehlend = smime_encrypt.encrypt(b"From: a@b.de\r\n\r\nHallo\r\n",
+    daten, fehlend = smime_encrypt.encrypt(b"From: a@b.example\r\n\r\nHallo\r\n",
                                            ["partner@example.org"])
     assert daten is None and fehlend == ["partner@example.org"]
 
@@ -311,7 +311,7 @@ def test_encrypt_zaehlt_widerruf_und_stoerung_getrennt(tmp_path, ca, netz, monke
 
     netz["antwort"] = _als_der(_sperrliste(ca, widerrufen=[cert.serial_number]))
     vorher_w = stats.get().get("cert_widerrufen", 0)
-    smime_encrypt.encrypt(b"From: a@b.de\r\n\r\nx\r\n", ["p@example.org"])
+    smime_encrypt.encrypt(b"From: a@b.example\r\n\r\nx\r\n", ["p@example.org"])
     assert stats.get().get("cert_widerrufen", 0) == vorher_w + 1
 
     # Andere Adresse: sonst antwortet der Zwischenspeicher und die Stoerung
@@ -321,7 +321,7 @@ def test_encrypt_zaehlt_widerruf_und_stoerung_getrennt(tmp_path, ca, netz, monke
     monkeypatch.setattr(smime_encrypt.smime_store, "get_recipient_cert_path", lambda r: pfad2)
     netz["antwort"] = None
     vorher_s = stats.get().get("cert_crl_unerreichbar", 0)
-    smime_encrypt.encrypt(b"From: a@b.de\r\n\r\nx\r\n", ["p@example.org"])
+    smime_encrypt.encrypt(b"From: a@b.example\r\n\r\nx\r\n", ["p@example.org"])
     assert stats.get().get("cert_crl_unerreichbar", 0) == vorher_s + 1
 
 
@@ -339,7 +339,7 @@ def test_abgeschaltete_pruefung_laesst_durch(tmp_path, ca, netz, monkeypatch):
     monkeypatch.setattr(settings_store, "get",
                         lambda k, *a, **kw: False if k == "CRL_CHECK" else echt(k, *a, **kw))
     vorher = netz["abrufe"]
-    smime_encrypt.encrypt(b"From: a@b.de\r\n\r\nx\r\n", ["p@example.org"])
+    smime_encrypt.encrypt(b"From: a@b.example\r\n\r\nx\r\n", ["p@example.org"])
     assert netz["abrufe"] == vorher, "trotz abgeschalteter Prüfung wurde abgerufen"
 
 

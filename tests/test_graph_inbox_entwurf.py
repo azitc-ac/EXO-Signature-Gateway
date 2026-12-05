@@ -26,7 +26,7 @@ import graph_reinject  # noqa: E402
 import oof_ablage  # noqa: E402
 
 MIME = (b"From: partner@example.org\r\n"
-        b"To: empfaenger@firma.de\r\n"
+        b"To: empfaenger@firma.example\r\n"
         b"Subject: Test\r\n"
         b"Content-Type: text/plain; charset=utf-8\r\n\r\n"
         b"Inhalt\r\n")
@@ -71,7 +71,7 @@ def mitgeschnitten(monkeypatch):
 
 def test_json_setzt_flags_beim_anlegen(mitgeschnitten):
     assert graph_reinject.deliver_to_mailbox(
-        "partner@example.org", ["empfaenger@firma.de"], MIME)
+        "partner@example.org", ["empfaenger@firma.example"], MIME)
     anlage = [a for a in mitgeschnitten if a[0] == "post"]
     assert len(anlage) == 1
     props = anlage[0][2].get("singleValueExtendedProperties") or []
@@ -86,7 +86,7 @@ def test_json_setzt_flags_beim_anlegen(mitgeschnitten):
 def test_kein_wirkungsloser_patch(mitgeschnitten, weg):
     """Ein PATCH auf isDraft liefert 200 und ändert nichts — er täuscht nur Wirkung vor."""
     assert getattr(graph_reinject, weg)(
-        "partner@example.org", ["empfaenger@firma.de"], MIME)
+        "partner@example.org", ["empfaenger@firma.example"], MIME)
     assert not [a for a in mitgeschnitten if a[0] == "patch"]
 
 
@@ -95,12 +95,12 @@ def test_kein_wirkungsloser_patch(mitgeschnitten, weg):
 # Einlieferzeit und eine Antwort bekommt eine eigene Unterhaltung.
 
 ANTWORT = (b"From: partner@example.org\r\n"
-           b"To: empfaenger@firma.de\r\n"
+           b"To: empfaenger@firma.example\r\n"
            b"Subject: Re: Test\r\n"
            b"Message-ID: <antwort-1@example.org>\r\n"
            b"Date: Sun, 15 Nov 2026 18:00:00 +0100\r\n"
-           b"In-Reply-To: <start-1@firma.de>\r\n"
-           b"References: <start-0@firma.de>\r\n <start-1@firma.de>\r\n"
+           b"In-Reply-To: <start-1@firma.example>\r\n"
+           b"References: <start-0@firma.example>\r\n <start-1@firma.example>\r\n"
            b"Content-Type: text/plain; charset=utf-8\r\n\r\n"
            b"Inhalt\r\n")
 
@@ -117,21 +117,21 @@ def _props(nutzlast):
 
 def test_herkunft_geht_beim_anlegen_mit(mitgeschnitten):
     assert graph_reinject.deliver_to_mailbox(
-        "partner@example.org", ["empfaenger@firma.de"], ANTWORT)
+        "partner@example.org", ["empfaenger@firma.example"], ANTWORT)
     n = _anlage(mitgeschnitten)
     assert n["internetMessageId"] == "<antwort-1@example.org>"
     p = _props(n)
     assert p["Integer 0x0E07"] == "0"                       # bleibt: kein Entwurf
     assert p["SystemTime 0x0039"] == "2026-11-15T17:00:00Z"  # Date-Kopf in UTC
     assert p["SystemTime 0x0E06"].endswith("Z")
-    assert p["String 0x1042"] == "<start-1@firma.de>"
-    assert p["String 0x1039"] == "<start-0@firma.de> <start-1@firma.de>"
+    assert p["String 0x1042"] == "<start-1@firma.example>"
+    assert p["String 0x1039"] == "<start-0@firma.example> <start-1@firma.example>"
     # Nichts davon in einem späteren PATCH — der wirkt auf empfangene Post nicht.
     assert not [a for a in mitgeschnitten if a[0] == "patch"]
 
 
 def test_ohne_bezug_keine_leeren_felder(mitgeschnitten):
-    graph_reinject.deliver_to_mailbox("partner@example.org", ["empfaenger@firma.de"], MIME)
+    graph_reinject.deliver_to_mailbox("partner@example.org", ["empfaenger@firma.example"], MIME)
     n = _anlage(mitgeschnitten)
     assert "internetMessageId" not in n            # MIME hat keine Message-ID
     p = _props(n)
@@ -143,7 +143,7 @@ def test_ohne_bezug_keine_leeren_felder(mitgeschnitten):
 def test_kaputter_date_kopf_faellt_auf_jetzt_zurueck(mitgeschnitten, datum):
     roh = ANTWORT.replace(b"Sun, 15 Nov 2026 18:00:00 +0100", datum.encode())
     assert graph_reinject.deliver_to_mailbox(
-        "partner@example.org", ["empfaenger@firma.de"], roh)
+        "partner@example.org", ["empfaenger@firma.example"], roh)
     p = _props(_anlage(mitgeschnitten))
     assert p["SystemTime 0x0039"] == p["SystemTime 0x0E06"]
 
@@ -151,5 +151,5 @@ def test_kaputter_date_kopf_faellt_auf_jetzt_zurueck(mitgeschnitten, datum):
 @pytest.mark.parametrize("mid", ["ohne-klammern@example.org", "<kein-at>", "<a@b> <c@d>"])
 def test_ungueltige_message_id_geht_nicht_mit(mitgeschnitten, mid):
     roh = ANTWORT.replace(b"<antwort-1@example.org>", mid.encode())
-    graph_reinject.deliver_to_mailbox("partner@example.org", ["empfaenger@firma.de"], roh)
+    graph_reinject.deliver_to_mailbox("partner@example.org", ["empfaenger@firma.example"], roh)
     assert "internetMessageId" not in _anlage(mitgeschnitten)
