@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.41 — 2026-12-05 — Protokollansicht wieder dunkel
+
+- **Protokolle und Konsolenausgaben** (Protokollseite, PowerShell-Ausgabe beim Einrichten des Connectors) hatten seit v1.15.38 keinen dunklen Hintergrund; im hellen Modus stand hellgraue Schrift auf Weiss. Ursache war eine überzählige Klammer im Stylesheet, durch die der Browser die Regel für diese Kästen verwarf.
+
+**Zu tun:** nichts.
+
 ## v1.15.40 — 2026-12-05 — Mail-Routing: einzelne Domäne über Exchange Online
 
 - **Einstellungen → Mail-Routing:** Eine Regel für eine Empfängerdomäne kann jetzt ausdrücklich *Exchange Online* als Ziel haben. Sie geht der Regel für externe Empfänger vor: Stellt das Gateway externe Post selbst zu (`direkt`), schickst du so einzelne Partnerdomänen trotzdem über Exchange Online. Ohne Regel für eine Domäne gilt wie bisher die Regel für externe Empfänger; *Entfernen* löscht die Regel.
