@@ -56,7 +56,7 @@ def umgebung(monkeypatch):
 
 def _erneuern():
     scheduler._send_user_renewal_notification(
-        "a@x.de", {}, {"backend": "castle_acme", "auto_renew": True, "notify_user": True}, 1)
+        "a@x.example", {}, {"backend": "castle_acme", "auto_renew": True, "notify_user": True}, 1)
     # Schwelle 1 = letzte: dort wird ohne Ankündigung bestellt (erneuerung_vorankuendigung).
 
 
@@ -70,7 +70,7 @@ def test_folgeaufgabe_laeuft_in_der_schleife_der_weboberflaeche(umgebung):
         ende = time.monotonic() + 3
         while not umgebung and time.monotonic() < ende:
             time.sleep(0.05)
-        assert umgebung == ["a@x.de"], "Postfachabfrage wurde abgebrochen"
+        assert umgebung == ["a@x.example"], "Postfachabfrage wurde abgebrochen"
     finally:
         schleife.call_soon_threadsafe(schleife.stop)
         t.join(2)
@@ -78,7 +78,7 @@ def test_folgeaufgabe_laeuft_in_der_schleife_der_weboberflaeche(umgebung):
 
 def test_ohne_weboberflaeche_wartet_der_lauf_auf_die_folgeaufgabe(umgebung):
     _erneuern()
-    assert umgebung == ["a@x.de"], "Postfachabfrage wurde abgebrochen"
+    assert umgebung == ["a@x.example"], "Postfachabfrage wurde abgebrochen"
 
 
 def test_webschleife_wird_beim_start_gesetzt():

@@ -47,15 +47,15 @@ def _vault(monkeypatch, code=None, fehler=None, token="tok"):
 ])
 def test_zustand_je_antwort(monkeypatch, code, erwartet):
     _vault(monkeypatch, code)
-    assert asyncio.run(keyvault.key_zustand("max@firma.de")) == erwartet
-    assert asyncio.run(keyvault.key_exists("max@firma.de")) is (erwartet == keyvault.KEY_VORHANDEN)
+    assert asyncio.run(keyvault.key_zustand("max@firma.example")) == erwartet
+    assert asyncio.run(keyvault.key_exists("max@firma.example")) is (erwartet == keyvault.KEY_VORHANDEN)
 
 
 def test_ohne_token_oder_netz_ist_es_ein_fehler(monkeypatch):
     _vault(monkeypatch, token=None)
-    assert asyncio.run(keyvault.key_zustand("max@firma.de")) == keyvault.KEY_FEHLER
+    assert asyncio.run(keyvault.key_zustand("max@firma.example")) == keyvault.KEY_FEHLER
     _vault(monkeypatch, fehler=OSError("weg"))
-    assert asyncio.run(keyvault.key_zustand("max@firma.de")) == keyvault.KEY_FEHLER
+    assert asyncio.run(keyvault.key_zustand("max@firma.example")) == keyvault.KEY_FEHLER
 
 
 def _signieren(monkeypatch, modus):
@@ -63,7 +63,7 @@ def _signieren(monkeypatch, modus):
     lokal = []
     monkeypatch.setattr(smime_signer, "sign",
                         lambda b, s, use_backup=False: lokal.append(s) or b"SIGNIERT")
-    return asyncio.run(smime_signer.sign_async(b"mail", "max@firma.de")), lokal
+    return asyncio.run(smime_signer.sign_async(b"mail", "max@firma.example")), lokal
 
 
 def test_strict_signiert_bei_403_nicht_lokal(monkeypatch):
@@ -77,7 +77,7 @@ def test_rueckfall_signiert_bei_403_lokal_mit_warnung(monkeypatch, caplog):
     _vault(monkeypatch, 403)
     with caplog.at_level(logging.WARNING):
         ergebnis, lokal = _signieren(monkeypatch, "fallback")
-    assert ergebnis == b"SIGNIERT" and lokal == ["max@firma.de"]
+    assert ergebnis == b"SIGNIERT" and lokal == ["max@firma.example"]
     text = " ".join(r.getMessage() for r in caplog.records)
     assert "403" in text and "nicht lesbar" in text
 
@@ -86,7 +86,7 @@ def test_fehlender_schluessel_signiert_lokal_auch_strict(monkeypatch):
     """404 bleibt „kein Schlüssel im Vault“: lokaler Schlüssel wie bisher."""
     _vault(monkeypatch, 404)
     ergebnis, lokal = _signieren(monkeypatch, "strict")
-    assert ergebnis == b"SIGNIERT" and lokal == ["max@firma.de"]
+    assert ergebnis == b"SIGNIERT" and lokal == ["max@firma.example"]
 
 
 # ── Übersicht: „nicht feststellbar“ statt „nicht im Tresor“ ───────────────────
@@ -96,13 +96,13 @@ from test_watchdog_config import anlage  # noqa: E402,F401
 
 def test_status_abfrage_meldet_403_als_unbekannt(anlage, monkeypatch):
     c, werte = anlage
-    werte["MAILBOX_CONFIG"] = {"a@firma.de": {"smime": True}, "b@firma.de": {"smime": True},
-                               "c@firma.de": {"smime": True}}
+    werte["MAILBOX_CONFIG"] = {"a@firma.example": {"smime": True}, "b@firma.example": {"smime": True},
+                               "c@firma.example": {"smime": True}}
     import smime_store
     monkeypatch.setattr(smime_store, "list_certs", lambda: [])
     monkeypatch.setattr(keyvault, "is_configured", lambda: True)
-    antworten = {"a@firma.de": keyvault.KEY_VORHANDEN, "b@firma.de": keyvault.KEY_FEHLT,
-                 "c@firma.de": keyvault.KEY_VERWEIGERT}
+    antworten = {"a@firma.example": keyvault.KEY_VORHANDEN, "b@firma.example": keyvault.KEY_FEHLT,
+                 "c@firma.example": keyvault.KEY_VERWEIGERT}
 
     async def _zustand(email):
         return antworten[email]
@@ -110,8 +110,8 @@ def test_status_abfrage_meldet_403_als_unbekannt(anlage, monkeypatch):
     r = c.post("/api/smime/kv-status/refresh")
     assert r.status_code == 200
     erg = r.json()["results"]
-    assert [erg[e]["exists"] for e in ("a@firma.de", "b@firma.de", "c@firma.de")] == [True, False, None]
-    assert erg["c@firma.de"]["zustand"] == "verweigert"
+    assert [erg[e]["exists"] for e in ("a@firma.example", "b@firma.example", "c@firma.example")] == [True, False, None]
+    assert erg["c@firma.example"]["zustand"] == "verweigert"
     assert werte["KV_KEY_STATUS"] == erg
 
 
@@ -128,12 +128,12 @@ def test_befund_wird_gemerkt_und_nur_bei_wechsel_geschrieben(monkeypatch):
     schreiben = []
     monkeypatch.setattr(settings_store, "update", lambda neu: schreiben.append(neu) or werte.update(neu))
     for _ in range(3):
-        asyncio.run(keyvault.key_zustand("max@firma.de"))
+        asyncio.run(keyvault.key_zustand("max@firma.example"))
     assert len(schreiben) == 1
     assert werte["KV_ZUGRIFF"]["zustand"] == "verweigert"
     assert werte["KV_ZUGRIFF"]["url"] == "https://v.vault.azure.net"
     _vault_antwort(monkeypatch, 404)
-    asyncio.run(keyvault.key_zustand("max@firma.de"))
+    asyncio.run(keyvault.key_zustand("max@firma.example"))
     assert werte["KV_ZUGRIFF"]["zustand"] == "nutzbar" and len(schreiben) == 2
 
 
@@ -148,7 +148,7 @@ def _vault_antwort(monkeypatch, code):
 
 def test_stoerung_aendert_den_befund_nicht(monkeypatch):
     werte = _vault(monkeypatch, 500)
-    asyncio.run(keyvault.key_zustand("max@firma.de"))
+    asyncio.run(keyvault.key_zustand("max@firma.example"))
     assert "KV_ZUGRIFF" not in werte
 
 

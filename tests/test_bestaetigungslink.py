@@ -114,8 +114,8 @@ def test_ohne_passende_mail_bleibt_es_leer(postfach):
 def test_suche_beginnt_vor_dem_bestellzeitpunkt():
     """⚠️ Die Mail kann ÄLTER sein als der Vorgang, zu dem sie
     gehört. Die Zertifizierungsstelle verschickt sie beim Annehmen der
-    Bestellung; der lokale Zeitstempel entsteht erst nach Antwort und Speichern
-    (23:51:1x gegen 23:51:25). Ein Filter ab dem Bestellzeitpunkt findet sie nie.
+    Bestellung; der lokale Zeitstempel entsteht erst nach Antwort und Speichern,
+    also Sekunden später. Ein Filter ab dem Bestellzeitpunkt findet sie nie.
     """
     filt = hub_orders._zeitfilter("2026-08-17T23:51:25.892073+00:00")
     assert "23:36:25" in filt, f"kein Vorlauf im Filter: {filt}"
@@ -148,4 +148,4 @@ def test_ohne_einwilligung_wird_das_postfach_nicht_gelesen(monkeypatch):
     monkeypatch.setattr(graph_client, "_acquire_token_async", _token)
     monkeypatch.setattr(httpx, "AsyncClient",
                         lambda **kw: pytest.fail("Postfach ohne Einwilligung gelesen"))
-    assert asyncio.run(hub_orders.bestaetigungslink("a@x.de", "REF-1")) == ""
+    assert asyncio.run(hub_orders.bestaetigungslink("a@x.example", "REF-1")) == ""

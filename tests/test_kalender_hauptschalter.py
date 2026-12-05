@@ -58,15 +58,15 @@ def test_aus_schlaegt_opt_in_je_postfach(monkeypatch):
 def test_aus_kein_read_und_kein_cache(monkeypatch, reads):
     _werte(monkeypatch, OOO_CALENDAR_READ=False)
     state: dict = {}
-    assert _run(abwesenheit.kalender_events("a@x.de", "T", state, force=True)) == []
-    assert reads == [] and "kal" not in state.get("a@x.de", {})
+    assert _run(abwesenheit.kalender_events("a@x.example", "T", state, force=True)) == []
+    assert reads == [] and "kal" not in state.get("a@x.example", {})
 
 
 def test_aus_keine_ankuendigung_und_kein_read(monkeypatch, reads, tmp_path):
     monkeypatch.setattr(config, "TEMPLATE_DIR", str(tmp_path))
     (tmp_path / "Mit.html").write_text("<p>{{ oof.ankuendigung }}</p>", encoding="utf-8")
     _werte(monkeypatch, OOO_CALENDAR_READ=False)
-    assert _run(abwesenheit.ankuendigung_fuer_render("a@x.de", "T", "Mit", {}, {})) == ("", "")
+    assert _run(abwesenheit.ankuendigung_fuer_render("a@x.example", "T", "Mit", {}, {})) == ("", "")
     assert reads == []
     assert abwesenheit.ankuendigung_moeglich("Mit") is False      # Oberfläche bietet sie nicht an
     assert abwesenheit._braucht_kalender({"ooo_calendar": True}, "Mit") is False
@@ -93,14 +93,14 @@ def test_abgleich_verwirft_gecachte_termine(monkeypatch, reads):
     alt = {"ts": "2099-01-01T00:00:00+00:00", "events": [{"geheim": 1}], "v": abwesenheit._KAL_STAND}
 
     _werte(monkeypatch, OOO_CALENDAR_READ=False, OOO_CALENDAR_AUTO=True)
-    state = {"a@x.de": {"kal": dict(alt)}}
-    _run(abwesenheit.setze_fuer_postfach("a@x.de", "a@x.de", {}, {}, "T", state))
-    assert "kal" not in state["a@x.de"] and reads == []
+    state = {"a@x.example": {"kal": dict(alt)}}
+    _run(abwesenheit.setze_fuer_postfach("a@x.example", "a@x.example", {}, {}, "T", state))
+    assert "kal" not in state["a@x.example"] and reads == []
 
     _werte(monkeypatch, OOO_CALENDAR_AUTO=False)                     # Gegenprobe: an → bleibt
-    state = {"a@x.de": {"kal": dict(alt)}}
-    _run(abwesenheit.setze_fuer_postfach("a@x.de", "a@x.de", {}, {}, "T", state))
-    assert state["a@x.de"]["kal"]["events"] == [{"geheim": 1}]
+    state = {"a@x.example": {"kal": dict(alt)}}
+    _run(abwesenheit.setze_fuer_postfach("a@x.example", "a@x.example", {}, {}, "T", state))
+    assert state["a@x.example"]["kal"]["events"] == [{"geheim": 1}]
 
 
 @pytest.mark.parametrize("lesen,erwartet", [(False, False), (True, True), (None, True)])

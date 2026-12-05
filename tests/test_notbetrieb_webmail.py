@@ -24,8 +24,8 @@ import notbetrieb_rechte  # noqa: E402
 import settings_store  # noqa: E402
 
 HTML_MAIL = (
-    b"From: =?utf-8?q?M=C3=BCller?= <kunde@extern.de>\r\nTo: a@firma.at\r\nCc: team@firma.at\r\n"
-    b"Subject: =?utf-8?q?Angebot_f=C3=BCr_Sie?=\r\nMessage-ID: <h1@extern.de>\r\n"
+    b"From: =?utf-8?q?M=C3=BCller?= <kunde@extern.example>\r\nTo: a@firma.at\r\nCc: team@firma.at\r\n"
+    b"Subject: =?utf-8?q?Angebot_f=C3=BCr_Sie?=\r\nMessage-ID: <h1@extern.example>\r\n"
     b"Date: Fri, 13 Nov 2026 10:00:00 +0100\r\nMIME-Version: 1.0\r\n"
     b"Content-Type: multipart/mixed; boundary=\"AA\"\r\n\r\n"
     b"--AA\r\nContent-Type: multipart/related; boundary=\"BB\"\r\n\r\n"
@@ -487,19 +487,19 @@ def test_senderecht_aus_dem_abbild(schatten):
 
 
 def test_intern_landet_in_der_kopie_des_empfaengers_extern_bei_postfix(postfix):
-    erg = _senden("a@firma.at", "a@firma.at", "b@firma.at, Kunde <kunde@extern.de>", bcc="geheim@extern.de",
+    erg = _senden("a@firma.at", "a@firma.at", "b@firma.at, Kunde <kunde@extern.example>", bcc="geheim@extern.example",
                     betreff="Hallo Ü", text="Grüße")
     assert (erg["intern"], erg["extern"]) == (1, 2)
     # Postfix bekommt nur die externen, OHNE Bcc-Kopf
     von, empf, inhalt = postfix[0]
-    assert von == "a@firma.at" and sorted(empf) == ["geheim@extern.de", "kunde@extern.de"]
-    assert b"geheim@extern.de" not in inhalt.split(b"\r\n\r\n", 1)[0]
+    assert von == "a@firma.at" and sorted(empf) == ["geheim@extern.example", "kunde@extern.example"]
+    assert b"geheim@extern.example" not in inhalt.split(b"\r\n\r\n", 1)[0]
     # Empfänger b: Posteingang, ungelesen; Absender: Gesendete, gelesen, MIT Bcc
     eingang = _lokal("b@firma.at", "inbox")
     assert len(eingang) == 1 and eingang[0]["gelesen"] == 0
     gesendet = _lokal("a@firma.at", "sentitems")
     assert len(gesendet) == 1 and gesendet[0]["gelesen"] == 1
-    assert _mime(gesendet[0])["Bcc"] == "geheim@extern.de"
+    assert _mime(gesendet[0])["Bcc"] == "geheim@extern.example"
     assert _mime(eingang[0])["Bcc"] is None
     assert gesendet[0]["imid"] == eingang[0]["imid"] == erg["message_id"]
 
@@ -509,7 +509,7 @@ def test_ohne_direktversand_geht_nichts_raus_auch_nicht_intern(schatten, monkeyp
     monkeypatch.setattr(direktversand, "aktiv", lambda: False)
     monkeypatch.setattr(ns, "_gesendet", {})
     with pytest.raises(ns.SendeFehler, match="Direktversand"):
-        _senden("a@firma.at", "a@firma.at", "b@firma.at, kunde@extern.de", betreff="x")
+        _senden("a@firma.at", "a@firma.at", "b@firma.at, kunde@extern.example", betreff="x")
     assert _lokal("b@firma.at", "inbox") == [] and _lokal("a@firma.at", "sentitems") == []
     # Rein intern braucht keinen Direktversand
     assert _senden("a@firma.at", "a@firma.at", "b@firma.at", betreff="x")["intern"] == 1
@@ -539,7 +539,7 @@ def test_webmail_an_onprem_braucht_keinen_direktversand(schatten, monkeypatch):
 
 
 def test_im_auftrag_setzt_sender(postfix):
-    _senden("a@firma.at", "chef@firma.at", "kunde@extern.de", betreff="Termin")
+    _senden("a@firma.at", "chef@firma.at", "kunde@extern.example", betreff="Termin")
     kopf = _email.message_from_bytes(postfix[0][2], policy=_policy.default)
     assert kopf["From"] == "chef@firma.at" and kopf["Sender"] == "a@firma.at"
     assert len(_lokal("chef@firma.at", "sentitems")) == 1
@@ -547,12 +547,12 @@ def test_im_auftrag_setzt_sender(postfix):
 
 def test_nur_vollzugriff_darf_nicht_senden(postfix):
     with pytest.raises(ns.SendeFehler):
-        _senden("a@firma.at", "team@firma.at", "kunde@extern.de", betreff="x")
+        _senden("a@firma.at", "team@firma.at", "kunde@extern.example", betreff="x")
     assert postfix == []
 
 
-@pytest.mark.parametrize("an, betreff", [("keine-adresse", "x"), ("a@b", "x"), ("x@firma.at\r\nBcc: y@z.de", "x"),
-                                         ("kunde@extern.de", "Hallo\r\nBcc: boese@x.de"), ("", "x")])
+@pytest.mark.parametrize("an, betreff", [("keine-adresse", "x"), ("a@b", "x"), ("x@firma.at\r\nBcc: y@z.example", "x"),
+                                         ("kunde@extern.example", "Hallo\r\nBcc: boese@x.example"), ("", "x")])
 def test_ungueltiges_wird_abgewiesen(postfix, an, betreff):
     with pytest.raises(ns.SendeFehler):
         _senden("a@firma.at", "a@firma.at", an, betreff=betreff)
@@ -561,15 +561,15 @@ def test_ungueltiges_wird_abgewiesen(postfix, an, betreff):
 
 def test_antwort_und_weiterleiten(postfix):
     v = ns.vorlage("a@firma.at", "a@firma.at", "g-html", "allen")
-    assert v["betreff"] == "AW: Angebot für Sie" and v["an"] == "kunde@extern.de"
+    assert v["betreff"] == "AW: Angebot für Sie" and v["an"] == "kunde@extern.example"
     # Das Original steht nicht mehr als „> “-Text im Feld, sondern kommt beim Senden als HTML dazu.
     assert v["cc"] == "team@firma.at" and v["text"] == ""
     assert v["zitat"]["html"] is True and {"feld": "Betreff", "wert": "Angebot für Sie"} in v["zitat"]["kopf"]
     _senden("a@firma.at", "a@firma.at", v["an"], v["cc"], betreff=v["betreff"], text="Danke!",
             bezug_id="g-html", art="antwort")
     antwort = _email.message_from_bytes(postfix[-1][2], policy=_policy.default)
-    assert antwort["In-Reply-To"] == "<h1@extern.de>"
-    _senden("a@firma.at", "a@firma.at", "kunde@extern.de", betreff="WG: x", bezug_id="g-html", art="weiterleiten")
+    assert antwort["In-Reply-To"] == "<h1@extern.example>"
+    _senden("a@firma.at", "a@firma.at", "kunde@extern.example", betreff="WG: x", bezug_id="g-html", art="weiterleiten")
     wg = _email.message_from_bytes(postfix[-1][2], policy=_policy.default)
     # Wie Outlook: Original im Text, seine Anhänge als Anhänge — keine .eml mehr.
     namen = [t.get_filename() for t in wg.iter_attachments()]
@@ -585,7 +585,7 @@ def _roh_kopf(inhalt: bytes) -> str:
 
 
 def test_antwort_hat_html_zitat_mit_signatur_darueber_und_bildern(postfix):
-    _senden("a@firma.at", "a@firma.at", "kunde@extern.de", betreff="AW: Angebot", text="Danke!\nBis bald",
+    _senden("a@firma.at", "a@firma.at", "kunde@extern.example", betreff="AW: Angebot", text="Danke!\nBis bald",
             bezug_id="g-html", art="antwort")
     m = _email.message_from_bytes(postfix[-1][2], policy=_policy.default)
     html = m.get_body(preferencelist=("html",)).get_content()
@@ -594,7 +594,7 @@ def test_antwort_hat_html_zitat_mit_signatur_darueber_und_bildern(postfix):
     assert eigen < sig < trenner < original, (eigen, sig, trenner, original)
     assert "<div>Danke!</div><div>Bis bald</div>" in html and "pre-wrap" not in html
     kopf = html[trenner:original]
-    assert "<b>Von:</b> Müller &lt;kunde@extern.de&gt;" in kopf and "<b>Betreff:</b> Angebot für Sie" in kopf
+    assert "<b>Von:</b> Müller &lt;kunde@extern.example&gt;" in kopf and "<b>Betreff:</b> Angebot für Sie" in kopf
     assert "<b>Gesendet:</b> Freitag, 13. November 2026 10:00" in kopf     # 10:00 +0100 = Berliner Zeit
     assert "alert(1)" not in html                                            # Skript des Originals entfernt
     # cid-Bild des Originals als eigener Teil (related), nicht als data:-URI.
@@ -602,12 +602,12 @@ def test_antwort_hat_html_zitat_mit_signatur_darueber_und_bildern(postfix):
     bilder = [t for t in m.walk() if t.get("Content-ID") == "<logo@x>"]
     assert len(bilder) == 1 and bilder[0].get_content_type() == "image/png"
     text = m.get_body(preferencelist=("plain",)).get_content()
-    assert text.index("Danke!") < text.index("SIG Anna Muster") < text.index("Von: Müller <kunde@extern.de>")
+    assert text.index("Danke!") < text.index("SIG Anna Muster") < text.index("Von: Müller <kunde@extern.example>")
     assert "Hallo Welt Rabattcode XK42" in text
 
 
 def test_antwort_auf_textmail_zitiert_zeilenweise(postfix):
-    _senden("a@firma.at", "a@firma.at", "kunde@extern.de", betreff="AW", text="", bezug_id="g-text", art="antwort")
+    _senden("a@firma.at", "a@firma.at", "kunde@extern.example", betreff="AW", text="", bezug_id="g-text", art="antwort")
     html = _email.message_from_bytes(postfix[-1][2], policy=_policy.default).get_body(
         preferencelist=("html",)).get_content()
     assert "<div>Zeile eins</div><div>Zeile zwei</div>" in html
@@ -626,7 +626,7 @@ LANGE_MID = "<AAAPR00MB0000010123456789ABCDEF0123@AAAPR00MB00000.eurprd00.prod.o
 
 def test_lange_message_id_bleibt_unkodiert(postfix, schatten):
     _ablegen("g-lang-mid", TEXT_MAIL.replace(b"<t1@firma.at>", LANGE_MID.encode()))
-    _senden("a@firma.at", "a@firma.at", "kunde@extern.de", betreff="AW", text="x", bezug_id="g-lang-mid",
+    _senden("a@firma.at", "a@firma.at", "kunde@extern.example", betreff="AW", text="x", bezug_id="g-lang-mid",
             art="antwort")
     for roh in (postfix[-1][2], Path(_lokal("a@firma.at", "sentitems")[-1]["datei"]).read_bytes()):
         kopf = _roh_kopf(roh)
@@ -636,18 +636,18 @@ def test_lange_message_id_bleibt_unkodiert(postfix, schatten):
 
 
 def test_weiterleiten_verschluesselt_bleibt_eml(postfix, schatten):
-    huelle = (b"From: kunde@extern.de\r\nTo: a@firma.at\r\nSubject: Geheim\r\nMessage-ID: <v1@extern.de>\r\n"
+    huelle = (b"From: kunde@extern.example\r\nTo: a@firma.at\r\nSubject: Geheim\r\nMessage-ID: <v1@extern.example>\r\n"
               b"MIME-Version: 1.0\r\nContent-Type: application/pkcs7-mime; smime-type=enveloped-data; "
               b"name=smime.p7m\r\nContent-Transfer-Encoding: base64\r\n\r\nMIAGCSqGSIb3DQEHA6CAMIA=\r\n")
     _ablegen("g-verschl", huelle)
-    _senden("a@firma.at", "a@firma.at", "kunde@extern.de", betreff="WG", bezug_id="g-verschl", art="weiterleiten")
+    _senden("a@firma.at", "a@firma.at", "kunde@extern.example", betreff="WG", bezug_id="g-verschl", art="weiterleiten")
     wg = _email.message_from_bytes(postfix[-1][2], policy=_policy.default)
     assert [t.get_content_type() for t in wg.iter_attachments()] == ["message/rfc822"]
 
 
 def test_alter_entwurf_mit_textzitat_bekommt_kein_zweites(postfix):
-    alt = "Danke\n\n\nAm 13.11.2026 09:00 schrieb kunde@extern.de:\n> Hallo Welt"
-    _senden("a@firma.at", "a@firma.at", "kunde@extern.de", betreff="AW", text=alt, bezug_id="g-html", art="antwort")
+    alt = "Danke\n\n\nAm 13.11.2026 09:00 schrieb kunde@extern.example:\n> Hallo Welt"
+    _senden("a@firma.at", "a@firma.at", "kunde@extern.example", betreff="AW", text=alt, bezug_id="g-html", art="antwort")
     html = _email.message_from_bytes(postfix[-1][2], policy=_policy.default).get_body(
         preferencelist=("html",)).get_content()
     assert "border-top:solid #E1E1E1" not in html and "&gt; Hallo Welt" in html
@@ -667,14 +667,14 @@ def test_zitat_traegt_die_antwort_signatur_logik():
     """Steht die eigene Signatur im Zitat, erkennt der Handler die Kette
     (mail_processor.sender_already_in_thread) — wie bei einer Antwort aus Outlook."""
     import mail_processor
-    zitat = {"von": [{"name": "", "adresse": "kunde@extern.de"}], "an": [{"name": "", "adresse": "a@firma.at"}],
+    zitat = {"von": [{"name": "", "adresse": "kunde@extern.example"}], "an": [{"name": "", "adresse": "a@firma.at"}],
              "cc": [], "datum": "2026-11-13T09:00:00+00:00", "betreff": "x", "bilder": [],
              "html_rumpf": "<html><body><p>Frage</p><p>Anna Muster Vertrieb<br>Musterweg 1 Musterstadt</p>"
                            "</body></html>"}
-    msg = ns._bauen("a@firma.at", None, ["kunde@extern.de"], [], "AW: x", "Antwort", [], None, zitat)
+    msg = ns._bauen("a@firma.at", None, ["kunde@extern.example"], [], "AW: x", "Antwort", [], None, zitat)
     zeilen = [["Anna Muster Vertrieb", "Musterweg 1 Musterstadt"]]
     assert mail_processor.sender_already_in_thread(_email.message_from_bytes(msg.as_bytes()), {"a@firma.at"}, zeilen)
-    ohne = ns._bauen("a@firma.at", None, ["kunde@extern.de"], [], "x", "Anna Muster Vertrieb\n"
+    ohne = ns._bauen("a@firma.at", None, ["kunde@extern.example"], [], "x", "Anna Muster Vertrieb\n"
                      "Musterweg 1 Musterstadt", [], None, None)
     assert not mail_processor.sender_already_in_thread(_email.message_from_bytes(ohne.as_bytes()), {"a@firma.at"},
                                                        zeilen)
@@ -682,7 +682,7 @@ def test_zitat_traegt_die_antwort_signatur_logik():
 
 def test_weiterleiten_nur_aus_lesbarem_postfach(postfix):
     with pytest.raises(ns.SendeFehler):
-        _senden("a@firma.at", "a@firma.at", "kunde@extern.de", bezug_id="g-b", art="weiterleiten")
+        _senden("a@firma.at", "a@firma.at", "kunde@extern.example", bezug_id="g-b", art="weiterleiten")
 
 
 def test_drossel_je_person(postfix, monkeypatch):
@@ -694,7 +694,7 @@ def test_drossel_je_person(postfix, monkeypatch):
 
 
 def test_dateiname_und_typ_werden_entschaerft(postfix):
-    _senden("a@firma.at", "a@firma.at", "kunde@extern.de", betreff="Anhang",
+    _senden("a@firma.at", "a@firma.at", "kunde@extern.example", betreff="Anhang",
               anhaenge=[("../../etc/passwd\r\nX: y", "text/html; evil=1\r\n", b"<b>x</b>")])
     m = _email.message_from_bytes(postfix[-1][2], policy=_policy.default)
     a = next(m.iter_attachments())
@@ -720,12 +720,12 @@ def test_senden_endpunkt(client, postfix):
     _anmelden(client)
     d = client.get("/notfall/api/ich").json()
     assert {(a["postfach"], a["recht"]) for a in d["absender"]} == {("a@firma.at", "eigen"), ("chef@firma.at", "auftrag")}
-    r = client.post("/notfall/api/senden", json={"postfach": "team@firma.at", "an": "kunde@extern.de", "betreff": "x"})
+    r = client.post("/notfall/api/senden", json={"postfach": "team@firma.at", "an": "kunde@extern.example", "betreff": "x"})
     assert r.status_code == 400
-    r = client.post("/notfall/api/senden", json={"postfach": "a@firma.at", "an": "kunde@extern.de", "betreff": "x",
+    r = client.post("/notfall/api/senden", json={"postfach": "a@firma.at", "an": "kunde@extern.example", "betreff": "x",
                                                  "anhaenge": [{"name": "a.txt", "typ": "text/plain", "daten": "aGFsbG8="}]})
     assert r.status_code == 200 and r.json()["extern"] == 1
-    r = client.post("/notfall/api/senden", json={"postfach": "a@firma.at", "an": "kunde@extern.de",
+    r = client.post("/notfall/api/senden", json={"postfach": "a@firma.at", "an": "kunde@extern.example",
                                                  "anhaenge": [{"name": "a", "daten": "kein base64!"}]})
     assert r.status_code == 400
 
@@ -739,7 +739,7 @@ def _teile(inhalt):
 
 
 def test_senden_traegt_gateway_signatur_in_text_und_html(postfix):
-    _senden("a@firma.at", "a@firma.at", "kunde@extern.de, b@firma.at", betreff="Sig", text="Hallo <Welt>")
+    _senden("a@firma.at", "a@firma.at", "kunde@extern.example, b@firma.at", betreff="Sig", text="Hallo <Welt>")
     (von, empf, inhalt), = postfix
     text, html = _teile(inhalt)
     assert "SIG Anna Muster" in text and "SIG Anna Muster" in html
@@ -754,7 +754,7 @@ def test_senden_traegt_gateway_signatur_in_text_und_html(postfix):
 def test_senden_ohne_freigabe_bleibt_ohne_signatur(postfix, schatten):
     """Wie im Normalbetrieb: nicht in MAILBOX_CONFIG → unverändert durchgereicht."""
     schatten["MAILBOX_CONFIG"] = {"b@firma.at": {"sig": True}}
-    _senden("a@firma.at", "a@firma.at", "kunde@extern.de", betreff="ohne", text="Hallo")
+    _senden("a@firma.at", "a@firma.at", "kunde@extern.example", betreff="ohne", text="Hallo")
     assert "SIG" not in _teile(postfix[-1][2])[0]
 
 
@@ -767,7 +767,7 @@ def test_senden_verschluesselung_ohne_zertifikat_meldet_und_sendet_nichts(postfi
     _monkey.setattr(smime_store, "get_recipient_cert_path", lambda r: None)
     try:
         with pytest.raises(ns.SendeFehler, match="Verschlüsselungszertifikat"):
-            _senden("a@firma.at", "a@firma.at", "kunde@extern.de", betreff="geheim #enc", text="x")
+            _senden("a@firma.at", "a@firma.at", "kunde@extern.example", betreff="geheim #enc", text="x")
     finally:
         _monkey.undo()
     assert postfix == [] and _lokal("a@firma.at", "sentitems") == []
@@ -783,7 +783,7 @@ def test_senden_bessert_keine_gesendeten_elemente_in_exchange_nach(postfix, scha
     async def _merken(*a, **k):
         aufrufe.append(a)
     monkeypatch.setattr(handler, "_cleanup_sent_item", _merken)
-    _senden("a@firma.at", "a@firma.at", "kunde@extern.de", betreff="x", text="x")
+    _senden("a@firma.at", "a@firma.at", "kunde@extern.example", betreff="x", text="x")
     assert postfix and aufrufe == []
 
 
@@ -796,7 +796,7 @@ def test_handler_weist_einlieferung_ohne_adresse_ab(postfix):
         peer = None
         ssl = None
     antwort = asyncio.run(handler.SignatureHandler().handle_DATA(
-        None, _Ohne(), ns._Umschlag("a@firma.at", ["kunde@extern.de"], b"Subject: x\r\n\r\nx\r\n")))
+        None, _Ohne(), ns._Umschlag("a@firma.at", ["kunde@extern.example"], b"Subject: x\r\n\r\nx\r\n")))
     assert antwort.startswith("554") and postfix == []
 
 
@@ -809,7 +809,7 @@ def test_im_auftrag_signiert_mit_der_person_als_bearbeiter(postfix, schatten, mo
     monkeypatch.setattr(signature_engine, "render", lambda u, template_name=None, extra=None, **kw: (
         f"<p>SIG {u.mail} BEARB {(extra or {}).get('bearbeiter').mail}</p>",
         f"SIG {u.mail} BEARB {(extra or {}).get('bearbeiter').mail}"))
-    _senden("a@firma.at", "chef@firma.at", "kunde@extern.de", betreff="Termin", text="x")
+    _senden("a@firma.at", "chef@firma.at", "kunde@extern.example", betreff="Termin", text="x")
     von, _empf, inhalt = postfix[-1]
     assert von == "a@firma.at"
     assert "SIG chef@firma.at BEARB a@firma.at" in _teile(inhalt)[1]
@@ -827,7 +827,7 @@ def test_senden_als_signiert_mit_der_person_aus_dem_webmail(postfix, schatten, m
     monkeypatch.setattr(signature_engine, "render", lambda u, template_name=None, extra=None, **kw: (
         f"<p>SIG {u.mail} BEARB {(extra or {}).get('bearbeiter').mail}</p>",
         f"SIG {u.mail} BEARB {(extra or {}).get('bearbeiter').mail}"))
-    _senden("a@firma.at", "chef@firma.at", "kunde@extern.de", betreff="Termin", text="x")
+    _senden("a@firma.at", "chef@firma.at", "kunde@extern.example", betreff="Termin", text="x")
     von, _empf, inhalt = postfix[-1]
     kopf = _email.message_from_bytes(inhalt, policy=_policy.default)
     assert von == "chef@firma.at" and kopf["Sender"] is None          # wie „Senden als“ bei Exchange
@@ -857,8 +857,8 @@ def test_bearbeiter_aus_dem_webmail_gilt_nur_im_prozess(postfix, schatten, monke
     try:
         with reinject.umleiten(lambda *a: None):
             asyncio.run(handler.SignatureHandler().handle_DATA(None, _Aussen(), ns._Umschlag(
-                "chef@firma.at", ["kunde@extern.de"],
-                b"From: chef@firma.at\r\nTo: kunde@extern.de\r\nSubject: x\r\nMessage-ID: <m@firma.at>\r\n"
+                "chef@firma.at", ["kunde@extern.example"],
+                b"From: chef@firma.at\r\nTo: kunde@extern.example\r\nSubject: x\r\nMessage-ID: <m@firma.at>\r\n"
                 b"Content-Type: text/html\r\n\r\n<p>x</p>\r\n")))
     finally:
         _nb.webmail_bearbeiter.reset(marke)
@@ -872,7 +872,7 @@ def _vorschau(*a, **k):
 
 
 def test_vorschau_zeigt_was_angehaengt_wird(postfix):
-    v = _vorschau("a@firma.at", "a@firma.at", "kunde@extern.de", betreff="AW: Angebot",
+    v = _vorschau("a@firma.at", "a@firma.at", "kunde@extern.example", betreff="AW: Angebot",
                   bezug_id="g-html", art="antwort")
     assert v["zustand"] == "angehaengt" and not v["ohne_empfaenger"]
     html = v["html"]
@@ -890,14 +890,14 @@ def test_vorschau_ohne_empfaenger_rechnet_wie_extern(postfix):
 
 def test_vorschau_ohne_freigabe_haengt_nichts_an(postfix, schatten):
     schatten["MAILBOX_CONFIG"] = {"b@firma.at": {"sig": True}}
-    assert _vorschau("a@firma.at", "a@firma.at", "kunde@extern.de")["zustand"] == "nichts"
+    assert _vorschau("a@firma.at", "a@firma.at", "kunde@extern.example")["zustand"] == "nichts"
 
 
 def test_vorschau_verschluesselung_ohne_zertifikat_sagt_warum(postfix, schatten, monkeypatch):
     import smime_store
     schatten["MAILBOX_CONFIG"] = {"a@firma.at": {"sig": True, "smime": True}}
     monkeypatch.setattr(smime_store, "get_recipient_cert_path", lambda r: None)
-    v = _vorschau("a@firma.at", "a@firma.at", "kunde@extern.de", betreff="geheim #enc")
+    v = _vorschau("a@firma.at", "a@firma.at", "kunde@extern.example", betreff="geheim #enc")
     assert v["zustand"] == "nicht_gesendet" and "Verschlüsselungszertifikat" in v["meldung"]
     assert postfix == []
 
@@ -925,15 +925,15 @@ def test_vorschau_haelt_nichts_fest(postfix, monkeypatch):
     monkeypatch.setattr(sig_thread, "_conn", _Aus("signiert"))
     monkeypatch.setattr(stats, "_persist_total", lambda: spur.append("zaehler"))
     monkeypatch.setattr(stats, "_increment_daily", lambda k: None)
-    v = _vorschau("a@firma.at", "a@firma.at", "kunde@extern.de", betreff="x")
+    v = _vorschau("a@firma.at", "a@firma.at", "kunde@extern.example", betreff="x")
     assert v["zustand"] == "angehaengt" and spur == []
-    _senden("a@firma.at", "a@firma.at", "kunde@extern.de", betreff="x", text="x")
+    _senden("a@firma.at", "a@firma.at", "kunde@extern.example", betreff="x", text="x")
     assert {"protokoll", "signiert", "zaehler"} <= set(spur), spur
 
 
 def test_vorschau_und_gelesen_endpunkte(client, postfix):
     _anmelden(client)
-    d = client.post("/notfall/api/vorschau", json={"postfach": "a@firma.at", "an": "kunde@extern.de"}).json()
+    d = client.post("/notfall/api/vorschau", json={"postfach": "a@firma.at", "an": "kunde@extern.example"}).json()
     assert d["ok"] and d["zustand"] == "angehaengt" and "html" not in d
     r = client.get(d["url"])
     assert r.status_code == 200 and "SIG Anna Muster" in r.text
@@ -1101,7 +1101,7 @@ def test_lesen_alle_heisst_nicht_senden(client, postfix, schatten):
     assert d["bereit_modus"] is False and d["senden"] is False and d["absender"] == []
     assert d["vorschau"]["stand"] == "2026-11-15T10:00:00+00:00" and "a@firma.at" in d["vorschau"]["tage"]
     assert client.get("/notfall/api/ordner", params={"postfach": "a@firma.at"}).status_code == 200
-    r = client.post("/notfall/api/senden", json={"postfach": "a@firma.at", "an": "kunde@extern.de", "betreff": "x"})
+    r = client.post("/notfall/api/senden", json={"postfach": "a@firma.at", "an": "kunde@extern.example", "betreff": "x"})
     assert r.status_code == 403 and postfix == []
     # Probegruppe darf senden; im ausgerufenen Notfall alle, ohne Vorschau-Hinweis.
     schatten["NOTBETRIEB_PROBEGRUPPE"] = ["a@firma.at"]
@@ -1110,7 +1110,7 @@ def test_lesen_alle_heisst_nicht_senden(client, postfix, schatten):
     schatten["NOTBETRIEB_AUSGERUFEN"] = True
     d = client.get("/notfall/api/ich").json()
     assert d["senden"] is True and d["vorschau"] is None
-    r = client.post("/notfall/api/senden", json={"postfach": "a@firma.at", "an": "kunde@extern.de", "betreff": "x"})
+    r = client.post("/notfall/api/senden", json={"postfach": "a@firma.at", "an": "kunde@extern.example", "betreff": "x"})
     assert r.status_code == 200
 
 
@@ -1148,11 +1148,11 @@ def test_sendeweg_eine_stelle(schatten):
 def test_normalbetrieb_sendet_ueber_exchange(client, exchange):
     _anmelden(client)
     assert client.get("/notfall/api/ich").json()["sendeweg"] == "exchange"
-    r = client.post("/notfall/api/senden", json={"postfach": "a@firma.at", "an": "kunde@extern.de, b@firma.at",
+    r = client.post("/notfall/api/senden", json={"postfach": "a@firma.at", "an": "kunde@extern.example, b@firma.at",
                                                  "bcc": "c@firma.at", "betreff": "Dauer", "text": "Hallo"})
     assert r.status_code == 200 and r.json()["ueber"] == "exchange"
     (von, empf, inhalt), = exchange["aufrufe"]
-    assert set(empf) == {"kunde@extern.de", "b@firma.at", "c@firma.at"}
+    assert set(empf) == {"kunde@extern.example", "b@firma.at", "c@firma.at"}
     assert "SIG Anna Muster" in _teile(inhalt)[0]                  # durch den Handler
     assert _lokal("b@firma.at", "inbox") == []                      # interne Post bringt Exchange
     gesendet, = _lokal("a@firma.at", "sentitems")
@@ -1166,7 +1166,7 @@ def test_exchange_legt_kopie_selbst_an(client, exchange):
     import reinject
     exchange["rueckgabe"] = reinject.WEG_GRAPH_MIT_KOPIE
     _anmelden(client)
-    assert client.post("/notfall/api/senden", json={"postfach": "a@firma.at", "an": "kunde@extern.de",
+    assert client.post("/notfall/api/senden", json={"postfach": "a@firma.at", "an": "kunde@extern.example",
                                                     "betreff": "x"}).status_code == 200
     gesendet, = _lokal("a@firma.at", "sentitems")
     assert str(gesendet["zurueck"]).startswith("exchange_kopie") and exchange["bald"] == 0
@@ -1222,11 +1222,11 @@ def test_entwuerfe_sichern_oeffnen_senden(client, postfix, schatten):
     ohne Senderecht gibt es keine Entwürfe (sie wären nicht absendbar)."""
     import notbetrieb_entwuerfe as ne
     _anmelden(client)
-    r = client.post("/notfall/api/entwurf", json={"postfach": "a@firma.at", "an": "kunde@extern.de",
+    r = client.post("/notfall/api/entwurf", json={"postfach": "a@firma.at", "an": "kunde@extern.example",
                                                  "betreff": "Angebot", "text": "Hallo", "unbekannt": "x"})
     assert r.status_code == 200
     eid = r.json()["id"]
-    r = client.post("/notfall/api/entwurf", json={"id": eid, "postfach": "a@firma.at", "an": "kunde@extern.de",
+    r = client.post("/notfall/api/entwurf", json={"id": eid, "postfach": "a@firma.at", "an": "kunde@extern.example",
                                                  "betreff": "Angebot 2", "text": "Hallo Welt"})
     assert r.json()["id"] == eid                                    # überschrieben, nicht neu
     liste = client.get("/notfall/api/entwuerfe").json()["entwuerfe"]
@@ -1238,7 +1238,7 @@ def test_entwuerfe_sichern_oeffnen_senden(client, postfix, schatten):
     with pytest.raises(ne.EntwurfFehler):
         ne.speichern("b@firma.at", eid, {"betreff": "gekapert"})
     # Senden mit Entwurf löscht ihn.
-    r = client.post("/notfall/api/senden", json={"postfach": "a@firma.at", "an": "kunde@extern.de",
+    r = client.post("/notfall/api/senden", json={"postfach": "a@firma.at", "an": "kunde@extern.example",
                                                  "betreff": "Angebot 2", "entwurf": eid})
     assert r.status_code == 200 and client.get("/notfall/api/entwuerfe").json()["entwuerfe"] == []
     # Verwerfen.
@@ -1288,11 +1288,11 @@ def test_manifest_der_homescreen_app(client, schatten):
 
 
 @pytest.mark.parametrize("kopf, erwartet", [
-    ("{k}; spf=fail smtp.mailfrom=x.de; dkim=none; dmarc=fail header.from=bank.de policy.dmarc=quarantine", "unbestaetigt"),
-    ("{k}; spf=pass smtp.mailfrom=x.de; dkim=pass header.d=x.de; dmarc=pass header.from=x.de", "bestaetigt"),
-    ("{k}; spf=none smtp.mailfrom=x.de; dkim=none; dmarc=none header.from=x.de", None),
+    ("{k}; spf=fail smtp.mailfrom=x.example; dkim=none; dmarc=fail header.from=bank.example policy.dmarc=quarantine", "unbestaetigt"),
+    ("{k}; spf=pass smtp.mailfrom=x.example; dkim=pass header.d=x.example; dmarc=pass header.from=x.example", "bestaetigt"),
+    ("{k}; spf=none smtp.mailfrom=x.example; dkim=none; dmarc=none header.from=x.example", None),
     # Fremde Kennung zählt nicht — jeder Absender kann sie selbst setzen.
-    ("anderer.example; dmarc=pass header.from=bank.de", None),
+    ("anderer.example; dmarc=pass header.from=bank.example", None),
 ])
 def test_echtheit_nur_aus_der_eigenen_kopfzeile(schatten, kopf, erwartet):
     import notbetrieb_echtheit
@@ -1449,13 +1449,13 @@ def test_adressbuch_zeigt_verteiler_und_externe_nicht_versteckte(client, schatte
                      "art": "verteiler", "versteckt": False, "mitglieder": ["a@firma.at", "b@firma.at"]},
                     {"adresse": "teams@firma.at", "name": "Teams-Gruppe", "art": "gruppe", "versteckt": True,
                      "mitglieder": ["b@firma.at"]}],
-        "extern": [{"adresse": "partner@firma.at", "name": "Partner", "art": "extern", "ziel": "p@anderswo.de"},
-                   {"adresse": "l@lieferant.de", "name": "Lieferant", "art": "kontakt", "ziel": "l@lieferant.de"}]}
+        "extern": [{"adresse": "partner@firma.at", "name": "Partner", "art": "extern", "ziel": "p@anderswo.example"},
+                   {"adresse": "l@lieferant.example", "name": "Lieferant", "art": "kontakt", "ziel": "l@lieferant.example"}]}
     notbetrieb_rechte.speichern(notbetrieb_rechte.parse(json.dumps(roh)))
     _anmelden(client)
     treffer = {t["adresse"]: t for t in client.get("/notfall/api/adressbuch").json()["treffer"]}
     assert treffer["alle@firma.at"]["art"] == "Verteiler" and treffer["alle@firma.at"]["name"] == "Alle"
-    assert treffer["partner@firma.at"]["art"] == "Extern" and treffer["l@lieferant.de"]["art"] == "Extern"
+    assert treffer["partner@firma.at"]["art"] == "Extern" and treffer["l@lieferant.example"]["art"] == "Extern"
     assert "teams@firma.at" not in treffer and "jeder@firma.at" not in treffer
     assert {t["adresse"] for t in pim.adressen_suchen("a@firma.at", "all")} == {"alle@firma.at"}
     # Beide Anzeigen (Adressbuch und Vorschlagsliste) nennen die Art.

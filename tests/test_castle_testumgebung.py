@@ -51,10 +51,10 @@ def test_testweg_bestellt_immer_beim_testserver():
 def test_altbestand_mit_flag_wird_ueberfuehrt(monkeypatch):
     gespeichert = {}
     cfg = {
-        "a@x.de": {"backend": "castle_acme", "staging": True},
-        "b@x.de": {"backend": "castle_acme", "staging": False},
-        "c@x.de": {"backend": "assisted_manual", "staging": True},
-        "d@x.de": {"backend": "hub:certum"},
+        "a@x.example": {"backend": "castle_acme", "staging": True},
+        "b@x.example": {"backend": "castle_acme", "staging": False},
+        "c@x.example": {"backend": "assisted_manual", "staging": True},
+        "d@x.example": {"backend": "hub:certum"},
     }
     monkeypatch.setattr(settings_store, "get", lambda k: cfg if k == "CA_USER_CONFIG" else None)
     monkeypatch.setattr(settings_store, "update", lambda d: gespeichert.update(d))
@@ -63,16 +63,16 @@ def test_altbestand_mit_flag_wird_ueberfuehrt(monkeypatch):
 
     neu = gespeichert["CA_USER_CONFIG"]
     assert anzahl == 1
-    assert neu["a@x.de"]["backend"] == "castle_acme_staging"
-    assert neu["a@x.de"]["staging"] is True, "Flag entfernt — ein Bestand ohne " \
+    assert neu["a@x.example"]["backend"] == "castle_acme_staging"
+    assert neu["a@x.example"]["staging"] is True, "Flag entfernt — ein Bestand ohne " \
         "Umstellung bestellte damit still echte Zertifikate"
-    assert neu["b@x.de"]["backend"] == "castle_acme", "ohne Flag umgestellt"
-    assert neu["c@x.de"]["backend"] == "assisted_manual", "fremder Bezugsweg angefasst"
-    assert neu["d@x.de"]["backend"] == "hub:certum"
+    assert neu["b@x.example"]["backend"] == "castle_acme", "ohne Flag umgestellt"
+    assert neu["c@x.example"]["backend"] == "assisted_manual", "fremder Bezugsweg angefasst"
+    assert neu["d@x.example"]["backend"] == "hub:certum"
 
 
 def test_umstellung_ist_idempotent(monkeypatch):
-    cfg = {"a@x.de": {"backend": "castle_acme_staging", "staging": True}}
+    cfg = {"a@x.example": {"backend": "castle_acme_staging", "staging": True}}
     geschrieben = []
     monkeypatch.setattr(settings_store, "get", lambda k: cfg if k == "CA_USER_CONFIG" else None)
     monkeypatch.setattr(settings_store, "update", lambda d: geschrieben.append(d))
@@ -84,10 +84,10 @@ def test_umstellung_ist_idempotent(monkeypatch):
 def test_kaputte_eintraege_brechen_die_umstellung_nicht(monkeypatch):
     """Beim Start darf ein einzelner unbrauchbarer Eintrag nicht den ganzen
     Lauf verhindern — sonst bliebe auch alles andere unumgestellt."""
-    cfg = {"a@x.de": "kein dict", "b@x.de": {"backend": "castle_acme", "staging": True}}
+    cfg = {"a@x.example": "kein dict", "b@x.example": {"backend": "castle_acme", "staging": True}}
     gespeichert = {}
     monkeypatch.setattr(settings_store, "get", lambda k: cfg if k == "CA_USER_CONFIG" else None)
     monkeypatch.setattr(settings_store, "update", lambda d: gespeichert.update(d))
 
     assert registry.migriere_staging_flag() == 1
-    assert gespeichert["CA_USER_CONFIG"]["b@x.de"]["backend"] == "castle_acme_staging"
+    assert gespeichert["CA_USER_CONFIG"]["b@x.example"]["backend"] == "castle_acme_staging"

@@ -531,9 +531,12 @@ def protokoll(monkeypatch, tmp_path):
 
 
 def test_abgleich_findet_die_mails_im_zeitraum(protokoll):
+    # gmail.com ist hier keine Beispieladresse: Die Auswertung ordnet Berichte
+    # des Melders google.com den Empfängern unter gmail.com zu (ANBIETER in
+    # dmarc_berichte.py).
     protokoll("2026-11-16T10:00:00Z", "Max@firma.at", ["a@gmail.com"], "an Gmail")
-    protokoll("2026-11-16T11:00:00Z", "erika@FIRMA.AT", ["b@kunde.de"], "an Kunde")
-    protokoll("2026-11-16T12:00:00Z", "x@andere.de", ["c@gmail.com"], "fremder Absender")
+    protokoll("2026-11-16T11:00:00Z", "erika@FIRMA.AT", ["b@kunde.example"], "an Kunde")
+    protokoll("2026-11-16T12:00:00Z", "x@andere.example", ["c@gmail.com"], "fremder Absender")
     protokoll("2026-11-18T09:00:00Z", "max@firma.at", ["d@gmail.com"], "ausserhalb")
     zl = [{"von": "2026-11-16T00:00:00Z", "bis": "2026-11-17T00:00:00Z", "melder": "google.com",
            "envelope_to": ""}]
@@ -543,7 +546,7 @@ def test_abgleich_findet_die_mails_im_zeitraum(protokoll):
     zl[0]["melder"] = "Enterprise Outlook"
     a = dm.protokoll_abgleich(DOM, zl)
     assert a["anzahl"] == 2 and not a["eingrenzbar"] and a["passend"] == 0
-    zl[0]["envelope_to"] = "kunde.de"
+    zl[0]["envelope_to"] = "kunde.example"
     assert dm.protokoll_abgleich(DOM, zl)["mails"][0]["betreff"] == "an Kunde"
 
 

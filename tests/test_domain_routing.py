@@ -18,7 +18,7 @@ def test_route_fuer_treffer_und_fallback(monkeypatch):
         "DOMAIN_ROUTES": {"contoso.de": "onprem"},
     })
     assert domain_routing.route_fuer("contoso.de") == "onprem"
-    assert domain_routing.route_fuer("fremd.de") == domain_routing.EXO
+    assert domain_routing.route_fuer("fremd.example") == domain_routing.EXO
     # Gross-/Kleinschreibung wird normalisiert
     assert domain_routing.route_fuer("CONTOSO.DE") == "onprem"
 
@@ -45,20 +45,20 @@ def test_gruppiere_mehrere_domaenen(monkeypatch):
     _fake_settings(monkeypatch, {
         "RELAY_TARGETS": {"onprem": {"host": "ex.contoso.local"},
                           "ses": {"host": "smtp.eu.ses"}},
-        "DOMAIN_ROUTES": {"contoso.de": "onprem", "partner.de": "ses"},
+        "DOMAIN_ROUTES": {"contoso.de": "onprem", "partner.example": "ses"},
     })
     gruppen = domain_routing.gruppiere(
-        ["a@contoso.de", "b@firma.example", "c@partner.de", "d@contoso.de",
+        ["a@contoso.de", "b@firma.example", "c@partner.example", "d@contoso.de",
          "keine-adresse"])
     assert gruppen["onprem"] == ["a@contoso.de", "d@contoso.de"]
-    assert gruppen["ses"] == ["c@partner.de"]
+    assert gruppen["ses"] == ["c@partner.example"]
     # Standardziel + Empfänger ohne Domäne landen bei EXO
     assert gruppen[domain_routing.EXO] == ["b@firma.example", "keine-adresse"]
 
 
 def test_gruppiere_nur_exo_wenn_keine_route(monkeypatch):
     _fake_settings(monkeypatch, {"RELAY_TARGETS": {}, "DOMAIN_ROUTES": {}})
-    gruppen = domain_routing.gruppiere(["a@x.de", "b@y.de"])
+    gruppen = domain_routing.gruppiere(["a@x.example", "b@y.example"])
     assert list(gruppen) == [domain_routing.EXO]
     assert not any(domain_routing.ist_eigenes_ziel(z) for z in gruppen)
 

@@ -26,65 +26,65 @@ def ablage(tmp_path, monkeypatch):
 # ── Modul ────────────────────────────────────────────────────────────────────
 
 def test_erteilen_widerrufen(ablage):
-    assert einwilligung.liegt_vor("a@x.de") is None
-    einwilligung.erteilen("A@X.de", "admin:chefin")
-    e = einwilligung.liegt_vor("a@x.de")
+    assert einwilligung.liegt_vor("a@x.example") is None
+    einwilligung.erteilen("A@X.example", "admin:chefin")
+    e = einwilligung.liegt_vor("a@x.example")
     assert e["von"] == "admin:chefin" and set(e["umfang"]) == {"lesen", "im_namen"}
-    assert einwilligung.widerrufen("a@x.de")
-    assert einwilligung.liegt_vor("a@x.de") is None
+    assert einwilligung.widerrufen("a@x.example")
+    assert einwilligung.liegt_vor("a@x.example") is None
 
 
 def test_neue_fassung_macht_alte_einwilligung_ungueltig(ablage, monkeypatch):
-    einwilligung.erteilen("a@x.de", "nutzer")
+    einwilligung.erteilen("a@x.example", "nutzer")
     monkeypatch.setattr(einwilligung, "FASSUNG", einwilligung.FASSUNG + 1)
-    assert einwilligung.liegt_vor("a@x.de") is None
+    assert einwilligung.liegt_vor("a@x.example") is None
 
 
 def test_unvollstaendiger_umfang_gilt_nicht(ablage):
-    einwilligung.erteilen("a@x.de", "nutzer")
+    einwilligung.erteilen("a@x.example", "nutzer")
     d = json.loads((ablage / "einwilligungen.json").read_text())
-    d["erteilt"]["a@x.de"]["umfang"] = ["lesen"]
+    d["erteilt"]["a@x.example"]["umfang"] = ["lesen"]
     (ablage / "einwilligungen.json").write_text(json.dumps(d))
-    assert einwilligung.liegt_vor("a@x.de") is None
+    assert einwilligung.liegt_vor("a@x.example") is None
 
 
 def test_datei_ist_600(ablage):
-    einwilligung.erteilen("a@x.de", "nutzer")
+    einwilligung.erteilen("a@x.example", "nutzer")
     assert oct((ablage / "einwilligungen.json").stat().st_mode & 0o777) == "0o600"
 
 
 def test_token_nur_als_hash_und_einmalig(ablage):
-    token = einwilligung.anfrage_erstellen("a@x.de", "castle_acme", "2026-10-22T10:00:00Z", "admin:x")
+    token = einwilligung.anfrage_erstellen("a@x.example", "castle_acme", "2026-10-22T10:00:00Z", "admin:x")
     assert token not in (ablage / "einwilligungen.json").read_text(), "Token im Klartext gespeichert"
     # Lesen (GET) verbraucht nichts — Mail-Scanner öffnen Links vorab
-    assert einwilligung.anfrage_lesen(token)["email"] == "a@x.de"
-    assert einwilligung.anfrage_lesen(token)["email"] == "a@x.de"
-    assert einwilligung.liegt_vor("a@x.de") is None
+    assert einwilligung.anfrage_lesen(token)["email"] == "a@x.example"
+    assert einwilligung.anfrage_lesen(token)["email"] == "a@x.example"
+    assert einwilligung.liegt_vor("a@x.example") is None
     a = einwilligung.anfrage_beantworten(token, zustimmung=True)
     assert a["anbieter"] == "castle_acme" and a["terms_at"]
-    assert einwilligung.liegt_vor("a@x.de")["von"] == "nutzer"
+    assert einwilligung.liegt_vor("a@x.example")["von"] == "nutzer"
     assert einwilligung.anfrage_beantworten(token, zustimmung=True) is None, "zweimal einlösbar"
 
 
 def test_ablehnung_erteilt_nichts(ablage):
-    token = einwilligung.anfrage_erstellen("a@x.de", "castle_acme")
+    token = einwilligung.anfrage_erstellen("a@x.example", "castle_acme")
     assert einwilligung.anfrage_beantworten(token, zustimmung=False)
-    assert einwilligung.liegt_vor("a@x.de") is None
+    assert einwilligung.liegt_vor("a@x.example") is None
     assert einwilligung.anfrage_lesen(token) is None
 
 
 def test_abgelaufene_anfrage_gilt_nicht(ablage, monkeypatch):
-    token = einwilligung.anfrage_erstellen("a@x.de", "castle_acme")
+    token = einwilligung.anfrage_erstellen("a@x.example", "castle_acme")
     spaeter = datetime.now(timezone.utc) + timedelta(days=einwilligung.ANFRAGE_GUELTIG_TAGE + 1)
     monkeypatch.setattr(einwilligung, "_jetzt", lambda: spaeter)
     assert einwilligung.anfrage_lesen(token) is None
     assert einwilligung.anfrage_beantworten(token, zustimmung=True) is None
-    assert einwilligung.liegt_vor("a@x.de") is None
+    assert einwilligung.liegt_vor("a@x.example") is None
 
 
 def test_neue_anfrage_entwertet_die_alte(ablage):
-    alt = einwilligung.anfrage_erstellen("a@x.de", "castle_acme")
-    neu = einwilligung.anfrage_erstellen("a@x.de", "castle_acme")
+    alt = einwilligung.anfrage_erstellen("a@x.example", "castle_acme")
+    neu = einwilligung.anfrage_erstellen("a@x.example", "castle_acme")
     assert einwilligung.anfrage_lesen(alt) is None and einwilligung.anfrage_lesen(neu)
 
 
@@ -93,9 +93,9 @@ def test_anfrage_senden_nicht_doppelt(ablage, monkeypatch):
     gesendet = []
     monkeypatch.setattr(notification, "send_einwilligung_anfrage",
                         lambda email, link, ca: gesendet.append(link) or True)
-    assert einwilligung.anfrage_senden("a@x.de", "castle_acme") is True
-    assert einwilligung.anfrage_senden("a@x.de", "castle_acme") is False, "Hintergrundwege schicken keine zweite"
-    assert einwilligung.anfrage_senden("a@x.de", "castle_acme", erneut=True) is True
+    assert einwilligung.anfrage_senden("a@x.example", "castle_acme") is True
+    assert einwilligung.anfrage_senden("a@x.example", "castle_acme") is False, "Hintergrundwege schicken keine zweite"
+    assert einwilligung.anfrage_senden("a@x.example", "castle_acme", erneut=True) is True
     assert len(gesendet) == 2 and all("/einwilligung/" in l for l in gesendet)
 
 
@@ -112,7 +112,7 @@ def test_ohne_einwilligung_keine_castle_bestellung(ablage, smime_aktiv, monkeypa
     monkeypatch.setattr(acme_state, "get_or_create_account_key",
                         lambda email: pytest.fail("Konto/Order ohne Einwilligung angelegt"))
     with pytest.raises(acme_state.EinwilligungFehlt):
-        asyncio.run(acme_state.initiate_acme_order("a@x.de", {}))
+        asyncio.run(acme_state.initiate_acme_order("a@x.example", {}))
 
 
 def test_mit_einwilligung_geht_es_weiter(ablage, smime_aktiv, monkeypatch):
@@ -124,9 +124,9 @@ def test_mit_einwilligung_geht_es_weiter(ablage, smime_aktiv, monkeypatch):
     def _schluessel(email):
         raise Weiter()
     monkeypatch.setattr(acme_state, "get_or_create_account_key", _schluessel)
-    einwilligung.erteilen("a@x.de", "nutzer")
+    einwilligung.erteilen("a@x.example", "nutzer")
     with pytest.raises(Weiter):
-        asyncio.run(acme_state.initiate_acme_order("a@x.de", {}))
+        asyncio.run(acme_state.initiate_acme_order("a@x.example", {}))
 
 
 def test_ohne_einwilligung_keine_antwort_im_namen(ablage, monkeypatch):
@@ -134,9 +134,9 @@ def test_ohne_einwilligung_keine_antwort_im_namen(ablage, monkeypatch):
     Order antworten nicht mehr."""
     import acme_state
     gespeichert = {}
-    order = {"email": "a@x.de", "status": "waiting_challenge", "token_part2": "AAAA",
+    order = {"email": "a@x.example", "status": "waiting_challenge", "token_part2": "AAAA",
              "from_address": "acme@castle.cloud", "flow_id": "t"}
-    monkeypatch.setattr(acme_state, "_orders", {"a@x.de": dict(order)})
+    monkeypatch.setattr(acme_state, "_orders", {"a@x.example": dict(order)})
     monkeypatch.setattr(acme_state, "_save_orders", lambda: None)
     monkeypatch.setattr(acme_state, "save_order", lambda email, st: gespeichert.update(st))
     monkeypatch.setattr(acme_state, "get_or_create_account_key", lambda email: object())
@@ -155,7 +155,7 @@ def test_ohne_einwilligung_wird_das_postfach_nicht_gelesen(ablage, monkeypatch):
     import acme_state
     import graph_client
     gespeichert = {}
-    order = {"email": "a@x.de", "status": "waiting_challenge", "flow_id": "t",
+    order = {"email": "a@x.example", "status": "waiting_challenge", "flow_id": "t",
              "created": "2026-10-22T10:00:00+00:00"}
     monkeypatch.setattr(acme_state, "get_order", lambda email: dict(order))
     monkeypatch.setattr(acme_state, "save_order", lambda email, st: gespeichert.update(st))
@@ -167,7 +167,7 @@ def test_ohne_einwilligung_wird_das_postfach_nicht_gelesen(ablage, monkeypatch):
     async def _token():
         pytest.fail("Graph-Token für das Lesen ohne Einwilligung geholt")
     monkeypatch.setattr(graph_client, "_acquire_token_async", _token)
-    asyncio.run(acme_state._poll_mailbox_for_challenge("a@x.de"))
+    asyncio.run(acme_state._poll_mailbox_for_challenge("a@x.example"))
     assert gespeichert.get("status") == "error"
 
 
@@ -188,9 +188,9 @@ def test_sammellauf_fragt_den_inhaber(ablage, monkeypatch):
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: {} if k == "CA_USER_CONFIG" else d)
     monkeypatch.setattr(einwilligung, "anfrage_senden",
                         lambda email, anbieter, terms="", von="", erneut=False: angefragt.append((email, terms)) or True)
-    r = asyncio.run(sb._eine_bestellung("a@x.de", "castle_acme", "2026-10-22T10:00:00Z"))
+    r = asyncio.run(sb._eine_bestellung("a@x.example", "castle_acme", "2026-10-22T10:00:00Z"))
     assert r["ok"] is False and r.get("angefragt") is True
-    assert angefragt == [("a@x.de", "2026-10-22T10:00:00Z")]
+    assert angefragt == [("a@x.example", "2026-10-22T10:00:00Z")]
     assert r.get("grund_kurz") != "guthaben"
 
 
@@ -215,7 +215,7 @@ def test_verlaengerung_fragt_statt_still_zu_scheitern(ablage, monkeypatch):
     monkeypatch.setattr(notification, "send_renewal_notification_to_user",
                         lambda **kw: pytest.fail("Upload-Mail statt Einwilligungsanfrage"))
     scheduler._send_user_renewal_notification(
-        "a@x.de", {}, {"backend": "castle_acme", "auto_renew": True, "notify_user": True}, 1)
+        "a@x.example", {}, {"backend": "castle_acme", "auto_renew": True, "notify_user": True}, 1)
     # Schwelle 1 = letzte: seit v1.12.116 wird bei früheren Schwellen erst
     # angekündigt (erneuerung_vorankuendigung), bestellt erst danach.
     assert angefragt == ["verlaengerung"]
@@ -235,10 +235,10 @@ def test_automatik_willigt_nur_mit_bewusster_einwilligung_ein(monkeypatch):
     werte = {"SMIME_AUTO_ENROLL": True, "SMIME_AUTO_ENROLL_CA": "castle_acme",
              "SMIME_AUTO_ENROLL_EINWILLIGUNG_AT": ""}
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: werte.get(k, d))
-    asyncio.run(mailboxes._auto_enrollment_anstossen(["a@x.de"]))
+    asyncio.run(mailboxes._auto_enrollment_anstossen(["a@x.example"]))
     assert gerufen["auto_confirm"] is False
     werte["SMIME_AUTO_ENROLL_EINWILLIGUNG_AT"] = "2026-10-22T18:00:00Z"
-    asyncio.run(mailboxes._auto_enrollment_anstossen(["a@x.de"]))
+    asyncio.run(mailboxes._auto_enrollment_anstossen(["a@x.example"]))
     assert gerufen["auto_confirm"] is True
 
 
@@ -265,7 +265,7 @@ def test_hub_bestellt_ohne_einwilligung_nicht(ablage, monkeypatch):
     monkeypatch.setattr(hub_provider, "_generate_key_and_csr_pem",
                         lambda e: pytest.fail("Schlüssel ohne Einwilligung erzeugt"))
     with pytest.raises(acme_state.EinwilligungFehlt):
-        asyncio.run(backend.initiate_renewal("a@x.de", {}))
+        asyncio.run(backend.initiate_renewal("a@x.example", {}))
     assert bestellt == []
 
 
@@ -274,10 +274,10 @@ def test_hub_bestellt_mit_einwilligung(ablage, monkeypatch):
     bestellt = []
     backend = _hub_backend(monkeypatch, bestellt)
     monkeypatch.setattr(hub_provider, "_generate_key_and_csr_pem", lambda e: (b"k", b"c"))
-    einwilligung.erteilen("a@x.de", "nutzer")
+    einwilligung.erteilen("a@x.example", "nutzer")
     with pytest.raises(RuntimeError, match="Test-Ende"):
-        asyncio.run(backend.initiate_renewal("a@x.de", {}))
-    assert bestellt == ["a@x.de"]
+        asyncio.run(backend.initiate_renewal("a@x.example", {}))
+    assert bestellt == ["a@x.example"]
 
 
 def test_ankuendigung_verlangt_keinen_klick_mehr():

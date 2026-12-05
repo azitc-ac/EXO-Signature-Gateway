@@ -24,10 +24,10 @@ sys.path.insert(0, str(WURZEL / "app"))
 
 import handler  # noqa: E402
 
-MAX = "max@firma.de"
-TEAM = "team@firma.de"
-INTERN = "erika@firma.de"
-EXTERN = "kunde@extern.de"
+MAX = "max@firma.example"
+TEAM = "team@firma.example"
+INTERN = "erika@firma.example"
+EXTERN = "kunde@extern.example"
 
 
 class _Sitzung:
@@ -46,7 +46,7 @@ def _mail(an, von_kopf=MAX, sender_kopf="", koerper="<p>Hallo</p>", betreff="Tes
           kopf_extra=""):
     kopf = f"From: {von_kopf}\r\n" + (f"Sender: {sender_kopf}\r\n" if sender_kopf else "")
     return (kopf + f"To: {', '.join(an)}\r\nSubject: {betreff}\r\n" + kopf_extra +
-            "Message-ID: <x1@firma.de>\r\nMIME-Version: 1.0\r\n"
+            "Message-ID: <x1@firma.example>\r\nMIME-Version: 1.0\r\n"
             "Content-Type: text/html; charset=utf-8\r\n\r\n"
             f"<html><body>{koerper}</body></html>\r\n").encode()
 
@@ -78,7 +78,7 @@ def anlage(monkeypatch):
     monkeypatch.setattr(smtp_acl, "record_reject", lambda ip: None)
     import intern
     monkeypatch.setattr(intern, "_postfaecher", lambda: {MAX, TEAM, INTERN})
-    monkeypatch.setattr(intern, "_domaenen", lambda: {"firma.de"})
+    monkeypatch.setattr(intern, "_domaenen", lambda: {"firma.example"})
     zugestellt, ereignisse, signiert = [], [], []
     import reinject
     monkeypatch.setattr(reinject, "send", lambda *a, **kw: zugestellt.append(a) or True)
@@ -165,7 +165,7 @@ def test_intern_mit_schalter_bekommt_die_interne(anlage):
 def test_domaene_zaehlt_als_intern(anlage):
     """Verteiler/Kontakt ohne Postfach, aber unter der eigenen Domäne."""
     anlage["werte"]["INTERN_OHNE_ADDIN"] = True
-    _lauf(MAX, ["alle@firma.de"])
+    _lauf(MAX, ["alle@firma.example"])
     assert _sig("Intern", MAX, MAX) in _text(anlage)
 
 
@@ -186,7 +186,7 @@ def test_gemischt_bekommt_die_standardsignatur(anlage):
 def test_in_der_kette_hat_die_antwort_vorrang(anlage):
     anlage["werte"]["INTERN_OHNE_ADDIN"] = True
     anlage["kette"]["an"] = True
-    _lauf(MAX, [INTERN], kopf_extra="In-Reply-To: <alt@firma.de>\r\nReferences: <alt@firma.de>\r\n")
+    _lauf(MAX, [INTERN], kopf_extra="In-Reply-To: <alt@firma.example>\r\nReferences: <alt@firma.example>\r\n")
     assert _sig("Min", MAX, MAX) in _text(anlage)
 
 
@@ -194,7 +194,7 @@ def test_schalter_gibt_intern_vorrang_vor_antwort(anlage):
     anlage["werte"]["INTERN_OHNE_ADDIN"] = True
     anlage["werte"]["INTERN_VOR_ANTWORT"] = True
     anlage["kette"]["an"] = True
-    _lauf(MAX, [INTERN], kopf_extra="In-Reply-To: <alt@firma.de>\r\nReferences: <alt@firma.de>\r\n")
+    _lauf(MAX, [INTERN], kopf_extra="In-Reply-To: <alt@firma.example>\r\nReferences: <alt@firma.example>\r\n")
     assert _sig("Intern", MAX, MAX) in _text(anlage)
 
 
@@ -233,7 +233,7 @@ def test_im_auftrag_von_signatur_und_smime_des_geteilten_postfachs(anlage):
 
 
 def test_im_auftrag_von_nicht_betreutem_postfach_wie_bisher(anlage):
-    _lauf(MAX, [EXTERN], von_kopf="Fremd <fremd@firma.de>", sender_kopf=f"Max <{MAX}>")
+    _lauf(MAX, [EXTERN], von_kopf="Fremd <fremd@firma.example>", sender_kopf=f"Max <{MAX}>")
     assert _sig("Sig", MAX, MAX) in _text(anlage)
 
 
@@ -263,7 +263,7 @@ def test_tnef_antwort_wird_als_kette_erkannt(anlage, monkeypatch):
         return neu
     monkeypatch.setattr(mail_processor, "_expand_tnef", _entpacken)
     roh = (f"From: {MAX}\r\nTo: {EXTERN}\r\nSubject: AW: Test\r\n"
-           "In-Reply-To: <alt@extern.de>\r\nMessage-ID: <x2@firma.de>\r\nMIME-Version: 1.0\r\n"
+           "In-Reply-To: <alt@extern.example>\r\nMessage-ID: <x2@firma.example>\r\nMIME-Version: 1.0\r\n"
            'Content-Type: multipart/mixed; boundary="b"\r\n\r\n--b\r\n'
            "Content-Type: text/plain\r\n\r\nDanke\r\n--b\r\n"
            "Content-Type: application/ms-tnef\r\nContent-Transfer-Encoding: base64\r\n\r\n"

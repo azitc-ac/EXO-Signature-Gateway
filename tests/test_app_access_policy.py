@@ -20,30 +20,30 @@ def test_app_scope_adressen_aktiv_plus_notification(monkeypatch):
     ACME/CA fließt NICHT gesondert ein (aktive Postfächer decken das ab)."""
     data = {
         "MAILBOX_CONFIG": {
-            "g1": {"sig": True,  "smime": False, "primary": "a@x.de"},
-            "g2": {"sig": False, "smime": True,  "primary": "b@x.de"},
-            "g3": {"sig": False, "smime": False, "primary": "off@x.de"},  # inaktiv
+            "g1": {"sig": True,  "smime": False, "primary": "a@x.example"},
+            "g2": {"sig": False, "smime": True,  "primary": "b@x.example"},
+            "g3": {"sig": False, "smime": False, "primary": "off@x.example"},  # inaktiv
         },
-        "CA_USER_CONFIG": {"acme@x.de": {}},   # darf NICHT auftauchen
-        "NOTIFICATION_MAILBOX": "notif@x.de",
+        "CA_USER_CONFIG": {"acme@x.example": {}},   # darf NICHT auftauchen
+        "NOTIFICATION_MAILBOX": "notif@x.example",
     }
     monkeypatch.setattr(settings_store, "get", lambda k, *a: data.get(k))
     import sende_identitaeten
     monkeypatch.setattr(sende_identitaeten, "liste", lambda: [])   # hermetisch
-    assert setup_wizard._app_scope_adressen() == ["a@x.de", "b@x.de", "notif@x.de"]
+    assert setup_wizard._app_scope_adressen() == ["a@x.example", "b@x.example", "notif@x.example"]
 
 
 def test_app_scope_enthaelt_sende_identitaeten(monkeypatch):
     """Die Shared-Mailbox-Adressen der Sende-Identitäten gehören in den Scope —
     sonst scheitert Graph `sendMail` „als" sie an der ApplicationAccessPolicy."""
     monkeypatch.setattr(settings_store, "get",
-                        lambda k, *a: {"NOTIFICATION_MAILBOX": "notif@x.de"}.get(k))
+                        lambda k, *a: {"NOTIFICATION_MAILBOX": "notif@x.example"}.get(k))
     import sende_identitaeten
     monkeypatch.setattr(sende_identitaeten, "liste", lambda: [
-        {"adresse": "Drucker.EG@Firma.de"},    # wird kleingeschrieben aufgenommen
+        {"adresse": "Drucker.EG@Firma.example"},    # wird kleingeschrieben aufgenommen
         {"adresse": ""},                        # ohne Adresse (keine Domäne) → ignoriert
     ])
-    assert setup_wizard._app_scope_adressen() == ["drucker.eg@firma.de", "notif@x.de"]
+    assert setup_wizard._app_scope_adressen() == ["drucker.eg@firma.example", "notif@x.example"]
 
 
 def test_sync_noop_wenn_nicht_aktiviert(monkeypatch):

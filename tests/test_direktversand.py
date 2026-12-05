@@ -82,7 +82,7 @@ def test_smarthost_immer_verschluesselt():
 
 
 def test_smarthost_ohne_host_laesst_nichts_hinaus():
-    z = direktversand.postconf_zeilen(_e(modus="smarthost", smarthost=""), "x.de")
+    z = direktversand.postconf_zeilen(_e(modus="smarthost", smarthost=""), "x.example")
     assert _wert(z, "default_transport").startswith("error:")
 
 
@@ -95,7 +95,7 @@ def test_keine_mime_umwandlung(e):
 
 
 def test_helo_einschleusen_unmoeglich():
-    z = direktversand.postconf_zeilen(_e(), "mail.x.de\nrelayhost = [evil]:25")
+    z = direktversand.postconf_zeilen(_e(), "mail.x.example\nrelayhost = [evil]:25")
     assert all("\n" not in zeile for zeile in z)
     assert _wert(z, "myhostname") == "localhost.localdomain"
     assert _wert(z, "relayhost") == ""
@@ -172,16 +172,16 @@ def test_ohne_postfachliste_gilt_niemand_als_extern_trotz_tenant_domain(werte):
 
 def test_ausgeschalteter_direktversand_faellt_auf_exo(werte):
     werte.update(DIREKT_ENABLED=False, EXTERN_ROUTE="direkt",
-                 DOMAIN_ROUTES={"partner.de": "direkt"})
-    assert domain_routing.gruppiere(["a@example.com", "b@partner.de"]) == \
-        {"exo": ["a@example.com", "b@partner.de"]}
+                 DOMAIN_ROUTES={"partner.example": "direkt"})
+    assert domain_routing.gruppiere(["a@example.com", "b@partner.example"]) == \
+        {"exo": ["a@example.com", "b@partner.example"]}
 
 
 def test_domaenenroute_vor_externroute(werte):
     werte.update(DIREKT_ENABLED=True, EXTERN_ROUTE="direkt",
                  RELAY_TARGETS={"onprem": {"host": "h"}},
-                 DOMAIN_ROUTES={"partner.de": "onprem"})
-    assert domain_routing.gruppiere(["b@partner.de"]) == {"onprem": ["b@partner.de"]}
+                 DOMAIN_ROUTES={"partner.example": "onprem"})
+    assert domain_routing.gruppiere(["b@partner.example"]) == {"onprem": ["b@partner.example"]}
 
 
 def test_tenant_route_auf_ausgeschaltetes_direkt_weist_ab(werte):
@@ -271,7 +271,7 @@ def test_entfernen_loescht_schluessel(werte):
     assert werte["DKIM_DOMAINS"] == {}
 
 
-@pytest.mark.parametrize("d", ["", "localhost", "a..de", "x@y.de\n", "-a.de"])
+@pytest.mark.parametrize("d", ["", "localhost", "a..de", "x@y.example\n", "-a.example"])
 def test_nur_gueltige_domaenen(werte, d):
     with pytest.raises(ValueError):
         dkim_signatur.schluessel_erzeugen(d)
@@ -309,8 +309,8 @@ def test_fehlende_date_und_message_id_werden_vor_dem_signieren_ergaenzt():
 
 
 def test_vorhandene_date_und_message_id_bleiben_unveraendert():
-    roh = (b"Date: Thu, 22 Oct 2026 10:00:00 +0000\nMessage-ID: <eigen@x.de>\n"
-           b"From: a@x.de\n\nRumpf\n")
+    roh = (b"Date: Thu, 22 Oct 2026 10:00:00 +0000\nMessage-ID: <eigen@x.example>\n"
+           b"From: a@x.example\n\nRumpf\n")
     raus = direktversand.kopf_bereinigen(roh)
     assert raus == roh, "nichts doppelt, nichts umgeschrieben, Zeilenenden wie vorgefunden"
 

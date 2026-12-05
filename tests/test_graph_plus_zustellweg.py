@@ -20,7 +20,7 @@ import reinject
 import settings_store
 import smtp_submit
 
-RAW = (b"From: a@t.de\r\nTo: b@t.de\r\nSubject: x\r\nMessage-ID: <m1@t.de>\r\n"
+RAW = (b"From: a@t.example\r\nTo: b@t.example\r\nSubject: x\r\nMessage-ID: <m1@t.example>\r\n"
        b"Content-Type: text/plain\r\n\r\nhi\r\n")
 
 
@@ -30,7 +30,7 @@ def wege(monkeypatch):
     ergebnis = {"graph": True, "imap": True}
     monkeypatch.setattr(settings_store, "reinject_mode", lambda: "graph_plus")
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: d)
-    monkeypatch.setattr(exo_mailboxes, "known_addresses", lambda: {"a@t.de", "b@t.de"})
+    monkeypatch.setattr(exo_mailboxes, "known_addresses", lambda: {"a@t.example", "b@t.example"})
 
     def graph(frm, rcpts, data):
         aufrufe["graph"].append((frm, list(rcpts)))
@@ -38,7 +38,7 @@ def wege(monkeypatch):
 
     def imap(rcpt, data, mail_from=""):
         aufrufe["imap"].append(rcpt)
-        return ergebnis["imap"] and rcpt.endswith("@t.de")
+        return ergebnis["imap"] and rcpt.endswith("@t.example")
 
     monkeypatch.setattr(graph_reinject, "send_via_graph_mime", graph)
     monkeypatch.setattr(graph_reinject, "send_via_graph", graph)
@@ -50,16 +50,16 @@ def wege(monkeypatch):
 
 def test_interne_post_geht_ueber_graph_nicht_ueber_imap(wege):
     aufrufe, _ = wege
-    weg = reinject.send("a@t.de", ["b@t.de"], RAW)
-    assert aufrufe["graph"] == [("a@t.de", ["b@t.de"])]
+    weg = reinject.send("a@t.example", ["b@t.example"], RAW)
+    assert aufrufe["graph"] == [("a@t.example", ["b@t.example"])]
     assert aufrufe["imap"] == []
     assert weg == reinject.WEG_GRAPH_MIT_KOPIE
 
 
 def test_post_von_aussen_geht_ueber_imap(wege):
     aufrufe, _ = wege
-    weg = reinject.send("kunde@extern.de", ["b@t.de"], RAW)
-    assert aufrufe["imap"] == ["b@t.de"]
+    weg = reinject.send("kunde@extern.example", ["b@t.example"], RAW)
+    assert aufrufe["imap"] == ["b@t.example"]
     assert aufrufe["graph"] == []
     assert weg is None
 
@@ -67,16 +67,16 @@ def test_post_von_aussen_geht_ueber_imap(wege):
 def test_scheitert_graph_faellt_interne_post_auf_imap_zurueck(wege):
     aufrufe, ergebnis = wege
     ergebnis["graph"] = False
-    weg = reinject.send("a@t.de", ["b@t.de"], RAW)
-    assert aufrufe["imap"] == ["b@t.de"] and aufrufe["fail"] == []
+    weg = reinject.send("a@t.example", ["b@t.example"], RAW)
+    assert aufrufe["imap"] == ["b@t.example"] and aufrufe["fail"] == []
     assert weg is None                      # keine sendMail-Kopie → nichts aufräumen
 
 
 def test_scheitern_beide_wege_wird_gemeldet(wege):
     aufrufe, ergebnis = wege
     ergebnis["graph"] = ergebnis["imap"] = False
-    reinject.send("a@t.de", ["b@t.de"], RAW)
-    assert aufrufe["fail"] == [["b@t.de"]]
+    reinject.send("a@t.example", ["b@t.example"], RAW)
+    assert aufrufe["fail"] == [["b@t.example"]]
 
 
 # ── Aufräumen „Gesendete Elemente" ───────────────────────────────────────────
@@ -128,7 +128,7 @@ def graph_stub(monkeypatch):
 def _lauf(monkeypatch, items):
     geloescht, gepatcht = [], []
     monkeypatch.setattr(graph_client.httpx, "AsyncClient", _client(items, geloescht, gepatcht))
-    r = asyncio.run(graph_client.cleanup_sent_items("a@t.de", "<m1@t.de>", "",
+    r = asyncio.run(graph_client.cleanup_sent_items("a@t.example", "<m1@t.example>", "",
                                                     nur_duplikate=True))
     return r, geloescht, gepatcht
 

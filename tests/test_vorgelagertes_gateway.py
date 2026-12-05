@@ -60,7 +60,7 @@ def anlage(monkeypatch, tmp_path):
     monkeypatch.setattr(settings_store, "get", lambda k, *a, **kw: werte.get(k))
 
     import exo_mailboxes
-    monkeypatch.setattr(exo_mailboxes, "known_addresses", lambda: {"chefin@firma.de"})
+    monkeypatch.setattr(exo_mailboxes, "known_addresses", lambda: {"chefin@firma.example"})
 
     import relay_hosts
     monkeypatch.setattr(relay_hosts, "DB_PATH", tmp_path / "relay_hosts.db")
@@ -85,7 +85,7 @@ def anlage(monkeypatch, tmp_path):
 def _lauf(ip=UPSTREAM, absender="autoresponder2@certum.pl"):
     h = handler.SignatureHandler()
     return asyncio.run(h.handle_DATA(None, _Sitzung(ip),
-                                     _Umschlag(absender, ["chefin@firma.de"])))
+                                     _Umschlag(absender, ["chefin@firma.example"])))
 
 
 def test_gateway_liefert_post_mit_fremdem_absender_ein(anlage):

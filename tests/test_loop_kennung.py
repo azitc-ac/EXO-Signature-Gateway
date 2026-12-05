@@ -84,12 +84,12 @@ def test_fremde_markierung_zaehlt_nicht(tenant):
 def test_bytes_markierung_ersetzt_die_fremde(tenant):
     eigen = loop_detector.marker_wert().encode()
     roh = (b"Received: from a\r\n by b\r\nX-Sig-Applied: 1\r\n  fortsetzung\r\n"
-           b"From: x@y.de\r\n\r\nX-Sig-Applied: 1 im Rumpf\r\n")
+           b"From: x@y.example\r\n\r\nX-Sig-Applied: 1 im Rumpf\r\n")
     aus = loop_detector.mark_as_signed_bytes(roh)
     kopf, rumpf = aus.split(b"\r\n\r\n", 1)
     assert kopf.split(b"\r\n")[0] == b"X-Sig-Applied: " + eigen
     assert kopf.count(b"X-Sig-Applied") == 1 and b"fortsetzung" not in kopf
-    assert b"Received: from a\r\n by b" in kopf and b"From: x@y.de" in kopf
+    assert b"Received: from a\r\n by b" in kopf and b"From: x@y.example" in kopf
     assert rumpf == roh.split(b"\r\n\r\n", 1)[1], "Rumpf verändert"
     assert loop_detector.mark_as_signed_bytes(aus) == aus, "nicht idempotent"
 

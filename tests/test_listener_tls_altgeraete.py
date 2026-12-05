@@ -71,7 +71,7 @@ def _client(ciphers: str | None = None, hoechstens=None) -> ssl.SSLContext:
 @pytest.fixture
 def listener(tmp_path):
     return smtp_cert.baue_listener_kontext(
-        [_mk_cert(tmp_path, "sig", "sig.firma.de", ["sig.firma.de"])])
+        [_mk_cert(tmp_path, "sig", "sig.firma.example", ["sig.firma.example"])])
 
 
 def test_hp_geraet_nur_tls_rsa_with_aes_128_cbc_sha256(listener):
@@ -97,11 +97,11 @@ def test_altgeraet_auch_am_zweiten_zert_per_sni(tmp_path):
     """Mit mehreren Zerts tauscht der SNI-Callback den Kontext — auch der
     zweite muss das Altgerät bedienen."""
     ctx = smtp_cert.baue_listener_kontext([
-        _mk_cert(tmp_path, "sig", "sig.firma.de", ["sig.firma.de"]),
-        _mk_cert(tmp_path, "mail", "*.firma.de", ["*.firma.de"]),
+        _mk_cert(tmp_path, "sig", "sig.firma.example", ["sig.firma.example"]),
+        _mk_cert(tmp_path, "mail", "*.firma.example", ["*.firma.example"]),
     ])
     client = _client("AES128-SHA:@SECLEVEL=0", ssl.TLSVersion.TLSv1)
-    assert _handshake(ctx, client, sni="mx.firma.de") == ("TLSv1", "AES128-SHA")
+    assert _handshake(ctx, client, sni="mx.firma.example") == ("TLSv1", "AES128-SHA")
 
 
 def _mk_ec_cert(tmp_path, cn):
@@ -131,7 +131,7 @@ def test_ec_zert_tls_1_0_ja_statisches_rsa_nein(tmp_path):
     """Mit einem EC-Zertifikat geht TLS 1.0 über ECDHE-ECDSA; ein Gerät, das
     NUR statisches RSA kann, bleibt draussen — dafür braucht es ein
     RSA-Zertifikat. Hält die im Changelog genannte Grenze fest."""
-    ctx = smtp_cert.baue_listener_kontext([_mk_ec_cert(tmp_path, "sig.firma.de")])
+    ctx = smtp_cert.baue_listener_kontext([_mk_ec_cert(tmp_path, "sig.firma.example")])
     version, suite = _handshake(ctx, _client("DEFAULT:@SECLEVEL=0", ssl.TLSVersion.TLSv1))
     assert version == "TLSv1" and suite.startswith("ECDHE-ECDSA-"), suite
     with pytest.raises(ssl.SSLError):
@@ -163,7 +163,7 @@ def test_scheiternde_lockerung_kostet_den_listener_nicht_das_zert(tmp_path, monk
     startet trotzdem MIT Zertifikat (sonst liefe er ohne STARTTLS)."""
     monkeypatch.setattr(smtp_cert, "LISTENER_CIPHERS", "GIBTESNICHT")
     ctx = smtp_cert.baue_listener_kontext(
-        [_mk_cert(tmp_path, "sig", "sig.firma.de", ["sig.firma.de"])])
+        [_mk_cert(tmp_path, "sig", "sig.firma.example", ["sig.firma.example"])])
     assert ctx is not None
     assert _handshake(ctx, _client())[0] == "TLSv1.3"
 

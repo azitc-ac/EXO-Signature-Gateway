@@ -26,9 +26,9 @@ def welt(monkeypatch):
     """Postfächer, Zertifikate und Hub-Auskunft ersetzen."""
     stand = {
         "mailboxes": {
-            "g1": {"primary": "a@x.de", "display_name": "A", "smime": True},
-            "g2": {"primary": "b@x.de", "display_name": "B", "smime": True},
-            "g3": {"primary": "c@x.de", "display_name": "C", "smime": False},
+            "g1": {"primary": "a@x.example", "display_name": "A", "smime": True},
+            "g2": {"primary": "b@x.example", "display_name": "B", "smime": True},
+            "g3": {"primary": "c@x.example", "display_name": "C", "smime": False},
         },
         "certs": {},                      # email -> [{expiry, error}]
         "rechte": {"ok": True, "reason": "", "balance_cents": 10000,
@@ -66,29 +66,29 @@ def _vorschau(adressen, provider="hub:certum"):
 
 
 def test_nur_wer_es_noetig_hat_wird_bestellt(welt):
-    welt["certs"]["a@x.de"] = [{"expiry": "01.01.2030"}]
-    v = _vorschau(["a@x.de", "b@x.de", "c@x.de"])
+    welt["certs"]["a@x.example"] = [{"expiry": "01.01.2030"}]
+    v = _vorschau(["a@x.example", "b@x.example", "c@x.example"])
     zustaende = {z["email"]: z["zustand"] for z in v["postfaecher"]}
-    assert zustaende == {"a@x.de": sb.HAT_ZERTIFIKAT,
-                         "b@x.de": sb.BEREIT,
-                         "c@x.de": sb.KEIN_SMIME}
+    assert zustaende == {"a@x.example": sb.HAT_ZERTIFIKAT,
+                         "b@x.example": sb.BEREIT,
+                         "c@x.example": sb.KEIN_SMIME}
     assert v["bestellbar"] == 1
 
 
 def test_abgelaufenes_zertifikat_zaehlt_nicht_als_versorgt(welt):
     """⚠️ Sonst überspringt der Lauf genau die Postfächer, die ihn brauchen."""
-    welt["certs"]["a@x.de"] = [{"expiry": "01.01.2020"}]
-    v = _vorschau(["a@x.de"])
+    welt["certs"]["a@x.example"] = [{"expiry": "01.01.2020"}]
+    v = _vorschau(["a@x.example"])
     assert v["postfaecher"][0]["zustand"] == sb.BEREIT
 
 
 def test_defektes_zertifikat_zaehlt_nicht(welt):
-    welt["certs"]["a@x.de"] = [{"expiry": "01.01.2030", "error": "nicht lesbar"}]
-    assert _vorschau(["a@x.de"])["bestellbar"] == 1
+    welt["certs"]["a@x.example"] = [{"expiry": "01.01.2030", "error": "nicht lesbar"}]
+    assert _vorschau(["a@x.example"])["bestellbar"] == 1
 
 
 def test_kosten_stehen_vorher_fest_und_zwar_brutto(welt):
-    v = _vorschau(["a@x.de", "b@x.de"])
+    v = _vorschau(["a@x.example", "b@x.example"])
     assert v["anbieter"]["netto_cents"] == 123            # Testwert, kein echter Preis
     assert v["anbieter"]["brutto_cents"] == 146          # 1,23 € + 19 % = 1,4637 → 1,46
     assert v["kosten_cents"] == 292                       # zwei Postfächer
@@ -97,7 +97,7 @@ def test_kosten_stehen_vorher_fest_und_zwar_brutto(welt):
 
 def test_fehlbetrag_wird_beziffert(welt):
     welt["rechte"]["balance_cents"] = 100
-    v = _vorschau(["a@x.de", "b@x.de"])
+    v = _vorschau(["a@x.example", "b@x.example"])
     assert v["fehlbetrag_cents"] == 192
     assert any("fehlen" in h for h in v["hindernisse"])
 
@@ -106,7 +106,7 @@ def test_kostenloser_anbieter_kostet_nichts(welt):
     """Preis 0 ist kostenlos, nicht „nicht gesetzt" — eine Verwechslung
     kostet echtes Geld."""
     welt["provider"]["price_cents"] = 0
-    v = _vorschau(["a@x.de", "b@x.de"])
+    v = _vorschau(["a@x.example", "b@x.example"])
     assert v["kosten_cents"] == 0
     assert v["hindernisse"] == []
 
@@ -114,7 +114,7 @@ def test_kostenloser_anbieter_kostet_nichts(welt):
 def test_kontingent_kappt_sichtbar(welt):
     """⚠️ Ein Limit, das mitten im Lauf greift, hinterlässt einen halben Stand."""
     welt["rechte"].update({"monthly_limit": 5, "used_this_month": 4})
-    v = _vorschau(["a@x.de", "b@x.de"])
+    v = _vorschau(["a@x.example", "b@x.example"])
     assert v["bestellbar"] == 1
     assert v["kontingent_frei"] == 1
     assert any("Monatskontingent" in h for h in v["hindernisse"])
@@ -122,12 +122,12 @@ def test_kontingent_kappt_sichtbar(welt):
 
 def test_fehlende_voraussetzung_wird_einmal_genannt(welt):
     welt["rechte"].update({"ok": False, "reason": "Bedingungen nicht akzeptiert."})
-    v = _vorschau(["a@x.de", "b@x.de"])
+    v = _vorschau(["a@x.example", "b@x.example"])
     assert v["hindernisse"].count("Bedingungen nicht akzeptiert.") == 1
 
 
 def test_unbekanntes_postfach_wird_benannt_statt_ignoriert(welt):
-    v = _vorschau(["fremd@x.de"])
+    v = _vorschau(["fremd@x.example"])
     assert v["postfaecher"][0]["zustand"] == "unbekannt"
     assert v["bestellbar"] == 0
 
@@ -135,7 +135,7 @@ def test_unbekanntes_postfach_wird_benannt_statt_ignoriert(welt):
 def test_rechnungskunde_hat_keinen_fehlbetrag(welt):
     """Er zahlt über die Rechnung — Guthaben ist dort kein Kriterium."""
     welt["rechte"].update({"billing_mode": "invoice", "balance_cents": 0})
-    v = _vorschau(["a@x.de", "b@x.de"])
+    v = _vorschau(["a@x.example", "b@x.example"])
     assert v["fehlbetrag_cents"] == 0
     assert not any("Guthaben" in h for h in v["hindernisse"])
 
@@ -147,7 +147,7 @@ def test_unbekannter_anbieter_nennt_keine_erfundenen_kosten(welt, monkeypatch):
     Zweifel rät, ist schlimmer als keine: Sie wird geglaubt."""
     import hub_catalog
     monkeypatch.setattr(hub_catalog, "get", lambda pid: None)
-    v = _vorschau(["a@x.de"])
+    v = _vorschau(["a@x.example"])
     assert v["ok"] is False
     assert v["kosten_cents"] == 0
     # Der Wortlaut kann sich ändern (da die Bereitschaft des Bezugswegs zuerst
@@ -164,7 +164,7 @@ def test_katalog_wird_vor_der_preisfrage_aufgefrischt(welt, monkeypatch):
     async def _refresh():
         gerufen.append(True)
     monkeypatch.setattr(hub_catalog, "refresh", _refresh)
-    _vorschau(["a@x.de"])
+    _vorschau(["a@x.example"])
     assert gerufen, "Katalog wurde nicht aufgefrischt"
 
 
@@ -189,7 +189,7 @@ def lauf(welt, monkeypatch):
     etwas ganz anderes als das Verhalten des Laufs.
     """
     import ca_backends, settings_store
-    # c@x.de steht in `welt` ohne S/MIME — für die Lauf-Tests wird es gebraucht.
+    # c@x.example steht in `welt` ohne S/MIME — für die Lauf-Tests wird es gebraucht.
     welt["mailboxes"]["g3"]["smime"] = True
     plan = {}
 
@@ -232,36 +232,36 @@ async def _durchlaufen(adressen, plan_start=True):
 
 def test_ein_fehler_reisst_den_lauf_nicht_ab(lauf):
     import asyncio
-    lauf["b@x.de"] = "CA lehnt ab"
-    z = asyncio.run(_durchlaufen(["a@x.de", "b@x.de", "c@x.de"]))
+    lauf["b@x.example"] = "CA lehnt ab"
+    z = asyncio.run(_durchlaufen(["a@x.example", "b@x.example", "c@x.example"]))
     assert z["status"] == sb.FERTIG
-    assert [e["email"] for e in z["erledigt"]] == ["a@x.de", "b@x.de", "c@x.de"]
+    assert [e["email"] for e in z["erledigt"]] == ["a@x.example", "b@x.example", "c@x.example"]
     assert [e["ok"] for e in z["erledigt"]] == [True, False, True]
 
 
 def test_guthabenmangel_haelt_an_statt_63_mal_zu_scheitern(lauf):
     import asyncio
-    lauf["b@x.de"] = "Guthaben zu niedrig — es fehlen 9,90 €"
-    z = asyncio.run(_durchlaufen(["a@x.de", "b@x.de", "c@x.de"]))
+    lauf["b@x.example"] = "Guthaben zu niedrig — es fehlen 9,90 €"
+    z = asyncio.run(_durchlaufen(["a@x.example", "b@x.example", "c@x.example"]))
     assert z["status"] == sb.PAUSIERT
     assert len(z["erledigt"]) == 1, "hat trotz Guthabenmangel weitergemacht"
-    assert z["offen"][0] == "b@x.de", "gescheiterte Adresse ist aus der Liste gefallen"
+    assert z["offen"][0] == "b@x.example", "gescheiterte Adresse ist aus der Liste gefallen"
 
 
 def test_fortsetzen_wiederholt_nichts(lauf):
     import asyncio
 
     async def ablauf():
-        lauf["b@x.de"] = "Guthaben zu niedrig"
-        await _durchlaufen(["a@x.de", "b@x.de", "c@x.de"])
-        lauf.pop("b@x.de")                       # „aufgeladen"
+        lauf["b@x.example"] = "Guthaben zu niedrig"
+        await _durchlaufen(["a@x.example", "b@x.example", "c@x.example"])
+        lauf.pop("b@x.example")                       # „aufgeladen"
         await sb.lauf_fortsetzen()
         return await _durchlaufen([], plan_start=False)
 
     z = asyncio.run(ablauf())
     assert z["status"] == sb.FERTIG
     emails = [e["email"] for e in z["erledigt"]]
-    assert emails == ["a@x.de", "b@x.de", "c@x.de"]
+    assert emails == ["a@x.example", "b@x.example", "c@x.example"]
     assert len(emails) == len(set(emails)), "eine Adresse wurde doppelt bestellt"
 
 
@@ -271,9 +271,9 @@ def test_zweiter_lauf_wird_abgelehnt(lauf):
     import asyncio
 
     async def ablauf():
-        await sb.lauf_starten("hub:certum", ["a@x.de"])
+        await sb.lauf_starten("hub:certum", ["a@x.example"])
         sb._lauf["status"] = sb.LAEUFT            # so tun, als liefe er noch
-        return await sb.lauf_starten("hub:certum", ["b@x.de"])
+        return await sb.lauf_starten("hub:certum", ["b@x.example"])
 
     assert asyncio.run(ablauf())["ok"] is False
 
@@ -285,7 +285,7 @@ def test_abbruch_wirkt_nach_der_laufenden_bestellung(lauf):
     import asyncio
 
     async def ablauf():
-        await sb.lauf_starten("hub:certum", ["a@x.de", "b@x.de", "c@x.de"])
+        await sb.lauf_starten("hub:certum", ["a@x.example", "b@x.example", "c@x.example"])
         sb.lauf_abbrechen()
         return await _durchlaufen([], plan_start=False)
 
@@ -309,15 +309,15 @@ def test_unerwarteter_fehler_reisst_den_lauf_nicht_ab(lauf, monkeypatch):
 
     echte = sb._eine_bestellung
     async def _stolpert(adresse, provider_id, ca_terms_accepted_at=""):
-        if adresse == "b@x.de":
+        if adresse == "b@x.example":
             raise RuntimeError("Konfiguration nicht lesbar")
         return await echte(adresse, provider_id)
     monkeypatch.setattr(sb, "_eine_bestellung", _stolpert)
 
-    z = asyncio.run(_durchlaufen(["a@x.de", "b@x.de", "c@x.de"]))
+    z = asyncio.run(_durchlaufen(["a@x.example", "b@x.example", "c@x.example"]))
 
     assert z["status"] == sb.FERTIG, "Lauf wurde durch einen einzelnen Fehler beendet"
-    assert [e["email"] for e in z["erledigt"]] == ["a@x.de", "b@x.de", "c@x.de"]
+    assert [e["email"] for e in z["erledigt"]] == ["a@x.example", "b@x.example", "c@x.example"]
     assert [e["ok"] for e in z["erledigt"]] == [True, False, True]
     assert "Konfiguration" in z["erledigt"][1]["grund"]
 
@@ -365,7 +365,7 @@ def test_ohne_deckung_und_ohne_automatik_startet_nichts(startprobe):
     """⚠️ Sonst bestellt der Lauf, bis das Guthaben leer ist, und hinterlässt
     einen halben Stand."""
     startprobe["rechte"].update({"balance_cents": 100, "auto_topup_aktiv": False})
-    r = _starten(["a@x.de", "b@x.de"])
+    r = _starten(["a@x.example", "b@x.example"])
     assert r["ok"] is False
     assert "aufladen" in r["error"].lower()
     assert r.get("fehlbetrag_cents", 0) > 0, "Fehlbetrag nicht beziffert"
@@ -379,12 +379,12 @@ def test_mit_automatik_startet_er_und_nennt_den_betrag(startprobe):
     startprobe["rechte"].update({"balance_cents": 100, "auto_topup_aktiv": True,
                                  "auto_topup_schritt_cents": 2500,
                                  "min_topup_cents": 2500, "max_topup_cents": 100000})
-    v = asyncio.run(sb.vorschau("hub:certum", ["a@x.de", "b@x.de"]))
+    v = asyncio.run(sb.vorschau("hub:certum", ["a@x.example", "b@x.example"]))
     assert v["startbereit"] is True
     assert v["nachladung_cents"] == 2500, "Nachladebetrag falsch oder fehlt"
     assert any("2500" in h.replace(",", "").replace(".", "") or "25,00" in h
                for h in v["hindernisse"]), "Betrag wird nicht angekündigt"
-    assert _starten(["a@x.de", "b@x.de"])["ok"] is True
+    assert _starten(["a@x.example", "b@x.example"])["ok"] is True
 
 
 def test_nachladebetrag_entspricht_der_rechnung_des_hubs(startprobe):
@@ -402,14 +402,14 @@ def test_nachladebetrag_entspricht_der_rechnung_des_hubs(startprobe):
 
 def test_fehlende_voraussetzung_verhindert_den_start(startprobe):
     startprobe["rechte"].update({"ok": False, "reason": "Bedingungen nicht akzeptiert."})
-    r = _starten(["a@x.de"])
+    r = _starten(["a@x.example"])
     assert r["ok"] is False
     assert "Bedingungen" in r["error"]
 
 
 def test_ohne_bestellbare_postfaecher_startet_nichts(startprobe):
-    startprobe["certs"]["a@x.de"] = [{"expiry": "01.01.2030"}]
-    r = _starten(["a@x.de"])
+    startprobe["certs"]["a@x.example"] = [{"expiry": "01.01.2030"}]
+    r = _starten(["a@x.example"])
     assert r["ok"] is False
 
 
@@ -417,8 +417,8 @@ def test_ohne_bestellbare_nennt_die_vorschau_den_grund(startprobe):
     """⚠️ „Nicht startbereit" ohne Grund ist eine Sackgasse — der Betreiber sieht
     eine Ablehnung und weiss nicht, was zu tun wäre."""
     import asyncio
-    startprobe["certs"]["a@x.de"] = [{"expiry": "01.01.2030"}]
-    v = asyncio.run(sb.vorschau("hub:certum", ["a@x.de"]))
+    startprobe["certs"]["a@x.example"] = [{"expiry": "01.01.2030"}]
+    v = asyncio.run(sb.vorschau("hub:certum", ["a@x.example"]))
     assert v["startbereit"] is False
     assert v["hindernisse"], "kein Grund genannt"
     assert "gültiges Zertifikat" in v["hindernisse"][0]
@@ -432,7 +432,7 @@ def test_grund_verdraengt_nicht_den_guthabenhinweis(startprobe):
     verschwinden, nur weil zusätzlich nichts bestellbar ist."""
     import asyncio
     startprobe["rechte"].update({"balance_cents": 0, "auto_topup_aktiv": False})
-    v = asyncio.run(sb.vorschau("hub:certum", ["a@x.de", "b@x.de"]))
+    v = asyncio.run(sb.vorschau("hub:certum", ["a@x.example", "b@x.example"]))
     assert any("fehlen" in h for h in v["hindernisse"]), v["hindernisse"]
 
 
@@ -451,7 +451,7 @@ def test_falscher_bezugsweg_bestellt_nicht_ueber_einen_anderen(startprobe, monke
             raise AssertionError("darf gar nicht erst bestellen")
 
     monkeypatch.setattr(ca_backends, "get_backend", lambda pid: _Falsch())
-    r = asyncio.run(sb._eine_bestellung("a@x.de", "hub:certum"))
+    r = asyncio.run(sb._eine_bestellung("a@x.example", "hub:certum"))
     assert r["ok"] is False
     assert "unbekannt" in r["grund"]
 
@@ -460,7 +460,7 @@ def test_handbetrieb_ist_nicht_sammelfaehig(startprobe):
     """`assisted_manual` verlangt je Postfach einen Schritt von Hand — ein
     Sammellauf darüber erzeugt nur hundert offene Vorgänge."""
     import asyncio
-    v = asyncio.run(sb.vorschau("assisted_manual", ["a@x.de"]))
+    v = asyncio.run(sb.vorschau("assisted_manual", ["a@x.example"]))
     assert v["ok"] is False
     assert "von Hand" in v["hindernisse"][0]
     assert v["abrechnung"] is None
@@ -496,7 +496,7 @@ def bereit(welt, monkeypatch):
 
 def test_castle_ist_sammelfaehig_und_kostenlos(bereit):
     import asyncio
-    v = asyncio.run(sb.vorschau("castle_acme", ["a@x.de", "b@x.de"]))
+    v = asyncio.run(sb.vorschau("castle_acme", ["a@x.example", "b@x.example"]))
     assert v["ok"] is True
     assert v["abrechnung"] == sb.KOSTENLOS
     assert v["bestellbar"] == 2
@@ -511,7 +511,7 @@ def test_castle_startet_auch_ohne_guthaben(bereit):
     import asyncio
     bereit["rechte"].update({"balance_cents": 0, "ok": False,
                              "reason": "Kein Guthaben."})
-    v = asyncio.run(sb.vorschau("castle_acme_staging", ["a@x.de"]))
+    v = asyncio.run(sb.vorschau("castle_acme_staging", ["a@x.example"]))
     assert v["ok"] is True
     assert v["startbereit"] is True
     assert v["hindernisse"] == []
@@ -522,7 +522,7 @@ def test_digicert_direkt_behauptet_keinen_preis(bereit):
     """⚠️ „0,00 €" wäre hier keine fehlende Angabe, sondern eine falsche: Die
     Rechnung kommt über den eigenen CertCentral-Vertrag."""
     import asyncio
-    v = asyncio.run(sb.vorschau("digicert_direct", ["a@x.de"]))
+    v = asyncio.run(sb.vorschau("digicert_direct", ["a@x.example"]))
     assert v["ok"] is True
     assert v["abrechnung"] == sb.FREMDVERTRAG
     assert v["kosten_bekannt"] is False
@@ -534,7 +534,7 @@ def test_nicht_eingerichteter_bezugsweg_startet_nicht(welt, monkeypatch):
     import asyncio, ca_backends
     from ca_backends.digicert_direct import DigiCertDirectBackend
     monkeypatch.setattr(DigiCertDirectBackend, "is_ready", lambda self: False)
-    v = asyncio.run(sb.vorschau("digicert_direct", ["a@x.de"]))
+    v = asyncio.run(sb.vorschau("digicert_direct", ["a@x.example"]))
     assert v["ok"] is False
     assert "API-Key" in v["hindernisse"][0]
 
@@ -562,7 +562,7 @@ def mit_bedingungen(welt):
 
 def test_ohne_zustimmung_startet_kein_lauf(mit_bedingungen, startprobe):
     import asyncio
-    r = asyncio.run(sb.lauf_starten("hub:certum", ["a@x.de", "b@x.de"]))
+    r = asyncio.run(sb.lauf_starten("hub:certum", ["a@x.example", "b@x.example"]))
     assert r["ok"] is False
     assert "zugestimmt" in r["error"], r["error"]
     assert sb.lauf_zustand() is None, "Lauf wurde trotzdem angelegt"
@@ -570,7 +570,7 @@ def test_ohne_zustimmung_startet_kein_lauf(mit_bedingungen, startprobe):
 
 def test_mit_zustimmung_laeuft_er(mit_bedingungen, startprobe):
     import asyncio
-    r = asyncio.run(sb.lauf_starten("hub:certum", ["a@x.de", "b@x.de"],
+    r = asyncio.run(sb.lauf_starten("hub:certum", ["a@x.example", "b@x.example"],
                                     ca_terms_accepted_at="2026-08-20T10:00:00Z"))
     assert r["ok"] is True
 
@@ -597,15 +597,15 @@ def test_der_beleg_erreicht_die_bestellung(startprobe, monkeypatch):
             return True
 
     monkeypatch.setattr(ca_backends, "get_backend", lambda pid: _Backend())
-    asyncio.run(sb._eine_bestellung("a@x.de", "hub:certum", "2026-08-20T10:00:00Z"))
-    assert gesehen["a@x.de"] == "2026-08-20T10:00:00Z"
+    asyncio.run(sb._eine_bestellung("a@x.example", "hub:certum", "2026-08-20T10:00:00Z"))
+    assert gesehen["a@x.example"] == "2026-08-20T10:00:00Z"
 
 
 def test_anbieter_ohne_bedingungen_brauchen_keinen_beleg(bereit):
     """CASTLE und die Direktanbindungen führen keine Bedingungen — dort wäre
     eine Zustimmungsabfrage eine Hürde ohne Gegenstand."""
     import asyncio
-    v = asyncio.run(sb.vorschau("castle_acme", ["a@x.de"]))
+    v = asyncio.run(sb.vorschau("castle_acme", ["a@x.example"]))
     assert v["ok"] is True
     assert sb._zustimmung_fehlt("castle_acme", "") == ""
 
@@ -617,9 +617,9 @@ def test_vorschau_kennt_postfaecher_die_gerade_eingeschaltet_werden(welt):
     der Lauf startete danach trotzdem. Genau die stille Bestellung, die die
     Rückfrage verhindern sollte."""
     import asyncio
-    v = asyncio.run(sb.vorschau("hub:certum", ["ganz.neu@x.de"], nur_zertifikate=True))
+    v = asyncio.run(sb.vorschau("hub:certum", ["ganz.neu@x.example"], nur_zertifikate=True))
     assert v["bestellbar"] == 1, v
-    ohne = asyncio.run(sb.vorschau("hub:certum", ["ganz.neu@x.de"]))
+    ohne = asyncio.run(sb.vorschau("hub:certum", ["ganz.neu@x.example"]))
     assert ohne["bestellbar"] == 0, "ohne das Kennzeichen bleibt es beim alten Verhalten"
 
 
@@ -638,12 +638,12 @@ längst versorgt — wird hier eigens geprüft.
 def test_versorgte_postfaecher_werden_nicht_mitbestellt(lauf, monkeypatch):
     """Die Auswahl enthält ein Postfach, das bereits versorgt ist."""
     import asyncio, smime_store
-    versorgt = {"b@x.de": [{"expiry": "01.01.2030"}]}
+    versorgt = {"b@x.example": [{"expiry": "01.01.2030"}]}
     monkeypatch.setattr(smime_store, "list_user_certs", lambda e: versorgt.get(e, []))
 
-    z = asyncio.run(_durchlaufen(["a@x.de", "b@x.de", "c@x.de"]))
+    z = asyncio.run(_durchlaufen(["a@x.example", "b@x.example", "c@x.example"]))
     bestellt = [e["email"] for e in z["erledigt"] if e.get("ok")]
-    assert "b@x.de" not in bestellt, "für ein versorgtes Postfach wurde bestellt"
+    assert "b@x.example" not in bestellt, "für ein versorgtes Postfach wurde bestellt"
     assert z["gesamt"] == 2, f"Lauf umfasst {z['gesamt']} statt 2 Postfächer"
 
 
@@ -655,19 +655,19 @@ def test_zwischenzeitlich_versorgtes_postfach_wird_uebersprungen(lauf, monkeypat
     import asyncio
     import smime_store
 
-    stand = {"a@x.de": [], "b@x.de": [], "c@x.de": []}
+    stand = {"a@x.example": [], "b@x.example": [], "c@x.example": []}
     monkeypatch.setattr(smime_store, "list_user_certs", lambda e: stand.get(e, []))
 
     echte = sb._eine_bestellung
 
     async def _bestellen(adresse, provider_id, beleg=""):
-        # Nach der ersten Bestellung trifft für b@x.de ein Zertifikat ein
-        stand["b@x.de"] = [{"expiry": "01.01.2030"}]
+        # Nach der ersten Bestellung trifft für b@x.example ein Zertifikat ein
+        stand["b@x.example"] = [{"expiry": "01.01.2030"}]
         return await echte(adresse, provider_id, beleg)
 
     monkeypatch.setattr(sb, "_eine_bestellung", _bestellen)
-    z = asyncio.run(_durchlaufen(["a@x.de", "b@x.de", "c@x.de"]))
-    b = next(e for e in z["erledigt"] if e["email"] == "b@x.de")
+    z = asyncio.run(_durchlaufen(["a@x.example", "b@x.example", "c@x.example"]))
+    b = next(e for e in z["erledigt"] if e["email"] == "b@x.example")
     assert b["ok"] is False and "inzwischen" in b["grund"], b
 
 
@@ -689,11 +689,11 @@ def test_sammellauf_kann_die_bestaetigung_uebernehmen(lauf, monkeypatch):
     import einwilligung
     erteilt = {}
     monkeypatch.setattr(einwilligung, "erteilen", lambda email, von: erteilt.setdefault(email, von))
-    asyncio.run(sb.lauf_starten("hub:certum", ["a@x.de", "b@x.de"], auto_confirm=True, actor="chefin"))
+    asyncio.run(sb.lauf_starten("hub:certum", ["a@x.example", "b@x.example"], auto_confirm=True, actor="chefin"))
     cfg = geschrieben.get("CA_USER_CONFIG", {})
-    assert erteilt.get("a@x.de") == "admin:chefin", erteilt
-    assert "auto_confirm" not in cfg.get("a@x.de", {}), "der alte Haken gilt nicht mehr"
-    assert cfg.get("a@x.de", {}).get("backend") == "hub:certum", (
+    assert erteilt.get("a@x.example") == "admin:chefin", erteilt
+    assert "auto_confirm" not in cfg.get("a@x.example", {}), "der alte Haken gilt nicht mehr"
+    assert cfg.get("a@x.example", {}).get("backend") == "hub:certum", (
         "ohne Bezugsweg fiele der Eintrag bei der nächsten Erneuerung auf "
         "assisted_manual zurück — dort gibt es nichts zu bestätigen")
 
@@ -707,7 +707,7 @@ def test_ohne_haken_wird_nichts_gesetzt(lauf, monkeypatch):
     import einwilligung
     monkeypatch.setattr(einwilligung, "erteilen",
                         lambda *a, **kw: pytest.fail("Einwilligung ohne Haken erteilt"))
-    asyncio.run(sb.lauf_starten("hub:certum", ["a@x.de"]))
+    asyncio.run(sb.lauf_starten("hub:certum", ["a@x.example"]))
     # Seit v1.12.115 schreibt eine gestartete Bestellung Bezugsweg und
     # „Automatisch erneuern“ — aber nichts, was eine Befugnis wäre.
     for eintrag in (geschrieben.get("CA_USER_CONFIG") or {}).values():
@@ -719,16 +719,16 @@ def test_lauf_zustand_zeigt_aktuell_und_stand_je_bestellung(monkeypatch):
     ausgestellt) kommt je Postfach mit — sonst stand der Lauf auf
     „abgeschlossen“, während noch nichts ausgestellt war."""
     import acme_state
-    monkeypatch.setattr(sb, "_gueltige_zertifikate", lambda a: 1 if a == "fertig@x.de" else 0)
+    monkeypatch.setattr(sb, "_gueltige_zertifikate", lambda a: 1 if a == "fertig@x.example" else 0)
     monkeypatch.setattr(acme_state, "get_order",
-                        lambda a: {"status": "validating"} if a == "unterwegs@x.de" else None)
+                        lambda a: {"status": "validating"} if a == "unterwegs@x.example" else None)
     monkeypatch.setattr(sb, "_lauf", {
-        "status": sb.LAEUFT, "offen": ["als.naechstes@x.de"], "gesamt": 4,
-        "erledigt": [{"email": "fertig@x.de", "ok": True, "grund": ""},
-                     {"email": "unterwegs@x.de", "ok": True, "grund": ""},
-                     {"email": "kaputt@x.de", "ok": False, "grund": "CA lehnt ab"}]})
+        "status": sb.LAEUFT, "offen": ["als.naechstes@x.example"], "gesamt": 4,
+        "erledigt": [{"email": "fertig@x.example", "ok": True, "grund": ""},
+                     {"email": "unterwegs@x.example", "ok": True, "grund": ""},
+                     {"email": "kaputt@x.example", "ok": False, "grund": "CA lehnt ab"}]})
     z = sb.lauf_zustand()
-    assert z["aktuell"] == "als.naechstes@x.de"
+    assert z["aktuell"] == "als.naechstes@x.example"
     assert [e.get("phase") for e in z["erledigt"]] == ["ausgestellt", "validating", None]
     assert "phase" not in sb._lauf["erledigt"][0], "Zustand des Moduls darf nicht verändert werden"
     sb._lauf["status"] = sb.FERTIG
@@ -740,8 +740,8 @@ def test_bezugsweg_wird_der_bestellende_anbieter(monkeypatch):
     Verlängerung liefe über einen anderen Anbieter. Eine bewusste
     Abwahl (auto_renew False) bleibt."""
     import settings_store
-    werte = {"CA_USER_CONFIG": {"a@x.de": {"backend": "castle_acme", "auto_renew": False}}}
+    werte = {"CA_USER_CONFIG": {"a@x.example": {"backend": "castle_acme", "auto_renew": False}}}
     monkeypatch.setattr(settings_store, "get", lambda k, *a, **kw: werte.get(k))
     monkeypatch.setattr(settings_store, "update", lambda d: werte.update(d))
-    sb._automatisch_erneuern("a@x.de", "hub:certum")
-    assert werte["CA_USER_CONFIG"]["a@x.de"] == {"backend": "hub:certum", "auto_renew": False}
+    sb._automatisch_erneuern("a@x.example", "hub:certum")
+    assert werte["CA_USER_CONFIG"]["a@x.example"] == {"backend": "hub:certum", "auto_renew": False}

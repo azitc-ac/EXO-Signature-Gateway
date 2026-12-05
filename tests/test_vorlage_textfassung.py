@@ -70,7 +70,7 @@ def test_zeilen_zellen_und_quelltext_umbrueche():
 @pytest.mark.parametrize("html,erwartet", [
     ('<a href="https://blog.example">Zum Blog</a>', "Zum Blog (https://blog.example)"),
     ('<a href="https://blog.example">blog.example</a>', "blog.example"),
-    ('<a href="mailto:a@b.de">a@b.de</a>', "a@b.de"),
+    ('<a href="mailto:a@b.example">a@b.example</a>', "a@b.example"),
     ('<a href="tel:{{ user.phone }}">{{ user.phone }}</a>', "{{ user.phone }}"),
     ('<a href="{{ user.website }}">Webseite</a>', "Webseite ({{ user.website }})"),
     ('<a href="#oben">Nach oben</a>', "Nach oben"),

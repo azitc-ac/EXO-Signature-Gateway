@@ -65,7 +65,7 @@ def test_fenster_texte_eintaegig(utc):
     s = {"dateTime": "2026-09-30T11:30:00", "timeZone": "UTC"}
     e = {"dateTime": "2026-09-30T20:00:00", "timeZone": "UTC"}
     z = abwesenheit._fenster_texte(s, e)
-    assert z.de == "am 30.09.2026 von 11:30 bis 20:00 Uhr"
+    assert z.example == "am 30.09.2026 von 11:30 bis 20:00 Uhr"
     assert z.ab == "30.09.2026" and z.bis == "30.09.2026"
 
 
@@ -102,11 +102,11 @@ def test_nachricht_als_absatz_entfernt_tabelle():
     html = ('<table cellpadding="0" cellspacing="0" border="0" '
             'style="font-family:Calibri;font-size:11pt;color:#1f2937;border-collapse:collapse">\n'
             '  <tr><td style="padding:0">Ich bin weg. Kontakt: '
-            '<a href="mailto:x@y.de">x@y.de</a>.</td></tr>\n</table>')
+            '<a href="mailto:x@y.example">x@y.example</a>.</td></tr>\n</table>')
     out = abwesenheit._nachricht_als_absatz(html)
     assert "<table" not in out and "<td" not in out
     assert out.startswith("<p ")
-    assert '<a href="mailto:x@y.de">x@y.de</a>' in out      # Inline-Auszeichnung bleibt
+    assert '<a href="mailto:x@y.example">x@y.example</a>' in out      # Inline-Auszeichnung bleibt
     assert "font-family:Calibri" in out and "font-size:11pt" in out
 
 
@@ -191,7 +191,7 @@ def test_oof_anhang_signatur_und_banner(monkeypatch):
     def fake_render(u, template_name=None, extra=None):
         return (f"<sig:{template_name}>", f"sig:{template_name}")
     monkeypatch.setattr(signature_engine, "render", fake_render)
-    h, t = abwesenheit._oof_anhang(UserData(custom={}), "a@x.de", {}, {"sig": True})
+    h, t = abwesenheit._oof_anhang(UserData(custom={}), "a@x.example", {}, {"sig": True})
     assert "<sig:Sig>" in h and "<sig:Ban>" in h
     assert "Disc" not in h          # ohne OOO_APPEND_DISCLAIMER kein Disclaimer
 
@@ -205,11 +205,11 @@ def test_oof_anhang_disclaimer_nach_banner(monkeypatch):
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: store.get(k, d))
     monkeypatch.setattr(signature_engine, "render",
                         lambda u, template_name=None, extra=None: (f"<{template_name}>", template_name))
-    h, t = abwesenheit._oof_anhang(UserData(custom={}), "a@x.de", {}, {"sig": True})
+    h, t = abwesenheit._oof_anhang(UserData(custom={}), "a@x.example", {}, {"sig": True})
     assert h == "<Sig><Ban><Disc>"
     assert t == "Sig\nBan\nDisc"
     store.update(OOO_APPEND_SIGNATURE=False, OOO_APPEND_BANNER=False)
-    h, t = abwesenheit._oof_anhang(UserData(custom={}), "a@x.de", {}, {"sig": True})
+    h, t = abwesenheit._oof_anhang(UserData(custom={}), "a@x.example", {}, {"sig": True})
     assert h == "<Disc>"
 
 
@@ -217,7 +217,7 @@ def test_oof_anhang_aus_wenn_schalter_aus(monkeypatch):
     store = {"OOO_APPEND_SIGNATURE": False, "OOO_APPEND_BANNER": False,
              "TEMPLATE_POLICIES": {"sig": "Sig"}, "CUSTOM_POLICIES": [], "INTERNAL_GROUPS": {}}
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: store.get(k, d))
-    h, t = abwesenheit._oof_anhang(UserData(custom={}), "a@x.de", {}, {"sig": True})
+    h, t = abwesenheit._oof_anhang(UserData(custom={}), "a@x.example", {}, {"sig": True})
     assert h == "" and t == ""
 
 
@@ -245,7 +245,7 @@ def test_start_ende_text():
 def test_oof_vorlage_aus_policy(monkeypatch):
     store = {"TEMPLATE_POLICIES": {"oof": "Firma"}, "CUSTOM_POLICIES": [], "INTERNAL_GROUPS": {}}
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: store.get(k, d))
-    assert abwesenheit.oof_vorlage_fuer("a@x.de", {}, {"use_policy": True}) == "Firma"
+    assert abwesenheit.oof_vorlage_fuer("a@x.example", {}, {"use_policy": True}) == "Firma"
 
 
 def test_oof_folgt_dem_standard_auch_bei_use_policy_false(monkeypatch):
@@ -253,14 +253,14 @@ def test_oof_folgt_dem_standard_auch_bei_use_policy_false(monkeypatch):
     use_policy: Ohne eigenes Feld gilt der Standard — auch bei use_policy=false."""
     store = {"TEMPLATE_POLICIES": {"oof": "Firma"}, "CUSTOM_POLICIES": [], "INTERNAL_GROUPS": {}}
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: store.get(k, d))
-    assert abwesenheit.oof_vorlage_fuer("a@x.de", {}, {"use_policy": False}) == "Firma"
+    assert abwesenheit.oof_vorlage_fuer("a@x.example", {}, {"use_policy": False}) == "Firma"
 
 
 def test_oof_ausdruecklich_keine(monkeypatch):
     """Ein leeres Feld ist eine Wahl („keine"), kein Rückfall auf den Standard."""
     store = {"TEMPLATE_POLICIES": {"oof": "Firma"}, "CUSTOM_POLICIES": [], "INTERNAL_GROUPS": {}}
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: store.get(k, d))
-    assert abwesenheit.oof_vorlage_fuer("a@x.de", {}, {"oof_template": ""}) == ""
+    assert abwesenheit.oof_vorlage_fuer("a@x.example", {}, {"oof_template": ""}) == ""
 
 
 def test_oof_vorlage_per_postfach_bei_use_policy_false(monkeypatch):
@@ -269,7 +269,7 @@ def test_oof_vorlage_per_postfach_bei_use_policy_false(monkeypatch):
     store = {"TEMPLATE_POLICIES": {"oof": "Firma"}, "CUSTOM_POLICIES": [], "INTERNAL_GROUPS": {}}
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: store.get(k, d))
     cfg = {"use_policy": False, "oof_template": "Eigene"}
-    assert abwesenheit.oof_vorlage_fuer("a@x.de", {}, cfg) == "Eigene"
+    assert abwesenheit.oof_vorlage_fuer("a@x.example", {}, cfg) == "Eigene"
 
 
 # ── Ein Postfach normalisieren (gemockte Nahtstellen) ─────────────────────────
@@ -302,12 +302,12 @@ def test_idempotenz_zweiter_lauf_patcht_nicht(monkeypatch):
     _mock_seams(monkeypatch, setting, calls, canonical)
 
     state: dict = {}
-    r1 = _run(abwesenheit.setze_fuer_postfach("a@x.de", "a@x.de", {}, {}, "TOK", state))
+    r1 = _run(abwesenheit.setze_fuer_postfach("a@x.example", "a@x.example", {}, {}, "TOK", state))
     assert r1 == abwesenheit.GESETZT
     assert calls["patch"] == 1
 
     # Zweiter Lauf: aktueller Text == zuletzt gesetzter (kanonisch) → kein PATCH.
-    r2 = _run(abwesenheit.setze_fuer_postfach("a@x.de", "a@x.de", {}, {}, "TOK", state))
+    r2 = _run(abwesenheit.setze_fuer_postfach("a@x.example", "a@x.example", {}, {}, "TOK", state))
     assert r2 == abwesenheit.UNVERAENDERT
     assert calls["patch"] == 1  # NICHT erneut gepatcht — DIE Idempotenz-Invariante
 
@@ -318,8 +318,8 @@ def test_nutzer_hat_text_geaendert_wird_neu_gesetzt(monkeypatch):
     canonical = {"internalReplyMessage": "<p>OOF</p>", "externalReplyMessage": "<p>OOF</p>"}
     _mock_seams(monkeypatch, setting, calls, canonical)
 
-    state = {"a@x.de": {"intern": "<p>ANDERS</p>", "extern": "<p>ANDERS</p>"}}
-    r = _run(abwesenheit.setze_fuer_postfach("a@x.de", "a@x.de", {}, {}, "TOK", state))
+    state = {"a@x.example": {"intern": "<p>ANDERS</p>", "extern": "<p>ANDERS</p>"}}
+    r = _run(abwesenheit.setze_fuer_postfach("a@x.example", "a@x.example", {}, {}, "TOK", state))
     assert r == abwesenheit.GESETZT
     assert calls["patch"] == 1
 
@@ -337,11 +337,11 @@ def test_vorlagenaenderung_propagiert_trotz_gleichem_exchange_text(monkeypatch):
     # signature_engine.render liefert jetzt den NEUEN Text (Vorlage wurde geändert):
     monkeypatch.setattr(signature_engine, "render",
                         lambda u, template_name=None, extra=None: ("<p>NEU</p>", "NEU"))
-    state = {"a@x.de": {"intern": "<p>ALT</p>", "extern": "<p>ALT</p>", "render": "<p>ALT</p>"}}
-    r = _run(abwesenheit.setze_fuer_postfach("a@x.de", "a@x.de", {}, {}, "TOK", state))
+    state = {"a@x.example": {"intern": "<p>ALT</p>", "extern": "<p>ALT</p>", "render": "<p>ALT</p>"}}
+    r = _run(abwesenheit.setze_fuer_postfach("a@x.example", "a@x.example", {}, {}, "TOK", state))
     assert r == abwesenheit.GESETZT
     assert calls["patch"] == 1                       # neu gesetzt, obwohl Exchange==ALT==kanonisch
-    assert state["a@x.de"]["render"] == "<p>NEU</p>"  # neuer Render gemerkt
+    assert state["a@x.example"]["render"] == "<p>NEU</p>"  # neuer Render gemerkt
 
 
 def test_disabled_bekommt_trotzdem_den_text(monkeypatch):
@@ -354,17 +354,17 @@ def test_disabled_bekommt_trotzdem_den_text(monkeypatch):
     _mock_seams(monkeypatch, setting, calls, canonical)
 
     state: dict = {}
-    r = _run(abwesenheit.setze_fuer_postfach("a@x.de", "a@x.de", {}, {}, "TOK", state))
+    r = _run(abwesenheit.setze_fuer_postfach("a@x.example", "a@x.example", {}, {}, "TOK", state))
     assert r == abwesenheit.GESETZT
     assert calls["patch"] == 1                       # Text wurde gesetzt
-    assert "a@x.de" in state                          # und gemerkt (Idempotenz)
+    assert "a@x.example" in state                          # und gemerkt (Idempotenz)
 
 
 def test_fenster_texte(utc):
     s = {"dateTime": "2026-10-01T00:00:00", "timeZone": "UTC"}
     e = {"dateTime": "2026-10-10T00:00:00", "timeZone": "UTC"}
     z = abwesenheit._fenster_texte(s, e)
-    assert z.de == "vom 01.10.2026 bis 09.10.2026" and z.ab == "01.10.2026" and z.bis == "09.10.2026"
+    assert z.example == "vom 01.10.2026 bis 09.10.2026" and z.ab == "01.10.2026" and z.bis == "09.10.2026"
 
 
 def test_kalender_auto_aktiviert_bei_disabled(monkeypatch):
@@ -399,15 +399,15 @@ def test_kalender_auto_aktiviert_bei_disabled(monkeypatch):
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: {"OOO_CALENDAR_AUTO": True}.get(k, d))
 
     state: dict = {}
-    r = _run(abwesenheit.setze_fuer_postfach("a@x.de", "a@x.de", {}, {}, "T", state))
+    r = _run(abwesenheit.setze_fuer_postfach("a@x.example", "a@x.example", {}, {}, "T", state))
     assert r == abwesenheit.GESETZT
     assert patch_calls[0]["status"] == "scheduled"
     assert patch_calls[0]["start"]["dateTime"].startswith("2026-10-01")
-    assert state["a@x.de"].get("auto_win")   # Fenster gemerkt
+    assert state["a@x.example"].get("auto_win")   # Fenster gemerkt
 
     # Nutzer schaltet von Hand wieder aus (Status bleibt disabled, gleiches Fenster)
     patch_calls.clear()
-    _run(abwesenheit.setze_fuer_postfach("a@x.de", "a@x.de", {}, {}, "T", state))
+    _run(abwesenheit.setze_fuer_postfach("a@x.example", "a@x.example", {}, {}, "T", state))
     assert all(pc["status"] is None for pc in patch_calls), "darf nicht erneut aktivieren"
 
 
@@ -433,7 +433,7 @@ def test_kalender_auto_aus_lässt_status(monkeypatch):
     monkeypatch.setattr(abwesenheit, "_state_speichern", lambda st: None)
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: {"OOO_CALENDAR_AUTO": False}.get(k, d))
 
-    _run(abwesenheit.setze_fuer_postfach("a@x.de", "a@x.de", {}, {}, "T", {}))
+    _run(abwesenheit.setze_fuer_postfach("a@x.example", "a@x.example", {}, {}, "T", {}))
     assert patch_calls == [None]   # nur Text, kein Status
 
 
@@ -442,13 +442,13 @@ def test_403_meldet_kein_zugriff(monkeypatch):
         return "kein_zugriff", None
     monkeypatch.setattr(abwesenheit, "_get_setting", fake_get)
     monkeypatch.setattr(abwesenheit, "oof_vorlage_fuer", lambda *a: "Firma")
-    r = _run(abwesenheit.setze_fuer_postfach("a@x.de", "a@x.de", {}, {}, "T", {}))
+    r = _run(abwesenheit.setze_fuer_postfach("a@x.example", "a@x.example", {}, {}, "T", {}))
     assert r == abwesenheit.KEIN_ZUGRIFF
 
 
 def test_ohne_vorlage_wird_uebersprungen(monkeypatch):
     monkeypatch.setattr(abwesenheit, "oof_vorlage_fuer", lambda *a: "")
-    r = _run(abwesenheit.setze_fuer_postfach("a@x.de", "a@x.de", {}, {}, "T", {}))
+    r = _run(abwesenheit.setze_fuer_postfach("a@x.example", "a@x.example", {}, {}, "T", {}))
     assert r == abwesenheit.KEINE_VORLAGE
 
 
@@ -474,7 +474,7 @@ def test_poll_persistiert_state_einmal_und_verarbeitet_alle(monkeypatch):
     async def fake_token():
         return "TOK"
     monkeypatch.setattr(abwesenheit, "_aktive_postfaecher",
-                        lambda cfg: [("a@x.de", {}), ("b@x.de", {}), ("c@x.de", {})])
+                        lambda cfg: [("a@x.example", {}), ("b@x.example", {}), ("c@x.example", {})])
     monkeypatch.setattr(abwesenheit, "_get_setting", fake_get)
     monkeypatch.setattr(abwesenheit, "_patch_setting", fake_patch)
     monkeypatch.setattr(graph_client, "get_user", fake_user)
@@ -535,11 +535,11 @@ def test_kalender_cache_vermeidet_zweiten_read(monkeypatch):
     monkeypatch.setattr(settings_store, "get",
                         lambda k, d=None: {"OOO_CALENDAR_REFRESH_HOURS": 6}.get(k, d))
     state: dict = {}
-    f1 = _run(abwesenheit.kalender_fenster("a@x.de", "T", state))
-    f2 = _run(abwesenheit.kalender_fenster("a@x.de", "T", state))
+    f1 = _run(abwesenheit.kalender_fenster("a@x.example", "T", state))
+    f2 = _run(abwesenheit.kalender_fenster("a@x.example", "T", state))
     assert f1 and f2 and f1[0]["dateTime"].startswith("2026-10-01")
     assert reads["n"] == 1, "zweiter Aufruf hätte den Cache nutzen müssen"
-    assert state["a@x.de"]["kal"]["events"][0]["start"]["dateTime"].startswith("2026-10-01")
+    assert state["a@x.example"]["kal"]["events"][0]["start"]["dateTime"].startswith("2026-10-01")
 
 
 def test_kalender_cache_refresh_nach_ablauf(monkeypatch):
@@ -556,8 +556,8 @@ def test_kalender_cache_refresh_nach_ablauf(monkeypatch):
     # Cache mit einem 7h alten Zeitstempel vorbelegen → abgelaufen.
     from datetime import datetime, timezone, timedelta
     alt = (datetime.now(timezone.utc) - timedelta(hours=7)).isoformat()
-    state = {"a@x.de": {"kal": {"ts": alt, "events": []}}}
-    _run(abwesenheit.kalender_fenster("a@x.de", "T", state))
+    state = {"a@x.example": {"kal": {"ts": alt, "events": []}}}
+    _run(abwesenheit.kalender_fenster("a@x.example", "T", state))
     assert reads["n"] == 1, "abgelaufener Cache hätte neu lesen müssen"
 
 
@@ -573,8 +573,8 @@ def test_kalender_cache_force_liest_neu(monkeypatch):
     monkeypatch.setattr(settings_store, "get",
                         lambda k, d=None: {"OOO_CALENDAR_REFRESH_HOURS": 6}.get(k, d))
     from datetime import datetime, timezone
-    state = {"a@x.de": {"kal": {"ts": datetime.now(timezone.utc).isoformat(), "events": []}}}
-    _run(abwesenheit.kalender_fenster("a@x.de", "T", state, force=True))
+    state = {"a@x.example": {"kal": {"ts": datetime.now(timezone.utc).isoformat(), "events": []}}}
+    _run(abwesenheit.kalender_fenster("a@x.example", "T", state, force=True))
     assert reads["n"] == 1, "force hätte den frischen Cache umgehen müssen"
 
 
@@ -591,10 +591,10 @@ def test_kalender_cache_fehler_wird_nicht_gecacht(monkeypatch):
                         lambda k, d=None: {"OOO_CALENDAR_REFRESH_HOURS": 6}.get(k, d))
     from datetime import datetime, timezone, timedelta
     alt = (datetime.now(timezone.utc) - timedelta(hours=7)).isoformat()
-    state = {"a@x.de": {"kal": {"ts": alt, "events": []}}}
-    r = _run(abwesenheit.kalender_fenster("a@x.de", "T", state))
+    state = {"a@x.example": {"kal": {"ts": alt, "events": []}}}
+    r = _run(abwesenheit.kalender_fenster("a@x.example", "T", state))
     assert r is None
-    assert state["a@x.de"]["kal"]["ts"] == alt, "Fehler darf den Zeitstempel nicht erneuern"
+    assert state["a@x.example"]["kal"]["ts"] == alt, "Fehler darf den Zeitstempel nicht erneuern"
 
 
 def test_kal_cache_ueberlebt_state_neubau(monkeypatch):
@@ -629,10 +629,10 @@ def test_kal_cache_ueberlebt_state_neubau(monkeypatch):
                         lambda k, d=None: {"OOO_CALENDAR_AUTO": True,
                                            "OOO_CALENDAR_REFRESH_HOURS": 6}.get(k, d))
     state: dict = {}
-    _run(abwesenheit.setze_fuer_postfach("a@x.de", "a@x.de", {}, {}, "T", state))
-    assert "kal" in state["a@x.de"], "Kalender-Cache ging beim State-Neubau verloren"
+    _run(abwesenheit.setze_fuer_postfach("a@x.example", "a@x.example", {}, {}, "T", state))
+    assert "kal" in state["a@x.example"], "Kalender-Cache ging beim State-Neubau verloren"
     # Zweiter Lauf: Cache frisch → kein erneuter calendarView-Read.
-    _run(abwesenheit.setze_fuer_postfach("a@x.de", "a@x.de", {}, {}, "T", state))
+    _run(abwesenheit.setze_fuer_postfach("a@x.example", "a@x.example", {}, {}, "T", state))
     assert reads["n"] == 1, "zweiter Poll hätte den Kalender-Cache nutzen müssen"
 
 
@@ -764,7 +764,7 @@ def test_ankuendigung_nur_intern_divergenz(tmp_path, monkeypatch):
                                            "OOO_CALENDAR_REFRESH_HOURS": 6,
                                            "OOO_APPEND_SIGNATURE": False,
                                            "OOO_APPEND_BANNER": False}.get(k, d))
-    r = _run(abwesenheit.setze_fuer_postfach("a@x.de", "a@x.de", {}, {}, "T", {}))
+    r = _run(abwesenheit.setze_fuer_postfach("a@x.example", "a@x.example", {}, {}, "T", {}))
     assert r == abwesenheit.GESETZT
     assert "Weitere geplante Abwesenheiten" in patched["intern"]
     assert "Weitere geplante Abwesenheiten" not in patched["extern"]
@@ -802,7 +802,7 @@ def test_ankuendigung_auch_extern(tmp_path, monkeypatch):
                                            "OOO_CALENDAR_REFRESH_HOURS": 6,
                                            "OOO_APPEND_SIGNATURE": False,
                                            "OOO_APPEND_BANNER": False}.get(k, d))
-    _run(abwesenheit.setze_fuer_postfach("a@x.de", "a@x.de", {},
+    _run(abwesenheit.setze_fuer_postfach("a@x.example", "a@x.example", {},
                                          {"oof_announce_extern": True}, "T", {}))
     assert "Weitere geplante Abwesenheiten" in patched["extern"]
 
@@ -848,11 +848,11 @@ def test_status_uebersicht_cached_und_zaehlt_abwesende(monkeypatch):
 
     async def fake_get(upn, token):
         reads["n"] += 1
-        st = "alwaysEnabled" if upn == "a@x.de" else "disabled"
+        st = "alwaysEnabled" if upn == "a@x.example" else "disabled"
         return "ok", {"status": st, "internalReplyMessage": "", "externalReplyMessage": ""}
 
     monkeypatch.setattr(abwesenheit, "_aktive_postfaecher",
-                        lambda cfg: [("a@x.de", {}), ("b@x.de", {})])
+                        lambda cfg: [("a@x.example", {}), ("b@x.example", {})])
     monkeypatch.setattr(graph_client, "_acquire_token_async", fake_token)
     monkeypatch.setattr(abwesenheit, "_get_setting", fake_get)
     monkeypatch.setattr(settings_store, "get",
@@ -884,23 +884,23 @@ def test_ankuendigung_an_false_unterdrueckt_und_spart_read(tmp_path, monkeypatch
     monkeypatch.setattr(abwesenheit, "_kalender_oof_events", fake_events)
     monkeypatch.setattr(settings_store, "get",
                         lambda k, d=None: {"OOO_CALENDAR_REFRESH_HOURS": 6}.get(k, d))
-    de, en = _run(abwesenheit.ankuendigung_fuer_render("a@x.de", "T", "Mit",
+    de, en = _run(abwesenheit.ankuendigung_fuer_render("a@x.example", "T", "Mit",
                                                        {"oof_announce": False}, {}))
     assert de == "" and en == "" and called["n"] == 0, "aus → leer UND kein Kalender-Read"
-    de2, _ = _run(abwesenheit.ankuendigung_fuer_render("a@x.de", "T", "Mit", {}, {}))
+    de2, _ = _run(abwesenheit.ankuendigung_fuer_render("a@x.example", "T", "Mit", {}, {}))
     assert "Weitere geplante Abwesenheiten" in de2        # Default an
 
 
 def test_aktive_postfaecher_email_und_guid(monkeypatch):
     cfg = {
-        "a@x.de": {"sig": True},                                   # klassisch, aktiv
-        "b@x.de": {"sig": False, "smime": False},                 # inaktiv
-        "guid-1": {"primary": "c@x.de", "smime": True},           # GUID-Anker, aktiv
+        "a@x.example": {"sig": True},                                   # klassisch, aktiv
+        "b@x.example": {"sig": False, "smime": False},                 # inaktiv
+        "guid-1": {"primary": "c@x.example", "smime": True},           # GUID-Anker, aktiv
         "guid-2": {"primary": "", "sig": True},                   # kein UPN → raus
     }
     out = dict(abwesenheit._aktive_postfaecher(cfg))
-    assert "a@x.de" in out and "c@x.de" in out
-    assert "b@x.de" not in out
+    assert "a@x.example" in out and "c@x.example" in out
+    assert "b@x.example" not in out
 
 
 # ── Signatur/Banner unter der Abwesenheit: EIN Ort für alle Schreibwege ──────
@@ -931,7 +931,7 @@ def test_render_intern_extern_haengt_signatur_und_banner_selbst_an(tmp_path, mon
     import asyncio
     _anhang_umgebung(tmp_path, monkeypatch)
     html, extern = asyncio.run(abwesenheit.render_intern_extern(
-        UserData(displayName="E", custom={}), "a@x.de", "", "K", {"sig": True}, {}, ""))
+        UserData(displayName="E", custom={}), "a@x.example", "", "K", {"sig": True}, {}, ""))
     assert html == "<p>OOF</p><p>Sig</p><p>Ban</p>" and extern == html
 
 
@@ -939,7 +939,7 @@ def test_render_intern_extern_ohne_anhang_nur_fuer_vorschau(tmp_path, monkeypatc
     import asyncio
     _anhang_umgebung(tmp_path, monkeypatch)
     html, _ = asyncio.run(abwesenheit.render_intern_extern(
-        UserData(displayName="E", custom={}), "a@x.de", "", "K", {"sig": True}, {}, "",
+        UserData(displayName="E", custom={}), "a@x.example", "", "K", {"sig": True}, {}, "",
         mit_anhang=False))
     assert html == "<p>OOF</p>"
 
@@ -994,16 +994,16 @@ def test_zeitraum_mit_uhrzeit(utc, ein, de, en):
          "scheduledStartDateTime": {"dateTime": ein[0], "timeZone": "UTC"},
          "scheduledEndDateTime": {"dateTime": ein[1], "timeZone": "UTC"}}
     z = abwesenheit.zeitraum(s)
-    assert (z.de, z.en) == (de, en)
+    assert (z.example, z.en) == (de, en)
 
 
 def test_synth_setting_ganztaegig_ohne_uhrzeit(utc):
     """Die /self-Eingabe „ganztägig" ergibt einen Text ohne Uhrzeit."""
     z = abwesenheit.zeitraum(abwesenheit.synth_setting("scheduled", "2026-10-11", "2026-10-11"))
-    assert z.de == "am 11.10.2026"
+    assert z.example == "am 11.10.2026"
     z = abwesenheit.zeitraum(abwesenheit.synth_setting("scheduled", "2026-10-11", "2026-10-11",
                                                        "01:30", "12:00"))
-    assert z.de == "am 11.10.2026 von 01:30 bis 12:00 Uhr"
+    assert z.example == "am 11.10.2026 von 01:30 bis 12:00 Uhr"
 
 
 def test_englischer_zeitraum_mit_uhrzeit_landet_im_text(tmp_path, monkeypatch):
@@ -1079,10 +1079,10 @@ def test_ganztaegiger_termin_ohne_uhrzeit(monkeypatch):
     _berlin(monkeypatch)
     gesehen = _graph_kalender(monkeypatch, [
         _graph_termin("2026-10-19T00:00:00", "2026-10-22T00:00:00", True)])
-    ev = _run(abwesenheit._kalender_oof_events("a@x.de", "T"))[0]
+    ev = _run(abwesenheit._kalender_oof_events("a@x.example", "T"))[0]
     assert "isAllDay" in gesehen["url"], "ohne isAllDay im $select ist der Fall nicht erkennbar"
     z = abwesenheit._fenster_texte(ev["start"], ev["end"])
-    assert z.de == "vom 19.10.2026 bis 21.10.2026"
+    assert z.example == "vom 19.10.2026 bis 21.10.2026"
     # Lokale Mitternacht als UTC-Zeitpunkt (MESZ = UTC+2) — auch für die Automatik.
     assert ev["start"] == {"dateTime": "2026-10-18T22:00:00.0000000", "timeZone": "UTC"}
 
@@ -1092,7 +1092,7 @@ def test_termin_mit_uhrzeit_bleibt_wie_er_ist(monkeypatch):
     _berlin(monkeypatch)
     _graph_kalender(monkeypatch, [
         _graph_termin("2026-10-19T06:00:00", "2026-10-19T16:00:00", False)])
-    ev = _run(abwesenheit._kalender_oof_events("a@x.de", "T"))[0]
+    ev = _run(abwesenheit._kalender_oof_events("a@x.example", "T"))[0]
     assert abwesenheit._fenster_texte(ev["start"], ev["end"]).de == \
         "am 19.10.2026 von 08:00 bis 18:00 Uhr"
 
@@ -1110,10 +1110,10 @@ def test_alter_kalender_cache_wird_neu_gelesen(monkeypatch):
     monkeypatch.setattr(settings_store, "get",
                         lambda k, d=None: {"OOO_CALENDAR_REFRESH_HOURS": 6}.get(k, d))
     frisch = datetime.now(timezone.utc).isoformat()
-    state = {"a@x.de": {"kal": {"ts": frisch, "events": []}}}           # ohne Stand
-    _run(abwesenheit.kalender_events("a@x.de", "T", state))
+    state = {"a@x.example": {"kal": {"ts": frisch, "events": []}}}           # ohne Stand
+    _run(abwesenheit.kalender_events("a@x.example", "T", state))
     assert reads["n"] == 1
-    _run(abwesenheit.kalender_events("a@x.de", "T", state))             # jetzt mit Stand
+    _run(abwesenheit.kalender_events("a@x.example", "T", state))             # jetzt mit Stand
     assert reads["n"] == 1
 
 
@@ -1159,6 +1159,6 @@ def test_render_gibt_den_oberen_zeitraum_an_die_ankuendigung(monkeypatch):
     monkeypatch.setattr(abwesenheit, "ankuendigung_fuer_render", ank)
     monkeypatch.setattr(abwesenheit, "render_oof", lambda *a, **k: ("<p>x</p>", "x"))
     _run(abwesenheit.render_intern_extern(
-        UserData(displayName="E", custom={}), "a@x.de", "T", "K", {}, {},
+        UserData(displayName="E", custom={}), "a@x.example", "T", "K", {}, {},
         "vom 19.10.2026 bis 21.10.2026", "19.10.2026", "21.10.2026", mit_anhang=False))
     assert gesehen["oben"] == ("19.10.2026", "21.10.2026")

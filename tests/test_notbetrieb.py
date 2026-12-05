@@ -134,14 +134,14 @@ def graph(monkeypatch):
     return g
 
 
-MIME = b"From: x@extern.de\r\nTo: a@firma.at\r\nMessage-ID: <m1@extern.de>\r\nSubject: Hallo\r\n\r\nText\r\n"
+MIME = b"From: x@extern.example\r\nTo: a@firma.at\r\nMessage-ID: <m1@extern.example>\r\nSubject: Hallo\r\n\r\nText\r\n"
 
 
 # ── Abgleich ────────────────────────────────────────────────────────────────
 
 def test_abgleich_holt_neue_ignoriert_alte_und_merkt_delta(nb, graph):
     graph.seiten["mailFolders/ord-in/messages/delta"] = {"value": [
-        {"id": "n1", "internetMessageId": "<m1@extern.de>", "receivedDateTime": _iso(JETZT), "isRead": False},
+        {"id": "n1", "internetMessageId": "<m1@extern.example>", "receivedDateTime": _iso(JETZT), "isRead": False},
         # Hineinverschobene Altpost: Der Filter wirkt nur in der ersten Runde.
         {"id": "alt", "internetMessageId": "<alt@x>", "receivedDateTime": _iso(JETZT - timedelta(days=9))},
     ], "@odata.deltaLink": "https://graph/delta?token=1"}
@@ -211,7 +211,7 @@ def test_aufbewahrung_verschont_nicht_zurueckgespielte_lokale_post(nb, graph):
 
 def test_aufbewahrung_loescht_alte_exchange_kopien(nb, graph):
     graph.seiten["mailFolders/ord-in/messages/delta"] = {"value": [
-        {"id": "n1", "internetMessageId": "<m1@extern.de>", "receivedDateTime": _iso(JETZT)}],
+        {"id": "n1", "internetMessageId": "<m1@extern.example>", "receivedDateTime": _iso(JETZT)}],
         "@odata.deltaLink": "https://graph/d?t=1"}
     graph.mime["n1"] = MIME
     notbetrieb.abgleich_alle()
@@ -239,9 +239,9 @@ def _angelegt(graph):
 
 def test_rueckspielen_ist_idempotent(nb, graph):
     notbetrieb.lokal_ablegen("a@firma.at", "inbox", MIME.replace(b"\r\n", b"\n"))   # bare LF
-    graph.im_postfach.add("<schon@extern.de>")
+    graph.im_postfach.add("<schon@extern.example>")
     notbetrieb.lokal_ablegen("a@firma.at", "sentitems",
-                             MIME.replace(b"<m1@extern.de>", b"<schon@extern.de>"))
+                             MIME.replace(b"<m1@extern.example>", b"<schon@extern.example>"))
     erg = notbetrieb.zurueckspielen()
     assert (erg["eingespielt"], erg["schon_da"], erg["fehler"]) == (1, 1, 0)
     post = _angelegt(graph)
@@ -265,8 +265,8 @@ def test_rueckspielen_legt_echte_mail_an_kein_entwurf(nb, graph, gelesen, flags)
     assert props["Integer 0x0E07"] == flags
     assert int(flags) & 0x8 == 0                     # MSGFLAG_UNSENT = Entwurf
     assert props["SystemTime 0x0E06"] == _iso(JETZT - timedelta(days=4))
-    assert n["internetMessageId"] == "<m1@extern.de>"
-    assert n["from"]["emailAddress"]["address"] == "x@extern.de"
+    assert n["internetMessageId"] == "<m1@extern.example>"
+    assert n["from"]["emailAddress"]["address"] == "x@extern.example"
     assert n["toRecipients"] == [{"emailAddress": {"address": "a@firma.at"}}]
     assert n["subject"] == "Hallo" and n["body"] == {"contentType": "Text", "content": "Text\n"}
     assert not [a for a in graph.aufrufe if a[0] == "PATCH"]
@@ -274,7 +274,7 @@ def test_rueckspielen_legt_echte_mail_an_kein_entwurf(nb, graph, gelesen, flags)
 
 def _webmail_mime(anhaenge=(), bcc=None, bezug=None):
     import notbetrieb_senden
-    msg = notbetrieb_senden._bauen("a@firma.at", "b@firma.at", ["c@extern.de"], ["d@firma.at"],
+    msg = notbetrieb_senden._bauen("a@firma.at", "b@firma.at", ["c@extern.example"], ["d@firma.at"],
                                    "Betreff", "Hallo", list(anhaenge), bezug)
     if bcc:
         msg["Bcc"] = bcc
@@ -284,22 +284,22 @@ def _webmail_mime(anhaenge=(), bcc=None, bezug=None):
 def test_rueckspielen_uebernimmt_webmail_mail_vollstaendig(nb, graph):
     """Was das Webmail baut, kommt ohne Verlust an: Sender, Bcc der Gesendet-Kopie,
     Bezug (In-Reply-To/References) und Anhänge samt weitergeleiteter Mail."""
-    weiter = b"From: e@extern.de\r\nSubject: Alt\r\nMessage-ID: <alt@extern.de>\r\n\r\nalt\r\n"
+    weiter = b"From: e@extern.example\r\nSubject: Alt\r\nMessage-ID: <alt@extern.example>\r\n\r\nalt\r\n"
     mime = _webmail_mime([("plan.pdf", "application/pdf", b"%PDF-1"), ("Alt.eml", "message/rfc822", weiter)],
-                         bcc="geheim@extern.de",
+                         bcc="geheim@extern.example",
                          bezug={"art": "antwort", "message_id": "<vor@x>", "references": "<a@x>"})
     notbetrieb.lokal_ablegen("a@firma.at", "sentitems", mime, gelesen=True)
     notbetrieb.zurueckspielen()
     (_, _, n, _), = _angelegt(graph)
     assert n["sender"]["emailAddress"]["address"] == "b@firma.at"
-    assert [x["emailAddress"]["address"] for x in n["bccRecipients"]] == ["geheim@extern.de"]
+    assert [x["emailAddress"]["address"] for x in n["bccRecipients"]] == ["geheim@extern.example"]
     assert [x["emailAddress"]["address"] for x in n["ccRecipients"]] == ["d@firma.at"]
     props = {p["id"]: p["value"] for p in n["singleValueExtendedProperties"]}
     assert props["String 0x1042"] == "<vor@x>" and props["String 0x1039"] == "<a@x> <vor@x>"
     anh = {a["name"]: a for a in n["attachments"]}
     assert base64.b64decode(anh["plan.pdf"]["contentBytes"]) == b"%PDF-1"
     assert anh["plan.pdf"]["contentType"] == "application/pdf"
-    assert b"Message-ID: <alt@extern.de>" in base64.b64decode(anh["Alt.eml"]["contentBytes"])
+    assert b"Message-ID: <alt@extern.example>" in base64.b64decode(anh["Alt.eml"]["contentBytes"])
 
 
 def test_rueckspielen_grosser_anhang_per_upload(nb, graph, monkeypatch):
@@ -376,7 +376,7 @@ def test_rueckspielen_nach_abbruch_legt_nicht_doppelt_ab(nb, graph):
 
 
 def test_lokale_post_ohne_message_id_bekommt_eine(nb, graph):
-    ohne = b"From: x@extern.de\r\nTo: a@firma.at\r\nSubject: ohne\r\n\r\nText\r\n"
+    ohne = b"From: x@extern.example\r\nTo: a@firma.at\r\nSubject: ohne\r\n\r\nText\r\n"
     imid = notbetrieb.lokal_ablegen("a@firma.at", "inbox", ohne)
     assert imid.startswith("<") and imid.endswith("@firma.at>")
     notbetrieb.zurueckspielen()
@@ -442,14 +442,14 @@ def test_verschieben_mit_gleicher_kennung_verliert_die_kopie_nicht(nb, graph):
     """Unveränderliche Kennungen: Der Zielordner meldet die Mail zuerst, danach
     meldet der Quellordner @removed — die Kopie muss bleiben."""
     graph.seiten["mailFolders/ord-in/messages/delta"] = {"value": [
-        {"id": "m", "internetMessageId": "<m1@extern.de>", "receivedDateTime": _iso(JETZT)}],
+        {"id": "m", "internetMessageId": "<m1@extern.example>", "receivedDateTime": _iso(JETZT)}],
         "@odata.deltaLink": "https://graph/d?in=1"}
     graph.mime["m"] = MIME
     notbetrieb.abgleich_alle()
     graph.seiten = {"in=1": {"value": [{"id": "m", "@removed": {"reason": "deleted"}}],
                              "@odata.deltaLink": "https://graph/d?in=2"},
                     "mailFolders/ord-unter/messages/delta": {"value": [
-                        {"id": "m", "internetMessageId": "<m1@extern.de>", "receivedDateTime": _iso(JETZT)}],
+                        {"id": "m", "internetMessageId": "<m1@extern.example>", "receivedDateTime": _iso(JETZT)}],
                         "@odata.deltaLink": "https://graph/d?u=1"}}
     # Unterordner vor dem Posteingang abarbeiten (Reihenfolge der Attrappe drehen).
     graph.ordner = [{"id": "ord-unter", "displayName": "Projekt", "childFolderCount": 0},
@@ -504,7 +504,7 @@ def test_groesseres_fenster_setzt_delta_neu_auf(nb, graph):
 
 def test_deaktiviertes_postfach_verliert_kopien_aber_nicht_lokale_post(nb, graph):
     graph.seiten["mailFolders/ord-in/messages/delta"] = {"value": [
-        {"id": "n1", "internetMessageId": "<m1@extern.de>", "receivedDateTime": _iso(JETZT)}],
+        {"id": "n1", "internetMessageId": "<m1@extern.example>", "receivedDateTime": _iso(JETZT)}],
         "@odata.deltaLink": "https://graph/d?t=1"}
     graph.mime["n1"] = MIME
     notbetrieb.abgleich_alle()
@@ -667,7 +667,7 @@ def test_zugriff_eigenes_zuerst_dann_fremde_auch_per_upn(nb):
                                       "voll": True, "als": True, "auftrag": False}
     # Anmeldung per UPN, die von der Adresse abweicht
     assert notbetrieb_rechte.zugriff("c.chef@firma.at")[0]["postfach"] == "chef@firma.at"
-    assert notbetrieb_rechte.zugriff("fremd@x.de") == []
+    assert notbetrieb_rechte.zugriff("fremd@x.example") == []
 
 
 def test_geteiltes_postfach_kommt_in_den_schatten(nb, graph):
@@ -970,8 +970,8 @@ def notfall(nb, monkeypatch):
 
 def test_ausgerufen_lenkt_reinject_in_die_kopie_und_den_direktversand(notfall):
     import reinject
-    assert reinject.send("x@extern.de", ["a@firma.at", "kunde@extern.de"], MIME) == reinject.WEG_NOTBETRIEB
-    assert notfall["exchange"] == [] and notfall["postfix"] == [["kunde@extern.de"]]
+    assert reinject.send("x@extern.example", ["a@firma.at", "kunde@extern.example"], MIME) == reinject.WEG_NOTBETRIEB
+    assert notfall["exchange"] == [] and notfall["postfix"] == [["kunde@extern.example"]]
     assert [z["ordner"] for z in _zeilen("a@firma.at")] == ["inbox"]
 
 
@@ -979,8 +979,8 @@ def test_ausgerufen_ohne_direktversand_wartet_statt_zu_verlieren(notfall, monkey
     import direktversand
     import reinject
     monkeypatch.setattr(direktversand, "aktiv", lambda: False)
-    reinject.send("x@extern.de", ["a@firma.at", "kunde@extern.de"], MIME)
-    assert notfall["wartet"] == [["a@firma.at", "kunde@extern.de"]] and notfall["exchange"] == []
+    reinject.send("x@extern.example", ["a@firma.at", "kunde@extern.example"], MIME)
+    assert notfall["wartet"] == [["a@firma.at", "kunde@extern.example"]] and notfall["exchange"] == []
     assert _zeilen("a@firma.at") == []                # nichts halb angekommen
 
 
@@ -989,7 +989,7 @@ def test_nicht_ausgerufen_geht_an_exchange(notfall, nb, aktiv, ausgerufen):
     """Auch ein liegengebliebener Schalter bei ausgeschaltetem Notbetrieb lenkt nichts um."""
     import reinject
     nb["NOTBETRIEB_AKTIV"], nb["NOTBETRIEB_AUSGERUFEN"] = aktiv, ausgerufen
-    reinject.send("x@extern.de", ["a@firma.at"], MIME)
+    reinject.send("x@extern.example", ["a@firma.at"], MIME)
     assert notfall["exchange"] == [["a@firma.at"]] and _zeilen("a@firma.at") == []
 
 
@@ -1141,16 +1141,16 @@ def test_mx_stand_unterscheidet_exchange_gateway_anders(nb, monkeypatch):
     import notbetrieb_bereitschaft as nbb
     notbetrieb_rechte.speichern(notbetrieb_rechte.parse(json.dumps({"konten": [
         {"primary": "a@firma.at", "upn": "a@firma.at", "typ": "UserMailbox"},
-        {"primary": "b@zweite.de", "upn": "b@zweite.de", "typ": "UserMailbox"},
-        {"primary": "c@dritte.de", "upn": "c@dritte.de", "typ": "UserMailbox"},
+        {"primary": "b@zweite.example", "upn": "b@zweite.example", "typ": "UserMailbox"},
+        {"primary": "c@dritte.example", "upn": "c@dritte.example", "typ": "UserMailbox"},
         {"primary": "d@firma.onmicrosoft.com", "upn": "d@firma.onmicrosoft.com", "typ": "UserMailbox"}],
         "rechte": []})))
     monkeypatch.setattr(aussenadresse, "ehlo_hostname", lambda: "gw.firma.at")
-    mx = {"firma.at": ["firma-at.mail.protection.outlook.com"], "zweite.de": ["mx.zweite.de"], "dritte.de": ["mx.fremd.example"]}
+    mx = {"firma.at": ["firma-at.mail.protection.outlook.com"], "zweite.example": ["mx.zweite.example"], "dritte.example": ["mx.fremd.example"]}
     monkeypatch.setattr(nbb, "_mx", lambda d: mx[d])
-    monkeypatch.setattr(nbb, "_adressen", lambda n: {"gw.firma.at": {"203.0.113.5"}, "mx.zweite.de": {"203.0.113.5"}}.get(n, {"198.51.100.9"}))
+    monkeypatch.setattr(nbb, "_adressen", lambda n: {"gw.firma.at": {"203.0.113.5"}, "mx.zweite.example": {"203.0.113.5"}}.get(n, {"198.51.100.9"}))
     stand = {x["domain"]: x["ziel"] for x in nbb.mx_stand()}
-    assert stand == {"firma.at": "exchange", "zweite.de": "gateway", "dritte.de": "anders"}
+    assert stand == {"firma.at": "exchange", "zweite.example": "gateway", "dritte.example": "anders"}
 
 
 def test_aufgabe_notbetrieb_bereit_erscheint_und_verschwindet(nb, graph, monkeypatch):

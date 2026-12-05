@@ -133,7 +133,7 @@ def _werte(monkeypatch, werte):
 def test_smarthost_wird_geprueft(monkeypatch, smtp):
     _werte(monkeypatch, {"EXO_SMARTHOST": "x.mail.protection.outlook.com", "EXO_PORT": 25})
     monkeypatch.setattr(reinject.config, "EXO_SMARTHOST", "")
-    reinject._send_smtp("a@x.de", ["b@y.de"], b"From: a@x.de\r\n\r\nx")
+    reinject._send_smtp("a@x.example", ["b@y.example"], b"From: a@x.example\r\n\r\nx")
     ctx = smtp.letzte["ctx"]
     assert ctx.verify_mode == ssl.CERT_REQUIRED and ctx.check_hostname
 
@@ -145,7 +145,7 @@ def test_smarthost_wird_geprueft(monkeypatch, smtp):
 ])
 def test_routing_ziel_prueft_nach_einstellung(monkeypatch, smtp, ziel, erwartet):
     _werte(monkeypatch, {"RELAY_TARGETS": {"onprem": ziel}, "RELAY_TARGET_PW": {}})
-    reinject._relay_to_target("onprem", "a@x.de", ["b@contoso.de"], b"x")
+    reinject._relay_to_target("onprem", "a@x.example", ["b@contoso.de"], b"x")
     assert smtp.letzte["ctx"].verify_mode == erwartet
 
 

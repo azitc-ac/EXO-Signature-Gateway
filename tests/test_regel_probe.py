@@ -75,9 +75,9 @@ def test_ungueltige_kennung_wird_ignoriert(fall, monkeypatch):
     elif fall == "anderes_postfach":
         absender, empfaenger = "erika@firma.at", ["erika@firma.at"]
     elif fall == "zweiter_empfaenger":
-        empfaenger = [ADR, "kunde@extern.de"]
+        empfaenger = [ADR, "kunde@extern.example"]
     elif fall == "anderer_absender":
-        absender = "angreifer@extern.de"
+        absender = "angreifer@extern.example"
     elif fall == "abgelaufen":
         rp._offen[pid]["ablauf"] = 0
     elif fall == "geschlossen":

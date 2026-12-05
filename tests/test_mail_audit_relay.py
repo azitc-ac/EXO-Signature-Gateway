@@ -31,7 +31,7 @@ def db(tmp_path, monkeypatch):
 
 def _log(action, relay_ip=""):
     mail_audit.log_event(
-        sender="drucker@firma.de", recipients=["kunde@extern.de"],
+        sender="drucker@firma.example", recipients=["kunde@extern.example"],
         subject="Scan", message_id="m", action=action, relay_ip=relay_ip)
 
 

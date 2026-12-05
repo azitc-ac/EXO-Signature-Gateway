@@ -36,7 +36,7 @@ def test_bestaetigt_ohne_link_mit_meldung_der_stelle():
                            "bestaetigt_am": "2026-11-09T16:43:06+00:00",
                            "bestaetigungslink": "https://x/verify",
                            "ca_zustand": "Certum-Order-Status: <VERIFICATION>",
-                           "email": "t@x.de"})
+                           "email": "t@x.example"})
     assert "Bestätigt" in html and "Wartet auf Bestätigung" not in html
     assert "verify" not in html, "Link nach der Bestätigung noch angeboten"
     assert "&lt;VERIFICATION>" in html, "Meldung der Stelle fehlt oder ist nicht maskiert"
@@ -45,6 +45,6 @@ def test_bestaetigt_ohne_link_mit_meldung_der_stelle():
 
 def test_unbestaetigt_bleibt_wie_es_war():
     html, zustand = _text({"status": "submitted", "wartet_auf_nutzer": True,
-                           "bestaetigungslink": "https://x/verify", "email": "t@x.de"})
+                           "bestaetigungslink": "https://x/verify", "email": "t@x.example"})
     assert "Wartet auf Bestätigung" in html and "https://x/verify" in html
     assert zustand == "wartet"

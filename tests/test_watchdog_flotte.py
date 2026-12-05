@@ -70,7 +70,7 @@ def test_remove_azure_ohne_zugriff_400_behaelt_eintrag(anlage, monkeypatch):
 def test_remove_azure_loescht_und_entfernt(anlage, monkeypatch):
     c, waechter, reg = anlage
     monkeypatch.setattr(waechter, "keyvault_arm_ok", lambda upn: True)
-    monkeypatch.setattr(waechter, "_get_session_user", lambda req: "admin@t.de")
+    monkeypatch.setattr(waechter, "_get_session_user", lambda req: "admin@t.example")
     import keyvault
     monkeypatch.setattr(keyvault, "get_user_arm_token", lambda upn: "tok")
     gesehen = {}

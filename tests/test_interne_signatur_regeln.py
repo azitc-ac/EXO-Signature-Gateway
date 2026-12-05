@@ -39,14 +39,14 @@ def test_slot_ist_registriert():
 
 @pytest.fixture
 def tenant(monkeypatch):
-    monkeypatch.setattr(intern, "_postfaecher", lambda: {"max@firma-de.example", "info@andere.de"})
+    monkeypatch.setattr(intern, "_postfaecher", lambda: {"max@firma-de.example", "info@andere.example"})
     monkeypatch.setattr(intern, "_domaenen", lambda: {"firma-de.example", "firma.example"})
 
 
 @pytest.mark.parametrize("adressen, erwartet", [
     (["max@firma-de.example"], True),
     (["Verteiler@firma.example"], True),               # Domäne, Groß-/Kleinschreibung egal
-    (["info@andere.de"], True),                   # Postfach unter fremder Domäne
+    (["info@andere.example"], True),                   # Postfach unter fremder Domäne
     (["max@firma-de.example", "kunde@extern.example"], False),
     (["max@firma-de.example.extern.com"], False),         # kein Suffix-Trick
     ([], False),                                  # keine Empfänger: nicht intern
@@ -188,8 +188,8 @@ def test_api_upn_im_geteilten_postfach_bleibt_bearbeiter(api_upn):
 
 def test_selbes_postfach():
     import mailbox_match
-    cfg = {"g1": {"primary": "a.b@x.de", "known_addresses": ["a.b@x.de", "ab@x.de"]},
-           "g2": {"primary": "c@x.de", "known_addresses": ["c@x.de"]}}
-    assert mailbox_match.selbes_postfach(cfg, "AB@x.de", "a.b@x.de")
-    assert not mailbox_match.selbes_postfach(cfg, "ab@x.de", "c@x.de")
-    assert not mailbox_match.selbes_postfach(cfg, "fremd@x.de", "fremd@x.de")   # unbekannt ≠ gleich
+    cfg = {"g1": {"primary": "a.b@x.example", "known_addresses": ["a.b@x.example", "ab@x.example"]},
+           "g2": {"primary": "c@x.example", "known_addresses": ["c@x.example"]}}
+    assert mailbox_match.selbes_postfach(cfg, "AB@x.example", "a.b@x.example")
+    assert not mailbox_match.selbes_postfach(cfg, "ab@x.example", "c@x.example")
+    assert not mailbox_match.selbes_postfach(cfg, "fremd@x.example", "fremd@x.example")   # unbekannt ≠ gleich

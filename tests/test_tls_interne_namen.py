@@ -20,7 +20,7 @@ def test_interne_namen_werden_erkannt(name):
     assert "kein öffentlicher Name" in grund and "PFX" in grund
 
 
-@pytest.mark.parametrize("name", ["gw.firma.at", "*.firma.de", "sig.firma.co.uk", "",
+@pytest.mark.parametrize("name", ["gw.firma.at", "*.firma.example", "sig.firma.co.uk", "",
                                   "local.firma.at"])
 def test_oeffentliche_namen_bleiben_frei(name):
     assert tls_cert.intern_grund(name) == ""

@@ -14,8 +14,8 @@ from test_zusatz_ohne_signatur import ABS, _Sitzung, _Umschlag, anlage  # noqa: 
 
 
 def _text_mail(rumpf="Hallo"):
-    return (f"From: {ABS}\r\nTo: kunde@extern.de\r\nSubject: Nur Text\r\n"
-            "Message-ID: <t1@firma.de>\r\nMIME-Version: 1.0\r\n"
+    return (f"From: {ABS}\r\nTo: kunde@extern.example\r\nSubject: Nur Text\r\n"
+            "Message-ID: <t1@firma.example>\r\nMIME-Version: 1.0\r\n"
             "Content-Type: text/plain; charset=utf-8\r\n\r\n"
             f"{rumpf}\r\n").encode()
 
@@ -71,8 +71,8 @@ def test_nur_text_wird_als_text_nachgebessert(anlage, monkeypatch):  # noqa: F81
 
 def test_nur_text_mit_anhang_wird_ebenfalls_nachgebessert(anlage, monkeypatch):  # noqa: F811
     """multipart/mixed ohne HTML-Teil wird ebenfalls nachgebessert."""
-    roh = (f"From: {ABS}\r\nTo: kunde@extern.de\r\nSubject: Anhang\r\n"
-           "Message-ID: <t2@firma.de>\r\nMIME-Version: 1.0\r\n"
+    roh = (f"From: {ABS}\r\nTo: kunde@extern.example\r\nSubject: Anhang\r\n"
+           "Message-ID: <t2@firma.example>\r\nMIME-Version: 1.0\r\n"
            'Content-Type: multipart/mixed; boundary="b"\r\n\r\n'
            "--b\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nHallo\r\n"
            "--b\r\nContent-Type: application/pdf\r\n"

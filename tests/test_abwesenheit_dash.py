@@ -31,7 +31,7 @@ class _Req:
         return self._body
 
 
-_MB = {"g1": {"known_addresses": ["a@x.de"], "primary": "a@x.de", "sig": True}}
+_MB = {"g1": {"known_addresses": ["a@x.example"], "primary": "a@x.example", "sig": True}}
 
 
 def _mock(monkeypatch, store, patched):
@@ -68,7 +68,7 @@ def test_admin_setzt_schreibt_konfig_und_patcht(monkeypatch):
     store = {"MAILBOX_CONFIG": {k: dict(v) for k, v in _MB.items()}}
     patched: dict = {}
     _mock(monkeypatch, store, patched)
-    body = {"email": "a@x.de", "oof_status": "scheduled",
+    body = {"email": "a@x.example", "oof_status": "scheduled",
             "oof_start": "2026-11-01", "oof_ende": "2026-11-05", "ganztaegig": True,
             "ooo_calendar": "1",
             "announce": {"an": True, "mode": "tage", "x": 7, "privat": False, "extern": True}}
@@ -80,7 +80,7 @@ def test_admin_setzt_schreibt_konfig_und_patcht(monkeypatch):
     assert eintrag["oof_announce_mode"] == "tage" and eintrag["oof_announce_x"] == 7
     assert eintrag["oof_announce_privat"] is False and eintrag["oof_announce_extern"] is True
     # OOF bei Exchange gesetzt, mit dem gewählten Status + Zeitplan:
-    assert patched["email"] == "a@x.de" and patched["status"] == "scheduled"
+    assert patched["email"] == "a@x.example" and patched["status"] == "scheduled"
     assert patched["start"]["dateTime"].startswith("2026-11-01")
 
 
@@ -88,7 +88,7 @@ def test_admin_kalender_vorgabe_entfernt_feld(monkeypatch):
     """`ooo_calendar=""` (Vorgabe) entfernt einen zuvor gesetzten Postfach-Wert."""
     store = {"MAILBOX_CONFIG": {"g1": {**_MB["g1"], "ooo_calendar": True}}}
     _mock(monkeypatch, store, {})
-    body = {"email": "a@x.de", "oof_status": "disabled", "ooo_calendar": "",
+    body = {"email": "a@x.example", "oof_status": "disabled", "ooo_calendar": "",
             "announce": {"an": True}}
     _run(dash.api_abwesenheit_postfach_setzen(_Req(body)))
     assert "ooo_calendar" not in store["MAILBOX_CONFIG"]["g1"]
@@ -98,7 +98,7 @@ def test_admin_fremdes_postfach_404(monkeypatch):
     from fastapi import HTTPException
     store = {"MAILBOX_CONFIG": {k: dict(v) for k, v in _MB.items()}}
     _mock(monkeypatch, store, {})
-    body = {"email": "fremd@y.de", "oof_status": "disabled", "announce": {}}
+    body = {"email": "fremd@y.example", "oof_status": "disabled", "announce": {}}
     with pytest.raises(HTTPException) as exc:
         _run(dash.api_abwesenheit_postfach_setzen(_Req(body)))
     assert exc.value.status_code == 404
@@ -112,7 +112,7 @@ def test_admin_lehnt_ende_vor_beginn_ab_ohne_zu_schreiben(monkeypatch):
     vorher = {k: dict(v) for k, v in store["MAILBOX_CONFIG"].items()}
     patched: dict = {}
     _mock(monkeypatch, store, patched)
-    body = {"email": "a@x.de", "oof_status": "scheduled",
+    body = {"email": "a@x.example", "oof_status": "scheduled",
             "oof_start": "2026-11-05", "oof_ende": "2026-11-01", "ganztaegig": True,
             "ooo_calendar": "1", "announce": {"an": True}}
     with pytest.raises(HTTPException) as e:

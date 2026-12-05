@@ -32,9 +32,9 @@ def einstellungen(monkeypatch):
     import settings_store
     daten = {
         "MAILBOX_CONFIG": {
-            "a@x.de": {"sig": True, "template": "Alt", "min_template": "Alt",
+            "a@x.example": {"sig": True, "template": "Alt", "min_template": "Alt",
                        "banner_template": "Alt", "disclaimer_template": "Alt"},
-            "b@x.de": {"sig": True, "template": "Andere",
+            "b@x.example": {"sig": True, "template": "Andere",
                        "addin_templates": ["Alt", "Andere"]},
         },
         "TEMPLATE_POLICIES": {"sig": "Alt", "min": "Andere", "addin": "*",
@@ -108,18 +108,18 @@ def test_umbenennen_zieht_jeden_verweis_mit(klient, einstellungen):
     assert r.status_code == 200, r.text
 
     mc = einstellungen["MAILBOX_CONFIG"]
-    assert mc["a@x.de"]["template"] == "Neu"
-    assert mc["a@x.de"]["min_template"] == "Neu"
+    assert mc["a@x.example"]["template"] == "Neu"
+    assert mc["a@x.example"]["min_template"] == "Neu"
     # banner/disclaimer folgen ebenfalls mit.
-    assert mc["a@x.de"]["banner_template"] == "Neu"
-    assert mc["a@x.de"]["disclaimer_template"] == "Neu"
-    assert mc["b@x.de"]["addin_templates"] == ["Neu", "Andere"]
-    assert mc["b@x.de"]["template"] == "Andere", "fremder Verweis angefasst"
+    assert mc["a@x.example"]["banner_template"] == "Neu"
+    assert mc["a@x.example"]["disclaimer_template"] == "Neu"
+    assert mc["b@x.example"]["addin_templates"] == ["Neu", "Andere"]
+    assert mc["b@x.example"]["template"] == "Andere", "fremder Verweis angefasst"
     tp = einstellungen["TEMPLATE_POLICIES"]
     assert tp["sig"] == "Neu"
     assert tp["banner"] == "Neu" and tp["disclaimer"] == "Neu" and tp["oof"] == "Neu"
     assert tp["min"] == "Andere", "fremder Verweis angefasst"
-    # Gespeichert wird das Regelformat seit v1.12.90 ({vorlagen: {slot: wert}}).
+    # Gespeichert wird das Regelformat {vorlagen: {slot: wert}}.
     assert einstellungen["CUSTOM_POLICIES"][0]["vorlagen"]["sig"] == "Neu"
     # Und die Meldung sagt, was nachgezogen wurde.
     assert r.json()["verweise"], r.json()

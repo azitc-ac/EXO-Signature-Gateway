@@ -46,7 +46,7 @@ def tenant(monkeypatch):
 def test_alias_gueltig():
     assert si.alias_gueltig("drucker.eg")
     assert si.alias_gueltig("kd_2-neu")
-    assert not si.alias_gueltig("a@b.de")        # @ ist kein Alias-Zeichen
+    assert not si.alias_gueltig("a@b.example")        # @ ist kein Alias-Zeichen
     assert not si.alias_gueltig("mit leer")      # kein Leerzeichen
     assert not si.alias_gueltig("")              # leer
 
@@ -157,10 +157,10 @@ def test_pruefe_ohne_pin_aber_extern_erlaubt_jeden_absender_der_domaene(store, t
 
 def test_pruefe_absenderdomaene_muss_zum_tenant_gehoeren(store, tenant):
     ident = si.anlegen("KD", "kd", "passwort1", extern=True)
-    erlaubt, grund, antwort = si.pruefe(ident, "kd@fremd.de", ["chef@firma-de.example"])
+    erlaubt, grund, antwort = si.pruefe(ident, "kd@fremd.example", ["chef@firma-de.example"])
     assert erlaubt is False
     assert antwort.startswith("550")
-    assert "fremd.de" in grund
+    assert "fremd.example" in grund
 
 
 def test_pruefe_temporaer_wenn_tenant_domaenen_unbekannt(store, monkeypatch):

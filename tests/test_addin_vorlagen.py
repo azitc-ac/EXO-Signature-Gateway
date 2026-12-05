@@ -20,28 +20,28 @@ def _store(monkeypatch, mb, tp, custom=None, groups=None, **schalter):
 
 
 def test_richtlinie_gibt_die_freigabeliste(monkeypatch):
-    _store(monkeypatch, {"a@x.de": {}}, {"sig": "Kurz", "addin": "*"})
-    cfg = addin._addin_cfg("a@x.de")
-    assert addin._addin_allowed_templates("a@x.de", cfg) == ["default", "Kurz", "Lang"]
+    _store(monkeypatch, {"a@x.example": {}}, {"sig": "Kurz", "addin": "*"})
+    cfg = addin._addin_cfg("a@x.example")
+    assert addin._addin_allowed_templates("a@x.example", cfg) == ["default", "Kurz", "Lang"]
     assert cfg["template"] == "Kurz"
 
 
 def test_standard_folgt_der_eigenen_wahl_und_der_gruppe(monkeypatch):
     custom = [{"condition_type": "group", "group_name": "G", "applies_to": "sig", "template": "Lang"}]
-    _store(monkeypatch, {"a@x.de": {}}, {"sig": "Kurz"}, custom, {"G": ["a@x.de"]})
-    assert addin._addin_cfg("a@x.de")["template"] == "Lang"
+    _store(monkeypatch, {"a@x.example": {}}, {"sig": "Kurz"}, custom, {"G": ["a@x.example"]})
+    assert addin._addin_cfg("a@x.example")["template"] == "Lang"
     # Die Gruppe schreibt fest (Vorgabe) — die eigene Wahl ruht ...
-    _store(monkeypatch, {"a@x.de": {"template": "default"}}, {"sig": "Kurz"},
-           custom, {"G": ["a@x.de"]})
-    assert addin._addin_cfg("a@x.de")["template"] == "Lang"
+    _store(monkeypatch, {"a@x.example": {"template": "default"}}, {"sig": "Kurz"},
+           custom, {"G": ["a@x.example"]})
+    assert addin._addin_cfg("a@x.example")["template"] == "Lang"
     # ... und gilt, wenn Gruppen-Regeln nicht festschreiben.
-    _store(monkeypatch, {"a@x.de": {"template": "default"}}, {"sig": "Kurz"},
-           custom, {"G": ["a@x.de"]}, RICHTLINIE_GRUPPE_FEST=False)
-    assert addin._addin_cfg("a@x.de")["template"] == "default"
+    _store(monkeypatch, {"a@x.example": {"template": "default"}}, {"sig": "Kurz"},
+           custom, {"G": ["a@x.example"]}, RICHTLINIE_GRUPPE_FEST=False)
+    assert addin._addin_cfg("a@x.example")["template"] == "default"
 
 
 def test_ausnahme_nutzt_die_eigene_liste(monkeypatch):
-    _store(monkeypatch, {"a@x.de": {"addin_templates": ["Lang"]}},
+    _store(monkeypatch, {"a@x.example": {"addin_templates": ["Lang"]}},
            {"sig": "Kurz", "addin": "*"})
-    cfg = addin._addin_cfg("a@x.de")
-    assert addin._addin_allowed_templates("a@x.de", cfg) == ["Kurz", "Lang"]
+    cfg = addin._addin_cfg("a@x.example")
+    assert addin._addin_allowed_templates("a@x.example", cfg) == ["Kurz", "Lang"]

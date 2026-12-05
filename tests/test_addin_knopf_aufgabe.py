@@ -27,7 +27,7 @@ def _offen(kennung):
 
 def test_veralteter_knopf_wird_aufgabe(stand, monkeypatch):
     _uhr(monkeypatch, T0)
-    _knopf_postfaecher(stand, {"a@x.de": "1.9.100", "b@x.de": "1.9.100"})
+    _knopf_postfaecher(stand, {"a@x.example": "1.9.100", "b@x.example": "1.9.100"})
     p = abnahme._addin_knopf_fassung()
     assert p["zustand"] == abnahme.OFFEN, p
     assert "Knopf" in p["zu_tun"] and "Aktualisieren" in p["zu_tun"]
@@ -36,7 +36,7 @@ def test_veralteter_knopf_wird_aufgabe(stand, monkeypatch):
 
 def test_aktueller_knopf_keine_aufgabe(stand, monkeypatch):
     _uhr(monkeypatch, T0)
-    _knopf_postfaecher(stand, {"a@x.de": KNOPF_SOLL})
+    _knopf_postfaecher(stand, {"a@x.example": KNOPF_SOLL})
     assert abnahme._addin_knopf_fassung()["zustand"] == abnahme.OK
     assert not _offen("addin-knopf-fassung")
 

@@ -33,7 +33,7 @@ def test_handler_haengt_banner_und_disclaimer_an_den_textteil():
 
 
 def test_textteil_der_mail_traegt_den_banner():
-    raw = (b"From: a@x.de\r\nTo: b@y.de\r\nSubject: t\r\nMIME-Version: 1.0\r\n"
+    raw = (b"From: a@x.example\r\nTo: b@y.example\r\nSubject: t\r\nMIME-Version: 1.0\r\n"
            b'Content-Type: multipart/alternative; boundary="B"\r\n\r\n'
            b"--B\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nHallo\r\n"
            b"--B\r\nContent-Type: text/html; charset=utf-8\r\n\r\n"

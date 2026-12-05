@@ -66,6 +66,6 @@ class _Anfrage:
 
 
 def test_entra_anmeldung_ist_nicht_betroffen(stand):
-    deps._vorgabe_kennwort_sperre(_Anfrage(), "chefin@firma.de")       # kein Fehler
+    deps._vorgabe_kennwort_sperre(_Anfrage(), "chefin@firma.example")       # kein Fehler
     with pytest.raises(deps._KennwortZuerst):
         deps._vorgabe_kennwort_sperre(_Anfrage(), deps.LOKALER_ADMIN)

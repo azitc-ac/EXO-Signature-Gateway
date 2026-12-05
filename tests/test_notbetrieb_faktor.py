@@ -136,7 +136,7 @@ def test_einrichten_nur_mit_frischer_entra_bescheinigung(client, faktor):  # noq
     r = client.post("/notfall/api/faktor/bestaetigen", json={"code": code})
     assert r.status_code == 200 and len(r.json()["codes"]) == nf.ANZAHL_CODES
     # Ohne Postfach im Notbetrieb kein Einrichten.
-    client.cookies.set(notfall.EINRICHTEN_COOKIE, notfall._einrichten_signierer().dumps({"u": "fremd@x.de"}),
+    client.cookies.set(notfall.EINRICHTEN_COOKIE, notfall._einrichten_signierer().dumps({"u": "fremd@x.example"}),
                        path="/notfall")
     assert client.get("/notfall/api/faktor").status_code == 403
 

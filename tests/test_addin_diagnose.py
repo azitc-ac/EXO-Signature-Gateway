@@ -123,8 +123,8 @@ def test_aufgabenbereich_kennzeichnet_zu_gross(umgebung, gross_rendern, caplog):
 
 
 def test_aufgabenbereich_protokolliert_auch_den_erfolg(umgebung, gross_rendern, caplog):
-    """Damit eine 403 im Aufgabenbereich zuzuordnen ist: Steht diese Zeile im
-    Protokoll, hat das Gateway geliefert — die 403 kam von davor."""
+    """Der Aufgabenbereich protokolliert auch den Erfolg: Steht diese Zeile im
+    Protokoll, hat das Gateway geliefert, und eine 403 im Client kam von davor."""
     caplog.set_level(logging.INFO)
     gross_rendern["n"] = 100
     assert _taskpane()["zu_gross"] == 0
@@ -277,7 +277,7 @@ def test_self_fremdes_postfach_403(self_sitzung, anmeldung, abgefragt):
     assert e.value.status_code == 403
 
 
-# ── Messpunkt geteiltes Postfach: Von-Adresse des Entwurfs ──────────────────────
+# ── Geteiltes Postfach: Von-Adresse des Entwurfs ──────────────────────
 
 def test_handler_schickt_die_von_adresse():
     item = _VOLL[:-1] + ", from: {getAsync: " + _OK % "{emailAddress: 'team@firma.example'}" + "}}"

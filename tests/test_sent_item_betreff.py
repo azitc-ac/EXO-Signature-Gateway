@@ -66,7 +66,7 @@ def _lauf(monkeypatch, items, subject, replace_all=False):
     import httpx
     monkeypatch.setattr(httpx, "AsyncClient", lambda *a, **k: _Client(patches, items))
     res = asyncio.run(gc.cleanup_sent_items(
-        "a@f.de", "<mid@x>", "<html>body</html>", subject=subject,
+        "a@f.example", "<mid@x>", "<html>body</html>", subject=subject,
         replace_all=replace_all))
     return res, patches
 
@@ -98,6 +98,6 @@ def test_rumpf_art_bestimmt_den_content_type(monkeypatch, art, erwartet):
     monkeypatch.setattr(gc, "_acquire_token_async", _tok)
     import httpx
     monkeypatch.setattr(httpx, "AsyncClient", lambda *a, **k: _Client(patches, items))
-    asyncio.run(gc.cleanup_sent_items("a@f.de", "<mid@x>", "Hallo\n--\nSig",
+    asyncio.run(gc.cleanup_sent_items("a@f.example", "<mid@x>", "Hallo\n--\nSig",
                                       subject="S", rumpf_art=art))
     assert patches[0]["body"] == {"contentType": erwartet, "content": "Hallo\n--\nSig"}

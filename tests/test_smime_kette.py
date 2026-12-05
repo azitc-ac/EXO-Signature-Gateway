@@ -15,7 +15,7 @@ import pytest
 
 import smime_store
 
-MAIL = (b"From: max@firma.at\r\nTo: kunde@extern.de\r\nSubject: Kette\r\n"
+MAIL = (b"From: max@firma.at\r\nTo: kunde@extern.example\r\nSubject: Kette\r\n"
         b"MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nHallo\r\n")
 AIA_URL = "http://ca.firma.at/zwischen.cer"
 

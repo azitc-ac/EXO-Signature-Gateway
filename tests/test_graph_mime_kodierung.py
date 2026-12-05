@@ -33,7 +33,7 @@ sys.path.insert(0, str(WURZEL / "app"))
 import graph_reinject  # noqa: E402
 
 MIME = (b"From: partner@example.org\r\n"
-        b"To: empfaenger@firma.de\r\n"
+        b"To: empfaenger@firma.example\r\n"
         b"Subject: Test\r\n"
         b"Content-Type: text/plain; charset=utf-8\r\n\r\n"
         b"Inhalt mit Umlaut: \xc3\xa4\r\n")
@@ -79,7 +79,7 @@ def mitgeschnitten(monkeypatch):
 def test_rumpf_ist_base64(mitgeschnitten):
     """Roh gesendet quittiert Exchange mit ErrorMimeContentInvalidBase64String."""
     assert graph_reinject.deliver_to_mailbox_mime(
-        "partner@example.org", ["empfaenger@firma.de"], MIME)
+        "partner@example.org", ["empfaenger@firma.example"], MIME)
 
     rumpf = mitgeschnitten[0]["content"]
     assert rumpf != MIME, (
@@ -99,7 +99,7 @@ def test_content_type_bleibt_text_plain(mitgeschnitten):
     richtig wäre.
     """
     graph_reinject.deliver_to_mailbox_mime(
-        "partner@example.org", ["empfaenger@firma.de"], MIME)
+        "partner@example.org", ["empfaenger@firma.example"], MIME)
     assert mitgeschnitten[0]["headers"].get("Content-Type") == "text/plain"
 
 
@@ -111,8 +111,8 @@ def test_zeilenenden_vor_dem_kodieren(mitgeschnitten):
     »SMTPSEND.BareLinefeedsAreIllegal« ab.
     """
     graph_reinject.deliver_to_mailbox_mime(
-        "partner@example.org", ["empfaenger@firma.de"],
-        b"From: a@b.de\nTo: c@d.de\nSubject: LF\n\nRumpf\n")
+        "partner@example.org", ["empfaenger@firma.example"],
+        b"From: a@b.example\nTo: c@d.example\nSubject: LF\n\nRumpf\n")
     entpackt = base64.b64decode(mitgeschnitten[0]["content"])
     assert b"\r\n" in entpackt
     assert entpackt.replace(b"\r\n", b"") .find(b"\n") == -1, (

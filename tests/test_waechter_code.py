@@ -142,7 +142,7 @@ def test_aktualisieren_laedt_auf_genau_diese_function(anlage, monkeypatch):
     monkeypatch.setattr(watchdog_deploy, "deploy_code", _deploy)
     monkeypatch.setattr(watchdog_deploy, "set_app_settings", _einst)
     monkeypatch.setattr(keyvault, "get_user_arm_token", lambda upn: "ARM")
-    monkeypatch.setattr(waechter, "_get_session_user", lambda req: "admin@firma.de")
+    monkeypatch.setattr(waechter, "_get_session_user", lambda req: "admin@firma.example")
     r = c.post("/api/watchdog/code-aktualisieren", json={"id": "wd_z"})
     assert r.status_code == 200 and r.json()["ok"] is True
     assert aufrufe == [("sub-1", "rg-1", "app-1", "ARM")]
@@ -164,7 +164,7 @@ def test_aktualisieren_scheitert_ohne_stand_zu_merken(anlage, monkeypatch):
         return False, "ZipDeploy (HTTP 401)"
     monkeypatch.setattr(watchdog_deploy, "deploy_code", _deploy)
     monkeypatch.setattr(keyvault, "get_user_arm_token", lambda upn: "ARM")
-    monkeypatch.setattr(waechter, "_get_session_user", lambda req: "admin@firma.de")
+    monkeypatch.setattr(waechter, "_get_session_user", lambda req: "admin@firma.example")
     r = c.post("/api/watchdog/code-aktualisieren", json={"id": "wd_z"})
     assert r.status_code == 502 and "401" in r.json()["detail"]
     assert "code_stand" not in waechter_register.holen("wd_z")["azure"]
@@ -176,7 +176,7 @@ def test_aktualisieren_ohne_azure_login_400(anlage, monkeypatch):
     import keyvault
     _azure(waechter_register)
     monkeypatch.setattr(keyvault, "get_user_arm_token", lambda upn: None)
-    monkeypatch.setattr(waechter, "_get_session_user", lambda req: "admin@firma.de")
+    monkeypatch.setattr(waechter, "_get_session_user", lambda req: "admin@firma.example")
     r = c.post("/api/watchdog/code-aktualisieren", json={"id": "wd_z"})
     assert r.status_code == 400 and "Azure-Zugriff" in r.json()["detail"]
 

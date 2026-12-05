@@ -11,9 +11,9 @@ import reinject
 
 def test_strippt_dkim_und_arc_mit_faltung_body_intakt():
     raw = (
-        b"From: a@x.de\r\n"
-        b"To: b@y.de\r\n"
-        b"DKIM-Signature: v=1; a=rsa-sha256; d=x.de; s=selector1;\r\n"
+        b"From: a@x.example\r\n"
+        b"To: b@y.example\r\n"
+        b"DKIM-Signature: v=1; a=rsa-sha256; d=x.example; s=selector1;\r\n"
         b"\th=From:To; bh=abc;\r\n"
         b" b=STALESIG==\r\n"
         b"ARC-Seal: i=1; a=rsa-sha256; cv=fail;\r\n"
@@ -32,8 +32,8 @@ def test_strippt_dkim_und_arc_mit_faltung_body_intakt():
                 b"arc-authentication-results", b"stalesig", b"arcseal", b"arcmsg"):
         assert weg not in low, weg
     # Andere Kopfzeilen bleiben
-    assert b"From: a@x.de" in out
-    assert b"To: b@y.de" in out
+    assert b"From: a@x.example" in out
+    assert b"To: b@y.example" in out
     assert b"X-Sig-Applied: 1" in out
     assert b'Content-Type: multipart/signed; boundary="X"' in out
     # Body byte-GENAU unverändert (S/MIME-Signatur bleibt intakt)
@@ -41,7 +41,7 @@ def test_strippt_dkim_und_arc_mit_faltung_body_intakt():
 
 
 def test_lf_only_zeilenenden():
-    raw = b"From: a@x.de\nDKIM-Signature: v=1; b=X\nSubject: hi\n\nkorpus"
+    raw = b"From: a@x.example\nDKIM-Signature: v=1; b=X\nSubject: hi\n\nkorpus"
     out = reinject._strip_stale_signatures(raw)
     assert b"DKIM-Signature" not in out
     assert b"Subject: hi" in out
@@ -50,12 +50,12 @@ def test_lf_only_zeilenenden():
 
 def test_ohne_body_trenner_unveraendert():
     # Sicherheitsnetz: ohne klaren Kopf/Body-Trenner nichts anfassen.
-    raw = b"From: a@x.de\nDKIM-Signature: v=1; b=X"
+    raw = b"From: a@x.example\nDKIM-Signature: v=1; b=X"
     assert reinject._strip_stale_signatures(raw) == raw
 
 
 def test_ohne_dkim_arc_unveraendert():
-    raw = b"From: a@x.de\r\nSubject: hi\r\n\r\nkorpus"
+    raw = b"From: a@x.example\r\nSubject: hi\r\n\r\nkorpus"
     assert reinject._strip_stale_signatures(raw) == raw
 
 

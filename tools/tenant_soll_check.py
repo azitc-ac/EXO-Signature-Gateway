@@ -166,7 +166,7 @@ def pruefe(state: dict, inputs: dict) -> list[dict]:
     reste = [c for c in outs if "_Test_" in (c.get("Name") or "")
              and (c.get("Name") or "").startswith(inputs["gateway_name"])]
     for c in reste:
-        add(WARNUNG, c["Name"], "Test-Mode-Connector-Rest (Validierungs-Leiche) — löschen.")
+        add(WARNUNG, c["Name"], "Übrig gebliebener Test-Connector aus einer Validierung — löschen.")
     prod = next((c for c in outs if c.get("Name") == ab["connector_out"]), None)
     if not prod:
         add(KRITISCH, ab["connector_out"], "Outbound-Connector fehlt.")

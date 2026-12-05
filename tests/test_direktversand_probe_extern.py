@@ -84,8 +84,8 @@ def test_ohne_adressen_kein_versand_und_keine_zeile(probe, monkeypatch):
 
 def test_ungueltige_und_zu_viele_adressen_werden_gefiltert(probe):
     _, _, nb = probe
-    nb["DIREKTVERSAND_PROBE_EXTERN"] = "kaputt, a@b.de; a@b.de " + " ".join(f"x{i}@c.de" for i in range(9))
-    assert np_.extern() == ["a@b.de", "x0@c.de", "x1@c.de", "x2@c.de", "x3@c.de"]
+    nb["DIREKTVERSAND_PROBE_EXTERN"] = "kaputt, a@b.example; a@b.example " + " ".join(f"x{i}@c.example" for i in range(9))
+    assert np_.extern() == ["a@b.example", "x0@c.example", "x1@c.example", "x2@c.example", "x3@c.example"]
 
 
 def test_externe_ampel_aendert_die_interne_nicht(probe, tmp_path):

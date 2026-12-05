@@ -122,7 +122,7 @@ def _senden(port, client=None):
     c.ehlo("exchange.test")
     c.starttls(context=k)
     c.ehlo("exchange.test")
-    c.sendmail("a@firma.at", ["b@extern.de"], b"Subject: x\r\n\r\nx\r\n")
+    c.sendmail("a@firma.at", ["b@extern.example"], b"Subject: x\r\n\r\nx\r\n")
     c.quit()
 
 

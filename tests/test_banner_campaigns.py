@@ -164,29 +164,29 @@ def test_loeschen(store):
 
 def test_banner_fuer_kampagne_vor_regulaerem(store):
     store["BANNER_CAMPAIGNS"] = [_kmp(banner="sommer")]
-    assert bc.banner_fuer("a@x.de", "regulaer", NOW) == "sommer"
+    assert bc.banner_fuer("a@x.example", "regulaer", NOW) == "sommer"
 
 
 def test_banner_fuer_ohne_kampagne_regulaer(store):
-    assert bc.banner_fuer("a@x.de", "regulaer", NOW) == "regulaer"
+    assert bc.banner_fuer("a@x.example", "regulaer", NOW) == "regulaer"
     store["BANNER_CAMPAIGNS"] = [_kmp(end=_iso(NOW - timedelta(days=1)))]
-    assert bc.banner_fuer("a@x.de", "regulaer", NOW) == "regulaer"
+    assert bc.banner_fuer("a@x.example", "regulaer", NOW) == "regulaer"
 
 
 def test_banner_fuer_kampagne_auch_ohne_regulaeren_banner(store):
     # Postfächer ohne Banner erreicht eine Kampagne nur, wenn sie „ohne“ wählt.
     store["BANNER_CAMPAIGNS"] = [_kmp(banner="sommer", fuer=["ohne"])]
-    assert bc.banner_fuer("a@x.de", "", NOW) == "sommer"
+    assert bc.banner_fuer("a@x.example", "", NOW) == "sommer"
     store["BANNER_CAMPAIGNS"] = [_kmp(banner="sommer")]
-    assert bc.banner_fuer("a@x.de", "", NOW) == ""
+    assert bc.banner_fuer("a@x.example", "", NOW) == ""
 
 
 def test_banner_fuer_gruppe_ueber_postfachschluessel(store):
-    store["MAILBOX_CONFIG"] = {"guid-a": {"primary": "a@x.de"}, "guid-b": {"primary": "b@x.de"}}
+    store["MAILBOX_CONFIG"] = {"guid-a": {"primary": "a@x.example"}, "guid-b": {"primary": "b@x.example"}}
     store["INTERNAL_GROUPS"] = {"Vertrieb": ["guid-a"]}
     store["BANNER_CAMPAIGNS"] = [_kmp(banner="sommer", group="Vertrieb")]
-    assert bc.banner_fuer("A@x.de", "regulaer", NOW) == "sommer"
-    assert bc.banner_fuer("b@x.de", "regulaer", NOW) == "regulaer"
+    assert bc.banner_fuer("A@x.example", "regulaer", NOW) == "sommer"
+    assert bc.banner_fuer("b@x.example", "regulaer", NOW) == "regulaer"
 
 
 # ── Übernahme erzwingen für: Richtlinien-Banner / eigener / ohne ────────────
@@ -196,14 +196,14 @@ def test_banner_fuer_gruppe_ueber_postfachschluessel(store):
 def _postfaecher(store):
     store["MAILBOX_CONFIG"] = {
         # Eigener Banner = Feld gewählt und nicht fest (ohne Gruppen-Regel).
-        "guid-r": {"primary": "r@x.de"},                              # Richtlinien-Banner
-        "guid-e": {"primary": "e@x.de", "banner_template": "eigen-banner"},   # eigener Banner
-        "guid-o": {"primary": "o@x.de", "banner_template": ""},       # keiner
-        "guid-p": {"primary": "p@x.de"},                              # Richtlinie ohne Banner
+        "guid-r": {"primary": "r@x.example"},                              # Richtlinien-Banner
+        "guid-e": {"primary": "e@x.example", "banner_template": "eigen-banner"},   # eigener Banner
+        "guid-o": {"primary": "o@x.example", "banner_template": ""},       # keiner
+        "guid-p": {"primary": "p@x.example"},                              # Richtlinie ohne Banner
     }
     # regulärer Banner je Postfach, wie policies.aufloesen ihn liefert
-    return {"r@x.de": "richtlinie-banner", "e@x.de": "eigen-banner",
-            "o@x.de": "", "p@x.de": ""}
+    return {"r@x.example": "richtlinie-banner", "e@x.example": "eigen-banner",
+            "o@x.example": "", "p@x.example": ""}
 
 
 def _erhalten(store, **kampagne):
@@ -219,23 +219,23 @@ def test_vorgabe_nur_wer_einen_banner_hat():
 
 def test_postfach_ohne_banner_bleibt_ohne(store):
     got = _erhalten(store, fuer=["richtlinie", "eigen"])
-    assert got == {"r@x.de": "sommer", "e@x.de": "sommer", "o@x.de": "", "p@x.de": ""}
+    assert got == {"r@x.example": "sommer", "e@x.example": "sommer", "o@x.example": "", "p@x.example": ""}
 
 
 def test_altkampagne_ohne_angabe_wie_vorgabe(store):
     got = _erhalten(store)
-    assert got == {"r@x.de": "sommer", "e@x.de": "sommer", "o@x.de": "", "p@x.de": ""}
+    assert got == {"r@x.example": "sommer", "e@x.example": "sommer", "o@x.example": "", "p@x.example": ""}
 
 
 def test_nur_ohne_banner(store):
     got = _erhalten(store, fuer=["ohne"])
-    assert got == {"r@x.de": "richtlinie-banner", "e@x.de": "eigen-banner",
-                   "o@x.de": "sommer", "p@x.de": "sommer"}
+    assert got == {"r@x.example": "richtlinie-banner", "e@x.example": "eigen-banner",
+                   "o@x.example": "sommer", "p@x.example": "sommer"}
 
 
 def test_eigener_banner_bleibt_wenn_nicht_gewaehlt(store):
     got = _erhalten(store, fuer=["richtlinie"])
-    assert got["e@x.de"] == "eigen-banner" and got["r@x.de"] == "sommer"
+    assert got["e@x.example"] == "eigen-banner" and got["r@x.example"] == "sommer"
 
 
 def test_alle_drei_wie_vor_v1_12_49(store):
@@ -252,8 +252,8 @@ def test_erste_passende_gewinnt_je_art(store):
     regulaer = _postfaecher(store)
     store["BANNER_CAMPAIGNS"] = [_kmp(id="kmp_aaaaaa", banner="mit", fuer=["richtlinie", "eigen"]),
                                  _kmp(id="kmp_bbbbbb", banner="leer", fuer=["ohne"])]
-    assert bc.banner_fuer("r@x.de", regulaer["r@x.de"], NOW) == "mit"
-    assert bc.banner_fuer("o@x.de", regulaer["o@x.de"], NOW) == "leer"
+    assert bc.banner_fuer("r@x.example", regulaer["r@x.example"], NOW) == "mit"
+    assert bc.banner_fuer("o@x.example", regulaer["o@x.example"], NOW) == "leer"
 
 
 def test_speichern_merkt_fuer(store):

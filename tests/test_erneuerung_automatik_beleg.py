@@ -54,23 +54,23 @@ def hub(monkeypatch):
 
 
 def test_verlaengerung_nimmt_den_beleg_der_letzten_bestellung(speicher, hub):
-    asyncio.run(hub.backend.initiate_renewal("A@x.de", {}, extra={"ca_terms_accepted_at": "2026-11-01T10:00:00Z"}))
-    asyncio.run(hub.backend.initiate_renewal("a@x.de", {}))          # Scheduler: ohne extra
+    asyncio.run(hub.backend.initiate_renewal("A@x.example", {}, extra={"ca_terms_accepted_at": "2026-11-01T10:00:00Z"}))
+    asyncio.run(hub.backend.initiate_renewal("a@x.example", {}))          # Scheduler: ohne extra
     assert hub.gesendet == ["2026-11-01T10:00:00Z", "2026-11-01T10:00:00Z"]
 
 
 def test_beleg_gilt_nur_beim_selben_anbieter(speicher, hub):
     from ca_backends import hub_provider
-    asyncio.run(hub.backend.initiate_renewal("a@x.de", {}, extra={"ca_terms_accepted_at": "T1"}))
+    asyncio.run(hub.backend.initiate_renewal("a@x.example", {}, extra={"ca_terms_accepted_at": "T1"}))
     anderer = hub_provider.HubProviderBackend({"id": "swisssign", "label": "SwissSign"})
-    asyncio.run(anderer.initiate_renewal("a@x.de", {}))
+    asyncio.run(anderer.initiate_renewal("a@x.example", {}))
     assert hub.gesendet == ["T1", ""]
 
 
 def test_abgelehnte_bestellung_hinterlaesst_keinen_beleg(speicher, hub):
     hub.antwort = {"ok": False, "error": "Bedingungen nicht akzeptiert"}
     with pytest.raises(RuntimeError):
-        asyncio.run(hub.backend.initiate_renewal("a@x.de", {}, extra={"ca_terms_accepted_at": "T1"}))
+        asyncio.run(hub.backend.initiate_renewal("a@x.example", {}, extra={"ca_terms_accepted_at": "T1"}))
     assert "_CA_ZUSTIMMUNG" not in speicher
 
 
@@ -86,10 +86,10 @@ def test_sammelbestellung_setzt_automatisch_erneuern(speicher, monkeypatch, vorh
         def get_name(self): return "hub:certum"
         async def initiate_renewal(self, *a, **kw): return True
     monkeypatch.setattr(ca_backends, "get_backend", lambda name: _B())
-    speicher["CA_USER_CONFIG"] = {"a@x.de": vorher} if vorher else {}
-    r = asyncio.run(sammelbestellung._eine_bestellung("a@x.de", "hub:certum", "T"))
+    speicher["CA_USER_CONFIG"] = {"a@x.example": vorher} if vorher else {}
+    r = asyncio.run(sammelbestellung._eine_bestellung("a@x.example", "hub:certum", "T"))
     assert r["ok"]
-    eintrag = speicher["CA_USER_CONFIG"]["a@x.de"]
+    eintrag = speicher["CA_USER_CONFIG"]["a@x.example"]
     assert eintrag["auto_renew"] is soll and eintrag["backend"] == "hub:certum"
 
 
@@ -118,7 +118,7 @@ def test_scheduler_bezugsweg_ohne_eigenen_eintrag(speicher, monkeypatch, cfg, so
     monkeypatch.setattr(scheduler, "_web_schleife", None)
     speicher["SMIME_AUTO_ENROLL_CA"] = "castle_acme"
     speicher["MAILBOX_CONFIG"] = {}
-    scheduler._send_user_renewal_notification("a@x.de", {}, cfg, 30)
+    scheduler._send_user_renewal_notification("a@x.example", {}, cfg, 30)
     assert genommen[0] == soll
 
 
@@ -131,12 +131,12 @@ def test_aufgabe_meldet_unentschiedene_postfaecher(speicher, monkeypatch):
         def can_auto_renew(self): return self.n != "assisted_manual"
     monkeypatch.setattr(ca_backends, "get_backend", lambda n: _B(n))
     speicher["CA_USER_CONFIG"] = {
-        "alt@x.de": {"backend": "hub:certum"},                       # nie entschieden → offen
-        "aus@x.de": {"backend": "hub:certum", "auto_renew": False},  # bewusst aus
-        "hand@x.de": {"backend": "assisted_manual"},                 # bestellt nicht selbst
+        "alt@x.example": {"backend": "hub:certum"},                       # nie entschieden → offen
+        "aus@x.example": {"backend": "hub:certum", "auto_renew": False},  # bewusst aus
+        "hand@x.example": {"backend": "assisted_manual"},                 # bestellt nicht selbst
     }
     p = abnahme._erneuerung_unentschieden()
-    assert p["zustand"] == abnahme.OFFEN and "alt@x.de" in p["befund"]
-    assert "aus@x.de" not in p["befund"] and "hand@x.de" not in p["befund"]
-    speicher["CA_USER_CONFIG"]["alt@x.de"]["auto_renew"] = True
+    assert p["zustand"] == abnahme.OFFEN and "alt@x.example" in p["befund"]
+    assert "aus@x.example" not in p["befund"] and "hand@x.example" not in p["befund"]
+    speicher["CA_USER_CONFIG"]["alt@x.example"]["auto_renew"] = True
     assert abnahme._erneuerung_unentschieden()["zustand"] == abnahme.OK

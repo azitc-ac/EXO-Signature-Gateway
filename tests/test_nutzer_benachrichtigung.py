@@ -58,7 +58,7 @@ def test_fertigmeldung_entwertet_die_installationsaufforderung(monkeypatch):
 def test_ca_name_wird_maskiert(monkeypatch):
     """Der Anbietername stammt aus dem Hub-Katalog, also von aussen."""
     g = _abfangen(monkeypatch)
-    notification.send_user_cert_verification_pending("e@x.de", '<script>alert(1)</script>')
+    notification.send_user_cert_verification_pending("e@x.example", '<script>alert(1)</script>')
     assert "<script>" not in g[0]["html"]
     assert "&lt;script&gt;" in g[0]["html"]
 
@@ -70,8 +70,8 @@ def test_abschaltbar(monkeypatch):
                         lambda *a, **k: gesendet.append(a) or True)
     monkeypatch.setattr(notification, "_should_notify",
                         lambda schluessel: schluessel != "NOTIFY_USER_CERT")
-    assert notification.send_user_cert_verification_pending("e@x.de", "Certum") is False
-    assert notification.send_user_cert_ready("e@x.de", "Certum") is False
+    assert notification.send_user_cert_verification_pending("e@x.example", "Certum") is False
+    assert notification.send_user_cert_ready("e@x.example", "Certum") is False
     assert gesendet == []
 
 

@@ -21,7 +21,7 @@ def _fake_settings(monkeypatch, werte):
 
 
 _ROUTES = {
-    "RELAY_TARGETS": {"onprem": {"host": "ex.home.local"}},
+    "RELAY_TARGETS": {"onprem": {"host": "exchange.firma.at"}},
     "DOMAIN_ROUTES": {"firma.example": "onprem"},
     "ONPREM_MAILUSERS": ["max.mustermann@firma.example", "maxm@firma.example"],
 }

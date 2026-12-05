@@ -70,7 +70,7 @@ def _lauf(monkeypatch, durchgaenge):
     monkeypatch.setattr(graph_client, "_acquire_token_async", tok)
     monkeypatch.setattr(graph_client.httpx, "AsyncClient", _postfach(durchgaenge, geloescht, gepatcht))
     monkeypatch.setattr(handler.asyncio, "sleep", schlafen)
-    asyncio.run(handler._cleanup_sent_item("a@firma.de", "<m@x>", "<p>sig</p>"))
+    asyncio.run(handler._cleanup_sent_item("a@firma.example", "<m@x>", "<p>sig</p>"))
     return geloescht, gepatcht
 
 

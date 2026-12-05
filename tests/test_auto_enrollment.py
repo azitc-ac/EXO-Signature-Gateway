@@ -30,7 +30,7 @@ def test_adressen_mit_smime_liest_die_adresse_nicht_den_schluessel():
     """Die Konfiguration ist an der ExchangeGuid verankert; dieselbe Guid kann
     nach einer Umbenennung eine andere Adresse tragen. Verglichen wird, was ein
     Zertifikat bekäme — die Adresse."""
-    cfg = _cfg(("guid-1", "Erika@Example.ORG", True), ("guid-2", "b@x.de", False))
+    cfg = _cfg(("guid-1", "Erika@Example.ORG", True), ("guid-2", "b@x.example", False))
     assert mb._adressen_mit_smime(cfg) == {"erika@example.org"}
 
 
@@ -71,9 +71,9 @@ def _anstossen(adressen):
 
 def test_bestellt_fuer_neu_eingeschaltete(enrollment):
     _stand, gestartet = enrollment
-    r = _anstossen(["a@x.de", "b@x.de"])
+    r = _anstossen(["a@x.example", "b@x.example"])
     assert r["ausgeloest"] is True
-    assert gestartet[0]["adressen"] == ["a@x.de", "b@x.de"]
+    assert gestartet[0]["adressen"] == ["a@x.example", "b@x.example"]
     assert gestartet[0]["weg"] == "castle_acme"
 
 
@@ -88,7 +88,7 @@ def test_ohne_neue_postfaecher_passiert_nichts(enrollment):
 def test_ausgeschaltete_automatik_bestellt_nicht(enrollment):
     stand, gestartet = enrollment
     stand["SMIME_AUTO_ENROLL"] = False
-    assert _anstossen(["a@x.de"])["ausgeloest"] is False
+    assert _anstossen(["a@x.example"])["ausgeloest"] is False
     assert gestartet == []
 
 
@@ -97,7 +97,7 @@ def test_ohne_bezugsweg_bestellt_nichts(enrollment):
     `assisted_manual` zurück — es entstünden Vorgänge, die niemand erfüllt."""
     stand, gestartet = enrollment
     stand["SMIME_AUTO_ENROLL_CA"] = ""
-    assert _anstossen(["a@x.de"])["ausgeloest"] is False
+    assert _anstossen(["a@x.example"])["ausgeloest"] is False
     assert gestartet == []
 
 
@@ -111,10 +111,10 @@ def test_fehlgeschlagene_bestellung_kippt_das_speichern_nicht(enrollment, monkey
                        auto_confirm=False):
         raise RuntimeError("Hub nicht erreichbar")
     monkeypatch.setattr(sammelbestellung, "lauf_starten", _kaputt)
-    r = _anstossen(["a@x.de"])
+    r = _anstossen(["a@x.example"])
     assert r["ausgeloest"] is False
     assert "Hub nicht erreichbar" in r["grund"]
-    assert r["adressen"] == ["a@x.de"]
+    assert r["adressen"] == ["a@x.example"]
 
 
 def test_abgelehnter_lauf_wird_gemeldet_nicht_verschluckt(enrollment, monkeypatch):
@@ -126,7 +126,7 @@ def test_abgelehnter_lauf_wird_gemeldet_nicht_verschluckt(enrollment, monkeypatc
                           auto_confirm=False):
         return {"ok": False, "error": "Guthaben reicht nicht — es fehlen 11,90 €."}
     monkeypatch.setattr(sammelbestellung, "lauf_starten", _abgelehnt)
-    r = _anstossen(["a@x.de"])
+    r = _anstossen(["a@x.example"])
     assert r["ausgeloest"] is False
     assert "Guthaben" in r["grund"]
 
@@ -162,7 +162,7 @@ def speicherweg(monkeypatch):
     laden = {"SMIME_AUTO_ENROLL": True, "SMIME_AUTO_ENROLL_CA": "castle_acme",
              "MAILBOX_CONFIG": {
                  g: {"verarbeiten": True, "bereit": True, "primary": a, "known_addresses": [a]}
-                 for g, a in (("g1", "a@x.de"), ("g2", "b@x.de"))},
+                 for g, a in (("g1", "a@x.example"), ("g2", "b@x.example"))},
              "CLIENT_ID": "", "TENANT_DOMAIN": ""}
     gestartet = []
 
@@ -173,8 +173,8 @@ def speicherweg(monkeypatch):
     monkeypatch.setattr(mbr.settings_store, "get_all", lambda: dict(laden))
     monkeypatch.setattr(mbr.settings_store, "update", lambda d: laden.update(d))
     monkeypatch.setattr(exo_mailboxes, "list_mailboxes", lambda *a, **kw: [
-        {"guid": "g1", "primary": "a@x.de", "addresses": ["a@x.de"], "display_name": "A"},
-        {"guid": "g2", "primary": "b@x.de", "addresses": ["b@x.de"], "display_name": "B"},
+        {"guid": "g1", "primary": "a@x.example", "addresses": ["a@x.example"], "display_name": "A"},
+        {"guid": "g2", "primary": "b@x.example", "addresses": ["b@x.example"], "display_name": "B"},
     ])
 
     async def _start(weg, adressen, actor="", ca_terms_accepted_at="",
@@ -191,30 +191,30 @@ def speicherweg(monkeypatch):
 
 def _speichern(client, *smime_an):
     return client.post("/api/mailboxes/save", json={"mailboxes": [
-        {"email": e, "sig": True, "smime": e in smime_an} for e in ("a@x.de", "b@x.de")]})
+        {"email": e, "sig": True, "smime": e in smime_an} for e in ("a@x.example", "b@x.example")]})
 
 
 def test_zweimal_speichern_bestellt_nur_einmal(speicherweg):
     """⚠️ Der Übergang zählt, nicht der Zustand."""
     c, gestartet, _ = speicherweg
-    assert _speichern(c, "a@x.de").status_code == 200
-    assert gestartet == [["a@x.de"]], "erste Aktivierung hat nicht bestellt"
+    assert _speichern(c, "a@x.example").status_code == 200
+    assert gestartet == [["a@x.example"]], "erste Aktivierung hat nicht bestellt"
 
-    assert _speichern(c, "a@x.de").status_code == 200
-    assert gestartet == [["a@x.de"]], "unverändertes Speichern hat ERNEUT bestellt"
+    assert _speichern(c, "a@x.example").status_code == 200
+    assert gestartet == [["a@x.example"]], "unverändertes Speichern hat ERNEUT bestellt"
 
 
 def test_spaeter_hinzugekommenes_postfach_wird_bestellt(speicherweg):
     """Die Gegenprobe: Sonst prüfte der Test oben nur, dass nie bestellt wird."""
     c, gestartet, _ = speicherweg
-    _speichern(c, "a@x.de")
-    _speichern(c, "a@x.de", "b@x.de")
-    assert gestartet == [["a@x.de"], ["b@x.de"]], gestartet
+    _speichern(c, "a@x.example")
+    _speichern(c, "a@x.example", "b@x.example")
+    assert gestartet == [["a@x.example"], ["b@x.example"]], gestartet
 
 
 def test_ausschalten_bestellt_nichts(speicherweg):
     c, gestartet, _ = speicherweg
-    _speichern(c, "a@x.de", "b@x.de")
+    _speichern(c, "a@x.example", "b@x.example")
     gestartet.clear()
     _speichern(c)                      # beide aus
     assert gestartet == []
@@ -224,6 +224,6 @@ def test_die_antwort_nennt_was_ausgeloest_wurde(speicherweg):
     """Sonst erfährt der Betreiber nie, dass eine Bestellung läuft — oder dass
     sie unterblieb."""
     c, _gestartet, _ = speicherweg
-    d = _speichern(c, "a@x.de").json()
+    d = _speichern(c, "a@x.example").json()
     assert d["auto_enrollment"]["ausgeloest"] is True
     assert d["auto_enrollment"]["anzahl"] == 1

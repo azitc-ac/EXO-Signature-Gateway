@@ -114,7 +114,7 @@ def _funktion(name: str) -> str:
 @pytest.mark.skipif(not shutil.which("node"), reason="node fehlt")
 def test_nur_http_und_mailto_gehen_in_den_neuen_tab():
     konst = re.search(r"const _VORSCHAU_NEUER_TAB = [^\n]+\n", SIG_PREVIEW).group(0)
-    faelle = ["https://produkt.example.com", "HTTP://beispiel.de/x", "  https://mit-leerraum.de",
+    faelle = ["https://produkt.example.com", "HTTP://beispiel.example/x", "  https://mit-leerraum.example",
               "mailto:max@firma.at", "javascript:alert(1)", " javascript:alert(1)", "JaVaScRiPt:x",
               "data:text/html,<b>x</b>", "#anker", "/relativ", "vbscript:x", ""]
     skript = konst + _funktion("vorschauLinksNeuerTab") + """
@@ -145,7 +145,7 @@ def test_notbetrieb_mit_neuem_tab():
     assert nl.mit_neuem_tab("<!DOCTYPE html><p>x</p>") == f"<!DOCTYPE html>{b}<p>x</p>"
     assert nl.mit_neuem_tab("<p>x</p>") == f"{b}<p>x</p>"
     # eine eigene <base target> der Mail steht dahinter — die erste zählt
-    roh = '<html><head><base target="_self"></head><body><a href="https://x.de">x</a></body></html>'
+    roh = '<html><head><base target="_self"></head><body><a href="https://x.example">x</a></body></html>'
     aus = nl.mit_neuem_tab(roh)
     assert aus.index(b) < aus.index('<base target="_self">')
 

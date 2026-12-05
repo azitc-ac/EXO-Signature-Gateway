@@ -21,7 +21,7 @@ sys.path.insert(0, str(WURZEL / "app"))
 
 import handler  # noqa: E402
 
-ABS = "max@firma.de"
+ABS = "max@firma.example"
 
 
 class _Sitzung:
@@ -32,7 +32,7 @@ class _Sitzung:
 class _Umschlag:
     def __init__(self, content):
         self.mail_from = ABS
-        self.rcpt_tos = ["kunde@extern.de"]
+        self.rcpt_tos = ["kunde@extern.example"]
         self.content = content
 
 
@@ -88,8 +88,8 @@ def _eigene():
 
 
 def _mail(betreff):
-    return (f"From: {ABS}\r\nTo: kunde@extern.de\r\nSubject: {betreff}\r\n"
-            "Message-ID: <m1@firma.de>\r\nMIME-Version: 1.0\r\n"
+    return (f"From: {ABS}\r\nTo: kunde@extern.example\r\nSubject: {betreff}\r\n"
+            "Message-ID: <m1@firma.example>\r\nMIME-Version: 1.0\r\n"
             "Content-Type: text/html; charset=utf-8\r\n\r\n"
             "<html><body><p>Text</p></body></html>\r\n").encode()
 
@@ -157,9 +157,9 @@ def test_durchgeleitete_fremdpost_ist_markiert(anlage):
     Geprüft am echten Ablauf, nicht per Textsuche nach einer Schreibweise —
     jede andere Schreibweise (Zwischenvariable, list(recipients)) käme dort
     durch."""
-    fremd = "newsletter@extern.de"
+    fremd = "newsletter@extern.example"
     umschlag = _Umschlag((f"From: {fremd}\r\nTo: {ABS}\r\nSubject: Neu\r\n"
-                          "Message-ID: <n1@extern.de>\r\nMIME-Version: 1.0\r\n"
+                          "Message-ID: <n1@extern.example>\r\nMIME-Version: 1.0\r\n"
                           "Content-Type: text/plain; charset=utf-8\r\n\r\nHallo\r\n").encode())
     umschlag.mail_from = fremd
     umschlag.rcpt_tos = [ABS]

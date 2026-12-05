@@ -77,20 +77,20 @@ def test_unbekanntes_format_wird_abgewiesen(monkeypatch):
 
 @pytest.fixture
 def anlage(monkeypatch):
-    werte = {"MAILBOX_CONFIG": {"max@firma.de": {"sig": True, "smime": False, "template": "Sig",
+    werte = {"MAILBOX_CONFIG": {"max@firma.example": {"sig": True, "smime": False, "template": "Sig",
                                                  "use_policy": False}},
              "SIGN_INTERNAL_ONLY_MAIL": False, "INTERN_OHNE_ADDIN": False}
     import settings_store
     monkeypatch.setattr(settings_store, "get", lambda k, d=None, *a, **kw: werte.get(k, d))
     import intern
-    monkeypatch.setattr(intern, "_postfaecher", lambda: {"max@firma.de", "erika@firma.de"})
-    monkeypatch.setattr(intern, "_domaenen", lambda: {"firma.de"})
+    monkeypatch.setattr(intern, "_postfaecher", lambda: {"max@firma.example", "erika@firma.example"})
+    monkeypatch.setattr(intern, "_domaenen", lambda: {"firma.example"})
     return werte
 
 
 def test_interner_empfaenger_ohne_signatur_mit_grund(anlage):
     from webui import app as wa
-    e = wa.testmail_erwartung("max@firma.de", "erika@firma.de")
+    e = wa.testmail_erwartung("max@firma.example", "erika@firma.example")
     assert e["signatur"] == ""
     assert "Rein interne Mails auch signieren" in e["hinweis"]
     assert "externen Empfänger" in e["hinweis"]
@@ -98,18 +98,18 @@ def test_interner_empfaenger_ohne_signatur_mit_grund(anlage):
 
 def test_externer_empfaenger_nennt_die_signatur(anlage):
     from webui import app as wa
-    e = wa.testmail_erwartung("max@firma.de", "kunde@extern.de")
+    e = wa.testmail_erwartung("max@firma.example", "kunde@extern.example")
     assert e["signatur"] and e["hinweis"] == ""
 
 
 def test_nicht_aktivierter_absender_nennt_den_grund(anlage):
     from webui import app as wa
-    e = wa.testmail_erwartung("niemand@firma.de", "kunde@extern.de")
+    e = wa.testmail_erwartung("niemand@firma.example", "kunde@extern.example")
     assert e["signatur"] == "" and "nicht aktiviert" in e["hinweis"]
 
 
 def test_schalter_an_dann_auch_intern_signiert(anlage):
     from webui import app as wa
     anlage["SIGN_INTERNAL_ONLY_MAIL"] = True
-    e = wa.testmail_erwartung("max@firma.de", "erika@firma.de")
+    e = wa.testmail_erwartung("max@firma.example", "erika@firma.example")
     assert e["signatur"] and e["hinweis"] == ""

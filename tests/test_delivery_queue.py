@@ -14,8 +14,8 @@ _TPL = Path(__file__).resolve().parent.parent / "app" / "webui" / "templates"
 
 def test_held_reason_und_count_nach_grund(tmp_path, monkeypatch):
     monkeypatch.setattr(held_mails, "_HELD_DIR", tmp_path)
-    held_mails.hold("a@x.de", ["b@x.de"], b"From: a@x.de\r\n\r\nx", reason="delivery_failed")
-    held_mails.hold("c@x.de", ["d@x.de"], b"From: c@x.de\r\n\r\ny")  # default = maintenance
+    held_mails.hold("a@x.example", ["b@x.example"], b"From: a@x.example\r\n\r\nx", reason="delivery_failed")
+    held_mails.hold("c@x.example", ["d@x.example"], b"From: c@x.example\r\n\r\ny")  # default = maintenance
     assert held_mails.count() == 2
     assert held_mails.count("delivery_failed") == 1
     assert held_mails.count("maintenance") == 1
@@ -37,9 +37,9 @@ def test_smtp_zustellfehler_wird_eingereiht_nicht_geworfen(monkeypatch):
     monkeypatch.setattr(stats, "increment", lambda *a, **k: None)
 
     # darf NICHT werfen
-    reinject.send("a@x.de", ["b@x.de"], b"From: a@x.de\r\nTo: b@x.de\r\n\r\nbody")
+    reinject.send("a@x.example", ["b@x.example"], b"From: a@x.example\r\nTo: b@x.example\r\n\r\nbody")
     assert cap.get("reason") == "delivery_failed"
-    assert cap.get("to") == ["b@x.de"]
+    assert cap.get("to") == ["b@x.example"]
 
 
 def test_manueller_retry_wirft_statt_neu_einzureihen(monkeypatch):
@@ -55,8 +55,8 @@ def test_manueller_retry_wirft_statt_neu_einzureihen(monkeypatch):
                         lambda *a, **k: called.update(hold=True) or "id")
     monkeypatch.setattr(stats, "increment", lambda *a, **k: None)
     with pytest.raises(RuntimeError):
-        reinject.send("a@x.de", ["b@x.de"],
-                      b"From: a@x.de\r\nTo: b@x.de\r\n\r\nbody", queue_on_failure=False)
+        reinject.send("a@x.example", ["b@x.example"],
+                      b"From: a@x.example\r\nTo: b@x.example\r\n\r\nbody", queue_on_failure=False)
     assert called["hold"] is False
 
 

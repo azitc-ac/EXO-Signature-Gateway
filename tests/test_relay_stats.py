@@ -22,36 +22,36 @@ def db(monkeypatch, tmp_path):
 
 
 def test_merke_erfasst_volumen_und_aggregate(db):
-    db.merke("10.0.0.5", absender="Drucker@x.de", empfaenger=["a@y.de", "b@y.de"], bytes_=1000)
-    db.merke("10.0.0.5", absender="drucker@x.de", empfaenger=["a@y.de"], bytes_=500)
+    db.merke("10.0.0.5", absender="Drucker@x.example", empfaenger=["a@y.example", "b@y.example"], bytes_=1000)
+    db.merke("10.0.0.5", absender="drucker@x.example", empfaenger=["a@y.example"], bytes_=500)
     s = db.statistik(30)
     assert s["gesamt_anzahl"] == 2 and s["gesamt_bytes"] == 1500 and s["geraete"] == 1
     top_a = {z["name"]: z for z in s["top_absender"]}
-    assert top_a["drucker@x.de"]["anzahl"] == 2          # case-insensitiv aggregiert
-    assert top_a["drucker@x.de"]["bytes"] == 1500
+    assert top_a["drucker@x.example"]["anzahl"] == 2          # case-insensitiv aggregiert
+    assert top_a["drucker@x.example"]["bytes"] == 1500
     top_e = {z["name"]: z for z in s["top_empfaenger"]}
-    assert top_e["a@y.de"]["anzahl"] == 2 and top_e["a@y.de"]["bytes"] == 1500
-    assert top_e["b@y.de"]["anzahl"] == 1 and top_e["b@y.de"]["bytes"] == 1000
+    assert top_e["a@y.example"]["anzahl"] == 2 and top_e["a@y.example"]["bytes"] == 1500
+    assert top_e["b@y.example"]["anzahl"] == 1 and top_e["b@y.example"]["bytes"] == 1000
 
 
 def test_statistik_achtet_das_zeitfenster(db):
     alt = (db._jetzt() - timedelta(days=95)).strftime("%Y-%m-%d")
     with db._conn() as c:
-        c.execute("INSERT INTO absender (absender, tag, anzahl, bytes) VALUES ('alt@x.de',?,9,900)", (alt,))
+        c.execute("INSERT INTO absender (absender, tag, anzahl, bytes) VALUES ('alt@x.example',?,9,900)", (alt,))
         c.execute("INSERT INTO tage (ip, tag, anzahl, bytes) VALUES ('1.1.1.1',?,9,900)", (alt,))
-    db.merke("2.2.2.2", absender="neu@x.de", empfaenger=["z@y.de"], bytes_=100)
+    db.merke("2.2.2.2", absender="neu@x.example", empfaenger=["z@y.example"], bytes_=100)
     s30 = db.statistik(30)
     assert s30["gesamt_anzahl"] == 1 and s30["gesamt_bytes"] == 100
-    assert "alt@x.de" not in [z["name"] for z in s30["top_absender"]]     # 95 Tage > 30-Fenster
+    assert "alt@x.example" not in [z["name"] for z in s30["top_absender"]]     # 95 Tage > 30-Fenster
     s360 = db.statistik(360)
-    assert any(z["name"] == "alt@x.de" for z in s360["top_absender"])     # aber < 360
+    assert any(z["name"] == "alt@x.example" for z in s360["top_absender"])     # aber < 360
 
 
 def test_aufraeumen_loescht_aggregate(db):
     alt = (db._jetzt() - timedelta(days=db.AUFBEWAHRUNG_TAGE + 5)).strftime("%Y-%m-%d")
     with db._conn() as c:
-        c.execute("INSERT INTO absender (absender, tag, anzahl, bytes) VALUES ('x@x.de',?,1,1)", (alt,))
-        c.execute("INSERT INTO empfaenger (empfaenger, tag, anzahl, bytes) VALUES ('y@y.de',?,1,1)", (alt,))
+        c.execute("INSERT INTO absender (absender, tag, anzahl, bytes) VALUES ('x@x.example',?,1,1)", (alt,))
+        c.execute("INSERT INTO empfaenger (empfaenger, tag, anzahl, bytes) VALUES ('y@y.example',?,1,1)", (alt,))
         c.execute("INSERT INTO tage (ip, tag, anzahl, bytes) VALUES ('9.9.9.9',?,1,1)", (alt,))
     assert db.aufraeumen() >= 3
     assert not db.statistik(360)["top_absender"]
@@ -67,21 +67,21 @@ def test_merke_ohne_absender_zaehlt_nur_geraet(db):
 
 def test_identitaet_wird_getrennt_je_login_gezaehlt(db):
     # Ein Login, zwei Geräte-IPs — die Identität bündelt beide.
-    db.merke("10.0.0.5", absender="kd@x.de", empfaenger=["a@y.de"], bytes_=1000,
-             identitaet="Kundendienst@Firma.de")
-    db.merke("10.0.0.9", absender="kd@x.de", empfaenger=["b@y.de"], bytes_=500,
-             identitaet="kundendienst@firma.de")           # gleicher Login, andere IP
+    db.merke("10.0.0.5", absender="kd@x.example", empfaenger=["a@y.example"], bytes_=1000,
+             identitaet="Kundendienst@Firma.example")
+    db.merke("10.0.0.9", absender="kd@x.example", empfaenger=["b@y.example"], bytes_=500,
+             identitaet="kundendienst@firma.example")           # gleicher Login, andere IP
     s = db.statistik(30)
     top_i = {z["name"]: z for z in s["top_identitaeten"]}
-    assert top_i["kundendienst@firma.de"]["anzahl"] == 2   # case-insensitiv gebündelt
-    assert top_i["kundendienst@firma.de"]["bytes"] == 1500
+    assert top_i["kundendienst@firma.example"]["anzahl"] == 2   # case-insensitiv gebündelt
+    assert top_i["kundendienst@firma.example"]["bytes"] == 1500
     assert s["geraete"] == 2                                # IP-Sicht zählt weiter zwei Geräte
 
 
 def test_top_geraete_zeigt_ip_mit_mails_und_volumen(db):
-    db.merke("10.0.0.5", absender="a@x.de", empfaenger=["z@y.de"], bytes_=1000)
-    db.merke("10.0.0.5", absender="a@x.de", empfaenger=["z@y.de"], bytes_=500)
-    db.merke("10.0.0.9", absender="b@x.de", empfaenger=["z@y.de"], bytes_=200)
+    db.merke("10.0.0.5", absender="a@x.example", empfaenger=["z@y.example"], bytes_=1000)
+    db.merke("10.0.0.5", absender="a@x.example", empfaenger=["z@y.example"], bytes_=500)
+    db.merke("10.0.0.9", absender="b@x.example", empfaenger=["z@y.example"], bytes_=200)
     top = {z["name"]: z for z in db.statistik(30)["top_geraete"]}
     assert top["10.0.0.5"]["anzahl"] == 2 and top["10.0.0.5"]["bytes"] == 1500
     assert top["10.0.0.9"]["anzahl"] == 1 and top["10.0.0.9"]["bytes"] == 200
@@ -94,19 +94,19 @@ def test_letzte_aktivitaet_je_identitaet(db):
     heute = db._jetzt().strftime("%Y-%m-%d")
     frueher = (db._jetzt() - timedelta(days=3)).strftime("%Y-%m-%d")
     with db._conn() as c:
-        c.execute("INSERT INTO identitaet (identitaet, tag, anzahl, bytes) VALUES ('kd@f.de',?,1,1)", (frueher,))
-        c.execute("INSERT INTO identitaet (identitaet, tag, anzahl, bytes) VALUES ('kd@f.de',?,1,1)", (heute,))
-        c.execute("INSERT INTO identitaet (identitaet, tag, anzahl, bytes) VALUES ('alt@f.de',?,1,1)", (frueher,))
+        c.execute("INSERT INTO identitaet (identitaet, tag, anzahl, bytes) VALUES ('kd@f.example',?,1,1)", (frueher,))
+        c.execute("INSERT INTO identitaet (identitaet, tag, anzahl, bytes) VALUES ('kd@f.example',?,1,1)", (heute,))
+        c.execute("INSERT INTO identitaet (identitaet, tag, anzahl, bytes) VALUES ('alt@f.example',?,1,1)", (frueher,))
     aktiv = db.letzte_aktivitaet()
-    assert aktiv["kd@f.de"] == heute          # jüngster Tag gewinnt
-    assert aktiv["alt@f.de"] == frueher
-    assert db.letzte_aktivitaet() != {} and "gibtsnicht@f.de" not in db.letzte_aktivitaet()
+    assert aktiv["kd@f.example"] == heute          # jüngster Tag gewinnt
+    assert aktiv["alt@f.example"] == frueher
+    assert db.letzte_aktivitaet() != {} and "gibtsnicht@f.example" not in db.letzte_aktivitaet()
 
 
 def test_aufraeumen_loescht_auch_identitaeten(db):
     alt = (db._jetzt() - timedelta(days=db.AUFBEWAHRUNG_TAGE + 5)).strftime("%Y-%m-%d")
     with db._conn() as c:
-        c.execute("INSERT INTO identitaet (identitaet, tag, anzahl, bytes) VALUES ('kd@x.de',?,1,1)", (alt,))
+        c.execute("INSERT INTO identitaet (identitaet, tag, anzahl, bytes) VALUES ('kd@x.example',?,1,1)", (alt,))
     assert db.aufraeumen() >= 1
     assert not db.statistik(360)["top_identitaeten"]
 
@@ -159,8 +159,8 @@ def test_aufraeumen_loescht_routing(db):
 
 
 def test_identitaet_zaehler_heute_und_zeitraum(db):
-    db.merke("10.0.0.1", absender="a@x.de", empfaenger=["c@y.de"], bytes_=100, identitaet="Drucker.EG")
-    db.merke("10.0.0.1", absender="a@x.de", empfaenger=["c@y.de"], bytes_=100, identitaet="drucker.eg")
+    db.merke("10.0.0.1", absender="a@x.example", empfaenger=["c@y.example"], bytes_=100, identitaet="Drucker.EG")
+    db.merke("10.0.0.1", absender="a@x.example", empfaenger=["c@y.example"], bytes_=100, identitaet="drucker.eg")
     vor3 = (db._jetzt() - timedelta(days=3)).strftime("%Y-%m-%d")
     with db._conn() as c:
         c.execute("INSERT INTO identitaet (identitaet, tag, anzahl, bytes) VALUES ('drucker.eg',?,5,500)", (vor3,))

@@ -24,23 +24,23 @@ def _store(monkeypatch, enabled, cfg):
         "SELF_SERVICE_ENABLED": enabled, "MAILBOX_CONFIG": cfg}.get(k, d))
 
 
-_CFG = {"g": {"known_addresses": ["a@x.de"], "primary": "a@x.de", "sig": True}}
+_CFG = {"g": {"known_addresses": ["a@x.example"], "primary": "a@x.example", "sig": True}}
 
 
 def test_rolle_nur_bei_freigabe(monkeypatch):
     _store(monkeypatch, False, _CFG)        # aus → keine Rolle, obwohl Postfach bekannt
-    assert deps.self_service_rolle("a@x.de") is None
+    assert deps.self_service_rolle("a@x.example") is None
 
 
 def test_rolle_bei_freigabe_und_bekanntem_postfach(monkeypatch):
     _store(monkeypatch, True, _CFG)
-    assert deps.self_service_rolle("a@x.de") == sso.ROLE_SELF
+    assert deps.self_service_rolle("a@x.example") == sso.ROLE_SELF
 
 
 def test_rolle_nicht_fuer_fremdes_postfach(monkeypatch):
     """Freigeschaltet, aber die Adresse ist kein verwaltetes Postfach → keine Sitzung."""
     _store(monkeypatch, True, _CFG)
-    assert deps.self_service_rolle("fremd@y.de") is None
+    assert deps.self_service_rolle("fremd@y.example") is None
 
 
 def test_require_self_ohne_sitzung_401(monkeypatch):
@@ -53,7 +53,7 @@ def test_require_self_ohne_sitzung_401(monkeypatch):
 
 # ── Vorlagenwahl: standardmäßig gesperrt, freischaltbar pro Postfach/Gruppe ──────
 
-_MB = {"g1": {"known_addresses": ["a@x.de"], "primary": "a@x.de", "sig": True}}
+_MB = {"g1": {"known_addresses": ["a@x.example"], "primary": "a@x.example", "sig": True}}
 
 
 def _store_tpl(monkeypatch, mb, groups=None, intern=None):
@@ -66,26 +66,26 @@ def test_darf_vorlagen_standard_aus(monkeypatch):
     """Standard: niemand darf die Vorlagen selbst wählen."""
     from webui.routen import selfservice as sv
     _store_tpl(monkeypatch, _MB)
-    assert sv._darf_vorlagen_waehlen("a@x.de") is False
+    assert sv._darf_vorlagen_waehlen("a@x.example") is False
 
 
 def test_darf_vorlagen_pro_postfach(monkeypatch):
     from webui.routen import selfservice as sv
     mb = {"g1": {**_MB["g1"], "self_templates": True}}
     _store_tpl(monkeypatch, mb)
-    assert sv._darf_vorlagen_waehlen("a@x.de") is True
+    assert sv._darf_vorlagen_waehlen("a@x.example") is True
 
 
 def test_darf_vorlagen_pro_gruppe(monkeypatch):
     from webui.routen import selfservice as sv
     _store_tpl(monkeypatch, _MB, groups=["team"], intern={"team": ["g1"]})
-    assert sv._darf_vorlagen_waehlen("a@x.de") is True
+    assert sv._darf_vorlagen_waehlen("a@x.example") is True
 
 
 def test_darf_vorlagen_gruppe_ohne_mitgliedschaft(monkeypatch):
     from webui.routen import selfservice as sv
     _store_tpl(monkeypatch, _MB, groups=["team"], intern={"team": ["andere"]})
-    assert sv._darf_vorlagen_waehlen("a@x.de") is False
+    assert sv._darf_vorlagen_waehlen("a@x.example") is False
 
 
 def test_zeitraum_deckt_ganzen_endtag_ab(monkeypatch):
@@ -182,8 +182,8 @@ def test_require_self_identitaet_aus_sitzung(monkeypatch):
     Parameter — sonst könnte Nutzer A das Postfach von Nutzer B anfassen."""
     monkeypatch.setattr(sso, "verify_session_cookie",
                         lambda v: {"u": "Erika@X.DE", "r": sso.ROLE_SELF})
-    assert deps._require_self(_Req(cookie="tok")) == "erika@x.de"
-    assert deps._require_self(_Req(header="tok")) == "erika@x.de"   # Add-in-Weg
+    assert deps._require_self(_Req(cookie="tok")) == "erika@x.example"
+    assert deps._require_self(_Req(header="tok")) == "erika@x.example"   # Add-in-Weg
 
 
 # ── Vorlagenwahl je Kategorie (seit v1.9.113) ──────────────────────────────────
@@ -232,9 +232,9 @@ def test_waehlbar_je_kategorie(monkeypatch):
     data = {"MAILBOX_CONFIG": mb, "SELF_TEMPLATE_KATEGORIEN": ["oof"], "INTERNAL_GROUPS": {},
             "ABWESENHEIT_AKTIV": True}
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: data.get(k, d))
-    assert sv._waehlbar("a@x.de") == {"sig": False, "min": False, "oof": True}
+    assert sv._waehlbar("a@x.example") == {"sig": False, "min": False, "oof": True}
     data["MAILBOX_CONFIG"] = _MB          # Postfach nicht freigeschaltet → nichts
-    assert sv._waehlbar("a@x.de") == {"sig": False, "min": False, "oof": False}
+    assert sv._waehlbar("a@x.example") == {"sig": False, "min": False, "oof": False}
 
 
 def test_nicht_freigeschaltet_bleibt_durchspielbar():
@@ -327,7 +327,7 @@ def _speicher_umgebung(monkeypatch, waehlbar, cfg=None, oof_anhang=False):
     daten = {"SELF_SERVICE_ENABLED": True, "LOG_TIMEZONE": "UTC",
              "ABWESENHEIT_AKTIV": True, "OOO_APPEND_SIGNATURE": oof_anhang,
              "MAILBOX_CONFIG": cfg if cfg is not None else {
-                 "a@x.de": {"sig": True, "template": "Alt", "min_template": "Kurz"}}}
+                 "a@x.example": {"sig": True, "template": "Alt", "min_template": "Kurz"}}}
     geschrieben = []
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: daten.get(k, d))
     monkeypatch.setattr(settings_store, "update", lambda d: (geschrieben.append(d), daten.update(d)))
@@ -349,9 +349,9 @@ def test_signatur_reiter_speichert_nur_die_signatur(monkeypatch):
     monkeypatch.setattr(selfservice.graph_client, "_acquire_token_async", kein_graph)
     r = asyncio.run(selfservice.self_save(_JsonReq(
         {"bereich": "signatur", "wahl": {"sig": "Neu", "min": "", "oof": "Urlaub"},
-         "oof_status": "alwaysEnabled"}), email="a@x.de"))
+         "oof_status": "alwaysEnabled"}), email="a@x.example"))
     assert r.status_code == 200
-    eintrag = geschrieben[-1]["MAILBOX_CONFIG"]["a@x.de"]
+    eintrag = geschrieben[-1]["MAILBOX_CONFIG"]["a@x.example"]
     assert eintrag["template"] == "Neu"
     assert eintrag["min_template"] == "Kurz"          # unberührt
     assert "oof_template" not in eintrag
@@ -363,8 +363,8 @@ def test_antwort_reiter_keine_antwortsignatur(monkeypatch):
     import asyncio
     selfservice, geschrieben = _speicher_umgebung(monkeypatch, {"sig": True, "min": True, "oof": False})
     asyncio.run(selfservice.self_save(_JsonReq({"bereich": "antwort", "wahl": {"min": ""}}),
-                                      email="a@x.de"))
-    eintrag = geschrieben[-1]["MAILBOX_CONFIG"]["a@x.de"]
+                                      email="a@x.example"))
+    eintrag = geschrieben[-1]["MAILBOX_CONFIG"]["a@x.example"]
     assert eintrag["min_template"] == "" and eintrag["template"] == "Alt"
 
 
@@ -374,7 +374,7 @@ def test_reiter_ohne_freigabe_wird_abgewiesen(monkeypatch):
     selfservice, geschrieben = _speicher_umgebung(monkeypatch, {"sig": True, "min": False, "oof": False})
     with pytest.raises(HTTPException) as e:
         asyncio.run(selfservice.self_save(_JsonReq({"bereich": "antwort", "wahl": {"min": ""}}),
-                                          email="a@x.de"))
+                                          email="a@x.example"))
     assert e.value.status_code == 403 and geschrieben == []
 
 
@@ -385,7 +385,7 @@ def test_unbekannter_bereich_400(monkeypatch, bereich):
     selfservice, geschrieben = _speicher_umgebung(monkeypatch, {"sig": True, "min": True, "oof": True})
     with pytest.raises(HTTPException) as e:
         asyncio.run(selfservice.self_save(_JsonReq({"bereich": bereich, "wahl": {"sig": "Neu"}}),
-                                          email="a@x.de"))
+                                          email="a@x.example"))
     assert e.value.status_code == 400 and geschrieben == []
 
 
@@ -414,7 +414,7 @@ def test_signaturwechsel_frischt_abwesenheitstext_auf(monkeypatch):
     monkeypatch.setattr(selfservice.abwesenheit, "_state", lambda: {})
     monkeypatch.setattr(selfservice, "_effektive_vorlagen", lambda e: ("Urlaub", "Neu"))
     r = asyncio.run(selfservice.self_save(_JsonReq({"bereich": "signatur", "wahl": {"sig": "Neu"}}),
-                                          email="a@x.de"))
+                                          email="a@x.example"))
     import json
     assert json.loads(r.body)["oof_aufgefrischt"] is True
     assert gepatcht == [{"html": "<p>neu</p>", "status": None, "start": None, "ende": None}]
@@ -422,7 +422,7 @@ def test_signaturwechsel_frischt_abwesenheitstext_auf(monkeypatch):
     # Antwort-Signatur betrifft die Abwesenheitsnotiz nicht.
     gepatcht.clear()
     asyncio.run(selfservice.self_save(_JsonReq({"bereich": "antwort", "wahl": {"min": "Kurz"}}),
-                                      email="a@x.de"))
+                                      email="a@x.example"))
     assert gepatcht == []
 
 

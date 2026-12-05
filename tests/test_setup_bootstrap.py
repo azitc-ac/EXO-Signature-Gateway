@@ -43,7 +43,7 @@ def _pfx(host: str, password: bytes = b"") -> bytes:
 # ── Die Seite bietet alle drei Wege ─────────────────────────────────────────────
 
 def test_bootstrap_seite_bietet_alle_drei_wege():
-    seite = main._setup_page(hostname="sig.example.com", email="a@b.de").decode()
+    seite = main._setup_page(hostname="sig.example.com", email="a@b.example").decode()
     for marker in [
         "Wo soll das TLS-Zertifikat herkommen?",
         "1 · Let's Encrypt über HTTP", "2 · Vorhandenes Zertifikat",
@@ -59,9 +59,9 @@ def test_bootstrap_seite_bietet_alle_drei_wege():
 
 
 def test_bootstrap_dns01_record_block_klappt_sektion_auf():
-    block = main._dns01_record_block("_acme-challenge.h.de", "TXTWERT123")
-    seite = main._setup_page(hostname="h.de", dns01_block=block).decode()
-    assert "_acme-challenge.h.de" in seite and "TXTWERT123" in seite
+    block = main._dns01_record_block("_acme-challenge.h.example", "TXTWERT123")
+    seite = main._setup_page(hostname="h.example", dns01_block=block).decode()
+    assert "_acme-challenge.h.example" in seite and "TXTWERT123" in seite
     assert 'name="action" value="dns01-finish"' in seite
     assert "<details open>" in seite          # DNS-01-Bereich automatisch offen
 
@@ -157,7 +157,7 @@ def test_bootstrap_pfx_mismatch_mit_uebergehen(tmp_path, monkeypatch, _kein_neus
 # ── DNS-01: Fehlerpfade ohne Netz ───────────────────────────────────────────────
 
 def test_bootstrap_dns01_start_ohne_hostname():
-    msg, block = main._bootstrap_dns01_start("", "a@b.de", False)
+    msg, block = main._bootstrap_dns01_start("", "a@b.example", False)
     assert "class=\"err\"" in msg and block == ""
 
 

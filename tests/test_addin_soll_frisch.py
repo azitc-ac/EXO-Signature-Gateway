@@ -50,5 +50,5 @@ def test_abruf_und_auffrischen_liefern_dieselbe_fassung(store):
     """Ausgeliefertes Manifest und Soll der Prüfung aus EINER Quelle."""
     from webui.routen import addin, addin_verfassen
     soll = {a["art"]: a["version"] for a in health_check._addin_soll()}
-    assert f'<Version>{soll["verfassen"]}</Version>' in addin_verfassen.verfassen_manifest_xml("https://x.de")
-    assert f'<Version>{soll["knopf"]}</Version>' in addin.knopf_manifest_xml("https://x.de")
+    assert f'<Version>{soll["verfassen"]}</Version>' in addin_verfassen.verfassen_manifest_xml("https://x.example")
+    assert f'<Version>{soll["knopf"]}</Version>' in addin.knopf_manifest_xml("https://x.example")

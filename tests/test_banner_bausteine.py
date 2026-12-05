@@ -471,13 +471,13 @@ def test_nur_brauchbare_linkziele():
         h = _zelle_inhalt(_html([{"type": "text", "text": f"[klick]({ziel})"}]))
         assert "<a " not in h, f"{ziel} wurde verlinkt: {h}"
         assert "klick" in h, "der Text ging mit verloren"
-    for ziel in ("https://x.de", "http://x.de", "mailto:a@b.de", "tel:+49241"):
+    for ziel in ("https://x.example", "http://x.example", "mailto:a@b.example", "tel:+49241"):
         h = _zelle_inhalt(_html([{"type": "text", "text": f"[klick]({ziel})"}]))
         assert "<a " in h, f"{ziel} wurde nicht verlinkt"
 
 
 def test_link_traegt_die_linkfarbe():
-    h = _zelle_inhalt(_html([{"type": "text", "text": "[x](https://x.de)"}]))
+    h = _zelle_inhalt(_html([{"type": "text", "text": "[x](https://x.example)"}]))
     assert "color:#1e40af" in h
 
 

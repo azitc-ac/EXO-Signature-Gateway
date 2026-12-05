@@ -1,8 +1,7 @@
 """Sperre gegen Testläufe auf einem ausgelasteten Rechner.
 
-Ein voller Lauf (mit Chromium) braucht viel Arbeitsspeicher. Damit er auf
-einem Rechner mit weiteren Diensten diese nicht verdrängt, prüft pytest beim
-Start den freien Speicher.
+Ein voller Lauf (mit Chromium) braucht viel Arbeitsspeicher. Damit er andere
+Prozesse nicht verdrängt, prüft pytest beim Start den freien Speicher.
 
 Bewusst übergehen: PYTEST_SPEICHER_EGAL=1.
 """

@@ -20,10 +20,10 @@ sys.path.insert(0, str(WURZEL / "app"))
 import graph_reinject  # noqa: E402
 import loop_detector  # noqa: E402
 
-MAIL = (b"From: max@firma.de\r\n"
-        b"To: kunde@extern.de\r\n"
+MAIL = (b"From: max@firma.example\r\n"
+        b"To: kunde@extern.example\r\n"
         b"Subject: Hallo\r\n"
-        b"Message-ID: <nutzlast-1@firma.de>\r\n"
+        b"Message-ID: <nutzlast-1@firma.example>\r\n"
         b"MIME-Version: 1.0\r\n"
         b"Content-Type: text/html; charset=utf-8\r\n\r\n"
         b"<html><body><p>Hallo</p></body></html>\r\n")
@@ -64,7 +64,7 @@ def gesendet(monkeypatch):
 
 
 def test_sendmail_nutzlast_traegt_den_schleifenmarker(gesendet):
-    assert graph_reinject.send_via_graph("max@firma.de", ["kunde@extern.de"], MAIL) is True
+    assert graph_reinject.send_via_graph("max@firma.example", ["kunde@extern.example"], MAIL) is True
     sendmail = [a for a in gesendet if a["url"].endswith("/sendMail")]
     assert len(sendmail) == 1, gesendet
     koepfe = sendmail[0]["json"]["message"].get("internetMessageHeaders") or []

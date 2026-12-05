@@ -372,7 +372,7 @@ def test_stand_ohne_datum_nimmt_es_aus_dem_changelog(monkeypatch, tmp_path):
 
 # Zeichen mit Emoji-Darstellung als Vorgabe (Unicode Emoji_Presentation, Auszug
 # der Bereiche unterhalb U+1F000) — ohne Emoji-Schrift erscheint ein leeres
-# Kästchen. Gesehen an „⏳“ (U+23F3) im kopflosen Browser.
+# Kästchen, etwa für „⏳“ (U+23F3) im kopflosen Browser.
 _EMOJI_BEREICHE = ((0x231A, 0x231B), (0x23E9, 0x23EC), (0x23F0, 0x23F0), (0x23F3, 0x23F3),
                    (0x25FD, 0x25FE), (0x2614, 0x2615), (0x2648, 0x2653), (0x267F, 0x267F),
                    (0x2693, 0x2693), (0x26A1, 0x26A1), (0x26AA, 0x26AB), (0x26BD, 0x26BE),

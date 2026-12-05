@@ -47,7 +47,7 @@ def antwort(umgebung, monkeypatch):  # noqa: F811
         if zustand["kennungen"] is None:
             return None
         return {"kennungen": zustand["kennungen"], "html": zustand.get("html", ""),
-                "von": "kunde@extern.de", "zeit": "2026-10-19T15:50:00Z"}
+                "von": "kunde@extern.example", "zeit": "2026-10-19T15:50:00Z"}
     monkeypatch.setattr(graph_client, "antwort_bezug", _bezug)
     monkeypatch.setattr(sig_thread, "kennt",
                         lambda p, refs: bool(set(refs or []) & zustand["bekannt"]))
@@ -276,9 +276,9 @@ def test_antwort_fragt_mit_konversation_und_setzt_signatur(art):
 def test_ohne_kennung_schickt_betreff_und_empfaenger():
     """iOS: conversationId im Antwortentwurf leer."""
     p = _handler_lauf(_item("reply", betreff="AW: Angebot & Termin",
-                            an=["kunde@extern.de", "b@x.de"]))
-    assert p["url"] == ("https://x/api?client=iOS&anlass=start&js=&empfaenger=kunde%40extern.de%2Cb%40x.de&art=reply"
-                        "&betreff=AW%3A%20Angebot%20%26%20Termin&an=kunde%40extern.de%2Cb%40x.de")
+                            an=["kunde@extern.example", "b@x.example"]))
+    assert p["url"] == ("https://x/api?client=iOS&anlass=start&js=&empfaenger=kunde%40extern.example%2Cb%40x.example&art=reply"
+                        "&betreff=AW%3A%20Angebot%20%26%20Termin&an=kunde%40extern.example%2Cb%40x.example")
     assert p["gesetzt"] == "<p>SIG</p>" and p["fertig"] == 1
 
 
@@ -342,16 +342,16 @@ def test_neue_mail_ohne_kopf():
 
 
 def test_inreplyto_und_cc_gehen_mit():
-    item = _item("reply", betreff="AW: X", an=["a@x.de"]).replace(
-        "conversationId: null", "conversationId: null, inReplyTo: '<orig@x.de>', "
-        "cc: {getAsync: " + _OK % json.dumps([{"emailAddress": "c@x.de"}]) + "}", 1)
+    item = _item("reply", betreff="AW: X", an=["a@x.example"]).replace(
+        "conversationId: null", "conversationId: null, inReplyTo: '<orig@x.example>', "
+        "cc: {getAsync: " + _OK % json.dumps([{"emailAddress": "c@x.example"}]) + "}", 1)
     p = _handler_lauf(item)
-    assert p["url"] == ("https://x/api?client=iOS&anlass=start&js=&empfaenger=a%40x.de%2Cc%40x.de&art=reply"
-                        "&bezug=%3Corig%40x.de%3E&betreff=AW%3A%20X&an=a%40x.de&cc=c%40x.de")
+    assert p["url"] == ("https://x/api?client=iOS&anlass=start&js=&empfaenger=a%40x.example%2Cc%40x.example&art=reply"
+                        "&bezug=%3Corig%40x.example%3E&betreff=AW%3A%20X&an=a%40x.example&cc=c%40x.example")
 
 
 def test_cc_unlesbar_wird_nicht_geschickt():
-    p = _handler_lauf(_item("reply", betreff="AW: X", an=["a@x.de"]))
+    p = _handler_lauf(_item("reply", betreff="AW: X", an=["a@x.example"]))
     assert "&cc=" not in p["url"]
 
 
@@ -372,7 +372,7 @@ def zaehler(monkeypatch):
 
 
 def _mit_kopf(content: bytes) -> bytes:
-    return b"X-Exo-Sig-Kette: 1\r\nReferences: <alt@firma.de>\r\n" + content
+    return b"X-Exo-Sig-Kette: 1\r\nReferences: <alt@firma.example>\r\n" + content
 
 
 def test_addin_antwortsignatur_mit_kopf_zaehlt_als_verhindert(anlage, zaehler):  # noqa: F811
@@ -385,7 +385,7 @@ def test_addin_antwortsignatur_mit_kopf_zaehlt_als_verhindert(anlage, zaehler): 
 # ── Letztes Wort: Gateway prüft die Wahl des Add-ins nach ────────────────────
 
 def _kopf(wert: str, content: bytes) -> bytes:
-    return f"X-Exo-Sig-Kette: {wert}\r\nReferences: <alt@firma.de>\r\n".encode() + content
+    return f"X-Exo-Sig-Kette: {wert}\r\nReferences: <alt@firma.example>\r\n".encode() + content
 
 
 def test_gateway_ersetzt_falsche_antwortsignatur_durch_die_volle(anlage, zaehler):  # noqa: F811
@@ -400,7 +400,7 @@ def test_gateway_ersetzt_falsche_antwortsignatur_durch_die_volle(anlage, zaehler
 def test_gateway_ersetzt_falsche_volle_durch_die_antwortsignatur(anlage, zaehler):  # noqa: F811
     """Antwort auf die eigene Mail, vom Add-in als Antwort auf eine fremde
     geschätzt — sonst stünde die volle Signatur ein zweites Mal da."""
-    anlage["MAILBOX_CONFIG"]["max@firma.de"]["min_template"] = "Kurz"
+    anlage["MAILBOX_CONFIG"]["max@firma.example"]["min_template"] = "Kurz"
     anlage["_kette"]["an"] = True
     html = _versand(anlage, _kopf("0", _mail(betreff="AW: Hallo", rumpf="<p>T</p>" + ADDIN_SIG)))
     assert "Add-in-Signatur" not in html and "[Kurz]" in html and "[Sig]" not in html
@@ -487,7 +487,7 @@ def test_cc_trennt_die_eigene_mail_von_einer_juengeren_fremden():
     # „Allen antworten“ auf Anna ergibt dieselben Empfänger wie auf Bernd —
     # nicht unterscheidbar, die jüngere gewinnt (beide ohne eigene Signatur).
     (["anna@kunde.example", "clara@kunde.example", "bernd@kunde.example"], [], "<s@d>"),
-    (["jemand@neu.de"], [], "<s@d>"),                # nichts passt: Rückfall jüngste fremde
+    (["jemand@neu.example"], [], "<s@d>"),                # nichts passt: Rückfall jüngste fremde
 ])
 def test_schaetzung_ueber_an_und_cc(an, cc, erwartet):
     m = graph_client._beantwortete(KUNDE, ICH, "reply", an, cc)
@@ -545,7 +545,7 @@ def test_kopf_allein_nimmt_dem_gateway_die_signatur_nicht(anlage, zaehler):  # n
 
 
 def test_kette_des_gateways_mit_antwortvorlage_setzt_die_kurze(anlage, zaehler):  # noqa: F811
-    anlage["MAILBOX_CONFIG"]["max@firma.de"]["min_template"] = "Kurz"
+    anlage["MAILBOX_CONFIG"]["max@firma.example"]["min_template"] = "Kurz"
     anlage["_kette"]["an"] = True
     html = _versand(anlage, _mit_kopf(_mail(betreff="AW: Hallo")))
     assert "[Kurz]" in html and "[Sig]" not in html
@@ -576,9 +576,9 @@ def test_ohne_kennung_findet_die_konversation_ueber_den_betreff(antwort, betreff
     antwort["bekannt"] = {"<a@x>"}
     import logging
     with caplog.at_level(logging.INFO):
-        body = _abruf_mit(antwort, art="reply", betreff="AW: Angebot", an="Kunde@Extern.de,x")
+        body = _abruf_mit(antwort, art="reply", betreff="AW: Angebot", an="Kunde@Extern.example,x")
     assert body == {"html": addin.markiert("<p>SIG Kurz</p>"), "kette": True, "art": "antwort", "vorlage": "Kurz"}
-    assert betreff_suche == [("erika@firma-test.example", "AW: Angebot", ["kunde@extern.de"])]
+    assert betreff_suche == [("erika@firma-test.example", "AW: Angebot", ["kunde@extern.example"])]
     assert antwort["graph"] == [("erika@firma-test.example", "KB")]
     assert any("Kennung nein, Betreff ja, Konversation über Betreff" in r.getMessage()
                for r in caplog.records)
@@ -661,10 +661,10 @@ def test_betreff_suche_bevorzugt_den_absender_unter_den_empfaengern(monkeypatch)
     _graph_liste(monkeypatch, [
         _n("AW: Angebot", "ENTWURF", "ich@x", entwurf=True),
         _n("Angebot", "NEUESTE", "fremd@y"),
-        _n("Angebot", "RICHTIG", "Kunde@Extern.de"),
-        _n("Anderes", "X", "kunde@extern.de"),
+        _n("Angebot", "RICHTIG", "Kunde@Extern.example"),
+        _n("Anderes", "X", "kunde@extern.example"),
     ])
-    k = asyncio.run(graph_client.konversation_per_betreff("ich@x", "AW: Angebot", ["kunde@extern.de"]))
+    k = asyncio.run(graph_client.konversation_per_betreff("ich@x", "AW: Angebot", ["kunde@extern.example"]))
     assert k == "RICHTIG"
     assert asyncio.run(graph_client.konversation_per_betreff("ich@x", "WG: Angebot", [])) == "NEUESTE"
     assert asyncio.run(graph_client.konversation_per_betreff("ich@x", "Gibt es nicht", [])) is None
@@ -677,14 +677,14 @@ def _suche(postfach, betreff, an):
 
 def test_aeltere_mail_wird_ueber_den_absender_gefunden(monkeypatch):
     # Die beantwortete Mail kann ausserhalb der letzten 100 liegen.
-    urls = _graph_liste(monkeypatch, [_n("Anderes", "X", "a@b.de")], je_absender={
+    urls = _graph_liste(monkeypatch, [_n("Anderes", "X", "a@b.example")], je_absender={
         "echo@partner.example": [_n("Header-Echo: (ohne Betreff)", "ALT", "echo@partner.example",
                               zeit="2026-10-17T19:06:00Z"),
                            _n("Header-Echo: Test", "SEPT", "echo@partner.example",
                               zeit="2026-09-05T16:29:00Z")],
-        "zweit@x.de": [_n("Re: Header-Echo: (ohne Betreff)", "AELTER", "zweit@x.de",
+        "zweit@x.example": [_n("Re: Header-Echo: (ohne Betreff)", "AELTER", "zweit@x.example",
                           zeit="2026-10-01T08:00:00Z")]})
-    k = _suche("ich@x.de", "Re: Header-Echo: (ohne Betreff)", ["zweit@x.de", "echo@partner.example", "ich@x.de"])
+    k = _suche("ich@x.example", "Re: Header-Echo: (ohne Betreff)", ["zweit@x.example", "echo@partner.example", "ich@x.example"])
     assert k == "ALT"                                   # jüngste über alle Absender
     gefiltert = [u for u in urls if "$filter=" in u]
     assert len(gefiltert) == 2                          # das eigene Postfach nicht
@@ -694,30 +694,30 @@ def test_aeltere_mail_wird_ueber_den_absender_gefunden(monkeypatch):
 def test_absender_suche_nur_wenn_die_letzten_100_nichts_finden(monkeypatch):
     # Antwort auf die eigene, neue Mail: Ein alter gleichnamiger Faden des
     # Empfängers darf nicht gewinnen.
-    urls = _graph_liste(monkeypatch, [_n("Angebot", "EIGENE", "ich@x.de")], je_absender={
-        "kunde@extern.de": [_n("Angebot", "ALT", "kunde@extern.de", zeit="2025-01-01T00:00:00Z")]})
-    assert _suche("ich@x.de", "AW: Angebot", ["kunde@extern.de"]) == "EIGENE"
+    urls = _graph_liste(monkeypatch, [_n("Angebot", "EIGENE", "ich@x.example")], je_absender={
+        "kunde@extern.example": [_n("Angebot", "ALT", "kunde@extern.example", zeit="2025-01-01T00:00:00Z")]})
+    assert _suche("ich@x.example", "AW: Angebot", ["kunde@extern.example"]) == "EIGENE"
     assert not [u for u in urls if "$filter=" in u]
 
 
 @pytest.mark.parametrize("adresse", [
-    "a'or'1@x.de", "a@x.de') or (1 eq 1", "a b@x.de", "a@x", "a(@x.de", "@x.de",
+    "a'or'1@x.example", "a@x.example') or (1 eq 1", "a b@x.example", "a@x", "a(@x.example", "@x.example",
 ])
 def test_unsichere_adresse_geht_nicht_in_den_filter(monkeypatch, adresse):
     urls = _graph_liste(monkeypatch, [])
-    assert _suche("ich@x.de", "AW: Angebot", [adresse]) is None
+    assert _suche("ich@x.example", "AW: Angebot", [adresse]) is None
     assert not [u for u in urls if "$filter=" in u]
 
 
 def test_absender_suche_hoechstens_fuenf_adressen(monkeypatch):
     urls = _graph_liste(monkeypatch, [])
-    _suche("ich@x.de", "AW: Angebot", [f"a{i}@x.de" for i in range(9)])
+    _suche("ich@x.example", "AW: Angebot", [f"a{i}@x.example" for i in range(9)])
     assert len([u for u in urls if "$filter=" in u]) == 5
 
 
 @pytest.mark.parametrize("aufruf", [
-    lambda mid: graph_client.update_sent_item("ich@x.de", mid, "<p>x</p>"),
-    lambda mid: graph_client.cleanup_sent_items("ich@x.de", mid, "<p>x</p>"),
+    lambda mid: graph_client.update_sent_item("ich@x.example", mid, "<p>x</p>"),
+    lambda mid: graph_client.cleanup_sent_items("ich@x.example", mid, "<p>x</p>"),
 ])
 def test_message_id_mit_hochkomma_bleibt_im_filter(monkeypatch, aufruf):
     # Die Message-ID kommt aus dem Mailkopf; ein ' darf die Abfrage nicht
@@ -733,17 +733,17 @@ def _antwort_mail(rumpf, in_reply_to=None, references=None):
     roh = _mail(betreff="AW: Hallo", rumpf=rumpf).decode()
     kopf = "".join(f"{n}: {w}\r\n" for n, w in (("In-Reply-To", in_reply_to),
                                                   ("References", references)) if w)
-    return roh.replace("Message-ID: <m1@firma.de>\r\n", "Message-ID: <m1@firma.de>\r\n" + kopf).encode()
+    return roh.replace("Message-ID: <m1@firma.example>\r\n", "Message-ID: <m1@firma.example>\r\n" + kopf).encode()
 
 
 GW_SIG = ("<table><tr><td>Max Muster - Beratung</td></tr><tr><td>Musterweg 1, 52066 Aachen</td></tr>"
-          "<tr><td>Tel. +49 241 123456</td></tr><tr><td>max@firma.de</td></tr></table>")
+          "<tr><td>Tel. +49 241 123456</td></tr><tr><td>max@firma.example</td></tr></table>")
 
 
 @pytest.fixture
 def gw_kette(anlage, monkeypatch):  # noqa: F811
-    anlage["MAILBOX_CONFIG"]["max@firma.de"]["min_template"] = "Kurz"
-    bekannt = {"<signiert@firma.de>"}
+    anlage["MAILBOX_CONFIG"]["max@firma.example"]["min_template"] = "Kurz"
+    bekannt = {"<signiert@firma.example>"}
     monkeypatch.setattr(sig_thread, "kennt", lambda s, refs: bool(set(refs or []) & bekannt))
     monkeypatch.setattr(signature_engine, "render",
                         lambda u, template_name=None, **kw:
@@ -758,18 +758,18 @@ def _bekam(html):
 def test_gw_verweis_ohne_zitat_bekommt_die_volle(gw_kette):
     # Echo-Dienst: References nennt die signierte Mail, die
     # beantwortete Mail selbst ist eine andere und zitiert sie nicht.
-    html = _versand(gw_kette, _antwort_mail("<p>Danke</p>", in_reply_to="<echo@x.de>",
-                                            references="<signiert@firma.de> <echo@x.de>"))
+    html = _versand(gw_kette, _antwort_mail("<p>Danke</p>", in_reply_to="<echo@x.example>",
+                                            references="<signiert@firma.example> <echo@x.example>"))
     assert _bekam(html) == "Voll"
 
 
 def test_gw_antwort_auf_die_eigene_signierte_mail(gw_kette):
-    html = _versand(gw_kette, _antwort_mail("<p>Nachtrag</p>", in_reply_to="<signiert@firma.de>"))
+    html = _versand(gw_kette, _antwort_mail("<p>Nachtrag</p>", in_reply_to="<signiert@firma.example>"))
     assert _bekam(html) == "Kurz"
 
 
 def test_gw_ohne_in_reply_to_zaehlt_der_letzte_verweis(gw_kette):
-    html = _versand(gw_kette, _antwort_mail("<p>x</p>", references="<a@x.de> <signiert@firma.de>"))
+    html = _versand(gw_kette, _antwort_mail("<p>x</p>", references="<a@x.example> <signiert@firma.example>"))
     assert _bekam(html) == "Kurz"
 
 
@@ -777,14 +777,14 @@ def test_gw_signaturtext_im_zitat_ohne_kennung(gw_kette):
     # Fremdes Outlook hat die Gateway-Kennung beim Zitieren verworfen.
     zitat = ('<div id="divRplyFwdMsg">Von: Kunde</div><div><p>Frage</p><p>Max Muster - Beratung<br>'
              'Musterweg 1, 52066 Aachen<br>Tel. +49 241 123456</p></div>')
-    html = _versand(gw_kette, _antwort_mail("<p>Antwort</p>" + zitat, in_reply_to="<kunde@x.de>"))
+    html = _versand(gw_kette, _antwort_mail("<p>Antwort</p>" + zitat, in_reply_to="<kunde@x.example>"))
     assert _bekam(html) == "Kurz"
 
 
 def test_gw_signaturtext_nur_im_verfassenbereich_zaehlt_nicht(gw_kette):
     # Die Client-Signatur im eigenen Text darf keine Kette vortäuschen.
     eigen = "<p>Antwort</p><p>Max Muster - Beratung<br>Musterweg 1, 52066 Aachen<br>Tel. +49 241 123456</p>"
-    html = _versand(gw_kette, _antwort_mail(eigen, in_reply_to="<kunde@x.de>"))
+    html = _versand(gw_kette, _antwort_mail(eigen, in_reply_to="<kunde@x.example>"))
     assert "[Kurz]" not in html
 
 
@@ -792,7 +792,7 @@ def test_gw_signaturtext_ueber_dem_zitat_zaehlt_nicht(gw_kette):
     # Client-Signatur im eigenen Text, darunter ein Zitat OHNE die eigene.
     eigen = "<p>Antwort</p><p>Max Muster - Beratung<br>Musterweg 1, 52066 Aachen<br>Tel. +49 241 123456</p>"
     zitat = '<div id="divRplyFwdMsg">Von: Kunde</div><div><p>Frage ohne Signatur von Max</p></div>'
-    html = _versand(gw_kette, _antwort_mail(eigen + zitat, in_reply_to="<kunde@x.de>"))
+    html = _versand(gw_kette, _antwort_mail(eigen + zitat, in_reply_to="<kunde@x.example>"))
     assert "[Kurz]" not in html
 
 
@@ -805,5 +805,5 @@ def test_gw_antwort_signatur_im_zitat_zaehlt_auch(gw_kette, monkeypatch):
                          else f"<p>[{template_name}]</p>", "x"))
     zitat = ('<div id="divRplyFwdMsg">Von: Kunde</div><div><p>Frage</p>'
              '<p>Viele Grüsse, Max M.</p><p>Mobil 0151 99887766</p></div>')
-    html = _versand(gw_kette, _antwort_mail("<p>Antwort</p>" + zitat, in_reply_to="<kunde@x.de>"))
+    html = _versand(gw_kette, _antwort_mail("<p>Antwort</p>" + zitat, in_reply_to="<kunde@x.example>"))
     assert "Musterweg 1" not in html and html.count("Mobil 0151 99887766") == 2

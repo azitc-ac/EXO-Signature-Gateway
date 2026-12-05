@@ -432,10 +432,10 @@ def _zelle(html: str):
 
 def test_feste_mailadresse_wird_kein_kontaktbaustein():
     b = tp._als_link_block(_zelle(
-        '<td>E-Mail: <a href="mailto:info@fremdefirma.de">info@fremdefirma.de</a></td>'))
+        '<td>E-Mail: <a href="mailto:info@fremdefirma.example">info@fremdefirma.example</a></td>'))
     assert b is None, (
         f"feste Adresse wurde zu {b} — beim Rendern stünde dort die Adresse "
-        f"des Postfachinhabers statt info@fremdefirma.de")
+        f"des Postfachinhabers statt info@fremdefirma.example")
 
 
 def test_feste_rufnummer_wird_kein_kontaktbaustein():
@@ -461,11 +461,11 @@ def test_feste_angaben_bleiben_im_ergebnis_wortgetreu():
     """Der Beweis über den ganzen Weg: was drinstand, steht danach noch drin."""
     roh = ('<div><p>Musterfirma GmbH</p>'
            '<p>Tel: <a href="tel:+4924112345">+49 241 12345</a></p>'
-           '<p><a href="mailto:info@fremdefirma.de">info@fremdefirma.de</a></p></div>')
+           '<p><a href="mailto:info@fremdefirma.example">info@fremdefirma.example</a></p></div>')
     meta = tp.parse_html(roh)
     meta.pop("_hinweise", None)
     erneut = tb.render_html(meta)
-    for fest in ("info@fremdefirma.de", "+49 241 12345", "Musterfirma GmbH"):
+    for fest in ("info@fremdefirma.example", "+49 241 12345", "Musterfirma GmbH"):
         assert fest in erneut, f"'{fest}' ging verloren oder wurde ersetzt:\n{erneut}"
     assert "{{ user." not in erneut, (
         f"feste Angaben wurden durch Platzhalter ersetzt:\n{erneut}")

@@ -25,7 +25,7 @@ class _FakeClient:
     async def __aexit__(self, *a): return False
     async def get(self, url, headers=None):
         _FakeClient.gets += 1
-        return _FakeResp({"displayName": "Erika", "mail": "erika@x.de", "businessPhones": []})
+        return _FakeResp({"displayName": "Erika", "mail": "erika@x.example", "businessPhones": []})
 
 
 def _token(*a, **k):
@@ -44,8 +44,8 @@ def _setup(monkeypatch, store):
 def test_profil_wird_gecacht(monkeypatch):
     """Zwei get_user-Aufrufe → nur EIN Graph-Call."""
     _setup(monkeypatch, {})
-    u1 = asyncio.run(gc.get_user("erika@x.de"))
-    u2 = asyncio.run(gc.get_user("erika@x.de"))
+    u1 = asyncio.run(gc.get_user("erika@x.example"))
+    u2 = asyncio.run(gc.get_user("erika@x.example"))
     assert u1.displayName == "Erika" and u2.displayName == "Erika"
     assert _FakeClient.gets == 1, f"erwartete 1 Graph-Call, waren {_FakeClient.gets}"
 
@@ -55,9 +55,9 @@ def test_settings_bleiben_live_trotz_cache(monkeypatch):
     Aufruf spiegelt sie SOFORT, obwohl das Profil aus dem Cache kommt."""
     store = {"USER_OVERRIDES": {}}
     _setup(monkeypatch, store)
-    u1 = asyncio.run(gc.get_user("erika@x.de"))
+    u1 = asyncio.run(gc.get_user("erika@x.example"))
     assert u1.jobTitle == ""                                   # noch kein Override
-    store["USER_OVERRIDES"] = {"erika@x.de": {"user.jobTitle": "Chefin"}}
-    u2 = asyncio.run(gc.get_user("erika@x.de"))
+    store["USER_OVERRIDES"] = {"erika@x.example": {"user.jobTitle": "Chefin"}}
+    u2 = asyncio.run(gc.get_user("erika@x.example"))
     assert u2.jobTitle == "Chefin"                             # greift ohne Cache-Ablauf
     assert _FakeClient.gets == 1                               # Profil nur einmal geholt

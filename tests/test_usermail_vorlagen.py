@@ -66,14 +66,14 @@ def test_ohne_ca_namen_bleibt_der_satz_lesbar():
 
 def test_fremdtext_wird_im_html_maskiert():
     """Der Anbietername stammt aus dem Hub-Katalog, also von aussen."""
-    _, html = usermail.rendern("cert_pending", "e@x.de", '<script>alert(1)</script>')
+    _, html = usermail.rendern("cert_pending", "e@x.example", '<script>alert(1)</script>')
     assert "<script>" not in html
     assert "&lt;script&gt;" in html
 
 
 def test_der_betreff_wird_nicht_html_maskiert():
     """Eine Betreffzeile ist Text. Sonst stünde dort „D&amp;B Trust"."""
-    betreff, _ = usermail.rendern("cert_pending", "e@x.de", "D&B Trust")
+    betreff, _ = usermail.rendern("cert_pending", "e@x.example", "D&B Trust")
     assert "&amp;" not in betreff
 
 
@@ -95,7 +95,7 @@ def test_ohne_betreff_greift_der_vorgabe_betreff(vorlagenverzeichnis):
     _speichern(vorlagenverzeichnis, "cert_ready", {
         "version": 1, "kind": usermail.KIND, "betreff": "   ",
         "blocks": [{"type": "freetext", "html": "kurz"}]})
-    betreff, _ = usermail.rendern("cert_ready", "e@x.de", "CA")
+    betreff, _ = usermail.rendern("cert_ready", "e@x.example", "CA")
     assert betreff == usermail.VORLAGEN["cert_ready"]["betreff"]
 
 
@@ -104,7 +104,7 @@ def test_kaputte_fassung_faellt_auf_die_vorgabe_zurueck(vorlagenverzeichnis):
     steht. Eine verunglückte Vorlage darf ihn nicht anhalten."""
     (vorlagenverzeichnis / f"{usermail.dateiname('cert_pending')}.meta.json").write_text(
         "{kein json", encoding="utf-8")
-    _, html = usermail.rendern("cert_pending", "e@x.de", "CA")
+    _, html = usermail.rendern("cert_pending", "e@x.example", "CA")
     assert "Diese Mail ist echt" in html
 
 
@@ -112,7 +112,7 @@ def test_unsinniger_jinja_ausdruck_verhindert_die_nachricht_nicht(vorlagenverzei
     _speichern(vorlagenverzeichnis, "cert_pending", {
         "version": 1, "kind": usermail.KIND,
         "blocks": [{"type": "freetext", "html": "{{ kaputt( }}"}]})
-    ergebnis = usermail.rendern("cert_pending", "e@x.de", "CA")
+    ergebnis = usermail.rendern("cert_pending", "e@x.example", "CA")
     assert ergebnis is not None and "Diese Mail ist echt" in ergebnis[1]
 
 
@@ -123,7 +123,7 @@ def test_sandbox_wehrt_zugriff_auf_python_interna_ab(vorlagenverzeichnis):
         "version": 1, "kind": usermail.KIND,
         "blocks": [{"type": "freetext",
                     "html": "{{ ''.__class__.__mro__[1].__subclasses__() }}"}]})
-    _, html = usermail.rendern("cert_ready", "e@x.de", "CA")
+    _, html = usermail.rendern("cert_ready", "e@x.example", "CA")
     assert "subclasses" not in html and "TextIOWrapper" not in html
     # Rückfall auf die Vorgabe statt Preisgabe: Die Sandbox wirft, der Rückfall
     # greift, und die Nachricht geht mit dem geprüften Text hinaus.
@@ -162,7 +162,7 @@ def test_standard_traegt_das_typfeld():
 
 
 def test_unbekannter_schluessel_liefert_nichts():
-    assert usermail.rendern("gibtsnicht", "e@x.de", "CA") is None
+    assert usermail.rendern("gibtsnicht", "e@x.example", "CA") is None
 
 
 # ── Trennung von den Signaturen ──────────────────────────────────────────────
@@ -227,7 +227,7 @@ def test_bausteine_sind_freitext_nicht_html():
 def test_auszeichnung_wird_zu_fettdruck():
     """Gegenprobe zum vorigen Test: `**…**` muss auch ankommen, sonst stünde
     der Text zwar sauber da, aber ohne die Betonung, auf die es ankommt."""
-    _, html = usermail.rendern("cert_pending", "e@x.de", "CA")
+    _, html = usermail.rendern("cert_pending", "e@x.example", "CA")
     assert "<strong>" in html
     assert "&lt;strong&gt;" not in html, "rohes HTML wurde maskiert angezeigt"
     assert "**" not in html, "die Auszeichnung blieb als Zeichen stehen"

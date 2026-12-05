@@ -90,9 +90,9 @@ def test_gemeinsame_remote_domain_wird_nie_entfernt():
 
 def test_parameter_aus_einstellungen():
     p = rueckbau.parameter({"GATEWAY_NAME": " GW A ", "CLIENT_ID": "id", "TENANT_DOMAIN": "t.onmicrosoft.com",
-                            "MAILBOX_CONFIG": {"g1": {"primary": "B@x.de"}, "g2": {"primary": "a@x.de"}, "g3": {}}})
+                            "MAILBOX_CONFIG": {"g1": {"primary": "B@x.example"}, "g2": {"primary": "a@x.example"}, "g3": {}}})
     assert p[p.index("-GatewayName") + 1] == "GW A"
-    assert p[p.index("-Mailboxes") + 1] == "a@x.de,b@x.de"
+    assert p[p.index("-Mailboxes") + 1] == "a@x.example,b@x.example"
     assert rueckbau.parameter({})[1] == "EXO Signature Gateway"
 
 

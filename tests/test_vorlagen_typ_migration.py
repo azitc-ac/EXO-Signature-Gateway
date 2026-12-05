@@ -53,7 +53,7 @@ def test_eindeutiges_banner_wird_migriert(verz, monkeypatch):
 def test_disclaimer_ueber_postfach_uebersteuerung(verz, monkeypatch):
     """Per-Postfach als disclaimer_template zugewiesen → kind=disclaimer."""
     _vorlage(verz, "Haftung", kind="signatur")
-    _settings(monkeypatch, MAILBOX_CONFIG={"a@x.de": {"disclaimer_template": "Haftung"}})
+    _settings(monkeypatch, MAILBOX_CONFIG={"a@x.example": {"disclaimer_template": "Haftung"}})
 
     vorlagen_typ.migriere_bestand()
 
@@ -208,12 +208,12 @@ def _store(monkeypatch, mailbox_config):
 def test_nachziehen_entfernt_felder_bei_use_policy_true(monkeypatch):
     cfg = {"guid1": {"sig": True, "use_policy": True,
                      "banner_template": "B", "oof_template": "O",
-                     "known_addresses": ["a@x.de"]}}
+                     "known_addresses": ["a@x.example"]}}
     geschrieben = _store(monkeypatch, cfg)
     assert vorlagen_typ.use_policy_nachziehen() == 1
     neu = geschrieben["MAILBOX_CONFIG"]["guid1"]
     assert "banner_template" not in neu and "use_policy" not in neu
-    assert neu["sig"] is True and neu["known_addresses"] == ["a@x.de"]  # Rest bleibt
+    assert neu["sig"] is True and neu["known_addresses"] == ["a@x.example"]  # Rest bleibt
     # Wahl-Slots (sig/min/oof) galten auch bei use_policy=true — nie löschen.
     assert neu["oof_template"] == "O"
 

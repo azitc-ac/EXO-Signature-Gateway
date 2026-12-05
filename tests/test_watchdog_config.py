@@ -170,7 +170,7 @@ def test_deploy_start_valide_startet_task(anlage, monkeypatch):
     c, _ = anlage
     from webui.routen import waechter
     monkeypatch.setattr(waechter, "keyvault_arm_ok", lambda upn: True)
-    monkeypatch.setattr(waechter, "_get_session_user", lambda req: "admin@t.de")
+    monkeypatch.setattr(waechter, "_get_session_user", lambda req: "admin@t.example")
     gerufen = {}
 
     async def _fake_run(upn, sub, rg, loc, app_name, create_rg):

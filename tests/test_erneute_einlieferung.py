@@ -17,8 +17,8 @@ import held_mails
 import reinject
 
 
-def _mail(mid="<a1@firma.de>", datum="Thu, 12 Nov 2026 20:39:16 +0100", koerper="x"):
-    kopf = b"From: max@firma.de\r\nTo: erika@beispiel.de, eva@beispiel.de\r\n"
+def _mail(mid="<a1@firma.example>", datum="Thu, 12 Nov 2026 20:39:16 +0100", koerper="x"):
+    kopf = b"From: max@firma.example\r\nTo: erika@beispiel.example, eva@beispiel.example\r\n"
     if mid:
         kopf += f"Message-ID: {mid}\r\n".encode()
     if datum:
@@ -40,72 +40,72 @@ def _eintraege(ordner):
 # ── Warteschlange ─────────────────────────────────────────────────────────────
 
 def test_zweite_einlieferung_legt_keine_zweite_kopie_an(leer):
-    a = held_mails.hold("max@firma.de", ["erika@beispiel.de"], _mail(), reason="delivery_failed")
-    b = held_mails.hold("max@firma.de", ["Erika@Beispiel.de"], _mail(koerper="neu signiert"),
+    a = held_mails.hold("max@firma.example", ["erika@beispiel.example"], _mail(), reason="delivery_failed")
+    b = held_mails.hold("max@firma.example", ["Erika@Beispiel.example"], _mail(koerper="neu signiert"),
                         reason="delivery_failed")
     assert b == a and len(_eintraege(leer)) == 1
 
 
 def test_nur_neue_empfaenger_werden_nachgereiht(leer):
-    held_mails.hold("max@firma.de", ["erika@beispiel.de"], _mail(), reason="delivery_failed")
-    held_mails.hold("max@firma.de", ["erika@beispiel.de", "eva@beispiel.de"], _mail(),
+    held_mails.hold("max@firma.example", ["erika@beispiel.example"], _mail(), reason="delivery_failed")
+    held_mails.hold("max@firma.example", ["erika@beispiel.example", "eva@beispiel.example"], _mail(),
                     reason="delivery_failed")
     an = sorted(a for e in _eintraege(leer) for a in e["to_addrs"])
-    assert an == ["erika@beispiel.de", "eva@beispiel.de"] and len(_eintraege(leer)) == 2
+    assert an == ["erika@beispiel.example", "eva@beispiel.example"] and len(_eintraege(leer)) == 2
 
 
 def test_zustellung_traegt_wartende_kopie_aus(leer):
-    held_mails.hold("max@firma.de", ["erika@beispiel.de", "eva@beispiel.de"], _mail(),
+    held_mails.hold("max@firma.example", ["erika@beispiel.example", "eva@beispiel.example"], _mail(),
                     reason="delivery_failed")
-    assert held_mails.merke_zugestellt(_mail(), ["erika@beispiel.de"]) == 1
+    assert held_mails.merke_zugestellt(_mail(), ["erika@beispiel.example"]) == 1
     (e,) = _eintraege(leer)
-    assert e["to_addrs"] == ["eva@beispiel.de"]                  # gekürzt
-    assert held_mails.merke_zugestellt(_mail(), ["EVA@beispiel.de"]) == 1
+    assert e["to_addrs"] == ["eva@beispiel.example"]                  # gekürzt
+    assert held_mails.merke_zugestellt(_mail(), ["EVA@beispiel.example"]) == 1
     assert _eintraege(leer) == []                                # entfernt
 
 
 def test_nach_zustellung_wird_nicht_mehr_eingereiht(leer):
     """Umgekehrte Reihenfolge: Der erste Versuch kam durch, die Antwort ging
     verloren, der zweite scheitert — er darf keine Kopie hinterlassen."""
-    held_mails.merke_zugestellt(_mail(), ["erika@beispiel.de"])
-    r = held_mails.hold("max@firma.de", ["erika@beispiel.de"], _mail(), reason="delivery_failed")
+    held_mails.merke_zugestellt(_mail(), ["erika@beispiel.example"])
+    r = held_mails.hold("max@firma.example", ["erika@beispiel.example"], _mail(), reason="delivery_failed")
     assert r == "bereits-zugestellt" and _eintraege(leer) == []
 
 
 def test_zugestellt_merken_laeuft_ab(leer, monkeypatch):
-    held_mails.merke_zugestellt(_mail(), ["erika@beispiel.de"])
+    held_mails.merke_zugestellt(_mail(), ["erika@beispiel.example"])
     jetzt = held_mails.time.monotonic()
     monkeypatch.setattr(held_mails.time, "monotonic",
                         lambda: jetzt + held_mails._ZUGESTELLT_FENSTER_S + 1)
-    held_mails.hold("max@firma.de", ["erika@beispiel.de"], _mail(), reason="delivery_failed")
+    held_mails.hold("max@firma.example", ["erika@beispiel.example"], _mail(), reason="delivery_failed")
     assert len(_eintraege(leer)) == 1
 
 
 @pytest.mark.parametrize("zweite", [
     _mail(datum="Thu, 12 Nov 2026 20:41:00 +0100"),   # Gerät mit fester Message-ID
-    _mail(mid="<b2@firma.de>"),                        # andere Nachricht
+    _mail(mid="<b2@firma.example>"),                        # andere Nachricht
 ])
 def test_andere_nachricht_wird_nicht_zusammengelegt(leer, zweite):
-    held_mails.hold("max@firma.de", ["erika@beispiel.de"], _mail(), reason="delivery_failed")
-    held_mails.hold("max@firma.de", ["erika@beispiel.de"], zweite, reason="delivery_failed")
+    held_mails.hold("max@firma.example", ["erika@beispiel.example"], _mail(), reason="delivery_failed")
+    held_mails.hold("max@firma.example", ["erika@beispiel.example"], zweite, reason="delivery_failed")
     assert len(_eintraege(leer)) == 2
-    held_mails.merke_zugestellt(zweite, ["erika@beispiel.de"])
+    held_mails.merke_zugestellt(zweite, ["erika@beispiel.example"])
     assert len(_eintraege(leer)) == 1
 
 
 @pytest.mark.parametrize("roh", [_mail(mid=""), _mail(datum="")])
 def test_ohne_kennung_keine_entdoppelung(leer, roh):
-    held_mails.hold("max@firma.de", ["erika@beispiel.de"], roh, reason="delivery_failed")
-    held_mails.hold("max@firma.de", ["erika@beispiel.de"], roh, reason="delivery_failed")
+    held_mails.hold("max@firma.example", ["erika@beispiel.example"], roh, reason="delivery_failed")
+    held_mails.hold("max@firma.example", ["erika@beispiel.example"], roh, reason="delivery_failed")
     assert len(_eintraege(leer)) == 2
-    assert held_mails.merke_zugestellt(roh, ["erika@beispiel.de"]) == 0
+    assert held_mails.merke_zugestellt(roh, ["erika@beispiel.example"]) == 0
     assert len(_eintraege(leer)) == 2
 
 
 def test_wartungsmodus_bleibt_unberuehrt(leer):
-    held_mails.hold("max@firma.de", ["erika@beispiel.de"], _mail())          # maintenance
-    held_mails.hold("max@firma.de", ["erika@beispiel.de"], _mail())
-    held_mails.merke_zugestellt(_mail(), ["erika@beispiel.de"])
+    held_mails.hold("max@firma.example", ["erika@beispiel.example"], _mail())          # maintenance
+    held_mails.hold("max@firma.example", ["erika@beispiel.example"], _mail())
+    held_mails.merke_zugestellt(_mail(), ["erika@beispiel.example"])
     assert len(_eintraege(leer)) == 2
 
 
@@ -113,22 +113,22 @@ def test_wartungsmodus_bleibt_unberuehrt(leer):
 
 def test_send_vermerkt_nur_tatsaechlich_zugestellte(leer, monkeypatch):
     def _senden(von, an, roh, force_mime=False, queue=True):
-        reinject._fail_delivery(von, ["eva@beispiel.de"], roh, "test", queue)
+        reinject._fail_delivery(von, ["eva@beispiel.example"], roh, "test", queue)
     monkeypatch.setattr(reinject, "_senden", _senden)
-    reinject.send("max@firma.de", ["erika@beispiel.de", "eva@beispiel.de"], _mail())
+    reinject.send("max@firma.example", ["erika@beispiel.example", "eva@beispiel.example"], _mail())
     (e,) = _eintraege(leer)
-    assert e["to_addrs"] == ["eva@beispiel.de"]
-    assert held_mails._bereits_zugestellt(held_mails._kennung(_mail()), "erika@beispiel.de",
+    assert e["to_addrs"] == ["eva@beispiel.example"]
+    assert held_mails._bereits_zugestellt(held_mails._kennung(_mail()), "erika@beispiel.example",
                                           held_mails.time.monotonic())
-    assert not held_mails._bereits_zugestellt(held_mails._kennung(_mail()), "eva@beispiel.de",
+    assert not held_mails._bereits_zugestellt(held_mails._kennung(_mail()), "eva@beispiel.example",
                                               held_mails.time.monotonic())
 
 
 def test_erfolgreiche_zustellung_raeumt_frueheren_versuch_weg(leer, monkeypatch):
     """Erster Versuch eingereiht, zweiter zugestellt: die Warteschlange ist leer."""
-    held_mails.hold("max@firma.de", ["erika@beispiel.de"], _mail(), reason="delivery_failed")
+    held_mails.hold("max@firma.example", ["erika@beispiel.example"], _mail(), reason="delivery_failed")
     monkeypatch.setattr(reinject, "_senden", lambda *a, **k: None)
-    reinject.send("max@firma.de", ["erika@beispiel.de"], _mail(koerper="zweiter Versuch"))
+    reinject.send("max@firma.example", ["erika@beispiel.example"], _mail(koerper="zweiter Versuch"))
     assert _eintraege(leer) == []
 
 
@@ -137,7 +137,7 @@ def test_gescheiterter_manueller_versuch_vermerkt_nichts(leer, monkeypatch):
         reinject._fail_delivery(von, an, roh, "test", queue)
     monkeypatch.setattr(reinject, "_senden", _senden)
     with pytest.raises(RuntimeError):
-        reinject.send("max@firma.de", ["erika@beispiel.de"], _mail(), queue_on_failure=False)
+        reinject.send("max@firma.example", ["erika@beispiel.example"], _mail(), queue_on_failure=False)
     assert held_mails._zugestellt == {}
 
 
@@ -157,7 +157,7 @@ def test_weiterleitung_setzt_die_wartezeit_vor_dem_senden(monkeypatch):
     import settings_store
     import aussenadresse
     monkeypatch.setattr(settings_store, "get", lambda k, *a, **kw: {
-        "RELAY_TARGETS": {"gw2": {"host": "gw2.firma.de", "port": 25, "starttls": False}},
+        "RELAY_TARGETS": {"gw2": {"host": "gw2.firma.example", "port": 25, "starttls": False}},
         "RELAY_TARGET_PW": {}}.get(k))
     monkeypatch.setattr(aussenadresse, "ehlo_hostname", lambda: "gw.test")
     ablauf = []
@@ -172,7 +172,7 @@ def test_weiterleitung_setzt_die_wartezeit_vor_dem_senden(monkeypatch):
         def settimeout(self, t): ablauf.append(("warten", t))
         def sendmail(self, *a): ablauf.append(("senden", None))
     monkeypatch.setattr(reinject.smtplib, "SMTP", _SMTP)
-    reinject._relay_to_target("gw2", "a@x.de", ["b@y.de"], b"x", antwort_s=240)
+    reinject._relay_to_target("gw2", "a@x.example", ["b@y.example"], b"x", antwort_s=240)
     assert ablauf == [("verbinden", 30), ("warten", 240), ("senden", None)]
 
 

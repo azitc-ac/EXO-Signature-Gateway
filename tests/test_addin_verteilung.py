@@ -72,9 +72,9 @@ def _aufgabe_da():
 
 def test_a_niemand_aktuell_bleibt_offen_mit_admin_center(stand, monkeypatch):
     _uhr(monkeypatch, T0)
-    g = _postfaecher(stand, {"a@x.de": "1.10.31", "b@x.de": "1.10.31"})
-    assert g["a@x.de"]["checks"]["addin_verfassen"]["status"] == "warn"
-    assert "Aktualisieren" in g["a@x.de"]["checks"]["addin_verfassen"]["detail"]
+    g = _postfaecher(stand, {"a@x.example": "1.10.31", "b@x.example": "1.10.31"})
+    assert g["a@x.example"]["checks"]["addin_verfassen"]["status"] == "warn"
+    assert "Aktualisieren" in g["a@x.example"]["checks"]["addin_verfassen"]["detail"]
     p = abnahme._addin_fassung()
     assert p["zustand"] == abnahme.OFFEN and "Aktualisieren" in p["zu_tun"]
     assert _aufgabe_da()
@@ -85,13 +85,13 @@ def test_a_niemand_aktuell_bleibt_offen_mit_admin_center(stand, monkeypatch):
 def test_b_verteilung_erzeugt_weder_aufgabe_noch_warnung(stand, monkeypatch):
     _uhr(monkeypatch, T0)
     # Reihenfolge absichtlich: das veraltete Postfach VOR dem aktuellen.
-    g = _postfaecher(stand, {"alt@x.de": "1.10.31", "neu@x.de": SOLL, "neu2@x.de": SOLL,
-                              "leer@x.de": ""})
-    alt = g["alt@x.de"]["checks"]["addin_verfassen"]
+    g = _postfaecher(stand, {"alt@x.example": "1.10.31", "neu@x.example": SOLL, "neu2@x.example": SOLL,
+                              "leer@x.example": ""})
+    alt = g["alt@x.example"]["checks"]["addin_verfassen"]
     assert alt["status"] == "info", alt
     assert "Aktualisieren" not in alt["detail"] and "Nichts zu tun" in alt["detail"]
     assert health_check._compute_overall({"x": alt}) == "ok"
-    assert g["leer@x.de"]["checks"]["addin_verfassen"]["status"] == "skip"
+    assert g["leer@x.example"]["checks"]["addin_verfassen"]["status"] == "skip"
     p = abnahme._addin_fassung()
     assert p["zustand"] == abnahme.OK, p
     assert "Verteilung läuft: 2 von 4" in p["befund"]
@@ -100,7 +100,7 @@ def test_b_verteilung_erzeugt_weder_aufgabe_noch_warnung(stand, monkeypatch):
 
 def test_b_auch_spaeter_innerhalb_des_fensters(stand, monkeypatch):
     _uhr(monkeypatch, T0)
-    _postfaecher(stand, {"alt@x.de": "1.10.31", "neu@x.de": SOLL})
+    _postfaecher(stand, {"alt@x.example": "1.10.31", "neu@x.example": SOLL})
     _uhr(monkeypatch, T0 + timedelta(hours=71))
     assert abnahme._addin_fassung()["zustand"] == abnahme.OK
     assert not _aufgabe_da()
@@ -110,7 +110,7 @@ def test_b_auch_spaeter_innerhalb_des_fensters(stand, monkeypatch):
 
 def test_c_nach_72_stunden_offen_mit_zuweisung(stand, monkeypatch):
     _uhr(monkeypatch, T0)
-    _postfaecher(stand, {"alt@x.de": "1.10.31", "neu@x.de": SOLL, "leer@x.de": ""})
+    _postfaecher(stand, {"alt@x.example": "1.10.31", "neu@x.example": SOLL, "leer@x.example": ""})
     _uhr(monkeypatch, T0 + timedelta(hours=73))
     # Abnahme rechnet gegen JETZT — auch ohne neue Postfachprüfung.
     p = abnahme._addin_fassung()
@@ -127,16 +127,16 @@ def test_c_nach_72_stunden_offen_mit_zuweisung(stand, monkeypatch):
 
 def test_neue_soll_fassung_setzt_die_uhr_zurueck(stand, monkeypatch):
     _uhr(monkeypatch, T0)
-    _postfaecher(stand, {"alt@x.de": "1.10.31", "neu@x.de": SOLL})
+    _postfaecher(stand, {"alt@x.example": "1.10.31", "neu@x.example": SOLL})
     assert av.erstmals("verfassen", SOLL) == T0
     stand["_ADDIN_VERFASSEN_STAND"] = {"hash": "h2", "version": "1.11.60", "seit": "2026-11-20"}
     _uhr(monkeypatch, T0 + timedelta(days=5))
     assert av.erstmals("verfassen", "1.11.60") is None
-    g = _postfaecher(stand, {"alt@x.de": SOLL, "neu@x.de": SOLL})   # keiner auf 1.11.60
-    assert g["alt@x.de"]["checks"]["addin_verfassen"]["status"] == "warn"
+    g = _postfaecher(stand, {"alt@x.example": SOLL, "neu@x.example": SOLL})   # keiner auf 1.11.60
+    assert g["alt@x.example"]["checks"]["addin_verfassen"]["status"] == "warn"
     assert "Aktualisieren" in abnahme._addin_fassung()["zu_tun"]
     # Erst das erste Postfach auf 1.11.60 startet die neue Uhr.
-    _postfaecher(stand, {"alt@x.de": SOLL, "neu@x.de": "1.11.60"})
+    _postfaecher(stand, {"alt@x.example": SOLL, "neu@x.example": "1.11.60"})
     assert av.erstmals("verfassen", "1.11.60") == T0 + timedelta(days=5)
     assert abnahme._addin_fassung()["zustand"] == abnahme.OK
 
@@ -147,18 +147,18 @@ def test_ohne_pruefung_kein_falsches_ok(stand, monkeypatch):
     _uhr(monkeypatch, T0)
     assert abnahme._addin_fassung()["zustand"] == abnahme.UNBEKANNT
     # PowerShell-Fehler: Postfachprüfung lieferte „nicht abgefragt“.
-    stand["MAILBOX_HEALTH"] = {"a@x.de": {"checks": {
+    stand["MAILBOX_HEALTH"] = {"a@x.example": {"checks": {
         "addin_verfassen": health_check._check_addins(None)["verfassen"]}}}
     assert abnahme._addin_fassung()["zustand"] == abnahme.UNBEKANNT
     # Ergebnisse gegen eine ÄLTERE Soll-Fassung zählen nicht als Befund.
-    stand["MAILBOX_HEALTH"] = {"a@x.de": {"checks": {"addin_verfassen": {
+    stand["MAILBOX_HEALTH"] = {"a@x.example": {"checks": {"addin_verfassen": {
         "status": "ok", "ist": "1.10.31", "soll": "1.10.31"}}}}
     assert abnahme._addin_fassung()["zustand"] == abnahme.UNBEKANNT
 
 
 def test_alle_aktuell_ist_ok(stand, monkeypatch):
     _uhr(monkeypatch, T0)
-    _postfaecher(stand, {"a@x.de": SOLL, "b@x.de": "1.11.58"})
+    _postfaecher(stand, {"a@x.example": SOLL, "b@x.example": "1.11.58"})
     p = abnahme._addin_fassung()
     assert p["zustand"] == abnahme.OK and "2 von 2" in p["befund"]
 
@@ -169,12 +169,12 @@ def test_sammellauf_merkt_vor_bevor_er_bewertet(stand, monkeypatch):
     „Aktualisieren“ — obwohl die neue Fassung im selben Lauf schon gesehen wird."""
     import asyncio
     _uhr(monkeypatch, T0)
-    stand["MAILBOX_CONFIG"] = {"alt@x.de": {}, "neu@x.de": {}}
+    stand["MAILBOX_CONFIG"] = {"alt@x.example": {}, "neu@x.example": {}}
     import mailbox_match
-    monkeypatch.setattr(mailbox_match, "configured_addresses", lambda cfg: ["alt@x.de", "neu@x.de"])
+    monkeypatch.setattr(mailbox_match, "configured_addresses", lambda cfg: ["alt@x.example", "neu@x.example"])
     monkeypatch.setattr(health_check, "_veraltete_entfernen", lambda aktuell: None)
-    exo = {"alt@x.de": {"dg_member": True, "addins": {VERF: "1.10.31", KNOPF: "1.9.163"}},
-           "neu@x.de": {"dg_member": True, "addins": {VERF: SOLL, KNOPF: "1.9.163"}}}
+    exo = {"alt@x.example": {"dg_member": True, "addins": {VERF: "1.10.31", KNOPF: "1.9.163"}},
+           "neu@x.example": {"dg_member": True, "addins": {VERF: SOLL, KNOPF: "1.9.163"}}}
     monkeypatch.setattr(health_check, "_check_exo_batch_sync", lambda emails: exo)
     bewertet = []
 
@@ -184,7 +184,7 @@ def test_sammellauf_merkt_vor_bevor_er_bewertet(stand, monkeypatch):
         return {"checks": {"addin_verfassen": r}}
     monkeypatch.setattr(health_check, "run_checks_for_mailbox", _einzeln)
     asyncio.run(health_check.run_all_checks())
-    assert bewertet[0] == ("alt@x.de", "info"), bewertet
+    assert bewertet[0] == ("alt@x.example", "info"), bewertet
 
 
 # ── Get-App gescheitert ≠ nicht installiert (v1.12.43) ────────────────────────
@@ -197,7 +197,7 @@ def test_abfragefehler_ist_nicht_nicht_installiert(stand, monkeypatch):
     r = health_check._check_addins({VERF: "!Der Vorgang wurde gedrosselt", KNOPF: "1.9.163"})
     assert r["verfassen"]["status"] == "skip" and "Abfrage fehlgeschlagen" in r["verfassen"]["detail"]
     assert "soll" not in r["verfassen"], "ein Abfragefehler ist kein Befund gegen das Soll"
-    stand["MAILBOX_HEALTH"] = {"a@x.de": {"checks": {"addin_verfassen": r["verfassen"]}}}
+    stand["MAILBOX_HEALTH"] = {"a@x.example": {"checks": {"addin_verfassen": r["verfassen"]}}}
     assert abnahme._addin_fassung()["zustand"] == abnahme.UNBEKANNT
 
 
@@ -215,7 +215,7 @@ def test_ps_trennt_nicht_gefunden_von_fehler():
 def test_katalog_aktuell_ohne_postfach_ist_verteilung_ohne_aufgabe(stand, monkeypatch):
     _uhr(monkeypatch, T0)
     health_check._katalog_merken({VERF: SOLL, KNOPF: "!Drosselung"})
-    _postfaecher(stand, {"a@x.de": "1.10.31", "b@x.de": "1.10.31"})
+    _postfaecher(stand, {"a@x.example": "1.10.31", "b@x.example": "1.10.31"})
     p = abnahme._addin_fassung()
     assert p["zustand"] == abnahme.OK and "Im Admin Center aktualisiert" in p["befund"], p
     assert not _aufgabe_da()
@@ -227,7 +227,7 @@ def test_katalog_aktuell_aber_72_stunden_spaeter_zuweisung(stand, monkeypatch):
     health_check._katalog_merken({VERF: SOLL})
     _uhr(monkeypatch, T0 + timedelta(hours=73))
     health_check._katalog_merken({VERF: SOLL})              # erneut gelesen: Uhr bleibt
-    _postfaecher(stand, {"a@x.de": "1.10.31"})
+    _postfaecher(stand, {"a@x.example": "1.10.31"})
     p = abnahme._addin_fassung()
     assert p["zustand"] == abnahme.OFFEN and "Jeder" in p["zu_tun"], p
 
@@ -236,7 +236,7 @@ def test_katalog_alt_ist_aktualisieren_mit_grund_und_datum(stand, monkeypatch):
     _uhr(monkeypatch, T0)
     stand["_ADDIN_VERFASSEN_STAND"].update(grund=["Anzeigename geändert (bisher „A“, jetzt „B“)"], rechte_neu=False)
     health_check._katalog_merken({VERF: "1.10.31"})
-    _postfaecher(stand, {"a@x.de": "1.10.31"})
+    _postfaecher(stand, {"a@x.example": "1.10.31"})
     p = abnahme._addin_fassung()
     assert p["zustand"] == abnahme.OFFEN
     assert "vom 12.11.2026" in p["befund"] and "Anzeigename" in p["befund"], p["befund"]
