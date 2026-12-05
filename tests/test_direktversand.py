@@ -312,8 +312,8 @@ def test_wechsel_ohne_schluessel_abgelehnt(werte):
 
 def test_neuer_selektor_unterscheidet_sich_immer():
     from datetime import datetime, timezone
-    t = datetime(2026, 12, 5, tzinfo=timezone.utc)
-    for alt in ("", "s1", "gw202612", "gw20261205"):
+    t = datetime.now(timezone.utc)
+    for alt in ("", "s1", "gw" + t.strftime("%Y%m"), "gw" + t.strftime("%Y%m%d")):
         assert dkim_signatur.neuer_selektor(alt, t) != alt
 
 
