@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.31 — 2026-12-05 — S/MIME: fehlende Zertifikatsketten schon beim Start nachladen
+
+- Fehlt einem S/MIME-Zertifikat die Kette (Zwischenzertifikate), lädt das Gateway sie jetzt **beim Start** und danach alle sechs Stunden über die im Zertifikat angegebene Adresse nach. Bisher geschah das nur im Tageslauf um 08:00; nach einem Neustart signierte ein solches Zertifikat bis dahin ohne Kette, und der Empfänger konnte die Signatur nicht bis zur Wurzel prüfen. Ein gescheiterter Abruf wird wie bisher höchstens alle sieben Tage wiederholt.
+
+**Zu tun:** nichts.
+
 ## v1.15.30 — 2026-12-05 — Knöpfe einheitlich: Schrift, Löschen in Rot, Dateiauswahl
 
 - **Schrift:** Knöpfe, Eingabefelder und Auswahllisten nutzen die Schrift der Oberfläche. Bisher setzte der Browser dort eine eigene (Arial), sodass ein Knopf neben einem gleich gestalteten Link anders aussah.
