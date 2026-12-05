@@ -18,16 +18,16 @@ import pytest
 
 import mail_processor as mp
 
-KOPF = ('<p>Danke, passt.</p><div id="divRplyFwdMsg"><b>Von:</b> Erika Beispiel'
+KOPF = ('<p>Danke, passt.</p><div id="divRplyFwdMsg"><b>Von:</b> Erika Mustermann'
         '<br><b>An:</b> Max Mustermann; kunde@kunde.example</div><div>Hallo zusammen,</div>')
 
 EIGEN = ("<p>Max Mustermann</p><p>Vertrieb</p><p>Firma GmbH</p>"
-         "<p>Ringstraße 9, 8010 Graz</p><p>max.mustermann@firma.at</p>")
+         "<p>Musterstraße 1, 12345 Musterstadt</p><p>max.mustermann@firma.at</p>")
 # Kollegin, gleiche Vorlage: Firma und Anschrift teilen beide — 2 von 5 Zeilen,
 # unter der Schwelle des Textwegs. So prüft der Test die KENNUNG allein.
-KOLLEGIN = ("<p>Erika Beispiel</p><p>Einkauf</p><p>Firma GmbH</p>"
-            "<p>Ringstraße 9, 8010 Graz</p><p>erika.beispiel@firma.at</p>")
-FREMD = ("<p>Erika Beispiel</p><p>Andere AG</p><p>Hauptstraße 1, 1010 Wien</p>"
+KOLLEGIN = ("<p>Erika Mustermann</p><p>Einkauf</p><p>Firma GmbH</p>"
+            "<p>Musterstraße 1, 12345 Musterstadt</p><p>erika.mustermann@firma.at</p>")
+FREMD = ("<p>Erika Mustermann</p><p>Andere AG</p><p>Beispielweg 2, 54321 Beispielstadt</p>"
          "<p>erika@andere.example</p>")
 
 ZEILEN = [mp.text_zeilen(EIGEN)]
@@ -36,7 +36,7 @@ MERKMALE = ["Max Mustermann", "max.mustermann@firma.at"]
 
 def _mail(html: str):
     return email.message_from_string(
-        "From: max.mustermann@firma.at\nTo: erika.beispiel@firma.at\nSubject: AW: x\n"
+        "From: max.mustermann@firma.at\nTo: erika.mustermann@firma.at\nSubject: AW: x\n"
         "MIME-Version: 1.0\nContent-Type: text/html; charset=utf-8\n\n" + html)
 
 
@@ -79,7 +79,7 @@ def test_geteiltes_postfach_ist_ein_absender():
     """Person A signierte als info@, Person B antwortet als info@ — derselbe
     Absender, also Antwort-Signatur. Geprüft wird gegen das Postfach."""
     info = "<p>Kundenservice</p><p>Firma GmbH</p><p>info@firma.at</p>"
-    block_von_a = "<p>Erika Beispiel</p>" + info
+    block_von_a = "<p>Erika Mustermann</p>" + info
     merkmale = ["Kundenservice", "info@firma.at"]
     assert mp.kette_grund(_mail(KOPF + _markiert(block_von_a)), {"info@firma.at"},
                           [mp.text_zeilen(info)], merkmale) == "kennung"
@@ -87,7 +87,7 @@ def test_geteiltes_postfach_ist_ein_absender():
 
 def test_vorlage_ohne_name_und_adresse_vergleicht_den_text():
     """Team-Vorlage ohne Persönliches: dann entscheidet der Text im Block."""
-    team = "<p>Ihr Team Vertrieb</p><p>Firma GmbH</p><p>Ringstraße 9, 8010 Graz</p>"
+    team = "<p>Ihr Team Vertrieb</p><p>Firma GmbH</p><p>Musterstraße 1, 12345 Musterstadt</p>"
     zeilen = [mp.text_zeilen(team)]
     assert mp.kette_grund(_mail(KOPF + _markiert(team)), set(), zeilen, MERKMALE) == "kennung"
     assert mp.kette_grund(_mail(KOPF + _markiert(FREMD)), set(), zeilen, MERKMALE) == ""

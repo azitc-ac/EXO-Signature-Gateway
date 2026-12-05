@@ -350,8 +350,8 @@ def _signaturvorlage() -> dict:
 
 def _anmeldenachweis() -> dict:
     """Meldet sich das Gateway mit dem Zertifikat an — und ist kein Client
-    Secret mehr übrig? Installationen vor v1.10.80 legten bei jeder erneuten
-    Anmeldung in Schritt 5 ein weiteres Secret mit Laufzeit bis 2099 an."""
+    Secret mehr übrig? Ältere Installationen können aus erneuten Anmeldungen in
+    Schritt 5 noch Secrets mit Laufzeit bis 2099 haben; die Prüfung meldet sie."""
     import graph_client
     import setup_wizard
     name = "Anmeldung der App per Zertifikat"
