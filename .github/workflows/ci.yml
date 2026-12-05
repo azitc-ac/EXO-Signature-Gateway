@@ -214,7 +214,7 @@ jobs:
         env:
           BROWSER_PFLICHT: "1"
           SKIP_GRENZE: "1"
-        run: pytest tests/test_ui_browser.py tests/test_mobil_alle_seiten.py -v -rs
+        run: pytest tests/test_ui_browser.py tests/test_mobil_alle_seiten.py tests/test_azure_dns_browser.py -v -rs
 
   build:
     name: Container baut

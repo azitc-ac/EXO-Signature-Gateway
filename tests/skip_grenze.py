@@ -22,6 +22,7 @@ from pathlib import Path
 ERLAUBT_OHNE_BROWSER = {
     "test_ui_browser.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
     "test_mobil_alle_seiten.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
+    "test_azure_dns_browser.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
 }
 
 _uebersprungen: list[tuple[str, str]] = []
