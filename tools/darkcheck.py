@@ -8,8 +8,8 @@ Dieses Skript findet solche Lücken, bevor der Nutzer sie sieht.
 
 Aufruf (aus dem Repo-Wurzelverzeichnis):
     python3 tools/darkcheck.py app/webui/templates app/webui/static/dark-mode.css
-    python3 tools/darkcheck.py ../sig-provider/app/webui/templates \
-                               ../sig-provider/app/webui/templates/base.html
+    python3 tools/darkcheck.py "$HUB_BAUM/app/webui/templates" \
+                               "$HUB_BAUM/app/webui/templates/base.html"
 
 Exit-Code 1, wenn ungedeckte Farben gefunden wurden (CI-tauglich).
 

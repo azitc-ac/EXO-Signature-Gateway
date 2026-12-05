@@ -30,9 +30,10 @@ import json
 import shutil
 import sys
 from pathlib import Path
+import hub_baum
 
 GATEWAY = Path(__file__).resolve().parent.parent
-HUB = GATEWAY.parent / "sig-provider"
+HUB = hub_baum.pfad()
 
 INDEX_REL = "legal/index.json"
 
@@ -98,8 +99,8 @@ def main(argv: list[str]) -> int:
                   f"  → mit --fix erzeugen")
             return 1
 
-    if not HUB.is_dir():
-        print(f"!! Hub-Repo nicht gefunden: {HUB}")
+    if not HUB:
+        print(hub_baum.uebersprungen())
         return 2
 
     probleme = 0

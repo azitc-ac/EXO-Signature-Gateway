@@ -9,9 +9,8 @@ Gateway-Datei mit SMTP-, Relay-, TLS- oder Zustellbezug im Relay eingeordnet ist
     gespiegelt      steht in MIRRORED (Relay tools/driftcheck.py)
     portiert        eigene Relay-Fassung unter `ziel`, Änderungen von Hand nachziehen
     bewusst_nicht   gehört nicht ins Relay (mit Grund)
-    offen           eingeordnet, Port/Entscheidung steht aus (mit Grund, `bis`
-                    als ISO-Datum und `wer`) — nach `bis` ist der Check rot,
-                    damit „offen“ kein Dauerzustand wird
+    offen           eingeordnet, Portierung steht aus (mit Grund und Frist
+                    `bis` als ISO-Datum) — nach `bis` ist der Check rot
 
 Das Register liegt im Relay (`tools/gateway_register.py`, reine Daten) und wird
 mit `ast.literal_eval` gelesen, nie ausgeführt. Was „Bezug“ hat, bestimmt das

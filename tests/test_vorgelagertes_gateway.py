@@ -42,8 +42,10 @@ class _Umschlag:
     def __init__(self, absender, empfaenger):
         self.mail_from = absender
         self.rcpt_tos = list(empfaenger)
+        # certum.pl ist keine Beispieldomäne: Das Gateway erkennt Mails der CA an
+        # ihrem Absender (hub_orders._CA_ABSENDER).
         self.content = (b"From: autoresponder2@certum.pl\r\n"
-                        b"Subject: E-mail verification - exo1\r\n\r\nKlick.\r\n")
+                        b"Subject: E-mail verification - max\r\n\r\nKlick.\r\n")
 
 
 @pytest.fixture

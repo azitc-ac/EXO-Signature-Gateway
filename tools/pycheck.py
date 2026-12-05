@@ -25,9 +25,10 @@ Exit-Code 1 bei Fund.
 import subprocess
 import sys
 from pathlib import Path
+import hub_baum
 
 GATEWAY = Path(__file__).resolve().parent.parent
-HUB = GATEWAY.parent / "sig-provider"
+HUB = hub_baum.pfad()
 
 # Nur diese Meldungsart. pyflakes findet auch unbenutzte Importe und
 # Schattierungen — beides ist Geschmackssache und würde die Prüfung so laut
@@ -58,10 +59,10 @@ def main(argv: list[str]) -> int:
     nur_gateway = "--gateway-only" in argv
     baeume = [("Gateway", GATEWAY)]
     if not nur_gateway:
-        if HUB.is_dir():
+        if HUB:
             baeume.append(("Hub", HUB))
         else:
-            print(f"-- Hub-Repo nicht gefunden ({HUB}), übersprungen")
+            print(hub_baum.uebersprungen())
 
     treffer = 0
     for name, wurzel in baeume:

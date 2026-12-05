@@ -43,9 +43,10 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+import hub_baum
 
 GATEWAY = Path(__file__).resolve().parent.parent
-HUB = GATEWAY.parent / "sig-provider"     # mit --hub zusätzlich geprüft
+HUB = hub_baum.pfad()     # mit --hub zusätzlich geprüft (HUB_BAUM)
 VORLAGEN = GATEWAY / "app" / "webui" / "templates"
 
 # Zeilen, die bewusst abweichen — mit Grund. Ohne Grund ist es keine Ausnahme.
@@ -124,8 +125,11 @@ def pruefe(wurzel: Path) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     baeume = [(GATEWAY, "Gateway")]
-    if "--hub" in argv and HUB.is_dir():
-        baeume.append((HUB, "Hub"))
+    if "--hub" in argv:
+        if HUB:
+            baeume.append((HUB, "Hub"))
+        else:
+            print(hub_baum.uebersprungen())
     treffer = []
     for wurzel, name in baeume:
         t = pruefe(wurzel)

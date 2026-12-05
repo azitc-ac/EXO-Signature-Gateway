@@ -34,9 +34,10 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+import hub_baum
 
 GATEWAY = Path(__file__).resolve().parent.parent
-HUB = GATEWAY.parent / "sig-provider"
+HUB = hub_baum.pfad()
 
 SCRIPT = re.compile(r"<script([^>]*)>(.*?)</script>", re.S)
 JINJA_AUSDRUCK = re.compile(r"\{\{.*?\}\}", re.S)
@@ -115,8 +116,11 @@ def main() -> int:
         return 2
 
     baeume = [("Gateway", GATEWAY)]
-    if not args.gateway_only and HUB.is_dir():
-        baeume.append(("Hub", HUB))
+    if not args.gateway_only:
+        if HUB:
+            baeume.append(("Hub", HUB))
+        else:
+            print(hub_baum.uebersprungen())
 
     fehler: list[str] = []
     geprueft = 0
