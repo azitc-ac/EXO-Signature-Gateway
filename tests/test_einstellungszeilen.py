@@ -38,25 +38,34 @@ def test_bestand_haelt_die_zwei_formen():
     assert r.returncode == 0, r.stdout + r.stderr
 
 
-def test_schalter_bekommt_die_ganze_zeile():
-    """Ohne diese Regel steckt der Text im 200px-Korsett der Feldspalte.
+def test_beschriftung_steht_ueber_dem_feld():
+    """Die Zeile ist eine Spalte: Beschriftung oben, Eingabe darunter, auf jeder
+    Breite. Eine feste Beschriftungsspalte zwänge lange Beschriftungen in
+    Umbrüche und liesse rechts Fläche leer.
 
-    „Fallback bei Fehler – original Mail ohne Signatur weiterleiten" bräche
-    dort auf vier Zeilen um; die meisten Beschriftungen sind länger als
-    34 Zeichen.
-    """
+    ⚠️ Auf die WIRKUNG prüfen, nicht auf das Vorkommen eines Selektors; die
+    gerenderte Gegenprobe steht in test_mobil_alle_seiten
+    (test_einstellungszeilen_gerendert)."""
     import re
-    # ⚠️ Auf die WIRKUNG prüfen, nicht auf das Vorkommen des Selektors.
-    # Eine reine Suche nach der Zeichenkette bliebe grün, wenn eine von zwei
-    # Selektorzeilen fehlt, weil die andere sie noch enthält. Ein Test, der
-    # einen Namen sucht statt eine Regel, bestätigt sich selbst.
-    regel = re.search(
-        r"\.settings-row > label\.checkbox-label:first-child[^{]*\{([^}]*)\}", STYLE_PUR)
-    assert regel, ("Die Schalter-Form hat keine eigene Regel — ihre "
-                   "Beschriftung landet dann in der Feldspalte.")
-    assert re.search(r"flex:\s*1 1 auto", regel.group(1)), (
-        "Die Schalter-Regel gibt dem Kästchen keine wachsende Breite — der Text "
-        "steckt dann weiter im Spaltenkorsett.")
+    regel = re.search(r"(?m)^\.settings-row\s*\{([^}]*)\}", STYLE_PUR)
+    assert regel, "keine Grundregel für .settings-row"
+    assert re.search(r"flex-direction:\s*column", regel.group(1)), (
+        "Die Einstellungszeile steht nicht als Spalte — die Beschriftung rückt "
+        "neben das Feld.")
+    assert not re.search(r"\.settings-row > label[^{]*\{[^}]*flex:\s*0 0 \d+px", STYLE_PUR), (
+        "Die Beschriftung hat wieder eine feste Spaltenbreite.")
+
+
+def test_keine_zeile_setzt_die_ausrichtung_von_hand():
+    """Eine Zeile mit `align-items` im Stilattribut hebt das Strecken auf: Die
+    Kontrollspalte schrumpft auf ihren Inhalt, ihr Erklärtext bricht mitten in
+    der Karte um."""
+    import re
+    funde = [f"{p.name}: {m.group(0)[:80]}"
+             for p in sorted(VORLAGEN.glob("*.html"))
+             for m in re.finditer(r'class="settings-row"[^>]*style="[^"]*align-items[^"]*"',
+                                  p.read_text("utf-8"))]
+    assert not funde, funde
 
 
 def test_feldspalte_gilt_nur_fuer_direkte_kinder():
@@ -73,25 +82,6 @@ def test_feldspalte_gilt_nur_fuer_direkte_kinder():
                          STYLE_PUR), (
         "`.settings-row label:first-child` ohne `>` trifft auch verschachtelte "
         "Labels — in der senkrechten Kontrollspalte wird daraus eine Höhe.")
-
-
-def test_basis_wird_auf_schmalen_schirmen_zurueckgenommen():
-    """`flex-basis` gilt auf der HAUPTACHSE.
-
-    Unter 600px stellt die Zeile auf Spalten um. Eine Basis in Pixeln wäre dort
-    eine Höhe — jede Beschriftung bekäme einen 200px hohen Kasten.
-    """
-    import re
-    # ⚠️ Es gibt MEHRERE `@media (max-width: 600px)`-Blöcke in style.css. Wer
-    # nur im ersten sucht, liest aus dem falschen Abschnitt — und
-    # meldet einen Fehler, den es nicht gibt (und übersieht den, den es gibt).
-    bloecke = [m.start() for m in re.finditer(r"@media \(max-width: 600px\)", STYLE_PUR)]
-    assert bloecke, "keine Medienabfrage für schmale Schirme"
-    zurueckgenommen = re.search(
-        r"\.settings-row > label:first-child\s*\{[^}]*flex:\s*0 0 auto", STYLE_PUR)
-    assert zurueckgenommen and zurueckgenommen.start() > bloecke[0], (
-        "Die feste Basis wird auf schmalen Schirmen nicht zurückgenommen — "
-        "dort würde sie zur Höhe.")
 
 
 def test_kurzer_zusatz_neben_dem_schalter_bleibt_erlaubt():

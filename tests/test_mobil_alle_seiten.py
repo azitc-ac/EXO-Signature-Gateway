@@ -346,3 +346,98 @@ def test_knoepfe_gerendert_einheitlich(browser, server, sitzung, html_seiten, br
                 if liste:
                     befunde.append(f"{pfad} [{thema}] {art}: " + "; ".join(liste))
     assert not befunde, f"Bei {breite} px:\n  " + "\n  ".join(befunde)
+
+
+# ── Einstellungszeilen gerendert: Beschriftung über dem Feld ─────────────────
+#
+# Eine Einstellungszeile zeigt die Beschriftung ÜBER der Eingabe, auf jeder
+# Breite. Erklärtexte laufen über die volle Breite ihrer Karte, nur das Feld
+# ist begrenzt; der „mehr“-Schalter steht links unter seinem Text. Und ein
+# Speichern-Knopf hat überall dieselbe Größe. Klassen allein sagen das nicht —
+# eine `max-width` am Elternteil verengt einen Text, ohne dass eine Klasse
+# fehlt. Deshalb gerendert, je Seite bei 1280 und 390 px.
+
+ZEILEN_BREITEN = (1280, 390)
+ZEILEN_TOLERANZ = 3
+# Seite → Grund. Leer ist der Sollzustand.
+ZEILEN_AKZEPTIERT: dict[str, str] = {}
+
+_ZEILEN_MESSUNG = """(tol) => {
+  const sichtbar = e => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e);
+    return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
+  const text = e => '„' + (e.innerText || '').trim().replace(/\\s+/g, ' ').slice(0, 40) + '“';
+  if (!document.querySelector('link[href*="/static/style.css"]')) return {oben: [], schmal: [], mehr: [], speichern: []};
+  const oben = [], schmal = [], mehr = [], speichern = [];
+  for (const z of document.querySelectorAll('.settings-row')) {
+    const l = z.firstElementChild, f = l && l.nextElementSibling;
+    if (!l || l.tagName !== 'LABEL' || l.classList.contains('checkbox-label') || !f) continue;
+    if (!sichtbar(l) || !sichtbar(f)) continue;
+    if (l.getBoundingClientRect().bottom > f.getBoundingClientRect().top + tol)
+      oben.push(text(l) + ' steht neben, nicht über dem Feld');
+  }
+  // Erklärtexte einer Zeile: in ihr oder direkt unter ihr.
+  const hinweise = new Set();
+  for (const z of document.querySelectorAll('.settings-row')) {
+    z.querySelectorAll('.hint').forEach(h => hinweise.add(h));
+    const n = z.nextElementSibling; if (n && n.classList.contains('hint')) hinweise.add(n);
+  }
+  for (const h of hinweise) {
+    if (!sichtbar(h) || getComputedStyle(h).display === 'inline') continue;
+    const k = h.closest('.settings-card, .card'); if (!k) continue;
+    const ks = getComputedStyle(k), kr = k.getBoundingClientRect();
+    const rechts = kr.left + parseFloat(ks.borderLeftWidth) + k.clientWidth - parseFloat(ks.paddingRight);
+    const hr = h.getBoundingClientRect();
+    if (hr.right < rechts - tol) schmal.push(text(h) + ': endet ' + Math.round(rechts - hr.right) + ' px vor dem Kartenrand');
+  }
+  for (const t of document.querySelectorAll('.hint-toggle')) {
+    const h = t.previousElementSibling;
+    if (!sichtbar(t) || !h || !sichtbar(h)) continue;
+    const d = Math.round(t.getBoundingClientRect().left - h.getBoundingClientRect().left);
+    if (Math.abs(d) > tol) mehr.push('„mehr“ unter ' + text(h) + ': ' + d + ' px eingerückt');
+  }
+  const groessen = {};
+  for (const b of document.querySelectorAll('button, a.btn')) {
+    if (!sichtbar(b) || (b.innerText || '').trim() !== 'Speichern' || b.closest('table, .modal, dialog')) continue;
+    const h = Math.round(b.getBoundingClientRect().height);
+    (groessen[h] = groessen[h] || []).push(b.id ? '#' + b.id : text(b.parentElement));
+  }
+  if (Object.keys(groessen).length > 1)
+    speichern.push(Object.entries(groessen).map(([h, l]) => h + ' px: ' + l.slice(0, 4).join(', ')).join(' | '));
+  return {oben: oben.slice(0, 6), schmal: schmal.slice(0, 6), mehr: mehr.slice(0, 6), speichern};
+}"""
+
+
+def _zeilen_messen(browser, server, keks, pfad, breite):  # noqa: F811
+    import sso
+    ctx = browser.new_context(viewport={"width": breite, "height": 900})
+    try:
+        ctx.add_cookies([{"name": sso.SESSION_COOKIE, "value": keks,
+                          "domain": "127.0.0.1", "path": "/"}])
+        ctx.route("**/api/watchdog/status*",
+                  lambda r: r.fulfill(status=200, content_type="application/json",
+                                      body=json.dumps(WAECHTER)))
+        pg = ctx.new_page()
+        pg.on("dialog", lambda d: d.dismiss())
+        pg.goto(f"{server}{pfad}", wait_until="domcontentloaded", timeout=30000)
+        try:
+            pg.wait_for_load_state("networkidle", timeout=8000)
+        except Exception:
+            pass                                            # Seiten mit Dauerabfrage
+        pg.wait_for_timeout(300)
+        return pg.evaluate(_ZEILEN_MESSUNG, ZEILEN_TOLERANZ)
+    finally:
+        ctx.close()
+
+
+@pytest.mark.parametrize("breite", ZEILEN_BREITEN)
+def test_einstellungszeilen_gerendert(browser, server, sitzung, html_seiten, breite):  # noqa: F811
+    befunde = []
+    for pfad in html_seiten:
+        if pfad in ZEILEN_AKZEPTIERT:
+            continue
+        m = _zeilen_messen(browser, server, sitzung, pfad, breite)
+        for art, liste in (("Beschriftung", m["oben"]), ("Erklärtext schmaler als die Karte", m["schmal"]),
+                           ("„mehr“", m["mehr"]), ("Speichern-Knöpfe verschieden groß", m["speichern"])):
+            if liste:
+                befunde.append(f"{pfad} {art}: " + "; ".join(liste))
+    assert not befunde, f"Bei {breite} px:\n  " + "\n  ".join(befunde)

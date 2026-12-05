@@ -12,10 +12,11 @@ DIE ZWEI FORMEN
                Beginnt mit `<label class="checkbox-label">`. Der Text steht
                NEBEN dem Kästchen und darf die ganze Zeile nehmen.
 
-    FELD       Beschriftung │ Eingabe
+    FELD       Beschriftung
+               Eingabe
                Beginnt mit `<label>`, danach die Eingabe (meist in
-               `.settings-control`). Die Beschriftung steht in einer festen
-               Spalte, damit die Eingaben untereinander fluchten.
+               `.settings-control`). Die Beschriftung steht über dem Feld;
+               Erklärtexte laufen über die volle Breite der Karte.
 
 WAS DIESES SKRIPT MELDET
 ------------------------
