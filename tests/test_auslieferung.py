@@ -26,7 +26,7 @@ al = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(al)
 
 # Letzter Commit vor Einführung der Regel; geprüft wird alles danach.
-ANKER = "8277e0c"
+ANKER = "9927c77"
 
 
 def _git(*args, cwd=REPO, check=True) -> subprocess.CompletedProcess:
