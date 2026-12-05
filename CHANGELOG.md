@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.32 — 2026-12-05 — Reiterleiste: Pfeile zum Weiterrollen
+
+- Die Reiterleiste der Einstellungen und der Signaturen zeigt an ihren Enden Pfeile **‹ ›**, sobald nicht alle Reiter in die Zeile passen – nur in der Richtung, in die es weitergeht. Ein Klick rollt die Leiste ein Stück weiter. Bisher ließ sie sich nur wischen oder mit dem Mausrad rollen; am Desktop war der Rand nur am Verlauf zu erkennen.
+- Die Leiste wackelt beim Wischen nicht mehr senkrecht.
+
+**Zu tun:** nichts.
+
 ## v1.15.31 — 2026-12-05 — S/MIME: fehlende Zertifikatsketten schon beim Start nachladen
 
 - Fehlt einem S/MIME-Zertifikat die Kette (Zwischenzertifikate), lädt das Gateway sie jetzt **beim Start** und danach alle sechs Stunden über die im Zertifikat angegebene Adresse nach. Bisher geschah das nur im Tageslauf um 08:00; nach einem Neustart signierte ein solches Zertifikat bis dahin ohne Kette, und der Empfänger konnte die Signatur nicht bis zur Wurzel prüfen. Ein gescheiterter Abruf wird wie bisher höchstens alle sieben Tage wiederholt.
