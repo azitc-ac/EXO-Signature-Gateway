@@ -15,8 +15,6 @@ müssen, und die vergessene Stelle wäre stillschweigend beim alten Stand
 geblieben.
 
 Nebenprodukt: `legal/index.json` — dieselbe Registry in maschinenlesbarer Form.
-Der Hub liest sie zur Laufzeit und braucht deshalb keine eigene Zuordnung von
-Kennung zu Dateiname; eine Versionserhöhung wirkt dort ohne Codeänderung.
 
 Aufruf aus dem Gateway-Repo:
     python3 tools/legal-sync-check.py

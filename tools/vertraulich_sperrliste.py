@@ -16,8 +16,10 @@ die Liste würde genau das veröffentlichen, was sie schützt. Deshalb ein
 geschlüsselter Hash (BLAKE2b mit 32-Byte-Schlüssel, wirkt wie HMAC): Ohne den
 Schlüssel lässt sich nichts nachrechnen. Der Schlüssel liegt lokal neben der
 Liste und in der CI als Secret VERTRAULICH_SCHLUESSEL.
-Dazu kommen Zufallswerte, damit die Länge der Liste nichts über die Zahl der
-Begriffe verrät.
+Dazu kommt eine zufällige Zahl an Füllwerten (FUELLER_MIN bis FUELLER_MAX),
+damit die Länge der Liste nichts über die Zahl der Begriffe verrät. Die Liste
+der geprüften Wortzahlen ist immer 1 bis MAX_WORTE, damit sie nichts über die
+Länge der Begriffe verrät.
 
 NORMALFORM
 ----------
@@ -50,7 +52,8 @@ WURZEL = Path(__file__).resolve().parent.parent
 LISTE = Path(os.environ.get("EXO_VERTRAULICH") or Path.home() / ".config/exo-gateway/vertraulich.txt")
 SCHLUESSEL = LISTE.with_name("vertraulich.schluessel")
 AUSGABE = WURZEL / "tests" / "vertraulich_sperrliste.json"
-FUELLER = 32                                # Zufallswerte, damit die Anzahl nichts verrät
+FUELLER_MIN, FUELLER_MAX = 24, 48           # zufällige Zahl an Füllwerten je Lauf
+MAX_WORTE = 8                               # längster zulässiger Begriff (Wörter)
 
 _WORT = re.compile(r"[0-9a-zäöüß]+")
 
@@ -99,11 +102,16 @@ def schreiben() -> int:
     k = _schluessel_laden_oder_anlegen()
     bs = begriffe(LISTE)
     echte = {kennung(k, b) for b in bs}
-    fueller = {secrets.token_hex(16) for _ in range(FUELLER)}
+    lang = [b for b in bs if len(b.split()) > MAX_WORTE]
+    if lang:
+        print(f"{len(lang)} Begriff(e) mit mehr als {MAX_WORTE} Wörtern — kürzen", file=sys.stderr)
+        return 1
+    anzahl = FUELLER_MIN + secrets.randbelow(FUELLER_MAX - FUELLER_MIN + 1)
+    fueller = {secrets.token_hex(16) for _ in range(anzahl)}
     daten = {
         "verfahren": "blake2b-128 mit Schlüssel (CI-Secret VERTRAULICH_SCHLUESSEL), "
                      "erzeugt von tools/vertraulich_sperrliste.py",
-        "wortzahlen": sorted({len(b.split()) for b in bs}),
+        "wortzahlen": list(range(1, MAX_WORTE + 1)),
         "kennungen": sorted(echte | fueller),
     }
     tmp = AUSGABE.with_suffix(".tmp")

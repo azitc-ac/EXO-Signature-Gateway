@@ -13,17 +13,15 @@ CASTLE ist genau das der reguläre Weg (RFC 8823 automatisiert ihn vollständig)
 Postfachinhaber. Deshalb ist die Automatik opt-in je Postfach und nirgends
 Vorgabe.
 
-⚠️ SCHNITTSTELLE: Die Partner-API von Certum enthält keinen Aufruf für die
-E-Mail-Verifizierung. Verwendet wird derselbe Aufruf, den das Certum-
-Kundenportal beim Öffnen des Bestätigungslinks ausführt:
+SCHNITTSTELLE: Die Bestätigung läuft über die Kundenportal-Schnittstelle der
+CA, so wie beim Öffnen des Bestätigungslinks:
 
     POST {backend.uri}/domain-verification?verificationId=…&partnerId=…
 
-`backend.uri` wird NICHT fest eingetragen, sondern zur Laufzeit aus derselben
-Konfigurationsdatei gelesen, die auch das Portal lädt. Ein Wechsel der
-Backend-Adresse bricht die Automatik dadurch nicht. Ändert Certum den Aufruf
-selbst, schlägt sie fehl — sichtbar, mit Vermerk, und der Klick bleibt als
-Rückfallebene bestehen.
+`backend.uri` wird nicht fest eingetragen, sondern zur Laufzeit aus der
+Konfiguration des Kundenportals gelesen; ein Wechsel der Adresse bricht die
+Automatik dadurch nicht. Ändert sich der Aufruf, schlägt die Automatik
+sichtbar fehl, mit Vermerk, und der Klick auf den Link bleibt als Rückfall.
 """
 import logging
 import re

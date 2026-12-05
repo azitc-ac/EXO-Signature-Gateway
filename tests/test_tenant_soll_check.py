@@ -100,7 +100,7 @@ def test_senttoscope_bifurkation_ist_kritisch():
 def test_testmode_connector_wird_gemeldet():
     st = gut()
     st["outbound_connectoren"].append(
-        {"Name": "EXO Signature Gateway - Outbound_Test_2026-06-27T15:08:16Z", "Enabled": True,
+        {"Name": "EXO Signature Gateway - Outbound_Test_2000-01-01T00:00:00Z", "Enabled": True,
          "IsValidated": False, "SmartHosts": [], "TlsSettings": "", "IsTransportRuleScoped": True})
     b = tsc.pruefe(st, INPUTS)
     assert any("Test-Connector" in x["text"] for x in _schweren(b, tsc.WARNUNG))

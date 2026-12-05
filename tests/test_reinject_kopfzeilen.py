@@ -21,9 +21,9 @@ MID = "<AAAPR00MB0000020123456789ABCDEF0123456@AAAPR00MB00000.eurprd00.prod.outl
 RAW = (
     "From: Max Mustermann <max@firma.example>\r\nTo: echo@partner.example\r\n"
     "Subject: =?utf-8?q?AW=3A_Pr=C3=BCfung?=\r\n"
-    f"Message-ID: {MID.replace('A1912', 'B1912')}\r\n"
-    "In-Reply-To: <179167236058.107.8929157007164733220@partner.example>\r\n"
-    f"References: {MID}\r\n <179167236058.107.8929157007164733220@partner.example>\r\n"
+    f"Message-ID: {MID}\r\n"
+    "In-Reply-To: <100000000000.1.1000000000000000000@partner.example>\r\n"
+    f"References: {MID}\r\n <100000000000.1.1000000000000000000@partner.example>\r\n"
     "MIME-Version: 1.0\r\n"
     'Content-Type: multipart/alternative; boundary="B"\r\n\r\n'
     "--B\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nAntwort\r\n"
@@ -99,7 +99,7 @@ def test_abwesenheitsantwort_behaelt_die_kennung():
     original = email.message_from_bytes(RAW)
     kopf = _kopf(oof_ablage.antwort_bauen("max.mustermann@firma.example", "erika@extern.example",
                                           original, "<p>weg</p>", "de"))
-    assert f"In-Reply-To: {MID.replace('A1912', 'B1912')}" in kopf
+    assert f"In-Reply-To: {MID}" in kopf
     assert "=?utf-8?q?=3C" not in kopf
 
 
