@@ -10,8 +10,9 @@ Verfassen-Add-in gesetzte Signatur mit Logo, drohen zwei Fehler:
      (`<div id=exo-sig-s>`). Suchen die Prüfungen nur `id="…"`/`id='…'`, gilt
      die Signatur als fehlend, und das Gateway hängt eine zweite an.
 
-`daten/winmail_addin_logo.dat` ist die TNEF-Hülle einer von Outlook erzeugten
-Testmail mit eingebettetem Logo.
+`daten/winmail_addin_logo.dat` ist die TNEF-Hülle einer künstlichen Mail im
+Aufbau des klassischen Outlook, mit eingebettetem Logo; erzeugt von
+`daten/tnef_testmail_erzeugen.py`.
 """
 import email
 import email.mime.base
