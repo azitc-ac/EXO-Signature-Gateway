@@ -139,6 +139,11 @@ REGISTER: dict[str, E] = {
     "LE_METHODE": E(art=ZUSTAND),
     "DNS01_PROVIDER": E(art=OPTION, ort="setup.html"),
     "DNS01_WARTEN_S": E(art=OPTION, ort="setup.html"),
+    # Entstehen bei „Azure DNS einrichten“ und der Erneuerung im Tageslauf (azure_dns_app.py).
+    "AZURE_DNS_APP_OBJEKT_ID": E(art=ZUSTAND),
+    "AZURE_DNS_APP_KEY_ID": E(art=ZUSTAND),
+    "AZURE_DNS_APP_KEY_ALT": E(art=ZUSTAND),
+    "AZURE_DNS_APP_LAUF": E(art=ZUSTAND),
     "LICENSE_KEY": E(art=GEHEIMNIS),
     "LOG_LEVEL": E(art=OPTION, ort="advanced.html"),
     "LOG_RETENTION_DAYS": E(art=OPTION, ort="advanced.html"),

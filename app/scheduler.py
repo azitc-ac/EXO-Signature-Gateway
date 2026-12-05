@@ -589,6 +589,13 @@ def _check_license_expiry() -> None:
 
 
 def _run_daily() -> None:
+    # Vor dem TLS-Zertifikat: Dessen Erneuerung über Azure DNS braucht die DNS-App mit
+    # gültigem Zertifikat (azure_dns_app.taeglich arbeitet höchstens einmal je Tag).
+    try:
+        import azure_dns_app
+        azure_dns_app.taeglich()
+    except Exception as exc:                                  # noqa: BLE001
+        log.error("Erneuerung des Zertifikats der Azure-DNS-App: %s", exc)
     # Cert checks always run (independent of report settings)
     _check_tls_cert()
     _check_smtp_cert()

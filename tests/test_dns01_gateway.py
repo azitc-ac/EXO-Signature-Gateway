@@ -617,6 +617,9 @@ def test_einrichtung_zeigt_jedes_katalogfeld_ohne_geheimnis(klient, einstellunge
     bewacht = set(re.findall(r'<(?:input|select)[^>]*\sid="([^"]+)"', bereich.group(1)))
     for p in tls_acme_dns.katalog():
         for f in p["felder"]:
+            if f["von_einrichtung"]:                  # legt die Einrichtung an: nie ein Eingabefeld
+                assert f'id="{f["id"]}"' not in seite, f["id"]
+                continue
             assert f'id="{f["id"]}"' in seite, f["id"]
             assert f["id"] in bewacht, f'{f["id"]} gehört zu keinem Knopf'
     assert {"dns01-provider", "DNS01_WARTEN_S"} <= bewacht

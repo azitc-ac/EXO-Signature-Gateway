@@ -116,6 +116,13 @@ def stand(cert=None) -> dict | None:
             erg.update(grund="das Zertifikat trägt nicht alle eingetragenen Namen",
                        tun=f"Neu ausstellen, sonst bis {bis} von Hand erneuern.")
             return erg
+        app = _azure_dns_app()
+        if app and (app["tage_rest"] is None or app["tage_rest"] < 0):
+            erg.update(grund="das Zertifikat der Azure-DNS-App ist abgelaufen oder unlesbar",
+                       tun=f"„Azure DNS einrichten“ erneut ausführen, sonst bis {bis} von Hand erneuern.")
+            return erg
+        if app and app["art"] == "warn":
+            erg["fehler"] = "Azure-DNS-App: " + ((app["lauf"] or {}).get("text") or app["text"])
     else:
         import le_certbot
         if not le_certbot.verwaltet():
@@ -127,3 +134,13 @@ def stand(cert=None) -> dict | None:
     if lauf and not lauf.get("ok"):
         erg["fehler"] = lauf.get("fehler") or lauf.get("status") or "unbekannt"
     return erg
+
+
+def _azure_dns_app() -> dict | None:
+    """Zustand der selbst eingerichteten Azure-DNS-App, wenn DNS-01 über sie läuft — sonst None.
+    Die Erneuerung des TLS-Zertifikats hängt dann an deren Zertifikat."""
+    if (settings_store.get("DNS01_PROVIDER") or "") != "azure":
+        return None
+    import azure_dns_app
+    z = azure_dns_app.zustand()
+    return z if z["eingerichtet"] else None

@@ -131,6 +131,7 @@ from webui.routen import notbetrieb as _routen_notbetrieb    # noqa: E402
 from webui.routen import notfall as _routen_notfall          # noqa: E402
 from webui.routen import mail_routing as _routen_mail_routing  # noqa: E402
 from webui.routen import dmarc as _routen_dmarc              # noqa: E402
+from webui.routen import azure_dns as _routen_azure_dns      # noqa: E402
 
 # EINE Quelle: hieraus werden die Router eingebunden, und `tests/test_routes.py`
 # zaehlt daraus die Routen ab.
@@ -146,7 +147,8 @@ ROUTENMODULE = [_routen_addin, _routen_backup, _routen_hub, _routen_mailboxes,
                 _routen_anmeldung, _routen_relay, _routen_waechter,
                 _routen_campaigns, _routen_selfservice, _routen_abwesenheit,
                 _routen_addin_verfassen, _routen_notbetrieb,
-                _routen_notfall, _routen_mail_routing, _routen_dmarc]
+                _routen_notfall, _routen_mail_routing, _routen_dmarc,
+                _routen_azure_dns]
 
 for _modul in ROUTENMODULE:
     app.include_router(_modul.router)

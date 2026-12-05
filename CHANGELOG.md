@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.43 — 2026-12-05 — Azure DNS per Knopf einrichten
+
+- **Einrichtung → TLS-Zertifikat → 3 · Let's Encrypt über DNS-01 → DNS-Provider „Azure DNS“:** Neuer Knopf *Azure DNS einrichten*. Du meldest dich einmal bei Microsoft an, fügst die Adresse aus dem Anmeldefenster ein und wählst die Zone (vorgewählt ist die, in der der Name des Zertifikats liegt). Das Gateway legt eine eigene App-Registrierung `gateway-dns (Hostname)` an, die sich mit einem Zertifikat statt eines Geheimnisses anmeldet, gibt ihr die Rolle *DNS Zone Contributor* nur auf dieser Zone, trägt die Felder ein und testet die Verbindung. Den privaten Schlüssel erzeugt das Gateway selbst; er erscheint nirgends in der Oberfläche, statt eines Eingabefelds steht dort, bis wann das Zertifikat der App gilt.
+- Dafür brauchst du in Microsoft Entra die Rolle *Anwendungsentwickler* oder *Cloudanwendungsadministrator* und auf der Zone *Besitzer* oder *Administrator für Benutzerzugriff*. Fehlt eine, nennt die Meldung sie; die Antwort von Azure steht aufklappbar darunter.
+- Das Zertifikat der App gilt ein Jahr. Der Tageslauf erneuert es 30 Tage vor Ablauf selbst und entfernt das alte am Folgetag. Schlägt das fehl, zeigt die Statuszeile des TLS-Zertifikats es gelb an; ist das Zertifikat der App abgelaufen, gilt die Erneuerung des TLS-Zertifikats nicht mehr als automatisch, bis du *Azure DNS erneut einrichten* klickst.
+- Die Anmeldeart `zertifikat` ist jetzt wählbar. Das Feld *Client-Geheimnis* erscheint nur noch bei der Anmeldeart `app`.
+- Die Einrichtung läuft im Hintergrund weiter; die Seite fragt den Stand ab. Ein abgebrochener Seitenaufruf (etwa auf dem Telefon) bricht sie nicht ab.
+
+**Zu tun:** nichts. Eine von Hand eingerichtete Anmeldung (`app` oder `managed`) gilt unverändert weiter.
+
 ## v1.15.42 — 2026-12-05 — DKIM: Schlüssel wechseln ohne Lücke
 
 - **Einstellungen → Mail-Routing → Selbst zustellen → DKIM-Schlüssel:** Neuer Knopf *Neuer Schlüssel* je Domäne. Er legt einen neuen Schlüssel unter einem neuen Selektor an und stellt die Signatur sofort darauf um. Bisher ging das nur über *Entfernen* und erneutes *Erzeugen* — dazwischen ging Post dieser Domäne unsigniert hinaus. Den neuen DNS-Eintrag zeigt die Tabelle; bis er veröffentlicht ist, besteht die DKIM-Prüfung beim Empfänger nicht. Fehlt die Schlüsseldatei (etwa nach einer Wiederherstellung ohne Schlüssel), legt der Knopf den neuen Schlüssel unter dem bisherigen Selektor an; dann den Wert des vorhandenen DNS-Eintrags ersetzen.

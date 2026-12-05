@@ -63,6 +63,9 @@ templates.env.globals["anzahl"] = _texte.zahl
 # Liste, aus der settings_store Vorgaben und Geheimnisse bildet.
 import tls_acme_dns as _tls_acme_dns  # noqa: E402
 templates.env.globals["dns01_katalog"] = _tls_acme_dns.katalog
+# Zustand der selbst eingerichteten Azure-DNS-App (Statuszeile statt PEM-Feld).
+import azure_dns_app as _azure_dns_app  # noqa: E402
+templates.env.globals["azure_dns_zustand"] = _azure_dns_app.zustand
 import smime_schluessel as _smime_schluessel  # noqa: E402
 templates.env.globals["smime_schluessel"] = _smime_schluessel
 # Fußzeile „Über“ (Herausgeber, Produkt, Links) — eine Quelle: ueber.py

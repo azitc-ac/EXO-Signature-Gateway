@@ -377,6 +377,11 @@ def _dns01_pruefen(clean: dict) -> str:
     geschrieben (die Seite zeigt Geheimnisse nie, nur einen Platzhalter).
     Fehlertext oder ""."""
     import dns_provider
+    import tls_acme_dns
+    # Felder, die nur „Azure DNS einrichten“ schreibt (Schlüssel und Zertifikat der DNS-App):
+    # über diesen Weg nie, auch nicht leer — sonst ersetzte ein Formularwert den Schlüssel.
+    for k in tls_acme_dns.von_der_einrichtung() & set(clean):
+        del clean[k]
     for k in [k for k in clean if k.startswith("DNS01_") or k == "LE_METHODE"]:
         v = clean[k]
         if k == "DNS01_WARTEN_S":

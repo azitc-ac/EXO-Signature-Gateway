@@ -230,14 +230,17 @@ def feld_schluessel(provider: str, feld: str) -> str:
     return f"DNS01_{provider.upper()}_{feld.upper()}"
 
 
-# Felder und Auswahlwerte, die eine Einrichtung im Katalog voraussetzt, die die
-# Oberfläche des Gateways nicht anbietet (Anmeldung „zertifikat“: Schlüssel und
-# Zertifikat erzeugt die Einrichtung, nicht der Admin). Sie erscheinen nicht als
-# Eingabe; die Einstellung selbst bleibt deklariert und als Geheimnis maskiert.
-_OHNE_FELD = {("azure", "zertifikat")}
-_OHNE_AUSWAHL = {("azure", "auth"): {"zertifikat"}}
-_HINWEIS = {("azure", "auth"): "app = App-Registrierung mit Geheimnis, "
-                               "managed = verwaltete Identität (Azure-VM)"}
+# Felder ohne Eingabe: Die Einrichtung setzt sie („Azure DNS einrichten“,
+# azure_dns_app.py), die Oberfläche zeigt an ihrer Stelle eine Statuszeile. Sie
+# gehen auch nicht über „Speichern“ — routen/settings._dns01_pruefen verwirft sie.
+VON_DER_EINRICHTUNG = {("azure", "zertifikat")}
+# Felder, die nur zu einer Anmeldeart gehören: (Provider, Feld) → Wert von <provider>.auth.
+NUR_BEI_ANMELDUNG = {("azure", "client_secret"): "app", ("azure", "zertifikat"): "zertifikat"}
+
+
+def von_der_einrichtung() -> set[str]:
+    """Einstellungsnamen der Felder, die nur die Einrichtung schreibt."""
+    return {feld_schluessel(n, f) for n, f in VON_DER_EINRICHTUNG}
 
 
 def katalog() -> list[dict]:
@@ -246,11 +249,11 @@ def katalog() -> list[dict]:
     import dns_provider
     return [{"name": n, "titel": cls.TITEL, "vorbereitet": cls.VORBEREITET,
              "felder": [{"id": feld_schluessel(n, f.schluessel), "titel": f.titel,
-                         "geheim": f.geheim, "pflicht": f.pflicht,
-                         "hinweis": _HINWEIS.get((n, f.schluessel), f.hinweis),
-                         "auswahl": [a for a in f.auswahl
-                                     if a not in _OHNE_AUSWAHL.get((n, f.schluessel), ())]}
-                        for f in cls.FELDER if (n, f.schluessel) not in _OHNE_FELD]}
+                         "geheim": f.geheim, "pflicht": f.pflicht, "hinweis": f.hinweis,
+                         "auswahl": list(f.auswahl),
+                         "von_einrichtung": (n, f.schluessel) in VON_DER_EINRICHTUNG,
+                         "nur_bei_anmeldung": NUR_BEI_ANMELDUNG.get((n, f.schluessel), "")}
+                        for f in cls.FELDER]}
             for n, cls in dns_provider.PROVIDER.items()]
 
 

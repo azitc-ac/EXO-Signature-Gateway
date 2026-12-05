@@ -1652,6 +1652,34 @@
     "name": "api_tls_auftrag"
   },
   {
+    "pfad": "/api/setup/tls/azure/anmelden",
+    "methoden": [
+      "GET"
+    ],
+    "name": "api_azure_anmelden"
+  },
+  {
+    "pfad": "/api/setup/tls/azure/einloesen",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_azure_einloesen"
+  },
+  {
+    "pfad": "/api/setup/tls/azure/einrichten",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_azure_einrichten"
+  },
+  {
+    "pfad": "/api/setup/tls/azure/einrichten/stand",
+    "methoden": [
+      "GET"
+    ],
+    "name": "api_azure_einrichten_stand"
+  },
+  {
     "pfad": "/api/setup/tls/dns01/auto",
     "methoden": [
       "POST"
