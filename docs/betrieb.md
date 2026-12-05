@@ -414,8 +414,6 @@ Beides lädst du einmal im Microsoft 365 Admin Center unter *Integrierte Apps* h
   2. Rechtsklick auf „Signatur & Abwesenheit“.
   3. *Anheften* wählen.
 
-  <img src="screenshots/outlook-app-anheften.png" width="400" alt="Outlook: Weitere Apps öffnen (1), Rechtsklick auf Signatur & Abwesenheit (2), Anheften (3)">
-
   **Klassisches Outlook ohne linke App-Leiste:** Auf manchen Clients zeigt das klassische Outlook gar keine linke App-Leiste, und unter *Datei → Optionen → Erweitert* fehlt die Option „Apps in Outlook anzeigen“. Dann gibt es nichts zum Anheften. Beobachtet auf Microsoft 365 Apps for Enterprise mit eingeschalteten verbundenen Erfahrungen, ohne Gruppenrichtlinie und ohne Registry-Eintrag zur App-Leiste. Abhilfe ist dieser Eintrag beim betroffenen Benutzer:
 
   ```powershell
@@ -427,12 +425,8 @@ Beides lädst du einmal im Microsoft 365 Admin Center unter *Integrierte Apps* h
 
 - **Auf dem Handy (Outlook für iOS, gemessen; Android ist im Manifest vorgesehen, aber nicht getestet):** Die App „Signatur & Abwesenheit“ steht unter *Apps*. Die Signatur fügt das Verfassen-Add-in bei einer neuen Mail selbst ein. Einen Add-in-Knopf beim Lesen gibt es auf dem Handy nicht, das Knopf-Add-in ist nur für Outlook unter Windows und im Web angelegt. Auf dem Handy übernimmt die App diese Aufgabe. Erscheint auf einem frisch eingerichteten Gerät nichts: Fragt Outlook nach dem Standardbrowser, zuerst diese Frage beantworten; die App erscheint mitunter erst danach. Sonst Outlook ganz beenden und neu öffnen.
 
-  <p>
-  <img src="screenshots/ios-apps.png" width="200" alt="Outlook iOS: Signatur & Abwesenheit unter Apps">
-  <img src="screenshots/ios-self-abwesenheit.png" width="200" alt="Outlook iOS: eigene Abwesenheit mit Vorschau">
-  <img src="screenshots/ios-self-signatur.png" width="200" alt="Outlook iOS: eigene Signatur mit Vorschau">
-  <img src="screenshots/ios-verfassen.png" width="200" alt="Outlook iOS: neue Mail, Signatur automatisch eingefügt">
-  </p>
+  In der App sieht der Nutzer seine Abwesenheit und seine Signatur jeweils mit
+  Vorschau; eine neue Mail enthält die Signatur bereits beim Schreiben.
 
 ---
 
