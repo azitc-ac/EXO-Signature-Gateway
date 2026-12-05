@@ -5901,16 +5901,6 @@ und hast du dafür die Firewall-Adresse als *vorgelagertes Gateway* oder im
 Feld *Vorgeschaltete Firewall* eingetragen, kannst du den Eintrag nach einer
 erfolgreichen Testmail wieder entfernen.
 
-## v1.11.21 — 2026-11-11 — Port 25: genauer Grund bei abgebrochenem TLS
-
-- Bricht ein TLS-Aufbau an Port 25 an einem Zertifikat ab, nennt die
-  Protokollzeile jetzt auch die Prüfmeldung, etwa „unable to get local issuer
-  certificate“ (Wurzel unbekannt) oder „unsuitable certificate purpose“
-  (falscher Verwendungszweck). Bisher stand dort nur
-  „SSLCertVerificationError“.
-
-**Zu tun:** nichts.
-
 ## v1.11.19 — 2026-11-11 — Port 25: genauer Grund bei abgebrochenem TLS
 
 - Bricht ein TLS-Aufbau an Port 25 an einem Zertifikat ab, nennt die
