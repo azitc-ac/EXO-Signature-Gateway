@@ -1,9 +1,8 @@
 """Zustimmung zu Rechtstexten (_zustimmung.html) — Verhalten, nicht nur Aufbau.
 
 Der Dialog hält fest, wer welcher FASSUNG (version + content_hash) in welchem
-ZUSAMMENHANG (context) zugestimmt hat. Ein Baustein für die
-Gates A (Hub), B (Rechnungskauf) und C (Auftragsverarbeitung) statt dreier
-eigener Dialoge. Das Skript läuft hier in Node gegen eine nachgebaute Seite.
+ZUSAMMENHANG (context) zugestimmt hat. Ein Baustein für Hub-Anbindung,
+Rechnungskauf und Auftragsverarbeitung. Das Skript läuft hier in Node gegen eine nachgebaute Seite.
 """
 from __future__ import annotations
 

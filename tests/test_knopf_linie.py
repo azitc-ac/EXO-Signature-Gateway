@@ -32,7 +32,7 @@ PRIMARY_ERLAUBT = {
     "base.html": {"_rcOpen", "_rcConfirm"},   # neue Rechtstexte ansehen/zustimmen
     "backup.html": {"_updModalReload"},       # Dialog nach dem Update
     "settings_connect.html": {"_termsConfirm", "hubConnect", "licAboKaufen"},   # Dialog, Verbinden, Kauf
-    "_zustimmung.html": {"zustimmungBestaetigen"},   # Zustimmung zu Rechtstexten (Gates A–C)
+    "_zustimmung.html": {"zustimmungBestaetigen"},   # Zustimmung zu Rechtstexten
     "smime.html": {"sammelStarten"},          # Sammelbestellung auslösen
 }
 # Eigenes Stylesheet, lädt style.css nicht — dort gelten deren Klassen.
