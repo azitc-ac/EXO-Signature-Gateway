@@ -15,7 +15,7 @@ import graph_client
 import settings_store
 import setup_wizard
 
-APP_ID = "ab760ce4-510f-5777-bdfd-fb7fa4edcd32"
+APP_ID = "00000000-0000-0000-0000-000000000034"
 KAT_ID = "e12dae10-5a57-4817-b79d-dfbec5348930"       # AppCatalog.Read.All
 
 

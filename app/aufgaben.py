@@ -98,7 +98,8 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     Aufgabe("wartende-zertifikate", "Wartende Empfängerzertifikate entscheiden",
             abnahme._wartende_zertifikate, "/smime#wartend",
             seit="1.10.110"),
-    # Sammel-/Auto-Bestellung setzte „Automatisch erneuern“ bis v1.12.114 nie.
+    # Sammel-/Auto-Bestellung setzten „Automatisch erneuern“ bis v1.12.114 nicht;
+    # diese Aufgabe holt die Entscheidung für solche Postfächer nach.
     Aufgabe("erneuerung-entscheiden", "Automatische Erneuerung bestellter Postfächer entscheiden",
             abnahme._erneuerung_unentschieden, "/smime", seit="1.12.115"),
     # Bewusst abgewählte Erneuerung, Zertifikat in der Warnfrist (v1.12.145).

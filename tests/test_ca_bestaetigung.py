@@ -1,9 +1,7 @@
 """Automatische Bestätigung der E-Mail-Adresse bei der Zertifizierungsstelle.
 
-Der Aufruf ist NACHGEBAUT, nicht dokumentiert — die Partner-API von Certum
-bietet für die E-Mail-Verifizierung nichts an. Was nachgebaut ist, kann jederzeit
-brechen; diese Tests halten deshalb fest, dass ein Bruch sichtbar wird, statt
-still zu scheitern.
+Der Ablauf folgt dem Bestätigungslink aus der Mail der CA. Ändert die CA ihn,
+soll das sichtbar scheitern, nicht still; das halten diese Tests fest.
 
 Invarianten:
 

@@ -20,10 +20,9 @@ Hier steht die Anlage im Mittelpunkt, und zwar entlang der ZUSAGEN des
 Produkts: erreichbar, anmeldbar, Post kommt an, Post wird bearbeitet, Post geht
 zurück, Verwaltung wird benachrichtigt.
 
-⚠️ EINE ABNAHME, DIE ALLES GRÜN MELDET, IST WERTLOS
-Jeder Punkt sagt deshalb, worauf er sich stützt, und nennt ausdrücklich, was er
-NICHT abdeckt. Ein `unbekannt` ist ein ehrlicheres Ergebnis als ein `ok`, das
-nur bedeutet, dass niemand hingesehen hat.
+WORAUF SICH EIN ERGEBNIS STÜTZT
+Jeder Punkt sagt, worauf er sich stützt, und nennt ausdrücklich, was er NICHT
+abdeckt. Was nicht geprüft werden konnte, heißt `unbekannt`, nicht `ok`.
 
 Was diese Prüfung grundsätzlich nicht kann: bestätigen, dass eine echte
 Nachricht signiert beim Empfänger ankommt. Dafür braucht es einen Versand;
@@ -242,8 +241,8 @@ def _exchange() -> dict:
                       "weder lesen noch zustellen.")
     # Soll aus der EINEN Liste, aus der auch der Antrag entsteht
     # (berechtigungen.status ← setup_wizard._GRAPH/_EXO_PERMISSION_SPECS). Ein
-    # fester Auszug hier meldete OK, obwohl etwa MailboxSettings.ReadWrite
-    # (Abwesenheit) oder Calendars.Read fehlten.
+    # fester Auszug hier könnte OK melden, obwohl etwa MailboxSettings.ReadWrite
+    # (Abwesenheit) oder Calendars.Read fehlen.
     import berechtigungen
     liste = berechtigungen.status()
     unbekannt = sorted({b["api"] for b in liste if b["erteilt"] is None})
@@ -1374,8 +1373,7 @@ def bericht() -> dict:
         "punkte": punkte,
         "offen": len(offen),
         "unbekannt": len(unbekannt),
-        # ⚠️ `bereit` verlangt ausdrücklich AUCH null unbekannte Punkte. Eine
-        # gescheiterte Prüfung als „bereit" zu zählen wäre genau die Sorte
-        # Beruhigung, die eine Abnahme wertlos macht.
+        # `bereit` verlangt ausdrücklich AUCH null unbekannte Punkte: Eine
+        # gescheiterte Prüfung zählt nicht als bestanden.
         "bereit": not offen and not unbekannt,
     }

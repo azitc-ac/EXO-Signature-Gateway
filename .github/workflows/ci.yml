@@ -90,8 +90,7 @@ jobs:
 
       # Fehlerklassen, die zur Laufzeit erst knallen (undefinierte Namen,
       # unbenutzte Zuweisungen …). F401/F811 (unbenutzte bzw. doppelte
-      # Importe) bleiben vorerst aus: 100 kosmetische Altfälle, darunter
-      # gespiegelte Dateien.
+      # Importe) sind nicht Teil dieser Prüfung.
       - name: Python-Fehlerklassen (ruff)
         run: |
           pip install ruff==0.17.4
@@ -112,8 +111,7 @@ jobs:
       - name: CSS-Klassen
         run: python tools/cssklassencheck.py
 
-      # Eine Einstellungszeile hat genau zwei zulaessige Formen. Ohne diese
-      # Pruefung entstand mit jeder Layoutkorrektur eine neue Abweichung.
+      # Eine Einstellungszeile hat genau zwei zulaessige Formen.
       - name: Aufbau der Einstellungszeilen
         run: python tools/zeilencheck.py
 

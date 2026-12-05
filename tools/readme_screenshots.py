@@ -18,6 +18,7 @@ settings_store.init() if hasattr(settings_store, "init") else None
 settings_store.update({"GATEWAY_NAME": "Contoso Mail-Gateway", "ABWESENHEIT_AKTIV": True,
                        "SELF_SERVICE_ENABLED": True, "ADDIN_ENABLED": True})
 sso._get_secret = lambda: "screenshot-geheimnis"
+sso._noch_gueltig = lambda p: True       # Widerrufsprüfung: Wegwerf-Sitzung ohne Kontoverzeichnis
 keks = sso.create_session_cookie("admin@contoso.example", role=sso.ROLE_ADMIN)
 # ── Beispieldaten: Postfächer, Zertifikate, Relay-Geräte (echte Speicherwege, Wegwerf-Verzeichnis)
 import exo_mailboxes, relay_hosts, smime_store, datetime as _dt
@@ -60,11 +61,11 @@ for u, n, tage in (("erika.mustermann", "Erika Mustermann", 340), ("max.muster",
     c, k = zert(f"{u}@contoso.example", n, tage, alt=365 - tage)
     smime_store.store_pem_slot(f"{u}@contoso.example", c, k)
 for a, n in (("einkauf@lieferant.example", "Einkauf Lieferant AG"), ("p.meier@kanzlei.example", "Petra Meier")):
-    smime_store.store_recipient_cert(a, zert(a, n, 500, alt=30)[0])
-for ip, dns, kom in (("192.168.10.21", "drucker-eg.contoso.local", "Multifunktionsdrucker EG (Scan to Mail)"),
-                     ("192.168.10.22", "drucker-1og.contoso.local", "Multifunktionsdrucker 1. OG"),
-                     ("192.168.20.5", "erp.contoso.local", "ERP-System: Rechnungsversand"),
-                     ("192.168.30.40", "nas.contoso.local", "NAS: Sicherungsberichte")):
+    smime_store.store_recipient_cert(a, zert(a, n, 500, alt=30)[0], herkunft="hochgeladen")
+for ip, dns, kom in (("192.0.2.21", "drucker-eg.contoso.local", "Multifunktionsdrucker EG (Scan to Mail)"),
+                     ("192.0.2.22", "drucker-1og.contoso.local", "Multifunktionsdrucker 1. OG"),
+                     ("198.51.100.5", "erp.contoso.local", "ERP-System: Rechnungsversand"),
+                     ("203.0.113.40", "nas.contoso.local", "NAS: Sicherungsberichte")):
     relay_hosts.speichern(ip, dns=dns, kommentar=kom)
 import uvicorn
 from webui.app import app
@@ -136,16 +137,36 @@ with sync_playwright() as pw:
         c.route("https://appsforoffice.microsoft.com/**", lambda r: r.fulfill(status=200, content_type="application/javascript", body="window.Office={onReady:function(cb){cb({host:null})}};"))
         return c
     KARTE = "xpath=ancestor::*[contains(@class,'karte') or contains(@class,'card')][1]"
+    fehlt = []
     def element(pg, sel, name):
-        pg.locator(sel).first.locator(KARTE).screenshot(path=str(OUT / f"{name}.png")); print("ok", name)
+        try:
+            pg.locator(sel).first.locator(KARTE).screenshot(path=str(OUT / f"{name}.png"), timeout=15000)
+            print("ok", name)
+        except Exception as exc:                          # noqa: BLE001
+            fehlt.append(name); print("FEHLT", name, str(exc).splitlines()[0][:120])
+            try:
+                pg.screenshot(path=str(OUT / f"fehlt-{name}.png"), full_page=True)
+            except Exception:                             # noqa: BLE001
+                pass
     def bildschirm(pg, name, w, h, y=0):
-        pg.screenshot(path=str(OUT / f"{name}.png"), clip={"x": 0, "y": y, "width": w, "height": h}); print("ok", name)
+        try:
+            pg.screenshot(path=str(OUT / f"{name}.png"), clip={"x": 0, "y": y, "width": w, "height": h})
+            print("ok", name)
+        except Exception as exc:                          # noqa: BLE001
+            fehlt.append(name); print("FEHLT", name, str(exc).splitlines()[0][:120])
     def seite(w, h, thema, admin, pfad, klick=None):
         c = ctx(w, h, thema, admin); pg = c.new_page()
-        pg.goto(BASE + pfad, wait_until="domcontentloaded"); pg.wait_for_timeout(1500)
+        pg.goto(BASE + pfad, wait_until="domcontentloaded")
+        try:
+            pg.wait_for_load_state("networkidle", timeout=10000)   # Tabellen laden per Abruf nach
+        except Exception:                                 # noqa: BLE001
+            pass                                          # Seiten mit Dauerabfrage
+        pg.wait_for_timeout(1500)
         if klick: pg.click(klick); pg.wait_for_timeout(800)
         return c, pg
     for f in OUT.glob("*.png"): f.unlink()
+
+    c, pg = seite(1440, 900, "light", True, "/relay"); element(pg, "#geraete-anzahl", "relay"); c.close()
 
     c, pg = seite(1280, 900, "light", True, "/abwesenheit"); element(pg, "#ab-tbody", "abwesenheit-uebersicht"); c.close()
     c, pg = seite(393, 850, "light", False, "/self")
@@ -176,6 +197,7 @@ with sync_playwright() as pw:
     element(pg, "text=Signaturzertifikate für S/MIME-aktivierte Benutzer", "smime-zertifikate")
     pg.locator("table:has-text('einkauf@lieferant.example')").last.screenshot(path=str(OUT / "smime-empfaenger.png")); print("ok smime-empfaenger")
     c.close()
-    c, pg = seite(1440, 900, "light", True, "/relay"); element(pg, "#geraete-anzahl", "relay"); c.close()
     b.close()
+    if fehlt:
+        print("Nicht aufgenommen (Selektor veraltet?):", ", ".join(fehlt))
 srv.should_exit = True

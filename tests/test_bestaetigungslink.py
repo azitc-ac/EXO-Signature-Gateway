@@ -75,7 +75,7 @@ def test_nimmt_nicht_die_neueste_sondern_die_passende(postfach):
     """⚠️ Zwei Bestellungen, zwei Mails: die passende zählt, nicht die neueste."""
     anderer = ECHT.replace("TestVrfy", "FALSCHER")
     postfach["mails"] = [
-        _mail("E-mail verification - exo2765cc18758249fd",
+        _mail("E-mail verification - exo1234567890abcdef",
               koerper=f'<a href="{anderer}">Verify</a>'),      # neuer, aber fremd
         _mail("E-mail verification - exo0a1b2c3d4e5f6a7b"),
     ]
@@ -117,8 +117,8 @@ def test_suche_beginnt_vor_dem_bestellzeitpunkt():
     Bestellung; der lokale Zeitstempel entsteht erst nach Antwort und Speichern,
     also Sekunden später. Ein Filter ab dem Bestellzeitpunkt findet sie nie.
     """
-    filt = hub_orders._zeitfilter("2026-08-17T23:51:25.892073+00:00")
-    assert "23:36:25" in filt, f"kein Vorlauf im Filter: {filt}"
+    filt = hub_orders._zeitfilter("2026-01-01T12:15:00.000000+00:00")
+    assert "12:00:00" in filt, f"kein Vorlauf im Filter: {filt}"
 
 
 def test_ohne_zeitangabe_kein_filter():

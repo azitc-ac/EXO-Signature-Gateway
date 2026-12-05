@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.35 — 2026-12-05 — Beispielwerte in Notbetrieb, S/MIME-Regeln und Selbsttest
+
+- **Beispielwerte:** Der LDAP-Server im Notbetrieb, die Domänenregel unter *Einstellungen → S/MIME* und die Beispielmail im Selbsttest nennen reservierte Beispieladressen (`contoso.local`, `example.com`).
+
+**Zu tun:** nichts.
+
 ## v1.15.34 — 2026-12-05 — SMTP-Relay: Beispielnetze in Hinweisen
 
 - **SMTP-Relay:** Die Hinweise und Fehlermeldungen für Netz und Spanne nennen reservierte Beispieladressen (`192.0.2.0/24`, `198.51.100.10-198.51.100.20`), passend zum Eingabefeld.
@@ -254,7 +260,7 @@ zugänglichen Namen, auch die Auswahlfelder, die erst beim Laden entstehen
 
 ---
 
-## v1.15.8 — 2026-12-03 — TLS-Karte sagt ehrlich, ob automatisch erneuert wird
+## v1.15.8 — 2026-12-03 — TLS-Karte zeigt, ob automatisch erneuert wird
 
 Die Karte *TLS-Zertifikat* versprach „Die Erneuerung erfolgt automatisch“,
 auch wenn das Zertifikat über DNS-01 von Hand, per Import oder bei
@@ -394,7 +400,7 @@ nichts: HTTPS wie bisher, http:// am selben Port leitet weiter (v1.15.2).
   einen Import jetzt als „Zertifikat importiert“ statt „ausgestellt“, leitet in
   diesem Fall nicht mehr selbsttätig weiter und zeigt die Version.
 - **Let's Encrypt für interne Namen wird sofort abgelehnt.** Für Namen wie
-  `gw.firma.local` oder einen Namen ohne Domäne kann Let's Encrypt nicht
+  `gw.contoso.local` oder einen Namen ohne Domäne kann Let's Encrypt nicht
   ausstellen. Statt eines Fehlers der CA kommt jetzt gleich der Hinweis auf den
   Import eines vorhandenen Zertifikats (PFX).
 - **Zeiten in Ortszeit.** Mehrere Angaben unter *Einstellungen* und
@@ -632,7 +638,7 @@ Installationen sind nicht betroffen: cloud-init läuft nur beim ersten Start.
 
 ---
 
-## v1.14.5 — 2026-11-30 — Installationsanleitung: Release statt Entwicklungsstand, Update-Dienst, Anmelde-App ehrlich beschrieben
+## v1.14.5 — 2026-11-30 — Installationsanleitung: Release statt Entwicklungsstand, Update-Dienst, Anmelde-App
 
 **Schnellstart auf dem Release.** Die Anleitung für Docker (README und
 `docs/installation.md`) klonte das Repository und startete es auf `main`, dem
@@ -644,8 +650,8 @@ Stand soll ein freigegebenes Release sein. Nach `cd` steht jetzt
 jetzt direkt auf `docker compose up`. Ohne den Dienst bleibt der Knopf „Jetzt
 aktualisieren“ unter *Update & Backup* wirkungslos.
 
-**Anmelde-App.** README und Anleitung versprachen eine vollautomatische
-App-Registrierung. Tatsächlich legst du eine kleine Anmelde-App (im Assistenten
+**Anmelde-App.** Die App-Registrierung ist nicht vollautomatisch: Du legst eine
+kleine Anmelde-App (im Assistenten
 „Bootstrap-App“) einmal von Hand in Entra ID an; den Rest erledigt der
 Assistent. `docs/installation.md` beschreibt die acht Schritte jetzt in einem
 eigenen Abschnitt.
@@ -748,12 +754,6 @@ Die Einzelheiten stehen in den Einträgen v1.12.156 bis v1.13.20.
 einen Handgriff, und bestehende Postfächer behalten ihre Einstellungen.
 
 ---
-
-## v1.13.20 — 2026-11-29 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
 
 ## v1.13.19 — 2026-11-29 — TLS-Zertifikat: Neustart-Knopf direkt in der Erfolgsmeldung
 
@@ -860,24 +860,6 @@ Erweitert → SMTP-Zertifikat (separat) hochladen. Jeder versandte Alarm steht z
 
 **Zu tun:** nichts.
 
-## v1.13.16 — 2026-11-29 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
-## v1.13.15 — 2026-11-29 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
-## v1.13.14 — 2026-11-29 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
 ## v1.13.13 — 2026-11-29 — `/health` meldet ein vorhandenes Graph-Token; Rollenabgleich wirkt
 
 Das Feld `graph_token` in `/health` stand immer auf `false`, auch wenn das
@@ -932,12 +914,6 @@ zu offen entstanden war, ließ sich damit nicht feststellen. Jetzt steht jede
 korrigierte Datei und jeder korrigierte Ordner mit seinem Pfad relativ zu
 `data/` als eigene Zeile im Protokoll (INFO, ohne Inhalt). Gemeinsamer
 Baustein mit Hub und Relay.
-
-**Zu tun:** nichts.
-
-## v1.13.10 — 2026-11-29 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -1078,12 +1054,6 @@ Einen Knopf in der Oberfläche gibt es noch nicht.
 
 **Zu tun:** nichts.
 
-## v1.13.2 — 2026-11-28 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
 ## v1.13.1 — 2026-11-28 — Keine Startwarnung mehr zu Fassungsständen der Add-ins und Teams-Apps
 
 Beim Start meldete das Gateway „Nicht deklarierte Einstellungen in
@@ -1158,12 +1128,6 @@ nicht weiter geprüft.
 
 **Zu tun:** nichts. Betroffene Postfächer werden beim nächsten Takt erneut
 geprüft.
-
-## v1.12.198 — 2026-11-28 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
 
 ## v1.12.197 — 2026-11-28 — Band bei stehenden Hintergrundaufgaben, Raum- und Gerätepostfächer, lesbarer 403
 
@@ -1379,12 +1343,6 @@ Postfachliste zusätzlich in die Signatur-Verteilerliste; die Gesundheitsprüfun
 trägt sie ohnehin nach. Neue Postfächer zuerst mit „Verarbeitung“ speichern,
 Signatur und S/MIME anhaken, sobald „wartet auf Exchange“ verschwunden ist.
 
-## v1.12.187 — 2026-11-27 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
 ## v1.12.186 — 2026-11-27 — SMTP-Relay: Datenbankverbindungen der Geräteliste werden geschlossen
 
 Die Geräteliste des SMTP-Relays (`relay_hosts`) öffnete für jede Abfrage eine
@@ -1420,17 +1378,6 @@ Testmail zu senden, kann sie nach dem Update wieder einschalten.
 Lizenzanfragen (README, LICENSE.md, auch für die Nonprofit-Lizenz) und
 Sicherheitsmeldungen (SECURITY.md) gehen jetzt an support@zarenko.net, wie auf
 der Produktwebseite.
-
-**Zu tun:** nichts.
-
-## v1.12.183 — 2026-11-27 — Dokumentation: kommerzielle Lizenz auch über den Hub
-
-README und LICENSE.md nennen jetzt beide Wege zur kommerziellen Lizenz: per
-Mail an den Lizenzgeber oder online über die optionale Anbindung an den EXO
-Signature Hub (Einstellungen → Anbindung & Lizenzen → Lizenz). Den Online-Weg
-gab es schon; beschrieben war er nur in der Oberfläche. Für den Online-Kauf
-gelten ergänzend die Lizenzbedingungen und die Preisliste des Hubs. Geprüft
-wird die Lizenz in beiden Fällen offline im Gateway.
 
 **Zu tun:** nichts.
 
@@ -1579,23 +1526,6 @@ ohne Skript und wird nur um die beiden Popup-Rechte der Sandbox ergänzt.
 
 **Zu tun:** nichts.
 
-## v1.12.174 — 2026-11-27 — DNS-Provider-Katalog: Fassungsregister aus dem Relay
-
-`app/dns_provider/` enthält jetzt auch `FASSUNGEN` (Register jeder
-veröffentlichten Katalogfassung mit dem Fingerabdruck ihres Manifests, wird nur
-ergänzt) und `LIESMICH.md` (Ablauf bei einer Katalogänderung: im Relay ändern,
-Fassung hochzählen, Gateway übernimmt den Ordner unverändert). Übernommen aus
-dem Relay-Stand v0.2.58-beta; der Katalog selbst bleibt Fassung 1.0.0,
-unverändert.
-
-Der Gleichlauftest prüft zusätzlich: Die laufende Fassung steht als letzte im
-Register und trägt genau diesen Inhalt, die Fassungen steigen, jede je
-committete Fassung hat noch denselben Fingerabdruck wie im Register, und beide
-neuen Dateien gleichen dem Relay-Stand. Damit kann ein geänderter Inhalt nicht
-unter einer schon vergebenen Fassungsnummer auftauchen.
-
-**Zu tun:** nichts.
-
 ## v1.12.173 — 2026-11-27 — Fußzeile „Über“ in der Weboberfläche
 
 Jede Seite der Verwaltung zeigt unten, wer die Software herausgibt: Logo,
@@ -1649,15 +1579,6 @@ Relay und steht unter der Apache License 2.0 (`THIRD_PARTY_NOTICES.md`,
 Standardbibliothek — keine neue Abhängigkeit.
 
 **Zu tun:** nichts. DNS-01 von Hand und HTTP-01 laufen unverändert weiter.
-
-## v1.12.171 — 2026-11-26 — Doku: EXO-Ausfallschutz und DMARC-Auswertung beschrieben
-
-Die Funktionsübersicht (`docs/funktionen.md`) und das README beschreiben jetzt
-den EXO-Ausfallschutz (PREVIEW, ab Werk aus: Nutzen, Einschalten über
-*Einrichtung → Betriebsart*, Voraussetzungen, Grenzen) und die DMARC-Auswertung
-(Vorschau, *Einstellungen → DMARC*). Keine Änderung am Betrieb.
-
-**Zu tun:** nichts.
 
 ## v1.12.170 — 2026-11-26 — Tagesbericht: Antworten ohne erkannte Zitatgrenze und Verdacht auf Doppelsignatur
 
@@ -1830,18 +1751,8 @@ eine Änderung auch die Add-ins und die Teams-App betrifft.
   heruntergeladen wurde, trug bisher eine andere Kennung; Microsoft lehnte das
   Hochladen dann mit „different product ID“ ab. Die Postfachprüfung rechnete
   schon so. Die Adressen im Manifest selbst bleiben unverändert.
-* **Prüfung im Test:** `tests/test_manifest_stand.py` hält den Inhalt aller fünf
-  Manifeste fest. Eine Codeänderung, die ein Manifest berührt, fällt damit vor
-  dem Ausliefern auf und braucht ein „Zu tun“ mit dem Aktualisieren im Admin
-  Center.
 
 **Zu tun:** nichts. Die Manifeste dieser Fassung sind inhaltlich unverändert.
-
-## v1.12.160 — 2026-11-24 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
 
 ## v1.12.159 — 2026-11-24 — EXO-Ausfallschutz (Notbetrieb) als PREVIEW, ab Werk aus
 
@@ -1960,18 +1871,6 @@ Empfehlungen werden noch abgestimmt. Die Funktion selbst ist unverändert.
 
 **Zu tun:** nichts.
 
-## v1.12.155 — 2026-11-22 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
-## v1.12.154 — 2026-11-22 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
 ## v1.12.153 — 2026-11-21 — „#enc“ an eigene Postfächer bleibt lesbar
 
 Das Gateway entschlüsselt eingehende Post nur, wenn sie von außen kommt. Lag für
@@ -1997,29 +1896,11 @@ Message Portal aus.
 
 ---
 
-## v1.12.152 — 2026-11-21 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
----
-
 ## v1.12.151 — 2026-11-21 — Entwurf der Release-Notizen für 1.12
 
 Neu: `docs/release-1.12-entwurf.md` fasst zusammen, was seit dem letzten
 Stabil-Release v1.11.29 neu ist, was sich ohne Zutun ändert, was beim Update zu
 tun ist und welche Punkte offen sind. Am Produkt ändert sich nichts.
-
-**Zu tun:** nichts.
-
----
-
-## v1.12.150 — 2026-11-21 — Prüfgrundlage der Codeprüfung ergänzt
-
-Die Prüfung auf kopierten Oberflächen-Code kennt jetzt die neuen Zeilen der
-Aktionstabelle des Mailprotokolls aus v1.12.149 als gewollt. Am Produkt ändert
-sich nichts gegenüber v1.12.149.
 
 **Zu tun:** nichts.
 
@@ -2082,14 +1963,6 @@ Monatsname steht auf Deutsch.
 
 Außerdem konnte das Schreiben des Tagesbericht-Stands Zählungen verlieren, die
 genau in diesem Moment eingingen. Das ist behoben.
-
-**Zu tun:** nichts.
-
----
-
-## v1.12.148 — 2026-11-21 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -2545,12 +2418,6 @@ hochladen.
 
 **Zu tun:** nichts.
 
-## v1.12.133 — 2026-11-20 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
 ## v1.12.132 — 2026-11-20 — Fehlerbehebungen: S/MIME-Erneuerung, Vorlagen-Import, Self-Service, Oberfläche
 
 Behoben sind folgende Fehler aus den Fassungen v1.12.113 bis v1.12.131.
@@ -2789,24 +2656,6 @@ Sicherungen an und stellt Vorlagen ohne Rückfrage wieder her.
 
 **Zu tun:** nichts.
 
-## v1.12.121 — 2026-11-20 — Doku: Neuerungen seit v1.11 in README und Funktionsübersicht
-
-Die Funktionsübersicht (`docs/funktionen.md`) und die README nennen jetzt, was
-seit v1.11 dazukam: den neuen Abschnitt *Exchange lokal (Hybrid)* (Signatur,
-Abwesenheit über EWS, Signatur in OWA, S/MIME, Outlook-Add-in, Zugriffsbereich
-als AD-Gruppe), Richtlinien in zwei Ebenen mit Festschreiben, dynamische interne
-Gruppen, interne Signatur und interne Mails ohne Banner/Disclaimer, Kampagnen mit
-„Übernahme erzwingen für“, Schriftauswahl und „Anzeigen wenn“ im Baukasten, die
-automatische S/MIME-Verlängerung mit Ankündigung, die Probe des Direktversands,
-die Regelprobe, das Aktualisieren der Teams-App per Knopf und die stille Anmeldung
-der Add-in-Aufgabenbereiche. Der Eingang per Graph statt IMAP (Graph++) steht dort
-als „in Erprobung“.
-
-Dazu ein Testgerüst, das die Filterfunktion der Postfachliste einzeln ausführt,
-um die in v1.12.120 neue Hilfsfunktion ergänzt.
-
-**Zu tun:** nichts.
-
 ## v1.12.120 — 2026-11-20 — Postfächer: Auswahlen auf einer Linie, Gruppenknöpfe mit Abstand, Filter bleiben erhalten
 
 * **Postfachliste:** Eine Auswahl mit der Marke „Ausnahme“ darunter machte ihre
@@ -2831,12 +2680,6 @@ um die in v1.12.120 neue Hilfsfunktion ergänzt.
   Wiederherstellung von Bookings-Adressen.
 * Drei Stilregeln der früheren Vorschlagslisten (vor der gemeinsamen
   Personenauswahl aus v1.12.114) entfernt; sie wurden nirgends mehr benutzt.
-
-**Zu tun:** nichts.
-
-## v1.12.119 — 2026-11-20 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -3039,14 +2882,6 @@ Banner und Disclaimer“ ein.
 
 ---
 
-## v1.12.111 — 2026-11-19 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
----
-
 ## v1.12.110 — 2026-11-19 — Postfächer: kompakte Werkzeugleiste, Festlegung als farbiger Gruppen-Chip; Signaturen: Richtlinienergebnis als eigene Seite
 
 ### Postfächer
@@ -3187,14 +3022,6 @@ deshalb nicht nötig.
 Daneben nennt das Protokoll jetzt auch in der Zeile „Stille Anmeldung per …“
 (NAA wie Identitätstoken) die Plattform; bisher stand sie nur in der Zeile des
 Identitätstokens.
-
-**Zu tun:** nichts.
-
----
-
-## v1.12.105 — 2026-11-19 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -3614,7 +3441,7 @@ NAA-Umleitung bereits eingetragen (Prüfung unter *Anmeldeprüfung* bzw. Abnahme
 Die neuen Felder der Karte *Exchange lokal (EWS) → Zugriffsbereich* (Domänencontroller,
 Basis-DN, Ablage, Gruppe, Dienstkonto, Admin-Konto) schalten Großschreibung am
 Wortanfang, Autokorrektur und Rechtschreibprüfung aus. Auf Tablets und Telefonen
-machte die Tastatur sonst aus `dc01.firma.at` ein `Dc01.firma.at`.
+machte die Tastatur sonst aus `dc01.contoso.com` ein `Dc01.contoso.com`.
 
 **Zu tun:** nichts.
 
@@ -3789,14 +3616,6 @@ Dunkelmodus nicht umschaltet; das Grün war dort kaum lesbar.
 
 ---
 
-## v1.12.89 — 2026-11-18 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
----
-
 ## v1.12.88 — 2026-11-18 — Mindestbreite der Tabellen aus v1.12.87 wiederhergestellt
 
 v1.12.87 nahm zwei Tabellen (*Standards und Richtlinien*, *Übersicht →
@@ -3878,14 +3697,6 @@ Löschknopf.
 **Zu tun:** Erscheint eine der neuen Aufgaben („Knopf-Add-in im Admin Center
 aktualisieren“, „EWS-Zugriff auf Hybrid-Postfächer erweitern“), folge dem Weg
 dort. Sonst nichts.
-
----
-
-## v1.12.84 — 2026-11-18 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
 
 ---
 
@@ -4091,16 +3902,6 @@ Signatur-Korrektur ist nichts zu tun.
 
 ---
 
-## v1.12.73 — 2026-11-18 — Kommentar in der Regelprobe
-
-Ein Kommentar in `regel_probe.py` sah für die Prüfung der Wegnamen
-(`tests/test_wegnamen.py`) wie ein Verweis auf einen Knopf „nicht prüfbar“ aus.
-Umformuliert, keine Änderung am Verhalten.
-
-**Zu tun:** nichts.
-
----
-
 ## v1.12.72 — 2026-11-18 — Regelprobe für Hybrid-Nutzer über die Koexistenz-Domäne; Status nach Einrichten der EWS-Anbindung
 
 **Regelprobe für Hybrid-Nutzer: Ziel ist die Routing-Adresse.** Die Probe
@@ -4178,14 +3979,6 @@ für „folgt dem Standard“ lief in das Sicherheitsnetz, das zugewiesene Vorla
 fremder Art sichtbar hält, und wurde dort als Vorlage angehängt. Wählen ließ
 er sich ohne Schaden (gleicher Wert wie „Standard (…)“). Er erscheint nicht
 mehr; das Sicherheitsnetz für echte Vorlagen bleibt.
-
-**Zu tun:** nichts.
-
----
-
-## v1.12.70 — 2026-11-18 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -4354,22 +4147,6 @@ stellt Post an Postfächer in Exchange Online über den Hybrid-Connector zu.
 **Zu tun:** nichts. Willst du die Regel für Hybrid-Nutzer prüfen, richte die
 Anbindung an Exchange lokal ein und wähle unter *Einstellungen →
 Benachrichtigungen* ein Absender-Postfach.
-
----
-
-## v1.12.66 — 2026-11-18 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
----
-
-## v1.12.65 — 2026-11-18 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
 
 ---
 
@@ -4613,16 +4390,6 @@ Hybrid-Nutzer denselben Schaltern wie für alle anderen Postfächer.
 
 ---
 
-## v1.12.60 — 2026-11-17 — Routentabelle nachgetragen
-
-Die Momentaufnahme der Routen (`tests/routes_snapshot.json`) enthält jetzt den
-Verbindungstest `POST /api/ews-onprem/test` aus v1.12.59. Keine Änderung am
-Verhalten.
-
-**Zu tun:** nichts.
-
----
-
 ## v1.12.59 — 2026-11-17 — Abwesenheit für Hybrid-Nutzer über Exchange lokal (EWS)
 
 Neue, optionale Anbindung an eine lokale Exchange-Organisation (2016, 2019,
@@ -4670,14 +4437,6 @@ geschrieben, in der Oberfläche maskiert und nicht exportiert.
 
 **Zu tun:** nichts — die Anbindung ist optional. Wer die Abwesenheit für
 Hybrid-Nutzer möchte, richtet sie unter *Einstellungen → Allgemein* ein.
-
----
-
-## v1.12.58 — 2026-11-17 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
 
 ---
 
@@ -4771,14 +4530,6 @@ Per-Empfänger-Routing (*Mail-Routing*) bleibt davon unabhängig.
 Rückweg SMTP Port 25 mit funktionierendem Smarthost prüfen, danach
 *Postfächer → Postfächer laden*, Hybrid-Nutzer aktivieren und speichern (mit
 Aktualisierung der Verteilerliste).
-
----
-
-## v1.12.54 — 2026-11-17 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
 
 ---
 
@@ -5156,12 +4907,6 @@ Update mit neu gebaut.
 
 **Zu tun:** nichts. Die externen Testpostfächer sind eine Empfehlung, keine Pflicht.
 
-## v1.12.37 — 2026-11-15 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
 ## v1.12.36 — 2026-11-15 — Neue Add-in-Fassung: „wird verteilt“ statt Aufforderung zum Aktualisieren
 
 Stand ein Postfach noch auf einer älteren Fassung des Verfassen-Add-ins,
@@ -5294,36 +5039,6 @@ geteiltes Postfach). Die App liest und löscht dort per Graph; ist ihr Zugriff
 per RBAC for Applications auf bestimmte Postfächer eingegrenzt, nimm das
 Probe-Postfach in den Bereich auf. Ohne Selbst zustellen ist nichts zu tun.
 
-## v1.12.30 — 2026-11-15 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
-## v1.12.29 — 2026-11-15 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
-## v1.12.28 — 2026-11-15 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
-## v1.12.27 — 2026-11-15 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
-## v1.12.26 — 2026-11-15 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
 ## v1.12.25 — 2026-11-15 — Oberfläche: Erweitert nach Zweck gegliedert, Texte ohne Entstehungsgeschichte
 
 **Einstellungen → Erweitert** ist in fünf Abschnitte gegliedert statt in der
@@ -5405,12 +5120,6 @@ ein rotes Band auf jeder Seite. Behoben wird das über **Postfächer →
 Speichern**: Das setzt das Gate wieder auf die Verteilerliste.
 
 Die Abfrage ist rein lesend und braucht keine zusätzliche Berechtigung.
-
-**Zu tun:** nichts.
-
-## v1.12.21 — 2026-11-15 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -5499,18 +5208,6 @@ Textfassung, meldet das Gateway das als Warnung.
 
 **Zu tun:** nichts.
 
-## v1.12.16 — 2026-11-15 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
-## v1.12.15 — 2026-11-15 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
 ## v1.12.14 — 2026-11-15 — Baukasten: Baustein nur zeigen, wenn jemand für ein Postfach schreibt
 
 Jeder Baustein im Baukasten hat die neue Einstellung **„Anzeigen wenn“**:
@@ -5532,12 +5229,6 @@ Kleinschreibung. Unbekannte Werte werden ignoriert und gelangen nicht in die
 Vorlage.
 
 **Zu tun:** nichts. Bestehende Vorlagen bleiben unverändert.
-
-## v1.12.13 — 2026-11-15 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
 
 ## v1.12.12 — 2026-11-15 — Zurückkommender Graph-Versand wird geparkt statt verworfen
 
@@ -5602,12 +5293,6 @@ dort nur für Empfänger, bei denen das scheitert.
   Aktualisierung schließt die Lücke trotzdem.
 
 **Zu tun:** nichts — kommt mit dem nächsten Update.
-
-## v1.12.9 — 2026-11-13 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
 
 ## v1.12.8 — 2026-11-13 — Verschlüsseln hängt nicht mehr am Schalter „Signieren“
 
@@ -5844,12 +5529,6 @@ oben rechts:
 
 **Zu tun:** nichts.
 
-## v1.11.65 — 2026-11-12 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
 ## v1.11.64 — 2026-11-12 — Bypass-Wächter: übersteht Exchange-Störungen, Code aktualisierbar, verwaiste Wächter sichtbar
 
 - **Wächter räumt die Exchange-Sitzung auf.** Bricht der Verbindungsaufbau zu
@@ -5904,12 +5583,6 @@ verhält sich wie bisher.
   des Add-ins lokal ab und erneuert sie nur beim Start. Im Web und im neuen
   Outlook gilt der Schalter ab der nächsten neuen Mail. Bisher stand in der
   Einrichtung pauschal „ab der nächsten neuen Mail“.
-
-**Zu tun:** nichts.
-
-## v1.11.61 — 2026-11-12 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -5968,12 +5641,6 @@ das unsignierte Element bei Bedarf von Hand.
   Folge: Eine solche Antwort bekam die volle Signatur erneut statt der
   Antwort-Signatur, und eine vom Add-in gesetzte Signatur konnte ein zweites
   Mal angehängt werden. Jetzt wird TNEF vor allen Prüfungen entpackt.
-
-**Zu tun:** nichts.
-
-## v1.11.57 — 2026-11-12 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -6191,30 +5858,6 @@ Zustimmung zur Fassung 1.2 der Vereinbarung ab.
 und sind nicht betroffen. Im Kanal *Stabil* erscheint bis zum nächsten Update
 im Update-Protokoll die Zeile „would clobber existing tag“; sie ist harmlos.
 
-## v1.11.45 — 2026-11-12 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
-## v1.11.44 — 2026-11-12 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
-## v1.11.43 — 2026-11-12 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
-## v1.11.42 — 2026-11-12 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
 ## v1.11.41 — 2026-11-12 — Add-in: zu große Signaturen erkannt; Fehler aus Outlook und PROXY-Abbrüche im Protokoll
 
 - **Signaturen über 30.000 Zeichen.** Outlook nimmt in den Signaturbereich
@@ -6301,12 +5944,6 @@ PROXY-Protokoll an der Firewall ein.
   öffnen“, ein persönlicher Einleitungssatz. Der Satz, dass die Nachricht erst
   im Browser lesbar wird, bleibt. Hast du die Vorlage unter *Nutzer-Mails*
   angepasst, bleibt deine Fassung unverändert.
-
-**Zu tun:** nichts.
-
-## v1.11.37 — 2026-11-11 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -6441,17 +6078,6 @@ Empfänger.
 - Durchgesetzt wird die Auswahl auf dem Server: Das Add-in liefert eine nicht
   freigegebene Vorlage nicht aus. Umbenannte Vorlagen werden in den Listen
   mitgeführt.
-
-**Zu tun:** nichts.
-
-## v1.11.28 — 2026-11-11 — Doku: Add-in-Cache in Outlook leeren
-
-- Die Betriebsdokumentation (*Outlook-Add-in und App bereitstellen*) erklärt
-  jetzt, wann der Add-in-Cache eines Outlook-Clients zu leeren ist und wie:
-  klassisches und neues Outlook unter Windows, Outlook im Web und Outlook für
-  Mac, nach Microsofts Anleitung. Nach einem Gateway-Update ist das nicht nötig,
-  weil das Gateway die Add-in-Seiten ohne Zwischenspeicherung ausliefert. Nötig
-  ist es nur nach einem neu hochgeladenen Paket oder bei Ladefehlern.
 
 **Zu tun:** nichts.
 
@@ -6680,7 +6306,7 @@ erfolgreichen Testmail wieder entfernen.
 - **Leere Signaturdaten bei einzelnen Postfächern.** Das Gateway fragte das
   Entra-Profil mit der Mailadresse ab (`GET /users/{adresse}`). Graph nimmt
   dort aber nur Objekt-ID oder UPN an. Wich der UPN von der Mailadresse ab
-  (z. B. `…@firma.onmicrosoft.com` oder eine andere Schreibweise des Namens),
+  (z. B. `…@contoso.onmicrosoft.com` oder eine andere Schreibweise des Namens),
   kam 404 zurück. Die Signatur entstand dann mit leerem Profil: kein Name,
   keine Funktion, keine auf Entra-Felder gemappten Variablen wie Vor- und
   Nachname. Betroffen waren immer nur genau diese Postfächer.
@@ -6727,12 +6353,6 @@ die nächste Mail nach dem Update bekommt die vollständigen Daten.
   sortiert. Groß-/Kleinschreibung spielt keine Rolle, Umlaute zählen wie ihr
   Grundbuchstabe („Özdemir“ unter O). Dieselbe Sortierung gilt für die
   Postfachverwaltung.
-
-**Zu tun:** nichts.
-
-## v1.11.8 — 2026-11-11 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -6904,12 +6524,6 @@ entscheide je Zeile: **behalten**, wenn du das Zertifikat kennst (etwa von der
 eigenen Zertifizierungsstelle eines Partners), sonst **entfernen**. Im Zweifel
 beim Partner nachfragen.
 
-## v1.10.114 — 2026-11-10 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
 ## v1.10.113 — 2026-11-10 — Auslieferungs-Kennwort erlaubt nur das Ändern
 
 - Solange für die Weboberfläche das Auslieferungs-Kennwort gilt (`admin`,
@@ -6955,12 +6569,6 @@ es aus. Dann speichern. Steht der Exchange-Smarthost als IP-Adresse in der
 Konfiguration, trage dort den Namen `<tenant>.mail.protection.outlook.com`
 ein. Der Sammelpunkt oben rechts zeigt beides an, solange es offen ist.
 
-## v1.10.111 — 2026-11-10 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
 ## v1.10.110 — 2026-11-10 — Eingehende S/MIME-Signaturen werden geprüft
 
 - **Betreff-Vermerk „signiert von …“ nur noch nach Prüfung.** Bisher kam der
@@ -7003,12 +6611,6 @@ Sammelpunkt oben rechts führt dorthin. Verwirf, was auf eine fremde Adresse
 lautet. Ein Partner, der eine Bounce-Adresse als Absender hatte, wird beim
 nächsten signierten Eingang unter seiner richtigen Adresse eingesammelt.
 
-## v1.10.109 — 2026-11-10 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
 ## v1.10.108 — 2026-11-10 — Nachtrag zu den Update-Kanälen
 
 - Die Schemaversion der Einstellungen steht jetzt auf 6, passend zur
@@ -7043,18 +6645,6 @@ Keine Änderung für den Betrieb.
 diesem Update steht er auf *Nightly*; wolltest du bisher Releases, stelle
 *Stabil* ein. Der Update-Dienst auf dem Host erneuert sich mit diesem Update
 selbst; der Kanal *Nightly* wirkt ab dem nächsten Update.
-
-## v1.10.106 — 2026-11-10 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
-## v1.10.105 — 2026-11-10 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
 
 ## v1.10.104 — 2026-11-10 — Eingehende S/MIME-Post im Mail-Protokoll und im Dashboard
 
@@ -7094,23 +6684,6 @@ signierte Eingänge lassen sich nicht nachtragen.
 
 **Zu tun:** nichts. Das Add-in lädt sein Skript vom Gateway; ein neues Manifest
 ist nicht nötig.
-
-## v1.10.102 — 2026-11-10 — Doku: Links zum freigeschalteten Marketplace-Angebot
-
-- README und `docs/installation.md` verlinken jetzt das freigeschaltete
-  Angebot im Azure Marketplace statt der Vorschau aus v1.10.101.
-
-**Zu tun:** nichts.
-
-## v1.10.101 — 2026-11-10 — Doku: Azure Marketplace als erster Weg nach Azure
-
-- **Neu:** README und `docs/installation.md` führen zum Angebot im Azure
-  Marketplace, mit Direktlink ins Portal und zur Angebotsseite. Der Knopf
-  *Deploy to Azure* aus dem Repository bleibt als zweiter Weg zur selben
-  Vorlage. Bis zur Freischaltung des Angebots stehen dort die Links der
-  Vorschau. Sie sind gekennzeichnet und werden nach der Freischaltung ersetzt.
-
-**Zu tun:** nichts.
 
 ## v1.10.100 — 2026-11-09 — Sammelbestellung: Hinweis ohne Admin-Einwilligung berichtigt
 
@@ -7483,12 +7056,6 @@ als offen, setze unter *Einstellungen → S/MIME → Schlüsselablage* ein Passw
 und notiere es außerhalb des Gateways. Hattest du dort schon eines gesetzt,
 signiert das Gateway nach dem Update wieder per S/MIME.
 
-## v1.10.81 — 2026-11-07 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
 ## v1.10.80 — 2026-11-07 — App-Anmeldung per Zertifikat statt Client Secret
 
 - Das Gateway holt seine App-Tokens (Graph, Key Vault, SMTP-587) jetzt mit dem
@@ -7695,39 +7262,6 @@ dem alten Symbol.
 **Zu tun:** nichts. Hast du ein Logo getauscht und die Vorlage danach nur über
 eine zweite, künstliche Änderung speichern können, ist sie richtig gespeichert.
 
-## v1.10.69 — 2026-11-02 — Doku: Direktversand an Empfänger in Microsoft 365 richtig eingegrenzt
-
-- v1.10.68 beschrieb, Post an Empfänger in Microsoft 365 laufe beim
-  Direktversand immer über Exchange Online des eigenen Tenants, weil der
-  Inbound-Connector des Rückwegs die Ausgangsadresse erkenne. Das stimmt nur
-  für einen Inbound-Connector, der Absender an der IP erkennt
-  (`SenderIPAddresses`), etwa den eines separaten Relays auf derselben
-  Adresse. Der Inbound-Connector, den das Gateway anlegt, prüft das
-  Zertifikat (`TlsSenderCertificateName`). Postfix legt beim Direktversand
-  keines vor, und die Zuordnung zum eigenen Tenant entfällt.
-- README, Funktionsübersicht und Betrieb nennen jetzt diese Bedingung und die
-  Abhilfe: den IP-gebundenen Connector auf ein Zertifikat umstellen oder den
-  Direktversand über eine andere Ausgangsadresse schicken.
-
-**Zu tun:** Nutzt du den Direktversand, prüfe im Exchange Admin Center unter
-*Nachrichtenfluss → Connectors*, ob ein Inbound-Connector die Ausgangsadresse
-des Gateways als IP führt.
-
-## v1.10.68 — 2026-11-02 — Doku: Direktversand in README, Funktionsübersicht und Betrieb
-
-- Der Direktversand (seit v1.10.20) stand bisher nur im Changelog. README und
-  Funktionsübersicht stellen ihn jetzt als Weg für Massenversand vor: von der
-  eigenen IP, mit eigenem Ruf und ohne die Sendegrenzen von Exchange Online.
-  Beschrieben sind DKIM im Gateway, die DNS-Prüfung (SPF, DKIM, PTR/HELO,
-  DMARC) und die Voraussetzungen: ausgehender Port 25 und der Rückweg-Modus
-  *SMTP Port 25*.
-- *Betrieb → Domänen-Routing* hat einen eigenen Abschnitt mit den
-  Einrichtungsschritten.
-- Neu dokumentiert ist eine Grenze bei Empfängern in Microsoft 365 und
-  IP-gebundenen Inbound-Connectoren (in v1.10.69 genauer gefasst).
-
-**Zu tun:** Nichts.
-
 ## v1.10.67 — 2026-11-02 — Assistent: SMTP-Relay in jedem Modus wählbar, damit Port 587 auch in Azure erreichbar ist
 
 - Die Seite *SMTP-Relay* enthält neben der Geräteliste auch die Einlieferung
@@ -7747,18 +7281,6 @@ des Gateways als IP führt.
 einliefern lassen: *Einrichtung → Modus & Funktionen*, Haken *SMTP-Relay für
 eigene Geräte* setzen, speichern. Danach unter *SMTP-Relay → Sende-Identitäten*
 die Einlieferung über 587 einschalten und Identitäten anlegen.
-
-## v1.10.66 — 2026-11-02 — Doku: SMTP-Relay nach Rückweg-Modus und in Azure eingeordnet
-
-- README, Funktionsübersicht und Betrieb sagen jetzt ausdrücklich: Das Relay
-  nach Geräteadresse arbeitet nur im Rückweg-Modus *SMTP Port 25*. Die Modi
-  Graph-only und Graph++ lehnen es mit `451 4.3.2` ab, weil Graph immer als
-  ein Postfach sendet und ein Gerät keines hat. In Azure ist ausgehender
-  Port 25 gesperrt, dort gibt es deshalb kein Relay nach Adresse.
-- Die Einlieferung mit eigenem Login auf Port 587 (Sende-Identitäten) läuft
-  dagegen in jedem Modus, auch in Azure.
-
-**Zu tun:** Nichts.
 
 ## v1.10.65 — 2026-11-02 — Betrieb: Größentabelle an die empfohlene Azure-VM angeglichen
 
@@ -7882,20 +7404,8 @@ unter *Abwesenheit* ein.
 
 ---
 
-## v1.10.55 — 2026-10-31 — Interne Überarbeitung
+## v1.10.54 — 2026-10-31 — Azure-Vorlage: Microsofts Vorlagenprüfung bestanden
 
-Keine Änderung für den Betrieb.
-
-**Zu tun:** nichts.
-
----
-
-## v1.10.54 — 2026-10-31 — Azure-Vorlage: Marketplace-Paket, Microsofts Vorlagenprüfung bestanden
-
-- **Neu: Paket für den Azure Marketplace.** `python3 tools/azure-vorlage.py
-  --paket ZIEL.zip` erzeugt das Paket für ein Solution Template
-  (`mainTemplate.json` und `createUiDefinition.json`) aus denselben Daten wie
-  der „Deploy to Azure“-Knopf.
 - **Die Vorlage besteht Microsofts Prüfwerkzeug für Vorlagen (ARM-TTK)**
   ohne Fehler und Warnungen. Die Marketplace-Zertifizierung prüft
   nach denselben Regeln. Dafür geändert:
@@ -8590,7 +8100,7 @@ und den angezeigten SPF-Eintrag anstelle des bisherigen setzen.
   Tenants. Ohne Postfachliste (etwa solange die Graph-Anmeldung fehlt) sollte
   niemand als extern gelten. Geprüft wurde aber, ob die Domänenmenge leer ist —
   und die enthält nach jeder Einrichtung die Startdomäne `…onmicrosoft.com`.
-  Aliasdomänen wie `firma.de` fehlen ihr ohne Postfachliste. Post an Kollegen
+  Aliasdomänen wie `contoso.net` fehlen ihr ohne Postfachliste. Post an Kollegen
   unter der Aliasdomäne hätte so als extern gegolten und wäre per Direktversand
   ins Internet gegangen, statt über Exchange Online. Maßgeblich ist jetzt die
   Postfachliste: Ist sie leer, geht alles an Exchange Online.
@@ -8936,21 +8446,6 @@ Update empfohlen. Weitere Schritte sind nicht nötig.
 
 ---
 
-## v1.10.10 — 2026-10-21 — Doku: Einleitung, Bilder in den Funktionen
-
-- **README:** Die Einleitung nennt jetzt alle drei Säulen in einem Satz:
-  automatische Signaturen, Abwesenheit und S/MIME, die Add-ins für Outlook auf
-  PC und Handy, das SMTP-Relay mit Lernmodus als Ersatz für den lokalen
-  Exchange-Server und die kostenlose Nutzung bis 100 Postfächer.
-- **docs/funktionen.md:** Unter drei Bildern erschien der folgende Listenpunkt
-  als roher Text, mit sichtbaren `**` und `-`. Auf GitHub reicht ein HTML-Block
-  bis zur nächsten Leerzeile, und dort fehlte sie. Die Bilder stehen jetzt
-  hinter den Listen.
-
-**Zu tun:** nichts.
-
----
-
 ## v1.10.9 — 2026-10-21 — Zwei Anzeigefehler behoben
 
 **Behoben**
@@ -8976,14 +8471,6 @@ Update empfohlen. Weitere Schritte sind nicht nötig.
 - Die Darstellung der Auftragsverarbeitung (*Erweitert*) nutzt jetzt die
   gemeinsame Markdown-Darstellung statt einer Kopie. Die Ausgabe ist für alle
   Rechtstexte gleich.
-
-**Zu tun:** nichts.
-
----
-
-## v1.10.8 — 2026-10-21 — Interne Überarbeitung
-
-Keine Änderung für den Betrieb.
 
 **Zu tun:** nichts.
 
@@ -9091,35 +8578,6 @@ fragt die Anmeldung nur noch die beiden benötigten Rechte an, ohne
 Außerdem verlangte der Tausch des Anmeldecodes gegen den Token bisher immer
 die volle Liste, unabhängig davon, was beim Anmelden angefragt war. Jetzt
 gilt beim Tausch dieselbe Liste wie beim Anmelden.
-
-**Zu tun:** nichts.
-
----
-
-## v1.10.3 — 2026-10-20 — Dokumentation neu gegliedert
-
-Das README stellt das Gateway jetzt in Kürze vor: was es kann, mit Bildern,
-wie es arbeitet und wie du es startest. Zentrale Abwesenheit und die
-Steuerung aus Outlook auf PC und Handy (Self-Service und Signatur
-automatisch beim Verfassen) stehen ganz oben. Die Einzelheiten liegen unter
-`docs/`:
-
-- **[Funktionen](docs/funktionen.md):** Signaturen, Zuweisung, Abwesenheit,
-  Self-Service, S/MIME, Vorlagen und Variablen, Mail-Typen.
-- **[Installation](docs/installation.md):** Voraussetzungen und
-  Berechtigungen, Schnellstart, Azure, Betrieb vor Ort, Let's Encrypt.
-- **[Betrieb](docs/betrieb.md):** Ablauf, Ports, Rückweg-Modi,
-  Domänen-Routing, Sende-Identitäten, Größe des Hosts, Oberfläche, Add-ins
-  bereitstellen, Datenspeicherung, Architektur.
-
-Der Inhalt ist vollständig übernommen. Dabei korrigiert:
-
-- Das Add-in „Signatur automatisch einfügen“ war auch für Outlook auf dem
-  Mac genannt. Das ist nicht erprobt, die Angabe ist entfernt.
-- Bei *Gesendete Elemente* stand `Mail.ReadWrite.All`. Die Berechtigung
-  heißt `Mail.ReadWrite`.
-- Der Einrichtungsassistent nannte als Modus für den IMAP-Zugriff noch den
-  Altnamen `imap`. Es ist `graph_plus` („Graph++“).
 
 **Zu tun:** nichts.
 

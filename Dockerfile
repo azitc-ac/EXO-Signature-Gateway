@@ -39,7 +39,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && setcap cap_net_bind_service=+eip $(readlink -f /usr/local/bin/python3)
 
 # ── PowerShell — install from GitHub release (arch-aware, no MS repo needed) ──
-# Supports amd64 (x86_64) and arm64 (aarch64) which covers both dev and Pi prod.
+# Supports amd64 (x86_64) and arm64 (aarch64).
 # ⚠️ Der Tarball wird gegen die offizielle SHA256 geprueft (Lieferkette). Beim
 # Anheben von PS_VERSION BEIDE Hashes aus
 # https://github.com/PowerShell/PowerShell/releases/download/v<VERSION>/hashes.sha256
@@ -74,9 +74,9 @@ RUN set -eux; \
 # FASSUNG FESTGENAGELT. Ohne `-RequiredVersion` holte `Install-Module` beim
 # Bauen, was der Katalog gerade anbietet — dieses Modul steuert aber die
 # gesamte Exchange-Verwaltung: Verteilerlisten, Transportregeln,
-# Postfachabfragen. Aendert Microsoft dort das Verhalten eines Cmdlets, traefe
-# es einen Betreiber, der spaeter baut, und nicht uns beim Testen. Von allen
-# wandernden Bestandteilen war das der mit der groessten Hebelwirkung.
+# Postfachabfragen. Aendert Microsoft dort das Verhalten eines Cmdlets, soll
+# das erst mit einer neuen, geprueften Fassung des Gateways wirken, nicht beim
+# naechsten Bau.
 #
 # AKTUALISIEREN: bewusst, danach `docker exec … pwsh -c 'Get-Module -ListAvailable
 # ExchangeOnlineManagement'` gegenpruefen und die EXO-Verbindung testen.

@@ -57,7 +57,7 @@ def _skript(monkeypatch, antworten: list):
     ({"header": "Auto-Submitted", "words": ["no", "auto"], "message_types": ["Calendaring"]}, True),
     ({"header": "Auto-Submitted", "words": ["auto"]}, False),   # Kalender fehlt (v1.12.43)
     ({"header": "Auto-Submitted", "words": ["auto-replied"]}, False),
-    ({"header": "", "words": []}, False),                       # die Regel aus dem Feld
+    ({"header": "", "words": []}, False),                       # Regel ohne Ausnahme
     ({"header": "X-Sig-Applied", "words": ["auto"]}, False),
     ({}, False),
 ])

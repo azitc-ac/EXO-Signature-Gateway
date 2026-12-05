@@ -64,7 +64,7 @@ _QUOTED_CONTENT = (
 )
 
 _NESTED_INNER = (
-    '<p class="MsoNormal">Von: Max Mustermann &lt;max@example.de&gt;</p>'
+    '<p class="MsoNormal">Von: Max Mustermann &lt;max@example.com&gt;</p>'
     '<p class="MsoNormal">Hallo, anbei die Anfrage von Erika:</p>'
     '<div id="divRplyFwdMsg">'
     '<p class="MsoNormal">Von: Erika Musterfrau &lt;erika@example.com&gt;</p>'

@@ -14,7 +14,7 @@ Gesichert:
   die Version nicht hoch.
 * Die Befehle für Exchange lokal zeigen beim Knopf auf die lokale Fassung, und
   `manifest_staende_auffrischen` frischt sie mit auf.
-* Das Verfassen-Manifest (lokal eingespielt ✓) verlangt höchstens 1.5.
+* Das Verfassen-Manifest verlangt höchstens 1.5.
 """
 from __future__ import annotations
 

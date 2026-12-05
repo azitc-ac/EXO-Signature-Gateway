@@ -6,11 +6,6 @@ __pycache__/
 *.pyo
 .pytest_cache/
 
-# Lokale Hilfsskripte
-inject_test.py
-test_smime.py
-ui_test.py
-
 # Signaturvorlagen sind Betriebsdaten, keine Quelltexte.
 #
 # Laegen sie im Repository, schriebe ein Update per `git reset --hard
@@ -26,5 +21,3 @@ templates/*
 node_modules/
 .venv/
 
-# Betriebswerkzeug, kein Produktbestandteil.
-docs/runbook-abnahme.html

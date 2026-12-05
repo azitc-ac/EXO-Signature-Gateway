@@ -376,8 +376,8 @@ def render_oof(user_data, template_name: str, zeitraum: str,
     # Vorlagen-Vorschau mit Beispieldaten —, bekommt die reine Datumsfassung.
     if period is None:
         period = _period_en(ab, bis)
-    # oof-Namensraum (bevorzugt) + alte unpräfixierte Form (Bestandsvorlagen wie
-    # Testoof nutzen {{ zeitraum }}) — beide als echte Template-Variablen.
+    # oof-Namensraum (bevorzugt) + alte unpräfixierte Form (Bestandsvorlagen
+    # nutzen {{ zeitraum }}) — beide als echte Template-Variablen.
     oof_ns = {"name": name, "zeitraum": zeitraum, "period": period,
               "abwesend_ab": ab, "abwesend_bis": bis,
               "ankuendigung": ankuendigung, "announcement": announcement}

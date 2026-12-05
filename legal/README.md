@@ -62,6 +62,6 @@ Abgeleitete Formen, beide erzeugt und nicht gepflegt:
 * die Kopie für den Hub unter `legal/`.
 
 Beides erzeugt `python3 tools/legal-sync-check.py --fix`. Ohne `--fix` meldet das
-Skript Abweichungen und beendet sich mit Exit-Code 1; es läuft in der Hub-CI.
+Skript Abweichungen und beendet sich mit Exit-Code 1.
 `tests/test_legal_index.py` prüft zusätzlich im Gateway, dass `index.json` und
 Registry sich decken und jede genannte Datei existiert.

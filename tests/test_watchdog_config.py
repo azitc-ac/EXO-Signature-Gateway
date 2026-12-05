@@ -130,7 +130,7 @@ def test_deploy_start_ungueltiger_app_name_400(anlage, monkeypatch):
     from webui.routen import waechter
     monkeypatch.setattr(waechter, "keyvault_arm_ok", lambda upn: True)
     r = c.post("/api/watchdog/deploy/start", json={
-        "subscription_id": "775da29a-df34-4880-afe6-089369a12cde",
+        "subscription_id": "00000000-0000-0000-0000-000000000031",
         "resource_group": "rg", "location": "westeurope",
         "app_name": "-ungueltig-"})       # beginnt mit Bindestrich
     assert r.status_code == 400
@@ -143,7 +143,7 @@ def test_deploy_start_ohne_azure_zugriff_400(anlage, monkeypatch):
     from webui.routen import waechter
     monkeypatch.setattr(waechter, "keyvault_arm_ok", lambda upn: False)
     r = c.post("/api/watchdog/deploy/start", json={
-        "subscription_id": "775da29a-df34-4880-afe6-089369a12cde",
+        "subscription_id": "00000000-0000-0000-0000-000000000031",
         "resource_group": "rg", "location": "westeurope",
         "app_name": "exo-sig-watchdog"})
     assert r.status_code == 400
@@ -156,7 +156,7 @@ def test_deploy_start_409_wenn_schon_laeuft(anlage, monkeypatch):
     waechter._deploy.update(running=True)
     try:
         r = c.post("/api/watchdog/deploy/start", json={
-            "subscription_id": "775da29a-df34-4880-afe6-089369a12cde",
+            "subscription_id": "00000000-0000-0000-0000-000000000031",
             "resource_group": "rg", "location": "westeurope",
             "app_name": "exo-sig-watchdog"})
         assert r.status_code == 409
@@ -178,13 +178,13 @@ def test_deploy_start_valide_startet_task(anlage, monkeypatch):
     monkeypatch.setattr(waechter, "_run_deploy", _fake_run)
     try:
         r = c.post("/api/watchdog/deploy/start", json={
-            "subscription_id": "775da29a-df34-4880-afe6-089369a12cde",
+            "subscription_id": "00000000-0000-0000-0000-000000000031",
             "resource_group": "rg-neu", "location": "northeurope",
             "app_name": "exo-sig-watchdog", "create_rg": True})
         assert r.status_code == 200 and r.json()["started"] is True
     finally:
         _reset_deploy()
-    assert gerufen["sub"] == "775da29a-df34-4880-afe6-089369a12cde"
+    assert gerufen["sub"] == "00000000-0000-0000-0000-000000000031"
     assert gerufen["app"] == "exo-sig-watchdog" and gerufen["create_rg"] is True
 
 
@@ -218,8 +218,8 @@ def test_grant_role_ruft_skript_mit_mi_ids(anlage, monkeypatch):
         stderr = ""
     monkeypatch.setattr(sp, "run", lambda cmd, **k: cap.update(cmd=cmd) or _Proc())
 
-    app_id = "ffbf6e48-afd7-48ed-8e05-d44c0e99ee58"
-    obj_id = "775da29a-df34-4880-afe6-089369a12cde"
+    app_id = "00000000-0000-0000-0000-000000000032"
+    obj_id = "00000000-0000-0000-0000-000000000031"
     r = c.post("/api/watchdog/grant-role",
                json={"watchdog_app_id": app_id, "watchdog_object_id": obj_id})
     assert r.status_code == 200 and r.json()["ok"] is True
@@ -247,8 +247,8 @@ def test_grant_role_per_watcher_id_aus_register(anlage, monkeypatch):
         stderr = ""
     monkeypatch.setattr(sp, "run", lambda cmd, **k: cap.update(cmd=cmd) or _Proc())
 
-    app_id = "ffbf6e48-afd7-48ed-8e05-d44c0e99ee58"
-    obj_id = "775da29a-df34-4880-afe6-089369a12cde"
+    app_id = "00000000-0000-0000-0000-000000000032"
+    obj_id = "00000000-0000-0000-0000-000000000031"
     waechter_register.registrieren(id="wd_a", name="A", kind="azure", token_hash="h",
                                    azure={"principal_id": obj_id, "app_id": app_id})
     r = c.post("/api/watchdog/grant-role", json={"watcher_id": "wd_a"})
@@ -262,7 +262,7 @@ def test_grant_role_per_watcher_id_ohne_appid_400(anlage):
     c, _ = anlage
     import waechter_register
     waechter_register.registrieren(id="wd_b", name="B", kind="azure", token_hash="h",
-                                   azure={"principal_id": "775da29a-df34-4880-afe6-089369a12cde", "app_id": ""})
+                                   azure={"principal_id": "00000000-0000-0000-0000-000000000031", "app_id": ""})
     r = c.post("/api/watchdog/grant-role", json={"watcher_id": "wd_b"})
     assert r.status_code == 400
 
