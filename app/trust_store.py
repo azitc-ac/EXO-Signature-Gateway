@@ -99,7 +99,7 @@ GESAMT_ABRUF = 45.0
 # (`http://ca.castle.cloud/certs/CASTLE_IRE1.crt`).
 AB_WERK: dict[str, str] = {
     "92966A8D8FBC35CAFA320FCF32F805DC7BE483E95615DF258B8D38EACE0CFBB9":
-        "CASTLE Platform IRE1 (Bezugsweg dieses Gateways)",
+        "CASTLE Platform IRE1",
 }
 
 
@@ -345,9 +345,9 @@ def bewerten(kette: list[x509.Certificate]) -> tuple[bool, str]:
     *kette* ist das Zertifikat selbst, gefolgt von so vielen Ausstellern, wie
     sich ermitteln liessen. Geprüft wird **jede Stufe**, nicht nur die Wurzel:
 
-    * Die Kette lässt sich nicht immer bis zur Wurzel aufbauen — CASTLEs
-      Testumgebung etwa liefert ihr Ausstellerzertifikat gar nicht aus
-      (404). Bestünde die Prüfung auf einer Wurzel, wäre alles
+    * Die Kette lässt sich nicht immer bis zur Wurzel aufbauen — nicht jede
+      Zertifizierungsstelle liefert ihr Ausstellerzertifikat unter der
+      angegebenen Adresse aus. Bestünde die Prüfung auf einer Wurzel, wäre alles
       dahinter unentscheidbar.
     * Eine Freigabe auf einer Zwischenstufe ist zudem das, was ein Betreiber
       tatsächlich aussprechen will: „Zertifikate von DIESER Stelle sind in

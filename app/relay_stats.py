@@ -1,8 +1,7 @@
 """Gateway-eigene Relay-Statistik: Volumen + Top-Absender/-Empfänger.
 
-Bewusst GETRENNT von `relay_hosts.py`: jenes Modul ist mit dem eigenständigen
-`exo-smtp-relay` byte-gleich gespiegelt (driftcheck erzwingt das). Statistik-
-Erweiterungen gehören deshalb hierher — so bleibt die Spiegelung unangetastet.
+Getrennt von `relay_hosts.py`, das die Geräteliste führt: Die Statistik hat
+einen eigenen Speicher und eigene Aufbewahrung.
 
 Verdichtet PRO TAG (nicht pro Mail): klein und retention-freundlich, und es
 entsteht kein zweiter langlebiger Speicher voller einzelner Nachrichten. Die

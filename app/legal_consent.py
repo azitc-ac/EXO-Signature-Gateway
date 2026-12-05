@@ -4,8 +4,8 @@ Documents live in /app/legal/{lang}/ and are baked into the image.
 Consent records are stored in /app/data/legal_consent.db.
 
 Context → required document IDs:
-  hub_connect     → hub-terms, license-supplement  (Gate A)
-  invoice_request → payment-invoice               (Gate B)
+  hub_connect     → hub-terms, license-supplement
+  invoice_request → payment-invoice
 """
 import hashlib
 import logging
@@ -67,7 +67,7 @@ CONTEXT_DOCUMENTS: dict[str, list[str]] = {
     "hub_connect":      ["hub-terms", "license-supplement"],
     "invoice_request":  ["payment-invoice"],
     "license_purchase": ["license-supplement"],
-    # Gate C — Diagnosepaket-Upload. Der AVV muss VOR der ersten Übermittlung
+    # Diagnosepaket-Upload. Der AVV muss VOR der ersten Übermittlung
     # geschlossen sein (Art. 28 Abs. 3 DSGVO), nicht erst danach.
     "support_upload":   ["dpa"],
     # Gate D — Guthaben aufladen und Zahlungsautomatik. Der Rahmenvertrag reicht:

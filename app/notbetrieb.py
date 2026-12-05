@@ -520,9 +520,8 @@ def fenster_fuer(config_key: str, upn: str = "", regeln: list | None = None,
 # ── Ablage ──────────────────────────────────────────────────────────────────
 
 # Schema der Kopie — angelegt bzw. nachgezogen, wenn die Datei es noch nicht
-# trägt, nicht bei jedem Öffnen. Unter Last (1000 Nutzer) kostete _conn()
-# sonst rund 1 ms, fast alles CREATE/PRAGMA, und das unter der
-# Sperre — jede Anfrage öffnet zwei, drei Verbindungen. Der Stand steht in
+# trägt, nicht bei jedem Öffnen: CREATE/PRAGMA bei jedem _conn() liefe unter
+# der Sperre, und jede Anfrage öffnet zwei, drei Verbindungen. Der Stand steht in
 # der Datei selbst (PRAGMA user_version): Er überlebt Löschen, Neuanlage und
 # Wiederherstellen, wo ein Merker im Prozess auf eine falsche Datei zeigen
 # könnte. Jeder Teil (auch die Tabellen anderer Module) meldet sich mit

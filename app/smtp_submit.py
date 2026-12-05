@@ -157,9 +157,8 @@ def _imap_tokens_roh() -> list[str]:
 
     Main app (CLIENT_ID) is preferred: once its IMAP.AccessAsApp grant
     propagates across all EXO mailbox databases it covers every mailbox.
-    Alternate app (SMTP_SUBMIT_CLIENT_ID) is tried as fallback — it may
-    already be propagated for specific databases (e.g. the first mailbox
-    that was tested with it).
+    Alternate app (SMTP_SUBMIT_CLIENT_ID) is tried as fallback — its grant
+    may already have propagated to databases the main app's has not reached.
     """
     tokens: list[str] = []
     tenant = (settings_store.get("TENANT_ID")

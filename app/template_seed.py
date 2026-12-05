@@ -1,8 +1,7 @@
 """Fehlende Bundle-Vorlagen beim Start nach TEMPLATE_DIR kopieren.
 
 Warum nötig: Zur Laufzeit überdeckt ein Bind-Mount das Image-Verzeichnis
-`/app/templates` (docker-compose `./templates:/app/templates`; auf Azure
-`/opt/exo-gateway/templates`). Die im Image mitgelieferten Vorlagen sind damit
+`/app/templates` (docker-compose `./templates:/app/templates`). Die im Image mitgelieferten Vorlagen sind damit
 unsichtbar — eine frische Installation hätte GAR KEINE Vorlage und lieferte
 eine leere Signatur.
 

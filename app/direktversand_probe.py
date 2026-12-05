@@ -169,7 +169,7 @@ def _extern_senden(von: str) -> dict:
 
 # Postfix-Zustellprotokoll (maillog_file, Format wie syslog):
 #   … postfix/cleanup[123]: 4F2A1C0B3D: message-id=<abc@firma.example>
-#   … postfix/smtp[124]: 4F2A1C0B3D: to=<x@gmail.com>, relay=mx.example[1.2.3.4]:25,
+#   … postfix/smtp[124]: 4F2A1C0B3D: to=<x@example.com>, relay=mx.example.com[192.0.2.4]:25,
 #       delay=1.2, delays=0.1/0/0.5/0.6, dsn=2.0.0, status=sent (250 2.0.0 OK …)
 _QID_MID = re.compile(r"\b([0-9A-Za-z]{6,}):\s+message-id=<?([^>\s]+)>?")
 _ZEILE = re.compile(r"\b([0-9A-Za-z]{6,}):\s+to=<([^>]*)>,(.*?)\bstatus=(\w+)\s*(?:\((.*)\))?\s*$")

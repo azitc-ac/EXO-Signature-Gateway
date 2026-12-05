@@ -295,7 +295,7 @@ DEFAULTS: dict = {
     # Lernmodus lernen darf — ausserhalb seines Zeitfensters lassen sie nichts
     # durch. Ein Netz als Dauerfreigabe würde die Freigabe je Gerät
     # aushebeln.
-    "SMTP_RELAY_LERN_NETZE": [],       # z.B. ["10.1.5.0/24"]
+    "SMTP_RELAY_LERN_NETZE": [],       # z.B. ["192.0.2.0/24"]
     "SMTP_RELAY_LERN_BIS": "",         # ISO-Zeitpunkt; leer/vergangen = aus
     "SMTP_RELAY_EXTERN_VORGABE": False,  # Rechte, die ein gelerntes Gerät bekommt
     "RELAY_USER": "",              # Optional SMTP AUTH user (e.g. SES "apikey")
