@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.40 — 2026-12-05 — Mail-Routing: einzelne Domäne über Exchange Online
+
+- **Einstellungen → Mail-Routing:** Eine Regel für eine Empfängerdomäne kann jetzt ausdrücklich *Exchange Online* als Ziel haben. Sie geht der Regel für externe Empfänger vor: Stellt das Gateway externe Post selbst zu (`direkt`), schickst du so einzelne Partnerdomänen trotzdem über Exchange Online. Ohne Regel für eine Domäne gilt wie bisher die Regel für externe Empfänger; *Entfernen* löscht die Regel.
+
+**Zu tun:** nichts.
+
 ## v1.15.39 — 2026-12-05 — Feldbreiten einheitlich, Protokoll auf dem Telefon
 
 - **Einstellungen:** Auswahlfelder sind wie Textfelder höchstens 560 px breit; Knöpfe direkt in einer Einstellungszeile behalten ihre eigene Breite.
