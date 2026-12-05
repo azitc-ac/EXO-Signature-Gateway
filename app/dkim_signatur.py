@@ -1,6 +1,6 @@
-"""DKIM-Signatur für den Direktversand — im Gateway, nicht im Postfix.
+"""DKIM-Signatur für den Direktversand — in der Anwendung, nicht im Postfix.
 
-Warum im Gateway: EIN Ort für Schlüssel (`data/dkim/`, Rechte 600), dieselbe
+Warum hier: EIN Ort für Schlüssel (`data/dkim/`, Rechte 600), dieselbe
 Verwaltung wie für alle anderen Geheimnisse, und das Signieren ist in Python
 testbar. Ein Milter im Postfix-Container wäre eine zweite Konfiguration und ein
 zweiter Schlüsselort.

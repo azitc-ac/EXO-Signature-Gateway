@@ -85,10 +85,9 @@ def helo_name(quelle, rueckfall: str | None) -> str | None:
     `quelle` ist ein Callable → Hostname oder None; ein Wert, der kein gültiger
     Hostname ist, zählt als keiner. Mit `rueckfall=None` gibt es dann None, und
     der Aufrufer sperrt den Versand (`postconf_zeilen`) statt mit einem
-    erfundenen Namen zu senden. Das Gateway übergibt seinen öffentlichen
-    Hostnamen und "localhost.localdomain" (`_helo`), das Relay seinen Namen und
-    None (zum Spiegeln ins Relay gedacht, deshalb ohne festen Bezug auf
-    `aussenadresse`).
+    erfundenen Namen zu senden. Der Aufrufer übergibt den öffentlichen
+    Hostnamen und einen Rückfall (hier "localhost.localdomain", `_helo`) oder
+    None; ohne festen Bezug auf `aussenadresse`.
     """
     gesetzt = (settings_store.get("DIREKT_HELO") or "").strip()
     if gesetzt:
