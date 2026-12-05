@@ -252,8 +252,8 @@ def code_stand() -> str:
     Wächter im Register, sobald sein Code hochgeladen wurde; weicht er ab, ist
     der Wächter veraltet (abnahme._waechter_code, Aufgabe „waechter-code“).
 
-    Ohne diesen Abgleich käme der Code NUR beim Anlegen hinauf, und ein Fix
-    am Wächter erreichte bestehende Wächter nie."""
+    Ohne diesen Abgleich käme der Code nur beim Anlegen hinauf, und eine neue
+    Fassung des Wächter-Codes erreichte bestehende Wächter nicht."""
     import hashlib
     h = hashlib.sha256()
     for rel in FUNKTION_DATEIEN:
