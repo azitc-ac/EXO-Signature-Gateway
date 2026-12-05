@@ -73,6 +73,19 @@ async def api_direkt_dkim(request: Request, user: str = Depends(_require_admin))
     return JSONResponse({"ok": True, "eintrag": eintrag})
 
 
+@router.post("/api/direkt/dkim/wechseln")
+async def api_direkt_dkim_wechseln(request: Request, user: str = Depends(_require_admin)):
+    """Neuer Schlüssel für eine Domäne mit Schlüssel (dkim_signatur.schluessel_wechseln)."""
+    daten = await request.json()
+    try:
+        eintrag = dkim_signatur.schluessel_wechseln(daten.get("domain") or "")
+    except ValueError as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+    log.info("DKIM-Schlüssel für %s gewechselt (Selektor %s) durch %s",
+             eintrag.get("domain"), eintrag.get("selektor"), user)
+    return JSONResponse({"ok": True, "eintrag": eintrag})
+
+
 @router.post("/api/direkt/dkim/loeschen")
 async def api_direkt_dkim_loeschen(request: Request, user: str = Depends(_require_admin)):
     daten = await request.json()

@@ -462,6 +462,13 @@
     "name": "api_direkt_dkim_loeschen"
   },
   {
+    "pfad": "/api/direkt/dkim/wechseln",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_direkt_dkim_wechseln"
+  },
+  {
     "pfad": "/api/direkt/dns-pruefung",
     "methoden": [
       "GET"

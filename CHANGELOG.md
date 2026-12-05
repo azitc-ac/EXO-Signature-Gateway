@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.42 — 2026-12-05 — DKIM: Schlüssel wechseln ohne Lücke
+
+- **Einstellungen → Mail-Routing → Selbst zustellen → DKIM-Schlüssel:** Neuer Knopf *Neuer Schlüssel* je Domäne. Er legt einen neuen Schlüssel unter einem neuen Selektor an und stellt die Signatur sofort darauf um. Bisher ging das nur über *Entfernen* und erneutes *Erzeugen* — dazwischen ging Post dieser Domäne unsigniert hinaus. Den neuen DNS-Eintrag zeigt die Tabelle; bis er veröffentlicht ist, besteht die DKIM-Prüfung beim Empfänger nicht. Fehlt die Schlüsseldatei (etwa nach einer Wiederherstellung ohne Schlüssel), legt der Knopf den neuen Schlüssel unter dem bisherigen Selektor an; dann den Wert des vorhandenen DNS-Eintrags ersetzen.
+
+**Zu tun:** nichts.
+
 ## v1.15.41 — 2026-12-05 — Protokollansicht wieder dunkel
 
 - **Protokolle und Konsolenausgaben** (Protokollseite, PowerShell-Ausgabe beim Einrichten des Connectors) hatten seit v1.15.38 keinen dunklen Hintergrund; im hellen Modus stand hellgraue Schrift auf Weiss. Ursache war eine überzählige Klammer im Stylesheet, durch die der Browser die Regel für diese Kästen verwarf.

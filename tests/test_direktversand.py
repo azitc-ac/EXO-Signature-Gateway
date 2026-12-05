@@ -271,6 +271,76 @@ def test_entfernen_loescht_schluessel(werte):
     assert werte["DKIM_DOMAINS"] == {}
 
 
+def _oeffentlich(pfad):
+    from cryptography.hazmat.primitives import serialization
+    return base64.b64encode(serialization.load_pem_private_key(pfad.read_bytes(), None)
+                            .public_key().public_bytes(
+                                serialization.Encoding.DER,
+                                serialization.PublicFormat.SubjectPublicKeyInfo)).decode()
+
+
+def test_wechsel_neuer_selektor_neuer_schluessel_alter_weg(werte):
+    ordner = Path(config.DATA_DIR) / "dkim"
+    alt = dkim_signatur.schluessel_erzeugen("contoso.de", "test1")
+    neu = dkim_signatur.schluessel_wechseln("Contoso.de")
+    assert neu["selektor"] != "test1"
+    assert werte["DKIM_DOMAINS"] == {"contoso.de": neu["selektor"]}
+    assert neu["wert"] != alt["wert"]
+    neue_datei = ordner / f"contoso.de.{neu['selektor']}.pem"
+    assert neu["wert"] == "v=DKIM1; k=rsa; p=" + _oeffentlich(neue_datei)
+    assert stat.S_IMODE(os.stat(neue_datei).st_mode) == 0o600
+    assert sorted(x.name for x in ordner.glob("contoso.de.*")) == [neue_datei.name], \
+        "der alte Schlüssel bleibt nicht liegen"
+    _, ergebnis = dkim_signatur.signieren(_MAIL)
+    assert ergebnis == "signiert:contoso.de"
+
+
+def test_wechsel_ohne_datei_behaelt_selektor(werte):
+    """Fehlt die Schlüsseldatei, steht der Eintrag unter dem bisherigen Selektor
+    schon im DNS — dann dort einen neuen Schlüssel ablegen, nicht umbenennen."""
+    dkim_signatur.schluessel_erzeugen("contoso.de", "test1")
+    (Path(config.DATA_DIR) / "dkim" / "contoso.de.test1.pem").unlink()
+    neu = dkim_signatur.schluessel_wechseln("contoso.de")
+    assert neu["selektor"] == "test1" and werte["DKIM_DOMAINS"] == {"contoso.de": "test1"}
+
+
+def test_wechsel_ohne_schluessel_abgelehnt(werte):
+    with pytest.raises(ValueError):
+        dkim_signatur.schluessel_wechseln("contoso.de")
+    assert werte["DKIM_DOMAINS"] == {}
+
+
+def test_neuer_selektor_unterscheidet_sich_immer():
+    from datetime import datetime, timezone
+    t = datetime(2026, 12, 5, tzinfo=timezone.utc)
+    for alt in ("", "s1", "gw202612", "gw20261205"):
+        assert dkim_signatur.neuer_selektor(alt, t) != alt
+
+
+@pytest.mark.parametrize("veroeffentlicht,zustand", [
+    ("richtig", "passt"),
+    ("richtig_mit_leerzeichen", "passt"),   # lange TXT-Werte stehen oft in Stücken
+    (None, "fehlt"),
+    ("fremd", "abweichend"),
+])
+def test_dkim_pruefen(werte, monkeypatch, veroeffentlicht, zustand):
+    eintrag = dkim_signatur.schluessel_erzeugen("contoso.de", "test1")
+    p = eintrag["wert"].split("p=", 1)[1]
+    werte_dns = {"richtig": eintrag["wert"],
+                 "richtig_mit_leerzeichen": "v=DKIM1; k=rsa; p=" + p[:100] + " " + p[100:],
+                 "fremd": "v=DKIM1; k=rsa; p=" + base64.b64encode(b"x" * 270).decode()}
+    dns = {eintrag["name"]: [werte_dns[veroeffentlicht]]} if veroeffentlicht else {}
+    monkeypatch.setattr(direktversand, "_txt", lambda n: dns.get(n, []))
+    r = dkim_signatur.dkim_pruefen("contoso.de")
+    assert r["zustand"] == zustand and r["name"] == "test1._domainkey.contoso.de"
+    # dieselbe Aussage in der Gesamtprüfung — EINE Vergleichsstelle
+    assert direktversand.dns_pruefen("contoso.de")["dkim"]["passt"] is (zustand == "passt")
+
+
+def test_dkim_pruefen_ohne_schluessel(werte):
+    assert dkim_signatur.dkim_pruefen("contoso.de")["zustand"] == "kein_schluessel"
+
+
 @pytest.mark.parametrize("d", ["", "localhost", "a..de", "x@y.example\n", "-a.example"])
 def test_nur_gueltige_domaenen(werte, d):
     with pytest.raises(ValueError):

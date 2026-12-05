@@ -62,6 +62,36 @@ def test_direktversand_schnittstelle_im_eigenen_modul():
     from webui.routen import mail_routing, relay
     pfade = {r.path for r in mail_routing.router.routes}
     assert {"/settings/routing", "/api/direkt/einstellungen", "/api/direkt/port25-test",
-            "/api/direkt/dkim", "/api/direkt/dkim/loeschen",
+            "/api/direkt/dkim", "/api/direkt/dkim/loeschen", "/api/direkt/dkim/wechseln",
             "/api/direkt/dns-pruefung"} <= pfade
     assert not any(r.path.startswith("/api/direkt/") for r in relay.router.routes)
+
+
+def test_dkim_wechseln_ruft_den_gemeinsamen_weg(monkeypatch):
+    """Der Knopf „Neuer Schlüssel“ geht über dkim_signatur.schluessel_wechseln —
+    nicht über Entfernen und neu Erzeugen (dazwischen ginge Post unsigniert)."""
+    import asyncio
+    import json
+    import dkim_signatur
+    from webui.routen import mail_routing
+    aufrufe = []
+    monkeypatch.setattr(dkim_signatur, "schluessel_wechseln",
+                        lambda d: aufrufe.append(d) or {"domain": d, "selektor": "gw202612"})
+    monkeypatch.setattr(dkim_signatur, "entfernen", lambda d: aufrufe.append(("weg", d)))
+
+    class Anfrage:
+        async def json(self):
+            return {"domain": "firma.at"}
+
+    r = asyncio.run(mail_routing.api_direkt_dkim_wechseln(Anfrage(), user="admin"))
+    assert json.loads(r.body) == {"ok": True, "eintrag": {"domain": "firma.at", "selektor": "gw202612"}}
+    assert aufrufe == ["firma.at"]
+
+    def ablehnen(d):
+        raise ValueError("Für firma.at gibt es noch keinen Schlüssel")
+    monkeypatch.setattr(dkim_signatur, "schluessel_wechseln", ablehnen)
+    r = asyncio.run(mail_routing.api_direkt_dkim_wechseln(Anfrage(), user="admin"))
+    assert r.status_code == 400 and json.loads(r.body)["ok"] is False
+
+    seite = (VORLAGEN / "settings_routing.html").read_text("utf-8")
+    assert "'/api/direkt/dkim/wechseln'" in seite and "dkimWechseln(" in seite

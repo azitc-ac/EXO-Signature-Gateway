@@ -759,12 +759,13 @@ function zeichneDkim(liste) {
     tr.innerHTML =
       '<td><code>' + esc(d.domain) + '</code><div class="hint">Selektor ' + esc(d.selektor) + '</div></td>'
       + '<td style="font-size:11px;word-break:break-all">'
-        + (d.fehlt ? '<span style="color:#991b1b">Schlüsseldatei fehlt — Domäne entfernen und neu erzeugen</span>'
+        + (d.fehlt ? '<span style="color:#991b1b">Schlüsseldatei fehlt — „Neuer Schlüssel“ legt einen unter demselben Selektor an</span>'
                    : '<strong>' + esc(d.name) + '</strong> ' + copyBtnHtml(d.name)
                      + '<br><code>' + esc(d.wert) + '</code> ' + copyBtnHtml(d.wert))
         + '<div id="dkim-pruef-' + escAttr(d.domain) + '" style="margin-top:6px"></div></td>'
       + '<td style="white-space:nowrap">'
         + '<button class="btn secondary btn-sm" onclick="dnsPruefen(\'' + escJsAttr(d.domain) + '\', this)">Prüfen</button> '
+        + '<button class="btn secondary btn-sm" onclick="dkimWechseln(\'' + escJsAttr(d.domain) + '\', ' + (d.fehlt ? 'true' : 'false') + ', this)">Neuer Schlüssel</button> '
         + '<button class="btn danger btn-sm" onclick="dkimEntfernen(\'' + escJsAttr(d.domain) + '\', this)">Entfernen</button>'
       + '</td>';
     tb.appendChild(tr);
@@ -779,6 +780,17 @@ async function dkimErzeugen(btn) {
       'Schlüssel erzeugt. Jetzt den Eintrag in der Tabelle ins DNS setzen.')).ok) {
     document.getElementById('dkim-domain').value = '';
   }
+}
+
+async function dkimWechseln(domain, fehlt, btn) {
+  const frage = fehlt
+    ? 'Neuen DKIM-Schlüssel für „' + domain + '" unter dem bisherigen Selektor anlegen? '
+      + 'Den Eintrag im DNS danach durch den neuen Wert ersetzen.'
+    : 'Neuen DKIM-Schlüssel für „' + domain + '" erzeugen? Er bekommt einen neuen Selektor und gilt sofort; '
+      + 'bis sein Eintrag im DNS steht, besteht die DKIM-Prüfung beim Empfänger nicht.';
+  if (!confirm(frage)) return;
+  await _sendenUndLaden(btn, document.getElementById('dkim-result'), '/api/direkt/dkim/wechseln',
+    { domain: domain }, 'Neuer Schlüssel erzeugt. Jetzt den neuen Eintrag aus der Tabelle ins DNS setzen.');
 }
 
 function dkimEntfernen(domain, btn) {

@@ -196,3 +196,12 @@ def test_routen_verlangen_die_verwaltungsrolle():
     from webui.routen import setup
     for fn in (setup.api_regel_schleifenkennung, setup.api_regel_schleifenkennung_angleichen):
         assert "_require_admin" in inspect.getsource(fn)
+
+
+def test_ohne_config_tenant_id_aus_den_einstellungen(tenant, monkeypatch):
+    """Ohne config.TENANT_ID zählt die Einstellung, statt mit AttributeError
+    abzubrechen."""
+    monkeypatch.delattr(config, "TENANT_ID")
+    assert loop_detector.marker_wert() == loop_detector.wert_fuer(T_A)
+    tenant["TENANT_ID"] = ""
+    assert loop_detector.marker_wert() == "1"
