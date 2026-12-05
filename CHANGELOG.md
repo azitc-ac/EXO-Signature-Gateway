@@ -202,9 +202,9 @@ Schlüssel gilt ab der nächsten Bestellung oder Erneuerung.
 
 ## v1.15.11 — 2026-12-03 — Jedes Eingabefeld hat eine Beschriftung
 
-83 von 420 Eingabefeldern der Oberfläche waren nicht mit ihrer Beschriftung
-verknüpft. Bildschirmleser lasen sie ohne Namen vor, und ein Klick auf die
-Beschriftung setzte den Cursor nicht ins Feld. Auf der Erststart-Seite standen
+Bildschirmleser lesen jedes Eingabefeld der Oberfläche mit seinem Namen vor,
+und ein Klick auf die Beschriftung setzt den Cursor ins Feld. Bei einem Teil der
+Felder fehlte diese Verknüpfung bisher. Auf der Erststart-Seite standen
 „Kennwort der Weboberfläche“ und „Hostname“ in drei Formularen ohne eindeutige
 Zuordnung. Jetzt hat jedes Feld eine verknüpfte Beschriftung oder einen
 zugänglichen Namen, auch die Auswahlfelder, die erst beim Laden entstehen
@@ -370,16 +370,6 @@ Sprungroutinen.
 
 ---
 
-## v1.15.3 — 2026-12-03 — Weboberfläche: TLS-Einstellung vereinfacht
-
-Der TLS-Kontext der Weboberfläche entsteht jetzt direkt aus Zertifikat und
-Schlüssel statt über eine Hilfsfunktion des Webservers. Am Verhalten ändert sich
-nichts: HTTPS wie bisher, http:// am selben Port leitet weiter (v1.15.2).
-
-**Zu tun:** nichts.
-
----
-
 ## v1.15.2 — 2026-12-03 — HTTP-Weiterleitung am Web-Port, SMTP-Begrüßung, Ortszeit, Zertifikatshinweise
 
 - **SMTP-Begrüßung ohne Softwareangabe.** Die Listener auf Port 25 und 587
@@ -434,10 +424,6 @@ Nach dem Speichern erschien „✓ gespeichert“ direkt hinter dem Speichern-Kn
 Standen in derselben Zeile weitere Knöpfe oder ein Ergebnistext, sprangen sie
 dabei für einige Sekunden zur Seite und danach zurück. Der Hinweis steht jetzt
 am Ende der Knopfzeile.
-
-Anmeldefenster lassen sich zusätzlich am linken Bildschirmrand öffnen, damit
-die Seite daneben sichtbar bleibt. Das Gateway nutzt das derzeit nicht; seine
-Fenster öffnen sich wie bisher.
 
 **Zu tun:** nichts.
 
@@ -533,19 +519,6 @@ noch Vorab-Release sind und deren Tag eine Versionsnummer ist.
 In Knopfzeilen steht eine Meldung neben einem Knopf (etwa „Verbunden …“ nach
 „Verbindung testen“) jetzt auf halber Knopfhöhe. Vorher saß sie oben, weil die
 Zeile ihre Elemente auf volle Höhe streckte.
-
-**Zu tun:** nichts.
-
----
-
-## v1.14.15 — 2026-12-02 — Direktversand: HELO-Name aus Quelle und Rückfall
-
-Intern umgebaut, wie der Direktversand seinen HELO-Namen bestimmt: ausdrücklich
-gesetzter Name, sonst der öffentliche Hostname des Gateways, sonst wie bisher
-`localhost.localdomain`. Am Verhalten ändert sich nichts. Neu ist nur ein Zustand
-ohne Namen und ohne Rückfall: Dann lässt Postfix nichts hinaus („Direktversand
-gesperrt: kein HELO-Hostname“), die Post bleibt in der Warteschlange. Beim
-Gateway tritt er nicht ein, weil es immer einen Rückfall hat.
 
 **Zu tun:** nichts.
 
