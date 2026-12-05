@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.45 — 2026-12-06 — Azure DNS: Meldung bei gleichnamiger fremder App
+
+- **Azure DNS einrichten:** Die Meldung bei einer gleichnamigen App, die nicht zu diesem Gateway gehört, spricht jetzt allgemein von einer zweiten Installation mit demselben Namen. Das kann auch ein anderes Produkt sein, das seine DNS-App nach demselben Muster benennt. Am Verhalten ändert sich nichts.
+
+**Zu tun:** nichts.
+
 ## v1.15.44 — 2026-12-06 — Azure DNS: App heißt wie die übrigen Apps des Gateways
 
 - **Azure DNS einrichten:** Die App-Registrierung in Microsoft Entra heißt jetzt *<Gateway-Name> - AzureDNS* (etwa „EXO Signature Gateway - AzureDNS“), wie die übrigen Objekte des Gateways, statt nach dem Rechnernamen. Den Gateway-Namen legst du unter *Einstellungen* fest.

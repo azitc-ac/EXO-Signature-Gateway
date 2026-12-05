@@ -348,8 +348,8 @@ def _eigene_app(graph_token: str, tenant: str, name: str, c: httpx.Client, *,
     if fremde:
         raise ae.EinrichtungFehler(
             f"In Microsoft Entra gibt es schon eine App „{name}“, die nicht zu dieser Installation "
-            "gehört — vermutlich die eines zweiten Gateways mit demselben Namen. Übernähme die "
-            "Einrichtung sie, verlöre jenes seinen DNS-Zugang. Gib diesem Gateway unter "
+            "gehört — vermutlich die einer zweiten Installation mit demselben Namen. Übernähme die "
+            "Einrichtung sie, verlöre jene ihren DNS-Zugang. Gib dieser Installation in ihren "
             "Einstellungen einen eigenen Namen, oder lösche die fremde App in Entra, wenn sie "
             "verwaist ist.", f"gleichnamige Apps: {', '.join(gleichnamig)}; eigene: {eigene or '-'}")
     return eigene
