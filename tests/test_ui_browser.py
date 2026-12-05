@@ -3763,8 +3763,8 @@ def _uebersicht(seite, monkeypatch, verteilung, smime_im_jahr=True):
             {**echte_periode(*a), "smime_signed": 1} if len(a) == 1 else echte_periode(*a)))
     else:
         # Ausdrücklich null: Die echten Zähler teilen sich alle Tests eines
-        # Laufs. Hatte ein paralleler Test etwas gezählt, erschien eine
-        # einklappbare Zeile, und der Test wurde rot (nur unter pytest -n).
+        # Laufs; ein paralleler Test könnte sonst eine einklappbare Zeile
+        # erzeugen.
         def _alles_null(*a):
             d = echte_periode(*a)
             return {k: (0 if isinstance(v, (int, float)) else v) for k, v in d.items()} \
@@ -4158,8 +4158,9 @@ def test_protokollkasten_bleibt_im_fenster_wenn_suchergebnisse_aufgehen(seite):
 
 
 def test_protokoll_laedt_neu_wenn_der_stream_nach_neustart_abgelehnt_wird(seite):
-    """Nach einem Dienstneustart ist das Stream-Token ungültig; es stand endlos
-    „Verbinde…“. Jetzt: zweimal gescheitert, /health antwortet → neu laden."""
+    """Nach einem Dienstneustart ist das Stream-Token ungültig. Scheitert die
+    Verbindung zweimal und /health antwortet, lädt die Seite neu, statt bei
+    „Verbinde…“ stehen zu bleiben."""
     pg = seite("/log", breite=1280, hoehe=900)
     pg.route("**/log/stream**", lambda r: r.fulfill(status=403, body="nein"))
     meldungen = []
