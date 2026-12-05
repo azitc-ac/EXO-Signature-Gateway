@@ -17,7 +17,7 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 **Zu tun:** nichts.
 
-## v1.15.33 — 2026-12-05 — Beispielwerte und Hinweistexte; Changelog verdichtet
+## v1.15.33 — 2026-12-05 — Beispielwerte und Hinweistexte; „Was ist neu?“ kürzer
 
 - **Beispielwerte** in Eingabefeldern und Meldungen nutzen reservierte Beispieladressen: Geräte und Netze unter *SMTP-Relay*, Proxy unter *Diagnose*, Adresse für Zertifikatsmails unter *Einstellungen → S/MIME*, LDAP-Basis unter *Einstellungen*. Der Selbsttest unter *Erweitert* zeigt eine Beispielsignatur von Max Mustermann.
 - **„Was ist neu?“** ist kürzer: Die Fassungen 1.0 bis 1.9 stehen je Hauptversion in einem zusammenfassenden Abschnitt.
@@ -68,7 +68,7 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 - **Gekürzte Hinweistexte:** Steht in der verborgenen dritten Zeile eines auf zwei Zeilen gekürzten Hinweises ein Code-Ausdruck, ragte dessen Innenabstand als Strich unter die zweite Zeile. Zugeklappt hat er jetzt keinen Innenabstand mehr.
 - **Beispielwerte in Eingabefeldern** (u. a. EWS-Adresse, Domänencontroller, Testadresse, Hosts-Einträge) nutzen eine reservierte Domäne.
 - **DMARC-Auswertung:** Der Vorschau-Hinweis sagt, dass sich Befunde und Empfehlungen mit den nächsten Fassungen noch ändern können.
-- **Rechtstexte:** In der Datenschutzerklärung nennt die Schlusszeile jetzt dieselbe Fassung wie der Kopf (1.6 vom 2. Dezember 2026). In der Änderungshistorie der Preisliste ist ein überflüssiger Satz zu Fassung 1.2 entfallen. Inhaltlich ändert sich an beiden Dokumenten nichts; beide brauchen keine Zustimmung.
+- **Rechtstexte:** In der Datenschutzerklärung nennt die Schlusszeile jetzt dieselbe Fassung wie der Kopf (1.6 vom 2. Dezember 2026). Inhaltlich ändert sich nichts; eine Zustimmung ist nicht nötig.
 
 **Zu tun:** nichts.
 
@@ -411,8 +411,6 @@ Sprungroutinen.
 - **SMTP-Relay, Geräte:** Das Feld neben der Adresse ist als „Name / Bemerkung“
   beschriftet. Fehlermeldungen verschwinden, sobald du im betreffenden Feld
   tippst.
-- **Doku:** `docs/installation.md` beschreibt, wie du ein Release-Archiv selbst
-  prüfst (Signatur und Prüfsumme, auch unter Windows).
 
 **Zu tun:** nichts.
 
@@ -486,9 +484,9 @@ Scheiterte beim Zurückgeben einer bearbeiteten Mail an Exchange ein Zustellweg
 mit einem unerwarteten Fehler, wertete das Gateway das als gescheiterte
 Verarbeitung. Bei eingeschaltetem „Fallback bei Fehler“ (*Signatur-Einstellungen*) ging dann
 das ursprüngliche Original hinaus, ohne Signatur und ohne S/MIME, obwohl die
-Mail schon signiert war. Beobachtet bei gemischten Empfängern (intern und
-extern) im Modus Graph++: Der Abruf des Anmeldetokens für Port 587 brach ab,
-weil Microsoft eine ruhende Verbindung geschlossen hatte.
+Mail schon signiert war. Das trat etwa bei gemischten Empfängern (intern und
+extern) im Modus Graph++ auf, wenn der Abruf des Anmeldetokens für Port 587
+abbrach, weil Microsoft eine ruhende Verbindung geschlossen hatte.
 
 Jetzt gilt:
 
@@ -577,20 +575,6 @@ lange nicht möglich; der Mailfluss läuft unverändert weiter.
 
 ---
 
-## v1.14.8 — 2026-11-30 — Anleitung: Auf Azure Graph++ wählen
-
-Azure sperrt ausgehende Verbindungen auf Port 25 für VMs in allen
-Abonnementarten außer Enterprise Agreement und Microsoft Customer Agreement for
-Enterprise. Mit dem vorgewählten Rückweg „SMTP Port 25“ kann ein Gateway auf
-einer Azure-VM bearbeitete Post deshalb nicht an Exchange zurückgeben; sie
-bleibt in der Warteschlange. README und `docs/installation.md` sagen das jetzt
-an der Stelle, an der du den Modus wählst: auf Azure Graph++.
-
-**Zu tun:** Läuft dein Gateway auf einer Azure-VM, prüfe unter *Einrichtung →
-Modus & Funktionen*, dass Graph++ gewählt ist.
-
----
-
 ## v1.14.6 — 2026-11-30 — Azure: Erstinstallation brach seit v1.12.155 in cloud-init ab
 
 In `deploy/azure/cloud-init.yaml` stand seit v1.12.155 eine Befehlszeile mit
@@ -611,23 +595,10 @@ Installationen sind nicht betroffen: cloud-init läuft nur beim ersten Start.
 
 ---
 
-## v1.14.5 — 2026-11-30 — Installationsanleitung: Release statt Entwicklungsstand, Update-Dienst, Anmelde-App
+## v1.14.5 — 2026-11-30 — Aufgabe „Update-Dienst auf dem Host einrichten“
 
-**Schnellstart auf dem Release.** Die Anleitung für Docker (README und
-`docs/installation.md`) klonte das Repository und startete es auf `main`, dem
-Entwicklungsstand. Neue Installationen stehen aber im Kanal Stabil; ihr erster
-Stand soll ein freigegebenes Release sein. Nach `cd` steht jetzt
-`bash stand-auschecken.sh release`, wie es die Azure-Vorlage schon tut.
-
-**Update-Dienst als fester Schritt.** `sudo bash install-update-watcher.sh` folgt
-jetzt direkt auf `docker compose up`. Ohne den Dienst bleibt der Knopf „Jetzt
-aktualisieren“ unter *Update & Backup* wirkungslos.
-
-**Anmelde-App.** Die App-Registrierung ist nicht vollautomatisch: Du legst eine
-kleine Anmelde-App (im Assistenten
-„Bootstrap-App“) einmal von Hand in Entra ID an; den Rest erledigt der
-Assistent. `docs/installation.md` beschreibt die acht Schritte jetzt in einem
-eigenen Abschnitt.
+Ohne den Update-Dienst auf dem Host bleibt der Knopf „Jetzt aktualisieren“
+unter *Update & Backup* wirkungslos.
 
 Neue Aufgabe **„Update-Dienst auf dem Host einrichten“** (Sammelpunkt oben rechts
 und Abnahme): Sie erscheint, wenn vom Update-Dienst seit mehr als fünf Minuten
@@ -667,8 +638,8 @@ Schwerpunkte:
   Azure DNS vorbereitet, v1.12.172, v1.12.174). Laufende
   Zertifikatsbestellungen lassen sich abbrechen und hängen nicht mehr ohne
   Ende (v1.12.177).
-- **TLS-Zertifikat der Oberfläche:** Eine Ausstellung in der Testumgebung von
-  Let's Encrypt ist nur noch eine Probe und ersetzt das Zertifikat am Gateway
+- **TLS-Zertifikat der Oberfläche:** Eine Ausstellung über Let's-Encrypt-Staging
+  ist nur noch eine Probe und ersetzt das Zertifikat am Gateway
   nicht. Der Ablaufalarm nennt den Weg passend zur Herkunft des Zertifikats
   (v1.13.17). Die Ausstellung läuft als Hintergrundauftrag am Gateway weiter,
   auch wenn der Browser die Verbindung schließt, und das Ergebnis bleibt
@@ -856,9 +827,7 @@ des alten Tokens.
 Ein frisch aktiviertes Postfach zeigt „Wartet“, solange Exchange die
 Zugriffsfreigabe der Gateway-App noch nicht anwendet (v1.13.5, v1.13.9). Bisher
 galt das höchstens drei Stunden ab der Aktivierung. Microsoft nennt für die
-Wirkung einer ApplicationAccessPolicy keine Dauer. Gemessen an neuen geteilten
-Postfächern waren es einmal rund zwei Stunden, einmal über dreieinhalb. Nach
-drei Stunden sprang das Postfach deshalb auf ✗, obwohl nichts falsch war.
+Wirkung einer ApplicationAccessPolicy keine Dauer. Nach drei Stunden sprang das Postfach deshalb auf ✗, obwohl nichts falsch war.
 
 Jetzt hängt „Wartet“ am Zustand, nicht an einer Frist. Das Postfach ist
 aktiviert, aber noch nicht bereit, und es steht in der Verteilerliste. Der
@@ -960,7 +929,7 @@ zusammen:
   eine unbekannte Adresse beim Speichern und in der Prüfung einen frischen
   Abruf aus (höchstens alle 10 Minuten).
 - **Graph 403 in der Wartezeit:** Die Zugriffsfreigabe für neu aktivierte
-  Postfächer wirkt in Exchange verzögert, gemessen rund 1½ bis 2 Stunden.
+  Postfächer wirkt in Exchange verzögert.
   Solange ein Postfach „wartet auf Exchange“ (aktiviert, Regelprobe noch
   nicht angekommen, höchstens drei Stunden), führen die Prüfungen
   „Graph-Zugriff“ und „Abwesenheit“ den 403 jetzt als **⏳ Wartet**. Nach
@@ -1020,7 +989,6 @@ zurückbleibt.
 
 Entra-Apps, Add-ins, Postfachinhalte, DNS, Zertifikate und der Wächter in
 Azure gehören nicht zum Skript. Die Ausgabe führt sie als Handarbeit auf.
-Einen Knopf in der Oberfläche gibt es noch nicht.
 
 **Zu tun:** nichts.
 
@@ -1034,8 +1002,6 @@ Exchange lokal), standen aber nicht in der Liste der internen Einstellungen.
 Die Warnung erschien auf jeder Installation, die einen dieser Stände einmal
 gespeichert hatte, auch nach dem Update von v1.12.155. An der Funktion
 änderte das nichts; die Werte blieben erhalten.
-
-
 
 **Zu tun:** nichts.
 
@@ -1316,11 +1282,8 @@ Signatur und S/MIME anhaken, sobald „wartet auf Exchange“ verschwunden ist.
 ## v1.12.186 — 2026-11-27 — SMTP-Relay: Datenbankverbindungen der Geräteliste werden geschlossen
 
 Die Geräteliste des SMTP-Relays (`relay_hosts`) öffnete für jede Abfrage eine
-SQLite-Verbindung und schloss sie nicht: `with sqlite3.connect(…)` übernimmt in
-Python nur Commit bzw. Rollback, nicht das Schließen. Die Verbindung blieb offen,
-bis die Speicherbereinigung sie fand. Unter Python 3.13 und dem Debian-Grenzwert
-von 1024 offenen Dateien lief so die Testreihe des EXO SMTP Relays (gleiche
-Datei) in „Too many open files“. Jetzt wird jede Verbindung nach ihrem Block
+SQLite-Verbindung und schloss sie nicht. Die Verbindung blieb offen, bis die
+Speicherbereinigung sie fand. Jetzt wird jede Verbindung nach ihrem Block
 geschlossen. Das Verhalten der Geräteliste ändert sich nicht.
 
 **Zu tun:** nichts.
@@ -1340,8 +1303,8 @@ angenommen wird. Genau diese Nachricht ist von der Herkunftsprüfung ausgenommen
 alle andere Post ohne Tenant-Kennung wird bei eingeschalteter Option weiterhin
 abgewiesen.
 
-**Zu tun:** nichts. Wer die Option vorübergehend ausgeschaltet hat, um die
-Testmail zu senden, kann sie nach dem Update wieder einschalten.
+**Zu tun:** nichts. Hast du die Option vorübergehend ausgeschaltet, um die
+Testmail zu senden, kannst du sie nach dem Update wieder einschalten.
 
 ## v1.12.184 — 2026-11-27 — Kontaktadresse: support@zarenko.net
 
@@ -1356,8 +1319,7 @@ der Produktwebseite.
 Platzhalter wie „z. B. 203.0.113.10“ hatten den Standardton des Browsers und
 ließen sich auf manchen Bildschirmen kaum von einem eingetragenen Wert
 unterscheiden. Sie stehen jetzt in allen Eingabefeldern in einem eigenen,
-gedämpften Ton (`#94a3b8`, hell wie dunkel). Die Regel liegt im gemeinsamen
-Stylesheet und gilt gleich im EXO SMTP Relay.
+gedämpften Ton (`#94a3b8`, hell wie dunkel).
 
 **Zu tun:** nichts.
 
@@ -1365,8 +1327,7 @@ Stylesheet und gilt gleich im EXO SMTP Relay.
 
 In v1.12.180 lieferte die Abfrage der Systemangaben (Kacheln „Disk“, „Logs“
 usw. der Übersicht) einen Fehler: Beim Umstellen der Plattenplatz-Messung
-fehlte der Pfad für die Größe der Protokolldateien. Behoben; v1.12.180 war
-nicht veröffentlicht.
+fehlte der Pfad für die Größe der Protokolldateien. Behoben.
 
 **Zu tun:** nichts.
 
@@ -1572,16 +1533,11 @@ Bezugsgröße.
 
 ## v1.12.169 — 2026-11-26 — Notbetrieb (Vorschau): nachgerüstete Mail-Spalten mit Typ
 
-Die Ablage des Notbetriebs legt einige Spalten der Mail-Tabelle (Betreff,
-Absender, Empfänger, Anhang, Text, Exchange-Kennung) über eine Nachrüstung an.
-Eine zweite Zuweisung derselben Liste weiter unten im Code ersetzte die
-Angaben mit Typ durch die blossen Namen; so entstanden die Spalten ohne Typ —
-in jeder Datenbank, auch in neuen. SQLite nimmt das hin, die Spalte „Anhang“
-war damit aber keine Ganzzahl-Spalte. Jetzt entstehen sie mit Typ;
-bestehende Spalten bleiben, wie sie sind.
-
-Eine erweiterte Prüfung meldet künftig jede Konstante, die im selben Modul
-zweimal zugewiesen wird — gefunden hat sie genau diesen Fall.
+Die Ablage des Notbetriebs legte einige Spalten der Mail-Tabelle (Betreff,
+Absender, Empfänger, Anhang, Text, Exchange-Kennung) ohne Typ an, in jeder
+Datenbank, auch in neuen. Die Spalte „Anhang“ war damit keine
+Ganzzahl-Spalte. Jetzt entstehen sie mit Typ; bestehende Spalten bleiben, wie
+sie sind.
 
 **Zu tun:** nichts.
 
@@ -1648,13 +1604,11 @@ Kampagnen und in der Funktionsübersicht.
 Im Zeitraum einer Abwesenheit mit Uhrzeit standen Von-Datum, Uhrzeit und
 Bis-Datum in einer Zeile; in schmaler Ansicht (Outlook für iOS, Add-in
 „Signatur & Abwesenheit“) rutschte die Bis-Uhrzeit allein in die nächste
-Zeile. Ursache: vier Felder in einer umbrechenden Zeile, derselbe Aufbau
-zweimal von Hand — in der Selbstbedienung (zugleich Aufgabenbereich des
-Add-ins) und im Bearbeiten-Fenster der Seite Abwesenheit.
+Zeile.
 
 Jetzt steht je Zeile „Von: Datum + Uhrzeit“ und „Bis: Datum + Uhrzeit“, die
-Beschriftungen bündig in einer Spalte. Beide Seiten nutzen dafür einen
-gemeinsamen Baustein.
+Beschriftungen bündig in einer Spalte, in der Selbstbedienung (zugleich
+Aufgabenbereich des Add-ins) wie im Bearbeiten-Fenster der Seite Abwesenheit.
 
 **Zu tun:** nichts.
 
@@ -1662,10 +1616,8 @@ gemeinsamen Baustein.
 
 Lehnt Microsoft das Hochladen einer neuen Fassung ab, liest das Gateway den
 Katalog jetzt noch einmal. Steht die Fassung des Pakets dort, meldet
-„Im Teams-Katalog aktualisieren“ Erfolg. Beobachtet: Ein Hochladen kam mit
-„400 Value cannot be null“ zurück und stand trotzdem im Katalog; der nächste
-Versuch meldete „409 version exists“. Beide Male zeigte die Oberfläche
-„fehlgeschlagen“.
+„Im Teams-Katalog aktualisieren“ Erfolg. Bisher zeigte die Oberfläche in
+diesem Fall „fehlgeschlagen“.
 
 **Zu tun:** nichts.
 
@@ -1674,8 +1626,7 @@ Versuch meldete „409 version exists“. Beide Male zeigte die Oberfläche
 „Im Teams-Katalog aktualisieren“ meldete „Die App ist noch nicht im
 Teams-Katalog“, obwohl sie dort stand: Mit der Anmeldung des Admins lieferte
 Graph für diese App keinen Treffer, die Gateway-App fand sie unter derselben
-Kennung. Eine mögliche Ursache ist eine im Teams Admin Center gesperrte oder nur
-bestimmten Nutzern zugewiesene App (nicht belegt). Jetzt holt das Gateway die
+Kennung. Jetzt holt das Gateway die
 Katalog-ID in diesem Fall über die Gateway-App, lädt mit der Anmeldung hoch und
 prüft das Ergebnis wieder über die Gateway-App. Lehnt Microsoft das Hochladen
 ab, nennt die Meldung zusätzlich die Sichtbarkeit der App als Prüfpunkt.
@@ -1698,9 +1649,7 @@ eine Änderung auch die Add-ins und die Teams-App betrifft.
   im Admin Center aktualisieren“ und „Teams-App … im Katalog aktualisieren“ nennen
   jetzt, wann die neue Fassung entstand und warum (etwa „Anzeigename geändert (bisher …, jetzt …)“,
   „Manifest mit Gateway vX geändert“, „Berechtigung geändert“, „Symbol geändert“).
-  Unter der Aufgabe steht „neue Fassung vom …“ statt „seit v…“ — die alte Marke
-  nannte die Version, in der es diese Art Aufgabe erstmals gab, und las sich wie
-  die Ursache. Der Abschnitt in der Einrichtung zeigt den Grund ebenfalls.
+  Unter der Aufgabe steht „neue Fassung vom …“ statt „seit v…“. Der Abschnitt in der Einrichtung zeigt den Grund ebenfalls.
 * **„Neue Berechtigungen bestätigen“ nur noch, wenn sie sich geändert haben**
   (Vergleich von `<Permissions>` mit der vorigen Fassung). Bisher stand es bei
   jeder neuen Fassung.
@@ -1860,19 +1809,9 @@ beim Nutzer; die Mail ließ sich nirgends öffnen.
   Zertifikat hat — und ist für alle lesbar. Ohne eigenes Postfach unter den
   Empfängern wird wie bisher verschlüsselt.
 
-**Zu tun:** nichts. Wer „#enc“ an interne Empfänger weiter über das Portal
-schicken will, schaltet den Schalter unter Einstellungen → S/MIME → Secure
+**Zu tun:** nichts. Willst du „#enc“ an interne Empfänger weiter über das
+Portal schicken, schalte den Schalter unter Einstellungen → S/MIME → Secure
 Message Portal aus.
-
----
-
-## v1.12.151 — 2026-11-21 — Entwurf der Release-Notizen für 1.12
-
-Neu: `docs/release-1.12-entwurf.md` fasst zusammen, was seit dem letzten
-Stabil-Release v1.11.29 neu ist, was sich ohne Zutun ändert, was beim Update zu
-tun ist und welche Punkte offen sind. Am Produkt ändert sich nichts.
-
-**Zu tun:** nichts.
 
 ---
 
@@ -1982,7 +1921,7 @@ genau in diesem Moment eingingen. Das ist behoben.
 
 ---
 
-## v1.12.146 — 2026-11-21 — Korrekturen aus der Durchsicht von v1.12.113–144
+## v1.12.146 — 2026-11-21 — Korrekturen: DMARC-Auswertung, S/MIME, Add-in, Vorlagen importieren
 
 ### DMARC-Auswertung
 
@@ -2129,7 +2068,7 @@ die eigene DMARC-Lese-App“, ohne Lese-App wie bisher der Weg dorthin.
 ## v1.12.142 — 2026-11-21 — DMARC aus einer M365-Gruppe: Abruf funktioniert
 
 Der Abruf aus einer Microsoft-365-Gruppe (seit v1.12.138) scheiterte an zwei
-Stellen, die erst mit echtem Zugriff auf eine Gruppe sichtbar wurden:
+Stellen:
 
 * **Unterhaltungen:** Die Abfrage `…/threads` filterte nach Zustelldatum.
   Exchange nimmt dort nur einen Filter auf `IsLocked` an und antwortet sonst mit
@@ -2199,28 +2138,6 @@ Meldung nannte fälschlich eine fehlende Berechtigung.
 
 **Zu tun:** nichts. Nutzt du die Eingrenzung und hast schon ein DMARC-Postfach
 eingetragen, speichere es unter Einstellungen → DMARC einmal neu.
-
----
-
-## v1.12.139 — 2026-11-21 — Erteilte Berechtigungen wirken sofort
-
-> **Berichtigt in v1.12.141:** Der hier beschriebene Fehler bestand nicht; das Verwerfen der Tokens gab es bereits.
-
-„Fehlende Berechtigungen erteilen“ (und die Ersteinrichtung) wiesen die Rollen
-der Gateway-App zwar zu, der laufende Gateway-Prozess arbeitete aber weiter mit
-seinem zwischengespeicherten App-Token. Ein Client-Credentials-Token enthält die
-Rollen vom Zeitpunkt seiner Ausstellung und bleibt bis zu rund 90 Minuten
-gültig. Eine gerade erteilte Rolle war deshalb bis zu dessen Ablauf nicht
-wirksam: Der DMARC-Abruf aus einer Microsoft-365-Gruppe meldete etwa nach
-erfolgreicher Zustimmung zu `Group-Conversation.Read.All` weiter „Kein Zugriff“.
-Die Anzeige „erteilt“ stimmte dabei schon, denn sie prüft mit einem eigens
-geholten Token.
-
-Nach jeder Rollenzuweisung verwirft das Gateway jetzt seine zwischengespeicherten
-Tokens und holt beim nächsten Aufruf ein neues. Drosselzustände einzelner Apps
-bleiben erhalten.
-
-**Zu tun:** nichts.
 
 ---
 
@@ -2542,8 +2459,6 @@ Kampagnen-Banner und ein Disclaimer. Das Logo ist ein neutraler Platzhalter.
 Importieren über *Signaturen → Vorlagen → Importieren …* mit
 `beispielvorlagen.zip`; je Vorlage liegt ein Vorschaubild bei.
 
-Am Gateway selbst ändert sich nichts.
-
 **Zu tun:** nichts.
 
 ## v1.12.125 — 2026-11-20 — S/MIME: CASTLE-Zertifikate widerrufen; widerrufene signieren nicht mehr
@@ -2639,8 +2554,6 @@ Sicherungen an und stellt Vorlagen ohne Rückfrage wieder her.
   Postfachliste („1 Zeile gesetzt“), Transportregel-Prüfung unter *Signatur*,
   Zertifikats-Umstellung im Einrichtungsassistenten („1 Secret gelöscht“) und
   Wiederherstellung von Bookings-Adressen.
-* Drei Stilregeln der früheren Vorschlagslisten (vor der gemeinsamen
-  Personenauswahl aus v1.12.114) entfernt; sie wurden nirgends mehr benutzt.
 
 **Zu tun:** nichts.
 
@@ -2657,10 +2570,7 @@ liegen im Klartext“. Sie nennen jetzt die passende Form samt Verb („6 Postf�
 
 Unter *Einstellungen → Benachrichtigung → Empfänger* stand seit v1.12.114 unter
 dem Suchfeld eine Lücke von rund 115 px; der Pfeil ▼ hing mitten darin, die
-Trefferliste öffnete erst darunter. Ursache: Die Hülle der Personenauswahl hat
-`flex:1 1 150px`. In einer Zeile ist das eine Breite, in der Spalte
-`.settings-control` aber eine **Höhe** — die Hülle war 150 px hoch, das Feld 34 px.
-In `.settings-control` wächst die Hülle jetzt nicht mehr mit. Die übrigen
+Trefferliste öffnete erst darunter. Die Lücke ist behoben. Die übrigen
 Einbaustellen (Verwaltung, Gruppen, Mitglieder) stehen in Zeilen und waren nicht
 betroffen.
 
@@ -2717,8 +2627,7 @@ weiterhin nicht von selbst.
 
 **Einstellungen → Benachrichtigung → Empfänger:** Jede Änderung der Liste (hinzufügen,
 entfernen) hängte alle Empfänger noch einmal an — die Anzeige wuchs, gespeichert
-wurde aber das Richtige. Ursache war eine doppelte Klassenzuweisung, durch die das
-Neuzeichnen die alten Zeilen nicht mehr fand.
+wurde aber das Richtige. Das ist behoben.
 
 **Zu tun:** Postfächer, die schon früher so bestellt wurden, werden nicht still
 umgestellt — das hieße, ungefragt (je nach Anbieter kostenpflichtige)
@@ -2745,8 +2654,6 @@ drei weitere Auswahlfelder:
   Liste. Bereits Eingetragene erscheinen ausgegraut statt gar nicht.
 
 Behoben: In beiden Feldern der Einstellungen übernahm **Enter** keinen Eintrag.
-Die Tastensteuerung suchte den ersten Eintrag an einem Inline-Stil, den die
-Einträge seit der Umstellung auf Klassen (Dunkelmodus) nicht mehr trugen.
 
 **Zu tun:** nichts.
 
@@ -2902,11 +2809,6 @@ Banner und Disclaimer“ ein.
 
 ---
 
-
-**Zu tun:** nichts.
-
----
-
 ## v1.12.109 — 2026-11-19 — Self-Service: Erklärtext der Antwort-Signatur in der reinen Ansicht
 
 In der reinen Ansicht des Reiters *Antwort-Signatur* (seit v1.12.108) verwies
@@ -3021,7 +2923,7 @@ eine lieferte, und Banner und Disclaimer standen unter der Antwort unabhängig
 von dieser Einstellung. Mailweg, Editor-Vorschau und Self-Service entscheiden
 jetzt mit derselben Funktion.
 
-Zwei Fehler im Mailweg, die dabei auftauchten:
+Zwei Fehler im Mailweg sind behoben:
 
 * **Postfach nur mit S/MIME.** Ein Postfach mit Haken *S/MIME*, aber ohne
   Haken *Signatur*, bekam trotzdem die volle Signatur samt Banner und
@@ -3068,8 +2970,7 @@ auf, mit seiner eigenen Delegation. Es fügt nur hinzu und entfernt nichts. Das
 Audit nennt jede Aufnahme.
 
 **„wartet“.** Ein frisch aufgenommenes Mitglied galt pauschal zwei Stunden lang
-als „wartet“, weil Exchange die Gruppe verzögert übernimmt. In der Messung
-waren es rund 50 Sekunden. Solange „wartet“ galt, verdeckte es auch echte
+als „wartet“, weil Exchange die Gruppe verzögert übernimmt. Solange „wartet“ galt, verdeckte es auch echte
 Fehler. Die Wartezeit endet jetzt beim ersten erfolgreichen EWS-Zugriff auf das
 Postfach. Zwei Stunden bleiben die Obergrenze.
 
@@ -3275,13 +3176,10 @@ aktuellen Mitglieder fest.
 Alle Leser der Gruppen (Gruppen-Regeln samt *fest*, Gruppen-Variablen, Banner-Kampagnen,
 Self-Service-Freigaben) bekommen die berechneten Mitglieder über denselben Weg wie
 bisher und gelten für dynamische Gruppen unverändert. Das Ergebnis wird gemerkt und nur
-neu berechnet, wenn sich Schnappschuss, Regeln oder die Postfachliste geändert haben
-(gemessen 700 Postfächer: 0,08 ms je Abfrage statt 0,05 ms ohne dynamische Gruppe).
+neu berechnet, wenn sich Schnappschuss, Regeln oder die Postfachliste geändert haben.
 
 **Zu tun:** nichts. Das Recht `User.Read.All` hat die App bereits für die
 Signaturvariablen.
-
-**Zu tun:** nichts.
 
 ---
 
@@ -3470,10 +3368,6 @@ Zu bedenken: Das Recht, die Gruppe zu pflegen, heißt auch, dass das Gateway
 jedes Postfach der lokalen Organisation in den Bereich legen kann. Der Scope
 begrenzt, was es tut, nicht, was es könnte — deshalb ist jede Änderung im Audit.
 
-Nebenbei behoben: Der TLS-Kontext der Anbindung ließ sich ohne eigene CA nicht
-bauen (`cadata` leer). EWS war nicht betroffen, weil es ihn nur mit eigener CA
-nutzt.
-
 Neue Abhängigkeit: `ldap3` 2.9.1 (mit `pyasn1`), nur bei eingerichtetem
 Zugriffsbereich geladen.
 
@@ -3481,6 +3375,9 @@ Zugriffsbereich geladen.
 lassen: *Einstellungen → Exchange lokal (EWS) → Zugriffsbereich (Gruppe)* —
 Domänencontroller eintragen, speichern, unter *Einrichtung* „AD-Teil
 einrichten“, die angezeigten Exchange-Befehle ausführen, dann „Prüfen“.
+
+---
+
 ## v1.12.91 — 2026-11-19 — Postfachliste: Ausnahmen sichtbar, Haken „Banner/Disclaimer nach Richtlinie“
 
 **Haken umbenannt.** Die Spalte *Vorlagen-Richtlinien* der Postfach-Tabelle
@@ -3526,6 +3423,8 @@ Hinweis: Eine von einer Gruppen-Regel *fest* vorgegebene Vorlage ist im
 Self-Service nie wählbar.
 
 **Zu tun:** nichts.
+
+---
 
 ## v1.12.90 — 2026-11-19 — Gruppen-Regeln: alle Vorlagen in einer Regel, je Vorlage „fest“
 
@@ -3608,19 +3507,6 @@ auf einem 393-px-Bildschirm Platz hat.
 
 ---
 
-## v1.12.86 — 2026-11-18 — Höhe langer Tabellen als gemeinsamer Baustein
-
-Die Postfachliste begrenzt ihre Tabelle auf die Fensterhöhe, die Kopfzeile
-bleibt dabei stehen. Diese Messung lag bisher fest in der Seite der
-Postfachliste und griff nur auf die erste Tabelle einer Seite. Sie ist jetzt ein
-gemeinsamer Baustein, den auch andere Seiten für lange Tabellen nutzen können;
-für Tabellen weiter unten auf einer Seite begrenzt er auf eine Fensterhöhe. In
-der Postfachliste ändert sich nichts.
-
-**Zu tun:** nichts.
-
----
-
 ## v1.12.85 — 2026-11-18 — Aufgabe für veraltetes Knopf-Add-in, kompaktere Übersicht
 
 **Knopf-Add-in als Aufgabe:** Lieferte Exchange den Postfächern noch eine ältere
@@ -3666,20 +3552,7 @@ dort. Sonst nichts.
 Unter *Einrichtung → Outlook Add-in → Exchange lokal* heißt es jetzt deutlicher:
 `-Url` lädt das Manifest aus dem Exchange-Dienst heraus, nicht über die
 Proxy-Einstellung deiner Sitzung. Es kommt vor, dass der Exchange-Dienst bei
-`-Url` keine Verbindung aufbaut. Weder das Gateway noch der vorgeschaltete Proxy sahen eine
-Anfrage, obwohl dieselbe Adresse aus der Verwaltungsshell abrufbar war. Der
-empfohlene Weg bleibt `-FileData`.
-
-**Zu tun:** nichts.
-
----
-
-## v1.12.82 — 2026-11-18 — Identitätstoken: Zuordnung belegt
-
-Die Annahme aus v1.12.77 ist live bestätigt: `msexchuid` im Exchange-Identitätstoken
-ist die ExchangeGuid des Postfachs. Gemessen mit Classic Outlook, einem Konto auf
-Exchange Server SE und einem Hybrid-Postfach: Das Verfassen-Add-in fügte die
-Signatur ein. Der Code-Kommentar ist angepasst, das Verhalten bleibt gleich.
+`-Url` keine Verbindung aufbaut. Der empfohlene Weg bleibt `-FileData`.
 
 **Zu tun:** nichts.
 
@@ -3688,8 +3561,7 @@ Signatur ein. Der Code-Kommentar ist angepasst, das Verhalten bleibt gleich.
 ## v1.12.81 — 2026-11-18 — Identitätstoken: msexchuid als reine GUID
 
 Exchange Server SE (15.2.2562) liefert `msexchuid` im Exchange-Identitätstoken
-als reine GUID ohne den Zusatz `@<Server>`. Gemessen mit Classic Outlook und
-einem Konto auf Exchange lokal. Das Gateway nimmt jetzt beide Formen an. Die
+als reine GUID ohne den Zusatz `@<Server>`. Das Gateway nimmt jetzt beide Formen an. Die
 Zuordnung zum Hybrid-Postfach über dessen GUID bleibt unverändert streng.
 
 **Zu tun:** nichts.
@@ -3717,17 +3589,6 @@ und mit Rückweg SMTP Port 25. Ist sie aus, bleiben die Einträge gespeichert un
 kommen beim Wiedereinschalten zurück. Das Gateway nimmt sie dann aber weder in
 die Verteilerliste auf noch versieht es ihre Post mit einer Signatur. Bisher
 wurden sie trotzdem mitgezählt.
-
-**Zu tun:** nichts.
-
----
-
-## v1.12.78 — 2026-11-18 — Sicherheitsprüfung: Fingerabdruck im Identitätstoken
-
-Der SHA-1-Fingerabdruck (`x5t`) im Exchange-Identitätstoken aus v1.12.77 ist
-als Bezeichner gekennzeichnet (`usedforsecurity=False`). Das Format schreibt
-SHA-1 vor (RFC 7515). Geprüft wird das Token über die RS256-Signatur mit dem
-so gefundenen Schlüssel. Keine Änderung am Verhalten.
 
 **Zu tun:** nichts.
 
@@ -4015,8 +3876,8 @@ Systemuhr (`time.monotonic()`), die beim Start des Hosts bei 0 beginnt:
 
 ## v1.12.67 — 2026-11-18 — Hunderte Hybrid-Nutzer; Regelprobe auch für Hybrid-Nutzer
 
-Durchsicht aller Abläufe, die mit der Zahl der Postfächer wachsen, für den
-Betrieb mit hunderten Hybrid-Nutzern (v1.12.55).
+Abläufe, die mit der Zahl der Postfächer wachsen, tragen jetzt den Betrieb mit
+hunderten Hybrid-Nutzern (v1.12.55).
 
 **Postfachliste.** Die Liste suchte für jede Zeile den Eintrag in der ganzen
 Konfiguration neu (Index je Zeile neu gebaut). Bei 700 Postfächern dauerte die
@@ -4062,8 +3923,7 @@ Verteilerliste bleiben unberührt.
   geprüft.
 
 **Exchange lokal nicht erreichbar.** Bisher wartete jeder Aufruf je Postfach
-bis zum Fehler (im Testnetz 3 s bei abgelehnter Verbindung, bis 20 s bei
-verworfenen Paketen). Bei hunderten Hybrid-Nutzern standen Gesundheitsprüfung,
+bis zum Fehler. Bei hunderten Hybrid-Nutzern standen Gesundheitsprüfung,
 Abwesenheitsabgleich und OWA-Abgleich damit bis zu Stunden, und mit ihnen die
 übrigen Aufgaben des Zeitplans, etwa die Wiederholung zurückgehaltener Post.
 Nach einem Fehler, der die Anbindung betrifft (keine Verbindung, TLS,
@@ -4248,10 +4108,8 @@ Lesebestätigung, Antwort aus dem Portal) und die Unzustellbarkeitsmeldung
 **Behoben, für alle Postfächer:** Die Unzustellbarkeitsmeldung an den Absender
 („kein Verschlüsselungszertifikat“ bzw. „Verschlüsselungsfehler“, gesendet
 wenn eine verschlüsselt verlangte Mail weder verschlüsselt noch über das
-Portal zugestellt werden kann) wurde seit der gemeinsamen
-Serialisierungs-Policy für selbst gebaute Mails nie verschickt: Der Betreff
-enthält „ü“, und die Serialisierung brach mit einem Kodierungsfehler ab, bevor
-ein Versand versucht wurde. Die Mail selbst ging dabei nie im Klartext hinaus;
+Portal zugestellt werden kann) wurde nicht verschickt: Der Betreff enthält
+„ü“, und der Aufbau der Meldung brach mit einem Kodierungsfehler ab. Die Mail selbst ging dabei nie im Klartext hinaus;
 nur die Rückmeldung an den Absender fehlte. Der Betreff wird jetzt als
 RFC-2047-Wort kodiert.
 
@@ -4408,8 +4266,7 @@ darauf nicht).
 Herleitung: Die Mitgliedsliste der Verteilerliste ist nach wenigen Minuten
 aktuell, die Transportregel (`FromMemberOf`) erfasst ein neues Mitglied aber
 erst nach bis zu rund drei Stunden — manchmal deutlich schneller, aber nicht
-verlässlich (gemessen in zwei Tenants; Exchange hält die Auflösung der Gruppe
-zwischengespeichert). In dieser Zeit erreicht die Post des Postfachs das
+verlässlich (Exchange hält die Auflösung der Gruppe zwischengespeichert). In dieser Zeit erreicht die Post des Postfachs das
 Gateway noch nicht, und es wirkte, als sei das Postfach falsch eingerichtet.
 
 Dafür speichert *Postfächer → Speichern* je Postfach den Zeitpunkt der
@@ -4418,9 +4275,8 @@ S/MIME → eines von beiden an“. Erneutes Speichern behält ihn, Aus- und
 Wiedereinschalten setzt ihn neu. Postfächer, die schon vor dieser Fassung
 aktiv waren, haben keinen Zeitpunkt und bekommen keine Marke.
 
-Die Zeitangabe „5–15 Min.“ in der Meldung nach dem Speichern bezog sich auf
-die Verteilerliste und war für den Regel-Treffer zu kurz; sie lautet jetzt
-„bis zu ~3 Stunden, oft weniger“. Die Angaben zu Änderungen an der
+Die Meldung nach dem Speichern nennt jetzt „bis zu ~3 Stunden, oft weniger“
+statt „5–15 Min.“. Die Angaben zu Änderungen an der
 Transportregel selbst (*Einstellungen → Signatur*) bleiben unverändert.
 
 Dasselbe gilt für Hybrid-Nutzer (v1.12.55): Auch sie kommen über die
@@ -4666,8 +4522,7 @@ rutschen.
   Steht im Teams-Katalog eine ältere Fassung als im Paket des Gateways, lädt
   der Knopf das Paket als neue Fassung hoch. Das ist dasselbe Paket wie beim
   Download. Microsoft erlaubt das nur mit der Anmeldung eines Admins
-  (Graph „Update teamsApp“). Die hier angefragte Berechtigung
-  `AppCatalog.Submit` reichte dafür nicht, korrigiert in v1.12.48. Das Konto braucht eine aktive Rolle Teams-Administrator
+  (Graph „Update teamsApp“). Das Konto braucht eine aktive Rolle Teams-Administrator
   oder höher; bei PIM aktiviere sie vorher. Danach liest das Gateway den
   Katalog neu. Erfolg meldet es nur, wenn die Fassung dort veröffentlicht ist.
   Eine bloß zur Prüfung eingereichte Fassung meldet es mit dem Weg zur
@@ -4706,9 +4561,8 @@ war er nicht zu finden. Jetzt erscheint unter der Wächterliste „Azure-Anmeldu
 
 ## v1.12.43 — 2026-11-16 — Prüfungen: keine grünen Befunde mehr auf veralteten oder unvollständigen Grundlagen
 
-Eine Durchsicht aller Prüfungen fand Stellen, die auf veralteten oder
-unvollständigen Grundlagen „OK“ meldeten. Außerdem fand sie Einstellungen, die
-nur neu angelegte Objekte bekamen:
+Mehrere Prüfungen meldeten auf veralteten oder unvollständigen Grundlagen
+„OK“, und einige Einstellungen bekamen nur neu angelegte Objekte:
 
 - **Berechtigungen der Gateway-App.** „Exchange erreichbar“ verglich mit einer
   fest eingetragenen Auswahl von Rollen. Fehlten andere, etwa die für
@@ -4780,7 +4634,7 @@ von `From` und `Sender`.
 
 **Zu tun:** nichts.
 
-## v1.12.40 — 2026-11-16 — Dateirechte: mitentstehende Verzeichnisse, eine harden_file; Zustimmungsdatenbank ohne Schema bei jedem Öffnen
+## v1.12.40 — 2026-11-16 — Dateirechte: mitentstehende Verzeichnisse
 
 - **Verzeichnisse, die beim Anlegen mit entstehen, bekommen 700.** Legt das
   Gateway für eine geschützte Datei einen Pfad mit mehreren neuen Ebenen an,
@@ -4790,15 +4644,6 @@ von `From` und `Sender`.
   lesbar, der Inhalt nicht. Jetzt werden neu entstandene Ebenen ebenfalls auf
   700 gesetzt. Schon vorhandene Verzeichnisse bleiben unverändert. Bestehende
   Verzeichnisse mit Schlüsseln härtet ohnehin jeder Start.
-- **`secure_io.harden_file` war zweimal definiert.** Wirksam war immer die
-  zweite, nur einschränkende Fassung; die erste (fester Modus 600) war
-  überdeckt. Am Verhalten ändert sich nichts. Die überdeckte Fassung ist
-  entfernt, ihre Begründung steht bei der gültigen.
-- **Zustimmungsdatenbank:** Das Schema (Tabelle, Spalte `accepted_by`) wird nur
-  noch angelegt, wenn die Datei es noch nicht trägt (`PRAGMA user_version`),
-  nicht mehr bei jedem Öffnen. Geöffnet wird sie bei jedem Seitenaufbau.
-
-Gleiche Änderung im Hub (gemeinsame Datei `secure_io.py`).
 
 **Zu tun:** nichts.
 
@@ -4934,8 +4779,8 @@ Absendern, die das Gateway bearbeitet hat – vor allem entschlüsselte
 S/MIME-Post –, legt Graph++ bisher per IMAP APPEND in den Posteingang. Unter
 *Erweitert → Zustellwege → Eingang per Graph statt IMAP* lässt sich jetzt
 stattdessen die Graph-API wählen: Die Nachricht wird direkt als empfangene
-Mail angelegt, mit Absender, Message-ID, Zeiten und Unterhaltung. Gemessen
-trägt dieser Weg HTML mit eingebetteten Bildern, große Anhänge und Nur-Text.
+Mail angelegt, mit Absender, Message-ID, Zeiten und Unterhaltung. Dieser Weg
+trägt HTML mit eingebetteten Bildern, große Anhänge und Nur-Text.
 Scheitert die Graph-Anlage, versucht das Gateway IMAP; scheitert auch das,
 geht die Mail den bisherigen Weg bis zur Warteschlange – verloren geht nichts.
 Mails, die noch verschlüsselt oder signiert sind (etwa wenn dem Gateway der
@@ -4997,7 +4842,7 @@ geteiltes Postfach). Die App liest und löscht dort per Graph; ist ihr Zugriff
 per RBAC for Applications auf bestimmte Postfächer eingegrenzt, nimm das
 Probe-Postfach in den Bereich auf. Ohne Selbst zustellen ist nichts zu tun.
 
-## v1.12.25 — 2026-11-15 — Oberfläche: Erweitert nach Zweck gegliedert, Texte ohne Entstehungsgeschichte
+## v1.12.25 — 2026-11-15 — Oberfläche: Erweitert nach Zweck gegliedert
 
 **Einstellungen → Erweitert** ist in fünf Abschnitte gegliedert statt in der
 Reihenfolge, in der die Karten entstanden sind: *Betrieb & Ausfallsicherheit*,
@@ -5007,11 +4852,7 @@ Absender-Programmen* und *Diagnose & Support*. Alle Schalter, Felder und Sprungz
 Lexware-Korrektur heißt jetzt „Rechnungsmails aus Lexware lesbar machen“ und steht
 unter Kompatibilität.
 
-Mehrere Erklärtexte beschreiben jetzt, was eine Einstellung tut, statt wie sie
-entstanden ist: keine Versionshinweise („Verhalten vor v…“, „wie bisher“), keine
-Testnotizen beim Add-in, keine Fallbeispiele einzelner Zertifizierungsstellen.
-Betroffen sind Erweitert, Einrichtung (Add-in), Debug, S/MIME, Übersicht und Backup.
-Die Überschrift der Aufrufzählung auf der Übersicht heißt „Cloud-Aufrufe (Microsoft
+Mehrere Erklärtexte beschreiben jetzt, was eine Einstellung tut. Die Überschrift der Aufrufzählung auf der Übersicht heißt „Cloud-Aufrufe (Microsoft
 Graph, Azure Key Vault)“, weil sie beides zählt. Der Proxy auf der Debug-Seite heißt
 „Proxy für die Zertifizierungsstelle (ACME)“; er gilt für alle ACME-Aufrufe. Das
 Exchange-Kopfzeilen-Labor auf der Debug-Seite ist eingeklappt.
@@ -5020,8 +4861,7 @@ Exchange-Kopfzeilen-Labor auf der Debug-Seite ist eingeklappt.
 
 ## v1.12.24 — 2026-11-15 — Port 587 mit Outlook Classic: kein Hängen nach STARTTLS, übliche Anmelde-Rückfragen, Meldungen ohne Zeichensalat
 
-Drei Korrekturen am Submission-Listener (Port 587), alle mit Outlook Classic
-als Absender aufgefallen:
+Drei Korrekturen am Submission-Listener (Port 587):
 
 - **Kein Hängen nach STARTTLS.** Der Listener forderte beim TLS-Aufbau unter
   Umständen ein Client-Zertifikat an — dieselbe Erkennung, mit der Port 25
@@ -5193,8 +5033,7 @@ Vorlage.
 Schickt das Gateway eine Mail per Graph `sendMail` an Exchange zurück, trägt
 sie die Gateway-Markierung `X-Sig-Applied`. Daran erkennt die Transportregel,
 dass sie nicht noch einmal ans Gateway gehen soll. Beim Versand aus einem
-**geteilten Postfach** hat Exchange diese Markierung in Messungen verworfen,
-nicht in jedem Fall. Die Mail lief dann ein zweites Mal ans Gateway, mit
+**geteilten Postfach** kann Exchange diese Markierung verwerfen. Die Mail lief dann ein zweites Mal ans Gateway, mit
 gleicher Message-ID und gleichen Empfängern. Die Duplikat-Sperre hielt das
 für ein Duplikat, meldete „OK“, und die Mail wurde **nie zugestellt**. Es gab
 keine Unzustellbarkeitsmeldung und keine Zahl, die es zeigte.
@@ -5205,8 +5044,7 @@ keine Unzustellbarkeitsmeldung und keine Zahl, die es zeigte.
   „Rücklauf“), und zwar in der Fassung des ersten Durchlaufs. Dazu erscheinen
   ein Hinweisband und eine Zeile im Tagesbericht.
 - **Keine automatische Wiederholung:** Sie nähme denselben Weg und käme
-  wieder zurück. Ein Zustellweg für geteilte Postfächer, der die Markierung
-  sicher erhält, folgt.
+  wieder zurück.
 - **Sperre erst nach angenommenem Versand:** Die Duplikat-Sperre merkte sich
   eine Mail schon vor dem Versand. Scheiterte er, hielt sie den ersten
   Wiederholungsversuch aus der Warteschlange (nach einer Minute, Fenster 120 s)
@@ -5394,8 +5232,7 @@ sicherstellen (Crypto Officer)*.
   hatte, lieferte sie dieselbe Nachricht erneut ein. War die erste Fassung da
   schon wegen eines Zustellfehlers in der Warteschlange, kam mit jedem
   weiteren gescheiterten Versuch eine Kopie hinzu, und jede wurde später
-  nachgestellt. Beobachtet bei einer Exchange-Störung: drei Kopien derselben
-  Nachricht.
+  nachgestellt.
 - **Jetzt:** Die Warteschlange erkennt eine erneute Einlieferung an
   Message-ID, Date-Kopf und Empfänger. Eine Nachricht, die schon wartet, wird
   nicht noch einmal eingereiht. Wird sie über einen späteren Versuch
@@ -5419,8 +5256,7 @@ sicherstellen (Crypto Officer)*.
 
 ## v1.12.0 — 2026-11-13 — Zusammenfassung seit v1.11.29: interne Signatur, Senden aus geteilten Postfächern, „#enc“ ohne Klartext-Rückfall, klassisches Outlook
 
-v1.12.0 fasst die Entwicklung seit v1.11.29 zusammen. Das Release im Kanal
-*Stabil* folgt nach weiteren Tests mit einer späteren Fassung. Schwerpunkte:
+v1.12.0 fasst die Entwicklung seit v1.11.29 zusammen. Schwerpunkte:
 
 - **Sicherheit:** „#enc“ geht bei gescheiterter Verschlüsselung nie mehr im
   Klartext hinaus (Portal oder Unzustellbarkeitsmeldung), S/MIME mit
@@ -5486,8 +5322,7 @@ oben rechts:
   Transportregel nicht schalten, und der Hinweis erscheint als Band in der
   Oberfläche. Nach Ende der Störung erholt er sich von selbst. Damit kein halb geladenes Sitzungsmodul aus einem abgebrochenen
   Versuch in den nächsten Lauf hineinwirkt, räumt er die Sitzung jetzt vor jedem
-  Verbinden und nach jedem Fehler auf. Das ist Vorsorge, ein Hängenbleiben wurde
-  nicht beobachtet. Die cron-Variante startet ohnehin bei jedem Lauf eine frische
+  Verbinden und nach jedem Fehler auf. Die cron-Variante startet ohnehin bei jedem Lauf eine frische
   PowerShell.
 - **Code bestehender Azure-Wächter aktualisierbar.** Bisher lud das Gateway den
   Code des Wächters nur beim Anlegen hoch. Eine Korrektur wie die obige erreichte
@@ -5515,11 +5350,7 @@ die Liste einen unbekannten Wächter, stoppe oder lösche ihn im Azure-Portal.
   ein Release freigegeben hatte, und ein Update auf Stabil bekamen sie erst mit
   dem nächsten Release angeboten. Jetzt checkt die Installation nach dem Klonen
   das letzte Release aus. Gibt es keines, bleibt sie wie bisher bei `main`.
-- Welcher Stand zu einem Kanal gehört, steht jetzt in **einem** Skript im
-  Repository (`stand-auschecken.sh`). Der Update-Watcher (Update-Knopf in der
-  Oberfläche) und die Erstinstallation nutzen dieselbe Regel. Weil das Skript im
-  Repository liegt, lässt sich die Regel ändern, ohne die Vorlage im Marketplace
-  neu zertifizieren zu lassen.
+  Update-Knopf und Erstinstallation nutzen dieselbe Regel.
 
 **Zu tun:** nichts. Bestehende Installationen sind nicht betroffen; ihr Update
 verhält sich wie bisher.
@@ -5794,9 +5625,6 @@ Zustimmung zur Fassung 1.2 der Vereinbarung ab.
 
 ## v1.11.46 — 2026-11-12 — Update: neu gesetzte Release-Tags werden übernommen
 
-- Die Historie des Repositorys wurde bereinigt; dabei haben alle Commits und
-  Release-Tags neue Kennungen bekommen. Inhaltlich sind die Fassungen gleich
-  geblieben.
 - Das Update im Kanal *Stabil* holt Tags jetzt mit `git fetch --tags --force`.
   Bisher wies git ein auf dem Server neu gesetztes Tag ab („would clobber
   existing tag“) und behielt lokal die alte Fassung. Das Update selbst lief
@@ -5921,6 +5749,7 @@ PROXY-Protokoll an der Firewall ein.
   Hülle mit EC-Empfänger ab, auch wenn der eigene Empfänger darin RSA war.
   Beides geht jetzt über `openssl cms` (RSA-Empfänger weiter über den
   eingebauten Weg). Bisherige Formate entschlüsselt `cms` byte-identisch.
+
 **Zu tun:** nichts über das Update hinaus — aktualisiere zeitnah. Betroffen
 war nur Post mit „#enc“ (oder Verschlüsselungsregel bzw. Antwort auf eine
 verschlüsselte Nachricht) an Empfänger mit EC-Zertifikat. Ob das bei dir
@@ -5973,8 +5802,8 @@ Empfänger.
 ## v1.11.32 — 2026-11-11 — Abwesenheit: richtige Ursache bei fehlendem Zugriff, Band erst nach 2 Stunden
 
 - Konnte das Gateway die Abwesenheit eines Postfachs nicht lesen, hieß es
-  überall „MailboxSettings.ReadWrite ist nicht per Admin-Consent erteilt“. Das
-  war geraten. Häufig sperrt stattdessen die **Zugriffsrichtlinie der
+  überall „MailboxSettings.ReadWrite ist nicht per Admin-Consent erteilt“.
+  Häufig sperrt stattdessen die **Zugriffsrichtlinie der
   Gateway-App** das Postfach (Graph meldet `[RAOP] … AppOnly AccessPolicy`),
   etwa gleich nach dem Aktivieren eines neuen Postfachs. Das Gateway trägt es
   dann zwar in die Gruppe *… - App Scope* ein, Microsoft übernimmt die Freigabe
@@ -6098,48 +5927,24 @@ und hast du dafür die Firewall-Adresse als *vorgelagertes Gateway* oder im
 Feld *Vorgeschaltete Firewall* eingetragen, kannst du den Eintrag nach einer
 erfolgreichen Testmail wieder entfernen.
 
-## v1.11.23 — 2026-11-11 — Wurzel für das Exchange-Client-Zertifikat: Hinweis zur Pflege
-
-- Die mitgelieferte Wurzel für das Client-Zertifikat von Exchange Online
-  trägt jetzt den Hinweis, dass sie an Microsofts Zertifikatswahl hängt. Das
-  heutige Zertifikat läuft im Mai 2027 ab, und dann ist zu prüfen, welche
-  Wurzel das neue braucht.
-
-**Zu tun:** nichts.
-
-## v1.11.22 — 2026-11-11 — Client-Zertifikat von Exchange Online: Ergebnis korrigiert
-
-- Die Aussage aus v1.11.18 („nur für Server ausgestellt“) ist widerlegt.
-  Exchange Online legt beim Einliefern ein Client-Zertifikat aus der
-  DigiCert-Kette vor, dasselbe wie einem Exchange vor Ort mit
-  Hybrid-Connector. Der erste Versuch scheiterte an der fehlenden Wurzel
-  „DigiCert Global Root CA“. Mit ihr ist die Prüfung erfolgreich.
-- Der Messschalter `SMTP_CLIENTZERT_BEOBACHTEN` bleibt aus und gehört
-  weiterhin nicht in den Regelbetrieb.
-
-**Zu tun:** nichts.
-
 ## v1.11.21 — 2026-11-11 — Port 25: genauer Grund bei abgebrochenem TLS
 
 - Bricht ein TLS-Aufbau an Port 25 an einem Zertifikat ab, nennt die
   Protokollzeile jetzt auch die Prüfmeldung, etwa „unable to get local issuer
   certificate“ (Wurzel unbekannt) oder „unsuitable certificate purpose“
   (falscher Verwendungszweck). Bisher stand dort nur
-  „SSLCertVerificationError“. Die Datei wird mit dem SMTP-Relay gemeinsam
-  gepflegt; dort gilt dieselbe Änderung.
+  „SSLCertVerificationError“.
 
 **Zu tun:** nichts.
 
 ## v1.11.20 — 2026-11-11 — Protokollzeile bei TLS-Abbruch wie zuvor
 
 - Die in v1.11.19 ergänzte Prüfmeldung in der Zeile „ohne Datenübergabe
-  beendet“ ist zurückgenommen. Die zuständige Datei wird mit dem SMTP-Relay
-  gemeinsam gepflegt und muss in beiden gleich bleiben. Die Ergänzung kommt
-  wieder, wenn sie in beiden übernommen wird.
+  beendet“ ist zurückgenommen.
 
 **Zu tun:** nichts.
 
-## v1.11.19 — 2026-11-11 — Port 25: genauer Grund bei abgebrochenem TLS, Wurzel für das Exchange-Client-Zertifikat
+## v1.11.19 — 2026-11-11 — Port 25: genauer Grund bei abgebrochenem TLS
 
 - Bricht ein TLS-Aufbau an Port 25 an einem Zertifikat ab, nennt die
   Protokollzeile jetzt auch die Prüfmeldung, etwa „unable to get local issuer
@@ -6147,23 +5952,6 @@ erfolgreichen Testmail wieder entfernen.
   (falscher Verwendungszweck). Bisher stand dort nur
   „SSLCertVerificationError“, und die beiden Fälle waren nicht zu
   unterscheiden.
-- Messschalter `SMTP_CLIENTZERT_BEOBACHTEN`: Exchange Online legt beim
-  Einliefern ein Client-Zertifikat aus der DigiCert-Kette vor
-  (`CN=mail.protection.outlook.com`, Aussteller DigiCert SHA2 Secure Server CA).
-  Dessen Wurzel „DigiCert Global Root CA“ fehlt in der allgemeinen
-  CA-Liste, der Mozilla das Vertrauen entzogen hat; Windows vertraut ihr
-  weiterhin. Der Messschalter prüft jetzt zusätzlich gegen diese Wurzel und
-  protokolliert Seriennummer und Fingerabdruck. Er bleibt ausgeschaltet.
-
-**Zu tun:** nichts.
-
-## v1.11.18 — 2026-11-11 — Messschalter für Client-Zertifikate: Ergebnis
-
-- Der Test mit `SMTP_CLIENTZERT_BEOBACHTEN` hat ergeben: Exchange Online legt
-  beim Einliefern ein Zertifikat vor, aber eines, das nur für Server
-  ausgestellt ist. Die Standardprüfung lehnt es als Client-Zertifikat ab und
-  bricht den TLS-Aufbau ab; die Mail wird dann nicht übergeben. Schalte den
-  Schalter deshalb **nicht** ein. Er bleibt aus und dokumentiert.
 
 **Zu tun:** nichts.
 
@@ -6173,11 +5961,6 @@ erfolgreichen Testmail wieder entfernen.
   Vorgabe aus. Ist er an, fordert der SMTP-Listener beim TLS-Aufbau ein
   Client-Zertifikat an, ohne es zu verlangen, und schreibt ins Protokoll, wer
   welches vorlegt. Entschieden wird darauf nichts.
-- Hintergrund: Exchange-Server vor Ort erkennen Exchange Online an dessen
-  Zertifikat (`mail.protection.outlook.com`). Legt Exchange Online es auch dem
-  Gateway vor, könnte das Gateway Exchange künftig daran erkennen statt an der
-  Absenderadresse. Hinter einer Firewall mit Source-NAT wäre dann nichts mehr
-  einzustellen.
 - Wirkt erst nach einem Neustart. Legt eine Gegenstelle ein Zertifikat vor,
   das sich nicht gegen die bekannten Zertifizierungsstellen prüfen lässt,
   scheitert ihr TLS-Aufbau. Der Schalter gehört deshalb nicht in den
@@ -6187,15 +5970,15 @@ erfolgreichen Testmail wieder entfernen.
 
 ## v1.11.16 — 2026-11-11 — Firewall mit Source-NAT: Weg ohne PROXY-Protokoll benannt
 
-- Doku und Hinweis unter *Erweitert* nennen jetzt den Weg für Firewalls ohne
+- Der Hinweis unter *Erweitert* nennt jetzt den Weg für Firewalls ohne
   PROXY-Protokoll: Trage ihre Adresse auf der Relay-Seite mit der Rolle
   *vorgelagertes Gateway* ein. Sie gilt dann wie der Exchange-Connector, die
   Herkunftsprüfung bleibt wirksam. Voraussetzung ist, dass die Firewall Port 25
   nur aus Microsofts Exchange-Online-Bereichen weiterleitet. Schalte dazu
   *Post ohne Tenant-Kennung abweisen* ein.
-- v1.11.14 riet pauschal davon ab, die Adresse in die Geräteliste aufzunehmen.
-  Das gilt nur für die Rolle *Gerät*: Dort greifen die Relay-Grenzen, und
-  eingehende Post mit fremdem Absender wird abgewiesen.
+- Mit der Rolle *Gerät* gehört die Adresse nicht in die Geräteliste: Dort
+  greifen die Relay-Grenzen, und eingehende Post mit fremdem Absender wird
+  abgewiesen.
 
 **Zu tun:** nichts.
 
@@ -6222,8 +6005,8 @@ erfolgreichen Testmail wieder entfernen.
   unberührt. Die Ursprungsadresse gilt für die ganze Sitzung, auch nach
   STARTTLS: für die Quell-IP-Prüfung, das Relay, die Herkunftsprüfung und das
   Protokoll. Ungültige Angaben werden beim Speichern abgelehnt.
-- Der bessere Weg bleibt eine Weiterleitung ohne Source-NAT. Die
-  Betriebsdokumentation nennt beides. Die interne Adresse der Firewall gehört
+- Der bessere Weg bleibt eine Weiterleitung ohne Source-NAT. Die interne
+  Adresse der Firewall gehört
   nicht in die Geräteliste: Über sie käme sonst alles, was die Firewall an
   Port 25 durchlässt.
 
@@ -6272,13 +6055,6 @@ erfolgreichen Testmail wieder entfernen.
 **Zu tun:** nichts. Ein nicht gefundenes Profil wurde nie zwischengespeichert;
 die nächste Mail nach dem Update bekommt die vollständigen Daten.
 
-## v1.11.10 — 2026-11-11 — Baukasten: Schriftschnitt-Felder aus einer Quelle
-
-- Die Felder Fett, Kursiv und Unterstrichen entstehen im Editor an einer
-  Stelle für alle Bausteine. Im Aussehen ändert sich nichts.
-
-**Zu tun:** nichts.
-
 ## v1.11.9 — 2026-11-11 — Baukasten: Unterstreichung, verlinktes Logo, sortierte Postfachliste
 
 - **Unterstreichung in allen Bausteinen mit Schriftschnitt.** Bisher bot nur
@@ -6299,7 +6075,7 @@ die nächste Mail nach dem Update bekommt die vollständigen Daten.
   Postfächer in keiner verlässlichen Reihenfolge. Die Liste im
   Signatur-Editor und auf der Vorschau-Seite ist jetzt nach Anzeigename
   sortiert. Groß-/Kleinschreibung spielt keine Rolle, Umlaute zählen wie ihr
-  Grundbuchstabe („Özdemir“ unter O). Dieselbe Sortierung gilt für die
+  Grundbuchstabe. Dieselbe Sortierung gilt für die
   Postfachverwaltung.
 
 **Zu tun:** nichts.
@@ -6332,13 +6108,6 @@ die nächste Mail nach dem Update bekommt die vollständigen Daten.
     Zwischenzertifikate kompromittiert sind.
 
 **Zu tun:** nichts. Die neuen Fassungen kommen mit dem Update.
-
-## v1.11.5 — 2026-11-11 — Abnahme: Wortlaut
-
-- Ein Erklärtext zur neuen Herkunftsprüfung in der Abnahme ist umformuliert.
-  An der Prüfung ändert sich nichts.
-
-**Zu tun:** nichts.
 
 ## v1.11.4 — 2026-11-11 — Herkunftsprüfung: Zähler, strenger Modus, Abnahme
 
@@ -6399,9 +6168,8 @@ künftig ein Passwort und verwahre es getrennt vom Backup.
   Postfach des ursprünglichen Absenders aus. Ist dieses Postfach im Gateway
   aktiviert, führte die Transportregel die Benachrichtigung erneut über das
   Gateway, weil ihr die Gateway-Markierung fehlte. Jeder andere Weg, auf dem
-  das Gateway Post an Exchange zurückgibt, setzte sie bereits. In einer
-  Testumgebung kam die Benachrichtigung beim Empfänger nicht an, und ohne sie
-  lässt sich die Nachricht im Portal nicht öffnen. Jetzt tragen alle
+  das Gateway Post an Exchange zurückgibt, setzte sie bereits. Ohne die
+  Benachrichtigung lässt sich die Nachricht im Portal nicht öffnen. Jetzt tragen alle
   Benachrichtigungen, die das Gateway per Graph versendet, die Markierung.
 
 **Zu tun:** nichts.
@@ -6434,14 +6202,6 @@ zu tun ist, erscheint im Sammelpunkt *Offene Aufgaben* oben rechts.
   angemeldet ist.
 - Jetzt geht jeder Wert über einen gemeinsamen Baustein und steht in
   einfachen Anführungszeichen.
-
-**Zu tun:** nichts.
-
-## v1.10.116 — 2026-11-11 — SECURITY.md: unterstützte Fassungen nach Kanal
-
-- `SECURITY.md` nannte noch `1.8.x` als unterstützte Fassung. Jetzt steht
-  dort, was seit den Update-Kanälen gilt: das jüngste Release im Kanal
-  *Stabil* und der aktuelle Stand von *Nightly* und *Entwicklung*.
 
 **Zu tun:** nichts.
 
@@ -6482,10 +6242,6 @@ beim Partner nachfragen.
   gesperrt war aber nichts. Eine Anmeldung über Entra (SSO) ist nicht
   betroffen. Auch VMs aus der Azure-Vorlage sind es nicht, dort gilt von
   Anfang an das im Portal vergebene Kennwort.
-- Die Installationsanleitung nennt jetzt die Verzeichnisrolle
-  **Exchange-Administrator**: wofür sie gebraucht wird und warum sie nach der
-  Einrichtung nicht entzogen werden kann. Verteilerliste und Transportregel
-  werden bei jedem Speichern unter *Postfächer* angepasst.
 
 **Zu tun:** nichts, wenn du ein eigenes Kennwort gesetzt hast. Sonst setzt
 du es nach der Anmeldung in *Einrichtung → Schritt 1*.
@@ -6497,16 +6253,13 @@ du es nach der Anmeldung in *Einrichtung → Schritt 1*.
   die Verbindung zwar verschlüsselt, die Gegenstelle aber nicht geprüft,
   sodass TLS gegen einen Mittelsmann auf dem Weg nicht schützte. Bei der
   IMAP-Ablage (Graph++) betraf das auch die Anmeldung per OAuth-Token. Der
-  Smarthost `*.mail.protection.outlook.com` besteht die Prüfung (gemessen
-  10.11.2026).
+  Smarthost `*.mail.protection.outlook.com` besteht die Prüfung.
 - **Eigene Weiterleitungsziele** (*SMTP-Relay → Weiterleitungsziele*) haben
   den neuen Schalter **„Zertifikat prüfen“**. Neue Ziele prüfen ab Werk.
   Bestehende Ziele behalten ihr bisheriges Verhalten ohne Prüfung, damit ein
   Ziel mit IP-Adresse oder eigenem Zertifikat nach dem Update nicht
   scheitert. Die Tabelle zeigt sie als „ohne Prüfung (übernommen)“. Läuft
   ein Ziel ohne Prüfung, steht das bei jeder Übergabe im Protokoll.
-- Alle ausgehenden TLS-Verbindungen bauen ihren Kontext an einer Stelle.
-
 - Neue Aufgabe „TLS-Rückweg mit Zertifikatsprüfung“. Sie meldet übernommene
   Ziele und einen Smarthost, der als IP-Adresse eingetragen ist.
 
@@ -6521,8 +6274,7 @@ ein. Der Sammelpunkt oben rechts zeigt beides an, solange es offen ist.
 
 - **Betreff-Vermerk „signiert von …“ nur noch nach Prüfung.** Bisher kam der
   Name aus dem beigelegten Zertifikat, und die Signatur wurde entfernt, ohne
-  dass sie geprüft war. Damit bescheinigte der Vermerk eine Prüfung, die nie
-  stattfand. Jetzt muss dreierlei stimmen: die Signatur über den Inhalt, die
+  dass sie geprüft war. Jetzt muss dreierlei stimmen: die Signatur über den Inhalt, die
   Adresse im Zertifikat (gegen den From- oder Sender-Kopf, RFC 8550 §3) und
   eine Kette zu einem bekannten oder freigegebenen Aussteller. Stimmt etwas
   nicht, geht die Mail **unverändert signiert** weiter, ohne Vermerk, und
@@ -6559,24 +6311,13 @@ Sammelpunkt oben rechts führt dorthin. Verwirf, was auf eine fremde Adresse
 lautet. Ein Partner, der eine Bounce-Adresse als Absender hatte, wird beim
 nächsten signierten Eingang unter seiner richtigen Adresse eingesammelt.
 
-## v1.10.108 — 2026-11-10 — Nachtrag zu den Update-Kanälen
-
-- Die Schemaversion der Einstellungen steht jetzt auf 6, passend zur
-  Migration aus v1.10.107. Der Kanal `UPDATE_CHANNEL` ist im
-  Einstellungsregister eingetragen (Ort: *Update & Backup*). Am Verhalten
-  einer Installation ändert das nichts: Die Migration selbst lief schon
-  richtig und nur einmal.
-
-**Zu tun:** nichts.
-
 ## v1.10.107 — 2026-11-10 — Update-Kanäle Stabil, Nightly und Entwicklung
 
 - **Neu: drei Update-Kanäle** unter *Update & Backup*:
   - **Stabil**: freigegebene Versionen (Releases), mit Auswahl einer
     bestimmten Version und Rollback wie bisher.
   - **Nightly**: täglich um 23:59 (Berlin) der jüngste Stand, dessen
-    automatische Prüfungen bestanden sind. Eine geplante Aktion rückt dafür
-    den Zweig `nightly` vor, nur vorwärts.
+    automatische Prüfungen bestanden sind.
   - **Entwicklung (experimentell)**: jeder Stand sofort, auch ungeprüft. Nur
     für Testinstallationen.
 - **Geändert: Der Kanal ist eine Einstellung des Gateways.** Bisher merkte
@@ -6719,7 +6460,7 @@ Tenant“.
   Kopfzeichen verweist darauf. Einen Antrag gibt es nicht.
 - **Freischaltung ohne Guthaben:** Der Hub verlangte für die Freischaltung
   bisher Guthaben oder die automatische Aufladung, auch wenn nur kostenlose
-  Anbieter (z. B. Testumgebungen) genutzt werden sollten. Jetzt genügt die
+  Anbieter genutzt werden sollten. Jetzt genügt die
   Zustimmung zu den Bedingungen. Guthaben prüft erst die einzelne
   kostenpflichtige Bestellung.
 - Drei Meldungen verwiesen noch auf die alten Reiter „Erweitert“ bzw.
@@ -6746,13 +6487,13 @@ Tenant“.
 
 **Zu tun:** nichts.
 
-## v1.10.93 — 2026-11-09 — Abnahme ohne Dauerfloskeln; keine falsche Rückadressen-Meldung
+## v1.10.93 — 2026-11-09 — Abnahme ohne überflüssige Hinweise; keine falsche Rückadressen-Meldung
 
 - **Anmeldung prüfen (SSO):** Nach jeder Einrichtung meldete die Prüfung, die
   hinterlegten Rückadressen „wichen vom Stand in Azure ab und wurden
-  nachgezogen“. In Azure war dabei nichts falsch: Die Einrichtung merkte sich
-  nur einen Teil der Rückadressen, die Prüfung verglich alle. Beide benutzen
-  jetzt dieselbe Definition, und das Auffrischen der Anzeige geschieht still.
+  nachgezogen“. In Azure war dabei nichts falsch. Jetzt vergleichen
+  Einrichtung und Prüfung dieselben Rückadressen, und das Auffrischen der
+  Anzeige geschieht still.
 - **Abnahme:** Die Hinweise „Nicht geprüft: … zeigt erst der Betrieb“ an
   sechs Punkten entfallen, ebenso drei, deren Lücke längst geschlossen ist:
   Secrets in Entra entfernt der Wechsel aufs Zertifikat vollständig, und auf
@@ -6903,20 +6644,16 @@ Tenant“.
   „Could not assign Exchange Administrator role … A conflicting object“ als
   Warnung im Protokoll. Die Rolle war schon zugewiesen; Entra meldet das als
   Konflikt. Das gilt jetzt als Erfolg, wie bereits bei den übrigen
-  Berechtigungen. Die Rollenvergabe an den Bypass-Wächter benutzt dieselbe
-  Prüfung statt einer eigenen Kopie.
+  Berechtigungen, auch bei der Rollenvergabe an den Bypass-Wächter.
 
 **Zu tun:** nichts.
 
 ## v1.10.84 — 2026-11-08 — Einrichtungs-Anmeldung nur für Gateway-Admins; abgelehntes Zertifikat wird gemeldet
 
-- **Sicherheit:** Der Beginn der Einrichtungs-Anmeldung (`/auth/start`,
-  `/auth/start-redirect`) war ohne Anmeldung am Gateway erreichbar. Nach der
-  Rückkehr von Microsoft schreibt dieser Ablauf im Gateway Tenant und
-  App-Registrierung und trägt das angemeldete Konto als Admin ein. Damit
-  konnte ein Konto, das sich bei Microsoft anmelden kann, ohne Rechte am
-  Gateway Admin werden oder die Anbindung an Entra umstellen. Beide Adressen
-  verlangen jetzt eine Admin-Sitzung, wie die Einrichtungsseite selbst.
+- **Sicherheit:** Der Beginn der Einrichtungs-Anmeldung war ohne Anmeldung am
+  Gateway erreichbar. Dadurch ließen sich ohne Rechte am Gateway Admin-Konten
+  eintragen oder die Anbindung an Entra umstellen. Er verlangt jetzt eine
+  Admin-Sitzung, wie die Einrichtungsseite selbst.
   Prüfe unter *Einstellungen → Zugangsdaten → Entra-Konten (SSO)* die Liste
   auf Konten, die dort nicht hingehören.
 - **Einrichtung, Vorprüfung des Kontos:** Gleich nach der Anmeldung prüft
@@ -6934,10 +6671,9 @@ Tenant“.
   nennt den Weg: mit einem Konto mit der Rolle Globaler Administrator
   anmelden (bei PIM die Rolle vorher aktivieren) und „Erneut anmelden“
   wiederholen.
-- Die Abschlussfenster der Anmeldeabläufe (Einrichtung, Azure-Verbindung,
-  Berechtigungen, Wächter) sind ein gemeinsamer Baustein. Zwei davon setzten
-  den Fehlertext, oft eine Antwort von Microsoft Graph, unmaskiert in die
-  Seite.
+- **Sicherheit:** Zwei Abschlussfenster der Anmeldeabläufe setzten den
+  Fehlertext, oft eine Antwort von Microsoft Graph, unmaskiert in die Seite.
+  Jetzt wird er in allen Abschlussfenstern maskiert.
 - Die Anleitung unter „Erneut anmelden“ beschrieb nur den Notweg über
   `localhost` (Adresse kopieren und einfügen). Im Normalfall schließt sich das
   Anmeldefenster von selbst; das steht jetzt zuerst.
@@ -7031,12 +6767,6 @@ in einigen Minuten die Abnahme starten; „Anmeldung der App per Zertifikat“
 steht dann auf grün. Steht `CLIENT_SECRET` in deiner `.env`, entferne die
 Zeile dort. Bis dahin läuft das Gateway unverändert weiter.
 
-## v1.10.79 — 2026-11-07 — Routenverzeichnis nachgezogen
-
-- Die Momentaufnahme der Routen kennt den Endpunkt von „Erneut prüfen“ (v1.10.78).
-
-**Zu tun:** nichts.
-
 ## v1.10.78 — 2026-11-07 — Bypass-Banner „Erneut prüfen“; Update-Dienst; ausblendbare Hinweise
 
 - Das Bypass-Banner hat einen Knopf **Erneut prüfen**. Er liest die
@@ -7088,10 +6818,6 @@ dich ab jetzt nur mit dem Kennwort an.
 - Assistent, Schritt Gateway-Name: Nach dem Speichern lädt die Seite neu. Der
   Name steht in den folgenden Schritten, etwa als Vorschlag „<Name> Login“ für
   die Bootstrap-App in Entra; ohne Neuladen zeigten sie den alten Namen.
-- Assistent, S/MIME-Eingangsregeln: Text geglättet.
-- Installationsanleitung: Nach dem Zertifikat auf der Einrichtungsseite
-  startet das Gateway selbst neu (kein `docker compose restart` nötig); der
-  Azure-Abschnitt verweist auf den richtigen Schritt.
 
 **Zu tun:** nichts. Steht das Banner bei dir ohne eingerichteten Wächter, ist
 es nach dem Update weg.
@@ -7107,7 +6833,7 @@ es nach dem Update weg.
   beim Erstellen herunter. Anmeldung per Kennwort bleibt für SSH abgeschaltet.
 - Die Vorlage nimmt den Schlüssel als Text (`adminSshPublicKey`) oder, wenn der
   leer ist, aus dem Azure-Schlüsselobjekt in der Ressourcengruppe
-  (`sshKeyName`). Alle drei Wege sind in Azure ausgerollt und geprüft.
+  (`sshKeyName`).
 
 **Zu tun:** nichts. Bestehende VMs sind nicht betroffen; die Änderung gilt nur
 für neue Bereitstellungen.
@@ -7124,11 +6850,9 @@ für neue Bereitstellungen.
   ab. Ohne gültige Anmeldung ändert die Seite keine Einstellung und bestellt
   nichts. Ohne Anmeldung zeigt sie auch die gespeicherte E-Mail für Let's
   Encrypt nicht mehr an.
-- Die Prüfung der örtlichen Admin-Anmeldung stand bisher dreimal im Code, mit
-  unterschiedlicher Bremse gegen Fehlversuche: Das Formular bremste nach
-  Adresse und Benutzer, HTTP-Basic nur nach Adresse, die Anmeldung an
-  `/setup` gar nicht. Alle vier Stellen nutzen jetzt dieselbe Prüfung mit
-  derselben Bremse und demselben Eintrag im Anmeldeprotokoll.
+- Die örtliche Admin-Anmeldung bremste Fehlversuche nicht überall gleich.
+  Jetzt gilt an allen Stellen dieselbe Bremse mit demselben Eintrag im
+  Anmeldeprotokoll.
 - Die Seite läuft vor TLS; das Kennwort geht dort unverschlüsselt über das
   Netz. Der erste Schritt des Einrichtungsassistenten verlangt ohnehin ein
   neues Kennwort.
@@ -7230,23 +6954,6 @@ einliefern lassen: *Einrichtung → Modus & Funktionen*, Haken *SMTP-Relay für
 eigene Geräte* setzen, speichern. Danach unter *SMTP-Relay → Sende-Identitäten*
 die Einlieferung über 587 einschalten und Identitäten anlegen.
 
-## v1.10.65 — 2026-11-02 — Betrieb: Größentabelle an die empfohlene Azure-VM angeglichen
-
-- Die Größentabelle in *Betrieb → Dimensionierung* nannte für „Klein“ und
-  „Mittel“ noch `B2ps_v2`. Die empfohlene Größe ist aber `B2pls_v2` (4 GB),
-  und `B2ps_v2` hat 8 GB, passte also nicht zu „2 GB“. Jetzt steht dort
-  `B2pls_v2`, als x64-Alternative `B1ms` bzw. `B2s`.
-
-**Zu tun:** Nichts.
-
-## v1.10.64 — 2026-11-02 — README: Hinweis zur Vertrauenswürdigkeit der CASTLE-Zertifikate
-
-- README und Funktionsübersicht sagen jetzt dazu, dass die CASTLE-PKI bei
-  Empfängern nicht von Haus aus als vertrauenswürdig gilt. Stimme dich vorher
-  mit den Empfängern ab, oder nimm gleich kostenpflichtige Zertifikate.
-
-**Zu tun:** Nichts.
-
 ## v1.10.63 — 2026-11-02 — Add-in beim Verfassen: „Fehler beim Laden: HTTP 403“ für Nutzer ohne Verwaltungsrolle behoben
 
 - Der Bereich des Add-ins beim Verfassen (Signatur-Vorschau und
@@ -7262,25 +6969,7 @@ die Einlieferung über 587 einschalten und Identitäten anlegen.
 
 **Zu tun:** Nichts. Nach dem Update lädt der Bereich die Signatur.
 
-## v1.10.62 — 2026-11-02 — README: DigiCert-Direktanbindung als noch nicht im Betrieb erprobt kennzeichnen
-
-- Die Bestellung über das eigene DigiCert-CertCentral-Konto ist vorhanden,
-  wurde aber noch nicht gegen ein echtes Konto im Betrieb erprobt. README und
-  Funktionsübersicht sagen das jetzt dazu.
-
-**Zu tun:** Nichts.
-
-## v1.10.61 — 2026-11-02 — README: Bezugswege für S/MIME-Zertifikate
-
-- README und Funktionsübersicht nennen die Wege, auf denen das Gateway
-  S/MIME-Zertifikate bekommt: kostenlos und automatisch über CASTLE ACME,
-  Import vorhandener PFX/P12-Zertifikate, Bestellung über das eigene
-  DigiCert-CertCentral-Konto. Kostenpflichtige Zertifikate über den Signature
-  Hub sind in Vorbereitung, mit Certum und SwissSign als Anbietern.
-
-**Zu tun:** Nichts.
-
-## v1.10.60 — 2026-11-02 — Abwesenheit: Disclaimer wahlweise unter der Notiz; Hinweis zur App-Leiste im klassischen Outlook
+## v1.10.60 — 2026-11-02 — Abwesenheit: Disclaimer wahlweise unter der Notiz
 
 - **Disclaimer unter der Abwesenheit:** Neuer Schalter *Abwesenheit →
   „Zugewiesenen Disclaimer unter die Abwesenheit hängen“*
@@ -7289,53 +6978,9 @@ die Einlieferung über 587 einschalten und Identitäten anlegen.
   Pflichtangaben nie. Die Reihenfolge ist wie im Mailweg: Signatur, Banner,
   Disclaimer. Die Vorschau im Self-Service zeigt den Disclaimer, sobald der
   Schalter an ist.
-- **Dokumentation:** Zeigt das klassische Outlook keine linke App-Leiste (und
-  fehlt „Apps in Outlook anzeigen“ unter *Datei → Optionen → Erweitert*), lässt
-  sich die App nicht anheften. Abhilfe ist der Registry-Wert
-  `EnableAppsInOutlook = 1` unter
-  `HKCU\Software\Microsoft\Office\16.0\Outlook\Preferences`, beschrieben in
-  *Betrieb → Outlook-Add-in und App bereitstellen*.
 
 **Zu tun:** Nichts. Willst du den Disclaimer unter der Abwesenheit, schalte ihn
 unter *Abwesenheit* ein.
-
-## v1.10.59 — 2026-11-02 — README: Wege zum Ein- und Ausschalten der Abwesenheit
-
-- Als Wege zum Ein- und Ausschalten der Abwesenheit nennen README und
-  Funktionsübersicht jetzt Kalendertermine, den Self-Service mit Vorschau und
-  den Admin. Eine selbst in Outlook gesetzte Abwesenheit funktioniert
-  weiterhin und erscheint in der Live-Übersicht.
-
-**Zu tun:** Nichts.
-
----
-
-## v1.10.58 — 2026-11-02 — README: Abwesenheit aus dem Kalender genauer beschrieben
-
-- README und Funktionsübersicht beschreiben die Kalender-Automatik jetzt
-  vollständig: Ein mehrstündiger, als „Abwesend“ markierter Termin schaltet
-  die Abwesenheit für seinen Zeitraum ein und danach wieder aus. Die
-  Mindestdauer ist einstellbar (4, 6, 8, 12 Stunden oder ganztägig, Vorgabe 8).
-  Die Automatik ist opt-in und je Postfach übersteuerbar. Am Verhalten ändert
-  sich nichts.
-
-**Zu tun:** Nichts.
-
----
-
-## v1.10.57 — 2026-11-01 — README: Einsatzfall des SMTP-Relays
-
-- Die Beschreibung des SMTP-Relays nannte die Geräteliste und den Login auf
-  Port 587 als gleichwertige Wege. Das Relay erkennt Geräte auf Port 25 an
-  ihrer Quell-IP; das geht nur, wenn Gateway und Geräte im selben Netz
-  stehen. Ein Gateway in Azure sieht nur die öffentliche Adresse des
-  Kundennetzes, dort bleibt der Login auf 587, für den jedes Gerät umgestellt
-  werden muss. Die README nennt jetzt den Betrieb im eigenen Netz als
-  Einsatzfall und ordnet 587 entsprechend ein. Am Verhalten ändert sich nichts.
-
-**Zu tun:** Nichts.
-
----
 
 ## v1.10.56 — 2026-10-31 — Azure-Vorlage nach Marketplace-Richtlinie 300.4.4
 
@@ -7372,16 +7017,11 @@ unter *Abwesenheit* ein.
 
 ## v1.10.53 — 2026-10-31 — Azure-Assistent: Größenauswahl kennzeichnet statt filtert
 
-- **Korrektur zu v1.10.52.** Die Größenauswahl des Assistenten blendet nicht
-  verfügbare Größen nicht aus, wie dort beschrieben. Sie listet alle
-  Kandidaten und kennzeichnet die im Abo und in der Region gesperrten mit
-  einem Hinweis (i): „Größe nicht verfügbar … NotAvailableForSubscription“.
-  Im Portal geprüft; die Kennzeichnung stimmte mit der Verfügbarkeitsabfrage
-  des Abos überein. Tooltip und `docs/installation.md` sagen jetzt, dass du
+- Die Größenauswahl des Assistenten listet alle Kandidaten und kennzeichnet
+  die im Abo und in der Region gesperrten mit einem Hinweis (i): „Größe nicht
+  verfügbar … NotAvailableForSubscription“. Der Tooltip sagt jetzt, dass du
   eine Größe ohne Hinweis wählst. Wählst du trotzdem eine gesperrte, lehnt
   Azure sie bei der Prüfung ab, bevor etwas angelegt wird.
-- `docs/installation.md` nennt das Feld für die SSH-Quelle mit seiner
-  Beschriftung im Assistenten (*SSH erlaubt von*).
 
 **Zu tun:** Nichts. Betrifft nur das Anlegen neuer VMs.
 
@@ -7391,16 +7031,11 @@ unter *Abwesenheit* ein.
 
 - **Neu: Assistent beim „Deploy to Azure“-Knopf** (`deploy/azure/createUiDefinition.json`).
   Er fragt VM-Name, Größe, SSH-Benutzer, öffentlichen SSH-Schlüssel und die
-  erlaubte SSH-Quelle ab und prüft die Eingaben schon im Portal. Die
-  Größenauswahl zeigt nur Größen, die in deinem Abo und in der gewählten
-  Region verfügbar sind; vorgeschlagen wird `Standard_B2pls_v2`.
-- **Korrektur zu v1.10.50.** Welche VM-Größen verfügbar sind, legt Azure je
-  Abo, Region und Zone fest. Die Liste aus v1.10.50 beruhte auf der
-  Verfügbarkeit in einem einzigen Abo und sagte über andere Abos nichts aus.
-  Auch die Begründung dort stimmte nicht: Eine nicht verfügbare Größe lässt
-  die Prüfung der Vorlage scheitern, bevor etwas angelegt wird, nicht erst das
-  Anlegen der VM. Die Vorlage führt jetzt eine Kandidatenliste, aus der der
-  Assistent filtert: ARM64 `Standard_B2pls_v2`, `Standard_B2ps_v2`, x64
+  erlaubte SSH-Quelle ab und prüft die Eingaben schon im Portal. Vorgeschlagen
+  wird `Standard_B2pls_v2`.
+- Welche VM-Größen verfügbar sind, legt Azure je Abo, Region und Zone fest.
+  Eine nicht verfügbare Größe lässt die Prüfung der Vorlage scheitern, bevor
+  etwas angelegt wird. Die Vorlage führt jetzt eine Kandidatenliste: ARM64 `Standard_B2pls_v2`, `Standard_B2ps_v2`, x64
   `Standard_B2als_v2`, `Standard_B2as_v2`, `Standard_B2s`, `Standard_B2ms`.
 - `Standard_D2als_v6` ist nicht mehr dabei. Die Reihe läuft nur mit
   NVMe-Datenträgern und verlangt beschleunigte Netzwerkanbindung; beides setzt
@@ -7473,11 +7108,10 @@ Diagnosepaket) sind gesperrt. Der Mailfluss läuft unverändert weiter.
 - **Eine Quelle für die Erstinstallation.** Die cloud-init-Konfiguration steht
   jetzt in `deploy/azure/cloud-init.yaml`. `azure-vm-setup.ps1` liest sie, statt
   eine eigene Fassung mitzuführen, und die Vorlage bettet sie ein. Den
-  Update-Watcher richtet
-  cloud-init über `install-update-watcher.sh` ein, wie auf jedem anderen
-  Host. Die systemd-Unit stand vorher zweimal im Repository.
+  Update-Watcher richtet cloud-init über `install-update-watcher.sh` ein, wie
+  auf jedem anderen Host.
 - `azure-vm-setup.ps1`: Vorgabegröße `Standard_B2pls_v2` statt
-  `Standard_B2ps_v2` (gleiche Leistung, halber Preis, im Betrieb erprobt).
+  `Standard_B2ps_v2` (gleiche Leistung, halber Preis).
   Die `.env` enthält nur noch den Sitzungsschlüssel der Oberfläche; die
   leeren Platzhalter für Tenant, App und Smarthost entfallen, weil der
   Einrichtungsassistent diese Werte setzt. Die cloud-init-Datei wird ohne
@@ -7498,8 +7132,7 @@ Vorlage und das geänderte Skript wirken nur beim Anlegen einer neuen VM.
   Tabelle folgt, nicht. Im Browser war die Linie zu sehen, in Outlook Classic
   nicht. Im HTML der Mail stand sie in jedem Fall.
 - Jetzt steht zwischen eingefügtem Block und Trenner ein leerer Absatz, wie
-  ihn Outlook dort selbst setzt. In Outlook Classic geprüft: dieselbe Antwort
-  ohne Absatz ohne Linie, mit Absatz mit Linie. Der Absatz liegt innerhalb der
+  ihn Outlook dort selbst setzt. Der Absatz liegt innerhalb der
   Gateway-Markierungen und vermehrt sich bei weiteren Durchläufen nicht.
 - Antworten aus Outlook für iOS, Outlook im Web, Apple Mail und Gmail sind
   nicht betroffen. Dort ist die Linie ein eigenes Element oder wird vom
@@ -7534,18 +7167,14 @@ nötig.
   Outlook-Sitzung, vor allem Outlook im Web, merkt eine neue Bereitstellung
   über *Integrierte Apps* nicht. Das Verfassen-Add-in fügt dort dann nichts
   ein, obwohl es richtig bereitgestellt ist. *Einrichtung → Outlook-Add-in*
-  und `docs/betrieb.md` sagen jetzt: zum Testen ab- und neu anmelden. Als
-  Nachweis gilt die Zeile `Verfassen-Add-in: Signatur … geliefert` im
-  Protokoll. `Get-App` zeigt Bereitstellungen über *Integrierte Apps* nicht.
-- **Neu: Anheften in Outlook Schritt für Schritt mit Bild, dazu Bilder aus Outlook für iOS** in
-  `docs/betrieb.md`, um die Anleitung an die Nutzer weiterzugeben.
+  sagt jetzt: zum Testen ab- und neu anmelden. Als Nachweis gilt die Zeile
+  `Verfassen-Add-in: Signatur … geliefert` im Protokoll. `Get-App` zeigt
+  Bereitstellungen über *Integrierte Apps* nicht.
 - **Geändert: Add-ins und App für alle Benutzer zuweisen.** *Einrichtung →
   Outlook-Add-in* empfiehlt jetzt an allen drei Stellen (Knopf, Verfassen,
   App) die Zuweisung *Alle Benutzer* statt der Verteilerliste. Bei Postfächern,
   die das Gateway nicht betreut, hat das Add-in nichts zu tun. Eine engere
   Zuweisung bringt also keinen Vorteil.
-- **Neu: Die README verweist auf die Anleitung** zum Bereitstellen und
-  Anheften.
 - **Neu: Hinweis auf die Benutzerrollen für Add-ins.** Ohne *My Custom Apps*,
   *My Marketplace Apps* und *My ReadWriteMailbox Apps* in der
   Rollenzuweisungsrichtlinie laufen die Add-ins nur bei Admins. Eine Admin-Rolle
@@ -7724,11 +7353,8 @@ sie unverändert durch.
 
 - **Korrektur: Ergebnisse neben einem Knopf blieben unsichtbar.** Bei Knöpfen
   mit Fortschrittsanzeige daneben, etwa *Erreichbarkeit prüfen* an beiden
-  Outlook-Add-ins, erschien kurz *Prüfe…*, danach aber keine Meldung. Am Ende
-  der Aktion blendet die Fortschrittsanzeige sich über das Attribut `hidden`
-  aus. Die Meldung danach schaltete nur die Anzeige ein, und dagegen setzt sich
-  die Regel `[hidden] { display: none !important }` durch. `showMsg()` hebt
-  `hidden` jetzt mit auf. Das betrifft alle 19 Stellen mit diesem Ablauf.
+  Outlook-Add-ins, erschien kurz *Prüfe…*, danach aber keine Meldung. Jetzt
+  erscheint die Meldung an allen Knöpfen mit diesem Ablauf.
 
 **Zu tun:** nichts — die Korrektur kommt mit dem Update.
 
@@ -7939,9 +7565,9 @@ Standardbezugsweg.
   nur mit gesetzter Add-in-Basisadresse. Sie richtet sich jetzt nach derselben
   Adresse wie die Anmeldung und warnt damit auch, wenn nur der öffentliche
   Hostname gesetzt ist.
-- Noch offen: Der Knopf *Redirect URI in Entra aktualisieren* kehrt über den
-  internen Port zurück. Bei der Vorgabe (Port 443 nach außen) ist der nicht
-  erreichbar. Nutze bis dahin den Weg über die Berechtigungsbox.
+- Der Knopf *Redirect URI in Entra aktualisieren* kehrt über den internen
+  Port zurück. Bei der Vorgabe (Port 443 nach außen) ist der nicht
+  erreichbar. Nutze den Weg über die Berechtigungsbox.
 
 **Zu tun:** nur, wenn Admin-Anmeldungen bei dir in einem Fenster „localhost …
 nicht erreichbar“ enden. Klicke unter *Einrichtung* an einer Berechtigungsbox
@@ -8164,7 +7790,7 @@ kommt mit dem Update und bleibt untätig. Willst du ihn nutzen:
 
 **Zu tun:** nichts. Ohne eingetragene Tenant-Route ändert sich nichts.
 
-## v1.10.17 — 2026-10-21 — Hinweiszeilen in Tabellen einheitlich; doppelter Code zusammengeführt
+## v1.10.17 — 2026-10-21 — Hinweiszeilen in Tabellen einheitlich
 
 - **Hinweiszeilen in Tabellen** sehen jetzt überall gleich aus, gedämpft oder
   bei Fehlern rot. Gemeint sind Zeilen wie „Noch keine Kampagne“, „Wird
@@ -8172,17 +7798,6 @@ kommt mit dem Update und bleibt untätig. Willst du ihn nutzen:
   der Abwesenheitsseite erschien ein Ladefehler grau wie ein normaler Hinweis.
   Betroffen sind die Relay-Seite, Kampagnen, Abwesenheit, Gruppen und
   Gruppen-Regeln bei den Postfächern sowie das Mailprotokoll der Übersicht.
-- **Zusammengeführt:**
-  - In der Einrichtung: der Aufbau der Auswahllisten für Key Vault und
-    Ressourcengruppe sowie die Empfehlung für den App-Pool. Diese hatte zwei
-    Farben außerhalb der Palette, jetzt nutzt sie Palettentöne.
-  - Auf der Relay-Seite: die Schalter einer Identität und die Anzahl über den
-    Tabellen.
-  - Auf der Diagnoseseite: die Zerlegung einer Mail in Kopf und Rumpf.
-  - Im Portal: die Base64-Dekodierung.
-  - In der Hub-Anbindung: die Prüfung einer eingegebenen Domäne.
-  - Im Vorlagen-Editor: die Suche nach der Karte eines Blocks.
-  - Auf der Self-Service-Seite: die Übernahme des Anmeldetokens.
 
 **Zu tun:** nichts.
 
@@ -8206,21 +7821,16 @@ kommt mit dem Update und bleibt untätig. Willst du ihn nutzen:
     Gruppenname mit Apostroph („O'Brien“) brach den Entfernen-Knopf.
   - Weitere Anzeigen mit Werten vom Hub, von Entra oder aus eigenen Eingaben,
     darunter DNS-Einträge, Domänen, Fehlermeldungen des Hubs und Update-Fehler.
-
-  **Zu tun:** Aktualisiere das Gateway. Schlüssel oder Zertifikate musst du
-  nicht neu ausstellen.
-- **Fehler beim Laden werden angezeigt statt verschluckt.** 147 Abrufe
-  der Oberfläche liefen bisher über eigenen Code statt über die gemeinsamen
-  Helfer. Antwortete der Server ohne JSON, warf dieser Code, und die Anzeige
-  blieb leer oder zeigte einen falschen Zustand. Das passiert etwa bei der
+- **Fehler beim Laden werden angezeigt statt verschluckt.** Antwortete der
+  Server ohne JSON, blieb die Anzeige bisher leer oder zeigte einen falschen
+  Zustand. Das passiert etwa bei der
   Fehlerseite des Proxys während eines Neustarts oder bei einer abgelaufenen
   Anmeldung. Beispiele:
   - „Kein separates Zertifikat“ in der SMTP-Zertifikatsanzeige;
   - „Keine Benutzer konfiguriert“ bei ACME;
   - eine leere Vorschau statt einer Fehlermeldung.
 
-  Jetzt laufen alle Abrufe über dieselben Helfer. Die Fehlermeldung des
-  Servers erscheint am Ort. Ein ausgefallener Abruf wird von einer
+  Jetzt erscheint die Fehlermeldung des Servers am Ort. Ein ausgefallener Abruf wird von einer
   fachlichen Absage unterschieden. Dadurch zeigen der Kontostand, die
   Zertifikatsberechtigung, das Update-Polling und die Hub-Anbindung bei einem
   Netzausfall „nicht abrufbar“ oder warten auf den nächsten Takt. Bisher
@@ -8228,7 +7838,8 @@ kommt mit dem Update und bleibt untätig. Willst du ihn nutzen:
 - Auf der **Relay-Seite** überschreibt ein Fehler beim Laden von Domänen,
   Statistik oder Protokoll nicht mehr die Geräteliste.
 
-**Zu tun:** Aktualisiere das Gateway (siehe Sicherheit oben). Sonst nichts.
+**Zu tun:** Aktualisiere das Gateway (siehe Sicherheit oben). Schlüssel oder
+Zertifikate musst du nicht neu ausstellen.
 
 ## v1.10.15 — 2026-10-21 — Aktionen im Mailprotokoll aus einer Tabelle
 
@@ -8242,15 +7853,14 @@ kommt mit dem Update und bleibt untätig. Willst du ihn nutzen:
 
 **Zu tun:** nichts.
 
-## v1.10.14 — 2026-10-21 — Zustandsfarben aus dem Stylesheet; ein Schreibweg für Einstellungen
+## v1.10.14 — 2026-10-21 — Zustandsfarben im Dunkelmodus; ein Schreibweg für Einstellungen
 
-- **Kein Skript setzt mehr Farben.** Bisher färbten 39 Stellen ihre Anzeige
-  per JavaScript. Diese Farben greift der Dunkelmodus nicht. Jetzt setzen die
-  Skripte nur noch einen Zustand, und das Stylesheet färbt ihn in beiden Modi.
-  Sichtbar wird das an:
+- **Zustandsfarben im Dunkelmodus.** Mehrere Anzeigen behielten im
+  Dunkelmodus ihre hellen Farben. Jetzt färbt das Stylesheet sie in beiden
+  Modi. Sichtbar wird das an:
   - **Azure-Zugriff** (*Einrichtung → Key Vault*, *Erweitert → Wächter*): Der
     Kasten wechselt bei Verbindung auf Blau. Im Dunkelmodus blieb er bisher in
-    beiden Zuständen gelb. Beide Kästen sind jetzt derselbe Baustein.
+    beiden Zuständen gelb.
   - **Wartungsmodus und Wächter**: Die Anzeige „Aktiv/Deaktiviert“ war im
     Dunkelmodus immer grau, auch im aktiven Zustand.
   - **Fair-Use-Zähler**, **Online-Punkt** und die **Auswahl des Rückwegs**
@@ -8278,7 +7888,7 @@ kommt mit dem Update und bleibt untätig. Willst du ihn nutzen:
 **Zu tun:** nichts. Rufst du `POST /api/settings/partial` selbst auf (Skript,
 Automatisierung), stelle auf `POST /settings` um.
 
-## v1.10.13 — 2026-10-21 — Knöpfe zeigen, dass sie arbeiten; Uploads und Downloads aus einem Baustein
+## v1.10.13 — 2026-10-21 — Knöpfe zeigen, dass sie arbeiten
 
 - **Drehender Pfeil an jedem Knopf mit Aktion.** Bisher hatte ihn nur
   *Jetzt aktualisieren*. Jetzt zeigt jeder Knopf der Verwaltungsoberfläche, der etwas
@@ -8315,20 +7925,6 @@ Automatisierung), stelle auf `POST /settings` um.
   - Pool-App-Name.
 
   Die Texte stammen vom eigenen Gateway bzw. aus Eingaben der Administration.
-- **Gemeinsame Bausteine.** Knopfaktionen, Datei-Uploads (zehn Stellen in
-  sechs Seiten) und Downloads laufen über je eine Funktion statt über
-  handgeschriebene Varianten auf jeder Seite; sie verhalten sich damit überall
-  gleich.
-
-**Zu tun:** nichts.
-
-## v1.10.12 — 2026-10-21 — Postfächer: Banner und Disclaimer aus einem Baustein
-
-Die Auswahl von Banner und Disclaimer in jeder Postfachzeile war zweimal
-ausgeschrieben, und das Umschalten der Vorlagenrichtlinie schrieb ihren Zustand
-ein drittes und viertes Mal aus. Jetzt bauen eine Funktion die Zelle und eine
-zweite deren Zustand: Sperre ohne Signatur oder unter Richtlinie, unter
-Richtlinie deren Wert, sonst der eigene. Das Verhalten bleibt gleich.
 
 **Zu tun:** nichts.
 
@@ -8340,8 +7936,7 @@ Richtlinie deren Wert, sonst der eigene. Das Verhalten bleibt gleich.
   und *S/MIME-Einstellungen* verschwanden Meldungen nach 6 Sekunden, auf den
   übrigen Seiten nicht. Eine Fehlermeldung, die verschwindet, während du
   wegsiehst, sagt nicht mehr, ob das Speichern gewirkt hat. Jetzt bleibt jede
-  Meldung stehen, bis die nächste Aktion sie ersetzt. Technisch gibt es dafür
-  eine gemeinsame Funktion statt sechs lokaler Kopien.
+  Meldung stehen, bis die nächste Aktion sie ersetzt.
 - **Meldungen im Dunkelmodus:** Folgende Meldungen setzten ihre Farbe selbst
   und blieben im Dunkelmodus dunkelrot bzw. dunkelgrün auf dunklem Grund:
   - Zustimmung zur Auftragsverarbeitung (*Erweitert*);
@@ -8349,9 +7944,6 @@ Richtlinie deren Wert, sonst der eigene. Das Verhalten bleibt gleich.
   - Zustimmung beim Hub-Verbinden und bei der Rechnungsstellung.
 
   Jetzt nutzen sie die gemeinsamen Farben, die beide Modi abdecken.
--  Der
-  verbleibende Bestand (59 Stellen in 12 Vorlagen) ist festgehalten und darf
-  nur sinken.
 - **Zustimmung zu Rechtstexten: ein Dialog statt drei.** Folgende Aktionen
   fragen vorher die Zustimmung zu den jeweiligen Bedingungen ab:
   - Hub verbinden: Nutzungs- und Lizenzbedingungen;
@@ -8365,8 +7957,6 @@ Richtlinie deren Wert, sonst der eigene. Das Verhalten bleibt gleich.
   - Ist der Zustimmungsstand nicht abrufbar, läuft die Aktion an den Server
     weiter, und der Server prüft selbst. Das war schon bisher so, jetzt gilt
     es überall gleich.
-
-
 - **Fehlertexte vom Server werden maskiert angezeigt.** Meldungskästen der
   Weboberfläche setzten Fehlertexte vom Server bisher als HTML ein, an 35
   Stellen auf neun Seiten der Verwaltung. Dazu kamen die Ausgabe von
@@ -8378,10 +7968,8 @@ Richtlinie deren Wert, sonst der eigene. Das Verhalten bleibt gleich.
   enthalten. Eine spitze Klammer darin wurde dann als HTML ausgewertet statt
   als Text angezeigt. Betroffen waren nur Seiten, die eine Anmeldung als Admin
   erfordern. Jetzt werden diese Texte überall maskiert.
-- **Postfächer → Add-in-Vorlagen:** Die Auswahl in der Richtlinie und die in
-  jeder Postfachzeile waren zwei getrennt geschriebene, gleiche Bausteine. Jetzt
-  ist es einer. Das Verhalten bleibt gleich; in der Richtlinie bricht die
-  Beschriftung jetzt wie in den Zeilen nicht mehr um.
+- **Postfächer → Add-in-Vorlagen:** In der Richtlinie bricht die
+  Beschriftung jetzt wie in den Postfachzeilen nicht mehr um.
 
 **Zu tun:** aktualisieren. Wegen der Maskierung der Fehlertexte ist das
 Update empfohlen. Weitere Schritte sind nicht nötig.
@@ -8399,44 +7987,20 @@ Update empfohlen. Weitere Schritte sind nicht nötig.
   *Aktiv*, sprang der Haken zurück, aber die Fehlermeldung blieb unsichtbar.
   Sie wurde in das Kästchen selbst geschrieben. Jetzt steht sie unter der
   Tabelle.
-- **Hub verbinden:** Es gab zwei Fassungen der Funktion. Die erste, beim Laden
-  ersetzte, prüfte als einzige, ob die Firma angegeben ist. Jetzt gibt es eine
-  Fassung, und sie prüft die Firma vor dem Verbinden. Der Server verlangt die
-  Firma ohnehin, eine Lücke im Betrieb bestand also nicht.
-
-**Entfernt (toter Code)**
-- *Einrichtung*: rund 140 Zeilen Diagnose-Funktionen. Das ist eine Kopie aus
-  *Diagnose*, die beim Umzug dorthin liegen blieb; nichts rief sie auf.
-- Ebenso die ersetzten Fassungen von *Hub verbinden* und *Rechnungsstellung
-  beantragen*.
-- Fünf weitere Funktionen, die keine Seite aufruft.
-- Die Darstellung der Auftragsverarbeitung (*Erweitert*) nutzt jetzt die
-  gemeinsame Markdown-Darstellung statt einer Kopie. Die Ausgabe ist für alle
-  Rechtstexte gleich.
+- **Hub verbinden:** prüft vor dem Verbinden, ob die Firma angegeben ist.
 
 **Zu tun:** nichts.
 
 ---
 
-## v1.10.7 — 2026-10-21 — Fenster öffnen über einen gemeinsamen Weg
+## v1.10.7 — 2026-10-21 — Neue Fenster verhalten sich überall gleich
 
-Die Oberfläche öffnete an sieben Stellen ein neues Fenster: Anmeldung in der
-Einrichtung (zweimal), Azure-Zugriff (zweimal), Rechte für den Bypass-Wächter
-(zweimal), Fehlende Berechtigungen erteilen, dazu Bezahlen und die
-Druckansicht der Rechtstexte. Dafür gab es vier Bauweisen, die sich
-unterschieden:
-- in der Reihenfolge, also ob das Fenster vor oder nach der Serverantwort
-  aufging;
-- im Ersatzweg, wenn der Browser das Fenster blockierte;
-- in der Meldung, die dann erschien oder ausblieb.
-
-Jetzt laufen alle Stellen über zwei gemeinsame Funktionen. Sie öffnen das
-Fenster im Klick selbst, laden die Adresse danach und holen das Fenster nach
-vorn. Blockiert der Browser das Fenster, erscheint überall dieselbe Meldung.
-Bisher versuchten einige Stellen dann ein zweites Mal, das Fenster zu öffnen,
-und auch dieser Versuch scheiterte stumm.
-
-
+Anmeldung in der Einrichtung, Azure-Zugriff, Rechte für den Bypass-Wächter,
+Fehlende Berechtigungen erteilen, Bezahlen und die Druckansicht der
+Rechtstexte öffnen ihr Fenster jetzt im Klick selbst, laden die Adresse
+danach und holen das Fenster nach vorn. Blockiert der Browser das Fenster,
+erscheint überall dieselbe Meldung. Bisher versuchten einige Stellen dann ein
+zweites Mal, das Fenster zu öffnen, und auch dieser Versuch scheiterte stumm.
 
 **Zu tun:** nichts.
 
@@ -8453,8 +8017,6 @@ und der Knopf schien nichts zu tun. Alle anderen Anmeldefenster der Oberfläche
 auch dieser Knopf. Er holt das Fenster außerdem nach vorn: Ein noch offenes
 Fenster aus einem früheren Versuch wurde bisher im Hintergrund wiederverwendet.
 Blockiert der Browser das Fenster trotzdem, steht das jetzt am Knopf.
-
-
 
 **Zu tun:** nichts.
 
@@ -8546,11 +8108,6 @@ sagt die Seite das und bietet das Erteilen direkt an.
 Der Vergleich rechnet mit Zahlen: 1.10.0 ist neuer als 1.9.156. Eine
 eingereichte, aber noch nicht veröffentlichte Fassung zählt nicht.
 
-Die Tabelle der Anwendungsberechtigungen im README ist vervollständigt:
-`MailboxSettings.ReadWrite`, `Calendars.Read` und `AppCatalog.Read.All`
-fehlten. Statt `Mail.ReadWrite.All`, das es in Graph nicht gibt, steht dort
-jetzt `Mail.ReadWrite`, wie es die Einrichtung beantragt.
-
 **Zu tun:** Hast du die Teams-App bereitgestellt, setze den Haken bei
 *Teams-App ist bereitgestellt*. Darunter erscheint die Berechtigungsprüfung.
 Klicke *Fehlende Berechtigungen erteilen* und melde dich als Administrator
@@ -8614,10 +8171,8 @@ Die Versionsnummer der Manifeste steigt nur, wenn sich ihr Inhalt ändert.
 Das Symbol gehörte bisher nicht dazu. Es steht nicht im Manifest, sondern
 liegt als Datei im Teams-App-Paket bzw. hinter einer gleichbleibenden
 Adresse. Nach dem neuen Zeichen in v1.9.180 trug das Teams-App-Paket deshalb
-das neue Bild unter der alten Nummer (auf einem Gateway, das die App vor
-v1.9.180 bereitgestellt hatte, etwa 1.9.156). Ein ersetztes Teams-Paket
-braucht aber eine höhere Version. Der Hinweis in v1.9.180, das Paket neu
-herunterzuladen und hochzuladen, konnte so nicht greifen.
+das neue Bild unter der alten Nummer. Ein ersetztes Teams-Paket braucht aber
+eine höhere Version.
 
 Jetzt geht eine Prüfsumme der ausgelieferten Symbole in die Version aller
 drei Manifeste ein. Ein Symbolwechsel ergibt künftig überall eine neue
@@ -8677,7 +8232,7 @@ Die Fassungen 1.8 bringen das SMTP-Relay für eigene Geräte, eine Ausfallsicher
 - **Bypass-Wächter:** Fällt das Gateway aus, schaltet ein externer Wächter die Signatur-Transportregel ab. Post geht dann unsigniert hinaus, statt sich in Exchange zu stauen. Der Wächter läuft als Azure Function oder per cron auf einem eigenen Zweithost. Einrichten, Berechtigungen erteilen, umbenennen und entfernen geht unter *Erweitert → Bypass-Wächter*, mehrere Wächter sind möglich. Er bekommt nur die Rechte, die er braucht (keine Rolle „Exchange Administrator“). Ein aktiver Bypass oder ein Wächter, der sich nicht meldet, erscheint als Banner. Optional lassen sich Signatur und S/MIME auf zwei Regeln trennen. Verschlüsselungsfähige Post bleibt dann im Ausfall bewusst zurück. Die Signatur-Regel heißt jetzt „… (Signatur)“ und wird automatisch umbenannt.
 - **Transportregel ausfallsicher:** Die Regel entsteht deaktiviert und von Anfang an mit der Bedingung „Absender ist Mitglied der Verteilerliste“. Diese Bedingung wird nie geleert. Bis dahin konnte die Regel zeitweise jede interne Mail durch das Gateway leiten. Eine empfängerbezogene Bedingung entfällt, sonst lief die interne Teilkopie gemischt adressierter Mails am Gateway vorbei.
 - **Keine Post verloren:** Endgültig unzustellbare Post landet in der Warteschlange (Grund „Zustellfehler“). Sie ist auch ohne Wartungsmodus sichtbar und wird automatisch erneut zugestellt, ähnlich wie Exchange es selbst tut: nach 2 Tagen bleibt sie zur Hand-Zustellung liegen.
-- **Sicherheit:** Ein Bearbeiter konnte über das Sitzungs-Kopffeld des Add-ins Verwaltungsrechte erlangen. Der Port-80-Handler für die Let's-Encrypt-Prüfung lieferte Dateien außerhalb seines Verzeichnisses aus. Ein fremder Microsoft-365-Tenant konnte Post über das Gateway weiterleiten (jetzt Abweisung über die Tenant-Kennung). Alle drei Lücken sind geschlossen. Neu sind außerdem Sicherheits-Header, eine Herkunftsprüfung gegen CSRF und eine Anmeldebremse. Frisch angelegte Datenbanken bekommen sofort die Rechte 600. Der PowerShell-Download beim Bau wird gegen eine Prüfsumme geprüft.
+- **Sicherheit:** Ein Bearbeiter konnte Verwaltungsrechte erlangen. Der Port-80-Handler für die Let's-Encrypt-Prüfung lieferte Dateien außerhalb seines Verzeichnisses aus. Ein fremder Microsoft-365-Tenant konnte Post über das Gateway weiterleiten (jetzt Abweisung über die Tenant-Kennung). Alle drei Lücken sind geschlossen. Neu sind außerdem Sicherheits-Header, eine Herkunftsprüfung gegen CSRF und eine Anmeldebremse. Frisch angelegte Datenbanken bekommen sofort die Rechte 600.
 - **Least Privilege:** Der IMAP-Zugriff gilt nur noch für aktive Postfächer. Optional beschränkt eine Zugriffsrichtlinie die App auf die Gateway-Postfächer (Gruppe wird automatisch gepflegt). Postfächer mit Premium-Lizenzen bekommen zusätzlich eine Zuweisung über „RBAC for Applications“, sonst blieb ihre Post still in der Warteschlange.
 - **Zustellbarkeit:** Im Modus SMTP werden veraltete DKIM-/ARC-Köpfe vor der Rückgabe an Exchange entfernt. Sie schlugen sonst fehl und drückten Post in den Spam-Ordner.
 - **Einrichtung:** Die Abnahme prüft am Ende, ob die Installation betriebsbereit ist. Was sie nicht abdeckt, sagt sie ausdrücklich. Beim TLS-Zertifikat stehen auch PFX-Import und DNS-01 zur Wahl, schon bei der Ersteinrichtung. Erneuert wird automatisch, Vorgabe 14 Tage vor Ablauf. Die Erstanmeldung ist überall `admin/admin`, mit Pflicht zum Passwortwechsel. Gateway-Name und Bootstrap-App stehen an der richtigen Stelle, S/MIME ist Opt-in.
@@ -8723,7 +8278,7 @@ Die Reihe 1.6 bündelte Portal, CA-Katalog und Lizenzen in einem Release und arb
 - **Richtlinien:** **Interne Gruppen** und **benutzerdefinierte Richtlinien** unter **Postfächer → Richtlinien**: eine Gruppe bestimmt die Vorlage je Slot, vor den Standard-Richtlinien.
 - **Rechnungsstellung:** Der Antrag ist ein Formular mit Firma, Anschrift, USt-IdNr. und Ansprechpartner.
 - **Einrichtung:** Wiederherstellen eines Backups direkt im ersten Schritt, für Migrationen; „Ohne Backup starten“ für Neuinstallationen.
-- **Oberfläche:** Erweiterte Einstellungen je Seite einklappbar; die bisherige Debug-Seite heißt **Erweitert**, Support-Werkzeuge liegen auf einer eigenen, nicht verlinkten Seite. Der Dunkelmodus deckt jetzt alle Seiten ab, und Farben laufen zunehmend über CSS-Klassen statt Inline-Stile.
+- **Oberfläche:** Erweiterte Einstellungen je Seite einklappbar; die bisherige Debug-Seite heißt **Erweitert**, Support-Werkzeuge liegen auf einer eigenen Seite. Der Dunkelmodus deckt jetzt alle Seiten ab, und Farben laufen zunehmend über CSS-Klassen statt Inline-Stile.
 - **Belegmails aus Lexware:** Zentrierte Inhalte bleiben linksbündig, die Schrift wird auch bei leerer Schriftangabe auf Calibri 11 pt gesetzt. Eine Korrektur dieser Schriftanpassung konnte Nachrichtentext überschreiben; der Ausdruck ist jetzt auf das Stilattribut begrenzt.
 - **Key Vault:** Die Statusanzeige bei Schlüssel in Key Vault mit lokalem Backup meldete fälschlich „lokaler Schlüssel“; maßgeblich ist jetzt der signierende Slot.
 - **Plattform:** Das Image baut nativ auf x64 und arm64.
@@ -8734,7 +8289,7 @@ Die Reihe 1.6 bündelte Portal, CA-Katalog und Lizenzen in einem Release und arb
 
 Die Reihe 1.5 begann mit dem ersten stabilen Release und brachte die Hub-Anbindung, das Secure Message Portal, Lizenzen und eine verlässliche Zustellung bei gemischten Empfängern.
 
-- **Erstes stabiles Release (1.5.0):** inhaltlich gleich 1.4.413, die Nummer markiert die erste öffentliche Fassung.
+- **Erstes stabiles Release (1.5.0):** inhaltlich gleich 1.4.413.
 - **Hub-Anbindung:** Unter **Einstellungen → Anbindung** verbindest du das Gateway per Bestätigungsmail, ohne Schlüssel von Hand zu kopieren; Entfernen meldet das Gateway beim Hub ab. Zertifikatsbezug in Schritten: Nutzungsbedingungen, Abrechnungsdaten, DNS-TXT-Domänenprüfung, Guthaben aufladen. Rechnungsstellung lässt sich beantragen.
 - **CA-Bezug über den Hub:** Anbieter und Preise kommen aus dem Hub-Katalog und sind lokal abwählbar; die CA wählst du je Postfach unter **S/MIME**. Die Direktanbindung an Sectigo und SwissSign entfiel. Bei verzögerter Ausstellung ging der lokal erzeugte private Schlüssel verloren; er wird jetzt gesichert (Rechte 600) und das Zertifikat automatisch eingespielt.
 - **Postfächer nach ExchangeGuid:** Die Postfachliste kommt aus Exchange Online statt aus Graph-Heuristiken; Zuordnungen überstehen Umbenennungen und Aliase, geteilte Postfächer gelten nicht mehr fälschlich als unlizenziert. „Postfächer laden“ ist dank vorgewärmtem Cache sofort da.
@@ -8798,12 +8353,12 @@ Die Reihe 1.1 machte den ACME-Bezug betriebsfest und überarbeitete die S/MIME-E
 
 ## v1.0.0–1.0.118 — 2026-06-18 bis 2026-06-19 — Fassungen 1.0 zusammengefasst
 
-Die erste Fassungsreihe legte das Grundgerüst: SMTP-Gateway für Exchange Online mit Signaturen, S/MIME und Weboberfläche (die frühesten Einträge tragen kein Datum).
+Die erste Fassungsreihe legte das Grundgerüst: SMTP-Gateway für Exchange Online mit Signaturen, S/MIME und Weboberfläche.
 
 - **Grundfunktion:** SMTP-Listener auf Port 25 mit STARTTLS, HTML-Signaturen mit Benutzerdaten aus Graph, Rückweg per Graph `sendMail` oder SMTP, Einrichtungsassistent für App-Registrierung, Connector und Transportregel mit Verteilerliste, TLS-Zertifikat per Let's Encrypt.
 - **S/MIME:** ausgehend signieren und mit `#enc#` im Betreff verschlüsseln, eingehend entschlüsseln und Signaturen abnehmen, Empfängerzertifikate automatisch sammeln. Die MIME-Erzeugung für Graph wurde korrigiert (base64-Rumpf, CRLF-Zeilenenden), sonst lehnte Exchange ab.
 - **Signatur-Vorlagen:** mehrere benannte Vorlagen, je Postfach zuweisbar; die Vorschau zeigt alle Vorlagen als Reiter. Logos werden als eingebettete Bilder (CID) statt `data:`-URI angehängt, weil Mailprogramme `data:`-Bilder blockieren. Signatur vor dem Zitat in Antworten; Client-Signaturen von Outlook Mobile werden entfernt.
-- **S/MIME-Zertifikate per ACME (CASTLE):** Bezug über die E-Mail-Challenge vollständig umgesetzt. Mehrere Korrekturen waren nötig: richtige Berechnung der Challenge-Antwort, Antwortmail ohne Signatur und mit Schleifenmarkierung, CRLF-Zeilenenden, sauber neu aufgebaute Antwort statt der von Exchange veränderten Fassung, längere Wartezeiten. Die Antwort geht per Graph, nicht über ausgehenden Port 25; dazu gehört eine Remote-Domäne mit 7-Bit-Kodierung, im Assistenten setzbar. Account-Schlüssel gibt es je Postfach, zurücksetzbar unter **Debug**.
+- **S/MIME-Zertifikate per ACME (CASTLE):** Bezug über die E-Mail-Challenge vollständig umgesetzt. Die Antwort geht per Graph, nicht über ausgehenden Port 25; dazu gehört eine Remote-Domäne mit 7-Bit-Kodierung, im Assistenten setzbar. Account-Schlüssel gibt es je Postfach, zurücksetzbar unter **Debug**.
 - **Betrieb:** Tagesbericht an die Admin-Adresse, Protokoll mit einstellbarer Aufbewahrung, Konfigurationsexport/-import. Tagesbericht und Statistik überstehen Neustarts (vorher Mehrfachversand und Zählerverlust).
 - **Einstellungen:** Benachrichtigungs- und Neustart-Schalter speicherten nicht, weil die Schlüssel in der Vorgabeliste fehlten. Ein Schreibzugriff außerhalb des laufenden Dienstes konnte Zugangsdaten mit Vorgaben überschreiben; das ist abgesichert.
 - **Exchange-Skripte:** Mitglieder der Verteilerliste wurden bei mehreren Adressen nicht eingetragen, und Fehler wurden als Erfolg gemeldet; beides behoben.
