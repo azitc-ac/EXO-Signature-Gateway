@@ -788,10 +788,33 @@
             : ul.scrollLeft >= rest - 1   ? 'links'
                                           : 'beides';
         }
+        // Pfeile ‹ › neben der Leiste: Auf dem Desktop gibt es keine Wischgeste,
+        // und nicht jede Maus rollt waagerecht. Sichtbar nur in der Richtung, in
+        // die die Leiste weiterrollt (data-rollen, Regeln in style.css).
+        function _leistenPfeile(ul) {
+          var rahmen = document.createElement('div');
+          rahmen.className = 'nav-sub-rahmen';
+          ul.parentNode.insertBefore(rahmen, ul);
+          rahmen.appendChild(ul);
+          [['links', '‹', 'Weitere Reiter links', -1], ['rechts', '›', 'Weitere Reiter rechts', 1]]
+            .forEach(function (p) {
+              var b = document.createElement('button');
+              b.type = 'button';
+              b.className = 'nav-sub-pfeil';
+              b.dataset.richtung = p[0];
+              b.textContent = p[1];
+              b.setAttribute('aria-label', p[2]);
+              b.addEventListener('click', function () {
+                ul.scrollBy({ left: p[3] * Math.max(120, ul.clientWidth * 0.7), behavior: 'smooth' });
+              });
+              rahmen.appendChild(b);
+            });
+        }
         function _anmelden() {
           var leisten = document.querySelectorAll('.nav-sub-tabs');
           for (var i = 0; i < leisten.length; i++) {
             (function (ul) {
+              _leistenPfeile(ul);
               _leistenRollhinweis(ul);
               ul.addEventListener('scroll', function () { _leistenRollhinweis(ul); },
                                   { passive: true });

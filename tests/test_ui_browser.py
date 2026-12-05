@@ -308,6 +308,43 @@ def test_speichern_sperrt_den_knopf_und_zeigt_den_pfeil(seite, weg):
     assert "gespeichert" in hinweis and "nicht" not in hinweis, hinweis
 
 
+_PFEILE = """() => {
+  const ul = document.querySelector('.nav-sub-tabs');
+  const sicht = r => { const b = document.querySelector('.nav-sub-pfeil[data-richtung="' + r + '"]');
+                       return !!b && getComputedStyle(b).display !== 'none'; };
+  return {links: sicht('links'), rechts: sicht('rechts'), pos: ul.scrollLeft,
+          rollt: ul.scrollWidth > ul.clientWidth + 1, y: getComputedStyle(ul).overflowY};
+}"""
+
+
+def test_reiterleiste_hat_pfeile_in_rollrichtung(seite):
+    """Auf dem Desktop gibt es keine Wischgeste: Pfeile zeigen, dass es weitergeht,
+    und rollen die Leiste. Sichtbar nur in der Richtung, in die sie weiterrollt."""
+    pg = seite("/settings", breite=393)
+    vor = pg.evaluate(_PFEILE)
+    assert vor["rollt"] and vor["rechts"] and not vor["links"], vor
+    assert vor["y"] == "hidden", f"Leiste rollt senkrecht: {vor}"
+    pg.click('.nav-sub-pfeil[data-richtung="rechts"]')
+    pg.wait_for_timeout(600)
+    nach = pg.evaluate(_PFEILE)
+    assert nach["pos"] > vor["pos"] + 50 and nach["links"], nach
+
+
+def test_reiterleiste_ohne_pfeile_wenn_alles_passt(seite):
+    """Passen die Reiter in die Zeile, gibt es nichts zu rollen — dann kein Pfeil.
+    Bei Desktopbreite rollt die Leiste der Einstellungen (Inhaltsbreite begrenzt),
+    deshalb bleiben hier nur zwei Reiter stehen."""
+    pg = seite("/settings", breite=1280)
+    pg.evaluate("""() => {
+      [...document.querySelectorAll('.nav-sub-tabs li')].slice(2).forEach(li => li.remove());
+      window.dispatchEvent(new Event('resize'));
+    }""")
+    pg.wait_for_timeout(200)
+    d = pg.evaluate(_PFEILE)
+    assert not d["rollt"], d
+    assert not d["links"] and not d["rechts"], d
+
+
 def test_die_leiste_liegt_im_blick_nicht_am_seitenende(seite):
     """Eine Leiste, die mitscrollt statt zu stehen, wäre nur ein weiterer Knopf
     weit unten."""
