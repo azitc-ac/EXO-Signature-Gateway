@@ -20,7 +20,7 @@ def marker_wert() -> str:
     angeglichen sind (regel_kennung.py). Ohne diesen Präfix kreiste nach dem
     Update jede Mail, bis die Regeln nachgezogen sind.
 
-    Zwei Gateways im selben Tenant (z. B. Test und Betrieb) teilen den Wert —
+    Zwei Installationen im selben Tenant (z. B. Test und Betrieb) teilen den Wert —
     gewollt: Post, die eines bearbeitet hat, soll die Regel des anderen nicht
     erneut umleiten. Ohne Tenant (frische Anlage, noch keine Regeln): `1`.
     """
