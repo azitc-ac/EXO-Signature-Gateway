@@ -230,19 +230,35 @@ def feld_schluessel(provider: str, feld: str) -> str:
     return f"DNS01_{provider.upper()}_{feld.upper()}"
 
 
+# Felder und Auswahlwerte, die eine Einrichtung im Katalog voraussetzt, die die
+# Oberfläche des Gateways nicht anbietet (Anmeldung „zertifikat“: Schlüssel und
+# Zertifikat erzeugt die Einrichtung, nicht der Admin). Sie erscheinen nicht als
+# Eingabe; die Einstellung selbst bleibt deklariert und als Geheimnis maskiert.
+_OHNE_FELD = {("azure", "zertifikat")}
+_OHNE_AUSWAHL = {("azure", "auth"): {"zertifikat"}}
+_HINWEIS = {("azure", "auth"): "app = App-Registrierung mit Geheimnis, "
+                               "managed = verwaltete Identität (Azure-VM)"}
+
+
 def katalog() -> list[dict]:
     """Der Provider-Katalog für die Oberfläche: je Provider die Felder mit ihrem
     Einstellungsnamen."""
     import dns_provider
     return [{"name": n, "titel": cls.TITEL, "vorbereitet": cls.VORBEREITET,
              "felder": [{"id": feld_schluessel(n, f.schluessel), "titel": f.titel,
-                         "geheim": f.geheim, "pflicht": f.pflicht, "hinweis": f.hinweis,
-                         "auswahl": list(f.auswahl)} for f in cls.FELDER]}
+                         "geheim": f.geheim, "pflicht": f.pflicht,
+                         "hinweis": _HINWEIS.get((n, f.schluessel), f.hinweis),
+                         "auswahl": [a for a in f.auswahl
+                                     if a not in _OHNE_AUSWAHL.get((n, f.schluessel), ())]}
+                        for f in cls.FELDER if (n, f.schluessel) not in _OHNE_FELD]}
             for n, cls in dns_provider.PROVIDER.items()]
 
 
 def geheime_felder() -> set[str]:
-    return {f["id"] for p in katalog() for f in p["felder"] if f["geheim"]}
+    """Alle geheimen Felder des Katalogs, auch die ohne Eingabe in der Oberfläche."""
+    import dns_provider
+    return {feld_schluessel(n, f.schluessel) for n, cls in dns_provider.PROVIDER.items()
+            for f in cls.FELDER if f.geheim}
 
 
 def provider_aus_einstellungen(name: str | None = None, ueberschreiben: dict | None = None):
