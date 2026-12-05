@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.38 — 2026-12-05 — Einstellungen: Beschriftung über dem Feld
+
+- **Einstellungszeilen:** Die Beschriftung steht jetzt über dem Eingabefeld, auf jeder Bildschirmbreite. Erklärtexte nutzen die ganze Breite der Karte statt neben einer festen Beschriftungsspalte umzubrechen; „mehr“ steht links unter seinem Text.
+- **Speichern-Knöpfe** haben auf allen Seiten dieselbe Größe, auch in der mitlaufenden Leiste am unteren Rand.
+- **S/MIME → Schlüsselablage:** Die Passwortfelder tragen eine sichtbare Beschriftung.
+- Der Dialog zu den Bedingungen der Zertifizierungsstelle spricht dich mit „du“ an.
+
+**Zu tun:** nichts.
+
 ## v1.15.37 — 2026-12-05 — Azure DNS: Anmeldung mit Zertifikat vorbereitet
 
 - **Azure DNS (Let's Encrypt über DNS-01):** Die Anmeldung an Azure DNS kann neben einem Client-Geheimnis auch ein Zertifikat der App verwenden. Unter *Einrichtung → TLS* wählst du weiter `app` (App-Registrierung mit Geheimnis) oder `managed` (verwaltete Identität einer Azure-VM); bestehende Einstellungen gelten unverändert.

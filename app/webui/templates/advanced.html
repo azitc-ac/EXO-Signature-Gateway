@@ -644,7 +644,7 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
       <div class="settings-control">
         <input type="text" id="proxy-quellen" placeholder="z.B. 192.0.2.1"
                value="{{ (s.SMTP_PROXY_QUELLEN or []) | join(', ') }}">
-        <button class="btn secondary btn-sm" id="proxy-quellen-btn" data-wache="proxy-quellen" data-wache-hinweis="proxy-quellen-result"
+        <button class="btn secondary" id="proxy-quellen-btn" data-wache="proxy-quellen" data-wache-hinweis="proxy-quellen-result"
                 onclick="proxyQuellenSpeichern()">Speichern</button>
         <span id="proxy-quellen-result" class="speicher-hinweis"></span>
       </div>

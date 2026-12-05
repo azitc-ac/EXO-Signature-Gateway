@@ -103,9 +103,8 @@
   [data-theme="dark"] .gruppen-chip[data-gruppenfarbe="6"] { background:#1a1200; color:#fb923c; border-color:#92400e }
   [data-theme="dark"] .gruppen-chip[data-gruppenfarbe="7"] { background:#0a1f10; color:#86efac; border-color:#166534 }
   [data-theme="dark"] .gruppen-chip[data-gruppenfarbe="standard"] { background:#2a2d3e; color:#cbd5e1; border-color:#495166 }
-  /* Erklärtexte der Seite: EINE Breite und Zeilenhöhe. 760 px ≈
-     110 Zeichen — breit genug für den Bildschirm, schmal genug zum Lesen. */
-  .settings-card p.hint, .settings-card .mb-text { max-width:760px; line-height:1.5 }
+  /* Erklärtexte der Seite: EINE Zeilenhöhe; sie laufen über die volle Kartenbreite. */
+  .settings-card p.hint, .settings-card .mb-text { line-height:1.5 }
   /* Gruppenzeile: Anzahl und Knöpfe brechen mit Abstand um, statt aneinander zu kleben. */
   .gruppen-aktionen { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px }
   .gruppen-aktionen > span { margin-right:2px }
@@ -688,7 +687,7 @@ async function ankerAnwenden() {
     </div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <button class="btn secondary btn-sm" onclick="addGroup()">+ Gruppe erstellen</button>
-      <button id="groups-btn" data-wache-hinweis="groups-save-result" data-wache-container="#groups-tbody" class="btn secondary btn-sm" onclick="saveGroups()">Speichern</button>
+      <button id="groups-btn" data-wache-hinweis="groups-save-result" data-wache-container="#groups-tbody" class="btn secondary" onclick="saveGroups()">Speichern</button>
       <span id="groups-save-result" style="font-size:12px"></span>
     </div>
   </div>
@@ -724,7 +723,7 @@ async function ankerAnwenden() {
     <div id="cpol-liste" style="margin-bottom:6px"></div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <button class="btn secondary btn-sm" onclick="addCustomPolicy()">+ Gruppen-Regel</button>
-      <button id="cpol-btn" data-wache-hinweis="cpol-save-result" data-wache-container="#cpol-liste" class="btn secondary btn-sm" onclick="saveCustomPolicies()">Speichern</button>
+      <button id="cpol-btn" data-wache-hinweis="cpol-save-result" data-wache-container="#cpol-liste" class="btn secondary" onclick="saveCustomPolicies()">Speichern</button>
       <span id="cpol-save-result" style="font-size:12px"></span>
     </div>
   </div>

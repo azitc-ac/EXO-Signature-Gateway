@@ -240,7 +240,7 @@
         </label>
         <div style="margin-top:6px;font-size:13px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <span><input type="number" class="eng" id="le-renew-days" aria-label="Tage vor Ablauf erneuern" value="{{ s.LE_RENEW_DAYS or 14 }}" min="1" max="30" style="width:64px"> Tage vor Ablauf</span>
-          <button class="btn secondary btn-sm" id="le-renew-btn" data-wache-hinweis="le-renew-result" data-wache="le-auto-renew,le-renew-days" onclick="saveLeRenew()">Speichern</button>
+          <button class="btn secondary" id="le-renew-btn" data-wache-hinweis="le-renew-result" data-wache="le-auto-renew,le-renew-days" onclick="saveLeRenew()">Speichern</button>
           <span id="le-renew-result" style="font-size:12px"></span>
         </div>
         <p class="hint" style="margin-top:6px">Erneuert werden dieser Weg und DNS-01 über einen DNS-Provider automatisch (DNS-01 von Hand und Import nicht). Nach einer automatischen Erneuerung ist ein Neustart nötig, damit das neue Zertifikat ausgeliefert wird — eine Benachrichtigung weist darauf hin.</p>
@@ -2563,7 +2563,7 @@ async function saveKeyvault() {
 
       <h3 id="addin-knopf" style="margin:0 0 8px;font-size:13px;font-weight:600;color:#374151">Knopf: Signatur und Abwesenheit per Klick</h3>
       <!-- Gateway-URL -->
-      <div class="settings-row" style="align-items:flex-start">
+      <div class="settings-row">
         <label style="padding-top:7px;white-space:nowrap">
           {% if addin_url_warning %}
             <span title="{{ addin_url_warning }}" style="cursor:help">⚠️</span>
