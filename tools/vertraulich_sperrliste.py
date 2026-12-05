@@ -4,15 +4,16 @@
 WOFÜR
 -----
 Kundennamen, Ansprechpartner, Vorlagennamen, Domänen und Netze eines Kunden
-dürfen nicht ins öffentliche Repository. Der commit-msg-Hook prüft das lokal gegen
+dürfen nicht ins öffentliche Repository, ebenso Kennungen der eigenen
+Betriebsumgebung. Der commit-msg-Hook prüft das lokal gegen
 ~/.config/exo-gateway/vertraulich.txt. Er lässt sich aber umgehen (--no-verify,
 Bearbeitung im Browser, Rechner ohne Liste) — die CI prüft deshalb zusätzlich
 (tests/test_keine_kundendaten.py).
 
 WARUM MIT SCHLÜSSEL
 -------------------
-Eine Liste einfacher SHA-256-Werte (wie in test_keine_eigenen_kennungen.py)
-genügt hier nicht: Die Begriffe sind kurze Namen und Domänen. Wer einen
+Eine Liste einfacher SHA-256-Werte genügt nicht: Die Begriffe sind kurze
+Namen, Domänen, IP-Adressen und ID-Anfänge. Wer einen
 Verdacht hat („ist X Kunde?“), rechnet den Hash nach und hat die Bestätigung —
 die Liste würde genau das veröffentlichen, was sie schützt. Deshalb ein
 geschlüsselter Hash (BLAKE2b mit 32-Byte-Schlüssel, wirkt wie HMAC): Ohne den
