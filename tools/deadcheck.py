@@ -46,13 +46,14 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+import hub_baum
 
 # Bewusste Ausnahmen: Name → Begründung. Wer hier etwas einträgt, muss sagen,
 # warum die Funktion trotz fehlender Verwendung bleiben soll.
 #
 # Erwarteter Fall: eine gespiegelte Funktion, die AUSSCHLIESSLICH der Hub
-# benutzt. Der Gateway-Lauf in der CI hat das Hub-Repository nicht vor sich
-# (nicht ausgecheckt) und meldet sie deshalb — zu Recht aus seiner
+# benutzt. Ohne HUB_BAUM sieht der Gateway-Lauf den Hub nicht und meldet sie
+# deshalb — zu Recht aus seiner
 # Sicht, zu Unrecht in der Sache. Solche Namen gehören hierher, mit Verweis auf
 # die Verwendungsstelle im Hub. Der lokale Lauf über beide Bäume erkennt sie
 # von selbst und braucht den Eintrag nicht.
@@ -182,9 +183,12 @@ def pruefe_vorlagen(wurzel: Path, name: str) -> list[str]:
 def main() -> int:
     hier = Path(__file__).resolve().parents[1]
     baeume = [(hier, "Gateway")]
-    hub = hier.parent / "sig-provider"
-    if "--gateway-only" not in sys.argv and hub.is_dir():
-        baeume.append((hub, "Hub"))
+    hub = hub_baum.pfad()
+    if "--gateway-only" not in sys.argv:
+        if hub:
+            baeume.append((hub, "Hub"))
+        else:
+            print(hub_baum.uebersprungen())
 
     alle = []
     for wurzel, name in baeume:

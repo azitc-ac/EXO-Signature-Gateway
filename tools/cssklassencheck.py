@@ -39,9 +39,10 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+import hub_baum
 
 GATEWAY = Path(__file__).resolve().parent.parent
-HUB = GATEWAY.parent / "sig-provider"
+HUB = hub_baum.pfad()
 
 # Klassen, die absichtlich ohne eigene Regel sind. Jede braucht einen Grund —
 # eine Ausnahme ohne Begründung kann beim nächsten Durchsehen niemand einordnen.
@@ -199,8 +200,11 @@ def pruefe(wurzel: Path, titel: str) -> list[str]:
 
 def main(argv: list[str]) -> int:
     baeume = [(GATEWAY, "Gateway")]
-    if "--hub" in argv and HUB.exists():
-        baeume.append((HUB, "Hub"))
+    if "--hub" in argv:
+        if HUB:
+            baeume.append((HUB, "Hub"))
+        else:
+            print(hub_baum.uebersprungen())
 
     alle = []
     for wurzel, titel in baeume:

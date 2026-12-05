@@ -53,16 +53,17 @@ Ausnahmen, beide unten im Code umgesetzt:
 
 Aufruf:
     python3 tools/begriffecheck.py
-    python3 tools/begriffecheck.py --hub     # auch das Hub-Repo
+    HUB_BAUM=<Pfad> python3 tools/begriffecheck.py --hub     # auch der Hub
 """
 from __future__ import annotations
 
 import re
 import sys
 from pathlib import Path
+import hub_baum
 
 GATEWAY = Path(__file__).resolve().parent.parent
-HUB = GATEWAY.parent / "sig-provider"
+HUB = hub_baum.pfad()
 
 # Dateiendungen, in denen Begriffe vorkommen können.
 ENDUNGEN = {".py", ".html", ".js", ".css", ".md", ".txt", ".yml", ".yaml"}
@@ -253,8 +254,11 @@ def pruefe(wurzel: Path, name: str) -> list[str]:
 
 def main(argv: list[str]) -> int:
     baeume = [("Gateway", GATEWAY)]
-    if "--hub" in argv and HUB.is_dir():
-        baeume.append(("Hub", HUB))
+    if "--hub" in argv:
+        if HUB:
+            baeume.append(("Hub", HUB))
+        else:
+            print(hub_baum.uebersprungen())
 
     alle = []
     for name, wurzel in baeume:

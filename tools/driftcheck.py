@@ -255,9 +255,8 @@ def check_gateway_template_secrets(rep: Report) -> None:
     if not ss.is_file():
         return
     src = ss.read_text()
-    # Aus der Deklaration lesen, nicht nach Namen raten. Die frühere Heuristik
-    # hätte KV_KEY_MODE (kein Geheimnis) mitgezählt und HUB_CLAIM_TOKEN oder
-    # LICENSE_KEY je nach Schreibweise verfehlt.
+    # Aus der Deklaration lesen, nicht nach Namen raten: Am Namen allein ist ein
+    # Geheimnis nicht zu erkennen (KV_KEY_MODE ist keins, HUB_CLAIM_TOKEN schon).
     m = re.search(r"SECRET_KEYS\s*=\s*frozenset\(\{(.*?)\}\)", src, re.S)
     if not m:
         rep.fail("Gateway: settings_store.SECRET_KEYS fehlt — die Geheimnis-"
