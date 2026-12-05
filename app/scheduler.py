@@ -56,6 +56,8 @@ _DYN_GRUPPEN_INTERVAL = 60 * 60        # Entra-Schnappschuss der dynamischen Gru
 _last_dmarc_run: float = _NIE           # monotonic; _NIE = nie gelaufen
 _last_plattenplatz_run: float = _NIE
 _PLATTENPLATZ_INTERVAL = 60 * 60        # Datenvolumen prüfen (plattenplatz.py): stündlich
+_last_ketten_run: float = _NIE
+_KETTEN_INTERVAL = 6 * 60 * 60          # fehlende S/MIME-Ketten nachladen: beim Start, dann alle 6 h
 _DMARC_INTERVAL = 15 * 60              # DMARC-Berichte (dmarc_berichte.py): alle 15 min nachsehen,
                                        # ob ein Abruf fällig ist (TAKT_H) — abgerufen wird seltener
 _last_ooo_run: float = _NIE             # monotonic; _NIE = nie gelaufen (triggers run on first tick)
@@ -591,15 +593,6 @@ def _run_daily() -> None:
     _check_tls_cert()
     _check_smtp_cert()
     _check_smime_lifecycle()
-    # Bestand: fehlende Zwischenzertifikate über AIA nachladen (smime_store,
-    # Abschnitt Kette) — sonst profitierten vorhandene Zertifikate erst beim Erneuern.
-    try:
-        import smime_store
-        n = smime_store.ketten_nachtragen()
-        if n:
-            log.info("scheduler: Kette für %d S/MIME-Zertifikat(e) nachgeladen", n)
-    except Exception as exc:                                  # noqa: BLE001
-        log.warning("scheduler: Ketten nicht nachgetragen: %s", exc)
     _check_license_expiry()
 
     # Die Prüfung des Signatur-Regelzustands hat einen eigenen Takt
@@ -1037,6 +1030,24 @@ def _dmarc_berichte() -> None:
         _last_dmarc_run = time.monotonic()
 
 
+def _ketten_nachtragen() -> None:
+    """Bestand: fehlende Zwischenzertifikate über AIA nachladen (smime_store,
+    Abschnitt Kette). Läuft beim Start und danach alle _KETTEN_INTERVAL, damit
+    ein Zertifikat ohne Kette nicht bis zum nächsten Tageslauf ohne sie
+    signiert. Slots mit Kette überspringt ketten_nachtragen(), einen
+    gescheiterten Versuch wiederholt es höchstens alle 7 Tage."""
+    global _last_ketten_run
+    try:
+        import smime_store
+        n = smime_store.ketten_nachtragen()
+        if n:
+            log.info("scheduler: Kette für %d S/MIME-Zertifikat(e) nachgeladen", n)
+    except Exception as exc:                                  # noqa: BLE001
+        log.warning("scheduler: Ketten nicht nachgetragen: %s", exc)
+    finally:
+        _last_ketten_run = time.monotonic()
+
+
 def _plattenplatz() -> None:
     """Belegung des Datenvolumens prüfen; ≥ KRIT_PCT → Mail (höchstens einmal
     pro Tag), unter ENTWARNUNG_PCT → Entwarnung."""
@@ -1120,6 +1131,8 @@ def _loop() -> None:
                 _dmarc_berichte()
             if time.monotonic() - _last_plattenplatz_run > _PLATTENPLATZ_INTERVAL:
                 _plattenplatz()
+            if time.monotonic() - _last_ketten_run > _KETTEN_INTERVAL:
+                _ketten_nachtragen()
         except Exception as exc:
             log.error("scheduler loop error: %s", exc)
         time.sleep(60)
