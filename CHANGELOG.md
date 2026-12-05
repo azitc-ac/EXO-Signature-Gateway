@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.37 — 2026-12-05 — Azure DNS: Anmeldung mit Zertifikat vorbereitet
+
+- **Azure DNS (Let's Encrypt über DNS-01):** Die Anmeldung an Azure DNS kann neben einem Client-Geheimnis auch ein Zertifikat der App verwenden. Unter *Einrichtung → TLS* wählst du weiter `app` (App-Registrierung mit Geheimnis) oder `managed` (verwaltete Identität einer Azure-VM); bestehende Einstellungen gelten unverändert.
+
+**Zu tun:** nichts.
+
 ## v1.15.35 — 2026-12-05 — Beispielwerte in Notbetrieb, S/MIME-Regeln und Selbsttest
 
 - **Beispielwerte:** Der LDAP-Server im Notbetrieb, die Domänenregel unter *Einstellungen → S/MIME* und die Beispielmail im Selbsttest nennen reservierte Beispieladressen (`contoso.local`, `example.com`).

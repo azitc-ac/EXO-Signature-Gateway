@@ -46,21 +46,22 @@ KATALOG = WURZEL / "app" / "dns_provider"
 RELAY_WURZEL = "https://raw.githubusercontent.com/azitc-ac/exo-smtp-relay/main/"
 RELAY_MANIFEST_URL = RELAY_WURZEL + "app/dns_provider/KATALOG_VERSION"
 
-# Zuletzt übernommener Stand (Katalog 1.0.8).
-RELAY_STAND = ("1.0.8", {
-    "__init__.py": "f68ca1e852d4758f115c92770eb568244fb40fd2f9b61625060830f7e95c58dc",
-    "__main__.py": "c21902fd9c243e0cd565791fc17822ba0a1367b508085fe37914b58120bfc2f9",
-    "azure.py": "6ae334412fbae09eba0b32b2d6d76a4d7f65e7ec6ace39bf8b0591a8fe7aa897",
-    "basis.py": "9407d688ae02803039f98704d80b31db490e8e73e705399ef398d2c29cabc4f7",
-    "dnsabfrage.py": "e02722c515d92d3cfbd2469a32d3d4f179e126576c49096690e3ee9125812103",
-    "ionos.py": "02885dacb959d9e64e6e1550b4eb6497f5c8fb79fb76ffe7b2982e9fc3b353f5",
+# Zuletzt übernommener Stand (Katalog 1.1.0).
+RELAY_STAND = ("1.1.0", {
+    "__init__.py": "3afc7cd6eebd8922d0aaecbdab9417a077890056413035094b5c4f41d45d59ea",
+    "__main__.py": "1b366a9473f8d2d65c845ec8eb2dbf54a2786562516d72572a12b23359564a6e",
+    "azure.py": "191201cd05804ac0ebed3ff3b5f67a35ca1a9b33050ac5096c1693c3c76ddc1b",
+    "azure_einrichtung.py": "c80faf2d463bd81ae17f137c36478d2ab8357b1262f7c73c78aa82d547219509",
+    "basis.py": "16c8703f88e7017c5b580a222c1543b0505def52b730261a586acc8eea3f06ac",
+    "dnsabfrage.py": "e6de234b5b09aaba5b01a9e0c7c58e90bd4b18c35ada1ab06a269fdce5d8319c",
+    "ionos.py": "e31e400b2b10c652dbe025537f2a01f84028f95045cb9f72de00d7977878db5e",
 })
 # Beilagen ohne Eintrag im Manifest (das deckt nur *.py) — SHA-256 der Datei,
 # Pfad relativ zur Wurzel beider Repositorys.
 RELAY_BEILAGEN = {
-    "app/dns_provider/FASSUNGEN": "ca63ec83acd250cb9380f637f7edd3fa9fcd970c0f635c25b582629876ee6b35",
+    "app/dns_provider/FASSUNGEN": "a798b35e12eaf72d3688f0c1ac3ec523c79204e711d48e1c4d2b5eed394fc21e",
     "app/dns_provider/LIESMICH.md": "088752ce0e5abbe22e747bb4dd20c260976ceca21e1270ecef23e842594f0d43",
-    "docs/azure-dns.md": "34a81b51090bf85a61c4bf8c6d9cafc4a8dcebb9fdc0eaf0e32090e26f711ed9",
+    "docs/azure-dns.md": "23f7d43863e5bbf55a51a94f7cdf216eb03bed4b4906f679b72c25ccd20d9bfe",
 }
 
 
@@ -204,7 +205,7 @@ def _importe(pfad: Path) -> list[tuple[str, int]]:
 
 
 def test_katalog_ohne_gateway_kopplung():
-    erlaubt = set(sys.stdlib_module_names) | {"httpx", "__future__"}
+    erlaubt = set(sys.stdlib_module_names) | {"httpx", "cryptography", "__future__"}
     for pfad in sorted(KATALOG.glob("*.py")):
         fremd = [m for m, ebene in _importe(pfad) if ebene == 0 and m not in erlaubt]
         assert not fremd, f"{pfad.name} importiert {fremd} — der Katalog kennt das Gateway nicht."
@@ -214,7 +215,7 @@ def test_apache_kopf_und_hinweise():
     for pfad in sorted(KATALOG.glob("*.py")):
         kopf = pfad.read_text(encoding="utf-8").splitlines()[:3]
         assert kopf[0] == "# SPDX-License-Identifier: Apache-2.0", pfad.name
-        assert "Herkunft: EXO SMTP Relay" in kopf[2], pfad.name
+        assert kopf[1].startswith("# Copyright 2026 Alexander Zarenko"), pfad.name
     hinweis = (WURZEL / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
     assert "app/dns_provider/" in hinweis and "Apache License, Version 2.0" in hinweis
     lizenz = (WURZEL / "LICENSES" / "Apache-2.0.txt").read_text(encoding="utf-8")
