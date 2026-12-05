@@ -29,7 +29,7 @@ sys.path.insert(0, str(WURZEL / "app"))
 
 import handler  # noqa: E402
 
-UPSTREAM = "192.0.2.102"
+UPSTREAM = "10.99.0.25"
 
 
 class _Sitzung:

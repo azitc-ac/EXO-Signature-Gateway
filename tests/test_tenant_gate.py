@@ -153,7 +153,7 @@ def test_relay_geraete_zaehlen_nicht(anlage, zaehler, monkeypatch):
     monkeypatch.setattr(smtp_relay, "ist_relay_quelle", lambda ip: True)
     anlage["RELAY_TENANT_STRENG"] = True
     anlage["SMTP_RELAY_ENABLED"] = True
-    _lauf(_nachricht(None), ip="192.0.2.103")
+    _lauf(_nachricht(None), ip="10.99.0.50")
     assert "tenant_ohne_kopf" not in zaehler
     assert not any(e.get("action") == "tenant_fremd" for e in anlage["_ereignisse"])
 

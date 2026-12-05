@@ -152,7 +152,7 @@ def test_routing_ziel_prueft_nach_einstellung(monkeypatch, smtp, ziel, erwartet)
 # ── Bestand: Migration, Speichern, Aufgabe ───────────────────────────────────
 
 def test_migration_uebernimmt_bestandsziele_ohne_pruefung():
-    alt = {"RELAY_TARGETS": {"onprem": {"host": "192.0.2.105", "port": 25, "starttls": True},
+    alt = {"RELAY_TARGETS": {"onprem": {"host": "10.99.0.31", "port": 25, "starttls": True},
                              "neu": {"host": "h", "tls_pruefen": True}}}
     neu = settings_store._migrate_v6_to_v7(alt)
     assert neu["RELAY_TARGETS"]["onprem"]["tls_pruefen"] is False
@@ -162,12 +162,12 @@ def test_migration_uebernimmt_bestandsziele_ohne_pruefung():
 
 
 def test_speichern_ist_eine_bewusste_wahl(monkeypatch):
-    stand = {"RELAY_TARGETS": {"onprem": {"host": "192.0.2.105", "port": 25, "starttls": True,
+    stand = {"RELAY_TARGETS": {"onprem": {"host": "10.99.0.31", "port": 25, "starttls": True,
                                           "tls_pruefen": False, "tls_uebernommen": True}}}
     _werte(monkeypatch, stand)
     monkeypatch.setattr(settings_store, "update", lambda d: stand.update(d))
-    domain_routing.setze_ziel("onprem", "192.0.2.105", 25, True, tls_pruefen=False)
-    assert stand["RELAY_TARGETS"]["onprem"] == {"host": "192.0.2.105", "port": 25,
+    domain_routing.setze_ziel("onprem", "10.99.0.31", 25, True, tls_pruefen=False)
+    assert stand["RELAY_TARGETS"]["onprem"] == {"host": "10.99.0.31", "port": 25,
                                                 "starttls": True, "tls_pruefen": False,
                                                 "user": ""}
     domain_routing.setze_ziel("zwei", "mx.contoso.de", 25, True)
@@ -180,7 +180,7 @@ def test_aufgabe_meldet_uebernommene_ziele_und_ip_smarthost(monkeypatch):
     import config
     monkeypatch.setattr(config, "EXO_SMARTHOST", "")
     assert abnahme._tls_rueckweg()["zustand"] == abnahme.OK
-    werte["RELAY_TARGETS"] = {"onprem": {"host": "192.0.2.105", "tls_pruefen": False,
+    werte["RELAY_TARGETS"] = {"onprem": {"host": "10.99.0.31", "tls_pruefen": False,
                                          "tls_uebernommen": True}}
     p = abnahme._tls_rueckweg()
     assert p["zustand"] == abnahme.OFFEN and "onprem" in p["befund"]

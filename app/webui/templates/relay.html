@@ -849,7 +849,7 @@ async function lernStarten(btn) {
   if (r.verstanden < r.eingetragen) {
     showAlert(box, 'warn', (r.eingetragen - r.verstanden) + ' von ' + r.eingetragen
       + ' Angaben sind weder ein Netz noch eine Spanne und bleiben wirkungslos. '
-      + 'Erwartet wird <code>192.168.1.0/24</code> oder '
+      + 'Erwartet wird <code>192.0.2.0/24</code> oder '
       + '<code>198.51.100.10-198.51.100.20</code>.');
   } else {
     hideAlert(box);

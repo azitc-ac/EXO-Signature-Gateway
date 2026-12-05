@@ -42,8 +42,8 @@ def test_create_implicit_session_url_und_sitzung(monkeypatch):
     ("max.mustermann@firma.example", ["max.mustermann@firma.example"]),
     ("", None),
     ("kein-konto", None),
-    ("a@b.at\r\nx", None),
-    ("x" * 250 + "@b.at", None),
+    ("a@b.example\r\nx", None),
+    ("x" * 250 + "@b.example", None),
 ])
 def test_anmeldehinweis_nur_als_adresse(monkeypatch, hinweis, erwartet):
     """Aus dem Teams-Reiter geht das Teams-Konto als login_hint mit — sonst

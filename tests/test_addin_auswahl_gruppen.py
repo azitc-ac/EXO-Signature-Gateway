@@ -24,8 +24,8 @@ VORLAGEN = ["default", "FirmaA", "FirmaA-kurz", "FirmaB", "FirmaC"]
 @pytest.fixture
 def stand(monkeypatch):
     werte = {
-        "MAILBOX_CONFIG": {"anna@a.at": {"sig": True}, "bert@b.at": {"sig": True},
-                           "chris@x.at": {"sig": True}, "dora@x.at": {"sig": True}},
+        "MAILBOX_CONFIG": {"anna@a.example": {"sig": True}, "bert@b.example": {"sig": True},
+                           "chris@x.example": {"sig": True}, "dora@x.example": {"sig": True}},
         "TEMPLATE_POLICIES": {"sig": "default", "addin": "*"},
         "CUSTOM_POLICIES": [
             {"condition_type": "group", "group_name": "Firma A", "applies_to": "addin",
@@ -42,8 +42,8 @@ def stand(monkeypatch):
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: werte.get(k, d))
     import gruppen
     monkeypatch.setattr(gruppen, "interne_gruppen", lambda: {
-        "Firma A": ["anna@a.at", "chris@x.at"], "Firma B": ["bert@b.at", "chris@x.at"],
-        "Admins": ["dora@x.at"]})
+        "Firma A": ["anna@a.example", "chris@x.example"], "Firma B": ["bert@b.example", "chris@x.example"],
+        "Admins": ["dora@x.example"]})
     import mailbox_match
     monkeypatch.setattr(mailbox_match, "match_sender_key", lambda cfg, s: s if s in cfg else None)
     monkeypatch.setattr(mailbox_match, "match_sender",
@@ -54,28 +54,28 @@ def stand(monkeypatch):
 
 
 def test_eine_gruppe(stand):
-    assert policies.addin_freigabe("anna@a.at") == ["FirmaA", "FirmaA-kurz"]
+    assert policies.addin_freigabe("anna@a.example") == ["FirmaA", "FirmaA-kurz"]
 
 
 def test_mehrere_gruppen_ergeben_die_vereinigung(stand):
-    assert policies.addin_freigabe("chris@x.at") == ["FirmaA", "FirmaA-kurz", "FirmaB"]
+    assert policies.addin_freigabe("chris@x.example") == ["FirmaA", "FirmaA-kurz", "FirmaB"]
 
 
 def test_alle(stand):
-    assert policies.addin_freigabe("dora@x.at") == "*"
+    assert policies.addin_freigabe("dora@x.example") == "*"
 
 
 def test_ohne_gruppenregel_keine_aussage(stand):
-    stand["MAILBOX_CONFIG"]["erik@x.at"] = {"sig": True}
-    assert policies.addin_freigabe("erik@x.at") is None
+    stand["MAILBOX_CONFIG"]["erik@x.example"] = {"sig": True}
+    assert policies.addin_freigabe("erik@x.example") is None
     stand["CUSTOM_POLICIES"] = []
-    assert policies.addin_freigabe("anna@a.at") is None
+    assert policies.addin_freigabe("anna@a.example") is None
 
 
 def test_einzelwert_regeln_unberuehrt(stand):
     """Die Add-in-Regel darf die Standardsignatur je Gruppe nicht verdrängen."""
-    assert policies.standards("bert@b.at")["sig"] == "FirmaB"
-    assert policies.standards("anna@a.at")["sig"] == "default"
+    assert policies.standards("bert@b.example")["sig"] == "FirmaB"
+    assert policies.standards("anna@a.example")["sig"] == "default"
 
 
 def _im_addin(email):
@@ -85,24 +85,24 @@ def _im_addin(email):
 
 
 def test_addin_zeigt_die_gruppenauswahl_und_den_standard(stand):
-    assert _im_addin("anna@a.at") == ["default", "FirmaA", "FirmaA-kurz"]
-    assert _im_addin("bert@b.at") == ["FirmaB"], "Standard der Gruppe ist schon dabei"
+    assert _im_addin("anna@a.example") == ["default", "FirmaA", "FirmaA-kurz"]
+    assert _im_addin("bert@b.example") == ["FirmaB"], "Standard der Gruppe ist schon dabei"
     # chris ist auch in „Firma B“ → Standardsignatur FirmaB, steht schon in der Liste
-    assert _im_addin("chris@x.at") == ["FirmaA", "FirmaA-kurz", "FirmaB"]
+    assert _im_addin("chris@x.example") == ["FirmaA", "FirmaA-kurz", "FirmaB"]
 
 
 def test_ohne_gruppe_gilt_die_globale_freigabe(stand):
-    stand["MAILBOX_CONFIG"]["erik@x.at"] = {"sig": True}
-    assert _im_addin("erik@x.at") == VORLAGEN
+    stand["MAILBOX_CONFIG"]["erik@x.example"] = {"sig": True}
+    assert _im_addin("erik@x.example") == VORLAGEN
 
 
 def test_eigene_liste_ruht_unter_der_gruppe_und_gilt_ohne_festschreiben(stand):
     """Die Gruppen-Regel schreibt die Add-in-Auswahl fest (wie jede
     Vorlage); die eigene Liste gilt nur, wenn Gruppen-Regeln nicht festschreiben."""
-    stand["MAILBOX_CONFIG"]["anna@a.at"] = {"sig": True, "addin_templates": ["FirmaC"]}
-    assert _im_addin("anna@a.at") == ["default", "FirmaA", "FirmaA-kurz"]
+    stand["MAILBOX_CONFIG"]["anna@a.example"] = {"sig": True, "addin_templates": ["FirmaC"]}
+    assert _im_addin("anna@a.example") == ["default", "FirmaA", "FirmaA-kurz"]
     stand["RICHTLINIE_GRUPPE_FEST"] = False
-    assert _im_addin("anna@a.at") == ["default", "FirmaC"]
+    assert _im_addin("anna@a.example") == ["default", "FirmaC"]
 
 
 def test_typerkennung_mit_liste_und_alle(stand):

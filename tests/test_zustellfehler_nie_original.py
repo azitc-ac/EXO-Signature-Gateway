@@ -115,12 +115,12 @@ def test_587_weg_meldet_false_statt_zu_werfen(monkeypatch):
     monkeypatch.setattr(smtp_submit, "_smtp_token_roh",
                         lambda: (_ for _ in ()).throw(_abbruch()))
     assert smtp_submit.deliver_outbound_as_sender(
-        "a@firma.at", ["b@extern.at"], b"From: a@firma.at\r\n\r\nx") is False
+        "a@firma.at", ["b@extern.example"], b"From: a@firma.at\r\n\r\nx") is False
 
 
 # ── 3. reinject.send: Ausnahme aus dem Zustellweg → Warteschlange ────────────
 
-_BEARBEITET = b"From: a@firma.at\r\nTo: b@extern.at\r\nX-Sig-Applied: 1-x\r\n\r\nmit Signatur"
+_BEARBEITET = b"From: a@firma.at\r\nTo: b@extern.example\r\nX-Sig-Applied: 1-x\r\n\r\nmit Signatur"
 
 
 def _werfender_weg(monkeypatch):
@@ -138,15 +138,15 @@ def _werfender_weg(monkeypatch):
 def test_ausnahme_im_zustellweg_legt_bearbeitete_mail_in_warteschlange(monkeypatch):
     gehalten = _werfender_weg(monkeypatch)
     # wirft NICHT — sonst schickte der Handler-Rückfall das Original
-    reinject.send("a@firma.at", ["b@extern.at"], _BEARBEITET)
-    assert gehalten == [("a@firma.at", ["b@extern.at"], _BEARBEITET, "delivery_failed")]
+    reinject.send("a@firma.at", ["b@extern.example"], _BEARBEITET)
+    assert gehalten == [("a@firma.at", ["b@extern.example"], _BEARBEITET, "delivery_failed")]
     assert reinject.zuletzt_eingereiht() is True
 
 
 def test_manueller_retry_wirft_weiter(monkeypatch):
     gehalten = _werfender_weg(monkeypatch)
     with pytest.raises(requests.exceptions.ConnectionError):
-        reinject.send("a@firma.at", ["b@extern.at"], _BEARBEITET, queue_on_failure=False)
+        reinject.send("a@firma.at", ["b@extern.example"], _BEARBEITET, queue_on_failure=False)
     assert gehalten == []
 
 
@@ -166,7 +166,7 @@ def test_587_abbruch_ende_zu_ende_kein_original(monkeypatch):
     monkeypatch.setattr(reinject, "_handle_mixed_fork",
                         lambda von, an, inhalt, fm: gesendet.append(inhalt) or True)
     monkeypatch.setattr(held_mails, "merke_zugestellt", lambda *a, **k: None)
-    gemischt = (b"From: a@firma.at\r\nTo: c@firma.at, b@extern.at\r\n"
+    gemischt = (b"From: a@firma.at\r\nTo: c@firma.at, b@extern.example\r\n"
                 b"X-Sig-Applied: 1-x\r\n\r\nmit Signatur")
-    reinject.send("a@firma.at", ["b@extern.at"], gemischt)
+    reinject.send("a@firma.at", ["b@extern.example"], gemischt)
     assert gesendet == [gemischt]

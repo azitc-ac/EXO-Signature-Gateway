@@ -65,7 +65,7 @@ def test_fenster_texte_eintaegig(utc):
     s = {"dateTime": "2026-09-30T11:30:00", "timeZone": "UTC"}
     e = {"dateTime": "2026-09-30T20:00:00", "timeZone": "UTC"}
     z = abwesenheit._fenster_texte(s, e)
-    assert z.example == "am 30.09.2026 von 11:30 bis 20:00 Uhr"
+    assert z.de == "am 30.09.2026 von 11:30 bis 20:00 Uhr"
     assert z.ab == "30.09.2026" and z.bis == "30.09.2026"
 
 
@@ -364,7 +364,7 @@ def test_fenster_texte(utc):
     s = {"dateTime": "2026-10-01T00:00:00", "timeZone": "UTC"}
     e = {"dateTime": "2026-10-10T00:00:00", "timeZone": "UTC"}
     z = abwesenheit._fenster_texte(s, e)
-    assert z.example == "vom 01.10.2026 bis 09.10.2026" and z.ab == "01.10.2026" and z.bis == "09.10.2026"
+    assert z.de == "vom 01.10.2026 bis 09.10.2026" and z.ab == "01.10.2026" and z.bis == "09.10.2026"
 
 
 def test_kalender_auto_aktiviert_bei_disabled(monkeypatch):
@@ -994,16 +994,16 @@ def test_zeitraum_mit_uhrzeit(utc, ein, de, en):
          "scheduledStartDateTime": {"dateTime": ein[0], "timeZone": "UTC"},
          "scheduledEndDateTime": {"dateTime": ein[1], "timeZone": "UTC"}}
     z = abwesenheit.zeitraum(s)
-    assert (z.example, z.en) == (de, en)
+    assert (z.de, z.en) == (de, en)
 
 
 def test_synth_setting_ganztaegig_ohne_uhrzeit(utc):
     """Die /self-Eingabe „ganztägig" ergibt einen Text ohne Uhrzeit."""
     z = abwesenheit.zeitraum(abwesenheit.synth_setting("scheduled", "2026-10-11", "2026-10-11"))
-    assert z.example == "am 11.10.2026"
+    assert z.de == "am 11.10.2026"
     z = abwesenheit.zeitraum(abwesenheit.synth_setting("scheduled", "2026-10-11", "2026-10-11",
                                                        "01:30", "12:00"))
-    assert z.example == "am 11.10.2026 von 01:30 bis 12:00 Uhr"
+    assert z.de == "am 11.10.2026 von 01:30 bis 12:00 Uhr"
 
 
 def test_englischer_zeitraum_mit_uhrzeit_landet_im_text(tmp_path, monkeypatch):
@@ -1082,7 +1082,7 @@ def test_ganztaegiger_termin_ohne_uhrzeit(monkeypatch):
     ev = _run(abwesenheit._kalender_oof_events("a@x.example", "T"))[0]
     assert "isAllDay" in gesehen["url"], "ohne isAllDay im $select ist der Fall nicht erkennbar"
     z = abwesenheit._fenster_texte(ev["start"], ev["end"])
-    assert z.example == "vom 19.10.2026 bis 21.10.2026"
+    assert z.de == "vom 19.10.2026 bis 21.10.2026"
     # Lokale Mitternacht als UTC-Zeitpunkt (MESZ = UTC+2) — auch für die Automatik.
     assert ev["start"] == {"dateTime": "2026-10-18T22:00:00.0000000", "timeZone": "UTC"}
 

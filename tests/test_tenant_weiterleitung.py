@@ -63,7 +63,7 @@ def anlage(monkeypatch):
         "SMTP_RELAY_ENABLED": False,
         "REINJECT_MODE": "smtp",
         "MAILBOX_CONFIG": {},
-        "RELAY_TARGETS": {"org": {"host": "192.0.2.101", "port": 25, "starttls": True}},
+        "RELAY_TARGETS": {"org": {"host": "10.99.0.24", "port": 25, "starttls": True}},
         "TENANT_ROUTES": {FREMD: "org"},
     }
     import settings_store
@@ -153,7 +153,7 @@ def test_relay_geraet_wird_nicht_weitergeleitet(anlage, monkeypatch):
     import relay_hosts, relay_stats
     monkeypatch.setattr(relay_hosts, "merke_zustellung", lambda *a, **kw: None)
     monkeypatch.setattr(relay_stats, "merke", lambda *a, **kw: None)
-    _lauf(_nachricht(FREMD), ip="192.0.2.103")
+    _lauf(_nachricht(FREMD), ip="10.99.0.50")
     assert anlage["_weiter"] == [], "lokale Geräte tragen keine vertrauenswürdige Kennung"
 
 
@@ -164,7 +164,7 @@ def test_authentifizierte_einlieferung_wird_nicht_weitergeleitet(anlage, monkeyp
     monkeypatch.setattr(sende_identitaeten, "pruefe", lambda *a: (True, "", ""))
     monkeypatch.setattr(relay_stats, "merke", lambda *a, **kw: None)
     monkeypatch.setattr(relay_stats, "heute_zaehler", lambda *a: 0)
-    _lauf(_nachricht(FREMD), ip="192.0.2.104", ident={"login": "drucker"})
+    _lauf(_nachricht(FREMD), ip="10.99.0.60", ident={"login": "drucker"})
     assert anlage["_weiter"] == []
 
 

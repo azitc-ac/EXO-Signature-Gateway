@@ -294,11 +294,8 @@ def test_bedingung_wird_nicht_an_erkannte_felder_geheftet():
 def _pruefvorlagen():
     """Mitgelieferte Prüfvorlagen — plus der örtliche Bestand, wo vorhanden.
 
-    Diese Prüfung lief allein gegen `templates/`. Das ging gut, solange die
-    Vorlagen im Repository lagen; seit sie als Betriebsdaten daraus entfernt
-    sind, ist das Verzeichnis in einem frischen Auschecken leer, und die
-    Prüfung prüfte dort nichts — in einer Arbeitskopie mit Bestand bliebe sie
-    grün, in einem frischen Auschecken nicht.
+    `templates/` enthält Betriebsdaten und ist in einem frischen Auschecken
+    leer; eine Prüfung allein dagegen prüfte dort nichts.
 
     `tests/vorlagen/` deckt deshalb die Formen ab, auf die es ankommt: im
     Baukasten erzeugte Vorlagen, eine handgeschriebene fremde Signatur ohne
@@ -369,9 +366,9 @@ def test_zeile_ohne_passendes_muster_wird_nicht_uebersprungen():
 def test_bedingung_frisst_keinen_inhalt_zwischen_zwei_bedingungen():
     """Der Ausdruck für „Bedingung um eine Zeile" darf nicht überspannen.
 
-    Mit `.+?` und re.S griff er vom ersten `{% if %}` mitten in einer Zelle bis
-    zum letzten `{% endif %}` am Dateiende — die Ersetzung behielt nur die
-    gefundene Zeile, alles dazwischen fiel weg — bei einer Vorlage mit mehreren
+    Mit `.+?` und re.S griffe er vom ersten `{% if %}` mitten in einer Zelle bis
+    zum letzten `{% endif %}` am Dateiende — die Ersetzung behielte nur die
+    gefundene Zeile, alles dazwischen fiele weg, bei einer Vorlage mit mehreren
     Bedingungen etwa der komplette Kontaktblock.
 
     Der Testfall braucht deshalb ZWEI Bedingungen: Mit einer allein kann der
@@ -760,10 +757,10 @@ def test_standardvorlage_wird_vollstaendig_zerlegt():
 def test_bild_in_einer_spalte_wird_ein_logo_baustein():
     """Eine Spaltenzelle mit nur einem Bild ist ein Logo, keine Sammlung.
 
-    Der Weg über die Zeilen-Tags kennt `<img>` nicht und machte daraus sofort
-    Freitext — das Firmenlogo der Standardvorlage kam als roher Quelltext an,
-    obwohl `_als_logo` es erkannt hätte. Die Erkenner liefen für einen
-    Behälter ohne Zeilenstruktur schlicht nicht.
+    Der Weg über die Zeilen-Tags kennt `<img>` nicht und machte daraus
+    Freitext — das Firmenlogo käme als roher Quelltext an, obwohl `_als_logo`
+    es erkennt. Deshalb laufen die Erkenner auch für einen Behälter ohne
+    Zeilenstruktur.
     """
     roh = ('<td width="116"><img src="data:image/png;base64,AAAA" '
            'width="100" alt="Logo"></td>')
@@ -912,8 +909,9 @@ def test_einzelnes_bild_bleibt_ein_logo():
 
 
 def test_keine_endlosschleife_bei_zellen_ohne_zeilen():
-    """`_als_kasten_direkt` rief `_bloecke_aus` auf DERSELBEN Zelle auf, und die
-    fiel ohne Zeilen wieder auf den Kasten-Erkenner zurück — endlos.
+    """Ruft `_als_kasten_direkt` `_bloecke_aus` auf DERSELBEN Zelle auf und fällt
+    die ohne Zeilen wieder auf den Kasten-Erkenner zurück, entsteht eine
+    Endlosschleife.
 
     Ein solcher Fehler zeigt sich nicht als fehlgeschlagene Zusicherung, sondern
     als hängender Lauf; deshalb hier mit knapper Rekursionsgrenze geprüft.

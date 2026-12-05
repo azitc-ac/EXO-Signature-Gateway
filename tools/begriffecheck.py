@@ -117,9 +117,8 @@ REGISTER = [
             # Der Altname darf vorkommen — aber nur, wo er auch erklärt oder
             # abwärtskompatibel verglichen wird. Beides entscheidet
             # `_wird_erklaert()` bzw. `_ist_vergleich()`; hier steht bewusst
-            # nur das nackte Wort. Ein Lookahead an dieser Stelle sah aus wie
-            # dieselbe Prüfung, sah aber nur NACH dem Treffer — die Erklärung
-            # steht meist DAVOR (Kommentar über dem Code).
+            # nur das nackte Wort. Ein Lookahead sähe nur NACH dem Treffer;
+            # die Erklärung steht meist DAVOR (Kommentar über dem Code).
             r"smtp587":
                 "`smtp587` ohne Hinweis darauf, dass es ein Altname für "
                 "`graph_plus` ist — der Modus fährt Graph + IMAP APPEND + 587, "
