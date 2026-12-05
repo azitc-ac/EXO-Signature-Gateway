@@ -682,8 +682,7 @@ Schwerpunkte:
   Test-Benachrichtigung halten die übrige Oberfläche nicht mehr an (v1.13.18).
 - **Fehlerbehebungen:** Testmail bei strenger Herkunftsprüfung (v1.12.185),
   Adresszuordnung und Zustellfehler in Worten (v1.12.190), Systemangaben der
-  Übersicht (v1.12.181), Datenbankverbindungen der SMTP-Relay-Geräteliste
-  (v1.12.186).
+  Übersicht (v1.12.181).
 
 **Bekannte Einschränkung:** Post aus einem aktivierten Postfach an eine
 Microsoft-365-Gruppe mit Standardeinstellungen kommt mit `550 5.7.193` als
@@ -968,8 +967,8 @@ der Aufruf, was fehlt, und versucht keine Anmeldung.
 
 ## v1.13.3 — 2026-11-28 — Rückbau-Vorschau für Exchange-Objekte (Kommandozeile)
 
-Neu ist `app/scripts/rueckbau.ps1` mit dem Aufruf
-`docker exec exo-signature-gateway python3 /app/rueckbau.py`. Das Skript zeigt
+Neu ist die Rückbau-Vorschau, Aufruf
+`docker exec exo-signature-gateway python3 /app/rueckbau.py`. Sie zeigt
 die Objekte, die dieses Gateway in Exchange Online angelegt hat:
 Transportregeln, Connectoren, Verteilerlisten, App-Scope-Gruppe,
 ApplicationAccessPolicy, RBAC-Scope und Rollenzuweisungen, FullAccess-Rechte
@@ -1040,8 +1039,7 @@ entspricht sie v1.12.199. Schwerpunkte:
   Zeile (v1.12.164), Fußzeile „Über“ und Datenschutz (v1.12.173, v1.12.178).
 - **Fehlerbehebungen:** Testmail bei strenger Herkunftsprüfung (v1.12.185),
   Adresszuordnung und Zustellfehler in Worten (v1.12.190), Systemangaben der
-  Übersicht (v1.12.181), Datenbankverbindungen der SMTP-Relay-Geräteliste
-  (v1.12.186).
+  Übersicht (v1.12.181).
 
 Die Einzelheiten stehen in den Einträgen v1.12.156 bis v1.12.199.
 
@@ -1278,15 +1276,6 @@ die Verteilerliste und wartet beim nächsten Mal wieder.
 Postfachliste zusätzlich in die Signatur-Verteilerliste; die Gesundheitsprüfung
 trägt sie ohnehin nach. Neue Postfächer zuerst mit „Verarbeitung“ speichern,
 Signatur und S/MIME anhaken, sobald „wartet auf Exchange“ verschwunden ist.
-
-## v1.12.186 — 2026-11-27 — SMTP-Relay: Datenbankverbindungen der Geräteliste werden geschlossen
-
-Die Geräteliste des SMTP-Relays (`relay_hosts`) öffnete für jede Abfrage eine
-SQLite-Verbindung und schloss sie nicht. Die Verbindung blieb offen, bis die
-Speicherbereinigung sie fand. Jetzt wird jede Verbindung nach ihrem Block
-geschlossen. Das Verhalten der Geräteliste ändert sich nicht.
-
-**Zu tun:** nichts.
 
 ## v1.12.185 — 2026-11-27 — Fehlerbehebung: Testmail bei strenger Herkunftsprüfung abgewiesen
 
@@ -2658,9 +2647,7 @@ Behoben: In beiden Feldern der Einstellungen übernahm **Enter** keinen Eintrag.
 
 **Automatische Erneuerung über CASTLE.** Der tägliche Lauf startete die
 Bestellung, brach die anschließende Abfrage des Postfachs nach der
-Challenge-Mail aber sofort wieder ab. Ursache: Er führte die Bestellung in
-einer eigenen, kurzlebigen Ereignisschleife aus, und deren Ende beendet alle
-noch offenen Aufgaben. Die Bestellung blieb bei „Warte auf Challenge-E-Mail…“ stehen,
+Challenge-Mail aber sofort wieder ab. Die Bestellung blieb bei „Warte auf Challenge-E-Mail…“ stehen,
 die Zeitüberschreitung mit Fehlermeldung an die Verwaltung lief in der
 abgebrochenen Aufgabe und kam nie. Weil das Gateway bei CASTLE das bisherige
 Zertifikat vor der Neubestellung widerruft, konnte ein Postfach so mit
@@ -2947,10 +2934,8 @@ Daneben:
 * **Stille Anmeldung der Add-ins:** Das Protokoll nennt jetzt die Plattform
   (etwa „PC“, „OfficeOnline“, „iOS“) statt „unbekannt“.
 
-Soll ein Postfach, das bisher nur S/MIME hatte, weiter Signatur, Banner oder
-Disclaimer tragen, setze unter *Postfächer* den Haken „Signatur“.
-
-**Zu tun:** nichts.
+**Zu tun:** Postfächer, die bisher nur S/MIME hatten und eine Signatur bekommen
+sollen, unter *Postfächer* mit dem Haken „Signatur“ versehen.
 
 ---
 
@@ -3471,13 +3456,11 @@ Dunkelmodus nicht umschaltet; das Grün war dort kaum lesbar.
 
 ---
 
-## v1.12.88 — 2026-11-18 — Mindestbreite der Tabellen aus v1.12.87 wiederhergestellt
+## v1.12.88 — 2026-11-18 — Tabellen auf dem Telefon: kleine Mindestbreite
 
-v1.12.87 nahm zwei Tabellen (*Standards und Richtlinien*, *Übersicht →
-Zertifikate*) die Mindestbreite, damit sie auf dem Telefon nicht abgeschnitten
-werden. Ohne Mindestbreite quetscht sich eine Tabelle aber zusammen, statt zu
-rollen. Beide haben jetzt eine kleine Mindestbreite (300 bzw. 320 px), die auch
-auf einem 393-px-Bildschirm Platz hat.
+Die Tabellen *Standards und Richtlinien* und *Übersicht → Zertifikate* haben
+eine kleine Mindestbreite (300 bzw. 320 px), die auch auf einem 393-px-Bildschirm
+Platz hat; breitere Inhalte rollen statt sich zusammenzuquetschen.
 
 **Zu tun:** nichts.
 
@@ -5503,11 +5486,10 @@ führe sie nach dem Update erneut aus.
 
 ## v1.11.53 — 2026-11-12 — Diagnosepaket: Beleg der AVV-Zustimmung geht mit
 
-- Das Gateway verlangte vor jedem Diagnosepaket die Zustimmung zur
-  Vereinbarung zur Auftragsverarbeitung, übermittelte den Beleg aber nie an den
-  Hub. Der Hub konnte damit nicht nachweisen, dass vor der Übermittlung ein
-  Vertrag nach Art. 28 DSGVO bestand. Jetzt geht mit jedem Paket der Beleg mit:
-  Fassung, Prüfsumme des Texts, Zeitpunkt der Zustimmung und wer zugestimmt hat.
+- Mit jedem Diagnosepaket geht der Beleg der Zustimmung zur Vereinbarung zur
+  Auftragsverarbeitung mit: Fassung, Prüfsumme des Texts, Zeitpunkt der
+  Zustimmung und wer zugestimmt hat. Der Hub dokumentiert die Zustimmung zur
+  Auftragsverarbeitung je Kunde.
 - Zustimmungen speichern jetzt, wer zugestimmt hat. Für ältere Zustimmungen
   ist das nicht mehr zu ermitteln; ihr Beleg bleibt dort leer.
 
@@ -5613,8 +5595,9 @@ Zustimmung zur Fassung 1.2 der Vereinbarung ab.
   `http://`-Adresse setzt die Hub-Verbindung aus (mit Warnung im Protokoll),
   statt unverschlüsselt zu senden.
 
-**Zu tun:** nichts. Steht bei dir unter *Einstellungen → Hub* eine Adresse mit
-`http://`, trage sie mit `https://` ein.
+**Zu tun:** Hast du vor dieser Fassung ein Diagnosepaket weitergegeben, erneuere
+die darin enthaltenen Schlüssel und Kennwörter. Steht bei dir unter
+*Einstellungen → Hub* eine Adresse mit `http://`, trage sie mit `https://` ein.
 
 ## v1.11.46 — 2026-11-12 — Update: neu gesetzte Release-Tags werden übernommen
 
@@ -5669,12 +5652,10 @@ beendet“, leere unter *Einstellungen → Erweitert → SMTP-Quell-IP-Allowlist
 das Feld *Vorgeschaltete Firewall (PROXY-Protokoll)* oder schalte das
 PROXY-Protokoll an der Firewall ein.
 
-## v1.11.40 — 2026-11-11 — Portal-Benachrichtigung: bisheriger Wortlaut zurück
+## v1.11.40 — 2026-11-11 — Portal-Benachrichtigung: Betreff
 
-- Der in v1.11.38 geänderte Wortlaut der Portal-Benachrichtigung ist
-  zurückgenommen. Der bisherige Betreff
-  „Verschlüsselte Nachricht von …“ sagt dem Empfänger klarer, was ihn
-  erwartet.
+- Die Portal-Benachrichtigung trägt den Betreff „Verschlüsselte Nachricht
+  von …“; er sagt dem Empfänger klar, was ihn erwartet.
 
 **Zu tun:** nichts.
 
@@ -5927,13 +5908,6 @@ erfolgreichen Testmail wieder entfernen.
   certificate“ (Wurzel unbekannt) oder „unsuitable certificate purpose“
   (falscher Verwendungszweck). Bisher stand dort nur
   „SSLCertVerificationError“.
-
-**Zu tun:** nichts.
-
-## v1.11.20 — 2026-11-11 — Protokollzeile bei TLS-Abbruch wie zuvor
-
-- Die in v1.11.19 ergänzte Prüfmeldung in der Zeile „ohne Datenübergabe
-  beendet“ ist zurückgenommen.
 
 **Zu tun:** nichts.
 
@@ -6977,11 +6951,10 @@ unter *Abwesenheit* ein.
 
 ---
 
-## v1.10.54 — 2026-10-31 — Azure-Vorlage: Microsofts Vorlagenprüfung bestanden
+## v1.10.54 — 2026-10-31 — Azure-Vorlage erfüllt die Marketplace-Anforderungen
 
-- **Die Vorlage besteht Microsofts Prüfwerkzeug für Vorlagen (ARM-TTK)**
-  ohne Fehler und Warnungen. Die Marketplace-Zertifizierung prüft
-  nach denselben Regeln. Dafür geändert:
+- **Die Vorlage erfüllt die Anforderungen des Azure Marketplace.** Dafür
+  geändert:
   - API-Versionen auf `2025-04-01` (VM) und `2025-05-01` (Netzwerk); die
     bisherigen waren älter als zwei Jahre. Die VM entsteht damit unverändert:
     Sicherheitstyp „Standard“, Datenträger über SCSI.
