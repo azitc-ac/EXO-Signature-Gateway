@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.44 — 2026-12-06 — Azure DNS: App heißt wie die übrigen Apps des Gateways
+
+- **Azure DNS einrichten:** Die App-Registrierung in Microsoft Entra heißt jetzt *<Gateway-Name> - AzureDNS* (etwa „EXO Signature Gateway - AzureDNS“), wie die übrigen Objekte des Gateways, statt nach dem Rechnernamen. Den Gateway-Namen legst du unter *Einstellungen* fest.
+- Änderst du den Gateway-Namen später, gibt *Azure DNS einrichten* der bisherigen App den neuen Namen. Die App wird über ihre gespeicherte ID erkannt, nicht über den Namen, so bleibt keine verwaiste App zurück.
+- Gibt es in Entra schon eine gleichnamige App, die nicht zu diesem Gateway gehört, etwa die eines zweiten Gateways mit demselben Namen, bricht die Einrichtung mit einer Meldung ab, statt sie zu übernehmen. Sonst verlöre jenes Gateway seinen Zugang zu Azure DNS. Gib in diesem Fall jedem Gateway einen eigenen Namen.
+
+**Zu tun:** nichts. Eine bereits eingerichtete App behält ihren Namen, bis du *Azure DNS einrichten* erneut ausführst.
+
 ## v1.15.43 — 2026-12-05 — Azure DNS per Knopf einrichten
 
 - **Einrichtung → TLS-Zertifikat → 3 · Let's Encrypt über DNS-01 → DNS-Provider „Azure DNS“:** Neuer Knopf *Azure DNS einrichten*. Du meldest dich einmal bei Microsoft an, fügst die Adresse aus dem Anmeldefenster ein und wählst die Zone (vorgewählt ist die, in der der Name des Zertifikats liegt). Das Gateway legt eine eigene App-Registrierung `gateway-dns (Hostname)` an, die sich mit einem Zertifikat statt eines Geheimnisses anmeldet, gibt ihr die Rolle *DNS Zone Contributor* nur auf dieser Zone, trägt die Felder ein und testet die Verbindung. Den privaten Schlüssel erzeugt das Gateway selbst; er erscheint nirgends in der Oberfläche, statt eines Eingabefelds steht dort, bis wann das Zertifikat der App gilt.

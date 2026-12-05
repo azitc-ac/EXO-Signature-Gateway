@@ -4,12 +4,21 @@ Der Admin klickt unter Let's Encrypt „Azure DNS einrichten“, meldet sich ein
 und wählt die Zone. Die Anwendung legt dann selbst an (REST-Aufrufe im Katalog,
 ``dns_provider.azure_einrichtung``):
 
-* eine App-Registrierung ``<präfix> (<hostname>)`` mit eigenem Zertifikat, kein Geheimnis
-  (Präfix ``config.DNS_APP_PRAEFIX``, Vorgabe ``gateway-dns``);
+* eine App-Registrierung ``<Name der Anwendung> - AzureDNS`` mit eigenem Zertifikat, kein
+  Geheimnis (``anzeigename``; der Name kommt aus ``config.DNS_APP_BASISNAME``, sonst
+  ``GATEWAY_NAME``);
 * ihren Dienstprinzipal;
 * die Rolle „DNS Zone Contributor“ NUR auf der gewählten Zone.
 
 Danach trägt es die Felder des Providers ein (Anmeldung ``zertifikat``) und testet.
+
+WIEDERERKENNEN ÜBER DIE ID, NICHT ÜBER DEN NAMEN
+------------------------------------------------
+Der Name folgt dem Namen der Anwendung und kann sich ändern. Erneutes Einrichten sucht deshalb
+zuerst die gespeicherte App (``AZURE_DNS_APP_OBJEKT_ID`` + ``DNS01_AZURE_CLIENT_ID``, gleicher
+Tenant) und gibt ihr den aktuellen Namen; erst dann sucht der Katalog nach dem Namen. Ohne
+gespeicherte App wird eine gleichnamige fremde App NICHT übernommen: Der Katalog ersetzte ihre
+Zertifikate, und die Anwendung, der sie gehört, verlöre ihren DNS-Zugang (``_eigene_app``).
 
 ANMELDUNG (PKCE, delegiert, hier und nicht im Katalog — sie gehört zur Anwendung)
 -------------------------------------------------------------------------------
@@ -45,7 +54,7 @@ Schlüssel: Direkt nach addKey lehnt Graph ein Token aus dem neuen Schlüssel no
 ``AZURE_DNS_APP_LAUF`` und färbt die Anzeige gelb (``zustand``).
 
 Abhängigkeiten: ``tls_vertrauen`` ist optional
-(``_tls_pruefung``), ``config.DNS_APP_PRAEFIX`` optional (``praefix``); vorausgesetzt werden
+(``_tls_pruefung``), ``config.DNS_APP_BASISNAME`` optional (``basisname``); vorausgesetzt werden
 ``settings_store`` (get/update, MASK, SECRET_KEYS), ``pkce`` (_FALLBACK_CLIENT_ID,
 generate_pkce_pair), ``tls_acme_dns`` (namen_aus, provider_aus_einstellungen) und ``dns_provider``.
 """
@@ -267,14 +276,83 @@ def zonen(vorgang: str, *, client: httpx.Client | None = None) -> dict:
 
 # ── Einrichten ───────────────────────────────────────────────────────────────
 
-def praefix() -> str:
-    """Vorderer Teil des App-Namens in Entra — je Anwendung über ``config.DNS_APP_PRAEFIX``."""
+NAMENSZUSATZ = " - AzureDNS"
+
+
+def basisname() -> str:
+    """Name der Anwendung, nach dem auch ihre übrigen Apps heißen. ``config.DNS_APP_BASISNAME``
+    (Zeichenkette oder Funktion ohne Argumente) legt ihn je Anwendung fest; ohne diese Angabe
+    gilt die Einstellung ``GATEWAY_NAME``."""
     import config
-    return str(getattr(config, "DNS_APP_PRAEFIX", "") or "gateway-dns")
+    quelle = getattr(config, "DNS_APP_BASISNAME", None)
+    name = quelle() if callable(quelle) else quelle
+    name = str(name or settings_store.get("GATEWAY_NAME") or "EXO Signature Gateway").strip()
+    return name or "EXO Signature Gateway"
 
 
 def anzeigename() -> str:
-    return f"{praefix()} ({hostname() or praefix()})"
+    """Name der DNS-App in Entra: ``<Name der Anwendung> - AzureDNS``."""
+    return basisname() + NAMENSZUSATZ
+
+
+def _graph(c: httpx.Client, methode: str, pfad: str, token: str, was: str, **kw) -> httpx.Response:
+    from dns_provider import azure_einrichtung as ae
+    r = c.request(methode, f"{ae.GRAPH}{pfad}", headers={"Authorization": f"Bearer {token}",
+                                                          "Accept": "application/json"}, **kw)
+    if r.status_code >= 400 and r.status_code != 404:
+        raise ae.EinrichtungFehler(f"{was}: Microsoft Graph antwortet HTTP {r.status_code}",
+                                   f"HTTP {r.status_code}: {r.text[:600]}")
+    return r
+
+
+def _eigene_app(graph_token: str, tenant: str, name: str, c: httpx.Client, *,
+                warten=time.sleep, versuche: int = 6) -> str:
+    """Vor dem Katalog: die gespeicherte App finden und umbenennen; fremde gleichnamige Apps
+    ablehnen. → Objekt-ID der eigenen App ("" = keine, der Katalog legt eine an).
+
+    Danach findet ``azure_einrichtung.app_anlegen`` über den Namen genau die eigene App oder
+    keine — nie eine fremde."""
+    from dns_provider import azure_einrichtung as ae
+    objekt_id = (settings_store.get(OBJEKT_ID) or "").strip()
+    app_id = (settings_store.get(_feld("client_id")) or "").strip()
+    gleicher_tenant = (settings_store.get(_feld("tenant")) or "").strip().lower() == tenant.lower()
+    eigene = ""
+    if objekt_id and app_id and gleicher_tenant:
+        r = _graph(c, "GET", f"/applications/{urllib.parse.quote(objekt_id)}", graph_token,
+                   "Bisherige DNS-App lesen", params={"$select": "id,appId,displayName"})
+        d = _json(r) if r.status_code < 400 else {}
+        if d.get("appId") == app_id:
+            eigene = objekt_id
+            if d.get("displayName") != name:
+                _graph(c, "PATCH", f"/applications/{urllib.parse.quote(objekt_id)}", graph_token,
+                       "DNS-App umbenennen", json={"displayName": name})
+                log.info("Azure-DNS-Einrichtung: DNS-App %s umbenannt: %r → %r",
+                         app_id, d.get("displayName"), name)
+    lit = name.replace("'", "''")
+    # Die Namenssuche zieht einer Umbenennung verzögert nach. Sähe der Katalog die eigene App
+    # unter dem neuen Namen noch nicht, legte er eine zweite an — die alte verwaiste. Deshalb
+    # warten, bis die Suche sie findet.
+    for versuch in range(versuche):
+        r = _graph(c, "GET", "/applications", graph_token, "App-Registrierung suchen",
+                   params={"$filter": f"displayName eq '{lit}'", "$select": "id,appId"})
+        gleichnamig = [a.get("id") for a in (_json(r).get("value") or [])]
+        if not eigene or eigene in gleichnamig or versuch == versuche - 1:
+            break
+        warten(5 * (versuch + 1))
+    if eigene and eigene not in gleichnamig:
+        raise ae.EinrichtungFehler(
+            f"Die bisherige DNS-App heißt jetzt „{name}“, Microsoft Entra findet sie unter diesem Namen "
+            "aber noch nicht. Bitte in einer Minute erneut „Azure DNS einrichten“ ausführen.",
+            f"eigene {eigene} nicht in der Namenssuche")
+    fremde = [i for i in gleichnamig if i != eigene]
+    if fremde:
+        raise ae.EinrichtungFehler(
+            f"In Microsoft Entra gibt es schon eine App „{name}“, die nicht zu dieser Installation "
+            "gehört — vermutlich die eines zweiten Gateways mit demselben Namen. Übernähme die "
+            "Einrichtung sie, verlöre jenes seinen DNS-Zugang. Gib diesem Gateway unter "
+            "Einstellungen einen eigenen Namen, oder lösche die fremde App in Entra, wenn sie "
+            "verwaist ist.", f"gleichnamige Apps: {', '.join(gleichnamig)}; eigene: {eigene or '-'}")
+    return eigene
 
 
 def _jetzt_text() -> str:
@@ -333,6 +411,7 @@ def einrichten(vorgang: str, zone_id: str, *, client: httpx.Client | None = None
     key_pem, cert_pem, cert_der = ae.zertifikat_erzeugen(name, LAUFZEIT_TAGE)
     c = _verbindung(client)
     try:
+        _eigene_app(v["graph"], v["tenant"], name, c, warten=warten)
         app = ae.app_anlegen(v["graph"], name, cert_der, client=c, warten=warten)
         rolle = ae.rolle_zuweisen(v["arm"], zone_id, app["sp_id"], client=c, warten=warten)
     finally:

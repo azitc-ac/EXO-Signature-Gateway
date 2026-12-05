@@ -56,6 +56,10 @@ class Microsoft:
         self.anfragen: list[httpx.Request] = []
         self.rolle_status = 201
         self.remove_status = 204
+        # Apps in Entra: Objekt-ID → {appId, displayName, keyCredentials}
+        self.apps: dict[str, dict] = {}
+        # So viele Namenssuchen sieht eine umbenannte App noch NICHT (Graph zieht nach).
+        self.suche_verzoegert = 0
 
     def __call__(self, req: httpx.Request) -> httpx.Response:
         self.anfragen.append(req)
@@ -80,10 +84,39 @@ class Microsoft:
             return httpx.Response(201, json={"id": pfad})
         if host == "graph.microsoft.com":
             if pfad == "/v1.0/applications" and req.method == "GET":
-                return httpx.Response(200, json={"value": []})
+                gesucht = req.url.params.get("$filter", "").split("eq '", 1)[-1][:-1].replace("''", "'")
+                if self.suche_verzoegert > 0:
+                    self.suche_verzoegert -= 1
+                    treffer = [o for o, a in self.apps.items()
+                               if a.get("alter_name", a["displayName"]) == gesucht]
+                else:
+                    treffer = [o for o, a in self.apps.items() if a["displayName"] == gesucht]
+                return httpx.Response(200, json={"value": [{"id": o, "appId": self.apps[o]["appId"]}
+                                                           for o in treffer]})
             if pfad == "/v1.0/applications" and req.method == "POST":
-                return httpx.Response(201, json={"id": OBJ_ID, "appId": APP_ID,
+                body = json.loads(req.content)
+                oid, aid = (OBJ_ID, APP_ID) if OBJ_ID not in self.apps else \
+                    (f"neu-{len(self.apps)}-obj", f"neu-{len(self.apps)}-app")
+                self.apps[oid] = {"appId": aid, "displayName": body["displayName"],
+                                  "keyCredentials": [{"keyId": ALT_KEY_ID}]}
+                return httpx.Response(201, json={"id": oid, "appId": aid,
                                                  "keyCredentials": [{"keyId": ALT_KEY_ID}]})
+            if pfad.startswith("/v1.0/applications/") and pfad.count("/") == 3:
+                oid = pfad.rsplit("/", 1)[1]
+                app = self.apps.get(oid)
+                if app is None:
+                    return httpx.Response(404, json={"error": {"code": "Request_ResourceNotFound",
+                                                               "message": "not found"}})
+                if req.method == "PATCH":
+                    body = json.loads(req.content)
+                    if "displayName" in body:
+                        app["alter_name"] = app["displayName"]
+                        app["displayName"] = body["displayName"]
+                    if "keyCredentials" in body:
+                        app["keyCredentials"] = [{"keyId": ALT_KEY_ID}]
+                    return httpx.Response(204)
+                return httpx.Response(200, json={"id": oid, **{k: v for k, v in app.items()
+                                                               if k != "alter_name"}})
             if pfad == "/v1.0/servicePrincipals" and req.method == "GET":
                 return httpx.Response(200, json={"value": []})
             if pfad == "/v1.0/servicePrincipals":
@@ -190,14 +223,19 @@ def test_einloesen_ohne_sitzung_meldet_abgelaufen(ms):
 
 # ── Name der App ─────────────────────────────────────────────────────────────
 
-def test_appname_aus_praefix_und_hostname(einst, monkeypatch):
+def test_appname_wie_die_uebrigen_apps(einst, monkeypatch):
+    """„<Name der Anwendung> - AzureDNS“ — Name aus GATEWAY_NAME oder der Naht der Anwendung."""
     import azure_dns_app
     import config
-    einst.update({"LE_DOMAIN": "*.firma.at, gw.firma.at", "PUBLIC_HOSTNAME": "anders.firma.at"})
-    monkeypatch.delattr(config, "DNS_APP_PRAEFIX", raising=False)
-    assert azure_dns_app.anzeigename() == "gateway-dns (firma.at)"
-    monkeypatch.setattr(config, "DNS_APP_PRAEFIX", "andere-dns", raising=False)
-    assert azure_dns_app.anzeigename() == "andere-dns (firma.at)"
+    monkeypatch.delattr(config, "DNS_APP_BASISNAME", raising=False)
+    einst.update({"GATEWAY_NAME": "EXO Signature Gateway RASPI", "PUBLIC_HOSTNAME": "gw.firma.at"})
+    assert azure_dns_app.anzeigename() == "EXO Signature Gateway RASPI - AzureDNS"
+    einst.update({"GATEWAY_NAME": ""})
+    assert azure_dns_app.anzeigename() == "EXO Signature Gateway - AzureDNS"
+    monkeypatch.setattr(config, "DNS_APP_BASISNAME", "EXO SMTP Relay (relay.firma.at)", raising=False)
+    assert azure_dns_app.anzeigename() == "EXO SMTP Relay (relay.firma.at) - AzureDNS"
+    monkeypatch.setattr(config, "DNS_APP_BASISNAME", lambda: "Relay Max", raising=False)
+    assert azure_dns_app.anzeigename() == "Relay Max - AzureDNS"
 
 
 @pytest.mark.parametrize("le,oeffentlich,erwartet", [
@@ -233,7 +271,7 @@ def test_einrichten_speichert_genau_die_erwarteten_felder(ms, einst, monkeypatch
     erg = azure_dns_app.einrichten(vorgang, ZONE_ID, warten=lambda s: None)
     nachher = einst.get_all()
     assert geschrieben == ERWARTET, (geschrieben - ERWARTET, ERWARTET - geschrieben)
-    assert erg["ok"] and erg["app_id"] == APP_ID and erg["anzeigename"] == "gateway-dns (gw.firma.at)"
+    assert erg["ok"] and erg["app_id"] == APP_ID and erg["anzeigename"] == "EXO Signature Gateway - AzureDNS"
     assert (nachher["DNS01_AZURE_SUBSCRIPTION"], nachher["DNS01_AZURE_RESOURCE_GROUP"], nachher["DNS01_AZURE_ZONE"],
             nachher["DNS01_AZURE_TENANT"], nachher["DNS01_AZURE_CLIENT_ID"], nachher["DNS01_AZURE_AUTH"]) == \
         (SUB, "rg-dns", "firma.at", TID, APP_ID, "zertifikat")
@@ -421,7 +459,7 @@ def _setup_seite(client, einst):
 
 def _eingerichtet(einst, tage=365):
     from dns_provider import azure_einrichtung as ae
-    key, cert, der = (_abgelaufen() if tage < 0 else ae.zertifikat_erzeugen("gateway-dns (gw.firma.at)", tage))
+    key, cert, der = (_abgelaufen() if tage < 0 else ae.zertifikat_erzeugen("EXO Signature Gateway - AzureDNS", tage))
     einst.update({"LE_METHODE": "dns01", "DNS01_PROVIDER": "azure", "DNS01_AZURE_AUTH": "zertifikat",
                   "DNS01_AZURE_TENANT": TID, "DNS01_AZURE_CLIENT_ID": APP_ID, "DNS01_AZURE_SUBSCRIPTION": SUB,
                   "DNS01_AZURE_ZERTIFIKAT": key + cert, "AZURE_DNS_APP_OBJEKT_ID": OBJ_ID,
@@ -478,7 +516,7 @@ def _abgelaufen():
     from cryptography.hazmat.primitives.asymmetric import rsa
     from cryptography.x509.oid import NameOID
     k = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "gateway-dns (gw.firma.at)")])
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "EXO Signature Gateway - AzureDNS")])
     jetzt = dt.datetime.now(dt.timezone.utc)
     z = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(k.public_key())
          .serial_number(x509.random_serial_number()).not_valid_before(jetzt - dt.timedelta(days=10))
@@ -694,3 +732,80 @@ def test_browser_einrichten_vom_knopf_bis_zur_statuszeile(ms, einst, monkeypatch
     finally:
         app.dependency_overrides.pop(_check_auth, None)
         app.dependency_overrides.pop(_require_admin, None)
+
+
+# ── Name ändert sich: dieselbe App, nie eine verwaiste, nie eine fremde ──────
+
+def _eingerichtet_als(ms, einst, name: str):
+    """Zustand nach einem früheren Einrichten: App in Entra und ihre IDs gespeichert."""
+    ms.apps[OBJ_ID] = {"appId": APP_ID, "displayName": name, "keyCredentials": [{"keyId": ALT_KEY_ID}]}
+    einst.update({"AZURE_DNS_APP_OBJEKT_ID": OBJ_ID, "DNS01_AZURE_CLIENT_ID": APP_ID,
+                  "DNS01_AZURE_TENANT": TID})
+
+
+def _einrichten(ms):
+    import azure_dns_app
+    vorgang = _angemeldet(ms)
+    azure_dns_app.zonen(vorgang)
+    return azure_dns_app.einrichten(vorgang, ZONE_ID, warten=lambda s: None)
+
+
+def test_umbenannt_wird_dieselbe_app_wiederverwendet(ms, einst):
+    _eingerichtet_als(ms, einst, "Altes Gateway - AzureDNS")
+    einst.update({"GATEWAY_NAME": "EXO Signature Gateway RASPI"})
+    erg = _einrichten(ms)
+    assert erg["ok"] and erg["app_id"] == APP_ID
+    assert list(ms.apps) == [OBJ_ID], "keine zweite App angelegt"
+    assert ms.apps[OBJ_ID]["displayName"] == "EXO Signature Gateway RASPI - AzureDNS"
+    assert not any(r.method == "POST" and r.url.path == "/v1.0/applications" for r in ms.anfragen)
+    assert einst.get("AZURE_DNS_APP_OBJEKT_ID") == OBJ_ID
+
+
+def test_umbenennung_wartet_bis_die_namenssuche_sie_findet(ms, einst):
+    _eingerichtet_als(ms, einst, "Altes Gateway - AzureDNS")
+    ms.suche_verzoegert = 2
+    erg = _einrichten(ms)
+    assert erg["ok"] and list(ms.apps) == [OBJ_ID]
+
+
+def test_umbenennung_nie_sichtbar_bricht_ab_statt_zweite_app(ms, einst):
+    import azure_dns_app
+    from dns_provider.azure_einrichtung import EinrichtungFehler
+    _eingerichtet_als(ms, einst, "Altes Gateway - AzureDNS")
+    ms.suche_verzoegert = 99
+    vorgang = _angemeldet(ms)
+    azure_dns_app.zonen(vorgang)
+    with pytest.raises(EinrichtungFehler, match="noch nicht"):
+        azure_dns_app.einrichten(vorgang, ZONE_ID, warten=lambda s: None)
+    assert list(ms.apps) == [OBJ_ID]
+
+
+def test_fremde_gleichnamige_app_wird_nicht_uebernommen(ms, einst):
+    """Zweites Gateway mit demselben Namen im Tenant: dessen App behält ihr Zertifikat."""
+    import azure_dns_app
+    from dns_provider.azure_einrichtung import EinrichtungFehler
+    ms.apps["fremd-obj"] = {"appId": "fremd-app", "displayName": "EXO Signature Gateway - AzureDNS",
+                            "keyCredentials": [{"keyId": "fremder-schluessel"}]}
+    vorgang = _angemeldet(ms)
+    azure_dns_app.zonen(vorgang)
+    with pytest.raises(EinrichtungFehler, match="nicht zu dieser Installation"):
+        azure_dns_app.einrichten(vorgang, ZONE_ID, warten=lambda s: None)
+    assert ms.apps["fremd-obj"]["keyCredentials"] == [{"keyId": "fremder-schluessel"}]
+    assert not any(r.method in ("PATCH", "POST") and "/applications" in r.url.path for r in ms.anfragen)
+    assert not einst.get("DNS01_AZURE_ZERTIFIKAT")
+
+
+def test_gespeicherte_app_aus_anderem_tenant_gilt_nicht_als_eigene(ms, einst):
+    _eingerichtet_als(ms, einst, "EXO Signature Gateway - AzureDNS")
+    einst.update({"DNS01_AZURE_TENANT": "anderer-tenant"})
+    from dns_provider.azure_einrichtung import EinrichtungFehler
+    with pytest.raises(EinrichtungFehler, match="nicht zu dieser Installation"):
+        _einrichten(ms)
+
+
+def test_geloeschte_gespeicherte_app_neu_anlegen(ms, einst):
+    einst.update({"AZURE_DNS_APP_OBJEKT_ID": "weg-obj", "DNS01_AZURE_CLIENT_ID": "weg-app",
+                  "DNS01_AZURE_TENANT": TID})
+    erg = _einrichten(ms)
+    assert erg["ok"] and list(ms.apps) == [OBJ_ID]
+    assert einst.get("AZURE_DNS_APP_OBJEKT_ID") == OBJ_ID
