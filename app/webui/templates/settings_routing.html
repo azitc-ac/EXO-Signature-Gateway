@@ -200,6 +200,8 @@
     Post an Adressen <strong>außerhalb</strong> deiner Domänen, für die keine
     Domänenregel greift, geht an das gewählte Ziel, zum Beispiel an <code>direkt</code>
     (siehe <em>Selbst zustellen</em>). Interne Empfänger bleiben bei Exchange Online.
+    Eine einzelne externe Domäne nimmst du davon aus, indem du oben für sie die
+    Regel <em>Exchange Online</em> anlegst.
   </p>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px 12px;align-items:end">
     <div>
@@ -548,13 +550,14 @@ function zeichneZiele(liste) {
 
 // Zuordnung → Ziel als Tabelle samt Ziel-Auswahl des Anlege-Formulars; gemeinsam
 // für Empfängerdomänen und fremde Tenants.
-// opt: {tbody, auswahl, auswahlLeer, leerText, unbekanntTitel, loeschen}
+// opt: {tbody, auswahl, auswahlLeer, leerWert, eigen, leerText, unbekanntTitel, loeschen}
+// leerWert: Wert der ersten Auswahl (Vorgabe ''), eigen: eingebaute Ziele {id: Anzeige}.
 function _routenTabelle(routen, ziele, opt) {
   routen = routen || {};
   ziele = ziele || [];
   const sel = document.getElementById(opt.auswahl);
   const behalten = sel.value;
-  sel.innerHTML = (opt.auswahlLeer ? '<option value="">' + esc(opt.auswahlLeer) + '</option>' : '')
+  sel.innerHTML = (opt.auswahlLeer ? '<option value="' + escAttr(opt.leerWert || '') + '">' + esc(opt.auswahlLeer) + '</option>' : '')
     + ziele.map(function (z) {
         return '<option value="' + escAttr(z.id) + '">' + esc(z.id) + ' (' + esc(z.host) + ')</option>';
       }).join('');
@@ -568,6 +571,7 @@ function _routenTabelle(routen, ziele, opt) {
   }
   const bekannt = {};
   ziele.forEach(function (z) { bekannt[z.id] = z.host; });
+  Object.keys(opt.eigen || {}).forEach(function (k) { bekannt[k] = opt.eigen[k]; });
   tb.innerHTML = '';
   schluessel.forEach(function (k) {
     const zid = routen[k];
@@ -586,7 +590,7 @@ function _routenTabelle(routen, ziele, opt) {
 function zeichneRouten(routen, ziele) {
   _routenTabelle(routen, ziele, {
     tbody: 'routen-body', auswahl: 'neu-route-ziel',
-    auswahlLeer: '— Exchange Online (Standard) —',
+    auswahlLeer: 'Exchange Online', leerWert: 'exo', eigen: { exo: 'Exchange Online' },
     leerText: 'Keine Route — jede Domäne geht an Exchange Online.',
     unbekanntTitel: 'Ziel gibt es nicht — Post geht an Exchange Online',
     loeschen: 'routeLoeschen'

@@ -17,25 +17,22 @@ passiert hat. `DOMAIN_ROUTES` ist eine explizite Betreiber-Whitelist.
 import logging
 import re
 
+import routing_kern
 import settings_store
 
 log = logging.getLogger(__name__)
 
-# Reservierte Ziel-ID für das Standardziel (EXO). Nie in RELAY_TARGETS.
-EXO = "exo"
-# Eingebautes Ziel: der eigene Postfix (Direktversand, `direktversand.py`).
-# Ebenfalls nie in RELAY_TARGETS; gültig nur, solange der Direktversand an ist.
-DIREKT = "direkt"
+# Die Entscheidung je Empfänger steht im gespiegelten `routing_kern`; hier
+# bleiben Ziele, Tenant-Routen, Auflösung und die Nähte des Gateways.
+EXO = routing_kern.EXO        # reservierte Ziel-ID für Exchange Online
+DIREKT = routing_kern.DIREKT  # eingebauter Postfix; gültig nur bei Direktversand an
 
 # Ziel-IDs sind kurze technische Kürzel (kein Anzeigename): eindeutig, URL-fest,
 # als Dict-Schlüssel und in Logzeilen unauffällig.
 _ID_MUSTER = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 
 
-def _domain(adresse: str) -> str:
-    """Kleingeschriebene Domäne einer Adresse (leer, wenn kein '@')."""
-    a = (adresse or "").strip().lower()
-    return a.rsplit("@", 1)[-1] if "@" in a else ""
+_domain = routing_kern.domain
 
 
 def ziele() -> dict:
@@ -44,9 +41,7 @@ def ziele() -> dict:
     return z if isinstance(z, dict) else {}
 
 
-def _routen() -> dict:
-    r = settings_store.get("DOMAIN_ROUTES")
-    return r if isinstance(r, dict) else {}
+_routen = routing_kern.routen
 
 
 def ist_eigenes_ziel(ziel_id: str) -> bool:
@@ -71,23 +66,9 @@ def _waehlbar(ziel_id: str) -> bool:
 
 
 def route_fuer(domain: str) -> str:
-    """Ziel-ID für eine Empfängerdomäne — `EXO`, wenn keine gültige Route greift.
-
-    Zeigt eine Route auf ein Ziel, das es (nicht mehr) gibt, fällt sie defensiv
-    auf EXO zurück und meldet das — Post geht dann über den Standardweg, statt
-    ins Leere zu laufen.
-    """
-    d = (domain or "").strip().lower()
-    if not d:
-        return EXO
-    ziel_id = (_routen().get(d) or "").strip()
-    if not ziel_id or ziel_id == EXO:
-        return EXO
-    if not ziel_gueltig(ziel_id):
-        log.warning("Domänen-Route %s → %r zeigt auf ein unbekanntes oder "
-                    "ausgeschaltetes Ziel — Rückfall auf EXO", d, ziel_id)
-        return EXO
-    return ziel_id
+    """Ziel-ID für eine Empfängerdomäne — `EXO`, wenn keine gültige Route greift
+    (eine Route auf ein unbekanntes oder ausgeschaltetes Ziel fällt auf EXO)."""
+    return routing_kern.route_fuer(domain, ziel_gueltig)
 
 
 # Tenant-IDs sind GUIDs; kleingeschrieben verglichen (EXO schreibt sie klein,
@@ -193,86 +174,61 @@ def _per_empfaenger_aktiv() -> bool:
     return settings_store.get("PER_RECIPIENT_ROUTING") is True
 
 
-def route_fuer_empfaenger(adresse: str) -> str:
-    """Ziel-ID für einen konkreten EMPFÄNGER.
+def _intern(adresse: str) -> bool | None:
+    """Liegt der Empfänger im eigenen Tenant? None, solange die Postfachliste
+    unbekannt ist — der Kern behandelt ihn dann als intern.
 
-    Verfeinert `route_fuer()` um die Per-Empfänger-Entscheidung: Zeigt die
-    Domäne auf ein Nicht-EXO-Ziel (onprem), geht dorthin NUR, wer wirklich dort
-    liegt — d.h. in der maßgeblichen Onprem-MailUser-Liste steht
-    (`exo_mailusers`). Alle übrigen Empfänger derselben Domäne gehen an EXO;
-    im Hybrid stellt EXO ein onprem-Postfach zur Not selbst zu (MailUser),
-    also kein Mailverlust, nur kein unnötiger Umweg über onprem.
-
-    Ist die Option aus, gilt die reine Domänen-Route (Rückwärtskompatibilität:
-    ganze Domäne → Ziel). Für DIREKT gilt sie immer (keine Postfächer dort).
-    """
-    ziel = route_fuer(_domain(adresse))
-    if ziel == EXO:
-        return route_fuer_extern(adresse)
-    # DIREKT (Selbst zustellen) beherbergt keine Postfächer: Kein Empfänger
-    # steht je in der Onprem-MailUser-Liste, die Prüfung unten schickte also
-    # JEDEN an EXO, und die Domänenregel wirkte bei eingeschalteter Option nicht.
-    # Die Per-Empfänger-Entscheidung gilt nur für Ziele mit Postfächern.
-    if ziel == DIREKT or not _per_empfaenger_aktiv():
-        return ziel
-    import exo_mailusers
-    adr = (adresse or "").strip().lower()
-    return ziel if adr in exo_mailusers.adressen_gespeichert() else EXO
-
-
-def extern_ziel() -> str:
-    """Konfiguriertes Ziel für externe Empfänger ("" = keins, also EXO)."""
-    return (settings_store.get("EXTERN_ROUTE") or "").strip().lower()
-
-
-def route_fuer_extern(adresse: str) -> str:
-    """Ziel für einen Empfänger OHNE eigene Domänen-Route.
-
-    Ist ein Ziel für externe Empfänger gesetzt (typisch `direkt`), geht jeder
-    Empfänger außerhalb der Tenant-Domänen dorthin; interne bleiben bei EXO.
-
-    ⚠️ Ausfallrichtung: Ist die Postfachliste (noch) unbekannt, gilt NIEMAND
-    als extern. Sonst ginge auch interne Post am eigenen Exchange vorbei ins
-    Internet — sie käme zwar über den MX wieder an, aber als Post von außen.
-    Maßgeblich ist die Adressliste, nicht `_eigene_domaenen()`: Die Menge ist
+    Maßgeblich ist die Adressliste, nicht nur `_eigene_domaenen()`: Die Menge ist
     nie leer, sobald TENANT_DOMAIN gesetzt ist, enthält ohne Postfachliste aber
-    keine Aliasdomänen — eine Prüfung darauf wäre tot (dieselbe Falle wie in
-    `smtp_relay.pruefe`).
-    """
-    ziel = extern_ziel()
-    if not ziel or ziel == EXO or not ziel_gueltig(ziel):
-        return EXO
-    d = _domain(adresse)
-    if not d:
-        return EXO
+    keine Aliasdomänen (dieselbe Falle wie in `smtp_relay.pruefe`)."""
     import exo_mailboxes
     import smtp_relay
     if not exo_mailboxes.known_addresses():
-        return EXO
-    if d in smtp_relay._eigene_domaenen():
-        return EXO
-    return ziel
+        return None
+    return _domain(adresse) in smtp_relay._eigene_domaenen()
+
+
+def _vor_ort():
+    """Per-Empfänger-Entscheidung: nur wer in der Onprem-MailUser-Liste steht,
+    geht an das Ziel seiner Domäne (`exo_mailusers`); None = Option aus."""
+    if not _per_empfaenger_aktiv():
+        return None
+    import exo_mailusers
+    vorhanden = exo_mailusers.adressen_gespeichert()
+    return lambda adresse: (adresse or "").strip().lower() in vorhanden
+
+
+def route_fuer_empfaenger(adresse: str) -> str:
+    """Ziel-ID für einen konkreten EMPFÄNGER (Rangfolge: routing_kern).
+
+    Zeigt die Domäne auf ein Ziel mit Postfächern (onprem) und ist das
+    Per-Empfänger-Routing an, geht dorthin nur, wer wirklich dort liegt; alle
+    übrigen Empfänger derselben Domäne gehen an EXO (im Hybrid stellt EXO ein
+    onprem-Postfach selbst zu)."""
+    return routing_kern.route_fuer_empfaenger(adresse, ziel_gueltig, _intern, _vor_ort())
+
+
+extern_ziel = routing_kern.extern_ziel
+
+
+def route_fuer_extern(adresse: str) -> str:
+    """Ziel für einen Empfänger OHNE eigene Domänen-Route: die Externroute,
+    wenn er sicher außerhalb des Tenants liegt; sonst EXO."""
+    return routing_kern.route_fuer_extern(adresse, ziel_gueltig, _intern)
 
 
 def setze_extern_route(ziel_id: str) -> None:
     """Ziel für externe Empfänger setzen; leer oder 'exo' = wieder an EXO."""
-    ziel_id = (ziel_id or "").strip().lower()
-    if ziel_id and ziel_id != EXO and not _waehlbar(ziel_id):
-        raise ValueError(f"Ziel {ziel_id!r} gibt es nicht")
-    settings_store.update({"EXTERN_ROUTE": "" if ziel_id == EXO else ziel_id})
+    routing_kern.setze_extern_route(ziel_id, _waehlbar)
 
 
 def gruppiere(rcpt_tos: list[str]) -> dict[str, list[str]]:
     """Empfänger nach aufgelöstem Ziel gruppieren (Reihenfolge bleibt erhalten).
-
-    Schlüssel sind immer entweder `EXO` oder eine gültige Ziel-ID. Der EXO-Eimer
-    fehlt, wenn kein Empfänger dorthin geht. Nutzt `route_fuer_empfaenger`, damit
-    bei aktiver Option nur echte Onprem-Postfächer aufs Ziel gehen (sonst EXO).
-    """
+    Schlüssel sind `EXO` oder eine gültige Ziel-ID. Über route_fuer_empfaenger,
+    damit jeder Empfänger im Gateway denselben Weg nimmt."""
     gruppen: dict[str, list[str]] = {}
     for r in rcpt_tos:
-        ziel_id = route_fuer_empfaenger(r)
-        gruppen.setdefault(ziel_id, []).append(r)
+        gruppen.setdefault(route_fuer_empfaenger(r), []).append(r)
     return gruppen
 
 
@@ -385,31 +341,18 @@ def loesche_ziel(ziel_id: str) -> bool:
     pw = settings_store.get("RELAY_TARGET_PW")
     pw = dict(pw) if isinstance(pw, dict) else {}
     pw.pop(ziel_id, None)
-    r = {d: zid for d, zid in _routen().items() if zid != ziel_id}
     tr = {t: zid for t, zid in _tenant_routen().items() if zid != ziel_id}
-    aenderung = {"RELAY_TARGETS": z, "RELAY_TARGET_PW": pw,
-                 "DOMAIN_ROUTES": r, "TENANT_ROUTES": tr}
-    if extern_ziel() == ziel_id:
-        aenderung["EXTERN_ROUTE"] = ""
+    aenderung = {"RELAY_TARGETS": z, "RELAY_TARGET_PW": pw, "TENANT_ROUTES": tr,
+                 **routing_kern.ohne_ziel(ziel_id)}
     settings_store.update(aenderung)
     return True
 
 
 def setze_route(domain: str, ziel_id: str) -> None:
-    """Eine Domäne einem Ziel zuordnen. `ziel_id` leer oder 'exo' entfernt die
-    Route (die Domäne geht dann wieder an EXO)."""
-    domain = (domain or "").strip().lower().lstrip("@")
-    if not domain or "." not in domain:
-        raise ValueError("Bitte eine gültige Domäne angeben (z. B. contoso.de)")
-    ziel_id = (ziel_id or "").strip().lower()
-    r = dict(_routen())
-    if not ziel_id or ziel_id == EXO:
-        r.pop(domain, None)
-    else:
-        if not _waehlbar(ziel_id):
-            raise ValueError(f"Ziel {ziel_id!r} gibt es nicht")
-        r[domain] = ziel_id
-    settings_store.update({"DOMAIN_ROUTES": r})
+    """Eine Domäne einem Ziel zuordnen. `ziel_id` leer entfernt die Route;
+    'exo' schickt die Domäne ausdrücklich über Exchange Online (Vorrang vor der
+    Route für externe Empfänger)."""
+    routing_kern.setze_route(domain, ziel_id, _waehlbar)
 
 
 def tenant_routen() -> dict:

@@ -277,8 +277,8 @@ async def api_relay_ziel_loeschen(request: Request,
 
 @router.post("/api/relay/route")
 async def api_relay_route(request: Request, user: str = Depends(_require_admin)):
-    """Eine Empfängerdomäne einem Ziel zuordnen. Ziel leer/'exo' entfernt die
-    Route (Domäne geht wieder an EXO)."""
+    """Eine Empfängerdomäne einem Ziel zuordnen. Ziel leer entfernt die Route;
+    'exo' schickt die Domäne ausdrücklich über Exchange Online."""
     daten = await request.json()
     try:
         domain_routing.setze_route(daten.get("domain") or "", daten.get("ziel") or "")
@@ -286,7 +286,7 @@ async def api_relay_route(request: Request, user: str = Depends(_require_admin))
         return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
     log.info("Domänen-Route %s→%s durch %s gesetzt",
              (daten.get("domain") or "").strip().lower(),
-             (daten.get("ziel") or "exo").strip().lower(), user)
+             (daten.get("ziel") or "—").strip().lower(), user)
     return JSONResponse({"ok": True})
 
 
