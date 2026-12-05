@@ -46,7 +46,7 @@ _cache: list[dict] = []
 _cache_ts: float = 0.0
 _fehl_ts: float = 0.0             # letzter GESCHEITERTER Abruf (monotonic), 0 = keiner
 # Zeitstempel „abgelaufen“: NICHT 0.0 — time.monotonic() zählt ab Systemstart; in der
-# ersten Stunde nach einem Neustart (CI-Runner, Pi) wäre 0 noch „frisch“ und
+# ersten Stunde nach einem Systemstart wäre 0 noch „frisch“ und
 # invalidate_cache() wirkungslos.
 _ABGELAUFEN = float("-inf")
 

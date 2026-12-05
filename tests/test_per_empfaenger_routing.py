@@ -58,8 +58,8 @@ _JSON = """[
    "addresses":["SMTP:Max.Mustermann@firma.example","smtp:maxm@firma.example","SIP:max@firma.example"]},
   {"primary":"gast.extern@partner.example","RecipientTypeDetails":"GuestMailUser",
    "addresses":["SMTP:gast.extern@partner.example"]},
-  {"primary":"0000000a.contoso.onmicrosoft.com@emea.teams.ms","RecipientTypeDetails":"MailUser",
-   "addresses":["SMTP:0000000a.contoso.onmicrosoft.com@emea.teams.ms"]}
+  {"primary":"0000aaaa.contoso.onmicrosoft.com@emea.teams.ms","RecipientTypeDetails":"MailUser",
+   "addresses":["SMTP:0000aaaa.contoso.onmicrosoft.com@emea.teams.ms"]}
 ]"""
 
 

@@ -437,7 +437,7 @@ def test_feste_mailadresse_wird_kein_kontaktbaustein():
 
 def test_feste_rufnummer_wird_kein_kontaktbaustein():
     b = tp._als_link_block(_zelle(
-        '<td>Tel: <a href="tel:+4924112345">+49 241 12345</a></td>'))
+        '<td>Tel: <a href="tel:+493012345">+49 30 12345</a></td>'))
     assert b is None, f"feste Rufnummer wurde zu {b}"
 
 
@@ -457,12 +457,12 @@ def test_platzhalter_werden_weiterhin_erkannt():
 def test_feste_angaben_bleiben_im_ergebnis_wortgetreu():
     """Der Beweis über den ganzen Weg: was drinstand, steht danach noch drin."""
     roh = ('<div><p>Musterfirma GmbH</p>'
-           '<p>Tel: <a href="tel:+4924112345">+49 241 12345</a></p>'
+           '<p>Tel: <a href="tel:+493012345">+49 30 12345</a></p>'
            '<p><a href="mailto:info@fremdefirma.example">info@fremdefirma.example</a></p></div>')
     meta = tp.parse_html(roh)
     meta.pop("_hinweise", None)
     erneut = tb.render_html(meta)
-    for fest in ("info@fremdefirma.example", "+49 241 12345", "Musterfirma GmbH"):
+    for fest in ("info@fremdefirma.example", "+49 30 12345", "Musterfirma GmbH"):
         assert fest in erneut, f"'{fest}' ging verloren oder wurde ersetzt:\n{erneut}"
     assert "{{ user." not in erneut, (
         f"feste Angaben wurden durch Platzhalter ersetzt:\n{erneut}")
@@ -849,9 +849,9 @@ def test_umgewandelte_vorlage_rendert_auch_wirklich():
     meta.pop("_hinweise", None)
     erzeugt = tb.render_html(meta)
     ausgabe = SandboxedEnvironment().from_string(erzeugt).render(
-        user={"companyName": "Musterfirma", "phone": "+49 241 1"}, custom={})
+        user={"companyName": "Musterfirma", "phone": "+49 30 1"}, custom={})
     assert "Musterfirma" in ausgabe, f"Vorlage rendert leer:\n{ausgabe!r}"
-    assert "+49 241 1" in ausgabe
+    assert "+49 30 1" in ausgabe
     assert ausgabe.strip(), "Ergebnis ist vollständig leer"
 
 

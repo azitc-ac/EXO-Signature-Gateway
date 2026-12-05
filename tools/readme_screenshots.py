@@ -15,7 +15,7 @@ os.environ["DATA_DIR"] = str(tmp / "data"); os.environ["TEMPLATE_DIR"] = str(tmp
 sys.path.insert(0, str(REPO / "app"))
 import settings_store, sso, graph_client, signature_engine
 settings_store.init() if hasattr(settings_store, "init") else None
-settings_store.update({"GATEWAY_NAME": "Contoso Mail-Gateway", "ABWESENHEIT_AKTIV": True,
+settings_store.update({"GATEWAY_NAME": "Contoso Mail-Gateway", "PUBLIC_HOSTNAME": "gateway.contoso.example", "ABWESENHEIT_AKTIV": True,
                        "SELF_SERVICE_ENABLED": True, "ADDIN_ENABLED": True})
 sso._get_secret = lambda: "screenshot-geheimnis"
 sso._noch_gueltig = lambda p: True       # Widerrufsprüfung: Wegwerf-Sitzung ohne Kontoverzeichnis
@@ -167,6 +167,13 @@ with sync_playwright() as pw:
     for f in OUT.glob("*.png"): f.unlink()
 
     c, pg = seite(1440, 900, "light", True, "/relay"); element(pg, "#geraete-anzahl", "relay"); c.close()
+    c, pg = seite(1100, 1600, "light", True, "/setup")
+    try:
+        pg.locator("#step-3").screenshot(path=str(OUT / "entra-login-schritt4.png"), timeout=15000)
+        print("ok entra-login-schritt4")
+    except Exception as exc:                              # noqa: BLE001
+        fehlt.append("entra-login-schritt4"); print("FEHLT entra-login-schritt4", str(exc).splitlines()[0][:120])
+    c.close()
 
     c, pg = seite(1280, 900, "light", True, "/abwesenheit"); element(pg, "#ab-tbody", "abwesenheit-uebersicht"); c.close()
     c, pg = seite(393, 850, "light", False, "/self")

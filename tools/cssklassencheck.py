@@ -37,6 +37,7 @@ Aufruf:
 from __future__ import annotations
 
 import re
+import json
 import sys
 from pathlib import Path
 import hub_baum
@@ -49,12 +50,21 @@ HUB = hub_baum.pfad()
 ERLAUBT: dict[str, str] = {
     # Anker für JavaScript und Tests, nicht für Gestaltung.
     "js-hook": "reiner Zugriffsanker, absichtlich ohne Darstellung",
-    # Hub
-    "cb-log": "Hub/kunden.html: JS-Anker (querySelector in toggle()), ohne Darstellung",
-    "cb-cert": "Hub/kunden.html: JS-Anker (querySelector in toggle()), ohne Darstellung",
-    "b-": "Hub/customer.html: `b-{{ c.status }}` — Präfix + Jinja-Status; die Zielklassen "
-          "(b-approved/-pending/-suspended/-rejected) sind in base.html definiert",
 }
+
+# Ausnahmen der Betreiber-Anwendung stehen in deren Baum:
+# $HUB_BAUM/tools/cssklassen_hub.json, Form {"erlaubt": {"klasse": "Grund", …}}.
+HUB_AUSNAHMEN = "tools/cssklassen_hub.json"
+
+
+def _hub_ausnahmen() -> dict[str, str]:
+    if not HUB:
+        return {}
+    datei = HUB / HUB_AUSNAHMEN
+    if not datei.is_file():
+        print(f"-- {HUB_AUSNAHMEN} fehlt im Hub-Baum — keine Ausnahmen für den Hub")
+        return {}
+    return dict(json.loads(datei.read_text(encoding="utf-8")).get("erlaubt", {}))
 
 # Präfixe, hinter denen erzeugte Namen stehen (Zustandsklassen aus Daten).
 ERLAUBTE_PRAEFIXE: tuple[str, ...] = ()
@@ -203,6 +213,7 @@ def main(argv: list[str]) -> int:
     if "--hub" in argv:
         if HUB:
             baeume.append((HUB, "Hub"))
+            ERLAUBT.update(_hub_ausnahmen())
         else:
             print(hub_baum.uebersprungen())
 

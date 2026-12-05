@@ -59,14 +59,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ## v1.15.27 — 2026-12-04 — Beispielwerte in Eingabefeldern
 
-- **Beispielwerte** in Eingabefeldern und Hinweisen (Mail-Adressen, Domänen, IP-Adressen) nutzen reservierte Beispieladressen (`example.com`, `192.0.2.x`) statt real vergebener Domänen und Netze.
+- **Beispielwerte** in Eingabefeldern und Hinweisen (Mail-Adressen, Domänen, IP-Adressen) nutzen reservierte Domänen und Netze (`example.com`, `192.0.2.x`).
 
 **Zu tun:** nichts.
 
 ## v1.15.26 — 2026-12-04 — Gekürzte Hinweise ohne Strich, Beispielwerte, Rechtstexte
 
 - **Gekürzte Hinweistexte:** Steht in der verborgenen dritten Zeile eines auf zwei Zeilen gekürzten Hinweises ein Code-Ausdruck, ragte dessen Innenabstand als Strich unter die zweite Zeile. Zugeklappt hat er jetzt keinen Innenabstand mehr.
-- **Beispielwerte in Eingabefeldern** (u. a. EWS-Adresse, Domänencontroller, Testadresse, Hosts-Einträge) nutzen eine reservierte Beispieldomäne statt einer echten.
+- **Beispielwerte in Eingabefeldern** (u. a. EWS-Adresse, Domänencontroller, Testadresse, Hosts-Einträge) nutzen eine reservierte Domäne.
 - **DMARC-Auswertung:** Der Vorschau-Hinweis sagt, dass sich Befunde und Empfehlungen mit den nächsten Fassungen noch ändern können.
 - **Rechtstexte:** In der Datenschutzerklärung nennt die Schlusszeile jetzt dieselbe Fassung wie der Kopf (1.6 vom 2. Dezember 2026). In der Änderungshistorie der Preisliste ist ein überflüssiger Satz zu Fassung 1.2 entfallen. Inhaltlich ändert sich an beiden Dokumenten nichts; beide brauchen keine Zustimmung.
 
@@ -847,8 +847,7 @@ Derselbe Fehler betraf den Abgleich der Anwendungsberechtigungen. Nach einer
 neu erteilten Rolle sollte das Gateway sein zwischengespeichertes Token
 verwerfen, damit der Betrieb die Rolle sofort nutzt. Weil das Betriebstoken nie
 gefunden wurde, unterblieb das, und die neue Rolle wirkte erst mit dem Ablauf
-des alten Tokens. Eine Prüfung verhindert, dass
-die leere Abfrage wieder als Cache-Leser verwendet wird.
+des alten Tokens.
 
 **Zu tun:** nichts.
 
@@ -877,16 +876,14 @@ Die Gesundheitsspalte der Postfächer zeigte den Zustand „Wartet“ (v1.13.5)
 als ⏳. Das Zeichen hat Emoji-Darstellung. Auf Systemen ohne Emoji-Schrift
 erscheint es als leeres Kästchen, und weil die Spalte nur das Zeichen zeigt,
 war der Zustand dort nicht zu erkennen. Es heißt jetzt ◷ (Uhrsymbol aus den
-geometrischen Formen, wie ● und ✗ in gewöhnlichen Schriften enthalten). Eine
-Prüfung hält Emoji-Zeichen aus den Statustabellen heraus.
+geometrischen Formen, wie ● und ✗ in gewöhnlichen Schriften enthalten).
 
 **Dateirechte beim Start:** Das Gateway zieht beim Start die Rechte aller
 Geheimnisdateien unter `data/` auf 600 (Ordner 700) nach. Bisher stand danach
 nur eine Sammelwarnung im Protokoll („1 Datei(en) … korrigiert“). Welche Datei
 zu offen entstanden war, ließ sich damit nicht feststellen. Jetzt steht jede
 korrigierte Datei und jeder korrigierte Ordner mit seinem Pfad relativ zu
-`data/` als eigene Zeile im Protokoll (INFO, ohne Inhalt). Gemeinsamer
-Baustein mit Hub und Relay.
+`data/` als eigene Zeile im Protokoll (INFO, ohne Inhalt).
 
 **Zu tun:** nichts.
 
@@ -993,8 +990,8 @@ enthalten kein Geheimnis.
 
 ## v1.13.4 — 2026-11-28 — Rückbau-Vorschau: Datenverzeichnis und fehlende Anbindung
 
-`app/rueckbau.py` nimmt das Datenverzeichnis jetzt aus `config.DATA_DIR`
-statt aus einem festen Pfad. Ist das Gateway noch nicht an Exchange
+Die Rückbau-Vorschau findet das Datenverzeichnis auch bei abweichendem
+Installationsort. Ist das Gateway noch nicht an Exchange
 angebunden (keine App-ID, keine Tenant-Domäne oder kein `auth.pfx`), meldet
 der Aufruf, was fehlt, und versucht keine Anmeldung.
 
@@ -2175,14 +2172,6 @@ bekommt die Gruppenrolle in diesem Fall nicht.
 * Nach dem Anlegen braucht Entra einige Minuten, bis die Lese-App Tokens
   bekommt; der Abruf sagt das so.
 
-### Berichtigung zu v1.12.139
-
-Der Eintrag zu v1.12.139 beschreibt einen Fehler, den es nicht gab: „Fehlende
-Berechtigungen erteilen“ verwarf die zwischengespeicherten App-Tokens schon
-vorher selbst, gleich nach der Rollenzuweisung. Die mit v1.12.139 hinzugefügte
-zweite Stelle tat dasselbe noch einmal und ist wieder entfernt. Das Verhalten
-ändert sich nicht. Der Test dazu prüft jetzt den vollständigen Ablauf.
-
 **Zu tun:** nichts. Liest du DMARC-Berichte aus einer Microsoft-365-Gruppe und
 ist die Postfach-Eingrenzung aktiv, klicke unter Einstellungen → DMARC auf
 „Fehlende Berechtigungen erteilen“.
@@ -2517,9 +2506,8 @@ Protokoll, sondern eine Zeile auf Debug-Stufe. Echte Fehler bleiben sichtbar.
 * **Abnahme** (*Einrichtung → Verbindungstest & Abnahme*): Die Punkte werden
   jetzt nebeneinander geprüft statt nacheinander. Zwei davon (Kennung und
   Empfängerbedingung der Transportregeln) bauen je eine PowerShell-Sitzung zu
-  Exchange Online auf, rund 15 Sekunden je Sitzung. Gemessen auf einem
-  Raspberry Pi: 41 Sekunden für 39 Punkte, davon 33 Sekunden in diesen beiden.
-  Jetzt bestimmt der langsamste Punkt die Dauer, nicht die Summe.
+  Exchange Online auf, rund 15 Sekunden je Sitzung; zusammen machten sie den
+  größten Teil der Laufzeit aus. Jetzt bestimmt der langsamste Punkt die Dauer, nicht die Summe.
 * **Die Oberfläche stand still**, solange die Abnahme lief, und ebenso beim
   Einrichten des Exchange-Connectors, der S/MIME-Regeln und des IMAP-Zugriffs:
   Diese Schritte warteten auf Exchange, ohne andere Anfragen durchzulassen,
@@ -3862,10 +3850,8 @@ Online bleibt unverändert. Das Verfassen-Add-in verlangt höchstens 1.5 und
 nimmt weiter dasselbe Manifest.
 
 **Anleitung: `-FileData` zuerst.** `New-App -Url` lädt das Manifest vom
-Exchange-Server aus, nicht vom Rechner des Admins. Im Test scheiterte es mit
-„The app couldn't be downloaded.“, obwohl das Gateway das Manifest ohne
-Anmeldung und ohne Umleitung ausliefert. Die Ursache ist noch offen. Die
-Anleitung nennt deshalb zuerst den Befehl mit `-FileData` (Manifest
+Exchange-Server aus, nicht vom Rechner des Admins. Die Anleitung nennt
+zuerst den Befehl mit `-FileData` (Manifest
 herunterladen, auf den Server legen) und danach den mit `-Url`.
 
 **Zu tun:** Wenn du das Knopf-Add-in in Exchange lokal bereitstellen willst:
@@ -4030,8 +4016,7 @@ Systemuhr (`time.monotonic()`), die beim Start des Hosts bei 0 beginnt:
 ## v1.12.67 — 2026-11-18 — Hunderte Hybrid-Nutzer; Regelprobe auch für Hybrid-Nutzer
 
 Durchsicht aller Abläufe, die mit der Zahl der Postfächer wachsen, für den
-Betrieb mit hunderten Hybrid-Nutzern (v1.12.55). Gemessen mit erfundenen
-Daten auf einem Raspberry Pi 4 und gegen eine lokale Exchange SE im Testnetz.
+Betrieb mit hunderten Hybrid-Nutzern (v1.12.55).
 
 **Postfachliste.** Die Liste suchte für jede Zeile den Eintrag in der ganzen
 Konfiguration neu (Index je Zeile neu gebaut). Bei 700 Postfächern dauerte die
@@ -5471,16 +5456,6 @@ oben rechts:
   können Stunden bis Tage vergehen; bis dahin arbeitet die bisherige weiter.
 - *Bypass-Wächter als Azure Function:* *Erweitert → Bypass-Wächter → Code
   aktualisieren* (v1.11.64).
-
-## v1.11.67 — 2026-11-12 — Berichtigung zum Bypass-Wächter (v1.11.64)
-
-- Der Eintrag zu v1.11.64 stellte dar, ein Azure-Wächter bleibe nach einer
-  Exchange-Störung dauerhaft handlungsunfähig, bis die Function neu startet. Das
-  ist nicht belegt: Der Wächter erholte sich nach Ende der Störung von selbst.
-  Das Aufräumen der Exchange-Sitzung bleibt als Vorsorge; der Eintrag ist
-  entsprechend berichtigt.
-
-**Zu tun:** nichts.
 
 ## v1.11.66 — 2026-11-12 — Interne Mails aus dem klassischen Outlook: Logo der Add-in-Signatur intakt, keine zweite Signatur
 
@@ -8252,8 +8227,6 @@ kommt mit dem Update und bleibt untätig. Willst du ihn nutzen:
   stand dort etwa „keine Anbindung“, oder ein Versuch wurde abgebrochen.
 - Auf der **Relay-Seite** überschreibt ein Fehler beim Laden von Domänen,
   Statistik oder Protokoll nicht mehr die Geräteliste.
-- Tests sperren neue Abrufe von Hand, Werte in Knopf-Aufrufen ohne
-  Skript-Maskierung und von Hand gelesene Feldwerte.
 
 **Zu tun:** Aktualisiere das Gateway (siehe Sicherheit oben). Sonst nichts.
 
@@ -8266,7 +8239,6 @@ kommt mit dem Update und bleibt untätig. Willst du ihn nutzen:
   hatten keine Entsprechung im Dunkelmodus. Die Farben stehen jetzt im
   Stylesheet, in sieben Gruppen für hell und dunkel. Verschlüsselt und
   entschlüsselt erscheinen in Blautönen statt in Türkis.
--  Eine neue Aktion ohne Namen fällt damit auf.
 
 **Zu tun:** nichts.
 
@@ -8300,9 +8272,8 @@ kommt mit dem Update und bleibt untätig. Willst du ihn nutzen:
   entfallen. Die Oberfläche rief ihn nur noch von den zwei eben genannten
   Schaltern auf, und er prüfte genauso wie `POST /settings`. Rufst du ihn per
   Skript auf, nimm `POST /settings` mit denselben Schlüsseln.
-- Tests sperren Farben aus JavaScript ganz (vorher nur gegen Zuwachs) und
-  prüfen, dass jeder Zustand, den ein Skript setzt, eine Regel für den hellen
-  und den dunklen Modus hat.
+- Jeder Zustand, den ein Skript setzt, hat eine Farbe für den hellen und den
+  dunklen Modus.
 
 **Zu tun:** nichts. Rufst du `POST /api/settings/partial` selbst auf (Skript,
 Automatisierung), stelle auf `POST /settings` um.
@@ -8346,8 +8317,8 @@ Automatisierung), stelle auf `POST /settings` um.
   Die Texte stammen vom eigenen Gateway bzw. aus Eingaben der Administration.
 - **Gemeinsame Bausteine.** Knopfaktionen, Datei-Uploads (zehn Stellen in
   sechs Seiten) und Downloads laufen über je eine Funktion statt über
-  handgeschriebene Varianten auf jeder Seite. Tests verhindern neue
-  Handarbeit. Der Anteil kopierten UI-JavaScripts sinkt um knapp ein Drittel.
+  handgeschriebene Varianten auf jeder Seite; sie verhalten sich damit überall
+  gleich.
 
 **Zu tun:** nichts.
 
@@ -8357,8 +8328,7 @@ Die Auswahl von Banner und Disclaimer in jeder Postfachzeile war zweimal
 ausgeschrieben, und das Umschalten der Vorlagenrichtlinie schrieb ihren Zustand
 ein drittes und viertes Mal aus. Jetzt bauen eine Funktion die Zelle und eine
 zweite deren Zustand: Sperre ohne Signatur oder unter Richtlinie, unter
-Richtlinie deren Wert, sonst der eigene. Das Verhalten bleibt gleich. Tests
-prüfen beide Fälle und das Umschalten.
+Richtlinie deren Wert, sonst der eigene. Das Verhalten bleibt gleich.
 
 **Zu tun:** nichts.
 
@@ -8407,8 +8377,7 @@ prüfen beide Fälle und das Umschalten.
   bei einer unlesbaren Antwort deren Anfang enthalten. Solche Texte können Namen aus Exchange oder Eingaben
   enthalten. Eine spitze Klammer darin wurde dann als HTML ausgewertet statt
   als Text angezeigt. Betroffen waren nur Seiten, die eine Anmeldung als Admin
-  erfordern. Jetzt werden diese Texte überall maskiert, und ein Test lässt
-  keine neue ungeschützte Stelle zu.
+  erfordern. Jetzt werden diese Texte überall maskiert.
 - **Postfächer → Add-in-Vorlagen:** Die Auswahl in der Richtlinie und die in
   jeder Postfachzeile waren zwei getrennt geschriebene, gleiche Bausteine. Jetzt
   ist es einer. Das Verhalten bleibt gleich; in der Richtlinie bricht die

@@ -142,14 +142,14 @@ def test_signatur_im_text_der_beantworteten_mail_zaehlt_wie_im_gateway(antwort, 
 
 
 SIG_ZEILEN = ("<table><tr><td>Erika Mustermann - Beratung</td></tr>"
-              "<tr><td>Musterweg 1, 52066 Aachen</td></tr><tr><td>Tel. +49 241 123456</td></tr>"
+              "<tr><td>Musterweg 1, 12345 Musterstadt</td></tr><tr><td>Tel. +49 30 1234567</td></tr>"
               "<tr><td>erika@firma-test.example</td></tr></table>")
 
 
 @pytest.mark.parametrize("html, erwartet", [
     # Fremdes Outlook hat die Kennung verworfen, der Text ist geblieben.
     ("<p>Gern.</p><div>Von: Erika</div><p>Erika Mustermann - Beratung<br>Musterweg 1,"
-     "&nbsp;52066 Aachen<br>Tel.  +49 241 123456</p>", True),
+     "&nbsp;12345 Musterstadt<br>Tel.  +49 30 1234567</p>", True),
     # Nur eine Zeile (die Adresse steht z. B. im Kopf) — zu wenig.
     ("<p>An: erika@firma-test.example</p><p>Hallo</p>", False),
     ("<table><tr><td>x-sig-applied</td><td>1</td></tr></table>", False),
@@ -736,8 +736,8 @@ def _antwort_mail(rumpf, in_reply_to=None, references=None):
     return roh.replace("Message-ID: <m1@firma.example>\r\n", "Message-ID: <m1@firma.example>\r\n" + kopf).encode()
 
 
-GW_SIG = ("<table><tr><td>Max Muster - Beratung</td></tr><tr><td>Musterweg 1, 52066 Aachen</td></tr>"
-          "<tr><td>Tel. +49 241 123456</td></tr><tr><td>max@firma.example</td></tr></table>")
+GW_SIG = ("<table><tr><td>Max Muster - Beratung</td></tr><tr><td>Musterweg 1, 12345 Musterstadt</td></tr>"
+          "<tr><td>Tel. +49 30 1234567</td></tr><tr><td>max@firma.example</td></tr></table>")
 
 
 @pytest.fixture
@@ -776,21 +776,21 @@ def test_gw_ohne_in_reply_to_zaehlt_der_letzte_verweis(gw_kette):
 def test_gw_signaturtext_im_zitat_ohne_kennung(gw_kette):
     # Fremdes Outlook hat die Gateway-Kennung beim Zitieren verworfen.
     zitat = ('<div id="divRplyFwdMsg">Von: Kunde</div><div><p>Frage</p><p>Max Muster - Beratung<br>'
-             'Musterweg 1, 52066 Aachen<br>Tel. +49 241 123456</p></div>')
+             'Musterweg 1, 12345 Musterstadt<br>Tel. +49 30 1234567</p></div>')
     html = _versand(gw_kette, _antwort_mail("<p>Antwort</p>" + zitat, in_reply_to="<kunde@x.example>"))
     assert _bekam(html) == "Kurz"
 
 
 def test_gw_signaturtext_nur_im_verfassenbereich_zaehlt_nicht(gw_kette):
     # Die Client-Signatur im eigenen Text darf keine Kette vortäuschen.
-    eigen = "<p>Antwort</p><p>Max Muster - Beratung<br>Musterweg 1, 52066 Aachen<br>Tel. +49 241 123456</p>"
+    eigen = "<p>Antwort</p><p>Max Muster - Beratung<br>Musterweg 1, 12345 Musterstadt<br>Tel. +49 30 1234567</p>"
     html = _versand(gw_kette, _antwort_mail(eigen, in_reply_to="<kunde@x.example>"))
     assert "[Kurz]" not in html
 
 
 def test_gw_signaturtext_ueber_dem_zitat_zaehlt_nicht(gw_kette):
     # Client-Signatur im eigenen Text, darunter ein Zitat OHNE die eigene.
-    eigen = "<p>Antwort</p><p>Max Muster - Beratung<br>Musterweg 1, 52066 Aachen<br>Tel. +49 241 123456</p>"
+    eigen = "<p>Antwort</p><p>Max Muster - Beratung<br>Musterweg 1, 12345 Musterstadt<br>Tel. +49 30 1234567</p>"
     zitat = '<div id="divRplyFwdMsg">Von: Kunde</div><div><p>Frage ohne Signatur von Max</p></div>'
     html = _versand(gw_kette, _antwort_mail(eigen + zitat, in_reply_to="<kunde@x.example>"))
     assert "[Kurz]" not in html
