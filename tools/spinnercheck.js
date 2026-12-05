@@ -68,7 +68,8 @@ function skripte(html) {
 }
 
 function ohneJinja(src) {
-  return src.replace(/\{\{[\s\S]*?\}\}/g, '0').replace(/\{%[\s\S]*?%\}/g, '');
+  return src.replace(/\{#[\s\S]*?#\}/g, '')
+            .replace(/\{\{[\s\S]*?\}\}/g, '0').replace(/\{%[\s\S]*?%\}/g, '');
 }
 
 function parse(code) {
@@ -162,7 +163,13 @@ const benutzt = new Set();
 
 function pruefe(datei, html, gemeinsam) {
   let baum = null;
-  try { baum = parse(ohneJinja(skripte(html))); } catch (e) { /* jscheck meldet Syntax */ }
+  const code = skripte(html);
+  // Ein Skript, das sich nicht einlesen lässt, ist ein Fund: Still
+  // übersprungen bliebe die ganze Seite ungeprüft.
+  if (code.trim()) {
+    try { baum = parse(ohneJinja(code)); }
+    catch (e) { return [`${datei}: Seitenskript nicht lesbar (${e.message}) — Seite ungeprüft`]; }
+  }
   const fns = new Map([...gemeinsam, ...(baum ? funktionen(baum) : new Map())]);
   const zeigt = new Map();   // Funktion ruft selbst knopfAktion/laeuftZeigen
   const ruft = new Map();

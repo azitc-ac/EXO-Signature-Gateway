@@ -80,3 +80,16 @@ def test_bestand_ist_sauber_und_jede_ausnahme_trifft():
                         str(WURZEL / "app/webui/templates"), str(WURZEL / "app/webui/static/common.js")],
                        capture_output=True, text=True)
     assert r.returncode == 0, r.stdout[-3000:] + r.stderr
+
+
+def test_unlesbares_skript_ist_ein_fund():
+    """Still übersprungen bliebe die ganze Seite ungeprüft."""
+    funde = _funde(_seite("async function los( { await postJSON('/x', {}); }"))
+    assert funde and "nicht lesbar" in funde[0], funde
+
+
+def test_jinja_kommentar_stoert_nicht():
+    html = _seite("{# Hinweis mit ' und { Klammer #}\n"
+                  "async function los() { return knopfAktion(klickKnopf(), '', async () => {"
+                  " await postJSON('/x', {}); }); }")
+    assert _funde(html) == []
