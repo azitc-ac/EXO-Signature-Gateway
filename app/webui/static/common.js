@@ -49,7 +49,7 @@ function showMsg(el, text, ok) {
  * Zustand folgt („aus Direktversand“), mit href als Verweis dorthin.
  * Ändert sich Zustand oder Text gegenüber dem letzten Aufruf, leuchtet die Zeile
  * kurz auf (data-neu, 1,6 s); der erste Aufruf nach dem Laden nicht.
- * Farben nur über data-zustand — siehe showMsg. */
+ * Die Farbe folgt allein aus data-zustand. */
 const STATUS_ZUSTAENDE = ['ok', 'warnung', 'fehler', 'aus', 'laedt'];
 function statusZeigen(el, zustand, text, optionen) {
   if (typeof el === 'string') el = document.getElementById(el);
