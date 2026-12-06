@@ -497,9 +497,14 @@ def test_groesseres_fenster_setzt_delta_neu_auf(nb, graph):
     notbetrieb.abgleich_alle()
     nb["NOTBETRIEB_FENSTER"] = {"mail": 10}
     graph.aufrufe.clear()
+    # Bezugszeit um den Aufruf herum messen, nicht JETZT (Importzeit): Über Mitternacht
+    # rechnet der Code sonst mit einem anderen Tag als der Test.
+    vorher = datetime.now(timezone.utc)
     notbetrieb.abgleich_alle()
+    nachher = datetime.now(timezone.utc)
     neu = [a[1] for a in graph.aufrufe if "ord-in/messages/delta" in a[1]]
-    assert neu and "receivedDateTime+ge+" + _iso(JETZT - timedelta(days=10))[:10] in neu[0]
+    tage = {_iso(t - timedelta(days=10))[:10] for t in (vorher, nachher)}
+    assert neu and any("receivedDateTime+ge+" + tag in neu[0] for tag in tage), (neu, tage)
 
 
 def test_deaktiviertes_postfach_verliert_kopien_aber_nicht_lokale_post(nb, graph):
