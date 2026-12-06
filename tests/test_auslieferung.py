@@ -151,6 +151,18 @@ def test_hook_produkt_zaehlt_hoch(wegwerf):
     assert (wegwerf / "VERSION").read_text().strip() == "1.2.4"
 
 
+def test_hook_zweiter_anlauf_zaehlt_nicht_doppelt(wegwerf):
+    """Lehnt ein späterer Hook den Commit ab, bleibt die erhöhte VERSION in Arbeitskopie
+    und Index stehen. Der nächste Anlauf darf nicht noch einmal zählen — sonst passt
+    der Changelog-Kopf (v1.2.4) nicht mehr zur Version."""
+    (wegwerf / "VERSION").write_text("1.2.4\n")
+    _git("add", "VERSION", cwd=wegwerf)
+    p = _commit(wegwerf, {"app/a.py": "x = 4\n", "CHANGELOG.md": _changelog_mit("## v1.2.4 — neu")})
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert (wegwerf / "VERSION").read_text().strip() == "1.2.4"
+    assert _git("show", "HEAD:VERSION", cwd=wegwerf).stdout.strip() == "1.2.4"
+
+
 def test_hook_produkt_ohne_changelog_abgelehnt(wegwerf):
     assert _commit(wegwerf, {"app/a.py": "x = 3\n"}).returncode != 0
 

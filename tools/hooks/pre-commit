@@ -81,7 +81,11 @@ fi
 
 VERSION_FILE="VERSION"
 if [ -f "$VERSION_FILE" ]; then
-    current=$(cat "$VERSION_FILE")
+    # Von der Fassung in HEAD aus zählen, nicht von der Arbeitskopie: Lehnt ein
+    # späterer Hook (commit-msg) den Commit ab, steht die erhöhte Nummer schon in
+    # Arbeitskopie und Index — der nächste Anlauf zählte sonst ein zweites Mal,
+    # und VERSION liefe dem Changelog-Kopf davon.
+    current=$(git show HEAD:"$VERSION_FILE" 2>/dev/null || cat "$VERSION_FILE")
     IFS='.' read -r major minor patch <<< "$current"
     new_version="$major.$minor.$((patch + 1))"
     echo "$new_version" > "$VERSION_FILE"
