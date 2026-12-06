@@ -29,6 +29,11 @@ os.environ.setdefault("DATA_DIR", str(_TEST_DATA))
 
 APP = Path(__file__).resolve().parent.parent / "app"
 sys.path.insert(0, str(APP))
+# Prüfwerkzeuge importieren Geschwister (hub_baum) aus ihrem Ordner — als Skript
+# gestartet liegt der im Suchpfad, per spec_from_file_location geladen nicht. Ohne
+# diese Zeile hinge ein Werkzeugtest davon ab, ob ein anderer Test tools/ schon
+# ergänzt hat. Hinten angehängt: app/ geht bei gleichem Namen vor.
+sys.path.append(str(APP.parent / "tools"))
 
 
 def test_datenverzeichnis() -> Path:

@@ -5,6 +5,17 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.49 — 2026-12-06 — Wegweiser zu Einstellungen berichtigt
+
+- Mehrere Hinweise nannten Wege zu Einstellungen, die es unter diesem Namen nicht mehr gibt. Sie zeigen jetzt auf die richtige Stelle:
+  - **Einrichtung → Update-Dienst:** Gateway-Updates aus der Oberfläche liegen unter *Einstellungen → Update & Backup → Gateway aktualisieren*, nicht unter „Erweitert“.
+  - **Update & Backup:** Der Hinweis auf das EXO-PowerShell-Zertifikat führt nach *Einstellungen → Erweitert → EXO PowerShell Zertifikat*; der Hinweis bei nicht erkanntem Update-Dienst heißt *Einstellungen → Einrichtung → Update-Dienst*.
+  - **Postfächer:** Das Outlook Add-in wird unter *Einstellungen → Einrichtung → Outlook Add-in* eingeschaltet; dort liegt auch *App-Paket herunterladen*.
+  - **Erweitert → Diagnose & Support:** Die Registrierung beim Support-Hub liegt unter *Einstellungen → Anbindung & Lizenzen → Anbindung*.
+  - **EXO-Ausfallschutz:** Fehlt die Außenadresse für das Teams-Paket, wird sie unter *Einstellungen → Einrichtung → Outlook Add-in* als Basis-URL eingetragen.
+
+**Zu tun:** nichts.
+
 ## v1.15.48 — 2026-12-06 — DKIM: neuer Schlüssel gilt erst, wenn er im DNS steht
 
 - **Einstellungen → Mail-Routing → Selbst zustellen → DKIM-Schlüssel:** *Neuer Schlüssel* stellt nicht mehr sofort um. Der neue Schlüssel bekommt einen neuen Selektor und liegt zunächst nur bereit; signiert wird weiter mit dem bisherigen. Die Tabelle zeigt den neuen Eintrag. Setze ihn zusätzlich als TXT ins DNS und lass den bisherigen stehen. Sobald der neue Eintrag im öffentlichen DNS zu finden ist und zum Schlüssel passt, stellt das Gateway von selbst um (stündliche Prüfung). Mit *Jetzt umstellen* geht es sofort, aber auch nur nach erfolgreicher Prüfung. *Verwerfen* löscht den bereitliegenden Schlüssel.

@@ -3,7 +3,7 @@
 # (Raspberry Pi, on-prem, reines `docker compose`), nicht nur auf Azure.
 #
 # `azure-vm-setup.ps1` installiert den Watcher selbst. Der Dienst wird aber
-# für UI-gesteuerte Updates (Erweitert → Gateway aktualisieren) auf ALLEN
+# für UI-gesteuerte Updates (Einstellungen → Update & Backup → Gateway aktualisieren) auf ALLEN
 # Installationswegen gebraucht. Dieses Skript setzt dieselbe systemd-Unit auf,
 # unabhängig von Azure.
 set -euo pipefail

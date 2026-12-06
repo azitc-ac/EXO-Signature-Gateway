@@ -1,0 +1,113 @@
+"""Wegweiser in der Oberfläche („Einstellungen → Erweitert → Wartungsmodus“) führen
+dorthin, wo sie hinzeigen.
+
+Reiter werden umbenannt und Abschnitte wandern; Texte, die auf sie zeigen, ändern
+sich dabei nicht mit. Geprüft wird jeder Weg, der mit „Einstellungen“ oder einem Reiter
+der Einstellungen beginnt:
+
+* das Glied nach „Einstellungen“ ist ein Reiter — oder ein Abschnitt der Startseite
+  „Allgemein“, die unter „Einstellungen“ ohne Reiterwahl erscheint;
+* das Glied nach einem Reiter ist eine Überschrift auf dessen Seite (Abschnittstitel,
+  h2–h4, summary, legend) oder der Schalter „Erweitert“, wo die Seite ihn hat.
+"""
+import html
+import re
+from pathlib import Path
+
+VORLAGEN = Path(__file__).resolve().parent.parent / "app" / "webui" / "templates"
+
+REITER = {}
+for _m in re.finditer(r'href="(/[^"]*)"[^>]*>(.*?)</a>',
+                      (VORLAGEN / "_nav_einstellungen.html").read_text("utf-8"), re.S):
+    # Beschriftung bis zum ersten Tag — „DMARC <span>PREVIEW</span>“ heißt „DMARC“.
+    REITER[" ".join(html.unescape(_m.group(2).split("<", 1)[0]).split())] = _m.group(1)
+
+SEITE = {"/settings": "settings.html", "/settings/signature": "settings_signature.html",
+         "/settings/smime": "settings_smime.html", "/settings/connect": "settings_connect.html",
+         "/settings/routing": "settings_routing.html", "/settings/dmarc": "settings_dmarc.html",
+         "/backup": "backup.html", "/advanced": "advanced.html", "/setup": "setup.html"}
+
+# Wege, die nicht in diese Oberfläche führen — mit Grund.
+FREMD = {
+    "Einstellungen → Integrierte Apps": "Microsoft 365 Admin Center, nicht das Gateway",
+}
+
+_PFEIL = r"\s*(?:→|&rarr;)\s*"
+_ANFANG = r"(?:Einstellungen|Erweitert|Einrichtung|Update & Backup)"
+_WEG = re.compile(_ANFANG + r"(?:" + _PFEIL + r"[^→\n]{1,60}?)+"
+                  r"(?=\s*(?:[.,;:)\"'`]|$|\n| \(| –| —| führt| ihn | eingerichtet| -->))")
+
+
+def _text(s: str) -> str:
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", s)).split())
+
+
+def _ueberschriften(vorlage: str) -> list[str]:
+    t = (VORLAGEN / vorlage).read_text("utf-8")
+    roh = re.findall(r'(?:class="step-title"[^>]*>|<h[234][^>]*>|<summary[^>]*>|<legend[^>]*>)'
+                     r'(.*?)</(?:span|h[234]|summary|legend)>', t, re.S)
+    out = [_text(re.sub(r"\{[{%#].*?[}%#]\}", "", x)) for x in roh]
+    if "_erweitert_schalter.html" in t:
+        out.append("Erweitert")
+    return [u for u in out if u]
+
+
+def wege(text: str) -> list[str]:
+    return [" → ".join(g.strip() for g in re.split(_PFEIL, m.group(0)))
+            for m in _WEG.finditer(_text(text))]
+
+
+def _passt(glied: str, ueberschriften: list[str], vorlage: str = "") -> bool:
+    m = re.fullmatch(r"Schritt (\d+)", glied)           # „Schritt 4“: die Seite hat ihn
+    if m and vorlage:
+        return f'step-badge">{m.group(1)}<' in (VORLAGEN / vorlage).read_text("utf-8")
+    return any(glied.startswith(u) or u.startswith(glied) or glied in u for u in ueberschriften)
+
+
+def pruefe(weg: str) -> str | None:
+    """→ Fehlermeldung oder None."""
+    if any(weg.startswith(f) for f in FREMD):
+        return None
+    glieder = weg.split(" → ")
+    if glieder[0] != "Einstellungen":
+        glieder = ["Einstellungen"] + glieder
+    if len(glieder) < 2:
+        return None
+    reiter = next((r for r in REITER if glieder[1].startswith(r)), None)
+    if reiter is None:
+        if _passt(glieder[1], _ueberschriften("settings.html")):
+            return None
+        return f"„{glieder[1]}“ ist weder Reiter ({', '.join(REITER)}) noch Abschnitt unter Allgemein"
+    seite = SEITE[REITER[reiter]]
+    if len(glieder) > 2 and not _passt(glieder[2], _ueberschriften(seite), seite):
+        return f"„{glieder[2]}“ ist keine Überschrift unter {reiter}"
+    return None
+
+
+def test_alle_reiter_erkannt():
+    assert {"Allgemein", "Signatur", "S/MIME", "Anbindung & Lizenzen", "Mail-Routing", "DMARC",
+            "Update & Backup", "Erweitert", "Einrichtung"} <= set(REITER), REITER
+    assert set(REITER.values()) <= set(SEITE), "neue Seite ohne Vorlage in SEITE"
+
+
+def test_wegweiser_fuehren_zum_ziel():
+    fehler = []
+    for v in sorted(VORLAGEN.glob("*.html")):
+        for weg in wege(v.read_text("utf-8")):
+            grund = pruefe(weg)
+            if grund:
+                fehler.append(f"{v.name}: {weg} — {grund}")
+    assert not fehler, "\n".join(fehler)
+
+
+def test_gegenprobe():
+    assert pruefe("Erweitert → Gateway aktualisieren")
+    assert pruefe("Einstellungen → Outlook Add-in")
+    assert pruefe("Einstellungen → Erweitert → Gibt es nicht")
+    assert pruefe("Einstellungen → Update & Backup → Gateway aktualisieren") is None
+    assert pruefe("Einstellungen → Erweitert → Hosts-Einträge") is None
+    assert pruefe("Einrichtung → Schritt 4") is None
+    assert pruefe("Einrichtung → Schritt 99")
+    assert pruefe("Einstellungen → Integrierte Apps") is None
+    assert wege("unter <a>Einstellungen → Erweitert → Wartungsmodus</a>.") == \
+        ["Einstellungen → Erweitert → Wartungsmodus"]
