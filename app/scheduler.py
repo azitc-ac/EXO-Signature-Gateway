@@ -44,6 +44,8 @@ _MAILUSER_INTERVAL = 24 * 60 * 60      # onprem-MailUser-Liste täglich abgleich
 _last_teams_katalog_run: float = _NIE   # monotonic; _NIE = nie gelaufen (läuft beim ersten Takt)
 _TEAMS_KATALOG_INTERVAL = 24 * 60 * 60  # Fassung der Teams-Apps im Katalog (Aufgabe „veraltet“)
 _last_probe_run: float = _NIE           # monotonic; _NIE = nie gelaufen (triggers run on first tick)
+_last_dkim_run: float = _NIE           # monotonic; DKIM-Wechsel abschließen, sobald im DNS
+_DKIM_INTERVAL = 60 * 60
 _PROBE_INTERVAL = 15 * 60              # Direktversand-Probe: Ankunft prüfen (jeder Takt), Senden täglich
 _last_owa_run: float = _NIE             # monotonic; _NIE = nie gelaufen
 _OWA_INTERVAL = 60 * 60                # OWA-Signatur lokal (owa_signatur.py): stündlich, geschrieben wird nur bei Änderung
@@ -908,6 +910,20 @@ def _notfall_ausgerufen() -> bool:
     return notbetrieb.ausgerufen()
 
 
+def _dkim_wechsel() -> None:
+    """Bereitliegende DKIM-Schlüssel umstellen, sobald ihr Eintrag im DNS steht
+    (dkim_signatur.wechsel_takt) — der Betreiber muss nicht wiederkommen."""
+    global _last_dkim_run
+    try:
+        import dkim_signatur
+        for domain in dkim_signatur.wechsel_takt():
+            log.info("scheduler: DKIM für %s auf den neuen Schlüssel umgestellt", domain)
+    except Exception as exc:                                        # noqa: BLE001
+        log.warning("scheduler: DKIM-Wechsel fehlgeschlagen: %s", exc)
+    finally:
+        _last_dkim_run = time.monotonic()
+
+
 def _direktversand_probe() -> None:
     """Tägliche Probe des Direktversands (direktversand_probe.py).
 
@@ -1128,6 +1144,8 @@ def _loop() -> None:
                 _sync_notbetrieb()
             if time.monotonic() - _last_probe_run > _PROBE_INTERVAL:
                 _direktversand_probe()
+            if time.monotonic() - _last_dkim_run > _DKIM_INTERVAL:
+                _dkim_wechsel()
             if time.monotonic() - _last_owa_run > _OWA_INTERVAL:
                 _owa_signatur()
             if time.monotonic() - _last_ews_bereich_run > _EWS_BEREICH_INTERVAL:

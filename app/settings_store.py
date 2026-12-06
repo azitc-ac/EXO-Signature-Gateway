@@ -333,6 +333,8 @@ DEFAULTS: dict = {
     "DMARC_POSTFACH": "",               # Postfach oder M365-Gruppe mit den DMARC-Sammelberichten (dmarc_berichte.py)
     "NOTIFY_DMARC": None,               # None/True = neue DMARC-Befunde (hoch/mittel) per Mail melden
     "DKIM_DOMAINS": {},       # {"example.com": "gw202610"} — Schlüssel in data/dkim/<domain>.<selektor>.pem
+    "DKIM_WECHSEL": {},       # dkim_signatur: bereitliegender Schlüssel je Domäne {"selektor", "seit"} — signiert erst nach DNS-Fund
+    "DKIM_ALT": {},           # dkim_signatur: bisheriger Selektor nach dem Umstellen {"selektor", "umgestellt"}
     "ONPREM_MAILUSERS": [],   # ["max.mustermann@firma.example", …] — via EXO Get-MailUser
     "ONPREM_MAILUSERS_TS": "", # ISO8601 des letzten erfolgreichen Abgleichs
     # Hybrid-Nutzer (Postfach in der lokalen Exchange-Organisation, in EXO als

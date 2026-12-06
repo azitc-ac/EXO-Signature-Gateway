@@ -2038,6 +2038,55 @@ def test_selbst_zustellen_prueft_port25_vor_dem_speichern(browser, server, monke
         assert not dialoge, dialoge
 
 
+# ── DKIM: Wechsel in zwei Schritten ───────────────────────────────────────────
+
+def test_dkim_wechsel_zeigt_bereitliegenden_schluessel_und_ablehnung_am_ort(browser, server,
+                                                                          monkeypatch):
+    """Liegt ein neuer Schlüssel bereit, zeigt die Zeile seinen Eintrag, „Jetzt
+    umstellen“ und „Verwerfen“, aber kein zweites „Neuer Schlüssel“. Lehnt das
+    Gateway das Umstellen ab (Eintrag nicht im DNS), steht der Grund in der Zeile."""
+    import json
+    import sso
+    monkeypatch.setattr(sso, "_get_secret", lambda: "testgeheimnis-fuer-die-oberflaeche")
+    monkeypatch.setattr(sso, "_noch_gueltig", lambda p: True)
+    keks = sso.create_session_cookie("chefin@example.org", role=sso.ROLE_ADMIN)
+    fehler = []
+    ctx = browser.new_context(viewport={"width": 1280, "height": 900})
+    ctx.add_cookies([{"name": sso.SESSION_COOKIE, "value": keks, "domain": "127.0.0.1", "path": "/"}])
+    ctx.route("**/api/direkt/dkim/umstellen*", lambda r: r.fulfill(
+        status=409, content_type="application/json",
+        body=json.dumps({"ok": False, "error": "Der Eintrag gw20261206._domainkey.firma.at "
+                                                "ist noch nicht zu finden"})))
+    pg = ctx.new_page()
+    pg.on("pageerror", lambda e: fehler.append(str(e)))
+    try:
+        pg.goto(f"{server}/settings/routing", wait_until="domcontentloaded")
+        pg.wait_for_timeout(600)
+        pg.evaluate("""() => zeichneDkim([
+          {domain: 'firma.at', selektor: 'gw202612', name: 'gw202612._domainkey.firma.at',
+           wert: 'v=DKIM1; k=rsa; p=ALT',
+           wechsel: {domain: 'firma.at', selektor: 'gw20261206', seit: '06.12.2026 03:00 UTC',
+                     name: 'gw20261206._domainkey.firma.at', wert: 'v=DKIM1; k=rsa; p=NEU'}},
+          {domain: 'example.com', selektor: 'gw20261201', name: 'gw20261201._domainkey.example.com',
+           wert: 'v=DKIM1; k=rsa; p=X',
+           alt: {selektor: 'gw202611', name: 'gw202611._domainkey.example.com', loeschen_ab: '08.12.2026'}}])""")
+        zeilen = pg.locator("#dkim-body tr")
+        erste, zweite = zeilen.nth(0), zeilen.nth(1)
+        assert "gw20261206._domainkey.firma.at" in erste.inner_text()
+        assert erste.get_by_role("button", name="Jetzt umstellen").count() == 1
+        assert erste.get_by_role("button", name="Verwerfen").count() == 1
+        assert erste.get_by_role("button", name="Neuer Schlüssel").count() == 0
+        assert zweite.get_by_role("button", name="Neuer Schlüssel").count() == 1
+        assert "frühestens am 08.12.2026" in zweite.inner_text()
+        erste.get_by_role("button", name="Jetzt umstellen").click()
+        pg.wait_for_timeout(500)
+        ort = pg.locator('[id="dkim-wechsel-firma.at"]')
+        assert "noch nicht zu finden" in ort.inner_text()
+    finally:
+        ctx.close()
+    assert not fehler, fehler
+
+
 # ── Webmail im Notbetrieb: verschiebbare Spalten, einzeilige breite Liste ────
 
 def _notfall_seite(browser, server, monkeypatch, breite, speicher=None, zusatz=None):

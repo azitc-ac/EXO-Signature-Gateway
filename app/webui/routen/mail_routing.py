@@ -81,9 +81,36 @@ async def api_direkt_dkim_wechseln(request: Request, user: str = Depends(_requir
         eintrag = dkim_signatur.schluessel_wechseln(daten.get("domain") or "")
     except ValueError as exc:
         return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
-    log.info("DKIM-Schlüssel für %s gewechselt (Selektor %s) durch %s",
-             eintrag.get("domain"), eintrag.get("selektor"), user)
+    log.info("DKIM-Schlüssel für %s durch %s neu angelegt (Selektor %s, %s)",
+             eintrag.get("domain"), user, eintrag.get("selektor"),
+             "liegt bereit" if eintrag.get("wartet") else "signiert sofort")
     return JSONResponse({"ok": True, "eintrag": eintrag})
+
+
+@router.post("/api/direkt/dkim/umstellen")
+async def api_direkt_dkim_umstellen(request: Request, user: str = Depends(_require_admin)):
+    """Auf den bereitliegenden Schlüssel umstellen — nur, wenn sein Eintrag im DNS
+    steht (dkim_signatur.wechsel_abschliessen prüft selbst). DNS-Abfrage: im Thread."""
+    import asyncio
+    daten = await request.json()
+    try:
+        eintrag = await asyncio.to_thread(dkim_signatur.wechsel_abschliessen,
+                                          daten.get("domain") or "")
+    except ValueError as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=409)
+    log.info("DKIM für %s durch %s auf Selektor %s umgestellt",
+             eintrag.get("domain"), user, eintrag.get("selektor"))
+    return JSONResponse({"ok": True, "eintrag": eintrag})
+
+
+@router.post("/api/direkt/dkim/verwerfen")
+async def api_direkt_dkim_verwerfen(request: Request, user: str = Depends(_require_admin)):
+    """Bereitliegenden Schlüssel löschen; signiert wird unverändert weiter."""
+    daten = await request.json()
+    weg = dkim_signatur.wechsel_verwerfen(daten.get("domain") or "")
+    if weg:
+        log.info("DKIM-Wechsel für %s durch %s verworfen", daten.get("domain"), user)
+    return JSONResponse({"ok": weg})
 
 
 @router.post("/api/direkt/dkim/loeschen")

@@ -63,6 +63,7 @@ def test_direktversand_schnittstelle_im_eigenen_modul():
     pfade = {r.path for r in mail_routing.router.routes}
     assert {"/settings/routing", "/api/direkt/einstellungen", "/api/direkt/port25-test",
             "/api/direkt/dkim", "/api/direkt/dkim/loeschen", "/api/direkt/dkim/wechseln",
+            "/api/direkt/dkim/umstellen", "/api/direkt/dkim/verwerfen",
             "/api/direkt/dns-pruefung"} <= pfade
     assert not any(r.path.startswith("/api/direkt/") for r in relay.router.routes)
 
@@ -95,3 +96,31 @@ def test_dkim_wechseln_ruft_den_gemeinsamen_weg(monkeypatch):
 
     seite = (VORLAGEN / "settings_routing.html").read_text("utf-8")
     assert "'/api/direkt/dkim/wechseln'" in seite and "dkimWechseln(" in seite
+
+
+def test_dkim_umstellen_ruft_die_pruefende_stelle(monkeypatch):
+    """„Jetzt umstellen“ geht über dkim_signatur.wechsel_abschliessen (prüft das DNS
+    selbst); deren Ablehnung kommt als 409 mit Text an, nicht als Erfolg."""
+    import asyncio
+    import json
+    import dkim_signatur
+    from webui.routen import mail_routing
+    aufrufe = []
+    monkeypatch.setattr(dkim_signatur, "wechsel_abschliessen",
+                        lambda d: aufrufe.append(d) or {"domain": d, "selektor": "gw202612"})
+
+    class Anfrage:
+        async def json(self):
+            return {"domain": "firma.at"}
+
+    r = asyncio.run(mail_routing.api_direkt_dkim_umstellen(Anfrage(), user="admin"))
+    assert json.loads(r.body)["ok"] is True and aufrufe == ["firma.at"]
+
+    def ablehnen(d):
+        raise ValueError("Der Eintrag gw202612._domainkey.firma.at ist noch nicht zu finden")
+    monkeypatch.setattr(dkim_signatur, "wechsel_abschliessen", ablehnen)
+    r = asyncio.run(mail_routing.api_direkt_dkim_umstellen(Anfrage(), user="admin"))
+    assert r.status_code == 409 and "noch nicht" in json.loads(r.body)["error"]
+
+    seite = (VORLAGEN / "settings_routing.html").read_text("utf-8")
+    assert "'/api/direkt/dkim/umstellen'" in seite and "'/api/direkt/dkim/verwerfen'" in seite

@@ -279,20 +279,117 @@ def _oeffentlich(pfad):
                                 serialization.PublicFormat.SubjectPublicKeyInfo)).decode()
 
 
-def test_wechsel_neuer_selektor_neuer_schluessel_alter_weg(werte):
+def _selektor_der_signatur(werte):
+    inhalt, ergebnis = dkim_signatur.signieren(_MAIL)
+    assert ergebnis == "signiert:contoso.de"
+    kopf = inhalt.split(b"\r\n\r\n", 1)[0].split(b"\n\n", 1)[0].decode()
+    import re as _re
+    return _re.search(r"\bs=([a-z0-9-]+)", kopf).group(1)
+
+
+def _dns(monkeypatch, eintraege):
+    monkeypatch.setattr(direktversand, "_txt", lambda n: eintraege.get(n, []))
+
+
+def test_wechsel_legt_neuen_schluessel_nur_bereit(werte, monkeypatch):
+    """Schritt 1: neuer Schlüssel unter neuem Selektor — signiert wird WEITER mit dem alten."""
     ordner = Path(config.DATA_DIR) / "dkim"
     alt = dkim_signatur.schluessel_erzeugen("contoso.de", "test1")
     neu = dkim_signatur.schluessel_wechseln("Contoso.de")
-    assert neu["selektor"] != "test1"
-    assert werte["DKIM_DOMAINS"] == {"contoso.de": neu["selektor"]}
-    assert neu["wert"] != alt["wert"]
+    assert neu["wartet"] is True and neu["selektor"] != "test1" and neu["wert"] != alt["wert"]
+    assert werte["DKIM_DOMAINS"] == {"contoso.de": "test1"}
+    assert werte["DKIM_WECHSEL"]["contoso.de"]["selektor"] == neu["selektor"]
     neue_datei = ordner / f"contoso.de.{neu['selektor']}.pem"
     assert neu["wert"] == "v=DKIM1; k=rsa; p=" + _oeffentlich(neue_datei)
     assert stat.S_IMODE(os.stat(neue_datei).st_mode) == 0o600
-    assert sorted(x.name for x in ordner.glob("contoso.de.*")) == [neue_datei.name], \
-        "der alte Schlüssel bleibt nicht liegen"
-    _, ergebnis = dkim_signatur.signieren(_MAIL)
-    assert ergebnis == "signiert:contoso.de"
+    assert (ordner / "contoso.de.test1.pem").exists(), "der signierende Schlüssel bleibt"
+    assert _selektor_der_signatur(werte) == "test1"
+    eintrag = dkim_signatur.liste()[0]
+    assert eintrag["selektor"] == "test1" and eintrag["wechsel"]["name"] == neu["name"]
+
+
+@pytest.mark.parametrize("veroeffentlicht", [None, "fremd", "nur_alt"])
+def test_kein_umstellen_ohne_neuen_dns_eintrag(werte, monkeypatch, veroeffentlicht):
+    """Kern der Zusage: ohne passenden neuen Eintrag im DNS wird NIE umgestellt —
+    weder per Knopf noch im Takt."""
+    alt = dkim_signatur.schluessel_erzeugen("contoso.de", "test1")
+    neu = dkim_signatur.schluessel_wechseln("contoso.de")
+    dns = {"fremd": {neu["name"]: ["v=DKIM1; k=rsa; p=" + base64.b64encode(b"x" * 270).decode()]},
+           "nur_alt": {alt["name"]: [alt["wert"]]}}.get(veroeffentlicht, {})
+    _dns(monkeypatch, dns)
+    with pytest.raises(ValueError, match="umgestellt wird erst"):
+        dkim_signatur.wechsel_abschliessen("contoso.de")
+    assert dkim_signatur.wechsel_takt() == []
+    assert werte["DKIM_DOMAINS"] == {"contoso.de": "test1"}
+    assert "contoso.de" in werte["DKIM_WECHSEL"]
+    assert _selektor_der_signatur(werte) == "test1"
+
+
+def test_umstellen_sobald_der_neue_eintrag_im_dns_steht(werte, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    ordner = Path(config.DATA_DIR) / "dkim"
+    dkim_signatur.schluessel_erzeugen("contoso.de", "test1")
+    neu = dkim_signatur.schluessel_wechseln("contoso.de")
+    p = neu["wert"].split("p=", 1)[1]
+    # lange TXT-Werte stehen oft in Stücken
+    _dns(monkeypatch, {neu["name"]: ["v=DKIM1; k=rsa; p=" + p[:100] + " " + p[100:]]})
+    assert dkim_signatur.wechsel_takt() == ["contoso.de"]
+    assert werte["DKIM_DOMAINS"] == {"contoso.de": neu["selektor"]}
+    assert werte["DKIM_WECHSEL"] == {}
+    assert werte["DKIM_ALT"]["contoso.de"]["selektor"] == "test1"
+    assert sorted(x.name for x in ordner.glob("contoso.de.*")) == [f"contoso.de.{neu['selektor']}.pem"]
+    assert _selektor_der_signatur(werte) == neu["selektor"]
+    eintrag = dkim_signatur.liste()[0]
+    assert "wechsel" not in eintrag
+    assert eintrag["alt"]["name"] == "test1._domainkey.contoso.de"
+    assert eintrag["alt"]["loeschen_ab"] == (datetime.now(timezone.utc) + timedelta(
+        days=dkim_signatur.ALT_EINTRAG_TAGE)).strftime("%d.%m.%Y")
+
+
+def test_zweiter_wechsel_bleibt_beim_bereitliegenden(werte):
+    """Sein Eintrag steht womöglich schon im DNS — nicht still einen anderen anlegen."""
+    dkim_signatur.schluessel_erzeugen("contoso.de", "test1")
+    erst = dkim_signatur.schluessel_wechseln("contoso.de")
+    zweit = dkim_signatur.schluessel_wechseln("contoso.de")
+    assert zweit["wert"] == erst["wert"] and zweit["wartet"] is True
+
+
+def test_verwerfen_loescht_nur_den_bereitliegenden(werte):
+    ordner = Path(config.DATA_DIR) / "dkim"
+    dkim_signatur.schluessel_erzeugen("contoso.de", "test1")
+    neu = dkim_signatur.schluessel_wechseln("contoso.de")
+    assert dkim_signatur.wechsel_verwerfen("contoso.de") is True
+    assert werte["DKIM_WECHSEL"] == {} and werte["DKIM_DOMAINS"] == {"contoso.de": "test1"}
+    assert sorted(x.name for x in ordner.glob("contoso.de.*")) == ["contoso.de.test1.pem"]
+    assert not (ordner / f"contoso.de.{neu['selektor']}.pem").exists()
+    assert dkim_signatur.wechsel_verwerfen("contoso.de") is False
+    with pytest.raises(ValueError):
+        dkim_signatur.wechsel_abschliessen("contoso.de")
+
+
+def test_entfernen_raeumt_wechsel_und_hinweis(werte, monkeypatch):
+    dkim_signatur.schluessel_erzeugen("contoso.de", "test1")
+    neu = dkim_signatur.schluessel_wechseln("contoso.de")
+    _dns(monkeypatch, {neu["name"]: [neu["wert"]]})
+    dkim_signatur.wechsel_abschliessen("contoso.de")
+    dkim_signatur.schluessel_wechseln("contoso.de")
+    assert dkim_signatur.entfernen("contoso.de")
+    assert werte["DKIM_WECHSEL"] == {} and werte["DKIM_ALT"] == {}
+    assert not list((Path(config.DATA_DIR) / "dkim").glob("contoso.de.*"))
+
+
+def test_takt_traegt_alte_hinweise_aus(werte):
+    from datetime import datetime, timedelta, timezone
+    dkim_signatur.schluessel_erzeugen("contoso.de", "test1")
+    alt = (datetime.now(timezone.utc) - timedelta(days=dkim_signatur.ALT_HINWEIS_TAGE + 1))
+    frisch = datetime.now(timezone.utc) - timedelta(days=1)
+    werte["DKIM_ALT"] = {"contoso.de": {"selektor": "s0", "umgestellt": frisch.isoformat()},
+                         "example.com": {"selektor": "s0", "umgestellt": frisch.isoformat()}}
+    dkim_signatur.wechsel_takt()
+    assert set(werte["DKIM_ALT"]) == {"contoso.de"}, "Domäne ohne Schlüssel fällt heraus"
+    werte["DKIM_ALT"]["contoso.de"]["umgestellt"] = alt.isoformat()
+    dkim_signatur.wechsel_takt()
+    assert werte["DKIM_ALT"] == {}
 
 
 def test_wechsel_ohne_datei_behaelt_selektor(werte):
@@ -302,6 +399,8 @@ def test_wechsel_ohne_datei_behaelt_selektor(werte):
     (Path(config.DATA_DIR) / "dkim" / "contoso.de.test1.pem").unlink()
     neu = dkim_signatur.schluessel_wechseln("contoso.de")
     assert neu["selektor"] == "test1" and werte["DKIM_DOMAINS"] == {"contoso.de": "test1"}
+    assert "wartet" not in neu, "ohne Datei wird ohnehin nicht signiert — sofort gültig"
+    assert _selektor_der_signatur(werte) == "test1"
 
 
 def test_wechsel_ohne_schluessel_abgelehnt(werte):

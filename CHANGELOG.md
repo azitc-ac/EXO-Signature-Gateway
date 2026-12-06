@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.46 — 2026-12-06 — DKIM: neuer Schlüssel gilt erst, wenn er im DNS steht
+
+- **Einstellungen → Mail-Routing → Selbst zustellen → DKIM-Schlüssel:** *Neuer Schlüssel* stellt nicht mehr sofort um. Der neue Schlüssel bekommt einen neuen Selektor und liegt zunächst nur bereit; signiert wird weiter mit dem bisherigen. Die Tabelle zeigt den neuen Eintrag. Setze ihn zusätzlich als TXT ins DNS und lass den bisherigen stehen. Sobald der neue Eintrag im öffentlichen DNS zu finden ist und zum Schlüssel passt, stellt das Gateway von selbst um (stündliche Prüfung). Mit *Jetzt umstellen* geht es sofort, aber auch nur nach erfolgreicher Prüfung. *Verwerfen* löscht den bereitliegenden Schlüssel.
+- Bisher galt der neue Schlüssel ab dem Klick. Bis zur Veröffentlichung bestand die DKIM-Prüfung beim Empfänger nicht, und bei einer DMARC-Richtlinie `quarantine` oder `reject` ohne passendes SPF konnte Post im Spam landen oder abgewiesen werden. Jetzt besteht die Prüfung während des ganzen Wechsels.
+- Nach dem Umstellen nennt die Tabelle den bisherigen Eintrag und das Datum, ab dem du ihn löschen kannst (sieben Tage später). Post, die vorher signiert wurde, kann verzögert ankommen und wird dann noch gegen ihn geprüft.
+- Fehlt die Schlüsseldatei (etwa nach einer Wiederherstellung ohne Schlüssel), gilt der neue Schlüssel wie bisher sofort unter dem bisherigen Selektor. Signiert wird in diesem Fall ohnehin nicht; ersetze den Wert des vorhandenen DNS-Eintrags.
+
+**Zu tun:** nichts.
+
 ## v1.15.45 — 2026-12-06 — Azure DNS: Meldung bei gleichnamiger fremder App
 
 - **Azure DNS einrichten:** Die Meldung bei einer gleichnamigen App, die nicht zu diesem Gateway gehört, spricht jetzt allgemein von einer zweiten Installation mit demselben Namen. Das kann auch ein anderes Produkt sein, das seine DNS-App nach demselben Muster benennt. Am Verhalten ändert sich nichts.
