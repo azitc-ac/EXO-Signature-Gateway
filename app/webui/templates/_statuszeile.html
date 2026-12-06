@@ -1,0 +1,9 @@
+{#- Statuszeile, serverseitig gerendert — das Gegenstück zu statusZeigen() in common.js.
+    Derselbe Aufbau (Klasse .statuszeile, data-zustand, .statuszeile-text,
+    .statuszeile-quelle), damit ein späteres statusZeigen() dieselbe Zeile fortschreibt.
+    Aufruf:  {% call statuszeile('mein-stand', 'ok') %}Text{% endcall %}
+    zustand: ok | warnung | fehler | aus | laedt.  quelle: Name der Stelle, aus der der
+    Zustand folgt; quelle_href: Verweis dorthin. Farben nie hier, nur über data-zustand. -#}
+{% macro statuszeile(id, zustand, quelle=None, quelle_href=None) -%}
+<div id="{{ id }}" class="statuszeile" role="status" aria-live="polite" data-zustand="{{ zustand }}"><span class="statuszeile-text">{{ caller() }}</span>{% if quelle %}<span class="statuszeile-quelle">aus {% if quelle_href %}<a href="{{ quelle_href }}">{{ quelle }}</a>{% else %}{{ quelle }}{% endif %}</span>{% endif %}</div>
+{%- endmacro %}

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_statuszeile.html" import statuszeile %}
 {% from "_filterfeld.html" import filterfeld %}
 {% block content %}
 <h1>EXO-Ausfallschutz <span style="display:inline-block;font-size:10px;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:middle">PREVIEW</span></h1>
@@ -339,8 +340,8 @@
     Route auf einen Zielserver, gilt diese. Ohne Ziel weist das Gateway solche Post im Notfall ab bzw. legt
     sie in die Warteschlange; nach der Störung stellt Exchange sie zu.
   </p>
-  <p class="hint" id="nb-onprem-stand" style="margin:6px 0">{{ onprem.postfaecher }} Postfächer liegen on-prem,
-    {{ onprem.ohne_ziel }} davon ohne Ziel.</p>
+  {% call statuszeile('nb-onprem-stand', 'warnung' if onprem.ohne_ziel else 'ok') %}{{ onprem.postfaecher }} Postfächer liegen on-prem,
+    {{ onprem.ohne_ziel }} davon ohne Ziel.{% endcall %}
   <div class="settings-row">
     <label for="nb-onprem-ziel">Ziel im Notfall</label>
     <div class="settings-control">
@@ -437,11 +438,11 @@
     Erstes Hochladen: Teams Admin Center → <em>Teams-Apps → Apps verwalten → Hochladen</em> oder
     <em>Integrierte Apps</em>, dann zuweisen.
   </p>
-  <p style="margin:0 0 8px;font-size:12.5px">
+  <div style="margin:0 0 8px;font-size:12.5px">
   {% if k.zustand == 'ok' and k.aktuell %}
-    <span class="speicher-hinweis" style="margin-left:0;white-space:normal" data-zustand="fertig" id="nb-teams-katalog-stand">✓ Im Teams-Katalog: Fassung {{ k.version }}, aktuell</span>
+    {% call statuszeile('nb-teams-katalog-stand', 'ok') %}Im Teams-Katalog: Fassung {{ k.version }}, aktuell{% endcall %}
   {% elif k.zustand == 'ok' %}
-    <span class="speicher-hinweis" style="margin-left:0;white-space:normal" data-zustand="offen" id="nb-teams-katalog-stand">⚠ Im Teams-Katalog: Fassung {{ k.version }}, das Paket hat {{ teams_notfall.version }}.</span>
+    {% call statuszeile('nb-teams-katalog-stand', 'warnung') %}Im Teams-Katalog: Fassung {{ k.version }}, das Paket hat {{ teams_notfall.version }}.{% endcall %}
     <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px">
       <button type="button" class="btn secondary btn-sm" id="nb-teams-katalog-btn" onclick="teamsKatalogAktualisieren(this, 'notfall', 'nb-teams-katalog-result', 'nb-teams-katalog-einfuegen', 'nb-teams-app')">Im Teams-Katalog aktualisieren</button>
       <span class="hint">Anmeldung mit einem Konto mit aktiver Rolle Teams-Administrator oder höher (bei PIM vorher aktivieren).</span>
@@ -449,13 +450,13 @@
     <span class="speicher-hinweis" style="margin-left:0;white-space:normal" id="nb-teams-katalog-result" hidden></span>
     <span id="nb-teams-katalog-einfuegen" style="display:block" hidden></span>
   {% elif k.zustand == 'nicht_gefunden' %}
-    <span class="speicher-hinweis" style="margin-left:0;white-space:normal" data-zustand="offen" id="nb-teams-katalog-stand">Noch nicht im Teams-Katalog.</span>
+    {% call statuszeile('nb-teams-katalog-stand', 'warnung') %}Noch nicht im Teams-Katalog.{% endcall %}
   {% elif k.zustand == 'recht_fehlt' %}
-    <span class="speicher-hinweis" style="margin-left:0;white-space:normal" data-zustand="offen" id="nb-teams-katalog-stand">Fassung im Teams-Katalog nicht lesbar: <code>AppCatalog.Read.All</code> fehlt — unter Einrichtung erteilen.</span>
+    {% call statuszeile('nb-teams-katalog-stand', 'warnung') %}Fassung im Teams-Katalog nicht lesbar: <code>AppCatalog.Read.All</code> fehlt — unter Einrichtung erteilen.{% endcall %}
   {% else %}
-    <span class="speicher-hinweis" style="margin-left:0;white-space:normal" data-zustand="fehler" id="nb-teams-katalog-stand">✗ Teams-Katalog nicht abgefragt (Graph-Fehler, siehe Protokoll).</span>
+    {% call statuszeile('nb-teams-katalog-stand', 'fehler') %}Teams-Katalog nicht abgefragt (Graph-Fehler, siehe Protokoll).{% endcall %}
   {% endif %}
-  </p>
+  </div>
   {% else %}
   <p class="hint">Für das Paket fehlt die Außenadresse des Gateways (Einstellungen → Einrichtung → Outlook Add-in, Basis-URL).</p>
   {% endif %}
@@ -889,8 +890,8 @@ async function nbOnpremProbe() {
                               {anzeige: 'nb-onprem-probe-msg'});
   showMsg('nb-onprem-probe-msg', d.ok ? 'Angenommen: ' + d.adresse + ' über ' + d.ziel + ' (' + d.antwort + ')'
           : 'Nicht angenommen: ' + (d.fehler || d.antwort || errText(d)), !!d.ok);
-  if (d.stand) document.getElementById('nb-onprem-stand').textContent = d.stand.postfaecher
-    + ' Postfächer liegen on-prem, ' + d.stand.ohne_ziel + ' davon ohne Ziel.';
+  if (d.stand) statusZeigen('nb-onprem-stand', d.stand.ohne_ziel ? 'warnung' : 'ok', d.stand.postfaecher
+    + ' Postfächer liegen on-prem, ' + d.stand.ohne_ziel + ' davon ohne Ziel.');
 }
 
 async function nbLdapSpeichern() {

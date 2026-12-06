@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_statuszeile.html" import statuszeile %}
 {% block content %}
 <h1>Einstellungen</h1>
 
@@ -420,7 +421,8 @@
     Exchange übernimmt neue Mitglieder verzögert (bis etwa {{ ews_bereich.wartezeit_h }} h);
     so lange gilt eine Ablehnung nicht als Fehler.
   </p>
-  <div id="ews-bereich-stand" class="hint" style="margin:0 0 10px;line-height:1.6"></div>
+  {% call statuszeile('ews-bereich-stand', 'laedt') %}Wird geladen …{% endcall %}
+  <div id="ews-bereich-details" class="hint" style="margin:0 0 10px;line-height:1.6"></div>
   <div id="ews-bereich-ausstehend" hidden style="margin:0 0 10px;padding:8px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;font-size:13px;line-height:1.5">
     <span id="ews-bereich-ausstehend-text"></span>
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px">
@@ -568,15 +570,15 @@
   </p>
   {% if s.OWA_SIGNATUR_LOKAL is true %}
   {% set l = owa_sig.letzter %}
-  <p class="hint" id="owa-signatur-stand" style="margin:6px 0 0">
+  {% call statuszeile('owa-signatur-stand', 'laedt' if owa_sig.laeuft else ('warnung' if (l.fehler or l.kein_zugriff) else ('ok' if l.ts else 'aus'))) %}
     {% if owa_sig.laeuft %}Abgleich läuft seit {{ owa_sig.laeuft.seit | ortszeit }}:
-    {{ owa_sig.laeuft.erledigt }} von {{ owa_sig.laeuft.gesamt }} Hybrid-Nutzern bearbeitet.<br>{% endif %}
+    {{ owa_sig.laeuft.erledigt }} von {{ owa_sig.laeuft.gesamt }} Hybrid-Nutzern bearbeitet.{% endif %}
     {% if l.ts %}Letzter Abgleich {{ l.ts | ortszeit }}: von {{ l.gesamt or 0 }}
     Hybrid-Nutzern {{ l.gesetzt or 0 }} übertragen, {{ l.unveraendert or 0 }} unverändert,
     {{ l.keine_vorlage or 0 }} ohne Signatur, {{ l.entfernt or 0 }} entfernt,
     {{ l.kein_zugriff or 0 }} ohne Zugriff, {{ l.fehler or 0 }} Fehler.
     {% else %}Noch kein Abgleich gelaufen.{% endif %}
-  </p>
+{% endcall %}
   <div class="settings-row" style="margin-top:8px">
     <label for="owa-sig-adresse">Jetzt übertragen</label>
     <div class="settings-control">
@@ -675,17 +677,21 @@ function ewsBereichZeigen(d) {
       + (d.ausstehend_seit ? ' Angelegt ' + ortszeit(d.ausstehend_seit) + '.' : '');
   }
   const el = document.getElementById('ews-bereich-stand');
+  const det = document.getElementById('ews-bereich-details');
   if (!d.eingerichtet) {
-    el.innerHTML = 'Noch nicht eingerichtet — der Bereich wird von Hand gepflegt. Hybrid-Nutzer mit '
-      + 'Signatur oder S/MIME (Soll): ' + esc(d.soll) + '.';
+    statusZeigen(el, 'aus', 'Noch nicht eingerichtet — der Bereich wird von Hand gepflegt. Hybrid-Nutzer mit '
+      + 'Signatur oder S/MIME (Soll): ' + d.soll + '.');
+    det.innerHTML = '';
     return;
   }
   const m = d.messung || {};
   const a = d.abweichung || {};
-  let h = 'Gruppe <code>' + esc(d.gruppe) + '</code>: ' + esc(d.mitglieder) + ' Mitglieder, Soll '
-    + esc(d.soll) + '. Pflege ' + (d.auto ? 'automatisch' : 'von Hand (nur Messung)') + '.<br>';
-  h += m.ts ? 'Zuletzt ' + (m.geaendert ? 'abgeglichen' : 'gemessen') + ' ' + esc(ortszeit(m.ts))
-    + ' (' + esc(m.ausloeser || '') + ').' : 'Noch nicht abgeglichen.';
+  statusZeigen(el, a.zustand === 'offen' ? 'warnung' : (a.zustand === 'ok' ? 'ok' : 'aus'),
+    'Gruppe ' + d.gruppe + ': ' + d.mitglieder + ' Mitglieder, Soll ' + d.soll + '. Pflege '
+    + (d.auto ? 'automatisch' : 'von Hand (nur Messung)') + '. '
+    + (m.ts ? 'Zuletzt ' + (m.geaendert ? 'abgeglichen' : 'gemessen') + ' ' + ortszeit(m.ts)
+      + ' (' + (m.ausloeser || '') + ').' : 'Noch nicht abgeglichen.'));
+  let h = '';
   if (a.zustand === 'offen') {
     if ((a.fehlen || []).length) h += '<br>✗ Fehlen: ' + _ewsListe(a.fehlen);
     if ((a.zuviel || []).length) h += '<br>✗ Zu viel: ' + _ewsListe(a.zuviel);
@@ -693,7 +699,7 @@ function ewsBereichZeigen(d) {
     if (ng.length) h += '<br>✗ Nicht im AD gefunden: ' + _ewsListe(ng);
     if ((a.fehler || []).length) h += '<br>✗ Gescheitert: ' + esc(a.fehler[0].adresse) + ' — ' + esc(a.fehler[0].detail);
   } else if (a.zustand === 'ok') {
-    h += '<br>✓ Mitglieder entsprechen dem Soll.';
+    // Zustand „ok“ steht in der Statuszeile oben
   } else if (a.grund) {
     h += '<br>' + esc(a.grund);
   }
@@ -708,7 +714,7 @@ function ewsBereichZeigen(d) {
     h += '<br>Letzte Änderungen: ' + d.aenderungen.slice(0, 5).map(e =>
       esc(ortszeit(e.ts)) + ' ' + esc(e.mailbox) + ' — ' + esc(e.detail)).join('; ');
   }
-  el.innerHTML = h;
+  det.innerHTML = h;
 }
 
 async function ewsBereichNeu() {

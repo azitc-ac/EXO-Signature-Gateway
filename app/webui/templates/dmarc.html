@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_statuszeile.html" import statuszeile %}
 {% from "_berechtigungen.html" import berechtigungen %}
 {% block content %}
 <h1>Einstellungen</h1>
@@ -62,7 +63,7 @@
   <div id="dmarc-gruppe-rechte" hidden>
     {{ berechtigungen("dmarc", "Group-Conversation.Read.All,DMARC-Lese-App") }}
   </div>
-  <div id="dmarc-stand" class="dmarc-ampel" data-ampel="" style="margin:8px 0 0">Wird geladen …</div>
+  {% call statuszeile('dmarc-stand', 'laedt') %}Wird geladen …{% endcall %}
   <div id="dmarc-abruf" class="hint" style="margin:4px 0 0"></div>
 </div>
 
@@ -116,8 +117,8 @@ function dmarcZeit(iso) {
 
 function dmarcZeigen(r) {
   const stand = document.getElementById('dmarc-stand');
-  stand.dataset.ampel = DMARC_AMPELN.includes(r.ampel) ? r.ampel : '';
-  stand.textContent = r.adresse ? r.text : 'Auswertung aus — kein Postfach und keine Gruppe eingetragen.';
+  statusZeigen(stand, r.adresse && DMARC_AMPELN.includes(r.ampel) ? r.ampel : 'aus',
+               r.adresse ? r.text : 'Auswertung aus — kein Postfach und keine Gruppe eingetragen.');
 
   const z = r.ziel || {};
   const art = { postfach: 'Postfach', gruppe: 'Microsoft-365-Gruppe' }[z.art];
@@ -230,7 +231,7 @@ function dmarcEinzelheiten(b) {
 async function dmarcLaden(aufloesen) {
   const r = await getJSON('/api/dmarc' + (aufloesen ? '?aufloesen=1' : ''));
   if (!r.ok) {
-    document.getElementById('dmarc-stand').textContent = 'Stand nicht abrufbar: ' + errText(r);
+    statusZeigen('dmarc-stand', 'fehler', 'Stand nicht abrufbar: ' + errText(r));
     return;
   }
   dmarcZeigen(r);

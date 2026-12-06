@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_zustimmung.html" import zustimmung_dialog %}
 {% from "_testmail.html" import testmail %}
+{% from "_statuszeile.html" import statuszeile %}
 {% block content %}
 <script src="/static/sig_preview.js?v={{ version }}"></script>
 <h1>Einstellungen</h1>
@@ -700,7 +701,7 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
       (Zertifikat und Schlüssel in einem) hochladen; die Web-UI bleibt unverändert.
       Wirkt nach einem Neustart.
     </p>
-    <div id="smtp-cert-status" style="font-size:13px;margin:0 0 12px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:6px">— wird geladen … —</div>
+    {% call statuszeile('smtp-cert-status', 'laedt') %}wird geladen …{% endcall %}
     <div style="display:grid;gap:10px;max-width:520px">
       <div>
         <label for="smtp-pfx" style="display:block;font-size:12px;color:#57534e;margin-bottom:3px">PFX-/PKCS#12-Datei <span style="font-weight:400;color:#78716c">(.pfx / .p12 — enthält Zert + Schlüssel, ggf. Kette)</span></label>
@@ -962,20 +963,20 @@ async function smtpCertLaden() {
   const box = document.getElementById('smtp-cert-status');
   try {
     const r = await getJSON('/api/smtp-cert');
-    if (!r.ok) { box.textContent = 'Status nicht abrufbar: ' + errText(r); return; }
+    if (!r.ok) { statusZeigen(box, 'fehler', 'Status nicht abrufbar: ' + errText(r)); return; }
     const rm = document.getElementById('smtp-cert-remove-btn');
     let t;
-    if (r.override) { t = '<strong>Separates Zert aktiv.</strong> '; rm.style.display = ''; }
-    else { t = 'Kein separates Zert — es gilt das <strong>gemeinsame</strong> Web-UI-Zert. '; rm.style.display = 'none'; }
+    if (r.override) { t = 'Separates Zert aktiv. '; rm.style.display = ''; }
+    else { t = 'Kein separates Zert — es gilt das gemeinsame Web-UI-Zert. '; rm.style.display = 'none'; }
     if (r.subject) {
-      t += 'Betreff: <code>' + esc(r.subject) + '</code>';
-      if (r.san && r.san.length) t += ', SAN: <code>' + esc(r.san.join(', ')) + '</code>';
-      if (r.not_after) t += ', gültig bis ' + esc(String(r.not_after).slice(0, 10));
+      t += 'Betreff: ' + r.subject;
+      if (r.san && r.san.length) t += ', SAN: ' + r.san.join(', ');
+      if (r.not_after) t += ', gültig bis ' + String(r.not_after).slice(0, 10);
     } else if (r.fehler) {
-      t += '<span style="color:#dc2626">Zert nicht lesbar: ' + esc(r.fehler) + '</span>';
+      t += 'Zert nicht lesbar: ' + r.fehler;
     }
-    box.innerHTML = t;
-  } catch (e) { box.textContent = 'Status nicht abrufbar.'; }
+    statusZeigen(box, r.fehler && !r.subject ? 'fehler' : (r.override ? 'ok' : 'aus'), t);
+  } catch (e) { statusZeigen(box, 'fehler', 'Status nicht abrufbar.'); }
 }
 
 async function smtpCertSpeichern(btn) {

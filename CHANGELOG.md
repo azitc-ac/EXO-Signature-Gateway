@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.51 — 2026-12-06 — Statuszeilen: Zustände abgesetzt und einheitlich
+
+- Zustände, die sich durch eine Aktion ändern, erscheinen jetzt in einer eigenen Statuszeile statt als grauer Hinweistext: abgesetzte Fläche, farbiger Randstreifen und Symbol je Zustand (in Ordnung, Warnung, Fehler, aus, lädt). Eine Änderung leuchtet kurz auf; Bildschirmleser melden sie. Die Farben stehen in Hell und Dunkel.
+- Umgestellt sind: Teams-Katalog (Einrichtung und Notbetrieb), Ausnahme für Abwesenheitsnotizen und Kalender, Azure-DNS-Anwendung, OWA-Signatur-Abgleich, Berechtigungsbereich für EWS, Postfächer on-prem im Notbetrieb, Mail-Routing, Direktversand (Zustand und tägliche Probe, auch je externer Adresse), Postfachabgleich, DMARC-Auswertung, Lizenzstand und SMTP-Zertifikat. Details wie Zustellprobleme oder Abweichungslisten stehen unter der Statuszeile.
+- Folgekarten zeigen den Zustand nicht mehr selbst, sondern nennen die Quelle mit Verweis darauf (Mail-Routing auf der Relay-Seite → Einstellungen → Mail-Routing).
+
+**Zu tun:** nichts.
+
 ## v1.15.50 — 2026-12-06 — Einstellungen: Kästchen neben seiner Beschriftung
 
 - Einstellungen, die mit einem einzelnen Kästchen geschaltet werden und deren Beschriftung davor steht, zeigen Kästchen und Beschriftung jetzt in einer Zeile: Kästchen links, Text daneben, ein Knopf der Zeile rechts daneben, der Erklärtext darunter. Bisher stand das Kästchen allein unter der Beschriftung und wirkte wie ein verlorenes Feld.

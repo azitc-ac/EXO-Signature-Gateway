@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_statuszeile.html" import statuszeile %}
 {% block content %}
 <h1>Einstellungen</h1>
 
@@ -190,7 +191,7 @@
     </label>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px">
       <button type="button" class="btn secondary" onclick="mailuserAbgleichen(this)">Postfachliste abgleichen</button>
-      <span class="hint" id="mailuser-stand">—</span>
+      {% call statuszeile('mailuser-stand', 'aus') %}—{% endcall %}
     </div>
     <div id="mailuser-result" style="display:none;margin-top:10px"></div>
   </details>
@@ -234,7 +235,8 @@
     HELO-Namen passt.
   </div>
 
-  <div id="direkt-status" class="hint" style="margin:0 0 12px">Wird geladen …</div>
+  {% call statuszeile('direkt-status', 'laedt') %}Wird geladen …{% endcall %}
+  <div id="direkt-status-details"></div>
 
   <div style="margin:0 0 10px">
     <label class="checkbox-label" style="margin:0"><input type="checkbox" id="direkt-aktiv"> Selbst zustellen einschalten</label>
@@ -305,7 +307,7 @@
         bei RBAC for Applications muss es im erlaubten Bereich liegen.</span>
     </div>
   </div>
-  <div id="probe-stand" class="probe-ampel" data-ampel="" style="margin:6px 0 0">Wird geladen …</div>
+  {% call statuszeile('probe-stand', 'laedt') %}Wird geladen …{% endcall %}
 
   <div class="settings-row" style="margin-top:12px">
     <label for="probe-extern">Externe Probe-Empfänger</label>
@@ -466,9 +468,9 @@ function zeichneMailuserStand(mu) {
   if (!el) return;
   const n = (mu && typeof mu.count === 'number') ? mu.count : 0;
   const ts = (mu && mu.ts) ? mu.ts : '';
-  el.textContent = anzahlText(n, 'Postfach', 'Postfächer') + ' außerhalb von Exchange Online'
+  statusZeigen(el, ts ? 'ok' : 'aus', anzahlText(n, 'Postfach', 'Postfächer') + ' außerhalb von Exchange Online'
     + (ts ? ' · Stand ' + ortszeit(ts)
-          : ' · noch kein Abgleich');
+          : ' · noch kein Abgleich'));
 }
 
 async function perRecipientUmschalten(cb) {
@@ -481,7 +483,7 @@ async function mailuserAbgleichen(btn) {
   // Die Standzeile ist keine reine Fortschrittsanzeige — sie zeigt danach den
   // Stand wieder an. Deshalb der Text dort von Hand, der Pfeil am Knopf.
   const stand = document.getElementById('mailuser-stand');
-  if (stand) stand.textContent = 'Gleiche ab … (kann bis zu 30 s dauern)';
+  if (stand) statusZeigen(stand, 'laedt', 'Gleiche ab … (kann bis zu 30 s dauern)');
   const r = await knopfAktion(btn, null, () => postJSON('/api/relay/mailuser-sync'));
   if (r.ok) {
     zeichneMailuserStand({ count: r.count, ts: r.ts });
@@ -686,23 +688,25 @@ function zeichneDirekt(e, st) {
   const box = document.getElementById('direkt-status');
   st = st || {};
   const b = st.bericht;
-  let html = st.erreichbar
-    ? '✓ Postfix-Container erreichbar'
-    : '<span style="color:#991b1b">✗ Postfix-Container nicht erreichbar — nach dem Update startet er mit; sonst „docker compose up -d“ im Gateway-Verzeichnis.</span>';
+  let text = st.erreichbar
+    ? 'Postfix-Container erreichbar'
+    : 'Postfix-Container nicht erreichbar — nach dem Update startet er mit; sonst „docker compose up -d“ im Gateway-Verzeichnis.';
+  let details = '';
   if (b) {
     const h = b.heute || {};
-    html += ' · Postfix ' + esc(b.postfix || '?') + ' · seit Mitternacht (UTC): '
-      + esc(h.gesendet) + ' zugestellt, ' + esc(h.zurueckgestellt) + ' Versuche zurückgestellt, '
-      + esc(h.abgewiesen) + ' abgewiesen · Warteschlange ' + esc(b.warteschlange)
-      + ' (davon ' + esc(b.aufgeschoben) + ' aufgeschoben) · Stand ' + esc(b.stand || '');
+    text += ' · Postfix ' + (b.postfix || '?') + ' · seit Mitternacht (UTC): '
+      + h.gesendet + ' zugestellt, ' + h.zurueckgestellt + ' Versuche zurückgestellt, '
+      + h.abgewiesen + ' abgewiesen · Warteschlange ' + b.warteschlange
+      + ' (davon ' + b.aufgeschoben + ' aufgeschoben) · Stand ' + (b.stand || '');
     if (b.letzte_fehler && b.letzte_fehler.length) {
-      html += '<details style="margin-top:6px"><summary>Letzte Zustellprobleme</summary><pre style="white-space:pre-wrap;font-size:11px;margin:6px 0 0">'
+      details = '<details style="margin-top:6px"><summary>Letzte Zustellprobleme</summary><pre style="white-space:pre-wrap;font-size:11px;margin:6px 0 0">'
         + esc(b.letzte_fehler.join('\n')) + '</pre></details>';
     }
   } else if (st.erreichbar) {
-    html += ' · noch kein Zustandsbericht';
+    text += ' · noch kein Zustandsbericht';
   }
-  box.innerHTML = html;
+  statusZeigen(box, !st.erreichbar ? 'fehler' : (b && b.letzte_fehler && b.letzte_fehler.length ? 'warnung' : 'ok'), text);
+  document.getElementById('direkt-status-details').innerHTML = details;
 }
 
 async function direktSpeichern(btn) {
@@ -1126,20 +1130,21 @@ const PROBE_AMPELN = ['ok', 'warnung', 'fehler'];
 
 function probeZeigen(r) {
   const el = document.getElementById('probe-stand');
-  el.dataset.ampel = PROBE_AMPELN.includes(r.ampel) ? r.ampel : '';
   if (!r.aktiv) {
-    el.textContent = 'Selbst zustellen ist aus — keine Probe.';
+    statusZeigen(el, 'aus', 'Selbst zustellen ist aus — keine Probe.');
     return;
   }
-  const zeichen = { ok: '✓ ', warnung: '⚠ ', fehler: '✗ ' }[r.ampel] || '';
   const st = r.stand || {};
-  el.textContent = zeichen + r.text + (st.ts ? ' · zuletzt gesendet ' + ortszeit(st.ts) : '');
-  // Externe Probe: je Adresse eine eigene Zeile, ohne Einfluss auf die Ampel oben.
-  document.getElementById('probe-extern-stand').innerHTML = (r.extern || []).map(e =>
-    '<div class="probe-ampel" data-ampel="' + escAttr(PROBE_AMPELN.includes(e.ampel) ? e.ampel : '') + '"'
-    + ' style="margin:4px 0 0">'
-    + ({ ok: '✓ ', warnung: '⚠ ', fehler: '✗ ' }[e.ampel] || '· ')
-    + esc(e.adresse) + ': ' + esc(e.text) + '</div>').join('');
+  statusZeigen(el, PROBE_AMPELN.includes(r.ampel) ? r.ampel : 'aus',
+               r.text + (st.ts ? ' · zuletzt gesendet ' + ortszeit(st.ts) : ''));
+  // Externe Probe: je Adresse eine eigene Zeile, ohne Einfluss auf die Zeile oben.
+  const extern = document.getElementById('probe-extern-stand');
+  extern.replaceChildren();
+  (r.extern || []).forEach(e => {
+    const z = document.createElement('div');
+    extern.appendChild(z);
+    statusZeigen(z, PROBE_AMPELN.includes(e.ampel) ? e.ampel : 'aus', e.adresse + ': ' + e.text);
+  });
 }
 
 const PROBE_ADRESSE = /^[^@\s,;<>]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
@@ -1161,7 +1166,7 @@ async function probeExternSpeichern() {
 async function probeLaden() {
   const r = await getJSON('/api/direkt/probe');
   if (r.ok) probeZeigen(r);
-  else document.getElementById('probe-stand').textContent = 'Stand nicht abrufbar: ' + errText(r);
+  else statusZeigen('probe-stand', 'fehler', 'Stand nicht abrufbar: ' + errText(r));
 }
 
 async function probePostfachSpeichern() {

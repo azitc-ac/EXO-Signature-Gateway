@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_statuszeile.html" import statuszeile %}
 {% from "_zustimmung.html" import zustimmung_dialog %}
 {% block content %}
 <h1>Einstellungen</h1>
@@ -437,7 +438,7 @@ _initAdv('digicert');
        Aufstocken, Kündigen und Umstellen in Kästen, bei denen man raten müsste,
        welcher gerade zutrifft. -->
   <div id="lic-uebersicht" style="margin-bottom:12px"></div>
-  <div id="lic-status" class="hint" style="margin-bottom:12px">Lade…</div>
+  {% call statuszeile('lic-status', 'laedt') %}Lade…{% endcall %}
   <div id="lic-abo-actions" class="actions" style="margin-bottom:8px"></div>
   <div id="lic-abo-msg" class="msg" style="display:none;margin-bottom:12px"></div>
 
@@ -1633,21 +1634,21 @@ async function licLoad() {
                    mailboxes: d.mailboxes, expires: d.expires, reason: d.reason};
     if (d.licensed) {
       badge.textContent = '✓ lizenziert'; badge.className = 'conn-badge conn-ok';
-      status.innerHTML = '';          // die Auflistung sagt es vollstaendig
+      statusVerbergen(status);        // die Auflistung sagt es vollstaendig
       document.getElementById('lic-remove-row').style.display = '';
     } else {
       badge.textContent = 'Fair Use'; badge.className = 'conn-badge conn-wait';
-      status.innerHTML = 'Keine Lizenz eingespielt — aktuell <strong>' + d.count +
-        '</strong> von ' + d.limit + ' Fair-Use-Postfächern aktiviert.' +
-        (d.exceeded ? ' <span style="color:#d97706;font-weight:600">Limit überschritten — bitte Lizenz besorgen.</span>' : '') +
-        (d.reason ? '<br><span style="color:#dc2626">Hinterlegter Schlüssel ungültig: ' + esc(d.reason) + '</span>' : '');
+      statusZeigen(status, d.reason ? 'fehler' : (d.exceeded ? 'warnung' : 'aus'),
+        'Keine Lizenz eingespielt — aktuell ' + d.count + ' von ' + d.limit + ' Fair-Use-Postfächern aktiviert.' +
+        (d.exceeded ? ' Limit überschritten — bitte Lizenz besorgen.' : '') +
+        (d.reason ? ' Hinterlegter Schlüssel ungültig: ' + d.reason : ''));
       document.getElementById('lic-remove-row').style.display = d.reason ? '' : 'none';
     }
     // Der Abo-Zustand kommt aus EINER eigenen Abfrage, nachdem der Fair-Use-Teil
     // steht. Fair Use wird offline aus dem hinterlegten Schlüssel gelesen und
     // darf nicht davon abhängen, ob der Hub gerade erreichbar ist.
     await licAboLaden();
-  } catch(e) { document.getElementById('lic-status').textContent = 'Status nicht abrufbar.' + ursache(e, 'settings_connect:987'); }
+  } catch(e) { statusZeigen('lic-status', 'fehler', 'Status nicht abrufbar.' + ursache(e, 'settings_connect:987')); }
 }
 // ── Abo-Zustand: was gilt gerade? ────────────────────────────────────────────
 // EINE Abfrage für alles. Mit zwei getrennten Quellen für den Guthabenstand

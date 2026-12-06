@@ -368,7 +368,7 @@ def test_kalender_hauptschalter_sperrt_die_abhaengigen_felder(client):
 
 
 @pytest.mark.parametrize("katalog,erwartet", [
-    ({"zustand": "ok", "version": "1.9.156"}, "⚠ Im Teams-Katalog: Fassung 1.9.156, das Paket hat"),
+    ({"zustand": "ok", "version": "1.9.156"}, "Im Teams-Katalog: Fassung 1.9.156, das Paket hat"),
     ({"zustand": "recht_fehlt", "version": None}, "<code>AppCatalog.Read.All</code> fehlt"),
     ({"zustand": "nicht_gefunden", "version": None}, "Nicht im Teams-Katalog"),
 ])
@@ -396,7 +396,7 @@ def test_setup_vergleicht_teams_katalog_mit_dem_paket(client, monkeypatch, katal
                         lambda eid: _gleich(paket))
     ss.force_update({"_TEAMS_KATALOG": {}})
     html = client.get("/setup", auth=("admin", _cfg.WEBUI_PASSWORD or "admin")).text
-    assert f"✓ Im Teams-Katalog: Fassung {paket}, aktuell" in html
+    assert f"Im Teams-Katalog: Fassung {paket}, aktuell" in html and 'data-zustand="ok"' in html
     assert 'id="teams-katalog-btn"' not in html
 
     ss.update({"TEAMS_APP_AKTIV": False})                            # aus → keine Abfrage

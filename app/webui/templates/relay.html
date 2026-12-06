@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_statuszeile.html" import statuszeile %}
 {% block content %}
 <h1>SMTP-Relay</h1>
 
@@ -363,7 +364,8 @@
 </div>
 <!-- Mail-Routing: eingerichtet unter Einstellungen → Mail-Routing -->
 <div class="settings-card" style="margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-  <div><strong>Mail-Routing</strong> <span class="hint" id="routing-stand">Wird geladen …</span></div>
+  <div style="flex:1 1 320px"><strong>Mail-Routing</strong>
+    {% call statuszeile('routing-stand', 'laedt', 'Mail-Routing', '/settings/routing') %}Wird geladen …{% endcall %}</div>
   <a href="/settings/routing" class="btn secondary btn-sm">Einrichten</a>
 </div>
 
@@ -436,7 +438,7 @@ function zeichneRoutingStand(r) {
     + (r.extern_route ? 1 : 0);
   teile.push(anzahlText(routen, 'Route', 'Routen'));
   teile.push('Direktversand ' + ((r.direkt && r.direkt.aktiv) ? 'an' : 'aus'));
-  el.textContent = teile.join(' · ');
+  statusZeigen(el, 'aus', teile.join(' · '), {quelle: {text: 'Mail-Routing', href: '/settings/routing'}});
 }
 
 // ── Sende-Identitäten ─────────────────────────────────────────────────────────
