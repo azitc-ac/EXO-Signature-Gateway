@@ -462,6 +462,20 @@
     "name": "api_direkt_dkim_loeschen"
   },
   {
+    "pfad": "/api/direkt/dkim/umstellen",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_direkt_dkim_umstellen"
+  },
+  {
+    "pfad": "/api/direkt/dkim/verwerfen",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_direkt_dkim_verwerfen"
+  },
+  {
     "pfad": "/api/direkt/dkim/wechseln",
     "methoden": [
       "POST"

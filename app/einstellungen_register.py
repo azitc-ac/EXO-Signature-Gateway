@@ -197,6 +197,8 @@ REGISTER: dict[str, E] = {
     "DMARC_POSTFACH": E(art=OPTION, ort="dmarc.html"),
     "NOTIFY_DMARC": E(art=OPTION, ort="settings.html"),
     "DKIM_DOMAINS": E(art=STRUKTUR, ort="/api/direkt/dkim"),
+    "DKIM_WECHSEL": E(art=ZUSTAND),
+    "DKIM_ALT": E(art=ZUSTAND),
     "OOO_ENABLED": E(art=OPTION, ort="abwesenheit.html"),  # zentrale Abwesenheitsnotiz
     "UPDATE_CHANNEL": E(art=OPTION, ort="backup.html"),  # Update-Kanal release|nightly|main
     "ABWESENHEIT_AKTIV": E(art=OPTION, ort="setup.html"),  # Funktion Abwesenheiten (Menü/Spalte/Abgleich)

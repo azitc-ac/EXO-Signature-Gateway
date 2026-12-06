@@ -5,7 +5,7 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
-## v1.15.47 — 2026-12-06 — DKIM: neuer Schlüssel gilt erst, wenn er im DNS steht
+## v1.15.48 — 2026-12-06 — DKIM: neuer Schlüssel gilt erst, wenn er im DNS steht
 
 - **Einstellungen → Mail-Routing → Selbst zustellen → DKIM-Schlüssel:** *Neuer Schlüssel* stellt nicht mehr sofort um. Der neue Schlüssel bekommt einen neuen Selektor und liegt zunächst nur bereit; signiert wird weiter mit dem bisherigen. Die Tabelle zeigt den neuen Eintrag. Setze ihn zusätzlich als TXT ins DNS und lass den bisherigen stehen. Sobald der neue Eintrag im öffentlichen DNS zu finden ist und zum Schlüssel passt, stellt das Gateway von selbst um (stündliche Prüfung). Mit *Jetzt umstellen* geht es sofort, aber auch nur nach erfolgreicher Prüfung. *Verwerfen* löscht den bereitliegenden Schlüssel.
 - Bisher galt der neue Schlüssel ab dem Klick. Bis zur Veröffentlichung bestand die DKIM-Prüfung beim Empfänger nicht, und bei einer DMARC-Richtlinie `quarantine` oder `reject` ohne passendes SPF konnte Post im Spam landen oder abgewiesen werden. Jetzt besteht die Prüfung während des ganzen Wechsels.
