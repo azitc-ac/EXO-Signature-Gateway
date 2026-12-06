@@ -22,6 +22,20 @@ neue_eintraege() {
     [ -n "$(comm -13 <(printf '%s\n' "$alt") <(printf '%s\n' "$neu"))" ]
 }
 
+# Oberste Versionsnummer im Changelog des Index (ohne „## v“).
+oberster_kopf() {
+    git show :CHANGELOG.md 2>/dev/null | grep -m1 -oE '^## v[0-9.]+' | sed 's/^## v//'
+}
+
+# Reine Angleichung: Köpfe nur umbenannt (gleiche Anzahl), und danach trägt der
+# oberste Kopf die Nummer aus VERSION. Damit lässt sich ein auseinandergelaufener
+# Kopf ohne neue Version reparieren — einen neuen Eintrag schmuggelt das nicht ein.
+nur_kopf_angleichung() {
+    [ "$(git show HEAD:CHANGELOG.md 2>/dev/null | grep -cE '^## v[0-9.]+')" = \
+      "$(git show :CHANGELOG.md 2>/dev/null | grep -cE '^## v[0-9.]+')" ] && \
+    [ "$(oberster_kopf)" = "$(git show :VERSION 2>/dev/null | tr -d '[:space:]')" ]
+}
+
 if [ -f tools/auslieferung.py ] && [ -f tools/nicht_ausgeliefert.txt ] && command -v python3 >/dev/null; then
     relevant=$(printf '%s\n' "$staged" | python3 tools/auslieferung.py) || {
         echo "❌ tools/auslieferung.py schlug fehl."; exit 1; }
@@ -41,6 +55,10 @@ if [ -z "$relevant" ]; then
     if printf '%s\n' "$staged" | grep -qx "VERSION"; then
         echo "❌ VERSION geändert, aber nichts Ausgeliefertes — keine neue Version für Doku, Tests, Werkzeuge."
         exit 1
+    fi
+    if neue_eintraege && nur_kopf_angleichung; then
+        echo "ℹ Changelog-Kopf an VERSION angeglichen — keine Versionserhöhung."
+        exit 0
     fi
     if neue_eintraege; then
         echo "❌ Neuer Changelog-Eintrag ohne ausgelieferte Änderung. Doku, Tests, Werkzeuge,"
@@ -88,6 +106,13 @@ if [ -f "$VERSION_FILE" ]; then
     current=$(git show HEAD:"$VERSION_FILE" 2>/dev/null || cat "$VERSION_FILE")
     IFS='.' read -r major minor patch <<< "$current"
     new_version="$major.$minor.$((patch + 1))"
+    # Der oberste Changelog-Kopf muss die neue Nummer tragen — sonst zeigt „Was ist
+    # neu?“ den Eintrag unter einer Version, die es nie gab, oder gar nicht.
+    if [ "$(oberster_kopf)" != "$new_version" ]; then
+        echo "❌ Oberster CHANGELOG-Kopf ist v$(oberster_kopf), die neue Version wird $new_version."
+        echo "   Bitte den Eintrag als „## v$new_version — …“ anlegen."
+        exit 1
+    fi
     echo "$new_version" > "$VERSION_FILE"
     git add "$VERSION_FILE"
     echo "Version bumped: $current → $new_version"

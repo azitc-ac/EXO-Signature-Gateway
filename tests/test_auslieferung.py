@@ -163,6 +163,40 @@ def test_hook_zweiter_anlauf_zaehlt_nicht_doppelt(wegwerf):
     assert _git("show", "HEAD:VERSION", cwd=wegwerf).stdout.strip() == "1.2.4"
 
 
+def test_hook_produkt_mit_falschem_kopf_abgelehnt(wegwerf):
+    """Der neue Eintrag muss die Nummer tragen, auf die der Hook zählt."""
+    p = _commit(wegwerf, {"app/a.py": "x = 5\n", "CHANGELOG.md": _changelog_mit("## v1.2.5 — neu")})
+    assert p.returncode != 0 and "v1.2.4" in p.stdout + p.stderr
+    assert _git("show", "HEAD:VERSION", cwd=wegwerf).stdout.strip() == "1.2.3"
+
+
+def test_hook_kopf_angleichen_ohne_neue_version(wegwerf):
+    """Läuft der oberste Kopf VERSION davon, darf er ohne ausgelieferte Änderung
+    umbenannt werden — Anzahl gleich, danach == VERSION."""
+    (wegwerf / "VERSION").write_text("1.2.5\n")
+    (wegwerf / "CHANGELOG.md").write_text(_changelog_mit("## v1.2.4 — neu"))
+    _git("add", "-A", cwd=wegwerf)
+    _git("commit", "-q", "--no-verify", "-m", "auseinander", cwd=wegwerf)
+    p = _commit(wegwerf, {"CHANGELOG.md": _changelog_mit("## v1.2.5 — neu")})
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert (wegwerf / "VERSION").read_text().strip() == "1.2.5"
+
+
+def test_hook_umbenennen_ohne_angleichung_bleibt_verboten(wegwerf):
+    """Umbenennen, das nicht zu VERSION führt, ist ein neuer Eintrag — abgelehnt."""
+    p = _commit(wegwerf, {"CHANGELOG.md": "# Changelog\n\n## v1.2.9 — alt\n\nText\n"})
+    assert p.returncode != 0
+
+
+def test_version_gleich_oberster_changelog_kopf():
+    """VERSION und oberster Changelog-Kopf laufen nicht auseinander — „Was ist neu?“
+    wählt Einträge nach der Nummer im Kopf."""
+    import re
+    version = (REPO / "VERSION").read_text().strip()
+    kopf = re.search(r"^## v([0-9.]+)", (REPO / "CHANGELOG.md").read_text("utf-8"), re.M).group(1)
+    assert kopf == version, f"VERSION {version}, oberster Changelog-Kopf v{kopf}"
+
+
 def test_hook_produkt_ohne_changelog_abgelehnt(wegwerf):
     assert _commit(wegwerf, {"app/a.py": "x = 3\n"}).returncode != 0
 
