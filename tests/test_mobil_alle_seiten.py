@@ -366,8 +366,30 @@ _ZEILEN_MESSUNG = """(tol) => {
   const sichtbar = e => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e);
     return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
   const text = e => '„' + (e.innerText || '').trim().replace(/\\s+/g, ' ').slice(0, 40) + '“';
-  if (!document.querySelector('link[href*="/static/style.css"]')) return {oben: [], schmal: [], mehr: [], speichern: [], breit: []};
-  const oben = [], schmal = [], mehr = [], speichern = [], breit = [];
+  if (!document.querySelector('link[href*="/static/style.css"]')) return {oben: [], schmal: [], mehr: [], speichern: [], breit: [], kaestchen: []};
+  const oben = [], schmal = [], mehr = [], speichern = [], breit = [], kaestchen = [];
+  // Kästchen-Zeile (Beschriftung, dahinter ein Kästchen): Kästchen links neben der
+  // Beschriftung auf derselben Höhe, Knöpfe rechts daneben, Erklärtext darunter bündig.
+  for (const z of document.querySelectorAll('.settings-row')) {
+    const l = z.firstElementChild, k = l && l.nextElementSibling;
+    if (!l || l.tagName !== 'LABEL' || !k || !k.matches('input[type=checkbox]')) continue;
+    if (!sichtbar(l) || !sichtbar(k)) continue;
+    const lr = l.getBoundingClientRect(), kr = k.getBoundingClientRect(), km = (kr.top + kr.bottom) / 2;
+    if (km < lr.top - tol || km > lr.bottom + tol || kr.right > lr.left + tol)
+      kaestchen.push(text(l) + ': Kästchen nicht links neben der Beschriftung');
+    for (const b of z.querySelectorAll(':scope > .btn')) {
+      if (!sichtbar(b)) continue;
+      const br = b.getBoundingClientRect(), bm = (br.top + br.bottom) / 2;
+      if (Math.abs(bm - km) > br.height / 2 || br.left < lr.right - tol)
+        kaestchen.push(text(l) + ': Knopf ' + text(b) + ' nicht rechts daneben');
+    }
+    for (const h of z.querySelectorAll(':scope > .hint')) {
+      if (!sichtbar(h)) continue;
+      const hr = h.getBoundingClientRect();
+      if (hr.top < lr.bottom - tol || Math.abs(hr.left - lr.left) > tol)
+        kaestchen.push(text(l) + ': Erklärtext nicht darunter bündig zur Beschriftung');
+    }
+  }
   // Felder einer Zeile höchstens 560 px (style.css, Feldgrenze).
   for (const f of document.querySelectorAll(':is(.settings-row, .settings-control) > :is(input:not([type=checkbox]):not([type=radio]), select, textarea)')) {
     if (!sichtbar(f)) continue;
@@ -383,7 +405,8 @@ _ZEILEN_MESSUNG = """(tol) => {
   }
   for (const z of document.querySelectorAll('.settings-row')) {
     const l = z.firstElementChild, f = l && l.nextElementSibling;
-    if (!l || l.tagName !== 'LABEL' || l.classList.contains('checkbox-label') || !f) continue;
+    if (!l || l.tagName !== 'LABEL' || l.classList.contains('checkbox-label') || !f
+        || f.matches('input[type=checkbox]')) continue;
     if (!sichtbar(l) || !sichtbar(f)) continue;
     if (l.getBoundingClientRect().bottom > f.getBoundingClientRect().top + tol)
       oben.push(text(l) + ' steht neben, nicht über dem Feld');
@@ -416,7 +439,8 @@ _ZEILEN_MESSUNG = """(tol) => {
   }
   if (Object.keys(groessen).length > 1)
     speichern.push(Object.entries(groessen).map(([h, l]) => h + ' px: ' + l.slice(0, 4).join(', ')).join(' | '));
-  return {oben: oben.slice(0, 6), schmal: schmal.slice(0, 6), mehr: mehr.slice(0, 6), speichern, breit: breit.slice(0, 6)};
+  return {oben: oben.slice(0, 6), schmal: schmal.slice(0, 6), mehr: mehr.slice(0, 6), speichern, breit: breit.slice(0, 6),
+          kaestchen: kaestchen.slice(0, 6)};
 }"""
 
 
@@ -451,7 +475,7 @@ def test_einstellungszeilen_gerendert(browser, server, sitzung, html_seiten, bre
         m = _zeilen_messen(browser, server, sitzung, pfad, breite)
         for art, liste in (("Beschriftung", m["oben"]), ("Erklärtext schmaler als die Karte", m["schmal"]),
                            ("„mehr“", m["mehr"]), ("Speichern-Knöpfe verschieden groß", m["speichern"]),
-                           ("Feld breiter als 560 px", m["breit"])):
+                           ("Feld breiter als 560 px", m["breit"]), ("Kästchen-Zeile", m["kaestchen"])):
             if liste:
                 befunde.append(f"{pfad} {art}: " + "; ".join(liste))
     assert not befunde, f"Bei {breite} px:\n  " + "\n  ".join(befunde)

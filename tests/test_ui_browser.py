@@ -2430,7 +2430,10 @@ def test_notbetrieb_lage_knopf_und_vollstaendige_ablaeufe(seite, monkeypatch):
                                        r.fulfill(status=200, content_type="application/json", body='{"ok": true}')))
     pg.evaluate("window.location.reload = () => {}")
     pg.click("#nb-ausrufen-btn")                               # Rückfrage: die Fixture bestätigt
-    pg.wait_for_function("() => document.getElementById('nb-ausrufen-btn').disabled === false")
+    # location.reload lässt sich in Chromium nicht überschreiben: Die Seite lädt
+    # neu, und während des Ladens gibt es den Knopf kurz nicht.
+    pg.wait_for_function("() => { const b = document.getElementById('nb-ausrufen-btn');"
+                         " return !!b && b.disabled === false; }")
     assert gespeichert and gespeichert[-1].get("NOTBETRIEB_AUSGERUFEN") is True, gespeichert
     schritte = pg.locator(".nb-schritte li")
     assert schritte.count() == 8
