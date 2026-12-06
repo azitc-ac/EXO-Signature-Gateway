@@ -258,6 +258,14 @@ def test_nur_kommentare_erkannt(pfad, alt, neu, nur_kommentar):
 
 # ── 3. Die Historie ───────────────────────────────────────────────────────────
 
+def _kopf_und_version(sha: str) -> tuple[str, str]:
+    """(oberster Changelog-Kopf, VERSION) im Stand von `sha`."""
+    cl = _git("show", f"{sha}:CHANGELOG.md", check=False).stdout
+    m = re.search(r"^## v([0-9.]+)", cl, re.M)
+    return (m.group(1) if m else "",
+            _git("show", f"{sha}:VERSION", check=False).stdout.strip())
+
+
 def verstoesse(commits: list[tuple[str, list[str], str]]) -> list[str]:
     """(sha, geänderte Dateien, Changelog-Diff) → Commits, die gegen die Regel verstoßen."""
     aus = []
@@ -275,6 +283,12 @@ def verstoesse(commits: list[tuple[str, list[str], str]]) -> list[str]:
                 aus.append(f"{sha}: VERSION ohne ausgelieferte Änderung")
                 continue
             neuer_kopf = None                     # Release-Commit
+        # Reine Angleichung (wie im Hook): nur umbenannt, gleiche Anzahl Köpfe,
+        # danach trägt der oberste Kopf die Nummer aus VERSION.
+        if neuer_kopf and len(plus) == len(minus) and sha:
+            kopf, version = _kopf_und_version(sha)
+            if kopf and kopf == version:
+                neuer_kopf = False
         if neuer_kopf:
             aus.append(f"{sha}: Changelog-Eintrag ohne ausgelieferte Änderung")
     return aus
@@ -289,6 +303,19 @@ def test_historie_seit_einfuehrung():
         cl = _git("show", "--format=", "-U0", sha, "--", "CHANGELOG.md").stdout
         commits.append((sha, dateien, cl))
     assert not verstoesse(commits)
+
+
+def test_historie_kopf_angleichung(monkeypatch):
+    """Umbenennen ohne ausgelieferte Änderung ist nur als Angleichung an VERSION erlaubt."""
+    import sys
+    mod = sys.modules[__name__]
+    diff = "-## v1.2.4 — x\n+## v1.2.5 — x"
+    monkeypatch.setattr(mod, "_kopf_und_version", lambda sha: ("1.2.5", "1.2.5"))
+    assert not verstoesse([("abc", ["CHANGELOG.md"], diff)])
+    monkeypatch.setattr(mod, "_kopf_und_version", lambda sha: ("1.2.5", "1.2.6"))
+    assert verstoesse([("abc", ["CHANGELOG.md"], diff)])
+    monkeypatch.setattr(mod, "_kopf_und_version", lambda sha: ("1.2.5", "1.2.5"))
+    assert verstoesse([("abc", ["CHANGELOG.md"], "-## v1.2.4 — x\n+## v1.2.5 — x\n+## v1.2.6 — y")])
 
 
 def test_gegenprobe_historie():
