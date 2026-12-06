@@ -8,7 +8,8 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 ## v1.15.50 — 2026-12-06 — Einstellungen: Kästchen neben seiner Beschriftung
 
 - Einstellungen, die mit einem einzelnen Kästchen geschaltet werden und deren Beschriftung davor steht, zeigen Kästchen und Beschriftung jetzt in einer Zeile: Kästchen links, Text daneben, ein Knopf der Zeile rechts daneben, der Erklärtext darunter. Bisher stand das Kästchen allein unter der Beschriftung und wirkte wie ein verlorenes Feld.
-- Zu tun: nichts.
+
+**Zu tun:** nichts.
 
 ## v1.15.49 — 2026-12-06 — Wegweiser zu Einstellungen berichtigt
 
