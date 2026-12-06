@@ -42,9 +42,7 @@ oder zentral durch den Admin.
 - **Ankündigung:** Die nächsten geplanten Abwesenheiten stehen auf Wunsch im
   Text, etwa nur für interne Empfänger.
 
-Diese Kombination aus Live-Übersicht, Kalenderkopplung, Ankündigung und
-Signaturverwaltung in einem Produkt gibt es unseres Wissens bei keinem
-anderen Anbieter (Stand 10/2026).
+Bequem im Alltag: Wer seine Abwesenheiten ohnehin im Kalender einträgt, ist damit schon fertig. Ist die Kalenderkopplung eingeschaltet, schaltet das Gateway die Abwesenheitsnachricht zum Termin ein und danach wieder aus, mit dem passenden Text samt Zeitraum und Signatur, und nennt auf Wunsch gleich die nächsten geplanten Abwesenheiten.
 
 <img src="docs/screenshots/abwesenheit-uebersicht.png" width="820" alt="Abwesenheits-Übersicht: wer abwesend ist, mit Vorlage, Zeitraum, Kalender und Ankündigung">
 
