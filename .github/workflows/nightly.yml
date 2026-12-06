@@ -26,10 +26,16 @@ jobs:
   nightly:
     runs-on: ubuntu-latest
     steps:
+      # Eigenes Token mit „Workflows: write“: Ein Stand, der Dateien unter
+      # .github/workflows/ ändert, lässt sich mit GITHUB_TOKEN nicht auf einen
+      # Zweig oder ein Tag schieben. git push nutzt die beim Auschecken hinterlegte
+      # Anmeldung, deshalb hier.
       - uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 0
+          token: ${{ secrets.NIGHTLY_PUSH_TOKEN }}
+          persist-credentials: true
 
       - name: Grünen Stand vor 23:59 bestimmen
         id: wahl
@@ -87,7 +93,7 @@ jobs:
       - name: Archiv hochladen
         if: steps.archiv.outputs.version != ''
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.NIGHTLY_PUSH_TOKEN }}   # setzt das Tag nightly-archiv
           SHA: ${{ steps.wahl.outputs.sha }}
           REPO: ${{ github.repository }}
         run: |

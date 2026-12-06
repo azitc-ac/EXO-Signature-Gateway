@@ -11,6 +11,7 @@ auch einen, dessen CI noch läuft oder rot ist. Deshalb:
    main behandeln würde.
 """
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -264,3 +265,42 @@ def test_workflow_ruft_die_auswahl_und_pusht_ohne_force():
     assert "refs/heads/nightly" in wf and "--force" not in wf.split("run:", 1)[1].replace(
         "ohne --force", "")
     assert 'cron: "15 22,23 * * *"' in wf
+
+
+def _schritt(wf: str, merkmal: str) -> str:
+    """Der Schritt (ab „- “ auf Schrittebene), der `merkmal` enthält."""
+    for teil in re.split(r"\n(?=      - )", wf):
+        if merkmal in teil:
+            return teil
+    raise AssertionError(f"kein Schritt mit {merkmal!r}")
+
+
+def pruefe_push_token(wf: str) -> list[str]:
+    """Pushes auf `nightly` und das Setzen von `nightly-archiv` laufen mit dem Token
+    NIGHTLY_PUSH_TOKEN — GITHUB_TOKEN darf keinen Stand schieben, der Dateien unter
+    .github/workflows/ ändert."""
+    fehler = []
+    co = _schritt(wf, "actions/checkout")
+    if "token: ${{ secrets.NIGHTLY_PUSH_TOKEN }}" not in co:
+        fehler.append("checkout ohne NIGHTLY_PUSH_TOKEN (git push nutzt diese Anmeldung)")
+    if "persist-credentials: false" in co:
+        fehler.append("checkout verwirft die Anmeldung")
+    tag = _schritt(wf, "refs/tags/nightly-archiv\" -f sha")
+    if "GH_TOKEN: ${{ secrets.NIGHTLY_PUSH_TOKEN }}" not in tag:
+        fehler.append("Tag nightly-archiv wird nicht mit NIGHTLY_PUSH_TOKEN gesetzt")
+    return fehler
+
+
+def test_push_mit_eigenem_token():
+    wf = (WURZEL / ".github/workflows/nightly.yml").read_text(encoding="utf-8")
+    assert pruefe_push_token(wf) == []
+
+
+def test_gegenprobe_push_token():
+    wf = (WURZEL / ".github/workflows/nightly.yml").read_text(encoding="utf-8")
+    ohne = wf.replace("          token: ${{ secrets.NIGHTLY_PUSH_TOKEN }}\n", "")
+    assert ohne != wf and pruefe_push_token(ohne)
+    tag = wf.replace("GH_TOKEN: ${{ secrets.NIGHTLY_PUSH_TOKEN }}", "GH_TOKEN: ${{ github.token }}")
+    assert tag != wf and pruefe_push_token(tag)
+    verworfen = wf.replace("persist-credentials: true", "persist-credentials: false")
+    assert verworfen != wf and pruefe_push_token(verworfen)
