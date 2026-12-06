@@ -450,6 +450,15 @@ def _zert(name, schluessel, aussteller=None, aussteller_schluessel=None, ca=Fals
                             critical=True)
     if dns:
         b = b.add_extension(x509.SubjectAlternativeName([x509.DNSName(dns)]), critical=False)
+    if grund:
+        # Wie eine Unternehmens-CA ausstellt: Schlüsselkennungen gehören dazu. Ab
+        # Python 3.13 prüfen ssl/urllib3 streng (VERIFY_X509_STRICT) und lehnen ein
+        # ausgestelltes Zertifikat ohne Authority Key Identifier ab.
+        b = b.add_extension(x509.SubjectKeyIdentifier.from_public_key(schluessel.public_key()),
+                            critical=False)
+        if aussteller is not None:
+            b = b.add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(
+                (aussteller_schluessel or schluessel).public_key()), critical=False)
     return b.sign(aussteller_schluessel or schluessel, hashes.SHA256())
 
 
