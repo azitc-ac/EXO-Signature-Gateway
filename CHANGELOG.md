@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.52 — 2026-12-07 — Quelle von Signatur, Banner und Disclaimer einstellbar
+
+- In der Konfigurationsdatei lässt sich je Baustein festlegen, ob ihn das Verfassen-Add-in setzt und ob ihn das Gateway beim Versand anhängt: `BAUSTEIN_SIG_ADDIN`, `BAUSTEIN_SIG_GATEWAY`, `BAUSTEIN_BANNER_ADDIN`, `BAUSTEIN_BANNER_GATEWAY`, `BAUSTEIN_DISCLAIMER_ADDIN`, `BAUSTEIN_DISCLAIMER_GATEWAY`.
+- Steht ein Baustein beim Gateway auf `false`, hängt das Gateway ihn nicht an. Bei der Signatur ändert es dann auch die Signatur des Add-ins im Entwurf nicht mehr. Die Vorschau im Richtlinienergebnis nennt die Quelle des Bausteins.
+- Die Vorgaben entsprechen dem bisherigen Verhalten (Signatur: Add-in und Gateway; Banner und Disclaimer: nur Gateway).
+
+**Zu tun:** nichts.
+
 ## v1.15.51 — 2026-12-06 — Statuszeilen: Zustände abgesetzt und einheitlich
 
 - Zustände, die sich durch eine Aktion ändern, erscheinen jetzt in einer eigenen Statuszeile statt als grauer Hinweistext: abgesetzte Fläche, farbiger Randstreifen und Symbol je Zustand (in Ordnung, Warnung, Fehler, aus, lädt). Eine Änderung leuchtet kurz auf; Bildschirmleser melden sie. Die Farben stehen in Hell und Dunkel.

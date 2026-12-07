@@ -1528,6 +1528,9 @@ class SignatureHandler:
                 stats.increment("antworten")
 
             _per_nosig = suppress_html_sig     # #nosig im Betreff (für Banner/Disclaimer)
+            # Baut das Gateway die Signatur überhaupt? Sonst fasst es die des
+            # Add-ins nicht an: keine Korrektur, kein Ersetzen (BAUSTEIN_SIG_GATEWAY).
+            _sig_gw = _pol_frueh.gateway_baut("sig")
             _im_entwurf = (not suppress_html_sig
                            and mail_processor._has_own_sig_in_compose_area(msg))
             # Das Add-in muss die beantwortete Mail oft schätzen (Outlook nennt
@@ -1535,7 +1538,7 @@ class SignatureHandler:
             # Weicht die Wahl ab und hat das Gateway das letzte Wort, wird die
             # Signatur des Add-ins ersetzt. Nur mit Kopf — eine über den Knopf
             # eingefügte Signatur trägt keinen und bleibt unangetastet.
-            if (_im_entwurf and _addin_wahl is not None and _addin_wahl != _in_kette
+            if (_sig_gw and _im_entwurf and _addin_wahl is not None and _addin_wahl != _in_kette
                     and settings_store.antwort_letztes_wort() == "gateway"
                     and mail_processor.addin_signatur_entfernen(msg)):
                 _im_entwurf = False
@@ -1553,7 +1556,7 @@ class SignatureHandler:
             import reinject as _rj_w
             _empf_alle_intern = (_alle_intern
                                  and _intern.alle_intern(_rj_w._header_recipients(raw) or recipients))
-            if _im_entwurf and not _empf_alle_intern and _vorlagen.get("intern"):
+            if _sig_gw and _im_entwurf and not _empf_alle_intern and _vorlagen.get("intern"):
                 _block = mail_processor.addin_signatur_html(msg)
                 if _block:
                     _i_html, _ = signature_engine.render(user_data, template_name=_vorlagen["intern"],
@@ -1575,7 +1578,7 @@ class SignatureHandler:
             # als“ ist die Person unbekannt; deshalb zählt, ob der Block die
             # Zeilen des geteilten Postfachs trägt, nicht, wem er sonst gehört.
             import exo_mailboxes as _exo_mb
-            if _im_entwurf and (_bearbeiter or _exo_mb.ist_geteilt(_sig_absender)):
+            if _sig_gw and _im_entwurf and (_bearbeiter or _exo_mb.ist_geteilt(_sig_absender)):
                 _block = mail_processor.addin_signatur_html(msg)
                 if _block:
                     stats.increment("geteilt_entwurf")
@@ -1595,7 +1598,7 @@ class SignatureHandler:
                 _sig_absender, in_kette=_in_kette, alle_intern=_empf_alle_intern,
                 per_nosig=_per_nosig, privat=_privat, mailbox_cfg=_mailbox_cfg,
                 sender_cfg=_sender_cfg)
-            if _privat:
+            if _privat and _sig_gw:
                 if _entscheid["art"] != "privat":
                     log.info("PRIVAT: angefordert von %s, aber keine private Signatur hinterlegt "
                              "— normal behandelt", _sig_absender)
@@ -1606,7 +1609,13 @@ class SignatureHandler:
                     _im_entwurf = False
                     log.info("PRIVAT: Signatur des Add-ins durch die private ersetzt für %s",
                              _sig_absender)
-            if _entscheid["art"] == "privat":
+            if not _sig_gw:
+                # Die Signatur kommt allein vom Add-in: das Gateway hängt keine
+                # an und ändert keine (Banner/Disclaimer entscheidet _entscheid).
+                suppress_html_sig = True
+                log.info("SIGNATUR: für %s kommt sie nur vom Add-in — Gateway hängt keine an",
+                         _sig_absender)
+            elif _entscheid["art"] == "privat":
                 suppress_html_sig = _im_entwurf
                 if not _im_entwurf:
                     template_name = _entscheid["signatur"]["vorlage"]

@@ -535,6 +535,32 @@ def ohne_signatur(eintrag: dict | None) -> bool:
     (leer/None) ist kein Fall dieser Regel — dafür gilt „nicht betreut“."""
     return bool(eintrag) and not eintrag.get("sig")
 GRUND_NOSIG = "nosig"                              # #nosig im Betreff
+GRUND_ADDIN_ALLEIN = "addin_allein"                # Signatur kommt nur vom Add-in
+GRUND_GATEWAY_ALLEIN = "gateway_allein"            # Signatur kommt nur vom Gateway
+
+# Woher ein Baustein kommt (Einstellungen BAUSTEIN_<SLOT>_ADDIN/_GATEWAY).
+BAUSTEINE = ("sig", "banner", "disclaimer")
+
+
+def baustein_quelle(baustein: str) -> tuple[bool, bool]:
+    """(Add-in baut ihn, Gateway baut ihn) — EINE Stelle für alle Leser.
+    Unbekannter Baustein: Vorgabe-Stand (Add-in nur bei der Signatur, Gateway ja)."""
+    if baustein not in BAUSTEINE:
+        return (baustein == "sig", True)
+    schluessel = f"BAUSTEIN_{baustein.upper()}_"
+    def _wert(teil: str) -> bool:
+        w = settings_store.get(schluessel + teil)
+        # Fehlt der Schlüssel (alte Datei, Teilausstattung): Vorgabe-Stand.
+        return bool(settings_store.DEFAULTS[schluessel + teil] if w is None else w)
+    return _wert("ADDIN"), _wert("GATEWAY")
+
+
+def gateway_baut(baustein: str) -> bool:
+    return baustein_quelle(baustein)[1]
+
+
+def addin_baut(baustein: str) -> bool:
+    return baustein_quelle(baustein)[0]
 GRUND_KEINE_ANTWORT_SIGNATUR = "keine_antwort_signatur"   # Kette, Antwort-Signatur „keine“
 
 # Signatur-Art (vorlage_waehlen) → Slot.
@@ -588,8 +614,13 @@ def privat_vorlage(sender: str) -> str:
 def entscheiden(sender: str, *, in_kette: bool, alle_intern: bool, per_nosig: bool = False,
                 privat: bool = False,
                 mailbox_cfg: dict | None = None, sender_cfg: dict | None = None,
-                jetzt=None) -> dict:
+                jetzt=None, fuer: str = "gateway") -> dict:
     """Was das Gateway an eine Mail von `sender` hängt — ohne zu rendern.
+
+    `fuer="gateway"` (Mailweg) lässt Bausteine weg, die das Gateway nicht
+    bauen soll; `fuer="addin"` (Verfassen-Add-in) lässt die weg, die das
+    Add-in nicht bauen soll. Dieselbe Entscheidung, nur anderer Filter —
+    `_baustein_filter`.
 
     Liefert::
 
@@ -611,6 +642,35 @@ def entscheiden(sender: str, *, in_kette: bool, alle_intern: bool, per_nosig: bo
     noch Banner noch Disclaimer: In der Postfachliste hängen Antwort-, interne
     Signatur, Banner und Disclaimer am Signatur-Haken (ohne ihn ausgegraut).
     """
+    erg = _entscheiden_roh(sender, in_kette=in_kette, alle_intern=alle_intern,
+                           per_nosig=per_nosig, privat=privat, mailbox_cfg=mailbox_cfg,
+                           sender_cfg=sender_cfg, jetzt=jetzt)
+    return _baustein_filter(erg, fuer)
+
+
+def _baustein_filter(erg: dict, fuer: str) -> dict:
+    """Bausteine weglassen, die `fuer` ("gateway" | "addin") nicht bauen soll.
+
+    Ist die Signatur abbestellt, behält `signatur` ihren Wert (Anzeige, was
+    sonst gälte); `signatur_unterdrueckt` ist wahr und `grund` nennt die
+    Quelle. Banner und Disclaimer entfallen samt ihrem Platz in `zusatz`."""
+    idx = 1 if fuer == "gateway" else 0
+    if not baustein_quelle("sig")[idx]:
+        if erg["signatur"] is not None and not erg["signatur_unterdrueckt"]:
+            erg["signatur_unterdrueckt"] = True
+            erg["grund"] = GRUND_ADDIN_ALLEIN if fuer == "gateway" else GRUND_GATEWAY_ALLEIN
+    for b in ("banner", "disclaimer"):
+        if not baustein_quelle(b)[idx]:
+            erg[b] = None
+            erg["zusatz"] = erg["zusatz"] - {b}
+    return erg
+
+
+def _entscheiden_roh(sender: str, *, in_kette: bool, alle_intern: bool, per_nosig: bool = False,
+                     privat: bool = False,
+                     mailbox_cfg: dict | None = None, sender_cfg: dict | None = None,
+                     jetzt=None) -> dict:
+    """Die volle Entscheidung, ohne Filter nach Baustein-Quelle (siehe `entscheiden`)."""
     if mailbox_cfg is None:
         mailbox_cfg = settings_store.get("MAILBOX_CONFIG") or {}
     if sender_cfg is None:

@@ -36,6 +36,12 @@ GRUND_TEXT = {
     policies.GRUND_POSTFACH_OHNE_SIGNATUR:
         "Das Postfach ist nur für S/MIME freigeschaltet (Haken „Signatur“ aus) — das "
         "Gateway hängt weder Signatur noch Banner noch Disclaimer an.",
+    policies.GRUND_ADDIN_ALLEIN:
+        "Die Signatur kommt nur vom Add-in (Einstellungen: Quelle der Bausteine) — das "
+        "Gateway hängt keine an.",
+    policies.GRUND_GATEWAY_ALLEIN:
+        "Die Signatur kommt nur vom Gateway (Einstellungen: Quelle der Bausteine) — das "
+        "Add-in setzt keine.",
     policies.GRUND_NOSIG: "#nosig im Betreff: keine Signatur.",
     policies.GRUND_KEINE_ANTWORT_SIGNATUR:
         "Keine Antwort-Signatur zugeordnet — in einer Kette, in der das Postfach schon "
@@ -131,12 +137,17 @@ async def zusammenstellen(email: str, fall: str = "neu", vorlage_override: str |
     zusatz_text = ""
     if entscheid["grund"] not in (policies.GRUND_NICHT_AKTIV, policies.GRUND_INTERN_UNVERAENDERT,
                                   policies.GRUND_POSTFACH_OHNE_SIGNATUR):
-        weg = [SLOT_NAME[x] for x in ("banner", "disclaimer") if x not in entscheid["zusatz"]]
+        nur_addin = [SLOT_NAME[x] for x in ("banner", "disclaimer") if not policies.gateway_baut(x)]
+        weg = [SLOT_NAME[x] for x in ("banner", "disclaimer")
+               if x not in entscheid["zusatz"] and policies.gateway_baut(x)]
+        if nur_addin:
+            zusatz_text = (f"{' und '.join(nur_addin)} kommt nicht vom Gateway "
+                           f"(Einstellungen: Quelle der Bausteine). ")
         if weg:
             einstellung = ("Der Trigger entfernt" if per_nosig
                            else "Interne Mails" if fall == "intern"
                            else "Antworten in derselben Kette")
-            zusatz_text = (f"{' und '.join(weg)} hängt das Gateway in diesem Fall nicht an "
+            zusatz_text += (f"{' und '.join(weg)} hängt das Gateway in diesem Fall nicht an "
                            f"(Einstellungen → Signatur: „{einstellung}“).")
 
     ergebnis = {

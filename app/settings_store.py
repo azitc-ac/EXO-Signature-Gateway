@@ -208,6 +208,16 @@ DEFAULTS: dict = {
     # Gateways an der echten Mail ab — wer gilt? "gateway" ersetzt die Signatur
     # des Add-ins, "addin" lässt stehen, was im Entwurf stand.
     "ANTWORT_LETZTES_WORT": "gateway",
+    # Woher kommt ein Baustein? Je Baustein zwei Schalter: baut ihn das Add-in
+    # (im Verfassen-Fenster) und/oder das Gateway (beim Versand). Die Vorgaben
+    # sind der Stand vor diesen Schaltern — Bestandsinstallationen ändern sich
+    # nicht. Nur policies.baustein_quelle() liest sie.
+    "BAUSTEIN_SIG_ADDIN": True,
+    "BAUSTEIN_SIG_GATEWAY": True,
+    "BAUSTEIN_BANNER_ADDIN": False,
+    "BAUSTEIN_BANNER_GATEWAY": True,
+    "BAUSTEIN_DISCLAIMER_ADDIN": False,
+    "BAUSTEIN_DISCLAIMER_GATEWAY": True,
     "NODIGSIG_TRIGGER": "#nodigsig",  # Keyword in subject → suppress S/MIME (digital) signature for this mail
     "SIGN_INTERNAL_ONLY_MAIL": False,  # False (default) = skip signing when EVERY recipient is a known
                                         # tenant mailbox (no external recipient at all). Needed since the

@@ -1,0 +1,80 @@
+"""Woher kommt ein Baustein? (BAUSTEIN_<SLOT>_ADDIN / _GATEWAY)
+
+* Vorgaben = Stand vor den Schaltern (Bestandsinstallationen ändern sich nicht).
+* Der Mailweg lässt weg, was das Gateway nicht bauen soll — Signatur, Banner,
+  Disclaimer je für sich; die Vorschau sagt dasselbe.
+* `entscheiden(fuer="addin")` ist dieselbe Entscheidung mit dem Filter des Add-ins.
+"""
+import sys
+from pathlib import Path
+
+import pytest
+
+WURZEL = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(WURZEL / "app"))
+sys.path.insert(0, str(WURZEL / "tests"))
+
+import policies  # noqa: E402
+import settings_store  # noqa: E402
+from test_richtlinienergebnis import anlage, _versand, _vorschau  # noqa: E402,F401
+
+
+def test_vorgaben_sind_der_bisherige_stand():
+    assert policies.baustein_quelle.__doc__
+    d = settings_store.DEFAULTS
+    assert (d["BAUSTEIN_SIG_ADDIN"], d["BAUSTEIN_SIG_GATEWAY"]) == (True, True)
+    assert (d["BAUSTEIN_BANNER_ADDIN"], d["BAUSTEIN_BANNER_GATEWAY"]) == (False, True)
+    assert (d["BAUSTEIN_DISCLAIMER_ADDIN"], d["BAUSTEIN_DISCLAIMER_GATEWAY"]) == (False, True)
+
+
+def test_fehlender_schluessel_gilt_als_vorgabe(anlage):
+    # Die Fixture liefert für nicht gesetzte Schlüssel None — wie eine alte Datei.
+    assert policies.baustein_quelle("sig") == (True, True)
+    assert policies.baustein_quelle("banner") == (False, True)
+    assert policies.baustein_quelle("disclaimer") == (False, True)
+
+
+@pytest.mark.parametrize("fall", ["neu", "antwort"])
+def test_vorgabe_aendert_den_mailweg_nicht(anlage, fall):
+    assert _versand(anlage, fall)  # läuft, mit allen Bausteinen wie bisher
+
+
+def test_gateway_nein_laesst_je_baustein_weg(anlage):
+    voll = _versand(anlage, "neu")
+    assert voll == ["StdSig", "StdBan", "StdDis"]
+    anlage["BAUSTEIN_SIG_GATEWAY"] = False
+    assert _versand(anlage, "neu") == ["StdBan", "StdDis"]
+    anlage["BAUSTEIN_SIG_GATEWAY"] = True
+    anlage["BAUSTEIN_BANNER_GATEWAY"] = False
+    assert _versand(anlage, "neu") == ["StdSig", "StdDis"]
+    anlage["BAUSTEIN_BANNER_GATEWAY"] = True
+    anlage["BAUSTEIN_DISCLAIMER_GATEWAY"] = False
+    assert _versand(anlage, "neu") == ["StdSig", "StdBan"]
+
+
+def test_gateway_nein_fuer_alles_haengt_nichts_an(anlage):
+    for b in ("SIG", "BANNER", "DISCLAIMER"):
+        anlage[f"BAUSTEIN_{b}_GATEWAY"] = False
+    assert _versand(anlage, "neu") == []
+
+
+def test_vorschau_sagt_dasselbe_wie_der_mailweg(anlage):
+    anlage["BAUSTEIN_BANNER_GATEWAY"] = False
+    anlage["BAUSTEIN_SIG_GATEWAY"] = False
+    erg = _vorschau("neu")
+    namen = [t["vorlage"] for t in erg["teile"]]
+    assert namen == ["StdDis"], namen
+    assert erg["grund"] == policies.GRUND_ADDIN_ALLEIN
+    assert "Banner kommt nicht vom Gateway" in erg["zusatz_text"]
+
+
+def test_entscheiden_fuer_addin_filtert_nach_addin_quelle(anlage):
+    anlage["BAUSTEIN_BANNER_ADDIN"] = True
+    anlage["BAUSTEIN_SIG_ADDIN"] = False
+    kw = dict(in_kette=False, alle_intern=False)
+    gw = policies.entscheiden("max@firma.example", **kw)
+    ad = policies.entscheiden("max@firma.example", fuer="addin", **kw)
+    assert gw["signatur_unterdrueckt"] is False and gw["banner"] and gw["disclaimer"]
+    assert ad["signatur_unterdrueckt"] is True and ad["grund"] == policies.GRUND_GATEWAY_ALLEIN
+    assert ad["banner"]["vorlage"] == "StdBan"
+    assert ad["disclaimer"] is None and "disclaimer" not in ad["zusatz"]
