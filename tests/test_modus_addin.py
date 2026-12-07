@@ -1,0 +1,203 @@
+"""Modus „Add-in“ (REINJECT_MODE=addin): nur Signaturen aus dem Verfassen-Add-in,
+kein S/MIME — es fließt keine Post durch das Gateway.
+
+Invarianten:
+* EINE Frage `verarbeitung.braucht_gateway()` hinter jeder Stelle, die Gruppe,
+  Regel, Connector oder Wartezeit erwartet.
+* Alle Bausteine kommen vom Add-in, keiner vom Gateway.
+* Jede Abnahme-Prüfung steht in NUR_MIT_GATEWAY oder in IMMER.
+"""
+from __future__ import annotations
+
+import asyncio
+import re
+from pathlib import Path
+
+import pytest
+
+import abnahme
+import policies
+import settings_store
+import verarbeitung
+
+WURZEL = Path(__file__).resolve().parent.parent
+
+
+@pytest.fixture
+def modus(monkeypatch):
+    def setze(wert):
+        monkeypatch.setattr(settings_store, "get",
+                            lambda k, d=None: wert if k == "REINJECT_MODE" else
+                            settings_store.DEFAULTS.get(k, d))
+    return setze
+
+
+def test_modus_wird_erkannt(modus):
+    modus("addin")
+    assert settings_store.reinject_mode() == "addin"
+    assert settings_store.addin_modus() and not verarbeitung.braucht_gateway()
+    for andere in ("smtp", "graph", "graph_plus", "imap", ""):
+        modus(andere)
+        assert not settings_store.addin_modus()
+        assert verarbeitung.braucht_gateway()
+
+
+def test_bausteine_alle_vom_addin(modus):
+    modus("addin")
+    for b in policies.BAUSTEINE:
+        assert policies.addin_baut(b) and not policies.gateway_baut(b), b
+    modus("smtp")                                   # Vorgabe bleibt der Bestand
+    assert policies.gateway_baut("sig") and policies.gateway_baut("banner")
+
+
+def test_ohne_gateway_gibt_es_keine_wartezeit(modus):
+    eintrag = {"primary": "a@firma.at", "sig": False, "smime": False, "verarbeiten": True}
+    modus("smtp")
+    assert verarbeitung.bereit(eintrag, {}) is False        # wartet auf Regelprobe
+    assert verarbeitung.offen({"a": eintrag}, {}) == ["a@firma.at"]
+    modus("addin")
+    assert verarbeitung.bereit(eintrag, {}) is True
+    assert verarbeitung.offen({"a": eintrag}, {}) == []
+    assert verarbeitung.bereit({"sig": False}, {}) is False  # ohne Verarbeitung weiter nein
+
+
+def test_gruppenlauf_wird_uebersprungen(modus, monkeypatch):
+    import setup_wizard
+    from webui.routen import mailboxes as mb
+    aufrufe = []
+    monkeypatch.setattr(setup_wizard, "run_mailbox_dg_update",
+                        lambda *a, **k: aufrufe.append(a) or {"ok": True, "output": ""})
+    modus("addin")
+    asyncio.run(mb._run_dg_update_bg("app", "t.example", ["a@firma.at"]))
+    assert aufrufe == [] and mb._dg_status["ok"] is True
+    modus("smtp")
+    asyncio.run(mb._run_dg_update_bg("app", "t.example", ["a@firma.at"]))
+    assert len(aufrufe) == 1
+
+
+def test_gesundheitslauf_fuellt_keine_gruppe(modus, monkeypatch):
+    """Das PowerShell-Skript der Gesundheitsprüfung trägt Postfächer sonst selbst
+    in die Verteilerliste ein (Add-DistributionGroupMember)."""
+    import health_check
+    skripte = []
+    monkeypatch.setattr(health_check, "_AUTH_CERT_PATH", WURZEL / "tests" / "test_modus_addin.py")
+    import subprocess
+    def lauf(cmd, **k):                       # das Skript liegt als temporäre Datei vor
+        skripte.append(Path(cmd[cmd.index("-File") + 1]).read_text(encoding="utf-8"))
+        return type("R", (), {"returncode": 0, "stdout": "{}", "stderr": ""})()
+    monkeypatch.setattr(subprocess, "run", lauf)
+    for wert, erwartet in (("addin", "0"), ("smtp", "1")):
+        skripte.clear()
+        modus(wert)
+        monkeypatch.setattr(settings_store, "get",
+                            lambda k, d=None, w=wert: {"REINJECT_MODE": w, "CLIENT_ID": "x",
+                                                       "TENANT_DOMAIN": "t.example"}.get(k, d))
+        health_check._check_exo_batch_sync(["a@firma.at"])
+        text = "\n".join(skripte)
+        assert f"$dgPruefen = [int]'{erwartet}'" in text, (wert, text[:200])
+
+
+def test_verbindungsaufbau_im_addin_modus_gesperrt(modus):
+    from fastapi import HTTPException
+    from webui.routen import setup as route
+    modus("addin")
+    with pytest.raises(HTTPException) as e:
+        asyncio.run(route.api_setup_exo_connector.__wrapped__(None, "admin")
+                    if hasattr(route.api_setup_exo_connector, "__wrapped__")
+                    else route.api_setup_exo_connector(None, "admin"))
+    assert e.value.status_code == 409
+
+
+# ── Abnahme: jede Prüfung entscheidet sich ──────────────────────────────────
+
+def test_jede_pruefung_ist_zugeordnet():
+    namen = {p.__name__ for p in abnahme.PRUEFUNGEN}
+    assert set(abnahme.NUR_MIT_GATEWAY) <= namen, set(abnahme.NUR_MIT_GATEWAY) - namen
+    # Alles, was nicht NUR_MIT_GATEWAY ist, gilt auch im Modus — die Ausnahmeliste
+    # ist ausdrücklich NUR_MIT_GATEWAY; eine neue Prüfung gilt also überall, bis
+    # jemand sie dort einträgt. Damit das eine Entscheidung ist, steht der Rest hier:
+    IMMER = {"_aussenadresse", "_tls", "_tls_neustart", "_anmeldung", "_naa", "_exchange",
+             "_postfaecher", "_signaturvorlage", "_vorlage_standard_doppelt",
+             "_implicit_anmeldung", "_addin_rollen", "_addin_fassung", "_addin_knopf_fassung",
+             "_ews_bereich", "_ews_gruppe", "_ews_kontowechsel", "_dynamische_gruppen_stand",
+             "_richtlinien_ruhend", "_benachrichtigung", "_anmeldenachweis", "_vertragsbedingungen",
+             "_admin_passwort", "_update_dienst", "_fair_use", "_csp_berichte",
+             "_teams_katalog_signatur", "_teams_katalog_notfall"}
+    unentschieden = namen - set(abnahme.NUR_MIT_GATEWAY) - IMMER
+    assert not unentschieden, f"Prüfung ohne Entscheidung für den Modus Add-in: {sorted(unentschieden)}"
+    assert not (set(abnahme.NUR_MIT_GATEWAY) & IMMER)
+
+
+def test_gateway_pruefungen_entfallen_ohne_aufruf(modus, monkeypatch):
+    """Die Prüfung läuft gar nicht erst (sie würde Lücken melden, die es nicht gibt)."""
+    def bombe():
+        raise AssertionError("darf im Modus Add-in nicht laufen")
+    for name in abnahme.NUR_MIT_GATEWAY:
+        monkeypatch.setattr(abnahme, name, bombe)
+    bombe.__name__ = "_rueckweg"
+    modus("addin")
+    p = abnahme._ein_punkt(bombe)
+    assert p["zustand"] == abnahme.ENTFAELLT and "Add-in" in p["befund"]
+    modus("smtp")
+    assert abnahme._ein_punkt(bombe)["zustand"] == abnahme.UNBEKANNT   # läuft, scheitert → unbekannt
+
+
+def test_aussenerreichbarkeit_und_zertifikat_bleiben_pflicht():
+    """Im Modus Add-in ist HTTPS von außen die einzige Abhängigkeit."""
+    for n in ("_aussenadresse", "_tls", "_anmeldung"):
+        assert n not in abnahme.NUR_MIT_GATEWAY
+
+
+# ── Jede Stelle, die den Rückweg-Modus vergleicht, kennt den Modus ──────────
+
+# datei → (Treffer, Behandlung). „behandelt“: Der Modus „addin“ wird dort
+# ausdrücklich berücksichtigt. „ausnahme“: begründet unverändert richtig.
+STELLEN = {
+    "app/notification.py": (2, "ausnahme: Benachrichtigungen gehen per Graph; nur smtp routet; Graph++-Ablage entfällt"),
+    "app/smtp_relay.py": (1, "ausnahme: Relay verlangt smtp, jeder andere Modus lehnt ab"),
+    "app/exo_mailboxes.py": (1, "ausnahme: Hybrid-Nutzer nur im Modus smtp wirksam"),
+    "app/setup_wizard.py": (4, "ausnahme: Postfach-Einstellungen/IMAP/FullAccess nur Graph(++); addin braucht sie nicht"),
+    "app/health_check.py": (7, "behandelt: dgPruefen/braucht_gateway; IMAP-Prüfung nur graph_plus"),
+    "app/reinject.py": (3, "ausnahme: Rückweg wird im Modus addin nie gerufen (kein Mailfluss, kein S/MIME)"),
+    "app/handler.py": (1, "ausnahme: gemischte Forks nur in Graph-Modi; addin liefert keine Post"),
+    "app/acme_state.py": (4, "ausnahme: Log/Docstring; ACME nur mit S/MIME"),
+    "app/abnahme.py": (2, "behandelt: NUR_MIT_GATEWAY/gilt_im_modus; _rueckweg entfällt"),
+    "app/webui/app.py": (3, "ausnahme: Zähler und Testmail-Sperre verhalten sich wie Graph-Modi"),
+    "app/webui/routen/setup.py": (4, "behandelt: Connector-Einrichtung gesperrt (braucht_gateway)"),
+    "app/webui/routen/settings.py": (3, "ausnahme: reicht den Wert an die Vorlage durch; Neustart-Hinweis"),
+    "app/webui/routen/relay.py": (1, "ausnahme: zeigt den Wert nur an"),
+    "app/webui/routen/mailboxes.py": (0, "behandelt"),
+    "app/sende_identitaeten.py": (1, "ausnahme: Kommentar"),
+    "app/backup_manager.py": (1, "ausnahme: Kommentar"),
+    "app/webui/templates/settings.html": (1, "ausnahme: zeigt Graph-Hinweise, addin wie Graph"),
+    "app/webui/templates/advanced.html": (3, "ausnahme: Texte zur ACME-Antwort"),
+    "app/webui/templates/setup.html": (26, "Auswahl im Assistenten: zeigt im Modus addin nur die nötigen Schritte"),
+}
+MUSTER = re.compile(r"reinject_mode|REINJECT_MODE")
+
+
+def _treffer():
+    from collections import Counter
+    c = Counter()
+    for pfad in list((WURZEL / "app").rglob("*.py")) + list((WURZEL / "app").rglob("*.html")) \
+            + list((WURZEL / "app").rglob("*.js")):
+        rel = pfad.relative_to(WURZEL).as_posix()
+        if rel in ("app/settings_store.py", "app/einstellungen_register.py"):
+            continue
+        n = sum(1 for z in pfad.read_text(encoding="utf-8", errors="ignore").splitlines()
+                if MUSTER.search(z))
+        if n:
+            c[rel] = n
+    return c
+
+
+def test_jede_vergleichsstelle_ist_entschieden():
+    """Ein neuer Vergleich mit dem Rückweg-Modus (Python, Vorlage, JS) fällt hier
+    auf: Er muss den Modus „addin“ behandeln oder begründet in STELLEN stehen.
+    Wer Treffer hinzufügt, entscheidet für jede Stelle neu."""
+    ist = _treffer()
+    zuviel = {d: n for d, n in ist.items() if n > STELLEN.get(d, (0,))[0]}
+    assert not zuviel, ("Neue Stellen mit REINJECT_MODE/reinject_mode — Modus addin "
+                        f"behandeln und in STELLEN eintragen: {zuviel}")
+    for d, (n, grund) in STELLEN.items():
+        assert grund.split(":")[0] in ("behandelt", "ausnahme") or d.endswith("setup.html"), d

@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.54 — 2026-12-07 — Betriebsart „Add-in“: Signaturen nur aus dem Verfassen-Add-in, ohne Mailfluss durchs Gateway
+
+- Neue Betriebsart `REINJECT_MODE=addin` (zunächst nur über die Konfigurationsdatei; die Auswahl im Assistenten folgt). Sie ist für Installationen gedacht, die nur Signaturen über das Verfassen-Add-in ausliefern und kein S/MIME einsetzen: Es gibt keinen Rückweg, keinen Connector, keine Transportregeln und keinen Port 25. Alle drei Bausteine (Signatur, Banner, Disclaimer) kommen in dieser Betriebsart vom Add-in, keiner vom Gateway.
+- Ohne Mailfluss entfällt die Verteilerliste: Beim Speichern der Postfächer wird keine Gruppe befüllt, die Gesundheitsprüfung trägt keine Postfächer nach, und eine Wartezeit auf die Transportregel gibt es nicht — ein aktiviertes Postfach ist sofort bereit. Die Zugriffsfreigabe für Graph (Gruppe der App-Berechtigung bei eingeschränkten Rechten) bleibt unverändert.
+- Die Abnahme führt Prüfungen, die nur für den Mailfluss gelten (Rückweg, Regeln, S/MIME, Direktversand, Notbetrieb, Exchange-Erkennung am Eingang), als „nicht zutreffend“ statt als Lücke. Erreichbarkeit von außen, TLS-Zertifikat und Anmeldung bleiben Pflicht: Outlook-Clients erreichen das Gateway ausschließlich über HTTPS.
+- Der Connector wird in dieser Betriebsart nicht eingerichtet; der Aufruf wird abgewiesen.
+
+**Zu tun:** nichts. Bestehende Installationen behalten ihren Rückweg-Modus.
+
 ## v1.15.53 — 2026-12-07 — Verfassen-Add-in: Banner und Disclaimer aus derselben Entscheidung wie beim Versand
 
 - Steht `BAUSTEIN_BANNER_ADDIN` oder `BAUSTEIN_DISCLAIMER_ADDIN` auf `true`, setzt das Verfassen-Add-in Banner und Disclaimer zusammen mit der Signatur in den Entwurf — in derselben Reihenfolge und nach denselben Regeln wie das Gateway (Richtlinie, Kampagne, `#nosig`, Antworten in einer Kette). Die Vorgaben bleiben: nur die Signatur kommt vom Add-in.

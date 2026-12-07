@@ -1346,7 +1346,45 @@ PRUEFUNGEN = (_aussenadresse, _tls, _tls_neustart, _anmeldung, _naa, _exchange,
               _csp_berichte, _notbetrieb_lokal, _teams_katalog_signatur, _teams_katalog_notfall)
 
 
+# Modus „Add-in“ (REINJECT_MODE=addin): Nichts fließt durch das Gateway — es gibt
+# keinen Rückweg, keine Transportregeln, kein S/MIME, keinen Port 25. Diese
+# Prüfungen betreffen genau das und sind dort „nicht zutreffend“ (ENTFAELLT),
+# statt Lücken zu melden, die es nicht gibt. Jede Prüfung in PRUEFUNGEN steht in
+# GENAU einer der beiden Listen (tests/test_modus_addin.py) — eine neue Prüfung
+# muss sich also entscheiden.
+NUR_MIT_GATEWAY = {
+    "_rueckweg": "Post geht an Exchange zurück",
+    "_regel_empfaenger": "Signatur-Regel ohne Empfängerbedingung",
+    "_regel_kennung": "Regel erkennt bearbeitete Post",
+    "_regel_auto_ausnahme": "Regel lässt automatische Post aus",
+    "_waechter_code": "Azure-Wächter: Programmstand",
+    "_key_vault_zugriff": "Key Vault nutzbar",
+    "_smime_schluessel": "S/MIME-Schlüssel auf der Platte",
+    "_erneuerung_unentschieden": "S/MIME-Erneuerung offen",
+    "_ablauf_ohne_erneuerung": "S/MIME-Zertifikat läuft ohne Erneuerung ab",
+    "_tls_rueckweg": "TLS-Prüfung des Rückwegs",
+    "_direktversand_probe": "Direktversand",
+    "_dmarc_berichte": "DMARC-Berichte",
+    "_smime_regeln_stand": "S/MIME-Regeln",
+    "_quell_ip_liste": "Adressbereiche von Exchange",
+    "_exo_erkennung": "Exchange-Erkennung am Eingang",
+    "_tenant_herkunft": "Herkunft der Post aus dem Exchange-Weg",
+    "_notbetrieb_lokal": "Notbetrieb",
+    "_wartende_zertifikate": "Wartende Empfängerzertifikate",
+    "_bestand_durchsicht": "Empfängerzertifikate ohne Aussteller",
+}
+
+
+def gilt_im_modus(pruefung) -> bool:
+    """Trifft diese Prüfung im aktuellen Betriebsmodus zu?"""
+    import settings_store
+    return not (settings_store.addin_modus() and pruefung.__name__ in NUR_MIT_GATEWAY)
+
+
 def _ein_punkt(pruefung) -> dict:
+    if not gilt_im_modus(pruefung):
+        return _punkt(NUR_MIT_GATEWAY[pruefung.__name__], ENTFAELLT,
+                      "Modus Add-in: Post läuft nicht durch das Gateway — nicht zutreffend.")
     try:
         return pruefung()
     except Exception as exc:                          # noqa: BLE001

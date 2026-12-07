@@ -29,6 +29,7 @@ MASKIERER = {"lit", "quoted", "array", "kommentar", "_ps_lit", "_ps_str", "_ps_a
 ERLAUBT = {
     "require_auth": "Python-Literal '$true'/'$false', kein Eingabewert",
     "ps_check_imap": "Python-Literal '1'/'0'",
+    "ps_dg_pruefen": "Python-Literal '1'/'0'",
     "server_zeile": "aus _ps_array oder festem Text",
 }
 

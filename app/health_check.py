@@ -151,6 +151,9 @@ def _check_exo_batch_sync(emails: list[str], ohne_app: set[str] | None = None) -
 
     import ps_text
     ps_check_imap = "1" if check_imap else "0"
+    import verarbeitung
+    # Modus „Add-in“: keine Verteilerliste prüfen und nichts hinzufügen.
+    ps_dg_pruefen = "1" if verarbeitung.braucht_gateway() else "0"
     addin_ids_json = json.dumps([a["id"] for a in _addin_soll()])
     ohne_app_json = json.dumps(sorted(ohne_app))
 
@@ -169,6 +172,7 @@ try {{
 
 $dgName = '{ps_text.lit(dg_name)}'
 $checkImap = [int]'{ps_check_imap}'
+$dgPruefen = [int]'{ps_dg_pruefen}'
 $emailsJson = '{ps_text.lit(emails_json)}'
 $emails = $emailsJson | ConvertFrom-Json
 $addinIds = @('{ps_text.lit(addin_ids_json)}' | ConvertFrom-Json)
@@ -183,12 +187,14 @@ if ($checkImap -eq 1) {{
 # Get current DG members
 $dgMembers = @()
 $dgFetchError = $null
-try {{
-    $dg = Get-DistributionGroup -Identity $dgName -ErrorAction Stop
-    $dgMemberObjs = Get-DistributionGroupMember -Identity $dgName -ResultSize Unlimited -ErrorAction Stop
-    $dgMembers = @($dgMemberObjs | ForEach-Object {{ $_.PrimarySmtpAddress.ToLower() }})
-}} catch {{
-    $dgFetchError = $_.Exception.Message
+if ($dgPruefen -eq 1) {{
+    try {{
+        $dg = Get-DistributionGroup -Identity $dgName -ErrorAction Stop
+        $dgMemberObjs = Get-DistributionGroupMember -Identity $dgName -ResultSize Unlimited -ErrorAction Stop
+        $dgMembers = @($dgMemberObjs | ForEach-Object {{ $_.PrimarySmtpAddress.ToLower() }})
+    }} catch {{
+        $dgFetchError = $_.Exception.Message
+    }}
 }}
 
 $results = @{{}}
@@ -232,6 +238,7 @@ foreach ($email in $emails) {{
     }}
 
     $dgMember = $dgMembers -contains $emailLow
+    if ($dgPruefen -eq 0) {{ $dgMember = $true }}   # Modus Add-in: keine Gruppe erwartet
 
     # Auto-fix: add to DG if missing
     if (-not $dgMember) {{
@@ -954,6 +961,7 @@ async def run_checks_for_mailbox(email: str, exo_data: dict | None = None,
 
     # 2+3. dg_member + imap_permission (+ Add-in-Fassung) — aus dem Sammellauf,
     # sonst ein eigener PS-Lauf nur für dieses Postfach.
+    import verarbeitung
     if exo_data is None:
         exo_data = await loop.run_in_executor(None, _check_exo_batch_sync, [email])
     data = exo_data.get(email, {})
@@ -964,7 +972,9 @@ async def run_checks_for_mailbox(email: str, exo_data: dict | None = None,
     else:
         dg_ok = data.get("dg_member", False)
         dg_fixed = data.get("dg_fixed", False)
-        if dg_fixed:
+        if not verarbeitung.braucht_gateway():
+            checks["dg_member"] = _make_result("skip", "Modus Add-in: keine Verteilerliste")
+        elif dg_fixed:
             checks["dg_member"] = _make_result("fixed", "Fehlte — automatisch hinzugefügt")
             _append_audit("dg_member_added", email, "Automatisch zur DG hinzugefügt")
         elif dg_ok:

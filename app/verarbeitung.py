@@ -42,6 +42,16 @@ from datetime import datetime, timedelta, timezone
 REGEL_VERZOEGERUNG = timedelta(hours=3)
 
 
+def braucht_gateway() -> bool:
+    """Muss Post durch das Gateway fließen? Das ist die EINE Frage hinter jeder
+    Stelle, die Verteilerliste, Transportregeln, Connector oder einen Rückweg
+    erwartet. Im Modus „Add-in“ (nur Signaturen aus dem Verfassen-Add-in, kein
+    S/MIME) fließt nichts durch das Gateway: keine Gruppe füllen, keine Regel,
+    keine Wartezeit. In den übrigen Modi ja."""
+    import settings_store
+    return not settings_store.addin_modus()
+
+
 def aktiv(eintrag) -> bool:
     """Signatur oder S/MIME an — das Gateway bearbeitet die Post."""
     return isinstance(eintrag, dict) and bool(eintrag.get("sig") or eintrag.get("smime"))
@@ -67,6 +77,8 @@ def bereit(eintrag, gesundheit: dict | None, jetzt: datetime | None = None) -> b
     """Darf Signatur/S/MIME eingeschaltet werden? Siehe Moduldoku."""
     if not verarbeitet(eintrag):
         return False
+    if not braucht_gateway():
+        return True                     # keine Regel, keine Gruppe — nichts zu erwarten
     if aktiv(eintrag) or eintrag.get("bereit") is True:
         return True
     import regel_probe
@@ -124,6 +136,8 @@ def offen(mailbox_config: dict | None, gesundheit_alle: dict | None,
     zu 3 h“, auch wenn die Regel längst greift."""
     import regel_probe
     aus: list[str] = []
+    if not braucht_gateway():
+        return aus
     for key, e in (mailbox_config or {}).items():
         if not verarbeitet(e):
             continue

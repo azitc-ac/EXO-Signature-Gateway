@@ -546,6 +546,10 @@ async def api_change_password(request: Request, user: str = Depends(_require_adm
 async def api_setup_exo_connector(request: Request, user: str = Depends(_require_admin)):
     """Trigger PowerShell EXO connector setup."""
     import setup_wizard
+    import verarbeitung
+    if not verarbeitung.braucht_gateway():
+        raise HTTPException(409, "Modus Add-in: Es läuft keine Post durch das Gateway — "
+                                 "Connector und Transportregeln werden nicht eingerichtet.")
 
     app_id = config.CLIENT_ID or settings_store.get("CLIENT_ID") or ""
     tenant_domain = settings_store.get("TENANT_DOMAIN") or ""

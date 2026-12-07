@@ -242,7 +242,7 @@ DEFAULTS: dict = {
     # reinject_mode() dorthin normalisiert (Bestandsanlagen tragen sie in ihrer
     # settings.json). Nie direkt gegen "imap"/"smtp587" vergleichen — immer
     # reinject_mode() nutzen.
-    "REINJECT_MODE": "smtp",       # kanonisch: "smtp" | "graph" | "graph_plus"
+    "REINJECT_MODE": "smtp",       # kanonisch: "smtp" | "graph" | "graph_plus" | "addin"
     "GRAPH_SMTP_FALLBACK": False,  # Allow SMTP fallback when Graph re-inject fails
     # Graph-Modus, Behandlung gemischter intern/extern-Mails (bifurkierte Forks)
     # ohne SMTP.SendAsApp. Werte:
@@ -1131,8 +1131,20 @@ def antwort_letztes_wort() -> str:
     return "addin" if (get("ANTWORT_LETZTES_WORT") or "").strip() == "addin" else "gateway"
 
 
+MODUS_ADDIN = "addin"
+
+
+def addin_modus() -> bool:
+    """Läuft das Gateway nur als Quelle für das Verfassen-Add-in?"""
+    return reinject_mode() == MODUS_ADDIN
+
+
 def reinject_mode() -> str:
-    """Kanonischer Rückweg-Modus: ``"smtp"`` | ``"graph"`` | ``"graph_plus"``.
+    """Kanonischer Rückweg-Modus: ``"smtp"`` | ``"graph"`` | ``"graph_plus"`` | ``"addin"``.
+
+    ``addin``: nur Signaturen aus dem Verfassen-Add-in, kein S/MIME — es gibt
+    keinen Rückweg, keinen Connector, keine Transportregeln, keinen Port 25.
+    Nichts fließt durch das Gateway (``verarbeitung.braucht_gateway()``).
 
     Die Altnamen ``imap`` und ``smtp587`` werden auf ``graph_plus`` abgebildet
     (einmalige Warnung je Altname und Prozess). Ein leerer Wert wird zu ``smtp``

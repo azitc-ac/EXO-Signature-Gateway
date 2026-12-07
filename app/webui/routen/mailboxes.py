@@ -116,10 +116,14 @@ async def _run_dg_update_bg(app_id: str, tenant_domain: str,
     import setup_wizard
     _dg_status.update({"state": "running", "ok": None, "output": ""})
     loop = asyncio.get_event_loop()
+    import verarbeitung
     try:
-        result = await loop.run_in_executor(
-            None, lambda: setup_wizard.run_mailbox_dg_update(
-                app_id, tenant_domain, enabled_members))
+        # Modus „Add-in“: keine Verteilerliste, keine Regel — nichts läuft durchs Gateway.
+        result = ({"ok": True, "output": "Modus Add-in: keine Verteilerliste nötig."}
+                  if not verarbeitung.braucht_gateway() else
+                  await loop.run_in_executor(
+                      None, lambda: setup_wizard.run_mailbox_dg_update(
+                          app_id, tenant_domain, enabled_members)))
         # Least Privilege: App-Scope-Gruppe mitpflegen (No-op, solange nicht
         # aktiviert). Best-effort — darf den Lauf nicht scheitern lassen.
         try:

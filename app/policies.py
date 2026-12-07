@@ -547,6 +547,8 @@ def baustein_quelle(baustein: str) -> tuple[bool, bool]:
     Unbekannter Baustein: Vorgabe-Stand (Add-in nur bei der Signatur, Gateway ja)."""
     if baustein not in BAUSTEINE:
         return (baustein == "sig", True)
+    if settings_store.addin_modus():
+        return (True, False)            # Modus „Add-in“: alles vom Add-in, nichts vom Gateway
     schluessel = f"BAUSTEIN_{baustein.upper()}_"
     def _wert(teil: str) -> bool:
         w = settings_store.get(schluessel + teil)
