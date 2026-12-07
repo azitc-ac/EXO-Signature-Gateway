@@ -267,6 +267,29 @@ def test_workflow_ruft_die_auswahl_und_pusht_ohne_force():
     assert 'cron: "15 22,23 * * *"' in wf
 
 
+def test_nachholläufe_und_wirkungslose_wiederholung():
+    """GitHub lässt geplante Läufe ausfallen: Nachholläufe müssen eingetragen sein,
+    und jeder Wiederholungslauf muss bei gleichem Zielstand ohne Wirkung enden."""
+    wf = (WURZEL / ".github/workflows/nightly.yml").read_text(encoding="utf-8")
+    assert 'cron: "15 1,3,5 * * *"' in wf
+    assert 'echo "nightly steht schon auf $neu"; exit 0' in wf
+    assert 'echo "nightly-archiv steht schon auf $SHA"; exit 0' in wf
+
+
+def test_nachholläufe_waehlen_denselben_stand():
+    """Läufe um 23:15, 01:15, 03:15 und 05:15 UTC (Winter) wählen aus denselben
+    Läufen denselben Stand — auch wenn nach der Stichzeit ein neuer grüner Commit
+    dazukam. Gegenprobe: rechnete die Auswahl mit der Startzeit statt mit dem
+    Stichzeitpunkt, wüchse der Stand mit jedem Nachholdurchlauf."""
+    laeufe = LAEUFE + [_lauf("nach", "2026-11-10T02:30:00Z")]
+    erste = nightly_stand.waehle(laeufe, _utc("2026-11-09T23:15"))
+    for start in ("2026-11-10T01:15", "2026-11-10T03:15", "2026-11-10T05:15"):
+        # 02:30 UTC liegt nach der Stichzeit 22:59 UTC des 09.11.: nie gewählt.
+        assert nightly_stand.waehle(laeufe, _utc(start)) == erste == "b"
+    # nach der nächsten Stichzeit (10.11. 22:59 UTC) rückt der Stand vor
+    assert nightly_stand.waehle(laeufe, _utc("2026-11-10T23:15")) == "nach"
+
+
 def _schritt(wf: str, merkmal: str) -> str:
     """Der Schritt (ab „- “ auf Schrittebene), der `merkmal` enthält."""
     for teil in re.split(r"\n(?=      - )", wf):
