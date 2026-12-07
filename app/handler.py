@@ -1712,30 +1712,23 @@ class SignatureHandler:
             # — dieselbe wie in den Vorschauen, und für DAS Postfach, dessen
             # Banner es ist — bei „im Auftrag von“ also nicht die Art (eigener
             # Banner/Richtlinie) der schreibenden Person.
-            _banner_tpl = (_entscheid["banner"] or {}).get("vorlage", "")
             # Banner und Disclaimer in BEIDE Teile — HTML und Text. Nur im HTML
             # fehlten sie bei S/MIME-signierter Post, deren Textteil Exchange
             # nicht mehr anfassen kann, den Lesern der Textfassung; ohne
             # Signatur erzeugt Exchange den Textteil neu aus dem HTML.
-            if _banner_tpl:
-                _banner_html, _banner_txt = signature_engine.render(
-                    user_data, template_name=_banner_tpl)
-                if _banner_html:
-                    _zusatz_html = _zusatz_html + _banner_html
-                if _banner_txt.strip():
-                    _zusatz_txt = _txt_anhaengen(_zusatz_txt, _banner_txt)
-                if _banner_html or _banner_txt.strip():
-                    _angehaengt.append(f"Banner {_banner_tpl}")
-            _disclaimer_tpl = (_entscheid["disclaimer"] or {}).get("vorlage", "")
-            if _disclaimer_tpl:
-                _disclaimer_html, _disclaimer_txt = signature_engine.render(
-                    user_data, template_name=_disclaimer_tpl)
-                if _disclaimer_html:
-                    _zusatz_html = _zusatz_html + _disclaimer_html
-                if _disclaimer_txt.strip():
-                    _zusatz_txt = _txt_anhaengen(_zusatz_txt, _disclaimer_txt)
-                if _disclaimer_html or _disclaimer_txt.strip():
-                    _angehaengt.append(f"Disclaimer {_disclaimer_tpl}")
+            _zusatz_liste = signature_engine.zusatz_teile(_entscheid, user_data)
+            # Hat das Verfassen-Add-in Banner/Disclaimer schon in den Entwurf gesetzt
+            # (BAUSTEIN_*_ADDIN), hängt das Gateway sie nicht noch einmal an.
+            _schon = mail_processor.zusatz_im_entwurf(msg, _zusatz_liste) if _zusatz_liste else {}
+            if _schon:
+                log.info("ZUSATZ: %s steht schon im Entwurf (%s) — nicht erneut angehängt für %s",
+                         ", ".join(sorted(_schon)), ", ".join(sorted(set(_schon.values()))), sender)
+                _zusatz_liste = [t for t in _zusatz_liste if t["slot"] not in _schon]
+            if sig_thread.ZUSATZ_KOPF in msg:
+                del msg[sig_thread.ZUSATZ_KOPF]
+            _zusatz_html, _zusatz_txt = signature_engine.block_zusammensetzen("", "", _zusatz_liste)
+            _angehaengt = [f"{'Banner' if t['slot'] == 'banner' else 'Disclaimer'} {t['vorlage']}"
+                           for t in _zusatz_liste]
             if not suppress_html_sig:
                 sig_html = sig_html + _zusatz_html
                 if _zusatz_txt.strip():

@@ -22,11 +22,13 @@ def test_txt_anhaengen():
 
 
 def test_handler_haengt_banner_und_disclaimer_an_den_textteil():
-    # Seit v1.9.169 sammeln sich Banner und Disclaimer erst in _zusatz_txt
-    # (sie hängen nicht mehr an der Signatur), dann geht der Block an sig_txt.
-    for teil in ("_banner_txt", "_disclaimer_txt"):
-        assert re.search(rf"_zusatz_txt = _txt_anhaengen\(_zusatz_txt, {teil}\)", HANDLER), teil
+    # Banner und Disclaimer sammeln sich in _zusatz_txt — gebaut von EINER Stelle
+    # (signature_engine.block_zusammensetzen, auch für Vorschau und Add-in), die
+    # den Text mit anhängt; dann geht der Block an sig_txt.
+    assert "signature_engine.block_zusammensetzen(" in HANDLER
     assert "sig_txt = _txt_anhaengen(sig_txt, _zusatz_txt)" in HANDLER
+    engine = (Path(__file__).resolve().parent.parent / "app/signature_engine.py").read_text(encoding="utf-8")
+    assert 'txt = text_anhaengen(txt, t["txt"])' in engine
     # und verwirft den Textteil nicht mehr
     assert "_banner_html, _ = signature_engine.render" not in HANDLER
     assert "_disclaimer_html, _ = signature_engine.render" not in HANDLER

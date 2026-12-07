@@ -247,7 +247,8 @@ def test_laufzeit_skript_ist_eine_datei_mit_msal_konfig_und_handler(umgebung):
                     "scope": "api://CID/access_as_user",
                     "api": "https://sig.example" + av.SIGNATUR_API,
                     "meldung": "https://sig.example" + av.MELDUNG_API,
-                    "kettenkopf": "X-Exo-Sig-Kette", "identkopf": "X-Exchange-Identitaet",
+                    "kettenkopf": "X-Exo-Sig-Kette", "zusatzkopf": "X-Exo-Sig-Zusatz",
+                    "identkopf": "X-Exchange-Identitaet",
                     "app": "Signatur",          # Abwesenheit aus → App heißt „Signatur“
                     "fassung": config.VERSION, "hinweis_pc": False}
     assert "\nimport " not in inhalt and "\nexport " not in inhalt   # Classic: keine Importe
@@ -558,3 +559,27 @@ def test_ohne_anhang_api_kein_inline_wunsch():
     dann wie bisher die Signatur mit eingebetteten Bildern."""
     p = _handler_lauf(_VOLL, plattform="PC")
     assert "inline=1" not in p["url"]
+
+
+_MIT_KOPF = ("{getComposeTypeAsync: " + _OK % "{composeType: 'newMail'}" +
+             ", disableClientSignatureAsync: " + _OK % "null" +
+             ", internetHeaders: {setAsync: function (k, cb) { protokoll.kopf = k; "
+             "cb({status: 'succeeded'}); }}"
+             ", body: {setSignatureAsync: function (h, o, cb) { protokoll.gesetzt = h; "
+             "cb({status: 'succeeded'}); }}}")
+
+
+def test_handler_meldet_die_gesetzten_zusaetze_im_kopf():
+    p = _handler_lauf(_MIT_KOPF, antwort="{html: '<p>SIG</p>', zusatz: ['banner','disclaimer']}",
+                      konf=", zusatzkopf: 'X-Z'")
+    assert p["kopf"] == {"X-Z": "banner,disclaimer"} and p["gesetzt"] == "<p>SIG</p>"
+
+
+def test_handler_setzt_ohne_zusatz_keinen_kopf():
+    p = _handler_lauf(_MIT_KOPF, konf=", zusatzkopf: 'X-Z'")
+    assert "kopf" not in p and p["gesetzt"] == "<p>SIG</p>"
+
+
+def test_handler_ohne_kopf_api_setzt_trotzdem_die_signatur():
+    p = _handler_lauf(_VOLL, antwort="{html: '<p>SIG</p>', zusatz: ['banner']}", konf=", zusatzkopf: 'X-Z'")
+    assert p["gesetzt"] == "<p>SIG</p>" and p["fertig"] == 1

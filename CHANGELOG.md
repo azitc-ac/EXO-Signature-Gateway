@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.53 — 2026-12-07 — Verfassen-Add-in: Banner und Disclaimer aus derselben Entscheidung wie beim Versand
+
+- Steht `BAUSTEIN_BANNER_ADDIN` oder `BAUSTEIN_DISCLAIMER_ADDIN` auf `true`, setzt das Verfassen-Add-in Banner und Disclaimer zusammen mit der Signatur in den Entwurf — in derselben Reihenfolge und nach denselben Regeln wie das Gateway (Richtlinie, Kampagne, `#nosig`, Antworten in einer Kette). Die Vorgaben bleiben: nur die Signatur kommt vom Add-in.
+- Hat das Add-in Banner oder Disclaimer schon gesetzt, hängt das Gateway sie nicht noch einmal an. Erkannt wird das am Kopf `X-Exo-Sig-Zusatz`, an der Markierung im Entwurf oder — wo ein Client beides verwirft — am Text.
+- Die Größenprüfung für Outlooks Signaturbereich zählt Signatur, Banner und Disclaimer gemeinsam.
+
+**Zu tun:** nichts.
+
 ## v1.15.52 — 2026-12-07 — Quelle von Signatur, Banner und Disclaimer einstellbar
 
 - In der Konfigurationsdatei lässt sich je Baustein festlegen, ob ihn das Gateway beim Versand anhängt: `BAUSTEIN_SIG_GATEWAY`, `BAUSTEIN_BANNER_GATEWAY`, `BAUSTEIN_DISCLAIMER_GATEWAY`. Steht ein Baustein auf `false`, hängt das Gateway ihn nicht an; bei der Signatur ändert es dann auch die Signatur des Add-ins im Entwurf nicht mehr. Die Vorschau im Richtlinienergebnis nennt die Quelle des Bausteins.

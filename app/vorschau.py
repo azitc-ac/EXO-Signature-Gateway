@@ -115,13 +115,9 @@ async def zusammenstellen(email: str, fall: str = "neu", vorlage_override: str |
     if sig and not entscheid["signatur_unterdrueckt"]:
         html, txt = signature_engine.render(user_data, template_name=sig["vorlage"], extra=extra)
         teile.append(dict(_beschriftet(sig), html=html, txt=txt))
-    for slot in ("banner", "disclaimer"):
-        t = entscheid[slot]
-        if t:
-            html, txt = signature_engine.render(user_data, template_name=t["vorlage"])
-            # Wie im handler: ein leer gerenderter Zusatz hängt nichts an.
-            if html or txt.strip():
-                teile.append(dict(_beschriftet(t), html=html, txt=txt))
+    # Banner und Disclaimer: dieselbe Stelle wie Mailweg und Verfassen-Add-in.
+    for z in signature_engine.zusatz_teile(entscheid, user_data):
+        teile.append(dict(_beschriftet(entscheid[z["slot"]]), html=z["html"], txt=z["txt"]))
 
     gesamt_html = "".join(t["html"] for t in teile)
     gesamt_txt = ""

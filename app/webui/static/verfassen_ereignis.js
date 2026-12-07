@@ -126,6 +126,20 @@
       .catch(function () { /* Zählung ist Beiwerk */ });
   }
 
+  // Kennzeichnet den Entwurf mit den Zusätzen (Banner, Disclaimer), die das Add-in
+  // gesetzt hat: Das Gateway hängt sie dann nicht noch einmal an. Fehlt die API
+  // (Outlook mobil), erkennt es sie an Markierung oder Text.
+  function zusatzMelden(item, slots) {
+    if (!slots || !slots.length || !item.internetHeaders
+        || typeof item.internetHeaders.setAsync !== 'function' || !EXO_VERFASSEN.zusatzkopf) {
+      return Promise.resolve();
+    }
+    var kopf = {};
+    kopf[EXO_VERFASSEN.zusatzkopf] = slots.join(',');
+    return asynk(function (cb) { item.internetHeaders.setAsync(kopf, cb); })
+      .catch(function () { /* Beiwerk */ });
+  }
+
   // Betreff und Empfänger des Entwurfs — Rückfall, wenn Outlook keine
   // conversationId liefert (iOS im Antwortentwurf). Fehlt eine API oder
   // scheitert sie, bleibt der Wert leer; das Gateway kommt damit zurecht.
@@ -263,7 +277,13 @@
           // vorhanden) — dann prüft es beim Versand nach (ANTWORT_LETZTES_WORT).
           var entschieden = start && d && typeof d.kette === 'boolean' && antwortArt;
           return (entschieden ? ketteMelden(item, d.kette) : Promise.resolve())
-            .then(function () { return { html: html, vorlage: vorlage, bilder: (d && d.bilder) || [] }; });
+            .then(function () {
+              return (start && d && d.zusatz ? zusatzMelden(item, d.zusatz) : Promise.resolve());
+            })
+            .then(function () {
+              return { html: html, vorlage: vorlage, bilder: (d && d.bilder) || [],
+                       zusatz: (d && d.zusatz) || [] };
+            });
         }).then(function (sig) {
           if (!sig.html) return null;
           return gemerkt(item).then(function (alt) {

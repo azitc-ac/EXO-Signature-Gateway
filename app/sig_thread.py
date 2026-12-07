@@ -102,6 +102,11 @@ def _schluessel(postfach: str, message_id: str) -> bytes:
 ADDIN_KOPF = "X-Exo-Sig-Kette"
 # Wahl „Privat“ im Aufgabenbereich des Verfassen-Add-ins (seit v1.12.157).
 PRIVAT_KOPF = "X-Exo-Sig-Privat"
+# Welche Zusätze (Banner, Disclaimer) das Verfassen-Add-in in den Entwurf gesetzt
+# hat — „banner,disclaimer“. Das Gateway hängt sie dann nicht noch einmal an.
+# Nur ein Weg von dreien (Kopf, Markierung, Textprobe): Outlook mobil kann keinen
+# Kopf setzen, Outlook Classic verwirft Markierungen.
+ZUSATZ_KOPF = "X-Exo-Sig-Zusatz"
 
 
 def addin_wahl(msg) -> bool | None:
@@ -109,6 +114,12 @@ def addin_wahl(msg) -> bool | None:
     keine Wahl des Add-ins (neue Mail, älterer Client, Knopf im Menüband)."""
     wert = (msg.get(ADDIN_KOPF) or "").strip()
     return True if wert == "1" else False if wert == "0" else None
+
+
+def addin_zusatz(msg) -> set[str]:
+    """Zusätze, die das Add-in laut Kopf gesetzt hat (leer = kein Kopf)."""
+    wert = (msg.get(ZUSATZ_KOPF) or "").lower()
+    return {t.strip() for t in wert.split(",") if t.strip() in ("banner", "disclaimer")}
 
 
 def kennungen(msg) -> list[str]:

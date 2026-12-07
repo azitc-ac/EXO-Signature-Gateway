@@ -184,6 +184,37 @@ def text_anhaengen(sig_txt: str, teil: str) -> str:
     return sig_txt.rstrip("\n") + "\n\n" + teil + "\n"
 
 
+def zusatz_teile(entscheid: dict, user: UserData) -> list[dict]:
+    """Banner und Disclaimer, die `policies.entscheiden` vorsieht, gerendert und
+    in der Reihenfolge des Mailwegs (Banner, dann Disclaimer). Ein leer
+    gerenderter Teil hängt nichts an und fehlt hier. EINE Stelle für Mailweg
+    (handler), Vorschau und Verfassen-Add-in — der Block dort ist derselbe.
+
+    Jeder Teil: {slot, vorlage, html, txt}. Banner und Disclaimer kennen kein
+    `extra` (kein Bearbeiter)."""
+    teile: list[dict] = []
+    for slot in ("banner", "disclaimer"):
+        t = entscheid.get(slot)
+        if not t or not t.get("vorlage"):
+            continue
+        html, txt = render(user, t["vorlage"])
+        if html or txt.strip():
+            teile.append({"slot": slot, "vorlage": t["vorlage"], "html": html, "txt": txt})
+    return teile
+
+
+def block_zusammensetzen(sig_html: str, sig_txt: str, teile: list[dict]) -> tuple[str, str]:
+    """Signatur + Banner + Disclaimer zu EINEM Block (HTML und Text) — wie der
+    Mailweg sie anhängt. Mit leerer Signatur bleibt der Zusatz allein."""
+    html, txt = sig_html, sig_txt
+    for t in teile:
+        if t["html"]:
+            html = html + t["html"]
+        if t["txt"].strip():
+            txt = text_anhaengen(txt, t["txt"])
+    return html, txt
+
+
 def render_fehler(user: UserData, template_name: str | None = None,
                   extra: dict | None = None) -> str | None:
     """Warum die HTML-Vorlage nicht rendert — oder None, wenn sie es tut.

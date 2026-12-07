@@ -70,6 +70,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 import exchange_identitaet
 import graph_client
 import mailbox_match
+from mail_processor import zusatz_markiert
 import settings_store
 import signature_engine
 import sso as sso_mod
@@ -264,7 +265,8 @@ def _konfiguration(base: str) -> dict:
     app = _html.unescape(_addin._manifest_texte()["knopf"])
     import config as _config
     return {**naa_konfiguration(), "api": base + SIGNATUR_API, "meldung": base + MELDUNG_API,
-            "kettenkopf": sig_thread.ADDIN_KOPF, "app": app,
+            "kettenkopf": sig_thread.ADDIN_KOPF, "zusatzkopf": sig_thread.ZUSATZ_KOPF,
+            "app": app,
             # Kopf für das Exchange-Identitätstoken (Konto auf Exchange lokal).
             "identkopf": exchange_identitaet.KOPF,
             # Laufzeit-Fassung (geht mit jedem Abruf zurück, siehe _herkunft) und
@@ -394,6 +396,13 @@ def _antwort(request) -> dict | None:
         bezug = ""
     return {"art": art, "konversation": _konversation(q.get("konversation")),
             "betreff": betreff, "an": an, "cc": cc, "bezug": bezug}
+
+
+def _zusatz_vorgesehen(ident: str, in_kette: bool, alle_intern: bool) -> bool:
+    """Sieht die Entscheidung für das Add-in Banner oder Disclaimer vor?"""
+    import policies
+    e = policies.entscheiden(ident, in_kette=in_kette, alle_intern=alle_intern, fuer="addin")
+    return bool(e["banner"] or e["disclaimer"])
 
 
 async def _bezug_per_kennung(ident: str, message_id: str, weg: str) -> dict | None:
@@ -526,6 +535,13 @@ async def verfassen_signatur(request: Request):
     alle_intern = _intern.alle_intern(empfaenger)
     vorlagen = policies.aufloesen(ident)
     vorlage, art = policies.vorlage_waehlen(vorlagen, None, alle_intern)
+    # Banner und Disclaimer: DIESELBE Entscheidung wie im Mailweg
+    # (policies.entscheiden), nur mit dem Filter „kommt vom Add-in“. Die
+    # Signatur selbst wählt weiter vorlage_waehlen — dieselbe Regel, die
+    # entscheiden benutzt; der Mailweg darf Rein-Intern-Post unverändert
+    # lassen, das Add-in setzt dort die interne Signatur trotzdem.
+    if not policies.addin_baut("sig"):
+        vorlage = ""
     kette, user_data = False, None
     antwort = _antwort(request)
     if antwort is not None:
@@ -593,12 +609,14 @@ async def verfassen_signatur(request: Request):
                  bezug["von"], bezug["zeit"][:16],
                  "deine Signatur ist darin zu lesen" if in_kette else "deine Signatur steht nicht darin")
         vorlage, art = policies.vorlage_waehlen(vorlagen, in_kette, alle_intern)
+        if not policies.addin_baut("sig"):
+            vorlage = ""
         if in_kette:
             # Merkmal wie im Handler, damit `grep SIG-KETTE` jeden Fall findet.
             log.info("SIG-KETTE: Add-in, deine Signatur steht schon in der beantworteten Mail — %s für %s (%s, erkannt: %s)",
                      f"Antwort-Signatur {vorlage!r}" if vorlage else "keine Signatur",
                      email, plattform, kette_grund)
-        if not vorlage:
+        if not vorlage and not _zusatz_vorgesehen(ident, in_kette, alle_intern):
             return JSONResponse({"html": "", "kette": in_kette}, headers=_CORS)
         kette = in_kette
     if user_data is None:
@@ -612,8 +630,14 @@ async def verfassen_signatur(request: Request):
             extra = {"bearbeiter": await graph_client.get_user(bearbeiter)}
         except Exception:                                    # noqa: BLE001
             extra = {"bearbeiter": graph_client.UserData(mail=bearbeiter)}
-    sig_html, _txt = signature_engine.render(user_data, vorlage, extra)
+    sig_html, _txt = (signature_engine.render(user_data, vorlage, extra) if vorlage else ("", ""))
     marked = markiert(sig_html) if sig_html else ""
+    zusatz = signature_engine.zusatz_teile(
+        policies.entscheiden(ident, in_kette=kette, alle_intern=alle_intern, fuer="addin"),
+        user_data)
+    if zusatz:
+        marked += zusatz_markiert(
+            signature_engine.block_zusammensetzen("", "", zusatz)[0])
     # Kann der Client Inline-Anhänge (addFileAttachmentFromBase64Async, Mailbox
     # 1.8), gehen eingebettete Bilder als Anhang mit — für Outlooks Grenze von
     # 30.000 Zeichen zählt dann nur das schlanke HTML (signatur_bilder.py).
@@ -638,6 +662,8 @@ async def verfassen_signatur(request: Request):
              ", alle Empfänger intern" if art == "intern" else "",
              f", {texte.zahl(len(bilder), 'Bild', 'Bilder')} als Inline-Anhang" if bilder else "")
     antwort = {"html": marked, "kette": kette, "art": art, "vorlage": vorlage if sig_html else ""}
+    if zusatz:
+        antwort["zusatz"] = [z["slot"] for z in zusatz]
     if bilder:
         antwort["bilder"] = bilder
     return JSONResponse(antwort, headers=_CORS)

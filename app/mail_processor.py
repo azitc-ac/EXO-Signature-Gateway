@@ -227,6 +227,74 @@ def addin_signatur_html(msg: email.message.Message) -> str:
     return html[spanne[0]:spanne[1]] if spanne else ""
 
 
+_ZUSATZ_DIV_RE = re.compile(
+    r"""<div\b[^>]*\bid\s*=\s*["']?(?:x_)?exo-zusatz-s(?![\w-])["']?[^>]*>""", re.IGNORECASE)
+
+
+def _zusatz_spanne(html: str) -> tuple[int, int] | None:
+    """Wie `_addin_block_spanne`, für den Zusatz (Banner/Disclaimer) des Add-ins."""
+    first_quote = _find_first_quote_wrapper_pos(html)
+    bereich = html if first_quote is None else html[:first_quote]
+    start = bereich.find(_ZUSATZ_MARKER_START)
+    if start != -1:
+        ende = html.find(_ZUSATZ_MARKER_END, start)
+        if ende != -1 and (first_quote is None or ende < first_quote):
+            return start, ende + len(_ZUSATZ_MARKER_END)
+    m = _ZUSATZ_DIV_RE.search(bereich)
+    if not m:
+        return None
+    lower = html.lower()
+    pos, tiefe = m.end(), 1
+    while tiefe:
+        auf, zu = lower.find("<div", pos), lower.find("</div>", pos)
+        if zu == -1:
+            return None
+        if auf != -1 and auf < zu:
+            tiefe, pos = tiefe + 1, auf + 4
+        else:
+            tiefe, pos = tiefe - 1, zu + 6
+    return m.start(), pos
+
+
+def _anteil_vorhanden(teil_html: str, in_html: str) -> bool:
+    """Stehen mindestens 80 % der sichtbaren Textzeilen von `teil_html` in `in_html`?"""
+    gesucht = set(text_zeilen(teil_html))
+    return bool(gesucht) and len(gesucht & set(text_zeilen(in_html))) / len(gesucht) >= 0.8
+
+
+def zusatz_im_entwurf(msg: email.message.Message, teile: list[dict]) -> dict[str, str]:
+    """Welche der Zusätze `teile` (signature_engine.zusatz_teile) das Add-in schon
+    in den Verfassenbereich gesetzt hat — {Slot: Weg}. Drei Wege, jeder allein
+    genügt, weil keiner überall greift:
+
+    * "kopf":    Kopf `X-Exo-Sig-Zusatz` (nicht auf Outlook mobil),
+    * "marker":  Markierung/Div des Zusatzes im Verfassenbereich (Classic
+                 verwirft Kommentare, das Div mit id bleibt) und der Text des
+                 Teils steht darin — oder der Teil hat keinen Text (nur Bild)
+                 und der markierte Block enthält ein Bild,
+    * "text":    die Textzeilen des Teils (≥ 80 %) stehen im Verfassenbereich,
+                 auch ohne jede Markierung. Ein Teil ganz ohne Text (nur Bild)
+                 ist so nicht zu erkennen.
+    """
+    import sig_thread
+    kopf = sig_thread.addin_zusatz(msg)
+    html = extract_html(msg) or ""
+    first_quote = _find_first_quote_wrapper_pos(html) if html else None
+    bereich = html if first_quote is None else html[:first_quote]
+    spanne = _zusatz_spanne(html) if html else None
+    block = html[spanne[0]:spanne[1]] if spanne else ""
+    gefunden: dict[str, str] = {}
+    for t in teile:
+        if t["slot"] in kopf:
+            gefunden[t["slot"]] = "kopf"
+        elif block and (_anteil_vorhanden(t["html"], block)
+                        or (not text_zeilen(t["html"]) and "<img" in block.lower())):
+            gefunden[t["slot"]] = "marker"
+        elif _anteil_vorhanden(t["html"], bereich):
+            gefunden[t["slot"]] = "text"
+    return gefunden
+
+
 def ist_vorlage(block_html: str, gesucht_html: str, andere_html: str) -> bool:
     """Stammt die Add-in-Signatur `block_html` aus der Vorlage `gesucht_html`
     und nicht aus `andere_html`? Verglichen werden die sichtbaren Textzeilen
@@ -1381,6 +1449,18 @@ def markiert(sig_html: str) -> str:
         + "</div>"
         + _SIG_MARKER_END
     )
+
+
+def zusatz_markiert(zusatz_html: str) -> str:
+    """Banner/Disclaimer des Verfassen-Add-ins mit EIGENEN Markierungen (nicht
+    denen der Signatur: sonst hielte das Gateway die Mail für signiert). Das
+    Div mit id überlebt Outlook Classic wie `exo-sig-s`; Kommentar und Klasse
+    sind der Rückhalt für OWA — dieselben wie beim Zusatz des Gateways."""
+    return (_ZUSATZ_MARKER_START
+            + f'<div id="exo-zusatz-s" class="{_ZUSATZ_CLASS}">'
+            + zusatz_html
+            + "</div>"
+            + _ZUSATZ_MARKER_END)
 
 
 def hat_kennung(text: str) -> bool:

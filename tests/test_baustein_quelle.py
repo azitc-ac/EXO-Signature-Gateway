@@ -78,3 +78,15 @@ def test_entscheiden_fuer_addin_filtert_nach_addin_quelle(anlage):
     assert ad["signatur_unterdrueckt"] is True and ad["grund"] == policies.GRUND_GATEWAY_ALLEIN
     assert ad["banner"]["vorlage"] == "StdBan"
     assert ad["disclaimer"] is None and "disclaimer" not in ad["zusatz"]
+
+
+def test_zusatzblock_ist_eine_stelle(anlage):
+    """Banner dann Disclaimer, leere Teile entfallen, Text mit Leerzeile getrennt."""
+    import signature_engine
+    import graph_client
+    entscheid = policies.entscheiden("max@firma.example", in_kette=False, alle_intern=False)
+    teile = signature_engine.zusatz_teile(entscheid, graph_client.UserData(mail="max@firma.example"))
+    assert [t["slot"] for t in teile] == ["banner", "disclaimer"]
+    html, txt = signature_engine.block_zusammensetzen("<p>S</p>", "S\n", teile)
+    assert html == "<p>S</p><p>[StdBan]</p><p>[StdDis]</p>"
+    assert txt == "S\n\n[StdBan]\n\n[StdDis]\n"
