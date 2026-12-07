@@ -270,6 +270,8 @@ async def settings_signature_page(request: Request, user: str = Depends(_require
             "user_felder": __import__("template_builder").USER_FELDER,
             "regel_stand": _regel_stand(),
             "loop_marker": __import__("loop_detector").marker_wert(),
+            "bausteine": __import__("bausteinquelle"),
+            "addin_modus": settings_store.addin_modus(),
         },
     )
 

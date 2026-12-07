@@ -254,36 +254,12 @@ REGISTER: dict[str, E] = {
     # „Prüfen“ übernommen oder per „Ausstehendes Konto verwerfen“ gelöscht.
     "EWS_BEREICH_NEU_KONTO": E(art=ZUSTAND),
     "EWS_BEREICH_NEU_KENNWORT": E(art=GEHEIMNIS, ort="/api/ews-bereich/einrichten"),
-    "BAUSTEIN_SIG_ADDIN": E(
-        art=NOTNAGEL,
-        grund="Woher der Baustein kommt (Add-in und/oder Gateway). Nur in der "
-              "Konfigurationsdatei gesetzt; Vorgabe ist der bisherige Stand.",
-    ),
-    "BAUSTEIN_SIG_GATEWAY": E(
-        art=NOTNAGEL,
-        grund="Woher der Baustein kommt (Add-in und/oder Gateway). Nur in der "
-              "Konfigurationsdatei gesetzt; Vorgabe ist der bisherige Stand.",
-    ),
-    "BAUSTEIN_BANNER_ADDIN": E(
-        art=NOTNAGEL,
-        grund="Woher der Baustein kommt (Add-in und/oder Gateway). Nur in der "
-              "Konfigurationsdatei gesetzt; Vorgabe ist der bisherige Stand.",
-    ),
-    "BAUSTEIN_BANNER_GATEWAY": E(
-        art=NOTNAGEL,
-        grund="Woher der Baustein kommt (Add-in und/oder Gateway). Nur in der "
-              "Konfigurationsdatei gesetzt; Vorgabe ist der bisherige Stand.",
-    ),
-    "BAUSTEIN_DISCLAIMER_ADDIN": E(
-        art=NOTNAGEL,
-        grund="Woher der Baustein kommt (Add-in und/oder Gateway). Nur in der "
-              "Konfigurationsdatei gesetzt; Vorgabe ist der bisherige Stand.",
-    ),
-    "BAUSTEIN_DISCLAIMER_GATEWAY": E(
-        art=NOTNAGEL,
-        grund="Woher der Baustein kommt (Add-in und/oder Gateway). Nur in der "
-              "Konfigurationsdatei gesetzt; Vorgabe ist der bisherige Stand.",
-    ),
+    "BAUSTEIN_SIG_ADDIN": E(art=OPTION, ort="settings_signature.html"),
+    "BAUSTEIN_SIG_GATEWAY": E(art=OPTION, ort="settings_signature.html"),
+    "BAUSTEIN_BANNER_ADDIN": E(art=OPTION, ort="settings_signature.html"),
+    "BAUSTEIN_BANNER_GATEWAY": E(art=OPTION, ort="settings_signature.html"),
+    "BAUSTEIN_DISCLAIMER_ADDIN": E(art=OPTION, ort="settings_signature.html"),
+    "BAUSTEIN_DISCLAIMER_GATEWAY": E(art=OPTION, ort="settings_signature.html"),
     "OWA_SIGNATUR_LOKAL": E(art=OPTION, ort="settings.html"),    # Signatur in OWA lokal (Hybrid)
     "RELAY_USER": E(
         art=NOTNAGEL,

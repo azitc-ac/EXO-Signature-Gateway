@@ -1,11 +1,93 @@
 {% extends "base.html" %}
 {% block content %}
+{% from "_statuszeile.html" import statuszeile %}
 <h1>Einstellungen</h1>
 
 {% set nav_aktiv = "signatur" %}
 {% include "_nav_einstellungen.html" %}
 
 <div id="page-alert" class="alert" style="display:none"></div>
+
+<!-- Quelle der Bausteine: policies.baustein_quelle ist die EINE Entscheidung für Mailweg, Vorschau und Add-in -->
+<div class="settings-card" id="bausteinquelle">
+  <h3 style="margin-top:0;margin-bottom:8px">{{ bausteine.ABSCHNITT }}</h3>
+  {% call statuszeile('bq-stand', 'ok') %}{{ bausteine.zeile() }}{% endcall %}
+  <p class="hint" style="margin:8px 0 12px">
+    Woher kommen Signatur, Banner und Disclaimer? Das <b>Add-in</b> setzt sie beim Verfassen in den
+    Entwurf, das <b>Gateway</b> fügt sie beim Versand an. Sind beide an, bleibt das Gateway der Rückfall:
+    es fügt nichts doppelt an, wenn das Add-in den Baustein schon gesetzt hat.
+  </p>
+  {% if addin_modus %}
+  <p class="hint" style="margin:0 0 12px">Betriebsart „Add-in“: Alle Bausteine kommen vom Add-in, das Gateway fügt
+    nichts an. Diese Wahl ist hier festgelegt.</p>
+  {% endif %}
+  <div id="bq-bereich">
+    {% set z = bausteine.zustand("sig") %}
+    <h4 style="margin:10px 0 4px">Signatur</h4>
+    <div class="settings-row">
+      <label class="checkbox-label">
+        <input type="checkbox" id="bq-sig-addin"{% if z[0] %} checked{% endif %}{% if addin_modus %} disabled{% endif %}>
+        Das Add-in setzt die Signatur beim Verfassen ein
+      </label>
+    </div>
+    <div class="settings-row">
+      <label class="checkbox-label">
+        <input type="checkbox" id="bq-sig-gateway"{% if z[1] %} checked{% endif %}{% if addin_modus %} disabled{% endif %}>
+        Das Gateway fügt die Signatur beim Versand an
+      </label>
+    </div>
+    {% set z = bausteine.zustand("banner") %}
+    <h4 style="margin:10px 0 4px">Banner</h4>
+    <div class="settings-row">
+      <label class="checkbox-label">
+        <input type="checkbox" id="bq-banner-addin"{% if z[0] %} checked{% endif %}{% if addin_modus %} disabled{% endif %}>
+        Das Add-in setzt den Banner beim Verfassen ein
+      </label>
+    </div>
+    <div class="settings-row">
+      <label class="checkbox-label">
+        <input type="checkbox" id="bq-banner-gateway"{% if z[1] %} checked{% endif %}{% if addin_modus %} disabled{% endif %}>
+        Das Gateway fügt den Banner beim Versand an
+      </label>
+    </div>
+    {% set z = bausteine.zustand("disclaimer") %}
+    <h4 style="margin:10px 0 4px">Disclaimer</h4>
+    <div class="settings-row">
+      <label class="checkbox-label">
+        <input type="checkbox" id="bq-disclaimer-addin"{% if z[0] %} checked{% endif %}{% if addin_modus %} disabled{% endif %}>
+        Das Add-in setzt den Disclaimer beim Verfassen ein
+      </label>
+    </div>
+    <div class="settings-row">
+      <label class="checkbox-label">
+        <input type="checkbox" id="bq-disclaimer-gateway"{% if z[1] %} checked{% endif %}{% if addin_modus %} disabled{% endif %}>
+        Das Gateway fügt den Disclaimer beim Versand an
+      </label>
+    </div>
+  </div>
+  <div id="bq-luecken" style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 12px;color:#92400e;font-size:13px;margin:12px 0 0" hidden data-luecken="{{ bausteine.LUECKEN | length }}">
+    <b>Ohne das Gateway als Rückfall fehlt die Signatur in diesen Fällen:</b>
+    <ul style="margin:4px 0 0 18px">
+      {% for kennung, text in bausteine.LUECKEN %}<li data-luecke="{{ kennung }}">{{ text }}</li>{% endfor %}
+    </ul>
+  </div>
+  <div id="bq-rueckfrage" style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 12px;color:#92400e;font-size:13px;margin:12px 0 0" hidden role="alertdialog" aria-live="assertive">
+    <b>Signatur nur noch vom Add-in?</b> Das Gateway fügt dann keine Signatur mehr an; es gelten die oben
+    genannten Fälle. Bis alle Outlook-Clients das Add-in geladen haben, kann Post ohne Signatur hinausgehen.
+    <div class="actions" style="margin-top:8px">
+      <button class="btn secondary" type="button" id="bq-bestaetigen" onclick="bausteinquelleSpeichern(true)">Bestätigen</button>
+      <button class="btn secondary" type="button" id="bq-abbrechen" onclick="bausteinquelleAbbrechen()">Abbrechen</button>
+    </div>
+  </div>
+  {% if not addin_modus %}
+  <div class="actions" style="margin-top:14px">
+    <button class="btn secondary" id="bq-btn"
+            data-wache="bq-sig-addin,bq-sig-gateway,bq-banner-addin,bq-banner-gateway,bq-disclaimer-addin,bq-disclaimer-gateway"
+            data-wache-hinweis="bq-result" onclick="bausteinquelleSpeichern(false)">Speichern</button>
+    <span id="bq-result" style="font-size:12px;margin-left:8px"></span>
+  </div>
+  {% endif %}
+</div>
 
 {% with adv_id = "sig" %}{% include "_erweitert_schalter.html" %}{% endwith %}
 
@@ -465,6 +547,57 @@
 <script>
 
 // savePartial() steht in common.js — eine Fassung fuer alle Seiten.
+
+// ── Quelle der Bausteine (bausteinquelle.py, policies.baustein_quelle) ──────
+const _BQ = ['sig', 'banner', 'disclaimer'];
+const _bqVorher = {};
+_BQ.forEach(b => { _bqVorher[b] = {addin: !!document.getElementById('bq-' + b + '-addin').checked,
+                                  gateway: !!document.getElementById('bq-' + b + '-gateway').checked}; });
+
+function _bqLueckenZeigen() {
+  // Der Satz zu den offenen Fällen steht, solange die Signatur nicht mehr vom Gateway kommt.
+  const el = document.getElementById('bq-luecken');
+  if (!el) return;
+  const ohneGateway = !document.getElementById('bq-sig-gateway').checked;
+  el.hidden = !(ohneGateway && Number(el.dataset.luecken) > 0);
+}
+document.querySelectorAll('#bq-bereich input').forEach(i => i.addEventListener('change', _bqLueckenZeigen));
+_bqLueckenZeigen();
+
+function bausteinquelleAbbrechen() {
+  document.getElementById('bq-sig-gateway').checked = _bqVorher.sig.gateway;
+  document.getElementById('bq-rueckfrage').hidden = true;
+  _bqLueckenZeigen();
+  document.getElementById('bq-sig-gateway').dispatchEvent(new Event('change', {bubbles: true}));
+}
+
+async function bausteinquelleSpeichern(bestaetigt) {
+  const sigGatewayAus = _bqVorher.sig.gateway && !document.getElementById('bq-sig-gateway').checked;
+  if (sigGatewayAus && !bestaetigt) {            // Rückfrage im Seitenelement, kein Browserfenster
+    document.getElementById('bq-rueckfrage').hidden = false;
+    document.getElementById('bq-bestaetigen').focus();
+    return;
+  }
+  document.getElementById('bq-rueckfrage').hidden = true;
+  const an = id => document.getElementById(id).checked;
+  const werte = {
+    BAUSTEIN_SIG_ADDIN: an('bq-sig-addin'), BAUSTEIN_SIG_GATEWAY: an('bq-sig-gateway'),
+    BAUSTEIN_BANNER_ADDIN: an('bq-banner-addin'), BAUSTEIN_BANNER_GATEWAY: an('bq-banner-gateway'),
+    BAUSTEIN_DISCLAIMER_ADDIN: an('bq-disclaimer-addin'), BAUSTEIN_DISCLAIMER_GATEWAY: an('bq-disclaimer-gateway'),
+  };
+  const ok = await savePartial(werte, 'bq-result');
+  wacheFertig('bq-btn', ok);
+  if (ok) {
+    _BQ.forEach(b => { _bqVorher[b] = {addin: document.getElementById('bq-' + b + '-addin').checked,
+                                       gateway: document.getElementById('bq-' + b + '-gateway').checked}; });
+    const teile = _BQ.map(b => {
+      const n = {sig: 'Signatur', banner: 'Banner', disclaimer: 'Disclaimer'}[b];
+      const a = _bqVorher[b].addin, g = _bqVorher[b].gateway;
+      return n + ': ' + (a && g ? 'Add-in und Gateway' : a ? 'Add-in' : g ? 'Gateway' : 'niemand');
+    });
+    statusZeigen('bq-stand', 'ok', teile.join(' · '));
+  }
+}
 
 async function saveSignatur() {
   const _ok = await savePartial({

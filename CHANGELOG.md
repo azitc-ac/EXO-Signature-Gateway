@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.55 — 2026-12-08 — Einstellungen → Signatur: „Quelle der Bausteine“
+
+- Neue Karte oben auf der Seite Signatur: Für Signatur, Banner und Disclaimer wählst du getrennt, ob das **Add-in** sie beim Verfassen einsetzt und/oder das **Gateway** sie beim Versand anfügt. Eine Statuszeile zeigt, wer was baut. Die Vorgaben bleiben: Signatur von Add-in und Gateway, Banner und Disclaimer nur vom Gateway.
+- Schaltest du „Das Gateway fügt die Signatur an“ ab, nennt die Karte die Fälle, in denen dann keine Signatur entsteht (Post, die nicht in Outlook geschrieben wird; Outlook-Versionen ohne automatisches Einfügen; nachträglich geänderter Absender oder Empfänger; Pflicht-Disclaimer). Gespeichert wird erst nach „Bestätigen“ im Hinweis auf der Seite.
+- In der Betriebsart „Add-in“ sind alle Schalter festgelegt (alles vom Add-in) und nur zur Ansicht.
+- Texte der Vorschau, die auf diese Einstellung verweisen, führen jetzt zu einem vorhandenen Abschnitt.
+
+**Zu tun:** nichts.
+
 ## v1.15.54 — 2026-12-07 — Betriebsart „Add-in“: Signaturen nur aus dem Verfassen-Add-in, ohne Mailfluss durchs Gateway
 
 - Neue Betriebsart `REINJECT_MODE=addin` (zunächst nur über die Konfigurationsdatei; die Auswahl im Assistenten folgt). Sie ist für Installationen gedacht, die nur Signaturen über das Verfassen-Add-in ausliefern und kein S/MIME einsetzen: Es gibt keinen Rückweg, keinen Connector, keine Transportregeln und keinen Port 25. Alle drei Bausteine (Signatur, Banner, Disclaimer) kommen in dieser Betriebsart vom Add-in, keiner vom Gateway.
