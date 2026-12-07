@@ -50,6 +50,11 @@ def client():
     tmp = Path(tempfile.mkdtemp(prefix="webui-tests-"))
 
     import settings_store
+    # Alles, was die Fixture umbiegt, wird danach zurückgestellt: Eine Testdatei,
+    # die sie vor test_datenverzeichnis nutzt, ließ sonst die Pfade im
+    # Temp-Ordner stehen (test_datenverzeichnis schlug dann in der Reihenfolge an).
+    _alt = [(settings_store, "SETTINGS_FILE", settings_store.SETTINGS_FILE),
+            (settings_store, "_data", settings_store._data)]
     settings_store.SETTINGS_FILE = tmp / "settings.json"
     settings_store._data = {}
     settings_store.init()
@@ -64,6 +69,7 @@ def client():
 
     for modul, attribut, unterpfad in _PFADE:
         m = __import__(modul)
+        _alt.append((m, attribut, getattr(m, attribut)))
         ziel = tmp / unterpfad
         # Verzeichnisse ANLEGEN, nicht nur ihren Elternteil: ein Endpunkt, der
         # `iterdir()` aufruft, scheitert sonst mit FileNotFoundError und sieht
@@ -83,9 +89,13 @@ def client():
         return "testadmin"
     app.dependency_overrides[_check_auth] = _angemeldet
     app.dependency_overrides[_require_admin] = _angemeldet
-    with TestClient(app, raise_server_exceptions=False) as c:
-        yield c
-    app.dependency_overrides.clear()
+    try:
+        with TestClient(app, raise_server_exceptions=False) as c:
+            yield c
+    finally:
+        app.dependency_overrides.clear()
+        for m, attribut, wert in reversed(_alt):
+            setattr(m, attribut, wert)
 
 
 # ── Ebene 1: die wichtigen Seiten liefern die richtige Seite ─────────────────
