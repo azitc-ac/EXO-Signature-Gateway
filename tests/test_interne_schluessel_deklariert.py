@@ -12,6 +12,7 @@ der über eine Modulkonstante oder ein Tupel geschrieben wird.
 """
 import ast
 import re
+import sys
 from pathlib import Path
 
 import settings_store
@@ -23,7 +24,12 @@ FORM = re.compile(r"_[A-Z][A-Z0-9_]{3,}")
 def _kandidaten() -> dict[str, set[str]]:
     fund: dict[str, set[str]] = {}
     for p in APP.rglob("*.py"):
-        for n in ast.walk(ast.parse(p.read_text(encoding="utf-8"))):
+        baum = ast.parse(p.read_text(encoding="utf-8"))
+        # Teile eines f-Strings (f"BAUSTEIN_{x}_WIEDER") sind keine ganzen Schlüssel.
+        teile = {id(w) for n in ast.walk(baum) if isinstance(n, ast.JoinedStr) for w in n.values}
+        for n in ast.walk(baum):
+            if id(n) in teile:
+                continue
             if isinstance(n, ast.Constant) and isinstance(n.value, str) and FORM.fullmatch(n.value):
                 fund.setdefault(n.value, set()).add(str(p.relative_to(APP)))
     return fund
@@ -34,6 +40,13 @@ def test_jeder_unterstrich_schluessel_ist_deklariert():
                | set(getattr(settings_store, "OBSOLETE_KEYS", {}) or {}))
     fehlt = {k: sorted(v) for k, v in _kandidaten().items() if k not in bekannt}
     assert not fehlt, f"nicht deklariert (INTERNAL_KEYS oder OBSOLETE_KEYS): {fehlt}"
+
+
+def test_fstring_teile_zaehlen_nicht(tmp_path, monkeypatch):
+    """Gegenprobe: ein Schlüsselfragment im f-String ist kein Fund, ein ganzer Schlüssel daneben schon."""
+    (tmp_path / "x.py").write_text('k = f"BAUSTEIN_{b}_WIEDER_EINFUEGEN"\nj = "_GANZ_NEU"\n', encoding="utf-8")
+    monkeypatch.setattr(sys.modules[__name__], "APP", tmp_path)
+    assert set(_kandidaten()) == {"_GANZ_NEU"}
 
 
 def test_suche_findet_die_schreibstellen():
