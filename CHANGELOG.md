@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.64 — 2026-12-08 — Verfassen-Add-in: zu große Signatur ohne eingebettete Bilder, passender Hinweis
+
+- Passt der Block aus Signatur, Banner und Disclaimer nicht in Outlooks Grenze von 30.000 Zeichen, fügt das Add-in ihn jetzt ohne die eingebetteten Bilder ein (verlinkte Bilder bleiben), sofern er so passt; der Hinweis in Outlook sagt das. Das betrifft vor allem Clients ohne Inline-Anhänge.
+- Passt er auch dann nicht, bleibt der Entwurf leer. Der Hinweis nennt dann, ob das Gateway die Signatur beim Versand anfügt; ist das Gateway nicht für die Signatur zuständig („Quelle der Bausteine“), steht dort, dass sie nicht eingefügt wurde.
+
+**Zu tun:** nichts.
+
 ## v1.15.63 — 2026-12-08 — Verfassen-Add-in: Hybrid-Antworten ohne In-Reply-To, Signatur in Nur-Text-Entwürfen
 
 - Antwortet ein Nutzer mit Postfach in der lokalen Exchange-Organisation und nennt der Outlook-Client die beantwortete Mail nicht (kein `inReplyTo`), sucht das Gateway sie jetzt über die Anbindung an Exchange lokal im Posteingang und in den Gesendeten Elementen: nach dem Betreff (ohne „AW:“/„Re:“) und, falls vorhanden, dem Absender aus den Empfängern des Entwurfs. Damit gilt auch dort die Antwort-Signatur, wenn die Kette schon eine Signatur trägt. Ohne Treffer oder ohne Anbindung bleibt der Entwurf leer, und das Gateway entscheidet beim Versand.

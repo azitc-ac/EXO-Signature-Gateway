@@ -332,8 +332,61 @@ def test_ereignis_mit_inline_bildern_bleibt_unter_der_grenze(umgebung, monkeypat
     monkeypatch.setattr(signature_engine, "render",
                         lambda u, t, extra=None: (f'<p>Name</p><img src="data:image/png;base64,{bild}">', ""))
     ohne = json.loads(asyncio.run(av.verfassen_signatur(_Req("Bearer " + _token()))).body)
-    assert ohne["html"] == "" and ohne["zu_gross"] > GRENZE                 # alter Weg: zu groß
+    assert "zu_gross" not in ohne and ohne["ohne_bilder"] is True           # ohne Inline-Weg: ohne Bilder
+    assert "<img" not in ohne["html"] and "Name" in ohne["html"] and "bilder" not in ohne
     mit = json.loads(asyncio.run(av.verfassen_signatur(_ReqInline("Bearer " + _token()))).body)
     assert "zu_gross" not in mit and len(mit["html"]) < 2000
     (b,), = [mit["bilder"]]
     assert b["base64"] == bild and f'cid:{b["name"]}' in mit["html"]
+
+
+# ── Größe: ein Block aus Signatur, Banner und Disclaimer ────────────────────
+
+def _block_rendern(monkeypatch, sig_html, zusatz_html=""):
+    async def _user(email):
+        return graph_client.UserData(mail=email)
+    monkeypatch.setattr(graph_client, "get_user", _user)
+    monkeypatch.setattr(signature_engine, "render", lambda u, t, extra=None: (sig_html, ""))
+    monkeypatch.setattr(signature_engine, "zusatz_teile",
+                        lambda e, u: [{"slot": "disclaimer", "vorlage": "D", "html": zusatz_html,
+                                       "txt": ""}] if zusatz_html else [])
+
+
+def test_grenze_gilt_fuer_die_summe_aus_signatur_und_zusatz(umgebung, monkeypatch):
+    """Jeder Teil passt allein unter die Grenze, zusammen nicht."""
+    haelfte = GRENZE // 2 + 2000
+    _block_rendern(monkeypatch, "<p>" + "a" * haelfte + "</p>", "<p>" + "b" * haelfte + "</p>")
+    body = json.loads(asyncio.run(av.verfassen_signatur(_Req("Bearer " + _token()))).body)
+    assert body["html"] == "" and body["zu_gross"] > GRENZE
+    _block_rendern(monkeypatch, "<p>" + "a" * haelfte + "</p>")
+    assert json.loads(asyncio.run(av.verfassen_signatur(_Req("Bearer " + _token()))).body)["html"]
+
+
+def test_zu_grosser_block_ohne_bilder_wenn_das_reicht_sonst_hinweis_mit_gateway_kennung(umgebung, monkeypatch):
+    import base64
+    import os
+    bild = base64.b64encode(os.urandom(30000)).decode()
+    _block_rendern(monkeypatch, f'<p>Name</p><img src="data:image/png;base64,{bild}">', "<p>Disclaimer</p>")
+    body = json.loads(asyncio.run(av.verfassen_signatur(_Req("Bearer " + _token()))).body)
+    assert body["ohne_bilder"] is True and "<img" not in body["html"] and "Disclaimer" in body["html"]
+    # auch ohne Bilder zu groß → nichts eingefügt, Hinweis kennt den Stand des Gateway-Bausteins
+    _block_rendern(monkeypatch, "<p>" + "x" * (GRENZE + 10) + "</p>")
+    body = json.loads(asyncio.run(av.verfassen_signatur(_Req("Bearer " + _token()))).body)
+    assert body["html"] == "" and body["gateway"] is True
+    umgebung["BAUSTEIN_SIG_GATEWAY"] = False
+    body = json.loads(asyncio.run(av.verfassen_signatur(_Req("Bearer " + _token()))).body)
+    assert body["html"] == "" and body["gateway"] is False
+
+
+def test_hinweis_bei_nicht_gateway_baustein_sagt_nicht_eingefuegt():
+    p = _handler_lauf(_VOLL, plattform="PC",
+                      antwort="{html: '', vorlage: 'Gross', zu_gross: 41234, max: 30000, gateway: false}")
+    assert p["gesetzt"] is None
+    assert p["hinweise"] == ["Signatur „Gross“ ist für Outlook zu groß "
+                             "(41.234 Zeichen, erlaubt 30.000) – sie wurde nicht eingefügt."]
+
+
+def test_hinweis_bei_bildlosem_ersatz():
+    p = _handler_lauf(_VOLL, plattform="PC", antwort="{html: '<p>SIG</p>', vorlage: 'Gross', ohne_bilder: true}")
+    assert p["gesetzt"] == "<p>SIG</p>"
+    assert p["hinweise"] == ["Signatur „Gross“ ist für Outlook zu groß – eingefügt ohne die eingebetteten Bilder."]

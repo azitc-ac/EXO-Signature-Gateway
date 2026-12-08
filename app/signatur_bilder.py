@@ -34,6 +34,17 @@ _DATA_SRC = re.compile(
     re.IGNORECASE)
 
 
+_EINGEBETTET_IMG = re.compile(
+    r"""<img\b[^>]*\bsrc\s*=\s*["'](?:data:image/|cid:""" + PRAEFIX + r""")[^>]*>""", re.IGNORECASE)
+
+
+def ohne_eingebettete(html: str) -> str:
+    """HTML ohne die eingebetteten Bilder (data-URI und die ausgelagerten cid-Bilder
+    dieses Moduls). Letzter Weg, wenn die Signatur auch sonst nicht in Outlooks
+    Grenze passt; verlinkte Bilder (https) bleiben."""
+    return _EINGEBETTET_IMG.sub("", html or "")
+
+
 def auslagern(html: str) -> tuple[str, list[dict]]:
     """(HTML mit cid-Verweisen, [{name, typ, base64}]) — jedes Bild einmal."""
     bilder: dict[str, dict] = {}

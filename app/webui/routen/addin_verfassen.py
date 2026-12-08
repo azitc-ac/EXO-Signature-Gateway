@@ -79,7 +79,7 @@ from webui.deps import log
 from webui.hilfen import _addin_base_url
 from webui.routen.addin import (
     _NO_STORE, KNOPF_FORM_PFAD, OUTLOOK_SIGNATUR_MAX, _addin_cfg, _lokal_gesehen,
-    _ohne_adresse, markiert, signatur_fuer_outlook,
+    _ohne_adresse, markiert, signatur_fuer_outlook, signatur_zu_gross,
 )
 
 router = APIRouter()
@@ -675,6 +675,18 @@ async def verfassen_signatur(request: Request):
     except AttributeError:
         inline = False
     marked, bilder, zu_gross = signatur_fuer_outlook(marked, inline)
+    ohne_bilder = False
+    if zu_gross:
+        # Letzter Weg vor dem Verzicht: ohne die eingebetteten Bilder. Der Block
+        # (Signatur, Banner, Disclaimer zusammen) kommt dann ohne sie.
+        import signatur_bilder
+        schlank = signatur_bilder.ohne_eingebettete(marked)
+        rest = signatur_zu_gross(schlank)
+        if schlank != marked and not rest:
+            log.warning("Verfassen-Add-in: Signatur %r für %s hat %d Zeichen (erlaubt %d) — "
+                        "ohne eingebettete Bilder eingefügt (%s)", vorlage, email, zu_gross,
+                        OUTLOOK_SIGNATUR_MAX, plattform)
+            marked, bilder, zu_gross, ohne_bilder = schlank, [], 0, True
     if zu_gross:
         # setSignatureAsync schlüge fehl (Classic: „Parameter name: data“). Nichts
         # einfügen — das Gateway fügt die Signatur beim Versand an.
@@ -685,7 +697,8 @@ async def verfassen_signatur(request: Request):
                     "ohne die Bilder gezählt, zu lang ist der Text" if inline
                     else "Client ohne Inline-Anhänge, eingebettete Bilder zählen mit", plattform)
         return JSONResponse({"html": "", "kette": kette, "vorlage": vorlage,
-                             "zu_gross": zu_gross, "max": OUTLOOK_SIGNATUR_MAX},
+                             "zu_gross": zu_gross, "max": OUTLOOK_SIGNATUR_MAX,
+                             "gateway": policies.gateway_baut("sig")},
                             headers=_CORS)
     log.info("Verfassen-Add-in: Signatur %r für %s geliefert (%s%s%s)", vorlage, ident, plattform,
              ", alle Empfänger intern" if art == "intern" else "",
@@ -700,6 +713,8 @@ async def verfassen_signatur(request: Request):
         antwort["zusatz"] = [z["slot"] for z in zusatz]
     if bilder:
         antwort["bilder"] = bilder
+    if ohne_bilder:
+        antwort["ohne_bilder"] = True
     return JSONResponse(antwort, headers=_CORS)
 
 

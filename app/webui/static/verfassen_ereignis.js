@@ -286,9 +286,14 @@
           vorlage = (d && d.vorlage) || '';
           if (start && d && d.zu_gross) {
             // Das Gateway hat es protokolliert; hier nur der Hinweis an den Anwender.
+            // Baut das Gateway die Signatur nicht, fügt sie niemand an.
             hinweis('Signatur \u201e' + vorlage + '\u201c ist f\u00fcr Outlook zu gro\u00df (' +
-                    tausender(d.zu_gross) + ' Zeichen, erlaubt ' + tausender(d.max) +
-                    ') \u2013 das Gateway f\u00fcgt sie beim Versand an.');
+                    tausender(d.zu_gross) + ' Zeichen, erlaubt ' + tausender(d.max) + ') \u2013 ' +
+                    (d.gateway === false ? 'sie wurde nicht eingef\u00fcgt.'
+                                         : 'das Gateway f\u00fcgt sie beim Versand an.'));
+          } else if (start && d && d.ohne_bilder) {
+            hinweis('Signatur \u201e' + vorlage + '\u201c ist f\u00fcr Outlook zu gro\u00df \u2013 ' +
+                    'eingef\u00fcgt ohne die eingebetteten Bilder.');
           }
           // Nur bei einer Antwort, für die das Gateway entschieden hat ("kette"
           // vorhanden) — dann prüft es beim Versand nach (ANTWORT_LETZTES_WORT).
