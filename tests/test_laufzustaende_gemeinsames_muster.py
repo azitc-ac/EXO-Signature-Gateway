@@ -118,3 +118,17 @@ def test_meldungen_heben_das_ausblenden_der_ladeanzeige_auf():
     verbinden = (WEB / "templates" / "settings_connect.html").read_text(encoding="utf-8")
     msg = verbinden[verbinden.index("function _hubMsg"):verbinden.index("const HUB_DEFAULT_BASE")]
     assert "el.hidden=false" in msg
+
+
+def test_hubanbindung_sperrt_den_knopf_auch_nach_der_zustimmung():
+    """zustimmungDann ruft den Rückruf erst nach dem Dialog; der Aufruf von knopfAktion außen ist dann
+    längst beendet, die Registrierung braucht ihre eigene Sperre samt Pfeil am Knopf."""
+    t = (WEB / "templates" / "settings_connect.html").read_text(encoding="utf-8")
+    k = t[t.index("async function hubConnect"):t.index("async function _doHubConnect")]
+    assert "knopfAktion(knopf, '', _doHubConnect)" in k
+
+
+def test_ausgestelltes_zertifikat_zeigt_waehrend_des_einspielens_nur_den_pfeil():
+    t = (WEB / "templates" / "smime.html").read_text(encoding="utf-8")
+    assert "['Zertifikat ausgestellt — wird eingespielt.', 'ok']" in t
+    assert "✓ Zertifikat ausgestellt — wird eingespielt" not in t

@@ -927,7 +927,7 @@ function _hubOrderText(d) {
             + ' Tagen ohne Ausstellung' + (d.ca_zustand ? ' (letzte Meldung: ' + esc(d.ca_zustand) + ')' : '')
             + '. Bestellung abbrechen und neu bestellen.', 'unklar'];
   if (d.status === 'issued')
-    return ['✓ Zertifikat ausgestellt — wird eingespielt.', 'ok'];
+    return ['Zertifikat ausgestellt — wird eingespielt.', 'ok'];
   if (d.status === 'rejected')
     return ['✗ Von der Zertifizierungsstelle abgelehnt' +
             (d.hinweis ? ': ' + esc(d.hinweis) : '.'), 'fehler'];

@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.72 — 2026-12-08 — Laufanzeigen: Hub-Anbindung und Zertifikatsbestellung
+
+- „Verbinden“ bleibt jetzt auch nach der Zustimmung gesperrt und zeigt den drehenden Pfeil, solange die Registrierung übermittelt wird.
+- Während ein ausgestelltes Zertifikat eingespielt wird, zeigt die Bestellanzeige nur den drehenden Pfeil; der Haken erscheint erst danach.
+- Neu: Hinweisband beim Wechsel auf HTTPS; die Ladeanzeige im Protokoll dreht ebenfalls.
+
+**Zu tun:** nichts.
+
 ## v1.15.71 — 2026-12-08 — Meldungen nach der Ladeanzeige bleiben sichtbar
 
 - Seit v1.15.69 blieb das Ergebnis nach der Ladeanzeige in drei Fällen unsichtbar: bei der Hub-Anbindung („Registrierung übermittelt“ bzw. Fehlermeldung) und bei der Anzeige eines TLS-Auftrags. Die Ergebnisse erscheinen wieder; „Verbinde…“ steht neutral statt im Fehlerrot.

@@ -2101,14 +2101,16 @@ document.addEventListener('DOMContentLoaded', legalLoadStatus);
 // hubConnect() prüft zuerst das Pflichtfeld Firma (der Server verlangt die
 // Firma ebenfalls).
 async function hubConnect() {
-  return knopfAktion(klickKnopf(), '', async () => {
+  const knopf = klickKnopf();
+  return knopfAktion(knopf, '', async () => {
     if (!feldWert('hub-company')) {
       _hubMsg('Firma / Rechtsform ist Pflicht.', false);
       document.getElementById('hub-company').focus();
       return;
     }
     // Zustimmung: Hub-Nutzungsbedingungen + Lizenzbedingungen-Ergänzung (_zustimmung.html)
-    await zustimmungDann('hub', async function () { legalLoadStatus(); await _doHubConnect(); });
+    // Nach der Zustimmung läuft die Registrierung außerhalb dieses Aufrufs: der Knopf wird dort erneut gesperrt.
+    await zustimmungDann('hub', async function () { legalLoadStatus(); await knopfAktion(knopf, '', _doHubConnect); });
   });
 }
 
