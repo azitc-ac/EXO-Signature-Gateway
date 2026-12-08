@@ -144,7 +144,7 @@ def test_erfolgreicher_abruf_loescht_den_eintrag(stand):
 
 
 def test_wiederholung_zaehlt_hoch_und_alte_fallen_weg(stand):
-    jetzt = datetime(2026, 12, 8, tzinfo=timezone.utc)
+    jetzt = datetime.now(timezone.utc)
     ab.merken("max@firma.at", "zeitgrenze", "A", jetzt=jetzt)
     ab.merken("max@firma.at", "zeitgrenze", "A", jetzt=jetzt)
     assert ab.uebersicht(jetzt)["eintraege"][0]["anzahl"] == 2
