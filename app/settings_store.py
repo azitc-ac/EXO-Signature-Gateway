@@ -1094,6 +1094,26 @@ def anzeige_zone():
         return ZoneInfo("UTC")
 
 
+def ortszeit(wert, sekunden: bool = False) -> str:
+    """Zeitpunkt (ISO-Text oder datetime; ohne Zonenangabe gilt UTC) → „08.12.2026 01:18“
+    in der Anzeige-Zeitzone (LOG_TIMEZONE). Leer oder unlesbar → "".
+    Die EINE Stelle für Zeitpunkte, die ein Betreiber liest — nie `ts.replace('T',' ')`
+    mit angehängtem „UTC“ (tests/test_ortszeit_anzeige.py)."""
+    from datetime import datetime as _dt, timezone as _tz
+    if not wert:
+        return ""
+    if isinstance(wert, _dt):
+        t = wert
+    else:
+        try:
+            t = _dt.fromisoformat(str(wert).replace("Z", "+00:00"))
+        except ValueError:
+            return ""
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=_tz.utc)
+    return t.astimezone(anzeige_zone()).strftime("%d.%m.%Y %H:%M:%S" if sekunden else "%d.%m.%Y %H:%M")
+
+
 def get(key: str):
     # Selbst initialisierend: ohne vorheriges init() lieferten Lesezugriffe
     # STILL die Vorgabewerte statt der gespeicherten. Die Anwendung ruft init()

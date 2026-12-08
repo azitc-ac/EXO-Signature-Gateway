@@ -29,7 +29,7 @@ TAG = re.compile(r'<div class="wizard-step[^>]*?id="(step-[^"]+)"([^>]*)>', re.S
 def _seite(client, monkeypatch, modus):
     monkeypatch.setattr(settings_store, "reinject_mode", lambda: modus)
     import config as _cfg
-    settings_store.update({"AZURE_APP_CREATED": True, "ADMIN_PASSWORD_HASH": ""})
+    settings_store.update({"AZURE_APP_CREATED": True, "ADMIN_PASSWORD_HASH": "", "REINJECT_MODE": modus})
     r = client.get("/setup", auth=("admin", _cfg.WEBUI_PASSWORD or "admin"), follow_redirects=False)
     assert r.status_code == 200, r.status_code
     return r.text
@@ -137,3 +137,53 @@ def test_app_schritt_haengt_nicht_von_der_betriebsart_ab():
             assert verboten not in text, f"{name} hängt von der Betriebsart ab ({verboten})"
     spec = next(s for s in __import__("setup_wizard")._EXO_PERMISSION_SPECS if s["name"] == "Exchange.ManageAsApp")
     assert "nur_wenn_fn" not in spec, "Exchange.ManageAsApp darf nicht bedingt sein"
+
+
+# ── Add-in-Schritt: eine Stelle für die Bereitstellung ──────────────────────
+
+def _schritt_html(html):
+    i = html.index('id="step-addin"')
+    j = html.index('id="step-app-pool"')
+    return html[i:j]
+
+
+def test_manifest_adresse_des_verfassen_addins_steht_einmal(client, monkeypatch):
+    html = _seite(client, monkeypatch, "smtp")
+    settings_store.update({"ADDIN_ENABLED": True})
+    html = _seite(client, monkeypatch, "smtp")
+    schritt = _schritt_html(html)
+    adresse = re.search(r"<code[^>]*>(http[^<]*/addin/verfassen/manifest\.xml)</code>", schritt)
+    assert adresse, "Handweg zeigt die Manifest-Adresse nicht"
+    assert schritt.count("/addin/verfassen/manifest.xml</code>") == 1
+
+
+def test_haekchen_entfaellt_im_addin_modus(client, monkeypatch):
+    settings_store.update({"ADDIN_ENABLED": False})
+    assert 'id="addin-enabled"' in _schritt_html(_seite(client, monkeypatch, "smtp"))
+    html = _schritt_html(_seite(client, monkeypatch, "addin"))
+    assert 'id="addin-enabled"' not in html
+    assert 'id="addin-setup" >' in html or 'id="addin-setup" style="display:none"' not in html, \
+        "Der Bereich muss im Add-in-Modus sichtbar sein"
+
+
+def test_modus_speichern_schaltet_das_addin_ein():
+    quelle = (WURZEL / "app/webui/templates/setup.html").read_text(encoding="utf-8")
+    assert "if (mode === 'addin') werte.ADDIN_ENABLED = true;" in quelle
+
+
+def test_stand_wird_beim_oeffnen_einmal_abgefragt(client, monkeypatch, katalog):
+    settings_store.update({"ADDIN_ENABLED": True})
+    html = _seite(client, monkeypatch, "smtp")
+    assert "addinStandPruefen(k)" in html and "DOMContentLoaded" in html
+    # Schon gelesen → keine Abfrage beim Öffnen
+    from webui.routen import setup as route
+    monkeypatch.setattr(route, "_addin_bereitstellung",
+                        lambda: {"zustand": av.BEREIT_HOCHLADEN, "seit": "", "farbe": "warnung", "text": "T", "erledigt": False})
+    html = _seite(client, monkeypatch, "smtp")
+    assert "addinStandPruefen(k)" not in html
+
+
+def test_modus_karte_addin_ist_da(client, monkeypatch):
+    html = _seite(client, monkeypatch, "addin")
+    assert 'name="reinject-mode-wizard" value="addin"' in html
+    assert re.search(r'id="mode-label-addin" data-gewaehlt', html)

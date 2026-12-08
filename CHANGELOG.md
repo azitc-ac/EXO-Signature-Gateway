@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.58 — 2026-12-08 — Betriebsart „Nur Add-in“ im Assistenten; Bereitstellung an einem Ort
+
+- Im Schritt „Modus & Funktionen“ gibt es die Betriebsart **Nur Add-in**: Das Outlook-Add-in setzt Signatur, Banner und Disclaimer beim Verfassen; es gibt keinen Rückweg, keinen Connector, keine Transportregeln, keine Verteilerliste. Das Gateway bindet weder Port 25 noch 587. S/MIME, SMTP-Relay und Notbetrieb sind in dieser Betriebsart nicht wählbar. Beim Speichern wird das Add-in mit eingeschaltet; das Häkchen „Outlook Add-in bereitstellen“ entfällt dort. Ein Wechsel der Betriebsart wirkt nach einem Neustart.
+- Der Zustand „Gateway erreichbar“ (`/health`) erwartet in dieser Betriebsart keinen SMTP-Listener. Externe Erreichbarkeit und TLS-Zertifikat bleiben geprüft, denn das Add-in lädt von dort.
+- Die Bereitstellung des Verfassen-Add-ins steht an einem Ort im Schritt „Outlook Add-in“ (Adresse, Erreichbarkeit, Fassung, Integrierte Apps, Stand prüfen). Der Stand wird beim Öffnen des Schritts einmal abgefragt; „Stand unbekannt“ erscheint nur, wenn die Abfrage scheitert.
+- Zeitangaben in der Statuszeile des Add-in-Schritts, im Hinweis zum abgeschalteten Signatur-Weg und im Bericht über lokale Admin-Anmeldungen erscheinen in der eingestellten Anzeige-Zeitzone statt in UTC.
+
+**Zu tun:** nichts.
+
 ## v1.15.57 — 2026-12-08 — Einrichtung: Add-in-Schritt vorn, Stand der Bereitstellung
 
 - Der Schritt „Outlook Add-in“ steht jetzt direkt hinter der App-Registrierung (vorher am Ende). Microsoft verteilt ein Add-in bis zu 72 Stunden lang; diese Zeit läuft so parallel zur übrigen Einrichtung. Die Voraussetzungen (öffentlicher Name, Zertifikat, App mit den Einträgen für die stille Anmeldung) entstehen davor.

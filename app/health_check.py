@@ -66,6 +66,9 @@ def _smtp_listener_ok() -> bool:
     ohnehin nur HTTPS mit /health, nie SMTP.
     """
     try:
+        import verarbeitung
+        if not verarbeitung.braucht_gateway():
+            return True            # Betriebsart Add-in: es wird keiner erwartet
         import runtime_state
         c = runtime_state.smtp_controller
         srv = getattr(c, "server", None) if c is not None else None

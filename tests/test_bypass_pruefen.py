@@ -35,7 +35,7 @@ def _aufruf():
 def test_fehlalarm_verschwindet_nach_pruefung(monkeypatch, tmp_path):
     _mit_waechter(monkeypatch, tmp_path)
     waechter_state.merge(rule_state="Disabled", rule_checked="2026-11-06T23:03:59Z")
-    assert deps._bypass_gemeldet()["geprueft"] == "06.11.2026 23:03 UTC"
+    assert deps._bypass_gemeldet()["geprueft"] == "06.11.2026 23:03"   # Anzeige-Zone: ohne LOG_TIMEZONE UTC
 
     def lesen():
         waechter_state.merge(rule_state="Enabled", rule_checked="2026-11-07T10:00:00Z")

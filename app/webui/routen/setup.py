@@ -200,6 +200,7 @@ async def setup_wizard(
         context={
             "s": s, "e": effective, "active": "setup", "gateway_name": _gateway_name(),
             "addin_bereit": _addin_bereitstellung(),
+            "addin_modus": settings_store.addin_modus(),
             "schritt_sichtbar": lambda sid: __import__("setup_schritte").sichtbar(
                 sid, settings_store.reinject_mode()),
             "addin_manifest_url": addin_base_url + "/addin/manifest.xml",

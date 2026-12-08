@@ -870,6 +870,14 @@ def _run_webui() -> None:
 
 
 async def _run_smtp() -> None:
+    import verarbeitung
+    if not verarbeitung.braucht_gateway():
+        # Betriebsart „Add-in“: keine Post läuft durchs Gateway — weder Port 25
+        # noch 587 werden gebunden. Der Prozess bleibt für die Weboberfläche und
+        # die Add-in-Wege am Leben; ein Wechsel der Betriebsart wirkt nach Neustart.
+        log.info("Betriebsart Add-in: SMTP-Listener (25/587) wird nicht gestartet")
+        while True:
+            await asyncio.sleep(3600)
     tls_ctx = _build_tls_context()
     handler = SignatureHandler()
 

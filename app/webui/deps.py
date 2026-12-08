@@ -166,12 +166,9 @@ templates.env.globals["notbetrieb_sichtbar"] = _notbetrieb_sichtbar
 
 
 def _utc_anzeige(iso: str) -> str:
-    """„2026-11-06T23:03:59Z“ → „06.11.2026 23:03 UTC“; Unlesbares unverändert."""
-    from datetime import datetime
-    try:
-        return datetime.strptime(iso, "%Y-%m-%dT%H:%M:%SZ").strftime("%d.%m.%Y %H:%M UTC")
-    except ValueError:
-        return iso
+    """„2026-11-06T23:03:59Z“ → „07.11.2026 00:03“ in der Anzeige-Zeitzone;
+    Unlesbares bleibt unverändert."""
+    return settings_store.ortszeit(iso) or iso
 
 
 def _bypass_gemeldet() -> dict | None:

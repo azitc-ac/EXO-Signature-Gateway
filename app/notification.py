@@ -1265,7 +1265,7 @@ def send_local_admin_login(ip: str, user_agent: str) -> bool:
     to = _get_notify_to()
     if not to:
         return False
-    now = datetime.now(timezone.utc).strftime("%d.%m.%Y %H:%M:%S UTC")
+    now = settings_store.ortszeit(datetime.now(timezone.utc), sekunden=True)
     body = (
         f'<p>Es wurde eine Anmeldung mit dem lokalen Admin-Konto am EXO Signature Gateway erkannt.</p>'
         f'<table>'

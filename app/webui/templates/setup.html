@@ -431,6 +431,7 @@
     <span class="step-status done">
       {% if s.REINJECT_MODE == 'smtp' %}SMTP Port 25
       {% elif s.REINJECT_MODE == 'graph' %}Graph-only (Preview)
+      {% elif s.REINJECT_MODE == 'addin' %}Nur Add-in
       {% elif s.REINJECT_MODE in ('graph_plus','imap','smtp587') %}Graph++
       {% else %}{{ s.REINJECT_MODE }}{% endif %}
     </span>
@@ -440,7 +441,8 @@
   </div>
   <div class="step-body">
     <p style="font-size:13px;margin-bottom:14px;color:#555">
-      Wähle, wie bearbeitete Mails zurück an Exchange Online geliefert werden.
+      Wähle, wie bearbeitete Mails zurück an Exchange Online geliefert werden — oder ob das
+      Outlook-Add-in allein signiert und gar keine Post durchs Gateway läuft.
       Die Wahl bestimmt, welche weiteren Schritte nötig sind.
     </p>
 
@@ -491,6 +493,22 @@
             Voraussetzung: <code>IMAP.AccessAsApp</code> + Service Principal (Schritt IMAP-Zustellung);
             der 587-Anteil braucht <code>SMTP.SendAsApp</code>.<br>
             Kein Port 25, kein TLS-Zertifikat nötig.
+          </span>
+        </div>
+      </label>
+
+      <label class="modus-karte" id="mode-label-addin"{% if s.REINJECT_MODE == 'addin' %} data-gewaehlt{% endif %}>
+        <input type="radio" name="reinject-mode-wizard" value="addin" style="margin-top:3px;flex-shrink:0"
+          {% if s.REINJECT_MODE == 'addin' %}checked{% endif %}
+          onchange="updateModeSelection()">
+        <div>
+          <strong>Nur Add-in</strong> — kein Mailfluss durchs Gateway<br>
+          <span style="font-size:12px;color:#555">
+            Signatur, Banner und Disclaimer setzt das Outlook-Add-in beim Verfassen. Es gibt keinen
+            Rückweg, keinen Connector, keine Transportregeln, keine Verteilerliste und keine Wartezeit
+            auf Regeln. Nicht möglich: S/MIME, SMTP-Relay und Notbetrieb (sie brauchen den Mailfluss).<br>
+            Voraussetzung: das Gateway ist von außen unter seinem Namen per HTTPS erreichbar
+            (TLS-Zertifikat); das Add-in wird im Admin Center bereitgestellt (Schritt „Outlook Add-in“).
           </span>
         </div>
       </label>
@@ -905,6 +923,7 @@
     <p class="hint" style="margin:8px 0 8px">Starte die Bereitstellung früh: Microsoft verteilt ein Add-in bis zu
       72 Stunden lang, und diese Zeit läuft parallel zur übrigen Einrichtung.</p>
 
+    {% if not addin_modus %}
     <div class="settings-row" style="margin-bottom:4px">
       <label class="checkbox-label">
         <input type="checkbox" id="addin-enabled"
@@ -914,20 +933,27 @@
         <span id="addin-enabled-result" style="font-size:12px;margin-left:8px"></span>
       </label>
     </div>
+    {% endif %}
     {# Knopf und Verfassen-Add-in klar getrennt benennen — „Zeigt die
        Gateway-Signatur beim Verfassen“ läse sich wie das automatische Einfügen. #}
     <p class="hint" style="margin:0 0 4px">Zwei Add-ins, beide einmalig im M365 Admin Center bereitzustellen:
       der <strong>Knopf</strong> (Signatur und Abwesenheit per Klick) und das <strong>Verfassen-Add-in</strong>,
       das die Signatur bei neuen Mails selbst einfügt</p>
 
-    <div id="addin-setup" {% if not s.ADDIN_ENABLED %}style="display:none"{% endif %}>
+    <div id="addin-setup" {% if not s.ADDIN_ENABLED and not addin_modus %}style="display:none"{% endif %}>
       <div id="addin-handweg" style="margin:0 0 14px">
         <h3 style="margin:0 0 8px;font-size:13px;font-weight:600;color:#374151">Verfassen-Add-in im Admin Center bereitstellen</h3>
         <ol style="margin:0 0 8px 18px;padding:0;font-size:13px;color:#374151;line-height:1.7">
           <li>Adresse des Manifests kopieren:
             <code style="font-size:12px;background:#f1f5f9;padding:3px 8px;border-radius:4px;border:1px solid #e2e8f0;word-break:break-all">{{ addin_verfassen.url }}</code>
             <button class="btn secondary btn-sm" type="button" onclick="copyManifestUrl({{ addin_verfassen.url|tojson|forceescape }}, 'addin-handweg-kopiert')">Kopieren</button>
-            <span id="addin-handweg-kopiert" style="font-size:11px;color:#16a34a;display:none">Kopiert ✓</span></li>
+            <button class="btn secondary btn-sm" type="button" onclick="validateAddinManifest(this, {{ addin_verfassen.url|tojson|forceescape }}, 'addin-verfassen-validate-result')">Erreichbarkeit prüfen</button>
+            <span id="addin-handweg-kopiert" style="font-size:11px;color:#16a34a;display:none">Kopiert ✓</span>
+            <span id="addin-verfassen-validate-result" hidden></span>
+            {% set av = addin_verfassen %}
+            <br><span class="hint" id="addin-verfassen-fassung">{% if av.version %}Fassung {{ av.version }}{% if av.seit %} · seit {{ av.seit }}{% endif %}{% if av.grund %} · Grund: {{ av.grund|join('; ') }}{% endif %}
+              — ob sie in den Postfächern angekommen ist, zeigt die Spalte <em>Add-in Signatur</em> im Postfach-Status.{% else %}Noch nie abgerufen
+              — die Fassung erscheint hier, sobald das Manifest einmal geladen wurde (etwa über <em>Erreichbarkeit prüfen</em>).{% endif %}</span></li>
           <li><a href="https://admin.microsoft.com/Adminportal/Home#/Settings/IntegratedApps" target="_blank" rel="noopener">Integrierte Apps im Admin Center öffnen</a>
             und das Add-in über den Link zum Manifest bereitstellen.</li>
           <li>Bei den Benutzern <strong>Alle Nutzer</strong> (Jeder) wählen und bestätigen.</li>
@@ -1004,7 +1030,7 @@
       <p class="hint" style="line-height:1.7;margin:10px 0 6px">
         <strong>Plattformen:</strong> Outlook Desktop (Windows &amp; Mac), OWA, Outlook Web &nbsp;·&nbsp;
         <strong>Auth:</strong> Nutzer werden beim ersten Öffnen zur Gateway-Anmeldung geleitet &nbsp;·&nbsp;
-        fügt <strong>nicht</strong> von selbst ein — dafür das Verfassen-Add-in unten
+        fügt <strong>nicht</strong> von selbst ein — dafür das Verfassen-Add-in (Schritte oben)
       </p>
 
       <!-- Deployment Add-in -->
@@ -1044,21 +1070,6 @@
         Signatur) oder Absender (geteiltes Postfach) ändern.
         <strong>Ohne dieses Add-in fügt beim Verfassen nichts automatisch ein.</strong>
       </p>
-      <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:8px">
-        <code style="font-size:12px;background:#f1f5f9;padding:5px 10px;border-radius:4px;border:1px solid #e2e8f0;word-break:break-all;align-self:flex-start">{{ av.url }}</code>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <button class="btn secondary btn-sm" onclick="copyManifestUrl({{ av.url|tojson|forceescape }}, 'addin-verfassen-copy-ok')">Kopieren</button>
-          <a href="{{ av.url }}" target="_blank" class="btn secondary btn-sm">Öffnen</a>
-          <a href="{{ av.url }}" download="exo-signatur-verfassen.xml" class="btn secondary btn-sm">Herunterladen</a>
-          <button class="btn secondary btn-sm" onclick="validateAddinManifest(this, {{ av.url|tojson|forceescape }}, 'addin-verfassen-validate-result')">Erreichbarkeit prüfen</button>
-          <a href="https://admin.microsoft.com/Adminportal/Home#/Settings/IntegratedApps" target="_blank" rel="noopener" class="btn secondary btn-sm" title="Neue Fassung: Add-in wählen → Aktualisieren">Integrierte Apps öffnen</a>
-          <span id="addin-verfassen-validate-result" hidden></span>
-        </div>
-        <span id="addin-verfassen-copy-ok" style="font-size:11px;color:#16a34a;display:none">Kopiert ✓</span>
-        <span class="hint" id="addin-verfassen-fassung">{% if av.version %}Fassung {{ av.version }}{% if av.seit %} · seit {{ av.seit }}{% endif %}{% if av.grund %} · Grund: {{ av.grund|join('; ') }}{% endif %}
-          — ob sie in den Postfächern angekommen ist, zeigt die Spalte <em>Add-in Signatur</em> im Postfach-Status.{% else %}Noch nie abgerufen
-          — die Fassung erscheint hier, sobald das Manifest einmal geladen wurde (etwa über <em>Erreichbarkeit prüfen</em>).{% endif %}</span>
-      </div>
       <div class="settings-row" style="margin-bottom:4px">
         <label class="checkbox-label">
           <input type="checkbox" id="verfassen-hinweis-pc" onchange="verfassenHinweisUmschalten(this)" {% if s.VERFASSEN_HINWEIS_PC %}checked{% endif %}>
@@ -1075,18 +1086,15 @@
         nachtragen über <em>Anmeldung prüfen</em> unten bzw. die Abnahme.
       </p>
       <details class="feld-gruppe" style="margin-bottom:4px">
-        <summary>Deployment im M365 Admin Center</summary>
+        <summary>Verfassen-Add-in erscheint nicht oder nur bei Admins</summary>
         <ol style="margin:8px 0 0 18px;padding:0;line-height:2.1;font-size:12.5px;color:#374151">
-          <li><a href="https://admin.microsoft.com" target="_blank" style="color:#0078d4">admin.microsoft.com</a>
-            → <strong>Einstellungen → Integrierte Apps</strong> → <strong>Apps hochladen</strong> → <em>Office-Add-In</em></li>
-          <li><strong>Link zur Manifestdatei</strong> → die Adresse oben einfügen (nicht die des Knopfs) → <strong>Validieren</strong></li>
           <li>Fügt es bei Admins ein, bei anderen Nutzern aber nicht: Im Exchange Admin Center unter
             <strong>Rollen → Benutzerrollen</strong> muss die Richtlinie der Nutzer <em>My Custom Apps</em>,
             <em>My Marketplace Apps</em> und <em>My ReadWriteMailbox Apps</em> enthalten. Eine Admin-Rolle hebt die
             Sperre auf, deshalb fällt das beim Admin nicht auf.</li>
-          <li>Zuweisen: <strong>Alle Benutzer</strong> (empfohlen) — nicht betreute Postfächer bekommen nichts eingefügt. Das Start-Ereignis unterstützt Microsoft für Add-ins, die der
-            Administrator so bereitstellt — nicht für eine Installation durch den Nutzer.</li>
-          <li>Wie beim Knopf nennt Microsoft <strong>24 bis 72 Stunden</strong>. <code>Get-App</code> meldet
+          <li>Das Start-Ereignis unterstützt Microsoft nur, wenn ein Administrator das Add-in bereitstellt —
+            nicht bei einer Installation durch den Nutzer.</li>
+          <li>Microsoft nennt <strong>24 bis 72 Stunden</strong>. <code>Get-App</code> meldet
             dieses Add-in mitunter noch als unbekannt, wenn es schon einfügt. Eine schon offene
             Outlook-Sitzung (vor allem im Web) bemerkt die Bereitstellung erst nach erneuter
             Anmeldung. Nachweis ist die Zeile <code>Verfassen-Add-in: Signatur … geliefert</code> im Protokoll.
@@ -2438,14 +2446,14 @@ function updateModeSelection() {
   const smimeEnabled = document.getElementById('smime-enabled-wizard').checked;
 
   // Highlight selected radio card border
-  ['smtp','graph','graph_plus'].forEach(m => {
+  ['smtp','graph','graph_plus','addin'].forEach(m => {
     const lbl = document.getElementById('mode-label-' + m);
     if (lbl) lbl.toggleAttribute('data-gewaehlt', mode === m);
   });
 
   // S/MIME checkbox: disable for graph mode
   const smimeCb = document.getElementById('smime-enabled-wizard');
-  if (mode === 'graph') {
+  if (mode === 'graph' || mode === 'addin') {
     smimeCb.checked = false;
     smimeCb.disabled = true;
   } else {
@@ -2464,7 +2472,7 @@ function updateModeSelection() {
   if (stepImap) stepImap.style.display = (mode === 'graph_plus') ? '' : 'none';
 
   // S/MIME (7.3): only if enabled and mode supports it
-  const showSmime = (mode !== 'graph') && smimeCb.checked;
+  const showSmime = (mode !== 'graph' && mode !== 'addin') && smimeCb.checked;
   if (stepSmime) stepSmime.style.display = showSmime ? '' : 'none';
 
   // Relay: in JEDEM Modus wählbar. Die Geräteerkennung nach Adresse (Port 25)
@@ -2491,22 +2499,25 @@ async function saveModeSelection() {
     // darf nicht getrennt davon speicherbar sein (ein Feld, ein Knopf). Welche
     // Geräte einliefern dürfen, steht dagegen in der Geräteliste unter /relay.
     const relayCb = document.getElementById('relay-enabled-wizard');
-    const relayAn = !!(relayCb && relayCb.checked);
+    const relayAn = !!(relayCb && relayCb.checked && mode !== 'addin');
 
     // S/MIME ist Opt-in (Default aus). Der Haken MUSS mitgeschrieben werden —
     // sonst bliebe S/MIME dauerhaft aus und liesse sich nicht aktivieren. In
     // Graph-Modus ist S/MIME nicht möglich, dort immer aus.
     const smimeCb = document.getElementById('smime-enabled-wizard');
-    const smimeAn = !!(smimeCb && smimeCb.checked && mode !== 'graph');
+    const smimeAn = !!(smimeCb && smimeCb.checked && mode !== 'graph' && mode !== 'addin');
 
     // Abwesenheiten: Funktionsschalter am selben Knopf (ein Feld, ein Knopf).
     const abwCb = document.getElementById('abwesenheit-wizard');
     const abwAn = !!(abwCb && abwCb.checked);
     const nbCb = document.getElementById('notbetrieb-wizard');
-    const nbAn = !!(nbCb && nbCb.checked);
+    const nbAn = !!(nbCb && nbCb.checked && mode !== 'addin');
 
-    const d = await postJSON('/settings', {REINJECT_MODE: mode, SMTP_RELAY_ENABLED: relayAn, SMIME_ENABLED: smimeAn,
-                                           ABWESENHEIT_AKTIV: abwAn, NOTBETRIEB_AKTIV: nbAn});
+    const werte = {REINJECT_MODE: mode, SMTP_RELAY_ENABLED: relayAn, SMIME_ENABLED: smimeAn,
+                   ABWESENHEIT_AKTIV: abwAn, NOTBETRIEB_AKTIV: nbAn};
+    // Ohne Add-in gibt es in dieser Betriebsart keine Signatur: es wird mit eingeschaltet.
+    if (mode === 'addin') werte.ADDIN_ENABLED = true;
+    const d = await postJSON('/settings', werte);
 
     if (d.ok) {
       showAlert(result, 'success', 'Modus gespeichert: <strong>' + esc(mode) + '</strong>. Assistent wurde angepasst.');
@@ -2526,10 +2537,10 @@ async function saveModeSelection() {
   const stepSmime = document.getElementById('step-smime');
   const smimeCb   = document.getElementById('smime-enabled-wizard');
   if (!smimeCb) return;
-  if (mode === 'graph') { smimeCb.checked = false; smimeCb.disabled = true; }
+  if (mode === 'graph' || mode === 'addin') { smimeCb.checked = false; smimeCb.disabled = true; }
   if (stepTls)   stepTls.style.display   = ''; // always visible — needed for SMTP listener in all modes
   if (stepImap)  stepImap.style.display  = (mode === 'graph_plus') ? '' : 'none';
-  if (stepSmime) stepSmime.style.display = (mode !== 'graph' && smimeCb.checked) ? '' : 'none';
+  if (stepSmime) stepSmime.style.display = (mode !== 'graph' && mode !== 'addin' && smimeCb.checked) ? '' : 'none';
 })();
 
 async function verifyStep(type, btn) {
@@ -3170,6 +3181,14 @@ async function addinStandPruefen(btn) {
   const schritt = document.getElementById('step-addin');
   if (schritt) schritt.classList.toggle('done', !!d.erledigt);
 }
+
+{% if addin_bereit.zustand == 'unbekannt' and (s.ADDIN_ENABLED or addin_modus) %}
+// Der Stand ist noch nie gelesen: einmal beim Öffnen abfragen (im Hintergrund).
+document.addEventListener('DOMContentLoaded', () => {
+  const k = document.getElementById('addin-stand-btn');
+  if (k && !k.closest('[hidden]')) addinStandPruefen(k);
+});
+{% endif %}
 
 async function addinEnabledUmschalten(cb) {
   document.getElementById('addin-setup').style.display = cb.checked ? '' : 'none';

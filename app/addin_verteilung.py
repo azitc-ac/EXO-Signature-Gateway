@@ -195,13 +195,13 @@ def bereitstellung_text(stand: dict) -> tuple[str, str]:
         return ("warnung", "Im Admin Center noch nicht bereitgestellt, oder dort liegt eine alte "
                            "Fassung. Lade das Add-in hoch (Schritte unten) und klicke danach auf „Stand prüfen“.")
     if z == BEREIT_VERTEILUNG:
-        return ("ok", "Verteilung läuft" + (f" seit {seit.replace('T', ' ').rstrip('Z')} UTC" if seit else "")
+        return ("ok", "Verteilung läuft" + (f" seit {settings_store.ortszeit(seit)}" if seit else "")
                 + ". Microsoft verteilt das Add-in bis zu 72 Stunden lang — du kannst mit der "
                   "Einrichtung weitermachen.")
     if z == BEREIT_FERTIG:
         return ("ok", "Im Katalog seit über 72 Stunden. Ob jedes Postfach das Add-in hat, zeigt die Postfachprüfung.")
-    return ("aus", "Stand unbekannt — noch nicht abgefragt. Stelle das Add-in über die Schritte unten bereit "
-                   "und klicke danach auf „Stand prüfen“.")
+    return ("aus", "Stand wird abgefragt … Bleibt er unbekannt, liest „Stand prüfen“ den Katalog „Integrierte Apps“ "
+                   "erneut; die Schritte unten gelten in jedem Fall.")
 
 
 def bereitstellung_erledigt(zustand: str) -> bool:

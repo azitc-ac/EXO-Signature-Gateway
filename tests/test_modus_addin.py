@@ -201,3 +201,48 @@ def test_jede_vergleichsstelle_ist_entschieden():
                         f"behandeln und in STELLEN eintragen: {zuviel}")
     for d, (n, grund) in STELLEN.items():
         assert grund.split(":")[0] in ("behandelt", "ausnahme") or d.endswith("setup.html"), d
+
+
+# ── Listener: in der Betriebsart Add-in wird nichts gebunden ────────────────
+
+def _listener_lauf(monkeypatch, modus):
+    import asyncio
+    import main as hauptmodul
+    gebunden = []
+
+    class _Ctl:
+        def __init__(self, *a, **kw):
+            gebunden.append(kw.get("port"))
+        def start(self): pass
+        def stop(self): pass
+    monkeypatch.setattr(hauptmodul, "_LenientController", _Ctl)
+    monkeypatch.setattr(hauptmodul, "_build_tls_context", lambda: object())
+    monkeypatch.setattr(settings_store, "reinject_mode", lambda: modus)
+
+    async def _stopp(_):
+        raise asyncio.CancelledError
+    monkeypatch.setattr(hauptmodul.asyncio, "sleep", _stopp)
+    try:
+        asyncio.run(hauptmodul._run_smtp())
+    except asyncio.CancelledError:
+        pass
+    return gebunden
+
+
+def test_addin_modus_bindet_keinen_port(monkeypatch):
+    assert _listener_lauf(monkeypatch, "addin") == []
+
+
+def test_andere_modi_binden_25_und_587(monkeypatch):
+    for modus in ("smtp", "graph", "graph_plus"):
+        assert len(_listener_lauf(monkeypatch, modus)) == 2, modus
+
+
+def test_health_erwartet_im_addin_modus_keinen_listener(monkeypatch):
+    import health_check
+    import runtime_state
+    monkeypatch.setattr(runtime_state, "smtp_controller", None)
+    monkeypatch.setattr(settings_store, "reinject_mode", lambda: "addin")
+    assert health_check._smtp_listener_ok() is True
+    monkeypatch.setattr(settings_store, "reinject_mode", lambda: "smtp")
+    assert health_check._smtp_listener_ok() is False      # fehlender Listener bleibt ein Befund
