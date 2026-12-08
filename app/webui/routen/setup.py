@@ -41,6 +41,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.security import HTTPBasicCredentials
 
+import addin_verteilung
 import config
 import graph_client
 import pkce as pkce_mod
@@ -200,6 +201,7 @@ async def setup_wizard(
         context={
             "s": s, "e": effective, "active": "setup", "gateway_name": _gateway_name(),
             "addin_bereit": _addin_bereitstellung(),
+            "verteil_stunden": addin_verteilung.STUNDEN,
             "addin_modus": settings_store.addin_modus(),
             "schritt_sichtbar": lambda sid: __import__("setup_schritte").sichtbar(
                 sid, settings_store.reinject_mode()),

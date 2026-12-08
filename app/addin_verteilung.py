@@ -46,7 +46,14 @@ from datetime import datetime, timedelta, timezone
 import settings_store
 
 KEY = "_ADDIN_VERTEILUNG"
-FENSTER = timedelta(hours=72)
+# Wie lange Microsoft für die Verteilung braucht. Quelle: Microsoft Learn, „Deploy Office
+# Add-ins in the Microsoft 365 admin center“ (…/microsoft-365/admin/manage/manage-deployment-of-add-ins):
+# „Office Add-ins can take 24-72 hours to appear on the ribbon.“ und „Users might need to
+# relaunch the relevant Office application to view the add-in icon on the ribbon.“
+# 72 ist die Obergrenze dieser Angabe. Alle Texte nennen die Zahl aus dieser Konstante
+# (tests/test_verteilung_frist.py); eine Verteilung seit über dieser Frist gilt als gescheitert.
+STUNDEN = 72
+FENSTER = timedelta(hours=STUNDEN)
 
 AKTUELL = "aktuell"
 AKTUALISIEREN = "aktualisieren"
@@ -196,10 +203,10 @@ def bereitstellung_text(stand: dict) -> tuple[str, str]:
                            "Fassung. Lade das Add-in hoch (Schritte unten) und klicke danach auf „Stand prüfen“.")
     if z == BEREIT_VERTEILUNG:
         return ("ok", "Verteilung läuft" + (f" seit {settings_store.ortszeit(seit)}" if seit else "")
-                + ". Microsoft verteilt das Add-in bis zu 72 Stunden lang — du kannst mit der "
-                  "Einrichtung weitermachen.")
+                + f". Microsoft verteilt das Add-in bis zu {STUNDEN} Stunden lang — du kannst mit der "
+                  "Einrichtung weitermachen. Ein geöffnetes Outlook zeigt es oft erst nach einem Neustart.")
     if z == BEREIT_FERTIG:
-        return ("ok", "Im Katalog seit über 72 Stunden. Ob jedes Postfach das Add-in hat, zeigt die Postfachprüfung.")
+        return ("ok", f"Im Katalog seit über {STUNDEN} Stunden. Ob jedes Postfach das Add-in hat, zeigt die Postfachprüfung.")
     return ("aus", "Stand wird abgefragt … Bleibt er unbekannt, liest „Stand prüfen“ den Katalog „Integrierte Apps“ "
                    "erneut; die Schritte unten gelten in jedem Fall.")
 
@@ -211,11 +218,11 @@ def bereitstellung_erledigt(zustand: str) -> bool:
 
 
 ZUWEISUNG_WEG = ("Admin Center → Einstellungen → Integrierte Apps → Add-in → Benutzer: "
-                 "an alle (Jeder) zuweisen. Seit über 72 Stunden hat Exchange die neue "
+                 f"an alle (Jeder) zuweisen. Seit über {STUNDEN} Stunden hat Exchange die neue "
                  "Fassung diesem Postfach nicht ausgeliefert.")
 AKTUALISIEREN_WEG = ("Einrichtung → Verfassen-Add-in → „Integrierte Apps öffnen“ → Add-in → "
-                     "Aktualisieren. Exchange verteilt die neue Fassung danach binnen bis "
-                     "zu 72 Stunden.")
+                     f"Aktualisieren. Exchange verteilt die neue Fassung danach binnen bis "
+                     f"zu {STUNDEN} Stunden.")
 
 
 def aktualisieren_weg(art: str, rechte_neu: bool = False) -> str:

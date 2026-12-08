@@ -1012,7 +1012,7 @@ def _addin_fassung_art(art: str, name: str) -> dict:
     if lagen.get(av.ZUWEISUNG):
         z = sorted(lagen[av.ZUWEISUNG])
         return _punkt(name, OFFEN,
-                      f"{_zahl(len(z), 'Postfach', 'Postfächer')} ohne neue Fassung, 72 Stunden nachdem "
+                      f"{_zahl(len(z), 'Postfach', 'Postfächer')} ohne neue Fassung, {av.STUNDEN} Stunden nachdem "
                       f"sie andere erreicht hat (z. B. {z[0]}).", av.ZUWEISUNG_WEG)
     if lagen.get(av.AKTUALISIEREN):
         alt = sorted(lagen[av.AKTUALISIEREN])
@@ -1025,7 +1025,7 @@ def _addin_fassung_art(art: str, name: str) -> dict:
         erledigt = " Im Admin Center aktualisiert." if av.im_katalog_aktuell(art, soll) else ""
         return _punkt(name, OK,
                       f"{neu_text}{erledigt} Verteilung läuft: {aktuell} von {gesamt} Postfächern "
-                      "aktuell. Nichts zu tun; Exchange braucht bis zu 72 Stunden.")
+                      f"aktuell. Nichts zu tun; Exchange braucht bis zu {av.STUNDEN} Stunden.")
     if not aktuell:
         return _punkt(name, ENTFAELLT, f"Bei keinem der {gesamt} geprüften Postfächer installiert.")
     zeiten = sorted(str((((h or {}).get("checks") or {}).get("addin_" + art) or {}).get("checked_at") or "")

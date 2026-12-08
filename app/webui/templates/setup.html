@@ -929,7 +929,7 @@
     {# Stand der Bereitstellung ganz oben (Zustand steht dort, wo er geschaltet wird). #}
     {% call statuszeile('addin-bereit-stand', addin_bereit.farbe) %}{{ addin_bereit.text }}{% endcall %}
     <p class="hint" style="margin:8px 0 8px">Starte die Bereitstellung früh: Microsoft verteilt ein Add-in bis zu
-      72 Stunden lang, und diese Zeit läuft parallel zur übrigen Einrichtung.</p>
+      {{ verteil_stunden }} Stunden lang, und diese Zeit läuft parallel zur übrigen Einrichtung.</p>
 
     {% if not addin_modus %}
     <div class="settings-row" style="margin-bottom:4px">
@@ -978,7 +978,7 @@
         <details>
           <summary style="font-size:12px;color:#64748b;cursor:pointer">Nur bestimmten Nutzern zuweisen?</summary>
           <p class="hint" style="margin:6px 0 0">Wähle das nur, wenn du das Add-in bewusst begrenzen willst. Dann musst du jedes neue
-            Postfach der Gruppe hinzufügen, und für dieses Postfach beginnt die Verteilung (bis zu 72 Stunden) von vorn.</p>
+            Postfach der Gruppe hinzufügen, und für dieses Postfach beginnt die Verteilung (bis zu {{ verteil_stunden }} Stunden) von vorn.</p>
         </details>
       </div>
 

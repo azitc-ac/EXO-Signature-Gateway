@@ -5,6 +5,11 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.62 — 2026-12-08 — Add-in-Verteilung: Hinweis auf Outlook-Neustart
+
+- Beim Stand „Verteilung läuft“ steht nun, dass ein geöffnetes Outlook das Add-in oft erst nach einem Neustart zeigt (Microsoft: „Users might need to relaunch the relevant Office application“).
+**Zu tun:** nichts.
+
 ## v1.15.61 — 2026-12-08 — Diagnose-Add-in „EXO Senden-Prüfung“ (auf Wunsch aktivierbar)
 
 - Das Gateway kann ein eigenes Diagnose-Add-in „EXO Senden-Prüfung“ ausliefern. Es zeigt je Outlook-Client, ob sich der Nachrichtentext beim Senden noch ändern lässt — Grundlage dafür, ob eine Schlussprüfung vor dem Versand in den eingesetzten Clients möglich ist. Es reagiert auf das Senden-Ereignis, versucht den Nachrichtentext auf vier Wegen zu ändern (`setAsync`, `setSignatureAsync`, `prependAsync`, `setSelectedDataAsync`), liest ihn zurück und schreibt Ergebnis und Client-Kennung ins Protokoll („Senden-Prüfung“). Die Nachricht wird immer gesendet (Sendemodus „PromptUser“).

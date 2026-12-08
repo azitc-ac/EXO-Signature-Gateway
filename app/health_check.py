@@ -224,7 +224,7 @@ $results = @{{}}
 
 # Fassung im Katalog „Integrierte Apps“ (seit v1.12.161): Get-App -OrganizationApp
 # -PrivateCatalog liest app-only, was das Admin Center bereitstellt — getrennt
-# von der Postfach-Sicht, die bis zu 72 h hinterherhinkt (Exchange Online, geprüft
+# von der Postfach-Sicht, die um die Verteilfrist hinterherhinkt (Exchange Online, geprüft
 # am 25.11.2026: Katalog Minuten nach dem Aktualisieren neu, Postfach noch alt).
 # Fehler als "!<Meldung>" — dann gilt die Einordnung ohne Katalog.
 $katalog = @{{}}
@@ -559,7 +559,7 @@ def _check_addins(installiert: dict | None, seit=None) -> dict[str, dict]:
         elif lage == av.VERTEILUNG:
             ergebnis[art] = _make_result(
                 "info", f"{ist} statt {a['version']} — wird verteilt. Nichts zu tun; "
-                        "Exchange braucht bis zu 72 Stunden.")
+                        f"Exchange braucht bis zu {av.STUNDEN} Stunden.")
         elif lage == av.ZUWEISUNG:
             ergebnis[art] = _make_result(
                 "warn", f"{ist or 'nicht installiert'} statt {a['version']}. "
@@ -574,7 +574,7 @@ def _check_addins(installiert: dict | None, seit=None) -> dict[str, dict]:
             ergebnis[art] = _make_result(
                 "warn", f"{ist} statt {a['version']}{seit}. Integrierte Apps → Add-in → "
                         "Aktualisieren; „Last modified“ vor diesem Datum = noch nicht "
-                        "aktualisiert. Danach bis 72 h.")
+                        f"aktualisiert. Danach bis {av.STUNDEN} h.")
         ergebnis[art].update(ist=ist, soll=a["version"], lage=lage)
     # Anzeigename wie im Admin Center — dort sucht man das Add-in.
     from webui.routen.addin import addin_namen
