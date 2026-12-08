@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.56 — 2026-12-08 — Quelle der Bausteine: Hinweise je Baustein, Rückfrage für alle
+
+- Die Hinweise zu den Folgen eines abgeschalteten Gateways stehen jetzt beim jeweiligen Baustein (Signatur, Banner, Disclaimer). Der Pflicht-Disclaimer-Hinweis gehört zum Disclaimer.
+- Die Signatur zieht sich nach einem Empfänger- oder Absenderwechsel nach, sofern der Outlook-Client die Ereignisse dazu kennt (Mailbox 1.11 bzw. 1.13; mobil ab App-Stand 4.2425.0 bzw. 4.2502.0). Auf anderen Clients bleibt sie, wie sie war.
+- Die Rückfrage vor dem Speichern erscheint, sobald irgendein Baustein nicht mehr vom Gateway angefügt werden soll (vorher nur bei der Signatur). „Bestätigen“ ist als Hauptaktion hervorgehoben.
+
+**Zu tun:** nichts.
+
 ## v1.15.55 — 2026-12-08 — Einstellungen → Signatur: „Quelle der Bausteine“
 
 - Neue Karte oben auf der Seite Signatur: Für Signatur, Banner und Disclaimer wählst du getrennt, ob das **Add-in** sie beim Verfassen einsetzt und/oder das **Gateway** sie beim Versand anfügt. Eine Statuszeile zeigt, wer was baut. Die Vorgaben bleiben: Signatur von Add-in und Gateway, Banner und Disclaimer nur vom Gateway.

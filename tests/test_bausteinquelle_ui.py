@@ -31,13 +31,41 @@ def _seite(client):
     return r.text
 
 
-def test_karte_zeigt_jede_luecke(client):
+def test_karte_zeigt_jede_luecke_je_baustein(client):
     html = _seite(client)
     assert f"<h3 style=\"margin-top:0;margin-bottom:8px\">{bausteinquelle.ABSCHNITT}</h3>" in html
-    for kennung, text in bausteinquelle.LUECKEN:
-        assert f'data-luecke="{kennung}"' in html, kennung
-        assert text in html, kennung
-    assert f'data-luecken="{len(bausteinquelle.LUECKEN)}"' in html
+    for b, name in bausteinquelle.BAUSTEINE:
+        assert f'id="bq-luecken-{b}"' in html, b
+        for kennung, text in bausteinquelle.luecken(b, name):
+            assert f'data-luecke="{b}:{kennung}"' in html, (b, kennung)
+            assert text.replace("&", "&amp;") in html or text in html, (b, kennung)
+    # Der Pflicht-Disclaimer gehört zum Disclaimer, nicht zur Signatur
+    kennungen = {b: {k for k, _ in bausteinquelle.luecken(b, b)} for b, _ in bausteinquelle.BAUSTEINE}
+    assert "pflicht_disclaimer" in kennungen["disclaimer"]
+    assert "pflicht_disclaimer" not in kennungen["sig"] | kennungen["banner"]
+
+
+def test_jede_luecke_hat_ihren_beleg_im_code():
+    """Eine Lücke gilt nur, solange der Code sie belegt. Die Aussage „zieht nicht nach“
+    stimmt nur für Clients OHNE die Ereignisse; stünden sie nicht im Manifest, wäre die
+    Lücke allgemein — und müsste anders lauten."""
+    for b, eintraege in bausteinquelle.LUECKEN.items():
+        for kennung, text, (datei, muster) in eintraege:
+            quelle = (WURZEL / datei).read_text(encoding="utf-8")
+            assert re.search(muster, quelle), f"{b}:{kennung}: Beleg {muster!r} fehlt in {datei}"
+    # Die Ereignisse sind im Manifest und haben einen Handler: Die Lücke ist also an die Clients
+    # gebunden, die sie nicht kennen — der Satz muss diese Bindung nennen.
+    quelle = (WURZEL / bausteinquelle.VERFASSEN).read_text(encoding="utf-8")
+    js = (WURZEL / "app/webui/static/verfassen_ereignis.js").read_text(encoding="utf-8")
+    for ereignis in ("OnNewMessageCompose", "OnMessageRecipientsChanged", "OnMessageFromChanged"):
+        assert f'LaunchEvent Type="{ereignis}"' in quelle
+    assert "signaturSetzen(event, 'empfaenger')" in js and "signaturSetzen(event, 'absender')" in js
+    gebunden = [t for _, t, _ in bausteinquelle.LUECKEN["sig"] if "Ereignisse" in t]
+    assert gebunden and all("1.11" in t and "1.13" in t for t in gebunden)
+    # Das Nachziehen gilt dort, wo die Ereignisse da sind: Es gibt keine allgemeine Lücke dazu.
+    for b, eintraege in bausteinquelle.LUECKEN.items():
+        for kennung, text, _ in eintraege:
+            assert kennung != "nachtraegliche_aenderung", "Nachziehen ist Sache der Ereignisse"
 
 
 def test_jeder_baustein_hat_beide_schalter_und_stand(client):
@@ -53,8 +81,9 @@ def test_rueckfrage_ist_seitenelement(client):
     js = html[html.index("async function bausteinquelleSpeichern"):]
     js = js[:js.index("async function saveSignatur")]
     assert "confirm(" not in js
-    # Speichern geht erst nach „Bestätigen“, wenn die Signatur nicht mehr vom Gateway kommt
-    assert "sigGatewayAus && !bestaetigt" in js
+    # Speichern geht erst nach „Bestätigen“, sobald IRGENDEIN Baustein nicht mehr vom Gateway kommt
+    assert "aus.length && !bestaetigt" in js and "_bqNeuAus()" in js
+    assert 'id="bq-bestaetigen"' in html and re.search(r'class="btn primary"[^>]*id="bq-bestaetigen"', html)
 
 
 def test_schluessel_sind_optionen_dieser_vorlage():

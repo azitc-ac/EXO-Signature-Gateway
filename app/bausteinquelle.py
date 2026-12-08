@@ -2,28 +2,43 @@
 
 Das Add-in setzt Signatur (und, wenn gewählt, Banner und Disclaimer) beim
 Verfassen ein. Wer „Das Gateway fügt die Signatur an“ abschaltet, verzichtet
-auf den Rückfall beim Versand. `LUECKEN` nennt die Fälle, die dann OFFEN sind —
-genau die, für die der Rückfall bislang noch fehlt. Die Oberfläche zeigt die Liste
-vor dem Abschalten; wird eine Lücke geschlossen, fällt ihr Eintrag hier weg
-(tests/test_bausteinquelle_ui.py prüft, dass jeder Eintrag angezeigt wird).
+auf den Rückfall beim Versand. `LUECKEN` nennt je Baustein die Fälle, die dann OFFEN
+sind. Die Oberfläche zeigt die Liste vor dem Abschalten und fragt vorher nach;
+wird eine Lücke geschlossen, fällt ihr Eintrag weg
+(tests/test_bausteinquelle_ui.py prüft Anzeige und Beleg im Code).
 """
 from __future__ import annotations
 
-# (Kennung, Text für den Betreiber). Keine Lücke ohne Text, kein Text ohne Lücke.
-LUECKEN: list[tuple[str, str]] = [
-    ("ohne_outlook",
-     "Post, die nicht in Outlook geschrieben wird (Drucker, Skripte, andere Mailprogramme), "
-     "bekommt keine Signatur."),
-    ("client_ohne_ereignis",
-     "Outlook-Versionen ohne automatisches Einfügen beim Verfassen (ältere Versionen, "
-     "manche Handy-Apps) setzen die Signatur nicht von selbst."),
-    ("nachtraegliche_aenderung",
-     "Ändern sich Absender oder Empfänger nach dem Einfügen (interne oder externe Signatur, "
-     "Senden als), wird die Signatur nicht nachgezogen."),
-    ("pflicht_disclaimer",
-     "Ein Pflicht-Disclaimer lässt sich so nicht erzwingen: Wer das Add-in nicht lädt, "
-     "sendet ohne ihn. Dafür bleibt „Disclaimer: Gateway“ an."),
-]
+# Gemeinsame Lücken, wenn das Gateway als Rückfall fehlt. `{name}` ist der Baustein.
+# Jede Lücke nennt ihren Beleg im Code: (Datei, Muster) muss dort stehen
+# (tests/test_bausteinquelle_ui.py). Das Nachziehen nach einem Empfänger- oder
+# Absenderwechsel entfällt nur auf Clients, die die Ereignisse dazu nicht kennen.
+VERFASSEN = "app/webui/routen/addin_verfassen.py"
+_OHNE_OUTLOOK = ("ohne_outlook",
+                 "{Name} fehlt bei Post, die nicht in Outlook geschrieben wird (Drucker, Skripte, "
+                 "andere Mailprogramme): Das Add-in greift nur beim Verfassen in Outlook.",
+                 (VERFASSEN, r'LaunchEvent Type="OnNewMessageCompose"'))
+_CLIENT_OHNE_EREIGNIS = ("client_ohne_ereignis",
+                         "{Name} fehlt oder zieht nicht nach in Outlook-Clients, denen die Ereignisse zum "
+                         "Verfassen fehlen: neue Mail (Mailbox 1.10), Empfängerwechsel (1.11), "
+                         "Absenderwechsel (1.13); mobil erst ab App-Stand 4.2352.0, 4.2425.0 bzw. 4.2502.0.",
+                         (VERFASSEN, r'LaunchEvent Type="OnMessageFromChanged"'))
+_PFLICHT = ("pflicht_disclaimer",
+            "Ein Pflicht-Disclaimer lässt sich so nicht erzwingen: Wer das Add-in nicht lädt oder den "
+            "Text löscht, sendet ohne ihn.",
+            (VERFASSEN, r"def verfassen_signatur"))
+
+LUECKEN: dict[str, list[tuple[str, str, tuple[str, str]]]] = {
+    "sig": [_OHNE_OUTLOOK, _CLIENT_OHNE_EREIGNIS],
+    "banner": [_OHNE_OUTLOOK, _CLIENT_OHNE_EREIGNIS],
+    "disclaimer": [_PFLICHT, _OHNE_OUTLOOK, _CLIENT_OHNE_EREIGNIS],
+}
+
+
+def luecken(baustein: str, name: str) -> list[tuple[str, str]]:
+    """(Kennung, Satz) der Lücken eines Bausteins, mit dessen Namen eingesetzt."""
+    return [(k, t.replace("{Name}", name).replace("{name}", name)) for k, t, _ in LUECKEN.get(baustein, [])]
+
 
 BAUSTEINE = (
     ("sig", "Signatur"),
