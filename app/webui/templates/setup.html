@@ -2225,8 +2225,9 @@ async function tlsLetzterAuftrag() {
   const res = a && document.getElementById(TLS_AUFTRAG_ZIEL[a.art] || '');
   if (!res) return;
   if (a.zustand === 'laeuft') {
-    showAlert(res, 'warn', 'Ausstellung läuft (gestartet ' + esc(_tlsZeit(a.gestartet)) + ') …');
-    await tlsAuftragZeigen(res, await tlsAuftragFolgen(a.id, a.id, null));
+    const folge = await knopfAktion(null, 'Ausstellung läuft (gestartet ' + _tlsZeit(a.gestartet) + ') …',
+      () => tlsAuftragFolgen(a.id, a.id, null), {anzeige: res});
+    await tlsAuftragZeigen(res, folge);
     return;
   }
   await tlsAuftragZeigen(res, {ok: true, auftrag: a},

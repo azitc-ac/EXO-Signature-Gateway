@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.69 — 2026-12-08 — Laufende Vorgänge zeigen überall den drehenden Pfeil
+
+- Fünf Anzeigen eines laufenden Vorgangs zeigten nur Text: das Laden der Bedingungen (Reiter bei der Zustimmung und Fenster zum Zertifikatsbezug), „Verbinde… Registrierung wird übermittelt“ bei der Hub-Anbindung, „Ausstellung läuft“ beim Öffnen der TLS-Seite und der Zustand einer laufenden Zertifikatsbestellung („wird eingespielt“). Sie nutzen jetzt wie alle übrigen Abläufe die gemeinsame Anzeige mit drehendem Pfeil.
+
+**Zu tun:** nichts.
+
 ## v1.15.68 — 2026-12-08 — Verfassen-Add-in: Abbruch vor dem Abruf wird gemeldet und angezeigt
 
 - Gibt das Verfassen-Add-in auf, bevor es das Gateway fragt (die stille Anmeldung hängt, dem Client fehlen die Schnittstellen zum Setzen einer Signatur, der Client nennt die Art des Entwurfs nicht), kam bisher nichts am Gateway an: kein Abruf, keine Protokollzeile, und der Nutzer bekam bei „Nur Add-in“ keine Signatur. Jetzt gilt für den ganzen Ablauf eine Zeitgrenze von 60 Sekunden (Office bricht erst nach 300 Sekunden ab). Läuft sie ab, meldet das Add-in „Zeitüberschreitung vor Route-Aufruf, Schritt …“ mit dem zuletzt erreichten Schritt und beendet den Ereignishandler; eine danach eintreffende Antwort setzt keine Signatur mehr.

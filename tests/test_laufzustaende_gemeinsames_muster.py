@@ -26,15 +26,10 @@ AUSNAHMEN = {
     ("log.html", "connect"): "Zustand der Live-Verbindung (Punkt neben dem Titel), kein Knopf",
     ("log.html", "onerror"): "Zustand der Live-Verbindung (Punkt neben dem Titel), kein Knopf",
     ("log.html", "wiederverbinden"): "Zustand der Live-Verbindung nach Neustart, kein Knopf",
+    ("smime.html", "_hubOrderText"): "reiner Textbaustein; den Pfeil setzt _renderHubOrder (siehe test_bestellanzeige_dreht)",
 }
-# Der Text erscheint ohne drehenden Pfeil (Zustandsanzeige, Hinweis beim Laden).
-OHNE_PFEIL = {
-    ("smime.html", "_hubOrderText"): "Bestellzustand „läuft/wird eingespielt“ als Text ohne Pfeil",
-    ("setup.html", "tlsLetzterAuftrag"): "„Ausstellung läuft“ beim Laden der Seite als Hinweis ohne Pfeil",
-    ("_zustimmung.html", "zustimmungReiter"): "„Lade…“ als Text im Reiter der Bedingungen, ohne Pfeil",
-    ("settings_connect.html", "_openTermsModal"): "„Lade…“ im Fenster der Bedingungen, ohne Pfeil",
-    ("settings_connect.html", "_doHubConnect"): "„Verbinde…“ per _hubMsg; Knopf des Aufrufers gesperrt, Text ohne Pfeil",
-}
+# Der Text erscheint ohne drehenden Pfeil. Soll leer bleiben: jeder Eintrag hier ist ein Befund.
+OHNE_PFEIL: dict[tuple[str, str], str] = {}
 
 
 def _dateien():
@@ -100,3 +95,15 @@ def test_gegenprobe_ohne_muster_wird_rot(monkeypatch):
     gefunden = {(f) for d, f, z, t, ok in _treffer(mutiert, "setup.html") if not ok}
     assert "submitArmPaste" in gefunden
     assert "submitArmPaste" not in {f for d, f, z, t, ok in _treffer(quelle, "setup.html") if not ok}
+
+
+def test_bestellanzeige_dreht():
+    """Gegenstück zur Ausnahme _hubOrderText: _renderHubOrder setzt den Pfeil für laufende Bestellungen."""
+    q = (WEB / "templates" / "smime.html").read_text(encoding="utf-8")
+    kopf = q.index("function _renderHubOrder")
+    rumpf = q[kopf:q.index("\n}\n", kopf)]
+    assert "laeuftZeigen(" in rumpf and "zustand === 'laeuft'" in rumpf
+
+
+def test_ohne_pfeil_bleibt_leer():
+    assert not OHNE_PFEIL, "Text ohne drehenden Pfeil lässt sich nicht dulden — Muster nutzen: " + str(list(OHNE_PFEIL))

@@ -76,13 +76,14 @@
     });
     var schritt = b.querySelector('.zs-schritt');
     if (schritt) schritt.textContent = 'Schritt ' + (i + 1) + ' von ' + ids.length;
-    txt.classList.remove('md'); txt.textContent = 'Lade…';
-    try {
-      var d = await laden(ids[i]);
-      txt.classList.add('md'); txt.innerHTML = _mdToHtml(d.text);
-    } catch (e) {
-      txt.textContent = 'Fehler beim Laden: ' + e.message;
-    }
+    txt.classList.remove('md');
+    laeuftZeigen(txt, 'Lade…');
+    var d = null, fehler = '';
+    try { d = await laden(ids[i]); } catch (e) { fehler = e.message; }
+    laeuftZeigen(txt, null);
+    txt.hidden = false; txt.classList.remove('fortschritt');
+    if (d) { txt.classList.add('md'); txt.innerHTML = _mdToHtml(d.text); }
+    else txt.textContent = 'Fehler beim Laden: ' + fehler;
   };
 
   window.zustimmungHaken = function (k) {

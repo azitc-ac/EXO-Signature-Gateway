@@ -927,12 +927,13 @@ async function _openTermsModal(viewOnly) {
   document.getElementById('terms-pdf-btn').style.display = 'none';   // kommt von /api/hub/cert/terms, nicht aus der Doc-Liste
   confirmBtn.style.display = viewOnly ? 'none' : '';
   cancelBtn.textContent = viewOnly ? 'Schließen' : 'Abbrechen';
-  txt.textContent='Lade…'; modal.style.display='flex';
+  laeuftZeigen(txt, 'Lade…'); modal.style.display='flex';
   try {
     const d=await getJSON('/api/hub/cert/terms');
+    laeuftZeigen(txt, null); txt.hidden=false; txt.classList.remove('fortschritt');
     if(d.ok){ _setPlainReflow(txt, d.text); _termsVersion=d.version||'1'; }
     else { txt.textContent='Nutzungsbedingungen konnten nicht geladen werden: '+errText(d); }
-  } catch(e){ txt.textContent='Nutzungsbedingungen konnten nicht geladen werden.' + ursache(e, 'settings_connect:572'); }
+  } catch(e){ laeuftZeigen(txt, null); txt.hidden=false; txt.classList.remove('fortschritt'); txt.textContent='Nutzungsbedingungen konnten nicht geladen werden.' + ursache(e, 'settings_connect:572'); }
 }
 async function certAcceptTerms() {
   return knopfAktion(klickKnopf(), '', async () => { await _openTermsModal(false);
@@ -2113,8 +2114,9 @@ async function hubConnect() {
 
 async function _doHubConnect() {
   await hubSaveConfig();
-  _hubMsg('Verbinde… Registrierung wird übermittelt.', true);
+  laeuftZeigen('hub-result', 'Verbinde… Registrierung wird übermittelt.');
   const d = await sendJSON('POST', '/api/hub/register');
+  laeuftZeigen('hub-result', null);
   if (!d.ok) { _hubMsg('Fehler: ' + esc(errText(d)), false); return; }
   if (d.email_sent) {
     _startHubPoll(document.getElementById('hub-email') ? feldWert('hub-email') : '');

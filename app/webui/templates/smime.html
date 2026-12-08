@@ -991,7 +991,9 @@ function _renderHubOrder(email, d) {
   el.dataset.zustand = zustand;
   el.dataset.storno = d.storno_erstattung_cents == null ? '' : String(d.storno_erstattung_cents);
   el.dataset.preis = String(d.preis_cents || 0);
-  el.innerHTML = text + '<span style="opacity:.7">' + seit + '</span>' + abbrechen;
+  el.innerHTML = '<span class="hub-pfeil"></span>' + text + '<span style="opacity:.7">' + seit + '</span>' + abbrechen;
+  // Der Text kommt aus _hubOrderText (nur Text); den drehenden Pfeil setzt DIESE Funktion.
+  if (zustand === 'laeuft' || d.status === 'issued') laeuftZeigen(el.querySelector('.hub-pfeil'), '');
 }
 
 // Rückfrage nennt, was erstattet wird (Hub ab 0.24.169 liefert den Betrag).
