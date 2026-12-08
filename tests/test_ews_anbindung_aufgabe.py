@@ -60,4 +60,4 @@ def test_hinweis_am_haken_nur_ohne_verbindung():
          / "webui/templates/settings.html").read_text(encoding="utf-8")
     assert 'id="hybrid-ohne-ews"' in t
     assert "{% if s.HYBRID_POSTFAECHER is not true or ews_da %}hidden{% endif %}" in t
-    assert "h.hidden = !an || !!h.dataset.ewsDa;" in t
+    assert "if (ok) h.hidden = !an || !!h.dataset.ewsDa;" in t

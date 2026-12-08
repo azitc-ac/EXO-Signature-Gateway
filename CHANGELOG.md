@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.78 — 2026-12-08 — Quelle der Bausteine: kürzere Hinweisbox mit Mindestversionen
+
+- Die Hinweisbox unter „Quelle der Bausteine“ nennt nur noch zwei Punkte: Mails, die nicht aus Outlook kommen, bekommen den Baustein nicht; gelöschte oder falsch gewählte Signaturen sowie gelöschte Disclaimer werden nicht korrigiert (je nach betroffenem Baustein gekürzt, bei „nur Banner“ entfällt der zweite Punkt). Titel: „Ohne Gateway hängen … allein am Add-in:“.
+- Unter „Details“ stehen die Mindestversionen der Outlook-Clients nach Microsoft Learn: Windows klassisch 2104 (Build 13929.20296), Empfängerwechsel ab 2110 (Build 14527.20226), Absenderwechsel ab 2304 (Build 16327.20248); Outlook-App auf iOS und Android ab 4.2352.0, 4.2425.0 bzw. 4.2502.0; Outlook für Mac nur mit der neuen Oberfläche (ab 16.38.506, eine Mindestversion je Ereignis nennt Microsoft nicht).
+- Der Hinweis am Haken „Hybrid-Nutzer einbeziehen“ (v1.15.77) aktualisiert sich nach dem Umlegen des Hakens, ohne die Seite neu zu laden.
+
+**Zu tun:** nichts.
+
 ## v1.15.77 — 2026-12-08 — Hybrid-Postfächer ohne Verbindung zu Exchange lokal
 
 - Sind Hybrid-Postfächer aktiviert, aber die Verbindung zu Exchange lokal (EWS) ist nicht eingetragen, gehen für diese Postfächer Abwesenheit, Zertifikatsbezug und die Signatur in OWA (lokal) nicht. Das meldet jetzt eine dringende Aufgabe („Verbindung zu Exchange lokal für Hybrid-Postfächer eintragen“) und ein Hinweis am Haken „Hybrid-Nutzer einbeziehen“ unter Einstellungen → Postfächer.

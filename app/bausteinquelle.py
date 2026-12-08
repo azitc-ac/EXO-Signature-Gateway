@@ -20,8 +20,14 @@ _OHNE_OUTLOOK = ("ohne_outlook",
                  (VERFASSEN, r'LaunchEvent Type="OnNewMessageCompose"'))
 _CLIENT_OHNE_EREIGNIS = ("client_ohne_ereignis",
                          "{Name} fehlt oder zieht nicht nach in Outlook-Clients, denen die Ereignisse zum "
-                         "Verfassen fehlen: neue Mail (Mailbox 1.10), Empfängerwechsel (1.11), "
-                         "Absenderwechsel (1.13); mobil erst ab App-Stand 4.2352.0, 4.2425.0 bzw. 4.2502.0.",
+                         "Verfassen fehlen. Outlook für Windows (klassisch): neue Mail ab Version 2104 "
+                         "(Build 13929.20296), Empfängerwechsel ab Version 2110 (Build 14527.20226), "
+                         "Absenderwechsel ab Version 2304 (Build 16327.20248). Outlook-App auf iOS und Android: "
+                         "neue Mail ab 4.2352.0, Empfängerwechsel ab 4.2425.0, Absenderwechsel ab 4.2502.0. "
+                         "Outlook für Mac: nur mit der neuen Oberfläche (ab 16.38.506); eine Mindestversion je "
+                         "Ereignis nennt Microsoft dafür nicht. Outlook im Web und das neue Outlook für Windows: "
+                         "keine Versionsangabe, keine Einschränkung bekannt. Quelle: Microsoft Learn, "
+                         "„Outlook API requirement sets“ und „Activate add-ins with events“.",
                          (VERFASSEN, r'LaunchEvent Type="OnMessageFromChanged"'))
 _PFLICHT = ("pflicht_disclaimer",
             "Ein Pflicht-Disclaimer lässt sich so nicht erzwingen: Wer das Add-in nicht lädt oder den "
@@ -58,30 +64,39 @@ def luecken(baustein: str, name: str) -> list[tuple[str, str]]:
     return [(k, t.replace("{Name}", name).replace("{name}", name)) for k, t, _ in LUECKEN.get(baustein, [])]
 
 
-# Kurzfassung für die Box: Alltagssprache, ohne Versionen und Schnittstellen. Fälle derselben
-# Gruppe erscheinen als EIN Punkt; die genauen Grenzen stehen unter „Details“ (LUECKEN).
-KURZ = {
-    "ohne_outlook": ("outlook", "in Mails, die nicht aus Outlook kommen (Drucker, Skripte, andere Programme)"),
-    "client_ohne_ereignis": ("aelter", "in älteren Outlook-Versionen und teils auf dem Handy"),
-    "nur_text_mobil": ("aelter", "in älteren Outlook-Versionen und teils auf dem Handy"),
-    "privat_mobil": ("aelter", "in älteren Outlook-Versionen und teils auf dem Handy"),
-    "letztes_wort": ("antwort", "eine falsch gewählte Signatur (z. B. die lange statt der kurzen bei Antworten) "
-                                "korrigiert niemand mehr"),
-    "pflicht_disclaimer": ("pflicht", "als Pflichttext nicht erzwingbar: Wer ihn im Entwurf löscht, sendet ohne ihn"),
-}
-# Gruppen, die nur zu einem Baustein gehören — in der gemeinsamen Box mit dessen Namen davor.
-BESONDERS = {"antwort": "sig", "pflicht": "disclaimer"}
+# Kurzfassung für die Box: zwei Punkte in Alltagssprache; die Versionen stehen unter „Details“.
+# Die Oberfläche setzt die Wörter je nach betroffenen Bausteinen ein (settings_signature.html).
 NAMEN = {"sig": "Signatur", "banner": "Banner", "disclaimer": "Disclaimer"}
+OHNE_OUTLOOK = "Mails, die nicht aus Outlook kommen (Drucker, Skripte, andere Programme), bekommen {objekt} nicht"
+OBJEKT = {"sig": "die Signatur", "banner": "den Banner", "disclaimer": "den Disclaimer", "mehrere": "sie"}
+KORREKTUR = "{teile} werden nicht korrigiert"
+KORREKTUR_TEIL = {"sig": "gelöschte oder falsch gewählte Signaturen", "disclaimer": "gelöschte Disclaimer"}
 
 
-def kurz_gemeinsam() -> list[str]:
-    """Punkte, die für jeden betroffenen Baustein gelten (einmal genannt)."""
-    return [t for g, t in dict(KURZ.values()).items() if g not in BESONDERS]
+def ohne_outlook(betroffen: list[str]) -> str:
+    return OHNE_OUTLOOK.format(objekt=OBJEKT[betroffen[0]] if len(betroffen) == 1 else OBJEKT["mehrere"])
 
 
-def kurz_besonders() -> list[tuple[str, str]]:
-    """(Baustein, Satz) der Punkte, die nur ein Baustein hat."""
-    return [(BESONDERS[g], t) for g, t in dict(KURZ.values()).items() if g in BESONDERS]
+def korrektur(betroffen: list[str]) -> str:
+    """Zweiter Punkt; leer, wenn weder Signatur noch Disclaimer betroffen sind."""
+    teile = [KORREKTUR_TEIL[b] for b in ("sig", "disclaimer") if b in betroffen]
+    return KORREKTUR.format(teile=" sowie ".join(teile)) if teile else ""
+
+
+# Mindestversionen unter „Details“ (Microsoft Learn: „Outlook API requirement sets“, „Activate add-ins
+# with events“, Mobil: „mobile-event-based“; Stand 08.12.2026). Spalten: Client, Signatur beim Verfassen
+# (OnNewMessageCompose), Nachziehen bei Empfänger-/Absenderwechsel (OnMessageRecipientsChanged / FromChanged).
+CLIENTS = (
+    ("Outlook klassisch (Windows)", "≥ 2104 (Build 13929.20296)", "≥ 2110 / ≥ 2304"),
+    ("Outlook für Mac (neue Oberfläche)", "≥ 16.38.506", "keine Angabe von Microsoft"),
+    ("Outlook-App iOS/Android", "≥ 4.2352.0", "≥ 4.2425.0 / ≥ 4.2502.0"),
+    ("Outlook im Web, neues Outlook", "immer aktuell", "immer aktuell"),
+)
+CLIENTS_KOPF = ("Client", "Signatur beim Verfassen ab", "Nachziehen bei Empfänger-/ Absender-Wechsel ab")
+SONDERFAELLE = ("Außerdem: Nur-Text-Mails und das Stichwort „Privat“ auf Outlook mobil (die Kennzeichnung per "
+                "Kopfzeile ist dort nicht dokumentiert); ein Pflicht-Disclaimer lässt sich nicht erzwingen.")
+# In der Box bzw. der Tabelle genannt — unter „Details“ nur noch die übrigen Fälle.
+IN_BOX = ("ohne_outlook", "client_ohne_ereignis")
 
 
 BAUSTEINE = (

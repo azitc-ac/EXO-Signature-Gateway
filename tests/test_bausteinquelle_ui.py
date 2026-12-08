@@ -35,10 +35,10 @@ def test_karte_zeigt_jede_luecke_je_baustein(client):
     html = _seite(client)
     assert f"<h3 style=\"margin-top:0;margin-bottom:8px\">{bausteinquelle.ABSCHNITT}</h3>" in html
     assert html.count('id="bq-luecken"') == 1          # EINE Box für alle drei Bausteine
-    for b, name in bausteinquelle.BAUSTEINE:
-        for kennung, text in bausteinquelle.luecken(b, name):
-            assert f'data-luecke="{b}:{kennung}"' in html, (b, kennung)
-            assert text.replace("&", "&amp;") in html or text in html, (b, kennung)
+    assert 'data-luecke' not in html and bausteinquelle.SONDERFAELLE in html   # eine Zeile statt Liste je Baustein
+    for zeile in bausteinquelle.CLIENTS:
+        for z in zeile:
+            assert z in html, z
     # Der Pflicht-Disclaimer gehört zum Disclaimer, nicht zur Signatur
     kennungen = {b: {k for k, _ in bausteinquelle.luecken(b, b)} for b, _ in bausteinquelle.BAUSTEINE}
     assert "pflicht_disclaimer" in kennungen["disclaimer"]
@@ -61,7 +61,7 @@ def test_jede_luecke_hat_ihren_beleg_im_code():
         assert f'LaunchEvent Type="{ereignis}"' in quelle
     assert "signaturSetzen(event, 'empfaenger')" in js and "signaturSetzen(event, 'absender')" in js
     gebunden = [t for _, t, _ in bausteinquelle.LUECKEN["sig"] if "Ereignisse" in t]
-    assert gebunden and all("1.11" in t and "1.13" in t for t in gebunden)
+    assert gebunden and all("Version 2110" in t and "Version 2304" in t and "4.2425.0" in t and "4.2502.0" in t for t in gebunden)
     # Das Nachziehen gilt dort, wo die Ereignisse da sind: Es gibt keine allgemeine Lücke dazu.
     for b, eintraege in bausteinquelle.LUECKEN.items():
         for kennung, text, _ in eintraege:
@@ -149,19 +149,22 @@ def test_box_nennt_wenige_kurze_punkte_ohne_technik(client):
     html = _seite(client)
     box = html[html.index('id="bq-luecken"'):]
     box_oben = box[:box.index("<details")]
-    gemeinsam = bausteinquelle.kurz_gemeinsam()
-    assert len(gemeinsam) == 2, gemeinsam
-    for p in gemeinsam + [t for _, t in bausteinquelle.kurz_besonders()]:
-        assert not _re.search(r"\d\.\d|Mailbox|App-Stand|Kopfzeile|API", p), p
+    assert box_oben.count("<li") == 2
+    for p in (bausteinquelle.ohne_outlook(["sig", "banner"]), bausteinquelle.korrektur(["sig", "disclaimer"])):
+        assert not _re.search(r"\d\.\d|Mailbox|App-Stand|Kopfzeile|API|Build", p), p
         assert p in box_oben
-    assert not _re.search(r"Mailbox|App-Stand|Kopfzeilen", box_oben)
-    assert dict(bausteinquelle.kurz_besonders()) .keys() == {"sig", "disclaimer"}
-    assert any("Pflichttext" in t for _, t in bausteinquelle.kurz_besonders())
+    assert not _re.search(r"Mailbox|App-Stand|Kopfzeilen|Build|4\.2352", box_oben)
+    assert "≥ 2104 (Build 13929.20296)" in box[box.index("<details"):]     # Versionen nur unter Details
+    # je nach betroffenen Bausteinen gekürzt; nur Banner: zweiter Punkt entfällt
+    assert bausteinquelle.ohne_outlook(["banner"]).endswith("den Banner nicht")
+    assert bausteinquelle.korrektur(["sig"]) == "gelöschte oder falsch gewählte Signaturen werden nicht korrigiert"
+    assert bausteinquelle.korrektur(["disclaimer"]) == "gelöschte Disclaimer werden nicht korrigiert"
+    assert bausteinquelle.korrektur(["banner"]) == ""
 
 
 def test_hybrid_punkt_ist_keine_grenze_des_addins():
     """Hybrid-Postfächer ohne Verbindung zu Exchange lokal sind ein unvollständiger Aufbau (Aufgabe
     „ews-anbindung“), kein Punkt der Hinweisbox."""
     alle = " ".join(t for b in bausteinquelle.LUECKEN for _, t, _ in bausteinquelle.LUECKEN[b])
-    assert "Hybrid" not in " ".join(bausteinquelle.kurz_gemeinsam()) and "Exchange-Server" not in alle
+    assert "Hybrid" not in alle and "Exchange-Server" not in alle
     assert not hasattr(bausteinquelle, "hybrid_luecke")

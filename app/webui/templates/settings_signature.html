@@ -108,15 +108,17 @@
     <p class="hint" id="bq-niemand-disclaimer" style="margin:8px 0 0" hidden>Kein Disclaimer: weder Add-in noch Gateway setzen ihn.</p>
   </div>
   <div id="bq-luecken" style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 12px;color:#92400e;font-size:13px;margin:12px 0 0" hidden>
-    <b id="bq-luecken-titel">Ohne Gateway fehlt …</b>
+    <b id="bq-luecken-titel">Ohne Gateway hängen Signatur und Banner allein am Add-in:</b>
     <ul style="margin:4px 0 0 18px">
-      {% for text in bausteine.kurz_gemeinsam() %}<li>{{ text }}</li>{% endfor %}
-      {% for b, text in bausteine.kurz_besonders() %}<li data-fuer="{{ b }}"><b>{{ bausteine.NAMEN[b] }}:</b> {{ text }}</li>{% endfor %}
+      <li id="bq-punkt-outlook">{{ bausteine.ohne_outlook(['sig', 'banner']) }}</li>
+      <li id="bq-punkt-korrektur">{{ bausteine.korrektur(['sig', 'disclaimer']) }}</li>
     </ul>
     <details style="margin-top:6px"><summary style="cursor:pointer">Details</summary>
-      <ul style="margin:4px 0 0 18px">
-        {% for b, name in bausteine.BAUSTEINE %}{% for kennung, text in bausteine.luecken(b, name) %}<li data-luecke="{{ b }}:{{ kennung }}"><b>{{ name }}:</b> {{ text }}</li>{% endfor %}{% endfor %}
-      </ul>
+      <table id="bq-clients" style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px;margin-top:6px">
+        <thead><tr>{% for k in bausteine.CLIENTS_KOPF %}<th style="text-align:left;padding:4px 6px;border-bottom:1px solid #fcd34d;overflow-wrap:anywhere">{{ k }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for zeile in bausteine.CLIENTS %}<tr>{% for z in zeile %}<td style="padding:4px 6px;border-bottom:1px solid #fde68a;vertical-align:top;overflow-wrap:anywhere">{{ z }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+      </table>
+      <p id="bq-sonderfaelle" style="margin:6px 0 0">{{ bausteine.SONDERFAELLE }}</p>
     </details>
   </div>
   <div id="bq-rueckfrage" style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 12px;color:#92400e;font-size:13px;margin:12px 0 0" hidden role="alertdialog" aria-live="assertive">
@@ -603,6 +605,8 @@ _BQ.forEach(b => { _bqVorher[b] = {addin: !!document.getElementById('bq-' + b + 
                                   gateway: !!document.getElementById('bq-' + b + '-gateway').checked}; });
 
 const _BQ_NAME = {sig: 'Signatur', banner: 'Banner', disclaimer: 'Disclaimer'};
+const _BQ_TEXT = {outlook: {{ bausteine.OHNE_OUTLOOK|tojson }}, objekt: {{ bausteine.OBJEKT|tojson }},
+                  korrektur: {{ bausteine.KORREKTUR|tojson }}, teil: {{ bausteine.KORREKTUR_TEIL|tojson }}};
 
 function _bqLueckenZeigen() {
   // Lücken gibt es nur, wo das Add-in den Baustein baut und das Gateway nicht als Rückfall dient.
@@ -610,12 +614,17 @@ function _bqLueckenZeigen() {
                                     && !document.getElementById('bq-' + b + '-gateway').checked);
   const box = document.getElementById('bq-luecken');
   box.hidden = !betroffen.length;
-  box.querySelectorAll('[data-fuer]').forEach(li => { li.hidden = !betroffen.includes(li.dataset.fuer); });
-  box.querySelectorAll('[data-luecke]').forEach(li => { li.hidden = !betroffen.includes(li.dataset.luecke.split(':')[0]); });
+  // Die zwei Punkte der Box, mit den Wörtern der betroffenen Bausteine (Texte: bausteinquelle.py).
+  const objekt = betroffen.length === 1 ? _BQ_TEXT.objekt[betroffen[0]] : _BQ_TEXT.objekt.mehrere;
+  document.getElementById('bq-punkt-outlook').textContent = _BQ_TEXT.outlook.replace('{objekt}', objekt);
+  const teile = ['sig', 'disclaimer'].filter(b => betroffen.includes(b)).map(b => _BQ_TEXT.teil[b]);
+  const korr = document.getElementById('bq-punkt-korrektur');
+  korr.textContent = _BQ_TEXT.korrektur.replace('{teile}', teile.join(' sowie '));
+  korr.hidden = !teile.length;
   const namen = betroffen.map(b => _BQ_NAME[b]);
   document.getElementById('bq-luecken-titel').textContent = betroffen.length === 1
-    ? 'Ohne Gateway fehlt ' + {sig: 'die Signatur', banner: 'der Banner', disclaimer: 'der Disclaimer'}[betroffen[0]]
-    : 'Ohne Gateway fehlen ' + namen.slice(0, -1).join(', ') + ' und ' + namen.slice(-1) + ':';
+    ? 'Ohne Gateway hängt ' + {sig: 'die Signatur', banner: 'der Banner', disclaimer: 'der Disclaimer'}[betroffen[0]] + ' allein am Add-in:'
+    : 'Ohne Gateway hängen ' + namen.slice(0, -1).join(', ') + ' und ' + namen.slice(-1) + ' allein am Add-in:';
   _BQ.forEach(b => {
     const addin = document.getElementById('bq-' + b + '-addin').checked;
     const keiner = document.getElementById('bq-niemand-' + b);

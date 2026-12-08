@@ -604,11 +604,9 @@
 async function saveHybridPostfaecher(an) {
   const ok = await savePartial({HYBRID_POSTFAECHER: an}, 'hybrid-postfaecher-result', 'settings:hybrid');
   // Die EWS-Karte folgt dem GESPEICHERTEN Stand: scheitert das Speichern, bleibt sie, wie sie war.
-  if (ok) {
-    document.getElementById('exchange-lokal-ews').hidden = !an;
-    const h = document.getElementById('hybrid-ohne-ews');
-    h.hidden = !an || !!h.dataset.ewsDa;
-  }
+  if (ok) document.getElementById('exchange-lokal-ews').hidden = !an;
+  const h = document.getElementById('hybrid-ohne-ews');
+  if (ok) h.hidden = !an || !!h.dataset.ewsDa;
 }
 
 // Kennwort: leer = unverändert (Geheimnis wird nie in die Seite gerendert).
