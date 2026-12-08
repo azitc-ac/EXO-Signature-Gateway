@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.70 — 2026-12-08 — Daten im deutschen Format
+
+- Daten stehen überall im deutschen Format (08.12.2026) statt als rohes ISO-Datum („2026-12-08“): Zustimmungs- und Einwilligungsdatum, Widerruf und Anfrage bei Zertifikaten, Gültigkeitsende und Fristen in den Zertifikatslisten, Ausstellungs- und Bereitstellungsmeldungen, Versionsliste im Update.
+
+**Zu tun:** nichts.
+
 ## v1.15.69 — 2026-12-08 — Laufende Vorgänge zeigen überall den drehenden Pfeil
 
 - Fünf Anzeigen eines laufenden Vorgangs zeigten nur Text: das Laden der Bedingungen (Reiter bei der Zustimmung und Fenster zum Zertifikatsbezug), „Verbinde… Registrierung wird übermittelt“ bei der Hub-Anbindung, „Ausstellung läuft“ beim Öffnen der TLS-Seite und der Zustand einer laufenden Zertifikatsbestellung („wird eingespielt“). Sie nutzen jetzt wie alle übrigen Abläufe die gemeinsame Anzeige mit drehendem Pfeil.

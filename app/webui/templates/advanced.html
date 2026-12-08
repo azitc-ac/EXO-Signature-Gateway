@@ -971,7 +971,7 @@ async function smtpCertLaden() {
     if (r.subject) {
       t += 'Betreff: ' + r.subject;
       if (r.san && r.san.length) t += ', SAN: ' + r.san.join(', ');
-      if (r.not_after) t += ', gültig bis ' + String(r.not_after).slice(0, 10);
+      if (r.not_after) t += ', gültig bis ' + ortsdatum(r.not_after);
     } else if (r.fehler) {
       t += 'Zert nicht lesbar: ' + r.fehler;
     }

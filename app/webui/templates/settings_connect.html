@@ -539,7 +539,7 @@ _initAdv('digicert');
         Bedingungen der Zertifizierungsstelle
       </span>
       {% if s.SMIME_AUTO_ENROLL_TERMS_AT %}
-      <span class="conn-badge conn-ok">✓ zugestimmt {{ s.SMIME_AUTO_ENROLL_TERMS_AT[:10] }}</span>
+      <span class="conn-badge conn-ok">✓ zugestimmt {{ s.SMIME_AUTO_ENROLL_TERMS_AT|ortsdatum }}</span>
       {% else %}
       <span class="conn-badge conn-wait">noch nicht zugestimmt</span>
       {% endif %}
@@ -1024,7 +1024,7 @@ function _acctLedger(ledger) {
     const zweck = ZWECK[e.kind] || e.kind || '—';
     const farbe = c >= 0 ? '#166534' : '#334155';
     return '<tr><td style="padding:2px 10px 2px 0;white-space:nowrap">'
-         + esc((e.ts || '').slice(0, 10)) + '</td>'
+         + esc(ortsdatum(e.ts)) + '</td>'
          + '<td style="padding:2px 10px 2px 0">' + esc(zweck) + '</td>'
          + '<td style="padding:2px 0 2px 10px;text-align:right;color:' + farbe + '">'
          + (c >= 0 ? '+' : '−') + eur(Math.abs(c)) + '</td>'
@@ -1283,7 +1283,7 @@ async function autoTopupLoad() {
             + '<strong>Letzte Abbuchung fehlgeschlagen:</strong> '+esc(d.last_error)+'</div>';
     } else if(d.last_success_at){
       html += '<p class="hint" style="margin:0 0 8px">Zuletzt aufgeladen am '
-            + esc(d.last_success_at.slice(0,10))+'.</p>';
+            + esc(ortsdatum(d.last_success_at))+'.</p>';
     }
   } else {
     html += '<p class="hint" style="margin:0 0 8px">Noch kein Zahlungsmittel hinterlegt.</p>';
@@ -1386,7 +1386,7 @@ function _renderBillingSection(d) {
       return;
     }
     if(d.invoice_requested_at){
-      body.innerHTML='<span class="muted">Antrag gestellt am '+d.invoice_requested_at.slice(0,10)+' — wartet auf Freigabe durch EXO Signature HUB.</span>';
+      body.innerHTML='<span class="muted">Antrag gestellt am '+ortsdatum(d.invoice_requested_at)+' — wartet auf Freigabe durch EXO Signature HUB.</span>';
     } else {
       // Formular eingeklappt: Der Rechnungskauf ist die Ausnahme, nicht der
       // Regelfall — fünf Eingabefelder dauerhaft offen zu zeigen schiebt alles
@@ -1513,7 +1513,7 @@ function _renderCertSteps(d) {
   const termsOk = !!(d && d.terms_accepted);
   if (termsOk) {
     s1body.innerHTML = '<span style="color:#166534;font-weight:600">Akzeptiert'
-      + (d.terms_accepted_at ? (' am ' + esc(d.terms_accepted_at.slice(0, 10))) : '') + '</span>'
+      + (d.terms_accepted_at ? (' am ' + esc(ortsdatum(d.terms_accepted_at))) : '') + '</span>'
       + ' <button class="btn secondary btn-sm" style="margin-left:6px" onclick="certViewTerms()">Text ansehen</button>';
     return;
   }
@@ -2024,7 +2024,7 @@ async function legalLoadStatus() {
       const badge = !doc.consent
         ? '<span class="muted" style="font-size:11px">informativ</span>'
         : st.accepted
-          ? '<span class="conn-badge conn-ok">✓ akzeptiert ' + (st.accepted_at ? st.accepted_at.slice(0,10) : '') + '</span>'
+          ? '<span class="conn-badge conn-ok">✓ akzeptiert ' + ortsdatum(st.accepted_at) + '</span>'
           : '<span class="muted" style="font-size:11px">nur bei Bedarf</span>';
       const hint = (pending && doc.wann)
         ? '<div class="hint" style="font-size:11px;margin-top:1px">wird ' + esc(doc.wann) + ' akzeptiert</div>'

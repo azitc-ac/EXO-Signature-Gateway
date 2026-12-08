@@ -46,6 +46,12 @@ def umgebung(tmp_path, monkeypatch):
     return tls_auftrag
 
 
+_BASE = __import__('pathlib').Path(__file__).resolve().parent.parent / 'app/webui/templates/base.html'
+_q = _BASE.read_text(encoding='utf-8')
+_i = _q.index('function ortsdatum(iso)')
+_ORTSDATUM = _q[_i:_q.index('\n}\n', _i) + 2].replace('%', '%%')
+
+
 def _probe(dauer_s: float):
     async def automatisch(namen, email, staging=False, **_):
         await asyncio.sleep(dauer_s)
@@ -242,6 +248,7 @@ function el(id){ return els[id] || (els[id] = {id, innerHTML:'', textContent:'',
 const document = { getElementById: el };
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
 const escAttr = esc;
+""" + _ORTSDATUM + """
 function errText(d){ return d.error || ''; }
 function feldWert(){ return ''; }
 function showAlert(e, art, html){ e.className = 'alert ' + art; e.innerHTML = html; }

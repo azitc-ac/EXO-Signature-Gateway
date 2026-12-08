@@ -318,7 +318,7 @@ async function _updLoadReleaseList() {
     const d = await getJSON('/api/system/update/releases');
     _updReleaseList = d.releases || [];
     sel.innerHTML = '<option value="">Neueste (Standard)</option>' +
-      _updReleaseList.map(rel => `<option value="${esc(rel.version)}">v${esc(rel.version)}${rel.published_at ? ' — ' + esc(rel.published_at.slice(0,10)) : ''}</option>`).join('');
+      _updReleaseList.map(rel => `<option value="${esc(rel.version)}">v${esc(rel.version)}${rel.published_at ? ' — ' + esc(ortsdatum(rel.published_at)) : ''}</option>`).join('');
   } catch(e) {
     ursache(e, 'backup:242');
     sel.innerHTML = '<option value="">Neueste (Standard)</option>';

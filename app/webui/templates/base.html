@@ -196,7 +196,18 @@
         '@smime_verschluesselt': ['S/MIME verschlüsselt', 'verschluesselt'],
         '@fehler':          ['Fehler (Gateway)', 'fehler'],
       };
-      function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
+      // Datum für Betreiber: „2026-12-08“ oder ISO-Zeitpunkt → „08.12.2026“ (Gegenstück zum Filter
+// |ortsdatum; ein reines Datum bleibt, ein Zeitpunkt zählt in der Zeitzone des Browsers).
+// Nie `iso.slice(0, 10)` (tests/test_ortszeit_anzeige.py).
+function ortsdatum(iso) {
+  if (!iso) return '';
+  const t = String(iso);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+  if (m) return m[3] + '.' + m[2] + '.' + m[1];
+  const d = new Date(t);
+  return isNaN(d) ? '' : d.toLocaleDateString('de-DE', {day: '2-digit', month: '2-digit', year: 'numeric'});
+}
+function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
       function aktionMarke(aktion) {
         var a = AKTIONEN[aktion];
         return '<span class="aktion-marke" data-art="' + (a ? a[1] : 'neutral') + '">'

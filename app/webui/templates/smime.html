@@ -301,7 +301,7 @@
             </td>
             <td style="padding:8px 10px">
               {% if c.get("error") %}<span class="step-status pending">Fehler</span>
-              {% elif c.get("widerrufen") %}<span class="step-status pending" title="Widerrufen {{ (c.widerrufen.am or '')[:10] }} — signiert wird damit nicht mehr, entschlüsselt weiter">Widerrufen</span>
+              {% elif c.get("widerrufen") %}<span class="step-status pending" title="Widerrufen {{ c.widerrufen.am|ortsdatum }} — signiert wird damit nicht mehr, entschlüsselt weiter">Widerrufen</span>
               {% elif c.get("expired") %}<span class="step-status pending">Abgelaufen</span>
               {% elif c.get("is_default") %}<span class="step-status done">Aktiv · Standard</span>
               {% else %}<span class="step-status done">Aktiv</span>{% endif %}
@@ -450,9 +450,9 @@
             {% if ew.zustand == 'erteilt' %}
               <span class="speicher-hinweis" style="margin-left:0" data-zustand="fertig">✓ erteilt
                 {% if ew.von == 'nutzer' %}vom Postfachinhaber{% elif ew.von == 'automatik' %}mit der Automatik beim Aktivieren{% elif ew.von == 'verlaengerung' %}(Verlängerung){% else %}von {{ ew.von | replace('admin:', '') }}{% endif %}
-                am {{ (ew.am or '')[:10] }}</span>
+                am {{ ew.am|ortsdatum }}</span>
             {% elif ew.zustand == 'angefragt' %}
-              <span class="speicher-hinweis" style="margin-left:0" data-zustand="offen">Beim Postfachinhaber angefragt am {{ (ew.erstellt or '')[:10] }} — gilt bis {{ (ew.ablauf or '')[:10] }}</span>
+              <span class="speicher-hinweis" style="margin-left:0" data-zustand="offen">Beim Postfachinhaber angefragt am {{ ew.erstellt|ortsdatum }} — gilt bis {{ ew.ablauf|ortsdatum }}</span>
             {% else %}
               <span class="speicher-hinweis" style="margin-left:0" data-zustand="offen">fehlt — ohne sie wird nicht bestellt</span>
             {% endif %}
@@ -575,7 +575,7 @@
         <td>{{ w.adresse }}</td>
         <td style="font-size:12px">{{ w.aussteller }}</td>
         <td style="font-size:12px">{{ w.grund or '' }}</td>
-        <td>{{ (w.gueltig_bis or '')[:10] }}</td>
+        <td>{{ w.gueltig_bis|ortsdatum }}</td>
         <td style="font-size:12px">{{ w.seit|ortsdatum }}{% if (w.anzahl or 1) > 1 %}, {{ w.anzahl }}× gesehen{% endif %}</td>
         <td style="white-space:nowrap">
           <button class="btn secondary btn-sm" 
@@ -621,7 +621,7 @@
         <td>{{ d.adresse }}</td>
         <td style="font-size:12px">{% if d.selbst_ausgestellt %}selbst ausgestellt{% else %}{{ d.aussteller }}{% endif %}</td>
         <td style="font-size:12px">{{ d.grund or '' }}</td>
-        <td>{{ (d.bis or '')[:10] }}</td>
+        <td>{{ d.bis|ortsdatum }}</td>
         <td style="white-space:nowrap">
           <button class="btn secondary btn-sm"
                   onclick="durchsichtEntscheiden(this, true)">behalten</button>

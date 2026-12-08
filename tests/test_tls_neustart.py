@@ -31,6 +31,12 @@ WURZEL = Path(__file__).parent.parent
 SEITE = (WURZEL / "app/webui/templates/setup.html").read_text(encoding="utf-8")
 
 
+_BASE = __import__('pathlib').Path(__file__).resolve().parent.parent / 'app/webui/templates/base.html'
+_q = _BASE.read_text(encoding='utf-8')
+_i = _q.index('function ortsdatum(iso)')
+_ORTSDATUM = _q[_i:_q.index('\n}\n', _i) + 2].replace('%', '%%')
+
+
 def _zert(name="gw.example.com", aussteller="Let's Encrypt") -> bytes:
     key = ec.generate_private_key(ec.SECP256R1())
     jetzt = _dt.datetime.now(_dt.timezone.utc)
@@ -143,6 +149,7 @@ function el(id){ return els[id] || (els[id] = {id, innerHTML:'', textContent:'',
                                                style:{}, hidden:true, checked:false}); }
 const document = { getElementById: el };
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+""" + _ORTSDATUM + """
 function showAlert(e, art, html){ e.className = 'alert ' + art; e.innerHTML = html; }
 const STAND = %s;
 async function getJSON(url){ return url === '/api/setup/tls/stand' ? STAND : {ok:false}; }
@@ -165,7 +172,7 @@ def test_abgerissene_antwort_aber_server_fertig_kein_fehler_und_knopf():
     aus = _spielen("tlsNachAbriss(r, %s)" % _ABRISS,
                    {"ok": True, "neustart_noetig": True, "datei": _DATEI})
     assert aus["erg"] is True and "error" not in aus["art"] and "Fehler" not in aus["text"], aus
-    assert aus["box"] and "2027-02-27" in aus["boxtext"], "Neustart-Knopf sichtbar"
+    assert aus["box"] and "27.02.2027" in aus["boxtext"], "Neustart-Knopf sichtbar"
 
 
 def test_abgerissene_antwort_und_nichts_ausgestellt_sagt_das():

@@ -2246,7 +2246,7 @@ function _tlsZeit(iso) {
 // der Server fertig ist.
 async function tlsAusgestellt(res, d, vorsatz, wort) {
   const namen = esc((d.hostnames || []).join(', '));
-  const bis = esc((d.not_after || '?').slice(0, 10));
+  const bis = esc(ortsdatum(d.not_after) || '?');
   vorsatz = vorsatz || '';
   if (d.staging) {
     showAlert(res, 'success', vorsatz + 'Probe bestanden: Let\'s Encrypt (Testumgebung) hat für ' + namen +
@@ -2295,7 +2295,7 @@ async function tlsStandZeigen() {
     const f = st.datei || {};
     document.getElementById('tls-neustart-text').innerHTML =
       'Neues Zertifikat (' + esc((f.namen || []).join(', ')) + ', gültig bis ' +
-      esc((f.not_after || '?').slice(0, 10)) + ') liegt bereit — es wirkt erst nach einem <strong>Neustart</strong>.';
+      esc(ortsdatum(f.not_after) || '?') + ') liegt bereit — es wirkt erst nach einem <strong>Neustart</strong>.';
     box.hidden = false;
   } else {
     box.hidden = true;

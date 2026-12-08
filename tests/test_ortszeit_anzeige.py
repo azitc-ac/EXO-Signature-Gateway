@@ -42,7 +42,8 @@ def test_kein_roher_utc_zeitstempel_in_texten_fuer_betreiber():
 def test_kein_roher_utc_zeitstempel_in_vorlagen():
     """Gleiche Regel für Jinja-Vorlagen und Skripte: `[:16]|replace('T',' ')` oder ein
     angehängtes „UTC“ hinter einem Zeitpunkt. Stattdessen `{{ ts|ortszeit }}`."""
-    muster = re.compile(r"""replace\(['"]T['"],\s*['"] ['"]\)|\}\}\s*UTC\b""")
+    # auch rohe ISO-Daten: `x[:10]` in Jinja, `.slice(0, 10)` / `.substring(0, 10)` in Skripten
+    muster = re.compile(r"""replace\(['"]T['"],\s*['"] ['"]\)|\}\}\s*UTC\b|\[:10\]|\.(?:slice|substring|substr)\(\s*0\s*,\s*10\s*\)""")
     funde = []
     for datei in sorted((APP / "webui").rglob("*")):
         if datei.suffix not in {".html", ".js"}:
@@ -71,3 +72,20 @@ def test_fassung_seit_im_assistenten_ist_formatiert():
     q = (APP / "webui/templates/setup.html").read_text(encoding="utf-8")
     assert "seit {{ av.seit|ortsdatum }}" in q and "seit {{ addin_knopf.seit|ortsdatum }}" in q
     assert "seit {{ av.seit }}" not in q and "seit {{ teams_app.seit }}" not in q
+
+
+def test_datum_in_skripten_kommt_aus_ortsdatum():
+    """Das Gegenstück zum Filter |ortsdatum in base.html: reines Datum bleibt, Zeitpunkt wird deutsch."""
+    import shutil
+    import subprocess
+    import pytest
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node fehlt (in der CI vorhanden)")
+    q = (APP / "webui/templates/base.html").read_text(encoding="utf-8")
+    i = q.index("function ortsdatum(iso)")
+    j = q.index("\n}\n", i) + 3
+    js = q[i:j] + "console.log(JSON.stringify([ortsdatum('2026-12-08'), ortsdatum(''), ortsdatum(null), ortsdatum('x'), ortsdatum('2026-12-08T12:00:00Z')]))"
+    r = subprocess.run([node, "-e", js], capture_output=True, text=True, timeout=20, check=True)
+    import json
+    assert json.loads(r.stdout) == ["08.12.2026", "", "", "", "08.12.2026"]
