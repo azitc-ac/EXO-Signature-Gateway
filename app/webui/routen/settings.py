@@ -273,6 +273,8 @@ async def settings_signature_page(request: Request, user: str = Depends(_require
             "regel_stand": _regel_stand(),
             "loop_marker": __import__("loop_detector").marker_wert(),
             "bausteine": __import__("bausteinquelle"),
+            "addin_abbruch": __import__("addin_abbruch").uebersicht(),
+            "gateway_signiert": __import__("policies").gateway_baut("sig"),
             "addin_modus": settings_store.addin_modus(),
         },
     )

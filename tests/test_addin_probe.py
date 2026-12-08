@@ -126,16 +126,21 @@ def test_unbrauchbarer_rumpf_und_grenze_je_stunde(umgebung, caplog):
 _NODE_RAHMEN = r"""
 const vm = require('vm'), fs = require('fs');
 const modus = process.argv[3];                 // 'ok' | 'sperrt' | 'haengt'
-let text = '<p>Hallo</p>';
+const format = process.argv[4] || 'html';      // 'html' | 'text'
+const betreff = process.argv[5] || 'Hallo';
+let text = format === 'text' ? 'Hallo' : '<p>Hallo</p><div id="exo-sig-s">ALT</div><div id="divRplyFwdMsg">Zitat</div>';
+const aufrufe = [], coercions = [];
 const gesendet = [];
 const erlaubt = new Set();
-const item = {body: {
-  getAsync: (t, cb) => cb({status: 'Succeeded', value: text}),
-  setAsync: (h, o, cb) => { if (modus === 'sperrt') return cb({status: 'Failed', error: {code: 9020, message: 'GenericResponseError'}});
+const item = {subject: {getAsync: (cb) => cb({status: 'Succeeded', value: betreff})}, body: {
+  getTypeAsync: (cb) => cb({status: 'Succeeded', value: format}),
+  getAsync: (t, cb) => { coercions.push(t); cb({status: 'Succeeded', value: text}); },
+  setAsync: (h, o, cb) => { aufrufe.push('setAsync'); coercions.push(o.coercionType); if (modus === 'sperrt') return cb({status: 'Failed', error: {code: 9020, message: 'GenericResponseError'}});
                             if (modus === 'haengt') return; text = h; cb({status: 'Succeeded'}); },
-  setSignatureAsync: (h, o, cb) => { text += h; cb({status: 'Succeeded'}); },
-  prependAsync: (h, o, cb) => { text = h + text; cb({status: 'Succeeded'}); },
-  setSelectedDataAsync: (h, o, cb) => { text += h; cb({status: 'Succeeded'}); },
+  setSignatureAsync: (h, o, cb) => { aufrufe.push('setSignatureAsync'); coercions.push(o.coercionType);
+                                     text = text.replace(/<div id="exo-sig-s">ALT<\/div>/, '') + h; cb({status: 'Succeeded'}); },
+  prependAsync: (h, o, cb) => { aufrufe.push('prependAsync'); coercions.push(o.coercionType); text = h + text; cb({status: 'Succeeded'}); },
+  setSelectedDataAsync: (h, o, cb) => { aufrufe.push('setSelectedDataAsync'); coercions.push(o.coercionType); text += h; cb({status: 'Succeeded'}); },
 }};
 let handler = null, ergebnis = null;
 const ctx = {
@@ -144,26 +149,26 @@ const ctx = {
   XMLHttpRequest: function () { this.open = () => {}; this.setRequestHeader = () => {};
     this.send = (b) => { gesendet.push(JSON.parse(b)); setTimeout(() => this.onloadend(), 1); }; },
   Office: {onReady: () => {}, actions: {associate: (n, f) => { handler = f; }},
-    AsyncResultStatus: {Succeeded: 'Succeeded'}, CoercionType: {Html: 'html'},
+    AsyncResultStatus: {Succeeded: 'Succeeded'}, CoercionType: {Html: 'html', Text: 'text'},
     context: {mailbox: {item}, diagnostics: {hostName: 'Outlook', hostVersion: '16.0', platform: 'PC'},
               requirements: {isSetSupported: (n, v) => v !== '1.15'}}},
 };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(process.argv[2], 'utf8'), ctx);
 const t0 = Date.now();
-handler({completed: (o) => { console.log(JSON.stringify({o, ms: Date.now() - t0, gesendet, text})); process.exit(0); }});
+handler({completed: (o) => { console.log(JSON.stringify({o, ms: Date.now() - t0, gesendet, text, aufrufe, coercions})); process.exit(0); }});
 setTimeout(() => { console.log('KEIN completed'); process.exit(1); }, 9000);
 """
 
 
-def _node(tmp_path, modus):
+def _node(tmp_path, modus, format="html", betreff="Hallo"):
     import shutil
     import subprocess
     if not shutil.which("node"):
         pytest.skip("node nicht installiert")
     rahmen = tmp_path / "rahmen.js"
     rahmen.write_text(_NODE_RAHMEN, encoding="utf-8")
-    r = subprocess.run(["node", str(rahmen), str(ap.HANDLER_DATEI), modus],
+    r = subprocess.run(["node", str(rahmen), str(ap.HANDLER_DATEI), modus, format, betreff],
                        capture_output=True, text=True, timeout=30)
     assert r.returncode == 0, r.stdout + r.stderr
     return json.loads(r.stdout)
@@ -194,3 +199,41 @@ def test_handler_haengender_aufruf_haelt_den_versand_nicht_auf(tmp_path):
     assert erg["ms"] < 5000                           # unter der Stillgrenze von Outlook
     ende = [g for g in erg["gesendet"] if g["phase"] == "ende"][0]
     assert ende["schritte"][0]["fehler"] == "Zeitüberschreitung"
+
+
+def test_nur_text_entwurf_bekommt_text_coercion_und_typ_im_ergebnis(tmp_path):
+    erg = _node(tmp_path, "ok", format="text")
+    ende = [g for g in erg["gesendet"] if g["phase"] == "ende"][0]
+    assert ende["typ"] == "text" and ende["modus"] == "alle"
+    assert [s["weg"] for s in ende["schritte"]] == ["SET", "SIG", "PREPEND", "SEL"]
+    assert set(erg["coercions"]) == {"text"}              # nie Html bei einem Text-Entwurf
+    assert "<p>" not in erg["text"]                        # Markierungen ohne HTML
+
+
+def test_html_entwurf_bleibt_bei_html_coercion(tmp_path):
+    erg = _node(tmp_path, "ok")
+    assert set(erg["coercions"]) == {"html"}
+    ende = [g for g in erg["gesendet"] if g["phase"] == "ende"][0]
+    assert ende["typ"] == "html" and ende["modus"] == "alle"
+
+
+@pytest.mark.parametrize("betreff", ["RE: Angebot nur-sig", "NUR-SIG test"])
+def test_nur_sig_macht_genau_einen_schreibaufruf_mit_befund(tmp_path, betreff):
+    erg = _node(tmp_path, "ok", betreff=betreff)
+    assert erg["aufrufe"] == ["setSignatureAsync"]         # kein SET/PREPEND/SEL
+    ende = [g for g in erg["gesendet"] if g["phase"] == "ende"][0]
+    assert ende["modus"] == "nur-sig" and [s["weg"] for s in ende["schritte"]] == ["SIG"]
+    s = ende["schritte"][0]
+    assert s["vorher"]["exoId"] == 1 and s["danach"]["exoId"] == 0     # Block ersetzt
+    assert s["danach"]["markePos"] >= 0 and s["zurueckgelesen"] is True
+    assert s["vorher"]["zitatPos"] >= 0
+
+
+def test_befund_steht_in_der_protokollzeile(umgebung):
+    daten = {"phase": "ende", "marke": "PROBE-1", "typ": "html", "modus": "nur-sig",
+             "client": {"host": "Outlook", "version": "16", "plattform": "PC", "mailbox": {}},
+             "schritte": [{"weg": "SIG", "ok": True, "zurueckgelesen": True,
+                           "vorher": {"laenge": 900, "exoId": 1}, "danach": {"laenge": 700, "exoId": 0, "markePos": 650}}]}
+    z = ap.zeile(daten)
+    assert "Format html, Betriebsart nur-sig" in z and "vorher[laenge=900 exoId=1]" in z
+    assert "danach[laenge=700 exoId=0 markePos=650]" in z

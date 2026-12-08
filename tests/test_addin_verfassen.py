@@ -268,7 +268,8 @@ def test_handler_beendet_immer():
     event.completed() am Ende der Kette. Antworten: tests/test_addin_antwort.py."""
     js = av.HANDLER_DATEI.read_text(encoding="utf-8")
     assert js.count("event.completed();") == 2          # Kommentar oben nennt es ohne „;“
-    assert ".then(function () { event.completed(); });" in js
+    # Abschluss nur über beenden(): am Ende der Kette UND nach der Zeitgrenze, nie doppelt
+    assert ".then(beenden);" in js and "function beenden()" in js
     assert "acquireTokenPopup(" not in js and "loginPopup(" not in js   # kein Fenster im Ereignis
 
 
@@ -327,9 +328,11 @@ def test_handler_setzt_die_signatur_und_meldet_die_plattform():
 ])
 def test_ohne_signatur_apis_still_beenden(item):
     """Das Manifest verlangt nur Mailbox 1.5 (Outlook mobil). Fehlen die APIs,
-    beendet der Handler sofort — ohne Abruf und ohne Fehlerhinweis."""
+    beendet der Handler sofort — ohne Abruf der Signatur und ohne Fehlerhinweis;
+    gemeldet wird der stille Weg einmal ans Meldungsziel (kein Signatur-Abruf)."""
     p = _handler_lauf(item)
-    assert p == {"fertig": 1, "abrufe": 0, "hinweise": [], "gesetzt": None}
+    assert p["fertig"] == 1 and p["hinweise"] == [] and p["gesetzt"] is None
+    assert p["abrufe"] == 1 and p.get("url") != "https://x/api"      # nur die Meldung, nie die Signatur
 
 
 def _mit_koerper(art: str) -> str:

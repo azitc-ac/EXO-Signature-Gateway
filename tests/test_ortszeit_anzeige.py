@@ -39,6 +39,20 @@ def test_kein_roher_utc_zeitstempel_in_texten_fuer_betreiber():
     assert not funde, "Roher UTC-Zeitstempel für den Betreiber — settings_store.ortszeit() nutzen:\n  " + "\n  ".join(funde)
 
 
+def test_kein_roher_utc_zeitstempel_in_vorlagen():
+    """Gleiche Regel für Jinja-Vorlagen und Skripte: `[:16]|replace('T',' ')` oder ein
+    angehängtes „UTC“ hinter einem Zeitpunkt. Stattdessen `{{ ts|ortszeit }}`."""
+    muster = re.compile(r"""replace\(['"]T['"],\s*['"] ['"]\)|\}\}\s*UTC\b""")
+    funde = []
+    for datei in sorted((APP / "webui").rglob("*")):
+        if datei.suffix not in {".html", ".js"}:
+            continue
+        for n, zeile in enumerate(datei.read_text(encoding="utf-8").splitlines(), 1):
+            if muster.search(zeile) and not zeile.lstrip().startswith("//"):
+                funde.append(f"{datei.relative_to(APP)}:{n}: {zeile.strip()[:90]}")
+    assert not funde, "Roher UTC-Zeitstempel in Vorlage — |ortszeit nutzen:\n  " + "\n  ".join(funde)
+
+
 def test_bereitstellungssatz_nennt_ortszeit(monkeypatch):
     import addin_verteilung as av
     monkeypatch.setattr(settings_store, "anzeige_zone", lambda: __import__("zoneinfo").ZoneInfo("Europe/Berlin"))

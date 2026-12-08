@@ -9,7 +9,7 @@ ZUSAGE = re.compile(r"(?=.*Gateway)(?=.*beim Versand)", re.I)
 BEDINGUNG = re.compile(r"gateway_signiert|d\.gateway\b")
 # Beschreibung der Einstellung selbst („Das Gateway fügt die Signatur beim Versand an“ als
 # Beschriftung der Wahl) — dort steht kein Zustand, sondern die Option.
-AUSNAHME = {"settings_signature.html"}
+OPTION = re.compile(r"^\s*(Das Gateway fügt (die|den) \w+ beim Versand an\s*$|.*das <b>Gateway</b> fügt sie beim Versand an|.*Das Gateway kennt sie beim Versand genau)")
 
 
 def _dateien():
@@ -19,11 +19,9 @@ def _dateien():
 
 def _treffer():
     for pfad in _dateien():
-        if pfad.name in AUSNAHME:
-            continue
         zeilen = pfad.read_text(encoding="utf-8").splitlines()
         for i, z in enumerate(zeilen):
-            if z.lstrip().startswith(("//", "*", "/*")) or not ZUSAGE.search(z):
+            if z.lstrip().startswith(("//", "*", "/*")) or not ZUSAGE.search(z) or OPTION.match(z):
                 continue
             yield pfad.name, i + 1, "\n".join(zeilen[max(0, i - 4): i + 4])
 

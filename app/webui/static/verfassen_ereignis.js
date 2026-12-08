@@ -12,6 +12,12 @@
 (function () {
   'use strict';
   var HINWEIS_ID = 'exoVerfassen';
+  // Zeitgrenze für den ganzen Ablauf: Bis zum Abruf beim Gateway vergehen etwa
+  // 2 s (OWA) bis 15 s (klassisches Outlook, erster Start). Office bricht nach
+  // 300 s ab, ohne dass der Server etwas erfährt. 60 s lassen einer langsamen
+  // stillen Anmeldung ein Mehrfaches davon und bleiben weit unter den 300 s.
+  var GRENZE_MS = (typeof EXO_VERFASSEN !== 'undefined' && EXO_VERFASSEN.grenze_ms) || 60000;
+  var gemeldet = {};   // je Laufzeit nur einmal melden: Art → true
   // Anmeldung (NAA → Exchange-Identitätstoken) aus dem gemeinsamen Baustein
   // addin_anmeldung.js — dieselbe Reihenfolge wie im Aufgabenbereich (/self).
   // laufzeit.js liefert ihn vor dieser Datei aus (LAUFZEIT_TEILE).
@@ -50,16 +56,31 @@
 
   // Fehler auch ins Gateway-Protokoll — der Hinweis in Outlook ist nur für den
   // Anwender sichtbar. Ein gescheiterter Bericht bleibt folgenlos.
-  function melden(text, zugriff, vorlage) {
+  // `art` und `schritt` kennzeichnen einen Abbruch VOR dem Abruf beim Gateway
+  // (zeitgrenze, ohne_api, ohne_typ, fehler_vor_abruf; schritt = letzter erreichter
+  // Schritt). Ohne Anmeldung (kein Token) nennt der Bericht das Postfach aus dem
+  // Profil mit — das Gateway zählt es nur für ein bekanntes Postfach.
+  function postfachAdresse() {
+    try { return String(Office.context.mailbox.userProfile.emailAddress || ''); } catch (e) { return ''; }
+  }
+  function melden(text, zugriff, vorlage, art, schritt) {
     try {
       var kopf = { 'Content-Type': 'application/json' };
       if (zugriff) kopf.Authorization = 'Bearer ' + zugriff;
       fetch(EXO_VERFASSEN.meldung, {
         method: 'POST', headers: kopf,
         body: JSON.stringify({ quelle: 'verfassen', text: String(text).slice(0, 300),
-                               client: plattform(), vorlage: vorlage || '' })
+                               client: plattform(), vorlage: vorlage || '',
+                               art: art || '', schritt: String(schritt || '').slice(0, 60),
+                               postfach: postfachAdresse() })
       }).catch(function () { /* Bericht ist Beiwerk */ });
     } catch (e) { /* Bericht ist Beiwerk */ }
+  }
+  // Stille Wege (der Client kann nichts setzen): einmal je Laufzeit melden.
+  function meldenEinmal(art, text, schritt) {
+    if (gemeldet[art]) return;
+    gemeldet[art] = true;
+    melden(text, '', '', art, schritt);
   }
 
   function tausender(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
@@ -251,16 +272,38 @@
     var zugriff = '', vorlage = '';   // für die Fehlermeldung ans Gateway
     var start = anlass === 'start';
     var istText = false;              // Entwurf im Nur-Text-Format
+    var schritt = 'Entwurfsformat lesen';   // letzter erreichter Schritt (für die Meldung)
+    var routeDa = false;              // Antwort des Gateways liegt vor
+    var fertig = false, abgebrochen = false, uhr = null;
+    function beenden() {
+      if (fertig) return;
+      fertig = true;
+      clearTimeout(uhr);
+      event.completed();
+    }
     // Das Manifest verlangt nur Mailbox 1.5 (Outlook mobil). Fehlen die
     // Signatur-APIs, still beenden — ein Hinweis hilft dort niemandem.
     if (typeof item.getComposeTypeAsync !== 'function' || !item.body ||
         typeof item.body.setSignatureAsync !== 'function') {
+      meldenEinmal('ohne_api', 'Client ohne getComposeTypeAsync oder setSignatureAsync \u2013 keine Signatur eingef\u00fcgt',
+                   'Schnittstellen pr\u00fcfen');
       event.completed();
       return;
     }
+    // Hängt etwas vor der Antwort des Gateways (etwa die stille Anmeldung), kommt
+    // sonst nie ein Abruf und niemand erfährt davon: nach der Zeitgrenze melden
+    // und den Ereignishandler beenden. Was danach doch noch eintrifft, schreibt nichts mehr.
+    uhr = setTimeout(function () {
+      if (fertig) return;
+      abgebrochen = true;
+      var text = 'Zeitüberschreitung ' + (routeDa ? 'nach' : 'vor') + ' Route-Aufruf, Schritt: ' + schritt;
+      melden(text, zugriff, vorlage, routeDa ? 'fehler' : 'zeitgrenze', schritt);
+      beenden();
+    }, GRENZE_MS);
     nurText(item)
       .then(function (text) {
         istText = text;
+        schritt = 'Art des Entwurfs lesen';
         return asynk(function (cb) { item.getComposeTypeAsync(cb); });
       })
       .then(function (art) {
@@ -270,18 +313,27 @@
         // Kennung oder, wo Outlook keine liefert, über Betreff und Empfänger.
         // Findet das Gateway sie nicht, bleibt der Entwurf leer und es
         // entscheidet beim Versand.
-        if (!art) return null;
+        if (!art) {
+          meldenEinmal('ohne_typ', 'Client nennt die Art des Entwurfs nicht \u2013 keine Signatur eingef\u00fcgt', schritt);
+          return null;
+        }
         var antwortArt = art.composeType !== 'newMail';
+        schritt = 'Antwortangaben lesen';
         var angaben = !antwortArt ? Promise.resolve(null)
           : antwortAngaben(item, art.composeType === 'forward' ? 'forward' : 'reply');
         return angaben.then(function (antwort) {
+          schritt = 'Anmeldung';
           return anmeldeWeg.anmeldung().then(function (a) {
             if (a.art === 'naa') zugriff = a.wert;
+            schritt = 'Absender und Empf\u00e4nger lesen';
             return Promise.all([vonHolen(item), empfaengerHolen(item)]).then(function (w) {
+              schritt = 'Abruf beim Gateway';
               return signaturHolen(a, antwort, w[0], w[1], anlass);
             });
           });
         }).then(function (d) {
+          routeDa = true;
+          schritt = 'Antwort des Gateways auswerten';
           var html = (d && d.html) || '';
           vorlage = (d && d.vorlage) || '';
           if (start && d && d.zu_gross) {
@@ -310,7 +362,8 @@
           // Nur-Text-Entwurf: der Text-Block mit Text-Format. HTML scheitert dort
           // mit InvalidFormatError (MS Learn Office.Body).
           var inhalt = istText ? sig.text : sig.html;
-          if (!inhalt) return null;
+          if (!inhalt || abgebrochen) return null;
+          schritt = 'Signatur setzen';
           return gemerkt(item).then(function (alt) {
             if (!start && alt === sig.vorlage) return null;   // Wahl unverändert
             // Im Aufgabenbereich „Privat“ gewählt: Empfängerwechsel ändert daran nichts.
@@ -319,11 +372,12 @@
             // der Entwurf wie er ist und das Gateway signiert beim Versand — sonst
             // stünde der Block doppelt.
             return (istText ? textMelden(item) : Promise.resolve(true)).then(function (ok) {
-              if (!ok) return null;
+              if (!ok || abgebrochen) return null;
               return asynk(function (cb) { item.disableClientSignatureAsync(cb); })
                 .catch(function () { /* ohne Client-Signatur weiter */ })
                 .then(function () { return istText ? null : bilderAnhaengen(item, sig.bilder); })
                 .then(function () {
+                  if (abgebrochen) return null;   // Zeitgrenze war schon abgelaufen
                   return asynk(function (cb) {
                     item.body.setSignatureAsync(inhalt, {
                       coercionType: istText ? Office.CoercionType.Text : Office.CoercionType.Html }, cb);
@@ -336,11 +390,12 @@
         });
       })
       .catch(function (e) {
+        if (fertig) return;
         var text = 'Gateway-Signatur nicht eingefügt: ' + ((e && (e.errorCode || e.message)) || e);
         hinweis(text);
-        melden(text, zugriff, vorlage);
+        melden(text, zugriff, vorlage, routeDa ? 'fehler' : 'fehler_vor_abruf', schritt);
       })
-      .then(function () { event.completed(); });
+      .then(beenden);
   }
 
   function beimVerfassen(event) { signaturSetzen(event, 'start'); }

@@ -200,6 +200,15 @@ def _text(wert, laenge: int) -> str:
     return " ".join("".join(z if z.isprintable() else " " for z in str(wert)).split())[:laenge]
 
 
+def _befund_text(name: str, b) -> str:
+    """Befund des Textes (nur Zahlen/Wahrheitswerte) als „, vorher[…]“."""
+    if not isinstance(b, dict):
+        return ""
+    teile = [f"{k}={_text(b.get(k), 6)}" for k in ("laenge", "exoId", "exoStart", "markePos", "zitatPos", "markeAmEnde")
+             if k in b]
+    return f", {name}[" + " ".join(teile) + "]" if teile else ""
+
+
 def zeile(daten: dict) -> str:
     """Eine Protokollzeile aus dem Ergebnis des Handlers — Werte gekürzt und
     ohne Steuerzeichen (der Aufrufer ist anonym)."""
@@ -210,10 +219,12 @@ def zeile(daten: dict) -> str:
             continue
         schritte.append(f"{_text(s.get('weg'), 10)}: Aufruf={'ok' if s.get('ok') else 'FEHLER'}, "
                         f"zurückgelesen={_text(s.get('zurueckgelesen'), 5)}"
-                        + (f", {_text(s.get('fehler'), 100)}" if s.get("fehler") else ""))
+                        + (f", {_text(s.get('fehler'), 100)}" if s.get("fehler") else "")
+                        + _befund_text("vorher", s.get("vorher")) + _befund_text("danach", s.get("danach")))
     sets = c.get("mailbox") if isinstance(c.get("mailbox"), dict) else {}
     return (f"{_text(daten.get('phase'), 10) or '?'} {_text(daten.get('marke'), 30)} — "
-            f"Client {_text(c.get('host'), 20)} {_text(c.get('version'), 30)} "
+            + (f"Format {_text(daten.get('typ'), 6)}, Betriebsart {_text(daten.get('modus'), 8)} — " if daten.get("typ") else "")
+            + f"Client {_text(c.get('host'), 20)} {_text(c.get('version'), 30)} "
             f"({_text(c.get('plattform'), 20)}), Mailbox "
             + ",".join(f"{_text(k, 5)}={'ja' if v else 'nein' if v is False else '?'}"
                        for k, v in list(sets.items())[:8])

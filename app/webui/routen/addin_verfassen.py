@@ -67,6 +67,7 @@ from pathlib import Path
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 
+import addin_abbruch
 import exchange_identitaet
 import graph_client
 import mailbox_match
@@ -527,6 +528,8 @@ async def verfassen_signatur(request: Request):
     else:
         return JSONResponse({"detail": "Nicht angemeldet"}, status_code=401, headers=_CORS)
     plattform = _herkunft(request)
+    # Das Add-in ist bis zum Gateway gekommen: ein gemerkter Abbruch ist erledigt.
+    addin_abbruch.erledigt(email)
     import intern as _intern
     import policies
     # Von-Adresse des Entwurfs: weicht sie ab und ist sie ein aktiviertes
@@ -796,14 +799,33 @@ async def addin_meldung(request: Request):
     if not isinstance(daten, dict):
         daten = {}
     schluessel = wer or "ohne Anmeldung"
+    if not wer:
+        # Ohne Anmeldung je bekanntem Postfach zählen, damit ein Postfach die
+        # Meldungen der übrigen nicht verdrängt.
+        _pf = addin_abbruch._adresse(daten.get("postfach"))
+        if _pf and addin_abbruch._bekannt(_pf) and len(_meldungen) < 2000:
+            schluessel = "ohne Anmeldung: " + _pf
     if not _meldung_erlaubt(schluessel):
         return Response(status_code=204, headers=_MELDUNG_CORS)
-    log.warning("Outlook-Add-in meldet (%s, %s, %s%s): %s",
+    # Abbruch vor dem Abruf: ohne Anmeldung nennt der Client sein Postfach selbst
+    # (userProfile) — das gilt nur als Angabe und zählt nur für ein bekanntes
+    # Postfach (addin_abbruch).
+    art = _meldung_text(daten.get("art"), 20)
+    schritt = _meldung_text(daten.get("schritt"), 60)
+    if art in addin_abbruch.ARTEN:
+        adresse = wer or _meldung_text(daten.get("postfach"), 254)
+        gemerkt = addin_abbruch.merken(adresse, art, schritt, angemeldet=bool(wer),
+                                       client=_meldung_text(daten.get("client"), 30) or _plattform(request) or "")
+        zusatz = (f" [Abbruch vor dem Abruf: {art}, Schritt „{schritt or '?'}“, "
+                  f"Postfach {'gemerkt' if gemerkt else 'nicht gezählt'}]")
+    else:
+        zusatz = ""
+    log.warning("Outlook-Add-in meldet (%s, %s, %s%s): %s%s",
                 _meldung_text(daten.get("quelle"), 30) or "?",
                 wer or "ohne Anmeldung",
                 _meldung_text(daten.get("client"), 30) or _plattform(request) or "?",
                 (", Vorlage " + _meldung_text(daten.get("vorlage"), 60)) if daten.get("vorlage") else "",
-                _meldung_text(daten.get("text"), MELDUNG_MAX_ZEICHEN) or "(ohne Text)")
+                _meldung_text(daten.get("text"), MELDUNG_MAX_ZEICHEN) or "(ohne Text)", zusatz)
     return Response(status_code=204, headers=_MELDUNG_CORS)
 
 

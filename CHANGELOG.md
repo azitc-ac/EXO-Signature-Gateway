@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.68 — 2026-12-08 — Verfassen-Add-in: Abbruch vor dem Abruf wird gemeldet und angezeigt
+
+- Gibt das Verfassen-Add-in auf, bevor es das Gateway fragt (die stille Anmeldung hängt, dem Client fehlen die Schnittstellen zum Setzen einer Signatur, der Client nennt die Art des Entwurfs nicht), kam bisher nichts am Gateway an: kein Abruf, keine Protokollzeile, und der Nutzer bekam bei „Nur Add-in“ keine Signatur. Jetzt gilt für den ganzen Ablauf eine Zeitgrenze von 60 Sekunden (Office bricht erst nach 300 Sekunden ab). Läuft sie ab, meldet das Add-in „Zeitüberschreitung vor Route-Aufruf, Schritt …“ mit dem zuletzt erreichten Schritt und beendet den Ereignishandler; eine danach eintreffende Antwort setzt keine Signatur mehr.
+- Die beiden stillen Wege (Schnittstellen fehlen, Art des Entwurfs fehlt) melden sich einmal je Laufzeit. Die Meldung hängt an keinem Token und funktioniert deshalb auch, wenn die Anmeldung der Grund ist; das Postfach steht im Profil des Clients und zählt nur, wenn es ein bekanntes Postfach des Tenants ist. Der Bestand ist begrenzt.
+- Einstellungen → Signaturen → „Quelle der Bausteine“ zeigt oben „N Postfächer: Das Add-in gab vor dem Abruf auf“ mit Postfach, Grund, Schritt und Zeitpunkt (Anzeige-Zeitzone) und nennt die Folge je nach Quelle der Bausteine: das Gateway fügt die Signatur beim Versand an, oder die Mails gehen ohne Signatur hinaus. Clients, die gar keine Signatur setzen können (fehlende Schnittstellen), stehen getrennt als Hinweis darunter und lösen keine Warnung aus. Ein Eintrag verschwindet, sobald dasselbe Postfach das Gateway wieder erreicht, spätestens nach 14 Tagen. Im Protokoll steht die Zeile „Outlook-Add-in meldet … [Abbruch vor dem Abruf: …]“.
+
+**Zu tun:** nichts. Das Add-in lädt die neue Fassung beim nächsten Start von Outlook selbst; die Anzeige erscheint, sobald ein Postfach einen Abbruch meldet.
+
 ## v1.15.67 — 2026-12-08 — Signatur behält Zeilenabstände auch beim Einfügen durch das Gateway
 
 - Die Absatz-Härtung aus v1.15.66 gilt jetzt für jede gerenderte Vorlage: Gateway-Versand, Vorschau, Abwesenheitsnotiz und Add-in liefern dasselbe HTML. Text direkt in Tabellenzellen steht in einem eigenen Absatz mit `margin:0`, sodass Formatvorlagen einer beantworteten Mail (Abstand nach unten, 1,5-fache Zeilenhöhe) die Signatur beim Empfänger nicht auseinanderziehen. Die Erkennung vorhandener Signaturen im Verlauf wertet nur den Text aus und ist davon nicht berührt. Die Größenprüfung für Outlook zählt die längere Fassung.

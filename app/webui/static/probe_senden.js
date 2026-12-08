@@ -7,6 +7,12 @@
  *   SIG      body.setSignatureAsync
  *   PREPEND  body.prependAsync
  *   SEL      body.setSelectedDataAsync
+ * Zuerst wird das Format des Entwurfs gelesen (getTypeAsync): Nur-Text-Entwürfe
+ * bekommen Text-Coercion und Markierungen ohne HTML, HTML-Entwürfe Html.
+ * Steht im Betreff „nur-sig“, läuft NUR setSignatureAsync (Betriebsart nur-sig)
+ * und das Ergebnis enthält einen Befund des Textes davor und danach (Anzahl der
+ * Add-in-Kennungen, Lage der Markierung zum Zitat): Das belegt, ob der eine
+ * Aufruf die Signatur des Verfassen-Add-ins ersetzt oder anhängt.
  * Das Ergebnis geht samt Client-Kennung an das Gateway (Protokollzeile
  * „Senden-Prüfung“). Die Nachricht wird immer gesendet (allowEvent: true).
  * Eine einzige Datei, ohne Importe (Classic Outlook).
@@ -56,10 +62,46 @@
     });
   }
 
+  var coercion = null;   // Text oder Html — nach getTypeAsync gesetzt
+
   function lesen(cb) {
-    Office.context.mailbox.item.body.getAsync(Office.CoercionType.Html, function (r) {
+    Office.context.mailbox.item.body.getAsync(coercion || Office.CoercionType.Html, function (r) {
       cb(r.status === Office.AsyncResultStatus.Succeeded ? String(r.value) : null);
     });
+  }
+
+  function zaehlen(text, nadel) {
+    var n = 0, i = -1;
+    while ((i = text.indexOf(nadel, i + 1)) >= 0) n++;
+    return n;
+  }
+
+  // Befund über den gelesenen Text: nur Zahlen, nichts Inhaltliches.
+  function befund(text, marke) {
+    if (text === null) return null;
+    var zitat = [text.indexOf('divRplyFwdMsg'), text.indexOf('<blockquote'), text.indexOf('appendonsend')]
+      .filter(function (p) { return p >= 0; });
+    var pos = marke ? text.indexOf(marke) : -1;
+    return { laenge: text.length, exoId: zaehlen(text, 'id="exo-sig-s"'),
+             exoStart: zaehlen(text, 'exo-sig-start'), markePos: pos,
+             zitatPos: zitat.length ? Math.min.apply(null, zitat) : -1,
+             markeAmEnde: pos >= 0 && pos >= text.length - 400 };
+  }
+
+  function formatLesen(cb) {
+    try {
+      Office.context.mailbox.item.body.getTypeAsync(function (r) {
+        cb(r.status === Office.AsyncResultStatus.Succeeded ? String(r.value) : '?');
+      });
+    } catch (e) { cb('?'); }
+  }
+
+  function betreffLesen(cb) {
+    try {
+      Office.context.mailbox.item.subject.getAsync(function (r) {
+        cb(r.status === Office.AsyncResultStatus.Succeeded ? String(r.value) : '');
+      });
+    } catch (e) { cb(''); }
   }
 
   // Aufruf `schreiben(cb)` ändert den Text; danach zurücklesen und die Markierung suchen.
@@ -69,7 +111,8 @@
         var gut = r.status === Office.AsyncResultStatus.Succeeded;
         var code = gut ? '' : String((r.error && (r.error.code + ' ' + r.error.message)) || 'Fehler').slice(0, 100);
         lesen(function (html) {
-          ab({ weg: name, ok: gut, fehler: code, zurueckgelesen: html === null ? null : html.indexOf(marke) >= 0 });
+          ab({ weg: name, ok: gut, fehler: code, zurueckgelesen: html === null ? null : html.indexOf(marke) >= 0,
+               danach: befund(html, marke) });
         });
       });
     });
@@ -90,27 +133,36 @@
     }
     try {
       melden({ marke: marke, client: erg.client, phase: 'start' });
-      var html = { coercionType: Office.CoercionType.Html };
-      lesen(function (alt) {
-        weg('SET', marke + '-SET', function (cb) {
-          item.body.setAsync((alt || '') + '<p>' + marke + '-SET</p>', html, cb);
-        }).then(function (r) {
-          erg.schritte.push(r);
-          return weg('SIG', marke + '-SIG', function (cb) {
-            item.body.setSignatureAsync('<p>' + marke + '-SIG</p>', html, cb);
+      formatLesen(function (typ) {
+        erg.typ = typ;
+        coercion = typ === 'text' ? Office.CoercionType.Text : Office.CoercionType.Html;
+        var text = typ === 'text';
+        var opt = { coercionType: coercion };
+        // Markierung: bei Text ohne HTML, mit Zeilenumbruch davor und danach.
+        function m(zusatz) { return text ? '\n' + marke + '-' + zusatz + '\n' : '<p>' + marke + '-' + zusatz + '</p>'; }
+        betreffLesen(function (betreff) {
+          var nurSig = /nur-sig/i.test(betreff);
+          erg.modus = nurSig ? 'nur-sig' : 'alle';
+          lesen(function (alt) {
+            var vorher = befund(alt, null);
+            var kette = nurSig
+              ? weg('SIG', marke + '-SIG', function (cb) { item.body.setSignatureAsync(m('SIG'), opt, cb); })
+                  .then(function (r) { r.vorher = vorher; erg.schritte.push(r); })
+              : weg('SET', marke + '-SET', function (cb) {
+                  item.body.setAsync(text ? (alt || '') + m('SET') : (alt || '') + m('SET'), opt, cb);
+                }).then(function (r) {
+                  erg.schritte.push(r);
+                  return weg('SIG', marke + '-SIG', function (cb) { item.body.setSignatureAsync(m('SIG'), opt, cb); });
+                }).then(function (r) {
+                  erg.schritte.push(r);
+                  return weg('PREPEND', marke + '-PREPEND', function (cb) { item.body.prependAsync(m('PREPEND'), opt, cb); });
+                }).then(function (r) {
+                  erg.schritte.push(r);
+                  return weg('SEL', marke + '-SEL', function (cb) { item.body.setSelectedDataAsync(m('SEL'), opt, cb); });
+                }).then(function (r) { erg.schritte.push(r); });
+            kette.then(beenden, function () { erg.fehler = 'Kette abgebrochen'; beenden(); });
           });
-        }).then(function (r) {
-          erg.schritte.push(r);
-          return weg('PREPEND', marke + '-PREPEND', function (cb) {
-            item.body.prependAsync('<p>' + marke + '-PREPEND</p>', html, cb);
-          });
-        }).then(function (r) {
-          erg.schritte.push(r);
-          return weg('SEL', marke + '-SEL', function (cb) {
-            item.body.setSelectedDataAsync('<p>' + marke + '-SEL</p>', html, cb);
-          });
-        }).then(function (r) { erg.schritte.push(r); beenden(); },
-                function () { erg.fehler = 'Kette abgebrochen'; beenden(); });
+        });
       });
       // Notbremse: nie länger als vier Sekunden im Handler.
       setTimeout(function () { erg.fehler = erg.fehler || 'Zeitgrenze'; beenden(); }, 4000);
