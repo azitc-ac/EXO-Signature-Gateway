@@ -35,7 +35,6 @@ const ANZEIGE = new Set(['knopfAktion', 'laeuftZeigen']);
 // Seite:Funktion (bzw. Seite:*) → Grund. Nur mit fachlicher Begründung.
 const AUSNAHMEN = {
   // Reiter und Blättern: lesen nach, Anzeige in der Fläche darunter.
-  '_zustimmung.html:zustimmungReiter': 'Reiter',
   'dashboard.html:showPoolTab': 'Reiter der App-Auslastung',
   'dashboard.html:openPoolModal': 'öffnet den Dialog auf einem Reiter der App-Auslastung',
   'dashboard.html:showPoolDayDrill': 'Tag aufklappen; „Laden…“ steht in der Diagrammfläche',
