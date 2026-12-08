@@ -557,6 +557,15 @@ def baustein_quelle(baustein: str) -> tuple[bool, bool]:
     return _wert("ADDIN"), _wert("GATEWAY")
 
 
+def wieder_einfuegen(baustein: str) -> bool:
+    """Fügt das Gateway einen vom Add-in gesetzten, im Entwurf gelöschten Baustein
+    wieder an? Nur wo das Gateway ihn baut; sonst gibt es nichts einzufügen."""
+    if baustein not in BAUSTEINE or not baustein_quelle(baustein)[1]:
+        return False
+    w = settings_store.get(f"BAUSTEIN_{baustein.upper()}_WIEDER_EINFUEGEN")
+    return bool(settings_store.DEFAULTS[f"BAUSTEIN_{baustein.upper()}_WIEDER_EINFUEGEN"] if w is None else w)
+
+
 def gateway_baut(baustein: str) -> bool:
     return baustein_quelle(baustein)[1]
 

@@ -85,3 +85,12 @@ def zeile() -> str:
         wer = "Add-in und Gateway" if a and g else "Add-in" if a else "Gateway" if g else "niemand"
         teile.append(f"{name}: {wer}")
     return " · ".join(teile)
+
+
+def wieder(baustein: str) -> bool:
+    """Die gespeicherte Wahl „gelöschten Baustein wieder einfügen“ — für die Anzeige,
+    unabhängig davon, ob das Gateway den Baustein gerade anfügt (das prüft policies)."""
+    import settings_store
+    k = f"BAUSTEIN_{baustein.upper()}_WIEDER_EINFUEGEN"
+    w = settings_store.get(k)
+    return bool(settings_store.DEFAULTS[k] if w is None else w)

@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.73 — 2026-12-08 — Gelöschte Bausteine wieder einfügen oder weglassen
+
+- Hat das Verfassen-Add-in Signatur, Banner oder Disclaimer in den Entwurf gesetzt und jemand löscht den Baustein vor dem Senden, fügt das Gateway ihn beim Versand wieder an. Unter **Einstellungen → Signatur → Quelle der Bausteine** lässt sich das je Baustein abschalten („… im Entwurf gelöscht, fügt das Gateway … wieder ein“); dann bleibt ein gelöschter Baustein weg. Die Wahl wirkt nur, wo das Gateway den Baustein anfügt; sonst ist sie ausgegraut.
+- Banner und Disclaimer: Bisher galt der Kopf des Add-ins allein als „steht im Entwurf“, ein gelöschter Banner blieb deshalb immer weg. Jetzt prüft das Gateway zusätzlich, ob der Baustein im Verfassenbereich noch steht; ein reines Bild ohne Text lässt sich so nicht prüfen und bleibt am Kopf erkannt. Die Signatur wurde schon bisher wieder angefügt.
+- Das Protokoll nennt den Fall: „vom Nutzer im Entwurf gelöscht → wieder eingefügt / gelassen“.
+
+**Zu tun:** nichts. Wer gelöschte Banner bisher nicht zurückhaben wollte, schaltet die Wahl für Banner und Disclaimer ab.
+
 ## v1.15.72 — 2026-12-08 — Laufanzeigen: Hub-Anbindung und Zertifikatsbestellung
 
 - „Verbinden“ bleibt jetzt auch nach der Zustimmung gesperrt und zeigt den drehenden Pfeil, solange die Registrierung übermittelt wird.

@@ -61,7 +61,9 @@ def test_zusatz_im_entwurf_wird_nicht_verdoppelt(beide, entwurf, weg):
     assert namen == ["StdBan", "StdDis"], namen          # genau einmal, nicht viermal
 
 
-def test_kopf_allein_genuegt(beide):
+def test_kopf_allein_genuegt_wo_gelöschtes_wegbleibt(beide):
+    beide["BAUSTEIN_BANNER_WIEDER_EINFUEGEN"] = False
+    beide["BAUSTEIN_DISCLAIMER_WIEDER_EINFUEGEN"] = False
     namen, msg = _senden(beide, "<p>Text</p>", kopf="X-Exo-Sig-Zusatz: banner,disclaimer\r\n")
     assert namen == []                                    # nichts im Text, Kopf sagt „gesetzt“
     assert "X-Exo-Sig-Zusatz" not in msg                  # und er geht nicht nach außen
@@ -76,7 +78,9 @@ def test_erkennung_je_weg_einzeln():
     teile = [{"slot": "banner", "vorlage": "B", "html": "<p>Zeile eins des Banners</p>", "txt": ""}]
     def msg(html, kopf=""):
         return email.message_from_bytes(_mail(html, kopf))
-    assert mail_processor.zusatz_im_entwurf(msg("<p>x</p>", "X-Exo-Sig-Zusatz: banner\r\n"), teile) == {"banner": "kopf"}
+    assert mail_processor.zusatz_im_entwurf(msg("<p>x</p>", "X-Exo-Sig-Zusatz: banner\r\n"), teile,
+                                            geloescht_lassen={"banner"}) == {"banner": "kopf"}
+    assert mail_processor.zusatz_im_entwurf(msg("<p>x</p>", "X-Exo-Sig-Zusatz: banner\r\n"), teile) == {}
     assert mail_processor.zusatz_im_entwurf(
         msg('<div id="exo-zusatz-s"><p>Zeile eins des Banners</p></div>'), teile) == {"banner": "marker"}
     assert mail_processor.zusatz_im_entwurf(msg("<p>Zeile eins des Banners</p>"), teile) == {"banner": "text"}

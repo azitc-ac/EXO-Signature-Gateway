@@ -258,6 +258,9 @@ REGISTER: dict[str, E] = {
     "BAUSTEIN_SIG_GATEWAY": E(art=OPTION, ort="settings_signature.html"),
     "BAUSTEIN_BANNER_ADDIN": E(art=OPTION, ort="settings_signature.html"),
     "BAUSTEIN_BANNER_GATEWAY": E(art=OPTION, ort="settings_signature.html"),
+    "BAUSTEIN_SIG_WIEDER_EINFUEGEN": E(art=OPTION, ort="settings_signature.html"),
+    "BAUSTEIN_BANNER_WIEDER_EINFUEGEN": E(art=OPTION, ort="settings_signature.html"),
+    "BAUSTEIN_DISCLAIMER_WIEDER_EINFUEGEN": E(art=OPTION, ort="settings_signature.html"),
     "BAUSTEIN_DISCLAIMER_ADDIN": E(art=OPTION, ort="settings_signature.html"),
     "BAUSTEIN_DISCLAIMER_GATEWAY": E(art=OPTION, ort="settings_signature.html"),
     "OWA_SIGNATUR_LOKAL": E(art=OPTION, ort="settings.html"),    # Signatur in OWA lokal (Hybrid)

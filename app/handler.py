@@ -1536,6 +1536,7 @@ class SignatureHandler:
             # Text-Block einer Vorlage (Signatur, Antwort-, interne Signatur) im
             # Entwurf stehen.
             _text_vom_addin = sig_thread.addin_text(msg)
+            _text_kopf_gesetzt = _text_vom_addin
             if sig_thread.TEXT_KOPF in msg:
                 del msg[sig_thread.TEXT_KOPF]
             if _text_vom_addin:
@@ -1546,6 +1547,15 @@ class SignatureHandler:
             _im_entwurf = (not suppress_html_sig
                            and (mail_processor._has_own_sig_in_compose_area(msg)
                                 or _text_vom_addin))
+            # Das Add-in hat die Signatur gesetzt (Kopf), im Verfassenbereich steht sie
+            # aber nicht mehr: jemand hat sie gelöscht. Festgehalten VOR den Korrekturen
+            # unten — dort entfernt das Gateway selbst den Block, das ist kein Löschen.
+            _sig_geloescht = (_sig_gw and not _im_entwurf and not suppress_html_sig
+                              and (_addin_wahl is not None or _text_kopf_gesetzt))
+            if _sig_geloescht:
+                _sig_wieder = _policies_mod.wieder_einfuegen("sig")
+                log.info("SIGNATUR: vom Nutzer im Entwurf gelöscht → %s für %s",
+                         "wieder eingefügt" if _sig_wieder else "gelassen", sender)
             # Das Add-in muss die beantwortete Mail oft schätzen (Outlook nennt
             # sie ihm nicht überall); das Gateway kennt sie hier aus References.
             # Weicht die Wahl ab und hat das Gateway das letzte Wort, wird die
@@ -1650,6 +1660,8 @@ class SignatureHandler:
                     stats.increment("stapel_verhindert")
                     log.info("SIG-KETTE: bereits in dieser Kette signiert — Signatur des "
                              "Add-ins im Verfassenbereich bleibt für %s", sender)
+            elif _sig_geloescht and not _sig_wieder:
+                suppress_html_sig = True
             elif (not suppress_html_sig
                     and _entscheid["grund"] == _policies_mod.GRUND_POSTFACH_OHNE_SIGNATUR):
                 # Postfach nur für S/MIME freigeschaltet (Haken „Signatur“ aus):
@@ -1732,7 +1744,15 @@ class SignatureHandler:
             _zusatz_liste = signature_engine.zusatz_teile(_entscheid, user_data)
             # Hat das Verfassen-Add-in Banner/Disclaimer schon in den Entwurf gesetzt
             # (BAUSTEIN_*_ADDIN), hängt das Gateway sie nicht noch einmal an.
-            _schon = mail_processor.zusatz_im_entwurf(msg, _zusatz_liste) if _zusatz_liste else {}
+            _zusatz_geloescht: list[str] = []
+            _schon = (mail_processor.zusatz_im_entwurf(
+                msg, _zusatz_liste,
+                geloescht_lassen={b for b in ("banner", "disclaimer")
+                                  if not _policies_mod.wieder_einfuegen(b)},
+                geloescht=_zusatz_geloescht) if _zusatz_liste else {})
+            for _b in sorted(_zusatz_geloescht):
+                log.info("ZUSATZ: %s vom Nutzer im Entwurf gelöscht → %s für %s", _b,
+                         "wieder eingefügt" if _policies_mod.wieder_einfuegen(_b) else "gelassen", sender)
             if _schon:
                 log.info("ZUSATZ: %s steht schon im Entwurf (%s) — nicht erneut angehängt für %s",
                          ", ".join(sorted(_schon)), ", ".join(sorted(set(_schon.values()))), sender)

@@ -262,7 +262,9 @@ def _anteil_vorhanden(teil_html: str, in_html: str) -> bool:
     return bool(gesucht) and len(gesucht & set(text_zeilen(in_html))) / len(gesucht) >= 0.8
 
 
-def zusatz_im_entwurf(msg: email.message.Message, teile: list[dict]) -> dict[str, str]:
+def zusatz_im_entwurf(msg: email.message.Message, teile: list[dict],
+                      geloescht_lassen: frozenset | set = frozenset(),
+                      geloescht: list | None = None) -> dict[str, str]:
     """Welche der Zusätze `teile` (signature_engine.zusatz_teile) das Add-in schon
     in den Verfassenbereich gesetzt hat — {Slot: Weg}. Drei Wege, jeder allein
     genügt, weil keiner überall greift:
@@ -275,6 +277,13 @@ def zusatz_im_entwurf(msg: email.message.Message, teile: list[dict]) -> dict[str
     * "text":    die Textzeilen des Teils (≥ 80 %) stehen im Verfassenbereich,
                  auch ohne jede Markierung. Ein Teil ganz ohne Text (nur Bild)
                  ist so nicht zu erkennen.
+
+    Der Kopf allein sagt nur, dass das Add-in den Zusatz gesetzt HAT. Steht im
+    Verfassenbereich danach weder Markierung noch Text, hat ihn jemand gelöscht:
+    er gilt dann als nicht im Entwurf (das Gateway fügt ihn wieder an) — außer
+    der Slot steht in `geloescht_lassen`. Ein Teil ohne Text lässt sich nicht
+    am Inhalt prüfen; dort bleibt der Kopf maßgeblich. Gelöschte Slots landen
+    in `geloescht` (für die Protokollzeile), auch die, die gelöscht bleiben.
     """
     import sig_thread
     kopf = sig_thread.addin_zusatz(msg)
@@ -286,7 +295,13 @@ def zusatz_im_entwurf(msg: email.message.Message, teile: list[dict]) -> dict[str
     gefunden: dict[str, str] = {}
     for t in teile:
         if t["slot"] in kopf:
-            gefunden[t["slot"]] = "kopf"
+            ohne_text = not text_zeilen(t["html"])
+            vorhanden = (ohne_text or (block and _anteil_vorhanden(t["html"], block))
+                         or _anteil_vorhanden(t["html"], bereich))
+            if not vorhanden and geloescht is not None:
+                geloescht.append(t["slot"])
+            if vorhanden or t["slot"] in geloescht_lassen:
+                gefunden[t["slot"]] = "kopf"
         elif block and (_anteil_vorhanden(t["html"], block)
                         or (not text_zeilen(t["html"]) and "<img" in block.lower())):
             gefunden[t["slot"]] = "marker"

@@ -55,6 +55,13 @@
         Das Gateway fügt die Signatur beim Versand an
       </label>
     </div>
+    <div class="settings-row">
+      <label class="checkbox-label">
+        <input type="checkbox" id="bq-sig-wieder"{% if bausteine.wieder("sig") %} checked{% endif %}{% if addin_modus %} disabled{% endif %}>
+        Hat jemand die Signatur im Entwurf gelöscht, fügt das Gateway sie beim Versand wieder ein
+      </label>
+      <p class="hint" id="bq-wieder-sig-hinweis" style="margin:2px 0 0 24px" hidden>Gilt nur, wenn das Gateway die Signatur anfügt.</p>
+    </div>
     <div id="bq-luecken-sig" style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 12px;color:#92400e;font-size:13px;margin:8px 0 0" hidden>
       <b>Ohne das Gateway als Rückfall:</b>
       <ul style="margin:4px 0 0 18px">
@@ -74,6 +81,13 @@
         <input type="checkbox" id="bq-banner-gateway"{% if z[1] %} checked{% endif %}{% if addin_modus %} disabled{% endif %}>
         Das Gateway fügt den Banner beim Versand an
       </label>
+    </div>
+    <div class="settings-row">
+      <label class="checkbox-label">
+        <input type="checkbox" id="bq-banner-wieder"{% if bausteine.wieder("banner") %} checked{% endif %}{% if addin_modus %} disabled{% endif %}>
+        Hat jemand den Banner im Entwurf gelöscht, fügt das Gateway ihn beim Versand wieder ein
+      </label>
+      <p class="hint" id="bq-wieder-banner-hinweis" style="margin:2px 0 0 24px" hidden>Gilt nur, wenn das Gateway den Banner anfügt.</p>
     </div>
     <div id="bq-luecken-banner" style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 12px;color:#92400e;font-size:13px;margin:8px 0 0" hidden>
       <b>Ohne das Gateway als Rückfall:</b>
@@ -95,6 +109,13 @@
         Das Gateway fügt den Disclaimer beim Versand an
       </label>
     </div>
+    <div class="settings-row">
+      <label class="checkbox-label">
+        <input type="checkbox" id="bq-disclaimer-wieder"{% if bausteine.wieder("disclaimer") %} checked{% endif %}{% if addin_modus %} disabled{% endif %}>
+        Hat jemand den Disclaimer im Entwurf gelöscht, fügt das Gateway ihn beim Versand wieder ein
+      </label>
+      <p class="hint" id="bq-wieder-disclaimer-hinweis" style="margin:2px 0 0 24px" hidden>Gilt nur, wenn das Gateway den Disclaimer anfügt.</p>
+    </div>
     <div id="bq-luecken-disclaimer" style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 12px;color:#92400e;font-size:13px;margin:8px 0 0" hidden>
       <b>Ohne das Gateway als Rückfall:</b>
       <ul style="margin:4px 0 0 18px">
@@ -114,7 +135,7 @@
   {% if not addin_modus %}
   <div class="actions" style="margin-top:14px">
     <button class="btn secondary" id="bq-btn"
-            data-wache="bq-sig-addin,bq-sig-gateway,bq-banner-addin,bq-banner-gateway,bq-disclaimer-addin,bq-disclaimer-gateway"
+            data-wache="bq-sig-addin,bq-sig-gateway,bq-sig-wieder,bq-banner-addin,bq-banner-gateway,bq-banner-wieder,bq-disclaimer-addin,bq-disclaimer-gateway,bq-disclaimer-wieder"
             data-wache-hinweis="bq-result" onclick="bausteinquelleSpeichern(false)">Speichern</button>
     <span id="bq-result" style="font-size:12px;margin-left:8px"></span>
   </div>
@@ -593,8 +614,14 @@ function _bqLueckenZeigen() {
   _BQ.forEach(b => {
     const el = document.getElementById('bq-luecken-' + b);
     if (el) el.hidden = document.getElementById('bq-' + b + '-gateway').checked;
+    // „Wieder einfügen“ wirkt nur, wo das Gateway den Baustein anfügt: sonst ausgegraut mit Satz.
+    const wieder = document.getElementById('bq-' + b + '-wieder'), hinweis = document.getElementById('bq-wieder-' + b + '-hinweis');
+    const aus = !document.getElementById('bq-' + b + '-gateway').checked;
+    if (wieder && !wieder.dataset.fest) wieder.disabled = aus;
+    if (hinweis) hinweis.hidden = !aus;
   });
 }
+document.querySelectorAll('#bq-bereich input').forEach(i => { if (i.disabled) i.dataset.fest = '1'; });
 document.querySelectorAll('#bq-bereich input').forEach(i => i.addEventListener('change', _bqLueckenZeigen));
 _bqLueckenZeigen();
 
@@ -625,6 +652,8 @@ async function bausteinquelleSpeichern(bestaetigt) {
     BAUSTEIN_SIG_ADDIN: an('bq-sig-addin'), BAUSTEIN_SIG_GATEWAY: an('bq-sig-gateway'),
     BAUSTEIN_BANNER_ADDIN: an('bq-banner-addin'), BAUSTEIN_BANNER_GATEWAY: an('bq-banner-gateway'),
     BAUSTEIN_DISCLAIMER_ADDIN: an('bq-disclaimer-addin'), BAUSTEIN_DISCLAIMER_GATEWAY: an('bq-disclaimer-gateway'),
+    BAUSTEIN_SIG_WIEDER_EINFUEGEN: an('bq-sig-wieder'), BAUSTEIN_BANNER_WIEDER_EINFUEGEN: an('bq-banner-wieder'),
+    BAUSTEIN_DISCLAIMER_WIEDER_EINFUEGEN: an('bq-disclaimer-wieder'),
   };
   const ok = await savePartial(werte, 'bq-result');
   wacheFertig('bq-btn', ok);

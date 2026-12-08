@@ -218,6 +218,12 @@ DEFAULTS: dict = {
     "BAUSTEIN_BANNER_GATEWAY": True,
     "BAUSTEIN_DISCLAIMER_ADDIN": False,
     "BAUSTEIN_DISCLAIMER_GATEWAY": True,
+    # Hat jemand einen vom Add-in gesetzten Baustein im Entwurf gelöscht: fügt ihn das
+    # Gateway beim Versand wieder an (True) oder bleibt er weg (False)? Gilt nur, wo das
+    # Gateway den Baustein baut (BAUSTEIN_*_GATEWAY). Nur policies.wieder_einfuegen() liest sie.
+    "BAUSTEIN_SIG_WIEDER_EINFUEGEN": True,
+    "BAUSTEIN_BANNER_WIEDER_EINFUEGEN": True,
+    "BAUSTEIN_DISCLAIMER_WIEDER_EINFUEGEN": True,
     "NODIGSIG_TRIGGER": "#nodigsig",  # Keyword in subject → suppress S/MIME (digital) signature for this mail
     "SIGN_INTERNAL_ONLY_MAIL": False,  # False (default) = skip signing when EVERY recipient is a known
                                         # tenant mailbox (no external recipient at all). Needed since the
