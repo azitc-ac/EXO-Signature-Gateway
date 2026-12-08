@@ -5,9 +5,18 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.63 — 2026-12-08 — Verfassen-Add-in: Hybrid-Antworten ohne In-Reply-To, Signatur in Nur-Text-Entwürfen
+
+- Antwortet ein Nutzer mit Postfach in der lokalen Exchange-Organisation und nennt der Outlook-Client die beantwortete Mail nicht (kein `inReplyTo`), sucht das Gateway sie jetzt über die Anbindung an Exchange lokal im Posteingang und in den Gesendeten Elementen: nach dem Betreff (ohne „AW:“/„Re:“) und, falls vorhanden, dem Absender aus den Empfängern des Entwurfs. Damit gilt auch dort die Antwort-Signatur, wenn die Kette schon eine Signatur trägt. Ohne Treffer oder ohne Anbindung bleibt der Entwurf leer, und das Gateway entscheidet beim Versand.
+
+- Entwürfe im Nur-Text-Format bekommen den Signaturblock (samt Banner und Disclaimer, soweit das Add-in sie baut) jetzt als Text vom Add-in. Der Entwurf wird mit der Kopfzeile `X-Exo-Sig-Text` gekennzeichnet; das Gateway hängt den Block dann nicht noch einmal an und entfernt die Kopfzeile vor der Zustellung. Clients ohne Kopfzeilen-Schnittstelle (Outlook mobil) lassen den Entwurf unberührt, das Gateway signiert dort wie bisher beim Versand.
+
+**Zu tun:** nichts.
+
 ## v1.15.62 — 2026-12-08 — Add-in-Verteilung: Hinweis auf Outlook-Neustart
 
 - Beim Stand „Verteilung läuft“ steht nun, dass ein geöffnetes Outlook das Add-in oft erst nach einem Neustart zeigt (Microsoft: „Users might need to relaunch the relevant Office application“).
+
 **Zu tun:** nichts.
 
 ## v1.15.61 — 2026-12-08 — Diagnose-Add-in „EXO Senden-Prüfung“ (auf Wunsch aktivierbar)

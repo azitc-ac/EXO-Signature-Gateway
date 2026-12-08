@@ -126,6 +126,21 @@
       .catch(function () { /* Zählung ist Beiwerk */ });
   }
 
+  // Kennzeichnet einen Nur-Text-Entwurf, in den das Add-in den Text-Block gesetzt
+  // hat: Die HTML-Erkennung des Gateways findet dort nichts, ohne den Kopf stünde
+  // der Block nach dem Versand doppelt. Ohne Kopf-API (mobil) gibt es keinen
+  // Nur-Text-Weg, weil dort auch getTypeAsync fehlt.
+  function textMelden(item) {
+    if (!item.internetHeaders || typeof item.internetHeaders.setAsync !== 'function'
+        || !EXO_VERFASSEN.textkopf) {
+      return Promise.resolve(false);
+    }
+    var kopf = {};
+    kopf[EXO_VERFASSEN.textkopf] = '1';
+    return asynk(function (cb) { item.internetHeaders.setAsync(kopf, cb); })
+      .then(function () { return true; }, function () { return false; });
+  }
+
   // Kennzeichnet den Entwurf mit den Zusätzen (Banner, Disclaimer), die das Add-in
   // gesetzt hat: Das Gateway hängt sie dann nicht noch einmal an. Fehlt die API
   // (Outlook mobil), erkennt es sie an Markierung oder Text.
@@ -174,8 +189,8 @@
 
   // Nur-Text-Entwurf (etwa Explorer → „Senden an → E-Mail-Empfänger“):
   // setSignatureAsync mit HTML scheitert dort mit InvalidFormatError (MS Learn,
-  // Office.Body). Das Gateway signiert reine Textmails beim Versand selbst; eine
-  // Textsignatur vom Add-in trüge keine Markierung und stünde dann doppelt drin.
+  // Office.Body). Dort setzt das Add-in den Text-Block mit Text-Format und kennzeichnet
+  // den Entwurf per Kopf (textMelden), damit das Gateway ihn nicht noch einmal anhängt.
   // Fehlt getTypeAsync oder scheitert es, gilt der Entwurf als HTML wie bisher.
   function nurText(item) {
     if (typeof item.body.getTypeAsync !== 'function') return Promise.resolve(false);
@@ -235,6 +250,7 @@
     var item = Office.context.mailbox.item;
     var zugriff = '', vorlage = '';   // für die Fehlermeldung ans Gateway
     var start = anlass === 'start';
+    var istText = false;              // Entwurf im Nur-Text-Format
     // Das Manifest verlangt nur Mailbox 1.5 (Outlook mobil). Fehlen die
     // Signatur-APIs, still beenden — ein Hinweis hilft dort niemandem.
     if (typeof item.getComposeTypeAsync !== 'function' || !item.body ||
@@ -244,7 +260,8 @@
     }
     nurText(item)
       .then(function (text) {
-        return text ? null : asynk(function (cb) { item.getComposeTypeAsync(cb); });
+        istText = text;
+        return asynk(function (cb) { item.getComposeTypeAsync(cb); });
       })
       .then(function (art) {
         // Antwort/Weiterleitung: Das Gateway wendet dieselbe Regel an wie beim
@@ -281,25 +298,35 @@
               return (start && d && d.zusatz ? zusatzMelden(item, d.zusatz) : Promise.resolve());
             })
             .then(function () {
-              return { html: html, vorlage: vorlage, bilder: (d && d.bilder) || [],
-                       zusatz: (d && d.zusatz) || [] };
+              return { html: html, text: (d && d.text) || '', vorlage: vorlage,
+                       bilder: (d && d.bilder) || [], zusatz: (d && d.zusatz) || [] };
             });
         }).then(function (sig) {
-          if (!sig.html) return null;
+          // Nur-Text-Entwurf: der Text-Block mit Text-Format. HTML scheitert dort
+          // mit InvalidFormatError (MS Learn Office.Body).
+          var inhalt = istText ? sig.text : sig.html;
+          if (!inhalt) return null;
           return gemerkt(item).then(function (alt) {
             if (!start && alt === sig.vorlage) return null;   // Wahl unverändert
             // Im Aufgabenbereich „Privat“ gewählt: Empfängerwechsel ändert daran nichts.
             if (anlass === 'empfaenger' && alt === PRIVAT_MERKER) return null;
-            return asynk(function (cb) { item.disableClientSignatureAsync(cb); })
-              .catch(function () { /* ohne Client-Signatur weiter */ })
-              .then(function () { return bilderAnhaengen(item, sig.bilder); })
-              .then(function () {
-                return asynk(function (cb) {
-                  item.body.setSignatureAsync(sig.html, { coercionType: Office.CoercionType.Html }, cb);
-                });
-              })
-              .then(function () { return merken(item, sig.vorlage); })
-              .then(function () { eingefuegtMelden(sig.vorlage, anlass); });
+            // Nur-Text: erst der Kopf. Gelingt er nicht (Client ohne Kopf-API), bleibt
+            // der Entwurf wie er ist und das Gateway signiert beim Versand — sonst
+            // stünde der Block doppelt.
+            return (istText ? textMelden(item) : Promise.resolve(true)).then(function (ok) {
+              if (!ok) return null;
+              return asynk(function (cb) { item.disableClientSignatureAsync(cb); })
+                .catch(function () { /* ohne Client-Signatur weiter */ })
+                .then(function () { return istText ? null : bilderAnhaengen(item, sig.bilder); })
+                .then(function () {
+                  return asynk(function (cb) {
+                    item.body.setSignatureAsync(inhalt, {
+                      coercionType: istText ? Office.CoercionType.Text : Office.CoercionType.Html }, cb);
+                  });
+                })
+                .then(function () { return merken(item, sig.vorlage); })
+                .then(function () { eingefuegtMelden(sig.vorlage, anlass); });
+            });
           });
         });
       })

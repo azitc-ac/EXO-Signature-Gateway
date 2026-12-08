@@ -266,6 +266,7 @@ def _konfiguration(base: str) -> dict:
     import config as _config
     return {**naa_konfiguration(), "api": base + SIGNATUR_API, "meldung": base + MELDUNG_API,
             "kettenkopf": sig_thread.ADDIN_KOPF, "zusatzkopf": sig_thread.ZUSATZ_KOPF,
+            "textkopf": sig_thread.TEXT_KOPF,
             "app": app,
             # Kopf für das Exchange-Identitätstoken (Konto auf Exchange lokal).
             "identkopf": exchange_identitaet.KOPF,
@@ -425,6 +426,24 @@ async def _bezug_per_kennung(ident: str, message_id: str, weg: str) -> dict | No
     return graph_client.bezug_aus_treffern(treffer)
 
 
+async def _bezug_per_betreff_ews(ident: str, antwort: dict) -> dict | None:
+    """Hybrid-Nutzer (EWS): beantwortete Mail aus dem Betreff schätzen — dieselbe
+    Auswahl wie bei Graph (`graph_client._beantwortete`), mit den Empfängern des
+    Entwurfs. None bei Fehlern (Grund im Protokoll)."""
+    import ews_onprem
+    kern = graph_client.betreff_kern(antwort["betreff"])
+    if not kern:
+        return None
+    try:
+        treffer = await asyncio.to_thread(ews_onprem.bezug_per_betreff, ident, kern)
+    except Exception as exc:                                 # noqa: BLE001 — EwsFehler u. a.
+        log.warning("Verfassen-Add-in: Betreff-Suche für %s über Exchange lokal nicht möglich — %s",
+                    ident, exc)
+        return None
+    return graph_client.bezug_aus_betreff_treffern(treffer, ident, antwort["betreff"], antwort["art"],
+                                                   antwort["an"], antwort["cc"])
+
+
 def _aud_erwartet(request, pfad: str = LAUFZEIT_HTML) -> str:
     """`aud` eines Exchange-Identitätstokens: die erste SourceLocation unter
     FormSettings (ItemRead/ItemEdit) im Manifest des Add-ins, das das Token
@@ -556,17 +575,27 @@ async def verfassen_signatur(request: Request):
             log.info("Verfassen-Add-in: %s von %s — beantwortete Mail über inReplyTo%s (%s)",
                      art_text, email, " (Exchange lokal)" if weg == ews_onprem.WEG_EWS else "",
                      plattform)
+        elif weg == ews_onprem.WEG_EWS and antwort["betreff"]:
+            # Hybrid-Nutzer mit Anbindung: Graph erreicht das Postfach nicht, die
+            # Konversation gibt es über EWS nicht. Geschätzt wird über den Betreff
+            # (Posteingang + Gesendete Elemente) und die Empfänger des Entwurfs.
+            bezug = await _bezug_per_betreff_ews(ident, antwort)
+            log.info("Verfassen-Add-in: %s von %s — inReplyTo %s; Betreff-Suche über Exchange "
+                     "lokal: %s (%s)", art_text, email,
+                     "nicht gefunden" if antwort["bezug"] else "fehlt",
+                     "beantwortete Mail gefunden" if bezug else "nichts Passendes", plattform)
+        if bezug is not None:
+            pass
         elif weg != ews_onprem.WEG_GRAPH:
-            # Hybrid-Nutzer: Die Schätzung (Konversation, Betreff) liest per Graph
-            # das Postfach, und das liegt in der lokalen Organisation. Über EWS
-            # gibt es nur die genaue Suche oben. Entwurf leer — das Gateway
-            # entscheidet beim Versand, wie bei jeder nicht ermittelbaren Antwort.
+            # Hybrid-Nutzer ohne Treffer oder ohne Anbindung: Entwurf leer — das
+            # Gateway entscheidet beim Versand, wie bei jeder nicht ermittelbaren Antwort.
             log.info("Verfassen-Add-in: %s von %s — beantwortete Mail %s; Hybrid-Nutzer (%s): "
-                     "Schätzung über Konversation/Betreff entfällt, Gateway entscheidet beim "
-                     "Versand (%s)", art_text, email,
+                     "keine Konversation, %s; Gateway entscheidet beim Versand (%s)", art_text, email,
                      "über inReplyTo nicht gefunden" if antwort["bezug"] else "ohne inReplyTo",
                      "Exchange lokal" if weg == ews_onprem.WEG_EWS
-                     else "ohne Anbindung an Exchange lokal", plattform)
+                     else "ohne Anbindung an Exchange lokal",
+                     "Betreff ohne Treffer" if weg == ews_onprem.WEG_EWS else "keine Betreff-Suche",
+                     plattform)
             return JSONResponse({"html": ""}, headers=_CORS)
         else:
             konversation, weg = antwort["konversation"], "Kennung"
@@ -662,6 +691,11 @@ async def verfassen_signatur(request: Request):
              ", alle Empfänger intern" if art == "intern" else "",
              f", {texte.zahl(len(bilder), 'Bild', 'Bilder')} als Inline-Anhang" if bilder else "")
     antwort = {"html": marked, "kette": kette, "art": art, "vorlage": vorlage if sig_html else ""}
+    # Dieselbe Zusammensetzung als Text — für Entwürfe im Nur-Text-Format, wo
+    # HTML nicht gesetzt werden kann (der Mailweg hängt Text und HTML gleich an).
+    text = signature_engine.block_zusammensetzen("", _txt, zusatz)[1] if (sig_html or zusatz) else ""
+    if text.strip():
+        antwort["text"] = text
     if zusatz:
         antwort["zusatz"] = [z["slot"] for z in zusatz]
     if bilder:

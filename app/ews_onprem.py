@@ -1304,6 +1304,48 @@ def bezug_per_kennung(adresse: str, message_id: str) -> list[dict]:
         anfrage_nachrichten_holen(ziel, kennungen, kette=True), teilweise=True)))
 
 
+BETREFF_MAX = 25        # Kandidaten je Suche nach dem Betreff (Text wird mitgeholt)
+
+
+def anfrage_betreff_suchen(ziel: str, teil: str, ordner: tuple[str, ...] = BEZUG_ORDNER,
+                           anzahl: int = BETREFF_MAX) -> bytes:
+    """FindItem nach einem Betreff-Teil (ohne Rücksicht auf Groß-/Kleinschreibung)
+    in `ordner`, jüngste zuerst. Der Wert geht als Attribut über xml.etree hinein."""
+    req = ET.Element(_m("FindItem"), {"Traversal": "Shallow"})
+    ET.SubElement(ET.SubElement(req, _m("ItemShape")), _t("BaseShape")).text = "IdOnly"
+    ET.SubElement(req, _m("IndexedPageItemView"), {"MaxEntriesReturned": str(max(1, int(anzahl))),
+                                                   "Offset": "0", "BasePoint": "Beginning"})
+    ET.SubElement(req, _m("Restriction")).append(
+        _vergleich("Contains", "item:Subject", teil, ContainmentMode="Substring",
+                   ContainmentComparison="IgnoreCase"))
+    ordnung = ET.SubElement(ET.SubElement(req, _m("SortOrder")), _t("FieldOrder"),
+                            {"Order": "Descending"})
+    _feld(ordnung, "item:DateTimeReceived")
+    ordner_el = ET.SubElement(req, _m("ParentFolderIds"))
+    for o in ordner:
+        d = ET.SubElement(ordner_el, _t("DistinguishedFolderId"), {"Id": o})
+        ET.SubElement(ET.SubElement(d, _t("Mailbox")), _t("EmailAddress")).text = ziel
+    return _umschlag(ziel, req)
+
+
+def bezug_per_betreff(adresse: str, teil: str) -> list[dict]:
+    """Mails aus Posteingang und Gesendete Elemente, deren Betreff `teil` enthält,
+    in der Form des Graph-Abrufs (mit isDraft und internetMessageHeaders), jüngste
+    zuerst je Ordner. Der Aufrufer prüft den Betreff genau. [] = nichts gefunden;
+    EwsFehler bei Fehlern. Blockierend — nur über asyncio.to_thread."""
+    if not konfiguriert():
+        raise EwsFehler("konfiguration", "Anbindung an Exchange lokal ist nicht eingerichtet")
+    ziel = _ziel(adresse)
+    kennungen = kennungen_aller_ordner(_aufruf(
+        ziel, "FindItem (Betreff der beantworteten Mail)", anfrage_betreff_suchen(ziel, teil),
+        teilweise=True))
+    if not kennungen:
+        return []
+    return nachrichten_als_graph(nachrichten_aus_antwort(_aufruf(
+        ziel, f"GetItem ({texte.zahl(len(kennungen), 'Nachricht', 'Nachrichten')}, Betreff)",
+        anfrage_nachrichten_holen(ziel, kennungen, kette=True), teilweise=True)))
+
+
 # ── OWA-Signatur lokal (seit v1.12.63) ────────────────────────────────────────
 #
 # OWA der lokalen Exchange hält ihre Einstellungen in der Benutzerkonfiguration

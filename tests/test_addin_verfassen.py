@@ -248,6 +248,7 @@ def test_laufzeit_skript_ist_eine_datei_mit_msal_konfig_und_handler(umgebung):
                     "api": "https://sig.example" + av.SIGNATUR_API,
                     "meldung": "https://sig.example" + av.MELDUNG_API,
                     "kettenkopf": "X-Exo-Sig-Kette", "zusatzkopf": "X-Exo-Sig-Zusatz",
+                    "textkopf": "X-Exo-Sig-Text",
                     "identkopf": "X-Exchange-Identitaet",
                     "app": "Signatur",          # Abwesenheit aus → App heißt „Signatur“
                     "fassung": config.VERSION, "hinweis_pc": False}
@@ -335,12 +336,42 @@ def _mit_koerper(art: str) -> str:
     return _VOLL[:-2] + ", getTypeAsync: " + _OK % repr(art) + "}}"
 
 
-def test_nur_text_entwurf_still_beenden():
-    """Nur-Text-Entwurf (Explorer → Senden an): HTML-Signatur scheitert dort mit
-    InvalidFormatError, und das Gateway signiert reine Textmails beim Versand
-    selbst. Kein Abruf, kein Fehlerhinweis, nichts gesetzt."""
-    p = _handler_lauf(_mit_koerper("text"), plattform="PC")
-    assert p == {"fertig": 1, "abrufe": 0, "hinweise": [], "gesetzt": None}
+def _text_item(mit_kopf: bool = True) -> str:
+    kopf = (", internetHeaders: {setAsync: function (k, cb) { protokoll.kopf = k; "
+            "cb({status: 'succeeded'}); }}") if mit_kopf else ""
+    return ("{getComposeTypeAsync: " + _OK % "{composeType: 'newMail'}" +
+            ", disableClientSignatureAsync: " + _OK % "null" + kopf +
+            ", body: {getTypeAsync: " + _OK % "'text'" +
+            ", setSignatureAsync: function (h, o, cb) { protokoll.gesetzt = h; protokoll.art = o.coercionType; "
+            "cb({status: 'succeeded'}); }}}")
+
+
+_TEXT_KONF = ", textkopf: 'X-Exo-Sig-Text'"
+
+
+def test_nur_text_entwurf_bekommt_den_text_block_und_den_kopf():
+    """Nur-Text-Entwurf (Explorer → Senden an): HTML scheitert dort mit
+    InvalidFormatError. Das Add-in setzt den Text-Block mit Text-Format und
+    kennzeichnet den Entwurf, damit das Gateway ihn nicht ein zweites Mal anhängt."""
+    p = _handler_lauf(_text_item(), plattform="PC", konf=_TEXT_KONF,
+                      antwort="{html: '<p>SIG</p>', text: 'Max Mustermann'}")
+    assert p["gesetzt"] == "Max Mustermann" and p["art"] == "text"
+    assert p["kopf"] == {"X-Exo-Sig-Text": "1"}
+    assert p["fertig"] == 1 and not p["hinweise"]
+
+
+def test_nur_text_ohne_kopf_api_setzt_nichts():
+    """Ohne Kopf könnte das Gateway den Block nicht erkennen und hängte ihn ein
+    zweites Mal an — dann bleibt der Entwurf unberührt (Gateway signiert beim Versand)."""
+    p = _handler_lauf(_text_item(mit_kopf=False), plattform="PC", konf=_TEXT_KONF,
+                      antwort="{html: '<p>SIG</p>', text: 'Max Mustermann'}")
+    assert p["gesetzt"] is None and p["fertig"] == 1 and not p["hinweise"]
+
+
+def test_nur_text_ohne_text_in_der_antwort_setzt_nichts():
+    p = _handler_lauf(_text_item(), plattform="PC", konf=_TEXT_KONF,
+                      antwort="{html: '<p>SIG</p>'}")
+    assert p["gesetzt"] is None and "kopf" not in p and p["fertig"] == 1
 
 
 def test_html_entwurf_bekommt_die_signatur_weiter():
@@ -583,3 +614,16 @@ def test_handler_setzt_ohne_zusatz_keinen_kopf():
 def test_handler_ohne_kopf_api_setzt_trotzdem_die_signatur():
     p = _handler_lauf(_VOLL, antwort="{html: '<p>SIG</p>', zusatz: ['banner']}", konf=", zusatzkopf: 'X-Z'")
     assert p["gesetzt"] == "<p>SIG</p>" and p["fertig"] == 1
+
+
+def test_antwort_liefert_den_text_block_fuer_nur_text_entwuerfe(umgebung, monkeypatch):
+    """Dieselbe Signatur als Text, für Entwürfe im Nur-Text-Format; ohne Textfassung kein Feld."""
+    async def _user(email):
+        return graph_client.UserData(mail=email)
+    monkeypatch.setattr(graph_client, "get_user", _user)
+    monkeypatch.setattr(signature_engine, "render",
+                        lambda u, t, extra=None: ("<p>SIG</p>", "Max Mustermann\nFirma AG"))
+    status, body, _ = _abruf("Bearer " + _token())
+    assert status == 200 and body["text"] == "Max Mustermann\nFirma AG"
+    monkeypatch.setattr(signature_engine, "render", lambda u, t, extra=None: ("<p>SIG</p>", ""))
+    assert "text" not in _abruf("Bearer " + _token())[1]

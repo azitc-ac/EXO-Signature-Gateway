@@ -1531,8 +1531,12 @@ class SignatureHandler:
             # Baut das Gateway die Signatur überhaupt? Sonst fasst es die des
             # Add-ins nicht an: keine Korrektur, kein Ersetzen (BAUSTEIN_SIG_GATEWAY).
             _sig_gw = _pol_frueh.gateway_baut("sig")
+            _text_vom_addin = sig_thread.addin_text(msg)
+            if sig_thread.TEXT_KOPF in msg:
+                del msg[sig_thread.TEXT_KOPF]
             _im_entwurf = (not suppress_html_sig
-                           and mail_processor._has_own_sig_in_compose_area(msg))
+                           and (mail_processor._has_own_sig_in_compose_area(msg)
+                                or _text_vom_addin))
             # Das Add-in muss die beantwortete Mail oft schätzen (Outlook nennt
             # sie ihm nicht überall); das Gateway kennt sie hier aus References.
             # Weicht die Wahl ab und hat das Gateway das letzte Wort, wird die

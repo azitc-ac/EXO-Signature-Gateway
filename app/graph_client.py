@@ -727,6 +727,19 @@ def bezug_aus_treffern(nachrichten: list[dict]) -> dict | None:
     return _bezug_aus(echt[0] if echt else None)
 
 
+def bezug_aus_betreff_treffern(nachrichten: list[dict], postfach: str, betreff: str, art: str,
+                               an: list[str], cc: list[str] | None = None) -> dict | None:
+    """Schätzung der beantworteten Mail aus Treffern einer Betreff-Suche (Graph-Form,
+    EWS für Hybrid-Nutzer): nur Nachrichten mit gleichem Betreff-Kern, dann dieselbe
+    Auswahl wie in der Konversation (`_beantwortete`). EWS liefert keine Empfänger
+    der Treffer — die Auswahl stützt sich dann auf Absender und `an` des Entwurfs."""
+    kern = betreff_kern(betreff)
+    if not kern:
+        return None
+    gleich = [m for m in nachrichten or [] if betreff_kern(m.get("subject") or "") == kern]
+    return _bezug_aus(_beantwortete(gleich, postfach, art, an, cc))
+
+
 _UUID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
 

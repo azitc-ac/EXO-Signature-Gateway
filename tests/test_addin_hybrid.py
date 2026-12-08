@@ -71,8 +71,21 @@ class FalschesPostfach:
         fi = root.find(".//m:FindItem", NS)
         if fi is not None:
             gleich = fi.find("m:Restriction/t:IsEqualTo", NS)
-            assert gleich.find("t:FieldURI", NS).get("FieldURI") == "message:InternetMessageId"
-            wert = gleich.find("t:FieldURIOrConstant/t:Constant", NS).get("Value")
+            enthaelt = fi.find("m:Restriction/t:Contains", NS)
+            if gleich is not None:
+                assert gleich.find("t:FieldURI", NS).get("FieldURI") == "message:InternetMessageId"
+                wert = gleich.find("t:FieldURIOrConstant/t:Constant", NS).get("Value")
+
+                def passt(m):
+                    return m["mid"] == wert
+            else:
+                assert enthaelt.find("t:FieldURI", NS).get("FieldURI") == "item:Subject"
+                assert enthaelt.get("ContainmentMode") == "Substring"
+                assert enthaelt.get("ContainmentComparison") == "IgnoreCase"
+                teil = enthaelt.find("t:Constant", NS).get("Value").lower()
+
+                def passt(m):
+                    return teil in m.get("betreff", "").lower()
             rms = ET.SubElement(ET.SubElement(body, M("FindItemResponse")), M("ResponseMessages"))
             for o in fi.findall("m:ParentFolderIds/t:DistinguishedFolderId", NS):
                 assert o.find("t:Mailbox/t:EmailAddress", NS).text == ziel
@@ -84,7 +97,7 @@ class FalschesPostfach:
                 ET.SubElement(rm, M("ResponseCode")).text = "NoError"
                 items = ET.SubElement(ET.SubElement(rm, M("RootFolder")), T("Items"))
                 for m in self.mails:
-                    if m["ordner"] == o.get("Id") and m["mid"] == wert:
+                    if m["ordner"] == o.get("Id") and passt(m):
                         ET.SubElement(ET.SubElement(items, T("Message")), T("ItemId"),
                                       {"Id": m["id"], "ChangeKey": "CK"})
             return 200, ET.tostring(env, encoding="utf-8")
@@ -99,8 +112,9 @@ class FalschesPostfach:
             ET.SubElement(rm, M("ResponseCode")).text = "NoError"
             msg = ET.SubElement(ET.SubElement(rm, M("Items")), T("Message"))
             ET.SubElement(msg, T("ItemId"), {"Id": m["id"]})
+            ET.SubElement(msg, T("Subject")).text = m.get("betreff", "")
             ET.SubElement(msg, T("Body"), {"BodyType": "HTML"}).text = m.get("html", "<p>x</p>")
-            ET.SubElement(msg, T("DateTimeReceived")).text = "2026-11-18T09:00:00Z"
+            ET.SubElement(msg, T("DateTimeReceived")).text = m.get("empfangen", "2026-11-18T09:00:00Z")
             mb = ET.SubElement(ET.SubElement(msg, T("From")), T("Mailbox"))
             ET.SubElement(mb, T("EmailAddress")).text = m.get("von", "kunde@extern.example")
             ET.SubElement(msg, T("InternetMessageId")).text = m["mid"]
@@ -241,8 +255,8 @@ def test_hybrid_nicht_gefunden_keine_schaetzung_entwurf_leer(lage, caplog):
         body = _abruf(HYBRID, art="reply", bezug=MID, konversation="AAQkAGI2", betreff="AW: Test",
                       an="kunde@extern.example")
     assert body == {"html": ""}
-    assert graph == [], "Schätzung (Konversation/Betreff) liefe über Graph — entfällt"
-    assert any("Schätzung über Konversation/Betreff entfällt" in r.getMessage() for r in caplog.records)
+    assert graph == [], "Schätzung über die Konversation liefe über Graph — entfällt"
+    assert any("keine Konversation, Betreff ohne Treffer" in r.getMessage() for r in caplog.records)
 
 
 def test_hybrid_ohne_anbindung_gar_kein_postfachabruf(lage):
@@ -383,3 +397,68 @@ def test_selfservice_nutzt_die_abwesenheit_je_postfach():
     quelle = (WURZEL / "app/webui/routen/selfservice.py").read_text("utf-8")
     assert "abwesenheit.funktion_aktiv()" not in quelle, \
         "Self-Service fragt je Postfach (abwesenheit.fuer_postfach)"
+
+
+# ── Antwort ohne inReplyTo: Betreff-Suche über EWS ──────────────────────────
+
+BETREFF = "Angebot 2026"
+
+
+def test_hybrid_ohne_inreplyto_findet_die_mail_ueber_den_betreff(lage):
+    store, ews, graph, bekannt = lage
+    store.update(EWS)
+    ews.mails = [
+        {"id": "I1", "ordner": "inbox", "mid": "<neu@extern.example>", "betreff": "AW: Angebot 2026",
+         "von": "kunde@extern.example", "refs": "<alt@firma.at>"},
+        {"id": "I2", "ordner": "inbox", "mid": "<fremd@extern.example>", "betreff": "Rechnung 17",
+         "von": "kunde@extern.example"}]
+    bekannt.add("<neu@extern.example>")              # die beantwortete Mail trägt eine eigene Signatur
+    body = _abruf(HYBRID, art="reply", betreff="AW: Angebot 2026", an="kunde@extern.example")
+    assert body["kette"] is True and body["html"] == addin.markiert("<p>SIG Kurz</p>")
+    assert graph == [], "kein Graph-Abruf für ein Postfach in der lokalen Organisation"
+    fi = ews.anfragen[0].find(".//m:FindItem", NS)
+    assert fi.find("m:Restriction/t:Contains/t:Constant", NS).get("Value") == "angebot 2026"
+
+
+def test_betreff_suche_nimmt_nur_den_gleichen_betreff_kern(lage):
+    store, ews, _, bekannt = lage
+    store.update(EWS)
+    ews.mails = [{"id": "I1", "ordner": "inbox", "mid": "<a@x>", "betreff": "Angebot 2026 Nachtrag",
+                  "von": "kunde@extern.example"}]
+    bekannt.add("<a@x>")
+    assert _abruf(HYBRID, art="reply", betreff="AW: Angebot 2026", an="kunde@extern.example") \
+        == {"html": ""}, "Teilstring-Treffer mit anderem Betreff zählt nicht"
+
+
+def test_betreff_suche_bevorzugt_den_absender_aus_dem_entwurf(lage):
+    store, ews, _, bekannt = lage
+    store.update(EWS)
+    ews.mails = [
+        {"id": "I1", "ordner": "inbox", "mid": "<falsch@x>", "betreff": BETREFF,
+         "von": "andere@extern.example", "empfangen": "2026-11-19T09:00:00Z"},     # jüngere Mail
+        {"id": "I2", "ordner": "inbox", "mid": "<richtig@x>", "betreff": BETREFF,
+         "von": "kunde@extern.example", "empfangen": "2026-11-18T09:00:00Z"}]
+    bekannt.add("<richtig@x>")
+    body = _abruf(HYBRID, art="reply", betreff="Re: " + BETREFF, an="kunde@extern.example")
+    assert body["kette"] is True
+
+
+def test_betreff_suche_ohne_betreff_oder_bei_fehler_bleibt_leer(lage, monkeypatch):
+    store, ews, graph, _ = lage
+    store.update(EWS)
+    assert _abruf(HYBRID, art="reply") == {"html": ""}
+    assert ews.anfragen == []
+
+    def kaputt(ziel, umschlag):
+        raise ews_onprem.EwsFehler("verbindung", "Exchange nicht erreichbar")
+    monkeypatch.setattr(ews_onprem, "_senden", kaputt)
+    assert _abruf(HYBRID, art="reply", betreff=BETREFF, an="kunde@extern.example") == {"html": ""}
+    assert graph == []
+
+
+def test_betreff_wert_geht_als_attribut_in_die_anfrage(lage):
+    store, ews, _, _ = lage
+    store.update(EWS)
+    boese = "x'] <![CDATA[ & \"y\""
+    assert ews_onprem.bezug_per_betreff(HYBRID, boese) == []
+    assert ews.anfragen[0].find(".//t:Contains/t:Constant", NS).get("Value") == boese

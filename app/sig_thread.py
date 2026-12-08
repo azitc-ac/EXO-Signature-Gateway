@@ -107,6 +107,10 @@ PRIVAT_KOPF = "X-Exo-Sig-Privat"
 # Nur ein Weg von dreien (Kopf, Markierung, Textprobe): Outlook mobil kann keinen
 # Kopf setzen, Outlook Classic verwirft Markierungen.
 ZUSATZ_KOPF = "X-Exo-Sig-Zusatz"
+# Das Verfassen-Add-in hat in einen Entwurf im Nur-Text-Format den Text-Block
+# gesetzt ("1"). Die HTML-Erkennung der Signatur (Markierung, Div) findet dort
+# nichts; ohne diesen Kopf stünde der Block nach dem Gateway doppelt.
+TEXT_KOPF = "X-Exo-Sig-Text"
 
 
 def addin_wahl(msg) -> bool | None:
@@ -114,6 +118,11 @@ def addin_wahl(msg) -> bool | None:
     keine Wahl des Add-ins (neue Mail, älterer Client, Knopf im Menüband)."""
     wert = (msg.get(ADDIN_KOPF) or "").strip()
     return True if wert == "1" else False if wert == "0" else None
+
+
+def addin_text(msg) -> bool:
+    """Hat das Add-in den Text-Block in einen Nur-Text-Entwurf gesetzt?"""
+    return (msg.get(TEXT_KOPF) or "").strip() == "1"
 
 
 def addin_zusatz(msg) -> set[str]:
