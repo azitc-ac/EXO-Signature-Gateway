@@ -443,6 +443,28 @@ def test_betreff_suche_bevorzugt_den_absender_aus_dem_entwurf(lage):
     assert body["kette"] is True
 
 
+def test_betreff_suche_absender_vorzug_entscheidet_wenn_die_empfaengerliste_nicht_passt(lage):
+    """EWS liefert keine Empfänger der Treffer: Mit mehreren Empfängern im Entwurf
+    trifft die genaue Zuordnung (erste Stufe von _beantwortete) nie. Dann entscheidet
+    der Absender-Vorzug: die jüngste Mail des ERSTEN Empfängers, nicht die jüngste überhaupt."""
+    store, ews, _, bekannt = lage
+    store.update(EWS)
+    ews.mails = [
+        {"id": "I1", "ordner": "inbox", "mid": "<neuer-fremder@x>", "betreff": BETREFF,
+         "von": "andere@extern.example", "empfangen": "2026-11-19T09:00:00Z"},
+        {"id": "I2", "ordner": "inbox", "mid": "<erster-empfaenger@x>", "betreff": BETREFF,
+         "von": "kunde@extern.example", "empfangen": "2026-11-18T09:00:00Z"}]
+    bekannt.add("<erster-empfaenger@x>")
+    body = _abruf(HYBRID, art="reply", betreff="Re: " + BETREFF,
+                  an="kunde@extern.example,dritter@extern.example")
+    assert body["kette"] is True, "Kette der Mail des ersten Empfängers, nicht der jüngsten"
+    bekannt.clear()
+    bekannt.add("<neuer-fremder@x>")
+    body = _abruf(HYBRID, art="reply", betreff="Re: " + BETREFF,
+                  an="kunde@extern.example,dritter@extern.example")
+    assert body["kette"] is not True
+
+
 def test_betreff_suche_ohne_betreff_oder_bei_fehler_bleibt_leer(lage, monkeypatch):
     store, ews, graph, _ = lage
     store.update(EWS)
@@ -462,3 +484,31 @@ def test_betreff_wert_geht_als_attribut_in_die_anfrage(lage):
     boese = "x'] <![CDATA[ & \"y\""
     assert ews_onprem.bezug_per_betreff(HYBRID, boese) == []
     assert ews.anfragen[0].find(".//t:Contains/t:Constant", NS).get("Value") == boese
+
+
+def test_ews_suche_haengt_nicht_ueber_die_frist_hinaus(lage, monkeypatch, caplog):
+    """Beide EWS-Wege (Kennung, Betreff): Hängt Exchange lokal, bleibt der Entwurf leer
+    und der Abruf kommt binnen der Frist zurück."""
+    import time
+    import ews_onprem
+    store, _, _, _ = lage
+    store.update(EWS)
+    monkeypatch.setattr(av, "EWS_BEZUG_FRIST_S", 0.2)
+
+    def haengt(*a, **k):
+        time.sleep(1.5)
+        return []
+    monkeypatch.setattr(ews_onprem, "bezug_per_betreff", haengt)
+    monkeypatch.setattr(ews_onprem, "bezug_per_kennung", haengt)
+    async def lauf(q):
+        req = _Req("Bearer " + _token(preferred_username=HYBRID))
+        req.query_params = {"client": "PC", "art": "reply", **q}
+        t0 = time.monotonic()
+        antwort = await av.verfassen_signatur(req)
+        return json.loads(antwort.body), time.monotonic() - t0   # asyncio.run wartet danach auf den Thread
+    for q in ({"betreff": "Re: " + BETREFF, "an": "kunde@extern.example"},
+              {"bezug": "<x@y>", "an": "kunde@extern.example"}):
+        body, dauer = asyncio.run(lauf(q))
+        assert body == {"html": ""}
+        assert dauer < 1.0, f"wartete auf den hängenden Aufruf ({dauer:.2f} s)"
+    assert "keine Antwort binnen" in caplog.text

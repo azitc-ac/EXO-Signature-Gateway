@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.65 — 2026-12-08 — Nur-Text-Signatur nur mit Text im Entwurf, Hinweise nach Baustein-Quelle, Frist für die Betreff-Suche
+
+- Nur-Text-Entwürfe: Die Kopfzeile des Add-ins schaltet den Rückfall des Gateways nur ab, wenn der Text-Block der Vorlage auch im Entwurf steht. Löscht der Anwender den eingesetzten Block, fügt das Gateway die Signatur beim Versand wie zuvor an.
+- Texte, die zusagen, das Gateway füge die Signatur beim Versand an (Aufgabenbereich bei Nur-Text-Mails, Vorlagen-Editor bei zu großen Signaturen, Einrichtung bei Antworten ohne Anbindung), richten sich nach „Quelle der Bausteine“: Ist das Gateway für die Signatur nicht zuständig, sagen sie das.
+- Die Suche nach der beantworteten Mail über Exchange lokal wartet höchstens 8 Sekunden; danach bleibt der Entwurf leer und das Gateway verfährt wie ohne Bezug.
+- „Quelle der Bausteine“ nennt weitere Fälle, die bei „Gateway: nein“ offen bleiben: Nur-Text-Mails auf Outlook mobil, Antworten von Postfächern in der lokalen Exchange ohne Anbindung, private Mails auf Outlook mobil und die Wirkung von „Letztes Wort bei Antworten“.
+
+**Zu tun:** nichts.
+
 ## v1.15.64 — 2026-12-08 — Verfassen-Add-in: zu große Signatur ohne eingebettete Bilder, passender Hinweis
 
 - Passt der Block aus Signatur, Banner und Disclaimer nicht in Outlooks Grenze von 30.000 Zeichen, fügt das Add-in ihn jetzt ohne die eingebetteten Bilder ein (verlinkte Bilder bleiben), sofern er so passt; der Hinweis in Outlook sagt das. Das betrifft vor allem Clients ohne Inline-Anhänge.

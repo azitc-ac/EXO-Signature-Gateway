@@ -1531,9 +1531,18 @@ class SignatureHandler:
             # Baut das Gateway die Signatur überhaupt? Sonst fasst es die des
             # Add-ins nicht an: keine Korrektur, kein Ersetzen (BAUSTEIN_SIG_GATEWAY).
             _sig_gw = _pol_frueh.gateway_baut("sig")
+            # Nur-Text-Entwurf mit Kopf des Add-ins: Der Kopf allein gilt nicht — löscht
+            # die Nutzerin den Block, fügt das Gateway ihn wieder an. Dazu muss ein
+            # Text-Block einer Vorlage (Signatur, Antwort-, interne Signatur) im
+            # Entwurf stehen.
             _text_vom_addin = sig_thread.addin_text(msg)
             if sig_thread.TEXT_KOPF in msg:
                 del msg[sig_thread.TEXT_KOPF]
+            if _text_vom_addin:
+                _text_vom_addin = mail_processor.text_block_im_entwurf(msg, [
+                    signature_engine.render(user_data, template_name=_vorlagen[k],
+                                            extra=_vorlage_extra)[1]
+                    for k in ("sig", "min", "intern") if _vorlagen.get(k)])
             _im_entwurf = (not suppress_html_sig
                            and (mail_processor._has_own_sig_in_compose_area(msg)
                                 or _text_vom_addin))

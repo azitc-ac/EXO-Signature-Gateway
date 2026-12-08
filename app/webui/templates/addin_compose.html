@@ -521,7 +521,9 @@
         koerper.getTypeAsync(function(tr) {
           if (tr.status === Office.AsyncResultStatus.Succeeded && tr.value === Office.CoercionType.Text) {
             _ersetztGerade = false;
-            showStatus('Nur-Text-Mail: Die Signatur fügt das Gateway beim Versand ein.', 'ok');
+            showStatus({{ gateway_signiert|tojson }}
+              ? 'Nur-Text-Mail: Die Signatur fügt das Gateway beim Versand ein.'
+              : 'Nur-Text-Mail: Die Signatur wurde nicht eingefügt.', 'ok');
             return;
           }
           _sigSetzen();

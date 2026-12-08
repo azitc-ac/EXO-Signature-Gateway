@@ -406,6 +406,20 @@ def _zusatz_vorgesehen(ident: str, in_kette: bool, alle_intern: bool) -> bool:
     return bool(e["banner"] or e["disclaimer"])
 
 
+# Das Add-in wartet beim Verfassen auf die Antwort (der Abruf hat kein eigenes Zeitlimit,
+# Office bricht erst nach ≈300 s ab). Ein EWS-Aufruf darf bis ews_onprem.ZEITLIMIT_S (20 s)
+# dauern, die Suche braucht zwei davon — darüber hinaus bleibt der Entwurf besser leer
+# (das Gateway signiert beim Versand wie ohne Bezug), als dass der Anwender wartet.
+EWS_BEZUG_FRIST_S = 8
+
+
+async def _ews_mit_frist(funktion, *args):
+    """`funktion(*args)` (blockierend) im Thread, höchstens EWS_BEZUG_FRIST_S lang.
+    Der Thread läuft nach Ablauf zu Ende (er endet spätestens am Zeitlimit des
+    einzelnen EWS-Aufrufs); der Abruf wartet nicht mehr auf ihn."""
+    return await asyncio.wait_for(asyncio.to_thread(funktion, *args), EWS_BEZUG_FRIST_S)
+
+
 async def _bezug_per_kennung(ident: str, message_id: str, weg: str) -> dict | None:
     """Die beantwortete Mail genau (item.inReplyTo) — `weg` aus
     ews_onprem.postfach_weg: EXO-Postfach über Graph (unverändert), Hybrid-Nutzer
@@ -418,10 +432,10 @@ async def _bezug_per_kennung(ident: str, message_id: str, weg: str) -> dict | No
     if weg != ews_onprem.WEG_EWS:
         return None
     try:
-        treffer = await asyncio.to_thread(ews_onprem.bezug_per_kennung, ident, message_id)
+        treffer = await _ews_mit_frist(ews_onprem.bezug_per_kennung, ident, message_id)
     except Exception as exc:                                 # noqa: BLE001 — EwsFehler u. a.
         log.warning("Verfassen-Add-in: beantwortete Mail von %s über Exchange lokal nicht "
-                    "lesbar — %s", ident, exc)
+                    "lesbar — %s", ident, str(exc) or f"keine Antwort binnen {EWS_BEZUG_FRIST_S} s")
         return None
     return graph_client.bezug_aus_treffern(treffer)
 
@@ -435,10 +449,10 @@ async def _bezug_per_betreff_ews(ident: str, antwort: dict) -> dict | None:
     if not kern:
         return None
     try:
-        treffer = await asyncio.to_thread(ews_onprem.bezug_per_betreff, ident, kern)
+        treffer = await _ews_mit_frist(ews_onprem.bezug_per_betreff, ident, kern)
     except Exception as exc:                                 # noqa: BLE001 — EwsFehler u. a.
         log.warning("Verfassen-Add-in: Betreff-Suche für %s über Exchange lokal nicht möglich — %s",
-                    ident, exc)
+                    ident, str(exc) or f"keine Antwort binnen {EWS_BEZUG_FRIST_S} s")
         return None
     return graph_client.bezug_aus_betreff_treffern(treffer, ident, antwort["betreff"], antwort["art"],
                                                    antwort["an"], antwort["cc"])
@@ -688,14 +702,17 @@ async def verfassen_signatur(request: Request):
                         OUTLOOK_SIGNATUR_MAX, plattform)
             marked, bilder, zu_gross, ohne_bilder = schlank, [], 0, True
     if zu_gross:
+        import policies
         # setSignatureAsync schlüge fehl (Classic: „Parameter name: data“). Nichts
         # einfügen — das Gateway fügt die Signatur beim Versand an.
         log.warning("Verfassen-Add-in: Signatur %r für %s hat %d Zeichen — Outlooks "
                     "Signaturbereich nimmt höchstens %d (%s); "
-                    "nicht eingefügt, das Gateway signiert beim Versand (%s)",
+                    "nicht eingefügt, %s (%s)",
                     vorlage, email, zu_gross, OUTLOOK_SIGNATUR_MAX,
                     "ohne die Bilder gezählt, zu lang ist der Text" if inline
-                    else "Client ohne Inline-Anhänge, eingebettete Bilder zählen mit", plattform)
+                    else "Client ohne Inline-Anhänge, eingebettete Bilder zählen mit",
+                    "das Gateway signiert beim Versand" if policies.gateway_baut("sig")
+                    else "das Gateway ist für die Signatur nicht zuständig", plattform)
         return JSONResponse({"html": "", "kette": kette, "vorlage": vorlage,
                              "zu_gross": zu_gross, "max": OUTLOOK_SIGNATUR_MAX,
                              "gateway": policies.gateway_baut("sig")},

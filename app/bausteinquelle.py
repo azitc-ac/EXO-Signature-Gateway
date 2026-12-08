@@ -28,10 +28,32 @@ _PFLICHT = ("pflicht_disclaimer",
             "Text löscht, sendet ohne ihn.",
             (VERFASSEN, r"def verfassen_signatur"))
 
+JS = "app/webui/static/verfassen_ereignis.js"
+_NUR_TEXT_MOBIL = ("nur_text_mobil",
+                   "{Name} fehlt in Nur-Text-Mails auf Outlook mobil: Das Add-in kennzeichnet den Entwurf "
+                   "dort nicht für das Gateway (Kopfzeilen sind für mobile Clients nicht dokumentiert) und "
+                   "setzt deshalb nichts ein.",
+                   (JS, r"function textMelden"))
+_HYBRID_OHNE_ANBINDUNG = ("hybrid_ohne_anbindung",
+                          "{Name} fehlt bei Antworten von Postfächern in der lokalen Exchange ohne Anbindung "
+                          "an Exchange lokal: Das Add-in kennt die beantwortete Mail nicht, der Entwurf bleibt leer.",
+                          (VERFASSEN, r"if weg != ews_onprem\.WEG_EWS"))
+_PRIVAT_MOBIL = ("privat_mobil",
+                 "Private Mails: Das Stichwort im Betreff wertet nur das Gateway aus. Das Add-in kennt die Wahl "
+                 "„Privat“ nur im Aufgabenbereich, und deren Kennzeichnung per Kopfzeile ist für Outlook mobil "
+                 "nicht dokumentiert — {name} steht dort auch in privaten Mails.",
+                 (JS, r"PRIVAT_MERKER"))
+_LETZTES_WORT = ("letztes_wort",
+                 "Bei Antworten gilt, was das Add-in eingesetzt hat: Die Wahl „Letztes Wort bei Antworten“ "
+                 "wirkt nur, solange das Gateway die Signatur baut — es ersetzt keine Signatur des Add-ins.",
+                 ("app/handler.py", r"_sig_gw and _im_entwurf and _addin_wahl is not None"))
+
 LUECKEN: dict[str, list[tuple[str, str, tuple[str, str]]]] = {
-    "sig": [_OHNE_OUTLOOK, _CLIENT_OHNE_EREIGNIS],
-    "banner": [_OHNE_OUTLOOK, _CLIENT_OHNE_EREIGNIS],
-    "disclaimer": [_PFLICHT, _OHNE_OUTLOOK, _CLIENT_OHNE_EREIGNIS],
+    "sig": [_OHNE_OUTLOOK, _CLIENT_OHNE_EREIGNIS, _NUR_TEXT_MOBIL, _HYBRID_OHNE_ANBINDUNG,
+            _PRIVAT_MOBIL, _LETZTES_WORT],
+    "banner": [_OHNE_OUTLOOK, _CLIENT_OHNE_EREIGNIS, _NUR_TEXT_MOBIL, _HYBRID_OHNE_ANBINDUNG, _PRIVAT_MOBIL],
+    "disclaimer": [_PFLICHT, _OHNE_OUTLOOK, _CLIENT_OHNE_EREIGNIS, _NUR_TEXT_MOBIL,
+                   _HYBRID_OHNE_ANBINDUNG, _PRIVAT_MOBIL],
 }
 
 

@@ -1138,8 +1138,9 @@
             Outlook im Web der lokalen Exchange kennt Add-in-Funktionen nur bis Mailbox 1.6;
             Outlook für iOS/Android mit lokalem Konto lädt keine Add-ins.</li>
           <li>Antworten: Die beantwortete Mail sucht das Gateway über die Anbindung an Exchange lokal
-            (Posteingang und Gesendete Elemente). Ohne sie bleibt der Entwurf bei Antworten leer, und das
-            Gateway signiert beim Versand.</li>
+            (Posteingang und Gesendete Elemente). Ohne sie bleibt der Entwurf bei Antworten leer{% if gateway_signiert %}, und das
+            Gateway signiert beim Versand{% else %}, und die Signatur fehlt (das Gateway ist dafür
+            nicht zuständig){% endif %}.</li>
           <li>Empfohlen: Manifest herunterladen, auf den Exchange-Server legen und den Befehl mit
             <code>-FileData</code> nehmen (Pfad anpassen). Der Befehl mit <code>-Url</code> lädt das Manifest
             aus dem Exchange-Dienst heraus, nicht von deinem Rechner und nicht über die Proxy-Einstellung

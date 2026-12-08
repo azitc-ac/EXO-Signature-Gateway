@@ -2062,6 +2062,29 @@ def extract_html(msg: email.message.Message) -> str | None:
     return None
 
 
+def _klartext_zeilen(text: str) -> list[str]:
+    """Zeilen eines Nur-Text-Rumpfs, Leerraum vereinheitlicht, nur die prüfbaren."""
+    zeilen = (_LEERRAUM_RE.sub(" ", z).strip() for z in (text or "").splitlines())
+    return list(dict.fromkeys(z for z in zeilen if len(z) >= _ZEILE_MIN))
+
+
+_TEXT_ZITAT_RE = re.compile(r"^(>|-{3,}\s*(Original|Ursprüngliche|Weitergeleitete)|(Von|From):)", re.MULTILINE)
+
+
+def text_block_im_entwurf(msg: email.message.Message, texte: list[str]) -> bool:
+    """Steht der Text-Block einer der Vorlagen `texte` im Nur-Text-Entwurf (vor dem
+    Zitat)? Dieselbe Schwelle wie bei der Textprobe der Zusätze: mindestens 80 %
+    der Zeilen einer Vorlage. Hat keine Vorlage prüfbare Zeilen (alle zu kurz),
+    gibt es nichts zu prüfen — dann gilt der Kopf des Add-ins."""
+    listen = [z for z in (_klartext_zeilen(t) for t in texte if t) if z]
+    if not listen:
+        return True
+    roh = extract_text(msg) or ""
+    zitat = _TEXT_ZITAT_RE.search(roh)
+    im_text = set(_klartext_zeilen(roh[:zitat.start()] if zitat else roh))
+    return any(len(set(z) & im_text) / len(z) >= 0.8 for z in listen)
+
+
 def extract_text(msg: email.message.Message) -> str | None:
     """Text/plain-Rumpf (kein Anhang), oder None. Gegenstück zu extract_html."""
     for part in msg.walk():

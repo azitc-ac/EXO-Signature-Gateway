@@ -192,10 +192,12 @@ async def addin_compose(request: Request):
     # Stille Anmeldung (seit v1.12.97) wie im Aufgabenbereich /self: dieselben
     # Angaben aus derselben Quelle, derselbe Baustein, derselbe Tausch-Endpunkt.
     # Das Exchange-Identitätstoken trägt hier ohnehin KNOPF_FORM_PFAD als `aud`.
+    import policies
     from webui.routen.addin_verfassen import naa_seitenangaben
     resp = templates.TemplateResponse(request=request, name="addin_compose.html",
                                       context={**naa_seitenangaben(),
-                                               "privat_kopf": sig_thread.PRIVAT_KOPF})
+                                               "privat_kopf": sig_thread.PRIVAT_KOPF,
+                                               "gateway_signiert": policies.gateway_baut("sig")})
     resp.headers["Cache-Control"] = _NO_STORE
     return resp
 

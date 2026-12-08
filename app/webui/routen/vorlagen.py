@@ -703,6 +703,7 @@ async def template_editor(request: Request, user: str = Depends(_check_auth)):
             "template_kind": template_kind,
             "custom_vars": custom_vars,
             "outlook_zu_gross": outlook_zu_gross,
+            "gateway_signiert": __import__("policies").gateway_baut("sig"),
             "outlook_bilder": outlook_bilder,
             "gateway_name": _gateway_name(),
             # Nachrichten an Postfachinhaber. Sie liegen im selben Verzeichnis

@@ -201,7 +201,8 @@
   {{ "{:,}".format(outlook_zu_gross).replace(",", ".") }} Zeichen, Outlook nimmt höchstens 30.000.
   Eingebettete Bilder zählen dabei nicht mit — das Verfassen-Add-in gibt sie als Anhang
   mit —, zu lang ist also der Text bzw. der HTML-Aufbau. Das Add-in fügt die Signatur
-  nicht ein; das Gateway hängt sie beim Versand an.
+  nicht ein{% if gateway_signiert %}; das Gateway hängt sie beim Versand an{% else %}, und das Gateway hängt sie
+  nicht an (Quelle der Bausteine: Add-in){% endif %}.
 </div>
 {% endif %}
 {% if outlook_bilder and outlook_bilder|sum > 150 * 1024 %}
