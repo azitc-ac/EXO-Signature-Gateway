@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.61 — 2026-12-08 — Diagnose-Add-in „EXO Senden-Prüfung“ (auf Wunsch aktivierbar)
+
+- Das Gateway kann ein eigenes Diagnose-Add-in „EXO Senden-Prüfung“ ausliefern. Es zeigt je Outlook-Client, ob sich der Nachrichtentext beim Senden noch ändern lässt — Grundlage dafür, ob eine Schlussprüfung vor dem Versand in den eingesetzten Clients möglich ist. Es reagiert auf das Senden-Ereignis, versucht den Nachrichtentext auf vier Wegen zu ändern (`setAsync`, `setSignatureAsync`, `prependAsync`, `setSelectedDataAsync`), liest ihn zurück und schreibt Ergebnis und Client-Kennung ins Protokoll („Senden-Prüfung“). Die Nachricht wird immer gesendet (Sendemodus „PromptUser“).
+- Ausgeliefert wird es nur, wenn die Umgebungsvariable `EXO_PROBE_ONMESSAGESEND=1` gesetzt ist (in `.env`); sonst antworten alle Adressen mit 404. Es hat eigene Kennung, eigene Adressen und keinen Fassungsstand; das Verfassen-Manifest bleibt unverändert und enthält kein OnMessageSend.
+
+**Zu tun:** nichts. Ohne die Variable ist das Add-in nicht erreichbar.
+
 ## v1.15.60 — 2026-12-08 — Zurück aus „Nur Add-in“: Verteilerliste wird gefüllt; Wartehinweis bei Least Privilege
 
 - Beim Wechsel von „Nur Add-in“ in einen Gateway-Betrieb (SMTP Port 25, Graph-only, Graph++) füllt das Gateway die Verteilerliste für alle verarbeiteten Postfächer im Hintergrund. Die Seite nennt, dass Connector und Transportregeln im Schritt „Connector“ eingerichtet werden und die Regel neue Mitglieder erst nach bis zu etwa drei Stunden erfasst.

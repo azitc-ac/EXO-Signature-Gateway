@@ -38,6 +38,8 @@ services:
       WEBUI_PORT: 8080
       WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:-}
       WEBUI_PASSWORD: ${WEBUI_PASSWORD:-}
+      # Diagnose: 1 liefert das Add-in „EXO Senden-Prüfung“ aus (Vorgabe: aus).
+      EXO_PROBE_ONMESSAGESEND: ${EXO_PROBE_ONMESSAGESEND:-}
       # Env seeds (used only on first start before settings.json exists)
       EXO_PORT: ${EXO_PORT:-25}
       FALLBACK_ON_ERROR: ${FALLBACK_ON_ERROR:-true}

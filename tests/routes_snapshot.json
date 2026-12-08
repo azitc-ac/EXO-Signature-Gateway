@@ -70,6 +70,27 @@
     "name": "addin_manifest"
   },
   {
+    "pfad": "/addin/probe-senden/laufzeit.html",
+    "methoden": [
+      "GET"
+    ],
+    "name": "probe_laufzeit_html"
+  },
+  {
+    "pfad": "/addin/probe-senden/laufzeit.js",
+    "methoden": [
+      "GET"
+    ],
+    "name": "probe_laufzeit_js"
+  },
+  {
+    "pfad": "/addin/probe-senden/manifest.xml",
+    "methoden": [
+      "GET"
+    ],
+    "name": "probe_manifest"
+  },
+  {
     "pfad": "/addin/tab/sitzung",
     "methoden": [
       "POST"
@@ -208,6 +229,13 @@
       "POST"
     ],
     "name": "addin_meldung"
+  },
+  {
+    "pfad": "/api/addin/probe-senden/ergebnis",
+    "methoden": [
+      "POST"
+    ],
+    "name": "probe_ergebnis"
   },
   {
     "pfad": "/api/addin/signature",

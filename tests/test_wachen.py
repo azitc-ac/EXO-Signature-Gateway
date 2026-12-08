@@ -94,6 +94,10 @@ ERLAUBT_OHNE_ANMELDUNG: dict[str, str] = {
     "/addin/verfassen/laufzeit.js":   "Ereignis-Skript mit MSAL, enthält keine Geheimnisse",
     "/.well-known/microsoft-officeaddins-allowed.json": "Freigabeliste für SSO in Classic Outlook",
     "/api/addin/verfassen/signatur":  "Prüft ein Entra-Zugriffstoken statt einer Sitzung",
+    "/addin/probe-senden/manifest.xml":  "Diagnose-Add-in, nur mit Umgebungsvariable (sonst 404); enthält keine Geheimnisse",
+    "/addin/probe-senden/laufzeit.html": "Diagnose-Add-in, nur mit Umgebungsvariable (sonst 404)",
+    "/addin/probe-senden/laufzeit.js":   "Diagnose-Add-in, nur mit Umgebungsvariable (sonst 404); enthält keine Geheimnisse",
+    "/api/addin/probe-senden/ergebnis":  "Diagnose-Add-in meldet Client und Ergebnis ins Protokoll; nur mit Umgebungsvariable, gekürzt, 60 je Stunde",
     "/api/addin/meldung":             "Fehlerbericht aus Outlook ins Protokoll — auch ohne Anmeldung (gescheiterter Token-Abruf ist selbst eine Ursache); gekürzt, begrenzt je Absender und Stunde",
     "/addin/tab/sitzung":             "Ist die stille Anmeldung von Tab und Aufgabenbereich: prüft ein Entra-Zugriffstoken (NAA) "
                                         "oder ein Exchange-Identitätstoken (nur Hybrid-Nutzer), vergibt nur ROLE_SELF",
