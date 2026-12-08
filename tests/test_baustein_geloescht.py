@@ -127,3 +127,11 @@ def test_wieder_einfuegen_gilt_nur_wo_das_gateway_den_baustein_baut(anlage):
 def test_schluessel_sind_deklariert_und_vorgabe_ist_einfuegen():
     for b in ("SIG", "BANNER", "DISCLAIMER"):
         assert settings_store.DEFAULTS[f"BAUSTEIN_{b}_WIEDER_EINFUEGEN"] is True
+
+
+def test_luecken_nur_wenn_das_addin_baut_und_das_gateway_nicht():
+    """Die Box „Ohne das Gateway als Rückfall“ beschreibt Lücken des Add-ins; baut niemand den Baustein, gibt es keine."""
+    t = (WURZEL / "app/webui/templates/settings_signature.html").read_text(encoding="utf-8")
+    assert "el.hidden = !(addin && !document.getElementById('bq-' + b + '-gateway').checked)" in t
+    for b in ("sig", "banner", "disclaimer"):
+        assert f'id="bq-niemand-{b}"' in t

@@ -68,6 +68,7 @@
         {% for kennung, text in bausteine.luecken("sig", "Signatur") %}<li data-luecke="sig:{{ kennung }}">{{ text }}</li>{% endfor %}
       </ul>
     </div>
+    <p class="hint" id="bq-niemand-sig" style="margin:8px 0 0" hidden>Keine Signatur: weder Add-in noch Gateway setzen sie.</p>
     {% set z = bausteine.zustand("banner") %}
     <h4 style="margin:10px 0 4px">Banner</h4>
     <div class="settings-row">
@@ -95,6 +96,7 @@
         {% for kennung, text in bausteine.luecken("banner", "Banner") %}<li data-luecke="banner:{{ kennung }}">{{ text }}</li>{% endfor %}
       </ul>
     </div>
+    <p class="hint" id="bq-niemand-banner" style="margin:8px 0 0" hidden>Kein Banner: weder Add-in noch Gateway setzen ihn.</p>
     {% set z = bausteine.zustand("disclaimer") %}
     <h4 style="margin:10px 0 4px">Disclaimer</h4>
     <div class="settings-row">
@@ -122,6 +124,7 @@
         {% for kennung, text in bausteine.luecken("disclaimer", "Disclaimer") %}<li data-luecke="disclaimer:{{ kennung }}">{{ text }}</li>{% endfor %}
       </ul>
     </div>
+    <p class="hint" id="bq-niemand-disclaimer" style="margin:8px 0 0" hidden>Kein Disclaimer: weder Add-in noch Gateway setzen ihn.</p>
   </div>
   <div id="bq-rueckfrage" style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 12px;color:#92400e;font-size:13px;margin:12px 0 0" hidden role="alertdialog" aria-live="assertive">
     <b id="bq-rueckfrage-namen">Nur noch vom Add-in?</b> Das Gateway fügt dann nichts mehr an; es gelten die
@@ -613,7 +616,11 @@ function _bqLueckenZeigen() {
   // Je Baustein steht der Satz zu den offenen Fällen, solange das Gateway ihn nicht mehr anfügt.
   _BQ.forEach(b => {
     const el = document.getElementById('bq-luecken-' + b);
-    if (el) el.hidden = document.getElementById('bq-' + b + '-gateway').checked;
+    const addin = document.getElementById('bq-' + b + '-addin').checked;
+    // Lücken gibt es nur, wenn das Add-in den Baustein baut und das Gateway nicht als Rückfall dient.
+    if (el) el.hidden = !(addin && !document.getElementById('bq-' + b + '-gateway').checked);
+    const keiner = document.getElementById('bq-niemand-' + b);
+    if (keiner) keiner.hidden = addin || document.getElementById('bq-' + b + '-gateway').checked;
     // „Wieder einfügen“ wirkt nur, wo das Gateway den Baustein anfügt: sonst ausgegraut mit Satz.
     const wieder = document.getElementById('bq-' + b + '-wieder'), hinweis = document.getElementById('bq-wieder-' + b + '-hinweis');
     const aus = !document.getElementById('bq-' + b + '-gateway').checked;

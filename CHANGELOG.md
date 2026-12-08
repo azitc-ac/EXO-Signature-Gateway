@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.74 — 2026-12-08 — Quelle der Bausteine: Lückenhinweis nur, wo es Lücken gibt
+
+- Der Kasten „Ohne das Gateway als Rückfall“ erscheint nur noch, wenn das Add-in einen Baustein setzt und das Gateway ihn nicht anfügt. Setzt ihn weder Add-in noch Gateway, steht stattdessen eine Zeile („Kein Banner: weder Add-in noch Gateway setzen ihn.“); gilt für Signatur, Banner und Disclaimer.
+
+**Zu tun:** nichts.
+
 ## v1.15.73 — 2026-12-08 — Gelöschte Bausteine wieder einfügen oder weglassen
 
 - Hat das Verfassen-Add-in Signatur, Banner oder Disclaimer in den Entwurf gesetzt und jemand löscht den Baustein vor dem Senden, fügt das Gateway ihn beim Versand wieder an. Unter **Einstellungen → Signatur → Quelle der Bausteine** lässt sich das je Baustein abschalten („… im Entwurf gelöscht, fügt das Gateway … wieder ein“); dann bleibt ein gelöschter Baustein weg. Die Wahl wirkt nur, wo das Gateway den Baustein anfügt; sonst ist sie ausgegraut.
