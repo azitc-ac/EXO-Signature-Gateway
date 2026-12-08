@@ -35,14 +35,7 @@ def test_karte_zeigt_jede_luecke_je_baustein(client):
     html = _seite(client)
     assert f"<h3 style=\"margin-top:0;margin-bottom:8px\">{bausteinquelle.ABSCHNITT}</h3>" in html
     assert html.count('id="bq-luecken"') == 1          # EINE Box für alle drei Bausteine
-    assert 'data-luecke' not in html and bausteinquelle.SONDERFAELLE in html   # eine Zeile statt Liste je Baustein
-    for zeile in bausteinquelle.CLIENTS:
-        for z in zeile:
-            assert z in html, z
-    # Der Pflicht-Disclaimer gehört zum Disclaimer, nicht zur Signatur
-    kennungen = {b: {k for k, _ in bausteinquelle.luecken(b, b)} for b, _ in bausteinquelle.BAUSTEINE}
-    assert "pflicht_disclaimer" in kennungen["disclaimer"]
-    assert "pflicht_disclaimer" not in kennungen["sig"] | kennungen["banner"]
+
 
 
 def test_jede_luecke_hat_ihren_beleg_im_code():
@@ -144,17 +137,20 @@ def test_verweis_test_schlaegt_bei_totem_verweis_an(monkeypatch):
 
 
 def test_box_nennt_wenige_kurze_punkte_ohne_technik(client):
-    """Eine Box für alle Bausteine, Alltagssprache; Versionen und Schnittstellen nur unter „Details“."""
+    """Eine Box für alle Bausteine, Alltagssprache; Versionen und Schnittstellen nur in der Doku."""
     import re as _re
     html = _seite(client)
     box = html[html.index('id="bq-luecken"'):]
-    box_oben = box[:box.index("<details")]
+    box_oben = box[:box.index('id="bq-rueckfrage"')]
     assert box_oben.count("<li") == 2
     for p in (bausteinquelle.ohne_outlook(["sig", "banner"]), bausteinquelle.korrektur(["sig", "disclaimer"])):
         assert not _re.search(r"\d\.\d|Mailbox|App-Stand|Kopfzeile|API|Build", p), p
         assert p in box_oben
     assert not _re.search(r"Mailbox|App-Stand|Kopfzeilen|Build|4\.2352", box_oben)
-    assert "≥ 2104 (Build 13929.20296)" in box[box.index("<details"):]     # Versionen nur unter Details
+    # Lange Texte gehören nicht in die Oberfläche: kein <details>, keine Tabelle — nur der Link zur Doku
+    box_ganz = box[:box.index('id="bq-rueckfrage"')]
+    assert "<details" not in box_ganz and "<table" not in box_ganz and "data-luecke" not in box_ganz
+    assert f'href="{bausteinquelle.DOKU_URL}"' in box_ganz and ">Mehr dazu<" in box_ganz
     # je nach betroffenen Bausteinen gekürzt; nur Banner: zweiter Punkt entfällt
     assert bausteinquelle.ohne_outlook(["banner"]).endswith("den Banner nicht")
     assert bausteinquelle.korrektur(["sig"]) == "gelöschte oder falsch gewählte Signaturen werden nicht korrigiert"
@@ -168,3 +164,25 @@ def test_hybrid_punkt_ist_keine_grenze_des_addins():
     alle = " ".join(t for b in bausteinquelle.LUECKEN for _, t, _ in bausteinquelle.LUECKEN[b])
     assert "Hybrid" not in alle and "Exchange-Server" not in alle
     assert not hasattr(bausteinquelle, "hybrid_luecke")
+
+
+def _github_anker(titel: str) -> str:
+    return "-".join(re.sub(r"[^\w\s-]", "", titel.lower()).split())
+
+
+def test_mehr_dazu_zeigt_auf_vorhandene_ueberschrift_in_der_doku():
+    doku = (WURZEL / bausteinquelle.DOKU_DATEI).read_text(encoding="utf-8")
+    anker = {_github_anker(m.group(1)) for m in re.finditer(r"^#{1,6}\s+(.+?)\s*$", doku, re.M)}
+    assert bausteinquelle.DOKU_URL.split("#", 1)[1] in anker
+    assert bausteinquelle.DOKU_URL.startswith("https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/")
+
+
+def test_doku_traegt_die_langfassung():
+    """Versionen und Sonderfälle stehen vollständig in der Doku, nicht in der Oberfläche."""
+    doku = (WURZEL / bausteinquelle.DOKU_DATEI).read_text(encoding="utf-8")
+    abschnitt = doku[doku.index("## " + bausteinquelle.DOKU_ABSCHNITT):]
+    abschnitt = abschnitt[:abschnitt.index("\n## ", 5)]
+    for zeile in bausteinquelle.CLIENTS:
+        assert " | ".join(zeile) in abschnitt, zeile
+    for wort in ("Nur-Text", "„Privat“", "Pflicht-Disclaimer", "Letztes Wort", "Exchange lokal"):
+        assert wort in abschnitt, wort

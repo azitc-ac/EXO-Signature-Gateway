@@ -21,6 +21,25 @@
 
 <img src="screenshots/baukasten-kompakt.png" width="820" alt="Baukasten: Bausteine Name und Telefon aufgeklappt mit ihren Einstellungen">
 
+## Quelle der Bausteine: Add-in oder Gateway
+Signatur, Banner und Disclaimer kommen entweder vom Add-in (beim Verfassen in Outlook), vom Gateway (beim Versand) oder von beiden. Wer das Gateway für einen Baustein abschaltet (*Einstellungen → Signatur → Quelle der Bausteine*), verzichtet auf den Rückfall beim Versand. Dann gilt:
+
+- Mails, die nicht aus Outlook kommen (Drucker, Skripte, andere Programme), bekommen den Baustein nicht — das Add-in greift nur beim Verfassen in Outlook.
+- Gelöschte oder falsch gewählte Signaturen sowie gelöschte Disclaimer werden nicht korrigiert. Ein Pflicht-Disclaimer lässt sich so nicht erzwingen: Wer das Add-in nicht lädt oder den Text im Entwurf löscht, sendet ohne ihn.
+- Ältere Outlook-Clients unterstützen die Ereignisse zum Verfassen nicht. Mindestversionen nach Microsoft Learn („Outlook API requirement sets“, „Activate add-ins with events“, „Event-based activation in Outlook on mobile devices“):
+
+| Client | Signatur beim Verfassen ab | Nachziehen bei Empfänger-/Absender-Wechsel ab |
+|---|---|---|
+| Outlook klassisch (Windows) | ≥ 2104 (Build 13929.20296) | ≥ 2110 / ≥ 2304 |
+| Outlook für Mac (neue Oberfläche) | ≥ 16.38.506 | keine Angabe von Microsoft |
+| Outlook-App iOS/Android | ≥ 4.2352.0 | ≥ 4.2425.0 / ≥ 4.2502.0 |
+| Outlook im Web, neues Outlook | immer aktuell | immer aktuell |
+
+  Für Outlook für Mac nennt Microsoft keine Mindestversion je Ereignis, nur die Version der neuen Oberfläche.
+- Auf Outlook mobil werden Nur-Text-Mails und das Stichwort „Privat“ nicht berücksichtigt: Das Add-in kann den Entwurf dort nicht für das Gateway kennzeichnen (Kopfzeilen sind für mobile Clients nicht dokumentiert).
+- „Letztes Wort bei Antworten“ wirkt nur, solange das Gateway die Signatur baut; es ersetzt keine Signatur des Add-ins.
+- Postfächer aus der lokalen Exchange-Organisation (Hybrid) brauchen die Verbindung zu Exchange lokal (*Einstellungen → Exchange lokal (EWS)*): Ohne sie gehen Abwesenheit, Zertifikatsbezug und die Signatur in OWA (lokal) für diese Postfächer nicht. Die Aufgabe „Verbindung zu Exchange lokal für Hybrid-Postfächer eintragen“ weist darauf hin.
+
 ## Zuweisung & Richtlinien
 - **Zwei Ebenen, für jede Vorlage gleich** — Signatur, Antwort-Signatur, interne Signatur, Banner, Disclaimer, Abwesenheit und Add-in-Auswahl: eine **Standardrichtlinie** für alle und **Gruppen-Regeln** mit Vorrang für die Mitglieder ihrer Gruppe („erste Regel gewinnt“). Ein Postfach kann davon abweichen; je Ebene lässt sich festschreiben, dass es das nicht darf. Die Postfachliste zeigt Abweichungen als „Ausnahme“ und festgelegte Vorlagen mit der Gruppe, die sie festlegt.
 - **Dynamische interne Gruppen** — Mitglieder per Regel statt per Hand: Bedingungen auf Entra-Attribute (Abteilung, Stadt, Erweiterungsattribute 1–15 …) und Gateway-Felder (Postfachtyp, Domäne, Signatur/S/MIME aktiv), dazu „immer dabei“ und „nie dabei“. Das Gateway liest die Entra-Werte stündlich ein; eine Vorschau zeigt vor dem Speichern, wer dazukommt und wer wegfällt.

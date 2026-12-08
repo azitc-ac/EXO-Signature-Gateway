@@ -9,6 +9,8 @@ wird eine Lücke geschlossen, fällt ihr Eintrag weg
 """
 from __future__ import annotations
 
+import re
+
 # Gemeinsame Lücken, wenn das Gateway als Rückfall fehlt. `{name}` ist der Baustein.
 # Jede Lücke nennt ihren Beleg im Code: (Datei, Muster) muss dort stehen
 # (tests/test_bausteinquelle_ui.py). Das Nachziehen nach einem Empfänger- oder
@@ -93,9 +95,11 @@ CLIENTS = (
     ("Outlook im Web, neues Outlook", "immer aktuell", "immer aktuell"),
 )
 CLIENTS_KOPF = ("Client", "Signatur beim Verfassen ab", "Nachziehen bei Empfänger-/ Absender-Wechsel ab")
-SONDERFAELLE = "Außerdem auf Outlook mobil: Nur-Text-Mails und das Stichwort „Privat“ werden nicht berücksichtigt."
-# In der Box bzw. der Tabelle genannt — unter „Details“ nur noch die übrigen Fälle.
-IN_BOX = ("ohne_outlook", "client_ohne_ereignis")
+# Die Langfassung steht in der Doku (öffentliches Repository), die Oberfläche verlinkt nur dorthin.
+DOKU_DATEI = "docs/funktionen.md"
+DOKU_ABSCHNITT = "Quelle der Bausteine: Add-in oder Gateway"
+DOKU_URL = ("https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/" + DOKU_DATEI + "#"
+            + "-".join(re.sub(r"[^\w\s-]", "", DOKU_ABSCHNITT.lower()).split()))
 
 
 BAUSTEINE = (

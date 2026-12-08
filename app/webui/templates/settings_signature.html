@@ -113,13 +113,7 @@
       <li id="bq-punkt-outlook">{{ bausteine.ohne_outlook(['sig', 'banner']) }}</li>
       <li id="bq-punkt-korrektur">{{ bausteine.korrektur(['sig', 'disclaimer']) }}</li>
     </ul>
-    <details style="margin-top:6px"><summary style="cursor:pointer">Details</summary>
-      <table id="bq-clients" style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px;margin-top:6px">
-        <thead><tr>{% for k in bausteine.CLIENTS_KOPF %}<th style="text-align:left;padding:4px 6px;border-bottom:1px solid #fcd34d;overflow-wrap:anywhere">{{ k }}</th>{% endfor %}</tr></thead>
-        <tbody>{% for zeile in bausteine.CLIENTS %}<tr>{% for z in zeile %}<td style="padding:4px 6px;border-bottom:1px solid #fde68a;vertical-align:top;overflow-wrap:anywhere">{{ z }}</td>{% endfor %}</tr>{% endfor %}</tbody>
-      </table>
-      <p id="bq-sonderfaelle" style="margin:6px 0 0">{{ bausteine.SONDERFAELLE }}</p>
-    </details>
+    <a href="{{ bausteine.DOKU_URL }}" target="_blank" rel="noopener" id="bq-mehr" style="display:inline-block;margin-top:6px;color:#92400e;font-weight:700">Mehr dazu</a>
   </div>
   <div id="bq-rueckfrage" style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 12px;color:#92400e;font-size:13px;margin:12px 0 0" hidden role="alertdialog" aria-live="assertive">
     <b id="bq-rueckfrage-namen">Nur noch vom Add-in?</b> Das Gateway fügt dann nichts mehr an. Mails, die das

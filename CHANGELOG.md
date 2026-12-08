@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.80 — 2026-12-08 — Quelle der Bausteine: Hinweisbox mit Link zur Dokumentation
+
+- Die Hinweisbox zeigt nur noch die zwei Kurzpunkte und den Link „Mehr dazu“. Die Mindestversionen der Outlook-Clients, die Sonderfälle (Nur-Text-Mails und „Privat“ auf Outlook mobil, Pflicht-Disclaimer, „Letztes Wort bei Antworten“) und der Hinweis zu Hybrid-Postfächern stehen in der Dokumentation unter „Quelle der Bausteine: Add-in oder Gateway“.
+
+**Zu tun:** nichts.
+
 ## v1.15.79 — 2026-12-08 — Quelle der Bausteine: Zeile zu Outlook mobil gekürzt
 
 - Unter „Details“ der Hinweisbox steht unter der Tabelle nur noch: „Außerdem auf Outlook mobil: Nur-Text-Mails und das Stichwort „Privat“ werden nicht berücksichtigt.“
