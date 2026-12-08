@@ -184,6 +184,39 @@ def text_anhaengen(sig_txt: str, teil: str) -> str:
     return sig_txt.rstrip("\n") + "\n\n" + teil + "\n"
 
 
+_INNERE_ZELLE = None
+_BLOCK_IN_ZELLE = None
+
+
+def abstaende_festlegen(html: str) -> str:
+    """Setzt in Zellen mit reinem Text/Inline-Inhalt einen eigenen Absatz ohne
+    Abstände. Outlook übernimmt beim Antworten die Formatvorlagen der
+    Ursprungsmail in den Entwurf (`p`/`MsoNormal` mit Abstand nach unten oder
+    1,5-facher Zeilenhöhe); Text direkt in einer Zelle wird dort zu einem Absatz
+    der fremden Vorlage und erbt deren Abstände. Ein Absatz mit eigenem
+    `margin:0` und eigener Zeilenhöhe lässt sich davon nicht verschieben.
+
+    Nur innerste Zellen, nur ohne Block-Inhalt, nicht für reine Platzhalter
+    (leer oder `&nbsp;` — deren Höhe legt die Zelle selbst fest). Eine
+    `line-height` der Zelle geht auf den Absatz über. Idempotent."""
+    import re
+    global _INNERE_ZELLE, _BLOCK_IN_ZELLE
+    if _INNERE_ZELLE is None:
+        _INNERE_ZELLE = re.compile(r"(<td\b[^>]*>)((?:(?!<td\b|</td>).)*)(</td>)", re.I | re.S)
+        _BLOCK_IN_ZELLE = re.compile(r"<(?:p|div|table|ul|ol|li|h[1-6]|blockquote)\b", re.I)
+
+    def _zelle(m: "re.Match") -> str:
+        kopf, inhalt, ende = m.group(1), m.group(2), m.group(3)
+        rest = re.sub(r"&nbsp;|&#160;|<br\s*/?>|\s", "", inhalt, flags=re.I)
+        if not rest or _BLOCK_IN_ZELLE.search(inhalt):
+            return m.group(0)
+        zh = re.search(r"line-height\s*:\s*([^;\"']+)", kopf, re.I)
+        hoehe = zh.group(1).strip() if zh else "normal"
+        return (f'{kopf}<p style="margin:0;padding:0;line-height:{hoehe}">{inhalt}</p>{ende}')
+
+    return _INNERE_ZELLE.sub(_zelle, html or "")
+
+
 def zusatz_teile(entscheid: dict, user: UserData) -> list[dict]:
     """Banner und Disclaimer, die `policies.entscheiden` vorsieht, gerendert und
     in der Reihenfolge des Mailwegs (Banner, dann Disclaimer). Ein leer

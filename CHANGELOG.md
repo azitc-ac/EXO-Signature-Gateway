@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.66 — 2026-12-08 — Verfassen-Add-in: Signatur behält beim Antworten ihre Zeilenabstände
+
+- Beim Antworten übernimmt Outlook die Formatvorlagen der Ursprungsmail in den Entwurf. Text, der direkt in einer Tabellenzelle der Signatur stand, erbte dadurch deren Absatzabstände und Zeilenhöhe; die Signatur erschien auseinandergezogen. Das Add-in setzt jetzt jeden solchen Zelleninhalt in einen eigenen Absatz mit `margin:0` und eigener Zeilenhöhe (die der Zelle, sonst normal). Platzhalterzellen und Zellen mit Absätzen oder Blöcken bleiben unverändert. Gilt für Signatur, Banner und Disclaimer, die das Add-in einfügt.
+
+**Zu tun:** nichts.
+
 ## v1.15.65 — 2026-12-08 — Nur-Text-Signatur nur mit Text im Entwurf, Hinweise nach Baustein-Quelle, Frist für die Betreff-Suche
 
 - Nur-Text-Entwürfe: Die Kopfzeile des Add-ins schaltet den Rückfall des Gateways nur ab, wenn der Text-Block der Vorlage auch im Entwurf steht. Löscht der Anwender den eingesetzten Block, fügt das Gateway die Signatur beim Versand wie zuvor an.

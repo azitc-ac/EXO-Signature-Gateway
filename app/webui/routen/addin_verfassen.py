@@ -688,6 +688,9 @@ async def verfassen_signatur(request: Request):
         inline = request.query_params.get("inline") == "1"
     except AttributeError:
         inline = False
+    # Outlook übernimmt beim Antworten die Abstände der Ursprungsmail in Text, der
+    # direkt in Zellen steht — eigene Absätze ohne Abstand verhindern das.
+    marked = signature_engine.abstaende_festlegen(marked)
     marked, bilder, zu_gross = signatur_fuer_outlook(marked, inline)
     ohne_bilder = False
     if zu_gross:
