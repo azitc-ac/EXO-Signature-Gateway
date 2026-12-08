@@ -14,7 +14,7 @@ def test_ortszeit_rechnet_in_die_anzeige_zone(monkeypatch):
     monkeypatch.setattr(settings_store, "anzeige_zone", lambda: __import__("zoneinfo").ZoneInfo("Europe/Berlin"))
     assert settings_store.ortszeit("2026-12-07T19:18:22Z") == "07.12.2026 20:18"
     assert settings_store.ortszeit("2026-07-01T23:30:00Z") == "02.07.2026 01:30"        # Tageswechsel + Sommerzeit
-    assert settings_store.ortszeit(datetime(2026, 12, 7, 19, 18, 22, tzinfo=timezone.utc), sekunden=True) == "07.12.2026 20:18:22"
+    assert settings_store.ortszeit(datetime.fromisoformat("2026-12-07T19:18:22+00:00"), sekunden=True) == "07.12.2026 20:18:22"
     assert settings_store.ortszeit("2026-12-07T19:18:22") == "07.12.2026 20:18"          # ohne Zone gilt UTC
 
 

@@ -62,5 +62,5 @@ def test_modus_karte_und_online_punkt():
     assert ".modus-karte[data-gewaehlt]" in STYLE and ".modus-karte[data-gewaehlt]" in DARK
     assert '#nav-dot[data-online="0"]' in STYLE
     setup = (VORLAGEN / "setup.html").read_text(encoding="utf-8")
-    assert setup.count('class="modus-karte"') == 3
+    assert setup.count('class="modus-karte"') == 4
     assert "toggleAttribute('data-gewaehlt'" in setup
