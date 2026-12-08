@@ -55,3 +55,14 @@ def test_alle_mitgelieferten_vorlagen_ohne_text_direkt_in_zelle():
 def test_route_haertet_die_lieferung():
     src = (Path(__file__).resolve().parent.parent / "app/webui/routen/addin_verfassen.py").read_text(encoding="utf-8")
     assert src.index("signature_engine.abstaende_festlegen(marked)") < src.index("signatur_fuer_outlook(marked, inline)")
+
+
+def test_render_liefert_gehaertetes_html_fuer_alle_wege(monkeypatch):
+    """Gateway-Versand, Vorschau und Add-in nutzen render() — das HTML ist überall gleich gehärtet."""
+    import config
+    from graph_client import UserData
+    monkeypatch.setattr(config, "TEMPLATE_DIR", str(Path(__file__).resolve().parent.parent / "app" / "templates"))
+    html, _ = se.render(UserData(displayName="Max Mustermann", mail="max@firma.at",
+                                 jobTitle="Leitung", phone="+43 1 234"), "Kompakt")
+    assert f'<p style="{KEIN_ABSTAND}">Max Mustermann</p>' in html
+    assert se.abstaende_festlegen(html) == html

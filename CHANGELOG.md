@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.67 — 2026-12-08 — Signatur behält Zeilenabstände auch beim Einfügen durch das Gateway
+
+- Die Absatz-Härtung aus v1.15.66 gilt jetzt für jede gerenderte Vorlage: Gateway-Versand, Vorschau, Abwesenheitsnotiz und Add-in liefern dasselbe HTML. Text direkt in Tabellenzellen steht in einem eigenen Absatz mit `margin:0`, sodass Formatvorlagen einer beantworteten Mail (Abstand nach unten, 1,5-fache Zeilenhöhe) die Signatur beim Empfänger nicht auseinanderziehen. Die Erkennung vorhandener Signaturen im Verlauf wertet nur den Text aus und ist davon nicht berührt. Die Größenprüfung für Outlook zählt die längere Fassung.
+
+**Zu tun:** nichts.
+
 ## v1.15.66 — 2026-12-08 — Verfassen-Add-in: Signatur behält beim Antworten ihre Zeilenabstände
 
 - Beim Antworten übernimmt Outlook die Formatvorlagen der Ursprungsmail in den Entwurf. Text, der direkt in einer Tabellenzelle der Signatur stand, erbte dadurch deren Absatzabstände und Zeilenhöhe; die Signatur erschien auseinandergezogen. Das Add-in setzt jetzt jeden solchen Zelleninhalt in einen eigenen Absatz mit `margin:0` und eigener Zeilenhöhe (die der Zelle, sonst normal). Platzhalterzellen und Zellen mit Absätzen oder Blöcken bleiben unverändert. Gilt für Signatur, Banner und Disclaimer, die das Add-in einfügt.

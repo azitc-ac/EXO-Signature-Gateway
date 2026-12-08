@@ -347,7 +347,9 @@ def render(user: UserData, template_name: str | None = None,
         log.error("Error rendering plaintext of %s: %s", name, exc)
         txt = ""
 
-    return html, txt
+    # Gleiches HTML für Gateway und Add-in: fremde Formatvorlagen einer Antwort
+    # (Outlook, Empfänger-Clients) sollen keine Abstände in die Zellen tragen.
+    return abstaende_festlegen(html), txt
 
 
 def vorlagen_art(name: str) -> str:
