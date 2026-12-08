@@ -107,3 +107,14 @@ def test_bestellanzeige_dreht():
 
 def test_ohne_pfeil_bleibt_leer():
     assert not OHNE_PFEIL, "Text ohne drehenden Pfeil lässt sich nicht dulden — Muster nutzen: " + str(list(OHNE_PFEIL))
+
+
+def test_meldungen_heben_das_ausblenden_der_ladeanzeige_auf():
+    """Die Ladeanzeige blendet ihr Element mit [hidden] aus (laeuftZeigen(el, null)); eine Meldung,
+    die danach im selben Element erscheint, muss es wieder einblenden — [hidden] schlägt style.display."""
+    base = (WEB / "templates" / "base.html").read_text(encoding="utf-8")
+    alert = base[base.index("function showAlert"):base.index("function hideAlert")]
+    assert "el.hidden=false" in alert
+    verbinden = (WEB / "templates" / "settings_connect.html").read_text(encoding="utf-8")
+    msg = verbinden[verbinden.index("function _hubMsg"):verbinden.index("const HUB_DEFAULT_BASE")]
+    assert "el.hidden=false" in msg

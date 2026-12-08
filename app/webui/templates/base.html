@@ -147,7 +147,7 @@
     <script>
       // Geteilte Alert-Helfer (global, damit sie auf allen Seiten verfügbar sind —
       // z. B. Erweitert/Neustart und /debug).
-      function showAlert(el, type, html){ if(!el) return; el.className='alert '+type; el.innerHTML=html; el.style.display='block'; }
+      function showAlert(el, type, html){ if(!el) return; el.className='alert '+type; el.innerHTML=html; el.hidden=false; el.style.display='block'; }
       function hideAlert(el){ if(el) el.style.display='none'; }
       // Eine Fehlermeldung zu einem Feld verschwindet, sobald dort getippt wird:
       // <input data-meldung="neu-result">. Sonst bliebe z. B. „Bereich

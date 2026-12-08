@@ -616,7 +616,7 @@ function _applyDomainBoxVisibility() {
 }
 var _HUB_REGISTERED = {{ 'true' if hub_registered else 'false' }};
 // ── Anbindung (eine Registrierung) ───────────────────────────────────────────
-function _hubMsg(html, ok) { const el=document.getElementById('hub-result'); el.className='alert '+(ok?'success':'error'); el.innerHTML=html; el.style.display='block'; }
+function _hubMsg(html, ok) { const el=document.getElementById('hub-result'); el.className='alert '+(ok?'success':'error'); el.innerHTML=html; el.hidden=false; el.style.display='block'; }
 const HUB_DEFAULT_BASE='https://sighub.zarenko.net';
 function hubBaseSelectChanged(){
   const sel=document.getElementById('hub-base-select'), b=document.getElementById('hub-base');
@@ -2114,6 +2114,7 @@ async function hubConnect() {
 
 async function _doHubConnect() {
   await hubSaveConfig();
+  document.getElementById('hub-result').className = 'fortschritt';   // neutral, nicht im Fehlerrot der Meldung
   laeuftZeigen('hub-result', 'Verbinde… Registrierung wird übermittelt.');
   const d = await sendJSON('POST', '/api/hub/register');
   laeuftZeigen('hub-result', null);

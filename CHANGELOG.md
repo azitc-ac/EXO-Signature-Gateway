@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.71 — 2026-12-08 — Meldungen nach der Ladeanzeige bleiben sichtbar
+
+- Seit v1.15.69 blieb das Ergebnis nach der Ladeanzeige in drei Fällen unsichtbar: bei der Hub-Anbindung („Registrierung übermittelt“ bzw. Fehlermeldung) und bei der Anzeige eines TLS-Auftrags. Die Ergebnisse erscheinen wieder; „Verbinde…“ steht neutral statt im Fehlerrot.
+
+**Zu tun:** nichts.
+
 ## v1.15.70 — 2026-12-08 — Daten im deutschen Format
 
 - Daten stehen überall im deutschen Format (08.12.2026) statt als rohes ISO-Datum („2026-12-08“): Zustimmungs- und Einwilligungsdatum, Widerruf und Anfrage bei Zertifikaten, Gültigkeitsende und Fristen in den Zertifikatslisten, Ausstellungs- und Bereitstellungsmeldungen, Versionsliste im Update.
