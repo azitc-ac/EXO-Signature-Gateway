@@ -300,3 +300,74 @@ def test_assistent_sperrt_relay_und_ausfallschutz_im_addin_modus():
     # Beim Öffnen der Seite gelten die Sperren schon (nicht erst nach dem Umschalten)
     assert "updateModeSelection();             // Sperren und Hinweise" in q
     assert "(mode !== 'smtp' && !nurAddin)" in q, "kein zweiter, widersprüchlicher Relay-Hinweis im Add-in-Modus"
+
+
+# ── Zurück aus der Betriebsart Add-in: Gruppe füllen, Wartezeit nennen ───────
+
+def _lauf_mit_aufzeichnung(monkeypatch):
+    from webui.routen import mailboxes
+    gerufen = []
+
+    async def _auf(app_id, tenant, mitglieder):
+        gerufen.append(list(mitglieder))
+    monkeypatch.setattr(mailboxes, "_run_dg_update_bg", _auf)
+    return gerufen
+
+
+def test_wechsel_aus_addin_fuellt_die_gruppe(admin_client, monkeypatch):
+    gerufen = _lauf_mit_aufzeichnung(monkeypatch)
+    settings_store.update({
+        "REINJECT_MODE": "addin", "EXO_CONNECTOR_CREATED": False, "SMIME_RULES_CREATED": False,
+        "CLIENT_ID": "11111111-2222-3333-4444-555555555555", "TENANT_DOMAIN": "firma.example",
+        "MAILBOX_CONFIG": {"a": {"primary": "max.mustermann@firma.example", "sig": True, "smime": False},
+                           "b": {"primary": "kein.signatur@firma.example", "sig": False, "smime": False}}})
+    r = _speichern(admin_client, REINJECT_MODE="smtp")
+    assert r.status_code == 200 and r.json()["neustart_noetig"] is True
+    assert "drei Stunden" in r.json()["hinweis"] and "1 Postfach" in r.json()["hinweis"]
+    import time
+    for _ in range(50):
+        if gerufen:
+            break
+        time.sleep(0.05)
+    assert gerufen == [["max.mustermann@firma.example"]], "nur verarbeitete Postfächer in die Liste"
+
+
+def test_ohne_wechsel_aus_addin_wird_keine_gruppe_gefuellt(admin_client, monkeypatch):
+    gerufen = _lauf_mit_aufzeichnung(monkeypatch)
+    settings_store.update({"REINJECT_MODE": "smtp"})
+    r = _speichern(admin_client, REINJECT_MODE="graph")
+    assert r.json()["hinweis"] == "" and not gerufen
+
+
+def test_scope_satz_nur_bei_least_privilege(client, monkeypatch):
+    from test_setup_schritte import _seite, _schritt_html
+    settings_store.update({"APP_ACCESS_POLICY_ENABLED": False})
+    assert 'id="addin-scope-wartezeit"' not in _schritt_html(_seite(client, monkeypatch, "addin"))
+    settings_store.update({"APP_ACCESS_POLICY_ENABLED": True})
+    assert 'id="addin-scope-wartezeit"' in _schritt_html(_seite(client, monkeypatch, "addin"))
+
+
+def test_sperre_nutzt_auch_die_gemessene_regel_in_exchange(admin_client, monkeypatch, tmp_path):
+    """Die Marken können zurückgesetzt sein, obwohl die Regel in Exchange steht
+    (Änderung der Loop-Kennung) — dann zählt die gelesene Regel, solange die Messung frisch ist."""
+    import waechter_state
+    from datetime import datetime, timedelta, timezone
+    monkeypatch.setattr(waechter_state, "PFAD", tmp_path / "w.json")
+    settings_store.update({"REINJECT_MODE": "smtp", "EXO_CONNECTOR_CREATED": False, "SMIME_RULES_CREATED": False})
+    jetzt = datetime.now(timezone.utc)
+    waechter_state.merge(rule_state="Enabled", rule_checked=jetzt.strftime("%Y-%m-%dT%H:%M:%SZ"))
+    assert _speichern(admin_client, REINJECT_MODE="addin").status_code == 409
+    # alte Messung (Lesefehler überschreibt den Wert nicht) sperrt nicht für immer
+    waechter_state.merge(rule_checked=(jetzt - timedelta(hours=49)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    assert _speichern(admin_client, REINJECT_MODE="addin").status_code == 200
+    settings_store.update({"REINJECT_MODE": "smtp"})
+    waechter_state.merge(rule_state="", rule_checked=jetzt.strftime("%Y-%m-%dT%H:%M:%SZ"))
+    assert _speichern(admin_client, REINJECT_MODE="addin").status_code == 200
+
+
+def test_loop_kennung_setzt_marken_zurueck_obwohl_objekte_bleiben(admin_client):
+    """Beleg für die Lücke, die die zweite Quelle der Sperre schließt."""
+    settings_store.update({"REINJECT_MODE": "smtp", "LOOP_HEADER": "X-Sig-Applied",
+                           "EXO_CONNECTOR_CREATED": True})
+    assert _speichern(admin_client, LOOP_HEADER="X-Anders").status_code == 200
+    assert settings_store.get("EXO_CONNECTOR_CREATED") is False

@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.60 — 2026-12-08 — Zurück aus „Nur Add-in“: Verteilerliste wird gefüllt; Wartehinweis bei Least Privilege
+
+- Beim Wechsel von „Nur Add-in“ in einen Gateway-Betrieb (SMTP Port 25, Graph-only, Graph++) füllt das Gateway die Verteilerliste für alle verarbeiteten Postfächer im Hintergrund. Die Seite nennt, dass Connector und Transportregeln im Schritt „Connector“ eingerichtet werden und die Regel neue Mitglieder erst nach bis zu etwa drei Stunden erfasst.
+- Die Sperre beim Wechsel auf „Nur Add-in“ prüft zusätzlich zum Einrichtungsstand die zuletzt aus Exchange gelesene Signatur-Regel (innerhalb von 48 Stunden). Eine Änderung der Loop-Kennung setzt die Einrichtungsmarken zurück, obwohl Connector und Regeln in Exchange bleiben; die gelesene Regel schließt diese Lücke.
+- Im Schritt „Outlook Add-in“ steht bei eingeschaltetem Least Privilege ein Hinweis: Neue Postfächer kommen in die Scope-Gruppe der Zugriffsfreigabe, und bis Exchange sie berücksichtigt, vergehen erfahrungsgemäß zwei bis gut drei Stunden.
+- Im Modus-Schritt zeigt „Nur Add-in“ keinen Relay-Hinweis für andere Modi mehr; Sperren und Hinweise gelten beim Öffnen der Seite.
+
+**Zu tun:** nichts.
+
 ## v1.15.59 — 2026-12-08 — „Nur Add-in“: Schutz beim Wechsel, Sperren im Modus-Schritt
 
 - Der Wechsel auf „Nur Add-in“ wird abgelehnt, solange der Connector oder die Transportregeln des Gateways in Exchange stehen: Sie leiten Post an das Gateway, das in dieser Betriebsart keinen SMTP-Port bindet. Die Meldung nennt den Weg (Rückbau). Erst danach lässt sich die Betriebsart wechseln.

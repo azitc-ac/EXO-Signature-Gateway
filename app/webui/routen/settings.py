@@ -26,6 +26,8 @@ nicht.
 """
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
+
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
@@ -374,9 +376,52 @@ async def settings_save(request: Request, user: str = Depends(_require_admin)):
     import aufgaben
     aufgaben.vergessen()        # der Sammelpunkt soll die Änderung gleich zeigen
     log.info("Settings updated by %s: %s", user, list(clean.keys()))
+    hinweis = ""
+    if modus_vorher and not settings_store.addin_modus():
+        hinweis = await _gruppe_nach_addin_modus()
     # Der SMTP-Listener (Port 25/587) wird beim Start gebunden oder nicht gebunden:
     # ein Wechsel in oder aus der Betriebsart „Add-in“ wirkt erst nach einem Neustart.
-    return JSONResponse({"ok": True, "neustart_noetig": settings_store.addin_modus() != modus_vorher})
+    return JSONResponse({"ok": True, "neustart_noetig": settings_store.addin_modus() != modus_vorher,
+                         "hinweis": hinweis})
+
+
+async def _gruppe_nach_addin_modus() -> str:
+    """Aus der Betriebsart „Nur Add-in“ zurück in den Gateway-Betrieb: Dort wurde die
+    Verteilerliste nie gefüllt (verarbeitung.braucht_gateway). Sie wird jetzt für alle
+    verarbeiteten Postfächer gefüllt — derselbe Hintergrundlauf wie beim Speichern der
+    Postfachliste. Connector und Regeln richtet der Assistent ein (Schritt Connector).
+    Liefert den Hinweistext für die Oberfläche."""
+    import asyncio
+    import config
+    import verarbeitung
+    from webui.routen import mailboxes
+    mitglieder = sorted({(e.get("primary") or "").strip().lower()
+                         for e in (settings_store.get("MAILBOX_CONFIG") or {}).values()
+                         if isinstance(e, dict) and verarbeitung.verarbeitet(e) and (e.get("primary") or "").strip()})
+    app_id = settings_store.get("CLIENT_ID") or config.CLIENT_ID
+    tenant = settings_store.get("TENANT_DOMAIN") or ""
+    text = ("Connector und Transportregeln richtest du im Schritt „Connector“ ein; "
+            "neue Mitglieder erfasst die Regel erst nach bis zu etwa drei Stunden.")
+    if mitglieder and app_id and tenant:
+        asyncio.create_task(mailboxes._run_dg_update_bg(app_id, tenant, mitglieder))
+        return "Die Verteilerliste wird für " + str(len(mitglieder)) + " Postfach/Postfächer gefüllt. " + text
+    return text
+
+
+REGEL_MESSUNG_MAX = timedelta(hours=48)
+
+
+def _regel_in_exchange_gelesen() -> bool:
+    """Hat der Scheduler die Signatur-Regel kürzlich in Exchange gelesen (Enabled/Disabled)?"""
+    import waechter_state
+    st = waechter_state.lesen()
+    if st.get("rule_state") not in ("Enabled", "Disabled"):
+        return False
+    try:
+        t = datetime.strptime(str(st.get("rule_checked") or ""), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return False
+    return datetime.now(timezone.utc) - t < REGEL_MESSUNG_MAX
 
 
 def _addin_modus_sperre(clean: dict) -> str:
@@ -384,11 +429,19 @@ def _addin_modus_sperre(clean: dict) -> str:
     des Gateways in Exchange stehen: Sie leiten die Post weiter ans Gateway, das nach
     dem Neustart weder Port 25 noch 587 bindet — sie bliebe hängen oder käme als
     Unzustellbarkeitsbericht zurück. Fehlertext oder "" (nichts im Weg).
-    Erkennung an den Einrichtungsmarken (EXO_CONNECTOR_CREATED, SMIME_RULES_CREATED);
-    ⚠️ ohne Abfrage von Exchange — der Abbau selbst ist Sache des Rückbaus (rueckbau.py)."""
+    Erkennung aus zwei Quellen, ohne neue Abfrage von Exchange:
+      1. die Einrichtungsmarken (EXO_CONNECTOR_CREATED, SMIME_RULES_CREATED) — ⚠️ sie bilden
+         Exchange nicht verlässlich ab: Eine Änderung der Loop-Kennung setzt sie zurück
+         (_loop_header_konsequenzen), damit der Assistent das Neuschreiben anbietet, obwohl
+         Connector und Regeln in Exchange stehen bleiben;
+      2. der zuletzt aus Exchange gelesene Zustand der Signatur-Regel (waechter_state.rule_state,
+         vom Scheduler abgelegt) — nur, solange die Messung nicht älter als REGEL_MESSUNG_MAX ist:
+         Ein Lesefehler (etwa nach dem Rückbau) überschreibt den alten Wert nicht.
+    ⚠️ Beides sind Anzeichen, keine Abfrage; der Abbau selbst ist Sache des Rückbaus (rueckbau.py)."""
     if clean.get("REINJECT_MODE") != settings_store.MODUS_ADDIN or settings_store.addin_modus():
         return ""
-    if not (settings_store.get("EXO_CONNECTOR_CREATED") or settings_store.get("SMIME_RULES_CREATED")):
+    if not (settings_store.get("EXO_CONNECTOR_CREATED") or settings_store.get("SMIME_RULES_CREATED")
+            or _regel_in_exchange_gelesen()):
         return ""
     return ("Connector und Transportregeln des Gateways stehen noch in Exchange. Sie leiten Post an das Gateway, "
             "das in der Betriebsart „Nur Add-in“ keinen SMTP-Port bindet — die Post bliebe hängen. "

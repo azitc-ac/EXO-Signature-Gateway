@@ -970,6 +970,11 @@
         </ol>
         <p class="hint" style="margin:0 0 6px">„Alle Nutzer“ ist die Empfehlung: Jedes später aktivierte Postfach ist sofort
           bedient, und das Add-in bleibt bei nicht aktivierten Postfächern ohne Wirkung.</p>
+        {% if s.APP_ACCESS_POLICY_ENABLED %}
+        <p class="hint" id="addin-scope-wartezeit" style="margin:0 0 6px">Least Privilege ist eingeschaltet: Jedes neue Postfach kommt in die
+          Scope-Gruppe der Zugriffsfreigabe, und bis Exchange sie berücksichtigt, vergehen erfahrungsgemäß zwei bis gut drei
+          Stunden. Bis dahin kann das Add-in für dieses Postfach keine Signatur holen — das ist kein Fehler.</p>
+        {% endif %}
         <details>
           <summary style="font-size:12px;color:#64748b;cursor:pointer">Nur bestimmten Nutzern zuweisen?</summary>
           <p class="hint" style="margin:6px 0 0">Wähle das nur, wenn du das Add-in bewusst begrenzen willst. Dann musst du jedes neue
@@ -2540,10 +2545,11 @@ async function saveModeSelection() {
       // Der SMTP-Listener wird beim Start gebunden (oder nicht): erst ein Neustart setzt die neue Betriebsart um.
       showAlert(result, 'success', 'Modus gespeichert: <strong>' + esc(mode) + '</strong>. Damit der Listener ' +
         (mode === 'addin' ? 'Port 25 und 587 freigibt' : 'Port 25 und 587 bindet') + ', muss das Gateway neu starten. ' +
+        esc(d.hinweis || '') + ' ' +
         '<button class="btn primary btn-sm" type="button" onclick="neustartMitMeldung(this, \'mode-neustart-meldung\')">Jetzt neu starten</button> ' +
         '<span id="mode-neustart-meldung" hidden></span>');
     } else if (d.ok) {
-      showAlert(result, 'success', 'Modus gespeichert: <strong>' + esc(mode) + '</strong>. Assistent wurde angepasst.');
+      showAlert(result, 'success', 'Modus gespeichert: <strong>' + esc(mode) + '</strong>. Assistent wurde angepasst. ' + esc(d.hinweis || ''));
       updateModeSelection();
       setTimeout(() => location.reload(), 1500);
     } else {
