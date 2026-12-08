@@ -111,6 +111,26 @@ def _check_exo_mailbox_sync(email: str) -> dict:
 
 # ── Check 2+3: dg_member + imap_permission (single PS run for all mailboxes) ─
 
+def _fehler_je_postfach(emails: list[str], fehler: dict, klein: bool = False) -> dict:
+    """Fehlerergebnis je Postfach. Ohne Postfächer (reiner Katalogabruf) bleibt
+    sonst NICHTS übrig, woran der Aufrufer den Fehler sähe — dann trägt der
+    Schlüssel `_fehler` die Meldung."""
+    aus = {(e.lower() if klein else e): dict(fehler) for e in emails}
+    if not emails:
+        aus["_fehler"] = fehler.get("error") or "unbekannt"
+    return aus
+
+
+def katalog_lesen_sync() -> dict:
+    """Liest NUR die Katalogfassungen der Add-ins („Integrierte Apps“) und merkt
+    sie (addin_verteilung.katalog_gelesen) — ohne Postfach, ohne Verteilerliste.
+    Braucht die App-Anmeldung (Zertifikat, Exchange.ManageAsApp, Rolle), keinen
+    Connector. Liefert {"ok": bool, "fehler": str}."""
+    erg = _check_exo_batch_sync([])
+    f = erg.get("_fehler")
+    return {"ok": not f, "fehler": f or ""}
+
+
 def _check_exo_batch_sync(emails: list[str], ohne_app: set[str] | None = None) -> dict:
     """
     Run a single PowerShell session for all emails at once.
@@ -136,11 +156,11 @@ def _check_exo_batch_sync(emails: list[str], ohne_app: set[str] | None = None) -
     if not app_id or not tenant_domain:
         error_result = {"dg_member": False, "dg_fixed": False, "imap_perm": None, "imap_fixed": False,
                         "error": "CLIENT_ID oder TENANT_DOMAIN nicht konfiguriert"}
-        return {e: dict(error_result) for e in emails}
+        return _fehler_je_postfach(emails, error_result)
     if not _AUTH_CERT_PATH.exists():
         error_result = {"dg_member": False, "dg_fixed": False, "imap_perm": None, "imap_fixed": False,
                         "error": "Auth-Zertifikat nicht gefunden"}
-        return {e: dict(error_result) for e in emails}
+        return _fehler_je_postfach(emails, error_result)
 
     check_imap = (reinject_mode == "graph_plus")
     gw = settings_store.get("GATEWAY_NAME") or "EXO Signature Gateway"
@@ -341,7 +361,7 @@ Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue
                     error_result = {"dg_member": False, "dg_fixed": False,
                                     "imap_perm": None, "imap_fixed": False,
                                     "error": err_msg}
-                    return {e.lower(): dict(error_result) for e in emails}
+                    return _fehler_je_postfach(emails, error_result, klein=True)
                 # Normal result: {email: {dg_member, ...}}
                 result = {}
                 kat = raw.pop("_katalog", None)
@@ -366,13 +386,13 @@ Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue
         log.warning("health_check: PS batch check failed rc=%d: %s", proc.returncode, err_msg)
         error_result = {"dg_member": False, "dg_fixed": False, "imap_perm": None, "imap_fixed": False,
                         "error": f"PS Fehler (rc={proc.returncode}): {err_msg}"}
-        return {e.lower(): dict(error_result) for e in emails}
+        return _fehler_je_postfach(emails, error_result, klein=True)
 
     except Exception as exc:
         log.error("health_check: _check_exo_batch_sync error: %s", exc)
         error_result = {"dg_member": False, "dg_fixed": False, "imap_perm": None, "imap_fixed": False,
                         "error": str(exc)}
-        return {e.lower(): dict(error_result) for e in emails}
+        return _fehler_je_postfach(emails, error_result, klein=True)
 
 
 # ── Check: Outlook-Add-ins ────────────────────────────────────────────────────

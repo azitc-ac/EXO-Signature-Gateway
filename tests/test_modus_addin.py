@@ -118,7 +118,7 @@ def test_jede_pruefung_ist_zugeordnet():
     # jemand sie dort einträgt. Damit das eine Entscheidung ist, steht der Rest hier:
     IMMER = {"_aussenadresse", "_tls", "_tls_neustart", "_anmeldung", "_naa", "_exchange",
              "_postfaecher", "_signaturvorlage", "_vorlage_standard_doppelt",
-             "_implicit_anmeldung", "_addin_rollen", "_addin_fassung", "_addin_knopf_fassung",
+             "_implicit_anmeldung", "_addin_rollen", "_addin_bereitgestellt", "_addin_fassung", "_addin_knopf_fassung",
              "_ews_bereich", "_ews_gruppe", "_ews_kontowechsel", "_dynamische_gruppen_stand",
              "_richtlinien_ruhend", "_benachrichtigung", "_anmeldenachweis", "_vertragsbedingungen",
              "_admin_passwort", "_update_dienst", "_fair_use", "_csp_berichte",
@@ -163,7 +163,7 @@ STELLEN = {
     "app/acme_state.py": (4, "ausnahme: Log/Docstring; ACME nur mit S/MIME"),
     "app/abnahme.py": (2, "behandelt: NUR_MIT_GATEWAY/gilt_im_modus; _rueckweg entfällt"),
     "app/webui/app.py": (3, "ausnahme: Zähler und Testmail-Sperre verhalten sich wie Graph-Modi"),
-    "app/webui/routen/setup.py": (4, "behandelt: Connector-Einrichtung gesperrt (braucht_gateway)"),
+    "app/webui/routen/setup.py": (5, "behandelt: Connector-Einrichtung gesperrt (braucht_gateway); Schrittliste je Betriebsart (setup_schritte)"),
     "app/webui/routen/settings.py": (3, "ausnahme: reicht den Wert an die Vorlage durch; Neustart-Hinweis"),
     "app/webui/routen/relay.py": (1, "ausnahme: zeigt den Wert nur an"),
     "app/webui/routen/mailboxes.py": (0, "behandelt"),
@@ -171,7 +171,7 @@ STELLEN = {
     "app/backup_manager.py": (1, "ausnahme: Kommentar"),
     "app/webui/templates/settings.html": (1, "ausnahme: zeigt Graph-Hinweise, addin wie Graph"),
     "app/webui/templates/advanced.html": (3, "ausnahme: Texte zur ACME-Antwort"),
-    "app/webui/templates/setup.html": (26, "Auswahl im Assistenten: zeigt im Modus addin nur die nötigen Schritte"),
+    "app/webui/templates/setup.html": (26, "ausnahme: Anzeige des gewählten Modus; Schritte folgen setup_schritte (test_setup_schritte)"),
 }
 MUSTER = re.compile(r"reinject_mode|REINJECT_MODE")
 

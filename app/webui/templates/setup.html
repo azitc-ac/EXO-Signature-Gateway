@@ -82,7 +82,7 @@
 {% endif %}
 
 <!-- ── Step 1: Admin-Passwort ──────────────────────────────────────────────── -->
-<div class="wizard-step {% if not e.password_change_needed %}done{% endif %}" id="step-1">
+<div class="wizard-step {% if not e.password_change_needed %}done{% endif %}" id="step-1" {% if not schritt_sichtbar("step-1") %}hidden{% endif %}>
   <div class="step-header">
     <span class="step-badge">1</span>
     <span class="step-title">Adminzugang sichern</span>
@@ -134,7 +134,7 @@
 </div>
 
 <!-- ── Step 2: Hostname ────────────────────────────────────────────────────── -->
-<div class="wizard-step {% if e.public_hostname %}done{% endif %}" id="step-2">
+<div class="wizard-step {% if e.public_hostname %}done{% endif %}" id="step-2" {% if not schritt_sichtbar("step-2") %}hidden{% endif %}>
   <div class="step-header">
     <span class="step-badge">2</span>
     <span class="step-title">Öffentlicher Hostname</span>
@@ -162,7 +162,7 @@
 </div>
 
 <!-- ── Step 3: TLS-Zertifikat (Let's Encrypt) ─────────────────────────────── -->
-<div class="wizard-step {% if e.cert_exists %}done{% endif %}" id="step-le">
+<div class="wizard-step {% if e.cert_exists %}done{% endif %}" id="step-le" {% if not schritt_sichtbar("step-le") %}hidden{% endif %}>
   <div class="step-header">
     <span class="step-badge" style="background:#64748b;width:auto;padding:0 10px;border-radius:10px;font-size:12px">TLS</span>
     <span class="step-title">TLS-Zertifikat</span>
@@ -423,7 +423,7 @@
 
 <!-- ── Step Modus & Funktionen ────────────────────────────────────────────── -->
 <!-- ── Step 2.5: Modus & Funktionen ──────────────────────────────────────── -->
-<div class="wizard-step {% if s.REINJECT_MODE %}done{% endif %}" id="step-mode">
+<div class="wizard-step {% if s.REINJECT_MODE %}done{% endif %}" id="step-mode" {% if not schritt_sichtbar("step-mode") %}hidden{% endif %}>
   <div class="step-header">
     <span class="step-badge">3</span>
     <span class="step-title">Modus &amp; Funktionen</span>
@@ -613,7 +613,7 @@
 </div>
 
 <!-- ── Step 3.1: Gateway-Name (Präfix für EXO-Objekte) — vor dem Anlegen setzen -->
-<div class="wizard-step {% if e.azure_app_created %}done{% endif %}" id="step-gateway-name">
+<div class="wizard-step {% if e.azure_app_created %}done{% endif %}" id="step-gateway-name" {% if not schritt_sichtbar("step-gateway-name") %}hidden{% endif %}>
   <div class="step-header">
     <span class="step-badge" style="background:#64748b;width:auto;padding:0 10px;border-radius:10px;font-size:12px">Name</span>
     <span class="step-title">Gateway-Name</span>
@@ -699,7 +699,7 @@
 {% endmacro %}
 
 <!-- ── Step 3: Entra-Login ────────────────────────────────────────────────── -->
-<div class="wizard-step {% if e.azure_app_created %}done{% endif %}" id="step-3">
+<div class="wizard-step {% if e.azure_app_created %}done{% endif %}" id="step-3" {% if not schritt_sichtbar("step-3") %}hidden{% endif %}>
   <div class="step-header">
     <span class="step-badge">4</span>
     <span class="step-title">Entra-Login</span>
@@ -831,7 +831,7 @@
 </div>
 
 <!-- ── Step 4: App-Registrierung (automatisch) ────────────────────────────── -->
-<div class="wizard-step {% if e.azure_app_created %}done{% endif %}" id="step-4">
+<div class="wizard-step {% if e.azure_app_created %}done{% endif %}" id="step-4" {% if not schritt_sichtbar("step-4") %}hidden{% endif %}>
   <div class="step-header">
     <span class="step-badge">5</span>
     <span class="step-title">Entra App-Registrierung</span>
@@ -893,8 +893,388 @@
 </div>
 
 
+<!-- ── Outlook Add-in ────────────────────────────────────────────────────── -->
+<div class="wizard-step {% if addin_bereit.erledigt %}done{% endif %}" id="step-addin" style="border-color:#0078d433" {% if not schritt_sichtbar("step-addin") %}hidden{% endif %}>
+  <div class="step-header">
+    <span class="step-badge" style="background:#0078d4;width:auto;padding:0 10px;border-radius:10px;font-size:12px">ADD-IN</span>
+    <span class="step-title">Outlook Add-in</span>
+  </div>
+  <div class="step-body">
+    {# Stand der Bereitstellung ganz oben (Zustand steht dort, wo er geschaltet wird). #}
+    {% call statuszeile('addin-bereit-stand', addin_bereit.farbe) %}{{ addin_bereit.text }}{% endcall %}
+    <p class="hint" style="margin:8px 0 8px">Starte die Bereitstellung früh: Microsoft verteilt ein Add-in bis zu
+      72 Stunden lang, und diese Zeit läuft parallel zur übrigen Einrichtung.</p>
+
+    <div class="settings-row" style="margin-bottom:4px">
+      <label class="checkbox-label">
+        <input type="checkbox" id="addin-enabled"
+               {% if s.ADDIN_ENABLED %}checked{% endif %}
+               onchange="addinEnabledUmschalten(this)">
+        Outlook Add-in bereitstellen
+        <span id="addin-enabled-result" style="font-size:12px;margin-left:8px"></span>
+      </label>
+    </div>
+    {# Knopf und Verfassen-Add-in klar getrennt benennen — „Zeigt die
+       Gateway-Signatur beim Verfassen“ läse sich wie das automatische Einfügen. #}
+    <p class="hint" style="margin:0 0 4px">Zwei Add-ins, beide einmalig im M365 Admin Center bereitzustellen:
+      der <strong>Knopf</strong> (Signatur und Abwesenheit per Klick) und das <strong>Verfassen-Add-in</strong>,
+      das die Signatur bei neuen Mails selbst einfügt</p>
+
+    <div id="addin-setup" {% if not s.ADDIN_ENABLED %}style="display:none"{% endif %}>
+      <div id="addin-handweg" style="margin:0 0 14px">
+        <h3 style="margin:0 0 8px;font-size:13px;font-weight:600;color:#374151">Verfassen-Add-in im Admin Center bereitstellen</h3>
+        <ol style="margin:0 0 8px 18px;padding:0;font-size:13px;color:#374151;line-height:1.7">
+          <li>Adresse des Manifests kopieren:
+            <code style="font-size:12px;background:#f1f5f9;padding:3px 8px;border-radius:4px;border:1px solid #e2e8f0;word-break:break-all">{{ addin_verfassen.url }}</code>
+            <button class="btn secondary btn-sm" type="button" onclick="copyManifestUrl({{ addin_verfassen.url|tojson|forceescape }}, 'addin-handweg-kopiert')">Kopieren</button>
+            <span id="addin-handweg-kopiert" style="font-size:11px;color:#16a34a;display:none">Kopiert ✓</span></li>
+          <li><a href="https://admin.microsoft.com/Adminportal/Home#/Settings/IntegratedApps" target="_blank" rel="noopener">Integrierte Apps im Admin Center öffnen</a>
+            und das Add-in über den Link zum Manifest bereitstellen.</li>
+          <li>Bei den Benutzern <strong>Alle Nutzer</strong> (Jeder) wählen und bestätigen.</li>
+          <li><button class="btn secondary btn-sm" type="button" id="addin-stand-btn" onclick="addinStandPruefen(this)">Stand prüfen</button>
+            <span class="hint">liest den Katalog „Integrierte Apps“ in Exchange; die Verteilung selbst bleibt bei Microsoft.</span></li>
+        </ol>
+        <p class="hint" style="margin:0 0 6px">„Alle Nutzer“ ist die Empfehlung: Jedes später aktivierte Postfach ist sofort
+          bedient, und das Add-in bleibt bei nicht aktivierten Postfächern ohne Wirkung.</p>
+        <details>
+          <summary style="font-size:12px;color:#64748b;cursor:pointer">Nur bestimmten Nutzern zuweisen?</summary>
+          <p class="hint" style="margin:6px 0 0">Wähle das nur, wenn du das Add-in bewusst begrenzen willst. Dann musst du jedes neue
+            Postfach der Gruppe hinzufügen, und für dieses Postfach beginnt die Verteilung (bis zu 72 Stunden) von vorn.</p>
+        </details>
+      </div>
+
+      <div style="border-top:1px solid #f0f0f0;margin:14px 0 14px"></div>
+
+      <h3 id="addin-knopf" style="margin:0 0 8px;font-size:13px;font-weight:600;color:#374151">Knopf: Signatur und Abwesenheit per Klick</h3>
+      <!-- Gateway-URL -->
+      <div class="settings-row">
+        <label style="padding-top:7px;white-space:nowrap">
+          {% if addin_url_warning %}
+            <span title="{{ addin_url_warning }}" style="cursor:help">⚠️</span>
+          {% else %}
+            <span style="color:#16a34a">✓</span>
+          {% endif %}
+          &nbsp;Gateway-URL
+        </label>
+        <div class="settings-control" style="display:flex;flex-direction:column;gap:5px">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <code style="font-size:12px;background:#f1f5f9;padding:5px 10px;border-radius:4px;border:1px solid {% if addin_url_warning %}#fde68a{% else %}#e2e8f0{% endif %};word-break:break-all">{{ addin_manifest_url }}</code>
+          </div>
+          {% if addin_url_warning %}
+          <span style="font-size:11.5px;color:#b45309">⚠️ {{ addin_url_warning }}</span>
+          <div style="display:flex;flex-direction:column;gap:4px;margin-top:2px">
+            <input type="url" id="addin-base-url" aria-label="Basis-URL des Add-ins" value="{{ s.ADDIN_BASE_URL or '' }}"
+                   placeholder="https://sig.contoso.com"
+                   style="width:300px">
+            <span class="hint">Öffentliche externe HTTPS-URL eintragen um die erkannte URL zu überschreiben</span>
+            <div style="display:flex;align-items:center;gap:8px">
+              <button class="btn secondary btn-sm" onclick="saveAddinBaseUrl()">Speichern</button>
+              <span id="addin-url-result" style="font-size:12px"></span>
+            </div>
+          </div>
+          {% else %}
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px">
+            <button class="btn secondary btn-sm" onclick="copyManifestUrl({{ addin_manifest_url|tojson|forceescape }}, 'addin-copy-ok')">Kopieren</button>
+            <a href="{{ addin_manifest_url }}" target="_blank" class="btn secondary btn-sm">Öffnen</a>
+            <a href="{{ addin_manifest_url }}" download="exo-signatur-addin.xml" class="btn secondary btn-sm">Herunterladen</a>
+            <button class="btn secondary btn-sm" onclick="validateAddinManifest(this, {{ addin_manifest_url|tojson|forceescape }}, 'addin-validate-result')">Erreichbarkeit prüfen</button>
+            <a href="https://admin.microsoft.com/Adminportal/Home#/Settings/IntegratedApps" target="_blank" rel="noopener" class="btn secondary btn-sm" title="Neue Fassung: Add-in wählen → Aktualisieren">Integrierte Apps öffnen</a>
+            <span id="addin-validate-result" hidden></span>
+          </div>
+          <span id="addin-copy-ok" style="font-size:11px;color:#16a34a;display:none">Kopiert ✓</span>
+          <span class="hint" id="addin-knopf-fassung">{% if addin_knopf.version %}Fassung {{ addin_knopf.version }}{% if addin_knopf.seit %} · seit {{ addin_knopf.seit }}{% endif %}{% if addin_knopf.grund %} · Grund: {{ addin_knopf.grund|join('; ') }}{% endif %}
+            — ob sie in den Postfächern angekommen ist, zeigt der Postfach-Status.{% else %}Noch nie abgerufen
+            — die Fassung erscheint hier, sobald das Manifest einmal geladen wurde (etwa über <em>Erreichbarkeit prüfen</em>).{% endif %}</span>
+          <details style="margin-top:6px">
+            <summary style="font-size:11px;color:#94a3b8;cursor:pointer">URL manuell überschreiben</summary>
+            <div style="display:flex;flex-direction:column;gap:4px;margin-top:6px">
+              <input type="url" id="addin-base-url" aria-label="Basis-URL des Add-ins" value="{{ s.ADDIN_BASE_URL or '' }}"
+                     placeholder="https://sig.contoso.com  (leer = automatisch)"
+                     style="width:300px">
+              <div style="display:flex;align-items:center;gap:8px">
+                <button class="btn secondary btn-sm" onclick="saveAddinBaseUrl()">Speichern</button>
+                <span id="addin-url-result" style="font-size:12px"></span>
+              </div>
+            </div>
+          </details>
+          {% endif %}
+        </div>
+      </div>
+
+      <p class="hint" style="line-height:1.7;margin:10px 0 6px">
+        <strong>Plattformen:</strong> Outlook Desktop (Windows &amp; Mac), OWA, Outlook Web &nbsp;·&nbsp;
+        <strong>Auth:</strong> Nutzer werden beim ersten Öffnen zur Gateway-Anmeldung geleitet &nbsp;·&nbsp;
+        fügt <strong>nicht</strong> von selbst ein — dafür das Verfassen-Add-in unten
+      </p>
+
+      <!-- Deployment Add-in -->
+      <details class="feld-gruppe" style="margin-bottom:4px">
+        <summary>Deployment im M365 Admin Center</summary>
+        <p class="hint" style="line-height:1.7;margin:8px 0">
+          <strong>Vorher die Admin-Rolle aktivieren</strong> (Globaler Administrator; mit PIM: Rolle
+          aktivieren). Ohne aktive Rolle sind <em>Aktualisieren</em> und <em>Entfernen</em> ausgegraut.
+        </p>
+        <ol style="margin:0 0 0 18px;padding:0;line-height:2.1;font-size:12.5px;color:#374151">
+          <li>
+            <a href="https://admin.microsoft.com" target="_blank" style="color:#0078d4">admin.microsoft.com</a>
+            → <strong>Einstellungen → Integrierte Apps</strong>
+          </li>
+          <li><strong>Apps hochladen</strong> → <em>Office-Add-In</em></li>
+          <li><strong>Link zur Manifestdatei</strong> → obige URL einfügen → <strong>Validieren</strong></li>
+          <li>Zuweisen: <strong>Alle Benutzer</strong> (empfohlen). Bei Postfächern, die das Gateway nicht betreut, hat
+            das Add-in nichts zu tun — eine engere Zuweisung bringt keinen Vorteil.</li>
+          <li>Das Add-in erscheint in Outlook nach <strong>24 bis 72 Stunden</strong> (Angabe von Microsoft).
+            Exchange verteilt es Postfach für Postfach; ein Postfach kann früher dran sein als ein anderes.
+            <strong>In der Wartezeit nichts entfernen und neu hochladen</strong> — es ist kein Fehler, dass noch nichts zu sehen ist.</li>
+          <li>Wenn sich das Manifest ändert (neuer Knopf, anderer Text, Abwesenheit ein/aus): Add-in in
+            <strong>Integrierte Apps</strong> auswählen → <strong>Aktualisieren</strong>. Entfernen und neu
+            hinzufügen ist nicht nötig. Die Versionsnummer in <code>/addin/manifest.xml</code> steigt nur
+            dann, nicht bei jedem Gateway-Update — Fehlerbehebungen am Inhalt des Bereichs kommen mit dem
+            Gateway-Update, ohne neues Hochladen.</li>
+        </ol>
+      </details>
+
+      {% set av = addin_verfassen %}
+      <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
+      <h3 id="addin-verfassen" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">Signatur automatisch beim Verfassen</h3>
+      <p class="hint" style="line-height:1.7;margin:0 0 8px">
+        Ein eigenes Add-in neben dem Knopf: Es fügt beim Verfassen die Gateway-Signatur selbst ein
+        (Outlook für Windows klassisch und neu, Outlook im Web, iOS/Android) — bei Antworten nach
+        derselben Regel wie beim Versand, und es wechselt die Signatur, wenn sich Empfänger (interne
+        Signatur) oder Absender (geteiltes Postfach) ändern.
+        <strong>Ohne dieses Add-in fügt beim Verfassen nichts automatisch ein.</strong>
+      </p>
+      <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:8px">
+        <code style="font-size:12px;background:#f1f5f9;padding:5px 10px;border-radius:4px;border:1px solid #e2e8f0;word-break:break-all;align-self:flex-start">{{ av.url }}</code>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <button class="btn secondary btn-sm" onclick="copyManifestUrl({{ av.url|tojson|forceescape }}, 'addin-verfassen-copy-ok')">Kopieren</button>
+          <a href="{{ av.url }}" target="_blank" class="btn secondary btn-sm">Öffnen</a>
+          <a href="{{ av.url }}" download="exo-signatur-verfassen.xml" class="btn secondary btn-sm">Herunterladen</a>
+          <button class="btn secondary btn-sm" onclick="validateAddinManifest(this, {{ av.url|tojson|forceescape }}, 'addin-verfassen-validate-result')">Erreichbarkeit prüfen</button>
+          <a href="https://admin.microsoft.com/Adminportal/Home#/Settings/IntegratedApps" target="_blank" rel="noopener" class="btn secondary btn-sm" title="Neue Fassung: Add-in wählen → Aktualisieren">Integrierte Apps öffnen</a>
+          <span id="addin-verfassen-validate-result" hidden></span>
+        </div>
+        <span id="addin-verfassen-copy-ok" style="font-size:11px;color:#16a34a;display:none">Kopiert ✓</span>
+        <span class="hint" id="addin-verfassen-fassung">{% if av.version %}Fassung {{ av.version }}{% if av.seit %} · seit {{ av.seit }}{% endif %}{% if av.grund %} · Grund: {{ av.grund|join('; ') }}{% endif %}
+          — ob sie in den Postfächern angekommen ist, zeigt die Spalte <em>Add-in Signatur</em> im Postfach-Status.{% else %}Noch nie abgerufen
+          — die Fassung erscheint hier, sobald das Manifest einmal geladen wurde (etwa über <em>Erreichbarkeit prüfen</em>).{% endif %}</span>
+      </div>
+      <div class="settings-row" style="margin-bottom:4px">
+        <label class="checkbox-label">
+          <input type="checkbox" id="verfassen-hinweis-pc" onchange="verfassenHinweisUmschalten(this)" {% if s.VERFASSEN_HINWEIS_PC %}checked{% endif %}>
+          Hinweis „Signatur … eingefügt“ auch am PC anzeigen
+          <span id="verfassen-hinweis-pc-result" style="font-size:12px;margin-left:8px"></span>
+        </label>
+      </div>
+      <p class="hint" style="margin:0 0 8px">Auf dem Handy erscheint die Zeile immer. Am PC nennt sie zusätzlich den Anlass
+        (Empfänger oder Absender geändert). Wirkt ohne Änderung am Manifest — im Web und im neuen Outlook ab der nächsten neuen Mail, im klassischen Outlook nach einem Neustart (es lädt die Laufzeit nur beim Start).</p>
+      <p class="hint" style="line-height:1.7;margin:0 0 8px">
+        <strong>Voraussetzung:</strong> Das Add-in meldet sich ohne Fenster an (NAA, Nested App Authentication).
+        Dafür braucht die Bootstrap-App eine SPA-Adresse <code>brk-multihub://…</code> und den Bereich
+        <code>access_as_user</code>. Neue Installationen bekommen beides bei der Einrichtung; prüfen und
+        nachtragen über <em>Anmeldung prüfen</em> unten bzw. die Abnahme.
+      </p>
+      <details class="feld-gruppe" style="margin-bottom:4px">
+        <summary>Deployment im M365 Admin Center</summary>
+        <ol style="margin:8px 0 0 18px;padding:0;line-height:2.1;font-size:12.5px;color:#374151">
+          <li><a href="https://admin.microsoft.com" target="_blank" style="color:#0078d4">admin.microsoft.com</a>
+            → <strong>Einstellungen → Integrierte Apps</strong> → <strong>Apps hochladen</strong> → <em>Office-Add-In</em></li>
+          <li><strong>Link zur Manifestdatei</strong> → die Adresse oben einfügen (nicht die des Knopfs) → <strong>Validieren</strong></li>
+          <li>Fügt es bei Admins ein, bei anderen Nutzern aber nicht: Im Exchange Admin Center unter
+            <strong>Rollen → Benutzerrollen</strong> muss die Richtlinie der Nutzer <em>My Custom Apps</em>,
+            <em>My Marketplace Apps</em> und <em>My ReadWriteMailbox Apps</em> enthalten. Eine Admin-Rolle hebt die
+            Sperre auf, deshalb fällt das beim Admin nicht auf.</li>
+          <li>Zuweisen: <strong>Alle Benutzer</strong> (empfohlen) — nicht betreute Postfächer bekommen nichts eingefügt. Das Start-Ereignis unterstützt Microsoft für Add-ins, die der
+            Administrator so bereitstellt — nicht für eine Installation durch den Nutzer.</li>
+          <li>Wie beim Knopf nennt Microsoft <strong>24 bis 72 Stunden</strong>. <code>Get-App</code> meldet
+            dieses Add-in mitunter noch als unbekannt, wenn es schon einfügt. Eine schon offene
+            Outlook-Sitzung (vor allem im Web) bemerkt die Bereitstellung erst nach erneuter
+            Anmeldung. Nachweis ist die Zeile <code>Verfassen-Add-in: Signatur … geliefert</code> im Protokoll.
+            Steht darin <code>Ereignis: Empfänger geändert</code> oder <code>Absender geändert</code>, ist
+            die aktuelle Fassung des Add-ins geladen; eine ältere meldet nur <code>Start</code>.</li>
+          <li>Steigt die Fassung: Add-in in <strong>Integrierte Apps</strong> auswählen → <strong>Aktualisieren</strong>
+            und der Abfrage zustimmen.</li>
+        </ol>
+      </details>
+
+      {% if addin_lokal %}
+      <details class="feld-gruppe" id="addin-lokal" style="margin-bottom:4px">
+        <summary>Exchange lokal (Hybrid-Nutzer)</summary>
+        <p class="hint" style="line-height:1.7;margin:8px 0">
+          Postfächer in der lokalen Exchange-Organisation erreicht <em>Integrierte Apps</em> nicht.
+          Stelle beide Add-ins dort in der <strong>Exchange-Verwaltungsshell</strong> mit
+          <code>New-App</code> bereit (Exchange 2016, 2019, SE). Das Signatur-Add-in nimmt dasselbe
+          Manifest wie oben; das Knopf-Add-in eine eigene Fassung für Exchange lokal, ohne Anheften und
+          ohne Lese-Knopf bei nicht ausgewählter Mail (beides verlangt Mailbox 1.13, Exchange lokal kennt
+          höchstens 1.5). Die Kennung ist dieselbe wie in Exchange Online.
+          Die lokale Verwaltungsshell erreicht das Gateway nicht, es installiert nichts selbst.
+          Ob es wirkt, zeigt der Postfach-Status: <em>Add-in Signatur</em> bzw. <em>Add-in Knopf</em>
+          nennen den letzten Abruf aus Outlook.
+        </p>
+        <ul style="margin:0 0 8px 18px;padding:0;line-height:1.8;font-size:12.5px;color:#374151">
+          <li>Automatisch einfügen und die Signatur im Signaturbereich setzen kann gegen Exchange lokal nur
+            das <strong>klassische Outlook für Windows</strong> (Microsoft 365 oder 2021 und neuer).
+            Outlook im Web der lokalen Exchange kennt Add-in-Funktionen nur bis Mailbox 1.6;
+            Outlook für iOS/Android mit lokalem Konto lädt keine Add-ins.</li>
+          <li>Antworten: Die beantwortete Mail sucht das Gateway über die Anbindung an Exchange lokal
+            (Posteingang und Gesendete Elemente). Ohne sie bleibt der Entwurf bei Antworten leer, und das
+            Gateway signiert beim Versand.</li>
+          <li>Empfohlen: Manifest herunterladen, auf den Exchange-Server legen und den Befehl mit
+            <code>-FileData</code> nehmen (Pfad anpassen). Der Befehl mit <code>-Url</code> lädt das Manifest
+            aus dem Exchange-Dienst heraus, nicht von deinem Rechner und nicht über die Proxy-Einstellung
+            deiner Sitzung. Er braucht eine direkte Verbindung ohne Umleitung und scheitert sonst mit
+            „The app couldn't be downloaded.“</li>
+          <li>Steigt die Fassung eines Manifests: erst <code>Remove-App</code>, dann <code>New-App</code> erneut.</li>
+        </ul>
+        {% for a in addin_lokal %}
+        <div style="margin:10px 0 4px;font-size:12.5px;font-weight:600;color:#374151">{{ a.name }}</div>
+        {% for teil, text in [('datei', a.neu_datei), ('neu', a.neu_url), ('weg', a.entfernen)] %}
+        <div style="display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;margin:0 0 4px">
+          <code id="addin-lokal-{{ teil }}-{{ a.art }}" style="flex:1 1 260px;min-width:0;font-size:12px;background:#f1f5f9;padding:5px 10px;border-radius:4px;border:1px solid #e2e8f0;word-break:break-all">{{ text }}</code>
+          <button class="btn secondary btn-sm" onclick="copyManifestUrl(document.getElementById('addin-lokal-{{ teil }}-{{ a.art }}').textContent, 'addin-lokal-ok-{{ teil }}-{{ a.art }}')">Kopieren</button>
+          <span id="addin-lokal-ok-{{ teil }}-{{ a.art }}" style="font-size:11px;color:#15803d;display:none">Kopiert ✓</span>
+        </div>
+        {% endfor %}
+        <a href="{{ a.url }}" download="{{ a.datei }}" class="btn secondary btn-sm">Manifest herunterladen</a>
+        {% endfor %}
+      </details>
+      {% endif %}
+
+      {% if addin_manifest_url %}
+      <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
+      <div class="settings-row" id="teams-app-schalter" style="margin-bottom:4px">
+        <label class="checkbox-label">
+          <input type="checkbox" id="teams-app-aktiv" onchange="teamsAppAktivUmschalten(this)" {% if s.TEAMS_APP_AKTIV %}checked{% endif %}>
+          Teams-App bereitstellen
+          <span id="teams-app-aktiv-result" style="font-size:12px;margin-left:8px"></span>
+        </label>
+      </div>
+      <p class="hint" style="margin:0 0 4px">Abwesenheit &amp; Signatur als App in der linken Leiste von Outlook und Teams</p>
+
+      <div id="teams-app-setup" {% if not s.TEAMS_APP_AKTIV %}style="display:none"{% endif %}>
+        <p class="hint" style="line-height:1.7;margin:8px 0">
+          Ein eigenes App-Paket legt den Self-Service als App links unter <strong>Apps</strong> ab —
+          unabhängig von einer geöffneten Mail. Laut Microsoft in Outlook im Web, Outlook für Windows
+          (klassisch und neu), Outlook für iOS/Android und Teams; <strong>nicht</strong> in Outlook für Mac
+          (dort bleibt der Knopf beim Lesen einer Mail). Das Add-in oben bleibt daneben bestehen.
+        </p>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+          <a href="{{ addin_manifest_url | replace('/addin/manifest.xml', '/addin/teams-app.zip') }}"
+             class="btn secondary btn-sm">App-Paket herunterladen (.zip)</a>
+          {% if teams_app %}
+          <span class="hint" id="teams-app-fassung">Fassung {{ teams_app.version }}{% if teams_app.seit %} · seit {{ teams_app.seit }}{% endif %}
+            — ist <em>Last modified</em> in Integrierte Apps älter, lade das Paket erneut hoch.</span>
+          {% endif %}
+        </div>
+        <p class="hint" style="margin:4px 0 8px;line-height:1.6">
+          Solange der Haken gesetzt ist, liest das Gateway die Fassung im Teams-Katalog des Tenants und
+          vergleicht sie mit dem Paket. Dafür braucht die Gateway-App <code>AppCatalog.Read.All</code> (nur lesend).
+        </p>
+        {% if teams_app and teams_app.katalog %}
+          {% set k = teams_app.katalog %}
+          <div style="margin:0 0 8px;font-size:12.5px">
+          {% if k.zustand == 'ok' and k.aktuell %}
+            {% call statuszeile('teams-katalog-stand', 'ok') %}Im Teams-Katalog: Fassung {{ k.version }}, aktuell{% endcall %}
+          {% elif k.zustand == 'ok' %}
+            {% call statuszeile('teams-katalog-stand', 'warnung') %}Im Teams-Katalog: Fassung {{ k.version }}, das Paket hat {{ teams_app.version }}.{% endcall %}
+            <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px">
+              <button type="button" class="btn secondary btn-sm" id="teams-katalog-btn" onclick="teamsKatalogAktualisieren(this, 'signatur', 'teams-katalog-result', 'teams-katalog-einfuegen', 'teams-app-schalter')">Im Teams-Katalog aktualisieren</button>
+              <span class="hint">Anmeldung mit einem Konto mit aktiver Rolle Teams-Administrator oder höher (bei PIM vorher aktivieren). Beim ersten Mal fragt Microsoft die Zustimmung zu „Read and write to all app catalogs“ ab.</span>
+            </span>
+            <span class="speicher-hinweis" style="margin-left:0;white-space:normal" id="teams-katalog-result" hidden></span>
+            <span id="teams-katalog-einfuegen" style="display:block" hidden></span>
+          {% elif k.zustand == 'nicht_gefunden' %}
+            {% call statuszeile('teams-katalog-stand', 'warnung') %}Nicht im Teams-Katalog. Lade das Paket unter <em>Integrierte Apps</em> hoch.{% endcall %}
+          {% elif k.zustand == 'recht_fehlt' %}
+            {% call statuszeile('teams-katalog-stand', 'warnung') %}Fassung im Teams-Katalog nicht lesbar: <code>AppCatalog.Read.All</code> fehlt — unten erteilen.{% endcall %}
+          {% else %}
+            {% call statuszeile('teams-katalog-stand', 'fehler') %}Teams-Katalog nicht abgefragt (Graph-Fehler, siehe Protokoll).{% endcall %}
+          {% endif %}
+          </div>
+        {% endif %}
+        {% if s.TEAMS_APP_AKTIV %}{{ berechtigungen("teams", "AppCatalog.Read.All") }}{% endif %}
+
+        <details class="feld-gruppe" style="margin-bottom:4px">
+          <summary>Deployment im M365 Admin Center</summary>
+          <ol style="margin:8px 0 0 18px;padding:0;line-height:2.1;font-size:12.5px;color:#374151">
+            <li><a href="https://admin.microsoft.com" target="_blank" style="color:#0078d4">admin.microsoft.com</a>
+              → <strong>Einstellungen → Integrierte Apps</strong> → <strong>Apps hochladen</strong> → das .zip wählen</li>
+            <li>Zuweisen: <strong>Alle Benutzer</strong> (empfohlen) und bereitstellen</li>
+            <li>Wie beim Add-in: Microsoft nennt <strong>24 bis 72 Stunden</strong>, bis die App erscheint.
+              Eine schon offene Outlook-Sitzung bemerkt das erst nach erneuter Anmeldung.</li>
+            <li>Hochgeladen wird eine Datei, keine Adresse — eine neue Fassung erscheint hier mit höherer
+              Versionsnummer im Dateinamen und muss erneut hochgeladen werden.</li>
+            <li>Nutzer finden die App in Outlook unter <strong>Weitere Apps → Apps hinzufügen → Für Ihre
+              Organisation erstellt</strong> → <strong>Öffnen</strong>, in Teams ebenso im Store. Rechtsklick
+              auf das Symbol in der Leiste → <strong>Anheften</strong> hält sie dort.</li>
+          </ol>
+        </details>
+        <details class="feld-gruppe" style="margin-bottom:4px">
+          <summary>Deployment im Teams Admin Center</summary>
+          <p class="hint" style="line-height:1.7;margin:8px 0 0">
+            Nur nötig, wenn nach dem Hochladen noch die alte Fassung erscheint:
+            <a href="https://admin.teams.microsoft.com" target="_blank" style="color:#0078d4">admin.teams.microsoft.com</a>
+            → <strong>Teams-Apps → Apps verwalten</strong> → die App öffnen → <strong>Neue Version hochladen</strong>.
+            Der Store in Outlook folgt dem Teams-Katalog mit Verzögerung; das kann bis zu einer Stunde dauern.
+          </p>
+          <p class="hint" style="line-height:1.7;margin:8px 0 0">
+            <strong>In Teams für alle anheften:</strong> <strong>Teams-Apps → Einrichtungsrichtlinien</strong>
+            → <strong>Global (organisationsweiter Standard)</strong> → <strong>Angeheftete Apps → Apps hinzufügen</strong>
+            → die App wählen → <strong>Speichern</strong>. Wirkt laut Microsoft nach einigen Stunden.
+            In Outlook gilt das nicht: Dort heftet jeder Nutzer die App selbst an
+            (<strong>Weitere Apps</strong> → Rechtsklick → <strong>Anheften</strong>).
+          </p>
+        </details>
+      </div>
+      {% endif %}
+
+      {# Dieselbe Adresse wie die Anmeldung (_build_redirect_uri(sso=True)) —
+         auch bei bloßem PUBLIC_HOSTNAME ohne ADDIN_BASE_URL, damit die Warnung
+         erscheint, wenn die Adresse fehlt. #}
+      {% if e.sso_redirect_uri and e.sso_redirect_uri.startswith('https://') %}
+      <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
+      <h3 style="margin:0 0 8px;font-size:13px;font-weight:600;color:#374151">SSO Redirect URI</h3>
+      {% set sso_uri = e.sso_redirect_uri %}
+      {% set new_uri_registered = sso_uri in (s.BOOTSTRAP_REDIRECT_URIS or []) %}
+      {% if new_uri_registered %}
+      {# „registriert" ist nicht „funktioniert": Der Vergleich hier läuft gegen
+         die EIGENE Kopie der Registrierung, die beim letzten Schreiben entstand —
+         eine Änderung in Azure sieht er nicht. Die Prüfung daneben fragt live
+         nach und nennt einzeln, was sie weiss. #}
+      <p style="font-size:12px;color:#16a34a;margin-bottom:6px">
+        ✓ <code>{{ sso_uri }}</code> steht in der zuletzt gelesenen Registrierung.
+      </p>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button type="button" class="btn secondary btn-sm" id="sso-pruef-btn"
+                onclick="ssoPruefen()">Anmeldung prüfen</button>
+        <span id="sso-pruef-ergebnis" style="font-size:12px"></span>
+      </div>
+      <div id="sso-pruef-liste" style="display:none;margin-top:8px;font-size:12px"></div>
+      {% else %}
+      <p style="font-size:12px;color:#b45309;margin-bottom:8px">
+        ⚠️ Die Redirect URI <code>{{ sso_uri }}</code> ist noch nicht in Entra registriert.<br>
+        Aktuell registriert: {% for u in (s.BOOTSTRAP_REDIRECT_URIS or []) %}<code>{{ u }}</code> {% endfor %}<br>
+        <strong>SSO-Login wird fehlschlagen bis die Redirect URI aktualisiert wurde.</strong>
+      </p>
+      <a href="/api/addin/update-redirect-uri" class="btn secondary btn-sm"
+         onclick="return confirm('Entra-Login öffnen um Redirect URI zu aktualisieren?')">
+        Redirect URI in Entra aktualisieren
+      </a>
+      <span class="hint" style="display:block;margin-top:6px">
+        Bitte über die interne URL aufrufen (<code>https://{{ request.url.hostname }}:{{ webui_port }}/setup</code>),
+        damit der OAuth-Redirect klappt. Nach dem Login wird die URI automatisch eingetragen.
+      </span>
+      {% if request.query_params.get('addin_uri_patched') %}
+      <p style="font-size:12px;color:#16a34a;margin-top:6px">✓ Redirect URI wurde aktualisiert — Seite neu laden um Status zu prüfen.</p>
+      {% endif %}
+      {% endif %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+
 <!-- ── Step: App-Pool (optional) ──────────────────────────────────────────── -->
-<div class="wizard-step" id="step-app-pool" style="border-color:#0369a122">
+<div class="wizard-step" id="step-app-pool" style="border-color:#0369a122" {% if not schritt_sichtbar("step-app-pool") %}hidden{% endif %}>
   <div class="step-header">
     <span class="step-badge" style="background:#0369a1;width:auto;padding:0 10px;border-radius:10px;font-size:12px">POOL</span>
     <span class="step-title">App-Pool konfigurieren (optional)</span>
@@ -951,7 +1331,7 @@
 
 <!-- ── Step opt-keyvault: Azure Key Vault (optional) ──────────────────────── -->
 <div class="wizard-step {% if s.KEYVAULT_URL %}done{% endif %}" id="step-keyvault"
-     style="border-color:#b4530922">
+     style="border-color:#b4530922" {% if not schritt_sichtbar("step-keyvault") %}hidden{% endif %}>
   <div class="step-header">
     <span class="step-badge" style="background:#b45309;width:auto;padding:0 10px;border-radius:10px;font-size:12px">KEY VAULT</span>
     <span class="step-title">Azure Key Vault (optional)</span>
@@ -1164,7 +1544,7 @@
 
 
 <!-- ── Step 7: EXO Connector ──────────────────────────────────────────────── -->
-<div class="wizard-step {% if e.exo_connector_created %}done{% endif %}" id="step-7">
+<div class="wizard-step {% if e.exo_connector_created %}done{% endif %}" id="step-7" {% if not schritt_sichtbar("step-7") %}hidden{% endif %}>
   <div class="step-header">
     <span class="step-badge">6</span>
     <span class="step-title">EXO Outbound Connector + Transport Rule</span>
@@ -1277,7 +1657,7 @@
 </div>
 
 <!-- ── S/MIME Inbound Transport-Regeln (optional; steht nach dem EXO-Connector, weil der Button ihn voraussetzt) ── -->
-<div class="wizard-step {% if e.smime_rules_created %}done{% endif %}" id="step-smime" style="border-color:#7c3aed22">
+<div class="wizard-step {% if e.smime_rules_created %}done{% endif %}" id="step-smime" style="border-color:#7c3aed22" {% if not schritt_sichtbar("step-smime") %}hidden{% endif %}>
   <div class="step-header">
     <span class="step-badge" style="background:#7c3aed;width:auto;padding:0 10px;border-radius:10px;font-size:12px">S/MIME</span>
     <span class="step-title">S/MIME – Inbound Transport-Regeln</span>
@@ -1328,7 +1708,7 @@
 
 <!-- ── Step opt-imap: IMAP-Zustellung ─────────────────────────────────────── -->
 <div class="wizard-step {% if e.imap_access_configured %}done{% endif %}" id="step-imap"
-     style="border-color:#0284c722{% if s.REINJECT_MODE not in ('graph_plus','imap','smtp587') %};display:none{% endif %}">
+     style="border-color:#0284c722{% if s.REINJECT_MODE not in ('graph_plus','imap','smtp587') %};display:none{% endif %}" {% if not schritt_sichtbar("step-imap") %}hidden{% endif %}>
   <div class="step-header">
     <span class="step-badge" style="background:#0284c7;width:auto;padding:0 10px;border-radius:10px;font-size:12px">IMAP</span>
     <span class="step-title">IMAP-Zugriff einrichten</span>
@@ -1395,7 +1775,7 @@
 </div>
 
 <!-- ── Step 10: Verbindungstest ───────────────────────────────────────────── -->
-<div class="wizard-step {% if e.setup_complete %}done{% endif %}" id="step-10">
+<div class="wizard-step {% if e.setup_complete %}done{% endif %}" id="step-10" {% if not schritt_sichtbar("step-10") %}hidden{% endif %}>
   <div class="step-header">
     <span class="step-badge">7</span>
     <span class="step-title">Verbindungstest &amp; Abnahme</span>
@@ -1440,7 +1820,7 @@
 
 <!-- ── Step: Entra-Konten ──────────────────────────────────────────────────── -->
 {% set _has_entra_users = e.bootstrap_client_id and (s.ADMIN_USERS | length > 0) %}
-<div class="wizard-step" id="step-entra-users" style="border-color:#6366f133;background:{% if _has_entra_users %}#f5f3ff{% else %}#fafafe{% endif %}">
+<div class="wizard-step" id="step-entra-users" style="border-color:#6366f133;background:{% if _has_entra_users %}#f5f3ff{% else %}#fafafe{% endif %}" {% if not schritt_sichtbar("step-entra-users") %}hidden{% endif %}>
   <div class="step-header">
     <span class="step-badge" style="background:#6366f1;font-size:16px;line-height:1">→</span>
     <span class="step-title">Entra-Konten für SSO-Login</span>
@@ -2652,7 +3032,7 @@ async function saveKeyvault() {
 </style>
 
 <!-- ── Update-Watcher-Service ────────────────────────────────────────────── -->
-<div class="wizard-step {% if e.watcher_ok %}done{% endif %}" id="step-watcher" style="border-color:#0369a133">
+<div class="wizard-step {% if e.watcher_ok %}done{% endif %}" id="step-watcher" style="border-color:#0369a133" {% if not schritt_sichtbar("step-watcher") %}hidden{% endif %}>
   <div class="step-header">
     <span class="step-badge" style="background:#0369a1;width:auto;padding:0 10px;border-radius:10px;font-size:12px">UPDATE</span>
     <span class="step-title">Update-Dienst</span>
@@ -2709,358 +3089,6 @@ async function saveKeyvault() {
   </div>
 </div>
 
-<!-- ── Outlook Add-in ────────────────────────────────────────────────────── -->
-<div class="wizard-step" id="step-addin" style="border-color:#0078d433">
-  <div class="step-header">
-    <span class="step-badge" style="background:#0078d4;width:auto;padding:0 10px;border-radius:10px;font-size:12px">ADD-IN</span>
-    <span class="step-title">Outlook Add-in</span>
-  </div>
-  <div class="step-body">
-    <div class="settings-row" style="margin-bottom:4px">
-      <label class="checkbox-label">
-        <input type="checkbox" id="addin-enabled"
-               {% if s.ADDIN_ENABLED %}checked{% endif %}
-               onchange="addinEnabledUmschalten(this)">
-        Outlook Add-in bereitstellen
-        <span id="addin-enabled-result" style="font-size:12px;margin-left:8px"></span>
-      </label>
-    </div>
-    {# Knopf und Verfassen-Add-in klar getrennt benennen — „Zeigt die
-       Gateway-Signatur beim Verfassen“ läse sich wie das automatische Einfügen. #}
-    <p class="hint" style="margin:0 0 4px">Zwei Add-ins, beide einmalig im M365 Admin Center bereitzustellen:
-      der <strong>Knopf</strong> (Signatur und Abwesenheit per Klick) und das <strong>Verfassen-Add-in</strong>,
-      das die Signatur bei neuen Mails selbst einfügt</p>
-
-    <div id="addin-setup" {% if not s.ADDIN_ENABLED %}style="display:none"{% endif %}>
-      <div style="border-top:1px solid #f0f0f0;margin:14px 0 14px"></div>
-
-      <h3 id="addin-knopf" style="margin:0 0 8px;font-size:13px;font-weight:600;color:#374151">Knopf: Signatur und Abwesenheit per Klick</h3>
-      <!-- Gateway-URL -->
-      <div class="settings-row">
-        <label style="padding-top:7px;white-space:nowrap">
-          {% if addin_url_warning %}
-            <span title="{{ addin_url_warning }}" style="cursor:help">⚠️</span>
-          {% else %}
-            <span style="color:#16a34a">✓</span>
-          {% endif %}
-          &nbsp;Gateway-URL
-        </label>
-        <div class="settings-control" style="display:flex;flex-direction:column;gap:5px">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <code style="font-size:12px;background:#f1f5f9;padding:5px 10px;border-radius:4px;border:1px solid {% if addin_url_warning %}#fde68a{% else %}#e2e8f0{% endif %};word-break:break-all">{{ addin_manifest_url }}</code>
-          </div>
-          {% if addin_url_warning %}
-          <span style="font-size:11.5px;color:#b45309">⚠️ {{ addin_url_warning }}</span>
-          <div style="display:flex;flex-direction:column;gap:4px;margin-top:2px">
-            <input type="url" id="addin-base-url" aria-label="Basis-URL des Add-ins" value="{{ s.ADDIN_BASE_URL or '' }}"
-                   placeholder="https://sig.contoso.com"
-                   style="width:300px">
-            <span class="hint">Öffentliche externe HTTPS-URL eintragen um die erkannte URL zu überschreiben</span>
-            <div style="display:flex;align-items:center;gap:8px">
-              <button class="btn secondary btn-sm" onclick="saveAddinBaseUrl()">Speichern</button>
-              <span id="addin-url-result" style="font-size:12px"></span>
-            </div>
-          </div>
-          {% else %}
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px">
-            <button class="btn secondary btn-sm" onclick="copyManifestUrl({{ addin_manifest_url|tojson|forceescape }}, 'addin-copy-ok')">Kopieren</button>
-            <a href="{{ addin_manifest_url }}" target="_blank" class="btn secondary btn-sm">Öffnen</a>
-            <a href="{{ addin_manifest_url }}" download="exo-signatur-addin.xml" class="btn secondary btn-sm">Herunterladen</a>
-            <button class="btn secondary btn-sm" onclick="validateAddinManifest(this, {{ addin_manifest_url|tojson|forceescape }}, 'addin-validate-result')">Erreichbarkeit prüfen</button>
-            <a href="https://admin.microsoft.com/Adminportal/Home#/Settings/IntegratedApps" target="_blank" rel="noopener" class="btn secondary btn-sm" title="Neue Fassung: Add-in wählen → Aktualisieren">Integrierte Apps öffnen</a>
-            <span id="addin-validate-result" hidden></span>
-          </div>
-          <span id="addin-copy-ok" style="font-size:11px;color:#16a34a;display:none">Kopiert ✓</span>
-          <span class="hint" id="addin-knopf-fassung">{% if addin_knopf.version %}Fassung {{ addin_knopf.version }}{% if addin_knopf.seit %} · seit {{ addin_knopf.seit }}{% endif %}{% if addin_knopf.grund %} · Grund: {{ addin_knopf.grund|join('; ') }}{% endif %}
-            — ob sie in den Postfächern angekommen ist, zeigt der Postfach-Status.{% else %}Noch nie abgerufen
-            — die Fassung erscheint hier, sobald das Manifest einmal geladen wurde (etwa über <em>Erreichbarkeit prüfen</em>).{% endif %}</span>
-          <details style="margin-top:6px">
-            <summary style="font-size:11px;color:#94a3b8;cursor:pointer">URL manuell überschreiben</summary>
-            <div style="display:flex;flex-direction:column;gap:4px;margin-top:6px">
-              <input type="url" id="addin-base-url" aria-label="Basis-URL des Add-ins" value="{{ s.ADDIN_BASE_URL or '' }}"
-                     placeholder="https://sig.contoso.com  (leer = automatisch)"
-                     style="width:300px">
-              <div style="display:flex;align-items:center;gap:8px">
-                <button class="btn secondary btn-sm" onclick="saveAddinBaseUrl()">Speichern</button>
-                <span id="addin-url-result" style="font-size:12px"></span>
-              </div>
-            </div>
-          </details>
-          {% endif %}
-        </div>
-      </div>
-
-      <p class="hint" style="line-height:1.7;margin:10px 0 6px">
-        <strong>Plattformen:</strong> Outlook Desktop (Windows &amp; Mac), OWA, Outlook Web &nbsp;·&nbsp;
-        <strong>Auth:</strong> Nutzer werden beim ersten Öffnen zur Gateway-Anmeldung geleitet &nbsp;·&nbsp;
-        fügt <strong>nicht</strong> von selbst ein — dafür das Verfassen-Add-in unten
-      </p>
-
-      <!-- Deployment Add-in -->
-      <details class="feld-gruppe" style="margin-bottom:4px">
-        <summary>Deployment im M365 Admin Center</summary>
-        <p class="hint" style="line-height:1.7;margin:8px 0">
-          <strong>Vorher die Admin-Rolle aktivieren</strong> (Globaler Administrator; mit PIM: Rolle
-          aktivieren). Ohne aktive Rolle sind <em>Aktualisieren</em> und <em>Entfernen</em> ausgegraut.
-        </p>
-        <ol style="margin:0 0 0 18px;padding:0;line-height:2.1;font-size:12.5px;color:#374151">
-          <li>
-            <a href="https://admin.microsoft.com" target="_blank" style="color:#0078d4">admin.microsoft.com</a>
-            → <strong>Einstellungen → Integrierte Apps</strong>
-          </li>
-          <li><strong>Apps hochladen</strong> → <em>Office-Add-In</em></li>
-          <li><strong>Link zur Manifestdatei</strong> → obige URL einfügen → <strong>Validieren</strong></li>
-          <li>Zuweisen: <strong>Alle Benutzer</strong> (empfohlen). Bei Postfächern, die das Gateway nicht betreut, hat
-            das Add-in nichts zu tun — eine engere Zuweisung bringt keinen Vorteil.</li>
-          <li>Das Add-in erscheint in Outlook nach <strong>24 bis 72 Stunden</strong> (Angabe von Microsoft).
-            Exchange verteilt es Postfach für Postfach; ein Postfach kann früher dran sein als ein anderes.
-            <strong>In der Wartezeit nichts entfernen und neu hochladen</strong> — es ist kein Fehler, dass noch nichts zu sehen ist.</li>
-          <li>Wenn sich das Manifest ändert (neuer Knopf, anderer Text, Abwesenheit ein/aus): Add-in in
-            <strong>Integrierte Apps</strong> auswählen → <strong>Aktualisieren</strong>. Entfernen und neu
-            hinzufügen ist nicht nötig. Die Versionsnummer in <code>/addin/manifest.xml</code> steigt nur
-            dann, nicht bei jedem Gateway-Update — Fehlerbehebungen am Inhalt des Bereichs kommen mit dem
-            Gateway-Update, ohne neues Hochladen.</li>
-        </ol>
-      </details>
-
-      {% set av = addin_verfassen %}
-      <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
-      <h3 id="addin-verfassen" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">Signatur automatisch beim Verfassen</h3>
-      <p class="hint" style="line-height:1.7;margin:0 0 8px">
-        Ein eigenes Add-in neben dem Knopf: Es fügt beim Verfassen die Gateway-Signatur selbst ein
-        (Outlook für Windows klassisch und neu, Outlook im Web, iOS/Android) — bei Antworten nach
-        derselben Regel wie beim Versand, und es wechselt die Signatur, wenn sich Empfänger (interne
-        Signatur) oder Absender (geteiltes Postfach) ändern.
-        <strong>Ohne dieses Add-in fügt beim Verfassen nichts automatisch ein.</strong>
-      </p>
-      <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:8px">
-        <code style="font-size:12px;background:#f1f5f9;padding:5px 10px;border-radius:4px;border:1px solid #e2e8f0;word-break:break-all;align-self:flex-start">{{ av.url }}</code>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <button class="btn secondary btn-sm" onclick="copyManifestUrl({{ av.url|tojson|forceescape }}, 'addin-verfassen-copy-ok')">Kopieren</button>
-          <a href="{{ av.url }}" target="_blank" class="btn secondary btn-sm">Öffnen</a>
-          <a href="{{ av.url }}" download="exo-signatur-verfassen.xml" class="btn secondary btn-sm">Herunterladen</a>
-          <button class="btn secondary btn-sm" onclick="validateAddinManifest(this, {{ av.url|tojson|forceescape }}, 'addin-verfassen-validate-result')">Erreichbarkeit prüfen</button>
-          <a href="https://admin.microsoft.com/Adminportal/Home#/Settings/IntegratedApps" target="_blank" rel="noopener" class="btn secondary btn-sm" title="Neue Fassung: Add-in wählen → Aktualisieren">Integrierte Apps öffnen</a>
-          <span id="addin-verfassen-validate-result" hidden></span>
-        </div>
-        <span id="addin-verfassen-copy-ok" style="font-size:11px;color:#16a34a;display:none">Kopiert ✓</span>
-        <span class="hint" id="addin-verfassen-fassung">{% if av.version %}Fassung {{ av.version }}{% if av.seit %} · seit {{ av.seit }}{% endif %}{% if av.grund %} · Grund: {{ av.grund|join('; ') }}{% endif %}
-          — ob sie in den Postfächern angekommen ist, zeigt die Spalte <em>Add-in Signatur</em> im Postfach-Status.{% else %}Noch nie abgerufen
-          — die Fassung erscheint hier, sobald das Manifest einmal geladen wurde (etwa über <em>Erreichbarkeit prüfen</em>).{% endif %}</span>
-      </div>
-      <div class="settings-row" style="margin-bottom:4px">
-        <label class="checkbox-label">
-          <input type="checkbox" id="verfassen-hinweis-pc" onchange="verfassenHinweisUmschalten(this)" {% if s.VERFASSEN_HINWEIS_PC %}checked{% endif %}>
-          Hinweis „Signatur … eingefügt“ auch am PC anzeigen
-          <span id="verfassen-hinweis-pc-result" style="font-size:12px;margin-left:8px"></span>
-        </label>
-      </div>
-      <p class="hint" style="margin:0 0 8px">Auf dem Handy erscheint die Zeile immer. Am PC nennt sie zusätzlich den Anlass
-        (Empfänger oder Absender geändert). Wirkt ohne Änderung am Manifest — im Web und im neuen Outlook ab der nächsten neuen Mail, im klassischen Outlook nach einem Neustart (es lädt die Laufzeit nur beim Start).</p>
-      <p class="hint" style="line-height:1.7;margin:0 0 8px">
-        <strong>Voraussetzung:</strong> Das Add-in meldet sich ohne Fenster an (NAA, Nested App Authentication).
-        Dafür braucht die Bootstrap-App eine SPA-Adresse <code>brk-multihub://…</code> und den Bereich
-        <code>access_as_user</code>. Neue Installationen bekommen beides bei der Einrichtung; prüfen und
-        nachtragen über <em>Anmeldung prüfen</em> unten bzw. die Abnahme.
-      </p>
-      <details class="feld-gruppe" style="margin-bottom:4px">
-        <summary>Deployment im M365 Admin Center</summary>
-        <ol style="margin:8px 0 0 18px;padding:0;line-height:2.1;font-size:12.5px;color:#374151">
-          <li><a href="https://admin.microsoft.com" target="_blank" style="color:#0078d4">admin.microsoft.com</a>
-            → <strong>Einstellungen → Integrierte Apps</strong> → <strong>Apps hochladen</strong> → <em>Office-Add-In</em></li>
-          <li><strong>Link zur Manifestdatei</strong> → die Adresse oben einfügen (nicht die des Knopfs) → <strong>Validieren</strong></li>
-          <li>Fügt es bei Admins ein, bei anderen Nutzern aber nicht: Im Exchange Admin Center unter
-            <strong>Rollen → Benutzerrollen</strong> muss die Richtlinie der Nutzer <em>My Custom Apps</em>,
-            <em>My Marketplace Apps</em> und <em>My ReadWriteMailbox Apps</em> enthalten. Eine Admin-Rolle hebt die
-            Sperre auf, deshalb fällt das beim Admin nicht auf.</li>
-          <li>Zuweisen: <strong>Alle Benutzer</strong> (empfohlen) — nicht betreute Postfächer bekommen nichts eingefügt. Das Start-Ereignis unterstützt Microsoft für Add-ins, die der
-            Administrator so bereitstellt — nicht für eine Installation durch den Nutzer.</li>
-          <li>Wie beim Knopf nennt Microsoft <strong>24 bis 72 Stunden</strong>. <code>Get-App</code> meldet
-            dieses Add-in mitunter noch als unbekannt, wenn es schon einfügt. Eine schon offene
-            Outlook-Sitzung (vor allem im Web) bemerkt die Bereitstellung erst nach erneuter
-            Anmeldung. Nachweis ist die Zeile <code>Verfassen-Add-in: Signatur … geliefert</code> im Protokoll.
-            Steht darin <code>Ereignis: Empfänger geändert</code> oder <code>Absender geändert</code>, ist
-            die aktuelle Fassung des Add-ins geladen; eine ältere meldet nur <code>Start</code>.</li>
-          <li>Steigt die Fassung: Add-in in <strong>Integrierte Apps</strong> auswählen → <strong>Aktualisieren</strong>
-            und der Abfrage zustimmen.</li>
-        </ol>
-      </details>
-
-      {% if addin_lokal %}
-      <details class="feld-gruppe" id="addin-lokal" style="margin-bottom:4px">
-        <summary>Exchange lokal (Hybrid-Nutzer)</summary>
-        <p class="hint" style="line-height:1.7;margin:8px 0">
-          Postfächer in der lokalen Exchange-Organisation erreicht <em>Integrierte Apps</em> nicht.
-          Stelle beide Add-ins dort in der <strong>Exchange-Verwaltungsshell</strong> mit
-          <code>New-App</code> bereit (Exchange 2016, 2019, SE). Das Signatur-Add-in nimmt dasselbe
-          Manifest wie oben; das Knopf-Add-in eine eigene Fassung für Exchange lokal, ohne Anheften und
-          ohne Lese-Knopf bei nicht ausgewählter Mail (beides verlangt Mailbox 1.13, Exchange lokal kennt
-          höchstens 1.5). Die Kennung ist dieselbe wie in Exchange Online.
-          Die lokale Verwaltungsshell erreicht das Gateway nicht, es installiert nichts selbst.
-          Ob es wirkt, zeigt der Postfach-Status: <em>Add-in Signatur</em> bzw. <em>Add-in Knopf</em>
-          nennen den letzten Abruf aus Outlook.
-        </p>
-        <ul style="margin:0 0 8px 18px;padding:0;line-height:1.8;font-size:12.5px;color:#374151">
-          <li>Automatisch einfügen und die Signatur im Signaturbereich setzen kann gegen Exchange lokal nur
-            das <strong>klassische Outlook für Windows</strong> (Microsoft 365 oder 2021 und neuer).
-            Outlook im Web der lokalen Exchange kennt Add-in-Funktionen nur bis Mailbox 1.6;
-            Outlook für iOS/Android mit lokalem Konto lädt keine Add-ins.</li>
-          <li>Antworten: Die beantwortete Mail sucht das Gateway über die Anbindung an Exchange lokal
-            (Posteingang und Gesendete Elemente). Ohne sie bleibt der Entwurf bei Antworten leer, und das
-            Gateway signiert beim Versand.</li>
-          <li>Empfohlen: Manifest herunterladen, auf den Exchange-Server legen und den Befehl mit
-            <code>-FileData</code> nehmen (Pfad anpassen). Der Befehl mit <code>-Url</code> lädt das Manifest
-            aus dem Exchange-Dienst heraus, nicht von deinem Rechner und nicht über die Proxy-Einstellung
-            deiner Sitzung. Er braucht eine direkte Verbindung ohne Umleitung und scheitert sonst mit
-            „The app couldn't be downloaded.“</li>
-          <li>Steigt die Fassung eines Manifests: erst <code>Remove-App</code>, dann <code>New-App</code> erneut.</li>
-        </ul>
-        {% for a in addin_lokal %}
-        <div style="margin:10px 0 4px;font-size:12.5px;font-weight:600;color:#374151">{{ a.name }}</div>
-        {% for teil, text in [('datei', a.neu_datei), ('neu', a.neu_url), ('weg', a.entfernen)] %}
-        <div style="display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;margin:0 0 4px">
-          <code id="addin-lokal-{{ teil }}-{{ a.art }}" style="flex:1 1 260px;min-width:0;font-size:12px;background:#f1f5f9;padding:5px 10px;border-radius:4px;border:1px solid #e2e8f0;word-break:break-all">{{ text }}</code>
-          <button class="btn secondary btn-sm" onclick="copyManifestUrl(document.getElementById('addin-lokal-{{ teil }}-{{ a.art }}').textContent, 'addin-lokal-ok-{{ teil }}-{{ a.art }}')">Kopieren</button>
-          <span id="addin-lokal-ok-{{ teil }}-{{ a.art }}" style="font-size:11px;color:#15803d;display:none">Kopiert ✓</span>
-        </div>
-        {% endfor %}
-        <a href="{{ a.url }}" download="{{ a.datei }}" class="btn secondary btn-sm">Manifest herunterladen</a>
-        {% endfor %}
-      </details>
-      {% endif %}
-
-      {% if addin_manifest_url %}
-      <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
-      <div class="settings-row" id="teams-app-schalter" style="margin-bottom:4px">
-        <label class="checkbox-label">
-          <input type="checkbox" id="teams-app-aktiv" onchange="teamsAppAktivUmschalten(this)" {% if s.TEAMS_APP_AKTIV %}checked{% endif %}>
-          Teams-App bereitstellen
-          <span id="teams-app-aktiv-result" style="font-size:12px;margin-left:8px"></span>
-        </label>
-      </div>
-      <p class="hint" style="margin:0 0 4px">Abwesenheit &amp; Signatur als App in der linken Leiste von Outlook und Teams</p>
-
-      <div id="teams-app-setup" {% if not s.TEAMS_APP_AKTIV %}style="display:none"{% endif %}>
-        <p class="hint" style="line-height:1.7;margin:8px 0">
-          Ein eigenes App-Paket legt den Self-Service als App links unter <strong>Apps</strong> ab —
-          unabhängig von einer geöffneten Mail. Laut Microsoft in Outlook im Web, Outlook für Windows
-          (klassisch und neu), Outlook für iOS/Android und Teams; <strong>nicht</strong> in Outlook für Mac
-          (dort bleibt der Knopf beim Lesen einer Mail). Das Add-in oben bleibt daneben bestehen.
-        </p>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
-          <a href="{{ addin_manifest_url | replace('/addin/manifest.xml', '/addin/teams-app.zip') }}"
-             class="btn secondary btn-sm">App-Paket herunterladen (.zip)</a>
-          {% if teams_app %}
-          <span class="hint" id="teams-app-fassung">Fassung {{ teams_app.version }}{% if teams_app.seit %} · seit {{ teams_app.seit }}{% endif %}
-            — ist <em>Last modified</em> in Integrierte Apps älter, lade das Paket erneut hoch.</span>
-          {% endif %}
-        </div>
-        <p class="hint" style="margin:4px 0 8px;line-height:1.6">
-          Solange der Haken gesetzt ist, liest das Gateway die Fassung im Teams-Katalog des Tenants und
-          vergleicht sie mit dem Paket. Dafür braucht die Gateway-App <code>AppCatalog.Read.All</code> (nur lesend).
-        </p>
-        {% if teams_app and teams_app.katalog %}
-          {% set k = teams_app.katalog %}
-          <div style="margin:0 0 8px;font-size:12.5px">
-          {% if k.zustand == 'ok' and k.aktuell %}
-            {% call statuszeile('teams-katalog-stand', 'ok') %}Im Teams-Katalog: Fassung {{ k.version }}, aktuell{% endcall %}
-          {% elif k.zustand == 'ok' %}
-            {% call statuszeile('teams-katalog-stand', 'warnung') %}Im Teams-Katalog: Fassung {{ k.version }}, das Paket hat {{ teams_app.version }}.{% endcall %}
-            <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px">
-              <button type="button" class="btn secondary btn-sm" id="teams-katalog-btn" onclick="teamsKatalogAktualisieren(this, 'signatur', 'teams-katalog-result', 'teams-katalog-einfuegen', 'teams-app-schalter')">Im Teams-Katalog aktualisieren</button>
-              <span class="hint">Anmeldung mit einem Konto mit aktiver Rolle Teams-Administrator oder höher (bei PIM vorher aktivieren). Beim ersten Mal fragt Microsoft die Zustimmung zu „Read and write to all app catalogs“ ab.</span>
-            </span>
-            <span class="speicher-hinweis" style="margin-left:0;white-space:normal" id="teams-katalog-result" hidden></span>
-            <span id="teams-katalog-einfuegen" style="display:block" hidden></span>
-          {% elif k.zustand == 'nicht_gefunden' %}
-            {% call statuszeile('teams-katalog-stand', 'warnung') %}Nicht im Teams-Katalog. Lade das Paket unter <em>Integrierte Apps</em> hoch.{% endcall %}
-          {% elif k.zustand == 'recht_fehlt' %}
-            {% call statuszeile('teams-katalog-stand', 'warnung') %}Fassung im Teams-Katalog nicht lesbar: <code>AppCatalog.Read.All</code> fehlt — unten erteilen.{% endcall %}
-          {% else %}
-            {% call statuszeile('teams-katalog-stand', 'fehler') %}Teams-Katalog nicht abgefragt (Graph-Fehler, siehe Protokoll).{% endcall %}
-          {% endif %}
-          </div>
-        {% endif %}
-        {% if s.TEAMS_APP_AKTIV %}{{ berechtigungen("teams", "AppCatalog.Read.All") }}{% endif %}
-
-        <details class="feld-gruppe" style="margin-bottom:4px">
-          <summary>Deployment im M365 Admin Center</summary>
-          <ol style="margin:8px 0 0 18px;padding:0;line-height:2.1;font-size:12.5px;color:#374151">
-            <li><a href="https://admin.microsoft.com" target="_blank" style="color:#0078d4">admin.microsoft.com</a>
-              → <strong>Einstellungen → Integrierte Apps</strong> → <strong>Apps hochladen</strong> → das .zip wählen</li>
-            <li>Zuweisen: <strong>Alle Benutzer</strong> (empfohlen) und bereitstellen</li>
-            <li>Wie beim Add-in: Microsoft nennt <strong>24 bis 72 Stunden</strong>, bis die App erscheint.
-              Eine schon offene Outlook-Sitzung bemerkt das erst nach erneuter Anmeldung.</li>
-            <li>Hochgeladen wird eine Datei, keine Adresse — eine neue Fassung erscheint hier mit höherer
-              Versionsnummer im Dateinamen und muss erneut hochgeladen werden.</li>
-            <li>Nutzer finden die App in Outlook unter <strong>Weitere Apps → Apps hinzufügen → Für Ihre
-              Organisation erstellt</strong> → <strong>Öffnen</strong>, in Teams ebenso im Store. Rechtsklick
-              auf das Symbol in der Leiste → <strong>Anheften</strong> hält sie dort.</li>
-          </ol>
-        </details>
-        <details class="feld-gruppe" style="margin-bottom:4px">
-          <summary>Deployment im Teams Admin Center</summary>
-          <p class="hint" style="line-height:1.7;margin:8px 0 0">
-            Nur nötig, wenn nach dem Hochladen noch die alte Fassung erscheint:
-            <a href="https://admin.teams.microsoft.com" target="_blank" style="color:#0078d4">admin.teams.microsoft.com</a>
-            → <strong>Teams-Apps → Apps verwalten</strong> → die App öffnen → <strong>Neue Version hochladen</strong>.
-            Der Store in Outlook folgt dem Teams-Katalog mit Verzögerung; das kann bis zu einer Stunde dauern.
-          </p>
-          <p class="hint" style="line-height:1.7;margin:8px 0 0">
-            <strong>In Teams für alle anheften:</strong> <strong>Teams-Apps → Einrichtungsrichtlinien</strong>
-            → <strong>Global (organisationsweiter Standard)</strong> → <strong>Angeheftete Apps → Apps hinzufügen</strong>
-            → die App wählen → <strong>Speichern</strong>. Wirkt laut Microsoft nach einigen Stunden.
-            In Outlook gilt das nicht: Dort heftet jeder Nutzer die App selbst an
-            (<strong>Weitere Apps</strong> → Rechtsklick → <strong>Anheften</strong>).
-          </p>
-        </details>
-      </div>
-      {% endif %}
-
-      {# Dieselbe Adresse wie die Anmeldung (_build_redirect_uri(sso=True)) —
-         auch bei bloßem PUBLIC_HOSTNAME ohne ADDIN_BASE_URL, damit die Warnung
-         erscheint, wenn die Adresse fehlt. #}
-      {% if e.sso_redirect_uri and e.sso_redirect_uri.startswith('https://') %}
-      <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
-      <h3 style="margin:0 0 8px;font-size:13px;font-weight:600;color:#374151">SSO Redirect URI</h3>
-      {% set sso_uri = e.sso_redirect_uri %}
-      {% set new_uri_registered = sso_uri in (s.BOOTSTRAP_REDIRECT_URIS or []) %}
-      {% if new_uri_registered %}
-      {# „registriert" ist nicht „funktioniert": Der Vergleich hier läuft gegen
-         die EIGENE Kopie der Registrierung, die beim letzten Schreiben entstand —
-         eine Änderung in Azure sieht er nicht. Die Prüfung daneben fragt live
-         nach und nennt einzeln, was sie weiss. #}
-      <p style="font-size:12px;color:#16a34a;margin-bottom:6px">
-        ✓ <code>{{ sso_uri }}</code> steht in der zuletzt gelesenen Registrierung.
-      </p>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <button type="button" class="btn secondary btn-sm" id="sso-pruef-btn"
-                onclick="ssoPruefen()">Anmeldung prüfen</button>
-        <span id="sso-pruef-ergebnis" style="font-size:12px"></span>
-      </div>
-      <div id="sso-pruef-liste" style="display:none;margin-top:8px;font-size:12px"></div>
-      {% else %}
-      <p style="font-size:12px;color:#b45309;margin-bottom:8px">
-        ⚠️ Die Redirect URI <code>{{ sso_uri }}</code> ist noch nicht in Entra registriert.<br>
-        Aktuell registriert: {% for u in (s.BOOTSTRAP_REDIRECT_URIS or []) %}<code>{{ u }}</code> {% endfor %}<br>
-        <strong>SSO-Login wird fehlschlagen bis die Redirect URI aktualisiert wurde.</strong>
-      </p>
-      <a href="/api/addin/update-redirect-uri" class="btn secondary btn-sm"
-         onclick="return confirm('Entra-Login öffnen um Redirect URI zu aktualisieren?')">
-        Redirect URI in Entra aktualisieren
-      </a>
-      <span class="hint" style="display:block;margin-top:6px">
-        Bitte über die interne URL aufrufen (<code>https://{{ request.url.hostname }}:{{ webui_port }}/setup</code>),
-        damit der OAuth-Redirect klappt. Nach dem Login wird die URI automatisch eingetragen.
-      </span>
-      {% if request.query_params.get('addin_uri_patched') %}
-      <p style="font-size:12px;color:#16a34a;margin-top:6px">✓ Redirect URI wurde aktualisiert — Seite neu laden um Status zu prüfen.</p>
-      {% endif %}
-      {% endif %}
-      {% endif %}
-    </div>
-  </div>
-</div>
 <script>
 // savePartial() steht in common.js — eine Fassung fuer alle Seiten.
 
@@ -3129,6 +3157,20 @@ async function ssoPruefen() {
 
 // Reiner Schalter → speichert sofort; scheitert das
 // Speichern, gehen Haken und Sichtbarkeit zurück.
+// „Stand prüfen“ im Add-in-Schritt: liest den Katalog „Integrierte Apps“ (Exchange) und
+// zeigt den Stand oben in der Statuszeile. Scheitert die Abfrage, bleibt „unbekannt“.
+async function addinStandPruefen(btn) {
+  const d = await knopfAktion(btn, 'Exchange wird gefragt …', () => postJSON('/api/setup/addin/stand', {}),
+                              {anzeige: document.getElementById('addin-bereit-stand')});
+  if (!d.ok) {
+    statusZeigen('addin-bereit-stand', 'fehler', 'Stand unbekannt — ' + errText(d) + '. Der Handweg bleibt gültig.');
+    return;
+  }
+  statusZeigen('addin-bereit-stand', d.farbe || 'aus', d.text || '');
+  const schritt = document.getElementById('step-addin');
+  if (schritt) schritt.classList.toggle('done', !!d.erledigt);
+}
+
 async function addinEnabledUmschalten(cb) {
   document.getElementById('addin-setup').style.display = cb.checked ? '' : 'none';
   if (!await savePartial({ ADDIN_ENABLED: cb.checked }, 'addin-enabled-result')) {

@@ -1400,6 +1400,13 @@
     "name": "api_get_template_policies"
   },
   {
+    "pfad": "/api/setup/addin/stand",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_addin_stand"
+  },
+  {
     "pfad": "/api/setup/app-pool/add",
     "methoden": [
       "POST"

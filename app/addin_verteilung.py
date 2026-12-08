@@ -158,6 +158,58 @@ def einordnen(art: str, soll: str, ist: str, jetzt: datetime | None = None,
     return ZUWEISUNG
 
 
+BEREIT_UNBEKANNT = "unbekannt"
+BEREIT_HOCHLADEN = "hochladen"
+BEREIT_VERTEILUNG = "verteilung"
+BEREIT_FERTIG = "fertig"
+
+
+def bereitstellung(art: str, soll: str, jetzt: datetime | None = None) -> dict:
+    """Stand der Bereitstellung als Ganzes (Einrichtungsassistent), nicht je
+    Postfach: Zeigt der Katalog „Integrierte Apps“ die Soll-Fassung?
+
+    * unbekannt  — Katalog nie gelesen oder die Abfrage scheiterte: der Handweg
+                   bleibt, der Stand ist nicht behauptet.
+    * hochladen  — Katalog hat die Soll-Fassung nicht: im Admin Center
+                   hochladen bzw. aktualisieren.
+    * verteilung — Katalog hat sie, seit < 72 h: Microsoft verteilt, weitermachen.
+    * fertig     — seit ≥ 72 h im Katalog; ob jedes Postfach sie hat, zeigt
+                   die Postfachprüfung (einordnen).
+    `seit` ist der Zeitpunkt, zu dem ein Lauf die Fassung im Katalog erstmals
+    sah — der Klick im Admin Center selbst ist dem Gateway nicht sichtbar."""
+    kat = im_katalog_aktuell(art, soll)
+    if kat is None:
+        return {"zustand": BEREIT_UNBEKANNT, "seit": ""}
+    if not kat:
+        return {"zustand": BEREIT_HOCHLADEN, "seit": ""}
+    seit = _zeit(katalog(art).get("gesehen"))
+    jetzt = jetzt or _jetzt()
+    zustand = BEREIT_VERTEILUNG if (seit is None or jetzt - seit < FENSTER) else BEREIT_FERTIG
+    return {"zustand": zustand, "seit": _iso(seit) if seit else ""}
+
+
+def bereitstellung_text(stand: dict) -> tuple[str, str]:
+    """(Zustandsfarbe der Statuszeile, Satz) zu `bereitstellung()`."""
+    z, seit = stand.get("zustand"), stand.get("seit") or ""
+    if z == BEREIT_HOCHLADEN:
+        return ("warnung", "Im Admin Center noch nicht bereitgestellt, oder dort liegt eine alte "
+                           "Fassung. Lade das Add-in hoch (Schritte unten) und klicke danach auf „Stand prüfen“.")
+    if z == BEREIT_VERTEILUNG:
+        return ("ok", "Verteilung läuft" + (f" seit {seit.replace('T', ' ').rstrip('Z')} UTC" if seit else "")
+                + ". Microsoft verteilt das Add-in bis zu 72 Stunden lang — du kannst mit der "
+                  "Einrichtung weitermachen.")
+    if z == BEREIT_FERTIG:
+        return ("ok", "Im Katalog seit über 72 Stunden. Ob jedes Postfach das Add-in hat, zeigt die Postfachprüfung.")
+    return ("aus", "Stand unbekannt — noch nicht abgefragt. Stelle das Add-in über die Schritte unten bereit "
+                   "und klicke danach auf „Stand prüfen“.")
+
+
+def bereitstellung_erledigt(zustand: str) -> bool:
+    """Der Schritt „Add-in bereitstellen“ gilt als erledigt, sobald die Soll-Fassung
+    im Katalog gesehen wurde (verteilung oder fertig)."""
+    return zustand in (BEREIT_VERTEILUNG, BEREIT_FERTIG)
+
+
 ZUWEISUNG_WEG = ("Admin Center → Einstellungen → Integrierte Apps → Add-in → Benutzer: "
                  "an alle (Jeder) zuweisen. Seit über 72 Stunden hat Exchange die neue "
                  "Fassung diesem Postfach nicht ausgeliefert.")

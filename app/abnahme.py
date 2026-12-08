@@ -1070,6 +1070,37 @@ def _addin_fassung() -> dict:
     return _addin_fassung_art("verfassen", "Verfassen-Add-in aktuell")
 
 
+def _addin_bereitgestellt() -> dict:
+    """Ist das Verfassen-Add-in im Admin Center bereitgestellt? Aus dem gemerkten
+    Katalogstand (addin_verteilung.bereitstellung) — keine Abfrage; „Stand prüfen“
+    im Einrichtungsassistenten aktualisiert ihn.
+
+    Zutreffend in der Betriebsart „Add-in“ (dort ist es der zentrale Schritt) und
+    überall, wo das Add-in eingeschaltet ist. Ohne beides entfällt die Prüfung."""
+    import addin_verteilung as av
+    import settings_store
+    name = "Verfassen-Add-in bereitgestellt"
+    nur_addin = settings_store.addin_modus()
+    an = bool(settings_store.get("ADDIN_ENABLED"))
+    if not (nur_addin or an):
+        return _punkt(name, ENTFAELLT, "Das Add-in ist nicht eingeschaltet.")
+    weg = "Einrichtung → Outlook Add-in: im Admin Center bereitstellen, dann „Stand prüfen“."
+    if not an:
+        return _punkt(name, OFFEN, "In der Betriebsart Add-in ist das Add-in nicht eingeschaltet.",
+                      "Einrichtung → Outlook Add-in: „Outlook Add-in bereitstellen“ einschalten.")
+    soll = str((settings_store.get("_ADDIN_VERFASSEN_STAND") or {}).get("version") or "")
+    stand = av.bereitstellung("verfassen", soll) if soll else {"zustand": av.BEREIT_UNBEKANNT, "seit": ""}
+    z = stand["zustand"]
+    if av.bereitstellung_erledigt(z):
+        return _punkt(name, OK, av.bereitstellung_text(stand)[1])
+    if z == av.BEREIT_HOCHLADEN:
+        return _punkt(name, OFFEN, "Im Admin Center fehlt das Add-in oder es liegt eine alte Fassung.", weg)
+    # Katalog nie gelesen: In der Betriebsart Add-in ist das die offene Aufgabe, sonst nur unbekannt.
+    if nur_addin:
+        return _punkt(name, OFFEN, "Der Stand der Bereitstellung ist unbekannt.", weg)
+    return _punkt(name, UNBEKANNT, "Der Stand der Bereitstellung ist noch nicht abgefragt.", weg)
+
+
 def _addin_knopf_fassung() -> dict:
     """Wie `_addin_fassung`, für das Knopf-Add-in („Signatur und Abwesenheit“).
     Ein veralteter Knopf zeigt sich sonst allein als Warnung in der
@@ -1337,7 +1368,7 @@ def _teams_katalog_notfall() -> dict:
 PRUEFUNGEN = (_aussenadresse, _tls, _tls_neustart, _anmeldung, _naa, _exchange,
               _postfaecher, _signaturvorlage, _vorlage_standard_doppelt, _rueckweg, _regel_empfaenger, _regel_kennung,
               _regel_auto_ausnahme, _implicit_anmeldung,
-              _addin_rollen, _addin_fassung, _addin_knopf_fassung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
+              _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_knopf_fassung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
               _smime_schluessel, _vertragsbedingungen, _erneuerung_unentschieden,
               _ablauf_ohne_erneuerung,
               _admin_passwort, _update_dienst, _fair_use, _wartende_zertifikate, _tls_rueckweg, _direktversand_probe, _dmarc_berichte,

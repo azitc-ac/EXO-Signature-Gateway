@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.57 — 2026-12-08 — Einrichtung: Add-in-Schritt vorn, Stand der Bereitstellung
+
+- Der Schritt „Outlook Add-in“ steht jetzt direkt hinter der App-Registrierung (vorher am Ende). Microsoft verteilt ein Add-in bis zu 72 Stunden lang; diese Zeit läuft so parallel zur übrigen Einrichtung. Die Voraussetzungen (öffentlicher Name, Zertifikat, App mit den Einträgen für die stille Anmeldung) entstehen davor.
+- Die Statuszeile des Schritts zeigt, wie weit die Bereitstellung ist: noch nicht im Admin Center, „Verteilung läuft seit …“ oder bereitgestellt. „Stand prüfen“ liest den Katalog „Integrierte Apps“ in Exchange; scheitert die Abfrage, steht dort „Stand unbekannt“. Der Schritt gilt als erledigt, sobald die aktuelle Fassung im Katalog steht.
+- Kurzer Handweg im Schritt: Adresse des Manifests kopieren, Integrierte Apps öffnen, bei den Benutzern „Alle Nutzer“ wählen. Das empfehlen wir: Jedes später aktivierte Postfach ist dann sofort bedient. Wer das Add-in bewusst auf eine Gruppe begrenzt, muss neue Postfächer der Gruppe hinzufügen; für sie beginnt die Verteilung von vorn.
+- Die Schrittliste der Einrichtung folgt der Betriebsart: In der Betriebsart „Add-in“ entfallen Key Vault, Connector, Transportregeln, S/MIME und IMAP.
+- Neue Aufgabe „Verfassen-Add-in im Admin Center bereitstellen“ (Sammelpunkt oben rechts), solange das Add-in eingeschaltet, aber nicht im Katalog zu sehen ist; in der Betriebsart „Add-in“ auch, solange es nicht eingeschaltet ist.
+
+**Zu tun:** Ist das Verfassen-Add-in eingeschaltet, aber noch nicht im Admin Center bereitgestellt, stelle es unter Einrichtung → Outlook Add-in bereit (Integrierte Apps, Benutzer: „Alle Nutzer“) und klicke danach auf „Stand prüfen“.
+
 ## v1.15.56 — 2026-12-08 — Quelle der Bausteine: Hinweise je Baustein, Rückfrage für alle
 
 - Die Hinweise zu den Folgen eines abgeschalteten Gateways stehen jetzt beim jeweiligen Baustein (Signatur, Banner, Disclaimer). Der Pflicht-Disclaimer-Hinweis gehört zum Disclaimer.

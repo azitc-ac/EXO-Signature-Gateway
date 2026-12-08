@@ -72,6 +72,8 @@ AUFGABEN: tuple[Aufgabe, ...] = (
             abnahme._smime_schluessel,
             "/settings/smime#schluesselablage", dringend=True, seit="1.10.82"),
     # Öffnet den Zustimmungsdialog aus base.html — auf jeder Seite.
+    Aufgabe("addin-bereitstellen", "Verfassen-Add-in im Admin Center bereitstellen",
+            abnahme._addin_bereitgestellt, "/setup#step-addin", seit="1.15.57"),
     Aufgabe("vertragsbedingungen", "Geänderten Vertragsbedingungen zustimmen",
             abnahme._vertragsbedingungen,
             "#vertragsbedingungen", dringend=True),

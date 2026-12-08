@@ -199,6 +199,9 @@ async def setup_wizard(
         request=request, name="setup.html",
         context={
             "s": s, "e": effective, "active": "setup", "gateway_name": _gateway_name(),
+            "addin_bereit": _addin_bereitstellung(),
+            "schritt_sichtbar": lambda sid: __import__("setup_schritte").sichtbar(
+                sid, settings_store.reinject_mode()),
             "addin_manifest_url": addin_base_url + "/addin/manifest.xml",
             "addin_url_warning": _addin_url_warning(addin_base_url),
             "teams_app": teams_app,
@@ -540,6 +543,34 @@ async def api_change_password(request: Request, user: str = Depends(_require_adm
                         max_age=sso_mod.SESSION_TTL, httponly=True, samesite="lax",
                         secure=_cookie_secure())
     return resp
+
+
+def _addin_bereitstellung() -> dict:
+    """Stand der Bereitstellung des Verfassen-Add-ins aus dem gemerkten Katalogstand
+    (keine Abfrage): ohne eingeschaltetes Add-in oder bekannte Soll-Fassung unbekannt."""
+    import addin_verteilung as av
+    soll = ""
+    if settings_store.get("ADDIN_ENABLED"):
+        soll = str((settings_store.get("_ADDIN_VERFASSEN_STAND") or {}).get("version") or "")
+    stand = av.bereitstellung("verfassen", soll) if soll else {"zustand": av.BEREIT_UNBEKANNT, "seit": ""}
+    farbe, text = av.bereitstellung_text(stand)
+    return {**stand, "farbe": farbe, "text": text, "erledigt": av.bereitstellung_erledigt(stand["zustand"])}
+
+
+@router.post("/api/setup/addin/stand")
+async def api_addin_stand(_=Depends(_require_admin)):
+    """„Stand prüfen“: liest die Katalogfassung aus Exchange („Integrierte Apps“) und
+    liefert den Stand der Bereitstellung. Scheitert die Abfrage, bleibt der Stand
+    „unbekannt“ — nichts wird behauptet."""
+    import health_check
+    erg = await asyncio.to_thread(health_check.katalog_lesen_sync)
+    stand = _addin_bereitstellung()
+    if not erg["ok"]:
+        import addin_verteilung as av
+        stand = {"zustand": av.BEREIT_UNBEKANNT, "seit": "", "farbe": "fehler", "erledigt": False,
+                 "text": "Stand unbekannt — Exchange ließ sich nicht abfragen (" + erg["fehler"][:160]
+                         + "). Der Handweg unten bleibt gültig."}
+    return {"ok": True, **stand}
 
 
 @router.post("/api/setup/exo-connector")
