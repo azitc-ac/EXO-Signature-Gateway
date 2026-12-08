@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.79 — 2026-12-08 — Quelle der Bausteine: Zeile zu Outlook mobil gekürzt
+
+- Unter „Details“ der Hinweisbox steht unter der Tabelle nur noch: „Außerdem auf Outlook mobil: Nur-Text-Mails und das Stichwort „Privat“ werden nicht berücksichtigt.“
+
+**Zu tun:** nichts.
+
 ## v1.15.78 — 2026-12-08 — Quelle der Bausteine: kürzere Hinweisbox mit Mindestversionen
 
 - Die Hinweisbox unter „Quelle der Bausteine“ nennt nur noch zwei Punkte: Mails, die nicht aus Outlook kommen, bekommen den Baustein nicht; gelöschte oder falsch gewählte Signaturen sowie gelöschte Disclaimer werden nicht korrigiert (je nach betroffenem Baustein gekürzt, bei „nur Banner“ entfällt der zweite Punkt). Titel: „Ohne Gateway hängen … allein am Add-in:“.

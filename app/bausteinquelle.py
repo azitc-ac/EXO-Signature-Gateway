@@ -93,8 +93,7 @@ CLIENTS = (
     ("Outlook im Web, neues Outlook", "immer aktuell", "immer aktuell"),
 )
 CLIENTS_KOPF = ("Client", "Signatur beim Verfassen ab", "Nachziehen bei Empfänger-/ Absender-Wechsel ab")
-SONDERFAELLE = ("Außerdem: Nur-Text-Mails und das Stichwort „Privat“ auf Outlook mobil (die Kennzeichnung per "
-                "Kopfzeile ist dort nicht dokumentiert); ein Pflicht-Disclaimer lässt sich nicht erzwingen.")
+SONDERFAELLE = "Außerdem auf Outlook mobil: Nur-Text-Mails und das Stichwort „Privat“ werden nicht berücksichtigt."
 # In der Box bzw. der Tabelle genannt — unter „Details“ nur noch die übrigen Fälle.
 IN_BOX = ("ohne_outlook", "client_ohne_ereignis")
 
