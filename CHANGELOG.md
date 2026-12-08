@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.75 — 2026-12-08 — Quelle der Bausteine: kurze Hinweise statt langer Aufzählung
+
+- Der Kasten „Ohne Gateway fehlt …“ nennt in Alltagssprache, wo ein Baustein fehlt (höchstens vier Punkte, z. B. „in Mails, die nicht aus Outlook kommen“). Versionen und genaue Grenzen stehen unter „Details“ im aufklappbaren Feld.
+- Einleitung und Rückfrage beim Abschalten des Gateways sind gekürzt.
+
+**Zu tun:** nichts.
+
 ## v1.15.74 — 2026-12-08 — Quelle der Bausteine: Lückenhinweis nur, wo es Lücken gibt
 
 - Der Kasten „Ohne das Gateway als Rückfall“ erscheint nur noch, wenn das Add-in einen Baustein setzt und das Gateway ihn nicht anfügt. Setzt ihn weder Add-in noch Gateway, steht stattdessen eine Zeile („Kein Banner: weder Add-in noch Gateway setzen ihn.“); gilt für Signatur, Banner und Disclaimer.

@@ -32,9 +32,8 @@
   {% endif %}
   {% call statuszeile('bq-stand', 'ok') %}{{ bausteine.zeile() }}{% endcall %}
   <p class="hint" style="margin:8px 0 12px">
-    Woher kommen Signatur, Banner und Disclaimer? Das <b>Add-in</b> setzt sie beim Verfassen in den
-    Entwurf, das <b>Gateway</b> fügt sie beim Versand an. Sind beide an, bleibt das Gateway der Rückfall:
-    es fügt nichts doppelt an, wenn das Add-in den Baustein schon gesetzt hat.
+    Das <b>Add-in</b> setzt Signatur, Banner und Disclaimer beim Verfassen ein, das <b>Gateway</b> fügt sie beim
+    Versand an. Sind beide an, fügt das Gateway nur an, was fehlt.
   </p>
   {% if addin_modus %}
   <p class="hint" style="margin:0 0 12px">Betriebsart „Add-in“: Alle Bausteine kommen vom Add-in, das Gateway fügt
@@ -63,10 +62,15 @@
       <p class="hint" id="bq-wieder-sig-hinweis" style="margin:2px 0 0 24px" hidden>Gilt nur, wenn das Gateway die Signatur anfügt.</p>
     </div>
     <div id="bq-luecken-sig" style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 12px;color:#92400e;font-size:13px;margin:8px 0 0" hidden>
-      <b>Ohne das Gateway als Rückfall:</b>
+      <b>Ohne Gateway fehlt {{ bausteine.ARTIKEL["sig"] }}</b>
       <ul style="margin:4px 0 0 18px">
-        {% for kennung, text in bausteine.luecken("sig", "Signatur") %}<li data-luecke="sig:{{ kennung }}">{{ text }}</li>{% endfor %}
+        {% for text in bausteine.kurz("sig") %}<li>{{ text }}</li>{% endfor %}
       </ul>
+      <details style="margin-top:6px"><summary style="cursor:pointer">Details</summary>
+        <ul style="margin:4px 0 0 18px">
+          {% for kennung, text in bausteine.luecken("sig", "Signatur") %}<li data-luecke="sig:{{ kennung }}">{{ text }}</li>{% endfor %}
+        </ul>
+      </details>
     </div>
     <p class="hint" id="bq-niemand-sig" style="margin:8px 0 0" hidden>Keine Signatur: weder Add-in noch Gateway setzen sie.</p>
     {% set z = bausteine.zustand("banner") %}
@@ -91,10 +95,15 @@
       <p class="hint" id="bq-wieder-banner-hinweis" style="margin:2px 0 0 24px" hidden>Gilt nur, wenn das Gateway den Banner anfügt.</p>
     </div>
     <div id="bq-luecken-banner" style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 12px;color:#92400e;font-size:13px;margin:8px 0 0" hidden>
-      <b>Ohne das Gateway als Rückfall:</b>
+      <b>Ohne Gateway fehlt {{ bausteine.ARTIKEL["banner"] }}</b>
       <ul style="margin:4px 0 0 18px">
-        {% for kennung, text in bausteine.luecken("banner", "Banner") %}<li data-luecke="banner:{{ kennung }}">{{ text }}</li>{% endfor %}
+        {% for text in bausteine.kurz("banner") %}<li>{{ text }}</li>{% endfor %}
       </ul>
+      <details style="margin-top:6px"><summary style="cursor:pointer">Details</summary>
+        <ul style="margin:4px 0 0 18px">
+          {% for kennung, text in bausteine.luecken("banner", "Banner") %}<li data-luecke="banner:{{ kennung }}">{{ text }}</li>{% endfor %}
+        </ul>
+      </details>
     </div>
     <p class="hint" id="bq-niemand-banner" style="margin:8px 0 0" hidden>Kein Banner: weder Add-in noch Gateway setzen ihn.</p>
     {% set z = bausteine.zustand("disclaimer") %}
@@ -119,17 +128,21 @@
       <p class="hint" id="bq-wieder-disclaimer-hinweis" style="margin:2px 0 0 24px" hidden>Gilt nur, wenn das Gateway den Disclaimer anfügt.</p>
     </div>
     <div id="bq-luecken-disclaimer" style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 12px;color:#92400e;font-size:13px;margin:8px 0 0" hidden>
-      <b>Ohne das Gateway als Rückfall:</b>
+      <b>Ohne Gateway fehlt {{ bausteine.ARTIKEL["disclaimer"] }}</b>
       <ul style="margin:4px 0 0 18px">
-        {% for kennung, text in bausteine.luecken("disclaimer", "Disclaimer") %}<li data-luecke="disclaimer:{{ kennung }}">{{ text }}</li>{% endfor %}
+        {% for text in bausteine.kurz("disclaimer") %}<li>{{ text }}</li>{% endfor %}
       </ul>
+      <details style="margin-top:6px"><summary style="cursor:pointer">Details</summary>
+        <ul style="margin:4px 0 0 18px">
+          {% for kennung, text in bausteine.luecken("disclaimer", "Disclaimer") %}<li data-luecke="disclaimer:{{ kennung }}">{{ text }}</li>{% endfor %}
+        </ul>
+      </details>
     </div>
     <p class="hint" id="bq-niemand-disclaimer" style="margin:8px 0 0" hidden>Kein Disclaimer: weder Add-in noch Gateway setzen ihn.</p>
   </div>
   <div id="bq-rueckfrage" style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 12px;color:#92400e;font-size:13px;margin:12px 0 0" hidden role="alertdialog" aria-live="assertive">
-    <b id="bq-rueckfrage-namen">Nur noch vom Add-in?</b> Das Gateway fügt dann nichts mehr an; es gelten die
-    oben genannten Fälle. Bis alle Outlook-Clients das Add-in geladen haben, kann Post ohne diesen Baustein
-    hinausgehen.
+    <b id="bq-rueckfrage-namen">Nur noch vom Add-in?</b> Das Gateway fügt dann nichts mehr an. Mails, die das
+    Add-in nicht erreicht (siehe oben), gehen ohne diesen Baustein hinaus.
     <div class="actions" style="margin-top:8px">
       <button class="btn primary" type="button" id="bq-bestaetigen" onclick="bausteinquelleSpeichern(true)">Bestätigen</button>
       <button class="btn secondary" type="button" id="bq-abbrechen" onclick="bausteinquelleAbbrechen()">Abbrechen</button>

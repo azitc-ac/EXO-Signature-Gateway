@@ -62,6 +62,32 @@ def luecken(baustein: str, name: str) -> list[tuple[str, str]]:
     return [(k, t.replace("{Name}", name).replace("{name}", name)) for k, t, _ in LUECKEN.get(baustein, [])]
 
 
+# Kurzfassung für die Box: Alltagssprache, ohne Versionen und Schnittstellen. Fälle derselben
+# Gruppe erscheinen als EIN Punkt; die genauen Grenzen stehen unter „Details“ (LUECKEN).
+KURZ = {
+    "ohne_outlook": ("outlook", "in Mails, die nicht aus Outlook kommen (Drucker, Skripte, andere Programme)"),
+    "client_ohne_ereignis": ("aelter", "in älteren Outlook-Versionen und teils auf dem Handy"),
+    "nur_text_mobil": ("aelter", "in älteren Outlook-Versionen und teils auf dem Handy"),
+    "privat_mobil": ("aelter", "in älteren Outlook-Versionen und teils auf dem Handy"),
+    "hybrid_ohne_anbindung": ("hybrid", "bei Antworten aus Postfächern im lokalen Exchange ohne Anbindung"),
+    "letztes_wort": ("antwort", "bei Antworten: es gilt, was das Add-in eingesetzt hat"),
+    "pflicht_disclaimer": ("pflicht", "wenn jemand ihn löscht und das Add-in nicht geladen ist: "
+                                      "Pflichttext lässt sich so nicht erzwingen"),
+}
+ARTIKEL = {"sig": "die Signatur", "banner": "der Banner", "disclaimer": "der Disclaimer"}
+
+
+def kurz(baustein: str) -> list[str]:
+    """Die Punkte der Box „Ohne Gateway fehlt …“: höchstens vier, Pflichttext zuletzt."""
+    gesehen, aus = set(), []
+    for kennung, _, _ in LUECKEN.get(baustein, []):
+        gruppe, text = KURZ[kennung]
+        if gruppe not in gesehen:
+            gesehen.add(gruppe)
+            aus.append((gruppe == "pflicht", text))
+    return [t for _, t in sorted(aus, key=lambda x: x[0])]
+
+
 BAUSTEINE = (
     ("sig", "Signatur"),
     ("banner", "Banner"),

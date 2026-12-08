@@ -141,3 +141,18 @@ def test_verweis_test_schlaegt_bei_totem_verweis_an(monkeypatch):
     monkeypatch.setattr(bausteinquelle, "ABSCHNITT", "Etwas anderes")
     # „Quelle der Bausteine“ steht als Literal nicht mehr in den Vorlagen (nur über die Konstante)
     assert "Quelle der Bausteine" not in {t for t in _ueberschriften()}
+
+
+def test_box_nennt_wenige_kurze_punkte_ohne_technik(client):
+    """Die Box sagt in Alltagssprache, wo der Baustein fehlt; Versionen und Schnittstellen stehen nur unter „Details“."""
+    import re as _re
+    html = _seite(client)
+    for b, name in bausteinquelle.BAUSTEINE:
+        punkte = bausteinquelle.kurz(b)
+        assert 3 <= len(punkte) <= 4, (b, punkte)
+        for p in punkte:
+            assert not _re.search(r"\d\.\d|Mailbox|App-Stand|Kopfzeile|API", p), p
+            assert p in html
+        box = html[html.index(f'id="bq-luecken-{b}"'):html.index("<details", html.index(f'id="bq-luecken-{b}"'))]
+        assert "Ohne Gateway fehlt" in box and not _re.search(r"Mailbox|App-Stand|Kopfzeilen", box)
+    assert bausteinquelle.kurz("disclaimer")[-1].startswith("wenn jemand ihn löscht")
