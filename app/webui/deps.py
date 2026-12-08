@@ -92,6 +92,7 @@ def ortszeit_kurz(iso: str | None) -> str:
 
 
 templates.env.filters["ortszeit"] = ortszeit_kurz
+templates.env.filters["ortsdatum"] = settings_store.ortsdatum
 # Rechte der Administrator-Anmeldung im Assistenten (_bootstrap_rechte.html).
 import pkce as _pkce  # noqa: E402
 templates.env.globals["bootstrap_rechte"] = _pkce.bootstrap_rechte

@@ -448,6 +448,22 @@
 
     <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px">
 
+      <label class="modus-karte" id="mode-label-addin"{% if s.REINJECT_MODE == 'addin' %} data-gewaehlt{% endif %}>
+        <input type="radio" name="reinject-mode-wizard" value="addin" style="margin-top:3px;flex-shrink:0"
+          {% if s.REINJECT_MODE == 'addin' %}checked{% endif %}
+          onchange="updateModeSelection()">
+        <div>
+          <strong>Nur Add-in</strong> — kein Mailfluss durchs Gateway<br>
+          <span style="font-size:12px;color:#555">
+            Signatur, Banner und Disclaimer setzt das Outlook-Add-in beim Verfassen. Es gibt keinen
+            Rückweg, keinen Connector, keine Transportregeln, keine Verteilerliste und keine Wartezeit
+            auf Regeln. Nicht möglich: S/MIME, SMTP-Relay und Notbetrieb (sie brauchen den Mailfluss).<br>
+            Voraussetzung: das Gateway ist von außen unter seinem Namen per HTTPS erreichbar
+            (TLS-Zertifikat); das Add-in wird im Admin Center bereitgestellt (Schritt „Outlook Add-in“).
+          </span>
+        </div>
+      </label>
+
       <label class="modus-karte" id="mode-label-smtp"{% if s.REINJECT_MODE == 'smtp' or not s.REINJECT_MODE %} data-gewaehlt{% endif %}>
         <input type="radio" name="reinject-mode-wizard" value="smtp" style="margin-top:3px;flex-shrink:0"
           {% if s.REINJECT_MODE == 'smtp' or not s.REINJECT_MODE %}checked{% endif %}
@@ -496,22 +512,6 @@
           </span>
         </div>
       </label>
-
-      <label class="modus-karte" id="mode-label-addin"{% if s.REINJECT_MODE == 'addin' %} data-gewaehlt{% endif %}>
-        <input type="radio" name="reinject-mode-wizard" value="addin" style="margin-top:3px;flex-shrink:0"
-          {% if s.REINJECT_MODE == 'addin' %}checked{% endif %}
-          onchange="updateModeSelection()">
-        <div>
-          <strong>Nur Add-in</strong> — kein Mailfluss durchs Gateway<br>
-          <span style="font-size:12px;color:#555">
-            Signatur, Banner und Disclaimer setzt das Outlook-Add-in beim Verfassen. Es gibt keinen
-            Rückweg, keinen Connector, keine Transportregeln, keine Verteilerliste und keine Wartezeit
-            auf Regeln. Nicht möglich: S/MIME, SMTP-Relay und Notbetrieb (sie brauchen den Mailfluss).<br>
-            Voraussetzung: das Gateway ist von außen unter seinem Namen per HTTPS erreichbar
-            (TLS-Zertifikat); das Add-in wird im Admin Center bereitgestellt (Schritt „Outlook Add-in“).
-          </span>
-        </div>
-      </label>
     </div>
 
     <div style="border-top:1px solid #e2e8f0;padding-top:12px;margin-bottom:12px">
@@ -526,7 +526,7 @@
       </label>
       <p class="hint" style="margin:6px 0 0 26px">
         S/MIME erfordert <strong>SMTP Port 25</strong> oder <strong>Graph++</strong>.
-        Im Modus <strong>Graph-only</strong> wird der Haken entfernt und lässt sich nicht setzen.
+        In den Modi <strong>Graph-only</strong> und <strong>Nur Add-in</strong> wird der Haken entfernt und lässt sich nicht setzen.
       </p>
     </div>
 
@@ -558,6 +558,10 @@
         </div>
       </div>
 
+      <p class="hint" id="relay-nur-addin" style="margin:6px 0 0 26px" hidden>
+        In der Betriebsart <strong>Nur Add-in</strong> läuft keine Post durchs Gateway und es gibt keinen
+        SMTP-Listener — das Relay ist nicht möglich.
+      </p>
       <p class="hint" id="relay-nur-smtp" style="margin:6px 0 0 26px;display:none">
         Gedacht ist das Relay für ein Gateway im eigenen Netz mit
         <strong>SMTP Port 25</strong>: Geräte werden an ihrer Adresse erkannt und bleiben
@@ -607,6 +611,10 @@
           Posteingang und Gesendeten Elementen der letzten Tage</span>
         </span>
       </label>
+      <p class="hint" id="notbetrieb-nur-addin" style="margin:6px 0 0 26px" hidden>
+        In der Betriebsart <strong>Nur Add-in</strong> ist der Ausfallschutz nicht möglich: Er ersetzt den
+        Mailfluss durch das Gateway, den es hier nicht gibt.
+      </p>
       <p class="hint" style="margin:6px 0 0 26px">
         Die Kopie liegt auf diesem Gateway (nicht im Backup) und wird alle 15 Minuten
         nachgeführt; Älteres wird automatisch gelöscht. Eingestellt und bedient wird er danach
@@ -951,7 +959,7 @@
             <span id="addin-handweg-kopiert" style="font-size:11px;color:#16a34a;display:none">Kopiert ✓</span>
             <span id="addin-verfassen-validate-result" hidden></span>
             {% set av = addin_verfassen %}
-            <br><span class="hint" id="addin-verfassen-fassung">{% if av.version %}Fassung {{ av.version }}{% if av.seit %} · seit {{ av.seit }}{% endif %}{% if av.grund %} · Grund: {{ av.grund|join('; ') }}{% endif %}
+            <br><span class="hint" id="addin-verfassen-fassung">{% if av.version %}Fassung {{ av.version }}{% if av.seit %} · seit {{ av.seit|ortsdatum }}{% endif %}{% if av.grund %} · Grund: {{ av.grund|join('; ') }}{% endif %}
               — ob sie in den Postfächern angekommen ist, zeigt die Spalte <em>Add-in Signatur</em> im Postfach-Status.{% else %}Noch nie abgerufen
               — die Fassung erscheint hier, sobald das Manifest einmal geladen wurde (etwa über <em>Erreichbarkeit prüfen</em>).{% endif %}</span></li>
           <li><a href="https://admin.microsoft.com/Adminportal/Home#/Settings/IntegratedApps" target="_blank" rel="noopener">Integrierte Apps im Admin Center öffnen</a>
@@ -1008,7 +1016,7 @@
             <span id="addin-validate-result" hidden></span>
           </div>
           <span id="addin-copy-ok" style="font-size:11px;color:#16a34a;display:none">Kopiert ✓</span>
-          <span class="hint" id="addin-knopf-fassung">{% if addin_knopf.version %}Fassung {{ addin_knopf.version }}{% if addin_knopf.seit %} · seit {{ addin_knopf.seit }}{% endif %}{% if addin_knopf.grund %} · Grund: {{ addin_knopf.grund|join('; ') }}{% endif %}
+          <span class="hint" id="addin-knopf-fassung">{% if addin_knopf.version %}Fassung {{ addin_knopf.version }}{% if addin_knopf.seit %} · seit {{ addin_knopf.seit|ortsdatum }}{% endif %}{% if addin_knopf.grund %} · Grund: {{ addin_knopf.grund|join('; ') }}{% endif %}
             — ob sie in den Postfächern angekommen ist, zeigt der Postfach-Status.{% else %}Noch nie abgerufen
             — die Fassung erscheint hier, sobald das Manifest einmal geladen wurde (etwa über <em>Erreichbarkeit prüfen</em>).{% endif %}</span>
           <details style="margin-top:6px">
@@ -1170,7 +1178,7 @@
           <a href="{{ addin_manifest_url | replace('/addin/manifest.xml', '/addin/teams-app.zip') }}"
              class="btn secondary btn-sm">App-Paket herunterladen (.zip)</a>
           {% if teams_app %}
-          <span class="hint" id="teams-app-fassung">Fassung {{ teams_app.version }}{% if teams_app.seit %} · seit {{ teams_app.seit }}{% endif %}
+          <span class="hint" id="teams-app-fassung">Fassung {{ teams_app.version }}{% if teams_app.seit %} · seit {{ teams_app.seit|ortsdatum }}{% endif %}
             — ist <em>Last modified</em> in Integrierte Apps älter, lade das Paket erneut hoch.</span>
           {% endif %}
         </div>
@@ -2482,10 +2490,19 @@ function updateModeSelection() {
   // ausserhalb von smtp bedienbar — sonst fehlte in Azure der Menüpunkt und mit
   // ihm der einzige Weg für Geräte.
   const relayCb = document.getElementById('relay-enabled-wizard');
+  const nbSchalter = document.getElementById('notbetrieb-wizard');
+  const nurAddin = (mode === 'addin');
+  if (nbSchalter) {
+    if (nurAddin) nbSchalter.checked = false;
+    nbSchalter.disabled = nurAddin;
+    document.getElementById('notbetrieb-nur-addin').hidden = !nurAddin;
+  }
+  if (relayCb && nurAddin) relayCb.checked = false;
+  document.getElementById('relay-nur-addin').hidden = !nurAddin;
   if (relayCb) {
-    relayCb.disabled = false;
-    document.getElementById('relay-nur-smtp').style.display = (mode !== 'smtp') ? '' : 'none';
-    document.getElementById('relay-fields').style.display   = relayCb.checked ? '' : 'none';
+    relayCb.disabled = nurAddin;
+    document.getElementById('relay-nur-smtp').style.display = (mode !== 'smtp' && !nurAddin) ? '' : 'none';
+    document.getElementById('relay-fields').style.display   = (relayCb.checked && !nurAddin) ? '' : 'none';
   }
 }
 
@@ -2519,7 +2536,13 @@ async function saveModeSelection() {
     if (mode === 'addin') werte.ADDIN_ENABLED = true;
     const d = await postJSON('/settings', werte);
 
-    if (d.ok) {
+    if (d.ok && d.neustart_noetig) {
+      // Der SMTP-Listener wird beim Start gebunden (oder nicht): erst ein Neustart setzt die neue Betriebsart um.
+      showAlert(result, 'success', 'Modus gespeichert: <strong>' + esc(mode) + '</strong>. Damit der Listener ' +
+        (mode === 'addin' ? 'Port 25 und 587 freigibt' : 'Port 25 und 587 bindet') + ', muss das Gateway neu starten. ' +
+        '<button class="btn primary btn-sm" type="button" onclick="neustartMitMeldung(this, \'mode-neustart-meldung\')">Jetzt neu starten</button> ' +
+        '<span id="mode-neustart-meldung" hidden></span>');
+    } else if (d.ok) {
       showAlert(result, 'success', 'Modus gespeichert: <strong>' + esc(mode) + '</strong>. Assistent wurde angepasst.');
       updateModeSelection();
       setTimeout(() => location.reload(), 1500);
@@ -2541,6 +2564,7 @@ async function saveModeSelection() {
   if (stepTls)   stepTls.style.display   = ''; // always visible — needed for SMTP listener in all modes
   if (stepImap)  stepImap.style.display  = (mode === 'graph_plus') ? '' : 'none';
   if (stepSmime) stepSmime.style.display = (mode !== 'graph' && mode !== 'addin' && smimeCb.checked) ? '' : 'none';
+  updateModeSelection();             // Sperren und Hinweise der gewählten Betriebsart gleich beim Öffnen
 })();
 
 async function verifyStep(type, btn) {

@@ -576,7 +576,7 @@
         <td style="font-size:12px">{{ w.aussteller }}</td>
         <td style="font-size:12px">{{ w.grund or '' }}</td>
         <td>{{ (w.gueltig_bis or '')[:10] }}</td>
-        <td style="font-size:12px">{{ (w.seit or '')[:10] }}{% if (w.anzahl or 1) > 1 %}, {{ w.anzahl }}× gesehen{% endif %}</td>
+        <td style="font-size:12px">{{ w.seit|ortsdatum }}{% if (w.anzahl or 1) > 1 %}, {{ w.anzahl }}× gesehen{% endif %}</td>
         <td style="white-space:nowrap">
           <button class="btn secondary btn-sm" 
                   onclick="wartendFreigeben({{ w.fingerabdruck|tojson|forceescape }}, true)"

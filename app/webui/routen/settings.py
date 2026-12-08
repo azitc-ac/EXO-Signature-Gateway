@@ -337,6 +337,10 @@ async def settings_save(request: Request, user: str = Depends(_require_admin)):
     if unbekannt:
         log.warning("/settings: unbekannte Schlüssel verworfen: %s", unbekannt)
     _loop_header_konsequenzen(clean)
+    sperre = _addin_modus_sperre(clean)
+    if sperre:
+        return JSONResponse({"ok": False, "error": sperre}, status_code=409)
+    modus_vorher = settings_store.addin_modus()
     if "SMTP_PROXY_QUELLEN" in clean:
         import smtp_proxy
         try:
@@ -370,7 +374,26 @@ async def settings_save(request: Request, user: str = Depends(_require_admin)):
     import aufgaben
     aufgaben.vergessen()        # der Sammelpunkt soll die Änderung gleich zeigen
     log.info("Settings updated by %s: %s", user, list(clean.keys()))
-    return JSONResponse({"ok": True})
+    # Der SMTP-Listener (Port 25/587) wird beim Start gebunden oder nicht gebunden:
+    # ein Wechsel in oder aus der Betriebsart „Add-in“ wirkt erst nach einem Neustart.
+    return JSONResponse({"ok": True, "neustart_noetig": settings_store.addin_modus() != modus_vorher})
+
+
+def _addin_modus_sperre(clean: dict) -> str:
+    """Wechsel auf „Nur Add-in“ ist gesperrt, solange Connector oder Transportregeln
+    des Gateways in Exchange stehen: Sie leiten die Post weiter ans Gateway, das nach
+    dem Neustart weder Port 25 noch 587 bindet — sie bliebe hängen oder käme als
+    Unzustellbarkeitsbericht zurück. Fehlertext oder "" (nichts im Weg).
+    Erkennung an den Einrichtungsmarken (EXO_CONNECTOR_CREATED, SMIME_RULES_CREATED);
+    ⚠️ ohne Abfrage von Exchange — der Abbau selbst ist Sache des Rückbaus (rueckbau.py)."""
+    if clean.get("REINJECT_MODE") != settings_store.MODUS_ADDIN or settings_store.addin_modus():
+        return ""
+    if not (settings_store.get("EXO_CONNECTOR_CREATED") or settings_store.get("SMIME_RULES_CREATED")):
+        return ""
+    return ("Connector und Transportregeln des Gateways stehen noch in Exchange. Sie leiten Post an das Gateway, "
+            "das in der Betriebsart „Nur Add-in“ keinen SMTP-Port bindet — die Post bliebe hängen. "
+            "Entferne sie zuerst (Rückbau: docker exec exo-signature-gateway python3 /app/rueckbau.py), "
+            "dann kannst du die Betriebsart wechseln.")
 
 
 def _dns01_pruefen(clean: dict) -> str:

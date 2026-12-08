@@ -19,6 +19,7 @@ import abnahme
 import policies
 import settings_store
 import verarbeitung
+from test_seiten import client  # noqa: F401  (Fixture)
 
 WURZEL = Path(__file__).resolve().parent.parent
 
@@ -246,3 +247,56 @@ def test_health_erwartet_im_addin_modus_keinen_listener(monkeypatch):
     assert health_check._smtp_listener_ok() is True
     monkeypatch.setattr(settings_store, "reinject_mode", lambda: "smtp")
     assert health_check._smtp_listener_ok() is False      # fehlender Listener bleibt ein Befund
+
+
+# ── Wechsel auf „Nur Add-in“ bei vorhandenem Connector oder vorhandenen Regeln ──
+
+@pytest.fixture
+def admin_client(client):
+    import config as _cfg
+    settings_store.update({"ADMIN_PASSWORD_HASH": ""})
+    client.auth = ("admin", _cfg.WEBUI_PASSWORD or "admin")
+    return client
+
+
+def _speichern(c, **werte):
+    return c.post("/settings", json=werte)
+
+
+@pytest.mark.parametrize("marke", ["EXO_CONNECTOR_CREATED", "SMIME_RULES_CREATED"])
+def test_wechsel_auf_addin_ist_mit_connector_oder_regeln_gesperrt(admin_client, monkeypatch, marke):
+    settings_store.update({"REINJECT_MODE": "smtp", "EXO_CONNECTOR_CREATED": False, "SMIME_RULES_CREATED": False,
+                           marke: True})
+    r = _speichern(admin_client, REINJECT_MODE="addin")
+    assert r.status_code == 409 and "Rückbau" in r.json()["error"]
+    assert settings_store.get("REINJECT_MODE") == "smtp", "Modus darf sich nicht geändert haben"
+    # Der Listener bleibt: in der unverändert gebliebenen Betriebsart werden 25 und 587 gebunden.
+    modus = settings_store.reinject_mode()
+    assert modus == "smtp" and len(_listener_lauf(monkeypatch, modus)) == 2
+
+
+def test_wechsel_auf_addin_ohne_connector_geht_und_verlangt_neustart(admin_client):
+    settings_store.update({"REINJECT_MODE": "smtp", "EXO_CONNECTOR_CREATED": False, "SMIME_RULES_CREATED": False})
+    r = _speichern(admin_client, REINJECT_MODE="addin")
+    assert r.status_code == 200 and r.json()["neustart_noetig"] is True
+    r = _speichern(admin_client, REINJECT_MODE="smtp")                 # zurück: wieder Neustart nötig
+    assert r.json()["neustart_noetig"] is True
+    r = _speichern(admin_client, LOG_LEVEL="INFO")                     # anderes Feld: kein Neustart
+    assert r.json()["neustart_noetig"] is False
+
+
+def test_bereits_im_addin_modus_wird_nicht_gesperrt(admin_client):
+    settings_store.update({"REINJECT_MODE": "addin", "EXO_CONNECTOR_CREATED": True})
+    assert _speichern(admin_client, REINJECT_MODE="addin").status_code == 200
+
+
+def test_assistent_sperrt_relay_und_ausfallschutz_im_addin_modus():
+    q = (Path(__file__).resolve().parent.parent / "app/webui/templates/setup.html").read_text(encoding="utf-8")
+    assert "nbSchalter.disabled = nurAddin;" in q and "relayCb.disabled = nurAddin;" in q
+    assert 'id="relay-nur-addin"' in q and 'id="notbetrieb-nur-addin"' in q
+    assert "In den Modi <strong>Graph-only</strong> und <strong>Nur Add-in</strong>" in q
+    # „Nur Add-in“ ist die erste Karte
+    assert q.index('id="mode-label-addin"') < q.index('id="mode-label-smtp"')
+    # Beim Öffnen der Seite gelten die Sperren schon (nicht erst nach dem Umschalten)
+    assert "updateModeSelection();             // Sperren und Hinweise" in q
+    assert "(mode !== 'smtp' && !nurAddin)" in q, "kein zweiter, widersprüchlicher Relay-Hinweis im Add-in-Modus"

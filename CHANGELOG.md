@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.59 — 2026-12-08 — „Nur Add-in“: Schutz beim Wechsel, Sperren im Modus-Schritt
+
+- Der Wechsel auf „Nur Add-in“ wird abgelehnt, solange der Connector oder die Transportregeln des Gateways in Exchange stehen: Sie leiten Post an das Gateway, das in dieser Betriebsart keinen SMTP-Port bindet. Die Meldung nennt den Weg (Rückbau). Erst danach lässt sich die Betriebsart wechseln.
+- Ein Wechsel in oder aus „Nur Add-in“ wirkt nach einem Neustart des Gateways (der Listener wird beim Start gebunden oder nicht). Nach dem Speichern erscheint dafür „Jetzt neu starten“.
+- Im Modus-Schritt sind SMTP-Relay und EXO-Ausfallschutz bei „Nur Add-in“ gesperrt, mit Erklärsatz; die Sperren gelten schon beim Öffnen der Seite. „Nur Add-in“ steht als erste Karte.
+- Datumsangaben zur Fassung der Add-ins (Verfassen, Knopf, Teams, Notfall-Teams) und das Datum in der Liste wartender Zertifikate erscheinen als TT.MM.JJJJ.
+
+**Zu tun:** nichts.
+
 ## v1.15.58 — 2026-12-08 — Betriebsart „Nur Add-in“ im Assistenten; Bereitstellung an einem Ort
 
 - Im Schritt „Modus & Funktionen“ gibt es die Betriebsart **Nur Add-in**: Das Outlook-Add-in setzt Signatur, Banner und Disclaimer beim Verfassen; es gibt keinen Rückweg, keinen Connector, keine Transportregeln, keine Verteilerliste. Das Gateway bindet weder Port 25 noch 587. S/MIME, SMTP-Relay und Notbetrieb sind in dieser Betriebsart nicht wählbar. Beim Speichern wird das Add-in mit eingeschaltet; das Häkchen „Outlook Add-in bereitstellen“ entfällt dort. Ein Wechsel der Betriebsart wirkt nach einem Neustart.

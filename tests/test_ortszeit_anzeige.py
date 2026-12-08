@@ -44,3 +44,16 @@ def test_bereitstellungssatz_nennt_ortszeit(monkeypatch):
     monkeypatch.setattr(settings_store, "anzeige_zone", lambda: __import__("zoneinfo").ZoneInfo("Europe/Berlin"))
     farbe, satz = av.bereitstellung_text({"zustand": av.BEREIT_VERTEILUNG, "seit": "2026-12-07T19:18:22Z"})
     assert "seit 07.12.2026 20:18" in satz and "UTC" not in satz
+
+
+def test_ortsdatum_nur_datum_und_zeitpunkt(monkeypatch):
+    monkeypatch.setattr(settings_store, "anzeige_zone", lambda: __import__("zoneinfo").ZoneInfo("Europe/Berlin"))
+    assert settings_store.ortsdatum("2026-12-08") == "08.12.2026"                 # reines Datum bleibt
+    assert settings_store.ortsdatum("2026-12-07T23:30:00Z") == "08.12.2026"       # Zeitpunkt zählt in der Anzeige-Zone
+    assert settings_store.ortsdatum("") == "" and settings_store.ortsdatum("x") == ""
+
+
+def test_fassung_seit_im_assistenten_ist_formatiert():
+    q = (APP / "webui/templates/setup.html").read_text(encoding="utf-8")
+    assert "seit {{ av.seit|ortsdatum }}" in q and "seit {{ addin_knopf.seit|ortsdatum }}" in q
+    assert "seit {{ av.seit }}" not in q and "seit {{ teams_app.seit }}" not in q

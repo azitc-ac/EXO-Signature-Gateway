@@ -434,7 +434,7 @@
   {% if teams_notfall %}
   <p class="hint">
     <a class="btn secondary btn-sm" href="/notbetrieb/notfall-teams-app.zip">Paket herunterladen</a>
-    Fassung {{ teams_notfall.version }}{% if teams_notfall.seit %} · seit {{ teams_notfall.seit }}{% endif %}.
+    Fassung {{ teams_notfall.version }}{% if teams_notfall.seit %} · seit {{ teams_notfall.seit|ortsdatum }}{% endif %}.
     Erstes Hochladen: Teams Admin Center → <em>Teams-Apps → Apps verwalten → Hochladen</em> oder
     <em>Integrierte Apps</em>, dann zuweisen.
   </p>

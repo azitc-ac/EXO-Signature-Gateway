@@ -1114,6 +1114,15 @@ def ortszeit(wert, sekunden: bool = False) -> str:
     return t.astimezone(anzeige_zone()).strftime("%d.%m.%Y %H:%M:%S" if sekunden else "%d.%m.%Y %H:%M")
 
 
+def ortsdatum(wert) -> str:
+    """„2026-12-08“ oder ISO-Zeitpunkt → „08.12.2026“; ein reines Datum bleibt das Datum
+    (keine Zonenumrechnung), ein Zeitpunkt zählt in der Anzeige-Zeitzone. Unlesbar → ""."""
+    t = str(wert or "")
+    if len(t) == 10 and t[4] == "-" and t[7] == "-":
+        return f"{t[8:10]}.{t[5:7]}.{t[0:4]}"
+    return ortszeit(wert)[:10]
+
+
 def get(key: str):
     # Selbst initialisierend: ohne vorheriges init() lieferten Lesezugriffe
     # STILL die Vorgabewerte statt der gespeicherten. Die Anwendung ruft init()

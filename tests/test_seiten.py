@@ -228,7 +228,7 @@ def test_setup_nennt_die_fassung_des_teams_pakets(client):
     assert r.status_code == 200
     stand = ss.get("_TEAMS_APP_STAND")
     assert stand and stand.get("version"), "Seite hat den Stand nicht ermittelt"
-    assert f"Fassung {stand['version']} · seit {stand['seit']}" in r.text
+    assert f"Fassung {stand['version']} · seit {ss.ortsdatum(stand['seit'])}" in r.text
 
 
 # ── Ebene 2: Rundumlauf über alle parameterlosen GET-Routen ─────────────────
