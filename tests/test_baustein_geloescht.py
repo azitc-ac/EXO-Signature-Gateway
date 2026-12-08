@@ -132,6 +132,8 @@ def test_schluessel_sind_deklariert_und_vorgabe_ist_einfuegen():
 def test_luecken_nur_wenn_das_addin_baut_und_das_gateway_nicht():
     """Die Box „Ohne das Gateway als Rückfall“ beschreibt Lücken des Add-ins; baut niemand den Baustein, gibt es keine."""
     t = (WURZEL / "app/webui/templates/settings_signature.html").read_text(encoding="utf-8")
-    assert "el.hidden = !(addin && !document.getElementById('bq-' + b + '-gateway').checked)" in t
+    assert ("_BQ.filter(b => document.getElementById('bq-' + b + '-addin').checked\n"
+            "                                    && !document.getElementById('bq-' + b + '-gateway').checked)") in t
+    assert "box.hidden = !betroffen.length" in t
     for b in ("sig", "banner", "disclaimer"):
         assert f'id="bq-niemand-{b}"' in t

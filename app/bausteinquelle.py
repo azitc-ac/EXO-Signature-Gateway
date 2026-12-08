@@ -69,23 +69,38 @@ KURZ = {
     "client_ohne_ereignis": ("aelter", "in älteren Outlook-Versionen und teils auf dem Handy"),
     "nur_text_mobil": ("aelter", "in älteren Outlook-Versionen und teils auf dem Handy"),
     "privat_mobil": ("aelter", "in älteren Outlook-Versionen und teils auf dem Handy"),
-    "hybrid_ohne_anbindung": ("hybrid", "bei Antworten aus Postfächern im lokalen Exchange ohne Anbindung"),
-    "letztes_wort": ("antwort", "bei Antworten: es gilt, was das Add-in eingesetzt hat"),
-    "pflicht_disclaimer": ("pflicht", "wenn jemand ihn löscht und das Add-in nicht geladen ist: "
-                                      "Pflichttext lässt sich so nicht erzwingen"),
+    "hybrid_ohne_anbindung": ("hybrid", "bei Antworten aus Postfächern auf dem eigenen Exchange-Server (Hybrid), solange der Zugang "
+                                       "dorthin im Gateway nicht eingerichtet ist"),
+    "letztes_wort": ("antwort", "eine falsch gewählte Signatur (z. B. die lange statt der kurzen bei Antworten) "
+                                "korrigiert niemand mehr"),
+    "pflicht_disclaimer": ("pflicht", "als Pflichttext nicht erzwingbar: Wer ihn im Entwurf löscht, sendet ohne ihn"),
 }
-ARTIKEL = {"sig": "die Signatur", "banner": "der Banner", "disclaimer": "der Disclaimer"}
+# Gruppen, die nur zu einem Baustein gehören — in der gemeinsamen Box mit dessen Namen davor.
+BESONDERS = {"antwort": "sig", "pflicht": "disclaimer"}
+NAMEN = {"sig": "Signatur", "banner": "Banner", "disclaimer": "Disclaimer"}
 
 
-def kurz(baustein: str) -> list[str]:
-    """Die Punkte der Box „Ohne Gateway fehlt …“: höchstens vier, Pflichttext zuletzt."""
-    gesehen, aus = set(), []
-    for kennung, _, _ in LUECKEN.get(baustein, []):
-        gruppe, text = KURZ[kennung]
-        if gruppe not in gesehen:
-            gesehen.add(gruppe)
-            aus.append((gruppe == "pflicht", text))
-    return [t for _, t in sorted(aus, key=lambda x: x[0])]
+def hybrid_luecke() -> bool:
+    """Gibt es ein verarbeitetes Hybrid-Postfach, dessen Zugang (EWS) nicht eingerichtet ist?
+    Nur dann trifft der Punkt „Antworten aus Postfächern auf dem eigenen Exchange-Server“ zu."""
+    import settings_store
+    import ews_onprem
+    mc = settings_store.get("MAILBOX_CONFIG") or {}
+    hybrid = any(isinstance(c, dict) and c.get("hybrid") and (c.get("sig") or c.get("smime"))
+                 for c in mc.values())
+    return hybrid and not ews_onprem.konfiguriert()
+
+
+def kurz_gemeinsam() -> list[str]:
+    """Punkte, die für jeden betroffenen Baustein gelten (einmal genannt); der Hybrid-Punkt nur,
+    wenn er zutrifft (hybrid_luecke)."""
+    return [t for g, t in dict(KURZ.values()).items() if g not in BESONDERS
+            and (g != "hybrid" or hybrid_luecke())]
+
+
+def kurz_besonders() -> list[tuple[str, str]]:
+    """(Baustein, Satz) der Punkte, die nur ein Baustein hat."""
+    return [(BESONDERS[g], t) for g, t in dict(KURZ.values()).items() if g in BESONDERS]
 
 
 BAUSTEINE = (

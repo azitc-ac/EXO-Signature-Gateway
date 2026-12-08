@@ -61,17 +61,6 @@
       </label>
       <p class="hint" id="bq-wieder-sig-hinweis" style="margin:2px 0 0 24px" hidden>Gilt nur, wenn das Gateway die Signatur anfügt.</p>
     </div>
-    <div id="bq-luecken-sig" style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 12px;color:#92400e;font-size:13px;margin:8px 0 0" hidden>
-      <b>Ohne Gateway fehlt {{ bausteine.ARTIKEL["sig"] }}</b>
-      <ul style="margin:4px 0 0 18px">
-        {% for text in bausteine.kurz("sig") %}<li>{{ text }}</li>{% endfor %}
-      </ul>
-      <details style="margin-top:6px"><summary style="cursor:pointer">Details</summary>
-        <ul style="margin:4px 0 0 18px">
-          {% for kennung, text in bausteine.luecken("sig", "Signatur") %}<li data-luecke="sig:{{ kennung }}">{{ text }}</li>{% endfor %}
-        </ul>
-      </details>
-    </div>
     <p class="hint" id="bq-niemand-sig" style="margin:8px 0 0" hidden>Keine Signatur: weder Add-in noch Gateway setzen sie.</p>
     {% set z = bausteine.zustand("banner") %}
     <h4 style="margin:10px 0 4px">Banner</h4>
@@ -93,17 +82,6 @@
         Hat jemand den Banner im Entwurf gelöscht, fügt das Gateway ihn beim Versand wieder ein
       </label>
       <p class="hint" id="bq-wieder-banner-hinweis" style="margin:2px 0 0 24px" hidden>Gilt nur, wenn das Gateway den Banner anfügt.</p>
-    </div>
-    <div id="bq-luecken-banner" style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 12px;color:#92400e;font-size:13px;margin:8px 0 0" hidden>
-      <b>Ohne Gateway fehlt {{ bausteine.ARTIKEL["banner"] }}</b>
-      <ul style="margin:4px 0 0 18px">
-        {% for text in bausteine.kurz("banner") %}<li>{{ text }}</li>{% endfor %}
-      </ul>
-      <details style="margin-top:6px"><summary style="cursor:pointer">Details</summary>
-        <ul style="margin:4px 0 0 18px">
-          {% for kennung, text in bausteine.luecken("banner", "Banner") %}<li data-luecke="banner:{{ kennung }}">{{ text }}</li>{% endfor %}
-        </ul>
-      </details>
     </div>
     <p class="hint" id="bq-niemand-banner" style="margin:8px 0 0" hidden>Kein Banner: weder Add-in noch Gateway setzen ihn.</p>
     {% set z = bausteine.zustand("disclaimer") %}
@@ -127,18 +105,19 @@
       </label>
       <p class="hint" id="bq-wieder-disclaimer-hinweis" style="margin:2px 0 0 24px" hidden>Gilt nur, wenn das Gateway den Disclaimer anfügt.</p>
     </div>
-    <div id="bq-luecken-disclaimer" style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 12px;color:#92400e;font-size:13px;margin:8px 0 0" hidden>
-      <b>Ohne Gateway fehlt {{ bausteine.ARTIKEL["disclaimer"] }}</b>
-      <ul style="margin:4px 0 0 18px">
-        {% for text in bausteine.kurz("disclaimer") %}<li>{{ text }}</li>{% endfor %}
-      </ul>
-      <details style="margin-top:6px"><summary style="cursor:pointer">Details</summary>
-        <ul style="margin:4px 0 0 18px">
-          {% for kennung, text in bausteine.luecken("disclaimer", "Disclaimer") %}<li data-luecke="disclaimer:{{ kennung }}">{{ text }}</li>{% endfor %}
-        </ul>
-      </details>
-    </div>
     <p class="hint" id="bq-niemand-disclaimer" style="margin:8px 0 0" hidden>Kein Disclaimer: weder Add-in noch Gateway setzen ihn.</p>
+  </div>
+  <div id="bq-luecken" style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 12px;color:#92400e;font-size:13px;margin:12px 0 0" hidden>
+    <b id="bq-luecken-titel">Ohne Gateway fehlt …</b>
+    <ul style="margin:4px 0 0 18px">
+      {% for text in bausteine.kurz_gemeinsam() %}<li>{{ text }}</li>{% endfor %}
+      {% for b, text in bausteine.kurz_besonders() %}<li data-fuer="{{ b }}"><b>{{ bausteine.NAMEN[b] }}:</b> {{ text }}</li>{% endfor %}
+    </ul>
+    <details style="margin-top:6px"><summary style="cursor:pointer">Details</summary>
+      <ul style="margin:4px 0 0 18px">
+        {% for b, name in bausteine.BAUSTEINE %}{% for kennung, text in bausteine.luecken(b, name) %}<li data-luecke="{{ b }}:{{ kennung }}"><b>{{ name }}:</b> {{ text }}</li>{% endfor %}{% endfor %}
+      </ul>
+    </details>
   </div>
   <div id="bq-rueckfrage" style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 12px;color:#92400e;font-size:13px;margin:12px 0 0" hidden role="alertdialog" aria-live="assertive">
     <b id="bq-rueckfrage-namen">Nur noch vom Add-in?</b> Das Gateway fügt dann nichts mehr an. Mails, die das
@@ -626,12 +605,19 @@ _BQ.forEach(b => { _bqVorher[b] = {addin: !!document.getElementById('bq-' + b + 
 const _BQ_NAME = {sig: 'Signatur', banner: 'Banner', disclaimer: 'Disclaimer'};
 
 function _bqLueckenZeigen() {
-  // Je Baustein steht der Satz zu den offenen Fällen, solange das Gateway ihn nicht mehr anfügt.
+  // Lücken gibt es nur, wo das Add-in den Baustein baut und das Gateway nicht als Rückfall dient.
+  const betroffen = _BQ.filter(b => document.getElementById('bq-' + b + '-addin').checked
+                                    && !document.getElementById('bq-' + b + '-gateway').checked);
+  const box = document.getElementById('bq-luecken');
+  box.hidden = !betroffen.length;
+  box.querySelectorAll('[data-fuer]').forEach(li => { li.hidden = !betroffen.includes(li.dataset.fuer); });
+  box.querySelectorAll('[data-luecke]').forEach(li => { li.hidden = !betroffen.includes(li.dataset.luecke.split(':')[0]); });
+  const namen = betroffen.map(b => _BQ_NAME[b]);
+  document.getElementById('bq-luecken-titel').textContent = betroffen.length === 1
+    ? 'Ohne Gateway fehlt ' + {sig: 'die Signatur', banner: 'der Banner', disclaimer: 'der Disclaimer'}[betroffen[0]]
+    : 'Ohne Gateway fehlen ' + namen.slice(0, -1).join(', ') + ' und ' + namen.slice(-1) + ':';
   _BQ.forEach(b => {
-    const el = document.getElementById('bq-luecken-' + b);
     const addin = document.getElementById('bq-' + b + '-addin').checked;
-    // Lücken gibt es nur, wenn das Add-in den Baustein baut und das Gateway nicht als Rückfall dient.
-    if (el) el.hidden = !(addin && !document.getElementById('bq-' + b + '-gateway').checked);
     const keiner = document.getElementById('bq-niemand-' + b);
     if (keiner) keiner.hidden = addin || document.getElementById('bq-' + b + '-gateway').checked;
     // „Wieder einfügen“ wirkt nur, wo das Gateway den Baustein anfügt: sonst ausgegraut mit Satz.

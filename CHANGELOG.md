@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.76 — 2026-12-08 — Quelle der Bausteine: eine gemeinsame Hinweisbox
+
+- Fehlen mehrere Bausteine ohne das Gateway, steht eine Box „Ohne Gateway fehlen Signatur, Banner und Disclaimer:“ mit den gemeinsamen Punkten einmal, die Besonderheiten je Baustein mit dessen Namen davor.
+- Der Punkt zu Antworten aus Postfächern auf dem eigenen Exchange-Server (Hybrid) erscheint nur, wenn es verarbeitete Hybrid-Postfächer gibt und der Zugang dorthin nicht eingerichtet ist.
+- Klarere Sätze zur Signatur bei Antworten und zum Pflicht-Disclaimer.
+
+**Zu tun:** nichts.
+
 ## v1.15.75 — 2026-12-08 — Quelle der Bausteine: kurze Hinweise statt langer Aufzählung
 
 - Der Kasten „Ohne Gateway fehlt …“ nennt in Alltagssprache, wo ein Baustein fehlt (höchstens vier Punkte, z. B. „in Mails, die nicht aus Outlook kommen“). Versionen und genaue Grenzen stehen unter „Details“ im aufklappbaren Feld.

@@ -34,8 +34,8 @@ def _seite(client):
 def test_karte_zeigt_jede_luecke_je_baustein(client):
     html = _seite(client)
     assert f"<h3 style=\"margin-top:0;margin-bottom:8px\">{bausteinquelle.ABSCHNITT}</h3>" in html
+    assert html.count('id="bq-luecken"') == 1          # EINE Box für alle drei Bausteine
     for b, name in bausteinquelle.BAUSTEINE:
-        assert f'id="bq-luecken-{b}"' in html, b
         for kennung, text in bausteinquelle.luecken(b, name):
             assert f'data-luecke="{b}:{kennung}"' in html, (b, kennung)
             assert text.replace("&", "&amp;") in html or text in html, (b, kennung)
@@ -144,15 +144,30 @@ def test_verweis_test_schlaegt_bei_totem_verweis_an(monkeypatch):
 
 
 def test_box_nennt_wenige_kurze_punkte_ohne_technik(client):
-    """Die Box sagt in Alltagssprache, wo der Baustein fehlt; Versionen und Schnittstellen stehen nur unter „Details“."""
+    """Eine Box für alle Bausteine, Alltagssprache; Versionen und Schnittstellen nur unter „Details“."""
     import re as _re
     html = _seite(client)
-    for b, name in bausteinquelle.BAUSTEINE:
-        punkte = bausteinquelle.kurz(b)
-        assert 3 <= len(punkte) <= 4, (b, punkte)
-        for p in punkte:
-            assert not _re.search(r"\d\.\d|Mailbox|App-Stand|Kopfzeile|API", p), p
-            assert p in html
-        box = html[html.index(f'id="bq-luecken-{b}"'):html.index("<details", html.index(f'id="bq-luecken-{b}"'))]
-        assert "Ohne Gateway fehlt" in box and not _re.search(r"Mailbox|App-Stand|Kopfzeilen", box)
-    assert bausteinquelle.kurz("disclaimer")[-1].startswith("wenn jemand ihn löscht")
+    box = html[html.index('id="bq-luecken"'):]
+    box_oben = box[:box.index("<details")]
+    gemeinsam = bausteinquelle.kurz_gemeinsam()
+    assert 2 <= len(gemeinsam) <= 3, gemeinsam
+    for p in gemeinsam + [t for _, t in bausteinquelle.kurz_besonders()]:
+        assert not _re.search(r"\d\.\d|Mailbox|App-Stand|Kopfzeile|API", p), p
+        assert p in box_oben
+    assert not _re.search(r"Mailbox|App-Stand|Kopfzeilen", box_oben)
+    assert dict(bausteinquelle.kurz_besonders()) .keys() == {"sig", "disclaimer"}
+    assert any("Pflichttext" in t for _, t in bausteinquelle.kurz_besonders())
+
+
+def test_hybrid_punkt_nur_wenn_er_zutrifft(client, monkeypatch):
+    """Reine EXO-Mandanten sehen den Punkt zum eigenen Exchange-Server nicht."""
+    import settings_store
+    import ews_onprem
+    monkeypatch.setattr(ews_onprem, "konfiguriert", lambda: False)
+    monkeypatch.setattr(settings_store, "get", lambda k, d=None: {"MAILBOX_CONFIG": {"g1": {"hybrid": True, "sig": True}}}.get(k, d))
+    assert bausteinquelle.hybrid_luecke() and any("Hybrid" in t for t in bausteinquelle.kurz_gemeinsam())
+    monkeypatch.setattr(settings_store, "get", lambda k, d=None: {"MAILBOX_CONFIG": {"g1": {"sig": True}}}.get(k, d))
+    assert not bausteinquelle.hybrid_luecke() and not any("Hybrid" in t for t in bausteinquelle.kurz_gemeinsam())
+    monkeypatch.setattr(settings_store, "get", lambda k, d=None: {"MAILBOX_CONFIG": {"g1": {"hybrid": True, "sig": True}}}.get(k, d))
+    monkeypatch.setattr(ews_onprem, "konfiguriert", lambda: True)
+    assert not bausteinquelle.hybrid_luecke()
