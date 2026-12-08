@@ -150,7 +150,7 @@ def test_box_nennt_wenige_kurze_punkte_ohne_technik(client):
     box = html[html.index('id="bq-luecken"'):]
     box_oben = box[:box.index("<details")]
     gemeinsam = bausteinquelle.kurz_gemeinsam()
-    assert 2 <= len(gemeinsam) <= 3, gemeinsam
+    assert len(gemeinsam) == 2, gemeinsam
     for p in gemeinsam + [t for _, t in bausteinquelle.kurz_besonders()]:
         assert not _re.search(r"\d\.\d|Mailbox|App-Stand|Kopfzeile|API", p), p
         assert p in box_oben
@@ -159,15 +159,9 @@ def test_box_nennt_wenige_kurze_punkte_ohne_technik(client):
     assert any("Pflichttext" in t for _, t in bausteinquelle.kurz_besonders())
 
 
-def test_hybrid_punkt_nur_wenn_er_zutrifft(client, monkeypatch):
-    """Reine EXO-Mandanten sehen den Punkt zum eigenen Exchange-Server nicht."""
-    import settings_store
-    import ews_onprem
-    monkeypatch.setattr(ews_onprem, "konfiguriert", lambda: False)
-    monkeypatch.setattr(settings_store, "get", lambda k, d=None: {"MAILBOX_CONFIG": {"g1": {"hybrid": True, "sig": True}}}.get(k, d))
-    assert bausteinquelle.hybrid_luecke() and any("Hybrid" in t for t in bausteinquelle.kurz_gemeinsam())
-    monkeypatch.setattr(settings_store, "get", lambda k, d=None: {"MAILBOX_CONFIG": {"g1": {"sig": True}}}.get(k, d))
-    assert not bausteinquelle.hybrid_luecke() and not any("Hybrid" in t for t in bausteinquelle.kurz_gemeinsam())
-    monkeypatch.setattr(settings_store, "get", lambda k, d=None: {"MAILBOX_CONFIG": {"g1": {"hybrid": True, "sig": True}}}.get(k, d))
-    monkeypatch.setattr(ews_onprem, "konfiguriert", lambda: True)
-    assert not bausteinquelle.hybrid_luecke()
+def test_hybrid_punkt_ist_keine_grenze_des_addins():
+    """Hybrid-Postfächer ohne Verbindung zu Exchange lokal sind ein unvollständiger Aufbau (Aufgabe
+    „ews-anbindung“), kein Punkt der Hinweisbox."""
+    alle = " ".join(t for b in bausteinquelle.LUECKEN for _, t, _ in bausteinquelle.LUECKEN[b])
+    assert "Hybrid" not in " ".join(bausteinquelle.kurz_gemeinsam()) and "Exchange-Server" not in alle
+    assert not hasattr(bausteinquelle, "hybrid_luecke")

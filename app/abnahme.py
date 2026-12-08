@@ -1119,6 +1119,36 @@ def _ohne_hybrid(name: str) -> dict | None:
     return _punkt(name, ENTFAELLT, "Hybrid-Nutzer nicht einbezogen (Einstellungen → Postfächer).")
 
 
+def hybrid_ohne_ews() -> list[str]:
+    """Verarbeitete Hybrid-Postfächer (MAILBOX_CONFIG, Haken „Hybrid-Nutzer einbeziehen“
+    an), solange die Verbindung zu Exchange lokal (EWS) nicht eingetragen ist."""
+    import exo_mailboxes
+    import ews_onprem
+    import settings_store
+    if not exo_mailboxes.hybrid_eingeschaltet() or ews_onprem.konfiguriert():
+        return []
+    mc = settings_store.get("MAILBOX_CONFIG") or {}
+    return sorted(str(c.get("email") or g) for g, c in mc.items()
+                  if isinstance(c, dict) and c.get("hybrid") and (c.get("sig") or c.get("smime")))
+
+
+def _ews_anbindung() -> dict:
+    """Hat jedes verarbeitete Hybrid-Postfach seine Verbindung zu Exchange lokal? Ohne sie
+    fehlen Abwesenheit, Zertifikatsbezug, die Signatur in OWA (lokal) und die Regelprobe für
+    diese Postfächer — ein unvollständiger Aufbau, keine Grenze des Add-ins."""
+    name = "Verbindung zu Exchange lokal für Hybrid-Postfächer"
+    if (entfaellt := _ohne_hybrid(name)) is not None:
+        return entfaellt
+    fehlt = hybrid_ohne_ews()
+    if not fehlt:
+        return _punkt(name, OK, "Keine Hybrid-Postfächer ohne die Verbindung zu Exchange lokal.")
+    return _punkt(name, OFFEN,
+                  f"{_zahl(len(fehlt), 'Hybrid-Postfach', 'Hybrid-Postfächer')} ohne Verbindung zu Exchange lokal "
+                  f"(z. B. {', '.join(fehlt[:3])}): Abwesenheit, Zertifikatsbezug und die Signatur in OWA (lokal) "
+                  "gehen dort nicht.",
+                  "Einstellungen → Exchange lokal (EWS): EWS-Adresse, Dienstkonto und Kennwort eintragen und speichern.")
+
+
 def _ews_bereich() -> dict:
     """Verweigert Exchange lokal dem EWS-Dienstkonto Hybrid-Postfächer
     (ErrorImpersonateUserDenied/ErrorImpersonationDenied)?
@@ -1368,7 +1398,7 @@ def _teams_katalog_notfall() -> dict:
 PRUEFUNGEN = (_aussenadresse, _tls, _tls_neustart, _anmeldung, _naa, _exchange,
               _postfaecher, _signaturvorlage, _vorlage_standard_doppelt, _rueckweg, _regel_empfaenger, _regel_kennung,
               _regel_auto_ausnahme, _implicit_anmeldung,
-              _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_knopf_fassung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
+              _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_knopf_fassung, _ews_anbindung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
               _smime_schluessel, _vertragsbedingungen, _erneuerung_unentschieden,
               _ablauf_ohne_erneuerung,
               _admin_passwort, _update_dienst, _fair_use, _wartende_zertifikate, _tls_rueckweg, _direktversand_probe, _dmarc_berichte,

@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.77 — 2026-12-08 — Hybrid-Postfächer ohne Verbindung zu Exchange lokal
+
+- Sind Hybrid-Postfächer aktiviert, aber die Verbindung zu Exchange lokal (EWS) ist nicht eingetragen, gehen für diese Postfächer Abwesenheit, Zertifikatsbezug und die Signatur in OWA (lokal) nicht. Das meldet jetzt eine dringende Aufgabe („Verbindung zu Exchange lokal für Hybrid-Postfächer eintragen“) und ein Hinweis am Haken „Hybrid-Nutzer einbeziehen“ unter Einstellungen → Postfächer.
+- Die Hinweisbox „Ohne Gateway fehlt …“ (Quelle der Bausteine) nennt diesen Fall nicht mehr; er ist ein unvollständiger Aufbau, keine Grenze des Add-ins.
+
+**Zu tun:** Bei Hybrid-Postfächern unter Einstellungen → Exchange lokal (EWS) die EWS-Adresse, das Dienstkonto und das Kennwort eintragen; die Aufgabe verschwindet danach von selbst.
+
 ## v1.15.76 — 2026-12-08 — Quelle der Bausteine: eine gemeinsame Hinweisbox
 
 - Fehlen mehrere Bausteine ohne das Gateway, steht eine Box „Ohne Gateway fehlen Signatur, Banner und Disclaimer:“ mit den gemeinsamen Punkten einmal, die Besonderheiten je Baustein mit dessen Namen davor.

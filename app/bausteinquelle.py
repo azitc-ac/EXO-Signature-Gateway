@@ -34,10 +34,6 @@ _NUR_TEXT_MOBIL = ("nur_text_mobil",
                    "dort nicht für das Gateway (Kopfzeilen sind für mobile Clients nicht dokumentiert) und "
                    "setzt deshalb nichts ein.",
                    (JS, r"function textMelden"))
-_HYBRID_OHNE_ANBINDUNG = ("hybrid_ohne_anbindung",
-                          "{Name} fehlt bei Antworten von Postfächern in der lokalen Exchange ohne Anbindung "
-                          "an Exchange lokal: Das Add-in kennt die beantwortete Mail nicht, der Entwurf bleibt leer.",
-                          (VERFASSEN, r"if weg != ews_onprem\.WEG_EWS"))
 _PRIVAT_MOBIL = ("privat_mobil",
                  "Private Mails: Das Stichwort im Betreff wertet nur das Gateway aus. Das Add-in kennt die Wahl "
                  "„Privat“ nur im Aufgabenbereich, und deren Kennzeichnung per Kopfzeile ist für Outlook mobil "
@@ -49,11 +45,11 @@ _LETZTES_WORT = ("letztes_wort",
                  ("app/handler.py", r"_sig_gw and _im_entwurf and _addin_wahl is not None"))
 
 LUECKEN: dict[str, list[tuple[str, str, tuple[str, str]]]] = {
-    "sig": [_OHNE_OUTLOOK, _CLIENT_OHNE_EREIGNIS, _NUR_TEXT_MOBIL, _HYBRID_OHNE_ANBINDUNG,
+    "sig": [_OHNE_OUTLOOK, _CLIENT_OHNE_EREIGNIS, _NUR_TEXT_MOBIL,
             _PRIVAT_MOBIL, _LETZTES_WORT],
-    "banner": [_OHNE_OUTLOOK, _CLIENT_OHNE_EREIGNIS, _NUR_TEXT_MOBIL, _HYBRID_OHNE_ANBINDUNG, _PRIVAT_MOBIL],
+    "banner": [_OHNE_OUTLOOK, _CLIENT_OHNE_EREIGNIS, _NUR_TEXT_MOBIL, _PRIVAT_MOBIL],
     "disclaimer": [_PFLICHT, _OHNE_OUTLOOK, _CLIENT_OHNE_EREIGNIS, _NUR_TEXT_MOBIL,
-                   _HYBRID_OHNE_ANBINDUNG, _PRIVAT_MOBIL],
+                   _PRIVAT_MOBIL],
 }
 
 
@@ -69,8 +65,6 @@ KURZ = {
     "client_ohne_ereignis": ("aelter", "in älteren Outlook-Versionen und teils auf dem Handy"),
     "nur_text_mobil": ("aelter", "in älteren Outlook-Versionen und teils auf dem Handy"),
     "privat_mobil": ("aelter", "in älteren Outlook-Versionen und teils auf dem Handy"),
-    "hybrid_ohne_anbindung": ("hybrid", "bei Antworten aus Postfächern auf dem eigenen Exchange-Server (Hybrid), solange der Zugang "
-                                       "dorthin im Gateway nicht eingerichtet ist"),
     "letztes_wort": ("antwort", "eine falsch gewählte Signatur (z. B. die lange statt der kurzen bei Antworten) "
                                 "korrigiert niemand mehr"),
     "pflicht_disclaimer": ("pflicht", "als Pflichttext nicht erzwingbar: Wer ihn im Entwurf löscht, sendet ohne ihn"),
@@ -80,22 +74,9 @@ BESONDERS = {"antwort": "sig", "pflicht": "disclaimer"}
 NAMEN = {"sig": "Signatur", "banner": "Banner", "disclaimer": "Disclaimer"}
 
 
-def hybrid_luecke() -> bool:
-    """Gibt es ein verarbeitetes Hybrid-Postfach, dessen Zugang (EWS) nicht eingerichtet ist?
-    Nur dann trifft der Punkt „Antworten aus Postfächern auf dem eigenen Exchange-Server“ zu."""
-    import settings_store
-    import ews_onprem
-    mc = settings_store.get("MAILBOX_CONFIG") or {}
-    hybrid = any(isinstance(c, dict) and c.get("hybrid") and (c.get("sig") or c.get("smime"))
-                 for c in mc.values())
-    return hybrid and not ews_onprem.konfiguriert()
-
-
 def kurz_gemeinsam() -> list[str]:
-    """Punkte, die für jeden betroffenen Baustein gelten (einmal genannt); der Hybrid-Punkt nur,
-    wenn er zutrifft (hybrid_luecke)."""
-    return [t for g, t in dict(KURZ.values()).items() if g not in BESONDERS
-            and (g != "hybrid" or hybrid_luecke())]
+    """Punkte, die für jeden betroffenen Baustein gelten (einmal genannt)."""
+    return [t for g, t in dict(KURZ.values()).items() if g not in BESONDERS]
 
 
 def kurz_besonders() -> list[tuple[str, str]]:

@@ -121,6 +121,9 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     # Gleiches für das Knopf-Add-in — bis v1.12.85 nur als Warnung je Postfach.
     Aufgabe("addin-knopf-fassung", "Knopf-Add-in im Admin Center aktualisieren",
             abnahme._addin_knopf_fassung, "/setup#addin-knopf", seit="1.12.85"),
+    # Hybrid-Postfächer ohne Verbindung zu Exchange lokal: unvollständiger Aufbau.
+    Aufgabe("ews-anbindung", "Verbindung zu Exchange lokal für Hybrid-Postfächer eintragen",
+            abnahme._ews_anbindung, "/settings#exchange-lokal-ews", dringend=True, seit="1.15.77"),
     # Management Scope des EWS-Dienstkontos (Exchange lokal) — das Gateway kann
     # ihn nicht selbst erweitern; bis v1.12.85 nur als Fehler je Postfach.
     Aufgabe("ews-bereich", "EWS-Zugriff auf Hybrid-Postfächer erweitern",
