@@ -273,6 +273,20 @@
     "name": "verfassen_signatur_vorab"
   },
   {
+    "pfad": "/api/addin/verfassen/zertifikate",
+    "methoden": [
+      "GET"
+    ],
+    "name": "verfassen_zertifikate"
+  },
+  {
+    "pfad": "/api/addin/verfassen/zertifikate",
+    "methoden": [
+      "OPTIONS"
+    ],
+    "name": "verfassen_zertifikate_vorab"
+  },
+  {
     "pfad": "/api/admin-users",
     "methoden": [
       "GET"
