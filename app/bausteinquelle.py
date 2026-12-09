@@ -90,7 +90,7 @@ def korrektur(betroffen: list[str]) -> str:
 # (OnNewMessageCompose), Nachziehen bei Empfänger-/Absenderwechsel (OnMessageRecipientsChanged / FromChanged).
 CLIENTS = (
     ("Outlook klassisch (Windows)", "≥ 2104 (Build 13929.20296)", "≥ 2110 / ≥ 2304"),
-    ("Outlook für Mac (neue Oberfläche)", "≥ 16.38.506", "keine Angabe von Microsoft"),
+    ("Outlook für Mac (neue Oberfläche)", "≥ 16.38.506", "Empfängerwechsel funktioniert (getestet Dez. 2026), Absenderwechsel ungetestet"),
     ("Outlook-App iOS/Android", "≥ 4.2352.0", "≥ 4.2425.0 / ≥ 4.2502.0"),
     ("Outlook im Web, neues Outlook", "immer aktuell", "immer aktuell"),
 )

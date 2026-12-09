@@ -31,11 +31,11 @@ Signatur, Banner und Disclaimer kommen entweder vom Add-in (beim Verfassen in Ou
 | Client | Signatur beim Verfassen ab | Nachziehen bei Empfänger-/Absender-Wechsel ab |
 |---|---|---|
 | Outlook klassisch (Windows) | ≥ 2104 (Build 13929.20296) | ≥ 2110 / ≥ 2304 |
-| Outlook für Mac (neue Oberfläche) | ≥ 16.38.506 | keine Angabe von Microsoft |
+| Outlook für Mac (neue Oberfläche) | ≥ 16.38.506 | Empfängerwechsel funktioniert (getestet Dez. 2026), Absenderwechsel ungetestet |
 | Outlook-App iOS/Android | ≥ 4.2352.0 | ≥ 4.2425.0 / ≥ 4.2502.0 |
 | Outlook im Web, neues Outlook | immer aktuell | immer aktuell |
 
-  Für Outlook für Mac nennt Microsoft keine Mindestversion je Ereignis, nur die Version der neuen Oberfläche.
+  Für Outlook für Mac nennt Microsoft keine Mindestversion je Ereignis, nur die Version der neuen Oberfläche; getestet wurde der Wechsel auf die interne Signatur bei rein internem Empfänger und zurück bei zusätzlichem externem Empfänger.
 - Auf Outlook mobil werden Nur-Text-Mails und das Stichwort „Privat“ nicht berücksichtigt: Das Add-in kann den Entwurf dort nicht für das Gateway kennzeichnen (Kopfzeilen sind für mobile Clients nicht dokumentiert).
 - „Letztes Wort bei Antworten“ wirkt nur, solange das Gateway die Signatur baut; es ersetzt keine Signatur des Add-ins.
 - Postfächer aus der lokalen Exchange-Organisation (Hybrid) brauchen die Verbindung zu Exchange lokal (*Einstellungen → Exchange lokal (EWS)*): Ohne sie gehen Abwesenheit, Zertifikatsbezug und die Signatur in OWA (lokal) für diese Postfächer nicht. Die Aufgabe „Verbindung zu Exchange lokal für Hybrid-Postfächer eintragen“ weist darauf hin.

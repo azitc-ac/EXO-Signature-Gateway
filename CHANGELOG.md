@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.81 — 2026-12-09 — Protokoll: Zeilen brechen nicht mehr um
+
+- Das Protokoll bricht lange Zeilen auch auf schmalen Bildschirmen (unter 600 px Breite) nicht mehr um. Sie rollen seitlich im Kasten, wie auf großen Bildschirmen; eine Zeile bleibt eine Zeile.
+
+**Zu tun:** nichts.
+
 ## v1.15.80 — 2026-12-08 — Quelle der Bausteine: Hinweisbox mit Link zur Dokumentation
 
 - Die Hinweisbox zeigt nur noch die zwei Kurzpunkte und den Link „Mehr dazu“. Die Mindestversionen der Outlook-Clients, die Sonderfälle (Nur-Text-Mails und „Privat“ auf Outlook mobil, Pflicht-Disclaimer, „Letztes Wort bei Antworten“) und der Hinweis zu Hybrid-Postfächern stehen in der Dokumentation unter „Quelle der Bausteine: Add-in oder Gateway“.
