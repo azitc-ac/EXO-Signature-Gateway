@@ -59,6 +59,7 @@
         <button class="btn secondary btn-sm" onclick="clearLog()">Anzeige leeren</button>
         <button id="btnScroll"   class="btn-toggle active" onclick="toggleScroll()">Mitlaufen ✓</button>
         <button id="btnVerbose"  class="btn-toggle"        onclick="toggleVerbose()">DEBUG zeigen ✗</button>
+        <button id="btnUmbruch"  class="btn-toggle"        onclick="toggleUmbruch()">Umbrechen ✗</button>
         <button id="btnLogging"  class="btn-toggle active" onclick="toggleLogging()">Live ✓</button>
         <span id="connStatus" class="log-status connecting">Verbinde…</span>
     </div>
@@ -317,6 +318,21 @@ function toggleVerbose() {
     btn.classList.toggle('active', verboseOn);
     renderBuffer();
 }
+
+// Zeilen umbrechen: Vorgabe aus (eine Zeile bleibt eine Zeile, seitlich rollen); die Wahl bleibt im Browser.
+function umbruchSetzen(an) {
+    document.querySelectorAll('.log-pre').forEach(function (p) { p.dataset.umbruch = an ? '1' : '0'; });
+    var btn = document.getElementById('btnUmbruch');
+    btn.textContent = an ? 'Umbrechen ✓' : 'Umbrechen ✗';
+    btn.classList.toggle('active', an);
+}
+
+function toggleUmbruch() {
+    var an = document.getElementById('logPre').dataset.umbruch !== '1';
+    umbruchSetzen(an);
+    auswahlMerken('log_umbruch', an ? '1' : '0');
+}
+umbruchSetzen(auswahlLesen('log_umbruch') === '1');
 
 function toggleLogging() {
     loggingOn = !loggingOn;

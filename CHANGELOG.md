@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.82 — 2026-12-09 — Protokoll: Umbrechen auf Wunsch
+
+- Im Live-Protokoll gibt es den Schalter „Umbrechen“ (Vorgabe aus). Eingeschaltet brechen lange Zeilen um; die Wahl bleibt im Browser gespeichert. Ausgeschaltet rollen lange Zeilen seitlich, auch auf schmalen Bildschirmen.
+
+**Zu tun:** nichts.
+
 ## v1.15.81 — 2026-12-09 — Protokoll: Zeilen brechen nicht mehr um
 
 - Das Protokoll bricht lange Zeilen auch auf schmalen Bildschirmen (unter 600 px Breite) nicht mehr um. Sie rollen seitlich im Kasten, wie auf großen Bildschirmen; eine Zeile bleibt eine Zeile.
