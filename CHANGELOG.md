@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.83 — 2026-12-09 — Verfassen-Add-in: Hinweis zu fehlenden Empfängerzertifikaten (Vorschau)
+
+- Trägt der Betreff den Verschlüsselungs-Auslöser (Vorgabe `#enc`), zeigt das Verfassen-Add-in nach jedem Empfängerwechsel eine kurze Zeile am Entwurf, zum Beispiel „Verschlüsselung: 2 von 3 Empfängern ohne Zertifikat, die Mail geht über das Portal“ oder „Zertifikate für alle Empfänger vorhanden“. Eigene Postfächer zählen nicht mit, sie werden nicht verschlüsselt. Nur für Postfächer, bei denen S/MIME eingeschaltet ist.
+- Dafür liefert das Gateway je Empfänger nur den Zustand (vorhanden, abgelaufen, fehlt, intern), keine Zertifikatsdaten; der Abruf braucht die Anmeldung des Add-ins und ist je Aufruf (20 Adressen) und je Minute (60 Adressen) begrenzt.
+- Das Manifest des Add-ins bleibt unverändert; im Admin Center ist nichts zu aktualisieren.
+
+**Zu tun:** nichts.
+
 ## v1.15.82 — 2026-12-09 — Protokoll: Umbrechen auf Wunsch
 
 - Im Live-Protokoll gibt es den Schalter „Umbrechen“ (Vorgabe aus). Eingeschaltet brechen lange Zeilen um; die Wahl bleibt im Browser gespeichert. Ausgeschaltet rollen lange Zeilen seitlich, auch auf schmalen Bildschirmen.

@@ -24,9 +24,9 @@
   var anmeldeWeg = ExoAnmeldung.erstelle(EXO_VERFASSEN);
   var asynk = ExoAnmeldung.asynk;
 
-  function hinweis(text) {
+  function hinweis(text, kennung) {
     try {
-      Office.context.mailbox.item.notificationMessages.replaceAsync(HINWEIS_ID, {
+      Office.context.mailbox.item.notificationMessages.replaceAsync(kennung || HINWEIS_ID, {
         type: Office.MailboxEnums.ItemNotificationMessageType.InformationalMessage,
         message: String(text).slice(0, 150),
         icon: 'icon16',
@@ -399,7 +399,33 @@
   }
 
   function beimVerfassen(event) { signaturSetzen(event, 'start'); }
-  function beiEmpfaengern(event) { signaturSetzen(event, 'empfaenger'); }
+  // Rückmeldung zur Verschlüsselung: nur, wenn der Betreff den Auslöser (z. B. #enc) trägt. Eine
+  // kurze Zeile am Entwurf; ohne Antwort oder bei Fehler bleibt es still (Beiwerk).
+  var ZERT_ID = 'exo-zertifikate';
+  function zertifikateWeg(item) {
+    try { item.notificationMessages.removeAsync(ZERT_ID); } catch (e) { /* kein Hinweis da */ }
+  }
+  function zertifikateHinweis() {
+    var item = Office.context.mailbox.item;
+    if (!item || !EXO_VERFASSEN.zertifikate || !item.notificationMessages) return;
+    Promise.all([feld(item.subject, function (v) { return v || ''; }), empfaengerHolen(item)]).then(function (w) {
+      var betreff = String(w[0]).toLowerCase(), empf = w[1];
+      if (!empf) return zertifikateWeg(item);
+      return anmeldeWeg.anmeldung().then(function (a) {
+        return fetch(EXO_VERFASSEN.zertifikate + '?empfaenger=' + encodeURIComponent(empf.split(',').slice(0, 20).join(',')),
+                     { headers: anmeldeWeg.kopf(a) });
+      }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+        if (!d || !d.trigger || betreff.indexOf(d.trigger) < 0) return zertifikateWeg(item);
+        var alle = Object.keys(d.status || {}).filter(function (k) { return d.status[k] !== 'intern'; });
+        if (!alle.length) return zertifikateWeg(item);
+        var ohne = alle.filter(function (k) { return d.status[k] !== 'da'; }).length;
+        hinweis('Verschl\u00fcsselung: ' + (ohne ? ohne + ' von ' + alle.length + ' Empf\u00e4ngern ohne Zertifikat' +
+                (d.portal ? ', die Mail geht \u00fcber das Portal' : '') : 'Zertifikate f\u00fcr alle Empf\u00e4nger vorhanden'), ZERT_ID);
+      });
+    }).catch(function () { /* Beiwerk */ });
+  }
+
+  function beiEmpfaengern(event) { signaturSetzen(event, 'empfaenger'); zertifikateHinweis(); }
   function beiAbsender(event) { signaturSetzen(event, 'absender'); }
 
   // OWA/neues Outlook laden die HTML-Seite und erwarten die Initialisierung.

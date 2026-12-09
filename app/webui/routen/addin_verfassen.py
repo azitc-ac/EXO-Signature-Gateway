@@ -94,6 +94,7 @@ ANMELDUNG_DATEI = _STATIC / "addin_anmeldung.js"
 LAUFZEIT_JS = "/addin/verfassen/laufzeit.js"
 LAUFZEIT_HTML = "/addin/verfassen/laufzeit.html"
 SIGNATUR_API = "/api/addin/verfassen/signatur"
+ZERTIFIKATE_API = "/api/addin/verfassen/zertifikate"
 MELDUNG_API = "/api/addin/meldung"
 
 
@@ -265,7 +266,7 @@ def _konfiguration(base: str) -> dict:
     from webui.routen import addin as _addin
     app = _html.unescape(_addin._manifest_texte()["knopf"])
     import config as _config
-    return {**naa_konfiguration(), "api": base + SIGNATUR_API, "meldung": base + MELDUNG_API,
+    return {**naa_konfiguration(), "api": base + SIGNATUR_API, "zertifikate": base + ZERTIFIKATE_API, "meldung": base + MELDUNG_API,
             "kettenkopf": sig_thread.ADDIN_KOPF, "zusatzkopf": sig_thread.ZUSATZ_KOPF,
             "textkopf": sig_thread.TEXT_KOPF,
             "app": app,
@@ -309,6 +310,35 @@ _CORS = {
     "Access-Control-Allow-Methods": "GET, OPTIONS",
     "Access-Control-Max-Age": "600",
 }
+
+
+@router.options(ZERTIFIKATE_API)
+async def verfassen_zertifikate_vorab():
+    return Response(status_code=204, headers=_CORS)
+
+
+@router.get(ZERTIFIKATE_API)
+async def verfassen_zertifikate(request: Request):
+    """Zustand der Empfängerzertifikate (da | abgelaufen | fehlt | intern) für die vom ANGEMELDETEN
+    Nutzer eingetragenen Empfänger — Adresse des Nutzers aus dem Token, nie aus einem Parameter.
+    Ohne gültiges Token 401; zu viele Adressen 413, zu viele Anfragen je Minute 429."""
+    import addin_zertifikate
+    kopf = request.headers.get("authorization") or ""
+    claims = sso_mod.verify_access_token(kopf[7:].strip()) if kopf[:7].lower() == "bearer " else None
+    email = ""
+    if claims:
+        email = (claims.get("preferred_username") or claims.get("upn") or "").strip().lower()
+    elif not kopf and request.headers.get(exchange_identitaet.KOPF.lower()):
+        email = await _exchange_anmeldung(request) or ""
+    if "@" not in email:
+        return JSONResponse({"detail": "Nicht angemeldet"}, status_code=401, headers=_CORS)
+    roh = request.query_params.get("empfaenger") or ""
+    adressen = [e.strip().lower() for e in roh.split(",") if "@" in e and len(e.strip()) <= 254]
+    try:
+        return JSONResponse(addin_zertifikate.pruefen(email, adressen), headers=_CORS)
+    except addin_zertifikate.ZuViele as exc:
+        return JSONResponse({"detail": "Zu viele Adressen" if exc.je_aufruf else "Zu viele Anfragen"},
+                            status_code=413 if exc.je_aufruf else 429, headers=_CORS)
 
 
 @router.options(SIGNATUR_API)
