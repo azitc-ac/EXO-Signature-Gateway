@@ -282,7 +282,7 @@ function abAbgleichZeigen(a) {
   var el = document.getElementById('ab-abgleich');
   if (!a) { el.textContent = ''; return; }
   var zeit = function (iso) {
-    return iso ? new Date(iso).toLocaleString('de-DE', {dateStyle: 'short', timeStyle: 'short'}) : '—';
+    return iso ? ortsformat(new Date(iso), 'beides', {dateStyle: 'short', timeStyle: 'short'}) : '—';
   };
   var t = 'Abgleich alle ' + a.takt_min + ' Min., zuletzt ' + zeit(a.letzter_lauf) + '.';
   if (a.kalender_lesen) {
@@ -314,7 +314,7 @@ async function abLaden(force) {
     document.getElementById('ab-summe').textContent = d.abwesend + ' von ' + d.gesamt;
     var stand = document.getElementById('ab-stand');
     if (d.kein_token) stand.textContent = '· kein Graph-Zugriff';
-    else if (d.ts) stand.textContent = '· Stand: ' + new Date(d.ts).toLocaleString('de-DE');
+    else if (d.ts) stand.textContent = '· Stand: ' + ortsformat(new Date(d.ts), 'beides');
     else stand.textContent = '';
     abAbgleichZeigen(d.abgleich);
     if (!d.items || !d.items.length) {

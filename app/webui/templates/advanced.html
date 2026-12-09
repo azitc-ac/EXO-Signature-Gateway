@@ -1060,7 +1060,7 @@ smtpCertLaden();
           return;
         }
         var rows = d.mails.map(function(m) {
-          var ts = new Date(m.timestamp).toLocaleString('de-DE');
+          var ts = ortsformat(new Date(m.timestamp), 'beides');
           // Absender, Empfänger und Betreff stammen aus der Mail — also von außen.
           var an = (m.to_addrs||[]).join(", "), id = m.id;
           return '<tr>' +
@@ -1677,10 +1677,10 @@ async function aclLoadStatus() {
       d.tenant_ohne_kopf + ' von ' + (d.tenant_geprueft + d.tenant_ohne_kopf)
       + ' Mails ohne Kennung angenommen (seit Beginn der Zählung).';
     document.getElementById('acl-refresh').textContent =
-      d.last_refresh ? new Date(d.last_refresh).toLocaleString('de-DE') : 'noch nie (Cache/aus)';
+      d.last_refresh ? ortsformat(new Date(d.last_refresh), 'beides') : 'noch nie (Cache/aus)';
     const rj = document.getElementById('acl-rejects');
     rj.innerHTML = d.recent_rejects.length
-      ? d.recent_rejects.map(x => new Date(x.ts).toLocaleString('de-DE') + '  ' + esc(x.ip)).join('<br>')
+      ? d.recent_rejects.map(x => ortsformat(new Date(x.ts), 'beides') + '  ' + esc(x.ip)).join('<br>')
       : 'keine';
   } catch(e) {}
 }
@@ -1693,7 +1693,7 @@ async function anmLoad() {
     const el = document.getElementById('anm-ereignisse');
     const kurz = { web: 'Web-UI', '587': '587', port25: 'Port 25' };
     el.innerHTML = (d.letzte && d.letzte.length)
-      ? d.letzte.map(x => new Date(x.ts).toLocaleString('de-DE')
+      ? d.letzte.map(x => ortsformat(new Date(x.ts), 'beides')
           + '  [' + esc(kurz[x.quelle] || x.quelle) + ']  ' + esc(x.ip || '?')
           + (x.grund ? '  ' + esc(x.grund) : '')).join('<br>')
       : 'keine';
@@ -1742,8 +1742,8 @@ async function certLoadInfo() {
     box.innerHTML =
       '<strong>Subject:</strong>    ' + esc(d.subject) + '<br>' +
       '<strong>Thumbprint:</strong> ' + esc(d.thumbprint) + copyBtnHtml(d.thumbprint) + '<br>' +
-      '<strong>Gültig ab:</strong>  ' + new Date(d.not_before).toLocaleDateString('de-DE') + '<br>' +
-      '<strong>Gültig bis:</strong> ' + new Date(d.not_after).toLocaleDateString('de-DE');
+      '<strong>Gültig ab:</strong>  ' + ortsformat(new Date(d.not_before), 'datum') + '<br>' +
+      '<strong>Gültig bis:</strong> ' + ortsformat(new Date(d.not_after), 'datum');
     box.style.display = 'block';
     result.style.display = 'none';
   } else {

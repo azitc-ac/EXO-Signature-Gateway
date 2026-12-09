@@ -112,7 +112,7 @@ function dmarcProzent(teil, ganz) {
 
 function dmarcZeit(iso) {
   const d = iso ? new Date(iso) : null;
-  return d && !isNaN(d) ? d.toLocaleString('de-DE') : '';
+  return d && !isNaN(d) ? ortsformat(d, 'beides') : '';
 }
 
 function dmarcZeigen(r) {
@@ -202,7 +202,7 @@ function dmarcZeile(z) {
 }
 
 function dmarcMail(m) {
-  const wann = m.ts ? new Date(m.ts).toLocaleString('de-DE') : '';
+  const wann = m.ts ? ortsformat(new Date(m.ts), 'beides') : '';
   return '<li' + (m.passt ? '' : ' class="muted"') + '>' + esc(wann + ' · ' + m.absender + ' → '
     + (m.empfaenger || []).join(', ') + ' · „' + m.betreff + '“ · ' + aktionText(m.aktion)) + '</li>';
 }

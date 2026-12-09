@@ -1424,7 +1424,7 @@ function _healthBadge(mb) {
   if (!mb.health_overall) return '<span style="color:#bbb;font-size:16px" title="Noch nicht geprüft">–</span>';
   var color = _STATUS_FARBE[mb.health_overall] || '#888';
   var sym = _STATUS_ZEICHEN[mb.health_overall] || '?';
-  var ts = mb.health_checked ? ' (geprüft: ' + new Date(mb.health_checked).toLocaleTimeString('de-DE') + ')' : '';
+  var ts = mb.health_checked ? ' (geprüft: ' + ortsformat(new Date(mb.health_checked), 'zeit') + ')' : '';
   return '<span style="color:' + color + ';font-size:16px;font-weight:700;vertical-align:middle" title="' + mb.health_overall + ts + '">' + sym + '</span>' +
     ' <button onclick="showHealthModal(_mbData[' + mb._idx + '])" ' +
     'style="background:none;border:none;cursor:pointer;color:#64748b;font-size:13px;padding:0 2px;vertical-align:middle" title="Details">ℹ</button>';
@@ -1434,7 +1434,7 @@ function showHealthModal(mb) {
   document.getElementById('health-modal-title').innerHTML =
     '<span style="font-size:13px;font-weight:700;color:#1e40af">' + esc(mb.email) + '</span>' +
     (mb.health_checked ? '<span style="font-size:11px;color:#64748b;margin-left:10px">geprüft ' +
-      new Date(mb.health_checked).toLocaleString('de-DE') + '</span>' : '');
+      ortsformat(new Date(mb.health_checked), 'beides') + '</span>' : '');
   var checks = mb.health_checks || {};
   var rows = Object.entries(checks).map(function(entry) {
     var key = entry[0]; var c = entry[1];
@@ -1446,7 +1446,7 @@ function showHealthModal(mb) {
       '<td style="padding:6px 8px;font-size:12px;color:' + sColor + ';white-space:nowrap;font-weight:700">' + sSym + '</td>' +
       '<td style="padding:6px 8px;font-size:12px;color:#374151;word-break:break-word">' + esc(c.detail || '') +
         (key === 'regel_greift' && c.checked_at
-          ? ' <span style="color:#64748b">(Probe ' + esc(new Date(c.checked_at).toLocaleString('de-DE')) + ')</span>' : '') + '</td>' +
+          ? ' <span style="color:#64748b">(Probe ' + esc(ortsformat(new Date(c.checked_at), 'beides')) + ')</span>' : '') + '</td>' +
       '</tr>';
   }).join('');
 
@@ -2515,7 +2515,7 @@ var _gruppenFehler = '';
 function _zeit(iso) {
   if (!iso) return '—';
   var d = new Date(iso);
-  return isNaN(d) ? iso : d.toLocaleString('de-DE', {dateStyle: 'short', timeStyle: 'short'});
+  return isNaN(d) ? iso : ortsformat(d, 'beides', {dateStyle: 'short', timeStyle: 'short'});
 }
 
 function _dynStatusZeigen() {

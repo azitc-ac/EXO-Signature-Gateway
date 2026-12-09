@@ -2236,7 +2236,7 @@ async function tlsLetzterAuftrag() {
 
 function _tlsZeit(iso) {
   const t = new Date(iso || '');
-  return isNaN(t) ? (iso || '?') : t.toLocaleString('de-DE');
+  return isNaN(t) ? (iso || '?') : ortsformat(t, 'beides');
 }
 
 // ── Nach jeder Ausstellung: EIN Weg für Meldung und Neustart ────────────────

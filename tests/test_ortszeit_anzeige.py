@@ -85,7 +85,42 @@ def test_datum_in_skripten_kommt_aus_ortsdatum():
     q = (APP / "webui/templates/base.html").read_text(encoding="utf-8")
     i = q.index("function ortsdatum(iso)")
     j = q.index("\n}\n", i) + 3
-    js = q[i:j] + "console.log(JSON.stringify([ortsdatum('2026-12-08'), ortsdatum(''), ortsdatum(null), ortsdatum('x'), ortsdatum('2026-12-08T12:00:00Z')]))"
+    k = q.index("function ortsformat(")
+    js = ("const ZEITZONE = 'Europe/Berlin';\n" + q[k:q.index("\n      }\n", k) + 8] + "\n"
+          + q[i:j] + "console.log(JSON.stringify([ortsdatum('2026-12-08'), ortsdatum(''), ortsdatum(null), ortsdatum('x'), ortsdatum('2026-12-08T12:00:00Z')]))")
     r = subprocess.run([node, "-e", js], capture_output=True, text=True, timeout=20, check=True)
     import json
     assert json.loads(r.stdout) == ["08.12.2026", "", "", "", "08.12.2026"]
+
+
+def test_keine_zeitangabe_in_der_browserzone():
+    """toLocaleString/-DateString/-TimeString ohne timeZone zeigen die Zone des BROWSERS statt der
+    eingestellten Anzeige-Zeitzone (Einstellungen → Betrieb). Stattdessen ortsformat()/ortszeit()/
+    ortsdatum() aus base.html."""
+    muster = re.compile(r"toLocale(?:Time|Date)?String\(")
+    # Eigenständige Seiten ohne base.html (Empfänger-Portal, Notbetrieb-Webmail der Endnutzer) und
+    # Zahlenformate (keine Zeitangaben); base.html definiert ortsformat selbst.
+    ohne_base = {"portal.html", "notfall.html"}
+    zahlen = ("maximumFractionDigits", "Number(", "Math.round(", "/ 1024 / 1024")
+    funde = []
+    for datei in sorted((APP / "webui").rglob("*")):
+        if datei.suffix not in {".html", ".js"} or datei.name in ohne_base:
+            continue
+        zeilen = datei.read_text(encoding="utf-8").splitlines()
+        for n, zeile in enumerate(zeilen, 1):
+            if not muster.search(zeile) or zeile.lstrip().startswith(("//", "*")):
+                continue
+            kontext = " ".join(zeilen[max(0, n - 1):n + 3])
+            if any(z in kontext for z in zahlen) or "timeZone" in kontext:
+                continue
+            if datei.name == "base.html" and "t.toLocale" in zeile and " o)" in zeile:
+                continue                                                   # ortsformat selbst
+            funde.append(f"{datei.relative_to(APP)}:{n}: {zeile.strip()[:90]}")
+    assert not funde, "Zeitangabe in der Browserzone — ortsformat() nutzen:\n  " + "\n  ".join(funde)
+
+
+def test_ortsformat_ist_definiert_und_zeitzone_kommt_aus_den_einstellungen():
+    base = (APP / "webui/templates/base.html").read_text(encoding="utf-8")
+    assert "const ZEITZONE = {{ zeitzone() | tojson }};" in base and "function ortsformat(" in base
+    from webui import deps
+    assert deps.templates.env.globals["zeitzone"]() == str(settings_store.anzeige_zone())

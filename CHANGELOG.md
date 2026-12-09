@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.84 — 2026-12-10 — Zeitangaben in der Anzeige-Zeitzone, Gruppenrahmen auf schmalen Bildschirmen
+
+- Uhrzeiten und Daten, die die Oberfläche im Browser berechnet (Zeitstempel in Tabellen, „geprüft um …“, „Stand …“, Gültigkeitsdaten), erscheinen in der Zeitzone aus Einstellungen → Betrieb statt in der Zeitzone des Browsers. Bisher zeigte derselbe Zeitpunkt auf einem Rechner in einer anderen Zeitzone eine andere Uhrzeit als in den Protokollen.
+- Gruppenrahmen (`fieldset`) ragen auf schmalen Bildschirmen (z. B. 390 px) nicht mehr über den Rand hinaus.
+
+**Zu tun:** nichts. Prüfe unter Einstellungen → Betrieb, dass die gewünschte Zeitzone eingestellt ist.
+
 ## v1.15.83 — 2026-12-09 — Verfassen-Add-in: Hinweis zu fehlenden Empfängerzertifikaten (Vorschau)
 
 - Trägt der Betreff den Verschlüsselungs-Auslöser (Vorgabe `#enc`), zeigt das Verfassen-Add-in nach jedem Empfängerwechsel eine kurze Zeile am Entwurf, zum Beispiel „Verschlüsselung: 2 von 3 Empfängern ohne Zertifikat, die Mail geht über das Portal“ oder „Zertifikate für alle Empfänger vorhanden“. Eigene Postfächer zählen nicht mit, sie werden nicht verschlüsselt. Nur für Postfächer, bei denen S/MIME eingeschaltet ist.

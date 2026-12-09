@@ -49,7 +49,9 @@ def umgebung(tmp_path, monkeypatch):
 _BASE = __import__('pathlib').Path(__file__).resolve().parent.parent / 'app/webui/templates/base.html'
 _q = _BASE.read_text(encoding='utf-8')
 _i = _q.index('function ortsdatum(iso)')
-_ORTSDATUM = _q[_i:_q.index('\n}\n', _i) + 2].replace('%', '%%')
+_j = _q.index('function ortsformat(')
+_ORTSDATUM = ("const ZEITZONE = 'Europe/Berlin';\n" + _q[_j:_q.index('\n      }\n', _j) + 8]
+              + "\n" + _q[_i:_q.index('\n}\n', _i) + 2]).replace('%', '%%')
 
 
 def _probe(dauer_s: float):

@@ -59,8 +59,12 @@ def _funktion(name):
     raise AssertionError(name)
 
 
+def _ortsformat():
+    return "const ZEITZONE = 'Europe/Berlin';\n" + _funktion("ortsformat")
+
+
 def _js(*args):
-    js = _funktion("ortszeit") + f"\nconsole.log(JSON.stringify(ortszeit(...{json.dumps(args)})));"
+    js = _ortsformat() + "\n" + _funktion("ortszeit") + f"\nconsole.log(JSON.stringify(ortszeit(...{json.dumps(args)})));"
     umg = dict(os.environ, TZ="Europe/Berlin")
     return json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True,
                                      check=True, env=umg).stdout)

@@ -730,7 +730,7 @@ function nbZahl(n, text, warnen) {
   return warnen && n > 0 ? '<span class="zustand-text" data-zustand="warnung">' + t + '</span>' : t;
 }
 function nbZeit(iso) {
-  return new Date(iso).toLocaleString('de-DE', {day: '2-digit', month: '2-digit', year: 'numeric',
+  return ortsformat(new Date(iso), 'beides', {day: '2-digit', month: '2-digit', year: 'numeric',
                                                 hour: '2-digit', minute: '2-digit'});
 }
 const nbWarnung = t => '<span class="zustand-text" data-zustand="warnung">' + esc(t) + '</span>';
@@ -800,7 +800,7 @@ async function nbRechte() {
   if (!d.ok) { tabelleHinweis(tb, 5, 'Nicht lesbar: ' + esc(errText(d)), true); return; }
   const st = d.stand || {};
   document.getElementById('nb-rechte-stand').textContent = st.ts
-    ? 'Stand ' + new Date(st.ts).toLocaleString('de-DE') + ': ' + st.konten + ' Postfächer, ' + st.rechte + ' Rechte'
+    ? 'Stand ' + ortsformat(new Date(st.ts), 'beides') + ': ' + st.konten + ' Postfächer, ' + st.rechte + ' Rechte'
       + (st.nicht_aufgeloest ? ', ' + st.nicht_aufgeloest + ' Berechtigte nicht auflösbar' : '')
       + nbEmpfaengerText(st.empfaenger)
     : 'Noch nicht gelesen.';
@@ -826,7 +826,7 @@ async function nbFaktoren() {
   tb.innerHTML = d.items.map(f => '<tr><td>' + esc(f.postfach) + '</td><td>'
     + esc([f.passkeys ? (f.passkeys === 1 ? 'Passkey' : f.passkeys + ' Passkeys') : '', f.totp ? 'App' : '']
           .filter(Boolean).join(' + ')) + '</td><td>'
-    + esc(new Date(f.seit).toLocaleDateString('de-DE')) + '</td><td>' + esc(String(f.codes_uebrig)) + '</td><td>'
+    + esc(ortsformat(new Date(f.seit), 'datum')) + '</td><td>' + esc(String(f.codes_uebrig)) + '</td><td>'
     + (f.gesperrt ? 'gesperrt (Fehlversuche)' : 'aktiv') + '</td><td><button class="btn danger btn-sm" '
     + 'onclick="nbFaktorZuruecksetzen(this, \'' + escJsAttr(f.postfach) + '\')">Zurücksetzen</button></td></tr>').join('');
 }
@@ -967,7 +967,7 @@ function nbPlatzZeigen(d) {
           + (ok ? ' — passt.' : ' — reicht nicht oder zu knapp.')
           + (geaendert ? ' (für die geänderten, noch nicht gespeicherten Werte)' : ''), ok);
   const teile = Object.entries(d.nach_herkunft || {}).map(([h, b]) => h + ': ' + groesseText(b)).join(' · ');
-  text.textContent = 'Gemessen ' + new Date(d.mess_ts).toLocaleString('de-DE') + ': ' + d.mess_mails
+  text.textContent = 'Gemessen ' + ortsformat(new Date(d.mess_ts), 'beides') + ': ' + d.mess_mails
     + ' Mails der letzten ' + d.mess_tage + ' Tage in ' + d.mess_dauer_s + ' s'
     + (d.mess_fehler ? ', ' + d.mess_fehler + ' Postfächer nicht messbar' : '')
     + '. Verfügbar = frei ' + groesseText(d.frei) + ' + heutige Kopie ' + groesseText(d.belegt) + '. '

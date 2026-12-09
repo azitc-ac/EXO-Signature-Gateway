@@ -370,7 +370,7 @@ async function obsRefreshCaptures() {
       return;
     }
     container.innerHTML = captures.map((c, i) => {
-      const ts = new Date(c.ts * 1000).toLocaleTimeString('de-DE');
+      const ts = ortsformat(new Date(c.ts * 1000), 'zeit');
       const {kopf: headers, rumpf: body} = _mimeTeilen(c.raw || '');
       const headerLines = headers.split(/\r?\n/);
       const interesting = ['content-transfer-encoding','content-type','content-id',

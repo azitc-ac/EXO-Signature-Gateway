@@ -1239,7 +1239,7 @@ async function certLoadEligibility(manual) {
       else if(d.cert_issuing_enabled){ badge.className='conn-badge conn-wait'; badge.textContent='⚠ freigeschaltet, Voraussetzung fehlt: '+(d.reason||'unbekannt'); }
       else { badge.className='conn-badge conn-wait'; badge.textContent='⚠ noch nicht aktiv'+(d.reason?' — Voraussetzung unten':''); }
     }
-    if(manual){ _certMsg('✓ Aktualisiert ('+new Date().toLocaleTimeString('de-DE')+')', true); }
+    if(manual){ _certMsg('✓ Aktualisiert ('+ortsformat(new Date(), 'zeit')+')', true); }
   });
 }
 
@@ -1542,7 +1542,7 @@ function certKatalogStoerungZeigen(z) {
   var box = document.getElementById('cert-katalog-stoerung');
   if (!box) return;
   var wann = z.fehler_zeit
-    ? new Date(z.fehler_zeit * 1000).toLocaleString('de-DE')
+    ? ortsformat(new Date(z.fehler_zeit * 1000), 'beides')
     : '';
   var text = z.nie_geladen
     ? 'Der Anbieterkatalog konnte <strong>noch nie</strong> abgerufen werden. '
@@ -1672,7 +1672,7 @@ function _zeile(bez, wert, hinweis) {
 function _datumTs(ts) {
   if (!ts) return '—';
   const d = new Date(ts * 1000);
-  return d.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'});
+  return ortsformat(d, 'datum', {day:'2-digit', month:'2-digit', year:'numeric'});
 }
 
 async function licAboLaden() {

@@ -917,7 +917,7 @@ function _hubOrderText(d) {
   if (!d.aktiv && d.beendet) {
     // Zuletzt beendete Bestellung — sonst verschwände die Anzeige wortlos.
     const am = new Date(d.beendet.am);
-    const wann = isNaN(am) ? '' : ' am ' + am.toLocaleDateString('de-DE');
+    const wann = isNaN(am) ? '' : ' am ' + ortsformat(am, 'datum');
     return [(d.beendet.art === 'abgelehnt' ? '✗ Letzte Bestellung abgelehnt' : 'Letzte Bestellung storniert')
             + wann + (d.beendet.text ? ': ' + esc(d.beendet.text) : '') + '. Neu bestellen ist möglich.',
             d.beendet.art === 'abgelehnt' ? 'fehler' : 'unklar'];
@@ -938,7 +938,7 @@ function _hubOrderText(d) {
     // darauf mit „The order is being processed“. Stattdessen sagen, wo die
     // Bestellung steht, mit der letzten Meldung der Stelle, wenn es eine gibt.
     const um = new Date(d.bestaetigt_am);
-    const zeit = isNaN(um) ? '' : ' um ' + um.toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'}) + ' Uhr';
+    const zeit = isNaN(um) ? '' : ' um ' + ortsformat(um, 'zeit', {hour: '2-digit', minute: '2-digit'}) + ' Uhr';
     return ['<strong>Bestätigt' + zeit + '.</strong> Die Zertifizierungsstelle stellt jetzt aus; ' +
             'das Zertifikat wird eingespielt, sobald es vorliegt.' +
             (d.ca_zustand ? '<br>Letzte Meldung der Zertifizierungsstelle: ' + esc(d.ca_zustand) : ''),
@@ -977,8 +977,8 @@ function _renderHubOrder(email, d) {
     const ts = new Date(d.seit);
     if (!isNaN(ts)) {
       const heute = new Date().toDateString() === ts.toDateString();
-      seit = ' · seit ' + (heute ? '' : ts.toLocaleDateString('de-DE') + ', ')
-           + ts.toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'}) + ' Uhr'
+      seit = ' · seit ' + (heute ? '' : ortsformat(ts, 'datum') + ', ')
+           + ortsformat(ts, 'zeit', {hour: '2-digit', minute: '2-digit'}) + ' Uhr'
            + (d.alter_tage >= 1 ? ' (' + anzahlText(d.alter_tage, 'Tag', 'Tagen') + ')' : '');
     }
   }
@@ -2022,8 +2022,8 @@ async function loadPortalAdmin() {
     function fmtDate(iso){
       if (!iso) return '–';
       var dt = new Date(iso);
-      return isNaN(dt) ? esc(iso) : dt.toLocaleDateString('de-DE') + ' ' +
-        dt.toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'});
+      return isNaN(dt) ? esc(iso) : ortsformat(dt, 'datum') + ' ' +
+        ortsformat(dt, 'zeit', {hour:'2-digit', minute:'2-digit'});
     }
     var tbody = document.getElementById('portal-msg-tbody');
     tbody.innerHTML = msgs.map(function(m){

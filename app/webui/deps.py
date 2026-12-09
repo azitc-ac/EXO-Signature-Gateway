@@ -93,6 +93,8 @@ def ortszeit_kurz(iso: str | None) -> str:
 
 templates.env.filters["ortszeit"] = ortszeit_kurz
 templates.env.filters["ortsdatum"] = settings_store.ortsdatum
+# Zeitzone für Zeitangaben im Browser: die Anzeige-Zeitzone der Einstellungen (LOG_TIMEZONE), nie die des Browsers.
+templates.env.globals["zeitzone"] = lambda: str(settings_store.anzeige_zone())
 # Rechte der Administrator-Anmeldung im Assistenten (_bootstrap_rechte.html).
 import pkce as _pkce  # noqa: E402
 templates.env.globals["bootstrap_rechte"] = _pkce.bootstrap_rechte
