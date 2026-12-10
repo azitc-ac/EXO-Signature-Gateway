@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.90 — 2026-12-10 — Lange Pfade und Namen in Code-Feldern brechen auf schmalen Bildschirmen um
+
+- Lange Pfade, Adressen und Namen in `<code>`-Elementen ragten auf Telefonbreite über den Rand der Karte hinaus. Sie brechen jetzt an beliebiger Stelle um.
+
+**Zu tun:** nichts.
+
 ## v1.15.89 — 2026-12-10 — Schreibende Anfragen ohne Anmeldung bekommen 401 statt der Anmeldeseite
 
 - Eine Anfrage ohne Anmeldung an eine Verwaltungsseite außerhalb von `/api/` — etwa `POST /settings` — wurde zur Anmeldeseite umgeleitet. Ein Skript oder `fetch`, das der Umleitung folgt, erhielt die Anmeldeseite mit Status 200 und konnte die Änderung für gespeichert halten, obwohl nichts geschrieben wurde.
