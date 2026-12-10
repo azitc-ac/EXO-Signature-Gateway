@@ -4,8 +4,8 @@ EIN zusätzliches Add-in mit eigener Kennung für beides, damit der Betreiber nu
 einmal bereitstellt und zustimmt. Das Verfassen-Add-in bleibt unberührt.
 
 Stand (erster Wurf): Die Knöpfe „Verschlüsseln“ und „Signieren“ setzen die
-Kopfzeile X-Exo-Smime (verschluesseln | signieren | keine); das Gateway wertet
-sie noch nicht aus. OnMessageSend (SendMode PromptUser) fragt die Einstellung
+Kopfzeile X-Exo-Smime (verschluesseln | signieren | keine); das Gateway
+übersetzt sie in #enc bzw. #nodigsig (smime_kopf.py). OnMessageSend (SendMode PromptUser) fragt die Einstellung
 SENDEN_PRUEFUNG_AKTIV beim Gateway ab (Vorgabe aus) und lässt die Nachricht in
 JEDEM Fall senden — auch bei Fehler oder Zeitüberschreitung (höchstens 3 s).
 
@@ -37,7 +37,7 @@ LAUFZEIT_HTML = "/addin/senden/laufzeit.html"
 LAUFZEIT_JS = "/addin/senden/laufzeit.js"
 OPTIONEN_HTML = "/addin/senden/optionen"
 EINSTELLUNG_API = "/api/addin/senden/einstellung"
-KOPF = "X-Exo-Smime"
+from smime_kopf import KOPF      # eine Quelle für Add-in und Gateway
 # Feste Fassung: Das Manifest soll sich nicht mehr ändern (Verteilung dauert 24–72 h).
 FASSUNG = "1.0.0.0"
 _CORS = {"Access-Control-Allow-Origin": "*"}

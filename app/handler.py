@@ -19,6 +19,7 @@ import mail_processor
 import reinject
 import settings_store
 import sig_thread
+import smime_kopf
 import signature_engine
 import stats
 
@@ -1379,6 +1380,20 @@ class SignatureHandler:
                     wants_encryption = True
                     log.info("Auto-encrypt: enc tag in subject for %s → %r", sender, subject)
 
+            # ── Wahl der Knöpfe im Add-in „Senden & S/MIME“ (Kopf X-Exo-Smime) ──
+            # Der Kopf geht nie hinaus; der Betreff-Auslöser hat Vorrang.
+            _kopf_wert = msg.get(smime_kopf.KOPF)
+            if smime_kopf.KOPF in msg:
+                del msg[smime_kopf.KOPF]
+            _kopf_enc, _kopf_nodigsig = smime_kopf.wunsch(
+                _kopf_wert,
+                enc_trigger in subject.lower(),
+                bool((settings_store.get("NODIGSIG_TRIGGER") or "#nodigsig").lower() in subject.lower()))
+            if _kopf_enc and not wants_encryption:
+                wants_encryption = True
+                _enc_ausdruecklich = True
+                log.info("Knopf „Verschlüsseln“ (%s) für %s", smime_kopf.KOPF, sender)
+
             # ── Signatur-/Signier-Trigger im Betreff ──────────────────────────
             #   #nosig    → HTML-Auto-Signatur für diese Mail unterdrücken
             #   #nodigsig → S/MIME- (digitale) Signatur für diese Mail unterdrücken
@@ -1388,6 +1403,9 @@ class SignatureHandler:
             _nodigsig_kw = (settings_store.get("NODIGSIG_TRIGGER") or "#nodigsig").lower()
             suppress_html_sig = bool(_nosig_kw and _nosig_kw in subject.lower())
             suppress_smime_sig = bool(_nodigsig_kw and _nodigsig_kw in subject.lower())
+            if _kopf_nodigsig:
+                suppress_smime_sig = True
+                log.info("Knopf „keine S/MIME-Signatur“ (%s) für %s", smime_kopf.KOPF, sender)
             # Private Mail (#privat oder Wahl im Verfassen-Add-in): nur bei
             # eingeschalteter Funktion; ob das Postfach eine private Signatur
             # hat, entscheidet policies.entscheiden. Der Kopf des Add-ins geht

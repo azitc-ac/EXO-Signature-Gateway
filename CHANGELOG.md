@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.94 — 2026-12-10 — Knöpfe „Verschlüsseln“/„Signieren“ wirken im Gateway
+
+- Die Kopfzeile `X-Exo-Smime`, die die Knöpfe des Add-ins „Senden & S/MIME“ am Entwurf setzen, wird jetzt ausgewertet: `verschluesseln` verschlüsselt die Mail wie `#enc` im Betreff, `signieren` lässt die normale Signatur, `keine` unterdrückt die digitale Signatur wie `#nodigsig`. Für Verschlüsselung gelten dieselben Regeln wie bei `#enc` (Zertifikat, Portal, Unzustellbarkeitsmeldung bei abgeschaltetem S/MIME).
+- Trägt der Betreff `#enc` oder `#nodigsig`, hat dieser Vorrang und der Kopf bleibt ohne Wirkung: Der Auslöser steht lesbar im Betreff, der Kopf ist unsichtbar und kann nach einem Wechsel des Knopfs veraltet sein.
+- Der Kopf wird vor der Zustellung entfernt und erreicht den Empfänger nie.
+
+**Zu tun:** nichts.
+
 ## v1.15.93 — 2026-12-10 — Verfassen-Add-in: Zertifikats-Hinweis auch ohne #enc
 
 - Die Zeile zu den Empfängerzertifikaten erschien nur, wenn der Betreff den Auslöser (etwa `#enc`) trug. Sie erscheint jetzt, sobald das Postfach S/MIME hat und externe Empfänger eingetragen sind: „Zertifikat: 1 von 3 Empfängern ohne – mit #enc geht die Mail über das Portal“, bei vorhandenem Auslöser „… – die Mail geht über das Portal“, sonst „Alle Empfänger haben ein Zertifikat“. Ohne Portal steht nur die Zählung.
