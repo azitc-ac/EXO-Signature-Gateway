@@ -20,6 +20,7 @@ from test_verfassen_rueckfall_js import HARNESS
 
 def _harness(verzoegerung_ms: int, abruf_scheitert: bool = False) -> str:
     h = HARNESS
+    scheitern = 'nein(new Error("x")); return;' if abruf_scheitert else ''
     for alt, neu in [
         ("to: { getAsync: function (cb) { ok(cb, []); } },",
          "to: { getAsync: function (cb) { ok(cb, [{ emailAddress: 'fremd@example.org' }]); } },"),
@@ -33,7 +34,7 @@ def _harness(verzoegerung_ms: int, abruf_scheitert: bool = False) -> str:
         ("globalThis.fetch = function (url, opt) {\n  protokoll.abrufe.push({ url: url, kopf: (opt && opt.headers) || {} });",
          "globalThis.fetch = function (url, opt) {\n  protokoll.abrufe.push({ url: url, kopf: (opt && opt.headers) || {} });\n"
          "  if (url.indexOf('/zertifikate') >= 0) {\n"
-         f"    return new Promise(function (ok, nein) {{ setTimeout(function () {{ {'nein(new Error(\"x\")); return;' if abruf_scheitert else ''}"
+         "    return new Promise(function (ok, nein) { setTimeout(function () { " + scheitern +
          "ok({ ok: true, status: 200, json: function () { return Promise.resolve("
          "{ trigger: '#enc', portal: true, status: { 'fremd@example.org': 'fehlt' } }); } }); }, "
          f"{verzoegerung_ms}); }});\n  }}"),
