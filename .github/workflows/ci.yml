@@ -30,17 +30,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"      # dieselbe Fassung wie im Container
+          cache: pip
+          cache-dependency-path: app/requirements.lock
 
       - uses: actions/setup-node@v4   # für tools/jsscopecheck.js
         with:
           node-version: "20"
+          cache: npm
+          cache-dependency-path: tools/package-lock.json
 
       - name: Abhängigkeiten
         run: |
           python -m pip install --upgrade pip
           # pyyaml nur für tests/test_cloud_init_yaml.py (liest cloud-init.yaml wie
           # cloud-init selbst); in der CI Pflicht, lokal übersprungen, wenn es fehlt.
-          pip install pytest pyyaml==6.0.2
+          pip install pytest pytest-xdist==3.8.0 pyyaml==6.0.2
           # Aus der LOCK-Datei, nicht aus requirements.txt: sonst prueft die CI
           # gegen einen anderen Abhaengigkeitsbaum als den, der im Container
           # laeuft. Schon eine abweichende Starlette-Fassung kann die
@@ -70,7 +74,10 @@ jobs:
           SKIP_GRENZE: "1"
           EXO_RELAY_PFAD: ${{ runner.temp }}/exo-smtp-relay
           VERTRAULICH_SCHLUESSEL: ${{ secrets.VERTRAULICH_SCHLUESSEL }}
-        run: pytest tests/ -v -rs
+        # -n auto: ein Prozess je Kern. Die Browser-Tests laufen im eigenen Job
+        # (hier überspringen sie sich ohnehin) und werden dort NICHT parallel
+        # gefahren — sie teilen sich je Modul einen Server.
+        run: pytest tests/ -n auto -q -rs
 
       # Standardwerkzeuge (seit v1.11.6). Fassungen gepinnt wie alles andere.
       # pip-audit prüft GENAU den Baum, der im Container läuft (Lock-Datei);
@@ -198,11 +205,28 @@ jobs:
     # und Playwright 1.60 bricht dort mit "does not support chromium on
     # ubuntu26.04-x64" ab. Erst lösen, wenn eine Playwright-Fassung 26.04 kann.
     runs-on: ubuntu-24.04
+    # Vier Teile derselben Testmenge (`--teil=I/4`, tests/conftest.py): Jeder Test
+    # läuft in genau einem Teil; tests/test_teil_auswahl.py prüft die Zerlegung.
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            app/requirements.lock
+            tests/requirements-browser.txt
+      # Chromium (~150 MB) aus dem Cache; Schlüssel = gepinnte Playwright-Fassung.
+      - name: Browser-Cache
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('tests/requirements-browser.txt') }}
       - name: Abhängigkeiten
         run: |
           python -m pip install --upgrade pip
@@ -210,11 +234,11 @@ jobs:
           pip install -r app/requirements.lock
           pip install -r tests/requirements-browser.txt
           python -m playwright install --with-deps chromium
-      - name: Browser-Tests
+      - name: Browser-Tests (Teil ${{ matrix.teil }} von 4)
         env:
           BROWSER_PFLICHT: "1"
           SKIP_GRENZE: "1"
-        run: pytest tests/test_ui_browser.py tests/test_mobil_alle_seiten.py tests/test_azure_dns_browser.py tests/test_kaestchen_zeile.py tests/test_modus_addin_browser.py -v -rs
+        run: pytest tests/test_ui_browser.py tests/test_mobil_alle_seiten.py tests/test_azure_dns_browser.py tests/test_kaestchen_zeile.py tests/test_modus_addin_browser.py --teil=${{ matrix.teil }}/4 -q -rs
 
   build:
     name: Container baut
