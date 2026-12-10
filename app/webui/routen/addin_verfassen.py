@@ -68,6 +68,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 import addin_abbruch
+import addin_laufzeit
 import exchange_identitaet
 import graph_client
 import mailbox_match
@@ -558,6 +559,11 @@ async def verfassen_signatur(request: Request):
     else:
         return JSONResponse({"detail": "Nicht angemeldet"}, status_code=401, headers=_CORS)
     plattform = _herkunft(request)
+    # Gemessener Stand des Codes in Outlook (js) — die Postfachprüfung kennt nur das Manifest.
+    try:
+        addin_laufzeit.gesehen(email, _plattform(request), request.query_params.get("js"))
+    except Exception as exc:                                 # noqa: BLE001 — nie die Signatur aufhalten
+        log.warning("Add-in-Laufzeit von %s nicht gemerkt: %s", email, exc)
     # Das Add-in ist bis zum Gateway gekommen: ein gemerkter Abbruch ist erledigt.
     addin_abbruch.erledigt(email)
     import intern as _intern

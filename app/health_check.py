@@ -508,7 +508,33 @@ def _addins_geteilt(addins: dict[str, dict]) -> dict[str, dict]:
 _NICHT_GEFUNDEN = re.compile(r"couldn'?t be found|could not be found|wurde nicht gefunden", re.I)
 
 
-def _check_addins(installiert: dict | None, seit=None) -> dict[str, dict]:
+def _laufzeit_dazu(ergebnis: dict, email: str) -> dict:
+    """Gemessenen Code-Stand in Outlook (addin_laufzeit) zum Ergebnis des Verfassen-Add-ins
+    legen. Das Manifest „aktuell“ sagt nichts darüber, was Outlook ausführt: Klassisches
+    Outlook behält die Laufzeit bis zum Neustart. Ein veralteter Stand macht aus „ok“ und
+    „info“ eine Warnung — nie umgekehrt; ein schlechteres Ergebnis bleibt, wie es ist."""
+    import addin_laufzeit as al
+    zeilen = al.stand_je_client(email)
+    if not zeilen:
+        return ergebnis
+    alt = [z for z in zeilen if z["lage"] == al.VERALTET]
+    ergebnis["laufzeit"] = zeilen
+    if alt:
+        z = alt[0]
+        tag = str(z["zuletzt"])[:10].split("-")
+        datum = f"{tag[2]}.{tag[1]}." if len(tag) == 3 else ""
+        satz = (f"Outlook führt veralteten Code aus: {al.kurz(alt)} statt {z['gateway']}"
+                f"{' (Abruf ' + datum + ')' if datum else ''}. {al.NEUSTART}")
+        ergebnis["detail"] = f"{ergebnis['detail']} {satz}" if ergebnis["status"] == "warn" \
+            else f"Manifest {ergebnis['detail'].replace(' — aktuell', '')}, aber {satz[0].lower() + satz[1:]}"
+        if ergebnis["status"] in ("ok", "info"):
+            ergebnis["status"] = "warn"
+    else:
+        ergebnis["detail"] += " · Code in Outlook gemessen: " + al.kurz(zeilen)
+    return ergebnis
+
+
+def _check_addins(installiert: dict | None, seit=None, email: str = "") -> dict[str, dict]:
     """Fassung der Outlook-Add-ins, die Exchange dem Postfach ausgeliefert hat,
     gegen die Fassung, die das Gateway ausliefert — EIN Ergebnis je Add-in
     ({art: result} für jede Art aus `_ADDINS`).
@@ -576,6 +602,8 @@ def _check_addins(installiert: dict | None, seit=None) -> dict[str, dict]:
                         "Aktualisieren; „Last modified“ vor diesem Datum = noch nicht "
                         f"aktualisiert. Danach bis {av.STUNDEN} h.")
         ergebnis[art].update(ist=ist, soll=a["version"], lage=lage)
+        if art == "verfassen" and email:
+            _laufzeit_dazu(ergebnis[art], email)
     # Anzeigename wie im Admin Center — dort sucht man das Add-in.
     from webui.routen.addin import addin_namen
     for art, name in addin_namen().items():
@@ -1022,7 +1050,7 @@ async def run_checks_for_mailbox(email: str, exo_data: dict | None = None,
             checks["imap_permission"] = _make_result("skip", "REINJECT_MODE != graph_plus")
     import verarbeitung
     addins = _check_addins(None if err else data.get("addins"),
-                           seit=verarbeitung._zeit((cfg or {}).get("aktiviert_seit")))
+                           seit=verarbeitung._zeit((cfg or {}).get("aktiviert_seit")), email=email)
     if exo_mailboxes.ist_geteilt(email):
         addins = _addins_geteilt(addins)
     checks["addin_verfassen"] = addins["verfassen"]

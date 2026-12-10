@@ -185,7 +185,8 @@ def _seite(abbruch, gateway_signiert):
     i = quelle.index("{% if addin_abbruch.postfaecher %}")
     j = quelle.index("</p>\n  {% endif %}", quelle.index('id="addin-clientgrenze"')) + len("</p>\n  {% endif %}")
     return templates.env.from_string(quelle[i:j]).render(
-        addin_abbruch=abbruch, gateway_signiert=gateway_signiert)
+        addin_abbruch=abbruch, gateway_signiert=gateway_signiert,
+        addin_laufzeit={"postfaecher": 0, "eintraege": [], "gateway": "", "tage": 14})
 
 
 EINTRAG = {"adresse": "a@firma.at", "art": "zeitgrenze", "text": "hing", "schritt": "Anmeldung",

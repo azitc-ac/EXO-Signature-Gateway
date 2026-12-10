@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.88 — 2026-12-10 — Postfach-Status: Add-in-Code in Outlook wird gemessen
+
+- Die Postfachprüfung meldete „Signatur automatisch einfügen … aktuell“, sobald das Manifest in Exchange aktuell war. Welchen Code Outlook ausführt, sagt das nicht: Das klassische Outlook behält die Laufzeit des Add-ins bis zum Neustart und führte so eine ältere Fassung aus, während der Status „aktuell“ zeigte; neuere Funktionen (etwa der Zertifikats-Hinweis) fehlten, ohne dass etwas auffiel.
+- Das Gateway hält jetzt je Postfach und Client (PC, Web, Mac, Handy) fest, welche Fassung der Laufzeit beim letzten Abruf lief und welche Fassung das Gateway damals auslieferte. Ein Client, der eine ältere Fassung als das Gateway ausführte, macht aus „aktuell“ eine Warnung: „Outlook führt veralteten Code aus: PC 1.15.67 statt 1.15.84 … Outlook ganz beenden und neu starten“. Bei aktuellem Code zeigt die Zeile den gemessenen Stand je Client.
+- Unter Einstellungen → Signatur steht ein Hinweis „N Postfächer mit veraltetem Add-in-Code“ mit den betroffenen Postfächern und Clients. Er verschwindet, sobald das Postfach mit dem neuen Stand abruft. Wurde das Gateway seit dem Abruf aktualisiert, gilt der Stand als nicht neu gemessen — weder aktuell noch veraltet.
+- Gemessen wird nur für Postfächer, die das Gateway betreut; Einträge verfallen nach 14 Tagen. Das Knopf-Add-in und das Add-in „Senden & S/MIME“ melden ihre Fassung nicht mit und zeigen deshalb keinen gemessenen Stand.
+
+**Zu tun:** nichts. Ein Postfach erscheint mit seinem Stand, sobald sein Outlook das Verfassen-Add-in einmal abgerufen hat.
+
 ## v1.15.87 — 2026-12-11 — Neues Add-in „Senden & S/MIME“ (erste Fassung)
 
 - Zusätzliches Outlook-Add-in mit eigener Kennung und eigenem Manifest unter `/addin/senden/manifest.xml`. Beim Verfassen erscheint im Menüband eine Gruppe mit den Knöpfen „Verschlüsseln“ und „Signieren“ sowie „S/MIME-Optionen“ (Aufgabenbereich, vorerst ein Platzhalter). Die Knöpfe schalten die Kopfzeile `X-Exo-Smime` (`verschluesseln`, `signieren`, `keine`) und zeigen einen kurzen Hinweis.
