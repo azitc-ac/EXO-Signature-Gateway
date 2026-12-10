@@ -945,6 +945,8 @@ def main() -> None:
     # Eigene Hosts-Einträge vor dem DNS — vor der ersten Verbindung des Prozesses.
     import namensaufloesung
     namensaufloesung.einschalten()
+    import aussenadresse
+    aussenadresse.vorwaermen()      # EHLO-Name ausgehender Verbindungen, einmal je Prozess
     import mail_trace
     mail_trace.install()
     # aiosmtpd loggt jede Verbindung mehrzeilig auf INFO — Internet-Scanner

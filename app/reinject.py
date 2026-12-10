@@ -658,7 +658,7 @@ def _send_smtp(mail_from: str, rcpt_tos: list[str], content_bytes: bytes) -> Non
         # EHLO mit der FQDN des Gateways statt der internen Docker-IP (die sonst
         # als [172.x.x.x] im Empfänger-Trace steht); None → smtplib-Default.
         with smtplib.SMTP(smarthost, port, timeout=30,
-                          local_hostname=aussenadresse.ehlo_hostname()) as smtp:
+                          local_hostname=aussenadresse.ehlo_name()) as smtp:
             smtp.ehlo()
             smtp.starttls(context=tls_ctx)
             smtp.ehlo()
@@ -723,7 +723,7 @@ def _ziel_sitzung(ziel_id: str, cfg: dict) -> smtplib.SMTP:
     if cfg["starttls"] and not cfg["tls_pruefen"]:
         log.info("Routing-Ziel %s: TLS ohne Zertifikatsprüfung (so eingestellt)", ziel_id)
     import aussenadresse
-    smtp = smtplib.SMTP(cfg["host"], cfg["port"], timeout=30, local_hostname=aussenadresse.ehlo_hostname())
+    smtp = smtplib.SMTP(cfg["host"], cfg["port"], timeout=30, local_hostname=aussenadresse.ehlo_name())
     try:
         smtp.ehlo()
         if cfg["starttls"]:

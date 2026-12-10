@@ -302,7 +302,7 @@ def _send_reply_direct_smtp(from_email: str, to_email: str, raw_mime: bytes) -> 
     try:
         import aussenadresse
         with smtplib.SMTP(mx_host, 25, timeout=30,
-                          local_hostname=aussenadresse.ehlo_hostname()) as smtp:
+                          local_hostname=aussenadresse.ehlo_name()) as smtp:
             smtp.ehlo()
             if smtp.has_extn("STARTTLS"):
                 smtp.starttls(context=ctx)

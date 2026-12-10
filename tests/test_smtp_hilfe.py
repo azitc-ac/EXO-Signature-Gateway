@@ -110,3 +110,57 @@ def test_selbstpruefung_gegen_den_eigenen_listener_nennt_ihren_namen():
     quelle = webui_quelltext()
     i = quelle.index('smtplib.SMTP("127.0.0.1", config.SMTP_PORT')
     assert 'local_hostname="localhost"' in quelle[i:i + 160]
+
+
+# ── EHLO-Name ausgehender Verbindungen ───────────────────────────────────────
+
+@pytest.fixture
+def frischer_ehlo(monkeypatch):
+    import aussenadresse
+    monkeypatch.setattr(aussenadresse, "_fallback_name", None)
+    return aussenadresse
+
+
+def test_ehlo_name_loest_hoechstens_einmal_auf(frischer_ehlo, monkeypatch):
+    _einstellungen(monkeypatch, PUBLIC_HOSTNAME="")
+    aufrufe = []
+    monkeypatch.setattr(socket, "getfqdn", lambda *a: aufrufe.append(1) or "gw.firma.example")
+    namen = {frischer_ehlo.ehlo_name() for _ in range(5)}
+    assert namen == {"gw.firma.example"} and len(aufrufe) == 1
+
+
+def test_ehlo_name_konfigurierter_hostname_ohne_aufloesung(frischer_ehlo, kein_getfqdn, monkeypatch):
+    _einstellungen(monkeypatch, PUBLIC_HOSTNAME="sig.firma.example")
+    assert frischer_ehlo.ehlo_name() == "sig.firma.example"
+
+
+def test_ehlo_name_langsame_aufloesung_gibt_adressliteral(frischer_ehlo, monkeypatch):
+    import threading
+    _einstellungen(monkeypatch, PUBLIC_HOSTNAME="")
+    frei = threading.Event()
+    monkeypatch.setattr(frischer_ehlo, "FALLBACK_ZEITGRENZE", 0.2)
+    monkeypatch.setattr(socket, "getfqdn", lambda *a: frei.wait(5) or "spaet.firma.example")
+    monkeypatch.setattr(socket, "gethostbyname", lambda n: "10.99.0.7")
+    try:
+        assert frischer_ehlo.ehlo_name() == "[10.99.0.7]"
+        assert frischer_ehlo.ehlo_name() == "[10.99.0.7]"          # gemerkt, kein zweiter Versuch
+    finally:
+        frei.set()
+
+
+def test_ehlo_name_ohne_punkt_wird_adressliteral(frischer_ehlo, monkeypatch):
+    _einstellungen(monkeypatch, PUBLIC_HOSTNAME="")
+    monkeypatch.setattr(socket, "getfqdn", lambda *a: "a1b2c3d4")       # Container-Kennung
+    monkeypatch.setattr(socket, "gethostbyname", lambda n: "10.99.0.8")
+    assert frischer_ehlo.ehlo_name() == "[10.99.0.8]"
+
+
+def test_ausgehende_verbindungen_uebergeben_nie_none():
+    """`local_hostname=None` lässt smtplib bei jeder Verbindung getfqdn() rufen."""
+    app = TESTS.parent / "app"
+    schlecht = []
+    for pfad in sorted(app.rglob("*.py")):
+        for nr, zeile in enumerate(pfad.read_text("utf-8").splitlines(), 1):
+            if "local_hostname=aussenadresse.ehlo_hostname()" in zeile.split("#", 1)[0]:
+                schlecht.append(f"{pfad.relative_to(app)}:{nr}")
+    assert not schlecht, "local_hostname=ehlo_hostname() kann None sein — aussenadresse.ehlo_name() nehmen:\n  " + "\n  ".join(schlecht)

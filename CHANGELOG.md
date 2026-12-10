@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.92 — 2026-12-10 — Ausgehende SMTP-Verbindungen: EHLO-Name einmal bestimmt
+
+- Ausgehende Verbindungen (Smarthost, Submission, Weiterleitung, Zertifikats-Bestellung) nannten sich ohne eingetragenen öffentlichen Hostnamen über eine Namensauflösung des eigenen Rechners (`socket.getfqdn()`), bei jeder Verbindung neu. Auf Hosts mit langsamer Namensauflösung kostete das jedes Mal Sekunden bis über eine halbe Minute.
+- Der Name wird jetzt höchstens einmal je Prozess bestimmt und gemerkt: der öffentliche Hostname; sonst einmalig der Rechnername, abgefragt im Hintergrund mit einer Frist von drei Sekunden und nur übernommen, wenn er einen Punkt enthält; sonst die Adresse als Literal `[ip]`, wie es die Python-Bibliothek selbst bildet. Eine Änderung des öffentlichen Hostnamens gilt sofort.
+
+**Zu tun:** nichts. Mit eingetragenem öffentlichem Hostnamen (Einrichtung) steht dieser Name in der EHLO-Zeile.
+
 ## v1.15.91 — 2026-12-10 — SMTP-Listener begrüßt ohne Namensauflösung
 
 - Der SMTP-Listener (Port 25 und 587) ermittelte den Namen für Begrüßung und EHLO-Antwort bei jeder Verbindung über eine Namensauflösung des eigenen Rechners (`socket.getfqdn()`), bevor er den konfigurierten Namen einsetzte. Auf Hosts mit langsamer Namensauflösung wartete der Absender dadurch Sekunden bis über eine halbe Minute auf die Begrüßung. Der Name kommt jetzt direkt aus der Konfiguration (öffentlicher Hostname, sonst Zertifikatsdomain, sonst Rechnername), ohne Auflösung. Die Begrüßung selbst bleibt unverändert.

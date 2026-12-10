@@ -294,7 +294,7 @@ def deliver_inbound(mail_from: str, rcpt_tos: list[str], content_bytes: bytes) -
     try:
         import aussenadresse
         with smtplib.SMTP(host, port, timeout=30,
-                          local_hostname=aussenadresse.ehlo_hostname()) as smtp:
+                          local_hostname=aussenadresse.ehlo_name()) as smtp:
             smtp.ehlo()
             smtp.starttls(context=tls_ctx)
             smtp.ehlo()
@@ -377,7 +377,7 @@ def deliver_outbound_as_sender(sender: str, rcpt_tos: list[str],
     try:
         import aussenadresse
         with smtplib.SMTP(host, port, timeout=30,
-                          local_hostname=aussenadresse.ehlo_hostname()) as smtp:
+                          local_hostname=aussenadresse.ehlo_name()) as smtp:
             smtp.ehlo()
             smtp.starttls(context=tls_ctx)
             smtp.ehlo()

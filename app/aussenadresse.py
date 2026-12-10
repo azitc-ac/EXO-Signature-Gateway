@@ -30,6 +30,9 @@ aussen einen abweichenden Port braucht, setzt ihn in `ADDIN_BASE_URL` mit.
 """
 from __future__ import annotations
 
+import socket
+import threading
+
 import settings_store
 
 
@@ -73,6 +76,60 @@ def ehlo_hostname() -> str | None:
         return None
     roh = roh.split("://", 1)[-1].split("/", 1)[0].split(":", 1)[0].strip()
     return roh or None
+
+
+# ── EHLO-Name ausgehender Verbindungen ───────────────────────────────────────
+#
+# smtplib fragt ohne `local_hostname` bei JEDER Verbindung socket.getfqdn() — auf
+# Hosts mit langsamer Namensauflösung Sekunden bis über eine halbe Minute. Der Name
+# wird deshalb höchstens einmal je Prozess bestimmt und gemerkt.
+FALLBACK_ZEITGRENZE = 3.0
+_fallback_name: str | None = None
+_fallback_sperre = threading.Lock()
+
+
+def _adressliteral() -> str:
+    """„[ip]“ wie smtplib, wenn kein Name mit Punkt zu finden ist — ohne Namensauflösung
+    des Rechners im Netz (gethostbyname des eigenen Namens kommt aus /etc/hosts)."""
+    try:
+        return "[%s]" % socket.gethostbyname(socket.gethostname())
+    except OSError:
+        return "[127.0.0.1]"
+
+
+def _fallback_bestimmen() -> str:
+    """getfqdn() EINMAL, in einem Faden mit Zeitgrenze; ohne Antwort in der Frist
+    oder ohne Punkt im Ergebnis das Adressliteral. Der Faden darf weiterlaufen."""
+    ergebnis: list[str] = []
+    faden = threading.Thread(target=lambda: ergebnis.append(socket.getfqdn()),
+                             name="ehlo-fqdn", daemon=True)
+    faden.start()
+    faden.join(FALLBACK_ZEITGRENZE)
+    name = (ergebnis[0] if ergebnis else "").strip().lower()
+    return name if "." in name else _adressliteral()
+
+
+def ehlo_fallback() -> str:
+    """Name ohne konfigurierten öffentlichen Hostnamen — einmal je Prozess bestimmt."""
+    global _fallback_name
+    if _fallback_name is None:
+        with _fallback_sperre:
+            if _fallback_name is None:
+                _fallback_name = _fallback_bestimmen()
+    return _fallback_name
+
+
+def ehlo_name() -> str:
+    """EHLO-/HELO-Name für ausgehende SMTP-Verbindungen: der öffentliche Hostname,
+    sonst der einmal bestimmte Rückfall. Nie eine Auflösung je Verbindung — immer als
+    `local_hostname=` übergeben, nie `None` (dann ruft smtplib getfqdn())."""
+    return ehlo_hostname() or ehlo_fallback()
+
+
+def vorwaermen() -> None:
+    """Rückfall im Hintergrund bestimmen, damit die erste Verbindung nicht wartet."""
+    if not ehlo_hostname():
+        threading.Thread(target=ehlo_fallback, name="ehlo-vorwaermen", daemon=True).start()
 
 
 def basis() -> str:
