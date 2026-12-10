@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.86 — 2026-12-10 — Verfassen-Add-in: Zertifikats-Zeile auch bei langsamer Signatur-Antwort
+
+- Die Zeile „Verschlüsselung: n von m Empfängern ohne Zertifikat“ erscheint jetzt auf jedem Weg, auf dem das Add-in beim Ändern der Empfänger endet — auch wenn die Signatur-Antwort des Gateways zu spät kommt und die Zeitgrenze greift. Bisher wartete nur der reguläre Abschluss auf die Zeile (höchstens drei Sekunden).
+
+**Zu tun:** nichts. Outlook einmal ganz neu starten, damit der neue Code geladen wird.
+
 ## v1.15.85 — 2026-12-10 — Verfassen-Add-in: Zertifikats-Hinweis erscheint zuverlässig
 
 - Die Zeile „Verschlüsselung: n von m Empfängern ohne Zertifikat“ blieb im Verfassen-Fenster aus, weil Outlook das Add-in beendete, bevor der Hinweis fertig war. Das Add-in wartet jetzt mit dem Beenden auf den Hinweis (höchstens drei Sekunden; scheitert der Abruf, bleibt es still und beendet trotzdem).

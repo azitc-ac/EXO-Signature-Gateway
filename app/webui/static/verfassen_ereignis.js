@@ -267,6 +267,7 @@
   //                  geteilten Postfachs
   // Bei den Änderungs-Ereignissen bleibt ein leerer Befund ohne Wirkung (die
   // Signatur bleibt stehen), und gesetzt wird nur, wenn sich die Wahl ändert.
+  var abschlussWarten = null;       // Promise, auf das beenden() vor event.completed() wartet
   function signaturSetzen(event, anlass) {
     var item = Office.context.mailbox.item;
     var zugriff = '', vorlage = '';   // für die Fehlermeldung ans Gateway
@@ -279,7 +280,10 @@
       if (fertig) return;
       fertig = true;
       clearTimeout(uhr);
-      event.completed();
+      // Wartet beiEmpfaengern auf die Zertifikats-Zeile, endet der Handler erst danach.
+      var warten = abschlussWarten;
+      abschlussWarten = null;
+      Promise.resolve(warten).then(function () { event.completed(); });
     }
     // Das Manifest verlangt nur Mailbox 1.5 (Outlook mobil). Fehlen die
     // Signatur-APIs, still beenden — ein Hinweis hilft dort niemandem.
@@ -432,11 +436,8 @@
   function beiEmpfaengern(event) {
     var hinweisFertig = zertifikateHinweis().catch(function () { /* Beiwerk */ });
     var zeitgrenze = new Promise(function (ok) { setTimeout(ok, ZERT_WARTEN_MS); });
-    signaturSetzen({
-      completed: function () {
-        Promise.race([hinweisFertig, zeitgrenze]).then(function () { event.completed(); });
-      }
-    }, 'empfaenger');
+    abschlussWarten = Promise.race([hinweisFertig, zeitgrenze]);
+    signaturSetzen(event, 'empfaenger');
   }
   function beiAbsender(event) { signaturSetzen(event, 'absender'); }
 
