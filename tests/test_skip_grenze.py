@@ -15,14 +15,14 @@ import pytest
 TESTS = Path(__file__).resolve().parent
 
 
-def _lauf(tmp_path, name: str, inhalt: str, **env) -> subprocess.CompletedProcess:
+def _lauf(tmp_path, name: str, inhalt: str, extra=(), **env) -> subprocess.CompletedProcess:
     (tmp_path / name).write_text(inhalt, encoding="utf-8")
     umgebung = {k: v for k, v in os.environ.items()
                 if k not in ("SKIP_GRENZE", "BROWSER_PFLICHT", "PYTEST_ADDOPTS")}
     umgebung.update(PYTHONPATH=str(TESTS), **env)
     return subprocess.run(
         [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-p", "skip_grenze",
-         "--rootdir", str(tmp_path), str(tmp_path / name)],
+         "--rootdir", str(tmp_path), *extra, str(tmp_path / name)],
         capture_output=True, text=True, cwd=tmp_path, env=umgebung, timeout=120)
 
 
@@ -33,6 +33,15 @@ SKIP_BEIM_SAMMELN = "import pytest\npytest.importorskip('gibt_es_nicht_xyz')\nde
 @pytest.mark.parametrize("inhalt", [SKIP_IM_TEST, SKIP_BEIM_SAMMELN])
 def test_fremder_skip_laesst_den_lauf_scheitern(tmp_path, inhalt):
     r = _lauf(tmp_path, "test_irgendwas.py", inhalt, SKIP_GRENZE="1")
+    assert r.returncode != 0, r.stdout + r.stderr
+    assert "SKIP_GRENZE" in r.stdout
+
+
+@pytest.mark.parametrize("inhalt", [SKIP_IM_TEST, SKIP_BEIM_SAMMELN])
+def test_grenze_haelt_auch_unter_xdist(tmp_path, inhalt):
+    """Die CI fährt `pytest -n auto`: Die Skips entstehen in Arbeitsprozessen, die Grenze
+    wertet im Hauptprozess aus. Würde sie dort nichts sehen, hielte sie nichts mehr."""
+    r = _lauf(tmp_path, "test_irgendwas.py", inhalt, extra=("-n", "2"), SKIP_GRENZE="1")
     assert r.returncode != 0, r.stdout + r.stderr
     assert "SKIP_GRENZE" in r.stdout
 

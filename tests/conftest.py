@@ -86,6 +86,30 @@ def _meminfo_lesen() -> str:
         return ""                        # kein Linux: keine Sperre
 
 
+def teil_auswaehlen(items: list, teil: str) -> tuple[list, list]:
+    """„i/n“ (i ab 1): jeder n-te Test ab dem i-ten. Liefert (behalten, abgewählt).
+    Die n Teile zusammen sind genau die Menge aller Tests — jeder in genau einem."""
+    i, n = (int(x) for x in teil.split("/"))
+    if not 1 <= i <= n:
+        raise pytest.UsageError(f"--teil={teil}: erwartet i/n mit 1 <= i <= n")
+    return ([t for k, t in enumerate(items) if k % n == i - 1],
+            [t for k, t in enumerate(items) if k % n != i - 1])
+
+
+def pytest_addoption(parser):
+    parser.addoption("--teil", default="", metavar="I/N",
+                     help="nur den I-ten von N gleich großen Teilen der gesammelten Tests laufen lassen "
+                          "(CI: Browser-Tests auf mehrere Jobs verteilen)")
+
+
+def pytest_collection_modifyitems(config, items):
+    teil = config.getoption("--teil")
+    if teil:
+        behalten, abgewaehlt = teil_auswaehlen(items, teil)
+        config.hook.pytest_deselected(items=abgewaehlt)
+        items[:] = behalten
+
+
 def pytest_configure(config):
     """Nicht starten, wenn der Rechner schon ausgelastet ist (tests/speicher_sperre.py).
     Dazu die Grenze für übersprungene Tests (tests/skip_grenze.py, wirkt mit SKIP_GRENZE=1)."""
