@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.87 — 2026-12-11 — Neues Add-in „Senden & S/MIME“ (erste Fassung)
+
+- Zusätzliches Outlook-Add-in mit eigener Kennung und eigenem Manifest unter `/addin/senden/manifest.xml`. Beim Verfassen erscheint im Menüband eine Gruppe mit den Knöpfen „Verschlüsseln“ und „Signieren“ sowie „S/MIME-Optionen“ (Aufgabenbereich, vorerst ein Platzhalter). Die Knöpfe schalten die Kopfzeile `X-Exo-Smime` (`verschluesseln`, `signieren`, `keine`) und zeigen einen kurzen Hinweis.
+- Das Gateway wertet diese Kopfzeile noch nicht aus; die Markierungen `#enc` und `#nodigsig` gelten unverändert.
+- Beim Senden fragt das Add-in die Einstellung `SENDEN_PRUEFUNG_AKTIV` ab (Vorgabe aus). Die Nachricht wird in jedem Fall gesendet, auch wenn das Gateway nicht antwortet (Zeitgrenze unter drei Sekunden).
+- Das Manifest ist für die geplanten Ausbaustufen vollständig, damit nach der Bereitstellung keine neue Zustimmung im Admin Center nötig wird. Das Verfassen-Add-in bleibt unverändert.
+
+**Zu tun:** nichts — das Add-in ist optional. Zur Nutzung im Microsoft 365 Admin Center unter „Integrierte Apps“ das Manifest von `/addin/senden/manifest.xml` hochladen.
+
 ## v1.15.86 — 2026-12-10 — Verfassen-Add-in: Zertifikats-Zeile auch bei langsamer Signatur-Antwort
 
 - Die Zeile „Verschlüsselung: n von m Empfängern ohne Zertifikat“ erscheint jetzt auf jedem Weg, auf dem das Add-in beim Ändern der Empfänger endet — auch wenn die Signatur-Antwort des Gateways zu spät kommt und die Zeitgrenze greift. Bisher wartete nur der reguläre Abschluss auf die Zeile (höchstens drei Sekunden).

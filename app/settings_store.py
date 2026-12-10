@@ -214,6 +214,7 @@ DEFAULTS: dict = {
     # nicht. Nur policies.baustein_quelle() liest sie.
     "BAUSTEIN_SIG_ADDIN": True,
     "BAUSTEIN_SIG_GATEWAY": True,
+    "SENDEN_PRUEFUNG_AKTIV": False,    # Add-in „Senden & S/MIME“: Prüfung beim Senden (erster Wurf: ohne Wirkung)
     "BAUSTEIN_BANNER_ADDIN": False,
     "BAUSTEIN_BANNER_GATEWAY": True,
     "BAUSTEIN_DISCLAIMER_ADDIN": False,

@@ -128,6 +128,7 @@ from webui.routen import selfservice as _routen_selfservice  # noqa: E402
 from webui.routen import abwesenheit as _routen_abwesenheit  # noqa: E402
 from webui.routen import addin_verfassen as _routen_addin_verfassen  # noqa: E402
 from webui.routen import addin_probe as _routen_addin_probe  # noqa: E402
+from webui.routen import addin_senden as _routen_addin_senden  # noqa: E402
 from webui.routen import notbetrieb as _routen_notbetrieb    # noqa: E402
 from webui.routen import notfall as _routen_notfall          # noqa: E402
 from webui.routen import mail_routing as _routen_mail_routing  # noqa: E402
@@ -147,7 +148,8 @@ ROUTENMODULE = [_routen_addin, _routen_backup, _routen_hub, _routen_mailboxes,
                 _routen_vorlagen, _routen_betrieb, _routen_aktualisierung,
                 _routen_anmeldung, _routen_relay, _routen_waechter,
                 _routen_campaigns, _routen_selfservice, _routen_abwesenheit,
-                _routen_addin_verfassen, _routen_addin_probe, _routen_notbetrieb,
+                _routen_addin_verfassen, _routen_addin_probe, _routen_addin_senden,
+                _routen_notbetrieb,
                 _routen_notfall, _routen_mail_routing, _routen_dmarc,
                 _routen_azure_dns]
 

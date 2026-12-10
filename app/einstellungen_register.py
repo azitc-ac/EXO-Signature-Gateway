@@ -263,6 +263,11 @@ REGISTER: dict[str, E] = {
     "BAUSTEIN_DISCLAIMER_WIEDER_EINFUEGEN": E(art=OPTION, ort="settings_signature.html"),
     "BAUSTEIN_DISCLAIMER_ADDIN": E(art=OPTION, ort="settings_signature.html"),
     "BAUSTEIN_DISCLAIMER_GATEWAY": E(art=OPTION, ort="settings_signature.html"),
+    "SENDEN_PRUEFUNG_AKTIV": E(
+        art=NOTNAGEL,
+        grund="Schalter der Prüfung beim Senden im Add-in „Senden & S/MIME“. Im ersten "
+              "Stand ohne Wirkung (der Handler sendet immer) und deshalb noch nicht in "
+              "der Oberfläche; sie kommt mit der Auswertung beim Senden."),
     "OWA_SIGNATUR_LOKAL": E(art=OPTION, ort="settings.html"),    # Signatur in OWA lokal (Hybrid)
     "RELAY_USER": E(
         art=NOTNAGEL,

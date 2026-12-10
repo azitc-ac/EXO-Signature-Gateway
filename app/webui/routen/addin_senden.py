@@ -1,0 +1,257 @@
+"""Add-in „Senden & S/MIME“: Menüband-Knöpfe beim Verfassen und die Prüfung beim Senden.
+
+EIN zusätzliches Add-in mit eigener Kennung für beides, damit der Betreiber nur
+einmal bereitstellt und zustimmt. Das Verfassen-Add-in bleibt unberührt.
+
+Stand (erster Wurf): Die Knöpfe „Verschlüsseln“ und „Signieren“ setzen die
+Kopfzeile X-Exo-Smime (verschluesseln | signieren | keine); das Gateway wertet
+sie noch nicht aus. OnMessageSend (SendMode PromptUser) fragt die Einstellung
+SENDEN_PRUEFUNG_AKTIV beim Gateway ab (Vorgabe aus) und lässt die Nachricht in
+JEDEM Fall senden — auch bei Fehler oder Zeitüberschreitung (höchstens 3 s).
+
+Das Manifest ist für die absehbaren Ausbaustufen vollständig; Inhalt und
+Verhalten kommen vom Gateway (Laufzeit-Skript), sodass eine spätere Änderung
+keine neue Bereitstellung braucht, solange das Manifest gleich bleibt.
+"""
+from __future__ import annotations
+
+import json as _json
+import uuid as _uuid
+from pathlib import Path
+from xml.sax.saxutils import escape as _esc
+
+from fastapi import APIRouter, Request
+from fastapi.responses import HTMLResponse, JSONResponse, Response
+
+import settings_store
+from webui.hilfen import _addin_base_url
+from webui.routen.addin import _NO_STORE
+
+router = APIRouter()
+
+_STATIC = Path(__file__).resolve().parent.parent / "static"
+HANDLER_DATEI = _STATIC / "senden_ereignis.js"
+
+MANIFEST_PFAD = "/addin/senden/manifest.xml"
+LAUFZEIT_HTML = "/addin/senden/laufzeit.html"
+LAUFZEIT_JS = "/addin/senden/laufzeit.js"
+OPTIONEN_HTML = "/addin/senden/optionen"
+EINSTELLUNG_API = "/api/addin/senden/einstellung"
+KOPF = "X-Exo-Smime"
+# Feste Fassung: Das Manifest soll sich nicht mehr ändern (Verteilung dauert 24–72 h).
+FASSUNG = "1.0.0.0"
+_CORS = {"Access-Control-Allow-Origin": "*"}
+
+
+def addin_id(hostname: str) -> str:
+    """Eigene, stabile Kennung — weder die des Verfassen- noch die des Knopf-Add-ins."""
+    return str(_uuid.uuid5(_uuid.NAMESPACE_DNS, f"exo-signature-addin-senden.{hostname}"))
+
+
+def _name() -> str:
+    from webui.routen import addin as _addin
+    return _addin._manifest_texte()["anbieter"]       # schon XML-maskiert
+
+
+def senden_manifest_xml(base: str) -> str:
+    from webui.routen import addin as _addin
+    hostname = base.split("://")[-1].split(":")[0]
+    kennung = addin_id(_addin.kennungs_host(hostname))
+    anbieter = _name()
+    anzeige = f"{anbieter} – Senden &amp; S/MIME"
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<OfficeApp
+  xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+  xsi:type="MailApp">
+
+  <Id>{kennung}</Id>
+  <Version>{FASSUNG}</Version>
+  <ProviderName>{anbieter}</ProviderName>
+  <DefaultLocale>de-DE</DefaultLocale>
+  <DisplayName DefaultValue="{anzeige}"/>
+  <Description DefaultValue="Knöpfe zum Verschlüsseln und Signieren beim Verfassen und die Prüfung beim Senden."/>
+  <IconUrl DefaultValue="{base}/addin/icon/32.png"/>
+  <HighResolutionIconUrl DefaultValue="{base}/addin/icon/64.png"/>
+  <SupportUrl DefaultValue="{base}"/>
+  <AppDomains>
+    <AppDomain>{hostname}</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Mailbox"/>
+  </Hosts>
+  <Requirements>
+    <Sets>
+      <Set Name="Mailbox" MinVersion="1.1"/>
+    </Sets>
+  </Requirements>
+  <FormSettings>
+    <Form xsi:type="ItemEdit">
+      <DesktopSettings>
+        <SourceLocation DefaultValue="{base}{LAUFZEIT_HTML}"/>
+      </DesktopSettings>
+    </Form>
+  </FormSettings>
+  <Permissions>ReadWriteItem</Permissions>
+  <Rule xsi:type="RuleCollection" Mode="Or">
+    <Rule xsi:type="ItemIs" ItemType="Message" FormType="Edit"/>
+  </Rule>
+
+  <VersionOverrides
+    xmlns="http://schemas.microsoft.com/office/mailappversionoverrides"
+    xsi:type="VersionOverridesV1_0">
+    <VersionOverrides
+      xmlns="http://schemas.microsoft.com/office/mailappversionoverrides/1.1"
+      xsi:type="VersionOverridesV1_1">
+
+      <Requirements>
+        <bt:Sets DefaultMinVersion="1.8">
+          <bt:Set Name="Mailbox"/>
+        </bt:Sets>
+      </Requirements>
+
+      <Hosts>
+        <Host xsi:type="MailHost">
+          <Runtimes>
+            <Runtime resid="laufzeitHtml">
+              <Override type="javascript" resid="laufzeitJs"/>
+            </Runtime>
+          </Runtimes>
+          <DesktopFormFactor>
+            <FunctionFile resid="laufzeitHtml"/>
+            <ExtensionPoint xsi:type="MessageComposeCommandSurface">
+              <OfficeTab id="TabDefault">
+                <Group id="exo.senden.group">
+                  <Label resid="gruppeLabel"/>
+                  <Control xsi:type="Button" id="exo.senden.verschluesseln">
+                    <Label resid="verschluesselnLabel"/>
+                    <Supertip>
+                      <Title resid="verschluesselnLabel"/>
+                      <Description resid="verschluesselnInfo"/>
+                    </Supertip>
+                    <Icon>
+                      <bt:Image size="16" resid="icon16"/>
+                      <bt:Image size="32" resid="icon32"/>
+                      <bt:Image size="80" resid="icon80"/>
+                    </Icon>
+                    <Action xsi:type="ExecuteFunction">
+                      <FunctionName>knopfVerschluesseln</FunctionName>
+                    </Action>
+                  </Control>
+                  <Control xsi:type="Button" id="exo.senden.signieren">
+                    <Label resid="signierenLabel"/>
+                    <Supertip>
+                      <Title resid="signierenLabel"/>
+                      <Description resid="signierenInfo"/>
+                    </Supertip>
+                    <Icon>
+                      <bt:Image size="16" resid="icon16"/>
+                      <bt:Image size="32" resid="icon32"/>
+                      <bt:Image size="80" resid="icon80"/>
+                    </Icon>
+                    <Action xsi:type="ExecuteFunction">
+                      <FunctionName>knopfSignieren</FunctionName>
+                    </Action>
+                  </Control>
+                  <Control xsi:type="Button" id="exo.senden.optionen">
+                    <Label resid="optionenLabel"/>
+                    <Supertip>
+                      <Title resid="optionenLabel"/>
+                      <Description resid="optionenInfo"/>
+                    </Supertip>
+                    <Icon>
+                      <bt:Image size="16" resid="icon16"/>
+                      <bt:Image size="32" resid="icon32"/>
+                      <bt:Image size="80" resid="icon80"/>
+                    </Icon>
+                    <Action xsi:type="ShowTaskpane">
+                      <SourceLocation resid="optionenUrl"/>
+                    </Action>
+                  </Control>
+                </Group>
+              </OfficeTab>
+            </ExtensionPoint>
+            <ExtensionPoint xsi:type="LaunchEvent">
+              <LaunchEvents>
+                <LaunchEvent Type="OnMessageSend" FunctionName="beimSenden" SendMode="PromptUser"/>
+              </LaunchEvents>
+              <SourceLocation resid="laufzeitHtml"/>
+            </ExtensionPoint>
+          </DesktopFormFactor>
+        </Host>
+      </Hosts>
+
+      <Resources>
+        <bt:Images>
+          <bt:Image id="icon16" DefaultValue="{base}/addin/icon/16.png"/>
+          <bt:Image id="icon32" DefaultValue="{base}/addin/icon/32.png"/>
+          <bt:Image id="icon80" DefaultValue="{base}/addin/icon/80.png"/>
+        </bt:Images>
+        <bt:Urls>
+          <bt:Url id="laufzeitHtml" DefaultValue="{base}{LAUFZEIT_HTML}"/>
+          <bt:Url id="laufzeitJs" DefaultValue="{base}{LAUFZEIT_JS}"/>
+          <bt:Url id="optionenUrl" DefaultValue="{base}{OPTIONEN_HTML}"/>
+        </bt:Urls>
+        <bt:ShortStrings>
+          <bt:String id="gruppeLabel" DefaultValue="{anbieter}"/>
+          <bt:String id="verschluesselnLabel" DefaultValue="Verschlüsseln"/>
+          <bt:String id="signierenLabel" DefaultValue="Signieren"/>
+          <bt:String id="optionenLabel" DefaultValue="S/MIME-Optionen"/>
+        </bt:ShortStrings>
+        <bt:LongStrings>
+          <bt:String id="verschluesselnInfo" DefaultValue="Diese Nachricht verschlüsselt senden (ein- und ausschalten)."/>
+          <bt:String id="signierenInfo" DefaultValue="Diese Nachricht signiert senden (ein- und ausschalten)."/>
+          <bt:String id="optionenInfo" DefaultValue="S/MIME-Optionen für diese Nachricht öffnen."/>
+        </bt:LongStrings>
+      </Resources>
+    </VersionOverrides>
+  </VersionOverrides>
+</OfficeApp>"""
+
+
+@router.get(MANIFEST_PFAD)
+async def senden_manifest(request: Request):
+    from webui.routen import addin as _addin
+    _addin.manifest_abruf_loggen(request, "Senden & S/MIME")
+    return Response(content=senden_manifest_xml(_addin_base_url(request)),
+                    media_type="application/xml", headers={"Cache-Control": _NO_STORE})
+
+
+def _seite(inhalt: str, skript: bool = True) -> str:
+    return ("<!DOCTYPE html><html lang=\"de\"><head><meta charset=\"UTF-8\">"
+            '<script src="https://appsforoffice.microsoft.com/lib/1.1/hosted/office.js"></script>'
+            + (f'<script src="{LAUFZEIT_JS}"></script>' if skript else "")
+            + f"</head><body>{inhalt}</body></html>")
+
+
+@router.get(LAUFZEIT_HTML, response_class=HTMLResponse)
+async def senden_laufzeit_html():
+    return HTMLResponse(content=_seite(""), headers={"Cache-Control": _NO_STORE})
+
+
+@router.get(OPTIONEN_HTML, response_class=HTMLResponse)
+async def senden_optionen():
+    """Platzhalter des Aufgabenbereichs „S/MIME-Optionen“."""
+    return HTMLResponse(
+        content=_seite("<p style=\"font-family:Segoe UI,sans-serif;padding:12px\">"
+                       "S/MIME-Optionen folgen in einer späteren Fassung.</p>", skript=False),
+        headers={"Cache-Control": _NO_STORE})
+
+
+def laufzeit_quelltext(base: str) -> str:
+    konf = _json.dumps({"einstellung": base + EINSTELLUNG_API, "kopf": KOPF})
+    return f"var EXO_SENDEN = {konf};\n" + HANDLER_DATEI.read_text(encoding="utf-8")
+
+
+@router.get(LAUFZEIT_JS)
+async def senden_laufzeit_js(request: Request):
+    return Response(content=laufzeit_quelltext(_addin_base_url(request)),
+                    media_type="application/javascript", headers={"Cache-Control": _NO_STORE})
+
+
+@router.get(EINSTELLUNG_API)
+async def senden_einstellung():
+    """Nur der Schalter — für den Handler beim Senden, ohne Anmeldung (3-s-Grenze)."""
+    aktiv = settings_store.get("SENDEN_PRUEFUNG_AKTIV") is True
+    return JSONResponse({"aktiv": aktiv}, headers={**_CORS, "Cache-Control": _NO_STORE})

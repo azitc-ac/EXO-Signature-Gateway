@@ -91,6 +91,34 @@
     "name": "probe_manifest"
   },
   {
+    "pfad": "/addin/senden/laufzeit.html",
+    "methoden": [
+      "GET"
+    ],
+    "name": "senden_laufzeit_html"
+  },
+  {
+    "pfad": "/addin/senden/laufzeit.js",
+    "methoden": [
+      "GET"
+    ],
+    "name": "senden_laufzeit_js"
+  },
+  {
+    "pfad": "/addin/senden/manifest.xml",
+    "methoden": [
+      "GET"
+    ],
+    "name": "senden_manifest"
+  },
+  {
+    "pfad": "/addin/senden/optionen",
+    "methoden": [
+      "GET"
+    ],
+    "name": "senden_optionen"
+  },
+  {
     "pfad": "/addin/tab/sitzung",
     "methoden": [
       "POST"
@@ -236,6 +264,13 @@
       "POST"
     ],
     "name": "probe_ergebnis"
+  },
+  {
+    "pfad": "/api/addin/senden/einstellung",
+    "methoden": [
+      "GET"
+    ],
+    "name": "senden_einstellung"
   },
   {
     "pfad": "/api/addin/signature",
