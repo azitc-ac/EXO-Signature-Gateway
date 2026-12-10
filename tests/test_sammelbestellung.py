@@ -745,3 +745,29 @@ def test_bezugsweg_wird_der_bestellende_anbieter(monkeypatch):
     monkeypatch.setattr(settings_store, "update", lambda d: werte.update(d))
     sb._automatisch_erneuern("a@x.example", "hub:certum")
     assert werte["CA_USER_CONFIG"]["a@x.example"] == {"backend": "hub:certum", "auto_renew": False}
+
+
+def test_zwei_jahre_eintrag_wird_mit_eigenem_preis_und_laufzeit_gezeigt_und_gerechnet(welt, monkeypatch):
+    """Katalog mit 12- und 24-Monats-Eintrag derselben Stelle (Platzhalterbeträge):
+    die Kostenvorschau rechnet je gewähltem Eintrag, die Bezeichnung nennt Laufzeit
+    und Preis des Eintrags."""
+    import hub_catalog
+    from ca_backends.hub_provider import HubProviderBackend
+    katalog = {"certum": {"id": "certum", "label": "Zertifikat (EU)", "price_cents": 123,
+                          "validity_months": 12, "available": True},
+               "certum_2j": {"id": "certum_2j", "label": "Zertifikat (EU), 2 Jahre", "price_cents": 246,
+                             "validity_months": 24, "available": True}}
+    monkeypatch.setattr(hub_catalog, "get", lambda pid: katalog.get(pid))
+    ein = _vorschau(["a@x.example", "b@x.example"], "hub:certum")
+    zwei = _vorschau(["a@x.example", "b@x.example"], "hub:certum_2j")
+    assert ein["anbieter"]["netto_cents"] == 123 and zwei["anbieter"]["netto_cents"] == 246
+    assert ein["kosten_cents"] == 292 and zwei["kosten_cents"] == 586   # 2 x brutto (1,46 bzw. 2,93 €)
+    label = HubProviderBackend(katalog["certum_2j"]).get_label()
+    assert "24 Monate" in label and "2,46" in label and "2 Jahre" in label
+
+
+def test_vorankuendigung_rechnet_vom_echten_ablauf_nicht_von_zwoelf_monaten():
+    """Die Ankündigung hängt am Ablaufdatum des Zertifikats; ein 24-Monats-Zertifikat
+    wird 30 Tage vor SEINEM Ablauf (2028), nicht nach zwölf Monaten, angekündigt."""
+    import erneuerung_vorankuendigung as ev
+    assert ev._bestellung_ab("15.12.2028", 14) == "01.12.2028"
