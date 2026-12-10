@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.93 — 2026-12-10 — Verfassen-Add-in: Zertifikats-Hinweis auch ohne #enc
+
+- Die Zeile zu den Empfängerzertifikaten erschien nur, wenn der Betreff den Auslöser (etwa `#enc`) trug. Sie erscheint jetzt, sobald das Postfach S/MIME hat und externe Empfänger eingetragen sind: „Zertifikat: 1 von 3 Empfängern ohne – mit #enc geht die Mail über das Portal“, bei vorhandenem Auslöser „… – die Mail geht über das Portal“, sonst „Alle Empfänger haben ein Zertifikat“. Ohne Portal steht nur die Zählung.
+- Rein interne Mails und Postfächer ohne S/MIME zeigen keine Zeile. Gezählt werden nur externe Empfänger; ein abgelaufenes Zertifikat gilt als fehlend.
+
+**Zu tun:** nichts. Outlook einmal ganz neu starten, damit der neue Code geladen wird.
+
 ## v1.15.92 — 2026-12-10 — Ausgehende SMTP-Verbindungen: EHLO-Name einmal bestimmt
 
 - Ausgehende Verbindungen (Smarthost, Submission, Weiterleitung, Zertifikats-Bestellung) nannten sich ohne eingetragenen öffentlichen Hostnamen über eine Namensauflösung des eigenen Rechners (`socket.getfqdn()`), bei jeder Verbindung neu. Auf Hosts mit langsamer Namensauflösung kostete das jedes Mal Sekunden bis über eine halbe Minute.

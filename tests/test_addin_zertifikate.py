@@ -85,8 +85,9 @@ def test_adresse_stammt_aus_dem_token_nicht_aus_parameter(zert):
     assert list(az._aufrufe) == ["erika@firma-test.example"]
 
 
-def test_add_in_javascript_fragt_nur_mit_ausloeser_im_betreff():
+def test_add_in_javascript_fragt_ohne_ausloeser_im_betreff():
     js = (Path(__file__).parent.parent / "app/webui/static/verfassen_ereignis.js").read_text(encoding="utf-8")
-    assert "betreff.indexOf(d.trigger) < 0" in js and "EXO_VERFASSEN.zertifikate" in js
+    assert "betreff.indexOf(d.trigger) < 0" not in js, "der Hinweis hängt nicht mehr am Auslöser im Betreff"
+    assert "EXO_VERFASSEN.zertifikate" in js
     assert "abschlussWarten = Promise.race([hinweisFertig, zeitgrenze]);" in js
     assert "Promise.resolve(warten).then(function () { event.completed(); });" in js

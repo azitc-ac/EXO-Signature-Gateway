@@ -403,8 +403,10 @@
   }
 
   function beimVerfassen(event) { signaturSetzen(event, 'start'); }
-  // Rückmeldung zur Verschlüsselung: nur, wenn der Betreff den Auslöser (z. B. #enc) trägt. Eine
-  // kurze Zeile am Entwurf; ohne Antwort oder bei Fehler bleibt es still (Beiwerk).
+  // Rückmeldung zu den Empfängerzertifikaten, sobald der Absender S/MIME hat (das Gateway
+  // antwortet sonst ohne Zustände) und externe Empfänger eingetragen sind — unabhängig vom
+  // Auslöser (z. B. #enc) im Betreff. Rein interne Mails: keine Zeile. Eine kurze Zeile am
+  // Entwurf; ohne Antwort oder bei Fehler bleibt es still (Beiwerk).
   var ZERT_ID = 'exo-zertifikate';
   function zertifikateWeg(item) {
     try { item.notificationMessages.removeAsync(ZERT_ID); } catch (e) { /* kein Hinweis da */ }
@@ -419,12 +421,20 @@
         return fetch(EXO_VERFASSEN.zertifikate + '?empfaenger=' + encodeURIComponent(empf.split(',').slice(0, 20).join(',')),
                      { headers: anmeldeWeg.kopf(a) });
       }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-        if (!d || !d.trigger || betreff.indexOf(d.trigger) < 0) return zertifikateWeg(item);
+        if (!d) return zertifikateWeg(item);
         var alle = Object.keys(d.status || {}).filter(function (k) { return d.status[k] !== 'intern'; });
         if (!alle.length) return zertifikateWeg(item);
         var ohne = alle.filter(function (k) { return d.status[k] !== 'da'; }).length;
-        hinweis('Verschl\u00fcsselung: ' + (ohne ? ohne + ' von ' + alle.length + ' Empf\u00e4ngern ohne Zertifikat' +
-                (d.portal ? ', die Mail geht \u00fcber das Portal' : '') : 'Zertifikate f\u00fcr alle Empf\u00e4nger vorhanden'), ZERT_ID);
+        var verlangt = !!d.trigger && betreff.indexOf(d.trigger) >= 0;
+        var text = 'Alle Empf\u00e4nger haben ein Zertifikat';
+        if (ohne) {
+          text = 'Zertifikat: ' + ohne + ' von ' + alle.length + ' Empf\u00e4ngern ohne';
+          if (d.portal) {
+            text += verlangt ? ' \u2013 die Mail geht \u00fcber das Portal'
+                             : ' \u2013 mit ' + d.trigger + ' geht die Mail \u00fcber das Portal';
+          }
+        }
+        hinweis(text, ZERT_ID);
       });
     }).catch(function () { /* Beiwerk */ });
   }
