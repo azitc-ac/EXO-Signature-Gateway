@@ -11,12 +11,8 @@
 <div class="settings-card" style="margin-bottom:20px">
   <h2>Gateway aktualisieren</h2>
   <p class="hint" style="margin-bottom:12px">
-    Lädt die aktuelle Version aus dem Git-Repository und baut den Container neu.
-    Voraussetzung: der Update-Dienst (<code>exo-gateway-updater.service</code>) muss auf dem Host laufen
-    (Einrichtung → <a href="/setup#step-watcher">Update-Dienst</a>).
-    Im Kanal „Stabil“ kann gezielt eine bestimmte Version gewählt werden — auch ein
-    Rollback auf eine ältere Version ist damit möglich (Code-Stand; Einstellungen bleiben unverändert).
-  </p>
+      Lädt die aktuelle Version und baut den Container neu. Voraussetzung: der Update-Dienst läuft auf dem Host (Einrichtung → Update-Dienst). Im Kanal „Stabil“ lässt sich eine bestimmte Version wählen, auch als Rollback; die Einstellungen bleiben. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#update-und-versionswahl" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
   <ul class="hint" style="margin:0 0 12px 18px;padding:0">
     <li><strong>Stabil:</strong> freigegebene Versionen (Releases). Empfohlen für den Betrieb.</li>
     <li><strong>Nightly:</strong> täglich um 23:59 der jüngste Entwicklungsstand, dessen
@@ -118,12 +114,8 @@
     für Migrationen, Umzüge auf neue Server oder als regelmäßige Sicherungskopie.
   </p>
   <div class="alert warn" style="margin-bottom:16px">
-    <strong>Vertraulich:</strong> Das Archiv enthält alle Geheimnisse des Gateways —
-    die Anmeldedaten der App, das Anmeldezertifikat, die ACME-Kontoschlüssel und die
-    S/MIME-Privatschlüssel samt ihrem Passwort. Das gilt auch mit Key Vault: Dort bleibt
-    eine lokale Rückfallkopie jedes Schlüssels. Bewahre das Archiv so sicher auf wie die
-    Schlüssel selbst, also nicht in einem geteilten Ordner oder Postfach.
-  </div>
+      <strong>Vertraulich:</strong> Das Archiv enthält alle Geheimnisse des Gateways — Anmeldedaten, Zertifikate und S/MIME-Privatschlüssel samt Passwort, auch mit Key Vault. Bewahre es so sicher auf wie die Schlüssel selbst, nicht in einem geteilten Ordner oder Postfach. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#backup-geheimnisse-im-archiv" target="_blank" rel="noopener">Mehr dazu</a>
+    </div>
 
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-bottom:16px;max-width:640px">
     <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px">

@@ -111,13 +111,8 @@
 
   <h3 style="font-size:14px;margin:0 0 6px">Nach Absender-Tenant</h3>
   <p class="hint" style="margin:0 0 8px">
-    Post aus einem <strong>anderen</strong> Microsoft-365-Tenant weist das Gateway
-    sonst ab. Steht der Tenant hier, geht seine Post vor jeder Bearbeitung
-    <strong>unverändert</strong> an das Ziel. Erkannt wird der Tenant an seiner
-    Kennung, die Exchange Online in den Kopf schreibt
-    (<code>X-MS-Exchange-CrossTenant-Id</code>), nicht an der Absenderdomäne. Ist das
-    Ziel nicht erreichbar, stellt Exchange Online später erneut zu.
-  </p>
+      Post aus einem anderen Microsoft-365-Tenant weist das Gateway sonst ab. Steht der Tenant hier, geht seine Post vor jeder Bearbeitung unverändert an das Ziel. Erkannt wird er an der Tenant-Kennung im Kopf (<code>X-MS-Exchange-CrossTenant-Id</code>), nicht an der Absenderdomäne. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#weiterleitung-für-fremde-tenants" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
   <div class="tabellen-rollbereich">
     <table class="config-table" style="min-width:420px">
       <thead>
@@ -179,11 +174,7 @@
   <details style="margin-top:12px">
     <summary style="cursor:pointer;font-size:13px;font-weight:600;padding:4px 0">Nur Postfächer weiterleiten, die nicht in Exchange Online liegen</summary>
     <p class="hint" style="margin:8px 0 10px">
-      Ohne diese Option geht die <strong>ganze Domäne</strong> an das Ziel, auch
-      Postfächer, die in Exchange Online liegen und dort einen unnötigen Umweg nehmen.
-      Mit der Option geht nur an das Ziel, wer dort wirklich ein Postfach hat (in
-      Exchange&nbsp;Online als <em>MailUser</em> geführt); alle übrigen Empfänger der
-      Domäne stellt Exchange&nbsp;Online selbst zu.
+      Ohne die Option geht die ganze Domäne an das Ziel, auch Postfächer aus Exchange Online. Mit ihr nur, wer dort wirklich ein Postfach hat (in Exchange Online als MailUser geführt); alle übrigen Empfänger der Domäne stellt Exchange Online selbst zu. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#domänenregel-nur-postfächer-am-ziel" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
     <label class="checkbox-label" style="margin:0">
       <input type="checkbox" id="per-recipient" onchange="perRecipientUmschalten(this)">
@@ -198,12 +189,8 @@
 
   <h3 style="font-size:14px;margin:22px 0 6px;border-top:1px solid #e2e8f0;padding-top:16px">Externe Empfänger</h3>
   <p class="hint" style="margin:0 0 8px">
-    Post an Adressen <strong>außerhalb</strong> deiner Domänen, für die keine
-    Domänenregel greift, geht an das gewählte Ziel, zum Beispiel an <code>direkt</code>
-    (siehe <em>Selbst zustellen</em>). Interne Empfänger bleiben bei Exchange Online.
-    Eine einzelne externe Domäne nimmst du davon aus, indem du oben für sie die
-    Regel <em>Exchange Online</em> anlegst.
-  </p>
+      Post an Adressen außerhalb deiner Domänen, für die keine Domänenregel greift, geht an das gewählte Ziel. Interne Empfänger bleiben bei Exchange Online. Eine einzelne externe Domäne nimmst du aus, indem du für sie oben die Regel Exchange Online anlegst. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#externe-post-ohne-domänenregel" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px 12px;align-items:end">
     <div>
       <label for="extern-ziel" style="display:block;margin:0 0 3px;font-size:12px;color:#555">Ziel</label>
@@ -320,13 +307,9 @@
                 onclick="probeExternSpeichern()">Speichern</button>
         <span id="probe-extern-result" style="font-size:12px"></span>
       </div>
-      <span class="hint"><strong>Empfehlung, keine Pflicht:</strong> Lege je ein Testpostfach bei Gmail und
-        Outlook.com an und trage es hier ein (höchstens 5, durch Komma getrennt). Die interne Probe zeigt
-        nur, ob Post bei dir ankommt. Große Anbieter beurteilen eine Versand-IP auch nach ihrer Vorgeschichte;
-        Gmail etwa rät neuen Absendern, mit wenig Post zu beginnen, und weist bei zu viel vorübergehend ab.
-        Eine Probe dorthin zeigt, ob deine Post angenommen, verzögert oder abgelehnt wird.
-        „Zugestellt“ heißt nur, dass der Server des Anbieters sie angenommen hat — ob sie im Posteingang
-        oder im Junk liegt, sieht das Gateway nicht.</span>
+      <span class="hint">
+      Empfehlung: Lege je ein Testpostfach bei Gmail und Outlook.com an und trage es hier ein (höchstens 5, durch Komma getrennt). So siehst du, ob große Anbieter deine Post annehmen, verzögern oder ablehnen. „Zugestellt“ heißt nur: angenommen, nicht ob Posteingang oder Junk. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#reputationsprobe-bei-gmail-und-outlookcom" target="_blank" rel="noopener">Mehr dazu</a>
+    </span>
     </div>
   </div>
   <div id="probe-extern-stand"></div>

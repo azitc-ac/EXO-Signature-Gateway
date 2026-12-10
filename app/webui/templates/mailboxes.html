@@ -305,9 +305,7 @@ async function ankerAnwenden() {
   <details class="feld-gruppe" style="margin-bottom:8px">
     <summary>Was bewirken die Haken?</summary>
     <p class="hint" style="margin:4px 0 0">
-      <strong>Aktiviert</strong> schaltet für das Postfach die Verarbeitung durch das Gateway ein: Es kommt in <code>{{ gateway_name }} - Enabled Mailboxes</code> und in die Zugriffsfreigabe des Gateways auf. Die Transportregel leitet nur Mitglieder dieser Gruppe über das Gateway; bis Signatur oder S/MIME an ist, fließt ihre Post unverändert durch. Postfächer ohne Haken berührt das Gateway nicht.<br>
-      Exchange übernimmt neue Mitglieder verzögert (bis zu ~3 h). Das Gateway prüft das alle 20 Minuten mit einer Prüfmail; bis sie ankommt, steht am Postfach „wartet auf Exchange“, und <strong>Signatur</strong> und <strong>S/MIME</strong> lassen sich noch nicht anhaken. Danach wirken beide sofort.<br>
-      <strong>Ausfallschutz</strong> (nur mit eingerichtetem Bypass-Wächter, Erweitert → Bypass-Wächter; ohne ihn wartet bei einem Ausfall jede Post in Exchange): Fällt das Gateway aus, geht die Post reiner Signatur-Postfächer unsigniert direkt hinaus. Post von S/MIME-Postfächern wartet dagegen in Exchange, damit nichts unverschlüsselt hinausgeht. Dafür steht ein S/MIME-Postfach zusätzlich in <code>{{ gateway_name }} - SMIME Mailboxes</code>, und auch diese Aufnahme übernimmt Exchange verzögert. Fällt das Gateway in den ersten Stunden nach dem Einschalten von S/MIME aus, ginge die Post dieses Postfachs noch unverschlüsselt hinaus. Die Liste zeigt dieses Fenster als „Ausfallschutz wirkt in bis zu 3 h“.
+      <strong>Aktiviert</strong> schaltet die Verarbeitung durch das Gateway ein: Das Postfach kommt in <code>{{ gateway_name }} - Enabled Mailboxes</code> und in die Zugriffsfreigabe. Exchange übernimmt neue Mitglieder verzögert (bis ~3 h); bis dahin steht „wartet auf Exchange“ und Signatur/S/MIME sind gesperrt. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#postfächer-einschalten-verarbeitung-und-ausfallschutz" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   </details>
   <div class="actions" style="margin-bottom:8px">
@@ -463,22 +461,14 @@ async function ankerAnwenden() {
        `getElementById('…').value` fände sie nicht. -->
   <div id="policy-felder">
   <p class="hint" style="margin-bottom:14px">
-    Zwei Ebenen, für jede Vorlage gleich: Die <strong>Standardrichtlinie</strong> hier gilt für alle
-    Postfächer; eine <strong>benutzerdefinierte Richtlinie</strong> (Gruppen-Regel unten) hat Vorrang
-    für die Mitglieder ihrer Gruppe.
-    {% if richtlinie_standard_fest %}Die Standardrichtlinie ist <strong>fest</strong>: Postfächer
-    können nicht abweichen.{% else %}Von der Standardrichtlinie kann ein Postfach abweichen — in der
-    Postfach-Tabelle oder, falls freigegeben, im Self-Service.{% endif %}
-    {% if richtlinie_gruppe_fest %}Gruppen-Regeln sind <strong>fest</strong>: Wer abweichen soll, darf in
-    keiner Gruppe mit einer Regel für diese Vorlage sein.{% else %}Auch von einer Gruppen-Regel kann ein
-    Postfach abweichen.{% endif %}
-    Umstellen: <a href="/settings/signature#festschreiben">Einstellungen → Signatur → Erweitert</a>.
-  </p>
+      Zwei Ebenen: Die <strong>Standardrichtlinie</strong> gilt für alle Postfächer, eine <strong>benutzerdefinierte Richtlinie</strong> (Gruppen-Regel unten) hat für ihre Gruppe Vorrang.
+    {% if richtlinie_standard_fest %}Die Standardrichtlinie ist <strong>fest</strong>.{% else %}Davon kann ein Postfach abweichen.{% endif %}
+    {% if richtlinie_gruppe_fest %}Gruppen-Regeln sind <strong>fest</strong>.{% else %}Auch davon kann ein Postfach abweichen.{% endif %}
+    Umstellen: <a href="/settings/signature#festschreiben">Einstellungen → Signatur → Erweitert</a>. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#richtlinien-standard-und-gruppen" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
   <p class="hint" style="margin-bottom:14px">
-    <strong>Antwort-Signatur:</strong> Antwortet ein Absender in einem Thread, in dem er <em>schon geschrieben</em> hat
-    (ab der 2. eigenen Mail), wird nicht erneut der volle Block angehängt — sondern die hier/pro Postfach gewählte
-    Antwort-Signatur (oder nichts bei „— keine —"). Neue Mails und die <em>erste</em> Antwort bekommen weiter die Standardsignatur.
-  </p>
+      <strong>Antwort-Signatur:</strong> Ab der 2. eigenen Mail in einem Thread hängt das Gateway nicht den vollen Block an, sondern die hier oder je Postfach gewählte Antwort-Signatur (oder nichts bei „— keine —“). Neue Mails und die erste Antwort bekommen die Standardsignatur. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#antwort-signatur" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
 
   <!-- Standard-Richtlinien (aktiv) -->
   <div style="font-size:12px;font-weight:600;color:#374151;margin-bottom:6px">
@@ -608,12 +598,8 @@ async function ankerAnwenden() {
     </div>
   </div>
   <p class="hint" style="margin:4px 0 0">
-    Erscheinen im App-Paket für Outlook/Teams. Trag die Seiten deiner Organisation ein
-    (nur https). Ohne Eintrag zeigen sie auf die öffentliche Seite
-    <a href="/self/rechtliches" target="_blank">/self/rechtliches</a>. Nach einer Änderung
-    das App-Paket neu herunterladen (<em>Einstellungen → Einrichtung → Outlook Add-in → App-Paket
-    herunterladen</em>) und unter Integrierte Apps hochladen.
-  </p>
+      Erscheinen im App-Paket für Outlook/Teams. Trag die Seiten deiner Organisation ein (nur https); ohne Eintrag zeigen sie auf <code>/self/rechtliches</code>. Danach das App-Paket neu herunterladen und unter Integrierte Apps hochladen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#rechtliche-seiten-im-app-paket" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
   <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
     <button class="btn secondary" id="self-recht-btn"
             data-wache="self-datenschutz-url,self-nutzung-url" data-wache-hinweis="self-recht-result"
@@ -634,12 +620,8 @@ async function ankerAnwenden() {
   </div>
   {% endfor %}
   <p class="hint" style="margin:4px 0 0">
-    Mitglieder der angehakten Gruppen wählen im Self-Service ihre Vorlagen selbst,
-    alle anderen nur an/aus/Zeitraum — welche Kategorien, legen die Schalter darunter
-    fest. Einzelne Postfächer lassen sich über das Feld <code>self_templates</code> im
-    Postfach-Eintrag freischalten. Banner, Disclaimer und Add-in-Auswahl sind dort nie
-    wählbar, ebenso eine festgelegte Vorlage (siehe oben).
-  </p>
+      Mitglieder der angehakten Gruppen wählen im Self-Service ihre Vorlagen selbst, alle anderen nur an/aus/Zeitraum; welche Kategorien, legen die Schalter darunter fest. Banner, Disclaimer und Add-in-Auswahl sind dort nie wählbar, ebenso eine festgelegte Vorlage. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#self-service-wer-vorlagen-wählen-darf" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
   <h3 style="font-size:12px;font-weight:600;color:#374151;margin:12px 0 4px">Wählbare Kategorien
     <span id="self-tpl-kat-result" style="font-size:12px;font-weight:400;margin-left:8px"></span></h3>
   {% for kat, text in [("sig", "Signatur"), ("min", "Antwort-Signatur"), ("oof", "Abwesenheitsnotiz")] if kat != "oof" or abwesenheit_aktiv() %}
@@ -706,13 +688,8 @@ async function ankerAnwenden() {
       keine Vorlage.
     </p>
     <p class="hint" style="margin:0 0 6px">
-      {% if richtlinie_gruppe_fest %}Benutzerdefinierte Richtlinien schreiben <strong>fest</strong>: Was
-      eine Regel festlegt, gilt für die Mitglieder ihrer Gruppe auch gegen eine eigene Wahl des Postfachs.
-      Die Auswahl ist im Self-Service und in der Postfachliste gesperrt; eine eigene Wahl bleibt
-      gespeichert und gilt wieder, sobald keine Regel sie mehr festlegt.{% else %}Benutzerdefinierte
-      Richtlinien schreiben derzeit <strong>nicht</strong> fest: Was eine Regel festlegt, ist für die
-      Mitglieder ihrer Gruppe der Standard, von dem ein Postfach abweichen kann.{% endif %}
-      Umstellen: <a href="/settings/signature#festschreiben">Einstellungen → Signatur → Erweitert</a>.
+      {% if richtlinie_gruppe_fest %}Benutzerdefinierte Richtlinien schreiben <strong>fest</strong>: Was eine Regel festlegt, gilt für ihre Gruppe auch gegen die eigene Wahl des Postfachs; diese ruht, bis keine Regel mehr gilt.{% else %}Benutzerdefinierte Richtlinien schreiben derzeit <strong>nicht</strong> fest: Was eine Regel festlegt, ist der Standard, von dem ein Postfach abweichen kann.{% endif %}
+      Umstellen: <a href="/settings/signature#festschreiben">Einstellungen → Signatur → Erweitert</a>. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#richtlinien-standard-und-gruppen" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
     <p class="hint" style="margin:0 0 6px">
       <em>Add-in-Auswahl</em> legt fest, welche Vorlagen Mitglieder der Gruppe im

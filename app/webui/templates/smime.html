@@ -11,12 +11,8 @@
     <h2 style="margin:0">Signaturzertifikate für S/MIME-aktivierte Benutzer</h2>
   </div>
   <p class="hint" style="margin-bottom:12px">
-    Import per PKCS12-Bundle (.p12 / .pfx) oder automatisch über die konfigurierte Zertifizierungsstelle (Auto-Enroll).
-    Ausgehende Mails werden signiert, sobald ein Standardzertifikat vorliegt.
-    Empfohlen: Schlüssel in <strong>Azure Key Vault</strong> migrieren (<a href="/settings/smime#schluesselablage">Einstellungen → S/MIME</a>) —
-    dort verlässt der private Schlüssel nie den HSM-Speicher.
-    Benutzer werden unter <a href="/mailboxes">Postfächer</a> aktiviert.
-  </p>
+      Import per PKCS12-Bundle oder automatisch über die konfigurierte Zertifizierungsstelle. Ausgehende Mails werden signiert, sobald ein Standardzertifikat vorliegt. Empfohlen: Schlüssel in Azure Key Vault migrieren (Einstellungen → S/MIME). Benutzer aktivierst du unter Postfächer. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zertifikat-importieren" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
 
   {% if kv_configured or has_any_local_key or has_any_unmigrated_key %}
   <!-- ⚠️ Zugeklappt, nicht in den Sammel-Dropdown.
@@ -554,16 +550,8 @@
   <h3 style="margin-top:0;color:#92400e">Zertifikate, die auf Freigabe warten
     <span style="font-weight:400;font-size:13px">({{ wartende_certs|length }})</span></h3>
   <p class="hint" style="margin-bottom:14px">
-    Diese Zertifikate kamen aus eingehenden signierten Nachrichten, wurden aber nicht
-    übernommen — der Grund steht in der Spalte „Grund“. Sie werden <strong>nicht</strong> zum
-    Verschlüsseln benutzt — Nachrichten an diese Empfänger gehen über das Portal hinaus, so
-    als läge kein Zertifikat vor.<br>
-    Der häufigste Grund ist eine firmeneigene Zertifizierungsstelle beim Partner. Lautet ein
-    Zertifikat auf eine andere Adresse als den Absender oder ist es kein Personenzertifikat,
-    lässt es sich nicht freigeben — nur verwerfen.
-    <strong>Trotzdem prüfen:</strong> Die Absenderadresse einer Mail ist keine geprüfte
-    Angabe — im Zweifel beim Partner nachfragen, ob das Zertifikat von ihm stammt.
-  </p>
+      Diese Zertifikate kamen aus eingehenden signierten Nachrichten, wurden aber nicht übernommen (Grund in der Spalte). Post an diese Empfänger geht über das Portal. Passt das Zertifikat nicht zur Absenderadresse, lässt es sich nur verwerfen. Im Zweifel beim Partner nachfragen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zertifikate-aus-post-nicht-übernommen" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
   <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
   <table class="config-table" style="min-width:760px">
     <thead>
@@ -601,15 +589,8 @@
   <h3 style="margin-top:0;color:#92400e">Zertifikate zur Durchsicht
     <span style="font-weight:400;font-size:13px">({{ durchsicht_certs|length }})</span></h3>
   <p class="hint" style="margin-bottom:14px">
-    Diese Empfängerzertifikate liegen seit der Zeit vor der Signaturprüfung im Bestand und
-    führen auf keinen bekannten oder freigegebenen Aussteller. Ob du sie selbst hochgeladen
-    hast oder ob sie aus eingehender Post eingesammelt wurden, lässt sich nicht mehr
-    feststellen. Sie werden <strong>weiterhin zum Verschlüsseln benutzt</strong>, bis du
-    entscheidest.<br>
-    <strong>Behalten</strong>, wenn du das Zertifikat kennst — etwa von der eigenen
-    Zertifizierungsstelle eines Partners. <strong>Entfernen</strong>, wenn nicht; schickt der
-    Partner wieder signiert, wird sein Zertifikat neu geprüft. Im Zweifel beim Partner nachfragen.
-  </p>
+      Diese Empfängerzertifikate stammen aus der Zeit vor der Signaturprüfung und führen auf keinen bekannten Aussteller; sie werden weiter zum Verschlüsseln benutzt, bis du entscheidest. Behalten, wenn du das Zertifikat kennst; sonst entfernen (neu geprüft, sobald der Partner signiert). <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#empfängerzertifikate-ohne-bekannten-aussteller" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
   <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
   <table class="config-table" style="min-width:760px">
     <thead>
@@ -707,11 +688,9 @@
   <div class="settings-card" style="max-width:480px;width:92%;background:#fff">
     <h3 style="margin-top:0">Zertifikat widerrufen</h3>
     <p style="margin:0 0 8px;font-size:13px">Postfach <strong id="widerruf-wer"></strong>, gültig bis <span id="widerruf-bis"></span>.</p>
-    <p class="hint" style="margin:0 0 12px">Das Gateway widerruft das Zertifikat bei CASTLE. Das lässt sich
-      <strong>nicht zurücknehmen</strong>. Danach signiert das Gateway damit nicht mehr; der Schlüssel bleibt,
-      damit verschlüsselte Mails lesbar bleiben. Bei „ersetzt“ und „kompromittiert“ bestellt das
-      Gateway gleich ein neues (wenn „Automatisch erneuern“ an ist); bei den anderen Gründen schaltet
-      es „Automatisch erneuern“ für das Postfach ab — ein neues bestellst du dann selbst.</p>
+    <p class="hint" style="margin:0 0 12px">
+      Das Gateway widerruft das Zertifikat bei CASTLE — nicht rücknehmbar. Es signiert danach nicht mehr damit; der Schlüssel bleibt zum Lesen verschlüsselter Mails. Bei „ersetzt“ und „kompromittiert“ wird neu bestellt (wenn „Automatisch erneuern“ an ist), sonst schaltet die Erneuerung ab. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zertifikat-widerrufen" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
     <label for="widerruf-grund" style="display:block;font-weight:600;margin-bottom:4px">Grund</label>
     <select id="widerruf-grund" style="width:100%">
       {% for k, text in widerruf_gruende.items() %}<option value="{{ k }}">{{ text }}</option>{% endfor %}
@@ -1962,11 +1941,8 @@ async function migrateSlotToKv(email, slotId, btn) {
 <div class="settings-card" style="margin-top:24px">
   <h2>Secure Message Portal <span id="portal-status-badge" class="portal-badge off">–</span></h2>
   <p class="hint">
-    Für Empfänger ohne eigenes S/MIME-Zertifikat: Die Mail wird AES-256-verschlüsselt hinterlegt,
-    der Empfänger erhält einen zeitlich befristeten Link. Der Entschlüsselungsschlüssel steckt im
-    URL-Fragment und erreicht den Server nie — die Entschlüsselung erfolgt clientseitig im Browser.
-    Lesebestätigung und Antworten landen als E-Mail beim Absender.
-  </p>
+      Für Empfänger ohne eigenes S/MIME-Zertifikat: Die Mail wird AES-256-verschlüsselt hinterlegt, der Empfänger erhält einen befristeten Link. Der Schlüssel steckt im URL-Fragment und erreicht den Server nie; entschlüsselt wird im Browser. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#portal-für-empfänger-ohne-zertifikat" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:14px">
     <div class="portal-stat"><div class="l">Aktive Nachrichten</div><div class="n" id="portal-stat-active">–</div></div>
     <div class="portal-stat"><div class="l">Ungelesen</div><div class="n" id="portal-stat-unread">–</div></div>

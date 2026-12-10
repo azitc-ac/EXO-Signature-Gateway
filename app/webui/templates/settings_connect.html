@@ -8,13 +8,8 @@
 {% include "_nav_einstellungen.html" %}
 
 <p class="hint" style="margin-bottom:16px">
-  EXO Signature HUB ist ein Dienst von Alexander Zarenko - IT Consulting und autorisierten
-  Partnerunternehmen.
-  Du kannst dein Gateway mit EXO Signature HUB verbinden und mit einem API-Key registrieren.
-  Solltest du Support benötigen, kannst du darüber Diagnose Log-Bundles direkt (kostenlos)
-  hochladen; der Bezug von Zertifikaten kommerzieller Anbieter ist über EXO Signature HUB
-  ebenso möglich — dieser ist eine <strong>kostenpflichtige</strong> Zusatzfähigkeit.
-</p>
+      EXO Signature HUB ist ein Dienst von Alexander Zarenko - IT Consulting und autorisierten Partnerunternehmen. Du kannst dein Gateway damit verbinden: Diagnose-Log-Bundles hochladen (kostenlos) und Zertifikate kommerzieller Anbieter beziehen (kostenpflichtige Zusatzfähigkeit). <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#exo-signature-hub" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
 
 <!-- ── Anbindung (eine Registrierung) ─────────────────────────────────────── -->
 <div class="settings-card" id="anbindung" style="margin-bottom:18px">
@@ -159,15 +154,8 @@
     <span class="conn-badge conn-wait" id="acct-badge">…</span>
   </h2>
   <p class="hint" style="margin-bottom:12px">
-    Guthaben für den <strong>Zertifikatsbezug</strong>. Zertifikate sind Einzelkäufe
-    bei wechselnden Zertifizierungsstellen; dafür wird im Voraus abgerechnet, die
-    Zahlung erfolgt also stets vor der Leistung. <strong>Nicht verbrauchtes Guthaben
-    erstatten wir jederzeit auf Verlangen</strong>, ohne Kündigung und ohne Begründung.
-    <br><span style="display:block;margin-top:6px">Die <strong>Lizenz</strong> wird
-    <strong>nicht</strong> hierüber bezahlt, sondern als Abo direkt per Karte,
-    SEPA-Lastschrift oder PayPal — siehe Abschnitt „Lizenz" weiter unten. Brauchst du
-    nur Lizenzen, brauchst du kein Guthaben.</span>
-  </p>
+      Guthaben für den Zertifikatsbezug: Zertifikate sind Einzelkäufe, die im Voraus abgerechnet werden. Nicht verbrauchtes Guthaben erstatten wir jederzeit auf Verlangen. Die Lizenz bezahlst du nicht hierüber, sondern als Abo (Abschnitt „Lizenz“); nur Lizenzen brauchen kein Guthaben. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#guthaben-für-den-zertifikatsbezug" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
 
   <div class="info-box" style="margin-bottom:12px">
     <div id="acct-balance-body"><span class="muted">Wird geladen…</span></div>
@@ -220,11 +208,8 @@
     {% else %}<span class="conn-badge conn-wait" id="cert-header-badge">⚠ Anbindung ausstehend</span>{% endif %}
   </h2>
   <p class="hint" style="margin-bottom:12px">
-    S/MIME-Zertifikate über EXO Signature HUB beziehen — nutzt die <strong>Anbindung oben</strong>
-    (keine zweite Registrierung). Der private Schlüssel wird immer lokal erzeugt und verlässt das
-    Gateway nie. Die verfügbaren Zertifizierungsstellen samt Preis kommen dynamisch vom HUB und
-    werden <strong>pro Postfach im S/MIME-Tab</strong> gewählt (dort erst, sobald hier eingerichtet).
-  </p>
+      S/MIME-Zertifikate über EXO Signature HUB beziehen — mit der Anbindung oben, ohne zweite Registrierung. Der private Schlüssel wird lokal erzeugt und verlässt das Gateway nie. Zertifizierungsstellen und Preise kommen vom HUB; gewählt wird pro Postfach im S/MIME-Tab. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zertifikatsbezug-über-den-hub" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
 
   <div id="sec-managed-fields">
     <div id="cert-katalog-stoerung" style="display:none;margin-bottom:12px;font-size:13px;
@@ -297,13 +282,8 @@
   </h2>
   <div data-adv="digicert" style="display:none">
   <p class="hint" style="margin-bottom:12px">
-    Alternative zum Zertifikatsbezug über den HUB: Nutzt du dein <strong>eigenes
-    DigiCert-CertCentral-Konto</strong>, hinterlege hier den API-Key —
-    Bestellung, Abholung und Einspielen laufen trotzdem vollautomatisch über das Gateway,
-    abgerechnet wird direkt zwischen dir und DigiCert. Der private Schlüssel bleibt
-    immer lokal. Die CA-Auswahl triffst du danach pro Postfach im S/MIME-Tab
-    („DigiCert — eigenes CertCentral-Konto").
-  </p>
+      Alternative zum Bezug über den HUB: Mit deinem eigenen DigiCert-CertCentral-Konto hinterlegst du hier den API-Key; Bestellung, Abholung und Einspielen laufen automatisch, abgerechnet wird direkt mit DigiCert. Der Schlüssel bleibt lokal; gewählt wird pro Postfach im S/MIME-Tab. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#digicert-mit-eigenem-certcentral-konto" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
   <div style="display:flex;flex-direction:column;gap:6px;max-width:460px">
     <input type="password" id="dc-api-key" aria-label="DigiCert API-Key" placeholder="API-Key (X-DC-DEVKEY) — leer lassen = unverändert" style="font-size:13px" autocomplete="new-password">
     <div style="display:flex;gap:6px;flex-wrap:wrap">
@@ -419,18 +399,8 @@ _initAdv('digicert');
     <span class="conn-badge conn-wait" id="lic-badge">…</span>
   </h2>
   <p class="hint" style="margin-bottom:12px">
-    Bis {{ 100 }} aktivierte Postfächer ist der Betrieb frei (Fair Use), darüber braucht es
-    eine Lizenz. <strong>Geprüft wird sie immer offline</strong> im Gateway selbst —
-    keine Online-Verifizierung, kein Zwang zur Anbindung.
-    <a href="#" onclick="document.getElementById('lic-details').open=true;this.style.display='none';return false"
-       style="white-space:nowrap">mehr…</a>
-    <span id="lic-details-wrap"><details id="lic-details" style="display:inline"><summary style="display:none"></summary>
-    <span style="display:block;margin-top:6px">Zwei gleichwertige Wege zur Lizenz:
-    <strong>online</strong> über die Hub-Anbindung oder <strong>offline</strong> per Schlüssel,
-    den du dir zuschicken lässt. Der Schlüssel ist Ed25519-signiert und an deinen
-    Microsoft-Tenant gebunden; das gilt auch nach einem Online-Kauf.</span>
-    </details></span>
-  </p>
+      Bis {{ 100 }} aktivierte Postfächer ist der Betrieb frei (Fair Use), darüber braucht es eine Lizenz. <strong>Geprüft wird sie immer offline</strong> im Gateway selbst — keine Online-Verifizierung, kein Zwang zur Anbindung. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#lizenz-fair-use-und-prüfung" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
   <!-- Zustand zuerst, Änderung danach und zugeklappt — kein Fließtext, aus dem
        man sich zusammensuchen muss, was man überhaupt hat. -->
   <!-- Zustand zuerst, Handlungen danach: Die Tabelle zeigt, was gilt, und
@@ -546,18 +516,10 @@ _initAdv('digicert');
     </div>
     <p class="hint" style="margin:6px 0 0">
       {% if s.SMIME_AUTO_ENROLL_TERMS_AT %}
-      Erteilt für <strong>{{ s.SMIME_AUTO_ENROLL_CA or 'den gewählten Bezugsweg' }}</strong>.
-      Das Dokument selbst liegt beim Anbieter und steht deshalb nicht in der Liste
-      oben — dort stehen die eigenen Dokumente, versioniert und mit Prüfsumme.
-      Bei einem Wechsel der Zertifizierungsstelle wird erneut zugestimmt.
+      Erteilt für <strong>{{ s.SMIME_AUTO_ENROLL_CA or 'den gewählten Bezugsweg' }}</strong>. Das Dokument liegt beim Anbieter, nicht in der Liste oben. Bei einem Wechsel der Zertifizierungsstelle wird erneut zugestimmt.
       {% else %}
-      Es wurde noch keine Zustimmung erteilt. Sie entsteht dort, wo eine Bestellung
-      ausgelöst wird: beim Einschalten der automatischen Bestellung
-      (<a href="/settings/smime#auto-enroll-card">Einstellungen → S/MIME</a>) oder beim Start einer
-      Sammelbestellung. Ohne sie lehnt die Betreiber-Gegenstelle jede Bestellung ab,
-      sofern der Anbieter Bedingungen führt — und zwar erst im Lauf, nicht beim
-      Einschalten.
-      {% endif %}
+      Noch keine Zustimmung erteilt. Sie entsteht beim Einschalten der automatischen Bestellung (<a href="/settings/smime#auto-enroll-card">Einstellungen → S/MIME</a>) oder beim Start einer Sammelbestellung; ohne sie lehnt die Gegenstelle Bestellungen ab.
+      {% endif %} <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zustimmung-zu-den-bedingungen-der-zertifizierungsstelle" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   </div>
 
@@ -660,9 +622,9 @@ function hubEmailModeChanged(keep){
   info.style.display='block';
   info.innerHTML='<div class="alert error" style="margin:0;font-size:12px">'+fehlt
     +' Der Hub schickt Bestätigungs- und Zertifikatsmails von außerhalb des Tenants; ohne den Haken '
-    +'„Verteilerliste nimmt auch Mail von außerhalb des Tenants an" weist Exchange sie stillschweigend ab. '
-    +'Richte die Liste unter <a href="/settings#benachrichtigungen">Einstellungen → Benachrichtigungen &amp; Tagesbericht</a> '
-    +'ein und setze den Haken — dann steht diese Option zur Verfügung. Bis dahin bitte „Mail-Adresse eingeben…" wählen.</div>';
+    +'„Verteilerliste nimmt auch Mail von außerhalb des Tenants an" weist Exchange sie ab. '
+    +'Einrichten: <a href="/settings#benachrichtigungen">Einstellungen → Benachrichtigungen &amp; Tagesbericht</a>. '
+    +'<a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#hub-mails-an-die-verteilerliste" target="_blank" rel="noopener">Mehr dazu</a></div>';
   document.getElementById('hub-email-mode').value='manual';
   inp.style.display=''; if(inp.value===dg.email) inp.value='';
 }

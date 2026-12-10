@@ -227,7 +227,9 @@
     <label for="loop-header">Loop-Detection-Header</label>
     <div class="settings-control">
       <input type="text" id="loop-header" value="{{ s.LOOP_HEADER }}" placeholder="X-Sig-Applied">
-      <span class="hint">Kopfzeile, mit der das Gateway jede Mail markiert, die es zurück an Exchange gibt — auch unverändert durchgereichte (verhindert, dass die Transportregel sie erneut ans Gateway schickt). Sie besagt „verarbeitet“, nicht „signiert“. Nach einer Änderung „Regeln angleichen“ ausführen — sonst prüfen die Transportregeln weiter den alten Namen.</span>
+      <span class="hint">
+      Kopfzeile, mit der das Gateway jede Mail markiert, die es an Exchange zurückgibt (verhindert, dass die Transportregel sie erneut schickt). Sie besagt „verarbeitet“, nicht „signiert“. Nach einer Änderung „Regeln angleichen“ ausführen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#kopfzeile-der-verarbeitungsmarkierung" target="_blank" rel="noopener">Mehr dazu</a>
+    </span>
       {# regel_kennung.py: Wert je Tenant eigen (seit v1.10.44) — mit einem festen Wert
          umginge Post eines anderen Gateways die eigenen S/MIME-Regeln. #}
       <div id="loop-kennung" style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px">
@@ -328,10 +330,9 @@
       Rein interne Mails auch signieren
     </label>
     <div class="settings-control" style="flex-basis:100%">
-      <span class="hint">Mails, bei denen <strong>alle</strong> Empfänger intern sind (Postfach dieses
-        Tenants oder Adresse unter einer eigenen Domäne, kein externer Empfänger), werden standardmäßig
-        unverändert durchgereicht — keine HTML-Signatur, kein S/MIME. Aktivieren, um auch rein interne
-        Mails zu signieren; ist eine interne Signatur zugeordnet, gilt dann diese.</span>
+      <span class="hint">
+      Mails nur an interne Empfänger (Postfächer dieses Tenants oder eigene Domänen) gehen standardmäßig unverändert durch — keine HTML-Signatur, kein S/MIME. Aktivieren, um auch rein interne Mails zu signieren; mit zugeordneter interner Signatur gilt dann diese. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#rein-interne-mails-signieren" target="_blank" rel="noopener">Mehr dazu</a>
+    </span>
       {# regel_bedingung.py: Regeln aus Installationen vor v1.8.64 tragen noch
          „Empfänger außerhalb der Organisation“ — dann kommt interne Post hier nie an. #}
       <div id="regel-bedingung" style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px">
@@ -386,11 +387,9 @@
         <option value="{{ wert }}"{% if (s.ANTWORT_LETZTES_WORT or "gateway") == wert %} selected{% endif %}>{{ text }}</option>
         {% endfor %}
       </select>
-      <span class="hint">Das Add-in „Signatur automatisch einfügen“ wählt bei Antworten schon beim Schreiben
-        zwischen voller und Antwort-Signatur. Outlook nennt ihm die beantwortete Mail aber nicht
-        überall (iPhone, Android); dort schätzt es sie. Das Gateway kennt sie beim Versand genau.
-        Entscheiden beide verschieden, gilt hier die Wahl. Über den Knopf eingefügte Signaturen
-        bleiben immer unberührt.</span>
+      <span class="hint">
+      Das Add-in wählt bei Antworten schon beim Schreiben zwischen voller und Antwort-Signatur, kennt die beantwortete Mail aber nicht überall (iPhone, Android) und schätzt dort. Das Gateway kennt sie beim Versand genau; entscheiden beide verschieden, gilt hier die Wahl. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#antwort-signatur-add-in-und-gateway" target="_blank" rel="noopener">Mehr dazu</a>
+    </span>
     </div>
   </div>
   </div>
@@ -407,14 +406,8 @@
 <div class="settings-card" data-adv="sig" style="display:none" id="festschreiben">
   <h3 style="margin-top:0;margin-bottom:8px">Vorlagenrichtlinien festschreiben</h3>
   <p class="hint" style="margin:0 0 10px;max-width:680px">
-    Unter <a href="/mailboxes">Postfächer</a> gibt es zwei Ebenen: die <strong>Standardrichtlinie</strong>
-    für alle und darunter <strong>benutzerdefinierte Richtlinien</strong> je Gruppe, die Vorrang haben.
-    Für jede Vorlage — Signatur, Antwort-, interne Signatur, Banner, Disclaimer, Abwesenheit und
-    Add-in-Auswahl — entscheidet die Ebene, die für das Postfach greift: Ist sie fest, ist die
-    Auswahl am Postfach und im Self-Service gesperrt; sonst ist ihr Wert der Ausgangspunkt, von dem
-    das Postfach abweichen kann. Eine gesperrte eigene Wahl ruht und gilt wieder, sobald die Sperre
-    entfällt.
-  </p>
+      Unter Postfächer gibt es die Standardrichtlinie für alle und darunter Richtlinien je Gruppe, die Vorrang haben. Je Vorlage gilt die Ebene, die das Postfach trifft: Ist sie fest, ist die Auswahl gesperrt, sonst ist ihr Wert der Ausgangspunkt, von dem das Postfach abweichen kann. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#richtlinien-standard-und-gruppen" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
   <div class="settings-row">
     <label class="checkbox-label">
       <input type="checkbox" id="richtlinie-gruppe-fest"
@@ -547,13 +540,8 @@
 
   <div id="eigene-variablen" style="font-weight:600;font-size:13px;margin-bottom:6px">Eigene Variablen</div>
   <p class="hint" style="margin-bottom:10px">
-    Jede eigene Variable gibt es zweimal: <code>{{ "{{" }} custom_u.varname {{ "}}" }}</code> für das Postfach und
-    <code>{{ "{{" }} custom_b.varname {{ "}}" }}</code> für die schreibende Person (gleichwertig:
-    <code>user.custom.varname</code> und <code>bearbeiter.custom.varname</code>). Variablenname: nur Buchstaben, Ziffern, Underscore.
-    Ein Entra-Feld füllt die Variable automatisch aus dem Verzeichnis; bleibt es auf
-    <em>„manuell"</em>, kommt der Wert aus einem Benutzer-Override oder einer
-    Gruppen-Zuweisung (z.B. Vertreter je Team).
-  </p>
+      Jede eigene Variable gibt es zweimal: <code>{{ "{{" }} custom_u.varname {{ "}}" }}</code> für das Postfach und <code>{{ "{{" }} custom_b.varname {{ "}}" }}</code> für die schreibende Person. Name: Buchstaben, Ziffern, Underscore. Ein Entra-Feld füllt sie aus dem Verzeichnis; bei „manuell“ kommt der Wert aus Override oder Gruppen-Zuweisung. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#eigene-variablen" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
 
   <div id="custom-vars-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px"></div>
 

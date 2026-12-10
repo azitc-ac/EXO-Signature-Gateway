@@ -2,12 +2,8 @@
 <details style="margin:0 0 12px">
   <summary style="cursor:pointer;font-size:13px">Welche Rechte fragt die Anmeldung an?</summary>
   <p class="hint" style="margin:8px 0 6px">
-    Microsoft zeigt nach der Anmeldung eine Zustimmungsseite mit diesen
-    <strong>delegierten</strong> Rechten. Sie gelten nur zusammen mit deinem Konto
-    und nur so weit, wie deine eigene Rolle reicht.
-    Den Haken <em>„Im Namen Ihrer Organisation zustimmen“</em> brauchst du dafür nicht:
-    Ohne ihn gilt die Zustimmung nur für dein Konto, und das genügt für die Einrichtung.
-  </p>
+      Microsoft zeigt nach der Anmeldung eine Zustimmungsseite mit diesen delegierten Rechten; sie gelten nur zusammen mit deinem Konto. „Im Namen Ihrer Organisation zustimmen“ brauchst du nicht — für die Einrichtung genügt die Zustimmung für dein Konto. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zustimmungsseite-bei-der-einrichtung" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
   <ul style="margin:0 0 0 18px;font-size:13px;line-height:1.7">
     {% for name, zweck in bootstrap_rechte() %}
     <li><code>{{ name }}</code> — {{ zweck }}</li>

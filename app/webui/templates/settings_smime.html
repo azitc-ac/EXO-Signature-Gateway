@@ -139,12 +139,9 @@
       <input type="checkbox" id="crl-check" {% if s.CRL_CHECK is not false %}checked{% endif %}>
       Empfängerzertifikate gegen Sperrlisten prüfen (CRL)
     </label>
-    <span class="hint">Vor dem Verschlüsseln wird geprüft, ob das Zertifikat des Empfängers
-      widerrufen wurde. Ist die Sperrliste des Trustcenters nicht erreichbar, gilt das
-      Zertifikat als nicht verwendbar — die Nachricht geht dann über das Portal hinaus
-      statt verschlüsselt. Sie fällt also nicht aus, nimmt aber einen anderen Weg.<br>
-      Abschalten nur, wenn dieses Gateway keine ausgehenden Verbindungen zu Trustcentern
-      aufbauen darf; dann bleibt der Widerruf ungeprüft.</span>
+    <span class="hint">
+      Vor dem Verschlüsseln wird geprüft, ob das Zertifikat des Empfängers widerrufen wurde. Ist die Sperrliste nicht erreichbar, geht die Nachricht über das Portal. Abschalten nur, wenn das Gateway keine Verbindungen zu Trustcentern aufbauen darf; dann bleibt der Widerruf ungeprüft. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#widerrufsprüfung-vor-dem-verschlüsseln" target="_blank" rel="noopener">Mehr dazu</a>
+    </span>
   </div>
   <div class="actions" style="margin-top:14px">
     <button class="btn secondary" id="smime-signieren-btn" data-wache="smime-strip-inbound,smime-signing-enabled,nodigsig-trigger,enc-trigger,crl-check"
@@ -305,17 +302,8 @@
              placeholder="z.B. zertifikate@example.com"
              value="{{ s.SMIME_HARVEST_RCPT or '' }}">
       <span class="hint">
-        Schickt jemand eine <strong>signierte</strong> Nachricht an diese Adresse, hinterlegt er damit
-        sein Zertifikat — die Nachricht selbst wird dabei <strong>verworfen</strong> und nicht
-        zugestellt. Gedacht, um einem Partner vorab eine Adresse nennen zu können, ohne dass er
-        etwas Sinnvolles hineinschreiben muss.
-        <br>
-        Für den Alltag nicht nötig: Aus jeder eingehenden signierten Nachricht wird das
-        Zertifikat ohnehin übernommen. Leer lassen schaltet den Sammelweg ab.
-        <br>
-        <strong>Voraussetzung:</strong> Die Adresse muss in Exchange existieren und über das
-        Gateway geführt werden — sonst kommt hier nie etwas an.
-      </span>
+      Wer eine signierte Nachricht an diese Adresse schickt, hinterlegt damit sein Zertifikat; die Nachricht selbst wird verworfen. Gedacht, um Partnern vorab eine Adresse zu nennen. Leer = Sammelweg aus. Die Adresse muss in Exchange existieren und über das Gateway geführt werden. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#sammeladresse-für-zertifikate" target="_blank" rel="noopener">Mehr dazu</a>
+    </span>
     </div>
   </div>
   </div>
@@ -356,11 +344,9 @@
       <code>{{ s.ENC_TRIGGER or '#enc' }}</code> an ausschließlich interne Empfänger normal zustellen
     </label>
     <div class="settings-control" style="flex-basis:100%">
-      <span class="hint">Eingeschaltet stellt das Gateway solche Mails S/MIME-signiert, aber
-        unverschlüsselt zu — sie verlassen die eigene Organisation nicht. Ausgeschaltet gehen sie
-        ins Portal (oder werden abgewiesen). Gilt nur, wenn ALLE Empfänger intern sind. Bei auch
-        externen Empfängern wird verschlüsselt — ist ein eigenes Postfach dabei (dessen Schlüssel
-        nur im Gateway liegt), geht die Mail an alle über das Portal. Standard: an.</span>
+      <span class="hint">
+      Eingeschaltet stellt das Gateway Mails nur an interne Empfänger S/MIME-signiert, aber unverschlüsselt zu. Ausgeschaltet: Portal oder Abweisung. Mit auch externen Empfängern wird verschlüsselt; ist ein eigenes Postfach dabei, geht die Mail über das Portal. Standard: an. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#rein-interne-mails-signiert-nicht-verschlüsselt" target="_blank" rel="noopener">Mehr dazu</a>
+    </span>
     </div>
   </div>
   <!-- Die folgenden Angaben wirken nur bei eingeschaltetem Portal. Sie
@@ -451,10 +437,7 @@
 
   <div>
     <p class="hint" style="margin-bottom:12px">
-      Ausgehende Mails automatisch verschlüsseln oder (nicht) signieren — abhängig von Absender
-      und/oder Empfänger, zusätzlich zu den Betreff-Triggern. Adressen: exakte E-Mail oder
-      <code>@example.com</code> (Domain); leer = alle. Eine Empfänger-Regel greift, wenn mindestens
-      ein Empfänger passt. Priorität: Betreff-Trigger &gt; „Nicht signieren"-Regel &gt; „Signieren"-Regel.
+      Ausgehende Mails automatisch verschlüsseln oder (nicht) signieren, je nach Absender und/oder Empfänger, zusätzlich zu den Betreff-Triggern. Adresse: exakte E-Mail oder <code>@example.com</code>; leer = alle. Priorität: Betreff-Trigger &gt; „Nicht signieren“ &gt; „Signieren“. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#smime-regeln" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
     <div class="preview-hinweis" style="margin:0 0 12px" data-ausblendbar="smime-regeln-erprobt">
       <strong>Noch nicht im Betrieb erprobt.</strong> Eine Regel entscheidet mit,

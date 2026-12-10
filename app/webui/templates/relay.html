@@ -4,16 +4,8 @@
 <h1>SMTP-Relay</h1>
 
 <p class="hint" style="max-width:720px;margin:0 0 16px">
-  Hier geht es um SMTP-Relay und SMTP-Einlieferung allgemein.
-  Lässt Geräte und Anwendungen im eigenen Netz — Drucker, Scanner,
-  Fachanwendungen — ihre E-Mails über das Gateway versenden, so wie über einen
-  lokalen Exchange-Server. Nur eingetragene Geräte bzw. angemeldete
-  Sende-Identitäten dürfen einliefern, alle anderen werden abgewiesen.
-  Die <strong>IP-Geräteliste</strong> (unten) setzt den Rückweg „SMTP Port 25"
-  voraus; die authentifizierte Einlieferung über <strong>Port 587</strong>
-  (Sende-Identitäten) läuft auch in den Graph-Modi — dann stellt das Gateway
-  per Graph zu.
-</p>
+      Geräte und Anwendungen im eigenen Netz (Drucker, Scanner, Fachanwendungen) senden über das Gateway, wie über einen lokalen Exchange. Nur eingetragene Geräte bzw. angemeldete Sende-Identitäten dürfen einliefern. Die Geräteliste braucht den Rückweg „SMTP Port 25“. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#smtp-relay-und-einlieferung" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
 
 <div id="relay-warnung" style="display:none;margin-bottom:16px"></div>
 
@@ -353,11 +345,7 @@
       <button class="btn secondary" onclick="identitaetHinzufuegen(this)">Hinzufügen</button>
     </div>
     <p class="hint" style="margin:8px 0 0">
-      Der <strong>Login</strong> ist der EXO-Alias; mit der <strong>Domäne</strong> ergibt
-      er die Adresse der Shared Mailbox (<code>login@domäne</code>). Diese wird beim
-      Anlegen automatisch in Exchange erzeugt (unlizenziert) und ist zugleich Absender
-      und Antwort-Postfach. Ohne den Haken <strong>auch extern senden</strong> darf die
-      Identität nur an Empfänger im eigenen Tenant zustellen (Vorgabe).
+      Der Login ist der EXO-Alias; mit der Domäne ergibt er die Adresse der Shared Mailbox (unlizenziert, wird beim Anlegen erzeugt), zugleich Absender und Antwort-Postfach. Ohne den Haken „auch extern senden“ stellt die Identität nur an den eigenen Tenant zu. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#sende-identität-login-und-postfach" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
     <div id="neu-id-result" style="display:none;margin-top:10px"></div>
   </div>

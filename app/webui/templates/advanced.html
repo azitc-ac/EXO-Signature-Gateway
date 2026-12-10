@@ -233,8 +233,9 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
     <label for="gateway-name">Gateway-Name</label>
     <div class="settings-control">
       <input type="text" id="gateway-name" value="{{ s.GATEWAY_NAME or 'EXO Signature Gateway' }}" style="width:320px">
-      <span class="hint">Prefix für EXO-Objekte (Connectors, Rules, Distribution Groups). Änderung gilt erst nach erneutem Ausführen des Setup-Assistenten.
-        Der Name steht auch in den Outlook-Add-ins und der Teams-App: Nach einer Änderung erscheint die Aufgabe, beide Add-ins im Admin Center und die Teams-App im Katalog zu aktualisieren (danach bis zu 72 Stunden Verteilung).</span>
+      <span class="hint">
+      Prefix für EXO-Objekte (Connectors, Regeln, Verteilerlisten). Die Änderung gilt erst nach erneutem Ausführen des Setup-Assistenten; der Name erscheint auch in Add-ins und Teams-App. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#name-und-prefix-der-exo-objekte" target="_blank" rel="noopener">Mehr dazu</a>
+    </span>
       <div style="margin-top:6px">
         <button class="btn secondary" id="gateway-name-btn" data-wache-hinweis="gateway-name-result" data-wache="gateway-name" onclick="saveGatewayName()">Speichern</button>
         <span id="gateway-name-result" style="font-size:12px;margin-left:8px"></span>
@@ -291,11 +292,7 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
   </div>
   <div class="step-body">
     <p class="hint" style="margin-top:0">
-      Löst Namen im Gateway auf eine feste Adresse auf, vor dem DNS — wie die hosts-Datei. Gedacht für ein
-      Ziel, dessen Name nur öffentlich auflöst (etwa der Exchange-Server on-prem für den Notbetrieb): Mit einem
-      Eintrag geht die Verbindung direkt zur internen Adresse, und die Zertifikatsprüfung bleibt beim Namen.
-      Gilt für alle Verbindungen des Gateways (Weiterleitungsziele, Domänencontroller, Graph …), nicht für den
-      Direktversand. Wirkt sofort; jede erste Nutzung steht im Protokoll.
+      Löst Namen im Gateway auf eine feste Adresse auf, vor dem DNS — wie die hosts-Datei. Gedacht für Ziele, deren Name nur öffentlich auflöst (etwa Exchange vor Ort im Notbetrieb). Wirkt sofort, nicht für den Direktversand. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#hosts-einträge" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
     <div class="settings-row">
       <label for="hosts-text">Einträge</label>
@@ -353,14 +350,7 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
       <span id="mixed-fork-result" style="font-size:12px;margin-left:4px"></span>
     </div>
     <p class="hint" style="margin-bottom:0">
-      <strong>Vollständige Empfängerliste</strong>: Der interne Empfänger bekommt genau
-      <strong>eine</strong> signierte Kopie, in deren Kopfzeile <em>alle</em> Empfänger (auch die
-      externen) stehen — Antworten-an-Alle erreicht damit den ganzen Verteiler. Weil das Gateway
-      dafür kurz abwartet, ob die zusammengehörige externe Teilnachricht eintrifft, kann diese
-      Kopie <strong>wenige Sekunden später</strong> ankommen. Kein Duplikat, kein Verlust.<br>
-      <strong>Getrennte Zustellung</strong>: Jede Teilnachricht geht sofort nur an ihre eigenen
-      Empfänger. Am schnellsten, aber in der Kopfzeile der internen Kopie fehlen die externen
-      Empfänger — Antworten-an-Alle ist dort <strong>unvollständig</strong>.
+      <strong>Vollständige Empfängerliste</strong>: Der interne Empfänger bekommt eine signierte Kopie mit allen Empfängern im Kopf — Antworten-an-Alle erreicht alle, die Kopie kommt ggf. wenige Sekunden später. <strong>Getrennte Zustellung</strong>: sofort, aber Antworten-an-Alle ist unvollständig. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#gemischte-empfänger-vollständige-liste-oder-getrennte-zustellung" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   </div>
 </div>
@@ -425,12 +415,7 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
       <span id="graph-plus-eingang-result" style="font-size:12px;margin-left:4px"></span>
     </div>
     <p class="hint" style="margin-bottom:0">
-      Bekannte Grenzen des Graph-Wegs: Verschlüsselte oder signierte Einladungen externer
-      Absender kommen über diesen Weg als <code>.ics</code>-Anlage an, und die
-      Original-Kopfzeilen stehen nicht in der Nachricht.
-      Mails, die noch verschlüsselt oder signiert sind (etwa ohne Schlüssel im Gateway), gehen
-      weiter per IMAP — Graph kann sie nicht abbilden. In den Modi SMTP und Graph-only hat die
-      Einstellung keine Wirkung.
+      Grenzen des Graph-Wegs: Verschlüsselte oder signierte Einladungen externer Absender kommen als <code>.ics</code>-Anlage an, die Original-Kopfzeilen fehlen. Noch verschlüsselte oder signierte Mails gehen weiter per IMAP. In SMTP und Graph-only ohne Wirkung. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#grenzen-des-graph-wegs-für-eingehende-post" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   </div>
 </div>
@@ -461,12 +446,7 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
       <span id="ident-graph-result" style="font-size:12px;margin-left:4px"></span>
     </div>
     <p class="hint" style="margin-bottom:0">
-      Standardmäßig <strong>an</strong>. Ausschalten nur, wenn Graph für Sende-Identitäten
-      dauerhaft nicht geht: Dann folgt auch
-      Identitätspost dem allgemeinen Rückweg (im SMTP-Modus über den Smarthost) — und die
-      Absenderdomäne braucht die Gateway-IP im SPF-Eintrag, sonst droht SPF-Fail. Scheitert
-      Graph im Einzelfall (etwa bevor die Sende-Umfang-Änderung propagiert ist), fällt die
-      Zustellung ohnehin automatisch auf den allgemeinen Rückweg zurück.
+      Standardmäßig <strong>an</strong>. Nur ausschalten, wenn Graph für Sende-Identitäten dauerhaft nicht geht: Dann folgt Identitätspost dem allgemeinen Rückweg, und die Absenderdomäne braucht die Gateway-IP im SPF-Eintrag. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#sende-identitäten-über-graph" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   </div>
 </div>
@@ -544,11 +524,8 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
                placeholder="leer = Hauptanwendung verwenden"
                value="{{ s.SMTP_SUBMIT_CLIENT_ID or '' }}">
         <span class="hint">
-          Normalerweise leer lassen — dann meldet sich das Gateway mit seiner Hauptanwendung an.
-          Nur nötig, wenn diese die Berechtigung <code>SMTP.SendAsApp</code> nicht führt und
-          dafür eine zweite Registrierung angelegt wurde. Ist beides vorhanden, wird zuerst die
-          Hauptanwendung versucht und die hier eingetragene als Ausweichweg.
-        </span>
+      Normalerweise leer — das Gateway meldet sich mit seiner Hauptanwendung an. Nur nötig, wenn diese <code>SMTP.SendAsApp</code> nicht führt und eine zweite Registrierung besteht; die Hauptanwendung wird zuerst versucht. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zweite-anwendung-für-die-smtp-einlieferung" target="_blank" rel="noopener">Mehr dazu</a>
+    </span>
       </div>
     </div>
     <div class="settings-row">
@@ -557,15 +534,8 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
         <input type="text" id="smtp-submit-user" style="width:300px;max-width:100%"
                placeholder="leer = dieser Weg entfällt" value="{{ s.SMTP_SUBMIT_USER or '' }}">
         <span class="hint">
-          Betrifft <strong>eingehende</strong> Nachrichten von Absendern ausserhalb des Tenants,
-          die Graph nicht zustellen kann. Weil eine Anmeldung einen passenden Absenderkopf
-          verlangt, wird die Nachricht dann <strong>umgeschrieben</strong>: Als Absender erscheint
-          dieses Postfach, die echte Adresse bleibt nur in der Antwortadresse erhalten.
-          <br>
-          Bleibt das Feld leer, entfällt der Weg ersatzlos — die betroffene Nachricht wird nicht
-          zugestellt. Im Modus <strong>Graph++</strong> ist das der Regelfall und
-          unbedenklich, weil dort intern per IMAP zugestellt wird.
-        </span>
+      Betrifft <strong>eingehende</strong> Post externer Absender, die Graph nicht zustellen kann: Sie wird umgeschrieben (Absender = dieses Postfach, echte Adresse in der Antwortadresse). Leer = der Weg entfällt, die Nachricht wird nicht zugestellt. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#eingehende-post-externer-absender-über-port-587" target="_blank" rel="noopener">Mehr dazu</a>
+    </span>
       </div>
     </div>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px">
@@ -630,13 +600,7 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
       </div>
     </div>
     <p class="hint" style="margin:0 0 12px 0">
-      Exchange Online legt beim Einliefern ein Zertifikat auf
-      <code>mail.protection.outlook.com</code> vor — dasselbe, an dem ein Exchange vor Ort
-      im Hybrid-Betrieb Exchange Online erkennt. <em>Adresse oder Zertifikat</em> nimmt
-      Post an, wenn eines davon passt; damit läuft das Gateway auch hinter einer Firewall,
-      die die Absenderadresse umschreibt. Das Zertifikat wird dabei nur angefordert, wenn die
-      Adresse nicht reicht. <em>Adresse und Zertifikat</em> verlangt beides. Die
-      Tenant-Kennung wird in jeder Stufe geprüft.
+      Exchange Online legt beim Einliefern ein Zertifikat auf <code>mail.protection.outlook.com</code> vor. <em>Adresse oder Zertifikat</em>: Post wird angenommen, wenn eines passt (auch hinter einer Firewall, die die Absenderadresse umschreibt); <em>Adresse und Zertifikat</em>: beides. Die Tenant-Kennung wird immer geprüft. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#absenderprüfung-adresse-oder-zertifikat" target="_blank" rel="noopener">Mehr dazu</a>
       <span id="exo-zahlen"></span>
     </p>
 
@@ -651,17 +615,7 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
       </div>
     </div>
     <p class="hint" style="margin:0 0 12px 0">
-      Läuft das Gateway hinter einer Firewall, die bei Port 25 die Absenderadresse
-      auf ihre eigene umschreibt (Source-NAT), sieht es Exchange Online nur als
-      diese Adresse und weist ab. Unterstützt die Firewall das PROXY-Protokoll
-      (v1 oder v2), trage hier ihre interne Adresse ein und schalte es dort für
-      die Weiterleitung an Port 25 ein. Das Gateway prüft dann die mitgelieferte
-      Ursprungsadresse. Von hier eingetragenen Adressen muss der Vorspann
-      kommen, sonst wird die Verbindung geschlossen. Andere Geräte sind nicht
-      betroffen. Leer lassen, wenn die Firewall die Absenderadresse nicht ändert.
-      Kann die Firewall kein PROXY-Protokoll: ihre Adresse unter
-      <a href="/relay">SMTP-Relay</a> mit der Rolle „vorgelagertes Gateway“
-      eintragen, nicht als gewöhnliches Gerät.
+      Hinter einer Firewall mit Source-NAT sieht Exchange Online nur deren Adresse. Kann sie das PROXY-Protokoll (v1/v2), trage hier ihre interne Adresse ein und aktiviere es dort für Port 25. Sonst: unter SMTP-Relay als „vorgelagertes Gateway“ eintragen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#firewall-mit-source-nat-proxy-protokoll" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
 
     <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:13px;margin-bottom:14px">
@@ -918,15 +872,7 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
       <button id="acme-method-btn" data-wache="acme-method-select" class="btn secondary" onclick="acmeSetMethod()">Speichern</button>
     </div>
     <p class="hint" style="margin-bottom:0">
-      <strong>Automatisch</strong>: sendet über denselben Weg wie jede andere ausgehende Mail
-      (REINJECT_MODE-Einstellung) — bei SMTP-Modus über den EXO-Smarthost (Port {{ s.EXO_PORT or 25 }}),
-      bei Graph-Modus per Graph sendMail. In beiden Fällen läuft die Mail durch Exchange und ist damit
-      SPF/DKIM-authentifiziert.<br>
-      <strong>Graph API erzwingen</strong>: sendMail → Exchange → Transport-Connector → Gateway → CA-MX,
-      unabhängig vom REINJECT_MODE.<br>
-      <strong style="color:#b45309">Debug: Direktversand</strong> — DNS-MX-Auflösung → direkt zur CA-MX
-      auf Port 25, komplett an Exchange vorbei. <u>Nur zu Diagnosezwecken.</u> Wird von der CA in der
-      Regel als nicht authentifiziert abgelehnt, da die Mail nicht über den SPF/DKIM-autorisierten Exchange-Absender läuft.
+      <strong>Automatisch</strong>: wie jede andere ausgehende Mail, über Exchange und damit SPF/DKIM-authentifiziert. <strong>Graph API erzwingen</strong>: Graph → Exchange → Connector → Gateway → CA. <strong>Debug: Direktversand</strong> nur zur Diagnose, wird von der CA meist abgewiesen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zustellweg-der-bestätigungsmail-an-die-ca" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
 
     <div id="acme-method-result" style="display:none;margin-top:10px"></div>

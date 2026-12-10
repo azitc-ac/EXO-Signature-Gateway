@@ -281,12 +281,8 @@
       <summary style="cursor:pointer;font-weight:600;font-size:13px">3 · Let's Encrypt über DNS-01 (ohne Port 80)</summary>
       <div style="margin-top:10px">
         <p class="hint" style="margin-bottom:8px">
-          Ohne offenen Port 80: Let's Encrypt prüft einen TXT-Record im DNS. Mit einem
-          DNS-Provider legt das Gateway ihn selbst an, wartet, bis er auf allen
-          autoritativen Nameservern steht, und entfernt ihn danach wieder — auch bei der
-          automatischen Erneuerung. Fremde TXT-Records bleiben unberührt. Ohne Provider
-          setzt du ihn von Hand.
-        </p>
+      Ohne offenen Port 80 prüft Let’s Encrypt einen TXT-Record im DNS. Mit einem DNS-Provider legt das Gateway ihn selbst an, wartet auf die Nameserver und entfernt ihn danach, auch bei der Erneuerung; fremde TXT-Records bleiben unberührt. Ohne Provider setzt du ihn von Hand. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zertifikat-ohne-offenen-port-80-dns-prüfung" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
         <div id="dns01-api-felder">
         <div class="settings-row">
           <label for="dns01-provider">DNS-Provider</label>
@@ -339,10 +335,9 @@
         {#- Außerhalb von #dns01-api-felder: Einfügefeld und Zonenwahl sind keine Einstellungen,
             die Speicherwache des Abschnitts soll sie nicht als ungespeicherte Änderung melden. -#}
         <div id="azure-einrichten" {% if s.DNS01_PROVIDER != 'azure' %}hidden{% endif %} style="margin:10px 0">
-          <p class="hint" style="margin:0 0 6px"><strong>Empfohlen: „Azure DNS einrichten“.</strong> Du meldest dich
-            einmal bei Microsoft an und wählst die Zone. Das Gateway legt eine eigene App mit Zertifikat an (kein
-            Geheimnis), gibt ihr die Rolle „DNS Zone Contributor“ nur auf dieser Zone, trägt die Felder oben ein und
-            testet. Das Zertifikat der App erneuert das Gateway vor Ablauf selbst.</p>
+          <p class="hint" style="margin:0 0 6px">
+      Empfohlen: „Azure DNS einrichten“. Du meldest dich einmal bei Microsoft an und wählst die Zone; das Gateway legt eine eigene App mit Zertifikat an, gibt ihr die Rolle „DNS Zone Contributor“ nur auf dieser Zone und trägt die Felder ein. Das Zertifikat erneuert das Gateway selbst. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#azure-dns-einrichten" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
           <p class="hint" style="margin:0 0 6px">Dafür brauchst du in Microsoft Entra die Rolle „Anwendungsentwickler“
             oder „Cloudanwendungsadministrator“ und auf der Zone „Besitzer“ oder „Administrator für Benutzerzugriff“.</p>
           <div class="actions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -563,12 +558,8 @@
         SMTP-Listener — das Relay ist nicht möglich.
       </p>
       <p class="hint" id="relay-nur-smtp" style="margin:6px 0 0 26px;display:none">
-        Gedacht ist das Relay für ein Gateway im eigenen Netz mit
-        <strong>SMTP Port 25</strong>: Geräte werden an ihrer Adresse erkannt und bleiben
-        unverändert. In diesem Modus geht das nicht (die anderen Rückwege liefern immer
-        „als" ein Postfach, ein Gerät hat keines) — es bleibt nur die Einlieferung mit
-        <strong>eigenem Login über Port 587</strong>, für die jedes Gerät umgestellt wird.
-      </p>
+      Das Relay ist für ein Gateway im eigenen Netz mit SMTP Port 25 gedacht: Geräte werden an ihrer Adresse erkannt. In diesem Modus geht das nicht, ein Gerät hat kein Postfach — es bleibt die Einlieferung mit eigenem Login über Port 587, für die jedes Gerät umgestellt wird. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#smtp-relay-im-modus-graph" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
     </div>
 
     <!-- ── Zentrale Abwesenheiten ───────────────────────────────────────────
@@ -788,11 +779,8 @@
       <summary style="cursor:pointer;font-size:13px;color:#64748b">Anmelde-App fehlt im Tenant oder soll ersetzt werden</summary>
       <div style="margin-top:12px;font-size:13px">
         <p class="hint" style="margin-bottom:10px">
-          Meldet Microsoft beim Anmelden <code>AADSTS700016</code> („Application … was not found in the
-          directory“), gibt es die Anmelde-App im Tenant nicht mehr. Lege eine neue an, trage ihre
-          Client-ID hier ein und klicke danach in Schritt 5 (Entra App-Registrierung) auf <strong>„Erneut anmelden“</strong>. Fehlt auch die Haupt-App, legt die
-          Anmeldung sie neu an und hinterlegt ein frisches Zertifikat.
-        </p>
+      Meldet Microsoft beim Anmelden AADSTS700016, gibt es die Anmelde-App im Tenant nicht mehr. Lege eine neue an, trage ihre Client-ID hier ein und melde dich in Schritt 5 (Entra App-Registrierung) „Erneut an“; fehlt auch die Haupt-App, legt die Anmeldung sie neu an. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#anmelde-app-fehlt-im-tenant-aadsts700016" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
         {{ bootstrap_app_anlegen() }}
       </div>
     </details>
@@ -873,13 +861,7 @@
   <div class="step-body">
     {% if e.azure_app_created and e.app_fehlt %}
     <div class="alert error" style="margin-bottom:0" id="app-fehlt-hinweis">
-      <strong>Die App-Registrierung <code>{{ e.app_fehlt }}</code> gibt es im Tenant nicht mehr.</strong>
-      Entra lehnt die Anmeldung des Gateways ab (<code>AADSTS700016</code>); Graph und Exchange Online
-      sind bis zur Neuanlage nicht erreichbar.<br>
-      Weiter: unten <strong>„Erneut anmelden“</strong> — die Anmeldung legt die App-Registrierung
-      neu an, hinterlegt ein frisches Zertifikat und erteilt die Berechtigungen.
-      Scheitert schon die Anmeldung mit <code>AADSTS700016</code>, fehlt auch die Anmelde-App:
-      dann zuerst in Schritt 4 (Entra-Login) „Anmelde-App fehlt im Tenant oder soll ersetzt werden“.
+      Die App-Registrierung gibt es im Tenant nicht mehr (AADSTS700016); Graph und Exchange Online sind nicht erreichbar. Unten „Erneut anmelden“ legt sie neu an. Scheitert schon die Anmeldung: in Schritt 4 (Entra-Login) die Anmelde-App ersetzen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#app-registrierung-fehlt-im-tenant" target="_blank" rel="noopener">Mehr dazu</a>
     </div>
     {% endif %}
     {% if e.azure_app_created and not e.app_fehlt %}
@@ -896,13 +878,7 @@
     {{ berechtigungen("app") }}
     {% if not e.auth_cert_exists %}
     <div class="alert error" style="margin-top:10px">
-      <strong>Auth-Zertifikat fehlt.</strong> Die App-Registrierung wurde erstellt, aber die
-      automatische Zertifikat-Generierung/-Hochladung ist dabei fehlgeschlagen (kann bei
-      Graph-API-Timing passieren). Ohne dieses Zertifikat funktioniert die Exchange-Online-
-      Anbindung in Schritt 6 (EXO Outbound Connector + Transport Rule) nicht.<br>
-      Fix: unten „Erneut anmelden" ausführen — die App-Registrierung wird dabei
-      wiederverwendet (nicht neu angelegt), nur das Zertifikat wird neu generiert und
-      hochgeladen.
+      Auth-Zertifikat fehlt: Die Zertifikat-Erzeugung ist fehlgeschlagen (Graph-Timing). Ohne es geht die Exchange-Online-Anbindung in Schritt 6 (EXO Outbound Connector + Transport Rule) nicht. Unten „Erneut anmelden“ — die App bleibt, nur das Zertifikat wird neu erzeugt. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#auth-zertifikat-fehlt" target="_blank" rel="noopener">Mehr dazu</a>
     </div>
     {% endif %}
     {% else %}
@@ -1077,12 +1053,8 @@
       <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
       <h3 id="addin-verfassen" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">Signatur automatisch beim Verfassen</h3>
       <p class="hint" style="line-height:1.7;margin:0 0 8px">
-        Ein eigenes Add-in neben dem Knopf: Es fügt beim Verfassen die Gateway-Signatur selbst ein
-        (Outlook für Windows klassisch und neu, Outlook im Web, iOS/Android) — bei Antworten nach
-        derselben Regel wie beim Versand, und es wechselt die Signatur, wenn sich Empfänger (interne
-        Signatur) oder Absender (geteiltes Postfach) ändern.
-        <strong>Ohne dieses Add-in fügt beim Verfassen nichts automatisch ein.</strong>
-      </p>
+      Ein eigenes Add-in neben dem Knopf: Es fügt beim Verfassen die Signatur ein (Outlook Windows, Web, iOS/Android), bei Antworten nach der Regel der Zustellung, und wechselt sie bei neuen Empfängern oder Absendern. Ohne dieses Add-in fügt beim Verfassen nichts ein. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-automatisch-einfügen" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
       <div class="settings-row" style="margin-bottom:4px">
         <label class="checkbox-label">
           <input type="checkbox" id="verfassen-hinweis-pc" onchange="verfassenHinweisUmschalten(this)" {% if s.VERFASSEN_HINWEIS_PC %}checked{% endif %}>
@@ -1093,11 +1065,8 @@
       <p class="hint" style="margin:0 0 8px">Auf dem Handy erscheint die Zeile immer. Am PC nennt sie zusätzlich den Anlass
         (Empfänger oder Absender geändert). Wirkt ohne Änderung am Manifest — im Web und im neuen Outlook ab der nächsten neuen Mail, im klassischen Outlook nach einem Neustart (es lädt die Laufzeit nur beim Start).</p>
       <p class="hint" style="line-height:1.7;margin:0 0 8px">
-        <strong>Voraussetzung:</strong> Das Add-in meldet sich ohne Fenster an (NAA, Nested App Authentication).
-        Dafür braucht die Bootstrap-App eine SPA-Adresse <code>brk-multihub://…</code> und den Bereich
-        <code>access_as_user</code>. Neue Installationen bekommen beides bei der Einrichtung; prüfen und
-        nachtragen über <em>Anmeldung prüfen</em> unten bzw. die Abnahme.
-      </p>
+      Das Add-in meldet sich ohne Fenster an (NAA). Dafür braucht die Bootstrap-App eine SPA-Adresse <code>brk-multihub://…</code> und den Bereich <code>access_as_user</code>. Neue Installationen bekommen beides bei der Einrichtung; nachtragen über „Anmeldung prüfen“ unten bzw. die Abnahme. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-anmeldung-ohne-fenster-naa" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
       <details class="feld-gruppe" style="margin-bottom:4px">
         <summary>Verfassen-Add-in erscheint nicht oder nur bei Admins</summary>
         <ol style="margin:8px 0 0 18px;padding:0;line-height:2.1;font-size:12.5px;color:#374151">
@@ -1122,16 +1091,8 @@
       <details class="feld-gruppe" id="addin-lokal" style="margin-bottom:4px">
         <summary>Exchange lokal (Hybrid-Nutzer)</summary>
         <p class="hint" style="line-height:1.7;margin:8px 0">
-          Postfächer in der lokalen Exchange-Organisation erreicht <em>Integrierte Apps</em> nicht.
-          Stelle beide Add-ins dort in der <strong>Exchange-Verwaltungsshell</strong> mit
-          <code>New-App</code> bereit (Exchange 2016, 2019, SE). Das Signatur-Add-in nimmt dasselbe
-          Manifest wie oben; das Knopf-Add-in eine eigene Fassung für Exchange lokal, ohne Anheften und
-          ohne Lese-Knopf bei nicht ausgewählter Mail (beides verlangt Mailbox 1.13, Exchange lokal kennt
-          höchstens 1.5). Die Kennung ist dieselbe wie in Exchange Online.
-          Die lokale Verwaltungsshell erreicht das Gateway nicht, es installiert nichts selbst.
-          Ob es wirkt, zeigt der Postfach-Status: <em>Add-in Signatur</em> bzw. <em>Add-in Knopf</em>
-          nennen den letzten Abruf aus Outlook.
-        </p>
+      Postfächer in der lokalen Exchange-Organisation erreicht Integrierte Apps nicht: Stelle beide Add-ins dort mit <code>New-App</code> bereit (Exchange 2016, 2019, SE). Das Knopf-Add-in hat dafür eine eigene Manifest-Fassung. Ob es wirkt, zeigt der Postfach-Status. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-ins-für-exchange-vor-ort" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
         <ul style="margin:0 0 8px 18px;padding:0;line-height:1.8;font-size:12.5px;color:#374151">
           <li>Automatisch einfügen und die Signatur im Signaturbereich setzen kann gegen Exchange lokal nur
             das <strong>klassische Outlook für Windows</strong> (Microsoft 365 oder 2021 und neuer).
@@ -1175,11 +1136,8 @@
 
       <div id="teams-app-setup" {% if not s.TEAMS_APP_AKTIV %}style="display:none"{% endif %}>
         <p class="hint" style="line-height:1.7;margin:8px 0">
-          Ein eigenes App-Paket legt den Self-Service als App links unter <strong>Apps</strong> ab —
-          unabhängig von einer geöffneten Mail. Laut Microsoft in Outlook im Web, Outlook für Windows
-          (klassisch und neu), Outlook für iOS/Android und Teams; <strong>nicht</strong> in Outlook für Mac
-          (dort bleibt der Knopf beim Lesen einer Mail). Das Add-in oben bleibt daneben bestehen.
-        </p>
+      Ein eigenes App-Paket legt den Self-Service als App links unter Apps ab, unabhängig von einer geöffneten Mail: in Outlook im Web, Windows (klassisch und neu), iOS/Android und Teams, nicht in Outlook für Mac. Das Add-in oben bleibt daneben bestehen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#app-paket-für-den-self-service" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
           <a href="{{ addin_manifest_url | replace('/addin/manifest.xml', '/addin/teams-app.zip') }}"
              class="btn secondary btn-sm">App-Paket herunterladen (.zip)</a>
@@ -1240,12 +1198,8 @@
             Der Store in Outlook folgt dem Teams-Katalog mit Verzögerung; das kann bis zu einer Stunde dauern.
           </p>
           <p class="hint" style="line-height:1.7;margin:8px 0 0">
-            <strong>In Teams für alle anheften:</strong> <strong>Teams-Apps → Einrichtungsrichtlinien</strong>
-            → <strong>Global (organisationsweiter Standard)</strong> → <strong>Angeheftete Apps → Apps hinzufügen</strong>
-            → die App wählen → <strong>Speichern</strong>. Wirkt laut Microsoft nach einigen Stunden.
-            In Outlook gilt das nicht: Dort heftet jeder Nutzer die App selbst an
-            (<strong>Weitere Apps</strong> → Rechtsklick → <strong>Anheften</strong>).
-          </p>
+      In Teams für alle anheften: Teams-Apps → Einrichtungsrichtlinien → Global → Angeheftete Apps → Apps hinzufügen → die App → Speichern. Wirkt nach einigen Stunden. In Outlook heftet jeder Nutzer die App selbst an (Weitere Apps → Rechtsklick → Anheften). <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#teams-app-für-alle-anheften" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
         </details>
       </div>
       {% endif %}
@@ -1580,14 +1534,14 @@
   </div>
   <div class="step-body">
     <p class="hint" style="margin-bottom:12px">
-      Erstellt in Exchange Online (Loop-Back-Architektur):
+      Erstellt in Exchange Online:
       <ul style="margin:8px 0 0 16px;line-height:1.7">
         <li><strong>Outbound Connector</strong> → <code>{{ e.public_hostname or "hostname" }}:25</code> (EXO → Gateway)</li>
         {% if s.REINJECT_MODE == 'smtp' %}
-        <li><strong>Inbound Connector</strong> ← <code>{{ e.public_hostname or "hostname" }}</code> (Gateway → EXO, TLS required)</li>
+        <li><strong>Inbound Connector</strong> ← <code>{{ e.public_hostname or "hostname" }}</code> (Gateway → EXO, TLS)</li>
         {% endif %}
-        <li><strong>Transport Rule</strong>: Post der im Gateway aktivierten Postfächer (Mitglieder der Gruppe <code>{{ e.exo_dg_sig }}</code>) via Gateway — außer Mails, die schon durchs Gateway gelaufen sind (Kopfzeile <code>{{ s.LOOP_HEADER or 'X-Sig-Applied' }}</code>; sie besagt nur „verarbeitet“, nicht „signiert“)</li>
-      </ul>
+        <li><strong>Transport Rule</strong>: Post der aktivierten Postfächer (Gruppe <code>{{ e.exo_dg_sig }}</code>) via Gateway, außer bereits verarbeiteter Mails (<code>{{ s.LOOP_HEADER or 'X-Sig-Applied' }}</code>)</li>
+      </ul> <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#verbindung-zu-exchange-online-was-angelegt-wird" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
     {% if not e.azure_app_created %}
     <div class="alert warn" style="margin-bottom:0">Erst Schritt 4 (Entra-Login) abschließen.</div>

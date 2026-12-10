@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.95 — 2026-12-11 — Hinweise in der Oberfläche als Kurzfassung
+
+- Erklärtexte in der Oberfläche sind jetzt Kurzfassungen mit höchstens 300 sichtbaren Zeichen: ein, zwei Sätze, ohne Aufklappbereich und ohne Tabelle. Wo mehr dazugehört, führt „Mehr dazu“ zur Langfassung in `docs/hintergruende.md` auf GitHub. Betroffen sind rund 80 Hinweise auf den Seiten Postfächer, Notbetrieb, Verbindung, Erweitert, S/MIME, Einrichtung und weiteren.
+- Der Aufklappbereich „mehr…“ der Lizenz-Erklärung entfällt; die Zwei-Wege-Erklärung steht in der Langfassung.
+- Die Liste der verfügbaren Signatur-Variablen im Vorlagen-Editor steht nicht mehr unter dem Editor, sondern in der Langfassung („Signatur-Variablen“); der Hinweis nennt weiter die Namensräume und führt zu allen Variablen.
+
+**Zu tun:** nichts.
+
 ## v1.15.94 — 2026-12-10 — Knöpfe „Verschlüsseln“/„Signieren“ wirken im Gateway
 
 - Die Kopfzeile `X-Exo-Smime`, die die Knöpfe des Add-ins „Senden & S/MIME“ am Entwurf setzen, wird jetzt ausgewertet: `verschluesseln` verschlüsselt die Mail wie `#enc` im Betreff, `signieren` lässt die normale Signatur, `keine` unterdrückt die digitale Signatur wie `#nodigsig`. Für Verschlüsselung gelten dieselben Regeln wie bei `#enc` (Zertifikat, Portal, Unzustellbarkeitsmeldung bei abgeschaltetem S/MIME).

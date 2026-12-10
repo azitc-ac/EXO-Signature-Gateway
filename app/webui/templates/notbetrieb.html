@@ -263,12 +263,8 @@
 <div class="settings-card" style="margin-bottom:18px">
   <h2 style="margin-top:0">Postfachberechtigungen</h2>
   <p class="hint" style="margin-top:0">
-    Abbild von Vollzugriff, „Senden als“ und „Senden im Auftrag“ aus Exchange, täglich erneuert.
-    Im Störfall gilt der zuletzt gesehene Stand. Postfächer, auf die ein aktiviertes Postfach
-    Vollzugriff hat, kommen mit in die Kopie. Gruppen werden eine Ebene tief aufgelöst.
-    Mitgelesen werden Verteiler, Microsoft-365-Gruppen und externe Benutzer: Post an sie
-    stellt das Gateway im Notfall den Mitgliedern bzw. an die externe Adresse zu.
-  </p>
+      Abbild von Vollzugriff, „Senden als“ und „Senden im Auftrag“ aus Exchange, täglich erneuert; im Störfall gilt der zuletzt gesehene Stand. Gruppen werden eine Ebene tief aufgelöst; Post an Verteiler und Gruppen stellt das Gateway den Mitgliedern zu. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-berechtigungen-im-abbild" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
   <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
     {% if aktiv %}<button class="btn secondary btn-sm" id="nb-rechte-btn" onclick="nbRechteAbgleichen()">Rechte jetzt lesen</button>{% endif %}
     <span id="nb-rechte-stand" class="muted"></span>
@@ -295,13 +291,8 @@
 <div class="settings-card" style="margin-bottom:18px">
   <h2 style="margin-top:0">Post von außen im Notfall</h2>
   <p class="hint" style="margin-top:0">
-    Solange der Notfall ausgerufen ist, nimmt das Gateway Post aus dem Internet an — nur für Postfächer
-    des eigenen Tenants, alles andere wird schon beim Empfänger abgewiesen (kein offenes Relay).
-    Damit sie ankommt, zeigt der MX der Domäne auf das Gateway und die Firewall lässt Port 25 aus dem
-    Internet durch; beides ist im Normalbetrieb nicht so und wird nach der Störung zurückgestellt.
-    Geprüft werden SPF, DKIM und DMARC: abweisen, was die Absenderdomäne so verlangt oder sich als
-    eigene Domäne ausgibt, Zweifelhaftes in Junk-E-Mail. Noch ohne Inhaltsfilter.
-  </p>
+      Solange der Notfall ausgerufen ist, nimmt das Gateway Post aus dem Internet an, nur für Postfächer des eigenen Tenants (kein offenes Relay). Dazu zeigt der MX auf das Gateway und Port 25 ist offen. Geprüft werden SPF, DKIM und DMARC, noch ohne Inhaltsfilter. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-annahme-von-post-aus-dem-internet" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
   <dl id="nb-eingang-stand" class="nb-kennzahlen"></dl>
   <div class="settings-row">
     <label class="checkbox-label">
@@ -332,14 +323,8 @@
 <div class="settings-card" id="nb-onprem-karte" style="margin-bottom:18px">
   <h2 style="margin-top:0">On-Prem-Postfächer</h2>
   <p class="hint" style="margin-top:0">
-    Liegen Postfächer noch auf einem eigenen Exchange-Server (gemeinsamer Namensraum: Exchange Online führt
-    sie als externe Benutzer mit eigener Adresse), leitet Exchange Online deren Post im Normalbetrieb dorthin.
-    Im Notfall übernimmt das Gateway — über einen Zielserver aus
-    <a href="/settings/routing#weiterleitungsziele">Einstellungen → Mail-Routing</a>. Weitergeleitet wird nur,
-    was im Abbild als On-Prem-Postfach steht, nie eine ganze Domäne. Gibt es für die Domäne schon eine
-    Route auf einen Zielserver, gilt diese. Ohne Ziel weist das Gateway solche Post im Notfall ab bzw. legt
-    sie in die Warteschlange; nach der Störung stellt Exchange sie zu.
-  </p>
+      Postfächer auf einem eigenen Exchange-Server (gemeinsamer Namensraum) bedient Exchange Online sonst dorthin. Im Notfall übernimmt das Gateway über einen Zielserver aus Einstellungen → Mail-Routing, nur für Postfächer im Abbild. Ohne Ziel wird abgewiesen bzw. gewartet. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-postfächer-auf-exchange-vor-ort" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
   {% call statuszeile('nb-onprem-stand', 'warnung' if onprem.ohne_ziel else 'ok') %}{{ onprem.postfaecher }} Postfächer liegen on-prem,
     {{ onprem.ohne_ziel }} davon ohne Ziel.{% endcall %}
   <div class="settings-row">
@@ -360,11 +345,9 @@
     <button class="btn secondary" id="nb-onprem-probe-btn" onclick="nbOnpremProbe()">Weg prüfen</button>
     <span id="nb-onprem-probe-msg"></span>
   </div>
-  <p class="hint" style="margin:4px 0 0">„Weg prüfen“ verbindet sich wie die Zustellung und fragt bis zum
-    Empfänger (RCPT) — ohne etwas zu senden. Das Ergebnis zählt zur Bereitschaft. Löst der Name des Ziels
-    nur öffentlich auf, ginge die Post im Notfall über den Internetanschluss zurück ins eigene Netz — ein
-    Eintrag unter <a href="/advanced#hosts-eintraege">Einstellungen → Erweitert → Hosts-Einträge</a> führt sie
-    direkt hin, die Zertifikatsprüfung bleibt beim Namen.</p>
+  <p class="hint" style="margin:4px 0 0">
+      „Weg prüfen“ verbindet sich wie die Zustellung und fragt bis zum Empfänger (RCPT), ohne etwas zu senden; das Ergebnis zählt zur Bereitschaft. Löst der Name des Ziels nur öffentlich auf, hilft ein Eintrag unter Einstellungen → Erweitert → Hosts-Einträge. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-weg-prüfen" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
 </div>
 
 <!-- Direktversand-Probe -->
@@ -375,12 +358,8 @@
 <div class="settings-card" style="margin-bottom:18px">
   <h2 style="margin-top:0">Webmail auf die Geräte bringen</h2>
   <p class="hint" style="margin-top:0">
-    Im Notfall installiert niemand mehr etwas — bring die Notfall-Mail vorher auf die Geräte.
-    <strong>Die Nutzer öffnen die App und werden geführt:</strong> Im Normalbetrieb zeigt sie „Dein
-    Notfall-Zugang“ — Microsoft-Anmeldung, dann Passkey oder Authenticator-App einrichten. Im ausgerufenen
-    Notfall zeigt sie zuerst die Anmeldung. Niemand braucht eine Adresse. Verteile immer diese, Passkeys gelten
-    nur für den Namen, unter dem sie eingerichtet wurden: <code>{{ webmail_url }}</code>.
-  </p>
+      Im Notfall installiert niemand mehr etwas — bring die Notfall-Mail vorher auf die Geräte. Die App führt die Nutzer: im Normalbetrieb zu „Dein Notfall-Zugang“ (Passkey oder Authenticator einrichten), im Notfall zur Anmeldung. Passkeys gelten nur für diesen Namen: <code>{{ webmail_url }}</code>. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-notfall-mail-auf-die-geräte-bringen" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
   <p class="hint" id="nb-faktor-abdeckung">
     Zweiter Faktor: <strong>{{ faktor_abdeckung.eingerichtet }} von {{ faktor_abdeckung.nutzer }}</strong>
     Benutzerpostfächern eingerichtet{% if faktor_abdeckung.nutzer and faktor_abdeckung.eingerichtet < faktor_abdeckung.nutzer %}
@@ -392,11 +371,8 @@
   <summary>Windows-PCs (Microsoft Edge) <span class="hint">— empfohlen, still per Richtlinie</span></summary>
   <div class="nb-klapp-inhalt">
   <p class="hint" style="margin-top:0">
-    Die Edge-Richtlinie <em>Configure list of force-installed Web Apps</em> (<code>WebAppInstallForceList</code>)
-    installiert die App still bei allen Nutzern, mit Eintrag im Startmenü und Verknüpfung auf dem Desktop.
-    In Edge können die Nutzer sie nicht deinstallieren. Lass die Richtlinie dauerhaft stehen: Fällt sie weg,
-    entfernt Edge die App beim nächsten Laden der Richtlinien von selbst. Wert der Richtlinie:
-  </p>
+      Die Edge-Richtlinie <code>WebAppInstallForceList</code> installiert die App still bei allen Nutzern, mit Startmenü-Eintrag und Desktop-Verknüpfung. Lass die Richtlinie dauerhaft stehen: Fällt sie weg, entfernt Edge die App wieder. Wert der Richtlinie: <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-edge-app-per-richtlinie-installieren" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
   <div class="feld-werkzeuge">
     <div class="feld-knoepfe">
       <button type="button" class="copy-btn" data-copy-target="nb-edge-richtlinie"
@@ -405,15 +381,8 @@
     <pre id="nb-edge-richtlinie" class="code-block">{{ edge_richtlinie }}</pre>
   </div>
   <p class="hint">
-    Gruppenrichtlinie: <em>Computer- bzw. Benutzerkonfiguration → Administrative Vorlagen → Microsoft Edge →
-    Configure list of force-installed Web Apps</em> (Vorlage <code>MSEdge.admx</code>), Wert wie oben. Ohne
-    Vorlage: Registrierung <code>HKLM\SOFTWARE\Policies\Microsoft\Edge</code>, Wert
-    <code>WebAppInstallForceList</code> (REG_SZ).
-    Intune: <em>Geräte → Konfiguration → Erstellen → Einstellungskatalog</em>, Kategorie <em>Microsoft Edge</em>,
-    Einstellung <em>Configure list of force-installed Web Apps</em>, Wert wie oben.
-    Ohne Richtlinie: In Edge auf das App-Symbol in der Adressleiste → „Installieren“.
-    Die Edge-App hängt an nichts von Microsoft 365 — sie ist der robuste Weg.
-  </p>
+      Per Gruppenrichtlinie (Vorlage MSEdge.admx), Registrierung (<code>WebAppInstallForceList</code>) oder Intune (Einstellungskatalog, Microsoft Edge). Ohne Richtlinie: in Edge das App-Symbol in der Adressleiste → „Installieren“. Die Edge-App hängt an nichts von Microsoft 365. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-edge-richtlinie-verteilen" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
   </div>
   </details>
 
@@ -425,12 +394,8 @@
   </summary>
   <div class="nb-klapp-inhalt">
   <p class="hint" style="margin-top:0">
-    Die Teams-App „Notfall-Mail“ zeigt dieselbe Seite als Reiter in Teams — bequem im Alltag und bei einem
-    Ausfall nur von Exchange Online. Sie braucht aber Teams und damit die Microsoft-Anmeldung: Fällt
-    Microsoft 365 oder Entra breiter aus, startet sie nicht. Verteile deshalb beide. Den zweiten Faktor
-    richten die Nutzer aus dem Reiter heraus im Browser ein — die Microsoft-Anmeldung lässt sich in Teams nicht
-    einbetten.
-  </p>
+      Die Teams-App „Notfall-Mail“ zeigt dieselbe Seite als Reiter. Sie braucht Teams und die Microsoft-Anmeldung und startet nicht, wenn Microsoft 365 oder Entra breiter ausfällt — verteile deshalb beide. Den zweiten Faktor richten die Nutzer im Browser ein. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-teams-app-und-edge-app" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
   {% if teams_notfall %}
   <p class="hint">
     <a class="btn secondary btn-sm" href="/notbetrieb/notfall-teams-app.zip">Paket herunterladen</a>
@@ -471,12 +436,8 @@
     „Zum Home-Bildschirm“; Chrome/Edge: „App installieren“).
   </p>
   <p class="hint">
-    Mit Intune: <em>Apps → All Apps → Create</em>, Typ „iOS/iPadOS web clip“ (mit „Full screen“: Yes),
-    „Windows web link“ oder für Android Enterprise ein Web-Link über Managed Google Play; App URL wie oben.
-    Weise ihn als <em>Available</em> zu: Als <em>Required</em> zugewiesene Web-Clips lassen sich auf iOS nur
-    über die Zuweisung <em>Uninstall</em> wieder entfernen. „Require a managed browser“ öffnet den Link in
-    Microsoft Edge — nur nötig, wenn eure App-Schutzrichtlinien das verlangen.
-  </p>
+      Mit Intune als Web-Link bereitstellen (iOS: Web-Clip mit „Full screen“, Windows: Web-Link, Android Enterprise: Managed Google Play), App URL wie oben. Als Available zuweisen — als Required zugewiesene Web-Clips lassen sich auf iOS nur über Uninstall entfernen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-web-link-auf-mobilgeräten" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
   </div>
   </details>
 </div>
@@ -515,13 +476,8 @@
 
   <h3>Zweiter Faktor</h3>
   <p class="hint" style="margin-top:0">
-    Kennwort allein reicht nicht: Dazu kommt ein Passkey (Fingerabdruck, Gesicht, Windows Hello,
-    Sicherheitsschlüssel) oder ein Code aus einer Authenticator-App (TOTP). Eingerichtet wird er im
-    Normalbetrieb nach einer Microsoft-Anmeldung, damit nur die Person selbst ihn einrichten kann — unter
-    <code>{{ webmail_url }}/einrichten</code>. Auch das prüft das Gateway
-    ohne Cloud. Microsoft verlangt dabei eine frische Anmeldung; wer dort noch keine MFA-Methode hat, wird
-    zuerst durch deren Einrichtung geführt.
-  </p>
+      Kennwort allein reicht nicht: Dazu kommt ein Passkey oder ein Code aus einer Authenticator-App (TOTP). Eingerichtet wird er im Normalbetrieb nach einer Microsoft-Anmeldung unter <code>{{ webmail_url }}/einrichten</code>; das Gateway prüft ihn ohne Cloud. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-zweiter-faktor" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
   <p class="hint">
     Ein Passkey gilt nur für den Namen, unter dem er eingerichtet wurde. Ändert sich der Name des Gateways
     (oder öffnet jemand das Webmail unter einem anderen Namen oder per IP-Adresse), bleibt dort nur der Code

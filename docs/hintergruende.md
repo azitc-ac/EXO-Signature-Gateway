@@ -1,0 +1,387 @@
+# Hintergründe zur Oberfläche
+
+Die Hinweise in der Oberfläche sind kurz gehalten. Hier steht die Langfassung. Jede Überschrift gehört zu einem „Mehr dazu“-Link in der Oberfläche (geprüft in `tests/test_hinweise_kurz.py`).
+
+## Name und Prefix der EXO-Objekte
+
+Prefix für EXO-Objekte (Connectors, Rules, Distribution Groups). Änderung gilt erst nach erneutem Ausführen des Setup-Assistenten. Der Name steht auch in den Outlook-Add-ins und der Teams-App: Nach einer Änderung erscheint die Aufgabe, beide Add-ins im Admin Center und die Teams-App im Katalog zu aktualisieren (danach bis zu 72 Stunden Verteilung).
+
+## Hosts-Einträge
+
+Löst Namen im Gateway auf eine feste Adresse auf, vor dem DNS — wie die hosts-Datei. Gedacht für ein Ziel, dessen Name nur öffentlich auflöst (etwa der Exchange-Server on-prem für den Notbetrieb): Mit einem Eintrag geht die Verbindung direkt zur internen Adresse, und die Zertifikatsprüfung bleibt beim Namen. Gilt für alle Verbindungen des Gateways (Weiterleitungsziele, Domänencontroller, Graph …), nicht für den Direktversand. Wirkt sofort; jede erste Nutzung steht im Protokoll.
+
+## Gemischte Empfänger: vollständige Liste oder getrennte Zustellung
+
+**Vollständige Empfängerliste**: Der interne Empfänger bekommt genau **eine** signierte Kopie, in deren Kopfzeile *alle* Empfänger (auch die externen) stehen — Antworten-an-Alle erreicht damit den ganzen Verteiler. Weil das Gateway dafür kurz abwartet, ob die zusammengehörige externe Teilnachricht eintrifft, kann diese Kopie **wenige Sekunden später** ankommen. Kein Duplikat, kein Verlust.
+
+**Getrennte Zustellung**: Jede Teilnachricht geht sofort nur an ihre eigenen Empfänger. Am schnellsten, aber in der Kopfzeile der internen Kopie fehlen die externen Empfänger — Antworten-an-Alle ist dort **unvollständig**.
+
+## Grenzen des Graph-Wegs für eingehende Post
+
+Bekannte Grenzen des Graph-Wegs: Verschlüsselte oder signierte Einladungen externer Absender kommen über diesen Weg als `.ics`-Anlage an, und die Original-Kopfzeilen stehen nicht in der Nachricht. Mails, die noch verschlüsselt oder signiert sind (etwa ohne Schlüssel im Gateway), gehen weiter per IMAP — Graph kann sie nicht abbilden. In den Modi SMTP und Graph-only hat die Einstellung keine Wirkung.
+
+## Sende-Identitäten über Graph
+
+Standardmäßig **an**. Ausschalten nur, wenn Graph für Sende-Identitäten dauerhaft nicht geht: Dann folgt auch Identitätspost dem allgemeinen Rückweg (im SMTP-Modus über den Smarthost) — und die Absenderdomäne braucht die Gateway-IP im SPF-Eintrag, sonst droht SPF-Fail. Scheitert Graph im Einzelfall (etwa bevor die Sende-Umfang-Änderung propagiert ist), fällt die Zustellung ohnehin automatisch auf den allgemeinen Rückweg zurück.
+
+## Zweite Anwendung für die SMTP-Einlieferung
+
+Normalerweise leer lassen — dann meldet sich das Gateway mit seiner Hauptanwendung an. Nur nötig, wenn diese die Berechtigung `SMTP.SendAsApp` nicht führt und dafür eine zweite Registrierung angelegt wurde. Ist beides vorhanden, wird zuerst die Hauptanwendung versucht und die hier eingetragene als Ausweichweg.
+
+## Eingehende Post externer Absender über Port 587
+
+Betrifft **eingehende** Nachrichten von Absendern ausserhalb des Tenants, die Graph nicht zustellen kann. Weil eine Anmeldung einen passenden Absenderkopf verlangt, wird die Nachricht dann **umgeschrieben**: Als Absender erscheint dieses Postfach, die echte Adresse bleibt nur in der Antwortadresse erhalten.
+
+Bleibt das Feld leer, entfällt der Weg ersatzlos — die betroffene Nachricht wird nicht zugestellt. Im Modus **Graph++** ist das der Regelfall und unbedenklich, weil dort intern per IMAP zugestellt wird.
+
+## Absenderprüfung: Adresse oder Zertifikat
+
+Exchange Online legt beim Einliefern ein Zertifikat auf `mail.protection.outlook.com` vor — dasselbe, an dem ein Exchange vor Ort im Hybrid-Betrieb Exchange Online erkennt. *Adresse oder Zertifikat* nimmt Post an, wenn eines davon passt; damit läuft das Gateway auch hinter einer Firewall, die die Absenderadresse umschreibt. Das Zertifikat wird dabei nur angefordert, wenn die Adresse nicht reicht. *Adresse und Zertifikat* verlangt beides. Die Tenant-Kennung wird in jeder Stufe geprüft.
+
+## Firewall mit Source-NAT (PROXY-Protokoll)
+
+Läuft das Gateway hinter einer Firewall, die bei Port 25 die Absenderadresse auf ihre eigene umschreibt (Source-NAT), sieht es Exchange Online nur als diese Adresse und weist ab. Unterstützt die Firewall das PROXY-Protokoll (v1 oder v2), trage hier ihre interne Adresse ein und schalte es dort für die Weiterleitung an Port 25 ein. Das Gateway prüft dann die mitgelieferte Ursprungsadresse. Von hier eingetragenen Adressen muss der Vorspann kommen, sonst wird die Verbindung geschlossen. Andere Geräte sind nicht betroffen. Leer lassen, wenn die Firewall die Absenderadresse nicht ändert. Kann die Firewall kein PROXY-Protokoll: ihre Adresse unter SMTP-Relay mit der Rolle „vorgelagertes Gateway“ eintragen, nicht als gewöhnliches Gerät.
+
+## Zustellweg der Bestätigungsmail an die CA
+
+**Automatisch**: sendet über denselben Weg wie jede andere ausgehende Mail (Einstellung `REINJECT_MODE`) — im SMTP-Modus über den EXO-Smarthost (Port 25 oder der eingestellte), im Graph-Modus per Graph `sendMail`. In beiden Fällen läuft die Mail durch Exchange und ist damit SPF/DKIM-authentifiziert.
+
+**Graph API erzwingen**: `sendMail` → Exchange → Transport-Connector → Gateway → MX der CA, unabhängig von `REINJECT_MODE`.
+
+**Debug: Direktversand**: DNS-MX-Auflösung, direkt zum MX der CA auf Port 25, komplett an Exchange vorbei. Nur zu Diagnosezwecken. Die CA lehnt solche Post in der Regel als nicht authentifiziert ab, weil sie nicht über den SPF/DKIM-autorisierten Exchange-Absender läuft.
+
+## Zustimmungsseite bei der Einrichtung
+
+Microsoft zeigt nach der Anmeldung eine Zustimmungsseite mit diesen **delegierten** Rechten. Sie gelten nur zusammen mit deinem Konto und nur so weit, wie deine eigene Rolle reicht. Den Haken *„Im Namen Ihrer Organisation zustimmen“* brauchst du dafür nicht: Ohne ihn gilt die Zustimmung nur für dein Konto, und das genügt für die Einrichtung.
+
+## Update und Versionswahl
+
+Lädt die aktuelle Version aus dem Git-Repository und baut den Container neu. Voraussetzung: der Update-Dienst (`exo-gateway-updater.service`) muss auf dem Host laufen (Einrichtung → Update-Dienst). Im Kanal „Stabil“ kann gezielt eine bestimmte Version gewählt werden — auch ein Rollback auf eine ältere Version ist damit möglich (Code-Stand; Einstellungen bleiben unverändert).
+
+## Backup: Geheimnisse im Archiv
+
+**Vertraulich:** Das Archiv enthält alle Geheimnisse des Gateways — die Anmeldedaten der App, das Anmeldezertifikat, die ACME-Kontoschlüssel und die S/MIME-Privatschlüssel samt ihrem Passwort. Das gilt auch mit Key Vault: Dort bleibt eine lokale Rückfallkopie jedes Schlüssels. Bewahre das Archiv so sicher auf wie die Schlüssel selbst, also nicht in einem geteilten Ordner oder Postfach.
+
+## DMARC-Berichte
+
+Empfänger wie Google, Microsoft oder Yahoo schicken täglich Sammelberichte darüber, ob Post im Namen deiner Domänen SPF, DKIM und DMARC bestanden hat. Sie gehen an die `rua=`-Adresse deines DMARC-Eintrags. Das Gateway liest sie von dort (nur lesend, alle sechs Stunden), wertet sie aus und meldet neue Befunde.
+
+## DMARC: Postfach für die Berichte
+
+Die Adresse aus `rua=mailto:…`. Ein Postfach (auch ein geteiltes) liest das Gateway mit seinen vorhandenen Rechten. Für eine Microsoft-365-Gruppe braucht es zusätzlich `Group-Conversation.Read.All` — bei aktiver Postfach-Eingrenzung an einer eigenen DMARC-Lese-App, die „Fehlende Berechtigungen erteilen“ anlegt. Leer = Auswertung aus.
+
+## Kampagnen und Banner
+
+Eine Kampagne zeigt ein **Banner** für einen **Zeitraum**, optional nur einer **Zielgruppe**. Ist zum Sendezeitpunkt eine passende Kampagne aktiv, gewinnt ihr Banner über das sonst zugewiesene. Ohne aktive Kampagne bleibt alles wie eingestellt — kein Eingriff in den Mailfluss, nur der Banner-Teil der Signatur. Unter **Übernahme erzwingen für** legst du fest, welche Postfächer den Banner der Kampagne bekommen — je nachdem, welchen Banner sie sonst hätten. Kampagnen gelten für Mails, unter die das Gateway einen Banner setzt — **nicht für Abwesenheitsnotizen**: Die Notiz behält den regulären Banner des Postfachs.
+
+## Antwort-Signatur
+
+**Antwort-Signatur:** Antwortet ein Absender in einem Thread, in dem er *schon geschrieben* hat (ab der 2. eigenen Mail), wird nicht erneut der volle Block angehängt — sondern die hier/pro Postfach gewählte Antwort-Signatur (oder nichts bei „— keine —"). Neue Mails und die *erste* Antwort bekommen weiter die Standardsignatur.
+
+## Rechtliche Seiten im App-Paket
+
+Erscheinen im App-Paket für Outlook/Teams. Trag die Seiten deiner Organisation ein (nur https). Ohne Eintrag zeigen sie auf die öffentliche Seite /self/rechtliches. Nach einer Änderung das App-Paket neu herunterladen (*Einstellungen → Einrichtung → Outlook Add-in → App-Paket herunterladen*) und unter Integrierte Apps hochladen.
+
+## Self-Service: wer Vorlagen wählen darf
+
+Mitglieder der angehakten Gruppen wählen im Self-Service ihre Vorlagen selbst, alle anderen nur an/aus/Zeitraum — welche Kategorien, legen die Schalter darunter fest. Einzelne Postfächer lassen sich über das Feld `self_templates` im Postfach-Eintrag freischalten. Banner, Disclaimer und Add-in-Auswahl sind dort nie wählbar, ebenso eine festgelegte Vorlage (siehe oben).
+
+## Notbetrieb: Berechtigungen im Abbild
+
+Abbild von Vollzugriff, „Senden als“ und „Senden im Auftrag“ aus Exchange, täglich erneuert. Im Störfall gilt der zuletzt gesehene Stand. Postfächer, auf die ein aktiviertes Postfach Vollzugriff hat, kommen mit in die Kopie. Gruppen werden eine Ebene tief aufgelöst. Mitgelesen werden Verteiler, Microsoft-365-Gruppen und externe Benutzer: Post an sie stellt das Gateway im Notfall den Mitgliedern bzw. an die externe Adresse zu.
+
+## Notbetrieb: Annahme von Post aus dem Internet
+
+Solange der Notfall ausgerufen ist, nimmt das Gateway Post aus dem Internet an — nur für Postfächer des eigenen Tenants, alles andere wird schon beim Empfänger abgewiesen (kein offenes Relay). Damit sie ankommt, zeigt der MX der Domäne auf das Gateway und die Firewall lässt Port 25 aus dem Internet durch; beides ist im Normalbetrieb nicht so und wird nach der Störung zurückgestellt. Geprüft werden SPF, DKIM und DMARC: abweisen, was die Absenderdomäne so verlangt oder sich als eigene Domäne ausgibt, Zweifelhaftes in Junk-E-Mail. Noch ohne Inhaltsfilter.
+
+## Notbetrieb: Postfächer auf Exchange vor Ort
+
+Liegen Postfächer noch auf einem eigenen Exchange-Server (gemeinsamer Namensraum: Exchange Online führt sie als externe Benutzer mit eigener Adresse), leitet Exchange Online deren Post im Normalbetrieb dorthin. Im Notfall übernimmt das Gateway — über einen Zielserver aus Einstellungen → Mail-Routing. Weitergeleitet wird nur, was im Abbild als On-Prem-Postfach steht, nie eine ganze Domäne. Gibt es für die Domäne schon eine Route auf einen Zielserver, gilt diese. Ohne Ziel weist das Gateway solche Post im Notfall ab bzw. legt sie in die Warteschlange; nach der Störung stellt Exchange sie zu.
+
+## Notbetrieb: Weg prüfen
+
+„Weg prüfen“ verbindet sich wie die Zustellung und fragt bis zum Empfänger (RCPT) — ohne etwas zu senden. Das Ergebnis zählt zur Bereitschaft. Löst der Name des Ziels nur öffentlich auf, ginge die Post im Notfall über den Internetanschluss zurück ins eigene Netz — ein Eintrag unter Einstellungen → Erweitert → Hosts-Einträge führt sie direkt hin, die Zertifikatsprüfung bleibt beim Namen.
+
+## Notbetrieb: Edge-App per Richtlinie installieren
+
+Die Edge-Richtlinie *Configure list of force-installed Web Apps* (`WebAppInstallForceList`) installiert die App still bei allen Nutzern, mit Eintrag im Startmenü und Verknüpfung auf dem Desktop. In Edge können die Nutzer sie nicht deinstallieren. Lass die Richtlinie dauerhaft stehen: Fällt sie weg, entfernt Edge die App beim nächsten Laden der Richtlinien von selbst. Wert der Richtlinie:
+
+## Notbetrieb: Edge-Richtlinie verteilen
+
+Gruppenrichtlinie: *Computer- bzw. Benutzerkonfiguration → Administrative Vorlagen → Microsoft Edge → Configure list of force-installed Web Apps* (Vorlage `MSEdge.admx`), Wert wie oben. Ohne Vorlage: Registrierung `HKLM\SOFTWARE\Policies\Microsoft\Edge`, Wert `WebAppInstallForceList` (REG_SZ). Intune: *Geräte → Konfiguration → Erstellen → Einstellungskatalog*, Kategorie *Microsoft Edge*, Einstellung *Configure list of force-installed Web Apps*, Wert wie oben. Ohne Richtlinie: In Edge auf das App-Symbol in der Adressleiste → „Installieren“. Die Edge-App hängt an nichts von Microsoft 365 — sie ist der robuste Weg.
+
+## Notbetrieb: Teams-App und Edge-App
+
+Die Teams-App „Notfall-Mail“ zeigt dieselbe Seite als Reiter in Teams — bequem im Alltag und bei einem Ausfall nur von Exchange Online. Sie braucht aber Teams und damit die Microsoft-Anmeldung: Fällt Microsoft 365 oder Entra breiter aus, startet sie nicht. Verteile deshalb beide. Den zweiten Faktor richten die Nutzer aus dem Reiter heraus im Browser ein — die Microsoft-Anmeldung lässt sich in Teams nicht einbetten.
+
+## Notbetrieb: Web-Link auf Mobilgeräten
+
+Mit Intune: *Apps → All Apps → Create*, Typ „iOS/iPadOS web clip“ (mit „Full screen“: Yes), „Windows web link“ oder für Android Enterprise ein Web-Link über Managed Google Play; App URL wie oben. Weise ihn als *Available* zu: Als *Required* zugewiesene Web-Clips lassen sich auf iOS nur über die Zuweisung *Uninstall* wieder entfernen. „Require a managed browser“ öffnet den Link in Microsoft Edge — nur nötig, wenn eure App-Schutzrichtlinien das verlangen.
+
+## SMTP-Relay und Einlieferung
+
+Hier geht es um SMTP-Relay und SMTP-Einlieferung allgemein. Lässt Geräte und Anwendungen im eigenen Netz — Drucker, Scanner, Fachanwendungen — ihre E-Mails über das Gateway versenden, so wie über einen lokalen Exchange-Server. Nur eingetragene Geräte bzw. angemeldete Sende-Identitäten dürfen einliefern, alle anderen werden abgewiesen. Die **IP-Geräteliste** (unten) setzt den Rückweg „SMTP Port 25" voraus; die authentifizierte Einlieferung über **Port 587** (Sende-Identitäten) läuft auch in den Graph-Modi — dann stellt das Gateway per Graph zu.
+
+## Sende-Identität: Login und Postfach
+
+Der **Login** ist der EXO-Alias; mit der **Domäne** ergibt er die Adresse der Shared Mailbox (`login@domäne`). Diese wird beim Anlegen automatisch in Exchange erzeugt (unlizenziert) und ist zugleich Absender und Antwort-Postfach. Ohne den Haken **auch extern senden** darf die Identität nur an Empfänger im eigenen Tenant zustellen (Vorgabe).
+
+## Verteilerliste: Mail von außerhalb annehmen
+
+Exchange lässt an Verteilerlisten sonst nur angemeldete Absender zu und weist alles andere ab, ohne dass der Absender einen Fehler sieht — er bekommt eine Annahmebestätigung, die Liste erhält nichts. Nötig, wenn ein externer Dienst an die Liste schreibt, etwa für die Bestätigungsmails des Lizenz-Hubs.
+
+## Zertifikatserneuerung: Ankündigung
+
+Bei der ersten Erneuerungsschwelle kündigt das Gateway die Bestellung an und bestellt erst bei der nächsten. Die Ankündigung geht an die Verwaltung, wenn der Postfachinhaber eingewilligt hat, dass für ihn bestellt wird — sonst an ihn selbst (unter „Nachrichten an Postfachinhaber“). Ausgeschaltet wird trotzdem verlängert, nur ohne Ankündigung.
+
+## Nachrichten an Postfachinhaber
+
+Betrifft **nicht** die Verwaltung, sondern die Postfachinhaber selbst: „Bitte bestätigen: Zertifikat für Ihre E-Mail-Adresse" während einer Bestellung und „Digitale Signatur für Ihre E-Mails ist aktiv", sobald sie eingerichtet ist. Wortlaut beider Nachrichten unter Vorlagen anpassbar.
+
+Ausschalten heißt: Wo eine Zertifizierungsstelle eine Bestätigung durch den Postfachinhaber verlangt, erfährt er davon nichts — die Bestellung bleibt liegen.
+
+## Hybrid-Nutzer
+
+Nutzer, deren Postfach noch in der lokalen Exchange-Organisation liegt, erscheinen in der Postfachliste und lassen sich für Signatur, Banner und Disclaimer aktivieren. Aktivierte Hybrid-Nutzer kommen in die Verteilerliste des Gateways; ihre Post geht über den Smarthost an Exchange Online zurück. Das Outlook-Add-in ist für sie nicht verfügbar; Abwesenheit, Zertifikatsbezug über CASTLE oder den Hub und die Signatur in OWA (lokal) nur mit der Anbindung an Exchange lokal (erscheint unten, sobald der Haken gesetzt ist).
+
+## Anbindung an Exchange lokal (EWS)
+
+Optional. Damit verwaltet das Gateway Abwesenheit, Kalender-Automatik, Zertifikatsbezug und auf Wunsch die OWA-Signatur der Hybrid-Nutzer in der lokalen Exchange-Organisation (2016/2019/SE). Leer lassen = aus.
+
+Lokal nötig: ein Dienstkonto mit `New-ManagementRoleAssignment -Role ApplicationImpersonation -User <Konto>`, empfohlen mit `-CustomRecipientWriteScope` auf die Hybrid-Nutzer; EWS mit NTLM erreichbar.
+
+## Anbindung an Exchange lokal: Einrichtung
+
+Das Gateway legt im AD an, was es kann: Dienstkonto (auf Wunsch), Gruppe und das Recht, deren Mitglieder zu ändern. Scope und Rollenzuweisung brauchen die Exchange-Verwaltungsshell — die Befehle stehen unten zum Kopieren, danach „Prüfen“. Wer alles selbst ausführen will, nimmt die ganze Befehlsliste.
+
+## OWA-Signatur für Hybrid-Nutzer
+
+Das Gateway schreibt die Signatur jedes aktivierten Hybrid-Nutzers in seine OWA der lokalen Exchange; OWA fügt sie bei neuen Mails selbst ein. Antworten bleiben beim Gateway (volle oder Antwort-Signatur). Die Signatur trägt dieselbe Kennung wie die des Add-ins, das Gateway setzt deshalb keine zweite. Stündlich abgeglichen, geschrieben wird nur bei Änderung. Nach dem Ausschalten nimmt der nächste Abgleich die übertragene Signatur wieder heraus (eine inzwischen selbst gesetzte bleibt).
+
+## EXO Signature HUB
+
+EXO Signature HUB ist ein Dienst von Alexander Zarenko - IT Consulting und autorisierten Partnerunternehmen. Du kannst dein Gateway mit EXO Signature HUB verbinden und mit einem API-Key registrieren. Solltest du Support benötigen, kannst du darüber Diagnose Log-Bundles direkt (kostenlos) hochladen; der Bezug von Zertifikaten kommerzieller Anbieter ist über EXO Signature HUB ebenso möglich — dieser ist eine **kostenpflichtige** Zusatzfähigkeit.
+
+## Guthaben für den Zertifikatsbezug
+
+Guthaben für den **Zertifikatsbezug**. Zertifikate sind Einzelkäufe bei wechselnden Zertifizierungsstellen; dafür wird im Voraus abgerechnet, die Zahlung erfolgt also stets vor der Leistung. **Nicht verbrauchtes Guthaben erstatten wir jederzeit auf Verlangen**, ohne Kündigung und ohne Begründung.
+
+Die **Lizenz** wird **nicht** hierüber bezahlt, sondern als Abo direkt per Karte, SEPA-Lastschrift oder PayPal — siehe Abschnitt „Lizenz" weiter unten. Brauchst du nur Lizenzen, brauchst du kein Guthaben.
+
+## Zertifikatsbezug über den Hub
+
+S/MIME-Zertifikate über EXO Signature HUB beziehen — nutzt die **Anbindung oben** (keine zweite Registrierung). Der private Schlüssel wird immer lokal erzeugt und verlässt das Gateway nie. Die verfügbaren Zertifizierungsstellen samt Preis kommen dynamisch vom HUB und werden **pro Postfach im S/MIME-Tab** gewählt (dort erst, sobald hier eingerichtet).
+
+## DigiCert mit eigenem CertCentral-Konto
+
+Alternative zum Zertifikatsbezug über den HUB: Nutzt du dein **eigenes DigiCert-CertCentral-Konto**, hinterlege hier den API-Key — Bestellung, Abholung und Einspielen laufen trotzdem vollautomatisch über das Gateway, abgerechnet wird direkt zwischen dir und DigiCert. Der private Schlüssel bleibt immer lokal. Die CA-Auswahl triffst du danach pro Postfach im S/MIME-Tab („DigiCert — eigenes CertCentral-Konto").
+
+## Hub-Mails an die Verteilerliste
+
+Je nach Zustand steht davor, dass noch keine Benachrichtigungs-Verteilerliste eingerichtet ist oder dass die Verteilerliste noch keine Mail von außerhalb des Tenants annimmt.
+
+Der Hub schickt Bestätigungs- und Zertifikatsmails von außerhalb des Tenants; ohne den Haken „Verteilerliste nimmt auch Mail von außerhalb des Tenants an“ weist Exchange sie stillschweigend ab. Richte die Liste unter Einstellungen → Benachrichtigungen & Tagesbericht ein und setze den Haken — dann steht diese Option zur Verfügung. Bis dahin bitte „Mail-Adresse eingeben…“ wählen.
+
+## Weiterleitung für fremde Tenants
+
+Post aus einem **anderen** Microsoft-365-Tenant weist das Gateway sonst ab. Steht der Tenant hier, geht seine Post vor jeder Bearbeitung **unverändert** an das Ziel. Erkannt wird der Tenant an seiner Kennung, die Exchange Online in den Kopf schreibt (`X-MS-Exchange-CrossTenant-Id`), nicht an der Absenderdomäne. Ist das Ziel nicht erreichbar, stellt Exchange Online später erneut zu.
+
+## Domänenregel: nur Postfächer am Ziel
+
+Ohne diese Option geht die **ganze Domäne** an das Ziel, auch Postfächer, die in Exchange Online liegen und dort einen unnötigen Umweg nehmen. Mit der Option geht nur an das Ziel, wer dort wirklich ein Postfach hat (in Exchange Online als *MailUser* geführt); alle übrigen Empfänger der Domäne stellt Exchange Online selbst zu.
+
+## Externe Post ohne Domänenregel
+
+Post an Adressen **außerhalb** deiner Domänen, für die keine Domänenregel greift, geht an das gewählte Ziel, zum Beispiel an `direkt` (siehe *Selbst zustellen*). Interne Empfänger bleiben bei Exchange Online. Eine einzelne externe Domäne nimmst du davon aus, indem du oben für sie die Regel *Exchange Online* anlegst.
+
+## Reputationsprobe bei Gmail und Outlook.com
+
+**Empfehlung, keine Pflicht:** Lege je ein Testpostfach bei Gmail und Outlook.com an und trage es hier ein (höchstens 5, durch Komma getrennt). Die interne Probe zeigt nur, ob Post bei dir ankommt. Große Anbieter beurteilen eine Versand-IP auch nach ihrer Vorgeschichte; Gmail etwa rät neuen Absendern, mit wenig Post zu beginnen, und weist bei zu viel vorübergehend ab. Eine Probe dorthin zeigt, ob deine Post angenommen, verzögert oder abgelehnt wird. „Zugestellt“ heißt nur, dass der Server des Anbieters sie angenommen hat — ob sie im Posteingang oder im Junk liegt, sieht das Gateway nicht.
+
+## Kopfzeile der Verarbeitungsmarkierung
+
+Kopfzeile, mit der das Gateway jede Mail markiert, die es zurück an Exchange gibt — auch unverändert durchgereichte (verhindert, dass die Transportregel sie erneut ans Gateway schickt). Sie besagt „verarbeitet“, nicht „signiert“. Nach einer Änderung „Regeln angleichen“ ausführen — sonst prüfen die Transportregeln weiter den alten Namen.
+
+## Rein interne Mails signieren
+
+Mails, bei denen **alle** Empfänger intern sind (Postfach dieses Tenants oder Adresse unter einer eigenen Domäne, kein externer Empfänger), werden standardmäßig unverändert durchgereicht — keine HTML-Signatur, kein S/MIME. Aktivieren, um auch rein interne Mails zu signieren; ist eine interne Signatur zugeordnet, gilt dann diese.
+
+## Antwort-Signatur: Add-in und Gateway
+
+Das Add-in „Signatur automatisch einfügen“ wählt bei Antworten schon beim Schreiben zwischen voller und Antwort-Signatur. Outlook nennt ihm die beantwortete Mail aber nicht überall (iPhone, Android); dort schätzt es sie. Das Gateway kennt sie beim Versand genau. Entscheiden beide verschieden, gilt hier die Wahl. Über den Knopf eingefügte Signaturen bleiben immer unberührt.
+
+## Richtlinien: Standard und Gruppen
+
+Unter Postfächer gibt es zwei Ebenen: die **Standardrichtlinie** für alle und darunter **benutzerdefinierte Richtlinien** je Gruppe, die Vorrang haben. Für jede Vorlage — Signatur, Antwort-, interne Signatur, Banner, Disclaimer, Abwesenheit und Add-in-Auswahl — entscheidet die Ebene, die für das Postfach greift: Ist sie fest, ist die Auswahl am Postfach und im Self-Service gesperrt; sonst ist ihr Wert der Ausgangspunkt, von dem das Postfach abweichen kann. Eine gesperrte eigene Wahl ruht und gilt wieder, sobald die Sperre entfällt.
+
+## Widerrufsprüfung vor dem Verschlüsseln
+
+Vor dem Verschlüsseln wird geprüft, ob das Zertifikat des Empfängers widerrufen wurde. Ist die Sperrliste des Trustcenters nicht erreichbar, gilt das Zertifikat als nicht verwendbar — die Nachricht geht dann über das Portal hinaus statt verschlüsselt. Sie fällt also nicht aus, nimmt aber einen anderen Weg.
+
+Abschalten nur, wenn dieses Gateway keine ausgehenden Verbindungen zu Trustcentern aufbauen darf; dann bleibt der Widerruf ungeprüft.
+
+## Sammeladresse für Zertifikate
+
+Schickt jemand eine **signierte** Nachricht an diese Adresse, hinterlegt er damit sein Zertifikat — die Nachricht selbst wird dabei **verworfen** und nicht zugestellt. Gedacht, um einem Partner vorab eine Adresse nennen zu können, ohne dass er etwas Sinnvolles hineinschreiben muss.
+
+Für den Alltag nicht nötig: Aus jeder eingehenden signierten Nachricht wird das Zertifikat ohnehin übernommen. Leer lassen schaltet den Sammelweg ab.
+
+**Voraussetzung:** Die Adresse muss in Exchange existieren und über das Gateway geführt werden — sonst kommt hier nie etwas an.
+
+## Rein interne Mails: signiert, nicht verschlüsselt
+
+Eingeschaltet stellt das Gateway solche Mails S/MIME-signiert, aber unverschlüsselt zu — sie verlassen die eigene Organisation nicht. Ausgeschaltet gehen sie ins Portal (oder werden abgewiesen). Gilt nur, wenn ALLE Empfänger intern sind. Bei auch externen Empfängern wird verschlüsselt — ist ein eigenes Postfach dabei (dessen Schlüssel nur im Gateway liegt), geht die Mail an alle über das Portal. Standard: an.
+
+## S/MIME-Regeln
+
+Ausgehende Mails automatisch verschlüsseln oder (nicht) signieren — abhängig von Absender und/oder Empfänger, zusätzlich zu den Betreff-Triggern. Adressen: exakte E-Mail oder `@example.com` (Domain); leer = alle. Eine Empfänger-Regel greift, wenn mindestens ein Empfänger passt. Priorität: Betreff-Trigger > „Nicht signieren"-Regel > „Signieren"-Regel.
+
+## Zertifikat ohne offenen Port 80 (DNS-Prüfung)
+
+Ohne offenen Port 80: Let's Encrypt prüft einen TXT-Record im DNS. Mit einem DNS-Provider legt das Gateway ihn selbst an, wartet, bis er auf allen autoritativen Nameservern steht, und entfernt ihn danach wieder — auch bei der automatischen Erneuerung. Fremde TXT-Records bleiben unberührt. Ohne Provider setzt du ihn von Hand.
+
+## Azure DNS einrichten
+
+**Empfohlen: „Azure DNS einrichten“.** Du meldest dich einmal bei Microsoft an und wählst die Zone. Das Gateway legt eine eigene App mit Zertifikat an (kein Geheimnis), gibt ihr die Rolle „DNS Zone Contributor“ nur auf dieser Zone, trägt die Felder oben ein und testet. Das Zertifikat der App erneuert das Gateway vor Ablauf selbst.
+
+## SMTP-Relay im Modus Graph
+
+Gedacht ist das Relay für ein Gateway im eigenen Netz mit **SMTP Port 25**: Geräte werden an ihrer Adresse erkannt und bleiben unverändert. In diesem Modus geht das nicht (die anderen Rückwege liefern immer „als" ein Postfach, ein Gerät hat keines) — es bleibt nur die Einlieferung mit **eigenem Login über Port 587**, für die jedes Gerät umgestellt wird.
+
+## Anmelde-App fehlt im Tenant (AADSTS700016)
+
+Meldet Microsoft beim Anmelden `AADSTS700016` („Application … was not found in the directory“), gibt es die Anmelde-App im Tenant nicht mehr. Lege eine neue an, trage ihre Client-ID hier ein und klicke danach in Schritt 5 (Entra App-Registrierung) auf **„Erneut anmelden“**. Fehlt auch die Haupt-App, legt die Anmeldung sie neu an und hinterlegt ein frisches Zertifikat.
+
+## App-Registrierung fehlt im Tenant
+
+**Die App-Registrierung `…` gibt es im Tenant nicht mehr.** Entra lehnt die Anmeldung des Gateways ab (`AADSTS700016`); Graph und Exchange Online sind bis zur Neuanlage nicht erreichbar.
+
+Weiter: unten **„Erneut anmelden“** — die Anmeldung legt die App-Registrierung neu an, hinterlegt ein frisches Zertifikat und erteilt die Berechtigungen. Scheitert schon die Anmeldung mit `AADSTS700016`, fehlt auch die Anmelde-App: dann zuerst in Schritt 4 (Entra-Login) „Anmelde-App fehlt im Tenant oder soll ersetzt werden“.
+
+## Auth-Zertifikat fehlt
+
+**Auth-Zertifikat fehlt.** Die App-Registrierung wurde erstellt, aber die automatische Zertifikat-Generierung/-Hochladung ist dabei fehlgeschlagen (kann bei Graph-API-Timing passieren). Ohne dieses Zertifikat funktioniert die Exchange-Online- Anbindung in Schritt 6 (EXO Outbound Connector + Transport Rule) nicht.
+
+Fix: unten „Erneut anmelden" ausführen — die App-Registrierung wird dabei wiederverwendet (nicht neu angelegt), nur das Zertifikat wird neu generiert und hochgeladen.
+
+## Add-in „Signatur automatisch einfügen“
+
+Ein eigenes Add-in neben dem Knopf: Es fügt beim Verfassen die Gateway-Signatur selbst ein (Outlook für Windows klassisch und neu, Outlook im Web, iOS/Android) — bei Antworten nach derselben Regel wie beim Versand, und es wechselt die Signatur, wenn sich Empfänger (interne Signatur) oder Absender (geteiltes Postfach) ändern. **Ohne dieses Add-in fügt beim Verfassen nichts automatisch ein.**
+
+## Add-in: Anmeldung ohne Fenster (NAA)
+
+**Voraussetzung:** Das Add-in meldet sich ohne Fenster an (NAA, Nested App Authentication). Dafür braucht die Bootstrap-App eine SPA-Adresse `brk-multihub://…` und den Bereich `access_as_user`. Neue Installationen bekommen beides bei der Einrichtung; prüfen und nachtragen über *Anmeldung prüfen* unten bzw. die Abnahme.
+
+## Add-ins für Exchange vor Ort
+
+Postfächer in der lokalen Exchange-Organisation erreicht *Integrierte Apps* nicht. Stelle beide Add-ins dort in der **Exchange-Verwaltungsshell** mit `New-App` bereit (Exchange 2016, 2019, SE). Das Signatur-Add-in nimmt dasselbe Manifest wie oben; das Knopf-Add-in eine eigene Fassung für Exchange lokal, ohne Anheften und ohne Lese-Knopf bei nicht ausgewählter Mail (beides verlangt Mailbox 1.13, Exchange lokal kennt höchstens 1.5). Die Kennung ist dieselbe wie in Exchange Online. Die lokale Verwaltungsshell erreicht das Gateway nicht, es installiert nichts selbst. Ob es wirkt, zeigt der Postfach-Status: *Add-in Signatur* bzw. *Add-in Knopf* nennen den letzten Abruf aus Outlook.
+
+## App-Paket für den Self-Service
+
+Ein eigenes App-Paket legt den Self-Service als App links unter **Apps** ab — unabhängig von einer geöffneten Mail. Laut Microsoft in Outlook im Web, Outlook für Windows (klassisch und neu), Outlook für iOS/Android und Teams; **nicht** in Outlook für Mac (dort bleibt der Knopf beim Lesen einer Mail). Das Add-in oben bleibt daneben bestehen.
+
+## Teams-App für alle anheften
+
+**In Teams für alle anheften:** **Teams-Apps → Einrichtungsrichtlinien** → **Global (organisationsweiter Standard)** → **Angeheftete Apps → Apps hinzufügen** → die App wählen → **Speichern**. Wirkt laut Microsoft nach einigen Stunden. In Outlook gilt das nicht: Dort heftet jeder Nutzer die App selbst an (**Weitere Apps** → Rechtsklick → **Anheften**).
+
+## Zertifikat importieren
+
+Import per PKCS12-Bundle (.p12 / .pfx) oder automatisch über die konfigurierte Zertifizierungsstelle (Auto-Enroll). Ausgehende Mails werden signiert, sobald ein Standardzertifikat vorliegt. Empfohlen: Schlüssel in **Azure Key Vault** migrieren (Einstellungen → S/MIME) — dort verlässt der private Schlüssel nie den HSM-Speicher. Benutzer werden unter Postfächer aktiviert.
+
+## Zertifikate aus Post: nicht übernommen
+
+Diese Zertifikate kamen aus eingehenden signierten Nachrichten, wurden aber nicht übernommen — der Grund steht in der Spalte „Grund“. Sie werden **nicht** zum Verschlüsseln benutzt — Nachrichten an diese Empfänger gehen über das Portal hinaus, so als läge kein Zertifikat vor.
+
+Der häufigste Grund ist eine firmeneigene Zertifizierungsstelle beim Partner. Lautet ein Zertifikat auf eine andere Adresse als den Absender oder ist es kein Personenzertifikat, lässt es sich nicht freigeben — nur verwerfen. **Trotzdem prüfen:** Die Absenderadresse einer Mail ist keine geprüfte Angabe — im Zweifel beim Partner nachfragen, ob das Zertifikat von ihm stammt.
+
+## Empfängerzertifikate ohne bekannten Aussteller
+
+Diese Empfängerzertifikate liegen seit der Zeit vor der Signaturprüfung im Bestand und führen auf keinen bekannten oder freigegebenen Aussteller. Ob du sie selbst hochgeladen hast oder ob sie aus eingehender Post eingesammelt wurden, lässt sich nicht mehr feststellen. Sie werden **weiterhin zum Verschlüsseln benutzt**, bis du entscheidest.
+
+**Behalten**, wenn du das Zertifikat kennst — etwa von der eigenen Zertifizierungsstelle eines Partners. **Entfernen**, wenn nicht; schickt der Partner wieder signiert, wird sein Zertifikat neu geprüft. Im Zweifel beim Partner nachfragen.
+
+## Zertifikat widerrufen
+
+Das Gateway widerruft das Zertifikat bei CASTLE. Das lässt sich **nicht zurücknehmen**. Danach signiert das Gateway damit nicht mehr; der Schlüssel bleibt, damit verschlüsselte Mails lesbar bleiben. Bei „ersetzt“ und „kompromittiert“ bestellt das Gateway gleich ein neues (wenn „Automatisch erneuern“ an ist); bei den anderen Gründen schaltet es „Automatisch erneuern“ für das Postfach ab — ein neues bestellst du dann selbst.
+
+## Portal für Empfänger ohne Zertifikat
+
+Für Empfänger ohne eigenes S/MIME-Zertifikat: Die Mail wird AES-256-verschlüsselt hinterlegt, der Empfänger erhält einen zeitlich befristeten Link. Der Entschlüsselungsschlüssel steckt im URL-Fragment und erreicht den Server nie — die Entschlüsselung erfolgt clientseitig im Browser. Lesebestätigung und Antworten landen als E-Mail beim Absender.
+
+## Zentrale Abwesenheit: Stand auf dem Dashboard
+
+Die Zeile nennt, bei wie vielen Postfächern ein zentraler Abwesenheitstext hinterlegt ist, und wann zuletzt abgeglichen wurde.
+
+**Neu freigegeben:** Microsoft übernimmt die Freigabe der Zugriffsrichtlinie für die Gateway-App innerhalb von bis zu 72 Stunden (Wert je Installation); bis dahin bleibt die Notiz im Postfach unverändert.
+
+**Gesperrt:** Sperrt die Zugriffsrichtlinie der Gateway-App den Zugriff seit über der genannten Zeit, führt „Prüfen“ zur Abwesenheitsseite.
+
+**Kein Zugriff:** Die Berechtigung `MailboxSettings.ReadWrite` fehlt (Admin-Zustimmung). „Beheben“ führt zur Einstellung.
+
+## Postfächer einschalten: Verarbeitung und Ausfallschutz
+
+**Aktiviert** schaltet für das Postfach die Verarbeitung durch das Gateway ein: Es kommt in die Verteilerliste „<Gateway-Name> - Enabled Mailboxes“ und in die Zugriffsfreigabe des Gateways auf. Die Transportregel leitet nur Mitglieder dieser Gruppe über das Gateway; bis Signatur oder S/MIME an ist, fließt ihre Post unverändert durch. Postfächer ohne Haken berührt das Gateway nicht.
+
+Exchange übernimmt neue Mitglieder verzögert (bis zu ~3 h). Das Gateway prüft das alle 20 Minuten mit einer Prüfmail; bis sie ankommt, steht am Postfach „wartet auf Exchange“, und **Signatur** und **S/MIME** lassen sich noch nicht anhaken. Danach wirken beide sofort.
+
+**Ausfallschutz** (nur mit eingerichtetem Bypass-Wächter, Erweitert → Bypass-Wächter; ohne ihn wartet bei einem Ausfall jede Post in Exchange): Fällt das Gateway aus, geht die Post reiner Signatur-Postfächer unsigniert direkt hinaus. Post von S/MIME-Postfächern wartet dagegen in Exchange, damit nichts unverschlüsselt hinausgeht. Dafür steht ein S/MIME-Postfach zusätzlich in „<Gateway-Name> - SMIME Mailboxes“, und auch diese Aufnahme übernimmt Exchange verzögert. Fällt das Gateway in den ersten Stunden nach dem Einschalten von S/MIME aus, ginge die Post dieses Postfachs noch unverschlüsselt hinaus. Die Liste zeigt dieses Fenster als „Ausfallschutz wirkt in bis zu 3 h“.
+
+## Notbetrieb: Notfall-Mail auf die Geräte bringen
+
+Im Notfall installiert niemand mehr etwas — bring die Notfall-Mail vorher auf die Geräte.
+
+**Die Nutzer öffnen die App und werden geführt:** Im Normalbetrieb zeigt sie „Dein Notfall-Zugang“ — Microsoft-Anmeldung, dann Passkey oder Authenticator-App einrichten. Im ausgerufenen Notfall zeigt sie zuerst die Anmeldung. Niemand braucht eine Adresse.
+
+Verteile immer die Adresse der Notfall-Mail, die in der Oberfläche steht: Passkeys gelten nur für den Namen, unter dem sie eingerichtet wurden.
+
+## Notbetrieb: zweiter Faktor
+
+Kennwort allein reicht nicht: Dazu kommt ein Passkey (Fingerabdruck, Gesicht, Windows Hello, Sicherheitsschlüssel) oder ein Code aus einer Authenticator-App (TOTP).
+
+Eingerichtet wird er im Normalbetrieb nach einer Microsoft-Anmeldung, damit nur die Person selbst ihn einrichten kann — unter `<Adresse der Notfall-Mail>/einrichten`. Auch das prüft das Gateway ohne Cloud. Microsoft verlangt dabei eine frische Anmeldung; wer dort noch keine MFA-Methode hat, wird zuerst durch deren Einrichtung geführt.
+
+## Anbindung an Exchange lokal: Scope-Gruppe
+
+Welche Postfächer das Dienstkonto übernehmen darf, legt in Exchange ein Management Scope fest. Mit einer Gruppe pflegt das Gateway diesen Bereich selbst: Hybrid-Nutzer mit Signatur oder S/MIME kommen hinein, beim Abschalten beider wieder heraus.
+
+Das Dienstkonto darf im AD dafür nur die Mitglieder genau dieser Gruppe ändern — damit kann es aber auch jedes Postfach in die Gruppe legen; jede Änderung steht deshalb im Protokoll und unter Betrieb → Audit. Exchange übernimmt neue Mitglieder verzögert; so lange gilt eine Ablehnung nicht als Fehler.
+
+## Lizenz: Fair Use und Prüfung
+
+Bis 100 aktivierte Postfächer ist der Betrieb frei (Fair Use), darüber braucht es eine Lizenz. Geprüft wird sie immer offline im Gateway selbst — keine Online-Verifizierung, kein Zwang zur Anbindung.
+
+Zwei gleichwertige Wege zur Lizenz: **online** über die Hub-Anbindung oder **offline** per Schlüssel, den du dir zuschicken lässt. Der Schlüssel ist Ed25519-signiert und an deinen Microsoft-Tenant gebunden; das gilt auch nach einem Online-Kauf.
+
+## Zustimmung zu den Bedingungen der Zertifizierungsstelle
+
+**Erteilt:** Das Dokument selbst liegt beim Anbieter und steht deshalb nicht in der Liste der eigenen Dokumente (versioniert, mit Prüfsumme). Bei einem Wechsel der Zertifizierungsstelle wird erneut zugestimmt.
+
+**Noch nicht erteilt:** Die Zustimmung entsteht dort, wo eine Bestellung ausgelöst wird: beim Einschalten der automatischen Bestellung (Einstellungen → S/MIME) oder beim Start einer Sammelbestellung. Ohne sie lehnt die Gegenstelle jede Bestellung ab, sofern der Anbieter Bedingungen führt — und zwar erst im Lauf, nicht beim Einschalten.
+
+## Eigene Variablen
+
+Jede eigene Variable gibt es zweimal: `{{ custom_u.varname }}` für das Postfach und `{{ custom_b.varname }}` für die schreibende Person (gleichwertig: `user.custom.varname` und `bearbeiter.custom.varname`). Variablenname: nur Buchstaben, Ziffern, Underscore.
+
+Ein Entra-Feld füllt die Variable automatisch aus dem Verzeichnis; bleibt es auf „manuell“, kommt der Wert aus einem Benutzer-Override oder einer Gruppen-Zuweisung (z. B. Vertreter je Team).
+
+## Verbindung zu Exchange Online: was angelegt wird
+
+Erstellt in Exchange Online (Loop-Back-Architektur):
+
+- **Outbound Connector** → `<Hostname>:25` (EXO → Gateway)
+- **Inbound Connector** ← `<Hostname>` (Gateway → EXO, TLS erforderlich; nur im SMTP-Modus)
+- **Transport Rule**: Post der im Gateway aktivierten Postfächer (Mitglieder der Verteilerliste) via Gateway — außer Mails, die schon durchs Gateway gelaufen sind (Kopfzeile `X-Sig-Applied`, einstellbar; sie besagt nur „verarbeitet“, nicht „signiert“).
+
+## Signatur zu groß für Outlook
+
+Diese Signatur ist für Outlooks Signaturbereich zu groß: Outlook nimmt höchstens 30.000 Zeichen. Eingebettete Bilder zählen dabei nicht mit — das Verfassen-Add-in gibt sie als Anhang mit —, zu lang ist also der Text bzw. der HTML-Aufbau.
+
+Das Add-in fügt die Signatur dann nicht ein. Ob das Gateway sie beim Versand anhängt, hängt davon ab, ob es für das Postfach signiert; ist das Add-in die Quelle der Bausteine, hängt das Gateway sie nicht an.
+
+## Signatur-Variablen
+
+**Vier Namensräume:** `user` (Postfach) und `bearbeiter` (wer schreibt — bei „im Auftrag von“ die Person, sonst der Inhaber) mit denselben Feldern, eigene Variablen als `custom_u` (Postfach) und `custom_b` (wer schreibt), gleichwertig `user.custom.…` und `bearbeiter.custom.…`; `custom` ist der alte Name für `custom_u`.
+
+**Verfügbare Variablen:** `user.displayName`, `user.givenName`, `user.surname`, `user.jobTitle`, `user.department`, `user.companyName`, `user.mail`, `user.phone`, `user.mobilePhone`, `user.officeLocation`, `user.website`, `user.bookingsUrl`, eigene Variablen als `custom_u.<Name>` / `custom_b.<Name>`, `bearbeiter.displayName` u. a.
+
+**Abwesenheitsvorlagen** zusätzlich: `oof.name`, `oof.zeitraum`, `oof.period` (Englisch: from … to …), `oof.abwesend_ab`, `oof.abwesend_bis` (nur bei geplantem Zeitraum befüllt), `oof.ankuendigung`, `oof.announcement` (fertige Zeile mit den nächsten geplanten Abwesenheiten aus dem Kalender; steht standardmäßig nur im internen Text und ist nur gefüllt, wenn die Vorlage die Variable nutzt).
