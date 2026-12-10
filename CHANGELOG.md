@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.89 — 2026-12-10 — Schreibende Anfragen ohne Anmeldung bekommen 401 statt der Anmeldeseite
+
+- Eine Anfrage ohne Anmeldung an eine Verwaltungsseite außerhalb von `/api/` — etwa `POST /settings` — wurde zur Anmeldeseite umgeleitet. Ein Skript oder `fetch`, das der Umleitung folgt, erhielt die Anmeldeseite mit Status 200 und konnte die Änderung für gespeichert halten, obwohl nichts geschrieben wurde.
+- Jetzt gibt es eine gemeinsame Entscheidung: Schreibende Methoden (POST, PUT, PATCH, DELETE), Anfragen mit `Accept: application/json` sowie alles unter `/api/` und `/log/` bekommen ohne Anmeldung 401, mit Auslieferungs-Kennwort 403. Nur ein Browser, der eine Seite per GET lädt, wird zur Anmeldung umgeleitet.
+- Geändert wurde nur die Antwort auf nicht angemeldete Anfragen; wer angemeldet ist, merkt nichts.
+
+**Zu tun:** nichts.
+
 ## v1.15.88 — 2026-12-10 — Postfach-Status: Add-in-Code in Outlook wird gemessen
 
 - Die Postfachprüfung meldete „Signatur automatisch einfügen … aktuell“, sobald das Manifest in Exchange aktuell war. Welchen Code Outlook ausführt, sagt das nicht: Das klassische Outlook behält die Laufzeit des Add-ins bis zum Neustart und führte so eine ältere Fassung aus, während der Status „aktuell“ zeigte; neuere Funktionen (etwa der Zertifikats-Hinweis) fehlten, ohne dass etwas auffiel.

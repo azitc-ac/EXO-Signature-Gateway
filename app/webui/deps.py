@@ -380,6 +380,24 @@ def _gateway_name() -> str:
     return settings_store.get("GATEWAY_NAME") or "EXO Signature Gateway"
 
 
+def ist_api_anfrage(request: Request) -> bool:
+    """Antwortet die Anwendung auf diese Anfrage mit einem Statuscode statt mit einer
+    Weiterleitung zur Anmeldeseite? EINE Entscheidung für „nicht angemeldet“ und
+    „Kennwort zuerst“.
+
+    Ja bei /api/ und /log/, bei jeder schreibenden Methode (POST, PUT, PATCH,
+    DELETE) und bei Anfragen, die JSON erwarten. Eine Weiterleitung kennt nur der
+    Browser beim Laden einer Seite (GET/HEAD): Ein Skript oder `fetch`, das einer
+    302 folgt, bekäme sonst die Anmeldeseite mit 200 zurück und hielte die Änderung
+    für gespeichert — obwohl nichts geschrieben wurde."""
+    pfad = request.url.path
+    if pfad.startswith("/api/") or pfad.startswith("/log/"):
+        return True
+    if request.method.upper() not in ("GET", "HEAD", "OPTIONS"):
+        return True
+    return "application/json" in (request.headers.get("accept") or "").lower()
+
+
 class _NotAuthenticated(Exception):
     """Nicht angemeldet. Der Behandler hängt an der Anwendung in `app.py` —
     er braucht `@app.exception_handler` und gehört deshalb dorthin."""
@@ -419,8 +437,7 @@ def _vorgabe_kennwort_sperre(request: Request, user: str) -> None:
         return
     from webui import hilfen as _hilfen
     if _hilfen._password_change_required():
-        path = request.url.path
-        raise _KennwortZuerst(is_api=path.startswith("/api/") or path.startswith("/log/"))
+        raise _KennwortZuerst(is_api=ist_api_anfrage(request))
 
 
 # ── Passwörter ────────────────────────────────────────────────────────────────
@@ -571,9 +588,7 @@ def _check_auth(request: Request,
             _vorgabe_kennwort_sperre(request, LOKALER_ADMIN)
             request.state.angemeldet = True
             return LOKALER_ADMIN
-    path = request.url.path
-    is_api = path.startswith("/api/") or path.startswith("/log/")
-    raise _NotAuthenticated(is_api=is_api)
+    raise _NotAuthenticated(is_api=ist_api_anfrage(request))
 
 
 def _require_admin(request: Request, user: str = Depends(_check_auth)) -> str:
