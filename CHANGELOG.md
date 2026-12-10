@@ -5,12 +5,19 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.85 — 2026-12-10 — Verfassen-Add-in: Zertifikats-Hinweis erscheint zuverlässig
+
+- Die Zeile „Verschlüsselung: n von m Empfängern ohne Zertifikat“ blieb im Verfassen-Fenster aus, weil Outlook das Add-in beendete, bevor der Hinweis fertig war. Das Add-in wartet jetzt mit dem Beenden auf den Hinweis (höchstens drei Sekunden; scheitert der Abruf, bleibt es still und beendet trotzdem).
+- Das Manifest ändert sich nicht; die Laufzeit-Datei kommt vom Gateway.
+
+**Zu tun:** nichts. Outlook einmal ganz neu starten, damit der neue Code geladen wird.
+
 ## v1.15.84 — 2026-12-10 — Zeitangaben in der Anzeige-Zeitzone, Gruppenrahmen auf schmalen Bildschirmen
 
-- Uhrzeiten und Daten, die die Oberfläche im Browser berechnet (Zeitstempel in Tabellen, „geprüft um …“, „Stand …“, Gültigkeitsdaten), erscheinen in der Zeitzone aus Einstellungen → Betrieb statt in der Zeitzone des Browsers. Bisher zeigte derselbe Zeitpunkt auf einem Rechner in einer anderen Zeitzone eine andere Uhrzeit als in den Protokollen.
+- Uhrzeiten und Daten, die die Oberfläche im Browser berechnet (Zeitstempel in Tabellen, „geprüft um …“, „Stand …“, Gültigkeitsdaten), erscheinen in der Log-Zeitzone aus Einstellungen → Erweitert statt in der Zeitzone des Browsers. Bisher zeigte derselbe Zeitpunkt auf einem Rechner in einer anderen Zeitzone eine andere Uhrzeit als in den Protokollen.
 - Gruppenrahmen (`fieldset`) ragen auf schmalen Bildschirmen (z. B. 390 px) nicht mehr über den Rand hinaus.
 
-**Zu tun:** nichts. Prüfe unter Einstellungen → Betrieb, dass die gewünschte Zeitzone eingestellt ist.
+**Zu tun:** nichts. Prüfe unter Einstellungen → Erweitert (Log-Zeitzone), dass die gewünschte Zeitzone eingestellt ist.
 
 ## v1.15.83 — 2026-12-09 — Verfassen-Add-in: Hinweis zu fehlenden Empfängerzertifikaten (Vorschau)
 

@@ -407,8 +407,8 @@
   }
   function zertifikateHinweis() {
     var item = Office.context.mailbox.item;
-    if (!item || !EXO_VERFASSEN.zertifikate || !item.notificationMessages) return;
-    Promise.all([feld(item.subject, function (v) { return v || ''; }), empfaengerHolen(item)]).then(function (w) {
+    if (!item || !EXO_VERFASSEN.zertifikate || !item.notificationMessages) return Promise.resolve();
+    return Promise.all([feld(item.subject, function (v) { return v || ''; }), empfaengerHolen(item)]).then(function (w) {
       var betreff = String(w[0]).toLowerCase(), empf = w[1];
       if (!empf) return zertifikateWeg(item);
       return anmeldeWeg.anmeldung().then(function (a) {
@@ -425,7 +425,19 @@
     }).catch(function () { /* Beiwerk */ });
   }
 
-  function beiEmpfaengern(event) { signaturSetzen(event, 'empfaenger'); zertifikateHinweis(); }
+  // Der Hinweis hängt an einem eigenen Abruf. Beendet signaturSetzen den Handler vorher
+  // (event.completed()), beendet Outlook die Laufzeit, bevor die Zeile erscheint — deshalb
+  // wartet das Beenden auf den Hinweis, höchstens ZERT_WARTEN_MS, Fehler still.
+  var ZERT_WARTEN_MS = 3000;
+  function beiEmpfaengern(event) {
+    var hinweisFertig = zertifikateHinweis().catch(function () { /* Beiwerk */ });
+    var zeitgrenze = new Promise(function (ok) { setTimeout(ok, ZERT_WARTEN_MS); });
+    signaturSetzen({
+      completed: function () {
+        Promise.race([hinweisFertig, zeitgrenze]).then(function () { event.completed(); });
+      }
+    }, 'empfaenger');
+  }
   function beiAbsender(event) { signaturSetzen(event, 'absender'); }
 
   // OWA/neues Outlook laden die HTML-Seite und erwarten die Initialisierung.

@@ -15,7 +15,7 @@
     <script src="/static/personen_auswahl.js?v={{ version }}"></script>
 {% include "_personen_auswahl_stil.html" %}
     <script>
-      // Zeitangaben für den Betreiber: Zeitzone aus Einstellungen → Betrieb (wie der Filter „ortszeit“),
+      // Zeitangaben für den Betreiber: Zeitzone aus Einstellungen → Erweitert (wie der Filter „ortszeit“),
       // nie die des Browsers. toLocale*String ohne timeZone ist verboten (tests/test_ortszeit_anzeige.py):
       // ortsformat(wert, 'zeit' | 'datum' | 'beides', optionen) oder ortszeit()/ortsdatum().
       const ZEITZONE = {{ zeitzone() | tojson }};
