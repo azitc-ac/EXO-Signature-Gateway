@@ -259,7 +259,7 @@ def _js_funktion(text: str, name: str) -> str:
 def test_anzeige_und_rueckfrage():
     import subprocess
     seite = (WURZEL / "app/webui/templates/smime.html").read_text(encoding="utf-8")
-    skript = ("const esc = s => String(s); const anzahlText = (n, e, m) => n + ' ' + (n === 1 ? e : m);\n"
+    skript = ("const ortsformat = (t, art, o) => t.toLocaleTimeString('de-DE', o); const esc = s => String(s); const anzahlText = (n, e, m) => n + ' ' + (n === 1 ? e : m);\n"
               + _js_funktion(seite, "_hubOrderText") + "\n" + _js_funktion(seite, "_stornoText") + """
 const t = d => _hubOrderText(Object.assign({aktiv: true, email: 'max@firma.at'}, d));
 const st = (storno, preis) => _stornoText({dataset: {storno, preis}});

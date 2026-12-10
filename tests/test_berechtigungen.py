@@ -183,7 +183,7 @@ def test_erneut_pruefen_meldet_sich_am_ort():
     from pathlib import Path
     t = (Path(__file__).parent.parent / "app/webui/templates/_berechtigungen.html").read_text()
     assert "melde('offen', 'Wird geprüft…')" in t
-    assert "'Geprüft um ' + new Date()" in t
+    assert "'Geprüft um ' + ortsformat(new Date(), 'zeit')" in t
     assert "await knopfAktion(pruefKnopf," in t      # gesperrt + Pfeil, Freigabe auch bei Ausnahme
     assert "addEventListener('click', pruefen)" not in t
     assert "addEventListener('click', function () { pruefen(); })" in t

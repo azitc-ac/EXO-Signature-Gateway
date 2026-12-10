@@ -93,7 +93,9 @@ def test_alle_reiter_erkannt():
 def test_wegweiser_fuehren_zum_ziel():
     fehler = []
     for v in sorted(VORLAGEN.glob("*.html")):
-        for weg in wege(v.read_text("utf-8")):
+        # Kommentarzeilen im Skript liest kein Betreiber; geprüft wird, was er sieht.
+        quelle = re.sub(r"(?m)^[ \t]*//.*$", "", v.read_text("utf-8"))
+        for weg in wege(quelle):
             grund = pruefe(weg)
             if grund:
                 fehler.append(f"{v.name}: {weg} — {grund}")

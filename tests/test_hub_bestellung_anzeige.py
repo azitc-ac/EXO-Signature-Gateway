@@ -23,7 +23,8 @@ def _text(d: dict) -> list:
         pytest.skip("node fehlt")
     m = re.search(r"function _hubOrderText\(d\) \{.*?\n\}\n", SEITE, re.S)
     assert m, "_hubOrderText nicht gefunden"
-    js = ("function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}\n"
+    js = ("function ortsformat(t, art, o){return t.toLocaleTimeString('de-DE', o);}\n"
+          "function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}\n"
           "function escAttr(s){return esc(s).replace(/\"/g,'&quot;');}\n"
           + m.group(0) + f"\nconsole.log(JSON.stringify(_hubOrderText({json.dumps(d)})));")
     r = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=30)
