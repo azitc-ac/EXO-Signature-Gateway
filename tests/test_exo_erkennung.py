@@ -116,7 +116,7 @@ def _senden(port, client=None):
     k.verify_mode = ssl.CERT_NONE
     if client:
         k.load_cert_chain(*client)
-    c = smtplib.SMTP()
+    c = smtplib.SMTP(local_hostname="localhost")
     c._host = "localhost"
     c.connect("127.0.0.1", port)
     c.ehlo("exchange.test")
@@ -188,7 +188,7 @@ def test_submission_587_fordert_kein_zertifikat_an(aufbau, caplog):
         k.verify_mode = ssl.CERT_NONE
         k.load_cert_chain(*aufbau["exo"])
         with caplog.at_level(logging.INFO):
-            c = smtplib.SMTP()
+            c = smtplib.SMTP(local_hostname="localhost")
             c._host = "localhost"
             c.connect("127.0.0.1", port587)
             c.ehlo("client.test")

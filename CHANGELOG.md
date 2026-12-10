@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.91 — 2026-12-10 — SMTP-Listener begrüßt ohne Namensauflösung
+
+- Der SMTP-Listener (Port 25 und 587) ermittelte den Namen für Begrüßung und EHLO-Antwort bei jeder Verbindung über eine Namensauflösung des eigenen Rechners (`socket.getfqdn()`), bevor er den konfigurierten Namen einsetzte. Auf Hosts mit langsamer Namensauflösung wartete der Absender dadurch Sekunden bis über eine halbe Minute auf die Begrüßung. Der Name kommt jetzt direkt aus der Konfiguration (öffentlicher Hostname, sonst Zertifikatsdomain, sonst Rechnername), ohne Auflösung. Die Begrüßung selbst bleibt unverändert.
+- Dieselbe Auflösung entfällt bei der Kennung für den Notbetrieb-Posteingang (Rückfall ohne öffentlichen Hostname) und bei der Selbstprüfung des Listeners in den Einstellungen.
+- Ausgehende Verbindungen (Smarthost, Submission) nutzen weiter den öffentlichen Hostnamen als EHLO-Namen; ist keiner eingestellt, wählt die Python-Bibliothek den Namen wie bisher.
+
+**Zu tun:** nichts. Wer noch keinen öffentlichen Hostnamen eingetragen hat, sollte ihn unter Einrichtung setzen — er erscheint dann in Begrüßung und EHLO.
+
 ## v1.15.90 — 2026-12-10 — Lange Pfade und Namen in Code-Feldern brechen auf schmalen Bildschirmen um
 
 - Lange Pfade, Adressen und Namen in `<code>`-Elementen ragten auf Telefonbreite über den Rand der Karte hinaus. Sie brechen jetzt an beliebiger Stelle um.

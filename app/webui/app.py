@@ -960,7 +960,8 @@ async def api_test_mail(request: Request, user: str = Depends(_require_admin)):
 
     def _senden() -> None:
         # Synchrones smtplib — im Thread (tests/test_kein_blockieren_in_routen.py).
-        with smtplib.SMTP("127.0.0.1", config.SMTP_PORT, timeout=10) as smtp:
+        with smtplib.SMTP("127.0.0.1", config.SMTP_PORT, timeout=10,
+                          local_hostname="localhost") as smtp:
             smtp.ehlo()
             try:
                 smtp.starttls(context=ctx)

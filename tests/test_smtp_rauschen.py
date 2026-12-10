@@ -25,6 +25,7 @@ WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL / "app"))
 
 import smtp_rauschen  # noqa: E402
+from smtp_helfer import neuer_controller  # noqa: E402
 
 
 def _satz(fehler: BaseException | None,
@@ -187,7 +188,7 @@ def test_echter_starttls_abbruch_mit_aiosmtpd(tmp_path):
     with socket.socket() as frei:
         frei.bind(("127.0.0.1", 0))
         port = frei.getsockname()[1]
-    ctl = Controller(Leer(), hostname="127.0.0.1", port=port, tls_context=ctx)
+    ctl = neuer_controller(Controller, Leer(), hostname="127.0.0.1", port=port, tls_context=ctx)
     try:
         ctl.start()
         with socket.create_connection(("127.0.0.1", port), timeout=5) as s:

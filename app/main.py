@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import os
+import socket
 import ssl
 import threading
 import time
@@ -62,11 +63,13 @@ class _LenientSMTP(_BaseSMTP):
         # Fabrik baut für jede Verbindung eine Instanz), eine Änderung des
         # öffentlichen Namens wirkt also ohne Neustart.
         kwargs.setdefault("ident", "ESMTP")
+        # Der Name geht in den Konstruktor: Ohne `hostname` fragt aiosmtpd
+        # socket.getfqdn() — eine Namensauflösung je Verbindung, auf Hosts mit
+        # langsamem DNS Sekunden bis Dutzende Sekunden vor der Begrüßung. Fehlt
+        # jeder konfigurierte Name, gilt der Rechnername ohne Auflösung.
+        if not kwargs.get("hostname"):
+            kwargs["hostname"] = smtp_servername() or socket.gethostname()
         super().__init__(handler, *args, **kwargs)
-        if "hostname" not in kwargs:
-            name = smtp_servername()
-            if name:
-                self.hostname = name
 
     async def push(self, status):
         """Antwortzeilen nur in ASCII (RFC 5321 §4.2) — Texte im Code dürfen

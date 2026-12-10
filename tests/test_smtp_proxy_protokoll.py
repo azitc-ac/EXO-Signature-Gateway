@@ -95,7 +95,7 @@ class _MitVorspann(smtplib.SMTP):
 
 
 def _senden(port, vorspann=b"", starttls=False):
-    c = _MitVorspann()
+    c = _MitVorspann(local_hostname="localhost")
     c.vorspann = vorspann
     c._host = "localhost"         # sonst verweigert ssl den leeren server_hostname
     c.connect("127.0.0.1", port)

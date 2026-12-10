@@ -163,7 +163,7 @@ def kennung() -> str:
     import socket
 
     import aussenadresse
-    return aussenadresse.ehlo_hostname() or socket.getfqdn() or "gateway"
+    return aussenadresse.ehlo_hostname() or socket.gethostname() or "gateway"
 
 
 def kopf_setzen(raw: bytes, kennung: str, ar: str) -> bytes:
