@@ -430,6 +430,21 @@ def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
         log.error("Failed to send NDR to %s: %s", original_sender, exc)
 
 
+def _verschluesselung_im_inhalt(msg) -> bool:
+    """Verlangt der (unverarbeitete) Inhalt Verschlüsselung? Betreff-Auslöser oder Kopf des Add-ins
+    (X-Exo-Smime=verschluesseln). Regeltreffer sind hier nicht prüfbar — im Zweifel für die Sperre
+    spricht, dass sie nur die Freigabe betrifft, nie die Zustellung."""
+    try:
+        betreff = _decode_subject(msg.get("Subject", "")).lower()
+        trigger = (settings_store.get("ENC_TRIGGER") or "#enc").lower()
+        if trigger in betreff:
+            return True
+        wert = str(msg.get(smime_kopf.KOPF) or "").strip().lower()
+        return wert == "verschluesseln"
+    except Exception:                                                   # noqa: BLE001
+        return False
+
+
 def _extract_mime_payload(msg_bytes: bytes, from_header: str, to_header: str,
                           cc_header: str, subject: str, date_header: str) -> dict:
     """Extract HTML body, plain text, and attachments from MIME bytes for portal storage."""
@@ -1269,8 +1284,12 @@ class SignatureHandler:
                         log.error("Schleife vermutet: innere Hülle trägt unsere Signatur (from=%s) — "
                                   "Mail zurückgehalten", sender)
                         stats.increment("schleife_vermutet")
-                        held_mails.hold(sender, recipients, raw, reason="schleife_vermutet")
-                        _audit("schleife_vermutet", error="eigene innere Signatur")
+                        _enc_gesperrt = _verschluesselung_im_inhalt(msg)
+                        held_mails.hold(sender, recipients, raw, reason="schleife_vermutet",
+                                        verschluesselung_verlangt=_enc_gesperrt)
+                        _audit("schleife_vermutet",
+                               error="eigene innere Signatur" + ("; Verschlüsselung verlangt — "
+                                                                  "Freigabe gesperrt, nur Löschen" if _enc_gesperrt else ""))
                         return "250 OK"
 
                     if inner_part and not loop_detector.is_signed(inner_part):

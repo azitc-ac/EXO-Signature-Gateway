@@ -1099,6 +1099,13 @@
     "name": "api_held_mail_release"
   },
   {
+    "pfad": "/api/maintenance/mails/{mail_id}/reprocess",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_held_mail_reprocess"
+  },
+  {
     "pfad": "/api/maintenance/mode",
     "methoden": [
       "POST"

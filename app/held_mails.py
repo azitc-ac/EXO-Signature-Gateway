@@ -271,6 +271,9 @@ def list_all() -> list[dict]:
                 "subject":    d["subject"],
                 "has_preview": bool(d.get("html_preview")),
                 "aufgegeben": bool(d.get("retry_exhausted")),
+                "gesperrt":   bool(d.get("verschluesselung_verlangt")),
+                "neu_verarbeiten": bool(d.get("verschluesselung_verlangt"))
+                                   and d.get("reason") != "schleife_vermutet",
                 "versuche":   int(d.get("attempts") or 0),
             })
         except Exception as exc:
@@ -299,9 +302,55 @@ def freigabe_sperre(mail_id: str) -> str | None:
     except Exception:
         return None
     if d.get("verschluesselung_verlangt"):
+        if d.get("reason") == "schleife_vermutet":
+            return ("Die Mail verlangte Verschlüsselung und wurde wegen vermuteter Schleife zurückgehalten. "
+                    "Eine Freigabe würde sie im Klartext senden, eine erneute Verarbeitung die Schleife "
+                    "wieder anlaufen lassen — beides tut das Gateway nicht. Nur Löschen ist möglich; der "
+                    "Absender sendet neu.")
         return ("Die Mail verlangte Verschlüsselung und liegt unverarbeitet hier. Eine Freigabe würde sie "
-                "im Klartext senden — das tut das Gateway nie. Lösche sie und lass sie vom Absender neu senden.")
+                "im Klartext senden — das tut das Gateway nie. Wähle „Neu verarbeiten“ (Verschlüsselung, "
+                "Portal und Meldung wie beim ersten Mal) oder lösche sie.")
     return None
+
+
+def neu_verarbeiten_erlaubt(mail_id: str) -> bool:
+    """„Neu verarbeiten“ gibt es für unverarbeitet zurückgehaltene Mails mit verlangter Verschlüsselung —
+    nicht bei vermuteter Schleife (sie liefe wieder an)."""
+    try:
+        d = json.loads((_HELD_DIR / f"{mail_id}.json").read_text(encoding="utf-8"))
+    except Exception:
+        return False
+    return bool(d.get("verschluesselung_verlangt")) and d.get("reason") != "schleife_vermutet"
+
+
+class _NeuSitzung:
+    """Sitzung ohne Verbindung für die erneute Verarbeitung im Prozess (wie das Notbetrieb-Webmail):
+    kein peer, nicht angemeldet; `notbetrieb_intern` lässt den Handler sie ohne Quell-IP zu."""
+    notbetrieb_intern = True
+    peer = None
+    ssl = None
+    authenticated = False
+    auth_data = None
+
+
+class _NeuUmschlag:
+    def __init__(self, von: str, an: list, inhalt: bytes):
+        self.mail_from, self.rcpt_tos, self.content = von, list(an), inhalt
+
+
+async def neu_verarbeiten(mail_id: str) -> str:
+    """Die gespeicherte Originalmail läuft noch einmal durch den normalen Handler — mit Verschlüsselung,
+    Portal und Meldung wie beim ersten Mal, samt Empfänger-Bilanz. Gibt die SMTP-Antwort des Handlers
+    zurück; bei „2…“ ist die Mail erledigt und wird aus der Warteschlange genommen."""
+    roh = get_raw(mail_id)
+    if roh is None:
+        raise KeyError(mail_id)
+    von, an, inhalt = roh
+    import handler
+    antwort = await handler.SignatureHandler().handle_DATA(None, _NeuSitzung(), _NeuUmschlag(von, an, inhalt))
+    if str(antwort).startswith("2"):
+        delete(mail_id)
+    return str(antwort)
 
 
 def get_raw(mail_id: str) -> tuple[str, list[str], bytes] | None:

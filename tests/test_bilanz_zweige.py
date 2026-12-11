@@ -334,3 +334,24 @@ def test_bcc_steht_in_keiner_portalnachricht_und_keiner_benachrichtigung(bilanz_
         assert BCC not in repr(aufruf), f"verdeckter Empfänger offengelegt: {aufruf!r}"[:200]
     for ndr in bilanz_scharf["ndr"]:
         assert BCC not in repr(ndr)
+
+
+def test_schleife_vermutet_traegt_das_kennzeichen_bei_verlangter_verschluesselung(bilanz_scharf):
+    """Der Schleifenschutz hält das Original zurück; verlangt es Verschlüsselung (#enc), wird die Freigabe
+    gesperrt (Kennzeichen), sonst nicht."""
+    roh = _signierte_huelle(aussen_markiert=False, innen_markiert=True)
+    assert _lauf_roh([MIT_A], roh.replace(b"Subject: Hallo", b"Subject: Vertrag #enc")).startswith("250")
+    assert _lauf_roh([MIT_A], roh).startswith("250")
+    assert bilanz_scharf["sperren"] == [True, False]
+
+
+def test_neue_sitzung_zur_neuverarbeitung_wird_vom_handler_angenommen(bilanz_scharf):
+    """held_mails.neu_verarbeiten() ruft den Handler ohne Verbindung auf; er darf sie nicht abweisen und
+    muss die #enc-Mail verschlüsselt zustellen (kein Klartext)."""
+    import held_mails
+    umschlag = _Umschlag([MIT_A], MIT_A, "", "Vertrag #enc")
+    antwort = asyncio.run(handler.SignatureHandler().handle_DATA(None, held_mails._NeuSitzung(), umschlag))
+    assert antwort.startswith("250")
+    assert _arten(bilanz_scharf) == {MIT_A: ["zugestellt"]}
+    (rcpts, inhalt), = bilanz_scharf["zustellungen"]
+    assert b"Geheimer Inhalt" not in inhalt and b"Vertrag #enc" not in inhalt.split(b"\r\n\r\n")[0]

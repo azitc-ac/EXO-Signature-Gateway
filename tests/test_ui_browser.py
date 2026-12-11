@@ -4603,3 +4603,31 @@ def test_bilanz_band_und_zeilen_sichtbar_ohne_ueberlauf(seite, thema, breite, mo
     finally:
         for i in ids:
             held_mails.delete(i)
+
+
+@pytest.mark.parametrize("thema,breite", [("light", 1280), ("dark", 393)])
+def test_warteschlange_zeigt_neu_verarbeiten_und_nur_loeschen(seite, thema, breite, monkeypatch):
+    """Gesperrte Mails (Verschlüsselung verlangt) tragen statt „Zustellen“ den Knopf „Neu verarbeiten“,
+    bei vermuteter Schleife den Hinweis „nur Löschen“; normale Mails behalten „Zustellen“."""
+    import held_mails
+    import settings_store
+    echt = settings_store.get
+    monkeypatch.setattr(settings_store, "get",
+                        lambda k, *a, **kw: True if k == "SETUP_COMPLETE" else echt(k, *a, **kw))
+    roh = b"From: a@firma.example\r\nTo: b@extern.example\r\nSubject: Vertrag\r\n\r\nText\r\n"
+    ids = [held_mails.hold("a@firma.example", ["b@extern.example"], roh, reason=g, verschluesselung_verlangt=v)
+           for g, v in (("bilanz_luecke", True), ("schleife_vermutet", True), ("maintenance", False))]
+    try:
+        pg = seite("/advanced", breite=breite, thema=thema)
+        pg.wait_for_selector("text=Neu verarbeiten", timeout=8000)
+        text = pg.locator("body").inner_text()
+        assert "Neu verarbeiten" in text and "nur Löschen" in text and "Zustellen" in text
+        assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1") or breite < 500
+        ziel = os.environ.get("DURCHSICHT_DIR")
+        if ziel:
+            Path(ziel).mkdir(parents=True, exist_ok=True)
+            pg.locator("text=Neu verarbeiten").first.scroll_into_view_if_needed()
+            pg.screenshot(path=str(Path(ziel) / f"warteschlange_{thema}_{breite}.png"))
+    finally:
+        for i in ids:
+            held_mails.delete(i)

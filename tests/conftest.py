@@ -97,6 +97,22 @@ CONTEXTVAR_VORGABEN = {
 
 
 @pytest.fixture(autouse=True)
+def _warteschlange_je_test(monkeypatch):
+    """Jeder Test hat seine eigene Warteschlange zurückgehaltener Mails. DATA_DIR wird an die xdist-
+    Arbeiter vererbt und ist damit für alle EIN Ordner: Mails eines Tests erschienen sonst in Seiten
+    und Zählern parallel laufender Tests (Band „Mails brauchen deine Entscheidung“, Layout +152 px)."""
+    import held_mails
+    import config
+    import shutil
+    import uuid
+    ordner = Path(config.DATA_DIR) / "held_mails_tests" / uuid.uuid4().hex
+    ordner.mkdir(parents=True)
+    monkeypatch.setattr(held_mails, "_HELD_DIR", ordner)
+    yield
+    shutil.rmtree(ordner, ignore_errors=True)
+
+
+@pytest.fixture(autouse=True)
 def _bilanz_aus(monkeypatch):
     """Die Empfänger-Bilanz (bilanz.py) prüft am Ende von handle_DATA. Tests, die `reinject.send`
     nachbilden, trügen nie Ergebnisse ein und meldeten jede Mail als Lücke; sie prüfen etwas anderes.

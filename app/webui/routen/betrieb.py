@@ -190,6 +190,19 @@ async def api_held_mail_release(mail_id: str, _: str = Depends(_require_admin)):
     _sent_items_nach_freigabe_aufraeumen(from_addr, to_addrs, raw_bytes)
     return JSONResponse({"ok": True})
 
+@router.post("/api/maintenance/mails/{mail_id}/reprocess")
+async def api_held_mail_reprocess(mail_id: str, _: str = Depends(_require_admin)):
+    """Gesperrte Mail (Verschlüsselung verlangt) noch einmal durch den normalen Handler schicken."""
+    if _held_mails_mod.get_raw(mail_id) is None:
+        raise HTTPException(404, "Mail not found")
+    if not _held_mails_mod.neu_verarbeiten_erlaubt(mail_id):
+        return JSONResponse({"ok": False, "error": "Diese Mail kann nicht neu verarbeitet werden."},
+                            status_code=409)
+    antwort = await _held_mails_mod.neu_verarbeiten(mail_id)
+    if not antwort.startswith("2"):
+        return JSONResponse({"ok": False, "error": f"Verarbeitung abgelehnt: {antwort}"}, status_code=502)
+    return JSONResponse({"ok": True})
+
 @router.post("/api/maintenance/mode")
 async def api_set_maintenance_mode(request: Request, _: str = Depends(_require_admin)):
     body = await request.json()

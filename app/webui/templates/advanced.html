@@ -47,6 +47,10 @@
       „⚠ Zustellfehler" (nach Verarbeitung/Entschlüsselung nicht zustellbar). Zustellfehler
       werden automatisch erneut zugestellt (Kadenz wie Exchange: minütlich, dann alle 5, dann
       alle 15 Minuten, Aufgabe nach 2 Tagen); mit „Zustellen" kannst du es jederzeit sofort auslösen.
+      Mails mit den Gründen „Zustellstatus unklar“, „Schleife vermutet“ oder „Bilanz: Lücke“
+      wiederholt das Gateway nie von selbst — du entscheidest. Hatte eine Mail Verschlüsselung
+      verlangt, ist „Zustellen“ gesperrt (Klartext): „Neu verarbeiten“ schickt sie noch einmal durch
+      die normale Verarbeitung, bei vermuteter Schleife bleibt nur „Löschen“.
     </p>
     <div id="held-mails-table">
       <p style="color:#a8a29e;font-size:13px">Keine zurückgehaltenen Mails.</p>
@@ -1017,7 +1021,11 @@ smtpCertLaden();
             '<td style="font-size:12px">' + (m.reason === 'delivery_failed' ? (m.aufgegeben ? '⚠ Zustellfehler · aufgegeben' : '⚠ Zustellfehler') : m.reason === 'ruecklauf' ? '⚠ Rücklauf' : m.reason === 'zustellstatus_unklar' ? '⚠ Zustellstatus unklar' : m.reason === 'schleife_vermutet' ? '⚠ Schleife vermutet' : m.reason === 'bilanz_luecke' ? '⚠ Bilanz: Lücke' : 'Wartung') + '</td>' +
             '<td>' +
               '<button class="btn secondary btn-sm" onclick="openPreview(\'' + escJsAttr(id) + '\',this)" style="margin-right:4px">Preview</button>' +
-              '<button class="btn secondary btn-sm" onclick="releaseSingle(\'' + escJsAttr(id) + '\',this)" style="margin-right:4px">Zustellen</button>' +
+              (m.gesperrt
+                ? (m.neu_verarbeiten
+                    ? '<button class="btn secondary btn-sm" onclick="releaseSingle(\'' + escJsAttr(id) + '\',this,\'reprocess\')" style="margin-right:4px" title="Verlangte Verschlüsselung: Zustellen im Klartext ist gesperrt. Die Mail läuft noch einmal durch die normale Verarbeitung.">Neu verarbeiten</button>'
+                    : '<span style="font-size:12px;color:#92400e;margin-right:8px" title="Verschlüsselung verlangt, Schleife vermutet: nur Löschen">nur Löschen</span>')
+                : '<button class="btn secondary btn-sm" onclick="releaseSingle(\'' + escJsAttr(id) + '\',this)" style="margin-right:4px">Zustellen</button>') +
               '<button class="btn danger btn-sm" onclick="deleteSingle(\'' + escJsAttr(id) + '\',this)">Löschen</button>' +
             '</td>' +
           '</tr>';
@@ -1083,10 +1091,16 @@ smtpCertLaden();
     window.closePreview();
   };
 
-  window.releaseSingle = async function(id, btn) {
-    if (!confirm('Mail jetzt zustellen?')) return;
+  // Freigeben (weg='release') oder neu verarbeiten (weg='reprocess', gesperrte Mails): Rückfrage,
+  // Aufruf, Fehler zeigen, Liste neu laden.
+  window.releaseSingle = async function(id, btn, weg) {
+    weg = weg || 'release';
+    var frage = weg === 'reprocess'
+      ? 'Mail neu verarbeiten? Sie wird verschlüsselt bzw. über das Portal zugestellt — nie im Klartext.'
+      : 'Mail jetzt zustellen?';
+    if (!confirm(frage)) return;
     var d = await knopfAktion(btn, null, function() {
-      return postJSON('/api/maintenance/mails/' + id + '/release');
+      return postJSON('/api/maintenance/mails/' + id + '/' + weg);
     }, {gesperrtLassen: true});
     if (!d.ok) { alert('Fehler: ' + errText(d)); return; }
     window.loadHeldMails();

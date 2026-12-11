@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.130 — 2026-12-11 — „Neu verarbeiten“ für gesperrte Mails in der Warteschlange
+
+- Mails, die Verschlüsselung verlangten und unverarbeitet zurückgehalten wurden, tragen in der Warteschlange statt „Zustellen“ die Aktion „Neu verarbeiten“: Das gespeicherte Original läuft noch einmal durch die normale Verarbeitung — verschlüsselt, über das Portal oder mit Meldung an den Absender, nie im Klartext. Nach Erfolg verschwindet der Eintrag.
+- Bei vermuteter Schleife gilt: Ohne verlangte Verschlüsselung lässt sich die Mail freigeben. Verlangte sie Verschlüsselung, bleibt nur „Löschen“ — eine erneute Verarbeitung ließe die Schleife wieder anlaufen. Der Hinweis über der Liste erklärt die Gründe und die Aktionen je Grund.
+**Zu tun:** nichts.
+
 ## v1.15.129 — 2026-12-11 — Zurückgehaltene Mails mit verlangter Verschlüsselung gehen nie im Klartext hinaus
 
 - Wird eine Mail unverarbeitet zurückgehalten (etwa bei einer Bilanz-Lücke) und hatte der Absender Verschlüsselung verlangt, ist die Freigabe in der Warteschlange gesperrt: Sie würde das Original im Klartext senden, mit sichtbarem Auslöser im Betreff. Die Oberfläche nennt den Grund; die Mail lässt sich löschen und vom Absender neu senden.
