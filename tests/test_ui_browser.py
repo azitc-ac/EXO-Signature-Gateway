@@ -4201,6 +4201,27 @@ def test_protokollkasten_gleicht_nachtraeglich_erscheinende_leiste_aus(seite):
     assert abs(m["gesamt"] - vorher) < 2, (vorher, m)
 
 
+def test_protokollkasten_gleicht_statuspille_aus_die_nach_der_messung_erscheint(seite):
+    """Die Statuspille „Verbinde…“ kann im schmalen Fenster eine eigene Zeile oberhalb des Kastens
+    belegen. Erscheint sie nach der ersten Messung, wird der Kasten neu bemessen: Kasten und
+    Seite bleiben innerhalb der Fensterhöhe."""
+    pg = seite("/log", breite=393, hoehe=844)
+    pg.wait_for_timeout(400)
+    # Die Pille bricht je nach Schrift in eine eigene Zeile um; die Lage wird hier erzwungen.
+    pg.evaluate("() => { document.getElementById('connStatus').style.flexBasis = '100%'; }")
+    pg.wait_for_timeout(200)
+    pg.evaluate("() => { document.getElementById('connStatus').style.display = 'none'; _resizeLog(); }")
+    pg.wait_for_timeout(300)
+    ohne = pg.evaluate("() => document.getElementById('logWrap').getBoundingClientRect().top + scrollY")
+    pg.evaluate("() => { document.getElementById('connStatus').style.display = ''; }")
+    pg.wait_for_timeout(500)
+    m = pg.evaluate("""() => { const w = document.getElementById('logWrap');
+      return {hoehe: parseFloat(w.style.height), top: w.getBoundingClientRect().top + scrollY,
+              fenster: innerHeight}; }""")
+    assert m["top"] - ohne > 10, ("die Pille verschiebt den Kasten hier nicht — Test misst nichts", ohne, m)
+    assert abs(m["hoehe"] - max(200, m["fenster"] - m["top"] - 20)) < 2, m
+
+
 def test_protokollkasten_bleibt_im_fenster_wenn_suchergebnisse_aufgehen(seite):
     """Ohne Nachmessen rutschte der Kasten samt Leiste unter den Fensterrand,
     sobald die Suchergebnisse aufgingen (ResizeObserver auf der Suchkarte)."""
