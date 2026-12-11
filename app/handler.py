@@ -618,7 +618,7 @@ class SignatureHandler:
         """Nimmt die Mail an (siehe `_handle_DATA`) und prüft danach die Empfänger-Bilanz."""
         # Warteschlange voll (Anzahl oder Platz): vorübergehend ablehnen, BEVOR die Mail angenommen wird —
         # Exchange bzw. der Absender wiederholt (bis zu 2 Tage). Danach wäre Zurückhalten nicht mehr möglich.
-        voll = held_mails.voll_grund()
+        voll = held_mails.voll_grund_gemerkt()
         if voll:
             stats.increment("held_voll")
             log.error("Warteschlange voll (%s) — Mail von %s vorübergehend abgelehnt (451)",

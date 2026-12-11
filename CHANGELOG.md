@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.134 — 2026-12-11 — Keine Doppelzustellung bei teilweise gescheiterter Wiederholung
+
+- Eine zurückgehaltene Zustellfehler-Mail, die bei der automatischen Wiederholung oder der Freigabe nur für einen Teil der Empfänger scheitert (ein Server lehnt einen Empfänger vorübergehend ab), behält danach nur die noch offenen Empfänger. Bisher bekamen beim nächsten Versuch auch die Empfänger, bei denen die Zustellung schon geklungen hatte, die Mail ein zweites Mal.
+- Die Prüfung „Warteschlange voll“ läuft für jede angenommene Mail höchstens alle 5 Sekunden neu (Messung: 3,3 ms je Prüfung bei 2.000 Mails in der Warteschlange).
+
+**Zu tun:** nichts.
+
 ## v1.15.133 — 2026-12-11 — Volle Warteschlange: 451 statt Verlust; keine Meldungen an externe Absender
 
 - Ist die Warteschlange zurückgehaltener Mails voll (2.000 Mails) oder der freie Speicherplatz unter 1 GB, antwortet das Gateway im SMTP-Dialog vorübergehend mit 451 — vor der Annahme. Exchange bzw. der Absender stellt die Mail später erneut zu (bis zu 2 Tage); nichts geht verloren und nichts geht unbearbeitet hinaus. Ab 100 Mails zeigt ein Band „Warteschlange: n von 2000 Mails“; das Gateway nimmt dann weiter an, du solltest die Warteschlange aber leeren (Einstellungen → Erweitert).

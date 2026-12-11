@@ -108,6 +108,7 @@ def _warteschlange_je_test(monkeypatch):
     ordner = Path(config.DATA_DIR) / "held_mails_tests" / uuid.uuid4().hex
     ordner.mkdir(parents=True)
     monkeypatch.setattr(held_mails, "_HELD_DIR", ordner)
+    monkeypatch.setattr(held_mails, "_voll_cache", None)
     yield
     shutil.rmtree(ordner, ignore_errors=True)
 

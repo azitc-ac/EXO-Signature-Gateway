@@ -122,6 +122,16 @@ def _is_bifurcated(rcpt_tos: list[str], content_bytes: bytes) -> bool:
     return bool(header_addrs - rcpt_set)
 
 
+class ZustellungFehlgeschlagen(RuntimeError):
+    """Zustellung ohne Einreihen gescheitert (Wiederholung/Freigabe). `offen` = Empfänger, die NICHT
+    zugestellt sind — bei Teilablehnung weniger als alle; die übrigen sind angekommen und dürfen beim
+    nächsten Versuch nicht noch einmal beliefert werden."""
+
+    def __init__(self, text: str, offen: list[str]):
+        super().__init__(text)
+        self.offen = list(offen)
+
+
 def _fail_delivery(mail_from: str, rcpt_tos: list[str],
                    content_bytes: bytes, grund: str, queue: bool) -> None:
     """Zustellfehler behandeln.
@@ -140,8 +150,9 @@ def _fail_delivery(mail_from: str, rcpt_tos: list[str],
     """
     unklar = smtp_senden.unklar_grund()
     if not queue:
-        raise RuntimeError(f"Zustellung fehlgeschlagen ({grund})"
-                           + (f"; Zustellstatus unklar: {unklar}" if unklar else ""))
+        raise ZustellungFehlgeschlagen(f"Zustellung fehlgeschlagen ({grund})"
+                                       + (f"; Zustellstatus unklar: {unklar}" if unklar else ""),
+                                       list(rcpt_tos))
     eingereiht = _eingereiht.get()
     if eingereiht is not None:
         eingereiht.update(r.strip().lower() for r in rcpt_tos)

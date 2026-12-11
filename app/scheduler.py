@@ -856,6 +856,7 @@ def _retry_held_deliveries() -> None:
                 held_mails.delete(mail_id)
                 log.info("scheduler: Zustellfehler-Mail %s erfolgreich nachgestellt", mail_id)
             except Exception as exc:                            # noqa: BLE001
+                held_mails.nach_teilzustellung_kuerzen(mail_id, exc)
                 zustand = held_mails.mark_retry_failed(mail_id)
                 if zustand.get("retry_exhausted"):
                     log.warning("scheduler: Zustellfehler-Mail %s nach 2 Tagen aufgegeben — "

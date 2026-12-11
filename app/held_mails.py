@@ -183,6 +183,28 @@ def hold(sender: str, recipients: list[str], raw_bytes: bytes,
     return mail_id
 
 
+_VOLL_CACHE_S = 5.0
+
+
+def _uhr() -> float:
+    return time.monotonic()
+
+
+_voll_cache: tuple[float, str | None] | None = None
+
+
+def voll_grund_gemerkt() -> str | None:
+    """`voll_grund()` für den heißen Pfad (jede angenommene Mail): höchstens alle 5 s neu gemessen.
+    Gemessen: 3,3 ms je Aufruf bei 2000 Dateien (Verzeichnisdurchlauf), über der Grenze von 1 ms."""
+    global _voll_cache
+    jetzt = _uhr()
+    if _voll_cache is not None and jetzt - _voll_cache[0] < _VOLL_CACHE_S:
+        return _voll_cache[1]
+    grund = voll_grund()
+    _voll_cache = (jetzt, grund)
+    return grund
+
+
 def voll_grund() -> str | None:
     """Warum die Warteschlange nichts mehr aufnimmt (Anzahl an der harten Grenze, Platz knapp) — sonst
     None. Das Gateway antwortet dann im SMTP-Dialog mit 451, BEVOR es die Mail annimmt: Exchange bzw.
@@ -229,6 +251,8 @@ def _hold(sender: str, recipients: list[str], raw_bytes: bytes,
     if voll:
         import stats
         stats.increment("held_voll")
+        global _voll_cache
+        _voll_cache = None
         log.error("held_mails: Warteschlange voll (%s) — Mail von %s NICHT zurückgehalten", voll, sender)
         raise WarteschlangeVoll(voll)
     if anzahl >= _WARNSCHWELLE:
@@ -432,6 +456,30 @@ def due_for_retry(now: "datetime | None" = None) -> list[str]:
         except Exception:
             faellig.append(d["id"])
     return faellig
+
+
+def nach_teilzustellung_kuerzen(mail_id: str, fehler: Exception) -> bool:
+    """Nach einem Versuch, der nur für einen Teil der Empfänger scheiterte (Teilablehnung): die Mail
+    behält nur die offenen Empfänger. Sonst belieferte der nächste Versuch (Wiederholung oder Freigabe)
+    die schon zugestellten ein zweites Mal. True, wenn gekürzt wurde."""
+    offen = getattr(fehler, "offen", None)
+    p = _HELD_DIR / f"{mail_id}.json"
+    if not offen or not p.exists():
+        return False
+    try:
+        d = json.loads(p.read_text(encoding="utf-8"))
+        bisher = list(d.get("to_addrs") or [])
+        rest = [r for r in bisher if r.strip().lower() in {o.strip().lower() for o in offen}]
+        if not rest or len(rest) >= len(bisher):
+            return False
+        d["to_addrs"] = rest
+        secure_io.write_secret_json(p, d)
+        log.info("held_mails: %s nach Teilzustellung auf %d von %d Empfängern gekürzt", mail_id,
+                 len(rest), len(bisher))
+        return True
+    except Exception as exc:                                    # noqa: BLE001
+        log.error("held_mails: Kürzen nach Teilzustellung (%s) fehlgeschlagen: %s", mail_id, exc)
+        return False
 
 
 def mark_retry_failed(mail_id: str, now: "datetime | None" = None) -> dict:

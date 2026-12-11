@@ -78,3 +78,52 @@ def test_band_zeigt_fuellstand_ab_der_warnschwelle(monkeypatch):
     _halten(1)
     stand = deps._bilanz_gemeldet()
     assert stand["voll"] == 3 and stand["voll_max"] == held_mails._HARTE_GRENZE
+
+
+def test_teilzustellung_kuerzt_die_mail_auf_die_offenen_empfaenger():
+    """Wiederholung/Freigabe scheitert nur für einen Empfänger: die übrigen sind angekommen und dürfen
+    beim nächsten Versuch nicht noch einmal beliefert werden."""
+    import reinject
+    mid = held_mails._hold("a@firma.example", ["ok@extern.example", "spaeter@extern.example"], ROH,
+                           reason="delivery_failed")
+    fehler = reinject.ZustellungFehlgeschlagen("x", ["Spaeter@Extern.example"])
+    assert held_mails.nach_teilzustellung_kuerzen(mid, fehler) is True
+    assert held_mails.get_raw(mid)[1] == ["spaeter@extern.example"]
+    # alle offen / ohne Angabe: nichts kürzen
+    assert held_mails.nach_teilzustellung_kuerzen(mid, reinject.ZustellungFehlgeschlagen("x", ["spaeter@extern.example"])) is False
+    assert held_mails.nach_teilzustellung_kuerzen(mid, RuntimeError("anderer Fehler")) is False
+
+
+def _teilablehnung(monkeypatch):
+    """Zustellweg: ok@ angenommen, spaeter@ vorläufig (451) abgelehnt."""
+    import reinject
+    import smtp_senden
+
+    def senden(von, rcpts, inhalt, *a, **k):
+        smtp = type("S", (), {"sendmail": lambda self, f, r, c: {"spaeter@extern.example": (451, b"spaeter")}})()
+        smtp_senden.senden(smtp, von, rcpts, inhalt)
+    monkeypatch.setattr(reinject, "_senden", senden)
+    monkeypatch.setattr(reinject, "_notfall_ausgerufen", lambda: False)
+
+
+def test_wiederholung_mit_teilablehnung_beliefert_zugestellte_nicht_erneut(monkeypatch):
+    import scheduler
+    _teilablehnung(monkeypatch)
+    mid = held_mails._hold("a@firma.example", ["ok@extern.example", "spaeter@extern.example"], ROH,
+                           reason="delivery_failed")
+    monkeypatch.setattr(held_mails, "due_for_retry", lambda now=None: [mid])
+    scheduler._retry_held_deliveries()
+    assert held_mails.get_raw(mid)[1] == ["spaeter@extern.example"], "ok@ ist zugestellt und darf nicht bleiben"
+
+
+def test_heisser_pfad_misst_hoechstens_alle_fuenf_sekunden(monkeypatch):
+    aufrufe = []
+    monkeypatch.setattr(held_mails, "voll_grund", lambda: aufrufe.append(1) or None)
+    zeit = [100.0]
+    monkeypatch.setattr(held_mails, "_uhr", lambda: zeit[0])
+    for _ in range(50):
+        held_mails.voll_grund_gemerkt()
+    assert len(aufrufe) == 1, "50 Mails in derselben Sekunde: eine Messung"
+    zeit[0] += held_mails._VOLL_CACHE_S + 0.1
+    held_mails.voll_grund_gemerkt()
+    assert len(aufrufe) == 2
