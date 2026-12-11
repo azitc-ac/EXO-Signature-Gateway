@@ -114,3 +114,11 @@ def test_gate_und_beispieldaten_brauchen_kein_pytest():
             namen = [a.name for a in n.names] if isinstance(n, ast.Import) else \
                     [n.module or ""] if isinstance(n, ast.ImportFrom) else []
             assert not any(x.split(".")[0] in ("pytest", "xdist") for x in namen), f"{pfad.name}: import {namen}"
+
+
+def test_gate_setzt_laufabhaengige_werte_fest_und_wartet_auf_stabilen_text():
+    """Systemkacheln der Startseite (Laufzeit, Speicher, Dateigrößen) hängen von Rechner und Lauf ab und
+    brauchen feste Antworten. Die Ruhe gilt erst, wenn auch der Text steht."""
+    quelle = (Path(__file__).parent.parent / "tools" / "durchsicht_gate.py").read_text(encoding="utf-8")
+    assert 'pfad == "/api/system/info"' in quelle and '"uptime_s"' in quelle and '"rss_mb"' in quelle
+    assert "document.body.innerText" in quelle.split("def _ruhe")[1].split("# Feste Zeilen")[0]

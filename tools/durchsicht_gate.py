@@ -151,11 +151,12 @@ RASTER_JS = """async ([b64, bw, bh, stufen]) => {
 
 
 def _ruhe(seite, versuche: int = 30) -> None:
-    """Wartet, bis die Seite fertig nachgeladen hat: Schriften da und die Höhe dreimal hintereinander gleich."""
+    """Wartet, bis die Seite fertig nachgeladen hat: Schriften da, Höhe UND Text dreimal hintereinander gleich
+    (auf einem langsameren Rechner kommen Kacheln und Listen später als die Höhe sich ändert)."""
     seite.evaluate("() => document.fonts.ready")
-    gleich, letzte = 0, -1
+    gleich, letzte = 0, None
     for _ in range(versuche):
-        h = seite.evaluate("() => document.documentElement.scrollHeight")
+        h = seite.evaluate("() => [document.documentElement.scrollHeight, document.body.innerText]")
         gleich = gleich + 1 if h == letzte else 0
         letzte = h
         if gleich >= 3:
@@ -270,6 +271,12 @@ def rendern(ziel: Path) -> dict[str, dict]:
             route.fulfill(status=200, content_type="application/json", body=json.dumps(WAECHTER))
         elif pfad == "/log/stream":
             route.abort()                      # Dauerverbindung
+        elif pfad == "/api/system/info":
+            # Laufzeit, Speicher und Dateigrößen sind je Rechner und Lauf andere Werte
+            d = route.fetch().json()
+            d.update({"uptime_s": 90000, "rss_mb": 120.0, "db_size_kb": 512, "logs_size_kb": 2048,
+                      "avg_ms_24h": 180, "peak_hour": 9, "peak_hour_cnt": 12})
+            route.fulfill(status=200, content_type="application/json", body=json.dumps(d))
         elif pfad == "/api/system/update/releases":
             # Netz (GitHub) ist nicht Teil der Seite: feste Antwort, sonst hängt das Bild an Rate-Limit und Uhrzeit
             route.fulfill(status=200, content_type="application/json", body=json.dumps(

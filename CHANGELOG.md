@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.100 — 2026-12-11 — Einstellungsseite: kein Fehler bei unvollständigem Einstellungsspeicher
+
+- Die Einstellungsseite antwortete in seltenen Zuständen mit „Internal Server Error“: Fehlte dem Einstellungsspeicher ein deklarierter Schlüssel (etwa `NOTIFICATION_MAILBOX`), konnte die Vorlage ihn nicht ausgeben. Die Ansicht für Vorlagen (`get_all()`, `public_view()`) enthält jetzt jeden deklarierten Schlüssel mit seinem Vorgabewert, so wie `get()` es schon immer tat.
+
+**Zu tun:** nichts.
+
 ## v1.15.99 — 2026-12-11 — Vorlagen-Meta und Dateischreiben: gleichzeitig und unter Windows sicher
 
 - Die Meta-Dateien der Signaturvorlagen werden wie die übrigen Zustandsdateien über eine eigene Temp-Datei je Schreibvorgang geschrieben.

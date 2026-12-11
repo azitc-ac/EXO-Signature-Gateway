@@ -1149,10 +1149,13 @@ def get(key: str):
 
 
 def get_all() -> dict:
+    # Jeder deklarierte Schlüssel ist da: `get()` fällt bei einem fehlenden Schlüssel auf DEFAULTS
+    # zurück, und Vorlagen (`{{ s.X | tojson }}`) brauchen dasselbe — ein fehlender Schlüssel ergibt dort
+    # Undefined und einen 500 („not JSON serializable“), je nach Zustand des Speichers mal ja, mal nein.
     with _lock:
         if not _data:
             init()
-        return dict(_data)
+        return {**DEFAULTS, **_data}
 
 
 # ── Rückweg-Modus: Altnamen normalisieren ────────────────────────────────────
