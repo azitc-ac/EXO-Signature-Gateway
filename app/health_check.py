@@ -1474,10 +1474,10 @@ def nach_ews_aenderung() -> str:
     emails = _hybrid_konfiguriert()
     if not emails:
         return "keine"
-    _ews_ergebnisse_verwerfen(emails)
 
     async def _lauf():
         try:
+            await asyncio.to_thread(_ews_ergebnisse_verwerfen, emails)
             await run_all_checks(emails)
             log.info("health_check: Nachlauf nach Änderung der Anbindung an Exchange lokal "
                      "— %d Hybrid-Nutzer geprüft", len(emails))

@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.116 — 2026-12-11 — Postfachliste liest die Gesundheit ohne die Oberfläche zu blockieren
+
+- Die Postfachliste, ihr Speicherweg und die Gesundheits-Abfrage lesen den Prüfstand in einem eigenen Faden; bei vielen Postfächern bleibt die Oberfläche währenddessen bedienbar. Das Verwerfen veralteter Prüfergebnisse nach einer Änderung der Anbindung an Exchange lokal läuft im Nachlauf statt im Speichervorgang.
+
+**Zu tun:** nichts.
+
 ## v1.15.115 — 2026-12-11 — Postfach-Gesundheit in eigener Datenbank
 
 - Das Ergebnis der Postfachprüfung (Status und Einzelprüfungen je Postfach) liegt nicht mehr in `settings.json`, sondern in einer eigenen Datenbankdatei (`mailbox_health.db` im Datenverzeichnis). Es wächst mit der Zahl der Postfächer und machte bei vielen Postfächern den größten Teil der Einstellungsdatei aus; jede Änderung einer Einstellung schrieb es mit. Jetzt bleibt `settings.json` klein, und ein Prüflauf schreibt je Postfach eine Zeile.

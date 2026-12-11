@@ -133,7 +133,7 @@ async def health():
 @router.get("/api/health/mailboxes")
 async def api_health_mailboxes(_=Depends(_require_admin)):
     """Return current cached health data of all mailboxes (gesundheit_store)."""
-    return gesundheit_store.alle()
+    return await asyncio.to_thread(gesundheit_store.alle)
 
 @router.post("/api/health/mailboxes")
 async def api_health_run(_=Depends(_require_admin)):

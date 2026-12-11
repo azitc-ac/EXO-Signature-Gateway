@@ -172,7 +172,7 @@ def test_regelprobe_anderer_fehler_bleibt():
 def test_beide_schreibwege_der_regelprobe_wenden_die_wartezeit_an():
     hc = (APP / "health_check.py").read_text(encoding="utf-8")
     rp = (APP / "regel_probe.py").read_text(encoding="utf-8")
-    assert "_wartezeit_anwenden(checks, adr_idx.get(email.lower()), health.get(email))" in hc
+    assert "_wartezeit_anwenden(checks, adr_idx.get(email.lower()), vorher or None)" in hc
     assert "health_check._wartezeit_anwenden(checks, cfg, eintrag)" in rp
 
 

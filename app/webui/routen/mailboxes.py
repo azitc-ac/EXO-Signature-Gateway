@@ -267,7 +267,7 @@ async def _zeilen_bauen(refresh: bool = False) -> dict:
              "type": _type_map.get(m.get("type", ""), "shared")}
             for m in raw if m.get("primary")]
     config_map: dict = settings_store.get("MAILBOX_CONFIG") or {}
-    health_map: dict = gesundheit_store.alle()
+    health_map: dict = await asyncio.to_thread(gesundheit_store.alle)
     bookings_map: dict = settings_store.get("USER_BOOKINGS") or {}
     # Indizes EINMAL bauen: match_sender/match_sender_key/standards je Zeile
     # bauten sie sonst jedes Mal neu — n² (bei Hunderten Postfächern Sekunden
@@ -613,7 +613,7 @@ async def _speichern(body: dict) -> dict:
     # Signatur/S/MIME verlangt, Postfach aber noch nicht bereit (verarbeitung.py):
     # Die Verarbeitung wird gespeichert, die Haken nicht — Liste in der Antwort.
     zurueckgestellt: list[str] = []
-    gesundheit_alle: dict = gesundheit_store.alle()
+    gesundheit_alle: dict = await asyncio.to_thread(gesundheit_store.alle)
     # Feste Slots (policies.festgeschrieben), gemessen am Stand VOR dem
     # Speichern — derselbe, den die Liste angezeigt hat. Für sie zählt der
     # geschickte Wert nicht: Die ruhende eigene Wahl bleibt, wie sie war — außer
