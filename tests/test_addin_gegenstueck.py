@@ -85,7 +85,8 @@ def test_postfach_status_legt_das_ergebnis_ab_und_beschriftet_es(art):
 @pytest.mark.parametrize("art", sorted(a for a in ARTEN.values() if a not in KEINE_MESSUNG))
 def test_laufzeit_meldet_fassung_und_client(art):
     quelle = (WURZEL / MELDER[art]).read_text(encoding="utf-8")
-    assert "addin_laufzeit.gesehen(" in quelle, f"{art}: die Laufzeit meldet nichts an addin_laufzeit"
+    assert "asyncio.to_thread(addin_laufzeit.gesehen," in quelle, \
+        f"{art}: die Laufzeit meldet nichts an addin_laufzeit (oder blockiert die Ereignisschleife)"
     assert 'query_params.get("js")' in quelle, f"{art}: Fassung (js) wird nicht gelesen"
 
 
