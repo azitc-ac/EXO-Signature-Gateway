@@ -127,3 +127,61 @@ def test_heisser_pfad_misst_hoechstens_alle_fuenf_sekunden(monkeypatch):
     zeit[0] += held_mails._VOLL_CACHE_S + 0.1
     held_mails.voll_grund_gemerkt()
     assert len(aufrufe) == 2
+
+
+def test_wiederholung_mit_endgueltiger_und_vorlaeufiger_ablehnung_laesst_niemanden_ohne_ergebnis(monkeypatch):
+    """ok@ angenommen, hart@ endgültig (550), spaeter@ vorläufig (451): hart@ bekommt Ergebnis „abgewiesen“
+    samt Meldung an den eigenen Absender, nur spaeter@ bleibt liegen, ok@ wird als zugestellt vermerkt."""
+    import ablehnung
+    import reinject
+    import scheduler
+    import smtp_senden
+
+    def senden(von, rcpts, inhalt, *a, **k):
+        smtp = type("S", (), {"sendmail": lambda self, f, r, c: {
+            "hart@extern.example": (550, b"unbekannt"), "spaeter@extern.example": (451, b"spaeter")}})()
+        smtp_senden.senden(smtp, von, rcpts, inhalt)
+    monkeypatch.setattr(reinject, "_senden", senden)
+    monkeypatch.setattr(reinject, "_notfall_ausgerufen", lambda: False)
+    meldungen, vermerkt = [], []
+    import handler
+    monkeypatch.setattr(handler, "_send_ndr", lambda s, m=None, override_body=None, abgelehnt=None:
+                        meldungen.append((s, sorted(abgelehnt or {}))))
+    monkeypatch.setattr(held_mails, "merke_zugestellt", lambda inhalt, rcpts: vermerkt.append(list(rcpts)))
+    audits = []
+    import mail_audit
+    monkeypatch.setattr(mail_audit, "log_event", lambda **kw: audits.append((kw["action"], kw["recipients"])))
+    mid = held_mails._hold("a@firma.example",
+                           ["ok@extern.example", "hart@extern.example", "spaeter@extern.example"], ROH,
+                           reason="delivery_failed")
+    monkeypatch.setattr(held_mails, "due_for_retry", lambda now=None: [mid])
+    scheduler._retry_held_deliveries()
+    assert meldungen == [("a@firma.example", ["hart@extern.example"])], "Meldung an den Absender fehlt"
+    assert ("abgewiesen", ["hart@extern.example"]) in audits
+    assert vermerkt == [["ok@extern.example"]]
+    assert held_mails.get_raw(mid)[1] == ["spaeter@extern.example"]
+    assert ablehnung  # Modul vorhanden
+
+
+def test_wiederholung_nur_endgueltige_ablehnung_meldet_einmal_und_raeumt_auf(monkeypatch):
+    import reinject
+    import scheduler
+    import smtp_senden
+    import handler
+    import mail_audit
+
+    def senden(von, rcpts, inhalt, *a, **k):
+        smtp = type("S", (), {"sendmail": lambda self, f, r, c: {"hart@extern.example": (550, b"unbekannt")}})()
+        smtp_senden.senden(smtp, von, rcpts, inhalt)
+    monkeypatch.setattr(reinject, "_senden", senden)
+    monkeypatch.setattr(reinject, "_notfall_ausgerufen", lambda: False)
+    meldungen = []
+    monkeypatch.setattr(handler, "_send_ndr", lambda s, m=None, override_body=None, abgelehnt=None:
+                        meldungen.append(sorted(abgelehnt or {})))
+    monkeypatch.setattr(mail_audit, "log_event", lambda **kw: None)
+    mid = held_mails._hold("a@firma.example", ["ok@extern.example", "hart@extern.example"], ROH,
+                           reason="delivery_failed")
+    monkeypatch.setattr(held_mails, "due_for_retry", lambda now=None: [mid])
+    scheduler._retry_held_deliveries()
+    assert meldungen == [["hart@extern.example"]]
+    assert held_mails.get_raw(mid) is None, "alle haben ein Ergebnis: die Mail ist erledigt"

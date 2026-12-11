@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.135 — 2026-12-11 — Wiederholung mit gemischter Ablehnung: kein Empfänger ohne Ergebnis
+
+- Lehnt ein Zielserver bei der automatischen Wiederholung oder Freigabe einen Empfänger endgültig ab (5xx) und einen anderen vorübergehend (4xx), erhält der endgültig abgelehnte jetzt sein Ergebnis: Eintrag „abgewiesen“ im Mailprotokoll und eine Unzustellbarkeitsmeldung an den Absender (sofern aus den eigenen Domänen). Er bleibt nicht mehr in der Warteschlange liegen und verschwindet auch nicht ohne Meldung; es bleibt nur der vorübergehend abgelehnte zur nächsten Wiederholung.
+
+**Zu tun:** nichts.
+
 ## v1.15.134 — 2026-12-11 — Keine Doppelzustellung bei teilweise gescheiterter Wiederholung
 
 - Eine zurückgehaltene Zustellfehler-Mail, die bei der automatischen Wiederholung oder der Freigabe nur für einen Teil der Empfänger scheitert (ein Server lehnt einen Empfänger vorübergehend ab), behält danach nur die noch offenen Empfänger. Bisher bekamen beim nächsten Versuch auch die Empfänger, bei denen die Zustellung schon geklungen hatte, die Mail ein zweites Mal.

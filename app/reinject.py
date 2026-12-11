@@ -324,10 +324,30 @@ def send(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
         # try oben: Scheitert das Einreihen, dürfen nicht alle Empfänger eingereiht werden.
         vorlaeufig = {r: v for r, v in smtp_senden.abgelehnte().items() if 0 < v[0] < 500}
         if vorlaeufig:
-            _fail_delivery(mail_from, list(vorlaeufig), content_bytes,
-                           "Empfänger vorläufig abgelehnt: "
-                           + "; ".join(f"{a} → {c}" for a, (c, _t) in vorlaeufig.items()),
-                           queue_on_failure)
+            try:
+                _fail_delivery(mail_from, list(vorlaeufig), content_bytes,
+                               "Empfänger vorläufig abgelehnt: "
+                               + "; ".join(f"{a} → {c}" for a, (c, _t) in vorlaeufig.items()),
+                               queue_on_failure)
+            except ZustellungFehlgeschlagen:
+                # Wiederholung/Freigabe (ohne Einreihen): scheitert der Versuch für einen Teil, hätten
+                # die übrigen Empfänger sonst KEIN Ergebnis — die Mail wird danach auf die offenen
+                # gekürzt. Endgültig Abgelehnte also jetzt abschließen (Meldung, Bilanz), Zugestellte
+                # vermerken.
+                alle = smtp_senden.abgelehnte()
+                fest = {r: v for r, v in alle.items() if v[0] >= 500 or v[0] == 0}
+                if fest:
+                    import ablehnung
+                    ablehnung.behandeln(mail_from, fest, content_bytes)
+                    bilanz.eintragen(list(fest), bilanz.ABGEWIESEN, "vom Zielserver abgelehnt")
+                angekommen = [r for r in rcpt_tos if r.strip().lower() not in alle]
+                if angekommen:
+                    try:
+                        import held_mails
+                        held_mails.merke_zugestellt(content_bytes, angekommen)
+                    except Exception as exc:                  # noqa: BLE001
+                        log.warning("held_mails: Zustellung nicht vermerkt: %s", exc)
+                raise
     finally:
         _eingereiht.reset(marke)
         abgelehnt = smtp_senden.beenden(abgelehnt_marke)
