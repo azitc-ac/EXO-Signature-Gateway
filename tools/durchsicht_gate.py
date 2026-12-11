@@ -201,9 +201,9 @@ def _umgebung():
     os.environ["DATA_DIR"] = str(daten)
     sys.path.insert(0, str(WURZEL / "app"))
     sys.path.insert(0, str(WURZEL / "tests"))
-    import pytest
     import sso
-    mp = pytest.MonkeyPatch()
+    from beispieldaten import Einsetzer
+    mp = Einsetzer()
     mp.setattr(sso, "_get_secret", lambda: "durchsicht-gate-geheimnis")
     mp.setattr(sso, "_noch_gueltig", lambda p: True)
     from beispieldaten import beispieldaten_anlegen

@@ -16,6 +16,14 @@ WAECHTER = {"ok": True, "enabled": True, "code_stand": "neu", "rule_state": "an"
                                     "location": "westeurope", "grants_done": True}}]}
 
 
+class Einsetzer:
+    """Ersatz für pytest.MonkeyPatch ohne pytest (setattr ohne Rückbau) — für das Durchsicht-Gate,
+    das auf dem CI-Runner ohne die Testwerkzeuge läuft."""
+
+    def setattr(self, ziel, name, wert):
+        setattr(ziel, name, wert)
+
+
 def beispieldaten_anlegen(monkeypatch):
     """Echte Speicher füllen, damit die echten Endpunkte gefüllte Listen liefern."""
     import domain_routing

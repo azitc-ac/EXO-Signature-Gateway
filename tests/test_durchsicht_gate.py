@@ -104,3 +104,13 @@ def test_seitenliste_kommt_aus_der_routen_momentaufnahme_und_ist_nicht_leer():
     quelle = (WURZEL / "tools" / "durchsicht_gate.py").read_text("utf-8")
     assert "routes_snapshot.json" in quelle
     assert "Seitenliste ist unvollständig" in quelle
+
+
+def test_gate_und_beispieldaten_brauchen_kein_pytest():
+    """Der CI-Job „durchsicht“ installiert nur die Anwendung und den Browser, nicht die Testwerkzeuge."""
+    import ast
+    for pfad in (Path(__file__).parent.parent / "tools" / "durchsicht_gate.py", Path(__file__).parent / "beispieldaten.py"):
+        for n in ast.walk(ast.parse(pfad.read_text(encoding="utf-8"))):
+            namen = [a.name for a in n.names] if isinstance(n, ast.Import) else \
+                    [n.module or ""] if isinstance(n, ast.ImportFrom) else []
+            assert not any(x.split(".")[0] in ("pytest", "xdist") for x in namen), f"{pfad.name}: import {namen}"

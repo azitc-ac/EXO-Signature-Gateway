@@ -32,6 +32,14 @@ VERBOTEN = {
     "urllib.request": {"urlopen"},
 }
 
+# Begründete Ausnahmen, genau je Funktion (nie je Modul, nie pauschal). Eine Ausnahme gilt nur,
+# solange test_ausnahmen_sind_begruendet_und_begrenzt ihre Grenzen bestätigt.
+AUSNAHMEN = {
+    "secure_io._ersetzen": "wartet nur unter Windows und nur nach PermissionError (Virenscanner/"
+                           "Suchindex hält die Zieldatei), höchstens sum(ERSETZEN_PAUSEN_S) ≈ 1,5 s; "
+                           "unter Linux und im Normalfall gibt es keinen Aufruf von time.sleep",
+}
+
 
 def _modulname(pfad: Path) -> str:
     rel = pfad.relative_to(APP).with_suffix("")
@@ -84,8 +92,9 @@ def _verboten(ziel: str) -> bool:
     return name in VERBOTEN.get(modul, ())
 
 
-def _blockierende_funktionen() -> set[str]:
+def _blockierende_funktionen(ausnahmen: dict | None = None) -> set[str]:
     """Synchrone Funktionen in app/, die (transitiv) blockieren."""
+    ausnahmen = AUSNAHMEN if ausnahmen is None else ausnahmen
     rumpf: dict[str, list[str]] = {}
     for pfad in APP.rglob("*.py"):
         try:
@@ -99,6 +108,8 @@ def _blockierende_funktionen() -> set[str]:
                 imp = {**mod_importe, **_importe(n)}
                 rumpf[f"{modul}.{n.name}"] = [z for c in _aufrufe(n)
                                              if (z := _ziel(c, imp, modul))]
+    for name in ausnahmen:
+        rumpf.pop(name, None)
     blockiert = {name for name, ziele in rumpf.items() if any(_verboten(z) for z in ziele)}
     while True:
         neu = {name for name, ziele in rumpf.items()
@@ -153,3 +164,27 @@ def test_netz_faengt_direkt_und_ueber_hilfsfunktion(tmp_path, monkeypatch):
     assert any("direkt → subprocess.run" in t for t in gefunden), gefunden
     assert any("indirekt → helfer.weiter" in t for t in gefunden), gefunden
     assert not any(" richtig " in t for t in gefunden), gefunden
+
+
+def test_ausnahmen_sind_begruendet_und_begrenzt():
+    """Die Ausnahme gilt nur für das, was sie begründet: Der Schlaf steht ausschließlich in der
+    Wiederholung nach PermissionError unter Windows, und die Summe der Pausen bleibt klein."""
+    import secure_io
+    assert set(AUSNAHMEN) == {"secure_io._ersetzen"}, "jede weitere Ausnahme braucht eigene Prüfung"
+    assert sum(secure_io.ERSETZEN_PAUSEN_S) <= 2.0
+    baum = ast.parse((APP / "secure_io.py").read_text(encoding="utf-8"))
+    fn = next(n for n in baum.body if isinstance(n, ast.FunctionDef) and n.name == "_ersetzen")
+    schlaefe = [c for c in ast.walk(fn) if isinstance(c, ast.Call) and getattr(c.func, "attr", "") == "sleep"]
+    assert len(schlaefe) == 1
+    # Der Schlaf steht in der Schleife vor dem Versuch und läuft nur bei einer Pause > 0, die es nur
+    # nach einem gescheiterten Versuch gibt; beim Fehler außerhalb von Windows wird sofort geworfen.
+    quelle = ast.unparse(fn)
+    assert "not _WINDOWS" in quelle and "raise" in quelle
+
+
+def test_die_ausnahme_wirkt_und_ohne_sie_waeren_die_routen_rot():
+    """Gegenprobe: Ohne Ausnahme zählt _ersetzen (und damit jeder Schreiber) als blockierend."""
+    mit = _blockierende_funktionen()
+    ohne = _blockierende_funktionen(ausnahmen={})
+    assert "secure_io._ersetzen" in ohne and "secure_io._ersetzen" not in mit
+    assert "secure_io.write_secret_bytes" in ohne and "secure_io.write_secret_bytes" not in mit
