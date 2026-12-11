@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.121 — 2026-12-11 — Verschlüsselte Mail an gemischte Empfänger
+
+- Eine verschlüsselt angeforderte Mail (Knopf „Verschlüsseln“ oder `#enc`) an mehrere Empfänger, von denen nur ein Teil ein Zertifikat hat, ging bei aktivem Nachrichtenportal nur an die Empfänger ohne Zertifikat (über das Portal). Die Empfänger mit Zertifikat bekamen die Mail nicht, ohne Unzustellbarkeitsmeldung an den Absender. Jetzt gehen Empfänger mit Zertifikat verschlüsselt direkt, alle übrigen über das Portal — jeder Empfänger genau einmal, auch bei An, Cc und Bcc. Bcc-Empfänger erscheinen in keinem Kopf. Ist die Verschlüsselung auch für die Empfänger mit Zertifikat nicht möglich, gehen alle über das Portal, nie im Klartext.
+- Ohne aktives Portal bleibt es bei der Unzustellbarkeitsmeldung für die ganze Mail.
+- - Verschlüsselte Mails an gemischte Empfänger, die vor dem Update gesendet wurden, findest du im Mailprotokoll unter der Aktion „Portal“ mit mehreren Empfängern; sende sie bei Bedarf erneut.
+**Zu tun:** nichts.
+
 ## v1.15.120 — 2026-12-11 — Große Postfachlisten bei Exchange-Abgleich
 
 - Verteilerliste, Regelaufteilung, App-Zugriffsbereich, Buchungsadressen und Rückbau-Vorschau übergeben ihre Adresslisten an PowerShell jetzt als Datei statt als Kommandozeilenargument. Unter Linux darf ein einzelnes Argument höchstens 128 KiB lang sein; ab etwa 4.500 Postfächern scheiterte der Abgleich mit „Argument list too long“, bevor Exchange erreicht wurde. Die Dateien sind nur für den Besitzer lesbar und werden nach dem Aufruf gelöscht.

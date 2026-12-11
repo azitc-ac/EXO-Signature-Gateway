@@ -1919,6 +1919,26 @@ class SignatureHandler:
                     stats.increment("smime_encrypt_fehler")
                     log.error("S/MIME: Verschlüsselung für %s fehlgeschlagen — "
                               "Mail geht NICHT im Klartext hinaus", recipients)
+                # Gemischte Empfänger: Wer ein gültiges Zertifikat hat, bekommt die Mail
+                # verschlüsselt direkt (Umschlag nur an diese), alle übrigen gehen über das
+                # Portal. `encrypt()` liefert bei einem fehlenden Zertifikat nur die FEHLENDEN
+                # zurück — ohne diese Aufteilung bekämen die Empfänger mit Zertifikat nichts.
+                _mit_zert: list[str] = []
+                _enc_teil = None
+                if missing and not _enc_fehler and settings_store.get("SECURE_PORTAL_ENABLED"):
+                    _kandidaten = [r for r in recipients if r not in missing]
+                    if _kandidaten:
+                        _enc_teil, _miss_teil = smime_encrypt.encrypt(outbound, _kandidaten)
+                        if _enc_teil and not _miss_teil:
+                            _mit_zert = _kandidaten
+                        else:
+                            # Auch für sie nicht verschlüsselbar: alle über das Portal,
+                            # nie Klartext.
+                            _enc_teil = None
+                            missing = list(recipients)
+                            stats.increment("smime_encrypt_fehler")
+                            log.error("S/MIME: Verschlüsselung für %s fehlgeschlagen — "
+                                      "Portal für alle Empfänger", _kandidaten)
                 if missing:
                     if settings_store.get("SECURE_PORTAL_ENABLED"):
                         import portal_store as _portal
@@ -1949,11 +1969,16 @@ class SignatureHandler:
                                 log.error("Portal creation failed for %s: %s", _rcpt, _exc)
                         # EINE Protokollzeile je Mail, nicht je Empfänger — sonst
                         # zeigte das Mailprotokoll mehr Zeilen als die Zahl „Verarbeitet“.
-                        _audit("portal")
-                        # All missing recipients handled via portal — no cert_rcpts since
-                        # smime_encrypt returns (None, all_rcpts) when ANY cert is missing.
-                        stats.increment("processed")
-                        return "250 OK"
+                        if not _mit_zert:
+                            _audit("portal")
+                            stats.increment("processed")
+                            return "250 OK"
+                        # Gemischt: Portal für die Fehlenden ist angelegt, die übrigen gehen
+                        # unten verschlüsselt hinaus (Umschlag nur an sie, Köpfe unverändert).
+                        log.info("Portal für %s, verschlüsselt direkt an %s",
+                                 missing, _mit_zert)
+                        encrypted = _enc_teil
+                        recipients = _mit_zert
                     elif _enc_fehler:
                         _send_ndr(sender, missing, override_body=(
                             "Ihre E-Mail konnte nicht zugestellt werden: Die Verschlüsselung "
