@@ -1,0 +1,106 @@
+"""Durchsicht-Gate (tools/durchsicht_gate.py): der Vergleich mit der Abnahme, ohne Browser.
+
+Gesichert wird, dass das Gate wirklich rot wird: Datei fehlt → rot; eine Seite nach der Abnahme
+geändert (Text oder Aussehen) → rot; Rauschen der Schriftglättung → grün. Und dass die CI das
+Gate bei jedem Push ruft (ohne den Lauf zu blockieren) und die Seitenliste vollständig ist.
+"""
+import importlib.util
+import re
+from pathlib import Path
+
+WURZEL = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("durchsicht_gate", WURZEL / "tools" / "durchsicht_gate.py")
+gate = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(gate)
+
+ZELLEN = gate.RASTER[0] * gate.RASTER[1]
+
+
+def _bild(stufe=5, text="abc", hoehe=900):
+    return {"H": hoehe, "T": text, "S": gate.signatur_packen(bytes([stufe]) * ZELLEN), "ok": True}
+
+
+def test_abnahme_roundtrip_und_unveraenderter_stand_ist_gruen():
+    inhalt = gate.KOPF + gate.zeile("dashboard-light-breit", 900, "abc", _bild()["S"]) + "\tok\n"
+    gelesen = gate.zeilen_lesen(inhalt)
+    assert gelesen["dashboard-light-breit"]["ok"] is True
+    assert gate.vergleichen({"dashboard-light-breit": _bild()}, gelesen) == []
+
+
+def test_geaenderter_text_wird_rot():
+    alt = {"x": _bild(text="abc")}
+    assert any("Text geändert" in m for m in gate.vergleichen({"x": _bild(text="abd")}, alt))
+
+
+def test_geaendertes_aussehen_wird_rot_rauschen_nicht():
+    alt = {"x": _bild(stufe=5)}
+    assert any("Aussehen geändert" in m for m in gate.vergleichen({"x": _bild(stufe=12)}, alt))
+    leicht = bytearray([5]) * ZELLEN
+    for i in range(0, ZELLEN, 7):
+        leicht[i] = 6                                   # eine Stufe daneben: Schriftglättung
+    n = {"x": {**_bild(), "S": gate.signatur_packen(bytes(leicht))}}
+    assert gate.vergleichen(n, alt) == []
+
+
+def test_andere_hoehe_wird_rot():
+    assert any("Höhe" in m for m in gate.vergleichen({"x": _bild(hoehe=1200)}, {"x": _bild(hoehe=900)}))
+
+
+def test_neues_und_fehlendes_bild_wird_rot():
+    assert any("nicht abgenommen" in m for m in gate.vergleichen({"x": _bild(), "y": _bild()}, {"x": _bild()}))
+    assert any("nicht mehr gerendert" in m for m in gate.vergleichen({"x": _bild()}, {"x": _bild(), "y": _bild()}))
+
+
+def test_bild_ohne_ok_zaehlt_nicht_als_abgenommen():
+    alt = {"x": {**_bild(), "ok": False}}
+    assert any("nicht mit „ok“" in m for m in gate.vergleichen({"x": _bild()}, alt))
+
+
+def test_ohne_abnahmedatei_ist_rot(tmp_path, monkeypatch):
+    monkeypatch.setattr(gate, "ABNAHME", tmp_path)
+    meldung = gate.pruefen_gegen("9.9.9-test", {"x": _bild()})
+    assert meldung and "fehlt" in meldung[0]
+    (tmp_path / "9.9.9-test.txt").write_text(gate.KOPF + gate.zeile("x", 900, "abc", _bild()["S"]) + "\tok\n",
+                                             encoding="utf-8")
+    assert gate.pruefen_gegen("9.9.9-test", {"x": _bild()}) == []          # Gegenprobe: mit Datei grün
+    assert gate.pruefen_gegen("9.9.9-test", {"x": _bild(text="neu")}) != []
+
+
+def test_version_wird_maskiert_adressen_und_daten_nicht():
+    m = gate.VERSION_MASKE
+    assert m.sub("vX", "Fassung v1.15.95 und v1.16.0-beta.2") == "Fassung vX und vX"
+    assert m.sub("vX", "Adresse 10.99.0.21, Datum 2026-12-01") == "Adresse 10.99.0.21, Datum 2026-12-01"
+
+
+def test_ci_ruft_das_gate_bei_jedem_push_ohne_den_lauf_zu_blockieren():
+    wf = (WURZEL / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    job = re.search(r"\n  durchsicht:\n(.*?)(?=\n  [a-z][\w-]*:\n|\Z)", wf, re.S)
+    assert job, "ci.yml hat keinen Job „durchsicht“"
+    text = job.group(1)
+    assert "durchsicht_gate.py rendern" in text and "durchsicht_gate.py vergleichen" in text
+    assert "fonts-dejavu" in text, "Die feste Schrift wird nicht installiert"
+    assert "LC_ALL" in text and "de_DE" in text, "Die deutsche Umgebung fehlt"
+    assert "GITHUB_STEP_SUMMARY" in text, "Die geänderten Bilder stehen nicht in der Job-Zusammenfassung"
+    assert "upload-artifact" in text
+    assert "continue-on-error: true" in text, "Der Job darf main nicht anhalten"
+
+
+def test_gate_browser_startet_mit_deutscher_umgebung():
+    """Datumsfelder folgen der Umgebung des Browsers: ohne LC_ALL/LANG zeigt jedes „mm/dd/yyyy“."""
+    quelle = (WURZEL / "tools" / "durchsicht_gate.py").read_text("utf-8")
+    assert '"LC_ALL": "de_DE.UTF-8"' in quelle and '"LANG": "de_DE.UTF-8"' in quelle
+    assert 'timezone_id="Europe/Vienna"' in quelle and 'locale="de-DE"' in quelle
+
+
+def test_laufende_zustaende_und_beide_themen_sind_im_lauf():
+    quelle = (WURZEL / "tools" / "durchsicht_gate.py").read_text("utf-8")
+    for szene in ("backup-update-laeuft", "backup-update-fehler", "log-suche-laeuft", "log-mit-zeilen"):
+        assert f'aufnehmen(s, "{szene}"' in quelle, szene
+    assert 'for thema in ("light", "dark")' in quelle
+    assert max(len(z) for z in gate.LOG_ZEILEN) > 200
+
+
+def test_seitenliste_kommt_aus_der_routen_momentaufnahme_und_ist_nicht_leer():
+    quelle = (WURZEL / "tools" / "durchsicht_gate.py").read_text("utf-8")
+    assert "routes_snapshot.json" in quelle
+    assert "Seitenliste ist unvollständig" in quelle
