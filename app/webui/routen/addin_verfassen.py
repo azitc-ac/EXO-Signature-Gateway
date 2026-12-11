@@ -563,7 +563,7 @@ async def verfassen_signatur(request: Request):
     plattform = _herkunft(request)
     # Gemessener Stand des Codes in Outlook (js) — die Postfachprüfung kennt nur das Manifest.
     try:
-        addin_laufzeit.gesehen(email, _plattform(request), request.query_params.get("js"))
+        await asyncio.to_thread(addin_laufzeit.gesehen, email, _plattform(request), request.query_params.get("js"))
     except Exception as exc:                                 # noqa: BLE001 — nie die Signatur aufhalten
         log.warning("Add-in-Laufzeit von %s nicht gemerkt: %s", email, exc)
     # Das Add-in ist bis zum Gateway gekommen: ein gemerkter Abbruch ist erledigt.

@@ -15,6 +15,7 @@ keine neue Bereitstellung braucht, solange das Manifest gleich bleibt.
 """
 from __future__ import annotations
 
+import asyncio
 import json as _json
 import uuid as _uuid
 from pathlib import Path
@@ -300,6 +301,6 @@ async def senden_laufzeit_melden(request: Request):
     email = ((claims or {}).get("preferred_username") or (claims or {}).get("upn") or "").strip().lower()
     if not claims or "@" not in email:
         return JSONResponse({"detail": "Nicht angemeldet"}, status_code=401, headers=_CORS_ANMELDUNG)
-    gemerkt = addin_laufzeit.gesehen(email, _plattform(request) + addin_laufzeit.SENDEN,
-                                     request.query_params.get("js"))
+    gemerkt = await asyncio.to_thread(addin_laufzeit.gesehen, email, _plattform(request) + addin_laufzeit.SENDEN,
+                                      request.query_params.get("js"))
     return JSONResponse({"gemerkt": bool(gemerkt)}, headers={**_CORS_ANMELDUNG, "Cache-Control": _NO_STORE})

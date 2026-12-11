@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.112 — 2026-12-11 — Add-in-Abrufe blockieren die Oberfläche nicht mehr
+
+- Das Festhalten des Code-Stands, den die Add-ins „Verfassen“ und „Senden & S/MIME“ melden, schreibt in eine Datenbankdatei. Es lief direkt in der Ereignisschleife der Weboberfläche und hielt sie bei Plattenzugriff oder Sperre der Datei an. Es läuft jetzt in einem eigenen Faden.
+
+**Zu tun:** nichts.
+
 ## v1.15.111 — 2026-12-11 — Add-in-Messung: Erststart mit mehreren Zugriffen, Aufräumen nach dem Systemstart
 
 - Die Datenbank der Add-in-Messung wird beim ersten Zugriff von genau einem Faden eingerichtet. Öffneten mehrere Zugriffe die frische Datei gleichzeitig, konnte der Wechsel in den WAL-Modus sofort mit „database is locked“ scheitern, ohne die Wartezeit abzuwarten; er wird jetzt wiederholt.
