@@ -106,20 +106,18 @@ def postfaecher() -> list[dict]:
     return sorted(aus, key=lambda p: p["email"])
 
 
-def _nachladebetrag(fehlt: int, rechte: dict) -> int:
-    """Was die automatische Aufladung ziehen würde — dieselbe Rechnung wie dort.
+# Mindestbetrag einer Abbuchung (Stripe). Gegenstück: `config.STRIPE_MIN_CENTS` im Hub.
+EINZUG_MINDEST_CENTS = 50
 
-    Bewusst nachgebildet und nicht geschätzt: Ein Betrag, den wir ankündigen und
-    der dann abweicht, ist schlimmer als gar keine Ankündigung.
-    """
-    schritt = max(int(rechte.get("auto_topup_schritt_cents") or 0),
-                  int(rechte.get("min_topup_cents") or 0))
-    if schritt <= 0 or fehlt <= 0:
+
+def _nachladebetrag(fehlt: int, rechte: dict) -> int:
+    """Was der Hub für den Lauf in EINER Abbuchung einzieht: genau der fehlende Betrag,
+    mindestens der Mindestbetrag (seit Hub 0.24.191/193; vorher ein Vielfaches des
+    Aufladeschritts). Bewusst nachgebildet und nicht geschätzt: Ein Betrag, den wir
+    ankündigen und der dann abweicht, ist schlimmer als gar keine Ankündigung."""
+    if fehlt <= 0:
         return 0
-    mal = -(-fehlt // schritt)                   # aufrunden
-    hoechst = int(rechte.get("max_topup_cents") or 0)
-    betrag = schritt * mal
-    return min(betrag, hoechst) if hoechst else betrag
+    return max(int(fehlt), EINZUG_MINDEST_CENTS)
 
 
 def hindernisse_blockieren(rechte: dict, fehlt: int, automatik: bool) -> bool:
@@ -313,8 +311,8 @@ async def vorschau(provider_id: str, adressen: list[str],
     if fehlt and automatik:
         hindernisse.append(
             f"Guthaben deckt den Lauf nicht ({guthaben/100:.2f} € von "
-            f"{kosten/100:.2f} €). Die automatische Aufladung zieht dafür "
-            f"{nachladung/100:.2f} € von Ihrem Zahlungsmittel ein.")
+            f"{kosten/100:.2f} €). Für alle {tatsaechlich} Bestellungen zusammen werden "
+            f"in EINER Abbuchung {nachladung/100:.2f} € von Ihrem Zahlungsmittel eingezogen.")
     elif fehlt:
         hindernisse.append(
             f"Guthaben deckt den Lauf nicht: {guthaben/100:.2f} € vorhanden, "
@@ -462,7 +460,23 @@ async def lauf_starten(provider_id: str, adressen: list[str], actor: str = "",
         _auto_confirm_setzen(offen, provider_id,
                              von="automatik" if actor == "auto-enrollment" else f"admin:{actor or '?'}")
 
+    # Mehrere Bestellungen, für die Geld eingezogen werden müsste: EINE Abbuchung für den
+    # ganzen Lauf statt eine je Zertifikat (der Hub merkt sie als Sammellauf vor). Ein
+    # Hub ohne Sammellauf liefert eine leere Kennung: dann zahlt jede Bestellung einzeln.
+    sammel_id = ""
+    if (pruefung.get("abrechnung") == GUTHABEN and pruefung.get("fehlbetrag_cents")
+            and len(offen) >= 2):
+        import hub_client
+        import uuid
+        eingezogen = await hub_client.cert_sammel_start(provider_id[len(HUB_PRAEFIX):], len(offen),
+                                                        uuid.uuid4().hex)
+        if not eingezogen.get("ok"):
+            return {"ok": False, "error": eingezogen.get("error") or "Die Zahlung ist nicht möglich.",
+                    "fehlbetrag_cents": eingezogen.get("fehlbetrag_cents", 0)}
+        sammel_id = eingezogen.get("sammel_id") or ""
+
     _lauf = {
+        "sammel_id": sammel_id,
         "ca_terms_accepted_at": ca_terms_accepted_at,
         "status": LAEUFT, "anbieter": provider_id, "gestartet_von": actor,
         "offen": offen, "erledigt": [], "gesamt": len(offen),
@@ -493,6 +507,7 @@ async def _arbeiten() -> None:
         if _lauf.get("abbruch_gewuenscht"):
             _lauf["status"] = ABGEBROCHEN
             _lauf["meldung"] = "Auf Wunsch beendet."
+            await _sammel_beenden()
             return
 
         adresse = _lauf["offen"][0]
@@ -507,7 +522,8 @@ async def _arbeiten() -> None:
                             "grund": "Übersprungen: hat inzwischen ein gültiges Zertifikat."}
             else:
                 ergebnis = await _eine_bestellung(adresse, _lauf["anbieter"],
-                                                  _lauf.get("ca_terms_accepted_at", ""))
+                                                  _lauf.get("ca_terms_accepted_at", ""),
+                                                  _lauf.get("sammel_id", ""))
         except Exception as exc:                      # nie den ganzen Lauf reissen lassen
             log.error("Sammellauf: %s unerwartet gescheitert: %s", adresse, exc)
             ergebnis = {"email": adresse, "ok": False, "grund": str(exc)[:200]}
@@ -527,6 +543,23 @@ async def _arbeiten() -> None:
         _lauf["status"] = FERTIG
         gut = sum(1 for e in _lauf["erledigt"] if e.get("ok"))
         _lauf["meldung"] = f"{gut} von {_lauf['gesamt']} bestellt."
+        await _sammel_beenden()
+
+
+async def _sammel_beenden() -> None:
+    """Den nicht verbrauchten Teil des gemeinsamen Einzugs zurückzahlen lassen (einmal je Lauf).
+    Wirft nie; scheitert die Rückzahlung, bleibt der Betrag als Guthaben stehen."""
+    sid = (_lauf or {}).pop("sammel_id", "") if _lauf else ""
+    if not sid:
+        return
+    try:
+        import hub_client
+        erg = await hub_client.cert_sammel_beenden(sid)
+        if erg.get("erstattet_cents"):
+            _lauf["meldung"] = (_lauf.get("meldung", "") +
+                                f" {erg['erstattet_cents']/100:.2f} € nicht verbrauchter Abbuchung zurückgezahlt.").strip()
+    except Exception as exc:                          # nie den Lauf reissen lassen
+        log.error("Sammellauf: Rest konnte nicht zurückgezahlt werden: %s", exc)
 
 
 def _automatisch_erneuern(adresse: str, provider_id: str) -> None:
@@ -549,7 +582,7 @@ def _automatisch_erneuern(adresse: str, provider_id: str) -> None:
 
 
 async def _eine_bestellung(adresse: str, provider_id: str,
-                           ca_terms_accepted_at: str = "") -> dict:
+                           ca_terms_accepted_at: str = "", sammel_id: str = "") -> dict:
     """Eine einzelne Bestellung über denselben Weg wie die Einzelbestellung."""
     import ca_backends, settings_store
 
@@ -568,7 +601,8 @@ async def _eine_bestellung(adresse: str, provider_id: str,
         # jedem Anbieter mit Bedingungen ab — jede Bestellung eines Sammellaufs
         # einzeln und erst nach dem Start.
         await backend.initiate_renewal(
-            adresse, cfg, extra={"ca_terms_accepted_at": ca_terms_accepted_at})
+            adresse, cfg, extra={"ca_terms_accepted_at": ca_terms_accepted_at,
+                                 "sammel_id": sammel_id})
         _automatisch_erneuern(adresse, provider_id)
         return {"email": adresse, "ok": True, "grund": ""}
     except Exception as exc:

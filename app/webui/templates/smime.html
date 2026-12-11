@@ -1193,7 +1193,7 @@ async function sammelStarten() {
       frage = stueck + ' für ' + _eur(d.kosten_cents) + ' brutto bestellen?';
       frage += d.nachladung_cents
         ? '\n\nDafür werden ' + _eur(d.nachladung_cents) +
-          ' automatisch vom hinterlegten Zahlungsmittel eingezogen.'
+          ' in einer einzigen Abbuchung vom hinterlegten Zahlungsmittel eingezogen.'
         : '\n\nDer Betrag wird vom Guthaben (' + _eur(d.guthaben_cents) + ') abgezogen.';
     }
     const autoBestaetigen = (document.getElementById('sammel-autoconfirm') || {}).checked;

@@ -1983,7 +1983,7 @@ async function autoEnrollBestaetigt(payload) {
     frage += '\n\nKosten: ' + _eurMb(d.kosten_cents) + ' brutto.';
     frage += d.nachladung_cents
       ? '\nDafür werden ' + _eurMb(d.nachladung_cents) +
-        ' automatisch vom hinterlegten Zahlungsmittel eingezogen.'
+        ' in einer einzigen Abbuchung vom hinterlegten Zahlungsmittel eingezogen.'
       : '\nDer Betrag wird vom Guthaben (' + _eurMb(d.guthaben_cents) + ') abgezogen.';
   }
   if (!d.startbereit && (d.hindernisse || []).length) {

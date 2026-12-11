@@ -486,9 +486,14 @@ class GuthabenReichtNicht(RuntimeError):
         self.guthaben_cents = int(guthaben_cents or 0)
 
 
+# Gründe, aus denen der Hub eine Bestellung wegen Geld ablehnt: „guthaben“ (Hub bis 0.24.190),
+# „zahlung“ (Einzug abgelehnt) und „zahlungsmittel“ (keins hinterlegt) seit 0.24.191.
+ZAHLUNGSGRUENDE = ("guthaben", "zahlung", "zahlungsmittel")
+
+
 async def cert_order(target_email: str, csr_pem: str, extra: dict | None = None,
                      provider: str = "sectigo",
-                     ca_terms_accepted_at: str = "") -> dict:
+                     ca_terms_accepted_at: str = "", sammel_id: str = "") -> dict:
     """Submit an S/MIME cert order via the ONE hub account (operator holds CA creds).
     ca_terms_accepted_at: ISO UTC timestamp when the customer accepted the CA's subscriber
     agreement (required by Hub when the provider has a terms_url)."""
@@ -499,6 +504,9 @@ async def cert_order(target_email: str, csr_pem: str, extra: dict | None = None,
         return {"ok": False, "error": "Nicht registriert/freigegeben — kein API-Key."}
     body = {"provider": provider or "sectigo", "email": target_email, "csr": csr_pem, "extra": extra or {},
             "ca_terms_accepted_at": ca_terms_accepted_at}
+    if sammel_id:
+        # Sammellauf: der gemeinsame Einzug (cert_sammel_start) deckt diese Bestellung.
+        body["sammel_id"] = sammel_id
     # Ziffer 13.4: bei ausstehender Zustimmung dürfen keine Zertifikate bestellt
     # werden. Der Hub hat die Dokumente nicht und kann die Aktualität eines
     # Belegs nur anhand der hier geltenden Fassungen beurteilen.
@@ -518,13 +526,13 @@ async def cert_order(target_email: str, csr_pem: str, extra: dict | None = None,
                     "order_id": data.get("order_id"),
                     "price_cents": data.get("price_cents"),
                     "message": data.get("message", ""), "cert_pem": data.get("cert_pem")}
-        if r.status_code == 403 and data.get("grund") == "guthaben":
+        if r.status_code == 403 and data.get("grund") in ZAHLUNGSGRUENDE:
             # ⚠️ NICHT unter "ungültiger Key" mitverarbeiten. Der Hub schickt
             # Guthabenmangel als 403 mit strukturiertem Körper; die pauschale
             # Meldung darunter schickte den Betreiber zur Anbindung, obwohl nur
             # Guthaben fehlt, und wer auf fehlbetrag_cents wartet, sähe keinen
             # Betrag.
-            return {"ok": False, "grund": "guthaben",
+            return {"ok": False, "grund": data.get("grund"),
                     "benoetigt_cents": int(data.get("benoetigt_cents") or 0),
                     "guthaben_cents": int(data.get("guthaben_cents") or 0),
                     "fehlbetrag_cents": int(data.get("fehlbetrag_cents") or 0),
@@ -535,6 +543,61 @@ async def cert_order(target_email: str, csr_pem: str, extra: dict | None = None,
     except Exception as exc:
         log.error("hub cert order error: %s", exc)
         return {"ok": False, "error": f"Netzwerkfehler: {exc}"}
+
+
+async def cert_sammel_start(provider: str, anzahl: int, schluessel: str = "") -> dict:
+    """Sammellauf anmelden: der Hub zieht EINMAL den Betrag für `anzahl` Bestellungen ein
+    (Gesamtpreis abzüglich Guthaben). Rückgabe `{ok, sammel_id, eingezogen_cents, …}`;
+    bei abgelehnter Zahlung `{ok: False, grund, fehlbetrag_cents, error}`.
+    `{ok: True, sammel_id: ""}`, wenn der Hub den Sammellauf nicht kennt (ältere Fassung):
+    dann zahlt jede Bestellung einzeln wie bisher."""
+    base = _base()
+    if not base or not _key():
+        return {"ok": False, "error": "Nicht registriert/freigegeben — kein API-Key."}
+    # `schluessel` macht den Aufruf wiederholbar: ein zweiter Aufruf desselben Laufs (Wiederholung
+    # nach Zeitüberschreitung) liefert denselben Lauf und zieht nicht ein zweites Mal ein.
+    body = {"provider": provider, "anzahl": int(anzahl), "schluessel": schluessel}
+    try:
+        import legal_consent
+        body["doc_versions"] = legal_consent.current_versions()
+    except Exception:
+        pass
+    try:
+        async with httpx.AsyncClient(timeout=60) as c:
+            r = await c.post(f"{base}/api/cert/sammel", headers=_gateway_headers(_cert_key()), json=body)
+        data = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+        if r.status_code == 200 and data.get("ok"):
+            return {"ok": True, "sammel_id": data.get("sammel_id") or "",
+                    "eingezogen_cents": int(data.get("eingezogen_cents") or 0),
+                    "gesamt_cents": int(data.get("gesamt_cents") or 0)}
+        if r.status_code in (404, 405):
+            return {"ok": True, "sammel_id": "", "eingezogen_cents": 0, "gesamt_cents": 0}
+        if r.status_code == 403 and data.get("grund") in ZAHLUNGSGRUENDE:
+            return {"ok": False, "grund": data.get("grund"),
+                    "fehlbetrag_cents": int(data.get("fehlbetrag_cents") or data.get("betrag_cents") or 0),
+                    "error": data.get("message") or "Die Zahlung ist nicht möglich."}
+        return {"ok": False, "error": data.get("message") or f"Hub HTTP {r.status_code}: {r.text[:200]}"}
+    except Exception as exc:
+        log.error("hub cert sammel error: %s", exc)
+        return {"ok": False, "error": f"Netzwerkfehler: {exc}"}
+
+
+async def cert_sammel_beenden(sammel_id: str) -> dict:
+    """Sammellauf abschließen: der nicht verbrauchte Teil des Einzugs geht ans Zahlungsmittel
+    zurück. Wirft nie; Rückgabe `{ok, erstattet_cents}`."""
+    base = _base()
+    if not sammel_id or not base or not _key():
+        return {"ok": False, "erstattet_cents": 0}
+    try:
+        async with httpx.AsyncClient(timeout=60) as c:
+            r = await c.post(f"{base}/api/cert/sammel/{sammel_id}/beenden",
+                             headers=_gateway_headers(_cert_key()))
+        data = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+        return {"ok": bool(r.status_code == 200 and data.get("ok")),
+                "erstattet_cents": int(data.get("erstattet_cents") or 0)}
+    except Exception as exc:
+        log.error("hub cert sammel beenden error: %s", exc)
+        return {"ok": False, "erstattet_cents": 0}
 
 
 async def get_license() -> dict:

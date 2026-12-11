@@ -123,10 +123,13 @@ veranlassen.</p>
         mitgegeben = ((extra or {}).get("ca_terms_accepted_at") or "").strip()
         ca_terms_accepted_at = mitgegeben or zustimmung_gespeichert(email, provider_id)
         key_pem, csr_pem = _generate_key_and_csr_pem(email)
+        # Die Kennung nur mitgeben, wenn es einen Sammellauf gibt: Einzelbestellungen
+        # rufen den Hub unverändert auf.
+        zusatz = {"sammel_id": (extra or {})["sammel_id"]} if (extra or {}).get("sammel_id") else {}
         result = await hub_client.cert_order(email, csr_pem.decode(), {}, provider=provider_id,
-                                             ca_terms_accepted_at=ca_terms_accepted_at)
+                                             ca_terms_accepted_at=ca_terms_accepted_at, **zusatz)
         if not result.get("ok"):
-            if result.get("grund") == "guthaben":
+            if result.get("grund") in hub_client.ZAHLUNGSGRUENDE:
                 raise hub_client.GuthabenReichtNicht(
                     result.get("error") or "Guthaben reicht nicht.",
                     result.get("fehlbetrag_cents", 0),

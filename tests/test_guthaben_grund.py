@@ -113,3 +113,68 @@ def test_sammellauf_erkennt_den_mangel_am_betrag(monkeypatch):
     assert r["ok"] is False
     assert r["grund_kurz"] == "guthaben", "Lauf erkennt den Guthabenmangel nicht"
     assert r["fehlbetrag_cents"] == 1090
+
+
+def _hub_merkt_koerper(monkeypatch, antwort):
+    gesehen = {}
+
+    class _Client:
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+        async def post(self, url, **kw):
+            gesehen["url"], gesehen["json"] = url, kw.get("json")
+            return antwort
+    monkeypatch.setattr(hub_client.httpx, "AsyncClient", lambda **kw: _Client())
+    monkeypatch.setattr(hub_client, "_base", lambda: "https://hub.example")
+    monkeypatch.setattr(hub_client, "_key", lambda: "k")
+    monkeypatch.setattr(hub_client, "_cert_key", lambda: "k")
+    monkeypatch.setattr(hub_client, "_gateway_headers", lambda *a, **kw: {})
+    return gesehen
+
+
+@pytest.mark.parametrize("grund", ["zahlung", "zahlungsmittel"])
+def test_zahlungsgruende_des_hubs_sind_kein_schluesselproblem(monkeypatch, grund):
+    """Seit Hub 0.24.191 meldet der Hub abgelehnte Zahlung und fehlendes Zahlungsmittel
+    mit eigenem Grund; als „ungültiger Key“ würde der Betreiber zur Anbindung geschickt."""
+    import asyncio
+    _hub_antwortet(monkeypatch, _Antwort(403, {
+        "ok": False, "grund": grund, "betrag_cents": 1190, "fehlbetrag_cents": 1190,
+        "message": "Die Zahlung über 11,90 € ist gescheitert."}))
+    r = asyncio.run(hub_client.cert_order("a@x.example", "csr"))
+    assert r["ok"] is False and r["grund"] == grund and r["fehlbetrag_cents"] == 1190
+    assert "Key" not in r["error"] and "11,90" in r["error"]
+
+
+def test_hub_provider_macht_aus_zahlungsgrund_den_haltepunkt_des_laufs(monkeypatch):
+    import asyncio
+    from ca_backends import hub_provider
+    assert "zahlung" in hub_client.ZAHLUNGSGRUENDE and "zahlungsmittel" in hub_client.ZAHLUNGSGRUENDE
+    quelle = pathlib.Path(hub_provider.__file__).read_text(encoding="utf-8")
+    assert "hub_client.ZAHLUNGSGRUENDE" in quelle, "hub_provider kennt die Zahlungsgründe nicht"
+
+
+def test_bestellung_traegt_die_sammelkennung_zum_hub(monkeypatch):
+    import asyncio
+    gesehen = _hub_merkt_koerper(monkeypatch, _Antwort(200, {"ok": True, "status": "submitted"}))
+    asyncio.run(hub_client.cert_order("a@x.example", "csr", sammel_id="sam_7"))
+    assert gesehen["json"]["sammel_id"] == "sam_7"
+    asyncio.run(hub_client.cert_order("a@x.example", "csr"))
+    assert "sammel_id" not in gesehen["json"], "ohne Sammellauf darf keine Kennung mitgehen"
+
+
+def test_sammeleinzug_antworten(monkeypatch):
+    import asyncio
+    g = _hub_merkt_koerper(monkeypatch, _Antwort(200, {"ok": True, "sammel_id": "sam_1",
+                                                       "eingezogen_cents": 2280, "gesamt_cents": 2380}))
+    r = asyncio.run(hub_client.cert_sammel_start("certum", 2))
+    assert r["ok"] and r["sammel_id"] == "sam_1" and r["eingezogen_cents"] == 2280
+    assert g["url"].endswith("/api/cert/sammel") and g["json"]["provider"] == "certum" and g["json"]["anzahl"] == 2
+    _hub_antwortet(monkeypatch, _Antwort(404, {}))
+    assert asyncio.run(hub_client.cert_sammel_start("certum", 2)) == {
+        "ok": True, "sammel_id": "", "eingezogen_cents": 0, "gesamt_cents": 0}
+    _hub_antwortet(monkeypatch, _Antwort(403, {"ok": False, "grund": "zahlungsmittel", "betrag_cents": 2280,
+                                               "message": "Noch kein Zahlungsmittel hinterlegt."}))
+    r = asyncio.run(hub_client.cert_sammel_start("certum", 2))
+    assert r["ok"] is False and r["fehlbetrag_cents"] == 2280 and "Zahlungsmittel" in r["error"]
+    _hub_antwortet(monkeypatch, _Antwort(200, {"ok": True, "erstattet_cents": 1000}))
+    assert asyncio.run(hub_client.cert_sammel_beenden("sam_1")) == {"ok": True, "erstattet_cents": 1000}

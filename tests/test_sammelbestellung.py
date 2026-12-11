@@ -308,7 +308,7 @@ def test_unerwarteter_fehler_reisst_den_lauf_nicht_ab(lauf, monkeypatch):
     import asyncio
 
     echte = sb._eine_bestellung
-    async def _stolpert(adresse, provider_id, ca_terms_accepted_at=""):
+    async def _stolpert(adresse, provider_id, ca_terms_accepted_at="", sammel_id=""):
         if adresse == "b@x.example":
             raise RuntimeError("Konfiguration nicht lesbar")
         return await echte(adresse, provider_id)
@@ -372,32 +372,37 @@ def test_ohne_deckung_und_ohne_automatik_startet_nichts(startprobe):
     assert sb.lauf_zustand() is None, "Lauf wurde trotzdem angelegt"
 
 
-def test_mit_automatik_startet_er_und_nennt_den_betrag(startprobe):
+def test_mit_automatik_startet_er_und_nennt_den_betrag(startprobe, monkeypatch):
     """Die Automatik schliesst die Lücke — der Betrag ist eine Ankündigung, die
     bestätigt werden will, kein Hindernis."""
-    import asyncio
+    import asyncio, hub_client
+
+    async def _einzug(provider, anzahl, schluessel=""):
+        return {"ok": True, "sammel_id": "sam_t"}
+
+    async def _beenden(sid):
+        return {"ok": True, "erstattet_cents": 0}
+    monkeypatch.setattr(hub_client, "cert_sammel_start", _einzug)
+    monkeypatch.setattr(hub_client, "cert_sammel_beenden", _beenden)
     startprobe["rechte"].update({"balance_cents": 100, "auto_topup_aktiv": True,
                                  "auto_topup_schritt_cents": 2500,
                                  "min_topup_cents": 2500, "max_topup_cents": 100000})
     v = asyncio.run(sb.vorschau("hub:certum", ["a@x.example", "b@x.example"]))
     assert v["startbereit"] is True
-    assert v["nachladung_cents"] == 2500, "Nachladebetrag falsch oder fehlt"
-    assert any("2500" in h.replace(",", "").replace(".", "") or "25,00" in h
+    # Der Hub zieht genau die Lücke ein: 2 × 1,46 € brutto (1,23 € netto, 19 %) − 1,00 € Guthaben
+    # = 1,92 €; mindestens der Stripe-Mindestbetrag (0,50 €) ist damit erfüllt.
+    assert v["nachladung_cents"] == 192, "Nachladebetrag falsch oder fehlt"
+    assert any("1.92" in h and "EINER Abbuchung" in h
                for h in v["hindernisse"]), "Betrag wird nicht angekündigt"
     assert _starten(["a@x.example", "b@x.example"])["ok"] is True
 
 
 def test_nachladebetrag_entspricht_der_rechnung_des_hubs(startprobe):
-    """Ein angekündigter Betrag, der dann abweicht, ist schlimmer als keiner:
-    aufgerundet auf Vielfache des Schritts, mindestens der Mindestbetrag."""
-    r = {"auto_topup_schritt_cents": 500, "min_topup_cents": 2500,
-         "max_topup_cents": 100000}
-    assert sb._nachladebetrag(100, r) == 2500        # Mindestbetrag schlägt Schritt
-    r["min_topup_cents"] = 100
-    assert sb._nachladebetrag(100, r) == 500         # ein Schritt
-    assert sb._nachladebetrag(1200, r) == 1500       # drei Schritte, aufgerundet
-    r["max_topup_cents"] = 1000
-    assert sb._nachladebetrag(1200, r) == 1000       # Deckel
+    """Der angezeigte Betrag ist der eingezogene: genau die Lücke, mindestens der
+    Stripe-Mindestbetrag."""
+    assert sb._nachladebetrag(2280, {}) == 2280
+    assert sb._nachladebetrag(10, {}) == sb.EINZUG_MINDEST_CENTS == 50
+    assert sb._nachladebetrag(0, {}) == 0
 
 
 def test_fehlende_voraussetzung_verhindert_den_start(startprobe):
@@ -660,10 +665,10 @@ def test_zwischenzeitlich_versorgtes_postfach_wird_uebersprungen(lauf, monkeypat
 
     echte = sb._eine_bestellung
 
-    async def _bestellen(adresse, provider_id, beleg=""):
+    async def _bestellen(adresse, provider_id, beleg="", sammel_id=""):
         # Nach der ersten Bestellung trifft für b@x.example ein Zertifikat ein
         stand["b@x.example"] = [{"expiry": "01.01.2030"}]
-        return await echte(adresse, provider_id, beleg)
+        return await echte(adresse, provider_id, beleg, sammel_id)
 
     monkeypatch.setattr(sb, "_eine_bestellung", _bestellen)
     z = asyncio.run(_durchlaufen(["a@x.example", "b@x.example", "c@x.example"]))
@@ -771,3 +776,106 @@ def test_vorankuendigung_rechnet_vom_echten_ablauf_nicht_von_zwoelf_monaten():
     wird 30 Tage vor SEINEM Ablauf (2028), nicht nach zwölf Monaten, angekündigt."""
     import erneuerung_vorankuendigung as ev
     assert ev._bestellung_ab("15.12.2028", 14) == "01.12.2028"
+
+
+# ───────────────────────── Sammeleinzug (Hub ab 0.24.193) ─────────────────────────
+
+@pytest.fixture
+def einzug(startprobe, monkeypatch):
+    """Hub-Aufrufe des Sammeleinzugs ersetzen und mitschreiben; Bestellungen merken ihre Kennung."""
+    import hub_client
+    aufrufe = {"start": [], "beenden": [], "bestellt": []}
+    antwort = {"start": {"ok": True, "sammel_id": "sam_1", "eingezogen_cents": 2280},
+               "beenden": {"ok": True, "erstattet_cents": 0}}
+
+    async def start(provider, anzahl, schluessel=""):
+        aufrufe["start"].append((provider, anzahl))
+        aufrufe.setdefault("schluessel", []).append(schluessel)
+        return antwort["start"]
+
+    async def beenden(sid):
+        aufrufe["beenden"].append(sid)
+        return antwort["beenden"]
+    monkeypatch.setattr(hub_client, "cert_sammel_start", start)
+    monkeypatch.setattr(hub_client, "cert_sammel_beenden", beenden)
+
+    import ca_backends
+
+    class _B:
+        def get_name(self): return "hub:certum"
+        def is_ready(self): return True
+        def not_ready_reason(self): return ""
+
+        async def initiate_renewal(self, email, cfg, extra=None):
+            aufrufe["bestellt"].append((email, (extra or {}).get("sammel_id")))
+            return True
+    monkeypatch.setattr(ca_backends, "get_backend", lambda pid: _B())
+    startprobe["rechte"].update({"balance_cents": 100, "auto_topup_aktiv": True})
+    startprobe["aufrufe"], startprobe["antwort"] = aufrufe, antwort
+    return startprobe
+
+
+def _lauf_abwarten(adressen):
+    import asyncio
+
+    async def ablauf():
+        r = await sb.lauf_starten("hub:certum", adressen)
+        for _ in range(60):
+            await asyncio.sleep(0)
+            z = sb.lauf_zustand()
+            if z and z["status"] != sb.LAEUFT:
+                break
+        return r, sb.lauf_zustand()
+    return asyncio.run(ablauf())
+
+
+def test_sammellauf_zahlt_einmal_und_jede_bestellung_nennt_die_kennung(einzug):
+    r, z = _lauf_abwarten(["a@x.example", "b@x.example"])
+    a = einzug["aufrufe"]
+    assert r["ok"] and z["status"] == sb.FERTIG
+    assert a["start"] == [("certum", 2)], "genau EIN Einzug über beide Bestellungen, Katalogkennung ohne hub:"
+    assert a["bestellt"] == [("a@x.example", "sam_1"), ("b@x.example", "sam_1")]
+    assert a["beenden"] == ["sam_1"], "der Rest wird nach dem Lauf einmal zurückgefordert"
+    assert len(a["schluessel"][0]) >= 16, "ohne Schlüssel ist ein wiederholter Aufruf nicht erkennbar"
+
+
+def test_abgebrochener_lauf_fordert_den_rest_zurueck(einzug):
+    import asyncio
+
+    async def ablauf():
+        await sb.lauf_starten("hub:certum", ["a@x.example", "b@x.example"])
+        sb.lauf_abbrechen()
+        for _ in range(60):
+            await asyncio.sleep(0)
+            z = sb.lauf_zustand()
+            if z and z["status"] != sb.LAEUFT:
+                break
+    asyncio.run(ablauf())
+    assert einzug["aufrufe"]["beenden"] == ["sam_1"]
+
+
+def test_abgelehnte_zahlung_startet_keinen_lauf(einzug):
+    einzug["antwort"]["start"] = {"ok": False, "grund": "zahlung", "fehlbetrag_cents": 2280,
+                                  "error": "Die Zahlung über 22,80 € ist gescheitert."}
+    r = _starten(["a@x.example", "b@x.example"])
+    assert r["ok"] is False and "22,80" in r["error"] and r["fehlbetrag_cents"] == 2280
+    assert sb.lauf_zustand() is None and einzug["aufrufe"]["bestellt"] == []
+
+
+def test_aelterer_hub_ohne_sammellauf_bestellt_einzeln_wie_bisher(einzug):
+    einzug["antwort"]["start"] = {"ok": True, "sammel_id": ""}
+    r, z = _lauf_abwarten(["a@x.example", "b@x.example"])
+    assert z["status"] == sb.FERTIG
+    assert [k for _, k in einzug["aufrufe"]["bestellt"]] == ["", ""]
+    assert einzug["aufrufe"]["beenden"] == []
+
+
+def test_gedecktes_guthaben_braucht_keinen_sammeleinzug(einzug):
+    einzug["rechte"]["balance_cents"] = 100000
+    r, z = _lauf_abwarten(["a@x.example", "b@x.example"])
+    assert z["status"] == sb.FERTIG and einzug["aufrufe"]["start"] == []
+
+
+def test_einzelne_bestellung_braucht_keinen_sammeleinzug(einzug):
+    r, z = _lauf_abwarten(["a@x.example"])
+    assert z["status"] == sb.FERTIG and einzug["aufrufe"]["start"] == []

@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.101 — 2026-12-11 — Sammelbestellung: eine Abbuchung für den ganzen Lauf, Zahlungsfehler richtig gemeldet
+
+- Eine Sammelbestellung (mehrere Zertifikate in einem Lauf) lässt den Hub den fehlenden Betrag für alle Bestellungen **einmal** einziehen (Gesamtpreis abzüglich Guthaben, mindestens 0,50 €) statt je Zertifikat. Die Vorschau nennt diesen Betrag und dass er in einer einzigen Abbuchung eingezogen wird; vorher stand dort ein Vielfaches des Aufladeschritts. Wird der Lauf abgebrochen oder werden nicht alle Postfächer bestellt, geht der nicht verbrauchte Teil ans Zahlungsmittel zurück. Ein Hub ohne Sammelbestellung (vor 0.24.193) wird weiter je Bestellung bezahlt.
+- Lehnt der Hub eine Bestellung wegen der Zahlung ab (Karte abgelehnt oder kein Zahlungsmittel hinterlegt), nennt das Gateway jetzt Grund und Betrag und hält den Sammellauf an. Bisher erschien dafür „Nicht freigegeben/ungültiger Key“.
+
+**Zu tun:** nichts.
+
 ## v1.15.100 — 2026-12-11 — Einstellungsseite: kein Fehler bei unvollständigem Einstellungsspeicher
 
 - Die Einstellungsseite antwortete in seltenen Zuständen mit „Internal Server Error“: Fehlte dem Einstellungsspeicher ein deklarierter Schlüssel (etwa `NOTIFICATION_MAILBOX`), konnte die Vorlage ihn nicht ausgeben. Die Ansicht für Vorlagen (`get_all()`, `public_view()`) enthält jetzt jeden deklarierten Schlüssel mit seinem Vorgabewert, so wie `get()` es schon immer tat.
