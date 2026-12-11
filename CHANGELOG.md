@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.126 — 2026-12-11 — Warnband für Mails, die deine Entscheidung brauchen
+
+- Ein Band auf jeder Seite (für Verwalter) meldet zurückgehaltene Mails mit unklarem Zustellstatus, vermuteter Schleife oder Bilanz-Lücke sowie doppelt zugestellte Empfänger (heute und gestern, aus dem Mailprotokoll) und verweist auf die Warteschlange. Es verschwindet, sobald die Mails zugestellt oder gelöscht sind.
+- Die Zeilen der Empfänger-Bilanz stehen in der Mail-Statistik der Übersicht direkt unter „Antworten in Ketten“ und „davon Stapel verhindert“.
+**Zu tun:** nichts.
+
 ## v1.15.125 — 2026-12-11 — Unklarer Zustellstatus und vermutete Schleifen: zurückhalten statt verlieren oder doppelt senden
 
 - Bricht die Verbindung zum Zielserver ab, nachdem der Mailinhalt gesendet wurde und bevor der Server den Empfang quittierte, ist offen, ob die Mail angekommen ist. Das Gateway sendet sie dann weder erneut noch weicht es auf einen anderen Zustellweg aus, sondern hält sie mit dem Grund „Zustellstatus unklar“ in der Warteschlange zurück. Du entscheidest dort: zustellen oder löschen. Es gibt keine automatische Wiederholung für diesen Grund. Bricht die Verbindung vor dem Senden des Inhalts ab, gilt weiter der bisherige Zustellfehler mit automatischer Wiederholung.

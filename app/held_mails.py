@@ -379,6 +379,19 @@ def zustellfehler_stand() -> dict:
     return stand
 
 
+def gruende_zaehlen() -> dict:
+    """Anzahl je Grund in EINEM Durchlauf des Warteschlangenordners (für Bänder auf jeder Seite)."""
+    _ensure_dir()
+    zaehler: dict = {}
+    for p in _HELD_DIR.glob("*.json"):
+        try:
+            grund = json.loads(p.read_text(encoding="utf-8")).get("reason", "maintenance")
+        except Exception:
+            continue
+        zaehler[grund] = zaehler.get(grund, 0) + 1
+    return zaehler
+
+
 def count(reason: str | None = None) -> int:
     """Anzahl in der Warteschlange. Ohne reason: alle; mit reason: nur dieser Grund."""
     _ensure_dir()

@@ -284,6 +284,29 @@ def _ruecklauf_anzahl() -> int:
 templates.env.globals["ruecklauf_anzahl"] = _ruecklauf_anzahl
 
 
+def _bilanz_gemeldet() -> dict | None:
+    """Empfänger-Bilanz und Zurückhaltungen mit Verdacht: Zustellstatus unklar, Schleife vermutet,
+    Bilanz-Lücke (alle aus der Warteschlange — das Band verschwindet, sobald sie freigegeben oder
+    gelöscht sind) und doppelt bediente Empfänger (aus dem Mailprotokoll, heute und gestern).
+    None, wenn nichts zu melden ist."""
+    try:
+        import held_mails
+        import mail_audit
+        from datetime import date, timedelta
+        gruende = held_mails.gruende_zaehlen()
+        stand = {"unklar": gruende.get("zustellstatus_unklar", 0),
+                 "schleife": gruende.get("schleife_vermutet", 0),
+                 "luecke": gruende.get("bilanz_luecke", 0),
+                 "doppelt": mail_audit.count_events(
+                     action="bilanz_doppelt", date_from=(date.today() - timedelta(days=1)).isoformat())}
+        return stand if any(stand.values()) else None
+    except Exception:                                       # noqa: BLE001
+        return None
+
+
+templates.env.globals["bilanz_gemeldet"] = _bilanz_gemeldet
+
+
 def _exo_abgewiesen_gemeldet() -> dict | None:
     """Wurde in den letzten 24 h eigene Exchange-Post an Port 25 abgewiesen?"""
     try:

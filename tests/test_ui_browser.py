@@ -4569,3 +4569,37 @@ def test_alle_treffer_ohne_tippschutz_und_abbrechen_schreibt_nichts(seite):
     pg.click("#mb-massen-dialog >> text=Abbrechen")
     assert [bool(a.get("vorschau")) for a in anfragen] == [True]
     pg.context.close()
+
+
+# ── Band „Mails brauchen deine Entscheidung“ + Zeilen der Empfänger-Bilanz ──
+
+@pytest.mark.parametrize("thema,breite", [("light", 1280), ("dark", 1280), ("light", 320), ("dark", 320)])
+def test_bilanz_band_und_zeilen_sichtbar_ohne_ueberlauf(seite, thema, breite, monkeypatch):
+    """Das Band steht oben, ist lesbar, läuft bei schmaler Anzeige nicht über; die Dashboard-Zeilen der
+    Empfänger-Bilanz erscheinen immer, auch mit 0. Mit DURCHSICHT_DIR=<Ordner> entstehen Bilder."""
+    import held_mails
+    import settings_store
+    echt = settings_store.get
+    monkeypatch.setattr(settings_store, "get",
+                        lambda k, *a, **kw: True if k == "SETUP_COMPLETE" else echt(k, *a, **kw))
+    roh = b"From: a@firma.example\r\nTo: b@firma.example\r\nSubject: Hallo\r\n\r\nText\r\n"
+    ids = [held_mails.hold("a@firma.example", ["b@firma.example"], roh, reason=g)
+           for g in ("zustellstatus_unklar", "schleife_vermutet", "bilanz_luecke")]
+    try:
+        pg = seite("/", breite=breite, thema=thema)
+        assert "/setup" not in pg.url, "Übersicht nicht erreicht"
+        band = pg.locator("#bilanz-banner")
+        assert band.is_visible()
+        assert "unklarem Zustellstatus" in band.inner_text()
+        assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "Seite läuft über"
+        for zeile in ("Empfänger-Bilanz: geprüfte Mails", "davon Empfänger ohne Ergebnis"):
+            assert pg.locator("#kz-tabelle tr", has_text=zeile).first.is_visible(), f"Zeile fehlt: {zeile}"
+        ziel = os.environ.get("DURCHSICHT_DIR")
+        if ziel:
+            Path(ziel).mkdir(parents=True, exist_ok=True)
+            pg.screenshot(path=str(Path(ziel) / f"bilanz_band_{thema}_{breite}.png"), full_page=False)
+            pg.locator("#kz-tabelle tr", has_text="Empfänger-Bilanz: geprüfte Mails").first.scroll_into_view_if_needed()
+            pg.screenshot(path=str(Path(ziel) / f"bilanz_zeilen_{thema}_{breite}.png"), full_page=False)
+    finally:
+        for i in ids:
+            held_mails.delete(i)

@@ -229,10 +229,10 @@ function dismissWelcome() {
           (normal). Erst im Verhaeltnis wird daraus eine Aussage — und eine
           wirkungslos mitlaufende Erkennung wird sichtbar. -#}
       {{ kz("Antworten in Ketten", "antworten", "", immer=true) }}
+      {{ kz("davon Stapel verhindert", "stapel_verhindert", "", immer=true) }}
       {#- Empfänger-Bilanz: die Null ist die Meldung, daher immer sichtbar, mit Bezugsgröße (geprüfte Mails). -#}
       {{ kz("Empfänger-Bilanz: geprüfte Mails", "bilanz_geprueft", "", immer=true) }}
       {{ kz("davon Empfänger ohne Ergebnis", "bilanz_luecke", "bilanz_luecke", "fehler", immer=true) }}
-      {{ kz("davon Stapel verhindert", "stapel_verhindert", "", immer=true) }}
       {#- Korrekturen von Add-in-Signaturen: Schutzzeilen, sobald das Add-in an ist.
           „Add-in-Signatur ersetzt“ zählt nur bei ANTWORT_LETZTES_WORT=gateway. -#}
       {% if zeilen_zeigen.addin or stats_yearly.addin_korrigiert or stats_yearly.intern_korrigiert or stats_yearly.geteilt_entwurf %}
