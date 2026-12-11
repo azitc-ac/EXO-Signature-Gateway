@@ -1022,6 +1022,13 @@
     "name": "api_fetch_bookings_urls"
   },
   {
+    "pfad": "/api/mailboxes/massen",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_massenaktion"
+  },
+  {
     "pfad": "/api/mailboxes/migrate/apply",
     "methoden": [
       "POST"
