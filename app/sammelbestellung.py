@@ -623,3 +623,38 @@ async def _eine_bestellung(adresse: str, provider_id: str,
             return {"email": adresse, "ok": False, "grund": text[:200],
                     "grund_kurz": "guthaben", "fehlbetrag_cents": fehlbetrag}
         return {"email": adresse, "ok": False, "grund": text[:200]}
+
+
+async def auto_enroll_vorschau(adressen: list[str]) -> dict:
+    """Was löst das Einschalten von S/MIME für diese Postfächer aus? (Bestellbar, Kosten, Hindernisse.)
+
+    Gemeinsame Quelle der Rückfrage beim Speichern der Postfachliste und der Massenaktion auf
+    Filtertreffer. Die Entscheidung liegt hier und nicht im Browser — dort sind weder der
+    eingestellte Bezugsweg noch der Preis bekannt.
+
+    ⚠️ `nur_zertifikate` ist zwingend: Die Postfächer werden GERADE erst eingeschaltet und stehen
+    noch nicht in der gespeicherten Konfiguration; sonst gälten sie als „hier nicht eingerichtet“,
+    die Vorschau meldete null bestellbare — bestellt würde trotzdem, denn der Lauf startet nach dem
+    Speichern."""
+    import settings_store
+    adressen = [a for a in (adressen or []) if a]
+    if not adressen:
+        return {"aktiv": False, "grund": "keine neu eingeschalteten Postfächer"}
+    if not settings_store.get("SMIME_AUTO_ENROLL"):
+        return {"aktiv": False, "grund": "automatische Bestellung ist ausgeschaltet"}
+    weg = (settings_store.get("SMIME_AUTO_ENROLL_CA") or "").strip()
+    if not weg:
+        return {"aktiv": False, "grund": "kein Bezugsweg gewählt"}
+    v = await vorschau(weg, adressen, nur_zertifikate=True)
+    return {
+        "aktiv": True, "bezugsweg": weg,
+        "bestellbar": v.get("bestellbar", 0),
+        "kosten_cents": v.get("kosten_cents", 0),
+        "nachladung_cents": v.get("nachladung_cents", 0),
+        "guthaben_cents": v.get("guthaben_cents", 0),
+        "abrechnung": v.get("abrechnung"),
+        "kosten_bekannt": v.get("kosten_bekannt", True),
+        "startbereit": v.get("startbereit", False),
+        "hindernisse": v.get("hindernisse", []),
+        "anbieter": (v.get("anbieter") or {}).get("label", weg),
+    }

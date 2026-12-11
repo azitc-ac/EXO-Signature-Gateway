@@ -35,7 +35,7 @@ PRIMARY_ERLAUBT = {
     "_zustimmung.html": {"zustimmungBestaetigen"},   # Zustimmung zu Rechtstexten
     "smime.html": {"sammelStarten"},          # Sammelbestellung auslösen
     "settings_signature.html": {"bausteinquelleSpeichern"},   # Rückfrage: Bestätigen (Dialog)
-    "mailboxes.html": {"mbFrageAntwort"},     # Rückfrage beim Blättern: „Speichern und weiter“ (Dialog)
+    "mailboxes.html": {"mbFrageAntwort", "mbMassenAnwenden"},     # Rückfrage beim Blättern: „Speichern und weiter“ (Dialog)
 }
 # Eigenes Stylesheet, lädt style.css nicht — dort gelten deren Klassen.
 AUSGENOMMEN = {"addin_compose.html", "notfall.html", "portal.html", "self.html", "smime_selfservice.html"}

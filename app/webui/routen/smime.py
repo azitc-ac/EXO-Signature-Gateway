@@ -1159,33 +1159,7 @@ async def api_auto_enroll_vorschau(request: Request, user: str = Depends(_requir
     """
     import sammelbestellung
     data = await request.json()
-    adressen = [a for a in (data.get("adressen") or []) if a]
-    if not adressen:
-        return JSONResponse({"aktiv": False, "grund": "keine neu eingeschalteten Postfächer"})
-    if not settings_store.get("SMIME_AUTO_ENROLL"):
-        return JSONResponse({"aktiv": False, "grund": "automatische Bestellung ist ausgeschaltet"})
-    weg = (settings_store.get("SMIME_AUTO_ENROLL_CA") or "").strip()
-    if not weg:
-        return JSONResponse({"aktiv": False, "grund": "kein Bezugsweg gewählt"})
-
-    # ⚠️ `nur_zertifikate` ist hier zwingend: Die Postfächer werden GERADE erst
-    # eingeschaltet und stehen noch nicht in der gespeicherten Konfiguration.
-    # Ohne das gälten sie als „hier nicht eingerichtet", die Vorschau meldete
-    # null bestellbare und die Rückfrage vor dem Speichern entfiele — bestellt
-    # würde trotzdem, denn der Lauf startet nach dem Speichern.
-    v = await sammelbestellung.vorschau(weg, adressen, nur_zertifikate=True)
-    return JSONResponse({
-        "aktiv": True, "bezugsweg": weg,
-        "bestellbar": v.get("bestellbar", 0),
-        "kosten_cents": v.get("kosten_cents", 0),
-        "nachladung_cents": v.get("nachladung_cents", 0),
-        "guthaben_cents": v.get("guthaben_cents", 0),
-        "abrechnung": v.get("abrechnung"),
-        "kosten_bekannt": v.get("kosten_bekannt", True),
-        "startbereit": v.get("startbereit", False),
-        "hindernisse": v.get("hindernisse", []),
-        "anbieter": (v.get("anbieter") or {}).get("label", weg),
-    })
+    return JSONResponse(await sammelbestellung.auto_enroll_vorschau(data.get("adressen") or []))
 
 
 @router.post("/api/smime/sammel/start")

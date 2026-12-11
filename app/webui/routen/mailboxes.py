@@ -547,6 +547,48 @@ async def api_save_mailboxes(body: dict, _=Depends(_require_admin)):
         return await _speichern(body)
 
 
+@router.post("/api/mailboxes/massen")
+async def api_massenaktion(body: dict, _=Depends(_require_admin)):
+    """Massenaktion auf ALLE Treffer eines Filters (nicht nur die Seite).
+
+    Der Server wählt die Treffer selbst (`filter_zeilen`) und rechnet die Änderung (`massenaktion.plane`);
+    der Browser schickt nur Filter und Aktion. Mit `vorschau: true` wird nichts geschrieben, die Antwort
+    nennt Zahlen, übersprungene Zeilen mit Grund und — bei S/MIME — die neu zu bestellenden Zertifikate
+    samt Kosten. Ausgeführt wird in EINEM Durchgang über `_speichern` (`teil`): Das ergibt genau einen
+    Sammellauf und eine Abbuchung, statt je Block eine. Ab `TIPPSCHUTZ_AB` neu zu bestellenden Zertifikaten
+    muss `bestaetigung` die Zahl nennen."""
+    import massenaktion
+    import sammelbestellung
+    f = body.get("filter") if isinstance(body.get("filter"), dict) else {}
+    aktion = str(body.get("aktion") or "")
+    try:
+        daten = await _zeilen_bauen(False)
+        treffer = filter_zeilen(daten["mailboxes"], str(f.get("q") or ""), str(f.get("typ") or ""),
+                                str(f.get("sig") or ""), str(f.get("smime") or ""),
+                                bool(f.get("ausnahme")), bool(f.get("ruhend")), bool(f.get("aktiv")))
+        plan = massenaktion.plane(treffer, aktion, str(body.get("spalte") or ""), body.get("wert"))
+    except ValueError as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+    zert = None
+    if plan["smime_neu"]:
+        zert = await sammelbestellung.auto_enroll_vorschau(plan["smime_neu"])
+    neu_bestellt = int((zert or {}).get("bestellbar") or 0) if (zert or {}).get("aktiv") else 0
+    tippschutz = neu_bestellt if neu_bestellt >= massenaktion.TIPPSCHUTZ_AB else 0
+    antwort = {"ok": True, "treffer": len(treffer), "aenderungen": len(plan["zeilen"]),
+               "uebersprungen": plan["uebersprungen"], "zertifikate": zert,
+               "tippschutz": tippschutz}
+    if body.get("vorschau") is True:
+        return antwort
+    if tippschutz and body.get("bestaetigung") != tippschutz:
+        return JSONResponse({**antwort, "ok": False,
+                             "error": f"Zur Bestätigung die Zahl {tippschutz} eintippen."}, status_code=409)
+    if not plan["zeilen"]:
+        return {**antwort, "gespeichert": False}
+    async with _speicher_sperre():
+        ergebnis = await _speichern({"mailboxes": plan["zeilen"], "teil": True, "update_dg": True})
+    return {**antwort, **ergebnis, "gespeichert": True}
+
+
 # Felder, die andere Stellen als die Postfachliste in einen Eintrag schreiben.
 _UEBERNAHME_FELDER = ("ooo_calendar", "oof_announce", "oof_announce_mode", "oof_announce_x",
                       "oof_announce_privat", "oof_announce_extern", "self_templates")

@@ -61,7 +61,7 @@
   .mb-werkzeug { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin-bottom:8px }
   .mb-werkzeug > span:first-child { flex:1 1 100px !important; min-width:0 }
   #mb-filter-count:empty { display:none }
-  #mb-verlassen-dialog { margin:auto }
+  #mb-verlassen-dialog, #mb-massen-dialog { margin:auto }
   @media (max-width:600px) {
     #mb-seite-text { order:3; flex-basis:100% }
     #mb-seiten label { margin-left:0 !important }
@@ -362,23 +362,29 @@ async function ankerAnwenden() {
       </label>
     </div>
     <div id="mb-aktionen-feld" class="mb-klappfeld mb-aktionen" hidden>
-      <p class="hint" style="margin:0">Wirkt auf alle Zeilen der <strong>angezeigten Seite</strong> (Suche und Filter
-        grenzen ein). Gespeichert wird erst mit „Speichern“ — außer der Regelprüfung.</p>
+      <p class="hint" style="margin:0">„(diese Seite)“ und „Sichtbare“ wirken auf die <strong>angezeigte Seite</strong>; gespeichert wird erst mit „Speichern“.
+        „Alle Treffer“ wirkt sofort auf <strong>alle Postfächer, die Suche und Filter treffen</strong> (über alle Seiten) — nach einer Vorschau mit Bestätigung.</p>
       <div class="mb-aktion"
            title="Signatur und S/MIME lassen sich erst einschalten, wenn Exchange das Postfach erfasst hat.">
         <span class="mb-aktion-name">Aktivieren</span>
         <button class="btn secondary btn-sm" onclick="setAllVisible('verarb', true)">Alle (diese Seite)</button>
         <button class="btn secondary btn-sm" onclick="setAllVisible('verarb', false)">Kein (diese Seite)</button>
+        <button class="btn secondary btn-sm" onclick="mbTreffer('verarb_an')">Alle Treffer<span class="mb-treffer-n"></span></button>
+        <button class="btn secondary btn-sm" onclick="mbTreffer('verarb_aus')">Keine Treffer<span class="mb-treffer-n"></span></button>
       </div>
       <div class="mb-aktion">
         <span class="mb-aktion-name">Signatur aktivieren</span>
         <button class="btn secondary btn-sm" onclick="setAllVisible('sig', true)">Alle (diese Seite)</button>
         <button class="btn secondary btn-sm" onclick="setAllVisible('sig', false)">Kein (diese Seite)</button>
+        <button class="btn secondary btn-sm" onclick="mbTreffer('sig_an')">Alle Treffer<span class="mb-treffer-n"></span></button>
+        <button class="btn secondary btn-sm" onclick="mbTreffer('sig_aus')">Keine Treffer<span class="mb-treffer-n"></span></button>
       </div>
       <div class="mb-aktion">
         <span class="mb-aktion-name">S/MIME aktivieren</span>
         <button class="btn secondary btn-sm" onclick="setAllVisible('smime', true)">Alle (diese Seite)</button>
         <button class="btn secondary btn-sm" onclick="setAllVisible('smime', false)">Kein (diese Seite)</button>
+        <button class="btn secondary btn-sm" onclick="mbTreffer('smime_an')">Alle Treffer<span class="mb-treffer-n"></span></button>
+        <button class="btn secondary btn-sm" onclick="mbTreffer('smime_aus')">Keine Treffer<span class="mb-treffer-n"></span></button>
       </div>
       <div class="mb-aktion"
            title="Setzt die Auswahl in allen sichtbaren Zeilen, in denen die Spalte bedienbar ist. Gespeichert wird erst mit „Speichern“.">
@@ -395,16 +401,19 @@ async function ankerAnwenden() {
         <select id="mb-massen-vorlage" aria-label="Vorlage für die Sammelauswahl"
                 style="padding:5px 8px;border:1px solid #d1d5db;border-radius:4px;font-size:13px;max-width:100%"></select>
         <button class="btn secondary btn-sm" onclick="massenVorlageSetzen()">Setzen</button>
+        <button class="btn secondary btn-sm" onclick="mbTreffer('vorlage')">Auf alle Treffer<span class="mb-treffer-n"></span></button>
       </div>
       <div class="mb-aktion"
            title="Setzt in allen sichtbaren Zeilen jede Vorlage (Signatur, Antwort-, interne Signatur, Banner, Disclaimer, Abwesenheit, Add-in-Auswahl) auf „Standard“ — die Ausnahmen entfallen. Festgelegte Vorlagen bleiben. Gespeichert wird erst mit „Speichern“.">
         <span class="mb-aktion-name">Ausnahmen</span>
         <button class="btn secondary btn-sm" onclick="massenAufStandard()">Sichtbare auf Standard</button>
+        <button class="btn secondary btn-sm" onclick="mbTreffer('auf_standard')">Alle Treffer auf Standard<span class="mb-treffer-n"></span></button>
       </div>
       <div class="mb-aktion"
            title="Hakt in allen sichtbaren Zeilen „verwerfen“ bei jeder ruhenden eigenen Wahl an. Mit „Speichern“ entfällt sie; die festgelegte Vorlage gilt weiter.">
         <span class="mb-aktion-name">Ruhende Wahl</span>
         <button class="btn secondary btn-sm" onclick="massenRuhendVerwerfen()">Sichtbare verwerfen</button>
+        <button class="btn secondary btn-sm" onclick="mbTreffer('ruhend_verwerfen')">Alle Treffer verwerfen<span class="mb-treffer-n"></span></button>
       </div>
       <span id="mb-massen-status" hidden style="font-size:12px"></span>
       <div class="mb-aktion"
@@ -454,6 +463,21 @@ async function ankerAnwenden() {
         <button type="button" class="btn secondary btn-sm" data-antwort="abbrechen" onclick="mbFrageAntwort(this.dataset.antwort)">Abbrechen</button>
         <button type="button" class="btn danger btn-sm" data-antwort="verwerfen" onclick="mbFrageAntwort(this.dataset.antwort)">Verwerfen</button>
         <button type="button" class="btn primary btn-sm" id="mb-verlassen-speichern" data-antwort="speichern" onclick="mbFrageAntwort(this.dataset.antwort)">Speichern und weiter</button>
+      </div>
+    </dialog>
+    <dialog id="mb-massen-dialog" aria-labelledby="mb-massen-titel"
+            style="background:#fff;color:#1e293b;border:1px solid #e2e8f0;border-radius:8px;padding:20px 24px;max-width:520px">
+      <h3 id="mb-massen-titel" style="margin:0 0 8px"></h3>
+      <p id="mb-massen-text" style="margin:0 0 12px;color:#334155;white-space:pre-line"></p>
+      <div id="mb-massen-tipp" hidden style="margin:0 0 12px">
+        <label for="mb-massen-zahl" style="display:block;margin-bottom:4px;color:#334155">Zur Bestätigung die Zahl der neuen Zertifikate eintippen:</label>
+        <input type="text" id="mb-massen-zahl" inputmode="numeric" autocomplete="off" oninput="mbMassenZahlPruefen()"
+               style="padding:5px 8px;border:1px solid #d1d5db;border-radius:4px;font-size:13px;width:8em">
+      </div>
+      <span id="mb-massen-fehler" hidden style="display:block;margin-bottom:8px;font-size:12px"></span>
+      <div class="actions" style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+        <button type="button" class="btn secondary btn-sm" onclick="document.getElementById('mb-massen-dialog').close()">Abbrechen</button>
+        <button type="button" class="btn primary btn-sm" id="mb-massen-ok" onclick="mbMassenAnwenden()">Anwenden</button>
       </div>
     </dialog>
     <div id="mb-seiten" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:13px;color:#64748b">
@@ -1860,6 +1884,78 @@ async function mbJeSeite() {
   _mbSeite.je = parseInt(sel.value, 10) || 100;
   _mbSeiteLaden(1);
 }
+var MB_MASSEN_NAMEN = {
+  verarb_an: 'Aktivieren', verarb_aus: 'Aktivierung entfernen', sig_an: 'Signatur einschalten',
+  sig_aus: 'Signatur ausschalten', smime_an: 'S/MIME einschalten', smime_aus: 'S/MIME ausschalten',
+  vorlage: 'Vorlage setzen', auf_standard: 'Ausnahmen auf Standard', ruhend_verwerfen: 'Ruhende Wahl verwerfen'
+};
+var _mbMassen = null;     // {body, d} der offenen Vorschau
+function _mbMassenText(d) {
+  var t = anzahlText(d.aenderungen, 'Postfach wird', 'Postfächer werden') + ' geändert (von '
+        + _mbZahl(d.treffer) + ' Treffern).';
+  var weg = Object.keys(d.uebersprungen || {}).map(function(g) { return d.uebersprungen[g] + ' × ' + g; });
+  if (weg.length) t += '\nÜbersprungen: ' + weg.join(', ') + '.';
+  var z = d.zertifikate;
+  if (z) {
+    if (!z.aktiv) t += '\n\nEs werden keine Zertifikate bestellt: ' + (z.grund || '') + '.';
+    else if (!z.bestellbar) t += '\n\nEs werden keine Zertifikate bestellt (alle haben schon ein gültiges).';
+    else t += '\n\n' + _autoEnrollText(z).replace('\n\nBereits erteilte Bestellungen lassen sich nicht zurücknehmen.', '')
+            + (z.abrechnung === 'kostenlos' || z.abrechnung === 'fremd' ? '' : '\nEine Abbuchung je Sammellauf.')
+            + '\n\nBereits erteilte Bestellungen lassen sich nicht zurücknehmen.';
+  }
+  return t;
+}
+async function mbTreffer(aktion) {
+  if (!(await _mbVerlassenOk())) return;
+  var body = {aktion: aktion, filter: _mbFilterAngewandt || _mbFilterWerte()};
+  if (aktion === 'vorlage') {
+    body.spalte = feldWert('mb-massen-spalte').split('|')[0];
+    body.wert = (document.getElementById('mb-massen-vorlage') || {}).value;
+  }
+  laeuftZeigen('mb-massen-status', 'Prüfe Treffer…');
+  var d = await postJSON('/api/mailboxes/massen', Object.assign({vorschau: true}, body));
+  if (!d.ok) { showMsg('mb-massen-status', 'Fehler: ' + (d.error || ''), false); return; }
+  if (!d.aenderungen) {
+    var weg = Object.keys(d.uebersprungen || {}).map(function(g) { return d.uebersprungen[g] + ' × ' + g; });
+    showMsg('mb-massen-status', 'Nichts zu ändern unter ' + _mbZahl(d.treffer) + ' Treffern'
+            + (weg.length ? ' (' + weg.join(', ') + ')' : '') + '.', false);
+    return;
+  }
+  laeuftZeigen('mb-massen-status', null);
+  _mbMassen = {body: body, d: d};
+  document.getElementById('mb-massen-titel').textContent = MB_MASSEN_NAMEN[aktion] + ': ' + _mbZahl(d.aenderungen) + ' Postfächer';
+  document.getElementById('mb-massen-text').textContent = _mbMassenText(d);
+  document.getElementById('mb-massen-tipp').hidden = !d.tippschutz;
+  document.getElementById('mb-massen-zahl').value = '';
+  var f = document.getElementById('mb-massen-fehler'); f.hidden = true;
+  mbMassenZahlPruefen();
+  document.getElementById('mb-massen-dialog').showModal();
+  document.getElementById(d.tippschutz ? 'mb-massen-zahl' : 'mb-massen-ok').focus();
+}
+function mbMassenZahlPruefen() {
+  if (!_mbMassen) return;
+  var soll = _mbMassen.d.tippschutz;
+  document.getElementById('mb-massen-ok').disabled = !!soll && feldWert('mb-massen-zahl') !== String(soll);
+}
+async function mbMassenAnwenden() {
+  if (!_mbMassen) return;
+  var m = _mbMassen, knopf = document.getElementById('mb-massen-ok');
+  var body = Object.assign({}, m.body, {bestaetigung: m.d.tippschutz || undefined});
+  await knopfAktion(knopf, 'Wende an…', async function() {
+    var d = await postJSON('/api/mailboxes/massen', body);
+    if (!d.ok) {
+      showMsg('mb-massen-fehler', 'Fehler: ' + (d.error || ''), false);
+      return;
+    }
+    _mbMassen = null;
+    document.getElementById('mb-massen-dialog').close();
+    var zu = (d.zurueckgestellt || []).length;
+    showMsg('mb-massen-status', anzahlText(d.aenderungen, 'Postfach', 'Postfächer') + ' geändert'
+            + (zu ? ', ' + zu + ' mit Signatur/S/MIME zurückgestellt (Exchange hat sie noch nicht erfasst)' : '') + '.', true);
+    await _mbSeiteLaden(1);
+    ladeAktive();
+  });
+}
 function _mbZahl(n) { return Number(n).toLocaleString('de-DE'); }
 function _mbSeitenAnzeige() {
   var f = _mbFilterWerte();
@@ -1883,6 +1979,7 @@ function _mbSeitenAnzeige() {
   document.getElementById('mb-seite-weiter').disabled = _mbSeite.nr >= _mbSeite.seiten;
   var je = document.getElementById('mb-je-seite');
   if (je) je.value = String(_mbSeite.je);
+  document.querySelectorAll('.mb-treffer-n').forEach(function(sp) { sp.textContent = ' (' + _mbZahl(_mbSeite.treffer) + ')'; });
   _mbFilterMerken();
 }
 
@@ -2091,17 +2188,7 @@ function _neuAktiviert(payload) {
                 .map(function (p) { return p.email; });
 }
 
-async function autoEnrollBestaetigt(payload) {
-  const neu = _neuAktiviert(payload);
-  if (!neu.length) return true;
-  let d;
-  try {
-    d = await postJSON('/api/smime/auto-enroll/vorschau', {adressen: neu});
-  } catch (e) {
-    return true;              // Auskunft nicht erreichbar → Speichern nicht blockieren
-  }
-  if (!d || !d.aktiv || !d.bestellbar) return true;
-
+function _autoEnrollText(d) {
   let frage = anzahlText(d.bestellbar, 'Zertifikat wird', 'Zertifikate werden') +
               ' automatisch bei ' + (d.anbieter || 'der Zertifizierungsstelle') + ' bestellt.';
   if (d.abrechnung === 'kostenlos') {
@@ -2122,6 +2209,20 @@ async function autoEnrollBestaetigt(payload) {
   } else {
     frage += '\n\nBereits erteilte Bestellungen lassen sich nicht zurücknehmen.';
   }
+  return frage;
+}
+async function autoEnrollBestaetigt(payload) {
+  const neu = _neuAktiviert(payload);
+  if (!neu.length) return true;
+  let d;
+  try {
+    d = await postJSON('/api/smime/auto-enroll/vorschau', {adressen: neu});
+  } catch (e) {
+    return true;              // Auskunft nicht erreichbar → Speichern nicht blockieren
+  }
+  if (!d || !d.aktiv || !d.bestellbar) return true;
+
+  const frage = _autoEnrollText(d);
   return confirm(frage);
 }
 

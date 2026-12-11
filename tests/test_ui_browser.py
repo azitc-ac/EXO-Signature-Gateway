@@ -4502,3 +4502,67 @@ def test_speichern_schickt_nur_geaenderte_zeilen_als_teilspeicherung(seite):
     assert len(bodies) == 1 and bodies[0]["teil"] is True
     assert [m["email"] for m in bodies[0]["mailboxes"]] == ["p002@contoso.example"]
     pg.context.close()
+
+
+def _mb_massen_seite(seite, vorschau_antwort, anfragen, breite=1280, thema="light"):
+    """Postfachliste mit 30 Zeilen; /api/mailboxes/massen zeichnet die Anfragen auf."""
+    import json as _json
+    zeilen = [{"email": f"p{i:03d}@contoso.example", "name": f"P{i}", "type": "user", "sig": False,
+               "smime": False} for i in range(30)]
+
+    def massen(route):
+        body = _json.loads(route.request.post_data)
+        anfragen.append(body)
+        if body.get("vorschau"):
+            route.fulfill(json=vorschau_antwort)
+        else:
+            route.fulfill(json={"ok": True, "saved": True, "gespeichert": True,
+                                "aenderungen": vorschau_antwort["aenderungen"]})
+    pg = seite("/mailboxes", breite=breite, thema=thema, vorher=lambda p: (
+        p.route("**/api/mailboxes?*", _mb_serverantwort(zeilen)), p.route("**/api/mailboxes/massen", massen)))
+    pg.wait_for_selector("#mb-tbody tr")
+    pg.click("#mb-aktionen-knopf")
+    return pg
+
+
+_MB_ZERT = {"aktiv": True, "bestellbar": 30, "kosten_cents": 3000, "nachladung_cents": 0, "guthaben_cents": 9000,
+            "abrechnung": "guthaben", "startbereit": True, "hindernisse": [], "anbieter": "Beispiel-CA"}
+
+
+def test_alle_treffer_smime_verlangt_ab_zwanzig_die_zahl(seite):
+    anfragen: list = []
+    vor = {"ok": True, "treffer": 30, "aenderungen": 30, "uebersprungen": {"Exchange hat das Postfach noch nicht erfasst": 2},
+           "zertifikate": _MB_ZERT, "tippschutz": 30}
+    pg = _mb_massen_seite(seite, vor, anfragen)
+    assert pg.inner_text(".mb-treffer-n >> nth=2").strip() == "(30)"
+    pg.focus("#mb-filter")
+    pg.fill("#mb-filter", "p0")
+    pg.wait_for_function("() => document.querySelector('#mb-seite-text').textContent.includes('Treffern')")
+    pg.click("text=S/MIME aktivieren >> xpath=.. >> text=/Alle Treffer/")
+    pg.wait_for_selector("#mb-massen-dialog[open]")
+    text = pg.inner_text("#mb-massen-text")
+    assert "30 Zertifikate werden" in text and "Kosten: 30,00 €" in text and "Eine Abbuchung je Sammellauf" in text
+    assert "2 × Exchange hat das Postfach noch nicht erfasst" in text
+    assert pg.is_disabled("#mb-massen-ok")
+    pg.fill("#mb-massen-zahl", "29")
+    assert pg.is_disabled("#mb-massen-ok")
+    pg.fill("#mb-massen-zahl", "30")
+    assert not pg.is_disabled("#mb-massen-ok")
+    pg.click("#mb-massen-ok")
+    pg.wait_for_function("() => document.getElementById('mb-massen-status').textContent.includes('geändert')")
+    assert [bool(a.get("vorschau")) for a in anfragen] == [True, False]
+    assert anfragen[1]["bestaetigung"] == 30 and anfragen[1]["aktion"] == "smime_an"
+    assert anfragen[1]["filter"]["q"] == "p0"
+    pg.context.close()
+
+
+def test_alle_treffer_ohne_tippschutz_und_abbrechen_schreibt_nichts(seite):
+    anfragen: list = []
+    vor = {"ok": True, "treffer": 30, "aenderungen": 5, "uebersprungen": {}, "zertifikate": None, "tippschutz": 0}
+    pg = _mb_massen_seite(seite, vor, anfragen)
+    pg.click("text=Signatur aktivieren >> xpath=.. >> text=/Alle Treffer/")
+    pg.wait_for_selector("#mb-massen-dialog[open]")
+    assert pg.is_hidden("#mb-massen-tipp") and not pg.is_disabled("#mb-massen-ok")
+    pg.click("#mb-massen-dialog >> text=Abbrechen")
+    assert [bool(a.get("vorschau")) for a in anfragen] == [True]
+    pg.context.close()

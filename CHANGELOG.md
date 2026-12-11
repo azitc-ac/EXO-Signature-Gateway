@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.118 — 2026-12-11 — Postfachliste: Massenaktionen auf alle Treffer
+
+- Neben „Alle (diese Seite)“ gibt es „Alle Treffer (N)“ und „Keine Treffer (N)“ für Aktivieren, Signatur und S/MIME sowie „Auf alle Treffer“ (Vorlage setzen), „Alle Treffer auf Standard“ und „Alle Treffer verwerfen“ (ruhende Wahl). Sie wirken auf alle Postfächer, die Suche und Filter treffen — über alle Seiten, nicht nur auf die angezeigte.
+- Vor dem Ausführen zeigt ein Dialog eine Vorschau: wie viele Postfächer sich ändern und welche übersprungen werden, mit Grund (festgelegt durch eine Gruppe, von Exchange noch nicht erfasst, Raum-/Gerätepostfach, schon so gesetzt). Geändert wird erst nach „Anwenden“.
+- Beim Einschalten von S/MIME nennt die Vorschau, wie viele Zertifikate neu bestellt würden (ohne Postfächer mit gültigem Zertifikat), die Kosten aus dem Katalog des gewählten Anbieters und den Hinweis „Eine Abbuchung je Sammellauf“. Ab 20 neuen Zertifikaten wird „Anwenden“ erst nach Eintippen der Zahl frei; der Server prüft das ebenfalls.
+- Die Aktion läuft in einem Durchgang über den Speicherweg der Postfachliste: Es entsteht ein Sammellauf mit einer Abbuchung; Verteilerliste, Verarbeitungs-Sperre und festgelegte Vorlagen gelten unverändert. Ungespeicherte Änderungen auf der Seite werden vorher abgefragt.
+
+**Zu tun:** nichts.
+
 ## v1.15.117 — 2026-12-11 — Postfachliste: Seiten, Suche und Filter am Server
 
 - Die Postfachliste lädt eine Seite nach der anderen (50, 100, 250 oder 500 Zeilen) statt aller Postfächer auf einmal. Unter der Tabelle stehen Blätterknöpfe und der Zähler („101–200 von 5.000 Postfächern · Seite 2 von 50“). Suche und Filter wirken am Server auf alle Postfächer, nicht nur auf die geladene Seite; bei einem Filter zeigt der Zähler die Treffer und die Gesamtzahl.
