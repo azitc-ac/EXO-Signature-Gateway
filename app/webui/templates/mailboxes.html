@@ -308,6 +308,9 @@ async function ankerAnwenden() {
       <strong>Aktiviert</strong> schaltet die Verarbeitung durch das Gateway ein: Das Postfach kommt in <code>{{ gateway_name }} - Enabled Mailboxes</code> und in die Zugriffsfreigabe. Exchange übernimmt neue Mitglieder verzögert (bis ~3 h); bis dahin steht „wartet auf Exchange“ und Signatur/S/MIME sind gesperrt. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#postfächer-einschalten-verarbeitung-und-ausfallschutz" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   </details>
+  {% if laufzeit_nicht_gemessen.anzahl %}
+  <p id="addin-laufzeit-grenze" class="hint" role="status" style="margin:0 0 8px">{{ laufzeit_nicht_gemessen.anzahl }} Postfächer nicht gemessen (Grenze {{ laufzeit_nicht_gemessen.grenze }}): Für sie zeigt der Status keinen gemessenen Add-in-Code.</p>
+  {% endif %}
   <div class="actions" style="margin-bottom:8px">
     <button class="btn secondary btn-sm" id="mb-load-btn" onclick="loadMailboxes()">Postfächer laden</button>
     <button class="btn secondary btn-sm" id="mb-refresh-btn" onclick="refreshMailboxStatus()" style="display:none">Status aktualisieren</button>

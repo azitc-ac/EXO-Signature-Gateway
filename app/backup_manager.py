@@ -106,7 +106,9 @@ def entschluesseln(daten: bytes, passwort: str) -> bytes:
 def oeffnen(daten: bytes, passwort: str = "") -> bytes:
     """Hochgeladene Datei → ZIP-Bytes. Unverschlüsselt: unverändert."""
     return entschluesseln(daten, passwort) if ist_verschluesselt(daten) else daten
-_EXCLUDE_DATA_FILES   = {"settings.bak"}
+# Die Messung des Add-in-Codes (addin_laufzeit) baut sich binnen eines Tages von selbst neu auf; eine
+# im Betrieb kopierte WAL-Datenbank wäre zudem nicht konsistent.
+_EXCLUDE_DATA_FILES   = {"settings.bak", "addin_laufzeit.db", "addin_laufzeit.db-wal", "addin_laufzeit.db-shm"}
 
 
 def create_backup(passwort: str = "") -> tuple[bytes, str]:

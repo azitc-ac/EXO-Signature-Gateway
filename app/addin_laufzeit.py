@@ -24,14 +24,31 @@ Gateway wurde seither aber aktualisiert, ist der Stand NICHT MEHR GEMESSEN
 Gemerkt wird nur für Postfächer, die das Gateway betreut (sonst ließe sich der
 Bestand mit erfundenen Adressen füllen), und höchstens einmal je Tag, solange sich
 Stand und Client nicht ändern.
+
+Speicher: eine eigene sqlite-Datei (`addin_laufzeit.db` unter data/), eine Zeile je
+Postfach und Client, geschrieben per UPSERT. Die Messung wächst mit Postfächern ×
+Clients × Add-ins; in settings.json hätte jede Tagesmeldung die ganze Einstellungsdatei
+neu geschrieben. Eine Obergrenze (MAX_POSTFAECHER) schützt die Datei; ein Postfach
+darüber wird nicht gemessen, aber gezählt (`nicht_gemessen()`) und protokolliert.
 """
 from __future__ import annotations
 
+import logging
+import sqlite3
+import threading
+import time
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
+import config
+import secure_io
 import settings_store
 
-KEY = "_ADDIN_LAUFZEIT"
+log = logging.getLogger(__name__)
+
+ALTER_ORT = "_ADDIN_LAUFZEIT"            # alter Ablageort in settings.json — nur noch Quelle der Übernahme
+_DB = Path(config.DATA_DIR) / "addin_laufzeit.db"
 
 AKTUELL = "aktuell"            # js == Gateway beim Abruf, und das Gateway ist seither unverändert
 VERALTET = "veraltet"          # js < Gateway beim Abruf: Outlook führte alten Code aus
@@ -39,8 +56,9 @@ SEIT_UPDATE = "seit_update"    # js == Gateway beim Abruf, Gateway seither aktua
 NEUER = "neuer"                # js > Gateway beim Abruf (Rückbau des Gateways) — kein Befund
 
 AUFBEWAHRUNG_TAGE = 14
-MAX_POSTFAECHER = 1000
+MAX_POSTFAECHER = 50_000
 MAX_CLIENTS = 8
+PFLEGE_ABSTAND_S = 3600            # abgelaufene Zeilen höchstens einmal je Stunde und Prozess löschen
 
 # Das Senden-Add-in meldet sich unter „<Client>-senden“ im selben Speicher; die Anzeige trennt beide.
 SENDEN = "-senden"
@@ -79,27 +97,111 @@ def _schluessel(adresse: str) -> str:
     return mailbox_match.match_sender_key(settings_store.get("MAILBOX_CONFIG") or {}, a) or ""
 
 
-def _stand() -> dict:
-    s = settings_store.get(KEY)
-    return dict(s) if isinstance(s, dict) else {}
+_SCHEMA = (
+    """CREATE TABLE IF NOT EXISTS laufzeit (
+           postfach TEXT NOT NULL, client TEXT NOT NULL,
+           js TEXT NOT NULL, gateway TEXT NOT NULL, zuletzt TEXT NOT NULL,
+           PRIMARY KEY (postfach, client)) WITHOUT ROWID""",
+    "CREATE INDEX IF NOT EXISTS laufzeit_zuletzt ON laufzeit (zuletzt)",
+    # Postfächer, die wegen MAX_POSTFAECHER nicht aufgenommen wurden (Zähler für die Anzeige)
+    """CREATE TABLE IF NOT EXISTS nicht_gemessen (
+           postfach TEXT PRIMARY KEY, zuletzt TEXT NOT NULL) WITHOUT ROWID""",
+)
+_sperre = threading.Lock()
+_bereit: set[str] = set()
+_letzte_pflege = 0.0
 
 
-def _frisch(stand: dict, jetzt: datetime) -> dict:
-    grenze = (jetzt - timedelta(days=AUFBEWAHRUNG_TAGE)).isoformat()
-    aus = {}
-    for pf, clients in stand.items():
-        if not isinstance(clients, dict):
-            continue
-        rest = {c: e for c, e in clients.items()
-                if isinstance(e, dict) and str(e.get("zuletzt", "")) >= grenze}
-        if rest:
-            aus[pf] = rest
-    return aus
+def _zuruecksetzen() -> None:
+    """Für Tests: Schema- und Übernahmemerker vergessen."""
+    global _letzte_pflege
+    with _sperre:
+        _bereit.clear()
+        _letzte_pflege = 0.0
+
+
+@contextmanager
+def _verbinden():
+    """Verbindung im Autocommit-Modus (Transaktionen ausdrücklich: BEGIN IMMEDIATE), WAL, Wartezeit
+    bei gleichzeitigen Schreibern. Beim ersten Öffnen je Datei: Schema und einmalige Übernahme
+    aus settings.json."""
+    pfad = _DB
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(str(pfad), timeout=15, isolation_level=None, check_same_thread=False)
+    try:
+        con.execute("PRAGMA busy_timeout=15000")
+        con.execute("PRAGMA journal_mode=WAL")
+        con.execute("PRAGMA synchronous=NORMAL")
+        for datei in (pfad, Path(str(pfad) + "-wal"), Path(str(pfad) + "-shm")):
+            if datei.exists():
+                secure_io.harden_file(datei)
+        with _sperre:
+            erster = str(pfad) not in _bereit
+        if erster:
+            for sql in _SCHEMA:
+                con.execute(sql)
+            _uebernehmen(con)
+            with _sperre:
+                _bereit.add(str(pfad))
+        yield con
+    finally:
+        con.close()
+
+
+def _uebernehmen(con) -> int:
+    """Einmalige, wiederholbare Übernahme des alten Bestands aus settings.json. Je Zeile gewinnt der
+    jüngere Zeitpunkt (zweimal ausgeführt entsteht nichts doppelt); der alte Schlüssel wird erst
+    entfernt, wenn alles übernommen und festgeschrieben ist."""
+    alt = settings_store.get(ALTER_ORT)
+    if alt is None:
+        return 0
+    zeilen = []
+    if isinstance(alt, dict):
+        for pf, clients in alt.items():
+            if not isinstance(clients, dict):
+                continue
+            for c, e in clients.items():
+                if isinstance(e, dict) and e.get("js") and e.get("zuletzt"):
+                    zeilen.append((str(pf), str(c), str(e["js"]), str(e.get("gateway", "")), str(e["zuletzt"])))
+    n = 0
+    if zeilen:
+        con.execute("BEGIN IMMEDIATE")
+        try:
+            con.executemany(
+                "INSERT INTO laufzeit (postfach, client, js, gateway, zuletzt) VALUES (?,?,?,?,?) "
+                "ON CONFLICT (postfach, client) DO UPDATE SET js=excluded.js, gateway=excluded.gateway, "
+                "zuletzt=excluded.zuletzt WHERE excluded.zuletzt > laufzeit.zuletzt", zeilen)
+            n = len(zeilen)
+            con.execute("COMMIT")
+        except Exception:
+            con.execute("ROLLBACK")
+            raise
+    settings_store.entfernen(ALTER_ORT)          # erst nach erfolgreicher Übernahme
+    if n:
+        log.info("Add-in-Laufzeit: %d Einträge aus settings.json in die Datenbank übernommen", n)
+    return n
+
+
+def _grenze(jetzt: datetime) -> str:
+    return (jetzt - timedelta(days=AUFBEWAHRUNG_TAGE)).isoformat()
+
+
+def _pflegen(con, jetzt: datetime) -> None:
+    """Abgelaufene Zeilen entfernen — beim Schreiben, höchstens einmal je Stunde."""
+    global _letzte_pflege
+    t = time.monotonic()
+    with _sperre:
+        if t - _letzte_pflege < PFLEGE_ABSTAND_S:
+            return
+        _letzte_pflege = t
+    g = _grenze(jetzt)
+    con.execute("DELETE FROM laufzeit WHERE zuletzt < ?", (g,))
+    con.execute("DELETE FROM nicht_gemessen WHERE zuletzt < ?", (g,))
 
 
 def gesehen(adresse: str, client: str, js, jetzt: datetime | None = None,
             gateway: str | None = None) -> bool:
-    """Ein Abruf des Verfassen-Add-ins: `js` ist die Fassung der Laufzeit im Client.
+    """Ein Abruf eines Add-ins: `js` ist die Fassung der Laufzeit im Client.
     True = gespeichert. Ohne `js` (Laufzeit vor v1.15.x) wird nichts festgehalten —
     „unbekannt“ ist ehrlicher als ein erfundener Wert."""
     js = _bereinigt(js)
@@ -112,20 +214,66 @@ def gesehen(adresse: str, client: str, js, jetzt: datetime | None = None,
         or "unbekannt"
     jetzt = jetzt or _jetzt()
     gw = gateway or _gateway()
-    stand = _frisch(_stand(), jetzt)
-    clients = dict(stand.get(pf) or {})
-    alt = clients.get(client) or {}
-    if (alt.get("js") == js and alt.get("gateway") == gw
-            and str(alt.get("zuletzt", ""))[:10] == jetzt.date().isoformat()):
-        return False                        # höchstens ein Schreibvorgang je Tag und unverändertem Stand
-    if pf not in stand and len(stand) >= MAX_POSTFAECHER:
-        return False
-    if client not in clients and len(clients) >= MAX_CLIENTS:
-        return False
-    clients[client] = {"js": js, "gateway": gw, "zuletzt": jetzt.isoformat()}
-    stand[pf] = clients
-    settings_store.force_update({KEY: stand})
+    heute = jetzt.date().isoformat()
+    with _verbinden() as con:
+        alt = con.execute("SELECT js, gateway, zuletzt FROM laufzeit WHERE postfach=? AND client=?",
+                          (pf, client)).fetchone()
+        if alt and alt[0] == js and alt[1] == gw and str(alt[2])[:10] == heute:
+            return False                    # höchstens ein Schreibvorgang je Tag und unverändertem Stand
+        con.execute("BEGIN IMMEDIATE")
+        try:
+            if not alt:
+                bekannt = con.execute("SELECT COUNT(*) FROM laufzeit WHERE postfach=?", (pf,)).fetchone()[0]
+                if bekannt == 0:
+                    n = con.execute("SELECT COUNT(DISTINCT postfach) FROM laufzeit").fetchone()[0]
+                    if n >= MAX_POSTFAECHER:
+                        schon = con.execute("SELECT 1 FROM nicht_gemessen WHERE postfach=?", (pf,)).fetchone()
+                        con.execute("INSERT INTO nicht_gemessen (postfach, zuletzt) VALUES (?,?) "
+                                    "ON CONFLICT (postfach) DO UPDATE SET zuletzt=excluded.zuletzt",
+                                    (pf, jetzt.isoformat()))
+                        con.execute("COMMIT")
+                        if not schon and _zuerst_gemeldet(pf):
+                            log.warning("Add-in-Laufzeit: Grenze von %d Postfächern erreicht — %s wird nicht "
+                                        "gemessen (Zähler im Postfach-Status)", MAX_POSTFAECHER, pf)
+                        return False
+                elif bekannt >= MAX_CLIENTS:
+                    con.execute("ROLLBACK")
+                    return False
+            con.execute(
+                "INSERT INTO laufzeit (postfach, client, js, gateway, zuletzt) VALUES (?,?,?,?,?) "
+                "ON CONFLICT (postfach, client) DO UPDATE SET js=excluded.js, gateway=excluded.gateway, "
+                "zuletzt=excluded.zuletzt", (pf, client, js, gw, jetzt.isoformat()))
+            con.execute("DELETE FROM nicht_gemessen WHERE postfach=?", (pf,))
+            _pflegen(con, jetzt)
+            con.execute("COMMIT")
+        except Exception:
+            try:
+                con.execute("ROLLBACK")
+            except sqlite3.Error:
+                pass
+            raise
     return True
+
+
+_gemeldet: set[str] = set()
+
+
+def _zuerst_gemeldet(pf: str) -> bool:
+    """Eine Protokollzeile je Postfach und Prozess — nicht bei jeder Meldung erneut."""
+    with _sperre:
+        if pf in _gemeldet or len(_gemeldet) >= 1000:
+            return False
+        _gemeldet.add(pf)
+        return True
+
+
+def nicht_gemessen(jetzt: datetime | None = None) -> dict:
+    """{anzahl, grenze}: Postfächer, die wegen der Obergrenze in den letzten AUFBEWAHRUNG_TAGE Tagen
+    nicht aufgenommen wurden."""
+    jetzt = jetzt or _jetzt()
+    with _verbinden() as con:
+        n = con.execute("SELECT COUNT(*) FROM nicht_gemessen WHERE zuletzt >= ?", (_grenze(jetzt),)).fetchone()[0]
+    return {"anzahl": n, "grenze": MAX_POSTFAECHER}
 
 
 def lage(js: str, gateway_damals: str, gateway_jetzt: str) -> str:
@@ -149,15 +297,17 @@ def stand_je_client(adresse: str, jetzt: datetime | None = None, art: str = "ver
     if not pf:
         return []
     heute = _gateway()
+    with _verbinden() as con:
+        rows = con.execute("SELECT client, js, gateway, zuletzt FROM laufzeit WHERE postfach=? AND zuletzt >= ?",
+                           (pf, _grenze(jetzt))).fetchall()
     zeilen = []
-    for client, e in (_frisch(_stand(), jetzt).get(pf) or {}).items():
+    for client, js, gw, zuletzt in rows:
         if client.endswith(SENDEN) != (art == "senden"):
             continue
         if art == "senden":
             client = client[:-len(SENDEN)]
-        zeilen.append({"client": client, "js": e.get("js", ""), "gateway": e.get("gateway", ""),
-                       "zuletzt": e.get("zuletzt", ""),
-                       "lage": lage(e.get("js", ""), e.get("gateway", ""), heute)})
+        zeilen.append({"client": client, "js": js, "gateway": gw, "zuletzt": zuletzt,
+                       "lage": lage(js, gw, heute)})
     zeilen.sort(key=lambda z: z["zuletzt"], reverse=True)
     return zeilen
 
@@ -172,19 +322,23 @@ def kurz(zeilen: list[dict]) -> str:
 
 
 def uebersicht(jetzt: datetime | None = None) -> dict:
-    """{postfaecher: N, eintraege: [...], gateway, tage} — Postfächer, bei denen mindestens ein
-    Client beim letzten Abruf veralteten Code ausführte, neueste zuerst."""
+    """{postfaecher: N, eintraege: [...], gateway, tage, nicht_gemessen} — Postfächer, bei denen
+    mindestens ein Client beim letzten Abruf veralteten Code ausführte, neueste zuerst."""
     jetzt = jetzt or _jetzt()
     heute = _gateway()
+    with _verbinden() as con:
+        rows = con.execute("SELECT postfach, client, js, gateway, zuletzt FROM laufzeit WHERE zuletzt >= ?",
+                           (_grenze(jetzt),)).fetchall()
+        n_nicht = con.execute("SELECT COUNT(*) FROM nicht_gemessen WHERE zuletzt >= ?",
+                              (_grenze(jetzt),)).fetchone()[0]
+    je_pf: dict[str, list[dict]] = {}
+    for pf, c, js, gw, zuletzt in rows:
+        if lage(js, gw, heute) == VERALTET:
+            je_pf.setdefault(pf, []).append({"client": c, "js": js, "gateway": gw, "zuletzt": zuletzt})
     zeilen = []
-    for pf, clients in _frisch(_stand(), jetzt).items():
-        alt = [{"client": c, "js": e.get("js", ""), "gateway": e.get("gateway", ""),
-                "zuletzt": e.get("zuletzt", "")}
-               for c, e in clients.items()
-               if lage(e.get("js", ""), e.get("gateway", ""), heute) == VERALTET]
-        if alt:
-            alt.sort(key=lambda z: z["zuletzt"], reverse=True)
-            zeilen.append({"adresse": pf, "clients": alt, "zuletzt": alt[0]["zuletzt"]})
+    for pf, alt in je_pf.items():
+        alt.sort(key=lambda z: z["zuletzt"], reverse=True)
+        zeilen.append({"adresse": pf, "clients": alt, "zuletzt": alt[0]["zuletzt"]})
     zeilen.sort(key=lambda z: z["zuletzt"], reverse=True)
     return {"postfaecher": len(zeilen), "eintraege": zeilen[:20], "gateway": heute,
-            "tage": AUFBEWAHRUNG_TAGE}
+            "tage": AUFBEWAHRUNG_TAGE, "nicht_gemessen": n_nicht, "grenze": MAX_POSTFAECHER}

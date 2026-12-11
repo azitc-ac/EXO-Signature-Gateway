@@ -5,9 +5,17 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.107 — 2026-12-11 — Messung des Add-in-Codes in eigener Datenbank
+
+- Welche Fassung des Add-in-Codes Outlook je Postfach und Client ausführt, liegt jetzt in einer eigenen Datenbank im Datenordner statt in den Einstellungen. Jede Tagesmeldung schreibt eine Zeile; die Einstellungsdatei wird dafür nicht mehr neu geschrieben. Gemessen mit 30.000 Zeilen (5.000 Postfächer, 3 Clients, 2 Add-ins): 0,7 ms je Schreibvorgang.
+- Die Grenze liegt bei 50.000 Postfächern (vorher 1.000, darüber hörte die Messung ohne Hinweis auf). Postfächer über der Grenze fehlen nicht mehr still: Der Postfach-Status nennt die Zahl („n Postfächer nicht gemessen“), das Protokoll hat eine Zeile je Postfach.
+- Vorhandene Messwerte werden beim ersten Aufruf automatisch übernommen. Die Datenbank gehört nicht ins Backup; sie baut sich binnen eines Tages von selbst neu auf.
+
+**Zu tun:** nichts.
+
 ## v1.15.106 — 2026-12-11 — Einrichtung „Senden & S/MIME“: kürzere Texte
 
-- Der Abschnitt **Senden & S/MIME** in der Einrichtung ist kürzer gefasst: Die Einleitung und die Zeile zur Fassung des Add-ins passen jetzt ohne Aufklappen auf den Bildschirm, auch am Handy.
+- Der Abschnitt **Senden & S/MIME** in der Einrichtung ist kürzer gefasst: Die Einleitung und die Zeile zur Fassung des Add-ins passen jetzt auf einem breiten Bildschirm ohne Aufklappen; am Handy bleiben sie wie alle Hinweise eingeklappt.
 
 **Zu tun:** nichts.
 

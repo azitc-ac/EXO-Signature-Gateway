@@ -69,7 +69,8 @@ def test_fremdes_postfach_und_ohne_js_werden_nicht_gemerkt(stand):
     assert not al.gesehen("fremd@anderswo.example", "PC", "1.15.67", T0)
     assert not al.gesehen(PF, "PC", "", T0)
     assert not al.gesehen(PF, "PC", "abc", T0)
-    assert settings_store.get(al.KEY) is None
+    with al._verbinden() as con:
+        assert con.execute("SELECT COUNT(*) FROM laufzeit").fetchone()[0] == 0
 
 
 def test_ein_schreibvorgang_je_tag_bei_gleichem_stand(stand):

@@ -73,6 +73,17 @@ def _ews_ausfallsperre_leeren():
     yield
 
 
+@pytest.fixture(autouse=True)
+def _addin_laufzeit_datenbank(tmp_path, monkeypatch):
+    """Die Messung des Add-in-Codes liegt in einer eigenen sqlite-Datei (addin_laufzeit.py).
+    Jeder Test bekommt eine leere; sonst sähe er die Messungen des vorigen."""
+    import addin_laufzeit
+    monkeypatch.setattr(addin_laufzeit, "_DB", tmp_path / "addin_laufzeit.db")
+    addin_laufzeit._zuruecksetzen()
+    yield
+    addin_laufzeit._zuruecksetzen()
+
+
 def mode_of(path: Path) -> str:
     """Rechte als dreistellige Oktalzeichenkette, z.B. '600'."""
     import stat

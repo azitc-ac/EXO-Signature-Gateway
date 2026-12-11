@@ -1281,6 +1281,20 @@ def force_update(patch: dict) -> None:
         _save()
 
 
+def entfernen(schluessel: str) -> bool:
+    """Einen gespeicherten Schlüssel samt Wert löschen (z. B. nach der Übernahme in eine eigene
+    Datenbank). True, wenn er da war."""
+    with _lock:
+        if not _data:
+            init()
+        if schluessel not in _data:
+            return False
+        _data.pop(schluessel, None)
+        _hochzaehlen()
+        _save()
+    return True
+
+
 def _hochzaehlen() -> None:
     global _revision
     _revision += 1

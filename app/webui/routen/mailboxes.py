@@ -776,6 +776,8 @@ async def mailboxes_page(request: Request, user: str = Depends(_require_admin)):
                  "templates_by_kind": templates_by_kind,
                  "gateway_name": _gateway_name(),
                  "migration_offen": altbestand,
+                 # Postfächer über der Obergrenze der Add-in-Messung — nie still (addin_laufzeit).
+                 "laufzeit_nicht_gemessen": __import__("addin_laufzeit").nicht_gemessen(),
                  "addin_enabled": bool(settings_store.get("ADDIN_ENABLED")),
                  # Festschreiben je Ebene (policies._schalter) — für die Hinweistexte.
                  "richtlinie_standard_fest": _pol._schalter()[1],

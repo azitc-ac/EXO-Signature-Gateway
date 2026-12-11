@@ -97,6 +97,12 @@ class _Req:
         self.query_params = abfrage or {}
 
 
+def _gemessen():
+    """Alle gespeicherten Messungen als (Postfach, Client, js)."""
+    with al._verbinden() as con:
+        return con.execute("SELECT postfach, client, js FROM laufzeit ORDER BY 1, 2").fetchall()
+
+
 def _melde_route(monkeypatch, kopf, abfrage, claims):
     import sso
     monkeypatch.setattr(sso, "verify_access_token", lambda t: claims if t == "gut" else None)
@@ -109,17 +115,16 @@ def test_route_merkt_die_fassung_unter_dem_senden_client(werte, monkeypatch):
     code, body = _melde_route(monkeypatch, {"authorization": "Bearer gut"}, {"client": "PC", "js": "1.15.103"},
                               {"preferred_username": MAIL})
     assert code == 200 and body == {"gemerkt": True}
-    assert werte["_ADDIN_LAUFZEIT"][MAIL]["PC-senden"]["js"] == "1.15.103"
-    assert "PC" not in werte["_ADDIN_LAUFZEIT"][MAIL]
+    assert _gemessen() == [(MAIL, "PC-senden", "1.15.103")]
 
 
 @pytest.mark.parametrize("kopf", [{}, {"authorization": "Bearer schlecht"}])
 def test_route_verlangt_eine_anmeldung(werte, monkeypatch, kopf):
     code, _ = _melde_route(monkeypatch, kopf, {"client": "PC", "js": "1.15.103"}, {"preferred_username": MAIL})
-    assert code == 401 and werte["_ADDIN_LAUFZEIT"] == {}
+    assert code == 401 and _gemessen() == []
 
 
 def test_route_merkt_nur_betreute_postfaecher(werte, monkeypatch):
     code, body = _melde_route(monkeypatch, {"authorization": "Bearer gut"}, {"client": "PC", "js": "1.15.103"},
                               {"preferred_username": "fremd@example.invalid"})
-    assert code == 200 and body == {"gemerkt": False} and werte["_ADDIN_LAUFZEIT"] == {}
+    assert code == 200 and body == {"gemerkt": False} and _gemessen() == []
