@@ -51,6 +51,24 @@ def _seiten() -> list[str]:
                   and r["pfad"] not in NICHT_AUFRUFEN)
 
 
+def _baender_ausschalten(mp):
+    """Betriebsbänder und Aufgaben-Banner stehen je nach Zustand des Prozesses über der Leiste
+    (Scheduler-Stillstand, Zustellfehler, Aufgaben …) und schieben sie um ihre Höhe nach unten. Dieser
+    Zustand hängt von Tests ab, die vorher im selben Prozess liefen, und von der Auslastung — die
+    Messung wackelte unter `-n auto` (je Seite wurde einmal gemessen, auf einzelnen Seiten stand ein
+    Band, auf anderen nicht). Gemessen wird die Lage der Leiste, nicht die Bänder: Sie fehlen hier
+    deterministisch auf allen Seiten."""
+    from webui import deps
+    g = deps.templates.env.globals
+    for name in ("bilanz_gemeldet", "bypass_gemeldet", "exo_abgewiesen_gemeldet", "gate_offen_gemeldet",
+                 "notfall_gemeldet", "ooo_zugriff_gemeldet", "scheduler_steht", "waechter_gemeldet",
+                 "wartung_gemeldet", "lernmodus_rest_min"):
+        mp.setitem(g, name, lambda: None)
+    mp.setitem(g, "ruecklauf_anzahl", lambda: 0)
+    mp.setitem(g, "zustellfehler_stand", lambda: {"wiederholt": 0, "aufgegeben": 0})
+    mp.setitem(g, "aufgaben_offen", lambda: [])
+
+
 @pytest.fixture(scope="module")
 def sitzung(browser, server):  # noqa: F811
     import sso
@@ -58,8 +76,29 @@ def sitzung(browser, server):  # noqa: F811
     mp.setattr(sso, "_get_secret", lambda: "testgeheimnis-fuer-die-oberflaeche")
     mp.setattr(sso, "_noch_gueltig", lambda p: True)
     _beispieldaten_anlegen(mp)
+    _baender_ausschalten(mp)
     yield sso.create_session_cookie("chefin@example.org", role=sso.ROLE_ADMIN)
     mp.undo()
+
+
+def _ruhe_abwarten(pg, hoechstens_ms=8000):
+    """Warten, bis das Layout steht: Seite geladen, Schriften da, und die Lage jeder Leiste hat sich in
+    drei aufeinanderfolgenden Abfragen (80 ms) nicht mehr geändert. Statt fester 350 ms, die unter
+    Last zu kurz sind."""
+    try:
+        pg.wait_for_load_state("load", timeout=hoechstens_ms)
+        pg.evaluate("() => document.fonts ? document.fonts.ready.then(() => true) : true")
+    except Exception:                                          # noqa: BLE001
+        pass
+    letzte, gleich = None, 0
+    for _ in range(hoechstens_ms // 80):
+        jetzt = pg.evaluate("() => [document.body.scrollHeight, ...[...document.querySelectorAll('ul.nav-sub-tabs')]"
+                            ".map(u => u.getBoundingClientRect().top + window.scrollY)]")
+        gleich = gleich + 1 if jetzt == letzte else 0
+        if gleich >= 3:
+            return
+        letzte = jetzt
+        pg.wait_for_timeout(80)
 
 
 def _messen(browser, server, keks, breite, vorher=None):  # noqa: F811
@@ -78,7 +117,7 @@ def _messen(browser, server, keks, breite, vorher=None):  # noqa: F811
             continue
         if not antwort or antwort.status != 200 or "html" not in (antwort.headers.get("content-type") or ""):
             continue
-        pg.wait_for_timeout(350)
+        _ruhe_abwarten(pg)
         if vorher:
             vorher(pg, pfad)
         for leiste in pg.evaluate(MESSUNG):

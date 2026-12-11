@@ -204,16 +204,19 @@
         tenant_fehler:      ['Weiterl. fehlgeschl.', 'fehler'],
         ohne_zertifikat:    ['Ohne Zertifikat', 'warnung'],
         zustellfehler:      ['Zustellfehler',  'warnung'],
-        abgewiesen:         ['Empfänger abgewiesen', 'fehler'],
-        bilanz_luecke:      ['Bilanz: Lücke',  'fehler'],
-        bilanz_doppelt:     ['Bilanz: doppelt', 'fehler'],
-        schleife_vermutet:  ['Schleife vermutet', 'fehler'],
         // Gruppen (mail_audit.AKTIONSGRUPPEN) — nur als Titel der Liste hinter der Zahl
         '@verarbeitet':     ['Verarbeitet',    'neutral'],
         '@smime_signiert':  ['S/MIME signiert', 'smime'],
         '@smime_verschluesselt': ['S/MIME verschlüsselt', 'verschluesselt'],
         '@fehler':          ['Fehler (Gateway)', 'fehler'],
       };
+      // Aktionen der Gruppe „fehler“ brauchen nur den Namen — eine Zeile je Aktion statt einer
+      // weiteren Tabellenzeile (die Tabelle oben ist die größte Kopie der Seite, kopiencheck).
+      const AKTIONEN_FEHLER = {
+        abgewiesen: 'Empfänger abgewiesen', bilanz_luecke: 'Bilanz: Lücke',
+        bilanz_doppelt: 'Bilanz: doppelt', schleife_vermutet: 'Schleife vermutet',
+      };
+      Object.keys(AKTIONEN_FEHLER).forEach(function (k) { AKTIONEN[k] = [AKTIONEN_FEHLER[k], 'fehler']; });
       // Datum für Betreiber: „2026-12-08“ oder ISO-Zeitpunkt → „08.12.2026“ (Gegenstück zum Filter
 // |ortsdatum; ein reines Datum bleibt, ein Zeitpunkt zählt in der Zeitzone des Browsers).
 // Nie `iso.slice(0, 10)` (tests/test_ortszeit_anzeige.py).

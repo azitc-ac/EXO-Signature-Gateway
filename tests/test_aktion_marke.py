@@ -28,8 +28,14 @@ DARK = (WURZEL / "app/webui/static/dark-mode.css").read_text(encoding="utf-8")
 def _tabelle() -> dict[str, tuple[str, str]]:
     block = re.search(r"const AKTIONEN = \{(.*?)\n\s*\};", BASE, re.S)
     assert block, "AKTIONEN fehlt in base.html"
-    return {k: (n, a) for k, n, a in
-            re.findall(r"'?(@?\w+)'?:\s*\['([^']*)',\s*'(\w+)'\]", block.group(1))}
+    tabelle = {k: (n, a) for k, n, a in
+               re.findall(r"'?(@?\w+)'?:\s*\['([^']*)',\s*'(\w+)'\]", block.group(1))}
+    # Aktionen der Gruppe „fehler“, die nur einen Namen tragen (eigene Liste, siehe base.html)
+    fehler = re.search(r"const AKTIONEN_FEHLER = \{(.*?)\n\s*\};", BASE, re.S)
+    assert fehler, "AKTIONEN_FEHLER fehlt in base.html"
+    for k, n in re.findall(r"(\w+):\s*'([^']*)'", fehler.group(1)):
+        tabelle[k] = (n, "fehler")
+    return tabelle
 
 
 def _server_aktionen() -> set[str]:

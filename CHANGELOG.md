@@ -5,6 +5,11 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.128 — 2026-12-11 — Mailprotokoll: Namen der neuen Fehler-Aktionen
+
+- Im Mailprotokoll erscheinen „Empfänger abgewiesen“, „Bilanz: Lücke“, „Bilanz: doppelt“ und „Schleife vermutet“ mit Namen und der Farbe der Gruppe „Fehler“.
+**Zu tun:** nichts.
+
 ## v1.15.127 — 2026-12-11 — Direktversand: Bcc-Zeilen verlassen das Haus nicht
 
 - Liefert ein Gerät oder Client im SMTP-Relay einen `Bcc:`- oder `Resent-Bcc:`-Kopf mit, entfernt das Gateway ihn beim Direktversand (samt Fortsetzungszeilen), bevor die Mail signiert und übergeben wird. Exchange Online streicht diese Köpfe selbst, der eigene Postfix nicht — sonst hätten alle direkten Empfänger die verdeckten gesehen. Text und Anhänge bleiben unverändert.
