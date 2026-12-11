@@ -4184,6 +4184,31 @@ def test_protokollseite_felder_ueber_beschriftung_erreichbar(seite):
         assert pg.get_by_label(name, exact=True).count() == 1, name
 
 
+def test_feste_schrift_der_durchsicht_gilt_vor_den_skripten_der_seite(browser):
+    """Seitenskripte messen beim Laden (Pfeile der Reiterleiste: scrollWidth gegen clientWidth).
+    Die feste Schrift muss deshalb schon da sein, wenn sie laufen — nicht erst nach dem Laden."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "durchsicht_gate", Path(__file__).resolve().parents[1] / "tools" / "durchsicht_gate.py")
+    gate = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gate)
+    html = "<html><body><script>window.__schrift = getComputedStyle(document.body).fontFamily;</script></body></html>"
+
+    def schrift(mit_init_skript):
+        ctx = browser.new_context()
+        if mit_init_skript:
+            ctx.add_init_script(gate.STIL_FRUEH)
+        pg = ctx.new_page()
+        pg.route("http://frueh.test/**", lambda r: r.fulfill(status=200, content_type="text/html", body=html))
+        pg.goto("http://frueh.test/x")
+        wert = pg.evaluate("window.__schrift")
+        ctx.close()
+        return wert
+
+    assert "DejaVu" in schrift(True), "Die feste Schrift gilt nicht, wenn die Skripte der Seite laufen"
+    assert "DejaVu" not in schrift(False), "Gegenprobe: ohne das Init-Skript darf die Schrift nicht schon gelten"
+
+
 def test_protokollkasten_gleicht_nachtraeglich_erscheinende_leiste_aus(seite):
     """Erscheint oberhalb des Kastens nach der ersten Messung etwas (Hinweisleiste, nachgeladene
     Schrift), misst die Seite neu: Gesamthöhe und Kasten bleiben, wie sie ohne die Leiste wären.

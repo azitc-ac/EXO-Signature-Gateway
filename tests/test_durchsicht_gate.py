@@ -97,6 +97,14 @@ def test_ci_laedt_den_zweitlauf_hoch_wenn_er_abweicht():
     assert schritt.group(1) != "durchsicht-bilder", "Der Zweitlauf braucht einen eigenen Artefaktnamen"
 
 
+def test_rendern_traegt_die_feste_schrift_vor_den_skripten_der_seite_ein():
+    """Seitenskripte messen beim Laden; die Schrift darf nicht erst nach dem Laden dazukommen."""
+    quelle = (WURZEL / "tools" / "durchsicht_gate.py").read_text("utf-8")
+    assert "k.add_init_script(STIL_FRUEH)" in quelle
+    assert quelle.index("k.add_init_script(STIL_FRUEH)") < quelle.index("s = k.new_page()"), \
+        "Das Init-Skript muss vor der ersten Seite des Kontexts stehen"
+
+
 def test_gate_browser_startet_mit_deutscher_umgebung():
     """Datumsfelder folgen der Umgebung des Browsers: ohne LC_ALL/LANG zeigt jedes „mm/dd/yyyy“."""
     quelle = (WURZEL / "tools" / "durchsicht_gate.py").read_text("utf-8")

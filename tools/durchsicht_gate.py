@@ -47,6 +47,13 @@ KOPF = "# Referenzsummen der Oberflächenbilder (erzeugt mit tools/durchsicht_ga
 
 STIL = ("*{animation:none!important;transition:none!important;caret-color:transparent!important;"
         "font-family:'DejaVu Sans',sans-serif!important}")
+# Zu Beginn des Dokuments gibt es noch kein <html>: Das Init-Skript wartet darauf (MutationObserver; sein
+# Rückruf läuft vor dem ersten Skript der Seite) und trägt die Schrift dann als Erstes ein.
+STIL_FRUEH = ("(() => { const css = " + json.dumps(STIL) + "; const eintragen = () => {"
+              " const ziel = document.head || document.documentElement; if (!ziel) return false;"
+              " const s = document.createElement('style'); s.textContent = css; ziel.appendChild(s); return true; };"
+              " if (!eintragen()) { const o = new MutationObserver(() => { if (eintragen()) o.disconnect(); });"
+              " o.observe(document, {childList: true}); } })();")
 VERSION_MASKE = re.compile(r"\bv\d+\.\d+\.\d+(?:-[A-Za-z0-9.]+)?\b")   # nur mit „v“: Adressen und Datumsangaben bleiben stehen
 # Seiten, die keine Ansicht sind (Antwort endet nie, Weiterleitung, Download, Fremdsystem).
 NICHT_RENDERN = {"/log/stream", "/auth/logout", "/auth/callback", "/auth/start", "/auth/start-redirect",
@@ -329,6 +336,10 @@ def rendern(ziel: Path) -> dict[str, dict]:
                 k.add_cookies([{"name": kekname, "value": keks, "domain": "127.0.0.1", "path": "/"}])
                 k.add_init_script(f"try {{ localStorage.setItem('exo-theme', '{'dark' if thema == 'dark' else 'light'}'); }} catch (e) {{}}")
                 k.clock.set_fixed_time("2026-12-01T10:00:00")
+                # Die feste Schrift gilt ab dem ersten Zeichen der Seite. Wird sie erst nach dem Laden
+                # eingefügt, messen Seitenskripte (Pfeile der Reiterleiste: scrollWidth gegen clientWidth)
+                # mit der Schrift des Rechners — je nach Zeitpunkt anders, und die Pfeile stehen oder fehlen.
+                k.add_init_script(STIL_FRUEH)
                 s = k.new_page()
                 s.on("pageerror", lambda e: sys.stderr.write(f"JS-Fehler: {e}\n"))
                 s.on("dialog", lambda d: d.accept())      # „Seite verlassen?“ (beforeunload) muss durchgehen, sonst bricht die Navigation ab
