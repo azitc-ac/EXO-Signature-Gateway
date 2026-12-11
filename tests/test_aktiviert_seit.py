@@ -23,6 +23,7 @@ import pytest
 
 import exo_mailboxes
 from webui.routen import mailboxes as mbroute
+import gesundheit_store
 
 ADR = "max.mustermann@firma.at"
 GUID = "11111111-2222-3333-4444-555555555555"
@@ -104,7 +105,7 @@ def test_regel_wartet_grenzen():
 
 @pytest.fixture
 def api(monkeypatch):
-    store: dict = {"USER_BOOKINGS": {}, "MAILBOX_HEALTH": {}}
+    store: dict = {"USER_BOOKINGS": {}, }
     monkeypatch.setattr(mbroute.settings_store, "get", lambda k, d=None: store.get(k, d))
     monkeypatch.setattr(exo_mailboxes, "hybrid_eingeschaltet", lambda: False)
     monkeypatch.setattr(exo_mailboxes, "hybrid_aktiv", lambda: False)

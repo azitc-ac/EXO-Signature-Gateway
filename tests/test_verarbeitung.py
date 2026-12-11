@@ -17,6 +17,7 @@ from datetime import datetime, timedelta, timezone
 import regel_split
 import verarbeitung
 from webui.routen import mailboxes as mbroute
+import gesundheit_store
 
 
 def _iso(dt: datetime) -> str:
@@ -140,7 +141,8 @@ def _speichern(monkeypatch, vorher: dict, zeile: dict, gesundheit: dict | None =
 
     async def fake_auto(neu):
         return {}
-    store = {"MAILBOX_CONFIG": vorher, "USER_BOOKINGS": {}, "MAILBOX_HEALTH": gesundheit or {}}
+    store = {"MAILBOX_CONFIG": vorher, "USER_BOOKINGS": {}}
+    gesundheit_store.ersetzen(gesundheit or {})
     monkeypatch.setattr(mbroute.settings_store, "get", lambda k, d=None: store.get(k, d))
     monkeypatch.setattr(mbroute.settings_store, "get_all", lambda: {})
     monkeypatch.setattr(mbroute.settings_store, "update", lambda patch: gespeichert.update(patch))
@@ -239,7 +241,7 @@ def test_raum_und_geraet_werden_nicht_aktiviert(monkeypatch):
 
     async def fake_auto(neu):
         return {}
-    store = {"MAILBOX_CONFIG": {}, "USER_BOOKINGS": {}, "MAILBOX_HEALTH": {}}
+    store = {"MAILBOX_CONFIG": {}, "USER_BOOKINGS": {}, }
     monkeypatch.setattr(mbroute.settings_store, "get", lambda k, d=None: store.get(k, d))
     monkeypatch.setattr(mbroute.settings_store, "get_all", lambda: {})
     monkeypatch.setattr(mbroute.settings_store, "update", lambda patch: gespeichert.update(patch))

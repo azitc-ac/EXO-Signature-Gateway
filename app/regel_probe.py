@@ -344,7 +344,7 @@ def _ergebnis(art: str, status: str, detail: str, laufzeit: float | None = None)
 
 
 def als_pruefung(probe: dict) -> dict:
-    """Zeile `regel_greift` in MAILBOX_HEALTH[…]["checks"] (Form von health_check._make_result)."""
+    """Zeile `regel_greift` in den Prüfungen eines Postfachs (Form von health_check._make_result)."""
     return {"status": probe.get("status", "skip"), "checked_at": probe.get("checked_at", ""),
             "detail": probe.get("detail", "")}
 
@@ -378,25 +378,28 @@ def greift(gesundheit: dict | None, cfg: dict) -> bool:
 
 
 def speichern(adresse: str, probe: dict) -> None:
-    """Ergebnis in MAILBOX_HEALTH[adresse] ablegen: `regel_probe` (roh) und die
-    Prüfzeile `regel_greift`; der Gesamtstatus wird neu berechnet."""
+    """Ergebnis in der Gesundheits-Datenbank ablegen (Eintrag der Adresse): `regel_probe` (roh) und die
+    Prüfzeile `regel_greift`; der Gesamtstatus wird neu berechnet. Lesen und Schreiben sind EINE
+    Transaktion (`gesundheit_store.aendern`) — ein paralleler Sammellauf überschreibt sie nicht."""
+    import gesundheit_store
     import health_check
-    with settings_store._lock:          # RLock — Lesen und Schreiben als ein Schritt
-        alle = dict(settings_store.get("MAILBOX_HEALTH") or {})
-        eintrag = dict(alle.get(adresse) or {})
+    import mailbox_match
+    cfg = mailbox_match.build_address_index(
+        settings_store.get("MAILBOX_CONFIG") or {}).get(adresse.lower())
+
+    def _setzen(alt: dict) -> dict:
+        eintrag = dict(alt.get(adresse) or {})
         checks = dict(eintrag.get("checks") or {})
         checks["regel_greift"] = als_pruefung(probe)
         eintrag["checks"] = checks
         eintrag["regel_probe"] = probe
         # Wartezeit der Zugriffsfreigabe: „Probe nicht gesendet: … 403“ ist dann
         # „wartet“, nicht ⚠ (dieselbe Regel wie in der Postfachprüfung).
-        import mailbox_match
-        cfg = mailbox_match.build_address_index(
-            settings_store.get("MAILBOX_CONFIG") or {}).get(adresse.lower())
         health_check._wartezeit_anwenden(checks, cfg, eintrag)
         eintrag["overall"] = health_check._compute_overall(checks)
-        alle[adresse] = eintrag
-        settings_store.force_update({"MAILBOX_HEALTH": alle})
+        return {adresse: eintrag}
+
+    gesundheit_store.aendern([adresse], _setzen)
 
 
 HYBRID_INAKTIV = ("Hybrid-Nutzer: Die Hybrid-Option wirkt nicht (ausgeschaltet oder Rückweg "

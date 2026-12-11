@@ -643,13 +643,13 @@ async function obsRunAnalysis() {
   </div>
   <div class="step-body">
     <p style="font-size:13px;color:#555;margin-bottom:12px">
-      Die Health-Check-Ergebnisse aller Postfächer werden in <code>MAILBOX_HEALTH</code> gespeichert
+      Die Health-Check-Ergebnisse aller Postfächer werden in der Gesundheits-Datenbank (<code>mailbox_health.db</code>) gespeichert
       und sind über die API abrufbar. Die Spalte in der Postfächer-Ansicht zeigt eine Kurzübersicht —
       hier gibt es die vollständigen Rohdaten.
     </p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
       <a href="/api/health/mailboxes" target="_blank" class="btn secondary">
-        MAILBOX_HEALTH JSON öffnen ↗
+        Health-JSON öffnen ↗
       </a>
       <button class="btn secondary" onclick="loadHealthInline()">
         Health-Rohdaten anzeigen

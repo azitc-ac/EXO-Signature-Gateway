@@ -39,7 +39,9 @@ for i, (u, n, t) in enumerate(LEUTE[:8]):
     cfg[a] = {"sig": True, "smime": i in (0, 1, 2, 6)}
     health[a] = {"overall": "ok", "last_checked": "2026-10-18T09:00:00Z", "checks": {}}
 cfg["erika.mustermann@contoso.example"]["template"] = "Mit_Logo"
-settings_store.update({"MAILBOX_CONFIG": cfg, "MAILBOX_HEALTH": health,
+import gesundheit_store
+gesundheit_store.ersetzen(health)
+settings_store.update({"MAILBOX_CONFIG": cfg,
                        "SMTP_RELAY_ENABLED": True, "REINJECT_MODE": "smtp"})
 jetzt = _dt.datetime.now(_dt.timezone.utc)
 ca_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)

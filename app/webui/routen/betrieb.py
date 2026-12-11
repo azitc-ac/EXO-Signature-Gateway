@@ -20,6 +20,7 @@ import threading
 
 import config
 import held_mails as _held_mails_mod
+import gesundheit_store
 import settings_store
 
 from webui.deps import (
@@ -131,8 +132,8 @@ async def health():
 
 @router.get("/api/health/mailboxes")
 async def api_health_mailboxes(_=Depends(_require_admin)):
-    """Return current cached MAILBOX_HEALTH data."""
-    return settings_store.get("MAILBOX_HEALTH") or {}
+    """Return current cached health data of all mailboxes (gesundheit_store)."""
+    return gesundheit_store.alle()
 
 @router.post("/api/health/mailboxes")
 async def api_health_run(_=Depends(_require_admin)):

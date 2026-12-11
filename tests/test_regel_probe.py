@@ -25,6 +25,7 @@ import pytest
 
 import handler
 import regel_probe as rp
+import gesundheit_store
 
 WURZEL = Path(__file__).resolve().parent.parent
 ADR = "max.mustermann@firma.at"
@@ -300,7 +301,7 @@ def test_durchlauf_senden_gescheitert(graph):
 
 @pytest.fixture
 def speicher(monkeypatch):
-    store = {"MAILBOX_HEALTH": {}, "MAILBOX_CONFIG": {ADR: {"sig": True}}}
+    store = {"MAILBOX_CONFIG": {ADR: {"sig": True}}}
     import settings_store
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: store.get(k, d))
     monkeypatch.setattr(settings_store, "force_update", lambda p: store.update(p))
@@ -313,7 +314,7 @@ def test_hybrid_sendet_nichts_und_nennt_grund(speicher, graph, monkeypatch):
     rp.anmelden([ADR])
     erg = asyncio.run(rp.pruefen(ADR))
     assert erg["ergebnis"] == "nicht_moeglich" and graph["gesendet"] == []
-    assert speicher["MAILBOX_HEALTH"][ADR]["checks"]["regel_greift"]["status"] == "skip"
+    assert gesundheit_store.alle()[ADR]["checks"]["regel_greift"]["status"] == "skip"
     assert ADR not in rp._laufend
 
 
@@ -324,17 +325,17 @@ def test_nicht_aktiv_wird_abgelehnt(speicher, graph, monkeypatch):
     monkeypatch.setattr(rp, "_cfg", lambda a: {"sig": False, "smime": False})
     erg = asyncio.run(rp.pruefen(ADR))
     assert erg["ergebnis"] == "abgelehnt" and graph["gesendet"] == []
-    assert speicher["MAILBOX_HEALTH"] == {}
+    assert gesundheit_store.alle() == {}
 
 
 def test_ergebnis_landet_im_gesundheitsstatus(speicher, graph, monkeypatch):
     import exo_mailboxes
     monkeypatch.setattr(exo_mailboxes, "ist_hybrid", lambda a: False)
-    speicher["MAILBOX_HEALTH"] = {ADR: {"overall": "ok", "checks": {
-        "dg_member": {"status": "ok", "detail": "", "checked_at": ""}}}}
+    gesundheit_store.ersetzen({ADR: {"overall": "ok", "checks": {
+        "dg_member": {"status": "ok", "detail": "", "checked_at": ""}}}})
     graph["posteingang"] = {"id": "x", "ueber_gateway": False}
     asyncio.run(rp.pruefen(ADR))
-    h = speicher["MAILBOX_HEALTH"][ADR]
+    h = gesundheit_store.alle()[ADR]
     assert h["checks"]["regel_greift"]["status"] == "error"
     assert "dg_member" in h["checks"], "übrige Prüfungen bleiben"
     assert h["overall"] == "error"
@@ -375,9 +376,9 @@ def _probe(ergebnis="greift", vor=timedelta(0)):
 
 def test_gesundheitspruefung_uebernimmt_aktuelles_ergebnis(speicher):
     import health_check
-    speicher["MAILBOX_HEALTH"] = {ADR: {"regel_probe": _probe()}}
+    gesundheit_store.ersetzen({ADR: {"regel_probe": _probe()}})
     health_check._ergebnis_speichern(ADR, {"exo_mailbox": {"status": "ok"}})
-    h = speicher["MAILBOX_HEALTH"][ADR]
+    h = gesundheit_store.alle()[ADR]
     assert h["checks"]["regel_greift"]["status"] == "ok" and h["regel_probe"]
 
 
@@ -386,14 +387,14 @@ def test_veraltetes_ergebnis_faellt_weg(speicher):
     jetzt = datetime.now(timezone.utc)
     # Probe VOR der (erneuten) Aktivierung → sagt nichts über die neue Mitgliedschaft
     speicher["MAILBOX_CONFIG"] = {ADR: {"sig": True, "aktiviert_seit": jetzt.isoformat()}}
-    speicher["MAILBOX_HEALTH"] = {ADR: {"regel_probe": _probe(vor=timedelta(hours=1))}}
+    gesundheit_store.ersetzen({ADR: {"regel_probe": _probe(vor=timedelta(hours=1))}})
     health_check._ergebnis_speichern(ADR, {})
-    assert "regel_greift" not in speicher["MAILBOX_HEALTH"][ADR]["checks"]
+    assert "regel_greift" not in gesundheit_store.alle()[ADR]["checks"]
     # Postfach deaktiviert
     speicher["MAILBOX_CONFIG"] = {ADR: {"sig": False}}
-    speicher["MAILBOX_HEALTH"] = {ADR: {"regel_probe": _probe()}}
+    gesundheit_store.ersetzen({ADR: {"regel_probe": _probe()}})
     health_check._ergebnis_speichern(ADR, {})
-    assert "regel_greift" not in speicher["MAILBOX_HEALTH"][ADR]["checks"]
+    assert "regel_greift" not in gesundheit_store.alle()[ADR]["checks"]
 
 
 def test_belegte_regel_nimmt_wartemarke(monkeypatch):
@@ -402,8 +403,8 @@ def test_belegte_regel_nimmt_wartemarke(monkeypatch):
     frisch = (datetime.now(timezone.utc) - timedelta(minutes=10)).isoformat(timespec="seconds")
     store = {"USER_BOOKINGS": {},
              "MAILBOX_CONFIG": {ADR: {"sig": True, "aktiviert_seit": frisch},
-                                "erika@firma.at": {"sig": True, "aktiviert_seit": frisch}},
-             "MAILBOX_HEALTH": {ADR: {"regel_probe": _probe()}}}
+                                "erika@firma.at": {"sig": True, "aktiviert_seit": frisch}}}
+    gesundheit_store.ersetzen({ADR: {"regel_probe": _probe()}})
     monkeypatch.setattr(mbroute.settings_store, "get", lambda k, d=None: store.get(k, d))
     monkeypatch.setattr(exo_mailboxes, "hybrid_eingeschaltet", lambda: False)
     monkeypatch.setattr(exo_mailboxes, "hybrid_aktiv", lambda: False)

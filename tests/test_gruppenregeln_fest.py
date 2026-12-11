@@ -31,6 +31,7 @@ import exo_mailboxes
 import gruppen
 import policies
 import settings_store
+import gesundheit_store
 
 
 def _store(monkeypatch, **d):
@@ -431,7 +432,7 @@ def _postfach_umgebung(monkeypatch):
     vorher = {"g1": {"sig": True, "smime": False, "primary": "a@firma.at",
                      "known_addresses": ["a@firma.at"], "template": "Eigen",
                      "min_template": "EigenKurz"}}
-    store = {"MAILBOX_CONFIG": vorher, "USER_BOOKINGS": {}, "MAILBOX_HEALTH": {},
+    store = {"MAILBOX_CONFIG": vorher, "USER_BOOKINGS": {}, 
              "TEMPLATE_POLICIES": {}, "INTERNAL_GROUPS": {"Marke": ["g1"]},
              "CUSTOM_POLICIES": [_regel("Marke", sig="Markensignatur")]}
     gespeichert: dict = {}
@@ -651,7 +652,7 @@ def _speichern(monkeypatch, zeile, vorher_extra=None, regel=None, **schalter):
     store = {}
     vorher = {"g1": {"sig": True, "smime": False, "primary": "a@firma.at",
                      "known_addresses": ["a@firma.at"], **(vorher_extra or {})}}
-    store.update({"MAILBOX_CONFIG": vorher, "USER_BOOKINGS": {}, "MAILBOX_HEALTH": {},
+    store.update({"MAILBOX_CONFIG": vorher, "USER_BOOKINGS": {}, 
                   "TEMPLATE_POLICIES": {}, "INTERNAL_GROUPS": {"Marke": ["g1"]},
                   "CUSTOM_POLICIES": [regel or _regel("Marke", banner="MarkeB")], **schalter})
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: store.get(k, d))

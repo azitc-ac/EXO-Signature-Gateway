@@ -980,7 +980,7 @@ def _addin_fassung_art(art: str, name: str) -> dict:
     Ist die neue Fassung schon bei einem Postfach angekommen, ist das
     Aktualisieren erledigt, und solange die Verteilung läuft, gibt es keine
     Aufgabe (ein „Aktualisieren“ wäre dann ohne Gegenstand). Liest nur das Ergebnis der letzten Postfachprüfung
-    (MAILBOX_HEALTH), fragt nichts live ab; die 72-h-Frist wird hier gegen
+    (gesundheit_store), fragt nichts live ab; die 72-h-Frist wird hier gegen
     JETZT gerechnet, nicht gegen den Prüfzeitpunkt."""
     import addin_verteilung as av
     import health_check
@@ -988,7 +988,8 @@ def _addin_fassung_art(art: str, name: str) -> dict:
     soll = next((a["version"] for a in health_check._addin_soll() if a["art"] == art), "")
     if not soll:
         return _punkt(name, ENTFAELLT, "Add-in nicht eingerichtet.")
-    gesundheit = settings_store.get("MAILBOX_HEALTH") or {}
+    import gesundheit_store
+    gesundheit = gesundheit_store.alle()
     import mailbox_match
     import verarbeitung
     adr = mailbox_match.build_address_index(settings_store.get("MAILBOX_CONFIG") or {})
@@ -1188,7 +1189,7 @@ def _ews_bereich() -> dict:
     Das Gateway kann den Management Scope der lokalen Organisation nicht selbst
     erweitern — es spricht dort nur EWS mit dem Dienstkonto, keine
     Verwaltungsshell. Sammelt die Ablehnungen aus der Prüfung der einzelnen
-    Postfächer. Liest nur MAILBOX_HEALTH (`ews_code` aus
+    Postfächer. Liest nur den Gesundheitsbestand (`ews_code` aus
     health_check._check_ews_zugriff/_check_postfach_lesen), fragt nichts live ab."""
     import settings_store
     name = "EWS-Zugriff auf alle Hybrid-Postfächer"
@@ -1196,7 +1197,8 @@ def _ews_bereich() -> dict:
         return entfaellt
     if not (settings_store.get("EWS_ONPREM_URL") or "").strip():
         return _punkt(name, ENTFAELLT, "Anbindung an Exchange lokal (EWS) nicht eingerichtet.")
-    gesundheit = settings_store.get("MAILBOX_HEALTH") or {}
+    import gesundheit_store
+    gesundheit = gesundheit_store.alle()
     abgelehnt: dict[str, str] = {}
     for email, h in gesundheit.items():
         checks = (h or {}).get("checks") or {} if isinstance(h, dict) else {}

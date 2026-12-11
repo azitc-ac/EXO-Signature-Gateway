@@ -107,8 +107,10 @@ def oeffnen(daten: bytes, passwort: str = "") -> bytes:
     """Hochgeladene Datei → ZIP-Bytes. Unverschlüsselt: unverändert."""
     return entschluesseln(daten, passwort) if ist_verschluesselt(daten) else daten
 # Die Messung des Add-in-Codes (addin_laufzeit) baut sich binnen eines Tages von selbst neu auf; eine
-# im Betrieb kopierte WAL-Datenbank wäre zudem nicht konsistent.
-_EXCLUDE_DATA_FILES   = {"settings.bak", "addin_laufzeit.db", "addin_laufzeit.db-wal", "addin_laufzeit.db-shm"}
+# im Betrieb kopierte WAL-Datenbank wäre zudem nicht konsistent. Ebenso die Postfach-Gesundheit
+# (gesundheit_store): Der nächste Prüflauf (alle 30 Minuten) erzeugt sie neu.
+_EXCLUDE_DATA_FILES   = {"settings.bak", "addin_laufzeit.db", "addin_laufzeit.db-wal", "addin_laufzeit.db-shm",
+                         "mailbox_health.db", "mailbox_health.db-wal", "mailbox_health.db-shm"}
 
 
 def create_backup(passwort: str = "") -> tuple[bytes, str]:

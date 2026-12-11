@@ -19,6 +19,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import config
+import gesundheit_store
 
 log = logging.getLogger(__name__)
 
@@ -197,9 +198,10 @@ def build_bundle(runtime_log_lines: list[str]) -> tuple[bytes, str]:
                     json.dumps(_sanitize_settings(all_settings), indent=2, ensure_ascii=False))
 
         # Mailbox Health
-        health = all_settings.get("MAILBOX_HEALTH") or {}
+        # Nur die Zusammenfassung: Zahl je Status und die auffälligen Postfächer (der volle Bestand
+        # wäre bei vielen Postfächern zig MiB groß und ist nach dem nächsten Prüflauf neu).
         zf.writestr("mailbox_health.json",
-                    json.dumps(health, indent=2, ensure_ascii=False))
+                    json.dumps(gesundheit_store.zusammenfassung(), indent=2, ensure_ascii=False))
 
         # ACME-Dateien (keine Private Keys)
         for name, content in _acme_files().items():

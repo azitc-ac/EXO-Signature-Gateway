@@ -26,6 +26,7 @@ import ews_onprem
 import exo_mailboxes
 import regel_probe as rp
 import settings_store
+import gesundheit_store
 
 HYBRID = "max.mustermann@firma.at"
 HYBRID_ALIAS = "mm@firma.at"
@@ -54,7 +55,7 @@ def sauber(monkeypatch):
 @pytest.fixture
 def umgebung(monkeypatch):
     store = {**KONFIG, "HYBRID_POSTFAECHER": True, "NOTIFICATION_MAILBOX": PRUEF,
-             "MAILBOX_HEALTH": {},
+             
              "MAILBOX_CONFIG": {"g-h": {"sig": True, "hybrid": True, "primary": HYBRID,
                                         "known_addresses": [HYBRID, HYBRID_ALIAS]},
                                 "g-c": {"sig": True, "primary": CLOUD,
@@ -218,7 +219,7 @@ def test_hybrid_greift_nicht_sucht_und_loescht_im_pruefpostfach(wege, umgebung):
     assert erg["ergebnis"] == "greift_nicht"
     assert set(wege["gesucht"]) == {PRUEF} and wege["geloescht"] == [(PRUEF, "AAMk1")]
     assert PRUEF in erg["detail"]
-    assert umgebung["MAILBOX_HEALTH"][HYBRID]["checks"]["regel_greift"]["status"] == "error"
+    assert gesundheit_store.alle()[HYBRID]["checks"]["regel_greift"]["status"] == "error"
 
 
 def test_hybrid_ohne_anbindung_entfaellt_ohne_mail(wege, umgebung):
@@ -227,7 +228,7 @@ def test_hybrid_ohne_anbindung_entfaellt_ohne_mail(wege, umgebung):
     erg = asyncio.run(rp.pruefen(HYBRID))
     assert erg["ergebnis"] == "nicht_moeglich" and erg["detail"] == rp.HYBRID_OHNE_EWS
     assert wege["ews"] == [] and wege["graph"] == []
-    assert umgebung["MAILBOX_HEALTH"][HYBRID]["checks"]["regel_greift"]["status"] == "skip"
+    assert gesundheit_store.alle()[HYBRID]["checks"]["regel_greift"]["status"] == "skip"
 
 
 def test_ews_fehler_wird_gemeldet(wege, monkeypatch):
@@ -321,7 +322,7 @@ def test_ohne_routing_adresse_keine_mail(wege, umgebung):
     erg = asyncio.run(rp.pruefen(HYBRID))
     assert erg["ergebnis"] == "nicht_moeglich" and erg["detail"] == rp.HYBRID_OHNE_ROUTING
     assert wege["ews"] == [] and wege["graph"] == []
-    assert umgebung["MAILBOX_HEALTH"][HYBRID]["checks"]["regel_greift"]["status"] == "skip"
+    assert gesundheit_store.alle()[HYBRID]["checks"]["regel_greift"]["status"] == "skip"
 
 
 @pytest.mark.parametrize("rcpt_am_gateway", [PRUEF_ALIAS, PRUEF])
@@ -397,7 +398,7 @@ def test_ndr_ergibt_nicht_pruefbar_und_wird_entfernt(wege, umgebung, monkeypatch
     assert wege["ndr_geloescht"] == [(HYBRID, "AAMkNDR", "CQAAAB")], "im LOKALEN Postfach"
     assert wege["ndr_gesucht"][0][0] == HYBRID
     assert wege["geloescht"] == [], "im Prüfpostfach wird nichts gelöscht"
-    h = umgebung["MAILBOX_HEALTH"][HYBRID]
+    h = gesundheit_store.alle()[HYBRID]
     assert h["checks"]["regel_greift"]["status"] == "info" and h["overall"] == "ok"
     assert rp._offen == {}
 

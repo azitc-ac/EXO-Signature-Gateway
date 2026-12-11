@@ -1,8 +1,8 @@
 """
 Mailbox health check system.
 
-Runs per-configured-mailbox checks and stores results in settings_store under
-MAILBOX_HEALTH (dict keyed by email). Gateway auto-fix actions are appended
+Runs per-configured-mailbox checks and stores results in gesundheit_store (sqlite,
+one row per mailbox, keyed by email). Gateway auto-fix actions are appended
 to GATEWAY_AUDIT_LOG (rolling 200 entries).
 
 Public API:
@@ -19,6 +19,7 @@ import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import gesundheit_store
 import settings_store
 import config
 
@@ -965,8 +966,7 @@ _EWS_GUELTIG = 6 * 3600
 
 
 def _alt_check(email: str, name: str) -> dict | None:
-    return (((settings_store.get("MAILBOX_HEALTH") or {}).get(email) or {})
-            .get("checks", {}).get(name))
+    return gesundheit_store.holen(email).get("checks", {}).get(name)
 
 
 # ── Overall status ────────────────────────────────────────────────────────────
@@ -1047,7 +1047,7 @@ async def run_checks_for_mailbox(email: str, exo_data: dict | None = None,
     """
     Run all checks for a single mailbox.
     exo_data: pre-fetched result from _check_exo_batch_sync (avoids duplicate PS sessions).
-    Updates settings_store under MAILBOX_HEALTH[email].
+    Updates gesundheit_store[email].
     Returns the check result dict for this mailbox.
 
     `_cfg`/`_puffer`/`_laufzeit` nur aus `run_all_checks`: der vorab aufgelöste Eintrag
@@ -1137,7 +1137,7 @@ async def run_checks_for_mailbox(email: str, exo_data: dict | None = None,
     checks["abwesenheit"] = await _check_abwesenheit(email, token)
 
     checks.update(await _checks_smime(email, smime_active, kv_url))
-    _wartezeit_anwenden(checks, cfg, (settings_store.get("MAILBOX_HEALTH") or {}).get(email))
+    _wartezeit_anwenden(checks, cfg, gesundheit_store.holen(email) or None)
     return _ergebnis_speichern(email, checks, _puffer)
 
 
@@ -1164,7 +1164,7 @@ async def _checks_smime(email: str, smime_active, kv_url: str) -> dict:
     import smime_store as _sst
     key_loc = _sst.default_key_location(email)   # local | kv_backup | kv | none
     if kv_url and smime_active and key_loc in ("kv", "kv_backup"):
-        alt = ((settings_store.get("MAILBOX_HEALTH") or {}).get(email) or {}).get("checks", {})
+        alt = gesundheit_store.holen(email).get("checks", {})
         res = _kv_frisch(alt.get("kv_sign"))
         if res is None:
             res = await _check_kv_sign(email)
@@ -1188,10 +1188,9 @@ def _ergebnis_speichern(email: str, checks: dict, puffer: dict | None = None) ->
     """Ergebnis eines Postfachs ablegen. Ohne `puffer` sofort (Einzelprüfung);
     mit `puffer` (Sammellauf) erst beim nächsten `_puffer_schreiben`.
 
-    Grund für den Puffer: `settings.json` trägt MAILBOX_CONFIG und
-    MAILBOX_HEALTH aller Postfächer — rund 1,7 MB bei 700 Postfächern, auf
-    kleiner Hardware einige hundert ms je Schreiben. Je Postfach geschrieben
-    wären das Minuten und über 1 GB Schreiblast je Prüflauf (alle 30 min)."""
+    Grund für den Puffer: Ein Sammellauf soll die Datenbank (gesundheit_store) in EINER
+    Transaktion beschreiben statt mit einer je Postfach — bei Tausenden Postfächern
+    wären das Tausende Festschreibungen je Prüflauf (alle 30 min)."""
     result = {"last_checked": _now_str(), "overall": _compute_overall(checks),
               "checks": checks}
     if puffer is None:
@@ -1204,22 +1203,25 @@ def _ergebnis_speichern(email: str, checks: dict, puffer: dict | None = None) ->
 
 
 def _ergebnisse_schreiben(ergebnisse: dict) -> None:
-    """Ergebnisse in MAILBOX_HEALTH übernehmen — EIN Schreibvorgang.
+    """Ergebnisse in die Gesundheits-Datenbank übernehmen — EINE Transaktion.
 
     Die Regelprobe läuft nur auf Knopfdruck, nie in dieser Prüfung: Ihr letztes
     Ergebnis wird übernommen, solange es noch gilt (aktives Postfach, Probe nach
-    der letzten Aktivierung). Gelesen wird es HIER, unter der Sperre, nicht beim
-    Prüfen — eine Probe kann parallel in denselben Eintrag schreiben
-    (regel_probe.speichern), auch während ein Sammellauf puffert."""
+    der letzten Aktivierung). Gelesen wird es HIER, innerhalb der Transaktion
+    (`gesundheit_store.aendern`), nicht beim Prüfen — eine Probe kann parallel in
+    denselben Eintrag schreiben (regel_probe.speichern), auch während ein
+    Sammellauf puffert; sqlite lässt die zweite Transaktion warten."""
     if not ergebnisse:
         return
     import mailbox_match
     import regel_probe
-    with settings_store._lock:          # RLock: Lesen und Schreiben als ein Schritt
-        health: dict = dict(settings_store.get("MAILBOX_HEALTH") or {})
-        adr_idx = mailbox_match.build_address_index(settings_store.get("MAILBOX_CONFIG") or {})
+    adr_idx = mailbox_match.build_address_index(settings_store.get("MAILBOX_CONFIG") or {})
+
+    def _uebernehmen(alt: dict) -> dict:
+        neu = {}
         for email, result in ergebnisse.items():
-            probe = (health.get(email) or {}).get("regel_probe")
+            vorher = alt.get(email) or {}
+            probe = vorher.get("regel_probe")
             checks = result["checks"]
             if regel_probe.aktuell(probe, adr_idx.get(email.lower(), {})):
                 checks["regel_greift"] = regel_probe.als_pruefung(probe)
@@ -1227,10 +1229,12 @@ def _ergebnisse_schreiben(ergebnisse: dict) -> None:
             else:
                 checks.pop("regel_greift", None)
                 result.pop("regel_probe", None)
-            _wartezeit_anwenden(checks, adr_idx.get(email.lower()), health.get(email))
+            _wartezeit_anwenden(checks, adr_idx.get(email.lower()), vorher or None)
             result["overall"] = _compute_overall(checks)
-            health[email] = result
-        settings_store.force_update({"MAILBOX_HEALTH": health})
+            neu[email] = result
+        return neu
+
+    gesundheit_store.aendern(list(ergebnisse), _uebernehmen)
 
 
 _LOKAL = "Postfach in der lokalen Organisation"
@@ -1335,13 +1339,9 @@ def _veraltete_entfernen(aktuell: list[str]) -> None:
     Sonst behielte ein abgeschaltetes Postfach seinen letzten Status (etwa
     „Fehler“), der nie wieder geprüft wird. Nur im Lauf über ALLE Postfächer (eine Teilliste sagt nichts
     darüber, was sonst noch konfiguriert ist)."""
-    health: dict = dict(settings_store.get("MAILBOX_HEALTH") or {})
     soll = {e.lower() for e in aktuell}
-    weg = [e for e in health if e.lower() not in soll]
+    weg = gesundheit_store.behalten(soll)
     if weg:
-        for e in weg:
-            health.pop(e, None)
-        settings_store.force_update({"MAILBOX_HEALTH": health})
         log.info("health_check: Status nicht mehr konfigurierter Postfächer entfernt: %d", len(weg))
 
 
@@ -1449,20 +1449,18 @@ def _hybrid_konfiguriert() -> list[str]:
 
 
 def _ews_ergebnisse_verwerfen(emails: list[str]) -> None:
-    with settings_store._lock:
-        health = dict(settings_store.get("MAILBOX_HEALTH") or {})
-        geaendert = False
-        for e in emails:
-            eintrag = health.get(e)
-            if not isinstance(eintrag, dict) or not isinstance(eintrag.get("checks"), dict):
+    def _verwerfen(alt: dict) -> dict:
+        neu = {}
+        for e, eintrag in alt.items():
+            if not isinstance(eintrag.get("checks"), dict):
                 continue
             checks = dict(eintrag["checks"])
             weg = [n for n in EWS_PRUEFUNGEN if checks.pop(n, None) is not None]
             if weg:      # Liste, nicht any(Generator): der bräche nach dem ersten ab
-                health[e] = {**eintrag, "checks": checks}
-                geaendert = True
-        if geaendert:
-            settings_store.force_update({"MAILBOX_HEALTH": health})
+                neu[e] = {**eintrag, "checks": checks}
+        return neu
+
+    gesundheit_store.aendern(emails, _verwerfen)
 
 
 def nach_ews_aenderung() -> str:

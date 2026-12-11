@@ -32,6 +32,7 @@ import exo_mailboxes
 import mailbox_match
 import policies
 import settings_store
+import gesundheit_store
 
 WURZEL = Path(__file__).resolve().parent.parent
 SKRIPTE = WURZEL / "app" / "scripts"
@@ -102,7 +103,7 @@ def _liste(monkeypatch, n_cloud=30, n_hybrid=30):
                     "display_name": f"N {i}", "type": "MailUser" if hy else "UserMailbox"})
         cfg[g] = {"sig": True, "primary": a, "known_addresses": [a], **({"hybrid": True} if hy else {})}
     cfg["alt@firma.at"] = {"sig": True}                 # Eintrag ohne EXO-Gegenstück
-    store = {"HYBRID_POSTFAECHER": True, "MAILBOX_CONFIG": cfg, "MAILBOX_HEALTH": {},
+    store = {"HYBRID_POSTFAECHER": True, "MAILBOX_CONFIG": cfg, 
              "USER_BOOKINGS": {},
              "CUSTOM_POLICIES": [{"condition_type": "group", "group_name": "Alle Postfächer",
                                   "applies_to": "sig", "template": "G"}]}
@@ -246,14 +247,16 @@ def _health_umgebung(monkeypatch, n):
     store = {"MAILBOX_CONFIG": {f"g{i}": {"sig": True, "hybrid": True, "primary": e,
                                           "known_addresses": [e]}
                                 for i, e in enumerate(emails)},
-             "MAILBOX_HEALTH": {}}
+             }
     schreibvorgaenge = []
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: store.get(k, d))
 
-    def force_update(p):
-        schreibvorgaenge.append(sorted(p))
-        store.update(p)
-    monkeypatch.setattr(settings_store, "force_update", force_update)
+    echt_aendern = gesundheit_store.aendern
+
+    def aendern(adressen, fn):
+        schreibvorgaenge.append(len(list(adressen)))        # eine Transaktion der Datenbank
+        return echt_aendern(adressen, fn)
+    monkeypatch.setattr(gesundheit_store, "aendern", aendern)
     monkeypatch.setattr(settings_store, "reinject_mode", lambda: "smtp")
     monkeypatch.setattr(exo_mailboxes, "ist_hybrid", lambda a: True)
     monkeypatch.setattr(exo_mailboxes, "hybrid_aktiv", lambda: True)
@@ -268,7 +271,7 @@ def _health_umgebung(monkeypatch, n):
 
 
 def test_sammellauf_schreibt_gesammelt(monkeypatch):
-    """Rückbau auf „je Postfach schreiben“ → 60 Schreibvorgänge der settings.json."""
+    """Rückbau auf „je Postfach schreiben“ → 60 Transaktionen der Gesundheits-Datenbank."""
     health_check, emails, store, schreib, aufrufe = _health_umgebung(monkeypatch, 60)
     gesehen_cfg = []
 
@@ -277,7 +280,7 @@ def test_sammellauf_schreibt_gesammelt(monkeypatch):
         return {"exo_mailbox": health_check._make_result("ok", "")}
     monkeypatch.setattr(health_check, "_checks_hybrid", hybrid)
     erg = asyncio.run(health_check.run_all_checks(list(emails)))
-    assert len(erg) == 60 and set(store["MAILBOX_HEALTH"]) == set(emails)
+    assert len(erg) == 60 and set(gesundheit_store.alle()) == set(emails)
     assert len(schreib) == 3, f"{len(schreib)} Schreibvorgänge für 60 Postfächer"
     assert gesehen_cfg == emails, "Eintrag je Postfach aus dem Index"
 
@@ -291,14 +294,13 @@ def test_sammellauf_behaelt_parallele_regelprobe(monkeypatch):
 
     async def hybrid(email, cfg, exo_data):
         if email == emails[5]:          # emails[1] ist geprüft, aber noch im Puffer
-            store["MAILBOX_HEALTH"] = {**store["MAILBOX_HEALTH"],
-                                       emails[1]: {"regel_probe": probe, "checks": {}}}
+            gesundheit_store.schreiben({emails[1]: {"regel_probe": probe, "checks": {}}})
         return {"exo_mailbox": health_check._make_result("warn", "")}
     monkeypatch.setattr(health_check, "_checks_hybrid", hybrid)
     asyncio.run(health_check.run_all_checks(list(emails)))
-    h = store["MAILBOX_HEALTH"][emails[1]]
+    h = gesundheit_store.alle()[emails[1]]
     assert h["regel_probe"] == probe and h["checks"]["regel_greift"]["status"] == "ok"
-    assert "regel_greift" not in store["MAILBOX_HEALTH"][emails[2]]["checks"]
+    assert "regel_greift" not in gesundheit_store.alle()[emails[2]]["checks"]
 
 
 def test_einzelpruefung_schreibt_sofort(monkeypatch):
@@ -308,7 +310,7 @@ def test_einzelpruefung_schreibt_sofort(monkeypatch):
         return {"exo_mailbox": health_check._make_result("ok", "")}
     monkeypatch.setattr(health_check, "_checks_hybrid", hybrid)
     asyncio.run(health_check.run_checks_for_mailbox(emails[0], exo_data={}))
-    assert len(schreib) == 1 and emails[0] in store["MAILBOX_HEALTH"]
+    assert len(schreib) == 1 and emails[0] in gesundheit_store.alle()
 
 
 # ── EWS-Ausfallsperre ───────────────────────────────────────────────────────
@@ -526,7 +528,8 @@ def test_ews_probe_gilt_sechs_stunden(monkeypatch, alter_h, status, erwartet_auf
         checks = {"abwesenheit": {"status": status, "checked_at": t,
                                   "detail": "EWS-Zugriff: Abwesenheit lesbar (Exchange lokal)"},
                   "postfach_lesen": {"status": status, "checked_at": t, "detail": "lesbar"}}
-    store = {"ABWESENHEIT_AKTIV": True, "MAILBOX_HEALTH": {email: {"checks": checks}}}
+    store = {"ABWESENHEIT_AKTIV": True}
+    gesundheit_store.ersetzen({email: {"checks": checks}})
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: store.get(k, d))
     aufrufe = []
     monkeypatch.setattr(ews_onprem, "verbindung_testen",
@@ -548,8 +551,9 @@ def test_alter_graph_erfolg_zaehlt_nicht_als_ews_probe(monkeypatch):
     import ews_onprem
     import health_check
     t = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    store = {"ABWESENHEIT_AKTIV": True, "MAILBOX_HEALTH": {"h1@firma.at": {"checks": {
-        "abwesenheit": {"status": "ok", "checked_at": t, "detail": "Abwesenheit lesbar"}}}}}
+    store = {"ABWESENHEIT_AKTIV": True}
+    gesundheit_store.ersetzen({"h1@firma.at": {"checks": {
+        "abwesenheit": {"status": "ok", "checked_at": t, "detail": "Abwesenheit lesbar"}}}})
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: store.get(k, d))
     aufrufe = []
     monkeypatch.setattr(ews_onprem, "verbindung_testen",

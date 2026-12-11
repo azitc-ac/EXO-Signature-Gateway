@@ -7,6 +7,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import gesundheit_store
 import settings_store
 import config
 
@@ -752,7 +753,7 @@ def _poll_hub_orders() -> None:
 
 
 def _refresh_mailbox_health() -> None:
-    """Postfach-Gesundheit periodisch prüfen und in MAILBOX_HEALTH schreiben.
+    """Postfach-Gesundheit periodisch prüfen und in gesundheit_store schreiben.
 
     Ohne diesen Job lief der Check nur auf Knopfdruck — die Status-Spalte war
     nach dem Setup leer, bis jemand „Status aktualisieren" drückte. Jetzt zeigt
@@ -816,7 +817,7 @@ def _vorbereitung_pruefen() -> None:
         import regel_probe
         import verarbeitung
         offen = verarbeitung.offen(settings_store.get("MAILBOX_CONFIG") or {},
-                                   settings_store.get("MAILBOX_HEALTH") or {})
+                                   gesundheit_store.alle())
         offen = offen[:regel_probe.SAMMEL_MAX]
         if offen:
             neu, _schon = regel_probe.anmelden(offen)

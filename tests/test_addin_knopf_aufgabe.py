@@ -9,15 +9,16 @@ from test_addin_verteilung import KNOPF, T0, VERF, _uhr, stand  # noqa: F401
 import abnahme
 import aufgaben
 import health_check
+import gesundheit_store
 
 KNOPF_SOLL = "1.9.163"
 
 
 def _knopf_postfaecher(werte, fassungen: dict):
     health_check._verteilung_vormerken({e: {"addins": {KNOPF: v}} for e, v in fassungen.items()})
-    werte["MAILBOX_HEALTH"] = {
+    gesundheit_store.ersetzen({
         e: {"checks": {"addin_knopf": health_check._check_addins({VERF: "", KNOPF: v})["knopf"]}}
-        for e, v in fassungen.items()}
+        for e, v in fassungen.items()})
 
 
 def _offen(kennung):

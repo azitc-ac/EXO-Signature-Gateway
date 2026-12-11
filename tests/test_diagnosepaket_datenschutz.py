@@ -19,6 +19,7 @@ import pytest
 
 import settings_store
 import support_upload
+import gesundheit_store
 
 # Erfundene Werte — keine echten Schlüssel.
 GEHEIM = "geheim-wert-0815"
@@ -36,7 +37,7 @@ def _einstellungen() -> dict:
         "USER_OVERRIDES": {"max@firma.at": {"user.mobilePhone": "+49 170 0000000"}},
         "PUBLIC_HOSTNAME": "gw.example.org",
         "LOG_LEVEL": "INFO",
-        "MAILBOX_HEALTH": {},
+        
     })
     return d
 

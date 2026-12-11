@@ -44,6 +44,7 @@ from pathlib import Path
 import config
 import secure_io
 import settings_store
+import sqlite_basis
 
 log = logging.getLogger(__name__)
 
@@ -112,17 +113,7 @@ _bereit: set[str] = set()
 _init_sperre = threading.Lock()
 
 
-def _wal_einschalten(con, versuche: int = 100, pause: float = 0.1) -> None:
-    """`PRAGMA journal_mode=WAL` mit Wiederholung: bei gleichzeitigem Öffnen aus einem anderen
-    Prozess meldet sqlite „database is locked“ ohne die eingestellte Wartezeit abzuwarten."""
-    for i in range(versuche):
-        try:
-            con.execute("PRAGMA journal_mode=WAL")
-            return
-        except sqlite3.OperationalError as e:
-            if "locked" not in str(e).lower() or i == versuche - 1:
-                raise
-            time.sleep(pause)
+_wal_einschalten = sqlite_basis.wal_einschalten      # gemeinsamer Baustein (Wiederholung bei „locked“)
 _letzte_pflege: dict[str, float] = {}      # je Datenbankdatei: Zeitpunkt (monotonic) der letzten Pflege
 
 

@@ -16,6 +16,7 @@ import pytest
 import exo_mailboxes
 import settings_store
 from webui.routen import mailboxes as mbroute
+import gesundheit_store
 
 
 def _run(coro):
@@ -25,7 +26,7 @@ def _run(coro):
 @pytest.fixture
 def speicher(monkeypatch):
     """Einstellungen im Wörterbuch; `update` ersetzt den Schlüssel wie der echte Speicher."""
-    store: dict = {"MAILBOX_CONFIG": {}, "USER_BOOKINGS": {}, "MAILBOX_HEALTH": {}}
+    store: dict = {"MAILBOX_CONFIG": {}, "USER_BOOKINGS": {}, }
     monkeypatch.setattr(mbroute.settings_store, "get", lambda k, d=None: store.get(k, d))
     monkeypatch.setattr(mbroute.settings_store, "get_all", lambda: {})
     monkeypatch.setattr(mbroute.settings_store, "update", lambda patch: store.update(patch))

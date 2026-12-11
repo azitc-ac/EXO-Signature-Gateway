@@ -9,6 +9,7 @@ import addin_verteilung as av
 import config
 import health_check
 import settings_store
+import gesundheit_store
 
 VERF = "00000000-0000-0000-0000-000000000033"
 KNOPF = "11111111-2222-3333-4444-555555555555"
@@ -23,7 +24,7 @@ def werte(monkeypatch):
     w = {"ADDIN_ENABLED": True,
          "_ADDIN_VERFASSEN_STAND": {"hash": "h", "version": SOLL, "seit": "2026-12-01"},
          "_ADDIN_MANIFEST_STAND": {"hash": "h", "version": "1.9.163"},
-         "_ADDIN_VERTEILUNG": {}, "_ADDIN_LAUFZEIT": {}, "MAILBOX_HEALTH": {},
+         "_ADDIN_VERTEILUNG": {}, "_ADDIN_LAUFZEIT": {}, 
          "MAILBOX_CONFIG": {ANNA: {"email": ANNA, "sig": True}, BERT: {"email": BERT, "sig": True}}}
     monkeypatch.setattr(health_check, "_addin_id_aus_adresse",
                         lambda art: {"verfassen": VERF, "knopf": KNOPF, "senden": SEN}[art])
@@ -68,10 +69,10 @@ def test_get_app_mit_fassung_bleibt_die_maßgebliche_quelle(werte):
 
 def test_abnahme_zaehlt_gemessene_postfaecher_weder_als_aktuell_noch_als_fehlend(werte):
     _gemessen(ANNA)
-    werte["MAILBOX_HEALTH"] = {
+    gesundheit_store.ersetzen({
         ANNA: {"checks": {"addin_verfassen": _pruefen(ANNA, "")["verfassen"]}},
         BERT: {"checks": {"addin_verfassen": _pruefen(BERT, SOLL)["verfassen"]}},
-    }
+    })
     p = abnahme._addin_fassung_art("verfassen", "Verfassen-Add-in aktuell")
     text = str(p)
     assert p["zustand"] == abnahme.OK, p
@@ -82,13 +83,13 @@ def test_abnahme_zaehlt_gemessene_postfaecher_weder_als_aktuell_noch_als_fehlend
 
 def test_abnahme_nur_gemessene_postfaecher_ist_in_ordnung(werte):
     _gemessen(ANNA)
-    werte["MAILBOX_HEALTH"] = {ANNA: {"checks": {"addin_verfassen": _pruefen(ANNA, "")["verfassen"]}}}
+    gesundheit_store.ersetzen({ANNA: {"checks": {"addin_verfassen": _pruefen(ANNA, "")["verfassen"]}}})
     p = abnahme._addin_fassung_art("verfassen", "Verfassen-Add-in aktuell")
     assert p["zustand"] == abnahme.OK and "laut Messung in Outlook" in str(p), p
 
 
 def test_abnahme_ohne_messung_bleibt_wie_bisher(werte):
-    werte["MAILBOX_HEALTH"] = {ANNA: {"checks": {"addin_verfassen": _pruefen(ANNA, "")["verfassen"]}}}
+    gesundheit_store.ersetzen({ANNA: {"checks": {"addin_verfassen": _pruefen(ANNA, "")["verfassen"]}}})
     p = abnahme._addin_fassung_art("verfassen", "Verfassen-Add-in aktuell")
     assert p["zustand"] == abnahme.ENTFAELLT, p
 
@@ -97,10 +98,10 @@ def test_abnahme_gemessenes_und_ungemeldetes_postfach_ist_nicht_bei_keinem_insta
     """Anna: Get-App leer, aber gemessen. Bert: Get-App leer, keine Messung. Keines meldet eine Fassung —
     „bei keinem installiert“ wäre falsch, denn bei Anna läuft das Add-in."""
     _gemessen(ANNA)
-    werte["MAILBOX_HEALTH"] = {
+    gesundheit_store.ersetzen({
         ANNA: {"checks": {"addin_verfassen": _pruefen(ANNA, "")["verfassen"]}},
         BERT: {"checks": {"addin_verfassen": _pruefen(BERT, "")["verfassen"]}},
-    }
+    })
     p = abnahme._addin_fassung_art("verfassen", "Verfassen-Add-in aktuell")
     assert p["zustand"] == abnahme.OK and "installiert" not in p["befund"].replace("Von Exchange", ""), p
     assert "1 Postfach laut Messung in Outlook" in p["befund"], p

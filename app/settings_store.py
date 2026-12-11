@@ -607,7 +607,7 @@ SECRET_KEYS = frozenset({
 # Laufzeitzustand, den der Dienst selbst über force_update() schreibt. Nicht in
 # DEFAULTS, aber legitim — hier deklariert, damit er nicht als verwaist gilt.
 INTERNAL_KEYS = frozenset({
-    "MAILBOX_HEALTH",             # health_check.py
+    "MAILBOX_HEALTH",             # gesundheit_store.py — nur noch Quelle der einmaligen Übernahme in mailbox_health.db
     "GATEWAY_AUDIT_LOG",          # health_check.py
     "_DAILY_LAST_RUN",            # scheduler.py
     "_OOO_STATE",                 # abwesenheit.py — zuletzt gesetzter OOF-Text je Postfach

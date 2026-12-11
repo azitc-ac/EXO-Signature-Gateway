@@ -12,6 +12,7 @@ from pathlib import Path
 
 import health_check
 import settings_store
+import gesundheit_store
 
 WURZEL = Path(__file__).resolve().parents[1]
 
@@ -300,9 +301,9 @@ def test_kv_probe_hoechstens_taeglich_fehler_sofort():
 
 
 def test_status_nicht_mehr_konfigurierter_postfaecher_wird_entfernt(monkeypatch):
-    daten = {"MAILBOX_CONFIG": {"a@contoso.example": {"sig": True}},
-             "MAILBOX_HEALTH": {"a@contoso.example": {"overall": "ok"},
-                                "alt@contoso.example": {"overall": "error"}}}
+    daten = {"MAILBOX_CONFIG": {"a@contoso.example": {"sig": True}}}
+    gesundheit_store.ersetzen({"a@contoso.example": {"overall": "ok"},
+                               "alt@contoso.example": {"overall": "error"}})
     monkeypatch.setattr(settings_store, "get", lambda k, *a, **kw: daten.get(k))
     monkeypatch.setattr(settings_store, "force_update", lambda d: daten.update(d))
     monkeypatch.setattr(health_check, "_check_exo_batch_sync", lambda e: {})
@@ -311,11 +312,11 @@ def test_status_nicht_mehr_konfigurierter_postfaecher_wird_entfernt(monkeypatch)
         return {"overall": "ok"}
     monkeypatch.setattr(health_check, "run_checks_for_mailbox", pruefe)
     asyncio.run(health_check.run_all_checks())
-    assert set(daten["MAILBOX_HEALTH"]) == {"a@contoso.example"}
+    assert set(gesundheit_store.alle()) == {"a@contoso.example"}
     # Teilliste (ein Postfach neu prüfen) räumt NICHT auf
-    daten["MAILBOX_HEALTH"]["alt@contoso.example"] = {"overall": "error"}
+    gesundheit_store.schreiben({"alt@contoso.example": {"overall": "error"}})
     asyncio.run(health_check.run_all_checks(["a@contoso.example"]))
-    assert "alt@contoso.example" in daten["MAILBOX_HEALTH"]
+    assert "alt@contoso.example" in gesundheit_store.alle()
 
 
 def test_kv_probe_im_ablauf_wird_bei_frischem_erfolg_uebersprungen(monkeypatch):
@@ -324,9 +325,9 @@ def test_kv_probe_im_ablauf_wird_bei_frischem_erfolg_uebersprungen(monkeypatch):
     import smime_store
     jetzt = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     daten = {"KEYVAULT_URL": "https://kv.example",
-             "MAILBOX_CONFIG": {"a@contoso.example": {"smime": True}},
-             "MAILBOX_HEALTH": {"a@contoso.example": {"checks": {
-                 "kv_sign": {"status": "ok", "detail": "Sign API erreichbar", "checked_at": jetzt}}}}}
+             "MAILBOX_CONFIG": {"a@contoso.example": {"smime": True}}}
+    gesundheit_store.ersetzen({"a@contoso.example": {"checks": {
+        "kv_sign": {"status": "ok", "detail": "Sign API erreichbar", "checked_at": jetzt}}}})
     monkeypatch.setattr(settings_store, "get", lambda k, *a, **kw: daten.get(k))
     monkeypatch.setattr(settings_store, "force_update", lambda d: daten.update(d))
     monkeypatch.setattr(health_check, "_check_exo_mailbox_sync", lambda e: health_check._make_result("ok", ""))
@@ -347,7 +348,9 @@ def test_kv_probe_im_ablauf_wird_bei_frischem_erfolg_uebersprungen(monkeypatch):
     r = asyncio.run(health_check.run_checks_for_mailbox("a@contoso.example", exo_data=exo))
     assert aufrufe == [] and r["checks"]["kv_sign"]["detail"] == "Sign API erreichbar"
     # Ein Fehler beim letzten Mal → sofort neu prüfen
-    daten["MAILBOX_HEALTH"]["a@contoso.example"]["checks"]["kv_sign"]["status"] = "error"
+    letzter = gesundheit_store.holen("a@contoso.example")
+    letzter["checks"]["kv_sign"]["status"] = "error"
+    gesundheit_store.schreiben({"a@contoso.example": letzter})
     asyncio.run(health_check.run_checks_for_mailbox("a@contoso.example", exo_data=exo))
     assert aufrufe == ["a@contoso.example"]
 

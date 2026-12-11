@@ -113,6 +113,18 @@ def _addin_laufzeit_datenbank(tmp_path, monkeypatch):
     addin_laufzeit._zuruecksetzen()
 
 
+@pytest.fixture(autouse=True)
+def _gesundheit_datenbank(tmp_path, monkeypatch):
+    """Die Postfach-Gesundheit liegt in einer eigenen sqlite-Datei (gesundheit_store.py).
+    Jeder Test bekommt eine leere; sonst sähe er die Einträge des vorigen — und schriebe in das
+    echte data/-Verzeichnis."""
+    import gesundheit_store
+    monkeypatch.setattr(gesundheit_store, "_DB", tmp_path / "mailbox_health.db")
+    gesundheit_store._zuruecksetzen()
+    yield
+    gesundheit_store._zuruecksetzen()
+
+
 def mode_of(path: Path) -> str:
     """Rechte als dreistellige Oktalzeichenkette, z.B. '600'."""
     import stat

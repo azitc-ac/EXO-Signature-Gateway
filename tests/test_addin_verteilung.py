@@ -19,6 +19,7 @@ import addin_verteilung as av
 import aufgaben
 import health_check
 import settings_store
+import gesundheit_store
 
 VERF = "00000000-0000-0000-0000-000000000033"
 KNOPF = "11111111-2222-3333-4444-555555555555"
@@ -34,7 +35,7 @@ def stand(monkeypatch):
         "_ADDIN_VERFASSEN_STAND": {"hash": "h", "version": SOLL, "seit": "2026-11-12"},
         "_ADDIN_MANIFEST_STAND": {"hash": "h", "version": "1.9.163"},
         "_ADDIN_VERTEILUNG": {},
-        "MAILBOX_HEALTH": {},
+        
     }
     monkeypatch.setattr(health_check, "_addin_id_aus_adresse",
                         lambda art: VERF if art == "verfassen" else KNOPF)
@@ -59,7 +60,7 @@ def _postfaecher(werte, fassungen: dict):
     for e, v in fassungen.items():
         r = health_check._check_addins({VERF: v, KNOPF: "1.9.163"})
         gesundheit[e] = {"checks": {"addin_verfassen": r["verfassen"]}}
-    werte["MAILBOX_HEALTH"] = gesundheit
+    gesundheit_store.ersetzen(gesundheit)
     return gesundheit
 
 
@@ -147,12 +148,12 @@ def test_ohne_pruefung_kein_falsches_ok(stand, monkeypatch):
     _uhr(monkeypatch, T0)
     assert abnahme._addin_fassung()["zustand"] == abnahme.UNBEKANNT
     # PowerShell-Fehler: Postfachprüfung lieferte „nicht abgefragt“.
-    stand["MAILBOX_HEALTH"] = {"a@x.example": {"checks": {
-        "addin_verfassen": health_check._check_addins(None)["verfassen"]}}}
+    gesundheit_store.ersetzen({"a@x.example": {"checks": {
+        "addin_verfassen": health_check._check_addins(None)["verfassen"]}}})
     assert abnahme._addin_fassung()["zustand"] == abnahme.UNBEKANNT
     # Ergebnisse gegen eine ÄLTERE Soll-Fassung zählen nicht als Befund.
-    stand["MAILBOX_HEALTH"] = {"a@x.example": {"checks": {"addin_verfassen": {
-        "status": "ok", "ist": "1.10.31", "soll": "1.10.31"}}}}
+    gesundheit_store.ersetzen({"a@x.example": {"checks": {"addin_verfassen": {
+        "status": "ok", "ist": "1.10.31", "soll": "1.10.31"}}}})
     assert abnahme._addin_fassung()["zustand"] == abnahme.UNBEKANNT
 
 
@@ -197,7 +198,7 @@ def test_abfragefehler_ist_nicht_nicht_installiert(stand, monkeypatch):
     r = health_check._check_addins({VERF: "!Der Vorgang wurde gedrosselt", KNOPF: "1.9.163"})
     assert r["verfassen"]["status"] == "skip" and "Abfrage fehlgeschlagen" in r["verfassen"]["detail"]
     assert "soll" not in r["verfassen"], "ein Abfragefehler ist kein Befund gegen das Soll"
-    stand["MAILBOX_HEALTH"] = {"a@x.example": {"checks": {"addin_verfassen": r["verfassen"]}}}
+    gesundheit_store.ersetzen({"a@x.example": {"checks": {"addin_verfassen": r["verfassen"]}}})
     assert abnahme._addin_fassung()["zustand"] == abnahme.UNBEKANNT
 
 

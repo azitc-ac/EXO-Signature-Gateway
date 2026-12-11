@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 import health_check
+import gesundheit_store
 
 WURZEL = Path(__file__).resolve().parent.parent
 
@@ -58,8 +59,8 @@ def test_geteiltes_postfach_ohne_addin_ist_kein_befund(soll, monkeypatch):
     import abnahme
     import settings_store
     gesundheit = {"geteilt@firma.at": {"checks": {"addin_verfassen": erg["verfassen"]}}}
-    monkeypatch.setattr(settings_store, "get",
-                        lambda k, d=None: gesundheit if k == "MAILBOX_HEALTH" else d)
+    gesundheit_store.ersetzen(gesundheit)
+    monkeypatch.setattr(settings_store, "get", lambda k, d=None: d)
     assert abnahme._addin_fassung()["zustand"] == abnahme.UNBEKANNT   # nicht als Zuweisung gezählt
 
 

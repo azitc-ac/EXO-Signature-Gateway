@@ -13,12 +13,13 @@ import aufgaben
 import ews_onprem
 import health_check
 import settings_store
+import gesundheit_store
 
 
 @pytest.fixture
 def werte(monkeypatch):
     w = {"EWS_ONPREM_URL": "https://exchange.firma.at/EWS/Exchange.asmx",
-         "ABWESENHEIT_AKTIV": True, "MAILBOX_HEALTH": {},
+         "ABWESENHEIT_AKTIV": True, 
          "HYBRID_POSTFAECHER": True}   # ohne Haken entfallen alle EWS-Aufgaben (abnahme._ohne_hybrid)
     alt = settings_store.get
     monkeypatch.setattr(settings_store, "get", lambda k, *a, **kw: w[k] if k in w else alt(k, *a, **kw))
@@ -42,7 +43,7 @@ def _offen():
 def test_ablehnung_wird_aufgabe(werte, monkeypatch):
     r = _pruefe(monkeypatch, "ErrorImpersonateUserDenied")
     assert r["ews_code"] == "ErrorImpersonateUserDenied"
-    werte["MAILBOX_HEALTH"] = {"max@firma.at": {"checks": {"abwesenheit": r}}}
+    gesundheit_store.ersetzen({"max@firma.at": {"checks": {"abwesenheit": r}}})
     p = abnahme._ews_bereich()
     assert p["zustand"] == abnahme.OFFEN and "max@firma.at" in p["befund"]
     assert "Scope" in p["zu_tun"]
@@ -52,7 +53,7 @@ def test_ablehnung_wird_aufgabe(werte, monkeypatch):
 def test_andere_fehler_keine_aufgabe(werte, monkeypatch):
     r = _pruefe(monkeypatch, "ErrorMailboxMoveInProgress")
     assert "ews_code" not in r
-    werte["MAILBOX_HEALTH"] = {"max@firma.at": {"checks": {"abwesenheit": r}}}
+    gesundheit_store.ersetzen({"max@firma.at": {"checks": {"abwesenheit": r}}})
     assert abnahme._ews_bereich()["zustand"] == abnahme.OK
     assert not _offen()
 
@@ -64,16 +65,16 @@ def test_ohne_ews_entfaellt(werte):
 
 def test_fehlende_rolle_nennt_rolle(werte, monkeypatch):
     r = _pruefe(monkeypatch, "ErrorImpersonationDenied")
-    werte["MAILBOX_HEALTH"] = {"max@firma.at": {"checks": {"abwesenheit": r}}}
+    gesundheit_store.ersetzen({"max@firma.at": {"checks": {"abwesenheit": r}}})
     assert "ApplicationImpersonation" in abnahme._ews_bereich()["zu_tun"]
 
 
 def test_einzahl_und_mehrzahl(werte, monkeypatch):
     r = _pruefe(monkeypatch, "ErrorImpersonateUserDenied")
-    werte["MAILBOX_HEALTH"] = {"max@firma.at": {"checks": {"abwesenheit": r}}}
+    gesundheit_store.ersetzen({"max@firma.at": {"checks": {"abwesenheit": r}}})
     p = abnahme._ews_bereich()
     assert "das Postfach max@firma.at" in p["befund"] and "Postfach/" not in p["befund"]
     assert p["zu_tun"].startswith("Dieses Postfach liegt")
-    werte["MAILBOX_HEALTH"]["erika@firma.at"] = {"checks": {"postfach_lesen": dict(r)}}
+    gesundheit_store.schreiben({"erika@firma.at": {"checks": {"postfach_lesen": dict(r)}}})
     p = abnahme._ews_bereich()
     assert "2 Postfächer" in p["befund"] and p["zu_tun"].startswith("Diese Postfächer liegen")

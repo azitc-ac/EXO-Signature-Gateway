@@ -23,6 +23,7 @@ import pytest
 import exo_mailboxes
 import health_check
 import settings_store
+import gesundheit_store
 
 HYBRID = "max.mustermann@firma.at"
 CLOUD = "erika.musterfrau@firma.at"
@@ -35,14 +36,14 @@ def umgebung(monkeypatch):
         "EWS_ONPREM_KONTO": "FIRMA\\svc-gateway", "EWS_ONPREM_KENNWORT": "alt",
         "MAILBOX_CONFIG": {"g-h": {"sig": True, "hybrid": True, "primary": HYBRID},
                            "g-c": {"sig": True, "primary": CLOUD}},
-        "MAILBOX_HEALTH": {
-            HYBRID: {"overall": "ok", "checks": {
-                "abwesenheit": {"status": "ok", "detail": "EWS-Zugriff: alt"},
-                "postfach_lesen": {"status": "skip", "detail": "entfällt"},
-                "template": {"status": "ok", "detail": "Vorlage"}}},
-            CLOUD: {"overall": "ok", "checks": {
-                "abwesenheit": {"status": "ok", "detail": "Graph"}}}},
     }
+    gesundheit_store.ersetzen({
+        HYBRID: {"overall": "ok", "checks": {
+            "abwesenheit": {"status": "ok", "detail": "EWS-Zugriff: alt"},
+            "postfach_lesen": {"status": "skip", "detail": "entfällt"},
+            "template": {"status": "ok", "detail": "Vorlage"}}},
+        CLOUD: {"overall": "ok", "checks": {
+            "abwesenheit": {"status": "ok", "detail": "Graph"}}}})
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: store.get(k, d))
     monkeypatch.setattr(settings_store, "force_update", lambda p: store.update(p))
     monkeypatch.setattr(settings_store, "update", lambda p: store.update(p))
@@ -81,10 +82,10 @@ def test_nachlauf_nur_hybrid_und_altes_ok_verworfen(umgebung):
         await asyncio.gather(*list(health_check._ews_lauf))
     asyncio.run(ablauf())
     assert laeufe == [[HYBRID]], "nur Hybrid-Nutzer, genau ein Lauf"
-    checks = store["MAILBOX_HEALTH"][HYBRID]["checks"]
+    checks = gesundheit_store.alle()[HYBRID]["checks"]
     assert "abwesenheit" not in checks and "postfach_lesen" not in checks
     assert checks["template"]["status"] == "ok", "andere Prüfungen bleiben"
-    assert store["MAILBOX_HEALTH"][CLOUD]["checks"]["abwesenheit"]["detail"] == "Graph"
+    assert gesundheit_store.alle()[CLOUD]["checks"]["abwesenheit"]["detail"] == "Graph"
     assert not health_check._ews_lauf
 
 

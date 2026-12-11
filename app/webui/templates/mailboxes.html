@@ -1125,7 +1125,7 @@ async function _postfaecherLaden(silent) {
     _hybridAbwesenheit = data.hybrid_abwesenheit === true;
     await loadPolicies();       // policy selects must be filled before row rendering reads them
     // Status-Spalte immer zeigen: /api/mailboxes liefert den letzten
-    // bekannten Gesundheitsstand aus MAILBOX_HEALTH mit; die Spalte ist damit
+    // bekannten Gesundheitsstand aus der Gesundheits-Datenbank mit; die Spalte ist damit
     // sofort da (Werte oder „–"), nicht erst nach Knopfdruck.
     _hasHealthData = true;
     massenVorlagenListe();

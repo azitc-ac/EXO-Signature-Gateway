@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.115 — 2026-12-11 — Postfach-Gesundheit in eigener Datenbank
+
+- Das Ergebnis der Postfachprüfung (Status und Einzelprüfungen je Postfach) liegt nicht mehr in `settings.json`, sondern in einer eigenen Datenbankdatei (`mailbox_health.db` im Datenverzeichnis). Es wächst mit der Zahl der Postfächer und machte bei vielen Postfächern den größten Teil der Einstellungsdatei aus; jede Änderung einer Einstellung schrieb es mit. Jetzt bleibt `settings.json` klein, und ein Prüflauf schreibt je Postfach eine Zeile.
+- Der bisherige Bestand wird beim ersten Start übernommen und danach aus `settings.json` entfernt. Nichts geht verloren; bricht die Übernahme ab, bleibt der alte Bestand erhalten und wird beim nächsten Start erneut übernommen.
+- Die Sicherung (Update & Backup) enthält die Gesundheit nicht mehr: Sie ist abgeleitet und wird beim nächsten Prüflauf (alle 30 Minuten) neu erzeugt. Das Diagnosepaket enthält statt aller Einträge die Zahl je Status und die auffälligen Postfächer.
+
+**Zu tun:** nichts.
+
 ## v1.15.114 — 2026-12-11 — Senden & S/MIME: Knöpfe „Signieren“ und „Verschlüsseln“ enden immer
 
 - Ein Klick auf „Signieren“ oder „Verschlüsseln“ in Classic Outlook konnte dauerhaft „… bearbeitet Ihre Anforderung“ anzeigen: Der Handler beendete den Vorgang nur, wenn alle Teilschritte (Anmeldung für die Fassungsmeldung, Kopfzeile lesen und setzen) zurückkamen oder nicht synchron warfen. Jetzt beendet eine feste Zeitgrenze von 3,5 Sekunden den Vorgang in jedem Fall; ein Fehler in einem Teilschritt hält den Knopf nicht mehr auf.
