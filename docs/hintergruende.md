@@ -268,6 +268,10 @@ Fix: unten „Erneut anmelden" ausführen — die App-Registrierung wird dabei w
 
 Ein eigenes Add-in neben dem Knopf: Es fügt beim Verfassen die Gateway-Signatur selbst ein (Outlook für Windows klassisch und neu, Outlook im Web, iOS/Android) — bei Antworten nach derselben Regel wie beim Versand, und es wechselt die Signatur, wenn sich Empfänger (interne Signatur) oder Absender (geteiltes Postfach) ändern. **Ohne dieses Add-in fügt beim Verfassen nichts automatisch ein.**
 
+## Add-in „Senden und S/MIME“
+
+Ein eigenes Add-in mit den Outlook-Knöpfen *Verschlüsseln*, *Signieren* und *S/MIME-Optionen*. Sein Manifest ist fest (Fassung 1.0.0.0): Es wird einmal im Admin Center bereitgestellt und nie aktualisiert. Optional prüft es beim Senden einer neuen HTML-Mail, ob die Signatur zur Vorlage passt, die das Gateway für diese Empfänger vorsieht, und tauscht sie nur bei Abweichung (Einstellung *Signatur beim Senden prüfen*, Vorgabe aus). Die Mail wird in jedem Fall gesendet; bei Zeitüberschreitung oder Fehler bleibt der Entwurf unverändert. Das Add-in meldet einmal je Tag seine Fassung; der Postfach-Status zeigt sie als *Add-in Senden*.
+
 ## Add-in: Anmeldung ohne Fenster (NAA)
 
 **Voraussetzung:** Das Add-in meldet sich ohne Fenster an (NAA, Nested App Authentication). Dafür braucht die Bootstrap-App eine SPA-Adresse `brk-multihub://…` und den Bereich `access_as_user`. Neue Installationen bekommen beides bei der Einrichtung; prüfen und nachtragen über *Anmeldung prüfen* unten bzw. die Abnahme.

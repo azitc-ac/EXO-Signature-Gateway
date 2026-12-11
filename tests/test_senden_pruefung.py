@@ -60,7 +60,7 @@ globalThis.msal = { createNestablePublicClientApplication: function () {
   if (f.token === 'fehlt') return Promise.reject(new Error('kein NAA'));
   return Promise.resolve({ acquireTokenSilent: function () { return Promise.resolve({ accessToken: 'T0K' }); } }); } };
 var t0 = Date.now();
-h.beimSenden({ completed: function (a) { p.fertig.push(a === undefined ? null : a); p.ms = Date.now() - t0;
+h[f.handler || 'beimSenden']({ completed: function (a) { p.fertig.push(a === undefined ? null : a); p.ms = Date.now() - t0;
   setTimeout(function () { process.stdout.write(JSON.stringify(p)); process.exit(0); }, f.nachlauf || 30); } });
 """
 
@@ -171,3 +171,19 @@ def test_kopf_traegt_nur_eine_neutrale_kennung():
     assert len(k) == 10 and all(z in "0123456789abcdef" for z in k)
     assert "Klassisch" not in k and sig_thread.vorlage_kennung("") == ""
     assert sig_thread.vorlage_kennung("A") != sig_thread.vorlage_kennung("B")
+
+
+@pytest.mark.parametrize("knopf", ["knopfVerschluesseln", "knopfSignieren"])
+def test_auch_ein_knopfdruck_meldet_die_fassung(knopf):
+    """Wer nur klickt und nie sendet, bleibt sonst ungemessen."""
+    p = _lauf(handler=knopf, aktiv=False)
+    meld = [a for a in p["abrufe"] if "/api/addin/senden/laufzeit" in a["url"]]
+    assert len(meld) == 1 and "client=PC" in meld[0]["url"], p["abrufe"]
+    assert p["fertig"] == [None]                # der Knopf beendet ohne Argument, wie bisher
+
+
+@pytest.mark.parametrize("knopf", ["knopfVerschluesseln", "knopfSignieren"])
+@pytest.mark.parametrize("route", ["500", "fehler", "haengt"])
+def test_meldung_haelt_den_knopf_nicht_auf(knopf, route):
+    p = _lauf(handler=knopf, route=route)
+    assert p["fertig"] == [None] and p["ms"] < 3500

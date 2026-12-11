@@ -49,14 +49,16 @@
 
   function umschalten(event, ziel) {
     var item = Office.context.mailbox.item;
+    var meldung = meldenBegrenzt();      // Fassung melden — auch, wer nur klickt und nie sendet, wird gemessen
     if (!item || !item.internetHeaders) {
       hinweis('Dieser Outlook-Client unterstützt das Setzen nicht');
-      return event.completed();
+      return meldung.then(function () { event.completed(); });
     }
-    lesen(item).then(function (jetzt) {
+    var haupt = lesen(item).then(function (jetzt) {
       var neu = jetzt === ziel ? 'keine' : ziel;
       return setzen(item, neu).then(function (ok) { hinweis(ok ? TEXT[neu] : 'Konnte nicht gesetzt werden'); });
-    }).catch(function () { /* Beiwerk */ }).then(function () { event.completed(); });
+    }).catch(function () { /* Beiwerk */ });
+    Promise.all([haupt, meldung]).then(function () { event.completed(); });
   }
 
   function knopfVerschluesseln(event) { umschalten(event, 'verschluesseln'); }
@@ -159,6 +161,11 @@
     }).catch(function () { /* Beiwerk */ });
   }
 
+  // Höchstens 2 s warten; Fehler und Hänger halten Knopf und Senden nie auf.
+  function meldenBegrenzt() {
+    return Promise.race([melden(), new Promise(function (ok) { setTimeout(ok, 2000); })]).catch(function () {});
+  }
+
   // Fragt die Einstellung ab (Vorgabe aus) und prüft bei „an“ die Signatur; sendet in JEDEM Fall.
   // Die Meldung der Fassung läuft nebenher und hält das Senden höchstens 2 s auf.
   function beimSenden(event) {
@@ -166,7 +173,7 @@
     function senden() { if (fertig) return; fertig = true; event.completed({ allowEvent: true }); }
     setTimeout(senden, GRENZE_MS);
     try {
-      var meldung = Promise.race([melden(), new Promise(function (ok) { setTimeout(ok, 2000); })]);
+      var meldung = meldenBegrenzt();
       var haupt = fetch(EXO_SENDEN.einstellung).then(function (r) { return r.ok ? r.json() : null; })
         .then(function (d) {
           if (!d || d.aktiv !== true) return null;

@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.105 — 2026-12-11 — Einrichtung und Einstellung für das Add-in „Senden & S/MIME“
+
+- In der Einrichtung gibt es einen Abschnitt **Senden & S/MIME** mit der Adresse des Manifests (kopieren, Erreichbarkeit prüfen), den Schritten im Admin Center und „Stand prüfen“. Das Manifest ist fest (Fassung 1.0.0.0); ein Aktualisieren ist nie nötig.
+- Neuer Schalter **Signatur beim Senden prüfen** (Vorgabe aus): Beim Senden einer neuen HTML-Mail gleicht das Add-in die Signatur mit der aktuellen Vorlage ab und tauscht sie nur bei Abweichung. Gesendet wird immer; bei jedem Fehler bleibt der Entwurf unverändert.
+- Ist der Schalter an und das Add-in im Admin Center nicht bereitgestellt, erscheint die Aufgabe „Add-in „Senden & S/MIME“ im Admin Center bereitstellen“.
+
+**Zu tun:** Nur wenn du die Prüfung beim Senden nutzen willst: unter *Einrichtung → Senden & S/MIME* das Add-in im Admin Center bereitstellen und den Schalter einschalten. Ohne Schalter ändert sich nichts.
+
 ## v1.15.104 — 2026-12-11 — Postfach-Status zeigt das Add-in „Senden & S/MIME“
 
 - Die Postfachprüfung fragt jetzt auch das Add-in „Senden & S/MIME“ ab: Je Postfach steht, ob Exchange es ausgeliefert hat und in welcher Fassung. Im Postfach-Status erscheint es als „Add-in Senden“ neben den beiden anderen.

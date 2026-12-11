@@ -121,6 +121,9 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     # Gleiches für das Knopf-Add-in — bis v1.12.85 nur als Warnung je Postfach.
     Aufgabe("addin-knopf-fassung", "Knopf-Add-in im Admin Center aktualisieren",
             abnahme._addin_knopf_fassung, "/setup#addin-knopf", seit="1.12.85"),
+    # Prüfung beim Senden eingeschaltet, aber das Add-in fehlt im Admin Center.
+    Aufgabe("addin-senden-bereitstellen", "Add-in „Senden & S/MIME“ im Admin Center bereitstellen",
+            abnahme._addin_senden_bereitgestellt, "/setup#addin-senden", seit="1.15.105"),
     # Hybrid-Postfächer ohne Verbindung zu Exchange lokal: unvollständiger Aufbau.
     Aufgabe("ews-anbindung", "Verbindung zu Exchange lokal für Hybrid-Postfächer eintragen",
             abnahme._ews_anbindung, "/settings#exchange-lokal-ews", dringend=True, seit="1.15.77"),

@@ -1101,6 +1101,30 @@ def _addin_bereitgestellt() -> dict:
     return _punkt(name, UNBEKANNT, "Der Stand der Bereitstellung ist noch nicht abgefragt.", weg)
 
 
+def _addin_senden_bereitgestellt() -> dict:
+    """Ist das Add-in „Senden & S/MIME“ im Admin Center bereitgestellt? Gleiche Quelle
+    wie `_addin_bereitgestellt` (gemerkter Katalogstand), nur zutreffend, solange die
+    Prüfung beim Senden eingeschaltet ist: Ohne das Add-in läuft sie nirgends, und ein
+    Betreiber ohne diese Prüfung hat nichts zu tun. Das Manifest ist fest — es gibt nie
+    ein Aktualisieren, nur das erste Bereitstellen."""
+    import addin_verteilung as av
+    import settings_store
+    name = "Senden-Add-in bereitgestellt"
+    if settings_store.get("SENDEN_PRUEFUNG_AKTIV") is not True:
+        return _punkt(name, ENTFAELLT, "Die Prüfung beim Senden ist nicht eingeschaltet.")
+    import health_check
+    soll = next((a["version"] for a in health_check._addin_soll() if a["art"] == "senden"), "")
+    stand = av.bereitstellung("senden", soll) if soll else {"zustand": av.BEREIT_UNBEKANNT, "seit": ""}
+    z = stand["zustand"]
+    weg = "Einrichtung → Senden & S/MIME: im Admin Center bereitstellen, dann „Stand prüfen“."
+    if av.bereitstellung_erledigt(z):
+        return _punkt(name, OK, av.bereitstellung_text(stand)[1])
+    if z == av.BEREIT_HOCHLADEN:
+        return _punkt(name, OFFEN, "Im Admin Center fehlt das Add-in „Senden & S/MIME“; ohne es läuft die "
+                                   "Prüfung beim Senden nicht.", weg)
+    return _punkt(name, UNBEKANNT, "Der Stand der Bereitstellung ist noch nicht abgefragt.", weg)
+
+
 def _addin_knopf_fassung() -> dict:
     """Wie `_addin_fassung`, für das Knopf-Add-in („Signatur und Abwesenheit“).
     Ein veralteter Knopf zeigt sich sonst allein als Warnung in der
@@ -1398,7 +1422,7 @@ def _teams_katalog_notfall() -> dict:
 PRUEFUNGEN = (_aussenadresse, _tls, _tls_neustart, _anmeldung, _naa, _exchange,
               _postfaecher, _signaturvorlage, _vorlage_standard_doppelt, _rueckweg, _regel_empfaenger, _regel_kennung,
               _regel_auto_ausnahme, _implicit_anmeldung,
-              _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_knopf_fassung, _ews_anbindung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
+              _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_knopf_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
               _smime_schluessel, _vertragsbedingungen, _erneuerung_unentschieden,
               _ablauf_ohne_erneuerung,
               _admin_passwort, _update_dienst, _fair_use, _wartende_zertifikate, _tls_rueckweg, _direktversand_probe, _dmarc_berichte,

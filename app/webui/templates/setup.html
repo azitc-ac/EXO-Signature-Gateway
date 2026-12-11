@@ -920,9 +920,10 @@
     {% endif %}
     {# Knopf und Verfassen-Add-in klar getrennt benennen — „Zeigt die
        Gateway-Signatur beim Verfassen“ läse sich wie das automatische Einfügen. #}
-    <p class="hint" style="margin:0 0 4px">Zwei Add-ins, beide einmalig im M365 Admin Center bereitzustellen:
-      der <strong>Knopf</strong> (Signatur und Abwesenheit per Klick) und das <strong>Verfassen-Add-in</strong>,
-      das die Signatur bei neuen Mails selbst einfügt</p>
+    <p class="hint" style="margin:0 0 4px">Drei Add-ins, jedes einmalig im M365 Admin Center bereitzustellen:
+      der <strong>Knopf</strong> (Signatur und Abwesenheit per Klick), das <strong>Verfassen-Add-in</strong>,
+      das die Signatur bei neuen Mails selbst einfügt, und <strong>Senden &amp; S/MIME</strong>
+      (Verschlüsseln/Signieren und optional eine Prüfung beim Senden)</p>
 
     <div id="addin-setup" {% if not s.ADDIN_ENABLED and not addin_modus %}style="display:none"{% endif %}>
       <div id="addin-handweg" style="margin:0 0 14px">
@@ -1086,6 +1087,32 @@
             und der Abfrage zustimmen.</li>
         </ol>
       </details>
+
+      <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
+      <h3 id="addin-senden" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">Senden &amp; S/MIME: Knöpfe und Prüfung beim Senden</h3>
+      <p class="hint" style="line-height:1.7;margin:0 0 8px">
+      Ein drittes Add-in mit den Outlook-Knöpfen <em>Verschlüsseln</em>, <em>Signieren</em> und <em>S/MIME-Optionen</em>. Es kann außerdem beim Senden prüfen, ob die Signatur zur aktuellen Vorlage passt, und sie bei Abweichung tauschen. Die Prüfung ist ein Zusatz: Ohne sie arbeitet das Add-in wie bisher. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-senden-und-smime" target="_blank" rel="noopener">Mehr dazu</a>
+      </p>
+      <ol style="margin:0 0 8px 18px;padding:0;font-size:13px;color:#374151;line-height:1.7">
+        <li>Adresse des Manifests kopieren:
+          <code style="font-size:12px;background:#f1f5f9;padding:3px 8px;border-radius:4px;border:1px solid #e2e8f0;word-break:break-all">{{ addin_senden.url }}</code>
+          <button class="btn secondary btn-sm" type="button" onclick="copyManifestUrl({{ addin_senden.url|tojson|forceescape }}, 'addin-senden-kopiert')">Kopieren</button>
+          <button class="btn secondary btn-sm" type="button" onclick="validateAddinManifest(this, {{ addin_senden.url|tojson|forceescape }}, 'addin-senden-validate-result')">Erreichbarkeit prüfen</button>
+          <span id="addin-senden-kopiert" style="font-size:11px;color:#16a34a;display:none">Kopiert ✓</span>
+          <span id="addin-senden-validate-result" hidden></span>
+          <br><span class="hint" id="addin-senden-fassung">Fassung {{ addin_senden.fassung }} — das Manifest ändert sich nicht; ein Aktualisieren im Admin Center ist nie nötig. Ob es in den Postfächern angekommen ist, zeigt die Spalte <em>Add-in Senden</em> im Postfach-Status.</span></li>
+        <li>Im <a href="https://admin.microsoft.com/Adminportal/Home#/Settings/IntegratedApps" target="_blank" rel="noopener">Admin Center unter Integrierte Apps</a> das Add-in über den Link zum Manifest bereitstellen und bei den Benutzern <strong>Alle Nutzer</strong> wählen.</li>
+        <li><button class="btn secondary btn-sm" type="button" onclick="addinStandPruefen(this)">Stand prüfen</button>
+          <span class="hint">liest den Katalog „Integrierte Apps“; die Verteilung selbst bleibt bei Microsoft (bis zu {{ verteil_stunden }} Stunden).</span></li>
+      </ol>
+      <div class="settings-row" style="margin-bottom:4px">
+        <label class="checkbox-label">
+          <input type="checkbox" id="senden-pruefung" data-schalter="SENDEN_PRUEFUNG_AKTIV" onchange="sendenPruefungUmschalten(this)" {% if s.SENDEN_PRUEFUNG_AKTIV %}checked{% endif %}>
+          Signatur beim Senden prüfen
+          <span id="senden-pruefung-result" style="font-size:12px;margin-left:8px"></span>
+        </label>
+      </div>
+      <p class="hint" style="margin:0 0 8px">Tauscht beim Senden einer neuen HTML-Mail die Signatur nur, wenn sie nicht mehr zur aktuellen Vorlage passt. Gesendet wird immer. Klassisches Outlook übernimmt das nach einem Neustart. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/funktionen.md" target="_blank" rel="noopener">Grenzen</a></p>
 
       {% if addin_lokal %}
       <details class="feld-gruppe" id="addin-lokal" style="margin-bottom:4px">
@@ -3181,6 +3208,12 @@ async function addinEnabledUmschalten(cb) {
   if (!await savePartial({ ADDIN_ENABLED: cb.checked }, 'addin-enabled-result')) {
     cb.checked = !cb.checked;
     document.getElementById('addin-setup').style.display = cb.checked ? '' : 'none';
+  }
+}
+
+async function sendenPruefungUmschalten(cb) {
+  if (!await savePartial({ SENDEN_PRUEFUNG_AKTIV: cb.checked }, 'senden-pruefung-result')) {
+    cb.checked = !cb.checked;
   }
 }
 
