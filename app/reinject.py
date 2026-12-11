@@ -7,6 +7,7 @@ import contextvars
 import threading
 import time as _time
 
+import bilanz
 import config
 import settings_store
 import smtp_senden
@@ -183,6 +184,25 @@ def zuletzt_abgewiesen() -> dict:
     return _zuletzt_abgewiesen.get() or {}
 
 
+def abgelehnte_nach_weiterleitung(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
+                                  abgelehnt: dict) -> None:
+    """Teilablehnung bei einer Übergabe, die NICHT über `send()` lief (Tenant-Weiterleitung an ein
+    zweites Gateway): dieselbe Behandlung — 4xx nur diese in die Warteschlange, 5xx abgewiesen mit
+    Audit und einer Meldung — und die Empfänger-Bilanz."""
+    vorlaeufig = {r: v for r, v in abgelehnt.items() if 0 < v[0] < 500}
+    endgueltig = {r: v for r, v in abgelehnt.items() if r not in vorlaeufig}
+    if vorlaeufig:
+        _fail_delivery(mail_from, list(vorlaeufig), content_bytes,
+                       "Empfänger vorläufig abgelehnt: "
+                       + "; ".join(f"{a} → {c}" for a, (c, _t) in vorlaeufig.items()), True)
+    if endgueltig:
+        import ablehnung
+        ablehnung.behandeln(mail_from, endgueltig, content_bytes)
+        bilanz.eintragen(list(endgueltig), bilanz.ABGEWIESEN, "vom Zielserver abgelehnt")
+    bilanz.eintragen([r for r in rcpt_tos if r.strip().lower() not in abgelehnt], bilanz.ZUGESTELLT,
+                     "weitergeleitet")
+
+
 def zuletzt_eingereiht() -> bool:
     """Hat der letzte `send()` in diesem Kontext (Task) Empfänger in die
     Warteschlange gelegt? Der Handler protokolliert die Mail dann als
@@ -245,6 +265,7 @@ def send(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
     ziel = _umleitung.get()
     if ziel is not None:
         ziel(mail_from, list(rcpt_tos), content_bytes)
+        bilanz.eintragen(rcpt_tos, bilanz.ZUGESTELLT, "umgeleitet")
         return WEG_NOTBETRIEB
     if _notfall_ausgerufen():
         # Exchange ist ausgefallen: nicht zurück an Exchange, sondern in die
@@ -255,6 +276,7 @@ def send(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
         try:
             notbetrieb.zustellen(mail_from, list(rcpt_tos), content_bytes, einreihen=queue_on_failure)
             log.info("NOTFALL: in die Kopie bzw. Direktversand: from=%s to=%s", mail_from, rcpt_tos)
+            bilanz.eintragen(rcpt_tos, bilanz.ZUGESTELLT, "notbetrieb")
         except Exception as exc:                                    # noqa: BLE001
             log.warning("NOTFALL: Zustellung im Notbetrieb fehlgeschlagen: %s", exc)
             _fail_delivery(mail_from, rcpt_tos, content_bytes, f"notbetrieb: {exc}", queue_on_failure)
@@ -303,6 +325,10 @@ def send(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
         ablehnung.behandeln(mail_from, endgueltig, content_bytes)
     zugestellt = [r for r in rcpt_tos
                   if r.strip().lower() not in eingereiht and r.strip().lower() not in endgueltig]
+    # Empfänger-Bilanz: eingereihte hat `held_mails.hold` schon eingetragen.
+    bilanz.eintragen(zugestellt, bilanz.ZUGESTELLT, "")
+    bilanz.eintragen([r for r in rcpt_tos if r.strip().lower() in endgueltig],
+                     bilanz.ABGEWIESEN, "vom Zielserver abgelehnt")
     if zugestellt:
         try:
             import held_mails

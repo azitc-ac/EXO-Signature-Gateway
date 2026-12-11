@@ -82,6 +82,8 @@ CONTEXTVAR_VORGABEN = {
     ("reinject", "_eingereiht"): None,
     ("reinject", "_zuletzt"): False,
     ("reinject", "_zuletzt_abgewiesen"): None,
+    ("bilanz", "_buch"): None,
+    ("bilanz", "_pause"): False,
     ("smtp_senden", "_laufend"): None,
     ("reinject", "_umleitung"): None,
     ("notbetrieb", "eingang_ordner"): "inbox",
@@ -92,6 +94,18 @@ CONTEXTVAR_VORGABEN = {
     ("probelauf", "_aktiv"): False,
     ("mail_trace", "_current"): "",
 }
+
+
+@pytest.fixture(autouse=True)
+def _bilanz_aus(monkeypatch):
+    """Die Empfänger-Bilanz (bilanz.py) prüft am Ende von handle_DATA. Tests, die `reinject.send`
+    nachbilden, trügen nie Ergebnisse ein und meldeten jede Mail als Lücke; sie prüfen etwas anderes.
+    Die Bilanz prüfen `tests/test_bilanz_zweige.py` und `tests/test_enc_gemischte_empfaenger.py`
+    (Fixture `bilanz_scharf`)."""
+    import bilanz
+    monkeypatch.setattr(bilanz, "PRUEFUNG", False)
+    monkeypatch.setattr(bilanz, "STRENG", False)
+    yield
 
 
 @pytest.fixture(autouse=True)

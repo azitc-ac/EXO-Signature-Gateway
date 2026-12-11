@@ -23,6 +23,8 @@ import settings_store
 import sig_thread
 import smime_kopf
 import signature_engine
+import bilanz
+import smtp_senden
 import stats
 
 log = logging.getLogger(__name__)
@@ -389,7 +391,8 @@ def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
     # Notbetrieb-Webmail: Exchange ist nicht erreichbar — die Meldung geht an
     # die Umleitung, das Webmail zeigt sie der Person an (notbetrieb_senden).
     if reinject.umgeleitet():
-        reinject.send(original_sender, [original_sender], ndr_bytes)
+        with bilanz.ausserhalb():
+            reinject.send(original_sender, [original_sender], ndr_bytes)
         return
 
     # Primär: Graph sendMail — Port 25 outbound ist z.B. in Azure blockiert,
@@ -575,6 +578,53 @@ class SignatureHandler:
         return "250 OK"
 
     async def handle_DATA(self, server, session, envelope):
+        """Nimmt die Mail an (siehe `_handle_DATA`) und prüft danach die Empfänger-Bilanz."""
+        bilanz.beginnen(list(envelope.rcpt_tos))
+        antwort = await self._handle_DATA(server, session, envelope)
+        if bilanz.PRUEFUNG and str(antwort).startswith("2"):
+            self._bilanz_pruefen(envelope)
+        return antwort
+
+    def _bilanz_pruefen(self, envelope) -> None:
+        """Jeder Empfänger einer angenommenen Mail hat genau ein Ergebnis (bilanz.py). Eine Lücke wird
+        laut gemeldet und die Mail ZURÜCKGEHALTEN, statt still verloren zu gehen."""
+        luecke, doppelt = bilanz.offen(), bilanz.doppelt()
+        if not luecke and not doppelt:
+            return
+        absender = envelope.mail_from
+        if luecke:
+            log.error("BILANZ: %d von %d Empfängern ohne Ergebnis, Mail wird zurückgehalten: from=%s to=%s",
+                      len(luecke), len(envelope.rcpt_tos), absender, luecke)
+            stats.increment("bilanz_luecke")
+        if doppelt:
+            log.error("BILANZ: Empfänger doppelt bedient: from=%s %s", absender, doppelt)
+            stats.increment("bilanz_doppelt")
+        try:
+            import mail_audit
+            import email as _e
+            kopf = _e.message_from_bytes(envelope.content[:65536])
+            gemeinsam = dict(sender=absender, subject=str(kopf.get("Subject") or "")[:200],
+                             message_id=str(kopf.get("Message-ID") or "").strip(),
+                             size_bytes=len(envelope.content))
+            if luecke:
+                mail_audit.log_event(recipients=luecke, action="bilanz_luecke",
+                                     error="ohne Ergebnis: " + ", ".join(luecke)[:250], **gemeinsam)
+            if doppelt:
+                mail_audit.log_event(recipients=list(doppelt), action="bilanz_doppelt",
+                                     error="doppelt: " + ", ".join(doppelt)[:250], **gemeinsam)
+        except Exception as exc:                                            # noqa: BLE001
+            log.error("BILANZ: Audit fehlgeschlagen: %s", exc)
+        if luecke:
+            try:
+                import held_mails
+                held_mails.hold(absender, luecke, envelope.content, reason="bilanz_luecke")
+            except Exception as exc:                                        # noqa: BLE001
+                log.error("BILANZ: Zurückhalten fehlgeschlagen — Mail für %s könnte verloren sein: %s", luecke, exc)
+        if bilanz.STRENG:
+            raise AssertionError(f"Empfänger-Bilanz: Lücke {luecke} / doppelt {doppelt} "
+                                 f"/ Ergebnisse {bilanz.ergebnisse()}")
+
+    async def _handle_DATA(self, server, session, envelope):
         # Trace-ID: ab hier trägt jede Log-Zeile dieser Transaktion den
         # "[mail:xxxxxxxx]"-Prefix (mail_trace.TraceFilter) — Suche nach der
         # ID liefert das komplette Bild der Nachricht
@@ -879,11 +929,13 @@ class SignatureHandler:
                         return "554 5.4.14 Routing-Schleife erkannt, Nachricht abgewiesen"
                     if _tziel:
                         import relay_stats
+                        _abl_marke = smtp_senden.beginnen()
                         try:
                             await asyncio.to_thread(
                                 reinject._relay_to_target, _tziel, sender, recipients, raw,
                                 antwort_s=reinject.ANTWORT_NACH_DATEN_S)
                         except Exception as exc:              # noqa: BLE001
+                            smtp_senden.beenden(_abl_marke)
                             log.error("Tenant-Weiterleitung %s → %s fehlgeschlagen: %s",
                                       _fremd_tenant, _tziel, exc)
                             relay_stats.merke_routing(
@@ -893,6 +945,9 @@ class SignatureHandler:
                             stats.increment("tenant_fehler")
                             _audit("tenant_fehler", error=f"Tenant-Weiterleitung→{_tziel}: {exc}")
                             return "451 4.4.0 Weiterleitung voruebergehend nicht moeglich"
+                        # Teilablehnung beim zweiten Gateway: dieselbe Behandlung wie in send().
+                        reinject.abgelehnte_nach_weiterleitung(
+                            sender, recipients, raw, smtp_senden.beenden(_abl_marke))
                         domain_routing.merke_weiterleitung(_fremd_tenant, _mid, recipients)
                         relay_stats.merke_routing(_tziel, len(raw), ok=True,
                                                   absender=sender, empfaenger=recipients,
@@ -972,6 +1027,7 @@ class SignatureHandler:
                              "verworfen (Transportregel greift)", _probe["probe_id"],
                              _probe["adresse"], _probe["laufzeit_s"])
                     _audit("regel_probe")
+                    bilanz.eintragen(recipients, bilanz.VERWORFEN, "Regelprobe")
                     return "250 OK"
 
             # ── Harvest-only mode (BCC to harvest address) ────────────────────
@@ -980,6 +1036,7 @@ class SignatureHandler:
                 import smime_harvest
                 result = smime_harvest.extract_and_store(msg, raw=raw)
                 log.info("S/MIME harvest-only: sender=%s cert=%s", sender, result)
+                bilanz.eintragen(recipients, bilanz.VERWORFEN, "Zertifikatsernte (nur Sammeladresse)")
                 return "250 OK"
 
             # ── ACME RFC 8823 challenge email interception ────────────────────
@@ -1005,6 +1062,8 @@ class SignatureHandler:
                             _acme_state.handle_challenge_email(pending, token_part1)
                         )
                         _acme_state._register_task(rcpt.lower(), _task)
+                        bilanz.eintragen(recipients, bilanz.VERWORFEN,
+                                         "ACME-Challenge, vom Gateway beantwortet")
                         return "250 OK"
 
             # ── MIME Observatory: capture test mails to inspect Exchange headers ──
@@ -1192,12 +1251,17 @@ class SignatureHandler:
                             log.info("S/MIME own-mail forwarded: stripped and "
                                      "re-delivered from=%s to=%s", sender, recipients)
                         else:
-                            log.info("S/MIME own-mail forwarded: strip failed, "
-                                     "discarding from=%s", sender)
+                            # Nie still verwerfen: unverändert (signiert) zustellen, Outlook
+                            # prüft die Signatur selbst.
+                            log.warning("S/MIME own-mail forwarded: strip failed — "
+                                        "unverändert zugestellt from=%s", sender)
+                            reinject.send(sender, recipients, raw)
                         return "250 OK"
 
                     if inner_part and loop_detector.is_signed(inner_part):
                         log.debug("Loop: signed inner from=%s, accepting", sender)
+                        bilanz.eintragen(recipients, bilanz.VERWORFEN,
+                                         "Schleifenschutz: innere Hülle trägt unsere Signatur")
                         return "250 OK"
 
                     if inner_part and not loop_detector.is_signed(inner_part):
@@ -1512,6 +1576,7 @@ class SignatureHandler:
                         # Bedienfall, kein Gateway-Fehler: nicht in „errors“ zählen,
                         # aber mit Protokollzeile, damit das Mailprotokoll ihn zeigt.
                         stats.increment("ohne_zertifikat")
+                        bilanz.eintragen(recipients, bilanz.ABGEWIESEN, "ohne Zertifikat, Meldung an den Absender")
                         _audit("ohne_zertifikat", error=f"kein Zertifikat für {', '.join(missing_early)[:200]}")
                         return "250 OK"
 
@@ -1904,6 +1969,7 @@ class SignatureHandler:
                     log.warning("Encryption requested by %s, but S/MIME is disabled for "
                                 "this mailbox — not sent, NDR", sender)
                     stats.increment("smime_encrypt_fehler")
+                    bilanz.eintragen(recipients, bilanz.ABGEWIESEN, "S/MIME nicht freigegeben, Meldung an den Absender")
                     _audit("smime_encrypt_fehler", error="S/MIME für den Absender nicht freigegeben")
                     return "250 OK"
                 wants_encryption = False
@@ -1990,6 +2056,7 @@ class SignatureHandler:
                                 _notif.send_portal_notification(
                                     sender, _sender_name, _rcpt, _p_subject,
                                     _portal_url, _retention)
+                                bilanz.eintragen([_rcpt], bilanz.PORTAL)
                                 log.info("Portal message created for %s (%s)", _rcpt,
                                          "encryption failed" if _enc_fehler else "no cert")
                             except Exception as _exc:
@@ -2014,6 +2081,7 @@ class SignatureHandler:
                             + "\n\nDie Nachricht wurde NICHT unverschlüsselt versandt. "
                             "Bitte wenden Sie sich an Ihren Administrator.\n"))
                         log.warning("Encryption failed for %s — NDR sent to %s", missing, sender)
+                        bilanz.eintragen(recipients, bilanz.ABGEWIESEN, "Verschlüsselung fehlgeschlagen, Meldung an den Absender")
                         _audit("smime_encrypt_fehler")
                         return "250 OK"
                     else:
@@ -2021,6 +2089,7 @@ class SignatureHandler:
                         log.warning("Encryption blocked: no cert for %s — NDR sent to %s",
                                     missing, sender)
                         stats.increment("ohne_zertifikat")
+                        bilanz.eintragen(recipients, bilanz.ABGEWIESEN, "ohne Zertifikat, Meldung an den Absender")
                         _audit("ohne_zertifikat", error=f"kein Zertifikat für {', '.join(missing)[:200]}")
                         return "250 OK"
                 if encrypted:
@@ -2156,6 +2225,8 @@ class SignatureHandler:
                 # than reveal the plaintext.
                 log.error("Encryption was requested but delivery failed — "
                           "suppressing fallback to prevent unencrypted delivery")
+                bilanz.eintragen([r for r in recipients if r.strip().lower() not in bilanz.bearbeitet()],
+                                 bilanz.ABGEWIESEN, "Verschlüsselung verlangt, Zustellung fehlgeschlagen")
                 _send_ndr(sender, recipients,
                           override_body=(
                               "Die Zustellung Ihrer verschlüsselten Mail ist fehlgeschlagen.\n"
@@ -2164,11 +2235,18 @@ class SignatureHandler:
                           ))
                 return "250 OK"
             if settings_store.get("FALLBACK_ON_ERROR"):
-                log.info("Fallback: forwarding original mail from=%s", sender)
+                # Nur an Empfänger ohne Ergebnis: Hat der Hauptweg schon zugestellt (und
+                # scheiterte erst danach, etwa beim Vermerken), ginge sonst dieselbe Mail
+                # ein zweites Mal hinaus, diesmal unsigniert.
+                _rest = [r for r in recipients if r.strip().lower() not in bilanz.bearbeitet()]
+                if not _rest:
+                    log.warning("Fallback entfällt: alle Empfänger sind schon bearbeitet (%s)", exc)
+                    return "250 OK"
+                log.info("Fallback: forwarding original mail from=%s to=%s", sender, _rest)
                 try:
                     # Markiert wie jeder Rückweg: sonst kommt die Mail erneut
                     # hierher, scheitert erneut und kreist.
-                    reinject.send(sender, recipients, loop_detector.mark_as_signed_bytes(raw))
+                    reinject.send(sender, _rest, loop_detector.mark_as_signed_bytes(raw))
                     stats.increment("fallback")
                     _audit("fallback", error=str(exc))
                 except Exception as fallback_exc:

@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.124 — 2026-12-11 — Empfänger-Bilanz: keine Mail geht still verloren oder doppelt hinaus
+
+- Jede angenommene Mail wird am Ende geprüft: Jeder Empfänger hat genau ein Ergebnis — zugestellt, Portal, abgewiesen, zurückgehalten oder absichtlich verworfen (mit Grund). Bleibt ein Empfänger ohne Ergebnis, steht ein Fehler im Protokoll, die Statistik zählt „Bilanz: Lücke“, das Mailprotokoll zeigt die Aktion „Bilanz: Lücke“, und die Mail wird zurückgehalten statt verloren zu gehen. Wird ein Empfänger doppelt bedient, meldet das Gateway „Bilanz: doppelt“.
+- Eigene signierte Post, die über eine externe Weiterleitung zurückkam und deren Signaturhülle sich nicht abnehmen ließ, wurde bisher verworfen. Sie wird jetzt unverändert zugestellt.
+- Scheitert nach der erfolgreichen Zustellung ein nachgelagerter Schritt (etwa der Vermerk für die Signaturkette) und ist „Bei Fehler Original weiterleiten“ aktiv, bekommen nur Empfänger ohne Ergebnis das Original. Bisher erhielten alle Empfänger die Mail ein zweites Mal, unsigniert.
+- Die Tenant-Weiterleitung an ein zweites Gateway behandelt abgelehnte Empfänger wie die übrige Zustellung (Meldung, Mailprotokoll, Warteschlange bei vorläufiger Ablehnung).
+**Zu tun:** nichts.
+
 ## v1.15.123 — 2026-12-11 — Direktversand: Start ohne Aufbewahrungsdatei
 
 - Fehlt beim Start des Direktversands die Datei mit der Aufbewahrungsdauer der Postfix-Protokolle, wird der Standardwert ohne Fehlermeldung verwendet.

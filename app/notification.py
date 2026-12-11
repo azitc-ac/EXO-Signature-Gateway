@@ -122,7 +122,9 @@ def _ueber_route_senden(to: str, subject: str, html: str, reply_to: str, sender:
     signiert DKIM). Fehlschläge übernimmt die Warteschlange."""
     try:
         import reinject
-        reinject.send(sender, [to], _mime_bauen(to, subject, html, reply_to, sender, attachments))
+        import bilanz
+        with bilanz.ausserhalb():                # Gateway-eigene Post, nicht die bearbeitete Mail
+            reinject.send(sender, [to], _mime_bauen(to, subject, html, reply_to, sender, attachments))
         log.info("Notification über Routing-Ziel übergeben from=%s to=%s: %s", sender, to, subject)
         return True
     except Exception as exc:                             # noqa: BLE001

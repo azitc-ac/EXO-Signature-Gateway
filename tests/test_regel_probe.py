@@ -473,3 +473,13 @@ def test_graph_aufrufe(monkeypatch):
     assert fund == {"id": "AAMk1", "ueber_gateway": False}
     assert asyncio.run(rp._loeschen(ADR, "AAMk1")) == ""
     assert anfragen[-1][0] == "DELETE" and anfragen[-1][1].endswith("/messages/AAMk1")
+
+
+def test_probe_ist_in_der_empfaengerbilanz_als_verworfen_verbucht(anlage, monkeypatch):
+    """Das absichtliche Verwerfen ist ein Ergebnis in der Bilanz (bilanz.py), kein stiller Verlust:
+    ohne Eintrag meldete die Prüfung am Ende eine Lücke und hielte die Probe zurück."""
+    import bilanz
+    monkeypatch.setattr(bilanz, "PRUEFUNG", True)
+    monkeypatch.setattr(bilanz, "STRENG", True)
+    _pid, _g, k = _kennung()
+    assert _durch(kopf=k, betreff=f"{rp.BETREFF} {k}") == "250 OK"      # STRENG wirft bei Lücke

@@ -165,6 +165,17 @@ def _ensure_dir() -> None:
 def hold(sender: str, recipients: list[str], raw_bytes: bytes,
          processed_msg: "_email_mod.message.Message | None" = None,
          reason: str = "maintenance") -> str:
+    """Mail in die Warteschlange legen (Einzelheiten: `_hold`) und für die
+    Empfänger-Bilanz (`bilanz.py`) als „zurückgehalten“ mit Grund eintragen."""
+    mail_id = _hold(sender, recipients, raw_bytes, processed_msg, reason)
+    import bilanz
+    bilanz.eintragen(recipients, bilanz.ZURUECKGEHALTEN, reason)
+    return mail_id
+
+
+def _hold(sender: str, recipients: list[str], raw_bytes: bytes,
+          processed_msg: "_email_mod.message.Message | None" = None,
+          reason: str = "maintenance") -> str:
     """Store a mail in the held queue. Returns the new mail ID.
 
     reason: "maintenance" (Wartungsmodus) oder "delivery_failed" (Zustellung nach
