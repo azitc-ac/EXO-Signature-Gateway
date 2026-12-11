@@ -89,11 +89,14 @@ def test_gemeinsame_remote_domain_wird_nie_entfernt():
 
 
 def test_parameter_aus_einstellungen():
-    p = rueckbau.parameter({"GATEWAY_NAME": " GW A ", "CLIENT_ID": "id", "TENANT_DOMAIN": "t.onmicrosoft.com",
-                            "MAILBOX_CONFIG": {"g1": {"primary": "B@x.example"}, "g2": {"primary": "a@x.example"}, "g3": {}}})
+    einst = {"GATEWAY_NAME": " GW A ", "CLIENT_ID": "id", "TENANT_DOMAIN": "t.onmicrosoft.com",
+             "MAILBOX_CONFIG": {"g1": {"primary": "B@x.example"}, "g2": {"primary": "a@x.example"}, "g3": {}}}
+    p = rueckbau.parameter(einst, "/tmp/liste.txt")
     assert p[p.index("-GatewayName") + 1] == "GW A"
-    assert p[p.index("-Mailboxes") + 1] == "a@x.example,b@x.example"
-    assert rueckbau.parameter({})[1] == "EXO Signature Gateway"
+    assert p[p.index("-MailboxesFile") + 1] == "/tmp/liste.txt"
+    assert "-Mailboxes" not in p                      # die Liste geht nie als Argument
+    assert rueckbau.postfaecher(einst) == ["a@x.example", "b@x.example"]
+    assert rueckbau.parameter({}, "")[1] == "EXO Signature Gateway"
 
 
 def test_ohne_anbindung_kein_anmeldeversuch(tmp_path, capsys):

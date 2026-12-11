@@ -10,6 +10,8 @@ param(
     [Parameter(Mandatory)][string]$CertPath,
     [string]$GatewayName = "EXO Signature Gateway",
     [string]$Members = "",
+    # Liste als Datei (eine Adresse je Zeile) statt als Argument: ein Argument ist unter Linux auf 128 KiB begrenzt.
+    [string]$MembersFile = "",
     # Signatur-Regelname aus der EINEN Python-Quelle; RuleNameOld = frueherer Name
     # fuer die einmalige In-place-Umbenennung. Leer = defensiver Rueckfall.
     [string]$RuleName = "",
@@ -23,6 +25,8 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+if ($MembersFile) { $Members = (@(Get-Content -LiteralPath $MembersFile -Encoding UTF8) -join ',') }
 
 # Python passes members as a single comma-separated string — split into array.
 # NOTE: the outer @() must wrap the whole if/else, not just the branches — otherwise

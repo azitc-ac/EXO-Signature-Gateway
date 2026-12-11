@@ -20,6 +20,10 @@ REGEL
 """
 from __future__ import annotations
 
+import contextlib
+import os
+import tempfile
+
 
 def lit(wert) -> str:
     """Inhalt für `'…'` — ohne die Anführungszeichen selbst."""
@@ -52,3 +56,39 @@ def ausgabe(proc) -> str:
     but no settings … have been modified“). EIN Weg für alle
     Aufrufer — tests/test_ps_ausgabe.py verbietet das Zusammensetzen von Hand."""
     return _FARBCODE.sub("", ((proc.stdout or "") + "\n" + (proc.stderr or ""))).strip()
+
+
+# ── Listen und Skripte an PowerShell übergeben ───────────────────────────────
+# Eine Mitgliederliste gehört NIE als Kommandozeilenargument an `pwsh`: Unter Linux darf ein einzelnes
+# Argument höchstens 131.072 Bytes lang sein (MAX_ARG_STRLEN), 5.000 Adressen à 26 Zeichen sind schon
+# mehr — `subprocess.run` scheitert dann mit „Argument list too long“, bevor Exchange etwas sieht.
+# Dasselbe gilt für ein Skript, das Adressen enthält und mit `-Command` übergeben wird. Deshalb: Liste
+# bzw. Skript in eine Datei (600, danach gelöscht) und deren Pfad übergeben.
+# Erzwungen von `tests/test_ps_argumente.py`.
+
+@contextlib.contextmanager
+def listendatei(werte):
+    """Liste als Textdatei, eine Zeile je Wert (UTF-8); liefert den Pfad, löscht die Datei danach.
+    Das Skript liest sie mit `Get-Content` und fügt die Zeilen zu seinem bisherigen Komma-Wert zusammen."""
+    fd, pfad = tempfile.mkstemp(prefix="ps-liste-", suffix=".txt")      # mkstemp: Modus 600
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write("\n".join(str(w) for w in werte))
+        yield pfad
+    finally:
+        with contextlib.suppress(OSError):
+            os.unlink(pfad)
+
+
+@contextlib.contextmanager
+def skriptdatei(text):
+    """Skripttext als `.ps1` (UTF-8 mit Kennung, 600) für `pwsh -File`; löscht die Datei danach."""
+    fd, pfad = tempfile.mkstemp(prefix="ps-skript-", suffix=".ps1")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8-sig") as f:
+            f.write(text)
+        yield pfad
+    finally:
+        with contextlib.suppress(OSError):
+            os.unlink(pfad)
+

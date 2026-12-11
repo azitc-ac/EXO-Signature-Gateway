@@ -5,6 +5,11 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.120 — 2026-12-11 — Große Postfachlisten bei Exchange-Abgleich
+
+- Verteilerliste, Regelaufteilung, App-Zugriffsbereich, Buchungsadressen und Rückbau-Vorschau übergeben ihre Adresslisten an PowerShell jetzt als Datei statt als Kommandozeilenargument. Unter Linux darf ein einzelnes Argument höchstens 128 KiB lang sein; ab etwa 4.500 Postfächern scheiterte der Abgleich mit „Argument list too long“, bevor Exchange erreicht wurde. Die Dateien sind nur für den Besitzer lesbar und werden nach dem Aufruf gelöscht.
+**Zu tun:** nichts.
+
 ## v1.15.119 — 2026-12-11 — Postfachliste: Speichern vieler Zeilen ohne Stillstand
 
 - Das Speichern der Postfachliste (auch „Alle Treffer“) berechnete für jede gesendete Zeile den Adressindex der Konfiguration neu; die Zeit wuchs quadratisch mit der Zahl der Zeilen. Bei 5.000 geänderten Postfächern stand die Weboberfläche gut 13 Sekunden, jetzt rund eine halbe Sekunde (2.500 Zeilen: 2,1 s → 0,2 s; 1.000 Zeilen: 0,36 s → 0,07 s). Der Index wird einmal je Speichervorgang gebaut.

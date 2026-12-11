@@ -26,6 +26,7 @@ param(
     [string]$RuleSig = "",
     [string]$RuleSmime = "",
     [string]$Mailboxes = "",
+    [string]$MailboxesFile = "",     # Liste als Datei statt als Argument (Linux: 128 KiB je Argument)
     # Nur zum Gegenprüfen: mit der Anmeldung eines ANDEREN Gateways im selben
     # Tenant nachsehen (lesend). Leer = mit -AppId anmelden.
     [string]$AnmeldeAppId = "",
@@ -34,6 +35,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($MailboxesFile) { $Mailboxes = (@(Get-Content -LiteralPath $MailboxesFile -Encoding UTF8) -join ',') }
 $gw = $GatewayName.Trim()
 if (-not $gw) { throw "Gateway-Name fehlt." }
 if ($Ausfuehren -and $Bestaetigung -cne $gw) {

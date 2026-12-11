@@ -21,13 +21,14 @@ import sys
 from pathlib import Path
 
 import config
+import ps_text
 
 _SKRIPT = Path(__file__).resolve().parent / "scripts" / "rueckbau.ps1"
 _EINSTELLUNGEN = Path(config.DATA_DIR) / "settings.json"
 _ZERTIFIKAT = Path(config.DATA_DIR) / "auth.pfx"
 
 
-def parameter(einstellungen: dict) -> list[str]:
+def parameter(einstellungen: dict, postfaecher_datei: str) -> list[str]:
     """Die Skriptparameter aus den Einstellungen — dieselben Schlüssel, aus denen
     die Einrichtung die Namen bildet (GATEWAY_NAME, EXO_RULE_SIG, EXO_RULE_SMIME)."""
     def wert(k: str) -> str:
@@ -35,13 +36,17 @@ def parameter(einstellungen: dict) -> list[str]:
         return v.strip() if isinstance(v, str) else ""
 
     gw = wert("GATEWAY_NAME") or "EXO Signature Gateway"
-    postfaecher = sorted({(e.get("primary") or "").strip().lower()
-                          for e in (einstellungen.get("MAILBOX_CONFIG") or {}).values()
-                          if isinstance(e, dict) and (e.get("primary") or "").strip()})
     return ["-GatewayName", gw, "-AppId", wert("CLIENT_ID"),
             "-Organization", wert("TENANT_DOMAIN"),
             "-RuleSig", wert("EXO_RULE_SIG"), "-RuleSmime", wert("EXO_RULE_SMIME"),
-            "-Mailboxes", ",".join(postfaecher), "-CertPath", str(_ZERTIFIKAT)]
+            "-MailboxesFile", postfaecher_datei, "-CertPath", str(_ZERTIFIKAT)]
+
+
+def postfaecher(einstellungen: dict) -> list[str]:
+    """Hauptadressen aller konfigurierten Postfächer (sortiert, ohne Doppelte)."""
+    return sorted({(e.get("primary") or "").strip().lower()
+                   for e in (einstellungen.get("MAILBOX_CONFIG") or {}).values()
+                   if isinstance(e, dict) and (e.get("primary") or "").strip()})
 
 
 def fehlt(einstellungen: dict, zertifikat: Path = _ZERTIFIKAT) -> list[str]:
@@ -66,11 +71,13 @@ def main(argv: list[str] | None = None) -> int:
         print("Keine Exchange-Anbindung — es fehlt: " + ", ".join(luecken)
               + ". Ohne Anbindung kann die Vorschau in Exchange nicht nachsehen.")
         return 2
-    befehl = ["pwsh", "-NoLogo", "-NonInteractive", "-File", str(_SKRIPT),
-              *parameter(einstellungen)]
-    if a.ausfuehren:
-        befehl += ["-Ausfuehren", "-Bestaetigung", a.bestaetigung]
-    return subprocess.run(befehl).returncode
+    # Postfachliste per Datei: ein Argument ist unter Linux auf 128 KiB begrenzt (ps_text.listendatei).
+    with ps_text.listendatei(postfaecher(einstellungen)) as liste:
+        befehl = ["pwsh", "-NoLogo", "-NonInteractive", "-File", str(_SKRIPT),
+                  *parameter(einstellungen, liste)]
+        if a.ausfuehren:
+            befehl += ["-Ausfuehren", "-Bestaetigung", a.bestaetigung]
+        return subprocess.run(befehl).returncode
 
 
 if __name__ == "__main__":

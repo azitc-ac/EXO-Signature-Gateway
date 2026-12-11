@@ -1390,8 +1390,6 @@ def run_mailbox_dg_update(app_id: str, tenant_domain: str, members: list[str]) -
         "-RuleName", waechter_regel.regelname(),
         "-RuleNameOld", waechter_regel.basis_regelname(),
     ]
-    if members:
-        cmd += ["-Members", ",".join(members)]
     # Im imap-Modus den IMAP-FullAccess gleich mit aktivieren, damit neu
     # aktivierte Postfächer nicht ohne IMAP-Zugriff bleiben (still durchfallen).
     mode = settings_store.reinject_mode()
@@ -1399,7 +1397,11 @@ def run_mailbox_dg_update(app_id: str, tenant_domain: str, members: list[str]) -
         cmd.append("-GrantImapFullAccess")
 
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=dg_zeitlimit(180, len(members)))
+        # Mitglieder per Datei: ein Argument ist unter Linux auf 128 KiB begrenzt (ps_text.listendatei).
+        with ps_text.listendatei(members) as liste:
+            if members:
+                cmd += ["-MembersFile", liste]
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=dg_zeitlimit(180, len(members)))
         output = ps_text.ausgabe(proc)
         if proc.returncode == 0:
             log.info("Mailbox DG update succeeded (%d members)", len(members))
@@ -1438,13 +1440,15 @@ def run_rule_split_setup(app_id: str, tenant_domain: str,
         "-SigRuleNameOld", waechter_regel.basis_regelname(),
         "-SmimeRuleName", regel_split.smime_regelname(),
     ]
-    if sig_members:
-        cmd += ["-SigMembers", ",".join(sig_members)]
-    if smime_members:
-        cmd += ["-SmimeMembers", ",".join(smime_members)]
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=dg_zeitlimit(
-            300, len(sig_members) + len(smime_members)))
+        # Listen per Datei: ein Argument ist unter Linux auf 128 KiB begrenzt (ps_text.listendatei).
+        with ps_text.listendatei(sig_members) as sig_datei, ps_text.listendatei(smime_members) as smime_datei:
+            if sig_members:
+                cmd += ["-SigMembersFile", sig_datei]
+            if smime_members:
+                cmd += ["-SmimeMembersFile", smime_datei]
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=dg_zeitlimit(
+                300, len(sig_members) + len(smime_members)))
         output = ps_text.ausgabe(proc)
         if proc.returncode == 0:
             log.info("Rule split ok (sig=%d, smime=%d)", len(sig_members), len(smime_members))
@@ -1517,13 +1521,14 @@ def run_app_access_policy_sync(app_id: str, tenant_domain: str) -> dict:
         "-CertPath", str(_AUTH_CERT_PATH),
         "-GroupName", f"{gateway_name} - App Scope",
     ]
-    if members:
-        cmd += ["-Members", ",".join(members)]
     try:
         # Die Scope-Gruppe wächst mit den aktiven Postfächern — dieselbe Bemessung
-        # wie die Verteilerliste (gleicher Abgleich dg_mitglieder.ps1).
-        proc = subprocess.run(cmd, capture_output=True, text=True,
-                              timeout=dg_zeitlimit(180, len(members)))
+        # wie die Verteilerliste (gleicher Abgleich dg_mitglieder.ps1). Liste per Datei.
+        with ps_text.listendatei(members) as liste:
+            if members:
+                cmd += ["-MembersFile", liste]
+            proc = subprocess.run(cmd, capture_output=True, text=True,
+                                  timeout=dg_zeitlimit(180, len(members)))
         output = ps_text.ausgabe(proc)
         ok = proc.returncode == 0
         (log.info if ok else log.error)(
@@ -1575,10 +1580,12 @@ $results | ConvertTo-Json -Compress
 Disconnect-ExchangeOnline -Confirm:$false
 """
     try:
-        proc = subprocess.run(
-            ["pwsh", "-NoProfile", "-NonInteractive", "-Command", ps_cmd],
-            capture_output=True, text=True, timeout=120,
-        )
+        # Das Skript enthält alle Adressen: als Datei, nicht als -Command-Argument (Linux: 128 KiB je Argument).
+        with ps_text.skriptdatei(ps_cmd) as skript:
+            proc = subprocess.run(
+                ["pwsh", "-NoProfile", "-NonInteractive", "-File", skript],
+                capture_output=True, text=True, timeout=120,
+            )
         output = ps_text.ausgabe(proc)
         if proc.returncode != 0:
             return {"ok": False, "urls": {}, "output": output}

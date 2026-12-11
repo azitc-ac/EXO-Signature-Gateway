@@ -34,11 +34,14 @@ param(
     [Parameter(Mandatory)][string]$CertPath,
     [Parameter(Mandatory)][string]$GroupName,
     [string]$Members = "",
+    [string]$MembersFile = "",      # Liste als Datei statt als Argument (Linux: 128 KiB je Argument)
     [string]$PolicyDescription = "EXO Signature Gateway - Graph/IMAP nur auf Gateway-Postfaecher"
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+if ($MembersFile) { $Members = (@(Get-Content -LiteralPath $MembersFile -Encoding UTF8) -join ',') }
 
 . (Join-Path $PSScriptRoot 'dg_mitglieder.ps1')
 

@@ -26,6 +26,9 @@ param(
     [string]$GatewayName = "EXO Signature Gateway",
     [string]$SigMembers = "",
     [string]$SmimeMembers = "",
+    # Listen als Dateien statt als Argument (Linux: 128 KiB je Argument)
+    [string]$SigMembersFile = "",
+    [string]$SmimeMembersFile = "",
     # Regelnamen aus der EINEN Python-Quelle (regel_split/waechter_regel).
     # SigRuleNameOld = frueherer Signatur-Name fuer die einmalige In-place-Umbenennung.
     # Leer = defensiver Rueckfall auf die abgeleitete Form.
@@ -40,6 +43,9 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+if ($SigMembersFile) { $SigMembers = (@(Get-Content -LiteralPath $SigMembersFile -Encoding UTF8) -join ',') }
+if ($SmimeMembersFile) { $SmimeMembers = (@(Get-Content -LiteralPath $SmimeMembersFile -Encoding UTF8) -join ',') }
 
 # Gemeinsame Mitgliederpflege (Sammelaufruf ab vielen Aenderungen) — eine Fassung.
 . (Join-Path $PSScriptRoot 'dg_mitglieder.ps1')
