@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.136 — 2026-12-11 — Textdatei-Anhänge werden nicht mehr verändert
+
+- Enthielt eine Mail nur einen HTML-Text (ohne Textfassung) und eine Textdatei als Anhang (etwa eine `.txt`-Datei), schrieb das Gateway die Textsignatur in den Inhalt dieses Anhangs statt in den Mailtext; ebenso konnte ein als Anhang angehängtes HTML-Dokument die Stelle des Mailtexts einnehmen. Die Erkennung „Anhang“ griff nie. Jetzt gilt jeder Teil mit Dateiname oder Disposition „attachment“ als Anhang und bleibt unberührt. Betroffene Mails sind nicht rückholbar; künftige Post kommt unverändert an.
+
+**Zu tun:** nichts.
+
 ## v1.15.135 — 2026-12-11 — Wiederholung mit gemischter Ablehnung: kein Empfänger ohne Ergebnis
 
 - Lehnt ein Zielserver bei der automatischen Wiederholung oder Freigabe einen Empfänger endgültig ab (5xx) und einen anderen vorübergehend (4xx), erhält der endgültig abgelehnte jetzt sein Ergebnis: Eintrag „abgewiesen“ im Mailprotokoll und eine Unzustellbarkeitsmeldung an den Absender (sofern aus den eigenen Domänen). Er bleibt nicht mehr in der Warteschlange liegen und verschwindet auch nicht ohne Meldung; es bleibt nur der vorübergehend abgelehnte zur nächsten Wiederholung.

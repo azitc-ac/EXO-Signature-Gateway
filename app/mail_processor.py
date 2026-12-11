@@ -749,13 +749,22 @@ def _make_image_part(cid: str, mime_type: str, data: bytes) -> email.mime.base.M
     return part
 
 
+def ist_anhang(teil: email.message.Message) -> bool:
+    """Ist der Teil ein Anhang (Disposition „attachment“ oder mit Dateiname) und nicht der Nachrichtentext?
+
+    ⚠️ Nicht `get_param("attachment", header="content-disposition")`: Für „attachment“ liefert das den
+    leeren String — und `not ''` ist wahr. Der alte Ausschluss griff nie, eine Textdatei als Anhang
+    bekam die Signatur in den Inhalt geschrieben."""
+    return teil.get_content_disposition() == "attachment" or bool(teil.get_filename())
+
+
 def _find_html_part_with_parent(
     node: email.message.Message,
     parent: email.message.Message | None,
 ) -> tuple[email.message.Message | None, email.message.Message | None]:
     if (
         node.get_content_type() == "text/html"
-        and not node.get_param("attachment", header="content-disposition")
+        and not ist_anhang(node)
     ):
         return node, parent
     if node.get_content_maintype() == "multipart":
@@ -794,9 +803,9 @@ def _inject_into_multipart(msg: email.message.Message, sig_html: str, sig_txt: s
 
     for part in msg.walk():
         ct = part.get_content_type()
-        if html_part is None and ct == "text/html" and not part.get_param("attachment", header="content-disposition"):
+        if html_part is None and ct == "text/html" and not ist_anhang(part):
             html_part = part
-        elif txt_part is None and ct == "text/plain" and not part.get_param("attachment", header="content-disposition"):
+        elif txt_part is None and ct == "text/plain" and not ist_anhang(part):
             txt_part = part
 
     log.info("_inject_into_multipart: html_part=%s txt_part=%s", html_part is not None, txt_part is not None)
@@ -2072,7 +2081,7 @@ def extract_html(msg: email.message.Message) -> str | None:
     if msg.get_content_type() == "text/html":
         return msg.get_payload(decode=True).decode(msg.get_content_charset() or "utf-8", errors="replace")
     for part in msg.walk():
-        if part.get_content_type() == "text/html" and not part.get_param("attachment", header="content-disposition"):
+        if part.get_content_type() == "text/html" and not ist_anhang(part):
             return part.get_payload(decode=True).decode(part.get_content_charset() or "utf-8", errors="replace")
     return None
 
@@ -2103,8 +2112,7 @@ def text_block_im_entwurf(msg: email.message.Message, texte: list[str]) -> bool:
 def extract_text(msg: email.message.Message) -> str | None:
     """Text/plain-Rumpf (kein Anhang), oder None. Gegenstück zu extract_html."""
     for part in msg.walk():
-        if part.get_content_type() == "text/plain" and not part.get_param(
-                "attachment", header="content-disposition"):
+        if part.get_content_type() == "text/plain" and not ist_anhang(part):
             return part.get_payload(decode=True).decode(
                 part.get_content_charset() or "utf-8", errors="replace")
     return None
