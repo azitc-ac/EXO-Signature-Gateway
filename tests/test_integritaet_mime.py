@@ -145,6 +145,22 @@ def _kennzahl(teil):
             teil.get_content_disposition(), hashlib.sha256(inhalt).hexdigest())
 
 
+def _text_erhalten(vorher, nachher, marke):
+    """Jedes sichtbare Wort des Nutzertexts steht noch da (Textteile ohne Anhänge), und `marke` ist dazugekommen."""
+    def text(m):
+        teile = [t.get_content() for t in m.walk()
+                 if t.get_content_maintype() == "text" and t.get_content_disposition() != "attachment"
+                 and not t.get_filename()]
+        return "\n".join(teile)
+
+    def sichtbar(t):
+        return " ".join(re.sub(r"<[^>]+>", " ", t).split())
+    ursprung, danach = sichtbar(text(vorher)), sichtbar(text(nachher))
+    for wort in ursprung.split():
+        assert wort in danach, f"Wort verloren: {wort[:60]!r}"
+    assert marke in danach, f"{marke} fehlt"
+
+
 def _lauf(anlage, msg):
     roh = msg.as_bytes(policy=email.policy.SMTP)
     class _U:
@@ -168,18 +184,7 @@ def test_signatur_aendert_nur_die_signatur(anlage, bauen):
     for kopf in ("From", "To", "Subject", "Message-ID", "Date"):
         assert str(nachher[kopf]) == str(vorher[kopf]), kopf
     # Nutzer-Text bleibt vollständig erhalten; Signatur ist dazugekommen
-    def text(m):
-        teile = [t.get_content() for t in m.walk()
-                 if t.get_content_maintype() == "text" and t.get_content_disposition() != "attachment"]
-        return "\n".join(teile)
-    def sichtbar(t):
-        return " ".join(re.sub(r"<[^>]+>", " ", t).split())
-    ursprung, danach = sichtbar(text(vorher)), sichtbar(text(nachher))
-    assert ursprung.split(" Sig")[0] in danach or all(w in danach for w in ursprung.split()), \
-        "Nutzertext nicht vollständig erhalten"
-    for wort in ursprung.split():
-        assert wort in danach, f"Wort verloren: {wort[:60]!r}"
-    assert "[Sig]" in danach, "Signatur fehlt"
+    _text_erhalten(vorher, nachher, "[Sig]")
     # HTML: das Original bleibt als Ganzes erhalten (nur vor </body> kommt die Signatur dazu)
     def htmls(m):
         return [t.get_content() for t in m.walk()
@@ -240,3 +245,171 @@ def test_anhang_erkennung_haelt_den_nachrichtentext_vom_anhang_getrennt():
     assert mail_processor.ist_anhang(teil('Content-Type: text/plain; name="a.txt"'))
     assert not mail_processor.ist_anhang(teil('Content-Disposition: inline'))
     assert not mail_processor.ist_anhang(teil('X-Leer: 1'))
+
+
+# ── S/MIME-signiert: die Signatur bleibt gültig, der Inhalt darunter unverändert ──
+
+@pytest.fixture
+def echtes_zertifikat(anlage, tmp_path):
+    """Test-CA und von ihr ausgestelltes Absenderzertifikat (openssl). Liefert den Pfad der CA zum Prüfen."""
+    import subprocess
+    import smime_store
+
+    def openssl(*args):
+        subprocess.run(["openssl", *args], check=True, capture_output=True, cwd=tmp_path)
+    (tmp_path / "ext.cnf").write_text(
+        "basicConstraints=CA:FALSE\nkeyUsage=digitalSignature,keyEncipherment\n"
+        f"extendedKeyUsage=emailProtection\nsubjectAltName=email:{ABS}\n")
+    openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", "ca.key", "-out", "ca.pem",
+            "-days", "1", "-subj", "/CN=Test-CA")
+    openssl("req", "-newkey", "rsa:2048", "-nodes", "-keyout", "k.pem", "-out", "c.csr", "-subj", f"/CN={ABS}")
+    openssl("x509", "-req", "-in", "c.csr", "-CA", "ca.pem", "-CAkey", "ca.key", "-CAcreateserial",
+            "-out", "c.pem", "-days", "1", "-extfile", "ext.cnf")
+    schluessel, zert = tmp_path / "k.pem", tmp_path / "c.pem"
+    anlage["mp"].setattr(smime_store, "get_signing_paths", lambda s, **_k: (zert, schluessel))
+    anlage["mp"].setattr(smime_store, "openssl_passin", lambda: ([], None))
+    anlage["mp"].setattr(smime_store, "get_signing_cert_path", lambda s, **_k: zert)
+    return tmp_path / "ca.pem"
+
+
+def _verifizieren(tmp_path, ca, daten):
+    import subprocess
+    datei = tmp_path / "pruefen.eml"
+    datei.write_bytes(daten)
+    return subprocess.run(["openssl", "smime", "-verify", "-CAfile", str(ca), "-in", str(datei)],
+                          capture_output=True)
+
+
+@pytest.mark.parametrize("bauen", [_alternative, _mit_anhaengen, _mit_angehaengter_mail,
+                                   _html_mit_txt_und_html_anhang, _nur_text], ids=lambda f: f.__name__)
+def test_smime_signierte_mail_ist_gueltig_und_der_inhalt_darunter_unveraendert(anlage, echtes_zertifikat,
+                                                                             tmp_path, bauen):
+    roh, aus = _lauf(anlage, bauen())
+    aussen = email.message_from_bytes(aus, policy=email.policy.default)
+    assert aussen.get_content_type() == "multipart/signed", "nicht signiert — der Test prüft nichts"
+    # Gültig gegen die Test-CA (Kette, Zweck, Hash über den gesendeten Inhalt)
+    pruefung = _verifizieren(tmp_path, echtes_zertifikat, aus)
+    assert pruefung.returncode == 0, pruefung.stderr.decode()[:300]
+    # Ein verändertes Byte im signierten Inhalt macht die Signatur ungültig (sonst prüft sie nichts)
+    signierter_teil = aussen.get_payload(0).as_bytes(policy=email.policy.SMTP)
+    grenze = aussen.get_boundary().encode()
+    anfang = aus.find(b"--" + grenze)
+    stelle = aus.find(b"Content-Type: ", anfang)           # erste Kopfzeile des signierten Inhalts
+    assert 0 < anfang < stelle < aus.rfind(b"Content-Type: application/pkcs7-signature"), \
+        "signierter Inhalt nicht gefunden"
+    kaputt = aus[:stelle] + b"content-Type: " + aus[stelle + 14:]
+    assert _verifizieren(tmp_path, echtes_zertifikat, kaputt).returncode != 0, "manipulierter Inhalt gilt als gültig"
+    assert signierter_teil, "kein signierter Teil"
+    # Der signierte Inhalt trägt dieselben Anhänge wie das Original
+    inhalt = aussen.get_payload(0)
+    vorher = email.message_from_bytes(roh, policy=email.policy.default)
+    assert [_kennzahl(t) for t in _blaetter(inhalt)] == [_kennzahl(t) for t in _blaetter(vorher)]
+    for teil in aussen.walk():
+        assert not teil.defects, (teil.get_content_type(), teil.defects)
+    assert b"\n" not in aus.replace(b"\r\n", b""), "einzelnes LF"
+
+
+# ── Graph-Weg: sendMail bekommt dasselbe, nur base64-kodiert ─────────────────
+
+@pytest.mark.parametrize("bauen", VARIANTEN, ids=lambda f: f.__name__)
+def test_graph_sendmail_uebertraegt_den_inhalt_unveraendert(anlage, monkeypatch, bauen):
+    """Was `send_via_graph_mime` hinausschickt (nach base64-Rückwandlung), trägt dieselben Anhänge und
+    denselben Text wie das, was ihm übergeben wurde — nur To/Cc dürfen sich ändern (Anzeigenamen)."""
+    import base64
+    import graph_reinject
+    gesendet = []
+
+    class _Antwort:
+        status_code = 202
+        text = ""
+
+    class _Client:
+        def __init__(self, *a, **k): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def post(self, url, content=None, headers=None, **k):
+            gesendet.append(content)
+            return _Antwort()
+    monkeypatch.setattr(graph_reinject.graph_client, "_acquire_token", lambda: "tok")
+    monkeypatch.setattr(graph_reinject.httpx, "Client", _Client)
+    monkeypatch.setattr(graph_reinject, "_sendmail_pruefen", lambda *a, **k: (None, None))
+    monkeypatch.setattr(graph_reinject, "_sendmail_vormerken", lambda *a, **k: None)
+    _roh, bearbeitet = _lauf(anlage, bauen())
+    assert graph_reinject.send_via_graph_mime(ABS, [EMPF], bearbeitet) is True
+    (rumpf,) = gesendet
+    aus = base64.b64decode(rumpf)
+    vorher = email.message_from_bytes(bearbeitet, policy=email.policy.default)
+    nachher = email.message_from_bytes(aus, policy=email.policy.default)
+    assert [_kennzahl(t) for t in _blaetter(nachher)] == [_kennzahl(t) for t in _blaetter(vorher)]
+    for kopf in ("From", "Subject", "Message-ID", "Date"):
+        assert str(nachher[kopf]) == str(vorher[kopf]), kopf
+    for t_vorher, t_nachher in zip(vorher.walk(), nachher.walk()):
+        if t_vorher.get_content_maintype() == "text" and not t_vorher.get_filename():
+            assert t_nachher.get_content() == t_vorher.get_content(), "Text verändert"
+        assert not t_nachher.defects
+    assert b"\n" not in aus.replace(b"\r\n", b""), "einzelnes LF"
+
+
+# ── Banner/Disclaimer (zusatz) und TNEF ──────────────────────────────────────
+
+@pytest.mark.parametrize("bauen", VARIANTEN, ids=lambda f: f.__name__)
+def test_banner_und_disclaimer_veraendern_nur_den_text(bauen):
+    """`inject(..., zusatz=True)` (Banner/Disclaimer) hält sich an dieselben Regeln wie die Signatur."""
+    import mail_processor
+    roh = bauen().as_bytes(policy=email.policy.SMTP)
+    msg = email.message_from_bytes(roh)
+    neu = mail_processor.inject(msg, "<p>[Banner]</p>", "[Banner]", zusatz=True)
+    aus = neu.as_bytes(policy=email.policy.SMTP)
+    vorher = email.message_from_bytes(roh, policy=email.policy.default)
+    nachher = email.message_from_bytes(aus, policy=email.policy.default)
+    assert [_kennzahl(t) for t in _blaetter(nachher)] == [_kennzahl(t) for t in _blaetter(vorher)]
+    _text_erhalten(vorher, nachher, "[Banner]")
+    for teil in nachher.walk():
+        assert not teil.defects
+    assert b"\n" not in aus.replace(b"\r\n", b"")
+
+
+def _tnef_mit_anhaengen(anhaenge):
+    """winmail.dat mit HTML-Text und gewöhnlichen Anhängen (ohne Content-ID)."""
+    import struct
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "daten"))
+    import tnef_testmail_erzeugen as g
+    teile = [struct.pack("<IH", 0x223E9F78, 0x0001)]
+    teile.append(g._attribut(g.EBENE_NACHRICHT, g.ATT_TNEFVERSION, struct.pack("<I", 0x00010000)))
+    teile.append(g._attribut(g.EBENE_NACHRICHT, g.ATT_OEMCODEPAGE, struct.pack("<II", 1252, 0)))
+    teile.append(g._attribut(g.EBENE_NACHRICHT, g.ATT_MAPIPROPS, g._mapi([
+        (g.PT_LONG, 0x3FDE, 65001),
+        (g.PT_BINARY, 0x1013, "<html><body><p>Mit Anlagen</p></body></html>".encode("utf-8"))])))
+    for name, typ, daten in anhaenge:
+        teile.append(g._attribut(g.EBENE_ANHANG, g.ATT_ATTACHRENDDATA,
+                                 struct.pack("<HIHHI", 1, 0xFFFFFFFF, 0xFFFF, 0xFFFF, 1)))
+        teile.append(g._attribut(g.EBENE_ANHANG, g.ATT_ATTACHTITLE, name.encode("cp1252") + b"\x00"))
+        teile.append(g._attribut(g.EBENE_ANHANG, g.ATT_ATTACHDATA, daten))
+        teile.append(g._attribut(g.EBENE_ANHANG, g.ATT_ATTACHMENT, g._mapi([
+            (g.PT_STRING8, 0x3707, name), (g.PT_STRING8, 0x370E, typ)])))
+    return b"".join(teile)
+
+
+def test_tnef_anhaenge_kommen_byte_genau_an():
+    """Outlook-TNEF (winmail.dat): Die entpackten Anhänge haben dieselben Bytes wie in der TNEF-Hülle —
+    auch nach dem Einfügen der Signatur — und die Signatur steht im Text, nicht in einem Anhang."""
+    import mail_processor
+    anhaenge = [("angebot.pdf", "application/pdf", PDFISCH),
+                ("daten.bin", "application/octet-stream", BINAER[:4000]),
+                ("notiz.txt", "text/plain", "Notiz äöü\r\nZeile 2\r\n".encode("cp1252"))]
+    m = email.message.EmailMessage(policy=email.policy.SMTP)
+    m["From"], m["To"], m["Subject"] = ABS, EMPF, "TNEF"
+    m.set_content("hallo")
+    m.add_attachment(_tnef_mit_anhaengen(anhaenge), maintype="application", subtype="ms-tnef",
+                     filename="winmail.dat")
+    neu = mail_processor.inject(email.message_from_bytes(m.as_bytes(policy=email.policy.SMTP)),
+                                "<p>[Sig]</p>", "[Sig]")
+    ergebnis = email.message_from_bytes(neu.as_bytes(policy=email.policy.SMTP), policy=email.policy.default)
+    gefunden = {t.get_filename(): t.get_payload(decode=True) for t in ergebnis.walk() if t.get_filename()}
+    for name, _typ, daten in anhaenge:
+        assert gefunden.get(name) == daten, f"Anhang {name} verändert oder fehlt"
+    assert "winmail.dat" not in gefunden
+    text = mail_processor.extract_html(ergebnis) or ""
+    assert "[Sig]" in text and "Mit Anlagen" in text
