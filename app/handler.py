@@ -328,6 +328,21 @@ def _apply_subject_tag(msg: email.message.Message, tag: str, outer_subject: str)
 
 def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
               override_body: str | None = None, abgelehnt: dict | None = None) -> None:
+    # Nur Absender aus den eigenen Tenant-Domänen bekommen eine Meldung: Bei eingehender Post ist der
+    # Absender oft gefälscht — eine Meldung an ihn wäre Rückstreuung (Backscatter). Sind weder
+    # Postfächer noch Domänen bekannt, lässt sich „extern“ nicht belegen: dann wie bisher melden.
+    import intern as _intern_ndr
+    _pf, _dom = _intern_ndr._postfaecher(), _intern_ndr._domaenen()
+    import exo_mailboxes as _exo_ndr
+    import mailbox_match
+    _eigen = (_intern_ndr.ist_intern(original_sender, _pf, _dom)
+              or _exo_ndr.ist_hybrid(original_sender)      # Hybrid-Nutzer, auch nach Neustart (Markierung)
+              or bool(mailbox_match.match_sender(settings_store.get("MAILBOX_CONFIG") or {}, original_sender)))
+    if (_pf or _dom) and not _eigen:
+        log.warning("Unzustellbarkeitsmeldung an externen Absender %s entfällt (Rückstreuung vermeiden)",
+                    original_sender)
+        stats.increment("ndr_extern_unterdrueckt")
+        return
     import ndr_bremse
     if not ndr_bremse.erlaubt(original_sender):
         log.error("Unzustellbarkeitsmeldung an %s unterdrückt: mehr als %d Meldungen in %d min — "
@@ -601,6 +616,14 @@ class SignatureHandler:
 
     async def handle_DATA(self, server, session, envelope):
         """Nimmt die Mail an (siehe `_handle_DATA`) und prüft danach die Empfänger-Bilanz."""
+        # Warteschlange voll (Anzahl oder Platz): vorübergehend ablehnen, BEVOR die Mail angenommen wird —
+        # Exchange bzw. der Absender wiederholt (bis zu 2 Tage). Danach wäre Zurückhalten nicht mehr möglich.
+        voll = held_mails.voll_grund()
+        if voll:
+            stats.increment("held_voll")
+            log.error("Warteschlange voll (%s) — Mail von %s vorübergehend abgelehnt (451)",
+                      voll, envelope.mail_from)
+            return "451 4.3.1 Warteschlange voll, bitte später erneut senden"
         bilanz.beginnen(list(envelope.rcpt_tos))
         antwort = await self._handle_DATA(server, session, envelope)
         if bilanz.PRUEFUNG and str(antwort).startswith("2"):

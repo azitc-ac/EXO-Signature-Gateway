@@ -4614,6 +4614,7 @@ def test_warteschlange_zeigt_neu_verarbeiten_und_nur_loeschen(seite, thema, brei
     echt = settings_store.get
     monkeypatch.setattr(settings_store, "get",
                         lambda k, *a, **kw: True if k == "SETUP_COMPLETE" else echt(k, *a, **kw))
+    monkeypatch.setattr(held_mails, "_WARNSCHWELLE", 2)
     roh = b"From: a@firma.example\r\nTo: b@extern.example\r\nSubject: Vertrag\r\n\r\nText\r\n"
     ids = [held_mails.hold("a@firma.example", ["b@extern.example"], roh, reason=g, verschluesselung_verlangt=v)
            for g, v in (("bilanz_luecke", True), ("schleife_vermutet", True), ("maintenance", False))]
@@ -4622,6 +4623,7 @@ def test_warteschlange_zeigt_neu_verarbeiten_und_nur_loeschen(seite, thema, brei
         pg.wait_for_selector("text=Neu verarbeiten", timeout=8000)
         text = pg.locator("body").inner_text()
         assert "Neu verarbeiten" in text and "nur Löschen" in text and "Zustellen" in text
+        assert "Warteschlange: 3 von 2000 Mails" in text, "Füllstand-Hinweis im Band fehlt"
         assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1") or breite < 500
         ziel = os.environ.get("DURCHSICHT_DIR")
         if ziel:

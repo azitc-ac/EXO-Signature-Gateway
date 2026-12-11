@@ -47,3 +47,45 @@ def test_handler_sendet_ueber_der_grenze_keine_meldung_und_zaehlt(monkeypatch):
         handler._send_ndr("max@firma.example", ["x@extern.example"])
     assert len(gesendet) == 2, "genau LIMIT Meldungen, der Rest unterdrückt"
     assert stats.get().get("ndr_unterdrueckt", 0) - vorher == 3
+
+
+def _ndr_fixture(monkeypatch, postfaecher, domaenen):
+    import handler
+    import intern
+    import reinject
+    gesendet = []
+    monkeypatch.setattr(intern, "_postfaecher", lambda: set(postfaecher))
+    monkeypatch.setattr(intern, "_domaenen", lambda: set(domaenen))
+    monkeypatch.setattr(reinject, "umgeleitet", lambda: True)
+    monkeypatch.setattr(reinject, "send", lambda *a, **k: gesendet.append(a))
+    return handler, gesendet
+
+
+def test_meldung_nur_an_absender_der_eigenen_domaenen(monkeypatch):
+    import stats
+    handler, gesendet = _ndr_fixture(monkeypatch, {"max@firma.example"}, {"firma.example"})
+    vorher = stats.get().get("ndr_extern_unterdrueckt", 0)
+    handler._send_ndr("max@firma.example", ["x@extern.example"])
+    handler._send_ndr("kollegin@firma.example", ["x@extern.example"])
+    handler._send_ndr("gefaelscht@fremd.example", ["x@extern.example"])
+    assert [a[0] for a in gesendet] == ["max@firma.example", "kollegin@firma.example"]
+    assert stats.get().get("ndr_extern_unterdrueckt", 0) - vorher == 1
+
+
+def test_ohne_bekannte_domaenen_wird_wie_bisher_gemeldet(monkeypatch):
+    """Lässt sich „extern“ nicht belegen (nichts bekannt), geht die Meldung hinaus — lieber eine zu viel."""
+    handler, gesendet = _ndr_fixture(monkeypatch, set(), set())
+    handler._send_ndr("max@firma.example", ["x@extern.example"])
+    assert len(gesendet) == 1
+
+
+def test_konfiguriertes_postfach_ohne_bekannte_domaene_gilt_als_eigen(monkeypatch):
+    """Ein Postfach aus der Postfachliste ist nie „extern“ — auch wenn Domänen/Zwischenspeicher fehlen."""
+    import settings_store
+    handler, gesendet = _ndr_fixture(monkeypatch, set(), {"andere.example"})
+    echt = settings_store.get
+    monkeypatch.setattr(settings_store, "get", lambda k, *a, **kw:
+                        {"g1": {"sig": True, "primary": "max@firma.example"}} if k == "MAILBOX_CONFIG"
+                        else echt(k, *a, **kw))
+    handler._send_ndr("max@firma.example", ["x@extern.example"])
+    assert len(gesendet) == 1

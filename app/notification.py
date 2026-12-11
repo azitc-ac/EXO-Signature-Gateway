@@ -536,6 +536,8 @@ def send_daily_report(daily: dict, total: dict) -> bool:
          if dval("held_ueber_schwelle") else ""),
         (_row("Warteschlange VOLL — Mails nicht zurückgehalten", str(dval("held_voll")), "#e74c3c")
          if dval("held_voll") else ""),
+        (_row("Meldungen an externe Absender unterdrückt (Rückstreuung)", str(dval("ndr_extern_unterdrueckt")), "#888")
+         if dval("ndr_extern_unterdrueckt") else ""),
         (_row("Meldungen an Absender unterdrückt (Flut)", str(dval("ndr_unterdrueckt")), "#e74c3c")
          if dval("ndr_unterdrueckt") else ""),
         # Herkunftsprüfung: nur bei Post ohne Tenant-Kennung, dann MIT

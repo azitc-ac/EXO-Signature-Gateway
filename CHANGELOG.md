@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.133 — 2026-12-11 — Volle Warteschlange: 451 statt Verlust; keine Meldungen an externe Absender
+
+- Ist die Warteschlange zurückgehaltener Mails voll (2.000 Mails) oder der freie Speicherplatz unter 1 GB, antwortet das Gateway im SMTP-Dialog vorübergehend mit 451 — vor der Annahme. Exchange bzw. der Absender stellt die Mail später erneut zu (bis zu 2 Tage); nichts geht verloren und nichts geht unbearbeitet hinaus. Ab 100 Mails zeigt ein Band „Warteschlange: n von 2000 Mails“; das Gateway nimmt dann weiter an, du solltest die Warteschlange aber leeren (Einstellungen → Erweitert).
+- Unzustellbarkeitsmeldungen gehen nur noch an Absender aus den eigenen Domänen. Bei eingehender Post ist der Absender oft gefälscht; eine Meldung an ihn wäre Rückstreuung. Für externe Absender bleibt das Ergebnis „abgewiesen“ im Mailprotokoll, die Zahl der unterdrückten Meldungen steht im Tagesbericht. Sind noch keine Postfächer und Domänen bekannt, meldet das Gateway wie bisher.
+
+**Zu tun:** nichts.
+
 ## v1.15.132 — 2026-12-11 — Warteschlange verwirft nichts mehr, Meldungen an Absender begrenzt
 
 - Die Warteschlange zurückgehaltener Mails verwarf ab 100 Einträgen still die älteste — obwohl diese Mail bei Wartungsmodus, Zustellfehler oder Verdacht die einzige Kopie sein kann. Jetzt bleibt jede Mail erhalten: Ab 100 Einträgen meldet das Gateway das im Protokoll und im Tagesbericht („Warteschlange über der Warnschwelle“); an der harten Grenze von 2.000 Mails lehnt es das Zurückhalten ab und meldet „Warteschlange VOLL“ — dann wird die Mail wie bei jedem anderen Fehler vor dem Zurückhalten behandelt, statt eine ältere zu löschen. Prüfe die Warteschlange unter Einstellungen → Erweitert und gib Mails frei oder lösche sie.

@@ -129,6 +129,7 @@
             align-items:center;flex-wrap:wrap">
   <strong>Mails brauchen deine Entscheidung</strong>
   <span>
+    {%- if _bil.voll %} Warteschlange: {{ _bil.voll }} von {{ _bil.voll_max }} Mails — ist sie voll, nimmt das Gateway vorübergehend nichts mehr an.{% endif %}
     {%- if _bil.unklar %} {{ _bil.unklar }} {{ wort(_bil.unklar, 'Mail', 'Mails') }} mit unklarem Zustellstatus (Verbindung brach nach dem Senden ab — vielleicht schon angekommen, deshalb keine automatische Wiederholung).{% endif %}
     {%- if _bil.schleife %} {{ _bil.schleife }} {{ wort(_bil.schleife, 'Mail', 'Mails') }} mit vermuteter Schleife.{% endif %}
     {%- if _bil.luecke %} {{ _bil.luecke }} {{ wort(_bil.luecke, 'Mail', 'Mails') }} mit Bilanz-Lücke (mindestens ein Empfänger ohne Ergebnis).{% endif %}

@@ -29,6 +29,7 @@ _HELD_DIR = Path(config.DATA_DIR) / "held_mails"
 # statt dass still eine ältere Mail verschwindet.
 _WARNSCHWELLE = 100
 _HARTE_GRENZE = 2000
+_MIN_FREI_BYTES = 1024 ** 3        # unter 1 GiB freiem Platz nimmt das Gateway nichts mehr an
 
 
 class WarteschlangeVoll(RuntimeError):
@@ -182,6 +183,24 @@ def hold(sender: str, recipients: list[str], raw_bytes: bytes,
     return mail_id
 
 
+def voll_grund() -> str | None:
+    """Warum die Warteschlange nichts mehr aufnimmt (Anzahl an der harten Grenze, Platz knapp) — sonst
+    None. Das Gateway antwortet dann im SMTP-Dialog mit 451, BEVOR es die Mail annimmt: Exchange bzw.
+    der Absender stellt sie später erneut zu, nichts geht verloren und nichts unbearbeitet hinaus."""
+    import shutil
+    _ensure_dir()
+    anzahl = sum(1 for _ in _HELD_DIR.glob("*.json"))
+    if anzahl >= _HARTE_GRENZE:
+        return f"{anzahl} Mails in der Warteschlange (Grenze {_HARTE_GRENZE})"
+    try:
+        frei = shutil.disk_usage(_HELD_DIR).free
+    except OSError:
+        return None
+    if frei < _MIN_FREI_BYTES:
+        return f"nur noch {frei // (1024 * 1024)} MB Speicherplatz frei"
+    return None
+
+
 def _hold(sender: str, recipients: list[str], raw_bytes: bytes,
           processed_msg: "_email_mod.message.Message | None" = None,
           reason: str = "maintenance", verschluesselung_verlangt: bool = False) -> str:
@@ -206,12 +225,12 @@ def _hold(sender: str, recipients: list[str], raw_bytes: bytes,
 
     # Nie die älteste verwerfen (sie kann die einzige Kopie sein): melden, an der harten Grenze ablehnen.
     anzahl = sum(1 for _ in _HELD_DIR.glob("*.json"))
-    if anzahl >= _HARTE_GRENZE:
+    voll = voll_grund()
+    if voll:
         import stats
         stats.increment("held_voll")
-        log.error("held_mails: Warteschlange voll (%d Mails, harte Grenze) — Mail von %s NICHT "
-                  "zurückgehalten", anzahl, sender)
-        raise WarteschlangeVoll(f"{anzahl} Mails in der Warteschlange")
+        log.error("held_mails: Warteschlange voll (%s) — Mail von %s NICHT zurückgehalten", voll, sender)
+        raise WarteschlangeVoll(voll)
     if anzahl >= _WARNSCHWELLE:
         import stats
         stats.increment("held_ueber_schwelle")

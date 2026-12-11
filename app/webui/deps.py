@@ -294,12 +294,15 @@ def _bilanz_gemeldet() -> dict | None:
         import mail_audit
         from datetime import date, timedelta
         gruende = held_mails.gruende_zaehlen()
-        stand = {"unklar": gruende.get("zustellstatus_unklar", 0),
+        gesamt = sum(gruende.values())
+        stand = {"voll": gesamt if gesamt >= held_mails._WARNSCHWELLE else 0,
+                 "voll_max": held_mails._HARTE_GRENZE,
+                 "unklar": gruende.get("zustellstatus_unklar", 0),
                  "schleife": gruende.get("schleife_vermutet", 0),
                  "luecke": gruende.get("bilanz_luecke", 0),
                  "doppelt": mail_audit.count_events(
                      action="bilanz_doppelt", date_from=(date.today() - timedelta(days=1)).isoformat())}
-        return stand if any(stand.values()) else None
+        return stand if any(v for k, v in stand.items() if k != "voll_max") else None
     except Exception:                                       # noqa: BLE001
         return None
 
