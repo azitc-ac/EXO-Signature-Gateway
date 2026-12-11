@@ -618,7 +618,10 @@ class SignatureHandler:
         if luecke:
             try:
                 import held_mails
-                held_mails.hold(absender, luecke, envelope.content, reason="bilanz_luecke")
+                # Das Original (unverarbeitet) wird zurückgehalten: Verlangte die Mail Verschlüsselung,
+                # sperrt die Freigabe den Klartextversand (held_mails.freigabe_sperre).
+                held_mails.hold(absender, luecke, envelope.content, reason="bilanz_luecke",
+                                verschluesselung_verlangt=bilanz.verlangt_verschluesselung())
             except Exception as exc:                                        # noqa: BLE001
                 log.error("BILANZ: Zurückhalten fehlgeschlagen — Mail für %s könnte verloren sein: %s", luecke, exc)
         if bilanz.STRENG:
@@ -1983,6 +1986,7 @@ class SignatureHandler:
                          "aus — unverschlüsselt", sender)
             if wants_encryption:
                 import smime_encrypt
+                bilanz.verschluesselung_verlangt()
                 # Trigger und alte Tags VOR dem Verschlüsseln aus Betreff und
                 # Thread-Topic der inneren Nachricht nehmen — sonst trägt die
                 # Hülle „#enc“ zum Empfänger, der es nach dem Entschlüsseln sieht.

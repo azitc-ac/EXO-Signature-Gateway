@@ -5,6 +5,11 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.129 — 2026-12-11 — Zurückgehaltene Mails mit verlangter Verschlüsselung gehen nie im Klartext hinaus
+
+- Wird eine Mail unverarbeitet zurückgehalten (etwa bei einer Bilanz-Lücke) und hatte der Absender Verschlüsselung verlangt, ist die Freigabe in der Warteschlange gesperrt: Sie würde das Original im Klartext senden, mit sichtbarem Auslöser im Betreff. Die Oberfläche nennt den Grund; die Mail lässt sich löschen und vom Absender neu senden.
+**Zu tun:** nichts.
+
 ## v1.15.128 — 2026-12-11 — Mailprotokoll: Namen der neuen Fehler-Aktionen
 
 - Im Mailprotokoll erscheinen „Empfänger abgewiesen“, „Bilanz: Lücke“, „Bilanz: doppelt“ und „Schleife vermutet“ mit Namen und der Farbe der Gruppe „Fehler“.

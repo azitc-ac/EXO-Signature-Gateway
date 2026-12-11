@@ -173,6 +173,9 @@ async def api_held_mail_release(mail_id: str, _: str = Depends(_require_admin)):
     result = _held_mails_mod.get_raw(mail_id)
     if result is None:
         raise HTTPException(404, "Mail not found")
+    sperre = _held_mails_mod.freigabe_sperre(mail_id)
+    if sperre:
+        return JSONResponse({"ok": False, "error": sperre}, status_code=409)
     from_addr, to_addrs, raw_bytes = result
     try:
         await asyncio.get_event_loop().run_in_executor(

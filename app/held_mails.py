@@ -164,10 +164,10 @@ def _ensure_dir() -> None:
 @probelauf.ohne_wirkung("")
 def hold(sender: str, recipients: list[str], raw_bytes: bytes,
          processed_msg: "_email_mod.message.Message | None" = None,
-         reason: str = "maintenance") -> str:
+         reason: str = "maintenance", verschluesselung_verlangt: bool = False) -> str:
     """Mail in die Warteschlange legen (Einzelheiten: `_hold`) und für die
     Empfänger-Bilanz (`bilanz.py`) als „zurückgehalten“ mit Grund eintragen."""
-    mail_id = _hold(sender, recipients, raw_bytes, processed_msg, reason)
+    mail_id = _hold(sender, recipients, raw_bytes, processed_msg, reason, verschluesselung_verlangt)
     import bilanz
     bilanz.eintragen(recipients, bilanz.ZURUECKGEHALTEN, reason)
     return mail_id
@@ -175,7 +175,7 @@ def hold(sender: str, recipients: list[str], raw_bytes: bytes,
 
 def _hold(sender: str, recipients: list[str], raw_bytes: bytes,
           processed_msg: "_email_mod.message.Message | None" = None,
-          reason: str = "maintenance") -> str:
+          reason: str = "maintenance", verschluesselung_verlangt: bool = False) -> str:
     """Store a mail in the held queue. Returns the new mail ID.
 
     reason: "maintenance" (Wartungsmodus) oder "delivery_failed" (Zustellung nach
@@ -238,6 +238,8 @@ def _hold(sender: str, recipients: list[str], raw_bytes: bytes,
         "html_preview": html_preview,
         "raw_mime_b64": base64.b64encode(raw_bytes).decode(),
     }
+    if verschluesselung_verlangt:
+        entry["verschluesselung_verlangt"] = True
     # Nur der Zustellfehler-Grund bekommt einen Auto-Retry-Zeitplan; Wartungsmodus-
     # Mails werden bewusst manuell freigegeben.
     if reason == "delivery_failed":
@@ -285,6 +287,21 @@ def get_preview_html(mail_id: str) -> str | None:
         return json.loads(p.read_text(encoding="utf-8")).get("html_preview") or ""
     except Exception:
         return None
+
+
+def freigabe_sperre(mail_id: str) -> str | None:
+    """Grund, warum die Freigabe gesperrt ist — sonst None. Eine Mail, die unverarbeitet zurückgehalten
+    wurde und Verschlüsselung verlangte, ginge bei der Freigabe im Klartext hinaus (die Freigabe schickt
+    den gespeicherten Inhalt unverändert): nie. Löschen oder vom Absender neu senden lassen."""
+    p = _HELD_DIR / f"{mail_id}.json"
+    try:
+        d = json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    if d.get("verschluesselung_verlangt"):
+        return ("Die Mail verlangte Verschlüsselung und liegt unverarbeitet hier. Eine Freigabe würde sie "
+                "im Klartext senden — das tut das Gateway nie. Lösche sie und lass sie vom Absender neu senden.")
+    return None
 
 
 def get_raw(mail_id: str) -> tuple[str, list[str], bytes] | None:

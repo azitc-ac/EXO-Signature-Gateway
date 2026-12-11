@@ -49,7 +49,19 @@ def _norm(adresse) -> str:
 
 
 def beginnen(empfaenger) -> None:
-    _buch.set({"soll": [_norm(r) for r in empfaenger], "ist": {}})
+    _buch.set({"soll": [_norm(r) for r in empfaenger], "ist": {}, "verschluesselung": False})
+
+
+def verschluesselung_verlangt() -> None:
+    """Der Handler merkt: Für diese Mail ist Verschlüsselung verlangt (und nicht abbedungen). Wird sie
+    unverarbeitet zurückgehalten, darf die Freigabe sie nie im Klartext hinausschicken."""
+    buch = _buch.get()
+    if buch is not None:
+        buch["verschluesselung"] = True
+
+
+def verlangt_verschluesselung() -> bool:
+    return bool((_buch.get() or {}).get("verschluesselung"))
 
 
 def eintragen(empfaenger, art: str, grund: str = "") -> None:

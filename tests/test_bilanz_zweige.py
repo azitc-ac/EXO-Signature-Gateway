@@ -49,7 +49,9 @@ def bilanz_scharf(anlage, monkeypatch):                                  # noqa:
     import held_mails
     import smime_encrypt
     festgehalten = []
-    monkeypatch.setattr(held_mails, "_hold", lambda s, r, c, p=None, reason="": festgehalten.append((list(r), reason)) or "id1")
+    sperren = []
+    monkeypatch.setattr(held_mails, "_hold", lambda s, r, c, p=None, reason="", v=False:
+                        (festgehalten.append((list(r), reason)), sperren.append(v)) and "id1")
     monkeypatch.setattr(held_mails, "merke_zugestellt", lambda *a, **k: None)
     monkeypatch.setattr(reinject, "_notfall_ausgerufen", lambda: False)
     zustand = {"abgelehnt": {}, "wirft": None}
@@ -76,7 +78,7 @@ def bilanz_scharf(anlage, monkeypatch):                                  # noqa:
         ergebnisse.append(bilanz.ergebnisse())
         return original(self, envelope)
     monkeypatch.setattr(handler.SignatureHandler, "_bilanz_pruefen", pruefen)
-    anlage.update(zustellungen=zustellungen, ergebnisse=ergebnisse, festgehalten=festgehalten, zustand=zustand)
+    anlage.update(zustellungen=zustellungen, ergebnisse=ergebnisse, festgehalten=festgehalten, sperren=sperren, zustand=zustand)
     return anlage
 
 
@@ -301,3 +303,34 @@ def test_jeder_250_zweig_traegt_ein_ergebnis_ein_oder_stellt_zu():
 
 # Zeilennummern aus handler.py, die ohne Aufruf im Fenster ein Ergebnis haben — mit Grund.
 AUSNAHMEN: dict = {}
+
+
+def test_luecke_bei_verlangter_verschluesselung_sperrt_die_freigabe(bilanz_scharf, monkeypatch):
+    """Das zurückgehaltene Original einer #enc-Mail darf nie freigegeben werden (Klartext); ohne #enc
+    bleibt die Freigabe offen."""
+    monkeypatch.setattr(bilanz, "STRENG", False)
+    monkeypatch.setattr(reinject, "send", lambda *a, **k: None)
+    assert _lauf([MIT_A], betreff="Vertrag #enc").startswith("250")
+    assert bilanz_scharf["sperren"] == [True]
+    bilanz_scharf["sperren"].clear()
+    assert _lauf([MIT_A]).startswith("250")
+    assert bilanz_scharf["sperren"] == [False]
+
+
+def test_bcc_steht_in_keiner_portalnachricht_und_keiner_benachrichtigung(bilanz_scharf, monkeypatch):
+    """Verdeckte Empfänger (nur im Umschlag) tauchen weder im Portalinhalt noch in der Benachrichtigung
+    noch in der Meldung an den Absender auf — weder bei gemischten noch bei Portal-Empfängern."""
+    import notification
+    import portal_store
+    bilanz_scharf["werte"]["SECURE_PORTAL_ENABLED"] = True
+    angelegt, benachrichtigt = [], []
+    monkeypatch.setattr(portal_store, "create_message",
+                        lambda *a, **kw: angelegt.append((a, kw)) or ("tok", "key"))
+    monkeypatch.setattr(notification, "send_portal_notification",
+                        lambda *a, **kw: benachrichtigt.append((a, kw)) or True)
+    assert _lauf([MIT_A, OHNE_A, BCC], f"{MIT_A}, {OHNE_A}", betreff="Vertrag #enc").startswith("250")
+    assert angelegt and benachrichtigt, "Portalweg nicht durchlaufen — Test ohne Aussage"
+    for aufruf in angelegt + benachrichtigt:
+        assert BCC not in repr(aufruf), f"verdeckter Empfänger offengelegt: {aufruf!r}"[:200]
+    for ndr in bilanz_scharf["ndr"]:
+        assert BCC not in repr(ndr)
