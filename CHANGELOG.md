@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.108 — 2026-12-11 — Gesundheitsprüfung: Add-in-Messung in einem Zug
+
+- Die Postfachprüfung liest die gemessene Fassung des Add-in-Codes einmal für alle Postfächer, statt sie je Postfach und Add-in einzeln abzurufen. Der Einzelabruf baute jedes Mal den Zuordnungsindex der Postfachkonfiguration neu auf; der Aufwand wuchs quadratisch mit der Zahl der Postfächer. Gemessen für 2 Abfragen je Postfach: 1.000 Postfächer 1,16 s → 0,01 s, 5.000 Postfächer 14,4 s → 0,05 s.
+
+**Zu tun:** nichts.
+
 ## v1.15.107 — 2026-12-11 — Messung des Add-in-Codes in eigener Datenbank
 
 - Welche Fassung des Add-in-Codes Outlook je Postfach und Client ausführt, liegt jetzt in einer eigenen Datenbank im Datenordner statt in den Einstellungen. Jede Tagesmeldung schreibt eine Zeile; die Einstellungsdatei wird dafür nicht mehr neu geschrieben. Gemessen mit 30.000 Zeilen (5.000 Postfächer, 3 Clients, 2 Add-ins): 0,7 ms je Schreibvorgang.

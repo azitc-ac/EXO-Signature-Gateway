@@ -157,7 +157,7 @@ def test_check_addins_reicht_die_adresse_durch(stand):
     """Strukturprobe: health_check ruft _check_addins mit der Postfachadresse auf — ohne sie
     bliebe die Messung ohne Wirkung."""
     quelle = (WURZEL / "app" / "health_check.py").read_text(encoding="utf-8")
-    assert "seit=verarbeitung._zeit((cfg or {}).get(\"aktiviert_seit\")), email=email)" in quelle
+    assert "email=email,\n                           laufzeit=_laufzeit)" in quelle
 
 
 # ── Einstellungsseite ────────────────────────────────────────────────────────

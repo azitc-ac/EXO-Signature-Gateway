@@ -517,13 +517,13 @@ def _addins_geteilt(addins: dict[str, dict]) -> dict[str, dict]:
 _NICHT_GEFUNDEN = re.compile(r"couldn'?t be found|could not be found|wurde nicht gefunden", re.I)
 
 
-def _laufzeit_dazu(ergebnis: dict, email: str, art: str = "verfassen") -> dict:
+def _laufzeit_dazu(ergebnis: dict, email: str, art: str = "verfassen", bestand: dict | None = None) -> dict:
     """Gemessenen Code-Stand in Outlook (addin_laufzeit) zum Ergebnis des Verfassen-Add-ins
     legen. Das Manifest „aktuell“ sagt nichts darüber, was Outlook ausführt: Klassisches
     Outlook behält die Laufzeit bis zum Neustart. Ein veralteter Stand macht aus „ok“ und
     „info“ eine Warnung — nie umgekehrt; ein schlechteres Ergebnis bleibt, wie es ist."""
     import addin_laufzeit as al
-    zeilen = al.stand_je_client(email, art=art)
+    zeilen = al.stand_je_client(email, art=art, bestand=bestand)
     if not zeilen:
         return ergebnis
     alt = [z for z in zeilen if z["lage"] == al.VERALTET]
@@ -543,7 +543,8 @@ def _laufzeit_dazu(ergebnis: dict, email: str, art: str = "verfassen") -> dict:
     return ergebnis
 
 
-def _check_addins(installiert: dict | None, seit=None, email: str = "") -> dict[str, dict]:
+def _check_addins(installiert: dict | None, seit=None, email: str = "",
+                  laufzeit: dict | None = None) -> dict[str, dict]:
     """Fassung der Outlook-Add-ins, die Exchange dem Postfach ausgeliefert hat,
     gegen die Fassung, die das Gateway ausliefert — EIN Ergebnis je Add-in
     ({art: result} für jede Art aus `_ADDINS`).
@@ -612,7 +613,7 @@ def _check_addins(installiert: dict | None, seit=None, email: str = "") -> dict[
                         f"aktualisiert. Danach bis {av.STUNDEN} h.")
         ergebnis[art].update(ist=ist, soll=a["version"], lage=lage)
         if art in ("verfassen", "senden") and email:
-            _laufzeit_dazu(ergebnis[art], email, art)
+            _laufzeit_dazu(ergebnis[art], email, art, laufzeit)
     # Anzeigename wie im Admin Center — dort sucht man das Add-in.
     from webui.routen.addin import addin_namen
     for art, name in addin_namen().items():
@@ -987,15 +988,17 @@ def _compute_overall(checks: dict) -> str:
 # ── Single mailbox check ──────────────────────────────────────────────────────
 
 async def run_checks_for_mailbox(email: str, exo_data: dict | None = None,
-                                 _cfg: dict | None = None, _puffer: dict | None = None) -> dict:
+                                 _cfg: dict | None = None, _puffer: dict | None = None,
+                                 _laufzeit: dict | None = None) -> dict:
     """
     Run all checks for a single mailbox.
     exo_data: pre-fetched result from _check_exo_batch_sync (avoids duplicate PS sessions).
     Updates settings_store under MAILBOX_HEALTH[email].
     Returns the check result dict for this mailbox.
 
-    `_cfg`/`_puffer` nur aus `run_all_checks`: der vorab aufgelöste Eintrag
-    (ein Index statt n Indexaufbauten) und der Schreibpuffer (siehe dort).
+    `_cfg`/`_puffer`/`_laufzeit` nur aus `run_all_checks`: der vorab aufgelöste Eintrag
+    (ein Index statt n Indexaufbauten), der Schreibpuffer (siehe dort) und die einmal
+    geladene Add-in-Messung (`addin_laufzeit.bestand_laden`).
     """
     import mailbox_match
     email = email.lower().strip()
@@ -1059,7 +1062,8 @@ async def run_checks_for_mailbox(email: str, exo_data: dict | None = None,
             checks["imap_permission"] = _make_result("skip", "REINJECT_MODE != graph_plus")
     import verarbeitung
     addins = _check_addins(None if err else data.get("addins"),
-                           seit=verarbeitung._zeit((cfg or {}).get("aktiviert_seit")), email=email)
+                           seit=verarbeitung._zeit((cfg or {}).get("aktiviert_seit")), email=email,
+                           laufzeit=_laufzeit)
     if exo_mailboxes.ist_geteilt(email):
         addins = _addins_geteilt(addins)
     checks["addin_verfassen"] = addins["verfassen"]
@@ -1337,12 +1341,15 @@ async def run_all_checks(emails: list[str] | None = None) -> dict:
     # weiter schrittweise, ohne je Postfach die ganze settings.json zu schreiben.
     puffer: dict = {}
     results = {}
+    import addin_laufzeit
+    laufzeit = await loop.run_in_executor(None, addin_laufzeit.bestand_laden)
     try:
         for email in emails:
             try:
                 results[email] = await run_checks_for_mailbox(
                     email, exo_data=exo_data,
-                    _cfg=adr_idx.get(email.lower().strip(), {}), _puffer=puffer)
+                    _cfg=adr_idx.get(email.lower().strip(), {}), _puffer=puffer,
+                    _laufzeit=laufzeit)
             except Exception as exc:
                 log.error("health_check: error for %s: %s", email, exc)
                 results[email] = {

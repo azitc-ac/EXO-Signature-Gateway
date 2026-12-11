@@ -225,3 +225,53 @@ def test_datenbank_und_wal_sind_nur_fuer_den_besitzer_lesbar(betreut):
     for datei in (al._DB, al._DB.with_name(al._DB.name + "-wal")):
         if datei.exists():
             assert stat.S_IMODE(datei.stat().st_mode) & 0o077 == 0, datei.name
+
+
+# ── Sammelabruf für Läufe über viele Postfächer ──────────────────────────────────────────────
+
+def test_sammelabruf_liefert_dasselbe_wie_der_einzelabruf(betreut, monkeypatch):
+    monkeypatch.setattr(al, "_schluessel", lambda a: (a or "").strip().lower() if (a or "").endswith("@firma.example") else "")
+    for i in range(1, 6):
+        _melden(i, client="PC", js="1.15.100" if i % 2 else "1.15.107")
+        _melden(i, client="PC" + al.SENDEN, js="1.0.0")
+    _melden(2, client="Web")
+    bestand = al.bestand_laden(T0)
+    # der Sammelabruf ordnet über den Schlüsselindex der Konfiguration zu
+    bestand["schluessel"] = {f"person{i:05d}@firma.example": f"person{i:05d}@firma.example" for i in range(1, 7)}
+    for art in ("verfassen", "senden"):
+        for i in range(1, 7):                                       # 6 hat nie gemeldet
+            a = f"person{i:05d}@firma.example"
+            assert al.stand_je_client(a, T0, art, bestand=bestand) == al.stand_je_client(a, T0, art), (art, a)
+
+
+def test_sammelabruf_fragt_die_datenbank_nicht_je_postfach(betreut, monkeypatch):
+    _melden(1)
+    bestand = al.bestand_laden(T0)
+    bestand["schluessel"] = {"person00001@firma.example": "person00001@firma.example"}
+
+    def verboten(*a, **k):
+        raise AssertionError("Datenbankzugriff trotz geladenem Bestand")
+    monkeypatch.setattr(al, "_verbinden", verboten)
+    monkeypatch.setattr(al, "_schluessel", verboten)
+    assert len(al.stand_je_client("person00001@firma.example", T0, bestand=bestand)) == 1
+    assert al.stand_je_client("unbekannt@firma.example", T0, bestand=bestand) == []
+    assert al.stand_je_client("", T0, bestand=bestand) == []
+
+
+def test_sammelabruf_zeigt_keine_abgelaufenen_zeilen(betreut):
+    _melden(1, zeit=T0 - timedelta(days=30))
+    bestand = al.bestand_laden(T0)
+    assert bestand["zeilen"] == {}
+
+
+def test_gesundheitslauf_laedt_die_messung_einmal_und_reicht_sie_weiter():
+    """run_all_checks lädt den Bestand EINMAL und gibt ihn an jedes Postfach; _check_addins und
+    _laufzeit_dazu reichen ihn an die Abfrage weiter (sonst bliebe es bei einer Verbindung und einem
+    Indexaufbau je Postfach und Add-in)."""
+    from pathlib import Path
+    q = (Path(__file__).resolve().parent.parent / "app/health_check.py").read_text(encoding="utf-8")
+    assert q.count("run_in_executor(None, addin_laufzeit.bestand_laden)") == 1
+    assert "_laufzeit=laufzeit)" in q
+    assert "laufzeit=_laufzeit)" in q
+    assert "_laufzeit_dazu(ergebnis[art], email, art, laufzeit)" in q
+    assert "al.stand_je_client(email, art=art, bestand=bestand)" in q

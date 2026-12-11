@@ -289,17 +289,42 @@ def lage(js: str, gateway_damals: str, gateway_jetzt: str) -> str:
     return AKTUELL if g == h else SEIT_UPDATE
 
 
-def stand_je_client(adresse: str, jetzt: datetime | None = None, art: str = "verfassen") -> list[dict]:
-    """Gemessener Stand je Client des Postfachs, neueste zuerst. Leer = nie gemessen.
-    `art`: "verfassen" (Standard) oder "senden" — jedes Add-in führt eigenen Code aus."""
+def bestand_laden(jetzt: datetime | None = None) -> dict:
+    """Gesamte Messung in EINEM Abruf, für Läufe über viele Postfächer (Gesundheitsprüfung):
+    {"zeilen": {Postfach: [(client, js, gateway, zuletzt)]}, "schluessel": {Adresse: Konfigurationsschlüssel}}.
+    Je Postfach einzeln abzurufen baute den Schlüsselindex der Konfiguration und eine
+    Datenbankverbindung jedes Mal neu — Aufwand quadratisch in der Zahl der Postfächer.
+    Wird an `stand_je_client(..., bestand=)` gegeben."""
+    import mailbox_match
     jetzt = jetzt or _jetzt()
-    pf = _schluessel(adresse)
-    if not pf:
-        return []
-    heute = _gateway()
     with _verbinden() as con:
-        rows = con.execute("SELECT client, js, gateway, zuletzt FROM laufzeit WHERE postfach=? AND zuletzt >= ?",
-                           (pf, _grenze(jetzt))).fetchall()
+        rows = con.execute("SELECT postfach, client, js, gateway, zuletzt FROM laufzeit WHERE zuletzt >= ?",
+                           (_grenze(jetzt),)).fetchall()
+    zeilen: dict[str, list] = {}
+    for pf, client, js, gw, zuletzt in rows:
+        zeilen.setdefault(pf, []).append((client, js, gw, zuletzt))
+    return {"zeilen": zeilen,
+            "schluessel": mailbox_match.build_key_index(settings_store.get("MAILBOX_CONFIG") or {})}
+
+
+def stand_je_client(adresse: str, jetzt: datetime | None = None, art: str = "verfassen",
+                    bestand: dict | None = None) -> list[dict]:
+    """Gemessener Stand je Client des Postfachs, neueste zuerst. Leer = nie gemessen.
+    `art`: "verfassen" (Standard) oder "senden" — jedes Add-in führt eigenen Code aus.
+    `bestand`: Ergebnis von `bestand_laden()` — dann kein eigener Datenbankabruf."""
+    jetzt = jetzt or _jetzt()
+    heute = _gateway()
+    if bestand is not None:
+        a = (adresse or "").strip().lower()
+        pf = bestand["schluessel"].get(a, "") if a and "@" in a and len(a) <= 254 else ""
+        rows = bestand["zeilen"].get(pf, []) if pf else []
+    else:
+        pf = _schluessel(adresse)
+        if not pf:
+            return []
+        with _verbinden() as con:
+            rows = con.execute("SELECT client, js, gateway, zuletzt FROM laufzeit WHERE postfach=? AND zuletzt >= ?",
+                               (pf, _grenze(jetzt))).fetchall()
     zeilen = []
     for client, js, gw, zuletzt in rows:
         if client.endswith(SENDEN) != (art == "senden"):
