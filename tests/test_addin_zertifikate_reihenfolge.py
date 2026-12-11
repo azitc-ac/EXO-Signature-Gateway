@@ -54,7 +54,7 @@ def _lauf(**kw):
     if not node:
         pytest.skip("node fehlt (in der CI vorhanden)")
     f = {"naaSet": True, "naaFehler": None, "accountType": "office365", "quelltext": av.handler_quelltext()}
-    out = subprocess.run([node, "-e", _harness(**kw), json.dumps(f)], capture_output=True,
+    out = subprocess.run([node, "-e", _harness(**kw)], input=json.dumps(f), capture_output=True,
                          text=True, timeout=30, check=True)
     return json.loads(out.stdout)
 

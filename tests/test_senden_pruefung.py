@@ -24,7 +24,7 @@ from webui.routen import addin_senden as asn
 BASE = "https://sig.example"
 
 HARNESS = r"""
-var f = JSON.parse(process.argv[1]);
+var f = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 var p = { sigGesetzt: [], kopfGesetzt: [], abrufe: [], hinweis: null, fertig: [], ms: null };
 var h = {};
 var K = f.vorlagekopf;
@@ -77,7 +77,7 @@ def _lauf(**kw):
          "antwort": {"html": "<p>NEU</p>", "vorlage": "Neu", "vorlage_kennung": "neu1234567"},
          "vorlagekopf": sig_thread.VORLAGE_KOPF, "quelltext": asn.laufzeit_quelltext(BASE)}
     f.update(kw)
-    out = subprocess.run([node, "-e", HARNESS, json.dumps(f)], capture_output=True, text=True, timeout=30, check=True)
+    out = subprocess.run([node, "-e", HARNESS], input=json.dumps(f), capture_output=True, text=True, timeout=30, check=True)
     return json.loads(out.stdout)
 
 

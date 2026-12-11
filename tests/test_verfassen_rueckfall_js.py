@@ -25,7 +25,7 @@ import pytest
 from webui.routen import addin_verfassen as av   # noqa: E402
 
 HARNESS = r"""
-var fall = JSON.parse(process.argv[1]);
+var fall = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 var protokoll = { abrufe: [], identitaet: 0, gesetzt: null, hinweis: null, naa: 0 };
 var handler = {};
 function ok(cb, v) { cb({ status: 'succeeded', value: v }); }
@@ -86,7 +86,7 @@ def _lauf(**fall):
     f = {"naaSet": True, "naaFehler": None, "accountType": "office365",
          "quelltext": av.handler_quelltext()}
     f.update(fall)
-    out = subprocess.run([node, "-e", HARNESS, json.dumps(f)], capture_output=True,
+    out = subprocess.run([node, "-e", HARNESS], input=json.dumps(f), capture_output=True,
                          text=True, timeout=30, check=True)
     return json.loads(out.stdout)
 

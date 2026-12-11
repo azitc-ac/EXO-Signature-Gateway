@@ -61,7 +61,7 @@ def test_einstellung_ist_vorgabe_aus_und_kennt_keine_geheimnisse():
 
 
 HARNESS = r"""
-var f = JSON.parse(process.argv[1]); var p = { kopf: null, hinweis: null, fertig: [], };
+var f = JSON.parse(require('fs').readFileSync(0, 'utf8')); var p = { kopf: null, hinweis: null, fertig: [], };
 var h = {}; var kopf = f.kopf;
 globalThis.Office = { AsyncResultStatus: { Succeeded: 'ok' },
   MailboxEnums: { ItemNotificationMessageType: { InformationalMessage: 'i' } },
@@ -86,7 +86,7 @@ def _lauf(funktion, kopf="", fetch="ok"):
         pytest.skip("node fehlt (in der CI vorhanden)")
     f = {"funktion": funktion, "kopf": kopf, "fetch": fetch,
          "quelltext": asn.laufzeit_quelltext(BASE)}
-    out = subprocess.run([node, "-e", HARNESS, json.dumps(f)], capture_output=True, text=True, timeout=20, check=True)
+    out = subprocess.run([node, "-e", HARNESS], input=json.dumps(f), capture_output=True, text=True, timeout=20, check=True)
     return json.loads(out.stdout)
 
 

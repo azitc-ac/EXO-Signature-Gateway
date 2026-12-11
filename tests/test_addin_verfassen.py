@@ -306,7 +306,7 @@ globalThis.fetch = function (url) { protokoll.abrufe++; protokoll.url = url;
 handler({completed: function () { protokoll.fertig++; }});
 setTimeout(function () { process.stdout.write(JSON.stringify(protokoll)); }, 50);
 """
-    out = subprocess.run([node, "-e", js], capture_output=True, text=True, check=True)
+    out = subprocess.run([node, "-"], input=js, capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
 
 
