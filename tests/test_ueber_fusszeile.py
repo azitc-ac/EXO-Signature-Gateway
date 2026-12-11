@@ -37,7 +37,9 @@ def klient():
         return "testadmin"
     wa.app.dependency_overrides[wa._check_auth] = _angemeldet
     wa.app.dependency_overrides[wa._require_admin] = _angemeldet
-    with TestClient(wa.app, raise_server_exceptions=False) as c:
+    # Ausnahmen durchreichen: bei einem 500 steht der Traceback im Testbericht (die CI zeigt sonst
+    # nur „Internal Server Error“, die Ursache bliebe unsichtbar).
+    with TestClient(wa.app, raise_server_exceptions=True) as c:
         yield c
     wa.app.dependency_overrides.clear()
 
