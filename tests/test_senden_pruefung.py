@@ -25,7 +25,7 @@ BASE = "https://sig.example"
 
 HARNESS = r"""
 var f = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-var p = { sigGesetzt: [], kopfGesetzt: [], abrufe: [], hinweis: null, fertig: [], ms: null };
+var p = { sigGesetzt: [], kopfGesetzt: [], abrufe: [], hinweis: null, fertig: [], ms: null, gespeichert: null };
 var h = {};
 var K = f.vorlagekopf;
 function ok(v) { return { status: 'ok', value: v }; }
@@ -43,6 +43,8 @@ globalThis.Office = { AsyncResultStatus: { Succeeded: 'ok' }, CoercionType: { Ht
     to: { getAsync: function (cb) { cb(ok([{ emailAddress: 'a@extern.example' }])); } },
     cc: { getAsync: function (cb) { cb(ok([])); } }, bcc: { getAsync: function (cb) { cb(ok([])); } },
     notificationMessages: { replaceAsync: function (id, m) { p.hinweis = m.message; } } } } } };
+if (f.speicher !== undefined) globalThis.window = { localStorage: {
+  getItem: function () { return f.speicher; }, setItem: function (k, v) { p.gespeichert = v; } } };
 globalThis.fetch = function (url, o) {
   if (url.indexOf('/einstellung') >= 0) return Promise.resolve({ ok: true, json: function () { return Promise.resolve({ aktiv: f.aktiv }); } });
   p.abrufe.push({ url: url, auth: o && o.headers && o.headers.Authorization });
@@ -86,10 +88,11 @@ def test_abweichende_kennung_tauscht_die_signatur_einmal_und_sendet():
     assert p["sigGesetzt"] == ["<p>NEU</p>"]
     assert p["kopfGesetzt"] == ["neu1234567"]
     assert p["fertig"] == [{"allowEvent": True}]
-    assert len(p["abrufe"]) == 1
-    url = p["abrufe"][0]["url"]
-    assert "anlass=senden" in url and "von=max%40firma.example" in url and "empfaenger=a%40extern.example" in url
-    assert p["abrufe"][0]["auth"] == "Bearer T0K"
+    pruef = [a for a in p["abrufe"] if "anlass=senden" in a["url"]]
+    assert len(pruef) == 1
+    url = pruef[0]["url"]
+    assert "von=max%40firma.example" in url and "empfaenger=a%40extern.example" in url
+    assert pruef[0]["auth"] == "Bearer T0K"
 
 
 def test_gleiche_kennung_aendert_nichts():
@@ -120,6 +123,35 @@ def test_fehler_unterwegs_schreibt_nichts_und_sendet(fall):
 def test_ohne_token_wird_die_route_nicht_gerufen():
     p = _lauf(token="fehlt")
     assert p["abrufe"] == []
+
+
+def test_fassung_wird_mit_client_und_js_gemeldet():
+    """Das Gateway sieht so, ob und wann Outlook das Add-in ausführt."""
+    p = _lauf(aktiv=False)
+    meld = [a for a in p["abrufe"] if "/api/addin/senden/laufzeit" in a["url"]]
+    assert len(meld) == 1, p["abrufe"]
+    assert "client=PC" in meld[0]["url"] and f"js={asn.config_version()}" in meld[0]["url"]
+    assert meld[0]["auth"] == "Bearer T0K"
+    assert p["fertig"] == [{"allowEvent": True}]
+
+
+def test_fassung_wird_einmal_je_tag_gemeldet():
+    from datetime import date
+    d = date.today()
+    heute = f"{d.year}-{d.month}-{d.day}"           # Ortszeit, ungepolstert wie im Skript
+    # schon gemeldet (gleicher Tag, gleiche Fassung, gleicher Client): kein Abruf
+    p = _lauf(aktiv=False, speicher=f"{heute}|{asn.config_version()}|PC")
+    assert not [a for a in p["abrufe"] if "/api/addin/senden/laufzeit" in a["url"]]
+    # gestern gemeldet: wieder melden, und merken
+    p = _lauf(aktiv=False, speicher="2000-01-01|x|PC")
+    assert [a for a in p["abrufe"] if "/api/addin/senden/laufzeit" in a["url"]]
+    assert p["gespeichert"] == f"{heute}|{asn.config_version()}|PC"
+
+
+@pytest.mark.parametrize("fall", [{"route": "500"}, {"route": "fehler"}, {"route": "haengt"}])
+def test_meldung_der_fassung_haelt_das_senden_nicht_auf(fall):
+    p = _lauf(aktiv=False, **fall)
+    assert p["fertig"] == [{"allowEvent": True}] and p["ms"] < 3500
 
 
 def test_haengende_route_sendet_vor_fuenf_sekunden():

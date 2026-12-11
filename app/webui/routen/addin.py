@@ -1187,12 +1187,14 @@ async def api_addin_signature(request: Request, email: str, template: str = "",
 
 
 def addin_namen() -> dict[str, str]:
-    """{"verfassen", "knopf"} → Anzeigename des Add-ins, wie im Manifest (und
+    """{"verfassen", "knopf", "senden"} → Anzeigename des Add-ins, wie im Manifest (und
     damit im Admin Center). EINE Quelle für Manifeste und Postfach-Status."""
     import html as _html
     t = _manifest_texte()
     return {"verfassen": _html.unescape(t["name_verfassen"]),
-            "knopf": _html.unescape(t["name_knopf"])}
+            "knopf": _html.unescape(t["name_knopf"]),
+            # wie DisplayName im Manifest des Senden-Add-ins (addin_senden.senden_manifest_xml)
+            "senden": _html.unescape(t["anbieter"]) + " – Senden & S/MIME"}
 
 
 def markiert(sig_html: str) -> str:

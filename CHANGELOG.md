@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.104 — 2026-12-11 — Postfach-Status zeigt das Add-in „Senden & S/MIME“
+
+- Die Postfachprüfung fragt jetzt auch das Add-in „Senden & S/MIME“ ab: Je Postfach steht, ob Exchange es ausgeliefert hat und in welcher Fassung. Im Postfach-Status erscheint es als „Add-in Senden“ neben den beiden anderen.
+- Das Add-in meldet beim Senden einmal je Tag und Client, welche Fassung seines Codes Outlook ausführt. Die Postfachprüfung zeigt diesen gemessenen Stand getrennt vom Verfassen-Add-in und warnt, wenn Outlook eine ältere Fassung ausführt (klassisches Outlook ganz beenden und neu starten).
+- Das Melden hält das Senden nie auf (höchstens zwei Sekunden) und nutzt dieselbe stille Anmeldung wie die Signaturprüfung. Konten auf Exchange lokal ohne Token melden sich dort nicht.
+
+**Zu tun:** nichts.
+
 ## v1.15.103 — 2026-12-11 — Add-in „Senden & S/MIME“: Signatur-Schlussprüfung (Vorgabe aus)
 
 - Das Add-in „Senden & S/MIME“ meldet sich jetzt wie das Verfassen-Add-in still am Gateway an (Skript steht in der Freigabeliste für Outlook Classic). Mit der Einstellung `SENDEN_PRUEFUNG_AKTIV` (Vorgabe aus) prüft es beim Senden einer neuen HTML-Mail, ob die eingefügte Vorlage noch zu Absender und Empfängern passt, und tauscht die Signatur nur dann, einmal. Gesendet wird in jedem Fall, spätestens nach 4,5 Sekunden.

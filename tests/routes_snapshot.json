@@ -273,6 +273,20 @@
     "name": "senden_einstellung"
   },
   {
+    "pfad": "/api/addin/senden/laufzeit",
+    "methoden": [
+      "GET"
+    ],
+    "name": "senden_laufzeit_melden"
+  },
+  {
+    "pfad": "/api/addin/senden/laufzeit",
+    "methoden": [
+      "OPTIONS"
+    ],
+    "name": "senden_laufzeit_vorab"
+  },
+  {
     "pfad": "/api/addin/signature",
     "methoden": [
       "GET"

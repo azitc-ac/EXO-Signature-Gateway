@@ -402,8 +402,10 @@ Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue
 
 # Versionsstand je Add-in, geschrieben beim Ausliefern des Manifests
 # (webui/routen/addin.py::_manifest_version): {"hash", "version"}.
+# Das Senden-Add-in hat keinen Fassungs-Stand: Sein Manifest ist fest (addin_senden.FASSUNG).
 _ADDINS = (("_ADDIN_VERFASSEN_STAND", "verfassen"),
-           ("_ADDIN_MANIFEST_STAND", "knopf"))
+           ("_ADDIN_MANIFEST_STAND", "knopf"),
+           (None, "senden"))
 
 
 def _addin_id_aus_adresse(art: str) -> str:
@@ -422,6 +424,9 @@ def _addin_id_aus_adresse(art: str) -> str:
     if art == "verfassen":
         from webui.routen.addin_verfassen import addin_id
         return addin_id(host)
+    if art == "senden":
+        from webui.routen.addin_senden import addin_id as senden_id
+        return senden_id(host)
     from webui.routen.addin import knopf_addin_id
     return knopf_addin_id(host)
 
@@ -442,7 +447,11 @@ def _addin_soll() -> list[dict]:
         log.warning("Add-in-Fassungen nicht aufgefrischt: %s", exc)
     soll = []
     for schluessel, art in _ADDINS:
-        stand = settings_store.get(schluessel) or {}
+        if art == "senden":
+            from webui.routen import addin_senden
+            stand = {"version": addin_senden.FASSUNG, "seit": addin_senden.SEIT}
+        else:
+            stand = settings_store.get(schluessel) or {}
         if not (isinstance(stand, dict) and stand.get("version")):
             continue
         kennung = _addin_id_aus_adresse(art)
@@ -508,13 +517,13 @@ def _addins_geteilt(addins: dict[str, dict]) -> dict[str, dict]:
 _NICHT_GEFUNDEN = re.compile(r"couldn'?t be found|could not be found|wurde nicht gefunden", re.I)
 
 
-def _laufzeit_dazu(ergebnis: dict, email: str) -> dict:
+def _laufzeit_dazu(ergebnis: dict, email: str, art: str = "verfassen") -> dict:
     """Gemessenen Code-Stand in Outlook (addin_laufzeit) zum Ergebnis des Verfassen-Add-ins
     legen. Das Manifest „aktuell“ sagt nichts darüber, was Outlook ausführt: Klassisches
     Outlook behält die Laufzeit bis zum Neustart. Ein veralteter Stand macht aus „ok“ und
     „info“ eine Warnung — nie umgekehrt; ein schlechteres Ergebnis bleibt, wie es ist."""
     import addin_laufzeit as al
-    zeilen = al.stand_je_client(email)
+    zeilen = al.stand_je_client(email, art=art)
     if not zeilen:
         return ergebnis
     alt = [z for z in zeilen if z["lage"] == al.VERALTET]
@@ -602,8 +611,8 @@ def _check_addins(installiert: dict | None, seit=None, email: str = "") -> dict[
                         "Aktualisieren; „Last modified“ vor diesem Datum = noch nicht "
                         f"aktualisiert. Danach bis {av.STUNDEN} h.")
         ergebnis[art].update(ist=ist, soll=a["version"], lage=lage)
-        if art == "verfassen" and email:
-            _laufzeit_dazu(ergebnis[art], email)
+        if art in ("verfassen", "senden") and email:
+            _laufzeit_dazu(ergebnis[art], email, art)
     # Anzeigename wie im Admin Center — dort sucht man das Add-in.
     from webui.routen.addin import addin_namen
     for art, name in addin_namen().items():
@@ -1055,6 +1064,7 @@ async def run_checks_for_mailbox(email: str, exo_data: dict | None = None,
         addins = _addins_geteilt(addins)
     checks["addin_verfassen"] = addins["verfassen"]
     checks["addin_knopf"] = addins["knopf"]
+    checks["addin_senden"] = addins["senden"]
 
     # 4. template
     if cfg.get("sig"):

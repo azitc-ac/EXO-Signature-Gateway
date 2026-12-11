@@ -37,9 +37,12 @@ LAUFZEIT_HTML = "/addin/senden/laufzeit.html"
 LAUFZEIT_JS = "/addin/senden/laufzeit.js"
 OPTIONEN_HTML = "/addin/senden/optionen"
 EINSTELLUNG_API = "/api/addin/senden/einstellung"
+LAUFZEIT_API = "/api/addin/senden/laufzeit"
 from smime_kopf import KOPF      # eine Quelle für Add-in und Gateway
 # Feste Fassung: Das Manifest soll sich nicht mehr ändern (Verteilung dauert 24–72 h).
 FASSUNG = "1.0.0.0"
+# Seit wann die Fassung bereitsteht (für die Postfachprüfung; das Manifest hat keinen Stand).
+SEIT = "2026-12-10"
 _CORS = {"Access-Control-Allow-Origin": "*"}
 
 
@@ -239,6 +242,12 @@ async def senden_optionen():
         headers={"Cache-Control": _NO_STORE})
 
 
+def config_version() -> str:
+    """Fassung des Gateways, die das ausgelieferte Skript als seine eigene meldet."""
+    import config
+    return str(config.VERSION)
+
+
 def laufzeit_quelltext(base: str) -> str:
     """MSAL + Konfiguration + Anmelde-Baustein + Handler in EINER Datei (Classic lädt keine
     Importe). Dieselbe stille Anmeldung wie das Verfassen-Add-in: NAA über die Bootstrap-App,
@@ -247,7 +256,8 @@ def laufzeit_quelltext(base: str) -> str:
     from webui.routen import addin_verfassen as _av
     konf = _json.dumps({**_av.naa_konfiguration(), "einstellung": base + EINSTELLUNG_API,
                         "kopf": KOPF, "identkopf": _av.exchange_identitaet.KOPF,
-                        "api": base + _av.SIGNATUR_API, "vorlagekopf": sig_thread.VORLAGE_KOPF})
+                        "api": base + _av.SIGNATUR_API, "vorlagekopf": sig_thread.VORLAGE_KOPF,
+                        "laufzeit": base + LAUFZEIT_API, "fassung": config_version()})
     return (_av.MSAL_DATEI.read_text(encoding="utf-8")
             + f"\n;var EXO_SENDEN = {konf};\n"
             + _av.ANMELDUNG_DATEI.read_text(encoding="utf-8") + "\n;"
@@ -265,3 +275,31 @@ async def senden_einstellung():
     """Nur der Schalter — für den Handler beim Senden, ohne Anmeldung (3-s-Grenze)."""
     aktiv = settings_store.get("SENDEN_PRUEFUNG_AKTIV") is True
     return JSONResponse({"aktiv": aktiv}, headers={**_CORS, "Cache-Control": _NO_STORE})
+
+
+_CORS_ANMELDUNG = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Authorization",
+                   "Access-Control-Allow-Methods": "GET, OPTIONS", "Access-Control-Max-Age": "600"}
+
+
+@router.options(LAUFZEIT_API)
+async def senden_laufzeit_vorab():
+    return Response(status_code=204, headers=_CORS_ANMELDUNG)
+
+
+@router.get(LAUFZEIT_API)
+async def senden_laufzeit_melden(request: Request):
+    """Das Senden-Add-in meldet, welche Fassung seines Codes Outlook ausführt (`js`) und auf
+    welchem Client (`client`). Die Adresse stammt aus dem Token. Festgehalten wird es im selben
+    Speicher wie beim Verfassen-Add-in (addin_laufzeit), unter „<Client>-senden“. Nur Anmeldung
+    per Token; Konten auf Exchange lokal ohne Token melden sich hier nicht."""
+    import addin_laufzeit
+    import sso as sso_mod
+    from webui.routen.addin_verfassen import _plattform
+    kopf = request.headers.get("authorization") or ""
+    claims = sso_mod.verify_access_token(kopf[7:].strip()) if kopf[:7].lower() == "bearer " else None
+    email = ((claims or {}).get("preferred_username") or (claims or {}).get("upn") or "").strip().lower()
+    if not claims or "@" not in email:
+        return JSONResponse({"detail": "Nicht angemeldet"}, status_code=401, headers=_CORS_ANMELDUNG)
+    gemerkt = addin_laufzeit.gesehen(email, _plattform(request) + addin_laufzeit.SENDEN,
+                                     request.query_params.get("js"))
+    return JSONResponse({"gemerkt": bool(gemerkt)}, headers={**_CORS_ANMELDUNG, "Cache-Control": _NO_STORE})

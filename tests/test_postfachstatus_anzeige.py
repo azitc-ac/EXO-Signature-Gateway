@@ -178,8 +178,10 @@ def test_kennung_kommt_aus_der_eingestellten_aussenadresse(monkeypatch):
     from webui.routen.addin import knopf_addin_id
     from webui.routen.addin_verfassen import addin_id
     soll = {a["art"]: a["id"] for a in health_check._addin_soll()}
+    from webui.routen.addin_senden import addin_id as senden_id
     assert soll == {"verfassen": addin_id("sig.contoso.example"),
-                    "knopf": knopf_addin_id("sig.contoso.example")}
+                    "knopf": knopf_addin_id("sig.contoso.example"),
+                    "senden": senden_id("sig.contoso.example")}
 
 
 def test_status_nennt_das_addin_wie_das_admin_center(monkeypatch):
@@ -196,7 +198,8 @@ def test_status_nennt_das_addin_wie_das_admin_center(monkeypatch):
     monkeypatch.setattr(abwesenheit, "funktion_aktiv", lambda: True)
     namen = addin.addin_namen()
     assert namen == {"verfassen": "Contoso & Co – Signatur automatisch einfügen",
-                     "knopf": "Contoso & Co – Signatur & Abwesenheit"}
+                     "knopf": "Contoso & Co – Signatur & Abwesenheit",
+                     "senden": "Contoso & Co – Senden & S/MIME"}
 
     class _Req:
         headers = {}
@@ -204,11 +207,14 @@ def test_status_nennt_das_addin_wie_das_admin_center(monkeypatch):
                              "hostname": "sig.contoso.example"})()
     ns = {"o": "http://schemas.microsoft.com/office/appforoffice/1.1"}
     import asyncio as _a
-    for art, abruf in (("knopf", addin.addin_manifest), ("verfassen", av.verfassen_manifest)):
+    from webui.routen import addin_senden as asn
+    for art, abruf in (("knopf", addin.addin_manifest), ("verfassen", av.verfassen_manifest),
+                       ("senden", asn.senden_manifest)):
         xml = ET.fromstring(_a.run(abruf(_Req())).body)
         assert xml.find("o:DisplayName", ns).get("DefaultValue") == namen[art]
     r = health_check._check_addins({})
     assert r["verfassen"]["name"] == namen["verfassen"] and r["knopf"]["name"] == namen["knopf"]
+    assert r["senden"]["name"] == namen["senden"]
 
 
 def test_ohne_aussenadresse_keine_abfrage(monkeypatch):

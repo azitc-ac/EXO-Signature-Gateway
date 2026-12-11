@@ -133,17 +133,46 @@
     });
   }
 
+  // Meldet dem Gateway die Fassung dieses Codes (Client + js), einmal je Tag und Client; das
+  // Gateway hält sie fest, damit sichtbar ist, ob und wann Outlook das Add-in ausführt.
+  // Beiwerk: Ein Fehler hier ändert nichts am Senden.
+  var MELDE_KEY = 'exoSendenGemeldet';
+  function tag() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function plattform() {
+    try { return String(Office.context.diagnostics.platform || ''); } catch (e) { return ''; }
+  }
+  function schonGemeldet() {
+    try { return window.localStorage.getItem(MELDE_KEY) === tag() + '|' + EXO_SENDEN.fassung + '|' + plattform(); }
+    catch (e) { return false; }
+  }
+  function melden() {
+    if (!EXO_SENDEN.laufzeit || schonGemeldet()) return Promise.resolve();
+    return anmeldeWeg.anmeldung().then(function (a) {
+      if (!a) return null;
+      return fetch(EXO_SENDEN.laufzeit + '?client=' + encodeURIComponent(plattform())
+                   + '&js=' + encodeURIComponent(EXO_SENDEN.fassung || ''), { headers: anmeldeWeg.kopf(a) });
+    }).then(function (r) {
+      if (r && r.ok) {
+        try { window.localStorage.setItem(MELDE_KEY, tag() + '|' + EXO_SENDEN.fassung + '|' + plattform()); }
+        catch (e) { /* ohne Speicher meldet jeder Aufruf erneut */ }
+      }
+    }).catch(function () { /* Beiwerk */ });
+  }
+
   // Fragt die Einstellung ab (Vorgabe aus) und prüft bei „an“ die Signatur; sendet in JEDEM Fall.
+  // Die Meldung der Fassung läuft nebenher und hält das Senden höchstens 2 s auf.
   function beimSenden(event) {
     var fertig = false;
     function senden() { if (fertig) return; fertig = true; event.completed({ allowEvent: true }); }
     setTimeout(senden, GRENZE_MS);
     try {
-      fetch(EXO_SENDEN.einstellung).then(function (r) { return r.ok ? r.json() : null; })
+      var meldung = Promise.race([melden(), new Promise(function (ok) { setTimeout(ok, 2000); })]);
+      var haupt = fetch(EXO_SENDEN.einstellung).then(function (r) { return r.ok ? r.json() : null; })
         .then(function (d) {
           if (!d || d.aktiv !== true) return null;
           return pruefen(Office.context.mailbox.item, function () { return fertig; });
-        })
+        });
+      Promise.all([haupt.catch(function () {}), meldung.catch(function () {})])
         .then(function () { senden(); }, function () { senden(); });
     } catch (e) { senden(); }
   }

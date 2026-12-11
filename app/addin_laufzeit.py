@@ -42,6 +42,9 @@ AUFBEWAHRUNG_TAGE = 14
 MAX_POSTFAECHER = 1000
 MAX_CLIENTS = 8
 
+# Das Senden-Add-in meldet sich unter „<Client>-senden“ im selben Speicher; die Anzeige trennt beide.
+SENDEN = "-senden"
+
 NEUSTART = "Outlook ganz beenden und neu starten; der Stand ändert sich beim nächsten Abruf."
 
 
@@ -138,8 +141,9 @@ def lage(js: str, gateway_damals: str, gateway_jetzt: str) -> str:
     return AKTUELL if g == h else SEIT_UPDATE
 
 
-def stand_je_client(adresse: str, jetzt: datetime | None = None) -> list[dict]:
-    """Gemessener Stand je Client des Postfachs, neueste zuerst. Leer = nie gemessen."""
+def stand_je_client(adresse: str, jetzt: datetime | None = None, art: str = "verfassen") -> list[dict]:
+    """Gemessener Stand je Client des Postfachs, neueste zuerst. Leer = nie gemessen.
+    `art`: "verfassen" (Standard) oder "senden" — jedes Add-in führt eigenen Code aus."""
     jetzt = jetzt or _jetzt()
     pf = _schluessel(adresse)
     if not pf:
@@ -147,6 +151,10 @@ def stand_je_client(adresse: str, jetzt: datetime | None = None) -> list[dict]:
     heute = _gateway()
     zeilen = []
     for client, e in (_frisch(_stand(), jetzt).get(pf) or {}).items():
+        if client.endswith(SENDEN) != (art == "senden"):
+            continue
+        if art == "senden":
+            client = client[:-len(SENDEN)]
         zeilen.append({"client": client, "js": e.get("js", ""), "gateway": e.get("gateway", ""),
                        "zuletzt": e.get("zuletzt", ""),
                        "lage": lage(e.get("js", ""), e.get("gateway", ""), heute)})

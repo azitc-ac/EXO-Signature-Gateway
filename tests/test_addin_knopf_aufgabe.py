@@ -45,11 +45,19 @@ def test_knopf_steht_in_den_pruefungen():
     assert abnahme._addin_knopf_fassung in abnahme.PRUEFUNGEN
 
 
+# Add-ins ohne Aufgabe — NUR mit Grund.
+OHNE_AUFGABE = {
+    "senden": "Manifest fest (addin_senden.FASSUNG): es ändert sich nicht, also gibt es nie ein "
+              "„Aktualisieren“; ob es ausgeliefert ist, zeigt die Postfachprüfung",
+}
+
+
 def test_jedes_addin_hat_eine_aufgabe():
     """Strukturregel: Jede Add-in-Art aus health_check._ADDINS hat eine Prüfung in
     abnahme.PRUEFUNGEN, und die steckt in einer Aufgabe. Ein drittes Add-in ohne
     Aufgabe fiele hier auf, nicht erst beim Kunden."""
-    arten = {art for _s, art in health_check._ADDINS}
+    arten = {art for _s, art in health_check._ADDINS} - set(OHNE_AUFGABE)
+    assert set(OHNE_AUFGABE) <= {art for _s, art in health_check._ADDINS}
     pruef = {"verfassen": abnahme._addin_fassung, "knopf": abnahme._addin_knopf_fassung}
     assert arten == set(pruef), f"Add-in ohne Prüfung: {arten - set(pruef)}"
     in_aufgaben = {a.pruefung for a in aufgaben.AUFGABEN}
