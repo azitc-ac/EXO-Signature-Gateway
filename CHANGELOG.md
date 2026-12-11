@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.96 — 2026-12-11 — Zustellprotokoll des Direktversands bleibt über Updates erhalten
+
+- Der Postfix-Container des Direktversands schreibt sein Zustellprotokoll nach `data/mta/log/postfix.log` (Verzeichnis nur für den Gateway-Benutzer, Datei lesbar) statt in den Container. Es überlebt damit ein Update, rotiert täglich und wird nach 30 Tagen gelöscht. Die Aufbewahrung ist die vorhandene Einstellung „Aufbewahrung (Tage)“ (Vorgabe 30); das Gateway gibt sie beim Speichern und beim Start an den Postfix-Container weiter. `0` behält das frühere Verhalten (Protokoll nur im Container, die letzten sieben Tage).
+- Das Backup und das Diagnosepaket enthalten das Protokoll nicht: Es wächst nach und ist keine Einstellung. Die übrige MTA-Konfiguration bleibt im Backup. Ein älteres Backup, das das Protokoll noch enthält, stellt es nicht wieder her.
+
+**Zu tun:** nichts.
+
 ## v1.15.95 — 2026-12-11 — Hinweise in der Oberfläche als Kurzfassung
 
 - Erklärtexte in der Oberfläche sind jetzt Kurzfassungen mit höchstens 300 sichtbaren Zeichen: ein, zwei Sätze, ohne Aufklappbereich und ohne Tabelle. Wo mehr dazugehört, führt „Mehr dazu“ zur Langfassung in `docs/hintergruende.md` auf GitHub. Betroffen sind rund 80 Hinweise auf den Seiten Postfächer, Notbetrieb, Verbindung, Erweitert, S/MIME, Einrichtung und weiteren.

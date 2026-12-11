@@ -376,6 +376,9 @@ async def settings_save(request: Request, user: str = Depends(_require_admin)):
     if "LOG_LEVEL" in clean:
         import log_manager
         log_manager.stufe_anwenden()    # wirkt sofort, nicht erst nach dem Neustart
+    if "LOG_RETENTION_DAYS" in clean:
+        import postfix_protokoll
+        postfix_protokoll.tage_schreiben()      # derselbe Wert gilt für das Postfix-Protokoll
     import aufgaben
     aufgaben.vergessen()        # der Sammelpunkt soll die Änderung gleich zeigen
     log.info("Settings updated by %s: %s", user, list(clean.keys()))

@@ -45,6 +45,16 @@ TEMPLATE_DIR = Path(config.TEMPLATE_DIR)
 # neu abgleichbar und für ein Backup viel zu groß.
 _EXCLUDE_DATA_SUBDIRS = {"logs", "le-config", "le-logs", "le-work", "acme-webroot",
                          "notbetrieb"}
+# Unterverzeichnisse, die selbst ausgeschlossen sind, ihr Elternverzeichnis aber nicht
+# ("mta" trägt Konfiguration des Direktversands und gehört ins Backup): das Zustellprotokoll
+# des Postfix (data/mta/log, mta/entrypoint.sh) — nachwachsende Protokolle, keine Einstellung.
+_EXCLUDE_DATA_PFADE = {("mta", "log")}
+
+
+def _ausgeschlossen(teile: tuple[str, ...]) -> bool:
+    """True, wenn der Pfad unter data/ (als Teile) nicht ins Backup gehört und nicht zurückkommt."""
+    return bool(teile) and (teile[0] in _EXCLUDE_DATA_SUBDIRS or teile[:2] in _EXCLUDE_DATA_PFADE)
+
 
 # ── Verschlüsselung ──────────────────────────────────────────────────────────
 MAGIE = b"EXOGW-BACKUP-1\n"
@@ -122,7 +132,7 @@ def create_backup(passwort: str = "") -> tuple[bytes, str]:
             f"  templates/  — Signatur-Templates (HTML + TXT + Baukasten-Daten)\n"
             f"\n"
             f"Nicht enthalten (werden neu erstellt):\n"
-            f"  Logs, Let's Encrypt-Zertifikate\n"
+            f"  Logs (auch das Zustellprotokoll des Direktversands), Let's Encrypt-Zertifikate\n"
             f"\n"
             f"Wiederherstellung:\n"
             f"  Web UI → Einstellungen → Backup → ZIP hochladen → Container neu starten\n"
@@ -136,7 +146,7 @@ def create_backup(passwort: str = "") -> tuple[bytes, str]:
                     if item.name in _EXCLUDE_DATA_SUBDIRS:
                         continue
                     for f in sorted(item.rglob("*")):
-                        if f.is_file():
+                        if f.is_file() and not _ausgeschlossen(f.relative_to(DATA_DIR).parts):
                             zf.write(f, "data/" + str(f.relative_to(DATA_DIR)))
                 elif item.is_file() and item.name not in _EXCLUDE_DATA_FILES:
                     zf.write(item, f"data/{item.name}")
@@ -265,7 +275,7 @@ def inspect_backup(zip_bytes: bytes) -> dict:
             elif name.startswith("data/"):
                 rel = name[len("data/"):]
                 teile = Path(rel).parts
-                if teile and teile[0] in _EXCLUDE_DATA_SUBDIRS:
+                if _ausgeschlossen(teile):
                     continue
                 bereiche.setdefault(_bereich_von(rel), []).append(
                     {"name": name, "bytes": entry.file_size})
@@ -359,7 +369,7 @@ def restore_backup(zip_bytes: bytes, auswahl: list[str] | None = None) -> dict:
                         continue
                     # Ausgeschlossene Unterverzeichnisse nicht wiederherstellen
                     parts = Path(rel).parts
-                    if parts and parts[0] in _EXCLUDE_DATA_SUBDIRS:
+                    if _ausgeschlossen(parts):
                         continue
                     target.parent.mkdir(parents=True, exist_ok=True)
                     # ZWINGEND ueber secure_io: ohne das schriebe der
