@@ -4517,7 +4517,9 @@ def _mb_massen_seite(seite, vorschau_antwort, anfragen, breite=1280, thema="ligh
             route.fulfill(json=vorschau_antwort)
         else:
             route.fulfill(json={"ok": True, "saved": True, "gespeichert": True,
-                                "aenderungen": vorschau_antwort["aenderungen"]})
+                                "aenderungen": vorschau_antwort["aenderungen"],
+                                "auto_enrollment": {"ausgeloest": bool(vorschau_antwort["zertifikate"]),
+                                                    "anzahl": vorschau_antwort["aenderungen"]}})
     pg = seite("/mailboxes", breite=breite, thema=thema, vorher=lambda p: (
         p.route("**/api/mailboxes?*", _mb_serverantwort(zeilen)), p.route("**/api/mailboxes/massen", massen)))
     pg.wait_for_selector("#mb-tbody tr")
@@ -4550,6 +4552,7 @@ def test_alle_treffer_smime_verlangt_ab_zwanzig_die_zahl(seite):
     assert not pg.is_disabled("#mb-massen-ok")
     pg.click("#mb-massen-ok")
     pg.wait_for_function("() => document.getElementById('mb-massen-status').textContent.includes('geändert')")
+    assert "Zertifikatsbestellung für 30 Postfächer gestartet" in pg.inner_text("#mb-massen-status")
     assert [bool(a.get("vorschau")) for a in anfragen] == [True, False]
     assert anfragen[1]["bestaetigung"] == 30 and anfragen[1]["aktion"] == "smime_an"
     assert anfragen[1]["filter"]["q"] == "p0"

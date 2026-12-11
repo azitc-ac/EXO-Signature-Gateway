@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.119 — 2026-12-11 — Postfachliste: Speichern vieler Zeilen ohne Stillstand
+
+- Das Speichern der Postfachliste (auch „Alle Treffer“) berechnete für jede gesendete Zeile den Adressindex der Konfiguration neu; die Zeit wuchs quadratisch mit der Zahl der Zeilen. Bei 5.000 geänderten Postfächern stand die Weboberfläche gut 13 Sekunden, jetzt rund eine halbe Sekunde (2.500 Zeilen: 2,1 s → 0,2 s; 1.000 Zeilen: 0,36 s → 0,07 s). Der Index wird einmal je Speichervorgang gebaut.
+- Nach einer Massenaktion mit S/MIME zeigt die Statuszeile, dass die Zertifikatsbestellung gestartet wurde und wo der Fortschritt steht.
+
+**Zu tun:** nichts.
+
 ## v1.15.118 — 2026-12-11 — Postfachliste: Massenaktionen auf alle Treffer
 
 - Neben „Alle (diese Seite)“ gibt es „Alle Treffer (N)“ und „Keine Treffer (N)“ für Aktivieren, Signatur und S/MIME sowie „Auf alle Treffer“ (Vorlage setzen), „Alle Treffer auf Standard“ und „Alle Treffer verwerfen“ (ruhende Wahl). Sie wirken auf alle Postfächer, die Suche und Filter treffen — über alle Seiten, nicht nur auf die angezeigte.

@@ -633,6 +633,9 @@ async def _speichern(body: dict) -> dict:
     # ÜBERGANG „war aus → ist an", nicht „ist an": Sonst löste jedes Speichern
     # der Postfachseite eine neue Bestellung für alle aus.
     vorher = settings_store.get("MAILBOX_CONFIG") or {}
+    # Adresse → Schlüssel des Bestands, EINMAL gebaut: `match_sender_key(vorher, …)` je Zeile baute ihn jedes
+    # Mal neu (n²; 5.000 Zeilen = 13 s Stillstand der Event-Loop). `vorher` ändert sich in der Schleife nicht.
+    vorher_schluessel = mailbox_match.build_key_index(vorher)
     smime_vorher = {a for a in _adressen_mit_smime(vorher)}
     jetzt_iso = datetime.now(timezone.utc).isoformat(timespec="seconds")
     # address → EXO record (cached; empty on EXO failure → graceful e-mail-key fallback)
@@ -680,13 +683,13 @@ async def _speichern(body: dict) -> dict:
         if not email:
             continue
         if teil:
-            _alt_eintrag = mailbox_match.match_sender_key(vorher, email)
+            _alt_eintrag = vorher_schluessel.get(email, "")
             if _alt_eintrag:
                 gesendet_keys.add(_alt_eintrag)
         mb = addr_to_mb.get(email)
         # Hybrid-Nutzer: aus der EXO-Liste (Typ MailUser) oder — bei
         # ausgeschalteter Option nicht in der Liste — aus dem bisherigen Eintrag.
-        _alt_key = "" if mb else mailbox_match.match_sender_key(vorher, email)
+        _alt_key = "" if mb else vorher_schluessel.get(email, "")
         _alt_hybrid = bool(_alt_key and (vorher.get(_alt_key) or {}).get("hybrid"))
         ist_hybrid = (bool(mb) and mb.get("type") == exo_mailboxes.HYBRID_TYP) or _alt_hybrid
         sig = bool(m.get("sig", False))
@@ -778,7 +781,7 @@ async def _speichern(body: dict) -> dict:
         # Umschlüsseln (E-Mail → ExchangeGuid) fände `vorher.get(key)` ihn nicht,
         # und das Postfach erschiene fälschlich als frisch aktiviert.
         _vor = _alt if isinstance(_alt, dict) and _alt else (
-            vorher.get(mailbox_match.match_sender_key(vorher, email)) or {})
+            vorher.get(vorher_schluessel.get(email, "")) or {})
         if not _ist_aktiv(_vor):
             entry["aktiviert_seit"] = jetzt_iso
         elif _vor.get("aktiviert_seit"):

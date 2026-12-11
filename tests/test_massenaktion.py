@@ -139,3 +139,25 @@ def test_unter_dem_tippschutz_ohne_bestaetigung(endpunkt):
 def test_unbekannte_aktion_400(endpunkt):
     r = _run(mbroute.api_massenaktion({"aktion": "x"}))
     assert r.status_code == 400
+
+
+# ── Mengengerüst: Speichern vieler Zeilen ─────────────────────────────────────
+
+from test_postfachliste_server import speicher, _bestand, _zeile  # noqa: E402,F401
+
+
+def test_speichern_baut_den_bestandsindex_einmal(speicher, monkeypatch):
+    """Ein Teilspeichern mit vielen Zeilen darf den Adressindex des Bestands nicht je Zeile neu bauen
+    (n²: bei 5.000 Zeilen 13 s Stillstand der Event-Loop)."""
+    import mailbox_match
+    speicher["MAILBOX_CONFIG"] = _bestand(300)
+    gebaut = []
+    echt = mailbox_match.build_key_index
+
+    def zaehlen(cfg):
+        gebaut.append(len(cfg))
+        return echt(cfg)
+    monkeypatch.setattr(mailbox_match, "build_key_index", zaehlen)
+    r = _run(mbroute.api_save_mailboxes({"mailboxes": [_zeile(i) for i in range(300)], "teil": True}))
+    assert r["ok"] is True
+    assert len(gebaut) <= 5, f"Index {len(gebaut)}× gebaut — je Zeile statt einmal"

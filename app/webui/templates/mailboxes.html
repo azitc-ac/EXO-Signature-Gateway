@@ -1949,9 +1949,11 @@ async function mbMassenAnwenden() {
     }
     _mbMassen = null;
     document.getElementById('mb-massen-dialog').close();
-    var zu = (d.zurueckgestellt || []).length;
+    var zu = (d.zurueckgestellt || []).length, ae = d.auto_enrollment || {};
     showMsg('mb-massen-status', anzahlText(d.aenderungen, 'Postfach', 'Postfächer') + ' geändert'
-            + (zu ? ', ' + zu + ' mit Signatur/S/MIME zurückgestellt (Exchange hat sie noch nicht erfasst)' : '') + '.', true);
+            + (zu ? ', ' + zu + ' mit Signatur/S/MIME zurückgestellt (Exchange hat sie noch nicht erfasst)' : '') + '.'
+            + (ae.ausgeloest ? ' Zertifikatsbestellung für ' + anzahlText(ae.anzahl, 'Postfach', 'Postfächer')
+               + ' gestartet — der Fortschritt steht auf der Seite S/MIME.' : ''), true);
     await _mbSeiteLaden(1);
     ladeAktive();
   });
