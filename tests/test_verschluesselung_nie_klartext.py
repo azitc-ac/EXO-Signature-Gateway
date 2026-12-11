@@ -299,3 +299,108 @@ def test_enc_intern_ohne_schalter_unveraendert(anlage):
     aufrufe = _verschluesselung(anlage, (ENC, []))
     assert _lauf("Vertrag #enc").startswith("250")
     assert aufrufe == [[EMPF]]
+
+
+# ── Ausfälle auf dem Verschlüsselungsweg: nie Klartext, nie still verloren ───
+
+def _klartext_hinaus(anlage) -> bool:
+    return any(b"Geheimer Inhalt" in (a[2] if len(a) > 2 else b"") for a in anlage["zugestellt"])
+
+
+def _aufgefangen(anlage) -> bool:
+    """Die Mail ist nicht verloren: Meldung an den Absender, Portal oder Rückhalt in der Warteschlange."""
+    import held_mails
+    return bool(anlage["ndr"] or anlage["portal"] or held_mails.list_all())
+
+
+def _ausfall_encrypt(anlage):
+    import smime_encrypt
+
+    def kaputt(raw, r):
+        raise RuntimeError("Schlüsseltresor nicht erreichbar")
+    anlage["mp"].setattr(smime_encrypt, "encrypt", kaputt)
+
+
+def _ausfall_zertifikatssuche(anlage):
+    import smime_store
+    import smime_encrypt
+
+    def kaputt(r):
+        raise OSError("Zertifikatsspeicher nicht lesbar")
+    anlage["mp"].setattr(smime_store, "get_recipient_cert_path", kaputt)
+    anlage["mp"].setattr(smime_encrypt, "encrypt", lambda raw, r: smime_store.get_recipient_cert_path(r[0]))
+
+
+def _ausfall_signieren(anlage):
+    import smime_signer
+
+    async def kaputt(raw, absender):
+        raise RuntimeError("Signaturschlüssel nicht abrufbar")
+    anlage["mp"].setattr(smime_signer, "sign_async", kaputt)
+    _verschluesselung(anlage, (ENC, []))
+
+
+def _ausfall_portal_anlegen(anlage):
+    import portal_store
+    anlage["werte"]["SECURE_PORTAL_ENABLED"] = True
+
+    def kaputt(*a, **kw):
+        raise OSError("Portal-Speicher voll")
+    anlage["mp"].setattr(portal_store, "create_message", kaputt)
+    _verschluesselung(anlage, (None, []))
+
+
+def _ausfall_portal_benachrichtigung(anlage):
+    import notification
+    anlage["werte"]["SECURE_PORTAL_ENABLED"] = True
+
+    def kaputt(*a, **kw):
+        raise OSError("Benachrichtigung nicht sendbar")
+    anlage["mp"].setattr(notification, "send_portal_notification", kaputt)
+    _verschluesselung(anlage, (None, []))
+
+
+@pytest.mark.parametrize("ausfall", [
+    _ausfall_encrypt, _ausfall_zertifikatssuche, _ausfall_signieren,
+    _ausfall_portal_anlegen, _ausfall_portal_benachrichtigung,
+], ids=lambda f: f.__name__)
+def test_ausfall_auf_dem_verschluesselungsweg_nie_klartext_nie_verloren(anlage, ausfall):
+    ausfall(anlage)
+    try:
+        antwort = _lauf("Vertrag #enc")
+    except Exception:                                           # noqa: BLE001
+        antwort = "ausnahme"           # eine Ausnahme nach außen = vorläufig abgelehnt, nichts hinaus
+    assert not _klartext_hinaus(anlage), "Klartext verlassen"
+    # Entweder lehnt das Gateway ab (Absender wiederholt) oder die Mail ist aufgefangen.
+    assert (not antwort.startswith("250")) or _aufgefangen(anlage), \
+        f"Mail still verloren: Antwort {antwort!r}, nichts aufgefangen"
+
+
+def test_portal_ausfall_meldet_dem_absender_genau_die_betroffenen(anlage):
+    """Zwei Empfänger ohne Zertifikat, das Portal scheitert nur für einen: der Absender erfährt genau
+    diesen, der andere ist im Portal — Protokoll „portal“ nur, wenn mindestens einer ankam."""
+    import portal_store
+    anlage["werte"]["SECURE_PORTAL_ENABLED"] = True
+    _verschluesselung(anlage, (None, []))
+    echt = portal_store.create_message
+
+    def teils(sender, name, rcpt, *a, **kw):
+        if rcpt == "zwei@extern.example":
+            raise OSError("voll")
+        return ("tok", "key")
+    anlage["mp"].setattr(portal_store, "create_message", teils)
+    umschlag = _Umschlag(_mail("Vertrag #enc"))
+    umschlag.rcpt_tos = [EMPF, "zwei@extern.example"]
+    assert asyncio.run(handler.SignatureHandler().handle_DATA(None, _Sitzung(), umschlag)).startswith("250")
+    (s, m, text), = anlage["ndr"]
+    assert m == ["zwei@extern.example"] and "NICHT unverschlüsselt" in text
+    assert anlage["ereignisse"] == ["smime_encrypt_fehler", "portal"]
+    assert not _klartext_hinaus(anlage)
+
+
+def test_portal_ausfall_fuer_alle_wird_nicht_als_portal_protokolliert(anlage):
+    """Scheitert das Portal für jeden Empfänger, steht im Protokoll der Fehler — nicht „portal“."""
+    _ausfall_portal_anlegen(anlage)
+    assert _lauf("Vertrag #enc").startswith("250")
+    assert anlage["ereignisse"] == ["smime_encrypt_fehler"]
+    assert len(anlage["ndr"]) == 1

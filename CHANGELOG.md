@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.131 — 2026-12-11 — Portal-Ausfall bei verlangter Verschlüsselung wird gemeldet
+
+- Scheitert beim Verschlüsseln das Anlegen oder Benachrichtigen im Portal für einen Empfänger, erfährt der Absender per Unzustellbarkeitsmeldung genau diese Empfänger. Bisher blieb der Fehler im Protokoll, die Mail galt als erledigt und wurde nicht zugestellt. Das Mailprotokoll führt den Fall als Verschlüsselungsfehler, nicht als Portalzustellung; die übrigen Empfänger werden wie gewohnt bedient. Nie geht die Mail dabei im Klartext hinaus.
+
+**Zu tun:** nichts.
+
 ## v1.15.130 — 2026-12-11 — „Neu verarbeiten“ für gesperrte Mails in der Warteschlange
 
 - Mails, die Verschlüsselung verlangten und unverarbeitet zurückgehalten wurden, tragen in der Warteschlange statt „Zustellen“ die Aktion „Neu verarbeiten“: Das gespeicherte Original läuft noch einmal durch die normale Verarbeitung — verschlüsselt, über das Portal oder mit Meldung an den Absender, nie im Klartext. Nach Erfolg verschwindet der Eintrag.

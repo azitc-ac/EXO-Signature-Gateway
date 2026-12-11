@@ -2077,6 +2077,7 @@ class SignatureHandler:
                             _p_subject, msg.get("Date", ""))
                         _base_url = _portal_base_url()
                         _retention = _portal.aufbewahrung_tage()
+                        _portal_fehler: list[str] = []
                         for _rcpt in missing:
                             try:
                                 _tok, _key = _portal.create_message(
@@ -2090,11 +2091,28 @@ class SignatureHandler:
                                          "encryption failed" if _enc_fehler else "no cert")
                             except Exception as _exc:
                                 log.error("Portal creation failed for %s: %s", _rcpt, _exc)
+                                _portal_fehler.append(_rcpt)
+                        if _portal_fehler:
+                            # Nie still verlieren und nie im Klartext: Der Absender erfährt, für wen
+                            # die Zustellung scheiterte, und sendet neu.
+                            _send_ndr(sender, _portal_fehler, override_body=(
+                                "Ihre E-Mail konnte für folgende Empfänger nicht zugestellt werden: "
+                                "Die geschützte Bereitstellung über das Portal ist fehlgeschlagen.\n\n"
+                                + "\n".join(f"  - {m}" for m in _portal_fehler)
+                                + "\n\nDie Nachricht wurde NICHT unverschlüsselt versandt. "
+                                "Bitte senden Sie sie später erneut oder wenden Sie sich an Ihren "
+                                "Administrator.\n"))
+                            stats.increment("smime_encrypt_fehler")
+                            bilanz.eintragen(_portal_fehler, bilanz.ABGEWIESEN,
+                                             "Portal fehlgeschlagen, Meldung an den Absender")
+                            _audit("smime_encrypt_fehler", error="Portal fehlgeschlagen: "
+                                   + ", ".join(_portal_fehler)[:200])
                         # EINE Protokollzeile je Mail, nicht je Empfänger — sonst
                         # zeigte das Mailprotokoll mehr Zeilen als die Zahl „Verarbeitet“.
                         if not _mit_zert:
-                            _audit("portal")
-                            stats.increment("processed")
+                            if len(_portal_fehler) < len(missing):
+                                _audit("portal")
+                                stats.increment("processed")
                             return "250 OK"
                         # Gemischt: Portal für die Fehlenden ist angelegt, die übrigen gehen
                         # unten verschlüsselt hinaus (Umschlag nur an sie, Köpfe unverändert).
