@@ -85,6 +85,18 @@ def test_ci_ruft_das_gate_bei_jedem_push_ohne_den_lauf_zu_blockieren():
     assert "continue-on-error: true" in text, "Der Job darf main nicht anhalten"
 
 
+def test_ci_laedt_den_zweitlauf_hoch_wenn_er_abweicht():
+    """Zeigt der Vergleich zweier Läufe eine Abweichung, liegen beide Bildsätze im Artefakt —
+    sonst ist nicht zu sehen, was sich zwischen den Läufen geändert hat."""
+    wf = (WURZEL / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    job = re.search(r"\n  durchsicht:\n(.*?)(?=\n  [a-z][\w-]*:\n|\Z)", wf, re.S).group(1)
+    schritt = re.search(r"- uses: actions/upload-artifact@v4\n\s+if: failure\(\)\n\s+with:\n"
+                        r"\s+name: (\S+)\n\s+path: (\S+)", job)
+    assert schritt, "Kein Schritt lädt den Zweitlauf bei Fehlschlag hoch"
+    assert schritt.group(2) == "bilder-zweitlauf/", schritt.group(2)
+    assert schritt.group(1) != "durchsicht-bilder", "Der Zweitlauf braucht einen eigenen Artefaktnamen"
+
+
 def test_gate_browser_startet_mit_deutscher_umgebung():
     """Datumsfelder folgen der Umgebung des Browsers: ohne LC_ALL/LANG zeigt jedes „mm/dd/yyyy“."""
     quelle = (WURZEL / "tools" / "durchsicht_gate.py").read_text("utf-8")

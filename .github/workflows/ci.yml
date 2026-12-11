@@ -300,6 +300,11 @@ jobs:
         with:
           name: durchsicht-bilder
           path: bilder/
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: durchsicht-bilder-zweitlauf
+          path: bilder-zweitlauf/
 
   build:
     name: Container baut
