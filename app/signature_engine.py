@@ -4,6 +4,7 @@ from jinja2 import Environment, FileSystemLoader, TemplateNotFound, select_autoe
 from jinja2.sandbox import SandboxedEnvironment
 
 import config
+import secure_io
 from graph_client import UserData
 
 log = logging.getLogger(__name__)
@@ -420,11 +421,7 @@ def setze_art(name: str, art: str) -> bool:
         return False
     meta["kind"] = art
     # Atomar; Rechte auf der Temp-Datei (replace() übernimmt die der Quelle).
-    tmp = pfad + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(meta, f, ensure_ascii=False, indent=2)
-    os.chmod(tmp, 0o644)
-    os.replace(tmp, pfad)
+    secure_io.write_public_bytes(pfad, json.dumps(meta, ensure_ascii=False, indent=2).encode("utf-8"))
     _reload_env()
     return True
 
@@ -681,11 +678,7 @@ def _meta_feld_setzen(datei: str, feld: str, wert) -> None:
     else:
         alt = os.stat(pfad)
     meta[feld] = wert
-    tmp = pfad + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(meta, f, ensure_ascii=False, indent=2)
-    os.chmod(tmp, 0o644)
-    os.replace(tmp, pfad)
+    secure_io.write_public_bytes(pfad, json.dumps(meta, ensure_ascii=False, indent=2).encode("utf-8"))
     if alt is not None:
         # ⚠️ Änderungszeit der Meta beibehalten: `quelltext_neuer` vergleicht
         # sie mit der des HTML. Ein jüngerer Zeitstempel hier verdeckte eine

@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.99 — 2026-12-11 — Vorlagen-Meta und Dateischreiben: gleichzeitig und unter Windows sicher
+
+- Die Meta-Dateien der Signaturvorlagen werden wie die übrigen Zustandsdateien über eine eigene Temp-Datei je Schreibvorgang geschrieben.
+- Das gemeinsame Schreiben von Dateien stellt gleichzeitige Schreiber auf dasselbe Ziel hintereinander (Sperre je Zielpfad); unter Windows wird das Umbenennen bei „Zugriff verweigert“ kurz wiederholt, falls ein Virenscanner oder Suchindex die Zieldatei gerade hält.
+
+**Zu tun:** nichts.
+
 ## v1.15.98 — 2026-12-11 — Einstellungen: gleichzeitiges Speichern ohne Fehler
 
 - `settings.json` wird beim Speichern über eine Temp-Datei mit eindeutigem Namen geschrieben (Rechte 600 von Anfang an) statt über eine feste `settings.tmp`. Schreiben mehrere Prozesse oder Aufgaben gleichzeitig, etwa der Webprozess und ein Aufruf per `docker exec`, findet keiner mehr die Datei des anderen vor; bisher konnte der zweite Schreiber mit „Datei nicht gefunden“ abbrechen und die Änderung ging verloren.

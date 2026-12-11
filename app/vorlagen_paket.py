@@ -272,6 +272,8 @@ def _schreiben(datei: str, teile: dict[str, bytes], ueberschreiben: bool) -> Non
     try:
         for endung, inhalt in teile.items():
             ziel = verz / f"{datei}{endung}"
+            # Feste Temp-Datei bewusst: mehrere Dateien werden erst zusammen umbenannt (alles oder nichts);
+            # ein Einzelaufruf von secure_io könnte das nicht bündeln.
             tmp = verz / f"{datei}{endung}.import.tmp"
             tmp.write_bytes(inhalt)
             tmp.chmod(0o644)

@@ -454,6 +454,8 @@ async def api_save_template_meta(name: str, request: Request, _=Depends(_check_a
     fertig: list[tuple[Path, Path]] = []
     try:
         for ziel, inhalt in ziele:
+            # Feste Temp-Datei bewusst: Meta und HTML werden erst zusammen umbenannt (alles oder nichts);
+            # secure_io schriebe jede Datei einzeln und könnte das nicht bündeln.
             tmp = ziel.parent / f"{ziel.name}.tmp"
             tmp.write_text(inhalt, encoding="utf-8")
             # Rechte auf der TEMP-Datei setzen, nicht auf dem Ziel: replace()

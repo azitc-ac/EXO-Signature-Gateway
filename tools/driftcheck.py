@@ -131,6 +131,10 @@ def check_atomic_writes(rep: Report, roots: list[tuple[str, Path]]) -> None:
                 if "tmp" not in tmp_var.lower() and "temp" not in tmp_var.lower():
                     continue
                 hits += 1
+                # secure_io._ersetzen() bekommt die Temp-Datei fertig: das chmod steht in
+                # _atomic_write VOR dem Aufruf (Rechte der Dateien prüft tests/test_secure_io.py).
+                if f.name == "secure_io.py" and src.rfind("def ", 0, m.start()) == src.find("def _ersetzen("):
+                    continue
                 # Steht in den ~15 Zeilen davor ein chmod auf derselben Variablen?
                 start = max(0, src.rfind("\n", 0, m.start()) - 800)
                 window = src[start:m.start()]
