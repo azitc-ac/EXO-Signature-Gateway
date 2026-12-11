@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.114 — 2026-12-11 — Senden & S/MIME: Knöpfe „Signieren“ und „Verschlüsseln“ enden immer
+
+- Ein Klick auf „Signieren“ oder „Verschlüsseln“ in Classic Outlook konnte dauerhaft „… bearbeitet Ihre Anforderung“ anzeigen: Der Handler beendete den Vorgang nur, wenn alle Teilschritte (Anmeldung für die Fassungsmeldung, Kopfzeile lesen und setzen) zurückkamen oder nicht synchron warfen. Jetzt beendet eine feste Zeitgrenze von 3,5 Sekunden den Vorgang in jedem Fall; ein Fehler in einem Teilschritt hält den Knopf nicht mehr auf.
+- Die Handler werden beim Laden des Skripts als Erstes registriert, damit ein Fehler weiter unten im Skript sie nicht verhindert.
+- Fehler und Zeitüberschreitungen des Add-ins stehen im Protokoll des Gateways („Outlook-Add-in meldet (senden, …)“), über dieselbe Meldeführung wie beim Verfassen-Add-in.
+
+**Zu tun:** nichts. Outlook lädt das geänderte Skript beim nächsten Start des Add-ins; Outlook neu zu starten beschleunigt das.
+
 ## v1.15.113 — 2026-12-11 — Add-ins im Postfach-Status: Messung und Zuweisung statt „nicht installiert“
 
 - Exchange liefert Add-ins aus „Integrierte Apps“ bei `Get-App -Mailbox` nicht (Microsoft: der Parameter liefert nur vom Benutzer installierte und Standard-Add-ins). Ein leeres Ergebnis hieß bisher „Nicht installiert“, und nach 72 Stunden „Zuweisung prüfen“, auch wenn Outlook den Code des Add-ins ausführte.

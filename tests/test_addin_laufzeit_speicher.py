@@ -297,6 +297,6 @@ def test_gesundheitslauf_laedt_die_messung_einmal_und_reicht_sie_weiter():
     q = (Path(__file__).resolve().parent.parent / "app/health_check.py").read_text(encoding="utf-8")
     assert q.count("run_in_executor(None, addin_laufzeit.bestand_laden)") == 1
     assert "_laufzeit=laufzeit)" in q
-    assert "laufzeit=_laufzeit)" in q
+    assert "laufzeit=_laufzeit," in q
     assert "_laufzeit_dazu(ergebnis[art], email, art, laufzeit)" in q
     assert "al.stand_je_client(email, art=art, bestand=bestand)" in q

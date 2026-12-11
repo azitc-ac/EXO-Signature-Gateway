@@ -7,13 +7,47 @@
  * abfragen, höchstens 3 s; die Nachricht wird in JEDEM Fall gesendet.
  * Jeder Weg endet in event.completed(). */
 (function () {
+  // Die Handler werden ZUERST registriert: Wirft später im Skript etwas beim Laden, kennt Outlook
+  // die Handler trotzdem und wartet nicht bis zu seiner eigenen Zeitgrenze. Funktionsdeklarationen
+  // sind hochgezogen; alles, was sie brauchen, wird erst beim Aufruf gelesen.
+  try { if (Office.onReady) Office.onReady(function () {}); } catch (e) { /* Beiwerk */ }
+  try {
+    Office.actions.associate('knopfVerschluesseln', knopfVerschluesseln);
+    Office.actions.associate('knopfSignieren', knopfSignieren);
+    Office.actions.associate('beimSenden', beimSenden);
+  } catch (e) { diagnose('Registrierung: ' + fehlerText(e)); }
+  try {
+    window.addEventListener('error', function (ev) {
+      diagnose('Skriptfehler: ' + fehlerText(ev && (ev.error || ev.message)));
+    });
+  } catch (e) { /* Beiwerk */ }
+
   var KOPF = EXO_SENDEN.kopf;
   var HINWEIS_ID = 'exo-senden';
   // Stille Anmeldung (NAA → Exchange-Identität) aus dem gemeinsamen Baustein; ohne
   // Token bleibt es beim Senden wie bisher.
   var anmeldeWeg = ExoAnmeldung.erstelle(EXO_SENDEN);
+  var KNOPF_GRENZE_MS = 3500;    // ein Knopfdruck endet spätestens dann mit event.completed()
   var TEXT = { verschluesseln: 'Wird verschlüsselt gesendet', signieren: 'Wird signiert gesendet',
                keine: 'Wird ohne S/MIME gesendet' };
+
+  // Fehler ins Gateway-Protokoll (dieselbe Meldeführung wie das Verfassen-Add-in, ohne Anmeldung):
+  // Der Hinweis in Outlook sieht nur der Anwender. Ein gescheiterter Bericht bleibt folgenlos.
+  function fehlerText(e) { return String((e && (e.errorCode || e.message)) || e); }
+  var gemeldetDiagnose = {};
+  function diagnose(text) {
+    try {
+      var t = String(text).slice(0, 300);
+      if (gemeldetDiagnose[t] || !EXO_SENDEN.meldung) return;
+      gemeldetDiagnose[t] = true;
+      var adresse = '';
+      try { adresse = String(Office.context.mailbox.userProfile.emailAddress || ''); } catch (e) { /* leer */ }
+      fetch(EXO_SENDEN.meldung, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ quelle: 'senden', text: t, client: plattform(), postfach: adresse })
+      }).catch(function () { /* Beiwerk */ });
+    } catch (e) { /* Beiwerk */ }
+  }
 
   function hinweis(text) {
     try {
@@ -48,17 +82,34 @@
   }
 
   function umschalten(event, ziel) {
-    var item = Office.context.mailbox.item;
-    var meldung = meldenBegrenzt();      // Fassung melden — auch, wer nur klickt und nie sendet, wird gemessen
-    if (!item || !item.internetHeaders) {
-      hinweis('Dieser Outlook-Client unterstützt das Setzen nicht');
-      return meldung.then(function () { event.completed(); });
+    var fertig = false;
+    function beenden() {
+      if (fertig) return;
+      fertig = true;
+      try { event.completed(); } catch (e) { /* nichts mehr zu tun */ }
     }
-    var haupt = lesen(item).then(function (jetzt) {
-      var neu = jetzt === ziel ? 'keine' : ziel;
-      return setzen(item, neu).then(function (ok) { hinweis(ok ? TEXT[neu] : 'Konnte nicht gesetzt werden'); });
-    }).catch(function () { /* Beiwerk */ });
-    Promise.all([haupt, meldung]).then(function () { event.completed(); });
+    // Harte Grenze: Kein Hänger (Anmeldung, Kopfzeilen lesen/setzen) hält den Knopf länger auf.
+    setTimeout(function () {
+      if (!fertig) diagnose('Knopf: Zeitgrenze erreicht (' + ziel + ')');
+      beenden();
+    }, KNOPF_GRENZE_MS);
+    try {
+      var item = Office.context.mailbox.item;
+      var meldung = meldenBegrenzt();      // Fassung melden — auch, wer nur klickt und nie sendet, wird gemessen
+      if (!item || !item.internetHeaders) {
+        hinweis('Dieser Outlook-Client unterstützt das Setzen nicht');
+        meldung.then(beenden, beenden);
+        return;
+      }
+      var haupt = lesen(item).then(function (jetzt) {
+        var neu = jetzt === ziel ? 'keine' : ziel;
+        return setzen(item, neu).then(function (ok) { hinweis(ok ? TEXT[neu] : 'Konnte nicht gesetzt werden'); });
+      }).catch(function () { /* Beiwerk */ });
+      Promise.all([haupt, meldung]).then(beenden, beenden);
+    } catch (e) {
+      diagnose('Knopf: ' + fehlerText(e));
+      beenden();
+    }
   }
 
   function knopfVerschluesseln(event) { umschalten(event, 'verschluesseln'); }
@@ -156,7 +207,10 @@
 
   // Höchstens 2 s warten; Fehler und Hänger halten Knopf und Senden nie auf.
   function meldenBegrenzt() {
-    return Promise.race([melden(), new Promise(function (ok) { setTimeout(ok, 2000); })]).catch(function () {});
+    var lauf = Promise.resolve().then(melden);       // ein synchroner Fehler wird zur Ablehnung
+    return Promise.race([lauf, new Promise(function (ok) { setTimeout(ok, 2000); })]).catch(function (e) {
+      diagnose('Fassungsmeldung: ' + fehlerText(e));
+    });
   }
 
   // Fragt die Einstellung ab (Vorgabe aus) und prüft bei „an“ die Signatur; sendet in JEDEM Fall.
@@ -177,7 +231,4 @@
     } catch (e) { senden(); }
   }
 
-  Office.actions.associate('knopfVerschluesseln', knopfVerschluesseln);
-  Office.actions.associate('knopfSignieren', knopfSignieren);
-  Office.actions.associate('beimSenden', beimSenden);
 })();

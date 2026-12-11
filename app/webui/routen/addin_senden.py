@@ -258,7 +258,8 @@ def laufzeit_quelltext(base: str) -> str:
     konf = _json.dumps({**_av.naa_konfiguration(), "einstellung": base + EINSTELLUNG_API,
                         "kopf": KOPF, "identkopf": _av.exchange_identitaet.KOPF,
                         "api": base + _av.SIGNATUR_API, "vorlagekopf": sig_thread.VORLAGE_KOPF,
-                        "laufzeit": base + LAUFZEIT_API, "fassung": config_version()})
+                        "laufzeit": base + LAUFZEIT_API, "fassung": config_version(),
+                        "meldung": base + _av.MELDUNG_API})
     return (_av.MSAL_DATEI.read_text(encoding="utf-8")
             + f"\n;var EXO_SENDEN = {konf};\n"
             + _av.ANMELDUNG_DATEI.read_text(encoding="utf-8") + "\n;"
