@@ -61,22 +61,23 @@ def _vorlagenverweise_umbenennen(alt: str, neu: str) -> dict:
     # Per-Postfach-Stringfelder je Slot (sig→template; die übrigen: <slot>_template).
     mc_felder = ["template" if slot == "sig" else f"{slot}_template"
                  for slot in signature_engine.SLOT_ART if slot != "addin"]
-    mc = settings_store.get("MAILBOX_CONFIG") or {}
-    n_mc = 0
-    for cfg in mc.values():
-        if not isinstance(cfg, dict):
-            continue
-        for feld in mc_felder:
-            if cfg.get(feld) == alt:
-                cfg[feld] = neu
-                n_mc += 1
-        liste = cfg.get("addin_templates")
-        if isinstance(liste, list) and alt in liste:
-            cfg["addin_templates"] = [neu if x == alt else x for x in liste]
-            n_mc += 1
-    if n_mc:
-        aenderungen["MAILBOX_CONFIG"] = mc
-        geaendert["Postfächer"] = n_mc
+    n_mc = [0]
+
+    def _umbenennen(mc):
+        for cfg in mc.values():
+            if not isinstance(cfg, dict):
+                continue
+            for feld in mc_felder:
+                if cfg.get(feld) == alt:
+                    cfg[feld] = neu
+                    n_mc[0] += 1
+            liste = cfg.get("addin_templates")
+            if isinstance(liste, list) and alt in liste:
+                cfg["addin_templates"] = [neu if x == alt else x for x in liste]
+                n_mc[0] += 1
+    settings_store.aendern("MAILBOX_CONFIG", _umbenennen)
+    if n_mc[0]:
+        geaendert["Postfächer"] = n_mc[0]
 
     tp = settings_store.get("TEMPLATE_POLICIES") or {}
     n_tp = 0

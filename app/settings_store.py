@@ -1281,6 +1281,30 @@ def force_update(patch: dict) -> None:
         _save()
 
 
+def aendern(schluessel: str, fn: Callable, nur_bei_aenderung: bool = True) -> bool:
+    """Einen Wert lesen, ändern und schreiben — als EIN Schritt unter dem Sperrobjekt dieses Moduls.
+
+    `fn` bekommt eine KOPIE des Werts und ändert sie an Ort und Stelle (Rückgabe None) oder liefert
+    den neuen Wert. Ausnahme in `fn`: nichts wird geschrieben. Wer einen Wert aus `get()` liest und
+    mit `update()` zurückschreibt, überschreibt jede Änderung, die ein anderer Faden dazwischen
+    gemacht hat — `get()` gibt zudem die lebende Referenz zurück, der Bestand ändert sich dann schon
+    vor dem Schreiben. Für Werte, die mehrere Stellen ändern (MAILBOX_CONFIG: Postfachliste,
+    Abwesenheit, Self-Service, Abgleich der Adressen), ist dies der EINE Weg.
+
+    `fn` läuft unter der Sperre: kurz halten, kein Netzaufruf, kein Warten. True, wenn geschrieben
+    wurde; mit `nur_bei_aenderung` (Vorgabe) bleibt ein unveränderter Wert ungeschrieben."""
+    import copy
+    with _lock:
+        alt = get(schluessel)
+        arbeit = copy.deepcopy(alt)
+        ergebnis = fn(arbeit)
+        neu = arbeit if ergebnis is None else ergebnis
+        if nur_bei_aenderung and neu == alt:
+            return False
+        update({schluessel: neu})
+        return True
+
+
 def entfernen(schluessel: str) -> bool:
     """Einen gespeicherten Schlüssel samt Wert löschen (z. B. nach der Übernahme in eine eigene
     Datenbank). True, wenn er da war."""

@@ -391,12 +391,13 @@ async def _wahl_speichern(email: str, wahl, bereich: str) -> JSONResponse:
             raise HTTPException(403, "Diese Vorlage legt deine Organisation fest.")
         raise HTTPException(403, "Diese Auswahl ist für dein Postfach nicht freigegeben.")
     key, _cfg = _postfach(email)
-    voll = settings_store.get("MAILBOX_CONFIG") or {}
-    eintrag = dict(voll.get(key, {}))
-    _wahl_ins_eintrag(eintrag, {slot: wahl[slot]}, _waehlbar(email),
-                      signature_engine.templates_nach_art())
-    voll[key] = eintrag
-    settings_store.update({"MAILBOX_CONFIG": voll})
+
+    def _setzen(voll):
+        eintrag = dict(voll.get(key, {}))
+        _wahl_ins_eintrag(eintrag, {slot: wahl[slot]}, _waehlbar(email),
+                          signature_engine.templates_nach_art())
+        voll[key] = eintrag
+    settings_store.aendern("MAILBOX_CONFIG", _setzen, nur_bei_aenderung=False)
     log.info("Self-Service: %s hat die Vorlagenwahl %s gesetzt", email, slot)
     oof_neu = None
     if slot == "sig" and abwesenheit.fuer_postfach(email) and settings_store.get("OOO_APPEND_SIGNATURE"):
@@ -471,16 +472,17 @@ async def self_save(request: Request, email: str = Depends(_require_self)):
     #        der Nutzer ohnehin steuern.
     #    Feste Slots nimmt _wahl_ins_eintrag nicht an (_waehlbar).
     key, _cfg = _postfach(email)
-    voll = settings_store.get("MAILBOX_CONFIG") or {}
-    eintrag = dict(voll.get(key, {}))
     wahl = body.get("wahl") or {}
     if bereich == "abwesenheit" and isinstance(wahl, dict):
         wahl = {k: v for k, v in wahl.items() if k == "oof"}
-    _wahl_ins_eintrag(eintrag, wahl, _waehlbar(email),
-                      signature_engine.templates_nach_art())
-    _ankuendigung_ins_eintrag(eintrag, body.get("announce") or {})
-    voll[key] = eintrag
-    settings_store.update({"MAILBOX_CONFIG": voll})
+
+    def _setzen(voll):
+        eintrag = dict(voll.get(key, {}))
+        _wahl_ins_eintrag(eintrag, wahl, _waehlbar(email),
+                          signature_engine.templates_nach_art())
+        _ankuendigung_ins_eintrag(eintrag, body.get("announce") or {})
+        voll[key] = eintrag
+    settings_store.aendern("MAILBOX_CONFIG", _setzen, nur_bei_aenderung=False)
     oof_tpl, _sig = _effektive_vorlagen(email)
 
     # Funktion „Zentrale Abwesenheiten" aus → Exchange nicht anfassen (die

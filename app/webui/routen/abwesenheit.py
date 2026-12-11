@@ -179,16 +179,19 @@ async def api_abwesenheit_postfach_setzen(request: Request, _user: str = Depends
         raise HTTPException(400, _fehler)
 
     # 1) Konfig schreiben (Kalender-Automatik + Ankündigung) — EIN Schreibvorgang.
+    cal = body.get("ooo_calendar")
+
+    def _setzen(voll):
+        eintrag = dict(voll.get(key, {}))
+        if cal in ("1", "0"):
+            eintrag["ooo_calendar"] = (cal == "1")
+        elif cal in ("", None):
+            eintrag.pop("ooo_calendar", None)          # „Vorgabe" → kein Postfach-Wert
+        abwesenheit.ankuendigung_ins_eintrag(eintrag, body.get("announce") or {})
+        voll[key] = eintrag
+    settings_store.aendern("MAILBOX_CONFIG", _setzen, nur_bei_aenderung=False)
     voll = settings_store.get("MAILBOX_CONFIG") or {}
     eintrag = dict(voll.get(key, {}))
-    cal = body.get("ooo_calendar")
-    if cal in ("1", "0"):
-        eintrag["ooo_calendar"] = (cal == "1")
-    elif cal in ("", None):
-        eintrag.pop("ooo_calendar", None)          # „Vorgabe" → kein Postfach-Wert
-    abwesenheit.ankuendigung_ins_eintrag(eintrag, body.get("announce") or {})
-    voll[key] = eintrag
-    settings_store.update({"MAILBOX_CONFIG": voll})
 
     # 2) OOF bei Exchange setzen (Status + Zeitraum + korrekt gerenderter Text).
     token = await graph_client._acquire_token_async()

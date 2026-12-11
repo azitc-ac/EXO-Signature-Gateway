@@ -205,14 +205,18 @@ def use_policy_nachziehen() -> int:
     """
     import policies
     import settings_store
-    cfg = settings_store.get("MAILBOX_CONFIG") or {}
-    if not isinstance(cfg, dict):
-        return 0
-    anzahl = sum(1 for e in cfg.values() if isinstance(e, dict) and "use_policy" in e)
-    if not anzahl:
-        return 0
-    neu, meldungen = policies.use_policy_abloesen(cfg, nur_mit_schluessel=True)
-    for m in meldungen:
-        log.info("use_policy abgelöst — %s", m)
-    settings_store.update({"MAILBOX_CONFIG": neu})
-    return anzahl
+    anzahl = [0]
+
+    def _nachziehen(cfg):
+        if not isinstance(cfg, dict):
+            return cfg
+        n = sum(1 for e in cfg.values() if isinstance(e, dict) and "use_policy" in e)
+        if not n:
+            return cfg
+        neu, meldungen = policies.use_policy_abloesen(cfg, nur_mit_schluessel=True)
+        for m in meldungen:
+            log.info("use_policy abgelöst — %s", m)
+        anzahl[0] = n
+        return neu
+    settings_store.aendern("MAILBOX_CONFIG", _nachziehen)
+    return anzahl[0]

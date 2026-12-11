@@ -429,7 +429,7 @@ async def api_mailbox_migrate_apply(user: str = Depends(_require_admin)):
                             status_code=503)
     current: dict = settings_store.get("MAILBOX_CONFIG") or {}
     plan = mailbox_migrate.plan_migration(current, mailboxes)
-    settings_store.update({"MAILBOX_CONFIG": plan["new_config"]})
+    settings_store.aendern("MAILBOX_CONFIG", lambda _alt: plan["new_config"], nur_bei_aenderung=False)
     log.info("MAILBOX_CONFIG migrated to guid anchors by %s: %d entries, %d orphans",
              user, len(plan["new_config"]), len(plan["orphans"]))
     return JSONResponse({"ok": True, "entries": len(plan["new_config"]),
@@ -534,6 +534,11 @@ async def api_save_mailboxes(body: dict, _=Depends(_require_admin)):
         return await _speichern(body)
 
 
+# Felder, die andere Stellen als die Postfachliste in einen Eintrag schreiben.
+_UEBERNAHME_FELDER = ("ooo_calendar", "oof_announce", "oof_announce_mode", "oof_announce_x",
+                      "oof_announce_privat", "oof_announce_extern", "self_templates")
+
+
 def _mitglieder_aus_config(config_map: dict, hybrid_wirkt: bool) -> list[str]:
     """Verteilerliste aus einer fertigen MAILBOX_CONFIG: die Hauptadresse je Eintrag (sonst der
     E-Mail-Schlüssel); Hybrid-Nutzer nur, solange die Option wirkt."""
@@ -563,6 +568,11 @@ async def _speichern(body: dict) -> dict:
     mailboxes = body.get("mailboxes", [])
     teil = body.get("teil") is True
     gesendet_keys: set[str] = set()      # Einträge, die diese Anfrage ersetzt oder entfernt (nur `teil`)
+    # Felder je Eintrag, die NICHT aus dieser Anfrage stammen, sondern aus dem Bestand übernommen werden
+    # (Abwesenheits-/Self-Service-Felder, nicht gesendete Slots, ruhende Wahl). Beim Teilspeichern werden
+    # sie zum SCHREIBZEITPUNKT neu aus dem Bestand gelesen, nicht aus dem Stand vom Anfang der Anfrage:
+    # dazwischen liegt das Warten auf Exchange, und andere Stellen schreiben dieselben Einträge.
+    uebernahme: dict[str, set] = {}
 
     # ⚠️ Den Zustand VORHER festhalten. Für das automatische Bestellen zählt der
     # ÜBERGANG „war aus → ist an", nicht „ist an": Sonst löste jedes Speichern
@@ -745,6 +755,8 @@ async def _speichern(body: dict) -> dict:
         for _f in _ruhend:
             if isinstance(_vor, dict) and _f in _vor:
                 entry[_f] = _vor[_f]
+        if teil:
+            uebernahme.setdefault(key, set()).update(_UEBERNAHME_FELDER, _ohne_angabe, _ruhend)
         if key in config_map:    # two addresses of the same mailbox → OR the flags
             config_map[key]["sig"] = config_map[key].get("sig") or sig
             config_map[key]["smime"] = config_map[key].get("smime") or smime
@@ -761,13 +773,29 @@ async def _speichern(body: dict) -> dict:
                 continue
         if member not in enabled_members:
             enabled_members.append(member)
+    endstand: dict = {}
+
+    def _schreiben(aktuell):
+        if not teil:
+            endstand.update(config_map)            # Vollspeichern: die gesendete Liste ersetzt alles
+            return config_map
+        # Nur die gesendeten Zeilen ändern sich; jeder andere Eintrag bleibt, wie er ist — gemessen am
+        # Bestand zum Schreibzeitpunkt, nicht am Stand vom Beginn der Anfrage.
+        gesamt = {k: v for k, v in aktuell.items() if k not in gesendet_keys}
+        for k, eintrag in config_map.items():
+            heute = aktuell.get(k) if isinstance(aktuell.get(k), dict) else {}
+            for f in uebernahme.get(k, ()):
+                if f in heute:
+                    eintrag[f] = heute[f]
+                else:
+                    eintrag.pop(f, None)
+            gesamt[k] = eintrag
+        endstand.update(gesamt)
+        return gesamt
+    settings_store.aendern("MAILBOX_CONFIG", _schreiben, nur_bei_aenderung=False)
     if teil:
-        # Nur die gesendeten Zeilen ändern sich; jeder andere Eintrag bleibt, wie er war.
-        gesamt = {k: v for k, v in vorher.items() if k not in gesendet_keys}
-        gesamt.update(config_map)
-        config_map = gesamt
+        config_map = endstand
         enabled_members = _mitglieder_aus_config(config_map, hybrid_wirkt)
-    settings_store.update({"MAILBOX_CONFIG": config_map})
     # Gruppe des EWS-Dienstkontos (Hybrid-Nutzer, ews_bereich): mit Schalter an
     # gleich im Hintergrund abgleichen, sonst zeigt die Aufgabe die Abweichung.
     import ews_bereich

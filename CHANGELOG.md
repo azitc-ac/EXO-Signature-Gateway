@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.110 — 2026-12-11 — Postfach-Einstellungen: Änderungen gleichzeitiger Schreiber gehen nicht mehr verloren
+
+- Die Einstellungen aller Postfächer werden von mehreren Stellen geschrieben: Postfachliste, Abwesenheit (Kalender-Automatik, Ankündigung), Self-Service, Vorlagen-Umbenennung, Abgleich der Adressen. Jede Stelle las den Stand, änderte ihn und schrieb ihn zurück; schrieb dazwischen eine andere Stelle, ging deren Änderung verloren (etwa ein Abwesenheitsfeld, während die Postfachliste auf Exchange wartete).
+- Alle Stellen lesen, ändern und schreiben jetzt in einem Schritt unter derselben Sperre. Beim Speichern einzelner Zeilen der Postfachliste werden Felder, die andere Stellen im selben Eintrag pflegen, erst beim Schreiben aus dem aktuellen Stand übernommen.
+- Die Sperre der Postfachliste aus v1.15.109 entfällt nicht; sie ordnet weiterhin gleichzeitige Speichervorgänge der Liste.
+
+**Zu tun:** nichts.
+
 ## v1.15.109 — 2026-12-11 — Postfachliste: Abruf in Seiten, Speichern einzelner Zeilen
 
 - Der Abruf der Postfachliste kann seitenweise erfolgen, mit Suche und Filtern (Typ, Signatur, S/MIME, eigene Wahl, ruhende Wahl) am Server; die Antwort nennt Gesamtzahl, Treffer und Seitenzahl. Ohne Seitenangabe liefert er wie bisher die ganze Liste. Die abgeleiteten Zeilen werden kurz zwischengespeichert und mit jeder Änderung der Einstellungen neu gebaut.

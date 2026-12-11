@@ -126,9 +126,13 @@ def adressen_nachfuehren_speichern(exo_liste: list[dict]) -> bool:
     den Abgleich alle 45 Minuten (scheduler._refresh_mailbox_cache) und
     „Postfächer laden“ (GET /api/mailboxes?refresh=1). True, wenn geändert."""
     import settings_store
-    with settings_store._lock:          # Lesen und Schreiben als ein Schritt
-        neu = adressen_nachfuehren(settings_store.get("MAILBOX_CONFIG") or {}, exo_liste)
+    geaendert = [False]
+
+    def _nachfuehren(cfg):
+        neu = adressen_nachfuehren(cfg or {}, exo_liste)
         if neu is None:
-            return False
-        settings_store.update({"MAILBOX_CONFIG": neu})
-    return True
+            return cfg
+        geaendert[0] = True
+        return neu
+    settings_store.aendern("MAILBOX_CONFIG", _nachfuehren)       # Lesen und Schreiben als ein Schritt
+    return geaendert[0]

@@ -335,3 +335,123 @@ def test_echte_zeilen_mit_seiten(speicher, monkeypatch):
     assert [z["email"] for z in r["mailboxes"]] == [z["email"] for z in voll["mailboxes"][10:20]]
     mit_sig = _get(seite=1, je_seite=100, sig="an")
     assert mit_sig["treffer"] == 10 and all(z["sig"] for z in mit_sig["mailboxes"])
+
+
+# ── Eine Schreibstelle für MAILBOX_CONFIG: settings_store.aendern ───────────────────────────────
+
+@pytest.fixture
+def echter_speicher(tmp_path, monkeypatch):
+    """Der echte settings_store (Datei im Wegwerf-Ordner), damit Sperre und Schreiben wirklich laufen."""
+    monkeypatch.setattr(settings_store, "SETTINGS_FILE", tmp_path / "settings.json")
+    monkeypatch.setattr(settings_store, "_data", {})
+    settings_store.init()
+
+    async def fake_auto(neu):
+        return {}
+    monkeypatch.setattr(mbroute, "_auto_enrollment_anstossen", fake_auto)
+    monkeypatch.setattr(exo_mailboxes, "list_mailboxes", lambda _a: [])
+    return settings_store
+
+
+def test_aendern_liest_aendert_und_schreibt_als_ein_schritt(echter_speicher):
+    echter_speicher.update({"MAILBOX_CONFIG": {"a@firma.example": {"sig": True}}})
+    assert echter_speicher.aendern("MAILBOX_CONFIG", lambda c: c.update({"b@firma.example": {"sig": False}})) is True
+    assert set(echter_speicher.get("MAILBOX_CONFIG")) == {"a@firma.example", "b@firma.example"}
+
+
+def test_aendern_arbeitet_auf_einer_kopie_und_schreibt_bei_fehler_nichts(echter_speicher):
+    echter_speicher.update({"MAILBOX_CONFIG": {"a@firma.example": {"sig": True}}})
+    live = echter_speicher.get("MAILBOX_CONFIG")
+
+    def kaputt(c):
+        c["a@firma.example"]["sig"] = False
+        raise RuntimeError("Abbruch mitten in der Änderung")
+    with pytest.raises(RuntimeError):
+        echter_speicher.aendern("MAILBOX_CONFIG", kaputt)
+    assert live["a@firma.example"]["sig"] is True, "der Bestand darf vor dem Schreiben nicht verändert sein"
+    assert echter_speicher.get("MAILBOX_CONFIG")["a@firma.example"]["sig"] is True
+
+
+def test_aendern_schreibt_unveraenderte_werte_nicht(echter_speicher, monkeypatch):
+    echter_speicher.update({"MAILBOX_CONFIG": {"a@firma.example": {"sig": True}}})
+    geschrieben = []
+    monkeypatch.setattr(echter_speicher, "update", lambda p: geschrieben.append(p))
+    assert echter_speicher.aendern("MAILBOX_CONFIG", lambda c: None) is False and geschrieben == []
+    assert echter_speicher.aendern("MAILBOX_CONFIG", lambda c: None, nur_bei_aenderung=False) is True and len(geschrieben) == 1
+
+
+def test_viele_faeden_aendern_verschiedene_eintraege_ohne_verlust(echter_speicher):
+    """Je Faden ein eigener Eintrag, 8 Fäden x 25 Änderungen: nach dem Lauf stehen alle 200 da."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def lauf(faden):
+        for i in range(25):
+            echter_speicher.aendern("MAILBOX_CONFIG",
+                                    lambda c, k=f"f{faden}-{i}@firma.example": c.__setitem__(k, {"sig": True}))
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(lauf, range(8)))
+    assert len(echter_speicher.get("MAILBOX_CONFIG")) == 200
+
+
+def test_teilspeichern_und_abwesenheits_schreiber_gleichzeitig_verlieren_nichts(echter_speicher, monkeypatch):
+    """Die Postfachliste liest den Bestand, wartet auf Exchange und schreibt dann; in der Wartezeit schreibt
+    die Abwesenheits-Automatik ein Feld in DENSELBEN Eintrag und ein Self-Service-Schreiber einen anderen.
+    Nichts davon darf beim Schreiben der Liste verloren gehen."""
+    echter_speicher.update({"MAILBOX_CONFIG": _bestand(6)})
+
+    def langsam(_a):
+        time.sleep(0.3)
+        return []
+    monkeypatch.setattr(exo_mailboxes, "list_mailboxes", langsam)
+
+    def abwesenheit_schreibt():            # derselbe Weg wie webui/routen/abwesenheit.py
+        time.sleep(0.1)
+        def setzen(voll):
+            e = dict(voll.get("p00001@firma.example", {}))
+            e["ooo_calendar"] = True
+            e["oof_announce"] = True
+            voll["p00001@firma.example"] = e
+        echter_speicher.aendern("MAILBOX_CONFIG", setzen, nur_bei_aenderung=False)
+
+    def selfservice_schreibt():
+        time.sleep(0.1)
+        def setzen(voll):
+            e = dict(voll.get("p00004@firma.example", {}))
+            e["self_templates"] = True
+            voll["p00004@firma.example"] = e
+        echter_speicher.aendern("MAILBOX_CONFIG", setzen, nur_bei_aenderung=False)
+
+    async def lauf():
+        speichern = asyncio.create_task(mbroute.api_save_mailboxes(
+            {"mailboxes": [_zeile(1, sig=False, smime=False), _zeile(2, sig=False, smime=False)], "teil": True}))
+        await asyncio.gather(asyncio.to_thread(abwesenheit_schreibt), asyncio.to_thread(selfservice_schreibt))
+        return await speichern
+    _run(lauf())
+    c = echter_speicher.get("MAILBOX_CONFIG")
+    assert len(c) == 6
+    assert c["p00001@firma.example"]["sig"] is False, "die Änderung der Liste steht"
+    assert c["p00001@firma.example"]["ooo_calendar"] is True and c["p00001@firma.example"]["oof_announce"] is True, \
+        "das Feld der Abwesenheits-Automatik im selben Eintrag ging beim Schreiben der Liste verloren"
+    assert c["p00004@firma.example"]["self_templates"] is True, "der Eintrag eines anderen Postfachs ging verloren"
+    assert c["p00002@firma.example"]["sig"] is False
+
+
+def test_nur_aendern_schreibt_mailbox_config():
+    """Jede Änderung an MAILBOX_CONFIG läuft über settings_store.aendern: ein Schreiber, der den Wert mit
+    get() liest und mit update() zurückschreibt, überschreibt Änderungen anderer (und get() liefert die
+    lebende Referenz). Ausnahme: der Import einer Sicherung ersetzt ausdrücklich alle Einstellungen."""
+    import re
+    from pathlib import Path
+    app = Path(__file__).resolve().parent.parent / "app"
+    muster = re.compile(r"(?:update|force_update)\(\s*\{[^}]*[\"']MAILBOX_CONFIG[\"']"
+                        r"|\[[\"']MAILBOX_CONFIG[\"']\]\s*=(?!=)")
+    erlaubt = {"webui/app.py"}                    # Import: setzt die ganze Einstellungsdatei zurück
+    funde = []
+    for f in app.rglob("*.py"):
+        rel = f.relative_to(app).as_posix()
+        if rel in erlaubt or rel == "settings_store.py":
+            continue
+        for n, zeile in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+            if muster.search(zeile) and not zeile.lstrip().startswith("#"):
+                funde.append(f"{rel}:{n}: {zeile.strip()[:90]}")
+    assert funde == [], "MAILBOX_CONFIG wird außerhalb von settings_store.aendern geschrieben:\n" + "\n".join(funde)
