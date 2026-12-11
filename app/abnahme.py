@@ -993,13 +993,21 @@ def _addin_fassung_art(art: str, name: str) -> dict:
     import verarbeitung
     adr = mailbox_match.build_address_index(settings_store.get("MAILBOX_CONFIG") or {})
     lagen: dict[str, list[str]] = {}
+    gemessen: list[str] = []
     for email, h in gesundheit.items():
         c = ((h or {}).get("checks") or {}).get("addin_" + art) or {} if isinstance(h, dict) else {}
         if c.get("soll") != soll:
             continue                       # nicht abgefragt, oder gegen eine ältere Soll-Fassung
+        if c.get("lage") == av.GEMESSEN:
+            gemessen.append(email)         # Get-App leer, Outlook hat den Code gemeldet: weder aktuell noch fehlend
+            continue
         seit = verarbeitung._zeit((adr.get(email.lower()) or {}).get("aktiviert_seit"))
         lagen.setdefault(av.einordnen(art, soll, c.get("ist") or "", seit=seit), []).append(email)
     gesamt = sum(len(v) for v in lagen.values())
+    zusatz = (f" {_zahl(len(gemessen), 'Postfach', 'Postfächer')} laut Messung in Outlook mit dem Add-in "
+              "(Exchange meldet keine Fassung).") if gemessen else ""
+    if not gesamt and gemessen:
+        return _punkt(name, OK, zusatz.strip())
     if not gesamt:
         return _punkt(name, UNBEKANNT, "Noch keine Postfachprüfung gegen die aktuelle Fassung.",
                       "Postfächer → Status aktualisieren.")
@@ -1025,14 +1033,14 @@ def _addin_fassung_art(art: str, name: str) -> dict:
         erledigt = " Im Admin Center aktualisiert." if av.im_katalog_aktuell(art, soll) else ""
         return _punkt(name, OK,
                       f"{neu_text}{erledigt} Verteilung läuft: {aktuell} von {gesamt} Postfächern "
-                      f"aktuell. Nichts zu tun; Exchange braucht bis zu {av.STUNDEN} Stunden.")
-    if not aktuell:
+                      f"aktuell. Nichts zu tun; Exchange braucht bis zu {av.STUNDEN} Stunden.{zusatz}")
+    if not aktuell and not gemessen:
         return _punkt(name, ENTFAELLT, f"Bei keinem der {gesamt} geprüften Postfächer installiert.")
     zeiten = sorted(str((((h or {}).get("checks") or {}).get("addin_" + art) or {}).get("checked_at") or "")
                     for h in gesundheit.values() if isinstance(h, dict))
     stand = f", geprüft {zeiten[-1]}" if zeiten and zeiten[-1] else ""
     return _punkt(name, OK, f"{aktuell} von {gesamt} Postfächern aktuell "
-                            f"(Stand der letzten Postfachprüfung{stand}).")
+                            f"(Stand der letzten Postfachprüfung{stand}).{zusatz}")
 
 
 _ADDIN_STAENDE = {"verfassen": "_ADDIN_VERFASSEN_STAND", "knopf": "_ADDIN_MANIFEST_STAND"}

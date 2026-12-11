@@ -228,10 +228,17 @@ $results = @{{}}
 # am 25.11.2026: Katalog Minuten nach dem Aktualisieren neu, Postfach noch alt).
 # Fehler als "!<Meldung>" — dann gilt die Einordnung ohne Katalog.
 $katalog = @{{}}
+$zuweisung = @{{}}
+$katObj = @{{}}
 foreach ($aid in $addinIds) {{
     try {{
         $k = Get-App -OrganizationApp -PrivateCatalog -Identity $aid -ErrorAction Stop
         $katalog[$aid] = if ($k) {{ [string]$k.AppVersion }} else {{ "" }}
+        if ($k) {{
+            # Wem das Add-in zugewiesen ist (nur Kennzahlen; die UserList bleibt hier und wird je Postfach abgeglichen)
+            $katObj[$aid] = $k
+            $zuweisung[$aid] = @{{ an = [string]$k.ProvidedTo; standard = [string]$k.DefaultStateForUser; benutzer = @($k.UserList).Count }}
+        }}
     }} catch {{
         $grund = [string]$_.CategoryInfo.Reason
         if ($grund -eq 'ManagementObjectNotFoundException' -or $_.FullyQualifiedErrorId -like '*NotFound*') {{
@@ -242,6 +249,7 @@ foreach ($aid in $addinIds) {{
     }}
 }}
 $results["_katalog"] = $katalog
+$results["_zuweisung"] = $zuweisung
 foreach ($email in $emails) {{
     $emailLow = $email.ToLower()
     $dgFixed = $false
@@ -320,12 +328,23 @@ foreach ($email in $emails) {{
         }}
     }}
 
+    # Steht das Postfach in der UserList (nur bei Zuweisung an bestimmte Benutzer)? Das Format der
+    # Einträge ist nicht dokumentiert: Treffer, wenn ein Eintrag die Adresse enthält.
+    $inListe = @{{}}
+    foreach ($aid in $addinIds) {{
+        $z = $zuweisung[$aid]
+        if ($z -and $z.an -ne 'Everyone' -and $katObj[$aid]) {{
+            $liste = @($katObj[$aid].UserList | ForEach-Object {{ ([string]$_).ToLower() }})
+            $inListe[$aid] = (@($liste | Where-Object {{ $_ -like ('*' + $emailLow + '*') }}).Count -gt 0)
+        }}
+    }}
     $results[$emailLow] = @{{
         dg_member = $dgMember
         dg_fixed = $dgFixed
         imap_perm = $imapPerm
         imap_fixed = $imapFixed
         addins = $addins
+        in_liste = $inListe
     }}
 }}
 
@@ -368,8 +387,9 @@ Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue
                 # Normal result: {email: {dg_member, ...}}
                 result = {}
                 kat = raw.pop("_katalog", None)
+                zuw = raw.pop("_zuweisung", None)
                 if isinstance(kat, dict):
-                    _katalog_merken(kat)
+                    _katalog_merken(kat, zuw if isinstance(zuw, dict) else None)
                 for k, v in raw.items():
                     if not isinstance(v, dict):
                         continue
@@ -379,6 +399,7 @@ Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue
                         "imap_perm": v.get("imap_perm"),
                         "imap_fixed": bool(v.get("imap_fixed", False)),
                         "addins": v.get("addins") if isinstance(v.get("addins"), dict) else None,
+                        "in_liste": v.get("in_liste") if isinstance(v.get("in_liste"), dict) else None,
                         "error": v.get("error"),
                     }
                 return result
@@ -486,14 +507,35 @@ def _versionstupel(v: str) -> tuple[int, ...]:
         return (0,)
 
 
-def _katalog_merken(katalog: dict) -> None:
-    """Katalogfassungen ({Add-in-Kennung: Version}) je Art merken — siehe
+def _katalog_merken(katalog: dict, zuweisung: dict | None = None) -> None:
+    """Katalogfassungen ({Add-in-Kennung: Version}) und Zuweisung je Art merken — siehe
     addin_verteilung.katalog_gelesen. Gescheiterte Abfragen ("!…") zählen nicht."""
     import addin_verteilung as av
     for a in _addin_soll():
         v = katalog.get(a["id"])
         if isinstance(v, str) and not v.startswith("!"):
-            av.katalog_gelesen(a["art"], v.strip())
+            z = (zuweisung or {}).get(a["id"])
+            av.katalog_gelesen(a["art"], v.strip(), zuweisung=z if isinstance(z, dict) else None)
+
+
+def _zuweisung_dazu(ergebnis: dict, art: str, aid: str, in_liste: dict | None) -> dict:
+    """Wem der Katalog das Add-in zuweist, an eine Meldung hängen, die nicht „ausgeliefert, aktuell“
+    heißt — dort ist die Zuweisung der Verteilungsbeleg, den Get-App -Mailbox nicht liefert. Bei
+    bestimmten Benutzern: steht das Postfach in der UserList?"""
+    if ergebnis.get("status") == "ok":
+        return ergebnis
+    import addin_verteilung as av
+    text = av.zuweisung_text(art)
+    if not text:
+        return ergebnis
+    ergebnis["zugewiesen"] = text
+    zusatz = f" · Katalog: zugewiesen an {text}"
+    drin = (in_liste or {}).get(aid)
+    if isinstance(drin, bool):
+        ergebnis["in_liste"] = drin
+        zusatz += ", dieses Postfach " + ("steht in der Liste" if drin else "steht nicht in der Liste")
+    ergebnis["detail"] = ergebnis["detail"] + zusatz
+    return ergebnis
 
 
 ADDIN_GETEILT = ("Entfällt bei geteilten Postfächern: Add-ins werden dem Hauptpostfach der "
@@ -544,7 +586,7 @@ def _laufzeit_dazu(ergebnis: dict, email: str, art: str = "verfassen", bestand: 
 
 
 def _check_addins(installiert: dict | None, seit=None, email: str = "",
-                  laufzeit: dict | None = None) -> dict[str, dict]:
+                  laufzeit: dict | None = None, in_liste: dict | None = None) -> dict[str, dict]:
     """Fassung der Outlook-Add-ins, die Exchange dem Postfach ausgeliefert hat,
     gegen die Fassung, die das Gateway ausliefert — EIN Ergebnis je Add-in
     ({art: result} für jede Art aus `_ADDINS`).
@@ -586,19 +628,30 @@ def _check_addins(installiert: dict | None, seit=None, email: str = "",
         # Aktualisieren im Admin Center erledigt — dann nur Verteilung, keine
         # Handlungsanweisung.
         import addin_verteilung as av
+        if not ist and email and art in ("verfassen", "senden"):
+            import addin_laufzeit as _al
+            if _al.stand_je_client(email, art=art, bestand=laufzeit):
+                # Get-App -Mailbox kennt Add-ins aus „Integrierte Apps“ nicht (MS Learn, Get-App,
+                # Parameter -Mailbox). Hat Outlook den Code gemeldet, ist das Add-in da.
+                ergebnis[art] = _make_result(
+                    "info", "Exchange meldet dem Postfach keine Fassung (Get-App erfasst Integrierte Apps nicht)")
+                ergebnis[art].update(ist="", soll=a["version"], lage=av.GEMESSEN)
+                _laufzeit_dazu(ergebnis[art], email, art, laufzeit)
+                _zuweisung_dazu(ergebnis[art], art, a["id"], in_liste)
+                continue
         av.gesehen(art, a["version"], ist)
         lage = av.einordnen(art, a["version"], ist, seit=seit)
         if lage == av.AKTUELL:
             ergebnis[art] = _make_result("ok", f"{ist} — aktuell")
         elif lage == av.NICHT_INSTALLIERT:
-            ergebnis[art] = _make_result("skip", "Nicht installiert")
+            ergebnis[art] = _make_result("skip", "Von Exchange nicht gemeldet")
         elif lage == av.VERTEILUNG:
             ergebnis[art] = _make_result(
                 "info", f"{ist} statt {a['version']} — wird verteilt. Nichts zu tun; "
                         f"Exchange braucht bis zu {av.STUNDEN} Stunden.")
         elif lage == av.ZUWEISUNG:
             ergebnis[art] = _make_result(
-                "warn", f"{ist or 'nicht installiert'} statt {a['version']}. "
+                "warn", f"{ist or 'Von Exchange nicht gemeldet'} statt {a['version']}. "
                         "Zuweisung prüfen: " + av.ZUWEISUNG_WEG)
         else:
             seit = ""
@@ -614,6 +667,7 @@ def _check_addins(installiert: dict | None, seit=None, email: str = "",
         ergebnis[art].update(ist=ist, soll=a["version"], lage=lage)
         if art in ("verfassen", "senden") and email:
             _laufzeit_dazu(ergebnis[art], email, art, laufzeit)
+        _zuweisung_dazu(ergebnis[art], art, a["id"], in_liste)
     # Anzeigename wie im Admin Center — dort sucht man das Add-in.
     from webui.routen.addin import addin_namen
     for art, name in addin_namen().items():
@@ -1063,7 +1117,7 @@ async def run_checks_for_mailbox(email: str, exo_data: dict | None = None,
     import verarbeitung
     addins = _check_addins(None if err else data.get("addins"),
                            seit=verarbeitung._zeit((cfg or {}).get("aktiviert_seit")), email=email,
-                           laufzeit=_laufzeit)
+                           laufzeit=_laufzeit, in_liste=None if err else data.get("in_liste"))
     if exo_mailboxes.ist_geteilt(email):
         addins = _addins_geteilt(addins)
     checks["addin_verfassen"] = addins["verfassen"]

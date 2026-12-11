@@ -60,6 +60,11 @@ AKTUALISIEREN = "aktualisieren"
 VERTEILUNG = "verteilung"
 ZUWEISUNG = "zuweisung"
 NICHT_INSTALLIERT = "nicht_installiert"
+# Exchange meldet dem Postfach keine Fassung, Outlook hat aber den Code des Add-ins gemeldet
+# (addin_laufzeit). Get-App -Mailbox liefert Add-ins aus „Integrierte Apps“ laut Microsoft nicht;
+# die Messung schlägt deshalb ein leeres Get-App-Ergebnis. Nur Anzeige und Abnahme kennen diese
+# Lage, `einordnen` selbst liefert sie nie.
+GEMESSEN = "gemessen"
 
 
 def _tupel(v: str) -> tuple[int, ...]:
@@ -106,16 +111,37 @@ def gesehen(art: str, soll: str, ist: str, jetzt: datetime | None = None) -> Non
 KATALOG_KEY = "_ADDIN_KATALOG"
 
 
-def katalog_gelesen(art: str, version: str, jetzt: datetime | None = None) -> None:
-    """Ein Prüflauf las die Katalogfassung `version` ("" = nicht im Katalog)."""
+def katalog_gelesen(art: str, version: str, jetzt: datetime | None = None,
+                    zuweisung: dict | None = None) -> None:
+    """Ein Prüflauf las die Katalogfassung `version` ("" = nicht im Katalog).
+    `zuweisung`: {"an": ProvidedTo, "standard": DefaultStateForUser, "benutzer": Zahl der Einträge der
+    UserList} — nur Kennzahlen, die Liste selbst wird nicht gespeichert (bei vielen Postfächern groß)."""
     stand = dict(settings_store.get(KATALOG_KEY) or {})
     alt = stand.get(art) or {}
     zeit = _iso(jetzt or _jetzt())
     eintrag = {"version": version, "gelesen": zeit,
                "gesehen": alt.get("gesehen") if alt.get("version") == version and alt.get("gesehen") else zeit}
+    z = zuweisung if isinstance(zuweisung, dict) and zuweisung.get("an") else alt.get("zuweisung")
+    if z:
+        eintrag["zuweisung"] = {"an": str(z.get("an", "")), "standard": str(z.get("standard", "")),
+                                "benutzer": int(z.get("benutzer") or 0)}
     if alt != eintrag:
         stand[art] = eintrag
         settings_store.force_update({KATALOG_KEY: stand})
+
+
+def zuweisung_text(art: str) -> str:
+    """Wem der Katalog das Add-in zuweist — „alle“, „bestimmte Benutzer (n)“ oder der Rohwert; leer, wenn
+    nie gelesen. Quelle: Get-App -OrganizationApp -PrivateCatalog (ProvidedTo, UserList)."""
+    z = (katalog(art).get("zuweisung") or {})
+    an = str(z.get("an") or "").strip()
+    if not an:
+        return ""
+    if an.lower() == "everyone":
+        return "alle"
+    if an.lower() == "specificusers":
+        return f"bestimmte Benutzer ({int(z.get('benutzer') or 0)})"
+    return an
 
 
 def katalog(art: str) -> dict:

@@ -157,7 +157,8 @@ def test_check_addins_reicht_die_adresse_durch(stand):
     """Strukturprobe: health_check ruft _check_addins mit der Postfachadresse auf — ohne sie
     bliebe die Messung ohne Wirkung."""
     quelle = (WURZEL / "app" / "health_check.py").read_text(encoding="utf-8")
-    assert "email=email,\n                           laufzeit=_laufzeit)" in quelle
+    assert "email=email,\n                           laufzeit=_laufzeit," in quelle
+    assert 'in_liste=None if err else data.get("in_liste")' in quelle, "Zuweisung je Postfach wird nicht weitergereicht"
 
 
 # ── Einstellungsseite ────────────────────────────────────────────────────────

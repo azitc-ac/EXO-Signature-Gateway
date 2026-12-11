@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.113 — 2026-12-11 — Add-ins im Postfach-Status: Messung und Zuweisung statt „nicht installiert“
+
+- Exchange liefert Add-ins aus „Integrierte Apps“ bei `Get-App -Mailbox` nicht (Microsoft: der Parameter liefert nur vom Benutzer installierte und Standard-Add-ins). Ein leeres Ergebnis hieß bisher „Nicht installiert“, und nach 72 Stunden „Zuweisung prüfen“, auch wenn Outlook den Code des Add-ins ausführte.
+- Hat Outlook den Code des Add-ins „Verfassen“ oder „Senden & S/MIME“ für das Postfach gemeldet, geht die Messung vor: Der Status ist „Hinweis“ mit dem gemessenen Stand. Die Abnahme zählt solche Postfächer weder als aktuell noch als fehlend und nennt sie gesondert.
+- Ohne Messung steht „Von Exchange nicht gemeldet“ statt „Nicht installiert“.
+- Der Katalog „Integrierte Apps“ wird mitgelesen: Das Add-in ist „allen“ oder „bestimmten Benutzern (n)“ zugewiesen. Bei bestimmten Benutzern zeigt der Status, ob das Postfach in der Liste steht. Die Zuweisung erscheint dort, wo das Add-in nicht als ausgeliefert und aktuell gemeldet ist.
+
+**Zu tun:** nichts. Die Zuweisung erscheint nach der nächsten Postfachprüfung (Postfächer → Status aktualisieren).
+
 ## v1.15.112 — 2026-12-11 — Add-in-Abrufe blockieren die Oberfläche nicht mehr
 
 - Das Festhalten des Code-Stands, den die Add-ins „Verfassen“ und „Senden & S/MIME“ melden, schreibt in eine Datenbankdatei. Es lief direkt in der Ereignisschleife der Weboberfläche und hielt sie bei Plattenzugriff oder Sperre der Datei an. Es läuft jetzt in einem eigenen Faden.

@@ -48,7 +48,7 @@ def test_ausgeliefert_in_der_festen_fassung_ist_aktuell(werte):
 
 def test_nicht_ausgeliefert_wird_als_solches_gemeldet(werte):
     r = _pruefen("")["senden"]
-    assert r["status"] == "skip" and "Nicht installiert" in r["detail"], r
+    assert r["status"] == "skip" and "Von Exchange nicht gemeldet" in r["detail"], r
 
 
 def test_andere_fassung_ist_nicht_aktuell(werte):

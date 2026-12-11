@@ -104,7 +104,7 @@ def test_aktuell_ist_ok(monkeypatch):
 def test_nicht_installiert_ist_neutral(monkeypatch):
     _stand(monkeypatch)
     r = _pruefe({VERF: "", KNOPF: "1.9.163"})
-    assert r["verfassen"] == {**r["verfassen"], "status": "skip", "detail": "Nicht installiert"}
+    assert r["verfassen"] == {**r["verfassen"], "status": "skip", "detail": "Von Exchange nicht gemeldet"}
     assert r["knopf"]["status"] == "ok"
 
 
