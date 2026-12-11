@@ -4,7 +4,7 @@ Die Leiste braucht mit acht Reitern rund 1095px, sichtbar sind auf üblichen
 Bildschirmen (Windows/Edge) etwa 912px — der letzte Reiter wäre rechts
 abgeschnitten. Deshalb ist die Relay-Seite so breit wie ihre Geschwister (kein
 `weit`), und die Leiste zeigt mit einem Verlauf an, dass es seitlich
-weitergeht (`data-rollen`, gesetzt in base.html, gezeichnet in style.css).
+weitergeht (`data-rollen`, gesetzt in common.js, gezeichnet in style.css).
 
 WAS DIESER TEST PRÜFT — und was nicht
 --------------------------------------
@@ -26,12 +26,13 @@ VORLAGEN = WURZEL / "app" / "webui" / "templates"
 STATIK = WURZEL / "app" / "webui" / "static"
 
 BASE = (VORLAGEN / "base.html").read_text("utf-8")
+COMMON = (STATIK / "common.js").read_text("utf-8")
 STYLE = (STATIK / "style.css").read_text("utf-8")
 
 
 def _zustaende_aus_js() -> set[str]:
     """Die Werte, die `_leistenRollhinweis()` in `data-rollen` schreiben kann."""
-    block = BASE[BASE.index("function _leistenRollhinweis"):]
+    block = COMMON[COMMON.index("function _leistenRollhinweis"):]
     block = block[:block.index("}")]
     return set(re.findall(r"'([a-zäöü]+)'", block))
 
@@ -57,7 +58,7 @@ def test_js_und_css_kennen_dieselben_zustaende():
 def test_ruhezustand_bekommt_keine_maske():
     """Ohne Überstand kein Verlauf — sonst sähe eine passende Leiste beschnitten aus."""
     assert '[data-rollen="nein"]' not in STYLE
-    assert "'nein'" in BASE, "Der Ruhezustand muss gesetzt werden, nicht weggelassen"
+    assert "'nein'" in COMMON, "Der Ruhezustand muss gesetzt werden, nicht weggelassen"
 
 
 def test_maske_statt_farbkasten():
@@ -135,3 +136,10 @@ def test_routing_tabellen_nutzen_den_gemeinsamen_rollbereich():
     assert text.count('class="tabellen-rollbereich"') == 6
     assert text.count('class="config-table"') == 6
     assert "overflow-x:auto" not in text
+
+
+def test_die_seitenvorlage_hat_keine_kopie_der_funktion_mehr():
+    """Pfeile und Rollhinweis stehen EINMAL in common.js; base.html ruft sie nur auf."""
+    assert "reiterleistenEinrichten" in BASE and "_leistenPfeile" not in BASE, \
+        "die Funktion steht nur in common.js"
+    assert "function reiterleistenEinrichten()" in COMMON and "_leistenPfeile" in COMMON

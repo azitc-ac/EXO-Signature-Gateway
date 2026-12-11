@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.97 — 2026-12-11 — DKIM-Schlüsselwechsel in Ortszeit
+
+- Beim DKIM-Schlüsselwechsel steht „seit …“ in der Anzeige-Zeitzone der Einstellungen (Einstellungen → Betrieb) statt in UTC, wie alle anderen Zeitangaben der Oberfläche; ein unlesbarer Zeitpunkt bleibt leer.
+
+**Zu tun:** nichts.
+
 ## v1.15.96 — 2026-12-11 — Zustellprotokoll des Direktversands bleibt über Updates erhalten
 
 - Der Postfix-Container des Direktversands schreibt sein Zustellprotokoll nach `data/mta/log/postfix.log` (Verzeichnis nur für den Gateway-Benutzer, Datei lesbar) statt in den Container. Es überlebt damit ein Update, rotiert täglich und wird nach 30 Tagen gelöscht. Die Aufbewahrung ist die vorhandene Einstellung „Aufbewahrung (Tage)“ (Vorgabe 30); das Gateway gibt sie beim Speichern und beim Start an den Postfix-Container weiter. `0` behält das frühere Verhalten (Protokoll nur im Container, die letzten sieben Tage).
