@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.117 — 2026-12-11 — Postfachliste: Seiten, Suche und Filter am Server
+
+- Die Postfachliste lädt eine Seite nach der anderen (50, 100, 250 oder 500 Zeilen) statt aller Postfächer auf einmal. Unter der Tabelle stehen Blätterknöpfe und der Zähler („101–200 von 5.000 Postfächern · Seite 2 von 50“). Suche und Filter wirken am Server auf alle Postfächer, nicht nur auf die geladene Seite; bei einem Filter zeigt der Zähler die Treffer und die Gesamtzahl.
+- „Speichern“ schickt nur noch die Zeilen, die du auf der Seite geändert hast; alle übrigen Einträge bleiben unberührt, und Exchange wird nur für die geänderten Postfächer befragt.
+- Blätterst du, suchst oder filterst du mit ungespeicherten Änderungen, fragt ein Dialog: „Speichern und weiter“, „Verwerfen“ oder „Abbrechen“. Bei „Abbrechen“ bleiben Seite, Änderungen und Filter, wie sie waren.
+- „Alle“ und „Kein“ der Sammelaktionen wirken auf die angezeigte Seite und sind entsprechend beschriftet („Alle (diese Seite)“).
+- Die Personenauswahlen (Mitglieder statischer Gruppen, „Immer dabei“, „Nie dabei“) bieten weiterhin alle Postfächer mit Signatur oder S/MIME an, unabhängig von der angezeigten Seite.
+
+**Zu tun:** nichts.
+
 ## v1.15.116 — 2026-12-11 — Postfachliste liest die Gesundheit ohne die Oberfläche zu blockieren
 
 - Die Postfachliste, ihr Speicherweg und die Gesundheits-Abfrage lesen den Prüfstand in einem eigenen Faden; bei vielen Postfächern bleibt die Oberfläche währenddessen bedienbar. Das Verwerfen veralteter Prüfergebnisse nach einer Änderung der Anbindung an Exchange lokal läuft im Nachlauf statt im Speichervorgang.

@@ -186,8 +186,12 @@ def _ruhende_wahl(z: dict) -> bool:
     return any(z.get(_pol.SLOT_FELD[slot]) is not None for slot in _pol.ALLE_SLOTS if slot in fest)
 
 
+# Felder der schlanken Liste (Personenauswahlen): genug für Anzeige und Schlüssel, ohne die Zeilenlast.
+SCHLANKE_FELDER = ("email", "name", "config_key", "sig", "smime")
+
+
 def filter_zeilen(zeilen: list[dict], q: str = "", typ: str = "", sig: str = "", smime: str = "",
-                  ausnahme: bool = False, ruhend: bool = False) -> list[dict]:
+                  ausnahme: bool = False, ruhend: bool = False, aktiv: bool = False) -> list[dict]:
     """Dieselben Kriterien wie `filterMailboxes()` in mailboxes.html, aber am Server.
     q: Teilstring in „Adresse Name“ (ohne Beachtung der Schreibweise); typ: Postfachtyp, Raum und Gerät
     zusammen als „resource“; sig/smime: „an“ oder „aus“ (gespeicherter Stand)."""
@@ -198,6 +202,8 @@ def filter_zeilen(zeilen: list[dict], q: str = "", typ: str = "", sig: str = "",
         if q and q not in ((z.get("email") or "") + " " + (z.get("name") or "")).lower():
             continue
         if typ and (("resource" if t in ("room", "equipment") else t) != typ):
+            continue
+        if aktiv and not (z.get("sig") or z.get("smime")):
             continue
         if sig in ("an", "aus") and bool(z.get("sig")) != (sig == "an"):
             continue
@@ -215,10 +221,13 @@ def filter_zeilen(zeilen: list[dict], q: str = "", typ: str = "", sig: str = "",
 async def api_get_mailboxes(refresh: bool = False, seite: int | None = None,
                             je_seite: int = STANDARD_JE_SEITE, q: str = "", typ: str = "",
                             sig: str = "", smime: str = "", ausnahme: bool = False,
-                            ruhend: bool = False, _=Depends(_require_admin)):
+                            ruhend: bool = False, aktiv: bool = False, schlank: bool = False,
+                            _=Depends(_require_admin)):
     """Postfächer — ohne `seite` die ganze Liste (wie bisher), mit `seite` (ab 1) eine Seite von
     `je_seite` Zeilen (höchstens MAX_JE_SEITE) nach Suche/Filtern.
 
+    `aktiv`: nur Postfächer mit Signatur oder S/MIME; `schlank`: nur die Felder aus SCHLANKE_FELDER
+    (für Personenauswahlen, die alle aktiven Postfächer brauchen, aber keine Zeilenlast).
     Antwort der Seite: {mailboxes, gesamt (alle), treffer (nach Filter), seite, seiten, je_seite, …}.
     Eine Seite hinter der letzten ist leer, `treffer` bleibt richtig."""
     import time
@@ -233,11 +242,14 @@ async def api_get_mailboxes(refresh: bool = False, seite: int | None = None,
             c.update(revision=rev, bis=jetzt + _ZEILEN_TTL_S, daten=daten)
     else:
         daten = c["daten"]
-    treffer = filter_zeilen(daten["mailboxes"], q, typ, sig, smime, ausnahme, ruhend)
+    treffer = filter_zeilen(daten["mailboxes"], q, typ, sig, smime, ausnahme, ruhend, aktiv)
     je = max(1, min(int(je_seite), MAX_JE_SEITE))
     nr = max(1, int(seite))
+    zeilen = treffer[(nr - 1) * je: nr * je]
+    if schlank:
+        zeilen = [{k: z.get(k) for k in SCHLANKE_FELDER} for z in zeilen]
     return {**{k: v for k, v in daten.items() if k != "mailboxes"},
-            "mailboxes": treffer[(nr - 1) * je: nr * je],
+            "mailboxes": zeilen,
             "gesamt": len(daten["mailboxes"]), "treffer": len(treffer),
             "seite": nr, "je_seite": je, "seiten": max(1, -(-len(treffer) // je))}
 

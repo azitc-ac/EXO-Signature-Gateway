@@ -61,6 +61,11 @@
   .mb-werkzeug { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin-bottom:8px }
   .mb-werkzeug > span:first-child { flex:1 1 100px !important; min-width:0 }
   #mb-filter-count:empty { display:none }
+  #mb-verlassen-dialog { margin:auto }
+  @media (max-width:600px) {
+    #mb-seite-text { order:3; flex-basis:100% }
+    #mb-seiten label { margin-left:0 !important }
+  }
   .mb-werkzeug button { white-space:nowrap }
   .mb-klappfeld { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin-bottom:10px;
                   padding:8px 10px; border:1px solid #e2e8f0; border-radius:6px }
@@ -357,23 +362,23 @@ async function ankerAnwenden() {
       </label>
     </div>
     <div id="mb-aktionen-feld" class="mb-klappfeld mb-aktionen" hidden>
-      <p class="hint" style="margin:0">Wirkt auf alle <strong>sichtbaren</strong> Zeilen (Suche und Filter
+      <p class="hint" style="margin:0">Wirkt auf alle Zeilen der <strong>angezeigten Seite</strong> (Suche und Filter
         grenzen ein). Gespeichert wird erst mit „Speichern“ — außer der Regelprüfung.</p>
       <div class="mb-aktion"
            title="Signatur und S/MIME lassen sich erst einschalten, wenn Exchange das Postfach erfasst hat.">
         <span class="mb-aktion-name">Aktivieren</span>
-        <button class="btn secondary btn-sm" onclick="setAllVisible('verarb', true)">Alle</button>
-        <button class="btn secondary btn-sm" onclick="setAllVisible('verarb', false)">Kein</button>
+        <button class="btn secondary btn-sm" onclick="setAllVisible('verarb', true)">Alle (diese Seite)</button>
+        <button class="btn secondary btn-sm" onclick="setAllVisible('verarb', false)">Kein (diese Seite)</button>
       </div>
       <div class="mb-aktion">
         <span class="mb-aktion-name">Signatur aktivieren</span>
-        <button class="btn secondary btn-sm" onclick="setAllVisible('sig', true)">Alle</button>
-        <button class="btn secondary btn-sm" onclick="setAllVisible('sig', false)">Kein</button>
+        <button class="btn secondary btn-sm" onclick="setAllVisible('sig', true)">Alle (diese Seite)</button>
+        <button class="btn secondary btn-sm" onclick="setAllVisible('sig', false)">Kein (diese Seite)</button>
       </div>
       <div class="mb-aktion">
         <span class="mb-aktion-name">S/MIME aktivieren</span>
-        <button class="btn secondary btn-sm" onclick="setAllVisible('smime', true)">Alle</button>
-        <button class="btn secondary btn-sm" onclick="setAllVisible('smime', false)">Kein</button>
+        <button class="btn secondary btn-sm" onclick="setAllVisible('smime', true)">Alle (diese Seite)</button>
+        <button class="btn secondary btn-sm" onclick="setAllVisible('smime', false)">Kein (diese Seite)</button>
       </div>
       <div class="mb-aktion"
            title="Setzt die Auswahl in allen sichtbaren Zeilen, in denen die Spalte bedienbar ist. Gespeichert wird erst mit „Speichern“.">
@@ -440,6 +445,28 @@ async function ankerAnwenden() {
       </thead>
       <tbody id="mb-tbody"></tbody>
     </table>
+    </div>
+    <dialog id="mb-verlassen-dialog" aria-labelledby="mb-verlassen-titel"
+            style="background:#fff;color:#1e293b;border:1px solid #e2e8f0;border-radius:8px;padding:20px 24px;max-width:460px">
+      <h3 id="mb-verlassen-titel" style="margin:0 0 8px">Änderungen noch nicht gespeichert</h3>
+      <p style="margin:0 0 16px;color:#334155">Auf dieser Seite gibt es Änderungen, die noch nicht gespeichert sind.</p>
+      <div class="actions" style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+        <button type="button" class="btn secondary btn-sm" data-antwort="abbrechen" onclick="mbFrageAntwort(this.dataset.antwort)">Abbrechen</button>
+        <button type="button" class="btn danger btn-sm" data-antwort="verwerfen" onclick="mbFrageAntwort(this.dataset.antwort)">Verwerfen</button>
+        <button type="button" class="btn primary btn-sm" id="mb-verlassen-speichern" data-antwort="speichern" onclick="mbFrageAntwort(this.dataset.antwort)">Speichern und weiter</button>
+      </div>
+    </dialog>
+    <div id="mb-seiten" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:13px;color:#64748b">
+      <button type="button" class="btn secondary btn-sm" id="mb-seite-zurueck" onclick="mbSeiteBlaettern(-1)">‹ Zurück</button>
+      <span id="mb-seite-text" aria-live="polite"></span>
+      <button type="button" class="btn secondary btn-sm" id="mb-seite-weiter" onclick="mbSeiteBlaettern(1)">Weiter ›</button>
+      <label style="margin-left:auto">je Seite
+        <select id="mb-je-seite" onchange="mbJeSeite()" aria-label="Postfächer je Seite"
+                style="padding:4px 6px;border:1px solid #d1d5db;border-radius:4px;font-size:13px">
+          <option value="50">50</option><option value="100" selected>100</option>
+          <option value="250">250</option><option value="500">500</option>
+        </select>
+      </label>
     </div>
   </div>
   <div class="actions" style="margin-top:12px">
@@ -819,6 +846,20 @@ async function ankerAnwenden() {
 
 <script>
 var _mbData = [];
+// Alle Postfächer mit Signatur oder S/MIME (schlank) — die Personenauswahlen unten brauchen die
+// vollständige Liste, nicht nur die angezeigte Seite.
+var _mbAktive = [];
+async function ladeAktive() {
+  var alle = [], nr = 1, seiten = 1;
+  do {
+    var d = await getJSON('/api/mailboxes?seite=' + nr + '&je_seite=500&aktiv=true&schlank=true');
+    if (!d.ok) return;
+    alle = alle.concat(d.mailboxes || []);
+    seiten = d.seiten || 1;
+    nr++;
+  } while (nr <= seiten);
+  _mbAktive = alle;
+}
 // Vorlagen nach Art. `_templateList` bleibt die Signaturliste (sig/min/addin);
 // Banner/Disclaimer ziehen aus _templatesByKind.
 var _templatesByKind = {{ templates_by_kind | tojson }};
@@ -1100,7 +1141,7 @@ async function loadMailboxes(silent) {
     }, 3000);
     return _postfaecherLaden(false).finally(function() { clearTimeout(slowHint); });
   }, {anzeige: 'mb-load-status'});
-  showMsg('mb-load-status', d.ok ? _mbData.length + ' Postfächer geladen' : 'Fehler: ' + d.error, d.ok);
+  showMsg('mb-load-status', d.ok ? _mbSeite.gesamt + ' Postfächer geladen' : 'Fehler: ' + d.error, d.ok);
 }
 
 // Liefert {ok} bzw. {ok:false, error} — Anzeige und Knopf führt der Aufrufer.
@@ -1119,8 +1160,15 @@ async function _postfaecherLaden(silent) {
     // (umgeht den 1h-Cache) — eine gerade angelegte Shared Mailbox erscheint dann
     // ohne Cache-Wartezeit. Stille Aufrufe (Seitenaufruf, nach dem Speichern)
     // nutzen den Cache, damit sie nicht jedes Mal 30–60 s auf EXO warten.
-    var data = await getJSON('/api/mailboxes' + (silent ? '' : '?refresh=1'));
+    var data = await getJSON('/api/mailboxes?seite=' + _mbSeite.nr + '&je_seite=' + _mbSeite.je
+                             + _mbFilterQuery() + (silent ? '' : '&refresh=1'));
     if (!data.ok) return {ok: false, error: errText(data)};
+    _mbSeite.seiten = data.seiten || 1; _mbSeite.treffer = data.treffer || 0; _mbSeite.gesamt = data.gesamt || 0;
+    // Filter engt die Liste ein, während man hinten blättert: auf die letzte Seite zurück.
+    if (!(data.mailboxes || []).length && _mbSeite.treffer > 0 && _mbSeite.nr > _mbSeite.seiten) {
+      _mbSeite.nr = _mbSeite.seiten;
+      return _postfaecherLaden(silent);
+    }
     _mbData = data.mailboxes || [];
     _hybridAbwesenheit = data.hybrid_abwesenheit === true;
     await loadPolicies();       // policy selects must be filled before row rendering reads them
@@ -1141,6 +1189,7 @@ async function _postfaecherLaden(silent) {
     // Seite — die Tabelle kommt aber per Abruf. Ohne diese Zeile stünde beim
     // Öffnen „noch nicht gespeichert".
     wacheNeuMessen('mb-save-btn');
+    _mbSchnappschuss();
     // Liegt noch gar kein Gesundheitsstand vor (frisch, Scheduler-Erstlauf noch
     // nicht durch), einmal im Hintergrund prüfen — damit die Spalte nicht
     // dauerhaft „–" zeigt (ergänzt den periodischen Scheduler-Job).
@@ -1672,7 +1721,7 @@ function renderMailboxTable(mailboxes) {
     tr.appendChild(tdAddin);
     tbody.appendChild(tr);
   });
-  filterMailboxes();   // gesetzten Filter auf die neu aufgebaute Tabelle anwenden
+  _mbSeitenAnzeige();   // Zähler, Filtermarke und Blätterknöpfe zur neu aufgebauten Seite
 }
 
 // Gesetzte Filter (Bereich „Filter“) je Browser merken — reine Bequemlichkeit,
@@ -1718,45 +1767,123 @@ function _hakenZelle(klasse, idx, an, gesperrt) {
   return td;
 }
 
-function filterMailboxes() {
-  // Ohne Argument aufgerufen: beide Kriterien werden aus den Feldern gelesen.
-  // Wichtig, weil "Alle/Kein" nur auf sichtbare Zeilen wirkt (setAllVisible).
-  var feld = document.getElementById('mb-filter');
-  var typF = document.getElementById('mb-type-filter');
-  var q = (feld ? feld.value : '').toLowerCase();
-  var typ = typF ? typF.value : '';
-  var sigF = (document.getElementById('mb-sig-filter') || {}).value || '';
-  var smimeF = (document.getElementById('mb-smime-filter') || {}).value || '';
-  var nurAusnahmen = !!(document.getElementById('mb-ausnahme-filter') || {}).checked;
-  var nurRuhend = !!(document.getElementById('mb-ruhend-filter') || {}).checked;
-  // Haken in der Zeile, nicht der gespeicherte Stand: Eine noch nicht
-  // gespeicherte Änderung soll der Filter so zeigen, wie sie gleich gilt.
-  function haken(tr, cls, soll) {
-    if (!soll) return true;
-    var cb = tr.querySelector(cls);
-    return !!(cb && cb.checked) === (soll === 'an');
-  }
-  var zeilen = document.querySelectorAll('#mb-tbody tr');
-  var sichtbar = 0;
-  zeilen.forEach(function(tr) {
-    var passt = tr.dataset.search.includes(q) && (!typ || tr.dataset.mbtype === typ)
-      && haken(tr, '.mb-sig', sigF) && haken(tr, '.mb-smime', smimeF)
-      && (!nurAusnahmen || !!tr.querySelector('select[data-ausnahme="1"]'))
-      && (!nurRuhend || !!tr.querySelector('.mb-ruht-weg'));
-    tr.style.display = passt ? '' : 'none';
-    if (passt) sichtbar++;
+// ── Seiten und Filter (am Server: filter_zeilen in routen/mailboxes.py) ───────
+// Die Liste lädt immer nur EINE Seite; Suche und Filter wirken auf den gespeicherten Stand
+// aller Postfächer, nicht nur auf die geladene Seite.
+var _mbSeite = {nr: 1, je: 100, seiten: 1, treffer: 0, gesamt: 0};
+var _mbFilterAngewandt = null;   // zuletzt angewandte Filterwerte (für „Abbrechen“)
+var _mbFilterTimer = null;
+var _mbSnap = {};                // Stand je Postfach nach dem Laden: gespeichert wird nur, was davon abweicht
+
+function _mbFilterWerte() {
+  function wert(id) { return (document.getElementById(id) || {}).value || ''; }
+  return {q: wert('mb-filter').trim(), typ: wert('mb-type-filter'), sig: wert('mb-sig-filter'),
+          smime: wert('mb-smime-filter'),
+          ausnahme: !!(document.getElementById('mb-ausnahme-filter') || {}).checked,
+          ruhend: !!(document.getElementById('mb-ruhend-filter') || {}).checked};
+}
+function _mbFilterQuery() {
+  var f = _mbFilterWerte(), teile = [];
+  if (f.q) teile.push('q=' + encodeURIComponent(f.q));
+  ['typ', 'sig', 'smime'].forEach(function(k) { if (f[k]) teile.push(k + '=' + encodeURIComponent(f[k])); });
+  if (f.ausnahme) teile.push('ausnahme=true');
+  if (f.ruhend) teile.push('ruhend=true');
+  return teile.length ? '&' + teile.join('&') : '';
+}
+function _mbFilterZuruecksetzen(f) {
+  var ids = {q: 'mb-filter', typ: 'mb-type-filter', sig: 'mb-sig-filter', smime: 'mb-smime-filter'};
+  Object.keys(ids).forEach(function(k) { var el = document.getElementById(ids[k]); if (el) el.value = f[k]; });
+  var a = document.getElementById('mb-ausnahme-filter'); if (a) a.checked = f.ausnahme;
+  var r = document.getElementById('mb-ruhend-filter'); if (r) r.checked = f.ruhend;
+}
+// Offene Änderungen dieser Seite gehen beim Blättern/Filtern verloren: Dialog in der Seite mit
+// „Speichern und weiter“ (Vorgabe), „Verwerfen“ und „Abbrechen“. → true, wenn es weitergehen darf.
+var _mbFrageFertig = null;
+function mbFrageAntwort(antwort) {
+  var fertig = _mbFrageFertig;
+  _mbFrageFertig = null;
+  document.getElementById('mb-verlassen-dialog').close();
+  if (fertig) fertig(antwort);
+}
+function _mbFrage() {
+  return new Promise(function(fertig) {
+    var dlg = document.getElementById('mb-verlassen-dialog');
+    _mbFrageFertig = fertig;
+    // Esc schliesst den Dialog ohne Antwort = Abbrechen.
+    dlg.addEventListener('close', function() {
+      if (_mbFrageFertig === fertig) { _mbFrageFertig = null; fertig('abbrechen'); }
+    }, {once: true});
+    dlg.showModal();
+    document.getElementById('mb-verlassen-speichern').focus();
   });
-  // Am Knopf „Filter“: wie viele Filter im eingeklappten Bereich greifen.
-  var aktiv = [typ, sigF, smimeF, nurAusnahmen, nurRuhend].filter(Boolean).length;
+}
+async function _mbVerlassenOk() {
+  var knopf = document.getElementById('mb-save-btn');
+  if (!(knopf && knopf.style.display !== 'none' && !knopf.disabled)) return true;
+  var a = await _mbFrage();
+  if (a === 'verwerfen') return true;
+  if (a === 'speichern') return (await saveMailboxes()) === true;
+  return false;
+}
+async function _mbSeiteLaden(nr) {
+  _mbSeite.nr = Math.max(1, nr);
+  laeuftZeigen('mb-load-status', 'Lade…');
+  var d = await _postfaecherLaden(true);
+  if (d.ok) laeuftZeigen('mb-load-status', null);
+  else showMsg('mb-load-status', 'Fehler: ' + d.error, false);
+}
+// Aufgerufen von Suchfeld und Filtern. Das Suchfeld wartet kurz, bis die Eingabe ruht.
+function filterMailboxes() {
+  _mbFilterMerken();      // sofort: ein Neuladen vor Ablauf der Wartezeit behält den Filter
+  clearTimeout(_mbFilterTimer);
+  _mbFilterTimer = setTimeout(async function() {
+    var neu = _mbFilterWerte();
+    if (_mbFilterAngewandt && JSON.stringify(neu) === JSON.stringify(_mbFilterAngewandt)) return;
+    if (!(await _mbVerlassenOk())) {
+      if (_mbFilterAngewandt) _mbFilterZuruecksetzen(_mbFilterAngewandt);
+      _mbFilterMerken();
+      return;
+    }
+    _mbFilterAngewandt = neu;
+    _mbFilterMerken();
+    _mbSeiteLaden(1);
+  }, 250);
+}
+async function mbSeiteBlaettern(schritt) {
+  var nr = _mbSeite.nr + schritt;
+  if (nr < 1 || nr > _mbSeite.seiten || !(await _mbVerlassenOk())) return;
+  _mbSeiteLaden(nr);
+}
+async function mbJeSeite() {
+  var sel = document.getElementById('mb-je-seite');
+  if (!(await _mbVerlassenOk())) { sel.value = String(_mbSeite.je); return; }
+  _mbSeite.je = parseInt(sel.value, 10) || 100;
+  _mbSeiteLaden(1);
+}
+function _mbZahl(n) { return Number(n).toLocaleString('de-DE'); }
+function _mbSeitenAnzeige() {
+  var f = _mbFilterWerte();
+  if (!_mbFilterAngewandt) _mbFilterAngewandt = f;
+  var aktiv = [f.typ, f.sig, f.smime, f.ausnahme, f.ruhend].filter(Boolean).length;
   var marke = document.getElementById('mb-filter-aktiv');
   if (marke) marke.textContent = aktiv ? ' (' + aktiv + ')' : '';
+  var gefiltert = !!(f.q || aktiv);
+  var von = _mbSeite.treffer ? (_mbSeite.nr - 1) * _mbSeite.je + 1 : 0;
+  var bis = Math.min(_mbSeite.nr * _mbSeite.je, _mbSeite.treffer);
+  var text = !_mbSeite.treffer
+    ? (gefiltert ? 'Keine Treffer unter ' + _mbZahl(_mbSeite.gesamt) + ' Postfächern' : 'Keine Postfächer')
+    : _mbZahl(von) + '–' + _mbZahl(bis) + ' von ' + _mbZahl(_mbSeite.treffer)
+      + (gefiltert ? ' Treffern (' + _mbZahl(_mbSeite.gesamt) + ' Postfächer)' : ' Postfächern')
+      + ' · Seite ' + _mbZahl(_mbSeite.nr) + ' von ' + _mbZahl(_mbSeite.seiten);
+  var t = document.getElementById('mb-seite-text');
+  if (t) t.textContent = text;
+  var z = document.getElementById('mb-filter-count');
+  if (z) z.textContent = gefiltert ? _mbZahl(_mbSeite.treffer) + ' von ' + _mbZahl(_mbSeite.gesamt) + ' Postfächern' : '';
+  document.getElementById('mb-seite-zurueck').disabled = _mbSeite.nr <= 1;
+  document.getElementById('mb-seite-weiter').disabled = _mbSeite.nr >= _mbSeite.seiten;
+  var je = document.getElementById('mb-je-seite');
+  if (je) je.value = String(_mbSeite.je);
   _mbFilterMerken();
-  var zaehler = document.getElementById('mb-filter-count');
-  if (zaehler) {
-    zaehler.textContent = (q || typ || sigF || smimeF || nurAusnahmen || nurRuhend)
-      ? sichtbar + ' von ' + zeilen.length + ' Postfächern'
-      : '';
-  }
 }
 
 // Werkzeugleiste: „Filter“ und „Aktionen“ klappen ihren Bereich unter der
@@ -1998,8 +2125,8 @@ async function autoEnrollBestaetigt(payload) {
   return confirm(frage);
 }
 
-async function saveMailboxes() {
-  var result = document.getElementById('mb-result');
+// Stand jeder Zeile der Seite, wie save sie senden würde.
+function _mbPayload() {
   var sigBoxes = document.querySelectorAll('.mb-sig');
   var smimeBoxes = document.querySelectorAll('.mb-smime');
   var verarbBoxes = document.querySelectorAll('.mb-verarb');
@@ -2049,17 +2176,36 @@ async function saveMailboxes() {
     // „ausdrücklich keine" und löschte sie.
     if (oofSelects[i]) payload[payload.length - 1].oof_template = oofSelects[i].value;
   });
+  return payload;
+}
+function _mbSchnappschuss() {
+  _mbSnap = {};
+  _mbPayload().forEach(function(p) { _mbSnap[p.email] = JSON.stringify(p); });
+}
+
+async function saveMailboxes() {
+  var result = document.getElementById('mb-result');
+  // Nur Zeilen, die vom geladenen Stand abweichen: Teilspeichern (teil:true) lässt alle übrigen
+  // Einträge unberührt und fragt Exchange nur für diese Zeilen.
+  var payload = _mbPayload().filter(function(p) { return _mbSnap[p.email] !== JSON.stringify(p); });
+  if (!payload.length) {
+    result.className = 'alert success';
+    result.innerHTML = 'Keine Änderungen zu speichern.';
+    result.style.display = 'block';
+    wacheFertig('mb-save-btn', true);
+    return true;
+  }
   // ⚠️ Wird durch dieses Speichern eine Bestellung ausgelöst? Dann erst fragen.
   // Ohne diese Rückfrage wäre das automatische Bestellen eine stille Abbuchung:
   // Wer S/MIME für fünfzig Postfächer einschaltet, bestellte sonst unangekündigt
   // fünfzig Zertifikate. Was bei der CA liegt, lässt sich nicht zurückholen.
-  if (!(await autoEnrollBestaetigt(payload))) return;
+  if (!(await autoEnrollBestaetigt(payload))) return false;
 
   result.style.display = 'none';
   // Knopf-Zustand danach gehört der Wache: Jeder Zweig unten ruft wacheFertig —
   // NACH knopfAktion, sonst öffnete dessen Freigabe den gesperrten Knopf wieder.
   var d = await knopfAktion('mb-save-btn', 'Wird gespeichert… (EXO, kann 2 Min. dauern)', function() {
-    return postJSON('/api/mailboxes/save', {mailboxes: payload, update_dg: true});
+    return postJSON('/api/mailboxes/save', {mailboxes: payload, update_dg: true, teil: true});
   });
   // Kam ein Postfach NEU in die Verarbeitung (Verteilerliste)? Nur dann gilt der
   // Hinweis auf die Verzögerung durch Exchange. Wer bei einem schon verarbeiteten
@@ -2070,6 +2216,8 @@ async function saveMailboxes() {
   }).length : 0;
   // Gespeicherte Verarbeitung nachführen: Regelprobe im Detailfenster und
   // „Sichtbare prüfen“ richten sich nach dem GESPEICHERTEN Stand.
+  if (d.ok) _mbSchnappschuss();
+  if (d.ok) ladeAktive();
   if (d.ok) payload.forEach(function(p) {
     var mb = (_mbData || []).find(function(m) { return m.email === p.email; });
     if (!mb) return;
@@ -2107,6 +2255,7 @@ async function saveMailboxes() {
     result.style.display = 'block';
     wacheFertig('mb-save-btn', false);
   }
+  return !!d.ok;
 }
 
 // Signatur/S/MIME verlangt, Postfach noch nicht bereit — der Server hat nur die
@@ -2317,7 +2466,7 @@ var _memberAuswahl = (function () {
   if (!feld) return null;
   return personenAuswahl(feld, {
     eintraege: function () {
-      return _mbData.filter(function (m) { return m.sig || m.smime; }).map(function (m) {
+      return _mbAktive.map(function (m) {
         var k = m.config_key || m.email;
         return {wert: k, name: m.name || '', adresse: m.email,
                 gesperrt: _memberArbeit.indexOf(k) >= 0 ? 'ist schon Mitglied' : ''};
@@ -2563,16 +2712,15 @@ function _ohneWert(v) {
 function _postfachZuSchluessel(text) {
   var t = (text || '').trim().toLowerCase();
   if (!t) return '';
-  for (var i = 0; i < _mbData.length; i++) {
-    var m = _mbData[i];
-    if (!(m.sig || m.smime)) continue;
+  for (var i = 0; i < _mbAktive.length; i++) {
+    var m = _mbAktive[i];
     if ((m.email || '').toLowerCase() === t || (m.config_key || '').toLowerCase() === t) return m.config_key || m.email;
   }
   return '';
 }
 function _schluesselText(k) {
-  for (var i = 0; i < _mbData.length; i++) {
-    if ((_mbData[i].config_key || _mbData[i].email) === k) return _mbData[i].email;
+  for (var i = 0; i < _mbAktive.length; i++) {
+    if ((_mbAktive[i].config_key || _mbAktive[i].email) === k) return _mbAktive[i].email;
   }
   return k;
 }
@@ -2582,7 +2730,7 @@ function _schluesselText(k) {
 function _regelAuswahlEintraege(art) {
   var andere = art === 'immer' ? 'nie' : 'immer';
   var titel = {immer: 'steht schon bei „Immer dabei“', nie: 'steht schon bei „Nie dabei“'};
-  return _mbData.filter(function (m) { return m.sig || m.smime; }).map(function (m) {
+  return _mbAktive.map(function (m) {
     var k = m.config_key || m.email;
     var drin = !_regelArbeit ? '' : _regelArbeit[art].indexOf(k) >= 0 ? art
              : _regelArbeit[andere].indexOf(k) >= 0 ? andere : '';
@@ -3105,6 +3253,7 @@ document.addEventListener('DOMContentLoaded', function() {
     return el && (el.type === 'checkbox' ? el.checked : !!el.value);
   })) mbKlappe('mb-filter-feld', true);
   loadMailboxes(true);
+  ladeAktive();
   // Regeln erst nach den Gruppen: Ihr Gruppenfeld bietet die Gruppen zur Wahl
   // und kennzeichnet eine gelöschte — vorher ist die Liste leer.
   loadGroups().then(loadCustomPolicies);

@@ -221,15 +221,19 @@ def test_filterknopf_zaehlt_die_eingeklappten_filter():
       for (const id of ['mb-filter', 'mb-type-filter', 'mb-sig-filter', 'mb-smime-filter'])
         _ids[id] = {value: ''};
       for (const id of ['mb-ausnahme-filter', 'mb-ruhend-filter']) _ids[id] = {checked: false};
-      _ids['mb-filter-aktiv'] = {textContent: 'x'}; _ids['mb-filter-count'] = {textContent: ''};
+      for (const id of ['mb-filter-aktiv', 'mb-filter-count', 'mb-seite-text']) _ids[id] = {textContent: 'x'};
+      for (const id of ['mb-seite-zurueck', 'mb-seite-weiter']) _ids[id] = {disabled: false};
+      _ids['mb-je-seite'] = {value: ''};
       globalThis.document = { getElementById: id => _ids[id] || null, querySelectorAll: () => [] };
     """ + _var(t, "MB_FILTER_SCHLUESSEL") + "\n" + _var(t, "MB_FILTER_FELDER") + "\n"
-      + _funktion(t, "_mbFilterMerken") + "\n" + _funktion(t, "filterMailboxes") + r"""
+      + "var _mbSeite = {nr: 1, je: 100, seiten: 1, treffer: 0, gesamt: 0}; var _mbFilterAngewandt = null;\n"
+      + _funktion(t, "_mbFilterMerken") + "\n" + _funktion(t, "_mbFilterWerte") + "\n"
+      + _funktion(t, "_mbZahl") + "\n" + _funktion(t, "_mbSeitenAnzeige") + r"""
       const v = [];
-      filterMailboxes(); v.push(_ids['mb-filter-aktiv'].textContent);
-      _ids['mb-filter'].value = 'abc'; filterMailboxes(); v.push(_ids['mb-filter-aktiv'].textContent);
+      _mbSeitenAnzeige(); v.push(_ids['mb-filter-aktiv'].textContent);
+      _ids['mb-filter'].value = 'abc'; _mbSeitenAnzeige(); v.push(_ids['mb-filter-aktiv'].textContent);
       _ids['mb-sig-filter'].value = 'an'; _ids['mb-ruhend-filter'].checked = true;
-      filterMailboxes(); v.push(_ids['mb-filter-aktiv'].textContent);
+      _mbSeitenAnzeige(); v.push(_ids['mb-filter-aktiv'].textContent);
       console.log(JSON.stringify(v));
     """)
     # Die Suche steht offen in der Leiste und zählt nicht mit.

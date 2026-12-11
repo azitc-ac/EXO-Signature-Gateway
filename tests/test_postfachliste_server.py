@@ -456,3 +456,13 @@ def test_nur_aendern_schreibt_mailbox_config():
             if muster.search(zeile) and not zeile.lstrip().startswith("#"):
                 funde.append(f"{rel}:{n}: {zeile.strip()[:90]}")
     assert funde == [], "MAILBOX_CONFIG wird außerhalb von settings_store.aendern geschrieben:\n" + "\n".join(funde)
+
+
+def test_aktiv_und_schlank_fuer_die_personenauswahlen():
+    """`aktiv` = Signatur oder S/MIME; `schlank` lässt alles außer den Auswahlfeldern weg."""
+    zeilen = [{"email": "a@firma.example", "name": "Anna", "config_key": "g-a", "sig": True, "smime": False, "x": 1},
+              {"email": "b@firma.example", "name": "Bert", "config_key": "g-b", "sig": False, "smime": True, "x": 2},
+              {"email": "c@firma.example", "name": "Cora", "config_key": "g-c", "sig": False, "smime": False, "x": 3}]
+    assert [z["email"] for z in mbroute.filter_zeilen(zeilen, aktiv=True)] == ["a@firma.example", "b@firma.example"]
+    assert len(mbroute.filter_zeilen(zeilen)) == 3
+    assert set(mbroute.SCHLANKE_FELDER) == {"email", "name", "config_key", "sig", "smime"}

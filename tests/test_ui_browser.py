@@ -119,12 +119,14 @@ def seite(browser, server, monkeypatch):
     monkeypatch.setattr(sso, "_noch_gueltig", lambda p: True)
     keks = sso.create_session_cookie("chefin@example.org", role=sso.ROLE_ADMIN)
 
-    def oeffnen(pfad, breite=393, hoehe=850, thema="light"):
+    def oeffnen(pfad, breite=393, hoehe=850, thema="light", vorher=None):
         ctx = browser.new_context(viewport={"width": breite, "height": hoehe})
         ctx.add_cookies([{"name": sso.SESSION_COOKIE, "value": keks,
                           "domain": "127.0.0.1", "path": "/"}])
         pg = ctx.new_page()
         pg.on("dialog", lambda d: d.accept())
+        if vorher:
+            vorher(pg)          # Antworten vorbereiten, bevor die Seite lädt
         pg.goto(f"{server}{pfad}", wait_until="domcontentloaded", timeout=30000)
         pg.evaluate("t => document.documentElement.setAttribute('data-theme', t)", thema)
         pg.wait_for_timeout(400)
@@ -1639,45 +1641,111 @@ def test_statuszelle_einzeilig_auf_dem_telefon(seite):
         assert abs(zeichen - knopf) <= 4, zellen
 
 
-def test_postfachfilter_signatur_und_smime(seite):
-    """Filter „Signatur“ und „S/MIME“ (v1.9.175): nach dem Haken in der Zeile,
-    zusammen mit Text- und Typfilter, Zähler „x von y“."""
-    pg = seite("/mailboxes", breite=1280)
-    # Die Seite lädt beim Öffnen ihre eigene (im Test leere) Postfachliste.
-    # Käme die Antwort NACH dem Zeichnen unten, überschriebe sie die
-    # Mustertabelle — der Test wäre zeitabhängig rot.
+def _mb_serverantwort(zeilen):
+    """Antwort von /api/mailboxes?seite=… wie der Server sie baut (derselbe filter_zeilen)."""
+    from urllib.parse import parse_qs, urlparse
+    from webui.routen import mailboxes as mbroute
+
+    def antwort(route):
+        q = {k: v[0] for k, v in parse_qs(urlparse(route.request.url).query).items()}
+        treffer = mbroute.filter_zeilen(zeilen, q.get("q", ""), q.get("typ", ""), q.get("sig", ""),
+                                        q.get("smime", ""), q.get("ausnahme") == "true",
+                                        q.get("ruhend") == "true", q.get("aktiv") == "true")
+        je, nr = int(q.get("je_seite", 100)), int(q.get("seite", 1))
+        route.fulfill(json={"ok": True, "mailboxes": treffer[(nr - 1) * je: nr * je], "gesamt": len(zeilen),
+                            "treffer": len(treffer), "seite": nr, "je_seite": je,
+                            "seiten": max(1, -(-len(treffer) // je))})
+    return antwort
+
+
+def _mb_seite_oeffnen(seite, zeilen, **kw):
+    pg = seite("/mailboxes", breite=kw.get("breite", 1280), thema=kw.get("thema", "light"),
+               vorher=lambda p: p.route("**/api/mailboxes?*", _mb_serverantwort(zeilen)))
     pg.wait_for_load_state("networkidle")
-    pg.evaluate("""() => {
-      document.getElementById('mb-table-wrap').style.display = 'block';
-      renderMailboxTable([
-        {email: 'a@contoso.example', name: 'A', type: 'user', sig: true,  smime: true},
-        {email: 'b@contoso.example', name: 'B', type: 'user', sig: true,  smime: false},
-        {email: 'c@contoso.example', name: 'C', type: 'shared', sig: false, smime: false},
-      ]); }""")
+    pg.wait_for_selector("#mb-tbody tr")
+    return pg
 
-    def sichtbar():
-        return pg.evaluate("""() => Array.from(document.querySelectorAll('#mb-tbody tr'))
-            .filter(tr => tr.style.display !== 'none').map(tr => tr.dataset.search.split(' ')[0])""")
 
-    assert sichtbar() == ["a@contoso.example", "b@contoso.example", "c@contoso.example"]
-    # Die Filter stehen im aufklappbaren Bereich „Filter“.
+def _mb_adressen(pg):
+    return pg.evaluate("() => Array.from(document.querySelectorAll('#mb-tbody tr'))"
+                       ".map(tr => tr.dataset.search.split(' ')[0])")
+
+
+_MB_DREI = [{"email": "a@contoso.example", "name": "A", "type": "user", "sig": True, "smime": True},
+            {"email": "b@contoso.example", "name": "B", "type": "user", "sig": True, "smime": False},
+            {"email": "c@contoso.example", "name": "C", "type": "shared", "sig": False, "smime": False}]
+
+
+def test_postfachfilter_signatur_und_smime(seite):
+    """Filter „Signatur“ und „S/MIME“: die Seite fragt den Server (filter_zeilen) mit den
+    Filterwerten; Zähler „x von y“, Filtermarke."""
+    pg = _mb_seite_oeffnen(seite, _MB_DREI)
+    assert _mb_adressen(pg) == ["a@contoso.example", "b@contoso.example", "c@contoso.example"]
     pg.click("#mb-filter-knopf")
     pg.select_option("#mb-sig-filter", "an")
-    assert sichtbar() == ["a@contoso.example", "b@contoso.example"]
+    pg.wait_for_function("() => document.querySelectorAll('#mb-tbody tr').length === 2")
+    assert _mb_adressen(pg) == ["a@contoso.example", "b@contoso.example"]
     assert pg.inner_text("#mb-filter-count") == "2 von 3 Postfächern"
     assert pg.inner_text("#mb-filter-knopf").startswith("Filter (1)")
     pg.select_option("#mb-smime-filter", "an")
-    assert sichtbar() == ["a@contoso.example"]
+    pg.wait_for_function("() => document.querySelectorAll('#mb-tbody tr').length === 1")
+    assert _mb_adressen(pg) == ["a@contoso.example"]
     pg.select_option("#mb-sig-filter", "aus")
     pg.select_option("#mb-smime-filter", "aus")
-    assert sichtbar() == ["c@contoso.example"]
-    # Ungespeicherter Haken zählt beim nächsten Filtern
-    pg.select_option("#mb-smime-filter", "")
-    pg.evaluate("() => { document.querySelectorAll('#mb-tbody tr')[2]"
-                ".querySelector('.mb-sig').checked = true; filterMailboxes(); }")
-    assert sichtbar() == []
+    pg.wait_for_function("() => document.querySelector('#mb-tbody tr').dataset.search.startsWith('c@')")
+    assert _mb_adressen(pg) == ["c@contoso.example"]
+    pg.context.close()
 
 
+def test_postfachliste_blaettert_bei_5000_postfaechern(seite):
+    zeilen = [{"email": f"p{i:04d}@contoso.example", "name": f"P{i}", "type": "user", "sig": i % 2 == 0,
+               "smime": False} for i in range(5000)]
+    pg = _mb_seite_oeffnen(seite, zeilen)
+    assert pg.inner_text("#mb-seite-text") == "1–100 von 5.000 Postfächern · Seite 1 von 50"
+    assert pg.locator("#mb-tbody tr").count() == 100
+    assert pg.is_disabled("#mb-seite-zurueck") and not pg.is_disabled("#mb-seite-weiter")
+    pg.click("#mb-seite-weiter")
+    pg.wait_for_function("() => document.querySelector('#mb-tbody tr').dataset.search.startsWith('p0100@')")
+    assert pg.inner_text("#mb-seite-text") == "101–200 von 5.000 Postfächern · Seite 2 von 50"
+    pg.select_option("#mb-je-seite", "500")
+    pg.wait_for_function("() => document.querySelectorAll('#mb-tbody tr').length === 500")
+    assert pg.inner_text("#mb-seite-text") == "1–500 von 5.000 Postfächern · Seite 1 von 10"
+    # „Alle“ wirkt nur auf die angezeigte Seite — die Beschriftung sagt es.
+    assert "(diese Seite)" in pg.inner_text("#mb-aktionen-feld")
+    pg.context.close()
+
+
+def test_ungespeicherte_aenderung_fragt_vor_dem_blaettern(seite):
+    zeilen = [{"email": f"p{i:03d}@contoso.example", "name": f"P{i}", "type": "user", "sig": False,
+               "smime": False} for i in range(150)]
+    pg = _mb_seite_oeffnen(seite, zeilen)
+    pg.click("#mb-tbody tr:first-child .mb-verarb")
+    pg.click("#mb-seite-weiter")
+    assert pg.is_visible("#mb-verlassen-dialog")
+    assert pg.evaluate("() => document.activeElement.id") == "mb-verlassen-speichern"
+    # Abbrechen: bleibt auf Seite 1, Änderung bleibt stehen
+    pg.click("#mb-verlassen-dialog [data-antwort=abbrechen]")
+    assert not pg.is_visible("#mb-verlassen-dialog")
+    assert pg.inner_text("#mb-seite-text").startswith("1–100")
+    assert pg.is_checked("#mb-tbody tr:first-child .mb-verarb")
+    # Verwerfen: weiter auf Seite 2
+    pg.click("#mb-seite-weiter")
+    pg.click("#mb-verlassen-dialog [data-antwort=verwerfen]")
+    pg.wait_for_function("() => document.querySelector('#mb-tbody tr').dataset.search.startsWith('p100@')")
+    assert pg.inner_text("#mb-seite-text").startswith("101–150")
+    pg.context.close()
+
+
+def test_filterwechsel_mit_offener_aenderung_stellt_den_filter_bei_abbruch_zurueck(seite):
+    pg = _mb_seite_oeffnen(seite, _MB_DREI)
+    pg.click("#mb-tbody tr:first-child .mb-verarb")
+    pg.click("#mb-filter-knopf")
+    pg.select_option("#mb-sig-filter", "an")
+    pg.wait_for_selector("#mb-verlassen-dialog", state="visible")
+    pg.click("#mb-verlassen-dialog [data-antwort=abbrechen]")
+    assert pg.input_value("#mb-sig-filter") == ""
+    assert len(_mb_adressen(pg)) == 3
+    pg.context.close()
 
 
 # Postfachliste mit einer festgelegten Zeile (Gruppe, Standardrichtlinie, Add-in
@@ -3052,7 +3120,7 @@ def _pa_oeffnen(seite, breite=393, thema="light"):
         json={"ok": True, "anzahl": 0, "neu": 0, "weg": 0, "mitglieder": [], "schnappschuss": {}}))
     pg.wait_for_load_state("networkidle")
     pg.evaluate("""p => {
-      _mbData = p;
+      _mbAktive = p.filter(m => m.sig || m.smime);   // der Server liefert nur aktive (aktiv=true)
       _dynGroups = {Vertrieb: {regel: {verknuepfung: 'alle', bedingungen: []}, immer: [], nie: []}};
       openRegelModal('Vertrieb'); }""", _PA_POSTFAECHER)
     pg.locator("#regel-modal-overlay").wait_for(state="visible")
@@ -3173,7 +3241,7 @@ def test_statische_gruppe_mitglieder_ueber_personenauswahl(seite):
     pg = seite("/mailboxes", breite=393)
     pg.wait_for_load_state("networkidle")
     pg.evaluate("""p => {
-      _mbData = p;
+      _mbAktive = p.filter(m => m.sig || m.smime);   // der Server liefert nur aktive (aktiv=true)
       _groups = {Vertrieb: ['g-1', 'alt-weg']};      // 'alt-weg': nicht mehr aktiviert
       window._gespeichert = null;
       saveGroups = async () => { window._gespeichert = JSON.parse(JSON.stringify(_groups)); return true; };
@@ -4412,3 +4480,25 @@ def test_ziel_nach_der_anmeldung_steht_unter_der_navigation(seite, breite):
     assert lage, "step-1 fehlt"
     assert lage["nav"] <= lage["oben"] < lage["hoehe"], lage
     assert lage["polster"] not in ("", "auto", "0px"), lage
+
+
+def test_speichern_schickt_nur_geaenderte_zeilen_als_teilspeicherung(seite):
+    """Nur die geänderte Zeile geht mit teil:true an den Server — die übrigen Einträge und
+    Exchange bleiben unberührt."""
+    import json as _json
+    zeilen = [{"email": f"p{i:03d}@contoso.example", "name": f"P{i}", "type": "user", "sig": False,
+               "smime": False} for i in range(30)]
+    bodies = []
+
+    def speichern(route):
+        bodies.append(_json.loads(route.request.post_data))
+        route.fulfill(json={"ok": True})
+    pg = seite("/mailboxes", breite=1280, vorher=lambda p: (
+        p.route("**/api/mailboxes?*", _mb_serverantwort(zeilen)), p.route("**/api/mailboxes/save", speichern)))
+    pg.wait_for_selector("#mb-tbody tr")
+    pg.click("#mb-tbody tr:nth-child(3) .mb-verarb")
+    pg.click("#mb-save-btn")
+    pg.wait_for_function("() => document.getElementById('mb-result').textContent.includes('Gespeichert')")
+    assert len(bodies) == 1 and bodies[0]["teil"] is True
+    assert [m["email"] for m in bodies[0]["mailboxes"]] == ["p002@contoso.example"]
+    pg.context.close()

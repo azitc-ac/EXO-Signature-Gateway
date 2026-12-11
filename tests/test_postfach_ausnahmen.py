@@ -93,7 +93,7 @@ def _var(t: str, name: str) -> str:
 FUNKTIONEN = ["_fuelleVorlagenSelect", "_istFest", "_festQuelle", "_festGruppen", "gruppenFarbe",
               "_gruppenChip", "_wertText", "_festSperren",
               "_buildWahlSelect", "_festHinweis", "massenRuhendVerwerfen",
-              "_wahlInZelle", "_istAusnahme", "_ausnahmeStand", "filterMailboxes",
+              "_wahlInZelle", "_istAusnahme", "_ausnahmeStand",
               "massenAufStandard", "_angehakt", "_selfTplStandText", "selfTplStandZeigen",
               "_mbFilterMerken"]
 
@@ -187,20 +187,14 @@ def test_ausnahme_farbe_hell_und_dunkel_nur_im_css():
 # ── 3. Filter „nur Ausnahmen“ ────────────────────────────────────────────────
 
 def test_filter_zeigt_nur_ausnahmen():
-    r = _lauf(r"""
-      const cb = new El('input'); _ids['mb-ausnahme-filter'] = cb;
-      _ids['mb-filter-count'] = new El('span');
-      const a = zeile(mb({email: 'a'})), b = zeile(mb({email: 'b', template: 'lang'}));
-      const c = zeile(mb({email: 'c', template: 'lang', fest: {sig: 'G'}}));
-      const v = {};
-      filterMailboxes(); v.ohne = [a, b, c].map(tr => tr.style.display);
-      cb.checked = true; filterMailboxes(); v.mit = [a, b, c].map(tr => tr.style.display);
-      v.zaehler = _ids['mb-filter-count'].textContent;
-      console.log(JSON.stringify(v));
-    """)
-    assert r["ohne"] == ["", "", ""]
-    assert r["mit"] == ["none", "", "none"]
-    assert r["zaehler"] == "1 von 3 Postfächern"
+    """Der Filter läuft am Server (mailboxes.filter_zeilen); die Zeile trägt dieselben Merkmale
+    wie im Browser: eigene, nicht festgelegte Wahl = Ausnahme."""
+    from webui.routen import mailboxes as mbroute
+    zeilen = [{"email": "a", "type": "user"},                                    # beides Standard
+              {"email": "b", "type": "user", "template": "lang"},                # bewusste Vorlage
+              {"email": "c", "type": "user", "template": "lang", "fest": {"sig": "G"}}]   # fest, Wahl ruht
+    assert [z["email"] for z in mbroute.filter_zeilen(zeilen)] == ["a", "b", "c"]
+    assert [z["email"] for z in mbroute.filter_zeilen(zeilen, ausnahme=True)] == ["b"]
 
 
 def test_filterkaestchen_steht_in_der_filterzeile():
@@ -271,8 +265,6 @@ def test_haken_nach_richtlinie_entfaellt():
 
 def test_ruhende_wahl_zeigt_verwerfen_und_filter():
     r = _lauf(r"""
-      const cb = new El('input'); _ids['mb-ruhend-filter'] = cb;
-      _ids['mb-filter-count'] = new El('span');
       const a = zeile(mb({email: 'a', template: 'lang'}));                       // Wahl, nicht fest
       const b = zeile(mb({email: 'b', template: 'lang', fest: {sig: 'G'}}));      // ruht
       const c = zeile(mb({email: 'c', fest: {sig: ''}}));                         // fest, keine Wahl
@@ -284,7 +276,6 @@ def test_ruhende_wahl_zeigt_verwerfen_und_filter():
       v.b = quelle(b.querySelector('span.wahl-fest'));
       v.c = quelle(c.querySelector('span.wahl-fest'));
       v.farbeG = String(gruppenFarbe('G'));
-      cb.checked = true; filterMailboxes(); v.mit = [a, b, c].map(tr => tr.style.display);
       massenRuhendVerwerfen();
       v.angehakt = b.querySelectorAll('.mb-ruht-weg:checked').map(x => x.dataset.feld);
       v.meldung = meldung;
@@ -295,9 +286,14 @@ def test_ruhende_wahl_zeigt_verwerfen_und_filter():
                       "ruht": "eigene Wahl „lang“ ruht"}
     assert r["c"] == {"titel": "Festgelegt durch Standardrichtlinie",
                       "chips": [["Standardrichtlinie", "standard"]], "ruht": None}
-    assert r["mit"] == ["none", "", "none"]
     assert r["angehakt"] == ["template"]
     assert r["meldung"]["ok"] is True and r["meldung"]["text"].startswith("1 ruhende Wahl zum")
+    # Der Filter „nur ruhende Wahl“ läuft am Server und trifft dieselbe Zeile.
+    from webui.routen import mailboxes as mbroute
+    zeilen = [{"email": "a", "type": "user", "template": "lang"},
+              {"email": "b", "type": "user", "template": "lang", "fest": {"sig": "G"}},
+              {"email": "c", "type": "user", "fest": {"sig": ""}}]
+    assert [z["email"] for z in mbroute.filter_zeilen(zeilen, ruhend=True)] == ["b"]
 
 
 def test_ruhend_filter_und_knopf_stehen_auf_der_seite():
@@ -307,7 +303,7 @@ def test_ruhend_filter_und_knopf_stehen_auf_der_seite():
     assert 'id="ruhend"' in zeile, "Sprungziel der Aufgabe richtlinien-ruhend"
     assert re.search(r'onclick="massenRuhendVerwerfen\(\)"', t)
     # Speichern schickt die angehakten Felder mit.
-    assert "ruhend_verwerfen: verwerfen," in _funktion(t, "saveMailboxes")
+    assert "ruhend_verwerfen: verwerfen," in _funktion(t, "_mbPayload")
 
 
 # ── 5. Self-Service: Kästchen je Gruppe, Zustandszeile ───────────────────────
