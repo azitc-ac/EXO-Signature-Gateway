@@ -75,6 +75,31 @@ def test_aufbewahrung_vierzehn_tage(betreut):
     assert [z[0] for z in _zeilen()] == ["person00002@firma.example", "person00003@firma.example"]
 
 
+def test_erste_pflege_laeuft_auch_kurz_nach_dem_systemstart(betreut, monkeypatch):
+    """monotonic() zählt ab Systemstart; kurz nach dem Start (unter einer Stunde) darf die erste Pflege
+    nicht an einem Startwert 0 scheitern."""
+    monkeypatch.setattr(al.time, "monotonic", lambda: 120.0)
+    _melden(1, zeit=T0 - timedelta(days=20))
+    al._zuruecksetzen()
+    _melden(3, zeit=T0)
+    assert [z[0] for z in _zeilen()] == ["person00003@firma.example"]
+
+
+def test_pflege_hoechstens_einmal_je_stunde_und_je_datenbank(betreut, monkeypatch):
+    uhr = [10_000.0]
+    monkeypatch.setattr(al.time, "monotonic", lambda: uhr[0])
+    _melden(1, zeit=T0 - timedelta(days=20))
+    al._zuruecksetzen()
+    _melden(2, zeit=T0)                          # Pflege läuft (erste)
+    _melden(3, zeit=T0 - timedelta(days=30))
+    uhr[0] += 60
+    _melden(4, zeit=T0)                          # innerhalb der Stunde: keine Pflege
+    assert "person00003@firma.example" in [z[0] for z in _zeilen()]
+    uhr[0] += al.PFLEGE_ABSTAND_S
+    _melden(5, zeit=T0)                          # nach der Stunde: Pflege
+    assert "person00003@firma.example" not in [z[0] for z in _zeilen()]
+
+
 def test_je_postfach_hoechstens_max_clients(betreut):
     for i in range(al.MAX_CLIENTS + 3):
         _melden(1, client=f"c{i}")

@@ -73,6 +73,35 @@ def _ews_ausfallsperre_leeren():
     yield
 
 
+# Prozessweite ContextVars der Anwendung mit ihrer Vorgabe. Ein Test, der den echten Weg durchläuft
+# (etwa `reinject.send`), setzt sie im Haupt-Kontext des Prozesses; `asyncio.run` kopiert diesen
+# Kontext in den nächsten Test, der dann das Ergebnis des vorigen sieht — je nachdem, welche Tests
+# derselbe Worker zuvor bekam. Jede ContextVar der Anwendung muss hier stehen
+# (tests/test_contextvars_zuruecksetzen.py).
+CONTEXTVAR_VORGABEN = {
+    ("reinject", "_eingereiht"): None,
+    ("reinject", "_zuletzt"): False,
+    ("reinject", "_umleitung"): None,
+    ("notbetrieb", "eingang_ordner"): "inbox",
+    ("notbetrieb", "eingang_quelle"): "",
+    ("notbetrieb", "webmail_bearbeiter"): "",
+    ("ews_onprem", "_sperre_umgehen"): False,
+    ("ews_onprem", "_zugang_probe"): None,
+    ("probelauf", "_aktiv"): False,
+    ("mail_trace", "_current"): "",
+}
+
+
+@pytest.fixture(autouse=True)
+def _contextvars_zuruecksetzen():
+    """Jeder Test beginnt mit den Vorgaben aller ContextVars (nur für schon geladene Module)."""
+    for (modul, name), vorgabe in CONTEXTVAR_VORGABEN.items():
+        m = sys.modules.get(modul)
+        if m is not None and hasattr(m, name):
+            getattr(m, name).set(vorgabe)
+    yield
+
+
 @pytest.fixture(autouse=True)
 def _addin_laufzeit_datenbank(tmp_path, monkeypatch):
     """Die Messung des Add-in-Codes liegt in einer eigenen sqlite-Datei (addin_laufzeit.py).

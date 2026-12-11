@@ -109,15 +109,28 @@ _SCHEMA = (
 )
 _sperre = threading.Lock()
 _bereit: set[str] = set()
-_letzte_pflege = 0.0
+_init_sperre = threading.Lock()
+
+
+def _wal_einschalten(con, versuche: int = 100, pause: float = 0.1) -> None:
+    """`PRAGMA journal_mode=WAL` mit Wiederholung: bei gleichzeitigem Öffnen aus einem anderen
+    Prozess meldet sqlite „database is locked“ ohne die eingestellte Wartezeit abzuwarten."""
+    for i in range(versuche):
+        try:
+            con.execute("PRAGMA journal_mode=WAL")
+            return
+        except sqlite3.OperationalError as e:
+            if "locked" not in str(e).lower() or i == versuche - 1:
+                raise
+            time.sleep(pause)
+_letzte_pflege: dict[str, float] = {}      # je Datenbankdatei: Zeitpunkt (monotonic) der letzten Pflege
 
 
 def _zuruecksetzen() -> None:
-    """Für Tests: Schema- und Übernahmemerker vergessen."""
-    global _letzte_pflege
+    """Für Tests: Schema-, Übernahme- und Pflegemerker vergessen."""
     with _sperre:
         _bereit.clear()
-        _letzte_pflege = 0.0
+        _letzte_pflege.clear()
 
 
 @contextmanager
@@ -130,19 +143,26 @@ def _verbinden():
     con = sqlite3.connect(str(pfad), timeout=15, isolation_level=None, check_same_thread=False)
     try:
         con.execute("PRAGMA busy_timeout=15000")
-        con.execute("PRAGMA journal_mode=WAL")
         con.execute("PRAGMA synchronous=NORMAL")
-        for datei in (pfad, Path(str(pfad) + "-wal"), Path(str(pfad) + "-shm")):
-            if datei.exists():
-                secure_io.harden_file(datei)
         with _sperre:
             erster = str(pfad) not in _bereit
         if erster:
-            for sql in _SCHEMA:
-                con.execute(sql)
-            _uebernehmen(con)
-            with _sperre:
-                _bereit.add(str(pfad))
+            # Erstes Öffnen je Datei: nur ein Faden richtet sie ein. Der Wechsel in den WAL-Modus
+            # beachtet die Wartezeit nicht und scheitert sofort mit „database is locked“, wenn
+            # andere Verbindungen die frische Datei gleichzeitig öffnen (auch aus anderen Prozessen).
+            with _init_sperre:
+                with _sperre:
+                    erster = str(pfad) not in _bereit
+                if erster:
+                    _wal_einschalten(con)
+                    for sql in _SCHEMA:
+                        con.execute(sql)
+                    _uebernehmen(con)
+                    with _sperre:
+                        _bereit.add(str(pfad))
+        for datei in (pfad, Path(str(pfad) + "-wal"), Path(str(pfad) + "-shm")):
+            if datei.exists():
+                secure_io.harden_file(datei)
         yield con
     finally:
         con.close()
@@ -188,12 +208,15 @@ def _grenze(jetzt: datetime) -> str:
 
 def _pflegen(con, jetzt: datetime) -> None:
     """Abgelaufene Zeilen entfernen — beim Schreiben, höchstens einmal je Stunde."""
-    global _letzte_pflege
     t = time.monotonic()
+    ort = str(_DB)
     with _sperre:
-        if t - _letzte_pflege < PFLEGE_ABSTAND_S:
+        # „Noch nie gepflegt“ ist KEIN Zahlenwert: monotonic() zählt ab Systemstart, auf einem frisch
+        # gestarteten Rechner liegt t unter dem Abstand und ein Startwert 0.0 sperrte die erste Pflege.
+        letzte = _letzte_pflege.get(ort)
+        if letzte is not None and t - letzte < PFLEGE_ABSTAND_S:
             return
-        _letzte_pflege = t
+        _letzte_pflege[ort] = t
     g = _grenze(jetzt)
     con.execute("DELETE FROM laufzeit WHERE zuletzt < ?", (g,))
     con.execute("DELETE FROM nicht_gemessen WHERE zuletzt < ?", (g,))

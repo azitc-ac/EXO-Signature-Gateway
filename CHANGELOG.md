@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.111 — 2026-12-11 — Add-in-Messung: Erststart mit mehreren Zugriffen, Aufräumen nach dem Systemstart
+
+- Die Datenbank der Add-in-Messung wird beim ersten Zugriff von genau einem Faden eingerichtet. Öffneten mehrere Zugriffe die frische Datei gleichzeitig, konnte der Wechsel in den WAL-Modus sofort mit „database is locked“ scheitern, ohne die Wartezeit abzuwarten; er wird jetzt wiederholt.
+- Das Aufräumen abgelaufener Messungen (höchstens einmal je Stunde) lief nach einem Systemstart vor Ablauf der ersten Stunde nicht an, weil „noch nie aufgeräumt“ als Zahl 0 gespeichert war und mit der Systemlaufzeit verglichen wurde. Der Zeitpunkt wird jetzt je Datenbankdatei geführt, „noch nie“ ist ein eigener Zustand.
+
+**Zu tun:** nichts.
+
 ## v1.15.110 — 2026-12-11 — Postfach-Einstellungen: Änderungen gleichzeitiger Schreiber gehen nicht mehr verloren
 
 - Die Einstellungen aller Postfächer werden von mehreren Stellen geschrieben: Postfachliste, Abwesenheit (Kalender-Automatik, Ankündigung), Self-Service, Vorlagen-Umbenennung, Abgleich der Adressen. Jede Stelle las den Stand, änderte ihn und schrieb ihn zurück; schrieb dazwischen eine andere Stelle, ging deren Änderung verloren (etwa ein Abwesenheitsfeld, während die Postfachliste auf Exchange wartete).
