@@ -122,3 +122,45 @@ def test_gate_setzt_laufabhaengige_werte_fest_und_wartet_auf_stabilen_text():
     quelle = (Path(__file__).parent.parent / "tools" / "durchsicht_gate.py").read_text(encoding="utf-8")
     assert 'pfad == "/api/system/info"' in quelle and '"uptime_s"' in quelle and '"rss_mb"' in quelle
     assert "document.body.innerText" in quelle.split("def _ruhe")[1].split("# Feste Zeilen")[0]
+
+
+def _archiv_jobs() -> tuple[str, str]:
+    wf = (WURZEL / ".github" / "workflows" / "archiv.yml").read_text(encoding="utf-8")
+    teile = {m.group(1): m.group(2) for m in
+             re.finditer(r"\n  ([a-z][\w-]*):\n(.*?)(?=\n  [a-z][\w-]*:\n|\Z)", wf[wf.index("\njobs:"):], re.S)}
+    return teile.get("durchsicht", ""), teile.get("archiv", "")
+
+
+def test_stabil_archiv_entsteht_nur_nach_bestandener_durchsicht_des_tags():
+    durchsicht, archiv = _archiv_jobs()
+    assert durchsicht, "archiv.yml hat keinen Job „durchsicht“"
+    assert re.search(r"durchsicht_gate\.py pruefen \"\$\{TAG#v\}\"", durchsicht), \
+        "Der Job prüft nicht gegen die Abnahme der Tag-Version"
+    assert "refs/tags/" in durchsicht, "Der Job rendert nicht den Stand des Tags"
+    assert "continue-on-error" not in durchsicht, "Der Job darf nicht überbrückt werden"
+    assert "fonts-dejavu" in durchsicht and "LC_ALL" in durchsicht and "de_DE" in durchsicht
+    assert re.search(r"needs:\s*\[?[^\n]*\bdurchsicht\b", archiv), "Das Archiv wartet nicht auf die Durchsicht"
+
+
+def test_durchsicht_job_gleicht_dem_ci_job_in_umgebung_und_abhaengigkeiten():
+    """Die Abnahme entsteht aus dem CI-Lauf; ein anderer Aufbau im Release-Lauf wäre immer abweichend."""
+    ci = (WURZEL / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    ci_job = re.search(r"\n  durchsicht:\n(.*?)(?=\n  [a-z][\w-]*:\n|\Z)", ci, re.S).group(1)
+    release, _ = _archiv_jobs()
+    for zeile in ("python-version: \"3.11\"", "pip install -r app/requirements.lock",
+                  "pip install -r tests/requirements-browser.txt", "sudo locale-gen de_DE.UTF-8",
+                  "python -m playwright install --with-deps chromium", "LC_ALL: de_DE.UTF-8",
+                  "apt-get install -y fonts-dejavu-core fontconfig locales", "runs-on: ubuntu-24.04"):
+        assert zeile in ci_job and zeile in release, f"abweichend zwischen CI und Release: {zeile}"
+
+
+def test_fehlende_oder_abweichende_abnahme_beendet_pruefen_mit_fehler(tmp_path, monkeypatch):
+    monkeypatch.setattr(gate, "ABNAHME", tmp_path)
+    neu = {"a": {"H": 10, "T": "abc", "S": gate.signatur_packen(bytes([5] * 1536))}}
+    fehlt = gate.pruefen_gegen("9.9.9", neu)
+    assert fehlt and "Keine Abnahme" in fehlt[0]
+    (tmp_path / "9.9.9.txt").write_text(
+        gate.KOPF + gate.zeile("a", 10, "abc", neu["a"]["S"]) + "\tok\n", encoding="utf-8")
+    assert gate.pruefen_gegen("9.9.9", neu) == []
+    neu["a"]["T"] = "xyz"
+    assert gate.pruefen_gegen("9.9.9", neu), "geänderter Text muss auffallen"
