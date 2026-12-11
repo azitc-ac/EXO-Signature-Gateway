@@ -17,6 +17,7 @@ stehen in ACCEPTED — mit Begründung, nicht nur mit Namen.
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import os
 import re
@@ -119,6 +120,64 @@ def check_escapers(rep: Report, roots: list[tuple[str, Path]]) -> None:
 # rename() übernimmt die Rechte der QUELLdatei; die entsteht mit umask-Default
 # (meist 644). Ein chmod auf dem Ziel wird beim nächsten Speichern still
 # zurückgesetzt.
+def _chmod_vor(scope: ast.AST, var: str, zeile: int) -> bool:
+    """Steht im Bereich VOR `zeile` ein chmod auf `var` (`var.chmod(...)` oder `os.chmod(var, ...)`)?"""
+    for n in ast.walk(scope):
+        if not isinstance(n, ast.Call) or getattr(n, "lineno", 10**9) >= zeile:
+            continue
+        f = n.func
+        if isinstance(f, ast.Attribute) and f.attr == "chmod":
+            if isinstance(f.value, ast.Name) and f.value.id == var:
+                return True
+            if n.args and isinstance(n.args[0], ast.Name) and n.args[0].id == var:
+                return True
+    return False
+
+
+def _umschliessend(baum: ast.AST, ziel: ast.AST):
+    """Innerste Funktion, die `ziel` enthält (sonst None)."""
+    beste = None
+    for n in ast.walk(baum):
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and any(c is ziel for c in ast.walk(n)):
+            if beste is None or n.lineno >= beste.lineno:
+                beste = n
+    return beste
+
+
+def _atomar_luecke(baum: ast.AST, aufruf: ast.Call, var: str) -> str:
+    """"" wenn das Umbenennen von `var` ein chmod davor hat — in derselben Funktion in Quelltextreihenfolge,
+    oder (ist `var` ein Parameter) bei JEDEM Aufruf der Funktion im selben Modul in der aufrufenden Funktion
+    vor dem Aufruf. Sonst eine Beschreibung der Lücke. Kein Zeichenabstand: die Reihenfolge entscheidet."""
+    fn = _umschliessend(baum, aufruf)
+    bereich = fn if fn is not None else baum
+    if _chmod_vor(bereich, var, aufruf.lineno):
+        return ""
+    if fn is None:
+        return "kein chmod davor"
+    params = [x.arg for x in fn.args.args + fn.args.kwonlyargs]
+    if var not in params:
+        return "kein chmod davor"
+    pos = params.index(var) if var in [x.arg for x in fn.args.args] else None
+    aufrufer = 0
+    for n in ast.walk(baum):
+        if not isinstance(n, ast.Call):
+            continue
+        name = n.func.id if isinstance(n.func, ast.Name) else getattr(n.func, "attr", None)
+        if name != fn.name or n is aufruf:
+            continue
+        aufrufer += 1
+        arg = None
+        if pos is not None and pos < len(n.args):
+            arg = n.args[pos]
+        else:
+            arg = next((k.value for k in n.keywords if k.arg == var), None)
+        if not isinstance(arg, ast.Name):
+            return f"Aufruf von {fn.name}() in Zeile {n.lineno} übergibt keine benannte Temp-Datei"
+        if not _chmod_vor(_umschliessend(baum, n) or baum, arg.id, n.lineno):
+            return f"Aufruf von {fn.name}() in Zeile {n.lineno}: kein chmod auf {arg.id} davor"
+    return "" if aufrufer else f"{fn.name}() hat Parameter {var}, aber keinen Aufrufer im Modul"
+
+
 def check_atomic_writes(rep: Report, roots: list[tuple[str, Path]]) -> None:
     hits = 0
     for app, root in roots:
@@ -126,24 +185,26 @@ def check_atomic_writes(rep: Report, roots: list[tuple[str, Path]]) -> None:
             src = f.read_text(encoding="utf-8", errors="replace")
             if ".replace(" not in src:
                 continue
-            for m in re.finditer(r"^(.*)\.replace\(\s*([A-Za-z_][\w.]*)\s*\)", src, re.M):
-                tmp_var = m.group(1).strip().split()[-1]
-                if "tmp" not in tmp_var.lower() and "temp" not in tmp_var.lower():
+            try:
+                baum = ast.parse(src)
+            except SyntaxError:
+                continue
+            for n in ast.walk(baum):
+                if not (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "replace"
+                        and len(n.args) == 1 and not n.keywords
+                        and isinstance(n.func.value, ast.Name) and isinstance(n.args[0], (ast.Name, ast.Attribute))):
+                    continue
+                var = n.func.value.id
+                if "tmp" not in var.lower() and "temp" not in var.lower():
                     continue
                 hits += 1
-                # secure_io._ersetzen() bekommt die Temp-Datei fertig: das chmod steht in
-                # _atomic_write VOR dem Aufruf (Rechte der Dateien prüft tests/test_secure_io.py).
-                if f.name == "secure_io.py" and src.rfind("def ", 0, m.start()) == src.find("def _ersetzen("):
-                    continue
-                # Steht in den ~15 Zeilen davor ein chmod auf derselben Variablen?
-                start = max(0, src.rfind("\n", 0, m.start()) - 800)
-                window = src[start:m.start()]
-                if f"{tmp_var}.chmod(" not in window:
-                    rep.fail(f"{app}/{f.relative_to(root)}: atomares Schreiben "
-                             f"({tmp_var}.replace(...)) ohne {tmp_var}.chmod(0o600) davor — "
+                luecke = _atomar_luecke(baum, n, var)
+                if luecke:
+                    rep.fail(f"{app}/{f.relative_to(root)}:{n.lineno}: atomares Schreiben "
+                             f"({var}.replace(...)) ohne {var}.chmod(0o600) davor ({luecke}) — "
                              f"die Zieldatei erbt umask-Rechte (meist 644)")
     if hits and not rep.problems:
-        rep.note(f"{hits} atomare Schreibvorgänge, alle mit chmod auf der Temp-Datei")
+        rep.note(f"{hits} atomare Schreibvorgänge, alle mit chmod auf der Temp-Datei davor")
 
 
 def _relay_mirrored(relay: Path) -> list[tuple[str, str]]:
