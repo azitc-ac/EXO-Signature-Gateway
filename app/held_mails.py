@@ -23,7 +23,16 @@ import probelauf
 log = logging.getLogger(__name__)
 
 _HELD_DIR = Path(config.DATA_DIR) / "held_mails"
-_MAX_HELD = 100
+# Die Warteschlange ist bei Wartungsmodus, Zustellfehler und Verdacht die EINZIGE Kopie der Mail:
+# Sie verwirft nie die älteste. Über der Warnschwelle meldet sie (ERROR, Zähler im Tagesbericht);
+# an der harten Grenze (Platten-Schutz) lehnt sie das Zurückhalten ab — der Aufrufer fängt das ab,
+# statt dass still eine ältere Mail verschwindet.
+_WARNSCHWELLE = 100
+_HARTE_GRENZE = 2000
+
+
+class WarteschlangeVoll(RuntimeError):
+    """Die Warteschlange hat die harte Grenze erreicht; die Mail wurde NICHT zurückgehalten."""
 
 # ── Auto-Retry-Kadenz für „delivery_failed"-Mails ─────────────────────────────
 # An Exchanges Queue-Retry angelehnt (Transport service auf Mailbox-Servern,
@@ -195,13 +204,19 @@ def _hold(sender: str, recipients: list[str], raw_bytes: bytes,
             return vorhanden or "bereits-zugestellt"
         recipients = offen
 
-    # Enforce cap — drop oldest first.
-    existing = sorted(_HELD_DIR.glob("*.json"), key=lambda p: p.stat().st_mtime)
-    while len(existing) >= _MAX_HELD:
-        try:
-            existing.pop(0).unlink(missing_ok=True)
-        except Exception:
-            break
+    # Nie die älteste verwerfen (sie kann die einzige Kopie sein): melden, an der harten Grenze ablehnen.
+    anzahl = sum(1 for _ in _HELD_DIR.glob("*.json"))
+    if anzahl >= _HARTE_GRENZE:
+        import stats
+        stats.increment("held_voll")
+        log.error("held_mails: Warteschlange voll (%d Mails, harte Grenze) — Mail von %s NICHT "
+                  "zurückgehalten", anzahl, sender)
+        raise WarteschlangeVoll(f"{anzahl} Mails in der Warteschlange")
+    if anzahl >= _WARNSCHWELLE:
+        import stats
+        stats.increment("held_ueber_schwelle")
+        log.error("held_mails: %d Mails in der Warteschlange (Warnschwelle %d) — bitte prüfen und "
+                  "freigeben oder löschen", anzahl + 1, _WARNSCHWELLE)
 
     mail_id = uuid.uuid4().hex
 

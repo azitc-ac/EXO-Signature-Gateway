@@ -532,6 +532,12 @@ def send_daily_report(daily: dict, total: dict) -> bool:
          if dval("zustellstatus_unklar") else ""),
         (_row("Zurückgehalten: Schleife vermutet", str(dval("schleife_vermutet")), "#e74c3c")
          if dval("schleife_vermutet") else ""),
+        (_row("Warteschlange über der Warnschwelle", str(dval("held_ueber_schwelle")), "#e74c3c")
+         if dval("held_ueber_schwelle") else ""),
+        (_row("Warteschlange VOLL — Mails nicht zurückgehalten", str(dval("held_voll")), "#e74c3c")
+         if dval("held_voll") else ""),
+        (_row("Meldungen an Absender unterdrückt (Flut)", str(dval("ndr_unterdrueckt")), "#e74c3c")
+         if dval("ndr_unterdrueckt") else ""),
         # Herkunftsprüfung: nur bei Post ohne Tenant-Kennung, dann MIT
         # Bezugsgröße — „3 von 400" ist zu deuten, „3" allein nicht.
         # Eigene Exchange-Post abgewiesen (exo_erkennung): nur bei Vorkommen —

@@ -139,6 +139,10 @@ KEYS = (
     "bilanz_luecke", "bilanz_doppelt", "rcpt_abgelehnt", "rcpt_abgewiesen", "bilanz_geprueft",
     # Zurückgehalten statt verloren: Verdacht auf eine Mailschleife; Abbruch nach dem Senden des Inhalts.
     "schleife_vermutet", "zustellstatus_unklar",
+    # Unzustellbarkeitsmeldungen über der Grenze je Absender (ndr_bremse.py) — nicht gesendet.
+    "ndr_unterdrueckt",
+    # Warteschlange zurückgehaltener Mails (held_mails): über der Warnschwelle / an der harten Grenze.
+    "held_ueber_schwelle", "held_voll",
     # Notbetrieb, Post von außen im ausgerufenen Notfall (notbetrieb_eingang):
     # angenommen ist die Bezugsgröße der übrigen.
     "notfall_angenommen", "notfall_unbekannt", "notfall_greylist", "notfall_gedrosselt",

@@ -1,0 +1,49 @@
+"""Unzustellbarkeitsmeldungen je Absender sind begrenzt (Flut bei Schleife/Massenfehlern)."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "app"))
+
+import pytest  # noqa: E402
+
+import ndr_bremse  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _leer():
+    ndr_bremse._zeiten.clear()
+    yield
+    ndr_bremse._zeiten.clear()
+
+
+def test_grenze_je_absender_und_fenster():
+    for i in range(ndr_bremse.LIMIT):
+        assert ndr_bremse.erlaubt("A@Firma.example", jetzt=100.0 + i)
+    assert not ndr_bremse.erlaubt("a@firma.example", jetzt=200.0), "Schreibweise darf nicht umgehen"
+    assert ndr_bremse.erlaubt("b@firma.example", jetzt=200.0), "andere Absender bleiben unberührt"
+    assert ndr_bremse.erlaubt("a@firma.example", jetzt=100.0 + ndr_bremse.FENSTER_S + 50), "Fenster läuft ab"
+
+
+def test_speicher_ist_begrenzt(monkeypatch):
+    monkeypatch.setattr(ndr_bremse, "MAX_ABSENDER", 10)
+    for i in range(10):
+        assert ndr_bremse.erlaubt(f"x{i}@firma.example", jetzt=1.0)
+    assert not ndr_bremse.erlaubt("neu@firma.example", jetzt=2.0), "voll: keine Meldung statt unbegrenztem Wachstum"
+    assert ndr_bremse.erlaubt("x1@firma.example", jetzt=2.0), "Bekannte werden weiter bedient"
+    assert len(ndr_bremse._zeiten) <= 10
+    assert ndr_bremse.erlaubt("neu@firma.example", jetzt=1.0 + ndr_bremse.FENSTER_S + 5), "abgelaufene räumen Platz"
+
+
+def test_handler_sendet_ueber_der_grenze_keine_meldung_und_zaehlt(monkeypatch):
+    import handler
+    import stats
+    gesendet = []
+    monkeypatch.setattr(ndr_bremse, "LIMIT", 2)
+    import reinject
+    monkeypatch.setattr(reinject, "umgeleitet", lambda: True)
+    monkeypatch.setattr(reinject, "send", lambda *a, **k: gesendet.append(a))
+    vorher = stats.get().get("ndr_unterdrueckt", 0)
+    for _ in range(5):
+        handler._send_ndr("max@firma.example", ["x@extern.example"])
+    assert len(gesendet) == 2, "genau LIMIT Meldungen, der Rest unterdrückt"
+    assert stats.get().get("ndr_unterdrueckt", 0) - vorher == 3

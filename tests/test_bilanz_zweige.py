@@ -10,6 +10,7 @@ Zweigtabelle: `ZWEIGE` — jeder Eintrag ein Szenario. Ein neuer Rückgabepunkt 
 ohne Eintrag dort fällt dem Strukturtest am Ende auf.
 """
 import asyncio
+import email
 import re
 from pathlib import Path
 
@@ -355,3 +356,70 @@ def test_neue_sitzung_zur_neuverarbeitung_wird_vom_handler_angenommen(bilanz_sch
     assert _arten(bilanz_scharf) == {MIT_A: ["zugestellt"]}
     (rcpts, inhalt), = bilanz_scharf["zustellungen"]
     assert b"Geheimer Inhalt" not in inhalt and b"Vertrag #enc" not in inhalt.split(b"\r\n\r\n")[0]
+
+
+# ── Schleifenschutz: jeder Rückweg in den Exchange-Transport trägt unsere Kennung ───────
+
+def _szenario_normal(a):
+    return _lauf([MIT_A])
+
+
+def _szenario_enc_gemischt(a):
+    a["werte"]["SECURE_PORTAL_ENABLED"] = True
+    return _lauf([MIT_A, OHNE_A], betreff="Vertrag #enc")
+
+
+def _szenario_auto_submitted(a):
+    return _lauf([MIT_A], kopf="Auto-Submitted: auto-generated\r\n")
+
+
+def _szenario_nosig_nodigsig(a):
+    return _lauf([MIT_A], betreff="Hallo #nosig #nodigsig")
+
+
+def _szenario_absender_nicht_aktiviert(a):
+    a["werte"]["MAILBOX_CONFIG"] = {"andere@firma.example": {"sig": True}}
+    return _lauf([MIT_A])
+
+
+def _szenario_acme_antwort(a):
+    return _lauf([MIT_A], betreff="Re: ACME: abc123")
+
+
+def _szenario_bereits_markiert(a):
+    import loop_detector
+    umschlag = _Umschlag([MIT_A], MIT_A)
+    umschlag.content = loop_detector.mark_as_signed_bytes(umschlag.content)
+    return asyncio.run(handler.SignatureHandler().handle_DATA(None, _Sitzung(), umschlag))
+
+
+def _szenario_eigene_signierte_post(a):
+    import smime_harvest
+    a["mp"].setattr(smime_harvest, "nur_entfernen", lambda msg: None)
+    return _lauf_roh([MIT_A], _signierte_huelle(aussen_markiert=False))
+
+
+def _szenario_nur_nodigsig_ohne_smime(a):
+    a["werte"]["SMIME_SIGNING_ENABLED"] = False
+    return _lauf([MIT_A])
+
+
+SZENARIEN = [_szenario_normal, _szenario_enc_gemischt, _szenario_auto_submitted, _szenario_nosig_nodigsig,
+             _szenario_absender_nicht_aktiviert, _szenario_acme_antwort, _szenario_bereits_markiert,
+             _szenario_eigene_signierte_post, _szenario_nur_nodigsig_ohne_smime]
+
+
+@pytest.mark.parametrize("szenario", SZENARIEN, ids=lambda f: f.__name__)
+def test_jede_zustellung_in_den_transport_traegt_unsere_kennung(bilanz_scharf, szenario):
+    """Ohne die Kennung routet die Transportregel die Mail erneut zum Gateway (Schleife). Jeder Weg, der
+    Post zurück an Exchange gibt, muss sie setzen — gleich, ob signiert, verschlüsselt, durchgereicht oder
+    übernommen."""
+    import loop_detector
+    a = bilanz_scharf
+    antwort = szenario(a)
+    assert antwort.startswith("250")
+    assert a["zustellungen"], "Szenario hat nichts zugestellt — es prüft nichts"
+    for rcpts, inhalt in a["zustellungen"]:
+        kopf = inhalt.split(b"\r\n\r\n", 1)[0]
+        msg = email.message_from_bytes(kopf + b"\r\n\r\n")
+        assert loop_detector.is_signed(msg), f"{szenario.__name__}: Zustellung an {rcpts} ohne Kennung"

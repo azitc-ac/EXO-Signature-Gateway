@@ -328,6 +328,13 @@ def _apply_subject_tag(msg: email.message.Message, tag: str, outer_subject: str)
 
 def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
               override_body: str | None = None, abgelehnt: dict | None = None) -> None:
+    import ndr_bremse
+    if not ndr_bremse.erlaubt(original_sender):
+        log.error("Unzustellbarkeitsmeldung an %s unterdrückt: mehr als %d Meldungen in %d min — "
+                  "Absender sendet fehlerhafte Post in Masse (Schleife oder Missbrauch?)",
+                  original_sender, ndr_bremse.LIMIT, ndr_bremse.FENSTER_S // 60)
+        stats.increment("ndr_unterdrueckt")
+        return
     if abgelehnt:
         zeilen = "\n".join(f"  - {a}: {c} {t[:120]}" for a, (c, t) in abgelehnt.items())
         body = ("Ihre E-Mail wurde von folgenden Empfängern abgewiesen. "

@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.132 — 2026-12-11 — Warteschlange verwirft nichts mehr, Meldungen an Absender begrenzt
+
+- Die Warteschlange zurückgehaltener Mails verwarf ab 100 Einträgen still die älteste — obwohl diese Mail bei Wartungsmodus, Zustellfehler oder Verdacht die einzige Kopie sein kann. Jetzt bleibt jede Mail erhalten: Ab 100 Einträgen meldet das Gateway das im Protokoll und im Tagesbericht („Warteschlange über der Warnschwelle“); an der harten Grenze von 2.000 Mails lehnt es das Zurückhalten ab und meldet „Warteschlange VOLL“ — dann wird die Mail wie bei jedem anderen Fehler vor dem Zurückhalten behandelt, statt eine ältere zu löschen. Prüfe die Warteschlange unter Einstellungen → Erweitert und gib Mails frei oder lösche sie.
+- Unzustellbarkeitsmeldungen an einen Absender sind auf 20 je Stunde begrenzt. Sendet jemand (oder eine Schleife, oder ein gefälschter Absender bei eingehender Post) in Masse fehlerhafte Mails, entfällt ab der Grenze die Meldung; das Ergebnis „abgewiesen“ steht weiter im Mailprotokoll, die Zahl der unterdrückten Meldungen im Tagesbericht.
+
+**Zu tun:** nichts.
+
 ## v1.15.131 — 2026-12-11 — Portal-Ausfall bei verlangter Verschlüsselung wird gemeldet
 
 - Scheitert beim Verschlüsseln das Anlegen oder Benachrichtigen im Portal für einen Empfänger, erfährt der Absender per Unzustellbarkeitsmeldung genau diese Empfänger. Bisher blieb der Fehler im Protokoll, die Mail galt als erledigt und wurde nicht zugestellt. Das Mailprotokoll führt den Fall als Verschlüsselungsfehler, nicht als Portalzustellung; die übrigen Empfänger werden wie gewohnt bedient. Nie geht die Mail dabei im Klartext hinaus.
