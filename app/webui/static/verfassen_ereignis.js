@@ -101,13 +101,7 @@
   // Alle Empfänger (An, Cc, Bcc) — das Gateway entscheidet daraus, ob die
   // interne Signatur gilt (intern.py: Postfach des Tenants oder eigene Domäne).
   function empfaengerHolen(item) {
-    function liste(obj) {
-      return feld(obj, function (v) {
-        return (v || []).map(function (e) { return e.emailAddress; }).filter(Boolean);
-      }).then(function (l) { return l || []; });
-    }
-    return Promise.all([liste(item.to), liste(item.cc), liste(item.bcc)])
-      .then(function (l) { return l[0].concat(l[1], l[2]).slice(0, 100).join(','); });
+    return ExoAnmeldung.empfaengerListe(item);
   }
 
   function signaturHolen(anm, antwort, von, empfaenger, anlass) {

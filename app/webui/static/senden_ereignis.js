@@ -67,12 +67,6 @@
   var asynk = ExoAnmeldung.asynk;
   var GRENZE_MS = 4500;          // Outlook wartet still höchstens 5 s auf den Handler
 
-  function adressen(obj) {
-    return asynk(function (cb) { obj.getAsync(cb); }).then(function (v) {
-      return (v || []).map(function (e) { return e.emailAddress; }).filter(Boolean);
-    }, function () { return []; });
-  }
-
   function kennungLesen(item) {
     return new Promise(function (ok) {
       try {
@@ -110,8 +104,7 @@
       return Promise.all([
         asynk(function (cb) { item.from.getAsync(cb); }).then(function (v) { return (v && v.emailAddress) || ''; },
                                                            function () { return ''; }),
-        Promise.all([adressen(item.to), adressen(item.cc), adressen(item.bcc)])
-          .then(function (l) { return l[0].concat(l[1], l[2]).slice(0, 100).join(','); })]);
+        ExoAnmeldung.empfaengerListe(item)]);
     }).then(function (w) {
       if (!w) return null;
       var plattform = '';

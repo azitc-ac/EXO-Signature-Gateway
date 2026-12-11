@@ -1091,7 +1091,7 @@
       <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
       <h3 id="addin-senden" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">Senden &amp; S/MIME: Knöpfe und Prüfung beim Senden</h3>
       <p class="hint" style="line-height:1.7;margin:0 0 8px">
-      Ein drittes Add-in mit den Outlook-Knöpfen <em>Verschlüsseln</em>, <em>Signieren</em> und <em>S/MIME-Optionen</em>. Es kann außerdem beim Senden prüfen, ob die Signatur zur aktuellen Vorlage passt, und sie bei Abweichung tauschen. Die Prüfung ist ein Zusatz: Ohne sie arbeitet das Add-in wie bisher. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-senden-und-smime" target="_blank" rel="noopener">Mehr dazu</a>
+      Drittes Add-in mit den Knöpfen <em>Verschlüsseln</em>, <em>Signieren</em> und <em>S/MIME-Optionen</em>; auf Wunsch prüft es beim Senden die Signatur. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-senden-und-smime" target="_blank" rel="noopener">Mehr dazu</a>
       </p>
       <ol style="margin:0 0 8px 18px;padding:0;font-size:13px;color:#374151;line-height:1.7">
         <li>Adresse des Manifests kopieren:
@@ -1100,7 +1100,7 @@
           <button class="btn secondary btn-sm" type="button" onclick="validateAddinManifest(this, {{ addin_senden.url|tojson|forceescape }}, 'addin-senden-validate-result')">Erreichbarkeit prüfen</button>
           <span id="addin-senden-kopiert" style="font-size:11px;color:#16a34a;display:none">Kopiert ✓</span>
           <span id="addin-senden-validate-result" hidden></span>
-          <br><span class="hint" id="addin-senden-fassung">Fassung {{ addin_senden.fassung }} — das Manifest ändert sich nicht; ein Aktualisieren im Admin Center ist nie nötig. Ob es in den Postfächern angekommen ist, zeigt die Spalte <em>Add-in Senden</em> im Postfach-Status.</span></li>
+          <br><span class="hint" id="addin-senden-fassung">Fassung {{ addin_senden.fassung }}, nie zu aktualisieren. Ob es angekommen ist, zeigt <em>Add-in Senden</em> im Postfach-Status.</span></li>
         <li>Im <a href="https://admin.microsoft.com/Adminportal/Home#/Settings/IntegratedApps" target="_blank" rel="noopener">Admin Center unter Integrierte Apps</a> das Add-in über den Link zum Manifest bereitstellen und bei den Benutzern <strong>Alle Nutzer</strong> wählen.</li>
         <li><button class="btn secondary btn-sm" type="button" onclick="addinStandPruefen(this)">Stand prüfen</button>
           <span class="hint">liest den Katalog „Integrierte Apps“; die Verteilung selbst bleibt bei Microsoft (bis zu {{ verteil_stunden }} Stunden).</span></li>

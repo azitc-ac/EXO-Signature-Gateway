@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.106 — 2026-12-11 — Einrichtung „Senden & S/MIME“: kürzere Texte
+
+- Der Abschnitt **Senden & S/MIME** in der Einrichtung ist kürzer gefasst: Die Einleitung und die Zeile zur Fassung des Add-ins passen jetzt ohne Aufklappen auf den Bildschirm, auch am Handy.
+
+**Zu tun:** nichts.
+
 ## v1.15.105 — 2026-12-11 — Einrichtung und Einstellung für das Add-in „Senden & S/MIME“
 
 - In der Einrichtung gibt es einen Abschnitt **Senden & S/MIME** mit der Adresse des Manifests (kopieren, Erreichbarkeit prüfen), den Schritten im Admin Center und „Stand prüfen“. Das Manifest ist fest (Fassung 1.0.0.0); ein Aktualisieren ist nie nötig.

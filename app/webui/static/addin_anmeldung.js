@@ -140,6 +140,19 @@ var ExoAnmeldung = (function () {
     return { anmeldung: anmeldung, kopf: kopf, sitzung: sitzung };
   }
 
+  // Alle Empfänger (An, Cc, Bcc) als kommagetrennte Liste, höchstens 100 — das Gateway
+  // entscheidet daraus über die Signatur. Ein nicht lesbares Feld zählt als leer.
+  function empfaengerListe(item) {
+    function liste(obj) {
+      if (!obj || typeof obj.getAsync !== 'function') return Promise.resolve([]);
+      return asynk(function (cb) { obj.getAsync(cb); }).then(function (v) {
+        return (v || []).map(function (e) { return e.emailAddress; }).filter(Boolean);
+      }, function () { return []; });
+    }
+    return Promise.all([liste(item.to), liste(item.cc), liste(item.bcc)])
+      .then(function (l) { return l[0].concat(l[1], l[2]).slice(0, 100).join(','); });
+  }
+
   return { erstelle: erstelle, asynk: asynk, naaUnterstuetzt: naaUnterstuetzt,
-           exchangeRueckfall: exchangeRueckfall };
+           exchangeRueckfall: exchangeRueckfall, empfaengerListe: empfaengerListe };
 }());
