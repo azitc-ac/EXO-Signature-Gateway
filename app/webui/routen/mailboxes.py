@@ -26,6 +26,7 @@ die Postfachliste zeigt in dieser Zeit eine Marke (`regel_wartet`).
 from __future__ import annotations
 
 import asyncio
+import weakref
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Request
@@ -154,8 +155,93 @@ def _verarbeitung_felder(cfg: dict, gesundheit: dict | None) -> dict:
             "ausfallschutz_wartet": ausfallschutz_wartet(cfg)}
 
 
+# Zwischenspeicher der abgeleiteten Zeilen für die seitenweise Liste: Jede Anfrage baute sonst alle
+# Zeilen neu (Indizes über alle Postfächer, Richtlinien, Gesundheit). Gültig, solange sich weder die
+# Einstellungen (settings_store._revision) noch die Zeit (TTL) geändert haben; `refresh=1` umgeht ihn.
+_ZEILEN_TTL_S = 30.0
+_zeilen_cache: dict = {"revision": None, "bis": 0.0, "daten": None}
+
+# Eine Seite höchstens so groß — die Obergrenze schützt den Browser vor „je_seite=100000“.
+MAX_JE_SEITE = 500
+STANDARD_JE_SEITE = 100
+
+
+def _eigene_wahl(z: dict) -> bool:
+    """Mindestens ein nicht festgelegter Slot trägt eine eigene Wahl (Filter „Ausnahmen“)."""
+    fest = z.get("fest") or {}
+    for slot in _pol.ALLE_SLOTS:
+        if slot in fest:
+            continue
+        wert = z.get(_pol.SLOT_FELD[slot])
+        if wert is None or (slot == "sig" and wert == ""):
+            continue
+        return True
+    return False
+
+
+def _ruhende_wahl(z: dict) -> bool:
+    """Mindestens ein festgelegter Slot trägt noch eine eigene (ruhende) Wahl (Filter „ruhend“)."""
+    fest = z.get("fest") or {}
+    return any(z.get(_pol.SLOT_FELD[slot]) is not None for slot in _pol.ALLE_SLOTS if slot in fest)
+
+
+def filter_zeilen(zeilen: list[dict], q: str = "", typ: str = "", sig: str = "", smime: str = "",
+                  ausnahme: bool = False, ruhend: bool = False) -> list[dict]:
+    """Dieselben Kriterien wie `filterMailboxes()` in mailboxes.html, aber am Server.
+    q: Teilstring in „Adresse Name“ (ohne Beachtung der Schreibweise); typ: Postfachtyp, Raum und Gerät
+    zusammen als „resource“; sig/smime: „an“ oder „aus“ (gespeicherter Stand)."""
+    q = (q or "").strip().lower()
+    aus = []
+    for z in zeilen:
+        t = z.get("type") or "shared"
+        if q and q not in ((z.get("email") or "") + " " + (z.get("name") or "")).lower():
+            continue
+        if typ and (("resource" if t in ("room", "equipment") else t) != typ):
+            continue
+        if sig in ("an", "aus") and bool(z.get("sig")) != (sig == "an"):
+            continue
+        if smime in ("an", "aus") and bool(z.get("smime")) != (smime == "an"):
+            continue
+        if ausnahme and not _eigene_wahl(z):
+            continue
+        if ruhend and not _ruhende_wahl(z):
+            continue
+        aus.append(z)
+    return aus
+
+
 @router.get("/api/mailboxes")
-async def api_get_mailboxes(refresh: bool = False, _=Depends(_require_admin)):
+async def api_get_mailboxes(refresh: bool = False, seite: int | None = None,
+                            je_seite: int = STANDARD_JE_SEITE, q: str = "", typ: str = "",
+                            sig: str = "", smime: str = "", ausnahme: bool = False,
+                            ruhend: bool = False, _=Depends(_require_admin)):
+    """Postfächer — ohne `seite` die ganze Liste (wie bisher), mit `seite` (ab 1) eine Seite von
+    `je_seite` Zeilen (höchstens MAX_JE_SEITE) nach Suche/Filtern.
+
+    Antwort der Seite: {mailboxes, gesamt (alle), treffer (nach Filter), seite, seiten, je_seite, …}.
+    Eine Seite hinter der letzten ist leer, `treffer` bleibt richtig."""
+    import time
+    if seite is None:
+        return await _zeilen_bauen(refresh)
+    rev = getattr(settings_store, "_revision", None)
+    jetzt = time.monotonic()
+    c = _zeilen_cache
+    if refresh or c["daten"] is None or c["revision"] != rev or jetzt >= c["bis"]:
+        daten = await _zeilen_bauen(refresh)
+        if daten.get("ok", True):
+            c.update(revision=rev, bis=jetzt + _ZEILEN_TTL_S, daten=daten)
+    else:
+        daten = c["daten"]
+    treffer = filter_zeilen(daten["mailboxes"], q, typ, sig, smime, ausnahme, ruhend)
+    je = max(1, min(int(je_seite), MAX_JE_SEITE))
+    nr = max(1, int(seite))
+    return {**{k: v for k, v in daten.items() if k != "mailboxes"},
+            "mailboxes": treffer[(nr - 1) * je: nr * je],
+            "gesamt": len(daten["mailboxes"]), "treffer": len(treffer),
+            "seite": nr, "je_seite": je, "seiten": max(1, -(-len(treffer) // je))}
+
+
+async def _zeilen_bauen(refresh: bool = False) -> dict:
     """List all EXO mailboxes + their current MAILBOX_CONFIG + cached health status.
 
     `refresh=1` umgeht den 1-Stunden-Cache und fragt EXO frisch ab — für den
@@ -427,8 +513,43 @@ async def _auto_enrollment_anstossen(adressen: list[str]) -> dict:
         return {"ausgeloest": False, "grund": str(exc)[:200], "adressen": adressen}
 
 
+# Ein Speichern liest MAILBOX_CONFIG, wartet auf Exchange und schreibt dann — zwei gleichzeitige
+# Speichervorgänge sähen sonst beide den alten Stand, und der zweite überschriebe die Zeilen des ersten
+# (Lesen-Ändern-Schreiben über Wartepunkte). Die Sperre macht daraus eine Reihenfolge.
+# Eine asyncio.Lock bindet sich an die Ereignisschleife, in der sie zuerst warten muss — je Schleife eine.
+_speicher_sperren: "weakref.WeakKeyDictionary" = weakref.WeakKeyDictionary()
+
+
+def _speicher_sperre() -> asyncio.Lock:
+    return _speicher_sperren.setdefault(asyncio.get_running_loop(), asyncio.Lock())
+
+
 @router.post("/api/mailboxes/save")
 async def api_save_mailboxes(body: dict, _=Depends(_require_admin)):
+    """Postfächer speichern. Ohne `teil` ersetzt die gesendete Liste MAILBOX_CONFIG ganz (nicht
+    gesendete Postfächer entfallen). Mit `"teil": true` gilt nur für die gesendeten Zeilen: sie werden
+    gesetzt oder — bei `"entfernen": true` bzw. ohne Verarbeitung — entfernt; alle übrigen Einträge
+    bleiben unverändert, die Verteilerliste folgt dem Endstand."""
+    async with _speicher_sperre():
+        return await _speichern(body)
+
+
+def _mitglieder_aus_config(config_map: dict, hybrid_wirkt: bool) -> list[str]:
+    """Verteilerliste aus einer fertigen MAILBOX_CONFIG: die Hauptadresse je Eintrag (sonst der
+    E-Mail-Schlüssel); Hybrid-Nutzer nur, solange die Option wirkt."""
+    mitglieder: list[str] = []
+    for key, cfg in config_map.items():
+        if not isinstance(cfg, dict):
+            continue
+        if cfg.get("hybrid") and not hybrid_wirkt:
+            continue
+        m = cfg.get("primary") or (key if "@" in key else "")
+        if m and m not in mitglieder:
+            mitglieder.append(m)
+    return mitglieder
+
+
+async def _speichern(body: dict) -> dict:
     """Save MAILBOX_CONFIG (ExchangeGuid-anchored) and update the EXO Distribution
     Group membership. (The transport rule 'Route via EXO Signature Gateway' is NOT
     touched — it targets the DG via FromMemberOf; only DG members change here.)
@@ -440,6 +561,8 @@ async def api_save_mailboxes(body: dict, _=Depends(_require_admin)):
     import exo_mailboxes
     import mailbox_match
     mailboxes = body.get("mailboxes", [])
+    teil = body.get("teil") is True
+    gesendet_keys: set[str] = set()      # Einträge, die diese Anfrage ersetzt oder entfernt (nur `teil`)
 
     # ⚠️ Den Zustand VORHER festhalten. Für das automatische Bestellen zählt der
     # ÜBERGANG „war aus → ist an", nicht „ist an": Sonst löste jedes Speichern
@@ -491,6 +614,10 @@ async def api_save_mailboxes(body: dict, _=Depends(_require_admin)):
         email = (m.get("email") or "").lower().strip()
         if not email:
             continue
+        if teil:
+            _alt_eintrag = mailbox_match.match_sender_key(vorher, email)
+            if _alt_eintrag:
+                gesendet_keys.add(_alt_eintrag)
         mb = addr_to_mb.get(email)
         # Hybrid-Nutzer: aus der EXO-Liste (Typ MailUser) oder — bei
         # ausgeschalteter Option nicht in der Liste — aus dem bisherigen Eintrag.
@@ -505,7 +632,7 @@ async def api_save_mailboxes(body: dict, _=Depends(_require_admin)):
         smime = bool(m.get("smime", False))
         # Haken „Aktiviert“ (verarbeitung.py). Eine Seite von vor v1.12.188
         # schickt das Feld nicht — dort zählt Signatur/S/MIME als Verarbeitung.
-        verarbeiten = bool(m.get("verarbeiten", False)) or sig or smime
+        verarbeiten = (bool(m.get("verarbeiten", False)) or sig or smime) and not (teil and m.get("entfernen") is True)
         if not verarbeiten:
             continue    # nicht verarbeitet → passthrough by default, not stored
         # Raum- und Gerätepostfächer senden keine Post; die Liste sperrt ihre
@@ -634,6 +761,12 @@ async def api_save_mailboxes(body: dict, _=Depends(_require_admin)):
                 continue
         if member not in enabled_members:
             enabled_members.append(member)
+    if teil:
+        # Nur die gesendeten Zeilen ändern sich; jeder andere Eintrag bleibt, wie er war.
+        gesamt = {k: v for k, v in vorher.items() if k not in gesendet_keys}
+        gesamt.update(config_map)
+        config_map = gesamt
+        enabled_members = _mitglieder_aus_config(config_map, hybrid_wirkt)
     settings_store.update({"MAILBOX_CONFIG": config_map})
     # Gruppe des EWS-Dienstkontos (Hybrid-Nutzer, ews_bereich): mit Schalter an
     # gleich im Hintergrund abgleichen, sonst zeigt die Aufgabe die Abweichung.

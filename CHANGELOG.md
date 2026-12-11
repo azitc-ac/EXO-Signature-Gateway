@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.109 — 2026-12-11 — Postfachliste: Abruf in Seiten, Speichern einzelner Zeilen
+
+- Der Abruf der Postfachliste kann seitenweise erfolgen, mit Suche und Filtern (Typ, Signatur, S/MIME, eigene Wahl, ruhende Wahl) am Server; die Antwort nennt Gesamtzahl, Treffer und Seitenzahl. Ohne Seitenangabe liefert er wie bisher die ganze Liste. Die abgeleiteten Zeilen werden kurz zwischengespeichert und mit jeder Änderung der Einstellungen neu gebaut.
+- Das Speichern kann sich auf einzelne Zeilen beschränken: Mit `teil` ändern oder entfernen nur die gesendeten Zeilen ihren Eintrag, alle übrigen bleiben unverändert und die Verteilerliste folgt dem Endstand. Ohne `teil` gilt weiter die ganze gesendete Liste.
+- Zwei gleichzeitige Speichervorgänge laufen nacheinander ab. Bisher las jeder den Stand vor dem Warten auf Exchange, sodass der zweite die Änderungen des ersten überschreiben konnte.
+- Die Oberfläche nutzt die neuen Möglichkeiten noch nicht; sie ändert sich mit einer folgenden Fassung.
+
+**Zu tun:** nichts.
+
 ## v1.15.108 — 2026-12-11 — Gesundheitsprüfung: Add-in-Messung in einem Zug
 
 - Die Postfachprüfung liest die gemessene Fassung des Add-in-Codes einmal für alle Postfächer, statt sie je Postfach und Add-in einzeln abzurufen. Der Einzelabruf baute jedes Mal den Zuordnungsindex der Postfachkonfiguration neu auf; der Aufwand wuchs quadratisch mit der Zahl der Postfächer. Gemessen für 2 Abfragen je Postfach: 1.000 Postfächer 1,16 s → 0,01 s, 5.000 Postfächer 14,4 s → 0,05 s.
