@@ -582,6 +582,7 @@ class SignatureHandler:
         bilanz.beginnen(list(envelope.rcpt_tos))
         antwort = await self._handle_DATA(server, session, envelope)
         if bilanz.PRUEFUNG and str(antwort).startswith("2"):
+            stats.increment("bilanz_geprueft")
             self._bilanz_pruefen(envelope)
         return antwort
 
@@ -1259,9 +1260,14 @@ class SignatureHandler:
                         return "250 OK"
 
                     if inner_part and loop_detector.is_signed(inner_part):
-                        log.debug("Loop: signed inner from=%s, accepting", sender)
-                        bilanz.eintragen(recipients, bilanz.VERWORFEN,
-                                         "Schleifenschutz: innere Hülle trägt unsere Signatur")
+                        # Weder verwerfen noch zustellen: Ob das eine Schleife ist oder eine
+                        # bereits zugestellte Kopie, lässt sich der Mail nicht ansehen. Zurückhalten
+                        # stoppt die Schleife, verliert nichts, der Admin gibt frei oder löscht.
+                        log.error("Schleife vermutet: innere Hülle trägt unsere Signatur (from=%s) — "
+                                  "Mail zurückgehalten", sender)
+                        stats.increment("schleife_vermutet")
+                        held_mails.hold(sender, recipients, raw, reason="schleife_vermutet")
+                        _audit("schleife_vermutet", error="eigene innere Signatur")
                         return "250 OK"
 
                     if inner_part and not loop_detector.is_signed(inner_part):

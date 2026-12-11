@@ -322,6 +322,8 @@ def deliver_inbound(mail_from: str, rcpt_tos: list[str], content_bytes: bytes) -
         )
         return True
 
+    except smtp_senden.ZustellstatusUnklar:
+        raise                   # nie auf einen anderen Weg ausweichen: die Mail kann schon angenommen sein
     except smtplib.SMTPAuthenticationError as exc:
         log.error(
             "SMTP submit auth failed (%s:%s user=%s): %s — "
@@ -388,6 +390,8 @@ def deliver_outbound_as_sender(sender: str, rcpt_tos: list[str],
         log.info("SMTP outbound-as-sender OK: from=%s to=%s via %s:%s",
                  sender, rcpt_tos, host, port)
         return True
+    except smtp_senden.ZustellstatusUnklar:
+        raise                   # nie auf Graph ausweichen: die Mail kann schon angenommen sein
     except smtplib.SMTPAuthenticationError as exc:
         log.warning(
             "SMTP outbound-as-sender auth failed for %s: %s — "

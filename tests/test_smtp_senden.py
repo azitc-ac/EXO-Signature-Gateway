@@ -150,3 +150,65 @@ def test_mehrempfaenger_stellen_nutzen_den_helfer():
     for datei, mindestens in (("reinject.py", 3), ("smtp_submit.py", 2)):
         text = (WURZEL / "app" / datei).read_text(encoding="utf-8")
         assert len(re.findall(r"smtp_senden\.senden\(", text)) >= mindestens, datei
+
+
+# ── Zustellstatus: vor DATA / nach DATA / unklar ────────────────────────────
+
+class _SmtpAbbruch:
+    """Verbindung bricht ab: `wann` = 'vor_daten' (vor der Antwort 354) oder 'nach_inhalt'
+    (Inhalt gesendet, Schlussantwort fehlt)."""
+    def __init__(self, wann):
+        self.wann = wann
+        self.gesendet = 0
+
+    def getreply(self):
+        return (354, b"go ahead")
+
+    def sendmail(self, von, rcpts, inhalt):
+        import smtplib
+        self.gesendet += 1
+        if self.wann == "vor_daten":
+            raise smtplib.SMTPServerDisconnected("Verbindung vor DATA getrennt")
+        self.getreply()                      # Antwort 354: Inhalt geht jetzt hinaus
+        raise smtplib.SMTPServerDisconnected("Verbindung nach Inhalt getrennt")
+
+
+@pytest.fixture
+def abbruch(monkeypatch):
+    erg = {"hold": [], "audit": []}
+    import held_mails
+    import mail_audit
+    monkeypatch.setattr(mail_audit, "log_event", lambda **kw: erg["audit"].append(kw))
+    monkeypatch.setattr(held_mails, "hold",
+                        lambda s, r, c, reason="": erg["hold"].append((list(r), reason)) or "id1")
+    monkeypatch.setattr(reinject, "_notfall_ausgerufen", lambda: False)
+
+    def los(wann):
+        smtp = _SmtpAbbruch(wann)
+        monkeypatch.setattr(reinject, "_senden", lambda f, r, c, *a, **k: smtp_senden.senden(smtp, f, r, c))
+        reinject.send("absender@firma.example", [A, B], ROH)
+        erg["smtp"] = smtp
+    erg["los"] = los
+    return erg
+
+
+def test_abbruch_nach_dem_inhalt_haelt_zurueck_mit_eigenem_grund(abbruch):
+    abbruch["los"]("nach_inhalt")
+    assert abbruch["hold"] == [([A, B], "zustellstatus_unklar")]
+    assert abbruch["smtp"].gesendet == 1                 # kein zweiter Versuch
+
+
+def test_abbruch_vor_daten_bleibt_zustellfehler_mit_wiederholung(abbruch):
+    abbruch["los"]("vor_daten")
+    assert abbruch["hold"] == [([A, B], "delivery_failed")]
+
+
+def test_unklar_wird_gezaehlt_und_die_ausnahme_ist_keine_smtp_ausnahme():
+    import smtplib
+    assert not issubclass(smtp_senden.ZustellstatusUnklar, smtplib.SMTPException)
+
+
+def test_zweige_mit_ausweichweg_lassen_unklar_durch():
+    """smtp_submit darf bei unklarem Zustellstatus nie auf den nächsten Weg (Graph) ausweichen."""
+    quelle = (WURZEL / "app" / "smtp_submit.py").read_text(encoding="utf-8")
+    assert quelle.count("except smtp_senden.ZustellstatusUnklar:") >= 2

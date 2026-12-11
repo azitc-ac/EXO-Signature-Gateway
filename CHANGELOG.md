@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.125 — 2026-12-11 — Unklarer Zustellstatus und vermutete Schleifen: zurückhalten statt verlieren oder doppelt senden
+
+- Bricht die Verbindung zum Zielserver ab, nachdem der Mailinhalt gesendet wurde und bevor der Server den Empfang quittierte, ist offen, ob die Mail angekommen ist. Das Gateway sendet sie dann weder erneut noch weicht es auf einen anderen Zustellweg aus, sondern hält sie mit dem Grund „Zustellstatus unklar“ in der Warteschlange zurück. Du entscheidest dort: zustellen oder löschen. Es gibt keine automatische Wiederholung für diesen Grund. Bricht die Verbindung vor dem Senden des Inhalts ab, gilt weiter der bisherige Zustellfehler mit automatischer Wiederholung.
+- Trägt die innere Hülle einer signierten Mail die Kennung dieses Gateways, wird sie als vermutete Schleife zurückgehalten (Grund „Schleife vermutet“), statt stillschweigend angenommen zu werden. Du kannst sie in der Warteschlange freigeben oder löschen.
+- Dashboard und Tagesbericht zeigen die Empfänger-Bilanz jetzt immer, auch mit 0: „von N Mails: 0 ohne Ergebnis, 0 doppelt“. Die Warteschlangen-Kachel nennt zurückgehaltene Mails mit unklarem Zustellstatus, vermuteter Schleife oder Bilanz-Lücke getrennt.
+**Zu tun:** nichts.
+
 ## v1.15.124 — 2026-12-11 — Empfänger-Bilanz: keine Mail geht still verloren oder doppelt hinaus
 
 - Jede angenommene Mail wird am Ende geprüft: Jeder Empfänger hat genau ein Ergebnis — zugestellt, Portal, abgewiesen, zurückgehalten oder absichtlich verworfen (mit Grund). Bleibt ein Empfänger ohne Ergebnis, steht ein Fehler im Protokoll, die Statistik zählt „Bilanz: Lücke“, das Mailprotokoll zeigt die Aktion „Bilanz: Lücke“, und die Mail wird zurückgehalten statt verloren zu gehen. Wird ein Empfänger doppelt bedient, meldet das Gateway „Bilanz: doppelt“.

@@ -229,6 +229,9 @@ function dismissWelcome() {
           (normal). Erst im Verhaeltnis wird daraus eine Aussage — und eine
           wirkungslos mitlaufende Erkennung wird sichtbar. -#}
       {{ kz("Antworten in Ketten", "antworten", "", immer=true) }}
+      {#- Empfänger-Bilanz: die Null ist die Meldung, daher immer sichtbar, mit Bezugsgröße (geprüfte Mails). -#}
+      {{ kz("Empfänger-Bilanz: geprüfte Mails", "bilanz_geprueft", "", immer=true) }}
+      {{ kz("davon Empfänger ohne Ergebnis", "bilanz_luecke", "bilanz_luecke", "fehler", immer=true) }}
       {{ kz("davon Stapel verhindert", "stapel_verhindert", "", immer=true) }}
       {#- Korrekturen von Add-in-Signaturen: Schutzzeilen, sobald das Add-in an ist.
           „Add-in-Signatur ersetzt“ zählt nur bei ANTWORT_LETZTES_WORT=gateway. -#}
@@ -651,7 +654,8 @@ function openInFlightInfo(active, maintHeld, dfCount) {
       // Graph-Rücklauf.
       const maintHeld = d.maintenance_count != null ? d.maintenance_count : Math.max(0, heldCount - dfCount);
       const rueckHeld = d.ruecklauf_count || 0;
-      const sonstHeld = Math.max(0, heldCount - dfCount - maintHeld - rueckHeld);
+      const unklarHeld = d.unklar_count || 0;           // Zustellstatus unklar / Schleife vermutet / Bilanz-Lücke
+      const sonstHeld = Math.max(0, heldCount - dfCount - maintHeld - rueckHeld - unklarHeld);
       const inFlightTotal = d.in_flight + heldCount;
       const infClass  = inFlightTotal > 0 ? 'sys-inflight-pos' : 'sys-inflight-0';
       const grid = document.getElementById('sysGrid');
@@ -661,6 +665,7 @@ function openInFlightInfo(active, maintHeld, dfCount) {
       if (d.in_flight > 0) subParts.push(d.in_flight + ' in Verarbeitung');
       if (maintHeld > 0)   subParts.push(maintHeld + ' im Wartungsmodus zurückgehalten');
       if (rueckHeld > 0)   subParts.push(rueckHeld + ' aus dem Graph-Rücklauf');
+      if (unklarHeld > 0)  subParts.push(unklarHeld + ' mit unklarem Zustellstatus, vermuteter Schleife oder Bilanz-Lücke — prüfen, zustellen oder löschen');
       if (sonstHeld > 0)   subParts.push(sonstHeld + ' aus anderem Grund');
       const dfAufgegeben = d.delivery_failed_aufgegeben || 0;
       if (dfCount > 0)     subParts.push(dfCount + ' wegen Zustellfehler in der Warteschlange'

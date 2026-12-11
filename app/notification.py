@@ -264,6 +264,11 @@ def _ketten_text(antworten: int, verhindert: int) -> str:
     return f"{antworten}, davon {verhindert} Signatur-Stapel verhindert"
 
 
+def _bilanz_text(geprueft: int, luecke: int, doppelt: int) -> str:
+    """„von 412 Mails: 0 ohne Ergebnis, 0 doppelt" — mit Bezugsgröße, sonst ist die Null nicht zu deuten."""
+    return f"von {geprueft} Mails: {luecke} ohne Ergebnis, {doppelt} doppelt"
+
+
 def _ketten_farbe(antworten: int, verhindert: int) -> str:
     """Orange, sobald viele Antworten laufen und KEINE einzige erkannt wurde.
 
@@ -518,6 +523,15 @@ def send_daily_report(daily: dict, total: dict) -> bool:
         _row("Antworten in Ketten", _ketten_text(dval("antworten"),
                                                   dval("stapel_verhindert")),
              _ketten_farbe(dval("antworten"), dval("stapel_verhindert"))),
+        # Empfängerbilanz: IMMER, auch mit 0 — die Null ist die Meldung („geprüft, nichts verloren"),
+        # und sie braucht ihre Bezugsgröße.
+        _row("Empfänger-Bilanz", _bilanz_text(dval("bilanz_geprueft"), dval("bilanz_luecke"),
+                                               dval("bilanz_doppelt")),
+             "#e74c3c" if (dval("bilanz_luecke") or dval("bilanz_doppelt")) else ""),
+        (_row("Zurückgehalten: Zustellstatus unklar", str(dval("zustellstatus_unklar")), "#e74c3c")
+         if dval("zustellstatus_unklar") else ""),
+        (_row("Zurückgehalten: Schleife vermutet", str(dval("schleife_vermutet")), "#e74c3c")
+         if dval("schleife_vermutet") else ""),
         # Herkunftsprüfung: nur bei Post ohne Tenant-Kennung, dann MIT
         # Bezugsgröße — „3 von 400" ist zu deuten, „3" allein nicht.
         # Eigene Exchange-Post abgewiesen (exo_erkennung): nur bei Vorkommen —

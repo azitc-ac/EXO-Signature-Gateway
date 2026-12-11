@@ -116,6 +116,11 @@ async def api_system_info(user: str = Depends(_require_admin)):
         # hier (Grund „ruecklauf“). Die Kachel nennt die Gründe getrennt.
         "maintenance_count": _held_mails_mod.count("maintenance"),
         "ruecklauf_count": _held_mails_mod.count("ruecklauf"),
+        # Zurückgehalten, weil das Gateway selbst nicht sicher ist (nie automatisch wiederholt): der
+        # Admin entscheidet — zustellen oder löschen.
+        "unklar_count": (_held_mails_mod.count("zustellstatus_unklar")
+                         + _held_mails_mod.count("schleife_vermutet")
+                         + _held_mails_mod.count("bilanz_luecke")),
         # Teilmenge: nach 2 Tagen aufgegeben, wartet auf Entscheidung (keine Wiederholung mehr).
         "delivery_failed_aufgegeben": _held_mails_mod.zustellfehler_stand()["aufgegeben"],
     }

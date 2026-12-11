@@ -138,15 +138,19 @@ def _fail_delivery(mail_from: str, rcpt_tos: list[str],
     Scheitert selbst das Einreihen, wird laut geworfen — lieber ein Fehler als ein
     stiller Verlust.
     """
+    unklar = smtp_senden.unklar_grund()
     if not queue:
-        raise RuntimeError(f"Zustellung fehlgeschlagen ({grund})")
+        raise RuntimeError(f"Zustellung fehlgeschlagen ({grund})"
+                           + (f"; Zustellstatus unklar: {unklar}" if unklar else ""))
     eingereiht = _eingereiht.get()
     if eingereiht is not None:
         eingereiht.update(r.strip().lower() for r in rcpt_tos)
     try:
         import held_mails
+        # Unklarer Zustellstatus (Abbruch nach dem Senden des Inhalts): eigener Grund OHNE automatische
+        # Wiederholung — sie stellte die Mail womöglich ein zweites Mal zu. Der Admin entscheidet.
         mid = held_mails.hold(mail_from, list(rcpt_tos), content_bytes,
-                              reason="delivery_failed")
+                              reason="zustellstatus_unklar" if unklar else "delivery_failed")
         stats.increment("delivery_queued")
         log.warning("Zustellung fehlgeschlagen (%s) — Mail in Warteschlange "
                     "gelegt (id=%s, from=%s, to=%s). Automatischer Retry (Exchange-Kadenz) "
@@ -307,8 +311,7 @@ def send(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
         # Einzelne Empfänger vorläufig abgelehnt (4xx): wie jeder Zustellfehler in die
         # Warteschlange — nur diese, die übrigen sind zugestellt. Bewusst NICHT im
         # try oben: Scheitert das Einreihen, dürfen nicht alle Empfänger eingereiht werden.
-        vorlaeufig = {r: v for r, v in (smtp_senden._laufend.get() or {}).items()
-                      if 0 < v[0] < 500}
+        vorlaeufig = {r: v for r, v in smtp_senden.abgelehnte().items() if 0 < v[0] < 500}
         if vorlaeufig:
             _fail_delivery(mail_from, list(vorlaeufig), content_bytes,
                            "Empfänger vorläufig abgelehnt: "

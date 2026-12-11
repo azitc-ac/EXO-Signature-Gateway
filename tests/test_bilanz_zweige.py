@@ -240,11 +240,12 @@ def test_eigene_signierte_post_ohne_abnehmbare_huelle_wird_zugestellt_nicht_verw
     assert _arten(bilanz_scharf) == {MIT_A: ["zugestellt"], OHNE_A: ["zugestellt"]}
 
 
-def test_schleifenschutz_innere_huelle_ist_verworfen_mit_grund(bilanz_scharf):
+def test_schleifenschutz_innere_huelle_haelt_zurueck_statt_zu_verwerfen(bilanz_scharf):
     assert _lauf_roh([MIT_A], _signierte_huelle(aussen_markiert=False, innen_markiert=True)).startswith("250")
     ergebnis = bilanz_scharf["ergebnisse"][0]
-    assert [a for a, _g in ergebnis[MIT_A]] == ["verworfen"]
-    assert "Schleifenschutz" in ergebnis[MIT_A][0][1]
+    assert [a for a, _g in ergebnis[MIT_A]] == ["zurueckgehalten"]
+    assert ergebnis[MIT_A][0][1] == "schleife_vermutet"
+    assert bilanz_scharf["zustellungen"] == []            # nichts geht hinaus
 
 
 def test_tenant_weiterleitung_teilablehnung(bilanz_scharf, monkeypatch):
