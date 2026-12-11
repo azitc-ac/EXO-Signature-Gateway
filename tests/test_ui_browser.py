@@ -4184,6 +4184,23 @@ def test_protokollseite_felder_ueber_beschriftung_erreichbar(seite):
         assert pg.get_by_label(name, exact=True).count() == 1, name
 
 
+def test_protokollkasten_gleicht_nachtraeglich_erscheinende_leiste_aus(seite):
+    """Erscheint oberhalb des Kastens nach der ersten Messung etwas (Hinweisleiste, nachgeladene
+    Schrift), misst die Seite neu: Gesamthöhe und Kasten bleiben, wie sie ohne die Leiste wären.
+    Sonst hängt die Höhe der Seite davon ab, ob die Leiste vor oder nach der ersten Messung kam."""
+    pg = seite("/log", breite=393, hoehe=844)
+    pg.wait_for_timeout(400)
+    vorher = pg.evaluate("() => document.documentElement.scrollHeight")
+    pg.evaluate("""() => { const d = document.createElement('div'); d.id = 'spaeter-leiste';
+      d.style.cssText = 'height:25px'; document.body.insertBefore(d, document.body.firstChild); }""")
+    pg.wait_for_timeout(500)
+    m = pg.evaluate("""() => { const w = document.getElementById('logWrap');
+      return {gesamt: document.documentElement.scrollHeight, hoehe: parseFloat(w.style.height),
+              top: w.getBoundingClientRect().top + scrollY, fenster: innerHeight}; }""")
+    assert abs(m["hoehe"] - max(200, m["fenster"] - m["top"] - 20)) < 2, m
+    assert abs(m["gesamt"] - vorher) < 2, (vorher, m)
+
+
 def test_protokollkasten_bleibt_im_fenster_wenn_suchergebnisse_aufgehen(seite):
     """Ohne Nachmessen rutschte der Kasten samt Leiste unter den Fensterrand,
     sobald die Suchergebnisse aufgingen (ResizeObserver auf der Suchkarte)."""

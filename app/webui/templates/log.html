@@ -359,6 +359,11 @@ window.addEventListener('resize', _resizeLog);
 // Gehen Suchergebnisse auf, wächst die Suchkarte und schiebt den Kasten samt
 // Leiste unter den Fensterrand — deshalb auch auf die Karte hören.
 if (window.ResizeObserver) new ResizeObserver(_resizeLog).observe(document.querySelector('.settings-card'));
+// Alles oberhalb des Kastens verschiebt ihn: Hinweisleisten, die erst nach dem Laden erscheinen,
+// Schriften, die nachgeladen werden. Deshalb die ganze Seite beobachten, nicht nur die Suchkarte —
+// sonst hängt die Höhe des Kastens davon ab, ob die Leiste vor oder nach der ersten Messung kam.
+if (window.ResizeObserver) new ResizeObserver(_resizeLog).observe(document.body);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(_resizeLog);
 _resizeLog();
 
 // Diagnose (?diag=1): Was passiert beim langen Drücken im Protokollkasten?

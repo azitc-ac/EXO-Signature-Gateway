@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.102 — 2026-12-11 — Protokollseite: Kasten folgt Elementen, die nach dem Laden erscheinen
+
+- Die Höhe des Protokollkastens wird jetzt neu berechnet, sobald sich oberhalb davon etwas ändert (Hinweisleiste, nachgeladene Schrift). Bisher beobachtete die Seite nur die Suchkarte; erschien eine Leiste erst nach der ersten Messung, ragte der Kasten um deren Höhe über den unteren Fensterrand hinaus, erschien sie davor, nicht.
+
+**Zu tun:** nichts.
+
 ## v1.15.101 — 2026-12-11 — Sammelbestellung: eine Abbuchung für den ganzen Lauf, Zahlungsfehler richtig gemeldet
 
 - Eine Sammelbestellung (mehrere Zertifikate in einem Lauf) lässt den Hub den fehlenden Betrag für alle Bestellungen **einmal** einziehen (Gesamtpreis abzüglich Guthaben, mindestens 0,50 €) statt je Zertifikat. Die Vorschau nennt diesen Betrag und dass er in einer einzigen Abbuchung eingezogen wird; vorher stand dort ein Vielfaches des Aufladeschritts. Wird der Lauf abgebrochen oder werden nicht alle Postfächer bestellt, geht der nicht verbrauchte Teil ans Zahlungsmittel zurück. Ein Hub ohne Sammelbestellung (vor 0.24.193) wird weiter je Bestellung bezahlt.
