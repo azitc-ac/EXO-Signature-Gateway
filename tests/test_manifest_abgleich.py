@@ -112,7 +112,7 @@ def test_berechtigung_deckt_die_schreibenden_aufrufe(name, manifest, handler, la
 @pytest.mark.parametrize("name,manifest,handler,laufzeit,adresse", ADDINS, ids=[a[0] for a in ADDINS])
 def test_laufzeit_adresse_steht_in_allowed_json_wenn_angemeldet_wird(name, manifest, handler, laufzeit, adresse):
     if not ruft_angemeldet(handler()):
-        pytest.skip("Skript ruft keine angemeldete Route")
+        return          # nichts zu prüfen: ohne angemeldete Route braucht das Skript keinen Eintrag
     erlaubt = json.loads(asyncio.run(av.officeaddins_allowed(_Req())).body)["allowed"]
     assert BASE + adresse in erlaubt
 
