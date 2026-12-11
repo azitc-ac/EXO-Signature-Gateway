@@ -844,3 +844,23 @@ def test_helo_ohne_rueckfall_sperrt_versand(werte):
 def test_gegenprobe_helo_mit_rueckfall_sendet(werte):
     z = direktversand.postconf_zeilen(_e(), direktversand.helo_name(lambda: None, "a.b"))
     assert _wert(z, "default_transport") == "smtp"
+
+
+def test_bcc_und_resent_bcc_verlassen_das_haus_nicht():
+    """Postfix streicht Bcc nicht (Exchange tut es). Ein vom Gerät mitgeliefertes Bcc/Resent-Bcc samt
+    Fortsetzungszeile darf nicht in der Post an die übrigen Empfänger stehen; Rumpf und alle anderen
+    Zeilen bleiben byte-genau, ein Rumpf, der „Bcc:“ enthält, ebenso."""
+    roh = (b"From: a@contoso.de\r\n"
+           b"To: b@contoso.de\r\n"
+           b"Bcc: geheim@firma.example,\r\n"
+           b"\t zweite@firma.example\r\n"
+           b"Resent-Bcc: auch@firma.example\r\n"
+           b"BCC : gross@firma.example\r\n"
+           b"Bccx: bleibt@firma.example\r\n"
+           b"Subject: x\r\n\r\nRumpf\r\nBcc: im-rumpf@firma.example\r\n")
+    raus = direktversand.kopf_bereinigen(roh)
+    kopf, rumpf = raus.split(b"\r\n\r\n", 1)
+    for verboten in (b"geheim@", b"zweite@", b"auch@", b"gross@"):
+        assert verboten not in kopf
+    assert b"Bccx: bleibt@firma.example" in kopf and b"To: b@contoso.de" in kopf
+    assert rumpf == roh.split(b"\r\n\r\n", 1)[1], "Rumpf muss byte-genau bleiben"

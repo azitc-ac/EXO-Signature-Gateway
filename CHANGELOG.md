@@ -5,6 +5,11 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.127 — 2026-12-11 — Direktversand: Bcc-Zeilen verlassen das Haus nicht
+
+- Liefert ein Gerät oder Client im SMTP-Relay einen `Bcc:`- oder `Resent-Bcc:`-Kopf mit, entfernt das Gateway ihn beim Direktversand (samt Fortsetzungszeilen), bevor die Mail signiert und übergeben wird. Exchange Online streicht diese Köpfe selbst, der eigene Postfix nicht — sonst hätten alle direkten Empfänger die verdeckten gesehen. Text und Anhänge bleiben unverändert.
+**Zu tun:** nichts.
+
 ## v1.15.126 — 2026-12-11 — Warnband für Mails, die deine Entscheidung brauchen
 
 - Ein Band auf jeder Seite (für Verwalter) meldet zurückgehaltene Mails mit unklarem Zustellstatus, vermuteter Schleife oder Bilanz-Lücke sowie doppelt zugestellte Empfänger (heute und gestern, aus dem Mailprotokoll) und verweist auf die Warteschlange. Es verschwindet, sobald die Mails zugestellt oder gelöscht sind.
