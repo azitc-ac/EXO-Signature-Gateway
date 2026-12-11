@@ -81,6 +81,8 @@ def _ews_ausfallsperre_leeren():
 CONTEXTVAR_VORGABEN = {
     ("reinject", "_eingereiht"): None,
     ("reinject", "_zuletzt"): False,
+    ("reinject", "_zuletzt_abgewiesen"): None,
+    ("smtp_senden", "_laufend"): None,
     ("reinject", "_umleitung"): None,
     ("notbetrieb", "eingang_ordner"): "inbox",
     ("notbetrieb", "eingang_quelle"): "",

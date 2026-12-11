@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.122 — 2026-12-11 — Abgelehnte Empfänger werden gemeldet, Postfix-Protokolle komprimiert
+
+- Lehnt der Zielserver beim Einliefern nur einzelne Empfänger ab (etwa „Postfach unbekannt“), geht die Mail an die übrigen. Bisher blieb die Ablehnung unbemerkt, der Empfänger bekam nichts. Jetzt gilt: Endgültig abgelehnte Empfänger (5xx) erscheinen im Mailprotokoll mit der Aktion „abgewiesen“ (eine Zeile je Empfänger, mit Antwort des Servers), der Absender erhält genau eine Unzustellbarkeitsmeldung, und die Statistik zählt sie. Vorläufig abgelehnte Empfänger (4xx) kommen wie jeder Zustellfehler in die Warteschlange, nur sie. Keine Meldung gibt es bei leerem Absender und bei automatisch erzeugter Post.
+- Ältere Tage des Postfix-Protokolls (Direktversand) werden komprimiert; das Dateidatum bleibt erhalten, die Aufbewahrung rechnet weiter ab dem Entstehungstag.
+**Zu tun:** nichts.
+
 ## v1.15.121 — 2026-12-11 — Verschlüsselte Mail an gemischte Empfänger
 
 - Eine verschlüsselt angeforderte Mail (Knopf „Verschlüsseln“ oder `#enc`) an mehrere Empfänger, von denen nur ein Teil ein Zertifikat hat, ging bei aktivem Nachrichtenportal nur an die Empfänger ohne Zertifikat (über das Portal). Die Empfänger mit Zertifikat bekamen die Mail nicht, ohne Unzustellbarkeitsmeldung an den Absender. Jetzt gehen Empfänger mit Zertifikat verschlüsselt direkt, alle übrigen über das Portal — jeder Empfänger genau einmal, auch bei An, Cc und Bcc. Bcc-Empfänger erscheinen in keinem Kopf. Ist die Verschlüsselung auch für die Empfänger mit Zertifikat nicht möglich, gehen alle über das Portal, nie im Klartext.

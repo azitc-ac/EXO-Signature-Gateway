@@ -59,6 +59,7 @@ import msal
 
 import graph_client
 import settings_store
+import smtp_senden
 
 log = logging.getLogger(__name__)
 
@@ -313,7 +314,7 @@ def deliver_inbound(mail_from: str, rcpt_tos: list[str], content_bytes: bytes) -
                 smtp.login(user, password)
                 log.debug("SMTP submit: using basic auth for %s", user)
 
-            smtp.sendmail(user, rcpt_tos, _rewrite_from(content_bytes, user))
+            smtp_senden.senden(smtp, user, rcpt_tos, _rewrite_from(content_bytes, user))
 
         log.info(
             "SMTP submit OK: from=%s envelope_from=%s to=%s via %s:%s",
@@ -383,7 +384,7 @@ def deliver_outbound_as_sender(sender: str, rcpt_tos: list[str],
             smtp.ehlo()
             auth_str = f"user={sender}\x01auth=Bearer {token}\x01\x01"
             smtp.auth("XOAUTH2", lambda challenge=None: auth_str, initial_response_ok=True)
-            smtp.sendmail(sender, rcpt_tos, content_bytes)
+            smtp_senden.senden(smtp, sender, rcpt_tos, content_bytes)
         log.info("SMTP outbound-as-sender OK: from=%s to=%s via %s:%s",
                  sender, rcpt_tos, host, port)
         return True

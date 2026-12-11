@@ -2,6 +2,8 @@ import asyncio
 import email
 import email.header
 import email.utils
+import email.message
+import email.mime.multipart
 import email.mime.text
 import email.policy
 import email.utils
@@ -323,8 +325,13 @@ def _apply_subject_tag(msg: email.message.Message, tag: str, outer_subject: str)
 
 
 def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
-              override_body: str | None = None) -> None:
-    if override_body:
+              override_body: str | None = None, abgelehnt: dict | None = None) -> None:
+    if abgelehnt:
+        zeilen = "\n".join(f"  - {a}: {c} {t[:120]}" for a, (c, t) in abgelehnt.items())
+        body = ("Ihre E-Mail wurde von folgenden Empfängern abgewiesen. "
+                "An alle übrigen Empfänger wurde sie zugestellt.\n\n" + zeilen + "\n")
+        subject = "Zustellung fehlgeschlagen: Empfänger abgewiesen"
+    elif override_body:
         body = override_body
         subject = "Zustellung fehlgeschlagen: Verschlüsselungsfehler"
     else:
@@ -338,6 +345,26 @@ def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
         )
         subject = "Zustellung fehlgeschlagen: Kein Verschlüsselungszertifikat"
     msg = email.mime.text.MIMEText(body, "plain", "utf-8")
+    if abgelehnt:
+        # RFC 3464: multipart/report mit maschinenlesbarem Status je Empfänger.
+        bloecke = []
+        kopf = email.message.Message()
+        kopf["Reporting-MTA"] = f"dns; {settings_store.get('GATEWAY_NAME') or 'gateway'}"
+        bloecke.append(kopf)
+        for a, (c, t) in abgelehnt.items():
+            blk = email.message.Message()
+            blk["Final-Recipient"] = f"rfc822; {a}"
+            blk["Action"] = "failed"
+            blk["Status"] = "5.0.0"
+            blk["Diagnostic-Code"] = f"smtp; {c} {' '.join(str(t).split())[:200]}"
+            bloecke.append(blk)
+        teil = email.message.Message()
+        teil["Content-Type"] = "message/delivery-status"
+        teil.set_payload(bloecke)
+        bericht = email.mime.multipart.MIMEMultipart("report", report_type="delivery-status")
+        bericht.attach(msg)
+        bericht.attach(teil)
+        msg = bericht
     # Als RFC-2047-Wort: Der Betreff enthält „ü“, und die SMTP-Policy schreibt
     # Kopfzeilen einer compat32-Nachricht nur als ASCII — roh eingesetzt brach
     # as_bytes() mit UnicodeEncodeError ab, und die Meldung ging nie hinaus.

@@ -9,6 +9,7 @@ import time as _time
 
 import config
 import settings_store
+import smtp_senden
 import stats
 
 log = logging.getLogger(__name__)
@@ -171,6 +172,17 @@ _eingereiht: contextvars.ContextVar[set | None] = contextvars.ContextVar(
 _zuletzt: contextvars.ContextVar[bool] = contextvars.ContextVar("reinject_zuletzt", default=False)
 
 
+_zuletzt_abgewiesen: contextvars.ContextVar[dict | None] = contextvars.ContextVar(
+    "reinject_zuletzt_abgewiesen", default=None)
+
+
+def zuletzt_abgewiesen() -> dict:
+    """Empfänger, die der Zielserver beim letzten `send()` in diesem Kontext ENDGÜLTIG
+    abgelehnt hat ({adresse: (code, text)}); die Mail ging an die übrigen. Audit und
+    Unzustellbarkeitsmeldung hat `send()` schon erledigt (`ablehnung.behandeln`)."""
+    return _zuletzt_abgewiesen.get() or {}
+
+
 def zuletzt_eingereiht() -> bool:
     """Hat der letzte `send()` in diesem Kontext (Task) Empfänger in die
     Warteschlange gelegt? Der Handler protokolliert die Mail dann als
@@ -249,6 +261,8 @@ def send(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
         return WEG_NOTBETRIEB
     eingereiht: set = set()
     marke = _eingereiht.set(eingereiht)
+    abgelehnt_marke = smtp_senden.beginnen()
+    abgelehnt: dict = {}
     try:
         try:
             weg = _senden(mail_from, rcpt_tos, content_bytes, force_mime, queue_on_failure)
@@ -268,10 +282,27 @@ def send(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
             _fail_delivery(mail_from, rcpt_tos, content_bytes,
                            f"unerwartet: {type(exc).__name__}: {exc}", queue_on_failure)
             weg = None
+        # Einzelne Empfänger vorläufig abgelehnt (4xx): wie jeder Zustellfehler in die
+        # Warteschlange — nur diese, die übrigen sind zugestellt. Bewusst NICHT im
+        # try oben: Scheitert das Einreihen, dürfen nicht alle Empfänger eingereiht werden.
+        vorlaeufig = {r: v for r, v in (smtp_senden._laufend.get() or {}).items()
+                      if 0 < v[0] < 500}
+        if vorlaeufig:
+            _fail_delivery(mail_from, list(vorlaeufig), content_bytes,
+                           "Empfänger vorläufig abgelehnt: "
+                           + "; ".join(f"{a} → {c}" for a, (c, _t) in vorlaeufig.items()),
+                           queue_on_failure)
     finally:
         _eingereiht.reset(marke)
+        abgelehnt = smtp_senden.beenden(abgelehnt_marke)
     _zuletzt.set(bool(eingereiht))
-    zugestellt = [r for r in rcpt_tos if r.strip().lower() not in eingereiht]
+    endgueltig = {r: v for r, v in abgelehnt.items() if v[0] >= 500 or v[0] == 0}
+    _zuletzt_abgewiesen.set(endgueltig)
+    if endgueltig:
+        import ablehnung
+        ablehnung.behandeln(mail_from, endgueltig, content_bytes)
+    zugestellt = [r for r in rcpt_tos
+                  if r.strip().lower() not in eingereiht and r.strip().lower() not in endgueltig]
     if zugestellt:
         try:
             import held_mails
@@ -664,7 +695,7 @@ def _send_smtp(mail_from: str, rcpt_tos: list[str], content_bytes: bytes) -> Non
             smtp.ehlo()
             if relay_user and relay_pass:
                 smtp.login(relay_user, relay_pass)
-            smtp.sendmail(mail_from, rcpt_tos, content_bytes)
+            smtp_senden.senden(smtp, mail_from, rcpt_tos, content_bytes)
         log.info("SMTP re-inject OK: from=%s to=%s via %s:%s", mail_from, rcpt_tos, smarthost, port)
     except ssl.SSLCertVerificationError as exc:
         log.error("SMTP re-inject failed: Zertifikat des Smarthosts %s nicht gültig (%s)%s",
@@ -692,7 +723,7 @@ def _an_postfix(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
     with smtplib.SMTP(host, port, timeout=30,
                       local_hostname="exo-signature-gateway") as smtp:
         smtp.ehlo()
-        smtp.sendmail(mail_from, rcpt_tos, inhalt)
+        smtp_senden.senden(smtp, mail_from, rcpt_tos, inhalt)
     log.info("Direktversand übergeben: from=%s to=%s (%s)", mail_from, rcpt_tos, ergebnis)
 
 
@@ -777,6 +808,6 @@ def _relay_to_target(ziel_id: str, mail_from: str, rcpt_tos: list[str],
         # äußere Stelle früher auf als die innere, liefert der Absender erneut
         # ein, obwohl das Ziel die Nachricht schon angenommen hat.
         smtp.sock.settimeout(antwort_s)
-        smtp.sendmail(mail_from, rcpt_tos, content_bytes)
+        smtp_senden.senden(smtp, mail_from, rcpt_tos, content_bytes)
     log.info("Routing re-inject OK: from=%s to=%s via Ziel %s (%s:%s)",
              mail_from, rcpt_tos, ziel_id, host, port)
