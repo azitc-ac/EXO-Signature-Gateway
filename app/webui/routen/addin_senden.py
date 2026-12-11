@@ -240,8 +240,18 @@ async def senden_optionen():
 
 
 def laufzeit_quelltext(base: str) -> str:
-    konf = _json.dumps({"einstellung": base + EINSTELLUNG_API, "kopf": KOPF})
-    return f"var EXO_SENDEN = {konf};\n" + HANDLER_DATEI.read_text(encoding="utf-8")
+    """MSAL + Konfiguration + Anmelde-Baustein + Handler in EINER Datei (Classic lädt keine
+    Importe). Dieselbe stille Anmeldung wie das Verfassen-Add-in: NAA über die Bootstrap-App,
+    die Umleitung `brk-multihub://<Host>` hängt am Host, nicht an der Add-in-Kennung."""
+    import sig_thread
+    from webui.routen import addin_verfassen as _av
+    konf = _json.dumps({**_av.naa_konfiguration(), "einstellung": base + EINSTELLUNG_API,
+                        "kopf": KOPF, "identkopf": _av.exchange_identitaet.KOPF,
+                        "api": base + _av.SIGNATUR_API, "vorlagekopf": sig_thread.VORLAGE_KOPF})
+    return (_av.MSAL_DATEI.read_text(encoding="utf-8")
+            + f"\n;var EXO_SENDEN = {konf};\n"
+            + _av.ANMELDUNG_DATEI.read_text(encoding="utf-8") + "\n;"
+            + HANDLER_DATEI.read_text(encoding="utf-8"))
 
 
 @router.get(LAUFZEIT_JS)

@@ -111,6 +111,17 @@ ZUSATZ_KOPF = "X-Exo-Sig-Zusatz"
 # gesetzt ("1"). Die HTML-Erkennung der Signatur (Markierung, Div) findet dort
 # nichts; ohne diesen Kopf stünde der Block nach dem Gateway doppelt.
 TEXT_KOPF = "X-Exo-Sig-Text"
+# Welche Vorlage das Verfassen-Add-in in den Entwurf gesetzt hat — als Kennung (zehn
+# Hexzeichen aus dem Vorlagennamen), nicht als Name. Das Add-in „Senden & S/MIME“ liest sie
+# beim Senden und tauscht die Signatur nur, wenn die Route inzwischen eine andere nennt.
+# Der Kopf zeigt, was das Verfassen-Add-in GESETZT hat, nicht was im Text steht; das Gateway
+# entfernt ihn beim Versand.
+VORLAGE_KOPF = "X-Exo-Sig-Vorlage"
+
+
+def vorlage_kennung(name: str) -> str:
+    """Kurze, neutrale Kennung einer Vorlage ('' ohne Namen)."""
+    return hashlib.sha256(name.encode("utf-8")).hexdigest()[:10] if name else ""
 
 
 def addin_wahl(msg) -> bool | None:

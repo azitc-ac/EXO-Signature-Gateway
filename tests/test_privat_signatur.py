@@ -83,3 +83,8 @@ def test_entscheiden_privat(privat):
     assert erg["art"] == "privat" and erg["signatur"]["vorlage"] == "Priv"
     assert erg["zusatz"] == frozenset() and erg["banner"] is None and erg["disclaimer"] is None
     assert policies.entscheiden(ABS, in_kette=False, alle_intern=False)["art"] == "standard"
+
+
+def test_vorlagenkopf_des_senden_addins_geht_nicht_mit_hinaus(privat):
+    msg, _ = _versand(privat, b"X-Exo-Sig-Vorlage: abc1234567\r\n" + _mail())
+    assert msg["X-Exo-Sig-Vorlage"] is None

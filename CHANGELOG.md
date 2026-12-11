@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.103 — 2026-12-11 — Add-in „Senden & S/MIME“: Signatur-Schlussprüfung (Vorgabe aus)
+
+- Das Add-in „Senden & S/MIME“ meldet sich jetzt wie das Verfassen-Add-in still am Gateway an (Skript steht in der Freigabeliste für Outlook Classic). Mit der Einstellung `SENDEN_PRUEFUNG_AKTIV` (Vorgabe aus) prüft es beim Senden einer neuen HTML-Mail, ob die eingefügte Vorlage noch zu Absender und Empfängern passt, und tauscht die Signatur nur dann, einmal. Gesendet wird in jedem Fall, spätestens nach 4,5 Sekunden.
+- Das Verfassen-Add-in hinterlegt dafür im Entwurf die Kopfzeile `X-Exo-Sig-Vorlage` mit einer Kurzkennung der Vorlage (kein Vorlagenname). Das Gateway entfernt sie beim Versand.
+- Die Prüfung richtet sich nach dieser Kennung, nicht nach dem Text: Eine von Hand getauschte Signatur erkennt sie nicht. Antworten, Weiterleitungen, Nur-Text und Outlook mobil bleiben unberührt.
+
+**Zu tun:** nichts.
+
 ## v1.15.102 — 2026-12-11 — Protokollseite: Kasten folgt Elementen, die nach dem Laden erscheinen
 
 - Die Höhe des Protokollkastens wird jetzt neu berechnet, sobald sich oberhalb davon etwas ändert (Hinweisleiste, nachgeladene Schrift). Bisher beobachtete die Seite nur die Suchkarte; erschien eine Leiste erst nach der ersten Messung, ragte der Kasten um deren Höhe über den unteren Fensterrand hinaus, erschien sie davor, nicht.

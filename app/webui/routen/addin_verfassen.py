@@ -269,7 +269,7 @@ def _konfiguration(base: str) -> dict:
     import config as _config
     return {**naa_konfiguration(), "api": base + SIGNATUR_API, "zertifikate": base + ZERTIFIKATE_API, "meldung": base + MELDUNG_API,
             "kettenkopf": sig_thread.ADDIN_KOPF, "zusatzkopf": sig_thread.ZUSATZ_KOPF,
-            "textkopf": sig_thread.TEXT_KOPF,
+            "textkopf": sig_thread.TEXT_KOPF, "vorlagekopf": sig_thread.VORLAGE_KOPF,
             "app": app,
             # Kopf für das Exchange-Identitätstoken (Konto auf Exchange lokal).
             "identkopf": exchange_identitaet.KOPF,
@@ -301,7 +301,9 @@ async def verfassen_laufzeit_js(request: Request):
 @router.get("/.well-known/microsoft-officeaddins-allowed.json")
 async def officeaddins_allowed(request: Request):
     """Skripte, die von diesem Ursprung aus SSO/CORS nutzen dürfen (Classic Outlook)."""
-    return JSONResponse({"allowed": [_addin_base_url(request) + LAUFZEIT_JS]})
+    from webui.routen import addin_senden as _senden_modul   # Import erst hier: der Zirkel entsteht sonst beim Laden
+    return JSONResponse({"allowed": [_addin_base_url(request) + LAUFZEIT_JS,
+                                     _addin_base_url(request) + _senden_modul.LAUFZEIT_JS]})
 
 
 _CORS = {
@@ -370,7 +372,7 @@ def _plattform(request) -> str:
 # das Manifest ab v1.11.56. Ein Abruf mit diesen Anlässen belegt also, dass der
 # Client die neue Fassung geladen hat — ohne auf Exchange zu raten.
 _ANLAESSE = {"start": "Start", "empfaenger": "Empfänger geändert",
-             "absender": "Absender geändert"}
+             "absender": "Absender geändert", "senden": "Senden (Prüfung)"}
 
 
 def _herkunft(request) -> str:
@@ -762,7 +764,9 @@ async def verfassen_signatur(request: Request):
     log.info("Verfassen-Add-in: Signatur %r für %s geliefert (%s%s%s)", vorlage, ident, plattform,
              ", alle Empfänger intern" if art == "intern" else "",
              f", {texte.zahl(len(bilder), 'Bild', 'Bilder')} als Inline-Anhang" if bilder else "")
-    antwort = {"html": marked, "kette": kette, "art": art, "vorlage": vorlage if sig_html else ""}
+    from sig_thread import vorlage_kennung as _kennung
+    antwort = {"html": marked, "kette": kette, "art": art, "vorlage": vorlage if sig_html else "",
+               "vorlage_kennung": _kennung(vorlage) if sig_html else ""}
     # Dieselbe Zusammensetzung als Text — für Entwürfe im Nur-Text-Format, wo
     # HTML nicht gesetzt werden kann (der Mailweg hängt Text und HTML gleich an).
     text = signature_engine.block_zusammensetzen("", _txt, zusatz)[1] if (sig_html or zusatz) else ""

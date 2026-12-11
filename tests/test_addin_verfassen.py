@@ -234,7 +234,8 @@ def test_well_known_nennt_genau_das_skript_aus_dem_manifest(umgebung):
     root = _manifest()
     override = next(e for e in root.iter() if e.tag.endswith("}Override"))
     erlaubt = json.loads(asyncio.run(av.officeaddins_allowed(_Req())).body)["allowed"]
-    assert erlaubt == [_urls(root)[override.get("resid")]]
+    assert erlaubt[0] == _urls(root)[override.get("resid")]
+    assert len(erlaubt) == 2 and erlaubt[1].endswith("/addin/senden/laufzeit.js")   # Senden & S/MIME meldet sich ebenfalls an
 
 
 def test_laufzeit_skript_ist_eine_datei_mit_msal_konfig_und_handler(umgebung):
@@ -249,7 +250,7 @@ def test_laufzeit_skript_ist_eine_datei_mit_msal_konfig_und_handler(umgebung):
                     "meldung": "https://sig.example" + av.MELDUNG_API,
                     "zertifikate": "https://sig.example" + av.ZERTIFIKATE_API,
                     "kettenkopf": "X-Exo-Sig-Kette", "zusatzkopf": "X-Exo-Sig-Zusatz",
-                    "textkopf": "X-Exo-Sig-Text",
+                    "textkopf": "X-Exo-Sig-Text", "vorlagekopf": "X-Exo-Sig-Vorlage",
                     "identkopf": "X-Exchange-Identitaet",
                     "app": "Signatur",          # Abwesenheit aus → App heißt „Signatur“
                     "fassung": config.VERSION, "hinweis_pc": False}
@@ -631,3 +632,15 @@ def test_antwort_liefert_den_text_block_fuer_nur_text_entwuerfe(umgebung, monkey
     assert status == 200 and body["text"] == "Max Mustermann\nFirma AG"
     monkeypatch.setattr(signature_engine, "render", lambda u, t, extra=None: ("<p>SIG</p>", ""))
     assert "text" not in _abruf("Bearer " + _token())[1]
+
+
+def test_handler_haelt_die_gesetzte_vorlage_als_kennung_im_kopf_fest():
+    """Das Add-in „Senden & S/MIME“ liest sie beim Senden; im Kopf steht nur die Kennung."""
+    p = _handler_lauf(_MIT_KOPF, antwort="{html: '<p>SIG</p>', vorlage: 'V', vorlage_kennung: 'abc1234567'}",
+                      konf=", vorlagekopf: 'X-V'")
+    assert p["kopf"] == {"X-V": "abc1234567"} and p["gesetzt"] == "<p>SIG</p>"
+
+
+def test_handler_setzt_ohne_kennung_keinen_vorlagekopf():
+    p = _handler_lauf(_MIT_KOPF, konf=", vorlagekopf: 'X-V'")
+    assert "kopf" not in p and p["gesetzt"] == "<p>SIG</p>"

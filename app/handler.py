@@ -1417,6 +1417,8 @@ class SignatureHandler:
                 _privat_kopf = (msg.get(sig_thread.PRIVAT_KOPF) or "").strip() == "1"
             if sig_thread.PRIVAT_KOPF in msg:
                 del msg[sig_thread.PRIVAT_KOPF]
+            while sig_thread.VORLAGE_KOPF in msg:       # nur für das Senden-Add-in, geht nicht hinaus
+                del msg[sig_thread.VORLAGE_KOPF]
             _privat_betreff = bool(_privat_kw and _privat_kw in subject.lower())
             _privat = _privat_kopf or _privat_betreff
             if suppress_html_sig or suppress_smime_sig or _privat_betreff:

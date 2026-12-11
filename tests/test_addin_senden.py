@@ -100,6 +100,6 @@ def test_knoepfe_setzen_die_kopfzeile_und_schalten_zurueck():
 
 
 @pytest.mark.parametrize("fetch", ["ok", "fehler", "haengt"])
-def test_beim_senden_wird_immer_gesendet_und_nie_laenger_als_drei_sekunden(fetch):
+def test_beim_senden_wird_immer_gesendet_und_nie_laenger_als_fuenf_sekunden(fetch):
     p = _lauf("beimSenden", fetch=fetch)
-    assert p["fertig"] == [{"allowEvent": True}] and p["ms"] < 3000
+    assert p["fertig"] == [{"allowEvent": True}] and p["ms"] < 5000

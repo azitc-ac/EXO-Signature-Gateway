@@ -147,6 +147,20 @@
       .catch(function () { /* Zählung ist Beiwerk */ });
   }
 
+  // Hält fest, welche Vorlage gesetzt wurde (Kennung, nicht Name). Das Add-in „Senden &
+  // S/MIME“ vergleicht sie beim Senden mit der Wahl der Route. Beiwerk: ohne die
+  // Kopf-API (Outlook mobil) entfällt die Schlussprüfung dort.
+  function vorlageMelden(item, kennung) {
+    if (!kennung || !item.internetHeaders || typeof item.internetHeaders.setAsync !== 'function'
+        || !EXO_VERFASSEN.vorlagekopf) {
+      return Promise.resolve();
+    }
+    var kopf = {};
+    kopf[EXO_VERFASSEN.vorlagekopf] = kennung;
+    return asynk(function (cb) { item.internetHeaders.setAsync(kopf, cb); })
+      .catch(function () { /* Beiwerk */ });
+  }
+
   // Kennzeichnet einen Nur-Text-Entwurf, in den das Add-in den Text-Block gesetzt
   // hat: Die HTML-Erkennung des Gateways findet dort nichts, ohne den Kopf stünde
   // der Block nach dem Versand doppelt. Ohne Kopf-API (mobil) gibt es keinen
@@ -360,6 +374,7 @@
             })
             .then(function () {
               return { html: html, text: (d && d.text) || '', vorlage: vorlage,
+                       kennung: (d && d.vorlage_kennung) || '',
                        bilder: (d && d.bilder) || [], zusatz: (d && d.zusatz) || [] };
             });
         }).then(function (sig) {
@@ -388,6 +403,7 @@
                   });
                 })
                 .then(function () { return merken(item, sig.vorlage); })
+                .then(function () { return vorlageMelden(item, sig.kennung); })
                 .then(function () { eingefuegtMelden(sig.vorlage, anlass); });
             });
           });
