@@ -22,6 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import config
+import secure_io
 
 PFAD = Path(config.DATA_DIR) / "watchdog_watchers.json"
 _LOCK = threading.RLock()
@@ -45,10 +46,7 @@ def _laden() -> dict:
 
 def _speichern(d: dict) -> None:
     with _LOCK:
-        tmp = PFAD.with_suffix(".tmp")
-        tmp.write_text(json.dumps(d), encoding="utf-8")
-        tmp.chmod(0o600)                                       # enthält Token-Hashes
-        tmp.replace(PFAD)
+        secure_io.write_secret_text(PFAD, json.dumps(d))       # enthält Token-Hashes: 600
 
 
 def neue_id() -> str:

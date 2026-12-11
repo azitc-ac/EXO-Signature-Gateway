@@ -37,6 +37,7 @@ from __future__ import annotations
 import logging
 
 import settings_store
+import secure_io
 
 log = logging.getLogger(__name__)
 
@@ -182,10 +183,7 @@ def merke_abweisung(ip: str, raw: bytes) -> bool:
     ziel = _abweisungen_datei()
     try:
         ziel.parent.mkdir(parents=True, exist_ok=True)
-        tmp = ziel.with_suffix(".tmp")
-        tmp.write_text(json.dumps(eintraege), encoding="utf-8")
-        tmp.chmod(0o600)
-        tmp.replace(ziel)
+        secure_io.write_secret_text(ziel, json.dumps(eintraege))
     except OSError as exc:
         log.warning("Abweisung eigener Exchange-Post nicht gespeichert: %s", exc)
     try:

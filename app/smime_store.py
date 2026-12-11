@@ -284,11 +284,9 @@ def widerruf_vermerken(email: str, slot_id: str, grund: str, wer: str) -> None:
     slot_dir = SMIME_DIR / email.lower().strip() / "certs" / slot_id
     if not (slot_dir / "cert.pem").exists():
         raise ValueError(f"Slot {slot_id} nicht gefunden für {email}")
-    tmp = slot_dir / (WIDERRUF_DATEI + ".tmp")
-    tmp.write_text(json.dumps({"grund": grund, "am": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                               "wer": wer}, ensure_ascii=False), encoding="utf-8")
-    tmp.chmod(0o600)
-    tmp.replace(slot_dir / WIDERRUF_DATEI)
+    secure_io.write_secret_text(slot_dir / WIDERRUF_DATEI, json.dumps(
+        {"grund": grund, "am": datetime.now(timezone.utc).isoformat(timespec="seconds"), "wer": wer},
+        ensure_ascii=False))
     log.info("S/MIME-Zertifikat %s von %s als widerrufen vermerkt (%s, %s)", slot_id, email, grund, wer)
 
 

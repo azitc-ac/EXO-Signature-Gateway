@@ -29,6 +29,7 @@ from datetime import datetime
 from pathlib import Path
 
 import config
+import secure_io
 
 log = logging.getLogger(__name__)
 
@@ -68,10 +69,7 @@ def _zustand() -> dict:
 
 def _zustand_schreiben(daten: dict) -> None:
     try:
-        tmp = _zustand_pfad().with_suffix(".tmp")
-        tmp.write_text(json.dumps(daten))
-        tmp.chmod(0o600)
-        tmp.replace(_zustand_pfad())
+        secure_io.write_secret_text(_zustand_pfad(), json.dumps(daten))
     except OSError as exc:
         log.warning("plattenplatz: Zustand nicht gespeichert: %s", exc)
 

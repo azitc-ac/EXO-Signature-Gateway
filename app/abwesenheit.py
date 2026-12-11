@@ -43,6 +43,7 @@ from datetime import date, datetime
 import httpx
 
 import config
+import secure_io
 import graph_client
 import policies as _policies
 import settings_store
@@ -483,10 +484,7 @@ def _zugriff_schreiben(d: dict) -> None:
     ziel = _zugriff_datei()
     try:
         ziel.parent.mkdir(parents=True, exist_ok=True)
-        tmp = ziel.with_suffix(".tmp")
-        tmp.write_text(json.dumps(d), encoding="utf-8")
-        tmp.chmod(0o600)
-        tmp.replace(ziel)
+        secure_io.write_secret_text(ziel, json.dumps(d))
     except OSError as exc:
         log.warning("Zugriffsstand der Abwesenheit nicht gespeichert: %s", exc)
 

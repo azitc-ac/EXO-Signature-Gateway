@@ -53,6 +53,7 @@ from email.message import Message
 from pathlib import Path
 
 import smime_store
+import secure_io
 
 log = logging.getLogger(__name__)
 
@@ -351,10 +352,7 @@ def _durchsicht_schreiben(eintraege: list[dict]) -> None:
     import json
     ziel = _durchsicht_datei()
     ziel.parent.mkdir(parents=True, exist_ok=True)
-    tmp = ziel.with_suffix(".tmp")
-    tmp.write_text(json.dumps(eintraege, ensure_ascii=False, indent=1), encoding="utf-8")
-    tmp.chmod(0o600)
-    tmp.replace(ziel)
+    secure_io.write_secret_text(ziel, json.dumps(eintraege, ensure_ascii=False, indent=1))
 
 
 def durchsicht() -> list[dict]:

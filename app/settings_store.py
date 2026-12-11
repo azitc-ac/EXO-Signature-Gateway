@@ -1,5 +1,8 @@
 import json
 import logging
+import os
+import shutil
+import tempfile
 from pathlib import Path
 from threading import RLock
 from typing import Callable
@@ -1290,16 +1293,34 @@ def _save() -> None:
             to_write[k] = v
     # Atomic write: temp → rename so a crash mid-write never corrupts settings.
     # Keep a .bak of the last known-good state for recovery.
-    tmp = SETTINGS_FILE.with_suffix(".tmp")
-    tmp.write_text(json.dumps(to_write, indent=2, ensure_ascii=False))
-    # settings.json enthält CLIENT_SECRET → 600. ZWINGEND VOR dem replace():
-    # rename() übernimmt die Rechte der QUELLDATEI, die frisch mit umask-Default
-    # (meist 644) entsteht. Ohne diesen chmod wird jeder manuelle `chmod 600`
-    # bei der nächsten Einstellungsänderung stillschweigend zurückgesetzt.
-    tmp.chmod(0o600)
-    if SETTINGS_FILE.exists():
-        bak = SETTINGS_FILE.with_suffix(".bak")
-        SETTINGS_FILE.replace(bak)
-        bak.chmod(0o600)          # .bak enthält dieselben Secrets
-    tmp.replace(SETTINGS_FILE)
+    # EINDEUTIGE Temp-Datei je Schreibvorgang: Mehrere Prozesse (Web, Hauptprozess, ein Aufruf per
+    # `docker exec`) sowie Prüfläufe in Threads schreiben dieselbe settings.json, und `_lock` gilt nur
+    # innerhalb EINES Prozesses. Mit einem festen Namen (settings.tmp) benannte der erste Schreiber die
+    # Datei um, während der zweite sie noch öffnen, setzen oder umbenennen wollte
+    # (FileNotFoundError im Prüflauf). Jeder Schreiber hat jetzt seine eigene Datei; zuletzt
+    # umbenennen gewinnt, und jede Fassung ist vollständig.
+    fd, tmp_name = tempfile.mkstemp(dir=SETTINGS_FILE.parent, prefix=SETTINGS_FILE.name + ".", suffix=".tmp")
+    tmp = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            # settings.json enthält CLIENT_SECRET → 600. ZWINGEND VOR dem replace():
+            # rename() übernimmt die Rechte der QUELLDATEI. mkstemp legt mit 600 an; das chmod
+            # steht trotzdem hier, damit die Zusage nicht an einer Bibliotheksvorgabe hängt — und
+            # auf dem offenen Deskriptor, nicht auf dem Namen (die Datei kann nicht dazwischen verschwinden).
+            os.fchmod(f.fileno(), 0o600)
+            f.write(json.dumps(to_write, indent=2, ensure_ascii=False))
+        tmp.chmod(0o600)                  # ZWINGEND vor replace() (driftcheck prüft genau diese Form)
+        if SETTINGS_FILE.exists():
+            bak = SETTINGS_FILE.with_suffix(".bak")
+            try:
+                # KOPIE statt Umbenennen: settings.json fehlt keinen Augenblick, ein gleichzeitiger
+                # Leser (init() in einem anderen Prozess) fände sonst keine Datei und fiele auf die Vorgaben.
+                shutil.copyfile(SETTINGS_FILE, bak)
+                bak.chmod(0o600)          # .bak enthält dieselben Secrets
+            except FileNotFoundError:
+                pass                      # ein anderer Schreiber war schneller; die neue Fassung kommt gleich
+        tmp.replace(SETTINGS_FILE)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
     log.info("Settings saved to %s", SETTINGS_FILE)

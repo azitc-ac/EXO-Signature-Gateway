@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.98 — 2026-12-11 — Einstellungen: gleichzeitiges Speichern ohne Fehler
+
+- `settings.json` wird beim Speichern über eine Temp-Datei mit eindeutigem Namen geschrieben (Rechte 600 von Anfang an) statt über eine feste `settings.tmp`. Schreiben mehrere Prozesse oder Aufgaben gleichzeitig, etwa der Webprozess und ein Aufruf per `docker exec`, findet keiner mehr die Datei des anderen vor; bisher konnte der zweite Schreiber mit „Datei nicht gefunden“ abbrechen und die Änderung ging verloren.
+- Dasselbe gilt für die Zustandsdateien des Gateways (Plattenplatz-Warnung, Wächter, Abwesenheits-Zugriff, Abweisungen eigener Exchange-Post, CSP-Berichte, Zertifikats-Durchsicht, Widerrufsvermerk) und für das TLS-Zertifikat: Sie werden über eine eigene Temp-Datei je Schreibvorgang geschrieben, die Rechte stehen vor dem Umbenennen.
+- Die Sicherungskopie `settings.bak` wird kopiert statt umbenannt: `settings.json` fehlt beim Speichern keinen Augenblick, ein gleichzeitig startender Prozess fällt dadurch nicht auf die Vorgabewerte zurück.
+
+**Zu tun:** nichts.
+
 ## v1.15.97 — 2026-12-11 — DKIM-Schlüsselwechsel in Ortszeit
 
 - Beim DKIM-Schlüsselwechsel steht „seit …“ in der Anzeige-Zeitzone der Einstellungen (Einstellungen → Betrieb) statt in UTC, wie alle anderen Zeitangaben der Oberfläche; ein unlesbarer Zeitpunkt bleibt leer.

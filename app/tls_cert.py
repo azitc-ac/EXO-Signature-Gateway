@@ -16,6 +16,7 @@ import functools
 from pathlib import Path
 
 import config
+import secure_io
 
 
 def cert_hostnames(cert) -> list[str]:
@@ -132,11 +133,12 @@ def host_matches(host: str, namen: list[str]) -> bool:
 
 
 def _write_atomar(pfad: Path, daten: bytes, rechte: int) -> None:
-    pfad.parent.mkdir(parents=True, exist_ok=True)
-    tmp = pfad.with_suffix(pfad.suffix + ".tmp")
-    tmp.write_bytes(daten)
-    tmp.chmod(rechte)                    # Rechte VOR replace — rename erbt sie
-    tmp.replace(pfad)
+    """Atomar über secure_io (eindeutige Temp-Datei je Aufruf, Rechte VOR dem Umbenennen):
+    das Zertifikat öffentlich (644), alles andere als Geheimnis (600)."""
+    if rechte == 0o644:
+        secure_io.write_public_bytes(pfad, daten)
+    else:
+        secure_io.write_secret_bytes(pfad, daten)
 
 
 def install_pfx(pfx_bytes: bytes, password: str, expected_host: str = "",

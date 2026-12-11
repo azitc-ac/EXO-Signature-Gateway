@@ -12,6 +12,7 @@ import threading
 from pathlib import Path
 
 import config
+import secure_io
 
 PFAD = Path(config.DATA_DIR) / "watchdog_state.json"
 _LOCK = threading.RLock()
@@ -41,10 +42,7 @@ def altfelder_entfernen() -> bool:
             return False
         for k in HERZSCHLAG_ALT:
             d.pop(k, None)
-        tmp = PFAD.with_suffix(".tmp")
-        tmp.write_text(json.dumps(d), encoding="utf-8")
-        tmp.chmod(0o600)
-        tmp.replace(PFAD)
+        secure_io.write_secret_text(PFAD, json.dumps(d))
         return True
 
 
@@ -53,8 +51,5 @@ def merge(**felder) -> dict:
     with _LOCK:
         d = lesen()
         d.update(felder)
-        tmp = PFAD.with_suffix(".tmp")
-        tmp.write_text(json.dumps(d), encoding="utf-8")
-        tmp.chmod(0o600)
-        tmp.replace(PFAD)
+        secure_io.write_secret_text(PFAD, json.dumps(d))
         return d

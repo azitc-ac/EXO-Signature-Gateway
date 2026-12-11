@@ -25,6 +25,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import config
+import secure_io
 
 log = logging.getLogger(__name__)
 
@@ -101,11 +102,7 @@ def _schreiben(arten: dict) -> None:
     ziel = _datei()
     try:
         ziel.parent.mkdir(parents=True, exist_ok=True)
-        tmp = ziel.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"arten": arten}, ensure_ascii=False, indent=1),
-                       encoding="utf-8")
-        tmp.chmod(0o600)
-        tmp.replace(ziel)
+        secure_io.write_secret_text(ziel, json.dumps({"arten": arten}, ensure_ascii=False, indent=1))
     except OSError as exc:
         log.warning("CSP-Berichte nicht gespeichert: %s", exc)
 
