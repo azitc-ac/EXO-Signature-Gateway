@@ -5,6 +5,11 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.123 — 2026-12-11 — Direktversand: Start ohne Aufbewahrungsdatei
+
+- Fehlt beim Start des Direktversands die Datei mit der Aufbewahrungsdauer der Postfix-Protokolle, wird der Standardwert ohne Fehlermeldung verwendet.
+**Zu tun:** nichts.
+
 ## v1.15.122 — 2026-12-11 — Abgelehnte Empfänger werden gemeldet, Postfix-Protokolle komprimiert
 
 - Lehnt der Zielserver beim Einliefern nur einzelne Empfänger ab (etwa „Postfach unbekannt“), geht die Mail an die übrigen. Bisher blieb die Ablehnung unbemerkt, der Empfänger bekam nichts. Jetzt gilt: Endgültig abgelehnte Empfänger (5xx) erscheinen im Mailprotokoll mit der Aktion „abgewiesen“ (eine Zeile je Empfänger, mit Antwort des Servers), der Absender erhält genau eine Unzustellbarkeitsmeldung, und die Statistik zählt sie. Vorläufig abgelehnte Empfänger (4xx) kommen wie jeder Zustellfehler in die Warteschlange, nur sie. Keine Meldung gibt es bei leerem Absender und bei automatisch erzeugter Post.
