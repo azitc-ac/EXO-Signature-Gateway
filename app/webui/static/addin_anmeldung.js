@@ -153,6 +153,48 @@ var ExoAnmeldung = (function () {
       .then(function (l) { return l[0].concat(l[1], l[2]).slice(0, 100).join(','); });
   }
 
-  return { erstelle: erstelle, asynk: asynk, naaUnterstuetzt: naaUnterstuetzt,
+  // Zeile zu den Empfängerzertifikaten aus der Antwort des Gateways (status/portal/trigger) — für das
+  // Verfassen- und das Senden-Add-in dieselbe. → {text, ohne: [Adressen], alle: n} oder null, wenn kein
+  // externer Empfänger eingetragen ist. `betreff` entscheidet, ob der Auslöser (z. B. #enc) schon steht.
+  function zertifikatText(d, betreff) {
+    if (!d) return null;
+    var status = d.status || {};
+    var alle = Object.keys(status).filter(function (k) { return status[k] !== 'intern'; });
+    if (!alle.length) return null;
+    var ohne = alle.filter(function (k) { return status[k] !== 'da'; });
+    var verlangt = !!d.trigger && String(betreff || '').toLowerCase().indexOf(d.trigger) >= 0;
+    var text = 'Alle Empf\u00e4nger haben ein Zertifikat';
+    if (ohne.length) {
+      text = 'Zertifikat: ' + ohne.length + ' von ' + alle.length + ' Empf\u00e4ngern ohne';
+      if (d.portal) {
+        text += verlangt ? ' \u2013 die Mail geht \u00fcber das Portal'
+                         : ' \u2013 mit ' + d.trigger + ' geht die Mail \u00fcber das Portal';
+      }
+    }
+    return { text: text, ohne: ohne, alle: alle.length };
+  }
+
+  // Infoleiste am Entwurf (höchstens 150 Zeichen, Beiwerk: ein Fehler ändert nichts).
+  function hinweisSetzen(text, kennung) {
+    try {
+      Office.context.mailbox.item.notificationMessages.replaceAsync(kennung, {
+        type: Office.MailboxEnums.ItemNotificationMessageType.InformationalMessage,
+        message: String(text).slice(0, 150), icon: 'icon16', persistent: false
+      });
+    } catch (e) { /* Hinweis ist Beiwerk */ }
+  }
+
+  // Zustand der Empfängerzertifikate (ein gebündelter Abruf, höchstens 20 Adressen) mit der Anmeldung
+  // von `weg` (ExoAnmeldung.erstelle). → Antwort des Gateways oder null (kein Erfolg); scheitert die
+  // Anmeldung, wird abgelehnt — der Aufrufer entscheidet, ob das still bleibt.
+  function zertifikateAbruf(url, weg, empfaenger) {
+    return weg.anmeldung().then(function (a) {
+      return fetch(url + '?empfaenger=' + encodeURIComponent(empfaenger.split(',').slice(0, 20).join(',')),
+                   { headers: weg.kopf(a) });
+    }).then(function (r) { return r && r.ok ? r.json() : null; });
+  }
+
+  return { erstelle: erstelle, zertifikatText: zertifikatText, hinweisSetzen: hinweisSetzen,
+           zertifikateAbruf: zertifikateAbruf, asynk: asynk, naaUnterstuetzt: naaUnterstuetzt,
            exchangeRueckfall: exchangeRueckfall, empfaengerListe: empfaengerListe };
 }());

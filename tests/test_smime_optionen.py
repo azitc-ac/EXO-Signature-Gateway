@@ -253,3 +253,19 @@ def test_ereignisse_handler_zaehlen_und_beenden_immer():
     for name, fn in (("smimeNeueMail", "neueMail"), ("smimeEmpfaenger", "empfaenger"),
                      ("smimeAbsender", "absender"), ("smimeInfoleiste", "infoleiste")):
         assert f"associate('{name}', function (e) {{ ereignis('{fn}', e); }})" in js, name
+
+
+def test_keine_doppelte_leiste_verfassen_und_senden(betreiber):
+    """Mit den S/MIME-Optionen zeigt das Senden-Add-in die Zertifikatszeile; das Verfassen-Add-in gibt seine ab.
+    Ohne sie bleibt alles beim Alten."""
+    from webui.routen import addin_senden as aus, addin_verfassen as av
+    import json
+    import re
+    betreiber()
+    assert av._konfiguration("https://sig.example")["zertifikate"] == ""
+    m = re.search(r"var EXO_SENDEN = (\{.*?\});\n", aus.laufzeit_quelltext("https://sig.example"), re.S)
+    assert json.loads(m.group(1))["smimeOpt"] is True
+    betreiber(SMIME_OPT_AKTIV=False)
+    assert av._konfiguration("https://sig.example")["zertifikate"].endswith(av.ZERTIFIKATE_API)
+    m = re.search(r"var EXO_SENDEN = (\{.*?\});\n", aus.laufzeit_quelltext("https://sig.example"), re.S)
+    assert json.loads(m.group(1))["smimeOpt"] is False

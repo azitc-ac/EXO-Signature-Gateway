@@ -25,6 +25,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 import settings_store
+import smime_optionen
 from webui.deps import _require_admin
 from webui.hilfen import _addin_base_url
 from webui.routen.addin import _NO_STORE
@@ -322,6 +323,7 @@ def laufzeit_quelltext(base: str) -> str:
                         "api": base + _av.SIGNATUR_API, "vorlagekopf": sig_thread.VORLAGE_KOPF,
                         "laufzeit": base + LAUFZEIT_API, "zaehler": base + ZAEHLER_API, "optionen": base + OPTIONEN_API,
                         "fassung": config_version(),
+                        "smimeOpt": smime_optionen.aktiv(),
                         "meldung": base + _av.MELDUNG_API})
     return (_av.MSAL_DATEI.read_text(encoding="utf-8")
             + f"\n;var EXO_SENDEN = {konf};\n"

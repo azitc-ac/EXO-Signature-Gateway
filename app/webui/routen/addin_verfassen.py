@@ -74,6 +74,7 @@ import graph_client
 import mailbox_match
 from mail_processor import zusatz_markiert
 import settings_store
+import smime_optionen
 import signature_engine
 import sso as sso_mod
 
@@ -267,7 +268,8 @@ def _konfiguration(base: str) -> dict:
     from webui.routen import addin as _addin
     app = _html.unescape(_addin._manifest_texte()["knopf"])
     import config as _config
-    return {**naa_konfiguration(), "api": base + SIGNATUR_API, "zertifikate": base + ZERTIFIKATE_API, "meldung": base + MELDUNG_API,
+    return {**naa_konfiguration(), "api": base + SIGNATUR_API, # Mit den S/MIME-Optionen übernimmt das Senden-Add-in die Zeile zu den Zertifikaten (keine doppelte Leiste).
+            "zertifikate": "" if smime_optionen.aktiv() else base + ZERTIFIKATE_API, "meldung": base + MELDUNG_API,
             "kettenkopf": sig_thread.ADDIN_KOPF, "zusatzkopf": sig_thread.ZUSATZ_KOPF,
             "textkopf": sig_thread.TEXT_KOPF, "vorlagekopf": sig_thread.VORLAGE_KOPF,
             "app": app,

@@ -5,6 +5,17 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.156 — 2026-12-12 — Senden-Add-in: Hinweise und Warnung vor dem Senden (S/MIME-Optionen)
+
+Gilt nur, wenn die S/MIME-Optionen in der Einrichtung eingeschaltet sind (ab Werk aus):
+
+- Beim Schreiben einer neuen Mail steht „S/MIME: Diese Mail wird signiert gesendet“, wenn Signieren Standard ist.
+- Ändern sich die Empfänger, zeigt eine Zeile, wie viele externe Empfänger kein Zertifikat haben (und ob die Mail über das Portal geht). Das Verfassen-Add-in zeigt diese Zeile dann nicht mehr; es gibt nur eine.
+- Wählst du „Verschlüsseln“ und für einen Empfänger liegt kein Zertifikat vor, und es gibt kein Portal, hält Outlook die Mail vor dem Senden an und nennt die Empfänger; du kannst trotzdem senden. Ohne Anmeldung, bei Fehlern oder wenn das Gateway nicht rechtzeitig antwortet, wird immer gesendet; der Schutz bleibt im Gateway.
+- Die Konfiguration wird 15 Minuten zwischengespeichert, ein Abruf je Nutzer und Viertelstunde. Das klassische Outlook übernimmt das Ein- und Ausschalten nach einem Neustart.
+
+**Zu tun:** nichts.
+
 ## v1.15.155 — 2026-12-12 — Senden-Add-in: Ereigniszähler in der Verwaltung
 
 - Die Ereignisse des Senden-Add-ins (Neue Mail, Empfänger geändert, Absender geändert, Infoleiste) werden gezählt, je Tag und Client, ohne Adressen und Inhalte. In der Einrichtung unter „S/MIME-Optionen für Nutzer“ steht die Tageszahl; bei null erklärt die Zeile, dass Outlook ein neues Manifest nach der Zustimmung erst nach 24 bis 72 Stunden übernimmt.

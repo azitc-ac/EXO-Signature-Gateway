@@ -24,16 +24,7 @@
   var anmeldeWeg = ExoAnmeldung.erstelle(EXO_VERFASSEN);
   var asynk = ExoAnmeldung.asynk;
 
-  function hinweis(text, kennung) {
-    try {
-      Office.context.mailbox.item.notificationMessages.replaceAsync(kennung || HINWEIS_ID, {
-        type: Office.MailboxEnums.ItemNotificationMessageType.InformationalMessage,
-        message: String(text).slice(0, 150),
-        icon: 'icon16',
-        persistent: false
-      });
-    } catch (e) { /* Hinweis ist Beiwerk */ }
-  }
+  function hinweis(text, kennung) { ExoAnmeldung.hinweisSetzen(text, kennung || HINWEIS_ID); }
 
   // Auf dem Handy gibt es keinen Knopf beim Verfassen. Die Zeile sagt, welche
   // Signatur eingefügt wurde und wo man sie ändert: in der App unter „Apps“.
@@ -427,24 +418,11 @@
     return Promise.all([feld(item.subject, function (v) { return v || ''; }), empfaengerHolen(item)]).then(function (w) {
       var betreff = String(w[0]).toLowerCase(), empf = w[1];
       if (!empf) return zertifikateWeg(item);
-      return anmeldeWeg.anmeldung().then(function (a) {
-        return fetch(EXO_VERFASSEN.zertifikate + '?empfaenger=' + encodeURIComponent(empf.split(',').slice(0, 20).join(',')),
-                     { headers: anmeldeWeg.kopf(a) });
-      }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      return ExoAnmeldung.zertifikateAbruf(EXO_VERFASSEN.zertifikate, anmeldeWeg, empf).then(function (d) {
         if (!d) return zertifikateWeg(item);
-        var alle = Object.keys(d.status || {}).filter(function (k) { return d.status[k] !== 'intern'; });
-        if (!alle.length) return zertifikateWeg(item);
-        var ohne = alle.filter(function (k) { return d.status[k] !== 'da'; }).length;
-        var verlangt = !!d.trigger && betreff.indexOf(d.trigger) >= 0;
-        var text = 'Alle Empf\u00e4nger haben ein Zertifikat';
-        if (ohne) {
-          text = 'Zertifikat: ' + ohne + ' von ' + alle.length + ' Empf\u00e4ngern ohne';
-          if (d.portal) {
-            text += verlangt ? ' \u2013 die Mail geht \u00fcber das Portal'
-                             : ' \u2013 mit ' + d.trigger + ' geht die Mail \u00fcber das Portal';
-          }
-        }
-        hinweis(text, ZERT_ID);
+        var z = ExoAnmeldung.zertifikatText(d, betreff);
+        if (!z) return zertifikateWeg(item);
+        hinweis(z.text, ZERT_ID);
       });
     }).catch(function () { /* Beiwerk */ });
   }

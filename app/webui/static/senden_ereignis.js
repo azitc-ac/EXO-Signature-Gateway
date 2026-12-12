@@ -2,7 +2,7 @@
  *
  * Knöpfe: setzen die Kopfzeile X-Exo-Smime (verschluesseln | signieren | keine)
  * per internetHeaders.setAsync; ein zweiter Druck auf denselben Knopf schaltet
- * auf „keine“ zurück. Das Gateway wertet die Kopfzeile noch nicht aus.
+ * auf „keine“ zurück. Das Gateway wertet die Kopfzeile aus (Signatur ohne/mit, Verschlüsselung).
  * Beim Senden (OnMessageSend, SendMode SoftBlock): Einstellung beim Gateway
  * abfragen, höchstens 3 s; die Nachricht wird in JEDEM Fall gesendet.
  * Jeder Weg endet in event.completed().
@@ -14,9 +14,13 @@
  * nie im Klartext hinaus (Bericht an den Absender statt Zustellung).
  *
  * Weitere Ereignisse (OnNewMessageCompose, OnMessageRecipientsChanged,
- * OnMessageFromChanged, OnInfoBarDismissClicked) sind im Manifest eingetragen, damit das
- * Verhalten später ohne neue Bereitstellung vom Gateway kommt. Ab Werk kehren sie sofort
- * zurück; auf dem Handy (nur die ersten drei) läuft ein Add-in nach dem anderen, höchstens
+ * OnMessageFromChanged, OnInfoBarDismissClicked): Sie zählen sich selbst. Ab Werk (S/MIME-Optionen
+ * aus: smimeOpt = false im ausgelieferten Skript) kehren sie danach sofort zurück. Eingeschaltet
+ * zeigt „Neue Mail“ den Hinweis zur Signatur, „Empfänger geändert“ die Zeile zu den Zertifikaten;
+ * jedes Ereignis endet nach spätestens 2,5 s. Beim Senden hält Outlook (SoftBlock) nur eine mit
+ * „Verschlüsseln“ gewählte Mail an, für deren Empfänger kein Zertifikat vorliegt und für die es kein
+ * Portal gibt — alles andere (keine Anmeldung, Fehler, Zeitgrenze, Optionen aus) gibt frei.
+ * Auf dem Handy (nur die ersten drei Ereignisse) läuft ein Add-in nach dem anderen, höchstens
  * 60 s (MS Learn) — ein Handler, der etwas tut, muss deshalb schnell und begrenzt sein. */
 (function () {
   // Die Handler werden ZUERST registriert: Wirft später im Skript etwas beim Laden, kennt Outlook
@@ -65,14 +69,7 @@
     } catch (e) { /* Beiwerk */ }
   }
 
-  function hinweis(text) {
-    try {
-      Office.context.mailbox.item.notificationMessages.replaceAsync(HINWEIS_ID, {
-        type: Office.MailboxEnums.ItemNotificationMessageType.InformationalMessage,
-        message: String(text).slice(0, 150), icon: 'icon16', persistent: false
-      });
-    } catch (e) { /* Beiwerk */ }
-  }
+  function hinweis(text, id) { ExoAnmeldung.hinweisSetzen(text, id || HINWEIS_ID); }
 
   function lesen(item) {
     return new Promise(function (ok) {
@@ -152,7 +149,101 @@
       zaehler[name] = (zaehler[name] || 0) + 1;
       if (Date.now() - zuletztGemeldet >= ZAEHLER_ABSTAND_MS) zaehlerMelden();
     } catch (e) { /* Beiwerk */ }
-    sofortFertig(event);
+    // Ab Werk (das Gateway hat die S/MIME-Optionen aus) steht im ausgelieferten Skript smimeOpt = false:
+    // kein Abruf, kein Hinweis. Eingeschaltet wirkt nur, was unten steht — und jedes Ereignis endet nach
+    // spätestens EREIGNIS_GRENZE_MS, egal was dabei schiefgeht.
+    var arbeit = EXO_SENDEN.smimeOpt === true ? WIRKUNG[name] : null;
+    if (!arbeit) { sofortFertig(event); return; }
+    var fertig = false;
+    function ende() { if (fertig) return; fertig = true; sofortFertig(event); }
+    setTimeout(ende, EREIGNIS_GRENZE_MS);
+    try { Promise.resolve().then(arbeit).catch(function () { /* Beiwerk */ }).then(ende); } catch (e) { ende(); }
+  }
+
+  // ── S/MIME-Optionen: Konfiguration, Hinweise ───────────────────────────────────────────────
+  // Die Konfiguration kommt aus dem Gateway (Standardwerte + eigene Wahl des Nutzers) und wird 15 min im
+  // Speicher der Laufzeit gehalten. Ohne Anmeldung, ohne Antwort, bei Fehler: null — dann geschieht
+  // nichts. Der Handler öffnet nie ein Fenster; ein Nutzer, der sich nie angemeldet hat, wird nie
+  // aufgehalten (das Gateway bleibt der Schutz). Fehlschläge werden 2 min lang nicht erneut versucht.
+  var EREIGNIS_GRENZE_MS = 2500, KONF_MS = 15 * 60 * 1000, KONF_FEHLER_MS = 2 * 60 * 1000;
+  var SMIME_ID = 'exo-smime', ZERT_SMIME_ID = 'exo-zertifikate-smime';
+  var konfSpeicher = null, konfHolt = null, konfFehlerBis = 0;
+  function konfig() {
+    var jetzt = Date.now();
+    if (konfSpeicher && jetzt - konfSpeicher.t < KONF_MS) return Promise.resolve(konfSpeicher.d);
+    if (jetzt < konfFehlerBis || !EXO_SENDEN.optionen) return Promise.resolve(null);
+    if (konfHolt) return konfHolt;
+    function aus() { konfHolt = null; }
+    konfHolt = anmeldeWeg.anmeldung().then(function (a) {
+      return fetch(EXO_SENDEN.optionen, { headers: anmeldeWeg.kopf(a) });
+    }).then(function (r) { return r && r.ok ? r.json() : null; }).then(function (d) {
+      if (d && d.optionen) { konfSpeicher = { t: Date.now(), d: d }; return d; }
+      konfFehlerBis = Date.now() + KONF_FEHLER_MS;
+      return null;
+    }, function () { konfFehlerBis = Date.now() + KONF_FEHLER_MS; return null; });
+    konfHolt.then(aus, aus);
+    return konfHolt;
+  }
+  function wert(d, name) { return !!(d && d.aktiv === true && d.optionen && d.optionen[name] && d.optionen[name].wert === true); }
+  function hinweisWeg(id) {
+    try { Office.context.mailbox.item.notificationMessages.removeAsync(id); } catch (e) { /* kein Hinweis da */ }
+  }
+  function betreffLesen(item) {
+    return ExoAnmeldung.asynk(function (cb) { item.subject.getAsync(cb); }).then(function (v) { return v || ''; },
+                                                                              function () { return ''; });
+  }
+  // Zustand der Empfängerzertifikate (höchstens 20 Adressen, ein gebündelter Abruf) oder null.
+  function zertifikateAbruf(empfaenger) {
+    if (!EXO_SENDEN.zertifikate || !empfaenger) return Promise.resolve(null);
+    return ExoAnmeldung.zertifikateAbruf(EXO_SENDEN.zertifikate, anmeldeWeg, empfaenger).catch(function () { return null; });
+  }
+
+  var WIRKUNG = {
+    // Neue Mail: sagt dem Nutzer, dass seine Mail signiert gesendet wird (Standard „signieren“).
+    neueMail: function () {
+      return konfig().then(function (d) {
+        if (wert(d, 'signieren')) hinweis('S/MIME: Diese Mail wird signiert gesendet', SMIME_ID);
+        else hinweisWeg(SMIME_ID);
+      });
+    },
+    // Empfänger geändert: Zeile zu den Zertifikaten, wenn der Nutzer den Hinweis eingeschaltet hat.
+    empfaenger: function () {
+      var item = Office.context.mailbox.item;
+      return konfig().then(function (d) {
+        if (!wert(d, 'zertifikatshinweis')) { hinweisWeg(ZERT_SMIME_ID); return null; }
+        return Promise.all([ExoAnmeldung.empfaengerListe(item), betreffLesen(item)]).then(function (w) {
+          if (!w[0]) { hinweisWeg(ZERT_SMIME_ID); return null; }
+          return zertifikateAbruf(w[0]).then(function (z) {
+            var t = ExoAnmeldung.zertifikatText(z, w[1]);
+            if (t) hinweis(t.text, ZERT_SMIME_ID); else hinweisWeg(ZERT_SMIME_ID);
+          });
+        });
+      });
+    }
+  };
+
+  // Beim Senden: Hat der Nutzer mit dem Knopf „Verschlüsseln“ gewählt, fehlt aber für einen Empfänger das
+  // Zertifikat und gibt es kein Portal, würde das Gateway die Mail nicht zustellen. Dann (und nur dann)
+  // weist Outlook vorher darauf hin — SoftBlock: der Nutzer kann trotzdem senden. → Text oder null.
+  function verschluesselnPruefen(item) {
+    if (EXO_SENDEN.smimeOpt !== true || !item) return Promise.resolve(null);
+    return lesen(item).then(function (w) {
+      if (w !== 'verschluesseln') return null;
+      return konfig().then(function (d) {
+        if (!d || d.aktiv !== true) return null;
+        return ExoAnmeldung.empfaengerListe(item).then(function (empf) {
+          if (!empf || empf.split(',').length > 20) return null;        // zu viele für einen Abruf: Gateway entscheidet
+          return zertifikateAbruf(empf).then(function (z) {
+            var t = ExoAnmeldung.zertifikatText(z, '');
+            if (!t || !t.ohne.length || z.portal) return null;
+            var namen = t.ohne.slice(0, 3).join(', ') + (t.ohne.length > 3 ? ' u. a.' : '');
+            return 'F\u00fcr ' + (t.ohne.length === 1 ? 'einen Empf\u00e4nger' : t.ohne.length + ' Empf\u00e4nger')
+              + ' liegt kein Zertifikat vor (' + namen + '). Die verschl\u00fcsselte Mail w\u00fcrde nicht zugestellt. '
+              + 'Entferne die Empf\u00e4nger oder schalte \u201eVerschl\u00fcsseln\u201c aus.';
+          });
+        });
+      });
+    }).catch(function () { return null; });
   }
   function sofortFertig(event) {
     try { event.completed(); } catch (e) { /* nichts mehr zu tun */ }
@@ -257,17 +348,25 @@
   // Die Meldung der Fassung läuft nebenher und hält das Senden höchstens 2 s auf.
   function beimSenden(event) {
     var fertig = false;
-    function senden() { if (fertig) return; fertig = true; event.completed({ allowEvent: true }); }
-    setTimeout(senden, GRENZE_MS);
+    // Ohne Text wird gesendet; nur mit Text hält Outlook (SoftBlock) die Mail an, der Nutzer kann dennoch senden.
+    function senden(sperrtext) {
+      if (fertig) return;
+      fertig = true;
+      event.completed(sperrtext ? { allowEvent: false, errorMessage: String(sperrtext).slice(0, 500) }
+                                : { allowEvent: true });
+    }
+    setTimeout(function () { senden(); }, GRENZE_MS);
     try {
+      var sperre = verschluesselnPruefen(Office.context.mailbox.item);
       var meldung = meldenBegrenzt();
       var haupt = fetch(EXO_SENDEN.einstellung).then(function (r) { return r.ok ? r.json() : null; })
         .then(function (d) {
           if (!d || d.aktiv !== true) return null;
           return pruefen(Office.context.mailbox.item, function () { return fertig; });
         });
-      Promise.all([haupt.catch(function () {}), meldung.catch(function () {})])
-        .then(function () { senden(); }, function () { senden(); });
+      // Die Sperrprüfung zählt nur, wenn sie rechtzeitig fertig ist; sonst gibt die Zeitgrenze oben frei.
+      Promise.all([haupt.catch(function () {}), meldung.catch(function () {}), sperre.catch(function () { return null; })])
+        .then(function (w) { senden(w[2]); }, function () { senden(); });
     } catch (e) { senden(); }
   }
 
