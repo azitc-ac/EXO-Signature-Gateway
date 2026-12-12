@@ -153,7 +153,10 @@ def _lauf(funktion, kopf="", fetch="ok"):
 def test_knoepfe_setzen_die_kopfzeile_und_schalten_zurueck():
     assert _lauf("knopfVerschluesseln")["kopf"] == "verschluesseln"
     assert _lauf("knopfSignieren")["kopf"] == "signieren"
-    assert _lauf("knopfVerschluesseln", kopf="verschluesseln")["kopf"] == "keine"
+    # „Verschlüsseln“ abwählen führt auf den Standard zurück (hier ohne erreichbare Optionen: signieren);
+    # „Signieren“ abwählen sendet ausdrücklich ohne S/MIME.
+    assert _lauf("knopfVerschluesseln", kopf="verschluesseln")["kopf"] == "signieren"
+    assert _lauf("knopfSignieren", kopf="signieren")["kopf"] == "keine"
     assert _lauf("knopfSignieren", kopf="verschluesseln")["kopf"] == "signieren"
     p = _lauf("knopfVerschluesseln")
     assert p["hinweis"] == "Wird verschlüsselt gesendet" and p["fertig"] == [None]
