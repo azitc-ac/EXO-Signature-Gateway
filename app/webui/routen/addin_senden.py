@@ -245,11 +245,17 @@ def senden_testkopie_xml(base: str) -> str:
     test = str(_uuid.uuid5(_uuid.NAMESPACE_DNS, f"exo-signature-addin-senden-test.{_addin.kennungs_host(hostname)}"))
     anzeige = f'<DisplayName DefaultValue="{_name()} – S/MIME-Optionen"/>'
     js = f'<bt:Url id="laufzeitJs" DefaultValue="{base}{LAUFZEIT_JS}"/>'
+    html_url = f'<bt:Url id="laufzeitHtml" DefaultValue="{base}{LAUFZEIT_HTML}"/>'
+    html_alt = f'<SourceLocation DefaultValue="{base}{LAUFZEIT_HTML}"/>'
     for alt, neu in ((f"<Id>{echt}</Id>", f"<Id>{test}</Id>"),
                      (anzeige, anzeige.replace('"/>', ' (Test)"/>')),
                      # Die Laufzeit meldet sich dadurch als „<Client>-test“: Test und ausgelieferte Fassung
                      # stehen im Ereigniszähler getrennt.
-                     (js, js.replace(LAUFZEIT_JS, LAUFZEIT_JS + "?test=1"))):
+                     (js, js.replace(LAUFZEIT_JS, LAUFZEIT_JS + "?test=1")),
+                     # Auch die Funktionsdatei (Knöpfe, Aufgabenbereich) lädt die Laufzeit der Testkopie: Sie läuft in einer
+                     # eigenen Umgebung und meldet sich sonst als ausgelieferte Fassung.
+                     (html_url, html_url.replace(LAUFZEIT_HTML, LAUFZEIT_HTML + "?test=1")),
+                     (html_alt, html_alt.replace(LAUFZEIT_HTML, LAUFZEIT_HTML + "?test=1"))):
         if xml.count(alt) != 1:
             raise RuntimeError(f"Testkopie: Stelle nicht eindeutig ({alt[:40]})")
         xml = xml.replace(alt, neu)
@@ -272,18 +278,19 @@ async def senden_manifest(request: Request):
                     media_type="application/xml", headers={"Cache-Control": _NO_STORE})
 
 
-def _seite(inhalt: str, skript: bool = True, thema: bool = False) -> str:
+def _seite(inhalt: str, skript: bool = True, thema: bool = False, testkopie: bool = False) -> str:
     return ("<!DOCTYPE html><html lang=\"de\"><head><meta charset=\"UTF-8\">"
             + ('<script src="/static/office_thema.js"></script><script src="/static/addin_thema.js"></script><link rel="stylesheet" href="/static/dark-mode.css">'
                if thema else "")
             + '<script src="https://appsforoffice.microsoft.com/lib/1.1/hosted/office.js"></script>'
-            + (f'<script src="{LAUFZEIT_JS}"></script>' if skript else "")
+            + (f'<script src="{LAUFZEIT_JS}{"?test=1" if testkopie else ""}"></script>' if skript else "")
             + f"</head><body>{inhalt}</body></html>")
 
 
 @router.get(LAUFZEIT_HTML, response_class=HTMLResponse)
-async def senden_laufzeit_html():
-    return HTMLResponse(content=_seite(""), headers={"Cache-Control": _NO_STORE})
+async def senden_laufzeit_html(request: Request):
+    return HTMLResponse(content=_seite("", testkopie=request.query_params.get("test") == "1"),
+                        headers={"Cache-Control": _NO_STORE})
 
 
 _OPTIONEN_SEITE = """

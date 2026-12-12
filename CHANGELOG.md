@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.166 — 2026-12-12 — S/MIME-Optionen: Hinweis beim Senden erreicht die Zertifikatsprüfung
+
+- Der Hinweis beim Senden mit „Verschlüsseln“ (fehlendes Zertifikat, kein Portal) las die Wahl des Knopfs nicht zuverlässig zurück: Der Kopf am Entwurf wird jetzt unabhängig von der Schreibweise des Schlüssels gelesen, und der Knopf legt die Wahl zusätzlich in der Sitzungsablage des Entwurfs ab, aus der der Sende-Handler sie ebenfalls liest.
+- Jeder Ausgang der Prüfung beim Senden (Optionen, Wahl, Konfiguration, Empfänger, Abruf, Hinweis) steht mit festem Text im Protokoll des Gateways (Quelle „senden“), ohne Adressen.
+- Die Testkopie des Manifests lädt auch die Funktionsdatei der Knöpfe mit dem Testkennzeichen; ihre Meldungen erscheinen als „<Client>-test“ und mischen sich nicht mit der ausgelieferten Fassung.
+
+**Zu tun:** nichts.
+
 ## v1.15.165 — 2026-12-12 — S/MIME-Optionen: eine Leiste mit dem Gesamtzustand
 
 - Das Add-in „S/MIME-Optionen“ zeigt über der Mail eine einzige Leiste statt bis zu drei: die Art des Sendens (signiert, verschlüsselt, ohne S/MIME) und dahinter den Zustand der Empfängerzertifikate, etwa „Wird verschlüsselt gesendet · Zertifikat: 1 von 2 Empfängern ohne“. Outlook klappt ab vier Leisten alle zusammen; zusammen mit der Leiste des Verfassen-Add-ins und dem Hinweis beim Senden bleiben es höchstens drei.

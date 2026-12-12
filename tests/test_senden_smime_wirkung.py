@@ -19,7 +19,7 @@ BASE = "https://sig.example"
 
 HARNESS = r"""
 var f = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-var p = { hinweise: {}, entfernt: [], fertig: [], abrufe: [], gesetzt: [] }, h = {}, kopf = f.kopf || '';
+var p = { hinweise: {}, entfernt: [], fertig: [], abrufe: [], gesetzt: [] }, h = {}, kopf = f.kopf || '', sitzung = f.sitzung || '';
 var mail = function (liste) { return { getAsync: function (cb) { cb({ status: 'ok', value: liste.map(function (a) { return { emailAddress: a }; }) }); } }; };
 globalThis.Office = { AsyncResultStatus: { Succeeded: 'ok' },
   MailboxEnums: { ItemNotificationMessageType: { InformationalMessage: 'i' } },
@@ -29,14 +29,17 @@ globalThis.Office = { AsyncResultStatus: { Succeeded: 'ok' },
       subject: { getAsync: function (cb) { cb({ status: 'ok', value: f.betreff || '' }); } },
       to: mail(f.empfaenger), cc: mail([]), bcc: mail([]),
       getComposeTypeAsync: function (cb) { cb({ status: 'ok', value: { composeType: f.art || 'newMail' } }); },
-      internetHeaders: { getAsync: function (k, cb) { cb({ status: 'ok', value: kopf ? { 'X-Exo-Smime': kopf } : {} }); },
+      sessionData: { getAsync: function (k, cb) { cb({ status: 'ok', value: sitzung }); },
+                     setAsync: function (k, v, cb) { sitzung = v; cb({ status: 'ok' }); } },
+      internetHeaders: { getAsync: function (k, cb) { var v = {}; if (kopf && !f.kopfLeer) v[f.kopfSchluessel || 'X-Exo-Smime'] = kopf; cb({ status: 'ok', value: v }); },
                          setAsync: function (o, cb) { kopf = o['X-Exo-Smime']; p.gesetzt.push(kopf); cb({ status: 'ok' }); } },
       notificationMessages: { replaceAsync: function (id, m) { p.hinweise[id] = m.message; },
                               removeAsync: function (id) { p.entfernt.push(id); delete p.hinweise[id]; } } } } } };
 globalThis.EXO_SENDEN = { einstellung: 'https://x/e', kopf: 'X-Exo-Smime', clientId: 'c', scope: 's',
   optionen: 'https://x/o', zertifikate: 'https://x/z', smimeOpt: f.smimeOpt };
-globalThis.fetch = function (url) {
+globalThis.fetch = function (url, o) {
   p.abrufe.push(String(url).split('?')[0]);
+  if (o && o.body) { try { var b = JSON.parse(o.body); if (b.text) (p.diag = p.diag || []).push(b.text); } catch (e) { /* kein JSON */ } }
   if (f.haengt) return new Promise(function () {});
   var u = String(url);
   var rumpf = u.indexOf('https://x/o') === 0 ? f.optionen : u.indexOf('https://x/z') === 0 ? f.zert : { aktiv: false };
@@ -228,3 +231,32 @@ def test_alle_ereignisse_zusammen_lassen_hoechstens_eine_senden_leiste_stehen():
     """Neue Mail, Empfänger geändert, Knopf: die Zustandsangaben stehen in EINER Leiste, nie widersprüchlich nebeneinander."""
     p = _lauf("smimeNeueMail", art="reply", betreff=ANTWORT, folge=["smimeEmpfaenger", "knopfSignieren", "knopfVerschluesseln"])
     assert list(p["hinweise"]) == ["exo-smime"]
+
+
+def test_sperre_liest_den_kopf_schreibweisenunabhaengig():
+    """Gibt Outlook den Kopf mit anderer Schreibweise des Schlüssels zurück, greift die Sperre trotzdem."""
+    for schluessel in ("x-exo-smime", "X-EXO-SMIME"):
+        p = _lauf("beimSenden", kopf="verschluesseln", kopfSchluessel=schluessel)
+        assert _sperre(p), schluessel
+
+
+def test_sperre_nutzt_die_sitzungsablage_wenn_der_kopf_nicht_lesbar_ist():
+    p = _lauf("beimSenden", kopf="", kopfLeer=True, sitzung="verschluesseln")
+    assert _sperre(p)
+    assert not _sperre(_lauf("beimSenden", kopf="", kopfLeer=True, sitzung=""))      # ohne Wahl: frei
+
+
+def test_knopf_schreibt_den_zustand_auch_in_die_sitzungsablage_und_die_sperre_greift():
+    p = _lauf("knopfVerschluesseln", folge=["beimSenden"], kopfLeer=True)
+    assert p["gesetzt"] == ["verschluesseln"] and _sperre({"fertig": p["fertig"][-1:]})
+
+
+def test_jeder_ausstieg_der_sperrpruefung_meldet_sich_mit_festem_text():
+    """Ein stiller Ausstieg im Sendekontext bliebe sonst unsichtbar. Gemeldet werden feste Texte und der Kopfwert."""
+    assert "Sperrprüfung: Wahl keine (keine, Kopf=)" in _lauf("beimSenden", kopf="")["diag"]
+    assert "Sperrprüfung: Hinweis gesetzt (1 ohne Zertifikat)" in _lauf("beimSenden", kopf="verschluesseln")["diag"]
+    assert "Sperrprüfung: Portal vorhanden" in _lauf("beimSenden", kopf="verschluesseln", zert={**ZERT, "portal": True})["diag"]
+    assert "Sperrprüfung: keine Empfänger" in _lauf("beimSenden", kopf="verschluesseln", empfaenger=[])["diag"]
+    assert "Sperrprüfung: keine Konfiguration" in _lauf("beimSenden", kopf="verschluesseln", fehler=True)["diag"]
+    nur_adresse_frei = _lauf("beimSenden", kopf="verschluesseln")["diag"]
+    assert not any("@" in t for t in nur_adresse_frei)

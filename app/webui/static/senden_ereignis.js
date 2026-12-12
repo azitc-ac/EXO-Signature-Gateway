@@ -43,6 +43,7 @@
   } catch (e) { /* Beiwerk */ }
 
   var KOPF = EXO_SENDEN.kopf;
+  var gewaehlt = null;      // Wahl des Knopfs (oder des Vorschaltens) in dieser Laufzeit
   var HINWEIS_ID = 'exo-senden';
   // Stille Anmeldung (NAA → Exchange-Identität) aus dem gemeinsamen Baustein; ohne
   // Token bleibt es beim Senden wie bisher.
@@ -71,24 +72,64 @@
 
   function hinweis(text, id) { ExoAnmeldung.hinweisSetzen(text, id || HINWEIS_ID); }
 
-  function lesen(item) {
+  // Der Knopfzustand steht im Kopf am Entwurf. Gelesen wird schreibweisenunabhängig (Outlook gibt den Schlüssel
+  // nicht überall so zurück, wie er gesetzt wurde); als zweite Quelle dient die Sitzungsablage des Entwurfs
+  // (item.sessionData), in die der Knopf zusätzlich schreibt, danach die Wahl in dieser Laufzeit.
+  var SITZUNG_SCHLUESSEL = 'exoSmime';
+  function gueltig(w) { return w === 'verschluesseln' || w === 'signieren' ? w : ''; }
+  function kopfWert(r) {
+    if (!r || r.status !== Office.AsyncResultStatus.Succeeded || !r.value) return '';
+    var w = r.value[KOPF];
+    if (w === undefined) {
+      Object.keys(r.value).forEach(function (k) { if (String(k).toLowerCase() === KOPF.toLowerCase()) w = r.value[k]; });
+    }
+    return String(w === undefined || w === null ? '' : w).trim().toLowerCase();
+  }
+  function sitzungLesen(item) {
     return new Promise(function (ok) {
       try {
-        if (!item.internetHeaders || typeof item.internetHeaders.getAsync !== 'function') return ok('keine');
-        item.internetHeaders.getAsync([KOPF], function (r) {
-          var w = r && r.status === Office.AsyncResultStatus.Succeeded && r.value ? r.value[KOPF] : '';
-          ok(w === 'verschluesseln' || w === 'signieren' ? w : 'keine');
+        if (!item.sessionData || typeof item.sessionData.getAsync !== 'function') return ok('');
+        item.sessionData.getAsync(SITZUNG_SCHLUESSEL, function (r) {
+          ok(r && r.status === Office.AsyncResultStatus.Succeeded ? String(r.value || '').trim().toLowerCase() : '');
         });
-      } catch (e) { ok('keine'); }
+      } catch (e) { ok(''); }
     });
   }
+  // → { wert, quelle, roh }: quelle 'kopf' | 'sitzung' | 'laufzeit' | 'keine'; roh = was der Kopf lieferte (für die Diagnose).
+  function lesenMitQuelle(item) {
+    return new Promise(function (ok) {
+      var roh = '';
+      function weiter() {
+        sitzungLesen(item).then(function (w) {
+          if (gueltig(w)) return ok({ wert: w, quelle: 'sitzung', roh: roh });
+          if (gueltig(gewaehlt)) return ok({ wert: gewaehlt, quelle: 'laufzeit', roh: roh });
+          ok({ wert: 'keine', quelle: 'keine', roh: roh });
+        });
+      }
+      try {
+        if (!item.internetHeaders || typeof item.internetHeaders.getAsync !== 'function') return weiter();
+        item.internetHeaders.getAsync([KOPF], function (r) {
+          roh = kopfWert(r);
+          if (gueltig(roh)) return ok({ wert: roh, quelle: 'kopf', roh: roh });
+          weiter();
+        });
+      } catch (e) { weiter(); }
+    });
+  }
+  function lesen(item) { return lesenMitQuelle(item).then(function (g) { return g.wert; }); }
 
   function setzen(item, wert) {
     return new Promise(function (ok) {
       try {
         var o = {}; o[KOPF] = wert;
         item.internetHeaders.setAsync(o, function (r) {
-          ok(!!r && r.status === Office.AsyncResultStatus.Succeeded);
+          var gesetzt = !!r && r.status === Office.AsyncResultStatus.Succeeded;
+          try {                                   // Zweite Quelle für das Zurücklesen; ein Fehler ändert nichts
+            if (gesetzt && item.sessionData && typeof item.sessionData.setAsync === 'function') {
+              item.sessionData.setAsync(SITZUNG_SCHLUESSEL, wert, function () {});
+            }
+          } catch (e) { /* Beiwerk */ }
+          ok(gesetzt);
         });
       } catch (e) { ok(false); }
     });
@@ -246,7 +287,7 @@
   // EINE Leiste für alles, was S/MIME betrifft („exo-smime“): Outlook klappt ab 4 Leisten alle zusammen, und eine
   // Zeile je Aussage ließe sie widersprechen (Knopf „verschlüsselt“ neben „signiert“). Die Leiste trägt den
   // Gesamtzustand: Art des Sendens · Zustand der Empfängerzertifikate.
-  var gewaehlt = null, zertText = '';
+  var zertText = '';
   function leisteZeigen(modus) {
     var teile = [modus ? TEXT[modus] : '', zertText].filter(Boolean).join(' \u00b7 ');
     if (teile) hinweis(teile, SMIME_ID); else hinweisWeg(SMIME_ID);
@@ -291,23 +332,30 @@
   // weist Outlook vorher darauf hin — SoftBlock: der Nutzer kann trotzdem senden. → Text oder null.
   function verschluesselnPruefen(item) {
     if (EXO_SENDEN.smimeOpt !== true || !item) return Promise.resolve(null);
-    return lesen(item).then(function (w) {
-      if (w !== 'verschluesseln') return null;
+    // Jeder Ausstieg meldet sich einmal (feste Texte, nur der Kopfwert, keine Adressen): Sonst bliebe ein
+    // stiller Ausstieg im Sendekontext unsichtbar.
+    function aus(grund) { diagnose('Sperrpr\u00fcfung: ' + grund); return null; }
+    return lesenMitQuelle(item).then(function (g) {
+      if (g.wert !== 'verschluesseln') return aus('Wahl ' + g.wert + ' (' + g.quelle + ', Kopf=' + String(g.roh).slice(0, 20) + ')');
       return konfig().then(function (d) {
-        if (!d || d.aktiv !== true) return null;
+        if (!d || d.aktiv !== true) return aus('keine Konfiguration');
         return ExoAnmeldung.empfaengerListe(item).then(function (empf) {
-          if (!empf || empf.split(',').length > 20) return null;        // zu viele für einen Abruf: Gateway entscheidet
+          if (!empf) return aus('keine Empf\u00e4nger');
+          if (empf.split(',').length > 20) return aus('zu viele Empf\u00e4nger');        // zu viele für einen Abruf: Gateway entscheidet
           return zertifikateAbruf(empf).then(function (z) {
+            if (!z) return aus('Abruf ohne Antwort');
             var t = ExoAnmeldung.zertifikatText(z, '');
-            if (!t || !t.ohne.length || z.portal) return null;
+            if (!t || !t.ohne.length) return aus('alle Empf\u00e4nger mit Zertifikat');
+            if (z.portal) return aus('Portal vorhanden');
             var namen = t.ohne.slice(0, 3).join(', ') + (t.ohne.length > 3 ? ' u. a.' : '');
+            diagnose('Sperrpr\u00fcfung: Hinweis gesetzt (' + t.ohne.length + ' ohne Zertifikat)');
             return 'F\u00fcr ' + (t.ohne.length === 1 ? 'einen Empf\u00e4nger' : t.ohne.length + ' Empf\u00e4nger')
               + ' liegt kein Zertifikat vor (' + namen + '). Die verschl\u00fcsselte Mail w\u00fcrde nicht zugestellt. '
               + 'Entferne die Empf\u00e4nger oder schalte \u201eVerschl\u00fcsseln\u201c aus.';
           });
         });
       });
-    }).catch(function () { return null; });
+    }).catch(function (e) { return aus('Fehler ' + fehlerText(e)); });
   }
   function sofortFertig(event) {
     try { event.completed(); } catch (e) { /* nichts mehr zu tun */ }
