@@ -156,8 +156,11 @@
         return;
       }
       var haupt = lesen(item).then(function (jetzt) {
-        var neu = jetzt === ziel ? 'keine' : ziel;
-        return setzen(item, neu).then(function (ok) {
+        // Abwählen von „Verschlüsseln“ führt zurück auf den Standard des Nutzers (signieren oder keine); nur wer
+        // „Signieren“ selbst abwählt, sendet ausdrücklich ohne S/MIME.
+        var neuWahl = jetzt !== ziel ? Promise.resolve(ziel)
+          : (ziel === 'verschluesseln' ? standardModus() : Promise.resolve('keine'));
+        return neuWahl.then(function (neu) { return setzen(item, neu).then(function (ok) {
           if (!ok) { hinweis('Konnte nicht gesetzt werden', SMIME_ID); return; }
           gewaehlt = neu;
           leisteZeigen(neu);                      // sofort die Art des Sendens …
@@ -166,7 +169,7 @@
           if (EXO_SENDEN.smimeOpt === true) {
             return zertAktualisieren().then(function () { leisteZeigen(neu); }, function () { /* Beiwerk */ });
           }
-        });
+        }); });
       }).catch(function () { /* Beiwerk */ });
       Promise.all([haupt, meldung]).then(beenden, beenden);
     } catch (e) {
@@ -248,6 +251,13 @@
     }, function () { konfFehlerBis = Date.now() + KONF_FEHLER_MS; return null; });
     konfHolt.then(aus, aus);
     return konfHolt;
+  }
+  // Standard des Nutzers für die Art des Sendens: bei ausgeschalteten Optionen oder ohne Auskunft das heutige
+  // Verhalten (signieren), sonst der wirksame Wert von „Alle Mails signieren“.
+  function standardModus() {
+    return konfig().then(function (d) {
+      return (!d || d.aktiv !== true || wert(d, 'signieren')) ? 'signieren' : 'keine';
+    }, function () { return 'signieren'; });
   }
   function wert(d, name) { return !!(d && d.aktiv === true && d.optionen && d.optionen[name] && d.optionen[name].wert === true); }
   function hinweisWeg(id) {

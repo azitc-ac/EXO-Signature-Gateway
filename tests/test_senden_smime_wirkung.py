@@ -183,8 +183,9 @@ def test_antwort_mit_vermerk_schaltet_verschluesseln_sichtbar_vor(smime_opt):
 
 def test_vorgeschaltet_kann_mit_dem_knopf_abgewaehlt_werden():
     p = _lauf("smimeNeueMail", art="reply", betreff=ANTWORT, empfaenger=[], folge=["knopfVerschluesseln"])
-    assert p["gesetzt"] == ["verschluesseln", "keine"]
-    assert p["hinweise"] == {"exo-smime": "Wird ohne S/MIME gesendet"}
+    # Standard „Alle Mails signieren“ ist an: Abwählen führt dorthin zurück, nicht zu „ohne S/MIME“.
+    assert p["gesetzt"] == ["verschluesseln", "signieren"]
+    assert p["hinweise"] == {"exo-smime": "Wird signiert gesendet"}
 
 
 def test_vorschalten_ueberschreibt_keine_gewaehlte_signatur():
@@ -279,3 +280,18 @@ def test_knopf_in_frischer_umgebung_behaelt_den_zertifikatsteil_der_leiste():
     assert p["hinweise"] == {"exo-smime": "Wird verschlüsselt gesendet \u00b7 Zertifikat: 1 von 2 Empf\u00e4ngern ohne"}
     aus = _lauf("knopfVerschluesseln", smimeOpt=False)
     assert aus["hinweise"] == {"exo-smime": "Wird verschlüsselt gesendet"}
+
+
+NICHT_SIGNIEREN = {**AN, "optionen": {**AN["optionen"], "signieren": {"wert": False, "aenderbar": True}}}
+
+
+def test_verschluesseln_abwaehlen_fuehrt_auf_den_standard_des_nutzers_zurueck():
+    """Standard signieren: an → aus ergibt „signieren“; Standard nicht signieren: ergibt „keine“; Optionen aus: heutiges
+    Verhalten (signieren). Nur wer „Signieren“ selbst abwählt, sendet ausdrücklich ohne S/MIME."""
+    zwei = ["knopfVerschluesseln"]
+    assert _lauf("knopfVerschluesseln", folge=zwei)["gesetzt"] == ["verschluesseln", "signieren"]
+    assert _lauf("knopfVerschluesseln", folge=zwei, optionen=NICHT_SIGNIEREN)["gesetzt"] == ["verschluesseln", "keine"]
+    assert _lauf("knopfVerschluesseln", folge=zwei, optionen={**AN, "aktiv": False})["gesetzt"] == ["verschluesseln", "signieren"]
+    assert _lauf("knopfSignieren", folge=["knopfSignieren"])["gesetzt"] == ["signieren", "keine"]
+    ohne_auskunft = _lauf("knopfVerschluesseln", folge=zwei, smimeOpt=False)
+    assert ohne_auskunft["gesetzt"] == ["verschluesseln", "signieren"]

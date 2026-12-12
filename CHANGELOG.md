@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.169 — 2026-12-12 — S/MIME-Optionen: „Verschlüsseln“ abwählen führt zum Standard zurück
+
+- Wer „Verschlüsseln“ im Add-in wieder abwählt (etwa bei einer Antwort auf eine verschlüsselte Mail), landet beim eigenen Standard: „Wird signiert gesendet“, wenn „Alle Mails standardmäßig signieren“ gilt, sonst „Wird ohne S/MIME gesendet“. Bisher ging die Mail danach immer unsigniert hinaus. „Ohne S/MIME“ ergibt sich nur noch, wenn der Standard es verlangt oder „Signieren“ selbst abgewählt wird.
+
+**Zu tun:** nichts.
+
 ## v1.15.168 — 2026-12-12 — S/MIME-Optionen: „Trotzdem senden“ und vollständige Leiste nach dem Klick
 
 - Fehlt beim Senden mit „Verschlüsseln“ ein Zertifikat und gibt es kein Portal, bietet der Dialog neben „Nicht senden“ jetzt auch „Trotzdem senden“ an. Das gelingt ohne neues Manifest: Das Add-in wählt die Sendeart zur Laufzeit (Outlook mit Mailbox 1.14, klassisches Outlook ab Version 2404); ältere Clients blockieren wie bisher ohne „Trotzdem senden“.
