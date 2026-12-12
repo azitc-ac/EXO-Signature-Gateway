@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.138 — 2026-12-12 — Backup: ohne Speicherspitze, mit Platzprüfung
+
+- Das Backup baute das ZIP bisher vollständig im Arbeitsspeicher auf (bei Passwort zusätzlich ein zweites Mal für die Verschlüsselung). Bei großen Protokolldatenbanken konnte das einen kleinen Rechner (Raspberry Pi, kleine VM) zum Absturz bringen. Jetzt entsteht das ZIP als Datei im Verzeichnis `data/backup-tmp/` auf derselben Platte, die Verschlüsselung läuft in Blöcken (gleiches Dateiformat, bestehende Backups lassen sich weiter wiederherstellen), und der Download wird aus der Datei gesendet. Die Datei wird nach dem Abruf gelöscht, nicht abgeholte nach einer Stunde.
+- Vor dem Erstellen prüft das Gateway den freien Platz (Größe der zu sichernden Daten × 1,2, mit Passwort doppelt, plus die größte Datenbank). Reicht er nicht, erscheint eine klare Meldung in der Oberfläche statt eines unvollständigen Backups.
+- Unter „Nicht enthalten“ stehen jetzt auch die beiden bewusst ausgenommenen Datenbanken (Add-in-Messung und Postfach-Gesundheit), die sich selbst neu aufbauen. Jede andere Datenbank ist im Backup enthalten.
+
+**Zu tun:** nichts.
+
 ## v1.15.137 — 2026-12-12 — Backup: Datenbanken als konsistente Momentaufnahme
 
 - Das Backup kopierte die SQLite-Datenbanken (Protokoll, Portal, Zustimmungen u. a.) als gewöhnliche Dateien. Im Schreibprotokoll-Betrieb (WAL) stehen frische Einträge zunächst in der Begleitdatei, nicht in der Hauptdatei; ein Backup während des Betriebs konnte deshalb jüngste Einträge verlieren oder einen inkonsistenten Stand enthalten. Jetzt entsteht je Datenbank eine Momentaufnahme über die Online-Sicherung von SQLite; Begleitdateien (`-wal`, `-shm`, `-journal`) kommen nie ins Backup. Welche Dateien Datenbanken sind, entscheidet die Endung `.db` — eine neue Datenbank fehlt nicht still.

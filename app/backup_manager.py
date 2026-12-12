@@ -44,7 +44,7 @@ TEMPLATE_DIR = Path(config.TEMPLATE_DIR)
 # "notbetrieb": Schatten der Postfächer (notbetrieb.py) — von Exchange jederzeit
 # neu abgleichbar und für ein Backup viel zu groß.
 _EXCLUDE_DATA_SUBDIRS = {"logs", "le-config", "le-logs", "le-work", "acme-webroot",
-                         "notbetrieb"}
+                         "notbetrieb", "backup-tmp"}
 # Unterverzeichnisse, die selbst ausgeschlossen sind, ihr Elternverzeichnis aber nicht
 # ("mta" trägt Konfiguration des Direktversands und gehört ins Backup): das Zustellprotokoll
 # des Postfix (data/mta/log, mta/entrypoint.sh) — nachwachsende Protokolle, keine Einstellung.
@@ -109,8 +109,14 @@ def oeffnen(daten: bytes, passwort: str = "") -> bytes:
 # Die Messung des Add-in-Codes (addin_laufzeit) baut sich binnen eines Tages von selbst neu auf; eine
 # im Betrieb kopierte WAL-Datenbank wäre zudem nicht konsistent. Ebenso die Postfach-Gesundheit
 # (gesundheit_store): Der nächste Prüflauf (alle 30 Minuten) erzeugt sie neu.
-_EXCLUDE_DATA_FILES   = {"settings.bak", "addin_laufzeit.db", "addin_laufzeit.db-wal", "addin_laufzeit.db-shm",
-                         "mailbox_health.db", "mailbox_health.db-wal", "mailbox_health.db-shm"}
+# Datenbanken, die bewusst NICHT ins Backup kommen — mit Grund. Jede andere `*.db` unter data/ ist
+# enthalten (tests/test_backup_sqlite.py: eine neue Datenbank ohne Eintrag hier fehlt nicht still).
+NICHT_GESICHERTE_DATENBANKEN = {
+    "addin_laufzeit.db": "Messung des Add-in-Codes, baut sich binnen eines Tages von selbst neu auf",
+    "mailbox_health.db": "Postfach-Gesundheit, der nächste Prüflauf (alle 30 Minuten) erzeugt sie neu",
+}
+_EXCLUDE_DATA_FILES = {"settings.bak"} | {n + z for n in NICHT_GESICHERTE_DATENBANKEN
+                                          for z in ("", "-wal", "-shm", "-journal")}
 
 
 _SQLITE_BEGLEITER = ("-wal", "-shm", "-journal")
@@ -148,17 +154,85 @@ def _in_zip(zf: zipfile.ZipFile, quelle: Path, name: str) -> None:
         zf.write(ziel, name)
 
 
-def create_backup(passwort: str = "") -> tuple[bytes, str]:
-    """Erstellt vollständiges ZIP-Backup. Returns (bytes, filename) — mit
-    *passwort* verschlüsselt (`*.gwbak`), sonst ein ZIP."""
+class BackupFehler(RuntimeError):
+    """Backup nicht möglich (z. B. zu wenig freier Platz) — Text ist für die Oberfläche gedacht."""
+
+
+def _zu_sichernde_dateien() -> list[tuple[Path, str]]:
+    """(Quelle, Name im ZIP) für alles unter data/, was ins Backup kommt."""
+    aus: list[tuple[Path, str]] = []
+    if DATA_DIR.exists():
+        for item in sorted(DATA_DIR.iterdir()):
+            if item.is_dir():
+                if item.name in _EXCLUDE_DATA_SUBDIRS:
+                    continue
+                for f in sorted(item.rglob("*")):
+                    if f.is_file() and not _ausgeschlossen(f.relative_to(DATA_DIR).parts):
+                        aus.append((f, "data/" + str(f.relative_to(DATA_DIR))))
+            elif item.is_file() and item.name not in _EXCLUDE_DATA_FILES:
+                aus.append((item, f"data/{item.name}"))
+    return aus
+
+
+def _platz_pruefen(dateien: list[tuple[Path, str]], verschluesselt: bool) -> None:
+    """Genug freier Platz auf der Platte von data/ — sonst klare Meldung statt eines halben Backups.
+    Bedarf: Summe der Quelldateien × 1,2 (ZIP, höchstens so groß wie die Quellen) plus die größte
+    Datenbank (Momentaufnahme); verschlüsselt entsteht die Datei ein zweites Mal."""
+    import shutil
+    summe = 0
+    groesste_db = 0
+    for f, _n in dateien:
+        try:
+            g = f.stat().st_size
+        except OSError:
+            continue
+        summe += g
+        if f.name.endswith(".db"):
+            groesste_db = max(groesste_db, g)
+    bedarf = int(summe * 1.2) * (2 if verschluesselt else 1) + groesste_db
+    frei = shutil.disk_usage(DATA_DIR).free
+    if frei < bedarf:
+        raise BackupFehler(
+            f"Zu wenig freier Speicherplatz für das Backup: {frei // 2**20} MB frei, "
+            f"etwa {bedarf // 2**20} MB nötig. Platz schaffen (z. B. alte Protokolle kürzen) und erneut versuchen.")
+
+
+def verschluesseln_datei(quelle: Path, ziel: Path, passwort: str) -> None:
+    """Wie `verschluesseln`, aber gestreamt (gleiches Dateiformat): Speicherbedarf unabhängig von der Größe."""
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+    if len(passwort or "") < MIN_PASSWORT:
+        raise PasswortFehler(f"Passwort zu kurz (mindestens {MIN_PASSWORT} Zeichen).")
+    salz, nonce = secrets.token_bytes(_SALZ), secrets.token_bytes(_NONCE)
+    kopf = MAGIE + salz + nonce
+    enc = Cipher(algorithms.AES(_schluessel(passwort, salz)), modes.GCM(nonce)).encryptor()
+    enc.authenticate_additional_data(kopf)
+    with open(quelle, "rb") as ein, open(ziel, "wb") as aus:
+        aus.write(kopf)
+        while True:
+            block = ein.read(1 << 20)
+            if not block:
+                break
+            aus.write(enc.update(block))
+        aus.write(enc.finalize())
+        aus.write(enc.tag)
+
+
+def create_backup_datei(passwort: str = "") -> tuple[Path, str]:
+    """Wie `create_backup`, aber das Ergebnis liegt als Datei auf derselben Platte (data/backup-tmp/) —
+    nie als Ganzes im Speicher. Wer die Datei abgeholt hat, löscht sie (`backup_aufraeumen`)."""
     import socket
     ts        = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     rand      = secrets.token_hex(2)
     safe_host = re.sub(r"[^a-z0-9]+", "-", socket.gethostname().lower())[:20].strip("-") or "gateway"
     filename  = f"backup-{safe_host}-{ts}-{rand}.zip"
 
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+    dateien = _zu_sichernde_dateien()
+    _platz_pruefen(dateien, bool(passwort))
+    arbeit = DATA_DIR / "backup-tmp"
+    arbeit.mkdir(parents=True, exist_ok=True)
+    _alte_aufraeumen(arbeit)
+    zip_pfad = arbeit / filename
+    with zipfile.ZipFile(zip_pfad, "w", compression=zipfile.ZIP_DEFLATED) as zf:
 
         zf.writestr("README.txt", (
             f"EXO Signature Gateway — Backup\n"
@@ -179,16 +253,8 @@ def create_backup(passwort: str = "") -> tuple[bytes, str]:
         ))
 
         # /app/data/ — selektiv
-        if DATA_DIR.exists():
-            for item in sorted(DATA_DIR.iterdir()):
-                if item.is_dir():
-                    if item.name in _EXCLUDE_DATA_SUBDIRS:
-                        continue
-                    for f in sorted(item.rglob("*")):
-                        if f.is_file() and not _ausgeschlossen(f.relative_to(DATA_DIR).parts):
-                            _in_zip(zf, f, "data/" + str(f.relative_to(DATA_DIR)))
-                elif item.is_file() and item.name not in _EXCLUDE_DATA_FILES:
-                    _in_zip(zf, item, f"data/{item.name}")
+        for quelle, name in dateien:
+            _in_zip(zf, quelle, name)
 
         # /app/templates/ — *.html, *.txt und die Baukasten-Daten *.meta.json
         #
@@ -208,13 +274,43 @@ def create_backup(passwort: str = "") -> tuple[bytes, str]:
                                     or f.name.endswith(".meta.json")):
                     zf.write(f, f"templates/{f.name}")
 
-    daten = buf.getvalue()
     if passwort:
-        daten = verschluesseln(daten, passwort)
-        filename = filename[:-len(".zip")] + ".gwbak"
-    log.info("Backup created: %s (%d KB, %s)", filename, len(daten) // 1024,
+        ziel = arbeit / (filename[:-len(".zip")] + ".gwbak")
+        try:
+            verschluesseln_datei(zip_pfad, ziel, passwort)
+        except BaseException:
+            ziel.unlink(missing_ok=True)
+            raise
+        finally:
+            zip_pfad.unlink(missing_ok=True)
+        zip_pfad, filename = ziel, ziel.name
+    log.info("Backup created: %s (%d KB, %s)", filename, zip_pfad.stat().st_size // 1024,
              "verschlüsselt" if passwort else "unverschlüsselt")
-    return daten, filename
+    return zip_pfad, filename
+
+
+def _alte_aufraeumen(arbeit: Path, max_alter_s: int = 3600) -> None:
+    """Liegengebliebene Backup-Dateien (Abruf nie erfolgt, Absturz) nach einer Stunde entfernen."""
+    import time
+    for f in arbeit.iterdir():
+        try:
+            if f.is_file() and time.time() - f.stat().st_mtime > max_alter_s:
+                f.unlink()
+        except OSError:
+            pass
+
+
+def backup_aufraeumen(pfad: Path) -> None:
+    Path(pfad).unlink(missing_ok=True)
+
+
+def create_backup(passwort: str = "") -> tuple[bytes, str]:
+    """Backup als Bytes (für Tests und kleine Bestände). Die Oberfläche nutzt `create_backup_datei`."""
+    pfad, name = create_backup_datei(passwort)
+    try:
+        return pfad.read_bytes(), name
+    finally:
+        backup_aufraeumen(pfad)
 
 
 def validate_backup(zip_bytes: bytes) -> list[str]:

@@ -25,7 +25,9 @@ import asyncio
 from fastapi import (
     APIRouter, Depends, File, Form, HTTPException, Request, UploadFile,
 )
-from fastapi.responses import HTMLResponse, JSONResponse
+from pathlib import Path
+
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
 import config
 import settings_store
@@ -53,7 +55,7 @@ async def backup_page(request: Request, user: str = Depends(_require_admin)):
 # Verlauf). Deshalb erst POST mit Passwort → fertige Datei liegt kurz unter
 # einer Einmal-Kennung, dann GET mit dieser Kennung (der gemeinsame
 # Download-Baustein `dateiHerunterladen` kann nur GET).
-_ABRUFE: dict[str, tuple[float, bytes, str]] = {}
+_ABRUFE: dict[str, tuple[float, Path, str]] = {}
 _ABRUF_TTL_S = 300
 
 
@@ -70,11 +72,15 @@ async def api_backup_erstellen(request: Request, user: str = Depends(_require_ad
     passwort = str(daten.get("passwort") or "")
     if len(passwort) < _bm.MIN_PASSWORT:
         raise HTTPException(400, f"Passwort zu kurz (mindestens {_bm.MIN_PASSWORT} Zeichen).")
-    inhalt, filename = await asyncio.get_event_loop().run_in_executor(
-        None, _bm.create_backup, passwort)
+    try:
+        inhalt, filename = await asyncio.get_event_loop().run_in_executor(
+            None, _bm.create_backup_datei, passwort)
+    except _bm.BackupFehler as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=507)
     jetzt = time.monotonic()
     for k in [k for k, (t, _, _) in _ABRUFE.items() if jetzt - t > _ABRUF_TTL_S]:
-        _ABRUFE.pop(k, None)
+        _, abgelaufen, _n = _ABRUFE.pop(k)
+        _bm.backup_aufraeumen(abgelaufen)
     abruf = secrets.token_urlsafe(24)
     _ABRUFE[abruf] = (jetzt, inhalt, filename)
     return JSONResponse({"ok": True, "abruf": abruf, "name": filename})
@@ -86,7 +92,6 @@ async def api_backup_download(abruf: str = "", user: str = Depends(_require_admi
     mit `abruf` die zuvor verschlüsselt erstellte Datei (genau einmal)."""
     import time
     import backup_manager as _bm
-    from fastapi.responses import Response as _Resp
     if abruf:
         eintrag = _ABRUFE.pop(abruf, None)
         if eintrag is None or time.monotonic() - eintrag[0] > _ABRUF_TTL_S:
@@ -94,13 +99,18 @@ async def api_backup_download(abruf: str = "", user: str = Depends(_require_admi
         _, inhalt, filename = eintrag
         art = "application/octet-stream"
     else:
-        inhalt, filename = await asyncio.get_event_loop().run_in_executor(
-            None, _bm.create_backup)
+        try:
+            inhalt, filename = await asyncio.get_event_loop().run_in_executor(
+                None, _bm.create_backup_datei)
+        except _bm.BackupFehler as exc:
+            raise HTTPException(507, str(exc))
         art = "application/zip"
-    return _Resp(
-        content=inhalt,
+    from starlette.background import BackgroundTask
+    return FileResponse(
+        inhalt,
         media_type=art,
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        filename=filename,
+        background=BackgroundTask(_bm.backup_aufraeumen, inhalt),
     )
 
 
