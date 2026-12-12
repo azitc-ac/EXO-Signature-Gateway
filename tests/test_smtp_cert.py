@@ -57,10 +57,15 @@ def _pfx(cn="pfx.example.net", password=b"geheim"):
 
 
 @pytest.fixture(autouse=True)
-def _sauber():
-    smtp_cert.entfernen()
+def _sauber(tmp_path, monkeypatch):
+    """Eigener Ordner je Test: DATA_DIR ist für alle xdist-Arbeiter EIN Ordner, und die Tests dieser Datei
+    verteilen sich auf mehrere Arbeiter — sonst räumt der eine das Zertifikat weg, das der andere gerade
+    gespeichert hat (`aktiv()` kurz danach False)."""
+    ordner = tmp_path / "smtp_tls"
+    monkeypatch.setattr(smtp_cert, "_DIR", ordner)
+    monkeypatch.setattr(smtp_cert, "CERT", ordner / "cert.pem")
+    monkeypatch.setattr(smtp_cert, "KEY", ordner / "key.pem")
     yield
-    smtp_cert.entfernen()
 
 
 def test_speichern_und_info():

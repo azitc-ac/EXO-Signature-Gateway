@@ -486,7 +486,6 @@ async def auth_callback(
         # falls das Konto umbenannt wurde; sonst eine fehlende oid an einem
         # UPN-Treffer nachtragen. So bleibt die Anzeige nach einer Umbenennung aktuell.
         if oid:
-            users = sso_mod.normalize_users()
             def _abgleichen(users):
                 for entry in users:
                     if (entry.get("id") or "").lower() == oid.lower():
@@ -591,7 +590,6 @@ async def auth_callback_implicit(request: Request):
 
     # UPN aus der stabilen oid nachziehen (identisch zum Code-Flow).
     if oid:
-        users = sso_mod.normalize_users()
         def _abgleichen(users):
             for entry in users:
                 if (entry.get("id") or "").lower() == oid.lower():

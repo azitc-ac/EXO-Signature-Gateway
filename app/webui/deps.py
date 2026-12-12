@@ -345,6 +345,18 @@ def _scheduler_steht() -> int | None:
 
 templates.env.globals["scheduler_steht"] = _scheduler_steht
 
+
+def _scheduler_abgebrochen() -> list:
+    """Hintergrundläufe, die mit einer Ausnahme abgebrochen sind (scheduler.abgebrochen) — fürs Band."""
+    try:
+        import scheduler
+        return scheduler.abgebrochen()
+    except Exception:                                       # noqa: BLE001
+        return []
+
+
+templates.env.globals["scheduler_abgebrochen"] = _scheduler_abgebrochen
+
 # Der Wächter meldet sich alle 5 Minuten; nach 15 gilt er als verstummt.
 WAECHTER_STILL_MIN = 15
 

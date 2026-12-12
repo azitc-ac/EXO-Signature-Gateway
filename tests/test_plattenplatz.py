@@ -94,7 +94,7 @@ def test_scheduler_ruft_die_pruefung():
     src = (WURZEL / "app/scheduler.py").read_text(encoding="utf-8")
     assert "plattenplatz.pruefen()" in src and "_PLATTENPLATZ_INTERVAL" in src
     schleife = src.split("def _loop() -> None:", 1)[1]
-    assert "_plattenplatz()" in schleife
+    assert "_job('_plattenplatz', _plattenplatz)" in schleife
 
 
 def test_mails_folgen_dem_hauptschalter_und_nennen_die_werte(monkeypatch):

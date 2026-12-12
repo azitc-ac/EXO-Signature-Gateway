@@ -184,6 +184,18 @@
   <a href="/log" style="color:#991b1b;font-weight:700;margin-left:auto">Zum Protokoll</a>
 </div>
 {% endif %}
+{% set _abbr = scheduler_abgebrochen() %}
+{% if _abbr %}
+<div id="scheduler-abbruch-banner"
+     style="background:#fef2f2;border-bottom:2px solid #fca5a5;padding:9px 16px;
+            font-size:13px;color:#991b1b;display:flex;gap:10px;
+            align-items:center;flex-wrap:wrap">
+  <strong>Hintergrundlauf abgebrochen: {{ _abbr | map(attribute='name') | join(', ') }}</strong>
+  <span>Der Lauf endete mit einem Fehler und wird beim nächsten Takt erneut versucht; bis er
+    gelingt, bleibt seine Arbeit liegen. Die Ursache steht im Protokoll.</span>
+  <a href="/log" style="color:#991b1b;font-weight:700;margin-left:auto">Zum Protokoll</a>
+</div>
+{% endif %}
 {% set _waechter = waechter_gemeldet() %}
 {% if _waechter %}
 <div id="waechter-banner"

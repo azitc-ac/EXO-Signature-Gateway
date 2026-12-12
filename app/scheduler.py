@@ -1104,6 +1104,41 @@ def stillstand_min(jetzt: float | None = None) -> int | None:
     return int(alter) if alter > STILLSTAND_MIN else None
 
 
+# Abgebrochene Hintergrundläufe: Ein Lauf, der mit einer Ausnahme endet (auch der Schutz gegen
+# Schreibwege an `settings_store.aendern()` vorbei), bleibt sonst eine Zeile im Protokoll.
+# `_job` ist die EINE Stelle, an der jeder Lauf des Fadens aufgerufen wird: Ausnahme → ERROR-Zeile,
+# Eintrag hier, Band in der Oberfläche; der nächste erfolgreiche Lauf desselben Namens löscht ihn.
+# Die übrigen Läufe des Durchgangs werden dadurch nicht mehr übersprungen.
+ABGEBROCHEN_ANZEIGE_H = 24
+_abgebrochen: dict[str, tuple[float, str]] = {}
+
+
+def _job(name: str, fn) -> None:
+    try:
+        fn()
+    except Exception as exc:                                    # noqa: BLE001
+        text = f"{type(exc).__name__}: {exc}"[:300]
+        log.error("scheduler: Hintergrundlauf %s abgebrochen — %s", name.lstrip("_"), text, exc_info=True)
+        _abgebrochen[name.lstrip("_")] = (time.time(), text)
+    else:
+        _abgebrochen.pop(name.lstrip("_"), None)
+
+
+def abgebrochen(jetzt: float | None = None) -> list[dict]:
+    """Läufe, die zuletzt mit einer Ausnahme endeten (jüngste Meldung höchstens ABGEBROCHEN_ANZEIGE_H Stunden
+    alt, danach ohne neuen Erfolg nicht mehr angezeigt) — fürs Band: `[{name, seit, grund}]`."""
+    jetzt = jetzt if jetzt is not None else time.time()
+    aus = [{"name": n, "seit": t, "grund": g} for n, (t, g) in sorted(_abgebrochen.items())
+           if jetzt - t < ABGEBROCHEN_ANZEIGE_H * 3600]
+    # Läufe, die die Ausnahme selbst abfangen, melden den gesperrten Schreibversuch trotzdem
+    vorhanden = {a["name"] for a in aus}
+    for aufrufer, t, schluessel in settings_store.verstoesse("scheduler"):
+        name = aufrufer.split(" ")[-1]
+        if name not in vorhanden and jetzt - t < ABGEBROCHEN_ANZEIGE_H * 3600:
+            aus.append({"name": name, "seit": t, "grund": f"Schreibversuch an {schluessel} an aendern() vorbei"})
+    return aus
+
+
 def _loop() -> None:
     global _takt_zuletzt
     while True:
@@ -1121,45 +1156,45 @@ def _loop() -> None:
                 # Persist BEFORE running so a mid-report container restart
                 # doesn't re-trigger the report on the next start.
                 settings_store.force_update({"_DAILY_LAST_RUN": datetime.now().strftime("%Y-%m-%d")})
-                _run_daily()
+                _job('_run_daily', _run_daily)
             if time.monotonic() - _last_mailbox_refresh > _MAILBOX_REFRESH_INTERVAL:
-                _refresh_mailbox_cache()
+                _job('_refresh_mailbox_cache', _refresh_mailbox_cache)
             if time.monotonic() - _last_acl_refresh > _ACL_REFRESH_INTERVAL:
-                _refresh_smtp_acl()
+                _job('_refresh_smtp_acl', _refresh_smtp_acl)
             if time.monotonic() - _last_hub_orders_poll > _HUB_ORDERS_INTERVAL:
-                _poll_hub_orders()
+                _job('_poll_hub_orders', _poll_hub_orders)
             if time.monotonic() - _last_health_run > _HEALTH_INTERVAL:
-                _refresh_mailbox_health()
+                _job('_refresh_mailbox_health', _refresh_mailbox_health)
             if time.monotonic() - _last_retry_run > _RETRY_INTERVAL:
-                _retry_held_deliveries()
+                _job('_retry_held_deliveries', _retry_held_deliveries)
             if time.monotonic() - _last_vorbereitung_run > _VORBEREITUNG_INTERVAL:
-                _vorbereitung_pruefen()
+                _job('_vorbereitung_pruefen', _vorbereitung_pruefen)
             if _regelzustand_faellig(time.monotonic() - _last_regelzustand_run):
-                _regelzustand_pruefen()
+                _job('_regelzustand_pruefen', _regelzustand_pruefen)
             if time.monotonic() - _last_mailuser_run > _MAILUSER_INTERVAL:
-                _refresh_onprem_mailusers()
+                _job('_refresh_onprem_mailusers', _refresh_onprem_mailusers)
             if time.monotonic() - _last_teams_katalog_run > _TEAMS_KATALOG_INTERVAL:
-                _teams_katalog()
+                _job('_teams_katalog', _teams_katalog)
             if time.monotonic() - _last_ooo_run > _OOO_INTERVAL:
-                _sync_ooo()
+                _job('_sync_ooo', _sync_ooo)
             if time.monotonic() - _last_notbetrieb_run > _NOTBETRIEB_INTERVAL:
-                _sync_notbetrieb()
+                _job('_sync_notbetrieb', _sync_notbetrieb)
             if time.monotonic() - _last_probe_run > _PROBE_INTERVAL:
-                _direktversand_probe()
+                _job('_direktversand_probe', _direktversand_probe)
             if time.monotonic() - _last_dkim_run > _DKIM_INTERVAL:
-                _dkim_wechsel()
+                _job('_dkim_wechsel', _dkim_wechsel)
             if time.monotonic() - _last_owa_run > _OWA_INTERVAL:
-                _owa_signatur()
+                _job('_owa_signatur', _owa_signatur)
             if time.monotonic() - _last_ews_bereich_run > _EWS_BEREICH_INTERVAL:
-                _ews_bereich()
+                _job('_ews_bereich', _ews_bereich)
             if time.monotonic() - _last_dyn_gruppen_run > _DYN_GRUPPEN_INTERVAL:
-                _dynamische_gruppen()
+                _job('_dynamische_gruppen', _dynamische_gruppen)
             if time.monotonic() - _last_dmarc_run > _DMARC_INTERVAL:
-                _dmarc_berichte()
+                _job('_dmarc_berichte', _dmarc_berichte)
             if time.monotonic() - _last_plattenplatz_run > _PLATTENPLATZ_INTERVAL:
-                _plattenplatz()
+                _job('_plattenplatz', _plattenplatz)
             if time.monotonic() - _last_ketten_run > _KETTEN_INTERVAL:
-                _ketten_nachtragen()
+                _job('_ketten_nachtragen', _ketten_nachtragen)
         except Exception as exc:
             log.error("scheduler loop error: %s", exc)
         time.sleep(60)

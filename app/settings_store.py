@@ -1253,6 +1253,16 @@ NUR_AENDERN = frozenset({"MAILBOX_CONFIG", "CA_USER_CONFIG", "ADMIN_USERS"})
 _aendern_aktiv = threading.local()
 
 
+# Gesperrte Schreibversuche je Aufrufer: (Zeit, Schlüssel, Faden). Läufe fangen Ausnahmen oft selbst ab
+# (nur eine Warnzeile) — das Band der Oberfläche liest deshalb auch diese Liste (scheduler.abgebrochen).
+_verstoesse: dict[str, tuple[float, str, str]] = {}
+
+
+def verstoesse(faden: str | None = None) -> list[tuple[str, float, str]]:
+    """[(Aufrufer, Zeit, Schlüssel)] — optional nur die eines Fadens."""
+    return [(a, t, k) for a, (t, k, f) in sorted(_verstoesse.items()) if faden is None or f == faden]
+
+
 class NurAendernFehler(ValueError):
     """Ein Schlüssel mit mehreren Schreibern wurde an `aendern()` vorbei geschrieben."""
 
@@ -1271,6 +1281,9 @@ def _nur_aendern_pruefen(patch: dict) -> None:
             aufrufer = f"{Path(f.f_code.co_filename).name}:{f.f_lineno} {f.f_code.co_name}"
         log.error("settings_store: Schreibversuch an aendern() vorbei: %s (Aufrufer %s) — nichts geschrieben",
                   ", ".join(verboten), aufrufer)
+        import threading as _t
+        import time as _time
+        _verstoesse[aufrufer] = (_time.time(), ", ".join(verboten), _t.current_thread().name)
         raise NurAendernFehler(
             f"{', '.join(verboten)}: nur über settings_store.aendern() schreibbar "
             "(mehrere Schreiber — ein ganzer Wert überschriebe fremde Änderungen)")

@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.143 — 2026-12-12 — Abgebrochene Hintergrundläufe werden angezeigt
+
+- Endet einer der regelmäßigen Hintergrundläufe (Nachstellen zurückgehaltener Post, Statusprüfung, Abwesenheitsabgleich, Regelprüfung u. a.) mit einem Fehler, zeigt die Oberfläche das Band „Hintergrundlauf abgebrochen: <Name>“ mit Verweis auf das Protokoll. Das Band verschwindet, sobald der Lauf wieder gelingt, spätestens nach 24 Stunden.
+- Ein fehlgeschlagener Lauf hält die übrigen Läufe desselben Durchgangs nicht mehr auf; sie werden im selben Takt ausgeführt.
+
+**Zu tun:** nichts.
+
 ## v1.15.142 — 2026-12-12 — Konfigurationsimport übernimmt Postfachliste und Admin-Liste; klare Meldung bei gesperrtem Schreiben
 
 - Der Import einer Konfigurationsdatei (Einstellungen → Erweitert) setzt Postfachliste, Zertifikatseinstellungen und Admin-Liste in einem Schritt und scheitert nicht an der Schreibsperre aus v1.15.141. In v1.15.141 endete der Import einer Datei mit diesen Werten mit einem Fehler (HTTP 500); bitte auf diese Fassung aktualisieren, bevor eine Konfiguration importiert wird.

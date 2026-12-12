@@ -62,7 +62,7 @@ def test_scheduler_bricht_bei_fehler_nicht_ab(zustand, monkeypatch):
 def test_scheduler_schleife_ruft_die_probe():
     import inspect
     quelle = inspect.getsource(scheduler._loop)
-    assert "_direktversand_probe()" in quelle and "_PROBE_INTERVAL" in quelle
+    assert "_job('_direktversand_probe', _direktversand_probe)" in quelle and "_PROBE_INTERVAL" in quelle
     assert scheduler._PROBE_INTERVAL <= 15 * 60
 
 
