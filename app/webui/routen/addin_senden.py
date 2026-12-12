@@ -263,8 +263,9 @@ _OPTIONEN_SEITE = """
 </style>
 <h1>S/MIME-Optionen</h1>
 <div id="status" class="meldung" style="margin-left:0"></div>
-<div id="aus-hinweis" class="box" style="display:none">Die persönlichen Optionen sind noch nicht freigeschaltet.
- Deine Mails werden wie bisher behandelt. Wende dich an deinen Administrator.</div>
+<div id="aus-hinweis" class="box" style="display:none">Diese Optionen hat deine IT noch nicht freigeschaltet.
+ Deine Mails werden wie bisher behandelt.</div>
+<div id="rahmen" style="display:none">
 <div class="zeile"><label><input type="checkbox" id="o-signieren"><span>Alle Mails standardmäßig signieren</span></label>
  <div class="erklaerung">Mit dem Knopf „Signieren“ oder „Verschlüsseln“ legst du es je Nachricht fest.</div>
  <div id="z-signieren" class="erklaerung" style="display:none">Diese Option hat dein Administrator festgelegt.</div>
@@ -275,6 +276,8 @@ _OPTIONEN_SEITE = """
  <div class="erklaerung">Zeigt beim Schreiben, für welche Empfänger ein Zertifikat vorliegt.</div>
  <div id="z-zertifikatshinweis" class="erklaerung" style="display:none">Diese Option hat dein Administrator festgelegt.</div>
  <div id="m-zertifikatshinweis" class="meldung"></div></div>
+</div>
+<div class="erklaerung" style="margin-left:0">Je Nachricht legst du es mit den Knöpfen „Verschlüsseln“ und „Signieren“ im Menüband fest.</div>
 """
 
 

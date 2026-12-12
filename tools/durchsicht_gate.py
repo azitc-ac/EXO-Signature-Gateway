@@ -255,6 +255,23 @@ def seitenliste(basis: str, keks: str, name: str) -> list[tuple[str, str]]:
     return aus
 
 
+_VERSCHL = {"wert": False, "aenderbar": False,
+            "hinweis": "Noch nicht verfügbar: Mails an Empfänger ohne Zertifikat könnten nicht zugestellt werden. "
+                       "Nutze den Knopf „Verschlüsseln“ je Nachricht."}
+# Aufgabenbereich „S/MIME-Optionen“: Zustand → Antwort der Optionen-Route
+OPTIONEN_ZUSTAENDE = {
+    "aus": {"aktiv": False, "stand": 0, "optionen": {
+        "signieren": {"wert": True, "aenderbar": True}, "zertifikatshinweis": {"wert": False, "aenderbar": True},
+        "verschluesseln": _VERSCHL}},
+    "an": {"aktiv": True, "stand": 0, "optionen": {
+        "signieren": {"wert": True, "aenderbar": True}, "zertifikatshinweis": {"wert": False, "aenderbar": True},
+        "verschluesseln": _VERSCHL}},
+    "gesperrt": {"aktiv": True, "stand": 0, "optionen": {
+        "signieren": {"wert": True, "aenderbar": False}, "zertifikatshinweis": {"wert": True, "aenderbar": True},
+        "verschluesseln": _VERSCHL}},
+}
+
+
 def rendern(ziel: Path) -> dict[str, dict]:
     if not _schrift_vorhanden():
         sys.exit("Feste Schrift fehlt: DejaVu Sans (Paket fonts-dejavu). Ohne sie sind Prüfsummen nicht vergleichbar.")
@@ -379,6 +396,25 @@ def rendern(ziel: Path) -> dict[str, dict]:
                     aufnehmen(s, "start-platz-prognose", thema, breite)
                 finally:
                     (plattenplatz._pfad() / "plattenplatz_verlauf.json").unlink(missing_ok=True)
+                # Aufgabenbereich „S/MIME-Optionen“ in seinen Zuständen (ohne Outlook: Zustand direkt setzen)
+                for zname, antwort in OPTIONEN_ZUSTAENDE.items():
+                    gehen(s, "/addin/senden/optionen", 600)
+                    s.evaluate("(d) => exoOptionenZeigen(d)", antwort)
+                    aufnehmen(s, f"addin-optionen-{zname}", thema, breite)
+                gehen(s, "/addin/senden/optionen", 600)
+                s.evaluate("""() => { exoOptionenZeigen(%s);
+                    var m = document.getElementById('m-zertifikatshinweis');
+                    m.textContent = 'Nicht gespeichert: Beispielfehler'; m.setAttribute('data-zustand', 'fehler'); }""" % json.dumps(OPTIONEN_ZUSTAENDE["an"]))
+                aufnehmen(s, "addin-optionen-fehler", thema, breite)
+                # Einrichtung mit eingeschalteten Optionen für Nutzer (Standardwerte und Änderungsrechte sichtbar)
+                import settings_store
+                settings_store.update({"SMIME_OPT_AKTIV": True, "SMIME_OPT_HINWEIS_AENDERN": False})
+                try:
+                    gehen(s, "/setup")
+                    s.evaluate("() => { var e = document.getElementById('smime-optionen'); if (e) e.scrollIntoView(); }")
+                    aufnehmen(s, "setup-smime-optionen-an", thema, breite)
+                finally:
+                    settings_store.update({"SMIME_OPT_AKTIV": False, "SMIME_OPT_HINWEIS_AENDERN": True})
                 zustand.clear()
                 zustand["suche_halten"] = True
                 gehen(s, "/log", 600)

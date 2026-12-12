@@ -3,7 +3,8 @@
 // Läuft nach senden_laufzeit.js; EXO_SENDEN.optionen ist die Adresse der Optionen-Route.
 (function () {
   'use strict';
-  var weg = ExoAnmeldung.erstelle(EXO_SENDEN);
+  var _weg = null;
+  function weg() { return _weg || (_weg = ExoAnmeldung.erstelle(EXO_SENDEN)); }
   var NAMEN = ['signieren', 'zertifikatshinweis'];
 
   function el(id) { return document.getElementById(id); }
@@ -20,9 +21,9 @@
   }
 
   function aufrufen(methode, koerper) {
-    return weg.anmeldung().then(function (a) {
+    return weg().anmeldung().then(function (a) {
       if (!a) throw new Error('Nicht angemeldet');
-      var kopf = weg.kopf(a);
+      var kopf = weg().kopf(a);
       var opt = { method: methode, headers: kopf };
       if (koerper) { kopf['Content-Type'] = 'application/json'; opt.body = JSON.stringify(koerper); }
       return fetch(EXO_SENDEN.optionen, opt);
@@ -36,6 +37,7 @@
 
   function zeigen(d) {
     el('aus-hinweis').style.display = d.aktiv ? 'none' : '';
+    el('rahmen').style.display = d.aktiv ? '' : 'none';
     NAMEN.forEach(function (n) {
       var o = d.optionen[n], k = el('o-' + n);
       k.checked = !!o.wert;
@@ -58,15 +60,17 @@
     }, function (e) {
       k.checked = !wert;
       k.disabled = false;
-      meldung(name, e.http === 403 ? 'Vom Administrator nicht freigegeben.' : 'Nicht gespeichert: ' + e.message, 'fehler');
+      meldung(name, e.http === 403 ? 'Dein Administrator hat das nicht freigegeben.' : 'Nicht gespeichert: ' + e.message, 'fehler');
     });
   }
 
+  NAMEN.forEach(function (n) { el('o-' + n).addEventListener('change', function () { schalten(n); }); });
+
   function start() {
-    NAMEN.forEach(function (n) { el('o-' + n).addEventListener('change', function () { schalten(n); }); });
     status('Lade …', 'laeuft');
     aufrufen('GET').then(function (d) { status('', ''); zeigen(d); },
       function (e) { status('Die Optionen konnten nicht geladen werden: ' + e.message, 'fehler'); });
   }
-  Office.onReady(function () { start(); });
+  window.exoOptionenZeigen = zeigen;           // für die Durchsicht der Zustände ohne Outlook
+  if (typeof Office !== 'undefined' && Office.onReady) Office.onReady(function () { start(); });
 })();

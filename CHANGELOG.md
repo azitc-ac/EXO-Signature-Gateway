@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.151 — 2026-12-12 — S/MIME-Optionen: Aufgabenbereich bei ausgeschalteten Optionen
+
+- Solange der Betreiber die Optionen für Nutzer nicht eingeschaltet hat, zeigt der Aufgabenbereich „S/MIME-Optionen“ keine Schalter mehr, sondern den Satz „Diese Optionen hat deine IT noch nicht freigeschaltet“ und den Hinweis, je Nachricht mit den Knöpfen „Verschlüsseln“ und „Signieren“ zu arbeiten.
+- Fehler beim Speichern setzen den Schalter zurück und nennen den Grund an der Option.
+
+**Zu tun:** nichts.
+
 ## v1.15.150 — 2026-12-12 — S/MIME-Optionen für Nutzer
 
 - Neuer Abschnitt „S/MIME-Optionen für Nutzer“ in der Einrichtung (unter dem S/MIME-Add-in): Hauptschalter (ab Werk aus), Standardwerte „Alle Mails standardmäßig signieren“ und „Zertifikatshinweis einblenden“, und je Option, ob Nutzer sie selbst ändern dürfen.
