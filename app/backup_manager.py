@@ -26,6 +26,7 @@ import texte
 import io
 import json
 import logging
+import os
 import re
 import secrets
 import zipfile
@@ -313,10 +314,15 @@ def create_backup(passwort: str = "") -> tuple[bytes, str]:
         backup_aufraeumen(pfad)
 
 
-def validate_backup(zip_bytes: bytes) -> list[str]:
+def _zip_quelle(quelle):
+    """Bytes (kleine Bestände, Tests) oder Pfad einer Datei → etwas, das `zipfile.ZipFile` öffnet."""
+    return io.BytesIO(quelle) if isinstance(quelle, (bytes, bytearray)) else quelle
+
+
+def validate_backup(zip_bytes) -> list[str]:
     """Prüft Grundstruktur. Returns Fehlerliste (leer = OK)."""
     try:
-        with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
+        with zipfile.ZipFile(_zip_quelle(zip_bytes)) as zf:
             names = set(zf.namelist())
             if "data/settings.json" not in names:
                 return ["Kein gültiges Gateway-Backup: data/settings.json fehlt."]
@@ -363,7 +369,7 @@ def _bereich_von(rel: str) -> str:
     return "sonstiges"
 
 
-def inspect_backup(zip_bytes: bytes) -> dict:
+def inspect_backup(zip_bytes) -> dict:
     """Inhalt eines Backups als Baum — OHNE etwas zu schreiben.
 
     Grundlage für die Auswahl beim Wiederherstellen. Eine Vorlage erscheint als
@@ -384,7 +390,7 @@ def inspect_backup(zip_bytes: bytes) -> dict:
     vorlagen: dict[str, dict] = {}
     bereiche: dict[str, list[dict]] = {}
 
-    with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
+    with zipfile.ZipFile(_zip_quelle(zip_bytes)) as zf:
         for entry in zf.infolist():
             name = entry.filename
             if entry.is_dir() or name == "README.txt":
@@ -450,9 +456,9 @@ def inspect_backup(zip_bytes: bytes) -> dict:
     return {"ok": True, "error": "", "gruppen": gruppen}
 
 
-def restore_backup(zip_bytes: bytes, auswahl: list[str] | None = None) -> dict:
+def restore_backup(zip_bytes, auswahl: list[str] | None = None) -> dict:
     """
-    Stellt Backup wieder her.
+    Stellt Backup wieder her. `zip_bytes`: Bytes oder Pfad einer ZIP-Datei.
 
     `auswahl` = Liste von ZIP-Namen. `None` bedeutet ALLES — so verhält sich
     der Aufruf wie vor der Auswahlmöglichkeit, und ein Aufrufer, der die neue
@@ -460,8 +466,17 @@ def restore_backup(zip_bytes: bytes, auswahl: list[str] | None = None) -> dict:
     LEERE Liste ist dagegen eine Aussage („nichts ausgewählt") und wird
     abgelehnt, statt kommentarlos ein Nichts-Ergebnis zu melden.
 
+    Ablauf in zwei Phasen: (1) alles Gewählte wird gestreamt in ein Zwischenverzeichnis
+    ausgepackt (CRC jedes Eintrags geprüft) — scheitert hier etwas, bleibt der laufende
+    Stand unberührt; (2) jede Datei wird per Umbenennen an ihren Platz gesetzt, die alte
+    zuvor beiseitegelegt; scheitert ein Schritt, kommt der alte Stand vollständig zurück.
+    settings.json ist der letzte Schritt (Konsistenz-Anker: scheitert vorher etwas, bleibt
+    sie unberührt — kein Halbzustand aus neuen Postfach-Flags und altem Betriebsmodus).
+
     Returns {"ok": bool, "restored_files": int, "warnings": list[str], "error": str}
     """
+    import shutil
+    import uuid
     errors = validate_backup(zip_bytes)
     if errors:
         return {"ok": False, "error": errors[0], "restored_files": 0, "warnings": []}
@@ -474,27 +489,32 @@ def restore_backup(zip_bytes: bytes, auswahl: list[str] | None = None) -> dict:
                     "restored_files": 0, "warnings": []}
 
     warnings: list[str] = []
-    restored = 0
-
+    plan: list[tuple[Path, Path, bool]] = []          # (Ziel, ausgepackt, geheim)
+    kennung = uuid.uuid4().hex[:8]
+    arbeit = DATA_DIR / "backup-tmp" / f"restore-{kennung}"
+    vorlagen_arbeit = TEMPLATE_DIR / f".restore-{kennung}"
+    angelegt: list[tuple[Path, Path | None]] = []     # (Ziel, beiseitegelegte alte Datei oder None)
+    settings_ziel = None
+    settings_staged = None
     try:
-        with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
-            # settings.json ZULETZT schreiben: Es ist der Konsistenz-Anker (REINJECT_MODE,
-            # MAILBOX_CONFIG, …). Scheitert vorher ein anderer File-Write (z.B. templates/
-            # mit PermissionError), bleibt die alte settings.json unberührt → kein Halbzustand,
-            # bei dem die Postfach-Flags schon neu, der Modus aber noch alt ist.
-            for entry in zf.infolist():
-                name = entry.filename
-                if entry.is_dir() or name in ("README.txt", "data/settings.json"):
-                    continue
-                # Die Auswahl wirkt NUR einschränkend. Alle bisherigen Schranken
-                # darunter (Zip-Slip, ausgeschlossene Unterverzeichnisse) bleiben
-                # bestehen — ein Name aus dem Browser darf nichts freischalten,
-                # was der Weg ohne Auswahl nicht auch schreiben würde.
-                if gewaehlt is not None and name not in gewaehlt:
-                    continue
+        with zipfile.ZipFile(_zip_quelle(zip_bytes)) as zf:
+            gewaehlte = [e for e in zf.infolist()
+                         if not e.is_dir() and e.filename != "README.txt"
+                         and (gewaehlt is None or e.filename in gewaehlt)]
+            bedarf = int(sum(e.file_size for e in gewaehlte) * 1.2)
+            DATA_DIR.mkdir(parents=True, exist_ok=True)
+            frei = shutil.disk_usage(DATA_DIR).free
+            if frei < bedarf:
+                return {"ok": False, "restored_files": 0, "warnings": [],
+                        "error": f"Zu wenig freier Speicherplatz für die Wiederherstellung: {frei // 2**20} MB frei, "
+                                 f"etwa {bedarf // 2**20} MB nötig. Nichts wurde verändert."}
+            arbeit.mkdir(parents=True, exist_ok=True)
 
+            # Phase 1: auspacken (gestreamt), nichts Laufendes anfassen
+            for entry in gewaehlte:
+                name = entry.filename
                 if name.startswith("data/"):
-                    rel    = name[len("data/"):]
+                    rel = name[len("data/"):]
                     # Zip-Slip-Schutz über secure_io.safe_join: ein blosser
                     # startswith()-Vergleich liesse Geschwisterpfade mit gleichem
                     # Präfix durch (/app/data-evil). Siehe dort.
@@ -503,17 +523,18 @@ def restore_backup(zip_bytes: bytes, auswahl: list[str] | None = None) -> dict:
                         warnings.append(f"Übersprungen (ungültiger Pfad): {name}")
                         continue
                     # Ausgeschlossene Unterverzeichnisse nicht wiederherstellen
-                    parts = Path(rel).parts
-                    if _ausgeschlossen(parts):
+                    if _ausgeschlossen(Path(rel).parts):
                         continue
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    # ZWINGEND ueber secure_io: ohne das schriebe der
-                    # Wiederherstellungspfad auth.pfx, settings.json und
-                    # S/MIME-Privatschluessel mit umask-Rechten (644) zurueck —
-                    # er verschlechterte die Rechte also genau dann, wenn ein
-                    # Betreiber ein Problem behebt.
-                    secure_io.write_secret_bytes(target, zf.read(name))
-                    restored += 1
+                    staged = arbeit / f"{len(plan):05d}"
+                    with zf.open(entry) as quelle, open(staged, "wb") as ziel:
+                        shutil.copyfileobj(quelle, ziel, 1 << 20)
+                    if rel == "settings.json":
+                        settings_ziel, settings_staged = target, staged
+                        staged = arbeit / "settings.neu"
+                        settings_staged.rename(staged)
+                        settings_staged = staged
+                        continue                        # kommt zuletzt, mit Zusammenführung
+                    plan.append((target, staged, True))
                     if rel == "auth.pfx":
                         warnings.append(
                             "AUTH_PFX_RESTORED: auth.pfx wurde aus dem Backup "
@@ -523,63 +544,76 @@ def restore_backup(zip_bytes: bytes, auswahl: list[str] | None = None) -> dict:
                         )
 
                 elif name.startswith("templates/"):
-                    rel    = name[len("templates/"):]
+                    rel = name[len("templates/"):]
                     target = secure_io.safe_join(TEMPLATE_DIR, rel)
                     if target is None:
                         warnings.append(f"Übersprungen (ungültiger Pfad): {name}")
                         continue
-                    target.parent.mkdir(parents=True, exist_ok=True)
+                    vorlagen_arbeit.mkdir(parents=True, exist_ok=True)
+                    staged = vorlagen_arbeit / f"{len(plan):05d}"
+                    with zf.open(entry) as quelle, open(staged, "wb") as ziel:
+                        shutil.copyfileobj(quelle, ziel, 1 << 20)
                     # Signaturvorlagen sind KEINE Geheimnisse — hier absichtlich
-                    # kein secure_io: write_secret_bytes() würde auch das
+                    # kein secure_io: ensure_dir() würde auch das
                     # Vorlagenverzeichnis auf 700 ziehen, und der Betreiber
                     # bearbeitet diese Dateien vom Host aus.
-                    target.write_bytes(zf.read(name))
-                    restored += 1
+                    plan.append((target, staged, False))
 
-            # Jetzt – nach allen anderen Dateien – die settings.json schreiben.
-            # USER_BOOKINGS (auto-ermittelte Bookings-URLs) aus dem laufenden System
-            # mergen, damit nach dem Restore ermittelte URLs nicht verloren gehen.
-            # Auch hier gilt die Auswahl: Wer nur eine Vorlage zurückholt, will
-            # seine laufende Konfiguration NICHT überschrieben bekommen. Ohne
-            # diese Bedingung wäre die Einstellungsdatei die eine Datei, die
-            # sich nicht abwählen lässt — und ausgerechnet sie trägt die
-            # Postfach-Zuordnungen und den Betriebsmodus.
-            if ("data/settings.json" in zf.namelist()
-                    and (gewaehlt is None or "data/settings.json" in gewaehlt)):
-                target = secure_io.safe_join(DATA_DIR, "settings.json")
-                if target is not None:
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    backup_settings_bytes = zf.read("data/settings.json")
-                    try:
-                        current_settings_path = DATA_DIR / "settings.json"
-                        if current_settings_path.exists():
-                            current = json.loads(current_settings_path.read_bytes())
-                            backup_settings = json.loads(backup_settings_bytes)
-                            # Merge: current USER_BOOKINGS win over backup (auto-fetched data)
-                            live_bookings = current.get("USER_BOOKINGS") or {}
-                            if live_bookings:
-                                merged = {**backup_settings.get("USER_BOOKINGS", {}), **live_bookings}
-                                backup_settings["USER_BOOKINGS"] = merged
-                                backup_settings_bytes = json.dumps(backup_settings, ensure_ascii=False, indent=2).encode()
-                                warnings.append(
-                                    f"USER_BOOKINGS: {texte.zahl(len(live_bookings), 'Bookings-URL', 'Bookings-URLs')} aus dem "
-                                    "laufenden System in die wiederhergestellten Einstellungen übernommen."
-                                )
-                    except Exception as merge_exc:
-                        log.warning("Backup restore: USER_BOOKINGS merge failed: %s", merge_exc)
-                    # ZWINGEND ueber secure_io — dieselbe Begruendung wie oben in
-                    # der Schleife, und settings.json ist die heikelste Datei
-                    # ueberhaupt (CLIENT_SECRET). Sie wird hier nachgelagert
-                    # geschrieben, ausserhalb der Schleife.
-                    #
-                    # `write_bytes()` uebernimmt die Rechte einer BESTEHENDEN
-                    # Datei — auf einem eingerichteten Gateway bleibt es deshalb
-                    # bei 600. Existiert settings.json aber noch nicht, entsteht
-                    # sie mit umask-Rechten (meist 644). Genau
-                    # das ist der Wiederherstellungsfall auf einem frischen
-                    # System, also der einzige, auf den es ankommt.
-                    secure_io.write_secret_bytes(target, backup_settings_bytes)
-                    restored += 1
+            # settings.json: USER_BOOKINGS (auto-ermittelte Bookings-URLs) aus dem laufenden System
+            # mergen, damit nach dem Restore ermittelte URLs nicht verloren gehen. Auch hier gilt die
+            # Auswahl: Wer nur eine Vorlage zurückholt, will seine laufende Konfiguration NICHT
+            # überschrieben bekommen (settings_ziel bleibt dann None).
+            if settings_ziel is not None:
+                backup_settings_bytes = settings_staged.read_bytes()
+                try:
+                    current_settings_path = DATA_DIR / "settings.json"
+                    if current_settings_path.exists():
+                        current = json.loads(current_settings_path.read_bytes())
+                        backup_settings = json.loads(backup_settings_bytes)
+                        # Merge: current USER_BOOKINGS win over backup (auto-fetched data)
+                        live_bookings = current.get("USER_BOOKINGS") or {}
+                        if live_bookings:
+                            merged = {**backup_settings.get("USER_BOOKINGS", {}), **live_bookings}
+                            backup_settings["USER_BOOKINGS"] = merged
+                            backup_settings_bytes = json.dumps(backup_settings, ensure_ascii=False,
+                                                               indent=2).encode()
+                            warnings.append(
+                                f"USER_BOOKINGS: {texte.zahl(len(live_bookings), 'Bookings-URL', 'Bookings-URLs')} aus dem "
+                                "laufenden System in die wiederhergestellten Einstellungen übernommen."
+                            )
+                except Exception as merge_exc:
+                    log.warning("Backup restore: USER_BOOKINGS merge failed: %s", merge_exc)
+                settings_staged.write_bytes(backup_settings_bytes)
+                plan.append((settings_ziel, settings_staged, True))
+
+        # Phase 2: einsetzen. Jede alte Datei wird zuerst beiseitegelegt, damit ein Fehler alles zurückdreht.
+        beiseite = arbeit / "alt"
+        beiseite.mkdir(parents=True, exist_ok=True)
+        for n, (target, staged, geheim) in enumerate(plan):
+            # ZWINGEND Rechte wie secure_io: ohne das kämen Anmeldezertifikat, Einstellungen und
+            # S/MIME-Privatschluessel mit umask-Rechten (644) zurück — die Wiederherstellung
+            # verschlechterte die Rechte genau dann, wenn ein Betreiber ein Problem behebt.
+            if geheim:
+                secure_io.ensure_dir(target.parent)
+                staged.chmod(0o600)
+            else:
+                target.parent.mkdir(parents=True, exist_ok=True)
+            alt = None
+            if target.exists():
+                alt = beiseite / f"{n:05d}"
+                os.replace(target, alt)
+            angelegt.append((target, alt))
+            try:
+                os.replace(staged, target)
+            except OSError:
+                # anderes Dateisystem (eingehängtes Vorlagenverzeichnis): neben dem Ziel anlegen
+                tmp = target.with_name(target.name + f".restore-{n}")
+                try:
+                    shutil.copyfile(staged, tmp)
+                    os.replace(tmp, target)
+                finally:
+                    tmp.unlink(missing_ok=True)
+        restored = len(plan)
 
         # Settings live neu laden
         try:
@@ -592,5 +626,97 @@ def restore_backup(zip_bytes: bytes, auswahl: list[str] | None = None) -> dict:
         return {"ok": True, "restored_files": restored, "warnings": warnings, "error": ""}
 
     except Exception as exc:
-        log.error("Backup restore failed: %s", exc)
-        return {"ok": False, "error": str(exc), "restored_files": restored, "warnings": warnings}
+        log.error("Backup restore failed: %s — alter Stand wird wiederhergestellt", exc)
+        for target, alt in reversed(angelegt):
+            try:
+                if alt is not None and alt.exists():
+                    os.replace(alt, target)
+                elif alt is None:
+                    target.unlink(missing_ok=True)
+            except OSError as rexc:
+                log.error("Rückfall für %s fehlgeschlagen: %s", target, rexc)
+                warnings.append(f"Rückfall für {target.name} fehlgeschlagen: {rexc}")
+        return {"ok": False, "error": f"{exc} — der bisherige Stand wurde belassen bzw. wiederhergestellt.",
+                "restored_files": 0, "warnings": warnings}
+    finally:
+        shutil.rmtree(arbeit, ignore_errors=True)
+        shutil.rmtree(vorlagen_arbeit, ignore_errors=True)
+
+
+def _entschluesseln_datei(quelle: Path, ziel: Path, passwort: str) -> None:
+    """Gestreamt entschlüsseln; das GCM-Tag (letzte 16 Byte) wird am Ende geprüft. `ziel` ist bis zum
+    Abschluss NICHT vertrauenswürdig — bei jedem Fehler löscht diese Funktion es."""
+    from cryptography.exceptions import InvalidTag
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+    if not passwort:
+        raise PasswortFehler("Dieses Backup ist verschlüsselt — Passwort angeben.")
+    a = len(MAGIE)
+    laenge = quelle.stat().st_size
+    if laenge < a + _SALZ + _NONCE + 16:
+        raise PasswortFehler("Passwort falsch oder Datei beschädigt.")
+    with open(quelle, "rb") as ein:
+        kopf = ein.read(a + _SALZ + _NONCE)
+        salz, nonce = kopf[a:a + _SALZ], kopf[a + _SALZ:]
+        ein.seek(laenge - 16)
+        tag = ein.read(16)
+        ein.seek(len(kopf))
+        rest = laenge - len(kopf) - 16
+        dec = Cipher(algorithms.AES(_schluessel(passwort, salz)), modes.GCM(nonce, tag)).decryptor()
+        dec.authenticate_additional_data(kopf)
+        try:
+            with open(ziel, "wb") as aus:
+                while rest > 0:
+                    block = ein.read(min(1 << 20, rest))
+                    rest -= len(block)
+                    aus.write(dec.update(block))
+                dec.finalize()
+        except (InvalidTag, ValueError):
+            ziel.unlink(missing_ok=True)
+            raise PasswortFehler("Passwort falsch oder Datei beschädigt.") from None
+        except BaseException:
+            ziel.unlink(missing_ok=True)
+            raise
+
+
+def upload_uebernehmen(quelle, passwort: str = "") -> Path:
+    """Hochgeladene Datei (Dateiobjekt) → Pfad einer geprüften, unverschlüsselten ZIP-Datei in
+    data/backup-tmp/. Alles gestreamt: Der Speicherbedarf hängt nicht von der Größe ab. Entschlüsselung
+    (GCM-Tag) und ZIP-Prüfung (CRC aller Einträge) laufen VOR jedem Eingriff in data/. Der Aufrufer
+    löscht die Datei danach (`backup_aufraeumen`). Raises PasswortFehler, BackupFehler."""
+    import shutil
+    import uuid
+    arbeit = DATA_DIR / "backup-tmp"
+    arbeit.mkdir(parents=True, exist_ok=True)
+    quelle.seek(0, 2)
+    groesse = quelle.tell()
+    quelle.seek(0)
+    frei = shutil.disk_usage(DATA_DIR).free
+    bedarf = int(groesse * 2.2)
+    if frei < bedarf:
+        raise BackupFehler(f"Zu wenig freier Speicherplatz für die Wiederherstellung: {frei // 2**20} MB frei, "
+                           f"etwa {bedarf // 2**20} MB nötig.")
+    kennung = uuid.uuid4().hex[:8]
+    roh = arbeit / f"upload-{kennung}.bin"
+    klar = arbeit / f"upload-{kennung}.zip"
+    try:
+        with open(roh, "wb") as f:
+            shutil.copyfileobj(quelle, f, 1 << 20)
+        with open(roh, "rb") as f:
+            verschluesselt = f.read(len(MAGIE)) == MAGIE
+        if verschluesselt:
+            _entschluesseln_datei(roh, klar, passwort)
+            roh.unlink(missing_ok=True)
+        else:
+            os.replace(roh, klar)
+        try:
+            with zipfile.ZipFile(klar) as zf:
+                if zf.testzip() is not None:
+                    raise BackupFehler("Das Backup ist beschädigt (Prüfsumme einer Datei stimmt nicht).")
+        except zipfile.BadZipFile:
+            raise BackupFehler("Ungültige ZIP-Datei.") from None
+        return klar
+    except BaseException:
+        klar.unlink(missing_ok=True)
+        raise
+    finally:
+        roh.unlink(missing_ok=True)

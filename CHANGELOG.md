@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.140 — 2026-12-12 — Backup wiederherstellen: gestreamt, vorab geprüft, mit Rückfall
+
+- Das Wiederherstellen las die hochgeladene Datei vollständig in den Arbeitsspeicher, entschlüsselte sie dort als Ganzes und schrieb danach Datei für Datei in `data/`. Bei großen Backups konnte der Vorgang am Speicher scheitern, und ein Fehler mittendrin ließ einen Mischstand aus altem und wiederhergestelltem Zustand zurück. Jetzt wird die Datei in Blöcken auf die Platte geschrieben und gestreamt entschlüsselt; die Prüfsumme der Verschlüsselung (falsches Passwort, geändertes oder abgeschnittenes Backup) und die Prüfsummen aller Dateien im ZIP werden geprüft, bevor irgendetwas in `data/` oder `templates/` angefasst wird. Ein beschädigtes Backup wird mit einer Fehlermeldung abgelehnt; der laufende Stand bleibt unverändert.
+- Eingesetzt wird per Umbenennen: Jede ersetzte Datei wird zuvor beiseitegelegt, die Einstellungen kommen als Letztes. Scheitert ein Schritt, kommt der bisherige Stand vollständig zurück. Vorab wird der freie Platz geprüft.
+
+**Zu tun:** nichts.
+
 ## v1.15.139 — 2026-12-12 — Zertifikatseinstellungen je Postfach gehen bei gleichzeitigen Änderungen nicht mehr verloren
 
 - Die Zertifikatseinstellungen je Postfach (Bezugsweg, „Automatisch erneuern“, Test-/Echtbetrieb) wurden an acht Stellen gelesen, geändert und als Ganzes zurückgeschrieben: beim Speichern in der Oberfläche, bei der Sammelbestellung, beim Abwählen über den Link in der Vorankündigung, beim Widerruf eines Zertifikats, bei der Umstellung der Testumgebung und beim Festhalten des Bezugswegs. Änderte in der Zwischenzeit eine andere Stelle denselben Bestand (etwa ein Sammellauf, während jemand in der Oberfläche speichert), überschrieb der spätere Schreiber die Änderung des früheren. Alle Stellen schreiben jetzt in einem Schritt (lesen, ändern, schreiben unter einer Sperre), wie es für die Postfachliste schon gilt.

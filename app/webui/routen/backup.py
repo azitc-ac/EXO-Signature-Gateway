@@ -114,14 +114,17 @@ async def api_backup_download(abruf: str = "", user: str = Depends(_require_admi
     )
 
 
-def _oeffnen(data: bytes, passwort: str) -> bytes | dict:
-    """Hochgeladene Datei entschlüsseln — oder die Fehlerantwort liefern."""
+def _oeffnen(datei, passwort: str) -> Path | dict:
+    """Hochgeladene Datei gestreamt ablegen, entschlüsseln und prüfen — oder die Fehlerantwort liefern.
+    Der Aufrufer löscht die zurückgegebene Datei (`backup_aufraeumen`)."""
     import backup_manager as _bm
     try:
-        return _bm.oeffnen(data, passwort)
+        return _bm.upload_uebernehmen(datei, passwort)
     except _bm.PasswortFehler as exc:
         return {"ok": False, "error": str(exc), "passwort_noetig": True,
                 "gruppen": [], "restored_files": 0, "warnings": []}
+    except _bm.BackupFehler as exc:
+        return {"ok": False, "error": str(exc), "gruppen": [], "restored_files": 0, "warnings": []}
 
 
 @router.post("/api/backup/inspect")
@@ -138,12 +141,15 @@ async def api_backup_inspect(
     """
     import backup_manager as _bm
     data = await asyncio.get_event_loop().run_in_executor(
-        None, _oeffnen, await file.read(), passwort)
+        None, _oeffnen, file.file, passwort)
     if isinstance(data, dict):
         return JSONResponse(data)
-    ergebnis = await asyncio.get_event_loop().run_in_executor(
-        None, _bm.inspect_backup, data
-    )
+    try:
+        ergebnis = await asyncio.get_event_loop().run_in_executor(
+            None, _bm.inspect_backup, data
+        )
+    finally:
+        _bm.backup_aufraeumen(data)
     return JSONResponse(ergebnis)
 
 
@@ -163,11 +169,6 @@ async def api_backup_restore(
     """
     import backup_manager as _bm
     import json as _json
-    data = await asyncio.get_event_loop().run_in_executor(
-        None, _oeffnen, await file.read(), passwort)
-    if isinstance(data, dict):
-        return JSONResponse(data)
-
     gewaehlt = None
     if auswahl.strip():
         try:
@@ -177,7 +178,14 @@ async def api_backup_restore(
         if not isinstance(gewaehlt, list):
             raise HTTPException(400, "Auswahl muss eine Liste von Dateinamen sein")
 
-    result = await asyncio.get_event_loop().run_in_executor(
-        None, _bm.restore_backup, data, gewaehlt
-    )
+    data = await asyncio.get_event_loop().run_in_executor(
+        None, _oeffnen, file.file, passwort)
+    if isinstance(data, dict):
+        return JSONResponse(data)
+    try:
+        result = await asyncio.get_event_loop().run_in_executor(
+            None, _bm.restore_backup, data, gewaehlt
+        )
+    finally:
+        _bm.backup_aufraeumen(data)
     return JSONResponse(result)
