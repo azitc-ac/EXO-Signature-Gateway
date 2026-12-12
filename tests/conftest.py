@@ -167,6 +167,16 @@ def _smime_optionen_datenbank(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _addin_ereignisse_datenbank(tmp_path, monkeypatch):
+    """Die Ereigniszähler des Senden-Add-ins liegen in einer eigenen sqlite-Datei (addin_ereignisse.py)."""
+    import addin_ereignisse
+    monkeypatch.setattr(addin_ereignisse, "_DB", tmp_path / "addin_ereignisse.db")
+    addin_ereignisse._zuruecksetzen()
+    yield
+    addin_ereignisse._zuruecksetzen()
+
+
+@pytest.fixture(autouse=True)
 def _gesundheit_datenbank(tmp_path, monkeypatch):
     """Die Postfach-Gesundheit liegt in einer eigenen sqlite-Datei (gesundheit_store.py).
     Jeder Test bekommt eine leere; sonst sähe er die Einträge des vorigen — und schriebe in das

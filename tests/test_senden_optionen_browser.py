@@ -238,3 +238,19 @@ def test_ohne_dialog_kein_anmelden_knopf_sondern_alltagssatz():
         assert not seite.evaluate(_SICHT, "anmelden")
         assert "konnten gerade nicht geladen werden" in seite.inner_text("#status")
     _seite(pruefen)
+
+
+def test_fehlermeldung_ist_eine_abgesetzte_zeile_hell_und_dunkel():
+    """„Nicht gespeichert: …“ steht als Zeile mit eigenem Hintergrund und Rahmen, nicht als Fließtext."""
+    def pruefen(seite):
+        for thema in ("light", "dark"):
+            seite.evaluate("(t) => document.documentElement.setAttribute('data-theme', t)", thema)
+            seite.evaluate("""() => { const m = document.getElementById('m-signieren');
+                m.textContent = 'Nicht gespeichert: Beispiel'; m.setAttribute('data-zustand', 'fehler'); }""")
+            st = seite.evaluate("""() => { const c = getComputedStyle(document.getElementById('m-signieren'));
+                return {bg: c.backgroundColor, rand: c.borderTopWidth, farbe: c.color}; }""")
+            assert st["bg"] != "rgba(0, 0, 0, 0)" and st["rand"] == "1px", (thema, st)
+        hell = seite.evaluate("() => { document.documentElement.setAttribute('data-theme','light'); return getComputedStyle(document.getElementById('m-signieren')).backgroundColor; }")
+        dunkel = seite.evaluate("() => { document.documentElement.setAttribute('data-theme','dark'); return getComputedStyle(document.getElementById('m-signieren')).backgroundColor; }")
+        assert hell != dunkel
+    _seite(pruefen)

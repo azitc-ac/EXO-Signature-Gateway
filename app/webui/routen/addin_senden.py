@@ -21,10 +21,11 @@ import uuid as _uuid
 from pathlib import Path
 from xml.sax.saxutils import escape as _esc
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 import settings_store
+from webui.deps import _require_admin
 from webui.hilfen import _addin_base_url
 from webui.routen.addin import _NO_STORE
 
@@ -40,6 +41,8 @@ OPTIONEN_HTML = "/addin/senden/optionen"
 OPTIONEN_API = "/api/addin/senden/optionen"
 EINSTELLUNG_API = "/api/addin/senden/einstellung"
 LAUFZEIT_API = "/api/addin/senden/laufzeit"
+ZAEHLER_API = "/api/addin/senden/zaehler"
+EREIGNISSE_ADMIN_API = "/api/addin/senden/ereignisse"
 from smime_kopf import KOPF      # eine Quelle für Add-in und Gateway
 from webui.routen.addin import befehl_icon
 # Feste Fassung: Das Manifest soll sich nicht mehr ändern (Verteilung dauert 24–72 h).
@@ -261,11 +264,13 @@ _OPTIONEN_SEITE = """
  .warnung{margin:5px 0 0 24px;padding:7px 9px;border:1px solid #fcd34d;background:#fef3c7;color:#92400e;border-radius:6px;font-size:12px}
  .meldung{margin:3px 0 0 24px;font-size:12px;min-height:1em}
  [data-zustand=ok]{color:#166534} [data-zustand=fehler]{color:#991b1b} [data-zustand=laeuft]{color:#64748b}
+ .meldung[data-zustand=fehler]{margin-top:6px;padding:4px 8px;border:1px solid #fca5a5;border-radius:4px;background:#fef2f2;font-weight:600}
  input:disabled+span{color:#6b7280}
  :root[data-theme=dark] .box,:root[data-theme=dark] .warnung{background:#422006;border-color:#854d0e;color:#fde68a}
  :root[data-theme=dark] .erklaerung{color:#94a3b8}
  :root[data-theme=dark] [data-zustand=ok]{color:#bbf7d0} :root[data-theme=dark] [data-zustand=fehler]{color:#fecaca}
  :root[data-theme=dark] [data-zustand=laeuft]{color:#94a3b8}
+ :root[data-theme=dark] .meldung[data-zustand=fehler]{background:#3b1d1d;border-color:#7f1d1d}
  :root[data-theme=dark] h1{color:#60a5fa} :root[data-theme=dark] input:disabled+span{color:#94a3b8}
 </style>
 <h1>S/MIME-Optionen</h1>
@@ -315,7 +320,7 @@ def laufzeit_quelltext(base: str) -> str:
     konf = _json.dumps({**_av.naa_konfiguration(), "einstellung": base + EINSTELLUNG_API,
                         "kopf": KOPF, "identkopf": _av.exchange_identitaet.KOPF,
                         "api": base + _av.SIGNATUR_API, "vorlagekopf": sig_thread.VORLAGE_KOPF,
-                        "laufzeit": base + LAUFZEIT_API, "optionen": base + OPTIONEN_API,
+                        "laufzeit": base + LAUFZEIT_API, "zaehler": base + ZAEHLER_API, "optionen": base + OPTIONEN_API,
                         "fassung": config_version(),
                         "meldung": base + _av.MELDUNG_API})
     return (_av.MSAL_DATEI.read_text(encoding="utf-8")
@@ -423,3 +428,46 @@ async def senden_laufzeit_melden(request: Request):
     gemerkt = await asyncio.to_thread(addin_laufzeit.gesehen, email, _plattform(request) + addin_laufzeit.SENDEN,
                                       request.query_params.get("js"))
     return JSONResponse({"gemerkt": bool(gemerkt)}, headers={**_CORS_ANMELDUNG, "Cache-Control": _NO_STORE})
+
+
+_zaehler_minute = {"minute": 0, "n": 0}
+ZAEHLER_JE_MINUTE = 600          # Obergrenze für das ganze Gateway; darüber 429 (der Handler ignoriert es)
+
+
+@router.options(ZAEHLER_API)
+async def senden_zaehler_vorab():
+    return Response(status_code=204, headers=_CORS_ZAEHLER)
+
+
+_CORS_ZAEHLER = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type",
+                 "Access-Control-Allow-Methods": "POST, OPTIONS"}
+
+
+@router.post(ZAEHLER_API)
+async def senden_zaehler(request: Request):
+    """Ereigniszähler des Senden-Add-ins ({client, z: {neueMail: n, …}}). Ohne Anmeldung, ohne Adresse:
+    nur Zähler je Ereignis und Client (addin_ereignisse). Begrenzt: Obergrenze je Minute für das ganze
+    Gateway, nur bekannte Ereignisse, höchstens 20 Clients je Tag."""
+    import time
+    import addin_ereignisse
+    minute = int(time.time() // 60)
+    if _zaehler_minute["minute"] != minute:
+        _zaehler_minute.update(minute=minute, n=0)
+    _zaehler_minute["n"] += 1
+    if _zaehler_minute["n"] > ZAEHLER_JE_MINUTE:
+        return Response(status_code=429, headers=_CORS_ZAEHLER)
+    try:
+        daten = await request.json()
+    except Exception:                                        # noqa: BLE001
+        daten = {}
+    if not isinstance(daten, dict):
+        daten = {}
+    await asyncio.to_thread(addin_ereignisse.zaehlen, daten.get("client"), daten.get("z"))
+    return Response(status_code=204, headers=_CORS_ZAEHLER)
+
+
+@router.get(EREIGNISSE_ADMIN_API)
+async def senden_ereignisse_heute(_user: str = Depends(_require_admin)):
+    """Für die Verwaltung: Ereigniszähler des Tages, damit sichtbar ist, ob die Handler laufen."""
+    import addin_ereignisse
+    return JSONResponse(await asyncio.to_thread(addin_ereignisse.heute), headers={"Cache-Control": _NO_STORE})

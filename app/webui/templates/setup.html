@@ -1152,6 +1152,7 @@
         </label>
       </div>
       <p class="hint" style="margin:0 0 8px">Ausgeschaltet gilt das bisherige Verhalten: Alle Mails werden signiert, kein Hinweis.</p>
+      <p class="hint" id="smime-ereignisse" style="margin:0 0 8px">Ereignisse des Add-ins heute: wird geladen …</p>
 
       {% if addin_lokal %}
       <details class="feld-gruppe" id="addin-lokal" style="margin-bottom:4px">
@@ -3263,6 +3264,22 @@ async function smimeOptionUmschalten(cb, schluessel) {
     cb.checked = !cb.checked;
   }
 }
+
+// Zähler der Add-in-Ereignisse: Die Null ist die Meldung — die Zeile steht immer da, mit Bezugsgröße.
+async function smimeEreignisseLaden() {
+  var z = document.getElementById('smime-ereignisse');
+  if (!z) return;
+  var d = await getJSON('/api/addin/senden/ereignisse');
+  if (!d || !d.ok) { z.textContent = 'Ereignisse des Add-ins: nicht abrufbar.'; return; }
+  var namen = { neueMail: 'Neue Mail', empfaenger: 'Empfänger geändert', absender: 'Absender geändert', infoleiste: 'Infoleiste' };
+  var summe = 0, teile = [];
+  Object.keys(namen).forEach(function (k) { var n = (d.summe && d.summe[k]) || 0; summe += n; teile.push(namen[k] + ' ' + n); });
+  var clients = Object.keys(d.clients || {}).length;
+  z.textContent = 'Ereignisse des Add-ins heute (' + d.tag + '): ' + teile.join(', ') + ' — insgesamt ' + summe
+    + (summe === 0 ? '. Noch kein Ereignis eingegangen: Outlook übernimmt ein neues Manifest nach der Zustimmung erst nach 24 bis 72 Stunden.'
+                   : ' von ' + anzahlText(clients, 'Client', 'Clients') + '.');
+}
+document.addEventListener('DOMContentLoaded', smimeEreignisseLaden);
 
 async function sendenPruefungUmschalten(cb) {
   if (!await savePartial({ SENDEN_PRUEFUNG_AKTIV: cb.checked }, 'senden-pruefung-result')) {

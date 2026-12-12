@@ -280,6 +280,13 @@
     "name": "senden_einstellung"
   },
   {
+    "pfad": "/api/addin/senden/ereignisse",
+    "methoden": [
+      "GET"
+    ],
+    "name": "senden_ereignisse_heute"
+  },
+  {
     "pfad": "/api/addin/senden/laufzeit",
     "methoden": [
       "GET"
@@ -313,6 +320,20 @@
       "POST"
     ],
     "name": "senden_optionen_speichern"
+  },
+  {
+    "pfad": "/api/addin/senden/zaehler",
+    "methoden": [
+      "OPTIONS"
+    ],
+    "name": "senden_zaehler_vorab"
+  },
+  {
+    "pfad": "/api/addin/senden/zaehler",
+    "methoden": [
+      "POST"
+    ],
+    "name": "senden_zaehler"
   },
   {
     "pfad": "/api/addin/signature",

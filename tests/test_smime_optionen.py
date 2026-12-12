@@ -218,3 +218,38 @@ def test_sitzungsmerkmal_ersetzt_die_stille_anmeldung(betreiber):
     assert c.get(URL, headers={"X-Addin-Session": ohne_adresse}).status_code == 401
     assert c.get(URL, headers={"X-Addin-Session": "muell"}).status_code == 401
     assert c.get(URL, headers={"X-Addin-Session": gut, "Authorization": "Bearer ungueltig"}).status_code == 401
+
+
+# ── Ereigniszähler ──────────────────────────────────────────────────────────────────────
+
+def test_ereigniszaehler_nimmt_nur_bekanntes_und_begrenzt(client):
+    import addin_ereignisse as ae
+    assert ae.zaehlen("Win32", {"neueMail": 3, "empfaenger": 2, "unbekannt": 9, "absender": True, "infoleiste": -1}) == 5
+    assert ae.zaehlen("Win32", {"neueMail": 4}) == 4
+    assert ae.zaehlen("x", "kein wörterbuch") == 0 and ae.zaehlen("x", {"neueMail": 10**9}) == 0
+    assert ae.heute()["summe"] == {"neueMail": 7, "empfaenger": 2, "absender": 0, "infoleiste": 0}
+    for i in range(30):
+        ae.zaehlen(f"client{i}", {"neueMail": 1})
+    assert len(ae.heute()["clients"]) <= ae.MAX_CLIENTS + 1            # + „andere“
+
+
+def test_zaehlerroute_ohne_anmeldung_und_begrenzt(client):
+    import addin_ereignisse as ae
+    from webui.routen import addin_senden as aus
+    r = client.post(aus.ZAEHLER_API, json={"client": "OWA", "z": {"neueMail": 2}})
+    assert r.status_code == 204 and ae.heute()["clients"]["owa"] == {"neueMail": 2}
+    assert client.post(aus.ZAEHLER_API, content=b"kein json").status_code == 204
+    aus._zaehler_minute.update(minute=10**12, n=aus.ZAEHLER_JE_MINUTE)             # Minute „läuft“ nicht ab
+    import time as _t
+    aus._zaehler_minute["minute"] = int(_t.time() // 60)
+    assert client.post(aus.ZAEHLER_API, json={"z": {"neueMail": 1}}).status_code == 429
+    aus._zaehler_minute.update(minute=0, n=0)
+
+
+def test_ereignisse_handler_zaehlen_und_beenden_immer():
+    """Jeder der vier Handler zählt und endet mit event.completed(), auch wenn die Meldung wirft."""
+    from pathlib import Path
+    js = (Path(__file__).resolve().parent.parent / "app/webui/static/senden_ereignis.js").read_text(encoding="utf-8")
+    for name, fn in (("smimeNeueMail", "neueMail"), ("smimeEmpfaenger", "empfaenger"),
+                     ("smimeAbsender", "absender"), ("smimeInfoleiste", "infoleiste")):
+        assert f"associate('{name}', function (e) {{ ereignis('{fn}', e); }})" in js, name

@@ -108,6 +108,7 @@ ERLAUBT_OHNE_ANMELDUNG: dict[str, str] = {
     "/addin/probe-senden/laufzeit.js":   "Diagnose-Add-in, nur mit Umgebungsvariable (sonst 404); enthält keine Geheimnisse",
     "/api/addin/probe-senden/ergebnis":  "Diagnose-Add-in meldet Client und Ergebnis ins Protokoll; nur mit Umgebungsvariable, gekürzt, 60 je Stunde",
     "/api/addin/meldung":             "Fehlerbericht aus Outlook ins Protokoll — auch ohne Anmeldung (gescheiterter Token-Abruf ist selbst eine Ursache); gekürzt, begrenzt je Absender und Stunde",
+    "/api/addin/senden/zaehler":     "Ereigniszähler des Senden-Add-ins aus Outlook — auch ohne Anmeldung (Handler ohne Dialog); nur Zähler je Ereignis und Client, bekannte Namen, Obergrenze je Minute für das ganze Gateway",
     "/addin/tab/sitzung":             "Ist die stille Anmeldung von Tab und Aufgabenbereich: prüft ein Entra-Zugriffstoken (NAA) "
                                         "oder ein Exchange-Identitätstoken (nur Hybrid-Nutzer), vergibt nur ROLE_SELF",
     # Self-Service-SEITE: öffentliches HTML wie /addin/compose — die Navigation

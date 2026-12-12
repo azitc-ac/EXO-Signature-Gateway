@@ -27,10 +27,10 @@
     Office.actions.associate('knopfVerschluesseln', knopfVerschluesseln);
     Office.actions.associate('knopfSignieren', knopfSignieren);
     Office.actions.associate('beimSenden', beimSenden);
-    Office.actions.associate('smimeNeueMail', sofortFertig);
-    Office.actions.associate('smimeEmpfaenger', sofortFertig);
-    Office.actions.associate('smimeAbsender', sofortFertig);
-    Office.actions.associate('smimeInfoleiste', sofortFertig);
+    Office.actions.associate('smimeNeueMail', function (e) { ereignis('neueMail', e); });
+    Office.actions.associate('smimeEmpfaenger', function (e) { ereignis('empfaenger', e); });
+    Office.actions.associate('smimeAbsender', function (e) { ereignis('absender', e); });
+    Office.actions.associate('smimeInfoleiste', function (e) { ereignis('infoleiste', e); });
   } catch (e) { diagnose('Registrierung: ' + fehlerText(e)); }
   try {
     window.addEventListener('error', function (ev) {
@@ -134,7 +134,26 @@
   var asynk = ExoAnmeldung.asynk;
   var GRENZE_MS = 3000;          // harte Grenze beim Senden; Outlook zeigt nach 5 s einen Fortschrittsdialog
 
-  // Ereignisse ohne Wirkung ab Werk: sofort zurückkehren, nichts lesen, nichts abrufen.
+  // Ereignisse ohne Wirkung ab Werk: zählen und sofort zurückkehren, nichts lesen, nichts abrufen.
+  // Der Zähler zeigt dem Gateway, OB und wie oft Outlook die Handler ausführt — bevor sie etwas
+  // bewirken. Gemeldet wird gebündelt, höchstens alle 30 s je Laufzeit, ohne Anmeldung und ohne Adresse;
+  // ein Fehler dabei ändert nichts (Beiwerk). Der Abschluss des Ereignisses wartet nie darauf.
+  var zaehler = {}, zuletztGemeldet = 0, ZAEHLER_ABSTAND_MS = 30000;
+  function zaehlerMelden() {
+    try {
+      if (!EXO_SENDEN.zaehler) return;
+      var z = zaehler; zaehler = {}; zuletztGemeldet = Date.now();
+      fetch(EXO_SENDEN.zaehler, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ client: plattform(), z: z }), keepalive: true }).catch(function () { /* Beiwerk */ });
+    } catch (e) { /* Beiwerk */ }
+  }
+  function ereignis(name, event) {
+    try {
+      zaehler[name] = (zaehler[name] || 0) + 1;
+      if (Date.now() - zuletztGemeldet >= ZAEHLER_ABSTAND_MS) zaehlerMelden();
+    } catch (e) { /* Beiwerk */ }
+    sofortFertig(event);
+  }
   function sofortFertig(event) {
     try { event.completed(); } catch (e) { /* nichts mehr zu tun */ }
   }

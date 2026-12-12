@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.155 — 2026-12-12 — Senden-Add-in: Ereigniszähler in der Verwaltung
+
+- Die Ereignisse des Senden-Add-ins (Neue Mail, Empfänger geändert, Absender geändert, Infoleiste) werden gezählt, je Tag und Client, ohne Adressen und Inhalte. In der Einrichtung unter „S/MIME-Optionen für Nutzer“ steht die Tageszahl; bei null erklärt die Zeile, dass Outlook ein neues Manifest nach der Zustimmung erst nach 24 bis 72 Stunden übernimmt.
+- Fehlermeldungen im Aufgabenbereich „S/MIME-Optionen“ („Nicht gespeichert: …“) stehen als abgesetzte Zeile in Fehlerfarbe, hell und dunkel.
+- Die Ereignisse selbst bewirken noch nichts; der Zähler zeigt zuerst, ob und wie oft Outlook sie ausführt. Die Zählerdatenbank wird nicht gesichert und baut sich binnen eines Tages neu auf.
+
+**Zu tun:** nichts.
+
 ## v1.15.154 — 2026-12-12 — S/MIME-Optionen: Anmelden, wenn die stille Anmeldung nicht klappt
 
 - Gelingt die stille Anmeldung nicht (zum Beispiel bei einem Cloud-Konto, bei dem Outlook die verschachtelte Anmeldung nicht bereitstellt), zeigt der Aufgabenbereich „S/MIME-Optionen“ den Knopf „Anmelden“. Das Anmeldefenster entspricht dem im Self-Service und im Verfassen-Bereich; danach stehen die Optionen.

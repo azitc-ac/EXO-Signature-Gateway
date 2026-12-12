@@ -114,6 +114,7 @@ def oeffnen(daten: bytes, passwort: str = "") -> bytes:
 # enthalten (tests/test_backup_sqlite.py: eine neue Datenbank ohne Eintrag hier fehlt nicht still).
 NICHT_GESICHERTE_DATENBANKEN = {
     "addin_laufzeit.db": "Messung des Add-in-Codes, baut sich binnen eines Tages von selbst neu auf",
+    "addin_ereignisse.db": "Tageszähler der Add-in-Ereignisse, baut sich binnen eines Tages von selbst neu auf",
     "mailbox_health.db": "Postfach-Gesundheit, der nächste Prüflauf (alle 30 Minuten) erzeugt sie neu",
 }
 _EXCLUDE_DATA_FILES = {"settings.bak"} | {n + z for n in NICHT_GESICHERTE_DATENBANKEN
