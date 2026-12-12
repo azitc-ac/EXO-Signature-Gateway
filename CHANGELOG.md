@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.137 — 2026-12-12 — Backup: Datenbanken als konsistente Momentaufnahme
+
+- Das Backup kopierte die SQLite-Datenbanken (Protokoll, Portal, Zustimmungen u. a.) als gewöhnliche Dateien. Im Schreibprotokoll-Betrieb (WAL) stehen frische Einträge zunächst in der Begleitdatei, nicht in der Hauptdatei; ein Backup während des Betriebs konnte deshalb jüngste Einträge verlieren oder einen inkonsistenten Stand enthalten. Jetzt entsteht je Datenbank eine Momentaufnahme über die Online-Sicherung von SQLite; Begleitdateien (`-wal`, `-shm`, `-journal`) kommen nie ins Backup. Welche Dateien Datenbanken sind, entscheidet die Endung `.db` — eine neue Datenbank fehlt nicht still.
+- Eine nicht lesbare `.db`-Datei wird unverändert gesichert und im Protokoll vermerkt, statt das Backup scheitern zu lassen.
+
+**Zu tun:** nichts.
+
 ## v1.15.136 — 2026-12-11 — Textdatei-Anhänge werden nicht mehr verändert
 
 - Enthielt eine Mail nur einen HTML-Text (ohne Textfassung) und eine Textdatei als Anhang (etwa eine `.txt`-Datei), schrieb das Gateway die Textsignatur in den Inhalt dieses Anhangs statt in den Mailtext; ebenso konnte ein als Anhang angehängtes HTML-Dokument die Stelle des Mailtexts einnehmen. Die Erkennung „Anhang“ griff nie. Jetzt gilt jeder Teil mit Dateiname oder Disposition „attachment“ als Anhang und bleibt unberührt. Betroffene Mails sind nicht rückholbar; künftige Post kommt unverändert an.
@@ -276,7 +283,7 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ## v1.15.97 — 2026-12-11 — DKIM-Schlüsselwechsel in Ortszeit
 
-- Beim DKIM-Schlüsselwechsel steht „seit …“ in der Anzeige-Zeitzone der Einstellungen (Einstellungen → Betrieb) statt in UTC, wie alle anderen Zeitangaben der Oberfläche; ein unlesbarer Zeitpunkt bleibt leer.
+- Beim DKIM-Schlüsselwechsel steht „seit …“ in der Anzeige-Zeitzone der Einstellungen (Einstellungen → Erweitert) statt in UTC, wie alle anderen Zeitangaben der Oberfläche; ein unlesbarer Zeitpunkt bleibt leer.
 
 **Zu tun:** nichts.
 

@@ -113,6 +113,41 @@ _EXCLUDE_DATA_FILES   = {"settings.bak", "addin_laufzeit.db", "addin_laufzeit.db
                          "mailbox_health.db", "mailbox_health.db-wal", "mailbox_health.db-shm"}
 
 
+_SQLITE_BEGLEITER = ("-wal", "-shm", "-journal")
+
+
+def _in_zip(zf: zipfile.ZipFile, quelle: Path, name: str) -> None:
+    """Datei ins ZIP. Eine SQLite-Datenbank (`*.db`) kommt als konsistente Momentaufnahme der
+    Online-Backup-API hinein — auch während jemand schreibt; ihre Begleitdateien (-wal, -shm,
+    -journal) kommen nie mit, für ALLE Datenbanken (gefunden per Endung, nicht per Liste: eine
+    neue Datenbank fehlt nicht still)."""
+    if quelle.name.endswith(_SQLITE_BEGLEITER):
+        return
+    if not quelle.name.endswith(".db"):
+        zf.write(quelle, name)
+        return
+    import sqlite3
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        ziel = Path(tmp) / quelle.name
+        try:
+            src = sqlite3.connect(f"file:{quelle}?mode=ro", uri=True, timeout=30)
+            try:
+                dst = sqlite3.connect(ziel)
+                try:
+                    src.backup(dst)
+                finally:
+                    dst.close()
+            finally:
+                src.close()
+        except sqlite3.DatabaseError as exc:
+            # Keine lesbare SQLite-Datei: lieber unverändert sichern als das Backup scheitern lassen
+            log.warning("Backup: %s ist keine lesbare SQLite-Datenbank (%s) — roh übernommen", quelle.name, exc)
+            zf.write(quelle, name)
+            return
+        zf.write(ziel, name)
+
+
 def create_backup(passwort: str = "") -> tuple[bytes, str]:
     """Erstellt vollständiges ZIP-Backup. Returns (bytes, filename) — mit
     *passwort* verschlüsselt (`*.gwbak`), sonst ein ZIP."""
@@ -151,9 +186,9 @@ def create_backup(passwort: str = "") -> tuple[bytes, str]:
                         continue
                     for f in sorted(item.rglob("*")):
                         if f.is_file() and not _ausgeschlossen(f.relative_to(DATA_DIR).parts):
-                            zf.write(f, "data/" + str(f.relative_to(DATA_DIR)))
+                            _in_zip(zf, f, "data/" + str(f.relative_to(DATA_DIR)))
                 elif item.is_file() and item.name not in _EXCLUDE_DATA_FILES:
-                    zf.write(item, f"data/{item.name}")
+                    _in_zip(zf, item, f"data/{item.name}")
 
         # /app/templates/ — *.html, *.txt und die Baukasten-Daten *.meta.json
         #
