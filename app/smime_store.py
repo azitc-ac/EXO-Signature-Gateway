@@ -922,6 +922,28 @@ def verschluesselungs_cert_path(email: str) -> Path | None:
     return get_recipient_cert_path(email)
 
 
+def zertifikat_zustand(email: str, jetzt=None) -> str:
+    """EINE Antwort auf „hat Empfänger X ein Zertifikat zum Verschlüsseln“, für Gateway und Add-in:
+
+    * `intern`     — eigenes Postfach, dessen Schlüssel dieses Gateway hält: wird nicht verschlüsselt
+    * `fehlt`      — kein Empfängerzertifikat
+    * `abgelaufen` — liegt vor, ist aber abgelaufen
+    * `da`         — liegt vor und ist gültig
+
+    `da` und `abgelaufen` heißen genau: `verschluesselungs_cert_path` liefert einen Pfad. Handler und
+    `smime_encrypt` fragen diesen Pfad, das Add-in diese Funktion."""
+    from datetime import datetime, timezone
+    if hat_eigenes_zertifikat(email):
+        return "intern"
+    pfad = verschluesselungs_cert_path(email)
+    if pfad is None:
+        return "fehlt"
+    ablauf = _ablauf_von(pfad)
+    if ablauf is not None and ablauf < (jetzt or datetime.now(timezone.utc)):
+        return "abgelaufen"
+    return "da"
+
+
 def alle_empfaenger_cert_pfade() -> list[Path]:
     """Pfade aller hinterlegten Empfängerzertifikate.
 

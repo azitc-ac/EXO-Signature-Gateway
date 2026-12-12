@@ -48,15 +48,8 @@ def _drosseln(absender: str, anzahl: int, jetzt: float) -> None:
 
 
 def zustand(adresse: str, jetzt: datetime | None = None) -> str:
-    if smime_store.hat_eigenes_zertifikat(adresse):
-        return "intern"
-    pfad = smime_store.verschluesselungs_cert_path(adresse)
-    if pfad is None:
-        return "fehlt"
-    ablauf = smime_store._ablauf_von(pfad)
-    if ablauf is not None and ablauf < (jetzt or datetime.now(timezone.utc)):
-        return "abgelaufen"
-    return "da"
+    """Dieselbe Quelle wie die Verschlüsselung im Gateway: `smime_store.zertifikat_zustand`."""
+    return smime_store.zertifikat_zustand(adresse, jetzt)
 
 
 def pruefen(absender: str, empfaenger: list[str], jetzt: float | None = None) -> dict:

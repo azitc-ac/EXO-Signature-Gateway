@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.162 — 2026-12-12 — Verschlüsseln an eigene Postfächer: Zeile und Zustellung stimmen überein
+
+- Die Zeile zu den Empfängerzertifikaten im Add-in und die Entscheidung des Gateways beim Verschlüsseln beruhen auf derselben Abfrage. Eine Adresse ohne Zertifikat und ein eigenes Postfach, das das Gateway nicht verschlüsselt, werden in der Zeile nie als verschlüsselbar gemeldet.
+- Eigene Postfächer, deren Schlüssel das Gateway verwaltet, nimmt das Gateway beim Verschlüsseln aus: Die Eingangsregel entschlüsselt nur Post von außen, sodass der Empfänger eine intern verschlüsselte Mail nirgends öffnen könnte. Mit dem Schalter „Verschlüsselte Mails an rein interne Empfänger normal zustellen“ (Vorgabe an) geht eine solche Mail unverschlüsselt zu, sowohl bei „Verschlüsseln“ im Add-in als auch bei `#enc` im Betreff; ohne den Schalter landet sie im Portal.
+
+**Zu tun:** nichts.
+
 ## v1.15.161 — 2026-12-12 — S/MIME-Optionen: Zertifikatszeile erreicht die Zertifikatsprüfung, Zähler vollständig
 
 - Die Laufzeit von „S/MIME-Optionen“ kennt die Adresse der Zertifikatsprüfung. Die Zeile zu den Empfängerzertifikaten und die Sperre beim Senden mit „Verschlüsseln“ ohne Zertifikat und ohne Portal fragen das Gateway jetzt tatsächlich ab; ohne diese Adresse blieben beide stumm und das Senden wurde immer freigegeben.
