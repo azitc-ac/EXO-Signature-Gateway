@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.164 — 2026-12-12 — Direktversand: dauerhaftes Postfix-Protokoll
+
+- Behoben: Das dauerhafte Postfix-Protokoll blieb leer; Suche und „Letzte Zustellungen“ zeigten nichts. Der Pfad des Zustellprotokolls kommt jetzt aus dem Postfix-Container selbst und wird auch dann gesetzt, wenn eine ältere Konfigurationsdatei einen anderen Pfad enthält. Das Protokollverzeichnis steht dafür vor jedem Pfad unter den erlaubten Präfixen.
+- Bestehende Installationen werden beim Update ohne Handgriff korrigiert.
+
+**Zu tun:** nichts.
+
 ## v1.15.163 — 2026-12-12 — Antworten auf verschlüsselte Mails: Verschlüsseln wird sichtbar vorgeschaltet
 
 - Der Vermerk „[verschlüsselt]“ im Betreff löst im Gateway keine Verschlüsselung mehr aus. Verschlüsselt wird bei `#enc` im Betreff, mit dem Knopf „Verschlüsseln“ und durch eine Verschlüsselungsregel. Der Vermerk bleibt als Anzeige bei eingehenden und gesendeten Mails.
