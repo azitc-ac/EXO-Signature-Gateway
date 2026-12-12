@@ -19,7 +19,7 @@ BASE = "https://sig.example"
 
 HARNESS = r"""
 var f = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-var p = { hinweise: {}, entfernt: [], fertig: [], abrufe: [] }, h = {};
+var p = { hinweise: {}, entfernt: [], fertig: [], abrufe: [], gesetzt: [] }, h = {}, kopf = f.kopf || '';
 var mail = function (liste) { return { getAsync: function (cb) { cb({ status: 'ok', value: liste.map(function (a) { return { emailAddress: a }; }) }); } }; };
 globalThis.Office = { AsyncResultStatus: { Succeeded: 'ok' },
   MailboxEnums: { ItemNotificationMessageType: { InformationalMessage: 'i' } },
@@ -28,8 +28,9 @@ globalThis.Office = { AsyncResultStatus: { Succeeded: 'ok' },
     mailbox: { userProfile: { accountType: 'office365' }, item: {
       subject: { getAsync: function (cb) { cb({ status: 'ok', value: f.betreff || '' }); } },
       to: mail(f.empfaenger), cc: mail([]), bcc: mail([]),
-      internetHeaders: { getAsync: function (k, cb) { cb({ status: 'ok', value: f.kopf ? { 'X-Exo-Smime': f.kopf } : {} }); },
-                         setAsync: function (o, cb) { cb({ status: 'ok' }); } },
+      getComposeTypeAsync: function (cb) { cb({ status: 'ok', value: { composeType: f.art || 'newMail' } }); },
+      internetHeaders: { getAsync: function (k, cb) { cb({ status: 'ok', value: kopf ? { 'X-Exo-Smime': kopf } : {} }); },
+                         setAsync: function (o, cb) { kopf = o['X-Exo-Smime']; p.gesetzt.push(kopf); cb({ status: 'ok' }); } },
       notificationMessages: { replaceAsync: function (id, m) { p.hinweise[id] = m.message; },
                               removeAsync: function (id) { p.entfernt.push(id); } } } } } };
 globalThis.EXO_SENDEN = { einstellung: 'https://x/e', kopf: 'X-Exo-Smime', clientId: 'c', scope: 's',
@@ -50,9 +51,13 @@ var nachsatz = ";Object.assign(EXO_SENDEN, " + JSON.stringify({ einstellung: 'ht
       + "function () { return Promise.resolve({ accessToken: 'tok' }); } }); } }"
       : "{ createNestablePublicClientApplication: function () { return Promise.reject(new Error('keine Anmeldung')); } }") + ";";
 (0, eval)(f.quelltext + nachsatz);
-var t0 = Date.now();
-h[f.funktion]({ completed: function (a) { p.fertig.push(a === undefined ? null : a); p.ms = Date.now() - t0;
-  setTimeout(function () { process.stdout.write(JSON.stringify(p)); process.exit(0); }, 30); } });
+var t0 = Date.now(), schritte = [f.funktion].concat(f.folge || []);
+function lauf(i) {
+  h[schritte[i]]({ completed: function (a) { p.fertig.push(a === undefined ? null : a); p.ms = Date.now() - t0;
+    if (i + 1 < schritte.length) { lauf(i + 1); return; }
+    setTimeout(function () { process.stdout.write(JSON.stringify(p)); process.exit(0); }, 30); } });
+}
+lauf(0);
 """
 
 AN = {"aktiv": True, "optionen": {"signieren": {"wert": True, "aenderbar": True},
@@ -153,3 +158,41 @@ def test_zaehler_geht_auch_dann_nicht_verloren_wenn_die_laufzeit_vor_dem_abstand
                          capture_output=True, text=True, timeout=20, check=True)
     posts = json.loads(out.stdout)
     assert posts == [{"neueMail": 1}, {"empfaenger": 2}]
+
+
+ANTWORT = "RE: [verschlüsselt] Vertrag"
+VERSCHL = "S/MIME: Diese Mail wird verschlüsselt gesendet"
+
+
+@pytest.mark.parametrize("smime_opt", [True, False])
+def test_antwort_mit_vermerk_schaltet_verschluesseln_sichtbar_vor(smime_opt):
+    """Antwort/Weiterleitung mit dem Vermerk der entschlüsselten Mail: Kopf gesetzt, Infoleiste sagt es — auch
+    ohne die S/MIME-Optionen. Eine neue Mail mit Vermerk im Betreff und eine Antwort ohne Vermerk bleiben unberührt."""
+    for art in ("reply", "forward"):
+        p = _lauf("smimeNeueMail", smimeOpt=smime_opt, art=art, betreff=ANTWORT)
+        assert p["gesetzt"] == ["verschluesseln"] and p["hinweise"] == {"exo-senden": "Wird verschlüsselt gesendet"}, (art, p)
+        assert p["fertig"] == [None]
+    assert _lauf("smimeNeueMail", smimeOpt=smime_opt, art="newMail", betreff=ANTWORT)["gesetzt"] == []
+    assert _lauf("smimeNeueMail", smimeOpt=smime_opt, art="reply", betreff="RE: Vertrag")["gesetzt"] == []
+
+
+def test_vorgeschaltet_kann_mit_dem_knopf_abgewaehlt_werden():
+    p = _lauf("smimeNeueMail", art="reply", betreff=ANTWORT, folge=["knopfVerschluesseln"])
+    assert p["gesetzt"] == ["verschluesseln", "keine"]
+    assert p["hinweise"]["exo-senden"] == "Wird ohne S/MIME gesendet"
+
+
+def test_vorschalten_ueberschreibt_keine_gewaehlte_signatur():
+    assert _lauf("smimeNeueMail", art="reply", betreff=ANTWORT, kopf="signieren")["gesetzt"] == []
+
+
+def test_enc_im_betreff_zeigt_die_infoleiste_verschluesselt():
+    assert _lauf("smimeNeueMail", betreff="Vertrag #enc")["hinweise"]["exo-smime"] == VERSCHL
+    assert _lauf("smimeNeueMail", betreff="Vertrag")["hinweise"]["exo-smime"] == "S/MIME: Diese Mail wird signiert gesendet"
+
+
+def test_vermerk_abgeschaltet_gibt_dem_add_in_keinen_tag(monkeypatch):
+    import settings_store
+    import smime_kopf
+    monkeypatch.setattr(settings_store, "get", lambda k, *a: False if k == "SMIME_TAG_ENCRYPTED_ENABLED" else None)
+    assert smime_kopf.betreff_ausloeser()["tag"] == ""

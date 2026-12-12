@@ -25,6 +25,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 import settings_store
+import smime_kopf
 import smime_optionen
 from webui.deps import _require_admin
 from webui.hilfen import _addin_base_url
@@ -355,6 +356,7 @@ def laufzeit_quelltext(base: str, testkopie: bool = False) -> str:
                         "laufzeit": base + LAUFZEIT_API, "zaehler": base + ZAEHLER_API, "optionen": base + OPTIONEN_API,
                         "zertifikate": base + _av.ZERTIFIKATE_API,
                         "fassung": config_version(),
+                        "betreff": smime_kopf.betreff_ausloeser(),
                         "smimeOpt": smime_optionen.aktiv(),
                         **({"test": True} if testkopie else {}),
                         "meldung": base + _av.MELDUNG_API})

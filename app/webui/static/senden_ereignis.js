@@ -159,6 +159,12 @@
     // kein Abruf, kein Hinweis. Eingeschaltet wirkt nur, was unten steht — und jedes Ereignis endet nach
     // spätestens EREIGNIS_GRENZE_MS, egal was dabei schiefgeht.
     var arbeit = EXO_SENDEN.smimeOpt === true ? WIRKUNG[name] : null;
+    if (name === 'neueMail') {
+      // Das Vorschalten bei Antworten gehört zum Verschlüsseln selbst und läuft auch ohne die S/MIME-Optionen.
+      arbeit = function () {
+        return vorschalten().then(function (v) { return !v && EXO_SENDEN.smimeOpt === true ? WIRKUNG.neueMail() : null; });
+      };
+    }
     if (!arbeit) { sofortFertig(event); return; }
     var fertig = false;
     function ende() { if (fertig) return; fertig = true; sofortFertig(event); }
@@ -198,6 +204,32 @@
     return ExoAnmeldung.asynk(function (cb) { item.subject.getAsync(cb); }).then(function (v) { return v || ''; },
                                                                               function () { return ''; });
   }
+  function betreffVerschluesselt(betreff) {
+    var k = EXO_SENDEN.betreff || {};
+    return !!(k.trigger && String(betreff).toLowerCase().indexOf(k.trigger) !== -1);
+  }
+
+  // Antwort oder Weiterleitung einer entschlüsselten Mail (Betreff mit dem Vermerk des Gateways):
+  // „Verschlüsseln“ wird sichtbar vorgeschaltet — derselbe Zustand wie der Knopf, der Nutzer kann ihn mit dem
+  // Knopf abwählen. Unabhängig von den S/MIME-Optionen. → true, wenn vorgeschaltet (oder schon gewählt).
+  function vorschalten() {
+    var item = Office.context.mailbox.item, tag = (EXO_SENDEN.betreff || {}).tag;
+    if (!tag || !item || !item.internetHeaders || typeof item.getComposeTypeAsync !== 'function') return Promise.resolve(false);
+    return asynk(function (cb) { item.getComposeTypeAsync(cb); }).then(function (art) {
+      if (!art || art.composeType === 'newMail') return false;
+      return betreffLesen(item).then(function (betreff) {
+        if (String(betreff).indexOf(tag) === -1) return false;
+        return lesen(item).then(function (jetzt) {
+          if (jetzt === 'verschluesseln') { hinweis(TEXT.verschluesseln); return true; }
+          if (jetzt !== 'keine') return false;            // Nutzer hat schon „signieren“ gewählt: nichts überschreiben
+          return setzen(item, 'verschluesseln').then(function (ok) {
+            if (ok) hinweis(TEXT.verschluesseln);
+            return ok;
+          });
+        });
+      });
+    }).catch(function () { return false; });
+  }
   // Zustand der Empfängerzertifikate (höchstens 20 Adressen, ein gebündelter Abruf) oder null.
   function zertifikateAbruf(empfaenger) {
     if (!EXO_SENDEN.zertifikate || !empfaenger) return Promise.resolve(null);
@@ -207,8 +239,11 @@
   var WIRKUNG = {
     // Neue Mail: sagt dem Nutzer, dass seine Mail signiert gesendet wird (Standard „signieren“).
     neueMail: function () {
-      return konfig().then(function (d) {
-        if (wert(d, 'signieren')) hinweis('S/MIME: Diese Mail wird signiert gesendet', SMIME_ID);
+      return Promise.all([konfig(), betreffLesen(Office.context.mailbox.item)]).then(function (w) {
+        var d = w[0];
+        // Steht #enc im Betreff, verschlüsselt das Gateway (Konfiguration `betreff`, Quelle smime_kopf).
+        if (d && d.aktiv === true && betreffVerschluesselt(w[1])) hinweis('S/MIME: Diese Mail wird verschl\u00fcsselt gesendet', SMIME_ID);
+        else if (wert(d, 'signieren')) hinweis('S/MIME: Diese Mail wird signiert gesendet', SMIME_ID);
         else hinweisWeg(SMIME_ID);
       });
     },

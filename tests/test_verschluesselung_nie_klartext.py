@@ -153,12 +153,15 @@ def test_smime_aus_und_enc_verlangt_ndr_statt_klartext(anlage):
     assert anlage["ereignisse"] == ["smime_encrypt_fehler"]
 
 
-def test_antwort_tag_loest_verschluesselung_aus(anlage):
-    # Gegenprobe: ohne sie bewiese der nächste Test nichts (der Tag-Zweig
-    # muss tatsächlich durchlaufen werden).
+def test_antwort_tag_loest_keine_verschluesselung_aus(anlage):
+    """Der vom Gateway gesetzte Vermerk im Betreff ist nur Anzeige: Ohne #enc, Knopf oder Regel wird nicht
+    verschlüsselt (das Add-in schaltet bei Antworten „Verschlüsseln“ vor und setzt den Knopf-Kopf)."""
     anlage["werte"]["SMIME_TAG_ENCRYPTED"] = "enc-tag"
     aufrufe = _verschluesselung(anlage, (ENC, []))
     assert _lauf("AW: [enc-tag] Vertrag").startswith("250")
+    assert aufrufe == []
+    # Gegenprobe: derselbe Aufbau verschlüsselt mit #enc — der Test oben prüft also etwas.
+    assert _lauf("AW: [enc-tag] Vertrag #enc").startswith("250")
     assert aufrufe == [[EMPF]]
 
 

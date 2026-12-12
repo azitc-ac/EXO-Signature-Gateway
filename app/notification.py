@@ -1325,10 +1325,9 @@ def send_portal_reply(msg: dict, reply_text: str, reply_name: str = "",
     if gerendert is None:
         return False
     subject_line, html = gerendert
-    # [verschlüsselt]-Tag voranstellen: Antwortet der Absender in Outlook auf
-    # diese Mail, bleibt das Tag im Betreff → Auto-Encrypt im Gateway greift →
-    # der Empfänger ohne Cert bekommt automatisch eine NEUE Portal-Nachricht.
-    # Ohne Tag ginge ein argloses "Antworten" unverschlüsselt raus.
+    # [verschlüsselt]-Tag voranstellen: Er löst im Gateway nichts aus, er ist die Anzeige, an der das
+    # Add-in „S/MIME-Optionen“ bei einer Antwort „Verschlüsseln“ vorschaltet. Ohne Add-in (Handy,
+    # andere Clients) geht die Antwort nur mit #enc im Betreff verschlüsselt hinaus.
     if settings_store.get("SMIME_TAG_ENCRYPTED_ENABLED") is not False:
         _tag = settings_store.get("SMIME_TAG_ENCRYPTED") or "verschlüsselt"
         subject_line = f"[{_tag}] {subject_line}"

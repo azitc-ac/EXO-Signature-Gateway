@@ -270,7 +270,7 @@ Ein eigenes Add-in neben dem Knopf: Es fügt beim Verfassen die Gateway-Signatur
 
 ## Add-in „Senden und S/MIME“
 
-Ein eigenes Add-in mit den Outlook-Knöpfen *Verschlüsseln*, *Signieren* und *S/MIME-Optionen*. Sein Manifest ist fest (Fassung 1.0.0.0): Es wird einmal im Admin Center bereitgestellt und nie aktualisiert. Optional prüft es beim Senden einer neuen HTML-Mail, ob die Signatur zur Vorlage passt, die das Gateway für diese Empfänger vorsieht, und tauscht sie nur bei Abweichung (Einstellung *Signatur beim Senden prüfen*, Vorgabe aus). Die Mail wird in jedem Fall gesendet; bei Zeitüberschreitung oder Fehler bleibt der Entwurf unverändert. Das Add-in meldet einmal je Tag seine Fassung; der Postfach-Status zeigt sie als *Add-in Senden*.
+Ein eigenes Add-in mit den Outlook-Knöpfen *Verschlüsseln*, *Signieren* und *S/MIME-Optionen*. Sein Manifest ist fest (Fassung 1.0.0.0): Es wird einmal im Admin Center bereitgestellt und nie aktualisiert. Optional prüft es beim Senden einer neuen HTML-Mail, ob die Signatur zur Vorlage passt, die das Gateway für diese Empfänger vorsieht, und tauscht sie nur bei Abweichung (Einstellung *Signatur beim Senden prüfen*, Vorgabe aus). Die Mail wird in jedem Fall gesendet; bei Zeitüberschreitung oder Fehler bleibt der Entwurf unverändert. Trägt der Betreff einer Antwort oder Weiterleitung den Vermerk einer entschlüsselten Mail (Vorgabe „[verschlüsselt]“), schaltet das Add-in „Verschlüsseln“ sichtbar vor; der Nutzer kann es mit dem Knopf abwählen. Das Gateway selbst verschlüsselt nur bei `#enc`, Knopf oder Regel — ohne Add-in (Handy, andere Clients) schreibt der Nutzer `#enc`. Das Add-in meldet einmal je Tag seine Fassung; der Postfach-Status zeigt sie als *Add-in Senden*.
 
 ## Add-in: Anmeldung ohne Fenster (NAA)
 

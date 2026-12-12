@@ -16,6 +16,20 @@ zugestellt wird (dafür sorgt der Handler).
 from __future__ import annotations
 
 KOPF = "X-Exo-Smime"
+
+
+def betreff_ausloeser() -> dict:
+    """Die Betreff-Auslöser der Verschlüsselung als Text — EINE Quelle für Gateway und Add-in:
+    `trigger` (kleingeschrieben, z. B. „#enc“) und `tag` (Anfang des Vermerks „[verschlüsselt“,
+    leer, wenn der Vermerk abgeschaltet ist). Der Vermerk löst im Gateway nichts aus; das Add-in
+    schaltet bei Antworten mit diesem Vermerk „Verschlüsseln“ vor."""
+    import settings_store
+    tag = ""
+    if settings_store.get("SMIME_TAG_ENCRYPTED_ENABLED") is not False:
+        tag = "[" + (settings_store.get("SMIME_TAG_ENCRYPTED") or "verschlüsselt")
+    return {"trigger": (settings_store.get("ENC_TRIGGER") or "#enc").lower(), "tag": tag}
+
+
 WERTE = ("verschluesseln", "signieren", "keine")
 
 

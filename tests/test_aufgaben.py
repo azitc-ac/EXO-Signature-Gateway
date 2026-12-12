@@ -24,6 +24,7 @@ AB_VERSION = (1, 10, 80)
 
 # „Zu tun“ jenseits von „nichts“, das keine Aufgabe tragen KANN — mit Grund.
 OHNE_AUFGABE: dict[str, str] = {
+    "1.15.163": "Hinweis an die Nutzer (#enc ohne Add-in), keine Einrichtung im Gateway oder Tenant; keine prüfbare Voraussetzung",
     "1.15.160": "deckt dieselben bestehenden Aufgaben ab wie 1.15.148/1.15.149 (Fassung der Symbole im Katalog)",
     "1.15.149": "deckt dieselben bestehenden Aufgaben ab wie 1.15.148 (Fassung der Symbole im Katalog)",
     "1.15.148": "deckt die bestehenden Aufgaben „addin-knopf-fassung“ und die Teams-Katalog-Prüfungen ab: "

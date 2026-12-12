@@ -54,3 +54,14 @@ def test_knopf_und_betreff_ausloeser_laufen_durch_denselben_intern_zweig():
     assert knopf < zweig < portal
     zeile = text[zweig:text.index("\n", zweig)]
     assert "enc_trigger" not in zeile and "_kopf" not in zeile
+
+
+def test_betreff_vermerk_loest_im_gateway_keine_verschluesselung_aus():
+    """Verschlüsselt wird bei #enc, Knopf (Kopf) oder Regel — nicht schon wegen des Vermerks „[verschlüsselt“ im
+    Betreff. Zwischen dem Betreff-Auslöser und der Auswertung des Knopfs setzt der Handler `wants_encryption` nie."""
+    text = (APP / "handler.py").read_text("utf-8")
+    von = text.index("wants_encryption = enc_trigger in subject.lower()")
+    bis = text.index("Wahl der Knöpfe im Add-in")
+    abschnitt = text[von:bis]
+    assert "wants_encryption = True" not in abschnitt
+    assert "SMIME_TAG_ENCRYPTED" not in abschnitt

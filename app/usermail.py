@@ -380,8 +380,8 @@ VORLAGEN: dict[str, dict] = {
         # für diese Mail — ein Platzhalter, den man beim Umformulieren löscht,
         # hiesse: Die Antwort des Geschäftspartners kommt nie an, und niemand
         # merkt es. Ebenso hängt der Code das [verschlüsselt]-Tag an den
-        # Betreff, nicht die Vorlage: Ohne Tag ginge die Rückantwort aus
-        # Outlook unverschlüsselt hinaus.
+        # Betreff, nicht die Vorlage: Er ist die Anzeige, an der das Add-in bei der Antwort
+        # „Verschlüsseln“ vorschaltet (das Gateway selbst verschlüsselt nur bei #enc, Knopf oder Regel).
         "zweck": ("Geht an den Absender einer Portal-Nachricht, wenn der Empfänger "
                   "im Portal antwortet. Der Antworttext wird unter diesem Text "
                   "angefügt, das Verschlüsselungs-Kennwort vor den Betreff."),

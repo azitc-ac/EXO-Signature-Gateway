@@ -1513,22 +1513,12 @@ class SignatureHandler:
             subject = _decode_subject(msg.get("Subject", ""))
             enc_trigger = (settings_store.get("ENC_TRIGGER") or "#enc").lower()
             wants_encryption = enc_trigger in subject.lower()
-            # Ausdrücklich verlangt (Betreff-Trigger oder Verschlüsselungsregel)
-            # — anders als der Antwort-Tag „[verschlüsselt“, den auch ein
-            # fremder Betreff tragen kann. Nur Ausdrückliches endet, wenn S/MIME
-            # für den Absender aus ist, in einer Unzustellbarkeitsmeldung.
+            # Ausdrücklich verlangt (Betreff-Trigger, Knopf oder Verschlüsselungsregel).
+            # Nur Ausdrückliches endet, wenn S/MIME für den Absender aus ist, in einer
+            # Unzustellbarkeitsmeldung.
+            # Der Vermerk „[verschlüsselt]“ im Betreff ist nur Anzeige und löst nichts aus: Bei
+            # Antworten schaltet das Add-in „Verschlüsseln“ sichtbar vor (Kopf unten).
             _enc_ausdruecklich = wants_encryption
-
-            # Auto-encrypt replies/forwards to encrypted mails:
-            # The gateway tags decrypted inbound mails with [verschlüsselt] (configurable).
-            # If that tag appears in the outbound subject the user is replying/forwarding
-            # an encrypted thread — keep it encrypted automatically.
-            if not wants_encryption and settings_store.get("SMIME_TAG_ENCRYPTED_ENABLED") is not False:
-                import re as _re
-                _enc_tag = settings_store.get("SMIME_TAG_ENCRYPTED") or "verschlüsselt"
-                if _re.search(_re.escape(f"[{_enc_tag}"), subject):
-                    wants_encryption = True
-                    log.info("Auto-encrypt: enc tag in subject for %s → %r", sender, subject)
 
             # ── Wahl der Knöpfe im Add-in „Senden & S/MIME“ (Kopf X-Exo-Smime) ──
             # Der Kopf geht nie hinaus; der Betreff-Auslöser hat Vorrang.

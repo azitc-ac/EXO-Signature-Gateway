@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.163 — 2026-12-12 — Antworten auf verschlüsselte Mails: Verschlüsseln wird sichtbar vorgeschaltet
+
+- Der Vermerk „[verschlüsselt]“ im Betreff löst im Gateway keine Verschlüsselung mehr aus. Verschlüsselt wird bei `#enc` im Betreff, mit dem Knopf „Verschlüsseln“ und durch eine Verschlüsselungsregel. Der Vermerk bleibt als Anzeige bei eingehenden und gesendeten Mails.
+- Das Add-in „S/MIME-Optionen“ schaltet bei einer Antwort oder Weiterleitung, deren Betreff den Vermerk trägt, „Verschlüsseln“ vor: Der Kopf wird gesetzt und die Infoleiste zeigt „Wird verschlüsselt gesendet“. Mit dem Knopf wählst du es ab. Das gilt auch, wenn die S/MIME-Optionen im Gateway ausgeschaltet sind. Bei neuen Mails und bei Antworten ohne Vermerk bleibt alles wie es ist. Steht `#enc` im Betreff, zeigt die Infoleiste „wird verschlüsselt gesendet“.
+- Gilt auch für Portal-Antworten: Die Mail, die ein Absender nach der Antwort eines Empfängers im Portal erhält, trägt den Vermerk; die Rückantwort geht nur verschlüsselt hinaus, wenn das Add-in vorschaltet, du den Knopf drückst oder `#enc` schreibst.
+
+**Zu tun:** Antworten auf verschlüsselte Mails und Portal-Antworten werden nur noch verschlüsselt, wenn das Add-in „Verschlüsseln“ vorschaltet, du den Knopf drückst oder `#enc` schreibst. Ohne Add-in (Handy, andere Clients) weise deine Nutzer an, `#enc` in den Betreff zu schreiben.
+
 ## v1.15.162 — 2026-12-12 — Verschlüsseln an eigene Postfächer: Zeile und Zustellung stimmen überein
 
 - Die Zeile zu den Empfängerzertifikaten im Add-in und die Entscheidung des Gateways beim Verschlüsseln beruhen auf derselben Abfrage. Eine Adresse ohne Zertifikat und ein eigenes Postfach, das das Gateway nicht verschlüsselt, werden in der Zeile nie als verschlüsselbar gemeldet.
