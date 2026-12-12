@@ -101,6 +101,8 @@ async def api_system_info(user: str = Depends(_require_admin)):
         "disk_pct":         disk_pct,
         "disk_warn_pct":    plattenplatz.WARN_PCT,
         "disk_krit_pct":    plattenplatz.KRIT_PCT,
+        "disk_prognose":    plattenplatz.prognose(_m),
+        "disk_prognose_warn_tage": plattenplatz.PROGNOSE_WARN_TAGE,
         "db_size_kb":       db_size_kb,
         "logs_size_kb":     logs_size_kb,
         "rss_mb":           rss_mb,

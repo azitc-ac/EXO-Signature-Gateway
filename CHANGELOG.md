@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.146 — 2026-12-12 — Speicherplatz: Prognose „reicht noch N Tage“, größte Posten, Hebel
+
+- Das Gateway rechnet aus dem Zuwachs der letzten sieben Tage aus, wie lange der freie Platz des Datenvolumens noch reicht. Bei weniger als 14 Tagen erscheint oben ein Band, und die Verwaltung erhält höchstens einmal am Tag eine Mail — auch bei geringer Belegung. Die Entwarnung folgt erst bei mehr als 21 Tagen. Die Kachel „Disk frei“ zeigt die Prognose. Voraussetzung sind 48 Stunden Verlauf (ein Messpunkt alle sechs Stunden).
+- Band und Mails nennen die größten Posten unter `data/` (täglich gemessen) mit dem passenden Regler — Log-Aufbewahrung, Notbetrieb-Fenster, Aufbewahrung des Secure Portals — und weisen auf das Vergrößern der Platte hin.
+- Die Warnmail ab 90 % Belegung nennt ebenfalls Prognose, größte Posten und Regler.
+- Die Betreiber-Dokumentation hat den neuen Abschnitt „Speicherplatz“ mit der Übersicht, was wovon wächst, und der Anleitung zum Vergrößern des Datenträgers in Azure.
+
+**Zu tun:** nichts.
+
 ## v1.15.145 — 2026-12-12 — Zusatz-Apps und Rückadressen: gleichzeitige Änderungen gehen nicht verloren
 
 - Legen zwei Administratoren zugleich Zusatz-Apps an (Einrichtung → App-Pool) oder trägt die Einrichtung eine Rückadresse der Bootstrap-App ein, während die Liste anderweitig geändert wird, bleiben alle Einträge erhalten. Bisher konnte der später speichernde Vorgang den anderen überschreiben; die zugehörige App stand dann in Entra, aber nicht im Gateway.

@@ -1079,7 +1079,11 @@ def _plattenplatz() -> None:
     global _last_plattenplatz_run
     try:
         import plattenplatz
-        plattenplatz.pruefen()
+        m = plattenplatz.messen()
+        if m:
+            plattenplatz.verlauf_aufnehmen(m)
+            plattenplatz.ordner_taeglich()
+        plattenplatz.pruefen(m)
     except Exception as exc:                                        # noqa: BLE001
         log.warning("scheduler: Plattenplatz-Prüfung fehlgeschlagen: %s", exc)
     finally:

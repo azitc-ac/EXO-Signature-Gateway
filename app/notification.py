@@ -776,7 +776,65 @@ def _groesse(mb: float) -> str:
     return f"{mb / 1024:.1f} GB" if mb >= 1024 else f"{mb:.0f} MB"
 
 
-def send_plattenplatz_warnung(m: dict) -> bool:
+def _platz_hebel_html(posten: list | None) -> str:
+    """Was belegt den Platz, und wo schafft man welchen? (plattenplatz.HEBEL, gemessen je Verzeichnis)"""
+    import plattenplatz
+    zeilen = ""
+    for p in posten or []:
+        zeilen += (f'<li><strong>{_esc(p["name"])}</strong> — {_groesse(p["mb"])}'
+                   + (f'<br><span style="color:#64748b">{_esc(p["hebel"])}</span>' if p["hebel"] else "")
+                   + "</li>")
+    belegt = (f'<p style="margin-top:14px"><strong>Das belegt den Platz</strong> (letzte Messung):</p>'
+              f'<ul style="margin:4px 0 0 18px">{zeilen}</ul>') if zeilen else ""
+    return (belegt + '<p style="margin-top:14px"><strong>Was du tun kannst</strong></p>'
+            '<ul style="margin:4px 0 0 18px"><li>Aufbewahrung senken — die Regler stehen oben bei den '
+            'Posten.</li>'
+            f'<li>{_esc(plattenplatz.HEBEL_PLATTE)}</li></ul>')
+
+
+def _prognose_zeile(pr: dict | None) -> str:
+    if not pr:
+        return ""
+    reicht = "reicht noch etwa %.0f Tage" % pr["tage"]
+    zuwachs = "%s je Tag (Mittel der letzten Tage)" % _groesse(pr["zuwachs_mb_tag"])
+    return _row("Prognose", reicht, "#dc2626") + _row("Zuwachs", zuwachs)
+
+
+def send_plattenplatz_prognose(m: dict, pr: dict, posten: list | None = None) -> bool:
+    """Der Platz reicht beim Zuwachs der letzten Tage in weniger als plattenplatz.PROGNOSE_WARN_TAGE Tagen —
+    auch wenn die Belegung noch unter der Warnschwelle liegt. Höchstens einmal pro Tag."""
+    if settings_store.get("NOTIFICATIONS_ENABLED") is False:
+        return False
+    to = _get_notify_to()
+    if not to:
+        return False
+    import plattenplatz
+    belegt = "%.1f %%" % m["pct"]
+    body = (f'<table>{_prognose_zeile(pr)}'
+            f'{_row("Belegt", belegt)}'
+            f'{_row("Frei", _groesse(m["free_mb"]))}'
+            f'{_row("Gesamt", _groesse(m["total_mb"]))}</table>'
+            f'<p>Die Prognose rechnet den Zuwachs der letzten Tage fort. Gewarnt wird bei weniger als '
+            f'{plattenplatz.PROGNOSE_WARN_TAGE} Tagen, damit Zeit bleibt, die Platte zu vergrößern. '
+            'Diese Erinnerung kommt höchstens einmal am Tag.</p>' + _platz_hebel_html(posten))
+    html = _html_wrap("⚠ Speicherplatz reicht nur noch wenige Tage", "#dc2626", body)
+    return _graph_send(to, f"⚠ Speicherplatz reicht noch etwa {pr['tage']:.0f} Tage", html)
+
+
+def send_plattenplatz_prognose_entwarnung(m: dict, pr: dict | None) -> bool:
+    if settings_store.get("NOTIFICATIONS_ENABLED") is False:
+        return False
+    to = _get_notify_to()
+    if not to:
+        return False
+    text = ("reicht noch etwa %.0f Tage" % pr["tage"]) if pr else "Der Verbrauch wächst nicht mehr"
+    zeile = _row("Prognose", text, "#15803d")
+    body = f'<table>{zeile}{_row("Frei", _groesse(m["free_mb"]))}</table>'
+    html = _html_wrap("✓ Speicherplatz reicht wieder länger", "#15803d", body)
+    return _graph_send(to, "✓ Entwarnung: Speicherplatz reicht wieder länger", html)
+
+
+def send_plattenplatz_warnung(m: dict, pr: dict | None = None, posten: list | None = None) -> bool:
     """Datenvolumen ≥ plattenplatz.KRIT_PCT belegt (höchstens einmal pro Tag,
     plattenplatz.pruefen). Folgt dem Hauptschalter der Benachrichtigungen;
     eigener Schalter bewusst nicht — ein volles Volumen hält den Mailfluss an."""
@@ -792,11 +850,13 @@ def send_plattenplatz_warnung(m: dict) -> bool:
             f'{_row("Frei", _groesse(m["free_mb"]))}'
             f'{_row("Gesamt", _groesse(m["total_mb"]))}'
             f'{_row("Verzeichnis", m["pfad"])}'
+            f'{_prognose_zeile(pr)}'
             f'</table>'
             f'<p>Ab {plattenplatz.KRIT_PCT} % wird gewarnt. Läuft das Volumen voll, können '
             'Warteschlange, Mail-Protokoll und Notbetrieb-Kopie nicht mehr schreiben. '
             'Bitte Platz schaffen oder das Volumen vergrößern. Diese Erinnerung kommt '
-            f'höchstens einmal am Tag; unter {plattenplatz.ENTWARNUNG_PCT} % folgt eine Entwarnung.</p>')
+            f'höchstens einmal am Tag; unter {plattenplatz.ENTWARNUNG_PCT} % folgt eine Entwarnung.</p>'
+            + _platz_hebel_html(posten))
     html = _html_wrap("⚠ Datenvolumen fast voll", "#dc2626", body)
     return _graph_send(to, f"⚠ Datenvolumen zu {m['pct']:.0f} % belegt", html)
 

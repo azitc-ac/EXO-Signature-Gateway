@@ -12,6 +12,8 @@ from pathlib import Path
 APP = Path(__file__).resolve().parent.parent / "app"
 VORLAGEN = APP / "webui" / "templates"
 
+# Ende der Beschriftung: `(?!\w)` statt `\b` — `\b` verlangt nach einem „)“ ein Wortzeichen und ließe jede
+# Beschriftung wie „Log-Aufbewahrung (Tage)“ durchfallen.
 # Kurz, einzeilig, ohne Ziffern: eine Beschriftung, kein Zitat oder Datum.
 _VERWEIS = re.compile(r"→ „([^“\"\n\d]{1,50})“")
 
@@ -41,7 +43,7 @@ def test_jeder_verweis_hat_ein_bedienelement():
     html = _beschriftungen()
     fehlt = {name: orte for name, orte in _verweise().items()
              # `>Text<` im HTML oder `'Text</a>` in einem Skript-Baustein
-             if not re.search(r"[>']\s*(?:↩\s*)?" + re.escape(name) + r"\b", html)}
+             if not re.search(r"[>']\s*(?:↩\s*)?" + re.escape(name) + r"(?!\w)", html)}
     assert not fehlt, f"Weg genannt, aber kein Knopf/Link mit dieser Beschriftung: {fehlt}"
 
 

@@ -20,8 +20,9 @@ VORLAGEN = Path(__file__).resolve().parent.parent / "app" / "webui" / "templates
 
 
 def _alles_gemeldet(monkeypatch, wartung=None, fehler=0, waechter=None, lern=0, bypass=None, aufgegeben=0,
-                    abbruch=None):
+                    abbruch=None, platz=None):
     g = deps.templates.env.globals
+    monkeypatch.setitem(g, "plattenplatz_gemeldet", lambda: platz)
     monkeypatch.setitem(g, "scheduler_abgebrochen", lambda: abbruch or [])
     monkeypatch.setitem(g, "wartung_gemeldet", lambda: wartung)
     monkeypatch.setitem(g, "zustellfehler_stand", lambda: {"wiederholt": fehler, "aufgegeben": aufgegeben})
@@ -32,9 +33,9 @@ def _alles_gemeldet(monkeypatch, wartung=None, fehler=0, waechter=None, lern=0, 
 
 
 def _seite(monkeypatch, rolle="admin", wartung=None, fehler=0, waechter=None,
-           lern=0, bypass=None, angemeldet=True, aufgegeben=0, abbruch=None):
+           lern=0, bypass=None, angemeldet=True, aufgegeben=0, abbruch=None, platz=None):
     monkeypatch.setattr(aufgaben, "offene", lambda: [])
-    _alles_gemeldet(monkeypatch, wartung, fehler, waechter, lern, bypass, aufgegeben, abbruch)
+    _alles_gemeldet(monkeypatch, wartung, fehler, waechter, lern, bypass, aufgegeben, abbruch, platz)
     zustand = SimpleNamespace(user_role=rolle)
     if angemeldet:
         zustand.angemeldet = True
@@ -75,9 +76,12 @@ def test_waechter_fehlertext_maskiert(monkeypatch):
 
 _ALLE = dict(wartung={"zurueck": 1}, fehler=1, lern=5, bypass={"seit": "x"},
              waechter={"art": "still", "zuletzt": "x", "fehler": ""},
-             abbruch=[{"name": "owa_signatur", "seit": 0, "grund": "x"}])
+             abbruch=[{"name": "owa_signatur", "seit": 0, "grund": "x"}],
+             platz={"grund": "prognose", "pct": 40.0, "free_mb": 9000.0,
+                    "prognose": {"tage": 9.6, "zuwachs_mb_tag": 950.0},
+                    "posten": [{"name": "notbetrieb", "mb": 5000.0, "hebel": "Fenster verkleinern"}]})
 _KENNUNGEN = ("wartung-banner", "zustellfehler-banner", "waechter-banner",
-              "lernmodus-banner", "bypass-banner", "scheduler-abbruch-banner")
+              "lernmodus-banner", "bypass-banner", "scheduler-abbruch-banner", "plattenplatz-banner")
 
 
 def test_admin_sieht_alle_baender(monkeypatch):
@@ -251,3 +255,14 @@ def test_aufgegebene_zustellfehler_versprechen_keine_wiederholung(monkeypatch):
     band = band[:band.index("</div>")]
     assert "2 Mails konnten" in band and "automatisch erneut zugestellt" in band
     assert "1 Mail" in band and "hat das Gateway nach 2 Tagen aufgegeben" in band
+
+
+def test_platzband_nennt_prognose_posten_und_hebel(monkeypatch):
+    html = _seite(monkeypatch, platz={"grund": "prognose", "pct": 40.0, "free_mb": 9000.0,
+                                      "prognose": {"tage": 9.6, "zuwachs_mb_tag": 950.0},
+                                      "posten": [{"name": "notbetrieb", "mb": 5000.0, "hebel": "Fenster verkleinern"}]})
+    assert 'id="plattenplatz-banner"' in html
+    assert "reicht nur noch etwa 10 Tage" in html and "950 MB je Tag" in html
+    assert "notbetrieb" in html and "Fenster verkleinern" in html and "Platte vergrößern" in html
+    html = _seite(monkeypatch, platz={"grund": "belegung", "pct": 93.4, "free_mb": 100.0, "prognose": None, "posten": []})
+    assert "zu 93 % belegt" in html and "reicht nur noch" not in html

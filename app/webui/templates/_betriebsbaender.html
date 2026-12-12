@@ -196,6 +196,26 @@
   <a href="/log" style="color:#991b1b;font-weight:700;margin-left:auto">Zum Protokoll</a>
 </div>
 {% endif %}
+{% set _platz = plattenplatz_gemeldet() %}
+{% if _platz %}
+<div id="plattenplatz-banner"
+     style="background:#fef2f2;border-bottom:2px solid #fca5a5;padding:9px 16px;
+            font-size:13px;color:#991b1b;display:flex;gap:10px;
+            align-items:center;flex-wrap:wrap">
+  {% if _platz.grund == 'prognose' %}
+  <strong>Der Speicherplatz reicht nur noch etwa {{ _platz.prognose.tage | round | int }} Tage</strong>
+  <span>Der Zuwachs der letzten Tage beträgt etwa {{ _platz.prognose.zuwachs_mb_tag | round | int }} MB je Tag;
+    belegt sind {{ _platz.pct | round | int }} %.</span>
+  {% else %}
+  <strong>Das Datenvolumen ist zu {{ _platz.pct | round | int }} % belegt</strong>
+  <span>Läuft es voll, können Warteschlange, Protokoll und Notbetrieb-Kopie nicht mehr schreiben.</span>
+  {% endif %}
+  {% if _platz.posten %}<span>Größter Posten: <strong>{{ _platz.posten[0].name }}</strong>
+    ({% if _platz.posten[0].mb >= 1024 %}{{ (_platz.posten[0].mb / 1024) | round(1) }} GB{% else %}{{ _platz.posten[0].mb | round | int }} MB{% endif %}){% if _platz.posten[0].hebel %} — {{ _platz.posten[0].hebel }}{% endif %}.</span>{% endif %}
+  <span>Oder die Platte vergrößern (Betreiber-Dokumentation, Abschnitt „Speicherplatz“).</span>
+  <a href="/" style="color:#991b1b;font-weight:700;margin-left:auto">Zur Übersicht</a>
+</div>
+{% endif %}
 {% set _waechter = waechter_gemeldet() %}
 {% if _waechter %}
 <div id="waechter-banner"

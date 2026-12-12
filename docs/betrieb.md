@@ -361,6 +361,59 @@ northeurope, ~730 h/Monat):
 
 ---
 
+## Speicherplatz
+
+Das Gateway beobachtet die Belegung des Datenvolumens (`data/`) und meldet sich, **bevor** die Platte
+voll ist:
+
+- **Prognose:** Aus dem Zuwachs der letzten sieben Tage rechnet es aus, wie viele Tage der freie Platz noch
+  reicht. Reicht er weniger als **14 Tage**, erscheint oben in der Oberfläche ein Band, und die Verwaltung
+  bekommt höchstens einmal am Tag eine Mail — auch wenn die Belegung noch niedrig ist. Die Entwarnung kommt
+  erst bei mehr als 21 Tagen. Die Prognose braucht mindestens 48 Stunden Verlauf (Messpunkt alle 6 Stunden);
+  danach steht sie auch in der Kachel „Disk frei“ der Übersicht.
+- **Belegung:** Ab 75 % wird die Kachel orange, ab 90 % rot, mit Band und täglicher Mail. Unter 1 GiB freiem Platz
+  nimmt das Gateway keine Post mehr an (der Absender stellt später erneut zu).
+- **Was den Platz belegt:** Band und Mail nennen die größten Posten (täglich gemessen) und den passenden Regler.
+
+| Was wächst | Wovon abhängig | Aufbewahrung / Regler |
+|---|---|---|
+| Mail-Protokoll (`mail_audit.db`) | Post je Tag; Richtwert etwa 1 KB je Mail, also rund 100 MB je Tag bei 100.000 Mails | Einstellungen → Erweitert → Diagnose & Support → „Log-Aufbewahrung (Tage)“; Krypto-/Fehlerereignisse getrennt über „Krypto/Fehler-Aufbewahrung (Tage)“ |
+| Programmprotokoll (`logs/`) und Postfix-Protokoll (`mta/log`) | Protokollstufe und Post je Tag; die tägliche Aufschlüsselung zeigt den Wert deiner Installation | „Log-Aufbewahrung (Tage)“ |
+| Notbetrieb-Kopie (`notbetrieb/`) | die **gesamte** Post der gespiegelten Postfächer (ein- und ausgehend, volle Größe) × Fenster in Tagen — meist der größte Posten, sobald der Notbetrieb eingeschaltet ist | Notbetrieb → Fenster „Mail (Tage zurück)“; die Seite rechnet den Bedarf vor dem Speichern aus |
+| Zurückgehaltene Post (`held_mails/`) | nur bei Störungen; harte Grenze 2.000 Mails | zustellen oder löschen |
+| Secure Portal (`portal/`) | Anzahl und Größe bereitgestellter Nachrichten | Einstellungen → S/MIME → Secure Portal → „Aufbewahrung (Tage)“ |
+| Sicherungsdateien (`backup-tmp/`) | nur während einer Sicherung; liegengebliebene Dateien werden nach einer Stunde gelöscht | — |
+| Docker-Images | jedes Update lädt ein neues Image; das Update-Skript entfernt danach nicht mehr benutzte (`docker image prune -f`) | — |
+
+Die Beträge hängen vom Aufkommen deiner Installation ab; verlässlich sind nur die Messwerte der Aufschlüsselung
+auf deinem Gateway, nicht die Richtwerte der Tabelle.
+
+### Datenträger in Azure vergrößern
+
+Der Ablauf folgt der Anleitung von Microsoft, *Expand virtual hard disks on a Linux VM*
+(<https://learn.microsoft.com/azure/virtual-machines/linux/expand-disks>, Stand der Seite 06.11.2026). Prüfe vor dem Vorgehen
+die Seite auf Änderungen.
+
+1. **Sicherung:** Lege eine Momentaufnahme des OS-Datenträgers an (laut Microsoft: *„make a full backup copy of your
+   VM or, at a minimum, take a snapshot of your OS disk“*) und erstelle zusätzlich unter **Update & Backup** eine
+   Gateway-Sicherung.
+2. **VM anhalten:** Für den OS-Datenträger ist das Vorgehen mit Freigabe der Rechenressourcen beschrieben:
+   `az vm deallocate --resource-group <Gruppe> --name <VM>` (nicht `az vm stop`). Das Gateway ist währenddessen
+   nicht erreichbar; Exchange stellt Post später erneut zu, wenn die Pause kurz bleibt.
+3. **Datenträger vergrößern:** `az disk update --resource-group <Gruppe> --name <Datenträger> --size-gb <neue Größe>`
+   (oder im Azure-Portal am Datenträger). Die Größe wird auf die nächste verfügbare Datenträgergröße aufgerundet;
+   **verkleinern ist nicht möglich**. Der Datenträger darf höchstens 4.095 GiB groß sein.
+4. **VM starten:** `az vm start --resource-group <Gruppe> --name <VM>`.
+5. **Dateisystem erweitern:** Bei Ubuntu erweitert cloud-init laut Microsoft Partition und Dateisystem beim Neustart
+   selbst; mit `df -Th` prüfst du das Ergebnis. Bei anderen Distributionen erweiterst du Partition und Dateisystem von
+   Hand (zum Beispiel `growpart /dev/sda 4`, danach `xfs_growfs /` bzw. `resize2fs /dev/sda4`); die genauen Befehle je
+   Distribution stehen auf der Seite von Microsoft.
+6. **Prüfen:** Die Kachel „Disk frei“ der Übersicht zeigt den neuen Platz; Band und Prognose verschwinden, sobald die
+   Prognose wieder über 21 Tage liegt.
+
+Das Vergrößern im laufenden Betrieb (ohne Anhalten) beschreibt die Seite nur für Datenträger, nicht für den
+OS-Datenträger.
+
 ## Web-UI
 
 Erreichbar über HTTPS unter dem konfigurierten Hostnamen (**Port 443**) — in

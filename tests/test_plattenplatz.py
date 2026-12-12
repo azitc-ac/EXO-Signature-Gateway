@@ -22,7 +22,7 @@ def umgebung(tmp_path, monkeypatch):
     gesendet = []
     ergebnis = {"ok": True}
 
-    def warnung(m):
+    def warnung(m, *rest):
         gesendet.append(("warnung", m["pct"]))
         return ergebnis["ok"]
 
@@ -92,7 +92,7 @@ def test_hysterese_liegt_unter_der_schwelle():
 
 def test_scheduler_ruft_die_pruefung():
     src = (WURZEL / "app/scheduler.py").read_text(encoding="utf-8")
-    assert "plattenplatz.pruefen()" in src and "_PLATTENPLATZ_INTERVAL" in src
+    assert "plattenplatz.pruefen(m)" in src and "_PLATTENPLATZ_INTERVAL" in src
     schleife = src.split("def _loop() -> None:", 1)[1]
     assert "_job('_plattenplatz', _plattenplatz)" in schleife
 

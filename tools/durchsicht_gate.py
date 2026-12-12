@@ -365,6 +365,20 @@ def rendern(ziel: Path) -> dict[str, dict]:
                     aufnehmen(s, "start-lauf-abgebrochen", thema, breite)
                 finally:
                     scheduler._abgebrochen.clear()
+                # Band „Speicherplatz reicht nur noch wenige Tage“: Verlauf mit festem Zuwachs (7.000 MB je Tag
+                # bei 71.680 MB frei = gut 10 Tage) und eine Aufschlüsselung in den Datenordner des Servers legen
+                import plattenplatz
+                jetzt_s = int(time.time())
+                punkte = [[jetzt_s - (28 - i) * 21600, 30720.0 - 7000.0 * (28 - i) / 4] for i in range(29)]
+                (plattenplatz._pfad() / "plattenplatz_verlauf.json").write_text(json.dumps({
+                    "punkte": punkte,
+                    "ordner": {"eintraege": {"notbetrieb": 40960.0, "logs": 2048.0, "mail_audit.db": 512.0},
+                               "vollstaendig": True, "stand": jetzt_s}}))
+                try:
+                    gehen(s, "/")
+                    aufnehmen(s, "start-platz-prognose", thema, breite)
+                finally:
+                    (plattenplatz._pfad() / "plattenplatz_verlauf.json").unlink(missing_ok=True)
                 zustand.clear()
                 zustand["suche_halten"] = True
                 gehen(s, "/log", 600)

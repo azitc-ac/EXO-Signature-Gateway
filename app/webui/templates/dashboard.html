@@ -679,7 +679,10 @@ function openInFlightInfo(active, maintHeld, dfCount) {
         tile('RAM (Prozess)', groesseMb(d.rss_mb), 'RSS') +
         tile('Uptime', fmt_uptime(d.uptime_s), fmt_start(d.uptime_s)) +
         tile('Disk belegt', groesseMb(d.disk_used_mb), d.disk_pct != null ? d.disk_pct + ' % von ' + groesseMb(d.disk_total_mb) : '', diskClass) +
-        tile('Disk frei', groesseMb(d.disk_free_mb), '/app/data') +
+        tile('Disk frei', groesseMb(d.disk_free_mb),
+             d.disk_prognose ? 'reicht noch etwa ' + Math.round(d.disk_prognose.tage) + ' Tage (Zuwachs '
+               + groesseMb(d.disk_prognose.zuwachs_mb_tag) + ' je Tag)' : '/app/data',
+             d.disk_prognose && d.disk_prognose.tage < d.disk_prognose_warn_tage ? 'sys-disk-crit' : '') +
         tile('Audit-DB', d.db_size_kb != null ? groesseMb(d.db_size_kb / 1024) : '—', 'mail_audit.db', '', 'openAuditModal("","",null)') +
         tile('Mail-Logs', d.logs_size_kb != null ? groesseMb(d.logs_size_kb / 1024) : '—', 'data/logs/ gesamt', '', 'openLogTailModal()');
       document.getElementById('sysRefreshNote').textContent = 'aktualisiert ' + ortsformat(new Date(), 'zeit');

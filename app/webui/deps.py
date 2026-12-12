@@ -357,6 +357,18 @@ def _scheduler_abgebrochen() -> list:
 
 templates.env.globals["scheduler_abgebrochen"] = _scheduler_abgebrochen
 
+
+def _plattenplatz_gemeldet() -> dict | None:
+    """Datenvolumen fast voll oder Prognose „reicht nur noch wenige Tage“ (plattenplatz.stand) — fürs Band."""
+    try:
+        import plattenplatz
+        return plattenplatz.stand()
+    except Exception:                                       # noqa: BLE001
+        return None
+
+
+templates.env.globals["plattenplatz_gemeldet"] = _plattenplatz_gemeldet
+
 # Der Wächter meldet sich alle 5 Minuten; nach 15 gilt er als verstummt.
 WAECHTER_STILL_MIN = 15
 

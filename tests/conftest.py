@@ -114,6 +114,16 @@ def _warteschlange_je_test(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _platzband_ruhig():
+    """Das Band „Speicherplatz“ hängt an der Platte des Entwicklungsrechners; seine Tests setzen es selbst."""
+    from webui import deps
+    alt = deps.templates.env.globals.get("plattenplatz_gemeldet")
+    deps.templates.env.globals["plattenplatz_gemeldet"] = lambda: None
+    yield
+    deps.templates.env.globals["plattenplatz_gemeldet"] = alt
+
+
+@pytest.fixture(autouse=True)
 def _bilanz_aus(monkeypatch):
     """Die Empfänger-Bilanz (bilanz.py) prüft am Ende von handle_DATA. Tests, die `reinject.send`
     nachbilden, trügen nie Ergebnisse ein und meldeten jede Mail als Lücke; sie prüfen etwas anderes.
