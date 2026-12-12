@@ -30,6 +30,7 @@ Infrastruktur (kein playwright, kein Chromium, Server nicht hoch) ein FEHLER,
 kein Überspringen — sonst wäre der Lauf grün, weil alles übersprungen wurde.
 """
 import re
+from beispieldaten import setze  # noqa: E402
 import os
 import socket
 import sys
@@ -634,7 +635,7 @@ def test_neu_laden_bei_landet_am_ziel(seite, ziel):
                   ziel: el.getBoundingClientRect().top, hoehe: innerHeight};
         }""", ziel)
     finally:
-        settings_store.update(vorher)
+        setze(settings_store, vorher)
     # Die Karte beginnt direkt unter der Navigation (Kopf mit Schritt-Nummer sichtbar).
     assert lage["nav"] <= lage["karte"] <= lage["nav"] + 16, lage
     assert lage["ziel"] < lage["hoehe"], lage
@@ -2497,11 +2498,14 @@ def test_notbetrieb_lage_knopf_und_vollstaendige_ablaeufe(seite, monkeypatch):
     pg.route("**/settings", lambda r: (gespeichert.append(r.request.post_data_json),
                                        r.fulfill(status=200, content_type="application/json", body='{"ok": true}')))
     pg.evaluate("window.location.reload = () => {}")
-    pg.click("#nb-ausrufen-btn")                               # Rückfrage: die Fixture bestätigt
-    # location.reload lässt sich in Chromium nicht überschreiben: Die Seite lädt
-    # neu, und während des Ladens gibt es den Knopf kurz nicht.
+    # location.reload lässt sich in Chromium nicht überschreiben: Die Seite lädt nach dem Speichern neu.
+    # Auf das Neuladen selbst warten — der Knopf ist schon VOR dem Neuladen wieder bedienbar, und eine
+    # Abfrage mitten in der Navigation sähe eine leere Seite (0 Schritte).
+    with pg.expect_navigation():
+        pg.click("#nb-ausrufen-btn")                           # Rückfrage: die Fixture bestätigt
     pg.wait_for_function("() => { const b = document.getElementById('nb-ausrufen-btn');"
                          " return !!b && b.disabled === false; }")
+    pg.locator(".nb-schritte li").first.wait_for()
     assert gespeichert and gespeichert[-1].get("NOTBETRIEB_AUSGERUFEN") is True, gespeichert
     schritte = pg.locator(".nb-schritte li")
     assert schritte.count() == 8
@@ -3592,7 +3596,7 @@ def test_ews_zugriffsbereich_zugeklappt_bis_eingerichtet(seite):
         assert pg.evaluate(offen) is True               # eingerichtet: offen
         pg.context.close()
     finally:
-        settings_store.update(vorher)
+        setze(settings_store, vorher)
 
 
 def test_uebersicht_zeigt_nur_zeilen_die_hier_gelten(seite):
@@ -3606,7 +3610,7 @@ def test_uebersicht_zeigt_nur_zeilen_die_hier_gelten(seite):
     alt_period = stats.get_period
     zeilen = """() => Array.from(document.querySelectorAll('table tbody tr td:first-child')).map(t => t.textContent.trim())"""
     try:
-        settings_store.update({"SETUP_COMPLETE": True, "ADDIN_ENABLED": False,
+        setze(settings_store, {"SETUP_COMPLETE": True, "ADDIN_ENABLED": False,
                                "MAILBOX_CONFIG": {}, "REINJECT_MODE": "smtp",
                                "ANTWORT_LETZTES_WORT": "add-in"})
         stats.get_period = lambda *a: {}
@@ -3623,7 +3627,7 @@ def test_uebersicht_zeigt_nur_zeilen_die_hier_gelten(seite):
         assert pg.evaluate("groesseMb(376 / 1024)") == "376 KB"
         pg.context.close()
         # Funktion an → Zeilen da; Vorjahr mit Daten → Spalte da
-        settings_store.update({"ADDIN_ENABLED": True, "REINJECT_MODE": "graph_plus",
+        setze(settings_store, {"ADDIN_ENABLED": True, "REINJECT_MODE": "graph_plus",
                                "MAILBOX_CONFIG": {"x": {"smime": True}},
                                "ANTWORT_LETZTES_WORT": "gateway"})
         from datetime import datetime as _dt
@@ -3638,7 +3642,7 @@ def test_uebersicht_zeigt_nur_zeilen_die_hier_gelten(seite):
         pg.context.close()
     finally:
         stats.get_period = alt_period
-        settings_store.update(vorher)
+        setze(settings_store, vorher)
 
 
 def test_self_vorschau_fuehrt_kein_skript_aus(browser, server):

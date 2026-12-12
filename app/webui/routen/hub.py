@@ -239,7 +239,8 @@ async def api_hub_set_key(request: Request, user: str = Depends(_require_admin))
     """Store the API key the operator issued after approving this gateway."""
     data = await request.json()
     key = (data.get("api_key") or "").strip()
-    settings_store.update({"HUB_API_KEY": key})
+    # Ein von Hand eingetragener Schlüssel gilt: ein noch offener Claim darf ihn nicht später überschreiben.
+    settings_store.update({"HUB_API_KEY": key, "HUB_CLAIM_TOKEN": ""})
     log.info("Hub API key %s by %s", "cleared" if not key else "set", user)
     return JSONResponse({"ok": True})
 

@@ -93,3 +93,37 @@ def test_zweiter_schreibweg_bleibt_weg(klient):
     antwort = c.post("/api/settings/partial", json={"SMIME_AUTO_ENROLL": True})
     assert antwort.status_code in (404, 405), antwort.status_code
     assert geschrieben == []
+
+
+@pytest.mark.parametrize("schluessel", ["MAILBOX_CONFIG", "CA_USER_CONFIG", "ADMIN_USERS"])
+def test_post_settings_nimmt_schluessel_mit_mehreren_schreibern_nicht_an(klient, schluessel):
+    """Ein ganzer, veralteter Wert (offener Browser-Tab) überschriebe Änderungen, die inzwischen anderswo
+    geschahen. Diese Schlüssel gehen nur über `aendern()`; der allgemeine Weg nimmt sie heraus."""
+    c, geschrieben = klient
+    c.post("/settings", json={"SMIME_AUTO_ENROLL": True, schluessel: {"alt@firma.example": {"sig": True}}})
+    assert geschrieben == [{"SMIME_AUTO_ENROLL": True}], geschrieben
+
+
+def test_update_und_force_update_lehnen_diese_schluessel_zur_laufzeit_ab(tmp_path, monkeypatch):
+    import settings_store
+    monkeypatch.setattr(settings_store, "SETTINGS_FILE", tmp_path / "settings.json")
+    monkeypatch.setattr(settings_store, "_data", {})
+    settings_store.init()
+    settings_store.aendern("MAILBOX_CONFIG", lambda _a: {"a@firma.example": {"sig": True}}, nur_bei_aenderung=False)
+    for schluessel in sorted(settings_store.NUR_AENDERN):
+        for weg in (settings_store.update, settings_store.force_update):
+            with pytest.raises(ValueError, match="aendern"):
+                weg({schluessel: {}})
+    assert settings_store.get("MAILBOX_CONFIG") == {"a@firma.example": {"sig": True}}, "Bestand angetastet"
+    settings_store.update({"SMIME_AUTO_ENROLL": True})            # andere Schlüssel bleiben schreibbar
+    # und aendern() selbst darf schreiben — danach ist die Sperre wieder scharf
+    settings_store.aendern("MAILBOX_CONFIG", lambda a: a.update({"b@firma.example": {}}))
+    with pytest.raises(ValueError):
+        settings_store.update({"MAILBOX_CONFIG": {}})
+
+
+def test_von_hand_eingetragener_hub_schluessel_verwirft_den_offenen_claim(klient):
+    """Sonst überschriebe `poll_claim` den Schlüssel später mit dem aus dem Claim."""
+    c, geschrieben = klient
+    assert c.post("/api/hub/api-key", json={"api_key": "von-hand"}).status_code == 200
+    assert geschrieben == [{"HUB_API_KEY": "von-hand", "HUB_CLAIM_TOKEN": ""}], geschrieben

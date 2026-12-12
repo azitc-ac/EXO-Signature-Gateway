@@ -19,11 +19,16 @@ def test_refresh_zieht_umbenannten_upn_nach_und_erhaelt_oid(monkeypatch):
         {"upn": "bleibt@f.example", "role": "admin", "id": "OID-2"},
         {"upn": "ohne-oid@f.example", "role": "editor"},
     ]
-    monkeypatch.setattr(sso, "normalize_users", lambda: [dict(u) for u in stored])
+    werte = {"ADMIN_USERS": [dict(u) for u in stored]}
+    monkeypatch.setattr(sso.settings_store, "get", lambda k, *a: werte.get(k))
     monkeypatch.setattr(sso, "resolve_oid_to_upn",
                         lambda oid: {"OID-1": "neu@f.example", "OID-2": "bleibt@f.example"}.get(oid))
     geschrieben = {}
-    monkeypatch.setattr(sso.settings_store, "update", lambda d: geschrieben.update(d))
+
+    def _schreiben(d):
+        geschrieben.update(d)
+        werte.update(d)
+    monkeypatch.setattr(sso.settings_store, "update", _schreiben)
 
     res = sso.refresh_stored_upns()
 
@@ -38,7 +43,8 @@ def test_refresh_zieht_umbenannten_upn_nach_und_erhaelt_oid(monkeypatch):
 
 def test_refresh_ohne_aenderung_schreibt_nicht(monkeypatch):
     stored = [{"upn": "gleich@f.example", "role": "editor", "id": "OID-1"}]
-    monkeypatch.setattr(sso, "normalize_users", lambda: [dict(u) for u in stored])
+    werte = {"ADMIN_USERS": [dict(u) for u in stored]}
+    monkeypatch.setattr(sso.settings_store, "get", lambda k, *a: werte.get(k))
     monkeypatch.setattr(sso, "resolve_oid_to_upn", lambda oid: "gleich@f.example")
     calls = []
     monkeypatch.setattr(sso.settings_store, "update", lambda d: calls.append(d))
@@ -49,7 +55,8 @@ def test_refresh_ohne_aenderung_schreibt_nicht(monkeypatch):
 
 def test_refresh_bei_graph_fehler_behaelt_gespeicherten_upn(monkeypatch):
     stored = [{"upn": "alt@f.example", "role": "editor", "id": "OID-1"}]
-    monkeypatch.setattr(sso, "normalize_users", lambda: [dict(u) for u in stored])
+    werte = {"ADMIN_USERS": [dict(u) for u in stored]}
+    monkeypatch.setattr(sso.settings_store, "get", lambda k, *a: werte.get(k))
     monkeypatch.setattr(sso, "resolve_oid_to_upn", lambda oid: None)   # Graph liefert nichts
     calls = []
     monkeypatch.setattr(sso.settings_store, "update", lambda d: calls.append(d))

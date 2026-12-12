@@ -19,6 +19,7 @@ Gesichert wird, mit einem Verzeichnis im Speicher statt eines echten DC:
 Testdaten erfunden (firma.at).
 """
 import json
+from beispieldaten import setze  # noqa: E402
 import logging
 import re
 import struct
@@ -175,7 +176,7 @@ def umgebung(tmp_path, monkeypatch):
     monkeypatch.setattr(settings_store, "SETTINGS_FILE", tmp_path / "settings.json")
     monkeypatch.setattr(settings_store, "_data", {})
     settings_store.init()
-    settings_store.update({
+    setze(settings_store, {
         "EWS_ONPREM_URL": "https://exchange.firma.at/EWS/Exchange.asmx",
         "EWS_ONPREM_KONTO": "svc-exo-gateway@firma.at", "EWS_ONPREM_KENNWORT": "dienst-testwert",
         "EWS_LDAP_SERVER": "dc01.firma.at", "EWS_BEREICH_OU": OU,
@@ -288,7 +289,7 @@ def test_aufgabe_bei_abweichung_und_weg_nach_abgleich(umgebung):
     # Neu aktivierter Hybrid-Nutzer: sofort offen, ohne neue Messung (nur lokal).
     cfg = dict(settings_store.get("MAILBOX_CONFIG"))
     cfg[PAUL] = {"sig": True, "hybrid": True}
-    settings_store.update({"MAILBOX_CONFIG": cfg})
+    setze(settings_store, {"MAILBOX_CONFIG": cfg})
     p = abnahme._ews_gruppe()
     assert p["zustand"] == abnahme.OFFEN and PAUL in p["befund"]
 

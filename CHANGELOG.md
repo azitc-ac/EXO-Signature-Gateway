@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.141 — 2026-12-12 — Admin-Liste und Hub-Schlüssel: gleichzeitige Änderungen gehen nicht verloren
+
+- Änderungen an der Liste der Administratoren und Bearbeiter (Hinzufügen, Rolle ändern, Entfernen, Abgleich bei der Anmeldung, Ersteinrichtung) konnten sich bei gleichzeitigem Ablauf gegenseitig überschreiben — etwa konnte der Abgleich bei einer Anmeldung einen soeben entzogenen Zugang wieder einsetzen. Jede Änderung geschieht jetzt in einem Schritt.
+- Postfachliste, Zertifikatseinstellungen und Admin-Liste lassen sich nur noch in einem Schritt schreiben. Ein ganzer, veralteter Wert — etwa aus einem lange offenen Browser-Tab über den allgemeinen Speichern-Weg — wird nicht mehr angenommen, sondern verworfen und im Protokoll vermerkt.
+- Ein von Hand eingetragener Hub-Schlüssel verwirft einen noch offenen Verbindungs-Claim; sonst konnte dieser den Schlüssel später überschreiben.
+
+**Zu tun:** nichts.
+
 ## v1.15.140 — 2026-12-12 — Backup wiederherstellen: gestreamt, vorab geprüft, mit Rückfall
 
 - Das Wiederherstellen las die hochgeladene Datei vollständig in den Arbeitsspeicher, entschlüsselte sie dort als Ganzes und schrieb danach Datei für Datei in `data/`. Bei großen Backups konnte der Vorgang am Speicher scheitern, und ein Fehler mittendrin ließ einen Mischstand aus altem und wiederhergestelltem Zustand zurück. Jetzt wird die Datei in Blöcken auf die Platte geschrieben und gestreamt entschlüsselt; die Prüfsumme der Verschlüsselung (falsches Passwort, geändertes oder abgeschnittenes Backup) und die Prüfsummen aller Dateien im ZIP werden geprüft, bevor irgendetwas in `data/` oder `templates/` angefasst wird. Ein beschädigtes Backup wird mit einer Fehlermeldung abgelehnt; der laufende Stand bleibt unverändert.

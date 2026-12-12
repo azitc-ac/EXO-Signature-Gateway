@@ -12,8 +12,7 @@ from pathlib import Path
 import pytest
 
 APP = Path(__file__).resolve().parent.parent / "app"
-# Schlüssel mit mehreren Schreibern: Schreiben NUR über aendern()
-NUR_AENDERN = {"CA_USER_CONFIG", "MAILBOX_CONFIG"}
+from settings_store import NUR_AENDERN   # Schlüssel mit mehreren Schreibern: Schreiben NUR über aendern()
 
 
 @pytest.fixture
@@ -85,3 +84,33 @@ def test_kein_schreiber_umgeht_aendern():
     assert _schreiber_dieses_schluessels() == [], (
         "Diese Schlüssel haben mehrere Schreiber und werden nur über settings_store.aendern() geschrieben: "
         f"{_schreiber_dieses_schluessels()}")
+
+
+def test_gleichzeitige_aenderungen_der_admin_liste_verlieren_nichts(speicher):
+    """Hinzufügen, Rolle ändern, Anmelde-Abgleich und Entfernen laufen gleichzeitig: Ein Entzug wird nicht
+    von einem Abgleich wieder eingesetzt, ein Hinzufügen nicht von einem anderen überschrieben."""
+    import sso
+    speicher.aendern("ADMIN_USERS", lambda _a: [{"upn": "chef@firma.example", "role": "admin"},
+                                                {"upn": "weg@firma.example", "role": "editor"},
+                                                {"upn": "abgleich@firma.example", "role": "editor"}],
+                     nur_bei_aenderung=False)
+    neue = [f"p{i:05d}@firma.example" for i in range(20)]
+
+    def hinzu(upn):
+        return lambda: sso.aendern(lambda users: users.append({"upn": upn, "role": "editor"}))
+
+    def entfernen():
+        sso.aendern(lambda users: [e for e in users if e["upn"] != "weg@firma.example"])
+
+    def abgleich():
+        for _ in range(20):
+            def _fn(users):
+                for e in users:
+                    if e["upn"] == "abgleich@firma.example":
+                        e["id"] = "OID-1"
+            sso.aendern(_fn)
+    _parallel([hinzu(u) for u in neue] + [entfernen, abgleich])
+    upns = {e["upn"] for e in sso.normalize_users()}
+    assert set(neue) <= upns, f"{len(set(neue) - upns)} Hinzufügungen verloren"
+    assert "weg@firma.example" not in upns, "Entzug wurde von einem anderen Schreiber rückgängig gemacht"
+    assert any(e.get("id") == "OID-1" for e in sso.normalize_users())

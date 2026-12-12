@@ -8,6 +8,7 @@ Testdaten erfunden (firma.example).
 from __future__ import annotations
 
 import asyncio
+from beispieldaten import setze  # noqa: E402
 import json
 import time
 
@@ -355,13 +356,13 @@ def echter_speicher(tmp_path, monkeypatch):
 
 
 def test_aendern_liest_aendert_und_schreibt_als_ein_schritt(echter_speicher):
-    echter_speicher.update({"MAILBOX_CONFIG": {"a@firma.example": {"sig": True}}})
+    setze(echter_speicher, {"MAILBOX_CONFIG": {"a@firma.example": {"sig": True}}})
     assert echter_speicher.aendern("MAILBOX_CONFIG", lambda c: c.update({"b@firma.example": {"sig": False}})) is True
     assert set(echter_speicher.get("MAILBOX_CONFIG")) == {"a@firma.example", "b@firma.example"}
 
 
 def test_aendern_arbeitet_auf_einer_kopie_und_schreibt_bei_fehler_nichts(echter_speicher):
-    echter_speicher.update({"MAILBOX_CONFIG": {"a@firma.example": {"sig": True}}})
+    setze(echter_speicher, {"MAILBOX_CONFIG": {"a@firma.example": {"sig": True}}})
     live = echter_speicher.get("MAILBOX_CONFIG")
 
     def kaputt(c):
@@ -374,7 +375,7 @@ def test_aendern_arbeitet_auf_einer_kopie_und_schreibt_bei_fehler_nichts(echter_
 
 
 def test_aendern_schreibt_unveraenderte_werte_nicht(echter_speicher, monkeypatch):
-    echter_speicher.update({"MAILBOX_CONFIG": {"a@firma.example": {"sig": True}}})
+    setze(echter_speicher, {"MAILBOX_CONFIG": {"a@firma.example": {"sig": True}}})
     geschrieben = []
     monkeypatch.setattr(echter_speicher, "update", lambda p: geschrieben.append(p))
     assert echter_speicher.aendern("MAILBOX_CONFIG", lambda c: None) is False and geschrieben == []
@@ -398,7 +399,7 @@ def test_teilspeichern_und_abwesenheits_schreiber_gleichzeitig_verlieren_nichts(
     """Die Postfachliste liest den Bestand, wartet auf Exchange und schreibt dann; in der Wartezeit schreibt
     die Abwesenheits-Automatik ein Feld in DENSELBEN Eintrag und ein Self-Service-Schreiber einen anderen.
     Nichts davon darf beim Schreiben der Liste verloren gehen."""
-    echter_speicher.update({"MAILBOX_CONFIG": _bestand(6)})
+    setze(echter_speicher, {"MAILBOX_CONFIG": _bestand(6)})
 
     def langsam(_a):
         time.sleep(0.3)

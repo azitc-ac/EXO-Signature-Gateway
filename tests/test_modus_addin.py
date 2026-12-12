@@ -10,6 +10,7 @@ Invarianten:
 from __future__ import annotations
 
 import asyncio
+from beispieldaten import setze  # noqa: E402
 import re
 from pathlib import Path
 
@@ -316,7 +317,7 @@ def _lauf_mit_aufzeichnung(monkeypatch):
 
 def test_wechsel_aus_addin_fuellt_die_gruppe(admin_client, monkeypatch):
     gerufen = _lauf_mit_aufzeichnung(monkeypatch)
-    settings_store.update({
+    setze(settings_store, {
         "REINJECT_MODE": "addin", "EXO_CONNECTOR_CREATED": False, "SMIME_RULES_CREATED": False,
         "CLIENT_ID": "11111111-2222-3333-4444-555555555555", "TENANT_DOMAIN": "firma.example",
         "MAILBOX_CONFIG": {"a": {"primary": "max.mustermann@firma.example", "sig": True, "smime": False},

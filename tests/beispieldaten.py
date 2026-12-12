@@ -49,3 +49,14 @@ def beispieldaten_anlegen(monkeypatch):
            b"Subject: Angebot fuer das Projekt mit einem ziemlich langen Betreff\r\n"
            b"Message-ID: <beispiel@beispiel-firma.example>\r\n\r\nText\r\n")
     held_mails.hold("max@beispiel-firma.example", ["erika@extern.example"], roh)
+
+
+def setze(speicher, patch):
+    """Test-Vorbelegung des Einstellungsspeichers: Schlüssel, die nur über `aendern()` schreibbar sind
+    (settings_store.NUR_AENDERN), gehen den dafür vorgesehenen Weg, alles andere über `update()`."""
+    nur = {k: v for k, v in patch.items() if k in speicher.NUR_AENDERN}
+    rest = {k: v for k, v in patch.items() if k not in nur}
+    for k, v in nur.items():
+        speicher.aendern(k, lambda _alt, v=v: v, nur_bei_aenderung=False)
+    if rest:
+        speicher.update(rest)

@@ -19,6 +19,7 @@ bei FastAPI. Die Prüfung, DASS Anmeldung nötig ist, steht unten separat und
 läuft ohne diese Umgehung.
 """
 import json
+from beispieldaten import setze  # noqa: E402
 import sys
 import tempfile
 from pathlib import Path
@@ -797,7 +798,7 @@ def test_self_service_gruppen_und_einzelfreigaben(client):
     obwohl selfservice._darf_vorlagen_waehlen diese Postfächer zulässt."""
     import settings_store
     alt = {k: settings_store.get(k) for k in ("INTERNAL_GROUPS", "MAILBOX_CONFIG", "SELF_TEMPLATE_GROUPS")}
-    settings_store.update({
+    setze(settings_store, {
         "INTERNAL_GROUPS": {"Vertrieb": [], "Technik": []},
         "MAILBOX_CONFIG": {"g1": {"sig": True, "self_templates": True},
                            "g2": {"sig": True, "self_templates": "ja"},   # nur echtes True zählt
@@ -809,4 +810,4 @@ def test_self_service_gruppen_und_einzelfreigaben(client):
         assert re.search(r'class="self-tpl-gruppe" value="Technik" onchange="saveSelfTplGroups\(\)"\s*checked', html)
         assert re.search(r'class="self-tpl-gruppe" value="Vertrieb" onchange="saveSelfTplGroups\(\)"\s*>', html)
     finally:
-        settings_store.update(alt)
+        setze(settings_store, alt)

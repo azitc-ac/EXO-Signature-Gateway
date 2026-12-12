@@ -487,21 +487,19 @@ async def auth_callback(
         # UPN-Treffer nachtragen. So bleibt die Anzeige nach einer Umbenennung aktuell.
         if oid:
             users = sso_mod.normalize_users()
-            patched = False
-            for entry in users:
-                if (entry.get("id") or "").lower() == oid.lower():
-                    if entry["upn"] != upn.lower():
-                        entry["upn"] = upn.lower()      # UPN nach Umbenennung nachziehen
-                        patched = True
-                    break
-            else:
-                for entry in users:                     # kein oid-Treffer → oid nachtragen
+            def _abgleichen(users):
+                for entry in users:
+                    if (entry.get("id") or "").lower() == oid.lower():
+                        if entry["upn"] != upn.lower():
+                            entry["upn"] = upn.lower()      # UPN nach Umbenennung nachziehen
+                            return True
+                        return False
+                for entry in users:                         # kein oid-Treffer → oid nachtragen
                     if entry["upn"] == upn.lower() and not entry.get("id"):
                         entry["id"] = oid
-                        patched = True
-                        break
-            if patched:
-                settings_store.update({"ADMIN_USERS": users})
+                        return True
+                return False
+            if sso_mod.aendern(lambda u: u if _abgleichen(u) else None):
                 log.info("Auto-patched ADMIN_USERS entry for %s (oid %s)", upn, oid)
         log.info("SSO login successful: %s (role: %s, oid: %s)", upn, role, oid or "n/a")
         cookie_val = sso_mod.create_session_cookie(upn, local=False, role=role)
@@ -594,21 +592,19 @@ async def auth_callback_implicit(request: Request):
     # UPN aus der stabilen oid nachziehen (identisch zum Code-Flow).
     if oid:
         users = sso_mod.normalize_users()
-        patched = False
-        for entry in users:
-            if (entry.get("id") or "").lower() == oid.lower():
-                if entry["upn"] != upn.lower():
-                    entry["upn"] = upn.lower()
-                    patched = True
-                break
-        else:
+        def _abgleichen(users):
+            for entry in users:
+                if (entry.get("id") or "").lower() == oid.lower():
+                    if entry["upn"] != upn.lower():
+                        entry["upn"] = upn.lower()
+                        return True
+                    return False
             for entry in users:
                 if entry["upn"] == upn.lower() and not entry.get("id"):
                     entry["id"] = oid
-                    patched = True
-                    break
-        if patched:
-            settings_store.update({"ADMIN_USERS": users})
+                    return True
+            return False
+        sso_mod.aendern(lambda u: u if _abgleichen(u) else None)
 
     log.info("SSO login successful (id_token): %s (role: %s, oid: %s)", upn, role, oid or "n/a")
     cookie_val = sso_mod.create_session_cookie(upn, local=False, role=role)
@@ -808,8 +804,7 @@ async def api_add_admin_user(request: Request, user: str = Depends(_require_admi
         raise HTTPException(400, "Ungültige UPN")
     if role not in sso_mod.VALID_ROLES:
         raise HTTPException(400, "Ungültige Rolle")
-    users = sso_mod.normalize_users()
-    if any(e["upn"] == upn for e in users):
+    if any(e["upn"] == upn for e in sso_mod.normalize_users()):
         raise HTTPException(409, f"{upn} ist bereits konfiguriert")
     # Resolve Entra Object ID for robust identity tracking
     oid = await asyncio.get_event_loop().run_in_executor(None, sso_mod.resolve_upn_to_oid, upn)
@@ -818,8 +813,13 @@ async def api_add_admin_user(request: Request, user: str = Depends(_require_admi
         new_entry["id"] = oid
     else:
         log.warning("Could not resolve OID for %s — saving without id", upn)
-    users.append(new_entry)
-    settings_store.update({"ADMIN_USERS": users})
+
+    def _anhaengen(users):
+        if any(e["upn"] == upn for e in users):          # inzwischen von anderer Stelle angelegt
+            raise HTTPException(409, f"{upn} ist bereits konfiguriert")
+        users.append(new_entry)
+    sso_mod.aendern(_anhaengen)
+    users = sso_mod.normalize_users()
     log.info("User added: %s (role: %s, oid: %s) by %s", upn, role, oid or "n/a", user)
     return JSONResponse({"ok": True, "users": users})
 
@@ -832,27 +832,29 @@ async def api_update_admin_user(upn: str, request: Request, user: str = Depends(
         raise HTTPException(400, "Ungültige Rolle")
     if upn == user.strip().lower():
         raise HTTPException(400, "Eigene Rolle kann nicht geändert werden")
-    users = sso_mod.normalize_users()
-    for entry in users:
-        if entry["upn"] == upn:
-            entry["role"] = role
-            settings_store.update({"ADMIN_USERS": users})
-            log.info("Role of %s changed to %s by %s", upn, role, user)
-            return JSONResponse({"ok": True, "users": users})
-    raise HTTPException(404, "Benutzer nicht gefunden")
+    def _rolle(users):
+        for entry in users:
+            if entry["upn"] == upn:
+                entry["role"] = role
+                return
+        raise HTTPException(404, "Benutzer nicht gefunden")
+    sso_mod.aendern(_rolle)
+    log.info("Role of %s changed to %s by %s", upn, role, user)
+    return JSONResponse({"ok": True, "users": sso_mod.normalize_users()})
 
 @router.delete("/api/admin-users/{upn}")
 async def api_remove_admin_user(upn: str, request: Request, user: str = Depends(_require_admin)):
     upn = urllib.parse.unquote(upn).strip().lower()
     if upn == user.strip().lower():
         raise HTTPException(400, "Eigenes Konto kann nicht entfernt werden")
-    users = sso_mod.normalize_users()
-    new_users = [e for e in users if e["upn"] != upn]
-    if not any(e["role"] == sso_mod.ROLE_ADMIN for e in new_users):
-        raise HTTPException(400, "Mindestens ein Admin muss verbleiben")
-    settings_store.update({"ADMIN_USERS": new_users})
+    def _entfernen(users):
+        rest = [e for e in users if e["upn"] != upn]
+        if not any(e["role"] == sso_mod.ROLE_ADMIN for e in rest):
+            raise HTTPException(400, "Mindestens ein Admin muss verbleiben")
+        return rest
+    sso_mod.aendern(_entfernen)
     log.info("User removed: %s by %s", upn, user)
-    return JSONResponse({"ok": True, "users": new_users})
+    return JSONResponse({"ok": True, "users": sso_mod.normalize_users()})
 
 @router.put("/api/admin-users")
 async def api_replace_admin_users(request: Request, actor: str = Depends(_require_admin)):
@@ -876,7 +878,7 @@ async def api_replace_admin_users(request: Request, actor: str = Depends(_requir
             )
             if oid:
                 entry["id"] = oid
-    settings_store.update({"ADMIN_USERS": users})
+    settings_store.aendern("ADMIN_USERS", lambda _alt: users, nur_bei_aenderung=False)   # bewusst: ganze Liste ersetzen
     log.info("Admin users saved by %s: %s", actor, [u["upn"] for u in users])
     return JSONResponse({"ok": True, "users": users})
 

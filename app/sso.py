@@ -45,7 +45,24 @@ def _get_secret() -> str:
 
 def normalize_users() -> list[dict]:
     """Return ADMIN_USERS as list of {upn, role[, id]} dicts, migrating legacy string entries."""
-    users = settings_store.get("ADMIN_USERS") or []
+    return _normalisieren(settings_store.get("ADMIN_USERS") or [])
+
+
+def aendern(fn) -> bool:
+    """ADMIN_USERS in EINEM Schritt ändern (lesen, ändern, schreiben unter der Sperre des Speichers).
+
+    `fn` bekommt die normalisierte Liste und ändert sie an Ort und Stelle (oder liefert eine neue);
+    eine Ausnahme in `fn` schreibt nichts. Wer die Liste mit `normalize_users()` liest und mit
+    `update()` zurückschreibt, überschreibt, was ein anderer Vorgang dazwischen geändert hat — etwa
+    ein Anmelde-Abgleich einen soeben entzogenen Zugang wieder einsetzt. Kein Netzaufruf in `fn`."""
+    def _f(roh):
+        users = _normalisieren(roh or [])
+        ergebnis = fn(users)
+        return users if ergebnis is None else ergebnis
+    return settings_store.aendern("ADMIN_USERS", _f)
+
+
+def _normalisieren(users: list) -> list[dict]:
     result = []
     for entry in users:
         if isinstance(entry, str):
@@ -363,21 +380,24 @@ def refresh_stored_upns() -> list[dict]:
     Best-effort: schlägt eine Auflösung fehl, bleibt der gespeicherte UPN. Gibt die
     (aktuelle) Nutzerliste zurück. NUR aus dem Hauptprozess aufrufen (persistiert).
     """
-    users = normalize_users()
-    geaendert = False
-    for entry in users:
+    neue_upns: dict[str, str] = {}                     # oid → aktueller UPN (Netzaufrufe außerhalb der Sperre)
+    for entry in normalize_users():
         oid = (entry.get("id") or "").strip()
         if not oid:
             continue
         aktuell = resolve_oid_to_upn(oid)
         if aktuell and aktuell != entry["upn"]:
-            log.info("ADMIN_USERS: UPN aktualisiert %s → %s (oid %s)",
-                     entry["upn"], aktuell, oid)
-            entry["upn"] = aktuell
-            geaendert = True
-    if geaendert:
-        settings_store.update({"ADMIN_USERS": users})
-    return users
+            neue_upns[oid] = aktuell
+
+    def _nachziehen(users):
+        for entry in users:
+            oid = (entry.get("id") or "").strip()
+            if oid in neue_upns and neue_upns[oid] != entry["upn"]:
+                log.info("ADMIN_USERS: UPN aktualisiert %s → %s (oid %s)", entry["upn"], neue_upns[oid], oid)
+                entry["upn"] = neue_upns[oid]
+    if neue_upns:
+        aendern(_nachziehen)
+    return normalize_users()
 
 
 def is_allowed(upn: str) -> bool:

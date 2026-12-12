@@ -4,6 +4,7 @@ import os
 import shutil
 import tempfile
 from pathlib import Path
+import threading
 from threading import RLock
 from typing import Callable
 import config
@@ -1244,6 +1245,24 @@ def _coerce(key: str, value):
     return value
 
 
+# Schlüssel, die mehrere Stellen ändern: Geschrieben wird NUR über `aendern()` (lesen, ändern, schreiben
+# als ein Schritt). `update()`/`force_update()` lehnen sie zur Laufzeit ab, `nur_bekannte()` (der Weg von
+# `POST /settings`) nimmt sie heraus — sonst überschreibt ein ganzer, veralteter Wert (etwa aus einem
+# lange offenen Browser-Tab) jede Änderung, die inzwischen anderswo geschah.
+NUR_AENDERN = frozenset({"MAILBOX_CONFIG", "CA_USER_CONFIG", "ADMIN_USERS"})
+_aendern_aktiv = threading.local()
+
+
+def _nur_aendern_pruefen(patch: dict) -> None:
+    if getattr(_aendern_aktiv, "ja", False):
+        return
+    verboten = sorted(NUR_AENDERN & set(patch))
+    if verboten:
+        raise ValueError(
+            f"{', '.join(verboten)}: nur über settings_store.aendern() schreibbar "
+            "(mehrere Schreiber — ein ganzer Wert überschriebe fremde Änderungen)")
+
+
 def nur_bekannte(daten: dict) -> tuple[dict, list[str]]:
     """Aus einer Eingabe alles herausnehmen, was keine Einstellung ist.
 
@@ -1258,13 +1277,14 @@ def nur_bekannte(daten: dict) -> tuple[dict, list[str]]:
     """
     if not isinstance(daten, dict):
         return {}, []
-    uebernommen = {k: v for k, v in daten.items() if k in DEFAULTS}
+    uebernommen = {k: v for k, v in daten.items() if k in DEFAULTS and k not in NUR_AENDERN}
     verworfen = sorted(set(daten) - set(uebernommen))
     return uebernommen, verworfen
 
 
 def update(patch: dict) -> None:
     """Update and persist settings. Only keys present in DEFAULTS are accepted."""
+    _nur_aendern_pruefen(patch)
     with _lock:
         if not _data:
             init()
@@ -1275,6 +1295,7 @@ def update(patch: dict) -> None:
 
 def force_update(patch: dict) -> None:
     """Update and persist settings without DEFAULTS key guard (internal use)."""
+    _nur_aendern_pruefen(patch)
     with _lock:
         _data.update(patch)
         _hochzaehlen()
@@ -1301,7 +1322,11 @@ def aendern(schluessel: str, fn: Callable, nur_bei_aenderung: bool = True) -> bo
         neu = arbeit if ergebnis is None else ergebnis
         if nur_bei_aenderung and neu == alt:
             return False
-        update({schluessel: neu})
+        _aendern_aktiv.ja = True
+        try:
+            update({schluessel: neu})
+        finally:
+            _aendern_aktiv.ja = False
         return True
 
 

@@ -914,11 +914,11 @@ async def run_post_auth_setup(token: str) -> dict:
         import sso as sso_mod
         upn = await get_current_user_upn(token)
         if upn:
-            users = sso_mod.normalize_users()
-            if not any(e["upn"] == upn.strip().lower() for e in users):
-                users.append({"upn": upn.strip().lower(), "role": sso_mod.ROLE_ADMIN})
-                settings_store.update({"ADMIN_USERS": users})
-                log.info("Added setup admin to ADMIN_USERS: %s", upn)
+            def _einsetzen(users):
+                if not any(e["upn"] == upn.strip().lower() for e in users):
+                    users.append({"upn": upn.strip().lower(), "role": sso_mod.ROLE_ADMIN})
+                    log.info("Added setup admin to ADMIN_USERS: %s", upn)
+            sso_mod.aendern(_einsetzen)
         hostname = settings_store.get("PUBLIC_HOSTNAME") or ""
         await patch_bootstrap_redirect_uri(token, hostname)
     except Exception as exc:
