@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.159 — 2026-12-12 — S/MIME-Optionen: Testkopie meldet sich als eigener Client
+
+- Die Testkopie des Manifests (`/addin/senden-test/manifest.xml`) lädt die Laufzeit mit `?test=1` und meldet sich im Ereigniszähler und in der Postfachprüfung als „<Client>-test“. Test und ausgelieferte Fassung sind dadurch getrennt zu sehen.
+
+**Zu tun:** nichts.
+
 ## v1.15.158 — 2026-12-12 — S/MIME-Optionen: Testkopie des Manifests
 
 - Neue Adresse `/addin/senden-test/manifest.xml`: dasselbe Manifest wie „S/MIME-Optionen“ unter eigener Kennung und dem Namen „… S/MIME-Optionen (Test)“. Sie dient dazu, das Add-in in einem einzelnen Postfach über „Benutzerdefiniertes Add-In hinzufügen“ auszuprobieren, ohne die Verteilung an alle abzuwarten. Alle Ereignisse, Knöpfe und der Sendeschutz entsprechen dem ausgelieferten Manifest.

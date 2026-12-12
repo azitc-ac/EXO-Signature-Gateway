@@ -316,7 +316,7 @@
   var MELDE_KEY = 'exoSendenGemeldet';
   function tag() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function plattform() {
-    try { return String(Office.context.diagnostics.platform || ''); } catch (e) { return ''; }
+    try { return String(Office.context.diagnostics.platform || '') + (EXO_SENDEN.test ? '-test' : ''); } catch (e) { return ''; }
   }
   function schonGemeldet() {
     try { return window.localStorage.getItem(MELDE_KEY) === tag() + '|' + EXO_SENDEN.fassung + '|' + plattform(); }

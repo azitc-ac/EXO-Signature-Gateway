@@ -243,8 +243,12 @@ def senden_testkopie_xml(base: str) -> str:
     echt = addin_id(_addin.kennungs_host(hostname))
     test = str(_uuid.uuid5(_uuid.NAMESPACE_DNS, f"exo-signature-addin-senden-test.{_addin.kennungs_host(hostname)}"))
     anzeige = f'<DisplayName DefaultValue="{_name()} – S/MIME-Optionen"/>'
+    js = f'<bt:Url id="laufzeitJs" DefaultValue="{base}{LAUFZEIT_JS}"/>'
     for alt, neu in ((f"<Id>{echt}</Id>", f"<Id>{test}</Id>"),
-                     (anzeige, anzeige.replace('"/>', ' (Test)"/>'))):
+                     (anzeige, anzeige.replace('"/>', ' (Test)"/>')),
+                     # Die Laufzeit meldet sich dadurch als „<Client>-test“: Test und ausgelieferte Fassung
+                     # stehen im Ereigniszähler getrennt.
+                     (js, js.replace(LAUFZEIT_JS, LAUFZEIT_JS + "?test=1"))):
         if xml.count(alt) != 1:
             raise RuntimeError(f"Testkopie: Stelle nicht eindeutig ({alt[:40]})")
         xml = xml.replace(alt, neu)
@@ -339,7 +343,7 @@ def config_version() -> str:
     return str(config.VERSION)
 
 
-def laufzeit_quelltext(base: str) -> str:
+def laufzeit_quelltext(base: str, testkopie: bool = False) -> str:
     """MSAL + Konfiguration + Anmelde-Baustein + Handler in EINER Datei (Classic lädt keine
     Importe). Dieselbe stille Anmeldung wie das Verfassen-Add-in: NAA über die Bootstrap-App,
     die Umleitung `brk-multihub://<Host>` hängt am Host, nicht an der Add-in-Kennung."""
@@ -351,6 +355,7 @@ def laufzeit_quelltext(base: str) -> str:
                         "laufzeit": base + LAUFZEIT_API, "zaehler": base + ZAEHLER_API, "optionen": base + OPTIONEN_API,
                         "fassung": config_version(),
                         "smimeOpt": smime_optionen.aktiv(),
+                        **({"test": True} if testkopie else {}),
                         "meldung": base + _av.MELDUNG_API})
     return (_av.MSAL_DATEI.read_text(encoding="utf-8")
             + f"\n;var EXO_SENDEN = {konf};\n"
@@ -360,7 +365,7 @@ def laufzeit_quelltext(base: str) -> str:
 
 @router.get(LAUFZEIT_JS)
 async def senden_laufzeit_js(request: Request):
-    return Response(content=laufzeit_quelltext(_addin_base_url(request)),
+    return Response(content=laufzeit_quelltext(_addin_base_url(request), request.query_params.get("test") == "1"),
                     media_type="application/javascript", headers={"Cache-Control": _NO_STORE})
 
 
