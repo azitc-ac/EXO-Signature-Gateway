@@ -191,7 +191,10 @@ def test_route_nur_eigene_adresse(client, betreiber):
 
 def test_admin_schluessel_sind_deklariert_und_haben_schalter():
     from pathlib import Path
-    setup = (Path(__file__).resolve().parent.parent / "app/webui/templates/setup.html").read_text(encoding="utf-8")
+    # Die Schalter stehen in der Karte „Add-in“ unter Einstellungen → S/MIME, nicht im Einrichtungsassistenten.
+    vorlagen = Path(__file__).resolve().parent.parent / "app/webui/templates"
+    setup = (vorlagen / "settings_smime.html").read_text(encoding="utf-8")
+    assert 'data-schalter="SMIME_OPT_AKTIV"' not in (vorlagen / "setup.html").read_text(encoding="utf-8")
     for k in ["SMIME_OPT_AKTIV"] + [x for paar in so.OPTIONEN.values() for x in paar]:
         assert k in settings_store.DEFAULTS, k
         assert f'data-schalter="{k}"' in setup, f"kein Schalter für {k}"

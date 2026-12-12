@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.167 — 2026-12-12 — S/MIME-Optionen für Nutzer: eigene Karte unter Einstellungen → S/MIME
+
+- Hauptschalter, Standardwerte, „Nutzer dürfen das selbst ändern“ und die Zählerzeile „Ereignisse des Add-ins heute“ stehen jetzt in der Karte „Add-in: S/MIME-Optionen für Nutzer“ unter Einstellungen → S/MIME. Der Einrichtungsassistent verweist mit einem Satz dorthin; die Einstellungen selbst sind dieselben.
+
+**Zu tun:** nichts.
+
 ## v1.15.166 — 2026-12-12 — S/MIME-Optionen: Hinweis beim Senden erreicht die Zertifikatsprüfung
 
 - Der Hinweis beim Senden mit „Verschlüsseln“ (fehlendes Zertifikat, kein Portal) las die Wahl des Knopfs nicht zuverlässig zurück: Der Kopf am Entwurf wird jetzt unabhängig von der Schreibweise des Schlüssels gelesen, und der Knopf legt die Wahl zusätzlich in der Sitzungsablage des Entwurfs ab, aus der der Sende-Handler sie ebenfalls liest.

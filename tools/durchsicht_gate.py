@@ -449,13 +449,13 @@ def rendern(ziel: Path) -> dict[str, dict]:
                 s.wait_for_function("document.getElementById('m-zertifikatshinweis').getAttribute('data-zustand') === 'fehler'")
                 _optionen_pruefen(s, "speicherfehler", OPTIONEN_ZUSTAENDE["an"])
                 aufnehmen(s, "addin-optionen-fehler", thema, breite)
-                # Einrichtung mit eingeschalteten Optionen für Nutzer (Standardwerte und Änderungsrechte sichtbar)
+                # Karte „Add-in“ unter Einstellungen → S/MIME mit eingeschalteten Optionen für Nutzer (Standardwerte und Änderungsrechte sichtbar)
                 import settings_store
                 settings_store.update({"SMIME_OPT_AKTIV": True, "SMIME_OPT_HINWEIS_AENDERN": False})
                 try:
-                    gehen(s, "/setup")
-                    s.evaluate("() => { var e = document.getElementById('smime-optionen'); if (e) e.scrollIntoView(); }")
-                    aufnehmen(s, "setup-smime-optionen-an", thema, breite)
+                    gehen(s, "/settings/smime")
+                    s.evaluate("() => { var e = document.getElementById('addin'); if (e) e.scrollIntoView(); }")
+                    aufnehmen(s, "smime-addin-karte-an", thema, breite)
                 finally:
                     settings_store.update({"SMIME_OPT_AKTIV": False, "SMIME_OPT_HINWEIS_AENDERN": True})
                 zustand.clear()

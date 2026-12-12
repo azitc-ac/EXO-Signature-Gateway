@@ -75,3 +75,16 @@ def test_verschluesselungsentscheidungen_nutzen_den_eigenen_weg():
         text = (app / datei).read_text(encoding="utf-8")
         assert "get_recipient_cert_path(" not in text, datei
         assert "verschluesselungs_cert_path(" in text, datei
+
+
+def test_frische_installation_liefert_intern_normal_als_true(tmp_path, monkeypatch):
+    """Ohne settings.json liefert get() die Vorgabe — und zwar als echtes True, denn der Handler prüft `is True`."""
+    monkeypatch.setattr(settings_store, "SETTINGS_FILE", tmp_path / "settings.json")
+    monkeypatch.setattr(settings_store, "_data", {})
+    settings_store.init()
+    assert settings_store.get("ENC_INTERN_NORMAL") is True
+    # Ein ausdrücklich gespeichertes „aus“ bleibt aus.
+    (tmp_path / "settings.json").write_text('{"ENC_INTERN_NORMAL": false}')
+    monkeypatch.setattr(settings_store, "_data", {})
+    settings_store.init()
+    assert settings_store.get("ENC_INTERN_NORMAL") is False
