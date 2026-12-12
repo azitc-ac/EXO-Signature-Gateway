@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.158 — 2026-12-12 — S/MIME-Optionen: Testkopie des Manifests
+
+- Neue Adresse `/addin/senden-test/manifest.xml`: dasselbe Manifest wie „S/MIME-Optionen“ unter eigener Kennung und dem Namen „… S/MIME-Optionen (Test)“. Sie dient dazu, das Add-in in einem einzelnen Postfach über „Benutzerdefiniertes Add-In hinzufügen“ auszuprobieren, ohne die Verteilung an alle abzuwarten. Alle Ereignisse, Knöpfe und der Sendeschutz entsprechen dem ausgelieferten Manifest.
+
+**Zu tun:** nichts.
+
 ## v1.15.157 — 2026-12-12 — Postfachprüfung: Absturz bei veralteten Add-ins behoben
 
 - Waren die Fassungen mehrerer Add-ins unterschiedlich weit verteilt (eines noch veraltet, ein anderes schon ausgeliefert), brach die Postfachprüfung mit einem Vergleichsfehler ab. Die Statusspalten aller Postfächer blieben dadurch leer oder alt. Der nächste Prüflauf (alle 30 Minuten) stellt sie wieder her.

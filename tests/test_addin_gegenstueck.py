@@ -35,6 +35,8 @@ KEINE_PRUEFUNG = {
     "/addin/lokal/manifest.xml": "dasselbe Manifest wie /addin/manifest.xml bzw. verfassen, nur für die "
                                  "Bereitstellung in Exchange lokal (Hybrid-Nutzer; Beleg ist der Abruf, "
                                  "health_check._checks_addin_lokal)",
+    "/addin/senden-test/manifest.xml": "Testkopie des Senden-Manifests zum Ausprobieren in einem Postfach "
+                                       "(nur Kennung und Name anders), kein ausgeliefertes Add-in",
     "/addin/probe-senden/manifest.xml": "Messwerkzeug, nur auf ausdrücklichen Wunsch eingeschaltet "
                                         "(addin_probe.aktiv), kein ausgeliefertes Add-in",
 }

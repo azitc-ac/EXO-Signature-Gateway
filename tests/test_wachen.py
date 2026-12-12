@@ -99,6 +99,7 @@ ERLAUBT_OHNE_ANMELDUNG: dict[str, str] = {
     "/api/addin/senden/optionen":     "Prüft ein Entra-Zugriffstoken bzw. die Exchange-Identität; die Adresse stammt aus der Anmeldung, nie aus einem Parameter",
     "/api/addin/verfassen/zertifikate": "Prüft ein Entra-Zugriffstoken statt einer Sitzung; nur Zustände, 20 Adressen je Aufruf, 60 je Minute",
     "/addin/senden/manifest.xml":        "Add-in-Manifest „Senden & S/MIME“, öffentlich wie die anderen Manifeste; enthält keine Geheimnisse",
+    "/addin/senden-test/manifest.xml":   "Testkopie des Manifests „Senden & S/MIME“ (nur Kennung und Name anders), öffentlich wie dieses; enthält keine Geheimnisse",
     "/addin/senden/laufzeit.html":       "Laufzeitseite des Add-ins „Senden & S/MIME“; enthält keine Geheimnisse",
     "/addin/senden/laufzeit.js":         "Laufzeit-Skript des Add-ins „Senden & S/MIME“; enthält keine Geheimnisse",
     "/addin/senden/optionen":            "Platzhalterseite des Aufgabenbereichs „S/MIME-Optionen“; enthält keine Geheimnisse",

@@ -36,6 +36,7 @@ _STATIC = Path(__file__).resolve().parent.parent / "static"
 HANDLER_DATEI = _STATIC / "senden_ereignis.js"
 
 MANIFEST_PFAD = "/addin/senden/manifest.xml"
+TESTKOPIE_PFAD = "/addin/senden-test/manifest.xml"
 LAUFZEIT_HTML = "/addin/senden/laufzeit.html"
 LAUFZEIT_JS = "/addin/senden/laufzeit.js"
 OPTIONEN_HTML = "/addin/senden/optionen"
@@ -230,6 +231,32 @@ def senden_manifest_xml(base: str) -> str:
     </VersionOverrides>
   </VersionOverrides>
 </OfficeApp>"""
+
+
+def senden_testkopie_xml(base: str) -> str:
+    """Dasselbe Manifest unter eigener Kennung und eigenem Anzeigenamen — zum Ausprobieren in EINEM Postfach
+    (Benutzerdefiniertes Add-In hinzufügen), ohne die Verteilung an alle abzuwarten. Alles andere entsteht aus
+    `senden_manifest_xml`, nicht aus einer zweiten Vorlage; die beiden Ersetzungen müssen je genau eine Stelle treffen."""
+    from webui.routen import addin as _addin
+    xml = senden_manifest_xml(base)
+    hostname = base.split("://")[-1].split(":")[0]
+    echt = addin_id(_addin.kennungs_host(hostname))
+    test = str(_uuid.uuid5(_uuid.NAMESPACE_DNS, f"exo-signature-addin-senden-test.{_addin.kennungs_host(hostname)}"))
+    anzeige = f'<DisplayName DefaultValue="{_name()} – S/MIME-Optionen"/>'
+    for alt, neu in ((f"<Id>{echt}</Id>", f"<Id>{test}</Id>"),
+                     (anzeige, anzeige.replace('"/>', ' (Test)"/>'))):
+        if xml.count(alt) != 1:
+            raise RuntimeError(f"Testkopie: Stelle nicht eindeutig ({alt[:40]})")
+        xml = xml.replace(alt, neu)
+    return xml
+
+
+@router.get(TESTKOPIE_PFAD)
+async def senden_testkopie(request: Request):
+    from webui.routen import addin as _addin
+    _addin.manifest_abruf_loggen(request, "Senden & S/MIME (Test)")
+    return Response(content=senden_testkopie_xml(_addin_base_url(request)),
+                    media_type="application/xml", headers={"Cache-Control": _NO_STORE})
 
 
 @router.get(MANIFEST_PFAD)

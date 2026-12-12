@@ -91,6 +91,13 @@
     "name": "probe_manifest"
   },
   {
+    "pfad": "/addin/senden-test/manifest.xml",
+    "methoden": [
+      "GET"
+    ],
+    "name": "senden_testkopie"
+  },
+  {
     "pfad": "/addin/senden/laufzeit.html",
     "methoden": [
       "GET"
