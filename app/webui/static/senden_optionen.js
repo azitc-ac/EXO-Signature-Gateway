@@ -14,8 +14,9 @@
     m.textContent = text || '';
     m.setAttribute('data-zustand', zustand || '');
   }
-  function status(text, zustand, technisch) {
+  function status(text, zustand, technisch, knopf) {
     var s = el('status');
+    el('anmelden').style.display = knopf ? '' : 'none';
     s.textContent = text || '';
     s.setAttribute('data-zustand', zustand || '');
     el('details-text').textContent = technisch || '';
@@ -32,18 +33,57 @@
     } catch (e) { /* Beiwerk */ }
   }
 
-  function aufrufen(methode, koerper) {
+  // Rückfall ohne stille Anmeldung: das Sitzungsmerkmal aus dem Anmeldefenster (gleicher Speicherplatz
+  // wie /self und der Verfassen-Aufgabenbereich).
+  var SITZUNG = 'exo_addin_session';
+  function sitzung() { try { return localStorage.getItem(SITZUNG) || ''; } catch (e) { return ''; } }
+  function sitzungMerken(wert) {
+    try { if (wert) localStorage.setItem(SITZUNG, wert); else localStorage.removeItem(SITZUNG); }
+    catch (e) { /* dann gilt es nur für diesen Aufruf */ }
+  }
+
+  // Kopf der Anmeldung: still (NAA bzw. Exchange-Identität), sonst das gemerkte Sitzungsmerkmal.
+  // Beides fehlt: Ablehnung mit `anmeldung = true` — dann bietet die Seite den Anmelden-Knopf an.
+  function kopfHolen() {
     return weg().anmeldung().then(function (a) {
       if (!a) throw new Error('Nicht angemeldet');
-      var kopf = weg().kopf(a);
+      return weg().kopf(a);
+    }).catch(function (e) {
+      var s = sitzung();
+      if (s) return { 'X-Addin-Session': s };
+      e.anmeldung = true;
+      throw e;
+    });
+  }
+
+  function aufrufen(methode, koerper) {
+    return kopfHolen().then(function (kopf) {
       var opt = { method: methode, headers: kopf };
       if (koerper) { kopf['Content-Type'] = 'application/json'; opt.body = JSON.stringify(koerper); }
       return fetch(EXO_SENDEN.optionen, opt);
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) {
-        if (!r.ok) { var e = new Error(d.detail || ('Fehler ' + r.status)); e.http = r.status; throw e; }
+        if (!r.ok) {
+          var e = new Error(d.detail || ('Fehler ' + r.status));
+          e.http = r.status;
+          if (r.status === 401 && sitzung()) { sitzungMerken(''); e.anmeldung = true; }   // Merkmal abgelaufen
+          throw e;
+        }
         return d;
       });
+    });
+  }
+
+  function anmelden() {
+    status('Anmeldefenster geöffnet …', 'laeuft');
+    el('anmelden').style.display = 'none';
+    ExoDialog.anmelden().then(function (t) {
+      sitzungMerken(t);
+      status('Lade …', 'laeuft');
+      start();
+    }, function (e) {
+      status('Die Anmeldung wurde nicht abgeschlossen. Versuche es noch einmal.', 'fehler',
+             (e && e.message) || '', true);
     });
   }
 
@@ -78,15 +118,20 @@
   }
 
   NAMEN.forEach(function (n) { el('o-' + n).addEventListener('change', function () { schalten(n); }); });
+  el('anmelden').addEventListener('click', anmelden);
 
   function start() {
     status('Lade …', 'laeuft');
     aufrufen('GET').then(function (d) { status('', ''); zeigen(d); },
       function (e) {
+        melden('Optionen laden: ' + e.message);
         // Weder Schalter noch Aus-Satz: Die Vorgabewerte wären nicht die echten.
+        if (e.anmeldung && ExoDialog.verfuegbar()) {
+          status('Zum Laden deiner Einstellungen musst du dich einmal anmelden.', 'fehler', e.message, true);
+          return;
+        }
         status('Deine Einstellungen konnten gerade nicht geladen werden. Schließe den Bereich und öffne ihn erneut.',
                'fehler', e.message);
-        melden('Optionen laden: ' + e.message);
       });
   }
   window.exoOptionenZeigen = zeigen;           // für die Durchsicht der Zustände ohne Outlook

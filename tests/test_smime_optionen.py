@@ -195,3 +195,26 @@ def test_admin_schluessel_sind_deklariert_und_haben_schalter():
     for k in ["SMIME_OPT_AKTIV"] + [x for paar in so.OPTIONEN.values() for x in paar]:
         assert k in settings_store.DEFAULTS, k
         assert f'data-schalter="{k}"' in setup, f"kein Schalter für {k}"
+
+
+# ── Rückfall: Sitzungsmerkmal aus dem Anmeldefenster ─────────────────────────────────────────
+
+def test_sitzungsmerkmal_ersetzt_die_stille_anmeldung(betreiber):
+    """Ohne NAA reicht das Merkmal des Anmeldefensters (X-Addin-Session) — aber nur das einer echten
+    Adresse: Notfall-Login, Müll und ein Merkmal neben einem Bearer-Kopf zählen nicht."""
+    from fastapi.testclient import TestClient
+    from webui import app as app_modul
+    import sso
+    betreiber()
+    c = TestClient(app_modul.app)
+    gut = sso.create_session_cookie("Erika@Firma.Example", local=False, role=sso.ROLE_SELF)
+    d = c.get(URL, headers={"X-Addin-Session": gut})
+    assert d.status_code == 200 and d.json()["optionen"]["signieren"]["wert"] is True
+    assert c.post(URL, json={"signieren": False}, headers={"X-Addin-Session": gut}).status_code == 200
+    assert so.abweichungen("erika@firma.example") == {"signieren": False}
+    notfall = sso.create_session_cookie("admin", local=True)
+    assert c.get(URL, headers={"X-Addin-Session": notfall}).status_code == 401
+    ohne_adresse = sso.create_session_cookie("erika", local=False, role=sso.ROLE_SELF)
+    assert c.get(URL, headers={"X-Addin-Session": ohne_adresse}).status_code == 401
+    assert c.get(URL, headers={"X-Addin-Session": "muell"}).status_code == 401
+    assert c.get(URL, headers={"X-Addin-Session": gut, "Authorization": "Bearer ungueltig"}).status_code == 401

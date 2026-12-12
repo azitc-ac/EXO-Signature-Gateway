@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.154 — 2026-12-12 — S/MIME-Optionen: Anmelden, wenn die stille Anmeldung nicht klappt
+
+- Gelingt die stille Anmeldung nicht (zum Beispiel bei einem Cloud-Konto, bei dem Outlook die verschachtelte Anmeldung nicht bereitstellt), zeigt der Aufgabenbereich „S/MIME-Optionen“ den Knopf „Anmelden“. Das Anmeldefenster entspricht dem im Self-Service und im Verfassen-Bereich; danach stehen die Optionen.
+- Das Gateway nimmt dafür das Sitzungsmerkmal des Anmeldefensters (nur mit einer echten Postfachadresse; das Notfall-Login zählt nicht).
+
+**Zu tun:** nichts.
+
 ## v1.15.153 — 2026-12-12 — S/MIME-Optionen: Meldung beim Laden und klarere Texte
 
 - Lässt sich die Einstellung nicht laden, zeigt der Aufgabenbereich weder Schalter noch den Satz „noch nicht freigeschaltet“, sondern „Deine Einstellungen konnten gerade nicht geladen werden. Schließe den Bereich und öffne ihn erneut.“ Die technische Ursache steht unter „Details“ und im Protokoll des Gateways.

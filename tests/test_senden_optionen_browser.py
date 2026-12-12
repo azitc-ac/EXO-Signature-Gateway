@@ -197,3 +197,44 @@ def test_laden_gescheitert_zeigt_weder_schalter_noch_aus_satz_nur_alltagssprache
         assert "konnten gerade nicht geladen werden" in z["haupt"] and "NAA" not in z["haupt"], z
         assert z["details"] and "NAA nicht eingerichtet" in z["tech"], z
     _seite(pruefen)
+
+
+def test_ohne_naa_erscheint_anmelden_und_danach_stehen_die_optionen():
+    """Cloud-Konto, NAA scheitert, kein Sitzungsmerkmal: Knopf „Anmelden“, weder Schalter noch Aus-Satz.
+    Nach dem Anmeldefenster (hier ersetzt) geht das Merkmal als X-Addin-Session ans Gateway und die Optionen stehen."""
+    def pruefen(seite):
+        seite.evaluate("""() => {
+          localStorage.removeItem('exo_addin_session');
+          window.__kopf = null;
+          ExoAnmeldung.erstelle = () => ({anmeldung: () => Promise.reject(new Error('NAA nicht eingerichtet')), kopf: () => ({})});
+          ExoDialog.verfuegbar = () => true;
+          ExoDialog.anmelden = () => Promise.resolve('merkmal-1');
+          window.fetch = (u, o) => { if (String(u).indexOf('/senden/optionen') > -1) window.__kopf = (o && o.headers) || null;
+            return Promise.resolve(new Response(JSON.stringify({aktiv: true, stand: 0, optionen: {
+              signieren: {wert: true, aenderbar: true}, zertifikatshinweis: {wert: true, aenderbar: true},
+              verschluesseln: {wert: false, aenderbar: false, hinweis: 'x'}}}), {status: 200})); };
+          exoOptionenStart();
+        }""")
+        seite.wait_for_function("getComputedStyle(document.getElementById('anmelden')).display !== 'none'")
+        assert not seite.evaluate(_SICHT, "rahmen") and not seite.evaluate(_SICHT, "aus-hinweis")
+        assert seite.evaluate("window.__kopf") is None            # ohne Anmeldung ging nichts ans Gateway (außer Protokoll)
+        seite.click("#anmelden")
+        seite.wait_for_function("getComputedStyle(document.getElementById('rahmen')).display !== 'none'")
+        assert seite.evaluate("window.__kopf") == {"X-Addin-Session": "merkmal-1"}
+        assert not seite.evaluate(_SICHT, "anmelden")
+    _seite(pruefen)
+
+
+def test_ohne_dialog_kein_anmelden_knopf_sondern_alltagssatz():
+    def pruefen(seite):
+        seite.evaluate("""() => {
+          localStorage.removeItem('exo_addin_session');
+          ExoAnmeldung.erstelle = () => ({anmeldung: () => Promise.reject(new Error('x')), kopf: () => ({})});
+          ExoDialog.verfuegbar = () => false;
+          window.fetch = () => Promise.resolve(new Response('{}', {status: 200}));
+          exoOptionenStart();
+        }""")
+        seite.wait_for_function("document.getElementById('status').getAttribute('data-zustand') === 'fehler'")
+        assert not seite.evaluate(_SICHT, "anmelden")
+        assert "konnten gerade nicht geladen werden" in seite.inner_text("#status")
+    _seite(pruefen)

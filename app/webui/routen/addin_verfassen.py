@@ -324,6 +324,14 @@ async def anmelde_adresse(request: Request) -> str:
         return (claims.get("preferred_username") or claims.get("upn") or "").strip().lower()
     if not kopf and request.headers.get(exchange_identitaet.KOPF.lower()):
         return await _exchange_anmeldung(request) or ""
+    # Sitzungsmerkmal aus dem Anmeldefenster des Aufgabenbereichs (Rückfall ohne NAA). Nur eine
+    # Adresse zählt: das Notfall-Login („admin“) und fremde Kennungen scheiden aus.
+    sitzung = request.headers.get("x-addin-session")
+    if sitzung and not kopf:
+        payload = sso_mod.verify_session_cookie(sitzung)
+        u = str((payload or {}).get("u") or "").strip().lower()
+        if payload and payload.get("t") == "sso" and "@" in u and len(u) <= 254:
+            return u
     return ""
 
 

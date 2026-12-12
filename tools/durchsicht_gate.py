@@ -281,9 +281,9 @@ def _optionen_pruefen(seite, name: str, antwort: dict | None) -> None:
         return {aus: sicht('aus-hinweis'), rahmen: sicht('rahmen'), status: k('status').getAttribute('data-zustand'),
                 sig: [k('o-signieren').checked, k('o-signieren').disabled],
                 hin: [k('o-zertifikatshinweis').checked, k('o-zertifikatshinweis').disabled],
-                mhin: k('m-zertifikatshinweis').getAttribute('data-zustand')}; }""")
+                mhin: k('m-zertifikatshinweis').getAttribute('data-zustand'), knopf: sicht('anmelden')}; }""")
     if antwort is None:                                         # Laden gescheitert: weder Schalter noch Aus-Satz
-        ok = not z["aus"] and not z["rahmen"] and z["status"] == "fehler"
+        ok = not z["aus"] and not z["rahmen"] and z["status"] == "fehler" and z["knopf"] == (name == "anmelden")
     elif name == "speicherfehler":                              # Haken zurück, Meldung am Ort, Status leer
         ok = z["rahmen"] and z["mhin"] == "fehler" and z["hin"] == [True, False] and z["status"] in ("", None)
     elif not antwort["aktiv"]:
@@ -434,6 +434,10 @@ def rendern(ziel: Path) -> dict[str, dict]:
                            "Schließe den Bereich und öffne ihn erneut.', 'fehler', 'NAA nicht eingerichtet')")
                 _optionen_pruefen(s, "laden-fehlgeschlagen", None)
                 aufnehmen(s, "addin-optionen-laden-fehlgeschlagen", thema, breite)
+                gehen(s, "/addin/senden/optionen", 600)
+                s.evaluate("() => exoOptionenStatus('Zum Laden deiner Einstellungen musst du dich einmal anmelden.', 'fehler', 'NAA nicht eingerichtet', true)")
+                _optionen_pruefen(s, "anmelden", None)
+                aufnehmen(s, "addin-optionen-anmelden", thema, breite)
                 # Speicherfehler: echter Klick, Anmeldung und Abruf ersetzt (HTTP 500)
                 gehen(s, "/addin/senden/optionen", 600)
                 s.evaluate("(d) => exoOptionenZeigen(d)", OPTIONEN_ZUSTAENDE["an"])

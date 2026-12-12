@@ -270,6 +270,7 @@ _OPTIONEN_SEITE = """
 </style>
 <h1>S/MIME-Optionen</h1>
 <div id="status" class="meldung" style="margin-left:0"></div>
+<button id="anmelden" type="button" style="display:none;margin:0 0 12px;padding:6px 14px;border:0;border-radius:4px;background:#0078d4;color:#fff;font-size:12px;cursor:pointer">Anmelden</button>
 <details id="details" style="display:none;font-size:12px;color:#64748b;margin:0 0 12px"><summary>Details</summary><span id="details-text"></span></details>
 <div id="aus-hinweis" class="box" style="display:none">Diese Optionen hat deine IT noch nicht freigeschaltet.
  Deine Mails werden wie bisher behandelt.</div>
@@ -293,7 +294,8 @@ _OPTIONEN_SEITE = """
 async def senden_optionen():
     """Aufgabenbereich „S/MIME-Optionen“: persönliche Wahl der Standardwerte."""
     return HTMLResponse(
-        content=_seite(_OPTIONEN_SEITE + f'<script src="/static/senden_optionen.js?v={config_version()}"></script>',
+        content=_seite(_OPTIONEN_SEITE + f'<script src="/static/addin_dialog.js?v={config_version()}"></script>'
+                       f'<script src="/static/senden_optionen.js?v={config_version()}"></script>',
                        thema=True),
         headers={"Cache-Control": _NO_STORE})
 
@@ -340,7 +342,7 @@ _CORS_ANMELDUNG = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Hea
 
 
 _CORS_OPTIONEN = {"Access-Control-Allow-Origin": "*",
-                  "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Exo-Exchange-Identitaet",
+                  "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Exo-Exchange-Identitaet, X-Addin-Session",
                   "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Max-Age": "600"}
 
 
