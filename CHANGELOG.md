@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.148 — 2026-12-12 — Symbole der Knöpfe aus dem Gateway-Zeichen
+
+- Die Symbole von Verschlüsseln und Signieren sind das Schloss im grünen Kreis und das rote Wachssiegel aus dem Zeichen des Gateways, Optionen ein weißes Zahnrad auf blauem Kreis mit weißem Ring.
+- Die Aufgabe „Add-in „S/MIME-Optionen“ aktualisieren“ nennt den richtigen Abschnitt der Einrichtung.
+
+**Zu tun:** Die Symbole sind Teil der Fassungen von „Signatur & Abwesenheit“ und der Teams-Apps. Lade, falls noch nicht geschehen, deren neue Fassung im Admin Center bzw. über „Im Teams-Katalog aktualisieren“ hoch; die Aufgaben im Gateway führen dorthin. Das Add-in „S/MIME-Optionen“ behält die Fassung 1.1.0.0, die Symbole kommen unter bestehenden Adressen.
+
 ## v1.15.147 — 2026-12-12 — Add-in „S/MIME-Optionen“: neue Fassung mit eigenen Symbolen und allen Ereignissen
 
 - Das Add-in „Senden & S/MIME“ heißt jetzt „S/MIME-Optionen“. Die Knöpfe haben eigene Symbole: Verschlüsseln ein grünes Schloss, Signieren ein rotes Siegel, Optionen ein Zahnrad. Die Gruppe im Menüband trägt den Namen des Gateways.

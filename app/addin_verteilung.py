@@ -263,6 +263,8 @@ def aktualisieren_weg(art: str, rechte_neu: bool = False) -> str:
         weg = weg.replace("Aktualisieren.", "Aktualisieren und die neuen Berechtigungen bestätigen.", 1)
     if art == "knopf":
         return weg.replace("Einrichtung → Verfassen-Add-in", "Einrichtung → Outlook Add-in → Knopf", 1)
+    if art == "senden":
+        return weg.replace("Einrichtung → Verfassen-Add-in", "Einrichtung → S/MIME-Optionen", 1)
     return weg
 
 

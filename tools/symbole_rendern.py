@@ -106,6 +106,9 @@ def main() -> int:
                 (STATIC / "symbole" / f"{name}-{n}.png").write_bytes(_png(seite, quelle, n))
         browser.close()
     (SYMBOL / "quelle.sha256").write_text(hashlib.sha256(svg).hexdigest() + "\n")
+    (STATIC / "symbole" / "quellen.sha256").write_text(
+        "".join(f"{hashlib.sha256((STATIC / 'symbole' / (n + '.svg')).read_bytes()).hexdigest()}  {n}.svg\n"
+                for n in BEFEHL_NAMEN))
     print("gerendert:", ", ".join(f"{n}px" for n in ADDIN_GROESSEN), "+ favicon.ico + apple-touch-icon.png")
     return 0
 

@@ -52,3 +52,10 @@ def test_texte_nennen_die_zahl_der_konstante():
 def test_texte_folgen_einer_geaenderten_konstante(monkeypatch):
     monkeypatch.setattr(av, "STUNDEN", 48)
     assert "48 Stunden" in av.bereitstellung_text({"zustand": av.BEREIT_FERTIG})[1]
+
+
+def test_aktualisieren_weg_nennt_den_abschnitt_des_jeweiligen_add_ins():
+    assert "Verfassen-Add-in" in av.aktualisieren_weg("verfassen")
+    assert "Outlook Add-in → Knopf" in av.aktualisieren_weg("knopf")
+    senden = av.aktualisieren_weg("senden")
+    assert "S/MIME-Optionen" in senden and "Verfassen-Add-in" not in senden
