@@ -263,6 +263,11 @@ REGISTER: dict[str, E] = {
     "BAUSTEIN_DISCLAIMER_WIEDER_EINFUEGEN": E(art=OPTION, ort="settings_signature.html"),
     "BAUSTEIN_DISCLAIMER_ADDIN": E(art=OPTION, ort="settings_signature.html"),
     "BAUSTEIN_DISCLAIMER_GATEWAY": E(art=OPTION, ort="settings_signature.html"),
+    "SMIME_OPT_AKTIV": E(art=OPTION, ort="setup.html"),         # S/MIME-Optionen für Nutzer (smime_optionen.py)
+    "SMIME_OPT_SIGNIEREN": E(art=OPTION, ort="setup.html"),
+    "SMIME_OPT_SIGNIEREN_AENDERN": E(art=OPTION, ort="setup.html"),
+    "SMIME_OPT_HINWEIS": E(art=OPTION, ort="setup.html"),
+    "SMIME_OPT_HINWEIS_AENDERN": E(art=OPTION, ort="setup.html"),
     "SENDEN_PRUEFUNG_AKTIV": E(art=OPTION, ort="setup.html"),   # Add-in Senden: Signatur-Schlussprüfung
     "OWA_SIGNATUR_LOKAL": E(art=OPTION, ort="settings.html"),    # Signatur in OWA lokal (Hybrid)
     "RELAY_USER": E(

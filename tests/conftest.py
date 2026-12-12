@@ -157,6 +157,16 @@ def _addin_laufzeit_datenbank(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _smime_optionen_datenbank(tmp_path, monkeypatch):
+    """Die persönlichen S/MIME-Optionen liegen in einer eigenen sqlite-Datei (smime_optionen.py)."""
+    import smime_optionen
+    monkeypatch.setattr(smime_optionen, "_DB", tmp_path / "smime_optionen.db")
+    smime_optionen._zuruecksetzen()
+    yield
+    smime_optionen._zuruecksetzen()
+
+
+@pytest.fixture(autouse=True)
 def _gesundheit_datenbank(tmp_path, monkeypatch):
     """Die Postfach-Gesundheit liegt in einer eigenen sqlite-Datei (gesundheit_store.py).
     Jeder Test bekommt eine leere; sonst sähe er die Einträge des vorigen — und schriebe in das

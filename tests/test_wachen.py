@@ -96,6 +96,7 @@ ERLAUBT_OHNE_ANMELDUNG: dict[str, str] = {
     "/.well-known/microsoft-officeaddins-allowed.json": "Freigabeliste für SSO in Classic Outlook",
     "/api/addin/verfassen/signatur":  "Prüft ein Entra-Zugriffstoken statt einer Sitzung",
     "/api/addin/senden/laufzeit":     "Prüft ein Entra-Zugriffstoken statt einer Sitzung",
+    "/api/addin/senden/optionen":     "Prüft ein Entra-Zugriffstoken bzw. die Exchange-Identität; die Adresse stammt aus der Anmeldung, nie aus einem Parameter",
     "/api/addin/verfassen/zertifikate": "Prüft ein Entra-Zugriffstoken statt einer Sitzung; nur Zustände, 20 Adressen je Aufruf, 60 je Minute",
     "/addin/senden/manifest.xml":        "Add-in-Manifest „Senden & S/MIME“, öffentlich wie die anderen Manifeste; enthält keine Geheimnisse",
     "/addin/senden/laufzeit.html":       "Laufzeitseite des Add-ins „Senden & S/MIME“; enthält keine Geheimnisse",

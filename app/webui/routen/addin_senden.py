@@ -37,6 +37,7 @@ MANIFEST_PFAD = "/addin/senden/manifest.xml"
 LAUFZEIT_HTML = "/addin/senden/laufzeit.html"
 LAUFZEIT_JS = "/addin/senden/laufzeit.js"
 OPTIONEN_HTML = "/addin/senden/optionen"
+OPTIONEN_API = "/api/addin/senden/optionen"
 EINSTELLUNG_API = "/api/addin/senden/einstellung"
 LAUFZEIT_API = "/api/addin/senden/laufzeit"
 from smime_kopf import KOPF      # eine Quelle für Add-in und Gateway
@@ -247,12 +248,41 @@ async def senden_laufzeit_html():
     return HTMLResponse(content=_seite(""), headers={"Cache-Control": _NO_STORE})
 
 
+_OPTIONEN_SEITE = """
+<style>
+ body{font-family:'Segoe UI',Arial,sans-serif;font-size:13px;color:#1e293b;background:#fff;padding:14px;margin:0}
+ h1{font-size:14px;font-weight:600;color:#0078d4;margin:0 0 10px}
+ .zeile{margin:0 0 14px}
+ label{display:flex;gap:8px;align-items:flex-start;font-weight:600}
+ .erklaerung{margin:3px 0 0 24px;color:#64748b;font-size:12px}
+ .box{margin:0 0 12px;padding:8px 10px;border:1px solid #fde68a;background:#fffbeb;color:#92400e;border-radius:6px}
+ .warnung{margin:5px 0 0 24px;padding:7px 9px;border:1px solid #fcd34d;background:#fef3c7;color:#92400e;border-radius:6px;font-size:12px}
+ .meldung{margin:3px 0 0 24px;font-size:12px;min-height:1em}
+ [data-zustand=ok]{color:#166534} [data-zustand=fehler]{color:#991b1b} [data-zustand=laeuft]{color:#64748b}
+ input:disabled+span{color:#6b7280}
+</style>
+<h1>S/MIME-Optionen</h1>
+<div id="status" class="meldung" style="margin-left:0"></div>
+<div id="aus-hinweis" class="box" style="display:none">Die persönlichen Optionen sind noch nicht freigeschaltet.
+ Deine Mails werden wie bisher behandelt. Wende dich an deinen Administrator.</div>
+<div class="zeile"><label><input type="checkbox" id="o-signieren"><span>Alle Mails standardmäßig signieren</span></label>
+ <div class="erklaerung">Mit dem Knopf „Signieren“ oder „Verschlüsseln“ legst du es je Nachricht fest.</div>
+ <div id="z-signieren" class="erklaerung" style="display:none">Diese Option hat dein Administrator festgelegt.</div>
+ <div id="m-signieren" class="meldung"></div></div>
+<div class="zeile"><label><input type="checkbox" id="o-verschluesseln" disabled><span>Alle Mails standardmäßig verschlüsseln</span></label>
+ <div class="warnung" id="t-verschluesseln"></div></div>
+<div class="zeile"><label><input type="checkbox" id="o-zertifikatshinweis"><span>Zertifikatshinweis einblenden</span></label>
+ <div class="erklaerung">Zeigt beim Schreiben, für welche Empfänger ein Zertifikat vorliegt.</div>
+ <div id="z-zertifikatshinweis" class="erklaerung" style="display:none">Diese Option hat dein Administrator festgelegt.</div>
+ <div id="m-zertifikatshinweis" class="meldung"></div></div>
+"""
+
+
 @router.get(OPTIONEN_HTML, response_class=HTMLResponse)
 async def senden_optionen():
-    """Platzhalter des Aufgabenbereichs „S/MIME-Optionen“."""
+    """Aufgabenbereich „S/MIME-Optionen“: persönliche Wahl der Standardwerte."""
     return HTMLResponse(
-        content=_seite("<p style=\"font-family:Segoe UI,sans-serif;padding:12px\">"
-                       "S/MIME-Optionen folgen in einer späteren Fassung.</p>", skript=False),
+        content=_seite(_OPTIONEN_SEITE + f'<script src="/static/senden_optionen.js?v={config_version()}"></script>'),
         headers={"Cache-Control": _NO_STORE})
 
 
@@ -271,7 +301,8 @@ def laufzeit_quelltext(base: str) -> str:
     konf = _json.dumps({**_av.naa_konfiguration(), "einstellung": base + EINSTELLUNG_API,
                         "kopf": KOPF, "identkopf": _av.exchange_identitaet.KOPF,
                         "api": base + _av.SIGNATUR_API, "vorlagekopf": sig_thread.VORLAGE_KOPF,
-                        "laufzeit": base + LAUFZEIT_API, "fassung": config_version(),
+                        "laufzeit": base + LAUFZEIT_API, "optionen": base + OPTIONEN_API,
+                        "fassung": config_version(),
                         "meldung": base + _av.MELDUNG_API})
     return (_av.MSAL_DATEI.read_text(encoding="utf-8")
             + f"\n;var EXO_SENDEN = {konf};\n"
@@ -294,6 +325,66 @@ async def senden_einstellung():
 
 _CORS_ANMELDUNG = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Authorization",
                    "Access-Control-Allow-Methods": "GET, OPTIONS", "Access-Control-Max-Age": "600"}
+
+
+_CORS_OPTIONEN = {"Access-Control-Allow-Origin": "*",
+                  "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Exo-Exchange-Identitaet",
+                  "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Max-Age": "600"}
+
+
+def optionen_antwort(email: str) -> dict:
+    """Optionen des Nutzers für Add-in und Aufgabenbereich: Wert, ob änderbar, Hauptschalter."""
+    import smime_optionen as so
+    b = so.betreiber()
+    w = so.wirksam(email)
+    aus = {n: {"wert": w[n], "aenderbar": b["optionen"][n]["aenderbar"]} for n in so.OPTIONEN}
+    aus["verschluesseln"] = {"wert": False, "aenderbar": False, "hinweis": so.VERSCHLUESSELN_HINWEIS}
+    return {"aktiv": b["aktiv"], "optionen": aus, "stand": so.stand()}
+
+
+@router.options(OPTIONEN_API)
+async def senden_optionen_vorab():
+    return Response(status_code=204, headers=_CORS_OPTIONEN)
+
+
+@router.get(OPTIONEN_API)
+async def senden_optionen_lesen(request: Request):
+    from webui.routen.addin_verfassen import anmelde_adresse
+    email = await anmelde_adresse(request)
+    if "@" not in email:
+        return JSONResponse({"detail": "Nicht angemeldet"}, status_code=401, headers=_CORS_OPTIONEN)
+    return JSONResponse(await asyncio.to_thread(optionen_antwort, email),
+                        headers={**_CORS_OPTIONEN, "Cache-Control": _NO_STORE})
+
+
+@router.post(OPTIONEN_API)
+async def senden_optionen_speichern(request: Request):
+    """Persönliche Abweichungen speichern: {"signieren": bool, "zertifikatshinweis": bool}. Die
+    Adresse stammt aus der Anmeldung. 403 bei einer Option, die der Betreiber sperrt (auch
+    „verschluesseln“), 400 bei Unbekanntem oder Nicht-Boolschem, 507 an der Obergrenze."""
+    import smime_optionen as so
+    from webui.routen.addin_verfassen import anmelde_adresse
+    email = await anmelde_adresse(request)
+    if "@" not in email:
+        return JSONResponse({"detail": "Nicht angemeldet"}, status_code=401, headers=_CORS_OPTIONEN)
+    try:
+        werte = await request.json()
+    except Exception:
+        werte = None
+    if not isinstance(werte, dict) or len(werte) > 8:
+        return JSONResponse({"detail": "Ungültige Angabe"}, status_code=400, headers=_CORS_OPTIONEN)
+    if "verschluesseln" in werte:
+        return JSONResponse({"detail": so.VERSCHLUESSELN_HINWEIS}, status_code=403, headers=_CORS_OPTIONEN)
+    try:
+        await asyncio.to_thread(so.setzen, email, werte)
+    except PermissionError:
+        return JSONResponse({"detail": "Vom Betreiber nicht freigegeben"}, status_code=403, headers=_CORS_OPTIONEN)
+    except ValueError as exc:
+        return JSONResponse({"detail": str(exc)}, status_code=400, headers=_CORS_OPTIONEN)
+    except OverflowError:
+        return JSONResponse({"detail": "Speicher voll"}, status_code=507, headers=_CORS_OPTIONEN)
+    return JSONResponse(await asyncio.to_thread(optionen_antwort, email),
+                        headers={**_CORS_OPTIONEN, "Cache-Control": _NO_STORE})
 
 
 @router.options(LAUFZEIT_API)

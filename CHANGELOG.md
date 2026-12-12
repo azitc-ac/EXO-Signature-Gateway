@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.150 — 2026-12-12 — S/MIME-Optionen für Nutzer
+
+- Neuer Abschnitt „S/MIME-Optionen für Nutzer“ in der Einrichtung (unter dem S/MIME-Add-in): Hauptschalter (ab Werk aus), Standardwerte „Alle Mails standardmäßig signieren“ und „Zertifikatshinweis einblenden“, und je Option, ob Nutzer sie selbst ändern dürfen.
+- Im Aufgabenbereich des Add-ins „S/MIME-Optionen“ stellen Nutzer diese Werte für sich ein; jede Änderung wird sofort gespeichert. „Standardmäßig verschlüsseln“ ist sichtbar, aber nicht einstellbar, weil Mails an Empfänger ohne Zertifikat nicht zustellbar wären; verschlüsselt wird weiterhin je Nachricht (Knopf „Verschlüsseln“ oder `#enc`).
+- Wirkung im Gateway: Ist „standardmäßig signieren“ für einen Nutzer aus, wird eine Mail nur signiert, wenn er den Knopf „Signieren“ oder „Verschlüsseln“ wählt oder `#enc` im Betreff steht. Ausgeschaltet bleibt alles wie bisher. Die persönlichen Abweichungen liegen in einer eigenen Datenbank und sind im Backup enthalten.
+
+**Zu tun:** nichts. Die Optionen sind ab Werk aus; schalte sie in der Einrichtung ein, wenn Nutzer sie verwenden sollen.
+
 ## v1.15.149 — 2026-12-12 — Zahnrad-Symbol dezenter
 
 - Das Symbol für „Optionen“ ist ein freistehendes Zahnrad in neutralem Mittelgrau ohne Kreis; Verschlüsseln und Signieren fallen dadurch stärker ins Auge. Das Grau ist auf hellem und dunklem Menüband lesbar.

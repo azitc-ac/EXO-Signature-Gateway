@@ -315,6 +315,18 @@ _CORS = {
 }
 
 
+async def anmelde_adresse(request: Request) -> str:
+    """Adresse des angemeldeten Nutzers aus Token (NAA) oder Exchange-Identität; leer ohne
+    gültige Anmeldung. Nie aus einem Parameter."""
+    kopf = request.headers.get("authorization") or ""
+    claims = sso_mod.verify_access_token(kopf[7:].strip()) if kopf[:7].lower() == "bearer " else None
+    if claims:
+        return (claims.get("preferred_username") or claims.get("upn") or "").strip().lower()
+    if not kopf and request.headers.get(exchange_identitaet.KOPF.lower()):
+        return await _exchange_anmeldung(request) or ""
+    return ""
+
+
 @router.options(ZERTIFIKATE_API)
 async def verfassen_zertifikate_vorab():
     return Response(status_code=204, headers=_CORS)
@@ -326,13 +338,7 @@ async def verfassen_zertifikate(request: Request):
     Nutzer eingetragenen Empfänger — Adresse des Nutzers aus dem Token, nie aus einem Parameter.
     Ohne gültiges Token 401; zu viele Adressen 413, zu viele Anfragen je Minute 429."""
     import addin_zertifikate
-    kopf = request.headers.get("authorization") or ""
-    claims = sso_mod.verify_access_token(kopf[7:].strip()) if kopf[:7].lower() == "bearer " else None
-    email = ""
-    if claims:
-        email = (claims.get("preferred_username") or claims.get("upn") or "").strip().lower()
-    elif not kopf and request.headers.get(exchange_identitaet.KOPF.lower()):
-        email = await _exchange_anmeldung(request) or ""
+    email = await anmelde_adresse(request)
     if "@" not in email:
         return JSONResponse({"detail": "Nicht angemeldet"}, status_code=401, headers=_CORS)
     roh = request.query_params.get("empfaenger") or ""

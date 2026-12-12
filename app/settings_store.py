@@ -205,6 +205,12 @@ DEFAULTS: dict = {
     # Add-in → private Signatur des Postfachs, ohne Banner und Disclaimer.
     # Nur für Postfächer mit Eintrag in PRIVAT_SIGNATUREN {adresse: vorlage}.
     "PRIVAT_SIG_AKTIV": False,
+    # S/MIME-Optionen für Nutzer (smime_optionen.py): Hauptschalter ab Werk aus
+    "SMIME_OPT_AKTIV": False,
+    "SMIME_OPT_SIGNIEREN": True,
+    "SMIME_OPT_SIGNIEREN_AENDERN": True,
+    "SMIME_OPT_HINWEIS": True,
+    "SMIME_OPT_HINWEIS_AENDERN": True,
     "PRIVAT_TRIGGER": "#privat",
     "PRIVAT_SIGNATUREN": {},
     # Antworten: Weicht die Wahl des Verfassen-Add-ins (geschätzt, Outlook nennt

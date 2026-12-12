@@ -1114,6 +1114,45 @@
       </div>
       <p class="hint" style="margin:0 0 8px">Tauscht beim Senden einer neuen HTML-Mail die Signatur nur, wenn sie nicht mehr zur aktuellen Vorlage passt. Gesendet wird immer. Klassisches Outlook übernimmt das nach einem Neustart. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/funktionen.md" target="_blank" rel="noopener">Grenzen</a></p>
 
+      <h3 id="smime-optionen" style="margin:14px 0 6px;font-size:13px;font-weight:600;color:#374151">S/MIME-Optionen für Nutzer</h3>
+      <p class="hint" style="margin:0 0 8px">Nutzer stellen im Aufgabenbereich „S/MIME-Optionen“ selbst ein, was für sie standardmäßig gilt. Hier legst du die Standardwerte fest und ob Nutzer sie ändern dürfen. „Standardmäßig verschlüsseln“ gibt es bewusst nicht: Mails an Empfänger ohne Zertifikat wären unzustellbar.</p>
+      <div class="settings-row">
+        <label class="checkbox-label">
+          <input type="checkbox" id="smime-opt-aktiv" data-schalter="SMIME_OPT_AKTIV" onchange="smimeOptionUmschalten(this, 'SMIME_OPT_AKTIV')" {% if s.SMIME_OPT_AKTIV %}checked{% endif %}>
+          Optionen für Nutzer einschalten
+          <span id="smime-opt-aktiv-result" style="font-size:12px;margin-left:8px"></span>
+        </label>
+      </div>
+      <div class="settings-row" data-smime-opt>
+        <label class="checkbox-label">
+          <input type="checkbox" id="smime-opt-signieren" data-schalter="SMIME_OPT_SIGNIEREN" onchange="smimeOptionUmschalten(this, 'SMIME_OPT_SIGNIEREN')" {% if s.SMIME_OPT_SIGNIEREN %}checked{% endif %}>
+          Alle Mails standardmäßig signieren
+          <span id="smime-opt-signieren-result" style="font-size:12px;margin-left:8px"></span>
+        </label>
+      </div>
+      <div class="settings-row" data-smime-opt style="margin-left:22px">
+        <label class="checkbox-label">
+          <input type="checkbox" id="smime-opt-signieren-aendern" data-schalter="SMIME_OPT_SIGNIEREN_AENDERN" onchange="smimeOptionUmschalten(this, 'SMIME_OPT_SIGNIEREN_AENDERN')" {% if s.SMIME_OPT_SIGNIEREN_AENDERN %}checked{% endif %}>
+          Nutzer dürfen das selbst ändern
+          <span id="smime-opt-signieren-aendern-result" style="font-size:12px;margin-left:8px"></span>
+        </label>
+      </div>
+      <div class="settings-row" data-smime-opt>
+        <label class="checkbox-label">
+          <input type="checkbox" id="smime-opt-hinweis" data-schalter="SMIME_OPT_HINWEIS" onchange="smimeOptionUmschalten(this, 'SMIME_OPT_HINWEIS')" {% if s.SMIME_OPT_HINWEIS %}checked{% endif %}>
+          Zertifikatshinweis einblenden
+          <span id="smime-opt-hinweis-result" style="font-size:12px;margin-left:8px"></span>
+        </label>
+      </div>
+      <div class="settings-row" data-smime-opt style="margin-left:22px">
+        <label class="checkbox-label">
+          <input type="checkbox" id="smime-opt-hinweis-aendern" data-schalter="SMIME_OPT_HINWEIS_AENDERN" onchange="smimeOptionUmschalten(this, 'SMIME_OPT_HINWEIS_AENDERN')" {% if s.SMIME_OPT_HINWEIS_AENDERN %}checked{% endif %}>
+          Nutzer dürfen das selbst ändern
+          <span id="smime-opt-hinweis-aendern-result" style="font-size:12px;margin-left:8px"></span>
+        </label>
+      </div>
+      <p class="hint" style="margin:0 0 8px">Ausgeschaltet gilt das bisherige Verhalten: Alle Mails werden signiert, kein Hinweis.</p>
+
       {% if addin_lokal %}
       <details class="feld-gruppe" id="addin-lokal" style="margin-bottom:4px">
         <summary>Exchange lokal (Hybrid-Nutzer)</summary>
@@ -3208,6 +3247,20 @@ async function addinEnabledUmschalten(cb) {
   if (!await savePartial({ ADDIN_ENABLED: cb.checked }, 'addin-enabled-result')) {
     cb.checked = !cb.checked;
     document.getElementById('addin-setup').style.display = cb.checked ? '' : 'none';
+  }
+}
+
+async function smimeOptionUmschalten(cb, schluessel) {
+  var wert = cb.checked;
+  var patch = {
+    SMIME_OPT_AKTIV: function () { return { SMIME_OPT_AKTIV: wert }; },
+    SMIME_OPT_SIGNIEREN: function () { return { SMIME_OPT_SIGNIEREN: wert }; },
+    SMIME_OPT_SIGNIEREN_AENDERN: function () { return { SMIME_OPT_SIGNIEREN_AENDERN: wert }; },
+    SMIME_OPT_HINWEIS: function () { return { SMIME_OPT_HINWEIS: wert }; },
+    SMIME_OPT_HINWEIS_AENDERN: function () { return { SMIME_OPT_HINWEIS_AENDERN: wert }; }
+  }[schluessel]();
+  if (!await savePartial(patch, cb.id + '-result')) {
+    cb.checked = !cb.checked;
   }
 }
 

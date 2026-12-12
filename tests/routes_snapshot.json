@@ -294,6 +294,27 @@
     "name": "senden_laufzeit_vorab"
   },
   {
+    "pfad": "/api/addin/senden/optionen",
+    "methoden": [
+      "GET"
+    ],
+    "name": "senden_optionen_lesen"
+  },
+  {
+    "pfad": "/api/addin/senden/optionen",
+    "methoden": [
+      "OPTIONS"
+    ],
+    "name": "senden_optionen_vorab"
+  },
+  {
+    "pfad": "/api/addin/senden/optionen",
+    "methoden": [
+      "POST"
+    ],
+    "name": "senden_optionen_speichern"
+  },
+  {
     "pfad": "/api/addin/signature",
     "methoden": [
       "GET"

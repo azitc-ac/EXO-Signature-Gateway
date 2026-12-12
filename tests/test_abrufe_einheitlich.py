@@ -30,6 +30,7 @@ OHNE_COMMON_JS = {
     "smime_selfservice.html": "eigenständige Seite",
     "verfassen_ereignis.js": "läuft in der Ereignis-Laufzeit von Outlook, ohne DOM und common.js",
     "senden_ereignis.js": "läuft in der Ereignis-Laufzeit von Outlook, ohne DOM und common.js",
+    "senden_optionen.js": "Aufgabenbereich des Add-ins in Outlook, eigenständige Seite ohne common.js",
     "addin_anmeldung.js": "stille Anmeldung, läuft auch in der Ereignis-Laufzeit (ohne DOM und common.js)",
     "common.js": "die Helfer selbst",
 }

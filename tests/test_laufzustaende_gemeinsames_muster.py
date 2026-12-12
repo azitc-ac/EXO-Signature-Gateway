@@ -23,6 +23,7 @@ MUSTER = re.compile(r"\bknopfAktion\(|\blaeuftZeigen\(")
 
 # Kein Vorgang mit Knopf, der drehen könnte (Grund je Eintrag).
 AUSNAHMEN = {
+    ("senden_optionen.js", "start"): "Statuszeile des Aufgabenbereichs in Outlook (eigenständige Seite ohne common.js), kein Knopf",
     ("log.html", "connect"): "Zustand der Live-Verbindung (Punkt neben dem Titel), kein Knopf",
     ("log.html", "onerror"): "Zustand der Live-Verbindung (Punkt neben dem Titel), kein Knopf",
     ("log.html", "wiederverbinden"): "Zustand der Live-Verbindung nach Neustart, kein Knopf",

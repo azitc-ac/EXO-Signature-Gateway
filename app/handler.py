@@ -22,6 +22,7 @@ import reinject
 import settings_store
 import sig_thread
 import smime_kopf
+import smime_optionen
 import signature_engine
 import bilanz
 import smtp_senden
@@ -1555,6 +1556,13 @@ class SignatureHandler:
             if _kopf_nodigsig:
                 suppress_smime_sig = True
                 log.info("Knopf „keine S/MIME-Signatur“ (%s) für %s", smime_kopf.KOPF, sender)
+            # Standardwahl des Nutzers (S/MIME-Optionen): „nicht signieren“, solange kein
+            # ausdrücklicher Wunsch (Knopf, Betreff) vorliegt. Betreff-Trigger #enc bleibt unberührt.
+            if (not suppress_smime_sig and not wants_encryption and smime_optionen.aktiv()
+                    and smime_optionen.kopf_wirkung(
+                        _kopf_wert, smime_optionen.wirksam(sender)["signieren"])):
+                suppress_smime_sig = True
+                log.info("S/MIME-Optionen: Standard „nicht signieren“ für %s", sender)
             # Private Mail (#privat oder Wahl im Verfassen-Add-in): nur bei
             # eingeschalteter Funktion; ob das Postfach eine private Signatur
             # hat, entscheidet policies.entscheiden. Der Kopf des Add-ins geht
