@@ -72,5 +72,7 @@
       function (e) { status('Die Optionen konnten nicht geladen werden: ' + e.message, 'fehler'); });
   }
   window.exoOptionenZeigen = zeigen;           // für die Durchsicht der Zustände ohne Outlook
-  if (typeof Office !== 'undefined' && Office.onReady) Office.onReady(function () { start(); });
+  if (typeof Office !== 'undefined' && Office.onReady) {
+    Office.onReady(function () { if (window.exoThemaOffice) window.exoThemaOffice(); start(); });
+  }
 })();

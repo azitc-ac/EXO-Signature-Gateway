@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>EXO Signatur</title>
 {% include "_favicon.html" %}
+  <script src="/static/office_thema.js?v={{ version }}"></script>
+  <script src="/static/addin_thema.js?v={{ version }}"></script>
+  <link rel="stylesheet" href="/static/dark-mode.css?v={{ version }}">
   <script src="https://appsforoffice.microsoft.com/lib/1.1/hosted/office.js" type="text/javascript"></script>
   <!-- Stille Anmeldung (NAA, für Konten auf Exchange lokal das Exchange-
        Identitätstoken) — derselbe Baustein wie in /self und im Verfassen-Add-in. -->
@@ -72,6 +75,10 @@
     .err { color: #dc2626; }
     .loading { color: #64748b; font-style: italic; }
     .hint { font-size: 11px; color: #94a3b8; margin-top: 8px; line-height: 1.4; }
+    /* Dunkel (addin_thema.js setzt data-theme): Die Vorschau bleibt hell, sie zeigt die Mail so,
+       wie der Empfänger sie sieht. */
+    :root[data-theme="dark"] .btn-secondary { background: transparent; color: #60a5fa; border-color: #475569; }
+    :root[data-theme="dark"] .btn-secondary:hover:not(:disabled) { background: #1e293b; }
   </style>
 </head>
 <body>
@@ -210,6 +217,7 @@
     }
 
     Office.onReady(function(info) {
+      if (window.exoThemaOffice) window.exoThemaOffice();
       if (info.host !== Office.HostType.Outlook) return;
       _email = (Office.context.mailbox.userProfile || {}).emailAddress || '';
       document.getElementById('user-info').textContent = _email || '(E-Mail nicht ermittelbar)';

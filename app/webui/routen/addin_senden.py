@@ -236,9 +236,11 @@ async def senden_manifest(request: Request):
                     media_type="application/xml", headers={"Cache-Control": _NO_STORE})
 
 
-def _seite(inhalt: str, skript: bool = True) -> str:
+def _seite(inhalt: str, skript: bool = True, thema: bool = False) -> str:
     return ("<!DOCTYPE html><html lang=\"de\"><head><meta charset=\"UTF-8\">"
-            '<script src="https://appsforoffice.microsoft.com/lib/1.1/hosted/office.js"></script>'
+            + ('<script src="/static/office_thema.js"></script><script src="/static/addin_thema.js"></script><link rel="stylesheet" href="/static/dark-mode.css">'
+               if thema else "")
+            + '<script src="https://appsforoffice.microsoft.com/lib/1.1/hosted/office.js"></script>'
             + (f'<script src="{LAUFZEIT_JS}"></script>' if skript else "")
             + f"</head><body>{inhalt}</body></html>")
 
@@ -260,6 +262,11 @@ _OPTIONEN_SEITE = """
  .meldung{margin:3px 0 0 24px;font-size:12px;min-height:1em}
  [data-zustand=ok]{color:#166534} [data-zustand=fehler]{color:#991b1b} [data-zustand=laeuft]{color:#64748b}
  input:disabled+span{color:#6b7280}
+ :root[data-theme=dark] .box,:root[data-theme=dark] .warnung{background:#422006;border-color:#854d0e;color:#fde68a}
+ :root[data-theme=dark] .erklaerung{color:#94a3b8}
+ :root[data-theme=dark] [data-zustand=ok]{color:#bbf7d0} :root[data-theme=dark] [data-zustand=fehler]{color:#fecaca}
+ :root[data-theme=dark] [data-zustand=laeuft]{color:#94a3b8}
+ :root[data-theme=dark] h1{color:#60a5fa} :root[data-theme=dark] input:disabled+span{color:#94a3b8}
 </style>
 <h1>S/MIME-Optionen</h1>
 <div id="status" class="meldung" style="margin-left:0"></div>
@@ -285,7 +292,8 @@ _OPTIONEN_SEITE = """
 async def senden_optionen():
     """Aufgabenbereich „S/MIME-Optionen“: persönliche Wahl der Standardwerte."""
     return HTMLResponse(
-        content=_seite(_OPTIONEN_SEITE + f'<script src="/static/senden_optionen.js?v={config_version()}"></script>'),
+        content=_seite(_OPTIONEN_SEITE + f'<script src="/static/senden_optionen.js?v={config_version()}"></script>',
+                       thema=True),
         headers={"Cache-Control": _NO_STORE})
 
 

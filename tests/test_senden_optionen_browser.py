@@ -110,3 +110,70 @@ def test_nicht_freigegeben_403_meldet_den_grund():
         seite.wait_for_function("document.getElementById('m-signieren').getAttribute('data-zustand') === 'fehler'")
         assert "Administrator" in seite.inner_text("#m-signieren")
     _seite(pruefen)
+
+
+# ── Dunkelmodus der Aufgabenbereiche ─────────────────────────────────────────────────────────
+
+def _farbe(pfad, thema, officefarbe=None):
+    """Hintergrundfarbe des <body> einer Seite im Browser: Systemdesign `thema`, optional meldet
+    Outlook (Office.context.officeTheme) eine eigene Hintergrundfarbe."""
+    sync_api = pytest.importorskip("playwright.sync_api")
+    from fastapi.testclient import TestClient
+    from webui.app import app
+    c = TestClient(app, base_url="http://testserver")
+
+    def weiter(route):
+        url = route.request.url
+        if not url.startswith("http://testserver"):
+            return route.abort()
+        r = c.get(url.replace("http://testserver", ""), auth=("admin", "admin"), follow_redirects=False)
+        route.fulfill(status=r.status_code, body=r.content,
+                      headers={"content-type": r.headers.get("content-type", "text/html")})
+    with sync_api.sync_playwright() as p:
+        try:
+            b = p.chromium.launch()
+        except Exception as exc:                                  # noqa: BLE001
+            pytest.skip(f"Chromium fehlt: {exc}")
+        ctx = b.new_context(color_scheme=thema)
+        ctx.route("**/*", weiter)
+        seite = ctx.new_page()
+        seite.goto("http://testserver" + pfad)
+        seite.wait_for_load_state("load")
+        if officefarbe:
+            seite.evaluate("""(f) => { window.Office = {context: {officeTheme: {bodyBackgroundColor: f}}};
+                                       window.exoThemaOffice(); }""", officefarbe)
+        try:
+            return seite.evaluate("() => [document.documentElement.getAttribute('data-theme'), "
+                                  "getComputedStyle(document.body).backgroundColor]")
+        finally:
+            b.close()
+
+
+SEITEN = ["/addin/senden/optionen", "/addin/compose"]
+
+
+@pytest.mark.parametrize("pfad", SEITEN)
+def test_dunkel_unterscheidet_sich_von_hell(pfad):
+    hell, dunkel = _farbe(pfad, "light"), _farbe(pfad, "dark")
+    assert hell[0] == "light" and dunkel[0] == "dark", (hell, dunkel)
+    assert hell[1] != dunkel[1], f"{pfad}: im Dunkelmodus gleicher Hintergrund {hell[1]}"
+
+
+@pytest.mark.parametrize("pfad", SEITEN)
+def test_outlook_design_geht_dem_system_vor(pfad):
+    """Meldet Outlook einen dunklen Hintergrund, ist die Seite dunkel — auch bei hellem System; und umgekehrt."""
+    assert _farbe(pfad, "light", "#1f1f1f")[0] == "dark"
+    assert _farbe(pfad, "dark", "#ffffff")[0] == "light"
+    assert _farbe(pfad, "dark", "kaputt")[0] == "dark", "ungültige Farbe: Systemdesign gilt"
+
+
+def test_jeder_aufgabenbereich_fragt_das_outlook_design_nach_office_onready():
+    """Ohne diesen Aufruf bliebe es beim Systemdesign: ein heller Kasten in dunklem Outlook."""
+    from pathlib import Path
+    app = Path(__file__).resolve().parent.parent / "app" / "webui"
+    for datei in ("templates/addin_compose.html", "static/senden_optionen.js"):
+        quelle = (app / datei).read_text(encoding="utf-8")
+        assert "exoThemaOffice()" in quelle, datei
+    for datei in ("templates/addin_compose.html", "routen/addin_senden.py"):
+        quelle = (app / datei).read_text(encoding="utf-8")
+        assert "addin_thema.js" in quelle and "dark-mode.css" in quelle, datei

@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.152 — 2026-12-12 — Aufgabenbereiche der Add-ins folgen dem Design von Outlook
+
+- Die Aufgabenbereiche „S/MIME-Optionen“ und „EXO Signatur“ (Verfassen) sind in dunklem Outlook dunkel statt als weißer Kasten. Maßgeblich ist das Design von Outlook, sonst das des Systems. Die Signaturvorschau bleibt hell, weil sie die Mail so zeigt, wie sie der Empfänger sieht.
+
+**Zu tun:** nichts.
+
 ## v1.15.151 — 2026-12-12 — S/MIME-Optionen: Aufgabenbereich bei ausgeschalteten Optionen
 
 - Solange der Betreiber die Optionen für Nutzer nicht eingeschaltet hat, zeigt der Aufgabenbereich „S/MIME-Optionen“ keine Schalter mehr, sondern den Satz „Diese Optionen hat deine IT noch nicht freigeschaltet“ und den Hinweis, je Nachricht mit den Knöpfen „Verschlüsseln“ und „Signieren“ zu arbeiten.

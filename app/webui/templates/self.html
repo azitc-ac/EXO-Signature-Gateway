@@ -13,6 +13,7 @@
      Zeichnen der Seite an, solange es lädt. -->
 <script src="https://appsforoffice.microsoft.com/lib/1.1/hosted/office.js"></script>
 {% endif %}
+<script src="/static/office_thema.js?v={{ version }}"></script>
 <script>
 // Hell/Dunkel, bevor die Seite zeichnet (sonst blitzt sie hell auf).
 // Rangfolge: eigene Wahl (Knopf, dieselbe wie in der Verwaltung) → Design von
@@ -837,13 +838,7 @@ function keineSig(text) {
   function teamsDesign(name) { if (name) hostDesign(name === 'default' ? 'light' : 'dark'); }
   // Outlook meldet keine Namen, nur Farben: dunkel, wenn der Hintergrund dunkel ist.
   function officeDesign() {
-    try {
-      var f = String((Office.context.officeTheme || {}).bodyBackgroundColor || '').replace('#', '');
-      if (!/^[0-9a-f]{6}$/i.test(f)) return;
-      var hell = (parseInt(f.substr(0, 2), 16) * 299 + parseInt(f.substr(2, 2), 16) * 587
-                  + parseInt(f.substr(4, 2), 16) * 114) / 1000;
-      hostDesign(hell < 128 ? 'dark' : 'light');
-    } catch (e) { /* ohne Office-Design bleibt das System maßgeblich */ }
+    hostDesign(window.exoThemaAusOffice());
   }
   thema(document.documentElement.getAttribute('data-theme'));
   el('thema-knopf').addEventListener('click', function () {

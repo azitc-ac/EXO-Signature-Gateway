@@ -176,6 +176,9 @@ def test_kein_token_im_protokoll(tausch, caplog):
             assert teil not in text                                 # … das Token nicht
 
 
+THEMA_DATEI = av.ANMELDUNG_DATEI.parent / "office_thema.js"      # Auswertung des Outlook-Designs (gemeinsam)
+
+
 # ── Client: echte Seite und echter Baustein in Node ───────────────────────────
 
 SEITEN_HARNESS = r"""
@@ -247,6 +250,7 @@ if (fall.teams) {
     authentication: { authenticate: function (o) { log.fenster.push(o.url); return new Promise(function () {}); } } };
 }
 (0, eval)(fall.baustein);
+(0, eval)(fall.thema);
 (0, eval)(fall.seite);
 setTimeout(function () {
   if (fall.klick) element('tab-anmelden-btn').hoerer.click();   // zweiter Anlauf per Knopf
@@ -281,7 +285,7 @@ def seite_lauf(seite):
         f = {"office": not teams, "teams": teams, "rahmen": False, "naaSet": True, "naaFehler": None,
              "accountType": "office365", "identFehler": False, "sitzung": 200, "klick": False,
              "sitzungApi": av.TAB_SITZUNG_API,
-             "baustein": av.ANMELDUNG_DATEI.read_text("utf-8"),
+             "baustein": av.ANMELDUNG_DATEI.read_text("utf-8"), "thema": THEMA_DATEI.read_text("utf-8"),
              "seite": skripte["/self?host=teams" if teams else "/self"]}
         f.update(fall)
         out = subprocess.run([node, "-e", SEITEN_HARNESS], input=json.dumps(f), capture_output=True,
@@ -472,6 +476,7 @@ globalThis.Office = {
   }
 };
 (0, eval)(fall.baustein);
+(0, eval)(fall.thema);
 (0, eval)(fall.seite);
 var schritte = (fall.aktionen || []).slice();
 function weiter() {
@@ -510,7 +515,8 @@ def compose_lauf(seite):
         f = {"naaSet": True, "naaFehler": None, "accountType": "office365", "identFehler": False,
              "sitzung": 200, "gespeichert": None, "aktionen": [],
              "sitzungApi": av.TAB_SITZUNG_API,
-             "baustein": av.ANMELDUNG_DATEI.read_text("utf-8"), "seite": skript}
+             "baustein": av.ANMELDUNG_DATEI.read_text("utf-8"), "thema": THEMA_DATEI.read_text("utf-8"),
+             "seite": skript}
         f.update(fall)
         out = subprocess.run([node, "-e", COMPOSE_HARNESS], input=json.dumps(f), capture_output=True,
                              text=True, timeout=30)
