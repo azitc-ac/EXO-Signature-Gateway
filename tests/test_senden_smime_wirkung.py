@@ -129,3 +129,27 @@ def test_ereignisse_enden_rechtzeitig_auch_wenn_das_gateway_haengt_oder_niemand_
     assert p["fertig"] == [None] and p["ms"] < 3000
     q = _lauf(funktion, angemeldet=False)
     assert q["fertig"] == [None] and q["hinweise"] == {}
+
+
+ZAEHLER_HARNESS = r"""
+var f = JSON.parse(require('fs').readFileSync(0, 'utf8')), h = {}, posts = [];
+globalThis.Office = { actions: { associate: function (n, fn) { h[n] = fn; } },
+  context: { diagnostics: { platform: 'PC' }, requirements: { isSetSupported: function () { return true; } } } };
+globalThis.fetch = function (url, o) { posts.push(JSON.parse(o.body).z); return Promise.resolve({ ok: true }); };
+(0, eval)(f.quelltext + ";Object.assign(EXO_SENDEN, { zaehler: 'https://x/z', smimeOpt: false });");
+var tut = { completed: function () {} };
+h.smimeNeueMail(tut); h.smimeEmpfaenger(tut); h.smimeEmpfaenger(tut);
+setTimeout(function () { process.stdout.write(JSON.stringify(posts)); process.exit(0); }, 2600);
+"""
+
+
+def test_zaehler_geht_auch_dann_nicht_verloren_wenn_die_laufzeit_vor_dem_abstand_endet():
+    """Ereignisse innerhalb des 30-s-Abstands werden nach kurzer Frist nachgemeldet, nicht erst beim
+    nächsten Ereignis."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node fehlt (in der CI vorhanden)")
+    out = subprocess.run([node, "-e", ZAEHLER_HARNESS], input=json.dumps({"quelltext": asn.laufzeit_quelltext(BASE)}),
+                         capture_output=True, text=True, timeout=20, check=True)
+    posts = json.loads(out.stdout)
+    assert posts == [{"neueMail": 1}, {"empfaenger": 2}]

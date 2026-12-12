@@ -353,6 +353,7 @@ def laufzeit_quelltext(base: str, testkopie: bool = False) -> str:
                         "kopf": KOPF, "identkopf": _av.exchange_identitaet.KOPF,
                         "api": base + _av.SIGNATUR_API, "vorlagekopf": sig_thread.VORLAGE_KOPF,
                         "laufzeit": base + LAUFZEIT_API, "zaehler": base + ZAEHLER_API, "optionen": base + OPTIONEN_API,
+                        "zertifikate": base + _av.ZERTIFIKATE_API,
                         "fassung": config_version(),
                         "smimeOpt": smime_optionen.aktiv(),
                         **({"test": True} if testkopie else {}),

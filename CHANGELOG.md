@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.161 — 2026-12-12 — S/MIME-Optionen: Zertifikatszeile erreicht die Zertifikatsprüfung, Zähler vollständig
+
+- Die Laufzeit von „S/MIME-Optionen“ kennt die Adresse der Zertifikatsprüfung. Die Zeile zu den Empfängerzertifikaten und die Sperre beim Senden mit „Verschlüsseln“ ohne Zertifikat und ohne Portal fragen das Gateway jetzt tatsächlich ab; ohne diese Adresse blieben beide stumm und das Senden wurde immer freigegeben.
+- Ereignisse, die innerhalb von 30 Sekunden nach einer Meldung eintreffen, werden nach etwa 2 Sekunden nachgemeldet und gehen nicht mehr verloren, wenn Outlook die Laufzeit vorher beendet.
+- Die Zählerzeile in der Einrichtung lautet „N Ereignisse aus M Clients“; die Zeile „Infoleiste“ heißt „Infoleiste geschlossen“, weil nur das Schließen gezählt wird.
+
+**Zu tun:** nichts.
+
 ## v1.15.160 — 2026-12-12 — Jede App mit eigenem Symbol
 
 - „S/MIME-Optionen“ trägt das komplette Zeichen des Gateways (Umschlag, Unterschrift, Siegel, Schloss) als Symbol der App.

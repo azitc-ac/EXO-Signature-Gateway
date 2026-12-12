@@ -135,10 +135,11 @@
   // Der Zähler zeigt dem Gateway, OB und wie oft Outlook die Handler ausführt — bevor sie etwas
   // bewirken. Gemeldet wird gebündelt, höchstens alle 30 s je Laufzeit, ohne Anmeldung und ohne Adresse;
   // ein Fehler dabei ändert nichts (Beiwerk). Der Abschluss des Ereignisses wartet nie darauf.
-  var zaehler = {}, zuletztGemeldet = 0, ZAEHLER_ABSTAND_MS = 30000;
+  var zaehler = {}, zuletztGemeldet = 0, ZAEHLER_ABSTAND_MS = 30000, ZAEHLER_NACHLAUF_MS = 2000, zaehlerNachlauf = null;
   function zaehlerMelden() {
     try {
       if (!EXO_SENDEN.zaehler) return;
+      if (!Object.keys(zaehler).length) return;
       var z = zaehler; zaehler = {}; zuletztGemeldet = Date.now();
       fetch(EXO_SENDEN.zaehler, { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ client: plattform(), z: z }), keepalive: true }).catch(function () { /* Beiwerk */ });
@@ -148,6 +149,11 @@
     try {
       zaehler[name] = (zaehler[name] || 0) + 1;
       if (Date.now() - zuletztGemeldet >= ZAEHLER_ABSTAND_MS) zaehlerMelden();
+      else if (!zaehlerNachlauf) {
+        // Innerhalb des Abstands bleibt der Zähler im Speicher; endet die Laufzeit vorher, ginge er verloren.
+        // Ein einmaliger Nachlauf meldet den Rest kurz nach dem Ereignis.
+        zaehlerNachlauf = setTimeout(function () { zaehlerNachlauf = null; zaehlerMelden(); }, ZAEHLER_NACHLAUF_MS);
+      }
     } catch (e) { /* Beiwerk */ }
     // Ab Werk (das Gateway hat die S/MIME-Optionen aus) steht im ausgelieferten Skript smimeOpt = false:
     // kein Abruf, kein Hinweis. Eingeschaltet wirkt nur, was unten steht — und jedes Ereignis endet nach

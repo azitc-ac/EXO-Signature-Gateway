@@ -3271,13 +3271,13 @@ async function smimeEreignisseLaden() {
   if (!z) return;
   var d = await getJSON('/api/addin/senden/ereignisse');
   if (!d || !d.ok) { z.textContent = 'Ereignisse des Add-ins: nicht abrufbar.'; return; }
-  var namen = { neueMail: 'Neue Mail', empfaenger: 'Empfänger geändert', absender: 'Absender geändert', infoleiste: 'Infoleiste' };
+  var namen = { neueMail: 'Neue Mail', empfaenger: 'Empfänger geändert', absender: 'Absender geändert', infoleiste: 'Infoleiste geschlossen' };
   var summe = 0, teile = [];
   Object.keys(namen).forEach(function (k) { var n = (d.summe && d.summe[k]) || 0; summe += n; teile.push(namen[k] + ' ' + n); });
   var clients = Object.keys(d.clients || {}).length;
-  z.textContent = 'Ereignisse des Add-ins heute (' + d.tag + '): ' + teile.join(', ') + ' — insgesamt ' + summe
+  z.textContent = 'Ereignisse des Add-ins heute (' + d.tag + '): ' + teile.join(', ') + ' — ' + anzahlText(summe, 'Ereignis', 'Ereignisse')
     + (summe === 0 ? '. Noch kein Ereignis eingegangen: Outlook übernimmt ein neues Manifest nach der Zustimmung erst nach 24 bis 72 Stunden.'
-                   : ' von ' + anzahlText(clients, 'Client', 'Clients') + '.');
+                   : ' aus ' + anzahlText(clients, 'Client', 'Clients') + '.');
 }
 document.addEventListener('DOMContentLoaded', smimeEreignisseLaden);
 
