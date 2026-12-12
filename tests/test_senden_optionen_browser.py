@@ -177,3 +177,23 @@ def test_jeder_aufgabenbereich_fragt_das_outlook_design_nach_office_onready():
     for datei in ("templates/addin_compose.html", "routen/addin_senden.py"):
         quelle = (app / datei).read_text(encoding="utf-8")
         assert "addin_thema.js" in quelle and "dark-mode.css" in quelle, datei
+
+
+def test_laden_gescheitert_zeigt_weder_schalter_noch_aus_satz_nur_alltagssprache():
+    """Mit Vorgabewerten zu antworten wäre falsch: Sie sind nicht die echten. Das Technische steht unter „Details“."""
+    def pruefen(seite):
+        seite.evaluate("""() => {
+          ExoAnmeldung.erstelle = () => ({anmeldung: () => Promise.reject(new Error('NAA nicht eingerichtet')), kopf: () => ({})});
+          window.fetch = () => Promise.resolve(new Response('{}', {status: 200}));   // das Protokoll nimmt es an
+          exoOptionenStart();
+        }""")
+        seite.wait_for_function("document.getElementById('status').getAttribute('data-zustand') === 'fehler'")
+        z = seite.evaluate(f"""() => {{ const s = id => {{ const e = document.getElementById(id);
+            return !!e && getComputedStyle(e).display !== 'none' && e.offsetParent !== null; }};
+          return {{rahmen: s('rahmen'), aus: s('aus-hinweis'), details: s('details'),
+                  haupt: document.getElementById('status').textContent,
+                  tech: document.getElementById('details-text').textContent}}; }}""")
+        assert not z["rahmen"] and not z["aus"], z
+        assert "konnten gerade nicht geladen werden" in z["haupt"] and "NAA" not in z["haupt"], z
+        assert z["details"] and "NAA nicht eingerichtet" in z["tech"], z
+    _seite(pruefen)

@@ -14,10 +14,22 @@
     m.textContent = text || '';
     m.setAttribute('data-zustand', zustand || '');
   }
-  function status(text, zustand) {
+  function status(text, zustand, technisch) {
     var s = el('status');
     s.textContent = text || '';
     s.setAttribute('data-zustand', zustand || '');
+    el('details-text').textContent = technisch || '';
+    el('details').style.display = technisch ? '' : 'none';
+  }
+  // Das Technische kommt ins Gateway-Protokoll (wie beim Handler), nicht in den Haupttext.
+  function melden(text) {
+    try {
+      var plattform = '';
+      try { plattform = String(Office.context.diagnostics.platform || ''); } catch (e) { /* leer */ }
+      fetch(EXO_SENDEN.meldung, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ quelle: 'optionen', text: String(text).slice(0, 300), client: plattform }) })
+        .catch(function () { /* Beiwerk */ });
+    } catch (e) { /* Beiwerk */ }
   }
 
   function aufrufen(methode, koerper) {
@@ -36,6 +48,7 @@
   }
 
   function zeigen(d) {
+    status('', '');
     el('aus-hinweis').style.display = d.aktiv ? 'none' : '';
     el('rahmen').style.display = d.aktiv ? '' : 'none';
     NAMEN.forEach(function (n) {
@@ -69,9 +82,16 @@
   function start() {
     status('Lade …', 'laeuft');
     aufrufen('GET').then(function (d) { status('', ''); zeigen(d); },
-      function (e) { status('Die Optionen konnten nicht geladen werden: ' + e.message, 'fehler'); });
+      function (e) {
+        // Weder Schalter noch Aus-Satz: Die Vorgabewerte wären nicht die echten.
+        status('Deine Einstellungen konnten gerade nicht geladen werden. Schließe den Bereich und öffne ihn erneut.',
+               'fehler', e.message);
+        melden('Optionen laden: ' + e.message);
+      });
   }
   window.exoOptionenZeigen = zeigen;           // für die Durchsicht der Zustände ohne Outlook
+  window.exoOptionenStatus = status;
+  window.exoOptionenStart = start;
   if (typeof Office !== 'undefined' && Office.onReady) {
     Office.onReady(function () { if (window.exoThemaOffice) window.exoThemaOffice(); start(); });
   }

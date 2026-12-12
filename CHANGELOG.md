@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.153 — 2026-12-12 — S/MIME-Optionen: Meldung beim Laden und klarere Texte
+
+- Lässt sich die Einstellung nicht laden, zeigt der Aufgabenbereich weder Schalter noch den Satz „noch nicht freigeschaltet“, sondern „Deine Einstellungen konnten gerade nicht geladen werden. Schließe den Bereich und öffne ihn erneut.“ Die technische Ursache steht unter „Details“ und im Protokoll des Gateways.
+- Unter „Alle Mails standardmäßig signieren“ steht, was die Option bewirkt: „Jede Mail wird digital signiert, auch ohne Knopfdruck.“
+
+**Zu tun:** nichts.
+
 ## v1.15.152 — 2026-12-12 — Aufgabenbereiche der Add-ins folgen dem Design von Outlook
 
 - Die Aufgabenbereiche „S/MIME-Optionen“ und „EXO Signatur“ (Verfassen) sind in dunklem Outlook dunkel statt als weißer Kasten. Maßgeblich ist das Design von Outlook, sonst das des Systems. Die Signaturvorschau bleibt hell, weil sie die Mail so zeigt, wie sie der Empfänger sieht.

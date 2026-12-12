@@ -264,12 +264,37 @@ OPTIONEN_ZUSTAENDE = {
         "signieren": {"wert": True, "aenderbar": True}, "zertifikatshinweis": {"wert": False, "aenderbar": True},
         "verschluesseln": _VERSCHL}},
     "an": {"aktiv": True, "stand": 0, "optionen": {
-        "signieren": {"wert": True, "aenderbar": True}, "zertifikatshinweis": {"wert": False, "aenderbar": True},
+        "signieren": {"wert": True, "aenderbar": True}, "zertifikatshinweis": {"wert": True, "aenderbar": True},
         "verschluesseln": _VERSCHL}},
     "gesperrt": {"aktiv": True, "stand": 0, "optionen": {
         "signieren": {"wert": True, "aenderbar": False}, "zertifikatshinweis": {"wert": True, "aenderbar": True},
         "verschluesseln": _VERSCHL}},
 }
+
+
+def _optionen_pruefen(seite, name: str, antwort: dict | None) -> None:
+    """Zeigt die Szene wirklich ihren Zustand? Sonst Abbruch — ein Bild eines anderen Zustands wäre eine Falschaussage."""
+    z = seite.evaluate("""() => {
+        const sicht = id => { const e = document.getElementById(id);
+            return !!e && getComputedStyle(e).display !== 'none' && e.offsetParent !== null; };
+        const k = id => document.getElementById(id);
+        return {aus: sicht('aus-hinweis'), rahmen: sicht('rahmen'), status: k('status').getAttribute('data-zustand'),
+                sig: [k('o-signieren').checked, k('o-signieren').disabled],
+                hin: [k('o-zertifikatshinweis').checked, k('o-zertifikatshinweis').disabled],
+                mhin: k('m-zertifikatshinweis').getAttribute('data-zustand')}; }""")
+    if antwort is None:                                         # Laden gescheitert: weder Schalter noch Aus-Satz
+        ok = not z["aus"] and not z["rahmen"] and z["status"] == "fehler"
+    elif name == "speicherfehler":                              # Haken zurück, Meldung am Ort, Status leer
+        ok = z["rahmen"] and z["mhin"] == "fehler" and z["hin"] == [True, False] and z["status"] in ("", None)
+    elif not antwort["aktiv"]:
+        ok = z["aus"] and not z["rahmen"] and z["status"] in ("", None)
+    else:
+        o = antwort["optionen"]
+        ok = (z["rahmen"] and not z["aus"] and z["status"] in ("", None)
+              and z["sig"] == [o["signieren"]["wert"], not o["signieren"]["aenderbar"]]
+              and z["hin"] == [o["zertifikatshinweis"]["wert"], not o["zertifikatshinweis"]["aenderbar"]])
+    if not ok:
+        sys.exit(f"Szene addin-optionen-{name} zeigt ihren Zustand nicht: {z}")
 
 
 def rendern(ziel: Path) -> dict[str, dict]:
@@ -361,6 +386,7 @@ def rendern(ziel: Path) -> dict[str, dict]:
                 s.on("pageerror", lambda e: sys.stderr.write(f"JS-Fehler: {e}\n"))
                 s.on("dialog", lambda d: d.accept())      # „Seite verlassen?“ (beforeunload) muss durchgehen, sonst bricht die Navigation ab
                 s.route(f"{basis}/**", weiter)
+                k.route("**/appsforoffice.microsoft.com/**", lambda r: r.abort())      # Office.js: kein Netz in den Bildern
                 for name, pfad in seiten:
                     zustand.clear()
                     gehen(s, pfad)
@@ -396,15 +422,28 @@ def rendern(ziel: Path) -> dict[str, dict]:
                     aufnehmen(s, "start-platz-prognose", thema, breite)
                 finally:
                     (plattenplatz._pfad() / "plattenplatz_verlauf.json").unlink(missing_ok=True)
-                # Aufgabenbereich „S/MIME-Optionen“ in seinen Zuständen (ohne Outlook: Zustand direkt setzen)
+                # Aufgabenbereich „S/MIME-Optionen“ in seinen Zuständen. Office.js (Netz) bleibt aus: Die Seite
+                # startet dann nicht von selbst, und jede Szene setzt ihren Zustand; sie prüft ihn und bricht sonst ab.
                 for zname, antwort in OPTIONEN_ZUSTAENDE.items():
                     gehen(s, "/addin/senden/optionen", 600)
                     s.evaluate("(d) => exoOptionenZeigen(d)", antwort)
+                    _optionen_pruefen(s, zname, antwort)
                     aufnehmen(s, f"addin-optionen-{zname}", thema, breite)
                 gehen(s, "/addin/senden/optionen", 600)
-                s.evaluate("""() => { exoOptionenZeigen(%s);
-                    var m = document.getElementById('m-zertifikatshinweis');
-                    m.textContent = 'Nicht gespeichert: Beispielfehler'; m.setAttribute('data-zustand', 'fehler'); }""" % json.dumps(OPTIONEN_ZUSTAENDE["an"]))
+                s.evaluate("() => exoOptionenStatus('Deine Einstellungen konnten gerade nicht geladen werden. "
+                           "Schließe den Bereich und öffne ihn erneut.', 'fehler', 'NAA nicht eingerichtet')")
+                _optionen_pruefen(s, "laden-fehlgeschlagen", None)
+                aufnehmen(s, "addin-optionen-laden-fehlgeschlagen", thema, breite)
+                # Speicherfehler: echter Klick, Anmeldung und Abruf ersetzt (HTTP 500)
+                gehen(s, "/addin/senden/optionen", 600)
+                s.evaluate("(d) => exoOptionenZeigen(d)", OPTIONEN_ZUSTAENDE["an"])
+                s.evaluate("""() => {
+                    ExoAnmeldung.erstelle = () => ({anmeldung: () => Promise.resolve({}), kopf: () => ({})});
+                    window.fetch = () => Promise.resolve(new Response('{"detail":"Beispielfehler"}', {status: 500}));
+                }""")
+                s.click("#o-zertifikatshinweis")
+                s.wait_for_function("document.getElementById('m-zertifikatshinweis').getAttribute('data-zustand') === 'fehler'")
+                _optionen_pruefen(s, "speicherfehler", OPTIONEN_ZUSTAENDE["an"])
                 aufnehmen(s, "addin-optionen-fehler", thema, breite)
                 # Einrichtung mit eingeschalteten Optionen für Nutzer (Standardwerte und Änderungsrechte sichtbar)
                 import settings_store

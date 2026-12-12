@@ -25,6 +25,7 @@ ERLAUBT_OHNE_BROWSER = {
     "test_azure_dns_browser.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
     "test_kaestchen_zeile.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
     "test_modus_addin_browser.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
+    "test_senden_optionen_browser.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
 }
 
 _uebersprungen: list[tuple[str, str]] = []

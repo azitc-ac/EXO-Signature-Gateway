@@ -66,3 +66,17 @@ def test_im_browserjob_darf_es_nicht(tmp_path):
               SKIP_GRENZE="1", BROWSER_PFLICHT="1")
     assert r.returncode != 0, r.stdout + r.stderr
     assert "SKIP_GRENZE" in r.stdout
+
+
+def test_jede_playwright_testdatei_ist_erlaubt_und_im_browserjob():
+    """Eine Testdatei, die sich ohne playwright überspringt, muss in der begründeten Liste stehen
+    (sonst scheitert der Basisjob) UND im Browserjob laufen (sonst läuft sie nirgends)."""
+    import skip_grenze
+    ci = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    zeile = next(z for z in ci.splitlines() if "run: pytest tests/test_ui_browser.py" in z)
+    dateien = sorted(p.name for p in Path(__file__).parent.glob("test_*.py")
+                     if p.name != Path(__file__).name and 'importorskip("playwright' in p.read_text(encoding="utf-8"))
+    assert dateien, "keine Browser-Testdatei gefunden — der Test wäre still grün"
+    for name in dateien:
+        assert name in skip_grenze.ERLAUBT_OHNE_BROWSER, f"{name} fehlt in ERLAUBT_OHNE_BROWSER"
+        assert f"tests/{name}" in zeile, f"{name} läuft in keinem Browserjob (ci.yml)"

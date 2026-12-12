@@ -238,7 +238,7 @@ jobs:
         env:
           BROWSER_PFLICHT: "1"
           SKIP_GRENZE: "1"
-        run: pytest tests/test_ui_browser.py tests/test_mobil_alle_seiten.py tests/test_azure_dns_browser.py tests/test_kaestchen_zeile.py tests/test_modus_addin_browser.py --teil=${{ matrix.teil }}/4 -q -rs
+        run: pytest tests/test_ui_browser.py tests/test_mobil_alle_seiten.py tests/test_azure_dns_browser.py tests/test_kaestchen_zeile.py tests/test_modus_addin_browser.py tests/test_senden_optionen_browser.py --teil=${{ matrix.teil }}/4 -q -rs
 
   # Durchsicht-Bilder: alle Seiten, hell/dunkel, 1440/390 px, mit fester Schrift. Zweimal gerendert —
   # die Summen müssen gleich sein (sonst wären sie keine Grundlage einer Abnahme). Die Bilder liegen als

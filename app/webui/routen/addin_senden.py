@@ -270,11 +270,12 @@ _OPTIONEN_SEITE = """
 </style>
 <h1>S/MIME-Optionen</h1>
 <div id="status" class="meldung" style="margin-left:0"></div>
+<details id="details" style="display:none;font-size:12px;color:#64748b;margin:0 0 12px"><summary>Details</summary><span id="details-text"></span></details>
 <div id="aus-hinweis" class="box" style="display:none">Diese Optionen hat deine IT noch nicht freigeschaltet.
  Deine Mails werden wie bisher behandelt.</div>
 <div id="rahmen" style="display:none">
 <div class="zeile"><label><input type="checkbox" id="o-signieren"><span>Alle Mails standardmäßig signieren</span></label>
- <div class="erklaerung">Mit dem Knopf „Signieren“ oder „Verschlüsseln“ legst du es je Nachricht fest.</div>
+ <div class="erklaerung">Jede Mail wird digital signiert, auch ohne Knopfdruck.</div>
  <div id="z-signieren" class="erklaerung" style="display:none">Diese Option hat dein Administrator festgelegt.</div>
  <div id="m-signieren" class="meldung"></div></div>
 <div class="zeile"><label><input type="checkbox" id="o-verschluesseln" disabled><span>Alle Mails standardmäßig verschlüsseln</span></label>
