@@ -40,6 +40,7 @@ def ablage(tmp_path, monkeypatch):
     monkeypatch.setattr(smime_store, "schluessel_passwort", lambda: "")
     monkeypatch.setattr(settings_store, "get", lambda k, v=None: werte.get(k, v))
     monkeypatch.setattr(settings_store, "force_update", lambda patch: werte.update(patch))
+    monkeypatch.setattr(settings_store, "update", lambda patch: werte.update(patch))
     gezaehlt = []
     monkeypatch.setattr(stats, "increment", lambda k: gezaehlt.append(k))
     return tmp_path, werte, gezaehlt

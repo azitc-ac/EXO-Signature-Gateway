@@ -1,0 +1,87 @@
+"""Werte, die mehrere Stellen ändern, werden nur über `settings_store.aendern()` geschrieben.
+
+`get()` + `update()` überschreibt, was ein anderer Faden dazwischen geschrieben hat (Lost Update).
+Gleichzeitige Schreiber dürfen sich nie gegenseitig löschen; und kein Code darf diese Schlüssel
+auf dem alten Weg schreiben (Strukturtest: ein neuer Schreibweg fällt sofort auf).
+"""
+import ast
+import threading
+import time
+from pathlib import Path
+
+import pytest
+
+APP = Path(__file__).resolve().parent.parent / "app"
+# Schlüssel mit mehreren Schreibern: Schreiben NUR über aendern()
+NUR_AENDERN = {"CA_USER_CONFIG", "MAILBOX_CONFIG"}
+
+
+@pytest.fixture
+def speicher(tmp_path, monkeypatch):
+    import settings_store
+    monkeypatch.setattr(settings_store, "SETTINGS_FILE", tmp_path / "settings.json")
+    monkeypatch.setattr(settings_store, "_data", {})
+    settings_store.init()
+    # Verzögerung zwischen „lesen“ und „schreiben“ — vergrößert das Zeitfenster eines Lost Update
+    echt = settings_store.update
+
+    def langsam(patch):
+        time.sleep(0.0005)
+        echt(patch)
+    monkeypatch.setattr(settings_store, "update", langsam)
+    return settings_store
+
+
+def _parallel(aufgaben):
+    faeden = [threading.Thread(target=a) for a in aufgaben]
+    for f in faeden:
+        f.start()
+    for f in faeden:
+        f.join()
+
+
+def test_gleichzeitige_schreiber_auf_ca_config_verlieren_nichts(speicher):
+    import erneuerung_vorankuendigung  # noqa: F401  (Schreiber 3 wird über sein Token geprüft)
+    import sammelbestellung
+    adressen = [f"p{i:05d}@firma.example" for i in range(24)]
+
+    def festhalten(a):
+        return lambda: sammelbestellung._automatisch_erneuern(a, "anbieter_a")
+
+    def abwaehlen(a):
+        def _f():
+            def _fn(cfg):
+                e = dict(cfg.get(a) or {})
+                e["auto_renew"] = False
+                cfg[a] = e
+            speicher.aendern("CA_USER_CONFIG", _fn, nur_bei_aenderung=False)
+        return _f
+    _parallel([festhalten(a) for a in adressen[:12]] + [abwaehlen(a) for a in adressen[12:]])
+    cfg = speicher.get("CA_USER_CONFIG")
+    assert set(cfg) == set(adressen), f"{len(adressen) - len(cfg)} Einträge verloren gegangen"
+    assert all(cfg[a]["backend"] == "anbieter_a" for a in adressen[:12])
+    assert all(cfg[a]["auto_renew"] is False for a in adressen[12:])
+
+
+def _schreiber_dieses_schluessels():
+    """(Datei, Zeile, Methode) aller `settings_store.<update|force_update>(…)` mit einem der Schlüssel."""
+    treffer = []
+    for f in sorted(APP.rglob("*.py")):
+        if f.name == "settings_store.py":
+            continue
+        baum = ast.parse(f.read_text(encoding="utf-8"))
+        for n in ast.walk(baum):
+            if (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                    and n.func.attr in ("update", "force_update")
+                    and isinstance(n.func.value, ast.Name) and n.func.value.id == "settings_store"
+                    and n.args and isinstance(n.args[0], ast.Dict)):
+                for k in n.args[0].keys:
+                    if isinstance(k, ast.Constant) and k.value in NUR_AENDERN:
+                        treffer.append((f.relative_to(APP).as_posix(), n.lineno, k.value))
+    return treffer
+
+
+def test_kein_schreiber_umgeht_aendern():
+    assert _schreiber_dieses_schluessels() == [], (
+        "Diese Schlüssel haben mehrere Schreiber und werden nur über settings_store.aendern() geschrieben: "
+        f"{_schreiber_dieses_schluessels()}")

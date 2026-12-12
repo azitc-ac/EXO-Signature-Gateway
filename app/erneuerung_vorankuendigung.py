@@ -152,11 +152,12 @@ def abwahl_ausfuehren(token: str) -> dict | None:
     if not t:
         return None
     email, e = t
-    cfg = dict(settings_store.get("CA_USER_CONFIG") or {})
-    eintrag_cfg = dict(cfg.get(email) or {})
-    eintrag_cfg["auto_renew"] = False
-    cfg[email] = eintrag_cfg
-    settings_store.update({"CA_USER_CONFIG": cfg})
+
+    def _abwaehlen(cfg):
+        eintrag_cfg = dict(cfg.get(email) or {})
+        eintrag_cfg["auto_renew"] = False
+        cfg[email] = eintrag_cfg
+    settings_store.aendern("CA_USER_CONFIG", _abwaehlen, nur_bei_aenderung=False)
     erledigt(email)
     log.info("Automatische Verlängerung für %s über den Link der Ankündigung abgewählt", email)
     return {**e, "email": email}

@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.139 — 2026-12-12 — Zertifikatseinstellungen je Postfach gehen bei gleichzeitigen Änderungen nicht mehr verloren
+
+- Die Zertifikatseinstellungen je Postfach (Bezugsweg, „Automatisch erneuern“, Test-/Echtbetrieb) wurden an acht Stellen gelesen, geändert und als Ganzes zurückgeschrieben: beim Speichern in der Oberfläche, bei der Sammelbestellung, beim Abwählen über den Link in der Vorankündigung, beim Widerruf eines Zertifikats, bei der Umstellung der Testumgebung und beim Festhalten des Bezugswegs. Änderte in der Zwischenzeit eine andere Stelle denselben Bestand (etwa ein Sammellauf, während jemand in der Oberfläche speichert), überschrieb der spätere Schreiber die Änderung des früheren. Alle Stellen schreiben jetzt in einem Schritt (lesen, ändern, schreiben unter einer Sperre), wie es für die Postfachliste schon gilt.
+
+**Zu tun:** nichts.
+
 ## v1.15.138 — 2026-12-12 — Backup: ohne Speicherspitze, mit Platzprüfung
 
 - Das Backup baute das ZIP bisher vollständig im Arbeitsspeicher auf (bei Passwort zusätzlich ein zweites Mal für die Verschlüsselung). Bei großen Protokolldatenbanken konnte das einen kleinen Rechner (Raspberry Pi, kleine VM) zum Absturz bringen. Jetzt entsteht das ZIP als Datei im Verzeichnis `data/backup-tmp/` auf derselben Platte, die Verschlüsselung läuft in Blöcken (gleiches Dateiformat, bestehende Backups lassen sich weiter wiederherstellen), und der Download wird aus der Datei gesendet. Die Datei wird nach dem Abruf gelöscht, nicht abgeholte nach einer Stunde.

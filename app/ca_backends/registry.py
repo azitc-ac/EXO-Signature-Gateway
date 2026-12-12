@@ -151,13 +151,14 @@ def migriere_staging_flag() -> int:
     nicht plötzlich echte Zertifikate bestellt.
     """
     import settings_store
-    cfg = settings_store.get("CA_USER_CONFIG") or {}
-    geaendert = {}
-    for email, eintrag in cfg.items():
-        if not isinstance(eintrag, dict):
-            continue
-        if eintrag.get("backend") == "castle_acme" and eintrag.get("staging"):
-            geaendert[email] = {**eintrag, "backend": "castle_acme_staging"}
-    if geaendert:
-        settings_store.update({"CA_USER_CONFIG": {**cfg, **geaendert}})
-    return len(geaendert)
+    zaehler = [0]
+
+    def _umstellen(cfg):
+        for email, eintrag in list(cfg.items()):
+            if not isinstance(eintrag, dict):
+                continue
+            if eintrag.get("backend") == "castle_acme" and eintrag.get("staging"):
+                cfg[email] = {**eintrag, "backend": "castle_acme_staging"}
+                zaehler[0] += 1
+    settings_store.aendern("CA_USER_CONFIG", _umstellen)
+    return zaehler[0]

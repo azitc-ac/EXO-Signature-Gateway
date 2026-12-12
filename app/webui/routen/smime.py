@@ -412,10 +412,17 @@ async def api_ca_config_get(user: str = Depends(_require_admin)):
 @router.post("/api/smime/ca-config/{email}")
 async def api_ca_config_save(email: str, request: Request, user: str = Depends(_require_admin)):
     data = await request.json()
-    cfg: dict = settings_store.get("CA_USER_CONFIG") or {}
     schluessel = email.lower().strip()
-    bisher = cfg.get(schluessel) or {}
-    cfg[schluessel] = {
+
+    def _setzen(cfg):
+        bisher = cfg.get(schluessel) or {}
+        cfg[schluessel] = _neuer_eintrag(data, bisher)
+    settings_store.aendern("CA_USER_CONFIG", _setzen, nur_bei_aenderung=False)
+    return JSONResponse({"ok": True})
+
+
+def _neuer_eintrag(data: dict, bisher: dict) -> dict:
+    return {
         "backend": data.get("backend", "assisted_manual"),
         "portal_url": (data.get("portal_url") or "").strip(),
         "notify_user": bool(data.get("notify_user", False)),
@@ -433,8 +440,6 @@ async def api_ca_config_save(email: str, request: Request, user: str = Depends(_
         # Umfang, Zeitpunkt und wer eingewilligt hat. Ein Haken hier wäre ein
         # zweiter Ort für dieselbe Frage.
     }
-    settings_store.update({"CA_USER_CONFIG": cfg})
-    return JSONResponse({"ok": True})
 
 
 @router.post("/api/smime/renewal/token/{email}")
@@ -584,9 +589,9 @@ async def api_acme_initiate(request: Request, email: str, user: str = Depends(_r
         # Kam der Weg aus der Vorgabe, am Postfach festhalten: Verlängerung und
         # Anzeige sollen später denselben Weg sehen, auch wenn die Vorgabe wechselt.
         if not ca_cfg.get("backend"):
-            alle = dict(settings_store.get("CA_USER_CONFIG") or {})
-            alle[email] = {**(alle.get(email) or {}), "backend": backend_name}
-            settings_store.update({"CA_USER_CONFIG": alle})
+            def _weg_festhalten(alle):
+                alle[email] = {**(alle.get(email) or {}), "backend": backend_name}
+            settings_store.aendern("CA_USER_CONFIG", _weg_festhalten, nur_bei_aenderung=False)
         return JSONResponse({"ok": True})
     except _acme_state.EinwilligungFehlt as exc:
         # Kein Fehler, sondern eine Entscheidung: Die Oberfläche bietet an,
@@ -687,12 +692,16 @@ async def einwilligung_antwort(request: Request, token: str):
     async def _bestellen():
         email, weg = a["email"], a.get("anbieter", "")
         try:
-            alle = dict(settings_store.get("CA_USER_CONFIG") or {})
-            cfg = dict(alle.get(email) or {})
+            cfg = dict((settings_store.get("CA_USER_CONFIG") or {}).get(email) or {})
             if not cfg.get("backend") and weg:
                 cfg["backend"] = weg
-                alle[email] = cfg
-                settings_store.update({"CA_USER_CONFIG": alle})
+
+                def _weg_ergaenzen(alle):
+                    eintrag = dict(alle.get(email) or {})
+                    if not eintrag.get("backend"):
+                        eintrag["backend"] = weg
+                        alle[email] = eintrag
+                settings_store.aendern("CA_USER_CONFIG", _weg_ergaenzen)
             await _ca.get_backend(cfg.get("backend") or weg).initiate_renewal(
                 email, cfg, extra={"ca_terms_accepted_at": a.get("terms_at", "")})
             log.info("Bestellung nach Zustimmung des Inhabers gestartet: %s (%s)", email, weg)

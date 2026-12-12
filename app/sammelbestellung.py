@@ -147,13 +147,15 @@ def _auto_confirm_setzen(adressen: list[str], provider_id: str, von: str = "admi
     """
     import einwilligung
     import settings_store
-    cfg = dict(settings_store.get("CA_USER_CONFIG") or {})
     for adresse in adressen:
         einwilligung.erteilen(adresse, von)
-        eintrag = dict(cfg.get(adresse) or {})
-        eintrag.setdefault("backend", provider_id)
-        cfg[adresse] = eintrag
-    settings_store.update({"CA_USER_CONFIG": cfg})
+
+    def _festhalten(cfg):
+        for adresse in adressen:
+            eintrag = dict(cfg.get(adresse) or {})
+            eintrag.setdefault("backend", provider_id)
+            cfg[adresse] = eintrag
+    settings_store.aendern("CA_USER_CONFIG", _festhalten, nur_bei_aenderung=False)
     log.info("Sammellauf: Einwilligung (%s) für %d Postfächer festgehalten", von, len(adressen))
 
 
@@ -569,16 +571,17 @@ def _automatisch_erneuern(adresse: str, provider_id: str) -> None:
     Ablaufwarnung an die Verwaltung. Ein ausdrücklich abgewählter
     Haken (auto_renew False) bleibt abgewählt."""
     import settings_store
-    cfg = dict(settings_store.get("CA_USER_CONFIG") or {})
-    eintrag = dict(cfg.get(adresse) or {})
-    # Bezugsweg = der Anbieter, über den gerade bestellt wurde. Ein setdefault
-    # ließe einen alten, abweichenden stehen — verlängern würde dann ein anderer
-    # Anbieter als der, der ausgestellt hat.
-    eintrag["backend"] = provider_id
-    eintrag.setdefault("auto_renew", True)
-    if eintrag != (cfg.get(adresse) or {}):
-        cfg[adresse] = eintrag
-        settings_store.update({"CA_USER_CONFIG": cfg})
+
+    def _festhalten(cfg):
+        eintrag = dict(cfg.get(adresse) or {})
+        # Bezugsweg = der Anbieter, über den gerade bestellt wurde. Ein setdefault
+        # ließe einen alten, abweichenden stehen — verlängern würde dann ein anderer
+        # Anbieter als der, der ausgestellt hat.
+        eintrag["backend"] = provider_id
+        eintrag.setdefault("auto_renew", True)
+        if eintrag != (cfg.get(adresse) or {}):
+            cfg[adresse] = eintrag
+    settings_store.aendern("CA_USER_CONFIG", _festhalten)      # unverändert → nichts schreiben
 
 
 async def _eine_bestellung(adresse: str, provider_id: str,

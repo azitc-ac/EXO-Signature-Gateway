@@ -670,13 +670,14 @@ def _erneuerung_nach_widerruf(email: str, slot_id: str, grund: str, fid: str) ->
     standard = smime_store.SMIME_DIR / email.lower().strip() / "default"
     if not (standard.exists() and standard.read_text().strip() == slot_id):
         return False
-    alle = dict(settings_store.get("CA_USER_CONFIG") or {})
-    cfg = dict(alle.get(email) or {})
-    if cfg.get("auto_renew") is False:
+    def _abschalten(alle):
+        cfg = dict(alle.get(email) or {})
+        if cfg.get("auto_renew") is False:
+            return
+        cfg["auto_renew"] = False
+        alle[email] = cfg
+    if not settings_store.aendern("CA_USER_CONFIG", _abschalten):
         return False
-    cfg["auto_renew"] = False
-    alle[email] = cfg
-    settings_store.force_update({"CA_USER_CONFIG": alle})
     log.info("[acme:%s] Widerruf (%s) für %s: automatische Erneuerung abgeschaltet", fid, grund, email)
     return True
 
