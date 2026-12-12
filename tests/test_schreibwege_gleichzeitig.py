@@ -114,3 +114,31 @@ def test_gleichzeitige_aenderungen_der_admin_liste_verlieren_nichts(speicher):
     assert set(neue) <= upns, f"{len(set(neue) - upns)} Hinzufügungen verloren"
     assert "weg@firma.example" not in upns, "Entzug wurde von einem anderen Schreiber rückgängig gemacht"
     assert any(e.get("id") == "OID-1" for e in sso.normalize_users())
+
+
+def test_gleichzeitig_angelegte_pool_apps_gehen_nicht_verloren(speicher):
+    """Zwei Administratoren legen gleichzeitig je eine Zusatz-App an: beide Einträge stehen danach im Pool."""
+    import threading
+    import settings_store
+    start = threading.Barrier(8)
+
+    def anlegen(i):
+        start.wait()
+        settings_store.aendern("APP_POOL", lambda pool: [*(pool or []), {"client_id": f"app-{i}"}])
+    faeden = [threading.Thread(target=anlegen, args=(i,)) for i in range(8)]
+    [f.start() for f in faeden]
+    [f.join() for f in faeden]
+    assert sorted(e["client_id"] for e in settings_store.get("APP_POOL")) == sorted(f"app-{i}" for i in range(8))
+
+
+def test_pool_und_rueckadressen_schreiben_nur_ueber_aendern():
+    """Struktur: kein update({"APP_POOL": …}) / update({"BOOTSTRAP_REDIRECT_URIS": …}) mit Lesen davor in den
+    Anlege-/Entfernen-Wegen (Setup-Routen, Assistent)."""
+    from pathlib import Path
+    wurzel = Path(__file__).resolve().parent.parent / "app"
+    treffer = []
+    for datei in ("webui/routen/setup.py", "setup_wizard.py"):
+        for n, zeile in enumerate((wurzel / datei).read_text("utf-8").splitlines(), 1):
+            if 'update({"APP_POOL"' in zeile or 'update({"BOOTSTRAP_REDIRECT_URIS": uris' in zeile:
+                treffer.append(f"{datei}:{n}")
+    assert treffer == [], treffer

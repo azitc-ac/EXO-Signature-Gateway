@@ -506,9 +506,9 @@ async def api_setup_bootstrap_client(request: Request, user: str = Depends(_requ
     # BOOTSTRAP_REDIRECT_URIS nach dem ersten erfolgreichen Login auf den echten Stand.
     https_uri = _build_redirect_uri(sso=True)
     if https_uri.startswith("https://"):
-        uris = settings_store.get("BOOTSTRAP_REDIRECT_URIS") or []
-        if https_uri not in uris:
-            settings_store.update({"BOOTSTRAP_REDIRECT_URIS": uris + [https_uri]})
+        def _anhaengen(uris):
+            return uris if https_uri in uris else [*uris, https_uri]
+        settings_store.aendern("BOOTSTRAP_REDIRECT_URIS", lambda uris: _anhaengen(list(uris or [])))
     log.info("Bootstrap client ID set by %s", user)
     return JSONResponse({"ok": True, "redirect_uri": _build_redirect_uri()})
 
@@ -1189,8 +1189,8 @@ async def api_app_pool_add(request: Request, user: str = Depends(_require_admin)
         entry = await _sw.create_pool_app(token, index)
     except Exception as exc:
         raise HTTPException(500, f"App-Erstellung fehlgeschlagen: {exc}")
-    current_pool.append(entry)
-    settings_store.update({"APP_POOL": current_pool})
+    settings_store.aendern("APP_POOL", lambda pool: [*(pool or []), entry])
+    current_pool = list(settings_store.get("APP_POOL") or [])
     _gc.reset_msal_app()
     log.info("App pool extended to %d entries by %s", len(current_pool) + 1, user)
     return {"ok": True, "label": entry["label"], "client_id": entry["client_id"], "pool_size": len(current_pool) + 1}
@@ -1232,8 +1232,8 @@ async def api_app_pool_add_from_url(request: Request, user: str = Depends(_requi
         entry = await _sw.create_pool_app(access_token, index)
     except Exception as exc:
         raise HTTPException(500, f"App-Erstellung fehlgeschlagen: {exc}")
-    current_pool.append(entry)
-    settings_store.update({"APP_POOL": current_pool})
+    settings_store.aendern("APP_POOL", lambda pool: [*(pool or []), entry])
+    current_pool = list(settings_store.get("APP_POOL") or [])
     _gc.reset_msal_app()
     log.info("App pool extended to %d entries (via URL paste) by %s", len(current_pool) + 1, user)
     return {"ok": True, "label": entry["label"], "client_id": entry["client_id"], "pool_size": len(current_pool) + 1}

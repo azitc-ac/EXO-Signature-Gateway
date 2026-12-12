@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.145 — 2026-12-12 — Zusatz-Apps und Rückadressen: gleichzeitige Änderungen gehen nicht verloren
+
+- Legen zwei Administratoren zugleich Zusatz-Apps an (Einrichtung → App-Pool) oder trägt die Einrichtung eine Rückadresse der Bootstrap-App ein, während die Liste anderweitig geändert wird, bleiben alle Einträge erhalten. Bisher konnte der später speichernde Vorgang den anderen überschreiben; die zugehörige App stand dann in Entra, aber nicht im Gateway.
+- Das Entfernen eines Geheimnisses einer Zusatz-App ändert nur diesen Eintrag.
+
+**Zu tun:** nichts.
+
 ## v1.15.144 — 2026-12-12 — Band „Hintergrundlauf abgebrochen“ nennt verständliche Namen
 
 - Das Band nennt den abgebrochenen Lauf mit seiner Bezeichnung („Abwesenheitsabgleich“, „Zurückgehaltene Post nachstellen“ …) statt mit dem internen Namen.

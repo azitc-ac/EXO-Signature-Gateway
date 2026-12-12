@@ -1079,11 +1079,9 @@ async def secrets_abbauen(token: str, warten_s: int = 900, takt_s: int = 30) -> 
 def _secret_aus_einstellungen(client_id: str) -> None:
     if client_id == (config.CLIENT_ID or settings_store.get("CLIENT_ID") or ""):
         settings_store.update({"CLIENT_SECRET": ""})
-    pool = settings_store.get("APP_POOL") or []
-    if any(e.get("client_id") == client_id and "client_secret" in e for e in pool):
-        settings_store.update({"APP_POOL": [
-            {k: v for k, v in e.items() if not (k == "client_secret" and e.get("client_id") == client_id)}
-            for e in pool]})
+    settings_store.aendern("APP_POOL", lambda pool: [
+        {k: v for k, v in e.items() if not (k == "client_secret" and e.get("client_id") == client_id)}
+        for e in (pool or [])])
     _gc.reset_msal_app()
 
 
