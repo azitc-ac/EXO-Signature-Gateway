@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.165 — 2026-12-12 — S/MIME-Optionen: eine Leiste mit dem Gesamtzustand
+
+- Das Add-in „S/MIME-Optionen“ zeigt über der Mail eine einzige Leiste statt bis zu drei: die Art des Sendens (signiert, verschlüsselt, ohne S/MIME) und dahinter den Zustand der Empfängerzertifikate, etwa „Wird verschlüsselt gesendet · Zertifikat: 1 von 2 Empfängern ohne“. Outlook klappt ab vier Leisten alle zusammen; zusammen mit der Leiste des Verfassen-Add-ins und dem Hinweis beim Senden bleiben es höchstens drei.
+- Nach einem Klick auf „Verschlüsseln“ oder „Signieren“ widerspricht keine zweite Leiste mehr der ersten.
+
+**Zu tun:** nichts.
+
 ## v1.15.164 — 2026-12-12 — Direktversand: dauerhaftes Postfix-Protokoll
 
 - Behoben: Das dauerhafte Postfix-Protokoll blieb leer; Suche und „Letzte Zustellungen“ zeigten nichts. Der Pfad des Zustellprotokolls kommt jetzt aus dem Postfix-Container selbst und wird auch dann gesetzt, wenn eine ältere Konfigurationsdatei einen anderen Pfad enthält. Das Protokollverzeichnis steht dafür vor jedem Pfad unter den erlaubten Präfixen.

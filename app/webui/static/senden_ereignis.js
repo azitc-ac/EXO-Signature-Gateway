@@ -110,13 +110,17 @@
       var item = Office.context.mailbox.item;
       var meldung = meldenBegrenzt();      // Fassung melden — auch, wer nur klickt und nie sendet, wird gemessen
       if (!item || !item.internetHeaders) {
-        hinweis('Dieser Outlook-Client unterstützt das Setzen nicht');
+        hinweis('Dieser Outlook-Client unterstützt das Setzen nicht', SMIME_ID);
         meldung.then(beenden, beenden);
         return;
       }
       var haupt = lesen(item).then(function (jetzt) {
         var neu = jetzt === ziel ? 'keine' : ziel;
-        return setzen(item, neu).then(function (ok) { hinweis(ok ? TEXT[neu] : 'Konnte nicht gesetzt werden'); });
+        return setzen(item, neu).then(function (ok) {
+          if (!ok) { hinweis('Konnte nicht gesetzt werden', SMIME_ID); return; }
+          gewaehlt = neu;
+          leisteZeigen(neu);
+        });
       }).catch(function () { /* Beiwerk */ });
       Promise.all([haupt, meldung]).then(beenden, beenden);
     } catch (e) {
@@ -162,7 +166,10 @@
     if (name === 'neueMail') {
       // Das Vorschalten bei Antworten gehört zum Verschlüsseln selbst und läuft auch ohne die S/MIME-Optionen.
       arbeit = function () {
-        return vorschalten().then(function (v) { return !v && EXO_SENDEN.smimeOpt === true ? WIRKUNG.neueMail() : null; });
+        return vorschalten().then(function (v) {
+          if (EXO_SENDEN.smimeOpt === true) return WIRKUNG.neueMail();
+          return v ? leisteAktualisieren() : null;
+        });
       };
     }
     if (!arbeit) { sofortFertig(event); return; }
@@ -178,7 +185,7 @@
   // nichts. Der Handler öffnet nie ein Fenster; ein Nutzer, der sich nie angemeldet hat, wird nie
   // aufgehalten (das Gateway bleibt der Schutz). Fehlschläge werden 2 min lang nicht erneut versucht.
   var EREIGNIS_GRENZE_MS = 2500, KONF_MS = 15 * 60 * 1000, KONF_FEHLER_MS = 2 * 60 * 1000;
-  var SMIME_ID = 'exo-smime', ZERT_SMIME_ID = 'exo-zertifikate-smime';
+  var SMIME_ID = 'exo-smime';
   var konfSpeicher = null, konfHolt = null, konfFehlerBis = 0;
   function konfig() {
     var jetzt = Date.now();
@@ -220,10 +227,10 @@
       return betreffLesen(item).then(function (betreff) {
         if (String(betreff).indexOf(tag) === -1) return false;
         return lesen(item).then(function (jetzt) {
-          if (jetzt === 'verschluesseln') { hinweis(TEXT.verschluesseln); return true; }
+          if (jetzt === 'verschluesseln') { gewaehlt = 'verschluesseln'; return true; }
           if (jetzt !== 'keine') return false;            // Nutzer hat schon „signieren“ gewählt: nichts überschreiben
           return setzen(item, 'verschluesseln').then(function (ok) {
-            if (ok) hinweis(TEXT.verschluesseln);
+            if (ok) gewaehlt = 'verschluesseln';
             return ok;
           });
         });
@@ -236,31 +243,47 @@
     return ExoAnmeldung.zertifikateAbruf(EXO_SENDEN.zertifikate, anmeldeWeg, empfaenger).catch(function () { return null; });
   }
 
-  var WIRKUNG = {
-    // Neue Mail: sagt dem Nutzer, dass seine Mail signiert gesendet wird (Standard „signieren“).
-    neueMail: function () {
-      return Promise.all([konfig(), betreffLesen(Office.context.mailbox.item)]).then(function (w) {
-        var d = w[0];
-        // Steht #enc im Betreff, verschlüsselt das Gateway (Konfiguration `betreff`, Quelle smime_kopf).
-        if (d && d.aktiv === true && betreffVerschluesselt(w[1])) hinweis('S/MIME: Diese Mail wird verschl\u00fcsselt gesendet', SMIME_ID);
-        else if (wert(d, 'signieren')) hinweis('S/MIME: Diese Mail wird signiert gesendet', SMIME_ID);
-        else hinweisWeg(SMIME_ID);
-      });
-    },
-    // Empfänger geändert: Zeile zu den Zertifikaten, wenn der Nutzer den Hinweis eingeschaltet hat.
-    empfaenger: function () {
-      var item = Office.context.mailbox.item;
-      return konfig().then(function (d) {
-        if (!wert(d, 'zertifikatshinweis')) { hinweisWeg(ZERT_SMIME_ID); return null; }
-        return Promise.all([ExoAnmeldung.empfaengerListe(item), betreffLesen(item)]).then(function (w) {
-          if (!w[0]) { hinweisWeg(ZERT_SMIME_ID); return null; }
-          return zertifikateAbruf(w[0]).then(function (z) {
-            var t = ExoAnmeldung.zertifikatText(z, w[1]);
-            if (t) hinweis(t.text, ZERT_SMIME_ID); else hinweisWeg(ZERT_SMIME_ID);
-          });
+  // EINE Leiste für alles, was S/MIME betrifft („exo-smime“): Outlook klappt ab 4 Leisten alle zusammen, und eine
+  // Zeile je Aussage ließe sie widersprechen (Knopf „verschlüsselt“ neben „signiert“). Die Leiste trägt den
+  // Gesamtzustand: Art des Sendens · Zustand der Empfängerzertifikate.
+  var gewaehlt = null, zertText = '';
+  function leisteZeigen(modus) {
+    var teile = [modus ? TEXT[modus] : '', zertText].filter(Boolean).join(' \u00b7 ');
+    if (teile) hinweis(teile, SMIME_ID); else hinweisWeg(SMIME_ID);
+  }
+  // Wie wird die Mail gesendet? Gewählter Knopf, sonst Kopf am Entwurf, #enc im Betreff, sonst die Vorgabe „signieren“.
+  function modusErmitteln(d, item) {
+    if (gewaehlt) return Promise.resolve(gewaehlt);
+    return Promise.all([lesen(item), betreffLesen(item)]).then(function (w) {
+      if (w[0] === 'verschluesseln' || (d && d.aktiv === true && betreffVerschluesselt(w[1]))) return 'verschluesseln';
+      return w[0] === 'signieren' || wert(d, 'signieren') ? 'signieren' : '';
+    });
+  }
+  function leisteAktualisieren() {
+    var item = Office.context.mailbox.item;
+    var d = EXO_SENDEN.smimeOpt === true ? konfig() : Promise.resolve(null);
+    return d.then(function (konf) { return modusErmitteln(konf, item); }).then(leisteZeigen);
+  }
+  // Zeile zu den Zertifikaten, wenn der Nutzer den Hinweis eingeschaltet hat (sonst leer).
+  function zertAktualisieren() {
+    var item = Office.context.mailbox.item;
+    return konfig().then(function (d) {
+      if (!wert(d, 'zertifikatshinweis')) { zertText = ''; return; }
+      return Promise.all([ExoAnmeldung.empfaengerListe(item), betreffLesen(item)]).then(function (w) {
+        if (!w[0]) { zertText = ''; return; }
+        return zertifikateAbruf(w[0]).then(function (z) {
+          var t = ExoAnmeldung.zertifikatText(z, w[1]);
+          zertText = t ? t.text : '';
         });
       });
-    }
+    });
+  }
+
+  var WIRKUNG = {
+    // Neue Mail: Leiste mit der Art des Sendens (Standard „signieren“) und den Zertifikaten.
+    neueMail: function () { return zertAktualisieren().then(leisteAktualisieren); },
+    // Empfänger geändert: Zertifikatsteil der Leiste neu bestimmen.
+    empfaenger: function () { return zertAktualisieren().then(leisteAktualisieren); }
   };
 
   // Beim Senden: Hat der Nutzer mit dem Knopf „Verschlüsseln“ gewählt, fehlt aber für einen Empfänger das

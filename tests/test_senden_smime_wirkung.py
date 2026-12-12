@@ -32,7 +32,7 @@ globalThis.Office = { AsyncResultStatus: { Succeeded: 'ok' },
       internetHeaders: { getAsync: function (k, cb) { cb({ status: 'ok', value: kopf ? { 'X-Exo-Smime': kopf } : {} }); },
                          setAsync: function (o, cb) { kopf = o['X-Exo-Smime']; p.gesetzt.push(kopf); cb({ status: 'ok' }); } },
       notificationMessages: { replaceAsync: function (id, m) { p.hinweise[id] = m.message; },
-                              removeAsync: function (id) { p.entfernt.push(id); } } } } } };
+                              removeAsync: function (id) { p.entfernt.push(id); delete p.hinweise[id]; } } } } } };
 globalThis.EXO_SENDEN = { einstellung: 'https://x/e', kopf: 'X-Exo-Smime', clientId: 'c', scope: 's',
   optionen: 'https://x/o', zertifikate: 'https://x/z', smimeOpt: f.smimeOpt };
 globalThis.fetch = function (url) {
@@ -79,11 +79,14 @@ def _lauf(funktion, **kw):
 
 
 def test_neue_mail_nennt_die_signatur_nur_eingeschaltet():
-    p = _lauf("smimeNeueMail")
-    assert p["hinweise"]["exo-smime"] == "S/MIME: Diese Mail wird signiert gesendet" and p["fertig"] == [None]
+    """Eine Leiste „exo-smime“: Art des Sendens · Zertifikatszeile."""
+    p = _lauf("smimeNeueMail", empfaenger=[])
+    assert p["hinweise"] == {"exo-smime": "Wird signiert gesendet"} and p["fertig"] == [None]
+    mit_zert = _lauf("smimeNeueMail")
+    assert mit_zert["hinweise"] == {"exo-smime": "Wird signiert gesendet \u00b7 Zertifikat: 1 von 2 Empf\u00e4ngern ohne"}
     aus = _lauf("smimeNeueMail", smimeOpt=False)
     assert aus["hinweise"] == {} and not [x for x in aus["abrufe"] if x.endswith(("/o", "/z"))]   # ab Werk: kein Abruf der Optionen
-    nein = _lauf("smimeNeueMail", optionen={**AN, "optionen": {**AN["optionen"], "signieren": {"wert": False, "aenderbar": True}}})
+    nein = _lauf("smimeNeueMail", empfaenger=[], optionen={**AN, "optionen": {**AN["optionen"], "signieren": {"wert": False, "aenderbar": True}}})
     assert nein["hinweise"] == {} and "exo-smime" in nein["entfernt"]
     admin_aus = _lauf("smimeNeueMail", optionen={**AN, "aktiv": False})
     assert admin_aus["hinweise"] == {}
@@ -91,13 +94,13 @@ def test_neue_mail_nennt_die_signatur_nur_eingeschaltet():
 
 def test_empfaenger_zeile_zaehlt_externe_ohne_zertifikat():
     p = _lauf("smimeEmpfaenger")
-    assert p["hinweise"]["exo-zertifikate-smime"] == "Zertifikat: 1 von 2 Empfängern ohne"          # intern zählt nicht
+    assert p["hinweise"] == {"exo-smime": "Wird signiert gesendet \u00b7 Zertifikat: 1 von 2 Empf\u00e4ngern ohne"}          # intern zählt nicht
     pt = _lauf("smimeEmpfaenger", zert={**ZERT, "portal": True}, betreff="Vertrag")
-    assert "mit #enc geht die Mail über das Portal" in pt["hinweise"]["exo-zertifikate-smime"]
+    assert "mit #enc geht die Mail über das Portal" in pt["hinweise"]["exo-smime"]
     aus = _lauf("smimeEmpfaenger", optionen={**AN, "optionen": {**AN["optionen"], "zertifikatshinweis": {"wert": False, "aenderbar": True}}})
-    assert aus["hinweise"] == {} and not [a for a in aus["abrufe"] if a.endswith("/z")]        # kein Abruf, wenn aus
+    assert aus["hinweise"] == {"exo-smime": "Wird signiert gesendet"} and not [a for a in aus["abrufe"] if a.endswith("/z")]   # kein Abruf, wenn aus
     nur_intern = _lauf("smimeEmpfaenger", zert={"status": {"i@firma.example": "intern"}, "portal": False, "trigger": "#enc"})
-    assert nur_intern["hinweise"] == {}
+    assert nur_intern["hinweise"] == {"exo-smime": "Wird signiert gesendet"}
 
 
 def _sperre(p):
@@ -161,25 +164,24 @@ def test_zaehler_geht_auch_dann_nicht_verloren_wenn_die_laufzeit_vor_dem_abstand
 
 
 ANTWORT = "RE: [verschlüsselt] Vertrag"
-VERSCHL = "S/MIME: Diese Mail wird verschlüsselt gesendet"
 
 
 @pytest.mark.parametrize("smime_opt", [True, False])
 def test_antwort_mit_vermerk_schaltet_verschluesseln_sichtbar_vor(smime_opt):
-    """Antwort/Weiterleitung mit dem Vermerk der entschlüsselten Mail: Kopf gesetzt, Infoleiste sagt es — auch
+    """Antwort/Weiterleitung mit dem Vermerk der entschlüsselten Mail: Kopf gesetzt, die Leiste sagt es — auch
     ohne die S/MIME-Optionen. Eine neue Mail mit Vermerk im Betreff und eine Antwort ohne Vermerk bleiben unberührt."""
     for art in ("reply", "forward"):
-        p = _lauf("smimeNeueMail", smimeOpt=smime_opt, art=art, betreff=ANTWORT)
-        assert p["gesetzt"] == ["verschluesseln"] and p["hinweise"] == {"exo-senden": "Wird verschlüsselt gesendet"}, (art, p)
+        p = _lauf("smimeNeueMail", smimeOpt=smime_opt, art=art, betreff=ANTWORT, empfaenger=[])
+        assert p["gesetzt"] == ["verschluesseln"] and p["hinweise"] == {"exo-smime": "Wird verschlüsselt gesendet"}, (art, p)
         assert p["fertig"] == [None]
     assert _lauf("smimeNeueMail", smimeOpt=smime_opt, art="newMail", betreff=ANTWORT)["gesetzt"] == []
     assert _lauf("smimeNeueMail", smimeOpt=smime_opt, art="reply", betreff="RE: Vertrag")["gesetzt"] == []
 
 
 def test_vorgeschaltet_kann_mit_dem_knopf_abgewaehlt_werden():
-    p = _lauf("smimeNeueMail", art="reply", betreff=ANTWORT, folge=["knopfVerschluesseln"])
+    p = _lauf("smimeNeueMail", art="reply", betreff=ANTWORT, empfaenger=[], folge=["knopfVerschluesseln"])
     assert p["gesetzt"] == ["verschluesseln", "keine"]
-    assert p["hinweise"]["exo-senden"] == "Wird ohne S/MIME gesendet"
+    assert p["hinweise"] == {"exo-smime": "Wird ohne S/MIME gesendet"}
 
 
 def test_vorschalten_ueberschreibt_keine_gewaehlte_signatur():
@@ -187,8 +189,8 @@ def test_vorschalten_ueberschreibt_keine_gewaehlte_signatur():
 
 
 def test_enc_im_betreff_zeigt_die_infoleiste_verschluesselt():
-    assert _lauf("smimeNeueMail", betreff="Vertrag #enc")["hinweise"]["exo-smime"] == VERSCHL
-    assert _lauf("smimeNeueMail", betreff="Vertrag")["hinweise"]["exo-smime"] == "S/MIME: Diese Mail wird signiert gesendet"
+    assert _lauf("smimeNeueMail", betreff="Vertrag #enc", empfaenger=[])["hinweise"]["exo-smime"] == "Wird verschlüsselt gesendet"
+    assert _lauf("smimeNeueMail", betreff="Vertrag", empfaenger=[])["hinweise"]["exo-smime"] == "Wird signiert gesendet"
 
 
 def test_vermerk_abgeschaltet_gibt_dem_add_in_keinen_tag(monkeypatch):
@@ -196,3 +198,33 @@ def test_vermerk_abgeschaltet_gibt_dem_add_in_keinen_tag(monkeypatch):
     import smime_kopf
     monkeypatch.setattr(settings_store, "get", lambda k, *a: False if k == "SMIME_TAG_ENCRYPTED_ENABLED" else None)
     assert smime_kopf.betreff_ausloeser()["tag"] == ""
+
+
+def test_nie_mehr_als_zwei_leisten_vom_senden_add_in_und_drei_mit_dem_verfassen_add_in():
+    """Outlook klappt ab vier Leisten alle zusammen — dann ist gerade die Zertifikatszeile nur nach einem Klick
+    sichtbar. Die Leisten, die das Senden-Add-in überhaupt setzen kann, und die des Verfassen-Add-ins
+    (mit eingeschalteten S/MIME-Optionen entfällt dessen Zertifikatszeile) ergeben höchstens drei."""
+    import re
+    from pathlib import Path
+    static = Path(asn.__file__).parents[1] / "static"
+    senden_ids = set(re.findall(r"'(exo-[a-z-]+)'", (static / "senden_ereignis.js").read_text("utf-8")))
+    verfassen_ids = set(re.findall(r"'(exo[A-Za-z-]+)'", (static / "verfassen_ereignis.js").read_text("utf-8")))
+    verfassen_ids = {i for i in verfassen_ids if i in ("exoVerfassen", "exo-zertifikate")}
+    assert senden_ids >= {"exo-smime", "exo-senden"} and len(senden_ids) == 2, senden_ids
+    assert verfassen_ids == {"exoVerfassen", "exo-zertifikate"}, verfassen_ids
+    from webui.routen import addin_verfassen as v
+    import smime_optionen
+    # Mit eingeschalteten Optionen setzt das Verfassen-Add-in seine Zertifikatszeile nicht (leere Adresse).
+    orig = smime_optionen.aktiv
+    smime_optionen.aktiv = lambda: True
+    try:
+        assert v._konfiguration(BASE)["zertifikate"] == ""
+    finally:
+        smime_optionen.aktiv = orig
+    assert len(senden_ids) + len(verfassen_ids - {"exo-zertifikate"}) <= 3
+
+
+def test_alle_ereignisse_zusammen_lassen_hoechstens_eine_senden_leiste_stehen():
+    """Neue Mail, Empfänger geändert, Knopf: die Zustandsangaben stehen in EINER Leiste, nie widersprüchlich nebeneinander."""
+    p = _lauf("smimeNeueMail", art="reply", betreff=ANTWORT, folge=["smimeEmpfaenger", "knopfSignieren", "knopfVerschluesseln"])
+    assert list(p["hinweise"]) == ["exo-smime"]
