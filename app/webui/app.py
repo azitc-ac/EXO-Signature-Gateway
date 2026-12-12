@@ -169,6 +169,16 @@ async def _not_authenticated_handler(request: Request, exc: _NotAuthenticated):
     return RedirectResponse(f"/auth/login?next={next_url}", status_code=302)
 
 
+@app.exception_handler(settings_store.NurAendernFehler)
+async def _nur_aendern_handler(request: Request, exc: settings_store.NurAendernFehler):
+    """Ein Schreibweg an der Sperre für Werte mit mehreren Schreibern vorbei (im Protokoll als ERROR mit
+    Schlüssel und Aufrufer): eine klare Meldung statt eines nackten 500."""
+    meldung = ("Die Änderung wurde nicht gespeichert: Dieser Wert wird von mehreren Stellen geändert und darf "
+               "nur in einem Schritt geschrieben werden. Bitte Seite neu laden und erneut versuchen; "
+               "der Fehler steht im Protokoll.")
+    return JSONResponse({"ok": False, "error": meldung, "detail": meldung}, status_code=409)
+
+
 @app.exception_handler(_KennwortZuerst)
 async def _kennwort_zuerst_handler(request: Request, exc: _KennwortZuerst):
     if exc.is_api:
@@ -1261,7 +1271,7 @@ async def api_config_import(
         for _m in _meld:
             log.info("Import: use_policy abgelöst — %s", _m)
 
-    settings_store.update(patch)
+    settings_store.uebernehmen(patch)       # Import setzt bewusst ganze Werte (auch Postfachliste, Admin-Liste)
 
     # Apply timezone change immediately to all active log handlers
     if "LOG_TIMEZONE" in patch:

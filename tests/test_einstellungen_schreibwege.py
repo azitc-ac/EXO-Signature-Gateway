@@ -127,3 +127,98 @@ def test_von_hand_eingetragener_hub_schluessel_verwirft_den_offenen_claim(klient
     c, geschrieben = klient
     assert c.post("/api/hub/api-key", json={"api_key": "von-hand"}).status_code == 200
     assert geschrieben == [{"HUB_API_KEY": "von-hand", "HUB_CLAIM_TOKEN": ""}], geschrieben
+
+
+# ── Die Sperre darf im Betrieb nicht selbst zum Ausfall werden ───────────────
+
+def test_verstoss_steht_als_error_mit_schluessel_und_aufrufer_im_protokoll(tmp_path, monkeypatch, caplog):
+    import logging
+    import settings_store
+    monkeypatch.setattr(settings_store, "SETTINGS_FILE", tmp_path / "settings.json")
+    monkeypatch.setattr(settings_store, "_data", {})
+    settings_store.init()
+
+    def ein_schreiber_der_die_sperre_umgeht():
+        settings_store.update({"CA_USER_CONFIG": {}})
+    with caplog.at_level(logging.ERROR, logger="settings_store"):
+        with pytest.raises(settings_store.NurAendernFehler):
+            ein_schreiber_der_die_sperre_umgeht()
+    zeilen = [r.getMessage() for r in caplog.records if r.levelno == logging.ERROR]
+    assert any("CA_USER_CONFIG" in z and "ein_schreiber_der_die_sperre_umgeht" in z
+               and "test_einstellungen_schreibwege.py" in z for z in zeilen), zeilen
+
+
+def test_die_oberflaeche_zeigt_eine_klare_meldung_statt_eines_500(klient):
+    from webui import app as wa
+    from fastapi import APIRouter
+    import settings_store
+    probe = APIRouter()
+
+    @probe.post("/api/_probe_sperre")
+    async def _probe():
+        settings_store.force_update({"MAILBOX_CONFIG": {}})
+        return {"ok": True}
+    wa.app.include_router(probe)
+    c, _geschrieben = klient
+    antwort = c.post("/api/_probe_sperre")
+    assert antwort.status_code == 409, antwort.status_code
+    d = antwort.json()
+    assert d["ok"] is False and "nicht gespeichert" in d["error"]
+
+
+def test_einstellungs_import_setzt_auch_werte_mit_mehreren_schreibern(tmp_path, monkeypatch):
+    """Der Import ersetzt bewusst ganze Werte — über den benannten Ausnahmeweg, nicht an der Sperre vorbei."""
+    import settings_store
+    monkeypatch.setattr(settings_store, "SETTINGS_FILE", tmp_path / "settings.json")
+    monkeypatch.setattr(settings_store, "_data", {})
+    settings_store.init()
+    settings_store.uebernehmen({
+        "MAILBOX_CONFIG": {"a@firma.example": {"sig": True}},
+        "CA_USER_CONFIG": {"a@firma.example": {"backend": "x"}},
+        "ADMIN_USERS": [{"upn": "chef@firma.example", "role": "admin"}],
+        "SMIME_AUTO_ENROLL": True})
+    assert settings_store.get("MAILBOX_CONFIG") == {"a@firma.example": {"sig": True}}
+    assert settings_store.get("CA_USER_CONFIG") == {"a@firma.example": {"backend": "x"}}
+    assert settings_store.get("ADMIN_USERS")[0]["upn"] == "chef@firma.example"
+    assert settings_store.get("SMIME_AUTO_ENROLL") is True
+    with pytest.raises(settings_store.NurAendernFehler):         # und die Sperre bleibt scharf
+        settings_store.update({"MAILBOX_CONFIG": {}})
+
+
+def test_der_import_weg_nutzt_den_ausnahmeweg():
+    """Struktur: `/api/config/import` schreibt über `uebernehmen`, nie mit update(patch)."""
+    from hilfen import webui_quelltext
+    quelle = webui_quelltext()
+    abschnitt = quelle[quelle.index("async def api_config_import"):]
+    abschnitt = abschnitt[:abschnitt.index("# ── Restore S/MIME certs")]
+    assert "settings_store.uebernehmen(patch)" in abschnitt
+    assert "settings_store.update(patch)" not in abschnitt
+
+
+def test_einstellungs_import_ueber_den_endpunkt_mit_postfachliste_und_admin_liste(tmp_path, monkeypatch):
+    """Echter Speicher (kein Mitschnitt): sonst prüfte der Test die Sperre nicht mit."""
+    import json
+    import config
+    import settings_store
+    from starlette.testclient import TestClient
+    from webui import app as wa
+    monkeypatch.setattr(config, "TEMPLATE_DIR", str(tmp_path / "templates"))
+    monkeypatch.setattr(config, "DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setattr(settings_store, "SETTINGS_FILE", tmp_path / "settings.json")
+    monkeypatch.setattr(settings_store, "_data", {})
+    settings_store.init()
+    xml = ('<?xml version="1.0" encoding="utf-8"?><exo-signature-config>'
+           f'<setting key="MAILBOX_CONFIG" type="json" value=\'{json.dumps({"a@firma.example": {"sig": True}})}\'/>'
+           f'<setting key="ADMIN_USERS" type="json" value=\'{json.dumps([{"upn": "chef@firma.example", "role": "admin"}])}\'/>'
+           '<setting key="SMIME_AUTO_ENROLL" type="bool" value="true"/>'
+           '</exo-signature-config>').encode()
+    wa.app.dependency_overrides[wa._require_admin] = lambda: "testadmin"
+    try:
+        with TestClient(wa.app) as c:
+            antwort = c.post("/api/config/import", files={"xml_file": ("c.xml", xml, "application/xml")})
+    finally:
+        wa.app.dependency_overrides.clear()
+    assert antwort.status_code == 200, antwort.text[:300]
+    assert settings_store.get("MAILBOX_CONFIG") == {"a@firma.example": {"sig": True}}
+    assert settings_store.get("ADMIN_USERS")[0]["upn"] == "chef@firma.example"
+    assert settings_store.get("SMIME_AUTO_ENROLL") is True

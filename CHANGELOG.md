@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.142 — 2026-12-12 — Konfigurationsimport übernimmt Postfachliste und Admin-Liste; klare Meldung bei gesperrtem Schreiben
+
+- Der Import einer Konfigurationsdatei (Einstellungen → Erweitert) setzt Postfachliste, Zertifikatseinstellungen und Admin-Liste in einem Schritt und scheitert nicht an der Schreibsperre aus v1.15.141. In v1.15.141 endete der Import einer Datei mit diesen Werten mit einem Fehler (HTTP 500); bitte auf diese Fassung aktualisieren, bevor eine Konfiguration importiert wird.
+- Versucht dennoch ein Vorgang, eine der gesperrten Einstellungen an der Sammelschreibung vorbei zu schreiben, steht im Protokoll eine Fehlerzeile mit Schlüssel und Aufrufer, und die Oberfläche zeigt „Die Änderung wurde nicht gespeichert …“ statt eines Serverfehlers. Nichts wird dabei geschrieben.
+
+**Zu tun:** nichts.
+
 ## v1.15.141 — 2026-12-12 — Admin-Liste und Hub-Schlüssel: gleichzeitige Änderungen gehen nicht verloren
 
 - Änderungen an der Liste der Administratoren und Bearbeiter (Hinzufügen, Rolle ändern, Entfernen, Abgleich bei der Anmeldung, Ersteinrichtung) konnten sich bei gleichzeitigem Ablauf gegenseitig überschreiben — etwa konnte der Abgleich bei einer Anmeldung einen soeben entzogenen Zugang wieder einsetzen. Jede Änderung geschieht jetzt in einem Schritt.

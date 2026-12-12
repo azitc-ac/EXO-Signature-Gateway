@@ -1253,14 +1253,38 @@ NUR_AENDERN = frozenset({"MAILBOX_CONFIG", "CA_USER_CONFIG", "ADMIN_USERS"})
 _aendern_aktiv = threading.local()
 
 
+class NurAendernFehler(ValueError):
+    """Ein Schlüssel mit mehreren Schreibern wurde an `aendern()` vorbei geschrieben."""
+
+
 def _nur_aendern_pruefen(patch: dict) -> None:
     if getattr(_aendern_aktiv, "ja", False):
         return
     verboten = sorted(NUR_AENDERN & set(patch))
     if verboten:
-        raise ValueError(
+        import sys
+        aufrufer = "?"
+        f = sys._getframe(2)
+        while f is not None and f.f_code.co_filename.endswith("settings_store.py"):
+            f = f.f_back
+        if f is not None:
+            aufrufer = f"{Path(f.f_code.co_filename).name}:{f.f_lineno} {f.f_code.co_name}"
+        log.error("settings_store: Schreibversuch an aendern() vorbei: %s (Aufrufer %s) — nichts geschrieben",
+                  ", ".join(verboten), aufrufer)
+        raise NurAendernFehler(
             f"{', '.join(verboten)}: nur über settings_store.aendern() schreibbar "
             "(mehrere Schreiber — ein ganzer Wert überschriebe fremde Änderungen)")
+
+
+def uebernehmen(patch: dict) -> None:
+    """Benannter Ausnahmeweg für Vorgänge, die bewusst GANZE Werte setzen (Einstellungs-Import): Schlüssel
+    aus `NUR_AENDERN` gehen über `aendern()` (ersetzen unter der Sperre), alles andere über `update()`."""
+    nur = {k: v for k, v in patch.items() if k in NUR_AENDERN}
+    rest = {k: v for k, v in patch.items() if k not in NUR_AENDERN}
+    for k, v in nur.items():
+        aendern(k, lambda _alt, v=v: v, nur_bei_aenderung=False)
+    if rest:
+        update(rest)
 
 
 def nur_bekannte(daten: dict) -> tuple[dict, list[str]]:
