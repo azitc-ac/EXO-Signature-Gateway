@@ -655,14 +655,16 @@ def _check_addins(installiert: dict | None, seit=None, email: str = "",
                 "warn", f"{ist or 'Von Exchange nicht gemeldet'} statt {a['version']}. "
                         "Zuweisung prüfen: " + av.ZUWEISUNG_WEG)
         else:
-            seit = ""
+            # `seit` ist der Parameter (Zeitpunkt der Aktivierung) und gilt für alle Add-ins der Schleife;
+            # der Text dieser Zeile hat deshalb einen eigenen Namen.
+            stand_datum = ""
             if a.get("seit"):
                 j, m, t = a["seit"].split("-")
-                seit = f" (seit {t}.{m}.{j})"
+                stand_datum = f" (seit {t}.{m}.{j})"
             # Kurz halten (Handy). Das Admin Center zeigt keine Versionsnummer,
             # nur „Last modified“ — daher der Abgleich mit dem Datum.
             ergebnis[art] = _make_result(
-                "warn", f"{ist} statt {a['version']}{seit}. Integrierte Apps → Add-in → "
+                "warn", f"{ist} statt {a['version']}{stand_datum}. Integrierte Apps → Add-in → "
                         "Aktualisieren; „Last modified“ vor diesem Datum = noch nicht "
                         f"aktualisiert. Danach bis {av.STUNDEN} h.")
         ergebnis[art].update(ist=ist, soll=a["version"], lage=lage)
@@ -1041,6 +1043,15 @@ def _compute_overall(checks: dict) -> str:
 
 # ── Single mailbox check ──────────────────────────────────────────────────────
 
+def _teil_fehler(checks: dict, namen: tuple[str, ...], email: str, exc: Exception) -> None:
+    """Ein Teilcheck ist abgestürzt: Seine Punkte stehen auf „error“ mit der Ursache, der Rest der
+    Postfachprüfung läuft weiter. Jeder Teilcheck steht für sich — ein Fehler darin betrifft nur seine Punkte."""
+    log.error("health_check: Teilcheck %s für %s abgestürzt: %s: %s", "/".join(namen), email, type(exc).__name__, exc,
+              exc_info=True)
+    for n in namen:
+        checks[n] = _make_result("error", f"Prüfung abgestürzt ({type(exc).__name__}): {exc}"[:300])
+
+
 async def run_checks_for_mailbox(email: str, exo_data: dict | None = None,
                                  _cfg: dict | None = None, _puffer: dict | None = None,
                                  _laufzeit: dict | None = None) -> dict:
@@ -1069,74 +1080,106 @@ async def run_checks_for_mailbox(email: str, exo_data: dict | None = None,
 
     import exo_mailboxes
     if exo_mailboxes.ist_hybrid(email):
-        checks = await _checks_hybrid(email, cfg, exo_data)
+        try:
+            checks = await _checks_hybrid(email, cfg, exo_data)
+        except Exception as exc:                                   # noqa: BLE001
+            _teil_fehler(checks, ("exo_mailbox",), email, exc)
         return _ergebnis_speichern(email, checks, _puffer)
 
     # 1. exo_mailbox (sync, wrapped in executor)
     loop = asyncio.get_event_loop()
-    checks["exo_mailbox"] = await loop.run_in_executor(None, _check_exo_mailbox_sync, email)
+    try:
+        checks["exo_mailbox"] = await loop.run_in_executor(None, _check_exo_mailbox_sync, email)
+    except Exception as exc:                                       # noqa: BLE001
+        _teil_fehler(checks, ("exo_mailbox",), email, exc)
 
     # 2+3. dg_member + imap_permission (+ Add-in-Fassung) — aus dem Sammellauf,
     # sonst ein eigener PS-Lauf nur für dieses Postfach.
     import verarbeitung
-    if exo_data is None:
-        exo_data = await loop.run_in_executor(None, _check_exo_batch_sync, [email])
-    data = exo_data.get(email, {})
-    err = data.get("error")
-    if err:
-        checks["dg_member"] = _make_result("error", f"PS-Fehler: {err}")
-        checks["imap_permission"] = _make_result("skip", "PS-Fehler")
-    else:
-        dg_ok = data.get("dg_member", False)
-        dg_fixed = data.get("dg_fixed", False)
-        if not verarbeitung.braucht_gateway():
-            checks["dg_member"] = _make_result("skip", "Modus Add-in: keine Verteilerliste")
-        elif dg_fixed:
-            checks["dg_member"] = _make_result("fixed", "Fehlte — automatisch hinzugefügt")
-            _append_audit("dg_member_added", email, "Automatisch zur DG hinzugefügt")
-        elif dg_ok:
-            checks["dg_member"] = _make_result("ok", "Mitglied der Distribution Group")
+    data: dict = {}
+    err = None
+    try:
+        if exo_data is None:
+            exo_data = await loop.run_in_executor(None, _check_exo_batch_sync, [email])
+        data = exo_data.get(email, {})
+        err = data.get("error")
+        if err:
+            checks["dg_member"] = _make_result("error", f"PS-Fehler: {err}")
+            checks["imap_permission"] = _make_result("skip", "PS-Fehler")
         else:
-            checks["dg_member"] = _make_result("error", "Nicht in Distribution Group")
-
-        if reinject_mode == "graph_plus":
-            imap_perm = data.get("imap_perm")
-            imap_fixed = data.get("imap_fixed", False)
-            if imap_fixed:
-                checks["imap_permission"] = _make_result(
-                    "fixed", "FullAccess fehlte — automatisch gesetzt")
-                _append_audit("imap_permission_set", email, "FullAccess automatisch gesetzt")
-            elif imap_perm is True:
-                checks["imap_permission"] = _make_result("ok", "FullAccess vorhanden")
-            elif imap_perm is False:
-                checks["imap_permission"] = _make_result("error", "FullAccess fehlt")
+            dg_ok = data.get("dg_member", False)
+            dg_fixed = data.get("dg_fixed", False)
+            if not verarbeitung.braucht_gateway():
+                checks["dg_member"] = _make_result("skip", "Modus Add-in: keine Verteilerliste")
+            elif dg_fixed:
+                checks["dg_member"] = _make_result("fixed", "Fehlte — automatisch hinzugefügt")
+                _append_audit("dg_member_added", email, "Automatisch zur DG hinzugefügt")
+            elif dg_ok:
+                checks["dg_member"] = _make_result("ok", "Mitglied der Distribution Group")
             else:
-                checks["imap_permission"] = _make_result("skip", "SP nicht gefunden")
-        else:
-            checks["imap_permission"] = _make_result("skip", "REINJECT_MODE != graph_plus")
+                checks["dg_member"] = _make_result("error", "Nicht in Distribution Group")
+
+            if reinject_mode == "graph_plus":
+                imap_perm = data.get("imap_perm")
+                imap_fixed = data.get("imap_fixed", False)
+                if imap_fixed:
+                    checks["imap_permission"] = _make_result(
+                        "fixed", "FullAccess fehlte — automatisch gesetzt")
+                    _append_audit("imap_permission_set", email, "FullAccess automatisch gesetzt")
+                elif imap_perm is True:
+                    checks["imap_permission"] = _make_result("ok", "FullAccess vorhanden")
+                elif imap_perm is False:
+                    checks["imap_permission"] = _make_result("error", "FullAccess fehlt")
+                else:
+                    checks["imap_permission"] = _make_result("skip", "SP nicht gefunden")
+            else:
+                checks["imap_permission"] = _make_result("skip", "REINJECT_MODE != graph_plus")
+    except Exception as exc:                                       # noqa: BLE001
+        _teil_fehler(checks, ("dg_member", "imap_permission"), email, exc)
+        data, err = {}, f"Prüfung abgestürzt ({type(exc).__name__})"
+
     import verarbeitung
-    addins = _check_addins(None if err else data.get("addins"),
-                           seit=verarbeitung._zeit((cfg or {}).get("aktiviert_seit")), email=email,
-                           laufzeit=_laufzeit, in_liste=None if err else data.get("in_liste"))
-    if exo_mailboxes.ist_geteilt(email):
-        addins = _addins_geteilt(addins)
-    checks["addin_verfassen"] = addins["verfassen"]
-    checks["addin_knopf"] = addins["knopf"]
-    checks["addin_senden"] = addins["senden"]
+    try:
+        addins = _check_addins(None if err else data.get("addins"),
+                               seit=verarbeitung._zeit((cfg or {}).get("aktiviert_seit")), email=email,
+                               laufzeit=_laufzeit, in_liste=None if err else data.get("in_liste"))
+        if exo_mailboxes.ist_geteilt(email):
+            addins = _addins_geteilt(addins)
+        checks["addin_verfassen"] = addins["verfassen"]
+        checks["addin_knopf"] = addins["knopf"]
+        checks["addin_senden"] = addins["senden"]
+    except Exception as exc:                                       # noqa: BLE001
+        _teil_fehler(checks, ("addin_verfassen", "addin_knopf", "addin_senden"), email, exc)
 
     # 4. template
-    if cfg.get("sig"):
-        checks["template"] = await _check_template(email, cfg)
-    else:
-        checks["template"] = _make_result("skip", "Signatur nicht aktiviert")
+    try:
+        if cfg.get("sig"):
+            checks["template"] = await _check_template(email, cfg)
+        else:
+            checks["template"] = _make_result("skip", "Signatur nicht aktiviert")
+    except Exception as exc:                                       # noqa: BLE001
+        _teil_fehler(checks, ("template",), email, exc)
 
     # Graph-Zugriff und Abwesenheit — ein Token für beide
     import graph_client
-    token = await graph_client._acquire_token_async()
-    checks["graph_postfach"] = await _check_graph_postfach(email, token)
-    checks["abwesenheit"] = await _check_abwesenheit(email, token)
+    try:
+        token = await graph_client._acquire_token_async()
+    except Exception as exc:                                       # noqa: BLE001
+        token = None
+        log.error("health_check: Token für %s nicht zu holen: %s", email, exc)
+    try:
+        checks["graph_postfach"] = await _check_graph_postfach(email, token)
+    except Exception as exc:                                       # noqa: BLE001
+        _teil_fehler(checks, ("graph_postfach",), email, exc)
+    try:
+        checks["abwesenheit"] = await _check_abwesenheit(email, token)
+    except Exception as exc:                                       # noqa: BLE001
+        _teil_fehler(checks, ("abwesenheit",), email, exc)
 
-    checks.update(await _checks_smime(email, smime_active, kv_url))
+    try:
+        checks.update(await _checks_smime(email, smime_active, kv_url))
+    except Exception as exc:                                       # noqa: BLE001
+        _teil_fehler(checks, ("smime_cert", "smime_key", "kv_sign"), email, exc)
     _wartezeit_anwenden(checks, cfg, gesundheit_store.holen(email) or None)
     return _ergebnis_speichern(email, checks, _puffer)
 

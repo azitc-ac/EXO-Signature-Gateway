@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.157 — 2026-12-12 — Postfachprüfung: Absturz bei veralteten Add-ins behoben
+
+- Waren die Fassungen mehrerer Add-ins unterschiedlich weit verteilt (eines noch veraltet, ein anderes schon ausgeliefert), brach die Postfachprüfung mit einem Vergleichsfehler ab. Die Statusspalten aller Postfächer blieben dadurch leer oder alt. Der nächste Prüflauf (alle 30 Minuten) stellt sie wieder her.
+- Ein Fehler in einem einzelnen Prüfpunkt betrifft jetzt nur diesen Punkt: Er steht auf „Fehler“ mit Angabe der Ursache, die übrigen Punkte des Postfachs werden weiter geprüft.
+
+**Zu tun:** nichts.
+
 ## v1.15.156 — 2026-12-12 — Senden-Add-in: Hinweise und Warnung vor dem Senden (S/MIME-Optionen)
 
 Gilt nur, wenn die S/MIME-Optionen in der Einrichtung eingeschaltet sind (ab Werk aus):

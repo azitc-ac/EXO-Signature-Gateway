@@ -67,4 +67,4 @@ def test_geteiltes_postfach_ohne_addin_ist_kein_befund(soll, monkeypatch):
 def test_pruefung_nimmt_geteilte_heraus():
     import inspect
     quelle = inspect.getsource(health_check.run_checks_for_mailbox)
-    assert "if exo_mailboxes.ist_geteilt(email):\n        addins = _addins_geteilt(addins)" in quelle
+    assert "if exo_mailboxes.ist_geteilt(email):\n            addins = _addins_geteilt(addins)" in quelle

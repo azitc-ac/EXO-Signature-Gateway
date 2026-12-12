@@ -397,3 +397,46 @@ def test_statuszeichen_ohne_emoji_schrift():
         inhalt = re.search(r"var " + tabelle + r" = \{([^}]*)\}", html).group(1)
         for z in inhalt:
             assert not any(a <= ord(z) <= e for a, e in _EMOJI_BEREICHE), f"{tabelle}: {z!r} (U+{ord(z):04X})"
+
+
+def test_veraltetes_erstes_addin_verfaelscht_nicht_die_einordnung_des_naechsten(monkeypatch):
+    """Die Zeile „seit TT.MM.JJJJ“ der Warnung ist ein Text und gilt nie als Zeitpunkt der Aktivierung des
+    nächsten Add-ins."""
+    from datetime import datetime, timezone
+    _stand(monkeypatch, verfassen="1.9.167", knopf="1.9.163")
+    monkeypatch.setattr(health_check, "_addin_soll", lambda: [
+        {"art": "verfassen", "id": VERF, "version": "1.9.167", "seit": "2026-10-17"},
+        {"art": "knopf", "id": KNOPF, "version": "1.9.163", "seit": "2026-10-10"}])
+    # Ein anderes Postfach hat die Fassung des Knopf-Add-ins schon (Anfang der Verteilung bekannt), die des
+    # Verfassen-Add-ins noch nirgends: Das erste Add-in landet in der Warnung „Aktualisieren“ (mit Datumstext),
+    # das zweite wird danach mit dem Zeitpunkt der Aktivierung eingeordnet.
+    health_check._check_addins({KNOPF: "1.9.163"})
+    aktiviert = datetime.now(timezone.utc).replace(hour=12, minute=0, second=0, microsecond=0)
+    r = health_check._check_addins({VERF: "1.9.100", KNOPF: "1.9.100"}, seit=aktiviert)
+    assert r["verfassen"]["status"] == "warn" and "seit 17.10.2026" in r["verfassen"]["detail"]
+    assert r["knopf"]["status"] in ("warn", "info")
+
+
+def test_absturz_eines_teilchecks_bricht_die_postfachpruefung_nicht_ab(monkeypatch):
+    """Jeder Teilcheck steht für sich: Stürzt einer ab, steht er auf „error“, die übrigen laufen weiter."""
+    import asyncio
+    import graph_client
+    _stand(monkeypatch)
+    monkeypatch.setattr(health_check, "_check_exo_mailbox_sync", lambda e: health_check._make_result("ok", "da"))
+    monkeypatch.setattr(settings_store, "force_update", lambda d: None)
+
+    async def kein_token():
+        return None
+    monkeypatch.setattr(graph_client, "_acquire_token_async", kein_token)
+
+    def kaputt(*a, **kw):
+        raise TypeError("'>' not supported between instances of 'str' and 'datetime.datetime'")
+    monkeypatch.setattr(health_check, "_check_addins", kaputt)
+    exo = {"erika@contoso.example": {"dg_member": True, "dg_fixed": False, "imap_perm": None,
+                                     "imap_fixed": False, "addins": {}}}
+    r = asyncio.run(health_check.run_checks_for_mailbox("erika@contoso.example", exo_data=exo))
+    for name in ("addin_verfassen", "addin_knopf", "addin_senden"):
+        assert r["checks"][name]["status"] == "error" and "TypeError" in r["checks"][name]["detail"], name
+    for name in ("exo_mailbox", "dg_member", "template", "graph_postfach", "abwesenheit", "smime_cert"):
+        assert name in r["checks"], name                      # der Rest lief weiter
+    assert r["checks"]["exo_mailbox"]["status"] == "ok" and r["overall"] == "error"
