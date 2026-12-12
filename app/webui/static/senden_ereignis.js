@@ -3,9 +3,21 @@
  * Knöpfe: setzen die Kopfzeile X-Exo-Smime (verschluesseln | signieren | keine)
  * per internetHeaders.setAsync; ein zweiter Druck auf denselben Knopf schaltet
  * auf „keine“ zurück. Das Gateway wertet die Kopfzeile noch nicht aus.
- * Beim Senden (OnMessageSend, SendMode PromptUser): Einstellung beim Gateway
+ * Beim Senden (OnMessageSend, SendMode SoftBlock): Einstellung beim Gateway
  * abfragen, höchstens 3 s; die Nachricht wird in JEDEM Fall gesendet.
- * Jeder Weg endet in event.completed(). */
+ * Jeder Weg endet in event.completed().
+ *
+ * SCHUTZ UND KOMFORT: Die Prüfung beim Senden ist Bedienkomfort, kein Sicherheitsmerkmal.
+ * Sie kann ausfallen (Zeitgrenze, Fehler, Gateway nicht erreichbar, Client ohne Ereignis,
+ * Handy) und gibt die Nachricht dann frei. Der Schutz sitzt allein im Gateway: Verlangt
+ * eine Mail Verschlüsselung und gibt es für einen Empfänger kein Zertifikat, geht sie dort
+ * nie im Klartext hinaus (Bericht an den Absender statt Zustellung).
+ *
+ * Weitere Ereignisse (OnNewMessageCompose, OnMessageRecipientsChanged,
+ * OnMessageFromChanged, OnInfoBarDismissClicked) sind im Manifest eingetragen, damit das
+ * Verhalten später ohne neue Bereitstellung vom Gateway kommt. Ab Werk kehren sie sofort
+ * zurück; auf dem Handy (nur die ersten drei) läuft ein Add-in nach dem anderen, höchstens
+ * 60 s (MS Learn) — ein Handler, der etwas tut, muss deshalb schnell und begrenzt sein. */
 (function () {
   // Die Handler werden ZUERST registriert: Wirft später im Skript etwas beim Laden, kennt Outlook
   // die Handler trotzdem und wartet nicht bis zu seiner eigenen Zeitgrenze. Funktionsdeklarationen
@@ -15,6 +27,10 @@
     Office.actions.associate('knopfVerschluesseln', knopfVerschluesseln);
     Office.actions.associate('knopfSignieren', knopfSignieren);
     Office.actions.associate('beimSenden', beimSenden);
+    Office.actions.associate('smimeNeueMail', sofortFertig);
+    Office.actions.associate('smimeEmpfaenger', sofortFertig);
+    Office.actions.associate('smimeAbsender', sofortFertig);
+    Office.actions.associate('smimeInfoleiste', sofortFertig);
   } catch (e) { diagnose('Registrierung: ' + fehlerText(e)); }
   try {
     window.addEventListener('error', function (ev) {
@@ -116,7 +132,12 @@
   function knopfSignieren(event) { umschalten(event, 'signieren'); }
 
   var asynk = ExoAnmeldung.asynk;
-  var GRENZE_MS = 4500;          // Outlook wartet still höchstens 5 s auf den Handler
+  var GRENZE_MS = 3000;          // harte Grenze beim Senden; Outlook zeigt nach 5 s einen Fortschrittsdialog
+
+  // Ereignisse ohne Wirkung ab Werk: sofort zurückkehren, nichts lesen, nichts abrufen.
+  function sofortFertig(event) {
+    try { event.completed(); } catch (e) { /* nichts mehr zu tun */ }
+  }
 
   function kennungLesen(item) {
     return new Promise(function (ok) {

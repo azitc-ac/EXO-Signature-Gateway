@@ -200,7 +200,7 @@ def test_status_nennt_das_addin_wie_das_admin_center(monkeypatch):
     namen = addin.addin_namen()
     assert namen == {"verfassen": "Contoso & Co – Signatur automatisch einfügen",
                      "knopf": "Contoso & Co – Signatur & Abwesenheit",
-                     "senden": "Contoso & Co – Senden & S/MIME"}
+                     "senden": "Contoso & Co – S/MIME-Optionen"}
 
     class _Req:
         headers = {}

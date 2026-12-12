@@ -25,7 +25,7 @@ def xml(monkeypatch):
 def test_manifest_ist_wohlgeformt_mit_name_und_eigener_kennung(xml, monkeypatch):
     wurzel = ET.fromstring(xml)                                  # „&“ muss maskiert sein
     anzeige = wurzel.find("{http://schemas.microsoft.com/office/appforoffice/1.1}DisplayName").get("DefaultValue")
-    assert anzeige.endswith("– Senden & S/MIME")
+    assert anzeige.endswith("– S/MIME-Optionen")
     kennung = wurzel.find("{http://schemas.microsoft.com/office/appforoffice/1.1}Id").text
     assert kennung not in av.verfassen_manifest_xml(BASE)
 
@@ -38,9 +38,69 @@ def test_menueband_hat_beide_knoepfe_und_die_optionen(xml):
     assert 'DefaultValue="S/MIME-Optionen"' in xml
 
 
-def test_senden_ereignis_fragt_nach_und_mindestversion_ist_niedrig(xml):
-    assert '<LaunchEvent Type="OnMessageSend" FunctionName="beimSenden" SendMode="PromptUser"/>' in xml
-    assert '<bt:Sets DefaultMinVersion="1.8">' in xml and "1.12" not in xml
+def test_senden_ereignis_ist_softblock_und_mindestversion_wie_beim_verfassen(xml):
+    assert xml.count('<LaunchEvent Type="OnMessageSend" FunctionName="beimSenden" SendMode="SoftBlock"/>') == 1
+    assert "PromptUser" not in xml and 'SendMode="Block"' not in xml
+    assert '<bt:Sets DefaultMinVersion="1.5">' in xml
+
+
+def _launch_events(xml):
+    wurzel = ET.fromstring(xml)
+    aus = {}
+    for ff in wurzel.iter("{http://schemas.microsoft.com/office/mailappversionoverrides/1.1}Host"):
+        for faktor in ff:
+            name = faktor.tag.split("}")[1]
+            if name in ("DesktopFormFactor", "MobileFormFactor"):
+                aus[name] = [(e.get("Type"), e.get("FunctionName")) for e in faktor.iter() if e.tag.endswith("}LaunchEvent")]
+    return aus
+
+
+def test_alle_ereignisse_sind_eingetragen_mobil_nur_die_dort_bekannten(xml):
+    ev = _launch_events(xml)
+    desktop = {t for t, _f in ev["DesktopFormFactor"]}
+    mobil = {t for t, _f in ev["MobileFormFactor"]}
+    assert desktop == {"OnNewMessageCompose", "OnMessageRecipientsChanged", "OnMessageFromChanged",
+                       "OnInfoBarDismissClicked", "OnMessageSend"}
+    # MS Learn: auf iOS/Android nur diese drei; OnMessageSend/OnInfoBarDismissClicked gibt es dort nicht
+    assert mobil == {"OnNewMessageCompose", "OnMessageRecipientsChanged", "OnMessageFromChanged"}
+
+
+def test_jede_funktion_des_manifests_ist_im_laufzeitskript_registriert(xml):
+    """Eine im Manifest genannte, im Skript nicht registrierte Funktion hielte Outlook bis zur
+    eigenen Zeitgrenze auf (und beim Senden, je nach Modus, den Versand)."""
+    skript = asn.laufzeit_quelltext(BASE)
+    funktionen = set(re.findall(r"<FunctionName>(\w+)</FunctionName>", xml))
+    for evs in _launch_events(xml).values():
+        funktionen |= {f for _t, f in evs}
+    assert len(funktionen) == 7, funktionen
+    for f in funktionen:
+        assert f"Office.actions.associate('{f}'," in skript, f
+
+
+def test_jeder_knopf_hat_ein_eigenes_symbol_in_allen_groessen(xml):
+    from webui.routen import addin
+    wurzel = ET.fromstring(xml)
+    ns = "{http://schemas.microsoft.com/office/mailappversionoverrides/1.1}"
+    adressen = {i.get("id"): i.get("DefaultValue") for i in wurzel.iter("{http://schemas.microsoft.com/office/officeappbasictypes/1.0}Image") if i.get("id")}
+    kennzeichen = {}
+    for knopf in wurzel.iter(ns + "Control"):
+        groessen = {int(i.get("size")): adressen[i.get("resid")] for i in knopf.iter("{http://schemas.microsoft.com/office/officeappbasictypes/1.0}Image")}
+        assert set(groessen) == set(addin.BEFEHL_GROESSEN), knopf.get("id")
+        assert {16, 20, 32} <= set(groessen)                       # von Microsoft verlangt
+        ordner = {a.rsplit("/", 2)[1] for a in groessen.values()}
+        assert len(ordner) == 1
+        kennzeichen[knopf.get("id")] = ordner.pop()
+    assert kennzeichen == {"exo.senden.verschluesseln": "schloss", "exo.senden.signieren": "siegel",
+                           "exo.senden.optionen": "zahnrad"}
+
+
+def test_gruppe_heisst_wie_das_gateway(xml):
+    assert re.search(r'<bt:String id="gruppeLabel" DefaultValue="[^"]+"/>', xml)
+    assert "Senden" not in re.search(r'id="gruppeLabel" DefaultValue="([^"]+)"', xml).group(1)
+
+
+def test_fassung_ist_hochgezaehlt():
+    assert tuple(int(t) for t in asn.FASSUNG.split(".")) > (1, 0, 0, 0)
 
 
 def test_jede_resid_ist_definiert(xml):
@@ -102,4 +162,11 @@ def test_knoepfe_setzen_die_kopfzeile_und_schalten_zurueck():
 @pytest.mark.parametrize("fetch", ["ok", "fehler", "haengt"])
 def test_beim_senden_wird_immer_gesendet_und_nie_laenger_als_fuenf_sekunden(fetch):
     p = _lauf("beimSenden", fetch=fetch)
-    assert p["fertig"] == [{"allowEvent": True}] and p["ms"] < 5000
+    assert p["fertig"] == [{"allowEvent": True}] and p["ms"] < 3500       # harte Grenze 3 s
+
+
+@pytest.mark.parametrize("funktion", ["smimeNeueMail", "smimeEmpfaenger", "smimeAbsender", "smimeInfoleiste"])
+def test_ereignisse_ohne_wirkung_kehren_sofort_zurueck(funktion):
+    """Ab Werk: nichts lesen, nichts abrufen, nichts setzen — auch nicht, wenn das Gateway haengt."""
+    p = _lauf(funktion, fetch="haengt")
+    assert p["fertig"] == [None] and p["ms"] < 200 and p["kopf"] is None and p["hinweis"] is None

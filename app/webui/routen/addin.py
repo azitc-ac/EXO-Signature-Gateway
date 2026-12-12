@@ -298,6 +298,7 @@ def _teams_manifest(base: str) -> dict:
     """
     hostname = base.split("://")[-1].split(":")[0]
     m, version = mit_fassung("_TEAMS_APP_STAND", lambda t: _teams_bauen(base, hostname, t),
+                             abdruck=_befehlssymbole_abdruck,
                              stellen=3, ohne_abdruck_veraltet=True)
     m["version"] = version
     return m
@@ -354,6 +355,7 @@ def _notfall_teams_manifest(base: str) -> dict:
     (_manifest_version, eigener Stand `_TEAMS_NOTFALL_STAND`)."""
     hostname = base.split("://")[-1].split(":")[0].split("/")[0]
     m, version = mit_fassung("_TEAMS_NOTFALL_STAND", lambda t: _notfall_bauen(base, hostname, t),
+                             abdruck=_befehlssymbole_abdruck,
                              stellen=3, ohne_abdruck_veraltet=True)
     m["version"] = version
     return m
@@ -402,7 +404,7 @@ def _paket(m: dict) -> bytes:
     puffer = io.BytesIO()
     with zipfile.ZipFile(puffer, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("manifest.json", _json_mod.dumps(m, ensure_ascii=False, indent=2))
-        z.writestr("color.png", _symbol_png(192))
+        z.writestr("color.png", befehl_png("sammel", 192))
         z.writestr("outline.png", _umriss_png(32))
     return puffer.getvalue()
 
@@ -470,7 +472,7 @@ def _manifest_texte(quelle: dict | None = None) -> dict[str, str]:
         "anzeige": (name, _KURZ),
         "beschreibung": ("Gateway-Signatur einfügen" + (" und eigene Abwesenheit verwalten" if abw
                                                         else " und eigene Signatur wählen"), _LANG),
-        "rubrik": (name, _KURZ),
+        "rubrik": (knopf, _KURZ),
         "knopf": (knopf, _KURZ),
         "titel_verfassen": (knopf, _KURZ),
         "titel_lesen": (knopf, _KURZ),
@@ -544,7 +546,7 @@ def knopf_addin_id(hostname: str) -> str:
 def _manifest_version(inhalt: str, schluessel: str = "_ADDIN_MANIFEST_STAND",
                       stellen: int = 4, ohne_abdruck_veraltet: bool = False,
                       texte: dict | None = None, rechte: str | None = None,
-                      grund: list[str] | None = None) -> str:
+                      grund: list[str] | None = None, abdruck=None) -> str:
     """Manifest-Version: steigt nur, wenn sich das Manifest INHALTLICH ändert.
 
     Ein über „Integrierte Apps" hochgeladenes Add-in übernimmt Änderungen am
@@ -578,7 +580,7 @@ def _manifest_version(inhalt: str, schluessel: str = "_ADDIN_MANIFEST_STAND",
     """
     import hashlib
     h = hashlib.sha256(inhalt.encode("utf-8")).hexdigest()
-    symbol = _symbol_abdruck()
+    symbol = (abdruck or _symbol_abdruck)()
     stand = settings_store.get(schluessel) or {}
     stand = stand if isinstance(stand, dict) else {}
     extra = {k: v for k, v in (("texte", texte), ("rechte", rechte)) if v is not None}
@@ -650,7 +652,7 @@ def _rechte(xml: str) -> str | None:
 
 
 def mit_fassung(schluessel: str, bauen, *, stellen: int = 4,
-                ohne_abdruck_veraltet: bool = False):
+                ohne_abdruck_veraltet: bool = False, abdruck=None):
     """Manifest bauen und seine Fassung bestimmen — samt GRUND, falls sie neu ist.
 
     `bauen(texte)` liefert (ergebnis, roh): `roh` ist der Inhalt ohne Adresse,
@@ -674,14 +676,15 @@ def mit_fassung(schluessel: str, bauen, *, stellen: int = 4,
     h = hashlib.sha256(roh.encode("utf-8")).hexdigest()
     grund = None
     alt_t = stand.get("texte") if isinstance(stand.get("texte"), dict) else None
-    if stand.get("version") and not _fassung_bleibt(h, stand, _symbol_abdruck(), ohne_abdruck_veraltet):
+    symbol = (abdruck or _symbol_abdruck)()
+    if stand.get("version") and not _fassung_bleibt(h, stand, symbol, ohne_abdruck_veraltet):
         code_geaendert = None
         if alt_t and alt_t != aktuell:
             _e, roh_alt = bauen(_manifest_texte(alt_t))
             code_geaendert = hashlib.sha256(roh_alt.encode("utf-8")).hexdigest() != stand.get("hash")
-        grund = _grund(stand, h, _symbol_abdruck(), aktuell, rechte, code_geaendert)
+        grund = _grund(stand, h, symbol, aktuell, rechte, code_geaendert)
     version = _manifest_version(roh, schluessel, stellen, ohne_abdruck_veraltet,
-                                texte=aktuell, rechte=rechte, grund=grund)
+                                texte=aktuell, rechte=rechte, grund=grund, abdruck=abdruck)
     return ergebnis, version
 
 
@@ -717,9 +720,7 @@ def _manifest_hosts(v11: bool) -> str:
                     <Description resid="btnDesc"/>
                   </Supertip>
                   <Icon>
-                    <bt:Image size="16" resid="icon16"/>
-                    <bt:Image size="32" resid="icon32"/>
-                    <bt:Image size="80" resid="icon80"/>
+{icons}
                   </Icon>
                   <Action xsi:type="ShowTaskpane">
                     <SourceLocation resid="taskpaneUrl"/>{pin}
@@ -742,9 +743,7 @@ def _manifest_hosts(v11: bool) -> str:
                     <Description resid="selfBtnDesc"/>
                   </Supertip>
                   <Icon>
-                    <bt:Image size="16" resid="icon16"/>
-                    <bt:Image size="32" resid="icon32"/>
-                    <bt:Image size="80" resid="icon80"/>
+{icons}
                   </Icon>
                   <Action xsi:type="ShowTaskpane">
                     <SourceLocation resid="selfUrl"/>{pin}{ohne_mail}
@@ -756,7 +755,7 @@ def _manifest_hosts(v11: bool) -> str:
         </DesktopFormFactor>
       </Host>
     </Hosts>
-""".replace("{pin}", pin).replace("{ohne_mail}", ohne_mail)
+""".replace("{pin}", pin).replace("{ohne_mail}", ohne_mail).replace("{icons}", befehl_icon("sammel"))
 
 
 def manifest_abruf_loggen(request, welches: str) -> None:
@@ -803,9 +802,7 @@ def _knopf_v11(base: str, t: dict, hosts_v11: str) -> str:
 {hosts_v11}
     <Resources>
       <bt:Images>
-        <bt:Image id="icon16" DefaultValue="{base}/addin/icon/16.png"/>
-        <bt:Image id="icon32" DefaultValue="{base}/addin/icon/32.png"/>
-        <bt:Image id="icon80" DefaultValue="{base}/addin/icon/80.png"/>
+{befehl_images(base, 'sammel')}
       </bt:Images>
       <bt:Urls>
         <bt:Url id="functionFile" DefaultValue="{base}/addin/function"/>
@@ -860,7 +857,8 @@ def knopf_manifest_xml(base: str, lokal: bool = False) -> str:
     # Stable add-in ID derived from the hostname so it never changes across restarts.
     addin_id = knopf_addin_id(kennungs_host(hostname))
     schluessel = "_ADDIN_MANIFEST_LOKAL_STAND" if lokal else "_ADDIN_MANIFEST_STAND"
-    xml, version = mit_fassung(schluessel, lambda t: _knopf_bauen(base, hostname, addin_id, lokal, t))
+    xml, version = mit_fassung(schluessel, lambda t: _knopf_bauen(base, hostname, addin_id, lokal, t),
+                               abdruck=_befehlssymbole_abdruck)
     return xml.replace("__VERSION__", version, 1)
 
 
@@ -880,8 +878,8 @@ def _knopf_bauen(base: str, hostname: str, addin_id: str, lokal: bool, t: dict) 
   <DefaultLocale>de-DE</DefaultLocale>
   <DisplayName DefaultValue="{t['name_knopf']}"/>
   <Description DefaultValue="{t['beschreibung']}"/>
-  <IconUrl DefaultValue="{base}/addin/icon/32.png"/>
-  <HighResolutionIconUrl DefaultValue="{base}/addin/icon/64.png"/>
+  <IconUrl DefaultValue="{base}{SYMBOL_PFAD}/sammel/32.png"/>
+  <HighResolutionIconUrl DefaultValue="{base}{SYMBOL_PFAD}/sammel/64.png"/>
   <SupportUrl DefaultValue="{base}"/>
   <AppDomains>
     <AppDomain>{hostname}</AppDomain>
@@ -920,9 +918,7 @@ def _knopf_bauen(base: str, hostname: str, addin_id: str, lokal: bool, t: dict) 
 {hosts_v10}
     <Resources>
       <bt:Images>
-        <bt:Image id="icon16" DefaultValue="{base}/addin/icon/16.png"/>
-        <bt:Image id="icon32" DefaultValue="{base}/addin/icon/32.png"/>
-        <bt:Image id="icon80" DefaultValue="{base}/addin/icon/80.png"/>
+{befehl_images(base, 'sammel')}
       </bt:Images>
       <bt:Urls>
         <bt:Url id="functionFile" DefaultValue="{base}/addin/function"/>
@@ -1039,6 +1035,61 @@ async def addin_icon(size_str: str):
 
 _SYMBOL_DIR = Path(__file__).resolve().parent.parent / "static" / "symbol"
 SYMBOL_GROESSEN = (16, 32, 64, 80, 128, 192)
+
+# Symbole der Knöpfe und Gruppen (static/symbole/<name>-<n>.png, gerendert von
+# tools/symbole_rendern.py). Größen: 16, 20 und 32 verlangt Microsoft, die übrigen
+# empfiehlt sie (MS Learn „Icons for Office Add-in commands“); Outlook wählt selbst.
+# Jedes Symbol hat eine EIGENE Adresse: Ein späterer Tausch des Bildes braucht dann
+# kein neues Manifest.
+BEFEHL_DIR = Path(__file__).resolve().parent.parent / "static" / "symbole"
+BEFEHL_NAMEN = ("sammel", "schloss", "siegel", "zahnrad")
+BEFEHL_GROESSEN = (16, 20, 24, 32, 40, 48, 64, 80, 96)
+BEFEHL_PNG_GROESSEN = BEFEHL_GROESSEN + (192,)     # 192: Teams-App (color.png)
+SYMBOL_PFAD = "/addin/symbol"
+
+
+def befehl_png(name: str, n: int) -> bytes:
+    if name not in BEFEHL_NAMEN or n not in BEFEHL_PNG_GROESSEN:
+        raise KeyError((name, n))
+    return (BEFEHL_DIR / f"{name}-{n}.png").read_bytes()
+
+
+def befehl_images(base: str, name: str) -> str:
+    """<bt:Image>-Zeilen für <Resources>: id `<name><Größe>`."""
+    return "\n".join(f'          <bt:Image id="{name}{n}" DefaultValue="{base}{SYMBOL_PFAD}/{name}/{n}.png"/>'
+                      for n in BEFEHL_GROESSEN)
+
+
+def befehl_icon(name: str, einzug: str = "                    ") -> str:
+    """<bt:Image>-Zeilen eines <Icon>: alle Größen des Symbols."""
+    return "\n".join(f'{einzug}<bt:Image size="{n}" resid="{name}{n}"/>' for n in BEFEHL_GROESSEN)
+
+
+@router.get(SYMBOL_PFAD + "/{name}/{datei}")
+async def addin_befehlssymbol(name: str, datei: str):
+    """Symbol eines Knopfes oder einer Gruppe (`<Größe>.png`) — nur die bekannten."""
+    from fastapi.responses import Response
+    try:
+        n = int(datei.removesuffix(".png"))
+        return Response(content=befehl_png(name, n), media_type="image/png")
+    except (ValueError, KeyError):
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404)
+
+
+def _befehlssymbole_abdruck() -> str:
+    """Prüfsumme der Symbole von Knopf-Add-in, Senden-Add-in und Teams-Apps.
+
+    Eigener Abdruck statt `_symbol_abdruck`: Das Verfassen-Add-in nutzt die alten
+    Symbole und soll durch einen Symbolwechsel der anderen keine neue Fassung bekommen
+    (jede neue Fassung sperrt die Nutzer bis zur Zustimmung im Admin Center)."""
+    import hashlib
+    h = hashlib.sha256()
+    for name in BEFEHL_NAMEN:
+        for n in BEFEHL_PNG_GROESSEN:
+            h.update(befehl_png(name, n))
+    h.update(_umriss_png(32))
+    return h.hexdigest()
 
 
 def _symbol_png(size: int) -> bytes:
@@ -1194,7 +1245,7 @@ def addin_namen() -> dict[str, str]:
     return {"verfassen": _html.unescape(t["name_verfassen"]),
             "knopf": _html.unescape(t["name_knopf"]),
             # wie DisplayName im Manifest des Senden-Add-ins (addin_senden.senden_manifest_xml)
-            "senden": _html.unescape(t["anbieter"]) + " – Senden & S/MIME"}
+            "senden": _html.unescape(t["anbieter"]) + " – S/MIME-Optionen"}
 
 
 def markiert(sig_html: str) -> str:

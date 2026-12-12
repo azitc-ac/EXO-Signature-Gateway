@@ -276,9 +276,9 @@ def test_rechtsseite_ist_ohne_anmeldung_lesbar(client):
 
 def test_neues_symbol_gibt_neue_paketversion(monkeypatch):
     data = {}
-    monkeypatch.setattr(addin, "_symbol_abdruck", lambda: "alt")
+    monkeypatch.setattr(addin, "_befehlssymbole_abdruck", lambda: "alt")
     assert _manifest(monkeypatch, data=data, ver="1.9.156")["version"] == "1.9.156"
-    monkeypatch.setattr(addin, "_symbol_abdruck", lambda: "neu")
+    monkeypatch.setattr(addin, "_befehlssymbole_abdruck", lambda: "neu")
     assert _manifest(monkeypatch, data=data, ver="1.10.0")["version"] == "1.10.0"
     assert _manifest(monkeypatch, data=data, ver="1.10.1")["version"] == "1.10.0"   # danach stabil
 

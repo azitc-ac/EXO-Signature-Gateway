@@ -41,7 +41,7 @@ def _strings(root):
 def test_manifest_ist_gueltiges_xml_auch_mit_sonderzeichen(monkeypatch, name):
     root = _manifest(monkeypatch, name, True)
     assert root.find("o:ProviderName", NS).text == name
-    assert _strings(root)["groupLabel"] == name
+    assert _strings(root)["groupLabel"] == "Signatur & Abwesenheit"      # Gruppe = Knopfname, nicht Gateway-Name
 
 
 def test_beide_einstiegspunkte_teilen_rubrik_und_knopf(monkeypatch):
@@ -278,16 +278,16 @@ def test_addin_stand_ohne_abdruck_springt_nicht(monkeypatch):
     data["_ADDIN_MANIFEST_STAND"].pop("symbol")
     monkeypatch.setattr(config, "VERSION", "1.10.0")
     assert _version(_manifest(monkeypatch, "Mein GW", True, data)) == "1.9.185"
-    assert data["_ADDIN_MANIFEST_STAND"]["symbol"] == addin._symbol_abdruck()
+    assert data["_ADDIN_MANIFEST_STAND"]["symbol"] == addin._befehlssymbole_abdruck()
 
 
 def test_addin_neues_symbol_gibt_neue_version(monkeypatch):
     import config
     data = {}
-    monkeypatch.setattr(addin, "_symbol_abdruck", lambda: "alt")
+    monkeypatch.setattr(addin, "_befehlssymbole_abdruck", lambda: "alt")
     monkeypatch.setattr(config, "VERSION", "1.10.0")
     _manifest(monkeypatch, "Mein GW", True, data)
-    monkeypatch.setattr(addin, "_symbol_abdruck", lambda: "neu")
+    monkeypatch.setattr(addin, "_befehlssymbole_abdruck", lambda: "neu")
     monkeypatch.setattr(config, "VERSION", "1.10.3")
     assert _version(_manifest(monkeypatch, "Mein GW", True, data)) == "1.10.3"
 
@@ -311,3 +311,30 @@ def test_kennung_kommt_aus_der_aussenadresse_nicht_aus_der_anfrage(monkeypatch):
     assert addin._notfall_teams_manifest("https://localhost")["id"] == addin.notfall_teams_id("sig.firma.at")
     assert {e["kennung"] for e in addin.lokal_bereitstellung("https://10.99.0.5")} == {
         addin_verfassen.addin_id("sig.firma.at"), addin.knopf_addin_id("sig.firma.at")}
+
+
+def test_symbolwechsel_der_befehle_laesst_die_fassung_des_verfassen_add_ins_stehen(monkeypatch):
+    """Jede neue Fassung sperrt die Nutzer bis zur Zustimmung im Admin Center: Das Verfassen-Add-in
+    nutzt die alten Symbole und darf durch neue Befehlssymbole keine bekommen."""
+    import config
+    from webui.routen import addin_verfassen as av
+    data = {"ADDIN_BASE_URL": "https://sig.example"}
+    monkeypatch.setattr(settings_store, "get", lambda k, d=None: data.get(k, d))
+    monkeypatch.setattr(settings_store, "force_update", lambda d: data.update(d))
+    monkeypatch.setattr(config, "VERSION", "1.10.0")
+    monkeypatch.setattr(addin, "_befehlssymbole_abdruck", lambda: "alt")
+    v1 = av.verfassen_manifest_xml("https://sig.example")
+    monkeypatch.setattr(addin, "_befehlssymbole_abdruck", lambda: "neu")
+    monkeypatch.setattr(config, "VERSION", "1.10.5")
+    assert av.verfassen_manifest_xml("https://sig.example") == v1
+
+
+def test_befehlssymbole_haben_alle_groessen_und_der_abdruck_folgt_den_dateien(monkeypatch, tmp_path):
+    for name in addin.BEFEHL_NAMEN:
+        for n in addin.BEFEHL_PNG_GROESSEN:
+            (tmp_path / f"{name}-{n}.png").write_bytes(addin.befehl_png(name, n))
+    assert {16, 20, 32} <= set(addin.BEFEHL_GROESSEN)               # von Microsoft verlangt
+    monkeypatch.setattr(addin, "BEFEHL_DIR", tmp_path)
+    vorher = addin._befehlssymbole_abdruck()
+    (tmp_path / "schloss-20.png").write_bytes(b"anders")
+    assert addin._befehlssymbole_abdruck() != vorher

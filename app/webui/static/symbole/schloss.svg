@@ -1,0 +1,7 @@
+<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <!-- Verschlüsseln: grünes Schloss -->
+  <path d="M19,30 v-8 a13,13 0 0 1 26,0 v8" fill="none" stroke="#059669" stroke-width="7" stroke-linecap="round"/>
+  <rect x="9" y="28" width="46" height="31" rx="7" fill="#059669"/>
+  <circle cx="32" cy="42" r="5" fill="#ffffff"/>
+  <rect x="29.5" y="44" width="5" height="9" rx="2" fill="#ffffff"/>
+</svg>

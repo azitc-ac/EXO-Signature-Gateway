@@ -57,7 +57,7 @@ def test_andere_fassung_ist_nicht_aktuell(werte):
 
 
 def test_name_wie_im_admin_center(werte):
-    assert _pruefen(asn.FASSUNG)["senden"]["name"].endswith("Senden & S/MIME")
+    assert _pruefen(asn.FASSUNG)["senden"]["name"].endswith("S/MIME-Optionen")
 
 
 def test_senden_wird_bei_get_app_mitgefragt(werte):

@@ -3,7 +3,7 @@ einen Handgriff bei Microsoft (Admin Center → Integrierte Apps → Aktualisier
 Teams-Katalog) und bis zu 72 Stunden Verteilung. Deshalb darf ein Manifest sich
 nicht nebenbei ändern.
 
-Dieser Test hält den Inhalt aller fünf Manifeste fest (Hash ohne Adresse,
+Dieser Test hält den Inhalt aller sechs Manifeste fest (Hash ohne Adresse,
 Kennung und Version — dieselbe Grundlage wie die Fassung, siehe
 webui/routen/addin.mit_fassung). Ändert eine Codeänderung ein Manifest, schlägt
 er fehl. Ist die Änderung gewollt:
@@ -37,7 +37,7 @@ EINSTELLUNGEN = {"GATEWAY_NAME": "EXO Signature Gateway", "ABWESENHEIT_AKTIV": T
 
 def _hashes(monkeypatch=None) -> dict[str, str]:
     import settings_store
-    from webui.routen import addin, addin_verfassen
+    from webui.routen import addin, addin_senden, addin_verfassen
     alt_get = settings_store.get
     settings_store.get = lambda k, d=None: EINSTELLUNGEN.get(k, d)
     try:
@@ -48,6 +48,8 @@ def _hashes(monkeypatch=None) -> dict[str, str]:
             "verfassen": addin_verfassen._verfassen_bauen(BASE, HOST, addin_verfassen.addin_id(HOST), t)[1],
             "teams": addin._teams_bauen(BASE, HOST, t)[1],
             "teams_notfall": addin._notfall_bauen(BASE, HOST, t)[1],
+            "senden": addin._ohne_adresse(addin_senden.senden_manifest_xml(BASE), BASE, HOST,
+                                          addin_senden.addin_id(HOST)),
         }
     finally:
         settings_store.get = alt_get

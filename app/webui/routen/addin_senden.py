@@ -40,10 +40,14 @@ OPTIONEN_HTML = "/addin/senden/optionen"
 EINSTELLUNG_API = "/api/addin/senden/einstellung"
 LAUFZEIT_API = "/api/addin/senden/laufzeit"
 from smime_kopf import KOPF      # eine Quelle für Add-in und Gateway
+from webui.routen.addin import befehl_icon
 # Feste Fassung: Das Manifest soll sich nicht mehr ändern (Verteilung dauert 24–72 h).
-FASSUNG = "1.0.0.0"
+FASSUNG = "1.1.0.0"
 # Seit wann die Fassung bereitsteht (für die Postfachprüfung; das Manifest hat keinen Stand).
-SEIT = "2026-12-10"
+SEIT = "2026-12-12"
+# Warum die Fassung neu ist (Aufgabe „im Admin Center aktualisieren“ nennt es).
+GRUND = ("Ereignisse für Vorgabe, Zertifikatshinweis und Prüfung beim Senden ergänzt",
+         "Umbenennung in „S/MIME-Optionen“", "eigene Symbole je Knopf")
 _CORS = {"Access-Control-Allow-Origin": "*"}
 
 
@@ -57,12 +61,59 @@ def _name() -> str:
     return _addin._manifest_texte()["anbieter"]       # schon XML-maskiert
 
 
+# Ereignisse des Add-ins (Name im Manifest → Funktion im Laufzeit-Skript). Alle sind seit Fassung
+# 1.1.0.0 eingetragen, auch die, die ab Werk nichts tun: Eine spätere Ergänzung im Manifest
+# kostet jeden Betreiber ein Aktualisieren und bis zu 72 Stunden Verteilung, das Verhalten
+# dagegen kommt bei jedem Start frisch vom Gateway. Die Mobil-Liste ist die Teilmenge, die
+# Outlook auf iOS/Android kennt (MS Learn: OnNewMessageCompose, OnMessageRecipientsChanged,
+# OnMessageFromChanged; OnMessageSend und OnInfoBarDismissClicked gibt es dort nicht).
+EREIGNISSE_DESKTOP = (("OnNewMessageCompose", "smimeNeueMail"),
+                      ("OnMessageRecipientsChanged", "smimeEmpfaenger"),
+                      ("OnMessageFromChanged", "smimeAbsender"),
+                      ("OnInfoBarDismissClicked", "smimeInfoleiste"))
+EREIGNISSE_MOBIL = EREIGNISSE_DESKTOP[:3]
+SENDEN_MODUS = "SoftBlock"
+KNOEPFE = (("verschluesseln", "schloss", "knopfVerschluesseln", "ExecuteFunction"),
+           ("signieren", "siegel", "knopfSignieren", "ExecuteFunction"),
+           ("optionen", "zahnrad", "", "ShowTaskpane"))
+
+
+def _knopf_xml(art: str, symbol: str, funktion: str, aktion: str) -> str:
+    ziel = (f"<FunctionName>{funktion}</FunctionName>" if aktion == "ExecuteFunction"
+            else '<SourceLocation resid="optionenUrl"/>')
+    return f"""                  <Control xsi:type="Button" id="exo.senden.{art}">
+                    <Label resid="{art}Label"/>
+                    <Supertip>
+                      <Title resid="{art}Label"/>
+                      <Description resid="{art}Info"/>
+                    </Supertip>
+                    <Icon>
+{befehl_icon(symbol, " " * 22)}
+                    </Icon>
+                    <Action xsi:type="{aktion}">
+                      {ziel}
+                    </Action>
+                  </Control>"""
+
+
+def _ereignisse_xml(ereignisse, mit_senden: bool) -> str:
+    zeilen = [f'                <LaunchEvent Type="{t}" FunctionName="{f}"/>' for t, f in ereignisse]
+    if mit_senden:
+        # SoftBlock (MS Learn): Ein Fehler des Handlers hält das Senden an, bis er behoben ist;
+        # ist das Add-in nicht erreichbar, wird gesendet. „Block“ würde bei einem Ausfall des
+        # Gateways JEDES Senden sperren, „PromptUser“ ließe die Nutzer die Meldung wegklicken.
+        zeilen.append(f'                <LaunchEvent Type="OnMessageSend" FunctionName="beimSenden" SendMode="{SENDEN_MODUS}"/>')
+    return "\n".join(zeilen)
+
+
 def senden_manifest_xml(base: str) -> str:
     from webui.routen import addin as _addin
     hostname = base.split("://")[-1].split(":")[0]
     kennung = addin_id(_addin.kennungs_host(hostname))
     anbieter = _name()
-    anzeige = f"{anbieter} – Senden &amp; S/MIME"
+    anzeige = f"{anbieter} – S/MIME-Optionen"
+    knoepfe = "\n".join(_knopf_xml(*k) for k in KNOEPFE)
+    bilder = "\n".join(_addin.befehl_images(base, n) for n in ("sammel", "schloss", "siegel", "zahnrad"))
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <OfficeApp
   xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
@@ -75,9 +126,9 @@ def senden_manifest_xml(base: str) -> str:
   <ProviderName>{anbieter}</ProviderName>
   <DefaultLocale>de-DE</DefaultLocale>
   <DisplayName DefaultValue="{anzeige}"/>
-  <Description DefaultValue="Knöpfe zum Verschlüsseln und Signieren beim Verfassen und die Prüfung beim Senden."/>
-  <IconUrl DefaultValue="{base}/addin/icon/32.png"/>
-  <HighResolutionIconUrl DefaultValue="{base}/addin/icon/64.png"/>
+  <Description DefaultValue="Verschlüsseln, Signieren und S/MIME-Optionen beim Verfassen, Hinweise zu Zertifikaten und Prüfung beim Senden."/>
+  <IconUrl DefaultValue="{base}{_addin.SYMBOL_PFAD}/sammel/32.png"/>
+  <HighResolutionIconUrl DefaultValue="{base}{_addin.SYMBOL_PFAD}/sammel/64.png"/>
   <SupportUrl DefaultValue="{base}"/>
   <AppDomains>
     <AppDomain>{hostname}</AppDomain>
@@ -110,7 +161,7 @@ def senden_manifest_xml(base: str) -> str:
       xsi:type="VersionOverridesV1_1">
 
       <Requirements>
-        <bt:Sets DefaultMinVersion="1.8">
+        <bt:Sets DefaultMinVersion="1.5">
           <bt:Set Name="Mailbox"/>
         </bt:Sets>
       </Requirements>
@@ -128,69 +179,31 @@ def senden_manifest_xml(base: str) -> str:
               <OfficeTab id="TabDefault">
                 <Group id="exo.senden.group">
                   <Label resid="gruppeLabel"/>
-                  <Control xsi:type="Button" id="exo.senden.verschluesseln">
-                    <Label resid="verschluesselnLabel"/>
-                    <Supertip>
-                      <Title resid="verschluesselnLabel"/>
-                      <Description resid="verschluesselnInfo"/>
-                    </Supertip>
-                    <Icon>
-                      <bt:Image size="16" resid="icon16"/>
-                      <bt:Image size="32" resid="icon32"/>
-                      <bt:Image size="80" resid="icon80"/>
-                    </Icon>
-                    <Action xsi:type="ExecuteFunction">
-                      <FunctionName>knopfVerschluesseln</FunctionName>
-                    </Action>
-                  </Control>
-                  <Control xsi:type="Button" id="exo.senden.signieren">
-                    <Label resid="signierenLabel"/>
-                    <Supertip>
-                      <Title resid="signierenLabel"/>
-                      <Description resid="signierenInfo"/>
-                    </Supertip>
-                    <Icon>
-                      <bt:Image size="16" resid="icon16"/>
-                      <bt:Image size="32" resid="icon32"/>
-                      <bt:Image size="80" resid="icon80"/>
-                    </Icon>
-                    <Action xsi:type="ExecuteFunction">
-                      <FunctionName>knopfSignieren</FunctionName>
-                    </Action>
-                  </Control>
-                  <Control xsi:type="Button" id="exo.senden.optionen">
-                    <Label resid="optionenLabel"/>
-                    <Supertip>
-                      <Title resid="optionenLabel"/>
-                      <Description resid="optionenInfo"/>
-                    </Supertip>
-                    <Icon>
-                      <bt:Image size="16" resid="icon16"/>
-                      <bt:Image size="32" resid="icon32"/>
-                      <bt:Image size="80" resid="icon80"/>
-                    </Icon>
-                    <Action xsi:type="ShowTaskpane">
-                      <SourceLocation resid="optionenUrl"/>
-                    </Action>
-                  </Control>
+{knoepfe}
                 </Group>
               </OfficeTab>
             </ExtensionPoint>
             <ExtensionPoint xsi:type="LaunchEvent">
               <LaunchEvents>
-                <LaunchEvent Type="OnMessageSend" FunctionName="beimSenden" SendMode="PromptUser"/>
+{_ereignisse_xml(EREIGNISSE_DESKTOP, True)}
               </LaunchEvents>
               <SourceLocation resid="laufzeitHtml"/>
             </ExtensionPoint>
           </DesktopFormFactor>
+          <MobileFormFactor>
+            <ExtensionPoint xsi:type="LaunchEvent">
+              <LaunchEvents>
+{_ereignisse_xml(EREIGNISSE_MOBIL, False)}
+              </LaunchEvents>
+              <SourceLocation resid="laufzeitHtml"/>
+            </ExtensionPoint>
+          </MobileFormFactor>
         </Host>
       </Hosts>
 
       <Resources>
         <bt:Images>
-          <bt:Image id="icon16" DefaultValue="{base}/addin/icon/16.png"/>
-          <bt:Image id="icon32" DefaultValue="{base}/addin/icon/32.png"/>
-          <bt:Image id="icon80" DefaultValue="{base}/addin/icon/80.png"/>
+{bilder}
         </bt:Images>
         <bt:Urls>
           <bt:Url id="laufzeitHtml" DefaultValue="{base}{LAUFZEIT_HTML}"/>

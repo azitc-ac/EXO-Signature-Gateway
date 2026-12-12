@@ -119,6 +119,13 @@
     "name": "senden_optionen"
   },
   {
+    "pfad": "/addin/symbol/{name}/{datei}",
+    "methoden": [
+      "GET"
+    ],
+    "name": "addin_befehlssymbol"
+  },
+  {
     "pfad": "/addin/tab/sitzung",
     "methoden": [
       "POST"

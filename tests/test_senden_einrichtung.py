@@ -13,6 +13,7 @@ import abnahme
 import addin_verteilung as av
 import aufgaben
 import settings_store
+from webui.routen import addin_senden as asn
 
 APP = Path(__file__).resolve().parent.parent / "app"
 SETUP = (APP / "webui/templates/setup.html").read_text(encoding="utf-8")
@@ -60,14 +61,14 @@ def test_schalter_an_und_katalog_ohne_add_in_ist_eine_aufgabe(stand, monkeypatch
     av.katalog_gelesen("senden", "")
     p = abnahme._addin_senden_bereitgestellt()
     assert p["zustand"] == abnahme.OFFEN, p
-    assert "Senden & S/MIME" in p["zu_tun"]
+    assert "S/MIME-Optionen" in p["zu_tun"]
     assert _offen("addin-senden-bereitstellen")
 
 
 def test_schalter_an_und_add_in_im_katalog_ist_erledigt(stand, monkeypatch):
     _uhr(monkeypatch, T0)
     stand["SENDEN_PRUEFUNG_AKTIV"] = True
-    av.katalog_gelesen("senden", "1.0.0.0")
+    av.katalog_gelesen("senden", asn.FASSUNG)
     assert abnahme._addin_senden_bereitgestellt()["zustand"] == abnahme.OK
     assert not _offen("addin-senden-bereitstellen")
 

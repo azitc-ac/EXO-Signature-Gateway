@@ -86,7 +86,8 @@ def test_knopf_endet_mit_completed_trotz_haengender_anmeldung(fall, tmp_path):
 def test_handler_sind_registriert_auch_wenn_das_laden_wirft(tmp_path):
     b = _lauf("ohne_anmeldung", tmp_path)       # ExoAnmeldung fehlt: das Laden wirft
     assert b["ladefehler"], "Voraussetzung des Falls: das Laden muss werfen"
-    assert set(b["associate"]) == {"knopfVerschluesseln", "knopfSignieren", "beimSenden"}
+    assert set(b["associate"]) == {"knopfVerschluesseln", "knopfSignieren", "beimSenden", "smimeNeueMail",
+                                    "smimeEmpfaenger", "smimeAbsender", "smimeInfoleiste"}
     assert b["completed"] == 1, b
 
 

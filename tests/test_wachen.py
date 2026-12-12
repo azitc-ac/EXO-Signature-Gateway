@@ -86,6 +86,7 @@ ERLAUBT_OHNE_ANMELDUNG: dict[str, str] = {
     "/addin/auth-complete-teams": "Abschlussseite des Anmeldefensters im Tab (TeamsJS)",
     "/addin/teams-app.zip":   "App-Paket für Integrierte Apps; enthält wie manifest.xml nichts Geheimes",
     "/addin/icon/{size_str}": "Symbol des Add-ins",
+    "/addin/symbol/{name}/{datei}": "Symbol eines Knopfes oder einer Gruppe des Add-ins; öffentlich wie die übrigen Symbole, enthält keine Geheimnisse",
     # Verfassen-Add-in (Start-Ereignis): Manifest, Laufzeit und Freigabeliste
     # lädt Outlook anonym. Der Signatur-Endpunkt prüft statt einer Sitzung ein
     # Bearer-Token (sso.verify_access_token) — die Adresse kommt aus dem Token.

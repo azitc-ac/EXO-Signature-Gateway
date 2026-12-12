@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.147 — 2026-12-12 — Add-in „S/MIME-Optionen“: neue Fassung mit eigenen Symbolen und allen Ereignissen
+
+- Das Add-in „Senden & S/MIME“ heißt jetzt „S/MIME-Optionen“. Die Knöpfe haben eigene Symbole: Verschlüsseln ein grünes Schloss, Signieren ein rotes Siegel, Optionen ein Zahnrad. Die Gruppe im Menüband trägt den Namen des Gateways.
+- Das Add-in meldet sich jetzt bei allen Ereignissen an, die für die S/MIME-Bedienung absehbar sind: neue Nachricht, geänderte Empfänger, geänderter Absender, geschlossene Infoleiste und Senden. Auf Outlook für iOS und Android gelten die ersten drei (dort gibt es keine Menüband-Knöpfe). Das Verhalten kommt bei jedem Start vom Gateway und ist zunächst ohne Wirkung; spätere Funktionen brauchen keine neue Bereitstellung mehr.
+- Die Prüfung beim Senden arbeitet im Modus „SoftBlock“ und fragt das Gateway höchstens drei Sekunden lang. Bei Zeitüberschreitung, Fehler oder wenn das Gateway nicht erreichbar ist, wird die Nachricht gesendet. Sie ist Bedienkomfort: Verlangt eine Nachricht Verschlüsselung und fehlt ein Zertifikat, geht sie im Gateway nie unverschlüsselt hinaus.
+- Das Add-in „Signatur & Abwesenheit“ hat ein Sammel-Symbol ohne Siegel und Schloss, die Gruppe im Menüband heißt wie der Knopf. Dasselbe Symbol tragen die Teams-App-Pakete.
+- Das Verfassen-Add-in bleibt unverändert und braucht kein Aktualisieren.
+
+**Zu tun:** Aktualisiere im Microsoft 365 Admin Center unter Einstellungen → Integrierte Apps das Add-in „S/MIME-Optionen“ (Manifest erneut hochladen) und stimme der Änderung sofort zu: Bis zur Zustimmung können Nutzer das Add-in nicht verwenden. Aktualisiere ebenso „Signatur & Abwesenheit“ und, falls im Einsatz, die Teams-Apps (Einrichtung → Teams-Katalog). Die Verteilung an die Postfächer dauert bis zu 72 Stunden. Die Aufgabe „Add-in „S/MIME-Optionen“ im Admin Center aktualisieren“ führt durch die Schritte und verschwindet, sobald die neue Fassung angekommen ist.
+
 ## v1.15.146 — 2026-12-12 — Speicherplatz: Prognose „reicht noch N Tage“, größte Posten, Hebel
 
 - Das Gateway rechnet aus dem Zuwachs der letzten sieben Tage aus, wie lange der freie Platz des Datenvolumens noch reicht. Bei weniger als 14 Tagen erscheint oben ein Band, und die Verwaltung erhält höchstens einmal am Tag eine Mail — auch bei geringer Belegung. Die Entwarnung folgt erst bei mehr als 21 Tagen. Die Kachel „Disk frei“ zeigt die Prognose. Voraussetzung sind 48 Stunden Verlauf (ein Messpunkt alle sechs Stunden).

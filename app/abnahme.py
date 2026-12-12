@@ -1049,6 +1049,10 @@ _ADDIN_STAENDE = {"verfassen": "_ADDIN_VERFASSEN_STAND", "knopf": "_ADDIN_MANIFE
 
 def _addin_stand(art: str) -> dict:
     import settings_store
+    if art == "senden":
+        # Fester Stand im Code (kein Hash-Verfahren): Fassung, Datum und Grund stehen in addin_senden.
+        from webui.routen import addin_senden
+        return {"version": addin_senden.FASSUNG, "seit": addin_senden.SEIT, "grund": list(addin_senden.GRUND)}
     st = settings_store.get(_ADDIN_STAENDE.get(art, "")) or {}
     return st if isinstance(st, dict) else {}
 
@@ -1111,7 +1115,7 @@ def _addin_bereitgestellt() -> dict:
 
 
 def _addin_senden_bereitgestellt() -> dict:
-    """Ist das Add-in „Senden & S/MIME“ im Admin Center bereitgestellt? Gleiche Quelle
+    """Ist das Add-in „S/MIME-Optionen“ im Admin Center bereitgestellt? Gleiche Quelle
     wie `_addin_bereitgestellt` (gemerkter Katalogstand), nur zutreffend, solange die
     Prüfung beim Senden eingeschaltet ist: Ohne das Add-in läuft sie nirgends, und ein
     Betreiber ohne diese Prüfung hat nichts zu tun. Das Manifest ist fest — es gibt nie
@@ -1125,11 +1129,11 @@ def _addin_senden_bereitgestellt() -> dict:
     soll = next((a["version"] for a in health_check._addin_soll() if a["art"] == "senden"), "")
     stand = av.bereitstellung("senden", soll) if soll else {"zustand": av.BEREIT_UNBEKANNT, "seit": ""}
     z = stand["zustand"]
-    weg = "Einrichtung → Senden & S/MIME: im Admin Center bereitstellen, dann „Stand prüfen“."
+    weg = "Einrichtung → S/MIME-Optionen: im Admin Center bereitstellen, dann „Stand prüfen“."
     if av.bereitstellung_erledigt(z):
         return _punkt(name, OK, av.bereitstellung_text(stand)[1])
     if z == av.BEREIT_HOCHLADEN:
-        return _punkt(name, OFFEN, "Im Admin Center fehlt das Add-in „Senden & S/MIME“; ohne es läuft die "
+        return _punkt(name, OFFEN, "Im Admin Center fehlt das Add-in „S/MIME-Optionen“; ohne es läuft die "
                                    "Prüfung beim Senden nicht.", weg)
     return _punkt(name, UNBEKANNT, "Der Stand der Bereitstellung ist noch nicht abgefragt.", weg)
 
@@ -1139,6 +1143,12 @@ def _addin_knopf_fassung() -> dict:
     Ein veralteter Knopf zeigt sich sonst allein als Warnung in der
     Postfachprüfung."""
     return _addin_fassung_art("knopf", "Knopf-Add-in aktuell")
+
+
+def _addin_senden_fassung() -> dict:
+    """Wie `_addin_fassung`, für das Add-in „S/MIME-Optionen“: Seine Fassung ist fest im Code
+    (addin_senden.FASSUNG) und steigt nur bei einer Manifest-Änderung."""
+    return _addin_fassung_art("senden", "S/MIME-Add-in aktuell")
 
 
 def _ohne_hybrid(name: str) -> dict | None:
@@ -1432,7 +1442,7 @@ def _teams_katalog_notfall() -> dict:
 PRUEFUNGEN = (_aussenadresse, _tls, _tls_neustart, _anmeldung, _naa, _exchange,
               _postfaecher, _signaturvorlage, _vorlage_standard_doppelt, _rueckweg, _regel_empfaenger, _regel_kennung,
               _regel_auto_ausnahme, _implicit_anmeldung,
-              _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_knopf_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
+              _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
               _smime_schluessel, _vertragsbedingungen, _erneuerung_unentschieden,
               _ablauf_ohne_erneuerung,
               _admin_passwort, _update_dienst, _fair_use, _wartende_zertifikate, _tls_rueckweg, _direktversand_probe, _dmarc_berichte,

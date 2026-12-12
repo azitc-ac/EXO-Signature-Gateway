@@ -29,7 +29,7 @@ def store(monkeypatch, tmp_path):
 
 def test_soll_ist_die_aktuelle_fassung_ohne_abruf(store):
     soll = {a["art"]: a["version"] for a in health_check._addin_soll()}
-    assert soll == {"verfassen": "1.12.42", "knopf": "1.12.42", "senden": "1.0.0.0"}, soll
+    assert soll == {"verfassen": "1.12.42", "knopf": "1.12.42", "senden": "1.1.0.0"}, soll
 
 
 def test_unveraenderter_inhalt_behaelt_seine_fassung(store, monkeypatch):

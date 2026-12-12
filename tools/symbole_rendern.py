@@ -10,6 +10,8 @@ Erzeugt:
   static/apple-touch-icon.png   180, auf weissem Grund (iOS füllt Transparenz schwarz)
   static/symbol/<n>.png         16 32 64 80 128 192 — Add-in-Symbole (Menüband,
                                 Add-in-Liste) und Teams-App (color.png = 192)
+  static/symbole/<name>-<n>.png  Symbole der Knöpfe und Gruppen (sammel, schloss, siegel,
+                                zahnrad) in allen Befehlsgrößen, aus static/symbole/<name>.svg
   static/symbol/512.png         Homescreen-App (Manifest des Webmails), „any“
   static/symbol/maskable-512.png  dasselbe als „maskable“: weißer Grund, das Zeichen
                                 im sicheren Kreis (Radius 40 % der Breite, web.dev
@@ -36,6 +38,10 @@ QUELLE = STATIC / "favicon.svg"
 SYMBOL = STATIC / "symbol"
 ADDIN_GROESSEN = (16, 32, 64, 80, 128, 192)
 ICO_GROESSEN = (16, 32, 48)
+# Symbole der Knöpfe und Gruppen (static/symbole/<name>.svg → <name>-<n>.png): alle
+# Größen, die Microsoft für Befehlssymbole nennt (16, 20 und 32 sind Pflicht).
+BEFEHL_NAMEN = ("sammel", "schloss", "siegel", "zahnrad")
+BEFEHL_GROESSEN = (16, 20, 24, 32, 40, 48, 64, 80, 96, 192)
 
 
 def _png(seite, svg_b64: str, n: int, grund: str = "transparent", rand: int = 0) -> bytes:
@@ -94,6 +100,10 @@ def main() -> int:
             (SYMBOL / f"{n}.png").write_bytes(_png(seite, b64, n))
         (STATIC / "favicon.ico").write_bytes(_ico({n: _png(seite, b64, n) for n in ICO_GROESSEN}))
         (STATIC / "apple-touch-icon.png").write_bytes(_png(seite, b64, 180, "#ffffff", rand=14))
+        for name in BEFEHL_NAMEN:
+            quelle = base64.b64encode((STATIC / "symbole" / f"{name}.svg").read_bytes()).decode()
+            for n in BEFEHL_GROESSEN:
+                (STATIC / "symbole" / f"{name}-{n}.png").write_bytes(_png(seite, quelle, n))
         browser.close()
     (SYMBOL / "quelle.sha256").write_text(hashlib.sha256(svg).hexdigest() + "\n")
     print("gerendert:", ", ".join(f"{n}px" for n in ADDIN_GROESSEN), "+ favicon.ico + apple-touch-icon.png")
