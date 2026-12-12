@@ -40,7 +40,7 @@ ADDIN_GROESSEN = (16, 32, 64, 80, 128, 192)
 ICO_GROESSEN = (16, 32, 48)
 # Symbole der Knöpfe und Gruppen (static/symbole/<name>.svg → <name>-<n>.png): alle
 # Größen, die Microsoft für Befehlssymbole nennt (16, 20 und 32 sind Pflicht).
-BEFEHL_NAMEN = ("sammel", "schloss", "siegel", "zahnrad")
+BEFEHL_NAMEN = ("sammel", "umschlag", "verfassen", "schloss", "siegel", "zahnrad")
 BEFEHL_GROESSEN = (16, 20, 24, 32, 40, 48, 64, 80, 96, 192)
 
 
@@ -88,9 +88,23 @@ def main() -> int:
     b64 = base64.b64encode(svg).decode()
     SYMBOL.mkdir(exist_ok=True)
     nur_pwa = "--nur-pwa" in sys.argv
+    # --nur-befehle name,name: nur diese Knopf-/Gruppensymbole neu rendern (andere Bilder bleiben
+    # Byte für Byte, denn ihre Prüfsumme geht in die Fassung der Manifeste ein).
+    nur_befehle = next((a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--nur-befehle=")), None)
     with sync_playwright() as p:
         browser = p.chromium.launch()
         seite = browser.new_page(device_scale_factor=1)
+        if nur_befehle:
+            for name in nur_befehle:
+                quelle = base64.b64encode((STATIC / "symbole" / f"{name}.svg").read_bytes()).decode()
+                for n in BEFEHL_GROESSEN:
+                    (STATIC / "symbole" / f"{name}-{n}.png").write_bytes(_png(seite, quelle, n))
+            browser.close()
+            (STATIC / "symbole" / "quellen.sha256").write_text(
+                "".join(f"{hashlib.sha256((STATIC / 'symbole' / (n + '.svg')).read_bytes()).hexdigest()}  {n}.svg\n"
+                        for n in BEFEHL_NAMEN))
+            print("gerendert:", ", ".join(nur_befehle))
+            return 0
         _pwa(seite, b64)
         if nur_pwa:
             browser.close()

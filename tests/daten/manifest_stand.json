@@ -1,9 +1,9 @@
 {
   "eingefuehrt": "1.12.161",
-  "letzte_aenderung": "1.15.149",
+  "letzte_aenderung": "1.15.160",
   "hashes": {
-    "knopf": "10a3a19f10bd59cbc56a2b5896a2fb850790bdd7f227fb0a660faea55a9e3178",
-    "knopf_lokal": "4d924abdb627edf5fea5dd45cdfacca71e81b210529f53c3f3572e6e0029d2c4",
+    "knopf": "06fb64c285591589ac5fad023173fc49f2cc25216cc0569ce3113f536b11cdf1",
+    "knopf_lokal": "a9d3a7ec663f372eef88c9560952f1ca7d68d4135b27551d4274b056e71c7999",
     "verfassen": "6774198bc223c7725f8c42a244da9e5151b922740f308b3e7c308ee94544315c",
     "teams": "a63c0796d92cbf5aace5b0fb1c1419cf94eb2ac0de89e88b81d089491cdb1939",
     "teams_notfall": "11cd38e3cfc67d914df9e9ccc34404c1e03b4437388b4583a20e655a889bc56d",

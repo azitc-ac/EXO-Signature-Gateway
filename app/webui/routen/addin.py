@@ -404,7 +404,7 @@ def _paket(m: dict) -> bytes:
     puffer = io.BytesIO()
     with zipfile.ZipFile(puffer, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("manifest.json", _json_mod.dumps(m, ensure_ascii=False, indent=2))
-        z.writestr("color.png", befehl_png("sammel", 192))
+        z.writestr("color.png", befehl_png("umschlag", 192))
         z.writestr("outline.png", _umriss_png(32))
     return puffer.getvalue()
 
@@ -755,7 +755,7 @@ def _manifest_hosts(v11: bool) -> str:
         </DesktopFormFactor>
       </Host>
     </Hosts>
-""".replace("{pin}", pin).replace("{ohne_mail}", ohne_mail).replace("{icons}", befehl_icon("sammel"))
+""".replace("{pin}", pin).replace("{ohne_mail}", ohne_mail).replace("{icons}", befehl_icon("umschlag"))
 
 
 def manifest_abruf_loggen(request, welches: str) -> None:
@@ -802,7 +802,7 @@ def _knopf_v11(base: str, t: dict, hosts_v11: str) -> str:
 {hosts_v11}
     <Resources>
       <bt:Images>
-{befehl_images(base, 'sammel')}
+{befehl_images(base, 'umschlag')}
       </bt:Images>
       <bt:Urls>
         <bt:Url id="functionFile" DefaultValue="{base}/addin/function"/>
@@ -878,8 +878,8 @@ def _knopf_bauen(base: str, hostname: str, addin_id: str, lokal: bool, t: dict) 
   <DefaultLocale>de-DE</DefaultLocale>
   <DisplayName DefaultValue="{t['name_knopf']}"/>
   <Description DefaultValue="{t['beschreibung']}"/>
-  <IconUrl DefaultValue="{base}{SYMBOL_PFAD}/sammel/32.png"/>
-  <HighResolutionIconUrl DefaultValue="{base}{SYMBOL_PFAD}/sammel/64.png"/>
+  <IconUrl DefaultValue="{base}{SYMBOL_PFAD}/umschlag/32.png"/>
+  <HighResolutionIconUrl DefaultValue="{base}{SYMBOL_PFAD}/umschlag/64.png"/>
   <SupportUrl DefaultValue="{base}"/>
   <AppDomains>
     <AppDomain>{hostname}</AppDomain>
@@ -918,7 +918,7 @@ def _knopf_bauen(base: str, hostname: str, addin_id: str, lokal: bool, t: dict) 
 {hosts_v10}
     <Resources>
       <bt:Images>
-{befehl_images(base, 'sammel')}
+{befehl_images(base, 'umschlag')}
       </bt:Images>
       <bt:Urls>
         <bt:Url id="functionFile" DefaultValue="{base}/addin/function"/>
@@ -1024,13 +1024,15 @@ def manifest_staende_auffrischen() -> None:
 
 @router.get("/addin/icon/{size_str}")
 async def addin_icon(size_str: str):
-    """Das Zeichen des Gateways als PNG — dieselbe Form wie Favicon und Login."""
+    """Symbol des Verfassen-Add-ins (und des Diagnose-Add-ins) als PNG: die kleinste vorhandene Größe ≥ der
+    angefragten, Outlook skaliert herunter, nie hoch. Die Adresse bleibt, das Bild dahinter ist `verfassen`."""
     try:
         size = int(size_str.split(".")[0])
     except ValueError:
         size = 32
     from fastapi.responses import Response
-    return Response(content=_symbol_png(size), media_type="image/png")
+    n = next((g for g in BEFEHL_PNG_GROESSEN if g >= size), BEFEHL_PNG_GROESSEN[-1])
+    return Response(content=befehl_png("verfassen", n), media_type="image/png")
 
 
 _SYMBOL_DIR = Path(__file__).resolve().parent.parent / "static" / "symbol"
@@ -1042,7 +1044,7 @@ SYMBOL_GROESSEN = (16, 32, 64, 80, 128, 192)
 # Jedes Symbol hat eine EIGENE Adresse: Ein späterer Tausch des Bildes braucht dann
 # kein neues Manifest.
 BEFEHL_DIR = Path(__file__).resolve().parent.parent / "static" / "symbole"
-BEFEHL_NAMEN = ("sammel", "schloss", "siegel", "zahnrad")
+BEFEHL_NAMEN = ("sammel", "umschlag", "verfassen", "schloss", "siegel", "zahnrad")
 BEFEHL_GROESSEN = (16, 20, 24, 32, 40, 48, 64, 80, 96)
 BEFEHL_PNG_GROESSEN = BEFEHL_GROESSEN + (192,)     # 192: Teams-App (color.png)
 SYMBOL_PFAD = "/addin/symbol"
@@ -1090,14 +1092,6 @@ def _befehlssymbole_abdruck() -> str:
             h.update(befehl_png(name, n))
     h.update(_umriss_png(32))
     return h.hexdigest()
-
-
-def _symbol_png(size: int) -> bytes:
-    """Gerendertes Zeichen (tools/symbole_rendern.py aus static/favicon.svg) in
-    der kleinsten vorhandenen Größe ≥ `size` — Outlook skaliert herunter, nie
-    hoch."""
-    n = next((g for g in SYMBOL_GROESSEN if g >= size), SYMBOL_GROESSEN[-1])
-    return (_SYMBOL_DIR / f"{n}.png").read_bytes()
 
 
 def _symbol_abdruck() -> str:

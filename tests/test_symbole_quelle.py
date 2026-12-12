@@ -53,7 +53,7 @@ def test_png_sind_aus_den_aktuellen_svg_gerendert():
     import hashlib
     erwartet = dict(reversed(z.split("  ", 1)) for z in
                     (STATIC / "symbole" / "quellen.sha256").read_text().splitlines())
-    namen = {"sammel", "schloss", "siegel", "zahnrad"}
+    namen = {"sammel", "umschlag", "verfassen", "schloss", "siegel", "zahnrad"}
     assert {n.removesuffix(".svg") for n in erwartet} == namen
     for datei, summe in erwartet.items():
         assert hashlib.sha256((STATIC / "symbole" / datei).read_bytes()).hexdigest() == summe, datei

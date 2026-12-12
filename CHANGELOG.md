@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.160 — 2026-12-12 — Jede App mit eigenem Symbol
+
+- „S/MIME-Optionen“ trägt das komplette Zeichen des Gateways (Umschlag, Unterschrift, Siegel, Schloss) als Symbol der App.
+- „Signatur & Abwesenheit“ und die Teams-App zeigen den Umschlag mit Unterschrift.
+- Das Verfassen-Add-in hat ein eigenes Symbol: den Umschlag mit Unterschrift und einem runden Abzeichen „Einfügen“ (Pfeil nach unten auf einer Linie) unten rechts. Es kommt unter der bisherigen Adresse; die Fassung des Verfassen-Add-ins ändert sich nicht, Outlook übernimmt das neue Bild mit dem nächsten Abruf (zwischengespeicherte Symbole können einige Zeit alt bleiben).
+- Das Manifest von „S/MIME-Optionen“ bleibt unverändert (Fassung 1.1.0.0, keine neue Zustimmung nötig); sein Symbol kommt unter der bestehenden Adresse.
+
+**Zu tun:** Die Symbole von „Signatur & Abwesenheit“ gehören zu dessen Fassung und zu den Teams-Apps. Lade, falls noch nicht geschehen, die neue Fassung im Admin Center (Integrierte Apps) bzw. über „Im Teams-Katalog aktualisieren“ hoch; die Aufgaben im Gateway führen dorthin. „S/MIME-Optionen“ und das Verfassen-Add-in behalten ihre Fassung.
+
 ## v1.15.159 — 2026-12-12 — S/MIME-Optionen: Testkopie meldet sich als eigener Client
 
 - Die Testkopie des Manifests (`/addin/senden-test/manifest.xml`) lädt die Laufzeit mit `?test=1` und meldet sich im Ereigniszähler und in der Postfachprüfung als „<Client>-test“. Test und ausgelieferte Fassung sind dadurch getrennt zu sehen.
