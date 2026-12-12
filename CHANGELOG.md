@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.168 — 2026-12-12 — S/MIME-Optionen: „Trotzdem senden“ und vollständige Leiste nach dem Klick
+
+- Fehlt beim Senden mit „Verschlüsseln“ ein Zertifikat und gibt es kein Portal, bietet der Dialog neben „Nicht senden“ jetzt auch „Trotzdem senden“ an. Das gelingt ohne neues Manifest: Das Add-in wählt die Sendeart zur Laufzeit (Outlook mit Mailbox 1.14, klassisches Outlook ab Version 2404); ältere Clients blockieren wie bisher ohne „Trotzdem senden“.
+- Nach einem Klick auf „Verschlüsseln“ oder „Signieren“ behält die Leiste den Zustand der Empfängerzertifikate („· Zertifikat: 1 von 2 Empfängern ohne“) statt nur die Art des Sendens zu zeigen.
+
+**Zu tun:** nichts.
+
 ## v1.15.167 — 2026-12-12 — S/MIME-Optionen für Nutzer: eigene Karte unter Einstellungen → S/MIME
 
 - Hauptschalter, Standardwerte, „Nutzer dürfen das selbst ändern“ und die Zählerzeile „Ereignisse des Add-ins heute“ stehen jetzt in der Karte „Add-in: S/MIME-Optionen für Nutzer“ unter Einstellungen → S/MIME. Der Einrichtungsassistent verweist mit einem Satz dorthin; die Einstellungen selbst sind dieselben.

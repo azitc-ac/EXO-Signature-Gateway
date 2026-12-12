@@ -22,7 +22,7 @@ var f = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 var p = { hinweise: {}, entfernt: [], fertig: [], abrufe: [], gesetzt: [] }, h = {}, kopf = f.kopf || '', sitzung = f.sitzung || '';
 var mail = function (liste) { return { getAsync: function (cb) { cb({ status: 'ok', value: liste.map(function (a) { return { emailAddress: a }; }) }); } }; };
 globalThis.Office = { AsyncResultStatus: { Succeeded: 'ok' },
-  MailboxEnums: { ItemNotificationMessageType: { InformationalMessage: 'i' } },
+  MailboxEnums: Object.assign({ ItemNotificationMessageType: { InformationalMessage: 'i' } }, f.ohneOverride ? {} : { SendModeOverride: { PromptUser: 'promptUser' } }),
   actions: { associate: function (n, fn) { h[n] = fn; } },
   context: { requirements: { isSetSupported: function () { return true; } }, diagnostics: { platform: 'PC' },
     mailbox: { userProfile: { accountType: 'office365' }, item: {
@@ -260,3 +260,22 @@ def test_jeder_ausstieg_der_sperrpruefung_meldet_sich_mit_festem_text():
     assert "Sperrprüfung: keine Konfiguration" in _lauf("beimSenden", kopf="verschluesseln", fehler=True)["diag"]
     nur_adresse_frei = _lauf("beimSenden", kopf="verschluesseln")["diag"]
     assert not any("@" in t for t in nur_adresse_frei)
+
+
+def test_sperre_bietet_trotzdem_senden_ueber_den_laufzeit_wechsel_der_sendeart():
+    """SoftBlock zeigt nur „Nicht senden“; „Trotzdem senden“ kommt mit sendModeOverride=PromptUser (Mailbox 1.14), ohne
+    neues Manifest. Ältere Clients ohne die Aufzählung blocken weiter."""
+    p = _lauf("beimSenden", kopf="verschluesseln")
+    assert p["fertig"][0]["allowEvent"] is False and p["fertig"][0]["sendModeOverride"] == "promptUser"
+    alt = _lauf("beimSenden", kopf="verschluesseln", ohneOverride=True)
+    assert alt["fertig"][0]["allowEvent"] is False and "sendModeOverride" not in alt["fertig"][0]
+    frei = _lauf("beimSenden", kopf="")
+    assert frei["fertig"] == [{"allowEvent": True}]
+
+
+def test_knopf_in_frischer_umgebung_behaelt_den_zertifikatsteil_der_leiste():
+    """Der Knopf läuft in einer eigenen Umgebung (Funktionsdatei) ohne den Zertifikatsteil: Er wird neu bestimmt."""
+    p = _lauf("knopfVerschluesseln")
+    assert p["hinweise"] == {"exo-smime": "Wird verschlüsselt gesendet \u00b7 Zertifikat: 1 von 2 Empf\u00e4ngern ohne"}
+    aus = _lauf("knopfVerschluesseln", smimeOpt=False)
+    assert aus["hinweise"] == {"exo-smime": "Wird verschlüsselt gesendet"}

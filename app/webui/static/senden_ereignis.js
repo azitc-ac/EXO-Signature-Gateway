@@ -160,7 +160,12 @@
         return setzen(item, neu).then(function (ok) {
           if (!ok) { hinweis('Konnte nicht gesetzt werden', SMIME_ID); return; }
           gewaehlt = neu;
-          leisteZeigen(neu);
+          leisteZeigen(neu);                      // sofort die Art des Sendens …
+          // … und danach mit dem Zustand der Zertifikate: Der Knopf läuft in einer eigenen Umgebung, die den
+          // Zertifikatsteil nicht kennt; ohne Neuberechnung verschwände er aus der Leiste.
+          if (EXO_SENDEN.smimeOpt === true) {
+            return zertAktualisieren().then(function () { leisteZeigen(neu); }, function () { /* Beiwerk */ });
+          }
         });
       }).catch(function () { /* Beiwerk */ });
       Promise.all([haupt, meldung]).then(beenden, beenden);
@@ -464,8 +469,15 @@
     function senden(sperrtext) {
       if (fertig) return;
       fertig = true;
-      event.completed(sperrtext ? { allowEvent: false, errorMessage: String(sperrtext).slice(0, 500) }
-                                : { allowEvent: true });
+      var antwort = { allowEvent: false, errorMessage: String(sperrtext || '').slice(0, 500) };
+      // Mit SoftBlock im Manifest bietet Outlook nur „Nicht senden“. „Trotzdem senden“ gibt es mit der Wahl
+      // PromptUser, die sich zur Laufzeit (Mailbox 1.14) ohne neues Manifest setzen lässt; ältere Clients
+      // ignorieren die Angabe.
+      try {
+        var enums = Office.MailboxEnums && Office.MailboxEnums.SendModeOverride;
+        if (enums && enums.PromptUser) antwort.sendModeOverride = enums.PromptUser;
+      } catch (e) { /* älterer Client: bleibt bei SoftBlock */ }
+      event.completed(sperrtext ? antwort : { allowEvent: true });
     }
     setTimeout(function () { senden(); }, GRENZE_MS);
     try {
