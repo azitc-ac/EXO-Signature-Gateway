@@ -11,6 +11,10 @@
 #
 #     ${EXO_VERTRAULICH:-~/.config/exo-gateway/vertraulich.txt}
 #
+# Zweite, gleich aufgebaute Datei `vertraulich_woerter.txt` (neben der ersten,
+# oder ${EXO_VERTRAULICH_WOERTER}): ihre Begriffe gelten nur als GANZES WORT
+# (grep -w). Für kurze Namen, die sonst in gewöhnlichen Wörtern stecken.
+#
 # Geprüft werden die HINZUGEFÜGTEN Zeilen des Commits und die Commit-Nachricht
 # (darum commit-msg und nicht pre-commit: erst hier liegt die Nachricht vor).
 # Fehlt die Liste, warnt der Hook deutlich, lässt den Commit aber durch: Ein
@@ -33,10 +37,33 @@ fi
 muster=$(mktemp)
 trap 'rm -f "$muster"' EXIT
 grep -v '^[[:space:]]*\(#\|$\)' "$liste" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' > "$muster"
-[ -s "$muster" ] || exit 0
+
+woerter_liste="${EXO_VERTRAULICH_WOERTER:-$(dirname "$liste")/vertraulich_woerter.txt}"
+woerter=$(mktemp)
+trap 'rm -f "$muster" "$woerter"' EXIT
+if [ -r "$woerter_liste" ]; then
+    grep -v '^[[:space:]]*\(#\|$\)' "$woerter_liste" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' > "$woerter"
+fi
+[ -s "$muster" ] || [ -s "$woerter" ] || exit 0
 
 treffer=0
 inhalt=$(git diff --cached -U0 --no-color | grep '^+' | grep -v '^+++ ')
+if [ -s "$woerter" ]; then
+    if [ -n "$inhalt" ] && printf '%s\n' "$inhalt" | grep -qiwF -f "$woerter"; then
+        echo "❌ Vertraulicher Begriff (ganzes Wort) im Inhalt des Commits:"
+        printf '%s\n' "$inhalt" | grep -iwF -f "$woerter" | sed 's/^/   /' | head -10
+        treffer=1
+    fi
+    if grep -v '^#' "$1" | grep -qiwF -f "$woerter"; then
+        echo "❌ Vertraulicher Begriff (ganzes Wort) in der Commit-Nachricht:"
+        grep -v '^#' "$1" | grep -iwF -f "$woerter" | sed 's/^/   /' | head -10
+        treffer=1
+    fi
+fi
+if [ ! -s "$muster" ]; then
+    [ "$treffer" -eq 0 ] || exit 1
+    exit 0
+fi
 if [ -n "$inhalt" ] && printf '%s\n' "$inhalt" | grep -qiF -f "$muster"; then
     echo "❌ Vertraulicher Begriff im Inhalt des Commits:"
     git diff --cached -U0 --no-color | grep -v '^+++ ' | grep -E '^(\+|diff --git)' \
