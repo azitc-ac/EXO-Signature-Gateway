@@ -356,6 +356,15 @@ def rendern(ziel: Path) -> dict[str, dict]:
                 zustand["update"] = UPDATE_FEHLER
                 gehen(s, "/backup")
                 aufnehmen(s, "backup-update-fehler", thema, breite)
+                # Band „Hintergrundlauf abgebrochen“ (nur bei einem Abbruch sichtbar): Zustand im Server-Faden setzen
+                import scheduler
+                scheduler._abgebrochen["owa_signatur"] = (time.time(), "RuntimeError: Beispiel")
+                scheduler._abgebrochen["retry_held_deliveries"] = (time.time(), "OSError: Beispiel")
+                try:
+                    gehen(s, "/")
+                    aufnehmen(s, "start-lauf-abgebrochen", thema, breite)
+                finally:
+                    scheduler._abgebrochen.clear()
                 zustand.clear()
                 zustand["suche_halten"] = True
                 gehen(s, "/log", 600)

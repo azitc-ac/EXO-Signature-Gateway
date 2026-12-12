@@ -19,8 +19,10 @@ from webui import deps
 VORLAGEN = Path(__file__).resolve().parent.parent / "app" / "webui" / "templates"
 
 
-def _alles_gemeldet(monkeypatch, wartung=None, fehler=0, waechter=None, lern=0, bypass=None, aufgegeben=0):
+def _alles_gemeldet(monkeypatch, wartung=None, fehler=0, waechter=None, lern=0, bypass=None, aufgegeben=0,
+                    abbruch=None):
     g = deps.templates.env.globals
+    monkeypatch.setitem(g, "scheduler_abgebrochen", lambda: abbruch or [])
     monkeypatch.setitem(g, "wartung_gemeldet", lambda: wartung)
     monkeypatch.setitem(g, "zustellfehler_stand", lambda: {"wiederholt": fehler, "aufgegeben": aufgegeben})
     monkeypatch.setitem(g, "waechter_gemeldet", lambda: waechter)
@@ -30,9 +32,9 @@ def _alles_gemeldet(monkeypatch, wartung=None, fehler=0, waechter=None, lern=0, 
 
 
 def _seite(monkeypatch, rolle="admin", wartung=None, fehler=0, waechter=None,
-           lern=0, bypass=None, angemeldet=True, aufgegeben=0):
+           lern=0, bypass=None, angemeldet=True, aufgegeben=0, abbruch=None):
     monkeypatch.setattr(aufgaben, "offene", lambda: [])
-    _alles_gemeldet(monkeypatch, wartung, fehler, waechter, lern, bypass, aufgegeben)
+    _alles_gemeldet(monkeypatch, wartung, fehler, waechter, lern, bypass, aufgegeben, abbruch)
     zustand = SimpleNamespace(user_role=rolle)
     if angemeldet:
         zustand.angemeldet = True
@@ -72,12 +74,13 @@ def test_waechter_fehlertext_maskiert(monkeypatch):
 
 
 _ALLE = dict(wartung={"zurueck": 1}, fehler=1, lern=5, bypass={"seit": "x"},
-             waechter={"art": "still", "zuletzt": "x", "fehler": ""})
+             waechter={"art": "still", "zuletzt": "x", "fehler": ""},
+             abbruch=[{"name": "owa_signatur", "seit": 0, "grund": "x"}])
 _KENNUNGEN = ("wartung-banner", "zustellfehler-banner", "waechter-banner",
-              "lernmodus-banner", "bypass-banner")
+              "lernmodus-banner", "bypass-banner", "scheduler-abbruch-banner")
 
 
-def test_admin_sieht_alle_fuenf(monkeypatch):
+def test_admin_sieht_alle_baender(monkeypatch):
     html = _seite(monkeypatch, **_ALLE)
     assert all(f'id="{k}"' in html for k in _KENNUNGEN)
 

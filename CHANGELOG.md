@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.144 — 2026-12-12 — Band „Hintergrundlauf abgebrochen“ nennt verständliche Namen
+
+- Das Band nennt den abgebrochenen Lauf mit seiner Bezeichnung („Abwesenheitsabgleich“, „Zurückgehaltene Post nachstellen“ …) statt mit dem internen Namen.
+
+**Zu tun:** nichts.
+
 ## v1.15.143 — 2026-12-12 — Abgebrochene Hintergrundläufe werden angezeigt
 
 - Endet einer der regelmäßigen Hintergrundläufe (Nachstellen zurückgehaltener Post, Statusprüfung, Abwesenheitsabgleich, Regelprüfung u. a.) mit einem Fehler, zeigt die Oberfläche das Band „Hintergrundlauf abgebrochen: <Name>“ mit Verweis auf das Protokoll. Das Band verschwindet, sobald der Lauf wieder gelingt, spätestens nach 24 Stunden.

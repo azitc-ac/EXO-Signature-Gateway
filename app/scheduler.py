@@ -1110,6 +1110,30 @@ def stillstand_min(jetzt: float | None = None) -> int | None:
 # Eintrag hier, Band in der Oberfläche; der nächste erfolgreiche Lauf desselben Namens löscht ihn.
 # Die übrigen Läufe des Durchgangs werden dadurch nicht mehr übersprungen.
 ABGEBROCHEN_ANZEIGE_H = 24
+# Anzeigenamen der Läufe (Band): ein Lauf ohne Eintrag erscheint unter seinem Namen — der Test
+# `test_jeder_lauf_hat_einen_anzeigenamen` verlangt für jeden Lauf der Schleife einen Eintrag.
+LAUF_NAMEN = {
+    "run_daily": "Tagesbericht und Tagesprüfungen",
+    "refresh_mailbox_cache": "Postfachliste aktualisieren",
+    "refresh_smtp_acl": "Zugriffsliste der Microsoft-Adressen",
+    "poll_hub_orders": "Bestellungen beim Hub abfragen",
+    "refresh_mailbox_health": "Statusprüfung der Postfächer",
+    "retry_held_deliveries": "Zurückgehaltene Post nachstellen",
+    "vorbereitung_pruefen": "Vorbereitung neuer Postfächer",
+    "regelzustand_pruefen": "Prüfung der Transportregel",
+    "refresh_onprem_mailusers": "Lokale Postfächer abgleichen",
+    "teams_katalog": "Teams-Katalog",
+    "sync_ooo": "Abwesenheitsabgleich",
+    "sync_notbetrieb": "Notbetrieb abgleichen",
+    "direktversand_probe": "Probe des Direktversands",
+    "dkim_wechsel": "DKIM-Schlüsselwechsel",
+    "owa_signatur": "Signatur für Outlook im Web",
+    "ews_bereich": "Zugriff auf lokale Exchange-Postfächer",
+    "dynamische_gruppen": "Dynamische Gruppen",
+    "dmarc_berichte": "DMARC-Berichte",
+    "plattenplatz": "Prüfung des freien Speicherplatzes",
+    "ketten_nachtragen": "Signaturketten nachtragen",
+}
 _abgebrochen: dict[str, tuple[float, str]] = {}
 
 
@@ -1128,12 +1152,12 @@ def abgebrochen(jetzt: float | None = None) -> list[dict]:
     """Läufe, die zuletzt mit einer Ausnahme endeten (jüngste Meldung höchstens ABGEBROCHEN_ANZEIGE_H Stunden
     alt, danach ohne neuen Erfolg nicht mehr angezeigt) — fürs Band: `[{name, seit, grund}]`."""
     jetzt = jetzt if jetzt is not None else time.time()
-    aus = [{"name": n, "seit": t, "grund": g} for n, (t, g) in sorted(_abgebrochen.items())
+    aus = [{"name": LAUF_NAMEN.get(n, n), "seit": t, "grund": g} for n, (t, g) in sorted(_abgebrochen.items())
            if jetzt - t < ABGEBROCHEN_ANZEIGE_H * 3600]
     # Läufe, die die Ausnahme selbst abfangen, melden den gesperrten Schreibversuch trotzdem
     vorhanden = {a["name"] for a in aus}
     for aufrufer, t, schluessel in settings_store.verstoesse("scheduler"):
-        name = aufrufer.split(" ")[-1]
+        name = LAUF_NAMEN.get(aufrufer.split(" ")[-1].lstrip("_"), aufrufer.split(" ")[-1])
         if name not in vorhanden and jetzt - t < ABGEBROCHEN_ANZEIGE_H * 3600:
             aus.append({"name": name, "seit": t, "grund": f"Schreibversuch an {schluessel} an aendern() vorbei"})
     return aus

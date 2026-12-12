@@ -24,7 +24,7 @@ def test_ein_abgebrochener_lauf_wird_gemeldet_und_beim_erfolg_gelöscht(caplog):
         raise RuntimeError("kaputt")
     with caplog.at_level(logging.ERROR, logger="scheduler"):
         scheduler._job("_probejob", probejob)
-    assert [a["name"] for a in scheduler.abgebrochen()] == ["probejob"]
+    assert [a["name"] for a in scheduler.abgebrochen()] == ["probejob"]   # ohne Anzeigenamen: der Name selbst
     assert "kaputt" in scheduler.abgebrochen()[0]["grund"]
     assert any("probejob abgebrochen" in r.getMessage() for r in caplog.records)
     scheduler._job("_probejob", lambda: None)
@@ -53,7 +53,7 @@ def test_gesperrter_schreibversuch_im_scheduler_wird_auch_gemeldet_wenn_der_lauf
     t.start()
     t.join()
     meldungen = scheduler.abgebrochen()
-    assert [m["name"] for m in meldungen] == ["lauf_der_selbst_abfaengt"], meldungen
+    assert [m["name"] for m in meldungen] == ["lauf_der_selbst_abfaengt"], meldungen   # ohne Anzeigenamen
     assert "CA_USER_CONFIG" in meldungen[0]["grund"]
 
 
@@ -80,3 +80,15 @@ def test_band_zeigt_abgebrochene_laeufe(monkeypatch):
     monkeypatch.setitem(g, "scheduler_abgebrochen", lambda: [{"name": "owa_signatur", "seit": 0, "grund": "x"}])
     html = seite()
     assert 'id="scheduler-abbruch-banner"' in html and "owa_signatur" in html
+
+
+def test_jeder_lauf_hat_einen_anzeigenamen():
+    rumpf = inspect.getsource(scheduler._loop)
+    namen = set(re.findall(r"_job\('_([a-z_]+)'", rumpf))
+    assert len(namen) >= 20
+    assert namen == set(scheduler.LAUF_NAMEN), namen ^ set(scheduler.LAUF_NAMEN)
+
+
+def test_das_band_nennt_den_anzeigenamen():
+    scheduler._job("_sync_ooo", lambda: 1 / 0)
+    assert scheduler.abgebrochen()[0]["name"] == "Abwesenheitsabgleich"
