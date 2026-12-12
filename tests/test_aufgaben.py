@@ -24,6 +24,7 @@ AB_VERSION = (1, 10, 80)
 
 # „Zu tun“ jenseits von „nichts“, das keine Aufgabe tragen KANN — mit Grund.
 OHNE_AUFGABE: dict[str, str] = {
+    "1.15.149": "deckt dieselben bestehenden Aufgaben ab wie 1.15.148 (Fassung der Symbole im Katalog)",
     "1.15.148": "deckt die bestehenden Aufgaben „addin-knopf-fassung“ und die Teams-Katalog-Prüfungen ab: "
                 "Sie vergleichen die Fassung aus dem Manifest-Stand (Symbol-Abdruck) mit dem Katalog und "
                 "erscheinen von selbst",

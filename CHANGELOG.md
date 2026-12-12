@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.149 — 2026-12-12 — Zahnrad-Symbol dezenter
+
+- Das Symbol für „Optionen“ ist ein freistehendes Zahnrad in neutralem Mittelgrau ohne Kreis; Verschlüsseln und Signieren fallen dadurch stärker ins Auge. Das Grau ist auf hellem und dunklem Menüband lesbar.
+
+**Zu tun:** Die Symbole gehören zu den Fassungen von „Signatur & Abwesenheit“ und der Teams-Apps; lade deren neue Fassung im Admin Center bzw. über „Im Teams-Katalog aktualisieren“ hoch (die Aufgaben im Gateway führen dorthin). „S/MIME-Optionen“ behält die Fassung 1.1.0.0.
+
 ## v1.15.148 — 2026-12-12 — Symbole der Knöpfe aus dem Gateway-Zeichen
 
 - Die Symbole von Verschlüsseln und Signieren sind das Schloss im grünen Kreis und das rote Wachssiegel aus dem Zeichen des Gateways, Optionen ein weißes Zahnrad auf blauem Kreis mit weißem Ring.
