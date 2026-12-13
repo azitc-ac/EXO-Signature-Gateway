@@ -489,6 +489,19 @@ class GuthabenReichtNicht(RuntimeError):
 # Gründe, aus denen der Hub eine Bestellung wegen Geld ablehnt: „guthaben“ (Hub bis 0.24.190),
 # „zahlung“ (Einzug abgelehnt) und „zahlungsmittel“ (keins hinterlegt) seit 0.24.191.
 ZAHLUNGSGRUENDE = ("guthaben", "zahlung", "zahlungsmittel")
+# Betrag über der Grenze für Kartenzahlungen: der Hub antwortet 409 und verweist auf Rechnung.
+GRUND_GROSSAUFTRAG = "grossauftrag"
+
+
+class GrossauftragAbgelehnt(RuntimeError):
+    """Der Betrag liegt über der Grenze für Kartenzahlungen; der Betreiber des Hubs stellt
+    eine Rechnung. Eigene Klasse, damit die Oberfläche den Text unverändert zeigt (kein
+    „Fehlgeschlagen“-Vorspann) und nicht zum Aufladen auffordert."""
+
+    def __init__(self, text: str, betrag_cents: int = 0, schwelle_cents: int = 0):
+        super().__init__(text)
+        self.betrag_cents = int(betrag_cents or 0)
+        self.schwelle_cents = int(schwelle_cents or 0)
 
 
 async def cert_order(target_email: str, csr_pem: str, extra: dict | None = None,
@@ -537,6 +550,11 @@ async def cert_order(target_email: str, csr_pem: str, extra: dict | None = None,
                     "guthaben_cents": int(data.get("guthaben_cents") or 0),
                     "fehlbetrag_cents": int(data.get("fehlbetrag_cents") or 0),
                     "error": data.get("message") or "Guthaben reicht nicht."}
+        if r.status_code == 409 and data.get("grund") == GRUND_GROSSAUFTRAG:
+            return {"ok": False, "grund": GRUND_GROSSAUFTRAG,
+                    "betrag_cents": int(data.get("betrag_cents") or 0),
+                    "schwelle_cents": int(data.get("schwelle_cents") or 0),
+                    "error": data.get("message") or "Der Betrag liegt über der Grenze für Kartenzahlungen."}
         if r.status_code in (401, 403):
             return {"ok": False, "error": f"Nicht freigegeben/ungültiger Key (HTTP {r.status_code})."}
         return {"ok": False, "error": data.get("message") or f"Hub HTTP {r.status_code}: {r.text[:200]}"}
@@ -572,6 +590,11 @@ async def cert_sammel_start(provider: str, anzahl: int, schluessel: str = "") ->
                     "gesamt_cents": int(data.get("gesamt_cents") or 0)}
         if r.status_code in (404, 405):
             return {"ok": True, "sammel_id": "", "eingezogen_cents": 0, "gesamt_cents": 0}
+        if r.status_code == 409 and data.get("grund") == GRUND_GROSSAUFTRAG:
+            return {"ok": False, "grund": GRUND_GROSSAUFTRAG,
+                    "betrag_cents": int(data.get("betrag_cents") or 0),
+                    "schwelle_cents": int(data.get("schwelle_cents") or 0),
+                    "error": data.get("message") or "Der Betrag liegt über der Grenze für Kartenzahlungen."}
         if r.status_code == 403 and data.get("grund") in ZAHLUNGSGRUENDE:
             return {"ok": False, "grund": data.get("grund"),
                     "fehlbetrag_cents": int(data.get("fehlbetrag_cents") or data.get("betrag_cents") or 0),

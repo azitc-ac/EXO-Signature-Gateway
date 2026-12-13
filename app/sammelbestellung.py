@@ -532,6 +532,12 @@ async def _arbeiten() -> None:
 
         # ⚠️ Bei Guthabenmangel NICHT als erledigt vermerken: Die Adresse bleibt
         # vorn in der Liste und wird nach dem Aufladen als Erstes bestellt.
+        if ergebnis.get("grund_kurz") == "grossauftrag":
+            # Die Grenze betrifft den ganzen Lauf wie fehlendes Guthaben, hilft aber kein Aufladen:
+            # anhalten, Adresse bleibt vorn.
+            _lauf["status"] = PAUSIERT
+            _lauf["meldung"] = ergebnis.get("grund") or "Betrag über der Grenze für Kartenzahlungen."
+            return
         if ergebnis.get("grund_kurz") == "guthaben":
             _lauf["status"] = PAUSIERT
             _lauf["fehlbetrag_cents"] = int(ergebnis.get("fehlbetrag_cents") or 0)
@@ -622,6 +628,8 @@ async def _eine_bestellung(adresse: str, provider_id: str,
         # Guthabenmangel ist der einzige Fehler, der den ganzen Lauf betrifft —
         # alle weiteren Bestellungen scheitern genauso. Deshalb gesondert.
         fehlbetrag = getattr(exc, "fehlbetrag_cents", 0)
+        if hasattr(exc, "schwelle_cents"):                   # GrossauftragAbgelehnt: kein Aufladen
+            return {"email": adresse, "ok": False, "grund": text[:200], "grund_kurz": "grossauftrag"}
         if "uthaben" in text or fehlbetrag:
             return {"email": adresse, "ok": False, "grund": text[:200],
                     "grund_kurz": "guthaben", "fehlbetrag_cents": fehlbetrag}

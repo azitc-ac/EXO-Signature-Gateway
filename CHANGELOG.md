@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.4 — 2026-12-14 — Zertifikatsbestellung: Hinweis bei Beträgen über der Kartengrenze
+
+- Liegt eine Bestellung über der Grenze für Kartenzahlungen, die der Hub-Betreiber festlegt, lehnt der Hub sie mit einem Hinweis ab und verweist auf Rechnung. Das Gateway zeigt diesen Hinweis unverändert an. Bisher erschien er mit dem Vorspann „Hub-Bestellung fehlgeschlagen“ wie eine Störung.
+- Ein Sammellauf hält an, wenn der Hub die Grenze meldet, und lässt die Adresse vorn in der Liste. Zum Aufladen von Guthaben fordert das Gateway in diesem Fall nicht auf, weil Aufladen nicht hilft.
+
+**Zu tun:** nichts.
+
 ## v1.16.3 — 2026-12-14 — Verfassen-Add-in: verwaister Signaturblock wird beim Wechsel entfernt
 
 - Löscht man in Outlook im Web die Signatur nur teilweise, entfernt Outlook die Hülle der Signatur, der Rest des Blocks bleibt stehen. Beim nächsten Wechsel (Empfänger, Absender) legte `setSignatureAsync` eine neue Signatur an und ersetzte den Rest nicht — die Mail trug zwei Signaturen. Das Add-in entfernt jetzt vor dem Setzen jeden eigenen Block (Marker `exo-sig-s`), der nicht mehr in der Hülle der Signatur steckt; Text wird nie als Kennzeichen gewertet, kaputtes HTML bleibt unberührt.

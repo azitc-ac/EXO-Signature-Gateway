@@ -603,6 +603,9 @@ async def api_acme_initiate(request: Request, email: str, user: str = Depends(_r
     except hub_client.GuthabenReichtNicht as exc:
         # Kein Serverfehler: der Betreiber muss aufladen, nicht suchen.
         raise HTTPException(402, str(exc))
+    except hub_client.GrossauftragAbgelehnt as exc:
+        # Kein Serverfehler und kein Fall fürs Aufladen: Der Hub-Betreiber stellt eine Rechnung.
+        raise HTTPException(409, str(exc))
     except Exception as exc:
         log.error("ACME initiate failed for %s: %s", email, exc)
         raise HTTPException(500, str(exc))

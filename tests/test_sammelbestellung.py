@@ -879,3 +879,23 @@ def test_gedecktes_guthaben_braucht_keinen_sammeleinzug(einzug):
 def test_einzelne_bestellung_braucht_keinen_sammeleinzug(einzug):
     r, z = _lauf_abwarten(["a@x.example"])
     assert z["status"] == sb.FERTIG and einzug["aufrufe"]["start"] == []
+
+
+def test_grenze_fuer_kartenzahlungen_haelt_den_lauf_an(lauf, monkeypatch):
+    import asyncio
+    import hub_client
+    import ca_backends
+
+    class _Gross:
+        def get_name(self): return "hub:certum"
+        def is_ready(self): return True
+        def not_ready_reason(self): return ""
+
+        async def initiate_renewal(self, email, cfg, extra=None):
+            if email == "b@x.example":
+                raise hub_client.GrossauftragAbgelehnt("Über der Grenze.", 312000, 150000)
+            return True
+    monkeypatch.setattr(ca_backends, "get_backend", lambda pid: _Gross())
+    z = asyncio.run(_durchlaufen(["a@x.example", "b@x.example", "c@x.example"]))
+    assert z["status"] == sb.PAUSIERT and z["meldung"] == "Über der Grenze."
+    assert len(z["erledigt"]) == 1 and z["offen"][0] == "b@x.example"
