@@ -64,7 +64,7 @@ def test_antwort_nach_dem_datenende_darf_laenger_dauern_als_die_befehlsfrist(mon
     monkeypatch.setattr(smtp_senden, "BEFEHL_WARTE_S", 0.4)
     monkeypatch.setattr(smtp_senden, "DATA_ENDE_WARTE_S", 5)
     srv = _Server(ende_verzug=1.2)                       # länger als die Befehlsfrist, kürzer als die Datenende-Frist
-    with smtplib.SMTP("127.0.0.1", srv.port, timeout=2) as smtp:
+    with smtplib.SMTP("127.0.0.1", srv.port, timeout=2, local_hostname="client.test") as smtp:
         smtp.ehlo()
         assert smtp_senden.senden(smtp, "a@firma.example", ["b@firma.example"], ROH) == {}
 
@@ -73,7 +73,7 @@ def test_zu_langsame_antwort_nach_dem_datenende_bleibt_unklar_ohne_erneuten_vers
     monkeypatch.setattr(smtp_senden, "BEFEHL_WARTE_S", 0.4)
     monkeypatch.setattr(smtp_senden, "DATA_ENDE_WARTE_S", 0.6)
     srv = _Server(ende_verzug=2)
-    with smtplib.SMTP("127.0.0.1", srv.port, timeout=2) as smtp:
+    with smtplib.SMTP("127.0.0.1", srv.port, timeout=2, local_hostname="client.test") as smtp:
         smtp.ehlo()
         with pytest.raises(smtp_senden.ZustellstatusUnklar):
             smtp_senden.senden(smtp, "a@firma.example", ["b@firma.example"], ROH)
