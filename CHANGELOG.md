@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.2 — 2026-12-14 — Verfassen-Add-in: Nur-Text-Entwurf behält die Signatur beim Empfängerwechsel
+
+- In einem Entwurf im Nur-Text-Format ersetzt Outlook im Web einen vorhandenen Signaturblock nicht (auch nicht den vom Add-in gesetzten). Das Add-in setzt dort beim Wechsel von Empfänger oder Absender deshalb keine zweite Signatur mehr und zeigt in der Leiste: „Im Nur-Text-Format wechselt die Signatur nicht automatisch.“ Die erste Signatur beim Öffnen des Entwurfs wird weiterhin gesetzt. HTML-Entwürfe sind unverändert.
+
+**Zu tun:** nichts.
+
 ## v1.16.1 — 2026-12-14 — Anzeige: Graph-Token „unbekannt“, Warnbox am Verschlüsseln-Haken, Darstellungskorrekturen
 
 - `/health` meldet `graph_token: null` (unbekannt), solange seit dem Start noch kein Graph-Aufruf ein Token verlangt hat; im Modus SMTP ist ein leerer Cache nach dem Start der Normalfall und bedeutet nicht, dass Graph nicht funktioniert. `true` und `false` bleiben für gültiges beziehungsweise angefordertes, aber fehlendes Token.

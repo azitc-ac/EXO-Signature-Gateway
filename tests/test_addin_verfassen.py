@@ -276,7 +276,7 @@ def test_handler_beendet_immer():
 
 
 def _handler_lauf(item_js: str, plattform: str = "iOS", antwort: str = "{html: '<p>SIG</p>'}",
-                  konf: str = "") -> dict:
+                  konf: str = "", ereignis: str = "beimVerfassen") -> dict:
     """Den echten Handler in Node ausführen, mit nachgebautem Office-Objekt."""
     import shutil
     import subprocess
@@ -303,9 +303,10 @@ globalThis.EXO_VERFASSEN = {clientId: 'C', authority: 'A', scope: 'S', api: 'htt
 globalThis.fetch = function (url) { protokoll.abrufe++; protokoll.url = url;
   return Promise.resolve({ok: true, json: function () { return Promise.resolve(ANTWORT); }}); };
 """.replace("PLATTFORM", json.dumps(plattform)).replace("ANTWORT", antwort).replace("KONF", konf) % item_js + av.handler_quelltext() + """
-handler({completed: function () { protokoll.fertig++; }});
+handlers[EREIGNIS]({completed: function () { protokoll.fertig++; }});
 setTimeout(function () { process.stdout.write(JSON.stringify(protokoll)); }, 50);
 """
+    js = js.replace("EREIGNIS", json.dumps(ereignis))
     out = subprocess.run([node, "-"], input=js, capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
 
@@ -377,6 +378,29 @@ def test_nur_text_ohne_text_in_der_antwort_setzt_nichts():
     p = _handler_lauf(_text_item(), plattform="PC", konf=_TEXT_KONF,
                       antwort="{html: '<p>SIG</p>'}")
     assert p["gesetzt"] is None and "kopf" not in p and p["fertig"] == 1
+
+
+@pytest.mark.parametrize("ereignis", ["beiEmpfaengern", "beiAbsender"])
+def test_nur_text_wechsel_setzt_keine_zweite_signatur_sondern_meldet(ereignis):
+    """OWA: setSignatureAsync ersetzt im Text-Format keinen vorhandenen Block. Beim
+    Wechsel von Empfänger oder Absender setzt das Add-in dort nichts neu und sagt es."""
+    p = _handler_lauf(_text_item(), plattform="PC", konf=_TEXT_KONF,
+                      antwort="{html: '<p>SIG</p>', text: 'Max Mustermann'}", ereignis=ereignis)
+    assert p["gesetzt"] is None and "kopf" not in p
+    assert p["hinweise"] == ["Im Nur-Text-Format wechselt die Signatur nicht automatisch."]
+    assert p["abrufe"] == 0 and p["fertig"] == 1
+
+
+def test_nur_text_start_setzt_weiter_den_text_block():
+    p = _handler_lauf(_text_item(), plattform="PC", konf=_TEXT_KONF,
+                      antwort="{html: '<p>SIG</p>', text: 'Max Mustermann'}",
+                      ereignis="beimVerfassen")
+    assert p["gesetzt"] == "Max Mustermann" and not p["hinweise"]
+
+
+def test_html_wechsel_setzt_die_signatur_weiter():
+    p = _handler_lauf(_mit_koerper("html"), plattform="PC", ereignis="beiEmpfaengern")
+    assert p["gesetzt"] == "<p>SIG</p>" and not p["hinweise"]
 
 
 def test_html_entwurf_bekommt_die_signatur_weiter():

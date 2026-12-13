@@ -320,6 +320,14 @@
           meldenEinmal('ohne_typ', 'Client nennt die Art des Entwurfs nicht \u2013 keine Signatur eingef\u00fcgt', schritt);
           return null;
         }
+        // Nur-Text-Entwurf, Empf\u00e4nger oder Absender ge\u00e4ndert: setSignatureAsync
+        // ersetzt im Text-Format einen vorhandenen Block nicht (auch nicht den eigenen,
+        // gemessen in OWA). Eine zweite Signatur w\u00e4re die Folge. Deshalb bleibt die
+        // erste stehen, und die Leiste sagt, dass sie nicht wechselt.
+        if (istText && !start) {
+          hinweis('Im Nur-Text-Format wechselt die Signatur nicht automatisch.');
+          return null;
+        }
         var antwortArt = art.composeType !== 'newMail';
         schritt = 'Antwortangaben lesen';
         var angaben = !antwortArt ? Promise.resolve(null)
