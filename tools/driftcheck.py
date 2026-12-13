@@ -18,10 +18,14 @@ from __future__ import annotations
 
 import argparse
 import ast
+import contextlib
 import hashlib
 import os
 import re
+import subprocess
 import sys
+import tarfile
+import tempfile
 from pathlib import Path
 
 GATEWAY = Path(__file__).resolve().parent.parent
@@ -205,6 +209,42 @@ def check_atomic_writes(rep: Report, roots: list[tuple[str, Path]]) -> None:
                              f"die Zieldatei erbt umask-Rechte (meist 644)")
     if hits and not rep.problems:
         rep.note(f"{hits} atomare Schreibvorgänge, alle mit chmod auf der Temp-Datei davor")
+
+
+@contextlib.contextmanager
+def relay_stand(relay: Path | None):
+    """Der Relay-Baum, gegen den verglichen wird: der Stand von `origin/main`, nicht der Arbeitsbaum.
+
+    Ein Arbeitsbaum kann auf einem beliebigen Branch stehen (lokaler Zweig mit nicht gepushter Arbeit,
+    uncommittete Änderungen); verglichen wird, was das Relay veröffentlicht hat. Ist `relay` ein Git-Klon
+    mit `origin/main`, wird dieser Stand per `git archive` in ein Temp-Verzeichnis entpackt (nur lesend,
+    der Arbeitsbaum bleibt unberührt) und dessen Pfad geliefert. Ohne Git oder ohne `origin/main`
+    (Verzeichnis ohne Klon) gilt der Baum, wie er ist. Liefert `(Pfad, Herkunft)`."""
+    if relay is None or not relay.is_dir():
+        yield relay, ""
+        return
+    try:
+        sha = subprocess.run(["git", "-C", str(relay), "rev-parse", "--verify", "-q", "origin/main^{commit}"],
+                             capture_output=True, text=True, timeout=30)
+        if sha.returncode != 0 or not sha.stdout.strip():
+            yield relay, "Arbeitsbaum (kein origin/main)"
+            return
+        archiv = subprocess.run(["git", "-C", str(relay), "archive", "--format=tar", "origin/main"],
+                                capture_output=True, timeout=120)
+    except (OSError, subprocess.SubprocessError):
+        yield relay, "Arbeitsbaum (git nicht verfügbar)"
+        return
+    if archiv.returncode != 0:
+        yield relay, "Arbeitsbaum (git archive gescheitert)"
+        return
+    with tempfile.TemporaryDirectory(prefix="relay-main-") as tmp:
+        import io
+        with tarfile.open(fileobj=io.BytesIO(archiv.stdout)) as t:
+            for m in t.getmembers():                 # nur Dateien/Ordner, keine Pfade nach außen
+                if not (m.isfile() or m.isdir()) or m.name.startswith("/") or ".." in Path(m.name).parts:
+                    raise ValueError(f"unzulässiger Eintrag im Relay-Archiv: {m.name}")
+            t.extractall(tmp)
+        yield Path(tmp), f"origin/main {sha.stdout.strip()[:8]}"
 
 
 def _relay_mirrored(relay: Path) -> list[tuple[str, str]]:
@@ -394,14 +434,17 @@ def main() -> int:
                     help="ohne Wirkung, für ältere Aufrufe")
     ap.add_argument("--relay", help="Pfad zum EXO-SMTP-Relay-Baum (Vorgabe: ../exo-smtp-relay)")
     args = ap.parse_args()
-    relay = Path(args.relay) if args.relay else (RELAY if RELAY.is_dir() else None)
+    relay_arbeitsbaum = Path(args.relay) if args.relay else (RELAY if RELAY.is_dir() else None)
 
     roots = [("Gateway", GATEWAY)]
     rep = Report()
     check_escapers(rep, roots)
     check_atomic_writes(rep, roots)
-    check_relay_mirrored(rep, relay)
-    check_relay_register(rep, relay)
+    with relay_stand(relay_arbeitsbaum) as (relay, herkunft):
+        if herkunft:
+            rep.note(f"Relay-Stand: {herkunft}")
+        check_relay_mirrored(rep, relay)
+        check_relay_register(rep, relay)
     check_secret_writes(rep, roots)
     check_gateway_template_secrets(rep)
     check_pinned_requirements(rep, roots)

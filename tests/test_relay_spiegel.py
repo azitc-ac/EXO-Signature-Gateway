@@ -46,3 +46,34 @@ def test_abweichung_wird_gemeldet(tmp_path):
     driftcheck.check_relay_mirrored(rep, relay)
     assert len(rep.problems) == 1
     assert "weicht vom Relay ab" in rep.problems[0]
+
+
+def _git(ort, *args):
+    subprocess.run(["git", "-C", str(ort), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+                   check=True, capture_output=True)
+
+
+def test_verglichen_wird_origin_main_nicht_der_arbeitsbaum(tmp_path):
+    """Der Relay-Arbeitsbaum kann auf einem lokalen Zweig mit nicht veröffentlichter Arbeit stehen.
+    Verglichen wird, was `origin/main` veröffentlicht hat."""
+    relay = tmp_path / "relay"
+    (relay / "tools").mkdir(parents=True)
+    (relay / "tools" / "driftcheck.py").write_text('MIRRORED = [("x.txt", "Test")]\n', encoding="utf-8")
+    (relay / "x.txt").write_text("veroeffentlicht\n", encoding="utf-8")
+    _git(relay, "init", "-q", "-b", "main")
+    _git(relay, "add", "-A")
+    _git(relay, "commit", "-q", "-m", "a")
+    _git(relay, "update-ref", "refs/remotes/origin/main", "HEAD")
+    _git(relay, "checkout", "-q", "-b", "nach-stable")
+    (relay / "x.txt").write_text("lokal, nicht gepusht\n", encoding="utf-8")
+    _git(relay, "commit", "-q", "-am", "lokal")
+    with driftcheck.relay_stand(relay) as (baum, herkunft):
+        assert herkunft.startswith("origin/main")
+        assert (baum / "x.txt").read_text(encoding="utf-8") == "veroeffentlicht\n"
+    assert (relay / "x.txt").read_text(encoding="utf-8") == "lokal, nicht gepusht\n", "Arbeitsbaum unberührt"
+
+
+def test_ohne_git_klon_gilt_der_baum_wie_er_ist(tmp_path):
+    (tmp_path / "f.txt").write_text("x", encoding="utf-8")
+    with driftcheck.relay_stand(tmp_path) as (baum, herkunft):
+        assert baum == tmp_path and "Arbeitsbaum" in herkunft
