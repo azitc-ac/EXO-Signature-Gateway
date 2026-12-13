@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.8 — 2026-12-14 — Übersicht: Erklärung zur Empfänger-Bilanz, Farben der Schutzzeilen
+
+- In der Zahlentabelle der Übersicht lassen sich die Zeilen „Empfänger-Bilanz: geprüfte Mails“ und „davon Empfänger ohne Ergebnis“ anklicken: Darunter erscheint über die volle Tabellenbreite eine Erklärung, was gezählt wird und warum die Null in der zweiten Zeile nur zusammen mit der ersten etwas aussagt. Ein zweiter Klick schließt sie wieder. Zeilen mit Erklärung tragen ein ⓘ und eine gepunktete Unterstreichung.
+- Die Schutzzeilen „davon Empfänger ohne Ergebnis“ und „Fehler (Gateway)“ zeigen eine Null jetzt grün und eine Zahl über 0 rot (bisher waren sie immer rot). Grün heißt gut, Gelb Achtung, Rot Fehler, Schwarz neutral; Zeilen ohne Bewertung wie „Verarbeitet“ bleiben schwarz.
+
+**Zu tun:** nichts.
+
 ## v1.16.7 — 2026-12-14 — Abwesenheit: eine Verbindung für alle Abfragen eines Abgleichs
 
 - Der Abwesenheits-Abgleich nutzt für seine Graph-Abfragen (Einstellung lesen, setzen, Kalender lesen) einen gemeinsamen Client mit Verbindungspool statt je Abfrage eine neue TLS-Verbindung. Das spart bei vielen Postfächern Verbindungsaufbau und Last; der Client wird am Ende jedes Abgleichs geschlossen, auch bei Abbruch.

@@ -91,26 +91,48 @@ function dismissWelcome() {
     Fehler samt „davon“, und die Schutzzeilen „Antworten in Ketten / davon
     Stapel verhindert“ (wo die Null die Meldung ist, muss die Zeile immer
     erscheinen). Alles andere hinter „Alle Zeilen“. -#}
-{% macro kz(label, k, action, art="", immer=false) %}
+{#- `hilfe`: Erklärung, die beim Klick auf den Zeilentext in einer eigenen Zeile über die volle Tabellenbreite
+    aufklappt (kzHilfe). Eigene Zeile statt Text in der Beschriftungsspalte: Die ist auf dem Telefon schmal. Für
+    Zeilen, die ohne Erklärung nicht zu deuten sind. -#}
+{% macro kz(label, k, action, art="", immer=false, hilfe="") %}
 {{ stat_row(label, stats_daily[k], stats_3d[k], stats_monthly_m2[k], stats_monthly_m1[k],
-            stats_monthly[k], stats_prev_yearly[k], stats_yearly[k], action, art, immer) }}
+            stats_monthly[k], stats_prev_yearly[k], stats_yearly[k], action, art, immer, hilfe) }}
 {% endmacro %}
 
-{% macro stat_row(label, d, d3, m2, m1, m, py, y, action, art="", immer=false) %}
+{% macro stat_row(label, d, d3, m2, m1, m, py, y, action, art="", immer=false, hilfe="") %}
+{#- Farbe je Zahl: grün = gut, gelb = Achtung, rot = Fehler, schwarz = neutral. Bei Zeilen mit `art`: eine Zahl über 0
+    trägt die Farbe der Art; eine 0 ist in den Schutzzeilen (`immer`) grün — dort IST die Null die gute Meldung —
+    sonst neutral. Beschriftung und Zahlen folgen derselben Regel. -#}
 {% set _f = {"fehler": "#dc2626", "warn": "#d97706"}.get(art, "") %}
+{% set _gut = "#15803d" if (_f and immer) else "" %}
+{% set _fd = _f if d else _gut %}
+{% set _f3 = _f if d3 else _gut %}
+{% set _fl = _f if (d or d3) else _gut %}
 <tr style="border-bottom:1px solid #f0f0f0"{% if not immer %} class="kz-mehr"{% endif %}>
-  <td style="padding:7px 0;font-size:13px;color:{{ _f or '#44403c' }};font-weight:500">{{ label }}</td>
-  <td style="padding:7px 10px;text-align:right;font-size:15px;font-weight:700;color:{{ _f or '#1c1917' }}">{{ stat_cell(d, action, today) }}</td>
-  <td style="padding:7px 10px;text-align:right;font-size:14px;font-weight:600;color:{{ _f or '#44403c' }}">{{ stat_cell_3d(d3, action) }}</td>
+  <td style="padding:7px 0;font-size:13px;color:{{ _fl or '#44403c' }};font-weight:500">
+    {%- if hilfe %}<button type="button" class="kz-hilfe-knopf" aria-expanded="false" onclick="kzHilfe(this)"
+        title="Klicken für eine Erklärung">{{ label }}&nbsp;ⓘ</button>
+    {%- else %}{{ label }}{% endif %}</td>
+  <td style="padding:7px 10px;text-align:right;font-size:15px;font-weight:700;color:{{ _fd or '#1c1917' }}">{{ stat_cell(d, action, today) }}</td>
+  <td style="padding:7px 10px;text-align:right;font-size:14px;font-weight:600;color:{{ _f3 or '#44403c' }}">{{ stat_cell_3d(d3, action) }}</td>
   <td class="col-m2" style="padding:7px 8px;text-align:right;font-size:13px;color:#a8a29e">{{ stat_cell(m2, action, prev_month_2) }}</td>
   <td class="col-m1" style="padding:7px 8px;text-align:right;font-size:13px;color:#a8a29e">{{ stat_cell(m1, action, prev_month_1) }}</td>
   <td style="padding:7px 10px;text-align:right;font-size:14px;color:#78716c">{{ stat_cell(m, action, today_month) }}</td>
   <td class="col-py" style="padding:7px 8px;text-align:right;font-size:13px;color:#a8a29e">{{ stat_cell(py, action, prev_year_str) }}</td>
   <td class="col-y" style="padding:7px 0 7px 8px;text-align:right;font-size:14px;color:#a8a29e">{{ stat_cell(y, action, today_year) }}</td>
 </tr>
+{% if hilfe %}<tr class="kz-hilfe-zeile{% if not immer %} kz-mehr{% endif %}" hidden>
+  <td colspan="8" class="kz-hilfe-text" style="color:#64748b">{{ hilfe }}</td>
+</tr>{% endif %}
 {% endmacro %}
 
 <style>
+/* Zahlentabelle: Zeilentext, der beim Klick eine Erklärung in einer eigenen Zeile aufklappt (kz(..., hilfe=...),
+   kzHilfe). Die Farbe des Erklärtextes kommt als Inline-Stil aus der Palette. */
+.kz-hilfe-knopf { background:none; border:0; border-bottom:1px dotted currentColor; padding:0; font:inherit;
+                  color:inherit; text-align:left; cursor:pointer; }
+.kz-hilfe-zeile > td { text-align:left; }
+.kz-hilfe-text { padding:2px 0 10px; max-width:44em; font-size:12px; line-height:1.45; }
 /* Pool-Zeile: Hover per CSS statt onmouseover/style.background (JS-Farben erreicht der Dunkelmodus nicht) */
 .pool-zeile:hover { background: #fafaf9; }
 [data-theme="dark"] .pool-zeile:hover { background: #262b3a; }
@@ -231,8 +253,10 @@ function dismissWelcome() {
       {{ kz("Antworten in Ketten", "antworten", "", immer=true) }}
       {{ kz("davon Stapel verhindert", "stapel_verhindert", "", immer=true) }}
       {#- Empfänger-Bilanz: die Null ist die Meldung, daher immer sichtbar, mit Bezugsgröße (geprüfte Mails). -#}
-      {{ kz("Empfänger-Bilanz: geprüfte Mails", "bilanz_geprueft", "", immer=true) }}
-      {{ kz("davon Empfänger ohne Ergebnis", "bilanz_luecke", "bilanz_luecke", "fehler", immer=true) }}
+      {{ kz("Empfänger-Bilanz: geprüfte Mails", "bilanz_geprueft", "", immer=true,
+            hilfe="Nach jeder angenommenen Mail rechnet das Gateway nach, ob jeder Empfänger ein Ergebnis bekommen hat: zugestellt, im Portal abgelegt, abgewiesen, zurückgehalten oder bewusst verworfen. Diese Zahl sind die Mails, bei denen das geschehen ist. Sie gehört zur Zeile darunter: „0 ohne Ergebnis“ sagt nur etwas, wenn hier eine Zahl über 0 steht. Steht hier 0, obwohl Post läuft, läuft die Prüfung nicht.") }}
+      {{ kz("davon Empfänger ohne Ergebnis", "bilanz_luecke", "bilanz_luecke", "fehler", immer=true,
+            hilfe="Mails, bei denen mindestens ein Empfänger am Ende kein Ergebnis hatte. Das Gateway hält die Mail dann in der Warteschlange zurück (Grund „Bilanz: Lücke“), damit nichts still verloren geht. Hier muss immer 0 stehen; jede andere Zahl ist ein Fehler im Gateway, den du bitte meldest.") }}
       {#- Korrekturen von Add-in-Signaturen: Schutzzeilen, sobald das Add-in an ist.
           „Add-in-Signatur ersetzt“ zählt nur bei ANTWORT_LETZTES_WORT=gateway. -#}
       {% if zeilen_zeigen.addin or stats_yearly.addin_korrigiert or stats_yearly.intern_korrigiert or stats_yearly.geteilt_entwurf %}
@@ -280,6 +304,12 @@ function kzAlleZeilen() {
   const alle = document.getElementById('kz-tabelle').classList.contains('eingeklappt');
   _kzZeigen(alle);
   try { localStorage.setItem('uebersichtAlleZeilen', alle ? '1' : '0'); } catch (e) { /* privat/gesperrt */ }
+}
+// Erklärung einer Zahlenzeile (kz(..., hilfe=...)): die Zeile darunter ein-/ausblenden.
+function kzHilfe(knopf) {
+  const zeile = knopf.closest('tr').nextElementSibling;
+  zeile.hidden = !zeile.hidden;
+  knopf.setAttribute('aria-expanded', zeile.hidden ? 'false' : 'true');
 }
 (function () {
   // Nichts einzuklappen (neue Installation): kein Knopf, der nichts tut.

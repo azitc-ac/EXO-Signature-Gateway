@@ -4661,3 +4661,86 @@ def test_abwesenheit_abgleichzeile_nennt_dauer_postfaecher_und_drosselung(seite)
         assert "Abgleich alle 10 Min., zuletzt" in t and " s für " not in t and t.endswith(".")
     finally:
         settings_store.update({"ABWESENHEIT_AKTIV": vorher})
+
+
+@pytest.mark.parametrize("thema", ["light", "dark"])
+@pytest.mark.parametrize("breite", [393, 1280])
+def test_dashboard_zahlenzeile_erklaerung_klappt_beim_klick_auf(seite, thema, breite, monkeypatch):
+    """„Empfänger-Bilanz: geprüfte Mails“ trägt eine Erklärung: zu Beginn verborgen, nach dem Klick auf den
+    Zeilentext in einer eigenen Zeile über die volle Tabellenbreite sichtbar, im Dunkelmodus nicht grell,
+    und sie sprengt die Seite nicht."""
+    import settings_store
+    echt = settings_store.get
+    monkeypatch.setattr(settings_store, "get",
+                        lambda k, *a, **kw: True if k == "SETUP_COMPLETE" else echt(k, *a, **kw))
+    pg = seite("/", breite=breite, thema=thema)
+    pg.wait_for_load_state("networkidle")
+    assert pg.evaluate("() => document.querySelectorAll('.kz-hilfe-knopf').length") >= 2
+    kopf = pg.locator(".kz-hilfe-knopf", has_text="Empfänger-Bilanz: geprüfte Mails")
+    text = pg.locator("tr.kz-hilfe-zeile .kz-hilfe-text", has_text="Steht hier 0, obwohl Post läuft")
+    assert not text.is_visible(), "Erklärung muss zu Beginn verborgen sein"
+    assert kopf.get_attribute("aria-expanded") == "false"
+    kopf.click()
+    assert text.is_visible(), "Klick auf den Zeilentext klappt die Erklärung nicht auf"
+    assert kopf.get_attribute("aria-expanded") == "true"
+    r = pg.evaluate("""() => {
+      const t = [...document.querySelectorAll('tr.kz-hilfe-zeile:not([hidden]) .kz-hilfe-text')][0];
+      const tab = document.getElementById('kz-tabelle').getBoundingClientRect();
+      const c = getComputedStyle(t).color.match(/\\d+/g).map(Number);
+      return {hell: (c[0] + c[1] + c[2]) / 3, breite: t.getBoundingClientRect().width, tabelle: tab.width,
+              rechts: t.getBoundingClientRect().right, fenster: document.documentElement.clientWidth,
+              seite: document.documentElement.scrollWidth};
+    }""")
+    assert r["rechts"] <= r["fenster"] + 1 and r["seite"] <= r["fenster"] + 1, f"Seite läuft über: {r}"
+    assert r["breite"] >= min(r["tabelle"], 44 * 12) - 2, f"Erklärung nutzt die Tabellenbreite nicht: {r}"
+    if thema == "dark":
+        assert r["hell"] > 120, f"Erklärung im Dunkelmodus zu dunkel: {r}"
+    else:
+        assert r["hell"] < 160, f"Erklärung im Hellmodus zu hell: {r}"
+    kopf.click()
+    assert not text.is_visible(), "zweiter Klick klappt wieder zu"
+
+
+
+@pytest.mark.parametrize("thema", ["light", "dark"])
+def test_dashboard_schutzzeilen_gruen_bei_null_rot_bei_treffern(seite, thema, monkeypatch):
+    """Grün = gut, rot = Fehler, schwarz = neutral: In den Schutzzeilen ist die Null grün, eine Zahl über 0 rot;
+    „Verarbeitet“ bleibt neutral."""
+    import settings_store
+    import stats
+    echt = settings_store.get
+    monkeypatch.setattr(settings_store, "get",
+                        lambda k, *a, **kw: True if k == "SETUP_COMPLETE" else echt(k, *a, **kw))
+
+    def farben(pg):
+        return pg.evaluate("""() => {
+          const zeile = t => [...document.querySelectorAll('#kz-tabelle tr')]
+            .find(tr => tr.cells[0] && tr.cells[0].innerText.trim().startsWith(t));
+          const f = t => { const tr = zeile(t); return tr && {
+            label: getComputedStyle(tr.cells[0]).color, heute: getComputedStyle(tr.cells[1]).color,
+            drei: getComputedStyle(tr.cells[2]).color}; };
+          return {luecke: f('davon Empfänger ohne Ergebnis'), fehler: f('Fehler (Gateway)'), verarbeitet: f('Verarbeitet')};
+        }""")
+
+    def rgb(s):
+        return tuple(int(x) for x in re.findall(r"\d+", s)[:3])
+
+    def gruen(c): return c[1] > c[0] + 40 and c[1] > c[2]
+    def rot(c): return c[0] > c[1] + 60 and c[0] > c[2] + 60
+    heute = dict(stats.get_today())
+    monkeypatch.setattr(stats, "get_today", lambda: {**heute, "bilanz_luecke": 0, "fehler_gateway": 0, "processed": 8})
+    pg = seite("/", breite=1280, thema=thema)
+    pg.wait_for_load_state("networkidle")
+    f = farben(pg)
+    for name in ("luecke", "fehler"):
+        for spalte in ("label", "heute", "drei"):
+            assert gruen(rgb(f[name][spalte])), f"{name}/{spalte} bei 0 nicht grün: {f[name]}"
+    for spalte in ("label", "heute", "drei"):
+        c = rgb(f["verarbeitet"][spalte])
+        assert not gruen(c) and not rot(c), f"Verarbeitet muss neutral bleiben: {f['verarbeitet']}"
+    monkeypatch.setattr(stats, "get_today", lambda: {**heute, "bilanz_luecke": 2, "fehler_gateway": 0, "processed": 8})
+    pg = seite("/", breite=1280, thema=thema)
+    pg.wait_for_load_state("networkidle")
+    f = farben(pg)
+    assert rot(rgb(f["luecke"]["heute"])) and rot(rgb(f["luecke"]["label"])), f["luecke"]
+    assert gruen(rgb(f["fehler"]["heute"])), "die andere Schutzzeile bleibt grün"
