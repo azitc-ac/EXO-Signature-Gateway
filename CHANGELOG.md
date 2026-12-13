@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.6 — 2026-12-14 — Abwesenheit: Dauer und Drosselung des Abgleichs sichtbar
+
+- Die Zeile unter „Kalender jetzt lesen“ nennt zusätzlich, wie lange der letzte Abgleich für wie viele Postfächer gebraucht hat und wie oft Microsoft dabei gedrosselt hat (HTTP 429). Dauert ein Lauf länger als der halbe Takt, schreibt das Gateway eine Warnung ins Protokoll; die Zeile zeigt so rechtzeitig, wann der Takt bei wachsender Postfachzahl nicht mehr reicht.
+
+**Zu tun:** nichts.
+
 ## v1.16.5 — 2026-12-14 — Sammelbestellung für tausende Postfächer: gesammeltes Speichern, Verteilerliste per Datei
 
 - Eine Sammelbestellung schrieb für jedes Postfach die Einwilligung und den Bezugsweg einzeln in die Einstellungen. Jeder Schreibvorgang speichert die gesamte Datei neu; bei mehreren tausend Postfächern summierte sich das auf Minuten, bevor die erste Bestellung beginnt und während des Laufs. Jetzt wird die Einwilligung für alle Postfächer in einem Schritt gespeichert, der Bezugsweg in Paketen zu 50 Postfächern sowie bei Ende, Pause, Abbruch und Fehler eines Laufs. Dazwischen liegt jede Vormerkung in einer kleinen Datei im Datenverzeichnis; nach einem Absturz oder Neustart holt der nächste Lauf sie nach, damit kein bestelltes Postfach ohne Bezugsweg bleibt.

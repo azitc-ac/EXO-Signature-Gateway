@@ -4637,3 +4637,27 @@ def test_warteschlange_zeigt_neu_verarbeiten_und_nur_loeschen(seite, thema, brei
     finally:
         for i in ids:
             held_mails.delete(i)
+
+
+def test_abwesenheit_abgleichzeile_nennt_dauer_postfaecher_und_drosselung(seite):
+    """Die Zeile unter „Kalender jetzt lesen“ trägt die laufende Zahl mit Bezugsgröße: Dauer, Zahl der
+    Postfächer, Drosselung durch Microsoft — und lässt sie weg, solange kein Lauf gemessen wurde."""
+    import settings_store
+    vorher = settings_store.get("ABWESENHEIT_AKTIV")
+    settings_store.update({"ABWESENHEIT_AKTIV": True})
+    try:
+        pg = seite("/abwesenheit", breite=1280)
+        pg.wait_for_load_state("networkidle")
+
+        def zeile(a):
+            pg.evaluate("a => abAbgleichZeigen(a)", a)
+            return pg.inner_text("#ab-abgleich")
+        basis = {"takt_min": 10, "letzter_lauf": "2026-12-14T10:00:00+00:00", "kalender_lesen": False}
+        t = zeile({**basis, "letzte_dauer_s": 81.5, "letzte_postfaecher": 5000, "letzte_drosselung": 0})
+        assert "81.5 s für 5000 Postfächer" in t and "gedrosselt" not in t
+        t = zeile({**basis, "letzte_dauer_s": 81.5, "letzte_postfaecher": 5000, "letzte_drosselung": 3})
+        assert "3× von Microsoft gedrosselt" in t
+        t = zeile({**basis, "letzte_dauer_s": None, "letzte_postfaecher": None, "letzte_drosselung": None})
+        assert "Abgleich alle 10 Min., zuletzt" in t and " s für " not in t and t.endswith(".")
+    finally:
+        settings_store.update({"ABWESENHEIT_AKTIV": vorher})
