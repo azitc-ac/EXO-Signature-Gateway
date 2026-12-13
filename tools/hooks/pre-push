@@ -1,0 +1,26 @@
+#!/bin/sh
+# Pre-push-Hook — versioniert, aktiv über `sh tools/hooks/installieren.sh`.
+#
+# Aufgabe: Alle Stable-Versionen heißen x.y.0. Ein NEUES Versions-Tag vX.Y.Z mit Z ungleich 0 wird nicht
+# gepusht — wer es von Hand setzt, umgeht sonst das Release-Werkzeug. Bereits vorhandene Tags und das Löschen
+# bleiben unberührt; andere Namen (z. B. nightly-archiv) auch.
+#
+# Git übergibt je Referenz eine Zeile auf der Standardeingabe:
+#     <lokale Referenz> <lokaler Stand> <entfernte Referenz> <entfernter Stand>
+nichts=0000000000000000000000000000000000000000
+while read -r lokal_ref lokal_sha remote_ref remote_sha; do
+    case "$remote_ref" in
+        refs/tags/v*) ;;
+        *) continue ;;
+    esac
+    [ "$remote_sha" = "$nichts" ] || continue      # Tag gibt es entfernt schon
+    [ "$lokal_sha" != "$nichts" ] || continue      # Löschen
+    tag=${remote_ref#refs/tags/}
+    if printf '%s\n' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' \
+        && ! printf '%s\n' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.0$'; then
+        echo "Push abgelehnt: Alle Stables heißen x.y.0 — das Tag $tag hat einen Patch ungleich 0." >&2
+        echo "Stable-Tags setzt nur das Release-Werkzeug (VERSION von Hand auf X.Y.0, Release-Commit)." >&2
+        exit 1
+    fi
+done
+exit 0

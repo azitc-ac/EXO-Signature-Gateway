@@ -74,3 +74,43 @@ def test_beide_pruefungen_sind_in_der_abnahme_und_im_modus_addin_entschieden():
     assert abnahme._tenant_ohne_kennung_anhaltend in abnahme.PRUEFUNGEN
     assert abnahme._quell_ip_liste_leer in abnahme.PRUEFUNGEN
     assert "_tenant_ohne_kennung_anhaltend" in abnahme.NUR_MIT_GATEWAY and "_quell_ip_liste_leer" in abnahme.NUR_MIT_GATEWAY
+
+
+# ── Regelprobe und Graph-Rückfall im Modus smtp ───────────────────────────────
+
+def test_regelprobe_im_smtp_modus_erklaert_die_fehlende_berechtigung(monkeypatch, einst):
+    import regel_probe
+    monkeypatch.setattr(settings_store, "reinject_mode", lambda: "smtp")
+    plan = {"hybrid": False, "postfach": "a@firma.example"}
+    for fehler in ("sendMail HTTP 403: Access is denied", "Kein Graph-Token", "sendMail HTTP 401: x"):
+        t = regel_probe._smtp_modus_hinweis(plan, fehler)
+        assert "Mail.Send" in t and "Signatur und S/MIME" in t and "eigene Post des Gateways" in t, fehler
+    assert regel_probe._smtp_modus_hinweis(plan, "Graph nicht erreichbar (ConnectError)") == ""    # kein Berechtigungsfehler
+    assert regel_probe._smtp_modus_hinweis({**plan, "hybrid": True}, "sendMail HTTP 403") == ""
+    monkeypatch.setattr(settings_store, "reinject_mode", lambda: "graph")
+    assert regel_probe._smtp_modus_hinweis(plan, "sendMail HTTP 403") == ""
+
+
+def test_regelprobe_befund_bleibt_warn_und_die_freigabe_wartezeit_erkennt_ihn_weiter(monkeypatch):
+    """Der Zusatztext steht HINTER dem Fehler: Die Wartezeit-Erkennung (Richtlinien-403) sucht im Text."""
+    import health_check
+    import regel_probe
+    monkeypatch.setattr(settings_store, "reinject_mode", lambda: "smtp")
+    fehler = "sendMail HTTP 403: ... [RAOP] ..."
+    detail = f"Probe nicht gesendet: {fehler}" + regel_probe._smtp_modus_hinweis({"hybrid": False}, fehler)
+    assert detail.startswith("Probe nicht gesendet: sendMail HTTP 403")
+    c = {"status": "warn", "detail": detail}
+    import abwesenheit
+    monkeypatch.setattr(abwesenheit, "zugriff_ursache", lambda d: abwesenheit.RICHTLINIE)
+    assert health_check._wartet_auf_freigabe("regel_greift", c) is True
+
+
+@pytest.mark.parametrize("modus,token,zustand,text", [("graph", "t", abnahme.ENTFAELLT, ""),
+                                                      ("smtp", "t", abnahme.OK, "Graph-Zugang vorhanden"),
+                                                      ("smtp", None, abnahme.OK, "Graph-Rückfall nicht verfügbar")])
+def test_graph_rueckfall_zeile(monkeypatch, modus, token, zustand, text):
+    import graph_client
+    monkeypatch.setattr(settings_store, "reinject_mode", lambda: modus)
+    monkeypatch.setattr(graph_client, "_acquire_token", lambda: token)
+    p = abnahme._graph_rueckfall()
+    assert p["zustand"] == zustand and text in p["befund"]

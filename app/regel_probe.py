@@ -338,6 +338,18 @@ def _cfg(adresse: str) -> dict:
     return mailbox_match.match_sender(settings_store.get("MAILBOX_CONFIG") or {}, adresse)
 
 
+def _smtp_modus_hinweis(plan: dict, fehler: str) -> str:
+    """Im Modus smtp braucht sonst nichts Mail.Send — die Probe schon. Fehlt die Berechtigung, sagt der Befund,
+    was das heißt (und was nicht), statt nur den Graph-Fehlercode zu zeigen."""
+    import settings_store
+    if plan.get("hybrid") or settings_store.reinject_mode() != "smtp":
+        return ""
+    if not (fehler.startswith("Kein Graph-Token") or "HTTP 401" in fehler or "HTTP 403" in fehler):
+        return ""
+    return (" Die Regelprobe sendet per Graph (Mail.Send) — dafür fehlt die Berechtigung; ohne Probe starten "
+            "Signatur und S/MIME für dieses Postfach nicht. Die eigene Post des Gateways ist davon nicht betroffen.")
+
+
 def _ergebnis(art: str, status: str, detail: str, laufzeit: float | None = None) -> dict:
     return {"ergebnis": art, "status": status, "detail": detail,
             "checked_at": _jetzt_str(), "laufzeit_s": laufzeit}
@@ -528,7 +540,7 @@ async def _durchlauf(adresse: str, plan: dict | None = None) -> dict:
             fehler = await _senden(adresse, probe_id, geheim)
         if fehler:
             log.warning("Regelprobe %s für %s: nicht gesendet — %s", probe_id, adresse, fehler)
-            return _ergebnis("fehler", "warn", f"Probe nicht gesendet: {fehler}")
+            return _ergebnis("fehler", "warn", f"Probe nicht gesendet: {fehler}" + _smtp_modus_hinweis(plan, fehler))
         log.info("Regelprobe %s für %s: gesendet%s", probe_id, adresse,
                  f" (über Exchange lokal an {plan['ziel']})" if plan["hybrid"] else "")
         naechste_suche = t0 + ANKUNFT_FRIST_S

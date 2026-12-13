@@ -1458,6 +1458,24 @@ def _tenant_ohne_kennung_anhaltend() -> dict:
     return _punkt(name, OK, "Keine anhaltende Post ohne Tenant-Kennung.")
 
 
+def _graph_rueckfall() -> dict:
+    """Hinweiszeile (kein Befund): Im Modus smtp geht die eigene Post über den Smarthost, Graph ist nur der Rückfall.
+    Fehlt der Graph-Zugang, entfällt der Rückfall — ein gescheiterter SMTP-Versand landet dann in der Warteschlange."""
+    import settings_store
+    name = "Graph-Rückfall für eigene Post"
+    if settings_store.reinject_mode() != "smtp":
+        return _punkt(name, ENTFAELLT, "Nur im Modus SMTP: Dort ist Graph der Rückfall der eigenen Post.")
+    try:
+        import graph_client
+        token = graph_client._acquire_token()
+    except Exception as exc:                             # noqa: BLE001
+        return _punkt(name, UNBEKANNT, f"Graph-Zugang nicht prüfbar ({type(exc).__name__}).")
+    if token:
+        return _punkt(name, OK, "Graph-Zugang vorhanden: Scheitert der SMTP-Versand der eigenen Post, greift Graph.")
+    return _punkt(name, OK, "Hinweis: Graph-Rückfall nicht verfügbar (kein Graph-Zugang). Scheitert der SMTP-Versand "
+                  "der eigenen Post, geht sie in die Warteschlange.")
+
+
 QUELL_IP_ANLAUF_S = 900   # so lange nach dem Start ist eine noch leere Liste normal
 
 
@@ -1490,7 +1508,7 @@ PRUEFUNGEN = (_aussenadresse, _tls, _tls_neustart, _anmeldung, _naa, _exchange,
               _admin_passwort, _update_dienst, _fair_use, _wartende_zertifikate, _tls_rueckweg, _direktversand_probe, _dmarc_berichte,
               _smime_regeln_stand,
               _bestand_durchsicht, _tenant_herkunft, _quell_ip_liste, _exo_erkennung,
-              _tenant_ohne_kennung_anhaltend, _quell_ip_liste_leer,
+              _tenant_ohne_kennung_anhaltend, _quell_ip_liste_leer, _graph_rueckfall,
               _csp_berichte, _notbetrieb_lokal, _teams_katalog_signatur, _teams_katalog_notfall)
 
 
@@ -1519,6 +1537,7 @@ NUR_MIT_GATEWAY = {
     "_tenant_herkunft": "Herkunft der Post aus dem Exchange-Weg",
     "_tenant_ohne_kennung_anhaltend": "Post ohne Tenant-Kennung hält an",
     "_quell_ip_liste_leer": "Liste der Exchange-Bereiche leer",
+    "_graph_rueckfall": "Graph-Rückfall für eigene Post",
     "_notbetrieb_lokal": "Notbetrieb",
     "_wartende_zertifikate": "Wartende Empfängerzertifikate",
     "_bestand_durchsicht": "Empfängerzertifikate ohne Aussteller",

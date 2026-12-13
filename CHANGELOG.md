@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.172 — 2026-12-13 — SMTP-Modus: Hinweise zu Regelprobe und Graph-Rückfall
+
+- Fehlt im Modus SMTP die Berechtigung Mail.Send, sagt der Befund der Regelprobe, was das bedeutet: Die Probe sendet per Graph, ohne sie starten Signatur und S/MIME für das Postfach nicht; die eigene Post des Gateways ist davon nicht betroffen.
+- Die Abnahme zeigt im Modus SMTP die Hinweiszeile „Graph-Rückfall für eigene Post“: Ohne Graph-Zugang entfällt der Rückfall, und eine gescheiterte eigene Mail geht in die Warteschlange.
+
+**Zu tun:** nichts.
+
 ## v1.15.171 — 2026-12-13 — Härtung: Sitzungs-Cookie hinter TLS-Proxy, Warnungen am Eingang, keine Meldung an Unbekannte
 
 - **Sitzungs-Cookie hinter einem TLS-Proxy:** Das Cookie trägt das Merkmal „Secure“ auch dann, wenn ein Proxy TLS beendet und im Gateway kein Zertifikat liegt. Es genügt eine https-Anfrage von einem vertrauten Proxy (Webserver-Auswertung von `X-Forwarded-Proto`, standardmäßig nur von 127.0.0.1) oder der neue Schalter „Das Gateway steht hinter einem TLS-Proxy“ unter Erweitert.
