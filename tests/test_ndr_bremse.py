@@ -39,6 +39,9 @@ def test_handler_sendet_ueber_der_grenze_keine_meldung_und_zaehlt(monkeypatch):
     import stats
     gesendet = []
     monkeypatch.setattr(ndr_bremse, "LIMIT", 2)
+    import intern
+    monkeypatch.setattr(intern, "_postfaecher", lambda: {"max@firma.example"})
+    monkeypatch.setattr(intern, "_domaenen", lambda: {"firma.example"})
     import reinject
     monkeypatch.setattr(reinject, "umgeleitet", lambda: True)
     monkeypatch.setattr(reinject, "send", lambda *a, **k: gesendet.append(a))
@@ -72,9 +75,24 @@ def test_meldung_nur_an_absender_der_eigenen_domaenen(monkeypatch):
     assert stats.get().get("ndr_extern_unterdrueckt", 0) - vorher == 1
 
 
-def test_ohne_bekannte_domaenen_wird_wie_bisher_gemeldet(monkeypatch):
-    """Lässt sich „extern“ nicht belegen (nichts bekannt), geht die Meldung hinaus — lieber eine zu viel."""
+def test_ohne_bekannte_domaenen_keine_meldung_an_unbekannte_absender(monkeypatch):
+    """Vor der Ersteinrichtung (weder Postfächer noch Domänen bekannt) lässt sich „intern“ nicht belegen: keine
+    Meldung an den Absender — er kann gefälscht sein (Rückstreuung)."""
+    import stats
     handler, gesendet = _ndr_fixture(monkeypatch, set(), set())
+    vorher = stats.get().get("ndr_extern_unterdrueckt", 0)
+    handler._send_ndr("max@firma.example", ["x@extern.example"])
+    assert gesendet == []
+    assert stats.get().get("ndr_extern_unterdrueckt", 0) - vorher == 1
+
+
+def test_ohne_bekannte_domaenen_bekommt_ein_konfiguriertes_postfach_die_meldung(monkeypatch):
+    import settings_store
+    handler, gesendet = _ndr_fixture(monkeypatch, set(), set())
+    echt = settings_store.get
+    monkeypatch.setattr(settings_store, "get", lambda k, *a, **kw:
+                        {"g1": {"sig": True, "primary": "max@firma.example"}} if k == "MAILBOX_CONFIG"
+                        else echt(k, *a, **kw))
     handler._send_ndr("max@firma.example", ["x@extern.example"])
     assert len(gesendet) == 1
 

@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.171 — 2026-12-13 — Härtung: Sitzungs-Cookie hinter TLS-Proxy, Warnungen am Eingang, keine Meldung an Unbekannte
+
+- **Sitzungs-Cookie hinter einem TLS-Proxy:** Das Cookie trägt das Merkmal „Secure“ auch dann, wenn ein Proxy TLS beendet und im Gateway kein Zertifikat liegt. Es genügt eine https-Anfrage von einem vertrauten Proxy (Webserver-Auswertung von `X-Forwarded-Proto`, standardmäßig nur von 127.0.0.1) oder der neue Schalter „Das Gateway steht hinter einem TLS-Proxy“ unter Erweitert.
+- **Herkunftsprüfung:** Kommt an mindestens zwei der letzten drei Tage Post aus dem Exchange-Weg ohne Tenant-Kennung an und ist die strenge Prüfung aus, erscheint eine Aufgabe mit Banner und Link zum Schalter „Post ohne Tenant-Kennung abweisen“.
+- **Quell-IP-Prüfung:** Ist nach dem Anlauf (15 Minuten) keine Exchange-Adressliste geladen oder der Abruf seit Tagen gescheitert, erscheint eine Aufgabe mit Banner, denn die Prüfung lässt dann jede Quelle durch.
+- **Unzustellbarkeitsmeldungen:** Solange weder Postfächer noch Domänen bekannt sind (vor der Ersteinrichtung), bekommen nur erkannte eigene Absender eine Meldung; an andere geht keine (Schutz vor Rückstreuung).
+
+**Zu tun:** nichts.
+
 ## v1.15.170 — 2026-12-13 — SMTP-Modus: eigene Post des Gateways über Port 25
 
 - Im SMTP-Modus versendet das Gateway seine eigenen Mails — Berichte, Warnungen, Portal-Benachrichtigungen, Zertifikatsmeldungen und Unzustellbarkeitsmeldungen — über denselben Smarthost-Weg wie jede bearbeitete Mail. Graph wird nur noch benutzt, wenn dieser Weg scheitert; das steht dann als Warnung im Protokoll. Bleibt der Zustellstatus nach einem Abbruch unklar oder steht kein Graph-Zugang zur Verfügung, geht die Mail in die Warteschlange statt ein zweites Mal hinaus. Unzustellbarkeitsmeldungen erscheinen damit nicht mehr in den Gesendeten Elementen des Absenders. Die Graph-Modi verhalten sich unverändert.

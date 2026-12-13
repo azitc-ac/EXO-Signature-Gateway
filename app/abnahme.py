@@ -1439,6 +1439,48 @@ def _teams_katalog_notfall() -> dict:
     return teams_katalog.pruefung("notfall")
 
 
+def _tenant_ohne_kennung_anhaltend() -> dict:
+    """Aufgabe zur Herkunftsprüfung: Post aus dem Exchange-Weg kommt auch an mehreren Tagen ohne Tenant-Kennung
+    an, die strenge Prüfung ist aber aus. Ein einzelner Ausreißer meldet nichts; die Abnahme-Zeile
+    `_tenant_herkunft` bleibt die vollständige Auskunft."""
+    import settings_store
+    import stats
+    name = "Post ohne Tenant-Kennung hält an"
+    if settings_store.get("RELAY_TENANT_CHECK") is False or settings_store.get("RELAY_TENANT_STRENG") is True:
+        return _punkt(name, OK, "Die strenge Herkunftsprüfung ist eingeschaltet oder bewusst ausgeschaltet.")
+    tage = stats.tage_mit("tenant_ohne_kopf", 3)
+    if tage >= 2:
+        return _punkt(name, OFFEN,
+                      f"An {tage} der letzten 3 Tage kam Post aus dem Exchange-Weg ohne Tenant-Kennung und wurde "
+                      "angenommen; die Herkunftsprüfung weist sie nicht ab.",
+                      "Im Protokoll nach „keine CrossTenant-Id“ suchen und die Quelle klären; danach unter "
+                      "Erweitert → Quell-IP-Allowlist „Post ohne Tenant-Kennung abweisen“ einschalten.")
+    return _punkt(name, OK, "Keine anhaltende Post ohne Tenant-Kennung.")
+
+
+QUELL_IP_ANLAUF_S = 900   # so lange nach dem Start ist eine noch leere Liste normal
+
+
+def _quell_ip_liste_leer() -> dict:
+    """Aufgabe zur Quell-IP-Prüfung: Die Liste der Exchange-Bereiche ist nach dem Anlauf leer (oder veraltet),
+    sodass die Prüfung jede Quelle durchlässt. Eine bewusst abgeschaltete Prüfung ist hier kein Befund
+    (die Abnahme-Zeile `_quell_ip_liste` zeigt sie weiter)."""
+    import settings_store
+    import smtp_acl
+    import stats
+    from datetime import datetime, timezone
+    if settings_store.get("SMTP_SOURCE_ACL_ENABLED") is False:
+        return _punkt("Quell-IP-Liste leer", OK, "Die Prüfung ist bewusst ausgeschaltet.")
+    try:
+        lauf = (datetime.now(timezone.utc) - datetime.fromisoformat(stats.get_session_start())).total_seconds()
+    except Exception:                                    # noqa: BLE001
+        lauf = QUELL_IP_ANLAUF_S + 1
+    if not smtp_acl.range_count() and lauf < QUELL_IP_ANLAUF_S:
+        return _punkt("Quell-IP-Liste leer", OK, "Das Gateway ist eben erst gestartet; die Liste wird geladen.")
+    p = _quell_ip_liste()
+    return p if p["zustand"] == OFFEN else _punkt("Quell-IP-Liste leer", OK, p.get("befund", ""))
+
+
 PRUEFUNGEN = (_aussenadresse, _tls, _tls_neustart, _anmeldung, _naa, _exchange,
               _postfaecher, _signaturvorlage, _vorlage_standard_doppelt, _rueckweg, _regel_empfaenger, _regel_kennung,
               _regel_auto_ausnahme, _implicit_anmeldung,
@@ -1448,6 +1490,7 @@ PRUEFUNGEN = (_aussenadresse, _tls, _tls_neustart, _anmeldung, _naa, _exchange,
               _admin_passwort, _update_dienst, _fair_use, _wartende_zertifikate, _tls_rueckweg, _direktversand_probe, _dmarc_berichte,
               _smime_regeln_stand,
               _bestand_durchsicht, _tenant_herkunft, _quell_ip_liste, _exo_erkennung,
+              _tenant_ohne_kennung_anhaltend, _quell_ip_liste_leer,
               _csp_berichte, _notbetrieb_lokal, _teams_katalog_signatur, _teams_katalog_notfall)
 
 
@@ -1474,6 +1517,8 @@ NUR_MIT_GATEWAY = {
     "_quell_ip_liste": "Adressbereiche von Exchange",
     "_exo_erkennung": "Exchange-Erkennung am Eingang",
     "_tenant_herkunft": "Herkunft der Post aus dem Exchange-Weg",
+    "_tenant_ohne_kennung_anhaltend": "Post ohne Tenant-Kennung hält an",
+    "_quell_ip_liste_leer": "Liste der Exchange-Bereiche leer",
     "_notbetrieb_lokal": "Notbetrieb",
     "_wartende_zertifikate": "Wartende Empfängerzertifikate",
     "_bestand_durchsicht": "Empfängerzertifikate ohne Aussteller",

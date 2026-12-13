@@ -87,6 +87,11 @@ AUFGABEN: tuple[Aufgabe, ...] = (
             abnahme._tls_neustart, "/setup#step-le", dringend=True),
     Aufgabe("lizenz", "Lizenz an die Zahl der Postfächer anpassen",
             abnahme._fair_use, "/settings/connect#lizenz", dringend=True),
+    # Dauerzustände wie „postfaecher“: kein Nachholschritt nach einem Update → ohne `seit`.
+    Aufgabe("tenant-ohne-kennung", "Post ohne Tenant-Kennung klären, dann die strenge Herkunftsprüfung einschalten",
+            abnahme._tenant_ohne_kennung_anhaltend, "/advanced#quell-ip", dringend=True),
+    Aufgabe("quell-ip-liste", "Exchange-Adressbereiche für die Quell-IP-Prüfung laden",
+            abnahme._quell_ip_liste_leer, "/advanced#quell-ip", dringend=True),
     Aufgabe("benachrichtigung", "Benachrichtigung der Verwaltung einrichten",
             abnahme._benachrichtigung,
             "/settings#benachrichtigungen"),

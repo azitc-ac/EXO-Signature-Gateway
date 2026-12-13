@@ -331,7 +331,8 @@ def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
               override_body: str | None = None, abgelehnt: dict | None = None) -> None:
     # Nur Absender aus den eigenen Tenant-Domänen bekommen eine Meldung: Bei eingehender Post ist der
     # Absender oft gefälscht — eine Meldung an ihn wäre Rückstreuung (Backscatter). Sind weder
-    # Postfächer noch Domänen bekannt, lässt sich „extern“ nicht belegen: dann wie bisher melden.
+    # Postfächer noch Domänen bekannt (vor der Ersteinrichtung), lässt sich „intern“ nicht belegen: dann
+    # keine Meldung — nur, wer als eigener Absender erkannt ist (Postfach-Konfiguration, Hybrid), bekommt sie.
     import intern as _intern_ndr
     _pf, _dom = _intern_ndr._postfaecher(), _intern_ndr._domaenen()
     import exo_mailboxes as _exo_ndr
@@ -339,9 +340,9 @@ def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
     _eigen = (_intern_ndr.ist_intern(original_sender, _pf, _dom)
               or _exo_ndr.ist_hybrid(original_sender)      # Hybrid-Nutzer, auch nach Neustart (Markierung)
               or bool(mailbox_match.match_sender(settings_store.get("MAILBOX_CONFIG") or {}, original_sender)))
-    if (_pf or _dom) and not _eigen:
-        log.warning("Unzustellbarkeitsmeldung an externen Absender %s entfällt (Rückstreuung vermeiden)",
-                    original_sender)
+    if not _eigen:
+        log.warning("Unzustellbarkeitsmeldung an %s entfällt (Rückstreuung vermeiden): %s", original_sender,
+                    "externer Absender" if (_pf or _dom) else "noch keine Postfächer oder Domänen bekannt")
         stats.increment("ndr_extern_unterdrueckt")
         return
     import ndr_bremse

@@ -273,6 +273,21 @@ def get_last_n_days(n: int) -> dict:
     return result
 
 
+def tage_mit(key: str, n: int) -> int:
+    """An wie vielen der letzten n Kalendertage (heute eingeschlossen) ist der Zähler `key` größer als 0?"""
+    from datetime import timedelta
+    try:
+        if not _DAILY_FILE.exists():
+            return 0
+        data = json.loads(_DAILY_FILE.read_text())
+        heute_ = heute()
+        return sum(1 for i in range(n)
+                   if int(data.get((heute_ - timedelta(days=i)).strftime("%Y-%m-%d"), {}).get(key, 0)) > 0)
+    except Exception as exc:
+        log.warning("stats: tage_mit error: %s", exc)
+        return 0
+
+
 def get_period(year: int, month: int | None = None) -> dict:
     """Aggregate stats_daily.json for a given year (and optionally month).
 

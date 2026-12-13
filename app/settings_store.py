@@ -302,6 +302,7 @@ DEFAULTS: dict = {
     # ⚠️ Die FREIGABE steht in der Geräteliste (`relay_hosts`), nicht hier.
     # Eine zweite Liste erlaubter Quellnetze ohne Absender- und Zielprüfung
     # (`SMTP_ACL_EXTRA_CIDRS`) gibt es nicht mehr.
+    "WEBUI_HINTER_TLS_PROXY": False,   # Weboberfläche liegt hinter einem TLS-Proxy → Sitzungs-Cookie immer „Secure“
     "RELAY_TENANT_STRENG": False,      # Post aus dem EXO-Weg OHNE CrossTenant-Id abweisen (554)
     "RELAY_TENANT_CHECK": True,        # Post aus EXO-IP-Raum muss aus eigenem Tenant sein (CrossTenant-Id)
     "SMTP_RELAY_ENABLED": False,       # bewusste Freischaltung, Vorgabe aus

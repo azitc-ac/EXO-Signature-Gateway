@@ -38,8 +38,13 @@ from webui.hilfen import _build_redirect_uri
 router = APIRouter()
 
 
-def _cookie_secure() -> bool:
-    """`Secure`-Flag nur setzen, wenn das Gateway TLS ausliefert.
+def _cookie_secure(request: Request | None = None) -> bool:
+    """`Secure`-Flag nur setzen, wenn die Anmeldung über TLS läuft.
+
+    TLS liegt vor, wenn das Gateway selbst TLS ausliefert (lokales Zertifikat), die Anfrage laut Server als
+    https ankam (hinter einem Proxy gilt `X-Forwarded-Proto` nur von dessen vertrauter Adresse — die Auswertung
+    übernimmt der Webserver, nicht dieser Code) oder der Betreiber das Gateway als „hinter einem TLS-Proxy“
+    ausgewiesen hat (`WEBUI_HINTER_TLS_PROXY`).
 
     Vor dem Zertifikat bedient das Gateway die Weboberfläche über HTTP (main.py
     schaltet TLS erst mit vorhandenem Cert). Ein `Secure`-Cookie würde dann über
@@ -47,7 +52,9 @@ def _cookie_secure() -> bool:
     haftet aber nicht, und man kommt nicht in die Einrichtung. Sobald TLS steht,
     wird das Flag gesetzt und der Schutz greift wie zuvor."""
     from pathlib import Path
-    return Path(config.SMTP_TLS_CERT).exists()
+    if Path(config.SMTP_TLS_CERT).exists() or settings_store.get("WEBUI_HINTER_TLS_PROXY") is True:
+        return True
+    return request is not None and request.url.scheme == "https"
 
 
 def _sso_external_host() -> str:
@@ -507,7 +514,7 @@ async def auth_callback(
         response = RedirectResponse(next_url, status_code=302)
         response.set_cookie(
             sso_mod.SESSION_COOKIE, cookie_val,
-            max_age=sso_mod.SESSION_TTL, httponly=True, samesite="lax", secure=_cookie_secure(),
+            max_age=sso_mod.SESSION_TTL, httponly=True, samesite="lax", secure=_cookie_secure(request),
         )
         return response
 
@@ -610,7 +617,7 @@ async def auth_callback_implicit(request: Request):
     response = RedirectResponse(next_url, status_code=302)
     response.set_cookie(
         sso_mod.SESSION_COOKIE, cookie_val,
-        max_age=sso_mod.SESSION_TTL, httponly=True, samesite="lax", secure=_cookie_secure(),
+        max_age=sso_mod.SESSION_TTL, httponly=True, samesite="lax", secure=_cookie_secure(request),
     )
     return response
 
@@ -724,7 +731,7 @@ async def api_sso_paste(request: Request):
     resp = JSONResponse({"ok": True, "upn": upn})
     resp.set_cookie(
         sso_mod.SESSION_COOKIE, cookie_val,
-        max_age=sso_mod.SESSION_TTL, httponly=True, samesite="lax", secure=_cookie_secure(),
+        max_age=sso_mod.SESSION_TTL, httponly=True, samesite="lax", secure=_cookie_secure(request),
     )
     return resp
 
@@ -745,7 +752,7 @@ async def auth_local(request: Request):
         resp = JSONResponse({"ok": True})
         resp.set_cookie(
             sso_mod.SESSION_COOKIE, cookie_val,
-            max_age=sso_mod.SESSION_TTL, httponly=True, samesite="lax", secure=_cookie_secure(),
+            max_age=sso_mod.SESSION_TTL, httponly=True, samesite="lax", secure=_cookie_secure(request),
         )
         log.info("Local admin login")
         # Send notification about local admin login (fire-and-forget)

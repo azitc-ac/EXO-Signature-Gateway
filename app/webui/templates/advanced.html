@@ -554,6 +554,24 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
 
 <h2 style="margin:32px 0 14px;font-size:17px">Sicherheit am Eingang</h2>
 
+<!-- ── Weboberfläche hinter einem TLS-Proxy ───────────────────────────────── -->
+<div class="wizard-step" id="tls-proxy" style="border-color:#78716c22;margin-bottom:20px">
+  <div class="step-header">
+    <span class="step-badge" style="background:#0369a1;font-size:10px">Security</span>
+    <span class="step-title">Weboberfläche hinter einem TLS-Proxy</span>
+  </div>
+  <div class="step-body">
+    <label style="display:flex;gap:10px;align-items:center;margin-bottom:6px;cursor:pointer">
+      <input type="checkbox" id="hinter-tls-proxy" {% if s.WEBUI_HINTER_TLS_PROXY %}checked{% endif %} onchange="hinterTlsProxyToggle()">
+      <span style="font-size:13px">Das Gateway steht hinter einem TLS-Proxy</span>
+      <span id="hinter-tls-proxy-result" style="font-size:12px;margin-left:6px"></span>
+    </label>
+    <p class="hint" style="margin:0 0 4px 30px">
+      Einschalten, wenn ein Proxy TLS beendet und hier kein Zertifikat liegt: Das Sitzungs-Cookie wird dann nur über https gesendet.
+    </p>
+  </div>
+</div>
+
 <!-- ── SMTP-Quell-IP-Allowlist ────────────────────────────────────────────── -->
 <div class="wizard-step" id="quell-ip" style="border-color:#78716c22;margin-bottom:20px">
   <div class="step-header">
@@ -1663,6 +1681,11 @@ async function aclToggle() {
   // Sofort-Schalter (reiner Schalter ohne Begleitfeld): speichert über savePartial
   await savePartial({SMTP_SOURCE_ACL_ENABLED: document.getElementById('acl-enabled').checked},
                     'acl-enabled-result', 'advanced:acl');
+}
+async function hinterTlsProxyToggle() {
+  // Sofort-Schalter (reiner Schalter ohne Begleitfeld)
+  await savePartial({WEBUI_HINTER_TLS_PROXY: document.getElementById('hinter-tls-proxy').checked},
+                    'hinter-tls-proxy-result', 'advanced:tlsproxy');
 }
 async function tenantStrengToggle() {
   // Sofort-Schalter wie die Allowlist

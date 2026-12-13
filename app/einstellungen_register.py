@@ -280,6 +280,7 @@ REGISTER: dict[str, E] = {
               "in advanced.html nennt den Weg, damit er nicht unbemerkt bleibt."),
     "REINJECT_MODE": E(art=OPTION, ort="setup.html"),
     "RELAY_TENANT_STRENG": E(art=OPTION, ort="advanced.html"),
+    "WEBUI_HINTER_TLS_PROXY": E(art=OPTION, ort="advanced.html"),
     "SMTP_PROXY_QUELLEN": E(art=OPTION, ort="advanced.html"),
     "HOSTS_EINTRAEGE": E(art=OPTION, ort="advanced.html"),
     "EXO_ERKENNUNG": E(art=OPTION, ort="advanced.html"),

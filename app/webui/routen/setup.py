@@ -548,7 +548,7 @@ async def api_change_password(request: Request, user: str = Depends(_require_adm
         resp.set_cookie(sso_mod.SESSION_COOKIE,
                         sso_mod.create_session_cookie(LOKALER_ADMIN, local=True),
                         max_age=sso_mod.SESSION_TTL, httponly=True, samesite="lax",
-                        secure=_cookie_secure())
+                        secure=_cookie_secure(request))
     return resp
 
 
