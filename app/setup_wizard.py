@@ -1631,14 +1631,14 @@ def run_notification_dg_update(members: list[str],
         return {"ok": False, "email": "", "output": "CLIENT_ID oder TENANT_DOMAIN nicht konfiguriert"}
 
     cert = str(_AUTH_CERT_PATH)
-    # Build comma-separated member list for PS (PS script splits on comma internally)
-    members_csv = ",".join(members) if members else ""
+    # Mitglieder per Datei (ps_text.listendatei), nie im Skripttext: Skript und Argument sind unter Linux
+    # auf 128 KiB je Argument begrenzt.
     gateway_name = settings_store.get("GATEWAY_NAME") or "EXO Signature Gateway"
     dg_alias = "".join(ch for ch in gateway_name if ch.isalnum()) + "Notifications"
     # Literal, kein Wert aus dem Formular — nichts Einschleusbares im Skript
     require_auth = "$false" if accept_external else "$true"
 
-    ps_script = f"""
+    ps_script = f"""param([string]$membersFile = '')
 $ErrorActionPreference = 'Stop'
 $cert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
     '{_ps_lit(cert)}', [string]$null,
@@ -1651,10 +1651,9 @@ if (-not $dg) {{
     $dg = New-DistributionGroup -Name $dgName -Alias $dgAlias -Type Distribution -MemberJoinRestriction Closed -MemberDepartRestriction Closed -ErrorAction Stop
 }}
 Set-DistributionGroup -Identity $dg.Identity -RequireSenderAuthenticationEnabled {require_auth} -HiddenFromAddressListsEnabled $true -ErrorAction Stop
-$membersStr = '{_ps_lit(members_csv)}'
 $desired = @()
-if ($membersStr) {{
-    $desired = $membersStr -split ',' | ForEach-Object {{ $_.Trim() }} | Where-Object {{ $_ -ne '' }}
+if ($membersFile) {{
+    $desired = @(Get-Content -LiteralPath $membersFile -Encoding UTF8 | ForEach-Object {{ $_.Trim() }} | Where-Object {{ $_ -ne '' }})
 }}
 $current = @(Get-DistributionGroupMember -Identity $dg.Identity -ErrorAction SilentlyContinue | Select-Object -ExpandProperty PrimarySmtpAddress)
 foreach ($m in $desired) {{
@@ -1672,10 +1671,11 @@ Write-Output (@{{ok=$true; email=$email}} | ConvertTo-Json -Compress)
 Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue
 """
     try:
-        proc = subprocess.run(
-            ["pwsh", "-NoProfile", "-NonInteractive", "-Command", ps_script],
-            capture_output=True, text=True, timeout=180,
-        )
+        with ps_text.listendatei(members) as liste, ps_text.skriptdatei(ps_script) as skript:
+            cmd = ["pwsh", "-NoProfile", "-NonInteractive", "-File", skript]
+            if members:
+                cmd += ["-membersFile", liste]
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=dg_zeitlimit(180, len(members)))
         output = ps_text.ausgabe(proc)
         import json as _json
         for line in proc.stdout.strip().splitlines():
@@ -1734,10 +1734,11 @@ Write-Output (@{{ok=$true; email=$email}} | ConvertTo-Json -Compress)
 Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue
 """
     try:
-        proc = subprocess.run(
-            ["pwsh", "-NoProfile", "-NonInteractive", "-Command", ps_script],
-            capture_output=True, text=True, timeout=120,
-        )
+        with ps_text.skriptdatei(ps_script) as skript:
+            proc = subprocess.run(
+                ["pwsh", "-NoProfile", "-NonInteractive", "-File", skript],
+                capture_output=True, text=True, timeout=120,
+            )
         output = ps_text.ausgabe(proc)
         import json as _json
         for line in proc.stdout.strip().splitlines():
@@ -1815,10 +1816,11 @@ Write-Output (@{{ok=$true; email="$email"; created=$created}} | ConvertTo-Json -
 Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue
 """
     try:
-        proc = subprocess.run(
-            ["pwsh", "-NoProfile", "-NonInteractive", "-Command", ps_script],
-            capture_output=True, text=True, timeout=120,
-        )
+        with ps_text.skriptdatei(ps_script) as skript:
+            proc = subprocess.run(
+                ["pwsh", "-NoProfile", "-NonInteractive", "-File", skript],
+                capture_output=True, text=True, timeout=120,
+            )
         output = ps_text.ausgabe(proc)
         import json as _json
         for line in proc.stdout.strip().splitlines():
@@ -1864,10 +1866,11 @@ def _run_verify_ps(body: str) -> dict:
     )
     full = connect + body + "\nDisconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue"
     try:
-        proc = subprocess.run(
-            ["pwsh", "-NoProfile", "-NonInteractive", "-Command", full],
-            capture_output=True, text=True, timeout=60,
-        )
+        with ps_text.skriptdatei(full) as skript:
+            proc = subprocess.run(
+                ["pwsh", "-NoProfile", "-NonInteractive", "-File", skript],
+                capture_output=True, text=True, timeout=60,
+            )
         for line in proc.stdout.strip().splitlines():
             line = line.strip()
             if line.startswith("{"):

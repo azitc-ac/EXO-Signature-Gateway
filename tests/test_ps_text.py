@@ -114,9 +114,12 @@ def test_verteiler_skript_setzt_name_und_mitglieder_als_literal(monkeypatch, tmp
         stdout = '{"ok":true,"email":"dg@example.onmicrosoft.com"}'
         stderr = ""
     monkeypatch.setattr(setup_wizard.subprocess, "run",
-                        lambda cmd, **kw: gesehen.update(s=cmd[-1]) or _Proc())
+                        lambda cmd, **kw: gesehen.update(
+                            s=open(cmd[cmd.index("-File") + 1], encoding="utf-8-sig").read(),
+                            liste=open(cmd[cmd.index("-membersFile") + 1], encoding="utf-8").read()) or _Proc())
     setup_wizard.run_notification_dg_update(["o'neil@example.com"], False)
     s = gesehen["s"]
     assert "$dgName = 'Firma $(Remove-Mailbox x) O''Brien - Notification recipients'" in s
-    assert "$membersStr = 'o''neil@example.com'" in s
+    assert gesehen["liste"] == "o'neil@example.com", "Mitglieder stehen in der Datei, unverändert"
+    assert "neil@example.com" not in s, "keine Adresse im Skripttext"
     assert '"Firma' not in s, "kein Wert in doppelten Anführungszeichen"

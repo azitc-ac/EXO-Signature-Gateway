@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.5 — 2026-12-14 — Sammelbestellung für tausende Postfächer: gesammeltes Speichern, Verteilerliste per Datei
+
+- Eine Sammelbestellung schrieb für jedes Postfach die Einwilligung und den Bezugsweg einzeln in die Einstellungen. Jeder Schreibvorgang speichert die gesamte Datei neu; bei mehreren tausend Postfächern summierte sich das auf Minuten, bevor die erste Bestellung beginnt und während des Laufs. Jetzt wird die Einwilligung für alle Postfächer in einem Schritt gespeichert, der Bezugsweg in Paketen zu 50 Postfächern sowie bei Ende, Pause, Abbruch und Fehler eines Laufs. Dazwischen liegt jede Vormerkung in einer kleinen Datei im Datenverzeichnis; nach einem Absturz oder Neustart holt der nächste Lauf sie nach, damit kein bestelltes Postfach ohne Bezugsweg bleibt.
+- Die Empfängerliste der Benachrichtigungen (Verteilerliste) geht wie die übrigen Mitgliederlisten per Datei an Exchange und nicht mehr im Skripttext. Das Skript selbst wird als Datei ausgeführt. Damit entfällt die Grenze von 128 KiB je Argument bei sehr langen Empfängerlisten.
+
+**Zu tun:** nichts.
+
 ## v1.16.4 — 2026-12-14 — Zertifikatsbestellung: Hinweis bei Beträgen über der Kartengrenze
 
 - Liegt eine Bestellung über der Grenze für Kartenzahlungen, die der Hub-Betreiber festlegt, lehnt der Hub sie mit einem Hinweis ab und verweist auf Rechnung. Das Gateway zeigt diesen Hinweis unverändert an. Bisher erschien er mit dem Vorspann „Hub-Bestellung fehlgeschlagen“ wie eine Störung.

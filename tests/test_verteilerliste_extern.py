@@ -33,7 +33,7 @@ def _skript(monkeypatch, tmp_path, accept_external):
         stderr = ""
 
     def _run(cmd, **kw):
-        gesehen["skript"] = cmd[-1]
+        gesehen["skript"] = open(cmd[cmd.index("-File") + 1], encoding="utf-8-sig").read()
         return _Proc()
 
     monkeypatch.setattr(setup_wizard.subprocess, "run", _run)
@@ -72,7 +72,8 @@ def test_vorgabe_ist_geschlossen(monkeypatch, tmp_path):
         stderr = ""
 
     monkeypatch.setattr(setup_wizard.subprocess, "run",
-                        lambda cmd, **kw: (gesehen.__setitem__("s", cmd[-1]), _Proc())[1])
+                        lambda cmd, **kw: (gesehen.__setitem__(
+                            "s", open(cmd[cmd.index("-File") + 1], encoding="utf-8-sig").read()), _Proc())[1])
     setup_wizard.run_notification_dg_update([])
     assert "-RequireSenderAuthenticationEnabled $true" in gesehen["s"]
 
@@ -85,7 +86,7 @@ def test_gesetzt_wird_bei_jedem_lauf_nicht_nur_beim_anlegen(monkeypatch, tmp_pat
     s = _skript(monkeypatch, tmp_path, False)
     vor_dem_anlegen = s.index("if (-not $dg)")
     setzen = s.index("Set-DistributionGroup")
-    zweig_ende = s.index("$membersStr")
+    zweig_ende = s.index("$desired = @()")
     assert setzen > vor_dem_anlegen
     assert setzen < zweig_ende
     # Der Aufruf darf nicht innerhalb des Anlege-Zweigs eingerueckt sein

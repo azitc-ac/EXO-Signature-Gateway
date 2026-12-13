@@ -18,6 +18,7 @@ würde passieren?" — und zwar bevor Geld fliesst. Das ist kein Beiwerk:
   sagen ist brauchbarer als hundertmal.
 """
 import logging
+import threading
 
 log = logging.getLogger(__name__)
 
@@ -147,8 +148,7 @@ def _auto_confirm_setzen(adressen: list[str], provider_id: str, von: str = "admi
     """
     import einwilligung
     import settings_store
-    for adresse in adressen:
-        einwilligung.erteilen(adresse, von)
+    einwilligung.erteilen_viele(adressen, von)
 
     def _festhalten(cfg):
         for adresse in adressen:
@@ -502,6 +502,16 @@ async def lauf_fortsetzen() -> dict:
 
 
 async def _arbeiten() -> None:
+    """Arbeitet die offene Liste ab (Hintergrund, wirft nie) und schreibt danach, auch bei Pause,
+    Abbruch und Ausnahme, den gepufferten Bezugsweg (`_festhalten_schreiben`) in die Einstellungen."""
+    try:
+        _festhalten_nachholen()
+        await _arbeiten_schleife()
+    finally:
+        _festhalten_schreiben()
+
+
+async def _arbeiten_schleife() -> None:
     """Arbeitet die offene Liste ab. Läuft im Hintergrund, wirft nie."""
     import hub_client
 
@@ -576,18 +586,97 @@ def _automatisch_erneuern(adresse: str, provider_id: str) -> None:
     erneuerte der tägliche Lauf so bestellte Postfächer nie, es käme nur die
     Ablaufwarnung an die Verwaltung. Ein ausdrücklich abgewählter
     Haken (auto_renew False) bleibt abgewählt."""
+    # ⚠️ Nicht je Postfach in die Einstellungen schreiben: `aendern()` schreibt die ganze settings.json
+    # (bei 5.000 Postfächern ~600 KiB, gemessen 17,8 ms je Aufruf, 5.000 Aufrufe ≈ 89 s). Stattdessen
+    # sofort in eine kleine Anhängedatei (O(1), übersteht einen Absturz) und gesammelt alle
+    # FESTHALTEN_PUFFER Postfächer sowie bei Ende, Pause, Abbruch und Ausnahme in die Einstellungen.
+    _festhalten_merken(adresse, provider_id)
+    if len(_festhalten_offen) >= FESTHALTEN_PUFFER:
+        _festhalten_schreiben()
+
+
+FESTHALTEN_PUFFER = 50
+_festhalten_offen: dict[str, str] = {}      # Adresse → Anbieter, noch nicht in CA_USER_CONFIG
+_festhalten_sperre = threading.Lock()       # Vormerken und Schreiben können aus verschiedenen Fäden kommen
+
+
+def _festhalten_journal():
+    import config
+    from pathlib import Path
+    return Path(config.DATA_DIR) / "sammel_festhalten.jsonl"
+
+
+def _festhalten_merken(adresse: str, provider_id: str) -> None:
+    """Vormerken (Speicher und Anhängedatei, Rechte 600)."""
+    import json
+    import os
+    with _festhalten_sperre:
+        _festhalten_offen[adresse] = provider_id
+    try:
+        fd = os.open(_festhalten_journal(), os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+        with os.fdopen(fd, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"a": adresse, "p": provider_id}) + "\n")
+    except OSError as exc:
+        log.warning("Sammellauf: Vormerkung des Bezugswegs für %s nicht gesichert: %s", adresse, exc)
+
+
+def _festhalten_schreiben() -> None:
+    """Alle vorgemerkten Postfächer in EINEM Schritt nach CA_USER_CONFIG; danach die Anhängedatei
+    löschen. Wirft nie; scheitert das Schreiben, bleibt alles vorgemerkt (Speicher und Datei)."""
+    with _festhalten_sperre:
+        eintraege = dict(_festhalten_offen)
+    if not eintraege:
+        return
     import settings_store
 
     def _festhalten(cfg):
-        eintrag = dict(cfg.get(adresse) or {})
-        # Bezugsweg = der Anbieter, über den gerade bestellt wurde. Ein setdefault
-        # ließe einen alten, abweichenden stehen — verlängern würde dann ein anderer
-        # Anbieter als der, der ausgestellt hat.
-        eintrag["backend"] = provider_id
-        eintrag.setdefault("auto_renew", True)
-        if eintrag != (cfg.get(adresse) or {}):
-            cfg[adresse] = eintrag
-    settings_store.aendern("CA_USER_CONFIG", _festhalten)      # unverändert → nichts schreiben
+        for adresse, provider_id in eintraege.items():
+            eintrag = dict(cfg.get(adresse) or {})
+            # Bezugsweg = der Anbieter, über den gerade bestellt wurde. Ein setdefault
+            # ließe einen alten, abweichenden stehen — verlängern würde dann ein anderer
+            # Anbieter als der, der ausgestellt hat.
+            eintrag["backend"] = provider_id
+            eintrag.setdefault("auto_renew", True)
+            if eintrag != (cfg.get(adresse) or {}):
+                cfg[adresse] = eintrag
+    try:
+        settings_store.aendern("CA_USER_CONFIG", _festhalten)      # unverändert → nichts schreiben
+    except Exception as exc:                                       # noqa: BLE001
+        log.error("Sammellauf: Bezugsweg von %d Postfächern nicht festgehalten: %s", len(eintraege), exc)
+        return
+    with _festhalten_sperre:
+        for adresse in eintraege:
+            if _festhalten_offen.get(adresse) == eintraege[adresse]:
+                _festhalten_offen.pop(adresse, None)
+        leer = not _festhalten_offen
+    if leer:
+        try:
+            _festhalten_journal().unlink(missing_ok=True)
+        except OSError as exc:
+            log.warning("Sammellauf: Anhängedatei nicht gelöscht: %s", exc)
+
+
+def _festhalten_nachholen() -> None:
+    """Vormerkungen eines abgebrochenen Laufs (Absturz, Neustart) aus der Anhängedatei übernehmen und
+    festhalten. Ohne das fiele ein bereits bestelltes Postfach ohne Bezugsweg bei der nächsten
+    Erneuerung auf `assisted_manual` zurück."""
+    import json
+    try:
+        zeilen = _festhalten_journal().read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return
+    n = 0
+    for z in zeilen:
+        try:
+            e = json.loads(z)
+            with _festhalten_sperre:
+                _festhalten_offen[str(e["a"])] = str(e["p"])
+            n += 1
+        except (ValueError, KeyError, TypeError):
+            continue                                  # halb geschriebene letzte Zeile
+    if n:
+        log.info("Sammellauf: %d vorgemerkte Bezugswege eines früheren Laufs werden festgehalten", n)
+    _festhalten_schreiben()
 
 
 async def _eine_bestellung(adresse: str, provider_id: str,
