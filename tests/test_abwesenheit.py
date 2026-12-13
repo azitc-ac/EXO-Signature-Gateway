@@ -1057,7 +1057,7 @@ def _graph_kalender(monkeypatch, termine):
         def __init__(self, *a, **k): pass
         async def __aenter__(self): return self
         async def __aexit__(self, *a): return False
-        async def get(self, url, headers=None):
+        async def get(self, url, headers=None, timeout=None):
             gesehen["url"] = url
             return _Antwort()
     monkeypatch.setattr(httpx, "AsyncClient", _Client)
@@ -1238,3 +1238,64 @@ def test_uebersicht_nennt_dauer_und_postfaecher_des_letzten_laufs(monkeypatch):
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: store.get(k, d))
     a = abwesenheit.abgleich_stand()
     assert a["letzte_dauer_s"] == 81.5 and a["letzte_postfaecher"] == 5000 and a["letzte_drosselung"] == 3
+
+
+# ── Ein Client mit Verbindungspool je Poll ────────────────────────────────────────────────────────
+
+def test_poll_nutzt_einen_client_fuer_alle_abfragen(monkeypatch):
+    """Alle Graph-Abfragen eines Polls laufen über EINEN httpx-Client (Pool); der wird am Ende geschlossen,
+    und der Kontext danach ist wieder leer."""
+    import httpx
+    erzeugt, benutzt, geschlossen = [], set(), []
+
+    class _Antwort:
+        status_code = 200
+        text = ""
+        def raise_for_status(self): pass
+        def json(self): return {"status": "disabled", "internalReplyMessage": "", "externalReplyMessage": ""}
+
+    class _Client:
+        def __init__(self, *a, **kw): erzeugt.append(self)
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): geschlossen.append(self); return False
+        async def get(self, url, headers=None, timeout=None):
+            benutzt.add(id(self))
+            return _Antwort()
+    monkeypatch.setattr(httpx, "AsyncClient", _Client)
+    monkeypatch.setattr(abwesenheit, "_ueber_ews", lambda upn: False)
+    original_get = abwesenheit._get_setting
+    _poll_mit_fake(monkeypatch, lambda upn: None, {})
+    monkeypatch.setattr(abwesenheit, "_get_setting", original_get)       # echter Abruf über _http()
+    r = _run(abwesenheit.poll_alle())
+    assert r["gesamt"] == 3
+    assert len(erzeugt) == 1, f"ein Client je Poll erwartet, waren {len(erzeugt)}"
+    assert benutzt == {id(erzeugt[0])} and geschlossen == erzeugt
+    assert abwesenheit._poll_client.get() is None
+
+
+def test_einzelabruf_ausserhalb_eines_polls_hat_eigenen_client(monkeypatch):
+    import httpx
+    erzeugt = []
+
+    class _Client:
+        def __init__(self, *a, **kw): erzeugt.append(self)
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+    monkeypatch.setattr(httpx, "AsyncClient", _Client)
+
+    async def lauf():
+        async with abwesenheit._http() as c1:
+            pass
+        async with abwesenheit._http() as c2:
+            pass
+        return c1, c2
+    c1, c2 = _run(lauf())
+    assert len(erzeugt) == 2 and c1 is not c2
+
+
+def test_graph_abfragen_der_abwesenheit_bauen_keinen_eigenen_client():
+    """Strukturtest: httpx.AsyncClient wird nur im Pool von poll_alle und im Rückfall von _http() erzeugt;
+    jede weitere Stelle würde je Abruf wieder einen neuen TLS-Aufbau bedeuten."""
+    import inspect
+    quelle = inspect.getsource(abwesenheit)
+    assert quelle.count("httpx.AsyncClient(") == 2

@@ -34,6 +34,8 @@ ein manuelles Wieder-Ausschalten durch den Nutzer respektiert wird.
 from __future__ import annotations
 
 import asyncio
+import contextlib
+import contextvars
 import html as _html
 import logging
 import re
@@ -64,6 +66,23 @@ _STATE_KEY = "_OOO_STATE"       # {mailbox_key: {"intern": <kanonisch>, "extern"
 _LAST_KEY = "_OOO_LAST"         # Zählung des letzten Poll-Laufs (für Tagesbericht/Übersicht)
 # Zahl der Antworten HTTP 429 (Microsoft drosselt) seit Beginn des laufenden Polls; poll_alle setzt sie zurück.
 _drosselung = {"n": 0}
+
+# Gemeinsamer HTTP-Client EINES Polls (Verbindungspool): poll_alle öffnet ihn, die Graph-Abfragen darin nutzen
+# ihn über _http(); außerhalb eines Polls (Einzelaufruf aus der Oberfläche) gilt ein eigener kurzlebiger Client.
+# Je Poll statt je Prozess, weil ein Client an die Ereignisschleife gebunden ist und der Scheduler jeden Poll in
+# einer neuen Schleife (asyncio.run) ausführt; das Schließen am Pollende (auch bei Abbruch/Herunterfahren)
+# geschieht im selben `async with`.
+_poll_client: contextvars.ContextVar = contextvars.ContextVar("ooo_poll_client", default=None)
+
+
+@contextlib.asynccontextmanager
+async def _http():
+    gemeinsam = _poll_client.get()
+    if gemeinsam is not None:
+        yield gemeinsam
+        return
+    async with httpx.AsyncClient() as einzeln:
+        yield einzeln
 _UEBERSICHT_KEY = "_OOO_UEBERSICHT"   # gecachter Status-Scan fürs Admin-Dashboard
 _UEBERSICHT_TTL_S = 300               # 5 Minuten — Dashboard bedient sich daraus
 
@@ -625,8 +644,8 @@ async def _get_setting(upn: str, token: str) -> tuple[str, dict | None]:
         return await _ews_get(upn)
     url = f"{_GRAPH}/users/{upn}/mailboxSettings/automaticRepliesSetting"
     try:
-        async with httpx.AsyncClient(timeout=15) as client:
-            resp = await client.get(url, headers={"Authorization": f"Bearer {token}"})
+        async with _http() as client:
+            resp = await client.get(url, headers={"Authorization": f"Bearer {token}"}, timeout=15)
         if resp.status_code == 403:
             _zugriff_merken(upn, resp.text)
             return "kein_zugriff", None
@@ -662,11 +681,11 @@ async def _patch_setting(upn: str, token: str, setting: dict, html: str,
         return await _ews_patch(upn, setting, inner)
     rumpf = {"automaticRepliesSetting": inner}
     url = f"{_GRAPH}/users/{upn}/mailboxSettings"
-    async with httpx.AsyncClient(timeout=15) as client:
+    async with _http() as client:
         resp = await client.patch(
             url,
             headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
-            json=rumpf,
+            json=rumpf, timeout=15,
         )
         resp.raise_for_status()
         daten = resp.json()
@@ -714,10 +733,10 @@ async def _kalender_oof_events(upn: str, token: str) -> list[dict]:
     url = (f"{_GRAPH}/users/{upn}/calendarView?startDateTime={von}&endDateTime={bis}"
            f"&$select=start,end,showAs,sensitivity,isAllDay&$top=100&$orderby=start/dateTime")
     try:
-        async with httpx.AsyncClient(timeout=20) as client:
+        async with _http() as client:
             resp = await client.get(url, headers={
                 "Authorization": f"Bearer {token}",
-                "Prefer": 'outlook.timezone="UTC"'})   # → start/end kommen in UTC
+                "Prefer": 'outlook.timezone="UTC"'}, timeout=20)   # → start/end kommen in UTC
         if resp.status_code == 403:
             grund = ("Zugriffsrichtlinie der App" if zugriff_ursache(resp.text) == RICHTLINIE
                      else "Berechtigung Calendars.Read fehlt")
@@ -1331,7 +1350,14 @@ async def poll_alle(kalender_frisch: bool = False) -> dict:
                 return FEHLER
 
     try:
-        ergebnisse = await asyncio.gather(*[_einen(u, c) for u, c in postfaecher])
+        # Ein Client mit Verbindungspool für alle Abfragen dieses Polls (statt je Abruf neuer TLS-Aufbau).
+        async with httpx.AsyncClient(limits=httpx.Limits(
+                max_connections=_POLL_PARALLEL, max_keepalive_connections=_POLL_PARALLEL)) as gemeinsam:
+            marke = _poll_client.set(gemeinsam)
+            try:
+                ergebnisse = await asyncio.gather(*[_einen(u, c) for u, c in postfaecher])
+            finally:
+                _poll_client.reset(marke)
         for ergebnis in ergebnisse:
             zaehlung[ergebnis] = zaehlung.get(ergebnis, 0) + 1
     finally:

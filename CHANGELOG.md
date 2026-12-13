@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.7 — 2026-12-14 — Abwesenheit: eine Verbindung für alle Abfragen eines Abgleichs
+
+- Der Abwesenheits-Abgleich nutzt für seine Graph-Abfragen (Einstellung lesen, setzen, Kalender lesen) einen gemeinsamen Client mit Verbindungspool statt je Abfrage eine neue TLS-Verbindung. Das spart bei vielen Postfächern Verbindungsaufbau und Last; der Client wird am Ende jedes Abgleichs geschlossen, auch bei Abbruch.
+
+**Zu tun:** nichts.
+
 ## v1.16.6 — 2026-12-14 — Abwesenheit: Dauer und Drosselung des Abgleichs sichtbar
 
 - Die Zeile unter „Kalender jetzt lesen“ nennt zusätzlich, wie lange der letzte Abgleich für wie viele Postfächer gebraucht hat und wie oft Microsoft dabei gedrosselt hat (HTTP 429). Dauert ein Lauf länger als der halbe Takt, schreibt das Gateway eine Warnung ins Protokoll; die Zeile zeigt so rechtzeitig, wann der Takt bei wachsender Postfachzahl nicht mehr reicht.
