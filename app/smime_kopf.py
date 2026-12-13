@@ -33,6 +33,12 @@ def betreff_ausloeser() -> dict:
 WERTE = ("verschluesseln", "signieren", "keine")
 
 
+def anzeigewert(wert) -> str:
+    """Kopfwert für eine Logzeile: eine Zeile, höchstens 60 Zeichen (der Wert kommt von außen)."""
+    text = " ".join(str(wert or "").split())
+    return text[:60] + ("…" if len(text) > 60 else "")
+
+
 def wunsch(kopfwert: str | None, betreff_enc: bool, betreff_nodigsig: bool) -> tuple[bool, bool]:
     """(verschluesseln, ohne_digitale_signatur) aus dem Kopf — (False, False), wenn
     der Kopf fehlt, unbekannt ist oder der Betreff schon einen Auslöser trägt."""

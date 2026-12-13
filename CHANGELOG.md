@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.9 — 2026-12-14 — Protokoll: Eingang der Kopfzeile X-Exo-Smime
+
+- Trägt eine eingelieferte Mail die Kopfzeile `X-Exo-Smime`, schreibt das Gateway eine Zeile ins Protokoll: Wert, Absender und – falls vorhanden – das Mailprogramm (`X-Mailer`/`User-Agent`). Bisher blieb der Wert „signieren“ spurlos; so lässt sich nachvollziehen, ob ein Client (z. B. Outlook auf dem Handy) den Kopf überhaupt setzt. Ohne Kopf entsteht keine Zeile. Der Kopf wird wie bisher vor der Zustellung entfernt.
+
+**Zu tun:** nichts.
+
 ## v1.16.8 — 2026-12-14 — Übersicht: Erklärung zur Empfänger-Bilanz, Farben der Schutzzeilen
 
 - In der Zahlentabelle der Übersicht lassen sich die Zeilen „Empfänger-Bilanz: geprüfte Mails“ und „davon Empfänger ohne Ergebnis“ anklicken: Darunter erscheint über die volle Tabellenbreite eine Erklärung, was gezählt wird und warum die Null in der zweiten Zeile nur zusammen mit der ersten etwas aussagt. Ein zweiter Klick schließt sie wieder. Zeilen mit Erklärung tragen ein ⓘ und eine gepunktete Unterstreichung.

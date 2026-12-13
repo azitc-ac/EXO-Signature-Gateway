@@ -1541,6 +1541,11 @@ class SignatureHandler:
             # Der Kopf geht nie hinaus; der Betreff-Auslöser hat Vorrang.
             _kopf_wert = msg.get(smime_kopf.KOPF)
             if smime_kopf.KOPF in msg:
+                # Das bloße Eintreffen samt Wert festhalten (auch „signieren“, das sonst keine Spur
+                # hinterlässt) — so ist nachvollziehbar, ob ein Client den Kopf überhaupt setzt.
+                log.info("%s empfangen: %s von %s, Client: %s", smime_kopf.KOPF,
+                         smime_kopf.anzeigewert(_kopf_wert), sender,
+                         smime_kopf.anzeigewert(msg.get("X-Mailer") or msg.get("User-Agent")) or "unbekannt")
                 del msg[smime_kopf.KOPF]
             _kopf_enc, _kopf_nodigsig = smime_kopf.wunsch(
                 _kopf_wert,
