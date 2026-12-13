@@ -1732,6 +1732,10 @@ class SignatureHandler:
             _im_entwurf = (not suppress_html_sig
                            and (mail_processor._has_own_sig_in_compose_area(msg)
                                 or _text_vom_addin))
+            if _im_entwurf:
+                # Der Client kann beim Wechsel einen alten Block stehen lassen; das Gateway
+                # lässt den Entwurf wie er ist, aber der Betrieb soll es sehen.
+                mail_processor.doppelte_addin_bloecke_melden(msg, sender)
             # Das Add-in hat die Signatur gesetzt (Kopf), im Verfassenbereich steht sie
             # aber nicht mehr: jemand hat sie gelöscht. Festgehalten VOR den Korrekturen
             # unten — dort entfernt das Gateway selbst den Block, das ist kein Löschen.

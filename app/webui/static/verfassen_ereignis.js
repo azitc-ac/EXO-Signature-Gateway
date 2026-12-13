@@ -219,6 +219,67 @@
             function () { return false; });
   }
 
+  // Zu `<div ...>` ab Position `ab` (direkt hinter dem öffnenden Tag) das Ende des
+  // zugehörigen `</div>` — verschachtelte Divs mitgezählt; -1 bei kaputtem HTML.
+  function divEnde(lower, ab) {
+    var pos = ab, tiefe = 1;
+    while (tiefe) {
+      var auf = lower.indexOf('<div', pos), zu = lower.indexOf('</div>', pos);
+      if (zu === -1) return -1;
+      if (auf !== -1 && auf < zu) { tiefe++; pos = auf + 4; } else { tiefe--; pos = zu + 6; }
+    }
+    return pos;
+  }
+
+  // Entfernt jeden eigenen Signaturblock (Marker exo-sig-s, mit oder ohne x_), der NICHT
+  // mehr in der Hülle div#Signature steckt. Outlook im Web entfernt die Hülle, wenn man
+  // die Signatur teilweise löscht; setSignatureAsync legt beim nächsten Wechsel dann eine
+  // NEUE Hülle an und ersetzt den Rest nicht — er bliebe als zweite Signatur stehen.
+  // Entfernt wird nur am eigenen Marker, nie anhand von Text. Rückgabe: {html, anzahl},
+  // bei kaputtem HTML null (nichts anfassen).
+  function verwaisteBloeckeEntfernen(html) {
+    var lower = html.toLowerCase();
+    var huellen = [], m;
+    var hr = /<div\b[^>]*\bid\s*=\s*["']?(?:x_)?Signature(?![\w-])["']?[^>]*>/gi;
+    while ((m = hr.exec(html)) !== null) {
+      var e = divEnde(lower, m.index + m[0].length);
+      if (e !== -1) huellen.push([m.index, e]);
+    }
+    var tr = /<div\b[^>]*\bid\s*=\s*["']?(?:x_)?exo-sig-s(?![\w-])["']?[^>]*>/gi;
+    var weg = [];
+    while ((m = tr.exec(html)) !== null) {
+      var start = m.index;
+      var innen = huellen.some(function (s) { return start > s[0] && start < s[1]; });
+      if (innen) continue;
+      var ende = divEnde(lower, start + m[0].length);
+      if (ende === -1) return null;
+      weg.push([start, ende]);
+      tr.lastIndex = ende;
+    }
+    var neu = html;
+    for (var i = weg.length - 1; i >= 0; i--) neu = neu.slice(0, weg[i][0]) + neu.slice(weg[i][1]);
+    return { html: neu, anzahl: weg.length };
+  }
+
+  // Vor dem Setzen der neuen Signatur: verwaiste eigene Blöcke aus dem Entwurf nehmen.
+  // Ohne Lese-/Schreib-API für den Rumpf (mobil) oder bei einem Fehler bleibt alles wie es
+  // war — dann sieht das Gateway beim Versand mehr als einen Block und protokolliert es.
+  function verwaisteEntfernen(item) {
+    if (!item.body || typeof item.body.getAsync !== 'function'
+        || typeof item.body.setAsync !== 'function') {
+      return Promise.resolve(false);
+    }
+    return asynk(function (cb) { item.body.getAsync(Office.CoercionType.Html, cb); })
+      .then(function (html) {
+        var r = typeof html === 'string' ? verwaisteBloeckeEntfernen(html) : null;
+        if (!r || !r.anzahl) return false;
+        return asynk(function (cb) {
+          item.body.setAsync(r.html, { coercionType: Office.CoercionType.Html }, cb);
+        }).then(function () { return true; });
+      })
+      .catch(function () { return false; });
+  }
+
   // Bilder der Signatur als Inline-Anhang (MS Learn: addFileAttachmentFromBase64Async
   // mit isInline, HTML verweist per cid:Name). Schon angehängte (gleicher Name =
   // gleicher Inhalt) nicht noch einmal — die Signatur wird bei Empfänger- oder
@@ -387,6 +448,7 @@
               if (!ok || abgebrochen) return null;
               return asynk(function (cb) { item.disableClientSignatureAsync(cb); })
                 .catch(function () { /* ohne Client-Signatur weiter */ })
+                .then(function () { return istText ? null : verwaisteEntfernen(item); })
                 .then(function () { return istText ? null : bilderAnhaengen(item, sig.bilder); })
                 .then(function () {
                   if (abgebrochen) return null;   // Zeitgrenze war schon abgelaufen

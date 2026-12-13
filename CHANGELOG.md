@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.3 — 2026-12-14 — Verfassen-Add-in: verwaister Signaturblock wird beim Wechsel entfernt
+
+- Löscht man in Outlook im Web die Signatur nur teilweise, entfernt Outlook die Hülle der Signatur, der Rest des Blocks bleibt stehen. Beim nächsten Wechsel (Empfänger, Absender) legte `setSignatureAsync` eine neue Signatur an und ersetzte den Rest nicht — die Mail trug zwei Signaturen. Das Add-in entfernt jetzt vor dem Setzen jeden eigenen Block (Marker `exo-sig-s`), der nicht mehr in der Hülle der Signatur steckt; Text wird nie als Kennzeichen gewertet, kaputtes HTML bleibt unberührt.
+- Steht beim Versand mehr als ein Block des Add-ins im Entwurf, schreibt das Gateway eine Zeile „SIGNATUR doppelt im Entwurf“ ins Protokoll. Den Entwurf ändert es nicht.
+
+**Zu tun:** nichts.
+
 ## v1.16.2 — 2026-12-14 — Verfassen-Add-in: Nur-Text-Entwurf behält die Signatur beim Empfängerwechsel
 
 - In einem Entwurf im Nur-Text-Format ersetzt Outlook im Web einen vorhandenen Signaturblock nicht (auch nicht den vom Add-in gesetzten). Das Add-in setzt dort beim Wechsel von Empfänger oder Absender deshalb keine zweite Signatur mehr und zeigt in der Leiste: „Im Nur-Text-Format wechselt die Signatur nicht automatisch.“ Die erste Signatur beim Öffnen des Entwurfs wird weiterhin gesetzt. HTML-Entwürfe sind unverändert.

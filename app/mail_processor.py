@@ -180,6 +180,30 @@ def _has_own_sig_in_compose_area(msg: email.message.Message) -> bool:
     return hat_kennung(area)
 
 
+def addin_bloecke_anzahl(msg: email.message.Message) -> int:
+    """Wie viele Add-in-Signaturblöcke (Div mit der Kennung `exo-sig-s`, mit oder
+    ohne x_-Präfix) stehen im Verfassenbereich? Mehr als einer heisst: Der Client
+    hat beim Signaturwechsel einen alten Block nicht ersetzt (Outlook im Web nach
+    teilweisem Löschen der Signatur), die Mail trägt zwei Signaturen."""
+    html = extract_html(msg)
+    if not html:
+        return 0
+    first_quote = _find_first_quote_wrapper_pos(html)
+    bereich = html if first_quote is None else html[:first_quote]
+    return len(_ADDIN_DIV_RE.findall(bereich))
+
+
+def doppelte_addin_bloecke_melden(msg: email.message.Message, sender: str) -> int:
+    """Protokolliert eine Zeile, wenn im Verfassenbereich mehr als ein Add-in-Block
+    steht (siehe `addin_bloecke_anzahl`). Das Gateway ändert den Entwurf nicht — die
+    Zeile macht sichtbar, dass ein Client den alten Block nicht entfernt hat."""
+    n = addin_bloecke_anzahl(msg)
+    if n > 1:
+        log.warning("SIGNATUR doppelt im Entwurf von %s: %d Add-in-Blöcke (exo-sig-s) "
+                    "— der Client hat den alten Block nicht entfernt", sender, n)
+    return n
+
+
 _ADDIN_DIV_RE = re.compile(r"""<div\b[^>]*\bid\s*=\s*["']?(?:x_)?exo-sig-s(?![\w-])["']?[^>]*>""",
                            re.IGNORECASE)
 
