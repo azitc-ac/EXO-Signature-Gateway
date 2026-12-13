@@ -5,18 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
-## v1.16.1 — 2026-12-14 — SMTP-Rückwege: längere Wartezeit auf die Antwort nach dem Datenende
-
-- Exchange bestätigt eine Nachricht unter Last teils erst nach mehr als 30 Sekunden. Bis hierher galt für alle SMTP-Rückwege (Smarthost, Port 587, Weiterleitung an Routing-Ziele, Meldungen an Absender, Antworten an die CA) eine Wartezeit von 30 Sekunden auch nach dem Senden des Inhalts; eine angenommene, aber langsam bestätigte Mail landete deshalb mit „Zustellstatus unklar“ in der Warteschlange. Jetzt wartet das Gateway auf Befehle bis zu 60 Sekunden und auf die Antwort nach dem Datenende bis zu 240 Sekunden; Verbindungsaufbau, EHLO und STARTTLS behalten ihre kurze Frist, ein nicht erreichbares Ziel gilt weiter schnell als Fehler. Die Obergrenze von 240 Sekunden folgt aus der eigenen Annahmeseite: Sie schließt die Verbindung des einliefernden Servers 300 Sekunden nach dessen DATA-Befehl. Die Werte stehen an einer Stelle für alle Wege.
-
-**Zu tun:** nichts.
-
 ## v1.16.0 — 2026-12-14 — Stabil-Release: Zusammenfassung seit v1.15.0
 
 v1.16.0 ist das nächste Stabil-Release nach v1.15.0 und entspricht inhaltlich v1.15.172. Schwerpunkte:
 
 - **Add-ins.** Neues Add-in „S/MIME-Optionen“ mit Leiste, Hinweis vor dem Senden und Knöpfen „Signieren“/„Verschlüsseln“ (v1.15.87–1.15.169); die Optionen für Nutzer legst du unter *Einstellungen → S/MIME* fest (v1.15.167). Betriebsart „Nur Add-in“ ohne Mailfluss durchs Gateway (v1.15.54–1.15.60), „Quelle der Bausteine“ für Signatur, Banner und Disclaimer (v1.15.52–1.15.80), Postfach-Status mit Messung des Add-in-Codes (v1.15.88, v1.15.113), eigene Symbole je App (v1.15.147–1.15.160).
-- **Zustellung ohne Verlust.** Unklarer Zustellstatus, vermutete Schleifen, volle Warteschlange und teilweise gescheiterte Wiederholungen halten Post zurück statt sie zu verlieren oder doppelt zu senden; verlangte Verschlüsselung geht nie im Klartext hinaus; Textdatei-Anhänge werden nicht verändert; Meldungen an Absender sind begrenzt und gehen nicht an Unbekannte (v1.15.121–1.15.136, v1.15.171).
+- **Zustellung ohne Verlust.** Unklarer Zustellstatus, vermutete Schleifen, volle Warteschlange und teilweise gescheiterte Wiederholungen halten Post zurück statt sie zu verlieren oder doppelt zu senden; verlangte Verschlüsselung geht nie im Klartext hinaus; Textdatei-Anhänge werden nicht verändert; Meldungen an Absender sind begrenzt und gehen nicht an Unbekannte (v1.15.121–1.15.136, v1.15.171); die SMTP-Rückwege warten bis zu 240 Sekunden auf die Bestätigung nach dem Datenende, damit eine unter Last langsam bestätigte Mail nicht als „Zustellstatus unklar“ zurückgehalten wird.
 - **Eigene Post im Modus SMTP.** Benachrichtigungen und Zustellmeldungen des Gateways gehen im Modus SMTP über den Smarthost, Graph ist nur der Rückfall (v1.15.170, v1.15.172).
 - **Behoben: Absendername der eigenen Post.** Benachrichtigungen, Portal-Mails und Zustellmeldungen, die im Modus SMTP über den Zustellweg des Gateways gehen, tragen im Absender den Anzeigenamen des Postfachs (bei Portal-Mails den Namen des ursprünglichen Absenders) statt nur der Adresse. Über Graph ergänzt Exchange den Namen selbst; auf dem Zustellweg baut ihn das Gateway in den Kopf.
 - **Härtung.** Sitzungs-Cookie mit „Secure“ auch hinter einem TLS-Proxy (neue Einstellung unter Erweitert), Aufgaben für anhaltende Post ohne Tenant-Kennung und eine leere Quell-IP-Liste, Rechte der Schlüsselsicherung (v1.15.23, v1.15.89, v1.15.171).
