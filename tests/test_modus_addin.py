@@ -155,13 +155,13 @@ def test_aussenerreichbarkeit_und_zertifikat_bleiben_pflicht():
 # datei → (Treffer, Behandlung). „behandelt“: Der Modus „addin“ wird dort
 # ausdrücklich berücksichtigt. „ausnahme“: begründet unverändert richtig.
 STELLEN = {
-    "app/notification.py": (2, "ausnahme: Benachrichtigungen gehen per Graph; nur smtp routet; Graph++-Ablage entfällt"),
+    "app/notification.py": (4, "ausnahme: eigene Post geht im Modus smtp über den Smarthost, sonst (auch addin) per Graph; Graph++-Ablage entfällt"),
     "app/smtp_relay.py": (1, "ausnahme: Relay verlangt smtp, jeder andere Modus lehnt ab"),
     "app/exo_mailboxes.py": (1, "ausnahme: Hybrid-Nutzer nur im Modus smtp wirksam"),
     "app/setup_wizard.py": (4, "ausnahme: Postfach-Einstellungen/IMAP/FullAccess nur Graph(++); addin braucht sie nicht"),
     "app/health_check.py": (7, "behandelt: dgPruefen/braucht_gateway; IMAP-Prüfung nur graph_plus"),
     "app/reinject.py": (3, "ausnahme: Rückweg wird im Modus addin nie gerufen (kein Mailfluss, kein S/MIME)"),
-    "app/handler.py": (1, "ausnahme: gemischte Forks nur in Graph-Modi; addin liefert keine Post"),
+    "app/handler.py": (2, "ausnahme: gemischte Forks nur in Graph-Modi; Unzustellbarkeitsmeldung nimmt nur im Modus smtp zuerst den Smarthost; addin liefert keine Post"),
     "app/acme_state.py": (4, "ausnahme: Log/Docstring; ACME nur mit S/MIME"),
     "app/abnahme.py": (2, "behandelt: NUR_MIT_GATEWAY/gilt_im_modus; _rueckweg entfällt"),
     "app/webui/app.py": (3, "ausnahme: Zähler und Testmail-Sperre verhalten sich wie Graph-Modi"),
