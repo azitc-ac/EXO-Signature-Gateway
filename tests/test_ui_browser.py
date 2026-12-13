@@ -4729,10 +4729,13 @@ def test_dashboard_schutzzeilen_gruen_bei_null_rot_bei_treffern(seite, thema, mo
     def rot(c): return c[0] > c[1] + 60 and c[0] > c[2] + 60
     heute = dict(stats.get_today())
     # 3-Tage-Spalte ebenfalls festlegen: sie liest den echten Zählerstand, den andere Tests mitschreiben.
+    # „Fehler (Gateway)“ summiert das Dashboard aus mehreren Zählern: alle auf 0 setzen.
+    fehler0 = {k: 0 for k in ("errors", "smime_encrypt_fehler", "smime_decrypt_fehler", "tenant_fehler",
+                                 "delivery_queued")}
     drei = dict(stats.get_last_n_days(3))
     monkeypatch.setattr(stats, "get_last_n_days",
-                        lambda n: {**drei, "bilanz_luecke": 0, "fehler_gateway": 0})
-    monkeypatch.setattr(stats, "get_today", lambda: {**heute, "bilanz_luecke": 0, "fehler_gateway": 0, "processed": 8})
+                        lambda n: {**drei, **fehler0, "bilanz_luecke": 0})
+    monkeypatch.setattr(stats, "get_today", lambda: {**heute, **fehler0, "bilanz_luecke": 0, "processed": 8})
     pg = seite("/", breite=1280, thema=thema)
     pg.wait_for_load_state("networkidle")
     f = farben(pg)
@@ -4742,7 +4745,7 @@ def test_dashboard_schutzzeilen_gruen_bei_null_rot_bei_treffern(seite, thema, mo
     for spalte in ("label", "heute", "drei"):
         c = rgb(f["verarbeitet"][spalte])
         assert not gruen(c) and not rot(c), f"Verarbeitet muss neutral bleiben: {f['verarbeitet']}"
-    monkeypatch.setattr(stats, "get_today", lambda: {**heute, "bilanz_luecke": 2, "fehler_gateway": 0, "processed": 8})
+    monkeypatch.setattr(stats, "get_today", lambda: {**heute, **fehler0, "bilanz_luecke": 2, "processed": 8})
     pg = seite("/", breite=1280, thema=thema)
     pg.wait_for_load_state("networkidle")
     f = farben(pg)
