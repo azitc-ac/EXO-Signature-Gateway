@@ -88,14 +88,35 @@ def _extern_umgeleitet(to: str) -> bool:
         return False
 
 
+def _absender_kopf(sender: str, name: str = ""):
+    """From-Wert mit Anzeigenamen. Über Graph sendMail setzt Exchange den Namen
+    des Postfachs selbst; auf dem MIME-Weg muss er in den Kopf. Vorrang hat der
+    vom Aufrufer genannte Name (Portal: Name des ursprünglichen Absenders), sonst
+    der Name aus dem Postfachabgleich; ohne beide bleibt es die nackte Adresse."""
+    from email.headerregistry import Address
+    anzeige = (name or "").strip()
+    if not anzeige:
+        try:
+            import exo_mailboxes
+            anzeige = exo_mailboxes.anzeigename(sender)
+        except Exception as exc:                         # noqa: BLE001
+            log.debug("notification: Anzeigename für %s nicht bestimmbar: %s", sender, exc)
+    if not anzeige or anzeige.lower() == sender.lower():
+        return sender
+    try:
+        return Address(display_name=anzeige, addr_spec=sender)
+    except Exception:                                    # noqa: BLE001
+        return sender
+
+
 def _mime_bauen(to: str, subject: str, html: str, reply_to: str, sender: str,
-                attachments: list[dict] | None) -> bytes:
+                attachments: list[dict] | None, sender_name: str = "") -> bytes:
     import base64
     import email.utils
     from email.message import EmailMessage
     import mime_policy
     m = EmailMessage(policy=mime_policy.SMTP_REINJECT)
-    m["From"] = sender
+    m["From"] = _absender_kopf(sender, sender_name)
     m["To"] = to
     m["Subject"] = subject
     m["Date"] = email.utils.formatdate(usegmt=True)
@@ -116,7 +137,8 @@ def _mime_bauen(to: str, subject: str, html: str, reply_to: str, sender: str,
 
 
 def _zustellweg_versuch(to: str, subject: str, html: str, reply_to: str, sender: str,
-                        attachments: list[dict] | None, ohne_warteschlange: bool) -> str | None:
+                        attachments: list[dict] | None, ohne_warteschlange: bool,
+                        sender_name: str = "") -> str | None:
     """Gateway-eigene Post über den Zustellweg des Gateways: als MIME über
     reinject.send — derselbe Weg wie jede andere ausgehende Post (Direktversand
     signiert DKIM). Liefert None bei Erfolg, sonst den Fehlertext. Mit
@@ -126,7 +148,8 @@ def _zustellweg_versuch(to: str, subject: str, html: str, reply_to: str, sender:
         import reinject
         import bilanz
         with bilanz.ausserhalb():                # Gateway-eigene Post, nicht die bearbeitete Mail
-            reinject.send(sender, [to], _mime_bauen(to, subject, html, reply_to, sender, attachments),
+            reinject.send(sender, [to], _mime_bauen(to, subject, html, reply_to, sender, attachments,
+                                      sender_name),
                           queue_on_failure=not ohne_warteschlange)
         log.info("Notification über den Zustellweg übergeben from=%s to=%s: %s", sender, to, subject)
         return None
@@ -136,9 +159,10 @@ def _zustellweg_versuch(to: str, subject: str, html: str, reply_to: str, sender:
 
 
 def _ueber_route_senden(to: str, subject: str, html: str, reply_to: str, sender: str,
-                        attachments: list[dict] | None) -> bool:
+                        attachments: list[dict] | None, sender_name: str = "") -> bool:
     """Wie `_zustellweg_versuch`, Fehlschläge übernimmt die Warteschlange."""
-    return _zustellweg_versuch(to, subject, html, reply_to, sender, attachments, False) is None
+    return _zustellweg_versuch(to, subject, html, reply_to, sender, attachments, False,
+                               sender_name) is None
 
 
 def _absender_hybrid(sender: str) -> bool:
@@ -161,7 +185,8 @@ def _absender_hybrid(sender: str) -> bool:
 
 
 def _graph_send(to: str, subject: str, html: str, reply_to: str = "",
-                sender: str = "", attachments: list[dict] | None = None) -> bool:
+                sender: str = "", attachments: list[dict] | None = None,
+                sender_name: str = "") -> bool:
     """
     Send a notification email via Graph API sendMail — im SMTP-Modus (REINJECT_MODE=smtp)
     stattdessen über den Zustellweg des Gateways (reinject.send), Graph nur als Rückfall.
@@ -174,17 +199,19 @@ def _graph_send(to: str, subject: str, html: str, reply_to: str = "",
     """
     sender = sender or _get_sender() or to
     if _extern_umgeleitet(to) or _absender_hybrid(sender):
-        return _ueber_route_senden(to, subject, html, reply_to, sender, attachments)
+        return _ueber_route_senden(to, subject, html, reply_to, sender, attachments, sender_name)
     if settings_store.reinject_mode() == "smtp":
         # Im SMTP-Modus geht auch die eigene Post des Gateways über den SMTP-Weg (Mail.Send wird dafür
         # nicht gebraucht). Graph ist nur der Rückfall, wenn dieser Weg scheitert — und nur, wenn der
         # Zustellstatus nicht unklar ist (sonst käme die Mail womöglich doppelt an).
-        fehler = _zustellweg_versuch(to, subject, html, reply_to, sender, attachments, True)
+        fehler = _zustellweg_versuch(to, subject, html, reply_to, sender, attachments, True,
+                                     sender_name)
         if fehler is None:
             return True
         if "unklar" in fehler or not graph_client._acquire_token():
             # Kein zweiter Weg: über den Zustellweg mit Warteschlange (Wiederholung durch die Freigabe).
-            return _ueber_route_senden(to, subject, html, reply_to, sender, attachments)
+            return _ueber_route_senden(to, subject, html, reply_to, sender, attachments,
+                                       sender_name)
         log.warning("notification: SMTP-Weg an %s gescheitert (%s) — Rückfall Graph: %s", to, fehler[:160], subject)
     token = graph_client._acquire_token()
     if not token:
@@ -1276,7 +1303,8 @@ def send_portal_notification(
     if gerendert is None:
         return False
     betreff, html = gerendert
-    return _graph_send(recipient_email, betreff, html, sender=sender_email)
+    return _graph_send(recipient_email, betreff, html, sender=sender_email,
+                       sender_name=sender_name)
 
 
 def send_portal_otp(msg: dict, code: str) -> bool:
@@ -1291,7 +1319,8 @@ def send_portal_otp(msg: dict, code: str) -> bool:
     if gerendert is None:
         return False
     betreff, html = gerendert
-    return _graph_send(recipient_email, betreff, html, sender=sender_email)
+    return _graph_send(recipient_email, betreff, html, sender=sender_email,
+                       sender_name=msg.get("sender_name") or "")
 
 
 def send_portal_read_receipt(msg: dict) -> bool:

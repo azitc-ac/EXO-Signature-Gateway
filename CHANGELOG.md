@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.1 — 2026-12-13 — Eigene Post im Modus SMTP: Anzeigename im Absender
+
+- Benachrichtigungen, Portal-Mails und Zustellmeldungen, die im Modus SMTP über den Zustellweg des Gateways gehen, tragen im Absender den Anzeigenamen des Postfachs (bei Portal-Mails den Namen des ursprünglichen Absenders) statt nur der Adresse. Über Graph ergänzt Exchange den Namen selbst; auf dem Zustellweg baut ihn das Gateway in den Kopf. Ist weder ein Name genannt noch im Postfachabgleich bekannt, bleibt es bei der Adresse.
+
+**Zu tun:** nichts.
+
 ## v1.16.0 — 2026-12-14 — Stabil-Release: Zusammenfassung seit v1.15.0
 
 v1.16.0 ist das nächste Stabil-Release nach v1.15.0 und entspricht inhaltlich v1.15.172. Schwerpunkte:

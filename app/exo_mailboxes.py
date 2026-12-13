@@ -330,6 +330,21 @@ def known_addresses() -> set[str]:
         return result
 
 
+def anzeigename(email: str) -> str:
+    """Anzeigename des Postfachs zu einer Adresse (Haupt- oder Aliasadresse),
+    leer wenn unbekannt. Nur aus dem vorhandenen Zwischenspeicher, nie ein
+    PowerShell-Abruf — sicher im Versandpfad. Hybrid-Nutzer sind mit
+    enthalten."""
+    ziel = (email or "").strip().lower()
+    if not ziel:
+        return ""
+    with _lock:
+        for m in _cache:
+            if ziel == m.get("primary") or ziel in (m.get("addresses") or []):
+                return (m.get("display_name") or "").strip()
+    return ""
+
+
 def ist_geteilt(email: str) -> bool | None:
     """Ist die Adresse ein geteiltes Postfach? Wie `known_addresses()` nur aus
     dem vorhandenen Zwischenspeicher — nie ein PowerShell-Abruf, sicher im
