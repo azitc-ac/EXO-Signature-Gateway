@@ -184,5 +184,5 @@ def test_tenant_weiterleitung_laeuft_im_thread_mit_langer_wartezeit():
     assert "await asyncio.to_thread(" in stelle
     assert "reinject._relay_to_target" in stelle
     assert "antwort_s=reinject.ANTWORT_NACH_DATEN_S" in stelle
-    # Aus send() heraus (synchron in der Ereignisschleife) bleibt es bei 30 s.
-    assert inspect.signature(reinject._relay_to_target).parameters["antwort_s"].default == 30
+    # Aus send() heraus (synchron in der Ereignisschleife) gelten ohne Angabe die gemeinsamen Fristen.
+    assert inspect.signature(reinject._relay_to_target).parameters["antwort_s"].default is None

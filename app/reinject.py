@@ -798,11 +798,12 @@ def _an_postfix(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
 # Exchange lieferte erneut ein. 240 s lassen Raum für Übertragung und Prüfung.
 # ⚠️ Nur in einem eigenen Thread (handler: asyncio.to_thread). handle_DATA läuft
 # in der einen Ereignisschleife des SMTP-Servers; ein blockierender Aufruf hält
-# dort JEDE andere Verbindung an. Die Aufrufe aus send() behalten deshalb 30 s.
+# dort JEDE andere Verbindung an — für die Fristen aller Rückwege siehe smtp_senden
+# (BEFEHL_WARTE_S / DATA_ENDE_WARTE_S, die Aufrufe aus send() nutzen dieselben).
 # Mit nur 30 s hier gäbe die Weiterleitung auf, während das Ziel (dessen eigener
 # Rückweg selbst bis zu 30 s wartet) noch arbeitet — Exchange lieferte erneut
 # ein, obwohl die erste Fassung schon in der Warteschlange liegt.
-ANTWORT_NACH_DATEN_S = 240
+ANTWORT_NACH_DATEN_S = smtp_senden.DATA_ENDE_WARTE_S   # eine Quelle für alle Rückwege
 
 
 def _ziel_sitzung(ziel_id: str, cfg: dict) -> smtplib.SMTP:
@@ -829,7 +830,7 @@ def _ziel_sitzung(ziel_id: str, cfg: dict) -> smtplib.SMTP:
 
 
 def _relay_to_target(ziel_id: str, mail_from: str, rcpt_tos: list[str],
-                     content_bytes: bytes, antwort_s: float = 30) -> None:
+                     content_bytes: bytes, antwort_s: float | None = None) -> None:
     """Pass-through-Relay an ein konfiguriertes Next-Hop-Ziel (NICHT EXO).
 
     Anders als `_send_smtp`: KEIN `_strip_stale_signatures` — die Mail wird
@@ -867,7 +868,9 @@ def _relay_to_target(ziel_id: str, mail_from: str, rcpt_tos: list[str],
         # Gateway verarbeitet und liefert erst ein, bevor es antwortet). Gibt die
         # äußere Stelle früher auf als die innere, liefert der Absender erneut
         # ein, obwohl das Ziel die Nachricht schon angenommen hat.
-        smtp.sock.settimeout(antwort_s)
-        smtp_senden.senden(smtp, mail_from, rcpt_tos, content_bytes)
+        # antwort_s gilt für Befehle UND Datenende (Weiterleitung an ein zweites Gateway); ohne Angabe die
+        # gemeinsamen Fristen aus smtp_senden.
+        smtp_senden.senden(smtp, mail_from, rcpt_tos, content_bytes,
+                           befehl_s=antwort_s, daten_ende_s=antwort_s)
     log.info("Routing re-inject OK: from=%s to=%s via Ziel %s (%s:%s)",
              mail_from, rcpt_tos, ziel_id, host, port)

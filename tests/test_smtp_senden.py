@@ -129,9 +129,7 @@ def test_meldung_ist_multipart_report(monkeypatch):
 
 # Einzelempfänger-Aufrufe: eine Teilablehnung ist unmöglich (alle abgelehnt = Ausnahme, wird gefangen).
 EINZELEMPFAENGER = {
-    "acme_state.py": "ein Empfänger (Antwort an die CA)",
-    "webui/app.py": "ein Empfänger (Testmail)",
-    "handler.py": "ein Empfänger (Meldung an den Absender)",
+    "webui/app.py": "ein Empfänger (Testmail an den eigenen Listener)",
 }
 
 

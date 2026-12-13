@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.1 — 2026-12-14 — SMTP-Rückwege: längere Wartezeit auf die Antwort nach dem Datenende
+
+- Exchange bestätigt eine Nachricht unter Last teils erst nach mehr als 30 Sekunden. Bis hierher galt für alle SMTP-Rückwege (Smarthost, Port 587, Weiterleitung an Routing-Ziele, Meldungen an Absender, Antworten an die CA) eine Wartezeit von 30 Sekunden auch nach dem Senden des Inhalts; eine angenommene, aber langsam bestätigte Mail landete deshalb mit „Zustellstatus unklar“ in der Warteschlange. Jetzt wartet das Gateway auf Befehle bis zu 60 Sekunden und auf die Antwort nach dem Datenende bis zu 240 Sekunden; Verbindungsaufbau, EHLO und STARTTLS behalten ihre kurze Frist, ein nicht erreichbares Ziel gilt weiter schnell als Fehler. Die Obergrenze von 240 Sekunden folgt aus der eigenen Annahmeseite: Sie schließt die Verbindung des einliefernden Servers 300 Sekunden nach dessen DATA-Befehl. Die Werte stehen an einer Stelle für alle Wege.
+
+**Zu tun:** nichts.
+
 ## v1.16.0 — 2026-12-14 — Stabil-Release: Zusammenfassung seit v1.15.0
 
 v1.16.0 ist das nächste Stabil-Release nach v1.15.0 und entspricht inhaltlich v1.15.172. Schwerpunkte:

@@ -22,6 +22,30 @@ import stats
 
 log = logging.getLogger(__name__)
 
+# Wartezeiten auf die Antworten des Servers, EINE Stelle für alle SMTP-Rückwege (reinject, 587-Wege, Meldungen).
+# Verbindung, EHLO und STARTTLS bleiben bei der kurzen Frist des Aufrufers (ein nicht erreichbares Ziel soll
+# schnell als Fehler gelten); `senden()` stellt danach auf diese Fristen um.
+#
+# RFC 5321 §4.5.3.2 nennt 5 Minuten für Befehle und 10 Minuten für die Antwort nach dem Datenende. Die Obergrenze
+# liegt hier tiefer, weil die eigene Annahmeseite sie setzt: aiosmtpd schließt die Verbindung des Absenders 300 s
+# nach seinem DATA-Befehl (der Zähler läuft nicht während handle_DATA weiter), und der Rückweg wird aus
+# handle_DATA heraus aufgerufen, in der einen Ereignisschleife des Listeners. Wartete er länger, ginge das „250“
+# an Exchange verloren und Exchange lieferte erneut ein. 240 s nach dem Datenende lassen Raum für Übertragung und
+# Prüfung; für die Befehle genügt eine Minute — Exchange beantwortet sie auch unter Last in Sekunden.
+BEFEHL_WARTE_S = 60
+DATA_ENDE_WARTE_S = 240
+
+
+def _frist(smtp, sekunden: float) -> None:
+    """Wartezeit des Sockets umstellen (Fassungen ohne Socket, etwa in Tests, bleiben unberührt)."""
+    sock = getattr(smtp, "sock", None)
+    if sock is not None:
+        try:
+            sock.settimeout(sekunden)
+        except OSError:                                            # Socket schon geschlossen
+            pass
+
+
 class ZustellstatusUnklar(Exception):
     """Die Verbindung brach ab, NACHDEM der Inhalt gesendet wurde und BEVOR der Server das Ende der Daten
     quittierte. Die Mail kann angenommen sein oder nicht. Nie blind erneut senden (doppelte Zustellung) und
@@ -58,8 +82,12 @@ def unklar_grund():
     return (_laufend.get() or {}).get("unklar")
 
 
-def senden(smtp, von: str, empfaenger: list[str], inhalt: bytes) -> dict:
+def senden(smtp, von: str, empfaenger: list[str], inhalt: bytes,
+           befehl_s: float | None = None, daten_ende_s: float | None = None) -> dict:
     """`smtp.sendmail()` mit ausgewertetem Rückgabewert.
+
+    Stellt die Wartezeit des Sockets um: `befehl_s` (Vorgabe BEFEHL_WARTE_S) bis zur Antwort 354 auf DATA,
+    danach `daten_ende_s` (Vorgabe DATA_ENDE_WARTE_S) auf die Antwort nach dem Datenende.
 
     Gibt {adresse: (code, text)} der abgelehnten Empfänger zurück (leer = alle angenommen).
     Lehnt der Server alle ab, wirft `smtplib.SMTPRecipientsRefused` wie bisher.
@@ -67,12 +95,16 @@ def senden(smtp, von: str, empfaenger: list[str], inhalt: bytes) -> dict:
     # Phase verfolgen: Nach der Antwort 354 auf DATA ist der Inhalt unterwegs. Bricht die Verbindung danach
     # ab, ohne dass die Schlussantwort kam, ist unklar, ob die Mail angenommen wurde.
     phase = {"daten": False}
+    befehl_s = BEFEHL_WARTE_S if befehl_s is None else befehl_s
+    daten_ende_s = DATA_ENDE_WARTE_S if daten_ende_s is None else daten_ende_s
+    _frist(smtp, befehl_s)
     antwort_alt = getattr(smtp, "getreply", None)
     if antwort_alt is not None:
         def getreply():
             antwort = antwort_alt()
             if antwort and antwort[0] == 354:
                 phase["daten"] = True
+                _frist(smtp, daten_ende_s)
             return antwort
         smtp.getreply = getreply
     try:

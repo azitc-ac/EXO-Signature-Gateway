@@ -307,7 +307,8 @@ def _send_reply_direct_smtp(from_email: str, to_email: str, raw_mime: bytes) -> 
             if smtp.has_extn("STARTTLS"):
                 smtp.starttls(context=ctx)
                 smtp.ehlo()
-            smtp.sendmail(from_email, [to_email], raw_mime)
+            import smtp_senden
+            smtp_senden.senden(smtp, from_email, [to_email], raw_mime)
         log.info("ACME direct SMTP: sent to %s via %s:25", to_email, mx_host)
         return True
     except Exception as exc:
