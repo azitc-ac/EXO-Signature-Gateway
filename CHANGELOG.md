@@ -5,12 +5,6 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
-## v1.16.1 — 2026-12-13 — Eigene Post im Modus SMTP: Anzeigename im Absender
-
-- Benachrichtigungen, Portal-Mails und Zustellmeldungen, die im Modus SMTP über den Zustellweg des Gateways gehen, tragen im Absender den Anzeigenamen des Postfachs (bei Portal-Mails den Namen des ursprünglichen Absenders) statt nur der Adresse. Über Graph ergänzt Exchange den Namen selbst; auf dem Zustellweg baut ihn das Gateway in den Kopf. Ist weder ein Name genannt noch im Postfachabgleich bekannt, bleibt es bei der Adresse.
-
-**Zu tun:** nichts.
-
 ## v1.16.0 — 2026-12-14 — Stabil-Release: Zusammenfassung seit v1.15.0
 
 v1.16.0 ist das nächste Stabil-Release nach v1.15.0 und entspricht inhaltlich v1.15.172. Schwerpunkte:
@@ -18,6 +12,7 @@ v1.16.0 ist das nächste Stabil-Release nach v1.15.0 und entspricht inhaltlich v
 - **Add-ins.** Neues Add-in „S/MIME-Optionen“ mit Leiste, Hinweis vor dem Senden und Knöpfen „Signieren“/„Verschlüsseln“ (v1.15.87–1.15.169); die Optionen für Nutzer legst du unter *Einstellungen → S/MIME* fest (v1.15.167). Betriebsart „Nur Add-in“ ohne Mailfluss durchs Gateway (v1.15.54–1.15.60), „Quelle der Bausteine“ für Signatur, Banner und Disclaimer (v1.15.52–1.15.80), Postfach-Status mit Messung des Add-in-Codes (v1.15.88, v1.15.113), eigene Symbole je App (v1.15.147–1.15.160).
 - **Zustellung ohne Verlust.** Unklarer Zustellstatus, vermutete Schleifen, volle Warteschlange und teilweise gescheiterte Wiederholungen halten Post zurück statt sie zu verlieren oder doppelt zu senden; verlangte Verschlüsselung geht nie im Klartext hinaus; Textdatei-Anhänge werden nicht verändert; Meldungen an Absender sind begrenzt und gehen nicht an Unbekannte (v1.15.121–1.15.136, v1.15.171).
 - **Eigene Post im Modus SMTP.** Benachrichtigungen und Zustellmeldungen des Gateways gehen im Modus SMTP über den Smarthost, Graph ist nur der Rückfall (v1.15.170, v1.15.172).
+- **Behoben: Absendername der eigenen Post.** Benachrichtigungen, Portal-Mails und Zustellmeldungen, die im Modus SMTP über den Zustellweg des Gateways gehen, tragen im Absender den Anzeigenamen des Postfachs (bei Portal-Mails den Namen des ursprünglichen Absenders) statt nur der Adresse. Über Graph ergänzt Exchange den Namen selbst; auf dem Zustellweg baut ihn das Gateway in den Kopf.
 - **Härtung.** Sitzungs-Cookie mit „Secure“ auch hinter einem TLS-Proxy (neue Einstellung unter Erweitert), Aufgaben für anhaltende Post ohne Tenant-Kennung und eine leere Quell-IP-Liste, Rechte der Schlüsselsicherung (v1.15.23, v1.15.89, v1.15.171).
 - **Betrieb.** Postfachliste mit Seiten, Suche und Filter am Server und eigener Gesundheitsdatenbank (v1.15.109–1.15.120); Backup als konsistente Momentaufnahme, ohne Speicherspitze, wiederherstellen gestreamt und vorab geprüft (v1.15.137–1.15.140); gleichzeitige Änderungen an Einstellungen, Postfach- und Admin-Listen gehen nicht verloren (v1.15.98–1.15.145); Speicherplatz-Prognose und Band für abgebrochene Hintergrundläufe (v1.15.143–1.15.146); dauerhaftes Postfix-Protokoll im Direktversand (v1.15.164).
 - **Zertifikate und DNS.** Neue S/MIME-Zertifikate mit RSA 3072, Zwischenzertifikate in der Signatur (v1.15.12, v1.15.16); DKIM-Schlüsselwechsel ohne Lücke, Azure DNS per Knopf einrichten (v1.15.37–1.15.48).
