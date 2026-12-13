@@ -34,6 +34,8 @@ OHNE_AUFGABE: dict[str, str] = {
                 "bekommen soll, kann das Gateway nicht wissen",
     "1.11.47": "ob ein Diagnosepaket vor dieser Fassung weitergegeben wurde, ist dem Gateway "
                "nicht bekannt; die Hub-Adresse mit http:// meldet das Protokoll beim Senden",
+    "1.16.0": "Zusammenfassung des Stabil-Release: jeder Punkt hat seine Aufgabe bzw. seinen "
+              "Grund schon in der Einzelfassung (1.15.77, 1.15.147, 1.15.148–1.15.160, 1.15.163, 1.15.171)",
     "1.15.0": "Zusammenfassung des Stabil-Release: jeder Punkt hat seine Aufgabe bzw. seinen "
               "Grund schon in der Einzelfassung (1.14.5, 1.14.6, 1.14.8, 1.14.10)",
     "1.14.10": "deckt die bestehende Aufgabe „vertragsbedingungen“ ab: Sie prüft jede "

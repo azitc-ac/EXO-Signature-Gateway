@@ -5,6 +5,25 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.0 — 2026-12-14 — Stabil-Release: Zusammenfassung seit v1.15.0
+
+v1.16.0 ist das nächste Stabil-Release nach v1.15.0 und entspricht inhaltlich v1.15.172. Schwerpunkte:
+
+- **Add-ins.** Neues Add-in „S/MIME-Optionen“ mit Leiste, Hinweis vor dem Senden und Knöpfen „Signieren“/„Verschlüsseln“ (v1.15.87–1.15.169); die Optionen für Nutzer legst du unter *Einstellungen → S/MIME* fest (v1.15.167). Betriebsart „Nur Add-in“ ohne Mailfluss durchs Gateway (v1.15.54–1.15.60), „Quelle der Bausteine“ für Signatur, Banner und Disclaimer (v1.15.52–1.15.80), Postfach-Status mit Messung des Add-in-Codes (v1.15.88, v1.15.113), eigene Symbole je App (v1.15.147–1.15.160).
+- **Zustellung ohne Verlust.** Unklarer Zustellstatus, vermutete Schleifen, volle Warteschlange und teilweise gescheiterte Wiederholungen halten Post zurück statt sie zu verlieren oder doppelt zu senden; verlangte Verschlüsselung geht nie im Klartext hinaus; Textdatei-Anhänge werden nicht verändert; Meldungen an Absender sind begrenzt und gehen nicht an Unbekannte (v1.15.121–1.15.136, v1.15.171).
+- **Eigene Post im Modus SMTP.** Benachrichtigungen und Zustellmeldungen des Gateways gehen im Modus SMTP über den Smarthost, Graph ist nur der Rückfall (v1.15.170, v1.15.172).
+- **Härtung.** Sitzungs-Cookie mit „Secure“ auch hinter einem TLS-Proxy (neue Einstellung unter Erweitert), Aufgaben für anhaltende Post ohne Tenant-Kennung und eine leere Quell-IP-Liste, Rechte der Schlüsselsicherung (v1.15.23, v1.15.89, v1.15.171).
+- **Betrieb.** Postfachliste mit Seiten, Suche und Filter am Server und eigener Gesundheitsdatenbank (v1.15.109–1.15.120); Backup als konsistente Momentaufnahme, ohne Speicherspitze, wiederherstellen gestreamt und vorab geprüft (v1.15.137–1.15.140); gleichzeitige Änderungen an Einstellungen, Postfach- und Admin-Listen gehen nicht verloren (v1.15.98–1.15.145); Speicherplatz-Prognose und Band für abgebrochene Hintergrundläufe (v1.15.143–1.15.146); dauerhaftes Postfix-Protokoll im Direktversand (v1.15.164).
+- **Zertifikate und DNS.** Neue S/MIME-Zertifikate mit RSA 3072, Zwischenzertifikate in der Signatur (v1.15.12, v1.15.16); DKIM-Schlüsselwechsel ohne Lücke, Azure DNS per Knopf einrichten (v1.15.37–1.15.48).
+- **Oberfläche.** Einheitliche Knöpfe, Statuszeilen und Beschriftungen über dem Feld, Beispielwerte, deutsche Datumsformate (v1.15.26–1.15.70).
+
+**Zu tun:**
+- Aktualisiere im Microsoft 365 Admin Center unter Einstellungen → Integrierte Apps das Add-in „S/MIME-Optionen“ (Manifest erneut hochladen) und stimme der Änderung sofort zu; die Aufgaben im Gateway führen dorthin (v1.15.147).
+- Lade die neuen Fassungen von „Signatur & Abwesenheit“ und der Teams-Apps (Symbole) im Admin Center bzw. über „Im Teams-Katalog aktualisieren“ hoch (v1.15.148–1.15.160).
+- Hast du Hybrid-Postfächer, trage unter *Einstellungen → Exchange lokal (EWS)* Adresse, Dienstkonto und Kennwort ein (v1.15.77).
+- Stehen Nutzer ohne Add-in (Handy, andere Clients) vor Antworten auf verschlüsselte Mails: Antworten werden nur noch mit „Verschlüsseln“-Knopf oder `#enc` im Betreff verschlüsselt (v1.15.163).
+- Steht dein Gateway hinter einem TLS-Proxy, schalte unter *Einstellungen → Erweitert* „Das Gateway steht hinter einem TLS-Proxy“ ein (v1.15.171).
+
 ## v1.15.172 — 2026-12-13 — SMTP-Modus: Hinweise zu Regelprobe und Graph-Rückfall
 
 - Fehlt im Modus SMTP die Berechtigung Mail.Send, sagt der Befund der Regelprobe, was das bedeutet: Die Probe sendet per Graph, ohne sie starten Signatur und S/MIME für das Postfach nicht; die eigene Post des Gateways ist davon nicht betroffen.
