@@ -4728,6 +4728,10 @@ def test_dashboard_schutzzeilen_gruen_bei_null_rot_bei_treffern(seite, thema, mo
     def gruen(c): return c[1] > c[0] + 40 and c[1] > c[2]
     def rot(c): return c[0] > c[1] + 60 and c[0] > c[2] + 60
     heute = dict(stats.get_today())
+    # 3-Tage-Spalte ebenfalls festlegen: sie liest den echten Zählerstand, den andere Tests mitschreiben.
+    drei = dict(stats.get_last_n_days(3))
+    monkeypatch.setattr(stats, "get_last_n_days",
+                        lambda n: {**drei, "bilanz_luecke": 0, "fehler_gateway": 0})
     monkeypatch.setattr(stats, "get_today", lambda: {**heute, "bilanz_luecke": 0, "fehler_gateway": 0, "processed": 8})
     pg = seite("/", breite=1280, thema=thema)
     pg.wait_for_load_state("networkidle")
