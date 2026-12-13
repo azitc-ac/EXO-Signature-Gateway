@@ -246,7 +246,7 @@ class _GraphAttrappe:
     async def __aenter__(self): return self
     async def __aexit__(self, *a): return False
 
-    async def get(self, url, headers=None):
+    async def get(self, url, headers=None, timeout=None):
         _GraphAttrappe.aufrufe.append(("get", url))
         from types import SimpleNamespace
         return SimpleNamespace(status_code=200, text="{}", raise_for_status=lambda: None,
@@ -793,7 +793,7 @@ def test_kalender_ews_wie_graph(kalender, monkeypatch):
     from types import SimpleNamespace
 
     class _Kal(_GraphAttrappe):
-        async def get(self, url, headers=None):
+        async def get(self, url, headers=None, timeout=None):
             return SimpleNamespace(status_code=200, text="", raise_for_status=lambda: None,
                                    json=lambda: {"value": graph_werte})
     monkeypatch.setattr(abwesenheit.httpx, "AsyncClient", _Kal)
