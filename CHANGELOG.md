@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.1 — 2026-12-14 — Anzeige: Graph-Token „unbekannt“, Warnbox am Verschlüsseln-Haken, Darstellungskorrekturen
+
+- `/health` meldet `graph_token: null` (unbekannt), solange seit dem Start noch kein Graph-Aufruf ein Token verlangt hat; im Modus SMTP ist ein leerer Cache nach dem Start der Normalfall und bedeutet nicht, dass Graph nicht funktioniert. `true` und `false` bleiben für gültiges beziehungsweise angefordertes, aber fehlendes Token.
+- Im Add-in „S/MIME-Optionen“ steht der Hinweis am gesperrten Haken „Alle Mails standardmäßig verschlüsseln“ als hervorgehobene Warnbox mit Symbol.
+- Die Abschlussseiten der Anmeldung (Add-in und Teams-Tab) folgen dem Dunkelmodus; das Feld `#enc` in den S/MIME-Einstellungen bricht auf schmalen Bildschirmen nicht mehr mitten im Wort um; der Hinweis zu den Grenzen des Graph-Wegs ist kürzer, sodass sein Link nicht abgeschnitten wird.
+
+**Zu tun:** nichts.
+
 ## v1.16.0 — 2026-12-14 — Stabil-Release: Zusammenfassung seit v1.15.0
 
 v1.16.0 ist das nächste Stabil-Release nach v1.15.0 und entspricht inhaltlich v1.15.172. Schwerpunkte:
@@ -23,13 +31,6 @@ v1.16.0 ist das nächste Stabil-Release nach v1.15.0 und entspricht inhaltlich v
 - Hast du Hybrid-Postfächer, trage unter *Einstellungen → Exchange lokal (EWS)* Adresse, Dienstkonto und Kennwort ein (v1.15.77).
 - Stehen Nutzer ohne Add-in (Handy, andere Clients) vor Antworten auf verschlüsselte Mails: Antworten werden nur noch mit „Verschlüsseln“-Knopf oder `#enc` im Betreff verschlüsselt (v1.15.163).
 - Steht dein Gateway hinter einem TLS-Proxy, schalte unter *Einstellungen → Erweitert* „Das Gateway steht hinter einem TLS-Proxy“ ein (v1.15.171).
-## v1.16.1 — 2026-12-14 — Anzeige: Graph-Token „unbekannt“, deutlicherer Hinweis am Verschlüsseln-Haken
-
-- `/health` meldet `graph_token: null` (unbekannt), solange seit dem Start noch kein Graph-Aufruf ein Token verlangt hat; im Modus SMTP ist ein leerer Cache nach dem Start der Normalfall und bedeutet nicht, dass Graph nicht funktioniert. `true` und `false` bleiben für gültiges beziehungsweise angefordertes, aber fehlendes Token.
-- Im Add-in „S/MIME-Optionen“ steht der Hinweis am gesperrten Haken „Alle Mails standardmäßig verschlüsseln“ als hervorgehobene Warnbox mit Symbol.
-
-**Zu tun:** nichts.
-
 ## v1.15.172 — 2026-12-13 — SMTP-Modus: Hinweise zu Regelprobe und Graph-Rückfall
 
 - Fehlt im Modus SMTP die Berechtigung Mail.Send, sagt der Befund der Regelprobe, was das bedeutet: Die Probe sendet per Graph, ohne sie starten Signatur und S/MIME für das Postfach nicht; die eigene Post des Gateways ist davon nicht betroffen.
