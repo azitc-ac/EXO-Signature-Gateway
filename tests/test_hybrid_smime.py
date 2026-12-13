@@ -560,14 +560,16 @@ def test_gesundheit_hybrid_ohne_smime_liest_nicht(gesund):
 
 # ── Senden ALS der Nutzer: Portal-Mails und NDR ──────────────────────────────
 
-@pytest.mark.parametrize("absender,weg", [(HYBRID, "reinject"), (CLOUD, "graph")])
-def test_portal_mail_als_hybrid_ueber_smarthost(lage, monkeypatch, absender, weg):
+@pytest.mark.parametrize("modus,absender,weg", [("smtp", HYBRID, "reinject"), ("smtp", CLOUD, "reinject"),
+                                                ("graph", HYBRID, "reinject"), ("graph", CLOUD, "graph")])
+def test_portal_mail_als_hybrid_ueber_smarthost(lage, monkeypatch, modus, absender, weg):
     """#enc ohne Empfängerzertifikat → Portal. Die Benachrichtigung geht ALS
-    der Absender — für Hybrid über reinject (Smarthost), EXO unverändert Graph."""
+    der Absender — für Hybrid immer über reinject (Smarthost); EXO-Postfächer im
+    SMTP-Modus ebenfalls, in den Graph-Modi über Graph."""
     import notification
     import reinject
     store, _, _ = lage
-    monkeypatch.setattr(settings_store, "reinject_mode", lambda: "smtp")
+    monkeypatch.setattr(settings_store, "reinject_mode", lambda: modus)
     monkeypatch.setattr(notification, "_extern_umgeleitet", lambda to: False)
     wege = []
     monkeypatch.setattr(reinject, "send", lambda f, r, roh, **k: wege.append(("reinject", f, r, roh)))
@@ -576,15 +578,17 @@ def test_portal_mail_als_hybrid_ueber_smarthost(lage, monkeypatch, absender, weg
     notification._graph_send("extern@kunde.example", "Betreff", "<p>x</p>", sender=absender)
     assert [w[0] for w in wege] == [weg]
     if weg == "reinject":
-        assert wege[0][1] == HYBRID and wege[0][2] == ["extern@kunde.example"]
+        assert wege[0][1] == absender and wege[0][2] == ["extern@kunde.example"]
         import loop_detector
         assert loop_detector.header_name().encode() in wege[0][3], "Markierung gegen die Schleife"
 
 
-@pytest.mark.parametrize("absender,graph_versucht", [(HYBRID, False), (CLOUD, True)])
-def test_ndr_hybrid_ohne_graph_versuch(lage, monkeypatch, absender, graph_versucht):
+@pytest.mark.parametrize("modus,absender,graph_versucht", [("graph", HYBRID, False), ("graph", CLOUD, True),
+                                                           ("smtp", HYBRID, False), ("smtp", CLOUD, False)])
+def test_ndr_hybrid_ohne_graph_versuch(lage, monkeypatch, modus, absender, graph_versucht):
     import graph_reinject
     import handler
+    monkeypatch.setattr(settings_store, "reinject_mode", lambda: modus)
     versuche = []
     monkeypatch.setattr(graph_reinject, "send_via_graph_mime",
                         lambda *a, **k: versuche.append(a) or False)
@@ -612,6 +616,7 @@ def test_ndr_umlaut_betreff_wird_serialisiert(lage, monkeypatch, override):
     import graph_reinject
     import handler
     roh = []
+    monkeypatch.setattr(settings_store, "reinject_mode", lambda: "graph")
     monkeypatch.setattr(graph_reinject, "send_via_graph_mime",
                         lambda a, r, b: roh.append(b) or True)
     handler._send_ndr(CLOUD, ["extern@kunde.example"], override_body=override)

@@ -115,21 +115,30 @@ def _mime_bauen(to: str, subject: str, html: str, reply_to: str, sender: str,
     return m.as_bytes()
 
 
-def _ueber_route_senden(to: str, subject: str, html: str, reply_to: str, sender: str,
-                        attachments: list[dict] | None) -> bool:
-    """Gateway-eigene Post an einen umgeleiteten Empfänger: als MIME über
+def _zustellweg_versuch(to: str, subject: str, html: str, reply_to: str, sender: str,
+                        attachments: list[dict] | None, ohne_warteschlange: bool) -> str | None:
+    """Gateway-eigene Post über den Zustellweg des Gateways: als MIME über
     reinject.send — derselbe Weg wie jede andere ausgehende Post (Direktversand
-    signiert DKIM). Fehlschläge übernimmt die Warteschlange."""
+    signiert DKIM). Liefert None bei Erfolg, sonst den Fehlertext. Mit
+    `ohne_warteschlange` meldet ein Zustellfehler sich hier, statt die Mail
+    einzureihen — damit der Aufrufer einen anderen Weg versuchen kann."""
     try:
         import reinject
         import bilanz
         with bilanz.ausserhalb():                # Gateway-eigene Post, nicht die bearbeitete Mail
-            reinject.send(sender, [to], _mime_bauen(to, subject, html, reply_to, sender, attachments))
-        log.info("Notification über Routing-Ziel übergeben from=%s to=%s: %s", sender, to, subject)
-        return True
+            reinject.send(sender, [to], _mime_bauen(to, subject, html, reply_to, sender, attachments),
+                          queue_on_failure=not ohne_warteschlange)
+        log.info("Notification über den Zustellweg übergeben from=%s to=%s: %s", sender, to, subject)
+        return None
     except Exception as exc:                             # noqa: BLE001
-        log.error("notification: Versand über Routing-Ziel an %s fehlgeschlagen: %s", to, exc)
-        return False
+        log.error("notification: Versand über den Zustellweg an %s fehlgeschlagen: %s", to, exc)
+        return f"{type(exc).__name__}: {exc}"
+
+
+def _ueber_route_senden(to: str, subject: str, html: str, reply_to: str, sender: str,
+                        attachments: list[dict] | None) -> bool:
+    """Wie `_zustellweg_versuch`, Fehlschläge übernimmt die Warteschlange."""
+    return _zustellweg_versuch(to, subject, html, reply_to, sender, attachments, False) is None
 
 
 def _absender_hybrid(sender: str) -> bool:
@@ -154,7 +163,8 @@ def _absender_hybrid(sender: str) -> bool:
 def _graph_send(to: str, subject: str, html: str, reply_to: str = "",
                 sender: str = "", attachments: list[dict] | None = None) -> bool:
     """
-    Send a notification email via Graph API sendMail.
+    Send a notification email via Graph API sendMail — im SMTP-Modus (REINJECT_MODE=smtp)
+    stattdessen über den Zustellweg des Gateways (reinject.send), Graph nur als Rückfall.
 
     Sender = explicit `sender` param, else NOTIFICATION_MAILBOX (or
     SMTP_SUBMIT_USER as fallback) — always a licensed user mailbox.
@@ -165,6 +175,17 @@ def _graph_send(to: str, subject: str, html: str, reply_to: str = "",
     sender = sender or _get_sender() or to
     if _extern_umgeleitet(to) or _absender_hybrid(sender):
         return _ueber_route_senden(to, subject, html, reply_to, sender, attachments)
+    if settings_store.reinject_mode() == "smtp":
+        # Im SMTP-Modus geht auch die eigene Post des Gateways über den SMTP-Weg (Mail.Send wird dafür
+        # nicht gebraucht). Graph ist nur der Rückfall, wenn dieser Weg scheitert — und nur, wenn der
+        # Zustellstatus nicht unklar ist (sonst käme die Mail womöglich doppelt an).
+        fehler = _zustellweg_versuch(to, subject, html, reply_to, sender, attachments, True)
+        if fehler is None:
+            return True
+        if "unklar" in fehler or not graph_client._acquire_token():
+            # Kein zweiter Weg: über den Zustellweg mit Warteschlange (Wiederholung durch die Freigabe).
+            return _ueber_route_senden(to, subject, html, reply_to, sender, attachments)
+        log.warning("notification: SMTP-Weg an %s gescheitert (%s) — Rückfall Graph: %s", to, fehler[:160], subject)
     token = graph_client._acquire_token()
     if not token:
         log.warning("notification: no Graph token — skipping")

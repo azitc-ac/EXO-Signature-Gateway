@@ -66,7 +66,7 @@ def test_umgeleiteter_empfaenger_geht_ueber_reinject(monkeypatch, umgebung):
     assert teile[0].get_content() == "Inhalt"
 
 
-@pytest.mark.parametrize("modus,ziel", [("smtp", "exo"), ("graph", "direkt"),
+@pytest.mark.parametrize("modus,ziel", [("graph", "exo"), ("graph", "direkt"),
                                         ("graph_plus", "direkt")])
 def test_sonst_bleibt_es_bei_graph(monkeypatch, umgebung, modus, ziel):
     _route(monkeypatch, modus, domain_routing.EXO if ziel == "exo" else ziel)

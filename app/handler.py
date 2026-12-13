@@ -423,8 +423,14 @@ def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
     # Hybrid-Nutzer (seit v1.12.62 mit S/MIME): kein EXO-Postfach, Graph sendMail
     # ALS sie scheiterte sicher — gleich der Smarthost, ihr einziger Rückweg.
     import exo_mailboxes
-    if exo_mailboxes.ist_hybrid(original_sender):
+    smtp_modus = settings_store.reinject_mode() == "smtp"
+    hybrid = exo_mailboxes.ist_hybrid(original_sender)
+    if hybrid:
         log.info("NDR für Hybrid-Nutzer %s — direkt über den Smarthost", original_sender)
+    elif smtp_modus:
+        # Im SMTP-Modus gehört auch die eigene Post über den Smarthost (Graph nur als Rückfall unten);
+        # so entsteht auch keine Kopie in den Gesendeten Elementen des Absenders.
+        log.info("NDR für %s — im SMTP-Modus über den Smarthost", original_sender)
     else:
         try:
             import graph_reinject
@@ -450,6 +456,16 @@ def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
             smtp.sendmail("", [original_sender], ndr_bytes)
         log.info("NDR sent to %s for missing certs: %s", original_sender, missing_certs)
     except Exception as exc:
+        if smtp_modus and not hybrid:
+            log.warning("NDR an %s: SMTP-Weg gescheitert (%s) — Rückfall Graph", original_sender, exc)
+            try:
+                import graph_reinject
+                if graph_reinject.send_via_graph_mime(original_sender, [original_sender], ndr_bytes):
+                    log.info("NDR sent via Graph (Rückfall) to %s for missing certs: %s",
+                             original_sender, missing_certs)
+                    return
+            except Exception as gexc:                                   # noqa: BLE001
+                log.warning("NDR via Graph (Rückfall) failed: %s", gexc)
         log.error("Failed to send NDR to %s: %s", original_sender, exc)
 
 

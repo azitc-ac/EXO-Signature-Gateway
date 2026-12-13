@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.170 — 2026-12-13 — SMTP-Modus: eigene Post des Gateways über Port 25
+
+- Im SMTP-Modus versendet das Gateway seine eigenen Mails — Berichte, Warnungen, Portal-Benachrichtigungen, Zertifikatsmeldungen und Unzustellbarkeitsmeldungen — über denselben Smarthost-Weg wie jede bearbeitete Mail. Graph wird nur noch benutzt, wenn dieser Weg scheitert; das steht dann als Warnung im Protokoll. Bleibt der Zustellstatus nach einem Abbruch unklar oder steht kein Graph-Zugang zur Verfügung, geht die Mail in die Warteschlange statt ein zweites Mal hinaus. Unzustellbarkeitsmeldungen erscheinen damit nicht mehr in den Gesendeten Elementen des Absenders. Die Graph-Modi verhalten sich unverändert.
+
+**Zu tun:** nichts.
+
 ## v1.15.169 — 2026-12-12 — S/MIME-Optionen: „Verschlüsseln“ abwählen führt zum Standard zurück
 
 - Wer „Verschlüsseln“ im Add-in wieder abwählt (etwa bei einer Antwort auf eine verschlüsselte Mail), landet beim eigenen Standard: „Wird signiert gesendet“, wenn „Alle Mails standardmäßig signieren“ gilt, sonst „Wird ohne S/MIME gesendet“. Bisher ging die Mail danach immer unsigniert hinaus. „Ohne S/MIME“ ergibt sich nur noch, wenn der Standard es verlangt oder „Signieren“ selbst abgewählt wird.
