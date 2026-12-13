@@ -51,6 +51,29 @@ def test_graph_token_steuert_den_status_nicht(client, monkeypatch):
     monkeypatch.setattr(health_check, "_smtp_listener_ok", lambda: True)
     import graph_client
     monkeypatch.setattr(graph_client, "cached_token_valid", lambda: False)
+    monkeypatch.setattr(graph_client, "_token_versucht", True)
     r = client.get("/health")
     assert r.status_code == 200
     assert r.json()["graph_token"] is False
+
+
+def test_graph_token_ist_unbekannt_solange_kein_graph_aufruf_lief(client, monkeypatch):
+    """Leerer Cache nach dem Start heißt „noch nicht gebraucht“, nicht „Graph geht nicht“."""
+    import graph_client
+    monkeypatch.setattr(graph_client, "cached_token_valid", lambda: False)
+    monkeypatch.setattr(graph_client, "_token_versucht", False)
+    assert client.get("/health").json()["graph_token"] is None
+    monkeypatch.setattr(graph_client, "_token_versucht", True)       # angefordert, aber nichts im Cache
+    assert client.get("/health").json()["graph_token"] is False
+    monkeypatch.setattr(graph_client, "cached_token_valid", lambda: True)
+    monkeypatch.setattr(graph_client, "_token_versucht", False)
+    assert client.get("/health").json()["graph_token"] is True
+
+
+def test_token_anforderung_merkt_sich_den_versuch(monkeypatch):
+    import graph_client
+    monkeypatch.setattr(graph_client, "_token_versucht", False)
+    monkeypatch.setattr(graph_client, "_rebuild_pool_if_needed", lambda: None)
+    monkeypatch.setattr(graph_client, "_pool_entries", [])
+    assert graph_client._acquire_token() is None
+    assert graph_client.token_versucht() is True

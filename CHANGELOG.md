@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.15.173 — 2026-12-13 — Anzeige: Graph-Token „unbekannt“, deutlicherer Hinweis am Verschlüsseln-Haken
+
+- `/health` meldet `graph_token: null` (unbekannt), solange seit dem Start noch kein Graph-Aufruf ein Token verlangt hat; im Modus SMTP ist ein leerer Cache nach dem Start der Normalfall und bedeutet nicht, dass Graph nicht funktioniert. `true` und `false` bleiben für gültiges beziehungsweise angefordertes, aber fehlendes Token.
+- Im Add-in „S/MIME-Optionen“ steht der Hinweis am gesperrten Haken „Alle Mails standardmäßig verschlüsseln“ als hervorgehobene Warnbox mit Symbol.
+
+**Zu tun:** nichts.
+
 ## v1.15.172 — 2026-12-13 — SMTP-Modus: Hinweise zu Regelprobe und Graph-Rückfall
 
 - Fehlt im Modus SMTP die Berechtigung Mail.Send, sagt der Befund der Regelprobe, was das bedeutet: Die Probe sendet per Graph, ohne sie starten Signatur und S/MIME für das Postfach nicht; die eigene Post des Gateways ist davon nicht betroffen.
