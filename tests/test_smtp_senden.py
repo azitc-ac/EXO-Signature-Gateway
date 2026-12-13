@@ -102,9 +102,12 @@ def test_keine_meldung_an_leeren_absender_oder_automatische_post(lauf, monkeypat
     assert [z["recipients"] for z in lauf["audit"]] == [[B]]   # aber das Ergebnis steht im Audit
 
 
-def test_meldung_ist_multipart_report():
+def test_meldung_ist_multipart_report(monkeypatch):
     import email
     import handler
+    import intern
+    monkeypatch.setattr(intern, "_postfaecher", lambda: {"absender@firma.example"})
+    monkeypatch.setattr(intern, "_domaenen", lambda: {"firma.example"})
     gesendet = []
     import reinject as _r
     orig = _r.umgeleitet
