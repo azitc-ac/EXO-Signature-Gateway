@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.15 — 2026-12-14 — Self-Service: Reiter erscheinen ohne Wartezeit
+
+- Die Self-Service-Seite `/self` wählte den Reiter erst, nachdem die S/MIME-Optionen geladen waren. Bis zur Antwort stand der Inhalt ohne gewählten Reiter da, bei langsamer Verbindung spürbar. Jetzt stehen Abwesenheit, Signatur und Antwort-Signatur sofort, und der Reiter „S/MIME“ kommt dazu, sobald die Optionen da sind. War „S/MIME“ zuletzt der gewählte Reiter, wird er danach wieder geöffnet, solange nichts anderes angeklickt wurde.
+
+**Zu tun:** nichts.
+
 ## v1.16.14 — 2026-12-14 — Post an ein fremdes Zertifikat: Hinweis statt Fehler
 
 - Ist eine eingehende verschlüsselte Mail an ein Zertifikat verschlüsselt, das das Gateway für den Empfänger nicht führt (Aussteller und Seriennummer bzw. Schlüsselkennung passen zu keinem seiner Zertifikate), ist das ein erwarteter Fall. Das Gateway stellt die Mail unverändert zu, schreibt eine Warnung statt eines Fehlers und im Mail-Protokoll „Durchgereicht“ mit dem Grund „an fremdes Zertifikat verschlüsselt“. Der Fall zählt nicht mehr als Entschlüsselungsfehler und löst keinen Fehleralarm aus.

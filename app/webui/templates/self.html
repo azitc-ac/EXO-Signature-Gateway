@@ -543,7 +543,9 @@ function keineSig(text) {
     // Reiter: Abwesenheit, solange die Funktion „Zentrale Abwesenheiten" an ist;
     // Signatur und Antwort-Signatur, wenn der Nutzer sie wählen darf. Bliebe
     // sonst nichts übrig, zeigt der Signatur-Reiter die zugewiesene zur Ansicht.
-    var smimeSichtbar = await smimeOptionenLaden();
+    // Die S/MIME-Optionen laden im Hintergrund: Die übrigen Reiter stehen sofort, der S/MIME-Reiter kommt
+    // dazu, sobald sie da sind (unten). Sonst bliebe der Inhalt bis zur Antwort ohne gewählten Reiter.
+    var smimeLaden = smimeOptionenLaden();
     var sichtbar = { abw: ctx.abwesenheit_aktiv !== false,
                      sig: !!w.sig || istFest('sig'),
                      min: !!w.min || istFest('min') || minNurAnsicht };
@@ -551,14 +553,15 @@ function keineSig(text) {
     // Reiter die zugewiesene zur Ansicht (eine reine Ansicht der Antwort zählt
     // dafür nicht).
     if (!sichtbar.abw && !w.min && !istFest('min')) sichtbar.sig = true;
-    sichtbar.smime = smimeSichtbar;
+    sichtbar.smime = false;
     REITER.forEach(function (r) { el('r-' + r).hidden = !sichtbar[r]; });
     var anzahl = REITER.filter(function (r) { return sichtbar[r]; }).length;
     el('reiter-leiste').hidden = anzahl < 2;
     el('reiter-leiste').classList.toggle('vier', anzahl >= 4);
     var gemerkt = null;
     try { gemerkt = localStorage.getItem('self_reiter'); } catch (e) { /* egal */ }
-    zeigeReiter(sichtbar[gemerkt] ? gemerkt : REITER.filter(function (r) { return sichtbar[r]; })[0]);
+    var erster = sichtbar[gemerkt] ? gemerkt : REITER.filter(function (r) { return sichtbar[r]; })[0];
+    zeigeReiter(erster);
     var st = (ctx.ooo && ctx.ooo.status) || 'disabled';
     var rb = document.querySelector('input[name=status][value="' + st + '"]');
     if (rb) rb.checked = true;
@@ -593,6 +596,16 @@ function keineSig(text) {
       el('min-speichern').hidden = true;
     }
     vorschau();
+    if (await smimeLaden) {
+      sichtbar.smime = true;
+      el('r-smime').hidden = false;
+      var jetzt = REITER.filter(function (r) { return sichtbar[r]; }).length;
+      el('reiter-leiste').hidden = jetzt < 2;
+      el('reiter-leiste').classList.toggle('vier', jetzt >= 4);
+      // Ohne anderen Reiter oder bei zuletzt gemerktem S/MIME-Reiter (und noch unberührter Auswahl) dorthin.
+      var aktuell = REITER.filter(function (r) { return !el('p-' + r).hidden; })[0];
+      if (!aktuell || (gemerkt === 'smime' && aktuell === erster)) zeigeReiter('smime');
+    }
   }
 
   function ankFelderSichtbarkeit() { el('ank-felder').hidden = !el('ank-an').checked; }

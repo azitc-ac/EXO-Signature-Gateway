@@ -3940,6 +3940,7 @@ def test_uebersicht_eingeklappt_und_diagramme(seite, monkeypatch):
     import math
     # Die Seite baut sich unter Last noch um (Zahlen, Diagramme laden nach): Position erst nehmen, wenn sie
     # zweimal hintereinander gleich ist — sonst trifft der Klick danebenliegende Pixel.
+    pg.locator(f"{karte} svg.donut").scroll_into_view_if_needed()
     box = pg.locator(f"{karte} svg.donut").bounding_box()
     for _ in range(40):
         pg.wait_for_timeout(100)
@@ -4763,7 +4764,7 @@ def test_dashboard_schutzzeilen_gruen_bei_null_rot_bei_treffern(seite, thema, mo
 
 # ── /self: Reiter „S/MIME-Optionen“ (dieselben Endpunkte wie das Senden-Add-in) ──
 
-def _self_mit_optionen(browser, server, optionen, post=None, breite=393, **kontext_ueber):
+def _self_mit_optionen(browser, server, optionen, post=None, breite=393, halten=None, **kontext_ueber):
     """/self mit nachgebildeten APIs; `optionen` ist die Antwort von GET …/senden/optionen,
     `post(koerper)` liefert (status, antwort) für das Speichern. Gibt (Seite, gesendet) zurück."""
     import json
@@ -4782,6 +4783,8 @@ def _self_mit_optionen(browser, server, optionen, post=None, breite=393, **konte
             gesendet.append(koerper)
             status, antwort = post(koerper) if post else (200, optionen)
             r.fulfill(status=status, content_type="application/json", body=json.dumps(antwort))
+        elif halten is not None:
+            halten.append((r, json.dumps(optionen)))           # Antwort erst später (Test gibt sie frei)
         else:
             r.fulfill(status=200, content_type="application/json", body=json.dumps(optionen))
     ctx.route("**/api/addin/senden/optionen", optionen_route)
@@ -4846,3 +4849,22 @@ def test_self_smime_reiter_vom_betreiber_festgelegt_ist_gesperrt(browser, server
     assert pg.is_disabled("#so-signieren") and pg.is_visible("#so-signieren-fest")
     assert pg.is_enabled("#so-zertifikatshinweis") and pg.is_hidden("#so-zertifikatshinweis-fest")
     assert not gesendet
+
+
+def test_self_reiter_stehen_vor_der_antwort_der_smime_optionen(browser, server):
+    """Die S/MIME-Optionen dürfen den Aufbau nicht aufhalten: Solange die Antwort fehlt, ist schon ein Reiter
+    gewählt und sein Inhalt zu sehen; der S/MIME-Reiter kommt danach dazu."""
+    halten = []
+    pg, _ = _self_mit_optionen(browser, server, _OPT_AN, halten=halten)
+    pg.wait_for_selector("#inhalt:not([hidden])", timeout=8000)
+    # gewählt ist ein Reiter, wenn genau einer aria-selected trägt (das HTML selbst setzt es nicht)
+    pg.wait_for_function("() => document.querySelectorAll('#reiter-leiste [aria-selected=true]').length === 1",
+                         timeout=8000)
+    assert len(halten) == 1, "Anfrage nach den S/MIME-Optionen fehlt"
+    assert pg.locator("#r-smime").is_hidden()
+    assert pg.evaluate("() => ['p-abw','p-sig','p-min'].filter(i => !document.getElementById(i).hidden).length") == 1
+    route, body = halten[0]
+    route.fulfill(status=200, content_type="application/json", body=body)
+    pg.wait_for_selector("#r-smime:not([hidden])", timeout=8000)
+    pg.click("#r-smime")
+    pg.wait_for_selector("#p-smime:not([hidden])", timeout=5000)
