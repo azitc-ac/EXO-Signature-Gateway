@@ -304,7 +304,9 @@
   // Gesamtzustand: Art des Sendens · Zustand der Empfängerzertifikate.
   var zertText = '';
   function leisteZeigen(modus) {
-    var teile = [modus ? TEXT[modus] : '', zertText].filter(Boolean).join(' \u00b7 ');
+    // Steht eine Zertifikatszeile da, ohne dass eine Art des Sendens gewählt wäre (Standard „nicht signieren“),
+    // nennt die Leiste die Art trotzdem: „Zertifikat: …“ allein sagt nicht, was mit der Mail geschieht.
+    var teile = [modus ? TEXT[modus] : (zertText ? TEXT.keine : ''), zertText].filter(Boolean).join(' \u00b7 ');
     if (teile) hinweis(teile, SMIME_ID); else hinweisWeg(SMIME_ID);
   }
   // Wie wird die Mail gesendet? Gewählter Knopf, sonst Kopf am Entwurf, #enc im Betreff, sonst die Vorgabe „signieren“.

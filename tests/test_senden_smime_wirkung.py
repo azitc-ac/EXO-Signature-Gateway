@@ -91,6 +91,9 @@ def test_neue_mail_nennt_die_signatur_nur_eingeschaltet():
     assert aus["hinweise"] == {} and not [x for x in aus["abrufe"] if x.endswith(("/o", "/z"))]   # ab Werk: kein Abruf der Optionen
     nein = _lauf("smimeNeueMail", empfaenger=[], optionen={**AN, "optionen": {**AN["optionen"], "signieren": {"wert": False, "aenderbar": True}}})
     assert nein["hinweise"] == {} and "exo-smime" in nein["entfernt"]
+    # Standard „nicht signieren“ MIT Zertifikatszeile: die Art des Sendens steht davor, nie „Zertifikat: …“ allein.
+    ohne_art = _lauf("smimeNeueMail", optionen={**AN, "optionen": {**AN["optionen"], "signieren": {"wert": False, "aenderbar": True}}})
+    assert ohne_art["hinweise"] == {"exo-smime": "Wird ohne S/MIME gesendet \u00b7 Zertifikat: 1 von 2 Empf\u00e4ngern ohne"}
     admin_aus = _lauf("smimeNeueMail", optionen={**AN, "aktiv": False})
     assert admin_aus["hinweise"] == {}
 

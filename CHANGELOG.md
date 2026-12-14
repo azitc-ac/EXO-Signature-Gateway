@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.20 — 2026-12-14 — S/MIME-Optionen: Infoleiste nennt die Art des Sendens auch ohne Signatur
+
+- Ist „Alle Mails standardmäßig signieren“ aus und der Zertifikatshinweis an, zeigte die Infoleiste im Verfassen-Fenster nur „Zertifikat: 1 von 1 Empfängern ohne …“. Jetzt steht davor „Wird ohne S/MIME gesendet“, wie bei den anderen Arten des Sendens. Ohne Zertifikatshinweis bleibt die Leiste in diesem Fall weiter leer.
+
+**Zu tun:** nichts. Outlook übernimmt die neue Fassung des Add-ins nach dem nächsten Laden des Manifests.
+
 ## v1.16.19 — 2026-12-14 — Abwesenheits-Abgleich: Drosselung steht mit Wartezeit im Protokoll
 
 - Wartet der Abgleich der automatischen Antworten wegen einer Drosselung durch Microsoft (HTTP 429), schreibt das Gateway eine Zeile mit dem Wert aus `Retry-After` und der gewählten Pause ins Protokoll. Betreiber sehen so, wie lange und wie oft Microsoft bremst, nicht nur die Zahl der Drosselungen.
