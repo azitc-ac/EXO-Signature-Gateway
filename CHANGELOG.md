@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.24 — 2026-12-14 — Weboberfläche hinter TCP-Weichen: PROXY-Protokoll
+
+- Reicht eine Weiche oder ein Lastverteiler die HTTPS-Verbindung auf TCP-Ebene durch (etwa nginx `stream` oder HAProxy im TCP-Modus), gibt es keinen `X-Forwarded-For`-Kopf; das Gateway sah als Absender nur die Weiche. Die Weboberfläche liest jetzt einen vorangestellten PROXY-Vorspann (v1 und v2) vor dem TLS-Aufbau und verwendet die darin genannte Ursprungsadresse für Anmeldebegrenzung, Sperren und Protokoll. Der Vorspann gilt nur für Verbindungen von Adressen aus Einstellungen → Erweitert → „Proxys vor der Weboberfläche“; von anderen Quellen wird er nicht ausgewertet, damit niemand seine Adresse selbst festlegen kann. Ein eingetragener Proxy, der keinen Vorspann sendet, wird wie bisher behandelt; ein unvollständiger oder fehlerhafter Vorspann schließt die Verbindung.
+
+**Zu tun:** nichts. Wer eine solche Weiche betreibt, trägt ihre Adresse unter „Proxys vor der Weboberfläche“ ein, startet das Gateway neu und schaltet in der Weiche das PROXY-Protokoll für diese Verbindung ein (nginx: `proxy_protocol on;` im `stream`-Server). Die Weiche und das Gateway müssen es gemeinsam einschalten, sonst bricht die Verbindung ab.
+
 ## v1.16.23 — 2026-12-14 — Abwesenheit: Lesen gebündelt, kürzerer Abgleich bei vielen Postfächern
 
 - Der Abwesenheits-Abgleich liest die Abwesenheitseinstellung und die noch nicht gemerkten Benutzerprofile aller Postfächer jetzt gebündelt (bis zu 20 Abfragen in einer Anfrage an Microsoft Graph) statt einzeln. Bei vielen Postfächern verkürzt das den Lauf deutlich, ohne dass sich Ergebnis oder Berechtigungen ändern. Bei Drosselung durch Microsoft (HTTP 429) wartet der ganze Lauf auf die längste genannte Wartezeit und wiederholt die betroffenen Abfragen gebündelt; bei Serverfehlern (5xx) folgt eine Wiederholung, danach die Einzelabfrage.

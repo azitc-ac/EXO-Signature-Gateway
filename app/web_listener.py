@@ -74,6 +74,8 @@ class _Weiche(asyncio.Protocol):
         self._puffer = b""
         self._klartext = False
         self._frist = None
+        self._proxy_erwartet = False      # Verbindung von einem vertrauten Proxy: PROXY-Vorspann möglich
+        self._adresse = None              # Ursprungsadresse aus dem Vorspann
 
     # ── Annahme: erstes Byte ansehen, ohne es zu lesen ───────────────────────
     def connection_made(self, transport):
@@ -86,6 +88,12 @@ class _Weiche(asyncio.Protocol):
         # Eigene Kennung (dup) für den Lese-Wächter: auf der Kennung des
         # Transports verweigert asyncio einen zweiten Wächter.
         self._spaeher = socket.socket(fileno=os.dup(sock.fileno()))
+        try:
+            import web_proxys
+            peer = transport.get_extra_info("peername")
+            self._proxy_erwartet = bool(peer) and web_proxys.ist_proxy(peer[0])
+        except Exception:                                   # noqa: BLE001
+            self._proxy_erwartet = False
         self._spaeher.setblocking(False)
         self._loop.add_reader(self._spaeher.fileno(), self._lesbar)
         self._frist = self._loop.call_later(_WARTEN_S, self._aufgeben)
@@ -113,6 +121,8 @@ class _Weiche(asyncio.Protocol):
             return                                       # Wächter bleibt
         except OSError:
             erstes = b""
+        if erstes and self._proxy_erwartet and not self._proxy_vorspann():
+            return
         self._spaeher_weg()
         if not erstes:                                   # Gegenseite hat geschlossen
             self._transport.close()
@@ -122,6 +132,39 @@ class _Weiche(asyncio.Protocol):
         else:
             self._klartext = True
             self._transport.resume_reading()
+
+    def _proxy_vorspann(self) -> bool:
+        """Vertrauter Proxy: einen PROXY-Vorspann (v1/v2) vor dem ersten Byte der Sitzung lesen und verbrauchen.
+        True = weiter wie gewohnt (kein Vorspann oder verbraucht), False = noch nicht vollständig, oder die Verbindung
+        wurde geschlossen. Die Zeitgrenze `_WARTEN_S` gilt weiter: ein halber Vorspann hält die Verbindung nicht ewig."""
+        import web_proxys
+        try:
+            daten = self._spaeher.recv(4200, socket.MSG_PEEK)
+            zustand, laenge, adresse = web_proxys.proxy_kopf(daten)
+        except (BlockingIOError, InterruptedError):
+            return False
+        except (OSError, ValueError) as exc:
+            log.warning("Web-UI: ungültiger PROXY-Vorspann von %s (%s) — Verbindung geschlossen",
+                        (self._transport.get_extra_info("peername") or ("?",))[0], exc)
+            self._spaeher_weg()
+            self._transport.close()
+            return False
+        if zustand == "kein":
+            return True
+        if zustand == "mehr":
+            # Daten liegen schon im Puffer: der Lese-Wächter würde sofort wieder auslösen — kurz aussetzen.
+            self._loop.remove_reader(self._spaeher.fileno())
+            self._loop.call_later(0.05, self._wieder_lauschen)
+            return False
+        self._spaeher.recv(laenge)                           # Vorspann verbrauchen, die Sitzung beginnt dahinter
+        self._adresse = adresse
+        self._proxy_erwartet = False
+        log.debug("Web-UI: PROXY-Vorspann von %s: Ursprung %s", self._transport.get_extra_info("peername"), adresse)
+        return False                                         # nächstes Lesesignal prüft das erste echte Byte
+
+    def _wieder_lauschen(self):
+        if self._spaeher is not None:
+            self._loop.add_reader(self._spaeher.fileno(), self._lesbar)
 
     # ── TLS: Verbindung aufwerten, dann uvicorn übergeben ────────────────────
     async def _tls(self):
@@ -143,7 +186,7 @@ class _Weiche(asyncio.Protocol):
             return
         echt = self.echte_klasse(**self._args)
         neu.set_protocol(echt)
-        echt.connection_made(neu)
+        echt.connection_made(_MitAdresse(neu, self._adresse) if self._adresse else neu)
         puffer.uebergeben(echt)
 
     # ── Klartext: Anfragekopf sammeln, umleiten ──────────────────────────────
@@ -158,6 +201,25 @@ class _Weiche(asyncio.Protocol):
 
     def connection_lost(self, exc):
         self._spaeher_weg()
+
+
+class _MitAdresse:
+    """Reicht alles an den echten Transport durch, nennt aber die Ursprungsadresse aus dem PROXY-Vorspann als Gegenstelle
+    (uvicorn liest sie für `scope["client"]` über Socket bzw. `peername`)."""
+
+    def __init__(self, transport, adresse: tuple[str, int]):
+        self._t = transport
+        self._adresse = adresse
+
+    def get_extra_info(self, name, default=None):
+        if name == "socket":
+            return None                      # sonst läse uvicorn die Adresse des Proxys vom Socket
+        if name == "peername":
+            return self._adresse
+        return self._t.get_extra_info(name, default)
+
+    def __getattr__(self, name):
+        return getattr(self._t, name)
 
 
 class _Puffer(asyncio.Protocol):
