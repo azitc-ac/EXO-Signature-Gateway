@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.25 — 2026-12-14 — Abwesenheit: nicht erreichbare lokale Exchange als ein Zustand
+
+- Ist die Anbindung an die lokale Exchange nicht erreichbar, zählte der Abwesenheits-Abgleich jedes betroffene Postfach einzeln als Fehler. Jetzt steht dort EINE Meldung: „On-Prem-Exchange nicht erreichbar, N Postfächer übersprungen“ — im Protokoll, im Dashboard (Kasten „Zentrale Abwesenheit“) und im Tagesbericht. Fehler eines einzelnen Postfachs bleiben Fehler.
+- Die Abschlusszeile des Abgleichs nennt die Dauer mit einer Nachkommastelle und die Zahl der übersprungenen Postfächer.
+
+**Zu tun:** nichts.
+
 ## v1.16.24 — 2026-12-14 — Weboberfläche hinter TCP-Weichen: PROXY-Protokoll
 
 - Reicht eine Weiche oder ein Lastverteiler die HTTPS-Verbindung auf TCP-Ebene durch (etwa nginx `stream` oder HAProxy im TCP-Modus), gibt es keinen `X-Forwarded-For`-Kopf; das Gateway sah als Absender nur die Weiche. Die Weboberfläche liest jetzt einen vorangestellten PROXY-Vorspann (v1 und v2) vor dem TLS-Aufbau und verwendet die darin genannte Ursprungsadresse für Anmeldebegrenzung, Sperren und Protokoll. Der Vorspann gilt nur für Verbindungen von Adressen aus Einstellungen → Erweitert → „Proxys vor der Weboberfläche“; von anderen Quellen wird er nicht ausgewertet, damit niemand seine Adresse selbst festlegen kann. Ein eingetragener Proxy, der keinen Vorspann sendet, wird wie bisher behandelt; ein unvollständiger oder fehlerhafter Vorspann schließt die Verbindung.

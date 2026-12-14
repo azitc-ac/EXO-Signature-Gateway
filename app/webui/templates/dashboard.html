@@ -45,7 +45,7 @@ function dismissWelcome() {
 {# Ursache aus dem Graph-Fehlertext (abwesenheit.zugriff_ursache). Eine frisch
    freigegebene Zugriffsrichtlinie ist der normale Übergang (bis zu 2 h
    Zwischenspeicher bei Microsoft) — kein Warnzustand. #}
-<div class="alert {{ 'warn' if (ooo_status.richtlinie_lange or ooo_status.zustimmung) else '' }}" style="margin-bottom:20px">
+<div class="alert {{ 'warn' if (ooo_status.richtlinie_lange or ooo_status.zustimmung or ooo_status.uebersprungen) else '' }}" style="margin-bottom:20px">
       <strong>Zentrale Abwesenheit:</strong>
   {{ ooo_status.aktiv }} von {{ ooo_status.gesamt }} Postfächern mit zentralem Text{% if ooo_status.stand %} (Abgleich {{ ooo_status.stand }}){% endif %}.
   {% if ooo_status.richtlinie_neu %}
@@ -56,6 +56,9 @@ function dismissWelcome() {
   Auf {{ ooo_status.richtlinie_lange }} {{ wort(ooo_status.richtlinie_lange, 'Postfach', 'Postfächer') }}
   sperrt die Zugriffsrichtlinie seit über {{ ooo_status.geduld_h }} Stunden.
   <a href="/abwesenheit">Prüfen</a>
+  {% endif %}
+  {% if ooo_status.uebersprungen %}
+  On-Prem-Exchange nicht erreichbar: {{ ooo_status.uebersprungen }} {{ wort(ooo_status.uebersprungen, 'Postfach', 'Postfächer') }} übersprungen.
   {% endif %}
   {% if ooo_status.zustimmung %}
   Kein Zugriff auf {{ ooo_status.zustimmung }} {{ wort(ooo_status.zustimmung, 'Postfach', 'Postfächer') }}:

@@ -63,6 +63,9 @@ UNVERAENDERT = "unveraendert"
 KEINE_VORLAGE = "keine_vorlage"  # dem Postfach ist keine oof-Vorlage zugewiesen
 KEIN_ZUGRIFF = "kein_zugriff"  # 403 — Ursache: zugriff_ursache() (Richtlinie oder Zustimmung)
 FEHLER = "fehler"
+# Die Anbindung an die lokale Exchange (EWS) ist als Ganzes nicht erreichbar (Ausfallsperre): kein Fehler JEDES
+# Postfachs, sondern EIN Zustand — Dashboard und Protokoll nennen die Zahl der übersprungenen Postfächer einmal.
+UEBERSPRUNGEN = "uebersprungen"
 
 _STATE_KEY = "_OOO_STATE"       # {mailbox_key: {"intern": <kanonisch>, "extern": <kanonisch>}}
 _LAST_KEY = "_OOO_LAST"         # Zählung des letzten Poll-Laufs (für Tagesbericht/Übersicht)
@@ -750,6 +753,8 @@ async def _ews_get(upn: str) -> tuple[str, dict | None]:
         if exc.kein_zugriff:
             _zugriff_merken(upn, exc.detail, grund=EWS_IMPERSONATION)
             return "kein_zugriff", None
+        if exc.ausfall:
+            return "ausfall", None     # betrifft die Anbindung, nicht dieses Postfach
         return "fehler", None          # ews_onprem hat den Ausgang bereits protokolliert
     except Exception as exc:                                       # noqa: BLE001
         log.warning("OOO lesen (EWS) für %s fehlgeschlagen: %s", upn, exc)
@@ -1262,6 +1267,8 @@ async def setze_fuer_postfach(upn: str, sender: str, mailbox_cfg: dict,
     status_lese, setting = await _get_setting(upn, token)
     if status_lese == "kein_zugriff":
         return KEIN_ZUGRIFF
+    if status_lese == "ausfall":
+        return UEBERSPRUNGEN
     if status_lese != "ok" or setting is None:
         return FEHLER
 
@@ -1449,7 +1456,7 @@ async def poll_alle(kalender_frisch: bool = False) -> dict:
     Abwesend-Termin erst nach OOO_CALENDAR_REFRESH_HOURS (Vorgabe 6 h) plus Takt."""
     start = time.monotonic()
     _drosselung["n"] = 0
-    zaehlung = {k: 0 for k in (GESETZT, UNVERAENDERT, KEINE_VORLAGE, KEIN_ZUGRIFF, FEHLER)}
+    zaehlung = {k: 0 for k in (GESETZT, UNVERAENDERT, KEINE_VORLAGE, KEIN_ZUGRIFF, FEHLER, UEBERSPRUNGEN)}
     if not zentral_aktiv():
         return {"aktiv": False, **zaehlung, "gesamt": 0}
 
@@ -1512,11 +1519,14 @@ async def poll_alle(kalender_frisch: bool = False) -> dict:
                     "%d fehlende Berechtigung)", zaehlung[KEIN_ZUGRIFF], zaehlung_gesamt,
                     sum(e["grund"] == RICHTLINIE for e in _stand),
                     sum(e["grund"] == ZUSTIMMUNG for e in _stand))
+    if zaehlung[UEBERSPRUNGEN]:
+        log.warning("OOO: On-Prem-Exchange nicht erreichbar, %d von %d Postfächern übersprungen",
+                    zaehlung[UEBERSPRUNGEN], zaehlung_gesamt)
     dauer = time.monotonic() - start
     log.info("OOO-Poll: von %d Postfächern %d Text gesetzt, %d unverändert, "
-             "%d ohne Vorlage, %d kein Zugriff, %d Fehler (%.0f s, %d× gedrosselt)",
+             "%d ohne Vorlage, %d kein Zugriff, %d übersprungen, %d Fehler (%.1f s, %d× gedrosselt)",
              zaehlung_gesamt, zaehlung[GESETZT], zaehlung[UNVERAENDERT],
-             zaehlung[KEINE_VORLAGE], zaehlung[KEIN_ZUGRIFF], zaehlung[FEHLER],
+             zaehlung[KEINE_VORLAGE], zaehlung[KEIN_ZUGRIFF], zaehlung[UEBERSPRUNGEN], zaehlung[FEHLER],
              dauer, _drosselung["n"])
     # Dauer gegen den Takt: dauert ein Lauf länger als der halbe Takt, reicht der Takt bei weiterem Wachstum nicht.
     try:

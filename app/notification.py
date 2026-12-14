@@ -681,6 +681,10 @@ def send_daily_report(daily: dict, total: dict) -> bool:
         _kz = _ol.get("kein_zugriff", 0)
         _txt = f"{_aktiv} von {_n} Postfächern mit zentralem Text"
         _col = ""
+        _ue = _ol.get("uebersprungen", 0)
+        if _ue:
+            _txt += f" · On-Prem-Exchange nicht erreichbar, {_ue} übersprungen"
+            _col = "#e67e22"
         if _kz:
             # Ursache je Postfach aus dem Graph-Fehlertext (abwesenheit.zugriff_stand):
             # Zugriffsrichtlinie der App (nach Freigabe bis 2 h normal) oder fehlende Zustimmung.
