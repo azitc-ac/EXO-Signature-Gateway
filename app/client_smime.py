@@ -36,6 +36,33 @@ def _huelle_grund(content_type: str, smime_type: str, name: str) -> str:
     return ""
 
 
+def _teil_grund(teil, content_type: str) -> str:
+    """Grund für einen Teil einer multipart-Mail; ein .p7m-Anhang ohne smime-type wird nach seinem Inhalt benannt."""
+    g = _huelle_grund(content_type, (teil.get_param("smime-type") or "").lower(), _name(teil))
+    if g == SMIME:
+        try:
+            daten = teil.get_payload(decode=True)
+        except Exception:                                   # noqa: BLE001
+            daten = None
+        if daten:
+            return _cms_art(daten)
+    return g
+
+
+def _cms_art(daten) -> str:
+    """Grund nach dem Inhalt einer CMS-Hülle (DER): enveloped → verschlüsselt, signed → signiert, sonst SMIME."""
+    try:
+        from asn1crypto import cms
+        art = cms.ContentInfo.load(bytes(daten))["content_type"].native
+    except Exception:                                       # noqa: BLE001
+        return SMIME
+    if art == "enveloped_data":
+        return VERSCHLUESSELT
+    if art == "signed_data":
+        return SIGNIERT
+    return SMIME
+
+
 def _tnef_grund(teil) -> str:
     """TNEF-Anhang mit S/MIME-Hülle (smime.p7m, Typ pkcs7-mime)?"""
     try:
@@ -53,7 +80,8 @@ def _tnef_grund(teil) -> str:
             except Exception:                               # noqa: BLE001
                 pass
             if mime in _PKCS7 or name.endswith(".p7m"):
-                return SMIME
+                daten = getattr(att, "data", None)
+                return _cms_art(daten) if daten else SMIME
     except Exception:                                       # noqa: BLE001
         return ""
     return ""
@@ -84,7 +112,7 @@ def grund(msg: email.message.Message) -> str:
         elif ct == "multipart/signed":
             g = SIGNIERT if "pkcs7" in (teil.get_param("protocol") or "").lower() else ""
         else:
-            g = _huelle_grund(ct, (teil.get_param("smime-type") or "").lower(), _name(teil))
+            g = _teil_grund(teil, ct)
         if g:
             return g
     return ""

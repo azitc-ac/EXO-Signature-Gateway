@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.16 — 2026-12-14 — Dateien sicher schreiben, Speicherleiste nennt den richtigen Abschnitt
+
+- Einstellungs-, Schlüssel- und Zertifikatsdateien werden erst auf den Datenträger geschrieben und dann umbenannt; unter Linux wird zusätzlich das Verzeichnis gesichert. Ein Stromausfall zwischen Schreiben und Umbenennen lässt keine leere Datei mehr zurück. Unter Windows entfällt die Verzeichnissicherung. Das Schreiben dauert minimal länger (ein zusätzlicher Schreibabschluss je Datei); geschrieben wird nur beim Ändern von Einstellungen oder bei Schlüsselvorgängen.
+- Die Speicherleiste („nicht gespeichert“) nennt bei Karten mit mehreren Abschnitten den Abschnitt direkt vor dem Knopf statt den ersten der Karte. Knöpfe, die eine ganze Karte speichern, tragen ihren Namen selbst (Benachrichtigungen, EWS-Zugriffsbereich, S/MIME-Signieren, Portal, Schlüsselpasswort, Quelle der Bausteine).
+- Im Mail-Protokoll steht bei unverändert weitergegebener S/MIME-Post des Absenders jetzt auch dann „verschlüsselt“ oder „signiert“, wenn Exchange die Hülle als TNEF oder als `smime.p7m`-Anhang liefert; bisher stand dort der Sammeltext „mit S/MIME versehen“.
+
+**Zu tun:** nichts.
+
 ## v1.16.15 — 2026-12-14 — Self-Service: Reiter erscheinen ohne Wartezeit
 
 - Die Self-Service-Seite `/self` wählte den Reiter erst, nachdem die S/MIME-Optionen geladen waren. Bis zur Antwort stand der Inhalt ohne gewählten Reiter da, bei langsamer Verbindung spürbar. Jetzt stehen Abwesenheit, Signatur und Antwort-Signatur sofort, und der Reiter „S/MIME“ kommt dazu, sobald die Optionen da sind. War „S/MIME“ zuletzt der gewählte Reiter, wird er danach wieder geöffnet, solange nichts anderes angeklickt wurde.

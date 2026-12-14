@@ -214,3 +214,71 @@ def test_empfaenger_mit_zertifikat_im_key_vault_bleibt_kandidat(anlage):
     inhalt = _mail(HUELLE, von="extern@fremd.example", an="adele@firma.example")
     assert _lauf("extern@fremd.example", "adele@firma.example", inhalt).startswith("250")
     assert anlage["aufrufe"]["entschluesseln"] == 1
+
+
+# ── Grund nach dem Inhalt der Hülle (TNEF und .p7m ohne smime-type) ───────────
+
+def _cms(art, tmp_path):
+    """Echte CMS-Hülle (DER): „enveloped“ verschlüsselt an ein Wegwerf-Zertifikat, „signed“ signiert damit."""
+    import subprocess
+    from datetime import datetime, timedelta, timezone
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from cryptography.x509.oid import NameOID
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Wegwerf")])
+    jetzt = datetime.now(timezone.utc)
+    cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
+            .serial_number(x509.random_serial_number()).not_valid_before(jetzt - timedelta(days=1))
+            .not_valid_after(jetzt + timedelta(days=5)).sign(key, hashes.SHA256()))
+    c, k = tmp_path / "c.pem", tmp_path / "k.pem"
+    c.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+    k.write_bytes(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                    serialization.NoEncryption()))
+    klar = b"Content-Type: text/plain\r\n\r\nInhalt\r\n"
+    cmd = (["openssl", "cms", "-encrypt", "-outform", "DER", "-aes256", str(c)] if art == "enveloped"
+           else ["openssl", "cms", "-sign", "-nodetach", "-outform", "DER", "-signer", str(c), "-inkey", str(k)])
+    return subprocess.run(cmd, input=klar, capture_output=True, check=True).stdout
+
+
+@pytest.mark.parametrize("art,erwartet", [("enveloped", client_smime.VERSCHLUESSELT),
+                                          ("signed", client_smime.SIGNIERT)])
+def test_tnef_anhang_wird_nach_inhalt_benannt(monkeypatch, tmp_path, art, erwartet):
+    """Exchange liefert beides als smime.p7m im TNEF: Der Grund muss „verschlüsselt“ und „signiert“ trennen."""
+    import tnefparse
+    daten = _cms(art, tmp_path)
+
+    class _Anhang:
+        name = "smime.p7m"
+        data = daten
+
+    class _Tnef:
+        def __init__(self, d):
+            self.attachments = [_Anhang()]
+    monkeypatch.setattr(tnefparse, "TNEF", _Tnef)
+    tnef = (b'Content-Type: multipart/mixed; boundary="M"\r\n\r\n'
+            b'--M\r\nContent-Type: application/ms-tnef; name="winmail.dat"\r\n'
+            b"Content-Transfer-Encoding: base64\r\n\r\nAAAA\r\n--M--\r\n")
+    assert client_smime.grund(message_from_bytes(_mail(tnef))) == erwartet
+
+
+@pytest.mark.parametrize("art,erwartet", [("enveloped", client_smime.VERSCHLUESSELT),
+                                          ("signed", client_smime.SIGNIERT)])
+def test_p7m_anhang_ohne_smime_type_wird_nach_inhalt_benannt(tmp_path, art, erwartet):
+    import base64
+    b64 = base64.encodebytes(_cms(art, tmp_path))
+    koerper = (b'Content-Type: multipart/mixed; boundary="M"\r\n\r\n'
+               b"--M\r\nContent-Type: text/plain\r\n\r\nSiehe Anlage\r\n"
+               b'--M\r\nContent-Type: application/octet-stream; name="smime.p7m"\r\n'
+               b"Content-Transfer-Encoding: base64\r\n\r\n" + b64 + b"--M--\r\n")
+    assert client_smime.grund(message_from_bytes(_mail(koerper))) == erwartet
+
+
+def test_unlesbare_huelle_bleibt_allgemeiner_grund(monkeypatch):
+    """Gegenprobe: Ist der Inhalt kein CMS, bleibt der Sammeltext (die Mail wird trotzdem nicht angefasst)."""
+    koerper = (b'Content-Type: multipart/mixed; boundary="M"\r\n\r\n'
+               b"--M\r\nContent-Type: text/plain\r\n\r\nSiehe Anlage\r\n"
+               b'--M\r\nContent-Type: application/octet-stream; name="smime.p7m"\r\n'
+               b"Content-Transfer-Encoding: base64\r\n\r\nAAAA\r\n--M--\r\n")
+    assert client_smime.grund(message_from_bytes(_mail(koerper))) == client_smime.SMIME

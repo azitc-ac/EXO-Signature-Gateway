@@ -144,7 +144,7 @@
     </span>
   </div>
   <div class="actions" style="margin-top:14px">
-    <button class="btn secondary" id="smime-signieren-btn" data-wache="smime-strip-inbound,smime-signing-enabled,nodigsig-trigger,enc-trigger,crl-check"
+    <button class="btn secondary" id="smime-signieren-btn" data-wache-label="Signieren &amp; Verschlüsseln" data-wache="smime-strip-inbound,smime-signing-enabled,nodigsig-trigger,enc-trigger,crl-check"
             data-wache-hinweis="smime-signieren-btn-result"
             onclick="smime_signierenSpeichern()">Speichern</button>
     <span id="smime-signieren-btn-result" style="font-size:12px;margin-left:8px"></span>
@@ -425,7 +425,7 @@
     </div><!-- /portal-optionen -->
 
   <div class="actions" style="margin-top:14px">
-    <button class="btn secondary" id="smime-portal-btn" data-wache="portal-enabled,enc-intern-normal,portal-base-url,portal-retention,portal-otp,portal-brand-name"
+    <button class="btn secondary" id="smime-portal-btn" data-wache-label="Secure Message Portal" data-wache="portal-enabled,enc-intern-normal,portal-base-url,portal-retention,portal-otp,portal-brand-name"
             data-wache-hinweis="smime-portal-btn-result"
             onclick="smime_portalSpeichern()">Speichern</button>
     <span id="smime-portal-btn-result" style="font-size:12px;margin-left:8px"></span>
@@ -631,12 +631,12 @@
         <div id="key-pw-result" style="display:none;margin-top:8px"></div>
         {% if s.SMIME_KEY_PASSWORD %}
         <div style="display:flex;gap:6px;margin-top:6px">
-          <button id="key-pw-btn" data-wache="smime-key-password-old,smime-key-password,smime-key-password2" type="button" class="btn secondary" onclick="saveSmimeKeyPassword()">Speichern</button>
+          <button id="key-pw-btn" data-wache-label="Schlüsselpasswort" data-wache="smime-key-password-old,smime-key-password,smime-key-password2" type="button" class="btn secondary" onclick="saveSmimeKeyPassword()">Speichern</button>
           <button type="button" class="btn secondary" onclick="hideSmimeKeyPwForm()">Abbrechen</button>
         </div>
         {% else %}
         <div id="smime-key-pw-save-wrap" style="margin-top:6px;display:none">
-          <button id="key-pw-btn" data-wache="smime-key-password-old,smime-key-password,smime-key-password2" type="button" class="btn secondary" onclick="saveSmimeKeyPassword()">Speichern</button>
+          <button id="key-pw-btn" data-wache-label="Schlüsselpasswort" data-wache="smime-key-password-old,smime-key-password,smime-key-password2" type="button" class="btn secondary" onclick="saveSmimeKeyPassword()">Speichern</button>
         </div>
         {% endif %}
       </div>
