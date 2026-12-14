@@ -39,6 +39,7 @@ import contextvars
 import html as _html
 import logging
 import re
+import time
 from dataclasses import dataclass
 from datetime import date, datetime
 
@@ -66,6 +67,30 @@ _STATE_KEY = "_OOO_STATE"       # {mailbox_key: {"intern": <kanonisch>, "extern"
 _LAST_KEY = "_OOO_LAST"         # Zählung des letzten Poll-Laufs (für Tagesbericht/Übersicht)
 # Zahl der Antworten HTTP 429 (Microsoft drosselt) seit Beginn des laufenden Polls; poll_alle setzt sie zurück.
 _drosselung = {"n": 0}
+# Gemeinsame Pause nach HTTP 429: Alle parallelen Abfragen des Polls warten bis zum selben Zeitpunkt (monotone Uhr),
+# statt weiter in die Drosselung hinein zu fragen; je Aufruf bis zu _WIEDERHOLUNGEN erneute Versuche.
+_pause_bis = {"t": 0.0}
+_PAUSE_STANDARD_S, _PAUSE_MAX_S, _WIEDERHOLUNGEN = 5.0, 60.0, 3
+
+
+async def _mit_drosselung(aufruf):
+    """`aufruf` ist ein Coroutine-Erzeuger, der eine Graph-Antwort liefert. Bei 429 wartet der ganze Poll
+    (Retry-After, höchstens _PAUSE_MAX_S) und der Aufruf wird wiederholt; bleibt es bei 429, geht die letzte
+    Antwort an den Aufrufer (Ergebnis „fehler“, nächster Takt versucht es erneut)."""
+    for _versuch in range(_WIEDERHOLUNGEN + 1):
+        warte = _pause_bis["t"] - time.monotonic()
+        if warte > 0:
+            await asyncio.sleep(warte)
+        resp = await aufruf()
+        if resp.status_code != 429:
+            return resp
+        _drosselung["n"] += 1
+        try:
+            dauer = float((getattr(resp, "headers", None) or {}).get("Retry-After", _PAUSE_STANDARD_S))
+        except (TypeError, ValueError):
+            dauer = _PAUSE_STANDARD_S
+        _pause_bis["t"] = max(_pause_bis["t"], time.monotonic() + min(max(dauer, 0.0), _PAUSE_MAX_S))
+    return resp
 
 # Gemeinsamer HTTP-Client EINES Polls (Verbindungspool): poll_alle öffnet ihn, die Graph-Abfragen darin nutzen
 # ihn über _http(); außerhalb eines Polls (Einzelaufruf aus der Oberfläche) gilt ein eigener kurzlebiger Client.
@@ -645,12 +670,11 @@ async def _get_setting(upn: str, token: str) -> tuple[str, dict | None]:
     url = f"{_GRAPH}/users/{upn}/mailboxSettings/automaticRepliesSetting"
     try:
         async with _http() as client:
-            resp = await client.get(url, headers={"Authorization": f"Bearer {token}"}, timeout=15)
+            resp = await _mit_drosselung(
+                lambda: client.get(url, headers={"Authorization": f"Bearer {token}"}, timeout=15))
         if resp.status_code == 403:
             _zugriff_merken(upn, resp.text)
             return "kein_zugriff", None
-        if resp.status_code == 429:
-            _drosselung["n"] += 1
         resp.raise_for_status()
         _zugriff_ok(upn)
         return "ok", resp.json()
@@ -682,11 +706,11 @@ async def _patch_setting(upn: str, token: str, setting: dict, html: str,
     rumpf = {"automaticRepliesSetting": inner}
     url = f"{_GRAPH}/users/{upn}/mailboxSettings"
     async with _http() as client:
-        resp = await client.patch(
+        resp = await _mit_drosselung(lambda: client.patch(
             url,
             headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
             json=rumpf, timeout=15,
-        )
+        ))
         resp.raise_for_status()
         daten = resp.json()
     return (daten or {}).get("automaticRepliesSetting")
@@ -1311,7 +1335,6 @@ async def poll_alle(kalender_frisch: bool = False) -> dict:
     `kalender_frisch=True` (Knopf „Kalender jetzt lesen“): Der Kalender-Cache der
     aktiven Postfächer gilt als abgelaufen — sonst wirkt ein neuer
     Abwesend-Termin erst nach OOO_CALENDAR_REFRESH_HOURS (Vorgabe 6 h) plus Takt."""
-    import time
     start = time.monotonic()
     _drosselung["n"] = 0
     zaehlung = {k: 0 for k in (GESETZT, UNVERAENDERT, KEINE_VORLAGE, KEIN_ZUGRIFF, FEHLER)}

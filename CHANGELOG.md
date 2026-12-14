@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.18 — 2026-12-14 — Abwesenheits-Abgleich: bei Drosselung durch Microsoft warten und wiederholen
+
+- Antwortet Microsoft beim Abgleich der automatischen Antworten mit HTTP 429 (Drosselung), warten jetzt alle laufenden Abfragen des Abgleichs gemeinsam die in `Retry-After` genannte Zeit (höchstens 60 Sekunden, ohne Angabe 5 Sekunden) und wiederholen die betroffene Abfrage bis zu dreimal. Bisher zählte jede 429-Antwort als Fehler dieses Postfachs, und die übrigen Abfragen fragten ungebremst weiter. Bei vielen Postfächern bleiben so weniger Postfächer bis zum nächsten Takt unbearbeitet. Gelingt es auch nach den Wiederholungen nicht, bleibt es beim Fehler und der nächste Takt versucht es erneut. Die Zeile unter „Kalender jetzt lesen“ zählt weiterhin jede 429-Antwort.
+
+**Zu tun:** nichts.
+
 ## v1.16.17 — 2026-12-14 — Nachgestellte Mails schließen ihren Zustellfehler im Protokoll ab
 
 - Scheitert die Zustellung vorübergehend (etwa „451 4.3.2 Temporary server error“ vom Zielserver), nimmt das Gateway die Mail an, legt sie in die Warteschlange und stellt sie später automatisch zu. Im Mail-Protokoll stand dazu nur die Zeile „Zustellfehler“, auch nachdem die Mail längst angekommen war. Jetzt folgt bei Erfolg die Zeile „Verzögert zugestellt“ mit Absender, Empfängern, Betreff, Message-ID und der Zahl der Versuche — beim automatischen Nachstellen ebenso wie bei der Freigabe in der Oberfläche. Scheitert die Wiederholung, bleibt es beim Fehler.

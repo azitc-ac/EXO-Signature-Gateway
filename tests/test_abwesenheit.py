@@ -1227,9 +1227,11 @@ def test_get_setting_zaehlt_429(monkeypatch):
     monkeypatch.setattr(httpx, "AsyncClient", _Client)
     monkeypatch.setattr(abwesenheit, "_ueber_ews", lambda upn: False)
     abwesenheit._drosselung["n"] = 0
+    monkeypatch.setattr(abwesenheit, "_PAUSE_STANDARD_S", 0.01)
+    abwesenheit._pause_bis["t"] = 0.0
     status, setting = _run(abwesenheit._get_setting("a@x.example", "TOK"))
     assert status == "fehler" and setting is None
-    assert abwesenheit._drosselung["n"] == 1
+    assert abwesenheit._drosselung["n"] == abwesenheit._WIEDERHOLUNGEN + 1, "jede 429-Antwort zählt, auch die wiederholten"
 
 
 def test_uebersicht_nennt_dauer_und_postfaecher_des_letzten_laufs(monkeypatch):
@@ -1299,3 +1301,83 @@ def test_graph_abfragen_der_abwesenheit_bauen_keinen_eigenen_client():
     import inspect
     quelle = inspect.getsource(abwesenheit)
     assert quelle.count("httpx.AsyncClient(") == 2
+
+
+# ── 429: gemeinsame Pause und Wiederholung statt Dauerfeuer ────────────────────────────────────────
+
+class _Antw429:
+    def __init__(self, code, retry_after=None):
+        self.status_code = code
+        self.headers = {"Retry-After": str(retry_after)} if retry_after is not None else {}
+        self.text = ""
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            import httpx
+            raise httpx.HTTPStatusError(str(self.status_code), request=None, response=self)
+
+    def json(self):
+        return {"status": "disabled", "internalReplyMessage": "", "externalReplyMessage": ""}
+
+
+def _client_mit_folge(monkeypatch, folge, zeiten):
+    """Client, dessen get() der Reihe nach die Antworten aus `folge` liefert (danach 200) und die Uhrzeit festhält."""
+    import time as _t
+    import httpx
+
+    class _Client:
+        def __init__(self, *a, **kw): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+        async def get(self, *a, **kw):
+            zeiten.append(_t.monotonic())
+            return folge.pop(0) if folge else _Antw429(200)
+    monkeypatch.setattr(httpx, "AsyncClient", _Client)
+    monkeypatch.setattr(abwesenheit, "_ueber_ews", lambda upn: False)
+    abwesenheit._drosselung["n"] = 0
+    abwesenheit._pause_bis["t"] = 0.0
+
+
+def test_429_wartet_retry_after_und_wiederholt(monkeypatch):
+    zeiten = []
+    _client_mit_folge(monkeypatch, [_Antw429(429, retry_after=1)], zeiten)
+    status, setting = _run(abwesenheit._get_setting("a@x.example", "TOK"))
+    assert status == "ok" and setting is not None, "nach der Pause muss der zweite Versuch gelingen"
+    assert len(zeiten) == 2 and zeiten[1] - zeiten[0] >= 0.95, "Retry-After (1 s) muss eingehalten werden"
+    assert abwesenheit._drosselung["n"] == 1
+
+
+def test_429_pause_gilt_fuer_alle_parallelen_abfragen(monkeypatch):
+    """Eine 429 hält auch die anderen Postfächer an, statt dass sie weiter in die Drosselung hineinfragen."""
+    zeiten = []
+    _client_mit_folge(monkeypatch, [_Antw429(429, retry_after=1)], zeiten)
+
+    async def lauf():
+        return await asyncio.gather(*[abwesenheit._get_setting(f"u{i}@x.example", "TOK") for i in range(5)])
+    erg = _run(lauf())
+    assert all(st == "ok" for st, _ in erg)
+    erste = zeiten[0]
+    # Nur der erste Aufruf bekam 429; alle anderen gehen frühestens nach der Pause hinaus, soweit sie danach starten.
+    # Prüfbar: es gibt keinen weiteren Aufruf im Fenster (erste, erste + 1 s) außer den bereits gestarteten fünf.
+    assert len(zeiten) == 6 and sorted(zeiten)[5] - erste >= 0.95
+
+
+def test_429_gibt_nach_den_wiederholungen_auf(monkeypatch):
+    zeiten = []
+    monkeypatch.setattr(abwesenheit, "_PAUSE_STANDARD_S", 0.01)
+    _client_mit_folge(monkeypatch, [_Antw429(429) for _ in range(20)], zeiten)
+    status, setting = _run(abwesenheit._get_setting("a@x.example", "TOK"))
+    assert status == "fehler" and setting is None
+    assert len(zeiten) == abwesenheit._WIEDERHOLUNGEN + 1, "begrenzte Wiederholungen, keine Endlosschleife"
+
+
+def test_retry_after_wird_gedeckelt(monkeypatch):
+    monkeypatch.setattr(abwesenheit, "_WIEDERHOLUNGEN", 0)      # nur die Pause festlegen, nicht abwarten
+    abwesenheit._pause_bis["t"] = 0.0
+
+    async def antwort():
+        return _Antw429(429, retry_after=100000)
+    _run(abwesenheit._mit_drosselung(antwort))
+    import time as _t
+    assert abwesenheit._pause_bis["t"] - _t.monotonic() <= abwesenheit._PAUSE_MAX_S + 1
+    abwesenheit._pause_bis["t"] = 0.0
