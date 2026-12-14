@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.29 — 2026-12-14 — Übersicht: Größe der Einstellungsdatei
+
+- Die Übersicht zeigt die Größe der Einstellungsdatei, die Dauer des letzten Schreibvorgangs und den größten Schlüssel. Ab 5 MB ist die Kachel orange, ab 10 MB rot und nennt die drei größten Schlüssel; ab 10 MB steht außerdem höchstens einmal am Tag eine Warnung im Protokoll. Jede Speicherung schreibt die ganze Datei, daher macht eine große Datei jede Speicherung langsamer.
+
+**Zu tun:** nichts.
+
 ## v1.16.28 — 2026-12-14 — Abwesenheit: kleinerer Zustand in der Einstellungsdatei
 
 - Der Abwesenheits-Abgleich merkt sich je Postfach nur noch eine kurze Kennung der zuletzt gesetzten Texte statt der Texte selbst. Die Einstellungsdatei bleibt dadurch auch bei mehreren tausend Postfächern klein, und jede Speicherung in der Oberfläche schreibt weniger.

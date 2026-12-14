@@ -1438,7 +1438,13 @@ def _hochzaehlen() -> None:
     _revision += 1
 
 
+# Dauer und Größe des letzten Schreibvorgangs DIESES Prozesses (für die Kachel „Einstellungsdatei“).
+letzter_schreibvorgang: dict = {}
+
+
 def _save() -> None:
+    import time as _zeit
+    _t0 = _zeit.monotonic()
     SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
     # Write all known DEFAULTS keys; unknown keys in _data are also persisted
     to_write = {k: _data.get(k, DEFAULTS[k]) for k in DEFAULTS}
@@ -1478,4 +1484,5 @@ def _save() -> None:
     except BaseException:
         tmp.unlink(missing_ok=True)
         raise
+    letzter_schreibvorgang.update({"dauer_s": round(_zeit.monotonic() - _t0, 3), "ts": _zeit.time()})
     log.info("Settings saved to %s", SETTINGS_FILE)

@@ -1085,6 +1085,8 @@ def _plattenplatz() -> None:
             plattenplatz.verlauf_aufnehmen(m)
             plattenplatz.ordner_taeglich()
         plattenplatz.pruefen(m)
+        import einstellungsgroesse
+        einstellungsgroesse.pruefen()
     except Exception as exc:                                        # noqa: BLE001
         log.warning("scheduler: Plattenplatz-Prüfung fehlgeschlagen: %s", exc)
     finally:
