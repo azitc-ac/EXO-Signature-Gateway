@@ -89,6 +89,7 @@ def test_sammelbestellung_setzt_automatisch_erneuern(speicher, monkeypatch, vorh
     speicher["CA_USER_CONFIG"] = {"a@x.example": vorher} if vorher else {}
     r = asyncio.run(sammelbestellung._eine_bestellung("a@x.example", "hub:certum", "T"))
     assert r["ok"]
+    sammelbestellung._festhalten_schreiben()               # der Lauf schreibt gesammelt (Ende/Pause/Puffer voll)
     eintrag = speicher["CA_USER_CONFIG"]["a@x.example"]
     assert eintrag["auto_renew"] is soll and eintrag["backend"] == "hub:certum"
 

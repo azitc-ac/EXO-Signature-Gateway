@@ -342,8 +342,18 @@ def get_pool_status() -> list[dict]:
         return result
 
 
+_token_versucht = False        # wurde in diesem Prozess schon ein Graph-Token angefordert?
+
+
+def token_versucht() -> bool:
+    """False, solange in diesem Prozess noch kein Graph-Aufruf ein Token verlangt hat (frisch gestartet,
+    im Modus smtp ohne Graph-Verkehr). Dann sagt ein leerer Cache nichts über die Verfügbarkeit."""
+    return _token_versucht
+
+
 def _acquire_token() -> str | None:
-    global _pool_idx
+    global _pool_idx, _token_versucht
+    _token_versucht = True
     _rebuild_pool_if_needed()
     now = time.monotonic()
     with _pool_lock:
@@ -546,6 +556,8 @@ def frisches_app_token(scope: str = _SCOPES[0]) -> str | None:
     wurde, stünde bis zum Ablauf nicht im Token: „Erneut prüfen" zeigte dann stets
     den alten Stand. Ein eigener, leerer Cache je Aufruf holt ein frisches Token.
     `None` ohne Zugangsdaten oder bei Fehler."""
+    global _token_versucht
+    _token_versucht = True
     tenant, cid, secret = _get_effective_credentials()
     zert = zertifikat_nachweis()
     if not (tenant and cid and (zert or secret)):

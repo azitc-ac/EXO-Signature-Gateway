@@ -693,7 +693,8 @@ def test_sammellauf_kann_die_bestaetigung_uebernehmen(lauf, monkeypatch):
 
     import einwilligung
     erteilt = {}
-    monkeypatch.setattr(einwilligung, "erteilen", lambda email, von: erteilt.setdefault(email, von))
+    monkeypatch.setattr(einwilligung, "erteilen_viele",
+                        lambda adressen, von: [erteilt.setdefault(e, von) for e in adressen])
     asyncio.run(sb.lauf_starten("hub:certum", ["a@x.example", "b@x.example"], auto_confirm=True, actor="chefin"))
     cfg = geschrieben.get("CA_USER_CONFIG", {})
     assert erteilt.get("a@x.example") == "admin:chefin", erteilt
@@ -749,6 +750,7 @@ def test_bezugsweg_wird_der_bestellende_anbieter(monkeypatch):
     monkeypatch.setattr(settings_store, "get", lambda k, *a, **kw: werte.get(k))
     monkeypatch.setattr(settings_store, "update", lambda d: werte.update(d))
     sb._automatisch_erneuern("a@x.example", "hub:certum")
+    sb._festhalten_schreiben()                      # vorgemerkt, geschrieben wird gesammelt
     assert werte["CA_USER_CONFIG"]["a@x.example"] == {"backend": "hub:certum", "auto_renew": False}
 
 
@@ -879,3 +881,155 @@ def test_gedecktes_guthaben_braucht_keinen_sammeleinzug(einzug):
 def test_einzelne_bestellung_braucht_keinen_sammeleinzug(einzug):
     r, z = _lauf_abwarten(["a@x.example"])
     assert z["status"] == sb.FERTIG and einzug["aufrufe"]["start"] == []
+
+
+def test_grenze_fuer_kartenzahlungen_haelt_den_lauf_an(lauf, monkeypatch):
+    import asyncio
+    import hub_client
+    import ca_backends
+
+    class _Gross:
+        def get_name(self): return "hub:certum"
+        def is_ready(self): return True
+        def not_ready_reason(self): return ""
+
+        async def initiate_renewal(self, email, cfg, extra=None):
+            if email == "b@x.example":
+                raise hub_client.GrossauftragAbgelehnt("Über der Grenze.", 312000, 150000)
+            return True
+    monkeypatch.setattr(ca_backends, "get_backend", lambda pid: _Gross())
+    z = asyncio.run(_durchlaufen(["a@x.example", "b@x.example", "c@x.example"]))
+    assert z["status"] == sb.PAUSIERT and z["meldung"] == "Über der Grenze."
+    assert len(z["erledigt"]) == 1 and z["offen"][0] == "b@x.example"
+
+
+# ── Bezugsweg gesammelt festhalten (nicht je Postfach die ganze settings.json schreiben) ──────────
+
+@pytest.fixture
+def ca_speicher(monkeypatch):
+    """settings_store.aendern ersetzen: zählt Schreibvorgänge, wendet die Änderung auf ein Wörterbuch an."""
+    import settings_store
+    sb._festhalten_offen.clear()
+    sb._festhalten_journal().unlink(missing_ok=True)
+    stand = {"CA_USER_CONFIG": {}, "schreibungen": 0}
+
+    def _aendern(schluessel, fn, nur_bei_aenderung=True):
+        import copy
+        assert schluessel == "CA_USER_CONFIG"
+        neu = copy.deepcopy(stand[schluessel])
+        fn(neu)
+        stand["schreibungen"] += 1
+        stand[schluessel] = neu
+        return True
+    monkeypatch.setattr(settings_store, "aendern", _aendern)
+    yield stand
+    sb._festhalten_offen.clear()
+    sb._festhalten_journal().unlink(missing_ok=True)
+
+
+def test_bezugsweg_wird_gesammelt_geschrieben(ca_speicher):
+    for i in range(250):
+        sb._automatisch_erneuern(f"p{i:03d}@x.example", "hub:certum")
+    sb._festhalten_schreiben()
+    assert len(ca_speicher["CA_USER_CONFIG"]) == 250
+    assert all(v == {"backend": "hub:certum", "auto_renew": True}
+               for v in ca_speicher["CA_USER_CONFIG"].values())
+    # Fester Wert, nicht die Konstante des Moduls: sonst bestünde der Test auch mit Puffer 1.
+    assert ca_speicher["schreibungen"] <= 6, ca_speicher["schreibungen"]
+    assert not sb._festhalten_journal().exists(), "Anhängedatei nach dem Schreiben löschen"
+
+
+def test_lauf_schreibt_bei_ende_und_ausnahme_den_rest(ca_speicher, monkeypatch):
+    import asyncio
+
+    async def _schleife():
+        for i in range(7):
+            sb._automatisch_erneuern(f"q{i}@x.example", "hub:certum")
+        raise RuntimeError("Absturz mitten im Lauf")
+    monkeypatch.setattr(sb, "_arbeiten_schleife", _schleife)
+    with pytest.raises(RuntimeError):
+        asyncio.run(sb._arbeiten())
+    assert len(ca_speicher["CA_USER_CONFIG"]) == 7, "finally muss den Puffer schreiben"
+
+
+def test_lauf_ende_und_pause_schreiben_den_puffer(lauf, ca_speicher):
+    import asyncio
+    lauf["b@x.example"] = "Guthaben zu niedrig — es fehlen 9,90 €"
+    z = asyncio.run(_durchlaufen(["a@x.example", "b@x.example", "c@x.example"]))
+    assert z["status"] == sb.PAUSIERT
+    assert set(ca_speicher["CA_USER_CONFIG"]) == {"a@x.example"}, "vor der Pause bestelltes Postfach"
+    assert sb._festhalten_offen == {}
+
+
+def test_vormerkung_uebersteht_einen_absturz(ca_speicher):
+    """Neustart: Speicher leer, Anhängedatei da → der nächste Lauf holt den Bezugsweg nach."""
+    for adresse in ("a@x.example", "b@x.example", "c@x.example"):
+        sb._festhalten_merken(adresse, "hub:certum")
+    with open(sb._festhalten_journal(), "a", encoding="utf-8") as f:
+        f.write('{"a": "halb@x.exam')                 # abgerissene letzte Zeile
+    sb._festhalten_offen.clear()                      # = Neustart
+    sb._festhalten_nachholen()
+    assert set(ca_speicher["CA_USER_CONFIG"]) == {"a@x.example", "b@x.example", "c@x.example"}
+    assert not sb._festhalten_journal().exists()
+
+
+def test_fehlgeschlagenes_schreiben_behaelt_die_vormerkung(ca_speicher, monkeypatch):
+    import settings_store
+
+    def _kaputt(*a, **kw):
+        raise OSError("Platte voll")
+    monkeypatch.setattr(settings_store, "aendern", _kaputt)
+    sb._automatisch_erneuern("a@x.example", "hub:certum")
+    sb._festhalten_schreiben()                        # wirft nicht
+    assert sb._festhalten_offen == {"a@x.example": "hub:certum"}
+    assert sb._festhalten_journal().exists()
+
+
+def test_einwilligung_fuer_viele_ist_ein_schreibvorgang(monkeypatch):
+    import einwilligung
+    schreibungen = []
+    monkeypatch.setattr(einwilligung, "_speichern", lambda d: schreibungen.append(len(d["erteilt"])))
+    monkeypatch.setattr(einwilligung, "_laden", lambda: {"erteilt": {}, "anfragen": {
+        "h1": {"email": "p001@x.example"}, "h2": {"email": "fremd@x.example"}}})
+    einwilligung.erteilen_viele([f"p{i:03d}@x.example" for i in range(300)], "admin:chefin")
+    assert schreibungen == [300], schreibungen
+
+
+def test_einwilligung_viele_raeumt_nur_die_betroffenen_anfragen(monkeypatch):
+    import einwilligung
+    gespeichert = {}
+    monkeypatch.setattr(einwilligung, "_speichern", lambda d: gespeichert.update(d))
+    monkeypatch.setattr(einwilligung, "_laden", lambda: {"erteilt": {}, "anfragen": {
+        "h1": {"email": "a@x.example"}, "h2": {"email": "fremd@x.example"}}})
+    einwilligung.erteilen_viele(["A@x.example", "b@x.example"], "admin:chefin")
+    assert set(gespeichert["erteilt"]) == {"a@x.example", "b@x.example"}
+    assert set(gespeichert["anfragen"]) == {"h2"}
+
+
+def test_keine_schleife_ueber_einzelschreibungen_im_sammellauf():
+    """Strukturtest: weder `einwilligung.erteilen` noch `settings_store.aendern/update` in einer Schleife."""
+    import ast
+    import pathlib
+    baum = ast.parse(pathlib.Path(sb.__file__).read_text(encoding="utf-8"))
+    verboten = {"erteilen", "aendern", "update"}
+    funde = []
+    for fn in ast.walk(baum):
+        if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            for schleife in (n for n in ast.walk(fn) if isinstance(n, (ast.For, ast.AsyncFor, ast.While))):
+                for n in ast.walk(schleife):
+                    if (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                            and n.func.attr in verboten):
+                        funde.append((fn.name, n.lineno, n.func.attr))
+    assert not funde, f"Einzelschreibung in einer Schleife: {funde}"
+
+
+def test_laufstart_holt_vormerkungen_eines_frueheren_laufs_nach(ca_speicher, monkeypatch):
+    import asyncio
+
+    async def _leer():
+        return None
+    monkeypatch.setattr(sb, "_arbeiten_schleife", _leer)
+    sb._festhalten_merken("alt@x.example", "hub:certum")
+    sb._festhalten_offen.clear()                      # Neustart nach Absturz
+    asyncio.run(sb._arbeiten())
+    assert set(ca_speicher["CA_USER_CONFIG"]) == {"alt@x.example"}

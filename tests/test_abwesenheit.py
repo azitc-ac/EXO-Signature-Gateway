@@ -1057,7 +1057,7 @@ def _graph_kalender(monkeypatch, termine):
         def __init__(self, *a, **k): pass
         async def __aenter__(self): return self
         async def __aexit__(self, *a): return False
-        async def get(self, url, headers=None):
+        async def get(self, url, headers=None, timeout=None):
             gesehen["url"] = url
             return _Antwort()
     monkeypatch.setattr(httpx, "AsyncClient", _Client)
@@ -1162,3 +1162,140 @@ def test_render_gibt_den_oberen_zeitraum_an_die_ankuendigung(monkeypatch):
         UserData(displayName="E", custom={}), "a@x.example", "T", "K", {}, {},
         "vom 19.10.2026 bis 21.10.2026", "19.10.2026", "21.10.2026", mit_anhang=False))
     assert gesehen["oben"] == ("19.10.2026", "21.10.2026")
+
+
+# ── Laufzeit und Drosselung des Abgleichs (laufende Zahl mit Bezugsgröße) ─────────────────────────
+
+def _poll_mit_fake(monkeypatch, antworten, letzte):
+    """poll_alle mit drei Postfächern; `antworten` bestimmt, was `_get_setting` meldet."""
+    async def fake_get(upn, token):
+        antworten(upn)
+        return "ok", {"status": "disabled", "internalReplyMessage": "", "externalReplyMessage": ""}
+    async def fake_patch(upn, token, setting, html, **kw):
+        return {"internalReplyMessage": html, "externalReplyMessage": html}
+    async def fake_user(upn):
+        return UserData(displayName="E", custom={})
+    async def fake_token():
+        return "TOK"
+    monkeypatch.setattr(abwesenheit, "_aktive_postfaecher",
+                        lambda cfg: [("a@x.example", {}), ("b@x.example", {}), ("c@x.example", {})])
+    monkeypatch.setattr(abwesenheit, "_get_setting", fake_get)
+    monkeypatch.setattr(abwesenheit, "_patch_setting", fake_patch)
+    monkeypatch.setattr(graph_client, "get_user", fake_user)
+    monkeypatch.setattr(graph_client, "_acquire_token_async", fake_token)
+    monkeypatch.setattr(abwesenheit, "oof_vorlage_fuer", lambda *a: "Firma")
+    monkeypatch.setattr(signature_engine, "render",
+                        lambda u, template_name=None, extra=None: ("<p>OOF</p>", "OOF"))
+    monkeypatch.setattr(abwesenheit, "_state_speichern", lambda st: None)
+    monkeypatch.setattr(abwesenheit, "_persist_last", lambda s: letzte.update(s))
+    monkeypatch.setattr(settings_store, "get",
+                        lambda k, d=None: {"OOO_ENABLED": True, "ABWESENHEIT_AKTIV": True, "MAILBOX_CONFIG": {"x": 1},
+                                           "OOO_CALENDAR_AUTO": False}.get(k, d))
+
+
+def test_poll_meldet_dauer_und_drosselung(monkeypatch):
+    letzte = {}
+
+    def antworten(upn):
+        if upn.startswith("b"):
+            abwesenheit._drosselung["n"] += 1            # so zählt _get_setting eine 429
+    _poll_mit_fake(monkeypatch, antworten, letzte)
+    abwesenheit._drosselung["n"] = 99                    # Altwert aus einem früheren Lauf
+    r = _run(abwesenheit.poll_alle())
+    assert r["drosselung"] == 1, "Zähler muss je Lauf neu beginnen"
+    assert r["gesamt"] == 3 and r["dauer_s"] >= 0 and letzte["drosselung"] == 1 and "dauer_s" in letzte
+
+
+def test_get_setting_zaehlt_429(monkeypatch):
+    import httpx
+
+    class _Antwort:
+        status_code = 429
+        text = ""
+
+        def raise_for_status(self):
+            raise httpx.HTTPStatusError("429", request=None, response=self)
+
+        def json(self):
+            return {}
+
+    class _Client:
+        def __init__(self, *a, **kw): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+        async def get(self, *a, **kw): return _Antwort()
+    monkeypatch.setattr(httpx, "AsyncClient", _Client)
+    monkeypatch.setattr(abwesenheit, "_ueber_ews", lambda upn: False)
+    abwesenheit._drosselung["n"] = 0
+    status, setting = _run(abwesenheit._get_setting("a@x.example", "TOK"))
+    assert status == "fehler" and setting is None
+    assert abwesenheit._drosselung["n"] == 1
+
+
+def test_uebersicht_nennt_dauer_und_postfaecher_des_letzten_laufs(monkeypatch):
+    store = {"_OOO_LAST": {"ts": "2026-12-14T10:00:00+00:00", "gesamt": 5000, "dauer_s": 81.5, "drosselung": 3},
+             "MAILBOX_CONFIG": {}}
+    monkeypatch.setattr(settings_store, "get", lambda k, d=None: store.get(k, d))
+    a = abwesenheit.abgleich_stand()
+    assert a["letzte_dauer_s"] == 81.5 and a["letzte_postfaecher"] == 5000 and a["letzte_drosselung"] == 3
+
+
+# ── Ein Client mit Verbindungspool je Poll ────────────────────────────────────────────────────────
+
+def test_poll_nutzt_einen_client_fuer_alle_abfragen(monkeypatch):
+    """Alle Graph-Abfragen eines Polls laufen über EINEN httpx-Client (Pool); der wird am Ende geschlossen,
+    und der Kontext danach ist wieder leer."""
+    import httpx
+    erzeugt, benutzt, geschlossen = [], set(), []
+
+    class _Antwort:
+        status_code = 200
+        text = ""
+        def raise_for_status(self): pass
+        def json(self): return {"status": "disabled", "internalReplyMessage": "", "externalReplyMessage": ""}
+
+    class _Client:
+        def __init__(self, *a, **kw): erzeugt.append(self)
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): geschlossen.append(self); return False
+        async def get(self, url, headers=None, timeout=None):
+            benutzt.add(id(self))
+            return _Antwort()
+    monkeypatch.setattr(httpx, "AsyncClient", _Client)
+    monkeypatch.setattr(abwesenheit, "_ueber_ews", lambda upn: False)
+    original_get = abwesenheit._get_setting
+    _poll_mit_fake(monkeypatch, lambda upn: None, {})
+    monkeypatch.setattr(abwesenheit, "_get_setting", original_get)       # echter Abruf über _http()
+    r = _run(abwesenheit.poll_alle())
+    assert r["gesamt"] == 3
+    assert len(erzeugt) == 1, f"ein Client je Poll erwartet, waren {len(erzeugt)}"
+    assert benutzt == {id(erzeugt[0])} and geschlossen == erzeugt
+    assert abwesenheit._poll_client.get() is None
+
+
+def test_einzelabruf_ausserhalb_eines_polls_hat_eigenen_client(monkeypatch):
+    import httpx
+    erzeugt = []
+
+    class _Client:
+        def __init__(self, *a, **kw): erzeugt.append(self)
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+    monkeypatch.setattr(httpx, "AsyncClient", _Client)
+
+    async def lauf():
+        async with abwesenheit._http() as c1:
+            pass
+        async with abwesenheit._http() as c2:
+            pass
+        return c1, c2
+    c1, c2 = _run(lauf())
+    assert len(erzeugt) == 2 and c1 is not c2
+
+
+def test_graph_abfragen_der_abwesenheit_bauen_keinen_eigenen_client():
+    """Strukturtest: httpx.AsyncClient wird nur im Pool von poll_alle und im Rückfall von _http() erzeugt;
+    jede weitere Stelle würde je Abruf wieder einen neuen TLS-Aufbau bedeuten."""
+    import inspect
+    quelle = inspect.getsource(abwesenheit)
+    assert quelle.count("httpx.AsyncClient(") == 2

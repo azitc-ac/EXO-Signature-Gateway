@@ -96,15 +96,26 @@ def liegt_vor(email: str) -> dict | None:
 
 def erteilen(email: str, von: str) -> dict:
     """Einwilligung festhalten. `von`: "nutzer", "admin:<kennung>" oder "automatik"."""
+    eintrag = erteilen_viele([email], von)
+    log.info("Einwilligung erteilt: %s (von %s, Fassung %s)", _norm(email), von, FASSUNG)
+    return eintrag
+
+
+def erteilen_viele(adressen, von: str) -> dict:
+    """Einwilligung für viele Adressen in EINEM Schreibvorgang festhalten (Rückgabe: der Eintrag).
+
+    Eine Schleife über `erteilen()` schriebe die ganze Datei je Adresse neu und baute je Adresse die
+    Anfragenliste neu auf: O(N²) statt eines einzigen Schreibvorgangs."""
     eintrag = {"fassung": FASSUNG, "umfang": list(UMFANG),
                "am": _jetzt().isoformat(timespec="seconds"), "von": von}
+    normiert = {_norm(a) for a in adressen}
     with _lock:
         d = _laden()
-        d["erteilt"][_norm(email)] = eintrag
-        # Offene Anfragen für diese Adresse sind damit erledigt.
-        d["anfragen"] = {h: a for h, a in d["anfragen"].items() if a.get("email") != _norm(email)}
+        for a in normiert:
+            d["erteilt"][a] = dict(eintrag)
+        # Offene Anfragen für diese Adressen sind damit erledigt.
+        d["anfragen"] = {h: a for h, a in d["anfragen"].items() if a.get("email") not in normiert}
         _speichern(d)
-    log.info("Einwilligung erteilt: %s (von %s, Fassung %s)", _norm(email), von, FASSUNG)
     return eintrag
 
 

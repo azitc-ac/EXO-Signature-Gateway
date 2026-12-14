@@ -5,6 +5,52 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.1 — 2026-12-14 — Nach v1.16.0: Sammelbestellung, Abwesenheits-Abgleich, Übersicht, Verfassen-Add-in, Protokoll
+
+### Anzeige: Graph-Token „unbekannt“, Warnbox am Verschlüsseln-Haken, Darstellungskorrekturen
+
+- `/health` meldet `graph_token: null` (unbekannt), solange seit dem Start noch kein Graph-Aufruf ein Token verlangt hat; im Modus SMTP ist ein leerer Cache nach dem Start der Normalfall und bedeutet nicht, dass Graph nicht funktioniert. `true` und `false` bleiben für gültiges beziehungsweise angefordertes, aber fehlendes Token.
+- Im Add-in „S/MIME-Optionen“ steht der Hinweis am gesperrten Haken „Alle Mails standardmäßig verschlüsseln“ als hervorgehobene Warnbox mit Symbol.
+- Die Abschlussseiten der Anmeldung (Add-in und Teams-Tab) folgen dem Dunkelmodus; das Feld `#enc` in den S/MIME-Einstellungen bricht auf schmalen Bildschirmen nicht mehr mitten im Wort um; der Hinweis zu den Grenzen des Graph-Wegs ist kürzer, sodass sein Link nicht abgeschnitten wird.
+
+### Verfassen-Add-in: Nur-Text-Entwurf behält die Signatur beim Empfängerwechsel
+
+- In einem Entwurf im Nur-Text-Format ersetzt Outlook im Web einen vorhandenen Signaturblock nicht (auch nicht den vom Add-in gesetzten). Das Add-in setzt dort beim Wechsel von Empfänger oder Absender deshalb keine zweite Signatur mehr und zeigt in der Leiste: „Im Nur-Text-Format wechselt die Signatur nicht automatisch.“ Die erste Signatur beim Öffnen des Entwurfs wird weiterhin gesetzt. HTML-Entwürfe sind unverändert.
+
+### Verfassen-Add-in: verwaister Signaturblock wird beim Wechsel entfernt
+
+- Löscht man in Outlook im Web die Signatur nur teilweise, entfernt Outlook die Hülle der Signatur, der Rest des Blocks bleibt stehen. Beim nächsten Wechsel (Empfänger, Absender) legte `setSignatureAsync` eine neue Signatur an und ersetzte den Rest nicht — die Mail trug zwei Signaturen. Das Add-in entfernt jetzt vor dem Setzen jeden eigenen Block (Marker `exo-sig-s`), der nicht mehr in der Hülle der Signatur steckt; Text wird nie als Kennzeichen gewertet, kaputtes HTML bleibt unberührt.
+- Steht beim Versand mehr als ein Block des Add-ins im Entwurf, schreibt das Gateway eine Zeile „SIGNATUR doppelt im Entwurf“ ins Protokoll. Den Entwurf ändert es nicht.
+
+### Zertifikatsbestellung: Hinweis bei Beträgen über der Kartengrenze
+
+- Liegt eine Bestellung über der Grenze für Kartenzahlungen, die der Hub-Betreiber festlegt, lehnt der Hub sie mit einem Hinweis ab und verweist auf Rechnung. Das Gateway zeigt diesen Hinweis unverändert an. Bisher erschien er mit dem Vorspann „Hub-Bestellung fehlgeschlagen“ wie eine Störung.
+- Ein Sammellauf hält an, wenn der Hub die Grenze meldet, und lässt die Adresse vorn in der Liste. Zum Aufladen von Guthaben fordert das Gateway in diesem Fall nicht auf, weil Aufladen nicht hilft.
+
+### Sammelbestellung für tausende Postfächer: gesammeltes Speichern, Verteilerliste per Datei
+
+- Eine Sammelbestellung schrieb für jedes Postfach die Einwilligung und den Bezugsweg einzeln in die Einstellungen. Jeder Schreibvorgang speichert die gesamte Datei neu; bei mehreren tausend Postfächern summierte sich das auf Minuten, bevor die erste Bestellung beginnt und während des Laufs. Jetzt wird die Einwilligung für alle Postfächer in einem Schritt gespeichert, der Bezugsweg in Paketen zu 50 Postfächern sowie bei Ende, Pause, Abbruch und Fehler eines Laufs. Dazwischen liegt jede Vormerkung in einer kleinen Datei im Datenverzeichnis; nach einem Absturz oder Neustart holt der nächste Lauf sie nach, damit kein bestelltes Postfach ohne Bezugsweg bleibt.
+- Die Empfängerliste der Benachrichtigungen (Verteilerliste) geht wie die übrigen Mitgliederlisten per Datei an Exchange und nicht mehr im Skripttext. Das Skript selbst wird als Datei ausgeführt. Damit entfällt die Grenze von 128 KiB je Argument bei sehr langen Empfängerlisten.
+
+### Abwesenheit: Dauer und Drosselung des Abgleichs sichtbar
+
+- Die Zeile unter „Kalender jetzt lesen“ nennt zusätzlich, wie lange der letzte Abgleich für wie viele Postfächer gebraucht hat und wie oft Microsoft dabei gedrosselt hat (HTTP 429). Dauert ein Lauf länger als der halbe Takt, schreibt das Gateway eine Warnung ins Protokoll; die Zeile zeigt so rechtzeitig, wann der Takt bei wachsender Postfachzahl nicht mehr reicht.
+
+### Abwesenheit: eine Verbindung für alle Abfragen eines Abgleichs
+
+- Der Abwesenheits-Abgleich nutzt für seine Graph-Abfragen (Einstellung lesen, setzen, Kalender lesen) einen gemeinsamen Client mit Verbindungspool statt je Abfrage eine neue TLS-Verbindung. Das spart bei vielen Postfächern Verbindungsaufbau und Last; der Client wird am Ende jedes Abgleichs geschlossen, auch bei Abbruch.
+
+### Übersicht: Erklärung zur Empfänger-Bilanz, Farben der Schutzzeilen
+
+- In der Zahlentabelle der Übersicht lassen sich die Zeilen „Empfänger-Bilanz: geprüfte Mails“ und „davon Empfänger ohne Ergebnis“ anklicken: Darunter erscheint über die volle Tabellenbreite eine Erklärung, was gezählt wird und warum die Null in der zweiten Zeile nur zusammen mit der ersten etwas aussagt. Ein zweiter Klick schließt sie wieder. Zeilen mit Erklärung tragen ein ⓘ und eine gepunktete Unterstreichung.
+- Die Schutzzeilen „davon Empfänger ohne Ergebnis“ und „Fehler (Gateway)“ zeigen eine Null jetzt grün und eine Zahl über 0 rot (bisher waren sie immer rot). Grün heißt gut, Gelb Achtung, Rot Fehler, Schwarz neutral; Zeilen ohne Bewertung wie „Verarbeitet“ bleiben schwarz.
+
+### Protokoll: Eingang der Kopfzeile X-Exo-Smime
+
+- Trägt eine eingelieferte Mail die Kopfzeile `X-Exo-Smime`, schreibt das Gateway eine Zeile ins Protokoll: Wert, Absender und – falls vorhanden – das Mailprogramm (`X-Mailer`/`User-Agent`). Bisher blieb der Wert „signieren“ spurlos; so lässt sich nachvollziehen, ob ein Client (z. B. Outlook auf dem Handy) den Kopf überhaupt setzt. Ohne Kopf entsteht keine Zeile. Der Kopf wird wie bisher vor der Zustellung entfernt.
+
+**Zu tun:** nichts.
+
 ## v1.16.0 — 2026-12-14 — Stabil-Release: Zusammenfassung seit v1.15.0
 
 v1.16.0 ist das nächste Stabil-Release nach v1.15.0 und entspricht inhaltlich v1.15.172. Schwerpunkte:
@@ -24,7 +70,6 @@ v1.16.0 ist das nächste Stabil-Release nach v1.15.0 und entspricht inhaltlich v
 - Hast du Hybrid-Postfächer, trage unter *Einstellungen → Exchange lokal (EWS)* Adresse, Dienstkonto und Kennwort ein (v1.15.77).
 - Stehen Nutzer ohne Add-in (Handy, andere Clients) vor Antworten auf verschlüsselte Mails: Antworten werden nur noch mit „Verschlüsseln“-Knopf oder `#enc` im Betreff verschlüsselt (v1.15.163).
 - Steht dein Gateway hinter einem TLS-Proxy, schalte unter *Einstellungen → Erweitert* „Das Gateway steht hinter einem TLS-Proxy“ ein (v1.15.171).
-
 ## v1.15.172 — 2026-12-13 — SMTP-Modus: Hinweise zu Regelprobe und Graph-Rückfall
 
 - Fehlt im Modus SMTP die Berechtigung Mail.Send, sagt der Befund der Regelprobe, was das bedeutet: Die Probe sendet per Graph, ohne sie starten Signatur und S/MIME für das Postfach nicht; die eigene Post des Gateways ist davon nicht betroffen.

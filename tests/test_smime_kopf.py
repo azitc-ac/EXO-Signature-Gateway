@@ -91,3 +91,27 @@ def test_kopf_ohne_smime_am_postfach_verschluesselt_nicht_klartext(anlage):
 def test_kopfname_ist_eine_quelle():
     from webui.routen import addin_senden
     assert addin_senden.KOPF == smime_kopf.KOPF == "X-Exo-Smime"
+
+
+@pytest.mark.parametrize("kopf", ["signieren", "verschluesseln", "keine", "unsinn"])
+def test_eintreffen_des_kopfes_wird_protokolliert(anlage, caplog, kopf):
+    """Jeder Wert — auch „signieren“ — hinterlässt eine Logzeile mit Wert, Absender und Client."""
+    import logging
+    with caplog.at_level(logging.INFO, logger="handler"):
+        _lauf("Hallo", kopf)
+    zeilen = [r.getMessage() for r in caplog.records if "X-Exo-Smime empfangen" in r.getMessage()]
+    assert len(zeilen) == 1, zeilen
+    assert f": {kopf} von {ABS}" in zeilen[0], zeilen[0]
+
+
+def test_ohne_kopf_keine_empfangszeile(anlage, caplog):
+    import logging
+    with caplog.at_level(logging.INFO, logger="handler"):
+        _lauf("Hallo")
+    assert not [r for r in caplog.records if "X-Exo-Smime empfangen" in r.getMessage()]
+
+
+def test_anzeigewert_begrenzt_und_einzeilig():
+    assert smime_kopf.anzeigewert("a\r\nb  c") == "a b c"
+    assert smime_kopf.anzeigewert("x" * 200) == "x" * 60 + "…"
+    assert smime_kopf.anzeigewert(None) == ""

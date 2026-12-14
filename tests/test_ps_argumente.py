@@ -146,3 +146,43 @@ def test_keine_liste_als_argument_im_quelltext():
             if re.search(r'"-[A-Za-z]+",\s*",".join\(', z):
                 treffer.append(f"{f.relative_to(WURZEL)}:{nr}")
     assert not treffer, "Listen gehören in ps_text.listendatei: " + ", ".join(treffer)
+
+
+def test_notifications_liste_per_datei_und_skript_per_datei(monkeypatch, tmp_path):
+    """Die Verteilerliste der Benachrichtigungen: 6.000 Empfänger gehen als Datei, das Skript als -File."""
+    import setup_wizard
+    zert = tmp_path / "zert.bin"
+    zert.write_bytes(b"x")
+    monkeypatch.setattr(setup_wizard, "_AUTH_CERT_PATH", zert)
+    monkeypatch.setattr(setup_wizard.config, "CLIENT_ID", "1")
+    monkeypatch.setattr(settings_store, "get", lambda k, *a: {"TENANT_DOMAIN": "example.onmicrosoft.com"}.get(k, ""))
+    gesehen = {}
+
+    class _P:
+        returncode = 0
+        stdout = '{"ok":true,"email":"x@y.z"}'
+        stderr = ""
+
+    def _run(cmd, **kw):
+        _kein_langes_argument(cmd)
+        gesehen["cmd"] = list(cmd)
+        gesehen["liste"] = Path(cmd[cmd.index("-membersFile") + 1]).read_text(encoding="utf-8")
+        gesehen["skript"] = Path(cmd[cmd.index("-File") + 1]).read_text(encoding="utf-8-sig")
+        return _P()
+    monkeypatch.setattr(setup_wizard.subprocess, "run", _run)
+    assert setup_wizard.run_notification_dg_update(ADRESSEN, False)["ok"]
+    assert "-Command" not in gesehen["cmd"]
+    assert gesehen["liste"].splitlines() == ADRESSEN
+    assert ADRESSEN[0] not in gesehen["skript"], "keine Adresse im Skripttext"
+    assert "param([string]$membersFile" in gesehen["skript"]
+
+
+def test_kein_befehl_mit_skripttext_als_argument():
+    """Code-Form: `"-Command", <Skript>` in einem Befehl — das Skript (oft mit Adressen) wäre ein Argument.
+    Skripte gehen über `ps_text.skriptdatei` und `-File`."""
+    treffer = []
+    for f in sorted((WURZEL / "app").rglob("*.py")):
+        for nr, z in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+            if re.search(r'"-Command"', z) and not z.lstrip().startswith("#"):
+                treffer.append(f"{f.relative_to(WURZEL)}:{nr}")
+    assert not treffer, "Skripte gehören in ps_text.skriptdatei (-File): " + ", ".join(treffer)

@@ -284,7 +284,12 @@ function abAbgleichZeigen(a) {
   var zeit = function (iso) {
     return iso ? ortsformat(new Date(iso), 'beides', {dateStyle: 'short', timeStyle: 'short'}) : '—';
   };
-  var t = 'Abgleich alle ' + a.takt_min + ' Min., zuletzt ' + zeit(a.letzter_lauf) + '.';
+  var t = 'Abgleich alle ' + a.takt_min + ' Min., zuletzt ' + zeit(a.letzter_lauf);
+  if (a.letzte_dauer_s != null) {
+    t += ' (' + a.letzte_dauer_s + ' s für ' + (a.letzte_postfaecher || 0) + ' Postfächer'
+      + (a.letzte_drosselung ? ', ' + a.letzte_drosselung + '× von Microsoft gedrosselt' : '') + ')';
+  }
+  t += '.';
   if (a.kalender_lesen) {
     t += ' Kalender alle ' + a.kalender_refresh_h + ' Std. gelesen'
       + (a.kalender_aeltester ? ', ältester Stand ' + zeit(a.kalender_aeltester)

@@ -85,9 +85,14 @@ def liveness() -> dict:
     """Kompakter Zustand für `/health` — der Bypass-Wächter braucht nur das."""
     import config
     import graph_client
+    # graph_token: True = gültiges Token im Cache; None = unbekannt (in diesem Prozess hat noch kein Graph-Aufruf
+    # ein Token verlangt — im Modus smtp der Normalfall nach dem Start); False = angefordert, aber kein gültiges da.
+    token = graph_client.cached_token_valid()
+    if not token and not graph_client.token_versucht():
+        token = None
     return {
         "smtp_listener": _smtp_listener_ok(),
-        "graph_token": graph_client.cached_token_valid(),
+        "graph_token": token,
         "reinject_mode": settings_store.reinject_mode(),
         "version": config.VERSION,
     }

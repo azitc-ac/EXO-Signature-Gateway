@@ -9,7 +9,7 @@ import pytest
 AN = {"aktiv": True, "stand": 0, "optionen": {
     "signieren": {"wert": True, "aenderbar": True},
     "zertifikatshinweis": {"wert": False, "aenderbar": True},
-    "verschluesseln": {"wert": False, "aenderbar": False, "hinweis": "Noch nicht verfügbar: Beispieltext."}}}
+    "verschluesseln": {"wert": False, "aenderbar": False, "hinweis": "Gesperrt, noch nicht verfügbar: Beispieltext."}}}
 
 
 def _seite(pruefen):
@@ -72,6 +72,8 @@ def test_an_zeigt_schalter_verschluesseln_bleibt_gesperrt():
         assert z["rahmen"] and not z["aus"], z
         assert z["signieren"] == [True, False] and z["hinweis"] == [False, False], z
         assert z["verschluesseln"] == [False, True] and "Beispieltext" in z["warn"], z
+        assert seite.evaluate("getComputedStyle(document.getElementById('t-verschluesseln'), '::before').content").strip('"').startswith("\u26a0"), "Warnsymbol"
+        assert seite.is_visible("#t-verschluesseln")
     _seite(pruefen)
 
 

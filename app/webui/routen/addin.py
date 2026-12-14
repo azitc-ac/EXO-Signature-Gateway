@@ -217,6 +217,9 @@ async def addin_auth_complete(request: Request):
     html = (
         "<!DOCTYPE html><html lang=\"de\"><head><meta charset=\"UTF-8\">"
         "<title>Anmeldung…</title>"
+        "<script src=\"/static/office_thema.js\"></script><script src=\"/static/addin_thema.js\"></script>"
+        "<link rel=\"stylesheet\" href=\"/static/dark-mode.css\">"
+        "<style>:root[data-theme=dark] body{background:#0f1117;color:#e2e8f0}</style>"
         "<script src=\"https://appsforoffice.microsoft.com/lib/1.1/hosted/office.js\"></script>"
         "</head><body style=\"font-family:'Segoe UI',Arial,sans-serif;padding:20px;color:#1e293b;font-size:13px\">"
         "<p id=\"msg\">Anmeldung abgeschlossen – Fenster schließt…</p>"
@@ -257,6 +260,9 @@ async def addin_auth_complete_teams(request: Request):
     html = (
         "<!DOCTYPE html><html lang=\"de\"><head><meta charset=\"UTF-8\">"
         "<title>Anmeldung…</title>"
+        "<script src=\"/static/office_thema.js\"></script><script src=\"/static/addin_thema.js\"></script>"
+        "<link rel=\"stylesheet\" href=\"/static/dark-mode.css\">"
+        "<style>:root[data-theme=dark] body{background:#0f1117;color:#e2e8f0}</style>"
         f"<script src=\"{TEAMSJS_URL}\" integrity=\"{TEAMSJS_SRI}\" crossorigin=\"anonymous\"></script>"
         "</head><body style=\"font-family:'Segoe UI',Arial,sans-serif;padding:20px;color:#1e293b;font-size:13px\">"
         "<p id=\"msg\">Anmeldung abgeschlossen – Fenster schließt…</p>"

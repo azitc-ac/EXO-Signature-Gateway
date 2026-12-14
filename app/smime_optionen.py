@@ -43,7 +43,7 @@ OPTIONEN = {
     "zertifikatshinweis": ("SMIME_OPT_HINWEIS", "SMIME_OPT_HINWEIS_AENDERN"),
 }
 SCHALTER = "SMIME_OPT_AKTIV"
-VERSCHLUESSELN_HINWEIS = ("Noch nicht verfügbar: Mails an Empfänger ohne Zertifikat könnten nicht "
+VERSCHLUESSELN_HINWEIS = ("Gesperrt, noch nicht verfügbar: Mails an Empfänger ohne Zertifikat könnten nicht "
                           "zugestellt werden. Nutze den Knopf „Verschlüsseln“ je Nachricht.")
 MAX_NUTZER = 50_000          # Obergrenze der Abweichler; darüber wird nicht mehr gespeichert (protokolliert)
 

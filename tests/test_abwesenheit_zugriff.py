@@ -39,7 +39,7 @@ def anlage(monkeypatch, tmp_path):
         def __init__(self, *a, **k): pass
         async def __aenter__(self): return self
         async def __aexit__(self, *a): return False
-        async def get(self, url, headers=None):
+        async def get(self, url, headers=None, timeout=None):
             code, text = antworten[url.split("/users/")[1].split("/")[0]]
             return SimpleNamespace(status_code=code, text=text, json=lambda: {"status": "disabled"},
                                    raise_for_status=lambda: None)

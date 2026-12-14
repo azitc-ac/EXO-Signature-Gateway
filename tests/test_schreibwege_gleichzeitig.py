@@ -45,7 +45,10 @@ def test_gleichzeitige_schreiber_auf_ca_config_verlieren_nichts(speicher):
     adressen = [f"p{i:05d}@firma.example" for i in range(24)]
 
     def festhalten(a):
-        return lambda: sammelbestellung._automatisch_erneuern(a, "anbieter_a")
+        def _f():
+            sammelbestellung._automatisch_erneuern(a, "anbieter_a")
+            sammelbestellung._festhalten_schreiben()       # gepuffert: hier sofort, wie am Ende eines Laufs
+        return _f
 
     def abwaehlen(a):
         def _f():

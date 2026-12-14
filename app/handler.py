@@ -1544,6 +1544,11 @@ class SignatureHandler:
             # Der Kopf geht nie hinaus; der Betreff-Auslöser hat Vorrang.
             _kopf_wert = msg.get(smime_kopf.KOPF)
             if smime_kopf.KOPF in msg:
+                # Das bloße Eintreffen samt Wert festhalten (auch „signieren“, das sonst keine Spur
+                # hinterlässt) — so ist nachvollziehbar, ob ein Client den Kopf überhaupt setzt.
+                log.info("%s empfangen: %s von %s, Client: %s", smime_kopf.KOPF,
+                         smime_kopf.anzeigewert(_kopf_wert), sender,
+                         smime_kopf.anzeigewert(msg.get("X-Mailer") or msg.get("User-Agent")) or "unbekannt")
                 del msg[smime_kopf.KOPF]
             _kopf_enc, _kopf_nodigsig = smime_kopf.wunsch(
                 _kopf_wert,
@@ -1735,6 +1740,10 @@ class SignatureHandler:
             _im_entwurf = (not suppress_html_sig
                            and (mail_processor._has_own_sig_in_compose_area(msg)
                                 or _text_vom_addin))
+            if _im_entwurf:
+                # Der Client kann beim Wechsel einen alten Block stehen lassen; das Gateway
+                # lässt den Entwurf wie er ist, aber der Betrieb soll es sehen.
+                mail_processor.doppelte_addin_bloecke_melden(msg, sender)
             # Das Add-in hat die Signatur gesetzt (Kopf), im Verfassenbereich steht sie
             # aber nicht mehr: jemand hat sie gelöscht. Festgehalten VOR den Korrekturen
             # unten — dort entfernt das Gateway selbst den Block, das ist kein Löschen.

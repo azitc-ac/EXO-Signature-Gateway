@@ -86,6 +86,7 @@ CONTEXTVAR_VORGABEN = {
     ("bilanz", "_pause"): False,
     ("smtp_senden", "_laufend"): None,
     ("reinject", "_umleitung"): None,
+    ("abwesenheit", "_poll_client"): None,
     ("notbetrieb", "eingang_ordner"): "inbox",
     ("notbetrieb", "eingang_quelle"): "",
     ("notbetrieb", "webmail_bearbeiter"): "",

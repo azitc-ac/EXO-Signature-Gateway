@@ -34,6 +34,8 @@ ein manuelles Wieder-Ausschalten durch den Nutzer respektiert wird.
 from __future__ import annotations
 
 import asyncio
+import contextlib
+import contextvars
 import html as _html
 import logging
 import re
@@ -62,6 +64,25 @@ FEHLER = "fehler"
 
 _STATE_KEY = "_OOO_STATE"       # {mailbox_key: {"intern": <kanonisch>, "extern": <kanonisch>}}
 _LAST_KEY = "_OOO_LAST"         # Zählung des letzten Poll-Laufs (für Tagesbericht/Übersicht)
+# Zahl der Antworten HTTP 429 (Microsoft drosselt) seit Beginn des laufenden Polls; poll_alle setzt sie zurück.
+_drosselung = {"n": 0}
+
+# Gemeinsamer HTTP-Client EINES Polls (Verbindungspool): poll_alle öffnet ihn, die Graph-Abfragen darin nutzen
+# ihn über _http(); außerhalb eines Polls (Einzelaufruf aus der Oberfläche) gilt ein eigener kurzlebiger Client.
+# Je Poll statt je Prozess, weil ein Client an die Ereignisschleife gebunden ist und der Scheduler jeden Poll in
+# einer neuen Schleife (asyncio.run) ausführt; das Schließen am Pollende (auch bei Abbruch/Herunterfahren)
+# geschieht im selben `async with`.
+_poll_client: contextvars.ContextVar = contextvars.ContextVar("ooo_poll_client", default=None)
+
+
+@contextlib.asynccontextmanager
+async def _http():
+    gemeinsam = _poll_client.get()
+    if gemeinsam is not None:
+        yield gemeinsam
+        return
+    async with httpx.AsyncClient() as einzeln:
+        yield einzeln
 _UEBERSICHT_KEY = "_OOO_UEBERSICHT"   # gecachter Status-Scan fürs Admin-Dashboard
 _UEBERSICHT_TTL_S = 300               # 5 Minuten — Dashboard bedient sich daraus
 
@@ -623,11 +644,13 @@ async def _get_setting(upn: str, token: str) -> tuple[str, dict | None]:
         return await _ews_get(upn)
     url = f"{_GRAPH}/users/{upn}/mailboxSettings/automaticRepliesSetting"
     try:
-        async with httpx.AsyncClient(timeout=15) as client:
-            resp = await client.get(url, headers={"Authorization": f"Bearer {token}"})
+        async with _http() as client:
+            resp = await client.get(url, headers={"Authorization": f"Bearer {token}"}, timeout=15)
         if resp.status_code == 403:
             _zugriff_merken(upn, resp.text)
             return "kein_zugriff", None
+        if resp.status_code == 429:
+            _drosselung["n"] += 1
         resp.raise_for_status()
         _zugriff_ok(upn)
         return "ok", resp.json()
@@ -658,11 +681,11 @@ async def _patch_setting(upn: str, token: str, setting: dict, html: str,
         return await _ews_patch(upn, setting, inner)
     rumpf = {"automaticRepliesSetting": inner}
     url = f"{_GRAPH}/users/{upn}/mailboxSettings"
-    async with httpx.AsyncClient(timeout=15) as client:
+    async with _http() as client:
         resp = await client.patch(
             url,
             headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
-            json=rumpf,
+            json=rumpf, timeout=15,
         )
         resp.raise_for_status()
         daten = resp.json()
@@ -710,10 +733,10 @@ async def _kalender_oof_events(upn: str, token: str) -> list[dict]:
     url = (f"{_GRAPH}/users/{upn}/calendarView?startDateTime={von}&endDateTime={bis}"
            f"&$select=start,end,showAs,sensitivity,isAllDay&$top=100&$orderby=start/dateTime")
     try:
-        async with httpx.AsyncClient(timeout=20) as client:
+        async with _http() as client:
             resp = await client.get(url, headers={
                 "Authorization": f"Bearer {token}",
-                "Prefer": 'outlook.timezone="UTC"'})   # → start/end kommen in UTC
+                "Prefer": 'outlook.timezone="UTC"'}, timeout=20)   # → start/end kommen in UTC
         if resp.status_code == 403:
             grund = ("Zugriffsrichtlinie der App" if zugriff_ursache(resp.text) == RICHTLINIE
                      else "Berechtigung Calendars.Read fehlt")
@@ -1288,6 +1311,9 @@ async def poll_alle(kalender_frisch: bool = False) -> dict:
     `kalender_frisch=True` (Knopf „Kalender jetzt lesen“): Der Kalender-Cache der
     aktiven Postfächer gilt als abgelaufen — sonst wirkt ein neuer
     Abwesend-Termin erst nach OOO_CALENDAR_REFRESH_HOURS (Vorgabe 6 h) plus Takt."""
+    import time
+    start = time.monotonic()
+    _drosselung["n"] = 0
     zaehlung = {k: 0 for k in (GESETZT, UNVERAENDERT, KEINE_VORLAGE, KEIN_ZUGRIFF, FEHLER)}
     if not zentral_aktiv():
         return {"aktiv": False, **zaehlung, "gesamt": 0}
@@ -1324,7 +1350,14 @@ async def poll_alle(kalender_frisch: bool = False) -> dict:
                 return FEHLER
 
     try:
-        ergebnisse = await asyncio.gather(*[_einen(u, c) for u, c in postfaecher])
+        # Ein Client mit Verbindungspool für alle Abfragen dieses Polls (statt je Abruf neuer TLS-Aufbau).
+        async with httpx.AsyncClient(limits=httpx.Limits(
+                max_connections=_POLL_PARALLEL, max_keepalive_connections=_POLL_PARALLEL)) as gemeinsam:
+            marke = _poll_client.set(gemeinsam)
+            try:
+                ergebnisse = await asyncio.gather(*[_einen(u, c) for u, c in postfaecher])
+            finally:
+                _poll_client.reset(marke)
         for ergebnis in ergebnisse:
             zaehlung[ergebnis] = zaehlung.get(ergebnis, 0) + 1
     finally:
@@ -1339,11 +1372,23 @@ async def poll_alle(kalender_frisch: bool = False) -> dict:
                     "%d fehlende Berechtigung)", zaehlung[KEIN_ZUGRIFF], zaehlung_gesamt,
                     sum(e["grund"] == RICHTLINIE for e in _stand),
                     sum(e["grund"] == ZUSTIMMUNG for e in _stand))
+    dauer = time.monotonic() - start
     log.info("OOO-Poll: von %d Postfächern %d Text gesetzt, %d unverändert, "
-             "%d ohne Vorlage, %d kein Zugriff, %d Fehler",
+             "%d ohne Vorlage, %d kein Zugriff, %d Fehler (%.0f s, %d× gedrosselt)",
              zaehlung_gesamt, zaehlung[GESETZT], zaehlung[UNVERAENDERT],
-             zaehlung[KEINE_VORLAGE], zaehlung[KEIN_ZUGRIFF], zaehlung[FEHLER])
-    ergebnis = {"aktiv": True, **zaehlung, "gesamt": zaehlung_gesamt}
+             zaehlung[KEINE_VORLAGE], zaehlung[KEIN_ZUGRIFF], zaehlung[FEHLER],
+             dauer, _drosselung["n"])
+    # Dauer gegen den Takt: dauert ein Lauf länger als der halbe Takt, reicht der Takt bei weiterem Wachstum nicht.
+    try:
+        import scheduler
+        takt_s = float(scheduler._OOO_INTERVAL)
+    except Exception:                                              # noqa: BLE001
+        takt_s = 600.0
+    if dauer > takt_s / 2:
+        log.warning("OOO-Poll: Lauf dauerte %.0f s bei einem Takt von %.0f s (%d Postfächer)",
+                    dauer, takt_s, zaehlung_gesamt)
+    ergebnis = {"aktiv": True, **zaehlung, "gesamt": zaehlung_gesamt,
+                "dauer_s": round(dauer, 1), "drosselung": _drosselung["n"]}
     _persist_last(ergebnis)
     return ergebnis
 
@@ -1358,7 +1403,8 @@ def abgleich_stand() -> dict:
     Postfächern."""
     from datetime import datetime, timedelta
     refresh_h = float(settings_store.get("OOO_CALENDAR_REFRESH_HOURS") or 6)
-    letzter = (settings_store.get(_LAST_KEY) or {}).get("ts") or ""
+    letzte = settings_store.get(_LAST_KEY) or {}
+    letzter = letzte.get("ts") or ""
     state = _state()
     staende = []
     for upn, _cfg in _aktive_postfaecher(settings_store.get("MAILBOX_CONFIG") or {}):
@@ -1377,6 +1423,10 @@ def abgleich_stand() -> dict:
     return {
         "takt_min": takt_min,
         "letzter_lauf": letzter,
+        # Bezugsgröße zur Dauer: Postfächer des letzten Laufs; Drosselung = Antworten HTTP 429.
+        "letzte_dauer_s": letzte.get("dauer_s"),
+        "letzte_postfaecher": letzte.get("gesamt"),
+        "letzte_drosselung": letzte.get("drosselung"),
         "kalender_lesen": kalender_lesen(),
         "kalender_refresh_h": refresh_h,
         "kalender_aeltester": aeltester.isoformat() if aeltester else "",

@@ -301,7 +301,9 @@ _OPTIONEN_SEITE = """
  label{display:flex;gap:8px;align-items:flex-start;font-weight:600}
  .erklaerung{margin:3px 0 0 24px;color:#64748b;font-size:12px}
  .box{margin:0 0 12px;padding:8px 10px;border:1px solid #fde68a;background:#fffbeb;color:#92400e;border-radius:6px}
- .warnung{margin:5px 0 0 24px;padding:7px 9px;border:1px solid #fcd34d;background:#fef3c7;color:#92400e;border-radius:6px;font-size:12px}
+ .warnung{margin:5px 0 0 24px;padding:7px 9px;border:1px solid #fcd34d;background:#fef3c7;color:#92400e;border-radius:6px;font-size:12px;font-weight:600}
+ .warnung:empty{display:none}
+ .warnung::before{content:"⚠️  ";font-weight:700}
  .meldung{margin:3px 0 0 24px;font-size:12px;min-height:1em}
  [data-zustand=ok]{color:#166534} [data-zustand=fehler]{color:#991b1b} [data-zustand=laeuft]{color:#64748b}
  .meldung[data-zustand=fehler]{margin-top:6px;padding:4px 8px;border:1px solid #fca5a5;border-radius:4px;background:#fef2f2;font-weight:600}
