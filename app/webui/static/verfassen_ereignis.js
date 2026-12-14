@@ -473,7 +473,6 @@
       .then(beenden);
   }
 
-  function beimVerfassen(event) { signaturSetzen(event, 'start'); }
   // Rückmeldung zu den Empfängerzertifikaten, sobald der Absender S/MIME hat (das Gateway
   // antwortet sonst ohne Zustände) und externe Empfänger eingetragen sind — unabhängig vom
   // Auslöser (z. B. #enc) im Betreff. Rein interne Mails: keine Zeile. Eine kurze Zeile am
@@ -501,12 +500,17 @@
   // (event.completed()), beendet Outlook die Laufzeit, bevor die Zeile erscheint — deshalb
   // wartet das Beenden auf den Hinweis, höchstens ZERT_WARTEN_MS, Fehler still.
   var ZERT_WARTEN_MS = 3000;
-  function beiEmpfaengern(event) {
+  // EIN Weg für Start und Empfängerwechsel: Bei einer Antwort oder Weiterleitung stehen die Empfänger schon beim
+  // Start im Entwurf, und es kommt kein Empfängerwechsel mehr. Hinweis und Signatur laufen nebeneinander; nur das
+  // Beenden wartet auf den Hinweis (höchstens ZERT_WARTEN_MS).
+  function mitZertifikatshinweis(event, anlass) {
     var hinweisFertig = zertifikateHinweis().catch(function () { /* Beiwerk */ });
     var zeitgrenze = new Promise(function (ok) { setTimeout(ok, ZERT_WARTEN_MS); });
     abschlussWarten = Promise.race([hinweisFertig, zeitgrenze]);
-    signaturSetzen(event, 'empfaenger');
+    signaturSetzen(event, anlass);
   }
+  function beimVerfassen(event) { mitZertifikatshinweis(event, 'start'); }
+  function beiEmpfaengern(event) { mitZertifikatshinweis(event, 'empfaenger'); }
   function beiAbsender(event) { signaturSetzen(event, 'absender'); }
 
   // OWA/neues Outlook laden die HTML-Seite und erwarten die Initialisierung.

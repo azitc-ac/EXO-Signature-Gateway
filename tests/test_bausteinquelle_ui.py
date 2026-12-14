@@ -52,7 +52,7 @@ def test_jede_luecke_hat_ihren_beleg_im_code():
     js = (WURZEL / "app/webui/static/verfassen_ereignis.js").read_text(encoding="utf-8")
     for ereignis in ("OnNewMessageCompose", "OnMessageRecipientsChanged", "OnMessageFromChanged"):
         assert f'LaunchEvent Type="{ereignis}"' in quelle
-    assert "signaturSetzen(event, 'empfaenger')" in js and "signaturSetzen(event, 'absender')" in js
+    assert "mitZertifikatshinweis(event, 'empfaenger')" in js and "signaturSetzen(event, 'absender')" in js
     gebunden = [t for _, t, _ in bausteinquelle.LUECKEN["sig"] if "Ereignisse" in t]
     assert gebunden and all("Version 2110" in t and "Version 2304" in t and "4.2425.0" in t and "4.2502.0" in t for t in gebunden)
     # Das Nachziehen gilt dort, wo die Ereignisse da sind: Es gibt keine allgemeine Lücke dazu.

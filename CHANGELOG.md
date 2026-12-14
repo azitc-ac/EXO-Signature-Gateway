@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.33 — 2026-12-14 — Verfassen-Add-in: Zertifikatshinweis auch bei Antworten und Weiterleitungen
+
+- Beim Antworten, Allen antworten und Weiterleiten steht der Hinweis zu den Empfängerzertifikaten („Alle Empfänger haben ein Zertifikat“ bzw. „1 von 2 Empfängern ohne“) jetzt sofort beim Öffnen des Entwurfs da. Bisher erschien er erst, nachdem ein Empfänger geändert wurde. Die Signatur wird dabei nicht aufgehalten.
+
+**Zu tun:** nichts.
+
 ## v1.16.32 — 2026-12-14 — Abwesenheit: Zustand wird auch für nicht erreichbare Postfächer verkleinert
 
 - Die Umstellung des gemerkten Abwesenheitszustands auf kurze Kennungen gilt jetzt für alle Postfächer, auch für solche, die ein Lauf übersprungen hat (z. B. weil die lokale Exchange nicht erreichbar ist). Zugriff auf Exchange ist dafür nicht nötig.
