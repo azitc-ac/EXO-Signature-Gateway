@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.35 — 2026-12-15 — Einrichtung: Karte „Outlook Add-in“ übersichtlicher
+
+- Die Karte beschreibt die Bereitstellung der Add-ins einmal für alle drei, statt je Add-in mit eigenen Schritten. Jedes Add-in hat darunter dieselbe Zeile mit Manifest-Adresse, Kopieren, Herunterladen und Erreichbarkeit prüfen sowie der Fassung.
+- Die Add-ins heißen wie im Admin Center: „Signatur einfügen & Abwesenheit verwalten“, „Signatur automatisch einfügen“, „S/MIME-Optionen wählen“; die Teams-App („Signatur & Abwesenheit verwalten“) hat einen eigenen Abschnitt mit eigener Beschreibung.
+- Die Gateway-Adresse steht einmal oben. Texte sind kürzer; Fehlersuche, Hinweise für Exchange lokal und die Beschreibung der Prüfung beim Senden stehen in der Dokumentation (Link „Mehr dazu“).
+
+**Zu tun:** nichts.
+
 ## v1.16.34 — 2026-12-15 — S/MIME-Optionen: Hinweise abwählbar, Symbole, „standardmäßig verschlüsseln“
 
 - **Hinweise abwählbar:** In den S/MIME-Optionen (Aufgabenbereich des Add-ins und Reiter „S/MIME“ in „Meine Signatur“) schaltet jeder Nutzer die Hinweiszeilen einzeln ab: „Wird signiert/verschlüsselt gesendet“, „Wird ohne S/MIME gesendet“ und die Zertifikatsauswertung. Ab Werk sind alle an; gespeichert wird nur die Abweichung je Postfach.

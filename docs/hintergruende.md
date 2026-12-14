@@ -268,9 +268,23 @@ Fix: unten „Erneut anmelden" ausführen — die App-Registrierung wird dabei w
 
 Ein eigenes Add-in neben dem Knopf: Es fügt beim Verfassen die Gateway-Signatur selbst ein (Outlook für Windows klassisch und neu, Outlook im Web, iOS/Android) — bei Antworten nach derselben Regel wie beim Versand, und es wechselt die Signatur, wenn sich Empfänger (interne Signatur) oder Absender (geteiltes Postfach) ändern. **Ohne dieses Add-in fügt beim Verfassen nichts automatisch ein.**
 
+**Fehlersuche, wenn es nicht erscheint oder nur bei Admins:**
+
+- Fügt es bei Admins ein, bei anderen Nutzern nicht: Im Exchange Admin Center unter *Rollen → Benutzerrollen* muss die Richtlinie der Nutzer *My Custom Apps*, *My Marketplace Apps* und *My ReadWriteMailbox Apps* enthalten. Eine Admin-Rolle hebt die Sperre auf, deshalb fällt es beim Admin nicht auf.
+- Das Start-Ereignis unterstützt Microsoft nur, wenn ein Administrator das Add-in bereitstellt, nicht bei einer Installation durch den Nutzer.
+- Microsoft nennt 24 bis 72 Stunden. `Get-App` meldet das Add-in mitunter noch als unbekannt, wenn es schon einfügt. Eine schon offene Outlook-Sitzung (vor allem im Web) bemerkt die Bereitstellung erst nach erneuter Anmeldung. Nachweis ist die Zeile `Verfassen-Add-in: Signatur … geliefert` im Protokoll; steht darin `Ereignis: Empfänger geändert` oder `Absender geändert`, ist die aktuelle Fassung geladen, eine ältere meldet nur `Start`.
+- Das Hinweis-Zeilen-Verhalten (Handy immer, am PC mit Anlass, Einstellung *Hinweis auch am PC anzeigen*) wirkt ohne Änderung am Manifest: im Web und im neuen Outlook ab der nächsten neuen Mail, im klassischen Outlook nach einem Neustart.
+- Steigt die Fassung: Add-in in *Integrierte Apps* wählen → *Aktualisieren*.
+
 ## Add-in „Senden und S/MIME“
 
-Ein eigenes Add-in mit den Outlook-Knöpfen *Verschlüsseln*, *Signieren* und *S/MIME-Optionen*. Sein Manifest ist fest (Fassung 1.0.0.0): Es wird einmal im Admin Center bereitgestellt und nie aktualisiert. Optional prüft es beim Senden einer neuen HTML-Mail, ob die Signatur zur Vorlage passt, die das Gateway für diese Empfänger vorsieht, und tauscht sie nur bei Abweichung (Einstellung *Signatur beim Senden prüfen*, Vorgabe aus). Die Mail wird in jedem Fall gesendet; bei Zeitüberschreitung oder Fehler bleibt der Entwurf unverändert. Trägt der Betreff einer Antwort oder Weiterleitung den Vermerk einer entschlüsselten Mail (Vorgabe „[verschlüsselt]“), schaltet das Add-in „Verschlüsseln“ sichtbar vor; der Nutzer kann es mit dem Knopf abwählen. Das Gateway selbst verschlüsselt nur bei `#enc`, Knopf oder Regel — ohne Add-in (Handy, andere Clients) schreibt der Nutzer `#enc`. Das Add-in meldet einmal je Tag seine Fassung; der Postfach-Status zeigt sie als *Add-in Senden*.
+Im Admin Center heißt es *S/MIME-Optionen*. Es bringt die Outlook-Knöpfe *Verschlüsseln*, *Signieren* und *Einstellungen* und die persönlichen S/MIME-Optionen eines Nutzers: Hinweise in der Infoleiste (abwählbar, mit Symbol je Art) und die Vorgabe, Mails standardmäßig zu verschlüsseln (nur mit aktiviertem Gateway-Portal wählbar). Die Fassung des Manifests ist wie bei den anderen Add-ins die Gateway-Version der letzten inhaltlichen Änderung; nach einer neuen Fassung wählst du das Add-in in *Integrierte Apps* und tippst auf *Aktualisieren*.
+
+**Verschlüsseln und Betreff:** Trägt der Betreff einer Antwort oder Weiterleitung den Vermerk einer entschlüsselten Mail (Vorgabe „[verschlüsselt]“), schaltet das Add-in „Verschlüsseln“ sichtbar vor, entfernt den Vermerk aus dem Betreff, und der Nutzer kann es mit dem Knopf abwählen. Das Gateway entfernt die Vermerke auch selbst bei jeder ausgehenden Mail. Es verschlüsselt nur bei `#enc`, Knopf, Regel oder der Vorgabe „standardmäßig verschlüsseln“; ohne Add-in (Handy, andere Clients) schreibt der Nutzer `#enc`.
+
+**Signatur beim Senden noch einmal prüfen** (Einstellung *Signatur beim Senden prüfen*, Vorgabe aus): Das Add-in „Signatur automatisch einfügen“ merkt sich im Entwurf eine Kurzkennung der eingefügten Vorlage. Beim Senden fragt dieses Add-in das Gateway, welche Vorlage für die tatsächlichen Empfänger gilt, und tauscht die Signatur nur bei Abweichung — etwa wenn nach dem Einfügen ein externer Empfänger dazukam. Die Mail wird in jedem Fall gesendet; bei Zeitüberschreitung oder Fehler bleibt der Entwurf unverändert. Antworten, Weiterleitungen, Nur-Text und Outlook mobil bleiben unberührt, eine von Hand getauschte Signatur bemerkt die Prüfung nicht.
+
+Das Add-in meldet einmal je Tag seine Fassung; der Postfach-Status zeigt sie als *Add-in Senden*.
 
 ## Add-in: Anmeldung ohne Fenster (NAA)
 
@@ -279,6 +293,11 @@ Ein eigenes Add-in mit den Outlook-Knöpfen *Verschlüsseln*, *Signieren* und *S
 ## Add-ins für Exchange vor Ort
 
 Postfächer in der lokalen Exchange-Organisation erreicht *Integrierte Apps* nicht. Stelle beide Add-ins dort in der **Exchange-Verwaltungsshell** mit `New-App` bereit (Exchange 2016, 2019, SE). Das Signatur-Add-in nimmt dasselbe Manifest wie oben; das Knopf-Add-in eine eigene Fassung für Exchange lokal, ohne Anheften und ohne Lese-Knopf bei nicht ausgewählter Mail (beides verlangt Mailbox 1.13, Exchange lokal kennt höchstens 1.5). Die Kennung ist dieselbe wie in Exchange Online. Die lokale Verwaltungsshell erreicht das Gateway nicht, es installiert nichts selbst. Ob es wirkt, zeigt der Postfach-Status: *Add-in Signatur* bzw. *Add-in Knopf* nennen den letzten Abruf aus Outlook.
+
+- Automatisch einfügen und die Signatur im Signaturbereich setzen kann gegen Exchange lokal nur das klassische Outlook für Windows (Microsoft 365 oder 2021 und neuer). Outlook im Web der lokalen Exchange kennt Add-in-Funktionen nur bis Mailbox 1.6; Outlook für iOS/Android mit lokalem Konto lädt keine Add-ins.
+- Antworten: Die beantwortete Mail sucht das Gateway über die Anbindung an Exchange lokal (Posteingang und Gesendete Elemente). Ohne sie bleibt der Entwurf bei Antworten leer.
+- Empfohlen: Manifest herunterladen, auf den Exchange-Server legen und den Befehl mit `-FileData` nehmen. Der Befehl mit `-Url` lädt das Manifest aus dem Exchange-Dienst heraus, nicht von deinem Rechner und nicht über die Proxy-Einstellung deiner Sitzung; er braucht eine direkte Verbindung ohne Umleitung und scheitert sonst mit „The app couldn't be downloaded.“
+- Steigt die Fassung eines Manifests: erst `Remove-App`, dann `New-App` erneut.
 
 ## App-Paket für den Self-Service
 

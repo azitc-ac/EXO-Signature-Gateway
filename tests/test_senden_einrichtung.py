@@ -28,7 +28,7 @@ def _offen(kennung):
 
 def test_abschnitt_zeigt_manifest_adresse_und_fassung():
     assert 'id="addin-senden"' in SETUP
-    assert "{{ addin_senden.url }}" in SETUP and "{{ addin_senden.fassung }}" in SETUP
+    assert "manifest_zeile(addin_senden.url" in SETUP and "{{ addin_senden.fassung }}" in SETUP
     kontext = (APP / "webui/routen/setup.py").read_text(encoding="utf-8")
     assert '"/addin/senden/manifest.xml"' in kontext
 

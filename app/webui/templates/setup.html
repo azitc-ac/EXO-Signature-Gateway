@@ -670,6 +670,20 @@
    UND unter „Erneut anmelden“ — fehlt die Anmelde-App später im Tenant, ist das
    der einzige Weg zurück. Ein Makro in DIESER Datei, damit die Prüfungen je
    Vorlage (Feldmeldungen, Speicher-Wache) Feld und Knopf hier finden. #}
+{% macro manifest_zeile(url, datei, kopiert_id, pruef_id) %}
+<div style="margin:0 0 10px;font-size:13px;color:#374151">
+  <code style="font-size:12px;background:#f1f5f9;padding:3px 8px;border-radius:4px;border:1px solid #e2e8f0;word-break:break-all">{{ url }}</code>
+  <span style="display:inline-flex;gap:8px;flex-wrap:wrap;vertical-align:middle;margin-left:4px">
+    <button class="btn secondary btn-sm" type="button" onclick="copyManifestUrl({{ url|tojson|forceescape }}, {{ kopiert_id|tojson|forceescape }})">Kopieren</button>
+    <a href="{{ url }}" download="{{ datei }}" class="btn secondary btn-sm">Herunterladen</a>
+    <button class="btn secondary btn-sm" type="button" onclick="validateAddinManifest(this, {{ url|tojson|forceescape }}, {{ pruef_id|tojson|forceescape }})">Erreichbarkeit prüfen</button>
+  </span>
+  <span id="{{ kopiert_id }}" style="font-size:11px;color:#16a34a;display:none">Kopiert ✓</span>
+  <span id="{{ pruef_id }}" hidden></span>
+  <br><span class="hint">{{ caller() }}</span>
+</div>
+{% endmacro %}
+
 {% macro bootstrap_app_anlegen() %}
 <p class="hint" style="margin-bottom:10px">
   Für den Setup-Login wird eine eigene App-Registrierung benötigt (Microsoft-
@@ -913,100 +927,40 @@
         <input type="checkbox" id="addin-enabled"
                {% if s.ADDIN_ENABLED %}checked{% endif %}
                onchange="addinEnabledUmschalten(this)">
-        Outlook Add-in bereitstellen
+        Outlook-Add-ins bereitstellen
         <span id="addin-enabled-result" style="font-size:12px;margin-left:8px"></span>
       </label>
     </div>
     {% endif %}
-    {# Knopf und Verfassen-Add-in klar getrennt benennen — „Zeigt die
-       Gateway-Signatur beim Verfassen“ läse sich wie das automatische Einfügen. #}
-    <p class="hint" style="margin:0 0 4px">Drei Add-ins, jedes einmalig im M365 Admin Center bereitzustellen:
-      der <strong>Knopf</strong> (Signatur und Abwesenheit per Klick), das <strong>Verfassen-Add-in</strong>,
-      das die Signatur bei neuen Mails selbst einfügt, und <strong>S/MIME-Optionen</strong>
-      (Verschlüsseln/Signieren und optional eine Prüfung beim Senden)</p>
+    <p class="hint" style="margin:0 0 4px">Drei Outlook-Add-ins, jedes einmalig im M365 Admin Center bereitzustellen
+      (dazu kommt unten die Teams-App):</p>
+    <ul style="margin:0 0 8px 18px;padding:0;font-size:13px;color:#374151;line-height:1.7">
+      <li><a href="#addin-knopf"><strong>Signatur einfügen &amp; Abwesenheit verwalten</strong></a> — Knopf im Menüband: fügt die Signatur auf Klick ein und öffnet die Verwaltung von Signatur und Abwesenheit</li>
+      <li><a href="#addin-verfassen"><strong>Signatur automatisch einfügen</strong></a> — setzt die Signatur beim Verfassen selbst, ohne Klick</li>
+      <li><a href="#addin-senden"><strong>S/MIME-Optionen wählen</strong></a> — Knöpfe zum Verschlüsseln und Signieren je Mail, dazu die persönlichen Optionen</li>
+    </ul>
 
     <div id="addin-setup" {% if not s.ADDIN_ENABLED and not addin_modus %}style="display:none"{% endif %}>
-      <div id="addin-handweg" style="margin:0 0 14px">
-        <h3 style="margin:0 0 8px;font-size:13px;font-weight:600;color:#374151">Verfassen-Add-in im Admin Center bereitstellen</h3>
-        <ol style="margin:0 0 8px 18px;padding:0;font-size:13px;color:#374151;line-height:1.7">
-          <li>Adresse des Manifests kopieren:
-            <code style="font-size:12px;background:#f1f5f9;padding:3px 8px;border-radius:4px;border:1px solid #e2e8f0;word-break:break-all">{{ addin_verfassen.url }}</code>
-            <button class="btn secondary btn-sm" type="button" onclick="copyManifestUrl({{ addin_verfassen.url|tojson|forceescape }}, 'addin-handweg-kopiert')">Kopieren</button>
-            <button class="btn secondary btn-sm" type="button" onclick="validateAddinManifest(this, {{ addin_verfassen.url|tojson|forceescape }}, 'addin-verfassen-validate-result')">Erreichbarkeit prüfen</button>
-            <span id="addin-handweg-kopiert" style="font-size:11px;color:#16a34a;display:none">Kopiert ✓</span>
-            <span id="addin-verfassen-validate-result" hidden></span>
-            {% set av = addin_verfassen %}
-            <br><span class="hint" id="addin-verfassen-fassung">{% if av.version %}Fassung {{ av.version }}{% if av.seit %} · seit {{ av.seit|ortsdatum }}{% endif %}{% if av.grund %} · Grund: {{ av.grund|join('; ') }}{% endif %}
-              — ob sie in den Postfächern angekommen ist, zeigt die Spalte <em>Add-in Signatur</em> im Postfach-Status.{% else %}Noch nie abgerufen
-              — die Fassung erscheint hier, sobald das Manifest einmal geladen wurde (etwa über <em>Erreichbarkeit prüfen</em>).{% endif %}</span></li>
-          <li><a href="https://admin.microsoft.com/Adminportal/Home#/Settings/IntegratedApps" target="_blank" rel="noopener">Integrierte Apps im Admin Center öffnen</a>
-            und das Add-in über den Link zum Manifest bereitstellen.</li>
-          <li>Bei den Benutzern <strong>Alle Nutzer</strong> (Jeder) wählen und bestätigen.</li>
-          <li><button class="btn secondary btn-sm" type="button" id="addin-stand-btn" onclick="addinStandPruefen(this)">Stand prüfen</button>
-            <span class="hint">liest den Katalog „Integrierte Apps“ in Exchange; die Verteilung selbst bleibt bei Microsoft.</span></li>
-        </ol>
-        <p class="hint" style="margin:0 0 6px">„Alle Nutzer“ ist die Empfehlung: Jedes später aktivierte Postfach ist sofort
-          bedient, und das Add-in bleibt bei nicht aktivierten Postfächern ohne Wirkung.</p>
-        {% if s.APP_ACCESS_POLICY_ENABLED %}
-        <p class="hint" id="addin-scope-wartezeit" style="margin:0 0 6px">Least Privilege ist eingeschaltet: Jedes neue Postfach kommt in die
-          Scope-Gruppe der Zugriffsfreigabe, und bis Exchange sie berücksichtigt, vergehen erfahrungsgemäß zwei bis gut drei
-          Stunden. Bis dahin kann das Add-in für dieses Postfach keine Signatur holen — das ist kein Fehler.</p>
-        {% endif %}
-        <details>
-          <summary style="font-size:12px;color:#64748b;cursor:pointer">Nur bestimmten Nutzern zuweisen?</summary>
-          <p class="hint" style="margin:6px 0 0">Wähle das nur, wenn du das Add-in bewusst begrenzen willst. Dann musst du jedes neue
-            Postfach der Gruppe hinzufügen, und für dieses Postfach beginnt die Verteilung (bis zu {{ verteil_stunden }} Stunden) von vorn.</p>
-        </details>
-      </div>
-
-      <div style="border-top:1px solid #f0f0f0;margin:14px 0 14px"></div>
-
-      <h3 id="addin-knopf" style="margin:0 0 8px;font-size:13px;font-weight:600;color:#374151">Knopf: Signatur und Abwesenheit per Klick</h3>
-      <!-- Gateway-URL -->
-      <div class="settings-row">
-        <label style="padding-top:7px;white-space:nowrap">
-          {% if addin_url_warning %}
-            <span title="{{ addin_url_warning }}" style="cursor:help">⚠️</span>
-          {% else %}
-            <span style="color:#16a34a">✓</span>
-          {% endif %}
-          &nbsp;Gateway-URL
-        </label>
+      <div id="addin-adresse" class="settings-row" style="margin:0 0 12px">
+        <label style="padding-top:2px;white-space:nowrap">{% if addin_url_warning %}<span title="{{ addin_url_warning }}" style="cursor:help">⚠️</span>{% else %}<span style="color:#16a34a">✓</span>{% endif %}
+          &nbsp;Gateway-Adresse</label>
         <div class="settings-control" style="display:flex;flex-direction:column;gap:5px">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <code style="font-size:12px;background:#f1f5f9;padding:5px 10px;border-radius:4px;border:1px solid {% if addin_url_warning %}#fde68a{% else %}#e2e8f0{% endif %};word-break:break-all">{{ addin_manifest_url }}</code>
-          </div>
+          <code style="font-size:12px;background:#f1f5f9;padding:5px 10px;border-radius:4px;border:1px solid {% if addin_url_warning %}#fde68a{% else %}#e2e8f0{% endif %};word-break:break-all;align-self:flex-start">{{ addin_manifest_url | replace('/addin/manifest.xml', '') }}</code>
           {% if addin_url_warning %}
           <span style="font-size:11.5px;color:#b45309">⚠️ {{ addin_url_warning }}</span>
           <div style="display:flex;flex-direction:column;gap:4px;margin-top:2px">
-            <input type="url" id="addin-base-url" aria-label="Basis-URL des Add-ins" value="{{ s.ADDIN_BASE_URL or '' }}"
-                   placeholder="https://sig.contoso.com"
-                   style="width:300px">
-            <span class="hint">Öffentliche externe HTTPS-URL eintragen um die erkannte URL zu überschreiben</span>
+            <input type="url" id="addin-base-url" aria-label="Basis-URL des Add-ins" value="{{ s.ADDIN_BASE_URL or '' }}" placeholder="https://sig.contoso.com" style="width:300px">
+            <span class="hint">Öffentliche externe HTTPS-URL eintragen, um die erkannte Adresse zu überschreiben</span>
             <div style="display:flex;align-items:center;gap:8px">
               <button class="btn secondary btn-sm" onclick="saveAddinBaseUrl()">Speichern</button>
               <span id="addin-url-result" style="font-size:12px"></span>
             </div>
           </div>
           {% else %}
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px">
-            <button class="btn secondary btn-sm" onclick="copyManifestUrl({{ addin_manifest_url|tojson|forceescape }}, 'addin-copy-ok')">Kopieren</button>
-            <a href="{{ addin_manifest_url }}" target="_blank" class="btn secondary btn-sm">Öffnen</a>
-            <a href="{{ addin_manifest_url }}" download="exo-signatur-addin.xml" class="btn secondary btn-sm">Herunterladen</a>
-            <button class="btn secondary btn-sm" onclick="validateAddinManifest(this, {{ addin_manifest_url|tojson|forceescape }}, 'addin-validate-result')">Erreichbarkeit prüfen</button>
-            <a href="https://admin.microsoft.com/Adminportal/Home#/Settings/IntegratedApps" target="_blank" rel="noopener" class="btn secondary btn-sm" title="Neue Fassung: Add-in wählen → Aktualisieren">Integrierte Apps öffnen</a>
-            <span id="addin-validate-result" hidden></span>
-          </div>
-          <span id="addin-copy-ok" style="font-size:11px;color:#16a34a;display:none">Kopiert ✓</span>
-          <span class="hint" id="addin-knopf-fassung">{% if addin_knopf.version %}Fassung {{ addin_knopf.version }}{% if addin_knopf.seit %} · seit {{ addin_knopf.seit|ortsdatum }}{% endif %}{% if addin_knopf.grund %} · Grund: {{ addin_knopf.grund|join('; ') }}{% endif %}
-            — ob sie in den Postfächern angekommen ist, zeigt der Postfach-Status.{% else %}Noch nie abgerufen
-            — die Fassung erscheint hier, sobald das Manifest einmal geladen wurde (etwa über <em>Erreichbarkeit prüfen</em>).{% endif %}</span>
-          <details style="margin-top:6px">
-            <summary style="font-size:11px;color:#94a3b8;cursor:pointer">URL manuell überschreiben</summary>
+          <details>
+            <summary style="font-size:11px;color:#94a3b8;cursor:pointer">Adresse manuell überschreiben</summary>
             <div style="display:flex;flex-direction:column;gap:4px;margin-top:6px">
-              <input type="url" id="addin-base-url" aria-label="Basis-URL des Add-ins" value="{{ s.ADDIN_BASE_URL or '' }}"
-                     placeholder="https://sig.contoso.com  (leer = automatisch)"
-                     style="width:300px">
+              <input type="url" id="addin-base-url" aria-label="Basis-URL des Add-ins" value="{{ s.ADDIN_BASE_URL or '' }}" placeholder="https://sig.contoso.com  (leer = automatisch)" style="width:300px">
               <div style="display:flex;align-items:center;gap:8px">
                 <button class="btn secondary btn-sm" onclick="saveAddinBaseUrl()">Speichern</button>
                 <span id="addin-url-result" style="font-size:12px"></span>
@@ -1017,45 +971,42 @@
         </div>
       </div>
 
-      <p class="hint" style="line-height:1.7;margin:10px 0 6px">
-        <strong>Plattformen:</strong> Outlook Desktop (Windows &amp; Mac), OWA, Outlook Web &nbsp;·&nbsp;
-        <strong>Auth:</strong> Nutzer werden beim ersten Öffnen zur Gateway-Anmeldung geleitet &nbsp;·&nbsp;
-        fügt <strong>nicht</strong> von selbst ein — dafür das Verfassen-Add-in (Schritte oben)
-      </p>
-
-      <!-- Deployment Add-in -->
-      <details class="feld-gruppe" style="margin-bottom:4px">
-        <summary>Deployment im M365 Admin Center</summary>
-        <p class="hint" style="line-height:1.7;margin:8px 0">
-          <strong>Vorher die Admin-Rolle aktivieren</strong> (Globaler Administrator; mit PIM: Rolle
-          aktivieren). Ohne aktive Rolle sind <em>Aktualisieren</em> und <em>Entfernen</em> ausgegraut.
-        </p>
-        <ol style="margin:0 0 0 18px;padding:0;line-height:2.1;font-size:12.5px;color:#374151">
-          <li>
-            <a href="https://admin.microsoft.com" target="_blank" style="color:#0078d4">admin.microsoft.com</a>
-            → <strong>Einstellungen → Integrierte Apps</strong>
-          </li>
-          <li><strong>Apps hochladen</strong> → <em>Office-Add-In</em></li>
-          <li><strong>Link zur Manifestdatei</strong> → obige URL einfügen → <strong>Validieren</strong></li>
-          <li>Zuweisen: <strong>Alle Benutzer</strong> (empfohlen). Bei Postfächern, die das Gateway nicht betreut, hat
-            das Add-in nichts zu tun — eine engere Zuweisung bringt keinen Vorteil.</li>
-          <li>Das Add-in erscheint in Outlook nach <strong>24 bis 72 Stunden</strong> (Angabe von Microsoft).
-            Exchange verteilt es Postfach für Postfach; ein Postfach kann früher dran sein als ein anderes.
-            <strong>In der Wartezeit nichts entfernen und neu hochladen</strong> — es ist kein Fehler, dass noch nichts zu sehen ist.</li>
-          <li>Wenn sich das Manifest ändert (neuer Knopf, anderer Text, Abwesenheit ein/aus): Add-in in
-            <strong>Integrierte Apps</strong> auswählen → <strong>Aktualisieren</strong>. Entfernen und neu
-            hinzufügen ist nicht nötig. Die Versionsnummer in <code>/addin/manifest.xml</code> steigt nur
-            dann, nicht bei jedem Gateway-Update — Fehlerbehebungen am Inhalt des Bereichs kommen mit dem
-            Gateway-Update, ohne neues Hochladen.</li>
+      <div id="addin-handweg" style="margin:0 0 14px">
+        <h3 style="margin:0 0 8px;font-size:13px;font-weight:600;color:#374151">So stellst du die Add-ins bereit</h3>
+        <p class="hint" style="margin:0 0 6px">Für alle drei Add-ins gleich; die Manifest-Adresse steht unter dem jeweiligen Add-in.
+          Vorher die Admin-Rolle aktivieren (bei PIM), sonst sind <em>Aktualisieren</em> und <em>Entfernen</em> ausgegraut.</p>
+        <ol style="margin:0 0 8px 18px;padding:0;font-size:13px;color:#374151;line-height:1.7">
+          <li>Im Admin Center <a href="https://admin.microsoft.com/Adminportal/Home#/Settings/IntegratedApps" target="_blank" rel="noopener">Integrierte Apps öffnen</a>
+            → <strong>Apps hochladen</strong> → <em>Office-Add-In</em> → <strong>Link zur Manifestdatei</strong>, Adresse einfügen, <strong>Validieren</strong>.</li>
+          <li>Bei den Benutzern <strong>Alle Benutzer</strong> wählen (Empfehlung) und bestätigen.</li>
+          <li>Warten (24 bis 72 Stunden, nichts entfernen oder neu hochladen).
+            <button class="btn secondary btn-sm" type="button" id="addin-stand-btn" onclick="addinStandPruefen(this)">Stand prüfen</button></li>
+          <li>Neue Fassung: Add-in in <strong>Integrierte Apps</strong> wählen → <strong>Aktualisieren</strong>.
+            <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-automatisch-einfügen" target="_blank" rel="noopener">Mehr dazu</a></li>
         </ol>
-      </details>
+        {% if s.APP_ACCESS_POLICY_ENABLED %}
+        <p class="hint" id="addin-scope-wartezeit" style="margin:0 0 6px">Least Privilege ist an: Ein neues Postfach bekommt erst nach zwei bis gut drei Stunden eine Signatur — das ist kein Fehler.</p>
+        {% endif %}
+      </div>
+
+      <div style="border-top:1px solid #f0f0f0;margin:14px 0 14px"></div>
+
+      <h3 id="addin-knopf" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">Signatur einfügen &amp; Abwesenheit verwalten</h3>
+      <p class="hint" style="line-height:1.7;margin:0 0 8px">Knopf im Menüband: fügt die Signatur auf Klick ein und öffnet die Verwaltung von Signatur und Abwesenheit. Von selbst fügt er nichts ein. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-automatisch-einfügen" target="_blank" rel="noopener">Mehr dazu</a></p>
+      {% call manifest_zeile(addin_manifest_url, 'exo-signatur-addin.xml', 'addin-copy-ok', 'addin-validate-result') %}<span id="addin-knopf-fassung">{% if addin_knopf.version %}Fassung {{ addin_knopf.version }}{% if addin_knopf.seit %} · seit {{ addin_knopf.seit|ortsdatum }}{% endif %}{% if addin_knopf.grund %} · Grund: {{ addin_knopf.grund|join('; ') }}{% endif %}
+        — ob sie in den Postfächern angekommen ist, zeigt der Postfach-Status.{% else %}Noch nie abgerufen
+        — die Fassung erscheint hier, sobald das Manifest einmal geladen wurde (etwa über <em>Erreichbarkeit prüfen</em>).{% endif %}</span>{% endcall %}
 
       {% set av = addin_verfassen %}
       <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
-      <h3 id="addin-verfassen" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">Signatur automatisch beim Verfassen</h3>
+      <h3 id="addin-verfassen" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">Signatur automatisch einfügen</h3>
       <p class="hint" style="line-height:1.7;margin:0 0 8px">
-      Ein eigenes Add-in neben dem Knopf: Es fügt beim Verfassen die Signatur ein (Outlook Windows, Web, iOS/Android), bei Antworten nach der Regel der Zustellung, und wechselt sie bei neuen Empfängern oder Absendern. Ohne dieses Add-in fügt beim Verfassen nichts ein. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-automatisch-einfügen" target="_blank" rel="noopener">Mehr dazu</a>
+      Fügt beim Verfassen die Signatur selbst ein und wechselt sie bei neuen Empfängern oder Absendern. Ohne dieses Add-in fügt beim Verfassen nichts ein. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-automatisch-einfügen" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
+      {% call manifest_zeile(addin_verfassen.url, 'exo-signatur-verfassen.xml', 'addin-handweg-kopiert', 'addin-verfassen-validate-result') %}<span id="addin-verfassen-fassung">{% if av.version %}Fassung {{ av.version }}{% if av.seit %} · seit {{ av.seit|ortsdatum }}{% endif %}{% if av.grund %} · Grund: {{ av.grund|join('; ') }}{% endif %}
+        — ob sie in den Postfächern angekommen ist, zeigt die Spalte <em>Add-in Signatur</em> im Postfach-Status.{% else %}Noch nie abgerufen
+        — die Fassung erscheint hier, sobald das Manifest einmal geladen wurde (etwa über <em>Erreichbarkeit prüfen</em>).{% endif %}</span>{% endcall %}
+
       <div class="settings-row" style="margin-bottom:4px">
         <label class="checkbox-label">
           <input type="checkbox" id="verfassen-hinweis-pc" onchange="verfassenHinweisUmschalten(this)" {% if s.VERFASSEN_HINWEIS_PC %}checked{% endif %}>
@@ -1063,81 +1014,35 @@
           <span id="verfassen-hinweis-pc-result" style="font-size:12px;margin-left:8px"></span>
         </label>
       </div>
-      <p class="hint" style="margin:0 0 8px">Auf dem Handy erscheint die Zeile immer. Am PC nennt sie zusätzlich den Anlass
-        (Empfänger oder Absender geändert). Wirkt ohne Änderung am Manifest — im Web und im neuen Outlook ab der nächsten neuen Mail, im klassischen Outlook nach einem Neustart (es lädt die Laufzeit nur beim Start).</p>
-      <p class="hint" style="line-height:1.7;margin:0 0 8px">
-      Das Add-in meldet sich ohne Fenster an (NAA). Dafür braucht die Bootstrap-App eine SPA-Adresse <code>brk-multihub://…</code> und den Bereich <code>access_as_user</code>. Neue Installationen bekommen beides bei der Einrichtung; nachtragen über „Anmeldung prüfen“ unten bzw. die Abnahme. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-anmeldung-ohne-fenster-naa" target="_blank" rel="noopener">Mehr dazu</a>
-    </p>
-      <details class="feld-gruppe" style="margin-bottom:4px">
-        <summary>Verfassen-Add-in erscheint nicht oder nur bei Admins</summary>
-        <ol style="margin:8px 0 0 18px;padding:0;line-height:2.1;font-size:12.5px;color:#374151">
-          <li>Fügt es bei Admins ein, bei anderen Nutzern aber nicht: Im Exchange Admin Center unter
-            <strong>Rollen → Benutzerrollen</strong> muss die Richtlinie der Nutzer <em>My Custom Apps</em>,
-            <em>My Marketplace Apps</em> und <em>My ReadWriteMailbox Apps</em> enthalten. Eine Admin-Rolle hebt die
-            Sperre auf, deshalb fällt das beim Admin nicht auf.</li>
-          <li>Das Start-Ereignis unterstützt Microsoft nur, wenn ein Administrator das Add-in bereitstellt —
-            nicht bei einer Installation durch den Nutzer.</li>
-          <li>Microsoft nennt <strong>24 bis 72 Stunden</strong>. <code>Get-App</code> meldet
-            dieses Add-in mitunter noch als unbekannt, wenn es schon einfügt. Eine schon offene
-            Outlook-Sitzung (vor allem im Web) bemerkt die Bereitstellung erst nach erneuter
-            Anmeldung. Nachweis ist die Zeile <code>Verfassen-Add-in: Signatur … geliefert</code> im Protokoll.
-            Steht darin <code>Ereignis: Empfänger geändert</code> oder <code>Absender geändert</code>, ist
-            die aktuelle Fassung des Add-ins geladen; eine ältere meldet nur <code>Start</code>.</li>
-          <li>Steigt die Fassung: Add-in in <strong>Integrierte Apps</strong> auswählen → <strong>Aktualisieren</strong>
-            und der Abfrage zustimmen.</li>
-        </ol>
-      </details>
-
+      <p class="hint" style="margin:0 0 8px">Auf dem Handy erscheint die Zeile immer; am PC nennt sie zusätzlich den Anlass.
+        Meldet sich das Add-in nicht an oder fügt nicht ein: <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-automatisch-einfügen" target="_blank" rel="noopener">Fehlersuche</a>.
+        Die Anmeldung ohne Fenster braucht eine Adresse und einen Bereich in der Bootstrap-App (<a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-anmeldung-ohne-fenster-naa" target="_blank" rel="noopener">Mehr dazu</a>).</p>
       <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
-      <h3 id="addin-senden" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">S/MIME-Optionen: Knöpfe und Prüfung beim Senden</h3>
+      <h3 id="addin-senden" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">S/MIME-Optionen wählen</h3>
       <p class="hint" style="line-height:1.7;margin:0 0 8px">
-      Drittes Add-in mit den Knöpfen <em>Verschlüsseln</em>, <em>Signieren</em> und <em>S/MIME-Optionen</em>; auf Wunsch prüft es beim Senden die Signatur. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-senden-und-smime" target="_blank" rel="noopener">Mehr dazu</a>
+      Knöpfe zum Verschlüsseln und Signieren je Mail und die persönlichen S/MIME-Optionen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-senden-und-smime" target="_blank" rel="noopener">Mehr dazu</a>
       </p>
-      <ol style="margin:0 0 8px 18px;padding:0;font-size:13px;color:#374151;line-height:1.7">
-        <li>Adresse des Manifests kopieren:
-          <code style="font-size:12px;background:#f1f5f9;padding:3px 8px;border-radius:4px;border:1px solid #e2e8f0;word-break:break-all">{{ addin_senden.url }}</code>
-          <button class="btn secondary btn-sm" type="button" onclick="copyManifestUrl({{ addin_senden.url|tojson|forceescape }}, 'addin-senden-kopiert')">Kopieren</button>
-          <button class="btn secondary btn-sm" type="button" onclick="validateAddinManifest(this, {{ addin_senden.url|tojson|forceescape }}, 'addin-senden-validate-result')">Erreichbarkeit prüfen</button>
-          <span id="addin-senden-kopiert" style="font-size:11px;color:#16a34a;display:none">Kopiert ✓</span>
-          <span id="addin-senden-validate-result" hidden></span>
-          <br><span class="hint" id="addin-senden-fassung">Fassung {{ addin_senden.fassung }}{% if addin_senden.seit %} · seit {{ addin_senden.seit|ortsdatum }}{% endif %}. Ob eine neue Fassung angekommen ist, zeigt <em>Add-in Senden</em> im Postfach-Status.</span></li>
-        <li>Im <a href="https://admin.microsoft.com/Adminportal/Home#/Settings/IntegratedApps" target="_blank" rel="noopener">Admin Center unter Integrierte Apps</a> das Add-in über den Link zum Manifest bereitstellen und bei den Benutzern <strong>Alle Nutzer</strong> wählen.</li>
-        <li><button class="btn secondary btn-sm" type="button" onclick="addinStandPruefen(this)">Stand prüfen</button>
-          <span class="hint">liest den Katalog „Integrierte Apps“; die Verteilung selbst bleibt bei Microsoft (bis zu {{ verteil_stunden }} Stunden).</span></li>
-      </ol>
+      {% call manifest_zeile(addin_senden.url, 'exo-signatur-senden.xml', 'addin-senden-kopiert', 'addin-senden-validate-result') %}<span id="addin-senden-fassung">{% if addin_senden.fassung %}Fassung {{ addin_senden.fassung }}{% if addin_senden.seit %} · seit {{ addin_senden.seit|ortsdatum }}{% endif %}
+        — ob sie in den Postfächern angekommen ist, zeigt <em>Add-in Senden</em> im Postfach-Status.{% else %}Noch nie abgerufen
+        — die Fassung erscheint hier, sobald das Manifest einmal geladen wurde (etwa über <em>Erreichbarkeit prüfen</em>).{% endif %}</span>{% endcall %}
       <div class="settings-row" style="margin-bottom:4px">
         <label class="checkbox-label">
           <input type="checkbox" id="senden-pruefung" data-schalter="SENDEN_PRUEFUNG_AKTIV" onchange="sendenPruefungUmschalten(this)" {% if s.SENDEN_PRUEFUNG_AKTIV %}checked{% endif %}>
-          Signatur beim Senden prüfen
+          Signatur beim Senden noch einmal prüfen
           <span id="senden-pruefung-result" style="font-size:12px;margin-left:8px"></span>
         </label>
       </div>
-      <p class="hint" style="margin:0 0 8px">Tauscht beim Senden einer neuen HTML-Mail die Signatur nur, wenn sie nicht mehr zur aktuellen Vorlage passt. Gesendet wird immer. Klassisches Outlook übernimmt das nach einem Neustart. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/funktionen.md" target="_blank" rel="noopener">Grenzen</a></p>
+      <p class="hint" style="margin:0 0 8px">Ändern sich nach dem Einfügen die Empfänger so, dass eine andere Signatur gilt, tauscht das Add-in sie beim Senden aus. Gesendet wird immer. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-senden-und-smime" target="_blank" rel="noopener">Grenzen</a></p>
 
       <p class="hint" style="margin:0 0 8px">Hauptschalter und Standardwerte für die Optionen der Nutzer stehen unter <a href="/settings/smime#addin">Einstellungen → S/MIME → Add-in</a>.</p>
 
-      {% if addin_lokal %}
+            {% if addin_lokal %}
       <details class="feld-gruppe" id="addin-lokal" style="margin-bottom:4px">
         <summary>Exchange lokal (Hybrid-Nutzer)</summary>
         <p class="hint" style="line-height:1.7;margin:8px 0">
       Postfächer in der lokalen Exchange-Organisation erreicht Integrierte Apps nicht: Stelle beide Add-ins dort mit <code>New-App</code> bereit (Exchange 2016, 2019, SE). Das Knopf-Add-in hat dafür eine eigene Manifest-Fassung. Ob es wirkt, zeigt der Postfach-Status. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-ins-für-exchange-vor-ort" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
-        <ul style="margin:0 0 8px 18px;padding:0;line-height:1.8;font-size:12.5px;color:#374151">
-          <li>Automatisch einfügen und die Signatur im Signaturbereich setzen kann gegen Exchange lokal nur
-            das <strong>klassische Outlook für Windows</strong> (Microsoft 365 oder 2021 und neuer).
-            Outlook im Web der lokalen Exchange kennt Add-in-Funktionen nur bis Mailbox 1.6;
-            Outlook für iOS/Android mit lokalem Konto lädt keine Add-ins.</li>
-          <li>Antworten: Die beantwortete Mail sucht das Gateway über die Anbindung an Exchange lokal
-            (Posteingang und Gesendete Elemente). Ohne sie bleibt der Entwurf bei Antworten leer{% if gateway_signiert %}, und das
-            Gateway signiert beim Versand{% else %}, und die Signatur fehlt (das Gateway ist dafür
-            nicht zuständig){% endif %}.</li>
-          <li>Empfohlen: Manifest herunterladen, auf den Exchange-Server legen und den Befehl mit
-            <code>-FileData</code> nehmen (Pfad anpassen). Der Befehl mit <code>-Url</code> lädt das Manifest
-            aus dem Exchange-Dienst heraus, nicht von deinem Rechner und nicht über die Proxy-Einstellung
-            deiner Sitzung. Er braucht eine direkte Verbindung ohne Umleitung und scheitert sonst mit
-            „The app couldn't be downloaded.“</li>
-          <li>Steigt die Fassung eines Manifests: erst <code>Remove-App</code>, dann <code>New-App</code> erneut.</li>
-        </ul>
+        <p class="hint" style="margin:0 0 8px">Empfohlen: <code>-FileData</code> mit dem heruntergeladenen Manifest. Neue Fassung: erst <code>Remove-App</code>, dann <code>New-App</code>. Antworten brauchen die Anbindung an Exchange lokal, sonst bleibt der Entwurf leer{% if gateway_signiert %} und das Gateway signiert beim Versand{% else %} und die Signatur fehlt{% endif %}.</p>
         {% for a in addin_lokal %}
         <div style="margin:10px 0 4px;font-size:12.5px;font-weight:600;color:#374151">{{ a.name }}</div>
         {% for teil, text in [('datei', a.neu_datei), ('neu', a.neu_url), ('weg', a.entfernen)] %}
@@ -1154,6 +1059,7 @@
 
       {% if addin_manifest_url %}
       <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
+      <h3 id="addin-teams" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">Signatur &amp; Abwesenheit verwalten (Teams-App)</h3>
       <div class="settings-row" id="teams-app-schalter" style="margin-bottom:4px">
         <label class="checkbox-label">
           <input type="checkbox" id="teams-app-aktiv" onchange="teamsAppAktivUmschalten(this)" {% if s.TEAMS_APP_AKTIV %}checked{% endif %}>
@@ -1161,7 +1067,7 @@
           <span id="teams-app-aktiv-result" style="font-size:12px;margin-left:8px"></span>
         </label>
       </div>
-      <p class="hint" style="margin:0 0 4px">Abwesenheit &amp; Signatur als App in der linken Leiste von Outlook und Teams</p>
+      <p class="hint" style="margin:0 0 4px">Keine Add-in-Manifest-Adresse, sondern ein App-Paket (.zip): legt Signatur und Abwesenheit als App in die linke Leiste von Outlook und Teams.</p>
 
       <div id="teams-app-setup" {% if not s.TEAMS_APP_AKTIV %}style="display:none"{% endif %}>
         <p class="hint" style="line-height:1.7;margin:8px 0">
@@ -1203,23 +1109,14 @@
         {% endif %}
         {% if s.TEAMS_APP_AKTIV %}{{ berechtigungen("teams", "AppCatalog.Read.All") }}{% endif %}
 
+        <ol style="margin:0 0 8px 18px;padding:0;line-height:1.7;font-size:13px;color:#374151">
+          <li>Das .zip oben herunterladen und unter <a href="https://admin.microsoft.com/Adminportal/Home#/Settings/IntegratedApps" target="_blank" rel="noopener">Integrierte Apps</a>
+            → <strong>Apps hochladen</strong> bereitstellen, bei den Benutzern <strong>Alle Benutzer</strong>.</li>
+          <li>Warten (24 bis 72 Stunden). Eine neue Fassung wird erneut hochgeladen; sie trägt eine höhere Versionsnummer im Dateinamen.</li>
+          <li>Nutzer finden die App unter <strong>Weitere Apps → Apps hinzufügen → Für Ihre Organisation erstellt</strong>. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#app-paket-für-den-self-service" target="_blank" rel="noopener">Mehr dazu</a></li>
+        </ol>
         <details class="feld-gruppe" style="margin-bottom:4px">
-          <summary>Deployment im M365 Admin Center</summary>
-          <ol style="margin:8px 0 0 18px;padding:0;line-height:2.1;font-size:12.5px;color:#374151">
-            <li><a href="https://admin.microsoft.com" target="_blank" style="color:#0078d4">admin.microsoft.com</a>
-              → <strong>Einstellungen → Integrierte Apps</strong> → <strong>Apps hochladen</strong> → das .zip wählen</li>
-            <li>Zuweisen: <strong>Alle Benutzer</strong> (empfohlen) und bereitstellen</li>
-            <li>Wie beim Add-in: Microsoft nennt <strong>24 bis 72 Stunden</strong>, bis die App erscheint.
-              Eine schon offene Outlook-Sitzung bemerkt das erst nach erneuter Anmeldung.</li>
-            <li>Hochgeladen wird eine Datei, keine Adresse — eine neue Fassung erscheint hier mit höherer
-              Versionsnummer im Dateinamen und muss erneut hochgeladen werden.</li>
-            <li>Nutzer finden die App in Outlook unter <strong>Weitere Apps → Apps hinzufügen → Für Ihre
-              Organisation erstellt</strong> → <strong>Öffnen</strong>, in Teams ebenso im Store. Rechtsklick
-              auf das Symbol in der Leiste → <strong>Anheften</strong> hält sie dort.</li>
-          </ol>
-        </details>
-        <details class="feld-gruppe" style="margin-bottom:4px">
-          <summary>Deployment im Teams Admin Center</summary>
+          <summary>Teams Admin Center: alte Fassung erscheint oder für alle anheften</summary>
           <p class="hint" style="line-height:1.7;margin:8px 0 0">
             Nur nötig, wenn nach dem Hochladen noch die alte Fassung erscheint:
             <a href="https://admin.teams.microsoft.com" target="_blank" style="color:#0078d4">admin.teams.microsoft.com</a>
