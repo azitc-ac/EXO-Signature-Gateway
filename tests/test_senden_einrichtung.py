@@ -34,12 +34,15 @@ def test_abschnitt_zeigt_manifest_adresse_und_fassung():
 
 
 def test_schalter_speichert_ueber_den_gemeinsamen_weg():
-    m = re.search(r"async function sendenPruefungUmschalten\(cb\) \{(.*?)\n\}", SETUP, re.S)
+    """Der Schalter steht unter Einstellungen → S/MIME → Add-in und speichert wie die anderen dort."""
+    smime = (APP / "webui/templates/settings_smime.html").read_text(encoding="utf-8")
+    m = re.search(r"async function smimeOptionUmschalten\(cb, schluessel\) \{(.*?)\n\}", smime, re.S)
     assert m, "Umschalter fehlt"
-    assert "savePartial({ SENDEN_PRUEFUNG_AKTIV: cb.checked }" in m.group(1)
+    assert "SENDEN_PRUEFUNG_AKTIV: function () { return { SENDEN_PRUEFUNG_AKTIV: wert }; }" in m.group(1)
     assert "cb.checked = !cb.checked" in m.group(1), "bei Fehlschlag muss der Haken zurück"
-    assert 'id="senden-pruefung"' in SETUP and 'onchange="sendenPruefungUmschalten(this)"' in SETUP
-    assert "{% if s.SENDEN_PRUEFUNG_AKTIV %}checked{% endif %}" in SETUP
+    assert 'id="senden-pruefung"' in smime and "smimeOptionUmschalten(this, 'SENDEN_PRUEFUNG_AKTIV')" in smime
+    assert "{% if s.SENDEN_PRUEFUNG_AKTIV %}checked{% endif %}" in smime
+    assert 'id="senden-pruefung"' not in SETUP, "der Schalter steht nur an einer Stelle"
 
 
 def test_schluessel_ist_speicherbar():

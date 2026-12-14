@@ -1025,16 +1025,7 @@
       {% call manifest_zeile(addin_senden.url, 'exo-signatur-senden.xml', 'addin-senden-kopiert', 'addin-senden-validate-result') %}<span id="addin-senden-fassung">{% if addin_senden.fassung %}Fassung {{ addin_senden.fassung }}{% if addin_senden.seit %} · seit {{ addin_senden.seit|ortsdatum }}{% endif %}
         — ob sie in den Postfächern angekommen ist, zeigt <em>Add-in Senden</em> im Postfach-Status.{% else %}Noch nie abgerufen
         — die Fassung erscheint hier, sobald das Manifest einmal geladen wurde (etwa über <em>Erreichbarkeit prüfen</em>).{% endif %}</span>{% endcall %}
-      <div class="settings-row" style="margin-bottom:4px">
-        <label class="checkbox-label">
-          <input type="checkbox" id="senden-pruefung" data-schalter="SENDEN_PRUEFUNG_AKTIV" onchange="sendenPruefungUmschalten(this)" {% if s.SENDEN_PRUEFUNG_AKTIV %}checked{% endif %}>
-          Signatur beim Senden noch einmal prüfen
-          <span id="senden-pruefung-result" style="font-size:12px;margin-left:8px"></span>
-        </label>
-      </div>
-      <p class="hint" style="margin:0 0 8px">Ändern sich nach dem Einfügen die Empfänger so, dass eine andere Signatur gilt, tauscht das Add-in sie beim Senden aus. Gesendet wird immer. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-senden-und-smime" target="_blank" rel="noopener">Grenzen</a></p>
-
-      <p class="hint" style="margin:0 0 8px">Hauptschalter und Standardwerte für die Optionen der Nutzer stehen unter <a href="/settings/smime#addin">Einstellungen → S/MIME → Add-in</a>.</p>
+      <p class="hint" style="margin:0 0 8px">Hauptschalter, Standardwerte für die Nutzer und die Prüfung der Signatur beim Senden stehen unter <a href="/settings/smime#addin">Einstellungen → S/MIME → Add-in</a>.</p>
 
             {% if addin_lokal %}
       <details class="feld-gruppe" id="addin-lokal" style="margin-bottom:4px">
@@ -3108,12 +3099,6 @@ async function addinEnabledUmschalten(cb) {
   if (!await savePartial({ ADDIN_ENABLED: cb.checked }, 'addin-enabled-result')) {
     cb.checked = !cb.checked;
     document.getElementById('addin-setup').style.display = cb.checked ? '' : 'none';
-  }
-}
-
-async function sendenPruefungUmschalten(cb) {
-  if (!await savePartial({ SENDEN_PRUEFUNG_AKTIV: cb.checked }, 'senden-pruefung-result')) {
-    cb.checked = !cb.checked;
   }
 }
 

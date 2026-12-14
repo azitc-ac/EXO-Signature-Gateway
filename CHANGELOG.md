@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.36 — 2026-12-15 — „Signatur beim Senden noch einmal prüfen“ unter Einstellungen → S/MIME
+
+- Der Schalter steht jetzt unter Einstellungen → S/MIME → Add-in, bei den anderen Optionen des Add-ins „S/MIME-Optionen wählen“, und nicht mehr in der Einrichtungskarte „Outlook Add-in“. Die Prüfung tauscht beim Senden einer neuen Mail die Signatur aus, wenn sich die Empfänger geändert haben; sie läuft über dieses Add-in. Der Wert bleibt erhalten.
+
+**Zu tun:** nichts.
+
 ## v1.16.35 — 2026-12-15 — Einrichtung: Karte „Outlook Add-in“ übersichtlicher
 
 - Die Karte beschreibt die Bereitstellung der Add-ins einmal für alle drei, statt je Add-in mit eigenen Schritten. Jedes Add-in hat darunter dieselbe Zeile mit Manifest-Adresse, Kopieren, Herunterladen und Erreichbarkeit prüfen sowie der Fassung.
