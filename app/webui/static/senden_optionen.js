@@ -1,11 +1,11 @@
-// Aufgabenbereich „S/MIME-Optionen“: drei Schalter, jeder speichert sofort (reiner Schalter ohne
+// Aufgabenbereich „S/MIME-Optionen“: fünf Schalter, jeder speichert sofort (reiner Schalter ohne
 // Begleitfeld) und meldet am Ort, ob es gewirkt hat. Anmeldung wie der Handler (ExoAnmeldung).
 // Läuft nach senden_laufzeit.js; EXO_SENDEN.optionen ist die Adresse der Optionen-Route.
 (function () {
   'use strict';
   var _weg = null;
   function weg() { return _weg || (_weg = ExoAnmeldung.erstelle(EXO_SENDEN)); }
-  var NAMEN = ['signieren', 'zertifikatshinweis'];
+  var NAMEN = ['signieren', 'verschluesseln', 'zertifikatshinweis', 'hinweis_art', 'hinweis_ohne'];
 
   function el(id) { return document.getElementById(id); }
   function meldung(id, text, zustand) {
@@ -92,14 +92,17 @@
     el('aus-hinweis').style.display = d.aktiv ? 'none' : '';
     el('rahmen').style.display = d.aktiv ? '' : 'none';
     NAMEN.forEach(function (n) {
-      var o = d.optionen[n], k = el('o-' + n);
+      var o = d.optionen[n] || {}, k = el('o-' + n);
       k.checked = !!o.wert;
       k.disabled = !d.aktiv || !o.aenderbar;
-      el('z-' + n).style.display = (d.aktiv && !o.aenderbar) ? '' : 'none';
+      var fest = el('z-' + n);
+      if (fest) fest.style.display = (d.aktiv && !o.aenderbar) ? '' : 'none';
     });
-    el('o-verschluesseln').checked = false;
-    el('o-verschluesseln').disabled = true;
-    el('t-verschluesseln').textContent = (d.optionen.verschluesseln || {}).hinweis || '';
+    // Standardmäßig verschlüsseln: ohne Gateway-Portal ausgegraut mit Erklärung; mit Portal wählbar, und eingeschaltet
+    // steht die gelbe Achtung-Zeile darunter.
+    var v = d.optionen.verschluesseln || {}, t = el('t-verschluesseln');
+    t.className = v.aenderbar ? 'warnung' : 'erklaerung';
+    t.textContent = (!v.aenderbar || v.wert) ? (v.hinweis || '') : '';
   }
 
   function schalten(name) {

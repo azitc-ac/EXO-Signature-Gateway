@@ -5,6 +5,17 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.34 — 2026-12-15 — S/MIME-Optionen: Hinweise abwählbar, Symbole, „standardmäßig verschlüsseln“
+
+- **Hinweise abwählbar:** In den S/MIME-Optionen (Aufgabenbereich des Add-ins und Reiter „S/MIME“ in „Meine Signatur“) schaltet jeder Nutzer die Hinweiszeilen einzeln ab: „Wird signiert/verschlüsselt gesendet“, „Wird ohne S/MIME gesendet“ und die Zertifikatsauswertung. Ab Werk sind alle an; gespeichert wird nur die Abweichung je Postfach.
+- **Symbole in der Infoleiste:** Die Zeile trägt ein Schloss, wenn die Mail verschlüsselt, ein Siegel, wenn sie signiert gesendet wird; das (i) steht nur bei „Wird ohne S/MIME gesendet“ und bei Meldungen.
+- **„Alle Mails standardmäßig verschlüsseln“:** Ist das Gateway-Portal nicht aktiviert, bleibt die Option ausgegraut mit dem Hinweis „Nur verfügbar bei aktiviertem Gateway-Portal, frage ggf. deine(n) Administrator(in).“ Mit aktiviertem Portal ist sie wählbar; eingeschaltet erscheint der gelbe Hinweis „Achtung: Mails an Empfänger ohne Zertifikat werden über das Gateway-Portal zugestellt.“ Das Gateway verschlüsselt dann jede Mail, für die der Nutzer weder „Signieren“ noch „Ohne S/MIME“ gewählt hat; rein interne Mails bleiben unverändert. Wird das Portal abgeschaltet, wirkt die Wahl nicht mehr. Das Verschlüsseln-Schloss und die Infoleiste zeigen den Standard von Anfang an.
+- **Add-in „S/MIME-Optionen“:** Die Gruppe im Menüband heißt „S/MIME-Optionen“ (statt des Gateway-Namens), der Knopf für die Einstellungen „Einstellungen“.
+- **Fassung des Add-ins „S/MIME-Optionen“:** Die Fassung ist wie bei den anderen Add-ins die Gateway-Version, mit der sich das Manifest zuletzt inhaltlich geändert hat (hier 1.16.34), und steht in der Einrichtung mit Datum. Sie steigt nur bei einer Änderung des Manifests.
+- **Betreff ohne Vermerke:** Antworten und Weiterleitungen tragen den Vermerk der empfangenen Mail („AW: [verschlüsselt] Vertrag“) nicht mehr hinaus. Das Add-in „S/MIME-Optionen“ nimmt ihn beim Öffnen der Antwort aus dem Betreff (nach dem Vorschalten von „Verschlüsseln“, das ihn als Erkennungszeichen braucht); das Gateway entfernt ihn zusätzlich bei jeder ausgehenden Mail, auch bei Clients ohne Add-in. Beides folgt dem Schalter „Betreff-Tag-Stacking verhindern“ unter Einstellungen → S/MIME und den dort eingestellten Namen der Vermerke.
+
+**Zu tun:** Aktualisiere im Microsoft 365 Admin Center unter Einstellungen → Integrierte Apps das Add-in „S/MIME-Optionen“ (Manifest erneut hochladen) und stimme der Änderung zu. Die Verteilung an die Postfächer dauert bis zu 72 Stunden; die Aufgaben „… im Admin Center aktualisieren“ führen durch die Schritte und verschwinden, sobald die neue Fassung angekommen ist. Auf Exchange lokal die Add-ins mit den Befehlen der Einrichtungsseite erneut bereitstellen. Die Hinweise, das Symbol der Infoleiste und „standardmäßig verschlüsseln“ wirken ohne neue Fassung; das neue Symbol, der Gruppenname und der Knopf „Einstellungen“ erscheinen erst mit ihr.
+
 ## v1.16.33 — 2026-12-14 — Verfassen-Add-in: Zertifikatshinweis auch bei Antworten und Weiterleitungen
 
 - Beim Antworten, Allen antworten und Weiterleiten steht der Hinweis zu den Empfängerzertifikaten („Alle Empfänger haben ein Zertifikat“ bzw. „1 von 2 Empfängern ohne“) jetzt sofort beim Öffnen des Entwurfs da. Bisher erschien er erst, nachdem ein Empfänger geändert wurde. Die Signatur wird dabei nicht aufgehalten.

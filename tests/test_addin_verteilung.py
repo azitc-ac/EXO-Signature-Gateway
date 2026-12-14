@@ -34,8 +34,8 @@ def stand(monkeypatch):
         "ADDIN_ENABLED": True,
         "_ADDIN_VERFASSEN_STAND": {"hash": "h", "version": SOLL, "seit": "2026-11-12"},
         "_ADDIN_MANIFEST_STAND": {"hash": "h", "version": "1.9.163"},
+        "_ADDIN_SENDEN_STAND": {"hash": "h", "version": "1.16.34", "seit": "2026-12-15"},
         "_ADDIN_VERTEILUNG": {},
-        
     }
     monkeypatch.setattr(health_check, "_addin_id_aus_adresse",
                         lambda art: VERF if art == "verfassen" else KNOPF)

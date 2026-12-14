@@ -72,13 +72,17 @@
     } catch (e) { /* Beiwerk */ }
   }
 
-  function hinweis(text, id) { ExoAnmeldung.hinweisSetzen(text, id || HINWEIS_ID); }
+  // Symbol der Infoleiste: eigene Bilder aus dem Manifest (Schloss, Siegel); das (i) nur für „ohne S/MIME“ und Meldungen.
+  var SYMBOL = { verschluesseln: 'schloss16', signieren: 'siegel16', keine: 'info16' };
+  function hinweis(text, id, symbol) { ExoAnmeldung.hinweisSetzen(text, id || HINWEIS_ID, symbol || 'info16'); }
 
   // Der Knopfzustand steht im Kopf am Entwurf. Gelesen wird schreibweisenunabhängig (Outlook gibt den Schlüssel
   // nicht überall so zurück, wie er gesetzt wurde); als zweite Quelle dient die Sitzungsablage des Entwurfs
   // (item.sessionData), in die der Knopf zusätzlich schreibt, danach die Wahl in dieser Laufzeit.
   var SITZUNG_SCHLUESSEL = 'exoSmime';
   function gueltig(w) { return w === 'verschluesseln' || w === 'signieren' ? w : ''; }
+  // „keine“ ist eine Wahl (Knopf „Signieren“ abgewählt), kein leerer Zustand: nur sie verhindert den Standard „verschlüsseln“.
+  function bekannt(w) { return gueltig(w) || (w === 'keine' ? w : ''); }
   function kopfWert(r) {
     if (!r || r.status !== Office.AsyncResultStatus.Succeeded || !r.value) return '';
     var w = r.value[KOPF];
@@ -103,8 +107,8 @@
       var roh = '';
       function weiter() {
         sitzungLesen(item).then(function (w) {
-          if (gueltig(w)) return ok({ wert: w, quelle: 'sitzung', roh: roh });
-          if (gueltig(gewaehlt)) return ok({ wert: gewaehlt, quelle: 'laufzeit', roh: roh });
+          if (bekannt(w)) return ok({ wert: w, quelle: 'sitzung', roh: roh });
+          if (bekannt(gewaehlt)) return ok({ wert: gewaehlt, quelle: 'laufzeit', roh: roh });
           ok({ wert: 'keine', quelle: 'keine', roh: roh });
         });
       }
@@ -112,7 +116,7 @@
         if (!item.internetHeaders || typeof item.internetHeaders.getAsync !== 'function') return weiter();
         item.internetHeaders.getAsync([KOPF], function (r) {
           roh = kopfWert(r);
-          if (gueltig(roh)) return ok({ wert: roh, quelle: 'kopf', roh: roh });
+          if (bekannt(roh)) return ok({ wert: roh, quelle: 'kopf', roh: roh });
           weiter();
         });
       } catch (e) { weiter(); }
@@ -157,7 +161,7 @@
         meldung.then(beenden, beenden);
         return;
       }
-      var haupt = lesen(item).then(function (jetzt) {
+      var haupt = lesenMitStandard(item).then(function (jetzt) {
         // Abwählen von „Verschlüsseln“ führt zurück auf den Standard des Nutzers (signieren oder keine); nur wer
         // „Signieren“ selbst abwählt, sendet ausdrücklich ohne S/MIME.
         var neuWahl = jetzt !== ziel ? Promise.resolve(ziel)
@@ -166,8 +170,8 @@
           if (!ok) { hinweis('Konnte nicht gesetzt werden', SMIME_ID); return; }
           gewaehlt = neu;
           leisteZeigen(neu);                      // sofort die Art des Sendens …
-          // … und danach mit dem Zustand der Zertifikate: Der Knopf läuft in einer eigenen Umgebung, die den
-          // Zertifikatsteil nicht kennt; ohne Neuberechnung verschwände er aus der Leiste.
+          // … und danach mit dem Zustand der Zertifikate und den Hinweiswahlen des Nutzers: Der Knopf läuft in einer
+          // eigenen Umgebung, die beides nicht kennt; ohne Neuberechnung verschwände der Zertifikatsteil aus der Leiste.
           if (EXO_SENDEN.smimeOpt === true) {
             return zertAktualisieren().then(function () { leisteZeigen(neu); }, function () { /* Beiwerk */ });
           }
@@ -236,7 +240,7 @@
     if (name === 'neueMail') {
       // Das Vorschalten bei Antworten gehört zum Verschlüsseln selbst und läuft auch ohne die S/MIME-Optionen.
       arbeit = function () {
-        return vorschalten().then(function (v) {
+        return vorschalten().then(function (v) { return betreffBereinigen().then(function () { return v; }); }).then(function (v) {
           if (EXO_SENDEN.smimeOpt === true) return WIRKUNG.neueMail();
           return v ? leisteAktualisieren() : null;
         });
@@ -282,6 +286,21 @@
       return (!d || d.aktiv !== true || wert(d, 'signieren')) ? 'signieren' : 'keine';
     }, function () { return 'signieren'; });
   }
+  // Hinweiszeilen: ab Werk an. Aus ist nur, was der Nutzer abgewählt hat; ohne Auskunft bleibt es bei „an“.
+  function hinweisAn(name) {
+    var d = konfSpeicher && konfSpeicher.d;
+    if (!d || d.aktiv !== true || !d.optionen || !d.optionen[name]) return true;
+    return d.optionen[name].wert !== false;
+  }
+  // Wahl für den Knopf: Ohne ausdrückliche Wahl gilt der Standard „alle Mails verschlüsseln“, wenn der Nutzer ihn
+  // eingeschaltet hat (das Gateway verfährt ebenso); sonst der Zustand am Entwurf.
+  function lesenMitStandard(item) {
+    return lesenMitQuelle(item).then(function (g) {
+      if (g.quelle !== 'keine' || EXO_SENDEN.smimeOpt !== true) return g.wert;
+      return konfig().then(function (d) { return wert(d, 'verschluesseln') ? 'verschluesseln' : g.wert; },
+                           function () { return g.wert; });
+    });
+  }
   function wert(d, name) { return !!(d && d.aktiv === true && d.optionen && d.optionen[name] && d.optionen[name].wert === true); }
   function hinweisWeg(id) {
     try { Office.context.mailbox.item.notificationMessages.removeAsync(id); } catch (e) { /* kein Hinweis da */ }
@@ -316,6 +335,22 @@
       });
     }).catch(function () { return false; });
   }
+  // Vermerke des Gateways („[verschlüsselt …]“, „[signiert von …]“, „[Signatur nicht bestätigt]“) aus dem Betreff einer
+  // Antwort oder Weiterleitung nehmen — NACH dem Vorschalten, das sie als Erkennungszeichen braucht. Die Muster kommen vom
+  // Gateway (der Betreiber kann die Vermerke umbenennen); leer, wenn er das Entfernen abgeschaltet hat. Beiwerk: Ein Fehler
+  // lässt den Betreff, wie er ist (das Gateway entfernt die Vermerke beim Senden ohnehin).
+  function betreffBereinigen() {
+    var item = Office.context.mailbox.item, namen = (EXO_SENDEN.betreff || {}).entfernen || [];
+    if (!namen.length || !item || !item.subject || typeof item.subject.setAsync !== 'function') return Promise.resolve(false);
+    var muster = new RegExp('\\s*\\[(?:' + namen.map(function (n) {
+      return String(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }).join('|') + ')[^\\]]*\\]', 'gi');
+    return betreffLesen(item).then(function (alt) {
+      var neu = String(alt).replace(muster, '').trim();
+      if (!alt || neu === alt || !neu) return false;
+      return asynk(function (cb) { item.subject.setAsync(neu, cb); }).then(function () { return true; });
+    }).catch(function () { return false; });
+  }
   // Zustand der Empfängerzertifikate (höchstens 20 Adressen, ein gebündelter Abruf) oder null.
   function zertifikateAbruf(empfaenger) {
     if (!EXO_SENDEN.zertifikate || !empfaenger) return Promise.resolve(null);
@@ -330,16 +365,24 @@
   function leisteZeigen(modus) {
     // Steht eine Zertifikatszeile da, ohne dass eine Art des Sendens gewählt wäre (Standard „nicht signieren“),
     // nennt die Leiste die Art trotzdem: „Zertifikat: …“ allein sagt nicht, was mit der Mail geschieht.
-    var teile = [modus ? TEXT[modus] : (zertText ? TEXT.keine : ''), zertText].filter(Boolean).join(' \u00b7 ');
-    if (teile) hinweis(teile, SMIME_ID); else hinweisWeg(SMIME_ID);
+    // Jede Zeile kann der Nutzer in den S/MIME-Optionen abwählen: die Art des Sendens („signiert/verschlüsselt“ und
+    // „ohne S/MIME“ getrennt) und die Zertifikatsauswertung (zertText bleibt leer, wenn sie aus ist).
+    var art = modus || (zertText ? 'keine' : '');
+    var artText = art && hinweisAn(art === 'keine' ? 'hinweis_ohne' : 'hinweis_art') ? TEXT[art] : '';
+    var teile = [artText, zertText].filter(Boolean).join(' \u00b7 ');
+    if (teile) hinweis(teile, SMIME_ID, artText ? SYMBOL[art] : 'info16'); else hinweisWeg(SMIME_ID);
     marke('leiste'); zeitenMelden();
   }
   // Wie wird die Mail gesendet? Gewählter Knopf, sonst Kopf am Entwurf, #enc im Betreff, sonst die Vorgabe „signieren“.
   function modusErmitteln(d, item) {
     if (gewaehlt) return Promise.resolve(gewaehlt);
-    return Promise.all([lesen(item), betreffLesen(item)]).then(function (w) {
-      if (w[0] === 'verschluesseln' || (d && d.aktiv === true && betreffVerschluesselt(w[1]))) return 'verschluesseln';
-      return w[0] === 'signieren' || wert(d, 'signieren') ? 'signieren' : '';
+    return Promise.all([lesenMitQuelle(item), betreffLesen(item)]).then(function (w) {
+      var g = w[0];
+      if (g.wert === 'verschluesseln' || (d && d.aktiv === true && betreffVerschluesselt(w[1]))) return 'verschluesseln';
+      if (g.wert === 'signieren') return 'signieren';
+      if (g.quelle !== 'keine') return 'keine';                       // ausdrücklich abgewählt
+      if (wert(d, 'verschluesseln')) return 'verschluesseln';          // Standard des Nutzers (Gateway-Portal)
+      return wert(d, 'signieren') ? 'signieren' : '';
     });
   }
   function leisteAktualisieren() {

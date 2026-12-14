@@ -174,7 +174,8 @@ def test_kennung_kommt_aus_der_eingestellten_aussenadresse(monkeypatch):
     anonymen Manifest-Abruf (fremder X-Forwarded-Host)."""
     werte = {"ADDIN_ENABLED": True, "ADDIN_BASE_URL": "https://sig.contoso.example",
              "_ADDIN_VERFASSEN_STAND": {"hash": "h", "version": "1.9.167"},
-             "_ADDIN_MANIFEST_STAND": {"hash": "h", "version": "1.9.164"}}
+             "_ADDIN_MANIFEST_STAND": {"hash": "h", "version": "1.9.164"},
+             "_ADDIN_SENDEN_STAND": {"hash": "h", "version": "1.16.34"}}
     monkeypatch.setattr(settings_store, "get", lambda k, *a, **kw: werte.get(k))
     from webui.routen.addin import knopf_addin_id
     from webui.routen.addin_verfassen import addin_id

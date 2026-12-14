@@ -48,8 +48,7 @@ def _hashes(monkeypatch=None) -> dict[str, str]:
             "verfassen": addin_verfassen._verfassen_bauen(BASE, HOST, addin_verfassen.addin_id(HOST), t)[1],
             "teams": addin._teams_bauen(BASE, HOST, t)[1],
             "teams_notfall": addin._notfall_bauen(BASE, HOST, t)[1],
-            "senden": addin._ohne_adresse(addin_senden.senden_manifest_xml(BASE), BASE, HOST,
-                                          addin_senden.addin_id(HOST)),
+            "senden": addin_senden._senden_bauen(BASE, HOST, addin_senden.addin_id(HOST), t)[1],
         }
     finally:
         settings_store.get = alt_get

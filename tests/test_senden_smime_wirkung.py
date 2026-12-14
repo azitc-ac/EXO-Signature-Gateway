@@ -19,21 +19,22 @@ BASE = "https://sig.example"
 
 HARNESS = r"""
 var f = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-var p = { hinweise: {}, entfernt: [], fertig: [], abrufe: [], gesetzt: [] }, h = {}, kopf = f.kopf || '', sitzung = f.sitzung || '';
+var p = { hinweise: {}, symbole: {}, entfernt: [], fertig: [], abrufe: [], gesetzt: [] }, h = {}, kopf = f.kopf || '', sitzung = f.sitzung || '';
 var mail = function (liste) { return { getAsync: function (cb) { cb({ status: 'ok', value: liste.map(function (a) { return { emailAddress: a }; }) }); } }; };
 globalThis.Office = { AsyncResultStatus: { Succeeded: 'ok' },
   MailboxEnums: Object.assign({ ItemNotificationMessageType: { InformationalMessage: 'i' } }, f.ohneOverride ? {} : { SendModeOverride: { PromptUser: 'promptUser' } }),
   actions: { associate: function (n, fn) { h[n] = fn; } },
   context: { requirements: { isSetSupported: function () { return true; } }, diagnostics: { platform: 'PC' },
     mailbox: { userProfile: { accountType: 'office365' }, item: {
-      subject: { getAsync: function (cb) { cb({ status: 'ok', value: f.betreff || '' }); } },
+      subject: { getAsync: function (cb) { cb({ status: 'ok', value: f.betreff || '' }); },
+                 setAsync: function (v, cb) { p.betreffNeu = v; cb({ status: 'ok' }); } },
       to: mail(f.empfaenger), cc: mail([]), bcc: mail([]),
       getComposeTypeAsync: function (cb) { cb({ status: 'ok', value: { composeType: f.art || 'newMail' } }); },
       sessionData: { getAsync: function (k, cb) { cb({ status: 'ok', value: sitzung }); },
                      setAsync: function (k, v, cb) { sitzung = v; cb({ status: 'ok' }); } },
       internetHeaders: { getAsync: function (k, cb) { var v = {}; if (kopf && !f.kopfLeer) v[f.kopfSchluessel || 'X-Exo-Smime'] = kopf; cb({ status: 'ok', value: v }); },
                          setAsync: function (o, cb) { kopf = o['X-Exo-Smime']; p.gesetzt.push(kopf); cb({ status: 'ok' }); } },
-      notificationMessages: { replaceAsync: function (id, m) { p.hinweise[id] = m.message; },
+      notificationMessages: { replaceAsync: function (id, m) { p.hinweise[id] = m.message; p.symbole[id] = m.icon; },
                               removeAsync: function (id) { p.entfernt.push(id); delete p.hinweise[id]; } } } } } };
 globalThis.EXO_SENDEN = { einstellung: 'https://x/e', kopf: 'X-Exo-Smime', clientId: 'c', scope: 's',
   optionen: 'https://x/o', zertifikate: 'https://x/z', smimeOpt: f.smimeOpt };
@@ -65,7 +66,14 @@ lauf(0);
 
 AN = {"aktiv": True, "optionen": {"signieren": {"wert": True, "aenderbar": True},
                                   "zertifikatshinweis": {"wert": True, "aenderbar": True},
+                                  "hinweis_art": {"wert": True, "aenderbar": True},
+                                  "hinweis_ohne": {"wert": True, "aenderbar": True},
                                   "verschluesseln": {"wert": False, "aenderbar": False}}}
+
+
+def _mit(**werte):
+    """Optionen der Probe mit geänderten Werten ({name: wert})."""
+    return {**AN, "optionen": {**AN["optionen"], **{n: {**AN["optionen"][n], "wert": w} for n, w in werte.items()}}}
 ZERT = {"status": {"a@extern.example": "da", "b@extern.example": "fehlt", "i@firma.example": "intern"},
         "portal": False, "trigger": "#enc"}
 
@@ -298,3 +306,65 @@ def test_verschluesseln_abwaehlen_fuehrt_auf_den_standard_des_nutzers_zurueck():
     assert _lauf("knopfSignieren", folge=["knopfSignieren"])["gesetzt"] == ["signieren", "keine"]
     ohne_auskunft = _lauf("knopfVerschluesseln", folge=zwei, smimeOpt=False)
     assert ohne_auskunft["gesetzt"] == ["verschluesseln", "signieren"]
+
+
+def test_hinweise_tragen_ihr_eigenes_symbol():
+    """Schloss für verschlüsselt, Siegel für signiert, (i) nur für „ohne S/MIME“ — und jedes Symbol steht als Bild im
+    Manifest des Add-ins, sonst fällt Outlook still auf das Standardzeichen zurück."""
+    import re
+    manifest = asn.senden_manifest_xml(BASE)
+    ids = set(re.findall(r'<bt:Image id="([^"]+)"', manifest))
+    sig = _lauf("smimeNeueMail", empfaenger=[])
+    enc = _lauf("smimeNeueMail", empfaenger=[], kopf="verschluesseln")
+    ohne = _lauf("smimeNeueMail", optionen=_mit(signieren=False))        # „ohne“ steht mit der Zertifikatszeile
+    assert (sig["symbole"]["exo-smime"], enc["symbole"]["exo-smime"], ohne["symbole"]["exo-smime"]) == (
+        "siegel16", "schloss16", "info16")
+    assert {"siegel16", "schloss16", "info16"} <= ids
+
+
+def test_hinweise_einzeln_abwaehlbar():
+    """Jede Zeile der Leiste schaltet der Nutzer für sich ab; was bleibt, bleibt unverändert."""
+    art_aus = _lauf("smimeEmpfaenger", optionen=_mit(hinweis_art=False))
+    assert art_aus["hinweise"] == {"exo-smime": "Zertifikat: 1 von 2 Empf\u00e4ngern ohne"}
+    ohne_aus = _lauf("smimeNeueMail", empfaenger=[], optionen=_mit(signieren=False, hinweis_ohne=False))
+    assert ohne_aus["hinweise"] == {} and "exo-smime" in ohne_aus["entfernt"]
+    # „ohne S/MIME“ aus, Zertifikat an: nur die Zertifikatszeile
+    nur_zert = _lauf("smimeEmpfaenger", optionen=_mit(signieren=False, hinweis_ohne=False))
+    assert nur_zert["hinweise"] == {"exo-smime": "Zertifikat: 1 von 2 Empf\u00e4ngern ohne"}
+    # die beiden Hinweise der Art sind unabhängig voneinander: „ohne“ aus berührt „signiert“ nicht
+    assert _lauf("smimeNeueMail", empfaenger=[], optionen=_mit(hinweis_ohne=False))["hinweise"] == {
+        "exo-smime": "Wird signiert gesendet"}
+    alles_aus = _lauf("smimeEmpfaenger", optionen=_mit(hinweis_art=False, hinweis_ohne=False, zertifikatshinweis=False))
+    assert alles_aus["hinweise"] == {}
+
+
+def test_standard_verschluesseln_zeigt_schloss_bis_zur_ausdruecklichen_wahl():
+    std = _mit(verschluesseln=True)
+    p = _lauf("smimeNeueMail", empfaenger=[], optionen=std)
+    assert p["hinweise"] == {"exo-smime": "Wird verschl\u00fcsselt gesendet"} and p["symbole"]["exo-smime"] == "schloss16"
+    # ausdrücklich „Signieren“ bzw. abgewählt: der Standard gilt nicht (das Gateway verfährt ebenso)
+    assert _lauf("smimeNeueMail", empfaenger=[], optionen=std, kopf="signieren")["hinweise"] == {"exo-smime": "Wird signiert gesendet"}
+    assert _lauf("smimeNeueMail", empfaenger=[], optionen=std, kopf="keine")["hinweise"] == {"exo-smime": "Wird ohne S/MIME gesendet"}
+    # Knopf „Verschlüsseln“ bei Standard „verschlüsseln“: Abwahl, nicht noch einmal einschalten
+    assert _lauf("knopfVerschluesseln", empfaenger=[], optionen=std)["gesetzt"] == ["signieren"]
+
+
+def test_antwort_betreff_wird_vom_vermerk_befreit_nach_dem_vorschalten():
+    """„RE: [verschlüsselt] Vertrag“ → „RE: Vertrag“. Der Vermerk ist das Erkennungszeichen für das Vorschalten und
+    wird deshalb erst danach entfernt: Das Vorschalten geschieht trotzdem, die Mail bleibt verschlüsselt."""
+    p = _lauf("smimeNeueMail", art="reply", betreff=ANTWORT, empfaenger=[])
+    assert p["gesetzt"] == ["verschluesseln"] and p["betreffNeu"] == "RE: Vertrag", p
+    mehrere = _lauf("smimeNeueMail", art="forward", empfaenger=[],
+                    betreff="WG: [verschlüsselt, signiert von Max Mustermann] Vertrag [Signatur nicht bestätigt]")
+    assert mehrere["betreffNeu"] == "WG: Vertrag"
+    # ohne Vermerk, bei neuer Mail ohne Vermerk, ohne S/MIME-Optionen: nichts geschrieben bzw. gleich verfahren
+    assert "betreffNeu" not in _lauf("smimeNeueMail", art="reply", betreff="RE: Vertrag", empfaenger=[])
+    assert _lauf("smimeNeueMail", smimeOpt=False, art="reply", betreff=ANTWORT, empfaenger=[])["betreffNeu"] == "RE: Vertrag"
+
+
+def test_betreff_bleibt_wenn_der_betreiber_das_entfernen_abschaltet(monkeypatch):
+    import settings_store
+    vorher = settings_store.get
+    monkeypatch.setattr(settings_store, "get", lambda k, *a: False if k == "STRIP_SUBJECT_TAGS" else vorher(k, *a))
+    p = _lauf("smimeNeueMail", art="reply", betreff=ANTWORT, empfaenger=[])
+    assert "betreffNeu" not in p and p["gesetzt"] == ["verschluesseln"]

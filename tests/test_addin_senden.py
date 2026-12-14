@@ -99,8 +99,9 @@ def test_gruppe_heisst_wie_das_gateway(xml):
     assert "Senden" not in re.search(r'id="gruppeLabel" DefaultValue="([^"]+)"', xml).group(1)
 
 
-def test_fassung_ist_hochgezaehlt():
-    assert tuple(int(t) for t in asn.FASSUNG.split(".")) > (1, 0, 0, 0)
+def test_fassung_ist_eine_gateway_version(xml):
+    version = re.search(r"<Version>([^<]*)</Version>", xml).group(1)
+    assert re.fullmatch(r"\d+\.\d+\.\d+(\.\d+)?", version) and "__VERSION__" not in xml
 
 
 def test_jede_resid_ist_definiert(xml):

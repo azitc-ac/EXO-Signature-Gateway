@@ -218,9 +218,11 @@ async def setup_wizard(
             "addin_verfassen": {"url": addin_base_url + "/addin/verfassen/manifest.xml",
                                 **{k: (settings_store.get("_ADDIN_VERFASSEN_STAND") or {}).get(k, "")
                                    for k in ("version", "seit", "grund")}},
-            # Das Add-in „Senden & S/MIME“ hat ein festes Manifest (nie ein Aktualisieren).
+            # Das Add-in „S/MIME-Optionen“: Fassung wie bei den anderen Add-ins (Gateway-Version der letzten Manifest-Änderung).
             "addin_senden": {"url": addin_base_url + "/addin/senden/manifest.xml",
-                             "fassung": __import__("webui.routen.addin_senden", fromlist=["x"]).FASSUNG},
+                             **{k: (settings_store.get("_ADDIN_SENDEN_STAND") or {}).get(k, "")
+                                for k in ("version", "seit", "grund")},
+                             "fassung": (settings_store.get("_ADDIN_SENDEN_STAND") or {}).get("version", "")},
             # Hybrid-Nutzer: Add-ins in Exchange lokal bereitstellen (New-App) —
             # nur, solange es Hybrid-Nutzer geben kann (Option an oder Einträge da).
             "addin_lokal": _addin_lokal(addin_base_url),

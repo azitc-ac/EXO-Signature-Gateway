@@ -27,9 +27,9 @@ from webui.routen import addin_senden as asn
 
 STATIC = Path(__file__).resolve().parent.parent / "app" / "webui" / "static"
 BASE = "https://sig.example"
-# Prüfsumme des S/MIME-Manifests (Basis https://sig.example, sonst Vorgaben) in Fassung 1.1.0.0.
+# Prüfsumme des S/MIME-Manifests (Basis https://sig.example, sonst Vorgaben) (ohne die Versionszeile).
 # Rot heißt: das Manifest wurde geändert → neue Fassung UND Zustimmung der Administratoren nötig.
-SENDEN_MANIFEST_SHA256 = "10bb884df2215bf5b3fb3cbd01c6bc67150ac08cd8749ab2b71840208ac9c586"
+SENDEN_MANIFEST_SHA256 = "7f070bcba0507e862f0d2df0f04a9c55b20fc49e7835c3b032bfc69841ea5f67"
 
 
 @pytest.fixture
@@ -54,8 +54,9 @@ def test_s_mime_manifest_zeigt_auf_das_komplette_zeichen_und_bleibt_wortgleich(e
     xml = asn.senden_manifest_xml(BASE)
     assert f'<IconUrl DefaultValue="{BASE}/addin/symbol/sammel/32.png"/>' in xml
     assert "umschlag" not in _symbole(xml)
-    assert asn.FASSUNG == "1.1.0.0"
-    assert hashlib.sha256(xml.encode()).hexdigest() == SENDEN_MANIFEST_SHA256
+    # Die Fassung ist die Gateway-Version der letzten Änderung und gehört nicht zur Prüfsumme.
+    ohne_fassung = re.sub(r"<Version>[^<]*</Version>", "<Version>X</Version>", xml)
+    assert hashlib.sha256(ohne_fassung.encode()).hexdigest() == SENDEN_MANIFEST_SHA256
 
 
 def test_knopf_manifeste_zeigen_auf_den_umschlag(einstellungen):

@@ -275,19 +275,7 @@ def _unbestaetigt_entfernen(msg: email.message.Message, sender: str,
 def _strip_subject_tags(subject: str) -> str:
     """Remove gateway-added [verschlüsselt …] / [signiert von …] /
     [Signatur nicht bestätigt] blocks from subject."""
-    enc_tag = settings_store.get("SMIME_TAG_ENCRYPTED") or "verschlüsselt"
-    signed_tmpl = settings_store.get("SMIME_TAG_SIGNED") or "signiert von {signer}"
-    signed_prefix = signed_tmpl.split("{signer}")[0]
-    unbest_tag = settings_store.get("SMIME_TAG_UNBESTAETIGT") or "Signatur nicht bestätigt"
-    pattern = (
-        r"\s*\[(?:"
-        + re.escape(enc_tag)
-        + r"|"
-        + re.escape(signed_prefix)
-        + r"|"
-        + re.escape(unbest_tag)
-        + r")[^\]]*\]"
-    )
+    pattern = r"\s*\[(?:" + "|".join(re.escape(p) for p in smime_kopf.vermerk_praefixe()) + r")[^\]]*\]"
     return re.sub(pattern, "", subject, flags=re.IGNORECASE).strip()
 
 
@@ -1583,6 +1571,14 @@ class SignatureHandler:
 
             # ── Early #enc# cert check ────────────────────────────────────────
             subject = _decode_subject(msg.get("Subject", ""))
+            # Vermerke des Gateways aus Antworten und Weiterleitungen nehmen („AW: [verschlüsselt] Vertrag“): Sie
+            # beschreiben die empfangene Mail, nicht die ausgehende, und lösen nichts aus (Schalter wie beim Eingang).
+            if settings_store.get("STRIP_SUBJECT_TAGS") is not False:
+                _ohne_vermerk = _strip_subject_tags(subject)
+                if _ohne_vermerk and _ohne_vermerk != subject.strip():
+                    subject = _ohne_vermerk
+                    _betreff_setzen(msg, subject)
+                    log.info("Betreff-Vermerk des Gateways aus der ausgehenden Mail von %s entfernt", sender)
             enc_trigger = (settings_store.get("ENC_TRIGGER") or "#enc").lower()
             wants_encryption = enc_trigger in subject.lower()
             # Ausdrücklich verlangt (Betreff-Trigger, Knopf oder Verschlüsselungsregel).
@@ -1623,6 +1619,18 @@ class SignatureHandler:
             if _kopf_nodigsig:
                 suppress_smime_sig = True
                 log.info("Knopf „keine S/MIME-Signatur“ (%s) für %s", smime_kopf.KOPF, sender)
+            # Standardwahl „alle Mails verschlüsseln“ (nur mit Gateway-Portal, wirksam() prüft es): gilt, solange
+            # kein ausdrücklicher Wunsch vorliegt (Knopf „Signieren“/„keine“, Betreff-Trigger). Rein interne Mails
+            # bleiben normal; die Wahl ist nie „ausdrücklich“ (kein Bericht an den Absender, wenn S/MIME für ihn aus ist).
+            if (not wants_encryption and not suppress_smime_sig and smime_optionen.aktiv()
+                    and str(_kopf_wert or "").strip().lower() not in ("signieren", "keine")
+                    and smime_optionen.wirksam(sender)["verschluesseln"]):
+                import intern as _intern_std
+                _std_adressen = [a for _n, a in email.utils.getaddresses(
+                    (msg.get_all("To") or []) + (msg.get_all("Cc") or [])) if a]
+                if not (recipients and _intern_std.alle_intern(list(recipients) + _std_adressen)):
+                    wants_encryption = True
+                    log.info("S/MIME-Optionen: Standard „verschlüsseln“ für %s", sender)
             # Standardwahl des Nutzers (S/MIME-Optionen): „nicht signieren“, solange kein
             # ausdrücklicher Wunsch (Knopf, Betreff) vorliegt. Betreff-Trigger #enc bleibt unberührt.
             if (not suppress_smime_sig and not wants_encryption and smime_optionen.aktiv()

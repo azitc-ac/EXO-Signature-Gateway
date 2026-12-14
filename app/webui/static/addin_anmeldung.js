@@ -174,12 +174,13 @@ var ExoAnmeldung = (function () {
     return { text: text, ohne: ohne, alle: alle.length };
   }
 
-  // Infoleiste am Entwurf (höchstens 150 Zeichen, Beiwerk: ein Fehler ändert nichts).
-  function hinweisSetzen(text, kennung) {
+  // Infoleiste am Entwurf (höchstens 150 Zeichen, Beiwerk: ein Fehler ändert nichts). `symbol` ist die Kennung eines
+  // Bildes aus dem Manifest des Add-ins; ohne Angabe „icon16“ (das Symbol des Verfassen-Add-ins).
+  function hinweisSetzen(text, kennung, symbol) {
     try {
       Office.context.mailbox.item.notificationMessages.replaceAsync(kennung, {
         type: Office.MailboxEnums.ItemNotificationMessageType.InformationalMessage,
-        message: String(text).slice(0, 150), icon: 'icon16', persistent: false
+        message: String(text).slice(0, 150), icon: symbol || 'icon16', persistent: false
       });
     } catch (e) { /* Hinweis ist Beiwerk */ }
   }

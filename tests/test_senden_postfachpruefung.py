@@ -1,6 +1,6 @@
 """Postfachprüfung: Senden-Add-in ausgeliefert ja/nein, Fassung, gemessener Code in Outlook.
 
-Das Senden-Add-in hat ein festes Manifest (addin_senden.FASSUNG). Die Prüfung liest per Get-App,
+Das Senden-Add-in hat wie die anderen eine Fassung (_ADDIN_SENDEN_STAND). Die Prüfung liest per Get-App,
 ob Exchange es dem Postfach ausgeliefert hat, und stellt daneben, welchen Code Outlook
 gemeldet hat (addin_laufzeit, Client „<Client>-senden“) — getrennt vom Verfassen-Add-in.
 """
@@ -19,6 +19,7 @@ VERF = "00000000-0000-0000-0000-000000000033"
 KNOPF = "11111111-2222-3333-4444-555555555555"
 SEN = "99999999-8888-7777-6666-555555555555"
 MAIL = "max@firma.example"
+SENDEN_V = "1.16.34"
 
 
 @pytest.fixture
@@ -26,6 +27,7 @@ def werte(monkeypatch):
     w = {"ADDIN_ENABLED": True,
          "_ADDIN_VERFASSEN_STAND": {"hash": "h", "version": "1.15.100", "seit": "2026-12-01"},
          "_ADDIN_MANIFEST_STAND": {"hash": "h", "version": "1.9.163"},
+         "_ADDIN_SENDEN_STAND": {"hash": "h", "version": SENDEN_V, "seit": "2026-12-15"},
          "_ADDIN_VERTEILUNG": {}, "_ADDIN_LAUFZEIT": {},
          "MAILBOX_CONFIG": {MAIL: {"email": MAIL, "sig": True}}}
     monkeypatch.setattr(health_check, "_addin_id_aus_adresse",
@@ -41,9 +43,9 @@ def _pruefen(installiert_senden, **kw):
 
 
 def test_ausgeliefert_in_der_festen_fassung_ist_aktuell(werte):
-    r = _pruefen(asn.FASSUNG)["senden"]
-    assert r["status"] == "ok" and "aktuell" in r["detail"] and asn.FASSUNG in r["detail"], r
-    assert r["ist"] == asn.FASSUNG and r["soll"] == asn.FASSUNG
+    r = _pruefen(SENDEN_V)["senden"]
+    assert r["status"] == "ok" and "aktuell" in r["detail"] and SENDEN_V in r["detail"], r
+    assert r["ist"] == SENDEN_V and r["soll"] == SENDEN_V
 
 
 def test_nicht_ausgeliefert_wird_als_solches_gemeldet(werte):
@@ -57,7 +59,7 @@ def test_andere_fassung_ist_nicht_aktuell(werte):
 
 
 def test_name_wie_im_admin_center(werte):
-    assert _pruefen(asn.FASSUNG)["senden"]["name"].endswith("S/MIME-Optionen")
+    assert _pruefen(SENDEN_V)["senden"]["name"].endswith("S/MIME-Optionen")
 
 
 def test_senden_wird_bei_get_app_mitgefragt(werte):
@@ -72,7 +74,7 @@ def test_gemessener_code_je_add_in_getrennt(werte):
     jetzt = config.VERSION
     _melden(werte, "PC", jetzt, jetzt)                      # Verfassen: aktuell
     _melden(werte, "PC" + al.SENDEN, "1.0.1", "1.0.2")      # Senden: Outlook führt ältere Fassung aus
-    r = _pruefen(asn.FASSUNG, email=MAIL)
+    r = _pruefen(SENDEN_V, email=MAIL)
     assert r["senden"]["status"] == "warn" and "veralteten Code" in r["senden"]["detail"], r["senden"]
     assert "PC 1.0.1" in r["senden"]["detail"]
     assert r["verfassen"]["status"] != "warn" or "veralteten Code" not in r["verfassen"]["detail"]
@@ -82,13 +84,13 @@ def test_gemessener_code_je_add_in_getrennt(werte):
 
 def test_gemessener_aktueller_code_wird_genannt(werte):
     _melden(werte, "OfficeOnline" + al.SENDEN, config.VERSION, config.VERSION)
-    d = _pruefen(asn.FASSUNG, email=MAIL)["senden"]["detail"]
+    d = _pruefen(SENDEN_V, email=MAIL)["senden"]["detail"]
     assert "Code in Outlook gemessen: OfficeOnline " + config.VERSION in d, d
 
 
 def test_verfassen_zeigt_den_senden_code_nicht(werte):
     _melden(werte, "PC" + al.SENDEN, config.VERSION, config.VERSION)
-    assert "laufzeit" not in _pruefen(asn.FASSUNG, email=MAIL)["verfassen"]
+    assert "laufzeit" not in _pruefen(SENDEN_V, email=MAIL)["verfassen"]
 
 
 class _Req:

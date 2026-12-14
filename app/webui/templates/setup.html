@@ -1100,7 +1100,7 @@
           <button class="btn secondary btn-sm" type="button" onclick="validateAddinManifest(this, {{ addin_senden.url|tojson|forceescape }}, 'addin-senden-validate-result')">Erreichbarkeit prüfen</button>
           <span id="addin-senden-kopiert" style="font-size:11px;color:#16a34a;display:none">Kopiert ✓</span>
           <span id="addin-senden-validate-result" hidden></span>
-          <br><span class="hint" id="addin-senden-fassung">Fassung {{ addin_senden.fassung }}, nie zu aktualisieren. Ob es angekommen ist, zeigt <em>Add-in Senden</em> im Postfach-Status.</span></li>
+          <br><span class="hint" id="addin-senden-fassung">Fassung {{ addin_senden.fassung }}{% if addin_senden.seit %} · seit {{ addin_senden.seit|ortsdatum }}{% endif %}. Ob eine neue Fassung angekommen ist, zeigt <em>Add-in Senden</em> im Postfach-Status.</span></li>
         <li>Im <a href="https://admin.microsoft.com/Adminportal/Home#/Settings/IntegratedApps" target="_blank" rel="noopener">Admin Center unter Integrierte Apps</a> das Add-in über den Link zum Manifest bereitstellen und bei den Benutzern <strong>Alle Nutzer</strong> wählen.</li>
         <li><button class="btn secondary btn-sm" type="button" onclick="addinStandPruefen(this)">Stand prüfen</button>
           <span class="hint">liest den Katalog „Integrierte Apps“; die Verteilung selbst bleibt bei Microsoft (bis zu {{ verteil_stunden }} Stunden).</span></li>

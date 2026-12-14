@@ -8,8 +8,12 @@ Add-in-Fehler kann keine Klartextmail erzeugen.
 Optionen
   signieren            Alle Mails standardmäßig signieren (Vorgabe an)
   zertifikatshinweis   Infoleiste mit dem Zertifikatszustand der Empfänger (nur Anzeige)
-  verschluesseln       Standardmäßig verschlüsseln — bewusst NICHT einstellbar: Mails an
-                       Empfänger ohne Zertifikat wären unzustellbar. Immer aus.
+  verschluesseln       Standardmäßig verschlüsseln — nur wählbar, solange das Gateway-Portal
+                       eingeschaltet ist: Mails an Empfänger ohne Zertifikat gehen dann über das
+                       Portal. Ohne Portal immer aus (sie wären unzustellbar). Rein interne
+                       Mails bleiben davon unberührt.
+  hinweis_art          Infoleiste „Wird signiert/verschlüsselt gesendet“ (nur Anzeige, Vorgabe an)
+  hinweis_ohne         Infoleiste „Wird ohne S/MIME gesendet“ (nur Anzeige, Vorgabe an)
 
 Betreiber (settings.json, flache Schlüssel SMIME_OPT_*): Hauptschalter `SMIME_OPT_AKTIV`
 (ab Werk aus), Standard je Option, und je Option, ob Nutzer sie ändern dürfen.
@@ -43,8 +47,12 @@ OPTIONEN = {
     "zertifikatshinweis": ("SMIME_OPT_HINWEIS", "SMIME_OPT_HINWEIS_AENDERN"),
 }
 SCHALTER = "SMIME_OPT_AKTIV"
-VERSCHLUESSELN_HINWEIS = ("Gesperrt, noch nicht verfügbar: Mails an Empfänger ohne Zertifikat könnten nicht "
-                          "zugestellt werden. Nutze den Knopf „Verschlüsseln“ je Nachricht.")
+# Persönliche Optionen ohne Betreiber-Einstellung: feste Vorgabe, immer änderbar (Ausnahme: verschluesseln,
+# nur mit Portal). Gespeichert wird wie bei den anderen nur die Abweichung.
+NUTZER_STANDARD = {"hinweis_art": True, "hinweis_ohne": True, "verschluesseln": False}
+ALLE = tuple(OPTIONEN) + tuple(NUTZER_STANDARD)
+VERSCHLUESSELN_HINWEIS = ("Nur verfügbar bei aktiviertem Gateway-Portal, frage ggf. deine(n) Administrator(in).")
+VERSCHLUESSELN_ACHTUNG = "Achtung: Mails an Empfänger ohne Zertifikat werden über das Gateway-Portal zugestellt."
 MAX_NUTZER = 50_000          # Obergrenze der Abweichler; darüber wird nicht mehr gespeichert (protokolliert)
 
 _SCHEMA = (
@@ -97,14 +105,19 @@ def aktiv() -> bool:
     return settings_store.get(SCHALTER) is True
 
 
+def portal_aktiv() -> bool:
+    """Standardmäßig verschlüsseln setzt das Gateway-Portal voraus."""
+    return settings_store.get("SECURE_PORTAL_ENABLED") is True
+
+
 def betreiber() -> dict:
     """Standardwerte und Änderungsrechte, wie der Betreiber sie eingestellt hat."""
-    return {
-        "aktiv": aktiv(),
-        "optionen": {name: {"standard": settings_store.get(std) is not False,
-                            "aenderbar": settings_store.get(aend) is not False}
-                     for name, (std, aend) in OPTIONEN.items()},
-    }
+    optionen = {name: {"standard": settings_store.get(std) is not False,
+                       "aenderbar": settings_store.get(aend) is not False}
+                for name, (std, aend) in OPTIONEN.items()}
+    for name, std in NUTZER_STANDARD.items():
+        optionen[name] = {"standard": std, "aenderbar": portal_aktiv() if name == "verschluesseln" else True}
+    return {"aktiv": aktiv(), "optionen": optionen}
 
 
 def _schluessel(adresse: str) -> str:
@@ -122,14 +135,16 @@ def abweichungen(adresse: str) -> dict[str, bool]:
 
 def wirksam(adresse: str, eigene: dict[str, bool] | None = None) -> dict[str, bool]:
     """Wirksamer Wert je Option: Abweichung des Nutzers, wenn die Option änderbar ist, sonst Standard.
-    Ist der Hauptschalter aus, gilt das heutige Verhalten: signieren an, Hinweis aus."""
+    Ist der Hauptschalter aus, gilt das heutige Verhalten: signieren an, Zertifikatshinweis aus,
+    Art-Hinweise an, nicht standardmäßig verschlüsseln."""
     if not aktiv():
-        return {"signieren": True, "zertifikatshinweis": False, "verschluesseln": False}
+        return {"signieren": True, "zertifikatshinweis": False, "hinweis_art": True, "hinweis_ohne": True,
+                "verschluesseln": False}
     b = betreiber()["optionen"]
     eigene = abweichungen(adresse) if eigene is None else eigene
     aus = {name: (eigene[name] if name in eigene and b[name]["aenderbar"] else b[name]["standard"])
-           for name in OPTIONEN}
-    aus["verschluesseln"] = False
+           for name in ALLE}
+    aus["verschluesseln"] = aus["verschluesseln"] and portal_aktiv()
     return aus
 
 
@@ -143,7 +158,7 @@ def setzen(adresse: str, werte: dict) -> dict[str, bool]:
         raise ValueError("Adresse fehlt")
     b = betreiber()["optionen"]
     for name, wert in werte.items():
-        if name not in OPTIONEN:
+        if name not in ALLE:
             raise ValueError(f"Unbekannte Option: {name!r}")
         if not isinstance(wert, bool):
             raise ValueError(f"Option {name!r}: nur an/aus")

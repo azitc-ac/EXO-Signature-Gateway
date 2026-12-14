@@ -1083,15 +1083,12 @@ def _addin_fassung_art(art: str, name: str) -> dict:
                             f"(Stand der letzten Postfachprüfung{stand}).{zusatz}")
 
 
-_ADDIN_STAENDE = {"verfassen": "_ADDIN_VERFASSEN_STAND", "knopf": "_ADDIN_MANIFEST_STAND"}
+_ADDIN_STAENDE = {"verfassen": "_ADDIN_VERFASSEN_STAND", "knopf": "_ADDIN_MANIFEST_STAND",
+                  "senden": "_ADDIN_SENDEN_STAND"}
 
 
 def _addin_stand(art: str) -> dict:
     import settings_store
-    if art == "senden":
-        # Fester Stand im Code (kein Hash-Verfahren): Fassung, Datum und Grund stehen in addin_senden.
-        from webui.routen import addin_senden
-        return {"version": addin_senden.FASSUNG, "seit": addin_senden.SEIT, "grund": list(addin_senden.GRUND)}
     st = settings_store.get(_ADDIN_STAENDE.get(art, "")) or {}
     return st if isinstance(st, dict) else {}
 
@@ -1185,8 +1182,8 @@ def _addin_knopf_fassung() -> dict:
 
 
 def _addin_senden_fassung() -> dict:
-    """Wie `_addin_fassung`, für das Add-in „S/MIME-Optionen“: Seine Fassung ist fest im Code
-    (addin_senden.FASSUNG) und steigt nur bei einer Manifest-Änderung."""
+    """Wie `_addin_fassung`, für das Add-in „S/MIME-Optionen“: Seine Fassung steigt nur bei einer
+    Manifest-Änderung (Stand `_ADDIN_SENDEN_STAND`, wie bei den anderen Add-ins)."""
     return _addin_fassung_art("senden", "S/MIME-Add-in aktuell")
 
 

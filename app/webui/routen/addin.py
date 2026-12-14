@@ -697,7 +697,7 @@ def mit_fassung(schluessel: str, bauen, *, stellen: int = 4,
 
 # Fassungs-Stände aller Manifeste.
 MANIFEST_STAENDE = ("_ADDIN_MANIFEST_STAND", "_ADDIN_MANIFEST_LOKAL_STAND",
-                    "_ADDIN_VERFASSEN_STAND", "_TEAMS_APP_STAND", "_TEAMS_NOTFALL_STAND")
+                    "_ADDIN_VERFASSEN_STAND", "_ADDIN_SENDEN_STAND", "_TEAMS_APP_STAND", "_TEAMS_NOTFALL_STAND")
 
 
 def _manifest_hosts(v11: bool) -> str:
@@ -1027,6 +1027,8 @@ def manifest_staende_auffrischen() -> None:
     knopf_manifest_xml(base)
     knopf_manifest_xml(base, lokal=True)
     addin_verfassen.verfassen_manifest_xml(base)
+    from webui.routen import addin_senden
+    addin_senden.senden_manifest_xml(base)
 
 
 @router.get("/addin/icon/{size_str}")
@@ -1051,7 +1053,7 @@ SYMBOL_GROESSEN = (16, 32, 64, 80, 128, 192)
 # Jedes Symbol hat eine EIGENE Adresse: Ein späterer Tausch des Bildes braucht dann
 # kein neues Manifest.
 BEFEHL_DIR = Path(__file__).resolve().parent.parent / "static" / "symbole"
-BEFEHL_NAMEN = ("sammel", "umschlag", "verfassen", "schloss", "siegel", "zahnrad")
+BEFEHL_NAMEN = ("sammel", "umschlag", "verfassen", "schloss", "siegel", "zahnrad", "info")
 BEFEHL_GROESSEN = (16, 20, 24, 32, 40, 48, 64, 80, 96)
 BEFEHL_PNG_GROESSEN = BEFEHL_GROESSEN + (192,)     # 192: Teams-App (color.png)
 SYMBOL_PFAD = "/addin/symbol"

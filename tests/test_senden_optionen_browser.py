@@ -9,7 +9,11 @@ import pytest
 AN = {"aktiv": True, "stand": 0, "optionen": {
     "signieren": {"wert": True, "aenderbar": True},
     "zertifikatshinweis": {"wert": False, "aenderbar": True},
-    "verschluesseln": {"wert": False, "aenderbar": False, "hinweis": "Gesperrt, noch nicht verfügbar: Beispieltext."}}}
+    "hinweis_art": {"wert": True, "aenderbar": True},
+    "hinweis_ohne": {"wert": True, "aenderbar": True},
+    "verschluesseln": {"wert": False, "aenderbar": False, "hinweis": "Nur verfügbar bei aktiviertem Gateway-Portal, Beispieltext."}}}
+MIT_PORTAL = {**AN, "optionen": {**AN["optionen"], "verschluesseln": {
+    "wert": True, "aenderbar": True, "hinweis": "Achtung: Beispieltext zum Portal."}}}
 
 
 def _seite(pruefen):
@@ -54,6 +58,8 @@ def _zustand(seite, d):
               signieren: [k('o-signieren').checked, k('o-signieren').disabled],
               hinweis: [k('o-zertifikatshinweis').checked, k('o-zertifikatshinweis').disabled],
               verschluesseln: [k('o-verschluesseln').checked, k('o-verschluesseln').disabled],
+              art: [k('o-hinweis_art').checked, k('o-hinweis_art').disabled],
+              ohne: [k('o-hinweis_ohne').checked, k('o-hinweis_ohne').disabled],
               festgelegt: s('z-signieren'), warn: k('t-verschluesseln').textContent}; }""")
 
 
@@ -71,9 +77,23 @@ def test_an_zeigt_schalter_verschluesseln_bleibt_gesperrt():
         z = _zustand(seite, AN)
         assert z["rahmen"] and not z["aus"], z
         assert z["signieren"] == [True, False] and z["hinweis"] == [False, False], z
-        assert z["verschluesseln"] == [False, True] and "Beispieltext" in z["warn"], z
-        assert seite.evaluate("getComputedStyle(document.getElementById('t-verschluesseln'), '::before').content").strip('"').startswith("\u26a0"), "Warnsymbol"
+        # ohne Gateway-Portal: ausgegraut, mit Erklärung (grau, kein Warnzeichen)
+        assert z["verschluesseln"] == [False, True] and "Nur verfügbar bei aktiviertem Gateway-Portal" in z["warn"], z
+        assert z["art"] == [True, False] and z["ohne"] == [True, False], z
+        assert seite.get_attribute("#t-verschluesseln", "class") == "erklaerung"
         assert seite.is_visible("#t-verschluesseln")
+    _seite(pruefen)
+
+
+def test_mit_portal_ist_verschluesseln_waehlbar_und_warnt_gelb():
+    def pruefen(seite):
+        z = _zustand(seite, MIT_PORTAL)
+        assert z["verschluesseln"] == [True, False] and z["warn"].startswith("Achtung"), z
+        assert seite.get_attribute("#t-verschluesseln", "class") == "warnung"
+        assert seite.evaluate("getComputedStyle(document.getElementById('t-verschluesseln'), '::before').content").strip('"').startswith("\u26a0"), "Warnsymbol"
+        aus = _zustand(seite, {**MIT_PORTAL, "optionen": {**MIT_PORTAL["optionen"], "verschluesseln": {
+            "wert": False, "aenderbar": True, "hinweis": "Achtung: Beispieltext zum Portal."}}})
+        assert aus["verschluesseln"] == [False, False] and aus["warn"] == "", aus      # die Achtung erst beim Einschalten
     _seite(pruefen)
 
 
@@ -214,6 +234,7 @@ def test_ohne_naa_erscheint_anmelden_und_danach_stehen_die_optionen():
           window.fetch = (u, o) => { if (String(u).indexOf('/senden/optionen') > -1) window.__kopf = (o && o.headers) || null;
             return Promise.resolve(new Response(JSON.stringify({aktiv: true, stand: 0, optionen: {
               signieren: {wert: true, aenderbar: true}, zertifikatshinweis: {wert: true, aenderbar: true},
+              hinweis_art: {wert: true, aenderbar: true}, hinweis_ohne: {wert: true, aenderbar: true},
               verschluesseln: {wert: false, aenderbar: false, hinweis: 'x'}}}), {status: 200})); };
           exoOptionenStart();
         }""")

@@ -100,6 +100,7 @@ def test_postfach_status_zeigt_den_gemessenen_code(art, monkeypatch):
     w = {"ADDIN_ENABLED": True, "_ADDIN_LAUFZEIT": {},
          "_ADDIN_VERFASSEN_STAND": {"hash": "h", "version": "1.15.100", "seit": "2026-12-01"},
          "_ADDIN_MANIFEST_STAND": {"hash": "h", "version": "1.9.163"}, "_ADDIN_VERTEILUNG": {},
+         "_ADDIN_SENDEN_STAND": {"hash": "h", "version": "1.16.34", "seit": "2026-12-15"},
          "MAILBOX_CONFIG": {mail: {"email": mail, "sig": True}}}
     ids = {"verfassen": "v-id", "knopf": "k-id", "senden": "s-id"}
     monkeypatch.setattr(health_check, "_addin_id_aus_adresse", lambda a: ids[a])

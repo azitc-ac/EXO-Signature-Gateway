@@ -27,7 +27,8 @@ def betreiber(monkeypatch):
 
 def test_ab_werk_aus_und_heutiges_verhalten():
     assert so.aktiv() is False
-    assert so.wirksam(ADR) == {"signieren": True, "zertifikatshinweis": False, "verschluesseln": False}
+    assert so.wirksam(ADR) == {"signieren": True, "zertifikatshinweis": False, "hinweis_art": True,
+                               "hinweis_ohne": True, "verschluesseln": False}
 
 
 def test_matrix_wirksamer_wert(betreiber):
@@ -40,11 +41,29 @@ def test_matrix_wirksamer_wert(betreiber):
         assert so.wirksam(ADR, eigene)["signieren"] is erwartet, (std, aend, abw)
 
 
-def test_verschluesseln_standard_nie_an(betreiber):
-    betreiber()
+def test_verschluesseln_standard_nur_mit_portal(betreiber):
+    """Ohne Gateway-Portal bleibt „standardmäßig verschlüsseln“ gesperrt (Mails an Empfänger ohne Zertifikat
+    wären unzustellbar); mit Portal ist es wählbar, und ohne Wahl des Nutzers aus."""
+    betreiber(SECURE_PORTAL_ENABLED=False)
     assert so.wirksam(ADR)["verschluesseln"] is False
-    with pytest.raises(ValueError):
+    with pytest.raises(PermissionError):
         so.setzen(ADR, {"verschluesseln": True})
+    betreiber(SECURE_PORTAL_ENABLED=True)
+    assert so.wirksam(ADR)["verschluesseln"] is False            # Vorgabe aus
+    assert so.setzen(ADR, {"verschluesseln": True})["verschluesseln"] is True
+    betreiber(SECURE_PORTAL_ENABLED=False)                        # Portal später abgeschaltet: wirkt nicht mehr
+    assert so.wirksam(ADR)["verschluesseln"] is False
+
+
+def test_hinweise_ab_werk_an_und_abwaehlbar(betreiber):
+    betreiber()
+    w = so.wirksam(ADR)
+    assert w["hinweis_art"] is True and w["hinweis_ohne"] is True
+    assert so.setzen(ADR, {"hinweis_ohne": False})["hinweis_ohne"] is False
+    assert so.abweichungen(ADR) == {"hinweis_ohne": False}
+    assert so.wirksam(ADR)["hinweis_art"] is True                 # die anderen bleiben
+    so.setzen(ADR, {"hinweis_ohne": True})                        # = Vorgabe → Zeile weg
+    assert so.abweichungen(ADR) == {}
 
 
 def test_setzen_speichert_nur_abweichungen(betreiber):
@@ -137,6 +156,91 @@ def test_handler_nutzerwahl_aus_wirkt(anlage, betreiber):
     assert signiert == []
 
 
+def _standard_verschluesseln(betreiber, portal=True):
+    from test_verschluesselung_nie_klartext import ABS
+    betreiber(SECURE_PORTAL_ENABLED=True)
+    so.setzen(ABS, {"verschluesseln": True})
+    betreiber(SECURE_PORTAL_ENABLED=portal)
+
+
+def test_handler_standard_verschluesseln_mit_portal(anlage, betreiber):
+    """Ohne Auslöser und ohne ausdrücklichen Wunsch wird verschlüsselt, wenn der Nutzer es als Standard
+    gewählt hat und das Gateway-Portal die Empfänger ohne Zertifikat auffängt."""
+    _standard_verschluesseln(betreiber)
+    _signieren(anlage)
+    aufrufe = _verschluesselung(anlage, (ENC, []))
+    assert _lauf("Vertrag").startswith("250")
+    assert aufrufe == [["kunde@extern.example"]]
+    (_, _, roh), = [z[:3] for z in anlage["zugestellt"]]
+    assert b"Geheimer Inhalt" not in roh
+
+
+@pytest.mark.parametrize("kopf", ["signieren", "keine"])
+def test_handler_standard_verschluesseln_weicht_dem_ausdruecklichen_wunsch(anlage, betreiber, kopf):
+    _standard_verschluesseln(betreiber)
+    _signieren(anlage)
+    aufrufe = _verschluesselung(anlage, (ENC, []))
+    assert _lauf("Vertrag", kopf).startswith("250")
+    assert aufrufe == []
+
+
+def test_handler_standard_verschluesseln_ohne_portal_wirkt_nicht(anlage, betreiber):
+    """Wird das Portal später abgeschaltet, bleibt die Wahl gespeichert, wirkt aber nicht: Mails an Empfänger
+    ohne Zertifikat wären sonst unzustellbar."""
+    _standard_verschluesseln(betreiber, portal=False)
+    _signieren(anlage)
+    aufrufe = _verschluesselung(anlage, (ENC, []))
+    assert _lauf("Vertrag").startswith("250")
+    assert aufrufe == []
+
+
+def test_handler_standard_verschluesseln_laesst_interne_mails_in_ruhe(anlage, betreiber, monkeypatch):
+    import intern
+    _standard_verschluesseln(betreiber)
+    monkeypatch.setattr(intern, "alle_intern", lambda adressen: True)
+    _signieren(anlage)
+    aufrufe = _verschluesselung(anlage, (ENC, []))
+    assert _lauf("Vertrag").startswith("250")
+    assert aufrufe == []
+
+
+def _kodiert(betreff):
+    """Betreff, wie ein Client ihn sendet: Umlaute als Encoded-Word."""
+    from email import header
+    return header.Header(betreff, "utf-8").encode()
+
+
+def _zugestellter_betreff(anlage):
+    import email
+    from email import header
+    (_, _, roh), = [z[:3] for z in anlage["zugestellt"]]
+    return str(header.make_header(header.decode_header(email.message_from_bytes(roh)["Subject"])))
+
+
+@pytest.mark.parametrize("betreff, erwartet", [
+    ("AW: [verschlüsselt] Vertrag", "AW: Vertrag"),
+    ("WG: [verschlüsselt, signiert von Max Mustermann] Vertrag", "WG: Vertrag"),
+    ("AW: Vertrag [Signatur nicht bestätigt]", "AW: Vertrag"),
+    ("Vertrag", "Vertrag"),
+])
+def test_handler_nimmt_vermerke_aus_ausgehenden_betreffen(anlage, betreff, erwartet):
+    """Antworten und Weiterleitungen einer entschlüsselten Mail tragen den Vermerk der empfangenen Mail; er geht
+    nicht an den Empfänger."""
+    _signieren(anlage)
+    _verschluesselung(anlage, (ENC, []))
+    assert _lauf(_kodiert(betreff)).startswith("250")
+    assert _zugestellter_betreff(anlage) == erwartet
+
+
+def test_handler_laesst_vermerke_stehen_wenn_das_entfernen_aus_ist(anlage, monkeypatch):
+    vorher = settings_store.get
+    monkeypatch.setattr(settings_store, "get", lambda k, *a: False if k == "STRIP_SUBJECT_TAGS" else vorher(k, *a))
+    _signieren(anlage)
+    _verschluesselung(anlage, (ENC, []))
+    assert _lauf(_kodiert("AW: [verschlüsselt] Vertrag")).startswith("250")
+    assert _zugestellter_betreff(anlage) == "AW: [verschlüsselt] Vertrag"
+
+
 # ── Route ────────────────────────────────────────────────────────────────────────────────────
 
 @pytest.fixture
@@ -164,7 +268,10 @@ def test_route_lesen_und_speichern(client, betreiber):
     betreiber()
     d = client.get(URL, headers=ICH).json()
     assert d["aktiv"] is True and d["optionen"]["signieren"] == {"wert": True, "aenderbar": True}
-    assert d["optionen"]["verschluesseln"]["aenderbar"] is False and d["optionen"]["verschluesseln"]["hinweis"]
+    v = d["optionen"]["verschluesseln"]
+    assert v["aenderbar"] is False and v["hinweis"].startswith("Nur verfügbar bei aktiviertem Gateway-Portal")
+    assert d["optionen"]["hinweis_art"] == {"wert": True, "aenderbar": True}
+    assert d["optionen"]["hinweis_ohne"] == {"wert": True, "aenderbar": True}
     r = client.post(URL, json={"signieren": False}, headers=ICH)
     assert r.status_code == 200 and r.json()["optionen"]["signieren"]["wert"] is False
     assert so.abweichungen("erika@firma.example") == {"signieren": False}
@@ -173,7 +280,7 @@ def test_route_lesen_und_speichern(client, betreiber):
 
 def test_route_fehlerfaelle(client, betreiber):
     betreiber(SMIME_OPT_HINWEIS_AENDERN=False)
-    assert client.post(URL, json={"verschluesseln": True}, headers=ICH).status_code == 403
+    assert client.post(URL, json={"verschluesseln": True}, headers=ICH).status_code == 403      # ohne Portal
     assert client.post(URL, json={"zertifikatshinweis": False}, headers=ICH).status_code == 403
     assert client.post(URL, json={"unbekannt": True}, headers=ICH).status_code == 400
     assert client.post(URL, json={"signieren": "ja"}, headers=ICH).status_code == 400

@@ -40,7 +40,7 @@ ADDIN_GROESSEN = (16, 32, 64, 80, 128, 192)
 ICO_GROESSEN = (16, 32, 48)
 # Symbole der Knöpfe und Gruppen (static/symbole/<name>.svg → <name>-<n>.png): alle
 # Größen, die Microsoft für Befehlssymbole nennt (16, 20 und 32 sind Pflicht).
-BEFEHL_NAMEN = ("sammel", "umschlag", "verfassen", "schloss", "siegel", "zahnrad")
+BEFEHL_NAMEN = ("sammel", "umschlag", "verfassen", "schloss", "siegel", "zahnrad", "info")
 BEFEHL_GROESSEN = (16, 20, 24, 32, 40, 48, 64, 80, 96, 192)
 
 

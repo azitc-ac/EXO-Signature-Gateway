@@ -108,6 +108,9 @@
   .opt-meldung[data-zustand="ok"] { color: var(--ok-t); }
   .opt-meldung[data-zustand="fehler"] { color: var(--err-t); font-weight: 600; }
   .opt-erklaer { font-size: 12px; color: var(--gedaempft); margin: 2px 0 0 24px; }
+  .opt-warn { font-size: 12px; font-weight: 600; margin: 5px 0 0 24px; padding: 7px 9px; border-radius: 6px;
+              background: var(--warn-g); border: 1px solid var(--warn-r); color: var(--warn-t); }
+  .opt-warn:empty { display: none; }
   .zitat { border-left: 3px solid #e2e8f0; padding-left: 10px; margin-top: 14px; color: #94a3b8; font-size: 12px; }
   .zitat p { margin: 0 0 6px; }
   .keine-sig { color: #94a3b8; font-size: 12px; font-style: italic; margin: 0; }
@@ -265,10 +268,17 @@
           <div class="opt-meldung" id="so-signieren-m"></div>
           <label class="schalter"><input type="checkbox" id="so-verschluesseln" disabled><span>Alle Mails standardmäßig verschlüsseln</span></label>
           <div class="opt-erklaer" id="so-verschluesseln-t"></div>
-          <label class="schalter"><input type="checkbox" id="so-zertifikatshinweis"><span>Zertifikatshinweis einblenden</span></label>
+          <div class="opt-meldung" id="so-verschluesseln-m"></div>
+          <label class="schalter"><input type="checkbox" id="so-zertifikatshinweis"><span>Zertifikatsauswertung einblenden</span></label>
           <div class="opt-erklaer">Zeigt beim Schreiben, für welche Empfänger ein Zertifikat vorliegt.</div>
           <div class="opt-erklaer" id="so-zertifikatshinweis-fest" hidden>Diese Option hat dein Administrator festgelegt.</div>
           <div class="opt-meldung" id="so-zertifikatshinweis-m"></div>
+          <label class="schalter"><input type="checkbox" id="so-hinweis_art"><span>Hinweis „Wird signiert/verschlüsselt gesendet“ einblenden</span></label>
+          <div class="opt-erklaer">Zeigt oberhalb der Mail, wie sie gesendet wird.</div>
+          <div class="opt-meldung" id="so-hinweis_art-m"></div>
+          <label class="schalter"><input type="checkbox" id="so-hinweis_ohne"><span>Hinweis „Wird ohne S/MIME gesendet“ einblenden</span></label>
+          <div class="opt-erklaer">Zeigt oberhalb der Mail, dass sie weder signiert noch verschlüsselt wird.</div>
+          <div class="opt-meldung" id="so-hinweis_ohne-m"></div>
         </div>
       </div>
     </section>
@@ -627,7 +637,7 @@ function keineSig(text) {
   // jeder Schalter speichert sofort und meldet am Ort, ob es gewirkt hat. Ist der Hauptschalter des
   // Betreibers aus (oder die Abfrage scheitert), gibt es den Reiter nicht.
   var SMIME_OPTIONEN = '/api/addin/senden/optionen';
-  var SMIME_NAMEN = ['signieren', 'zertifikatshinweis'];
+  var SMIME_NAMEN = ['signieren', 'verschluesseln', 'zertifikatshinweis', 'hinweis_art', 'hinweis_ohne'];
   var smimeLaeuft = {};
   function smimeMeldung(name, text, zustand) {
     var m = el('so-' + name + '-m');
@@ -640,11 +650,13 @@ function keineSig(text) {
       var box = el('so-' + n);
       box.checked = !!o.wert;
       box.disabled = !o.aenderbar;
-      el('so-' + n + '-fest').hidden = !!o.aenderbar;
+      var fest = el('so-' + n + '-fest');
+      if (fest) fest.hidden = !!o.aenderbar;
     });
-    var v = (d.optionen || {}).verschluesseln || {};
-    el('so-verschluesseln').checked = false;
-    el('so-verschluesseln-t').textContent = v.hinweis || '';
+    // Standardmäßig verschlüsseln: ohne Gateway-Portal ausgegraut mit Erklärung; mit Portal wählbar, eingeschaltet mit gelber Achtung-Zeile.
+    var v = (d.optionen || {}).verschluesseln || {}, t = el('so-verschluesseln-t');
+    t.className = v.aenderbar ? 'opt-warn' : 'opt-erklaer';
+    t.textContent = (!v.aenderbar || v.wert) ? (v.hinweis || '') : '';
   }
   async function smimeOptionenLaden() {
     try {
@@ -680,7 +692,10 @@ function keineSig(text) {
     }
   }
   el('so-signieren').addEventListener('change', function () { smimeSpeichern('signieren'); });
+  el('so-verschluesseln').addEventListener('change', function () { smimeSpeichern('verschluesseln'); });
   el('so-zertifikatshinweis').addEventListener('change', function () { smimeSpeichern('zertifikatshinweis'); });
+  el('so-hinweis_art').addEventListener('change', function () { smimeSpeichern('hinweis_art'); });
+  el('so-hinweis_ohne').addEventListener('change', function () { smimeSpeichern('hinweis_ohne'); });
   var REITER = ['abw', 'sig', 'min', 'smime'];
   var gespeichert = { sig: null, min: null };       // zuletzt gespeicherte Wahl je Reiter
   function zeigeReiter(r) {

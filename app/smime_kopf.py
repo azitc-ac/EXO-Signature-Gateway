@@ -27,7 +27,18 @@ def betreff_ausloeser() -> dict:
     tag = ""
     if settings_store.get("SMIME_TAG_ENCRYPTED_ENABLED") is not False:
         tag = "[" + (settings_store.get("SMIME_TAG_ENCRYPTED") or "verschlüsselt")
-    return {"trigger": (settings_store.get("ENC_TRIGGER") or "#enc").lower(), "tag": tag}
+    return {"trigger": (settings_store.get("ENC_TRIGGER") or "#enc").lower(), "tag": tag,
+            "entfernen": vermerk_praefixe() if settings_store.get("STRIP_SUBJECT_TAGS") is not False else []}
+
+
+def vermerk_praefixe() -> list[str]:
+    """Anfänge der Betreff-Vermerke des Gateways (`[verschlüsselt …]`, `[signiert von …]`,
+    `[Signatur nicht bestätigt]`) — EINE Quelle für das Entfernen im Gateway (handler._strip_subject_tags)
+    und im Add-in (Antworten und Weiterleitungen)."""
+    import settings_store
+    signiert = (settings_store.get("SMIME_TAG_SIGNED") or "signiert von {signer}").split("{signer}")[0]
+    return [settings_store.get("SMIME_TAG_ENCRYPTED") or "verschlüsselt", signiert,
+            settings_store.get("SMIME_TAG_UNBESTAETIGT") or "Signatur nicht bestätigt"]
 
 
 WERTE = ("verschluesseln", "signieren", "keine")

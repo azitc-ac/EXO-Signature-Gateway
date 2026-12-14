@@ -429,10 +429,9 @@ Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue
 
 # Versionsstand je Add-in, geschrieben beim Ausliefern des Manifests
 # (webui/routen/addin.py::_manifest_version): {"hash", "version"}.
-# Das Senden-Add-in hat keinen Fassungs-Stand: Sein Manifest ist fest (addin_senden.FASSUNG).
 _ADDINS = (("_ADDIN_VERFASSEN_STAND", "verfassen"),
            ("_ADDIN_MANIFEST_STAND", "knopf"),
-           (None, "senden"))
+           ("_ADDIN_SENDEN_STAND", "senden"))
 
 
 def _addin_id_aus_adresse(art: str) -> str:
@@ -474,11 +473,7 @@ def _addin_soll() -> list[dict]:
         log.warning("Add-in-Fassungen nicht aufgefrischt: %s", exc)
     soll = []
     for schluessel, art in _ADDINS:
-        if art == "senden":
-            from webui.routen import addin_senden
-            stand = {"version": addin_senden.FASSUNG, "seit": addin_senden.SEIT}
-        else:
-            stand = settings_store.get(schluessel) or {}
+        stand = settings_store.get(schluessel) or {}
         if not (isinstance(stand, dict) and stand.get("version")):
             continue
         kennung = _addin_id_aus_adresse(art)

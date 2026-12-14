@@ -48,13 +48,6 @@ ZAEHLER_API = "/api/addin/senden/zaehler"
 EREIGNISSE_ADMIN_API = "/api/addin/senden/ereignisse"
 from smime_kopf import KOPF      # eine Quelle für Add-in und Gateway
 from webui.routen.addin import befehl_icon
-# Feste Fassung: Das Manifest soll sich nicht mehr ändern (Verteilung dauert 24–72 h).
-FASSUNG = "1.1.0.0"
-# Seit wann die Fassung bereitsteht (für die Postfachprüfung; das Manifest hat keinen Stand).
-SEIT = "2026-12-12"
-# Warum die Fassung neu ist (Aufgabe „im Admin Center aktualisieren“ nennt es).
-GRUND = ("Ereignisse für Vorgabe, Zertifikatshinweis und Prüfung beim Senden ergänzt",
-         "Umbenennung in „S/MIME-Optionen“", "eigene Symbole je Knopf")
 _CORS = {"Access-Control-Allow-Origin": "*"}
 
 
@@ -114,14 +107,23 @@ def _ereignisse_xml(ereignisse, mit_senden: bool) -> str:
 
 
 def senden_manifest_xml(base: str) -> str:
+    """Manifest des S/MIME-Add-ins. Die Fassung ist die Gateway-Version, mit der sich das Manifest zuletzt inhaltlich
+    änderte (wie bei den anderen Add-ins, siehe addin.mit_fassung); das Ausliefern setzt sie auch ohne Abruf von außen
+    (addin.manifest_staende_auffrischen)."""
     from webui.routen import addin as _addin
     hostname = base.split("://")[-1].split(":")[0]
     kennung = addin_id(_addin.kennungs_host(hostname))
-    anbieter = _name()
+    xml, version = _addin.mit_fassung("_ADDIN_SENDEN_STAND", lambda t: _senden_bauen(base, hostname, kennung, t))
+    return xml.replace("__VERSION__", version, 1)
+
+
+def _senden_bauen(base: str, hostname: str, kennung: str, t: dict) -> tuple[str, str]:
+    from webui.routen import addin as _addin
+    anbieter = t["anbieter"]
     anzeige = f"{anbieter} – S/MIME-Optionen"
     knoepfe = "\n".join(_knopf_xml(*k) for k in KNOEPFE)
-    bilder = "\n".join(_addin.befehl_images(base, n) for n in ("sammel", "schloss", "siegel", "zahnrad"))
-    return f"""<?xml version="1.0" encoding="UTF-8"?>
+    bilder = "\n".join(_addin.befehl_images(base, n) for n in ("sammel", "schloss", "siegel", "zahnrad", "info"))
+    xml = f"""<?xml version="1.0" encoding="UTF-8"?>
 <OfficeApp
   xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -129,7 +131,7 @@ def senden_manifest_xml(base: str) -> str:
   xsi:type="MailApp">
 
   <Id>{kennung}</Id>
-  <Version>{FASSUNG}</Version>
+  <Version>__VERSION__</Version>
   <ProviderName>{anbieter}</ProviderName>
   <DefaultLocale>de-DE</DefaultLocale>
   <DisplayName DefaultValue="{anzeige}"/>
@@ -218,20 +220,21 @@ def senden_manifest_xml(base: str) -> str:
           <bt:Url id="optionenUrl" DefaultValue="{base}{OPTIONEN_HTML}"/>
         </bt:Urls>
         <bt:ShortStrings>
-          <bt:String id="gruppeLabel" DefaultValue="{anbieter}"/>
+          <bt:String id="gruppeLabel" DefaultValue="S/MIME-Optionen"/>
           <bt:String id="verschluesselnLabel" DefaultValue="Verschlüsseln"/>
           <bt:String id="signierenLabel" DefaultValue="Signieren"/>
-          <bt:String id="optionenLabel" DefaultValue="S/MIME-Optionen"/>
+          <bt:String id="optionenLabel" DefaultValue="Einstellungen"/>
         </bt:ShortStrings>
         <bt:LongStrings>
           <bt:String id="verschluesselnInfo" DefaultValue="Diese Nachricht verschlüsselt senden (ein- und ausschalten)."/>
           <bt:String id="signierenInfo" DefaultValue="Diese Nachricht signiert senden (ein- und ausschalten)."/>
-          <bt:String id="optionenInfo" DefaultValue="S/MIME-Optionen für diese Nachricht öffnen."/>
+          <bt:String id="optionenInfo" DefaultValue="S/MIME-Einstellungen öffnen: Standardwerte und Hinweise."/>
         </bt:LongStrings>
       </Resources>
     </VersionOverrides>
   </VersionOverrides>
 </OfficeApp>"""
+    return xml, _addin._ohne_adresse(xml, base, hostname, kennung)
 
 
 def senden_testkopie_xml(base: str) -> str:
@@ -327,11 +330,18 @@ _OPTIONEN_SEITE = """
  <div id="z-signieren" class="erklaerung" style="display:none">Diese Option hat dein Administrator festgelegt.</div>
  <div id="m-signieren" class="meldung"></div></div>
 <div class="zeile"><label><input type="checkbox" id="o-verschluesseln" disabled><span>Alle Mails standardmäßig verschlüsseln</span></label>
- <div class="warnung" id="t-verschluesseln"></div></div>
-<div class="zeile"><label><input type="checkbox" id="o-zertifikatshinweis"><span>Zertifikatshinweis einblenden</span></label>
+ <div class="erklaerung" id="t-verschluesseln"></div>
+ <div id="m-verschluesseln" class="meldung"></div></div>
+<div class="zeile"><label><input type="checkbox" id="o-zertifikatshinweis"><span>Zertifikatsauswertung einblenden</span></label>
  <div class="erklaerung">Zeigt beim Schreiben, für welche Empfänger ein Zertifikat vorliegt.</div>
  <div id="z-zertifikatshinweis" class="erklaerung" style="display:none">Diese Option hat dein Administrator festgelegt.</div>
  <div id="m-zertifikatshinweis" class="meldung"></div></div>
+<div class="zeile"><label><input type="checkbox" id="o-hinweis_art"><span>Hinweis „Wird signiert/verschlüsselt gesendet“ einblenden</span></label>
+ <div class="erklaerung">Zeigt oberhalb der Mail, wie sie gesendet wird.</div>
+ <div id="m-hinweis_art" class="meldung"></div></div>
+<div class="zeile"><label><input type="checkbox" id="o-hinweis_ohne"><span>Hinweis „Wird ohne S/MIME gesendet“ einblenden</span></label>
+ <div class="erklaerung">Zeigt oberhalb der Mail, dass sie weder signiert noch verschlüsselt wird.</div>
+ <div id="m-hinweis_ohne" class="meldung"></div></div>
 </div>
 <div class="erklaerung" style="margin-left:0">Je Nachricht legst du es mit den Knöpfen „Verschlüsseln“ und „Signieren“ im Menüband fest.</div>
 """
@@ -402,8 +412,9 @@ def optionen_antwort(email: str) -> dict:
     import smime_optionen as so
     b = so.betreiber()
     w = so.wirksam(email)
-    aus = {n: {"wert": w[n], "aenderbar": b["optionen"][n]["aenderbar"]} for n in so.OPTIONEN}
-    aus["verschluesseln"] = {"wert": False, "aenderbar": False, "hinweis": so.VERSCHLUESSELN_HINWEIS}
+    aus = {n: {"wert": w[n], "aenderbar": b["optionen"][n]["aenderbar"]} for n in so.ALLE}
+    # Ohne Portal ausgegraut mit Hinweis; mit Portal wählbar, beim Einschalten zeigt die Oberfläche die Achtung-Zeile.
+    aus["verschluesseln"]["hinweis"] = so.VERSCHLUESSELN_ACHTUNG if so.portal_aktiv() else so.VERSCHLUESSELN_HINWEIS
     return {"aktiv": b["aktiv"], "optionen": aus, "stand": so.stand()}
 
 
@@ -438,9 +449,9 @@ async def senden_optionen_lesen(request: Request):
 
 @router.post(OPTIONEN_API)
 async def senden_optionen_speichern(request: Request):
-    """Persönliche Abweichungen speichern: {"signieren": bool, "zertifikatshinweis": bool}. Die
-    Adresse stammt aus der Anmeldung. 403 bei einer Option, die der Betreiber sperrt (auch
-    „verschluesseln“), 400 bei Unbekanntem oder Nicht-Boolschem, 507 an der Obergrenze."""
+    """Persönliche Abweichungen speichern: {"signieren": bool, "zertifikatshinweis": bool, …}.
+    Die Adresse stammt aus der Anmeldung. 403 bei einer Option, die der Betreiber sperrt (auch
+    „verschluesseln“ ohne Portal), 400 bei Unbekanntem oder Nicht-Boolschem, 507 an der Obergrenze."""
     import smime_optionen as so
     email = await _optionen_nutzer(request)
     if "@" not in email:
@@ -451,8 +462,6 @@ async def senden_optionen_speichern(request: Request):
         werte = None
     if not isinstance(werte, dict) or len(werte) > 8:
         return JSONResponse({"detail": "Ungültige Angabe"}, status_code=400, headers=_CORS_OPTIONEN)
-    if "verschluesseln" in werte:
-        return JSONResponse({"detail": so.VERSCHLUESSELN_HINWEIS}, status_code=403, headers=_CORS_OPTIONEN)
     try:
         await asyncio.to_thread(so.setzen, email, werte)
     except PermissionError:
