@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.5 — 2026-12-14 — Postfix-Protokoll in Ortszeit (Direktversand)
+
+- Der Postfix-Container des Direktversands liest die Zeitzone aus der Datei `zeitzone` im gemeinsamen Datenordner und schreibt sein Protokoll in dieser Ortszeit. Ohne die Datei oder bei einem unbekannten Zonennamen bleibt es bei UTC. Ändert sich die Zone, startet sich der Container neu; die Warteschlange liegt im Volume.
+
+**Zu tun:** nichts.
+
 ## v1.16.4 — 2026-12-14 — Schutz vor Doppelversand hält bei gleichzeitiger Verarbeitung
 
 - Die Erkennung „dieselbe Mail schon bearbeitet“ (Aufräumen der Gesendet-Kopie) und die Sperre gegen doppeltes Senden über Graph prüfen und tragen jetzt unter einer Sperre ein. Zwei gleichzeitige Einlieferungen mit derselben Message-ID und denselben Empfängern senden damit nie beide; die zweite wartet und sieht das Ergebnis der ersten. Andere Empfängerlisten (aufgespaltene Teile derselben Mail) laufen unabhängig.
