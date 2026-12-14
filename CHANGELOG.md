@@ -5,6 +5,18 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.0 — 2026-12-15 — Stabil-Release: Zusammenfassung seit v1.16.0
+
+v1.17.0 ist das nächste Stabil-Release nach v1.16.0 und entspricht inhaltlich v1.16.37. Schwerpunkte:
+
+- **Zustellung ohne Verlust und ohne Doppel.** Doppelt eingelieferte Nachrichten werden nur einmal zugestellt, auch bei gleichzeitiger Verarbeitung und bei abweichender Exchange-Kennung; das Mail-Protokoll führt sie als eigene Aktion (v1.16.4–1.16.12). Mehrere Mails werden gleichzeitig bearbeitet (v1.16.6). Nachgestellte Mails schließen ihren Zustellfehler im Protokoll ab (v1.16.17).
+- **S/MIME.** Selbst verschlüsselte und signierte Post des Absenders bleibt unangetastet; bei Post an ein fremdes Zertifikat erscheint ein Hinweis statt eines Fehlers; die Entschlüsselung über den Key Vault funktioniert nach einer Zertifikatserneuerung (v1.16.10, v1.16.13, v1.16.14).
+- **Add-ins.** „S/MIME-Optionen“: Hinweise sind abwählbar, die Standardwahl „verschlüsseln“ ist einstellbar, die Infoleiste nennt die Art des Sendens und trägt größere Symbole; die Prüfung der Signatur beim Senden steht unter *Einstellungen → S/MIME* (v1.16.20, v1.16.21, v1.16.34, v1.16.36, v1.16.37). Das Verfassen-Add-in zeigt den Zertifikatshinweis auch bei Antworten und Weiterleitungen (v1.16.33). Die Seite „Meine Signatur“ hat einen Reiter für die S/MIME-Optionen (v1.16.9). Die Einrichtungskarte „Outlook Add-in“ ist übersichtlicher (v1.16.35).
+- **Abwesenheit.** Der Abgleich liest und schreibt gebündelt, wartet bei Drosselung durch Microsoft und wiederholt, meldet eine nicht erreichbare lokale Exchange als einen Zustand, hält die Einstellungsdatei klein und läuft auch bei erzwungenem FIPS-Modus (v1.16.18–1.16.32).
+- **Betrieb.** Weboberfläche hinter Proxys und TCP-Weichen mit echter Client-Adresse und PROXY-Protokoll (v1.16.22, v1.16.24); Aufgaben zum ablaufenden Zertifikat des SMTP-Listeners (v1.16.2, v1.16.3); sicheres Schreiben von Dateien (v1.16.16); Übersicht mit der Größe der Einstellungsdatei (v1.16.29, v1.16.31).
+
+**Zu tun:** Aktualisiere im Microsoft 365 Admin Center unter Einstellungen → Integrierte Apps das Add-in „S/MIME-Optionen“ (Manifest erneut hochladen) und stimme der Änderung zu. Die Verteilung an die Postfächer dauert bis zu 72 Stunden; die Aufgabe „… im Admin Center aktualisieren“ führt durch die Schritte und verschwindet mit dem Aktualisieren.
+
 ## v1.16.37 — 2026-12-15 — Symbole der Infoleiste größer
 
 - Schloss, Siegel und Hinweis-Symbol füllen ihre Fläche jetzt fast ganz und wirken in der Infoleiste so groß wie die Symbole von Outlook selbst. Ein neu gerendertes Symbol ändert zudem die Fassung des Add-ins „S/MIME-Optionen“, damit Outlook das neue Bild lädt.
