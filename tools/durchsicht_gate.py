@@ -324,7 +324,8 @@ def rendern(ziel: Path) -> dict[str, dict]:
             # Laufzeit, Speicher und Dateigrößen sind je Rechner und Lauf andere Werte
             d = route.fetch().json()
             d.update({"uptime_s": 90000, "rss_mb": 120.0, "db_size_kb": 512, "logs_size_kb": 2048,
-                      "avg_ms_24h": 180, "peak_hour": 9, "peak_hour_cnt": 12})
+                      "avg_ms_24h": 180, "peak_hour": 9, "peak_hour_cnt": 12,
+                      "einstellungsdatei": {"bytes": 300 * 1024, "stufe": "ok", "dauer_s": None, "top": [], "text": ""}})
             route.fulfill(status=200, content_type="application/json", body=json.dumps(d))
         elif pfad == "/api/system/update/releases":
             # Netz (GitHub) ist nicht Teil der Seite: feste Antwort, sonst hängt das Bild an Rate-Limit und Uhrzeit

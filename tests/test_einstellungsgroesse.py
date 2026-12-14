@@ -42,7 +42,7 @@ def test_cache_folgt_der_datei(datei):
 def test_kachel_ok_nennt_groesse_ohne_warnzusatz(datei):
     datei({"a": "y" * 1000})
     m = eg.messen()
-    assert m["stufe"] == "ok" and "ganze Datei" not in m["text"] and "a (" in m["text"]
+    assert m["stufe"] == "ok" and m["text"] == ""          # im Normalzustand: nur die Größe, kein Schlüsselname
 
 
 def test_warnung_nennt_drei_namen_und_protokolliert_einmal_am_tag(datei, caplog):
@@ -51,6 +51,7 @@ def test_warnung_nennt_drei_namen_und_protokolliert_einmal_am_tag(datei, caplog)
     m = eg.messen()
     assert m["stufe"] == "warnung"
     assert all(n in m["text"] for n in ("gross1", "gross2", "gross3")) and "klein" not in m["text"]
+    assert "ganze Datei" in m["text"]
     with caplog.at_level(logging.WARNING, logger="einstellungsgroesse"):
         eg.pruefen()
         eg.pruefen()
@@ -77,7 +78,7 @@ def test_schreibdauer_wird_beim_speichern_festgehalten(monkeypatch, tmp_path):
     settings_store.letzter_schreibvorgang.clear()
     settings_store.sammelschreiben(ersetzen={"_OOO_LAST": {"gesamt": 1}})
     assert settings_store.letzter_schreibvorgang["dauer_s"] >= 0
-    assert "Schreiben" in eg.messen()["text"]
+    assert eg.messen()["dauer_s"] == settings_store.letzter_schreibvorgang["dauer_s"]
 
 
 def test_verdrahtung_kachel_und_scheduler():
@@ -91,3 +92,18 @@ def test_verdrahtung_kachel_und_scheduler():
 
 def test_schwellen_sind_5_und_10_mb():
     assert eg.HINWEIS_BYTES == 5 * 1024 * 1024 and eg.WARNUNG_BYTES == 10 * 1024 * 1024
+
+
+def test_schreibdauer_erst_ab_100_ms_und_verstaendliche_namen(datei, monkeypatch):
+    datei({"_OOO_STATE": "y" * (eg.HINWEIS_BYTES + 10), "x": "y"})
+    monkeypatch.setitem(settings_store.letzter_schreibvorgang, "dauer_s", 0.02)
+    m = eg.messen()
+    assert "ms" not in m["text"] and "Abwesenheit (_OOO_STATE" in m["text"]
+    monkeypatch.setitem(settings_store.letzter_schreibvorgang, "dauer_s", 0.25)
+    assert "Schreiben 250 ms" in eg.messen()["text"]
+
+
+def test_durchsicht_gate_gibt_die_kachel_fest_vor():
+    from pathlib import Path
+    q = (Path(__file__).parent.parent / "tools" / "durchsicht_gate.py").read_text(encoding="utf-8")
+    assert '"einstellungsdatei"' in q.split('pfad == "/api/system/info"')[1].split("elif pfad")[0]

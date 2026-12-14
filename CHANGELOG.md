@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.31 — 2026-12-14 — Übersicht: Kachel „Einstellungsdatei“ ruhiger
+
+- Unter 5 MB zeigt die Kachel nur die Größe; die Schreibdauer erscheint ab 100 ms. Ab 5 MB nennt sie die größten Bereiche mit verständlichem Namen (z. B. „Abwesenheit“).
+
+**Zu tun:** nichts.
+
 ## v1.16.30 — 2026-12-14 — Abwesenheit: läuft auch auf Systemen mit erzwungenem FIPS-Modus
 
 - Der Abwesenheits-Abgleich verwendet für seine Vergleichskennungen SHA-1 ausdrücklich als nicht sicherheitsrelevant. Auf Hosts, deren OpenSSL im FIPS-Modus SHA-1 für Sicherheitszwecke sperrt, läuft der Abgleich dadurch ohne Fehler.

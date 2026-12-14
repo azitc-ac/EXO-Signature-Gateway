@@ -15,6 +15,16 @@ log = logging.getLogger(__name__)
 
 HINWEIS_BYTES = 5 * 1024 * 1024
 WARNUNG_BYTES = 10 * 1024 * 1024
+SCHREIBDAUER_ANZEIGE_S = 0.1     # darunter ist die Dauer keine Aussage wert
+# Verständliche Namen für die großen Schlüssel (der Schlüsselname bleibt dahinter sichtbar).
+NAMEN = {
+    "_OOO_STATE": "Abwesenheit",
+    "_OOO_UEBERSICHT": "Abwesenheit (Übersicht)",
+    "MAILBOX_CONFIG": "Postfach-Konfiguration",
+    "GATEWAY_AUDIT_LOG": "Protokoll der Gesundheitsprüfung",
+    "USER_BOOKINGS": "Bookings-Adressen",
+    "_NOTBETRIEB_MESSUNG": "Notbetrieb-Messung",
+}
 _cache: dict = {}
 _gewarnt: dict = {"tag": ""}
 
@@ -56,12 +66,11 @@ def messen() -> dict | None:
     dauer = settings_store.letzter_schreibvorgang.get("dauer_s")
     st = stufe(groesse)
     teile = []
-    if dauer is not None:
+    if dauer is not None and dauer >= SCHREIBDAUER_ANZEIGE_S:
         teile.append(f"Schreiben {round(dauer * 1000)} ms")
-    if top:
-        teile.append("größter Schlüssel: " + (", ".join(f"{k} ({_kb(b)})" for k, b in top) if st != "ok"
-                                              else f"{top[0][0]} ({_kb(top[0][1])})"))
-    if st != "ok":
+    if st != "ok" and top:
+        teile.append("am größten: " + ", ".join(f"{NAMEN[k]} ({k}, {_kb(b)})" if k in NAMEN else f"{k} ({_kb(b)})"
+                                               for k, b in top))
         teile.append("jede Speicherung schreibt die ganze Datei")
     return {"bytes": groesse, "stufe": st, "dauer_s": dauer, "top": [list(t) for t in top], "text": " · ".join(teile)}
 
