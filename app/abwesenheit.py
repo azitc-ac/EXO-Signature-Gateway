@@ -250,6 +250,34 @@ async def _vorab_lesen(upns: list[str], token: str, kalender: list[str] | None =
 
 # ── Zustand (zuletzt gesetzter Text je Postfach) ──────────────────────────────
 
+_TEXTFELDER = ("intern", "extern", "render", "render_extern")
+
+
+def _marke(text) -> str | None:
+    """Kurze Kennung eines Abwesenheitstextes. Der Zustand merkt sich je Postfach nur, OB ein Text sich geändert hat
+    (Gleichheitsprüfung), nie den Text selbst: bei Tausenden Postfächern wären die HTML-Fassungen der größte Teil der
+    Einstellungsdatei, und jede Speicherung der Oberfläche schriebe sie mit."""
+    import hashlib
+    return None if text is None else hashlib.sha1(text.encode("utf-8")).hexdigest()[:20]
+
+
+def _gemerkt(merk: dict, feld: str):
+    """Kennung des zuletzt gesetzten Textes `feld` (intern/extern/render/render_extern); None, wenn keine gemerkt ist.
+    Ein Eintrag im älteren Aufbau trägt den Text selbst: seine Kennung wird bei Bedarf berechnet."""
+    if feld in merk:
+        return _marke(merk[feld])
+    return merk.get(feld + "_h")
+
+
+def _schlank(merk: dict) -> dict:
+    """Eintrag im Kennungs-Aufbau (Texte durch Kennungen ersetzt); Kalender-Cache und Fenstermarke bleiben."""
+    neu = {k: v for k, v in merk.items() if k not in _TEXTFELDER}
+    for feld in _TEXTFELDER:
+        if feld in merk:
+            neu[feld + "_h"] = _marke(merk[feld])
+    return neu
+
+
 def _state() -> dict:
     return dict(settings_store.get(_STATE_KEY) or {})
 
@@ -1425,12 +1453,15 @@ async def setze_fuer_postfach(upn: str, sender: str, mailbox_cfg: dict,
     # direkter Vergleich sonst immer „ungleich" wäre (Dauer-PATCH).
     # render = interner Text; render_extern nur gemerkt, wenn er abweicht (Divergenz
     # durch „Ankündigung nur intern") — sonst gilt render für beide.
-    render_gleich = (html == merk.get("render")
-                     and html_extern == (merk.get("render_extern") or merk.get("render")))
-    exchange_gleich = (setting.get("internalReplyMessage") == merk.get("intern")
-                       and setting.get("externalReplyMessage") == merk.get("extern"))
+    extern_marke = (_gemerkt(merk, "render_extern") if ("render_extern" in merk or "render_extern_h" in merk)
+                    else _gemerkt(merk, "render"))
+    render_gleich = (_marke(html) == _gemerkt(merk, "render") and _marke(html_extern) == extern_marke)
+    exchange_gleich = (_marke(setting.get("internalReplyMessage")) == _gemerkt(merk, "intern")
+                       and _marke(setting.get("externalReplyMessage")) == _gemerkt(merk, "extern"))
     if render_gleich and exchange_gleich and setze_status is None:
         # ⚠️ Diese Prüfung verhindert das Zurücksetzen der „einmal je Absender"-Dedup.
+        if any(f in merk for f in _TEXTFELDER):
+            state[upn.lower()] = _schlank(merk)      # älterer Aufbau: Texte durch Kennungen ersetzen
         return UNVERAENDERT
 
     kanonisch = await _patch_setting(upn, token, setting, html, html_extern=html_extern,
@@ -1439,13 +1470,13 @@ async def setze_fuer_postfach(upn: str, sender: str, mailbox_cfg: dict,
     # kann HTML neu kodieren, ein Vergleich dagegen erkennt Fremdänderungen — UND
     # unseren erzeugten Render, um eigene Vorlagen-/Signaturänderungen zu erkennen.
     if kanonisch:
-        neu = {"intern": kanonisch.get("internalReplyMessage"),
-               "extern": kanonisch.get("externalReplyMessage")}
+        neu = {"intern_h": _marke(kanonisch.get("internalReplyMessage")),
+               "extern_h": _marke(kanonisch.get("externalReplyMessage"))}
     else:
-        neu = {"intern": html, "extern": html_extern}
-    neu["render"] = html
+        neu = {"intern_h": _marke(html), "extern_h": _marke(html_extern)}
+    neu["render_h"] = _marke(html)
     if html_extern != html:
-        neu["render_extern"] = html_extern
+        neu["render_extern_h"] = _marke(html_extern)
     if auto_win:
         neu["auto_win"] = auto_win
     # Den Kalender-Cache über den State-Neubau retten (kalender_fenster hat ihn

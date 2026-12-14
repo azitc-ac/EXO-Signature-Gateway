@@ -341,7 +341,8 @@ def test_vorlagenaenderung_propagiert_trotz_gleichem_exchange_text(monkeypatch):
     r = _run(abwesenheit.setze_fuer_postfach("a@x.example", "a@x.example", {}, {}, "TOK", state))
     assert r == abwesenheit.GESETZT
     assert calls["patch"] == 1                       # neu gesetzt, obwohl Exchange==ALT==kanonisch
-    assert state["a@x.example"]["render"] == "<p>NEU</p>"  # neuer Render gemerkt
+    assert abwesenheit._gemerkt(state["a@x.example"], "render") == abwesenheit._marke("<p>NEU</p>")  # neuer Render gemerkt
+    assert "render" not in state["a@x.example"]              # nur die Kennung, nicht der Text
 
 
 def test_disabled_bekommt_trotzdem_den_text(monkeypatch):

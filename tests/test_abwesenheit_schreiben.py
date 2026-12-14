@@ -210,3 +210,67 @@ def test_kalender_faellig_nur_wer_ihn_braucht_und_abgelaufen(monkeypatch):
     assert sorted(abwesenheit._kalender_faellig(graph, postfaecher, {}, state)) == ["alt@x", "neu@x"]
     monkeypatch.setattr(abwesenheit, "kalender_lesen", lambda: False)
     assert abwesenheit._kalender_faellig(graph, postfaecher, {}, state) == []
+
+
+# ── Zustand: Kennungen statt Texte ───────────────────────────────────────────
+
+_HTML = ("<div style=\"font-family:Calibri,Arial,sans-serif;font-size:11pt\"><p>Guten Tag,</p><p>ich bin bis zum "
+         "01.01.2027 nicht im Büro und lese meine E-Mails nur eingeschränkt. In dringenden Fällen wende dich bitte "
+         "an das Sekretariat unter +49 000 000000.</p><table><tr><td><b>Max Mustermann</b><br>Firma Beispiel GmbH"
+         "<br>Musterstraße 1, 00000 Musterstadt</td></tr></table></div>") * 3
+
+
+
+
+def test_zustand_je_postfach_ist_klein_und_texte_stehen_nicht_darin(monkeypatch):
+    import json
+    import signature_engine
+    setting = {"status": "alwaysEnabled", "internalReplyMessage": "", "externalReplyMessage": ""}
+
+    async def lesen(upn, tok):
+        return "ok", setting
+
+    async def patch(upn, tok, setting, html, html_extern=None, **k):
+        return {"internalReplyMessage": html, "externalReplyMessage": html_extern or html}
+    monkeypatch.setattr(abwesenheit, "_get_setting", lesen)
+    monkeypatch.setattr(abwesenheit, "_patch_setting", patch)
+    monkeypatch.setattr(abwesenheit, "oof_vorlage_fuer", lambda *a: "Firma")
+    monkeypatch.setattr(signature_engine, "render", lambda u, template_name=None, extra=None: (_HTML, "x"))
+    state: dict = {}
+    r = _lauf(abwesenheit.setze_fuer_postfach("a@x.example", "a@x.example", {}, {}, "T", state))
+    assert r == abwesenheit.GESETZT
+    neu = len(json.dumps(state["a@x.example"]))
+    alt = len(json.dumps({"intern": _HTML, "extern": _HTML, "render": _HTML}))
+    assert neu < 250 and alt > 3000, (neu, alt)           # Bytes je Postfach: Kennungen statt Volltexte
+    assert not any(f in state["a@x.example"] for f in abwesenheit._TEXTFELDER)
+    # zweiter Lauf, Exchange trägt jetzt den gesetzten Text: unverändert, kein PATCH
+    setting.update(internalReplyMessage=_HTML, externalReplyMessage=_HTML)
+    assert _lauf(abwesenheit.setze_fuer_postfach("a@x.example", "a@x.example", {}, {}, "T", state)) == abwesenheit.UNVERAENDERT
+
+
+def test_eintrag_im_alten_aufbau_wird_ohne_neu_setzen_umgestellt(monkeypatch):
+    import signature_engine
+    setting = {"status": "alwaysEnabled", "internalReplyMessage": _HTML, "externalReplyMessage": _HTML}
+
+    async def lesen(upn, tok):
+        return "ok", setting
+
+    async def patch(*a, **k):
+        raise AssertionError("PATCH trotz unverändertem Text")
+    monkeypatch.setattr(abwesenheit, "_get_setting", lesen)
+    monkeypatch.setattr(abwesenheit, "_patch_setting", patch)
+    monkeypatch.setattr(abwesenheit, "oof_vorlage_fuer", lambda *a: "Firma")
+    monkeypatch.setattr(signature_engine, "render", lambda u, template_name=None, extra=None: (_HTML, "x"))
+    kal = {"ts": "2026-12-14T00:00:00+00:00", "events": [], "v": abwesenheit._KAL_STAND}
+    state = {"a@x.example": {"intern": _HTML, "extern": _HTML, "render": _HTML, "kal": kal}}
+    assert _lauf(abwesenheit.setze_fuer_postfach("a@x.example", "a@x.example", {}, {}, "T", state)) == abwesenheit.UNVERAENDERT
+    e = state["a@x.example"]
+    assert not any(f in e for f in abwesenheit._TEXTFELDER) and e["kal"] == kal and e["render_h"]
+
+
+def test_geaenderter_text_wird_weiter_erkannt(monkeypatch):
+    """Gegenstück: dieselbe Kennung darf nur bei gleichem Text gelten."""
+    assert abwesenheit._marke("<p>a</p>") != abwesenheit._marke("<p>b</p>")
+    assert abwesenheit._marke(None) is None and abwesenheit._marke("") is not None
+    assert abwesenheit._gemerkt({"render": "<p>a</p>"}, "render") == abwesenheit._marke("<p>a</p>")
+    assert abwesenheit._gemerkt({"render_h": "k"}, "render") == "k" and abwesenheit._gemerkt({}, "render") is None

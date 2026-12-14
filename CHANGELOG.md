@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.28 — 2026-12-14 — Abwesenheit: kleinerer Zustand in der Einstellungsdatei
+
+- Der Abwesenheits-Abgleich merkt sich je Postfach nur noch eine kurze Kennung der zuletzt gesetzten Texte statt der Texte selbst. Die Einstellungsdatei bleibt dadurch auch bei mehreren tausend Postfächern klein, und jede Speicherung in der Oberfläche schreibt weniger.
+- Bestehende Einträge werden beim nächsten Abgleich automatisch umgestellt; es wird nichts neu gesetzt.
+
+**Zu tun:** nichts.
+
 ## v1.16.27 — 2026-12-14 — Abwesenheit: Kalender gebündelt, weniger Schreibvorgänge, ruhigeres Protokoll
 
 - Der Abwesenheits-Abgleich liest auch die Kalender gebündelt (bis zu 20 Abfragen in einer Anfrage an Microsoft Graph). Der Ablauf des Kalender-Zwischenspeichers ist je Postfach um bis zu 20 % verkürzt und dadurch über die Zeit verteilt; nach einem Neustart oder dem Knopf „Kalender jetzt lesen“ lesen nicht mehr alle Postfächer im selben Moment.
