@@ -202,6 +202,45 @@ def _tls() -> dict:
     return _punkt("TLS-Zertifikat", OK, f"gültig, noch {rest} Tage")
 
 
+# Warnschwelle für die Zertifikate des SMTP-Listeners (Tage). Fest, nicht LE_RENEW_DAYS: Ein separat
+# hinterlegtes Zertifikat erneuert keine Automatik, und die Schwelle der Erneuerung beschreibt nur das
+# gemeinsame.
+LISTENER_ABLAUF_TAGE = 14
+
+
+def _listener_zertifikate() -> dict:
+    """Läuft eines der Zertifikate ab, die der SMTP-Listener anbietet (separates UND gemeinsames, je Kandidat)?
+    `_tls` prüft das gemeinsame Zertifikat samt Erneuerung; diese Prüfung ergänzt das separate, das als
+    Vorgabe bedient wird. Dieselbe Kandidatenliste wie der Listener (`smtp_cert.kandidaten`)."""
+    from pathlib import Path
+    from datetime import datetime, timezone
+    import smtp_cert
+    name = "Listener-Zertifikate"
+    kandidaten = smtp_cert.kandidaten()
+    if not kandidaten:
+        return _punkt(name, OK, "Kein Zertifikat für den Listener hinterlegt (die Prüfung „TLS-Zertifikat“ meldet das).")
+    from cryptography import x509
+    probleme, ok = [], []
+    for rolle, cert, _key in kandidaten:
+        try:
+            c = x509.load_pem_x509_certificate(Path(cert).read_bytes())
+            rest = (c.not_valid_after_utc - datetime.now(timezone.utc)).days
+        except Exception as exc:                                  # noqa: BLE001
+            probleme.append(f"{rolle}: nicht lesbar ({exc})"[:120])
+            continue
+        if rest <= 0:
+            probleme.append(f"{rolle}: abgelaufen seit {-rest} Tagen")
+        elif rest <= LISTENER_ABLAUF_TAGE:
+            probleme.append(f"{rolle}: läuft in {rest} Tagen ab")
+        else:
+            ok.append(f"{rolle}: noch {rest} Tage")
+    if probleme:
+        return _punkt(name, OFFEN, "; ".join(probleme + ok) + ".",
+                      "Einstellungen → Erweitert → „SMTP-Zertifikat (separat)“: neues Zertifikat hinterlegen "
+                      "oder das separate entfernen (dann gilt das gemeinsame), danach neu starten.")
+    return _punkt(name, OK, "; ".join(ok))
+
+
 def _tls_neustart() -> dict:
     """Bedient der Dienst das Zertifikat, das auf der Platte liegt? Nach jeder
     Ausstellung wirkt das neue erst mit dem Neustart (tls_stand)."""
@@ -1499,7 +1538,7 @@ def _quell_ip_liste_leer() -> dict:
     return p if p["zustand"] == OFFEN else _punkt("Quell-IP-Liste leer", OK, p.get("befund", ""))
 
 
-PRUEFUNGEN = (_aussenadresse, _tls, _tls_neustart, _anmeldung, _naa, _exchange,
+PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmeldung, _naa, _exchange,
               _postfaecher, _signaturvorlage, _vorlage_standard_doppelt, _rueckweg, _regel_empfaenger, _regel_kennung,
               _regel_auto_ausnahme, _implicit_anmeldung,
               _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
@@ -1529,6 +1568,7 @@ NUR_MIT_GATEWAY = {
     "_erneuerung_unentschieden": "S/MIME-Erneuerung offen",
     "_ablauf_ohne_erneuerung": "S/MIME-Zertifikat läuft ohne Erneuerung ab",
     "_tls_rueckweg": "TLS-Prüfung des Rückwegs",
+    "_listener_zertifikate": "Zertifikate des SMTP-Listeners",
     "_direktversand_probe": "Direktversand",
     "_dmarc_berichte": "DMARC-Berichte",
     "_smime_regeln_stand": "S/MIME-Regeln",

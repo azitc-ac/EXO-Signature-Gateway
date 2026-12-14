@@ -353,13 +353,7 @@ def _build_tls_context() -> ssl.SSLContext | None:
     # der angefragte Name zu einem ANDEREN vorliegenden Zert, wird dieses
     # präsentiert. Reihenfolge = Vorrang des Default-Zerts.
     import smtp_cert
-    kandidaten: list[tuple[str, str]] = []
-    sep = smtp_cert.pfade()
-    if sep:
-        kandidaten.append(sep)
-    gemeinsam = (str(config.SMTP_TLS_CERT), str(config.SMTP_TLS_KEY))
-    if gemeinsam != sep and Path(gemeinsam[0]).exists() and Path(gemeinsam[1]).exists():
-        kandidaten.append(gemeinsam)
+    kandidaten: list[tuple[str, str]] = [(c, k) for _rolle, c, k in smtp_cert.kandidaten()]
     # Zweite Fassung, die ein Client-Zertifikat anfordert (exo_erkennung):
     # gewählt je Verbindung in _LenientSMTP.smtp_STARTTLS.
     import runtime_state

@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.2 — 2026-12-14 — Aufgabe: ablaufendes Zertifikat des SMTP-Listeners
+
+- Du bekommst rechtzeitig Bescheid, wenn ein Zertifikat des SMTP-Listeners abläuft: Die neue Aufgabe „Ablaufendes Zertifikat des SMTP-Listeners erneuern“ erscheint, sobald das separate (*Erweitert → SMTP-Zertifikat (separat)*) oder das gemeinsame Zertifikat in 14 Tagen oder weniger abläuft, abgelaufen oder nicht lesbar ist. Sie verlinkt die Karte, die Abnahme zeigt den Punkt offen.
+- Das separate Zertifikat ist die Vorgabe, wenn ein Absender keinen oder einen unpassenden Namen angibt; ein abgelaufenes lässt Verbindungen scheitern. Die Prüfung liest dieselbe Zertifikatsliste wie der Listener selbst.
+
+**Zu tun:** nichts.
+
 ## v1.16.1 — 2026-12-14 — Nach v1.16.0: Sammelbestellung, Abwesenheits-Abgleich, Übersicht, Verfassen-Add-in, Protokoll
 
 ### Anzeige: Graph-Token „unbekannt“, Warnbox am Verschlüsseln-Haken, Darstellungskorrekturen

@@ -83,6 +83,8 @@ AUFGABEN: tuple[Aufgabe, ...] = (
             abnahme._update_dienst, "/backup", seit="1.14.5"),
     Aufgabe("tls-zertifikat", "TLS-Zertifikat beziehen oder erneuern",
             abnahme._tls, "/setup#step-le", dringend=True),
+    Aufgabe("listener-zertifikate", "Ablaufendes Zertifikat des SMTP-Listeners erneuern",
+            abnahme._listener_zertifikate, "/advanced#smtp-cert", dringend=True),
     Aufgabe("tls-neustart", "Neu starten, damit das neue TLS-Zertifikat wirkt",
             abnahme._tls_neustart, "/setup#step-le", dringend=True),
     Aufgabe("lizenz", "Lizenz an die Zahl der Postfächer anpassen",

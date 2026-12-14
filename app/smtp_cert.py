@@ -35,6 +35,21 @@ def pfade() -> tuple[str, str] | None:
     return (str(CERT), str(KEY)) if aktiv() else None
 
 
+def kandidaten() -> list[tuple[str, str, str]]:
+    """(Rolle, Zertifikat, Schlüssel) der Zertifikate, die der Listener anbietet — in der Reihenfolge des
+    Vorrangs: das erste ist das Vorgabe-Zertifikat bei fehlendem oder unpassendem SNI. EINE Quelle für den
+    Listener (main) und die Ablaufprüfung (abnahme), damit beide dieselben Zertifikate meinen.
+    Rolle: „separat“ (DATA_DIR/smtp_tls) oder „gemeinsam“ (config.SMTP_TLS_CERT)."""
+    liste: list[tuple[str, str, str]] = []
+    sep = pfade()
+    if sep:
+        liste.append(("separat", sep[0], sep[1]))
+    gemeinsam = (str(config.SMTP_TLS_CERT), str(config.SMTP_TLS_KEY))
+    if gemeinsam != sep and Path(gemeinsam[0]).exists() and Path(gemeinsam[1]).exists():
+        liste.append(("gemeinsam", gemeinsam[0], gemeinsam[1]))
+    return liste
+
+
 def zert_namen(cert_path: str) -> set[str]:
     """Hostnamen, die ein Zertifikat abdeckt: alle SAN-DNS-Einträge, plus der
     CN als Rückfall. Kleingeschrieben zurückgegeben. Für die SNI-Auswahl im
