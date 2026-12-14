@@ -152,7 +152,8 @@ def _retry_after(kopf) -> float:
         return _PAUSE_STANDARD_S
 
 
-async def _batch_lesen(client, token: str, pfade: list[str]) -> dict[str, tuple[int, dict]]:
+async def _batch_lesen(client, token: str, pfade: list[str],
+                       kopf: dict | None = None) -> dict[str, tuple[int, dict]]:
     """GET `pfade` (relativ zu v1.0) gebündelt → {pfad: (status, rumpf)} für alle ENDGÜLTIGEN Antworten. Bei 429
     wartet der ganze Poll auf das größte Retry-After der Bündelantwort und die betroffenen Pfade kommen in die nächste
     Runde (höchstens _WIEDERHOLUNGEN); bei 5xx genau eine Wiederholung. Was danach offen bleibt, fehlt im Ergebnis
@@ -173,7 +174,8 @@ async def _batch_lesen(client, token: str, pfade: list[str]) -> dict[str, tuple[
 
         async def _eine(gruppe: list[str]) -> None:
             nonlocal pause
-            rumpf = {"requests": [{"id": str(i), "method": "GET", "url": p} for i, p in enumerate(gruppe)]}
+            rumpf = {"requests": [{"id": str(i), "method": "GET", "url": p, **({"headers": kopf} if kopf else {})}
+                                  for i, p in enumerate(gruppe)]}
             async with sem:
                 try:
                     resp = await client.post(f"{_GRAPH}/$batch", json=rumpf, timeout=30,
@@ -217,16 +219,27 @@ async def _batch_lesen(client, token: str, pfade: list[str]) -> dict[str, tuple[
     return fertig
 
 
-async def _vorab_lesen(upns: list[str], token: str) -> None:
-    """Abwesenheit aller Graph-Postfächer und die noch nicht gemerkten Profile gebündelt lesen (siehe oben)."""
+async def _vorab_lesen(upns: list[str], token: str, kalender: list[str] | None = None,
+                       jetzt=None) -> None:
+    """Abwesenheit aller Graph-Postfächer, die noch nicht gemerkten Profile und die Kalender der genannten Postfächer
+    (`kalender`: die, deren Cache abgelaufen ist und die ihn brauchen) gebündelt lesen (siehe oben)."""
+    from datetime import datetime, timezone
     _batch_vorab.clear()
+    _batch_kalender.clear()
     if not upns:
         return
     felder = graph_client._build_select_fields()
     pfad_abw = {u: f"/users/{u}/mailboxSettings/automaticRepliesSetting" for u in upns}
     pfad_prof = {u: f"/users/{u}?$select={felder}" for u in upns if not graph_client.profil_im_speicher(u)}
+    jetzt = jetzt or datetime.now(timezone.utc)
+    pfad_kal = {u: _kalender_pfad(u, jetzt) for u in (kalender or [])}
     async with _http() as client:
         erg = await _batch_lesen(client, token, list(pfad_abw.values()) + list(pfad_prof.values()))
+        erg_kal = (await _batch_lesen(client, token, list(pfad_kal.values()), kopf={"Prefer": 'outlook.timezone="UTC"'})
+                   if pfad_kal else {})
+    for u, p in pfad_kal.items():
+        if p in erg_kal and erg_kal[p][0] in (200, 403):
+            _batch_kalender[u.lower()] = erg_kal[p]
     for u, p in pfad_abw.items():
         if p in erg and erg[p][0] in (200, 403):
             _batch_vorab[u.lower()] = erg[p]
@@ -241,10 +254,32 @@ def _state() -> dict:
     return dict(settings_store.get(_STATE_KEY) or {})
 
 
-def _state_speichern(state: dict) -> None:
-    # force_update: Subprozess-sicher NICHT nötig (läuft im Scheduler-Thread), aber
-    # der Wert ist Laufzeitzustand und gehört nicht durch nur_bekannte() gefiltert.
-    settings_store.force_update({_STATE_KEY: state})
+def _state_arbeitskopie() -> tuple[dict, dict]:
+    """(Arbeitskopie, Fingerabdrücke) des Zustands für einen Poll. Die Kopie ist tief: Der Poll ändert Einträge an Ort
+    und Stelle, und die gespeicherten Einträge dürfen dabei nicht schon vor dem Schreiben mitwandern — sonst lässt sich
+    „geändert“ nicht von „gleich“ trennen. Die Fingerabdrücke halten fest, was der Poll VORFAND; nur Einträge, die er
+    selbst verändert hat, schreibt er zurück (ein Eintrag, den währenddessen die Oberfläche geändert hat, bleibt)."""
+    import copy
+    gespeichert = _state()
+    return copy.deepcopy(gespeichert), {u: _fingerabdruck(e) for u, e in gespeichert.items()}
+
+
+def _fingerabdruck(eintrag) -> bytes:
+    import hashlib
+    return hashlib.sha1(json.dumps(eintrag, sort_keys=True, default=str).encode("utf-8")).digest()
+
+
+def _state_geaendert(state: dict, vorher: dict) -> dict:
+    """Die Einträge, die der Poll gegenüber dem Vorgefundenen geändert oder neu angelegt hat."""
+    return {u: e for u, e in state.items() if vorher.get(u) != _fingerabdruck(e)}
+
+
+def _state_speichern(state: dict, nur: list[str] | None = None) -> None:
+    """Einträge des Zustands speichern — NUR die genannten (`nur`, Kleinschreibung), ohne `nur` alle von `state`.
+    Fremde Einträge, die ein anderer Faden geändert hat, bleiben (settings_store.sammelschreiben). Wer nur EINEN
+    Postfach-Eintrag geändert hat (Self-Service), nennt ihn."""
+    eintraege = state if nur is None else {u: state[u] for u in nur if u in state}
+    settings_store.sammelschreiben(zusammenfuehren={_STATE_KEY: eintraege})
 
 
 # ── Zeitraum-Text ─────────────────────────────────────────────────────────────
@@ -856,6 +891,18 @@ def _fenster_texte(start_raw: dict, end_raw: dict) -> Zeitraum:
     return _zeitraum_aus(_lokal_datum(start_raw), _lokal_datum(end_raw))
 
 
+_batch_kalender: dict[str, tuple[int, dict]] = {}     # upn → (Status, Rumpf) der gebündelt gelesenen Kalenderabfrage
+
+
+def _kalender_pfad(upn: str, jetzt) -> str:
+    """Pfad der Kalenderabfrage (relativ zu v1.0) — die EINE Fassung für Einzel- und Bündelabruf."""
+    from datetime import timedelta
+    von = jetzt.strftime("%Y-%m-%dT%H:%M:%S")
+    bis = (jetzt + timedelta(days=_LOOKAHEAD_TAGE)).strftime("%Y-%m-%dT%H:%M:%S")
+    return (f"/users/{upn}/calendarView?startDateTime={von}&endDateTime={bis}"
+            f"&$select=start,end,showAs,sensitivity,isAllDay&$top=100&$orderby=start/dateTime")
+
+
 async def _kalender_oof_events(upn: str, token: str) -> list[dict]:
     """Alle qualifizierenden „Abwesend"-Kalendertermine, sortiert nach Start.
 
@@ -879,25 +926,29 @@ async def _kalender_oof_events(upn: str, token: str) -> list[dict]:
         # derselben Form wie Graph — die Auswertung unten bleibt EINE.
         events = await _ews_kalender(upn, jetzt, jetzt + timedelta(days=_LOOKAHEAD_TAGE))
         return _qualifizierende(events, min_h)
-    von = jetzt.strftime("%Y-%m-%dT%H:%M:%S")
-    bis = (jetzt + timedelta(days=_LOOKAHEAD_TAGE)).strftime("%Y-%m-%dT%H:%M:%S")
-    url = (f"{_GRAPH}/users/{upn}/calendarView?startDateTime={von}&endDateTime={bis}"
-           f"&$select=start,end,showAs,sensitivity,isAllDay&$top=100&$orderby=start/dateTime")
+    vorab = _batch_kalender.pop(upn.lower(), None)
+    url = _kalender_pfad(upn, jetzt)
     try:
-        async with _http() as client:
-            resp = await client.get(url, headers={
-                "Authorization": f"Bearer {token}",
-                "Prefer": 'outlook.timezone="UTC"'}, timeout=20)   # → start/end kommen in UTC
-        if resp.status_code == 403:
-            grund = ("Zugriffsrichtlinie der App" if zugriff_ursache(resp.text) == RICHTLINIE
+        if vorab is not None:
+            status, rumpf, fehlertext = vorab[0], vorab[1], json.dumps(vorab[1])
+        else:
+            async with _http() as client:
+                resp = await client.get(f"{_GRAPH}{url}", headers={
+                    "Authorization": f"Bearer {token}",
+                    "Prefer": 'outlook.timezone="UTC"'}, timeout=20)   # → start/end kommen in UTC
+            status, fehlertext = resp.status_code, getattr(resp, "text", "")
+            rumpf = resp.json() if 200 <= status < 300 else {}
+        if status == 403:
+            grund = ("Zugriffsrichtlinie der App" if zugriff_ursache(fehlertext) == RICHTLINIE
                      else "Berechtigung Calendars.Read fehlt")
             log.warning("OOO-Kalender: kein Zugriff auf %s (%s)", upn, grund)
             # NICHT [] liefern: Das hieße „keine Termine“, und die Rücknahme einer
             # Auto-Abwesenheit (setze_fuer_postfach) hielte es für einen gelöschten
             # Termin. kalender_events speichert es mit Fehlermarke.
             raise PermissionError(f"Kalender {upn}: {grund}")
-        resp.raise_for_status()
-        events = resp.json().get("value", [])
+        if not 200 <= status < 300:
+            raise RuntimeError(f"HTTP {status}")
+        events = rumpf.get("value", [])
     except Exception as exc:                                       # noqa: BLE001
         log.warning("OOO-Kalender lesen für %s fehlgeschlagen: %s", upn, exc)
         raise      # echter Fehler → NICHT cachen (siehe Docstring)
@@ -1021,6 +1072,27 @@ def _kalender_auto_an(sender_cfg: dict) -> bool:
     return bool(v)
 
 
+def _kal_faktor(upn: str) -> float:
+    """Je Postfach fester Faktor in [0,8; 1,0] auf die Cache-Laufzeit: Die Kalender liefen sonst alle im selben Takt
+    ab (nach einem Neustart oder dem Knopf „Kalender jetzt lesen“ lesen alle Postfächer zugleich). Nur VERKÜRZT, damit
+    „spätestens nach OOO_CALENDAR_REFRESH_HOURS“ gilt."""
+    import hashlib
+    return 0.8 + 0.2 * (hashlib.sha1(upn.lower().encode("utf-8")).digest()[0] / 255.0)
+
+
+def _kal_abgelaufen(upn: str, kal: dict, jetzt) -> bool:
+    """Ist der Kalender-Cache dieses Postfachs abgelaufen (oder fehlt er)?"""
+    from datetime import datetime
+    if kal.get("v") != _KAL_STAND or not kal.get("ts"):
+        return True
+    refresh_h = float(settings_store.get("OOO_CALENDAR_REFRESH_HOURS") or 6)
+    try:
+        alter = (jetzt - datetime.fromisoformat(kal["ts"])).total_seconds()
+    except ValueError:
+        return True        # unlesbarer Zeitstempel → als abgelaufen behandeln
+    return alter >= refresh_h * 3600 * _kal_faktor(upn)
+
+
 async def kalender_events(upn: str, token: str, state: dict,
                           *, force: bool = False) -> list[dict]:
     """Qualifizierende „Abwesend"-Termine — aus dem Cache bedient.
@@ -1051,15 +1123,9 @@ async def kalender_events(upn: str, token: str, state: dict,
     kal = merk.get("kal") or {}
     if kal.get("v") != _KAL_STAND:
         kal = {}          # älteres Cache-Format (ganztägige Termine anders berechnet)
-    refresh_h = float(settings_store.get("OOO_CALENDAR_REFRESH_HOURS") or 6)
     jetzt = datetime.now(timezone.utc)
-    if kal.get("ts") and not force:
-        try:
-            alter = (jetzt - datetime.fromisoformat(kal["ts"])).total_seconds()
-            if alter < refresh_h * 3600:
-                return list(kal.get("events") or [])
-        except ValueError:
-            pass   # unlesbarer Zeitstempel → als abgelaufen behandeln
+    if not force and not _kal_abgelaufen(upn, kal, jetzt):
+        return list(kal.get("events") or [])
     try:
         events = await _kalender_oof_events(upn, token)
     except PermissionError:
@@ -1419,11 +1485,47 @@ def _aktive_postfaecher(mailbox_cfg: dict) -> list[tuple[str, dict]]:
     return out
 
 
-def _persist_last(summary: dict) -> None:
-    """Zählung des letzten Laufs merken — für die laufende Zahl in Tagesbericht
-    und Übersicht (Sichtbarkeit gegen stillen Ausfall)."""
+_LAST_FACHLICH = ("aktiv", GESETZT, UNVERAENDERT, KEINE_VORLAGE, KEIN_ZUGRIFF, FEHLER, UEBERSPRUNGEN, "gesamt",
+                  "kein_token", "uebersprungen_code")
+
+
+def _kalender_faellig(graph_upns: list[str], postfaecher: list, mailbox_cfg: dict, state: dict) -> list[str]:
+    """Graph-Postfächer, deren Kalender dieser Poll lesen wird: Kalenderlesen an, Postfach braucht ihn (Vorlage bzw.
+    Automatik) und der Cache ist abgelaufen."""
     from datetime import datetime, timezone
-    settings_store.force_update({_LAST_KEY: {**summary, "ts": datetime.now(timezone.utc).isoformat()}})
+    if not kalender_lesen():
+        return []
+    jetzt = datetime.now(timezone.utc)
+    graph = set(graph_upns)
+    faellig = []
+    for upn, cfg in postfaecher:
+        if upn not in graph:
+            continue
+        vorlage = oof_vorlage_fuer(upn, mailbox_cfg, cfg)
+        if not vorlage or not _braucht_kalender(cfg, vorlage):
+            continue
+        if _kal_abgelaufen(upn, (state.get(upn.lower()) or {}).get("kal") or {}, jetzt):
+            faellig.append(upn)
+    return faellig
+
+
+def _persist_last(summary: dict, state: dict | None = None, vorher: dict | None = None) -> None:
+    """Zählung des letzten Laufs merken — für die laufende Zahl in Tagesbericht und Übersicht (Sichtbarkeit gegen
+    stillen Ausfall) — zusammen mit den geänderten Zustandseinträgen in EINEM Schreibvorgang.
+
+    Geschrieben wird nur, wenn sich etwas ändert: der Zustand (Einträge, die der Poll geändert hat) oder die Zählung.
+    Zeitpunkt und Dauer ändern sich bei jedem Lauf; sie stehen dann nur im Speicher (der Lesestand für die Oberfläche
+    stimmt) und gelangen mit dem nächsten echten Schreiben auf die Platte. Ein Lauf ohne Änderung schreibt nichts."""
+    from datetime import datetime, timezone
+    neu = {**summary, "ts": datetime.now(timezone.utc).isoformat()}
+    alt = settings_store.get(_LAST_KEY) or {}
+    fachlich_gleich = all(alt.get(k) == neu.get(k) for k in _LAST_FACHLICH)
+    aenderungen = _state_geaendert(state, vorher) if state is not None else {}
+    kw = {"zusammenfuehren": {_STATE_KEY: aenderungen}} if aenderungen else {}
+    if fachlich_gleich:
+        settings_store.sammelschreiben(fluechtig={_LAST_KEY: neu}, **kw)
+    else:
+        settings_store.sammelschreiben(ersetzen={_LAST_KEY: neu}, **kw)
 
 
 def funktion_aktiv() -> bool:
@@ -1486,7 +1588,7 @@ async def poll_alle(kalender_frisch: bool = False) -> dict:
         _persist_last(ergebnis)
         return ergebnis
 
-    state = _state()
+    state, state_vorher = _state_arbeitskopie()
     if kalender_frisch:
         for upn, _cfg in postfaecher:
             kal = (state.get(upn.lower()) or {}).get("kal")
@@ -1502,6 +1604,7 @@ async def poll_alle(kalender_frisch: bool = False) -> dict:
                 log.warning("OOO für %s fehlgeschlagen: %s", upn, exc)
                 return FEHLER
 
+    abbruch = True
     try:
         # Ein Client mit Verbindungspool für alle Abfragen dieses Polls (statt je Abruf neuer TLS-Aufbau).
         async with httpx.AsyncClient(limits=httpx.Limits(
@@ -1509,7 +1612,9 @@ async def poll_alle(kalender_frisch: bool = False) -> dict:
             marke = _poll_client.set(gemeinsam)
             try:
                 try:
-                    await _vorab_lesen([u for u, _c in postfaecher if not _ueber_ews(u)], token)
+                    graph_upns = [u for u, _c in postfaecher if not _ueber_ews(u)]
+                    await _vorab_lesen(graph_upns, token, kalender=_kalender_faellig(
+                        graph_upns, postfaecher, mailbox_cfg, state))
                 except Exception as exc:                           # noqa: BLE001
                     log.warning("OOO-Poll: gebündeltes Lesen fehlgeschlagen, Einzelabfragen: %s", exc)
                 ergebnisse = await asyncio.gather(*[_einen(u, c) for u, c in postfaecher])
@@ -1517,12 +1622,15 @@ async def poll_alle(kalender_frisch: bool = False) -> dict:
                 _poll_client.reset(marke)
         for ergebnis in ergebnisse:
             zaehlung[ergebnis] = zaehlung.get(ergebnis, 0) + 1
+        abbruch = False
     finally:
-        # State EINMAL persistieren (statt je Postfach) — auch bei Teilabbruch, damit
-        # bereits gesetzte Postfächer ihre „zuletzt gesetzt"-Marke behalten und beim
-        # nächsten Poll nicht erneut gePATCHt werden (Dedup-Reset vermeiden).
-        _state_speichern(state)
+        # Bei Abbruch (Ausnahme, Herunterfahren) den bisherigen Zustand noch sichern, damit bereits gesetzte Postfächer
+        # ihre „zuletzt gesetzt"-Marke behalten und beim nächsten Poll nicht erneut gePATCHt werden. Im Normalfall
+        # schreibt unten EIN Vorgang Zustand und Zählung zusammen (_persist_last).
         _batch_vorab.clear()
+        _batch_kalender.clear()
+        if abbruch:
+            _state_speichern(state, nur=list(_state_geaendert(state, state_vorher)))
 
     if zaehlung[KEIN_ZUGRIFF]:
         _stand = zugriff_stand()
@@ -1555,7 +1663,7 @@ async def poll_alle(kalender_frisch: bool = False) -> dict:
                 "dauer_s": round(dauer, 1), "drosselung": _drosselung["n"]}
     if zaehlung[UEBERSPRUNGEN]:
         ergebnis["uebersprungen_code"] = ursache_code
-    _persist_last(ergebnis)
+    _persist_last(ergebnis, state, state_vorher)
     return ergebnis
 
 

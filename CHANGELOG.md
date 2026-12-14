@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.27 — 2026-12-14 — Abwesenheit: Kalender gebündelt, weniger Schreibvorgänge, ruhigeres Protokoll
+
+- Der Abwesenheits-Abgleich liest auch die Kalender gebündelt (bis zu 20 Abfragen in einer Anfrage an Microsoft Graph). Der Ablauf des Kalender-Zwischenspeichers ist je Postfach um bis zu 20 % verkürzt und dadurch über die Zeit verteilt; nach einem Neustart oder dem Knopf „Kalender jetzt lesen“ lesen nicht mehr alle Postfächer im selben Moment.
+- Der Abgleich schreibt `settings.json` nur noch, wenn sich Zustand oder Zählung ändern, und dann in einem Vorgang statt in zweien. Speichert die Oberfläche während eines Laufs den Eintrag eines Postfachs, bleibt diese Änderung erhalten und wird nicht mehr von der älteren Fassung des Laufs überschrieben.
+- Ist die lokale Exchange nicht erreichbar, steht im Protokoll eine einzige Warnung mit Ursache statt je einer Zeile pro Hybrid-Postfach.
+
+**Zu tun:** nichts.
+
 ## v1.16.26 — 2026-12-14 — Abwesenheit: Ursache bei nicht erreichbarer lokaler Exchange
 
 - Die Meldung zu übersprungenen Hybrid-Postfächern nennt jetzt die Ursache: „Anmeldung abgelehnt (Zugangsdaten prüfen)“ verlangt eine Handlung, „nicht erreichbar (Verbindung/TLS/ausgelastet)“ meist nicht. Sie steht im Protokoll, im Dashboard und im Tagesbericht; die Zählung bleibt „übersprungen“.

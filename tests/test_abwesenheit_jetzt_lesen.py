@@ -31,7 +31,7 @@ def anlage(monkeypatch):
                         lambda cfg: [("a@firma.at", {}), ("b@firma.at", {})])
     monkeypatch.setattr(abwesenheit, "_state", lambda: state)
     monkeypatch.setattr(abwesenheit, "_state_speichern", lambda s: None)
-    monkeypatch.setattr(abwesenheit, "_persist_last", lambda e: None)
+    monkeypatch.setattr(abwesenheit, "_persist_last", lambda e, *a: None)
 
     async def token():
         return "tok"

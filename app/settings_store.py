@@ -1380,6 +1380,45 @@ def aendern(schluessel: str, fn: Callable, nur_bei_aenderung: bool = True) -> bo
         return True
 
 
+def sammelschreiben(zusammenfuehren: dict[str, dict] | None = None, ersetzen: dict | None = None,
+                    fluechtig: dict | None = None) -> bool:
+    """Mehrere Werte in EINEM Vorgang schreiben — und nur, wenn sich etwas ändert.
+
+    zusammenfuehren: {Schlüssel: {Eintrag: Wert}} — setzt nur die genannten Einträge in das gespeicherte Wörterbuch;
+        Einträge, die ein anderer Faden inzwischen geändert hat und die hier nicht vorkommen, bleiben erhalten (kein
+        „Lesen, ändern, ALLES zurückschreiben“ über eine ältere Fassung). Ist der übergebene Wert dasselbe Objekt wie
+        der gespeicherte (in-place geändert), gilt er als geändert.
+    ersetzen: {Schlüssel: Wert} — ersetzt den Wert, wenn er sich unterscheidet.
+    fluechtig: {Schlüssel: Wert} — nur im Speicher aktualisiert (Lesestand für Oberfläche und Berichte), ohne zu
+        schreiben; auf die Platte kommt er beim nächsten echten Schreibvorgang. Für Laufzeitmarken, die sich bei jedem
+        Lauf ändern, ohne dass sich fachlich etwas ändert.
+    Rückgabe: True, wenn geschrieben wurde."""
+    _nur_aendern_pruefen({**(zusammenfuehren or {}), **(ersetzen or {}), **(fluechtig or {})})
+    with _lock:
+        if not _data:
+            init()
+        geaendert = False
+        for schluessel, eintraege in (zusammenfuehren or {}).items():
+            bestand = _data.get(schluessel)
+            if not isinstance(bestand, dict):
+                bestand, geaendert = {}, True
+            for k, v in eintraege.items():
+                if bestand.get(k) is v or bestand.get(k) != v:
+                    bestand[k] = v
+                    geaendert = True
+            _data[schluessel] = bestand
+        for schluessel, wert in (ersetzen or {}).items():
+            if _data.get(schluessel) != wert:
+                _data[schluessel] = wert
+                geaendert = True
+        for schluessel, wert in (fluechtig or {}).items():
+            _data[schluessel] = wert
+        if geaendert:
+            _hochzaehlen()
+            _save()
+        return geaendert
+
+
 def entfernen(schluessel: str) -> bool:
     """Einen gespeicherten Schlüssel samt Wert löschen (z. B. nach der Übernahme in eine eigene
     Datenbank). True, wenn er da war."""

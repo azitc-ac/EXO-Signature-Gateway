@@ -482,14 +482,16 @@ def test_poll_persistiert_state_einmal_und_verarbeitet_alle(monkeypatch):
     monkeypatch.setattr(abwesenheit, "oof_vorlage_fuer", lambda *a: "Firma")
     monkeypatch.setattr(signature_engine, "render",
                         lambda u, template_name=None, extra=None: ("<p>OOF</p>", "OOF"))
-    monkeypatch.setattr(abwesenheit, "_state_speichern", lambda st: speichern.append(1))
-    monkeypatch.setattr(abwesenheit, "_persist_last", lambda s: None)
+    monkeypatch.setattr(abwesenheit, "_state_speichern", lambda st, nur=None: speichern.append("einzeln"))
+    monkeypatch.setattr(abwesenheit, "_persist_last", lambda s, st=None, v=None: speichern.append(
+        sorted(abwesenheit._state_geaendert(st, v))))
     monkeypatch.setattr(settings_store, "get",
                         lambda k, d=None: {"OOO_ENABLED": True, "ABWESENHEIT_AKTIV": True, "MAILBOX_CONFIG": {"x": 1},
                                            "OOO_CALENDAR_AUTO": False}.get(k, d))
     r = _run(abwesenheit.poll_alle())
     assert r["gesamt"] == 3 and r[abwesenheit.GESETZT] == 3
-    assert speichern == [1], f"State muss genau EINMAL persistiert werden, war {len(speichern)}×"
+    assert speichern == [["a@x.example", "b@x.example", "c@x.example"]], (
+        f"Zustand und Zählung müssen in EINEM Vorgang geschrieben werden, war {speichern}")
 
 
 def test_poll_persistiert_letzten_lauf(monkeypatch):
@@ -498,7 +500,9 @@ def test_poll_persistiert_letzten_lauf(monkeypatch):
     store = {"OOO_ENABLED": True, "ABWESENHEIT_AKTIV": True, "MAILBOX_CONFIG": {}}
     captured: dict = {}
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: store.get(k, d))
-    monkeypatch.setattr(settings_store, "force_update", lambda patch: captured.update(patch))
+    monkeypatch.setattr(settings_store, "sammelschreiben",
+                        lambda zusammenfuehren=None, ersetzen=None, fluechtig=None: captured.update(
+                            {**(ersetzen or {}), **(fluechtig or {})}))
     r = _run(abwesenheit.poll_alle())
     assert r["aktiv"] is True and r["gesamt"] == 0
     assert "_OOO_LAST" in captured
@@ -1187,7 +1191,7 @@ def _poll_mit_fake(monkeypatch, antworten, letzte):
     monkeypatch.setattr(signature_engine, "render",
                         lambda u, template_name=None, extra=None: ("<p>OOF</p>", "OOF"))
     monkeypatch.setattr(abwesenheit, "_state_speichern", lambda st: None)
-    monkeypatch.setattr(abwesenheit, "_persist_last", lambda s: letzte.update(s))
+    monkeypatch.setattr(abwesenheit, "_persist_last", lambda s, *a: letzte.update(s))
     monkeypatch.setattr(settings_store, "get",
                         lambda k, d=None: {"OOO_ENABLED": True, "ABWESENHEIT_AKTIV": True, "MAILBOX_CONFIG": {"x": 1},
                                            "OOO_CALENDAR_AUTO": False}.get(k, d))

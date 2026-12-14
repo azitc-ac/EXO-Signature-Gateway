@@ -196,8 +196,8 @@ def _ausfall_merken(exc: "EwsFehler") -> None:
                          "detail": exc.detail, "seit": _ausfall.get("seit", jetzt),
                          "uebersprungen": _ausfall.get("uebersprungen", 0)})
     if neu:
-        log.warning("EWS: Anbindung gestört (%s) — weitere Aufrufe %d s lang ohne Netz "
-                    "übersprungen", exc.code, AUSFALL_PAUSE_S)
+        log.warning("EWS: Anbindung gestört (%s: %s) — weitere Aufrufe %d s lang ohne Netz "
+                    "übersprungen", exc.code, exc.detail, AUSFALL_PAUSE_S)
 
 
 def _ausfall_vorbei() -> None:
@@ -922,14 +922,18 @@ def _aufruf(ziel: str, was: str, umschlag: bytes, teilweise: bool = False,
     try:
         _ausfall_pruefen()
     except EwsFehler as exc:
-        log.info("EWS %s für %s: übersprungen (Ausfallsperre, %s)", was, ziel, exc.code)
+        # Je Postfach auf DEBUG: Bei Hunderten Hybrid-Postfächern wären es Hunderte Zeilen je Lauf; die eine
+        # Sammelzeile (abwesenheit.poll_alle bzw. „Anbindung gestört“ unten) nennt Ursache und Zahl.
+        log.debug("EWS %s für %s: übersprungen (Ausfallsperre, %s)", was, ziel, exc.code)
         raise
     try:
         status, roh = _senden(ziel, umschlag)
         root = antwort_pruefen(status, roh, teilweise)
     except EwsFehler as exc:
-        (log.info if exc.code in erwartet else log.warning)("EWS %s für %s: fehlgeschlagen nach %.2f s — %s", was, ziel,
-                    time.monotonic() - t0, exc)
+        # Ein Ausfall der ANBINDUNG meldet `_ausfall_merken` EINMAL (WARNING); die Zeilen je Postfach, die zugleich
+        # unterwegs waren, stehen auf DEBUG.
+        stufe = log.debug if exc.ausfall else (log.info if exc.code in erwartet else log.warning)
+        stufe("EWS %s für %s: fehlgeschlagen nach %.2f s — %s", was, ziel, time.monotonic() - t0, exc)
         if exc.ausfall:
             _ausfall_merken(exc)
         else:

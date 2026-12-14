@@ -59,7 +59,7 @@ def _poll(monkeypatch, status):
     monkeypatch.setattr(abwesenheit, "oof_vorlage_fuer", lambda *a: "Firma")
     monkeypatch.setattr(signature_engine, "render", lambda u, template_name=None, extra=None: ("<p>OOF</p>", "OOF"))
     monkeypatch.setattr(abwesenheit, "_state_speichern", lambda st: None)
-    monkeypatch.setattr(abwesenheit, "_persist_last", lambda s: letzte.update(s))
+    monkeypatch.setattr(abwesenheit, "_persist_last", lambda s, *a: letzte.update(s))
     monkeypatch.setattr(abwesenheit, "_ueber_ews", lambda u: False)
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: {
         "OOO_ENABLED": True, "ABWESENHEIT_AKTIV": True, "MAILBOX_CONFIG": {"x": 1}, "OOO_CALENDAR_AUTO": False}.get(k, d))
