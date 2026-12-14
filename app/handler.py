@@ -10,6 +10,7 @@ import email.utils
 import logging
 import re
 import smtplib
+import threading
 import time
 
 import config
@@ -97,6 +98,7 @@ _in_flight: int = 0
 # only once per logical email (Exchange delivers multi-recipient mail as separate
 # SMTP transactions, all with the same Message-ID).
 _processed_mids: dict[str, float] = {}
+_processed_mids_sperre = threading.Lock()      # Prüfen und Eintragen in EINEM Griff (mehrere Arbeiter-Fäden)
 _MID_WINDOW_S = 120
 
 
@@ -104,12 +106,13 @@ def _is_first_for_mid(sender: str, mid: str) -> bool:
     """Return True (and register) only for the first processing of this sender+MID."""
     key = f"{sender.lower()}:{mid}"
     now = time.monotonic()
-    for k in [k for k, t in _processed_mids.items() if now - t > _MID_WINDOW_S]:
-        del _processed_mids[k]
-    if key in _processed_mids:
-        return False
-    _processed_mids[key] = now
-    return True
+    with _processed_mids_sperre:
+        for k in [k for k, t in _processed_mids.items() if now - t > _MID_WINDOW_S]:
+            del _processed_mids[k]
+        if key in _processed_mids:
+            return False
+        _processed_mids[key] = now
+        return True
 
 
 _AUFRAEUM_TAKT = (8, 20, 45)    # Sekunden zwischen den Suchdurchgängen

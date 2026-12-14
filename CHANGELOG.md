@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.4 — 2026-12-14 — Schutz vor Doppelversand hält bei gleichzeitiger Verarbeitung
+
+- Die Erkennung „dieselbe Mail schon bearbeitet“ (Aufräumen der Gesendet-Kopie) und die Sperre gegen doppeltes Senden über Graph prüfen und tragen jetzt unter einer Sperre ein. Zwei gleichzeitige Einlieferungen mit derselben Message-ID und denselben Empfängern senden damit nie beide; die zweite wartet und sieht das Ergebnis der ersten. Andere Empfängerlisten (aufgespaltene Teile derselben Mail) laufen unabhängig.
+
+**Zu tun:** nichts.
+
 ## v1.16.3 — 2026-12-14 — Aufgabe zum Listener-Zertifikat: eine Aufgabe je Zertifikat
 
 - Die Aufgabe „Ablaufendes Zertifikat des SMTP-Listeners erneuern“ meldet nur noch das separate Zertifikat (*Erweitert → SMTP-Zertifikat (separat)*). Das gemeinsame Zertifikat meldet weiterhin die Aufgabe „TLS-Zertifikat beziehen oder erneuern“, damit für dasselbe Zertifikat nicht zwei Aufgaben offen sind.

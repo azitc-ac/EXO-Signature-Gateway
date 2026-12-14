@@ -18,10 +18,13 @@ Loop prevention:
 import base64
 import email as email_mod
 import email.header
+import email.parser
 import email.policy
 import email.utils
 import logging
+import contextlib
 import re
+import threading
 import time
 
 import httpx
@@ -108,6 +111,9 @@ def _post_with_429_retry(client: httpx.Client, url: str, **kwargs) -> httpx.Resp
 # Rücklauf wird deshalb nicht verworfen, sondern mit der Fassung des ERSTEN
 # Durchlaufs geparkt (der zweite ist doppelt bearbeitet).
 _sendmail_dedup: dict[tuple, tuple] = {}
+# Mehrere Arbeiter-Fäden: die Tabelle und die Sperren je Schlüssel nur unter dieser Sperre ändern.
+_dedup_sperre = threading.Lock()
+_versand_sperren: dict[tuple, list] = {}        # Schlüssel → [RLock, Zähler der Wartenden und Haltenden]
 _SENDMAIL_DEDUP_SECS = 120
 _NMID = "X-MS-Exchange-CrossTenant-Network-Message-Id"
 
@@ -131,9 +137,10 @@ def _sendmail_pruefen(message_id: str, recipients: list[str] | None,
     if not message_id:
         return NEU, None
     now = time.monotonic()
-    for k in [k for k, v in _sendmail_dedup.items() if now - v[0] > _SENDMAIL_DEDUP_SECS]:
-        del _sendmail_dedup[k]
-    vorher = _sendmail_dedup.get(_dedup_schluessel(message_id, recipients))
+    with _dedup_sperre:
+        for k in [k for k, v in _sendmail_dedup.items() if now - v[0] > _SENDMAIL_DEDUP_SECS]:
+            del _sendmail_dedup[k]
+        vorher = _sendmail_dedup.get(_dedup_schluessel(message_id, recipients))
     if vorher is None:
         return NEU, None
     if vorher[1] == _netz_kennung(msg):
@@ -148,8 +155,38 @@ def _dedup_schluessel(message_id: str, recipients: list[str] | None) -> tuple:
 def _sendmail_vormerken(message_id: str, recipients: list[str] | None,
                         msg, mail_from: str, content_bytes: bytes) -> None:
     if message_id:
-        _sendmail_dedup[_dedup_schluessel(message_id, recipients)] = (
-            time.monotonic(), _netz_kennung(msg), mail_from, content_bytes)
+        with _dedup_sperre:
+            _sendmail_dedup[_dedup_schluessel(message_id, recipients)] = (
+                time.monotonic(), _netz_kennung(msg), mail_from, content_bytes)
+
+
+@contextlib.contextmanager
+def _versand_sperre(message_id: str, recipients: list[str] | None):
+    """Zwei Fäden mit derselben Message-ID UND denselben Empfängern dürfen nicht gleichzeitig senden: Prüfen
+    (`_sendmail_pruefen`) und Vormerken (`_sendmail_vormerken`) liegen vor und nach dem Versand, die Tabelle
+    allein schützt also nicht. Der zweite Faden wartet, bis der erste fertig ist, und sieht dann DUPLIKAT
+    (erster hat gesendet) oder NEU (erster ist gescheitert). Andere Schlüssel laufen unabhängig.
+    Wiedereintritt im selben Faden ist erlaubt (RLock)."""
+    if not message_id:
+        yield
+        return
+    schluessel = _dedup_schluessel(message_id, recipients)
+    with _dedup_sperre:
+        eintrag = _versand_sperren.setdefault(schluessel, [threading.RLock(), 0])
+        eintrag[1] += 1
+    try:
+        with eintrag[0]:
+            yield
+    finally:
+        with _dedup_sperre:
+            eintrag[1] -= 1
+            if eintrag[1] == 0:
+                _versand_sperren.pop(schluessel, None)
+
+
+def _message_id_aus(content_bytes: bytes) -> str:
+    kopf = email.parser.BytesHeaderParser(policy=email_mod.policy.compat32).parsebytes(content_bytes[:65536])
+    return (kopf.get("Message-ID") or "").strip()
 
 
 def _ruecklauf_parken(erster: tuple, rcpt_tos: list[str], mid: str) -> None:
@@ -645,6 +682,12 @@ def deliver_to_mailbox(mail_from: str, rcpt_tos: list[str], content_bytes: bytes
 
 
 def send_via_graph(mail_from: str, rcpt_tos: list[str], content_bytes: bytes) -> bool:
+    """Re-inject a signed mail via Graph API sendMail (je Message-ID und Empfängerliste nur ein Faden zugleich)."""
+    with _versand_sperre(_message_id_aus(content_bytes), rcpt_tos):
+        return _send_via_graph_unter_sperre(mail_from, rcpt_tos, content_bytes)
+
+
+def _send_via_graph_unter_sperre(mail_from: str, rcpt_tos: list[str], content_bytes: bytes) -> bool:
     """
     Re-inject a signed mail via Graph API sendMail.
     Synchronous (uses httpx.Client) to match reinject.send() interface.
@@ -778,6 +821,12 @@ def send_via_graph(mail_from: str, rcpt_tos: list[str], content_bytes: bytes) ->
 
 
 def send_via_graph_mime(mail_from: str, rcpt_tos: list[str], content_bytes: bytes) -> bool:
+    """Re-inject via Graph API als MIME (je Message-ID und Empfängerliste nur ein Faden zugleich)."""
+    with _versand_sperre(_message_id_aus(content_bytes), rcpt_tos):
+        return _send_via_graph_mime_unter_sperre(mail_from, rcpt_tos, content_bytes)
+
+
+def _send_via_graph_mime_unter_sperre(mail_from: str, rcpt_tos: list[str], content_bytes: bytes) -> bool:
     """
     Send a raw MIME message via Graph API sendMail.
     Unlike send_via_graph(), EXO passes the message through unchanged,
