@@ -853,6 +853,7 @@ def _retry_held_deliveries() -> None:
             from_addr, to_addrs, raw = roh
             try:
                 reinject.send(from_addr, to_addrs, raw, queue_on_failure=False)
+                held_mails.zustellung_protokollieren(mail_id)
                 held_mails.delete(mail_id)
                 log.info("scheduler: Zustellfehler-Mail %s erfolgreich nachgestellt", mail_id)
             except Exception as exc:                            # noqa: BLE001

@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.17 — 2026-12-14 — Nachgestellte Mails schließen ihren Zustellfehler im Protokoll ab
+
+- Scheitert die Zustellung vorübergehend (etwa „451 4.3.2 Temporary server error“ vom Zielserver), nimmt das Gateway die Mail an, legt sie in die Warteschlange und stellt sie später automatisch zu. Im Mail-Protokoll stand dazu nur die Zeile „Zustellfehler“, auch nachdem die Mail längst angekommen war. Jetzt folgt bei Erfolg die Zeile „Verzögert zugestellt“ mit Absender, Empfängern, Betreff, Message-ID und der Zahl der Versuche — beim automatischen Nachstellen ebenso wie bei der Freigabe in der Oberfläche. Scheitert die Wiederholung, bleibt es beim Fehler.
+- Mails aus Wartung oder Schleifenverdacht sind keine Zustellfehler und bekommen die Zeile nicht.
+
+**Zu tun:** nichts.
+
 ## v1.16.16 — 2026-12-14 — Dateien sicher schreiben, Speicherleiste nennt den richtigen Abschnitt
 
 - Einstellungs-, Schlüssel- und Zertifikatsdateien werden erst auf den Datenträger geschrieben und dann umbenannt; unter Linux wird zusätzlich das Verzeichnis gesichert. Ein Stromausfall zwischen Schreiben und Umbenennen lässt keine leere Datei mehr zurück. Unter Windows entfällt die Verzeichnissicherung. Das Schreiben dauert minimal länger (ein zusätzlicher Schreibabschluss je Datei); geschrieben wird nur beim Ändern von Einstellungen oder bei Schlüsselvorgängen.

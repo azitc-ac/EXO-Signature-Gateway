@@ -7,6 +7,7 @@ container restart.
 import texte
 import base64
 import email as _email_mod
+import email.header
 import json
 import logging
 import threading
@@ -431,6 +432,27 @@ def delete(mail_id: str) -> bool:
         log.info("held_mails: deleted %s", mail_id)
         return True
     return False
+
+
+def zustellung_protokollieren(mail_id: str) -> None:
+    """Eine Mail aus dem Fallnetz (Zustellfehler) ist jetzt zugestellt: im Mail-Protokoll die Zeile
+    `verzoegert_zugestellt` nachtragen, damit der frühere „Zustellfehler“ derselben Mail nicht als offen stehen
+    bleibt. Vor dem Löschen aufrufen. Andere Gründe (Wartung, Schleife …) sind keine Zustellfehler: nichts."""
+    p = _HELD_DIR / f"{mail_id}.json"
+    try:
+        d = json.loads(p.read_text(encoding="utf-8"))
+        if d.get("reason") not in ("delivery_failed", "zustellstatus_unklar"):
+            return
+        import mail_audit
+        msg = _email_mod.message_from_bytes(base64.b64decode(d["raw_mime_b64"]))
+        betreff = str(_email_mod.header.make_header(_email_mod.header.decode_header(msg.get("Subject", "") or "")))
+        versuche = int(d.get("attempts") or 0)
+        mail_audit.log_event(
+            sender=d.get("from_addr", ""), recipients=list(d.get("to_addrs") or []), subject=betreff,
+            message_id=(msg.get("Message-ID") or "").strip(), action="verzoegert_zugestellt",
+            error=f"nach Zustellfehler zugestellt (Versuche bis dahin: {versuche})")
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("held_mails: Protokollzeile zur nachgestellten Mail %s fehlgeschlagen: %s", mail_id, exc)
 
 
 def due_for_retry(now: "datetime | None" = None) -> list[str]:

@@ -45,6 +45,8 @@ def _server_aktionen() -> set[str]:
     werte |= set(re.findall(r'action="(\w+)"', src))
     # Aktionen, die ein Helfer im Auftrag des Handlers schreibt (reinject.send → ablehnung.behandeln)
     werte |= set(re.findall(r'action="(\w+)"', (WURZEL / "app/ablehnung.py").read_text(encoding="utf-8")))
+    # nachgestellte Mail aus dem Fallnetz (held_mails.zustellung_protokollieren)
+    werte |= set(re.findall(r'action="(\w+)"', (WURZEL / "app/held_mails.py").read_text(encoding="utf-8")))
     # unterdrückte Doppeleinlieferung (reinject.send → eingang_schutz.protokollieren)
     werte |= set(re.findall(r'action="(\w+)"', (WURZEL / "app/eingang_schutz.py").read_text(encoding="utf-8")))
     # _action = "…" — mehrere Zuweisungen möglich (signiert+verschlüsselt eigen)
