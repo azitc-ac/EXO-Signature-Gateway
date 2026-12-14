@@ -209,16 +209,16 @@ LISTENER_ABLAUF_TAGE = 14
 
 
 def _listener_zertifikate() -> dict:
-    """Läuft eines der Zertifikate ab, die der SMTP-Listener anbietet (separates UND gemeinsames, je Kandidat)?
-    `_tls` prüft das gemeinsame Zertifikat samt Erneuerung; diese Prüfung ergänzt das separate, das als
-    Vorgabe bedient wird. Dieselbe Kandidatenliste wie der Listener (`smtp_cert.kandidaten`)."""
+    """Läuft das separate Zertifikat des SMTP-Listeners ab (oder ist es nicht lesbar)?
+    Das gemeinsame Zertifikat deckt `_tls` samt Erneuerung ab — ein Befund, eine Aufgabe: Diese Prüfung meldet
+    nur Kandidaten, die `_tls` nicht liest. Dieselbe Kandidatenliste wie der Listener (`smtp_cert.kandidaten`)."""
     from pathlib import Path
     from datetime import datetime, timezone
     import smtp_cert
     name = "Listener-Zertifikate"
-    kandidaten = smtp_cert.kandidaten()
+    kandidaten = [k for k in smtp_cert.kandidaten() if k[0] == "separat"]
     if not kandidaten:
-        return _punkt(name, OK, "Kein Zertifikat für den Listener hinterlegt (die Prüfung „TLS-Zertifikat“ meldet das).")
+        return _punkt(name, OK, "Kein separates Zertifikat hinterlegt (das gemeinsame prüft „TLS-Zertifikat“).")
     from cryptography import x509
     probleme, ok = [], []
     for rolle, cert, _key in kandidaten:

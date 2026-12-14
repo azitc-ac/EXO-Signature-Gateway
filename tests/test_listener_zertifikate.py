@@ -1,7 +1,8 @@
 """Ablaufprüfung der Zertifikate des SMTP-Listeners: je Kandidat (separat UND gemeinsam).
 
-Geprüft werden das separate und das gemeinsame Zertifikat, auch wenn das separate als Vorgabe bedient wird.
-`smtp_cert.kandidaten()` ist die EINE Liste, aus der Listener und Prüfung lesen.
+Geprüft wird das separate Zertifikat, das als Vorgabe bedient wird. Das gemeinsame deckt die Prüfung
+„TLS-Zertifikat“ ab: ein Befund, eine Aufgabe. `smtp_cert.kandidaten()` ist die EINE Liste, aus der Listener
+und Prüfung lesen.
 """
 from __future__ import annotations
 
@@ -62,33 +63,30 @@ def umgebung(tmp_path, monkeypatch):
     return setzen
 
 
-@pytest.mark.parametrize("separat, gemeinsam, zustand, in_befund", [
-    (-1, 90, abnahme.OFFEN, "separat: abgelaufen"),            # separates abgelaufen, gemeinsames gültig
-    (5, 90, abnahme.OFFEN, "separat: läuft in"),
-    (90, 5, abnahme.OFFEN, "gemeinsam: läuft in"),
-    (-3, -3, abnahme.OFFEN, "gemeinsam: abgelaufen"),
-    (14, 90, abnahme.OFFEN, "separat: läuft in"),               # Grenze: genau 14 Tage zählt noch als „bald“
-    (60, 90, abnahme.OK, "separat: noch"),
-    (None, 90, abnahme.OK, "gemeinsam: noch"),
-    (60, None, abnahme.OK, "separat: noch"),
-    (None, 3, abnahme.OFFEN, "gemeinsam: läuft in"),
+# Je Fall: welche der beiden Aufgaben ist offen? Ein Befund, eine Aufgabe — nie beide für dasselbe Zertifikat.
+@pytest.mark.parametrize("separat, gemeinsam, neu_offen, alt_offen", [
+    (-1, 90, True, False),             # separates abgelaufen → nur die neue Aufgabe
+    (5, 90, True, False),
+    (14, 90, True, False),             # Grenze: genau 14 Tage zählt noch als „bald“
+    (60, 90, False, False),
+    (90, 5, False, True),              # gemeinsames läuft ab → nur die bestehende Aufgabe
+    (90, -3, False, True),
+    (None, 3, False, True),
+    (None, 90, False, False),
+    (60, None, False, True),           # kein gemeinsames Zertifikat: das meldet die bestehende Prüfung
+    (-1, 3, True, True),               # beide betroffen → je eine, für JE ein anderes Zertifikat
 ])
-def test_jeder_kandidat_wird_geprueft(umgebung, separat, gemeinsam, zustand, in_befund):
+def test_ein_befund_eine_aufgabe(umgebung, separat, gemeinsam, neu_offen, alt_offen):
     umgebung(separat, gemeinsam)
-    p = abnahme._listener_zertifikate()
-    assert p["zustand"] == zustand, p
-    assert in_befund in p["befund"], p
-    if zustand == abnahme.OFFEN:
-        assert p["zu_tun"]
+    neu = abnahme._listener_zertifikate()
+    alt = abnahme._tls()
+    assert (neu["zustand"] == abnahme.OFFEN) is neu_offen, neu
+    assert (alt["zustand"] == abnahme.OFFEN) is alt_offen, alt
+    if neu_offen:
+        assert neu["zu_tun"] and "separat" in neu["befund"] and "gemeinsam" not in neu["befund"]
 
 
-def test_beide_kandidaten_stehen_im_befund(umgebung):
-    umgebung(-1, 5)
-    b = abnahme._listener_zertifikate()["befund"]
-    assert "separat: abgelaufen" in b and "gemeinsam: läuft in" in b
-
-
-def test_ohne_zertifikat_ist_es_keine_meldung_dieser_pruefung(umgebung):
+def test_ohne_separates_zertifikat_ist_die_pruefung_ok(umgebung):
     p = abnahme._listener_zertifikate()
     assert p["zustand"] == abnahme.OK and "TLS-Zertifikat" in p["befund"]
 

@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.3 — 2026-12-14 — Aufgabe zum Listener-Zertifikat: eine Aufgabe je Zertifikat
+
+- Die Aufgabe „Ablaufendes Zertifikat des SMTP-Listeners erneuern“ meldet nur noch das separate Zertifikat (*Erweitert → SMTP-Zertifikat (separat)*). Das gemeinsame Zertifikat meldet weiterhin die Aufgabe „TLS-Zertifikat beziehen oder erneuern“, damit für dasselbe Zertifikat nicht zwei Aufgaben offen sind.
+
+**Zu tun:** nichts.
+
 ## v1.16.2 — 2026-12-14 — Aufgabe: ablaufendes Zertifikat des SMTP-Listeners
 
 - Du bekommst rechtzeitig Bescheid, wenn ein Zertifikat des SMTP-Listeners abläuft: Die neue Aufgabe „Ablaufendes Zertifikat des SMTP-Listeners erneuern“ erscheint, sobald das separate (*Erweitert → SMTP-Zertifikat (separat)*) oder das gemeinsame Zertifikat in 14 Tagen oder weniger abläuft, abgelaufen oder nicht lesbar ist. Sie verlinkt die Karte, die Abnahme zeigt den Punkt offen.
