@@ -174,3 +174,20 @@ def test_ereignisse_ohne_wirkung_kehren_sofort_zurueck(funktion):
     """Ab Werk: nichts lesen, nichts abrufen, nichts setzen — auch nicht, wenn das Gateway haengt."""
     p = _lauf(funktion, fetch="haengt")
     assert p["fertig"] == [None] and p["ms"] < 200 and p["kopf"] is None and p["hinweis"] is None
+
+
+def test_neues_symbol_bringt_eine_neue_fassung(monkeypatch):
+    """Ein neu gerendertes Befehlssymbol ändert die Fassung des Manifests; sonst behielte Outlook das alte Bild."""
+    import settings_store
+    from webui.routen import addin as ad
+    stand = {"ADDIN_BASE_URL": "https://sig.example"}
+    monkeypatch.setattr(settings_store, "get", lambda k, d=None: stand.get(k, d))
+    monkeypatch.setattr(settings_store, "force_update", lambda d: stand.update(d))
+    monkeypatch.setattr(ad, "_befehlssymbole_abdruck", lambda: "bild-a")
+    monkeypatch.setattr(ad.config, "VERSION", "1.16.40")
+    v1 = re.search(r"<Version>([^<]*)</Version>", asn.senden_manifest_xml("https://sig.example")).group(1)
+    monkeypatch.setattr(ad.config, "VERSION", "1.16.41")
+    assert re.search(r"<Version>([^<]*)</Version>", asn.senden_manifest_xml("https://sig.example")).group(1) == v1
+    monkeypatch.setattr(ad, "_befehlssymbole_abdruck", lambda: "bild-b")
+    v3 = re.search(r"<Version>([^<]*)</Version>", asn.senden_manifest_xml("https://sig.example")).group(1)
+    assert v3 != v1 and v3.startswith("1.16.41")

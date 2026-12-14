@@ -113,7 +113,9 @@ def senden_manifest_xml(base: str) -> str:
     from webui.routen import addin as _addin
     hostname = base.split("://")[-1].split(":")[0]
     kennung = addin_id(_addin.kennungs_host(hostname))
-    xml, version = _addin.mit_fassung("_ADDIN_SENDEN_STAND", lambda t: _senden_bauen(base, hostname, kennung, t))
+    # Die Symbole zählen mit: Ein neu gerendertes Bild braucht eine neue Fassung, sonst behält Outlook das alte.
+    xml, version = _addin.mit_fassung("_ADDIN_SENDEN_STAND", lambda t: _senden_bauen(base, hostname, kennung, t),
+                                      abdruck=_addin._befehlssymbole_abdruck, stellen=3, ohne_abdruck_veraltet=True)
     return xml.replace("__VERSION__", version, 1)
 
 

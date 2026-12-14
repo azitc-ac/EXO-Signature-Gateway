@@ -24,6 +24,7 @@ AB_VERSION = (1, 10, 80)
 
 # „Zu tun“ jenseits von „nichts“, das keine Aufgabe tragen KANN — mit Grund.
 OHNE_AUFGABE: dict[str, str] = {
+    "1.16.37": "deckt die bestehende Aufgabe „addin-senden-fassung“ ab: Sie vergleicht die installierte mit der aktuellen Fassung des Manifests und verschwindet mit dem Aktualisieren",
     "1.16.34": "deckt die bestehende Aufgabe „addin-senden-fassung“ ab: Sie vergleicht die "
                "installierte mit der aktuellen Fassung des Manifests und verschwindet mit dem Aktualisieren",
     "1.15.163": "Hinweis an die Nutzer (#enc ohne Add-in), keine Einrichtung im Gateway oder Tenant; keine prüfbare Voraussetzung",

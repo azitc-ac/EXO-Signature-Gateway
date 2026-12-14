@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.37 — 2026-12-15 — Symbole der Infoleiste größer
+
+- Schloss, Siegel und Hinweis-Symbol füllen ihre Fläche jetzt fast ganz und wirken in der Infoleiste so groß wie die Symbole von Outlook selbst. Ein neu gerendertes Symbol ändert zudem die Fassung des Add-ins „S/MIME-Optionen“, damit Outlook das neue Bild lädt.
+
+**Zu tun:** Aktualisiere im Microsoft 365 Admin Center unter Einstellungen → Integrierte Apps das Add-in „S/MIME-Optionen“ (Manifest erneut hochladen) und stimme der Änderung zu; die Verteilung dauert bis zu 72 Stunden.
+
 ## v1.16.36 — 2026-12-15 — „Signatur beim Senden noch einmal prüfen“ unter Einstellungen → S/MIME
 
 - Der Schalter steht jetzt unter Einstellungen → S/MIME → Add-in, bei den anderen Optionen des Add-ins „S/MIME-Optionen wählen“, und nicht mehr in der Einrichtungskarte „Outlook Add-in“. Die Prüfung tauscht beim Senden einer neuen Mail die Signatur aus, wenn sich die Empfänger geändert haben; sie läuft über dieses Add-in. Der Wert bleibt erhalten.
