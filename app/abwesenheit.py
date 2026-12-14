@@ -89,7 +89,11 @@ async def _mit_drosselung(aufruf):
             dauer = float((getattr(resp, "headers", None) or {}).get("Retry-After", _PAUSE_STANDARD_S))
         except (TypeError, ValueError):
             dauer = _PAUSE_STANDARD_S
-        _pause_bis["t"] = max(_pause_bis["t"], time.monotonic() + min(max(dauer, 0.0), _PAUSE_MAX_S))
+        neu = time.monotonic() + min(max(dauer, 0.0), _PAUSE_MAX_S)
+        if neu > _pause_bis["t"]:
+            log.info("OOO: Microsoft drosselt (HTTP 429, Retry-After %s) — Pause für alle Abfragen %.0f s",
+                     (getattr(resp, "headers", None) or {}).get("Retry-After", "ohne Angabe"), neu - time.monotonic())
+            _pause_bis["t"] = neu
     return resp
 
 # Gemeinsamer HTTP-Client EINES Polls (Verbindungspool): poll_alle öffnet ihn, die Graph-Abfragen darin nutzen

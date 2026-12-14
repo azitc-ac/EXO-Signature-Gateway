@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.19 — 2026-12-14 — Abwesenheits-Abgleich: Drosselung steht mit Wartezeit im Protokoll
+
+- Wartet der Abgleich der automatischen Antworten wegen einer Drosselung durch Microsoft (HTTP 429), schreibt das Gateway eine Zeile mit dem Wert aus `Retry-After` und der gewählten Pause ins Protokoll. Betreiber sehen so, wie lange und wie oft Microsoft bremst, nicht nur die Zahl der Drosselungen.
+
+**Zu tun:** nichts.
+
 ## v1.16.18 — 2026-12-14 — Abwesenheits-Abgleich: bei Drosselung durch Microsoft warten und wiederholen
 
 - Antwortet Microsoft beim Abgleich der automatischen Antworten mit HTTP 429 (Drosselung), warten jetzt alle laufenden Abfragen des Abgleichs gemeinsam die in `Retry-After` genannte Zeit (höchstens 60 Sekunden, ohne Angabe 5 Sekunden) und wiederholen die betroffene Abfrage bis zu dreimal. Bisher zählte jede 429-Antwort als Fehler dieses Postfachs, und die übrigen Abfragen fragten ungebremst weiter. Bei vielen Postfächern bleiben so weniger Postfächer bis zum nächsten Takt unbearbeitet. Gelingt es auch nach den Wiederholungen nicht, bleibt es beim Fehler und der nächste Takt versucht es erneut. Die Zeile unter „Kalender jetzt lesen“ zählt weiterhin jede 429-Antwort.

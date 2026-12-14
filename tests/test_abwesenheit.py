@@ -1362,6 +1362,16 @@ def test_429_pause_gilt_fuer_alle_parallelen_abfragen(monkeypatch):
     assert len(zeiten) == 6 and sorted(zeiten)[5] - erste >= 0.95
 
 
+def test_429_pause_steht_mit_retry_after_im_protokoll(monkeypatch, caplog):
+    import logging
+    zeiten = []
+    _client_mit_folge(monkeypatch, [_Antw429(429, retry_after=1)], zeiten)
+    with caplog.at_level(logging.INFO):
+        _run(abwesenheit._get_setting("a@x.example", "TOK"))
+    zeilen = [r.getMessage() for r in caplog.records if "drosselt" in r.getMessage()]
+    assert len(zeilen) == 1 and "Retry-After 1" in zeilen[0] and "1 s" in zeilen[0], zeilen
+
+
 def test_429_gibt_nach_den_wiederholungen_auf(monkeypatch):
     zeiten = []
     monkeypatch.setattr(abwesenheit, "_PAUSE_STANDARD_S", 0.01)
