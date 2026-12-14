@@ -10,8 +10,10 @@ zugestellt werden. Deshalb in zwei Teilen:
     Kennung → DUPLIKAT (nicht erneut senden, dem Einlieferer 250 melden). Ist die erste gescheitert, ist nichts
     vorgemerkt und die wartende sendet selbst.
 
-Trägt die zweite Einlieferung eine ANDERE Network-Message-Id als die vorgemerkte (beide vorhanden), ist es der
-eigene Versand, der zurückkam: RUECKLAUF — nie verwerfen, sondern parken.
+Trägt die zweite Einlieferung eine ANDERE Network-Message-Id als die vorgemerkte (beide vorhanden), lässt sich
+nicht sagen, ob es eine Wiedereinlieferung oder der zurückgekommene eigene Versand ist: NEUE_KENNUNG. Sie wird
+normal zugestellt (lieber ein mögliches Doppel als geparkte Post), gezählt und protokolliert. Echte Schleifen
+fängt der Schleifenerkenner (X-Sig-Applied) ab, nicht diese Tabelle.
 Ohne Message-ID gibt es keinen Schutz (im Zweifel zustellen).
 """
 from __future__ import annotations
@@ -27,7 +29,7 @@ log = logging.getLogger("eingang_schutz")
 
 FENSTER_S = 120
 MAX_EINTRAEGE = 500
-NEU, DUPLIKAT, RUECKLAUF = "neu", "duplikat", "ruecklauf"
+NEU, DUPLIKAT, NEUE_KENNUNG = "neu", "duplikat", "neue_kennung"
 _NMID = "X-MS-Exchange-CrossTenant-Network-Message-Id"
 
 _sperre = threading.Lock()
@@ -69,7 +71,7 @@ def _vormerken(schluessel: tuple, netz: str, mail_from: str, content_bytes: byte
                 del _vorgemerkt[k]
 
 
-def _pruefen(schluessel: tuple, netz: str) -> tuple[str, tuple | None]:
+def _pruefen(schluessel: tuple, netz: str) -> tuple[str, None]:
     now = time.monotonic()
     with _sperre:
         for k in [k for k, v in _vorgemerkt.items() if now - v[0] > FENSTER_S]:
@@ -78,7 +80,7 @@ def _pruefen(schluessel: tuple, netz: str) -> tuple[str, tuple | None]:
     if vorher is None:
         return NEU, None
     if vorher[1] and netz and vorher[1] != netz:
-        return RUECKLAUF, (vorher[2], vorher[3])
+        return NEUE_KENNUNG, None
     return DUPLIKAT, None
 
 

@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.8 — 2026-12-14 — Doppelte Einlieferung: abweichende Exchange-Kennung wird zugestellt
+
+- Trägt eine erneut eingelieferte Nachricht eine andere Exchange-Kennung (Network-Message-Id) als die schon zugestellte, wird sie zugestellt statt geparkt; ob es eine Wiedereinlieferung oder der zurückgekommene eigene Versand ist, lässt sich daran nicht sicher sagen. Der Tagesbericht zeigt den Fall als „Wiedereinlieferung mit neuer Kennung zugestellt“. Schleifen fängt wie bisher die Markierung `X-Sig-Applied` ab.
+
+**Zu tun:** nichts.
+
 ## v1.16.7 — 2026-12-14 — Doppelt eingelieferte Nachrichten werden nur einmal zugestellt
 
 - Liefert Exchange dieselbe Nachricht mehrfach ein (Wiederholung nach Zeitablauf, mehrere Verbindungen zugleich), stellt das Gateway sie nur einmal zu — in jedem Zustellmodus, nicht mehr nur über Graph. Maßgeblich sind Message-ID, Datum und Empfängerliste. Eine gleichzeitige zweite Einlieferung wartet auf das Ergebnis der ersten.

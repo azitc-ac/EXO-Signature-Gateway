@@ -308,15 +308,11 @@ def send(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
             _zuletzt.set(False)
             _zuletzt_abgewiesen.set({})
             return None
-        if u.art == eingang_schutz.RUECKLAUF:
-            import held_mails
-            stats.increment("eingang_ruecklauf")
-            log.warning("RÜCKLAUF: eigener Versand kam zurück (MID %.60s, from=%s, to=%s) — Mail geparkt, "
-                        "NICHT zugestellt.", mid, u.erster[0], rcpt_tos)
-            held_mails.hold(u.erster[0], list(rcpt_tos), u.erster[1], reason="ruecklauf")
-            _zuletzt.set(False)
-            _zuletzt_abgewiesen.set({})
-            return None
+        if u.art == eingang_schutz.NEUE_KENNUNG:
+            # Wiedereinlieferung oder zurückgekommener eigener Versand: nicht unterscheidbar → zustellen.
+            stats.increment("wiedereinlieferung_neue_kennung")
+            log.info("Wiedereinlieferung mit neuer Kennung zugestellt (MID %.60s, from=%s, to=%s)",
+                     mid, mail_from, rcpt_tos)
         weg, vollstaendig = _zustellen_und_festhalten(mail_from, rcpt_tos, content_bytes, force_mime,
                                                       queue_on_failure)
         if vollstaendig:

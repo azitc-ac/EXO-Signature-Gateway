@@ -146,8 +146,8 @@ KEYS = (
     # Listener ausgelastet (arbeiter_pool): Einlieferung vorübergehend abgelehnt (451); die Null ist die Meldung.
     "arbeiter_voll",
     # Dieselbe Nachricht erneut eingeliefert, schon zugestellt: nicht erneut gesendet (eingang_schutz,
-    # graph_reinject). Rücklauf = eigener Versand kam zurück, geparkt statt verworfen.
-    "duplikat_unterdrueckt", "eingang_ruecklauf",
+    # graph_reinject). Neue Kennung: dieselbe Nachricht mit anderer Exchange-Kennung, trotzdem zugestellt.
+    "duplikat_unterdrueckt", "wiedereinlieferung_neue_kennung",
     # Notbetrieb, Post von außen im ausgerufenen Notfall (notbetrieb_eingang):
     # angenommen ist die Bezugsgröße der übrigen.
     "notfall_angenommen", "notfall_unbekannt", "notfall_greylist", "notfall_gedrosselt",

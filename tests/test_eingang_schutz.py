@@ -139,14 +139,18 @@ def test_nach_dem_fenster_wird_erneut_zugestellt(zustellung, monkeypatch):
     assert zustellung["aufrufe"] == 2
 
 
-def test_ruecklauf_wird_geparkt_nie_verworfen(zustellung, monkeypatch):
+def test_neue_kennung_wird_zugestellt_gezaehlt_nicht_geparkt(zustellung, monkeypatch):
+    """Ob eine Wiedereinlieferung dieselbe Network-Message-Id trägt, ist nicht belegt: Post mit anderer Kennung
+    wird zugestellt (mögliches Doppel), nie geparkt oder verworfen."""
     import held_mails
     geparkt = []
     monkeypatch.setattr(held_mails, "hold", lambda *a, **k: geparkt.append((a, k)))
+    vorher = stats.get().get("wiedereinlieferung_neue_kennung", 0)
     _senden(_mail(netz="aaaa-1"))
-    assert _senden(_mail(netz="bbbb-2")) is None
-    assert zustellung["aufrufe"] == 1
-    assert len(geparkt) == 1 and geparkt[0][1].get("reason") == "ruecklauf"
+    assert _senden(_mail(netz="bbbb-2")) == "smtp"
+    assert zustellung["aufrufe"] == 2
+    assert not geparkt
+    assert stats.get().get("wiedereinlieferung_neue_kennung", 0) - vorher == 1
 
 
 def test_gleiche_oder_fehlende_netzkennung_ist_duplikat(zustellung):

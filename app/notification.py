@@ -586,8 +586,8 @@ def send_daily_report(daily: dict, total: dict) -> bool:
          if dval("held_voll") else ""),
         (_row("Doppelt eingelieferte Nachrichten nicht erneut zugestellt", str(dval("duplikat_unterdrueckt")), "#888")
          if dval("duplikat_unterdrueckt") else ""),
-        (_row("Rücklauf eigener Post geparkt", str(dval("eingang_ruecklauf")), "#e74c3c")
-         if dval("eingang_ruecklauf") else ""),
+        (_row("Wiedereinlieferung mit neuer Kennung zugestellt", str(dval("wiedereinlieferung_neue_kennung")), "#888")
+         if dval("wiedereinlieferung_neue_kennung") else ""),
         (_row("Listener ausgelastet — Einlieferungen vorübergehend abgelehnt (451)", str(dval("arbeiter_voll")), "#e74c3c")
          if dval("arbeiter_voll") else ""),
         (_row("Meldungen an externe Absender unterdrückt (Rückstreuung)", str(dval("ndr_extern_unterdrueckt")), "#888")
