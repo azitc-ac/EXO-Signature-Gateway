@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.23 — 2026-12-14 — Abwesenheit: Lesen gebündelt, kürzerer Abgleich bei vielen Postfächern
+
+- Der Abwesenheits-Abgleich liest die Abwesenheitseinstellung und die noch nicht gemerkten Benutzerprofile aller Postfächer jetzt gebündelt (bis zu 20 Abfragen in einer Anfrage an Microsoft Graph) statt einzeln. Bei vielen Postfächern verkürzt das den Lauf deutlich, ohne dass sich Ergebnis oder Berechtigungen ändern. Bei Drosselung durch Microsoft (HTTP 429) wartet der ganze Lauf auf die längste genannte Wartezeit und wiederholt die betroffenen Abfragen gebündelt; bei Serverfehlern (5xx) folgt eine Wiederholung, danach die Einzelabfrage.
+- Die gemerkten Benutzerprofile laufen nicht mehr alle im selben Augenblick ab, sondern gestreut innerhalb einer Stunde.
+
+**Zu tun:** nichts.
+
 ## v1.16.22 — 2026-12-14 — Weboberfläche hinter Proxys: echte Client-Adresse nur von vertrauten Proxys
 
 - Steht ein Reverse-Proxy, eine Weiche oder ein Lastverteiler vor dem Gateway, sah es als Absender aller Anfragen nur dessen Adresse. Begrenzungen von Anmeldeversuchen und Meldungen, Sperren nach Fehlversuchen und die Protokollzeilen trafen dann alle Nutzer gemeinsam. Neu unter Einstellungen → Erweitert → „Proxys vor der Weboberfläche“: Die eingetragenen Adressen (einzeln oder als Netz) gelten als vertraute Proxys, und für Verbindungen von ihnen zählt die Adresse aus dem Kopf `X-Forwarded-For`. Von anderen Verbindungen wird der Kopf ignoriert, damit niemand seine Adresse selbst festlegen kann; die eigene Maschine (127.0.0.1) gilt immer. Leer lassen, wenn nichts vor dem Gateway steht. Die Einstellung wirkt nach einem Neustart.

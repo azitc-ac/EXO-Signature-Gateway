@@ -37,6 +37,7 @@ import asyncio
 import contextlib
 import contextvars
 import html as _html
+import json
 import logging
 import re
 import time
@@ -120,6 +121,106 @@ _UEBERSICHT_TTL_S = 300               # 5 Minuten — Dashboard bedient sich dar
 # Der App-Pool + die 429-Drosselbehandlung in graph_client fangen
 # gleichzeitige Graph-Aufrufe ab; der Deckel hält die Spitze beherrschbar.
 _POLL_PARALLEL = 16
+
+
+# ── Gebündeltes Lesen (Graph $batch) ──────────────────────────────────────────
+# Je Postfach wären es im Lauf ein bis drei GET-Aufrufe (Abwesenheit, Profil, Kalender); bei Tausenden Postfächern
+# bestimmt die Zahl der Rundreisen die Laufzeit. Graph nimmt bis zu 20 GET in einer Anfrage ($batch): Der Poll liest
+# Abwesenheit und fehlende Profile vorab so und legt sie ab; `_get_setting` und `get_user` bedienen sich daraus und
+# fragen nur dort einzeln, wo das Bündeln nichts geliefert hat. Die Drosselung bleibt dieselbe: Teilantworten mit 429
+# setzen EINE gemeinsame Pause (größtes Retry-After) und gehen im nächsten Bündel erneut hinaus, nie einzeln.
+_BATCH_GROESSE = 20
+_batch_vorab: dict[str, tuple[int, dict]] = {}     # upn → (Status, Rumpf) der Abwesenheitsabfrage dieses Polls
+
+
+def _retry_after(kopf) -> float:
+    try:
+        return float((kopf or {}).get("Retry-After", _PAUSE_STANDARD_S))
+    except (TypeError, ValueError):
+        return _PAUSE_STANDARD_S
+
+
+async def _batch_lesen(client, token: str, pfade: list[str]) -> dict[str, tuple[int, dict]]:
+    """GET `pfade` (relativ zu v1.0) gebündelt → {pfad: (status, rumpf)} für alle ENDGÜLTIGEN Antworten. Bei 429
+    wartet der ganze Poll auf das größte Retry-After der Bündelantwort und die betroffenen Pfade kommen in die nächste
+    Runde (höchstens _WIEDERHOLUNGEN); bei 5xx genau eine Wiederholung. Was danach offen bleibt, fehlt im Ergebnis
+    (der Aufrufer fragt es einzeln)."""
+    offen = list(dict.fromkeys(pfade))
+    fertig: dict[str, tuple[int, dict]] = {}
+    fehl_5xx: set[str] = set()
+    for _runde in range(_WIEDERHOLUNGEN + 2):
+        if not offen:
+            break
+        warte = _pause_bis["t"] - time.monotonic()
+        if warte > 0:
+            await asyncio.sleep(warte)
+        gruppen = [offen[i:i + _BATCH_GROESSE] for i in range(0, len(offen), _BATCH_GROESSE)]
+        sem = asyncio.Semaphore(_POLL_PARALLEL)
+        wieder: list[str] = []
+        pause = 0.0
+
+        async def _eine(gruppe: list[str]) -> None:
+            nonlocal pause
+            rumpf = {"requests": [{"id": str(i), "method": "GET", "url": p} for i, p in enumerate(gruppe)]}
+            async with sem:
+                try:
+                    resp = await client.post(f"{_GRAPH}/$batch", json=rumpf, timeout=30,
+                                             headers={"Authorization": f"Bearer {token}"})
+                except Exception as exc:                           # noqa: BLE001
+                    log.warning("OOO-Bündel fehlgeschlagen: %s", exc)
+                    return
+            if resp.status_code == 429:
+                _drosselung["n"] += 1
+                pause = max(pause, _retry_after(getattr(resp, "headers", None)))
+                wieder.extend(gruppe)
+                return
+            if not resp.is_success:
+                return
+            antworten = {a.get("id"): a for a in (resp.json().get("responses") or [])}
+            for i, p in enumerate(gruppe):
+                a = antworten.get(str(i))
+                if not a:
+                    continue
+                st = int(a.get("status") or 0)
+                if st == 429:
+                    _drosselung["n"] += 1
+                    pause = max(pause, _retry_after(a.get("headers")))
+                    wieder.append(p)
+                elif st >= 500:
+                    if p in fehl_5xx:
+                        continue                                   # zweiter Fehlschlag: Einzelweg
+                    fehl_5xx.add(p)
+                    wieder.append(p)
+                else:
+                    fertig[p] = (st, a.get("body") or {})
+
+        await asyncio.gather(*[_eine(g) for g in gruppen])
+        if pause > 0:
+            neu = time.monotonic() + min(pause, _PAUSE_MAX_S)
+            if neu > _pause_bis["t"]:
+                log.info("OOO: Microsoft drosselt (HTTP 429, Retry-After %.0f) — Pause für alle Abfragen %.0f s",
+                         pause, neu - time.monotonic())
+                _pause_bis["t"] = neu
+        offen = wieder
+    return fertig
+
+
+async def _vorab_lesen(upns: list[str], token: str) -> None:
+    """Abwesenheit aller Graph-Postfächer und die noch nicht gemerkten Profile gebündelt lesen (siehe oben)."""
+    _batch_vorab.clear()
+    if not upns:
+        return
+    felder = graph_client._build_select_fields()
+    pfad_abw = {u: f"/users/{u}/mailboxSettings/automaticRepliesSetting" for u in upns}
+    pfad_prof = {u: f"/users/{u}?$select={felder}" for u in upns if not graph_client.profil_im_speicher(u)}
+    async with _http() as client:
+        erg = await _batch_lesen(client, token, list(pfad_abw.values()) + list(pfad_prof.values()))
+    for u, p in pfad_abw.items():
+        if p in erg and erg[p][0] in (200, 403):
+            _batch_vorab[u.lower()] = erg[p]
+    for u, p in pfad_prof.items():
+        if p in erg and erg[p][0] == 200:
+            graph_client.profile_vorbelegen(u, erg[p][1])
 
 
 # ── Zustand (zuletzt gesetzter Text je Postfach) ──────────────────────────────
@@ -671,6 +772,13 @@ async def _get_setting(upn: str, token: str) -> tuple[str, dict | None]:
     """(status, automaticRepliesSetting) lesen. status ∈ {ok, kein_zugriff, fehler}."""
     if _ueber_ews(upn):
         return await _ews_get(upn)
+    vorab = _batch_vorab.pop(upn.lower(), None)
+    if vorab is not None:
+        if vorab[0] == 403:
+            _zugriff_merken(upn, json.dumps(vorab[1]))
+            return "kein_zugriff", None
+        _zugriff_ok(upn)
+        return "ok", vorab[1]
     url = f"{_GRAPH}/users/{upn}/mailboxSettings/automaticRepliesSetting"
     try:
         async with _http() as client:
@@ -1382,6 +1490,10 @@ async def poll_alle(kalender_frisch: bool = False) -> dict:
                 max_connections=_POLL_PARALLEL, max_keepalive_connections=_POLL_PARALLEL)) as gemeinsam:
             marke = _poll_client.set(gemeinsam)
             try:
+                try:
+                    await _vorab_lesen([u for u, _c in postfaecher if not _ueber_ews(u)], token)
+                except Exception as exc:                           # noqa: BLE001
+                    log.warning("OOO-Poll: gebündeltes Lesen fehlgeschlagen, Einzelabfragen: %s", exc)
                 ergebnisse = await asyncio.gather(*[_einen(u, c) for u, c in postfaecher])
             finally:
                 _poll_client.reset(marke)
@@ -1392,6 +1504,7 @@ async def poll_alle(kalender_frisch: bool = False) -> dict:
         # bereits gesetzte Postfächer ihre „zuletzt gesetzt"-Marke behalten und beim
         # nächsten Poll nicht erneut gePATCHt werden (Dedup-Reset vermeiden).
         _state_speichern(state)
+        _batch_vorab.clear()
 
     if zaehlung[KEIN_ZUGRIFF]:
         _stand = zugriff_stand()

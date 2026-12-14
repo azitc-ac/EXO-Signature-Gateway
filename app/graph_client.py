@@ -87,6 +87,20 @@ _USER_DATA_TTL = 3600.0                   # s — Profil ändert sich selten
 _user_data_cache: dict[str, tuple[dict, float]] = {}   # email → (data, ablauf_monotonic)
 
 
+def profile_vorbelegen(email: str, daten: dict) -> None:
+    """Ein vorab (gebündelt) gelesenes Entra-Profil in den Zwischenspeicher von get_user legen. Die Laufzeit
+    streut um ±20 %, damit die Profile nicht alle im selben Moment ablaufen und der Poll nach einer Stunde
+    nicht für alle Postfächer zugleich neu liest."""
+    import random
+    ttl = _USER_DATA_TTL * (0.8 + 0.4 * random.random())
+    _user_data_cache[(email or "").lower()] = (daten, time.monotonic() + ttl)
+
+
+def profil_im_speicher(email: str) -> bool:
+    treffer = _user_data_cache.get((email or "").lower())
+    return bool(treffer and treffer[1] > time.monotonic())
+
+
 def _jetzt_lokal() -> "datetime.datetime":
     """Jetzt in der Anzeige-Zeitzone (LOG_TIMEZONE). Der Container läuft in UTC;
     datetime.now() ohne Zone würde die Aufrufstunden in UTC zählen."""
