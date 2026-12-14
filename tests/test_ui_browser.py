@@ -4789,9 +4789,13 @@ _OPT_AN = {"aktiv": True, "stand": 1, "optionen": {
     "verschluesseln": {"wert": False, "aenderbar": False, "hinweis": "Beispielhinweis zum Verschlüsseln."}}}
 
 
+@pytest.mark.parametrize("schrift", ["", "font-family: monospace !important; letter-spacing: .6px !important"])
 @pytest.mark.parametrize("breite", [320, 393])
-def test_self_smime_reiter_vier_reiter_bleiben_in_einer_zeile(browser, server, breite):
+def test_self_smime_reiter_vier_reiter_bleiben_in_einer_zeile(browser, server, breite, schrift):
+    """`schrift`: breitere Ersatzschrift, damit das Ergebnis nicht an den Systemschriften des Rechners hängt."""
     pg, _ = _self_mit_optionen(browser, server, _OPT_AN, breite=breite)
+    if schrift:
+        pg.add_style_tag(content=f".reiter button {{ {schrift} }}")
     hoehen = pg.evaluate("[...document.querySelectorAll('#reiter-leiste button:not([hidden])')]"
                          ".map(b => Math.round(b.getBoundingClientRect().top))")
     assert len(hoehen) == 4 and len(set(hoehen)) == 1, f"Reiter brechen um: {hoehen}"

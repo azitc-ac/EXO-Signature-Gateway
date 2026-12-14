@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.11 — 2026-12-14 — Self-Service: vier Reiter bleiben in einer Zeile
+
+- Sind in `/self` vier Reiter sichtbar (mit „S/MIME“), blieb der vierte bei breiterer Systemschrift nicht in der Zeile, sondern rutschte darunter. Die Reiterleiste bricht bei vier Reitern nicht mehr um; die Reiter werden schmaler, „Antwort-Signatur“ bricht notfalls am Bindestrich.
+
+**Zu tun:** nichts.
+
 ## v1.16.10 — 2026-12-14 — Entschlüsselung über den Key Vault nach einer Zertifikatserneuerung
 
 - Mails, die ein Partner noch an das **frühere** Zertifikat verschlüsselt, lassen sich mit Key-Vault-Schlüsseln wieder lesen. Das Gateway sucht den passenden Empfängereintrag über alle Zertifikate des Postfachs (Aussteller und Seriennummer) und entschlüsselt mit der Schlüsselversion im Vault, die zu diesem Zertifikat gehört. Jeder Import legt unter demselben Schlüsselnamen eine neue Version an; bisher rechnete der Vault immer mit der jüngsten.

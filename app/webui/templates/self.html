@@ -83,7 +83,10 @@
   .reiter button { flex: 1 1 auto; background: none; border: 0; border-bottom: 2px solid transparent;
                    padding: 8px 4px; font: inherit; font-size: 13px; color: var(--gedaempft); cursor: pointer;
                    white-space: nowrap; margin-bottom: -1px; }
-  .reiter.vier button { font-size: 12px; padding: 8px 2px; }      /* vier Reiter in einer Zeile (320 px) */
+  /* Vier Reiter bleiben in EINER Zeile, auch mit breiterer Schrift: kein Umbruch der Leiste, die Reiter
+     dürfen schrumpfen, „Antwort-Signatur“ bricht notfalls am Bindestrich. */
+  .reiter.vier { flex-wrap: nowrap; }
+  .reiter.vier button { font-size: 12px; padding: 8px 2px; min-width: 0; white-space: normal; line-height: 1.2; }
   .reiter button[aria-selected="true"] { color: var(--akzent); border-bottom-color: var(--akzent); }
   .erklaer { font-size: 13px; color: var(--text-2); margin: -4px 0 10px; line-height: 1.45; }
   /* Beispiel-Mail der Vorschau (immer hell, s. o.): Blindtext mit schrägem
