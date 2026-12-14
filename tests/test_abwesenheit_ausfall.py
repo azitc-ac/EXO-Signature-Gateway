@@ -94,7 +94,9 @@ def test_dauer_in_der_abschlusszeile_hat_eine_nachkommastelle(monkeypatch, caplo
 def test_dashboard_und_tagesbericht_zeigen_uebersprungene():
     """Die Zahl erreicht beide Anzeigen: Übersicht (Route liefert den Schlüssel, Vorlage zeigt ihn) und Tagesbericht."""
     from pathlib import Path
+
+    from hilfen import webui_quelltext
     w = Path(__file__).resolve().parent.parent / "app"
-    assert '"uebersprungen": _ol.get("uebersprungen", 0)' in (w / "webui" / "app.py").read_text(encoding="utf-8")
+    assert '"uebersprungen": _ol.get("uebersprungen", 0)' in webui_quelltext()
     assert "ooo_status.uebersprungen" in (w / "webui" / "templates" / "dashboard.html").read_text(encoding="utf-8")
     assert '_ol.get("uebersprungen", 0)' in (w / "notification.py").read_text(encoding="utf-8")

@@ -153,7 +153,24 @@ def test_bekannte_form_meldet_nicht(caplog):
 
 # ── Sichtbarkeit: eine Protokollzeile liest niemand ──────────────────────────
 
-def test_unbekannte_form_wird_gezaehlt():
+def _zaehler_spion(monkeypatch):
+    """Zählt die Aufrufe von stats.increment("lexware_unbekannt") in DIESEM Test.
+
+    ⚠️ Nicht die Tagesdatei vorher/nachher vergleichen: DATA_DIR und damit die Tagesdatei gehört allen xdist-Arbeitern,
+    und andere Lexware-Tests zählen dieselbe Kennzahl gleichzeitig mit."""
+    import stats
+    echt = stats.increment
+    aufrufe = []
+
+    def spion(name, *a, **k):
+        if name == "lexware_unbekannt":
+            aufrufe.append(name)
+        return echt(name, *a, **k)
+    monkeypatch.setattr(stats, "increment", spion)
+    return aufrufe
+
+
+def test_unbekannte_form_wird_gezaehlt(monkeypatch):
     """Die Warnung muss den Tagesbericht erreichen, nicht nur das Protokoll.
 
     Läuft die Korrektur wirkungslos mit, ändert eine Zeile im Protokoll
@@ -161,23 +178,23 @@ def test_unbekannte_form_wird_gezaehlt():
     erscheint der Fall im Tagesbericht beim Betreiber.
     """
     import stats
+    aufrufe = _zaehler_spion(monkeypatch)
     vorher = stats.get_today().get("lexware_unbekannt", 0)
     roh = (f'<html><body><div style="text-align:center">'
            f'{MARKER}Inhalt</td></div></body></html>')
     mp._fix_lexware_centering(roh)
-    assert stats.get_today().get("lexware_unbekannt", 0) == vorher + 1, (
-        "unbekannte Zentrierung wurde nicht gezählt — sie bliebe im "
-        "Tagesbericht unsichtbar")
+    assert aufrufe == ["lexware_unbekannt"], (
+        "unbekannte Zentrierung wurde nicht gezählt — sie bliebe im Tagesbericht unsichtbar")
+    assert stats.get_today().get("lexware_unbekannt", 0) >= vorher + 1      # ≥: andere Arbeiter zählen mit
 
 
-def test_bekannte_form_zaehlt_nicht():
+def test_bekannte_form_zaehlt_nicht(monkeypatch):
     """Sonst stünde die Zahl bei jeder Rechnung im Bericht und würde
     bedeutungslos."""
-    import stats
-    vorher = stats.get_today().get("lexware_unbekannt", 0)
+    aufrufe = _zaehler_spion(monkeypatch)
     roh = f'<html><body><table align="center"><tr>{MARKER}x</td></tr></table></body></html>'
     mp._fix_lexware_centering(roh)
-    assert stats.get_today().get("lexware_unbekannt", 0) == vorher
+    assert aufrufe == []
 
 
 def test_tagesbericht_zeigt_die_zeile_nur_bei_bedarf():
