@@ -521,6 +521,14 @@ def _check_password(password: str) -> bool:
     return secrets.compare_digest(password.encode(), config.WEBUI_PASSWORD.encode())
 
 
+def client_ip(request, ersatz: str = "?") -> str:
+    """Adresse des Anrufers — die EINE Stelle dafür. Hinter einem vertrauten Proxy (Einstellung WEBUI_VERTRAUTE_PROXYS,
+    web_proxys.py) hat der Webserver `request.client` schon auf die echte Adresse gesetzt; ohne Proxy ist es die
+    Verbindungsadresse. Nie `request.client.host` direkt lesen (tests/test_client_ip_einheitlich.py)."""
+    c = getattr(request, "client", None)
+    return (c.host if c and c.host else "") or ersatz
+
+
 # Kennung der örtlichen Verwaltung in Sitzung und Protokoll. Einen
 # Benutzernamen fragt die Anmeldung nicht ab: Es gibt genau ein örtliches
 # Konto, und ein Feld verleitete dazu, den SSH-Benutzer des Rechners
@@ -630,7 +638,7 @@ def _check_auth(request: Request,
     # Örtliche Verwaltung als Notzugang — bleibt immer erreichbar.
     # Der Benutzername der Basic-Anmeldung zählt nicht (LOKALER_ADMIN).
     if credentials and credentials.password:
-        ip = request.client.host if request.client else "?"
+        ip = client_ip(request)
         ok, warte = admin_anmeldung(credentials.password, ip, "HTTP-Basic")
         if warte > 0:
             raise HTTPException(429, "Zu viele Fehlversuche — bitte kurz warten.")

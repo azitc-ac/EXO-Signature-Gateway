@@ -28,7 +28,7 @@ import ps_text
 import settings_store
 import waechter_state
 import waechter_register
-from webui.deps import log, _require_admin, _hash_password, _verify_password, _get_session_user
+from webui.deps import client_ip, log, _require_admin, _hash_password, _verify_password, _get_session_user
 
 router = APIRouter()
 
@@ -85,7 +85,7 @@ async def watchdog_heartbeat(request: Request):
     wid = waechter_register.zuordnen(token, wid_hdr or None, _verify_password)
     if not wid:
         if token:                     # ohne Token: Scanner o. ä., kein Wächter
-            _abweisung_merken(request.client.host if request.client else "?",
+            _abweisung_merken(client_ip(request),
                               "".join(z for z in wid_hdr if z.isalnum() or z in "_-"))
         return JSONResponse({"detail": "unauthorized"}, status_code=401)
     raw = await request.body()

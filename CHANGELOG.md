@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.22 — 2026-12-14 — Weboberfläche hinter Proxys: echte Client-Adresse nur von vertrauten Proxys
+
+- Steht ein Reverse-Proxy, eine Weiche oder ein Lastverteiler vor dem Gateway, sah es als Absender aller Anfragen nur dessen Adresse. Begrenzungen von Anmeldeversuchen und Meldungen, Sperren nach Fehlversuchen und die Protokollzeilen trafen dann alle Nutzer gemeinsam. Neu unter Einstellungen → Erweitert → „Proxys vor der Weboberfläche“: Die eingetragenen Adressen (einzeln oder als Netz) gelten als vertraute Proxys, und für Verbindungen von ihnen zählt die Adresse aus dem Kopf `X-Forwarded-For`. Von anderen Verbindungen wird der Kopf ignoriert, damit niemand seine Adresse selbst festlegen kann; die eigene Maschine (127.0.0.1) gilt immer. Leer lassen, wenn nichts vor dem Gateway steht. Die Einstellung wirkt nach einem Neustart.
+
+**Zu tun:** nichts. Steht ein Proxy oder Lastverteiler vor dem Gateway, trage seine Adresse unter Einstellungen → Erweitert → „Proxys vor der Weboberfläche“ ein und starte das Gateway neu; der Proxy muss `X-Forwarded-For` setzen.
+
 ## v1.16.21 — 2026-12-14 — Senden-Add-in: Ereigniszähler gehen nicht mehr verloren, Infoleiste meldet ihre Teilzeiten
 
 - Die Ereigniszähler des Add-ins „S/MIME-Optionen“ wurden bisher bis zu 30 Sekunden gesammelt gemeldet. Beendet Outlook die Laufzeit eines Ereignisses früher, gingen die gesammelten Zählungen verloren; „Empfänger geändert“ blieb dadurch oft bei 0. Jetzt meldet jede Laufzeit das erste Ereignis sofort und alle weiteren spätestens eine Sekunde später, beim Verlassen der Seite den Rest. Der Zähler-Endpunkt hat zusätzlich zur Obergrenze für das ganze Gateway (3000 je Minute) eine Grenze je Quelladresse (600 je Minute); darüber antwortet er mit 429, was das Add-in ignoriert.

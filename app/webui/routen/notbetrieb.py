@@ -22,7 +22,7 @@ import notbetrieb_anmeldung
 import notbetrieb_faktor
 import notbetrieb_rechte
 import settings_store
-from webui.deps import templates, log, _gateway_name, _require_admin
+from webui.deps import templates, log, _gateway_name, _require_admin, client_ip
 
 def _nur_wenn_sichtbar(request: Request) -> None:
     """Preview-Schalter aus und keine Kopie → keine Verwaltungsroute (404).
@@ -251,7 +251,7 @@ async def api_notbetrieb_anmeldung_test(request: Request, user: str = Depends(_r
         body = await request.json()
     except Exception:                                               # noqa: BLE001
         body = {}
-    quelle = request.client.host if request.client else ""
+    quelle = client_ip(request, "")
     ergebnis = await asyncio.to_thread(notbetrieb_anmeldung.anmelden, str(body.get("benutzer") or ""),
                                        str(body.get("passwort") or ""), quelle)
     log.info("Notbetrieb: Anmeldetest durch %s für %s: %s", user, body.get("benutzer"),

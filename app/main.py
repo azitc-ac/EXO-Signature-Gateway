@@ -854,7 +854,10 @@ def _run_webui() -> None:
 
     logging.getLogger("uvicorn.access").addFilter(_OhneRauschen())
 
-    allgemein = dict(log_level=settings_store.get("LOG_LEVEL").lower(), access_log=True)
+    import web_proxys
+    # Echte Client-Adresse hinter vertrauten Proxys (web_proxys.py): uvicorn wertet X-Forwarded-For nur von diesen aus.
+    allgemein = dict(log_level=settings_store.get("LOG_LEVEL").lower(), access_log=True,
+                     forwarded_allow_ips=web_proxys.forwarded_allow_ips())
     if ssl_kwargs:
         # TLS über die Weiche: http:// am selben Port bekommt eine Weiterleitung
         # statt einer leeren Antwort (web_listener.py).

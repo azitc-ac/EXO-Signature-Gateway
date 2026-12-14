@@ -31,6 +31,7 @@ import signature_engine
 import sso as sso_mod
 
 from webui.deps import (
+    client_ip,
     templates, log, _gateway_name, _check_auth, _require_admin, _require_self,
     _get_session_role,
 )
@@ -772,7 +773,7 @@ def manifest_abruf_loggen(request, welches: str) -> None:
     try:
         h = request.headers
         log.info("Add-in-Manifest %s abgerufen: von %s (weitergereicht %s), Programm %r",
-                 welches, getattr(request.client, "host", "?"),
+                 welches, client_ip(request),
                  h.get("x-forwarded-for") or "-", (h.get("user-agent") or "-")[:120])
     except Exception:                                     # noqa: BLE001
         pass

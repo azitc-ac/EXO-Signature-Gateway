@@ -282,6 +282,7 @@ REGISTER: dict[str, E] = {
     "RELAY_TENANT_STRENG": E(art=OPTION, ort="advanced.html"),
     "WEBUI_HINTER_TLS_PROXY": E(art=OPTION, ort="advanced.html"),
     "SMTP_PROXY_QUELLEN": E(art=OPTION, ort="advanced.html"),
+    "WEBUI_VERTRAUTE_PROXYS": E(art=OPTION, ort="advanced.html"),
     "SMTP_ARBEITER": E(art=OPTION, ort="advanced.html"),
     "HOSTS_EINTRAEGE": E(art=OPTION, ort="advanced.html"),
     "EXO_ERKENNUNG": E(art=OPTION, ort="advanced.html"),

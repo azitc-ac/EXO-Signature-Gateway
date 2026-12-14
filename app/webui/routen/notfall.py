@@ -40,7 +40,7 @@ import notbetrieb_lesen
 import notbetrieb_rechte
 import settings_store
 import notbetrieb_senden
-from webui.deps import templates, log, _gateway_name
+from webui.deps import templates, log, _gateway_name, client_ip
 from webui.hilfen import frame_ancestors
 
 def _nur_wenn_an() -> None:
@@ -166,7 +166,7 @@ async def notfall_anmelden(request: Request):
         body = await request.json()
     except Exception:                                               # noqa: BLE001
         raise HTTPException(400, "Ungültige Anfrage")
-    quelle = request.client.host if request.client else ""
+    quelle = client_ip(request, "")
     erg = await asyncio.to_thread(notbetrieb_anmeldung.anmelden, str(body.get("benutzer") or ""),
                                   str(body.get("passwort") or ""), quelle)
     if not erg.get("ok"):
@@ -262,7 +262,7 @@ async def notfall_anmelden_faktor(request: Request):
     postfach = _vorgang_postfach(body)
     if not postfach:
         return JSONResponse(_VORGANG_ABGELAUFEN, status_code=401)
-    quelle = request.client.host if request.client else ""
+    quelle = client_ip(request, "")
     ok, meldung = await asyncio.to_thread(notbetrieb_faktor.pruefen, postfach, str(body.get("code") or ""), quelle)
     if not ok:
         return JSONResponse({"ok": False, "error": meldung}, status_code=401)
@@ -300,7 +300,7 @@ async def notfall_anmelden_passkey(request: Request):
     postfach = _vorgang_postfach(body)
     if not postfach:
         return JSONResponse(_VORGANG_ABGELAUFEN, status_code=401)
-    quelle = request.client.host if request.client else ""
+    quelle = client_ip(request, "")
     antwort = body.get("antwort") if isinstance(body.get("antwort"), dict) else {}
     ok, meldung = await asyncio.to_thread(notbetrieb_faktor.passkey_pruefen, postfach, antwort, quelle)
     if not ok:

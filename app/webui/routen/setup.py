@@ -49,6 +49,7 @@ import regel_auto_ausnahme
 import settings_store
 
 from webui.deps import (
+    client_ip,
     templates, log, security, _gateway_name, _require_admin,
     _hash_password, _verify_password, _get_session_user,
 )
@@ -98,7 +99,7 @@ async def setup_wizard(
     authed = bool(_get_session_user(request))
     if not authed and credentials and credentials.password:
         from webui.deps import admin_anmeldung
-        ip = request.client.host if request.client else "?"
+        ip = client_ip(request)
         authed, _warte = admin_anmeldung(credentials.password, ip, "HTTP-Basic /setup")
 
     # Nichtangemeldete zur Anmeldung — kein anonym gerenderter, aber beim

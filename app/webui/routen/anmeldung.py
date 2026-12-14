@@ -28,6 +28,7 @@ import settings_store
 import sso as sso_mod
 
 from webui.deps import (
+    client_ip,
     templates, log, _gateway_name, _check_auth, _require_admin,
     _get_session_user, _get_session_role, self_service_rolle,
     LOKALER_ADMIN,
@@ -738,7 +739,7 @@ async def api_sso_paste(request: Request):
 @router.post("/auth/local")
 async def auth_local(request: Request):
     """Local admin login — creates session cookie."""
-    ip = request.client.host if request.client else "unbekannt"
+    ip = client_ip(request, "unbekannt")
     data = await request.json()
     password_in = (data.get("password") or "")
     # Brute-Force-Bremse und Vergleich: admin_anmeldung (deps.py), dieselbe

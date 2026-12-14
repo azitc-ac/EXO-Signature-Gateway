@@ -572,6 +572,30 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
   </div>
 </div>
 
+<!-- ── Vertrauenswürdige Proxys (echte Client-Adresse) ────────────────────── -->
+<div class="wizard-step" id="vertraute-proxys" style="border-color:#78716c22;margin-bottom:20px">
+  <div class="step-header">
+    <span class="step-badge" style="background:#0369a1;font-size:10px">Security</span>
+    <span class="step-title">Proxys vor der Weboberfläche</span>
+  </div>
+  <div class="step-body">
+    <div class="settings-row">
+      <label for="vertraute-proxys-feld">Vertrauenswürdige Proxys und Lastverteiler</label>
+      <div class="settings-control">
+        <input type="text" id="vertraute-proxys-feld" placeholder="z.B. 192.0.2.5 oder 192.0.2.0/24"
+               value="{{ (s.WEBUI_VERTRAUTE_PROXYS or []) | join(', ') }}">
+        <button class="btn secondary" id="vertraute-proxys-btn" data-wache="vertraute-proxys-feld" data-wache-hinweis="vertraute-proxys-result"
+                onclick="vertrauteProxysSpeichern()">Speichern</button>
+        <span id="vertraute-proxys-result" class="speicher-hinweis"></span>
+      </div>
+    </div>
+    <p class="hint" style="margin:0 0 4px 0">
+      Steht ein Proxy oder Lastverteiler vor dem Gateway, trage seine Adresse ein: Für Verbindungen von ihm gilt die Adresse
+      aus <code>X-Forwarded-For</code>, sonst sähe das Gateway alle Nutzer als eine. Leer lassen, wenn nichts davor steht. Wirkt nach einem Neustart.
+    </p>
+  </div>
+</div>
+
 <!-- ── SMTP-Quell-IP-Allowlist ────────────────────────────────────────────── -->
 <div class="wizard-step" id="quell-ip" style="border-color:#78716c22;margin-bottom:20px">
   <div class="step-header">
@@ -1711,13 +1735,22 @@ async function exoErkennungSpeichern() {
   await savePartial({EXO_ERKENNUNG: document.getElementById('exo-erkennung').value},
                     'exo-erkennung-result', 'advanced:exo');
 }
-async function proxyQuellenSpeichern() {
-  const werte = feldWert('proxy-quellen').split(/[\s,]+/).filter(Boolean);
-  const ok = await savePartial({SMTP_PROXY_QUELLEN: werte}, 'proxy-quellen-result');
-  wacheFertig('proxy-quellen-btn', ok);
+// Liste von IP-Adressen/Netzen speichern (Proxy-Quellen für Port 25, vertraute Proxys der Weboberfläche); → ok
+async function adressListeSpeichern(feld, objekt, ergebnis) {
+  const werte = feldWert(feld).split(/[\s,]+/).filter(Boolean);
+  const ok = await savePartial(objekt(werte), ergebnis);
   // savePartial nennt den Grund nicht; abgelehnt wird hier nur eine ungültige Angabe.
-  if (!ok) document.getElementById('proxy-quellen-result').textContent =
+  if (!ok) document.getElementById(ergebnis).textContent =
     '✗ nicht gespeichert — nur IP-Adressen oder Netze wie 192.0.2.1 oder 192.0.2.0/24';
+  return ok;
+}
+async function vertrauteProxysSpeichern() {
+  wacheFertig('vertraute-proxys-btn', await adressListeSpeichern(
+    'vertraute-proxys-feld', w => ({WEBUI_VERTRAUTE_PROXYS: w}), 'vertraute-proxys-result'));
+}
+async function proxyQuellenSpeichern() {
+  wacheFertig('proxy-quellen-btn', await adressListeSpeichern(
+    'proxy-quellen', w => ({SMTP_PROXY_QUELLEN: w}), 'proxy-quellen-result'));
 }
 async function smtpArbeiterSpeichern() {
   const n = parseInt(feldWert('smtp-arbeiter'), 10);

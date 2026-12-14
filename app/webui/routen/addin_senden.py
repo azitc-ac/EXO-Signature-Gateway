@@ -27,7 +27,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 import settings_store
 import smime_kopf
 import smime_optionen
-from webui.deps import _require_admin
+from webui.deps import _require_admin, client_ip
 from webui.hilfen import _addin_base_url
 from webui.routen.addin import _NO_STORE
 
@@ -518,7 +518,7 @@ async def senden_zaehler(request: Request):
     minute = int(time.time() // 60)
     if _zaehler_minute["minute"] != minute:
         _zaehler_minute.update(minute=minute, n=0, quellen={})
-    quelle = (request.client.host if request.client else "") or "?"
+    quelle = client_ip(request)
     quellen = _zaehler_minute.setdefault("quellen", {})
     if quelle not in quellen and len(quellen) >= ZAEHLER_MAX_QUELLEN:
         quelle = "andere"

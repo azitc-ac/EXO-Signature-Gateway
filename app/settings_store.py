@@ -291,6 +291,9 @@ DEFAULTS: dict = {
     # Ursprungsadresse setzen (smtp_proxy.py). Leer = aus. Nur diese Adressen
     # dürfen den Absender angeben — und müssen es dann auch.
     "SMTP_PROXY_QUELLEN": [],
+    # Proxys/Lastverteiler vor der Weboberfläche, deren X-Forwarded-For gilt (web_proxys.py). Leer = aus (nur die
+    # eigene Maschine). Wirkt nach einem Neustart.
+    "WEBUI_VERTRAUTE_PROXYS": [],
     # Wie viele eingelieferte Mails gleichzeitig bearbeitet werden (arbeiter_pool.py); 1–256.
     # Ist die Zahl erreicht, lehnt der Listener vorübergehend mit 451 ab. Wirkt nach einem Neustart.
     "SMTP_ARBEITER": 32,
