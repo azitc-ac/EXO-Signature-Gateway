@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.30 — 2026-12-14 — Abwesenheit: läuft auch auf Systemen mit erzwungenem FIPS-Modus
+
+- Der Abwesenheits-Abgleich verwendet für seine Vergleichskennungen SHA-1 ausdrücklich als nicht sicherheitsrelevant. Auf Hosts, deren OpenSSL im FIPS-Modus SHA-1 für Sicherheitszwecke sperrt, läuft der Abgleich dadurch ohne Fehler.
+
+**Zu tun:** nichts.
+
 ## v1.16.29 — 2026-12-14 — Übersicht: Größe der Einstellungsdatei
 
 - Die Übersicht zeigt die Größe der Einstellungsdatei, die Dauer des letzten Schreibvorgangs und den größten Schlüssel. Ab 5 MB ist die Kachel orange, ab 10 MB rot und nennt die drei größten Schlüssel; ab 10 MB steht außerdem höchstens einmal am Tag eine Warnung im Protokoll. Jede Speicherung schreibt die ganze Datei, daher macht eine große Datei jede Speicherung langsamer.

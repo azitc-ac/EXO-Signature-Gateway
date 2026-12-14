@@ -258,7 +258,7 @@ def _marke(text) -> str | None:
     (Gleichheitsprüfung), nie den Text selbst: bei Tausenden Postfächern wären die HTML-Fassungen der größte Teil der
     Einstellungsdatei, und jede Speicherung der Oberfläche schriebe sie mit."""
     import hashlib
-    return None if text is None else hashlib.sha1(text.encode("utf-8")).hexdigest()[:20]
+    return None if text is None else hashlib.sha1(text.encode("utf-8"), usedforsecurity=False).hexdigest()[:20]
 
 
 def _gemerkt(merk: dict, feld: str):
@@ -294,7 +294,7 @@ def _state_arbeitskopie() -> tuple[dict, dict]:
 
 def _fingerabdruck(eintrag) -> bytes:
     import hashlib
-    return hashlib.sha1(json.dumps(eintrag, sort_keys=True, default=str).encode("utf-8")).digest()
+    return hashlib.sha1(json.dumps(eintrag, sort_keys=True, default=str).encode("utf-8"), usedforsecurity=False).digest()
 
 
 def _state_geaendert(state: dict, vorher: dict) -> dict:
@@ -1105,7 +1105,7 @@ def _kal_faktor(upn: str) -> float:
     ab (nach einem Neustart oder dem Knopf „Kalender jetzt lesen“ lesen alle Postfächer zugleich). Nur VERKÜRZT, damit
     „spätestens nach OOO_CALENDAR_REFRESH_HOURS“ gilt."""
     import hashlib
-    return 0.8 + 0.2 * (hashlib.sha1(upn.lower().encode("utf-8")).digest()[0] / 255.0)
+    return 0.8 + 0.2 * (hashlib.sha1(upn.lower().encode("utf-8"), usedforsecurity=False).digest()[0] / 255.0)
 
 
 def _kal_abgelaufen(upn: str, kal: dict, jetzt) -> bool:
