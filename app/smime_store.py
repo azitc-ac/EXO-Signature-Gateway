@@ -706,6 +706,28 @@ def entschluessel_paare(email: str) -> list[tuple[Path, Path]]:
     return paare
 
 
+def entschluessel_zertifikate(email: str) -> list[Path]:
+    """ALLE Zertifikatsdateien eines Postfachs, der Standard-Slot zuerst — OHNE zu
+    verlangen, dass lokal ein Schlüssel liegt. Im strict-Modus liegt der Schlüssel
+    nur im Key Vault (kein key.pem, kein key.pem.bak); trotzdem muss die Entschlüsselung
+    das Zertifikat finden, um den Empfängereintrag zu erkennen."""
+    user_dir = SMIME_DIR / email.lower().strip()
+    certs_dir = user_dir / "certs"
+    ergebnis: list[Path] = []
+    if certs_dir.exists():
+        default_file = user_dir / "default"
+        standard = default_file.read_text().strip() if default_file.exists() else ""
+        namen = sorted(d.name for d in certs_dir.iterdir() if d.is_dir())
+        if standard in namen:
+            namen.remove(standard)
+            namen.insert(0, standard)
+        ergebnis = [certs_dir / n / "cert.pem" for n in namen if (certs_dir / n / "cert.pem").exists()]
+    legacy = user_dir / "cert.pem"
+    if legacy.exists() and legacy not in ergebnis:
+        ergebnis.append(legacy)
+    return ergebnis
+
+
 def default_key_location(email: str) -> str:
     """Where the DEFAULT signing slot's private key lives — the slot that
     actually signs. Returns one of:

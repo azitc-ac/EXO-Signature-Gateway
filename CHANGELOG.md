@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.10 — 2026-12-14 — Entschlüsselung über den Key Vault nach einer Zertifikatserneuerung
+
+- Mails, die ein Partner noch an das **frühere** Zertifikat verschlüsselt, lassen sich mit Key-Vault-Schlüsseln wieder lesen. Das Gateway sucht den passenden Empfängereintrag über alle Zertifikate des Postfachs (Aussteller und Seriennummer) und entschlüsselt mit der Schlüsselversion im Vault, die zu diesem Zertifikat gehört. Jeder Import legt unter demselben Schlüsselnamen eine neue Version an; bisher rechnete der Vault immer mit der jüngsten.
+- Im Modus „strict“ (kein lokaler Schlüssel) wird das Zertifikat jetzt auch dann gefunden, wenn weder `key.pem` noch `key.pem.bak` vorliegt. Bisher meldete die Entschlüsselung dort „no cert“ und die Mail blieb verschlüsselt.
+- Alte Schlüsselversionen müssen im Vault erhalten bleiben (nicht endgültig löschen, Purge Protection empfohlen).
+
+**Zu tun:** nichts. Bestehende Schlüssel werden anhand ihres öffentlichen Teils der passenden Version zugeordnet.
+
 ## v1.16.9 — 2026-12-14 — S/MIME-Optionen auch im Self-Service und im Teams-Tab
 
 - Die Seite „Meine Signatur“ (Browser, Teams-Tab, Aufgabenbereich) hat einen Reiter **S/MIME-Optionen**, sobald du die S/MIME-Optionen für Nutzer freigeschaltet hast. Jeder Nutzer wählt dort seine Standardwerte für „Alle Mails signieren“ und „Zertifikatshinweis einblenden“; jeder Schalter gilt sofort und meldet am Ort, ob er gespeichert wurde. Was du als Betreiber festlegst, ist gesperrt und trägt den Hinweis „Diese Option hat dein Administrator festgelegt“. „Alle Mails verschlüsseln“ bleibt gesperrt.

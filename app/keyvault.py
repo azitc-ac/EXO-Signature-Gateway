@@ -273,6 +273,60 @@ async def import_rsa_key(email: str, private_key_pem: bytes) -> str:
     return key_id
 
 
+# (Schlüsselname, n, e) → Versions-ID. Ein öffentlicher Schlüssel gehört für immer
+# zu genau einer Version, der Eintrag veraltet nie; je Zertifikat ein Eintrag.
+_versions_cache: dict[tuple[str, int, int], str] = {}
+
+
+async def schluesselversion_fuer(email: str, n: int | None, e: int | None) -> str | None:
+    """Version des Vault-Schlüssels `smime-<adresse>`, deren öffentlicher Teil (n, e)
+    entspricht — also die Version, die zu EINEM bestimmten Zertifikat gehört.
+
+    Jeder Import legt unter demselben Namen eine NEUE Version an; ohne Versionsangabe
+    nutzt Azure immer die jüngste. Mail an ein früheres Zertifikat braucht die
+    ältere Version (Azure behält sie). None = nicht gefunden oder nicht abfragbar."""
+    if n is None or e is None:
+        return None
+    key_name = _email_to_key_name(email)
+    ck = (key_name, n, e)
+    if ck in _versions_cache:
+        return _versions_cache[ck]
+    token = await _get_kv_token()
+    if not token:
+        return None
+    kopf = {"Authorization": f"Bearer {token}"}
+    url = f"{vault_url()}/keys/{key_name}/versions?api-version={_KV_API}&maxresults=25"
+    try:
+        async with httpx.AsyncClient(timeout=15) as client:
+            seiten = 0
+            while url and seiten < 20:
+                seiten += 1
+                resp = await client.get(url, headers=kopf)
+                if resp.status_code != 200:
+                    log.warning("keyvault: Versionsliste für %s nicht lesbar (HTTP %s)", email, resp.status_code)
+                    return None
+                daten = resp.json()
+                for eintrag in daten.get("value", []):
+                    kid = eintrag.get("kid", "")
+                    r2 = await client.get(f"{kid}?api-version={_KV_API}", headers=kopf)
+                    if r2.status_code != 200:
+                        continue
+                    jwk = r2.json().get("key", {})
+                    try:
+                        jn = int.from_bytes(base64.urlsafe_b64decode(jwk["n"] + "=="), "big")
+                        je = int.from_bytes(base64.urlsafe_b64decode(jwk["e"] + "=="), "big")
+                    except Exception:
+                        continue
+                    if (jn, je) == (n, e):
+                        version = kid.rstrip("/").rsplit("/", 1)[-1]
+                        _versions_cache[ck] = version
+                        return version
+                url = daten.get("nextLink") or ""
+    except Exception as exc:
+        log.warning("keyvault: Schlüsselversion für %s nicht ermittelbar: %s", email, exc)
+    return None
+
+
 async def patch_key_ops(email: str) -> bool:
     """Add decrypt + unwrapKey to an existing KV key that was imported without those ops."""
     key_name = _email_to_key_name(email)

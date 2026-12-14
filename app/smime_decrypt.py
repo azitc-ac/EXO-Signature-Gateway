@@ -55,6 +55,41 @@ def _decrypt_mit(message_bytes: bytes, recipient: str, cert_path, key_path) -> t
         return None, str(exc)
 
 
+def _empfaengereintrag_finden(env, certs):
+    """(Zertifikat, verschlüsselter Sitzungsschlüssel) des ersten Empfängereintrags,
+    der zu einem der Zertifikate passt — Aussteller UND Seriennummer, oder SKI."""
+    from asn1crypto import x509 as _ax509
+    from cryptography import x509 as _x509
+    from cryptography.hazmat.primitives import serialization
+    adern = []
+    for c in certs:
+        try:
+            adern.append(_ax509.Certificate.load(c.public_bytes(serialization.Encoding.DER)))
+        except Exception:
+            adern.append(None)
+    for ri in env["recipient_infos"]:
+        if ri.name != "ktri":
+            continue
+        ktri = ri.chosen
+        rid = ktri["rid"]
+        try:
+            for c, ac in zip(certs, adern):
+                if rid.name == "issuer_and_serial_number" and ac is not None:
+                    if (rid.chosen["serial_number"].native == c.serial_number
+                            and rid.chosen["issuer"] == ac.issuer):
+                        return c, ktri["encrypted_key"].native
+                elif rid.name == "subject_key_identifier":
+                    try:
+                        ext = c.extensions.get_extension_for_class(_x509.SubjectKeyIdentifier)
+                    except Exception:
+                        continue
+                    if ext.value.digest == bytes(rid.chosen):
+                        return c, ktri["encrypted_key"].native
+        except Exception:
+            continue
+    return None
+
+
 async def _decrypt_keyvault(message_bytes: bytes, recipient: str) -> bytes | None:
     """
     Decrypt S/MIME EnvelopedData via Azure Key Vault.
@@ -68,6 +103,7 @@ async def _decrypt_keyvault(message_bytes: bytes, recipient: str) -> bytes | Non
     import httpx
     from asn1crypto import cms as _cms
     from cryptography import x509 as _x509
+    from cryptography.hazmat.primitives.asymmetric import rsa as _rsa
     from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
     from cryptography.hazmat.primitives.padding import PKCS7 as _PKCS7Padding
     import keyvault as _kv
@@ -101,49 +137,35 @@ async def _decrypt_keyvault(message_bytes: bytes, recipient: str) -> bytes | Non
         log.error("KV decrypt: CMS parse failed for %s: %s", recipient, exc)
         return None
 
-    # ── 3. Load our cert to match RecipientInfo ──────────────────────────────
-    paths = smime_store.get_signing_paths(recipient, allow_backup=True)
-    if not paths:
+    # ── 3. Alle Zertifikate des Postfachs laden (Standard zuerst) ────────────
+    # Nach einer Erneuerung verschlüsseln Partner noch eine Weile an das ALTE
+    # Zertifikat; der Empfängereintrag wird deshalb über alle Slots gesucht.
+    certs = []
+    for cert_path in smime_store.entschluessel_zertifikate(recipient):
+        try:
+            certs.append(_x509.load_pem_x509_certificate(cert_path.read_bytes()))
+        except Exception as exc:
+            log.warning("KV decrypt: cert load failed for %s (%s): %s", recipient, cert_path.parent.name, exc)
+    if not certs:
         log.error("KV decrypt: no cert for %s", recipient)
         return None
-    cert_path, _ = paths
-    try:
-        our_cert = _x509.load_pem_x509_certificate(cert_path.read_bytes())
-        our_serial = our_cert.serial_number
-    except Exception as exc:
-        log.error("KV decrypt: cert load failed for %s: %s", recipient, exc)
+
+    # ── 4. Passenden Empfängereintrag (Aussteller + Seriennummer bzw. SKI) ───
+    treffer = _empfaengereintrag_finden(env, certs)
+    if treffer is None:
+        log.error("KV decrypt: no matching RecipientInfo for %s (%d Zertifikat(e) geprüft)",
+                  recipient, len(certs))
         return None
-
-    # ── 4. Find matching KeyTransRecipientInfo ───────────────────────────────
-    encrypted_key: bytes | None = None
-    for ri in env["recipient_infos"]:
-        if ri.name != "ktri":
-            continue
-        ktri = ri.chosen
-        rid = ktri["rid"]
-        try:
-            if rid.name == "issuer_and_serial_number":
-                serial = rid.chosen["serial_number"].native
-                if serial == our_serial:
-                    encrypted_key = ktri["encrypted_key"].native
-                    break
-            elif rid.name == "subject_key_identifier":
-                # Match by SubjectKeyIdentifier — compare hex
-                ski_bytes = bytes(rid.chosen)
-                try:
-                    ext = our_cert.extensions.get_extension_for_class(
-                        _x509.SubjectKeyIdentifier)
-                    if ext.value.digest == ski_bytes:
-                        encrypted_key = ktri["encrypted_key"].native
-                        break
-                except Exception:
-                    pass
-        except Exception:
-            continue
-
-    if not encrypted_key:
-        log.error("KV decrypt: no matching RecipientInfo (serial=%s) for %s",
-                  our_serial, recipient)
+    our_cert, encrypted_key = treffer
+    ist_standard = our_cert is certs[0]
+    version = None
+    pub = our_cert.public_key()
+    if isinstance(pub, _rsa.RSAPublicKey):
+        pn = pub.public_numbers()
+        version = await _kv.schluesselversion_fuer(recipient, pn.n, pn.e)
+    if version is None and not ist_standard:
+        log.error("KV decrypt: no Key Vault key version matches the older certificate "
+                  "(serial=%s) of %s", our_cert.serial_number, recipient)
         return None
 
     # ── 5. KV RSA1_5 decrypt → session key ──────────────────────────────────
@@ -153,6 +175,8 @@ async def _decrypt_keyvault(message_bytes: bytes, recipient: str) -> bytes | Non
             log.error("KV decrypt: cannot get KV token for %s", recipient)
             return None
         key_name = _kv._email_to_key_name(recipient)
+        if version:
+            key_name = f"{key_name}/{version}"      # Schlüsselversion, die zu diesem Zertifikat gehört
         enc_b64 = base64.urlsafe_b64encode(encrypted_key).rstrip(b"=").decode()
         async with httpx.AsyncClient(timeout=15) as client:
             resp = await client.post(
