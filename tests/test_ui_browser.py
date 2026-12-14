@@ -3938,7 +3938,15 @@ def test_uebersicht_eingeklappt_und_diagramme(seite, monkeypatch):
     # Auf den Bogen klicken, nicht in die Mitte: „verschlüsselt“ beginnt bei 12 Uhr
     # (20 % → 0°…72°), Punkt bei 18° auf dem Ring (viewBox 42, Radius 15.915).
     import math
+    # Die Seite baut sich unter Last noch um (Zahlen, Diagramme laden nach): Position erst nehmen, wenn sie
+    # zweimal hintereinander gleich ist — sonst trifft der Klick danebenliegende Pixel.
     box = pg.locator(f"{karte} svg.donut").bounding_box()
+    for _ in range(40):
+        pg.wait_for_timeout(100)
+        neu = pg.locator(f"{karte} svg.donut").bounding_box()
+        if neu == box:
+            break
+        box = neu
     s = box["width"] / 42
     x, y = 21 + 15.915 * math.sin(math.radians(18)), 21 - 15.915 * math.cos(math.radians(18))
     pg.mouse.click(box["x"] + x * s, box["y"] + y * s)
