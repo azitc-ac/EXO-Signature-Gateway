@@ -72,7 +72,8 @@ def test_lauf_zaehlt_uebersprungen_statt_fehler_und_meldet_einmal(monkeypatch, c
         r = _lauf(abwesenheit.poll_alle())
     assert r["uebersprungen"] == 2 and r["fehler"] == 0 and letzte["uebersprungen"] == 2
     meldungen = [m for m in caplog.messages if "On-Prem-Exchange nicht erreichbar" in m]
-    assert meldungen == ["OOO: On-Prem-Exchange nicht erreichbar, 2 von 4 Postfächern übersprungen"]
+    assert meldungen == ["OOO: On-Prem-Exchange nicht erreichbar (Verbindung/TLS/ausgelastet), "
+                         "2 von 4 Postfächern übersprungen"]
 
 
 def test_echter_fehler_bleibt_fehler(monkeypatch):
@@ -100,3 +101,29 @@ def test_dashboard_und_tagesbericht_zeigen_uebersprungene():
     assert '"uebersprungen": _ol.get("uebersprungen", 0)' in webui_quelltext()
     assert "ooo_status.uebersprungen" in (w / "webui" / "templates" / "dashboard.html").read_text(encoding="utf-8")
     assert '_ol.get("uebersprungen", 0)' in (w / "notification.py").read_text(encoding="utf-8")
+
+
+def test_ursache_anmeldung_nennt_die_handlung(monkeypatch, caplog):
+    """Falsche Zugangsdaten sind etwas anderes als ein Netzausfall: die Meldung sagt, was der Admin tun muss."""
+    import ews_onprem
+
+    def abgelehnt(upn):
+        raise ews_onprem.EwsFehler("anmeldung", "401")
+    monkeypatch.setattr(ews_onprem, "oof_lesen", abgelehnt)
+    letzte = _poll(monkeypatch, lambda u: "ok")
+
+    async def ews_status(upn, token):
+        st, _ = await abwesenheit._ews_get(upn)
+        return st, {"status": "disabled", "internalReplyMessage": "", "externalReplyMessage": ""}
+    monkeypatch.setattr(abwesenheit, "_get_setting", ews_status)
+    with caplog.at_level(logging.INFO):
+        r = _lauf(abwesenheit.poll_alle())
+    assert r["uebersprungen"] == 4 and letzte["uebersprungen_code"] == "anmeldung"
+    assert any("Anmeldung abgelehnt (Zugangsdaten prüfen), 4 von 4 Postfächern übersprungen" in m
+               for m in caplog.messages)
+
+
+def test_ausfall_text_je_ursache():
+    assert "Zugangsdaten prüfen" in abwesenheit.ausfall_text("anmeldung")
+    for code in ("verbindung", "tls", "ErrorServerBusy", None):
+        assert "nicht erreichbar" in abwesenheit.ausfall_text(code)

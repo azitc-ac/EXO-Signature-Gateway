@@ -683,7 +683,7 @@ def send_daily_report(daily: dict, total: dict) -> bool:
         _col = ""
         _ue = _ol.get("uebersprungen", 0)
         if _ue:
-            _txt += f" · On-Prem-Exchange nicht erreichbar, {_ue} übersprungen"
+            _txt += f" · {_abw.ausfall_text(_ol.get('uebersprungen_code'))}, {_ue} übersprungen"
             _col = "#e67e22"
         if _kz:
             # Ursache je Postfach aus dem Graph-Fehlertext (abwesenheit.zugriff_stand):

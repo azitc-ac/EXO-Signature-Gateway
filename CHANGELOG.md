@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.26 — 2026-12-14 — Abwesenheit: Ursache bei nicht erreichbarer lokaler Exchange
+
+- Die Meldung zu übersprungenen Hybrid-Postfächern nennt jetzt die Ursache: „Anmeldung abgelehnt (Zugangsdaten prüfen)“ verlangt eine Handlung, „nicht erreichbar (Verbindung/TLS/ausgelastet)“ meist nicht. Sie steht im Protokoll, im Dashboard und im Tagesbericht; die Zählung bleibt „übersprungen“.
+
+**Zu tun:** nichts.
+
 ## v1.16.25 — 2026-12-14 — Abwesenheit: nicht erreichbare lokale Exchange als ein Zustand
 
 - Ist die Anbindung an die lokale Exchange nicht erreichbar, zählte der Abwesenheits-Abgleich jedes betroffene Postfach einzeln als Fehler. Jetzt steht dort EINE Meldung: „On-Prem-Exchange nicht erreichbar, N Postfächer übersprungen“ — im Protokoll, im Dashboard (Kasten „Zentrale Abwesenheit“) und im Tagesbericht. Fehler eines einzelnen Postfachs bleiben Fehler.

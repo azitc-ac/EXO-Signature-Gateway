@@ -538,6 +538,7 @@ async def dashboard(request: Request, user: str = Depends(_check_auth)):
             "gesamt": _ol.get("gesamt", 0),
             "kein_zugriff": _ol.get("kein_zugriff", 0),
             "uebersprungen": _ol.get("uebersprungen", 0),
+            "uebersprungen_text": _abw.ausfall_text(_ol.get("uebersprungen_code")),
             # Stand des letzten Abgleichs — „X von N“ ist dessen Ergebnis, die
             # Ursachen darunter dagegen live.
             "stand": _ortszeit_kurz(_ol.get("ts")),

@@ -58,7 +58,7 @@ function dismissWelcome() {
   <a href="/abwesenheit">Prüfen</a>
   {% endif %}
   {% if ooo_status.uebersprungen %}
-  On-Prem-Exchange nicht erreichbar: {{ ooo_status.uebersprungen }} {{ wort(ooo_status.uebersprungen, 'Postfach', 'Postfächer') }} übersprungen.
+  {{ ooo_status.uebersprungen_text }}: {{ ooo_status.uebersprungen }} {{ wort(ooo_status.uebersprungen, 'Postfach', 'Postfächer') }} übersprungen.
   {% endif %}
   {% if ooo_status.zustimmung %}
   Kein Zugriff auf {{ ooo_status.zustimmung }} {{ wort(ooo_status.zustimmung, 'Postfach', 'Postfächer') }}:

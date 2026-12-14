@@ -66,6 +66,15 @@ FEHLER = "fehler"
 # Die Anbindung an die lokale Exchange (EWS) ist als Ganzes nicht erreichbar (Ausfallsperre): kein Fehler JEDES
 # Postfachs, sondern EIN Zustand — Dashboard und Protokoll nennen die Zahl der übersprungenen Postfächer einmal.
 UEBERSPRUNGEN = "uebersprungen"
+_ausfall_codes: dict[str, int] = {}     # Code des Ausfalls (ews_onprem.EwsFehler.code) → Zahl im laufenden Poll
+
+
+def ausfall_text(code: str | None) -> str:
+    """Die EINE Ursachenformulierung für übersprungene Hybrid-Postfächer (Protokoll, Dashboard, Tagesbericht).
+    Falsche Zugangsdaten verlangen eine Handlung des Admins, ein Netz- oder Lastproblem meist nicht."""
+    if code == "anmeldung":
+        return "On-Prem-Exchange: Anmeldung abgelehnt (Zugangsdaten prüfen)"
+    return "On-Prem-Exchange nicht erreichbar (Verbindung/TLS/ausgelastet)"
 
 _STATE_KEY = "_OOO_STATE"       # {mailbox_key: {"intern": <kanonisch>, "extern": <kanonisch>}}
 _LAST_KEY = "_OOO_LAST"         # Zählung des letzten Poll-Laufs (für Tagesbericht/Übersicht)
@@ -754,6 +763,7 @@ async def _ews_get(upn: str) -> tuple[str, dict | None]:
             _zugriff_merken(upn, exc.detail, grund=EWS_IMPERSONATION)
             return "kein_zugriff", None
         if exc.ausfall:
+            _ausfall_codes[exc.code] = _ausfall_codes.get(exc.code, 0) + 1
             return "ausfall", None     # betrifft die Anbindung, nicht dieses Postfach
         return "fehler", None          # ews_onprem hat den Ausgang bereits protokolliert
     except Exception as exc:                                       # noqa: BLE001
@@ -1456,6 +1466,7 @@ async def poll_alle(kalender_frisch: bool = False) -> dict:
     Abwesend-Termin erst nach OOO_CALENDAR_REFRESH_HOURS (Vorgabe 6 h) plus Takt."""
     start = time.monotonic()
     _drosselung["n"] = 0
+    _ausfall_codes.clear()
     zaehlung = {k: 0 for k in (GESETZT, UNVERAENDERT, KEINE_VORLAGE, KEIN_ZUGRIFF, FEHLER, UEBERSPRUNGEN)}
     if not zentral_aktiv():
         return {"aktiv": False, **zaehlung, "gesamt": 0}
@@ -1519,8 +1530,11 @@ async def poll_alle(kalender_frisch: bool = False) -> dict:
                     "%d fehlende Berechtigung)", zaehlung[KEIN_ZUGRIFF], zaehlung_gesamt,
                     sum(e["grund"] == RICHTLINIE for e in _stand),
                     sum(e["grund"] == ZUSTIMMUNG for e in _stand))
+    # Häufigster Ausfallcode des Laufs; bei Anmeldefehlern gewinnt „anmeldung“ (verlangt eine Handlung).
+    ursache_code = ("anmeldung" if _ausfall_codes.get("anmeldung") else
+                    max(_ausfall_codes, key=_ausfall_codes.get, default=None))
     if zaehlung[UEBERSPRUNGEN]:
-        log.warning("OOO: On-Prem-Exchange nicht erreichbar, %d von %d Postfächern übersprungen",
+        log.warning("OOO: %s, %d von %d Postfächern übersprungen", ausfall_text(ursache_code),
                     zaehlung[UEBERSPRUNGEN], zaehlung_gesamt)
     dauer = time.monotonic() - start
     log.info("OOO-Poll: von %d Postfächern %d Text gesetzt, %d unverändert, "
@@ -1539,6 +1553,8 @@ async def poll_alle(kalender_frisch: bool = False) -> dict:
                     dauer, takt_s, zaehlung_gesamt)
     ergebnis = {"aktiv": True, **zaehlung, "gesamt": zaehlung_gesamt,
                 "dauer_s": round(dauer, 1), "drosselung": _drosselung["n"]}
+    if zaehlung[UEBERSPRUNGEN]:
+        ergebnis["uebersprungen_code"] = ursache_code
     _persist_last(ergebnis)
     return ergebnis
 
