@@ -28,6 +28,10 @@ def speicher(tmp_path, monkeypatch):
         time.sleep(0.0005)
         echt(patch)
     monkeypatch.setattr(settings_store, "update", langsam)
+    # Vormerkungen des Sammellaufs gehören dem Test allein: Modulzustand leeren, eigene Anhängedatei.
+    import sammelbestellung
+    monkeypatch.setattr(sammelbestellung, "_festhalten_journal", lambda: tmp_path / "sammel_festhalten.jsonl")
+    sammelbestellung._festhalten_offen.clear()
     return settings_store
 
 

@@ -115,6 +115,22 @@ def _warteschlange_je_test(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _sammel_festhalten_je_test(monkeypatch, tmp_path):
+    """Die Vormerkungen des Sammellaufs (`sammelbestellung._festhalten_offen` und die Anhängedatei) sind Prozess-
+    bzw. Plattenzustand, und DATA_DIR ist für alle xdist-Arbeiter EIN Ordner: Vormerkungen eines Tests erschienen
+    sonst beim Schreiben eines anderen Tests in dessen CA_USER_CONFIG. Jeder Test hat leere Vormerkungen und
+    seine eigene Anhängedatei. Nur, wenn das Modul schon geladen ist."""
+    m = sys.modules.get("sammelbestellung")
+    if m is not None and hasattr(m, "_festhalten_offen"):
+        monkeypatch.setattr(m, "_festhalten_journal", lambda: tmp_path / "sammel_festhalten.jsonl")
+        m._festhalten_offen.clear()
+    yield
+    m = sys.modules.get("sammelbestellung")
+    if m is not None and hasattr(m, "_festhalten_offen"):
+        m._festhalten_offen.clear()
+
+
+@pytest.fixture(autouse=True)
 def _platzband_ruhig():
     """Das Band „Speicherplatz“ hängt an der Platte des Entwicklungsrechners; seine Tests setzen es selbst."""
     from webui import deps
