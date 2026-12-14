@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.12 — 2026-12-14 — Doppelt eingelieferte Nachrichten im Mail-Protokoll
+
+- Wird dieselbe Nachricht mehrfach eingeliefert und nur einmal zugestellt, steht jede unterdrückte Einlieferung jetzt als eigene Zeile „Doppelt, nicht erneut“ (Aktion `duplikat_unterdrueckt`) im Mail-Protokoll, mit Absender, Empfängern, Betreff und Message-ID. Bisher zeigte nur der Tagesbericht die Zahl; das Protokoll führte allein die zugestellte Einlieferung.
+- Die Zeilen folgen der üblichen Aufbewahrung des Protokolls (kurze Frist wie bei normaler Post).
+
+**Zu tun:** nichts.
+
 ## v1.16.11 — 2026-12-14 — Self-Service: vier Reiter bleiben in einer Zeile
 
 - Sind in `/self` vier Reiter sichtbar (mit „S/MIME“), blieb der vierte bei breiterer Systemschrift nicht in der Zeile, sondern rutschte darunter. Die Reiterleiste bricht bei vier Reitern nicht mehr um; die Reiter werden schmaler, „Antwort-Signatur“ bricht notfalls am Bindestrich.

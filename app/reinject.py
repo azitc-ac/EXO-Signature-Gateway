@@ -302,6 +302,7 @@ def send(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
         mid = eingang_schutz.message_id(u)
         if u.art == eingang_schutz.DUPLIKAT:
             stats.increment("duplikat_unterdrueckt")
+            eingang_schutz.protokollieren(mail_from, rcpt_tos, content_bytes)
             log.info("Duplikat unterdrückt (MID %.60s, from=%s, to=%s): dieselbe Nachricht wurde schon "
                      "zugestellt", mid, mail_from, rcpt_tos)
             bilanz.eintragen(rcpt_tos, bilanz.ZUGESTELLT, "Duplikat unterdrückt, schon zugestellt")

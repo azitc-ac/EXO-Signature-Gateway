@@ -2,7 +2,7 @@
  "min": 60,
  "tokens_in_kopien": {
   "app/webui/templates/abwesenheit.html": 275,
-  "app/webui/templates/base.html": 192,
+  "app/webui/templates/base.html": 200,
   "app/webui/templates/mailboxes.html": 189,
   "app/webui/templates/notfall.html": 75,
   "app/webui/templates/relay.html": 186,
@@ -76,6 +76,12 @@
    "von": 325,
    "auf": 480,
    "grund": "Knöpfe mit Serveraufruf über knopfAktion(klickKnopf(), '', async () => {…}): Die Umschlagzeile steht jetzt in beiden Hälften bereits vorher ähnlicher Paare (Key-Vault-Test/-Speichern, Konto-/Rechnungsadresse, Hub-Abrufe) und verlängert diese um je eine Zeile. Kein neu kopierter Code."
+  },
+  {
+   "datei": "app/webui/templates/base.html",
+   "von": 192,
+   "auf": 200,
+   "grund": "Eine Zeile in der Aktionstabelle AKTIONEN (Name und Farbgruppe der Aktion duplikat_unterdrueckt). Die Tabelle besteht aus gleich gebauten Zeilen; eine Zeile mehr ist kein kopierter Code."
   }
  ]
 }

@@ -158,3 +158,18 @@ def test_gleiche_oder_fehlende_netzkennung_ist_duplikat(zustellung):
     _senden(_mail(netz="aaaa-1"))
     _senden(_mail(netz=""))
     assert zustellung["aufrufe"] == 1
+
+
+def test_unterdrueckte_einlieferung_steht_im_mail_protokoll(zustellung, tmp_path, monkeypatch):
+    """Jede unterdrückte Doppeleinlieferung bekommt eine eigene Zeile `duplikat_unterdrueckt` (Betreff,
+    Message-ID, Empfänger), die erste Zustellung keine."""
+    import mail_audit
+    monkeypatch.setattr(mail_audit, "DB_PATH", tmp_path / "mail_audit.db")
+    mail_audit.init_db()
+    zustellung["dauer"] = 0.2
+    _parallel(5, lambda i: _senden(_mail()))
+    zeilen = mail_audit.query_events(action="duplikat_unterdrueckt")
+    assert len(zeilen) == 4, zeilen
+    assert all(z["message_id"] == "<m1@firma.example>" and z["subject"] == "t"
+               and z["sender"] == ABS and EMPF[0] in str(z["recipients"]) for z in zeilen), zeilen
+    assert mail_audit.count_events(action="duplikat_unterdrueckt") == 4

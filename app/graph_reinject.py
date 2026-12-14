@@ -32,6 +32,7 @@ import httpx
 import graph_client
 import loop_detector
 import settings_store
+import eingang_schutz
 import stats
 
 log = logging.getLogger(__name__)
@@ -707,6 +708,7 @@ def _send_via_graph_unter_sperre(mail_from: str, rcpt_tos: list[str], content_by
     if _art == DUPLIKAT:
         log.info("Skipping duplicate sendMail (MID %.60s, same recipients already sent)", mid)
         stats.increment("duplikat_unterdrueckt")
+        eingang_schutz.protokollieren(mail_from, rcpt_tos, content_bytes)
         return True
     if _art == RUECKLAUF:
         _ruecklauf_parken(_erster, rcpt_tos, mid)
@@ -859,6 +861,7 @@ def _send_via_graph_mime_unter_sperre(mail_from: str, rcpt_tos: list[str], conte
             mid,
         )
         stats.increment("duplikat_unterdrueckt")
+        eingang_schutz.protokollieren(mail_from, rcpt_tos, content_bytes)
         return True
     if _art == RUECKLAUF:
         _ruecklauf_parken(_erster, rcpt_tos, mid)

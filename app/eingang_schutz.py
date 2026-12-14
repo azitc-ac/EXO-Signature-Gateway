@@ -19,6 +19,7 @@ Ohne Message-ID gibt es keinen Schutz (im Zweifel zustellen).
 from __future__ import annotations
 
 import contextlib
+import email.header
 import email.parser
 import email.policy
 import logging
@@ -108,6 +109,22 @@ def uebergabe(mail_from: str, rcpt_tos: list[str], content_bytes: bytes):
 
 def message_id(u: Uebergabe) -> str:
     return u.schluessel[0] if u.schluessel else ""
+
+
+def protokollieren(mail_from: str, rcpt_tos: list[str], content_bytes: bytes) -> None:
+    """Eine unterdrückte Doppeleinlieferung im Mail-Protokoll festhalten (Aktion `duplikat_unterdrueckt`),
+    damit sie neben dem Eintrag der ersten Einlieferung sichtbar ist. Stört die Zustellung nie."""
+    try:
+        import mail_audit
+        kopf = email.parser.BytesHeaderParser(policy=email.policy.compat32).parsebytes(content_bytes[:65536])
+        betreff = str(email.header.make_header(email.header.decode_header(kopf.get("Subject", "") or "")))
+        mail_audit.log_event(
+            sender=mail_from, recipients=list(rcpt_tos), subject=betreff,
+            message_id=(kopf.get("Message-ID") or "").strip(), action="duplikat_unterdrueckt",
+            size_bytes=len(content_bytes),
+            error="dieselbe Nachricht wurde schon zugestellt; nicht erneut gesendet")
+    except Exception as exc:                                        # noqa: BLE001
+        log.warning("Protokolleintrag für unterdrücktes Duplikat fehlgeschlagen: %s", exc)
 
 
 def zuruecksetzen_fuer_tests() -> None:
