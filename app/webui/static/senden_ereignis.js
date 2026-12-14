@@ -42,6 +42,8 @@
     });
   } catch (e) { /* Beiwerk */ }
 
+  // Wird die Seite verlassen, geht der letzte gesammelte Zähler noch hinaus (keepalive).
+  try { window.addEventListener('pagehide', function () { zaehlerMelden(); }); } catch (e) { /* Beiwerk */ }
   var KOPF = EXO_SENDEN.kopf;
   var gewaehlt = null;      // Wahl des Knopfs (oder des Vorschaltens) in dieser Laufzeit
   var HINWEIS_ID = 'exo-senden';
@@ -186,9 +188,26 @@
 
   // Ereignisse ohne Wirkung ab Werk: zählen und sofort zurückkehren, nichts lesen, nichts abrufen.
   // Der Zähler zeigt dem Gateway, OB und wie oft Outlook die Handler ausführt — bevor sie etwas
-  // bewirken. Gemeldet wird gebündelt, höchstens alle 30 s je Laufzeit, ohne Anmeldung und ohne Adresse;
-  // ein Fehler dabei ändert nichts (Beiwerk). Der Abschluss des Ereignisses wartet nie darauf.
-  var zaehler = {}, zuletztGemeldet = 0, ZAEHLER_ABSTAND_MS = 30000, ZAEHLER_NACHLAUF_MS = 2000, zaehlerNachlauf = null;
+  // bewirken. Gemeldet wird gebündelt, höchstens einmal je Sekunde und Laufzeit (das erste Ereignis sofort,
+  // jedes weitere spätestens eine Sekunde später), ohne Anmeldung und ohne Adresse; ein Fehler dabei ändert
+  // nichts (Beiwerk). Der Abschluss des Ereignisses wartet nie darauf. Outlook beendet Ereignislaufzeiten
+  // ohne Vorwarnung: je länger ein Zähler im Speicher bliebe, desto eher ginge er verloren.
+  // Teilzeiten der Infoleiste (nur eingeschaltete S/MIME-Optionen, nur „Neue Mail“): wann waren Anmeldung, Optionen,
+  // Zertifikatsabruf und Leiste fertig, gemessen ab dem Ereignis. Ab einer Sekunde Gesamtdauer geht EINE Zeile ins
+  // Gateway-Protokoll (diagnose) — so ist sichtbar, wo die Zeit bleibt, wenn die Leiste spät erscheint.
+  var Z = null, LEISTE_LANGSAM_MS = 1000;
+  function marke(schritt) { try { if (Z && Z[schritt] === undefined) Z[schritt] = Date.now() - Z.start; } catch (e) { /* Beiwerk */ } }
+  function zeitenMelden() {
+    try {
+      if (!Z || Z.leiste === undefined) return;
+      var t = Z; Z = null;
+      if (t.leiste < LEISTE_LANGSAM_MS) return;
+      function ms(w) { return w === undefined ? '\u2013' : w + ' ms'; }
+      diagnose('Leiste nach ' + t.leiste + ' ms (' + plattform() + '): Anmeldung ' + ms(t.anmeldung) + ', Optionen ' + ms(t.optionen)
+        + ', Zertifikate ' + ms(t.zertifikate) + ' (\u2013 = nicht n\u00f6tig, Zwischenspeicher)');
+    } catch (e) { /* Beiwerk */ }
+  }
+  var zaehler = {}, zuletztGemeldet = 0, ZAEHLER_ABSTAND_MS = 1000, zaehlerNachlauf = null;
   function zaehlerMelden() {
     try {
       if (!EXO_SENDEN.zaehler) return;
@@ -201,12 +220,14 @@
   function ereignis(name, event) {
     try {
       zaehler[name] = (zaehler[name] || 0) + 1;
-      if (Date.now() - zuletztGemeldet >= ZAEHLER_ABSTAND_MS) zaehlerMelden();
+      var seit = Date.now() - zuletztGemeldet;
+      if (seit >= ZAEHLER_ABSTAND_MS) zaehlerMelden();
       else if (!zaehlerNachlauf) {
-        // Innerhalb des Abstands bleibt der Zähler im Speicher; endet die Laufzeit vorher, ginge er verloren.
-        // Ein einmaliger Nachlauf meldet den Rest kurz nach dem Ereignis.
-        zaehlerNachlauf = setTimeout(function () { zaehlerNachlauf = null; zaehlerMelden(); }, ZAEHLER_NACHLAUF_MS);
+        // Innerhalb der Sekunde bleibt der Zähler im Speicher; ein einmaliger Nachlauf meldet den Rest, sobald
+        // der Abstand um ist.
+        zaehlerNachlauf = setTimeout(function () { zaehlerNachlauf = null; zaehlerMelden(); }, ZAEHLER_ABSTAND_MS - seit);
       }
+      if (name === 'neueMail' && EXO_SENDEN.smimeOpt === true) { Z = { start: Date.now() }; }
     } catch (e) { /* Beiwerk */ }
     // Ab Werk (das Gateway hat die S/MIME-Optionen aus) steht im ausgelieferten Skript smimeOpt = false:
     // kein Abruf, kein Hinweis. Eingeschaltet wirkt nur, was unten steht — und jedes Ereignis endet nach
@@ -243,8 +264,10 @@
     if (konfHolt) return konfHolt;
     function aus() { konfHolt = null; }
     konfHolt = anmeldeWeg.anmeldung().then(function (a) {
+      marke('anmeldung');
       return fetch(EXO_SENDEN.optionen, { headers: anmeldeWeg.kopf(a) });
     }).then(function (r) { return r && r.ok ? r.json() : null; }).then(function (d) {
+      marke('optionen');
       if (d && d.optionen) { konfSpeicher = { t: Date.now(), d: d }; return d; }
       konfFehlerBis = Date.now() + KONF_FEHLER_MS;
       return null;
@@ -296,7 +319,8 @@
   // Zustand der Empfängerzertifikate (höchstens 20 Adressen, ein gebündelter Abruf) oder null.
   function zertifikateAbruf(empfaenger) {
     if (!EXO_SENDEN.zertifikate || !empfaenger) return Promise.resolve(null);
-    return ExoAnmeldung.zertifikateAbruf(EXO_SENDEN.zertifikate, anmeldeWeg, empfaenger).catch(function () { return null; });
+    return ExoAnmeldung.zertifikateAbruf(EXO_SENDEN.zertifikate, anmeldeWeg, empfaenger).catch(function () { return null; })
+      .then(function (z) { marke('zertifikate'); return z; });
   }
 
   // EINE Leiste für alles, was S/MIME betrifft („exo-smime“): Outlook klappt ab 4 Leisten alle zusammen, und eine
@@ -308,6 +332,7 @@
     // nennt die Leiste die Art trotzdem: „Zertifikat: …“ allein sagt nicht, was mit der Mail geschieht.
     var teile = [modus ? TEXT[modus] : (zertText ? TEXT.keine : ''), zertText].filter(Boolean).join(' \u00b7 ');
     if (teile) hinweis(teile, SMIME_ID); else hinweisWeg(SMIME_ID);
+    marke('leiste'); zeitenMelden();
   }
   // Wie wird die Mail gesendet? Gewählter Knopf, sonst Kopf am Entwurf, #enc im Betreff, sonst die Vorgabe „signieren“.
   function modusErmitteln(d, item) {

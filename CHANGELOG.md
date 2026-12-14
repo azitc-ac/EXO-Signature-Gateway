@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.21 — 2026-12-14 — Senden-Add-in: Ereigniszähler gehen nicht mehr verloren, Infoleiste meldet ihre Teilzeiten
+
+- Die Ereigniszähler des Add-ins „S/MIME-Optionen“ wurden bisher bis zu 30 Sekunden gesammelt gemeldet. Beendet Outlook die Laufzeit eines Ereignisses früher, gingen die gesammelten Zählungen verloren; „Empfänger geändert“ blieb dadurch oft bei 0. Jetzt meldet jede Laufzeit das erste Ereignis sofort und alle weiteren spätestens eine Sekunde später, beim Verlassen der Seite den Rest. Der Zähler-Endpunkt hat zusätzlich zur Obergrenze für das ganze Gateway (3000 je Minute) eine Grenze je Quelladresse (600 je Minute); darüber antwortet er mit 429, was das Add-in ignoriert.
+- Erscheint die Infoleiste im Verfassen-Fenster erst nach mehr als einer Sekunde, schreibt das Gateway eine Zeile mit den Teilzeiten ins Protokoll (Anmeldung, Optionen, Zertifikate, Leiste gesetzt, je ab dem Ereignis). So ist ablesbar, wo die Zeit bleibt. Schnelle Verfassen-Fenster erzeugen keine Zeile.
+
+**Zu tun:** nichts. Outlook übernimmt die neue Fassung des Add-ins beim nächsten Laden des Manifests.
+
 ## v1.16.20 — 2026-12-14 — S/MIME-Optionen: Infoleiste nennt die Art des Sendens auch ohne Signatur
 
 - Ist „Alle Mails standardmäßig signieren“ aus und der Zertifikatshinweis an, zeigte die Infoleiste im Verfassen-Fenster nur „Zertifikat: 1 von 1 Empfängern ohne …“. Jetzt steht davor „Wird ohne S/MIME gesendet“, wie bei den anderen Arten des Sendens. Ohne Zertifikatshinweis bleibt die Leiste in diesem Fall weiter leer.

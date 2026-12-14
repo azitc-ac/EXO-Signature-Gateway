@@ -489,8 +489,14 @@ async def senden_laufzeit_melden(request: Request):
     return JSONResponse({"gemerkt": bool(gemerkt)}, headers={**_CORS_ANMELDUNG, "Cache-Control": _NO_STORE})
 
 
-_zaehler_minute = {"minute": 0, "n": 0}
-ZAEHLER_JE_MINUTE = 600          # Obergrenze für das ganze Gateway; darüber 429 (der Handler ignoriert es)
+# Mengengerüst: Jede Laufzeit meldet höchstens einmal je Sekunde. 1000 Nutzer × ~20 Verfassen am Tag × ~5 Ereignisse
+# sind ~100.000 Meldungen am Tag, im Mittel ~1,2 je Sekunde, zu Arbeitsbeginn ein Vielfaches (Spitze gedacht bis ~15 je
+# Sekunde). Der Endpunkt ist unangemeldet und darf kein Hebel sein: Obergrenze für das ganze Gateway UND je Quelladresse.
+# Darüber 429 (der Handler ignoriert es).
+_zaehler_minute = {"minute": 0, "n": 0, "quellen": {}}
+ZAEHLER_JE_MINUTE = 3000         # ganzes Gateway (50 je Sekunde, über dem Mehrfachen der erwarteten Spitze)
+ZAEHLER_JE_QUELLE_MINUTE = 600   # je Quelladresse (10 je Sekunde; Büro hinter einer Adresse, Handler sendet je Laufzeit ≤ 1/s)
+ZAEHLER_MAX_QUELLEN = 5000       # so viele Quelladressen je Minute führt der Speicher; weitere zählen gemeinsam
 
 
 @router.options(ZAEHLER_API)
@@ -511,9 +517,14 @@ async def senden_zaehler(request: Request):
     import addin_ereignisse
     minute = int(time.time() // 60)
     if _zaehler_minute["minute"] != minute:
-        _zaehler_minute.update(minute=minute, n=0)
+        _zaehler_minute.update(minute=minute, n=0, quellen={})
+    quelle = (request.client.host if request.client else "") or "?"
+    quellen = _zaehler_minute.setdefault("quellen", {})
+    if quelle not in quellen and len(quellen) >= ZAEHLER_MAX_QUELLEN:
+        quelle = "andere"
+    quellen[quelle] = quellen.get(quelle, 0) + 1
     _zaehler_minute["n"] += 1
-    if _zaehler_minute["n"] > ZAEHLER_JE_MINUTE:
+    if _zaehler_minute["n"] > ZAEHLER_JE_MINUTE or quellen[quelle] > ZAEHLER_JE_QUELLE_MINUTE:
         return Response(status_code=429, headers=_CORS_ZAEHLER)
     try:
         daten = await request.json()
