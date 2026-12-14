@@ -131,6 +131,19 @@ def _sammel_festhalten_je_test(monkeypatch, tmp_path):
 
 
 @pytest.fixture(autouse=True)
+def _eingang_schutz_je_test():
+    """Die Tabelle der zugestellten Einlieferungen (`eingang_schutz`) ist Prozesszustand. Tests benutzen
+    dieselben Message-IDs; ohne Leeren sähe der zweite Test seine Mail als Duplikat des ersten."""
+    m = sys.modules.get("eingang_schutz")
+    if m is not None:
+        m.zuruecksetzen_fuer_tests()
+    yield
+    m = sys.modules.get("eingang_schutz")
+    if m is not None:
+        m.zuruecksetzen_fuer_tests()
+
+
+@pytest.fixture(autouse=True)
 def _platzband_ruhig():
     """Das Band „Speicherplatz“ hängt an der Platte des Entwicklungsrechners; seine Tests setzen es selbst."""
     from webui import deps

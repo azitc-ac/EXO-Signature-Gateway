@@ -32,6 +32,7 @@ import httpx
 import graph_client
 import loop_detector
 import settings_store
+import stats
 
 log = logging.getLogger(__name__)
 
@@ -193,7 +194,6 @@ def _ruecklauf_parken(erster: tuple, rcpt_tos: list[str], mid: str) -> None:
     """Rücklauf nicht verwerfen: erste Fassung in die Warteschlange. Grund
     „ruecklauf“ — ohne automatische Wiederholung, sie nähme denselben Weg."""
     import held_mails
-    import stats
     absender, roh = erster
     log.warning("RÜCKLAUF: eigener Graph-Versand kam ohne Gateway-Markierung zurück "
                 "(MID %.40s, from=%s, to=%s) — Exchange hat X-Sig-Applied verworfen "
@@ -705,7 +705,8 @@ def _send_via_graph_unter_sperre(mail_from: str, rcpt_tos: list[str], content_by
     mid = (msg.get("Message-ID") or "").strip()
     _art, _erster = _sendmail_pruefen(mid, rcpt_tos, msg, mail_from, content_bytes)
     if _art == DUPLIKAT:
-        log.info("Skipping duplicate sendMail (MID %.24s, same recipients already sent)", mid)
+        log.info("Skipping duplicate sendMail (MID %.60s, same recipients already sent)", mid)
+        stats.increment("duplikat_unterdrueckt")
         return True
     if _art == RUECKLAUF:
         _ruecklauf_parken(_erster, rcpt_tos, mid)
@@ -854,9 +855,10 @@ def _send_via_graph_mime_unter_sperre(mail_from: str, rcpt_tos: list[str], conte
     _art, _erster = _sendmail_pruefen(mid, rcpt_tos, msg, mail_from, content_bytes)
     if _art == DUPLIKAT:
         log.info(
-            "Skipping duplicate sendMail (MID %.24s, same recipients already sent)",
+            "Skipping duplicate sendMail (MID %.60s, same recipients already sent)",
             mid,
         )
+        stats.increment("duplikat_unterdrueckt")
         return True
     if _art == RUECKLAUF:
         _ruecklauf_parken(_erster, rcpt_tos, mid)

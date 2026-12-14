@@ -9,6 +9,7 @@ import time as _time
 
 import bilanz
 import config
+import eingang_schutz
 import settings_store
 import smtp_senden
 import stats
@@ -296,6 +297,37 @@ def send(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
             log.warning("NOTFALL: Zustellung im Notbetrieb fehlgeschlagen: %s", exc)
             _fail_delivery(mail_from, rcpt_tos, content_bytes, f"notbetrieb: {exc}", queue_on_failure)
         return WEG_NOTBETRIEB
+    # Dieselbe Nachricht gleichzeitig oder kurz nach einer erfolgreichen Zustellung erneut eingeliefert?
+    with eingang_schutz.uebergabe(mail_from, rcpt_tos, content_bytes) as u:
+        mid = eingang_schutz.message_id(u)
+        if u.art == eingang_schutz.DUPLIKAT:
+            stats.increment("duplikat_unterdrueckt")
+            log.info("Duplikat unterdrückt (MID %.60s, from=%s, to=%s): dieselbe Nachricht wurde schon "
+                     "zugestellt", mid, mail_from, rcpt_tos)
+            bilanz.eintragen(rcpt_tos, bilanz.ZUGESTELLT, "Duplikat unterdrückt, schon zugestellt")
+            _zuletzt.set(False)
+            _zuletzt_abgewiesen.set({})
+            return None
+        if u.art == eingang_schutz.RUECKLAUF:
+            import held_mails
+            stats.increment("eingang_ruecklauf")
+            log.warning("RÜCKLAUF: eigener Versand kam zurück (MID %.60s, from=%s, to=%s) — Mail geparkt, "
+                        "NICHT zugestellt.", mid, u.erster[0], rcpt_tos)
+            held_mails.hold(u.erster[0], list(rcpt_tos), u.erster[1], reason="ruecklauf")
+            _zuletzt.set(False)
+            _zuletzt_abgewiesen.set({})
+            return None
+        weg, vollstaendig = _zustellen_und_festhalten(mail_from, rcpt_tos, content_bytes, force_mime,
+                                                      queue_on_failure)
+        if vollstaendig:
+            u.gelungen()
+        return weg
+
+
+def _zustellen_und_festhalten(mail_from: str, rcpt_tos: list[str], content_bytes: bytes, force_mime: bool,
+                              queue_on_failure: bool) -> tuple[str | None, bool]:
+    """Zustellen und festhalten, wer die Nachricht bekommen hat. Zweiter Wert: wurde ALLES zugestellt
+    (nichts eingereiht, nichts abgelehnt)?"""
     eingereiht: set = set()
     marke = _eingereiht.set(eingereiht)
     abgelehnt_marke = smtp_senden.beginnen()
@@ -369,7 +401,7 @@ def send(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
             held_mails.merke_zugestellt(content_bytes, zugestellt)
         except Exception as exc:                              # noqa: BLE001
             log.warning("held_mails: Zustellung nicht vermerkt: %s", exc)
-    return weg
+    return weg, len(zugestellt) == len(rcpt_tos) and bool(rcpt_tos)
 
 
 def _senden(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,

@@ -1,0 +1,156 @@
+"""Dieselbe Nachricht wird nur einmal zugestellt — in jedem Zustellmodus, am gemeinsamen Eingang `reinject.send`.
+
+Eine Wiedereinlieferung nach einem echten Fehlschlag MUSS zugestellt werden (kein Verlust)."""
+from __future__ import annotations
+
+import threading
+import time
+
+import pytest
+
+import eingang_schutz
+import reinject
+import stats
+
+ABS = "max@firma.example"
+EMPF = ["erika@extern.example"]
+
+
+def _mail(mid="<m1@firma.example>", datum="Mon, 14 Dec 2026 10:00:00 +0100", netz=""):
+    kopf = f"From: {ABS}\r\nTo: {EMPF[0]}\r\nSubject: t\r\n"
+    if mid:
+        kopf += f"Message-ID: {mid}\r\n"
+    if datum:
+        kopf += f"Date: {datum}\r\n"
+    if netz:
+        kopf += f"X-MS-Exchange-CrossTenant-Network-Message-Id: {netz}\r\n"
+    return (kopf + "\r\nText\r\n").encode()
+
+
+@pytest.fixture
+def zustellung(monkeypatch):
+    """Ersetzt den Zustellweg; zählt Aufrufe, optional langsam oder scheiternd."""
+    z = {"aufrufe": 0, "dauer": 0.0, "fehler_bis": 0, "eingereiht": False}
+    sperre = threading.Lock()
+
+    def _senden(mail_from, rcpt_tos, content_bytes, force_mime=False, queue_on_failure=True):
+        with sperre:
+            z["aufrufe"] += 1
+            nr = z["aufrufe"]
+        time.sleep(z["dauer"])
+        if nr <= z["fehler_bis"]:
+            raise RuntimeError("Smarthost nicht erreichbar")
+        if z["eingereiht"]:
+            reinject._eingereiht.get().update(r.lower() for r in rcpt_tos)
+        return "smtp"
+    monkeypatch.setattr(reinject, "_senden", _senden)
+    monkeypatch.setattr(reinject, "_notfall_ausgerufen", lambda: False)
+    return z
+
+
+def _parallel(n, ziel):
+    start = threading.Barrier(n)
+    erg = [None] * n
+
+    def lauf(i):
+        start.wait()
+        try:
+            erg[i] = ziel(i)
+        except Exception as exc:                                    # noqa: BLE001
+            erg[i] = exc
+    faeden = [threading.Thread(target=lauf, args=(i,)) for i in range(n)]
+    for f in faeden:
+        f.start()
+    for f in faeden:
+        f.join()
+    return erg
+
+
+def _senden(roh, rcpt=None):
+    return reinject.send(ABS, list(rcpt or EMPF), roh, queue_on_failure=False)
+
+
+def test_fuenf_gleichzeitige_gleiche_nachrichten_eine_zustellung(zustellung):
+    zustellung["dauer"] = 0.2
+    vorher = stats.get().get("duplikat_unterdrueckt", 0)
+    erg = _parallel(5, lambda i: _senden(_mail()))
+    assert zustellung["aufrufe"] == 1, zustellung
+    assert erg.count("smtp") == 1 and erg.count(None) == 4, erg
+    assert stats.get().get("duplikat_unterdrueckt", 0) - vorher == 4
+
+
+def test_wiederholung_nach_erfolg_im_fenster_ist_duplikat(zustellung):
+    assert _senden(_mail()) == "smtp"
+    assert _senden(_mail()) is None
+    assert zustellung["aufrufe"] == 1
+
+
+def test_wiedereinlieferung_nach_fehlschlag_wird_zugestellt(zustellung):
+    """Der Kern: nach einem echten Fehlschlag ist nichts vorgemerkt, die Wiederholung sendet."""
+    zustellung["fehler_bis"] = 1
+    with pytest.raises(RuntimeError):
+        _senden(_mail())
+    assert _senden(_mail()) == "smtp"
+    assert zustellung["aufrufe"] == 2
+
+
+def test_wartende_sendet_selbst_wenn_die_erste_scheitert(zustellung):
+    zustellung["dauer"] = 0.2
+    zustellung["fehler_bis"] = 1
+    erg = _parallel(4, lambda i: _senden(_mail()))
+    fehler = [e for e in erg if isinstance(e, Exception)]
+    assert len(fehler) == 1                       # die erste scheitert ehrlich
+    assert erg.count("smtp") == 1 and erg.count(None) == 2, erg    # eine sendet, der Rest ist Duplikat
+    assert zustellung["aufrufe"] == 2
+
+
+def test_teilweise_eingereiht_ist_keine_vollstaendige_zustellung(zustellung):
+    zustellung["eingereiht"] = True               # Empfänger in der Warteschlange: nichts vormerken
+    _senden(_mail())
+    zustellung["eingereiht"] = False
+    assert _senden(_mail()) == "smtp"
+    assert zustellung["aufrufe"] == 2
+
+
+def test_andere_empfaengermenge_ist_unabhaengig(zustellung):
+    _senden(_mail(), ["a@extern.example"])
+    _senden(_mail(), ["b@extern.example"])
+    assert zustellung["aufrufe"] == 2
+
+
+def test_anderes_datum_ist_unabhaengig(zustellung):
+    """Geräte, die jede Mail mit derselben Message-ID schreiben, unterscheiden sich im Date-Kopf."""
+    _senden(_mail(datum="Mon, 14 Dec 2026 10:00:00 +0100"))
+    _senden(_mail(datum="Mon, 14 Dec 2026 10:05:00 +0100"))
+    assert zustellung["aufrufe"] == 2
+
+
+def test_ohne_message_id_kein_schutz(zustellung):
+    _senden(_mail(mid=""))
+    _senden(_mail(mid=""))
+    assert zustellung["aufrufe"] == 2
+
+
+def test_nach_dem_fenster_wird_erneut_zugestellt(zustellung, monkeypatch):
+    monkeypatch.setattr(eingang_schutz, "FENSTER_S", 0)
+    _senden(_mail())
+    time.sleep(0.01)
+    _senden(_mail())
+    assert zustellung["aufrufe"] == 2
+
+
+def test_ruecklauf_wird_geparkt_nie_verworfen(zustellung, monkeypatch):
+    import held_mails
+    geparkt = []
+    monkeypatch.setattr(held_mails, "hold", lambda *a, **k: geparkt.append((a, k)))
+    _senden(_mail(netz="aaaa-1"))
+    assert _senden(_mail(netz="bbbb-2")) is None
+    assert zustellung["aufrufe"] == 1
+    assert len(geparkt) == 1 and geparkt[0][1].get("reason") == "ruecklauf"
+
+
+def test_gleiche_oder_fehlende_netzkennung_ist_duplikat(zustellung):
+    _senden(_mail(netz="aaaa-1"))
+    _senden(_mail(netz="aaaa-1"))
+    _senden(_mail(netz=""))
+    assert zustellung["aufrufe"] == 1

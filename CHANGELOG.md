@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.7 — 2026-12-14 — Doppelt eingelieferte Nachrichten werden nur einmal zugestellt
+
+- Liefert Exchange dieselbe Nachricht mehrfach ein (Wiederholung nach Zeitablauf, mehrere Verbindungen zugleich), stellt das Gateway sie nur einmal zu — in jedem Zustellmodus, nicht mehr nur über Graph. Maßgeblich sind Message-ID, Datum und Empfängerliste. Eine gleichzeitige zweite Einlieferung wartet auf das Ergebnis der ersten.
+- Gemeldet wird nur eine vollständig angenommene Zustellung. Ist sie gescheitert oder wurden Empfänger in die Warteschlange gestellt, wird die erneute Einlieferung ganz normal zugestellt; es geht nichts verloren.
+- Kommt der eigene Versand mit anderer Exchange-Kennung zurück, wird die Mail geparkt statt verworfen.
+- Neue Kennzahlen im Tagesbericht: „Doppelt eingelieferte Nachrichten nicht erneut zugestellt“ und „Rücklauf eigener Post geparkt“ (erscheinen, sobald es vorkam). Das Protokoll nennt die Message-ID.
+
+**Zu tun:** nichts.
+
 ## v1.16.6 — 2026-12-14 — Mehrere Mails gleichzeitig bearbeiten
 
 - Der SMTP-Listener bearbeitet bis zu 32 eingelieferte Mails gleichzeitig. Bisher wartete jede Einlieferung, bis alle davor fertig waren; bei vielen gleichzeitigen Verbindungen lief der Absender in seinen Zeitablauf und lieferte später erneut.
