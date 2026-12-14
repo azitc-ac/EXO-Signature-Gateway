@@ -1315,9 +1315,17 @@ class SignatureHandler:
                         log.info("S/MIME decrypted%s for %s",
                                  "+stripped" if signer_name else "", decrypt_rcpt)
                         return "250 OK"
-                    log.error("S/MIME decrypt failed for %s — forwarding encrypted", decrypt_rcpt)
-                    stats.increment("smime_decrypt_fehler")
-                    _audit("smime_decrypt_fehler", error="Entschlüsselung fehlgeschlagen, verschlüsselt zugestellt")
+                    if smime_decrypt.empfaenger_passt(raw, decrypt_rcpt.lower()) is False:
+                        # Erwartbar: an ein Zertifikat verschlüsselt, das das Gateway nicht führt.
+                        log.warning("S/MIME für %s an fremdes Zertifikat verschlüsselt — unverändert zugestellt",
+                                    decrypt_rcpt)
+                        _audit("durchgereicht", error="an fremdes Zertifikat verschlüsselt, "
+                                                      "kein passender Schlüssel im Gateway")
+                    else:
+                        log.error("S/MIME decrypt failed for %s — forwarding encrypted", decrypt_rcpt)
+                        stats.increment("smime_decrypt_fehler")
+                        _audit("smime_decrypt_fehler",
+                               error="Entschlüsselung fehlgeschlagen, verschlüsselt zugestellt")
                 else:
                     log.warning("Encrypted inbound — no private key for %s, forwarding as-is",
                                 recipients)

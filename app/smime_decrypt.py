@@ -27,8 +27,12 @@ def _decrypt_local(message_bytes: bytes, recipient: str) -> bytes | None:
                 log.info("S/MIME decrypted for recipient=%s with non-default cert slot %s",
                          recipient, cert_path.parent.name)
             return ergebnis
-    log.error("openssl cms -decrypt failed for %s (%d Zertifikat(e) versucht): %s",
-              recipient, len(paare), letzter_fehler)
+    if empfaenger_passt(message_bytes, recipient) is False:
+        log.warning("S/MIME: Mail für %s ist an ein Zertifikat verschlüsselt, das das Gateway nicht führt "
+                    "(%d Zertifikat(e) geprüft) — nicht entschlüsselbar", recipient, len(paare))
+    else:
+        log.error("openssl cms -decrypt failed for %s (%d Zertifikat(e) versucht): %s",
+                  recipient, len(paare), letzter_fehler)
     return None
 
 
@@ -53,6 +57,46 @@ def _decrypt_mit(message_bytes: bytes, recipient: str, cert_path, key_path) -> t
         return result.stdout, ""
     except Exception as exc:
         return None, str(exc)
+
+
+def _umschlag_lesen(message_bytes: bytes):
+    """CMS-EnvelopedData einer S/MIME-Mail, sonst None."""
+    import base64
+    import email as _email_mod
+    from asn1crypto import cms as _cms
+    try:
+        msg = _email_mod.message_from_bytes(message_bytes, policy=_email_mod.policy.compat32)
+        der = msg.get_payload(decode=True)
+        if not der:
+            roh = msg.get_payload()
+            if isinstance(roh, str):
+                der = base64.b64decode("".join(z for z in roh.splitlines() if z and not z.startswith("-----")))
+        ci = _cms.ContentInfo.load(der)
+        return ci["content"] if ci["content_type"].native == "enveloped_data" else None
+    except Exception:                                       # noqa: BLE001
+        return None
+
+
+def empfaenger_passt(message_bytes: bytes, recipient: str) -> bool | None:
+    """Nennt die Mail einen Zertifikats-Empfänger (Aussteller + Seriennummer bzw. SKI), den das Gateway für dieses
+    Postfach führt? True/False; None, wenn sich das nicht feststellen lässt (Hülle nicht lesbar).
+
+    False heißt: Die Mail ist an ein fremdes Zertifikat verschlüsselt — ein erwarteter Fall, kein Fehler des
+    Gateways. True bei gescheiterter Entschlüsselung heißt dagegen: Es gibt ein passendes Zertifikat, und trotzdem
+    gelingt es nicht — dann ist etwas kaputt."""
+    env = _umschlag_lesen(message_bytes)
+    if env is None:
+        return None
+    from cryptography import x509 as _x509
+    certs = []
+    for pfad in smime_store.entschluessel_zertifikate(recipient):
+        try:
+            certs.append(_x509.load_pem_x509_certificate(pfad.read_bytes()))
+        except Exception:                                   # noqa: BLE001
+            continue
+    if not certs:
+        return False
+    return _empfaengereintrag_finden(env, certs) is not None
 
 
 def _empfaengereintrag_finden(env, certs):
@@ -147,14 +191,14 @@ async def _decrypt_keyvault(message_bytes: bytes, recipient: str) -> bytes | Non
         except Exception as exc:
             log.warning("KV decrypt: cert load failed for %s (%s): %s", recipient, cert_path.parent.name, exc)
     if not certs:
-        log.error("KV decrypt: no cert for %s", recipient)
+        log.warning("KV decrypt: kein Zertifikat für %s im Gateway", recipient)
         return None
 
     # ── 4. Passenden Empfängereintrag (Aussteller + Seriennummer bzw. SKI) ───
     treffer = _empfaengereintrag_finden(env, certs)
     if treffer is None:
-        log.error("KV decrypt: no matching RecipientInfo for %s (%d Zertifikat(e) geprüft)",
-                  recipient, len(certs))
+        log.warning("KV decrypt: Mail für %s ist an ein fremdes Zertifikat verschlüsselt "
+                    "(%d Zertifikat(e) geprüft)", recipient, len(certs))
         return None
     our_cert, encrypted_key = treffer
     ist_standard = our_cert is certs[0]

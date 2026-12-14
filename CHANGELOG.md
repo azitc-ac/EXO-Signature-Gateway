@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.14 — 2026-12-14 — Post an ein fremdes Zertifikat: Hinweis statt Fehler
+
+- Ist eine eingehende verschlüsselte Mail an ein Zertifikat verschlüsselt, das das Gateway für den Empfänger nicht führt (Aussteller und Seriennummer bzw. Schlüsselkennung passen zu keinem seiner Zertifikate), ist das ein erwarteter Fall. Das Gateway stellt die Mail unverändert zu, schreibt eine Warnung statt eines Fehlers und im Mail-Protokoll „Durchgereicht“ mit dem Grund „an fremdes Zertifikat verschlüsselt“. Der Fall zählt nicht mehr als Entschlüsselungsfehler und löst keinen Fehleralarm aus.
+- Passt die Mail zu einem Zertifikat des Gateways und die Entschlüsselung scheitert trotzdem (Schlüssel passt nicht zum Zertifikat, Key Vault nicht erreichbar), bleibt es ein Fehler mit Zeile „Entschlüsselung fehlgeschlagen“ im Mail-Protokoll.
+
+**Zu tun:** nichts.
+
 ## v1.16.13 — 2026-12-14 — Selbst verschlüsselte und signierte Post des Absenders bleibt unangetastet
 
 - Verschlüsselt oder signiert ein Absender seine Mail selbst (Outlook mit eigenem Zertifikat), reicht das Gateway sie unverändert weiter: keine Vorlage, keine Signatur, keine Neusignierung. Das gilt auch, wenn Exchange die Hülle als TNEF (winmail.dat) oder als Anhang `smime.p7m` anliefert. Bisher wurde die Hülle dort zur Anlage einer neu signierten Mail und war für den Empfänger nicht mehr als verschlüsselte Nachricht erkennbar; eine Absender-Signatur ging beim Einsetzen der Vorlage verloren.
