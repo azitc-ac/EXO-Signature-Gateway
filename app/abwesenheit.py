@@ -1694,6 +1694,11 @@ async def poll_alle(kalender_frisch: bool = False) -> dict:
                 "dauer_s": round(dauer, 1), "drosselung": _drosselung["n"]}
     if zaehlung[UEBERSPRUNGEN]:
         ergebnis["uebersprungen_code"] = ursache_code
+    # Einträge im älteren Aufbau, die dieser Lauf nicht berührt hat (z. B. übersprungene Postfächer), auf Kennungen
+    # umstellen — ohne Zugriff auf Exchange.
+    for u, e in state.items():
+        if isinstance(e, dict) and any(f in e for f in _TEXTFELDER):
+            state[u] = _schlank(e)
     _persist_last(ergebnis, state, state_vorher)
     return ergebnis
 

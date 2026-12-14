@@ -274,3 +274,27 @@ def test_geaenderter_text_wird_weiter_erkannt(monkeypatch):
     assert abwesenheit._marke(None) is None and abwesenheit._marke("") is not None
     assert abwesenheit._gemerkt({"render": "<p>a</p>"}, "render") == abwesenheit._marke("<p>a</p>")
     assert abwesenheit._gemerkt({"render_h": "k"}, "render") == "k" and abwesenheit._gemerkt({}, "render") is None
+
+
+def test_poll_stellt_auch_nicht_beruehrte_eintraege_auf_kennungen_um(monkeypatch, speicher):
+    """Übersprungene Postfächer (Exchange nicht erreichbar) behalten sonst ihre Volltexte."""
+    settings_store.sammelschreiben(zusammenfuehren={"_OOO_STATE": {
+        "weg@x.example": {"intern": _HTML, "extern": _HTML, "render": _HTML, "kal": {"ts": "t", "events": []}}}},
+        ersetzen={"OOO_ENABLED": True, "ABWESENHEIT_AKTIV": True})
+    monkeypatch.setattr(abwesenheit, "zentral_aktiv", lambda: True)
+    monkeypatch.setattr(abwesenheit, "_aktive_postfaecher", lambda cfg: [("weg@x.example", {})])
+
+    async def token():
+        return "t"
+
+    async def setzen(*a, **k):
+        return abwesenheit.UEBERSPRUNGEN
+    monkeypatch.setattr(abwesenheit.graph_client, "_acquire_token_async", token)
+    monkeypatch.setattr(abwesenheit, "setze_fuer_postfach", setzen)
+
+    async def nichts(*a, **k):
+        return None
+    monkeypatch.setattr(abwesenheit, "_vorab_lesen", nichts)
+    _lauf(abwesenheit.poll_alle())
+    e = settings_store.get("_OOO_STATE")["weg@x.example"]
+    assert not any(f in e for f in abwesenheit._TEXTFELDER) and e["render_h"] and e["kal"]["ts"] == "t"

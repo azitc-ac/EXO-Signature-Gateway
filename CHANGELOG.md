@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.32 — 2026-12-14 — Abwesenheit: Zustand wird auch für nicht erreichbare Postfächer verkleinert
+
+- Die Umstellung des gemerkten Abwesenheitszustands auf kurze Kennungen gilt jetzt für alle Postfächer, auch für solche, die ein Lauf übersprungen hat (z. B. weil die lokale Exchange nicht erreichbar ist). Zugriff auf Exchange ist dafür nicht nötig.
+
+**Zu tun:** nichts.
+
 ## v1.16.31 — 2026-12-14 — Übersicht: Kachel „Einstellungsdatei“ ruhiger
 
 - Unter 5 MB zeigt die Kachel nur die Größe; die Schreibdauer erscheint ab 100 ms. Ab 5 MB nennt sie die größten Bereiche mit verständlichem Namen (z. B. „Abwesenheit“).
