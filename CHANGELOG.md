@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.38 — 2026-12-15 — Aktualisieren: der Lauf ist sofort zu sehen
+
+- Nach dem Klick auf „Jetzt aktualisieren“ bleibt der Knopf gesperrt und zeigt den drehenden Pfeil, und der Kasten „Update läuft …“ erscheint sofort. Die Seite wirkt zwischen dem Start und der ersten Statusabfrage nicht mehr untätig.
+
+**Zu tun:** nichts.
+
 ## v1.16.37 — 2026-12-15 — Symbole der Infoleiste größer
 
 - Schloss, Siegel und Hinweis-Symbol füllen ihre Fläche jetzt fast ganz und wirken in der Infoleiste so groß wie die Symbole von Outlook selbst. Ein neu gerendertes Symbol ändert zudem die Fassung des Add-ins „S/MIME-Optionen“, damit Outlook das neue Bild lädt.

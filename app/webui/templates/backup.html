@@ -424,16 +424,19 @@ function _updLaeuft(text) {
 }
 
 async function startUpdate() {
+  // gesperrtLassen: Nach der Antwort läuft das Update weiter (Abfrage-Takt in _updPoll). Der Knopf darf
+  // deshalb nicht zurückspringen, sonst steht die Seite bis zur ersten Abfrage scheinbar still.
   return knopfAktion(klickKnopf(), '', async () => {
     _updLaeuft('Wird gestartet…');
-    document.getElementById('upd-status').style.display = 'none';
+    _updShowRunning('Update wird gestartet …');
     clearInterval(_updPollTimer);
     try {
       const d = await postJSON('/api/system/update', {channel: _updGetChannel(), target_version: _updGetTargetVersion()});
-      if (!d.ok) { _updShowError(errText(d)); _updBtnReset(); return; }
+      if (!d.ok) { _updShowError(errText(d)); _updBtnReset(); return {ok: false}; }
       _updStartPolling();
-    } catch(e) { _updShowError(e.message); _updBtnReset(); }
-  });
+      return {ok: true};
+    } catch(e) { _updShowError(e.message); _updBtnReset(); return {ok: false}; }
+  }, {gesperrtLassen: true});
 }
 
 // --- Polling ---
