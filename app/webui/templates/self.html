@@ -83,6 +83,7 @@
   .reiter button { flex: 1 1 auto; background: none; border: 0; border-bottom: 2px solid transparent;
                    padding: 8px 4px; font: inherit; font-size: 13px; color: var(--gedaempft); cursor: pointer;
                    white-space: nowrap; margin-bottom: -1px; }
+  .reiter.vier button { font-size: 12px; padding: 8px 2px; }      /* vier Reiter in einer Zeile (320 px) */
   .reiter button[aria-selected="true"] { color: var(--akzent); border-bottom-color: var(--akzent); }
   .erklaer { font-size: 13px; color: var(--text-2); margin: -4px 0 10px; line-height: 1.45; }
   /* Beispiel-Mail der Vorschau (immer hell, s. o.): Blindtext mit schrägem
@@ -97,6 +98,13 @@
                    transform: translate(-50%, -50%) rotate(-12deg); font-size: 22px; font-weight: 700;
                    letter-spacing: 4px; color: #94a3b8; border: 2px solid #94a3b8; border-radius: 6px;
                    padding: 0 12px; opacity: .45; pointer-events: none; white-space: nowrap; }
+  .schalter { display: flex; align-items: flex-start; gap: 8px; margin: 12px 0 0; font-size: 14px; color: var(--text); cursor: pointer; }
+  .schalter input { margin-top: 3px; }
+  .schalter input:disabled + span { color: var(--gedaempft); }
+  .opt-meldung { font-size: 12px; margin: 3px 0 0 24px; min-height: 1em; color: var(--gedaempft); }
+  .opt-meldung[data-zustand="ok"] { color: var(--ok-t); }
+  .opt-meldung[data-zustand="fehler"] { color: var(--err-t); font-weight: 600; }
+  .opt-erklaer { font-size: 12px; color: var(--gedaempft); margin: 2px 0 0 24px; }
   .zitat { border-left: 3px solid #e2e8f0; padding-left: 10px; margin-top: 14px; color: #94a3b8; font-size: 12px; }
   .zitat p { margin: 0 0 6px; }
   .keine-sig { color: #94a3b8; font-size: 12px; font-style: italic; margin: 0; }
@@ -140,6 +148,7 @@
       <button type="button" role="tab" id="r-abw" data-reiter="abw" aria-controls="p-abw">Abwesenheit</button>
       <button type="button" role="tab" id="r-sig" data-reiter="sig" aria-controls="p-sig">Signatur</button>
       <button type="button" role="tab" id="r-min" data-reiter="min" aria-controls="p-min">Antwort-Signatur</button>
+      <button type="button" role="tab" id="r-smime" data-reiter="smime" aria-controls="p-smime" title="S/MIME-Optionen" hidden>S/MIME</button>
     </div>
 
     <!-- ── Reiter Abwesenheit ── -->
@@ -236,6 +245,29 @@
       </div>
       <div id="sig-hinweis" class="hinweis ok" hidden></div>
       <button class="btn" id="sig-speichern" disabled>Speichern</button>
+    </section>
+
+    <!-- ── Reiter S/MIME-Optionen: dieselben Endpunkte wie der Aufgabenbereich im Senden-Add-in ── -->
+    <section id="p-smime" role="tabpanel" aria-labelledby="r-smime" hidden>
+      <div class="karte">
+        <h2>S/MIME-Optionen</h2>
+        <p class="erklaer">Deine Standardwerte für Signieren und Verschlüsseln. Jeder Schalter gilt sofort.
+          Je Nachricht legst du es weiter mit den Knöpfen „Verschlüsseln“ und „Signieren“ im Menüband fest.</p>
+        <div id="smime-laden" class="sub">Lädt…</div>
+        <div id="smime-fehler" class="hinweis err" hidden></div>
+        <div id="smime-rahmen" hidden>
+          <label class="schalter"><input type="checkbox" id="so-signieren"><span>Alle Mails standardmäßig signieren</span></label>
+          <div class="opt-erklaer">Jede Mail wird digital signiert, auch ohne Knopfdruck.</div>
+          <div class="opt-erklaer" id="so-signieren-fest" hidden>Diese Option hat dein Administrator festgelegt.</div>
+          <div class="opt-meldung" id="so-signieren-m"></div>
+          <label class="schalter"><input type="checkbox" id="so-verschluesseln" disabled><span>Alle Mails standardmäßig verschlüsseln</span></label>
+          <div class="opt-erklaer" id="so-verschluesseln-t"></div>
+          <label class="schalter"><input type="checkbox" id="so-zertifikatshinweis"><span>Zertifikatshinweis einblenden</span></label>
+          <div class="opt-erklaer">Zeigt beim Schreiben, für welche Empfänger ein Zertifikat vorliegt.</div>
+          <div class="opt-erklaer" id="so-zertifikatshinweis-fest" hidden>Diese Option hat dein Administrator festgelegt.</div>
+          <div class="opt-meldung" id="so-zertifikatshinweis-m"></div>
+        </div>
+      </div>
     </section>
 
     <!-- ── Reiter Antwort-Signatur ── -->
@@ -508,6 +540,7 @@ function keineSig(text) {
     // Reiter: Abwesenheit, solange die Funktion „Zentrale Abwesenheiten" an ist;
     // Signatur und Antwort-Signatur, wenn der Nutzer sie wählen darf. Bliebe
     // sonst nichts übrig, zeigt der Signatur-Reiter die zugewiesene zur Ansicht.
+    var smimeSichtbar = await smimeOptionenLaden();
     var sichtbar = { abw: ctx.abwesenheit_aktiv !== false,
                      sig: !!w.sig || istFest('sig'),
                      min: !!w.min || istFest('min') || minNurAnsicht };
@@ -515,9 +548,11 @@ function keineSig(text) {
     // Reiter die zugewiesene zur Ansicht (eine reine Ansicht der Antwort zählt
     // dafür nicht).
     if (!sichtbar.abw && !w.min && !istFest('min')) sichtbar.sig = true;
+    sichtbar.smime = smimeSichtbar;
     REITER.forEach(function (r) { el('r-' + r).hidden = !sichtbar[r]; });
     var anzahl = REITER.filter(function (r) { return sichtbar[r]; }).length;
     el('reiter-leiste').hidden = anzahl < 2;
+    el('reiter-leiste').classList.toggle('vier', anzahl >= 4);
     var gemerkt = null;
     try { gemerkt = localStorage.getItem('self_reiter'); } catch (e) { /* egal */ }
     zeigeReiter(sichtbar[gemerkt] ? gemerkt : REITER.filter(function (r) { return sichtbar[r]; })[0]);
@@ -571,7 +606,66 @@ function keineSig(text) {
     return p;
   }
 
-  var REITER = ['abw', 'sig', 'min'];
+  // ── S/MIME-Optionen: dieselben Endpunkte wie der Aufgabenbereich im Senden-Add-in ──────────────
+  // GET/POST /api/addin/senden/optionen (Wert, ob änderbar, Hauptschalter). Reiner Schalter ohne Begleitfeld:
+  // jeder Schalter speichert sofort und meldet am Ort, ob es gewirkt hat. Ist der Hauptschalter des
+  // Betreibers aus (oder die Abfrage scheitert), gibt es den Reiter nicht.
+  var SMIME_OPTIONEN = '/api/addin/senden/optionen';
+  var SMIME_NAMEN = ['signieren', 'zertifikatshinweis'];
+  var smimeLaeuft = {};
+  function smimeMeldung(name, text, zustand) {
+    var m = el('so-' + name + '-m');
+    m.textContent = text || '';
+    if (zustand) m.setAttribute('data-zustand', zustand); else m.removeAttribute('data-zustand');
+  }
+  function smimeZeigen(d) {
+    SMIME_NAMEN.forEach(function (n) {
+      var o = (d.optionen || {})[n] || {};
+      var box = el('so-' + n);
+      box.checked = !!o.wert;
+      box.disabled = !o.aenderbar;
+      el('so-' + n + '-fest').hidden = !!o.aenderbar;
+    });
+    var v = (d.optionen || {}).verschluesseln || {};
+    el('so-verschluesseln').checked = false;
+    el('so-verschluesseln-t').textContent = v.hinweis || '';
+  }
+  async function smimeOptionenLaden() {
+    try {
+      var r = await api(SMIME_OPTIONEN);
+      if (!r.ok) return false;
+      var d = await r.json();
+      if (!d.aktiv) return false;
+      smimeZeigen(d);
+      el('smime-laden').hidden = true;
+      el('smime-rahmen').hidden = false;
+      return true;
+    } catch (e) { return false; }
+  }
+  async function smimeSpeichern(name) {
+    var box = el('so-' + name);
+    var wunsch = box.checked, koerper = {};
+    koerper[name] = wunsch;
+    if (smimeLaeuft[name]) { box.checked = !wunsch; return; }     // Speichern läuft noch: Klick nicht doppelt senden
+    smimeLaeuft[name] = true;
+    smimeMeldung(name, 'Speichert …', 'laeuft');
+    try {
+      var r = await api(SMIME_OPTIONEN, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                          body: JSON.stringify(koerper) });
+      var d = await r.json().catch(function () { return {}; });
+      if (!r.ok) throw new Error(d.detail || ('Fehler ' + r.status));
+      smimeZeigen(d);
+      smimeMeldung(name, '✓ gespeichert', 'ok');
+    } catch (e) {
+      box.checked = !wunsch;                       // nicht gespeichert: Anzeige zurück auf den Stand des Servers
+      smimeMeldung(name, '✗ nicht gespeichert — ' + ((e && e.message) || e), 'fehler');
+    } finally {
+      smimeLaeuft[name] = false;
+    }
+  }
+  el('so-signieren').addEventListener('change', function () { smimeSpeichern('signieren'); });
+  el('so-zertifikatshinweis').addEventListener('change', function () { smimeSpeichern('zertifikatshinweis'); });
+  var REITER = ['abw', 'sig', 'min', 'smime'];
   var gespeichert = { sig: null, min: null };       // zuletzt gespeicherte Wahl je Reiter
   function zeigeReiter(r) {
     REITER.forEach(function (x) {

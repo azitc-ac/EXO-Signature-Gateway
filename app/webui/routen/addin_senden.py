@@ -412,10 +412,24 @@ async def senden_optionen_vorab():
     return Response(status_code=204, headers=_CORS_OPTIONEN)
 
 
-@router.get(OPTIONEN_API)
-async def senden_optionen_lesen(request: Request):
+async def _optionen_nutzer(request: Request) -> str:
+    """Adresse des Angemeldeten: Token/Exchange-Identität des Add-ins, sonst dieselbe Sitzung wie die
+    Self-Service-Seite (Cookie oder X-Addin-Session) — der Reiter in /self ruft dieselben Endpunkte. Nur eine
+    Adresse zählt (das Notfall-Login „admin“ scheidet aus)."""
+    from webui.deps import _get_session_user
     from webui.routen.addin_verfassen import anmelde_adresse
     email = await anmelde_adresse(request)
+    if "@" in email:
+        return email
+    if request.headers.get("authorization"):
+        return ""                      # ein mitgeschickter, ungültiger Token wird nicht durch eine Sitzung ersetzt
+    benutzer = (_get_session_user(request) or "").strip().lower()
+    return benutzer if "@" in benutzer and len(benutzer) <= 254 else ""
+
+
+@router.get(OPTIONEN_API)
+async def senden_optionen_lesen(request: Request):
+    email = await _optionen_nutzer(request)
     if "@" not in email:
         return JSONResponse({"detail": "Nicht angemeldet"}, status_code=401, headers=_CORS_OPTIONEN)
     return JSONResponse(await asyncio.to_thread(optionen_antwort, email),
@@ -428,8 +442,7 @@ async def senden_optionen_speichern(request: Request):
     Adresse stammt aus der Anmeldung. 403 bei einer Option, die der Betreiber sperrt (auch
     „verschluesseln“), 400 bei Unbekanntem oder Nicht-Boolschem, 507 an der Obergrenze."""
     import smime_optionen as so
-    from webui.routen.addin_verfassen import anmelde_adresse
-    email = await anmelde_adresse(request)
+    email = await _optionen_nutzer(request)
     if "@" not in email:
         return JSONResponse({"detail": "Nicht angemeldet"}, status_code=401, headers=_CORS_OPTIONEN)
     try:

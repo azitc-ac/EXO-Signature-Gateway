@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.9 — 2026-12-14 — S/MIME-Optionen auch im Self-Service und im Teams-Tab
+
+- Die Seite „Meine Signatur“ (Browser, Teams-Tab, Aufgabenbereich) hat einen Reiter **S/MIME-Optionen**, sobald du die S/MIME-Optionen für Nutzer freigeschaltet hast. Jeder Nutzer wählt dort seine Standardwerte für „Alle Mails signieren“ und „Zertifikatshinweis einblenden“; jeder Schalter gilt sofort und meldet am Ort, ob er gespeichert wurde. Was du als Betreiber festlegst, ist gesperrt und trägt den Hinweis „Diese Option hat dein Administrator festgelegt“. „Alle Mails verschlüsseln“ bleibt gesperrt.
+- Der Reiter nutzt dieselben Endpunkte und dieselben Betreiber-Einstellungen wie der Aufgabenbereich im Senden-Add-in; eine Wahl gilt in beiden. Ohne Freigabe erscheint der Reiter nicht.
+
+**Zu tun:** nichts.
+
 ## v1.16.8 — 2026-12-14 — Doppelte Einlieferung: abweichende Exchange-Kennung wird zugestellt
 
 - Trägt eine erneut eingelieferte Nachricht eine andere Exchange-Kennung (Network-Message-Id) als die schon zugestellte, wird sie zugestellt statt geparkt; ob es eine Wiedereinlieferung oder der zurückgekommene eigene Versand ist, lässt sich daran nicht sicher sagen. Der Tagesbericht zeigt den Fall als „Wiedereinlieferung mit neuer Kennung zugestellt“. Schleifen fängt wie bisher die Markierung `X-Sig-Applied` ab.

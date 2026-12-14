@@ -1143,7 +1143,7 @@ def test_self_reiter_vorschau_und_speichern_je_reiter(browser, server, breite):
 
     leiste = pg.locator("#reiter-leiste")
     assert leiste.is_visible()
-    hoehen = pg.evaluate("[...document.querySelectorAll('#reiter-leiste button')]"
+    hoehen = pg.evaluate("[...document.querySelectorAll('#reiter-leiste button:not([hidden])')]"
                          ".map(b => Math.round(b.getBoundingClientRect().top))")
     assert len(hoehen) == 3 and len(set(hoehen)) == 1, f"Reiter brechen um: {hoehen}"
     assert pg.is_visible("#p-abw") and not pg.is_visible("#p-sig")
@@ -4751,3 +4751,86 @@ def test_dashboard_schutzzeilen_gruen_bei_null_rot_bei_treffern(seite, thema, mo
     f = farben(pg)
     assert rot(rgb(f["luecke"]["heute"])) and rot(rgb(f["luecke"]["label"])), f["luecke"]
     assert gruen(rgb(f["fehler"]["heute"])), "die andere Schutzzeile bleibt grün"
+
+
+# ── /self: Reiter „S/MIME-Optionen“ (dieselben Endpunkte wie das Senden-Add-in) ──
+
+def _self_mit_optionen(browser, server, optionen, post=None, breite=393, **kontext_ueber):
+    """/self mit nachgebildeten APIs; `optionen` ist die Antwort von GET …/senden/optionen,
+    `post(koerper)` liefert (status, antwort) für das Speichern. Gibt (Seite, gesendet) zurück."""
+    import json
+    kontext = _self_kontext(**kontext_ueber)
+    gesendet = []
+    ctx = browser.new_context(viewport={"width": breite, "height": 850})
+    ctx.route("**/api/self/context", lambda r: r.fulfill(
+        status=200, content_type="application/json", body=json.dumps(kontext)))
+    ctx.route("**/api/self/preview*", lambda r: r.fulfill(
+        status=200, content_type="application/json",
+        body=json.dumps({"oof_html": "", "sig_html": "", "banner_html": "", "disclaimer_html": ""})))
+
+    def optionen_route(r):
+        if r.request.method == "POST":
+            koerper = json.loads(r.request.post_data)
+            gesendet.append(koerper)
+            status, antwort = post(koerper) if post else (200, optionen)
+            r.fulfill(status=status, content_type="application/json", body=json.dumps(antwort))
+        else:
+            r.fulfill(status=200, content_type="application/json", body=json.dumps(optionen))
+    ctx.route("**/api/addin/senden/optionen", optionen_route)
+    pg = ctx.new_page()
+    pg.goto(f"{server}/self", wait_until="domcontentloaded")
+    pg.wait_for_selector("#inhalt:not([hidden])", timeout=10000)
+    return pg, gesendet
+
+
+_OPT_AN = {"aktiv": True, "stand": 1, "optionen": {
+    "signieren": {"wert": True, "aenderbar": True},
+    "zertifikatshinweis": {"wert": False, "aenderbar": True},
+    "verschluesseln": {"wert": False, "aenderbar": False, "hinweis": "Beispielhinweis zum Verschlüsseln."}}}
+
+
+@pytest.mark.parametrize("breite", [320, 393])
+def test_self_smime_reiter_vier_reiter_bleiben_in_einer_zeile(browser, server, breite):
+    pg, _ = _self_mit_optionen(browser, server, _OPT_AN, breite=breite)
+    hoehen = pg.evaluate("[...document.querySelectorAll('#reiter-leiste button:not([hidden])')]"
+                         ".map(b => Math.round(b.getBoundingClientRect().top))")
+    assert len(hoehen) == 4 and len(set(hoehen)) == 1, f"Reiter brechen um: {hoehen}"
+    assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), "waagerechte Rollleiste"
+
+
+def test_self_smime_reiter_aus_ist_nicht_da(browser, server):
+    pg, _ = _self_mit_optionen(browser, server, {**_OPT_AN, "aktiv": False})
+    assert pg.is_hidden("#r-smime"), "Reiter darf ohne Freigabe des Betreibers nicht erscheinen"
+
+
+def test_self_smime_reiter_schalter_speichert_sofort_und_meldet_am_ort(browser, server):
+    import copy
+    pg, gesendet = _self_mit_optionen(browser, server, _OPT_AN)
+    assert pg.is_visible("#r-smime")
+    pg.click("#r-smime")
+    assert pg.is_visible("#so-signieren") and pg.is_checked("#so-signieren")
+    assert pg.is_disabled("#so-verschluesseln") and "Beispielhinweis" in pg.text_content("#so-verschluesseln-t")
+    pg.uncheck("#so-signieren")
+    pg.wait_for_selector("#so-signieren-m[data-zustand=ok]", timeout=5000)
+    assert gesendet == [{"signieren": False}]
+    assert "gespeichert" in pg.text_content("#so-signieren-m")
+
+
+def test_self_smime_reiter_fehler_setzt_den_schalter_zurueck(browser, server):
+    pg, gesendet = _self_mit_optionen(browser, server, _OPT_AN,
+                                      post=lambda k: (403, {"detail": "Vom Betreiber nicht freigegeben"}))
+    pg.click("#r-smime")
+    pg.check("#so-zertifikatshinweis")
+    pg.wait_for_selector("#so-zertifikatshinweis-m[data-zustand=fehler]", timeout=5000)
+    assert not pg.is_checked("#so-zertifikatshinweis"), "Anzeige muss auf den Stand des Servers zurück"
+    assert "nicht freigegeben" in pg.text_content("#so-zertifikatshinweis-m")
+    assert pg.is_enabled("#so-zertifikatshinweis")
+
+
+def test_self_smime_reiter_vom_betreiber_festgelegt_ist_gesperrt(browser, server):
+    fest = {**_OPT_AN, "optionen": {**_OPT_AN["optionen"], "signieren": {"wert": True, "aenderbar": False}}}
+    pg, gesendet = _self_mit_optionen(browser, server, fest)
+    pg.click("#r-smime")
+    assert pg.is_disabled("#so-signieren") and pg.is_visible("#so-signieren-fest")
+    assert pg.is_enabled("#so-zertifikatshinweis") and pg.is_hidden("#so-zertifikatshinweis-fest")
+    assert not gesendet
