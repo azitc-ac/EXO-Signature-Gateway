@@ -640,6 +640,20 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
       Hinter einer Firewall mit Source-NAT sieht Exchange Online nur deren Adresse. Kann sie das PROXY-Protokoll (v1/v2), trage hier ihre interne Adresse ein und aktiviere es dort für Port 25. Sonst: unter SMTP-Relay als „vorgelagertes Gateway“ eintragen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#firewall-mit-source-nat-proxy-protokoll" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
 
+    <div class="settings-row">
+      <label for="smtp-arbeiter">Gleichzeitig bearbeitete Mails</label>
+      <div class="settings-control">
+        <input type="number" id="smtp-arbeiter" style="width:100px" min="1" max="256"
+               value="{{ s.SMTP_ARBEITER or 32 }}">
+        <button class="btn secondary" id="smtp-arbeiter-btn" data-wache="smtp-arbeiter" data-wache-hinweis="smtp-arbeiter-result"
+                onclick="smtpArbeiterSpeichern()">Speichern</button>
+        <span id="smtp-arbeiter-result" class="speicher-hinweis"></span>
+      </div>
+    </div>
+    <p class="hint" style="margin:0 0 12px 0">
+      So viele Mails bearbeitet das Gateway zugleich. Sind alle belegt, lehnt es weitere vorübergehend ab (451); der Absender wiederholt später. Vorgabe 32, Wertebereich 1–256. Wirkt nach einem Neustart.
+    </p>
+
     <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:13px;margin-bottom:14px">
       <div>Geladene Bereiche: <strong id="acl-count">…</strong></div>
       <div>Letzte Aktualisierung: <strong id="acl-refresh">…</strong></div>
@@ -1704,6 +1718,15 @@ async function proxyQuellenSpeichern() {
   // savePartial nennt den Grund nicht; abgelehnt wird hier nur eine ungültige Angabe.
   if (!ok) document.getElementById('proxy-quellen-result').textContent =
     '✗ nicht gespeichert — nur IP-Adressen oder Netze wie 192.0.2.1 oder 192.0.2.0/24';
+}
+async function smtpArbeiterSpeichern() {
+  const n = parseInt(feldWert('smtp-arbeiter'), 10);
+  if (!(n >= 1 && n <= 256)) {
+    showMsg('smtp-arbeiter-result', '✗ nicht gespeichert — eine Zahl von 1 bis 256', false);
+    return;
+  }
+  const ok = await savePartial({SMTP_ARBEITER: n}, 'smtp-arbeiter-result');
+  wacheFertig('smtp-arbeiter-btn', ok);
 }
 async function aclRefresh(btn) {
   const el = 'acl-refresh-result';

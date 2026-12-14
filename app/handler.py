@@ -25,6 +25,7 @@ import sig_thread
 import smime_kopf
 import smime_optionen
 import signature_engine
+import arbeiter_pool
 import bilanz
 import smtp_senden
 import stats
@@ -648,12 +649,23 @@ class SignatureHandler:
             log.error("Warteschlange voll (%s) — Mail von %s vorübergehend abgelehnt (451)",
                       voll, envelope.mail_from)
             return "451 4.3.1 Warteschlange voll, bitte später erneut senden"
-        bilanz.beginnen(list(envelope.rcpt_tos))
-        antwort = await self._handle_DATA(server, session, envelope)
-        if bilanz.PRUEFUNG and str(antwort).startswith("2"):
-            stats.increment("bilanz_geprueft")
-            self._bilanz_pruefen(envelope)
-        return antwort
+        arbeiter_pool.hauptschleife_merken()
+
+        async def _bearbeiten():
+            # Eigener Kontext je Mail (ContextVars der Bilanz, des Protokolls) im Arbeiter.
+            bilanz.beginnen(list(envelope.rcpt_tos))
+            antwort = await self._handle_DATA(server, session, envelope)
+            if bilanz.PRUEFUNG and str(antwort).startswith("2"):
+                stats.increment("bilanz_geprueft")
+                self._bilanz_pruefen(envelope)
+            return antwort
+
+        lauf = arbeiter_pool.starten(_bearbeiten)
+        if lauf is None:
+            stats.increment("arbeiter_voll")
+            log.error("Alle Arbeiter belegt — Mail von %s vorübergehend abgelehnt (451)", envelope.mail_from)
+            return "451 4.3.2 Gateway ausgelastet, bitte später erneut senden"
+        return await lauf
 
     def _bilanz_pruefen(self, envelope) -> None:
         """Jeder Empfänger einer angenommenen Mail hat genau ein Ergebnis (bilanz.py). Eine Lücke wird
@@ -1131,7 +1143,7 @@ class SignatureHandler:
                         if "<" in ca_from:
                             ca_from = ca_from.split("<", 1)[1].rstrip(">").strip()
                         pending = {**pending, "from_address": ca_from or pending.get("from_address", "")}
-                        _task = asyncio.create_task(
+                        _task = arbeiter_pool.hintergrund(
                             _acme_state.handle_challenge_email(pending, token_part1)
                         )
                         _acme_state._register_task(rcpt.lower(), _task)
@@ -1526,7 +1538,7 @@ class SignatureHandler:
                         _mid_skip = (msg.get("Message-ID") or "").strip()
                         if (weg == reinject.WEG_GRAPH_MIT_KOPIE and _mid_skip
                                 and _is_first_for_mid(sender, _mid_skip)):
-                            asyncio.create_task(_cleanup_sent_item(
+                            arbeiter_pool.hintergrund(_cleanup_sent_item(
                                 sender, _mid_skip, "", nur_duplikate=True))
                         return "250 OK"
                     log.debug("Bifurcated internal fork of a mixed mail (send_to_all) — "
@@ -2312,7 +2324,7 @@ class SignatureHandler:
                 if rumpf is None:
                     rumpf, art = mail_processor.extract_text(modified), "text"
                 if rumpf:
-                    asyncio.create_task(_cleanup_sent_item(
+                    arbeiter_pool.hintergrund(_cleanup_sent_item(
                         sender, mid, rumpf,
                         subject=_sent_subject,
                         to_recipients=recipients,

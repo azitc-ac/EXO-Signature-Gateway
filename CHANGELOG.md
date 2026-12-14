@@ -5,6 +5,17 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.6 — 2026-12-14 — Mehrere Mails gleichzeitig bearbeiten
+
+- Der SMTP-Listener bearbeitet bis zu 32 eingelieferte Mails gleichzeitig. Bisher wartete jede Einlieferung, bis alle davor fertig waren; bei vielen gleichzeitigen Verbindungen lief der Absender in seinen Zeitablauf und lieferte später erneut.
+- Sind alle Arbeiter belegt, lehnt der Listener sofort vorübergehend ab (451 4.3.2); der Absender wiederholt später. Im Tagesbericht erscheint dazu die Zeile „Listener ausgelastet“, sobald es vorkam.
+- Neue Einstellung *Erweitert → SMTP → Gleichzeitig bearbeitete Mails* (1–256, Vorgabe 32, wirkt nach einem Neustart).
+
+### Geändert
+- Die Reihenfolge, in der Mails desselben Absenders zugestellt werden, kann von der Reihenfolge der Einlieferung abweichen, wenn mehrere gleichzeitig eingehen.
+
+**Zu tun:** nichts.
+
 ## v1.16.5 — 2026-12-14 — Postfix-Protokoll in Ortszeit (Direktversand)
 
 - Der Postfix-Container des Direktversands liest die Zeitzone aus der Datei `zeitzone` im gemeinsamen Datenordner und schreibt sein Protokoll in dieser Ortszeit. Ohne die Datei oder bei einem unbekannten Zonennamen bleibt es bei UTC. Ändert sich die Zone, startet sich der Container neu; die Warteschlange liegt im Volume.

@@ -291,6 +291,9 @@ DEFAULTS: dict = {
     # Ursprungsadresse setzen (smtp_proxy.py). Leer = aus. Nur diese Adressen
     # dürfen den Absender angeben — und müssen es dann auch.
     "SMTP_PROXY_QUELLEN": [],
+    # Wie viele eingelieferte Mails gleichzeitig bearbeitet werden (arbeiter_pool.py); 1–256.
+    # Ist die Zahl erreicht, lehnt der Listener vorübergehend mit 451 ab. Wirkt nach einem Neustart.
+    "SMTP_ARBEITER": 32,
     "HOSTS_EINTRAEGE": "",                 # eigene Hosts-Einträge (namensaufloesung), Format wie /etc/hosts
     # Woran Exchange Online an Port 25 erkannt wird (exo_erkennung.py):
     # "eins" = Adresse ODER Client-Zertifikat, "beide" = beides, "adresse" = nur Adresse.

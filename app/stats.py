@@ -143,6 +143,8 @@ KEYS = (
     "ndr_unterdrueckt", "ndr_extern_unterdrueckt",
     # Warteschlange zurückgehaltener Mails (held_mails): über der Warnschwelle / an der harten Grenze.
     "held_ueber_schwelle", "held_voll",
+    # Listener ausgelastet (arbeiter_pool): Einlieferung vorübergehend abgelehnt (451); die Null ist die Meldung.
+    "arbeiter_voll",
     # Notbetrieb, Post von außen im ausgerufenen Notfall (notbetrieb_eingang):
     # angenommen ist die Bezugsgröße der übrigen.
     "notfall_angenommen", "notfall_unbekannt", "notfall_greylist", "notfall_gedrosselt",
