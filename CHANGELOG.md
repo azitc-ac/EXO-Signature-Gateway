@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.16.13 — 2026-12-14 — Selbst verschlüsselte und signierte Post des Absenders bleibt unangetastet
+
+- Verschlüsselt oder signiert ein Absender seine Mail selbst (Outlook mit eigenem Zertifikat), reicht das Gateway sie unverändert weiter: keine Vorlage, keine Signatur, keine Neusignierung. Das gilt auch, wenn Exchange die Hülle als TNEF (winmail.dat) oder als Anhang `smime.p7m` anliefert. Bisher wurde die Hülle dort zur Anlage einer neu signierten Mail und war für den Empfänger nicht mehr als verschlüsselte Nachricht erkennbar; eine Absender-Signatur ging beim Einsetzen der Vorlage verloren.
+- **Geändert:** Verschlüsselt ein INTERNER Absender eine Mail selbst, wird sie beim Eingang nicht mehr entschlüsselt, auch wenn der Empfänger einen Schlüssel im Gateway hat; ebenso wird eine Signatur eines internen Absenders nicht abgenommen. Die Mail bleibt verschlüsselt im Postfach, der Empfänger braucht dafür Outlook mit seinem Schlüssel. Post von außen wird wie bisher entschlüsselt.
+- Jede so weitergereichte Mail steht im Mail-Protokoll als „Durchgereicht“ mit dem Grund (vom Absender verschlüsselt bzw. signiert).
+- Ein Empfänger, für den das Gateway kein Zertifikat führt, ist kein Kandidat für die Entschlüsselung mehr; die Mail wird mit Hinweis und Protokollzeile „kein Schlüssel“ durchgereicht, nicht als Fehler.
+
+**Zu tun:** nichts. Wer interne Mails bisher im Gateway entschlüsseln ließ, stellt sicher, dass die Empfänger Outlook mit ihrem Schlüssel nutzen.
+
 ## v1.16.12 — 2026-12-14 — Doppelt eingelieferte Nachrichten im Mail-Protokoll
 
 - Wird dieselbe Nachricht mehrfach eingeliefert und nur einmal zugestellt, steht jede unterdrückte Einlieferung jetzt als eigene Zeile „Doppelt, nicht erneut“ (Aktion `duplikat_unterdrueckt`) im Mail-Protokoll, mit Absender, Empfängern, Betreff und Message-ID. Bisher zeigte nur der Tagesbericht die Zahl; das Protokoll führte allein die zugestellte Einlieferung.

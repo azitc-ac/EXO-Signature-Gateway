@@ -27,6 +27,7 @@ import smime_optionen
 import signature_engine
 import arbeiter_pool
 import bilanz
+import client_smime
 import smtp_senden
 import stats
 
@@ -1219,6 +1220,20 @@ class SignatureHandler:
                 _audit("calendar")
                 return "250 OK"
 
+            # ── S/MIME des Absenders bei INTERNEN Absendern: unangetastet ─────
+            # Verschlüsselt oder signiert ein interner Absender selbst (Outlook mit eigenem Zertifikat), ist
+            # das Post des Postfachs nach außen oder an Kollegen — kein Eingang von außen. Nicht entschlüsseln
+            # (die Verschlüsselung des Absenders gilt auch gegenüber dem Gateway), keine Signatur abnehmen.
+            # Unbekannte Postfachliste (leerer Zwischenspeicher): alter Weg.
+            if not loop_detector.is_signed(msg):
+                import intern as _intern_client
+                _oben = client_smime.oberste_ebene(msg)
+                if _oben and _intern_client.ist_intern(sender):
+                    log.info("S/MIME des Absenders %s (%s) — unverändert weitergegeben", sender, _oben)
+                    reinject.send(sender, recipients, loop_detector.mark_as_signed_bytes(raw))
+                    _audit("durchgereicht", error=_oben)
+                    return "250 OK"
+
             # ── Inbound S/MIME decryption (enveloped-data) ────────────────────
             # Must run before MAILBOX_CONFIG so that external senders (not in
             # the config) can still have encrypted mail decrypted for internal
@@ -1232,9 +1247,13 @@ class SignatureHandler:
                 import smime_decrypt
                 import keyvault as _kv_mod
                 _kv_ready = _kv_mod.is_configured()
+                # Kandidat ist ein Empfänger, für den das Gateway ein Zertifikat führt (der Schlüssel liegt
+                # lokal oder im Key Vault). „Key Vault bereit“ allein macht jeden Empfänger zum Kandidaten und
+                # ließe einen erwarteten Fall (Empfänger ohne Gateway-Schlüssel) als Fehler laufen.
                 decrypt_rcpt = next(
                     (r for r in recipients
-                     if _ss.get_signing_paths(r.lower(), allow_backup=True) or _kv_ready),
+                     if _ss.get_signing_paths(r.lower(), allow_backup=True)
+                     or (_kv_ready and _ss.entschluessel_zertifikate(r))),
                     None,
                 )
                 if decrypt_rcpt:
@@ -1468,6 +1487,16 @@ class SignatureHandler:
             if loop_detector.is_signed(msg):
                 log.debug("Loop detected for mail from=%s, forwarding as-is", sender)
                 reinject.send(sender, recipients, raw)
+                return "250 OK"
+
+            # ── Vom Absender verschlüsselt oder S/MIME-signiert: nicht anfassen ─
+            # Vorlage, Signatur oder Neusignierung zerstörten dessen Signatur bzw. machten aus der Hülle eine
+            # Anlage (Exchange liefert sie auch als TNEF mit Hülle im Anhang).
+            _client_grund = client_smime.grund(msg)
+            if _client_grund:
+                log.info("S/MIME des Absenders %s (%s) — unverändert weitergegeben", sender, _client_grund)
+                reinject.send(sender, recipients, loop_detector.mark_as_signed_bytes(raw))
+                _audit("durchgereicht", error=_client_grund)
                 return "250 OK"
 
             # ── Internal-only mail: optionally skip signing entirely ───────────

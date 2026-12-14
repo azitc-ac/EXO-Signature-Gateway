@@ -1,0 +1,90 @@
+"""Post, die der Absender selbst verschlüsselt oder S/MIME-signiert hat.
+
+Das Gateway darf sie weder mit Vorlage und Signatur versehen noch neu signieren: Eine Änderung zerstört die
+Signatur des Absenders, und eine Verschlüsselung ist für den Empfänger nur lesbar, solange die Hülle
+(`application/pkcs7-mime`) die Nachricht bleibt. Exchange liefert solche Post je nach Weg als eigene Hülle,
+als multipart mit `smime.p7m`-Teil oder als TNEF (winmail.dat) mit der Hülle als Anhang an.
+"""
+from __future__ import annotations
+
+import email.message
+
+VERSCHLUESSELT = "vom Absender verschlüsselt"
+SIGNIERT = "vom Absender S/MIME-signiert"
+SMIME = "vom Absender mit S/MIME versehen"
+
+_PKCS7 = ("application/pkcs7-mime", "application/x-pkcs7-mime")
+
+
+def _name(teil) -> str:
+    try:
+        return (teil.get_filename() or "").lower()
+    except Exception:                                       # noqa: BLE001
+        return ""
+
+
+def _huelle_grund(content_type: str, smime_type: str, name: str) -> str:
+    """Grund für einen einzelnen Teil (leer: keine S/MIME-Hülle)."""
+    if content_type in _PKCS7:
+        if smime_type == "enveloped-data":
+            return VERSCHLUESSELT
+        if smime_type in ("signed-data", "certs-only"):
+            return SIGNIERT
+        return VERSCHLUESSELT if (name.endswith(".p7m") or not smime_type) else SMIME
+    if name.endswith(".p7m"):
+        return SMIME
+    return ""
+
+
+def _tnef_grund(teil) -> str:
+    """TNEF-Anhang mit S/MIME-Hülle (smime.p7m, Typ pkcs7-mime)?"""
+    try:
+        from tnefparse import TNEF
+        daten = teil.get_payload(decode=True)
+        if not daten:
+            return ""
+        for att in TNEF(daten).attachments or []:
+            name = (getattr(att, "name", None) or "").lower()
+            mime = ""
+            try:
+                import mail_processor
+                mime = (mail_processor._tnef_attr(att, 0x370E) or "").strip().lower()
+                name = name or (mail_processor._tnef_attr(att, 0x3707) or "").lower()
+            except Exception:                               # noqa: BLE001
+                pass
+            if mime in _PKCS7 or name.endswith(".p7m"):
+                return SMIME
+    except Exception:                                       # noqa: BLE001
+        return ""
+    return ""
+
+
+def oberste_ebene(msg: email.message.Message) -> str:
+    """Nur die oberste Ebene: pkcs7-mime oder multipart/signed (pkcs7). Für Post ohne weitere Struktur."""
+    ct = msg.get_content_type().lower()
+    if ct in _PKCS7:
+        return _huelle_grund(ct, (msg.get_param("smime-type") or "").lower(), _name(msg))
+    if ct == "multipart/signed" and "pkcs7" in (msg.get_param("protocol") or "").lower():
+        return SIGNIERT
+    return ""
+
+
+def grund(msg: email.message.Message) -> str:
+    """Leer, wenn die Post vom Gateway bearbeitet werden darf. Sonst der Grund fürs Durchreichen:
+    pkcs7-mime oben, multipart/signed oben, ein Teil mit pkcs7-mime/.p7m oder ein TNEF-Anhang mit Hülle."""
+    oben = oberste_ebene(msg)
+    if oben:
+        return oben
+    for teil in msg.walk():
+        if teil is msg:
+            continue
+        ct = teil.get_content_type().lower()
+        if ct == "application/ms-tnef":
+            g = _tnef_grund(teil)
+        elif ct == "multipart/signed":
+            g = SIGNIERT if "pkcs7" in (teil.get_param("protocol") or "").lower() else ""
+        else:
+            g = _huelle_grund(ct, (teil.get_param("smime-type") or "").lower(), _name(teil))
+        if g:
+            return g
+    return ""
