@@ -10,6 +10,7 @@ Hub endpoints used:
   POST {base}/api/support/upload    (X-API-Key, multipart file=…)
 """
 import asyncio
+import html
 import json
 import logging
 import re
@@ -140,7 +141,7 @@ async def register() -> dict:
         if r.status_code == 200 and data.get("ok"):
             return {"ok": True, "status": data.get("status"),
                     "email_sent": data.get("email_sent"), "message": data.get("message", "")}
-        return {"ok": False, "error": data.get("detail") or f"HTTP {r.status_code}: {r.text[:200]}"}
+        return {"ok": False, "error": data.get("detail") or f"HTTP {r.status_code}: {_antwort_text(r.text)}"}
     except Exception as exc:
         return {"ok": False, "error": f"Verbindungsfehler: {exc}"}
 
@@ -189,7 +190,7 @@ async def cert_request_invoice(billing: dict | None = None) -> dict:
         data = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
         if r.status_code == 200 and data.get("ok"):
             return data
-        return {"ok": False, "error": data.get("detail") or f"HTTP {r.status_code}: {r.text[:200]}"}
+        return {"ok": False, "error": data.get("detail") or f"HTTP {r.status_code}: {_antwort_text(r.text)}"}
     except Exception as exc:
         return {"ok": False, "error": f"Verbindungsfehler: {exc}"}
 
@@ -209,7 +210,7 @@ async def cert_submit_billing(company: str, address: str, vat: str, contact: str
         data = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
         if r.status_code == 200 and data.get("ok"):
             return {"ok": True}
-        return {"ok": False, "error": data.get("detail") or f"HTTP {r.status_code}: {r.text[:200]}"}
+        return {"ok": False, "error": data.get("detail") or f"HTTP {r.status_code}: {_antwort_text(r.text)}"}
     except Exception as exc:
         return {"ok": False, "error": f"Verbindungsfehler: {exc}"}
 
@@ -226,7 +227,7 @@ async def cert_domain_request(domain: str) -> dict:
         data = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
         if r.status_code == 200 and data.get("ok"):
             return data
-        return {"ok": False, "error": data.get("detail") or f"HTTP {r.status_code}: {r.text[:200]}"}
+        return {"ok": False, "error": data.get("detail") or f"HTTP {r.status_code}: {_antwort_text(r.text)}"}
     except Exception as exc:
         return {"ok": False, "error": f"Verbindungsfehler: {exc}"}
 
@@ -285,7 +286,7 @@ async def account_email_change(neue: str) -> dict:
         if r.status_code == 200 and data.get("ok"):
             return {"ok": True, "message": data.get("message", ""),
                     "ziel": data.get("ziel", ""), "email_sent": data.get("email_sent")}
-        return {"ok": False, "error": data.get("detail") or f"HTTP {r.status_code}: {r.text[:200]}"}
+        return {"ok": False, "error": data.get("detail") or f"HTTP {r.status_code}: {_antwort_text(r.text)}"}
     except Exception as exc:
         return {"ok": False, "error": f"Verbindungsfehler: {exc}"}
 
@@ -309,7 +310,7 @@ async def account_billing_email(neue: str) -> dict:
         if r.status_code == 200 and data.get("ok"):
             return {"ok": True, "message": data.get("message", ""),
                     "ziel": data.get("ziel", ""), "email_sent": data.get("email_sent")}
-        return {"ok": False, "error": data.get("detail") or f"HTTP {r.status_code}: {r.text[:200]}"}
+        return {"ok": False, "error": data.get("detail") or f"HTTP {r.status_code}: {_antwort_text(r.text)}"}
     except Exception as exc:
         return {"ok": False, "error": f"Verbindungsfehler: {exc}"}
 
@@ -374,7 +375,7 @@ async def status() -> dict:
             return {"ok": True, **d}
         if r.status_code in (401, 403):
             return {"ok": False, "error": f"Nicht freigegeben/ungültiger Key (HTTP {r.status_code})."}
-        return {"ok": False, "error": f"HTTP {r.status_code}: {r.text[:200]}"}
+        return {"ok": False, "error": f"HTTP {r.status_code}: {_antwort_text(r.text)}"}
     except Exception as exc:
         return {"ok": False, "error": f"Verbindungsfehler: {exc}"}
 
@@ -412,12 +413,12 @@ async def upload_bundle(runtime_log_lines: list[str], note: str = "") -> dict:
             return {"ok": True, "ticket_id": d.get("stored_as", name), "size_kb": size_kb,
                     "analysis": d.get("analysis", {})}
         if r.status_code == 413:
-            return {"ok": False, "error": f"Vom Hub abgelehnt (Kontingent/Größe): {r.text[:200]}"}
+            return {"ok": False, "error": f"Vom Hub abgelehnt (Kontingent/Größe): {_antwort_text(r.text)}"}
         if r.status_code == 429:
             return {"ok": False, "error": "Höchstens 1 Upload pro Minute — kurz warten und erneut versuchen."}
         if r.status_code in (401, 403):
             return {"ok": False, "error": f"Nicht freigegeben/ungültiger Key (HTTP {r.status_code})."}
-        return {"ok": False, "error": f"Hub HTTP {r.status_code}: {r.text[:200]}"}
+        return {"ok": False, "error": f"Hub HTTP {r.status_code}: {_antwort_text(r.text)}"}
     except Exception as exc:
         log.error("hub upload error: %s", exc)
         return {"ok": False, "error": f"Netzwerkfehler: {exc}"}
@@ -450,7 +451,7 @@ async def cert_accept_terms(version: str = "1") -> dict:
                              headers=_gateway_headers(), json={"version": version})
         if r.status_code == 200:
             return {"ok": True, **r.json()}
-        return {"ok": False, "error": f"HTTP {r.status_code}: {r.text[:200]}"}
+        return {"ok": False, "error": f"HTTP {r.status_code}: {_antwort_text(r.text)}"}
     except Exception as exc:
         return {"ok": False, "error": f"Verbindungsfehler: {exc}"}
 
@@ -465,7 +466,7 @@ async def cert_eligibility() -> dict:
             r = await c.get(f"{base}/api/cert/eligibility", headers=_gateway_headers())
         if r.status_code == 200:
             return r.json()
-        return {"ok": False, "error": f"HTTP {r.status_code}: {r.text[:200]}"}
+        return {"ok": False, "error": f"HTTP {r.status_code}: {_antwort_text(r.text)}"}
     except Exception as exc:
         return {"ok": False, "error": f"Verbindungsfehler: {exc}"}
 
@@ -503,6 +504,20 @@ class GrossauftragAbgelehnt(RuntimeError):
         super().__init__(text)
         self.betrag_cents = int(betrag_cents or 0)
         self.schwelle_cents = int(schwelle_cents or 0)
+
+
+def _antwort_text(text: str, grenze: int = 600) -> str:
+    """Antwortkörper für eine Fehlermeldung. Eine HTML-Seite (Webserver oder Proxy vor dem Hub, etwa
+    „403 Forbidden“) wird auf ihren sichtbaren Text gekürzt: ohne Tags, Kopfteil und Skripte, Leerraum
+    zusammengezogen. Sonst füllten Doctype und Titel die ganze Länge, und der eigentliche Satz
+    („You don't have permission …“) und die Server-Zeile fielen weg."""
+    t = str(text or "")
+    if re.search(r"<\s*(!doctype|html|body)\b", t[:300], re.I):
+        t = re.sub(r"(?is)<(script|style|head)\b.*?</\1\s*>", " ", t)
+        t = re.sub(r"(?s)<[^>]*>", " ", t)
+        t = html.unescape(t)
+    t = re.sub(r"\s+", " ", t).strip()
+    return t if len(t) <= grenze else t[:grenze].rstrip() + " …"
 
 
 _GUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
@@ -577,7 +592,7 @@ async def cert_order(target_email: str, csr_pem: str, extra: dict | None = None,
                     "error": data.get("message") or "Der Betrag liegt über der Grenze für Kartenzahlungen."}
         if r.status_code in (401, 403):
             return {"ok": False, "error": f"Nicht freigegeben/ungültiger Key (HTTP {r.status_code})."}
-        return {"ok": False, "error": data.get("message") or f"Hub HTTP {r.status_code}: {r.text[:200]}"}
+        return {"ok": False, "error": data.get("message") or f"Hub HTTP {r.status_code}: {_antwort_text(r.text)}"}
     except Exception as exc:
         log.error("hub cert order error: %s", exc)
         return {"ok": False, "error": f"Netzwerkfehler: {exc}"}
@@ -619,7 +634,7 @@ async def cert_sammel_start(provider: str, anzahl: int, schluessel: str = "") ->
             return {"ok": False, "grund": data.get("grund"),
                     "fehlbetrag_cents": int(data.get("fehlbetrag_cents") or data.get("betrag_cents") or 0),
                     "error": data.get("message") or "Die Zahlung ist nicht möglich."}
-        return {"ok": False, "error": data.get("message") or f"Hub HTTP {r.status_code}: {r.text[:200]}"}
+        return {"ok": False, "error": data.get("message") or f"Hub HTTP {r.status_code}: {_antwort_text(r.text)}"}
     except Exception as exc:
         log.error("hub cert sammel error: %s", exc)
         return {"ok": False, "error": f"Netzwerkfehler: {exc}"}
@@ -664,7 +679,7 @@ async def get_license() -> dict:
         if r.status_code == 404:
             return {"ok": False, "error": "Für dieses Konto ist beim Hub keine Lizenz hinterlegt."}
         return {"ok": False, "error": data.get("detail") or data.get("message")
-                or f"HTTP {r.status_code}: {r.text[:200]}"}
+                or f"HTTP {r.status_code}: {_antwort_text(r.text)}"}
     except Exception as exc:
         return {"ok": False, "error": f"Verbindungsfehler: {exc}"}
 
@@ -735,7 +750,7 @@ async def _license_action(aktion: str) -> dict:
         if r.status_code == 200 and data.get("ok"):
             return {"ok": True, **data}
         return {"ok": False, "error": data.get("detail") or data.get("message")
-                or f"HTTP {r.status_code}: {r.text[:200]}"}
+                or f"HTTP {r.status_code}: {_antwort_text(r.text)}"}
     except Exception as exc:
         return {"ok": False, "error": f"Verbindungsfehler: {exc}"}
 
@@ -759,7 +774,7 @@ async def purchase_license(tenant_id: str, mailboxes: int,
                 "missing_cents": data.get("missing_cents"),
                 "price_cents": data.get("price_cents"),
                 "error": data.get("message") or data.get("detail")
-                or f"HTTP {r.status_code}: {r.text[:200]}"}
+                or f"HTTP {r.status_code}: {_antwort_text(r.text)}"}
     except Exception as exc:
         return {"ok": False, "error": f"Verbindungsfehler: {exc}"}
 
@@ -777,7 +792,7 @@ async def cert_get_catalog() -> dict:
         if r.status_code == 200 and data.get("ok"):
             return {"ok": True, "providers": data.get("providers") or [],
                     "currency": data.get("currency") or "EUR"}
-        return {"ok": False, "error": data.get("detail") or f"HTTP {r.status_code}: {r.text[:200]}"}
+        return {"ok": False, "error": data.get("detail") or f"HTTP {r.status_code}: {_antwort_text(r.text)}"}
     except Exception as exc:
         return {"ok": False, "error": f"Verbindungsfehler: {exc}"}
 
@@ -794,7 +809,7 @@ async def cert_get_order(order_id: str) -> dict:
         data = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
         if r.status_code == 200 and data.get("ok"):
             return data
-        return {"ok": False, "error": data.get("detail") or f"HTTP {r.status_code}: {r.text[:200]}"}
+        return {"ok": False, "error": data.get("detail") or f"HTTP {r.status_code}: {_antwort_text(r.text)}"}
     except Exception as exc:
         return {"ok": False, "error": f"Verbindungsfehler: {exc}"}
 
@@ -845,7 +860,7 @@ async def cert_topup(amount_cents: int) -> dict:
         data = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
         if r.status_code == 200 and data.get("ok"):
             return {"ok": True, "checkout_url": data.get("checkout_url")}
-        return {"ok": False, "error": data.get("message") or f"Hub HTTP {r.status_code}: {r.text[:200]}"}
+        return {"ok": False, "error": data.get("message") or f"Hub HTTP {r.status_code}: {_antwort_text(r.text)}"}
     except Exception as exc:
         return {"ok": False, "error": f"Netzwerkfehler: {exc}"}
 
@@ -868,7 +883,7 @@ async def _billing_auto(method: str, path: str, payload: dict | None = None) -> 
         if r.status_code == 200 and data.get("ok"):
             return data
         return {"ok": False, "error": data.get("message") or data.get("detail")
-                or f"Hub HTTP {r.status_code}: {r.text[:200]}"}
+                or f"Hub HTTP {r.status_code}: {_antwort_text(r.text)}"}
     except Exception as exc:
         return {"ok": False, "error": f"Netzwerkfehler: {exc}"}
 

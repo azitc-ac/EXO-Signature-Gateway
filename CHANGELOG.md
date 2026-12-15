@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.7 — 2026-12-15 — Fehlermeldungen des Hubs: Webseiten-Antworten lesbar
+
+- Antwortet der Hub-Zugang mit einer Webseite statt mit einer Meldung (etwa „403 Forbidden“ eines Webservers oder Proxys davor), zeigt das Gateway nur noch deren sichtbaren Text, also Überschrift, Satz und Server-Zeile, bis 600 Zeichen. Zuvor füllten Doctype und Titel die 200 Zeichen, und der eigentliche Satz fehlte.
+
+**Zu tun:** nichts.
+
 ## v1.17.6 — 2026-12-15 — „Meine Signatur“: Knöpfe im Blau des Gateways
 
 - Die Seite „Meine Signatur“ (Aufgabenbereich in Outlook und Tab in Teams) verwendet für ihre Knöpfe dasselbe Blau wie die Weboberfläche und der Bereich „EXO Signatur“; zuvor war es ein anderer Blauton. Hell und dunkel gleichermaßen.
