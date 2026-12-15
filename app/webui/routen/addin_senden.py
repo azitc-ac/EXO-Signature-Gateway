@@ -302,7 +302,9 @@ _OPTIONEN_SEITE = """
 <style>
  body{font-family:'Segoe UI',Arial,sans-serif;font-size:13px;color:#1e293b;background:#fff;padding:14px;margin:0}
  h1{font-size:14px;font-weight:600;color:#0078d4;margin:0 0 10px}
- .zeile{margin:0 0 14px}
+ .karte{margin:0 0 12px;padding:12px 12px 2px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc}
+ .karte h2{font-size:12px;font-weight:600;color:#64748b;margin:0 0 10px}
+ .zeile{margin:0 0 12px}
  label{display:flex;gap:8px;align-items:flex-start;font-weight:600}
  .erklaerung{margin:3px 0 0 24px;color:#64748b;font-size:12px}
  .box{margin:0 0 12px;padding:8px 10px;border:1px solid #fde68a;background:#fffbeb;color:#92400e;border-radius:6px}
@@ -315,6 +317,8 @@ _OPTIONEN_SEITE = """
  input:disabled+span{color:#6b7280}
  :root[data-theme=dark] .box,:root[data-theme=dark] .warnung{background:#422006;border-color:#854d0e;color:#fde68a}
  :root[data-theme=dark] .erklaerung{color:#94a3b8}
+ :root[data-theme=dark] .karte{background:#1e293b;border-color:#334155}
+ :root[data-theme=dark] .karte h2{color:#94a3b8}
  :root[data-theme=dark] [data-zustand=ok]{color:#bbf7d0} :root[data-theme=dark] [data-zustand=fehler]{color:#fecaca}
  :root[data-theme=dark] [data-zustand=laeuft]{color:#94a3b8}
  :root[data-theme=dark] .meldung[data-zustand=fehler]{background:#3b1d1d;border-color:#7f1d1d}
@@ -327,6 +331,7 @@ _OPTIONEN_SEITE = """
 <div id="aus-hinweis" class="box" style="display:none">Diese Optionen hat deine IT noch nicht freigeschaltet.
  Deine Mails werden wie bisher behandelt.</div>
 <div id="rahmen" style="display:none">
+<div class="karte"><h2>Beim Senden</h2>
 <div class="zeile"><label><input type="checkbox" id="o-signieren"><span>Alle Mails standardmäßig signieren</span></label>
  <div class="erklaerung">Jede Mail wird digital signiert, auch ohne Knopfdruck.</div>
  <div id="z-signieren" class="erklaerung" style="display:none">Diese Option hat dein Administrator festgelegt.</div>
@@ -334,6 +339,8 @@ _OPTIONEN_SEITE = """
 <div class="zeile"><label><input type="checkbox" id="o-verschluesseln" disabled><span>Alle Mails standardmäßig verschlüsseln</span></label>
  <div class="erklaerung" id="t-verschluesseln"></div>
  <div id="m-verschluesseln" class="meldung"></div></div>
+</div>
+<div class="karte"><h2>Hinweise am Entwurf</h2>
 <div class="zeile"><label><input type="checkbox" id="o-zertifikatshinweis"><span>Zertifikatsauswertung einblenden</span></label>
  <div class="erklaerung">Zeigt beim Schreiben, für welche Empfänger ein Zertifikat vorliegt.</div>
  <div id="z-zertifikatshinweis" class="erklaerung" style="display:none">Diese Option hat dein Administrator festgelegt.</div>
@@ -344,6 +351,7 @@ _OPTIONEN_SEITE = """
 <div class="zeile"><label><input type="checkbox" id="o-hinweis_ohne"><span>Hinweis „Wird ohne S/MIME gesendet“ einblenden</span></label>
  <div class="erklaerung">Zeigt oberhalb der Mail, dass sie weder signiert noch verschlüsselt wird.</div>
  <div id="m-hinweis_ohne" class="meldung"></div></div>
+</div>
 </div>
 <div class="erklaerung" style="margin-left:0">Je Nachricht legst du es mit den Knöpfen „Verschlüsseln“ und „Signieren“ im Menüband fest.</div>
 """

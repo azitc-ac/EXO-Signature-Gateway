@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.5 — 2026-12-15 — Add-in „S/MIME-Optionen“: Optionen in zwei Karten
+
+- Die fünf Schalter stehen in zwei abgesetzten Karten: „Beim Senden“ (signieren, verschlüsseln) und „Hinweise am Entwurf“ (Zertifikatsauswertung und die zwei Hinweiszeilen). Hell und dunkel gleichermaßen; die Schalter speichern wie bisher sofort.
+
+**Zu tun:** nichts.
+
 ## v1.17.4 — 2026-12-15 — Add-in „S/MIME-Optionen“: die Zertifikatszeile nennt den Knopf
 
 - Fehlt für einen Empfänger das Zertifikat und ist das Portal eingerichtet, steht in der Infoleiste jetzt „mit „Verschlüsseln“ geht die Mail über das Portal“ statt des Auslösers `#enc` im Betreff. Hat der Nutzer „Verschlüsseln“ schon gewählt, steht dort „die Mail geht über das Portal“. Das Verfassen-Add-in ohne Knopf nennt weiter den Auslöser.
