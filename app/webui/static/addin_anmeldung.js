@@ -169,19 +169,22 @@ var ExoAnmeldung = (function () {
   // Zeile zu den Empfängerzertifikaten aus der Antwort des Gateways (status/portal/trigger) — für das
   // Verfassen- und das Senden-Add-in dieselbe. → {text, ohne: [Adressen], alle: n} oder null, wenn kein
   // externer Empfänger eingetragen ist. `betreff` entscheidet, ob der Auslöser (z. B. #enc) schon steht.
-  function zertifikatText(d, betreff) {
+  // Mit `knopf` (Senden-Add-in mit dem Knopf „Verschlüsseln“) nennt der Text den Knopf statt des Auslösers im Betreff;
+  // `knopf.gewaehlt` ist wahr, wenn der Nutzer „Verschlüsseln“ schon gewählt hat.
+  function zertifikatText(d, betreff, knopf) {
     if (!d) return null;
     var status = d.status || {};
     var alle = Object.keys(status).filter(function (k) { return status[k] !== 'intern'; });
     if (!alle.length) return null;
     var ohne = alle.filter(function (k) { return status[k] !== 'da'; });
-    var verlangt = !!d.trigger && String(betreff || '').toLowerCase().indexOf(d.trigger) >= 0;
+    var verlangt = knopf ? !!knopf.gewaehlt
+                         : !!d.trigger && String(betreff || '').toLowerCase().indexOf(d.trigger) >= 0;
     var text = 'Alle Empf\u00e4nger haben ein Zertifikat';
     if (ohne.length) {
       text = 'Zertifikat: ' + ohne.length + ' von ' + alle.length + ' Empf\u00e4ngern ohne';
       if (d.portal) {
         text += verlangt ? ' \u2013 die Mail geht \u00fcber das Portal'
-                         : ' \u2013 mit ' + d.trigger + ' geht die Mail \u00fcber das Portal';
+                         : ' \u2013 mit ' + (knopf ? '\u201eVerschl\u00fcsseln\u201c' : d.trigger) + ' geht die Mail \u00fcber das Portal';
       }
     }
     return { text: text, ohne: ohne, alle: alle.length };

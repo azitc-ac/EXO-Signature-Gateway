@@ -398,7 +398,7 @@
       return Promise.all([ExoAnmeldung.empfaengerListe(item), betreffLesen(item)]).then(function (w) {
         if (!w[0]) { zertText = ''; return; }
         return zertifikateAbruf(w[0]).then(function (z) {
-          var t = ExoAnmeldung.zertifikatText(z, w[1]);
+          var t = ExoAnmeldung.zertifikatText(z, w[1], { gewaehlt: gewaehlt === 'verschluesseln' });
           zertText = t ? t.text : '';
         });
       });
@@ -429,7 +429,7 @@
           if (empf.split(',').length > 20) return aus('zu viele Empf\u00e4nger');        // zu viele für einen Abruf: Gateway entscheidet
           return zertifikateAbruf(empf).then(function (z) {
             if (!z) return aus('Abruf ohne Antwort');
-            var t = ExoAnmeldung.zertifikatText(z, '');
+            var t = ExoAnmeldung.zertifikatText(z, '', { gewaehlt: true });
             if (!t || !t.ohne.length) return aus('alle Empf\u00e4nger mit Zertifikat');
             if (z.portal) return aus('Portal vorhanden');
             var namen = t.ohne.slice(0, 3).join(', ') + (t.ohne.length > 3 ? ' u. a.' : '');

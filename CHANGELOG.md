@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.4 — 2026-12-15 — Add-in „S/MIME-Optionen“: die Zertifikatszeile nennt den Knopf
+
+- Fehlt für einen Empfänger das Zertifikat und ist das Portal eingerichtet, steht in der Infoleiste jetzt „mit „Verschlüsseln“ geht die Mail über das Portal“ statt des Auslösers `#enc` im Betreff. Hat der Nutzer „Verschlüsseln“ schon gewählt, steht dort „die Mail geht über das Portal“. Das Verfassen-Add-in ohne Knopf nennt weiter den Auslöser.
+
+**Zu tun:** nichts.
+
 ## v1.17.3 — 2026-12-15 — Add-in „S/MIME-Optionen“: die Leiste erscheint schneller
 
 - Das Add-in holt das Anmelde-Token je Ereignis nur noch einmal. Optionen, Zertifikatsabruf und Prüfung beim Senden warteten bisher nacheinander jeweils auf eine eigene Token-Anfrage; gleichzeitige Aufrufe teilen jetzt eine Anfrage, und ein gerade geholtes Token gilt eine Minute weiter. Das verkürzt vor allem den ersten Start nach dem Hochfahren.
