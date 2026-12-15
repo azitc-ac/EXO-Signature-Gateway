@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.3 — 2026-12-15 — Add-in „S/MIME-Optionen“: die Leiste erscheint schneller
+
+- Das Add-in holt das Anmelde-Token je Ereignis nur noch einmal. Optionen, Zertifikatsabruf und Prüfung beim Senden warteten bisher nacheinander jeweils auf eine eigene Token-Anfrage; gleichzeitige Aufrufe teilen jetzt eine Anfrage, und ein gerade geholtes Token gilt eine Minute weiter. Das verkürzt vor allem den ersten Start nach dem Hochfahren.
+
+**Zu tun:** nichts.
+
 ## v1.17.2 — 2026-12-15 — Zertifikatsbestellung nennt die Tenant-ID
 
 - Jede Zertifikatsbestellung über den Zertifikatsdienst enthält die Tenant-ID des Gateways. Die Zertifizierungsstelle weist den Endkunden darüber aus; Kunden, die nur Zertifikate beziehen, brauchen dafür keine Lizenz. Die Tenant-ID wird ausschließlich mit der Bestellung übermittelt, für keinen anderen Abruf.

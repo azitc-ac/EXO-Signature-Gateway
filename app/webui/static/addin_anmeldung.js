@@ -97,12 +97,25 @@ var ExoAnmeldung = (function () {
     }
 
     // {art: 'naa'|'exchange', wert} — oder Ablehnung mit dem Grund.
-    function anmeldung() {
+    function anmeldungHolen() {
       if (!naaUnterstuetzt() && exchangeMoeglich()) return identitaet(null);
       return naaToken().then(function (z) { return { art: 'naa', wert: z }; }, function (e) {
         if (!exchangeRueckfall(e)) throw e;
         return identitaet(e);
       });
+    }
+
+    // Ein Ereignis ruft die Anmeldung mehrfach nacheinander (Optionen, Zertifikate, Prüfung). Ein Token, das gerade
+    // geholt wurde, gilt weiter (NAA-Token leben rund eine Stunde): Der zweite Aufruf wartet nicht noch einmal auf
+    // MSAL, und laufen zwei gleichzeitig, teilen sie EINE Anfrage. Nur Erfolge werden gemerkt; ein Fehler bleibt
+    // beim nächsten Aufruf frisch versuchbar.
+    var TOKEN_MERK_MS = 60 * 1000, merk = null;
+    function anmeldung() {
+      if (merk && Date.now() - merk.t < TOKEN_MERK_MS) return merk.p;
+      var eintrag = { t: Date.now(), p: null };
+      eintrag.p = anmeldungHolen().then(null, function (e) { if (merk === eintrag) merk = null; throw e; });
+      merk = eintrag;
+      return eintrag.p;
     }
 
     function kopf(a) {
