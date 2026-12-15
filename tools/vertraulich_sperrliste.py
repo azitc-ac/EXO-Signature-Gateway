@@ -51,6 +51,7 @@ from pathlib import Path
 WURZEL = Path(__file__).resolve().parent.parent
 LISTE = Path(os.environ.get("EXO_VERTRAULICH") or Path.home() / ".config/exo-gateway/vertraulich.txt")
 SCHLUESSEL = LISTE.with_name("vertraulich.schluessel")
+WOERTER = Path(os.environ.get("EXO_VERTRAULICH_WOERTER") or LISTE.with_name("vertraulich_woerter.txt"))
 AUSGABE = WURZEL / "tests" / "vertraulich_sperrliste.json"
 FUELLER_MIN, FUELLER_MAX = 24, 48           # zufällige Zahl an Füllwerten je Lauf
 MAX_WORTE = 8                               # längster zulässiger Begriff (Wörter)
@@ -101,6 +102,10 @@ def schreiben() -> int:
         return 1
     k = _schluessel_laden_oder_anlegen()
     bs = begriffe(LISTE)
+    # Die Datei mit den Begriffen, die der Hook nur als ganzes Wort prüft, gehört in dieselbe Liste: Die CI
+    # vergleicht ohnehin ganze Wörter.
+    if WOERTER.is_file():
+        bs += begriffe(WOERTER)
     echte = {kennung(k, b) for b in bs}
     lang = [b for b in bs if len(b.split()) > MAX_WORTE]
     if lang:
