@@ -27,6 +27,21 @@ schritt() {   # schritt <name> <befehl …>
     fi
 }
 
+# Ein fehlendes Werkzeug ist KEIN roter Schritt, sondern ein Abbruch mit eigenem Exit-Code (3): „ROT“ hieße, am Code
+# sei etwas falsch, und eine nie gelaufene Prüfung sähe aus wie eine gelaufene mit Befund.
+fehlt=""
+for mod in pip_audit bandit ruff; do
+    "$PY" -c "import $mod" >/dev/null 2>&1 || fehlt="$fehlt $mod"
+done
+[ "$1" != "--schnell" ] && { "$PY" -c "import pytest, xdist" >/dev/null 2>&1 || fehlt="$fehlt pytest/xdist"; }
+command -v node >/dev/null 2>&1 || fehlt="$fehlt node"
+if [ -n "$fehlt" ]; then
+    for w in $fehlt; do echo "Werkzeug fehlt: $w"; done
+    echo "Nichts geprüft. Einrichten: siehe Kopf dieser Datei (pip install mit den Fassungen aus ci.yml)."
+    rm -rf "$LOG"
+    exit 3
+fi
+
 schritt "pip-audit (Lock-Datei)" "$PY" -m pip_audit -r app/requirements.lock --no-deps --disable-pip --progress-spinner off
 schritt "bandit (hohe Schwere, hohe Sicherheit)" "$PY" -m bandit -q -r app -lll -iii
 schritt "ruff (F, ohne F401/F811)" "$PY" -m ruff check app --select F --ignore F401,F811
