@@ -36,3 +36,24 @@ def test_vorhandene_werkzeuge_brechen_nicht_ab(tmp_path):
     r = _lauf(tmp_path, "#!/bin/sh\n[ \"$1\" = \"-c\" ] && exit 0\nexit 1\n", "--schnell")
     assert "Werkzeug fehlt" not in r.stdout and r.returncode == 1
     assert "ROT" in r.stdout
+
+
+def test_roter_testlauf_sichert_ausgabe_und_junit(tmp_path):
+    """Ein Fehlschlag, der nur im vollen Lauf auftritt, braucht Ausgabe und JUnit-Datei zum Beheben:
+    $LOG wird am Ende gelöscht, deshalb werden beide bei Rot gesichert."""
+    shim = ("#!/bin/sh\n"
+            "if [ \"$1\" = \"-m\" ] && [ \"$2\" = \"pytest\" ]; then\n"
+            "  for a in \"$@\"; do case \"$a\" in --junitxml=*) echo '<x/>' > \"${a#--junitxml=}\";; esac; done\n"
+            "  echo 'FAILED tests/test_x.py::test_y - boom'; echo '1 failed in 1s'; exit 1\n"
+            "fi\nexit 0\n")
+    sicher = tmp_path / "rot"
+    py = tmp_path / "py"
+    py.write_text(shim)
+    py.chmod(py.stat().st_mode | stat.S_IEXEC)
+    env = dict(os.environ, PY=str(py), TMPDIR=str(tmp_path), VORAB_ROT_DIR=str(sicher))
+    r = subprocess.run(["sh", str(SKRIPT)], capture_output=True, text=True, env=env, timeout=170)
+    assert r.returncode == 1 and "ROT    Tests" in r.stdout, r.stdout + r.stderr
+    assert "Ausgabe des roten Laufs gesichert" in r.stdout
+    (lauf,) = list(sicher.iterdir())
+    assert "FAILED tests/test_x.py::test_y" in (lauf / "pytest.log").read_text()
+    assert (lauf / "junit.xml").read_text().strip() == "<x/>"

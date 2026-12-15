@@ -61,7 +61,7 @@ schritt "begriffecheck" "$PY" tools/begriffecheck.py
 if [ "$1" != "--schnell" ]; then
     # Die Zusatzwerkzeuge (EXTRA_PYTHONPATH) gehören nicht in die Testumgebung: test_umgebung_wie_lock sähe fremde Fassungen.
     unset PYTHONPATH
-    EXO_RELAY_PFAD="$RELAY" SKIP_GRENZE=1 "$PY" -m pytest tests -n auto -q -p no:cacheprovider -rf > "$LOG/pytest.log" 2>&1
+    EXO_RELAY_PFAD="$RELAY" SKIP_GRENZE=1 "$PY" -m pytest tests -n auto -q -p no:cacheprovider -rf --junitxml="$LOG/junit.xml" -o junit_logging=all > "$LOG/pytest.log" 2>&1
     code=$?
     grep -E "^FAILED|passed|failed" "$LOG/pytest.log" | tail -8
     # Exit 1 allein aus der Skip-Grenze: Auf dem Mac fehlen yaml und Linux; beides läuft in der CI. Jeder andere
@@ -71,6 +71,13 @@ if [ "$1" != "--schnell" ]; then
         code=0; ergebnis="$ergebnis\nHINWEIS Nur lokal unvermeidbare Skips (yaml, Linux) — in der CI laufen sie"
     fi
     if [ "$code" -eq 0 ]; then ergebnis="$ergebnis\nOK     Tests"; else rot=1; ergebnis="$ergebnis\nROT    Tests (Exit $code)"; fi
+    # Bei Rot die Beweise sichern: Ein Fehlschlag, der nur im vollen Lauf auftritt, ist ohne Ausgabe und ohne
+    # Worker-Kontext (JUnit nennt je Test Worker und Protokoll) nicht zu beheben; $LOG wird sonst gelöscht.
+    if [ "$code" -ne 0 ]; then
+        sicher="${VORAB_ROT_DIR:-$HOME/.cache/vorab_pruefen}/$(date +%Y%m%d-%H%M%S)"
+        mkdir -p "$sicher" && cp "$LOG/pytest.log" "$LOG/junit.xml" "$sicher/" 2>/dev/null \
+            && ergebnis="$ergebnis\nHINWEIS Ausgabe des roten Laufs gesichert: $sicher"
+    fi
 fi
 
 printf "\n== Ergebnis ==%b\n" "$ergebnis"
