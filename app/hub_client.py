@@ -12,6 +12,7 @@ Hub endpoints used:
 import asyncio
 import json
 import logging
+import re
 import secrets
 
 import httpx
@@ -504,6 +505,16 @@ class GrossauftragAbgelehnt(RuntimeError):
         self.schwelle_cents = int(schwelle_cents or 0)
 
 
+_GUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+
+def eigene_tenant_id() -> str:
+    """Tenant-ID dieses Gateways (GUID, klein) oder "" — nur für Zertifikatsbestellungen."""
+    import config
+    t = (settings_store.get("TENANT_ID") or config.TENANT_ID or "").strip().lower()
+    return t if _GUID.match(t) else ""
+
+
 async def cert_order(target_email: str, csr_pem: str, extra: dict | None = None,
                      provider: str = "sectigo",
                      ca_terms_accepted_at: str = "", sammel_id: str = "") -> dict:
@@ -515,7 +526,16 @@ async def cert_order(target_email: str, csr_pem: str, extra: dict | None = None,
         return {"ok": False, "error": "Hub-Adresse (HUB_BASE_URL) nicht gesetzt."}
     if not _key():
         return {"ok": False, "error": "Nicht registriert/freigegeben — kein API-Key."}
-    body = {"provider": provider or "sectigo", "email": target_email, "csr": csr_pem, "extra": extra or {},
+    # Datenschutz: Die Tenant-ID verlässt das Gateway nur mit einer Zertifikatsbestellung.
+    # Die Zertifizierungsstelle weist den Endkunden über sie aus (Pflichtfeld „customer“
+    # der Partnerschnittstelle) — für diesen Zweck wird sie gebraucht, für keinen anderen
+    # (kein Heartbeat, kein Update-Abruf, keine Statistik). Fehlt sie oder ist sie keine
+    # GUID, bleibt das Feld weg; der Hub entscheidet dann nach seinen Lizenzen.
+    extra = dict(extra or {})
+    tenant = eigene_tenant_id()
+    if tenant:
+        extra["tenant_id"] = tenant
+    body = {"provider": provider or "sectigo", "email": target_email, "csr": csr_pem, "extra": extra,
             "ca_terms_accepted_at": ca_terms_accepted_at}
     if sammel_id:
         # Sammellauf: der gemeinsame Einzug (cert_sammel_start) deckt diese Bestellung.

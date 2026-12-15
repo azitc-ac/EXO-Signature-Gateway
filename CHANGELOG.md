@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.2 — 2026-12-15 — Zertifikatsbestellung nennt die Tenant-ID
+
+- Jede Zertifikatsbestellung über den Zertifikatsdienst enthält die Tenant-ID des Gateways. Die Zertifizierungsstelle weist den Endkunden darüber aus; Kunden, die nur Zertifikate beziehen, brauchen dafür keine Lizenz. Die Tenant-ID wird ausschließlich mit der Bestellung übermittelt, für keinen anderen Abruf.
+
+**Zu tun:** nichts.
+
 ## v1.17.1 — 2026-12-15 — Aktualisieren: der Lauf ist sofort zu sehen
 
 - Nach dem Klick auf „Jetzt aktualisieren“ bleibt der Knopf gesperrt und zeigt den drehenden Pfeil, und der Kasten „Update läuft …“ erscheint sofort. Die Seite wirkt zwischen dem Start und der ersten Statusabfrage nicht mehr untätig.
