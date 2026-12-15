@@ -229,3 +229,16 @@ def test_pfeil_nur_aus_common_js_und_style_css():
         assert "_spin(" not in text, p.name
         if p.name != "portal.html":                      # eigenständige Seite ohne style.css
             assert "@keyframes spin" not in text, p.name
+
+
+def test_update_knopf_springt_nach_dem_start_nicht_zurueck():
+    """„Jetzt aktualisieren“: Nach der Antwort läuft das Update weiter. Springt der Knopf zurück und
+    erscheint der Kasten erst mit der ersten Abfrage (6 s später), steht die Seite scheinbar still."""
+    quelle = (WURZEL / "app/webui/templates/backup.html").read_text(encoding="utf-8")
+    m = re.search(r"async function startUpdate\(\) \{(.*?)\n\}\n", quelle, re.S)
+    assert m, "startUpdate fehlt"
+    rumpf = m.group(1)
+    assert "{gesperrtLassen: true}" in rumpf, "der Knopf darf nach dem Start nicht zurückspringen"
+    assert rumpf.index("_updShowRunning(") < rumpf.index("postJSON("), "der Kasten muss sofort erscheinen"
+    assert rumpf.count("return {ok: true}") == 1 and rumpf.count("return {ok: false}") >= 2, \
+        "gesperrtLassen greift nur bei ok:true; Fehler müssen den Knopf freigeben"

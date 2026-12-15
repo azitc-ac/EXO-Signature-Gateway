@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.1 — 2026-12-15 — Aktualisieren: der Lauf ist sofort zu sehen
+
+- Nach dem Klick auf „Jetzt aktualisieren“ bleibt der Knopf gesperrt und zeigt den drehenden Pfeil, und der Kasten „Update läuft …“ erscheint sofort. Die Seite wirkt zwischen dem Start und der ersten Statusabfrage nicht mehr untätig.
+
+**Zu tun:** nichts.
+
 ## v1.17.0 — 2026-12-15 — Stabil-Release: Zusammenfassung seit v1.16.0
 
 v1.17.0 ist das nächste Stabil-Release nach v1.16.0 und entspricht inhaltlich v1.16.37. Schwerpunkte:
