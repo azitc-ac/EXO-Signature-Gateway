@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.6 — 2026-12-15 — „Meine Signatur“: Knöpfe im Blau des Gateways
+
+- Die Seite „Meine Signatur“ (Aufgabenbereich in Outlook und Tab in Teams) verwendet für ihre Knöpfe dasselbe Blau wie die Weboberfläche und der Bereich „EXO Signatur“; zuvor war es ein anderer Blauton. Hell und dunkel gleichermaßen.
+
+**Zu tun:** nichts.
+
 ## v1.17.5 — 2026-12-15 — Add-in „S/MIME-Optionen“: Optionen in zwei Karten
 
 - Die fünf Schalter stehen in zwei abgesetzten Karten: „Beim Senden“ (signieren, verschlüsseln) und „Hinweise am Entwurf“ (Zertifikatsauswertung und die zwei Hinweiszeilen). Hell und dunkel gleichermaßen; die Schalter speichern wie bisher sofort.
