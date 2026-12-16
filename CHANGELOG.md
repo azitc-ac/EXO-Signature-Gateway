@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.10 — 2026-12-16 — Betriebsrolle „Nur Notbetrieb“: Direktversand mit Vorabprüfung
+
+- In der Rolle „Nur Notbetrieb“ erscheint auf der Seite Notbetrieb die Karte **Versand nach außen (Direktversand)**: Ein Gateway, das nur den Ausfallschutz hält, hat keinen anderen Weg nach außen, deshalb gehört der Direktversand zur Rolle.
+- **Vorab prüfen** ändert nichts und zeigt, ob Empfänger die Post annehmen würden: ausgehender Port 25, öffentliche Ausgangsadresse, SPF der Absenderdomäne für diese Adresse, PTR samt Vorwärtsauflösung und ob der HELO-Name dazu passt. Jeder offene Punkt nennt den nächsten Schritt (etwa den SPF-Eintrag, der zu setzen ist). Geprüft wird die eingetragene Adresse, auch bevor sie gespeichert ist.
+- **Direktversand einrichten** schaltet die Betriebsart MX mit Adresse und HELO-Name ein. Ein bereits eingerichteter Smarthost bleibt unangetastet. Die Bereitschaft des Notbetriebs („Versand nach außen“) zeigt den Stand weiter an.
+
+**Zu tun:** Bei der Rolle „Nur Notbetrieb“: Notbetrieb → Versand nach außen → Domäne, Adresse und HELO-Name eintragen, „Vorab prüfen“ und die offenen Punkte erledigen, dann „Direktversand einrichten“. Ohne die Rolle: nichts.
+
 ## v1.17.9 — 2026-12-16 — Notbetrieb: Kopie nur noch verschlüsselt auf der Platte
 
 - Die Kopie des Ausfallschutzes (Datenbank und Mails, Kontakte, Termine) liegt nicht mehr im Klartext auf dem Datenträger: Die Datenbank ist mit SQLCipher (AES-256) verschlüsselt, jede Mail einzeln mit AES-256-GCM. Dateirechte schützten bisher nicht vor einem gestohlenen Datenträger, einem VM-Abbild oder einem Host-Backup.

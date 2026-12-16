@@ -592,7 +592,7 @@ def _check_license_expiry() -> None:
 
 
 def _aufraeumen_taeglich() -> None:
-    """Aufräumen und Zertifikatsspeicher, ohne den Tenant anzufassen (auch in der Rolle „Nur Notbetrieb“)."""
+    """Aufräumen ohne den Tenant anzufassen (auch in der Rolle „Nur Notbetrieb“)."""
     # Portal cleanup
     try:
         import portal_store
@@ -612,9 +612,6 @@ def _aufraeumen_taeglich() -> None:
     except Exception as exc:
         log.warning("scheduler: relay cleanup failed: %s", exc)
 
-    _wurzelspeicher_auffrischen()
-    _crl_vorwaermen()
-
 
 def _run_daily() -> None:
     # Vor dem TLS-Zertifikat: Dessen Erneuerung über Azure DNS braucht die DNS-App mit
@@ -630,6 +627,8 @@ def _run_daily() -> None:
     if settings_store.nur_notbetrieb():
         # Nur Notbetrieb: kein S/MIME, keine Berichte im Tenant — Zertifikatspflege und Aufräumen genügen.
         _aufraeumen_taeglich()
+        _wurzelspeicher_auffrischen()
+        _crl_vorwaermen()
         return
     _check_smime_lifecycle()
     _check_license_expiry()
@@ -638,6 +637,8 @@ def _run_daily() -> None:
     # (_regelzustand_pruefen), nicht den Tageslauf.
 
     _aufraeumen_taeglich()
+    _wurzelspeicher_auffrischen()
+    _crl_vorwaermen()
 
     # Daily stats report (if configured)
     if settings_store.get("DAILY_REPORT_ENABLED") and settings_store.get("NOTIFICATION_MAILBOX"):

@@ -16,6 +16,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 import domain_routing
 import gruppen
 import aussenadresse
+import direktversand
 import notbetrieb
 import notbetrieb_schluessel
 import notbetrieb_eingang
@@ -115,6 +116,9 @@ async def notbetrieb_page(request: Request, _user: str = Depends(_require_admin)
             "ldap": notbetrieb_anmeldung.einstellungen(),
             "umfang": notbetrieb.umfang(),
             "onprem": await asyncio.to_thread(_onprem_oder_leer),
+            "nur_rolle": settings_store.nur_notbetrieb(),
+            "direkt_domain": next(iter(settings_store.get("DKIM_DOMAINS") or {}), ""),
+            "direkt": direktversand.einstellungen(),
             "verschluesselung": notbetrieb_schluessel.zustand(),
             "verschluesselung_kv": notbetrieb_schluessel.hat_keyvault_umschlag(),
             "onprem_ziel": str(settings_store.get("NOTBETRIEB_ONPREM_ZIEL") or ""),
@@ -161,6 +165,28 @@ async def api_verschluesselung_pruefen(request: Request, _user: str = Depends(_r
     d = await request.json()
     ok = await asyncio.to_thread(notbetrieb_schluessel.pruefen_passphrase, str(d.get("passphrase") or ""))
     return JSONResponse({"ok": ok, **({} if ok else {"error": "Passphrase stimmt nicht."})})
+
+
+@router.post("/api/notbetrieb/direktversand/pruefen")
+async def api_direktversand_pruefen(request: Request, _user: str = Depends(_require_admin)):
+    """Vorabprüfung (nur lesend): Port 25, SPF, PTR, HELO — bevor der Direktversand eingerichtet wird."""
+    import notbetrieb_direktversand
+    d = await request.json()
+    erg = await asyncio.to_thread(notbetrieb_direktversand.vorabpruefung, str(d.get("domain") or ""),
+                                  str(d.get("aussen_ip") or ""))
+    return JSONResponse({"ok": True, **erg})
+
+
+@router.post("/api/notbetrieb/direktversand/einrichten")
+async def api_direktversand_einrichten(request: Request, _user: str = Depends(_require_admin)):
+    import notbetrieb_direktversand
+    d = await request.json()
+    try:
+        erg = await asyncio.to_thread(notbetrieb_direktversand.einrichten, str(d.get("domain") or ""),
+                                      str(d.get("aussen_ip") or ""), str(d.get("helo") or ""))
+    except ValueError as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+    return JSONResponse({"ok": True, **erg})
 
 
 @router.get("/api/notbetrieb/bereitschaft")

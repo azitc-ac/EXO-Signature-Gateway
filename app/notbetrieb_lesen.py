@@ -30,7 +30,6 @@ import logging
 import re
 from email.header import decode_header, make_header
 from email.utils import getaddresses, parsedate_to_datetime
-from pathlib import Path
 
 import notbetrieb
 import notbetrieb_schluessel

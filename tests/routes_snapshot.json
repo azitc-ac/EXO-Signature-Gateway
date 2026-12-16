@@ -1190,6 +1190,20 @@
     "name": "api_notbetrieb_bereitschaft"
   },
   {
+    "pfad": "/api/notbetrieb/direktversand/einrichten",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_direktversand_einrichten"
+  },
+  {
+    "pfad": "/api/notbetrieb/direktversand/pruefen",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_direktversand_pruefen"
+  },
+  {
     "pfad": "/api/notbetrieb/faktoren",
     "methoden": [
       "GET"
@@ -1265,6 +1279,34 @@
       "GET"
     ],
     "name": "api_notbetrieb_status"
+  },
+  {
+    "pfad": "/api/notbetrieb/verschluesselung",
+    "methoden": [
+      "GET"
+    ],
+    "name": "api_verschluesselung"
+  },
+  {
+    "pfad": "/api/notbetrieb/verschluesselung/einrichten",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_verschluesselung_einrichten"
+  },
+  {
+    "pfad": "/api/notbetrieb/verschluesselung/entsperren",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_verschluesselung_entsperren"
+  },
+  {
+    "pfad": "/api/notbetrieb/verschluesselung/pruefen",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_verschluesselung_pruefen"
   },
   {
     "pfad": "/api/notbetrieb/zugriff",

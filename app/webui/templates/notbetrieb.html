@@ -99,6 +99,39 @@
   </div>
 </div>
 
+{% if nur_rolle %}
+<!-- Direktversand (Betriebsrolle „Nur Notbetrieb“) -->
+<div class="settings-card" style="margin-bottom:18px" id="nb-direkt-karte">
+  <h2 style="margin-top:0">Versand nach außen (Direktversand)</h2>
+  <p class="hint" style="margin-top:0">
+    Dieses Gateway hat nur den Ausfallschutz und keinen anderen Weg nach außen: Im Notfall liefert es ausgehende Post
+    selbst an die Empfänger. „Vorab prüfen“ ändert nichts und zeigt, ob Empfänger die Post annehmen würden
+    (ausgehender Port 25, SPF, PTR, HELO-Name).
+  </p>
+  <div class="settings-row">
+    <label for="nb-direkt-domain">Absenderdomäne</label>
+    <div class="settings-control"><input type="text" id="nb-direkt-domain" value="{{ direkt_domain }}" placeholder="firma.example" autocapitalize="off" spellcheck="false"></div>
+  </div>
+  <div class="settings-row">
+    <label for="nb-direkt-ip">Öffentliche Ausgangsadresse (IPv4)</label>
+    <div class="settings-control"><input type="text" id="nb-direkt-ip" value="{{ direkt.aussen_ip }}" placeholder="203.0.113.10" autocapitalize="off" spellcheck="false"></div>
+  </div>
+  <div class="settings-row">
+    <label for="nb-direkt-helo">HELO-Name (entspricht dem PTR)</label>
+    <div class="settings-control"><input type="text" id="nb-direkt-helo" value="{{ direkt.helo }}" placeholder="mail.firma.example" autocapitalize="off" spellcheck="false"></div>
+  </div>
+  <p style="margin:8px 0"><strong>Zustand:</strong> {% if direkt.aktiv %}Direktversand eingerichtet ({{ 'MX' if direkt.modus == 'mx' else 'Smarthost' }}).{% else %}noch nicht eingerichtet.{% endif %}</p>
+  <button class="btn secondary btn-sm" id="nb-direkt-pruefen" onclick="nbDirektPruefen()">Vorab prüfen</button>
+  <button class="btn primary btn-sm" id="nb-direkt-einrichten" onclick="nbDirektEinrichten()">Direktversand einrichten</button>
+  <div class="tabellen-rollbereich">
+  <table class="nb-tabelle" id="nb-direkt-tabelle" style="width:100%;min-width:520px;border-collapse:collapse;margin-top:8px" hidden>
+    <thead><tr><th>Punkt</th><th>Zustand</th><th>Befund</th></tr></thead><tbody></tbody>
+  </table>
+  </div>
+  <div class="msg" id="nb-direkt-msg" style="margin-top:6px" hidden></div>
+</div>
+{% endif %}
+
 <!-- Verschlüsselung der Kopie -->
 <div class="settings-card" style="margin-bottom:18px" id="nb-verschl-karte" data-zustand-kopie="{{ verschluesselung }}">
   <h2 style="margin-top:0">Verschlüsselung der Kopie</h2>
@@ -690,6 +723,36 @@ function nbSendenFreigeben() {
 const NB_MX_ZIEL = {exchange: 'Exchange Online', gateway: 'dieses Gateway', anders: 'anderen Server',
                     keiner: 'keinen Eintrag', unbekannt: 'nicht lesbar'};
 
+function nbPunkteTabelle(t, punkte) {
+  t.querySelector('tbody').innerHTML = punkte.map(p =>
+    '<tr><td>' + esc(p.name) + '</td><td><span class="zustand-text" data-zustand="'
+    + (p.zustand === 'ok' && !p.teilweise ? 'ok' : 'warnung') + '">'
+    + esc(p.teilweise ? 'teilweise' : {ok: 'bereit', offen: 'offen', unbekannt: 'unklar'}[p.zustand] || p.zustand)
+    + '</span></td><td>' + esc(p.befund) + (p.zu_tun ? '<br><span class="hint">' + esc(p.zu_tun) + '</span>' : '')
+    + '</td></tr>').join('');
+  t.hidden = false;
+}
+
+function nbDirektPunkte(d) { nbPunkteTabelle(document.getElementById('nb-direkt-tabelle'), d.punkte); }
+
+function nbDirektFelder() {
+  return {domain: feldWert('nb-direkt-domain'), aussen_ip: feldWert('nb-direkt-ip'), helo: feldWert('nb-direkt-helo')};
+}
+
+async function nbDirektPruefen() {
+  const d = await knopfAktion('nb-direkt-pruefen', 'Prüfe…', () => postJSON('/api/notbetrieb/direktversand/pruefen', nbDirektFelder()));
+  if (!d.ok) { showMsg('nb-direkt-msg', 'Prüfung fehlgeschlagen: ' + errText(d), false); return; }
+  nbDirektPunkte(d);
+  showMsg('nb-direkt-msg', d.bereit ? 'Alles bereit: Empfänger würden die Post annehmen.' : 'Es ist noch etwas zu tun (siehe Tabelle).', d.bereit);
+}
+
+async function nbDirektEinrichten() {
+  const d = await knopfAktion('nb-direkt-einrichten', 'Richte ein…', () => postJSON('/api/notbetrieb/direktversand/einrichten', nbDirektFelder()));
+  if (!d.ok) { showMsg('nb-direkt-msg', 'Einrichten fehlgeschlagen: ' + errText(d), false); return; }
+  nbDirektPunkte(d.pruefung);
+  showMsg('nb-direkt-msg', 'Direktversand eingerichtet.' + (d.pruefung.bereit ? '' : ' Die offenen Punkte in der Tabelle vor dem Ernstfall erledigen.'), true);
+}
+
 async function nbVerschluesselungEinrichten() {
   const d = await knopfAktion('nb-verschl-einrichten', 'Richte ein…', () => postJSON('/api/notbetrieb/verschluesselung/einrichten', {}));
   if (!d.ok) { showMsg('nb-verschl-msg', 'Einrichten fehlgeschlagen: ' + errText(d), false); return; }
@@ -721,14 +784,7 @@ async function nbVerschluesselungPruefen() {
 async function nbBereitschaft() {
   const d = await knopfAktion('nb-bereit-btn', 'Prüfe…', () => getJSON('/api/notbetrieb/bereitschaft'));
   if (!d.ok) { showMsg('nb-bereit-msg', 'Prüfung fehlgeschlagen: ' + errText(d), false); return; }
-  const t = document.getElementById('nb-bereit-tabelle');
-  t.querySelector('tbody').innerHTML = d.punkte.map(p =>
-    '<tr><td>' + esc(p.name) + '</td><td><span class="zustand-text" data-zustand="'
-    + (p.zustand === 'ok' && !p.teilweise ? 'ok' : 'warnung') + '">'
-    + esc(p.teilweise ? 'teilweise' : {ok: 'bereit', offen: 'offen', unbekannt: 'unklar'}[p.zustand] || p.zustand)
-    + '</span></td><td>' + esc(p.befund) + (p.zu_tun ? '<br><span class="hint">' + esc(p.zu_tun) + '</span>' : '')
-    + '</td></tr>').join('');
-  t.hidden = false;
+  nbPunkteTabelle(document.getElementById('nb-bereit-tabelle'), d.punkte);
   const m = document.getElementById('nb-mx-tabelle');
   m.querySelector('tbody').innerHTML = (d.mx || []).map(x =>
     '<tr><td>' + esc(x.domain) + '</td><td>' + esc(NB_MX_ZIEL[x.ziel] || x.ziel) + '</td><td>'

@@ -167,7 +167,7 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     # Notbetrieb: eine stehengebliebene Kopie oder ein fehlendes Recht fiele
     # sonst erst im Ernstfall auf. Kein `seit` — die Aufgabe entsteht aus dem
     # Zustand, nicht aus einem Update.
-    Aufgabe("notbetrieb-bereit", "Notbetrieb bereit machen", abnahme._notbetrieb_lokal, "/notbetrieb", seit="1.17.9"),
+    Aufgabe("notbetrieb-bereit", "Notbetrieb bereit machen", abnahme._notbetrieb_lokal, "/notbetrieb", seit="1.17.10"),
     # Teams-Apps: neue Paketfassung, im Katalog noch die alte. Aus dem
     # Zustand, ohne `seit`.
     Aufgabe("teams-katalog-signatur", "Teams-App „Signatur & Abwesenheit“ im Katalog aktualisieren",

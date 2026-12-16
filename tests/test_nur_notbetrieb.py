@@ -167,7 +167,8 @@ def test_handler_behandelt_die_konfiguration_in_der_rolle_wie_leer():
 
 def test_start_fragt_den_tenant_in_der_rolle_nicht():
     main = (APP / "main.py").read_text(encoding="utf-8")
-    app = (APP / "webui" / "app.py").read_text(encoding="utf-8")
+    import hilfen
+    app = hilfen.webui_quelltext()
     for q, stelle in ((main, "_warm_domaenen, daemon"), (main, "_auto_ausnahme_pruefen, daemon"),
                       (app, "acme_state.resume_pending_polls()")):
         i = q.index(stelle)
