@@ -269,3 +269,15 @@ def pytest_configure(config):
     grund = speicher_sperre.einwand(_meminfo_lesen())
     if grund:
         raise pytest.UsageError(grund)
+
+
+@pytest.fixture(autouse=True)
+def notbetrieb_schluessel_frei():
+    """Die Kopie des Ausfallschutzes ist verschlüsselt (notbetrieb_schluessel): Tests arbeiten mit einem
+    Wegwerf-Datenschlüssel im Speicher. Wer das Sperren prüft, ruft `vergessen()` selbst."""
+    import os
+
+    import notbetrieb_schluessel as nbs
+    nbs._dek = os.urandom(32)
+    yield
+    nbs._dek = None

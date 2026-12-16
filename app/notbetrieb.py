@@ -71,6 +71,7 @@ import shutil
 from collections import defaultdict
 from typing import NamedTuple
 import sqlite3
+import sqlcipher3
 import threading
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -82,6 +83,7 @@ import config
 import graph_client
 import mime_policy
 import secure_io
+import notbetrieb_schluessel
 import settings_store
 
 log = logging.getLogger(__name__)
@@ -563,15 +565,24 @@ def schema_teil(anlegen):
     return anlegen
 
 
+def _verschluesselte_db_oeffnen(pfad: Path):
+    """SQLCipher-Verbindung mit dem Schlüssel aus dem Speicher. Gesperrt → `Gesperrt` (nichts wird geschrieben)."""
+    conn = sqlcipher3.connect(str(pfad), check_same_thread=False)
+    conn.execute(f"PRAGMA key = \"x'{notbetrieb_schluessel.datenbank_schluessel()}'\"")
+    return conn
+
+
 def _conn() -> sqlite3.Connection:
     global _schema_stand
+    # Fail-closed: ohne eingerichtete UND entsperrte Verschlüsselung gibt es keine Verbindung — nie still Klartext.
+    notbetrieb_schluessel.datenbank_schluessel()
     if _schema_stand is None:
         _schema_stand = _stand_berechnen()
     stand = _schema_stand
     if not _wurzel().is_dir():
         secure_io.ensure_dir(_wurzel())
-    conn = sqlite3.connect(str(_db_pfad()), check_same_thread=False)
-    conn.row_factory = sqlite3.Row
+    conn = _verschluesselte_db_oeffnen(_db_pfad())
+    conn.row_factory = sqlcipher3.Row
     if conn.execute("PRAGMA user_version").fetchone()[0] != stand:
         # Neue Datei oder älteres Schema. Wie mail_audit: sqlite legt mit der
         # umask an; zur Laufzeit entstehende Datei sofort härten, nicht erst
@@ -695,7 +706,7 @@ def _schreiben(postfach: str, graph_id: str, mime: bytes) -> Path:
     pfad = _mime_pfad(postfach, graph_id)
     secure_io.ensure_dir(pfad.parent.parent)
     secure_io.ensure_dir(pfad.parent)
-    secure_io.write_secret_bytes(pfad, mime)
+    notbetrieb_schluessel.schreiben(pfad, mime)
     return pfad
 
 
@@ -1213,7 +1224,7 @@ def zurueckspielen(min_alter_s: int = 0) -> dict:
                     _erledigt(z, "vorhanden", such.json()["value"][0].get("id", ""))
                     zaehlung["schon_da"] += 1
                     continue
-                nachricht, gross = _als_graph(Path(z["datei"]).read_bytes(), bool(z["gelesen"]),
+                nachricht, gross = _als_graph(notbetrieb_schluessel.lesen(z["datei"]), bool(z["gelesen"]),
                                               _zeit(z["empfangen"]))
                 resp = client.post(f"{GRAPH}/users/{pf}/mailFolders/{z['ordner']}/messages",
                                    json=nachricht, headers=json_hdr, timeout=120)

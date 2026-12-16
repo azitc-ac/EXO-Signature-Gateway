@@ -44,7 +44,7 @@ def kopie(monkeypatch, tmp_path):
 
 
 def _tabellen() -> set:
-    with sqlite3.connect(str(notbetrieb._db_pfad())) as c:
+    with notbetrieb._verschluesselte_db_oeffnen(notbetrieb._db_pfad()) as c:
         return {z[0] for z in c.execute("SELECT name FROM sqlite_master WHERE type IN ('table','index')")}
 
 
@@ -96,7 +96,7 @@ def test_neue_datei_wird_gehaertet(kopie):
 def test_aeltere_datei_wird_nachgezogen(kopie):
     """Bestand aus einer früheren Fassung: Spalten fehlen, user_version 0."""
     notbetrieb._wurzel().mkdir(parents=True)
-    with sqlite3.connect(str(notbetrieb._db_pfad())) as c:
+    with notbetrieb._verschluesselte_db_oeffnen(notbetrieb._db_pfad()) as c:
         c.execute("CREATE TABLE konten (primary_adr TEXT PRIMARY KEY, upn TEXT, typ TEXT)")
         c.execute("CREATE TABLE aenderungen (nr INTEGER PRIMARY KEY AUTOINCREMENT, postfach TEXT NOT NULL,"
                   " graph_id TEXT NOT NULL, art TEXT NOT NULL, wert TEXT NOT NULL, ts TEXT NOT NULL,"

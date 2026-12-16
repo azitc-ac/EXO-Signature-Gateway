@@ -1064,6 +1064,14 @@ def main() -> None:
             setup_wizard.list_accepted_domains()
         except Exception as exc:                        # noqa: BLE001
             log.debug("Domänen-Vorwärmung übersprungen: %s", exc)
+    def _kopie_entsperren():
+        try:
+            import notbetrieb_schluessel
+            if settings_store.get("NOTBETRIEB_AKTIV"):
+                notbetrieb_schluessel.automatisch_entsperren()      # Key Vault; sonst bleibt sie gesperrt
+        except Exception as exc:                                    # noqa: BLE001
+            log.warning("Notbetrieb: Kopie nicht entsperrt: %s", exc)
+    threading.Thread(target=_kopie_entsperren, daemon=True).start()
     if not settings_store.nur_notbetrieb():            # Nur Notbetrieb: keine Abfrage von Tenant-Objekten
         threading.Thread(target=_warm_domaenen, daemon=True).start()
 

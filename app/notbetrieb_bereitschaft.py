@@ -43,6 +43,21 @@ def _p(name, zustand, befund="", zu_tun=""):
     return abnahme._punkt(name, zustand, befund, zu_tun)
 
 
+def _verschluesselung() -> dict:
+    import abnahme
+    import notbetrieb_schluessel as nbs
+    z = nbs.zustand()
+    if z == "entsperrt":
+        return _p("Verschlüsselung der Kopie", abnahme.OK, "Kopie verschlüsselt, Schlüssel entpackt" +
+                  (" (über den Key Vault)." if nbs.hat_keyvault_umschlag() else " (nur Passphrase)."))
+    if z == "gesperrt":
+        return _p("Verschlüsselung der Kopie", abnahme.OFFEN,
+                  "Kopie gesperrt: Der Datenschlüssel ließ sich nicht entpacken, der Abgleich ruht.",
+                  "Notbetrieb → Verschlüsselung → „Passphrase eingeben“.")
+    return _p("Verschlüsselung der Kopie", abnahme.OFFEN, "Noch nicht eingerichtet: Der Abgleich ruht.",
+              "Notbetrieb → Verschlüsselung → „Einrichten“ und die Passphrase ablegen.")
+
+
 def _kopie(st: dict) -> dict:
     import abnahme
     letzter = st.get("letzter_lauf") or {}
@@ -326,9 +341,13 @@ def pruefen(mit_netz: bool = True) -> dict:
     """{punkte, bereit}. `mit_netz=False` nur lokale Prüfungen (Abnahme-Übersicht)."""
     import abnahme
     import notbetrieb
-    st = notbetrieb.status()
+    import notbetrieb_schluessel
+    try:
+        st = notbetrieb.status()
+    except notbetrieb_schluessel.Gesperrt:
+        st = {}
     punkte = []
-    for f in (lambda: _kopie(st), _abbild, lambda: _profile(st), lambda: _anmeldung(mit_netz), _versand,
+    for f in (_verschluesselung, lambda: _kopie(st), _abbild, lambda: _profile(st), lambda: _anmeldung(mit_netz), _versand,
               _onprem, _hybrid, _kontakte, _zweitfaktor, lambda: _rueckweg(st), abnahme._tls):
         try:
             punkte.append(f())

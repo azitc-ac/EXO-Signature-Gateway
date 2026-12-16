@@ -18,6 +18,7 @@ WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL / "app"))
 
 import config  # noqa: E402
+import notbetrieb_schluessel
 import notbetrieb  # noqa: E402
 import notbetrieb_lesen  # noqa: E402
 import notbetrieb_rechte  # noqa: E402
@@ -476,7 +477,7 @@ def _lokal(postfach, ordner):
 
 
 def _mime(zeile):
-    return _email.message_from_bytes(Path(zeile["datei"]).read_bytes(), policy=_policy.default)
+    return _email.message_from_bytes(notbetrieb_schluessel.lesen(zeile["datei"]), policy=_policy.default)
 
 
 def test_senderecht_aus_dem_abbild(schatten):
@@ -628,7 +629,7 @@ def test_lange_message_id_bleibt_unkodiert(postfix, schatten):
     _ablegen("g-lang-mid", TEXT_MAIL.replace(b"<t1@firma.at>", LANGE_MID.encode()))
     _senden("a@firma.at", "a@firma.at", "kunde@extern.example", betreff="AW", text="x", bezug_id="g-lang-mid",
             art="antwort")
-    for roh in (postfix[-1][2], Path(_lokal("a@firma.at", "sentitems")[-1]["datei"]).read_bytes()):
+    for roh in (postfix[-1][2], notbetrieb_schluessel.lesen(_lokal("a@firma.at", "sentitems")[-1]["datei"])):
         kopf = _roh_kopf(roh)
         assert f"In-Reply-To: {LANGE_MID}\r\n" in kopf, kopf
         assert f"References: {LANGE_MID}\r\n" in kopf
@@ -745,10 +746,10 @@ def test_senden_traegt_gateway_signatur_in_text_und_html(postfix):
     assert "SIG Anna Muster" in text and "SIG Anna Muster" in html
     assert "Hallo &lt;Welt&gt;" in html                # Text wird maskiert, nicht als HTML gelesen
     intern, = _lokal("b@firma.at", "inbox")
-    assert "SIG Anna Muster" in _teile(Path(intern["datei"]).read_bytes())[1]
+    assert "SIG Anna Muster" in _teile(notbetrieb_schluessel.lesen(intern["datei"]))[1]
     # Gesendet-Kopie = was hinausging, plus Bcc.
     gesendet, = _lokal("a@firma.at", "sentitems")
-    assert "SIG Anna Muster" in _teile(Path(gesendet["datei"]).read_bytes())[0]
+    assert "SIG Anna Muster" in _teile(notbetrieb_schluessel.lesen(gesendet["datei"]))[0]
 
 
 def test_senden_ohne_freigabe_bleibt_ohne_signatur(postfix, schatten):

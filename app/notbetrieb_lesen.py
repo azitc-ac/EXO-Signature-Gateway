@@ -33,6 +33,7 @@ from email.utils import getaddresses, parsedate_to_datetime
 from pathlib import Path
 
 import notbetrieb
+import notbetrieb_schluessel
 
 log = logging.getLogger(__name__)
 
@@ -78,7 +79,7 @@ def _dekodiert(wert) -> str:
 
 
 def _laden(datei: str):
-    return email.message_from_bytes(Path(datei).read_bytes(), policy=email.policy.default)
+    return email.message_from_bytes(notbetrieb_schluessel.lesen(datei), policy=email.policy.default)
 
 
 def _klartext(msg) -> str:
@@ -471,8 +472,7 @@ def zitat(postfach: str, graph_id: str) -> dict | None:
                          t.get_payload(decode=True) or b""))
     if any(t.get_content_type() == "message/rfc822" for t in msg.walk()):
         zerlegbar = False          # walk() flacht eingebettete Mails ab — dann lieber unverändert
-    with open(z["datei"], "rb") as f:
-        eml = f.read()
+    eml = notbetrieb_schluessel.lesen(z["datei"])
     return {**m, "html_rumpf": inhalt, "bilder": [b for b in bilder if b[0].lower() in benutzt],
             "text": text, "anhaenge_daten": anhaenge, "zerlegbar": zerlegbar, "eml": eml}
 

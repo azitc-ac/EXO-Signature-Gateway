@@ -17,6 +17,7 @@ import domain_routing
 import gruppen
 import aussenadresse
 import notbetrieb
+import notbetrieb_schluessel
 import notbetrieb_eingang
 import notbetrieb_anmeldung
 import notbetrieb_faktor
@@ -81,7 +82,10 @@ async def notbetrieb_page(request: Request, _user: str = Depends(_require_admin)
     regeln = settings_store.get("NOTBETRIEB_REGELN") or []
     webmail_url = aussenadresse.basis() + "/notfall"
     # Kopie und Faktor-Datei tragen Sperren: im Thread, nicht in der Event-Loop.
-    postfaecher = await asyncio.to_thread(notbetrieb._postfaecher)
+    try:
+        postfaecher = await asyncio.to_thread(notbetrieb._postfaecher)
+    except notbetrieb_schluessel.Gesperrt:
+        postfaecher = []                  # gesperrt: die Seite muss erreichbar bleiben (Passphrase eingeben)
     faktor_abdeckung = await asyncio.to_thread(notbetrieb_faktor.abdeckung)
     return templates.TemplateResponse(
         request=request, name="notbetrieb.html",
@@ -110,11 +114,53 @@ async def notbetrieb_page(request: Request, _user: str = Depends(_require_admin)
             "mess_tage": notbetrieb.MESS_TAGE,
             "ldap": notbetrieb_anmeldung.einstellungen(),
             "umfang": notbetrieb.umfang(),
-            "onprem": await asyncio.to_thread(notbetrieb.onprem_stand),
+            "onprem": await asyncio.to_thread(_onprem_oder_leer),
+            "verschluesselung": notbetrieb_schluessel.zustand(),
+            "verschluesselung_kv": notbetrieb_schluessel.hat_keyvault_umschlag(),
             "onprem_ziel": str(settings_store.get("NOTBETRIEB_ONPREM_ZIEL") or ""),
             "routing_ziele": sorted(domain_routing.ziele()),
         },
     )
+
+
+def _onprem_oder_leer():
+    try:
+        return notbetrieb.onprem_stand()
+    except notbetrieb_schluessel.Gesperrt:
+        return {}
+
+
+@router.get("/api/notbetrieb/verschluesselung")
+async def api_verschluesselung(_user: str = Depends(_require_admin)):
+    return JSONResponse({"ok": True, "zustand": notbetrieb_schluessel.zustand(),
+                         "keyvault": notbetrieb_schluessel.hat_keyvault_umschlag()})
+
+
+@router.post("/api/notbetrieb/verschluesselung/einrichten")
+async def api_verschluesselung_einrichten(_user: str = Depends(_require_admin)):
+    """Erzeugt den Datenschlüssel und verschlüsselt eine vorhandene Kopie. Die Passphrase steht NUR in dieser
+    Antwort."""
+    try:
+        erg = await asyncio.to_thread(notbetrieb_schluessel.einrichten)
+    except RuntimeError as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=409)
+    return JSONResponse({"ok": True, **erg}, headers={"Cache-Control": "no-store"})
+
+
+@router.post("/api/notbetrieb/verschluesselung/entsperren")
+async def api_verschluesselung_entsperren(request: Request, _user: str = Depends(_require_admin)):
+    d = await request.json()
+    ok = await asyncio.to_thread(notbetrieb_schluessel.entsperren, str(d.get("passphrase") or ""))
+    return JSONResponse({"ok": ok, "zustand": notbetrieb_schluessel.zustand(),
+                         **({} if ok else {"error": "Passphrase stimmt nicht."})})
+
+
+@router.post("/api/notbetrieb/verschluesselung/pruefen")
+async def api_verschluesselung_pruefen(request: Request, _user: str = Depends(_require_admin)):
+    """Probe-Entschlüsselung: stimmt die abgelegte Passphrase? Ändert nichts."""
+    d = await request.json()
+    ok = await asyncio.to_thread(notbetrieb_schluessel.pruefen_passphrase, str(d.get("passphrase") or ""))
+    return JSONResponse({"ok": ok, **({} if ok else {"error": "Passphrase stimmt nicht."})})
 
 
 @router.get("/api/notbetrieb/bereitschaft")

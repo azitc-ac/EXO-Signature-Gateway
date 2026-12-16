@@ -31,6 +31,7 @@ import held_mails as _held_mails_mod
 import mail_processor
 import pkce as pkce_mod
 import settings_store
+import notbetrieb_schluessel
 import signature_engine
 import sso as sso_mod
 
@@ -179,6 +180,13 @@ async def _nur_aendern_handler(request: Request, exc: settings_store.NurAendernF
                "nur in einem Schritt geschrieben werden. Bitte Seite neu laden und erneut versuchen; "
                "der Fehler steht im Protokoll.")
     return JSONResponse({"ok": False, "error": meldung, "detail": meldung}, status_code=409)
+
+
+@app.exception_handler(notbetrieb_schluessel.Gesperrt)
+async def _gesperrt_handler(request: Request, exc: notbetrieb_schluessel.Gesperrt):
+    """Die verschlüsselte Kopie des Ausfallschutzes ist gesperrt: 423 mit Hinweis statt eines nackten 500."""
+    meldung = str(exc)
+    return JSONResponse({"ok": False, "gesperrt": True, "error": meldung, "detail": meldung}, status_code=423)
 
 
 @app.exception_handler(_KennwortZuerst)

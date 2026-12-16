@@ -99,6 +99,41 @@
   </div>
 </div>
 
+<!-- Verschlüsselung der Kopie -->
+<div class="settings-card" style="margin-bottom:18px" id="nb-verschl-karte" data-zustand-kopie="{{ verschluesselung }}">
+  <h2 style="margin-top:0">Verschlüsselung der Kopie</h2>
+  <p class="hint" style="margin-top:0">
+    Die Kopie (Datenbank und Mails) liegt nur verschlüsselt auf der Platte. Der Schlüssel steht nie auf der Platte:
+    {% if verschluesselung_kv %}Das Gateway entpackt ihn beim Start selbst über den Key Vault.{% else %}Ohne Key Vault
+    gibt das Gateway ihn nach jedem Neustart erst frei, wenn du die Passphrase eingibst.{% endif %}
+    Ist er nicht verfügbar, ruht der Abgleich — es wird nie unverschlüsselt weitergeschrieben.
+  </p>
+  <p id="nb-verschl-zustand" style="margin:8px 0">
+    {% if verschluesselung == 'entsperrt' %}<strong>Zustand:</strong> verschlüsselt und entsperrt.
+    {% elif verschluesselung == 'gesperrt' %}<strong>Zustand:</strong> gesperrt — Passphrase eingeben.
+    {% else %}<strong>Zustand:</strong> noch nicht eingerichtet.{% endif %}
+  </p>
+  {% if verschluesselung == 'nicht_eingerichtet' %}
+  <button class="btn primary btn-sm" id="nb-verschl-einrichten" onclick="nbVerschluesselungEinrichten()">Einrichten</button>
+  {% endif %}
+  <div id="nb-verschl-passphrase-box" hidden style="margin-top:10px;background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px">
+    <strong>Passphrase — wird nur jetzt angezeigt.</strong> Drucke sie aus oder lege sie an einem sicheren Ort ab.
+    Ohne sie und ohne Key Vault ist die Kopie nach einem Neustart nicht mehr lesbar.
+    <div style="font-family:monospace;font-size:16px;margin:8px 0;user-select:all" id="nb-verschl-passphrase"></div>
+    <label class="checkbox-label"><input type="checkbox" id="nb-verschl-abgelegt"> Ich habe die Passphrase ausgedruckt bzw. abgelegt</label>
+    <div class="hint" id="nb-verschl-kv-hinweis" style="margin-top:6px" hidden></div>
+  </div>
+  <div style="margin-top:10px">
+    <div class="settings-row">
+      <label for="nb-verschl-eingabe">Passphrase</label>
+      <div class="settings-control"><input type="password" id="nb-verschl-eingabe" autocomplete="off"></div>
+    </div>
+    <button class="btn secondary btn-sm" id="nb-verschl-entsperren" onclick="nbVerschluesselungEntsperren()">Passphrase eingeben</button>
+    <button class="btn secondary btn-sm" id="nb-verschl-pruefen" onclick="nbVerschluesselungPruefen()">Passphrase prüfen</button>
+  </div>
+  <div class="msg" id="nb-verschl-msg" style="margin-top:6px" hidden></div>
+</div>
+
 <!-- Bereitschaft -->
 <div class="settings-card" style="margin-bottom:18px">
   <h2 style="margin-top:0">Bereitschaft</h2>
@@ -654,6 +689,34 @@ function nbSendenFreigeben() {
 // ── Bereitschaft ─────────────────────────────────────────────────────────
 const NB_MX_ZIEL = {exchange: 'Exchange Online', gateway: 'dieses Gateway', anders: 'anderen Server',
                     keiner: 'keinen Eintrag', unbekannt: 'nicht lesbar'};
+
+async function nbVerschluesselungEinrichten() {
+  const d = await knopfAktion('nb-verschl-einrichten', 'Richte ein…', () => postJSON('/api/notbetrieb/verschluesselung/einrichten', {}));
+  if (!d.ok) { showMsg('nb-verschl-msg', 'Einrichten fehlgeschlagen: ' + errText(d), false); return; }
+  document.getElementById('nb-verschl-passphrase').textContent = d.passphrase;
+  document.getElementById('nb-verschl-passphrase-box').hidden = false;
+  const kv = document.getElementById('nb-verschl-kv-hinweis');
+  kv.textContent = d.keyvault ? 'Zusätzlich im Key Vault hinterlegt: Das Gateway entsperrt sich nach einem Neustart selbst.'
+    : 'Kein Key-Vault-Umschlag' + (d.keyvault_fehler ? ' (' + d.keyvault_fehler + ')' : '') + ': Nach jedem Neustart wird die Passphrase gebraucht.';
+  kv.hidden = false;
+  document.getElementById('nb-verschl-zustand').textContent = 'Zustand: verschlüsselt und entsperrt.';
+  showMsg('nb-verschl-msg', 'Eingerichtet. Lege die Passphrase jetzt ab, sie wird nicht noch einmal angezeigt.', true);
+}
+
+async function nbVerschluesselungEntsperren() {
+  const d = await knopfAktion('nb-verschl-entsperren', 'Entsperre…',
+    () => postJSON('/api/notbetrieb/verschluesselung/entsperren', {passphrase: feldWert('nb-verschl-eingabe')}));
+  if (!d.ok) { showMsg('nb-verschl-msg', errText(d), false); return; }
+  document.getElementById('nb-verschl-eingabe').value = '';
+  document.getElementById('nb-verschl-zustand').textContent = 'Zustand: verschlüsselt und entsperrt.';
+  showMsg('nb-verschl-msg', 'Entsperrt. Der Abgleich läuft beim nächsten Takt weiter.', true);
+}
+
+async function nbVerschluesselungPruefen() {
+  const d = await knopfAktion('nb-verschl-pruefen', 'Prüfe…',
+    () => postJSON('/api/notbetrieb/verschluesselung/pruefen', {passphrase: feldWert('nb-verschl-eingabe')}));
+  showMsg('nb-verschl-msg', d.ok ? 'Die Passphrase öffnet die Kopie.' : errText(d), !!d.ok);
+}
 
 async function nbBereitschaft() {
   const d = await knopfAktion('nb-bereit-btn', 'Prüfe…', () => getJSON('/api/notbetrieb/bereitschaft'));
