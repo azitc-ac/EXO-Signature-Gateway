@@ -173,3 +173,101 @@ def test_unterdrueckte_einlieferung_steht_im_mail_protokoll(zustellung, tmp_path
     assert all(z["message_id"] == "<m1@firma.example>" and z["subject"] == "t"
                and z["sender"] == ABS and EMPF[0] in str(z["recipients"]) for z in zeilen), zeilen
     assert mail_audit.count_events(action="duplikat_unterdrueckt") == 4
+
+
+# ── Neustart mitten in der Zustellung ────────────────────────────────────────
+
+def test_wiedereinlieferung_nach_neustart_nach_dem_senden_ist_ein_duplikat(zustellung):
+    """Das Gateway stirbt, nachdem die Post hinausging, aber bevor Protokoll/Bilanz fertig sind und bevor
+    Exchange das 250 bekommt. Exchange liefert ~60 s später erneut ein: nicht noch einmal nach außen."""
+    mail = _mail()
+
+    def stirbt_nach_dem_senden(*a, **k):
+        zustellung["aufrufe"] += 1
+        # Das Weiterreichen ist durch; danach kommt der Prozess nie mehr dazu, etwas festzuhalten.
+        return "smtp"
+    orig = reinject._senden
+    reinject._senden = stirbt_nach_dem_senden
+    try:
+        class Tod(Exception):
+            pass
+
+        def bilanz_tot(*a, **k):
+            raise Tod()
+        import bilanz
+        alt = bilanz.eintragen
+        bilanz.eintragen = bilanz_tot
+        try:
+            with pytest.raises(Tod):
+                reinject.send(ABS, EMPF, mail)
+        finally:
+            bilanz.eintragen = alt
+    finally:
+        reinject._senden = orig
+    assert zustellung["aufrufe"] == 1
+    eingang_schutz.neu_starten_fuer_tests()                       # Prozess neu: Speicher leer, Platte bleibt
+    reinject._senden = orig                                       # der Zähler der Fixture sieht jedes Senden
+    assert reinject.send(ABS, EMPF, mail) is None
+    assert zustellung["aufrufe"] == 1, "die Wiedereinlieferung ging ein zweites Mal nach außen"
+
+
+def test_neustart_waehrend_des_sendens_stellt_zu_und_meldet_den_unklaren_ausgang(zustellung, caplog):
+    """Gestorben VOR einer Marke „gesendet“: Ob die Post hinausging, weiß niemand. Unterdrücken könnte sie
+    verlieren — also zustellen, zählen und warnen."""
+    mail = _mail()
+    with eingang_schutz.uebergabe(ABS, EMPF, mail):               # Prozess stirbt innerhalb der Zustellung
+        eingang_schutz.neu_starten_fuer_tests()
+    reinject.send(ABS, EMPF, mail)
+    assert zustellung["aufrufe"] == 1, "unklarer Ausgang darf Post nicht verschlucken"
+    assert any("Ausgang der ersten Zustellung unbekannt" in r.message for r in caplog.records)
+
+
+def test_marke_begonnen_im_selben_prozess_sperrt_nichts(zustellung):
+    """Scheitert die erste Zustellung im selben Prozess, bleibt „begonnen“ stehen — die Wiederholung muss trotzdem
+    zugestellt werden und gilt nicht als unklar."""
+    zustellung["fehler_bis"] = 1
+    mail = _mail()
+    with pytest.raises(Exception):
+        reinject.send(ABS, EMPF, mail, queue_on_failure=False)
+    reinject.send(ABS, EMPF, mail)
+    assert zustellung["aufrufe"] == 2
+
+
+def test_tabelle_auf_der_platte_enthaelt_nur_hashwerte(zustellung):
+    reinject.send(ABS, EMPF, _mail())
+    roh = eingang_schutz._pfad().read_text(encoding="utf-8")
+    assert "firma.example" not in roh and "extern.example" not in roh and "m1@" not in roh
+
+
+def test_alte_eintraege_werden_beim_laden_verworfen(zustellung, monkeypatch):
+    mail = _mail()
+    reinject.send(ABS, EMPF, mail)
+    eingang_schutz.neu_starten_fuer_tests()
+    monkeypatch.setattr(eingang_schutz, "FENSTER_S", -1)           # alles abgelaufen
+    reinject.send(ABS, EMPF, mail)
+    assert zustellung["aufrufe"] == 2
+
+
+def test_beenden_wartet_auf_laufende_zustellung(zustellung):
+    zustellung["dauer"] = 0.6
+    t = threading.Thread(target=lambda: reinject.send(ABS, EMPF, _mail()))
+    t.start()
+    time.sleep(0.2)
+    assert eingang_schutz.laufende() == 1
+    assert eingang_schutz.warten_auf_laufende(5) == 0
+    t.join()
+
+
+def test_beenden_per_sigterm_und_ausreichende_frist():
+    """Als PID 1 ignoriert Python SIGTERM ohne eigenen Handler; Docker tötete dann nach 10 s mitten in der
+    Zustellung. main.py muss SIGTERM behandeln und auf laufende Zustellungen warten, und die Frist von Docker
+    muss länger sein als diese Wartezeit."""
+    import re
+    from pathlib import Path
+    wurzel = Path(__file__).resolve().parent.parent
+    main = (wurzel / "app/main.py").read_text(encoding="utf-8")
+    assert "signal.SIGTERM" in main and "warten_auf_laufende" in main
+    warten = int(re.search(r"_BEENDEN_WARTEN_S = (\d+)", main).group(1))
+    compose = (wurzel / "docker-compose.yml").read_text(encoding="utf-8")
+    frist = int(re.search(r"stop_grace_period:\s*(\d+)s", compose).group(1))
+    assert frist > warten

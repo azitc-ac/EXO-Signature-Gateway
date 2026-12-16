@@ -131,9 +131,13 @@ def _sammel_festhalten_je_test(monkeypatch, tmp_path):
 
 
 @pytest.fixture(autouse=True)
-def _eingang_schutz_je_test():
-    """Die Tabelle der zugestellten Einlieferungen (`eingang_schutz`) ist Prozesszustand. Tests benutzen
+def _eingang_schutz_je_test(tmp_path_factory, monkeypatch):
+    """Die Tabelle der zugestellten Einlieferungen (`eingang_schutz`) ist Prozesszustand und liegt auch auf der
+    Platte (je Test eine eigene Datei: DATA_DIR ist für alle xdist-Arbeiter derselbe Ordner). Tests benutzen
     dieselben Message-IDs; ohne Leeren sähe der zweite Test seine Mail als Duplikat des ersten."""
+    import eingang_schutz
+    datei = tmp_path_factory.mktemp("eingang") / "eingang_schutz.json"   # nicht in tmp_path: andere Tests zählen dort Dateien
+    monkeypatch.setattr(eingang_schutz, "_pfad", lambda: datei)
     m = sys.modules.get("eingang_schutz")
     if m is not None:
         m.zuruecksetzen_fuer_tests()

@@ -15,16 +15,30 @@ nicht sagen, ob es eine Wiedereinlieferung oder der zurückgekommene eigene Vers
 normal zugestellt (lieber ein mögliches Doppel als geparkte Post), gezählt und protokolliert. Echte Schleifen
 fängt der Schleifenerkenner (X-Sig-Applied) ab, nicht diese Tabelle.
 Ohne Message-ID gibt es keinen Schutz (im Zweifel zustellen).
+
+Die Tabelle liegt AUCH auf der Platte (`eingang_schutz.json`, atomar, nur Hashwerte — keine Adressen, keine
+Inhalte), sonst schützt sie nicht über einen Neustart: Startet das Gateway mitten in einer Zustellung neu,
+wiederholt Exchange die Einlieferung ~60 s später, und eine Tabelle im Speicher kennt die erste nicht mehr.
+Zwei Marken je Einlieferung:
+  * „begonnen“ — vor dem Weiterreichen. Eine solche Marke aus einem früheren Prozess sagt nur, dass der
+    Ausgang UNBEKANNT ist (vor oder nach dem Senden gestorben). Unterdrücken würde Post verlieren; deshalb
+    wird zugestellt, aber gezählt und protokolliert (`wiedereinlieferung_ausgang_unklar`).
+  * „gesendet“ — sofort nach dem Weiterreichen, noch vor Protokoll und Bilanz. Gilt im Fenster auch nach
+    einem Neustart als DUPLIKAT.
 """
 from __future__ import annotations
 
 import contextlib
+import hashlib
+import json
 import email.header
 import email.parser
 import email.policy
 import logging
 import threading
 import time
+import uuid
+from pathlib import Path
 
 log = logging.getLogger("eingang_schutz")
 
@@ -34,8 +48,53 @@ NEU, DUPLIKAT, NEUE_KENNUNG = "neu", "duplikat", "neue_kennung"
 _NMID = "X-MS-Exchange-CrossTenant-Network-Message-Id"
 
 _sperre = threading.Lock()
-_vorgemerkt: dict[tuple, tuple] = {}            # Schlüssel → (Zeit, Network-Message-Id, Absender, Rohbytes)
+_tabelle: dict[str, dict] = {}                  # Hash des Schlüssels → {t, n, z ("b"egonnen | "g"esendet), boot}
+_geladen = False
+_BOOT = uuid.uuid4().hex                         # Kennung DIESES Prozesses: trennt „läuft“ von „lief vor dem Neustart“
 _laeufe: dict[tuple, list] = {}                  # Schlüssel → [RLock, Zähler der Wartenden und Haltenden]
+
+
+def _pfad() -> Path:
+    import config
+    return Path(config.DATA_DIR) / "eingang_schutz.json"
+
+
+def _hash(schluessel: tuple) -> str:
+    mid, datum, empf = schluessel
+    return hashlib.sha256(repr((mid, datum, sorted(empf))).encode("utf-8", "replace")).hexdigest()[:32]
+
+
+def _laden() -> None:
+    """Einmal je Prozess die Tabelle von der Platte holen (unter `_sperre`)."""
+    global _geladen
+    if _geladen:
+        return
+    _geladen = True
+    try:
+        roh = json.loads(_pfad().read_text(encoding="utf-8"))
+        jetzt = time.time()
+        for k, v in (roh.get("eintraege") or {}).items():
+            if isinstance(v, dict) and jetzt - float(v.get("t") or 0) <= FENSTER_S and v.get("z") in ("b", "g"):
+                _tabelle[k] = v
+    except (OSError, ValueError, TypeError, AttributeError):
+        pass                                                      # nichts oder unlesbar: leer anfangen
+
+
+def _speichern() -> None:
+    """Tabelle atomar sichern (unter `_sperre`). Ein Fehler hier darf die Zustellung nie aufhalten."""
+    try:
+        import secure_io
+        jetzt = time.time()
+        for k in [k for k, v in _tabelle.items() if jetzt - v["t"] > FENSTER_S]:
+            del _tabelle[k]
+        if len(_tabelle) > MAX_EINTRAEGE:
+            for k in sorted(_tabelle, key=lambda k: _tabelle[k]["t"])[:len(_tabelle) - MAX_EINTRAEGE]:
+                del _tabelle[k]
+        p = _pfad()
+        secure_io.ensure_dir(p.parent)
+        secure_io.write_secret_json(p, {"eintraege": _tabelle}, indent=None)
+    except Exception as exc:                                        # noqa: BLE001
+        log.warning("Eingangsschutz nicht auf die Platte gesichert (gilt nur bis zum Neustart): %s", exc)
 
 
 def _kennung(content_bytes: bytes, rcpt_tos: list[str]) -> tuple[tuple | None, str]:
@@ -54,35 +113,44 @@ def _kennung(content_bytes: bytes, rcpt_tos: list[str]) -> tuple[tuple | None, s
 
 
 class Uebergabe:
-    def __init__(self, schluessel, netz: str, art: str, erster, mail_from: str, content_bytes: bytes):
-        self.schluessel, self.netz, self.art, self.erster = schluessel, netz, art, erster
+    def __init__(self, schluessel, netz: str, art: str, unklar: bool, mail_from: str, content_bytes: bytes):
+        self.schluessel, self.netz, self.art, self.unklar = schluessel, netz, art, unklar
         self.mail_from, self.content_bytes = mail_from, content_bytes
+
+    def _marke(self, zustand: str) -> None:
+        if self.schluessel is not None:
+            with _sperre:
+                _laden()
+                _tabelle[_hash(self.schluessel)] = {"t": time.time(), "n": self.netz, "z": zustand, "boot": _BOOT}
+                _speichern()
+
+    def gesendet(self) -> None:
+        """Das Weiterreichen ist durch (noch vor Protokoll und Bilanz): ab jetzt gilt eine Wiedereinlieferung —
+        auch nach einem Neustart — als Duplikat."""
+        self._marke("g")
 
     def gelungen(self) -> None:
         """Die Übergabe war vollständig angenommen: für Wiedereinlieferungen vormerken."""
-        if self.schluessel is not None:
-            _vormerken(self.schluessel, self.netz, self.mail_from, self.content_bytes)
+        self._marke("g")
 
 
-def _vormerken(schluessel: tuple, netz: str, mail_from: str, content_bytes: bytes) -> None:
+def _pruefen(schluessel: tuple, netz: str) -> tuple[str, bool]:
+    """(Entscheidung, Ausgang einer früheren Zustellung unbekannt?)"""
+    jetzt = time.time()
     with _sperre:
-        _vorgemerkt[schluessel] = (time.monotonic(), netz, mail_from, content_bytes)
-        if len(_vorgemerkt) > MAX_EINTRAEGE:
-            for k in sorted(_vorgemerkt, key=lambda k: _vorgemerkt[k][0])[:len(_vorgemerkt) - MAX_EINTRAEGE]:
-                del _vorgemerkt[k]
-
-
-def _pruefen(schluessel: tuple, netz: str) -> tuple[str, None]:
-    now = time.monotonic()
-    with _sperre:
-        for k in [k for k, v in _vorgemerkt.items() if now - v[0] > FENSTER_S]:
-            del _vorgemerkt[k]
-        vorher = _vorgemerkt.get(schluessel)
+        _laden()
+        for k in [k for k, v in _tabelle.items() if jetzt - v["t"] > FENSTER_S]:
+            del _tabelle[k]
+        vorher = _tabelle.get(_hash(schluessel))
     if vorher is None:
-        return NEU, None
-    if vorher[1] and netz and vorher[1] != netz:
-        return NEUE_KENNUNG, None
-    return DUPLIKAT, None
+        return NEU, False
+    if vorher["z"] == "b":
+        # Läuft sie in diesem Prozess noch, hält der Aufrufer die Sperre dieses Schlüssels und sieht hier nichts;
+        # eine Marke eines früheren Prozesses heißt: gestorben vor oder nach dem Senden.
+        return NEU, vorher.get("boot") != _BOOT
+    if vorher["n"] and netz and vorher["n"] != netz:
+        return NEUE_KENNUNG, False
+    return DUPLIKAT, False
 
 
 @contextlib.contextmanager
@@ -91,15 +159,18 @@ def uebergabe(mail_from: str, rcpt_tos: list[str], content_bytes: bytes):
     Entscheidung (`art`). Nach vollständiger Annahme `gelungen()` rufen."""
     schluessel, netz = _kennung(content_bytes, rcpt_tos)
     if schluessel is None:
-        yield Uebergabe(None, "", NEU, None, mail_from, content_bytes)
+        yield Uebergabe(None, "", NEU, False, mail_from, content_bytes)
         return
     with _sperre:
         eintrag = _laeufe.setdefault(schluessel, [threading.RLock(), 0])
         eintrag[1] += 1
     try:
         with eintrag[0]:
-            art, erster = _pruefen(schluessel, netz)
-            yield Uebergabe(schluessel, netz, art, erster, mail_from, content_bytes)
+            art, unklar = _pruefen(schluessel, netz)
+            u = Uebergabe(schluessel, netz, art, unklar, mail_from, content_bytes)
+            if art != DUPLIKAT:
+                u._marke("b")                       # VOR dem Weiterreichen: übersteht einen Neustart
+            yield u
     finally:
         with _sperre:
             eintrag[1] -= 1
@@ -127,7 +198,33 @@ def protokollieren(mail_from: str, rcpt_tos: list[str], content_bytes: bytes) ->
         log.warning("Protokolleintrag für unterdrücktes Duplikat fehlgeschlagen: %s", exc)
 
 
-def zuruecksetzen_fuer_tests() -> None:
+def laufende() -> int:
+    """Anzahl der Einlieferungen, die gerade zugestellt werden oder darauf warten."""
     with _sperre:
-        _vorgemerkt.clear()
+        return sum(e[1] for e in _laeufe.values())
+
+
+def warten_auf_laufende(sekunden: float) -> int:
+    """Beim Beenden: laufende Zustellungen zu Ende kommen lassen. Liefert, wie viele noch offen sind."""
+    ende = time.monotonic() + sekunden
+    while laufende() and time.monotonic() < ende:
+        time.sleep(0.2)
+    return laufende()
+
+
+def zuruecksetzen_fuer_tests() -> None:
+    global _geladen
+    with _sperre:
+        _tabelle.clear()
         _laeufe.clear()
+        _geladen = False
+
+
+def neu_starten_fuer_tests() -> None:
+    """Neustart des Prozesses nachstellen: Speicher weg, neue Prozesskennung, Platte bleibt."""
+    global _geladen, _BOOT
+    with _sperre:
+        _tabelle.clear()
+        _laeufe.clear()
+        _geladen = False
+        _BOOT = uuid.uuid4().hex

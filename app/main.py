@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import os
+import signal
 import socket
 import ssl
 import threading
@@ -869,6 +870,14 @@ def _run_webui() -> None:
         uvicorn.run(fastapi_app, host="0.0.0.0", port=config.WEBUI_PORT, **allgemein)
 
 
+_BEENDEN_WARTEN_S = 25
+
+
+async def _beenden_abwarten(ende: asyncio.Event) -> None:
+    """Läuft, bis SIGTERM/SIGINT kam (eigene Funktion, damit Tests den Lauf beenden können)."""
+    await ende.wait()
+
+
 async def _run_smtp() -> None:
     import verarbeitung
     if not verarbeitung.braucht_gateway():
@@ -923,9 +932,23 @@ async def _run_smtp() -> None:
     else:
         log.info("Submission listener NOT started — kein TLS-Zertifikat "
                  "(Port %d bleibt zu)", config.SUBMISSION_PORT)
+    # SIGTERM (docker stop, Neustart, Update): Als Prozess 1 reagiert Python ohne eigenen Handler nicht darauf,
+    # und Docker beendet den Container nach der Frist hart — mitten in einer Zustellung. Darum: laufende
+    # Zustellungen abwarten (höchstens _BEENDEN_WARTEN_S), dann beenden.
+    ende = asyncio.Event()
+    schleife = asyncio.get_running_loop()
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        try:
+            schleife.add_signal_handler(sig, ende.set)
+        except (NotImplementedError, RuntimeError):
+            pass
     try:
-        while True:
-            await asyncio.sleep(3600)
+        await _beenden_abwarten(ende)
+        log.info("Beenden angefordert — warte auf laufende Zustellungen (höchstens %d s)", _BEENDEN_WARTEN_S)
+        import eingang_schutz
+        offen = await asyncio.to_thread(eingang_schutz.warten_auf_laufende, _BEENDEN_WARTEN_S)
+        if offen:
+            log.warning("Beenden: %d Zustellung(en) noch nicht fertig — Wiedereinlieferung möglich", offen)
     finally:
         controller.stop()
         if sub_controller is not None:
@@ -1084,6 +1107,9 @@ def main() -> None:
         threading.Thread(target=_auto_ausnahme_pruefen, daemon=True).start()
 
     asyncio.run(_run_smtp())
+    # Regulär beendet (SIGTERM): laufende Zustellungen sind durch; übrige Hilfsthreads dürfen das Ende nicht aufhalten.
+    logging.shutdown()
+    os._exit(0)
 
 
 if __name__ == "__main__":

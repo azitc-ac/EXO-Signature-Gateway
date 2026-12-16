@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.13 — 2026-12-16 — Keine doppelte Zustellung über einen Neustart hinweg
+
+- Der Schutz vor doppelter Zustellung derselben Einlieferung hielt seine Tabelle nur im Speicher. Startete das Gateway neu, nachdem die Post hinausgegangen war, aber bevor Exchange die Annahme bestätigt bekam, wiederholte Exchange die Einlieferung etwa eine Minute später — und das Gateway stellte dieselbe Nachricht ein zweites Mal nach außen zu. Die Tabelle wird jetzt auch auf der Platte geführt (nur Hashwerte, keine Adressen oder Inhalte): „begonnen“ vor dem Weiterreichen, „gesendet“ unmittelbar danach, noch vor Protokoll und Bilanz. Eine Wiedereinlieferung nach einem Neustart gilt im Fenster von 120 s als Duplikat.
+- Starb das Gateway mitten im Weiterreichen, ist unbekannt, ob die Post hinausging. Unterdrücken würde sie verlieren; sie wird deshalb zugestellt, in der Statistik als „Wiedereinlieferung, Ausgang unklar“ gezählt und im Protokoll gewarnt. Ein Doppel ist dann möglich, ein Verlust nicht.
+- Das Gateway behandelt SIGTERM jetzt selbst (`docker stop`, Neustart, Update): Es wartet bis zu 25 s auf laufende Zustellungen, bevor es sich beendet. Zuvor reagierte der Container als Prozess 1 gar nicht auf das Signal und wurde nach 10 s hart beendet. `docker-compose.yml` gibt dafür 40 s Frist (`stop_grace_period`).
+
+**Zu tun:** Aktualisieren genügt; ein Neustart des Gateways übernimmt auch die neue Frist aus `docker-compose.yml` (bei bestehenden Installationen `docker compose up -d`, das der Update-Dienst ohnehin ausführt). Wer die Datei selbst angepasst hat, ergänzt `stop_grace_period: 40s` am Gateway-Dienst.
+
 ## v1.17.12 — 2026-12-16 — Notbetrieb: Key-Vault-Recht für den Schlüssel der Kopie
 
 - Ist ein Key Vault eingetragen, kann das Gateway den Schlüssel der verschlüsselten Notbetrieb-Kopie dort ablegen und beim Start selbst entsperren. Dafür braucht die App im Vault das Recht, Schlüssel anzulegen sowie zu ver- und entpacken (Rolle „Key Vault Crypto Officer“, dieselbe wie für S/MIME-Schlüssel).

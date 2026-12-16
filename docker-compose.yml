@@ -4,6 +4,7 @@ services:
     image: exo-signature-gateway:latest
     container_name: exo-signature-gateway
     restart: unless-stopped
+    stop_grace_period: 40s        # laufende Zustellungen zu Ende bringen (main.py wartet bis zu 25 s)
     ports:
       - "80:80"             # ACME HTTP-01 Challenge für Let's Encrypt
       - "25:25"              # SMTP: EXO Outbound Connector → Proxy

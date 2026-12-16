@@ -148,6 +148,8 @@ KEYS = (
     # Dieselbe Nachricht erneut eingeliefert, schon zugestellt: nicht erneut gesendet (eingang_schutz,
     # graph_reinject). Neue Kennung: dieselbe Nachricht mit anderer Exchange-Kennung, trotzdem zugestellt.
     "duplikat_unterdrueckt", "wiedereinlieferung_neue_kennung",
+    # Nach einem Neustart erneut eingeliefert, Ausgang der ersten Zustellung unbekannt: zugestellt, Doppel möglich.
+    "wiedereinlieferung_ausgang_unklar",
     # Notbetrieb, Post von außen im ausgerufenen Notfall (notbetrieb_eingang):
     # angenommen ist die Bezugsgröße der übrigen.
     "notfall_angenommen", "notfall_unbekannt", "notfall_greylist", "notfall_gedrosselt",

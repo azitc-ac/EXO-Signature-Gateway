@@ -314,15 +314,21 @@ def send(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
             stats.increment("wiedereinlieferung_neue_kennung")
             log.info("Wiedereinlieferung mit neuer Kennung zugestellt (MID %.60s, from=%s, to=%s)",
                      mid, mail_from, rcpt_tos)
+        if u.unklar:
+            # Eine Zustellung dieser Nachricht lief, als das Gateway beendet wurde; ob sie schon hinausging, ist
+            # nicht feststellbar. Unterdrücken könnte Post verlieren, also zustellen — aber sichtbar.
+            stats.increment("wiedereinlieferung_ausgang_unklar")
+            log.warning("Wiedereinlieferung nach Neustart, Ausgang der ersten Zustellung unbekannt: wird "
+                        "zugestellt, ein Doppel ist möglich (MID %.60s, from=%s, to=%s)", mid, mail_from, rcpt_tos)
         weg, vollstaendig = _zustellen_und_festhalten(mail_from, rcpt_tos, content_bytes, force_mime,
-                                                      queue_on_failure)
+                                                      queue_on_failure, u)
         if vollstaendig:
             u.gelungen()
         return weg
 
 
 def _zustellen_und_festhalten(mail_from: str, rcpt_tos: list[str], content_bytes: bytes, force_mime: bool,
-                              queue_on_failure: bool) -> tuple[str | None, bool]:
+                              queue_on_failure: bool, u=None) -> tuple[str | None, bool]:
     """Zustellen und festhalten, wer die Nachricht bekommen hat. Zweiter Wert: wurde ALLES zugestellt
     (nichts eingereiht, nichts abgelehnt)?"""
     eingereiht: set = set()
@@ -352,6 +358,8 @@ def _zustellen_und_festhalten(mail_from: str, rcpt_tos: list[str], content_bytes
         # Warteschlange — nur diese, die übrigen sind zugestellt. Bewusst NICHT im
         # try oben: Scheitert das Einreihen, dürfen nicht alle Empfänger eingereiht werden.
         vorlaeufig = {r: v for r, v in smtp_senden.abgelehnte().items() if 0 < v[0] < 500}
+        if u is not None and not vorlaeufig and not eingereiht and not smtp_senden.abgelehnte():
+            u.gesendet()      # sofort nach dem Weiterreichen, vor Protokoll und Bilanz: übersteht einen Neustart
         if vorlaeufig:
             try:
                 _fail_delivery(mail_from, list(vorlaeufig), content_bytes,

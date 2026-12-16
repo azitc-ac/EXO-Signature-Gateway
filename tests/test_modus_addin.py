@@ -224,7 +224,8 @@ def _listener_lauf(monkeypatch, modus):
 
     async def _stopp(_):
         raise asyncio.CancelledError
-    monkeypatch.setattr(hauptmodul.asyncio, "sleep", _stopp)
+    monkeypatch.setattr(hauptmodul, "_beenden_abwarten", _stopp)
+    monkeypatch.setattr(hauptmodul.asyncio, "sleep", _stopp)         # Betriebsart Add-in: wartet nur mit sleep
     try:
         asyncio.run(hauptmodul._run_smtp())
     except asyncio.CancelledError:
