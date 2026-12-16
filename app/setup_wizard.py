@@ -22,6 +22,22 @@ import ps_text
 import verarbeitung
 import graph_client as _gc
 
+
+def tenant_schreiben(fn):
+    """Kennzeichnet eine Funktion, die im Tenant (Exchange, Entra) anlegt oder ändert. In der Betriebsrolle
+    „Nur Notbetrieb“ tut sie nichts und meldet das — auch wenn eine Seite oder ein Aufruf sie trotzdem erreicht.
+    tests/test_nur_notbetrieb.py verlangt die Kennzeichnung für jede Funktion hier, die PowerShell startet."""
+    import functools
+
+    @functools.wraps(fn)
+    def huelle(*args, **kwargs):
+        if settings_store.nur_notbetrieb():
+            text = "Betriebsrolle „Nur Notbetrieb“: Dieses Gateway ändert nichts im Tenant."
+            return {"ok": False, "output": text, "message": text, "error": text}
+        return fn(*args, **kwargs)
+    huelle.tenant_schreiben = True
+    return huelle
+
 log = logging.getLogger(__name__)
 
 GRAPH = "https://graph.microsoft.com/v1.0"
@@ -1094,6 +1110,7 @@ def _loop_muster() -> str:
     return loop_detector.marker_muster()
 
 
+@tenant_schreiben
 def run_smime_rules_setup(
     app_id: str,
     tenant_domain: str,
@@ -1156,6 +1173,7 @@ def run_smime_rules_setup(
 
 # ── Step: run PowerShell EXO connector setup ──────────────────────────────────
 
+@tenant_schreiben
 def run_exo_connector_setup(
     app_id: str,
     tenant_domain: str,
@@ -1221,6 +1239,7 @@ def run_exo_connector_setup(
 
 # ── Schritt: IMAP-Zugriff einrichten (Modus `imap`, Azure ohne Port 25) ───────
 
+@tenant_schreiben
 def run_imap_access_setup(app_id: str, tenant_domain: str) -> dict:
     """
     Register the app as EXO Service Principal and grant IMAP FullAccess to the
@@ -1357,6 +1376,7 @@ def dg_zeitlimit(basis: int, mitglieder: int) -> int:
     return max(basis, 120 + 2 * mitglieder)
 
 
+@tenant_schreiben
 def run_mailbox_dg_update(app_id: str, tenant_domain: str, members: list[str]) -> dict:
     """
     Create/update 'EXO Signature Gateway - Enabled Mailboxes' DG and
@@ -1413,6 +1433,7 @@ def run_mailbox_dg_update(app_id: str, tenant_domain: str, members: list[str]) -
         return {"ok": False, "output": str(exc)}
 
 
+@tenant_schreiben
 def run_rule_split_setup(app_id: str, tenant_domain: str,
                          sig_members: list[str], smime_members: list[str]) -> dict:
     """Bypass-Wächter Phase 1: pflegt BEIDE Wege via setup_rule_split.ps1
@@ -1501,6 +1522,7 @@ def _app_scope_adressen() -> list[str]:
     return sorted(adr)
 
 
+@tenant_schreiben
 def run_app_access_policy_sync(app_id: str, tenant_domain: str) -> dict:
     """Pflegt die ApplicationAccessPolicy-Scope-Gruppe anhand der aktuell per
     Graph/IMAP genutzten Postfächer (Least Privilege). Idempotent; No-op, solange
@@ -1547,6 +1569,7 @@ def app_scope_nachziehen() -> dict:
     return run_app_access_policy_sync(app_id, tenant)
 
 
+@tenant_schreiben
 def run_fetch_bookings_urls(app_id: str, tenant_domain: str, emails: list[str]) -> dict:
     """
     Fetch ExchangeGuid for each mailbox via PS and compute Bookings URLs.
@@ -1607,6 +1630,7 @@ Disconnect-ExchangeOnline -Confirm:$false
         return {"ok": False, "urls": {}, "output": str(exc)}
 
 
+@tenant_schreiben
 def run_notification_dg_update(members: list[str],
                                accept_external: bool = False) -> dict:
     """
@@ -1695,6 +1719,7 @@ Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue
         return {"ok": False, "email": "", "output": str(exc)}
 
 
+@tenant_schreiben
 def run_create_notification_mailbox() -> dict:
     """
     Create the shared mailbox "{GatewayName}-Notification" (alias derived from
@@ -1765,6 +1790,7 @@ def _ps_lit(wert: str) -> str:
     return ps_text.lit(wert)
 
 
+@tenant_schreiben
 def run_create_shared_mailbox(alias: str, display_name: str,
                               primary_smtp: str) -> dict:
     """Legt (idempotent) eine unlizenzierte Shared Mailbox für eine Sende-Identität an.
@@ -2006,6 +2032,7 @@ def verify_smime_rules() -> dict:
 
 # ── Remote Domain: castle.cloud ───────────────────────────────────────────────
 
+@tenant_schreiben
 def configure_remote_domain_castle() -> dict:
     """Create (if missing) and configure the Remote Domain for castle.cloud.
 
@@ -2054,6 +2081,7 @@ def get_remote_domain_castle() -> dict:
     return _run_verify_ps(body)
 
 
+@tenant_schreiben
 def remove_remote_domain_castle() -> dict:
     """Delete the castle.cloud Remote Domain entry."""
     body = (

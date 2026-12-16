@@ -611,6 +611,17 @@
         nachgeführt; Älteres wird automatisch gelöscht. Eingestellt und bedient wird er danach
         unter dem Menüpunkt <strong>EXO-Ausfallschutz</strong>.
       </p>
+      <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;margin:10px 0 0 26px" id="notbetrieb-nur-zeile">
+        <input type="checkbox" id="notbetrieb-nur-wizard" style="margin-top:3px;flex-shrink:0"
+          {% if s.NOTBETRIEB_NUR %}checked{% endif %}>
+        <span style="font-size:13px">
+          <strong>Nur Notbetrieb</strong>
+          <span style="color:#888;font-weight:normal"> — dieses Gateway ist ausschließlich der Ausfallschutz:
+          kein Connector, keine Transportregeln, keine Signatur, kein S/MIME, keine Abwesenheit</span>
+        </span>
+      </label>
+      <p class="hint" style="margin:4px 0 0 52px">
+        Für ein zweites Gateway neben dem produktiven: Es ändert nichts im Tenant, Hintergrundläufe dort ruhen. Wirkt nach einem Neustart.</p>
       {% if e.azure_app_created %}
       <div style="margin-left:26px">{{ berechtigungen("nb-wizard", "Mail.ReadWrite,Calendars.Read,Contacts.Read") }}</div>
       {% endif %}
@@ -2376,6 +2387,11 @@ function updateModeSelection() {
     nbSchalter.disabled = nurAddin;
     document.getElementById('notbetrieb-nur-addin').hidden = !nurAddin;
   }
+  const nurRolle = document.getElementById('notbetrieb-nur-wizard');
+  if (nurRolle) {
+    if (nurAddin) nurRolle.checked = false;
+    nurRolle.disabled = nurAddin;
+  }
   if (relayCb && nurAddin) relayCb.checked = false;
   document.getElementById('relay-nur-addin').hidden = !nurAddin;
   if (relayCb) {
@@ -2407,10 +2423,13 @@ async function saveModeSelection() {
     const abwCb = document.getElementById('abwesenheit-wizard');
     const abwAn = !!(abwCb && abwCb.checked);
     const nbCb = document.getElementById('notbetrieb-wizard');
-    const nbAn = !!(nbCb && nbCb.checked && mode !== 'addin');
+    const nurCb = document.getElementById('notbetrieb-nur-wizard');
+    // „Nur Notbetrieb“ setzt den Ausfallschutz voraus und geht nicht mit dem Add-in-Modus zusammen.
+    const nurAn = !!(nurCb && nurCb.checked && mode !== 'addin');
+    const nbAn = !!((nbCb && nbCb.checked || nurAn) && mode !== 'addin');
 
     const werte = {REINJECT_MODE: mode, SMTP_RELAY_ENABLED: relayAn, SMIME_ENABLED: smimeAn,
-                   ABWESENHEIT_AKTIV: abwAn, NOTBETRIEB_AKTIV: nbAn};
+                   ABWESENHEIT_AKTIV: abwAn, NOTBETRIEB_AKTIV: nbAn, NOTBETRIEB_NUR: nurAn};
     // Ohne Add-in gibt es in dieser Betriebsart keine Signatur: es wird mit eingeschaltet.
     if (mode === 'addin') werte.ADDIN_ENABLED = true;
     const d = await postJSON('/settings', werte);

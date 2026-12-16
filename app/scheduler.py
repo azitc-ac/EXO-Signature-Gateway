@@ -591,23 +591,8 @@ def _check_license_expiry() -> None:
         log.warning("scheduler: license expiry check failed: %s", exc)
 
 
-def _run_daily() -> None:
-    # Vor dem TLS-Zertifikat: Dessen Erneuerung über Azure DNS braucht die DNS-App mit
-    # gültigem Zertifikat (azure_dns_app.taeglich arbeitet höchstens einmal je Tag).
-    try:
-        import azure_dns_app
-        azure_dns_app.taeglich()
-    except Exception as exc:                                  # noqa: BLE001
-        log.error("Erneuerung des Zertifikats der Azure-DNS-App: %s", exc)
-    # Cert checks always run (independent of report settings)
-    _check_tls_cert()
-    _check_smtp_cert()
-    _check_smime_lifecycle()
-    _check_license_expiry()
-
-    # Die Prüfung des Signatur-Regelzustands hat einen eigenen Takt
-    # (_regelzustand_pruefen), nicht den Tageslauf.
-
+def _aufraeumen_taeglich() -> None:
+    """Aufräumen und Zertifikatsspeicher, ohne den Tenant anzufassen (auch in der Rolle „Nur Notbetrieb“)."""
     # Portal cleanup
     try:
         import portal_store
@@ -629,6 +614,30 @@ def _run_daily() -> None:
 
     _wurzelspeicher_auffrischen()
     _crl_vorwaermen()
+
+
+def _run_daily() -> None:
+    # Vor dem TLS-Zertifikat: Dessen Erneuerung über Azure DNS braucht die DNS-App mit
+    # gültigem Zertifikat (azure_dns_app.taeglich arbeitet höchstens einmal je Tag).
+    try:
+        import azure_dns_app
+        azure_dns_app.taeglich()
+    except Exception as exc:                                  # noqa: BLE001
+        log.error("Erneuerung des Zertifikats der Azure-DNS-App: %s", exc)
+    # Cert checks always run (independent of report settings)
+    _check_tls_cert()
+    _check_smtp_cert()
+    if settings_store.nur_notbetrieb():
+        # Nur Notbetrieb: kein S/MIME, keine Berichte im Tenant — Zertifikatspflege und Aufräumen genügen.
+        _aufraeumen_taeglich()
+        return
+    _check_smime_lifecycle()
+    _check_license_expiry()
+
+    # Die Prüfung des Signatur-Regelzustands hat einen eigenen Takt
+    # (_regelzustand_pruefen), nicht den Tageslauf.
+
+    _aufraeumen_taeglich()
 
     # Daily stats report (if configured)
     if settings_store.get("DAILY_REPORT_ENABLED") and settings_store.get("NOTIFICATION_MAILBOX"):
@@ -1144,7 +1153,26 @@ LAUF_NAMEN = {
 _abgebrochen: dict[str, tuple[float, str]] = {}
 
 
+# Betriebsrolle „Nur Notbetrieb“ (settings_store.nur_notbetrieb): Welche Takte laufen, welche ruhen.
+# JEDER Takt der Schleife steht in genau einer der beiden Mengen (tests/test_nur_notbetrieb.py liest die Namen aus
+# dem Quelltext): Wer einen Takt ergänzt, muss entscheiden, ob er den Tenant anfasst.
+# Erlaubt: der Abgleich des Ausfallschutzes selbst, Zertifikatspflege (TLS des Gateways, Hub-Bestellungen,
+# Quell-IP-Liste), Zustellung an die Kopie, Direktversand samt Probe, Plattenplatz. Alles andere liest oder
+# schreibt Objekte im Tenant (Postfächer, Gruppen, Regeln, Katalog, Abwesenheit, Berichte) und ruht.
+NUR_NOTBETRIEB_ERLAUBT = frozenset({
+    "_run_daily", "_refresh_smtp_acl", "_poll_hub_orders", "_retry_held_deliveries", "_sync_notbetrieb",
+    "_direktversand_probe", "_dkim_wechsel", "_plattenplatz",
+})
+NUR_NOTBETRIEB_RUHT = frozenset({
+    "_refresh_mailbox_cache", "_refresh_mailbox_health", "_vorbereitung_pruefen", "_regelzustand_pruefen",
+    "_refresh_onprem_mailusers", "_teams_katalog", "_sync_ooo", "_owa_signatur", "_ews_bereich",
+    "_dynamische_gruppen", "_dmarc_berichte", "_ketten_nachtragen",
+})
+
+
 def _job(name: str, fn) -> None:
+    if name not in NUR_NOTBETRIEB_ERLAUBT and settings_store.nur_notbetrieb():
+        return                          # Betriebsrolle „Nur Notbetrieb“: dieser Takt fasst den Tenant an
     try:
         fn()
     except Exception as exc:                                    # noqa: BLE001

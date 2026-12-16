@@ -47,9 +47,10 @@ def braucht_gateway() -> bool:
     Stelle, die Verteilerliste, Transportregeln, Connector oder einen Rückweg
     erwartet. Im Modus „Add-in“ (nur Signaturen aus dem Verfassen-Add-in, kein
     S/MIME) fließt nichts durch das Gateway: keine Gruppe füllen, keine Regel,
-    keine Wartezeit. In den übrigen Modi ja."""
+    keine Wartezeit. Dasselbe gilt in der Betriebsrolle „Nur Notbetrieb“: Das Gateway bearbeitet keine Post
+    seines Tenants, es hält nur den Ausfallschutz bereit. In den übrigen Modi ja."""
     import settings_store
-    return not settings_store.addin_modus()
+    return not (settings_store.addin_modus() or settings_store.nur_notbetrieb())
 
 
 def aktiv(eintrag) -> bool:

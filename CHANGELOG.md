@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.8 — 2026-12-16 — Betriebsrolle „Nur Notbetrieb“
+
+- Neuer Schalter im Assistenten (Schritt „Betriebsart“, unter dem EXO-Ausfallschutz): **Nur Notbetrieb**. Das Gateway ist dann ausschließlich der Ausfallschutz, etwa als zweites Gateway neben dem produktiven. Es legt nichts im Tenant an und ändert nichts: keine Connectoren, keine Transportregeln, keine Verteilerlisten, keine Signatur, kein S/MIME, keine Abwesenheitsnotiz.
+- Hintergrundläufe, die Postfächer, Gruppen, Regeln oder den Teams-Katalog im Tenant lesen oder schreiben, ruhen. Weiter laufen der Abgleich der Kopie, die Zertifikatspflege, die Zustellung wartender Post, der Direktversand samt Probe und die Plattenplatzprüfung. Die Schritte des Assistenten, die in Exchange anlegen, melden in dieser Rolle, dass sie nichts ändern.
+- Eingehende Post wird in der Rolle nicht bearbeitet. Prüfungen der Abnahme, die ein Gateway im Mailfluss voraussetzen, entfallen wie im Modus Add-in.
+- Die Rolle setzt den eingeschalteten Ausfallschutz voraus und lässt sich nicht mit dem Modus Add-in verbinden (der Notbetrieb braucht den Listener). Sie wirkt nach dem Speichern und einem Neustart des Gateways.
+
+**Zu tun:** nichts. Die Rolle ist standardmäßig aus.
+
 ## v1.17.7 — 2026-12-15 — Fehlermeldungen des Hubs: Webseiten-Antworten lesbar
 
 - Antwortet der Hub-Zugang mit einer Webseite statt mit einer Meldung (etwa „403 Forbidden“ eines Webservers oder Proxys davor), zeigt das Gateway nur noch deren sichtbaren Text, also Überschrift, Satz und Server-Zeile, bis 600 Zeichen. Zuvor füllten Doctype und Titel die 200 Zeichen, und der eigentliche Satz fehlte.

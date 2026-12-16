@@ -65,7 +65,9 @@ async def _lifespan(application):
     import scheduler
     scheduler.web_schleife_setzen(asyncio.get_running_loop())
     import acme_state
-    acme_state.resume_pending_polls()
+    import settings_store
+    if not settings_store.nur_notbetrieb():      # ACME der Signatur-Zertifikate liest Postfächer im Tenant
+        acme_state.resume_pending_polls()
     yield
 
 # ⚠️ Die selbsterzeugte Schnittstellenbeschreibung ist ABGESCHALTET.

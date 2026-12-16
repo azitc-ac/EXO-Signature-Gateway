@@ -1425,7 +1425,9 @@ class SignatureHandler:
             # With entries: only senders with sig=true or smime=true are processed.
             # Inbound S/MIME (above) already ran regardless of this filter.
             import mailbox_match
-            _mailbox_cfg: dict = settings_store.get("MAILBOX_CONFIG") or {}
+            # „Nur Notbetrieb“: keine Signatur, kein S/MIME, auch nicht für alte Einträge — wie leere Konfiguration.
+            _mailbox_cfg: dict = ({} if settings_store.nur_notbetrieb()
+                                  else settings_store.get("MAILBOX_CONFIG") or {})
             _sender_cfg: dict = mailbox_match.match_sender(_mailbox_cfg, sender)
             # ── Senden im Auftrag von (geteiltes Postfach) ────────────────────
             # Exchange setzt dann den Umschlag-Absender auf die PERSON, From auf

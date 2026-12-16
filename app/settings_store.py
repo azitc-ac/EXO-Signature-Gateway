@@ -61,6 +61,10 @@ DEFAULTS: dict = {
     # kein Abgleich; ein vorhandener Schatten wird in der Oberfläche zum
     # Löschen angeboten.
     "NOTBETRIEB_AKTIV": False,
+    # Betriebsrolle „Nur Notbetrieb“ (nur_notbetrieb()): dieses Gateway ist ausschließlich der Ausfallschutz.
+    # Kein Connector, keine Transportregeln, keine Verteilerliste, keine Signatur, kein S/MIME, keine
+    # Abwesenheit — und kein Hintergrundlauf, der den Tenant anfasst, außer dem Abgleich des Notbetriebs.
+    "NOTBETRIEB_NUR": False,
     "NOTBETRIEB_AUSGERUFEN": False,   # Notfall: Übergabe an Exchange geht in die Kopie
     "NOTBETRIEB_PROBEGRUPPE": [],     # sieht im Webmail schon vor dem Notfall Inhalte (Probealarm)
     "NOTBETRIEB_LESEN_ALLE": False,   # Webmail/IMAP: alle lesen die Kopie schon im Normalbetrieb
@@ -1196,6 +1200,16 @@ MODUS_ADDIN = "addin"
 def addin_modus() -> bool:
     """Läuft das Gateway nur als Quelle für das Verfassen-Add-in?"""
     return reinject_mode() == MODUS_ADDIN
+
+
+def nur_notbetrieb() -> bool:
+    """Ist dieses Gateway NUR der Ausfallschutz (Betriebsrolle „Nur Notbetrieb“)?
+
+    Ein kombinierbarer Baustein, keine eigene Betriebsart: Er gilt neben dem Rückweg-Modus und setzt den
+    eingeschalteten Notbetrieb voraus (ohne ihn gäbe es nichts zu tun). Mit dem Add-in-Modus geht er nicht
+    zusammen — der Notbetrieb braucht den SMTP-Listener. EINE Stelle für jede Frage „fasst dieses Gateway
+    den Tenant an / verarbeitet es Post“; siehe verarbeitung.braucht_gateway und scheduler.NUR_NOTBETRIEB."""
+    return bool(get("NOTBETRIEB_NUR")) and bool(get("NOTBETRIEB_AKTIV")) and not addin_modus()
 
 
 def reinject_mode() -> str:

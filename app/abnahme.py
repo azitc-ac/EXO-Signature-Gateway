@@ -1581,15 +1581,22 @@ NUR_MIT_GATEWAY = {
 }
 
 
+def _nur_notbetrieb() -> bool:
+    import settings_store
+    return settings_store.nur_notbetrieb()
+
+
 def gilt_im_modus(pruefung) -> bool:
     """Trifft diese Prüfung im aktuellen Betriebsmodus zu?"""
-    import settings_store
-    return not (settings_store.addin_modus() and pruefung.__name__ in NUR_MIT_GATEWAY)
+    import verarbeitung
+    return not (not verarbeitung.braucht_gateway() and pruefung.__name__ in NUR_MIT_GATEWAY)
 
 
 def _ein_punkt(pruefung) -> dict:
     if not gilt_im_modus(pruefung):
         return _punkt(NUR_MIT_GATEWAY[pruefung.__name__], ENTFAELLT,
+                      "Betriebsrolle „Nur Notbetrieb“: Post läuft nicht durch das Gateway — nicht zutreffend."
+                      if _nur_notbetrieb() else
                       "Modus Add-in: Post läuft nicht durch das Gateway — nicht zutreffend.")
     try:
         return pruefung()
