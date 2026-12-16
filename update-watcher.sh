@@ -15,6 +15,21 @@ do_git_update() {
   bash "$REPO/stand-auschecken.sh" "$CHANNEL" "${TARGET_VERSION:-}"
 }
 
+# Container nach dem Auschecken: im Kanal Stabil zuerst das fertige, signierte Abbild von ghcr.io (tools/abbild_holen.sh),
+# sonst — Kanal, fehlendes Abbild, Netz, Signatur — wie bisher lokal bauen. Der Selbstbau ist der Rückfall.
+container_aktualisieren() {
+  local ver abbild_log
+  ver=$(tr -d "[:space:]" < "$REPO/VERSION" 2>/dev/null || echo "")
+  if [ "$CHANNEL" = "release" ] && [ -n "$ver" ] && [ -x "$REPO/tools/abbild_holen.sh" ] \
+     && abbild_log=$(bash "$REPO/tools/abbild_holen.sh" "$ver" 2>&1); then
+    echo "$abbild_log"
+    cd "$REPO" && "${DC[@]}" up -d --no-build --remove-orphans
+  else
+    [ -n "${abbild_log:-}" ] && echo "Fertiges Abbild nicht verwendet: $abbild_log — Selbstbau"
+    cd "$REPO" && "${DC[@]}" up -d --build --remove-orphans
+  fi
+}
+
 export HOME="${HOME:-/root}"
 git config --global --add safe.directory "$REPO" 2>/dev/null || true
 
@@ -57,7 +72,7 @@ while true; do
     _log_target=""; [ -n "$TARGET_VERSION" ] && _log_target=" (Ziel: v${TARGET_VERSION})"
     write_status "{\"state\":\"running\",\"log\":\"Kanal ${CHANNEL}${_log_target}: wird aktualisiert...\",\"version_before\":\"$VER_BEFORE\"}"
     LOG=$(do_git_update 2>&1) && \
-      LOG2=$(cd "$REPO" && "${DC[@]}" up -d --build --remove-orphans 2>&1) && \
+      LOG2=$(container_aktualisieren 2>&1) && \
       { docker image prune -f >/dev/null 2>&1 || true; } && \
       VER_AFTER=$(cat "$REPO/VERSION" 2>/dev/null | tr -d "[:space:]" || echo "?") && \
       write_status "{\"state\":\"success\",\"finished\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",\"version_before\":\"$VER_BEFORE\",\"version_after\":\"$VER_AFTER\",\"channel\":\"$CHANNEL\",\"log\":$(printf "%s\n%s" "$LOG" "$LOG2" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')}" && \

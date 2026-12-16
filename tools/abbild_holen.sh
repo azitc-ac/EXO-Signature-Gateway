@@ -1,0 +1,46 @@
+#!/bin/bash
+# Holt das fertige Abbild eines Releases von ghcr.io, prüft es gegen die signierte Digest-Liste und gibt ihm die
+# lokalen Namen, die docker-compose.yml verwendet (exo-signature-gateway:latest, exo-signature-gateway-mta:latest).
+#
+#   tools/abbild_holen.sh <version>
+#
+# Exit 0: beide Abbilder liegen unter den lokalen Namen bereit → `docker compose up -d --no-build`.
+# Exit 1: nichts verändert oder unvollständig → der Aufrufer baut lokal (`docker compose up -d --build`).
+#
+# Vertrauen: Gezogen wird NUR nach Digest, und der Digest steht in IMAGE-DIGESTS, signiert (Ed25519) mit demselben
+# Schlüssel wie das Download-Archiv (tools/release-schluessel.pem). Ein Tag auf ghcr.io allein ist nie maßgeblich.
+set -euo pipefail
+
+VERSION="${1:-}"
+[[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)+$ ]] || { echo "Aufruf: $0 <version> (z. B. 1.17.10)" >&2; exit 1; }
+
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+SCHLUESSEL="${ABBILD_SCHLUESSEL:-$REPO/tools/release-schluessel.pem}"
+BASIS="${ABBILD_BASIS:-https://github.com/azitc-ac/EXO-Signature-Gateway/releases/download}/v$VERSION"
+REGISTRY="${ABBILD_REGISTRY:-ghcr.io/azitc-ac}"
+DOCKER="${DOCKER:-docker}"
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+holen() { curl -fsSL --max-time 60 -o "$tmp/$1" "$BASIS/$1"; }
+holen IMAGE-DIGESTS     || { echo "IMAGE-DIGESTS zu v$VERSION nicht abrufbar (kein fertiges Abbild?)" >&2; exit 1; }
+holen IMAGE-DIGESTS.sig || { echo "IMAGE-DIGESTS.sig zu v$VERSION nicht abrufbar" >&2; exit 1; }
+
+base64 -d "$tmp/IMAGE-DIGESTS.sig" > "$tmp/sig" 2>/dev/null || { echo "IMAGE-DIGESTS.sig ist kein base64" >&2; exit 1; }
+openssl pkeyutl -verify -pubin -inkey "$SCHLUESSEL" -rawin -in "$tmp/IMAGE-DIGESTS" -sigfile "$tmp/sig" >/dev/null 2>&1 \
+  || { echo "Signatur von IMAGE-DIGESTS ungültig — Abbild wird nicht verwendet" >&2; exit 1; }
+
+# Format: je Zeile "<schluessel> <wert>": version, gateway, mta (Digest sha256:<64 hex>)
+wert() { awk -v k="$1" '$1 == k { print $2; exit }' "$tmp/IMAGE-DIGESTS"; }
+[ "$(wert version)" = "$VERSION" ] || { echo "IMAGE-DIGESTS gehört zu Fassung '$(wert version)', nicht zu $VERSION" >&2; exit 1; }
+gw=$(wert gateway); mta=$(wert mta)
+for d in "$gw" "$mta"; do
+  [[ "$d" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "Ungültiger Digest in IMAGE-DIGESTS: '$d'" >&2; exit 1; }
+done
+
+"$DOCKER" pull "$REGISTRY/exo-signature-gateway@$gw"      >&2 || { echo "Abbild des Gateways nicht ladbar" >&2; exit 1; }
+"$DOCKER" pull "$REGISTRY/exo-signature-gateway-mta@$mta" >&2 || { echo "Abbild des Direktversand-MTA nicht ladbar" >&2; exit 1; }
+"$DOCKER" tag "$REGISTRY/exo-signature-gateway@$gw"      exo-signature-gateway:latest
+"$DOCKER" tag "$REGISTRY/exo-signature-gateway-mta@$mta" exo-signature-gateway-mta:latest
+echo "Fertiges Abbild v$VERSION von ghcr.io verwendet ($gw)"

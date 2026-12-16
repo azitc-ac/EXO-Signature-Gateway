@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.11 — 2026-12-16 — Fertiges Abbild auf ghcr.io
+
+- Zu jedem Stabil-Release entsteht das Abbild des Gateways und des Direktversand-Postfix für `linux/amd64` und `linux/arm64` und liegt auf ghcr.io. Zusammen mit dem Release erscheint `IMAGE-DIGESTS` samt Signatur (derselbe Schlüssel wie beim Download-Archiv).
+- Der Update-Dienst zieht im Kanal Stabil das Abbild, und zwar nur nach dem Digest aus der signierten Liste, und startet es ohne lokalen Bau. Ein Update dauert damit nicht mehr so lange, wie der Bau auf dem Gerät braucht (auf einem Raspberry Pi mehrere Minuten).
+- Fehlt das Abbild (anderer Kanal, kein Netz, Signatur ungültig), baut das Gateway wie bisher lokal. Neuinstallationen können dasselbe mit `bash tools/abbild_holen.sh "$(cat VERSION)"` vor dem Start nutzen; `docs/installation.md` beschreibt es.
+
+**Zu tun:** nichts. Der Update-Dienst auf dem Host nutzt das Abbild ab dem nächsten Update von selbst; ein bereits laufender Dienst muss dafür nicht neu eingerichtet werden.
+
 ## v1.17.10 — 2026-12-16 — Betriebsrolle „Nur Notbetrieb“: Direktversand mit Vorabprüfung
 
 - In der Rolle „Nur Notbetrieb“ erscheint auf der Seite Notbetrieb die Karte **Versand nach außen (Direktversand)**: Ein Gateway, das nur den Ausfallschutz hält, hat keinen anderen Weg nach außen, deshalb gehört der Direktversand zur Rolle.
@@ -18,7 +26,7 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 - Die Kopie des Ausfallschutzes (Datenbank und Mails, Kontakte, Termine) liegt nicht mehr im Klartext auf dem Datenträger: Die Datenbank ist mit SQLCipher (AES-256) verschlüsselt, jede Mail einzeln mit AES-256-GCM. Dateirechte schützten bisher nicht vor einem gestohlenen Datenträger, einem VM-Abbild oder einem Host-Backup.
 - Der Datenschlüssel steht nie auf der Platte, in keinem Protokoll und in keinem Backup, sondern nur im Arbeitsspeicher. Auf der Platte liegen zwei Umschläge: einmal mit einer **Passphrase** (scrypt), und — wenn ein Key Vault eingerichtet ist — einmal mit einem Schlüssel `notbetrieb-kek` im Key Vault. Mit Key Vault entsperrt sich das Gateway nach dem Start selbst; ohne ihn gibt die Passphrase die Kopie nach jedem Neustart frei.
 - Lässt sich der Schlüssel nicht entpacken (Key Vault nicht erreichbar, Zugriff entzogen, noch nicht eingerichtet), ruht der Abgleich der Kopie, und es wird nichts mehr geschrieben — auch nicht unverschlüsselt. Die Bereitschaftsprüfung (Aufgabe „Notbetrieb bereit machen“) nennt den Punkt „Verschlüsselung der Kopie“ mit dem nächsten Schritt. Das Lesen der Kopie meldet in diesem Zustand „gesperrt“.
-- Auf der Seite Notbetrieb gibt es die Karte **Verschlüsselung der Kopie**: Einrichten (die Passphrase wird einmal angezeigt und muss als abgelegt bestätigt werden), Passphrase eingeben und Passphrase prüfen (Probe-Entschlüsselung, ändert nichts). Eine bereits vorhandene Klartext-Kopie wird beim Einrichten verschlüsselt.
+- Auf der Seite Notbetrieb gibt es die Karte **Verschlüsselung der Kopie**: Einrichten (die Passphrase wird einmal angezeigt und verschwindet erst, wenn du bestätigst, sie abgelegt zu haben), Passphrase eingeben und Passphrase prüfen (Probe-Entschlüsselung, ändert nichts). Eine bereits vorhandene Klartext-Kopie wird beim Einrichten verschlüsselt.
 
 **Zu tun:** Wenn der Ausfallschutz eingeschaltet ist: Notbetrieb → Verschlüsselung der Kopie → „Einrichten“ und die angezeigte Passphrase ausdrucken oder sicher ablegen. Bis dahin ruht der Abgleich. Ist ein Key Vault angebunden, braucht das Gateway dort das Recht, Schlüssel anzulegen und mit ihnen zu ent-/verpacken (Rolle „Key Vault Crypto Officer“ bzw. Berechtigungen create/wrapKey/unwrapKey); sonst bleibt es bei der Passphrase.
 

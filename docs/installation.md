@@ -100,8 +100,18 @@ sudo bash install-update-watcher.sh
 bleibt der Knopf „Jetzt aktualisieren“ unter *Update & Backup* wirkungslos. Die
 Azure-Vorlage installiert ihn von selbst.
 
-`--build` baut das Image lokal (es gibt kein vorgebautes Registry-Image) und
-vermeidet die „pull access denied"-Warnung beim ersten Start.
+`--build` baut das Image lokal und vermeidet die „pull access denied"-Warnung beim ersten Start.
+
+**Fertiges Abbild statt Selbstbau.** Zu jedem Stabil-Release gibt es das Abbild fertig auf ghcr.io
+(`linux/amd64` und `linux/arm64`, Gateway und Direktversand-Postfix). Es wird nur nach Digest gezogen, und der
+Digest steht in `IMAGE-DIGESTS`, signiert mit demselben Schlüssel wie das Download-Archiv. Statt des Baus:
+
+```bash
+bash tools/abbild_holen.sh "$(cat VERSION)" && docker compose up -d --no-build || docker compose up -d --build
+```
+
+Fehlt das Abbild (anderer Kanal, kein Netz, Signatur ungültig), baut der zweite Teil wie bisher lokal. Der
+Update-Dienst geht im Kanal *Stabil* genauso vor.
 
 ### 3. First-Run — TLS-Zertifikat einrichten
 
@@ -341,7 +351,7 @@ cd EXO-Signature-Gateway
 bash stand-auschecken.sh release     # jüngstes Stabil-Release statt main
 mkdir -p data certs
 sudo chown -R 1000:1000 data certs templates
-docker-compose up -d --build        # --build baut lokal; es gibt kein vorgebautes Registry-Image
+docker-compose up -d --build        # baut lokal (fertiges Abbild: siehe Abschnitt „Starten“)
 sudo bash install-update-watcher.sh # Update-Dienst für den Knopf „Jetzt aktualisieren“
 docker-compose ps                   # exo-signature-gateway "healthy"?
 ```

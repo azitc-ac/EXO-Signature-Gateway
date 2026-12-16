@@ -1,0 +1,156 @@
+"""Fertiges Abbild von ghcr.io: signierte Digest-Liste, Holen nur nach Digest, Rückfall auf den Selbstbau."""
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import stat
+import subprocess
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parent.parent
+ARCHIV = REPO / "tools" / "release_archiv.sh"
+HOLEN = REPO / "tools" / "abbild_holen.sh"
+WF = REPO / ".github" / "workflows" / "abbild.yml"
+
+pytestmark = pytest.mark.skipif(not (shutil.which("openssl") and shutil.which("curl") and shutil.which("bash")),
+                                reason="openssl/curl/bash fehlen")
+
+GW = "sha256:" + "a" * 64
+MTA = "sha256:" + "b" * 64
+
+
+def _schluessel(d: Path):
+    priv, pub = d / "k.pem", d / "k.pub.pem"
+    subprocess.run(["openssl", "genpkey", "-algorithm", "ed25519", "-out", priv], check=True)
+    subprocess.run(["openssl", "pkey", "-in", priv, "-pubout", "-out", pub], check=True)
+    return priv.read_text(), pub
+
+
+def _archiv(*args, env=None):
+    e = {k: v for k, v in os.environ.items() if k != "RELEASE_SIGNING_KEY"}
+    e.update(env or {})
+    return subprocess.run(["sh", str(ARCHIV), *args], env=e, capture_output=True, text=True)
+
+
+@pytest.fixture
+def release(tmp_path):
+    """Ein 'Release' als Ordner (file://) mit signierter IMAGE-DIGESTS, dazu ein falscher docker, der Aufrufe notiert."""
+    priv, pub = _schluessel(tmp_path)
+    ordner = tmp_path / "rel" / "v1.2.3"
+    ordner.mkdir(parents=True)
+    assert _archiv("bilder", str(ordner), "1.2.3", GW, MTA).returncode == 0
+    p = _archiv("signieren-bilder", str(ordner), env={"RELEASE_SIGNING_KEY": priv})
+    assert p.returncode == 0, p.stderr
+    bin_ = tmp_path / "bin"
+    bin_.mkdir()
+    log = tmp_path / "docker.log"
+    d = bin_ / "docker"
+    d.write_text(f'#!/bin/sh\necho "$@" >> "{log}"\n[ -n "$DOCKER_FAIL" ] && [ "$1" = "$DOCKER_FAIL" ] && exit 1\nexit 0\n')
+    d.chmod(d.stat().st_mode | stat.S_IEXEC)
+
+    def holen(version="1.2.3", **env):
+        e = {**os.environ, "ABBILD_BASIS": f"file://{tmp_path / 'rel'}", "ABBILD_SCHLUESSEL": str(pub),
+             "DOCKER": str(d), "DOCKER_FAIL": ""}
+        e.update(env)
+        return subprocess.run(["bash", str(HOLEN), version], env=e, capture_output=True, text=True)
+    holen.ordner, holen.log, holen.pub, holen.tmp = ordner, log, pub, tmp_path
+    return holen
+
+
+def _docker_aufrufe(release):
+    return release.log.read_text().splitlines() if release.log.exists() else []
+
+
+def test_gueltiges_abbild_wird_nach_digest_geholt_und_lokal_benannt(release):
+    p = release()
+    assert p.returncode == 0, p.stderr
+    a = _docker_aufrufe(release)
+    assert f"pull ghcr.io/azitc-ac/exo-signature-gateway@{GW}" in a
+    assert f"pull ghcr.io/azitc-ac/exo-signature-gateway-mta@{MTA}" in a
+    assert f"tag ghcr.io/azitc-ac/exo-signature-gateway@{GW} exo-signature-gateway:latest" in a
+    assert f"tag ghcr.io/azitc-ac/exo-signature-gateway-mta@{MTA} exo-signature-gateway-mta:latest" in a
+    assert not any(":stable" in x or ":1.2.3" in x for x in a), "gezogen wird nie nach einem Tag, nur nach Digest"
+
+
+def test_veraenderte_digestliste_wird_abgelehnt_ohne_docker(release):
+    f = release.ordner / "IMAGE-DIGESTS"
+    f.write_text(f.read_text().replace("a" * 64, "c" * 64))
+    p = release()
+    assert p.returncode == 1 and "Signatur" in p.stderr
+    assert _docker_aufrufe(release) == []
+
+
+def test_fremder_schluessel_wird_abgelehnt(release):
+    fremd_dir = release.tmp / "fremd"
+    fremd_dir.mkdir()
+    _, fremd = _schluessel(fremd_dir)
+    p = release(ABBILD_SCHLUESSEL=str(fremd))
+    assert p.returncode == 1 and _docker_aufrufe(release) == []
+
+
+def test_digestliste_einer_anderen_fassung_wird_abgelehnt(release):
+    """Ein signiertes, aber altes IMAGE-DIGESTS unter dem Namen einer neuen Fassung darf nicht durchgehen."""
+    (release.tmp / "rel" / "v1.2.4").mkdir()
+    for n in ("IMAGE-DIGESTS", "IMAGE-DIGESTS.sig"):
+        shutil.copy(release.ordner / n, release.tmp / "rel" / "v1.2.4" / n)
+    p = release("1.2.4")
+    assert p.returncode == 1 and "gehört zu Fassung" in p.stderr
+    assert _docker_aufrufe(release) == []
+
+
+def test_fehlt_das_abbild_ist_der_rueckfall_der_exitcode(release):
+    p = release("9.9.9")
+    assert p.returncode == 1 and "nicht abrufbar" in p.stderr
+    assert _docker_aufrufe(release) == []
+
+
+def test_scheitert_der_pull_wird_nicht_getaggt(release):
+    p = release(DOCKER_FAIL="pull")
+    assert p.returncode == 1
+    assert not any(x.startswith("tag ") for x in _docker_aufrufe(release))
+
+
+def test_ungueltiger_digest_wird_beim_schreiben_abgelehnt(tmp_path):
+    p = _archiv("bilder", str(tmp_path / "o"), "1.2.3", "sha256:zz", MTA)
+    assert p.returncode == 1
+
+
+def test_ohne_schluessel_kein_eintrag(tmp_path):
+    _archiv("bilder", str(tmp_path), "1.2.3", GW, MTA)
+    p = _archiv("signieren-bilder", str(tmp_path))
+    assert p.returncode == 1 and not (tmp_path / "IMAGE-DIGESTS.sig").exists()
+
+
+def test_falsche_versionsangabe_im_aufruf(release):
+    assert release("1.2; rm -rf x").returncode == 1
+
+
+# ── Update-Dienst und Workflow ───────────────────────────────────────────────
+
+def test_update_dienst_nimmt_nur_im_kanal_stabil_das_abbild_und_baut_sonst_selbst():
+    q = (REPO / "update-watcher.sh").read_text(encoding="utf-8")
+    assert "container_aktualisieren()" in q
+    fn = q[q.index("container_aktualisieren() {"):q.index('export HOME=')]
+    assert '"$CHANNEL" = "release"' in fn and "abbild_holen.sh" in fn
+    assert "up -d --no-build" in fn and "up -d --build" in fn, "beide Wege: Abbild und Selbstbau als Rückfall"
+    assert "LOG2=$(container_aktualisieren" in q, "der Aufruf im Update-Ablauf fehlt"
+    assert not re.search(r'LOG2=\$\(cd "\$REPO" && "\$\{DC\[@\]\}" up -d --build', q), "alter Direktaufruf noch da"
+
+
+def test_workflow_baut_nativ_signiert_und_zieht_nur_stabil():
+    w = WF.read_text(encoding="utf-8")
+    assert "ubuntu-24.04-arm" in w and "linux/${{ matrix.arch }}" in w, "nativ je Architektur (QEMU stürzt ab)"
+    assert "push-by-digest=true" in w
+    assert "signieren-bilder" in w and "pruefen-bilder" in w and "RELEASE_SIGNING_KEY" in w
+    assert "v[0-9]*" in w, "nur Stabil-Tags"
+    assert "IMAGE-DIGESTS.sig" in w and "gh release upload" in w
+    assert "exo-signature-gateway-mta" in w, "der Direktversand-MTA gehört zum Abbild"
+
+
+def test_skripte_sind_ausfuehrbar_bzw_syntaktisch_gueltig():
+    assert subprocess.run(["bash", "-n", str(HOLEN)]).returncode == 0
+    assert subprocess.run(["sh", "-n", str(ARCHIV)]).returncode == 0
+    assert subprocess.run(["bash", "-n", str(REPO / "update-watcher.sh")]).returncode == 0

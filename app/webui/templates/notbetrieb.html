@@ -136,11 +136,7 @@
 <div class="settings-card" style="margin-bottom:18px" id="nb-verschl-karte" data-zustand-kopie="{{ verschluesselung }}">
   <h2 style="margin-top:0">Verschlüsselung der Kopie</h2>
   <p class="hint" style="margin-top:0">
-    Die Kopie (Datenbank und Mails) liegt nur verschlüsselt auf der Platte. Der Schlüssel steht nie auf der Platte:
-    {% if verschluesselung_kv %}Das Gateway entpackt ihn beim Start selbst über den Key Vault.{% else %}Ohne Key Vault
-    gibt das Gateway ihn nach jedem Neustart erst frei, wenn du die Passphrase eingibst.{% endif %}
-    Ist er nicht verfügbar, ruht der Abgleich — es wird nie unverschlüsselt weitergeschrieben.
-  </p>
+    Die Kopie liegt nur verschlüsselt auf der Platte; der Schlüssel nie. {% if verschluesselung_kv %}Das Gateway entpackt ihn beim Start über den Key Vault.{% else %}Nach jedem Neustart gibst du die Passphrase ein.{% endif %} Ist er nicht verfügbar, ruht der Abgleich.</p>
   <p id="nb-verschl-zustand" style="margin:8px 0">
     {% if verschluesselung == 'entsperrt' %}<strong>Zustand:</strong> verschlüsselt und entsperrt.
     {% elif verschluesselung == 'gesperrt' %}<strong>Zustand:</strong> gesperrt — Passphrase eingeben.
@@ -153,7 +149,7 @@
     <strong>Passphrase — wird nur jetzt angezeigt.</strong> Drucke sie aus oder lege sie an einem sicheren Ort ab.
     Ohne sie und ohne Key Vault ist die Kopie nach einem Neustart nicht mehr lesbar.
     <div style="font-family:monospace;font-size:16px;margin:8px 0;user-select:all" id="nb-verschl-passphrase"></div>
-    <label class="checkbox-label"><input type="checkbox" id="nb-verschl-abgelegt"> Ich habe die Passphrase ausgedruckt bzw. abgelegt</label>
+    <label class="checkbox-label"><input type="checkbox" id="nb-verschl-abgelegt" onchange="nbPassphraseAbgelegt(this)"> Ich habe die Passphrase ausgedruckt bzw. abgelegt</label>
     <div class="hint" id="nb-verschl-kv-hinweis" style="margin-top:6px" hidden></div>
   </div>
   <div style="margin-top:10px">
@@ -764,6 +760,13 @@ async function nbVerschluesselungEinrichten() {
   kv.hidden = false;
   document.getElementById('nb-verschl-zustand').textContent = 'Zustand: verschlüsselt und entsperrt.';
   showMsg('nb-verschl-msg', 'Eingerichtet. Lege die Passphrase jetzt ab, sie wird nicht noch einmal angezeigt.', true);
+}
+
+function nbPassphraseAbgelegt(kasten) {
+  // Erst mit der Bestätigung verschwindet die Passphrase von der Seite; sie wird nicht noch einmal angezeigt.
+  if (!kasten.checked) return;
+  document.getElementById('nb-verschl-passphrase').textContent = '';
+  document.getElementById('nb-verschl-passphrase-box').hidden = true;
 }
 
 async function nbVerschluesselungEntsperren() {

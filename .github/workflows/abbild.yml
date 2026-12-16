@@ -1,0 +1,151 @@
+# Fertiges Abbild auf ghcr.io (linux/amd64 + linux/arm64) zu jedem Stabil-Release, mit signierter Digest-Liste.
+#
+# Der Update-Dienst (update-watcher.sh → tools/abbild_holen.sh) zieht das Abbild NUR nach dem Digest aus
+# IMAGE-DIGESTS, und nur, wenn dessen Signatur zum eingebauten Schlüssel (tools/release-schluessel.pem) passt.
+# Fehlt das Abbild oder die Signatur, baut der Update-Dienst wie bisher lokal — der Selbstbau bleibt der Rückfall.
+#
+# Nativ je Architektur: PowerShell/.NET stürzt unter QEMU ab (siehe Dockerfile). Erst je ein Abbild nach Digest,
+# dann EIN Manifest mit beiden.
+name: Abbild
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release-Tag (vX.Y.Z), dessen Abbild neu gebaut wird"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: abbild-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+  REGISTRY: ghcr.io/azitc-ac
+
+jobs:
+  pruefen:
+    name: Tag und Fassung
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ github.event.release.tag_name || inputs.tag }}
+      - id: v
+        run: |
+          case "$TAG" in v[0-9]*) ;; *) echo "::error::$TAG ist kein Stabil-Tag (v…)"; exit 1 ;; esac
+          version=$(tr -d '[:space:]' < VERSION)
+          [ "v$version" = "$TAG" ] || { echo "::error::VERSION $version passt nicht zu $TAG"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  image:
+    name: Abbild ${{ matrix.bild }} ${{ matrix.arch }}
+    needs: pruefen
+    strategy:
+      matrix:
+        bild: [gateway, mta]
+        arch: [amd64, arm64]
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+          - bild: gateway
+            kontext: .
+            name: ghcr.io/azitc-ac/exo-signature-gateway
+          - bild: mta
+            kontext: ./mta
+            name: ghcr.io/azitc-ac/exo-signature-gateway-mta
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ github.event.release.tag_name || inputs.tag }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Bauen und nach Digest hochladen
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.kontext }}
+          platforms: linux/${{ matrix.arch }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/azitc-ac/EXO-Signature-Gateway
+            org.opencontainers.image.version=${{ needs.pruefen.outputs.version }}
+          outputs: type=image,name=${{ matrix.name }},push-by-digest=true,name-canonical=true,push=true
+      - name: Digest merken
+        run: |
+          mkdir -p digests
+          touch "digests/${DIGEST#sha256:}"
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: digest-${{ matrix.bild }}-${{ matrix.arch }}
+          path: digests/*
+
+  manifest:
+    name: Manifeste, IMAGE-DIGESTS signieren und anhängen
+    needs: [pruefen, image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ github.event.release.tag_name || inputs.tag }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: digest-gateway-*
+          path: digests-gateway
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: digest-mta-*
+          path: digests-mta
+          merge-multiple: true
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Manifeste amd64 + arm64 (Gateway und MTA)
+        env:
+          VERSION: ${{ needs.pruefen.outputs.version }}
+        run: |
+          for b in gateway mta; do
+            name="$REGISTRY/exo-signature-gateway"; [ "$b" = mta ] && name="$name-mta"
+            (cd "digests-$b" && docker buildx imagetools create -t "$name:$VERSION" -t "$name:stable" \
+              $(printf "$name@sha256:%s " *))
+            docker buildx imagetools inspect "$name:$VERSION"
+          done
+      - name: IMAGE-DIGESTS schreiben, signieren, prüfen
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+          VERSION: ${{ needs.pruefen.outputs.version }}
+        run: |
+          gw=$(docker buildx imagetools inspect "$REGISTRY/exo-signature-gateway:$VERSION" --format '{{.Manifest.Digest}}')
+          mta=$(docker buildx imagetools inspect "$REGISTRY/exo-signature-gateway-mta:$VERSION" --format '{{.Manifest.Digest}}')
+          sh tools/release_archiv.sh bilder dist-bilder "$VERSION" "$gw" "$mta"
+          sh tools/release_archiv.sh signieren-bilder dist-bilder
+          sh tools/release_archiv.sh pruefen-bilder dist-bilder tools/release-schluessel.pem "$VERSION"
+      - name: An das Release hängen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" dist-bilder/IMAGE-DIGESTS dist-bilder/IMAGE-DIGESTS.sig --clobber
