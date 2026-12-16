@@ -66,7 +66,7 @@ if [ "$1" != "--schnell" ]; then
     grep -E "^FAILED|passed|failed" "$LOG/pytest.log" | tail -8
     # Exit 1 allein aus der Skip-Grenze: Auf dem Mac fehlen yaml und Linux; beides läuft in der CI. Jeder andere
     # Skip und jeder Fehlschlag bleibt rot.
-    if [ "$code" -eq 1 ] && ! grep -qE "^FAILED|^ERROR| failed| error" "$LOG/pytest.log" \
+    if [ "$code" -eq 1 ] && ! grep -qE "^FAILED|^ERROR|[0-9] (failed|error)" "$LOG/pytest.log" \
        && ! grep -E "^  tests/" "$LOG/pytest.log" | grep -vE "test_cloud_init_yaml.py|test_ps_argumente.py::test_linux_lehnt" | grep -q .; then
         code=0; ergebnis="$ergebnis\nHINWEIS Nur lokal unvermeidbare Skips (yaml, Linux) — in der CI laufen sie"
     fi
