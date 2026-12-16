@@ -24,7 +24,9 @@
   var anmeldeWeg = ExoAnmeldung.erstelle(EXO_VERFASSEN);
   var asynk = ExoAnmeldung.asynk;
 
-  function hinweis(text, kennung) { ExoAnmeldung.hinweisSetzen(text, kennung || HINWEIS_ID); }
+  // Bild-ID des Verfassen-Manifests (Resources/bt:Images), eigene ID — nie in einem anderen Add-in verwendet.
+  var HINWEIS_BILD = 'verf16';
+  function hinweis(text, kennung) { ExoAnmeldung.hinweisSetzen(text, kennung || HINWEIS_ID, HINWEIS_BILD); }
 
   // Auf dem Handy gibt es keinen Knopf beim Verfassen. Die Zeile sagt, welche
   // Signatur eingefügt wurde und wo man sie ändert: in der App unter „Apps“.

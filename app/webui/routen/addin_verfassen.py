@@ -83,6 +83,7 @@ from webui.hilfen import _addin_base_url
 from webui.routen.addin import (
     _NO_STORE, KNOPF_FORM_PFAD, OUTLOOK_SIGNATUR_MAX, _addin_cfg, _lokal_gesehen,
     _ohne_adresse, markiert, signatur_fuer_outlook, signatur_zu_gross,
+    verfassen_bild_url, verfassen_bilder,
 )
 
 router = APIRouter()
@@ -138,8 +139,8 @@ def _verfassen_bauen(base: str, hostname: str, kennung: str, t: dict) -> tuple[s
   <DefaultLocale>de-DE</DefaultLocale>
   <DisplayName DefaultValue="{t['name_verfassen']}"/>
   <Description DefaultValue="Fügt beim Verfassen einer neuen Mail die Gateway-Signatur ein."/>
-  <IconUrl DefaultValue="{base}/addin/icon/32.png"/>
-  <HighResolutionIconUrl DefaultValue="{base}/addin/icon/64.png"/>
+  <IconUrl DefaultValue="{verfassen_bild_url(base, 32)}"/>
+  <HighResolutionIconUrl DefaultValue="{verfassen_bild_url(base, 64)}"/>
   <SupportUrl DefaultValue="{base}"/>
   <AppDomains>
     <AppDomain>{hostname}</AppDomain>
@@ -209,9 +210,7 @@ def _verfassen_bauen(base: str, hostname: str, kennung: str, t: dict) -> tuple[s
 
       <Resources>
         <bt:Images>
-          <bt:Image id="icon16" DefaultValue="{base}/addin/icon/16.png"/>
-          <bt:Image id="icon32" DefaultValue="{base}/addin/icon/32.png"/>
-          <bt:Image id="icon80" DefaultValue="{base}/addin/icon/80.png"/>
+{verfassen_bilder(base)}
         </bt:Images>
         <bt:Urls>
           <bt:Url id="laufzeitHtml" DefaultValue="{base}{LAUFZEIT_HTML}"/>

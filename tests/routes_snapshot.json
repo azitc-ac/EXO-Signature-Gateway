@@ -35,6 +35,13 @@
     "name": "addin_auth_complete_teams"
   },
   {
+    "pfad": "/addin/bild/v2/verfassen/{datei}",
+    "methoden": [
+      "GET"
+    ],
+    "name": "addin_bild_verfassen"
+  },
+  {
     "pfad": "/addin/compose",
     "methoden": [
       "GET"

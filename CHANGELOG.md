@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.17 — 2026-12-17 — Verfassen-Add-in mit eigenen Bild-IDs und Bild-Adressen
+
+- Das Verfassen-Add-in („Signatur automatisch einfügen“) nutzte dieselben Bild-IDs (`icon16`, `icon32`, `icon80`) und Adressen (`/addin/icon/…`) wie eine frühere Fassung des Add-ins „S/MIME-Optionen“ und das Diagnose-Add-in. Classic Outlook zeigte in der Infoleiste „Signatur … eingefügt“ deshalb mitunter das Standardzeichen statt des eigenen Bildes. Das Add-in hat jetzt eigene IDs (`verf16`, `verf32`, `verf80`) und eigene, versionierte Adressen (`/addin/bild/v2/verfassen/…`); das Skript setzt die Infoleiste mit der neuen ID. Microsoft verlangt für neue Symbole andere Adressen als für die alten.
+- Die bisherigen Adressen (`/addin/icon/…`) bleiben erreichbar, damit Manifeste älterer Fassungen ihre Bilder weiter finden. Die Bildantworten tragen kein Cache-Control, wie es die Dokumentation von Microsoft für Bilder aus Manifesten verlangt.
+
+**Zu tun:** Aktualisiere im Microsoft 365 Admin Center unter Einstellungen → Integrierte Apps das Add-in „Signatur automatisch einfügen“ (Manifest erneut hochladen) und stimme der Änderung zu; die Verteilung dauert bis zu 72 Stunden. Danach in Outlook (klassisch) den Ordner `%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\` leeren, falls das alte Zeichen bleibt.
+
 ## v1.17.16 — 2026-12-16 — Zustellung vor einem Neustart erscheint im Mail-Protokoll
 
 - Endete das Gateway zwischen dem Weiterreichen einer Nachricht und ihrem Protokolleintrag, fehlte die erste Verarbeitung im Mail-Protokoll: Die Wiedereinlieferung wurde als Duplikat unterdrückt (richtig), die Empfänger-Bilanz fand aber nur den Vermerk des unterdrückten Duplikats. Beim Start trägt das Gateway solche Zustellungen jetzt unter der Aktion „Zugestellt (nachgetragen)“ ins Protokoll nach, sofern kein Eintrag zur Message-ID vorliegt. Absender, Empfänger, Betreff, Message-ID und Größe liegen dafür höchstens zwei Minuten in der Eingangsschutz-Datei (Rechte 600) und werden nach dem Nachtrag entfernt.

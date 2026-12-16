@@ -1078,6 +1078,36 @@ def befehl_icon(name: str, einzug: str = "                    ") -> str:
     return "\n".join(f'{einzug}<bt:Image size="{n}" resid="{name}{n}"/>' for n in BEFEHL_GROESSEN)
 
 
+# Bilder des Verfassen-Add-ins: eigene Bild-IDs (`verf16/32/80`) und eigene, versionierte Adressen. Microsoft Learn
+# („Image element“): „To force the use of new icons on your end-user's computers, you must give the new icons
+# different URLs from the old ones.“ Die älteren Adressen (/addin/icon/…) bleiben erreichbar, weil Manifeste im Feld
+# sie nutzen. Die Antworten tragen KEIN Cache-Control (Learn: sonst ersetzt Office das Bild durch ein Standardbild).
+BILD_PFAD = "/addin/bild/v2"
+
+
+def verfassen_bild_url(base: str, n: int) -> str:
+    return f"{base}{BILD_PFAD}/verfassen/{n}.png"
+
+
+def verfassen_bilder(base: str) -> str:
+    """<bt:Image>-Zeilen des Verfassen-Manifests: id `verf<Größe>`."""
+    return "\n".join(f'          <bt:Image id="verf{n}" DefaultValue="{verfassen_bild_url(base, n)}"/>'
+                      for n in (16, 32, 80))
+
+
+@router.get(BILD_PFAD + "/verfassen/{datei}")
+async def addin_bild_verfassen(datei: str):
+    """Symbol des Verfassen-Add-ins unter der versionierten Adresse: kleinste Größe ≥ der angefragten."""
+    from fastapi.responses import Response
+    try:
+        groesse = int(datei.removesuffix(".png"))
+    except ValueError:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404)
+    n = next((g for g in BEFEHL_PNG_GROESSEN if g >= groesse), BEFEHL_PNG_GROESSEN[-1])
+    return Response(content=befehl_png("verfassen", n), media_type="image/png")
+
+
 @router.get(SYMBOL_PFAD + "/{name}/{datei}")
 async def addin_befehlssymbol(name: str, datei: str):
     """Symbol eines Knopfes oder einer Gruppe (`<Größe>.png`) — nur die bekannten."""
