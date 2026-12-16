@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.16 — 2026-12-16 — Zustellung vor einem Neustart erscheint im Mail-Protokoll
+
+- Endete das Gateway zwischen dem Weiterreichen einer Nachricht und ihrem Protokolleintrag, fehlte die erste Verarbeitung im Mail-Protokoll: Die Wiedereinlieferung wurde als Duplikat unterdrückt (richtig), die Empfänger-Bilanz fand aber nur den Vermerk des unterdrückten Duplikats. Beim Start trägt das Gateway solche Zustellungen jetzt unter der Aktion „Zugestellt (nachgetragen)“ ins Protokoll nach, sofern kein Eintrag zur Message-ID vorliegt. Absender, Empfänger, Betreff, Message-ID und Größe liegen dafür höchstens zwei Minuten in der Eingangsschutz-Datei (Rechte 600) und werden nach dem Nachtrag entfernt.
+
+**Zu tun:** nichts.
+
 ## v1.17.15 — 2026-12-16 — Schloss-Symbol füllt die Fläche; Bildtausch ohne neue Manifest-Fassung
 
 - Das Schloss-Symbol (S/MIME-Optionen) ist größer gezeichnet: Die grüne Scheibe füllt jetzt etwa 90 Prozent der Fläche statt 82, der weiße Ring ist dünner (wie beim Siegel).

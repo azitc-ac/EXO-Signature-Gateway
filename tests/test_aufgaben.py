@@ -24,6 +24,7 @@ AB_VERSION = (1, 10, 80)
 
 # „Zu tun“ jenseits von „nichts“, das keine Aufgabe tragen KANN — mit Grund.
 OHNE_AUFGABE: dict[str, str] = {
+    "1.17.16": "kein Handgriff nötig: Aktualisieren genügt",
     "1.17.14": "kein Handgriff nötig: Aktualisieren genügt",
     "1.17.13": "kein Handgriff nötig: Aktualisieren genügt; der Neustart übernimmt auch die neue Frist aus docker-compose.yml, die der Update-Dienst ohnehin ausführt",
     "1.17.15": "kein Handgriff nötig: Aktualisieren genügt",

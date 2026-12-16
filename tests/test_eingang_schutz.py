@@ -233,8 +233,66 @@ def test_marke_begonnen_im_selben_prozess_sperrt_nichts(zustellung):
     assert zustellung["aufrufe"] == 2
 
 
-def test_tabelle_auf_der_platte_enthaelt_nur_hashwerte(zustellung):
+def test_schluessel_auf_der_platte_sind_hashwerte(zustellung):
+    """Die Einträge hängen an Hashwerten; Angaben für den Nachtrag stehen nur im Wert und nicht mehr nach ihm."""
+    import json
     reinject.send(ABS, EMPF, _mail())
+    eintraege = json.loads(eingang_schutz._pfad().read_text(encoding="utf-8"))["eintraege"]
+    assert all(len(k) == 32 and "@" not in k for k in eintraege)
+
+
+@pytest.fixture
+def audit(monkeypatch, tmp_path):
+    import mail_audit
+    monkeypatch.setattr(mail_audit, "DB_PATH", tmp_path / "audit.db")
+    monkeypatch.setattr(mail_audit, "_initialised", False)
+    mail_audit.init_db()
+    return mail_audit
+
+
+def _zeilen(audit):
+    with audit._lock, audit._conn() as c:
+        return [(r["action"], r["message_id"], r["sender"], r["recipients"]) for r in
+                c.execute("SELECT action, message_id, sender, recipients FROM mail_log ORDER BY id")]
+
+
+def test_neustart_nach_dem_senden_vor_dem_eintrag_wird_nachgetragen(zustellung, audit):
+    """Die erste Verarbeitung fehlte im Protokoll, wenn das Gateway zwischen Weiterreichen und Eintrag endete;
+    die Wiedereinlieferung wurde dann als Duplikat unterdrückt und die Bilanz ging nicht auf."""
+    mail = _mail()
+    reinject.send(ABS, EMPF, mail)                          # gesendet; der Protokolleintrag kam nie
+    eingang_schutz.neu_starten_fuer_tests()
+    assert eingang_schutz.nachtragen() == 1
+    zeilen = _zeilen(audit)
+    assert len(zeilen) == 1 and zeilen[0][0] == "zugestellt_vor_neustart"
+    assert zeilen[0][1] == "<m1@firma.example>" and zeilen[0][2] == ABS and "erika@extern.example" in zeilen[0][3]
+    assert eingang_schutz.nachtragen() == 0                 # nicht ein zweites Mal
+    assert len(_zeilen(audit)) == 1
+    reinject.send(ABS, EMPF, mail)                          # Wiedereinlieferung: Duplikat, kein zweiter Versand
+    assert zustellung["aufrufe"] == 1
+
+
+def test_vorhandener_eintrag_wird_nicht_doppelt_nachgetragen(zustellung, audit):
+    reinject.send(ABS, EMPF, _mail())
+    audit.log_event(sender=ABS, recipients=EMPF, subject="t", message_id="<m1@firma.example>", action="signed")
+    eingang_schutz.neu_starten_fuer_tests()
+    assert eingang_schutz.nachtragen() == 0
+    assert [z[0] for z in _zeilen(audit)] == ["signed"]
+
+
+def test_unterdruecktes_duplikat_zaehlt_nicht_als_eintrag_der_ersten(zustellung, audit):
+    mail = _mail()
+    reinject.send(ABS, EMPF, mail)
+    reinject.send(ABS, EMPF, mail)                          # Duplikat → duplikat_unterdrueckt im Protokoll
+    eingang_schutz.neu_starten_fuer_tests()
+    assert eingang_schutz.nachtragen() == 1
+    assert sorted(z[0] for z in _zeilen(audit)) == ["duplikat_unterdrueckt", "zugestellt_vor_neustart"]
+
+
+def test_nach_dem_nachtrag_stehen_keine_angaben_mehr_auf_der_platte(zustellung, audit):
+    reinject.send(ABS, EMPF, _mail())
+    eingang_schutz.neu_starten_fuer_tests()
+    eingang_schutz.nachtragen()
     roh = eingang_schutz._pfad().read_text(encoding="utf-8")
     assert "firma.example" not in roh and "extern.example" not in roh and "m1@" not in roh
 

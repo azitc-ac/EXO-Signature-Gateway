@@ -121,7 +121,14 @@ class Uebergabe:
         if self.schluessel is not None:
             with _sperre:
                 _laden()
-                _tabelle[_hash(self.schluessel)] = {"t": time.time(), "n": self.netz, "z": zustand, "boot": _BOOT}
+                k = _hash(self.schluessel)
+                eintrag = {"t": time.time(), "n": self.netz, "z": zustand, "boot": _BOOT}
+                if zustand == "g":
+                    # Angaben für den Protokolleintrag, falls das Gateway vor dem eigenen Eintrag endet
+                    # (siehe nachtragen); gelten höchstens FENSTER_S.
+                    eintrag["d"] = (_tabelle.get(k) or {}).get("d") or {**_audit_felder(self.mail_from, self.content_bytes),
+                                                                     "an": sorted(self.schluessel[2])}
+                _tabelle[k] = eintrag
                 _speichern()
 
     def gesendet(self) -> None:
@@ -180,6 +187,56 @@ def uebergabe(mail_from: str, rcpt_tos: list[str], content_bytes: bytes):
 
 def message_id(u: Uebergabe) -> str:
     return u.schluessel[0] if u.schluessel else ""
+
+
+def _audit_felder(mail_from: str, content_bytes: bytes) -> dict:
+    """Absender, Betreff, Message-ID und Größe einer Einlieferung für das Mail-Protokoll."""
+    try:
+        kopf = email.parser.BytesHeaderParser(policy=email.policy.compat32).parsebytes(content_bytes[:65536])
+        betreff = str(email.header.make_header(email.header.decode_header(kopf.get("Subject", "") or "")))
+        mid = (kopf.get("Message-ID") or "").strip()
+    except Exception:                                              # noqa: BLE001
+        betreff, mid = "", ""
+    return {"von": mail_from, "betreff": betreff[:200], "mid": mid, "gr": len(content_bytes)}
+
+
+def nachtragen() -> int:
+    """Beim Start: Zustellungen, die vor dem Neustart hinausgingen (Marke „gesendet“ eines früheren Prozesses),
+    deren Protokolleintrag aber fehlt, im Mail-Protokoll nachtragen (Aktion `zugestellt_vor_neustart`).
+    Ohne das fehlte die erste Verarbeitung in der Bilanz, sobald die Wiedereinlieferung als Duplikat endet.
+    Liefert die Zahl der Nachträge."""
+    import mail_audit
+    import sqlite3
+    n = 0
+    with _sperre:
+        _laden()
+        offen = [(k, v) for k, v in _tabelle.items()
+                 if v.get("z") == "g" and v.get("boot") != _BOOT and v.get("d") and not v.get("a")]
+    for k, v in offen:
+        d = v["d"]
+        try:
+            ab = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(float(v["t"]) - 600))
+            with mail_audit._lock, mail_audit._conn() as conn:
+                da = conn.execute("SELECT 1 FROM mail_log WHERE message_id = ? AND ts >= ? AND action != "
+                                  "'duplikat_unterdrueckt' LIMIT 1", (d.get("mid", ""), ab)).fetchone()
+            if da is None:
+                mail_audit.log_event(
+                    sender=d.get("von", ""), recipients=list(d.get("an") or []), subject=d.get("betreff", ""),
+                    message_id=d.get("mid", ""), action="zugestellt_vor_neustart", size_bytes=int(d.get("gr") or 0),
+                    error="Zugestellt; das Gateway wurde vor dem Protokolleintrag beendet, hier nachgetragen")
+                n += 1
+        except (sqlite3.Error, OSError, ValueError) as exc:
+            log.warning("Nachtrag ins Mail-Protokoll fehlgeschlagen: %s", exc)
+            continue
+        with _sperre:
+            if k in _tabelle:
+                _tabelle[k]["a"] = True
+                _tabelle[k].pop("d", None)             # Angaben nicht länger auf der Platte als nötig
+    with _sperre:
+        _speichern()                                   # räumt auch Abgelaufenes samt Angaben von der Platte
+    if n:
+        log.warning("%d Zustellung(en) vor dem Neustart ohne Protokolleintrag: nachgetragen", n)
+    return n
 
 
 def protokollieren(mail_from: str, rcpt_tos: list[str], content_bytes: bytes) -> None:
