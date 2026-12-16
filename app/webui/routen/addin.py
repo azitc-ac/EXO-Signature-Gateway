@@ -627,6 +627,8 @@ def _fassung_bleibt(h: str, stand: dict, symbol: str, ohne_abdruck_veraltet: boo
     _manifest_version)."""
     if not (stand.get("hash") == h and stand.get("version")):
         return False
+    if symbol is None:      # Symbole dieses Manifests zählen nicht zur Fassung
+        return True
     return stand.get("symbol") == symbol or ("symbol" not in stand and not ohne_abdruck_veraltet)
 
 
@@ -645,7 +647,7 @@ def _grund(stand: dict, h: str, symbol: str, texte: dict | None, rechte: str | N
                      + ("eingeschaltet)" if texte.get("abwesenheit") else "ausgeschaltet)"))
     if rechte is not None and stand.get("rechte") not in (None, rechte):
         g.append(f"Berechtigung geändert (bisher {stand.get('rechte')}, jetzt {rechte})")
-    if stand.get("symbol") not in (None, symbol):
+    if symbol is not None and stand.get("symbol") not in (None, symbol):
         g.append("Symbol geändert")
     if code_geaendert or (code_geaendert is None and not g):
         g.append(f"Manifest mit Gateway v{config.VERSION} geändert")
@@ -1088,19 +1090,14 @@ async def addin_befehlssymbol(name: str, datei: str):
         raise HTTPException(status_code=404)
 
 
-def _befehlssymbole_abdruck() -> str:
-    """Prüfsumme der Symbole von Knopf-Add-in, Senden-Add-in und Teams-Apps.
+def _befehlssymbole_abdruck() -> None:
+    """Die Bilder von Knopf-Add-in, Senden-Add-in und Teams-App zählen NICHT zur Fassung.
 
-    Eigener Abdruck statt `_symbol_abdruck`: Das Verfassen-Add-in nutzt die alten
-    Symbole und soll durch einen Symbolwechsel der anderen keine neue Fassung bekommen
-    (jede neue Fassung sperrt die Nutzer bis zur Zustimmung im Admin Center)."""
-    import hashlib
-    h = hashlib.sha256()
-    for name in BEFEHL_NAMEN:
-        for n in BEFEHL_PNG_GROESSEN:
-            h.update(befehl_png(name, n))
-    h.update(_umriss_png(32))
-    return h.hexdigest()
+    Sie stehen hinter gleichbleibenden Adressen (/addin/symbol/<name>/<n>.png); ein
+    Bildtausch wirkt, sobald der Client sie neu holt, und braucht weder neues Manifest
+    noch Zustimmung im Admin Center. `None` heißt für _fassung_bleibt/_grund: kein
+    Symbolanteil. Das Verfassen-Add-in hat seinen eigenen Abdruck (_symbol_abdruck)."""
+    return None
 
 
 def _symbol_abdruck() -> str:

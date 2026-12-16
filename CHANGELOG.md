@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.15 — 2026-12-16 — Schloss-Symbol füllt die Fläche; Bildtausch ohne neue Manifest-Fassung
+
+- Das Schloss-Symbol (S/MIME-Optionen) ist größer gezeichnet: Die grüne Scheibe füllt jetzt etwa 90 Prozent der Fläche statt 82, der weiße Ring ist dünner (wie beim Siegel).
+- Die Bilder von Knopf-, Senden-Add-in und Teams-App stehen hinter gleichbleibenden Adressen. Ein Bildtausch erzeugt keine neue Manifest-Fassung mehr und braucht keine neue Zustimmung im Admin Center; Outlook holt das neue Bild, sobald sein Zwischenspeicher es neu lädt (Ordner `Wef` leeren beschleunigt das im klassischen Outlook).
+
+**Zu tun:** nichts.
+
 ## v1.17.14 — 2026-12-17 — Mehrfach genannte Empfänger werden nur einmal bedient
 
 - Nennt ein Absender dieselbe Empfängeradresse mehrfach (auch in unterschiedlicher Groß-/Kleinschreibung), wird die Mail nur einmal an sie zugestellt. Zuvor kam sie doppelt an.

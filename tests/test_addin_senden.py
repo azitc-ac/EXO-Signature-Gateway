@@ -176,18 +176,21 @@ def test_ereignisse_ohne_wirkung_kehren_sofort_zurueck(funktion):
     assert p["fertig"] == [None] and p["ms"] < 200 and p["kopf"] is None and p["hinweis"] is None
 
 
-def test_neues_symbol_bringt_eine_neue_fassung(monkeypatch):
-    """Ein neu gerendertes Befehlssymbol ändert die Fassung des Manifests; sonst behielte Outlook das alte Bild."""
+def test_neues_symbol_bringt_keine_neue_fassung(monkeypatch):
+    """Ein Bildtausch hinter gleichbleibender Adresse ändert die Fassung NICHT (keine neue Zustimmung im Admin Center)."""
+    import hashlib
+    from webui.routen import addin as _a0
+    assert _a0._befehlssymbole_abdruck() is None
     import settings_store
     from webui.routen import addin as ad
     stand = {"ADDIN_BASE_URL": "https://sig.example"}
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: stand.get(k, d))
     monkeypatch.setattr(settings_store, "force_update", lambda d: stand.update(d))
-    monkeypatch.setattr(ad, "_befehlssymbole_abdruck", lambda: "bild-a")
     monkeypatch.setattr(ad.config, "VERSION", "1.16.40")
+    monkeypatch.setattr(ad, "befehl_png", lambda n, g: b"bild-a")
     v1 = re.search(r"<Version>([^<]*)</Version>", asn.senden_manifest_xml("https://sig.example")).group(1)
     monkeypatch.setattr(ad.config, "VERSION", "1.16.41")
     assert re.search(r"<Version>([^<]*)</Version>", asn.senden_manifest_xml("https://sig.example")).group(1) == v1
-    monkeypatch.setattr(ad, "_befehlssymbole_abdruck", lambda: "bild-b")
+    monkeypatch.setattr(ad, "befehl_png", lambda n, g: b"bild-b")
     v3 = re.search(r"<Version>([^<]*)</Version>", asn.senden_manifest_xml("https://sig.example")).group(1)
-    assert v3 != v1 and v3.startswith("1.16.41")
+    assert v3 == v1

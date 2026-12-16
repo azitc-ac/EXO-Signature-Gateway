@@ -26,6 +26,7 @@ AB_VERSION = (1, 10, 80)
 OHNE_AUFGABE: dict[str, str] = {
     "1.17.14": "kein Handgriff nötig: Aktualisieren genügt",
     "1.17.13": "kein Handgriff nötig: Aktualisieren genügt; der Neustart übernimmt auch die neue Frist aus docker-compose.yml, die der Update-Dienst ohnehin ausführt",
+    "1.17.15": "kein Handgriff nötig: Aktualisieren genügt",
     "1.17.9": "deckt die bestehende Aufgabe „notbetrieb-bereit“ ab: Ihr Punkt „Verschlüsselung der Kopie“ bleibt offen, bis die Verschlüsselung eingerichtet und entsperrt ist, und verschwindet danach von selbst",
     "1.17.0": "deckt die bestehende Aufgabe „addin-senden-fassung“ ab: Sie vergleicht die installierte mit der aktuellen Fassung des Manifests und verschwindet mit dem Aktualisieren",
     "1.16.37": "deckt die bestehende Aufgabe „addin-senden-fassung“ ab: Sie vergleicht die installierte mit der aktuellen Fassung des Manifests und verschwindet mit dem Aktualisieren",

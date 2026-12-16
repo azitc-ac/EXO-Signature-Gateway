@@ -274,21 +274,23 @@ def test_rechtsseite_ist_ohne_anmeldung_lesbar(client):
 # unter der alten Nummer, und ein erneutes Hochladen griffe nicht (ein
 # ersetztes Teams-Paket braucht eine höhere Version).
 
-def test_neues_symbol_gibt_neue_paketversion(monkeypatch):
+def test_neues_symbol_gibt_keine_neue_paketversion(monkeypatch):
+    """Ein Bildtausch ändert die Paketversion nicht."""
     data = {}
-    monkeypatch.setattr(addin, "_befehlssymbole_abdruck", lambda: "alt")
+    monkeypatch.setattr(addin, "befehl_png", lambda n, g: b"alt")
     assert _manifest(monkeypatch, data=data, ver="1.9.156")["version"] == "1.9.156"
-    monkeypatch.setattr(addin, "_befehlssymbole_abdruck", lambda: "neu")
-    assert _manifest(monkeypatch, data=data, ver="1.10.0")["version"] == "1.10.0"
-    assert _manifest(monkeypatch, data=data, ver="1.10.1")["version"] == "1.10.0"   # danach stabil
+    monkeypatch.setattr(addin, "befehl_png", lambda n, g: b"neu")
+    assert _manifest(monkeypatch, data=data, ver="1.10.0")["version"] == "1.9.156"
 
 
-def test_teams_stand_ohne_abdruck_gilt_als_veraltet(monkeypatch):
-    """Der Bestand 1.9.156 entstand vor dem neuen Symbol — er muss springen."""
+def test_teams_stand_mit_altem_abdruck_bleibt(monkeypatch):
+    """Ein Bestand mit gespeichertem Bildabdruck (oder ohne) springt nicht, solange das Manifest gleich ist."""
     data = {}
     _manifest(monkeypatch, data=data, ver="1.9.156")
+    data["_TEAMS_APP_STAND"]["symbol"] = "alter-abdruck"
+    assert _manifest(monkeypatch, data=data, ver="1.10.0")["version"] == "1.9.156"
     data["_TEAMS_APP_STAND"].pop("symbol")
-    assert _manifest(monkeypatch, data=data, ver="1.10.0")["version"] == "1.10.0"
+    assert _manifest(monkeypatch, data=data, ver="1.10.0")["version"] == "1.9.156"
 
 
 def test_paketsymbol_geht_in_den_abdruck_ein(monkeypatch, tmp_path):

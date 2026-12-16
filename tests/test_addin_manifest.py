@@ -329,12 +329,10 @@ def test_symbolwechsel_der_befehle_laesst_die_fassung_des_verfassen_add_ins_steh
     assert av.verfassen_manifest_xml("https://sig.example") == v1
 
 
-def test_befehlssymbole_haben_alle_groessen_und_der_abdruck_folgt_den_dateien(monkeypatch, tmp_path):
+def test_befehlssymbole_haben_alle_groessen_und_zaehlen_nicht_zur_fassung(monkeypatch, tmp_path):
     for name in addin.BEFEHL_NAMEN:
         for n in addin.BEFEHL_PNG_GROESSEN:
             (tmp_path / f"{name}-{n}.png").write_bytes(addin.befehl_png(name, n))
     assert {16, 20, 32} <= set(addin.BEFEHL_GROESSEN)               # von Microsoft verlangt
     monkeypatch.setattr(addin, "BEFEHL_DIR", tmp_path)
-    vorher = addin._befehlssymbole_abdruck()
-    (tmp_path / "schloss-20.png").write_bytes(b"anders")
-    assert addin._befehlssymbole_abdruck() != vorher
+    assert addin._befehlssymbole_abdruck() is None      # Bildtausch löst keine neue Fassung aus
