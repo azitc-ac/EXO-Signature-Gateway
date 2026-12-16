@@ -990,6 +990,10 @@ def _sync_notbetrieb() -> None:
                 log.info("scheduler: Notbetrieb-Abgleich ruht — Kopie %s",
                          "nicht eingerichtet" if notbetrieb_schluessel.zustand() == "nicht_eingerichtet" else "gesperrt")
                 return
+            import keyvault
+            if keyvault.is_configured() and notbetrieb_schluessel.hat_keyvault_umschlag() \
+                    and notbetrieb_schluessel.kv_probe_faellig():
+                notbetrieb_schluessel.kv_probe()      # Recht im Key Vault täglich belegen (Abnahme, Aufgabe)
             # Rechte zuerst: Sie bestimmen, welche geteilten Postfächer mit in
             # den Schatten kommen. Täglich reicht — im Störfall gilt ohnehin der
             # zuletzt gesehene Stand.

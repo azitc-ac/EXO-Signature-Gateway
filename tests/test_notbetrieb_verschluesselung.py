@@ -158,9 +158,11 @@ class _Vault:
     def __init__(self):
         self.an = True
 
-    def __call__(self, pfad, koerper):
+    def __call__(self, pfad, koerper=None, methode="POST"):
         if not self.an:
             raise RuntimeError("Key Vault HTTP 403")
+        if methode == "GET":
+            return {}
         if pfad.endswith("/create"):
             return {}
         roh = base64.urlsafe_b64decode(koerper["value"] + "=" * (-len(koerper["value"]) % 4))[::-1]

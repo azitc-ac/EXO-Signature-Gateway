@@ -107,7 +107,7 @@ def test_postfach_status_zeigt_den_gemessenen_code(art, monkeypatch):
     alt = settings_store.get
     monkeypatch.setattr(settings_store, "get", lambda k, *a, **kw: w[k] if k in w else alt(k, *a, **kw))
     monkeypatch.setattr(settings_store, "force_update", lambda d: w.update(d))
-    assert al.gesehen(mail, CLIENT[art], config.VERSION, gateway=config.VERSION)
+    assert al.gesehen(mail, CLIENT[art], "1.15.100", gateway="1.15.100")
     soll = {a["art"]: a["version"] for a in health_check._addin_soll()}
     erg = health_check._check_addins({ids[a]: v for a, v in soll.items()}, email=mail)
     assert erg[art].get("laufzeit"), f"{art}: gemessener Code erscheint nicht im Ergebnis der Postfachprüfung"

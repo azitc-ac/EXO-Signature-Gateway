@@ -126,7 +126,7 @@ def neue_passphrase() -> str:
 
 # ── Key Vault (wrapKey/unwrapKey) ────────────────────────────────────────────
 
-def _kv_aufruf(pfad: str, koerper: dict) -> dict:
+def _kv_aufruf(pfad: str, koerper: dict | None = None, methode: str = "POST") -> dict:
     """Synchroner Aufruf an den Key Vault; wirft RuntimeError mit lesbarem Text."""
     import asyncio
 
@@ -139,21 +139,31 @@ def _kv_aufruf(pfad: str, koerper: dict) -> dict:
     token = asyncio.run(keyvault._get_kv_token())
     if not token:
         raise RuntimeError("Key-Vault-Token nicht erhältlich")
-    r = httpx.post(f"{keyvault.vault_url()}/{pfad}?api-version={keyvault._KV_API}", json=koerper,
-                   headers={"Authorization": f"Bearer {token}"}, timeout=20)
+    r = httpx.request(methode, f"{keyvault.vault_url()}/{pfad}?api-version={keyvault._KV_API}", json=koerper,
+                      headers={"Authorization": f"Bearer {token}"}, timeout=20)
     if r.status_code != 200:
         raise RuntimeError(f"Key Vault HTTP {r.status_code}: {r.text[:200]}")
     return r.json()
 
 
+def _kv_schluessel_sichern() -> None:
+    """Legt `notbetrieb-kek` an, wenn es ihn nicht gibt. `create` auf einen vorhandenen Namen erzeugte jedes Mal
+    eine neue Version — deshalb erst nachsehen."""
+    try:
+        _kv_aufruf(f"keys/{KEK_NAME}", methode="GET")
+        return
+    except RuntimeError as exc:
+        if "HTTP 404" not in str(exc):
+            raise RuntimeError(f"Key-Vault-Schlüssel nicht lesbar: {exc}") from exc
+    try:
+        _kv_aufruf(f"keys/{KEK_NAME}/create", {"kty": "RSA", "key_size": 2048, "key_ops": ["wrapKey", "unwrapKey"]})
+    except RuntimeError as exc:
+        raise RuntimeError(f"Key-Vault-Schlüssel nicht anlegbar: {exc}") from exc
+
+
 def _kv_umhuellen(dek: bytes) -> dict:
     """Legt bei Bedarf den Schlüssel `notbetrieb-kek` an (wrapKey/unwrapKey, nicht exportierbar) und umhüllt."""
-    try:
-        _kv_aufruf(f"keys/{KEK_NAME}/create", {"kty": "RSA", "key_size": 2048,
-                                               "key_ops": ["wrapKey", "unwrapKey"]})
-    except RuntimeError as exc:
-        # Gibt es ihn schon, ist das kein Fehler (create erzeugt dann nur eine neue Version); alles andere gilt.
-        raise RuntimeError(f"Key-Vault-Schlüssel nicht anlegbar: {exc}") from exc
+    _kv_schluessel_sichern()
     antwort = _kv_aufruf(f"keys/{KEK_NAME}/wrapkey", {"alg": "RSA-OAEP-256", "value": base64.urlsafe_b64encode(dek).decode().rstrip("=")})
     return {"kid": antwort["kid"], "ct": antwort["value"]}
 
@@ -321,3 +331,60 @@ def migrieren() -> dict:
             db.with_name(db.name + zusatz).unlink(missing_ok=True)
         db_umgestellt = True
     return {"mails": mails, "datenbank": db_umgestellt}
+
+
+# ── Key-Vault-Recht: Probe und Nachrüsten ────────────────────────────────────
+
+def _probe_pfad() -> Path:
+    return _wurzel() / "kv_probe.json"
+
+
+def kv_stand() -> dict:
+    """Ergebnis der letzten Probe: `{ts, ok, text}` oder `{}` — liegt neben der Kopie, enthält keinen Schlüssel."""
+    try:
+        return json.loads(_probe_pfad().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def kv_probe() -> tuple[bool, str]:
+    """Probe wrap/unwrap mit `notbetrieb-kek`: Besitzt die App das Recht, und stimmt, was zurückkommt? Nutzt
+    Zufallsbytes, nie den Datenschlüssel. Legt den Schlüssel an, wenn er fehlt (Recht „create“ gehört dazu).
+    Das Ergebnis wird für Abnahme und Aufgabe festgehalten."""
+    import time
+    try:
+        _kv_schluessel_sichern()
+        probe = os.urandom(32)
+        umschlag = _kv_umhuellen_roh(probe)
+        ok = _kv_oeffnen(umschlag) == probe
+        text = "Schlüssel wrap/unwrap erfolgreich." if ok else "Rückgabe weicht ab."
+    except Exception as exc:                                      # noqa: BLE001
+        ok, text = False, str(exc)[:200]
+    secure_io.ensure_dir(_wurzel())
+    secure_io.write_secret_json(_probe_pfad(), {"ts": time.time(), "ok": ok, "text": text})
+    return ok, text
+
+
+def _kv_umhuellen_roh(daten: bytes) -> dict:
+    antwort = _kv_aufruf(f"keys/{KEK_NAME}/wrapkey", {"alg": "RSA-OAEP-256",
+                                                       "value": base64.urlsafe_b64encode(daten).decode().rstrip("=")})
+    return {"kid": antwort["kid"], "ct": antwort["value"]}
+
+
+def kv_nachruesten() -> dict:
+    """Bei entsperrter Kopie den Key-Vault-Umschlag nachholen (oder erneuern) — der Weg für Installationen, die ohne
+    Vault oder ohne Recht eingerichtet wurden. Wirft RuntimeError, wenn der Vault nicht erreichbar ist."""
+    with _lock:
+        if not eingerichtet() or _dek is None:
+            raise RuntimeError("Erst die Verschlüsselung einrichten bzw. mit der Passphrase entsperren")
+        daten = _umschlaege()
+        daten["keyvault"] = _kv_umhuellen(_dek)
+        _umschlaege_schreiben(daten)
+    ok, text = kv_probe()
+    return {"ok": ok, "text": text}
+
+
+def kv_probe_faellig(max_alter_h: float = 24.0) -> bool:
+    import time
+    st = kv_stand()
+    return not st or time.time() - float(st.get("ts") or 0) > max_alter_h * 3600

@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.12 — 2026-12-16 — Notbetrieb: Key-Vault-Recht für den Schlüssel der Kopie
+
+- Ist ein Key Vault eingetragen, kann das Gateway den Schlüssel der verschlüsselten Notbetrieb-Kopie dort ablegen und beim Start selbst entsperren. Dafür braucht die App im Vault das Recht, Schlüssel anzulegen sowie zu ver- und entpacken (Rolle „Key Vault Crypto Officer“, dieselbe wie für S/MIME-Schlüssel).
+- Auf der Seite Notbetrieb setzt „Key-Vault-Recht setzen“ diese Rolle, hinterlegt den Schlüssel der Kopie im Vault und prüft ihn mit einer Probe (ver- und entpacken von Zufallsdaten). „Key Vault prüfen“ wiederholt nur die Probe. Der Notbetrieb-Takt wiederholt sie täglich, Abnahme und Aufgabe zeigen das Ergebnis.
+- Der Schlüssel `notbetrieb-kek` wird nur noch angelegt, wenn er fehlt; bisher erzeugte jede Einrichtung eine neue Version.
+
+**Zu tun:** Nur mit Key Vault und eingerichteter Verschlüsselung der Kopie: auf der Seite Notbetrieb „Key-Vault-Recht setzen“ (braucht den Azure-Zugriff der Einrichtung). Die Aufgabe „Key-Vault-Recht für den Notbetrieb-Schlüssel“ führt dorthin und verschwindet, sobald die Probe gelingt. Ohne Key Vault bleibt es bei der Passphrase.
+
 ## v1.17.11 — 2026-12-16 — Fertiges Abbild auf ghcr.io
 
 - Zu jedem Stabil-Release entsteht das Abbild des Gateways und des Direktversand-Postfix für `linux/amd64` und `linux/arm64` und liegt auf ghcr.io. Zusammen mit dem Release erscheint `IMAGE-DIGESTS` samt Signatur (derselbe Schlüssel wie beim Download-Archiv).

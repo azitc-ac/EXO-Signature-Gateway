@@ -160,6 +160,14 @@
     <button class="btn secondary btn-sm" id="nb-verschl-entsperren" onclick="nbVerschluesselungEntsperren()">Passphrase eingeben</button>
     <button class="btn secondary btn-sm" id="nb-verschl-pruefen" onclick="nbVerschluesselungPruefen()">Passphrase prüfen</button>
   </div>
+  {% if kv_konfiguriert %}
+  <div style="margin-top:10px">
+    <p class="hint" style="margin:0 0 6px">Key Vault ist eingetragen. Die App braucht dort das Recht, den Schlüssel der Kopie
+    anzulegen und zu ver-/entpacken (Rolle „Key Vault Crypto Officer“, dieselbe wie für S/MIME-Schlüssel).</p>
+    <button class="btn secondary btn-sm" id="nb-kv-recht" onclick="nbKeyvault('keyvault-recht', 'nb-kv-recht', 'Setze…')">Key-Vault-Recht setzen</button>
+    <button class="btn secondary btn-sm" id="nb-kv-pruefen" onclick="nbKeyvault('keyvault-pruefen', 'nb-kv-pruefen', 'Prüfe…')">Key Vault prüfen</button>
+  </div>
+  {% endif %}
   <div class="msg" id="nb-verschl-msg" style="margin-top:6px" hidden></div>
 </div>
 
@@ -767,6 +775,11 @@ function nbPassphraseAbgelegt(kasten) {
   if (!kasten.checked) return;
   document.getElementById('nb-verschl-passphrase').textContent = '';
   document.getElementById('nb-verschl-passphrase-box').hidden = true;
+}
+
+async function nbKeyvault(weg, knopf, text) {
+  const d = await knopfAktion(knopf, text, () => postJSON('/api/notbetrieb/verschluesselung/' + weg, {}));
+  showMsg('nb-verschl-msg', d.ok ? (d.text || 'In Ordnung.') : errText(d), !!d.ok);
 }
 
 async function nbVerschluesselungEntsperren() {

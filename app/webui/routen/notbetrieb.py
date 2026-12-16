@@ -17,6 +17,7 @@ import domain_routing
 import gruppen
 import aussenadresse
 import direktversand
+import keyvault
 import notbetrieb
 import notbetrieb_schluessel
 import notbetrieb_eingang
@@ -24,7 +25,7 @@ import notbetrieb_anmeldung
 import notbetrieb_faktor
 import notbetrieb_rechte
 import settings_store
-from webui.deps import templates, log, _gateway_name, _require_admin, client_ip
+from webui.deps import templates, log, _gateway_name, _require_admin, client_ip, _get_session_user
 
 def _nur_wenn_sichtbar(request: Request) -> None:
     """Preview-Schalter aus und keine Kopie → keine Verwaltungsroute (404).
@@ -121,6 +122,7 @@ async def notbetrieb_page(request: Request, _user: str = Depends(_require_admin)
             "direkt": direktversand.einstellungen(),
             "verschluesselung": notbetrieb_schluessel.zustand(),
             "verschluesselung_kv": notbetrieb_schluessel.hat_keyvault_umschlag(),
+            "kv_konfiguriert": keyvault.is_configured(),
             "onprem_ziel": str(settings_store.get("NOTBETRIEB_ONPREM_ZIEL") or ""),
             "routing_ziele": sorted(domain_routing.ziele()),
         },
@@ -157,6 +159,52 @@ async def api_verschluesselung_entsperren(request: Request, _user: str = Depends
     ok = await asyncio.to_thread(notbetrieb_schluessel.entsperren, str(d.get("passphrase") or ""))
     return JSONResponse({"ok": ok, "zustand": notbetrieb_schluessel.zustand(),
                          **({} if ok else {"error": "Passphrase stimmt nicht."})})
+
+
+@router.post("/api/notbetrieb/verschluesselung/keyvault-recht")
+async def api_verschluesselung_keyvault_recht(request: Request, user: str = Depends(_require_admin)):
+    """Setzer: Rolle „Key Vault Crypto Officer“ für die App auf dem Vault (wie bei den S/MIME-Schlüsseln), danach
+    den Schlüssel der Kopie im Key Vault hinterlegen und mit wrap/unwrap prüfen. Braucht den Azure-Zugriff des
+    angemeldeten Kontos („Azure-Zugriff holen“ in der Einrichtung)."""
+    import graph_client as _gc
+    import keyvault
+    if not keyvault.is_configured():
+        return JSONResponse({"ok": False, "error": "Kein Key Vault eingetragen (Einrichtung → Azure Key Vault)."})
+    upn = _get_session_user(request) or user
+    user_tok = keyvault.get_user_arm_token(upn) if upn else None
+    resource_id = (settings_store.get("KEYVAULT_RESOURCE_ID") or "").strip()
+    if not resource_id:
+        resource_id = await keyvault.find_vault_resource_id(keyvault.vault_url(), arm_token=user_tok) or ""
+    if not resource_id:
+        return JSONResponse({"ok": False, "error": "Der Vault wurde in keiner sichtbaren Subscription gefunden — "
+                             "Einrichtung → Azure Key Vault → „Azure-Zugriff holen“."})
+    _, client_id, _ = _gc._get_effective_credentials()
+    if not client_id:
+        return JSONResponse({"ok": False, "error": "Entra-App-Registrierung noch nicht konfiguriert."})
+    ok, meldung = await keyvault.ensure_crypto_officer_role(resource_id, client_id, arm_token=user_tok)
+    if not ok:
+        return JSONResponse({"ok": False, "error": meldung})
+    settings_store.update({"KEYVAULT_RESOURCE_ID": resource_id})
+    return JSONResponse(await _keyvault_probe_und_umschlag(meldung))
+
+
+@router.post("/api/notbetrieb/verschluesselung/keyvault-pruefen")
+async def api_verschluesselung_keyvault_pruefen(_user: str = Depends(_require_admin)):
+    return JSONResponse(await _keyvault_probe_und_umschlag(""))
+
+
+async def _keyvault_probe_und_umschlag(vorspann: str) -> dict:
+    """Probe wrap/unwrap; gelingt sie und liegt der Schlüssel der Kopie noch nicht im Vault, wird er hinterlegt."""
+    ok, text = await asyncio.to_thread(notbetrieb_schluessel.kv_probe)
+    if ok and not notbetrieb_schluessel.hat_keyvault_umschlag() and notbetrieb_schluessel.entsperrt():
+        try:
+            await asyncio.to_thread(notbetrieb_schluessel.kv_nachruesten)
+            text += " Schlüssel der Kopie im Key Vault hinterlegt."
+        except RuntimeError as exc:
+            ok, text = False, str(exc)
+    if not ok:
+        text += " Eine frisch gesetzte Rolle wirkt in Azure erst nach einigen Minuten — dann „Key Vault prüfen“."
+    return {"ok": ok, "text": ((vorspann + " ") if vorspann else "") + text, "error": "" if ok else text}
 
 
 @router.post("/api/notbetrieb/verschluesselung/pruefen")

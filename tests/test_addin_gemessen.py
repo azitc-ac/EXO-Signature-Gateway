@@ -6,7 +6,6 @@ import pytest
 import abnahme
 import addin_laufzeit as al
 import addin_verteilung as av
-import config
 import health_check
 import settings_store
 import gesundheit_store
@@ -39,7 +38,8 @@ def _pruefen(email, verfassen, **kw):
 
 
 def _gemessen(email, art_client="PC"):
-    assert al.gesehen(email, art_client, config.VERSION, gateway=config.VERSION)
+    # feste Fassung: config.VERSION ist ohne VERSION-Datei „dev“, und das ist keine auswertbare Fassung
+    assert al.gesehen(email, art_client, SOLL, gateway=SOLL)
 
 
 def test_messung_schlaegt_leeres_get_app(werte):
