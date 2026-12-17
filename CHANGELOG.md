@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.21 — 2026-12-17 — Notbetrieb: Passphrase der Kopie bestätigen und neu erzeugen
+
+- Ohne Key Vault ist die Kopie des Notbetriebs nach jedem Neustart gesperrt, bis die Passphrase eingegeben wird. Damit niemand erst im Ernstfall merkt, dass sie fehlt, gibt es die dringende Aufgabe „Passphrase der Notbetrieb-Kopie eingeben und bestätigen“: Sie erscheint, solange die Kopie gesperrt ist oder die Passphrase nie eingegeben wurde. „Passphrase prüfen“ bestätigt sie (festgehalten wird nur, dass sie geprüft wurde).
+- Neuer Knopf „Neue Passphrase erzeugen“ (nur bei entsperrter Kopie, mit Rückfrage): ersetzt den Passphrase-Umschlag für denselben Datenschlüssel, die Kopie bleibt lesbar. Die neue Passphrase wird einmal angezeigt; die bisherige gilt nicht mehr. Ein früher angelegter Key-Vault-Umschlag in der Schlüsseldatei bleibt unverändert.
+- Ganz oben auf der Seite Notbetrieb steht eine Zeile, wenn die Kopie gesperrt ist oder die Passphrase noch nicht bestätigt wurde.
+
+**Zu tun:** Gib unter Notbetrieb → Verschlüsselung der Kopie die abgelegte Passphrase ein und wähle „Passphrase prüfen“. Ist sie nicht auffindbar: „Neue Passphrase erzeugen“ und ausdrucken oder sicher ablegen.
+
 ## v1.17.20 — 2026-12-17 — Notbetrieb: unverschlüsselte Reste der Kopie werden gemeldet und verschlüsselt
 
 - Eine Kopie des Notbetriebs aus einer Fassung vor v1.17.9 liegt im Klartext auf dem Datenträger und blieb es, wenn die Verschlüsselung nie eingerichtet wurde. Das Gateway zählt jetzt alle 15 Minuten die unverschlüsselten Dateien (Mails und Datenbank), auch bei ausgeschaltetem Notbetrieb.

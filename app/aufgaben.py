@@ -169,6 +169,9 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     # Zustand, nicht aus einem Update.
     Aufgabe("notbetrieb-bereit", "Notbetrieb bereit machen", abnahme._notbetrieb_lokal, "/notbetrieb", seit="1.17.10"),
     # Dateien der Kopie ohne Verschlüsselung (Altbestand vor v1.17.9, nie eingerichtet): Vertraulichkeit, daher dringend.
+    # Gesperrt (nach jedem Neustart) oder Passphrase nie bestätigt: im Ernstfall wäre die Kopie nicht lesbar.
+    Aufgabe("notbetrieb-passphrase", "Passphrase der Notbetrieb-Kopie eingeben und bestätigen",
+            abnahme._notbetrieb_passphrase, "/notbetrieb#nb-verschl-karte", dringend=True, seit="1.17.21"),
     Aufgabe("notbetrieb-kopie-verschluesselt", "Notbetrieb-Kopie liegt unverschlüsselt vor",
             abnahme._notbetrieb_kopie_verschluesselt, "/notbetrieb#nb-verschl-karte", dringend=True, seit="1.17.20"),
     Aufgabe("notbetrieb-keyvault", "Key-Vault-Recht für den Notbetrieb-Schlüssel", abnahme._notbetrieb_keyvault,

@@ -122,6 +122,7 @@ async def notbetrieb_page(request: Request, _user: str = Depends(_require_admin)
             "direkt": direktversand.einstellungen(),
             "verschluesselung": notbetrieb_schluessel.zustand(),
             "verschluesselung_kv": notbetrieb_schluessel.hat_keyvault_umschlag(),
+            "passphrase_bestaetigt": notbetrieb_schluessel.passphrase_bestaetigt(),
             "klartext": notbetrieb_schluessel.klartext_stand() if notbetrieb_schluessel.kopie_vorhanden() else {},
             "kv_konfiguriert": keyvault.is_configured(),
             "onprem_ziel": str(settings_store.get("NOTBETRIEB_ONPREM_ZIEL") or ""),
@@ -223,8 +224,18 @@ async def api_kopie_verwerfen(_user: str = Depends(_require_admin)):
 async def api_verschluesselung_pruefen(request: Request, _user: str = Depends(_require_admin)):
     """Probe-Entschlüsselung: stimmt die abgelegte Passphrase? Ändert nichts."""
     d = await request.json()
-    ok = await asyncio.to_thread(notbetrieb_schluessel.pruefen_passphrase, str(d.get("passphrase") or ""))
+    ok = await asyncio.to_thread(notbetrieb_schluessel.passphrase_bestaetigen, str(d.get("passphrase") or ""))
     return JSONResponse({"ok": ok, **({} if ok else {"error": "Passphrase stimmt nicht."})})
+
+
+@router.post("/api/notbetrieb/verschluesselung/neue-passphrase")
+async def api_verschluesselung_neue_passphrase(_user: str = Depends(_require_admin)):
+    """Neue Passphrase für die entsperrte Kopie; sie steht NUR in dieser Antwort. Setzt „bestätigt“ zurück."""
+    try:
+        passphrase = await asyncio.to_thread(notbetrieb_schluessel.passphrase_neu_setzen)
+    except RuntimeError as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=409)
+    return JSONResponse({"ok": True, "passphrase": passphrase}, headers={"Cache-Control": "no-store"})
 
 
 @router.post("/api/notbetrieb/direktversand/pruefen")

@@ -1485,6 +1485,28 @@ def _notbetrieb_keyvault() -> dict:
     return _punkt(name, OK, "Das Recht ist vorhanden: Schlüssel anlegen, ver- und entpacken gelingt.")
 
 
+def _notbetrieb_passphrase() -> dict:
+    """Notbetrieb: Ist die Kopie entsperrt, und weiß jemand die Passphrase? Nur lokal. Die Kopie entsperrt sich nach
+    einem Neustart nicht von selbst; ohne bekannte Passphrase ist sie danach nicht mehr lesbar."""
+    name = "Passphrase der Notbetrieb-Kopie"
+    import notbetrieb
+    import notbetrieb_schluessel as nbs
+    if not notbetrieb.funktion_aktiv():
+        return _punkt(name, ENTFAELLT, "Notbetrieb (Preview) ist aus.")
+    z = nbs.zustand()
+    if z == "nicht_eingerichtet":
+        return _punkt(name, ENTFAELLT, "Verschlüsselung der Kopie noch nicht eingerichtet (siehe Notbetrieb-Bereitschaft).")
+    if z == "gesperrt":
+        return _punkt(name, OFFEN, "Die Kopie ist gesperrt: Der Abgleich ruht, und im Notfall wäre nichts lesbar.",
+                      "Notbetrieb → Verschlüsselung der Kopie → Passphrase eingeben.")
+    if not nbs.passphrase_bestaetigt():
+        return _punkt(name, OFFEN, "Die Passphrase der Kopie ist noch nicht bestätigt. Ohne sie ist die Kopie nach jedem "
+                      "Neustart gesperrt und nicht mehr lesbar.",
+                      "Notbetrieb → Verschlüsselung der Kopie → Passphrase eingeben und „Passphrase prüfen“; "
+                      "ist sie nicht mehr auffindbar: „Neue Passphrase erzeugen“ und ablegen.")
+    return _punkt(name, OK, "Die Kopie ist entsperrt, die Passphrase ist bestätigt.")
+
+
 def _notbetrieb_kopie_verschluesselt() -> dict:
     """Liegt die Notbetrieb-Kopie ausschließlich verschlüsselt auf der Platte? Nur lokal: liest die Zählung, die der
     Takt alle 15 Minuten ablegt (nbs.klartext_pruefen) — unabhängig davon, ob der Notbetrieb eingeschaltet ist, denn
@@ -1613,7 +1635,7 @@ PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmel
               _smime_regeln_stand,
               _bestand_durchsicht, _tenant_herkunft, _quell_ip_liste, _exo_erkennung,
               _tenant_ohne_kennung_anhaltend, _quell_ip_liste_leer, _graph_rueckfall,
-              _csp_berichte, _notbetrieb_lokal, _notbetrieb_kopie_verschluesselt, _notbetrieb_keyvault, _teams_katalog_signatur, _teams_katalog_notfall)
+              _csp_berichte, _notbetrieb_lokal, _notbetrieb_passphrase, _notbetrieb_kopie_verschluesselt, _notbetrieb_keyvault, _teams_katalog_signatur, _teams_katalog_notfall)
 
 
 # Modus „Add-in“ (REINJECT_MODE=addin): Nichts fließt durch das Gateway — es gibt
@@ -1644,6 +1666,7 @@ NUR_MIT_GATEWAY = {
     "_quell_ip_liste_leer": "Liste der Exchange-Bereiche leer",
     "_graph_rueckfall": "Graph-Rückfall für eigene Post",
     "_notbetrieb_lokal": "Notbetrieb",
+    "_notbetrieb_passphrase": "Passphrase der Notbetrieb-Kopie",
     "_notbetrieb_kopie_verschluesselt": "Notbetrieb-Kopie verschlüsselt",
     "_notbetrieb_keyvault": "Key-Vault-Schlüssel für den Notbetrieb",
     "_wartende_zertifikate": "Wartende Empfängerzertifikate",

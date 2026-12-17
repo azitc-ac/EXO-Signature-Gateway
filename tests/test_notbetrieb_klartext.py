@@ -158,3 +158,51 @@ def test_takt_laeuft_auch_bei_ausgeschaltetem_notbetrieb(wurzel, monkeypatch):
     _altstand(w)
     scheduler._sync_notbetrieb()
     assert nbs.klartext_stand()["anzahl"] == 4
+
+
+# ── Passphrase neu setzen und bestätigen ──────────────────────────────────────
+
+def test_neue_passphrase_ersetzt_nur_den_passphrase_umschlag(wurzel):
+    import json
+    w, _ = wurzel
+    erg = nbs.einrichten()
+    alt = erg["passphrase"]
+    datei = json.loads((w / "schluessel.json").read_text(encoding="utf-8"))
+    datei["keyvault"] = {"kid": "https://v.example/keys/notbetrieb-kek/v1", "ct": "AAAA"}       # Altstand mit KV-Umschlag
+    (w / "schluessel.json").write_text(json.dumps(datei), encoding="utf-8")
+    neu = nbs.passphrase_neu_setzen()
+    nach = json.loads((w / "schluessel.json").read_text(encoding="utf-8"))
+    assert nach["keyvault"] == datei["keyvault"], "der Key-Vault-Umschlag darf nie verschwinden"
+    assert nach["passphrase"] != datei["passphrase"] and not nach["passphrase_bestaetigt"]
+    assert neu != alt and nbs.pruefen_passphrase(neu) and not nbs.pruefen_passphrase(alt)
+    nbs.vergessen()
+    assert nbs.entsperren(neu) and nbs.zustand() == "entsperrt"          # der Datenschlüssel ist derselbe geblieben
+    assert neu not in (w / "schluessel.json").read_text(encoding="utf-8")
+
+
+def test_neue_passphrase_nur_im_entsperrten_zustand(wurzel):
+    nbs.einrichten()
+    nbs.vergessen()
+    with pytest.raises(RuntimeError, match="gesperrt"):
+        nbs.passphrase_neu_setzen()
+
+
+def test_bestaetigen_nur_mit_richtiger_passphrase_und_loest_die_aufgabe(wurzel):
+    w, _ = wurzel
+    pp = nbs.einrichten()["passphrase"]
+    assert abnahme._notbetrieb_passphrase()["zustand"] == abnahme.OFFEN                 # nie bestätigt
+    assert not nbs.passphrase_bestaetigen("FALSCH-FALSCH")
+    assert abnahme._notbetrieb_passphrase()["zustand"] == abnahme.OFFEN
+    assert nbs.passphrase_bestaetigen(pp)
+    assert abnahme._notbetrieb_passphrase()["zustand"] == abnahme.OK
+    nbs.passphrase_neu_setzen()                                                         # neue Passphrase: wieder offen
+    assert abnahme._notbetrieb_passphrase()["zustand"] == abnahme.OFFEN
+
+
+def test_gesperrt_ist_eine_dringende_aufgabe(wurzel):
+    nbs.einrichten()
+    nbs.vergessen()
+    p = abnahme._notbetrieb_passphrase()
+    assert p["zustand"] == abnahme.OFFEN and "gesperrt" in p["befund"]
+    a = next(x for x in aufgaben.AUFGABEN if x.kennung == "notbetrieb-passphrase")
+    assert a.dringend and a.pruefung == abnahme._notbetrieb_passphrase

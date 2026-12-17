@@ -237,6 +237,43 @@ def entsperren(passphrase: str) -> bool:
         return True
 
 
+def passphrase_bestaetigt() -> bool:
+    """Hat jemand die Passphrase schon einmal eingegeben und damit gezeigt, dass er sie hat?"""
+    return eingerichtet() and bool(_umschlaege().get("passphrase_bestaetigt"))
+
+
+def passphrase_bestaetigen(passphrase: str) -> bool:
+    """Probe-Entschlüsselung wie `pruefen_passphrase`; gelingt sie, wird das mit Zeitpunkt festgehalten (nur die
+    Tatsache, nie die Passphrase). Die übrigen Umschläge der Datei bleiben unangetastet."""
+    import time
+    if not pruefen_passphrase(passphrase):
+        return False
+    with _lock:
+        daten = _umschlaege()
+        daten["passphrase_bestaetigt"] = time.time()
+        _umschlaege_schreiben(daten)
+    return True
+
+
+def passphrase_neu_setzen() -> str:
+    """Neue Passphrase für den vorhandenen Datenschlüssel — nur im entsperrten Zustand (sonst gibt es den Schlüssel
+    nicht, den sie umhüllen soll). Ersetzt NUR den Passphrase-Umschlag und setzt „bestätigt“ zurück; alle anderen
+    Einträge der Datei (auch ein früherer Key-Vault-Umschlag) bleiben unverändert. Die neue Passphrase steht nur
+    im Rückgabewert."""
+    global _dek
+    with _lock:
+        if not eingerichtet():
+            raise RuntimeError("Die Verschlüsselung ist noch nicht eingerichtet")
+        if _dek is None:
+            raise RuntimeError("Die Kopie ist gesperrt: Erst die bisherige Passphrase eingeben")
+        passphrase = neue_passphrase()
+        daten = _umschlaege()
+        daten["passphrase"] = _mit_passphrase_umhuellen(_dek, passphrase)
+        daten["passphrase_bestaetigt"] = None
+        _umschlaege_schreiben(daten)
+    return passphrase
+
+
 def pruefen_passphrase(passphrase: str) -> bool:
     """Probe-Entschlüsselung: stimmt die abgelegte Passphrase? Ändert den Zustand nicht."""
     try:

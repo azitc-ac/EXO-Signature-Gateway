@@ -4923,3 +4923,24 @@ def test_notbetrieb_klartext_hinweis_und_verwerfen_sichtbar(seite, thema, breite
     if ziel:
         Path(ziel).mkdir(parents=True, exist_ok=True)
         pg.locator("#nb-verschl-karte").screenshot(path=str(Path(ziel) / f"notbetrieb_klartext_{thema}_{breite}.png"))
+
+
+@pytest.mark.parametrize("zustand,zeile", [("gesperrt", "nb-gesperrt-zeile"), ("entsperrt", "nb-passphrase-zeile")])
+@pytest.mark.parametrize("thema,breite", [("light", 1280), ("dark", 320)])
+def test_notbetrieb_statuszeile_gesperrt_und_unbestaetigt(seite, thema, breite, zustand, zeile, monkeypatch):
+    """Ganz oben auf der Seite Notbetrieb steht, wenn die Kopie gesperrt ist oder die Passphrase nie bestätigt wurde,
+    eine Zeile mit Sprung zur Eingabe. Mit DURCHSICHT_DIR=<Ordner> entstehen Bilder."""
+    import notbetrieb
+    import notbetrieb_schluessel as nbs
+    monkeypatch.setattr(notbetrieb, "funktion_aktiv", lambda: True)
+    monkeypatch.setattr(nbs, "zustand", lambda: zustand)
+    monkeypatch.setattr(nbs, "passphrase_bestaetigt", lambda: False)
+    pg = seite("/notbetrieb", breite=breite, thema=thema)
+    z = pg.locator(f"#{zeile}")
+    assert z.is_visible()
+    assert pg.locator("#nb-gesperrt-zeile, #nb-passphrase-zeile").count() == 1
+    assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "Seite läuft über"
+    ziel = os.environ.get("DURCHSICHT_DIR")
+    if ziel:
+        Path(ziel).mkdir(parents=True, exist_ok=True)
+        z.screenshot(path=str(Path(ziel) / f"notbetrieb_{zeile}_{thema}_{breite}.png"))

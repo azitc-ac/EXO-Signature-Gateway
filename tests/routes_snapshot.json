@@ -1330,6 +1330,13 @@
     "name": "api_verschluesselung_keyvault_recht"
   },
   {
+    "pfad": "/api/notbetrieb/verschluesselung/neue-passphrase",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_verschluesselung_neue_passphrase"
+  },
+  {
     "pfad": "/api/notbetrieb/verschluesselung/pruefen",
     "methoden": [
       "POST"

@@ -4,6 +4,18 @@
 {% block content %}
 <h1>EXO-Ausfallschutz <span style="display:inline-block;font-size:10px;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:middle">PREVIEW</span></h1>
 
+{% if aktiv and verschluesselung == 'gesperrt' %}
+<div class="alert error" id="nb-gesperrt-zeile" style="margin-bottom:14px">
+  <strong>Die Kopie ist gesperrt.</strong> Der Abgleich ruht, und im Notfall wäre nichts lesbar.
+  <a href="#nb-verschl-karte" style="color:inherit;font-weight:700">Passphrase eingeben</a>
+</div>
+{% elif aktiv and verschluesselung == 'entsperrt' and not passphrase_bestaetigt %}
+<div class="alert warn" id="nb-passphrase-zeile" style="margin-bottom:14px">
+  <strong>Die Passphrase der Kopie ist noch nicht bestätigt.</strong> Nach jedem Neustart ist die Kopie gesperrt, bis jemand sie eingibt.
+  <a href="#nb-verschl-karte" style="color:inherit;font-weight:700">Passphrase prüfen</a>
+</div>
+{% endif %}
+
 {% if not aktiv %}
 <div class="alert warn" style="margin-bottom:14px">
   Der Notbetrieb ist <strong>aus</strong>, es liegt aber noch eine Kopie. Sie wird nicht mehr
@@ -138,7 +150,7 @@
   <p class="hint" style="margin-top:0">
     Die Kopie liegt nur verschlüsselt auf der Platte; der Schlüssel nie. {% if verschluesselung_kv %}Das Gateway entpackt ihn beim Start über den Key Vault.{% else %}Nach jedem Neustart gibst du die Passphrase ein.{% endif %} Ist er nicht verfügbar, ruht der Abgleich.</p>
   <p id="nb-verschl-zustand" style="margin:8px 0">
-    {% if verschluesselung == 'entsperrt' %}<strong>Zustand:</strong> verschlüsselt und entsperrt.
+    {% if verschluesselung == 'entsperrt' %}<strong>Zustand:</strong> verschlüsselt und entsperrt{% if passphrase_bestaetigt %}, Passphrase bestätigt{% else %}, Passphrase noch nicht bestätigt{% endif %}.
     {% elif verschluesselung == 'gesperrt' %}<strong>Zustand:</strong> gesperrt — Passphrase eingeben.
     {% else %}<strong>Zustand:</strong> noch nicht eingerichtet.{% endif %}
   </p>
@@ -169,6 +181,7 @@
     </div>
     <button class="btn secondary btn-sm" id="nb-verschl-entsperren" onclick="nbVerschluesselungEntsperren()">Passphrase eingeben</button>
     <button class="btn secondary btn-sm" id="nb-verschl-pruefen" onclick="nbVerschluesselungPruefen()">Passphrase prüfen</button>
+    {% if verschluesselung == 'entsperrt' %}<button class="btn secondary btn-sm" id="nb-verschl-neu" onclick="nbPassphraseNeu()">Neue Passphrase erzeugen</button>{% endif %}
   </div>
   {% if kv_konfiguriert %}
   <div style="margin-top:10px">
@@ -809,6 +822,16 @@ async function nbVerschluesselungEntsperren() {
   document.getElementById('nb-verschl-eingabe').value = '';
   document.getElementById('nb-verschl-zustand').textContent = 'Zustand: verschlüsselt und entsperrt.';
   showMsg('nb-verschl-msg', 'Entsperrt. Der Abgleich läuft beim nächsten Takt weiter.', true);
+}
+
+async function nbPassphraseNeu() {
+  if (!confirm('Neue Passphrase erzeugen? Die bisherige gilt danach nicht mehr. Die neue wird einmal angezeigt und muss abgelegt werden.')) return;
+  const d = await knopfAktion('nb-verschl-neu', 'Erzeuge…', () => postJSON('/api/notbetrieb/verschluesselung/neue-passphrase', {}));
+  if (!d.ok) { showMsg('nb-verschl-msg', 'Nicht erzeugt: ' + errText(d), false); return; }
+  document.getElementById('nb-verschl-passphrase').textContent = d.passphrase;
+  document.getElementById('nb-verschl-abgelegt').checked = false;
+  document.getElementById('nb-verschl-passphrase-box').hidden = false;
+  showMsg('nb-verschl-msg', 'Neue Passphrase erzeugt. Lege sie jetzt ab und bestätige sie danach mit „Passphrase prüfen“.', true);
 }
 
 async function nbVerschluesselungPruefen() {
