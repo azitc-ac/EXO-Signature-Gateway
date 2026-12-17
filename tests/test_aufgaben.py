@@ -28,6 +28,8 @@ OHNE_AUFGABE: dict[str, str] = {
     "1.17.14": "kein Handgriff nötig: Aktualisieren genügt",
     "1.17.13": "kein Handgriff nötig: Aktualisieren genügt; der Neustart übernimmt auch die neue Frist aus docker-compose.yml, die der Update-Dienst ohnehin ausführt",
     "1.17.15": "kein Handgriff nötig: Aktualisieren genügt",
+    "1.17.12": "der Key-Vault-Weg im Notbetrieb ist mit 1.17.22 entfallen; die Passphrase ersetzt ihn (Aufgabe „notbetrieb-passphrase“)",
+    "1.17.22": "der Key-Vault-Weg im Notbetrieb entfällt; bestehende Installationen werden über die Aufgabe „notbetrieb-passphrase“ (seit 1.17.21) auf die Passphrase umgestellt",
     "1.17.19": "nichts zu tun: zusätzliche Befehle zum Kopieren, keine Voraussetzung an einem Fremdsystem",
     "1.17.18": "deckt die bestehenden Aufgaben „addin-fassung“, „addin-knopf-fassung“ und „addin-senden-fassung“ ab: Sie melden die veraltete Katalogfassung und verschwinden mit dem Aktualisieren",
     "1.17.17": "deckt die bestehende Aufgabe „addin-fassung“ ab: Sie vergleicht die installierte mit der aktuellen Fassung des Manifests und verschwindet mit dem Aktualisieren",

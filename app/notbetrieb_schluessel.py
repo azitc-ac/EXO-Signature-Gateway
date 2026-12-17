@@ -7,10 +7,10 @@ Deshalb liegt nichts davon im Klartext auf der Platte:
 * **Datenschlüssel** (32 Zufallsbytes) — nur im Arbeitsspeicher (`_dek`). Er steht nie auf der Platte, in
   keinem Protokoll, in keinem Backup (`notbetrieb/` ist ohnehin vom Backup ausgenommen).
 * **Umschläge** in `notbetrieb/schluessel.json` (600): derselbe Datenschlüssel, einmal von der
-  **Passphrase** (scrypt + AES-GCM) und — wenn ein Key Vault eingerichtet ist — einmal vom **Key-Vault-Schlüssel**
-  `notbetrieb-kek` (RSA-OAEP-256, wrapKey/unwrapKey) umhüllt. Beim Start entpackt das Gateway ihn selbst über den
-  Key Vault. Geht das nicht (Vault weg, Zugriff entzogen), bleibt die Kopie **gesperrt**: Es wird nichts mehr
-  geschrieben, auch nicht still unverschlüsselt (fail-closed); die Aufgabe „Passphrase eingeben“ erscheint.
+  **Passphrase** (scrypt + AES-GCM) umhüllt. Nach jedem Start ist die Kopie **gesperrt**, bis jemand die Passphrase
+  eingibt: Es wird nichts mehr geschrieben, auch nicht still unverschlüsselt (fail-closed); die Aufgabe „Passphrase
+  eingeben“ erscheint. Ein Key-Vault-Umschlag („keyvault“) aus früheren Fassungen bleibt in der Datei stehen und
+  wird nicht mehr benutzt; er wird nie gelöscht oder verändert.
 * **Mails**: je `.eml` AES-256-GCM (`NBE1` + Nonce + Chiffrat, der Dateiname ist authentifizierte Zusatzdaten —
   eine vertauschte Datei fällt auf).
 * **Datenbank**: SQLCipher (AES-256), Schlüssel per HKDF aus dem Datenschlüssel.
@@ -40,7 +40,6 @@ log = logging.getLogger(__name__)
 
 MAGIE = b"NBE1"
 SQLITE_KOPF = b"SQLite format 3\x00"
-KEK_NAME = "notbetrieb-kek"
 _SCRYPT = {"n": 2 ** 15, "r": 8, "p": 1}
 
 _lock = threading.RLock()
@@ -95,10 +94,6 @@ def _umschlaege() -> dict:
     return json.loads(_pfad().read_text(encoding="utf-8"))
 
 
-def hat_keyvault_umschlag() -> bool:
-    return eingerichtet() and bool(_umschlaege().get("keyvault"))
-
-
 # ── Umhüllen ─────────────────────────────────────────────────────────────────
 
 def _kdf(passphrase: str, salz: bytes) -> bytes:
@@ -124,57 +119,6 @@ def neue_passphrase() -> str:
     return "-".join("".join(secrets.choice(alphabet) for _ in range(5)) for _ in range(6))
 
 
-# ── Key Vault (wrapKey/unwrapKey) ────────────────────────────────────────────
-
-def _kv_aufruf(pfad: str, koerper: dict | None = None, methode: str = "POST") -> dict:
-    """Synchroner Aufruf an den Key Vault; wirft RuntimeError mit lesbarem Text."""
-    import asyncio
-
-    import httpx
-
-    import keyvault
-
-    if not keyvault.is_configured():
-        raise RuntimeError("Kein Key Vault eingerichtet")
-    token = asyncio.run(keyvault._get_kv_token())
-    if not token:
-        raise RuntimeError("Key-Vault-Token nicht erhältlich")
-    r = httpx.request(methode, f"{keyvault.vault_url()}/{pfad}?api-version={keyvault._KV_API}", json=koerper,
-                      headers={"Authorization": f"Bearer {token}"}, timeout=20)
-    if r.status_code != 200:
-        raise RuntimeError(f"Key Vault HTTP {r.status_code}: {r.text[:200]}")
-    return r.json()
-
-
-def _kv_schluessel_sichern() -> None:
-    """Legt `notbetrieb-kek` an, wenn es ihn nicht gibt. `create` auf einen vorhandenen Namen erzeugte jedes Mal
-    eine neue Version — deshalb erst nachsehen."""
-    try:
-        _kv_aufruf(f"keys/{KEK_NAME}", methode="GET")
-        return
-    except RuntimeError as exc:
-        if "HTTP 404" not in str(exc):
-            raise RuntimeError(f"Key-Vault-Schlüssel nicht lesbar: {exc}") from exc
-    try:
-        _kv_aufruf(f"keys/{KEK_NAME}/create", {"kty": "RSA", "key_size": 2048, "key_ops": ["wrapKey", "unwrapKey"]})
-    except RuntimeError as exc:
-        raise RuntimeError(f"Key-Vault-Schlüssel nicht anlegbar: {exc}") from exc
-
-
-def _kv_umhuellen(dek: bytes) -> dict:
-    """Legt bei Bedarf den Schlüssel `notbetrieb-kek` an (wrapKey/unwrapKey, nicht exportierbar) und umhüllt."""
-    _kv_schluessel_sichern()
-    antwort = _kv_aufruf(f"keys/{KEK_NAME}/wrapkey", {"alg": "RSA-OAEP-256", "value": base64.urlsafe_b64encode(dek).decode().rstrip("=")})
-    return {"kid": antwort["kid"], "ct": antwort["value"]}
-
-
-def _kv_oeffnen(umschlag: dict) -> bytes:
-    kid = umschlag["kid"].split("/keys/", 1)[1]
-    antwort = _kv_aufruf(f"keys/{kid}/unwrapkey", {"alg": "RSA-OAEP-256", "value": umschlag["ct"]})
-    wert = antwort["value"]
-    return base64.urlsafe_b64decode(wert + "=" * (-len(wert) % 4))
-
-
 # ── Einrichten / Entsperren ──────────────────────────────────────────────────
 
 def _umschlaege_schreiben(daten: dict) -> None:
@@ -183,7 +127,7 @@ def _umschlaege_schreiben(daten: dict) -> None:
 
 
 def einrichten() -> dict:
-    """Erzeugt den Datenschlüssel, umhüllt ihn und schaltet die Kopie frei. Gibt `{passphrase, keyvault}` zurück —
+    """Erzeugt den Datenschlüssel, umhüllt ihn und schaltet die Kopie frei. Gibt `{passphrase}` zurück —
     die Passphrase wird NUR hier sichtbar. Bereits Eingerichtetes wird nie überschrieben (die Kopie wäre sonst
     unlesbar)."""
     global _dek
@@ -192,36 +136,11 @@ def einrichten() -> dict:
             raise RuntimeError("Die Verschlüsselung ist bereits eingerichtet")
         dek = os.urandom(32)
         passphrase = neue_passphrase()
-        daten = {"version": 1, "passphrase": _mit_passphrase_umhuellen(dek, passphrase), "keyvault": None}
-        kv_fehler = ""
-        try:
-            daten["keyvault"] = _kv_umhuellen(dek)
-        except Exception as exc:                                  # noqa: BLE001 — ohne Vault bleibt die Passphrase
-            kv_fehler = str(exc)[:200]
-            log.info("notbetrieb: Key-Vault-Umschlag nicht angelegt — %s", kv_fehler)
+        daten = {"version": 1, "passphrase": _mit_passphrase_umhuellen(dek, passphrase)}
         _umschlaege_schreiben(daten)
         _dek = dek
         migrieren()
-    return {"passphrase": passphrase, "keyvault": daten["keyvault"] is not None, "keyvault_fehler": kv_fehler}
-
-
-def entsperren_keyvault() -> bool:
-    global _dek
-    with _lock:
-        if _dek is not None:
-            return True
-        if not eingerichtet():
-            return False
-        kv = _umschlaege().get("keyvault")
-        if not kv:
-            return False
-        try:
-            _dek = _kv_oeffnen(kv)
-        except Exception as exc:                                  # noqa: BLE001
-            log.warning("notbetrieb: Datenschlüssel über den Key Vault nicht entpackbar — %s", str(exc)[:200])
-            return False
-        migrieren()
-        return True
+    return {"passphrase": passphrase}
 
 
 def entsperren(passphrase: str) -> bool:
@@ -280,13 +199,6 @@ def pruefen_passphrase(passphrase: str) -> bool:
         return len(_passphrase_oeffnen(_umschlaege()["passphrase"], passphrase)) == 32
     except Exception:                                             # noqa: BLE001
         return False
-
-
-def automatisch_entsperren() -> str:
-    """Beim Start und im Takt: über den Key Vault versuchen. Gibt den Zustand zurück."""
-    if eingerichtet() and not entsperrt():
-        entsperren_keyvault()
-    return zustand()
 
 
 # ── Nutzung ──────────────────────────────────────────────────────────────────
@@ -406,18 +318,25 @@ def _lokale_ungesichert() -> int:
         raise
 
 
-def verwerfen() -> dict:
+def verwerfen(passphrase_verloren: bool = False) -> dict:
     """Kopie (Datenbank und Mails) löschen; sie baut sich beim nächsten Abgleich aus Exchange neu auf. Die
     Schlüssel-Umschläge (`schluessel.json`) bleiben. Verweigert, solange der Notfall ausgerufen ist oder Mails
     in der Kopie liegen, die nur dort existieren (noch nicht nach Exchange zurückgespielt), und wenn das nicht
-    feststellbar ist (verschlüsselt und gesperrt)."""
+    feststellbar ist (verschlüsselt und gesperrt).
+
+    `passphrase_verloren=True` ist der Ausweg, wenn die Kopie gesperrt ist und niemand die Passphrase hat: Sie ist
+    dann ohnehin nicht mehr lesbar, auch nicht die Post darin. Erlaubt nur im gesperrten Zustand (sonst gäbe es den
+    Weg über die Passphrase) und nie bei ausgerufenem Notfall. Die Schlüsseldatei wird dabei nicht gelöscht,
+    sondern zur Seite gelegt (`schluessel.json.alt-<Zeit>`), damit die Verschlüsselung neu eingerichtet werden kann."""
     import shutil
     import notbetrieb
     with _lock:
         if notbetrieb.ausgerufen():
             raise RuntimeError("Der Notfall ist ausgerufen: Die Kopie wird gebraucht und nicht verworfen.")
+        if passphrase_verloren and zustand() != "gesperrt":
+            raise RuntimeError("Nur bei gesperrter Kopie: Sonst gib die Passphrase ein oder erzeuge eine neue.")
         try:
-            offen = _lokale_ungesichert()
+            offen = 0 if passphrase_verloren else _lokale_ungesichert()
         except Gesperrt:
             raise RuntimeError("Die Kopie ist gesperrt: Erst die Passphrase eingeben, damit geprüft werden kann, ob "
                                "sie Post enthält, die nur dort liegt.") from None
@@ -433,8 +352,12 @@ def verwerfen() -> dict:
             hatte_db = db.is_file()
             for name in ("", "-wal", "-shm", "-journal"):
                 db.with_name(db.name + name).unlink(missing_ok=True)
+        if passphrase_verloren:
+            import time
+            _pfad().replace(_pfad().with_name(f"schluessel.json.alt-{int(time.time())}"))
         stand = klartext_pruefen()
-    log.warning("notbetrieb: Kopie verworfen (%d Mails, Datenbank %s)", n_mails, "ja" if hatte_db else "nein")
+    log.warning("notbetrieb: Kopie verworfen (%d Mails, Datenbank %s%s)", n_mails, "ja" if hatte_db else "nein",
+                ", Passphrase verloren, Schlüsseldatei zur Seite gelegt" if passphrase_verloren else "")
     return {"mails": n_mails, "datenbank": hatte_db, "stand": stand}
 
 
@@ -469,60 +392,3 @@ def migrieren() -> dict:
             db.with_name(db.name + zusatz).unlink(missing_ok=True)
         db_umgestellt = True
     return {"mails": mails, "datenbank": db_umgestellt}
-
-
-# ── Key-Vault-Recht: Probe und Nachrüsten ────────────────────────────────────
-
-def _probe_pfad() -> Path:
-    return _wurzel() / "kv_probe.json"
-
-
-def kv_stand() -> dict:
-    """Ergebnis der letzten Probe: `{ts, ok, text}` oder `{}` — liegt neben der Kopie, enthält keinen Schlüssel."""
-    try:
-        return json.loads(_probe_pfad().read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-
-
-def kv_probe() -> tuple[bool, str]:
-    """Probe wrap/unwrap mit `notbetrieb-kek`: Besitzt die App das Recht, und stimmt, was zurückkommt? Nutzt
-    Zufallsbytes, nie den Datenschlüssel. Legt den Schlüssel an, wenn er fehlt (Recht „create“ gehört dazu).
-    Das Ergebnis wird für Abnahme und Aufgabe festgehalten."""
-    import time
-    try:
-        _kv_schluessel_sichern()
-        probe = os.urandom(32)
-        umschlag = _kv_umhuellen_roh(probe)
-        ok = _kv_oeffnen(umschlag) == probe
-        text = "Schlüssel wrap/unwrap erfolgreich." if ok else "Rückgabe weicht ab."
-    except Exception as exc:                                      # noqa: BLE001
-        ok, text = False, str(exc)[:200]
-    secure_io.ensure_dir(_wurzel())
-    secure_io.write_secret_json(_probe_pfad(), {"ts": time.time(), "ok": ok, "text": text})
-    return ok, text
-
-
-def _kv_umhuellen_roh(daten: bytes) -> dict:
-    antwort = _kv_aufruf(f"keys/{KEK_NAME}/wrapkey", {"alg": "RSA-OAEP-256",
-                                                       "value": base64.urlsafe_b64encode(daten).decode().rstrip("=")})
-    return {"kid": antwort["kid"], "ct": antwort["value"]}
-
-
-def kv_nachruesten() -> dict:
-    """Bei entsperrter Kopie den Key-Vault-Umschlag nachholen (oder erneuern) — der Weg für Installationen, die ohne
-    Vault oder ohne Recht eingerichtet wurden. Wirft RuntimeError, wenn der Vault nicht erreichbar ist."""
-    with _lock:
-        if not eingerichtet() or _dek is None:
-            raise RuntimeError("Erst die Verschlüsselung einrichten bzw. mit der Passphrase entsperren")
-        daten = _umschlaege()
-        daten["keyvault"] = _kv_umhuellen(_dek)
-        _umschlaege_schreiben(daten)
-    ok, text = kv_probe()
-    return {"ok": ok, "text": text}
-
-
-def kv_probe_faellig(max_alter_h: float = 24.0) -> bool:
-    import time
-    st = kv_stand()
-    return not st or time.time() - float(st.get("ts") or 0) > max_alter_h * 3600

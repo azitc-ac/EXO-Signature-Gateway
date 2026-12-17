@@ -23,8 +23,6 @@ def wurzel(tmp_path, monkeypatch):
     werte = {"NOTBETRIEB_AKTIV": True}
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: werte.get(k, d))
     nbs.vergessen()
-    # Standard: kein Key Vault
-    monkeypatch.setattr(nbs, "_kv_aufruf", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("kein Vault")))
     yield tmp_path
     nbs.vergessen()
 
@@ -93,7 +91,7 @@ def test_datenschluessel_steht_nie_auf_der_platte_oder_im_protokoll(wurzel, capl
     caplog.set_level(logging.DEBUG)
     erg = nbs.einrichten()
     _mail_ablegen()
-    nbs.automatisch_entsperren()
+    nbs.entsperren(erg["passphrase"]) if not nbs.entsperrt() else None
     dek = nbs._dek
     muster = [dek, dek.hex().encode(), base64.b64encode(dek), base64.urlsafe_b64encode(dek).rstrip(b"="),
               bytes.fromhex(nbs.datenbank_schluessel()), nbs.datenbank_schluessel().encode()]
@@ -149,61 +147,6 @@ def test_migration_verschluesselt_klartext_kopien(wurzel):
 def test_ohne_schluessel_ist_migration_gesperrt(wurzel):
     with pytest.raises(nbs.Gesperrt):
         nbs.migrieren()
-
-
-# ── Key Vault ────────────────────────────────────────────────────────────────
-
-class _Vault:
-    """Ersatz für den Key Vault: „umhüllt“ mit Umkehrung der Bytes."""
-    def __init__(self):
-        self.an = True
-
-    def __call__(self, pfad, koerper=None, methode="POST"):
-        if not self.an:
-            raise RuntimeError("Key Vault HTTP 403")
-        if methode == "GET":
-            return {}
-        if pfad.endswith("/create"):
-            return {}
-        roh = base64.urlsafe_b64decode(koerper["value"] + "=" * (-len(koerper["value"]) % 4))[::-1]
-        wert = base64.urlsafe_b64encode(roh).decode().rstrip("=")
-        if pfad.endswith("/wrapkey"):
-            return {"kid": "https://v.example/keys/notbetrieb-kek/v1", "value": wert}
-        if pfad.endswith("/unwrapkey"):
-            return {"value": wert}
-        raise AssertionError(pfad)
-
-
-def test_keyvault_entsperrt_beim_start_ohne_passphrase(wurzel, monkeypatch):
-    vault = _Vault()
-    monkeypatch.setattr(nbs, "_kv_aufruf", vault)
-    erg = nbs.einrichten()
-    assert erg["keyvault"] is True and nbs.hat_keyvault_umschlag()
-    pfad = _mail_ablegen()
-    nbs.vergessen()                                  # „Neustart“
-    assert nbs.automatisch_entsperren() == "entsperrt"
-    assert nbs.lesen(pfad).endswith(GEHEIM)
-
-
-def test_vault_ausfall_laesst_die_kopie_gesperrt_und_die_passphrase_oeffnet(wurzel, monkeypatch):
-    vault = _Vault()
-    monkeypatch.setattr(nbs, "_kv_aufruf", vault)
-    erg = nbs.einrichten()
-    pfad = _mail_ablegen()
-    nbs.vergessen()
-    vault.an = False
-    assert nbs.automatisch_entsperren() == "gesperrt"
-    with pytest.raises(nbs.Gesperrt):
-        nbs.lesen(pfad)
-    assert nbs.entsperren(erg["passphrase"]) is True
-    assert nbs.lesen(pfad).endswith(GEHEIM)
-
-
-def test_ohne_vault_nur_passphrase(wurzel):
-    erg = nbs.einrichten()
-    assert erg["keyvault"] is False and not nbs.hat_keyvault_umschlag()
-    nbs.vergessen()
-    assert nbs.automatisch_entsperren() == "gesperrt"
 
 
 # ── Aufgabe und Abgleich ─────────────────────────────────────────────────────

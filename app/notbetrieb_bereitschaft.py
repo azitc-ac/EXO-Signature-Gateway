@@ -48,11 +48,10 @@ def _verschluesselung() -> dict:
     import notbetrieb_schluessel as nbs
     z = nbs.zustand()
     if z == "entsperrt":
-        return _p("Verschlüsselung der Kopie", abnahme.OK, "Kopie verschlüsselt, Schlüssel entpackt" +
-                  (" (über den Key Vault)." if nbs.hat_keyvault_umschlag() else " (nur Passphrase)."))
+        return _p("Verschlüsselung der Kopie", abnahme.OK, "Kopie verschlüsselt, Schlüssel entpackt (Passphrase).")
     if z == "gesperrt":
         return _p("Verschlüsselung der Kopie", abnahme.OFFEN,
-                  "Kopie gesperrt: Der Datenschlüssel ließ sich nicht entpacken, der Abgleich ruht.",
+                  "Kopie gesperrt: Der Datenschlüssel ist nicht entpackt, der Abgleich ruht.",
                   "Notbetrieb → Verschlüsselung → „Passphrase eingeben“.")
     return _p("Verschlüsselung der Kopie", abnahme.OFFEN, "Noch nicht eingerichtet: Der Abgleich ruht.",
               "Notbetrieb → Verschlüsselung → „Einrichten“ und die Passphrase ablegen.")

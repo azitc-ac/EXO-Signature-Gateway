@@ -1316,20 +1316,6 @@
     "name": "api_verschluesselung_entsperren"
   },
   {
-    "pfad": "/api/notbetrieb/verschluesselung/keyvault-pruefen",
-    "methoden": [
-      "POST"
-    ],
-    "name": "api_verschluesselung_keyvault_pruefen"
-  },
-  {
-    "pfad": "/api/notbetrieb/verschluesselung/keyvault-recht",
-    "methoden": [
-      "POST"
-    ],
-    "name": "api_verschluesselung_keyvault_recht"
-  },
-  {
     "pfad": "/api/notbetrieb/verschluesselung/neue-passphrase",
     "methoden": [
       "POST"

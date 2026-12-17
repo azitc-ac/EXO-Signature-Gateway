@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.22 — 2026-12-17 — Notbetrieb: Die Kopie wird nur noch mit der Passphrase entsperrt
+
+- Der Key-Vault-Weg für die Kopie des Notbetriebs entfällt, damit der Notbetrieb bei einem Ausfall der Microsoft-Dienste nicht wieder von Azure abhängt. Entfernt sind die Knöpfe „Key-Vault-Recht setzen“ und „Key Vault prüfen“ auf der Seite Notbetrieb, die tägliche Probe, die Aufgabe „Key-Vault-Recht für den Notbetrieb-Schlüssel“ und das automatische Entsperren beim Start.
+- **Nach jedem Neustart ist die Kopie gesperrt**, bis jemand unter Notbetrieb → Verschlüsselung der Kopie die Passphrase eingibt. Solange ruht der Abgleich. Das zeigen die dringende Aufgabe „Passphrase der Notbetrieb-Kopie eingeben und bestätigen“ und eine Zeile oben auf der Seite Notbetrieb.
+- Ist die Passphrase nicht mehr auffindbar, gibt es bei gesperrter Kopie den Ausweg „Kopie verwerfen, Passphrase verloren“ (mit Rückfrage): Er löscht die Kopie, legt die Schlüsseldatei zur Seite (nicht gelöscht) und lässt die Verschlüsselung neu einrichten; die Kopie baut sich aus Exchange neu auf. Post, die nur in der Kopie lag, geht dabei verloren.
+- Ein Key-Vault-Umschlag in der Schlüsseldatei einer früheren Fassung bleibt dort unverändert stehen und wird nicht mehr benutzt; nichts wird gelöscht. Der Key Vault für die S/MIME-Schlüssel (Einrichtung → Azure Key Vault, Rolle „Key Vault Crypto Officer“, Zugriffsprüfung) ist nicht betroffen.
+
+**Zu tun:** Wenn der Notbetrieb eingeschaltet ist und die Kopie bisher über den Key Vault entsperrt wurde: Halte die Passphrase bereit und gib sie nach jedem Neustart ein (Notbetrieb → Verschlüsselung der Kopie). Bestätige die Passphrase am besten schon vor dem Update (Passphrase prüfen); der Neustart beim Update sperrt die Kopie. Ist sie nicht auffindbar: „Passphrase nicht mehr auffindbar“ in derselben Karte.
+
 ## v1.17.21 — 2026-12-17 — Notbetrieb: Passphrase der Kopie bestätigen und neu erzeugen
 
 - Ohne Key Vault ist die Kopie des Notbetriebs nach jedem Neustart gesperrt, bis die Passphrase eingegeben wird. Damit niemand erst im Ernstfall merkt, dass sie fehlt, gibt es die dringende Aufgabe „Passphrase der Notbetrieb-Kopie eingeben und bestätigen“: Sie erscheint, solange die Kopie gesperrt ist oder die Passphrase nie eingegeben wurde. „Passphrase prüfen“ bestätigt sie (festgehalten wird nur, dass sie geprüft wurde).

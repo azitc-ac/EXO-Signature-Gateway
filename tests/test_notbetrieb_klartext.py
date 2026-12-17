@@ -23,7 +23,6 @@ def wurzel(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DATA_DIR", str(tmp_path))
     werte = {"NOTBETRIEB_AKTIV": True}
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: werte.get(k, d))
-    monkeypatch.setattr(nbs, "_kv_aufruf", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("kein Vault")))
     nbs.vergessen()
     yield tmp_path / "notbetrieb", werte
     nbs.vergessen()
@@ -206,3 +205,89 @@ def test_gesperrt_ist_eine_dringende_aufgabe(wurzel):
     assert p["zustand"] == abnahme.OFFEN and "gesperrt" in p["befund"]
     a = next(x for x in aufgaben.AUFGABEN if x.kennung == "notbetrieb-passphrase")
     assert a.dringend and a.pruefung == abnahme._notbetrieb_passphrase
+
+
+# ── Key-Vault-Weg im Notbetrieb entfällt; der Umschlag aus früheren Fassungen bleibt ──────────────────────────────
+
+def _altstand_mit_kv_umschlag(w):
+    """Schlüsseldatei einer früheren Fassung: Passphrase- UND Key-Vault-Umschlag, dazu eine verschlüsselte Mail."""
+    import json
+    pp = nbs.einrichten()["passphrase"]
+    notbetrieb._schreiben("a@firma.example", "m1", b"Subject: x\r\n\r\n" + GEHEIM)
+    with notbetrieb._conn() as c:                          # verschlüsselte Datenbank anlegen
+        c.commit()
+    datei = json.loads((w / "schluessel.json").read_text(encoding="utf-8"))
+    datei["keyvault"] = {"kid": "https://v.example/keys/notbetrieb-kek/v1", "ct": "QUJD"}
+    (w / "schluessel.json").write_text(json.dumps(datei), encoding="utf-8")
+    nbs.vergessen()
+    return pp, datei["keyvault"]
+
+
+def test_altstand_mit_kv_umschlag_bleibt_ueber_passphrase_zugaenglich_und_wird_nie_angefasst(wurzel, monkeypatch):
+    import json
+    import keyvault
+    w, _ = wurzel
+    pp, kv = _altstand_mit_kv_umschlag(w)
+    # Kein Zugriff mehr auf den Key Vault, weder beim Entsperren noch im Takt.
+    def verboten(*a, **k):
+        raise AssertionError("Key Vault im Notbetrieb aufgerufen")
+    for name in ("_get_kv_token", "is_configured", "vault_url"):
+        monkeypatch.setattr(keyvault, name, verboten)
+    assert nbs.zustand() == "gesperrt"                        # Neustart: gesperrt, kein Selbstentsperren
+    assert nbs.entsperren(pp) and nbs.zustand() == "entsperrt"
+    assert nbs.passphrase_bestaetigen(pp)
+    nbs.passphrase_neu_setzen()
+    nach = json.loads((w / "schluessel.json").read_text(encoding="utf-8"))
+    assert nach["keyvault"] == kv                              # der Umschlag bleibt unverändert stehen
+    nbs.klartext_takt()
+
+
+def test_kein_selbstentsperren_ueber_den_key_vault_mehr(wurzel):
+    import notbetrieb_schluessel
+    for name in ("automatisch_entsperren", "entsperren_keyvault", "kv_probe", "kv_nachruesten", "hat_keyvault_umschlag"):
+        assert not hasattr(notbetrieb_schluessel, name), name
+    import scheduler
+    import inspect
+    assert "keyvault" not in inspect.getsource(scheduler._sync_notbetrieb)
+
+
+def test_smime_weg_ueber_den_key_vault_ist_unveraendert():
+    """Rolle, Ressourcenkennung, Zugriffsprüfung und Aufgabe des S/MIME-Wegs gibt es weiterhin; es gibt keinen
+    Notbetriebs-Weg mehr daneben."""
+    import keyvault
+    from test_routes import aktuelle_routen
+    for name in ("is_configured", "vault_url", "ensure_crypto_officer_role", "find_vault_resource_id"):
+        assert callable(getattr(keyvault, name)), name
+    pfade = {r["pfad"] for r in aktuelle_routen()}
+    assert "/api/setup/keyvault/assign-role" in pfade
+    assert not {p for p in pfade if p.startswith("/api/notbetrieb/verschluesselung/keyvault")}
+    assert callable(abnahme._key_vault_zugriff)
+    kennungen = {a.kennung for a in aufgaben.AUFGABEN}
+    assert "key-vault-zugriff" in kennungen and "notbetrieb-keyvault" not in kennungen
+    assert settings_store.DEFAULTS["KEYVAULT_RESOURCE_ID"] == ""
+
+
+def test_passphrase_verloren_legt_die_schluesseldatei_zur_seite_und_erlaubt_neu_einrichten(wurzel):
+    import json
+    w, _ = wurzel
+    pp, kv = _altstand_mit_kv_umschlag(w)                  # gesperrt, verschlüsselte Mail, KV-Umschlag in der Datei
+    assert nbs.zustand() == "gesperrt"
+    with pytest.raises(RuntimeError, match="gesperrt"):
+        nbs.verwerfen()                                    # ohne den Ausweg bleibt es verweigert
+    erg = nbs.verwerfen(passphrase_verloren=True)
+    assert erg["mails"] == 1 and nbs.zustand() == "nicht_eingerichtet"
+    alt = list(w.glob("schluessel.json.alt-*"))
+    assert len(alt) == 1 and json.loads(alt[0].read_text(encoding="utf-8"))["keyvault"] == kv   # nichts gelöscht
+    assert nbs.einrichten()["passphrase"] and nbs.zustand() == "entsperrt"                  # neu möglich
+
+
+def test_passphrase_verloren_nur_gesperrt_und_nie_im_notfall(wurzel):
+    w, werte = wurzel
+    nbs.einrichten()                                       # entsperrt: der Weg über die Passphrase existiert
+    with pytest.raises(RuntimeError, match="Nur bei gesperrter Kopie"):
+        nbs.verwerfen(passphrase_verloren=True)
+    nbs.vergessen()
+    werte["NOTBETRIEB_AUSGERUFEN"] = True
+    with pytest.raises(RuntimeError, match="ausgerufen"):
+        nbs.verwerfen(passphrase_verloren=True)
+    assert (w / "schluessel.json").is_file()

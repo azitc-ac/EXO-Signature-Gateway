@@ -1455,36 +1455,6 @@ def _key_vault_zugriff() -> dict:
     return _punkt(name, OK, "Datenzugriff auf den Key Vault vorhanden.")
 
 
-def _notbetrieb_keyvault() -> dict:
-    """Notbetrieb: Hat die App im Key Vault das Recht für den Schlüssel der Kopie? Nur lokal: liest die letzte Probe
-    (wrap/unwrap), die der Takt des Notbetriebs täglich und der Knopf auf der Seite Notbetrieb sofort ausführt."""
-    name = "Key-Vault-Schlüssel für den Notbetrieb"
-    import time
-
-    import keyvault
-    import notbetrieb
-    import notbetrieb_schluessel as nbs
-    if not notbetrieb.funktion_aktiv():
-        return _punkt(name, ENTFAELLT, "Notbetrieb (Preview) ist aus.")
-    if not keyvault.is_configured():
-        return _punkt(name, ENTFAELLT, "Kein Key Vault eingetragen: Die Passphrase genügt (Eingabe nach jedem Neustart).")
-    if nbs.zustand() == "nicht_eingerichtet":
-        return _punkt(name, UNBEKANNT, "Verschlüsselung der Kopie noch nicht eingerichtet.",
-                      "Notbetrieb → Verschlüsselung der Kopie → „Einrichten“.")
-    tun = "Notbetrieb → Verschlüsselung der Kopie → „Key-Vault-Recht setzen“."
-    if not nbs.hat_keyvault_umschlag():
-        return _punkt(name, OFFEN, "Key Vault eingetragen, aber der Schlüssel der Kopie liegt nicht darin: Nach jedem "
-                      "Neustart ist die Passphrase nötig.", tun)
-    st = nbs.kv_stand()
-    if not st:
-        return _punkt(name, UNBEKANNT, "Noch nicht geprüft (der Takt prüft täglich).", "Notbetrieb → „Key Vault prüfen“.")
-    if not st.get("ok"):
-        return _punkt(name, OFFEN, f"Probe fehlgeschlagen: {st.get('text')}", tun)
-    if time.time() - float(st.get("ts") or 0) > 3 * 86400:
-        return _punkt(name, UNBEKANNT, "Letzte Probe ist älter als drei Tage.", "Notbetrieb → „Key Vault prüfen“.")
-    return _punkt(name, OK, "Das Recht ist vorhanden: Schlüssel anlegen, ver- und entpacken gelingt.")
-
-
 def _notbetrieb_passphrase() -> dict:
     """Notbetrieb: Ist die Kopie entsperrt, und weiß jemand die Passphrase? Nur lokal. Die Kopie entsperrt sich nach
     einem Neustart nicht von selbst; ohne bekannte Passphrase ist sie danach nicht mehr lesbar."""
@@ -1635,7 +1605,7 @@ PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmel
               _smime_regeln_stand,
               _bestand_durchsicht, _tenant_herkunft, _quell_ip_liste, _exo_erkennung,
               _tenant_ohne_kennung_anhaltend, _quell_ip_liste_leer, _graph_rueckfall,
-              _csp_berichte, _notbetrieb_lokal, _notbetrieb_passphrase, _notbetrieb_kopie_verschluesselt, _notbetrieb_keyvault, _teams_katalog_signatur, _teams_katalog_notfall)
+              _csp_berichte, _notbetrieb_lokal, _notbetrieb_passphrase, _notbetrieb_kopie_verschluesselt, _teams_katalog_signatur, _teams_katalog_notfall)
 
 
 # Modus „Add-in“ (REINJECT_MODE=addin): Nichts fließt durch das Gateway — es gibt
@@ -1668,7 +1638,6 @@ NUR_MIT_GATEWAY = {
     "_notbetrieb_lokal": "Notbetrieb",
     "_notbetrieb_passphrase": "Passphrase der Notbetrieb-Kopie",
     "_notbetrieb_kopie_verschluesselt": "Notbetrieb-Kopie verschlüsselt",
-    "_notbetrieb_keyvault": "Key-Vault-Schlüssel für den Notbetrieb",
     "_wartende_zertifikate": "Wartende Empfängerzertifikate",
     "_bestand_durchsicht": "Empfängerzertifikate ohne Aussteller",
 }

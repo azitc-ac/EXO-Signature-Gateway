@@ -174,8 +174,6 @@ AUFGABEN: tuple[Aufgabe, ...] = (
             abnahme._notbetrieb_passphrase, "/notbetrieb#nb-verschl-karte", dringend=True, seit="1.17.21"),
     Aufgabe("notbetrieb-kopie-verschluesselt", "Notbetrieb-Kopie liegt unverschlüsselt vor",
             abnahme._notbetrieb_kopie_verschluesselt, "/notbetrieb#nb-verschl-karte", dringend=True, seit="1.17.20"),
-    Aufgabe("notbetrieb-keyvault", "Key-Vault-Recht für den Notbetrieb-Schlüssel", abnahme._notbetrieb_keyvault,
-            "/notbetrieb#nb-verschl-karte", seit="1.17.12"),
     # Teams-Apps: neue Paketfassung, im Katalog noch die alte. Aus dem
     # Zustand, ohne `seit`.
     Aufgabe("teams-katalog-signatur", "Teams-App „Signatur & Abwesenheit“ im Katalog aktualisieren",

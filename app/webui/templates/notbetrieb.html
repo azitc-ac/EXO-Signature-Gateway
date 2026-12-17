@@ -148,7 +148,7 @@
 <div class="settings-card" style="margin-bottom:18px" id="nb-verschl-karte" data-zustand-kopie="{{ verschluesselung }}">
   <h2 style="margin-top:0">Verschlüsselung der Kopie</h2>
   <p class="hint" style="margin-top:0">
-    Die Kopie liegt nur verschlüsselt auf der Platte; der Schlüssel nie. {% if verschluesselung_kv %}Das Gateway entpackt ihn beim Start über den Key Vault.{% else %}Nach jedem Neustart gibst du die Passphrase ein.{% endif %} Ist er nicht verfügbar, ruht der Abgleich.</p>
+    Die Kopie liegt nur verschlüsselt auf der Platte; der Schlüssel nie. Nach jedem Neustart ist die Kopie gesperrt, bis du die Passphrase eingibst; solange ruht der Abgleich.</p>
   <p id="nb-verschl-zustand" style="margin:8px 0">
     {% if verschluesselung == 'entsperrt' %}<strong>Zustand:</strong> verschlüsselt und entsperrt{% if passphrase_bestaetigt %}, Passphrase bestätigt{% else %}, Passphrase noch nicht bestätigt{% endif %}.
     {% elif verschluesselung == 'gesperrt' %}<strong>Zustand:</strong> gesperrt — Passphrase eingeben.
@@ -164,15 +164,21 @@
     <div style="margin-top:8px"><button class="btn danger btn-sm" id="nb-kopie-verwerfen" onclick="nbKopieVerwerfen()">Kopie verwerfen</button></div>
   </div>
   {% endif %}
+  {% if verschluesselung == 'gesperrt' %}
+  <details style="margin:8px 0" id="nb-verloren">
+    <summary>Passphrase nicht mehr auffindbar</summary>
+    <p class="hint" style="margin:6px 0">Ohne Passphrase ist die Kopie nicht mehr lesbar. Du kannst sie samt Schlüsseldatei verwerfen und die Verschlüsselung neu einrichten; die Kopie baut sich dann aus Exchange neu auf. Post, die nur in der Kopie lag, geht dabei verloren. Die alte Schlüsseldatei wird zur Seite gelegt, nicht gelöscht.</p>
+    <button class="btn danger btn-sm" id="nb-kopie-verloren" onclick="nbKopieVerwerfen(true)">Kopie verwerfen, Passphrase verloren</button>
+  </details>
+  {% endif %}
   {% if verschluesselung == 'nicht_eingerichtet' %}
   <button class="btn primary btn-sm" id="nb-verschl-einrichten" onclick="nbVerschluesselungEinrichten()">Einrichten</button>
   {% endif %}
   <div id="nb-verschl-passphrase-box" hidden style="margin-top:10px;background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px">
     <strong>Passphrase — wird nur jetzt angezeigt.</strong> Drucke sie aus oder lege sie an einem sicheren Ort ab.
-    Ohne sie und ohne Key Vault ist die Kopie nach einem Neustart nicht mehr lesbar.
+    Ohne sie ist die Kopie nach einem Neustart nicht mehr lesbar.
     <div style="font-family:monospace;font-size:16px;margin:8px 0;user-select:all" id="nb-verschl-passphrase"></div>
     <label class="checkbox-label"><input type="checkbox" id="nb-verschl-abgelegt" onchange="nbPassphraseAbgelegt(this)"> Ich habe die Passphrase ausgedruckt bzw. abgelegt</label>
-    <div class="hint" id="nb-verschl-kv-hinweis" style="margin-top:6px" hidden></div>
   </div>
   <div style="margin-top:10px">
     <div class="settings-row">
@@ -183,14 +189,6 @@
     <button class="btn secondary btn-sm" id="nb-verschl-pruefen" onclick="nbVerschluesselungPruefen()">Passphrase prüfen</button>
     {% if verschluesselung == 'entsperrt' %}<button class="btn secondary btn-sm" id="nb-verschl-neu" onclick="nbPassphraseNeu()">Neue Passphrase erzeugen</button>{% endif %}
   </div>
-  {% if kv_konfiguriert %}
-  <div style="margin-top:10px">
-    <p class="hint" style="margin:0 0 6px">Key Vault ist eingetragen. Die App braucht dort das Recht, den Schlüssel der Kopie
-    anzulegen und zu ver-/entpacken (Rolle „Key Vault Crypto Officer“, dieselbe wie für S/MIME-Schlüssel).</p>
-    <button class="btn secondary btn-sm" id="nb-kv-recht" onclick="nbKeyvault('keyvault-recht', 'nb-kv-recht', 'Setze…')">Key-Vault-Recht setzen</button>
-    <button class="btn secondary btn-sm" id="nb-kv-pruefen" onclick="nbKeyvault('keyvault-pruefen', 'nb-kv-pruefen', 'Prüfe…')">Key Vault prüfen</button>
-  </div>
-  {% endif %}
   <div class="msg" id="nb-verschl-msg" style="margin-top:6px" hidden></div>
 </div>
 
@@ -780,15 +778,17 @@ async function nbDirektEinrichten() {
   showMsg('nb-direkt-msg', 'Direktversand eingerichtet.' + (d.pruefung.bereit ? '' : ' Die offenen Punkte in der Tabelle vor dem Ernstfall erledigen.'), true);
 }
 
+// Die Passphrase steht nur jetzt auf der Seite; erst die Bestätigung „abgelegt“ blendet sie wieder aus.
+function nbPassphraseAnzeigen(passphrase) {
+  document.getElementById('nb-verschl-passphrase').textContent = passphrase;
+  document.getElementById('nb-verschl-abgelegt').checked = false;
+  document.getElementById('nb-verschl-passphrase-box').hidden = false;
+}
+
 async function nbVerschluesselungEinrichten() {
   const d = await knopfAktion('nb-verschl-einrichten', 'Richte ein…', () => postJSON('/api/notbetrieb/verschluesselung/einrichten', {}));
   if (!d.ok) { showMsg('nb-verschl-msg', 'Einrichten fehlgeschlagen: ' + errText(d), false); return; }
-  document.getElementById('nb-verschl-passphrase').textContent = d.passphrase;
-  document.getElementById('nb-verschl-passphrase-box').hidden = false;
-  const kv = document.getElementById('nb-verschl-kv-hinweis');
-  kv.textContent = d.keyvault ? 'Zusätzlich im Key Vault hinterlegt: Das Gateway entsperrt sich nach einem Neustart selbst.'
-    : 'Kein Key-Vault-Umschlag' + (d.keyvault_fehler ? ' (' + d.keyvault_fehler + ')' : '') + ': Nach jedem Neustart wird die Passphrase gebraucht.';
-  kv.hidden = false;
+  nbPassphraseAnzeigen(d.passphrase);
   document.getElementById('nb-verschl-zustand').textContent = 'Zustand: verschlüsselt und entsperrt.';
   showMsg('nb-verschl-msg', 'Eingerichtet. Lege die Passphrase jetzt ab, sie wird nicht noch einmal angezeigt.', true);
 }
@@ -800,19 +800,15 @@ function nbPassphraseAbgelegt(kasten) {
   document.getElementById('nb-verschl-passphrase-box').hidden = true;
 }
 
-async function nbKopieVerwerfen() {
-  if (!confirm('Kopie verwerfen? Datenbank und Mails der Kopie werden gelöscht und beim nächsten Abgleich aus Exchange neu aufgebaut. '
+async function nbKopieVerwerfen(verloren) {
+  if (verloren ? !confirm('Passphrase verloren: Kopie und Schlüsseldatei verwerfen? Post, die nur in der Kopie liegt, geht verloren. Danach richtest du die Verschlüsselung neu ein.') : !confirm('Kopie verwerfen? Datenbank und Mails der Kopie werden gelöscht und beim nächsten Abgleich aus Exchange neu aufgebaut. '
                + 'Im Notbetrieb entstandene, noch nicht zurückgespielte Post verhindert das Löschen.')) return;
-  const d = await knopfAktion('nb-kopie-verwerfen', 'Verwerfe…', () => postJSON('/api/notbetrieb/kopie/verwerfen', {}));
+  const knopf = verloren ? 'nb-kopie-verloren' : 'nb-kopie-verwerfen';
+  const d = await knopfAktion(knopf, 'Verwerfe…', () => postJSON('/api/notbetrieb/kopie/verwerfen', {passphrase_verloren: !!verloren}));
   if (!d.ok) { showMsg('nb-verschl-msg', 'Nicht verworfen: ' + errText(d), false); return; }
   const box = document.getElementById('nb-klartext-box');
   if (box) box.hidden = true;
-  showMsg('nb-verschl-msg', 'Kopie verworfen (' + d.mails + ' Mails). Sie baut sich beim nächsten Abgleich neu auf.', true);
-}
-
-async function nbKeyvault(weg, knopf, text) {
-  const d = await knopfAktion(knopf, text, () => postJSON('/api/notbetrieb/verschluesselung/' + weg, {}));
-  showMsg('nb-verschl-msg', d.ok ? (d.text || 'In Ordnung.') : errText(d), !!d.ok);
+  showMsg('nb-verschl-msg', 'Kopie verworfen (' + d.mails + ' Mails).' + (verloren ? ' Lade die Seite neu und richte die Verschlüsselung neu ein.' : ' Sie baut sich beim nächsten Abgleich neu auf.'), true);
 }
 
 async function nbVerschluesselungEntsperren() {
@@ -828,9 +824,7 @@ async function nbPassphraseNeu() {
   if (!confirm('Neue Passphrase erzeugen? Die bisherige gilt danach nicht mehr. Die neue wird einmal angezeigt und muss abgelegt werden.')) return;
   const d = await knopfAktion('nb-verschl-neu', 'Erzeuge…', () => postJSON('/api/notbetrieb/verschluesselung/neue-passphrase', {}));
   if (!d.ok) { showMsg('nb-verschl-msg', 'Nicht erzeugt: ' + errText(d), false); return; }
-  document.getElementById('nb-verschl-passphrase').textContent = d.passphrase;
-  document.getElementById('nb-verschl-abgelegt').checked = false;
-  document.getElementById('nb-verschl-passphrase-box').hidden = false;
+  nbPassphraseAnzeigen(d.passphrase);
   showMsg('nb-verschl-msg', 'Neue Passphrase erzeugt. Lege sie jetzt ab und bestätige sie danach mit „Passphrase prüfen“.', true);
 }
 
