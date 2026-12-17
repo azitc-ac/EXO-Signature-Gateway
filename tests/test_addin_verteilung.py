@@ -253,3 +253,59 @@ def test_ps_fragt_den_katalog_ab():
     quelle = inspect.getsource(health_check)
     assert "Get-App -OrganizationApp -PrivateCatalog -Identity $aid" in quelle
     assert '$results["_katalog"] = $katalog' in quelle
+
+
+# ── Katalog als maßgebliche Quelle ────────────────────────────────────────────
+
+def test_katalog_alt_ohne_postfachergebnis_ist_offen_mit_link(stand, monkeypatch):
+    """Alte Fassung im Katalog, die Postfachprüfung liefert nichts (nicht abgefragt oder keine Daten): Aufgabe."""
+    _uhr(monkeypatch, T0)
+    health_check._katalog_merken({VERF: "1.10.31"})
+    p = abnahme._addin_fassung()
+    assert p["zustand"] == abnahme.OFFEN, p
+    assert "Im Admin Center steht Fassung 1.10.31" in p["befund"] and SOLL in p["befund"]
+    assert "Integrierte Apps" in p["zu_tun"]
+    assert _aufgabe_da()
+
+
+def test_katalog_alt_trotz_gemessen_oder_nirgends_installiert_ist_offen(stand, monkeypatch):
+    _uhr(monkeypatch, T0)
+    health_check._katalog_merken({VERF: "1.10.31"})
+    gesundheit_store.ersetzen({"a@x.example": {"checks": {"addin_verfassen": {
+        "status": "ok", "ist": "", "soll": SOLL, "lage": av.GEMESSEN}}}})
+    assert abnahme._addin_fassung()["zustand"] == abnahme.OFFEN
+    gesundheit_store.ersetzen({"a@x.example": {"checks": {"addin_verfassen": {
+        "status": "warn", "ist": "", "soll": SOLL}}}})
+    assert abnahme._addin_fassung()["zustand"] == abnahme.OFFEN
+
+
+def test_katalog_aktuell_oder_ungelesen_erzeugt_keine_aufgabe(stand, monkeypatch):
+    _uhr(monkeypatch, T0)
+    # nie gelesen: Postfachsicht entscheidet (hier: nicht abgefragt → unbekannt)
+    assert abnahme._addin_fassung()["zustand"] == abnahme.UNBEKANNT
+    # Lesefehler zählt nicht als Lesung
+    health_check._katalog_merken({VERF: "!Drosselung"})
+    assert abnahme._addin_fassung()["zustand"] == abnahme.UNBEKANNT
+    # Katalog aktuell: keine Aufgabe aus dem Katalog
+    health_check._katalog_merken({VERF: SOLL})
+    assert abnahme._addin_fassung()["zustand"] != abnahme.OFFEN
+
+
+def test_katalog_alt_aber_postfach_schon_aktuell_bleibt_bei_der_verteilung(stand, monkeypatch):
+    """Ein Postfach mit der neuen Fassung belegt, dass der Katalog neuer ist als der gemerkte Stand."""
+    _uhr(monkeypatch, T0)
+    health_check._katalog_merken({VERF: "1.10.31"})
+    _postfaecher(stand, {"a@x.example": SOLL})
+    assert abnahme._addin_fassung()["zustand"] == abnahme.OK
+
+
+def test_taeglicher_katalogjob_liest_den_katalog_nur_mit_add_in(stand, monkeypatch):
+    import scheduler
+    aufrufe = []
+    monkeypatch.setattr(health_check, "katalog_lesen_sync", lambda: aufrufe.append(1) or {"ok": True, "fehler": ""})
+    scheduler._addin_katalog()
+    assert aufrufe == [1]
+    stand["ADDIN_ENABLED"] = False
+    scheduler._addin_katalog()
+    assert aufrufe == [1]
+    assert "_addin_katalog" in scheduler.NUR_NOTBETRIEB_RUHT

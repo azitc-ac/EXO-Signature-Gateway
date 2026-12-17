@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.18 — 2026-12-17 — Veraltete Add-in-Fassung im Admin Center wird als Aufgabe gemeldet
+
+- Steht im Microsoft 365 Admin Center (Integrierte Apps) eine ältere Fassung eines Outlook-Add-ins als im Gateway, erscheint dazu eine Aufgabe, auch wenn die Postfachprüfung keine Fassung liefert. Die Fassung im Admin Center wird zusätzlich einmal täglich gelesen.
+
+**Zu tun:** Folge der Aufgabe und aktualisiere das genannte Add-in im Admin Center.
+
 ## v1.17.17 — 2026-12-17 — Verfassen-Add-in mit eigenen Bild-IDs und Bild-Adressen
 
 - Das Verfassen-Add-in („Signatur automatisch einfügen“) nutzte dieselben Bild-IDs (`icon16`, `icon32`, `icon80`) und Adressen (`/addin/icon/…`) wie eine frühere Fassung des Add-ins „S/MIME-Optionen“ und das Diagnose-Add-in. Classic Outlook zeigte in der Infoleiste „Signatur … eingefügt“ deshalb mitunter das Standardzeichen statt des eigenen Bildes. Das Add-in hat jetzt eigene IDs (`verf16`, `verf32`, `verf80`) und eigene, versionierte Adressen (`/addin/bild/v2/verfassen/…`); das Skript setzt die Infoleiste mit der neuen ID. Microsoft verlangt für neue Symbole andere Adressen als für die alten.

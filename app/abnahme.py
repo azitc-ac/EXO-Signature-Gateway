@@ -1043,6 +1043,18 @@ def _addin_fassung_art(art: str, name: str) -> dict:
             continue
         seit = verarbeitung._zeit((adr.get(email.lower()) or {}).get("aktiviert_seit"))
         lagen.setdefault(av.einordnen(art, soll, c.get("ist") or "", seit=seit), []).append(email)
+    # Der Katalog („Integrierte Apps“) ist die maßgebliche Quelle: Steht dort eine ältere Fassung und hat noch kein
+    # Postfach die aktuelle, ist das Aktualisieren offen — auch wenn die Postfachprüfung nichts liefert
+    # („gemessen“, nicht abgefragt, nirgends installiert). Ohne gelesenen Katalog bleibt es bei der Postfachsicht.
+    kat = av.katalog(art)
+    if ((kat.get("version") or "").strip() and not av.ist_aktuell(kat["version"], soll)
+            and not any(lagen.get(k) for k in (av.AKTUELL, av.VERTEILUNG, av.ZUWEISUNG, av.AKTUALISIEREN))):
+        stand = _addin_stand(art)
+        return {**_punkt(name, OFFEN,
+                         f"{_fassung_text(soll, stand)} Im Admin Center steht Fassung {kat['version']} "
+                         f"(gelesen {_datum(kat.get('gelesen'))}).",
+                         av.aktualisieren_weg(art, bool(stand.get("rechte_neu")))),
+                "anlass": _anlass(stand)}
     gesamt = sum(len(v) for v in lagen.values())
     zusatz = (f" {_zahl(len(gemessen), 'Postfach', 'Postfächer')} laut Messung in Outlook mit dem Add-in "
               "(Exchange meldet keine Fassung).") if gemessen else ""

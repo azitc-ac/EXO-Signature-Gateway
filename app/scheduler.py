@@ -44,6 +44,8 @@ _last_mailuser_run: float = _NIE        # monotonic; _NIE = nie gelaufen (trigge
 _MAILUSER_INTERVAL = 24 * 60 * 60      # onprem-MailUser-Liste täglich abgleichen (Per-Empfänger-Routing)
 _last_teams_katalog_run: float = _NIE   # monotonic; _NIE = nie gelaufen (läuft beim ersten Takt)
 _TEAMS_KATALOG_INTERVAL = 24 * 60 * 60  # Fassung der Teams-Apps im Katalog (Aufgabe „veraltet“)
+_last_addin_katalog_run: float = _NIE   # monotonic; _NIE = nie gelaufen (läuft beim ersten Takt)
+_ADDIN_KATALOG_INTERVAL = 24 * 60 * 60  # Fassung der Outlook-Add-ins im Katalog (Aufgabe „veraltet“), auch ohne Postfachlauf
 _last_probe_run: float = _NIE           # monotonic; _NIE = nie gelaufen (triggers run on first tick)
 _last_dkim_run: float = _NIE           # monotonic; DKIM-Wechsel abschließen, sobald im DNS
 _DKIM_INTERVAL = 60 * 60
@@ -897,6 +899,23 @@ def _teams_katalog() -> None:
         _last_teams_katalog_run = time.monotonic()
 
 
+def _addin_katalog() -> None:
+    """Fassung der Outlook-Add-ins im Katalog („Integrierte Apps“) lesen und merken — die Aufgaben
+    `addin-fassung`, `addin-knopf-fassung` und `addin-senden-fassung` lesen nur das Gemerkte. Der
+    Postfachlauf liest den Katalog ebenfalls; dieser Takt gilt für Installationen ohne Postfächer."""
+    global _last_addin_katalog_run
+    try:
+        import health_check
+        if health_check._addin_soll():
+            erg = health_check.katalog_lesen_sync()
+            if not erg["ok"]:
+                log.warning("scheduler: Add-in-Katalog nicht gelesen: %s", str(erg["fehler"])[:200])
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("scheduler: Add-in-Katalog nicht gelesen: %s", exc)
+    finally:
+        _last_addin_katalog_run = time.monotonic()
+
+
 def _refresh_onprem_mailusers() -> None:
     """Onprem-MailUser-Liste periodisch abgleichen — NUR bei aktivem
     Per-Empfänger-Routing. Läuft im Hauptprozess (settings_store.update ok).
@@ -1151,6 +1170,7 @@ LAUF_NAMEN = {
     "regelzustand_pruefen": "Prüfung der Transportregel",
     "refresh_onprem_mailusers": "Lokale Postfächer abgleichen",
     "teams_katalog": "Teams-Katalog",
+    "addin_katalog": "Add-in-Katalog",
     "sync_ooo": "Abwesenheitsabgleich",
     "sync_notbetrieb": "Notbetrieb abgleichen",
     "direktversand_probe": "Probe des Direktversands",
@@ -1177,7 +1197,7 @@ NUR_NOTBETRIEB_ERLAUBT = frozenset({
 })
 NUR_NOTBETRIEB_RUHT = frozenset({
     "_refresh_mailbox_cache", "_refresh_mailbox_health", "_vorbereitung_pruefen", "_regelzustand_pruefen",
-    "_refresh_onprem_mailusers", "_teams_katalog", "_sync_ooo", "_owa_signatur", "_ews_bereich",
+    "_refresh_onprem_mailusers", "_teams_katalog", "_addin_katalog", "_sync_ooo", "_owa_signatur", "_ews_bereich",
     "_dynamische_gruppen", "_dmarc_berichte", "_ketten_nachtragen",
 })
 
@@ -1246,6 +1266,8 @@ def _loop() -> None:
                 _job('_refresh_onprem_mailusers', _refresh_onprem_mailusers)
             if time.monotonic() - _last_teams_katalog_run > _TEAMS_KATALOG_INTERVAL:
                 _job('_teams_katalog', _teams_katalog)
+            if time.monotonic() - _last_addin_katalog_run > _ADDIN_KATALOG_INTERVAL:
+                _job('_addin_katalog', _addin_katalog)
             if time.monotonic() - _last_ooo_run > _OOO_INTERVAL:
                 _job('_sync_ooo', _sync_ooo)
             if time.monotonic() - _last_notbetrieb_run > _NOTBETRIEB_INTERVAL:
