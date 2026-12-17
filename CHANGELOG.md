@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.19 — 2026-12-17 — Einrichtung: Befehle zum Einspielen einer neuen Add-in-Fassung
+
+- Unter „So stellst du die Add-ins bereit“ gibt es den Abschnitt „Neue Fassung per PowerShell einspielen“. Er zeigt zum Kopieren die Anmeldung (`Connect-OrganizationAddInService`) und je Add-in einen Befehl, der das Manifest herunterlädt und mit `Set-OrganizationAddIn -ProductId … -ManifestPath …` in Integrierte Apps aktualisiert. Die Kennung ist die aus dem Manifest, die Fassung steht am Add-in.
+- Das Gateway führt die Befehle nicht aus: Die Anmeldung des Moduls `O365CentralizedAddInDeployment` ist nur mit einem Administratorkonto am Administrationsrechner möglich.
+
+**Zu tun:** Nichts. Der Weg über das Admin Center bleibt unverändert möglich.
+
 ## v1.17.18 — 2026-12-17 — Veraltete Add-in-Fassung im Admin Center wird als Aufgabe gemeldet
 
 - Steht im Microsoft 365 Admin Center (Integrierte Apps) eine ältere Fassung eines Outlook-Add-ins als im Gateway, erscheint dazu eine Aufgabe, auch wenn die Postfachprüfung keine Fassung liefert. Die Fassung im Admin Center wird zusätzlich einmal täglich gelesen.

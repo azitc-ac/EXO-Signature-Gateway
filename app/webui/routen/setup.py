@@ -226,10 +226,25 @@ async def setup_wizard(
             # Hybrid-Nutzer: Add-ins in Exchange lokal bereitstellen (New-App) —
             # nur, solange es Hybrid-Nutzer geben kann (Option an oder Einträge da).
             "addin_lokal": _addin_lokal(addin_base_url),
+            # Befehle zum Aktualisieren der zentral bereitgestellten Add-ins (nur zum Kopieren).
+            "addin_zentral": _addin_zentral(addin_base_url),
+            "addin_zentral_anmeldung": __import__("webui.routen.addin", fromlist=["x"]).ZENTRAL_ANMELDUNG,
             "webui_port": config.WEBUI_PORT,
             "auto_ausnahme": regel_auto_ausnahme.gemerkt(),
         },
     )
+
+
+def _addin_zentral(base: str) -> list[dict]:
+    """Befehle für „Integrierte Apps“ (addin.zentral_bereitstellung) — leer ohne Außenadresse."""
+    if not base or "://" not in base:
+        return []
+    try:
+        from webui.routen.addin import zentral_bereitstellung
+        return zentral_bereitstellung(base)
+    except Exception as exc:                                # noqa: BLE001
+        log.warning("Einrichtung: Befehle für Integrierte Apps nicht erzeugt: %s", exc)
+        return []
 
 
 def _addin_lokal(base: str) -> list[dict]:

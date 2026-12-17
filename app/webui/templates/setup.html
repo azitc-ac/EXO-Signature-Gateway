@@ -995,6 +995,25 @@
           <li>Neue Fassung: Add-in in <strong>Integrierte Apps</strong> wählen → <strong>Aktualisieren</strong>.
             <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-automatisch-einfügen" target="_blank" rel="noopener">Mehr dazu</a></li>
         </ol>
+        {% if addin_zentral %}
+        <details class="feld-gruppe" id="addin-powershell" style="margin:0 0 8px">
+          <summary>Neue Fassung per PowerShell einspielen</summary>
+          <p class="hint" style="line-height:1.7;margin:8px 0">Am Administrationsrechner in Windows PowerShell, mit einem Administratorkonto: erst anmelden, dann je Add-in den Befehl. Das Gateway führt nichts aus.</p>
+          <div style="display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;margin:0 0 8px">
+            <code id="addin-ps-anmeldung" style="flex:1 1 260px;min-width:0;font-size:12px;background:#f1f5f9;padding:5px 10px;border-radius:4px;border:1px solid #e2e8f0;word-break:break-all;white-space:pre-wrap">{{ addin_zentral_anmeldung }}</code>
+            <button class="btn secondary btn-sm" type="button" onclick="copyManifestUrl(document.getElementById('addin-ps-anmeldung').textContent, 'addin-ps-ok-anmeldung')">Kopieren</button>
+            <span id="addin-ps-ok-anmeldung" style="font-size:11px;color:#15803d;display:none">Kopiert ✓</span>
+          </div>
+          {% for a in addin_zentral %}
+          <div style="margin:10px 0 4px;font-size:12.5px;font-weight:600;color:#374151">{{ a.name }}{% if a.fassung %} · Fassung {{ a.fassung }}{% endif %}</div>
+          <div style="display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;margin:0 0 4px">
+            <code id="addin-ps-{{ a.art }}" style="flex:1 1 260px;min-width:0;font-size:12px;background:#f1f5f9;padding:5px 10px;border-radius:4px;border:1px solid #e2e8f0;word-break:break-all;white-space:pre-wrap">{{ a.befehl }}</code>
+            <button class="btn secondary btn-sm" type="button" onclick="copyManifestUrl(document.getElementById('addin-ps-{{ a.art }}').textContent, 'addin-ps-ok-{{ a.art }}')">Kopieren</button>
+            <span id="addin-ps-ok-{{ a.art }}" style="font-size:11px;color:#15803d;display:none">Kopiert ✓</span>
+          </div>
+          {% endfor %}
+        </details>
+        {% endif %}
         {% if s.APP_ACCESS_POLICY_ENABLED %}
         <p class="hint" id="addin-scope-wartezeit" style="margin:0 0 6px">Least Privilege ist an: Ein neues Postfach bekommt erst nach zwei bis gut drei Stunden eine Signatur — das ist kein Fehler.</p>
         {% endif %}

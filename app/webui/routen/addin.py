@@ -1009,6 +1009,46 @@ def lokal_bereitstellung(base: str) -> list[dict]:
     return aus
 
 
+ZENTRAL_DATEI = {"verfassen": "exo-signatur-verfassen.xml", "knopf": "exo-signatur-addin.xml",
+                 "senden": "exo-signatur-senden.xml"}
+_ZENTRAL_STAND = {"verfassen": "_ADDIN_VERFASSEN_STAND", "knopf": "_ADDIN_MANIFEST_STAND",
+                  "senden": "_ADDIN_SENDEN_STAND"}
+
+
+def zentral_bereitstellung(base: str) -> list[dict]:
+    """Je Add-in der Befehl, der die Fassung in „Integrierte Apps“ (zentrale Bereitstellung) aktualisiert —
+    zum Kopieren, am Administrationsrechner in Windows PowerShell. Das Gateway führt ihn nicht aus: Die Anmeldung
+    des Moduls O365CentralizedAddInDeployment ist nur für ein Administratorkonto möglich.
+
+    `Set-OrganizationAddIn` nimmt eine DATEI (`-ManifestPath`), keine Adresse; der Befehl lädt das Manifest deshalb
+    zuerst herunter. `-ProductId` ist die Kennung aus dem Manifest. EINE Quelle für Einrichtungsseite und Test;
+    Kennung und Adresse kommen aus denselben Funktionen wie bei den Manifesten und der Postfachprüfung.
+    Werte nur als PowerShell-Literal (ps_text)."""
+    import ps_text
+    from webui.routen import addin_senden, addin_verfassen
+    host = kennungs_host(base.split("://")[-1].split(":")[0])
+    namen = addin_namen()
+    aus = []
+    for art, url, kennung in (
+            ("verfassen", base + "/addin/verfassen/manifest.xml", addin_verfassen.addin_id(host)),
+            ("knopf", base + "/addin/manifest.xml", knopf_addin_id(host)),
+            ("senden", base + "/addin/senden/manifest.xml", addin_senden.addin_id(host))):
+        datei = ZENTRAL_DATEI[art]
+        stand = settings_store.get(_ZENTRAL_STAND[art]) or {}
+        aus.append({
+            "art": art, "name": namen[art], "url": url, "kennung": kennung,
+            "fassung": str(stand.get("version") or "") if isinstance(stand, dict) else "",
+            "befehl": (f"Invoke-WebRequest {ps_text.quoted(url)} -OutFile \"$env:TEMP\\{datei}\"\n"
+                       f"Set-OrganizationAddIn -ProductId {ps_text.quoted(kennung)} "
+                       f"-ManifestPath \"$env:TEMP\\{datei}\""),
+        })
+    return aus
+
+
+ZENTRAL_ANMELDUNG = ("Import-Module O365CentralizedAddInDeployment\n"
+                     "Connect-OrganizationAddInService")
+
+
 def manifest_staende_auffrischen() -> None:
     """Fassungen aller Manifeste neu bestimmen, ohne dass jemand sie abruft.
 

@@ -4868,3 +4868,34 @@ def test_self_reiter_stehen_vor_der_antwort_der_smime_optionen(browser, server):
     pg.wait_for_selector("#r-smime:not([hidden])", timeout=8000)
     pg.click("#r-smime")
     pg.wait_for_selector("#p-smime:not([hidden])", timeout=5000)
+
+
+# ── Einrichtung: Befehle zum Einspielen der Add-in-Fassungen ─────────────────
+
+@pytest.mark.parametrize("thema,breite", [("light", 1280), ("dark", 1280), ("light", 320), ("dark", 320)])
+def test_setup_add_in_befehle_sichtbar_ohne_ueberlauf(seite, thema, breite):
+    """Der aufklappbare Abschnitt zeigt Anmeldung und je Add-in einen Befehl mit Kopieren-Knopf, ohne dass die
+    Seite quer rollt. Mit DURCHSICHT_DIR=<Ordner> entstehen Bilder."""
+    import settings_store
+    schluessel = ("ADDIN_ENABLED", "ADDIN_BASE_URL")
+    vorher = {k: settings_store.get(k) for k in schluessel}
+    settings_store.update({"ADDIN_ENABLED": True, "ADDIN_BASE_URL": "https://sig.example"})
+    try:
+        pg = seite("/setup#addin-powershell", breite=breite, thema=thema)
+        assert "/setup" in pg.url
+        abschnitt = pg.locator("#addin-powershell")
+        abschnitt.scroll_into_view_if_needed()
+        if not abschnitt.evaluate("e => e.open"):          # der Anker öffnet ihn bereits; ein Klick schlösse ihn
+            abschnitt.locator("summary").click()
+        for art in ("verfassen", "knopf", "senden"):
+            assert pg.locator(f"#addin-ps-{art}").is_visible(), art
+            assert "Set-OrganizationAddIn" in pg.locator(f"#addin-ps-{art}").inner_text()
+        assert "Connect-OrganizationAddInService" in pg.locator("#addin-ps-anmeldung").inner_text()
+        assert abschnitt.locator("button", has_text="Kopieren").count() == 4
+        assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "Seite läuft über"
+        ziel = os.environ.get("DURCHSICHT_DIR")
+        if ziel:
+            Path(ziel).mkdir(parents=True, exist_ok=True)
+            abschnitt.screenshot(path=str(Path(ziel) / f"add_in_befehle_{thema}_{breite}.png"))
+    finally:
+        settings_store.update(vorher)

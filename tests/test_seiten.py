@@ -811,3 +811,14 @@ def test_self_service_gruppen_und_einzelfreigaben(client):
         assert re.search(r'class="self-tpl-gruppe" value="Vertrieb" onchange="saveSelfTplGroups\(\)"\s*>', html)
     finally:
         setze(settings_store, alt)
+
+
+def test_setup_zeigt_die_befehle_zum_einspielen_der_add_in_fassungen(client):
+    import settings_store as ss
+    import config as _cfg
+    ss.update({"ADMIN_PASSWORD_HASH": "", "ADDIN_ENABLED": True, "ADDIN_BASE_URL": "https://sig.example"})
+    html = client.get("/setup", auth=("admin", _cfg.WEBUI_PASSWORD or "admin")).text
+    assert 'id="addin-powershell"' in html and "Connect-OrganizationAddInService" in html
+    for art in ("verfassen", "knopf", "senden"):
+        assert f'id="addin-ps-{art}"' in html
+    assert html.count("Set-OrganizationAddIn -ProductId") == 3
