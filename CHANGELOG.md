@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.14 — 2026-12-17 — Mehrfach genannte Empfänger werden nur einmal bedient
+
+- Nennt ein Absender dieselbe Empfängeradresse mehrfach (auch in unterschiedlicher Groß-/Kleinschreibung), wird die Mail nur einmal an sie zugestellt. Zuvor kam sie doppelt an.
+
+**Zu tun:** Nichts.
+
 ## v1.17.13 — 2026-12-16 — Keine doppelte Zustellung über einen Neustart hinweg
 
 - Der Schutz vor doppelter Zustellung derselben Einlieferung hielt seine Tabelle nur im Speicher. Startete das Gateway neu, nachdem die Post hinausgegangen war, aber bevor Exchange die Annahme bestätigt bekam, wiederholte Exchange die Einlieferung etwa eine Minute später — und das Gateway stellte dieselbe Nachricht ein zweites Mal nach außen zu. Die Tabelle wird jetzt auch auf der Platte geführt (nur Hashwerte, keine Adressen oder Inhalte): „begonnen“ vor dem Weiterreichen, „gesendet“ unmittelbar danach, noch vor Protokoll und Bilanz. Eine Wiedereinlieferung nach einem Neustart gilt im Fenster von 120 s als Duplikat.

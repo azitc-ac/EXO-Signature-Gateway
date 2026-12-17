@@ -624,6 +624,11 @@ class SignatureHandler:
             antwort = None
         if antwort:
             return antwort
+        # Nennt der Absender dieselbe Adresse mehrfach (auch in anderer Schreibweise), bleibt es EIN Empfänger:
+        # sonst bekäme er die Mail mehrfach zugestellt, und die Bilanz meldete „doppelt bedient“.
+        if address.strip().lower() in {a.strip().lower() for a in envelope.rcpt_tos}:
+            log.info("SMTP: Empfänger %s mehrfach genannt — nur einmal bedient", address)
+            return "250 OK"
         envelope.rcpt_tos.append(address)
         envelope.rcpt_options.extend(rcpt_options)
         return "250 OK"

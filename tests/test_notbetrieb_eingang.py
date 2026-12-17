@@ -639,3 +639,21 @@ def test_rechte_skript_liest_gruppen_und_externe():
                  "Get-UnifiedGroupLinks", "-LinkType Members", "RequireSenderAuthenticationEnabled",
                  "ExternalEmailAddress", "MailUser,MailContact", "RoomList", "gruppen = $gruppen"):
         assert teil in s, teil
+
+
+def test_handler_rcpt_nennt_der_absender_eine_adresse_mehrfach_bleibt_es_ein_empfaenger(notfall):
+    """Mail an dieselbe Adresse mit zwei RCPT TO (auch in anderer Schreibweise): ein Empfänger, sonst zweifache
+    Zustellung und „Empfänger doppelt bedient“ in der Bilanz."""
+    import handler
+
+    class _U:
+        mail_from = "nav@firma.at"
+
+        def __init__(self):
+            self.rcpt_tos, self.rcpt_options = [], []
+    u = _U()
+    h = handler.SignatureHandler()
+    notfall["NOTBETRIEB_AUSGERUFEN"] = False
+    for adr in ("it@firma.at", "IT@Firma.at", " it@firma.at", "andere@firma.at"):
+        assert asyncio.run(h.handle_RCPT(None, _Sitzung(NETZ_IP), u, adr, [])) == "250 OK"
+    assert u.rcpt_tos == ["it@firma.at", "andere@firma.at"]
