@@ -1225,6 +1225,13 @@
     "name": "api_notbetrieb_faktor_zuruecksetzen"
   },
   {
+    "pfad": "/api/notbetrieb/kopie/verwerfen",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_kopie_verwerfen"
+  },
+  {
     "pfad": "/api/notbetrieb/loeschen",
     "methoden": [
       "POST"

@@ -4899,3 +4899,27 @@ def test_setup_add_in_befehle_sichtbar_ohne_ueberlauf(seite, thema, breite):
             abschnitt.screenshot(path=str(Path(ziel) / f"add_in_befehle_{thema}_{breite}.png"))
     finally:
         settings_store.update(vorher)
+
+
+# ── Notbetrieb: Klartext-Reste der Kopie ──────────────────────────────────────
+
+@pytest.mark.parametrize("thema,breite", [("light", 1280), ("dark", 1280), ("light", 320), ("dark", 320)])
+def test_notbetrieb_klartext_hinweis_und_verwerfen_sichtbar(seite, thema, breite, monkeypatch):
+    """Liegen unverschlüsselte Dateien der Kopie vor, steht der rote Hinweis mit Zahl und Knopf „Kopie verwerfen“ in
+    der Karte; die Seite läuft nicht über. Mit DURCHSICHT_DIR=<Ordner> entstehen Bilder."""
+    import notbetrieb
+    import notbetrieb_schluessel as nbs
+    monkeypatch.setattr(notbetrieb, "funktion_aktiv", lambda: True)
+    monkeypatch.setattr(nbs, "kopie_vorhanden", lambda: True)
+    monkeypatch.setattr(nbs, "klartext_stand", lambda: {"ts": 1.0, "anzahl": 1786, "mails": 1785, "datenbank": True})
+    pg = seite("/notbetrieb#nb-verschl-karte", breite=breite, thema=thema)
+    box = pg.locator("#nb-klartext-box")
+    box.scroll_into_view_if_needed()
+    assert box.is_visible()
+    assert "Datenträger: 1786" in box.inner_text() and "Unverschlüsselte" in box.inner_text()
+    assert pg.locator("#nb-kopie-verwerfen").is_visible()
+    assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "Seite läuft über"
+    ziel = os.environ.get("DURCHSICHT_DIR")
+    if ziel:
+        Path(ziel).mkdir(parents=True, exist_ok=True)
+        pg.locator("#nb-verschl-karte").screenshot(path=str(Path(ziel) / f"notbetrieb_klartext_{thema}_{breite}.png"))

@@ -142,6 +142,16 @@
     {% elif verschluesselung == 'gesperrt' %}<strong>Zustand:</strong> gesperrt — Passphrase eingeben.
     {% else %}<strong>Zustand:</strong> noch nicht eingerichtet.{% endif %}
   </p>
+  {% if klartext and klartext.anzahl %}
+  <div id="nb-klartext-box" style="margin:8px 0;background:#fef2f2;border:1px solid #fca5a5;border-radius:6px;padding:10px;color:#991b1b">
+    <strong>Unverschlüsselte Dateien der Kopie auf dem Datenträger: {{ klartext.anzahl }}.</strong>
+    {% if verschluesselung == 'nicht_eingerichtet' %}„Einrichten“ verschlüsselt sie.
+    {% elif verschluesselung == 'gesperrt' %}Gib die Passphrase ein; danach wird der Rest verschlüsselt.
+    {% else %}Der nächste Takt verschlüsselt sie.{% endif %}
+    Oder verwirf die Kopie: Sie baut sich beim nächsten Abgleich aus Exchange neu auf.
+    <div style="margin-top:8px"><button class="btn danger btn-sm" id="nb-kopie-verwerfen" onclick="nbKopieVerwerfen()">Kopie verwerfen</button></div>
+  </div>
+  {% endif %}
   {% if verschluesselung == 'nicht_eingerichtet' %}
   <button class="btn primary btn-sm" id="nb-verschl-einrichten" onclick="nbVerschluesselungEinrichten()">Einrichten</button>
   {% endif %}
@@ -775,6 +785,16 @@ function nbPassphraseAbgelegt(kasten) {
   if (!kasten.checked) return;
   document.getElementById('nb-verschl-passphrase').textContent = '';
   document.getElementById('nb-verschl-passphrase-box').hidden = true;
+}
+
+async function nbKopieVerwerfen() {
+  if (!confirm('Kopie verwerfen? Datenbank und Mails der Kopie werden gelöscht und beim nächsten Abgleich aus Exchange neu aufgebaut. '
+               + 'Im Notbetrieb entstandene, noch nicht zurückgespielte Post verhindert das Löschen.')) return;
+  const d = await knopfAktion('nb-kopie-verwerfen', 'Verwerfe…', () => postJSON('/api/notbetrieb/kopie/verwerfen', {}));
+  if (!d.ok) { showMsg('nb-verschl-msg', 'Nicht verworfen: ' + errText(d), false); return; }
+  const box = document.getElementById('nb-klartext-box');
+  if (box) box.hidden = true;
+  showMsg('nb-verschl-msg', 'Kopie verworfen (' + d.mails + ' Mails). Sie baut sich beim nächsten Abgleich neu auf.', true);
 }
 
 async function nbKeyvault(weg, knopf, text) {

@@ -300,6 +300,107 @@ def klartext_dateien() -> list[Path]:
     return aus
 
 
+def kopie_vorhanden() -> bool:
+    """Liegt überhaupt eine Kopie (Datenbank oder Mails) auf dem Datenträger? Billig: bricht beim ersten Fund ab."""
+    w = _wurzel()
+    return (w / "schatten.db").is_file() or ((w / "mime").is_dir() and any((w / "mime").rglob("*.eml")))
+
+
+def _stand_klartext_pfad() -> Path:
+    return _wurzel() / "klartext_stand.json"
+
+
+def klartext_stand() -> dict:
+    """Ergebnis der letzten Zählung: `{ts, anzahl, mails, datenbank}` oder `{}`. Enthält keinen Schlüssel."""
+    try:
+        return json.loads(_stand_klartext_pfad().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def klartext_pruefen() -> dict:
+    """Takt: zählt die unverschlüsselten Dateien der Kopie und hält das Ergebnis fest; Abnahme und Aufgabe LESEN es
+    nur (sie laufen bei jedem Seitenaufbau, die Zählung öffnet jede Datei). Ohne Kopie wird nichts geschrieben."""
+    import time
+    dateien = klartext_dateien()
+    stand = {"ts": time.time(), "anzahl": len(dateien),
+             "mails": sum(1 for p in dateien if p.suffix == ".eml"),
+             "datenbank": any(p.name == "schatten.db" for p in dateien)}
+    if _wurzel().is_dir():
+        secure_io.write_secret_json(_stand_klartext_pfad(), stand)
+    return stand
+
+
+def klartext_takt() -> dict:
+    """Ein Durchgang des Takts: im entsperrten Zustand Klartext-Reste verschlüsseln (idempotent), danach zählen.
+    Gesperrt oder nicht eingerichtet bleibt der Klartext liegen — er wird gemeldet, nie still verändert."""
+    if entsperrt() and klartext_dateien():
+        try:
+            migrieren()
+        except Exception as exc:                                  # noqa: BLE001 — gemeldet über die Zählung
+            log.warning("notbetrieb: Klartext-Reste nicht verschlüsselt: %s", str(exc)[:200])
+    return klartext_pruefen()
+
+
+def _lokale_ungesichert() -> int:
+    """Im Notbetrieb entstandene Mails, die noch nicht nach Exchange zurückgespielt sind — sie gibt es NUR in der
+    Kopie. Wirft `Gesperrt`, wenn die Datenbank verschlüsselt und nicht entsperrt ist (dann ist es unbekannt)."""
+    import sqlite3
+    db = _wurzel() / "schatten.db"
+    if not db.is_file():
+        return 0
+    abfrage = "SELECT COUNT(*) FROM mails WHERE herkunft = 'lokal' AND zurueck IS NULL"
+    with open(db, "rb") as f:
+        klar = f.read(16) == SQLITE_KOPF
+    try:
+        if klar:
+            con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        else:
+            import sqlcipher3
+            con = sqlcipher3.connect(str(db))
+            con.execute(f"PRAGMA key = \"x'{datenbank_schluessel()}'\"")
+        try:
+            return int(con.execute(abfrage).fetchone()[0])
+        finally:
+            con.close()
+    except (sqlite3.OperationalError, sqlite3.DatabaseError) as exc:
+        if "no such table" in str(exc):
+            return 0
+        raise
+
+
+def verwerfen() -> dict:
+    """Kopie (Datenbank und Mails) löschen; sie baut sich beim nächsten Abgleich aus Exchange neu auf. Die
+    Schlüssel-Umschläge (`schluessel.json`) bleiben. Verweigert, solange der Notfall ausgerufen ist oder Mails
+    in der Kopie liegen, die nur dort existieren (noch nicht nach Exchange zurückgespielt), und wenn das nicht
+    feststellbar ist (verschlüsselt und gesperrt)."""
+    import shutil
+    import notbetrieb
+    with _lock:
+        if notbetrieb.ausgerufen():
+            raise RuntimeError("Der Notfall ist ausgerufen: Die Kopie wird gebraucht und nicht verworfen.")
+        try:
+            offen = _lokale_ungesichert()
+        except Gesperrt:
+            raise RuntimeError("Die Kopie ist gesperrt: Erst die Passphrase eingeben, damit geprüft werden kann, ob "
+                               "sie Post enthält, die nur dort liegt.") from None
+        if offen:
+            raise RuntimeError(f"In der Kopie liegen {offen} im Notbetrieb entstandene Mails, die noch nicht nach "
+                               "Exchange zurückgespielt sind. Erst zurückspielen, dann verwerfen.")
+        with notbetrieb._lock:
+            w = _wurzel()
+            n_mails = sum(1 for _ in (w / "mime").rglob("*.eml")) if (w / "mime").is_dir() else 0
+            if (w / "mime").is_dir():
+                shutil.rmtree(w / "mime")
+            db = w / "schatten.db"
+            hatte_db = db.is_file()
+            for name in ("", "-wal", "-shm", "-journal"):
+                db.with_name(db.name + name).unlink(missing_ok=True)
+        stand = klartext_pruefen()
+    log.warning("notbetrieb: Kopie verworfen (%d Mails, Datenbank %s)", n_mails, "ja" if hatte_db else "nein")
+    return {"mails": n_mails, "datenbank": hatte_db, "stand": stand}
+
+
 def migrieren() -> dict:
     """Bestehende Klartext-Kopien verschlüsseln: erst die Mails (je Datei atomar), dann die Datenbank
     (`sqlcipher_export` in eine neue Datei, die die alte ersetzt). Idempotent; wirft `Gesperrt` ohne Schlüssel."""

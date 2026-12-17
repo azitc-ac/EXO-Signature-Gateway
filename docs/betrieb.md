@@ -511,6 +511,14 @@ Alle Daten bleiben im eigenen Tenant bzw. auf dem eigenen Host — nichts läuft
 | **Betriebsprotokoll** | technische Logzeilen (rotierend) | `LOG_RETENTION_DAYS` |
 | **Secure Message Portal** *(nur wenn genutzt)* | Nachrichteninhalte und Antworten **AES-256-GCM-verschlüsselt**; der Schlüssel liegt im Link-Fragment, nicht in der Datenbank | `SECURE_PORTAL_RETENTION_DAYS` (Vorgabe **14 Tage**), täglicher Cleanup |
 | **SMTP-Relay** *(nur wenn genutzt)* | IP-Adressen der Geräteliste und abgewiesener Quellen samt Absender/Ziel — für die Betriebsübersicht | bis zur manuellen Entfernung |
+| **Notbetrieb-Kopie** *(nur wenn genutzt)* | Mails, Kontakte, Termine der gespiegelten Postfächer in `data/notbetrieb/`, nur verschlüsselt (SQLCipher, AES-256-GCM je Mail); der Schlüssel liegt nie auf der Platte und ist nicht im Backup | Fenster in Tagen (Seite *Notbetrieb*) |
+
+**Plattenverschlüsselung am Host:** Die Verschlüsselung der Notbetrieb-Kopie schützt Dateien, die das Gateway
+schreibt. Alte Fassungen legten die Kopie im Klartext ab; das Gateway verschlüsselt solche Reste, sobald die Kopie
+entsperrt ist, und meldet sie bis dahin als Aufgabe. Auf dem Datenträger können dabei Blöcke der früheren
+Klartext-Dateien zurückbleiben, bis das Dateisystem sie überschreibt. Gegen ein gestohlenes Abbild oder einen
+Datenträger schützt das nur zusammen mit der **Verschlüsselung des Host-Datenträgers** (z. B. BitLocker, LUKS oder
+Azure Disk Encryption). Schalte sie am Host ein.
 
 Die Aufbewahrungsfristen sind in **Einstellungen** änderbar. Ein Backup
 (*Update & Backup*) enthält `data/` und `templates/` — also auch Audit-Log und

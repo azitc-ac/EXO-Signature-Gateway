@@ -168,6 +168,9 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     # sonst erst im Ernstfall auf. Kein `seit` — die Aufgabe entsteht aus dem
     # Zustand, nicht aus einem Update.
     Aufgabe("notbetrieb-bereit", "Notbetrieb bereit machen", abnahme._notbetrieb_lokal, "/notbetrieb", seit="1.17.10"),
+    # Dateien der Kopie ohne Verschlüsselung (Altbestand vor v1.17.9, nie eingerichtet): Vertraulichkeit, daher dringend.
+    Aufgabe("notbetrieb-kopie-verschluesselt", "Notbetrieb-Kopie liegt unverschlüsselt vor",
+            abnahme._notbetrieb_kopie_verschluesselt, "/notbetrieb#nb-verschl-karte", dringend=True, seit="1.17.20"),
     Aufgabe("notbetrieb-keyvault", "Key-Vault-Recht für den Notbetrieb-Schlüssel", abnahme._notbetrieb_keyvault,
             "/notbetrieb#nb-verschl-karte", seit="1.17.12"),
     # Teams-Apps: neue Paketfassung, im Katalog noch die alte. Aus dem

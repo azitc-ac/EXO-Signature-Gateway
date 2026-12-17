@@ -1000,6 +1000,13 @@ def _sync_notbetrieb() -> None:
     """Notbetrieb-Schatten nachführen (nur wenn eingeschaltet)."""
     global _last_notbetrieb_run
     try:
+        # Unabhängig vom Schalter: Dateien einer früheren Fassung oder eines ausgeschalteten Notbetriebs bleiben
+        # sonst unbemerkt im Klartext liegen. Entsperrt: Reste verschlüsseln; immer: zählen (Abnahme, Aufgabe).
+        import notbetrieb_schluessel as _nbs
+        _nbs.klartext_takt()
+    except Exception as exc:                                        # noqa: BLE001
+        log.warning("scheduler: Klartext-Prüfung der Notbetrieb-Kopie fehlgeschlagen: %s", exc)
+    try:
         import notbetrieb
         if notbetrieb.funktion_aktiv():
             import notbetrieb_schluessel

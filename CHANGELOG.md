@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.20 — 2026-12-17 — Notbetrieb: unverschlüsselte Reste der Kopie werden gemeldet und verschlüsselt
+
+- Eine Kopie des Notbetriebs aus einer Fassung vor v1.17.9 liegt im Klartext auf dem Datenträger und blieb es, wenn die Verschlüsselung nie eingerichtet wurde. Das Gateway zählt jetzt alle 15 Minuten die unverschlüsselten Dateien (Mails und Datenbank), auch bei ausgeschaltetem Notbetrieb.
+- Liegen Reste vor, erscheint die dringende Aufgabe „Notbetrieb-Kopie liegt unverschlüsselt vor“ (Banner), dazu ein roter Hinweis auf der Seite Notbetrieb. Ist die Kopie entsperrt, verschlüsselt der Takt die Reste selbst. Ohne Einrichtung oder gesperrt bleibt der Klartext unverändert liegen und wird gemeldet.
+- Neuer Knopf „Kopie verwerfen“ (mit Rückfrage): löscht Datenbank und Mails der Kopie; sie baut sich beim nächsten Abgleich aus Exchange neu auf. Der Knopf verweigert, solange der Notfall ausgerufen ist, solange in der Kopie Post liegt, die im Notbetrieb entstand und noch nicht nach Exchange zurückgespielt ist, und wenn die Kopie verschlüsselt und gesperrt ist.
+- Betriebshinweis in der Dokumentation: Gegen ein gestohlenes Abbild schützt die Verschlüsselung der Kopie nur zusammen mit der Verschlüsselung des Host-Datenträgers; Blöcke früherer Klartext-Dateien können bis zum Überschreiben zurückbleiben.
+
+**Zu tun:** Folge der Aufgabe, falls sie erscheint: Notbetrieb → Verschlüsselung der Kopie → „Einrichten“ (verschlüsselt die vorhandene Kopie, die Passphrase wird einmal angezeigt) oder „Kopie verwerfen“. Schalte außerdem die Verschlüsselung des Host-Datenträgers ein.
+
 ## v1.17.19 — 2026-12-17 — Einrichtung: Befehle zum Einspielen einer neuen Add-in-Fassung
 
 - Unter „So stellst du die Add-ins bereit“ gibt es den Abschnitt „Neue Fassung per PowerShell einspielen“. Er zeigt zum Kopieren die Anmeldung (`Connect-OrganizationAddInService`) und je Add-in einen Befehl, der das Manifest herunterlädt und mit `Set-OrganizationAddIn -ProductId … -ManifestPath …` in Integrierte Apps aktualisiert. Die Kennung ist die aus dem Manifest, die Fassung steht am Add-in.

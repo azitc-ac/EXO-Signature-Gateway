@@ -122,6 +122,7 @@ async def notbetrieb_page(request: Request, _user: str = Depends(_require_admin)
             "direkt": direktversand.einstellungen(),
             "verschluesselung": notbetrieb_schluessel.zustand(),
             "verschluesselung_kv": notbetrieb_schluessel.hat_keyvault_umschlag(),
+            "klartext": notbetrieb_schluessel.klartext_stand() if notbetrieb_schluessel.kopie_vorhanden() else {},
             "kv_konfiguriert": keyvault.is_configured(),
             "onprem_ziel": str(settings_store.get("NOTBETRIEB_ONPREM_ZIEL") or ""),
             "routing_ziele": sorted(domain_routing.ziele()),
@@ -205,6 +206,17 @@ async def _keyvault_probe_und_umschlag(vorspann: str) -> dict:
     if not ok:
         text += " Eine frisch gesetzte Rolle wirkt in Azure erst nach einigen Minuten — dann „Key Vault prüfen“."
     return {"ok": ok, "text": ((vorspann + " ") if vorspann else "") + text, "error": "" if ok else text}
+
+
+@router.post("/api/notbetrieb/kopie/verwerfen")
+async def api_kopie_verwerfen(_user: str = Depends(_require_admin)):
+    """Kopie (Datenbank und Mails) löschen; sie baut sich aus Exchange neu auf. Verweigert bei ausgerufenem Notfall
+    und bei Post, die nur in der Kopie liegt (notbetrieb_schluessel.verwerfen)."""
+    try:
+        erg = await asyncio.to_thread(notbetrieb_schluessel.verwerfen)
+    except RuntimeError as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=409)
+    return JSONResponse({"ok": True, **erg}, headers={"Cache-Control": "no-store"})
 
 
 @router.post("/api/notbetrieb/verschluesselung/pruefen")
