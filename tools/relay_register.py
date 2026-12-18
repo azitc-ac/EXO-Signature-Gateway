@@ -72,6 +72,10 @@ MERKMALE = {
 # nicht: Neue Funktionen — und neue Merkmale in bekannten — mit Relay-Bezug müssen
 # im Stand stehen, nachdem im Relay entschieden wurde (nachgezogen oder nicht).
 PORTIERT_STAND = Path("tools") / "relay_portiert_stand.json"
+# Die Standdatei ist öffentlich und nennt die Merkmale beschreibend, nicht als Kürzel.
+STAND_NAMEN = {"K1": "bibliothek", "K3": "einstellung", "K5": "anmeldung",
+               "K6": "modulimport", "unlesbar": "unlesbar"}
+STAND_KUERZEL = {v: k for k, v in STAND_NAMEN.items()}
 
 
 def merkmale_der_datei(pfad: Path) -> list[str]:
@@ -152,7 +156,9 @@ def portiert_stand_lesen(gateway: Path) -> dict:
     if not datei.is_file():
         return {}
     import json
-    return json.loads(datei.read_text(encoding="utf-8"))
+    roh = json.loads(datei.read_text(encoding="utf-8"))
+    return {pfad: {fn: [STAND_KUERZEL.get(m, m) for m in ms] for fn, ms in funktionen.items()}
+            for pfad, funktionen in roh.items()}
 
 
 def portiert_pruefen(rep, register: dict, gateway: Path) -> int:
@@ -314,7 +320,8 @@ def stand_schreiben(relay: Path, gateway: Path = GATEWAY) -> None:
     stand = {}
     for pfad, e in sorted(register.items()):
         if isinstance(e, dict) and e.get("status") == "portiert" and (gateway / pfad).is_file():
-            stand[pfad] = funktionen_mit_bezug(gateway / pfad)
+            stand[pfad] = {fn: [STAND_NAMEN.get(m, m) for m in ms]
+                           for fn, ms in funktionen_mit_bezug(gateway / pfad).items()}
     (gateway / PORTIERT_STAND).write_text(
         json.dumps(stand, indent=1, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
 

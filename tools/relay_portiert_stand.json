@@ -2,210 +2,229 @@
  "app/ablehnung.py": {},
  "app/config.py": {
   "<modul>": [
-   "K3",
-   "K5"
+   "einstellung",
+   "anmeldung"
   ]
  },
  "app/domain_routing.py": {
   "_intern": [
-   "K6"
+   "modulimport"
   ],
   "_tenant_routen": [
-   "K3"
+   "einstellung"
   ],
   "aufloesen": [
-   "K3"
+   "einstellung"
   ],
   "loesche_ziel": [
-   "K3"
+   "einstellung"
   ],
   "oeffentliche_ziele": [
-   "K3"
+   "einstellung"
   ],
   "setze_tenant_route": [
-   "K3"
+   "einstellung"
   ],
   "setze_ziel": [
-   "K3"
+   "einstellung"
   ],
   "ziele": [
-   "K3"
+   "einstellung"
+  ]
+ },
+ "app/exo_erkennung.py": {
+  "_adresse_reicht": [
+   "modulimport"
+  ],
+  "_anderer_weg": [
+   "modulimport"
   ]
  },
  "app/handler.py": {
   "<modul>": [
-   "K1",
-   "K6"
+   "bibliothek",
+   "modulimport"
   ],
   "SignatureHandler._handle_DATA": [
-   "K3",
-   "K5",
-   "K6"
+   "einstellung",
+   "anmeldung",
+   "modulimport"
   ],
   "SignatureHandler.handle_PROXY": [
-   "K6"
+   "modulimport"
   ],
   "_send_ndr": [
-   "K3"
+   "einstellung"
   ]
  },
  "app/main.py": {
   "<modul>": [
-   "K1",
-   "K6"
+   "bibliothek",
+   "modulimport"
   ],
   "_LenientSMTP._clientzert_protokollieren": [
-   "K6"
+   "modulimport"
   ],
   "_LenientSMTP.connection_lost": [
-   "K6"
+   "modulimport"
   ],
   "_LenientSMTP.connection_made": [
-   "K6"
+   "modulimport"
   ],
   "_build_tls_context": [
-   "K6"
+   "modulimport"
   ],
   "_run_smtp": [
-   "K5"
+   "anmeldung"
   ],
   "_submission_authenticator": [
-   "K1",
-   "K5"
+   "bibliothek",
+   "anmeldung"
   ]
  },
  "app/reinject.py": {
   "<modul>": [
-   "K1",
-   "K6"
+   "bibliothek",
+   "modulimport"
   ],
   "_eingang_ablegen": [
-   "K6"
+   "modulimport"
   ],
   "_send_smtp": [
-   "K3"
+   "einstellung"
   ],
   "_senden": [
-   "K6"
+   "modulimport"
+  ]
+ },
+ "app/scheduler.py": {
+  "_aufraeumen_taeglich": [
+   "modulimport"
+  ],
+  "_check_smtp_cert": [
+   "modulimport"
+  ],
+  "_refresh_smtp_acl": [
+   "modulimport"
   ]
  },
  "app/settings_store.py": {
   "<modul>": [
-   "K3",
-   "K5"
+   "einstellung",
+   "anmeldung"
   ],
   "_migrate_v6_to_v7": [
-   "K3"
+   "einstellung"
   ],
   "reinject_mode": [
-   "K3"
+   "einstellung"
   ]
  },
  "app/setup_wizard.py": {
   "run_post_auth_setup": [
-   "K3"
+   "einstellung"
   ]
  },
  "app/smtp_acl.py": {
   "is_allowed": [
-   "K3"
+   "einstellung"
   ]
  },
  "app/smtp_senden.py": {
   "<modul>": [
-   "K1"
+   "bibliothek"
   ]
  },
  "app/tls_acme_dns.py": {},
  "app/tls_ausgehend.py": {
   "<modul>": [
-   "K1"
+   "bibliothek"
   ]
  },
  "app/tls_cert.py": {},
  "app/tls_erneuerung.py": {},
  "app/web_listener.py": {
   "<modul>": [
-   "K1"
+   "bibliothek"
   ]
  },
  "app/webui/app.py": {
   "<modul>": [
-   "K1"
+   "bibliothek"
   ],
   "api_smtp_acl_refresh": [
-   "K6"
+   "modulimport"
   ],
   "api_smtp_acl_status": [
-   "K3",
-   "K6"
+   "einstellung",
+   "modulimport"
   ],
   "config_view": [
-   "K3"
+   "einstellung"
   ]
  },
  "app/webui/deps.py": {
   "_lernmodus_rest_min": [
-   "K6"
+   "modulimport"
   ],
   "_smtp_relay_aktiv": [
-   "K3"
+   "einstellung"
   ]
  },
  "app/webui/routen/relay.py": {
   "<modul>": [
-   "K6"
+   "modulimport"
   ],
   "_identitaeten_liste": [
-   "K6"
+   "modulimport"
   ],
   "_routing_statistik": [
-   "K6"
+   "modulimport"
   ],
   "_zustand": [
-   "K3"
+   "einstellung"
   ],
   "api_relay_domaenen": [
-   "K3"
+   "einstellung"
   ],
   "api_relay_identitaet": [
-   "K3"
+   "einstellung"
   ],
   "api_relay_lernmodus": [
-   "K3"
+   "einstellung"
   ],
   "api_relay_liste": [
-   "K3",
-   "K5"
+   "einstellung",
+   "anmeldung"
   ],
   "api_relay_routing_ereignisse": [
-   "K6"
+   "modulimport"
   ],
   "api_relay_stats": [
-   "K6"
+   "modulimport"
   ]
  },
  "app/webui/routen/settings.py": {
   "_addin_modus_sperre": [
-   "K3"
+   "einstellung"
   ],
   "api_smtp_cert_info": [
-   "K6"
+   "modulimport"
   ],
   "api_smtp_cert_remove": [
-   "K6"
+   "modulimport"
   ],
   "api_smtp_cert_save": [
-   "K6"
+   "modulimport"
   ],
   "settings_save": [
-   "K3",
-   "K6"
+   "einstellung",
+   "modulimport"
   ]
  },
  "app/webui/routen/setup.py": {
   "setup_wizard": [
-   "K3"
+   "einstellung"
   ]
  }
 }

@@ -201,7 +201,7 @@ def _stand(gw, inhalt: str):
 def test_portiert_neue_funktion_mit_bezug_ist_rot(tmp_path):
     alt = "def bekannt(s):\n    return s.auth_data\n"
     gw, relay = _baeume(tmp_path, {"handler.py": alt}, PORTIERT, relay_dateien=["app/handler.py"])
-    _stand(gw, '{"app/handler.py": {"bekannt": ["K5"]}}')
+    _stand(gw, '{"app/handler.py": {"bekannt": ["anmeldung"]}}')
     assert _lauf(gw, relay).problems == []                       # Bestand ist bekannt
     (gw / "app" / "handler.py").write_text(
         alt + "def neu(s):\n    return s.auth_data\n", encoding="utf-8")
@@ -221,7 +221,7 @@ def test_portiert_neuer_zweig_in_bekannter_funktion_ist_rot(tmp_path):
         encoding="utf-8")
     probleme = _lauf(gw, relay).problems
     assert len(probleme) == 1 and "neue Funktion mit Relay-Bezug: f (K5)" in probleme[0]
-    _stand(gw, '{"app/handler.py": {"f": ["K5"]}}')              # Stand nachgezogen
+    _stand(gw, '{"app/handler.py": {"f": ["anmeldung"]}}')              # Stand nachgezogen
     assert _lauf(gw, relay).problems == []
     (gw / "app" / "handler.py").write_text(
         "def f(x):\n    import smtplib\n    if get('SUBMISSION_ENABLED'):\n        smtplib.SMTP()\n    return x\n",
@@ -238,8 +238,7 @@ def test_portiert_funktion_ohne_bezug_bleibt_gruen(tmp_path):
 def test_portierter_stand_des_echten_baums_ist_aktuell():
     """Der eingecheckte Stand deckt die echten portierten Dateien — sonst wäre die
     Prüfung bei jedem Lauf rot oder ein Werkzeug ohne Urteil."""
-    import json
-    stand = json.loads((WURZEL / "tools" / "relay_portiert_stand.json").read_text(encoding="utf-8"))
+    stand = rr.portiert_stand_lesen(WURZEL)
     assert "app/handler.py" in stand and "app/main.py" in stand
     for pfad in ("app/handler.py", "app/main.py", "app/webui/routen/relay.py", "app/setup_wizard.py"):
         ist = rr.funktionen_mit_bezug(WURZEL / pfad)
