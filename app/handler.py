@@ -1590,6 +1590,7 @@ class SignatureHandler:
             # Der Vermerk „[verschlüsselt]“ im Betreff ist nur Anzeige und löst nichts aus: Bei
             # Antworten schaltet das Add-in „Verschlüsseln“ sichtbar vor (Kopf unten).
             _enc_ausdruecklich = wants_encryption
+            _enc_standard = False        # Verschlüsselung nur aus der Standardwahl des Nutzers (S/MIME-Optionen)
 
             # ── Wahl der Knöpfe im Add-in „Senden & S/MIME“ (Kopf X-Exo-Smime) ──
             # Der Kopf geht nie hinaus; der Betreff-Auslöser hat Vorrang.
@@ -1624,7 +1625,8 @@ class SignatureHandler:
                 log.info("Knopf „keine S/MIME-Signatur“ (%s) für %s", smime_kopf.KOPF, sender)
             # Standardwahl „alle Mails verschlüsseln“ (nur mit Gateway-Portal, wirksam() prüft es): gilt, solange
             # kein ausdrücklicher Wunsch vorliegt (Knopf „Signieren“/„keine“, Betreff-Trigger). Rein interne Mails
-            # bleiben normal; die Wahl ist nie „ausdrücklich“ (kein Bericht an den Absender, wenn S/MIME für ihn aus ist).
+            # bleiben normal. Ist S/MIME für den Absender nicht freigegeben, endet die Mail wie bei #enc, Knopf
+            # oder Regel in einer Unzustellbarkeitsmeldung — nie im Klartext.
             if (not wants_encryption and not suppress_smime_sig and smime_optionen.aktiv()
                     and str(_kopf_wert or "").strip().lower() not in ("signieren", "keine")
                     and smime_optionen.wirksam(sender)["verschluesseln"]):
@@ -1633,6 +1635,8 @@ class SignatureHandler:
                     (msg.get_all("To") or []) + (msg.get_all("Cc") or [])) if a]
                 if not (recipients and _intern_std.alle_intern(list(recipients) + _std_adressen)):
                     wants_encryption = True
+                    _enc_ausdruecklich = True
+                    _enc_standard = True
                     log.info("S/MIME-Optionen: Standard „verschlüsseln“ für %s", sender)
             # Standardwahl des Nutzers (S/MIME-Optionen): „nicht signieren“, solange kein
             # ausdrücklicher Wunsch (Knopf, Betreff) vorliegt. Betreff-Trigger #enc bleibt unberührt.
@@ -2106,6 +2110,11 @@ class SignatureHandler:
                 if _enc_ausdruecklich:
                     # Nie im Klartext hinaus.
                     _send_ndr(sender, recipients, override_body=(
+                        "Ihre E-Mail wurde NICHT versandt: Ihre S/MIME-Optionen verschlüsseln alle "
+                        "Mails, S/MIME ist für Ihr Postfach aber nicht freigegeben.\n\n"
+                        "Bitte wenden Sie sich an Ihren Administrator oder schalten Sie in Ihren "
+                        "S/MIME-Optionen „Alle Mails standardmäßig verschlüsseln“ aus.\n"
+                        if _enc_standard else
                         "Ihre E-Mail wurde NICHT versandt: Sie haben Verschlüsselung "
                         "verlangt, S/MIME ist für Ihr Postfach aber nicht freigegeben.\n\n"
                         "Bitte wenden Sie sich an Ihren Administrator oder entfernen Sie "

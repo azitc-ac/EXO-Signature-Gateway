@@ -407,3 +407,44 @@ def test_portal_ausfall_fuer_alle_wird_nicht_als_portal_protokolliert(anlage):
     assert _lauf("Vertrag #enc").startswith("250")
     assert anlage["ereignisse"] == ["smime_encrypt_fehler"]
     assert len(anlage["ndr"]) == 1
+
+
+def _standard_verschluesseln(anlage):
+    """Der Nutzer hat in den S/MIME-Optionen „Alle Mails standardmäßig verschlüsseln“ gewählt."""
+    import smime_optionen
+    mp = anlage["mp"]
+    mp.setattr(smime_optionen, "aktiv", lambda: True)
+    mp.setattr(smime_optionen, "wirksam", lambda a, eigene=None: {
+        "signieren": True, "zertifikatshinweis": False, "hinweis_art": True, "hinweis_ohne": True,
+        "verschluesseln": True})
+    import intern
+    mp.setattr(intern, "alle_intern", lambda adressen: False)
+
+
+def test_standardwahl_verschluesseln_ohne_freigabe_ndr_statt_klartext(anlage):
+    _standard_verschluesseln(anlage)
+    anlage["werte"]["MAILBOX_CONFIG"][ABS]["smime"] = False
+    aufrufe = _verschluesselung(anlage, (ENC, []))
+    assert _lauf("Vertrag").startswith("250")
+    assert anlage["zugestellt"] == [] and aufrufe == []
+    (s, m, text), = anlage["ndr"]
+    assert s == ABS and "nicht freigegeben" in text
+    assert "standardmäßig verschlüsseln" in text and "#enc" not in text
+    assert anlage["ereignisse"] == ["smime_encrypt_fehler"]
+
+
+def test_standardwahl_verschluesseln_mit_freigabe_verschluesselt(anlage):
+    # Gegenprobe zum Test oben: derselbe Aufbau, S/MIME freigegeben → verschlüsselt, keine Meldung.
+    _standard_verschluesseln(anlage)
+    aufrufe = _verschluesselung(anlage, (ENC, []))
+    assert _lauf("Vertrag").startswith("250")
+    assert aufrufe == [[EMPF]] and anlage["ndr"] == []
+    assert anlage["ereignisse"] == ["smime_encrypted"]
+
+
+def test_enc_ohne_freigabe_behaelt_den_text_mit_trigger(anlage):
+    anlage["werte"]["MAILBOX_CONFIG"][ABS]["smime"] = False
+    _verschluesselung(anlage, (ENC, []))
+    assert _lauf("Vertrag #enc").startswith("250")
+    (_, _, text), = anlage["ndr"]
+    assert "#enc" in text and "standardmäßig" not in text

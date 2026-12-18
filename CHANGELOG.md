@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.28 — 2026-12-18 — Standardwahl „verschlüsseln“ ohne S/MIME-Freigabe: Meldung statt Klartext
+
+- Hat ein Nutzer in den S/MIME-Optionen „Alle Mails standardmäßig verschlüsseln“ gewählt, S/MIME ist für sein Postfach aber nicht freigegeben, ging die Mail bisher unverschlüsselt hinaus. Jetzt wird sie nicht versandt, und der Absender erhält eine Unzustellbarkeitsmeldung mit Grund — wie bei `#enc`, beim Knopf „Verschlüsseln“ und bei einer Verschlüsselungsregel. Die Meldung nennt als Ausweg, die Standardwahl in den S/MIME-Optionen auszuschalten oder den Administrator zu fragen.
+
+**Zu tun:** Nichts. Wer die Standardwahl nutzt, braucht S/MIME-Freigabe für das Postfach (Postfächer → S/MIME).
+
 ## v1.17.27 — 2026-12-18 — Debug-Aufzeichnung statt automatischem Abfangen von ACME-Testmails
 
 - Das Debug-Werkzeug „MIME-Observatorium“ fing bisher jede Mail mit „ACME: TEST-“ im Betreff oder mit dem Kopf `X-ACME-Observatory` im Arbeitsspeicher ab, ohne dass ein Admin es einschaltete. Das entfällt. Stattdessen gibt es im Debug-Tab die Karte **Aufzeichnung**, ab Werk aus.
