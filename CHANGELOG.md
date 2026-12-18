@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.23 — 2026-12-18 — Private Mails (#privat) entfallen später: Aufgabe und Hinweis
+
+- „Private Mails“ (Kürzel `#privat` im Betreff oder Wahl „Privat“ im Verfassen-Add-in) entfällt frühestens mit Version 1.19: Solche Mails bekommen dann die normale Signatur samt Banner und Disclaimer. Bis dahin ändert sich nichts.
+- Ist die Funktion eingerichtet (Schalter an oder Zuordnungen vorhanden), erscheint die Aufgabe „Private Mails (#privat) entfallen — Umstieg prüfen“ und im Abschnitt Einstellungen → Signatur → Erweitert → Private Mails ein Hinweis. Ohne Einrichtung wird der Abschnitt nicht mehr angezeigt.
+
+**Zu tun:** Nur wenn die Aufgabe erscheint: Schalte „Private Signaturen erlauben“ aus und entferne die Zuordnungen. Mails mit dem Kürzel erhalten danach die normale Signatur.
+
 ## v1.17.22 — 2026-12-17 — Notbetrieb: Die Kopie wird nur noch mit der Passphrase entsperrt
 
 - Der Key-Vault-Weg für die Kopie des Notbetriebs entfällt, damit der Notbetrieb bei einem Ausfall der Microsoft-Dienste nicht wieder von Azure abhängt. Entfernt sind die Knöpfe „Key-Vault-Recht setzen“ und „Key Vault prüfen“ auf der Seite Notbetrieb, die tägliche Probe, die Aufgabe „Key-Vault-Recht für den Notbetrieb-Schlüssel“ und das automatische Entsperren beim Start.

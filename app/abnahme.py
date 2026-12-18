@@ -1455,6 +1455,24 @@ def _key_vault_zugriff() -> dict:
     return _punkt(name, OK, "Datenzugriff auf den Key Vault vorhanden.")
 
 
+PRIVAT_ENTFAELLT_AB = "1.19"
+
+
+def _privat_entfaellt() -> dict:
+    """Private Mails (#privat) entfallen: Mails mit dem Kürzel bekommen dann die normale Signatur. Nur lokal; die
+    Aufgabe erscheint bei bestehender Einrichtung und verschwindet, sobald Schalter und Zuordnungen weg sind."""
+    name = "Private Mails (#privat) entfallen"
+    import policies
+    if not policies.privat_altstand():
+        return _punkt(name, ENTFAELLT, "Private Mails sind nicht eingerichtet.")
+    return _punkt(name, OFFEN,
+                  f"Private Mails (#privat) entfallen frühestens mit Version {PRIVAT_ENTFAELLT_AB}: Mails mit dem Kürzel "
+                  "und im Add-in gewählte „Privat“-Mails bekommen dann die normale Signatur samt Banner und Disclaimer. "
+                  "Bis dahin bleibt alles unverändert.",
+                  "Einstellungen → Signatur → Erweitert → Private Mails: ausschalten und die Zuordnungen entfernen. "
+                  "Solche Mails erhalten danach die normale Signatur.")
+
+
 def _notbetrieb_passphrase() -> dict:
     """Notbetrieb: Ist die Kopie entsperrt, und weiß jemand die Passphrase? Nur lokal. Die Kopie entsperrt sich nach
     einem Neustart nicht von selbst; ohne bekannte Passphrase ist sie danach nicht mehr lesbar."""
@@ -1605,7 +1623,7 @@ PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmel
               _smime_regeln_stand,
               _bestand_durchsicht, _tenant_herkunft, _quell_ip_liste, _exo_erkennung,
               _tenant_ohne_kennung_anhaltend, _quell_ip_liste_leer, _graph_rueckfall,
-              _csp_berichte, _notbetrieb_lokal, _notbetrieb_passphrase, _notbetrieb_kopie_verschluesselt, _teams_katalog_signatur, _teams_katalog_notfall)
+              _csp_berichte, _notbetrieb_lokal, _privat_entfaellt, _notbetrieb_passphrase, _notbetrieb_kopie_verschluesselt, _teams_katalog_signatur, _teams_katalog_notfall)
 
 
 # Modus „Add-in“ (REINJECT_MODE=addin): Nichts fließt durch das Gateway — es gibt
@@ -1636,6 +1654,7 @@ NUR_MIT_GATEWAY = {
     "_quell_ip_liste_leer": "Liste der Exchange-Bereiche leer",
     "_graph_rueckfall": "Graph-Rückfall für eigene Post",
     "_notbetrieb_lokal": "Notbetrieb",
+    "_privat_entfaellt": "Private Mails (#privat) entfallen",
     "_notbetrieb_passphrase": "Passphrase der Notbetrieb-Kopie",
     "_notbetrieb_kopie_verschluesselt": "Notbetrieb-Kopie verschlüsselt",
     "_wartende_zertifikate": "Wartende Empfängerzertifikate",

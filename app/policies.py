@@ -608,6 +608,13 @@ def gateway_signiert_intern(vorlagen: dict) -> bool:
             or (settings_store.get("INTERN_OHNE_ADDIN") is True and bool(vorlagen.get("intern"))))
 
 
+def privat_altstand() -> bool:
+    """Ist „Private Mails“ (#privat) in dieser Installation eingerichtet? EINE Quelle für die Aufgabe (abnahme) und
+    die Anzeige: Nur wer die Funktion nutzt, sieht den Abschnitt und die Aufgabe."""
+    tab = settings_store.get("PRIVAT_SIGNATUREN")
+    return settings_store.get("PRIVAT_SIG_AKTIV") is True or (isinstance(tab, dict) and bool(tab))
+
+
 def privat_vorlage(sender: str) -> str:
     """Private Signatur von `sender` — "" wenn private Mails ausgeschaltet sind
     oder das Postfach keine hat. Nur Postfächer mit Eintrag dürfen privat senden:

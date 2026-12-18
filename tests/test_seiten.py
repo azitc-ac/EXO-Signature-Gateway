@@ -822,3 +822,16 @@ def test_setup_zeigt_die_befehle_zum_einspielen_der_add_in_fassungen(client):
     for art in ("verfassen", "knopf", "senden"):
         assert f'id="addin-ps-{art}"' in html
     assert html.count("Set-OrganizationAddIn -ProductId") == 3
+
+
+def test_privat_abschnitt_und_hinweis_nur_bei_bestehender_einrichtung(client):
+    import config as _cfg
+    import settings_store as ss
+    auth = ("admin", _cfg.WEBUI_PASSWORD or "admin")
+    ss.update({"ADMIN_PASSWORD_HASH": "", "PRIVAT_SIG_AKTIV": False, "PRIVAT_SIGNATUREN": {}})
+    html = client.get("/settings/signature", auth=auth).text
+    assert 'id="privat-mails"' in html and 'id="privat-mails" hidden' in html
+    ss.update({"PRIVAT_SIG_AKTIV": True})
+    html = client.get("/settings/signature", auth=auth).text
+    assert 'id="privat-mails" hidden' not in html and 'id="privat-entfaellt"' in html
+    assert "Entfällt in einer späteren Fassung" in html

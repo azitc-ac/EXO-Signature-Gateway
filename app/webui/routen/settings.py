@@ -268,6 +268,7 @@ async def settings_signature_page(request: Request, user: str = Depends(_require
             "custom_var_entra_fields": graph_client.CUSTOM_VAR_ENTRA_FIELDS,
             # Auswahl für „Private Mails“ (PRIVAT_SIGNATUREN).
             "signatur_vorlagen": signature_engine.list_templates("signatur"),
+            "privat_altstand": __import__("policies").privat_altstand(),
             # Feldliste für „Alle Variablen“ — dieselbe, die der Baukasten prüft.
             "user_felder": __import__("template_builder").USER_FELDER,
             "regel_stand": _regel_stand(),
