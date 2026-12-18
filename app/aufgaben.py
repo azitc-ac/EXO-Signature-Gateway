@@ -169,9 +169,6 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     # Zustand, nicht aus einem Update.
     Aufgabe("notbetrieb-bereit", "Notbetrieb bereit machen", abnahme._notbetrieb_lokal, "/notbetrieb", seit="1.17.10"),
     # Dateien der Kopie ohne Verschlüsselung (Altbestand vor v1.17.9, nie eingerichtet): Vertraulichkeit, daher dringend.
-    # Private Mails (#privat) entfallen in einer späteren Fassung: nur bei bestehender Einrichtung.
-    Aufgabe("privat-entfaellt", "Private Mails (#privat) entfallen — Umstieg prüfen",
-            abnahme._privat_entfaellt, "/settings/signature#privat-mails", seit="1.17.23"),
     # Gesperrt (nach jedem Neustart) oder Passphrase nie bestätigt: im Ernstfall wäre die Kopie nicht lesbar.
     Aufgabe("notbetrieb-passphrase", "Passphrase der Notbetrieb-Kopie eingeben und bestätigen",
             abnahme._notbetrieb_passphrase, "/notbetrieb#nb-verschl-karte", dringend=True, seit="1.17.21"),
