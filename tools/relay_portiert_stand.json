@@ -1,0 +1,211 @@
+{
+ "app/ablehnung.py": {},
+ "app/config.py": {
+  "<modul>": [
+   "K3",
+   "K5"
+  ]
+ },
+ "app/domain_routing.py": {
+  "_intern": [
+   "K6"
+  ],
+  "_tenant_routen": [
+   "K3"
+  ],
+  "aufloesen": [
+   "K3"
+  ],
+  "loesche_ziel": [
+   "K3"
+  ],
+  "oeffentliche_ziele": [
+   "K3"
+  ],
+  "setze_tenant_route": [
+   "K3"
+  ],
+  "setze_ziel": [
+   "K3"
+  ],
+  "ziele": [
+   "K3"
+  ]
+ },
+ "app/handler.py": {
+  "<modul>": [
+   "K1",
+   "K6"
+  ],
+  "SignatureHandler._handle_DATA": [
+   "K3",
+   "K5",
+   "K6"
+  ],
+  "SignatureHandler.handle_PROXY": [
+   "K6"
+  ],
+  "_send_ndr": [
+   "K3"
+  ]
+ },
+ "app/main.py": {
+  "<modul>": [
+   "K1",
+   "K6"
+  ],
+  "_LenientSMTP._clientzert_protokollieren": [
+   "K6"
+  ],
+  "_LenientSMTP.connection_lost": [
+   "K6"
+  ],
+  "_LenientSMTP.connection_made": [
+   "K6"
+  ],
+  "_build_tls_context": [
+   "K6"
+  ],
+  "_run_smtp": [
+   "K5"
+  ],
+  "_submission_authenticator": [
+   "K1",
+   "K5"
+  ]
+ },
+ "app/reinject.py": {
+  "<modul>": [
+   "K1",
+   "K6"
+  ],
+  "_eingang_ablegen": [
+   "K6"
+  ],
+  "_send_smtp": [
+   "K3"
+  ],
+  "_senden": [
+   "K6"
+  ]
+ },
+ "app/settings_store.py": {
+  "<modul>": [
+   "K3",
+   "K5"
+  ],
+  "_migrate_v6_to_v7": [
+   "K3"
+  ],
+  "reinject_mode": [
+   "K3"
+  ]
+ },
+ "app/setup_wizard.py": {
+  "run_post_auth_setup": [
+   "K3"
+  ]
+ },
+ "app/smtp_acl.py": {
+  "is_allowed": [
+   "K3"
+  ]
+ },
+ "app/smtp_senden.py": {
+  "<modul>": [
+   "K1"
+  ]
+ },
+ "app/tls_acme_dns.py": {},
+ "app/tls_ausgehend.py": {
+  "<modul>": [
+   "K1"
+  ]
+ },
+ "app/tls_cert.py": {},
+ "app/tls_erneuerung.py": {},
+ "app/web_listener.py": {
+  "<modul>": [
+   "K1"
+  ]
+ },
+ "app/webui/app.py": {
+  "<modul>": [
+   "K1"
+  ],
+  "api_smtp_acl_refresh": [
+   "K6"
+  ],
+  "api_smtp_acl_status": [
+   "K3",
+   "K6"
+  ],
+  "config_view": [
+   "K3"
+  ]
+ },
+ "app/webui/deps.py": {
+  "_lernmodus_rest_min": [
+   "K6"
+  ],
+  "_smtp_relay_aktiv": [
+   "K3"
+  ]
+ },
+ "app/webui/routen/relay.py": {
+  "<modul>": [
+   "K6"
+  ],
+  "_identitaeten_liste": [
+   "K6"
+  ],
+  "_routing_statistik": [
+   "K6"
+  ],
+  "_zustand": [
+   "K3"
+  ],
+  "api_relay_domaenen": [
+   "K3"
+  ],
+  "api_relay_identitaet": [
+   "K3"
+  ],
+  "api_relay_lernmodus": [
+   "K3"
+  ],
+  "api_relay_liste": [
+   "K3",
+   "K5"
+  ],
+  "api_relay_routing_ereignisse": [
+   "K6"
+  ],
+  "api_relay_stats": [
+   "K6"
+  ]
+ },
+ "app/webui/routen/settings.py": {
+  "_addin_modus_sperre": [
+   "K3"
+  ],
+  "api_smtp_cert_info": [
+   "K6"
+  ],
+  "api_smtp_cert_remove": [
+   "K6"
+  ],
+  "api_smtp_cert_save": [
+   "K6"
+  ],
+  "settings_save": [
+   "K3",
+   "K6"
+  ]
+ },
+ "app/webui/routen/setup.py": {
+  "setup_wizard": [
+   "K3"
+  ]
+ }
+}

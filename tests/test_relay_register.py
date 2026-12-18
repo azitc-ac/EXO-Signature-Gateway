@@ -159,3 +159,89 @@ def test_driftcheck_ruft_den_register_check():
     """Ohne Aufruf in main() wäre der Check ein Werkzeug ohne Urteil."""
     quelle = (WURZEL / "tools" / "driftcheck.py").read_text(encoding="utf-8")
     assert "check_relay_register(rep, relay)" in quelle.split("def main", 1)[1]
+
+
+# ── K5/K6 und portierte Dateien ──────────────────────────────────────────────
+
+def test_k5_auth_data_und_submission_greifen_allein(tmp_path):
+    gw, relay = _baeume(tmp_path, {
+        "a.py": "def f(session):\n    return getattr(session, 'auth_data', None)\n",
+        "b.py": "def f(session):\n    return session.auth_data\n",
+        "c.py": "x = settings_store.get('SUBMISSION_ENABLED')\n",
+        "d.py": "import config\nx = config.SUBMISSION_PORT\n",
+        "ohne.py": "auth_data = None\nx = 'SUBMIT'\n",          # bloße Zuweisung, kein Bezug
+    }, "REGISTER = {}\n")
+    gemeldet = " ".join(_lauf(gw, relay).problems)
+    for pfad in ("app/a.py", "app/b.py", "app/c.py", "app/d.py"):
+        assert pfad + " nicht eingeordnet (Merkmal K5)" in gemeldet, pfad
+    assert "app/ohne.py" not in gemeldet
+
+
+def test_sende_identitaeten_als_neues_modul_ohne_eintrag_ist_rot(tmp_path):
+    """Die echte Datei hängt nur über `import smtp_relay` an der Zustellung —
+    ohne Register-Eintrag muss die Prüfung rot werden (Gegenprobe: mit Eintrag grün)."""
+    echt = (WURZEL / "app" / "sende_identitaeten.py").read_text(encoding="utf-8")
+    gw, relay = _baeume(tmp_path, {"sende_identitaeten.py": echt}, "REGISTER = {}\n")
+    rep = _lauf(gw, relay)
+    assert any("app/sende_identitaeten.py nicht eingeordnet" in p for p in rep.problems)
+    gw, relay = _baeume(tmp_path / "2", {"sende_identitaeten.py": echt},
+                        'REGISTER = {"app/sende_identitaeten.py": {"status": "bewusst_nicht", "grund": "Relay hat eigene Identitäten"}}\n')
+    assert _lauf(gw, relay).problems == []
+
+
+PORTIERT = ('REGISTER = {"app/handler.py": {"status": "portiert", "ziel": "app/handler.py", '
+            '"grund": "Relay-eigener Handler, von Hand nachziehen"}}\n')
+
+
+def _stand(gw, inhalt: str):
+    (gw / "tools").mkdir(exist_ok=True)
+    (gw / "tools" / "relay_portiert_stand.json").write_text(inhalt, encoding="utf-8")
+
+
+def test_portiert_neue_funktion_mit_bezug_ist_rot(tmp_path):
+    alt = "def bekannt(s):\n    return s.auth_data\n"
+    gw, relay = _baeume(tmp_path, {"handler.py": alt}, PORTIERT, relay_dateien=["app/handler.py"])
+    _stand(gw, '{"app/handler.py": {"bekannt": ["K5"]}}')
+    assert _lauf(gw, relay).problems == []                       # Bestand ist bekannt
+    (gw / "app" / "handler.py").write_text(
+        alt + "def neu(s):\n    return s.auth_data\n", encoding="utf-8")
+    probleme = _lauf(gw, relay).problems
+    assert len(probleme) == 1 and "neue Funktion mit Relay-Bezug: neu (K5)" in probleme[0]
+
+
+def test_portiert_neuer_zweig_in_bekannter_funktion_ist_rot(tmp_path):
+    """Nur der Registereintrag genügt nicht: ein neues Merkmal in einer bekannten
+    Funktion (hier ein neuer SUBMISSION_-Zweig) ist ebenfalls rot."""
+    gw, relay = _baeume(tmp_path, {"handler.py": "def f(x):\n    return x\n"}, PORTIERT,
+                        relay_dateien=["app/handler.py"])
+    _stand(gw, '{"app/handler.py": {}}')
+    assert _lauf(gw, relay).problems == []
+    (gw / "app" / "handler.py").write_text(
+        "def f(x):\n    if get('SUBMISSION_ENABLED'):\n        return 1\n    return x\n",
+        encoding="utf-8")
+    probleme = _lauf(gw, relay).problems
+    assert len(probleme) == 1 and "neue Funktion mit Relay-Bezug: f (K5)" in probleme[0]
+    _stand(gw, '{"app/handler.py": {"f": ["K5"]}}')              # Stand nachgezogen
+    assert _lauf(gw, relay).problems == []
+    (gw / "app" / "handler.py").write_text(
+        "def f(x):\n    import smtplib\n    if get('SUBMISSION_ENABLED'):\n        smtplib.SMTP()\n    return x\n",
+        encoding="utf-8")
+    assert any("neues Merkmal mit Relay-Bezug: f (K1)" in p for p in _lauf(gw, relay).problems)
+
+
+def test_portiert_funktion_ohne_bezug_bleibt_gruen(tmp_path):
+    gw, relay = _baeume(tmp_path, {"handler.py": "def f():\n    return 1\nclass A:\n    def g(self):\n        return 2\n"},
+                        PORTIERT, relay_dateien=["app/handler.py"])
+    assert _lauf(gw, relay).problems == []
+
+
+def test_portierter_stand_des_echten_baums_ist_aktuell():
+    """Der eingecheckte Stand deckt die echten portierten Dateien — sonst wäre die
+    Prüfung bei jedem Lauf rot oder ein Werkzeug ohne Urteil."""
+    import json
+    stand = json.loads((WURZEL / "tools" / "relay_portiert_stand.json").read_text(encoding="utf-8"))
+    assert "app/handler.py" in stand and "app/main.py" in stand
+    for pfad in ("app/handler.py", "app/main.py", "app/webui/routen/relay.py", "app/setup_wizard.py"):
+        ist = rr.funktionen_mit_bezug(WURZEL / pfad)
+        for name, merkmale in ist.items():
+            assert set(merkmale) <= set(stand[pfad].get(name, [])), (pfad, name)

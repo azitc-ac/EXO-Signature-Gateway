@@ -48,37 +48,139 @@ K3_SCHLUESSEL = re.compile(
     r"|^EXO_SMARTHOST$|^REINJECT_MODE$")
 # K4: jeder Dienst in docker-compose.yml → Schlüssel "compose:<dienst>".
 COMPOSE_PRAEFIX = "compose:"
+# K5: Anmeldung an der Einlieferung — `auth_data` der SMTP-Sitzung (Attribut oder
+# Zeichenkette für getattr) und alles mit SUBMISSION_ (Einstellung, Konstante,
+# config-Attribut). Ein Modul, das nur darüber an die Zustellung angebunden ist,
+# traf K1–K4 nicht (Sende-Identitäten).
+K5_NAME = re.compile(r"^SUBMISSION_[A-Z0-9_]+$")
+K5_AUTH = "auth_data"
+K6_NAME = re.compile(r"^(smtp_|relay_)")
+# K6: Import eines Gateway-Moduls der SMTP-Annahme/-Zustellung (`import smtp_relay`).
+# Sende-Identitäten hängen so an der Zustellung, ohne selbst eine Transport-
+# Bibliothek, eine Einstellung oder auth_data zu berühren.
 
 MERKMALE = {
     "K1": "importiert " + ", ".join(sorted(K1_BIBLIOTHEKEN)),
     "K2": "Dateiname " + K2_NAME.pattern,
     "K3": "Einstellungsschlüssel " + K3_SCHLUESSEL.pattern,
     "K4": "Dienst in docker-compose.yml",
+    "K5": "auth_data der SMTP-Sitzung oder SUBMISSION_*",
+    "K6": "importiert ein Gateway-Modul " + K6_NAME.pattern,
 }
+
+# Portierte Dateien haben eine eigene Relay-Fassung. Dort genügt der Registereintrag
+# nicht: Neue Funktionen — und neue Merkmale in bekannten — mit Relay-Bezug müssen
+# im Stand stehen, nachdem im Relay entschieden wurde (nachgezogen oder nicht).
+PORTIERT_STAND = Path("tools") / "relay_portiert_stand.json"
 
 
 def merkmale_der_datei(pfad: Path) -> list[str]:
-    """Welche der Merkmale K1–K3 eine Python-Datei erfüllt."""
+    """Welche der Merkmale K1–K3, K5, K6 eine Python-Datei erfüllt."""
     try:
         baum = ast.parse(pfad.read_text(encoding="utf-8"), str(pfad))
     except (SyntaxError, UnicodeDecodeError):
         return ["unlesbar"]                 # lieber einordnen lassen als übersehen
-    k1 = k3 = False
+    gefunden: set[str] = set()
     for n in ast.walk(baum):
-        if isinstance(n, ast.Import):
-            k1 |= any(a.name.split(".")[0] in K1_BIBLIOTHEKEN for a in n.names)
-        elif isinstance(n, ast.ImportFrom) and n.module and n.level == 0:
-            k1 |= n.module.split(".")[0] in K1_BIBLIOTHEKEN
-        elif isinstance(n, ast.Constant) and isinstance(n.value, str):
-            k3 |= bool(K3_SCHLUESSEL.match(n.value))
-    treffer = []
-    if k1:
-        treffer.append("K1")
+        gefunden |= _knoten_merkmale(n)
     if K2_NAME.match(pfad.stem):
-        treffer.append("K2")
-    if k3:
-        treffer.append("K3")
-    return treffer
+        gefunden.add("K2")
+    return sorted(gefunden)
+
+
+def _knoten_merkmale(n: ast.AST) -> set[str]:
+    """Merkmale (K1, K3, K5, K6), die ein einzelner AST-Knoten erfüllt."""
+    m: set[str] = set()
+    if isinstance(n, ast.Import):
+        if any(a.name.split(".")[0] in K1_BIBLIOTHEKEN for a in n.names):
+            m.add("K1")
+        if any(K6_NAME.match(a.name.split(".")[-1]) for a in n.names):
+            m.add("K6")
+    elif isinstance(n, ast.ImportFrom) and n.module and n.level == 0:
+        if n.module.split(".")[0] in K1_BIBLIOTHEKEN:
+            m.add("K1")
+        if K6_NAME.match(n.module.split(".")[-1]) or any(
+                K6_NAME.match(a.name) for a in n.names):
+            m.add("K6")
+    elif isinstance(n, ast.Constant) and isinstance(n.value, str):
+        if K3_SCHLUESSEL.match(n.value):
+            m.add("K3")
+        if n.value == K5_AUTH or K5_NAME.match(n.value):
+            m.add("K5")
+    elif isinstance(n, ast.Attribute):
+        if n.attr == K5_AUTH or K5_NAME.match(n.attr):
+            m.add("K5")
+    elif isinstance(n, ast.Name) and K5_NAME.match(n.id):
+        m.add("K5")
+    return m
+
+
+def funktionen_mit_bezug(pfad: Path) -> dict[str, list[str]]:
+    """Qualifizierter Name → Merkmale (K1, K3, K5, K6) je Funktion/Methode einer Datei.
+    `<modul>` ist der Code außerhalb von Funktionen. Verschachtelte Funktionen
+    zählen für sich (`aussen.innen`), nicht für die äußere. Unlesbar → `<unlesbar>`."""
+    try:
+        baum = ast.parse(pfad.read_text(encoding="utf-8"), str(pfad))
+    except (SyntaxError, UnicodeDecodeError):
+        return {"<unlesbar>": ["unlesbar"]}
+    out: dict[str, set[str]] = {}
+
+    def besuche(knoten: ast.AST, name: str) -> None:
+        for kind in ast.iter_child_nodes(knoten):
+            if isinstance(kind, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                # Dekoratoren/Vorgabewerte gehören zur umgebenden Ebene
+                for e in kind.decorator_list + kind.args.defaults + [
+                        d for d in kind.args.kw_defaults if d is not None]:
+                    for sub in ast.walk(e):
+                        out.setdefault(name, set()).update(_knoten_merkmale(sub))
+                besuche(kind, f"{'' if name == '<modul>' else name + '.'}{kind.name}")
+            elif isinstance(kind, ast.ClassDef):
+                for e in kind.decorator_list + kind.bases:
+                    for sub in ast.walk(e):
+                        out.setdefault(name, set()).update(_knoten_merkmale(sub))
+                besuche(kind, f"{'' if name == '<modul>' else name + '.'}{kind.name}")
+            else:
+                out.setdefault(name, set()).update(_knoten_merkmale(kind))
+                besuche(kind, name)
+
+    besuche(baum, "<modul>")
+    return {k: sorted(v) for k, v in out.items() if v}
+
+
+def portiert_stand_lesen(gateway: Path) -> dict:
+    datei = gateway / PORTIERT_STAND
+    if not datei.is_file():
+        return {}
+    import json
+    return json.loads(datei.read_text(encoding="utf-8"))
+
+
+def portiert_pruefen(rep, register: dict, gateway: Path) -> int:
+    """Neue Funktionen mit Relay-Bezug (und neue Merkmale in bekannten) in
+    portierten Dateien sind rot, bis sie im Stand stehen. Rückgabe: Anzahl Dateien."""
+    try:
+        stand = portiert_stand_lesen(gateway)
+    except ValueError as exc:
+        rep.fail(f"Relay-Register: {PORTIERT_STAND} nicht lesbar: {exc}")
+        return 0
+    n = 0
+    for pfad, eintrag in register.items():
+        if not (isinstance(eintrag, dict) and eintrag.get("status") == "portiert"):
+            continue
+        if pfad.startswith(COMPOSE_PRAEFIX) or not (gateway / pfad).is_file():
+            continue
+        n += 1
+        bekannt = stand.get(pfad, {})
+        for name, merkmale in funktionen_mit_bezug(gateway / pfad).items():
+            alt = set(bekannt.get(name, []))
+            neu = sorted(set(merkmale) - alt)
+            if not neu:
+                continue
+            was = "neue Funktion" if name not in bekannt else "neues Merkmal"
+            rep.fail(f"Relay-Register: {pfad} — {was} mit Relay-Bezug: {name} "
+                     f"({', '.join(neu)}) — im Relay prüfen/nachziehen, dann in "
+                     f"{PORTIERT_STAND.as_posix()} eintragen (--stand-schreiben)")
+    return n
 
 
 def compose_dienste(compose: Path) -> list[str]:
@@ -199,11 +301,28 @@ def pruefen(rep, relay: Path | None, mirrored: list[str] | None,
             rep.fail(f"Relay-Register: {pfad} nicht eingeordnet (Merkmal "
                      f"{', '.join(merkmale)}) — im Relay {REGISTER_DATEI} eintragen: "
                      f"portiert / bewusst_nicht / offen, oder in MIRRORED")
+    portiert_pruefen(rep, register, gateway)
     rep.note(f"Relay-Register: {len(bezug)} Datei(en) mit Bezug; "
              f"{sum(1 for p in bezug if p in gespiegelt)} gespiegelt, "
              + ", ".join(f"{zaehler[s]} {s}" for s in STATUS))
 
 
+def stand_schreiben(relay: Path, gateway: Path = GATEWAY) -> None:
+    """Stand der portierten Dateien neu schreiben — erst NACH der Prüfung im Relay."""
+    import json
+    register = register_lesen(relay)
+    stand = {}
+    for pfad, e in sorted(register.items()):
+        if isinstance(e, dict) and e.get("status") == "portiert" and (gateway / pfad).is_file():
+            stand[pfad] = funktionen_mit_bezug(gateway / pfad)
+    (gateway / PORTIERT_STAND).write_text(
+        json.dumps(stand, indent=1, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
+
+
 if __name__ == "__main__":
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] == "--stand-schreiben":
+        stand_schreiben(Path(sys.argv[2]))
+        raise SystemExit(0)
     for pfad, m in mit_bezug().items():
         print(f"{pfad:45} {','.join(m)}")
