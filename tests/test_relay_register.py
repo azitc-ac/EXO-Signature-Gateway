@@ -224,7 +224,7 @@ def test_portiert_neuer_zweig_in_bekannter_funktion_ist_rot(tmp_path):
     _stand(gw, '{"app/handler.py": {"f": ["anmeldung"]}}')              # Stand nachgezogen
     assert _lauf(gw, relay).problems == []
     (gw / "app" / "handler.py").write_text(
-        "def f(x):\n    import smtplib\n    if get('SUBMISSION_ENABLED'):\n        smtplib.SMTP()\n    return x\n",
+        "def f(x):\n    import smtplib\n    if get('SUBMISSION_ENABLED'):\n        smtplib.quoteaddr('x')\n    return x\n",
         encoding="utf-8")
     assert any("neues Merkmal mit Relay-Bezug: f (K1)" in p for p in _lauf(gw, relay).problems)
 
