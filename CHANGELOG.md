@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.24 — 2026-12-18 — DigiCert-Direktanbindung und Tenant-Weiterleitung: als eingefroren gekennzeichnet
+
+- Die DigiCert-Direktanbindung (eigenes CertCentral-Konto) und die Weiterleitung für fremde Tenants tragen an ihrer Stelle in der Oberfläche und in der Dokumentation den Hinweis, dass keine neuen Funktionen dazukommen. Fehler- und Sicherheitskorrekturen bleiben. Beide Funktionen arbeiten unverändert weiter.
+
+**Zu tun:** Nichts.
+
 ## v1.17.23 — 2026-12-18 — Private Mails (#privat) entfallen später: Aufgabe und Hinweis
 
 - „Private Mails“ (Kürzel `#privat` im Betreff oder Wahl „Privat“ im Verfassen-Add-in) entfällt frühestens mit Version 1.19: Solche Mails bekommen dann die normale Signatur samt Banner und Disclaimer. Bis dahin ändert sich nichts.

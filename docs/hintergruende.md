@@ -174,7 +174,7 @@ S/MIME-Zertifikate über EXO Signature HUB beziehen — nutzt die **Anbindung ob
 
 ## DigiCert mit eigenem CertCentral-Konto
 
-Alternative zum Zertifikatsbezug über den HUB: Nutzt du dein **eigenes DigiCert-CertCentral-Konto**, hinterlege hier den API-Key — Bestellung, Abholung und Einspielen laufen trotzdem vollautomatisch über das Gateway, abgerechnet wird direkt zwischen dir und DigiCert. Der private Schlüssel bleibt immer lokal. Die CA-Auswahl triffst du danach pro Postfach im S/MIME-Tab („DigiCert — eigenes CertCentral-Konto").
+Eingefroren: Es kommen keine neuen Funktionen dazu; Fehler- und Sicherheitskorrekturen bleiben. Alternative zum Zertifikatsbezug über den HUB: Nutzt du dein **eigenes DigiCert-CertCentral-Konto**, hinterlege hier den API-Key — Bestellung, Abholung und Einspielen laufen trotzdem vollautomatisch über das Gateway, abgerechnet wird direkt zwischen dir und DigiCert. Der private Schlüssel bleibt immer lokal. Die CA-Auswahl triffst du danach pro Postfach im S/MIME-Tab („DigiCert — eigenes CertCentral-Konto").
 
 ## Hub-Mails an die Verteilerliste
 
@@ -184,7 +184,7 @@ Der Hub schickt Bestätigungs- und Zertifikatsmails von außerhalb des Tenants; 
 
 ## Weiterleitung für fremde Tenants
 
-Post aus einem **anderen** Microsoft-365-Tenant weist das Gateway sonst ab. Steht der Tenant hier, geht seine Post vor jeder Bearbeitung **unverändert** an das Ziel. Erkannt wird der Tenant an seiner Kennung, die Exchange Online in den Kopf schreibt (`X-MS-Exchange-CrossTenant-Id`), nicht an der Absenderdomäne. Ist das Ziel nicht erreichbar, stellt Exchange Online später erneut zu.
+Eingefroren: Es kommen keine neuen Funktionen dazu; Fehler- und Sicherheitskorrekturen bleiben. Post aus einem **anderen** Microsoft-365-Tenant weist das Gateway sonst ab. Steht der Tenant hier, geht seine Post vor jeder Bearbeitung **unverändert** an das Ziel. Erkannt wird der Tenant an seiner Kennung, die Exchange Online in den Kopf schreibt (`X-MS-Exchange-CrossTenant-Id`), nicht an der Absenderdomäne. Ist das Ziel nicht erreichbar, stellt Exchange Online später erneut zu.
 
 ## Domänenregel: nur Postfächer am Ziel
 
