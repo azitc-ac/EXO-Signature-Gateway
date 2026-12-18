@@ -157,9 +157,12 @@ REGISTER: dict[str, E] = {
     "NOSIG_BEHAELT": E(art=OPTION, ort="settings_signature.html"),
     "KETTE_BEHAELT": E(art=OPTION, ort="settings_signature.html"),
     "INTERN_BEHAELT": E(art=OPTION, ort="settings_signature.html"),
-    "PRIVAT_SIG_AKTIV": E(art=OPTION, ort="settings_signature.html"),
-    "PRIVAT_TRIGGER": E(art=OPTION, ort="settings_signature.html"),
-    "PRIVAT_SIGNATUREN": E(art=STRUKTUR, ort="settings_signature.html"),
+    "NOGW_ERLAUBT": E(
+        art=NOTNAGEL,
+        grund="Admin-Schalter für das Betreff-Kürzel #nogw (Mail geht unberührt durch). Ab Werk an; "
+              "ausschalten betrifft nur Betreiber, die das Kürzel nicht dulden wollen. Bewusst nicht "
+              "in der Oberfläche, damit das Kürzel Nutzern nicht beworben wird; beschrieben in "
+              "docs/betrieb.md (Abschnitt „Mail unberührt durchreichen“)."),
     "ANTWORT_LETZTES_WORT": E(art=OPTION, ort="settings_signature.html"),
     "NOTIFICATIONS_ENABLED": E(art=OPTION, ort="settings.html"),
     "NOTIFICATION_DG_ACCEPT_EXTERNAL": E(art=OPTION, ort="/api/setup/notification-dg"),

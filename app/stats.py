@@ -167,6 +167,8 @@ KEYS = (
     # (handler). Was nicht in KEYS steht, verwirft _load beim Neustart;
     # test_stats_keys verlangt, dass jeder increment()-Schlüssel hier steht.
     "delivery_queued", "graph_ruecklauf", "enc_intern_normal",
+    # #nogw im Betreff: unberührt durchgereicht (handler, Tagesbericht).
+    "nogw_durchgereicht",
     # Seit v1.12.148 getrennt gezählt (Übersicht „Fehler (Gateway)“ bzw. „ohne
     # Zertifikat abgewiesen“): Entschlüsselung gescheitert, Tenant-Weiterleitung
     # gescheitert, #enc ohne Empfängerzertifikat abgewiesen (zählte vorher in errors).

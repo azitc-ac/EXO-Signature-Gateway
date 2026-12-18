@@ -309,7 +309,6 @@
   // Outlook mobil) — bei Empfänger- oder Absenderwechsel nur neu setzen, wenn
   // sich die Wahl ändert. Fehlt die API, wird jedes Mal gesetzt.
   var MERKER = 'exoSignatur';
-  var PRIVAT_MERKER = '__privat__';   // gesetzt vom Aufgabenbereich (addin_compose.html)
   function gemerkt(item) {
     if (!item.sessionData || typeof item.sessionData.getAsync !== 'function') return Promise.resolve(null);
     return asynk(function (cb) { item.sessionData.getAsync(MERKER, cb); })
@@ -441,8 +440,6 @@
           schritt = 'Signatur setzen';
           return gemerkt(item).then(function (alt) {
             if (!start && alt === sig.vorlage) return null;   // Wahl unverändert
-            // Im Aufgabenbereich „Privat“ gewählt: Empfängerwechsel ändert daran nichts.
-            if (anlass === 'empfaenger' && alt === PRIVAT_MERKER) return null;
             // Nur-Text: erst der Kopf. Gelingt er nicht (Client ohne Kopf-API), bleibt
             // der Entwurf wie er ist und das Gateway signiert beim Versand — sonst
             // stünde der Block doppelt.

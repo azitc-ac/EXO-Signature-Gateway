@@ -100,8 +100,6 @@ def _schluessel(postfach: str, message_id: str) -> bytes:
 # volle. handler.py vergleicht das mit seiner eigenen Entscheidung aus
 # References und Zitat (ANTWORT_LETZTES_WORT) und zählt die Wirkung.
 ADDIN_KOPF = "X-Exo-Sig-Kette"
-# Wahl „Privat“ im Aufgabenbereich des Verfassen-Add-ins (seit v1.12.157).
-PRIVAT_KOPF = "X-Exo-Sig-Privat"
 # Welche Zusätze (Banner, Disclaimer) das Verfassen-Add-in in den Entwurf gesetzt
 # hat — „banner,disclaimer“. Das Gateway hängt sie dann nicht noch einmal an.
 # Nur ein Weg von dreien (Kopf, Markierung, Textprobe): Outlook mobil kann keinen

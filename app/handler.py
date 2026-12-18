@@ -18,6 +18,7 @@ import graph_client
 import held_mails
 import loop_detector
 import mail_audit
+import nogw
 import mail_processor
 import reinject
 import settings_store
@@ -1645,24 +1646,16 @@ class SignatureHandler:
                         _kopf_wert, smime_optionen.wirksam(sender)["signieren"])):
                 suppress_smime_sig = True
                 log.info("S/MIME-Optionen: Standard „nicht signieren“ für %s", sender)
-            # Private Mail (#privat oder Wahl im Verfassen-Add-in): nur bei
-            # eingeschalteter Funktion; ob das Postfach eine private Signatur
-            # hat, entscheidet policies.entscheiden. Der Kopf des Add-ins geht
-            # nicht mit hinaus.
-            _privat_kw = ""
-            _privat_kopf = False
-            if settings_store.get("PRIVAT_SIG_AKTIV") is True:
-                _privat_kw = (settings_store.get("PRIVAT_TRIGGER") or "#privat").strip().lower()
-                _privat_kopf = (msg.get(sig_thread.PRIVAT_KOPF) or "").strip() == "1"
-            if sig_thread.PRIVAT_KOPF in msg:
-                del msg[sig_thread.PRIVAT_KOPF]
+            # #nogw im Betreff (Admin-Schalter NOGW_ERLAUBT, ab Werk an): nur für diese Mail, nur als
+            # ganzes Wort, Schreibweise egal. Das Kürzel wird aus dem Betreff entfernt; was dann mit
+            # der Mail geschieht, entscheidet der Block „#nogw: unberührt durchreichen“ weiter unten (nach der Verschlüsselungsprüfung).
+            _nogw = (settings_store.get("NOGW_ERLAUBT") is not False
+                     and nogw.im_betreff(subject))
             while sig_thread.VORLAGE_KOPF in msg:       # nur für das Senden-Add-in, geht nicht hinaus
                 del msg[sig_thread.VORLAGE_KOPF]
-            _privat_betreff = bool(_privat_kw and _privat_kw in subject.lower())
-            _privat = _privat_kopf or _privat_betreff
-            if suppress_html_sig or suppress_smime_sig or _privat_betreff:
-                cleaned = subject
-                for _kw in sorted({_nodigsig_kw, _nosig_kw, _privat_kw} - {""},
+            if suppress_html_sig or suppress_smime_sig or _nogw:
+                cleaned = nogw.entfernen(subject) if _nogw else subject
+                for _kw in sorted({_nodigsig_kw, _nosig_kw} - {""},
                                   key=len, reverse=True):   # längeren Token zuerst entfernen
                     if _kw:
                         cleaned = re.sub(r"\s*" + re.escape(_kw) + r"\s*", " ",
@@ -1671,7 +1664,7 @@ class SignatureHandler:
                 subject = cleaned
                 _betreff_setzen(msg, cleaned)
                 log.info("Betreff-Trigger für %s: HTML-Sig unterdrücken=%s, S/MIME unterdrücken=%s, "
-                         "privat=%s", sender, suppress_html_sig, suppress_smime_sig, _privat_betreff)
+                         "nogw=%s", sender, suppress_html_sig, suppress_smime_sig, _nogw)
 
             # ── Automatische S/MIME-Regeln (Absender/Empfänger) ──────────────
             # Priorität: Betreff-Trigger (#nodigsig) > Regel "nosign" >
@@ -1727,6 +1720,26 @@ class SignatureHandler:
                         bilanz.eintragen(recipients, bilanz.ABGEWIESEN, "ohne Zertifikat, Meldung an den Absender")
                         _audit("ohne_zertifikat", error=f"kein Zertifikat für {', '.join(missing_early)[:200]}")
                         return "250 OK"
+
+            # ── #nogw: unberührt durchreichen ─────────────────────────────────
+            # Ohne Verschlüsselungswunsch (Betreff-Trigger, Knopf, Regel, Standardwahl) geht die Mail
+            # ohne Signatur, Banner, Disclaimer und ohne S/MIME-Signierung des Gateways weiter — nur
+            # das Kürzel fehlt im Betreff. MIT Verschlüsselungswunsch gewinnt die Verschlüsselung (nie
+            # Klartext aus Versehen): #nogw lässt dann nur Signatur, Banner und Disclaimer weg.
+            if _nogw and not wants_encryption:
+                # mark_as_signed_bytes ist Pflicht: Die Kopie betritt den Exchange-Transport erneut,
+                # ohne X-Sig-Applied holte die FromMemberOf-Regel sie zurück ans Gateway (Schleife).
+                reinject.send(sender, recipients,
+                              loop_detector.mark_as_signed_bytes(_smtp_bytes(msg)))
+                stats.increment("nogw_durchgereicht")
+                log.info("#nogw: Mail von %s unberührt durchgereicht (ohne Signatur, Banner, "
+                         "Disclaimer und S/MIME)", sender)
+                _audit("nogw_durchgereicht", subject="—")
+                return "250 OK"
+            if _nogw:
+                suppress_html_sig = True
+                log.info("#nogw mit Verschlüsselung für %s: Verschlüsselung gilt, keine Signatur, "
+                         "kein Banner, kein Disclaimer", sender)
 
             # ── Normal outbound: inject signature ─────────────────────────────
             # TNEF (winmail.dat) ZUERST entpacken: Alle Prüfungen unten lesen das
@@ -1883,33 +1896,17 @@ class SignatureHandler:
             # was nur der Mailweg weiss: Signatur des Add-ins im Entwurf (oben).
             _entscheid = _policies_mod.entscheiden(
                 _sig_absender, in_kette=_in_kette, alle_intern=_empf_alle_intern,
-                per_nosig=_per_nosig, privat=_privat, mailbox_cfg=_mailbox_cfg,
+                per_nosig=_per_nosig, mailbox_cfg=_mailbox_cfg,
                 sender_cfg=_sender_cfg)
-            if _privat and _sig_gw:
-                if _entscheid["art"] != "privat":
-                    log.info("PRIVAT: angefordert von %s, aber keine private Signatur hinterlegt "
-                             "— normal behandelt", _sig_absender)
-                elif _im_entwurf and not _privat_kopf and mail_processor.addin_signatur_entfernen(msg):
-                    # Kürzel im Betreff, das Add-in hatte aber die geschäftliche
-                    # Signatur gesetzt: ersetzen. Mit dem Kopf hat das Add-in die
-                    # private selbst eingefügt — die bleibt.
-                    _im_entwurf = False
-                    log.info("PRIVAT: Signatur des Add-ins durch die private ersetzt für %s",
-                             _sig_absender)
+            if _nogw:
+                # #nogw mit Verschlüsselung: nichts anhängen, auch kein Banner/Disclaimer.
+                _entscheid = {**_entscheid, "zusatz": frozenset(), "banner": None, "disclaimer": None}
             if not _sig_gw:
                 # Die Signatur kommt allein vom Add-in: das Gateway hängt keine
                 # an und ändert keine (Banner/Disclaimer entscheidet _entscheid).
                 suppress_html_sig = True
                 log.info("SIGNATUR: für %s kommt sie nur vom Add-in — Gateway hängt keine an",
                          _sig_absender)
-            elif _entscheid["art"] == "privat":
-                suppress_html_sig = _im_entwurf
-                if not _im_entwurf:
-                    template_name = _entscheid["signatur"]["vorlage"]
-                    _force_sig = True
-                log.info("PRIVAT: private Mail von %s — %s, ohne Banner und Disclaimer",
-                         _sig_absender, "Signatur des Add-ins bleibt" if _im_entwurf
-                         else f"Vorlage {template_name!r}")
             elif _im_entwurf:
                 suppress_html_sig = True
                 log.info("Signatur bereits im Compose-Bereich (z.B. Add-in) — überspringe für %s", sender)

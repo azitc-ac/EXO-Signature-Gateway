@@ -205,18 +205,16 @@ DEFAULTS: dict = {
     "NOSIG_BEHAELT": "",              # was bei #nosig bleibt: "" | banner | disclaimer | beide
     "KETTE_BEHAELT": "",              # dasselbe für Antworten in einer schon signierten Kette
     "INTERN_BEHAELT": "",             # dasselbe für rein interne Post, die das Gateway signiert
-    # Private Mails (seit v1.12.157): Kürzel im Betreff oder Wahl im Verfassen-
-    # Add-in → private Signatur des Postfachs, ohne Banner und Disclaimer.
-    # Nur für Postfächer mit Eintrag in PRIVAT_SIGNATUREN {adresse: vorlage}.
-    "PRIVAT_SIG_AKTIV": False,
+    # #nogw im Betreff: die Mail geht unberührt durch (keine Signatur, kein Banner, kein
+    # Disclaimer, keine S/MIME-Signierung durch das Gateway; eine Verschlüsselungsregel gilt weiter).
+    # Aus = das Kürzel wird nicht erkannt und bleibt im Betreff stehen.
+    "NOGW_ERLAUBT": True,
     # S/MIME-Optionen für Nutzer (smime_optionen.py): Hauptschalter ab Werk aus
     "SMIME_OPT_AKTIV": False,
     "SMIME_OPT_SIGNIEREN": True,
     "SMIME_OPT_SIGNIEREN_AENDERN": True,
     "SMIME_OPT_HINWEIS": True,
     "SMIME_OPT_HINWEIS_AENDERN": True,
-    "PRIVAT_TRIGGER": "#privat",
-    "PRIVAT_SIGNATUREN": {},
     # Antworten: Weicht die Wahl des Verfassen-Add-ins (geschätzt, Outlook nennt
     # dem Add-in die beantwortete Mail nicht immer) von der Entscheidung des
     # Gateways an der echten Mail ab — wer gilt? "gateway" ersetzt die Signatur
@@ -670,6 +668,9 @@ INTERNAL_KEYS = frozenset({
 # Oberfläche, um sie zu löschen. Zugangsdaten einer früher konfigurierten
 # Sectigo- oder SwissSign-Anbindung blieben sonst in der Datei.
 OBSOLETE_KEYS = {
+    "PRIVAT_SIG_AKTIV":            "Private Mails (#privat) entfernt — die Werte werden vor dem Löschen gesichert (OBSOLETE_SICHERN)",
+    "PRIVAT_TRIGGER":              "Private Mails (#privat) entfernt — die Werte werden vor dem Löschen gesichert (OBSOLETE_SICHERN)",
+    "PRIVAT_SIGNATUREN":           "Private Mails (#privat) entfernt — die Werte werden vor dem Löschen gesichert (OBSOLETE_SICHERN)",
     "NOTBETRIEB_IMAP":             "IMAP-Zugang des Ausfallschutzes — entfernt",
     "NOTBETRIEB_SMTP":             "Senden aus Mailprogrammen (587) des Ausfallschutzes — entfernt",
     "NOTBETRIEB_PROBE_POSTFACH":   "Probe-Postfach des Direktversands — jetzt DIREKTVERSAND_PROBE_POSTFACH (Einstellungen → Mail-Routing)",
@@ -748,6 +749,23 @@ def unknown_keys() -> list:
         return sorted(set(_data) - set(DEFAULTS) - INTERNAL_KEYS - set(OBSOLETE_KEYS))
 
 
+# Entfernte Schlüssel, deren Werte vor dem Löschen einmalig neben settings.json gesichert werden
+# (Nutzerinhalt, nicht nur Zustand): settings.obsolete-<Name>.json, Rechte 600, bleibt liegen.
+OBSOLETE_SICHERN = frozenset({"PRIVAT_SIG_AKTIV", "PRIVAT_TRIGGER", "PRIVAT_SIGNATUREN"})
+
+
+def _obsolete_sichern(werte: dict) -> None:
+    """Werte aus OBSOLETE_SICHERN in eine eigene Datei schreiben, ohne eine vorhandene zu überschreiben."""
+    if not werte:
+        return
+    import secure_io
+    ziel = SETTINGS_FILE.with_name("settings.obsolete-privat.json")
+    if ziel.exists():
+        return
+    secure_io.write_secret_json(ziel, werte)
+    log.info("Entfernte Einstellungen gesichert in %s: %s", ziel.name, ", ".join(sorted(werte)))
+
+
 def purge_obsolete() -> list:
     """Schlüssel aus entfernten Funktionen löschen. Gibt die entfernten zurück.
 
@@ -762,6 +780,7 @@ def purge_obsolete() -> list:
         removed = [k for k in OBSOLETE_KEYS if k in _data]
         if not removed:
             return []
+        _obsolete_sichern({k: _data[k] for k in removed if k in OBSOLETE_SICHERN})
         for k in removed:
             _data.pop(k, None)
         _save()

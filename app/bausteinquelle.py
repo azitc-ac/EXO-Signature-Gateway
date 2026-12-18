@@ -42,22 +42,15 @@ _NUR_TEXT_MOBIL = ("nur_text_mobil",
                    "dort nicht für das Gateway (Kopfzeilen sind für mobile Clients nicht dokumentiert) und "
                    "setzt deshalb nichts ein.",
                    (JS, r"function textMelden"))
-_PRIVAT_MOBIL = ("privat_mobil",
-                 "Private Mails: Das Stichwort im Betreff wertet nur das Gateway aus. Das Add-in kennt die Wahl "
-                 "„Privat“ nur im Aufgabenbereich, und deren Kennzeichnung per Kopfzeile ist für Outlook mobil "
-                 "nicht dokumentiert — {name} steht dort auch in privaten Mails.",
-                 (JS, r"PRIVAT_MERKER"))
 _LETZTES_WORT = ("letztes_wort",
                  "Bei Antworten gilt, was das Add-in eingesetzt hat: Die Wahl „Letztes Wort bei Antworten“ "
                  "wirkt nur, solange das Gateway die Signatur baut — es ersetzt keine Signatur des Add-ins.",
                  ("app/handler.py", r"_sig_gw and _im_entwurf and _addin_wahl is not None"))
 
 LUECKEN: dict[str, list[tuple[str, str, tuple[str, str]]]] = {
-    "sig": [_OHNE_OUTLOOK, _CLIENT_OHNE_EREIGNIS, _NUR_TEXT_MOBIL,
-            _PRIVAT_MOBIL, _LETZTES_WORT],
-    "banner": [_OHNE_OUTLOOK, _CLIENT_OHNE_EREIGNIS, _NUR_TEXT_MOBIL, _PRIVAT_MOBIL],
-    "disclaimer": [_PFLICHT, _OHNE_OUTLOOK, _CLIENT_OHNE_EREIGNIS, _NUR_TEXT_MOBIL,
-                   _PRIVAT_MOBIL],
+    "sig": [_OHNE_OUTLOOK, _CLIENT_OHNE_EREIGNIS, _NUR_TEXT_MOBIL, _LETZTES_WORT],
+    "banner": [_OHNE_OUTLOOK, _CLIENT_OHNE_EREIGNIS, _NUR_TEXT_MOBIL],
+    "disclaimer": [_PFLICHT, _OHNE_OUTLOOK, _CLIENT_OHNE_EREIGNIS, _NUR_TEXT_MOBIL],
 }
 
 

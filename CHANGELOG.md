@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.26 — 2026-12-18 — Mail unberührt durchreichen (#nogw); Private Mails (#privat) entfallen
+
+- **Neu: `#nogw` im Betreff.** Die Mail geht unberührt durch das Gateway: keine Signatur, kein Banner, kein Disclaimer und keine S/MIME-Signierung. Das Kürzel wird vor dem Versand aus dem Betreff entfernt (Schreibweise egal, nur als ganzes Wort) und gilt nur für diese eine Mail. Verlangt eine Regel für die Mail eine Verschlüsselung (`#enc`, S/MIME-Regel „verschlüsseln“, Standardwahl „verschlüsseln“), gilt die Verschlüsselung; `#nogw` lässt dann nur Signatur, Banner und Disclaimer weg. Im Mailprotokoll erscheint die Aktion „durchgereicht wegen #nogw“ (ohne Betreff), im Tagesbericht eine Zeile mit der Anzahl. Alle Nutzer dürfen das Kürzel; abschaltbar mit der Einstellung `NOGW_ERLAUBT` (Betriebsdoku, Abschnitt „Mail unberührt durchreichen“).
+- **Entfallen: Private Mails (`#privat`).** Der Abschnitt „Private Mails“ unter Einstellungen → Signatur, das Kürzel im Betreff und die Wahl „Privat“ im Verfassen-Add-in entfallen. Mails mit `#privat` bekommen die normale Signatur; das Kürzel bleibt im Betreff stehen. Die gespeicherten Werte (`PRIVAT_SIG_AKTIV`, `PRIVAT_TRIGGER`, `PRIVAT_SIGNATUREN`) werden beim Start einmalig in `settings.obsolete-privat.json` neben der `settings.json` gesichert und danach aus den Einstellungen entfernt.
+
+**Zu tun:** Wer private Mails genutzt hat, setzt für diese Mails `#nogw` ein, wenn sie ohne Signatur hinausgehen sollen.
+
 ## v1.17.25 — 2026-12-18 — DigiCert-Direktanbindung und Tenant-Weiterleitung: als eingefroren gekennzeichnet
 
 - Die DigiCert-Direktanbindung (eigenes CertCentral-Konto) und die Weiterleitung für fremde Tenants tragen an ihrer Stelle in der Oberfläche und in der Dokumentation den Hinweis, dass keine neuen Funktionen dazukommen. Fehler- und Sicherheitskorrekturen bleiben. Beide Funktionen arbeiten unverändert weiter.

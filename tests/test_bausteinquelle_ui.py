@@ -184,5 +184,5 @@ def test_doku_traegt_die_langfassung():
     abschnitt = abschnitt[:abschnitt.index("\n## ", 5)]
     for zeile in bausteinquelle.CLIENTS:
         assert " | ".join(zeile) in abschnitt, zeile
-    for wort in ("Nur-Text", "„Privat“", "Pflicht-Disclaimer", "Letztes Wort", "Exchange lokal"):
+    for wort in ("Nur-Text", "Pflicht-Disclaimer", "Letztes Wort", "Exchange lokal"):
         assert wort in abschnitt, wort
