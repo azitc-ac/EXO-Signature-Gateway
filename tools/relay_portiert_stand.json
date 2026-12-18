@@ -108,6 +108,11 @@
    "modulimport"
   ]
  },
+ "app/sende_identitaeten.py": {
+  "pruefe": [
+   "modulimport"
+  ]
+ },
  "app/settings_store.py": {
   "<modul>": [
    "einstellung",
