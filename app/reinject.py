@@ -278,6 +278,11 @@ def send(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
     bekommen hat. Eine Kopie, die wegen eines früheren Zustellfehlers noch in
     der Warteschlange liegt, würde sonst ein zweites Mal zugestellt."""
     content_bytes = zeilenenden_crlf(content_bytes)
+    try:
+        import mime_observatory
+        mime_observatory.ergebnis(content_bytes)     # Debug-Aufzeichnung: Ergebnis nach dem Gateway
+    except Exception:       # noqa: BLE001 — darf die Zustellung nie stören
+        pass
     ziel = _umleitung.get()
     if ziel is not None:
         ziel(mail_from, list(rcpt_tos), content_bytes)

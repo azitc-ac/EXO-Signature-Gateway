@@ -4944,3 +4944,19 @@ def test_notbetrieb_statuszeile_gesperrt_und_unbestaetigt(seite, thema, breite, 
     if ziel:
         Path(ziel).mkdir(parents=True, exist_ok=True)
         z.screenshot(path=str(Path(ziel) / f"notbetrieb_{zeile}_{thema}_{breite}.png"))
+
+
+@pytest.mark.parametrize("thema,breite", [("light", 1280), ("dark", 1280), ("light", 320), ("dark", 320)])
+def test_debug_aufzeichnung_karte_sichtbar_ohne_ueberlauf(seite, thema, breite):
+    """Karte „Aufzeichnung“ im Debug-Tab: Felder und Knöpfe sichtbar, Seite läuft nicht über.
+    Mit DURCHSICHT_DIR=<Ordner> entstehen Bilder."""
+    pg = seite("/debug", breite=breite, thema=thema)
+    k = pg.locator("#obs-aufzeichnung")
+    assert k.is_visible()
+    for el in ("#aufz-betreff", "#aufz-minuten", "#aufz-start-btn", "#aufz-stop-btn"):
+        assert pg.locator(el).is_visible(), el
+    assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "Seite läuft über"
+    ziel = os.environ.get("DURCHSICHT_DIR")
+    if ziel:
+        Path(ziel).mkdir(parents=True, exist_ok=True)
+        k.screenshot(path=str(Path(ziel) / f"debug_aufzeichnung_{thema}_{breite}.png"))

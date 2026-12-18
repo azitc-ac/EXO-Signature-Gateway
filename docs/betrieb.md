@@ -414,6 +414,10 @@ die Seite auf Änderungen.
 Das Vergrößern im laufenden Betrieb (ohne Anhalten) beschreibt die Seite nur für Datenträger, nicht für den
 OS-Datenträger.
 
+## Debug-Aufzeichnung
+
+Debug-Tab → Aufzeichnung (nur Admin-Rolle). Ab Werk aus. Ein Filter (mindestens Absender, Empfänger, Betreff oder Kopfzeile; alle gesetzten Felder müssen passen) und eine Dauer (Vorgabe 15 Minuten, höchstens 4 Stunden) starten sie; sie endet von selbst. Festgehalten wird die ganze Mail wie sie am Gateway ankam und das Ergebnis nach dem Gateway. Nur Arbeitsspeicher, nie auf der Platte oder im Backup; ein Neustart beendet die Aufzeichnung. Höchstens 20 Mails, je Fassung 256 KB, insgesamt 4 MB. Während sie läuft, zeigt das Gateway ein Banner; nach dem Ende ist der Puffer noch 15 Minuten ansehbar. Die Aufzeichnung enthält Mailinhalte: nur für eigene Testmails oder mit Wissen der Betroffenen einsetzen.
+
 ## Mail unberührt durchreichen (#nogw)
 
 Steht `#nogw` im Betreff (Groß-/Kleinschreibung egal, nur als ganzes Wort), reicht das Gateway diese eine Mail unberührt weiter: keine Signatur, kein Banner, kein Disclaimer und keine S/MIME-Signierung. Das Kürzel wird vor dem Versand aus dem Betreff entfernt; auf Antworten wirkt es nicht. Verlangt eine Regel für die Mail eine Verschlüsselung (`#enc`, S/MIME-Regel „verschlüsseln“, Standardwahl „verschlüsseln“), gilt die Verschlüsselung: `#nogw` lässt dann nur Signatur, Banner und Disclaimer weg. Im Mailprotokoll erscheint die Aktion „durchgereicht wegen #nogw“ (ohne Betreff), im Tagesbericht die Zeile „Durchgereicht wegen #nogw“.

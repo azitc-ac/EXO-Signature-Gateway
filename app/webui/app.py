@@ -1376,18 +1376,37 @@ async def api_config_import(
 
 # ── MIME Observatory ──────────────────────────────────────────────────────────
 
-@app.get("/api/test/acme-capture")
-async def api_acme_capture_get(user: str = Depends(_require_admin)):
-    """Return captured MIME payloads from the observatory."""
+@app.get("/api/debug/aufzeichnung")
+@app.get("/api/test/acme-capture")        # alter Pfad des Debug-Tabs, gleiche Antwort
+async def api_aufzeichnung_get(user: str = Depends(_require_admin)):
+    """Stand und aufgezeichnete Mails (nur Admin). Jeder Abruf wird protokolliert — ohne Inhalt."""
     import mime_observatory as _obs
-    return JSONResponse({"captures": _obs.get_captures()})
+    caps = _obs.get_captures()
+    log.info("Debug-Aufzeichnung abgerufen von %s: %d Mails", user, len(caps))
+    return JSONResponse({"ok": True, "captures": caps, "stand": _obs.stand()})
 
 
+@app.post("/api/debug/aufzeichnung")
+async def api_aufzeichnung_start(request: Request, user: str = Depends(_require_admin)):
+    """Aufzeichnung starten: Filter (Pflicht) und Dauer in Minuten (Vorgabe 15, höchstens 240)."""
+    import mime_observatory as _obs
+    data = await request.json()
+    try:
+        stand = _obs.starten(data.get("filter") or {}, data.get("minuten"))
+    except ValueError as e:
+        return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
+    log.info("Debug-Aufzeichnung gestartet von %s", user)
+    return JSONResponse({"ok": True, "stand": stand})
+
+
+@app.delete("/api/debug/aufzeichnung")
 @app.delete("/api/test/acme-capture")
-async def api_acme_capture_clear(user: str = Depends(_require_admin)):
+async def api_aufzeichnung_ende(user: str = Depends(_require_admin)):
+    """Beenden und den Puffer leeren."""
     import mime_observatory as _obs
-    _obs.clear()
-    return JSONResponse({"ok": True})
+    _obs.beenden(leeren=True)
+    log.info("Debug-Aufzeichnung beendet und geleert von %s", user)
+    return JSONResponse({"ok": True, "stand": _obs.stand()})
 
 
 @app.post("/api/test/send-graph-acme")
@@ -1397,6 +1416,10 @@ async def api_send_graph_acme(request: Request, user: str = Depends(_require_adm
     The subject uses the 'Re: ACME: TEST-' prefix which triggers the MIME
     Observatory capture when the mail arrives at our gateway outbound connector.
     """
+    import mime_observatory as _obs
+    if not _obs.aktiv():
+        return JSONResponse({"ok": False, "error": "Die Aufzeichnung läuft nicht — erst starten."},
+                            status_code=409)
     data = await request.json()
     from_email = (data.get("from_email") or "").strip().lower()
     to_email   = (data.get("to_email") or "acme@castle.cloud").strip().lower()

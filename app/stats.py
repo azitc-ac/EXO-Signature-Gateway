@@ -169,6 +169,8 @@ KEYS = (
     "delivery_queued", "graph_ruecklauf", "enc_intern_normal",
     # #nogw im Betreff: unberührt durchgereicht (handler, Tagesbericht).
     "nogw_durchgereicht",
+    # Debug-Aufzeichnung: aufgezeichnete Mails (nur an Tagen, an denen sie lief).
+    "aufzeichnung_mails",
     # Seit v1.12.148 getrennt gezählt (Übersicht „Fehler (Gateway)“ bzw. „ohne
     # Zertifikat abgewiesen“): Entschlüsselung gescheitert, Tenant-Weiterleitung
     # gescheitert, #enc ohne Empfängerzertifikat abgewiesen (zählte vorher in errors).

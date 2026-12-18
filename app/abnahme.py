@@ -1455,6 +1455,22 @@ def _key_vault_zugriff() -> dict:
     return _punkt(name, OK, "Datenzugriff auf den Key Vault vorhanden.")
 
 
+def _debug_aufzeichnung() -> dict:
+    """Läuft eine Debug-Aufzeichnung (ganze Mails im Arbeitsspeicher)? Nur lokal; solange sie läuft, ist das offen —
+    sie endet von selbst, kann aber sofort beendet werden."""
+    name = "Debug-Aufzeichnung läuft"
+    import mime_observatory
+    st = mime_observatory.stand()
+    if not st["aktiv"]:
+        return _punkt(name, OK, "Es läuft keine Aufzeichnung.")
+    import time as _t
+    rest = max(1, int((st["bis"] - _t.time()) // 60) + 1)
+    return _punkt(name, OFFEN,
+                  f"Das Gateway zeichnet Mails nach einem Filter auf (noch etwa {rest} Min, bisher {st['gezaehlt']} Mails, "
+                  "nur im Arbeitsspeicher).",
+                  "Debug → Aufzeichnung: ansehen und beenden. Nach dem Ende ist sie noch 15 Min ansehbar, danach wird sie geleert.")
+
+
 def _notbetrieb_passphrase() -> dict:
     """Notbetrieb: Ist die Kopie entsperrt, und weiß jemand die Passphrase? Nur lokal. Die Kopie entsperrt sich nach
     einem Neustart nicht von selbst; ohne bekannte Passphrase ist sie danach nicht mehr lesbar."""
@@ -1605,7 +1621,7 @@ PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmel
               _smime_regeln_stand,
               _bestand_durchsicht, _tenant_herkunft, _quell_ip_liste, _exo_erkennung,
               _tenant_ohne_kennung_anhaltend, _quell_ip_liste_leer, _graph_rueckfall,
-              _csp_berichte, _notbetrieb_lokal, _notbetrieb_passphrase, _notbetrieb_kopie_verschluesselt, _teams_katalog_signatur, _teams_katalog_notfall)
+              _csp_berichte, _notbetrieb_lokal, _debug_aufzeichnung, _notbetrieb_passphrase, _notbetrieb_kopie_verschluesselt, _teams_katalog_signatur, _teams_katalog_notfall)
 
 
 # Modus „Add-in“ (REINJECT_MODE=addin): Nichts fließt durch das Gateway — es gibt
@@ -1636,6 +1652,7 @@ NUR_MIT_GATEWAY = {
     "_quell_ip_liste_leer": "Liste der Exchange-Bereiche leer",
     "_graph_rueckfall": "Graph-Rückfall für eigene Post",
     "_notbetrieb_lokal": "Notbetrieb",
+    "_debug_aufzeichnung": "Debug-Aufzeichnung läuft",
     "_notbetrieb_passphrase": "Passphrase der Notbetrieb-Kopie",
     "_notbetrieb_kopie_verschluesselt": "Notbetrieb-Kopie verschlüsselt",
     "_wartende_zertifikate": "Wartende Empfängerzertifikate",

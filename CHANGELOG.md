@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.27 — 2026-12-18 — Debug-Aufzeichnung statt automatischem Abfangen von ACME-Testmails
+
+- Das Debug-Werkzeug „MIME-Observatorium“ fing bisher jede Mail mit „ACME: TEST-“ im Betreff oder mit dem Kopf `X-ACME-Observatory` im Arbeitsspeicher ab, ohne dass ein Admin es einschaltete. Das entfällt. Stattdessen gibt es im Debug-Tab die Karte **Aufzeichnung**, ab Werk aus.
+- Ein Admin startet sie mit einem Filter (Absender, Empfänger, Betreff, Kopfzeile, Weg; mindestens ein Feld Pflicht, alle gesetzten Felder müssen passen) und einer Dauer (Vorgabe 15 Minuten, höchstens 4 Stunden). Aufgezeichnet wird die ganze Mail, wie sie am Gateway ankam, und das Ergebnis nach dem Gateway (signiert, verschlüsselt, mit Signatur). Alles liegt nur im Arbeitsspeicher: nie auf der Platte, nie im Backup, ein Neustart beendet die Aufzeichnung. Grenzen: 20 Mails, je Fassung 256 KB, insgesamt 4 MB; die älteste wird verdrängt.
+- Solange sie läuft, erscheint eine dringende Aufgabe mit Banner. Nach dem Ende bleibt der Puffer 15 Minuten ansehbar und wird dann geleert. Zugriff nur mit der Admin-Rolle; jeder Abruf wird ohne Inhalt protokolliert. Im Tagesbericht steht an Tagen mit Aufzeichnung die Zahl der aufgezeichneten Mails. Für die frühere ACME-Beobachtung gibt es den Filter „ACME-Test“.
+
+**Zu tun:** Nichts.
+
 ## v1.17.26 — 2026-12-18 — Mail unberührt durchreichen (#nogw); Private Mails (#privat) entfallen
 
 - **Neu: `#nogw` im Betreff.** Die Mail geht unberührt durch das Gateway: keine Signatur, kein Banner, kein Disclaimer und keine S/MIME-Signierung. Das Kürzel wird vor dem Versand aus dem Betreff entfernt (Schreibweise egal, nur als ganzes Wort) und gilt nur für diese eine Mail. Verlangt eine Regel für die Mail eine Verschlüsselung (`#enc`, S/MIME-Regel „verschlüsseln“, Standardwahl „verschlüsseln“), gilt die Verschlüsselung; `#nogw` lässt dann nur Signatur, Banner und Disclaimer weg. Im Mailprotokoll erscheint die Aktion „durchgereicht wegen #nogw“ (ohne Betreff), im Tagesbericht eine Zeile mit der Anzahl. Alle Nutzer dürfen das Kürzel; abschaltbar mit der Einstellung `NOGW_ERLAUBT` (Betriebsdoku, Abschnitt „Mail unberührt durchreichen“).

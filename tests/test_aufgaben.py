@@ -283,6 +283,7 @@ def test_links_zeigen_auf_vorhandene_anker(link):
              "/mailboxes": "mailboxes.html",
              "/settings/smime": "settings_smime.html",
              "/settings/connect": "settings_connect.html",
+             "/debug": "debug.html",
              "/settings/routing": "settings_routing.html"}[pfad]
     assert f'id="{anker}"' in (vorlagen / datei).read_text("utf-8")
 

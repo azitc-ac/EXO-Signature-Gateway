@@ -72,6 +72,8 @@ VERBOTEN = [
     ("/api/smime/sammel/lauf", "Zertifikatsbestellung"),
     ("/api/admin-users", "Benutzerverwaltung"),
     ("/api/health/audit-log", "Protokollauszug"),
+    ("/api/debug/aufzeichnung", "Debug-Aufzeichnung (ganze Mails)"),
+    ("/api/test/acme-capture", "Debug-Aufzeichnung, alter Pfad"),
 ]
 
 

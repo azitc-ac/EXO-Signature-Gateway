@@ -626,6 +626,8 @@ def send_daily_report(daily: dict, total: dict) -> bool:
          if dval("enc_intern_normal") else ""),
         (_row("Durchgereicht wegen #nogw", str(dval("nogw_durchgereicht")))
          if dval("nogw_durchgereicht") else ""),
+        (_row("Debug-Aufzeichnung: aufgezeichnete Mails", str(dval("aufzeichnung_mails")))
+         if dval("aufzeichnung_mails") else ""),
         (_row("Ohne Tenant-Kennung angenommen",
               f"{dval('tenant_ohne_kopf')} von "
               f"{dval('tenant_geprueft') + dval('tenant_ohne_kopf')}", "#e67e22")

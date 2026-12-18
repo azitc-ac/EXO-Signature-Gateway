@@ -1146,17 +1146,12 @@ class SignatureHandler:
                                          "ACME-Challenge, vom Gateway beantwortet")
                         return "250 OK"
 
-            # ── MIME Observatory: capture test mails to inspect Exchange headers ──
-            # Triggered by "ACME: TEST-" anywhere in subject (Exchange may change Re: prefix)
-            # or X-ACME-Observatory header.
-            log.debug("MIME Observatory check: subject=%r", decoded_subject)
-            if ("ACME: TEST-" in decoded_subject
-                    or msg.get("X-ACME-Observatory")):
-                import mime_observatory as _obs
-                _obs_label = (msg.get("X-ACME-Observatory") or "").strip() or f"from={sender}"
-                _obs.capture(raw, label=_obs_label)
-                log.info("MIME Observatory: captured test mail from=%s subject=%r label=%r",
-                         sender, decoded_subject, _obs_label)
+            # ── Debug-Aufzeichnung (Admin-Schalter, ab Werk aus): nur bei laufender Aufzeichnung und nur,
+            # wenn der Filter passt — nie allein wegen eines Betreffs oder Kopfs des Absenders. Steht hinter
+            # Quell-IP-Prüfung und Tenant-Gate. Das Ergebnis nach dem Gateway hängt reinject.send an.
+            import mime_observatory as _obs
+            _obs.aufzeichnen(raw, sender, recipients, decoded_subject, msg,
+                             "relay" if _relay_quelle else "exchange")
 
             # ── ACME challenge reply passthrough ──────────────────────────────
             # Exchange Online strips Auto-Submitted when routing through a

@@ -567,6 +567,27 @@
     "name": "api_csp_bericht"
   },
   {
+    "pfad": "/api/debug/aufzeichnung",
+    "methoden": [
+      "DELETE"
+    ],
+    "name": "api_aufzeichnung_ende"
+  },
+  {
+    "pfad": "/api/debug/aufzeichnung",
+    "methoden": [
+      "GET"
+    ],
+    "name": "api_aufzeichnung_get"
+  },
+  {
+    "pfad": "/api/debug/aufzeichnung",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_aufzeichnung_start"
+  },
+  {
     "pfad": "/api/digicert/config",
     "methoden": [
       "GET"
@@ -2524,14 +2545,14 @@
     "methoden": [
       "DELETE"
     ],
-    "name": "api_acme_capture_clear"
+    "name": "api_aufzeichnung_ende"
   },
   {
     "pfad": "/api/test/acme-capture",
     "methoden": [
       "GET"
     ],
-    "name": "api_acme_capture_get"
+    "name": "api_aufzeichnung_get"
   },
   {
     "pfad": "/api/test/mail-processor",

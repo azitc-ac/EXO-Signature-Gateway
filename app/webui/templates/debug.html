@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_statuszeile.html" import statuszeile %}
 {% block content %}
 <script src="/static/sig_preview.js?v={{ version }}"></script>
 <h1>Debug</h1>
@@ -187,6 +188,126 @@ async function acmeAccountReset() {
 }
 
 document.addEventListener('DOMContentLoaded', acmeAccountUsersLoad);
+</script>
+
+<!-- ── Debug-Aufzeichnung ──────────────────────────────────────────────── -->
+<div class="wizard-step" id="obs-aufzeichnung" style="border-color:#78716c22;margin-bottom:20px">
+  <div class="step-header">
+    <span class="step-badge" style="background:#78716c;font-size:10px">Debug</span>
+    <span class="step-title">Aufzeichnung
+      <span style="font-weight:400;font-size:12px;color:#57534e"> — ganze Mails nach einem Filter festhalten, zeitlich begrenzt</span>
+    </span>
+  </div>
+  <div class="step-body">
+    <p style="font-size:12px;color:#555;margin:0 0 10px;line-height:1.6">
+      Ab Werk aus. Aufgezeichnet wird die ganze Mail wie sie am Gateway ankam und das Ergebnis nach dem Gateway
+      (signiert, verschlüsselt, mit Signatur) — nur im Arbeitsspeicher, nie auf der Platte; ein Neustart leert alles.
+      Höchstens 20 Mails, je Fassung 256 KB, insgesamt 4 MB. Die Aufzeichnung enthält Mailinhalte: nur eigene Testmails
+      oder mit Wissen der Betroffenen.
+    </p>
+    <div class="settings-row">
+      <label for="aufz-absender">Absender</label>
+      <div class="settings-control"><input type="text" id="aufz-absender" placeholder="max@firma.example oder *@firma.example" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+    </div>
+    <div class="settings-row">
+      <label for="aufz-empfaenger">Empfänger</label>
+      <div class="settings-control"><input type="text" id="aufz-empfaenger" placeholder="kunde@extern.example oder *@extern.example" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+    </div>
+    <div class="settings-row">
+      <label for="aufz-betreff">Betreff enthält</label>
+      <div class="settings-control"><input type="text" id="aufz-betreff" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+    </div>
+    <div class="settings-row">
+      <label for="aufz-kopf-name">Kopfzeile (Name, optional Wert enthält)</label>
+      <div class="settings-control" style="display:flex;gap:8px;flex-wrap:wrap">
+        <input type="text" id="aufz-kopf-name" placeholder="X-Mailer" style="width:180px" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <input type="text" id="aufz-kopf-wert" aria-label="Kopfzeile: Wert enthält" placeholder="Wert enthält" style="width:180px" autocapitalize="off" autocorrect="off" spellcheck="false">
+      </div>
+    </div>
+    <div class="settings-row">
+      <label for="aufz-weg">Weg</label>
+      <div class="settings-control">
+        <select id="aufz-weg"><option value="">Exchange und Relay-Geräte</option><option value="exchange">nur Exchange</option><option value="relay">nur Relay-Geräte</option></select>
+      </div>
+    </div>
+    <div class="settings-row">
+      <label for="aufz-minuten">Dauer</label>
+      <div class="settings-control">
+        <select id="aufz-minuten"><option value="5">5 Minuten</option><option value="15" selected>15 Minuten</option><option value="60">60 Minuten</option><option value="240">4 Stunden (Höchstdauer)</option></select>
+      </div>
+    </div>
+    <p class="hint" style="margin:0 0 10px">Mindestens Absender, Empfänger, Betreff oder Kopfzeile ist Pflicht; alle gesetzten Felder müssen passen.</p>
+    <div class="actions">
+      <button class="btn secondary" id="aufz-start-btn" onclick="aufzStart()">Aufzeichnung starten</button>
+      <button class="btn secondary" style="margin-left:8px" onclick="aufzAktualisieren()">Aktualisieren ↻</button>
+      <button class="btn danger" id="aufz-stop-btn" style="margin-left:8px" onclick="aufzEnde()">Beenden und leeren</button>
+      <button class="btn secondary" style="margin-left:8px" onclick="aufzVorlageAcme()">Filter „ACME-Test“</button>
+    </div>
+    <div style="margin-top:10px">{% call statuszeile('aufz-status', 'aus') %}Es läuft keine Aufzeichnung.{% endcall %}</div>
+    <div id="aufz-liste" style="margin-top:10px"></div>
+  </div>
+</div>
+
+<script>
+let _aufzTakt = null;
+function _aufzFilter() {
+  return {
+    absender: feldWert('aufz-absender'), empfaenger: feldWert('aufz-empfaenger'),
+    betreff: feldWert('aufz-betreff'), kopf_name: feldWert('aufz-kopf-name'),
+    kopf_wert: feldWert('aufz-kopf-wert'), weg: document.getElementById('aufz-weg').value
+  };
+}
+function aufzVorlageAcme() {
+  document.getElementById('aufz-betreff').value = 'ACME: TEST-';
+}
+async function aufzStart() {
+  await knopfAktion(document.getElementById('aufz-start-btn'), 'Startet…', async () => {
+    const d = await postJSON('/api/debug/aufzeichnung', { filter: _aufzFilter(), minuten: Number(document.getElementById('aufz-minuten').value) });
+    if (!d.ok) { statusZeigen('aufz-status', 'fehler', d.error || errText(d)); return; }
+    await aufzAnzeigen();
+  });
+}
+async function aufzEnde() {
+  await knopfAktion(document.getElementById('aufz-stop-btn'), 'Beendet…', async () => {
+    const d = await sendJSON('DELETE', '/api/debug/aufzeichnung');
+    if (!d.ok) { statusZeigen('aufz-status', 'fehler', errText(d)); return; }
+    await aufzAnzeigen();
+  });
+}
+function aufzAktualisieren() {
+  return knopfAktion(klickKnopf(), '', aufzAnzeigen);
+}
+function _aufzFassung(titel, f, id) {
+  const gek = f.gekuerzt ? ' <em>(gekürzt auf 256 KB von ' + f.groesse + ' Byte)</em>' : '';
+  return '<div style="margin-top:6px"><strong style="font-size:12px">' + esc(titel) + '</strong>' + gek +
+    '<pre id="' + id + '" style="margin:4px 0 0;padding:8px 10px;font-size:11px;white-space:pre-wrap;max-height:300px;overflow:auto;border:1px solid #e2e8f0">' +
+    esc(f.raw || '') + '</pre></div>';
+}
+async function aufzAnzeigen() {
+  const d = await getJSON('/api/debug/aufzeichnung');
+  if (!d.ok) { statusZeigen('aufz-status', 'fehler', errText(d)); return; }
+  const s = d.stand || {};
+  const f = Object.keys(s.filter || {}).map(k => k + ' = ' + s.filter[k]).join('; ');
+  if (s.aktiv) {
+    const rest = Math.max(1, Math.round((s.bis * 1000 - Date.now()) / 60000));
+    statusZeigen('aufz-status', 'warnung', 'Läuft — noch etwa ' + rest + ' Min. Filter: ' + f + '. Bisher ' + s.gezaehlt + ' Mails.');
+    if (!_aufzTakt) _aufzTakt = setInterval(aufzAnzeigen, 15000);
+  } else {
+    statusZeigen('aufz-status', 'aus', s.anzahl ? 'Beendet — die Mails bleiben noch kurz ansehbar, danach wird der Puffer geleert.' : 'Es läuft keine Aufzeichnung.');
+    if (_aufzTakt) { clearInterval(_aufzTakt); _aufzTakt = null; }
+  }
+  const caps = d.captures || [];
+  document.getElementById('aufz-liste').innerHTML = caps.map((c, i) => {
+    const e = c.ergebnisse || [];
+    return '<div style="margin-bottom:12px;border:1px solid #e2e8f0;border-radius:6px;padding:8px 10px">' +
+      '<strong style="font-size:13px">#' + (i + 1) + ' — ' + esc(ortsformat(new Date(c.ts * 1000), 'zeit')) + '</strong>' +
+      _aufzFassung('Wie angekommen', c.eingang || {}, 'aufz-in-' + i) +
+      (e.length ? e.map((x, j) => _aufzFassung('Ergebnis nach dem Gateway' + (e.length > 1 ? ' (' + (j + 1) + ')' : ''), x, 'aufz-out-' + i + '-' + j)).join('')
+                : '<p class="hint" style="margin:6px 0 0">Kein Ergebnis (noch nicht zugestellt oder verworfen).</p>') +
+      '</div>';
+  }).join('');
+}
+aufzAnzeigen();
 </script>
 
 <!-- ── Exchange Header Observatory ─────────────────────────────────────── -->
