@@ -19,7 +19,7 @@ while read -r lokal_ref lokal_sha remote_ref remote_sha; do
     # Frühe Warnung vor dem Push eines Stable-Tags: jede neue Hauptfunktion braucht einen Echtlauf-Beleg
     # in tools/echtlaeufe.tsv.
     if printf '%s\n' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.0$'; then
-        python3 "$(git rev-parse --show-toplevel)/tools/echtlauf_beleg.py" "${tag#v}" || {
+        python3 "${ECHTLAUF_BELEG_SKRIPT:-$(git rev-parse --show-toplevel)/tools/echtlauf_beleg.py}" "${tag#v}" || {
             echo "Push von $tag abgebrochen: Echtlauf-Beleg fehlt." >&2; exit 1; }
     fi
     if printf '%s\n' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' \
