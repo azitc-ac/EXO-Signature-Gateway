@@ -334,6 +334,52 @@ def _ist_eigener_absender(absender: str) -> bool:
                 or mailbox_match.match_sender(settings_store.get("MAILBOX_CONFIG") or {}, absender))
 
 
+def _client_enc_gewuenscht(msg) -> bool:
+    """Hat der Absender ausdrücklich Verschlüsselung gewünscht — Betreff-Kürzel oder Knopf (Kopf X-Exo-Smime)?
+    Die Standardwahl der S/MIME-Optionen zählt nicht."""
+    kuerzel = (settings_store.get("ENC_TRIGGER") or "#enc").lower()
+    if kuerzel in _decode_subject(msg.get("Subject", "")).lower():
+        return True
+    return smime_kopf.wunsch(msg.get(smime_kopf.KOPF), False, False)[0]
+
+
+_CLIENT_SIGNIERT_FEHLER = "Mail vom Absender signiert, Verschlüsselung nicht möglich"
+
+
+def _client_wunsch_unerfuellbar(msg, sender, recipients, client_grund: str) -> bool:
+    """Nur vom Absender signiert, aber ausdrücklich Verschlüsselung gewünscht (Betreff-Kürzel oder Knopf): Das
+    Gateway kann mit der Signatur des Absenders nicht zusätzlich verschlüsseln, ohne sie zu zerstören — also nie
+    unverschlüsselt hinaus. Nicht bei der Standardwahl allein, nicht bei vom Absender verschlüsselter Post, nicht
+    bei fremden Absendern, nicht bei rein interner Post mit ENC_INTERN_NORMAL (dort gilt der Wunsch als normal)."""
+    return (client_grund == client_smime.SIGNIERT and _client_enc_gewuenscht(msg)
+            and _ist_eigener_absender(sender) and not _enc_intern_normal(msg, recipients))
+
+
+def _client_wunsch_melden(sender, recipients) -> None:
+    kuerzel = (settings_store.get("ENC_TRIGGER") or "#enc").lower()
+    _send_ndr(sender, recipients, override_body=(
+        "Ihre E-Mail wurde NICHT versandt: Sie haben Verschlüsselung verlangt, die Mail ist "
+        "aber bereits von Ihrem Mailprogramm S/MIME-signiert. Das Gateway kann sie nicht "
+        "zusätzlich mit seiner eigenen Signatur verschlüsseln, ohne Ihre Signatur zu zerstören.\n\n"
+        "Bitte verschlüsseln Sie die Mail in Ihrem Mailprogramm selbst oder senden Sie sie "
+        f"ohne {kuerzel} im Betreff und ohne die Wahl „Verschlüsseln“ nur signiert.\n"))
+    log.warning("Verschlüsselung von %s verlangt, die Mail ist vom Absender signiert — "
+                "nicht gesendet, Meldung an den Absender", sender)
+    stats.increment("smime_encrypt_fehler")
+    bilanz.eintragen(recipients, bilanz.ABGEWIESEN,
+                     "Client-Signatur, Verschlüsselung nicht möglich, Meldung an den Absender")
+
+
+def _enc_intern_normal(msg, recipients) -> bool:
+    """ENC_INTERN_NORMAL an und Umschlag samt An/Cc ausschließlich intern: der Wunsch gilt dann als „normal“."""
+    if settings_store.get("ENC_INTERN_NORMAL") is not True:
+        return False
+    import intern as _intern_enc
+    kopf = [a for _n, a in email.utils.getaddresses(
+        (msg.get_all("To") or []) + (msg.get_all("Cc") or [])) if a]
+    return bool(recipients) and bool(_intern_enc.alle_intern(list(recipients) + kopf))
+
+
 def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
               override_body: str | None = None, abgelehnt: dict | None = None) -> None:
     # Nur Absender aus den eigenen Tenant-Domänen bekommen eine Meldung: Bei eingehender Post ist der
@@ -1226,6 +1272,10 @@ class SignatureHandler:
                 import intern as _intern_client
                 _oben = client_smime.oberste_ebene(msg)
                 if _oben and _intern_client.ist_intern(sender):
+                    if _client_wunsch_unerfuellbar(msg, sender, recipients, _oben):
+                        _client_wunsch_melden(sender, recipients)
+                        _audit("smime_encrypt_fehler", error=_CLIENT_SIGNIERT_FEHLER)
+                        return "250 OK"
                     log.info("S/MIME des Absenders %s (%s) — unverändert weitergegeben", sender, _oben)
                     reinject.send(sender, recipients, loop_detector.mark_as_signed_bytes(raw))
                     _audit("durchgereicht", error=_oben)
@@ -1522,6 +1572,10 @@ class SignatureHandler:
             # Anlage (Exchange liefert sie auch als TNEF mit Hülle im Anhang).
             _client_grund = client_smime.grund(msg)
             if _client_grund:
+                if _client_wunsch_unerfuellbar(msg, sender, recipients, _client_grund):
+                    _client_wunsch_melden(sender, recipients)
+                    _audit("smime_encrypt_fehler", error=_CLIENT_SIGNIERT_FEHLER)
+                    return "250 OK"
                 log.info("S/MIME des Absenders %s (%s) — unverändert weitergegeben", sender, _client_grund)
                 reinject.send(sender, recipients, loop_detector.mark_as_signed_bytes(raw))
                 _audit("durchgereicht", error=_client_grund)

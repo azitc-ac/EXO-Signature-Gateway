@@ -282,3 +282,58 @@ def test_unlesbare_huelle_bleibt_allgemeiner_grund(monkeypatch):
                b'--M\r\nContent-Type: application/octet-stream; name="smime.p7m"\r\n'
                b"Content-Transfer-Encoding: base64\r\n\r\nAAAA\r\n--M--\r\n")
     assert client_smime.grund(message_from_bytes(_mail(koerper))) == client_smime.SMIME
+
+
+# ── Ausdrücklicher Verschlüsselungswunsch bei vom Absender signierter Post ───
+
+def _wunsch(koerper, betreff="Vertraulich #enc", knopf=None, an="erika@extern.example"):
+    kopf = f"From: max@firma.example\r\nTo: {an}\r\nSubject: {betreff}\r\nMIME-Version: 1.0\r\n"
+    if knopf:
+        kopf += f"X-Exo-Smime: {knopf}\r\n"
+    return kopf.encode() + koerper
+
+
+def _mit_meldung(anlage):
+    meldungen = []
+    anlage["mp"].setattr(handler, "_send_ndr", lambda s, m=None, override_body=None: meldungen.append((s, override_body)))
+    return meldungen
+
+
+def test_signiert_mit_enc_im_betreff_bekommt_meldung_statt_unverschluesselt(anlage):
+    meldungen = _mit_meldung(anlage)
+    assert _lauf("max@firma.example", "erika@extern.example", _wunsch(SIGNIERT_KOERPER)).startswith("250")
+    assert anlage["zugestellt"] == []
+    (s, text), = meldungen
+    assert s == "max@firma.example" and "bereits von Ihrem Mailprogramm S/MIME-signiert" in text
+    assert _zeilen(anlage)[0][0] == "smime_encrypt_fehler"
+
+
+def test_signiert_mit_knopf_verschluesseln_bekommt_meldung(anlage):
+    meldungen = _mit_meldung(anlage)
+    inhalt = _wunsch(SIGNIERT_KOERPER, betreff="Vertraulich", knopf="verschluesseln")
+    assert _lauf("max@firma.example", "erika@extern.example", inhalt).startswith("250")
+    assert anlage["zugestellt"] == [] and len(meldungen) == 1
+
+
+def test_signiert_ohne_wunsch_wird_wie_bisher_durchgereicht(anlage):
+    # Gegenprobe zu den Tests oben: ohne #enc und ohne Knopf bleibt es beim Durchreichen.
+    meldungen = _mit_meldung(anlage)
+    inhalt = _wunsch(SIGNIERT_KOERPER, betreff="Vertraulich")
+    assert _lauf("max@firma.example", "erika@extern.example", inhalt).startswith("250")
+    assert meldungen == [] and len(anlage["zugestellt"]) == 1
+    assert _zeilen(anlage) == [("durchgereicht", client_smime.SIGNIERT)]
+
+
+def test_vom_absender_verschluesselt_mit_enc_bleibt_unberuehrt(anlage):
+    meldungen = _mit_meldung(anlage)
+    assert _lauf("max@firma.example", "erika@extern.example", _wunsch(HUELLE)).startswith("250")
+    assert meldungen == [] and len(anlage["zugestellt"]) == 1
+    assert _zeilen(anlage) == [("durchgereicht", client_smime.VERSCHLUESSELT)]
+
+
+def test_signiert_mit_enc_an_nur_interne_mit_schalter_bleibt_normal(anlage):
+    anlage["werte"]["ENC_INTERN_NORMAL"] = True
+    meldungen = _mit_meldung(anlage)
+    inhalt = _wunsch(SIGNIERT_KOERPER, an="erika@firma.example")
+    assert _lauf("max@firma.example", "erika@firma.example", inhalt).startswith("250")
+    assert meldungen == [] and len(anlage["zugestellt"]) == 1

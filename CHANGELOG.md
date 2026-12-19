@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.30 — 2026-12-19 — Verschlüsselung verlangt, Mail vom Mailprogramm bereits signiert: Meldung statt unverschlüsselt
+
+- Hat das Mailprogramm des Absenders die Mail schon S/MIME-signiert und der Absender verlangt zusätzlich Verschlüsselung (`#enc` im Betreff oder „Verschlüsseln“ im Add-in), ging sie bisher mit seiner Signatur, aber unverschlüsselt hinaus. Das Gateway kann sie nicht zusätzlich verschlüsseln, ohne die Signatur des Absenders zu zerstören. Jetzt wird die Mail nicht versandt, und der Absender erhält eine Unzustellbarkeitsmeldung mit dem Hinweis, die Mail im Mailprogramm selbst zu verschlüsseln oder ohne Verschlüsselungswunsch nur signiert zu senden.
+- Unverändert bleiben: vom Mailprogramm verschlüsselte Mails, signierte Mails ohne Verschlüsselungswunsch, die Standardwahl „Alle Mails verschlüsseln“ allein, rein interne Mails bei eingeschaltetem „#enc an interne Empfänger normal zustellen“ und Post von fremden Absendern.
+
+**Zu tun:** Nichts.
+
 ## v1.17.29 — 2026-12-19 — Verschlüsselung verlangt, Postfach nicht aktiviert: Meldung statt Klartext
 
 - Schreibt ein Absender `#enc` in den Betreff (oder wählt im Add-in „Verschlüsseln“), sein Postfach ist im Gateway aber weder für Signatur noch für S/MIME aktiviert, ging die Mail bisher unverschlüsselt und ohne Meldung hinaus. Jetzt wird sie nicht versandt, und der Absender erhält eine Unzustellbarkeitsmeldung mit Grund — wie bei einem Postfach mit Signatur, aber ohne S/MIME-Freigabe. Betroffen sind nur Absender aus dem eigenen Tenant; eingehende Post von außen mit `#enc` im Betreff und bereits bearbeitete Post laufen unverändert weiter.
