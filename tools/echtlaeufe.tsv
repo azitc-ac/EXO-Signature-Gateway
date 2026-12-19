@@ -1,0 +1,9 @@
+# Echtlauf-Belege: Jede neue Hauptfunktion (Eintrag „Neu“ im CHANGELOG seit der letzten Stable) braucht vor
+# dem Stable-Tag (x.y.0) eine Zeile mit einem bestandenen Echtlauf in einer echten Umgebung. Geprüft von tools/echtlauf_beleg.py.
+# Spalten, Tabulator-getrennt:
+#   funktion    zusammenhängender Teil der Überschrift des Eintrags „Neu“ (mindestens 8 Zeichen)
+#   datum       JJJJ-MM-TT
+#   umgebung    wo es lief
+#   ergebnis    bestanden
+#   beleg       Fundstelle (Lauf, Protokoll, Messung)
+# Die Datei liegt im öffentlichen Repository: in umgebung und beleg keine Namen, Domänen oder Adressen von Kunden, keine Zugangsdaten.

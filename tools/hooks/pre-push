@@ -16,6 +16,12 @@ while read -r lokal_ref lokal_sha remote_ref remote_sha; do
     [ "$remote_sha" = "$nichts" ] || continue      # Tag gibt es entfernt schon
     [ "$lokal_sha" != "$nichts" ] || continue      # Löschen
     tag=${remote_ref#refs/tags/}
+    # Frühe Warnung vor dem Push eines Stable-Tags: jede neue Hauptfunktion braucht einen Echtlauf-Beleg
+    # in tools/echtlaeufe.tsv.
+    if printf '%s\n' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.0$'; then
+        python3 "$(git rev-parse --show-toplevel)/tools/echtlauf_beleg.py" "${tag#v}" || {
+            echo "Push von $tag abgebrochen: Echtlauf-Beleg fehlt." >&2; exit 1; }
+    fi
     if printf '%s\n' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' \
         && ! printf '%s\n' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.0$'; then
         echo "Push abgelehnt: Alle Stables heißen x.y.0 — das Tag $tag hat einen Patch ungleich 0." >&2
