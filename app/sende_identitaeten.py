@@ -124,6 +124,14 @@ def abgeleitete_adresse(login: str, domaene: str) -> str:
 
 # ── öffentliche Sicht (ohne Hash) ─────────────────────────────────────────────
 
+def tls_erforderlich(rec: dict) -> bool:
+    """Muss sich diese Identität mit TLS anmelden? EINE Quelle für Anzeige und Anmeldeprüfung.
+
+    Fehlt das Feld (Bestand, älter als der Haken), gilt „ja“ — nur ein ausdrücklich gesetztes
+    False erlaubt die Anmeldung ohne TLS (Geräte, die kein STARTTLS können)."""
+    return rec.get("tls_erforderlich", True) is not False
+
+
 def _oeffentlich(rec: dict) -> dict:
     return {
         "id": rec["id"],
@@ -137,6 +145,8 @@ def _oeffentlich(rec: dict) -> dict:
         "absender": rec.get("absender", ""),
         "extern": bool(rec.get("extern", False)),
         "aktiv": bool(rec.get("aktiv", True)),
+        # TLS bei der Anmeldung: Bestand ohne Feld gilt als „erforderlich“ (ab Werk an).
+        "tls_erforderlich": tls_erforderlich(rec),
         # Weiches Tageskontingent (Mails/UTC-Tag); 0 = unbegrenzt. Nur Transparenz/
         # Warnung, keine Abweisung.
         "kontingent": int(rec.get("kontingent", 0) or 0),
@@ -167,7 +177,7 @@ def ist_identitaets_adresse(adresse: str) -> bool:
 # ── CRUD ──────────────────────────────────────────────────────────────────────
 
 def anlegen(name: str, login: str, passwort: str, domaene: str = "",
-            extern: bool = False) -> dict:
+            extern: bool = False, tls_erforderlich: bool = True) -> dict:
     """Legt eine Identität an. Wirft ValueError bei leerem/doppeltem/ungültigem Login.
 
     Verwaltetes-Identitäten-Modell: Der `login` IST der EXO-Alias;
@@ -207,6 +217,7 @@ def anlegen(name: str, login: str, passwort: str, domaene: str = "",
             "absender": adresse,      # Pin = Shared-Mailbox-Adresse
             "extern": bool(extern),
             "aktiv": True,
+            "tls_erforderlich": bool(tls_erforderlich),
             "erstellt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         }
         daten.append(rec)
@@ -216,7 +227,8 @@ def anlegen(name: str, login: str, passwort: str, domaene: str = "",
 
 def aktualisieren(id_: str, *, name: str | None = None, absender: str | None = None,
                   aktiv: bool | None = None, passwort: str | None = None,
-                  extern: bool | None = None, kontingent: int | None = None) -> bool:
+                  extern: bool | None = None, kontingent: int | None = None,
+                  tls_erforderlich: bool | None = None) -> bool:
     """Ändert Felder einer Identität. Leeres Passwort = unverändert.
 
     Ein Feld, das `None` ist, bleibt unverändert (so lässt sich z.B. nur `extern`
@@ -235,6 +247,8 @@ def aktualisieren(id_: str, *, name: str | None = None, absender: str | None = N
                 rec["aktiv"] = bool(aktiv)
             if extern is not None:
                 rec["extern"] = bool(extern)
+            if tls_erforderlich is not None:
+                rec["tls_erforderlich"] = bool(tls_erforderlich)
             if kontingent is not None:
                 try:
                     rec["kontingent"] = max(0, int(kontingent))

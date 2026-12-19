@@ -331,7 +331,21 @@ def _submission_authenticator(server, session, envelope, mechanism, auth_data):
         log.warning("Submission-Auth: Prüfung fehlgeschlagen: %s", exc)
         return AuthResult(success=False, handled=False)
     if ident:
-        return AuthResult(success=True, auth_data=ident)
+        # TLS-Pflicht je Identität (Bestand ohne Feld = erforderlich). Sie wird hier geprüft, nicht im
+        # Listener: Der Listener lässt auch Verbindungen ohne TLS bis zur Anmeldung, damit eine
+        # Identität mit abgewähltem Haken (Gerät ohne STARTTLS) sich anmelden kann. Das Kennwort liegt
+        # dann schon im Klartext auf der Leitung, bevor abgewiesen wird.
+        mit_tls = bool(getattr(session, "ssl", None))
+        if not mit_tls and sende_identitaeten.tls_erforderlich(ident):
+            log.warning("Submission-Auth: %s ohne TLS abgewiesen (Identität %s verlangt TLS)",
+                        quelle, ident.get("login"))
+            try:
+                import anmelde_ereignisse
+                anmelde_ereignisse.merke("587", quelle, "Anmeldung ohne TLS abgewiesen (TLS erforderlich)")
+            except Exception:                                 # noqa: BLE001
+                pass
+            return AuthResult(success=False, handled=False)
+        return AuthResult(success=True, auth_data={**ident, "tls": mit_tls})
     # Fehlgeschlagene Anmeldung sichtbar machen (Angriffs-Indikator).
     try:
         import anmelde_ereignisse
@@ -910,8 +924,9 @@ async def _run_smtp() -> None:
     )
 
     # Submission-Listener (587): authentifizierte Einlieferung durch
-    # Sende-Identitäten. Setzt TLS zwingend voraus (Submission ohne TLS wäre ein
-    # Klartext-Login) — ohne Zertifikat wird er gar nicht erst gebunden. Die
+    # Sende-Identitäten. Braucht ein TLS-Zertifikat (ohne wird er gar nicht erst gebunden);
+    # ob eine Identität sich ohne TLS anmelden darf, steht je Identität (Haken „TLS erforderlich“,
+    # ab Werk an). Die
     # tatsächliche Freischaltung steuert `SUBMISSION_ENABLED` (im Authenticator
     # geprüft, live umschaltbar).
     sub_controller = None
@@ -921,13 +936,16 @@ async def _run_smtp() -> None:
             hostname="0.0.0.0",
             port=config.SUBMISSION_PORT,
             tls_context=tls_ctx,
-            require_starttls=True,
+            # Die TLS-Pflicht prüft der Authenticator je Identität (`tls_erforderlich`), nicht der Listener:
+            # sonst käme eine Identität mit abgewähltem Haken nie bis zur Anmeldung. Ohne Anmeldung
+            # nimmt der Listener nichts an (`auth_required`).
+            require_starttls=False,
             auth_required=True,
-            auth_require_tls=True,
+            auth_require_tls=False,
             authenticator=_submission_authenticator,
         )
         sub_controller.start()
-        log.info("Submission listener started on port %d (AUTH, TLS required)",
+        log.info("Submission listener started on port %d (AUTH, TLS je Identität)",
                  config.SUBMISSION_PORT)
     else:
         log.info("Submission listener NOT started — kein TLS-Zertifikat "

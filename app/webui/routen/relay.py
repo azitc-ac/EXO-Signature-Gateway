@@ -164,6 +164,7 @@ async def api_relay_identitaet(request: Request, user: str = Depends(_require_ad
                 passwort=(daten.get("passwort") or None),
                 extern=daten.get("extern"),
                 kontingent=daten.get("kontingent"),
+                tls_erforderlich=daten.get("tls_erforderlich"),
             )
             if not ok:
                 return JSONResponse({"ok": False, "error": "Identität nicht gefunden."},
@@ -177,6 +178,7 @@ async def api_relay_identitaet(request: Request, user: str = Depends(_require_ad
             passwort=daten.get("passwort") or "",
             domaene=domaene,
             extern=bool(daten.get("extern")),
+            tls_erforderlich=daten.get("tls_erforderlich", True) is not False,
         )
         log.info("Sende-Identität %s (%s) durch %s angelegt",
                  rec["id"], rec["login"], user)

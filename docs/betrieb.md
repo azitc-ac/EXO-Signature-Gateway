@@ -75,7 +75,7 @@ Fenster als „Ausfallschutz wirkt in bis zu 3 h“.
 | **25** | SMTP + STARTTLS | Exchange Online (Transport Connector) | Eingehende Mails zur Verarbeitung | **immer** |
 | **80** | HTTP | Let's Encrypt-Server / Browser | HTTP-01 ACME Challenge; First-Run-Setup-Wizard | **immer** |
 | **443** | HTTPS | Admins / Browser | Web-UI & REST-API | **immer** |
-| **587** | SMTP (STARTTLS + AUTH) | Geräte/Anwendungen mit Login (Sende-Identitäten) | Authentifizierte Einlieferung ohne feste Absender-IP | nur wenn *Authentifizierte Einlieferung (587)* aktiviert |
+| **587** | SMTP (STARTTLS + AUTH) | Geräte/Anwendungen mit Login (Sende-Identitäten) | Authentifizierte Einlieferung ohne feste Absender-IP; die Anmeldung verlangt TLS, außer die Identität hat den Haken „TLS erforderlich“ abgewählt | nur wenn *Authentifizierte Einlieferung (587)* aktiviert |
 
 > Intern hört der Container auf Port 8080; Docker mappt `443:8080`. Am Router / in der VM-Firewall
 > nur Port 443 (nicht 8080) öffnen.

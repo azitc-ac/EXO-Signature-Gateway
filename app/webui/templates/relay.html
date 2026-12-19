@@ -291,11 +291,12 @@
           <th>Zuletzt aktiv</th>
           <th>Heute / Kontingent</th>
           <th style="text-align:center">Extern</th>
+          <th style="text-align:center" title="Anmeldung nur mit TLS (STARTTLS). Abwählen nur für Geräte, die kein TLS können.">TLS erforderlich</th>
           <th style="text-align:center">Aktiv</th><th></th>
         </tr>
       </thead>
       <tbody id="identitaeten-body">
-        <tr><td colspan="8" style="color:#888">Wird geladen …</td></tr>
+        <tr><td colspan="9" style="color:#888">Wird geladen …</td></tr>
       </tbody>
     </table>
   </div>
@@ -458,7 +459,7 @@ function zeichneIdentitaeten(liste) {
   liste = liste || [];
   _anzahlZeigen('identitaeten-anzahl', liste.length, 'Identität', 'en');
   if (!liste.length) {
-    tabelleHinweis(tb, 8, 'Noch keine Identität '
+    tabelleHinweis(tb, 9, 'Noch keine Identität '
       + 'angelegt.');
     return;
   }
@@ -480,6 +481,11 @@ function zeichneIdentitaeten(liste) {
       + '<td style="text-align:center"><input type="checkbox"' + (i.extern ? ' checked' : '')
         + ' title="auch an externe Empfänger senden"'
         + ' onchange="identitaetSchalter(\'' + escJsAttr(i.id) + '\', \'extern\', this)"></td>'
+      + '<td style="text-align:center"><input type="checkbox"' + (i.tls_erforderlich ? ' checked' : '')
+        + ' title="Anmeldung nur mit TLS (STARTTLS)"'
+        + ' onchange="identitaetSchalter(\'' + escJsAttr(i.id) + '\', \'tls_erforderlich\', this)">'
+        + (i.tls_erforderlich ? '' : '<div style="font-size:11px;color:#b45309">⚠ Anmeldung ohne TLS erlaubt: Das Kennwort geht im Klartext durchs Netz.</div>')
+        + '</td>'
       + '<td style="text-align:center"><input type="checkbox"' + (i.aktiv ? ' checked' : '')
         + ' onchange="identitaetSchalter(\'' + escJsAttr(i.id) + '\', \'aktiv\', this)"></td>'
       + '<td style="white-space:nowrap">'
@@ -610,7 +616,8 @@ async function identitaetHinzufuegen(btn) {
 // springt das Kästchen zurück.
 async function identitaetSchalter(id, feld, cb) {
   const r = await postJSON('/api/relay/identitaet', { id: id, [feld]: cb.checked });
-  if (!r.ok) { cb.checked = !cb.checked; showMsg('identitaeten-meldung', 'Nicht gespeichert: ' + errText(r), false); }
+  if (!r.ok) { cb.checked = !cb.checked; showMsg('identitaeten-meldung', 'Nicht gespeichert: ' + errText(r), false); return; }
+  if (feld === 'tls_erforderlich') laden(false);      // Warnhinweis an der Zeile mitführen
 }
 
 async function identitaetKontingent(id, input) {

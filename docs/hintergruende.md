@@ -126,6 +126,10 @@ Hier geht es um SMTP-Relay und SMTP-Einlieferung allgemein. Lässt Geräte und A
 
 Der **Login** ist der EXO-Alias; mit der **Domäne** ergibt er die Adresse der Shared Mailbox (`login@domäne`). Diese wird beim Anlegen automatisch in Exchange erzeugt (unlizenziert) und ist zugleich Absender und Antwort-Postfach. Ohne den Haken **auch extern senden** darf die Identität nur an Empfänger im eigenen Tenant zustellen (Vorgabe).
 
+## Sende-Identität: TLS bei der Anmeldung
+
+Der Submission-Port 587 läuft mit TLS (STARTTLS); dafür braucht das Gateway ein Zertifikat. Je Identität gibt es den Haken **TLS erforderlich**, ab Werk an. Eine Identität, bei der er fehlt (älter als dieser Haken), verlangt TLS ebenfalls. Mit dem Haken weist das Gateway eine Anmeldung ohne TLS ab (535), auch wenn das Kennwort stimmt. Wählst du ihn ab, darf sich diese Identität ohne TLS anmelden, etwa ein alter Drucker, der kein STARTTLS kann. Dann geht das Kennwort im Klartext durchs Netz, und es kann dort mitgelesen werden: Wähle den Haken nur für das eine Gerät ab, das es nicht anders kann, und nutze für diese Identität ein eigenes Kennwort. Die Prüfung findet nach dem Senden des Kennworts statt; die Abweisung und jede ohne TLS eingelieferte Mail stehen im Protokoll („TLS: NEIN“).
+
 ## Verteilerliste: Mail von außerhalb annehmen
 
 Exchange lässt an Verteilerlisten sonst nur angemeldete Absender zu und weist alles andere ab, ohne dass der Absender einen Fehler sieht — er bekommt eine Annahmebestätigung, die Liste erhält nichts. Nötig, wenn ein externer Dienst an die Liste schreibt, etwa für die Bestätigungsmails des Lizenz-Hubs.

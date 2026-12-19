@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.34 — 2026-12-19 — Submission (587): TLS-Pflicht je Sende-Identität
+
+- Jede Sende-Identität hat den Haken „TLS erforderlich“, ab Werk an (Einstellungen → SMTP-Relay → Sende-Identitäten). Mit dem Haken weist das Gateway eine Anmeldung auf Port 587 ohne TLS ab (535), auch bei richtigem Kennwort. Identitäten aus früheren Fassungen haben das Feld nicht und gelten als „TLS erforderlich“.
+- Wählst du den Haken ab, darf sich diese Identität ohne TLS anmelden (Geräte, die kein STARTTLS können). Die Zeile zeigt dann einen Warnhinweis: Das Kennwort geht im Klartext durchs Netz. Die Prüfung läuft nach dem Senden des Kennworts; im Protokoll steht je Einlieferung, ob TLS verwendet wurde.
+- Der Listener selbst verlangt kein STARTTLS mehr vor der Anmeldung, sonst käme eine Identität ohne TLS nie bis dahin. Ohne Anmeldung nimmt er weiterhin nichts an. Der Port bleibt geschlossen, solange kein TLS-Zertifikat hinterlegt ist.
+
+**Zu tun:** Nichts. Hängt ein Gerät ohne TLS an einer Identität, wählst du bei dieser den Haken „TLS erforderlich“ ab; sonst meldet es sich nicht mehr an.
+
 ## v1.17.33 — 2026-12-19 — Notbetrieb: Seite bei gesperrter Kopie erreichbar
 
 - Nach jedem Neustart des Gateways ist die verschlüsselte Notbetrieb-Kopie gesperrt, bis die Passphrase eingegeben wird. Die Seite „Notbetrieb“, auf der die Passphrase eingegeben wird, antwortete in diesem Zustand mit 423 und einer JSON-Meldung statt mit der Seite: Die Zählung der Postfächer mit zweitem Faktor öffnete die Kopie ohne Abfang. Die Seite bleibt jetzt erreichbar; an der Stelle der Zählung steht der Hinweis, dass sie erst nach Eingabe der Passphrase möglich ist.

@@ -871,9 +871,10 @@ class SignatureHandler:
                 except Exception:                       # noqa: BLE001
                     pass
                 return antwort
-            log.info("Submission: %s → %s (Identität %s, von %s)",
+            log.info("Submission: %s → %s (Identität %s, von %s, TLS: %s)",
                      sender, ", ".join(recipients[:3]),
-                     _ident.get("name") or _ident.get("login"), peer_ip)
+                     _ident.get("name") or _ident.get("login"), peer_ip,
+                     "ja" if _ident.get("tls") else "NEIN")
             import relay_stats
             relay_stats.merke(peer_ip, absender=sender, empfaenger=recipients,
                               bytes_=len(raw), identitaet=str(_ident.get("login", "")))
