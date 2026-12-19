@@ -186,7 +186,10 @@ async def _nur_aendern_handler(request: Request, exc: settings_store.NurAendernF
 async def _gesperrt_handler(request: Request, exc: notbetrieb_schluessel.Gesperrt):
     """Die verschlüsselte Kopie des Ausfallschutzes ist gesperrt: 423 mit Hinweis statt eines nackten 500."""
     meldung = str(exc)
-    return JSONResponse({"ok": False, "gesperrt": True, "error": meldung, "detail": meldung}, status_code=423)
+    # Zeichensatz ausdrücklich: ohne ihn zeigt ein Browser, der die Antwort direkt anzeigt, „—“ als „â€”“.
+    # (Starlette ergänzt ihn nur für text/*; fetch().json() liest ohnehin UTF-8.)
+    return JSONResponse({"ok": False, "gesperrt": True, "error": meldung, "detail": meldung}, status_code=423,
+                        media_type="application/json; charset=utf-8")
 
 
 @app.exception_handler(_KennwortZuerst)

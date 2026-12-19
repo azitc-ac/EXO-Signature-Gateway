@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.33 — 2026-12-19 — Notbetrieb: Seite bei gesperrter Kopie erreichbar
+
+- Nach jedem Neustart des Gateways ist die verschlüsselte Notbetrieb-Kopie gesperrt, bis die Passphrase eingegeben wird. Die Seite „Notbetrieb“, auf der die Passphrase eingegeben wird, antwortete in diesem Zustand mit 423 und einer JSON-Meldung statt mit der Seite: Die Zählung der Postfächer mit zweitem Faktor öffnete die Kopie ohne Abfang. Die Seite bleibt jetzt erreichbar; an der Stelle der Zählung steht der Hinweis, dass sie erst nach Eingabe der Passphrase möglich ist.
+- Die 423-Antwort für die gesperrte Kopie trägt den Zeichensatz (UTF-8) im Content-Type; Sonderzeichen wie der Gedankenstrich erscheinen im Browser nicht mehr als „â€”“.
+
+**Zu tun:** Nichts. War die Kopie nach einem Neustart gesperrt: Notbetrieb öffnen und die Passphrase eingeben.
+
 ## v1.17.32 — 2026-12-19 — Notbetrieb-Kopie: nicht lesbare Mails werden nachgeholt
 
 - Konnte beim Abgleich der Notbetrieb-Kopie der Inhalt einer einzelnen Mail nicht gelesen werden (Exchange antwortete mit 503 oder 504), rückte der Abgleichstand des Ordners trotzdem weiter. Die Mail wurde danach nie wieder angeboten und fehlte dauerhaft in der Kopie; der Fehler tauchte nur in der Zählung des einen Laufs auf. Jetzt wird die Mail vorgemerkt und bei jedem Abgleich (alle 15 Minuten) erneut abgerufen, bis sie in der Kopie liegt, in Exchange nicht mehr existiert (404) oder aus dem Aufbewahrungsfenster des Postfachs gefallen ist.

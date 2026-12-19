@@ -82,12 +82,13 @@ async def notbetrieb_page(request: Request, _user: str = Depends(_require_admin)
         return RedirectResponse("/setup#step-mode", status_code=303)
     regeln = settings_store.get("NOTBETRIEB_REGELN") or []
     webmail_url = aussenadresse.basis() + "/notfall"
-    # Kopie und Faktor-Datei tragen Sperren: im Thread, nicht in der Event-Loop.
+    # Kopie und Faktor-Datei tragen Sperren: im Thread, nicht in der Event-Loop. JEDE Stelle, die die Kopie
+    # öffnet, fängt `Gesperrt` selbst ab — sonst wäre die Seite zum Entsperren selbst gesperrt (423).
     try:
         postfaecher = await asyncio.to_thread(notbetrieb._postfaecher)
     except notbetrieb_schluessel.Gesperrt:
         postfaecher = []                  # gesperrt: die Seite muss erreichbar bleiben (Passphrase eingeben)
-    faktor_abdeckung = await asyncio.to_thread(notbetrieb_faktor.abdeckung)
+    faktor_abdeckung = await asyncio.to_thread(_abdeckung_oder_leer)
     return templates.TemplateResponse(
         request=request, name="notbetrieb.html",
         context={
@@ -126,6 +127,13 @@ async def notbetrieb_page(request: Request, _user: str = Depends(_require_admin)
             "routing_ziele": sorted(domain_routing.ziele()),
         },
     )
+
+
+def _abdeckung_oder_leer():
+    try:
+        return notbetrieb_faktor.abdeckung()
+    except notbetrieb_schluessel.Gesperrt:
+        return {"eingerichtet": 0, "nutzer": 0, "gesperrt": True}
 
 
 def _onprem_oder_leer():

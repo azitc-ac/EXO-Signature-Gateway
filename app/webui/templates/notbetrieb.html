@@ -453,12 +453,18 @@
   <p class="hint" style="margin-top:0">
       Im Notfall installiert niemand mehr etwas — bring die Notfall-Mail vorher auf die Geräte. Die App führt die Nutzer: im Normalbetrieb zu „Dein Notfall-Zugang“ (Passkey oder Authenticator einrichten), im Notfall zur Anmeldung. Passkeys gelten nur für diesen Namen: <code>{{ webmail_url }}</code>. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-notfall-mail-auf-die-geräte-bringen" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
+  {% if faktor_abdeckung.gesperrt %}
+  <p class="hint" id="nb-faktor-abdeckung">
+    Zweiter Faktor: Die Zählung ist erst nach Eingabe der Passphrase der Kopie möglich (Abschnitt „Verschlüsselung der Kopie“).
+  </p>
+  {% else %}
   <p class="hint" id="nb-faktor-abdeckung">
     Zweiter Faktor: <strong>{{ faktor_abdeckung.eingerichtet }} von {{ faktor_abdeckung.nutzer }}</strong>
     Benutzerpostfächern eingerichtet{% if faktor_abdeckung.nutzer and faktor_abdeckung.eingerichtet < faktor_abdeckung.nutzer %}
     — die übrigen öffnen die App und werden zur Einrichtung geführt, solange die Microsoft-Anmeldung
     geht{% endif %}.{% if not zweitfaktor.pflicht %} Er ist derzeit nicht vorgeschrieben.{% endif %}
   </p>
+  {% endif %}
 
   <details class="nb-klapp" id="nb-geraete-windows">
   <summary>Windows-PCs (Microsoft Edge) <span class="hint">— empfohlen, still per Richtlinie</span></summary>
