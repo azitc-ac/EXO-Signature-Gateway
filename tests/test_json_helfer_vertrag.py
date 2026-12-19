@@ -48,6 +48,6 @@ def test_relay_identitaet_meldet_sichtbar():
     t = (WEBUI / "templates/relay.html").read_text(encoding="utf-8")
     assert "showMsg(cb," not in t
     assert 'id="identitaeten-meldung"' in t
-    # beide Schalter (extern/aktiv) laufen über identitaetSchalter()
+    # alle drei Schalter (extern/tls_erforderlich/aktiv) laufen über identitaetSchalter()
     assert t.count("showMsg('identitaeten-meldung'") == 1
-    assert t.count("identitaetSchalter(\\'") == 2
+    assert t.count("identitaetSchalter(\\'") == 3
