@@ -368,3 +368,37 @@ def test_allgemeiner_zweig_signiertes_teil_ohne_wunsch_wird_durchgereicht(anlage
     assert _lauf("lisa@hybrid.example", "erika@extern.example", inhalt).startswith("250")
     assert meldungen == [] and len(anlage["zugestellt"]) == 1
     assert _zeilen(anlage) == [("durchgereicht", client_smime.SIGNIERT)]
+
+
+def _hybrid_oberste_ebene(anlage, betreff):
+    anlage["werte"]["MAILBOX_CONFIG"]["lisa@hybrid.example"] = {"sig": True, "smime": True}
+    meldungen = _mit_meldung(anlage)
+    inhalt = (f"From: lisa@hybrid.example\r\nTo: erika@extern.example\r\nSubject: {betreff}\r\n"
+              "MIME-Version: 1.0\r\n").encode() + SIGNIERT_KOERPER
+    return meldungen, _lauf("lisa@hybrid.example", "erika@extern.example", inhalt)
+
+
+def test_eingangsbehandlung_signierte_huelle_oben_mit_enc_bekommt_meldung(anlage):
+    """Eigener, aber nicht „interner“ Absender: Die Eingangsbehandlung nähme die Hülle ab und stellte die Mail
+    unverschlüsselt zu — mit Verschlüsselungswunsch gibt es stattdessen die Meldung."""
+    meldungen, antwort = _hybrid_oberste_ebene(anlage, "Vertraulich #enc")
+    assert antwort.startswith("250")
+    assert anlage["zugestellt"] == [] and anlage["aufrufe"]["abnehmen"] == 0
+    (s, _), = meldungen
+    assert s == "lisa@hybrid.example" and _zeilen(anlage)[0][0] == "smime_encrypt_fehler"
+
+
+def test_eingangsbehandlung_signierte_huelle_oben_ohne_wunsch_bleibt_wie_bisher(anlage):
+    # Gegenprobe: ohne Wunsch läuft die Eingangsbehandlung unverändert (Hülle wird abgenommen).
+    meldungen, antwort = _hybrid_oberste_ebene(anlage, "Vertraulich")
+    assert antwort.startswith("250")
+    assert meldungen == [] and anlage["aufrufe"]["abnehmen"] == 1
+
+
+def test_eingehende_post_von_aussen_mit_enc_wird_nicht_angehalten(anlage):
+    # Fremder Absender (nicht in der Konfiguration, nicht intern): „#enc“ im Betreff ändert nichts.
+    meldungen = _mit_meldung(anlage)
+    inhalt = (b"From: extern@fremd.example\r\nTo: erika@firma.example\r\nSubject: Rabatt #enc\r\n"
+              b"MIME-Version: 1.0\r\n") + SIGNIERT_KOERPER
+    assert _lauf("extern@fremd.example", "erika@firma.example", inhalt).startswith("250")
+    assert meldungen == [] and anlage["aufrufe"]["abnehmen"] == 1

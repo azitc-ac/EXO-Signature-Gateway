@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.31 — 2026-12-19 — Verschlüsselung verlangt, signierte Mail eines Hybrid-Nutzers: Meldung statt unverschlüsselter Zustellung
+
+- Die Meldung aus v1.17.30 gilt jetzt auch für eigene Absender, die das Gateway nicht als intern erkennt (etwa Hybrid-Nutzer mit einer Adresse außerhalb der bekannten Postfächer und Domänen). Ihre vom Mailprogramm signierte Mail wurde bisher wie eingehende Post behandelt: Die Signatur wurde abgenommen und die Mail ohne Verschlüsselung zugestellt, auch bei `#enc` oder „Verschlüsseln“. Jetzt erhalten sie die Unzustellbarkeitsmeldung. Eingehende Post von fremden Absendern bleibt unverändert.
+
+**Zu tun:** Nichts.
+
 ## v1.17.30 — 2026-12-19 — Verschlüsselung verlangt, Mail vom Mailprogramm bereits signiert: Meldung statt unverschlüsselt
 
 - Hat das Mailprogramm des Absenders die Mail schon S/MIME-signiert und der Absender verlangt zusätzlich Verschlüsselung (`#enc` im Betreff oder „Verschlüsseln“ im Add-in), ging sie bisher mit seiner Signatur, aber unverschlüsselt hinaus. Das Gateway kann sie nicht zusätzlich verschlüsseln, ohne die Signatur des Absenders zu zerstören. Jetzt wird die Mail nicht versandt, und der Absender erhält eine Unzustellbarkeitsmeldung mit dem Hinweis, die Mail im Mailprogramm selbst zu verschlüsseln oder ohne Verschlüsselungswunsch nur signiert zu senden.

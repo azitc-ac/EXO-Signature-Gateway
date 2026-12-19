@@ -1432,6 +1432,15 @@ class SignatureHandler:
                                                                   "Freigabe gesperrt, nur Löschen" if _enc_gesperrt else ""))
                         return "250 OK"
 
+                    # Eigener Absender, den die Prüfung „intern“ oben nicht erfasst (etwa Hybrid-Nutzer), mit
+                    # Verschlüsselungswunsch: Die Hülle würde hier abgenommen und die Mail unverschlüsselt und
+                    # ohne Signatur zugestellt — stattdessen Meldung (gleiche Entscheidung wie beim Durchreichen).
+                    if (not loop_detector.is_signed(msg)
+                            and _client_wunsch_unerfuellbar(msg, sender, recipients, client_smime.SIGNIERT)):
+                        _client_wunsch_melden(sender, recipients)
+                        _audit("smime_encrypt_fehler", error=_CLIENT_SIGNIERT_FEHLER)
+                        return "250 OK"
+
                     if inner_part and not loop_detector.is_signed(inner_part):
                         if settings_store.get("SMIME_STRIP_INBOUND") is not False:
                             import smime_harvest
