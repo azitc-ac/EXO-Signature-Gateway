@@ -52,6 +52,7 @@ class Graph:
     def __init__(self):
         self.seiten: dict[str, list] = {}      # URL → Antwort
         self.mime: dict[str, bytes] = {}
+        self.mime_status: dict[str, int] = {}   # Nachricht → HTTP-Status statt Inhalt (Ausfall beim $value-Abruf)
         # internetMessageIds in Exchange — JE POSTFACH wie die echte Suche
         # (/users/{id}/messages). Ein bloßes imid gilt für alle Postfächer
         # (bequem für „liegt schon dort“). Nur global genügt nicht: Dann gälte
@@ -83,6 +84,8 @@ class Graph:
             return _Resp(200, {"value": self.ordner})
         if url.endswith("/$value"):
             gid = url.rsplit("/", 2)[-2]
+            if gid in self.mime_status:
+                return _Resp(self.mime_status[gid])
             return _Resp(200, content=self.mime[gid])
         if params and "$filter" in params:
             imid = params["$filter"].split("'", 1)[1].rsplit("'", 1)[0].replace("''", "'")

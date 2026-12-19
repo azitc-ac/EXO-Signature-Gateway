@@ -66,6 +66,13 @@ def _kopie(st: dict) -> dict:
     if letzter.get("kein_token"):
         return _p("Kopie", abnahme.OFFEN, "Letzter Abgleich ohne Graph-Zugang.", "Einrichtung → Anmeldung prüfen.")
     fehler = int(letzter.get("fehler", 0) or 0) + int(letzter.get("postfaecher_fehler", 0) or 0)
+    offen = st.get("nachholen") or {}
+    if offen:
+        je = "; ".join(f"{pf}: {n}" for pf, n in list(offen.items())[:5])
+        return _p("Kopie", abnahme.OFFEN,
+                  f"{sum(offen.values())} Mails fehlen in der Kopie, ihr Inhalt war bei Exchange nicht lesbar "
+                  f"({je}). Der Abgleich versucht es alle 15 Minuten erneut.",
+                  "Bleibt es so, steht der Grund im Protokoll unter „Notbetrieb: MIME von … weiter nicht lesbar“.")
     if alter > KOPIE_MAX_H:
         return _p("Kopie", abnahme.OFFEN, f"Letzter Abgleich vor {alter:.1f} h — er läuft sonst alle 15 Minuten.",
                   "Protokoll auf „Notbetrieb-Abgleich fehlgeschlagen“ durchsehen.")

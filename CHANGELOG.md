@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.32 — 2026-12-19 — Notbetrieb-Kopie: nicht lesbare Mails werden nachgeholt
+
+- Konnte beim Abgleich der Notbetrieb-Kopie der Inhalt einer einzelnen Mail nicht gelesen werden (Exchange antwortete mit 503 oder 504), rückte der Abgleichstand des Ordners trotzdem weiter. Die Mail wurde danach nie wieder angeboten und fehlte dauerhaft in der Kopie; der Fehler tauchte nur in der Zählung des einen Laufs auf. Jetzt wird die Mail vorgemerkt und bei jedem Abgleich (alle 15 Minuten) erneut abgerufen, bis sie in der Kopie liegt, in Exchange nicht mehr existiert (404) oder aus dem Aufbewahrungsfenster des Postfachs gefallen ist.
+- Solange Mails vorgemerkt sind, zeigt die Notbetrieb-Bereitschaft („Kopie“) offen an, wie viele je Postfach fehlen. Im Protokoll steht je Versuch „Notbetrieb: MIME von … weiter nicht lesbar“.
+- Kalender, Kontakte, Rechte-Abbild und Profile für Signaturen waren nicht betroffen: Sie werden als Ganzes ersetzt und bei einem Fehler im nächsten Lauf erneut gelesen.
+
+**Zu tun:** Nichts. Mails, die vor diesem Update beim Abgleich ausgefallen sind, wurden nicht vorgemerkt; sie kommen mit „Kopie verwerfen“ (Notbetrieb → Verschlüsselung der Kopie) und dem folgenden Neuaufbau wieder hinein.
+
 ## v1.17.31 — 2026-12-19 — Verschlüsselung verlangt, signierte Mail eines Hybrid-Nutzers: Meldung statt unverschlüsselter Zustellung
 
 - Die Meldung aus v1.17.30 gilt jetzt auch für eigene Absender, die das Gateway nicht als intern erkennt (etwa Hybrid-Nutzer mit einer Adresse außerhalb der bekannten Postfächer und Domänen). Ihre vom Mailprogramm signierte Mail wurde bisher wie eingehende Post behandelt: Die Signatur wurde abgenommen und die Mail ohne Verschlüsselung zugestellt, auch bei `#enc` oder „Verschlüsseln“. Jetzt erhalten sie die Unzustellbarkeitsmeldung. Eingehende Post von fremden Absendern bleibt unverändert.

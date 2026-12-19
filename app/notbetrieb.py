@@ -618,6 +618,18 @@ def _schema_kern(conn) -> None:
             tage     INTEGER NOT NULL,
             PRIMARY KEY (postfach, ordner)
         );
+        CREATE TABLE IF NOT EXISTS nachholen (
+            postfach  TEXT NOT NULL,
+            graph_id  TEXT NOT NULL,
+            ordner    TEXT NOT NULL,
+            imid      TEXT,
+            empfangen TEXT NOT NULL,
+            gelesen   INTEGER NOT NULL DEFAULT 0,
+            versuche  INTEGER NOT NULL DEFAULT 1,
+            seit      TEXT NOT NULL,
+            status    TEXT,
+            PRIMARY KEY (postfach, graph_id)
+        );
         CREATE TABLE IF NOT EXISTS konten (
             primary_adr TEXT PRIMARY KEY,
             upn         TEXT,
@@ -869,6 +881,66 @@ def _ordner_abgleichen(client: httpx.Client, token: str, postfach: str, zaehlung
     return ids
 
 
+def _mail_ablegen(postfach: str, gid: str, ordner: str, imid: str, empfangen_iso: str, gelesen: int,
+                  roh: bytes) -> None:
+    """Eine aus Exchange gelesene Mail in die Kopie legen (Datei, Zeile, Kopfdaten) und eine Vormerkung löschen."""
+    pfad = _schreiben(postfach, gid, roh)
+    with _lock, _conn() as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO mails (postfach, graph_id, ordner, imid, empfangen,"
+            " gelesen, datei, herkunft) VALUES (?,?,?,?,?,?,?,?)",
+            (postfach, gid, ordner, imid, empfangen_iso, gelesen, str(pfad), EXO))
+        conn.execute("DELETE FROM nachholen WHERE postfach=? AND graph_id=?", (postfach, gid))
+    _kopf_sofort(postfach, gid, pfad)
+
+
+def _vormerken(postfach: str, gid: str, ordner: str, imid: str, empfangen_iso: str, gelesen: int,
+               status) -> None:
+    with _lock, _conn() as conn:
+        conn.execute(
+            "INSERT INTO nachholen (postfach, graph_id, ordner, imid, empfangen, gelesen, versuche, seit, status)"
+            " VALUES (?,?,?,?,?,?,1,?,?)"
+            " ON CONFLICT (postfach, graph_id) DO UPDATE SET versuche = versuche + 1, status = excluded.status",
+            (postfach, gid, ordner, imid, empfangen_iso, gelesen, _iso(datetime.now(timezone.utc)), str(status)))
+
+
+# Je Postfach und Abgleich höchstens so viele Vorgemerkte erneut abrufen — der Takt bleibt kurz, auch wenn Graph
+# länger ausfiel; der Rest folgt im nächsten Abgleich (alle 15 Minuten).
+NACHHOLEN_JE_LAUF = 200
+
+
+def _nachholen(client: httpx.Client, token: str, postfach: str, tage: int, zaehlung: dict) -> None:
+    """Mails, deren Inhalt beim ersten Versuch nicht lesbar war, erneut abrufen — unabhängig vom Delta-Link.
+    Ein Eintrag endet, wenn die Mail abgelegt ist, vorhanden ist, aus Graph verschwunden ist (404) oder aus dem
+    Aufbewahrungsfenster des Postfachs gefallen ist. Alles andere bleibt vorgemerkt (und die Abnahme zeigt es)."""
+    grenze = _iso(_grenze(tage))
+    with _lock, _conn() as conn:
+        zeilen = conn.execute(
+            "SELECT * FROM nachholen WHERE postfach=? ORDER BY empfangen DESC LIMIT ?",
+            (postfach, NACHHOLEN_JE_LAUF)).fetchall()
+    for z in zeilen:
+        gid = z["graph_id"]
+        with _lock, _conn() as conn:
+            da = conn.execute("SELECT 1 FROM mails WHERE postfach=? AND graph_id=?", (postfach, gid)).fetchone()
+            if da or z["empfangen"] < grenze:
+                conn.execute("DELETE FROM nachholen WHERE postfach=? AND graph_id=?", (postfach, gid))
+                continue
+        roh = client.get(f"{GRAPH}/users/{postfach}/messages/{gid}/$value",
+                         headers={"Authorization": f"Bearer {token}"})
+        if roh.status_code == 200:
+            _mail_ablegen(postfach, gid, z["ordner"], z["imid"] or "", z["empfangen"], z["gelesen"], roh.content)
+            zaehlung["neu"] += 1
+            zaehlung["nachgeholt"] = zaehlung.get("nachgeholt", 0) + 1
+        elif roh.status_code == 404:
+            with _lock, _conn() as conn:
+                conn.execute("DELETE FROM nachholen WHERE postfach=? AND graph_id=?", (postfach, gid))
+        else:
+            zaehlung["fehler"] += 1
+            log.warning("Notbetrieb: MIME von %s weiter nicht lesbar: HTTP %s (Versuch %s)", postfach,
+                        roh.status_code, z["versuche"] + 1)
+            _vormerken(postfach, gid, z["ordner"], z["imid"] or "", z["empfangen"], z["gelesen"], roh.status_code)
+
+
 def _abgleich_ordner(client: httpx.Client, token: str, postfach: str, ordner: str,
                      tage: int, zaehlung: dict) -> None:
     hdr = {"Authorization": f"Bearer {token}", "Prefer": "odata.maxpagesize=50"}
@@ -953,15 +1025,14 @@ def _abgleich_ordner(client: httpx.Client, token: str, postfach: str, ordner: st
             if roh.status_code != 200:
                 zaehlung["fehler"] += 1
                 log.warning("Notbetrieb: MIME von %s nicht lesbar: HTTP %s", postfach, roh.status_code)
+                # Der Delta-Link rückt danach weiter und liefert diese Mail nie wieder: Sie wird vorgemerkt und
+                # in jedem folgenden Abgleich neu geholt (`_nachholen`). 404 = Mail ist weg, nichts vorzumerken.
+                if roh.status_code != 404:
+                    _vormerken(postfach, gid, ordner, m.get("internetMessageId") or "", _iso(empfangen),
+                               1 if m.get("isRead") else 0, roh.status_code)
                 continue
-            pfad = _schreiben(postfach, gid, roh.content)
-            with _lock, _conn() as conn:
-                conn.execute(
-                    "INSERT OR REPLACE INTO mails (postfach, graph_id, ordner, imid, empfangen,"
-                    " gelesen, datei, herkunft) VALUES (?,?,?,?,?,?,?,?)",
-                    (postfach, gid, ordner, m.get("internetMessageId") or "", _iso(empfangen),
-                     1 if m.get("isRead") else 0, str(pfad), EXO))
-            _kopf_sofort(postfach, gid, pfad)
+            _mail_ablegen(postfach, gid, ordner, m.get("internetMessageId") or "", _iso(empfangen),
+                          1 if m.get("isRead") else 0, roh.content)
             zaehlung["neu"] += 1
         url = daten.get("@odata.nextLink") or ""
         ende = daten.get("@odata.deltaLink") or ""
@@ -1025,6 +1096,11 @@ def abgleich_alle() -> dict:
     with httpx.Client(timeout=30) as client:
         for key, pf in postfaecher:
             fenster = fenster_fuer(key, pf)[0]
+            try:
+                _nachholen(client, token, pf, fenster["mail"], zaehlung)
+            except Exception as exc:                               # noqa: BLE001
+                zaehlung["postfaecher_fehler"] += 1
+                log.warning("Notbetrieb: Nachholen für %s fehlgeschlagen: %s", pf, exc)
             try:
                 for ordner in _ordner_abgleichen(client, token, pf, zaehlung):
                     _abgleich_ordner(client, token, pf, ordner, fenster["mail"], zaehlung)
@@ -1322,7 +1398,7 @@ def profil(adresse: str) -> dict | None:
 def _bestand() -> dict:
     if not _db_pfad().exists():
         return {"mails": 0, "lokal_offen": 0, "postfaecher_im_schatten": 0,
-                "profile": 0, "profile_stand": None}
+                "profile": 0, "profile_stand": None, "nachholen": {}}
     with _lock, _conn() as conn:
         mails = conn.execute("SELECT COUNT(*) FROM mails").fetchone()[0]
         offen = conn.execute("SELECT COUNT(*) FROM mails WHERE herkunft=? AND zurueck IS NULL",
@@ -1334,8 +1410,10 @@ def _bestand() -> dict:
         pf = conn.execute("SELECT COUNT(DISTINCT postfach) FROM mails").fetchone()[0]
         profile = conn.execute("SELECT COUNT(DISTINCT daten) FROM profile").fetchone()[0]
         stand = conn.execute("SELECT v FROM meta WHERE k='profile_stand'").fetchone()
+        nachholen = {z["postfach"]: z["n"] for z in conn.execute(
+            "SELECT postfach, COUNT(*) AS n FROM nachholen GROUP BY postfach ORDER BY postfach")}
     return {"mails": mails, "lokal_offen": offen, "lokal_stau": stau, "postfaecher_im_schatten": pf,
-            "profile": profile, "profile_stand": stand["v"] if stand else None}
+            "profile": profile, "profile_stand": stand["v"] if stand else None, "nachholen": nachholen}
 
 
 def letzter_abgleich() -> str | None:
