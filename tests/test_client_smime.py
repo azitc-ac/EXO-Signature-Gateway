@@ -337,3 +337,34 @@ def test_signiert_mit_enc_an_nur_interne_mit_schalter_bleibt_normal(anlage):
     inhalt = _wunsch(SIGNIERT_KOERPER, an="erika@firma.example")
     assert _lauf("max@firma.example", "erika@firma.example", inhalt).startswith("250")
     assert meldungen == [] and len(anlage["zugestellt"]) == 1
+
+
+SIGNIERT_IM_TEIL = (b'Content-Type: multipart/mixed; boundary="M"\r\n\r\n'
+                    b"--M\r\nContent-Type: text/plain\r\n\r\nSiehe Anlage\r\n"
+                    b'--M\r\nContent-Type: application/pkcs7-mime; smime-type=signed-data; name="smime.p7m"\r\n'
+                    b"Content-Transfer-Encoding: base64\r\n\r\nAAAA\r\n--M--\r\n")
+
+
+def test_allgemeiner_zweig_signiertes_teil_mit_enc_bekommt_meldung(anlage):
+    """Absender mit aktiviertem Postfach, aber nicht „intern“ (etwa Hybrid): Die Hülle liegt in einem Teil, also
+    greift der allgemeine Durchreich-Zweig, nicht der für interne Absender."""
+    anlage["werte"]["MAILBOX_CONFIG"]["lisa@hybrid.example"] = {"sig": True, "smime": True}
+    meldungen = _mit_meldung(anlage)
+    inhalt = (b"From: lisa@hybrid.example\r\nTo: erika@extern.example\r\nSubject: Vertraulich #enc\r\n"
+              b"MIME-Version: 1.0\r\n") + SIGNIERT_IM_TEIL
+    assert _lauf("lisa@hybrid.example", "erika@extern.example", inhalt).startswith("250")
+    assert anlage["zugestellt"] == []
+    (s, _), = meldungen
+    assert s == "lisa@hybrid.example"
+    assert _zeilen(anlage)[0][0] == "smime_encrypt_fehler"
+
+
+def test_allgemeiner_zweig_signiertes_teil_ohne_wunsch_wird_durchgereicht(anlage):
+    # Gegenprobe zum Test oben.
+    anlage["werte"]["MAILBOX_CONFIG"]["lisa@hybrid.example"] = {"sig": True, "smime": True}
+    meldungen = _mit_meldung(anlage)
+    inhalt = (b"From: lisa@hybrid.example\r\nTo: erika@extern.example\r\nSubject: Vertraulich\r\n"
+              b"MIME-Version: 1.0\r\n") + SIGNIERT_IM_TEIL
+    assert _lauf("lisa@hybrid.example", "erika@extern.example", inhalt).startswith("250")
+    assert meldungen == [] and len(anlage["zugestellt"]) == 1
+    assert _zeilen(anlage) == [("durchgereicht", client_smime.SIGNIERT)]
