@@ -448,3 +448,52 @@ def test_enc_ohne_freigabe_behaelt_den_text_mit_trigger(anlage):
     assert _lauf("Vertrag #enc").startswith("250")
     (_, _, text), = anlage["ndr"]
     assert "#enc" in text and "standardmäßig" not in text
+
+
+# ── Absender im Gateway nicht aktiviert: Verschlüsselungswunsch wird nie ignoriert ──
+
+def _nicht_aktiviert(anlage, eigen=True):
+    anlage["werte"]["MAILBOX_CONFIG"] = {}
+    anlage["mp"].setattr(handler, "_ist_eigener_absender", lambda a: eigen)
+
+
+def test_nicht_aktivierter_absender_mit_enc_bekommt_meldung_statt_klartext(anlage):
+    _nicht_aktiviert(anlage)
+    assert _lauf("Vertrag #enc").startswith("250")
+    assert anlage["zugestellt"] == []
+    (s, _, text), = anlage["ndr"]
+    assert s == ABS and "nicht freigegeben" in text and "#enc" in text
+    assert anlage["ereignisse"] == ["smime_encrypt_fehler"]
+
+
+def test_nicht_aktivierter_absender_ohne_enc_wird_unveraendert_durchgereicht(anlage):
+    # Gegenprobe zum Test oben: ohne Verschlüsselungswunsch bleibt alles beim Alten.
+    _nicht_aktiviert(anlage)
+    assert _lauf("Vertrag").startswith("250")
+    assert len(anlage["zugestellt"]) == 1 and anlage["ndr"] == []
+    assert anlage["ereignisse"] == ["durchgereicht"]
+
+
+def test_nicht_aktiviert_mit_knopf_verschluesseln_bekommt_meldung(anlage):
+    _nicht_aktiviert(anlage)
+    roh = _mail("Vertrag").replace(b"Subject:", b"X-Exo-Smime: verschluesseln\r\nSubject:", 1)
+    h = handler.SignatureHandler()
+    assert asyncio.run(h.handle_DATA(None, _Sitzung(), _Umschlag(roh))).startswith("250")
+    assert anlage["zugestellt"] == [] and len(anlage["ndr"]) == 1
+
+
+def test_fremder_absender_mit_enc_wird_nicht_angehalten(anlage):
+    # Eingehende Post von außen mit „#enc“ im Betreff: weiter wie bisher, keine Meldung (Rückstreuung).
+    _nicht_aktiviert(anlage, eigen=False)
+    assert _lauf("Rabatt #enc").startswith("250")
+    assert len(anlage["zugestellt"]) == 1 and anlage["ndr"] == []
+    assert anlage["ereignisse"] == ["durchgereicht"]
+
+
+def test_bereits_bearbeitete_post_mit_enc_wird_nicht_angehalten(anlage):
+    import loop_detector
+    _nicht_aktiviert(anlage)
+    roh = loop_detector.mark_as_signed_bytes(_mail("Vertrag #enc"))
+    h = handler.SignatureHandler()
+    assert asyncio.run(h.handle_DATA(None, _Sitzung(), _Umschlag(roh))).startswith("250")
+    assert len(anlage["zugestellt"]) == 1 and anlage["ndr"] == []

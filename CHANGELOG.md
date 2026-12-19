@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.29 — 2026-12-19 — Verschlüsselung verlangt, Postfach nicht aktiviert: Meldung statt Klartext
+
+- Schreibt ein Absender `#enc` in den Betreff (oder wählt im Add-in „Verschlüsseln“), sein Postfach ist im Gateway aber weder für Signatur noch für S/MIME aktiviert, ging die Mail bisher unverschlüsselt und ohne Meldung hinaus. Jetzt wird sie nicht versandt, und der Absender erhält eine Unzustellbarkeitsmeldung mit Grund — wie bei einem Postfach mit Signatur, aber ohne S/MIME-Freigabe. Betroffen sind nur Absender aus dem eigenen Tenant; eingehende Post von außen mit `#enc` im Betreff und bereits bearbeitete Post laufen unverändert weiter.
+
+**Zu tun:** Nichts. Wer Verschlüsselung nutzen will, braucht S/MIME-Freigabe für das Postfach (Postfächer → S/MIME).
+
 ## v1.17.28 — 2026-12-18 — Standardwahl „verschlüsseln“ ohne S/MIME-Freigabe: Meldung statt Klartext
 
 - Hat ein Nutzer in den S/MIME-Optionen „Alle Mails standardmäßig verschlüsseln“ gewählt, S/MIME ist für sein Postfach aber nicht freigegeben, ging die Mail bisher unverschlüsselt hinaus. Jetzt wird sie nicht versandt, und der Absender erhält eine Unzustellbarkeitsmeldung mit Grund — wie bei `#enc`, beim Knopf „Verschlüsseln“ und bei einer Verschlüsselungsregel. Die Meldung nennt als Ausweg, die Standardwahl in den S/MIME-Optionen auszuschalten oder den Administrator zu fragen.

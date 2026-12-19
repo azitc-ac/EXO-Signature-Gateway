@@ -321,6 +321,19 @@ def _apply_subject_tag(msg: email.message.Message, tag: str, outer_subject: str)
     _betreff_setzen(msg, new_subj)
 
 
+def _ist_eigener_absender(absender: str) -> bool:
+    """Gehört der Absender zum Tenant (Postfach, eigene Domäne, Hybrid-Nutzer, Postfach-Konfiguration)?
+    Nur an solche Absender gehen Unzustellbarkeitsmeldungen (Rückstreuung vermeiden), und nur bei solchen
+    Absendern darf ein Verschlüsselungswunsch eine Mail anhalten."""
+    import intern as _intern_ndr
+    _pf, _dom = _intern_ndr._postfaecher(), _intern_ndr._domaenen()
+    import exo_mailboxes as _exo_ndr
+    import mailbox_match
+    return bool(_intern_ndr.ist_intern(absender, _pf, _dom)
+                or _exo_ndr.ist_hybrid(absender)           # Hybrid-Nutzer, auch nach Neustart (Markierung)
+                or mailbox_match.match_sender(settings_store.get("MAILBOX_CONFIG") or {}, absender))
+
+
 def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
               override_body: str | None = None, abgelehnt: dict | None = None) -> None:
     # Nur Absender aus den eigenen Tenant-Domänen bekommen eine Meldung: Bei eingehender Post ist der
@@ -329,12 +342,7 @@ def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
     # keine Meldung — nur, wer als eigener Absender erkannt ist (Postfach-Konfiguration, Hybrid), bekommt sie.
     import intern as _intern_ndr
     _pf, _dom = _intern_ndr._postfaecher(), _intern_ndr._domaenen()
-    import exo_mailboxes as _exo_ndr
-    import mailbox_match
-    _eigen = (_intern_ndr.ist_intern(original_sender, _pf, _dom)
-              or _exo_ndr.ist_hybrid(original_sender)      # Hybrid-Nutzer, auch nach Neustart (Markierung)
-              or bool(mailbox_match.match_sender(settings_store.get("MAILBOX_CONFIG") or {}, original_sender)))
-    if not _eigen:
+    if not _ist_eigener_absender(original_sender):
         log.warning("Unzustellbarkeitsmeldung an %s entfällt (Rückstreuung vermeiden): %s", original_sender,
                     "externer Absender" if (_pf or _dom) else "noch keine Postfächer oder Domänen bekannt")
         stats.increment("ndr_extern_unterdrueckt")
@@ -1463,6 +1471,27 @@ class SignatureHandler:
             if not _mailbox_cfg or not (_sender_cfg.get("sig") or _sender_cfg.get("smime")):
                 # INFO, nicht DEBUG: Sonst steht im Protokoll nur „re-inject OK“,
                 # und niemand sieht, warum die Mail ohne Signatur ankam.
+                # Ausdrücklicher Verschlüsselungswunsch (Betreff-Kürzel oder Knopf) eines eigenen Absenders:
+                # nie im Klartext hinaus, sondern Unzustellbarkeitsmeldung. Nicht bei Post, die schon vom
+                # Gateway bearbeitet wurde, und nicht bei fremden Absendern (eingehende Post: kein
+                # Backscatter, nichts anhalten).
+                _enc_kuerzel = (settings_store.get("ENC_TRIGGER") or "#enc").lower()
+                _betreff_roh = _decode_subject(msg.get("Subject", ""))
+                _wunsch_enc = (_enc_kuerzel in _betreff_roh.lower()
+                               or smime_kopf.wunsch(msg.get(smime_kopf.KOPF), False, False)[0])
+                if (_wunsch_enc and not loop_detector.is_signed(msg)
+                        and _ist_eigener_absender(sender)):
+                    _send_ndr(sender, recipients, override_body=(
+                        "Ihre E-Mail wurde NICHT versandt: Sie haben Verschlüsselung "
+                        "verlangt, S/MIME ist für Ihr Postfach aber nicht freigegeben.\n\n"
+                        "Bitte wenden Sie sich an Ihren Administrator oder entfernen Sie "
+                        f"{_enc_kuerzel} aus dem Betreff, um die Mail unverschlüsselt zu senden.\n"))
+                    log.warning("Verschlüsselung von %s verlangt, Absender im Gateway nicht aktiviert "
+                                "(S/MIME nicht freigegeben) — nicht gesendet, Meldung an den Absender", sender)
+                    stats.increment("smime_encrypt_fehler")
+                    bilanz.eintragen(recipients, bilanz.ABGEWIESEN, "S/MIME nicht freigegeben, Meldung an den Absender")
+                    _audit("smime_encrypt_fehler", error="S/MIME für den Absender nicht freigegeben")
+                    return "250 OK"
                 log.info("Keine Signatur: Absender %s ist im Gateway nicht aktiviert "
                          "(Postfächer → Signatur/S/MIME) — unverändert weitergeleitet", sender)
                 # mark_as_signed_bytes ist PFLICHT wie auf jedem anderen Rückweg:
