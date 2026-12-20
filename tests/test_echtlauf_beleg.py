@@ -1,12 +1,17 @@
-"""Echtlauf-Beleg vor einer Stable-Fassung (x.y.0): Jede neue Hauptfunktion braucht einen Beleg in tools/echtlaeufe.tsv.
+"""Echtlauf-Beleg vor einer Stable-Fassung (x.y.0): Jede neue Hauptfunktion braucht einen Beleg (Belegordner aus ECHTLAUF_BELEGE).
 
 Diese Tests MÜSSEN fehlschlagen, wenn:
   - ein Stable-Tag ohne Beleg für einen Eintrag „Neu“ durchginge,
   - ein ungültiger Beleg (Ergebnis nicht „bestanden“, ohne Datum, Umgebung oder Fundstelle) zählte,
   - ein Eintrag „Neu“ aus einer Zwischenfassung (x.y.z) vor der Stable übersehen würde,
   - die Neu-Einträge VOR der letzten Stable fälschlich mitgeprüft würden,
-  - der pre-push-Hook die Prüfung für Stable-Tags nicht aufriefe.
+  - die volle Sperre ohne die Umgebungsvariable (oder mit einem Ordner, den es nicht gibt) grün würde,
+  - ein fehlendes oder nach den Belegen geändertes Siegel durchginge,
+  - die öffentliche Prüfung ohne Siegel oder mit einer unechten Prüfsumme grün würde,
+  - der pre-push-Hook die Prüfung für Stable-Tags nicht aufriefe oder sie ohne die Variable durchließe.
 """
+import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -78,16 +83,92 @@ def test_ohne_abschnitt_der_stable_zaehlen_alle_zwischenfassungen_bis_zur_letzte
     assert len(fehlt) == 2
 
 
-def test_aufruf_liefert_exit_1_ohne_beleg_und_0_mit(tmp_path, monkeypatch, capsys):
+@pytest.fixture
+def ablage(monkeypatch, tmp_path):
+    """Ein Arbeitsbaum mit Changelog, Siegelordner und (noch leerem) Belegordner."""
     (tmp_path / "CHANGELOG.md").write_text(CHANGELOG, encoding="utf-8")
-    (tmp_path / "echtlaeufe.tsv").write_text(KOPF, encoding="utf-8")
+    ordner = tmp_path / "belege"
+    ordner.mkdir()
     monkeypatch.setattr(eb, "CHANGELOG", tmp_path / "CHANGELOG.md")
-    monkeypatch.setattr(eb, "BELEGE", tmp_path / "echtlaeufe.tsv")
+    monkeypatch.setattr(eb, "BELEGE", tmp_path / "nicht-da.tsv")
+    monkeypatch.setattr(eb, "SIEGEL", tmp_path / "siegel")
+    monkeypatch.setenv(eb.ORDNER_VARIABLE, str(ordner))
+    return ordner
+
+
+def test_ohne_die_variable_ist_die_sperre_rot_nicht_still_gruen(ablage, monkeypatch, capsys):
+    monkeypatch.delenv(eb.ORDNER_VARIABLE)
+    assert eb.main(["x", "v1.8.0"]) == 1
+    assert eb.ORDNER_VARIABLE in capsys.readouterr().err
+    monkeypatch.setenv(eb.ORDNER_VARIABLE, str(ablage / "gibt-es-nicht"))
+    assert eb.main(["x", "v1.8.0"]) == 1
+
+
+def test_fehlt_ein_beleg_ist_die_sperre_rot(ablage, capsys):
+    (ablage / "a.tsv").write_text(KOPF + ZEILE_A, encoding="utf-8")
     assert eb.main(["x", "v1.8.0"]) == 1
     assert "Kein Echtlauf-Beleg" in capsys.readouterr().err
-    (tmp_path / "echtlaeufe.tsv").write_text(KOPF + ZEILE_A + ZEILE_B, encoding="utf-8")
+    assert eb.main(["x", "siegel", "1.8.0"]) == 1, "ohne vollständige Belege kein Siegel"
+
+
+def test_belege_aus_mehreren_dateien_zaehlen_und_das_siegel_schliesst_die_sperre(ablage, capsys):
+    (ablage / "a.tsv").write_text(KOPF + ZEILE_A, encoding="utf-8")
+    (ablage / "b.tsv").write_text(KOPF + ZEILE_B, encoding="utf-8")
+    assert eb.main(["x", "1.8.0"]) == 1, "Belege vollständig, aber das Siegel fehlt"
+    assert eb.main(["x", "siegel", "1.8.0"]) == 0
     assert eb.main(["x", "v1.8.0"]) == 0
-    assert eb.main(["x", "v1.8.3"]) == 0                  # Zwischenfassung: nichts zu prüfen
+    text = (eb.SIEGEL / "1.8.0.txt").read_text(encoding="utf-8")
+    assert re.fullmatch(r"1\.8\.0 [0-9a-f]{64}\n", text)
+    assert "Messprotokoll" not in text and "Testumgebung" not in text, "das Siegel enthält keine Belegdaten"
+    assert eb.main(["x", "1.8.3"]) == 0                  # Zwischenfassung: nichts zu prüfen
+
+
+def test_ein_nach_dem_siegel_geaenderter_beleg_macht_es_ungueltig(ablage):
+    (ablage / "a.tsv").write_text(KOPF + ZEILE_A + ZEILE_B, encoding="utf-8")
+    assert eb.main(["x", "siegel", "1.8.0"]) == 0
+    (ablage / "a.tsv").write_text(KOPF + ZEILE_A.replace("Messprotokoll 1", "Messprotokoll 2") + ZEILE_B, encoding="utf-8")
+    assert eb.main(["x", "1.8.0"]) == 1
+
+
+def test_die_oeffentliche_pruefung_braucht_nur_das_siegel(ablage, monkeypatch, capsys):
+    monkeypatch.delenv(eb.ORDNER_VARIABLE)
+    assert eb.main(["x", "oeffentlich", "1.8.0"]) == 1
+    assert "docs/echtlauf/1.8.0.txt" in capsys.readouterr().err
+    eb.SIEGEL.mkdir()
+    (eb.SIEGEL / "1.8.0.txt").write_text("1.8.0 " + "ab" * 32 + "\n", encoding="utf-8")
+    assert eb.main(["x", "oeffentlich", "1.8.0"]) == 0
+    (eb.SIEGEL / "1.8.0.txt").write_text("1.8.0 zu-kurz\n", encoding="utf-8")
+    assert eb.main(["x", "oeffentlich", "1.8.0"]) == 1, "nur eine echte Prüfsumme zählt"
+
+
+def test_fassung_ohne_neue_hauptfunktion_braucht_weder_belege_noch_siegel(ablage, monkeypatch):
+    (ablage.parent / "CHANGELOG.md").write_text("# Changelog\n\n## v1.8.0 — 2027-01-10 — Stable\n- **Behoben: x.**\n",
+                                               encoding="utf-8")
+    monkeypatch.delenv(eb.ORDNER_VARIABLE)
+    assert eb.main(["x", "1.8.0"]) == 0 and eb.main(["x", "oeffentlich", "1.8.0"]) == 0
+
+
+def test_der_hook_ruft_das_echte_skript_und_bricht_ohne_variable_ab(tmp_path):
+    """Hook gegen eine Kopie des echten Skripts (nicht den Stand-in) mit eigenem Changelog: ohne ECHTLAUF_BELEGE kein Push."""
+    (tmp_path / "tools").mkdir()
+    (tmp_path / "tools" / "echtlauf_beleg.py").write_text((WURZEL / "tools" / "echtlauf_beleg.py").read_text(encoding="utf-8"),
+                                                          encoding="utf-8")
+    (tmp_path / "CHANGELOG.md").write_text(CHANGELOG, encoding="utf-8")
+    hook = WURZEL / "tools" / "hooks" / "pre-push"
+    eingabe = "refs/tags/v1.8.0 " + "a" * 40 + " refs/tags/v1.8.0 " + "0" * 40 + "\n"
+    env = {k: v for k, v in os.environ.items() if k != eb.ORDNER_VARIABLE}
+    env["ECHTLAUF_BELEG_SKRIPT"] = str(tmp_path / "tools" / "echtlauf_beleg.py")
+    r = subprocess.run(["sh", str(hook)], input=eingabe, capture_output=True, text=True, env=env)
+    assert r.returncode == 1 and eb.ORDNER_VARIABLE in r.stderr and "Echtlauf-Beleg fehlt" in r.stderr
+    (tmp_path / "belege").mkdir()
+    (tmp_path / "belege" / "a.tsv").write_text(KOPF + ZEILE_A + ZEILE_B, encoding="utf-8")
+    env[eb.ORDNER_VARIABLE] = str(tmp_path / "belege")
+    r = subprocess.run(["sh", str(hook)], input=eingabe, capture_output=True, text=True, env=env)
+    assert r.returncode == 1 and "Siegel" in r.stderr, "Belege da, Siegel fehlt: der Push bleibt gesperrt"
+    subprocess.run([sys.executable, env["ECHTLAUF_BELEG_SKRIPT"], "siegel", "1.8.0"], check=True, env=env,
+                   capture_output=True)
+    r = subprocess.run(["sh", str(hook)], input=eingabe, capture_output=True, text=True, env=env)
+    assert r.returncode == 0, r.stderr
 
 
 def test_die_belegdatei_und_der_hook_sind_da():
