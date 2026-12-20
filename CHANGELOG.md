@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.36 — 2026-12-20 — Betriebssystem des Hosts: Anzeige gegen den erprobten Stand
+
+- Unter Einstellungen → Update & Backup zeigt eine Zeile das Betriebssystem des Docker-Hosts: wie viele Pakete älter sind als der erprobte Stand, ob Kernel und Docker-Version abweichen. Die Zeile klappt Einzelheiten auf (Kernel, Docker, Anzahl der Pakete, die ältesten Abweichungen).
+- Der Update-Dienst auf dem Host liest dafür alle sechs Stunden und nach jedem Update mit festen, nur lesenden Befehlen Paketliste, Kernel und Docker-Version (`data/.os-inventar.json`, ohne Geheimnisse). Er ändert am Host nichts.
+- Verglichen werden nur Pakete, die auf dem Host und im erprobten Stand vorkommen. Neuere Pakete (zum Beispiel Sicherheitsupdates) und zusätzlich installierte Pakete zählen nicht als Abweichung. Raspberry-Pi-Pakete und der Raspberry-Pi-Kernel werden angezeigt, aber nicht verglichen.
+- Der erprobte Stand liegt als Referenz in der Fassung (Debian 12 arm64, Debian 13 arm64 und amd64). Für andere Systeme, etwa Debian 12 auf amd64, zeigt die Zeile nur das Inventar („keine Referenz“). Es gibt noch keinen Knopf, der den Host auf den Stand bringt.
+
+**Zu tun:** Nichts. Der Update-Dienst wird mit diesem Update automatisch erneuert; bis dahin steht in der Zeile, dass der Dienst noch kein Inventar liefert.
 ## v1.17.35 — 2026-12-20 — Neue Azure-Installationen auf Debian 13
 
 - „Deploy to Azure“, das Marketplace-Angebot und `azure-vm-setup.ps1` legen die VM mit Debian 13 („trixie“) an, ARM64 (`13-arm64`) oder x64 (`13-gen2`). Debian 12 („bookworm“) ist seit dem 11.07.2026 nur noch in Langzeitunterstützung (bis 30.06.2028).

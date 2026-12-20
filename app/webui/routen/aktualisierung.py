@@ -207,6 +207,14 @@ async def api_watcher_status(user: str = Depends(_require_admin)):
     return JSONResponse({"ok": updater.watcher_ok()})
 
 
+@router.get("/api/system/os")
+async def api_system_os(user: str = Depends(_require_admin)):
+    """Betriebssystem des Docker-Hosts: Inventar vom Update-Dienst gegen den erprobten Stand (nur Anzeige)."""
+    import os_inventar
+    import updater
+    return JSONResponse(os_inventar.anzeige(Path(config.DATA_DIR), helfer_lebt=updater.watcher_ok()))
+
+
 @router.get("/api/system/changelog")
 async def api_changelog(n: int = 10, user: str = Depends(_require_admin)):
     """Letzte N Einträge aus CHANGELOG.md."""

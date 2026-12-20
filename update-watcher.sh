@@ -5,9 +5,23 @@ TRIGGER=$REPO/data/.update-trigger
 RESTART_TRIGGER=$REPO/data/.restart-trigger
 STATUS=$REPO/data/.update-status
 HEARTBEAT=$REPO/data/.update-heartbeat
+HELFER_MARKE=$REPO/data/.update-helfer   # Stufe dieses Dienstes; die Oberfläche erkennt daran einen veralteten Dienst
+HELFER_STUFE=2                            # 2 = liefert das Betriebssystem-Inventar (app/os_inventar_host.py)
+INVENTAR_TAKT=4320                        # Durchläufe à 5 s = 6 Stunden
 
 write_status() { printf "%s" "$1" > "$STATUS"; chown 1000:1000 "$STATUS" 2>/dev/null || true; }
-write_heartbeat() { date -u +%Y-%m-%dT%H:%M:%SZ > "$HEARTBEAT"; chown 1000:1000 "$HEARTBEAT" 2>/dev/null || true; }
+write_heartbeat() {
+  date -u +%Y-%m-%dT%H:%M:%SZ > "$HEARTBEAT"
+  printf '%s\n' "$HELFER_STUFE" > "$HELFER_MARKE" 2>/dev/null || true
+  chown 1000:1000 "$HEARTBEAT" "$HELFER_MARKE" 2>/dev/null || true
+}
+
+# Inventar des Hosts (Pakete, Kernel, Docker) für die Anzeige „Betriebssystem“. Nur lesende, feste Befehle;
+# ein Fehler hier darf den Update-Dienst nie stören.
+os_inventar_schreiben() {
+  [ -f "$REPO/app/os_inventar_host.py" ] || return 0
+  python3 -I "$REPO/app/os_inventar_host.py" "$REPO/data" >/dev/null 2>&1 || true
+}
 
 do_git_update() {
   # Die Regel je Kanal steht in stand-auschecken.sh — dieselbe, mit der die
@@ -53,11 +67,13 @@ if python3 -c "import json,sys; d=json.load(open('$STATUS')); sys.exit(0 if d.ge
 fi
 
 write_heartbeat  # sofort beim Start schreiben, nicht erst nach 60s
+os_inventar_schreiben
 
 _hb_counter=0
 while true; do
   _hb_counter=$(( _hb_counter + 1 ))
   if [ $(( _hb_counter % 12 )) -eq 0 ]; then write_heartbeat; fi
+  if [ $(( _hb_counter % INVENTAR_TAKT )) -eq 0 ]; then os_inventar_schreiben; fi
 
   if [ -f "$RESTART_TRIGGER" ]; then
     rm -f "$RESTART_TRIGGER"

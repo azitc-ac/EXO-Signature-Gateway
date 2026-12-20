@@ -66,6 +66,7 @@
   </div>
 
   <div id="upd-watcher-badge" style="font-size:12px;margin-bottom:8px"></div>
+  <div id="upd-os" style="font-size:12px;color:#64748b;margin-bottom:8px"></div>
   <div id="upd-changelog" style="display:none;margin-bottom:12px"></div>
   <div id="upd-status" style="display:none"></div>
 </div>
@@ -663,6 +664,19 @@ async function _updCheckWatcher() {
   if (!d.ok) document.getElementById('upd-btn').disabled = true;
 }
 
+// --- Betriebssystem des Hosts (nur Anzeige) ---
+async function _updOsZeigen() {
+  const box = document.getElementById('upd-os');
+  const d = await getJSON('/api/system/os');
+  if (d.abrufFehler || !d.text) return;
+  let html = esc(d.text);
+  if (d.punkte && d.punkte.length) {
+    html += '<details style="margin-top:4px"><summary style="cursor:pointer">Einzelheiten</summary><ul style="margin:4px 0 0 18px;padding:0">'
+          + d.punkte.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul></details>';
+  }
+  box.innerHTML = html;
+}
+
 // --- Changelog ---
 let _clVisible = false;
 async function toggleChangelog() {
@@ -688,6 +702,7 @@ async function toggleChangelog() {
 (async function() {
   _updRefreshVersionPicker();
   await _updCheckWatcher();
+  _updOsZeigen();
   const d = await getJSON('/api/system/update/status');
   if (d.abrufFehler) return;                  // Container kurzzeitig nicht erreichbar
   if (d.state === 'running') {
