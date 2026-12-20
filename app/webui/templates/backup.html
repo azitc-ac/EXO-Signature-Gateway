@@ -670,9 +670,14 @@ async function _updOsZeigen() {
   const d = await getJSON('/api/system/os');
   if (d.abrufFehler || !d.text) return;
   let html = esc(d.text);
-  if (d.punkte && d.punkte.length) {
+  const hin = d.hinweise || [];
+  // Warnungen und Fehler als eigene Zeile (Klasse statt Farbe im Skript), Hinweise ohne Handlungsbedarf bei den Einzelheiten.
+  const klasse = {warn: 'alert warn', error: 'alert error'};
+  html += hin.filter(h => klasse[h.ebene]).map(h => '<div class="' + klasse[h.ebene] + '" style="margin:6px 0 0;font-size:12px">' + esc(h.text) + '</div>').join('');
+  const einzel = (d.punkte || []).concat(hin.filter(h => !klasse[h.ebene]).map(h => h.text));
+  if (einzel.length) {
     html += '<details style="margin-top:4px"><summary style="cursor:pointer">Einzelheiten</summary><ul style="margin:4px 0 0 18px;padding:0">'
-          + d.punkte.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul></details>';
+          + einzel.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul></details>';
   }
   box.innerHTML = html;
 }

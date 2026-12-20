@@ -2394,6 +2394,13 @@
     "name": "api_mail_hourly"
   },
   {
+    "pfad": "/api/system/os",
+    "methoden": [
+      "GET"
+    ],
+    "name": "api_system_os"
+  },
+  {
     "pfad": "/api/system/restart-container",
     "methoden": [
       "POST"
