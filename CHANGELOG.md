@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.35 — 2026-12-20 — Neue Azure-Installationen auf Debian 13
+
+- „Deploy to Azure“, das Marketplace-Angebot und `azure-vm-setup.ps1` legen die VM mit Debian 13 („trixie“) an, ARM64 (`13-arm64`) oder x64 (`13-gen2`). Debian 12 („bookworm“) ist seit dem 11.07.2026 nur noch in Langzeitunterstützung (bis 30.06.2028).
+- Docker kommt weiter aus dem Docker-Paketarchiv, das für Debian 13 vorliegt; Docker Compose ist Version 2.
+- Das Gateway selbst ändert sich nicht.
+
+**Zu tun:** Nichts. Eine bestehende Installation auf Debian 12 läuft unverändert weiter.
+
 ## v1.17.34 — 2026-12-19 — Submission (587): TLS-Pflicht je Sende-Identität
 
 - Jede Sende-Identität hat den Haken „TLS erforderlich“, ab Werk an (Einstellungen → SMTP-Relay → Sende-Identitäten). Mit dem Haken weist das Gateway eine Anmeldung auf Port 587 ohne TLS ab (535), auch bei richtigem Kennwort. Identitäten aus früheren Fassungen haben das Feld nicht und gelten als „TLS erforderlich“.

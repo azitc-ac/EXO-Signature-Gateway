@@ -67,7 +67,7 @@ def test_image_passt_zur_architektur():
     assert not any(re.match(r"Standard_[BD]\d+p", g) for g in w.GROESSEN_X64)
     vorlage = json.loads(VORLAGE.read_text(encoding="utf-8"))
     assert vorlage["variables"]["armGroessen"] == w.GROESSEN_ARM64
-    assert "'12-arm64', '12-gen2'" in vorlage["variables"]["imageSku"]
+    assert "'13-arm64', '13-gen2'" in vorlage["variables"]["imageSku"]
 
 
 UI = ROOT / "deploy" / "azure" / "createUiDefinition.json"
@@ -266,3 +266,20 @@ def test_vorlage_nimmt_schluessel_als_text_oder_aus_azure():
     # Beide dürfen fehlen — der Assistent liefert je nach Wahl nur einen.
     assert v["parameters"]["adminSshPublicKey"]["defaultValue"] == ""
     assert v["parameters"]["sshKeyName"]["defaultValue"] == ""
+
+
+def test_neue_installationen_nur_auf_debian_13():
+    """Debian 12 ist seit 11.07.2026 nur noch Langzeitunterstützung: Vorlage, Skript, Anleitung und
+    cloud-init nennen für Neuinstallationen kein Debian-12-Image."""
+    stellen = [ROOT / "deploy" / "azure" / "azuredeploy.json", ROOT / "deploy" / "azure" / "cloud-init.yaml",
+               ROOT / "deploy" / "azure" / "createUiDefinition.json", ROOT / "azure-vm-setup.ps1",
+               ROOT / "tools" / "azure-vorlage.py"]
+    for f in stellen:
+        t = f.read_text(encoding="utf-8")
+        assert not re.search(r"debian-12|12-arm64|12-gen2|Debian[ -]12\b|bookworm", t, re.I), f"{f.name}: Debian 12 für Neuinstallation"
+    vorlage = json.loads((ROOT / "deploy" / "azure" / "azuredeploy.json").read_text(encoding="utf-8"))
+    vm = [r for r in vorlage["resources"] if r["type"] == "Microsoft.Compute/virtualMachines"][0]
+    assert vm["properties"]["storageProfile"]["imageReference"]["offer"] == "debian-13"
+    assert "12" not in re.findall(r"'(\d+)-(?:arm64|gen2)'", vorlage["variables"]["imageSku"])
+    t = (ROOT / "azure-vm-setup.ps1").read_text(encoding="utf-8")
+    assert re.search(r'\$VmImage\s*=\s*"Debian:debian-13:13-arm64:latest"', t)

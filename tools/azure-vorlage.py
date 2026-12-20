@@ -102,7 +102,7 @@ def vorlage(cloud_init: str) -> dict:
         "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
         "contentVersion": "1.0.0.0",
         "metadata": {
-            "description": "EXO Signature Gateway: Debian-12-VM mit statischer IP, Firewall-Regeln, "
+            "description": "EXO Signature Gateway: Debian-13-VM mit statischer IP, Firewall-Regeln, "
                            "Docker und Gateway (cloud-init). Erzeugt von tools/azure-vorlage.py "
                            "aus deploy/azure/cloud-init.yaml — nicht von Hand ändern.",
         },
@@ -139,7 +139,7 @@ def vorlage(cloud_init: str) -> dict:
         },
         "variables": {
             "armGroessen": GROESSEN_ARM64,
-            "imageSku": f"[if(contains(variables('armGroessen'), {p('vmSize')}), '12-arm64', '12-gen2')]",
+            "imageSku": f"[if(contains(variables('armGroessen'), {p('vmSize')}), '13-arm64', '13-gen2')]",
             "ipName": f"[concat({p('vmName')}, '-ip')]",
             "nsgName": f"[concat({p('vmName')}, '-nsg')]",
             "vnetName": f"[concat({p('vmName')}, '-vnet')]",
@@ -193,7 +193,7 @@ def vorlage(cloud_init: str) -> dict:
                 "properties": {
                     "hardwareProfile": {"vmSize": f"[{p('vmSize')}]"},
                     "storageProfile": {
-                        "imageReference": {"publisher": "Debian", "offer": "debian-12",
+                        "imageReference": {"publisher": "Debian", "offer": "debian-13",
                                            "sku": "[variables('imageSku')]", "version": "latest"},
                         "osDisk": {"createOption": "FromImage", "diskSizeGB": 32,
                                    "managedDisk": {"storageAccountType": "StandardSSD_LRS"}},

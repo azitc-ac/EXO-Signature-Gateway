@@ -263,7 +263,7 @@ geht verschlüsselt an die VM (Custom-Script-Erweiterung) und gilt für die
 angekommen ist. Eine VM aus der Vorlage ist also nie mit dem Kennwort `admin`
 erreichbar. Die Vorlage legt an:
 
-- eine Debian-12-VM, Vorgabe `Standard_B2pls_v2` (ARM64, 2 vCPU, 4 GB), wahlweise eine x64-Größe.
+- eine Debian-13-VM, Vorgabe `Standard_B2pls_v2` (ARM64, 2 vCPU, 4 GB), wahlweise eine x64-Größe.
   In der Größenauswahl sind Größen, die in deinem Abo und deiner Region nicht verfügbar sind, mit einem Hinweis (i) gekennzeichnet.
   Bricht die Bereitstellung mit `SkuNotAvailable` ab, ist die gewählte Größe in
   dieser Region für dein Abo gerade nicht zu haben: Wähle eine andere Größe aus
@@ -282,7 +282,7 @@ Einrichtungsadresse; weiter geht es mit Schritt 3 des Schnellstarts
 ### Azure VM anlegen (PowerShell-Skript)
 
 Das mitgelieferte Skript `azure-vm-setup.ps1` legt dieselbe VM von der Kommandozeile
-an (Debian 12, arm64, `Standard_B2pls_v2`, statische IP, Firewall) und installiert
+an (Debian 13, arm64, `Standard_B2pls_v2`, statische IP, Firewall) und installiert
 Docker + das Gateway. Es benutzt dieselbe cloud-init-Konfiguration wie die Vorlage
 (`deploy/azure/cloud-init.yaml`):
 

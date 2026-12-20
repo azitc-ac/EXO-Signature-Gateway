@@ -4,7 +4,7 @@
     Erstellt eine Azure VM für den EXO Signature Gateway.
 
 .DESCRIPTION
-    Legt eine Debian 12 Bookworm-VM (Standard_B2pls_v2, ARM64) mit statischer öffentlicher IP an,
+    Legt eine Debian 13 Trixie-VM (Standard_B2pls_v2, ARM64) mit statischer öffentlicher IP an,
     öffnet die benötigten Ports (22, 80, 443, 25, 587) und installiert Docker + das Gateway.
 
 .PARAMETER ResourceGroup
@@ -24,7 +24,7 @@
 
 .PARAMETER VmSize
     Azure-VM-Groesse. Vorgabe Standard_B2pls_v2 (ARM64, 2 vCPU, 4 GB). Eine x64-Groesse
-    braucht ein passendes Image: -VmImage "Debian:debian-12:12-gen2:latest".
+    braucht ein passendes Image: -VmImage "Debian:debian-13:13-gen2:latest".
 
 .PARAMETER RepoUrl
     Git-Repository-URL des Gateways.
@@ -34,7 +34,7 @@
         -SshPublicKeyFile "~/.ssh/id_rsa.pub"
 
 .EXAMPLE
-    .\azure-vm-setup.ps1 -Location "northeurope" -VmSize "Standard_B2als_v2" -VmImage "Debian:debian-12:12-gen2:latest" `
+    .\azure-vm-setup.ps1 -Location "northeurope" -VmSize "Standard_B2als_v2" -VmImage "Debian:debian-13:13-gen2:latest" `
         -SshPublicKeyFile "~/.ssh/id_rsa.pub"
 #>
 
@@ -44,7 +44,7 @@ param(
     [string]$VmName         = "exo-gateway",
     [string]$AdminUser      = "azureuser",
     [string]$VmSize         = "Standard_B2pls_v2",
-    [string]$VmImage        = "Debian:debian-12:12-arm64:latest",
+    [string]$VmImage        = "Debian:debian-13:13-arm64:latest",
     [string]$SshPublicKeyFile = "~/.ssh/id_rsa.pub",
     [string]$RepoUrl        = "https://github.com/azitc-ac/EXO-Signature-Gateway.git"
 )
@@ -177,7 +177,7 @@ Invoke-Az {
 Write-Ok "NSG bereit"
 
 # ── VM anlegen ─────────────────────────────────────────────────────────────────
-Write-Step "VM '$VmName' anlegen ($VmSize, Debian 12 Bookworm)"
+Write-Step "VM '$VmName' anlegen ($VmSize, Debian 13 Trixie)"
 Write-Info "Das dauert ca. 2–3 Minuten..."
 
 try {

@@ -1,5 +1,5 @@
 #cloud-config
-# EXO Signature Gateway — Erstinstallation auf einer frischen Debian-12-VM.
+# EXO Signature Gateway — Erstinstallation auf einer frischen Debian-13-VM.
 #
 # ⚠️ EINZIGE QUELLE. Diese Datei wird benutzt von
 #   - azure-vm-setup.ps1 (liest sie und übergibt sie als --custom-data) und
