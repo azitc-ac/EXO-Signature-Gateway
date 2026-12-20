@@ -5,7 +5,7 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
-## v1.17.36 — 2026-12-20 — Betriebssystem des Hosts: Anzeige gegen den erprobten Stand
+## v1.17.37 — 2026-12-20 — Betriebssystem des Hosts: Anzeige gegen den erprobten Stand
 
 - Unter Einstellungen → Update & Backup zeigt eine Zeile das Betriebssystem des Docker-Hosts: wie viele Pakete älter sind als der erprobte Stand, ob Kernel und Docker-Version abweichen. Die Zeile klappt Einzelheiten auf (Kernel, Docker, Anzahl der Pakete, die ältesten Abweichungen).
 - Der Update-Dienst auf dem Host liest dafür alle sechs Stunden und nach jedem Update mit festen, nur lesenden Befehlen Paketliste, Kernel und Docker-Version (`data/.os-inventar.json`, ohne Geheimnisse). Er ändert am Host nichts.
