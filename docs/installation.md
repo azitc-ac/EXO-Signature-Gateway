@@ -269,6 +269,10 @@ erreichbar. Die Vorlage legt an:
   dieser Region für dein Abo gerade nicht zu haben: Wähle eine andere Größe aus
   der Liste oder eine andere Region, zum Beispiel *North Europe*. Welche Größen
   wo verfügbar sind, legt Azure je Abo und Region fest und ändert es auch.
+  Meldet Azure „region currently not accepting new customers“, nimmt die Region für dein Abo keine neuen
+  Ressourcen an; wähle auch dann eine andere Region. Steht das Kontingent der Größenfamilie in der Region auf 0
+  (Fehler `QuotaExceeded`, bei den ARM-Größen `Standard_B2pls_v2` und `Standard_B2ps_v2` die Familie *Bpsv2*), beantrage im
+  Portal eine Kontingenterhöhung oder wähle eine x64-Größe aus der Liste.
 - eine statische öffentliche IP,
 - eine Netzwerk-Sicherheitsgruppe mit 22, 80, 443, 25 und 587 eingehend (SSH auf Wunsch nur von deiner IP, Feld *SSH erlaubt von*),
 - ein eigenes virtuelles Netz.
