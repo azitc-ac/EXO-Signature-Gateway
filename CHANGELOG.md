@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.39 — 2026-12-21 — Erfolgsmail auch für die ACME-Ausstellung
+
+- Der Schalter „Mails der Zertifizierungsstelle durch eine Erfolgsmail ersetzen“ gilt auch für Zertifikate, die über ACME ausgestellt werden (CASTLE). Nach der Ausstellung erhält der Postfachinhaber die Erfolgsmail; die Challenge-Mail („ACME: …“) hängt dort als Anhang an und wird aus dem Posteingang nach „Gelöschte Elemente“ verschoben. Die Mail wird nur entfernt, wenn Absender, Betreff und Token zur eigenen Bestellung passen.
+
+**Zu tun:** Nichts.
+
 ## v1.17.38 — 2026-12-21 — Mails der Zertifizierungsstelle durch eine Erfolgsmail ersetzen
 
 - Neuer Schalter unter Einstellungen → S/MIME → Signieren & Verschlüsseln: „Mails der Zertifizierungsstelle durch eine Erfolgsmail ersetzen“ (ab Werk aus). Bestätigt das Gateway eine Zertifikatsbestellung mit Zustimmung des Postfachinhabers, bekommt dieser eine Erfolgsmail. Die Bestätigungsmails der Zertifizierungsstelle (Certum schickt zwei je Bestellung) hängen dort als .eml-Anhang an und werden aus dem Posteingang nach „Gelöschte Elemente“ verschoben, also wiederherstellbar.

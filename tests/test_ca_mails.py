@@ -285,3 +285,71 @@ def test_loeschen_steht_hinter_dem_versand_im_quelltext():
     import inspect
     quelle = inspect.getsource(ca_mails._bearbeiten)
     assert quelle.index("_versenden") < quelle.index("_loeschen(")
+
+
+# ── ACME-Challenge-Mail (Ausstellung über ACME) ──────────────────────────────
+
+TOKEN = "dG9rZW5fZWluczEyMzQ1"
+
+
+def _acme(kennung, betreff=None, absender="acme@castle.cloud"):
+    return _mail(kennung, betreff=betreff if betreff is not None else f"ACME: {TOKEN}", absender=absender)
+
+
+def _vormerken_acme(w):
+    ca_mails.vormerken("acme-1", EMAIL, TOKEN, "CASTLE", art="castle_acme_challenge")
+    z = json.loads(ca_mails._pfad("acme-1").read_text())
+    z["bestaetigt_am"] = T0.isoformat()
+    ca_mails._speichern(z)
+
+
+def _lauf_acme(minuten):
+    z = json.loads(ca_mails._pfad("acme-1").read_text())
+    return asyncio.run(ca_mails._bearbeiten(z, T0 + timedelta(minutes=minuten)))
+
+
+def test_acme_challenge_mail_wird_sofort_ersetzt(welt):
+    """Erwartet wird eine Mail: kein Warten auf das Sammelfenster."""
+    _vormerken_acme(welt)
+    welt["mails"] = [_acme("c1")]
+    _lauf_acme(1)
+    assert len(welt["gesendet"]) == 1 and welt["gesendet"][0][1] == "CASTLE"
+    assert welt["geloescht"] == ["c1"]
+
+
+@pytest.mark.parametrize("mail", [
+    _acme("x", betreff="Re: ACME: " + TOKEN),                  # Antwort des Gateways
+    _acme("x", betreff="ACME: anderertoken"),                  # andere Bestellung
+    _acme("x", absender="acme@castle.cloud.example"),          # ähnliche Domäne
+    _acme("x", absender="info@castle.cloud"),                  # anderer lokaler Teil
+    _acme("x", absender="autoresponder2@certum.pl"),           # Absender einer anderen Mail-Art
+    _mail("x"),                                                # Certum-Mail passt nicht zur ACME-Art
+])
+def test_acme_andere_mails_bleiben_stehen(welt, mail):
+    _vormerken_acme(welt)
+    welt["mails"] = [mail]
+    _lauf_acme(10)
+    assert welt["gesendet"] == [] and welt["geloescht"] == []
+
+
+def test_certum_mail_nicht_als_acme_erfasst_und_umgekehrt(welt):
+    assert ca_mails.passt(_acme("x"), TOKEN, "castle_acme_challenge")
+    assert not ca_mails.passt(_acme("x"), TOKEN, "certum_email_verification")
+    assert not ca_mails.passt(_mail("x"), REF, "castle_acme_challenge")
+
+
+def test_ausstellung_ueber_acme_merkt_die_challenge_mail_vor(welt, monkeypatch):
+    import acme_state
+    import smime_store
+    gemerkt = []
+    monkeypatch.setattr(smime_store, "store_pem_slot", lambda *a, **k: {"expiry": "x", "slot_id": "s"})
+    monkeypatch.setattr(acme_state, "clear_order", lambda e: None)
+    monkeypatch.setattr(acme_state.settings_store, "get", lambda *a, **k: False)
+    monkeypatch.setattr(ca_mails, "vormerken", lambda *a, **k: gemerkt.append((a, k)))
+    order = {"email": EMAIL, "flow_id": "f1", "cert_key_pem": "k", "token_part1": TOKEN}
+    asyncio.run(acme_state._zertifikat_uebernehmen(order, b"cert", EMAIL, "f1"))
+    assert gemerkt and gemerkt[0][0][2] == TOKEN and gemerkt[0][1]["art"] == "castle_acme_challenge"
+    gemerkt.clear()
+    order.pop("token_part1")
+    asyncio.run(acme_state._zertifikat_uebernehmen(order, b"cert", EMAIL, "f1"))
+    assert gemerkt == []

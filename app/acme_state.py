@@ -494,6 +494,10 @@ async def _zertifikat_uebernehmen(order: dict, cert_pem, email: str, fid: str) -
         import notification
         notification.send_cert_renewal_success(email, info)
 
+    if order.get("token_part1"):
+        import ca_mails
+        ca_mails.vormerken(f"acme-{fid}", email, order["token_part1"], "CASTLE",
+                           art="castle_acme_challenge")
     clear_order(email)
     log.info("[acme:%s] ENROLLMENT COMPLETE for %s", fid, email)
 
@@ -733,6 +737,8 @@ async def handle_challenge_email(order: dict, token_part1: str) -> None:
         return
 
     log.info("[acme:%s] challenge reply sent for %s — waiting for CA validation", fid, email)
+    # token_part1 bleibt am Vorgang: Nach der Ausstellung erkennt ca_mails daran die Challenge-Mail.
+    order = {**order, "token_part1": token_part1}
     save_order(email, {**order, "status": "challenge_replied"})
 
     # Run the rest of the flow as a background task

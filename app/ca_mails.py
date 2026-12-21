@@ -11,8 +11,8 @@ Ablauf je bestätigter Bestellung (Zustand in `data/hub_orders/ca_mails/`, vom
 Takt `nachholen` vorangetrieben — nicht an die Bestellung gebunden, weil diese
 nach der Ausstellung verschwindet, Nachzügler aber noch kommen können):
 
-1. Sammeln: ab der Bestätigung `SAMMELFENSTER_MIN` Minuten, oder bis
-   `ERWARTET` verschiedene Mails da sind. Certum schickt zwei Mails je
+1. Sammeln: ab der Bestätigung (bei ACME: ab der Ausstellung) `SAMMELFENSTER_MIN`
+   Minuten, oder bis die je Mail-Art erwartete Zahl verschiedener Mails da ist. Certum schickt zwei Mails je
    Bestellung im Abstand von 15 s bis 2 min — das Fenster ist ein Schätzwert.
 2. Erfolgsmail senden. NUR wenn der Versand True meldet, werden die Originale
    gelöscht — scheitert der Versand, bleibt alles stehen.
@@ -45,7 +45,6 @@ import threading
 log = logging.getLogger(__name__)
 
 SAMMELFENSTER_MIN = 5       # Abstand der zweiten Mail laut Beobachtung: 15 s bis 2 min
-ERWARTET = 2                # Certum: zwei Mails je Bestellung
 NACHZUEGLER_H = 24
 MAX_ANHANG_BYTES = 3 * 1024 * 1024   # Graph-Anfrage ~4 MB gesamt; Base64 wächst um ein Drittel
 
@@ -63,16 +62,27 @@ POSITIVLISTE = [
         "domaenen": ("certum.pl", "certum.eu"),
         "lokal": re.compile(r"^autoresponder\d*$"),
         "betreff": r"^\s*E-mail verification\s*-\s*{ref}\s*$",
+        "erwartet": 2,          # Certum schickt zwei Mails je Bestellung
+    },
+    {
+        # Challenge-Mail der ACME-Ausstellung; `ref` ist hier der Token aus dem Betreff.
+        # Das „Re: ACME: …“ des Gateways liegt in „Gesendet“ und passt nicht auf `^ACME:`.
+        "art": "castle_acme_challenge",
+        "domaenen": ("castle.cloud",),
+        "lokal": re.compile(r"^acme$"),
+        "betreff": r"^ACME:\s*{ref}\s*$",
+        "erwartet": 1,
     },
 ]
+ART_VORGABE = "certum_email_verification"
 
 
 def aktiv() -> bool:
     return bool(settings_store.get("CA_MAILS_ERSETZEN"))
 
 
-def passt(mail: dict, ref: str) -> bool:
-    """Gehört die Mail zur Positivliste UND zu dieser Referenz?"""
+def passt(mail: dict, ref: str, art: str = ART_VORGABE) -> bool:
+    """Gehört die Mail zur Positivliste (Mail-Art `art`) UND zu dieser Referenz?"""
     ref = (ref or "").strip()
     if not ref:
         return False
@@ -82,6 +92,8 @@ def passt(mail: dict, ref: str) -> bool:
         return False
     betreff = mail.get("subject") or ""
     for eintrag in POSITIVLISTE:
+        if eintrag["art"] != art:
+            continue
         if domaene not in eintrag["domaenen"] or not eintrag["lokal"].match(lokal):
             continue
         if re.match(eintrag["betreff"].format(ref=re.escape(ref)), betreff, re.IGNORECASE):
@@ -95,7 +107,7 @@ def _pfad(order_id: str) -> Path:
     return _DIR / f"{order_id}.json"
 
 
-def vormerken(order_id: str, email: str, ref: str, ca: str = "") -> None:
+def vormerken(order_id: str, email: str, ref: str, ca: str = "", art: str = ART_VORGABE) -> None:
     """Nach erfolgreicher Bestätigung aufrufen — legt den Sammelzustand an
     (nur einmal je Bestellung; nur wenn die Funktion eingeschaltet ist)."""
     if not aktiv() or not order_id or not ref:
@@ -106,7 +118,7 @@ def vormerken(order_id: str, email: str, ref: str, ca: str = "") -> None:
         try:
             _DIR.mkdir(parents=True, exist_ok=True)
             secure_io.write_secret_json(_pfad(order_id), {
-                "order_id": order_id, "email": (email or "").lower(), "ref": ref, "ca": ca,
+                "order_id": order_id, "email": (email or "").lower(), "ref": ref, "ca": ca, "art": art,
                 "bestaetigt_am": datetime.now(timezone.utc).isoformat(),
                 "erfolg_gesendet_am": "", "behandelt": {},
             })
@@ -215,7 +227,9 @@ async def _bearbeiten(z: dict, jetzt: datetime) -> bool:
     liste = await _liste(email, seit)
     if liste is None:
         return False
-    eigene = [m for m in liste if m.get("id") and passt(m, z["ref"])
+    art = z.get("art") or ART_VORGABE
+    erwartet = next(e["erwartet"] for e in POSITIVLISTE if e["art"] == art)
+    eigene = [m for m in liste if m.get("id") and passt(m, z["ref"], art)
               and (m.get("receivedDateTime") or "") <= ende.strftime("%Y-%m-%dT%H:%M:%SZ")]
     neu = [m for m in eigene if m["id"] not in z["behandelt"]]
     if not neu:
@@ -223,7 +237,7 @@ async def _bearbeiten(z: dict, jetzt: datetime) -> bool:
 
     if not z["erfolg_gesendet_am"]:
         fenster_zu = jetzt >= seit + timedelta(minutes=SAMMELFENSTER_MIN)
-        if not fenster_zu and len(neu) < ERWARTET:
+        if not fenster_zu and len(neu) < erwartet:
             return False
         anhaenge, zu_loeschen, groesse = [], [], 0
         for nr, m in enumerate(neu, 1):
