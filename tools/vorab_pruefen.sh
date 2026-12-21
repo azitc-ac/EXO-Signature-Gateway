@@ -57,6 +57,7 @@ schritt "spinnercheck" node tools/spinnercheck.js app/webui/templates app/webui/
 schritt "deadcheck" "$PY" tools/deadcheck.py --gateway-only
 schritt "routencheck" "$PY" tools/routencheck.py
 schritt "begriffecheck" "$PY" tools/begriffecheck.py
+[ -n "$VORAB_ZUSATZ" ] && schritt "Zusatzprüfung (VORAB_ZUSATZ)" sh -c "$VORAB_ZUSATZ"
 
 if [ "$1" != "--schnell" ]; then
     # Die Zusatzwerkzeuge (EXTRA_PYTHONPATH) gehören nicht in die Testumgebung: test_umgebung_wie_lock sähe fremde Fassungen.
