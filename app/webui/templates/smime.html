@@ -1212,11 +1212,11 @@ async function sammelStarten() {
     const wegName = document.getElementById('sammel-anbieter').value;
     const wegInfo = (_BACKEND_CAPS || []).find(b => b.name === wegName) || {};
     let zustimmung = '';
-    if (wegInfo.terms_url) {
+    if (wegInfo.terms_url || wegInfo.umgebung) {
       const anzahl = anzahlText(d.bestellbar, 'Postfach', 'Postfächer');
-      const ok = await caBedingungenZeigen(anzahl, wegInfo.label || wegName,
-                                           wegInfo.terms_url, wegInfo.docs || [],
-                                           'Bestellungen aufgeben');
+      const ok = await bestellungBestaetigen(anzahl, wegInfo.label || wegName,
+                                           wegInfo.terms_url || '', wegInfo.docs || [],
+                                           'Bestellungen aufgeben', _umgebungVon(wegInfo));
       if (!ok) return;
       zustimmung = new Date().toISOString();
     }
@@ -1404,6 +1404,11 @@ document.addEventListener('DOMContentLoaded', () => {
   {% endfor %}
 });
 
+// Umgebung eines Hub-Anbieters für den Bestelldialog; null bei lokalen Bezugswegen.
+function _umgebungVon(info) {
+  return info && info.umgebung ? {art: info.umgebung, preis: info.preis_text || ''} : null;
+}
+
 function _onBackendChange(email, backend) {
   // CA-Portal-URL und Self-Service-Upload nur beim manuellen Bezug: nur dort
   // wird das Feld gelesen bzw. hat der Postfachinhaber überhaupt ein
@@ -1489,10 +1494,11 @@ async function startAutoEnroll(email, btn) {
   const backendName = document.querySelector(`.lc-backend[data-email="${CSS.escape(email)}"]`).value;
   const info = _BACKEND_CAPS.find(b => b.name === backendName) || {};
   const termsUrl = info.terms_url || '';
-  if (termsUrl) {
-    // CA-Bedingungen müssen vor der Bestellung akzeptiert werden
-    const accepted = await caBedingungenZeigen(email, info.label || backendName,
-                                              termsUrl, info.docs || []);
+  if (termsUrl || info.umgebung) {
+    // CA-Bedingungen und Umgebung (Produktion/Test) müssen vor der Bestellung
+    // bestätigt werden — auch bei Anbietern ohne Bedingungs-Link.
+    const accepted = await bestellungBestaetigen(email, info.label || backendName,
+                                              termsUrl, info.docs || [], '', _umgebungVon(info));
     if (!accepted) return;
     const termsAt = new Date().toISOString();
     const d = await knopfAktion(btn, 'Starte…', () => postJSON('/api/smime/renewal/initiate/' + encodeURIComponent(email),

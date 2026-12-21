@@ -178,6 +178,7 @@
         {% for b in enroll_wege %}
         <option value="{{ b.name }}"
           data-terms="{{ b.terms_url or '' }}" data-label="{{ b.label }}"
+          data-umgebung="{{ b.umgebung or '' }}" data-preis="{{ b.preis_text or '' }}"
           {% if s.SMIME_AUTO_ENROLL_CA == b.name %}selected{% endif %}>{{ b.label }}</option>
         {% endfor %}
       </select>
@@ -861,10 +862,12 @@ async function speichereAutoEnroll() {
   }
   const gewaehlt = sel ? sel.options[sel.selectedIndex] : null;
   const terms = gewaehlt ? (gewaehlt.dataset.terms || '') : '';
-  if (an && terms) {
-    const ok = await caBedingungenZeigen(
+  const umgebung = (gewaehlt && gewaehlt.dataset.umgebung)
+    ? {art: gewaehlt.dataset.umgebung, preis: gewaehlt.dataset.preis || ''} : null;
+  if (an && (terms || umgebung)) {
+    const ok = await bestellungBestaetigen(
       'jedes künftig aktivierte Postfach', gewaehlt.dataset.label || weg, terms, [],
-      'Zustimmen und einschalten');
+      'Zustimmen und einschalten', umgebung);
     if (!ok) { wacheFertig('auto-enroll-btn', false, 'Nicht eingeschaltet'); return; }
     nutzlast.SMIME_AUTO_ENROLL_TERMS_AT = new Date().toISOString();
   }

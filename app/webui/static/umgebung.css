@@ -1,0 +1,28 @@
+/* Umgebung im Bestelldialog (umgebung_dialog.js): Produktion (kostenpflichtig) gelb,
+   Test blau. Der Dunkelmodus steht gleich hier, per data-umgebung und
+   nicht über Inline-Farben. */
+.umgebung-hinweis {
+    font-size: 13px;
+    line-height: 1.5;
+    border-radius: 6px;
+    padding: 9px 12px;
+    margin: 0 0 14px;
+    border: 1px solid #fde68a;
+    background: #fffbeb;
+    color: #92400e;
+}
+.umgebung-hinweis[data-umgebung="test"] {
+    border-color: #bfdbfe;
+    background: #eff6ff;
+    color: #1e40af;
+}
+[data-theme="dark"] .umgebung-hinweis {
+    background: #1a1200;
+    border-color: #92400e;
+    color: #fcd34d;
+}
+[data-theme="dark"] .umgebung-hinweis[data-umgebung="test"] {
+    background: #0c1a33;
+    border-color: #1e40af;
+    color: #93c5fd;
+}

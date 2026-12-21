@@ -110,6 +110,27 @@ def vat_percent() -> int:
     return int(_cache.get("vat_percent") or 19)
 
 
+def umgebung(provider: dict) -> str:
+    """„test“ oder „prod“ — die EINE Stelle, die entscheidet, wie ein Anbieter
+    in der Oberfläche heißt und ob vor der Bestellung die Umgebung bestätigt wird.
+
+    Der Hub liefert `umgebung`; ältere Fassungen kennen nur das Feld `test`.
+    Im Zweifel gilt „prod“: Eine Bestellung, die Geld kostet, darf nie als Test
+    erscheinen, aber ein Test darf als Produktion erscheinen (mit Bestätigung).
+    """
+    p = provider or {}
+    if str(p.get("umgebung") or "").lower() == "test" or p.get("test") is True:
+        return "test"
+    return "prod"
+
+
+def umgebung_text(provider: dict) -> str:
+    """Kurzbezeichnung für Auswahllisten und Dialoge."""
+    if umgebung(provider) == "test":
+        return "[TEST] — Zertifikate nicht vertrauenswürdig"
+    return "Produktion (kostenpflichtig)"
+
+
 def format_price(price_cents, cur: str | None = None) -> str:
     """4900 → '49,00 €' (bzw. Währungscode, wenn nicht EUR). Preise sind NETTO."""
     try:

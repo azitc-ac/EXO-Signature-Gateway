@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.43 — 2026-12-21 — Zertifikatsbestellung: Produktion oder Test steht bei jedem Anbieter
+
+- Jeder Anbieter aus dem Hub-Katalog nennt seine Umgebung in der Beschriftung, in den S/MIME-Einstellungen, in der Einzel- und in der Sammelbestellung: „Produktion (kostenpflichtig)“ mit Preis, Test-Anbieter mit „[TEST]“ und dem Hinweis, dass die Zertifikate nicht vertrauenswürdig sind. Welche Umgebung ein Anbieter hat, meldet der Hub; fehlt die Angabe, gilt der Anbieter als Produktion.
+- Der Bestelldialog erscheint für Hub-Anbieter jetzt auch dann, wenn der Anbieter keinen Bedingungs-Link hat. Er zeigt die Umgebung (bei Produktion mit Preis) und die Zustimmung nennt sie ausdrücklich; bestellt wird erst nach dem Haken. Das gilt für die Einzelbestellung, die Sammelbestellung und das Einschalten des Standardbezugswegs.
+
+**Zu tun:** Nichts.
+
 ## v1.17.42 — 2026-12-21 — Erfolgsmail: Ausstellungsmail von Certum wird mit entfernt
 
 - Die Mail „Certificate has been created - <Referenz>“, die Certum rund sechs Minuten nach der Bestätigung schickt, gehört jetzt zu den Mails, die durch die Erfolgsmail ersetzt werden. Sie trifft in der Regel nach der Erfolgsmail ein und wird dann still nach „Gelöschte Elemente“ verschoben, ohne weitere Mail (bis 24 Stunden nach der Bestätigung). Absender, Betreff und Referenz müssen zur eigenen Bestellung passen.

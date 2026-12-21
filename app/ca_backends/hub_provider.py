@@ -52,8 +52,16 @@ class HubProviderBackend(CABackend):
             parts.append(f"{price}/Zertifikat zzgl. MwSt.")
         if months:
             parts.append(f"{months} Monate")
-        suffix = " (Vorschau — über Hub)" if self._p.get("preview") else " (über Hub)"
-        return " — ".join(parts) + suffix
+        # Umgebung gehört IN die Beschriftung: Sie steht in jeder Auswahlliste
+        # (Einstellungen, Einzel- und Sammelbestellung), ohne dass dort etwas
+        # nachgebaut werden muss. Ein Anbieter der Test-Umgebung heißt nie wie
+        # ein kostenpflichtiger.
+        ist_test = hub_catalog.umgebung(self._p) == "test"
+        if ist_test and "[TEST]" not in parts[0]:
+            parts[0] = "[TEST] " + parts[0]
+        zusatz = hub_catalog.umgebung_text(self._p)
+        vorschau = " · Vorschau" if self._p.get("preview") else ""
+        return " — ".join(parts) + f" ({zusatz}{vorschau} · über Hub)"
 
     def can_auto_renew(self) -> bool:
         return True
