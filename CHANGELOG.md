@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.42 — 2026-12-21 — Erfolgsmail: Ausstellungsmail von Certum wird mit entfernt
+
+- Die Mail „Certificate has been created - <Referenz>“, die Certum rund sechs Minuten nach der Bestätigung schickt, gehört jetzt zu den Mails, die durch die Erfolgsmail ersetzt werden. Sie trifft in der Regel nach der Erfolgsmail ein und wird dann still nach „Gelöschte Elemente“ verschoben, ohne weitere Mail (bis 24 Stunden nach der Bestätigung). Absender, Betreff und Referenz müssen zur eigenen Bestellung passen.
+- Der Vermerk „[signiert von …]“, den Exchange dem Betreff voran- oder nachstellt, wird bei beiden Mail-Arten an beiden Stellen erkannt.
+
+**Zu tun:** Nichts.
+
 ## v1.17.41 — 2026-12-21 — Erfolgsmail: ab Werk an bei neuen Installationen, auch für Exchange lokal
 
 - „Mails der Zertifizierungsstelle durch eine Erfolgsmail ersetzen“ ist bei neuen Installationen eingeschaltet. Bestehende Installationen behalten „aus“; wer die Funktion will, schaltet sie unter Einstellungen → S/MIME → Signieren & Verschlüsseln ein.

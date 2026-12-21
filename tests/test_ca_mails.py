@@ -244,6 +244,59 @@ def test_vermerk_ohne_passenden_rest_bleibt_stehen(welt):
     assert welt["geloescht"] == []
 
 
+def test_signaturvermerk_hinten_passt_ebenfalls(welt):
+    _vormerken(welt)
+    welt["mails"] = [_mail("m1", betreff=f"E-mail verification - {REF} [signiert von Beispiel AG]"),
+                     _mail("m2", betreff=f"E-mail verification - {REF} [signiert von Beispiel AG]")]
+    _lauf(welt, 1)
+    assert sorted(welt["geloescht"]) == ["m1", "m2"]
+
+
+def _erstellt(kennung, betreff=None, absender="autoresponder2@certum.pl", minuten=6):
+    return _mail(kennung, absender=absender, wann=T0 + timedelta(minutes=minuten),
+                 betreff=betreff if betreff is not None else f"Certificate has been created - {REF}")
+
+
+def test_ausstellungsmail_kommt_spaeter_und_wird_still_entfernt(welt):
+    _vormerken(welt)
+    welt["mails"] = [_mail("m1"), _mail("m2")]
+    _lauf(welt, 2)
+    assert len(welt["gesendet"]) == 1
+    welt["mails"] += [_erstellt("e1", betreff=f"Certificate has been created - {REF} [signiert von Beispiel AG]")]
+    _lauf(welt, 7)
+    assert len(welt["gesendet"]) == 1                              # keine zweite Erfolgsmail
+    assert sorted(welt["geloescht"]) == ["e1", "m1", "m2"]
+
+
+def test_ausstellungsmail_mit_vermerk_vorn_passt(welt):
+    _vormerken(welt)
+    welt["mails"] = [_mail("m1"), _mail("m2"),
+                     _erstellt("e1", betreff=f"[signiert von Beispiel AG] Certificate has been created - {REF}")]
+    _lauf(welt, 10)
+    assert "e1" in welt["geloescht"]
+
+
+@pytest.mark.parametrize("mail", [
+    _erstellt("f1", absender="autoresponder2@anbieter-a.example"),
+    _erstellt("f2", betreff="Certificate has been created - exo0000000000000000"),
+    _erstellt("f3", betreff=f"Certificate has been revoked - {REF}"),
+    _erstellt("f4", absender="autoresponder2@certum.pl.anbieter-a.example"),
+])
+def test_ausstellungsmail_fremd_bleibt_stehen(welt, mail):
+    _vormerken(welt)
+    welt["mails"] = [_mail("m1"), _mail("m2"), mail]
+    _lauf(welt, 10)
+    assert mail["id"] not in welt["geloescht"]
+
+
+def test_ausstellungsmail_allein_loest_den_versand_nicht_vorzeitig_aus(welt):
+    """Die erwartete Zahl zählt nur die Bestätigungsmails."""
+    _vormerken(welt)
+    welt["mails"] = [_mail("m1"), _erstellt("e1", minuten=1)]
+    _lauf(welt, 1)
+    assert welt["gesendet"] == [] and welt["geloescht"] == []
+
+
 # ── Bedingungen ──────────────────────────────────────────────────────────────
 
 def test_ohne_einwilligung_nichts(welt):

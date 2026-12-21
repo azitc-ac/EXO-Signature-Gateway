@@ -61,9 +61,19 @@ POSITIVLISTE = [
         "art": "certum_email_verification",
         "domaenen": ("certum.pl", "certum.eu"),
         "lokal": re.compile(r"^autoresponder\d*$"),
-        # Exchange stellt beim Auspacken der Signatur „[signiert von …] “ voran.
-        "betreff": r"^\s*(\[[^\]]{1,80}\]\s*)?E-mail verification\s*-\s*{ref}\s*$",
+        # Der Signaturvermerk „[signiert von …]“ steht je nach Fassung vorn oder hinten.
+        "betreff": r"^\s*(\[[^\]]{1,80}\]\s*)?E-mail verification\s*-\s*{ref}(\s*\[[^\]]{1,80}\])?\s*$",
         "erwartet": 2,          # Certum schickt zwei Mails je Bestellung
+    },
+    {
+        # „Zertifikat ausgestellt“: kommt rund sechs Minuten NACH der Bestätigung, also
+        # meist als Nachzügler; `folgt` = gehört zur Bestellung dieser Mail-Art.
+        "art": "certum_zertifikat_erstellt",
+        "folgt": "certum_email_verification",
+        "domaenen": ("certum.pl", "certum.eu"),
+        "lokal": re.compile(r"^autoresponder\d*$"),
+        "betreff": r"^\s*(\[[^\]]{1,80}\]\s*)?Certificate has been created\s*-\s*{ref}(\s*\[[^\]]{1,80}\])?\s*$",
+        "erwartet": 1,
     },
     {
         # Challenge-Mail der ACME-Ausstellung; `ref` ist hier der Token aus dem Betreff.
@@ -76,6 +86,11 @@ POSITIVLISTE = [
     },
 ]
 ART_VORGABE = "certum_email_verification"
+
+
+def arten(art: str) -> list[str]:
+    """Die Mail-Art einer Bestellung und die Arten, die zu ihr folgen."""
+    return [art] + [e["art"] for e in POSITIVLISTE if e.get("folgt") == art]
 
 
 def aktiv() -> bool:
@@ -273,15 +288,16 @@ async def _bearbeiten(z: dict, jetzt: datetime) -> bool:
         return False
     art = z.get("art") or ART_VORGABE
     erwartet = next(e["erwartet"] for e in POSITIVLISTE if e["art"] == art)
-    eigene = [m for m in liste if m.get("id") and passt(m, z["ref"], art)
+    eigene = [m for m in liste if m.get("id") and any(passt(m, z["ref"], a) for a in arten(art))
               and (m.get("receivedDateTime") or "") <= ende.strftime("%Y-%m-%dT%H:%M:%SZ")]
     neu = [m for m in eigene if m["id"] not in z["behandelt"]]
     if not neu:
         return False
+    haupt = [m for m in neu if passt(m, z["ref"], art)]
 
     if not z["erfolg_gesendet_am"]:
         fenster_zu = jetzt >= seit + timedelta(minutes=SAMMELFENSTER_MIN)
-        if not fenster_zu and len(neu) < erwartet:
+        if not fenster_zu and len(haupt) < erwartet:
             return False
         anhaenge, zu_loeschen, groesse = [], [], 0
         for nr, m in enumerate(neu, 1):
