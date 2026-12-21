@@ -824,6 +824,17 @@ async function nbVerschluesselungEntsperren() {
   document.getElementById('nb-verschl-eingabe').value = '';
   document.getElementById('nb-verschl-zustand').textContent = 'Zustand: verschlüsselt und entsperrt.';
   showMsg('nb-verschl-msg', 'Entsperrt. Der Abgleich läuft beim nächsten Takt weiter.', true);
+  nbZustandNeuLaden();
+}
+
+// Banner oben, Knöpfe und Hinweise der Karte hängen am Zustand, den der Server beim
+// Seitenaufbau einsetzt. Nach Entsperren oder Bestätigen die Seite neu aufbauen
+// lassen, damit nichts Veraltetes („gesperrt“) stehen bleibt; die Meldung bleibt kurz
+// sichtbar.
+function nbZustandNeuLaden() {
+  const banner = document.getElementById('nb-gesperrt-zeile');
+  if (banner) banner.hidden = true;
+  setTimeout(() => location.reload(), 1200);
 }
 
 async function nbPassphraseNeu() {
@@ -837,7 +848,13 @@ async function nbPassphraseNeu() {
 async function nbVerschluesselungPruefen() {
   const d = await knopfAktion('nb-verschl-pruefen', 'Prüfe…',
     () => postJSON('/api/notbetrieb/verschluesselung/pruefen', {passphrase: feldWert('nb-verschl-eingabe')}));
-  showMsg('nb-verschl-msg', d.ok ? 'Die Passphrase öffnet die Kopie.' : errText(d), !!d.ok);
+  const gesperrt = document.getElementById('nb-verschl-karte').dataset.zustandKopie === 'gesperrt';
+  // „Prüfen“ entsperrt nichts: Ist die Kopie gesperrt, sagt die Meldung das, statt Erfolg zu melden.
+  showMsg('nb-verschl-msg', d.ok
+    ? (gesperrt ? 'Die Passphrase stimmt, die Kopie ist aber noch gesperrt — dafür „Passphrase eingeben“ drücken.'
+                : 'Die Passphrase öffnet die Kopie und ist jetzt bestätigt.')
+    : errText(d), !!d.ok && !gesperrt);
+  if (d.ok && !gesperrt) nbZustandNeuLaden();
 }
 
 async function nbBereitschaft() {

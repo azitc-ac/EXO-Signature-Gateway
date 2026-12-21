@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.44 — 2026-12-21 — Ausfallschutz: Die Seite zeigt nach dem Entsperren den neuen Zustand
+
+- Nach „Passphrase eingeben“ bleibt das rote Banner „Die Kopie ist gesperrt“ nicht mehr stehen: Die Seite baut sich nach dem Entsperren neu auf und zeigt den tatsächlichen Zustand.
+- „Passphrase prüfen“ entsperrt die Kopie nicht. Ist sie gesperrt, sagt die Meldung das ausdrücklich („die Passphrase stimmt, die Kopie ist aber noch gesperrt — dafür ‚Passphrase eingeben‘ drücken“), statt zu melden, die Passphrase öffne die Kopie.
+
+**Zu tun:** Nichts. Nach jedem Neustart des Gateways ist die Kopie weiterhin gesperrt, bis die Passphrase unter „Passphrase eingeben“ eingegeben wird.
+
 ## v1.17.43 — 2026-12-21 — Zertifikatsbestellung: Produktion oder Test steht bei jedem Anbieter
 
 - Jeder Anbieter aus dem Hub-Katalog nennt seine Umgebung in der Beschriftung, in den S/MIME-Einstellungen, in der Einzel- und in der Sammelbestellung: „Produktion (kostenpflichtig)“ mit Preis, Test-Anbieter mit „[TEST]“ und dem Hinweis, dass die Zertifikate nicht vertrauenswürdig sind. Welche Umgebung ein Anbieter hat, meldet der Hub; fehlt die Angabe, gilt der Anbieter als Produktion.

@@ -59,3 +59,35 @@ def test_seite_entsperrt_zaehlt_wie_bisher(schatten, monkeypatch):  # noqa: F811
     r = c.get("/notbetrieb")
     assert r.status_code == 200
     assert "Benutzerpostfächern eingerichtet" in r.text and "erst nach Eingabe der Passphrase" not in r.text
+
+
+def test_entsperren_ueber_die_route_hebt_die_sperre_auf(schatten, monkeypatch):  # noqa: F811
+    c = _admin(monkeypatch)
+    passphrase = notbetrieb_schluessel.einrichten()["passphrase"]
+    notbetrieb_schluessel.vergessen()
+    assert "nb-gesperrt-zeile" in c.get("/notbetrieb").text
+    falsch = c.post("/api/notbetrieb/verschluesselung/entsperren", json={"passphrase": "falsch"})
+    assert falsch.json()["ok"] is False and notbetrieb_schluessel.zustand() == "gesperrt"
+    r = c.post("/api/notbetrieb/verschluesselung/entsperren", json={"passphrase": passphrase})
+    assert r.json()["ok"] is True and r.json()["zustand"] == "entsperrt"
+    # Die Seite baut das Banner aus `zustand()`; danach aktualisiert die Oberfläche sich selbst
+    # (nbZustandNeuLaden, geprüft im letzten Test dieser Datei).
+    assert notbetrieb_schluessel.zustand() == "entsperrt"
+
+
+def test_pruefen_entsperrt_nichts(schatten, monkeypatch):  # noqa: F811
+    c = _admin(monkeypatch)
+    passphrase = notbetrieb_schluessel.einrichten()["passphrase"]
+    notbetrieb_schluessel.vergessen()
+    r = c.post("/api/notbetrieb/verschluesselung/pruefen", json={"passphrase": passphrase})
+    assert r.json()["ok"] is True
+    assert notbetrieb_schluessel.zustand() == "gesperrt"      # die Oberfläche muss das sagen
+
+
+def test_oberflaeche_baut_den_zustand_nach_entsperren_neu_auf():
+    from pathlib import Path
+    quelle = (Path(__file__).resolve().parent.parent / "app/webui/templates/notbetrieb.html"
+              ).read_text(encoding="utf-8")
+    assert quelle.count("nbZustandNeuLaden()") >= 3           # Definition + Entsperren + Prüfen
+    assert "location.reload()" in quelle
+    assert "noch gesperrt — dafür" in quelle                  # Prüfen meldet bei gesperrter Kopie keinen Erfolg
