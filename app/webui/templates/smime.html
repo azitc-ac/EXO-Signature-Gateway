@@ -627,7 +627,8 @@
   <tbody>
     {% for c in recipient_certs %}
     <tr>
-      <td><code>{{ c.email }}</code></td>
+      {# nowrap: Die globale Regel `code { overflow-wrap: anywhere }` macht die Mindestbreite der Spalte winzig; die Adresse bräche sonst zeichenweise um, während „Subject“ Platz verschenkt. Die Tabelle rollt seitlich. #}
+      <td style="white-space:nowrap"><code style="overflow-wrap:normal">{{ c.email }}</code></td>
       <td style="font-size:12px;color:#555">{{ c.get("subject","–") }}</td>
       <td>
         {% if c.get("expired") %}<span style="color:#ef4444;font-weight:600">{{ c.expiry }} (abgelaufen)</span>
@@ -1955,7 +1956,7 @@ async function migrateSlotToKv(email, slotId, btn) {
     <div class="portal-stat"><div class="l">Beantwortet</div><div class="n" id="portal-stat-replied">–</div></div>
     <div class="portal-stat"><div class="l">Aufbewahrung</div><div class="n" id="portal-stat-retention">–</div></div>
   </div>
-  <div id="portal-msg-wrap" style="display:none;overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:12px">
+  <div id="portal-msg-wrap" style="display:none;max-height:420px;overflow:auto;-webkit-overflow-scrolling:touch;margin-bottom:12px">
     <table id="portal-msg-tabelle" class="config-table" style="min-width:760px;width:100%">
       <thead>
         <tr>

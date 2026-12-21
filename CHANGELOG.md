@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.45 — 2026-12-21 — S/MIME-Seite: Portal-Liste mit Höchsthöhe, E-Mail-Spalte ohne Zeichenumbruch
+
+- Die Liste der Portal-Nachrichten hat eine Höchsthöhe von 420 px mit Rollbalken; die Karte wächst nicht mehr mit jeder aufgelaufenen Nachricht.
+- In der Tabelle der Empfänger-Zertifikate bricht die E-Mail-Adresse auf schmalen Bildschirmen nicht mehr zeichenweise um; die Tabelle rollt bei Platzmangel seitlich.
+
+**Zu tun:** Nichts.
+
 ## v1.17.44 — 2026-12-21 — Ausfallschutz: Die Seite zeigt nach dem Entsperren den neuen Zustand
 
 - Nach „Passphrase eingeben“ bleibt das rote Banner „Die Kopie ist gesperrt“ nicht mehr stehen: Die Seite baut sich nach dem Entsperren neu auf und zeigt den tatsächlichen Zustand.
