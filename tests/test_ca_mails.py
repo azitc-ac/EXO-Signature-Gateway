@@ -12,6 +12,7 @@ Invarianten:
 4. Ohne Einwilligung, ohne Schalter, bei Hybrid-Postfächern: nichts.
 """
 import asyncio
+from pathlib import Path
 import json
 from datetime import datetime, timedelta, timezone
 
@@ -93,7 +94,7 @@ def test_zweite_mail_nach_90_s_eine_erfolgsmail_mit_zwei_anhaengen(welt):
     assert len(welt["gesendet"]) == 1
     assert len(welt["gesendet"][0][2]) == 2
     assert sorted(welt["geloescht"]) == ["m1", "m2"]
-    assert welt["gesendet"][0][2][0]["type"] == "message/rfc822"
+    assert welt["gesendet"][0][2][0]["type"] == "application/octet-stream"
     assert welt["gesendet"][0][2][0]["name"].endswith(".eml")
 
 
@@ -466,11 +467,46 @@ def test_ausstellung_ueber_acme_merkt_die_challenge_mail_vor(welt, monkeypatch):
     assert gemerkt == []
 
 
-def test_vorgabe_neuinstallation_an_bestand_aus():
+def test_vorgabe_ist_aus_auch_bei_neuinstallation():
     import settings_store
-    assert settings_store.DEFAULTS["CA_MAILS_ERSETZEN"] is True
+    assert settings_store.DEFAULTS["CA_MAILS_ERSETZEN"] is False
     neu = settings_store._migrate_v9_to_v10(dict(settings_store.DEFAULTS))
-    assert neu["CA_MAILS_ERSETZEN"] is True
+    assert neu["CA_MAILS_ERSETZEN"] is False
     for kennzeichen in ({"SETUP_COMPLETE": True}, {"TENANT_ID": "t"}, {"CLIENT_ID": "c"}):
         alt = settings_store._migrate_v9_to_v10({**settings_store.DEFAULTS, **kennzeichen})
         assert alt["CA_MAILS_ERSETZEN"] is False, kennzeichen
+
+
+def test_anhang_ist_eine_datei_kein_nachrichtenanhang():
+    """Ein Anhang mit contentType message/rfc822 wird von Exchange zu einem Nachrichtenanhang ohne
+    Inhalt. Als Datei (octet-stream, .eml) bleibt der Inhalt erhalten."""
+    quelle = (Path(__file__).resolve().parent.parent / "app" / "ca_mails.py").read_text(encoding="utf-8")
+    assert "message/rfc822" not in quelle.split('"type":', 1)[1].split("}", 1)[0]
+    assert '"type": "application/octet-stream"' in quelle
+
+
+def test_loeschen_verschiebt_nach_geloeschte_elemente_statt_graph_delete(monkeypatch):
+    import httpx
+    gesehen = []
+
+    class Antwort:
+        is_success, status_code = True, 201
+
+    class Kunde:
+        def __init__(self, *a, **k): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+        async def post(self, url, **k):
+            gesehen.append(("POST", url, k.get("json")))
+            return Antwort()
+        async def delete(self, url, **k):
+            gesehen.append(("DELETE", url, None))
+            return Antwort()
+
+    async def kopf(): return {"Authorization": "x"}
+    monkeypatch.setattr(httpx, "AsyncClient", Kunde)
+    monkeypatch.setattr(ca_mails, "_kopf", kopf)
+    monkeypatch.setattr(ca_mails, "_ueber_ews", lambda e: False)
+    assert asyncio.run(ca_mails._loeschen(EMAIL, "m1")) is True
+    assert gesehen == [("POST", f"https://graph.microsoft.com/v1.0/users/{EMAIL}/messages/m1/move",
+                        {"destinationId": "deleteditems"})]

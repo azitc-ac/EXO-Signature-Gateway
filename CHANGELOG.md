@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.43 — 2026-12-21 — Erfolgsmail: Originale bleiben lesbar, Funktion ab Werk wieder aus
+
+- Die Originale der Zertifizierungsstelle hingen der Erfolgsmail als Nachrichtenanhänge an; Exchange macht daraus leere Anhänge. Sie hängen jetzt als .eml-Datei an und behalten ihren Inhalt.
+- Die Originale werden nach „Gelöschte Elemente“ verschoben und dort lesbar abgelegt. Zuvor landeten sie in den „Wiederherstellbaren Elementen“.
+- „Mails der Zertifizierungsstelle ersetzen“ ist auch bei neuen Installationen wieder aus; sie wird bewusst eingeschaltet (Einstellungen → S/MIME). Bestehende Installationen bleiben aus.
+
+**Zu tun:** Nichts. Waren die Funktion eingeschaltet und eine Erfolgsmail mit leeren Anhängen eingegangen, liegen die Originale in den „Wiederherstellbaren Elementen“ des Postfachs (Aufbewahrung standardmäßig 14 Tage).
+
 ## v1.17.42 — 2026-12-21 — Erfolgsmail: Ausstellungsmail von Certum wird mit entfernt
 
 - Die Mail „Certificate has been created - <Referenz>“, die Certum rund sechs Minuten nach der Bestätigung schickt, gehört jetzt zu den Mails, die durch die Erfolgsmail ersetzt werden. Sie trifft in der Regel nach der Erfolgsmail ein und wird dann still nach „Gelöschte Elemente“ verschoben, ohne weitere Mail (bis 24 Stunden nach der Bestätigung). Absender, Betreff und Referenz müssen zur eigenen Bestellung passen.
