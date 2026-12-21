@@ -506,7 +506,7 @@ DEFAULTS: dict = {
                                              # Exchange rejects external senders by default with
                                              # 550 5.7.133 and no visible error on the sending side.
     "NOTIFY_LOCAL_ADMIN_LOGIN": None,        # None/True = send; False = suppress local admin login notification
-    "CA_MAILS_ERSETZEN": False,              # True = Mails der Zertifizierungsstelle durch EINE Erfolgsmail ersetzen (Vorgabe aus, bewusst einzuschalten)
+    "CA_MAILS_ERSETZEN": True,               # True = Mails der Zertifizierungsstelle durch EINE Erfolgsmail ersetzen (neue Installation: an; Bestand: aus, s. _migrate_v9_to_v10)
                                              # (Originale als Anhang, danach aus dem Posteingang entfernt)
     "NOTIFY_USER_CERT": None,                # None/True = send; False = keine Mails an Postfachinhaber
                                              # (Vorab-Hinweis zur CA-Bestaetigung + Fertigmeldung)
@@ -1067,7 +1067,7 @@ def _migrate_v8_to_v9(data: dict) -> dict:
 
 def _migrate_v9_to_v10(data: dict) -> dict:
     """Mails der Zertifizierungsstelle ersetzen: neue Installationen starten mit
-    „aus“ (Vorgabe in DEFAULTS), bestehende behalten „aus“.
+    „an“ (Vorgabe in DEFAULTS), bestehende behalten „aus“.
 
     Die Funktion löscht Mails in Postfächern und braucht `Mail.ReadWrite`; ein
     Bestand soll sie erst nach eigener Entscheidung bekommen. Bestand =

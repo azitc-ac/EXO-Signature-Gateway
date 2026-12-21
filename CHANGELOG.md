@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.44 — 2026-12-21 — Erfolgsmail: Vorgabe bei neuen Installationen wieder an
+
+- „Mails der Zertifizierungsstelle ersetzen“ ist bei neuen Installationen wieder an. Bestehende Installationen bleiben unverändert (aus, bis du es einschaltest).
+
+**Zu tun:** Nichts.
+
 ## v1.17.43 — 2026-12-21 — Erfolgsmail: Originale bleiben lesbar, Funktion ab Werk wieder aus
 
 - Die Originale der Zertifizierungsstelle hingen der Erfolgsmail als Nachrichtenanhänge an; Exchange macht daraus leere Anhänge. Sie hängen jetzt als .eml-Datei an und behalten ihren Inhalt.

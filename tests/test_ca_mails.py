@@ -467,11 +467,11 @@ def test_ausstellung_ueber_acme_merkt_die_challenge_mail_vor(welt, monkeypatch):
     assert gemerkt == []
 
 
-def test_vorgabe_ist_aus_auch_bei_neuinstallation():
+def test_vorgabe_neuinstallation_an_bestand_aus():
     import settings_store
-    assert settings_store.DEFAULTS["CA_MAILS_ERSETZEN"] is False
+    assert settings_store.DEFAULTS["CA_MAILS_ERSETZEN"] is True
     neu = settings_store._migrate_v9_to_v10(dict(settings_store.DEFAULTS))
-    assert neu["CA_MAILS_ERSETZEN"] is False
+    assert neu["CA_MAILS_ERSETZEN"] is True
     for kennzeichen in ({"SETUP_COMPLETE": True}, {"TENANT_ID": "t"}, {"CLIENT_ID": "c"}):
         alt = settings_store._migrate_v9_to_v10({**settings_store.DEFAULTS, **kennzeichen})
         assert alt["CA_MAILS_ERSETZEN"] is False, kennzeichen
