@@ -254,13 +254,54 @@ def test_ohne_einwilligung_nichts(welt):
     assert welt["gesendet"] == [] and welt["geloescht"] == []
 
 
-@pytest.mark.parametrize("weg", ["ews", "gesperrt"])
-def test_hybrid_postfach_wird_nicht_angefasst(welt, weg):
+def test_hybrid_ohne_anbindung_wird_nicht_angefasst(welt):
     _vormerken(welt)
     welt["mails"] = [_mail("m1"), _mail("m2")]
-    welt["weg"] = weg
+    welt["weg"] = "gesperrt"
     _lauf(welt, 10)
     assert welt["gesendet"] == [] and welt["geloescht"] == []
+
+
+def test_hybrid_mit_anbindung_wird_wie_exo_bearbeitet(welt):
+    """Der Ablauf ist für beide Wege derselbe: Versand vor Löschen."""
+    _vormerken(welt)
+    welt["mails"] = [_mail("m1"), _mail("m2")]
+    welt["weg"] = "ews"
+    _lauf(welt, 10)
+    assert len(welt["gesendet"]) == 1 and welt["geloescht"] == ["m1", "m2"]
+
+
+@pytest.fixture
+def ews_dienst(monkeypatch):
+    """EWS-Aufrufe der Hilfsfunktionen in ca_mails, ohne Netz."""
+    import ews_onprem
+    d = {"weg": "ews", "geloescht": [], "fehler": None}
+    monkeypatch.setattr(ews_onprem, "postfach_weg", lambda e: d["weg"])
+    monkeypatch.setattr(ews_onprem, "posteingang_als_graph",
+                        lambda e, ab, betreff, n: [_mail("e1")])
+    monkeypatch.setattr(ews_onprem, "mime_holen", lambda e, k: b"From: x\r\n\r\nText")
+
+    def loeschen(e, k):
+        if d["fehler"]:
+            raise ews_onprem.EwsFehler("http", "kaputt")
+        d["geloescht"].append(k)
+        return True
+
+    monkeypatch.setattr(ews_onprem, "nachricht_loeschen", loeschen)
+    return d
+
+
+def test_ews_weg_liest_holt_und_loescht(ews_dienst):
+    assert [m["id"] for m in asyncio.run(ca_mails._liste(EMAIL, T0))] == ["e1"]
+    assert asyncio.run(ca_mails._original(EMAIL, "e1")).startswith(b"From:")
+    assert asyncio.run(ca_mails._loeschen(EMAIL, "e1")) is True
+    assert ews_dienst["geloescht"] == ["e1"]
+
+
+def test_ews_fehler_loescht_nicht_und_meldet_misserfolg(ews_dienst):
+    ews_dienst["fehler"] = True
+    assert asyncio.run(ca_mails._loeschen(EMAIL, "e1")) is False
+    assert ews_dienst["geloescht"] == []
 
 
 def test_ausgeschaltet_wird_nichts_vorgemerkt_und_nichts_getan(welt):
@@ -370,3 +411,13 @@ def test_ausstellung_ueber_acme_merkt_die_challenge_mail_vor(welt, monkeypatch):
     order.pop("token_part1")
     asyncio.run(acme_state._zertifikat_uebernehmen(order, b"cert", EMAIL, "f1"))
     assert gemerkt == []
+
+
+def test_vorgabe_neuinstallation_an_bestand_aus():
+    import settings_store
+    assert settings_store.DEFAULTS["CA_MAILS_ERSETZEN"] is True
+    neu = settings_store._migrate_v9_to_v10(dict(settings_store.DEFAULTS))
+    assert neu["CA_MAILS_ERSETZEN"] is True
+    for kennzeichen in ({"SETUP_COMPLETE": True}, {"TENANT_ID": "t"}, {"CLIENT_ID": "c"}):
+        alt = settings_store._migrate_v9_to_v10({**settings_store.DEFAULTS, **kennzeichen})
+        assert alt["CA_MAILS_ERSETZEN"] is False, kennzeichen

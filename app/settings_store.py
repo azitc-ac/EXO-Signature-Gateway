@@ -506,7 +506,7 @@ DEFAULTS: dict = {
                                              # Exchange rejects external senders by default with
                                              # 550 5.7.133 and no visible error on the sending side.
     "NOTIFY_LOCAL_ADMIN_LOGIN": None,        # None/True = send; False = suppress local admin login notification
-    "CA_MAILS_ERSETZEN": False,              # True = Mails der Zertifizierungsstelle durch EINE Erfolgsmail ersetzen
+    "CA_MAILS_ERSETZEN": True,               # True = Mails der Zertifizierungsstelle durch EINE Erfolgsmail ersetzen (neue Installation: an; Bestand: aus, s. _migrate_v9_to_v10)
                                              # (Originale als Anhang, danach aus dem Posteingang entfernt)
     "NOTIFY_USER_CERT": None,                # None/True = send; False = keine Mails an Postfachinhaber
                                              # (Vorab-Hinweis zur CA-Bestaetigung + Fertigmeldung)
@@ -796,7 +796,7 @@ def purge_obsolete() -> list:
 # new DEFAULTS key does NOT need a migration — that's handled automatically by
 # the dict-merge in init(). Migrations run once, in order, and are recorded via
 # the internal "_SCHEMA_VERSION" key so they never re-run on an already-migrated file.
-SETTINGS_SCHEMA_VERSION = 9
+SETTINGS_SCHEMA_VERSION = 10
 
 
 def _migrate_v0_to_v1(data: dict) -> dict:
@@ -1065,6 +1065,22 @@ def _migrate_v8_to_v9(data: dict) -> dict:
     return data
 
 
+def _migrate_v9_to_v10(data: dict) -> dict:
+    """Mails der Zertifizierungsstelle ersetzen: neue Installationen starten mit
+    „an“ (Vorgabe in DEFAULTS), bestehende behalten „aus“ (v1.17.41).
+
+    Die Funktion löscht Mails in Postfächern und braucht `Mail.ReadWrite`; ein
+    Bestand soll sie erst nach eigener Entscheidung bekommen. Bestand =
+    Einrichtung begonnen (wie `_migrate_v5_to_v6`). Dies ist die EINZIGE Stelle,
+    an der Neuinstallation und Bestand sich unterscheiden."""
+    bestand = bool(data.get("SETUP_COMPLETE") or data.get("TENANT_ID") or data.get("CLIENT_ID"))
+    if bestand:
+        data["CA_MAILS_ERSETZEN"] = False
+    log.info("settings_store: CA_MAILS_ERSETZEN=%s (%s)", data.get("CA_MAILS_ERSETZEN", DEFAULTS["CA_MAILS_ERSETZEN"]),
+             "Bestandsanlage" if bestand else "neue Installation")
+    return data
+
+
 # Ordered list of (target_version, migration_fn). Each fn receives the full
 # settings dict and returns the migrated dict. Append new entries as the
 # schema evolves — never remove, reorder, or renumber existing ones, since a
@@ -1079,6 +1095,7 @@ _MIGRATIONS: list[tuple[int, Callable[[dict], dict]]] = [
     (7, _migrate_v6_to_v7),
     (8, _migrate_v7_to_v8),
     (9, _migrate_v8_to_v9),
+    (10, _migrate_v9_to_v10),
 ]
 
 

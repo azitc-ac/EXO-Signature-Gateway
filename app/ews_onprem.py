@@ -63,6 +63,7 @@ Diese Aufrufe sind blockierend (requests). Aufrufer im Event-Loop nutzen
 from __future__ import annotations
 
 import texte
+import base64
 import contextvars
 import ipaddress
 import logging
@@ -1204,6 +1205,63 @@ def regelprobe_ndr_loeschen(adresse: str, kennung: str, aenderung: str = "") -> 
         raise EwsFehler("kennung", "Keine Kennung der Meldung")
     ziel = _ziel(adresse)
     _aufruf(ziel, "DeleteItem (NDR der Regelprobe)", anfrage_loeschen(ziel, kennung, aenderung))
+
+
+# Mails der Zertifizierungsstelle bei Hybrid-Nutzern ersetzen (ca_mails): die
+# Originalmail als MIME holen und nach „Gelöschte Elemente“ verschieben — das
+# Gegenstück zu Graph `$value` und `DELETE`. MoveToDeletedItems, nicht
+# SoftDelete: Der Nutzer findet die Mail dort wieder, wie beim Graph-Weg.
+LOESCHART_PAPIERKORB = "MoveToDeletedItems"
+
+
+def anfrage_mime_holen(ziel: str, kennung: str, aenderung: str = "") -> bytes:
+    """GetItem: nur der MIME-Inhalt (Rohnachricht, base64) der Mail `kennung`."""
+    req = ET.Element(_m("GetItem"))
+    form = ET.SubElement(req, _m("ItemShape"))
+    ET.SubElement(form, _t("BaseShape")).text = "IdOnly"
+    _feld(ET.SubElement(form, _t("AdditionalProperties")), "item:MimeContent")
+    attr = {"Id": kennung}
+    if aenderung:
+        attr["ChangeKey"] = aenderung
+    ET.SubElement(ET.SubElement(req, _m("ItemIds")), _t("ItemId"), attr)
+    return _umschlag(ziel, req)
+
+
+def mime_aus_antwort(root: ET.Element) -> bytes:
+    """GetItemResponse → die Rohnachricht; leer, wenn keine geliefert wurde."""
+    for el in root.iter(_t("MimeContent")):
+        try:
+            return base64.b64decode((el.text or "").strip(), validate=False)
+        except ValueError:
+            return b""
+    return b""
+
+
+def mime_holen(adresse: str, kennung: str) -> bytes:
+    """Die Mail `kennung` als MIME (.eml) — EwsFehler bei Fehlern, b"" ohne Inhalt."""
+    if not konfiguriert():
+        raise EwsFehler("konfiguration", "Anbindung an Exchange lokal ist nicht eingerichtet")
+    ziel = _ziel(adresse)
+    return mime_aus_antwort(_aufruf(ziel, "GetItem (MIME)", anfrage_mime_holen(ziel, kennung)))
+
+
+def nachricht_loeschen(adresse: str, kennung: str) -> bool:
+    """Mail nach „Gelöschte Elemente“ verschieben. True, wenn sie dort liegt oder
+    schon nicht mehr vorhanden ist (ErrorItemNotFound) — EwsFehler sonst."""
+    if not konfiguriert():
+        raise EwsFehler("konfiguration", "Anbindung an Exchange lokal ist nicht eingerichtet")
+    if not kennung:
+        raise EwsFehler("kennung", "Keine Kennung der Nachricht")
+    ziel = _ziel(adresse)
+    try:
+        _aufruf(ziel, "DeleteItem (Mail der Zertifizierungsstelle)",
+                anfrage_loeschen(ziel, kennung, "", LOESCHART_PAPIERKORB),
+                erwartet=frozenset({"ErrorItemNotFound"}))
+    except EwsFehler as exc:
+        if exc.code == "ErrorItemNotFound":
+            return True
+        raise
+    return True
 
 
 def posteingang_suchen(adresse: str, anzahl: int = 1, ab: datetime | None = None,

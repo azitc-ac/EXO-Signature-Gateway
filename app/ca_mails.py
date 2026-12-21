@@ -131,6 +131,42 @@ def _speichern(z: dict) -> None:
     secure_io.write_secret_json(_pfad(z["order_id"]), z)
 
 
+# ── Postfach lesen und löschen: Graph (EXO) oder EWS (Hybrid) ───────────────
+
+def _ueber_ews(email: str) -> bool:
+    import ews_onprem
+    return ews_onprem.postfach_weg(email) == ews_onprem.WEG_EWS
+
+
+def ews_onprem_posteingang(email: str, seit: datetime) -> list:
+    import ews_onprem
+    ab = seit - timedelta(minutes=15)
+    return ews_onprem.posteingang_als_graph(email, ab, "", 50)
+
+
+def ews_onprem_mime(email: str, kennung: str) -> bytes:
+    import ews_onprem
+    return ews_onprem.mime_holen(email, kennung)
+
+
+def ews_onprem_loeschen(email: str, kennung: str) -> bool:
+    import ews_onprem
+    return ews_onprem.nachricht_loeschen(email, kennung)
+
+
+async def _ews(funktion, *args):
+    """EWS blockiert — im Thread. Fehler: None (der Aufrufer behandelt es wie
+    einen Graph-Fehler); ews_onprem protokolliert den Ausgang je Aufruf."""
+    import ews_onprem
+    try:
+        return await asyncio.to_thread(funktion, *args)
+    except ews_onprem.EwsFehler as exc:
+        log.warning("ca_mails: Postfach (Exchange lokal) nicht bearbeitet: %s", exc.detail)
+    except Exception as exc:                                       # noqa: BLE001
+        log.warning("ca_mails: Postfach (Exchange lokal) nicht bearbeitet: %s", exc)
+    return None
+
+
 # ── Graph ────────────────────────────────────────────────────────────────────
 
 async def _kopf() -> dict | None:
@@ -142,6 +178,8 @@ async def _kopf() -> dict | None:
 async def _liste(email: str, seit: datetime) -> list | None:
     """Mails des Posteingangs seit `seit` (id, Betreff, Absender, Eingang) — None bei Fehler."""
     import httpx
+    if _ueber_ews(email):
+        return await _ews(ews_onprem_posteingang, email, seit)
     kopf = await _kopf()
     if not kopf:
         return None
@@ -164,6 +202,9 @@ async def _liste(email: str, seit: datetime) -> list | None:
 async def _original(email: str, kennung: str) -> bytes | None:
     """Die Mail als MIME (.eml) — None bei Fehler."""
     import httpx
+    if _ueber_ews(email):
+        roh = await _ews(ews_onprem_mime, email, kennung)
+        return roh or None
     kopf = await _kopf()
     if not kopf:
         return None
@@ -180,6 +221,8 @@ async def _original(email: str, kennung: str) -> bytes | None:
 async def _loeschen(email: str, kennung: str) -> bool:
     """DELETE verschiebt in den Ordner für gelöschte Elemente. 404 gilt als erledigt."""
     import httpx
+    if _ueber_ews(email):
+        return bool(await _ews(ews_onprem_loeschen, email, kennung))
     kopf = await _kopf()
     if not kopf:
         return False
@@ -222,8 +265,8 @@ async def _bearbeiten(z: dict, jetzt: datetime) -> bool:
         return True
     if not einwilligung.liegt_vor(email):
         return False
-    if ews_onprem.postfach_weg(email) != ews_onprem.WEG_GRAPH:
-        return False                                   # Hybrid: nicht angefasst
+    if ews_onprem.postfach_weg(email) == ews_onprem.WEG_GESPERRT:
+        return False                                   # Hybrid ohne Anbindung: nicht erreichbar
 
     liste = await _liste(email, seit)
     if liste is None:

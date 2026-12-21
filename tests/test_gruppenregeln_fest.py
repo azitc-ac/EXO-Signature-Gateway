@@ -608,8 +608,8 @@ def test_migration_v9_mit_ausgeschaltetem_schalter_erfasst_nichts():
 
 def test_migration_v9_leer_und_kette():
     assert settings_store._migrate_v8_to_v9({}) == {}
-    assert settings_store._MIGRATIONS[-1] == (9, settings_store._migrate_v8_to_v9)
-    assert settings_store.SETTINGS_SCHEMA_VERSION == 9
+    assert (9, settings_store._migrate_v8_to_v9) in settings_store._MIGRATIONS
+    assert settings_store.SETTINGS_SCHEMA_VERSION >= 9
     daten, geaendert = settings_store._run_migrations(
         {"_SCHEMA_VERSION": 8, "MAILBOX_CONFIG": {"g": {"use_policy": True, "banner_template": "B"}}})
     assert geaendert and daten["MAILBOX_CONFIG"] == {"g": {}}

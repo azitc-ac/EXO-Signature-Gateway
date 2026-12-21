@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.41 — 2026-12-21 — Erfolgsmail: ab Werk an bei neuen Installationen, auch für Exchange lokal
+
+- „Mails der Zertifizierungsstelle durch eine Erfolgsmail ersetzen“ ist bei neuen Installationen eingeschaltet. Bestehende Installationen behalten „aus“; wer die Funktion will, schaltet sie unter Einstellungen → S/MIME → Signieren & Verschlüsseln ein.
+- Die Funktion gilt jetzt auch für Postfächer in der lokalen Exchange-Organisation, sofern die Anbindung an Exchange lokal (EWS) eingerichtet ist: Die Originalmail wird per EWS gelesen und nach „Gelöschte Elemente“ verschoben. Ohne Anbindung bleiben diese Postfächer unberührt. Ablauf und Positivliste sind unverändert: Erfolgsmail zuerst, Originale erst nach angenommenem Versand.
+
+**Zu tun:** Nichts. Bestehende Installationen bleiben ausgeschaltet. Für Postfächer in Exchange lokal braucht das EWS-Dienstkonto Zugriff auf das Löschen im Posteingang des Postfachs.
+
 ## v1.17.40 — 2026-12-21 — Erfolgsmail: Mails mit Signaturvermerk im Betreff werden erkannt
 
 - Die Bestätigungsmails der Zertifizierungsstelle liegen im Postfach mit dem Betreffvermerk „[signiert von …]“, den Exchange beim Auspacken der Signatur voranstellt. Die Erkennung für „Mails der Zertifizierungsstelle durch eine Erfolgsmail ersetzen“ akzeptiert diesen Vermerk; ohne ihn wäre keine dieser Mails erkannt worden.

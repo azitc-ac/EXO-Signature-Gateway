@@ -873,3 +873,26 @@ def test_kalender_responseclass_error_wird_erkannt():
     with pytest.raises(ews_onprem.EwsFehler) as e:
         ews_onprem.antwort_pruefen(200, _kal_fehler("ErrorFolderNotFound"))
     assert e.value.code == "ErrorFolderNotFound"
+
+
+# ── Mails der Zertifizierungsstelle: MIME holen, in den Papierkorb ───────────
+
+def test_mime_anfrage_fordert_nur_den_mime_inhalt():
+    x = ews_onprem.anfrage_mime_holen("max@beispiel.example", "AAA=").decode()
+    assert "item:MimeContent" in x and 'Id="AAA="' in x
+
+
+def test_mime_antwort_wird_dekodiert():
+    import base64
+    roh = base64.b64encode(b"Subject: x\r\n\r\nText").decode()
+    xml = ('<m:GetItemResponse xmlns:m="http://schemas.microsoft.com/exchange/services/2006/messages" '
+           'xmlns:t="http://schemas.microsoft.com/exchange/services/2006/types">'
+           f'<t:MimeContent CharacterSet="UTF-8">{roh}</t:MimeContent></m:GetItemResponse>')
+    assert ews_onprem.mime_aus_antwort(ews_onprem._parse(xml)) == b"Subject: x\r\n\r\nText"
+    assert ews_onprem.mime_aus_antwort(ews_onprem._parse("<a/>")) == b""
+
+
+def test_loeschen_geht_in_gelöschte_elemente_nicht_in_den_dumpster():
+    x = ews_onprem.anfrage_loeschen("max@beispiel.example", "AAA=", "",
+                                    ews_onprem.LOESCHART_PAPIERKORB).decode()
+    assert 'DeleteType="MoveToDeletedItems"' in x and "SoftDelete" not in x
