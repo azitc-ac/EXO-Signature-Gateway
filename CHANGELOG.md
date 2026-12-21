@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.38 — 2026-12-21 — Mails der Zertifizierungsstelle durch eine Erfolgsmail ersetzen
+
+- Neuer Schalter unter Einstellungen → S/MIME → Signieren & Verschlüsseln: „Mails der Zertifizierungsstelle durch eine Erfolgsmail ersetzen“ (ab Werk aus). Bestätigt das Gateway eine Zertifikatsbestellung mit Zustimmung des Postfachinhabers, bekommt dieser eine Erfolgsmail. Die Bestätigungsmails der Zertifizierungsstelle (Certum schickt zwei je Bestellung) hängen dort als .eml-Anhang an und werden aus dem Posteingang nach „Gelöschte Elemente“ verschoben, also wiederherstellbar.
+- Das Gateway sammelt dafür fünf Minuten ab der Bestätigung, oder bis beide Mails da sind, und sendet danach eine einzige Erfolgsmail. Erst wenn sie angenommen wurde, werden die Originale verschoben; scheitert der Versand, bleibt der Posteingang unverändert. Mails, die später eintreffen (bis 24 Stunden nach der Bestätigung), werden still entfernt, ohne weitere Mail.
+- Entfernt wird nur, was genau beschrieben ist: Absender der Zertifizierungsstelle (als Adresse, nicht als Teilstring), Betreff „E-mail verification - <Referenz>“ und die Referenz einer eigenen bestätigten Bestellung. Erinnerungen, Ablauf- und Fehlermeldungen, Mails anderer Anbieter und Mails mit fremdem Absender bleiben liegen.
+- Gilt für Postfächer in Exchange Online mit erteilter Zustimmung. Postfächer in der lokalen Exchange-Organisation bleiben unberührt. Der Text der Erfolgsmail ist unter Einstellungen → Vorlagen anpassbar und folgt dem Schalter „Mails an Postfachinhaber“; ist dieser aus, wird nichts gesendet und nichts entfernt.
+
+**Zu tun:** Nichts; die Funktion ist ab Werk aus. Zum Einschalten braucht die App die Berechtigung Mail.ReadWrite (Anwendung), die der Einrichtungsassistent vergibt. Fehlt sie, bleiben die Originale im Posteingang und das Protokoll nennt den Grund.
+
 ## v1.17.37 — 2026-12-20 — Betriebssystem des Hosts: Anzeige gegen den erprobten Stand
 
 - Unter Einstellungen → Update & Backup zeigt eine Zeile das Betriebssystem des Docker-Hosts: wie viele Pakete älter sind als der erprobte Stand, ob Kernel und Docker-Version abweichen. Die Zeile klappt Einzelheiten auf (Kernel, Docker, Anzahl der Pakete, die ältesten Abweichungen).

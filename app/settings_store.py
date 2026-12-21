@@ -506,6 +506,8 @@ DEFAULTS: dict = {
                                              # Exchange rejects external senders by default with
                                              # 550 5.7.133 and no visible error on the sending side.
     "NOTIFY_LOCAL_ADMIN_LOGIN": None,        # None/True = send; False = suppress local admin login notification
+    "CA_MAILS_ERSETZEN": False,              # True = Mails der Zertifizierungsstelle durch EINE Erfolgsmail ersetzen
+                                             # (Originale als Anhang, danach aus dem Posteingang entfernt)
     "NOTIFY_USER_CERT": None,                # None/True = send; False = keine Mails an Postfachinhaber
                                              # (Vorab-Hinweis zur CA-Bestaetigung + Fertigmeldung)
     # ── Outlook Add-in ───────────────────────────────────────────────────────

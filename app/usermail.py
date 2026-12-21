@@ -144,6 +144,25 @@ VORLAGEN: dict[str, dict] = {
                  'Zertifikat gehört nicht in Ihr Mailprogramm.'),
         ],
     },
+    "cert_mails_ersetzt": {
+        "anzeige": "Zertifikat: Mails der Zertifizierungsstelle ersetzt",
+        "gruppe": "intern",
+        "ueberschrift": True,
+        "platzhalter": _CERT_PLATZHALTER,
+        "beispiel": _CERT_BEISPIEL,
+        "zweck": ("Geht an den Postfachinhaber, nachdem das Gateway die Adresse bei der "
+                  "Zertifizierungsstelle bestätigt hat. Ersetzt deren Mails im Posteingang; "
+                  "die Originale hängen als .eml an und liegen in „Gelöschte Elemente“."),
+        "betreff": "✓ Deine E-Mail-Adresse ist bei der Zertifizierungsstelle bestätigt",
+        "farbe": "#16a34a",
+        "bloecke": [
+            _abs('Das Gateway hat **{{ empfaenger }}** bei {{ ca }} bestätigt — mit der '
+                 'erteilten Zustimmung. **Du musst nichts tun.**'),
+            _abs('Die Mails von {{ ca }} zu dieser Bestätigung hat das Gateway aus dem '
+                 'Posteingang genommen. Sie hängen als Anhang an, falls du sie lesen '
+                 'möchtest; außerdem liegen sie in „Gelöschte Elemente“.'),
+        ],
+    },
     "cert_renewal": {
         "anzeige": "Zertifikat: Erneuerung fällig",
         "gruppe": "intern",

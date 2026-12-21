@@ -94,6 +94,7 @@ REGISTER: dict[str, E] = {
     "CERT_WARN_DAYS": E(art=OPTION, ort="settings.html"),
     "CLIENT_ID": E(art=OPTION, ort="/api/setup/bootstrap-client"),
     "CLIENT_SECRET": E(art=GEHEIMNIS, ort="/setup"),
+    "CA_MAILS_ERSETZEN": E(art=OPTION, ort="settings_smime.html"),
     "CRL_CHECK": E(art=OPTION, ort="settings_smime.html"),
     "CUSTOM_POLICIES": E(art=STRUKTUR, ort="/api/settings/custom-policies"),
     "BANNER_CAMPAIGNS": E(art=STRUKTUR, ort="/api/campaigns"),

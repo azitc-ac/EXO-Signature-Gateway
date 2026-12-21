@@ -758,6 +758,9 @@ def _poll_hub_orders() -> None:
                 n = hub_orders.poll_all_sync()
                 if n:
                     log.info("scheduler: %d Hub-Zertifikatsbestellung(en) abgeschlossen", n)
+            # Auch nach Abschluss der Bestellung: Nachzügler der CA entfernen.
+            import ca_mails
+            asyncio.run(ca_mails.nachholen())
     except Exception as exc:
         log.warning("scheduler: hub orders poll failed: %s", exc)
     finally:

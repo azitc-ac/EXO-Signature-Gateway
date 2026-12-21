@@ -1,0 +1,273 @@
+"""Mails der Zertifizierungsstelle ersetzen: eine Erfolgsmail statt der Originale.
+
+Bestätigt das Gateway eine Bestellung mit Zustimmung des Postfachinhabers, hat
+dieser nichts zu tun — die Mails der Zertifizierungsstelle (oft englisch, mit
+Bestätigungslink) wären nur Verwirrung. Dieses Modul sammelt sie, schickt dem
+Inhaber EINE Erfolgsmail mit den Originalen als .eml-Anhang und entfernt die
+Originale danach aus dem Posteingang (Graph DELETE, die Mail landet in „Gelöschte Elemente“,
+wiederherstellbar).
+
+Ablauf je bestätigter Bestellung (Zustand in `data/hub_orders/ca_mails/`, vom
+Takt `nachholen` vorangetrieben — nicht an die Bestellung gebunden, weil diese
+nach der Ausstellung verschwindet, Nachzügler aber noch kommen können):
+
+1. Sammeln: ab der Bestätigung `SAMMELFENSTER_MIN` Minuten, oder bis
+   `ERWARTET` verschiedene Mails da sind. Certum schickt zwei Mails je
+   Bestellung im Abstand von 15 s bis 2 min — das Fenster ist ein Schätzwert.
+2. Erfolgsmail senden. NUR wenn der Versand True meldet, werden die Originale
+   gelöscht — scheitert der Versand, bleibt alles stehen.
+3. Nachzügler (Mail trifft nach der Erfolgsmail ein): still entfernen, keine
+   neue Mail, nur bis `NACHZUEGLER_H` Stunden nach der Bestätigung.
+
+⚠️ POSITIVLISTE statt „alles von der CA“: entfernt wird nur eine genau
+beschriebene Mail-Art (Absender UND Betreffmuster UND Referenz einer eigenen
+bestätigten Bestellung). Erinnerungen, Fehlermeldungen, Widerruf, Mails mit
+fremdem Absender und Mails anderer Anbieter bleiben unberührt — der Mensch muss
+sie sehen. Der Absender wird als Adresse verglichen, nie als Teilstring.
+
+Nur Graph-Postfächer. Hybrid-Postfächer (Exchange lokal) werden nicht angefasst.
+"""
+from __future__ import annotations
+
+import asyncio
+import base64
+import json
+import logging
+import re
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import config
+import secure_io
+import settings_store
+import threading
+
+log = logging.getLogger(__name__)
+
+SAMMELFENSTER_MIN = 5       # Abstand der zweiten Mail laut Beobachtung: 15 s bis 2 min
+ERWARTET = 2                # Certum: zwei Mails je Bestellung
+NACHZUEGLER_H = 24
+MAX_ANHANG_BYTES = 3 * 1024 * 1024   # Graph-Anfrage ~4 MB gesamt; Base64 wächst um ein Drittel
+
+# Sperre für das Anlegen eines Zustands: Bestätigung aus dem Webserver und aus dem Takt
+# laufen in verschiedenen Fäden.
+_zustand_sperre = threading.Lock()
+
+_DIR = Path(config.DATA_DIR) / "hub_orders" / "ca_mails"
+
+# Positivliste: je Mail-Art Absenderdomänen (Adresse = lokaler Teil @ Domäne),
+# Muster des lokalen Teils und Betreffmuster mit {ref}.
+POSITIVLISTE = [
+    {
+        "art": "certum_email_verification",
+        "domaenen": ("certum.pl", "certum.eu"),
+        "lokal": re.compile(r"^autoresponder\d*$"),
+        "betreff": r"^\s*E-mail verification\s*-\s*{ref}\s*$",
+    },
+]
+
+
+def aktiv() -> bool:
+    return bool(settings_store.get("CA_MAILS_ERSETZEN"))
+
+
+def passt(mail: dict, ref: str) -> bool:
+    """Gehört die Mail zur Positivliste UND zu dieser Referenz?"""
+    ref = (ref or "").strip()
+    if not ref:
+        return False
+    adresse = (((mail.get("from") or {}).get("emailAddress") or {}).get("address") or "").strip().lower()
+    lokal, at, domaene = adresse.rpartition("@")
+    if not at:
+        return False
+    betreff = mail.get("subject") or ""
+    for eintrag in POSITIVLISTE:
+        if domaene not in eintrag["domaenen"] or not eintrag["lokal"].match(lokal):
+            continue
+        if re.match(eintrag["betreff"].format(ref=re.escape(ref)), betreff, re.IGNORECASE):
+            return True
+    return False
+
+
+# ── Zustand ──────────────────────────────────────────────────────────────────
+
+def _pfad(order_id: str) -> Path:
+    return _DIR / f"{order_id}.json"
+
+
+def vormerken(order_id: str, email: str, ref: str, ca: str = "") -> None:
+    """Nach erfolgreicher Bestätigung aufrufen — legt den Sammelzustand an
+    (nur einmal je Bestellung; nur wenn die Funktion eingeschaltet ist)."""
+    if not aktiv() or not order_id or not ref:
+        return
+    with _zustand_sperre:
+        if _pfad(order_id).exists():
+            return
+        try:
+            _DIR.mkdir(parents=True, exist_ok=True)
+            secure_io.write_secret_json(_pfad(order_id), {
+                "order_id": order_id, "email": (email or "").lower(), "ref": ref, "ca": ca,
+                "bestaetigt_am": datetime.now(timezone.utc).isoformat(),
+                "erfolg_gesendet_am": "", "behandelt": {},
+            })
+        except Exception as exc:                                   # noqa: BLE001
+            log.warning("ca_mails: Zustand für %s nicht geschrieben: %s", order_id, exc)
+
+
+def _speichern(z: dict) -> None:
+    secure_io.write_secret_json(_pfad(z["order_id"]), z)
+
+
+# ── Graph ────────────────────────────────────────────────────────────────────
+
+async def _kopf() -> dict | None:
+    import graph_client
+    token = await graph_client._acquire_token_async()
+    return {"Authorization": f"Bearer {token}"} if token else None
+
+
+async def _liste(email: str, seit: datetime) -> list | None:
+    """Mails des Posteingangs seit `seit` (id, Betreff, Absender, Eingang) — None bei Fehler."""
+    import httpx
+    kopf = await _kopf()
+    if not kopf:
+        return None
+    ab = (seit - timedelta(minutes=15)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    url = (f"https://graph.microsoft.com/v1.0/users/{email}/mailFolders/inbox/messages"
+           f"?$select=id,subject,from,receivedDateTime&$top=50"
+           f"&$orderby=receivedDateTime desc&$filter=receivedDateTime ge {ab}")
+    try:
+        async with httpx.AsyncClient(timeout=20) as c:
+            r = await c.get(url, headers=kopf)
+        if r.status_code != 200:
+            log.warning("ca_mails: Postfach %s nicht lesbar (HTTP %s)", email, r.status_code)
+            return None
+        return r.json().get("value", [])
+    except Exception as exc:                                       # noqa: BLE001
+        log.warning("ca_mails: Postfach %s nicht lesbar: %s", email, exc)
+        return None
+
+
+async def _original(email: str, kennung: str) -> bytes | None:
+    """Die Mail als MIME (.eml) — None bei Fehler."""
+    import httpx
+    kopf = await _kopf()
+    if not kopf:
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=30) as c:
+            r = await c.get(f"https://graph.microsoft.com/v1.0/users/{email}/messages/{kennung}/$value",
+                            headers=kopf)
+        return r.content if r.status_code == 200 and r.content else None
+    except Exception as exc:                                       # noqa: BLE001
+        log.warning("ca_mails: Original von %s nicht lesbar: %s", email, exc)
+        return None
+
+
+async def _loeschen(email: str, kennung: str) -> bool:
+    """DELETE verschiebt in den Ordner für gelöschte Elemente. 404 gilt als erledigt."""
+    import httpx
+    kopf = await _kopf()
+    if not kopf:
+        return False
+    try:
+        async with httpx.AsyncClient(timeout=20) as c:
+            r = await c.delete(f"https://graph.microsoft.com/v1.0/users/{email}/messages/{kennung}",
+                               headers=kopf)
+        if r.is_success or r.status_code == 404:
+            return True
+        log.warning("ca_mails: Löschen in %s fehlgeschlagen: HTTP %s", email, r.status_code)
+    except Exception as exc:                                       # noqa: BLE001
+        log.warning("ca_mails: Löschen in %s fehlgeschlagen: %s", email, exc)
+    return False
+
+
+def _versenden(email: str, ca: str, anhaenge: list[dict]) -> bool:
+    import notification
+    return bool(notification.send_user_ca_mails_ersetzt(email, ca, anhaenge))
+
+
+def _dateiname(betreff: str, nr: int) -> str:
+    sauber = re.sub(r"[^A-Za-z0-9._ -]+", "_", betreff or "").strip(" ._")[:60] or "Nachricht"
+    return f"{nr}-{sauber}.eml"
+
+
+# ── Ein Durchgang je Bestellung ──────────────────────────────────────────────
+
+def _seit(z: dict) -> datetime:
+    return datetime.fromisoformat(z["bestaetigt_am"])
+
+
+async def _bearbeiten(z: dict, jetzt: datetime) -> bool:
+    """Einen Zustand weiterbringen. True, wenn er abgeschlossen ist (Datei kann weg)."""
+    import einwilligung
+    import ews_onprem
+    email = z["email"]
+    seit = _seit(z)
+    ende = seit + timedelta(hours=NACHZUEGLER_H)
+    if jetzt > ende:
+        return True
+    if not einwilligung.liegt_vor(email):
+        return False
+    if ews_onprem.postfach_weg(email) != ews_onprem.WEG_GRAPH:
+        return False                                   # Hybrid: nicht angefasst
+
+    liste = await _liste(email, seit)
+    if liste is None:
+        return False
+    eigene = [m for m in liste if m.get("id") and passt(m, z["ref"])
+              and (m.get("receivedDateTime") or "") <= ende.strftime("%Y-%m-%dT%H:%M:%SZ")]
+    neu = [m for m in eigene if m["id"] not in z["behandelt"]]
+    if not neu:
+        return False
+
+    if not z["erfolg_gesendet_am"]:
+        fenster_zu = jetzt >= seit + timedelta(minutes=SAMMELFENSTER_MIN)
+        if not fenster_zu and len(neu) < ERWARTET:
+            return False
+        anhaenge, zu_loeschen, groesse = [], [], 0
+        for nr, m in enumerate(neu, 1):
+            roh = await _original(email, m["id"])
+            if roh is None or groesse + len(roh) > MAX_ANHANG_BYTES:
+                continue                               # was nicht anhängt, wird nicht gelöscht
+            groesse += len(roh)
+            anhaenge.append({"name": _dateiname(m.get("subject", ""), nr), "type": "message/rfc822",
+                             "data": base64.b64encode(roh).decode()})
+            zu_loeschen.append(m)
+        if not anhaenge:
+            return False
+        if not await asyncio.to_thread(_versenden, email, z.get("ca", ""), anhaenge):
+            log.warning("ca_mails: Erfolgsmail an %s nicht versendet — Originale bleiben", email)
+            return False
+        z["erfolg_gesendet_am"] = jetzt.isoformat()
+        for m in zu_loeschen:
+            if await _loeschen(email, m["id"]):
+                z["behandelt"][m["id"]] = {"am": jetzt.isoformat(), "art": "mit_erfolgsmail"}
+        _speichern(z)
+        log.info("ca_mails: Erfolgsmail an %s mit %d Original(en)", email, len(anhaenge))
+        return False
+
+    # Nachzügler: still entfernen, keine neue Mail.
+    for m in neu:
+        if await _loeschen(email, m["id"]):
+            z["behandelt"][m["id"]] = {"am": jetzt.isoformat(), "art": "nachgezogen"}
+            log.info("ca_mails: Nachzügler in %s entfernt", email)
+    _speichern(z)
+    return False
+
+
+async def nachholen() -> int:
+    """Takt: alle Sammelzustände weiterbringen. Gibt die Zahl der Durchgänge zurück."""
+    if not aktiv() or not _DIR.is_dir():
+        return 0
+    n = 0
+    jetzt = datetime.now(timezone.utc)
+    for datei in sorted(_DIR.glob("*.json")):
+        try:
+            z = json.loads(datei.read_text())
+            if await _bearbeiten(z, jetzt):
+                datei.unlink(missing_ok=True)
+            n += 1
+        except Exception as exc:                                   # noqa: BLE001
+            log.warning("ca_mails: %s nicht bearbeitet: %s", datei.name, exc)
+    return n

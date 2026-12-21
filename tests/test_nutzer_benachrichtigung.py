@@ -79,3 +79,28 @@ def test_anbieter_label_faellt_auf_die_kennung_zurueck():
     """Ohne Katalog lieber die Kennung als gar keinen Namen."""
     import hub_orders
     assert hub_orders._anbieter_label("certum") in ("certum", "Certum")
+
+
+def test_erfolgsmail_traegt_die_originale_als_anhang(monkeypatch):
+    """Die Erfolgsmail ersetzt die Mails der Zertifizierungsstelle; ohne den
+    Anhang gingen die Originale beim Entfernen aus dem Posteingang verloren."""
+    gesendet = []
+    monkeypatch.setattr(notification, "_graph_send",
+                        lambda to, subject, html, *a, **k: gesendet.append(
+                            {"to": to, "html": html, "anhang": k.get("attachments")}) or True)
+    monkeypatch.setattr(notification, "_should_notify", lambda *_: True)
+    monkeypatch.setattr(notification.settings_store, "get", lambda *a, **k: "")
+    anhang = [{"name": "1-Mail.eml", "type": "message/rfc822", "data": "QQ=="}]
+    assert notification.send_user_ca_mails_ersetzt("e@x.example", "<b>Certum</b>", anhang) is True
+    assert gesendet[0]["anhang"] == anhang
+    assert "nichts tun" in gesendet[0]["html"]
+    assert "<b>Certum</b>" not in gesendet[0]["html"]          # maskiert
+
+
+def test_erfolgsmail_abgeschaltet_sendet_nichts(monkeypatch):
+    """Aus heißt: nichts gesendet — und damit nichts gelöscht (ca_mails löscht erst nach True)."""
+    gesendet = []
+    monkeypatch.setattr(notification, "_graph_send", lambda *a, **k: gesendet.append(a) or True)
+    monkeypatch.setattr(notification, "_should_notify", lambda s: s != "NOTIFY_USER_CERT")
+    assert notification.send_user_ca_mails_ersetzt("e@x.example", "Certum", [{"name": "a"}]) is False
+    assert gesendet == []

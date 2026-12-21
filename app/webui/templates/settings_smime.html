@@ -117,6 +117,17 @@
 
 
   <div class="settings-row" style="margin-top:10px">
+    <label class="checkbox-label" style="flex-basis:100%">
+      <input type="checkbox" id="ca-mails-ersetzen"
+          {% if s.CA_MAILS_ERSETZEN %}checked{% endif %}>
+      Mails der Zertifizierungsstelle durch eine Erfolgsmail ersetzen
+    </label>
+    <div class="settings-control" style="flex-basis:100%">
+      <span class="hint">Standard: ausgeschaltet. Nach einer vom Gateway bestätigten Bestellung ersetzt eine Erfolgsmail die Mails der Zertifizierungsstelle; die Originale hängen an und liegen in „Gelöschte Elemente“. Nur Exchange Online. Ist „Mails an Postfachinhaber“ ausgeschaltet, wird nichts entfernt.</span>
+    </div>
+  </div>
+
+  <div class="settings-row" style="margin-top:10px">
     <label for="nodigsig-trigger">Nicht-digital-signieren-Trigger</label>
     <div class="settings-control">
       <input type="text" id="nodigsig-trigger" value="{{ s.NODIGSIG_TRIGGER or '#nodigsig' }}"
@@ -144,7 +155,7 @@
     </span>
   </div>
   <div class="actions" style="margin-top:14px">
-    <button class="btn secondary" id="smime-signieren-btn" data-wache-label="Signieren &amp; Verschlüsseln" data-wache="smime-strip-inbound,smime-signing-enabled,nodigsig-trigger,enc-trigger,crl-check"
+    <button class="btn secondary" id="smime-signieren-btn" data-wache-label="Signieren &amp; Verschlüsseln" data-wache="smime-strip-inbound,smime-signing-enabled,ca-mails-ersetzen,nodigsig-trigger,enc-trigger,crl-check"
             data-wache-hinweis="smime-signieren-btn-result"
             onclick="smime_signierenSpeichern()">Speichern</button>
     <span id="smime-signieren-btn-result" style="font-size:12px;margin-left:8px"></span>
@@ -683,6 +694,7 @@ async function smime_signierenSpeichern() {
   wacheFertig('smime-signieren-btn', await savePartial({
     SMIME_STRIP_INBOUND: document.getElementById('smime-strip-inbound').checked,
     SMIME_SIGNING_ENABLED: document.getElementById('smime-signing-enabled').checked,
+    CA_MAILS_ERSETZEN: document.getElementById('ca-mails-ersetzen').checked,
     NODIGSIG_TRIGGER: feldWert('nodigsig-trigger') || '#nodigsig',
     ENC_TRIGGER: feldWert('enc-trigger') || '#enc',
     CRL_CHECK: document.getElementById('crl-check').checked,

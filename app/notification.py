@@ -1266,6 +1266,20 @@ def send_user_cert_ready(user_email: str, ca_label: str) -> bool:
     return _sende_nutzer_mail("cert_ready", user_email, ca_label)
 
 
+def send_user_ca_mails_ersetzt(user_email: str, ca_label: str, anhaenge: list[dict]) -> bool:
+    """An den POSTFACHINHABER: Erfolgsmail anstelle der Mails der Zertifizierungsstelle,
+    deren Originale als .eml-Anhang beiliegen. True nur, wenn der Versand angenommen wurde —
+    erst danach löscht `ca_mails` die Originale. Folgt NOTIFY_USER_CERT (aus = nichts
+    gesendet = nichts gelöscht)."""
+    if not _should_notify("NOTIFY_USER_CERT"):
+        return False
+    gerendert = _vorlage_rendern("cert_mails_ersetzt", empfaenger=user_email, ca=ca_label or "")
+    if gerendert is None:
+        return False
+    betreff, html = gerendert
+    return _graph_send(user_email, betreff, html, attachments=anhaenge)
+
+
 def send_hub_cert_issued(email: str, provider: str) -> bool:
     """Admin-Info: Hub-Zertifikatsbestellung ausgestellt und importiert."""
     to = _get_notify_to()
