@@ -249,8 +249,11 @@ jobs:
   # Die Liste der gegenüber der letzten Abnahme geänderten Bilder steht in der Job-Zusammenfassung.
   # Der Job hält main NICHT an (continue-on-error): jede Änderung der Oberfläche wäre sonst rot. Den
   # Abbruch macht die Freigabe des Stabil-Releases, nicht dieser Lauf.
+  # Läuft nur auf Abruf (workflow_dispatch): ca. 15 Minuten je Lauf, und die Abnahme vor einem
+  # Stabil-Tag rendert ohnehin neu (archiv.yml). Bei jedem Push brachte der Job nichts, er hält main nicht an.
   durchsicht:
     name: Durchsicht-Bilder (feste Schrift)
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     continue-on-error: true
     steps:
