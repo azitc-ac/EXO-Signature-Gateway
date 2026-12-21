@@ -61,7 +61,8 @@ POSITIVLISTE = [
         "art": "certum_email_verification",
         "domaenen": ("certum.pl", "certum.eu"),
         "lokal": re.compile(r"^autoresponder\d*$"),
-        "betreff": r"^\s*E-mail verification\s*-\s*{ref}\s*$",
+        # Exchange stellt beim Auspacken der Signatur „[signiert von …] “ voran.
+        "betreff": r"^\s*(\[[^\]]{1,80}\]\s*)?E-mail verification\s*-\s*{ref}\s*$",
         "erwartet": 2,          # Certum schickt zwei Mails je Bestellung
     },
     {
@@ -96,7 +97,7 @@ def passt(mail: dict, ref: str, art: str = ART_VORGABE) -> bool:
             continue
         if domaene not in eintrag["domaenen"] or not eintrag["lokal"].match(lokal):
             continue
-        if re.match(eintrag["betreff"].format(ref=re.escape(ref)), betreff, re.IGNORECASE):
+        if re.match(eintrag["betreff"].replace("{ref}", re.escape(ref)), betreff, re.IGNORECASE):
             return True
     return False
 

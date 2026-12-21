@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.40 — 2026-12-21 — Erfolgsmail: Mails mit Signaturvermerk im Betreff werden erkannt
+
+- Die Bestätigungsmails der Zertifizierungsstelle liegen im Postfach mit dem Betreffvermerk „[signiert von …]“, den Exchange beim Auspacken der Signatur voranstellt. Die Erkennung für „Mails der Zertifizierungsstelle durch eine Erfolgsmail ersetzen“ akzeptiert diesen Vermerk; ohne ihn wäre keine dieser Mails erkannt worden.
+
+**Zu tun:** Nichts.
+
 ## v1.17.39 — 2026-12-21 — Erfolgsmail auch für die ACME-Ausstellung
 
 - Der Schalter „Mails der Zertifizierungsstelle durch eine Erfolgsmail ersetzen“ gilt auch für Zertifikate, die über ACME ausgestellt werden (CASTLE). Nach der Ausstellung erhält der Postfachinhaber die Erfolgsmail; die Challenge-Mail („ACME: …“) hängt dort als Anhang an und wird aus dem Posteingang nach „Gelöschte Elemente“ verschoben. Die Mail wird nur entfernt, wenn Absender, Betreff und Token zur eigenen Bestellung passen.

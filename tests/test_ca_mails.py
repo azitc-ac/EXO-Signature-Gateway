@@ -227,6 +227,23 @@ def test_zwei_bestellungen_nur_die_passende_referenz(welt):
     assert "andere" not in welt["geloescht"]
 
 
+def test_betreff_mit_signaturvermerk_von_exchange_passt(welt):
+    """Exchange stellt dem Betreff beim Auspacken der Signatur einen Vermerk voran."""
+    _vormerken(welt)
+    welt["mails"] = [_mail("m1", betreff=f"[signiert von Beispiel AG] E-mail verification - {REF}"),
+                     _mail("m2", betreff=f"[signiert von Beispiel AG] E-mail verification - {REF}")]
+    _lauf(welt, 1)
+    assert sorted(welt["geloescht"]) == ["m1", "m2"]
+
+
+def test_vermerk_ohne_passenden_rest_bleibt_stehen(welt):
+    _vormerken(welt)
+    welt["mails"] = [_mail("x", betreff=f"[signiert von Beispiel AG] Order rejected - {REF}"),
+                     _mail("y", betreff=f"[a] [b] E-mail verification - {REF}")]
+    _lauf(welt, 10)
+    assert welt["geloescht"] == []
+
+
 # ── Bedingungen ──────────────────────────────────────────────────────────────
 
 def test_ohne_einwilligung_nichts(welt):
