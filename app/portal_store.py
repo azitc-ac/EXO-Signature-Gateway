@@ -48,6 +48,15 @@ CREATE TABLE IF NOT EXISTS portal_replies (
 """
 
 
+# Was mit einer Nachricht geschah, je Ereignis eine Zeile. Ohne IP-Adresse und ohne Inhalt.
+_EREIGNIS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS portal_ereignisse (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT NOT NULL, zeit TEXT NOT NULL,
+    art TEXT NOT NULL, detail TEXT NOT NULL DEFAULT ''
+)
+"""
+
+
 @contextmanager
 def _conn():
     con = sqlite3.connect(str(_DB_PATH), check_same_thread=False)
@@ -68,10 +77,13 @@ def _init():
     with _conn() as con:
         con.execute(_SCHEMA)
         con.execute(_REPLIES_SCHEMA)
+        con.execute(_EREIGNIS_SCHEMA)
+        con.execute("CREATE INDEX IF NOT EXISTS portal_ereignisse_token ON portal_ereignisse (token)")
         # OTP-Spalten (v1.5.113) — ADD COLUMN ist idempotent via Exception
         for col, decl in (("otp_hash", "TEXT"), ("otp_expires", "TEXT"),
                           ("otp_attempts", "INTEGER DEFAULT 0"), ("otp_sent_at", "TEXT"),
-                          ("access_token", "TEXT"), ("access_expires", "TEXT")):
+                          ("access_token", "TEXT"), ("access_expires", "TEXT"),
+                          ("gewarnt_am", "TEXT"), ("geloescht_am", "TEXT")):
             try:
                 con.execute(f"ALTER TABLE portal_messages ADD COLUMN {col} {decl}")
             except sqlite3.OperationalError:
@@ -179,9 +191,68 @@ def create_message(
              now.isoformat(), expires.isoformat(), None, None, 0),
         )
     key_b64url = base64.urlsafe_b64encode(key_bytes).rstrip(b"=").decode()
+    ereignis(token, "bereitgestellt")
     log.info("Portal message created: token=%s recipient=%s expires=%s",
              token, recipient_email, expires.date())
     return token, key_b64url
+
+
+EREIGNISSE = {
+    "bereitgestellt": "Bereitgestellt",
+    "benachrichtigt": "Empfänger benachrichtigt",
+    "benachrichtigung_fehler": "Benachrichtigung gescheitert",
+    "code_angefordert": "Zugangscode angefordert",
+    "code_richtig": "Zugangscode eingegeben",
+    "code_falsch": "Falscher Zugangscode",
+    "abgerufen": "Abgerufen",
+    "gelesen": "Zum ersten Mal gelesen",
+    "beantwortet": "Beantwortet",
+    "antwort_fehler": "Versand der Antwort gescheitert",
+    "antwort_im_postfach": "Antwort im Postfach des Absenders",
+    "antwort_unbelegt": "Antwort im Postfach nicht gefunden",
+    "ablauf_warnung": "Absender vor dem Ablauf gewarnt",
+    "geloescht": "Gelöscht",
+}
+
+
+def ereignis(token: str, art: str, detail: str = "") -> None:
+    """Ereignis festhalten. Wirft nie: Das Protokoll darf weder Zustellung noch Abruf aufhalten."""
+    try:
+        _init()
+        with _conn() as con:
+            con.execute("INSERT INTO portal_ereignisse (token, zeit, art, detail) VALUES (?,?,?,?)",
+                        (token, datetime.now(timezone.utc).isoformat(), art, (detail or "")[:300]))
+    except Exception as exc:                                        # noqa: BLE001
+        log.warning("Portal: Ereignis %s nicht festgehalten: %s", art, exc)
+
+
+def verlauf(token: str) -> list[dict]:
+    _init()
+    with _conn() as con:
+        return [{**dict(z), "text": EREIGNISSE.get(z["art"], z["art"])} for z in con.execute(
+            "SELECT zeit, art, detail FROM portal_ereignisse WHERE token=? ORDER BY id", (token,))]
+
+
+WARNUNG_TAGE = 3
+
+
+def laeuft_ungelesen_ab() -> list[dict]:
+    """Nicht abgerufene Nachrichten, die bald ablaufen und deren Absender noch nicht gewarnt ist. Bei kurzer
+    Aufbewahrung erst in der zweiten Hälfte, sonst käme die Warnung mit der Nachricht."""
+    jetzt, aus = datetime.now(timezone.utc), []
+    for m in list_messages():
+        if m["read_at"] or m.get("gewarnt_am"):
+            continue
+        ende, beginn = datetime.fromisoformat(m["expires_at"]), datetime.fromisoformat(m["created_at"])
+        if ende - jetzt <= min(timedelta(days=WARNUNG_TAGE), (ende - beginn) / 2):
+            aus.append(m)
+    return aus
+
+
+def gewarnt(token: str) -> None:
+    with _conn() as con:
+        con.execute("UPDATE portal_messages SET gewarnt_am=? WHERE token=?", (datetime.now(timezone.utc).isoformat(), token))
+    ereignis(token, "ablauf_warnung")
 
 
 def get_message(token: str) -> dict | None:
@@ -335,30 +406,32 @@ def check_access(token: str, access: str) -> bool:
     return datetime.now(timezone.utc) <= exp
 
 
-def list_messages(include_expired: bool = False) -> list[dict]:
-    """Alle nicht gelöschten Portal-Nachrichten, neueste zuerst."""
+def list_messages(include_expired: bool = False, beendete: bool = False) -> list[dict]:
+    """Alle nicht gelöschten Portal-Nachrichten, neueste zuerst. `beendete`: auch abgelaufene und widerrufene."""
     _init()
     with _conn() as con:
-        rows = con.execute(
-            "SELECT * FROM portal_messages WHERE deleted=0 ORDER BY created_at DESC"
-        ).fetchall()
+        rows = con.execute("SELECT * FROM portal_messages " + ("" if beendete else "WHERE deleted=0 ")
+                           + "ORDER BY created_at DESC").fetchall()
     msgs = [dict(r) for r in rows]
-    if not include_expired:
+    if not include_expired and not beendete:
         msgs = [m for m in msgs if not is_expired(m)]
     return msgs
 
 
-def delete_message(token: str) -> bool:
-    """Nachricht widerrufen: Blob löschen, Eintrag als gelöscht markieren."""
+def delete_message(token: str, grund: str = "widerrufen") -> bool:
+    """Nachricht widerrufen: Blob löschen, Eintrag als gelöscht markieren. Eine Antwort, deren Ablage im Postfach
+    noch nicht belegt ist, bleibt davon unberührt (portal_zustellung)."""
     _init()
     with _conn() as con:
         cur = con.execute(
-            "UPDATE portal_messages SET deleted=1 WHERE token=? AND deleted=0", (token,)
+            "UPDATE portal_messages SET deleted=1, geloescht_am=? WHERE token=? AND deleted=0",
+            (datetime.now(timezone.utc).isoformat(), token)
         )
         found = cur.rowcount > 0
         con.execute("DELETE FROM portal_replies WHERE token=?", (token,))
     (_BLOB_DIR / f"{token}.enc").unlink(missing_ok=True)
     if found:
+        ereignis(token, "geloescht", grund)
         log.info("Portal message revoked: token=%s", token)
     return found
 
@@ -374,11 +447,36 @@ def cleanup_expired() -> int:
             (_BLOB_DIR / f"{t}.enc").unlink(missing_ok=True)
         if tokens:
             ph = ",".join("?" * len(tokens))
-            con.execute(f"UPDATE portal_messages SET deleted=1 WHERE token IN ({ph})", tokens)
+            con.execute(f"UPDATE portal_messages SET deleted=1, geloescht_am=? WHERE token IN ({ph})", (now, *tokens))
             con.execute(f"DELETE FROM portal_replies WHERE token IN ({ph})", tokens)
+    for t in tokens:
+        ereignis(t, "geloescht", "Frist abgelaufen")
+    _kopfdaten_loeschen()
     if tokens:
         log.info("Portal cleanup: %d expired messages removed", len(tokens))
     return len(tokens)
+
+
+def _kopfdaten_loeschen() -> None:
+    """Adressen, Betreff und Verlauf beendeter Nachrichten nach der Frist des Mailprotokolls löschen (LOG_RETENTION_DAYS).
+    Ist eine Antwort noch nicht belegt zugestellt, bleiben sie."""
+    try:
+        tage = int(settings_store.get("LOG_RETENTION_DAYS") or 30)
+    except (TypeError, ValueError):
+        tage = 30
+    grenze = (datetime.now(timezone.utc) - timedelta(days=tage)).isoformat()
+    with _conn() as con:
+        offen = "1=0"
+        if con.execute("SELECT 1 FROM sqlite_master WHERE name='portal_auftraege'").fetchone():
+            offen = "token IN (SELECT token FROM portal_auftraege)"
+        weg = [r[0] for r in con.execute(
+            f"SELECT token FROM portal_messages WHERE deleted=1 AND COALESCE(geloescht_am, expires_at) < ? AND NOT ({offen})",
+            (grenze,))]
+        for t in weg:
+            con.execute("DELETE FROM portal_messages WHERE token=?", (t,))
+            con.execute("DELETE FROM portal_ereignisse WHERE token=?", (t,))
+    if weg:
+        log.info("Portal: Kopfdaten von %d beendeten Nachricht(en) gelöscht (älter als %d Tage)", len(weg), tage)
 
 
 def is_expired(msg: dict) -> bool:

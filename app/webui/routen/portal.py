@@ -123,6 +123,8 @@ async def portal_request_otp(token: str):
     if not msg or portal_store.is_expired(msg):
         raise HTTPException(status_code=404)
     code = portal_store.generate_otp(token)
+    if code:
+        portal_store.ereignis(token, "code_angefordert")
     if not code:
         raise HTTPException(status_code=429,
                             detail="Bitte warten Sie eine Minute, bevor Sie einen neuen Code anfordern.")
@@ -144,6 +146,7 @@ async def portal_verify_otp(token: str, body: dict):
     if not msg or portal_store.is_expired(msg):
         raise HTTPException(status_code=404)
     access = portal_store.verify_otp(token, (body.get("code") or "").strip())
+    portal_store.ereignis(token, "code_richtig" if access else "code_falsch")
     if not access:
         raise HTTPException(status_code=403, detail="Code ungültig oder abgelaufen")
     return JSONResponse({"access": access})
@@ -161,6 +164,7 @@ async def portal_get_message(token: str, request: Request):
     blob = portal_store.get_blob(token)
     if not blob:
         raise HTTPException(status_code=404, detail="Nachricht nicht gefunden")
+    portal_store.ereignis(token, "abgerufen")
     return JSONResponse({
         "blob":         base64.b64encode(blob).decode(),
         "sender_name":  msg["sender_name"],
@@ -184,6 +188,7 @@ async def portal_mark_read(token: str, request: Request):
     _portal_check_access(token, request)
     first_read = portal_store.mark_read(token)
     if first_read:
+        portal_store.ereignis(token, "gelesen")
         import notification as _notif
         # Frisch lesen — msg wurde VOR mark_read geholt, read_at wäre sonst
         # None und die Lesebestätigung zeigte nur "gerade eben"
@@ -195,17 +200,44 @@ async def portal_mark_read(token: str, request: Request):
 
 
 @router.get("/api/portal/admin/list")
-async def portal_admin_list(_=Depends(_require_admin)):
-    """Admin: aktive Portal-Nachrichten + Status für die S/MIME-Seite."""
+async def portal_admin_list(beendete: int = 0, _=Depends(_require_admin)):
+    """Admin: aktive Portal-Nachrichten + Status für die S/MIME-Seite; `beendete=1` auch abgelaufene und widerrufene."""
     import portal_store
-    msgs = portal_store.list_messages()
+    import portal_zustellung
+    msgs = portal_store.list_messages(beendete=bool(beendete))
     fields = ("token", "sender_email", "recipient_email", "subject",
-              "created_at", "expires_at", "read_at", "replied_at")
+              "created_at", "expires_at", "read_at", "replied_at", "deleted")
     return JSONResponse({
         "enabled": bool(settings_store.get("SECURE_PORTAL_ENABLED")),
         "retention_days": portal_store.aufbewahrung_tage(),
         "messages": [{k: m[k] for k in fields} for m in msgs],
+        "probleme": portal_zustellung.probleme(),
     })
+
+
+@router.get("/api/portal/admin/{token}/verlauf")
+async def portal_admin_verlauf(token: str, _=Depends(_require_admin)):
+    """Admin: was mit dieser Nachricht geschah, je Ereignis eine Zeile."""
+    import portal_store
+    return JSONResponse({"ok": True, "verlauf": portal_store.verlauf(token)})
+
+
+@router.post("/api/portal/admin/auftrag/{kennung}/erneut")
+async def portal_admin_erneut(kennung: str, user: str = Depends(_require_admin)):
+    """Admin: Antwort, deren Ablage im Postfach nicht belegt ist, noch einmal senden."""
+    import asyncio as _aio
+    import portal_zustellung
+    ok = await _aio.to_thread(portal_zustellung.erneut_senden, kennung)
+    log.info("Portal: Antwort %s erneut gesendet durch %s: %s", kennung, user, ok)
+    return JSONResponse({"ok": ok, **({} if ok else {"error": "Dieser Auftrag ist schon erledigt."})})
+
+
+@router.delete("/api/portal/admin/auftrag/{kennung}")
+async def portal_admin_zur_kenntnis(kennung: str, user: str = Depends(_require_admin)):
+    """Admin: aufgegebene Benachrichtigung zur Kenntnis nehmen. Der Absender ist da schon informiert."""
+    import portal_zustellung
+    ok = portal_zustellung.zur_kenntnis(kennung)
+    return JSONResponse({"ok": ok, **({} if ok else {"error": "Nicht möglich, der Auftrag ist noch offen."})})
 
 
 @router.delete("/api/portal/admin/{token}")
@@ -249,21 +281,18 @@ async def portal_reply(token: str, body: dict, request: Request):
             raise HTTPException(status_code=400, detail="Anhänge zu groß (max. 3 MB gesamt)")
         attachments.append({"name": name, "type": (a.get("type") or "")[:100], "data": data})
 
-    import notification as _notif
-    _msg_copy = dict(msg)
-    ok = await _aio.get_event_loop().run_in_executor(
-        None, lambda: _notif.send_portal_reply(_msg_copy, reply_text, reply_name, attachments)
-    )
-    if ok:
-        import portal_store as _ps
-        _ps.mark_replied(token)
-        # Antwort-Historie: clientseitig verschlüsselt (URL-Fragment-Key),
-        # der Server speichert nur den Ciphertext. Limit 8 MB: enthält auch
-        # die Anhänge (3 MB raw → doppelt base64 ≈ 5,5 MB), damit der
-        # Empfänger sie später erneut herunterladen kann.
-        cipher = (body.get("cipher") or "").strip()
-        if cipher and len(cipher) <= 8_000_000:
-            _ps.add_reply(token, cipher)
-    return JSONResponse({"ok": ok})
+    # Ab hier ist die Antwort gespeichert und wird zugestellt, notfalls mit Wiederholungen (portal_zustellung).
+    # Scheitert schon das Speichern, bekommt der Empfänger einen Fehler und behält seinen Text.
+    import portal_zustellung
+    await _aio.to_thread(portal_zustellung.antworten, dict(msg), reply_text, reply_name, attachments)
+    portal_store.mark_replied(token)
+    # Antwort-Historie: clientseitig verschlüsselt (URL-Fragment-Key),
+    # der Server speichert nur den Ciphertext. Limit 8 MB: enthält auch
+    # die Anhänge (3 MB raw → doppelt base64 ≈ 5,5 MB), damit der
+    # Empfänger sie später erneut herunterladen kann.
+    cipher = (body.get("cipher") or "").strip()
+    if cipher and len(cipher) <= 8_000_000:
+        portal_store.add_reply(token, cipher)
+    return JSONResponse({"ok": True})
 
 

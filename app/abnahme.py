@@ -371,6 +371,25 @@ def _nachrichten_vorgabe() -> dict:
                   "Signaturen → Vorlage öffnen → Text prüfen und speichern, oder „Standard wiederherstellen“.")
 
 
+def _portal_zustellung() -> dict:
+    """Portal: Benachrichtigung aufgegeben, oder eine Antwort liegt nicht nachweislich im Postfach?"""
+    import portal_zustellung
+    name = "Portal-Nachrichten und Antworten sind zugestellt"
+    offen = portal_zustellung.probleme()
+    if not offen:
+        return _punkt(name, OK, "Keine offene Zustellung.")
+    antworten = sum(1 for a in offen if a["art"] == portal_zustellung.ANTWORT)
+    rest = len(offen) - antworten
+    teile = []
+    if antworten:
+        teile.append(f"{antworten} Antwort{'en' if antworten != 1 else ''} aus dem Portal "
+                     f"{'liegen' if antworten != 1 else 'liegt'} nicht nachweislich im Postfach des Absenders")
+    if rest:
+        teile.append(f"{rest} Benachrichtigung{'en' if rest != 1 else ''} an Empfänger "
+                     f"{'waren' if rest != 1 else 'war'} nicht zustellbar, der Absender ist informiert")
+    return _punkt(name, OFFEN, "; ".join(teile) + ".", "S/MIME → Secure Message Portal: die Einträge ansehen.")
+
+
 def _signaturvorlage() -> dict:
     """Gibt es überhaupt eine Signaturvorlage mit Inhalt?
 
@@ -1660,7 +1679,7 @@ def _quell_ip_liste_leer() -> dict:
 
 
 PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmeldung, _naa, _exchange,
-              _postfaecher, _signaturvorlage, _nachrichten_vorgabe, _vorlage_standard_doppelt, _rueckweg, _regel_empfaenger, _regel_kennung,
+              _postfaecher, _signaturvorlage, _nachrichten_vorgabe, _portal_zustellung, _vorlage_standard_doppelt, _rueckweg, _regel_empfaenger, _regel_kennung,
               _regel_auto_ausnahme, _implicit_anmeldung,
               _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
               _smime_schluessel, _vertragsbedingungen, _erneuerung_unentschieden,

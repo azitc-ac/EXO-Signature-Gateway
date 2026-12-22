@@ -5149,3 +5149,44 @@ def test_zeitraumwechsel_laesst_angefangene_eingaben_stehen(seite, relay_daten):
         pg.select_option("#stats-zeitraum", "7")
     pg.wait_for_timeout(200)
     assert feld.input_value() == "Scanner Keller"
+
+
+# ── Portal-Verwaltung: Verlauf und offene Zustellungen ───────────────────────
+
+def test_portal_verlauf_und_probleme(seite, monkeypatch, tmp_path):
+    from datetime import datetime, timedelta, timezone
+
+    import handler
+    import notification
+    import portal_store
+    import portal_zustellung as pz
+    monkeypatch.setattr(portal_store, "_DB_PATH", tmp_path / "p.db")
+    monkeypatch.setattr(portal_store, "_BLOB_DIR", tmp_path / "p")
+    monkeypatch.setattr(handler, "_send_ndr", lambda *a, **k: None)
+    monkeypatch.setattr(notification, "send_portal_notification", lambda *a, **k: False)
+    monkeypatch.setattr(notification, "send_portal_reply", lambda *a, **k: False)
+    beide = [portal_store.create_message("max@firma.at", "Max", an, "Angebot <b>1</b>", {})[0]
+             for an in ("erna@partner.example", "karl@partner.example")]
+    pz.antworten(portal_store.get_message(beide[0]), "x", "Erna", [])
+    pz.benachrichtigen(beide[1], "l", "max@firma.at", "Max", "karl@partner.example", "Angebot", 30)
+    uhr = [datetime.now(timezone.utc)]
+    monkeypatch.setattr(pz, "_jetzt", lambda: uhr[0])
+    for _ in range(8):
+        uhr[0] += timedelta(minutes=61)
+        pz.lauf()
+    fehler = []
+    pg = seite("/smime", breite=1100, vorher=lambda p: p.on("pageerror", lambda e: fehler.append(str(e))))
+    pg.wait_for_selector("#portal-probleme .alert")
+    assert pg.locator("#portal-probleme .alert").count() == 2 and pg.locator("#portal-msg-tbody tr").count() == 1
+    pg.check("#portal-beendete")
+    pg.wait_for_function("() => document.querySelectorAll('#portal-msg-tbody tr').length === 2")
+    knopf = pg.locator("#portal-msg-tbody tr", has_text="karl@").locator("button", has_text="Verlauf")
+    knopf.click()
+    verlauf = pg.locator("tr[data-verlauf]")
+    verlauf.wait_for()
+    assert "Benachrichtigung gescheitert" in verlauf.inner_text() and "Gelöscht" in verlauf.inner_text()
+    knopf.click()
+    pg.wait_for_function("() => !document.querySelector('tr[data-verlauf]')")
+    pg.locator("#portal-probleme button", has_text="Zur Kenntnis genommen").click()
+    pg.wait_for_function("() => document.querySelectorAll('#portal-probleme .alert').length === 1")
+    assert not fehler, fehler

@@ -1386,6 +1386,20 @@
     "name": "api_notification_test"
   },
   {
+    "pfad": "/api/portal/admin/auftrag/{kennung}",
+    "methoden": [
+      "DELETE"
+    ],
+    "name": "portal_admin_zur_kenntnis"
+  },
+  {
+    "pfad": "/api/portal/admin/auftrag/{kennung}/erneut",
+    "methoden": [
+      "POST"
+    ],
+    "name": "portal_admin_erneut"
+  },
+  {
     "pfad": "/api/portal/admin/list",
     "methoden": [
       "GET"
@@ -1398,6 +1412,13 @@
       "DELETE"
     ],
     "name": "portal_admin_delete"
+  },
+  {
+    "pfad": "/api/portal/admin/{token}/verlauf",
+    "methoden": [
+      "GET"
+    ],
+    "name": "portal_admin_verlauf"
   },
   {
     "pfad": "/api/portal/branding/logo",

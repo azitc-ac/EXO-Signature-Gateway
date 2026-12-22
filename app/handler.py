@@ -2283,7 +2283,7 @@ class SignatureHandler:
                 if missing:
                     if settings_store.get("SECURE_PORTAL_ENABLED"):
                         import portal_store as _portal
-                        import notification as _notif
+                        import portal_zustellung as _pz
                         _sender_name = user_data.displayName or sender
                         # Trigger-Keyword aus dem Betreff entfernen — der Empfänger
                         # soll "#enc" nie sehen (analog zum Verschlüsselungspfad unten)
@@ -2302,9 +2302,10 @@ class SignatureHandler:
                                 _tok, _key = _portal.create_message(
                                     sender, _sender_name, _rcpt, _p_subject, _portal_payload)
                                 _portal_url = f"{_base_url}/portal/{_tok}#{_key}"
-                                _notif.send_portal_notification(
-                                    sender, _sender_name, _rcpt, _p_subject,
-                                    _portal_url, _retention)
+                                # Kommt die Benachrichtigung nicht an, wiederholt der Zeitplaner und meldet es
+                                # zuletzt dem Absender (portal_zustellung).
+                                _pz.benachrichtigen(_tok, _portal_url, sender, _sender_name, _rcpt, _p_subject,
+                                                    _retention)
                                 bilanz.eintragen([_rcpt], bilanz.PORTAL)
                                 log.info("Portal message created for %s (%s)", _rcpt,
                                          "encryption failed" if _enc_fehler else "no cert")

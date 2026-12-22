@@ -395,6 +395,36 @@ VORLAGEN: dict[str, dict] = {
                  'Gelesen am: {farbe=#16a34a}**{{ gelesen_am }}**{/farbe}'),
         ],
     },
+    "portal_ablauf": {
+        "anzeige": "Portal: nicht abgerufen, läuft ab",
+        "gruppe": "intern",
+        "ueberschrift": False,
+        "zweck": ("Geht an den Absender einer Portal-Nachricht, wenn der Empfänger sie kurz vor Ablauf "
+                  "noch nicht geöffnet hat."),
+        "platzhalter": {
+            "empfaenger": "Adresse des Empfängers, der noch nicht gelesen hat",
+            "betreff": "Betreff der Nachricht",
+            "ablauf": "Zeitpunkt, zu dem die Nachricht gelöscht wird",
+        },
+        "beispiel": {"empfaenger": "max.mustermann@partner.example",
+                     "betreff": "Vertragsentwurf",
+                     "ablauf": "08.10.2026 14:32 Uhr"},
+        "betreff": "Noch nicht gelesen, läuft bald ab: {{ betreff }}",
+        "farbe": "#b45309",
+        "bloecke": [
+            _abs('Sichere Nachricht noch nicht gelesen', bold=True, size="15pt", color="#b45309"),
+            {"type": "spacer", "height": 10},
+            _abs('Der Empfänger hat Ihre verschlüsselte Nachricht noch nicht geöffnet. '
+                 'Danach wird sie im Portal gelöscht.'),
+            {"type": "spacer", "height": 8},
+            _abs('Empfänger: **{{ empfaenger }}**\n'
+                 'Betreff: **{{ betreff }}**\n'
+                 'Verfügbar bis: {farbe=#b45309}**{{ ablauf }}**{/farbe}'),
+            {"type": "spacer", "height": 8},
+            _abs('Fragen Sie beim Empfänger nach, ob die Benachrichtigung angekommen ist, oder senden Sie die '
+                 'Nachricht erneut.'),
+        ],
+    },
     "portal_reply": {
         "anzeige": "Portal: Antwort des Empfängers",
         "gruppe": "intern",

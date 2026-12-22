@@ -110,7 +110,7 @@ def _absender_kopf(sender: str, name: str = ""):
 
 
 def _mime_bauen(to: str, subject: str, html: str, reply_to: str, sender: str,
-                attachments: list[dict] | None, sender_name: str = "") -> bytes:
+                attachments: list[dict] | None, sender_name: str = "", koepfe: dict | None = None) -> bytes:
     import base64
     import email.utils
     from email.message import EmailMessage
@@ -124,6 +124,8 @@ def _mime_bauen(to: str, subject: str, html: str, reply_to: str, sender: str,
     if reply_to:
         m["Reply-To"] = reply_to
     m[loop_detector.header_name()] = loop_detector.marker_wert()
+    for name, wert in (koepfe or {}).items():
+        m[name] = wert
     # Textfassung + HTML als multipart/alternative, wie jedes Mailprogramm es
     # schickt. Reines HTML ohne Textteil ist ein verbreitetes Spam-Merkmal.
     import signature_engine
@@ -138,7 +140,7 @@ def _mime_bauen(to: str, subject: str, html: str, reply_to: str, sender: str,
 
 def _zustellweg_versuch(to: str, subject: str, html: str, reply_to: str, sender: str,
                         attachments: list[dict] | None, ohne_warteschlange: bool,
-                        sender_name: str = "") -> str | None:
+                        sender_name: str = "", koepfe: dict | None = None) -> str | None:
     """Gateway-eigene Post über den Zustellweg des Gateways: als MIME über
     reinject.send — derselbe Weg wie jede andere ausgehende Post (Direktversand
     signiert DKIM). Liefert None bei Erfolg, sonst den Fehlertext. Mit
@@ -149,7 +151,7 @@ def _zustellweg_versuch(to: str, subject: str, html: str, reply_to: str, sender:
         import bilanz
         with bilanz.ausserhalb():                # Gateway-eigene Post, nicht die bearbeitete Mail
             reinject.send(sender, [to], _mime_bauen(to, subject, html, reply_to, sender, attachments,
-                                      sender_name),
+                                      sender_name, koepfe),
                           queue_on_failure=not ohne_warteschlange)
         log.info("Notification über den Zustellweg übergeben from=%s to=%s: %s", sender, to, subject)
         return None
@@ -186,7 +188,7 @@ def _absender_hybrid(sender: str) -> bool:
 
 def _graph_send(to: str, subject: str, html: str, reply_to: str = "",
                 sender: str = "", attachments: list[dict] | None = None,
-                sender_name: str = "") -> bool:
+                sender_name: str = "", koepfe: dict | None = None, weg: list | None = None) -> bool:
     """
     Send a notification email via Graph API sendMail — im SMTP-Modus (REINJECT_MODE=smtp)
     stattdessen über den Zustellweg des Gateways (reinject.send), Graph nur als Rückfall.
@@ -196,8 +198,18 @@ def _graph_send(to: str, subject: str, html: str, reply_to: str = "",
     Recipient can be any address including DGs/M365 groups.
     attachments: [{"name", "type", "data"}] mit data = base64 (Graph-Limit:
     ~4 MB Gesamt-Request — Aufrufer muss die Größe begrenzen).
+    koepfe: eigene X-Kopfzeilen. weg: Liste, in die der Zustellweg eingetragen wird, „smtp“ (Zielserver hat mit 250
+    übernommen) oder „graph“ (nur angenommen). Mit ihr landet nichts in der Warteschlange: Der Aufrufer wiederholt selbst.
     """
     sender = sender or _get_sender() or to
+    if weg is not None:
+        if (_extern_umgeleitet(to) or _absender_hybrid(sender) or settings_store.reinject_mode() == "smtp"):
+            fehler = _zustellweg_versuch(to, subject, html, reply_to, sender, attachments, True, sender_name, koepfe)
+            if fehler is None:
+                weg.append("smtp")
+            return fehler is None
+        weg.append("graph")
+        return _per_graph(to, subject, html, reply_to, sender, attachments, koepfe)
     if _extern_umgeleitet(to) or _absender_hybrid(sender):
         return _ueber_route_senden(to, subject, html, reply_to, sender, attachments, sender_name)
     if settings_store.reinject_mode() == "smtp":
@@ -213,6 +225,11 @@ def _graph_send(to: str, subject: str, html: str, reply_to: str = "",
             return _ueber_route_senden(to, subject, html, reply_to, sender, attachments,
                                        sender_name)
         log.warning("notification: SMTP-Weg an %s gescheitert (%s) — Rückfall Graph: %s", to, fehler[:160], subject)
+    return _per_graph(to, subject, html, reply_to, sender, attachments, koepfe)
+
+
+def _per_graph(to: str, subject: str, html: str, reply_to: str, sender: str, attachments: list[dict] | None,
+               koepfe: dict | None) -> bool:
     token = graph_client._acquire_token()
     if not token:
         log.warning("notification: no Graph token — skipping")
@@ -229,7 +246,8 @@ def _graph_send(to: str, subject: str, html: str, reply_to: str = "",
             # FromMemberOf-Regel erneut über das Gateway. Graph verwirft
             # Auto-Submitted, X-Kopfzeilen kommen durch.
             "internetMessageHeaders": [{"name": loop_detector.header_name(),
-                                        "value": loop_detector.marker_wert()}],
+                                        "value": loop_detector.marker_wert()}]
+                                      + [{"name": n, "value": w} for n, w in (koepfe or {}).items()],
         },
         "saveToSentItems": False,
     }
@@ -1400,9 +1418,20 @@ def send_portal_read_receipt(msg: dict) -> bool:
     return _graph_send(sender_email, betreff, html, sender=sender_email)
 
 
+def send_portal_ablauf(msg: dict) -> bool:
+    """Absender warnen: Die Nachricht wurde nicht abgerufen und läuft bald ab."""
+    bis = settings_store.ortszeit(datetime.fromisoformat(msg["expires_at"]))
+    gerendert = _vorlage_rendern("portal_ablauf", empfaenger=msg["recipient_email"], betreff=msg["subject"], ablauf=bis)
+    if gerendert is None:
+        return False
+    betreff, html = gerendert
+    return _graph_send(msg["sender_email"], betreff, html, sender=msg["sender_email"])
+
+
 def send_portal_reply(msg: dict, reply_text: str, reply_name: str = "",
-                      attachments: list[dict] | None = None) -> bool:
-    """Forward a portal reply (optional mit Anhängen) to the original sender."""
+                      attachments: list[dict] | None = None, kennung: str = "", weg: list | None = None) -> bool:
+    """Forward a portal reply (optional mit Anhängen) to the original sender. `kennung` steht in einem eigenen Kopf,
+    damit sich die Mail im Postfach nachlesen lässt; `weg` siehe _graph_send."""
     sender_email    = msg["sender_email"]
     recipient_email = msg["recipient_email"]
     subject         = msg["subject"]
@@ -1440,6 +1469,8 @@ def send_portal_reply(msg: dict, reply_text: str, reply_name: str = "",
         reply_to=recipient_email,
         sender=sender_email,
         attachments=attachments,
+        koepfe={"X-Portal-Antwort": kennung} if kennung else None,
+        weg=weg,
     )
 
 

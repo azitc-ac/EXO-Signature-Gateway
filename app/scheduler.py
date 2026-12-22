@@ -599,7 +599,15 @@ def _check_license_expiry() -> None:
 
 def _aufraeumen_taeglich() -> None:
     """Aufräumen ohne den Tenant anzufassen (auch in der Rolle „Nur Notbetrieb“)."""
-    # Portal cleanup
+    # Portal: Absender warnen, deren Nachricht niemand abgerufen hat, danach Abgelaufenes löschen
+    try:
+        import notification
+        import portal_store
+        for m in portal_store.laeuft_ungelesen_ab() if portal_store._DB_PATH.exists() else []:
+            if notification.send_portal_ablauf(m):
+                portal_store.gewarnt(m["token"])
+    except Exception as exc:
+        log.warning("scheduler: Portal-Ablaufwarnung fehlgeschlagen: %s", exc)
     try:
         import portal_store
         n = portal_store.cleanup_expired()
@@ -906,6 +914,17 @@ def _retry_held_deliveries() -> None:
         _last_retry_run = time.monotonic()
 
 
+def _portal_zustellung() -> None:
+    """Portal: nicht zugestellte Benachrichtigungen und Antworten wiederholen, Ablage der Antworten nachlesen."""
+    try:
+        import portal_store
+        import portal_zustellung
+        if portal_store._DB_PATH.exists():
+            portal_zustellung.lauf()
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("scheduler: Portal-Zustellung fehlgeschlagen: %s", exc)
+
+
 def _teams_katalog() -> None:
     """Fassung der Teams-Apps im Katalog lesen und merken — die Aufgabe im
     Sammelpunkt liest nur das Gemerkte (teams_katalog.pruefung)."""
@@ -1208,6 +1227,7 @@ LAUF_NAMEN = {
     "vorbereitung_pruefen": "Vorbereitung neuer Postfächer",
     "regelzustand_pruefen": "Prüfung der Transportregel",
     "refresh_onprem_mailusers": "Lokale Postfächer abgleichen",
+    "portal_zustellung": "Portal: Benachrichtigungen und Antworten",
     "teams_katalog": "Teams-Katalog",
     "zert_bedingungen": "Bedingungen für den Zertifikatsbezug",
     "addin_katalog": "Add-in-Katalog",
@@ -1234,6 +1254,7 @@ _abgebrochen: dict[str, tuple[float, str]] = {}
 NUR_NOTBETRIEB_ERLAUBT = frozenset({
     "_run_daily", "_refresh_smtp_acl", "_poll_hub_orders", "_retry_held_deliveries", "_sync_notbetrieb",
     "_direktversand_probe", "_dkim_wechsel", "_plattenplatz", "_zert_bedingungen",
+    "_portal_zustellung",
 })
 NUR_NOTBETRIEB_RUHT = frozenset({
     "_refresh_mailbox_cache", "_refresh_mailbox_health", "_vorbereitung_pruefen", "_regelzustand_pruefen",
@@ -1299,6 +1320,7 @@ def _loop() -> None:
             if time.monotonic() - _last_health_run > _HEALTH_INTERVAL:
                 _job('_refresh_mailbox_health', _refresh_mailbox_health)
             if time.monotonic() - _last_retry_run > _RETRY_INTERVAL:
+                _job('_portal_zustellung', _portal_zustellung)
                 _job('_retry_held_deliveries', _retry_held_deliveries)
             if time.monotonic() - _last_vorbereitung_run > _VORBEREITUNG_INTERVAL:
                 _job('_vorbereitung_pruefen', _vorbereitung_pruefen)

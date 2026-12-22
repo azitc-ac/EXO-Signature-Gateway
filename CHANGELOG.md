@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.69 — 2026-12-22 — Portal: Benachrichtigungen und Antworten sind nachweislich zugestellt
+
+- Scheitert die Benachrichtigung an den Empfänger, versucht es das Gateway rund zwei Stunden lang erneut. Danach zieht es die Nachricht zurück, informiert den Absender und legt eine Aufgabe an. Bisher galt die Nachricht als zugestellt, obwohl der Empfänger nichts von ihr erfuhr.
+- Antwortet der Empfänger im Portal, bleibt der Inhalt gespeichert, bis die Mail im Postfach des Absenders belegt ist: durch die Annahme von Exchange oder durch Nachlesen im Postfach. Lässt sie sich nicht belegen, erscheint eine Aufgabe, und du kannst sie erneut senden. Bisher genügte die Annahme durch Microsoft Graph.
+- Hat der Empfänger eine Nachricht drei Tage vor Ablauf nicht geöffnet, bekommt der Absender eine Warnung. Den Text änderst du wie die übrigen unter Signaturen.
+- S/MIME → Secure Message Portal zeigt je Nachricht den Verlauf: Benachrichtigung, Zugangscodes, Abrufe, Antwort, Löschung. IP-Adressen werden nicht gespeichert. Abgelaufene und widerrufene Nachrichten lassen sich einblenden.
+- Adressen, Betreff und Verlauf beendeter Nachrichten werden nach der Aufbewahrungsfrist des Mailprotokolls gelöscht. Bisher blieben Adressen und Betreff unbefristet stehen.
+
+**Zu tun:** Nichts. Beim ersten Aufräumen nach dem Update entfernt das Gateway alte Einträge jenseits der Frist.
+
 ## v1.17.68 — 2026-12-22 — SMTP-Relay: Kacheln und Zahlen zu TLS, Ziel und Ablehnungen
 
 - Oben auf der Seite SMTP-Relay stehen Kacheln wie im EXO SMTP Relay: angenommen, davon mit TLS, davon nach außen, abgelehnt, Geräte, abgewiesene Geräte. Sie gelten für den gewählten Zeitraum.
