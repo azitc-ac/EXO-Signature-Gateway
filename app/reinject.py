@@ -495,6 +495,23 @@ def _senden(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
         log.warning("Domänen-Routing ist konfiguriert, aber der Rückweg steht auf "
                     "%r — Routing wirkt nur im smtp-Modus; Post geht an EXO", mode)
 
+    # ── Eigene Absenderadresse, aber von außen angenommen ────────────────────
+    # Ablegen, nie als dieses Postfach senden (absender_echt). Scheitert die Ablage, wartet die Mail; ein
+    # Rückfall auf sendMail gäbe ihr genau die Echtheit, die sie nicht hat. Im Modus smtp reicht der Smarthost
+    # sie wie jede andere eingehende Post weiter.
+    import absender_echt
+    _von_aussen = absender_echt.von_aussen.get()
+    if _von_aussen and mode in ("graph", "graph_plus"):
+        if mode == "graph_plus":
+            offen = [r for r in rcpt_tos if not _eingang_ablegen(r, content_bytes, mail_from)]
+        else:
+            import graph_reinject
+            offen = [r for r in rcpt_tos if not graph_reinject.deliver_to_mailbox(mail_from, [r], content_bytes)]
+        if offen:
+            _fail_delivery(mail_from, offen, content_bytes,
+                           "Ablage im Posteingang fehlgeschlagen (eigene Absenderadresse von außen)", queue_on_failure)
+        return None
+
     # ── Hybrid-Nutzer: IMMER über den Smarthost ──────────────────────────────
     # Absender mit Postfach in der lokalen Exchange-Organisation (in EXO nur ein
     # MailUser). Graph sendMail und 587 SendAsApp senden ALS ein EXO-Postfach,
@@ -537,7 +554,7 @@ def _senden(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
     # IDENT_DELIVER_VIA_GRAPH (Vorgabe an, in „Erweitert"). Scheitert Graph (App-Scope
     # noch nicht propagiert o.ä.), fällt es auf den normalen Modus-Pfad unten zurück
     # — dann geht die Post über den Smarthost, nur ohne den SPF-Vorteil.
-    if settings_store.get("IDENT_DELIVER_VIA_GRAPH") is not False:
+    if settings_store.get("IDENT_DELIVER_VIA_GRAPH") is not False and not _von_aussen:
         _ist_ident = False
         try:
             import sende_identitaeten

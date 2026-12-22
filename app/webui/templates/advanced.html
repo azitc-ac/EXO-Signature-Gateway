@@ -1074,7 +1074,7 @@ smtpCertLaden();
             '<td style="font-size:13px" title="' + escAttr(m.from_addr) + '">' + esc(m.from_addr) + '</td>' +
             '<td style="font-size:13px" title="' + escAttr(an) + '">' + esc(an) + '</td>' +
             '<td style="font-size:13px" title="' + escAttr(m.subject||'') + '">' + esc(m.subject || '(kein Betreff)') + '</td>' +
-            '<td style="font-size:12px">' + (m.reason === 'delivery_failed' ? (m.aufgegeben ? '⚠ Zustellfehler · aufgegeben' : '⚠ Zustellfehler') : m.reason === 'ruecklauf' ? '⚠ Rücklauf' : m.reason === 'zustellstatus_unklar' ? '⚠ Zustellstatus unklar' : m.reason === 'schleife_vermutet' ? '⚠ Schleife vermutet' : m.reason === 'bilanz_luecke' ? '⚠ Bilanz: Lücke' : 'Wartung') + '</td>' +
+            '<td style="font-size:12px">' + (m.reason === 'delivery_failed' ? (m.aufgegeben ? '⚠ Zustellfehler · aufgegeben' : '⚠ Zustellfehler') : m.reason === 'ruecklauf' ? '⚠ Rücklauf' : m.reason === 'zustellstatus_unklar' ? '⚠ Zustellstatus unklar' : m.reason === 'schleife_vermutet' ? '⚠ Schleife vermutet' : m.reason === 'bilanz_luecke' ? '⚠ Bilanz: Lücke' : m.reason === 'absender_unbestaetigt' ? '⚠ Absender nicht bestätigt' : 'Wartung') + '</td>' +
             '<td>' +
               '<button class="btn secondary btn-sm" onclick="openPreview(\'' + escJsAttr(id) + '\',this)" style="margin-right:4px">Preview</button>' +
               (m.gesperrt

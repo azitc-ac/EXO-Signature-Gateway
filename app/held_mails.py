@@ -299,6 +299,10 @@ def _hold(sender: str, recipients: list[str], raw_bytes: bytes,
     }
     if verschluesselung_verlangt:
         entry["verschluesselung_verlangt"] = True
+    # Eigene Absenderadresse von außen: gilt auch bei der späteren Zustellung (reinject legt ab, statt zu senden).
+    import absender_echt
+    if absender_echt.von_aussen.get():
+        entry["von_aussen"] = True
     # Nur der Zustellfehler-Grund bekommt einen Auto-Retry-Zeitplan; Wartungsmodus-
     # Mails werden bewusst manuell freigegeben.
     if reason == "delivery_failed":
@@ -370,6 +374,36 @@ def freigabe_sperre(mail_id: str) -> str | None:
                 "im Klartext senden — das tut das Gateway nie. Wähle „Neu verarbeiten“ (Verschlüsselung, "
                 "Portal und Meldung wie beim ersten Mal) oder lösche sie.")
     return None
+
+
+def _eintrag(mail_id: str) -> dict:
+    try:
+        return json.loads((_HELD_DIR / f"{mail_id}.json").read_text(encoding="utf-8"))
+    except Exception:                                       # noqa: BLE001
+        return {}
+
+
+def grund(mail_id: str) -> str:
+    return str(_eintrag(mail_id).get("reason") or "")
+
+
+def zustellen(mail_id: str) -> object:
+    """Den gespeicherten Inhalt zustellen, mit der Einstufung, die beim Zurückhalten galt. EIN Weg für die Freigabe
+    von Hand und die Wiederholung im Takt. Wirft wie reinject.send, wenn es nicht gelingt."""
+    import absender_echt
+    import gesendete_kopie
+    import reinject
+    von, an, roh = get_raw(mail_id) or ("", [], b"")
+    with absender_echt.gilt(absender_echt.von_aussen, bool(_eintrag(mail_id).get("von_aussen"))):
+        return gesendete_kopie.senden(lambda: reinject.send(von, an, roh, queue_on_failure=False))
+
+
+async def unbestaetigte_freigeben(mail_id: str) -> str:
+    """Freigabe einer Mail mit nicht bestätigtem Absender: Sie läuft den Weg eingehender Post (S/MIME prüfen und
+    abnehmen, ablegen) — ohne erneut angehalten zu werden. Gibt die SMTP-Antwort des Handlers zurück."""
+    import absender_echt
+    with absender_echt.gilt(absender_echt.freigegeben, True):
+        return await neu_verarbeiten(mail_id)
 
 
 def neu_verarbeiten_erlaubt(mail_id: str) -> bool:

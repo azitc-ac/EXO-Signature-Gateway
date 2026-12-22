@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.77 — 2026-12-22 — Sicherheit: Post von außen mit eigener Absenderadresse
+
+- Eine Mail, die Exchange von außen angenommen hat, gilt auch dann als Post von außen, wenn sie eine Adresse der eigenen Organisation als Absender trägt. Bisher entschied allein die Adresse: Kam solche Post mit S/MIME ans Gateway, behandelte es sie wie Post des eigenen Postfachs. Jetzt wird sie beim Empfänger abgelegt und nie als das Postfach neu versandt.
+- Fällt sie zusätzlich durch die Echtheitsprüfung von Exchange, wartet sie in der Warteschlange mit dem Grund „Absender nicht bestätigt“. Du entscheidest dort, ob sie zugestellt oder gelöscht wird; eine automatische Wiederholung gibt es nicht. Eine Aufgabe weist darauf hin.
+- Der Tagesbericht nennt die Zahl solcher Mails, auch wenn sie null ist.
+
+**Zu tun:** Zeitnah aktualisieren. Sendet ein externer Dienst signierte Mails mit eurer Domäne, richte SPF und DKIM für ihn ein, sonst werden sie angehalten.
+
 ## v1.17.76 — 2026-12-22 — Lizenzkauf erst nach Zustimmung zur geltenden Fassung
 
 - Lizenz kaufen, Menge ändern und Zahlungsweise ändern setzen jetzt auch die Zustimmung zur geltenden Fassung der Hub-Nutzungsbedingungen voraus. Bisher genügte die Lizenzbedingungen-Ergänzung. Laufende Lizenzen, ihre Verlängerung, die Kündigung und der Mailfluss bleiben unberührt.

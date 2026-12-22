@@ -158,7 +158,6 @@ async def api_held_mail_delete(mail_id: str, _: str = Depends(_require_admin)):
 
 @router.post("/api/maintenance/mails/{mail_id}/release")
 async def api_held_mail_release(mail_id: str, _: str = Depends(_require_admin)):
-    import reinject as _reinject
     result = _held_mails_mod.get_raw(mail_id)
     if result is None:
         raise HTTPException(404, "Mail not found")
@@ -166,10 +165,14 @@ async def api_held_mail_release(mail_id: str, _: str = Depends(_require_admin)):
     if sperre:
         return JSONResponse({"ok": False, "error": sperre}, status_code=409)
     from_addr, to_addrs, raw_bytes = result
+    import absender_echt
+    if _held_mails_mod.grund(mail_id) == absender_echt.GRUND:
+        antwort = await _held_mails_mod.unbestaetigte_freigeben(mail_id)
+        if not antwort.startswith("2"):
+            return JSONResponse({"ok": False, "error": f"Verarbeitung abgelehnt: {antwort}"}, status_code=502)
+        return JSONResponse({"ok": True})
     try:
-        import gesendete_kopie
-        kopien = await asyncio.to_thread(gesendete_kopie.senden, lambda: _reinject.send(
-            from_addr, to_addrs, raw_bytes, queue_on_failure=False))
+        kopien = await asyncio.to_thread(_held_mails_mod.zustellen, mail_id)
     except Exception as exc:
         # 502, nicht 500: Nicht das Gateway ist kaputt, der Zustellweg hat
         # abgelehnt. Der Grund steht im Text (graph_reinject.fehlergrund).

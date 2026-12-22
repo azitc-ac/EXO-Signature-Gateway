@@ -15,6 +15,7 @@ import time
 
 import config
 import graph_client
+import absender_echt
 import held_mails
 import huelle
 import loop_detector
@@ -1039,6 +1040,15 @@ class SignatureHandler:
             # Trace-ID — Suche nach Adresse oder MID liefert die [mail:…]-ID
             log.info("Eingang: from=%s to=%s subject=%r mid=%s",
                      sender, recipients, _subject[:80], _mid)
+            # Eigene Absenderadresse, aber von außen angenommen? Nur auf dem Exchange-Weg: Geräte und angemeldete
+            # Einlieferungen schreiben ihre Kopfzeilen selbst.
+            _von_aussen = False
+            if not aus_relay_netz and not _ident and not _notfall_eingang:
+                _echt_lage = absender_echt.einstufen(sender, msg)
+                _von_aussen = _echt_lage != absender_echt.INTERN
+                if _von_aussen:
+                    stats.increment("absender_eigen_extern")
+            absender_echt.von_aussen.set(_von_aussen)
             # Kopfzeilen nur auf Stufe DEBUG — zur Fehlersuche, etwa ob bei
             # „Senden als“ aus einem geteilten Postfach die Person noch erkennbar
             # ist (Sender, X-MS-Exchange-…). Werte gekürzt, Zeilenumbrüche raus.
@@ -1259,6 +1269,17 @@ class SignatureHandler:
                 _audit("auto_submitted")
                 return "250 OK"
 
+            # ── Eigene Adresse, von außen, Echtheitsprüfung durchgefallen: anhalten ─
+            # Weder zustellen (der Empfänger hielte sie für Post eines Kollegen) noch verwerfen: Ein Dienst, der für
+            # die eigene Domäne sendet, ohne eingerichtet zu sein, sieht genauso aus. Der Admin entscheidet.
+            if _von_aussen and _echt_lage == absender_echt.UNBESTAETIGT and not absender_echt.freigegeben.get():
+                log.warning("Absender nicht bestätigt: %s kam von außen und fiel durch die Echtheitsprüfung — "
+                            "zurückgehalten (to=%s)", sender, recipients)
+                stats.increment("absender_unbestaetigt")
+                held_mails.hold(sender, recipients, raw, reason=absender_echt.GRUND)
+                _audit("absender_unbestaetigt", error="eigene Absenderadresse von außen, Echtheitsprüfung durchgefallen")
+                return "250 OK"
+
             # ── Calendar item passthrough (Termine, Einladungen, iCalendar) ────
             # Mails mit text/calendar-Teil (Besprechungsanfragen, Absagen, Updates)
             # werden unverändert weitergeleitet — keine Signatur, kein S/MIME.
@@ -1285,7 +1306,7 @@ class SignatureHandler:
             if not loop_detector.is_signed(msg):
                 import intern as _intern_client
                 _oben = client_smime.oberste_ebene(msg)
-                if _oben and _intern_client.ist_intern(sender):
+                if _oben and _intern_client.ist_intern(sender) and not _von_aussen:
                     if _client_wunsch_unerfuellbar(msg, sender, recipients, _oben):
                         _client_wunsch_melden(sender, recipients)
                         _audit("smime_encrypt_fehler", error=_CLIENT_SIGNIERT_FEHLER)
@@ -1449,7 +1470,7 @@ class SignatureHandler:
                     # Eigener Absender, den die Prüfung „intern“ oben nicht erfasst (etwa Hybrid-Nutzer), mit
                     # Verschlüsselungswunsch: Die Hülle würde hier abgenommen und die Mail unverschlüsselt und
                     # ohne Signatur zugestellt — stattdessen Meldung (gleiche Entscheidung wie beim Durchreichen).
-                    if (not loop_detector.is_signed(msg)
+                    if (not loop_detector.is_signed(msg) and not _von_aussen
                             and _client_wunsch_unerfuellbar(msg, sender, recipients, client_smime.SIGNIERT)):
                         _client_wunsch_melden(sender, recipients)
                         _audit("smime_encrypt_fehler", error=_CLIENT_SIGNIERT_FEHLER)
@@ -1588,6 +1609,13 @@ class SignatureHandler:
             if loop_detector.is_signed(msg):
                 log.debug("Loop detected for mail from=%s, forwarding as-is", sender)
                 reinject.send(sender, recipients, raw)
+                return "250 OK"
+
+            # ── Eigene Adresse von außen, ohne S/MIME: unverändert, nie Signatur ─
+            if _von_aussen:
+                log.info("Eigene Absenderadresse %s von außen — unverändert zugestellt, keine Signatur", sender)
+                reinject.send(sender, recipients, loop_detector.mark_as_signed_bytes(raw))
+                _audit("durchgereicht", error="eigene Absenderadresse von außen")
                 return "250 OK"
 
             # ── Vom Absender verschlüsselt oder S/MIME-signiert: nicht anfassen ─

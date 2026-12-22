@@ -167,6 +167,8 @@ KEYS = (
     # (handler). Was nicht in KEYS steht, verwirft _load beim Neustart;
     # test_stats_keys verlangt, dass jeder increment()-Schlüssel hier steht.
     "delivery_queued", "graph_ruecklauf", "enc_intern_normal",
+    # Eigene Absenderadresse, aber von außen angenommen (absender_echt); davon angehalten.
+    "absender_eigen_extern", "absender_unbestaetigt",
     # #nogw im Betreff: unberührt durchgereicht (handler, Tagesbericht).
     "nogw_durchgereicht",
     # Debug-Aufzeichnung: aufgezeichnete Mails (nur an Tagen, an denen sie lief).

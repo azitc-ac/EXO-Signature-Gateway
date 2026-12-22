@@ -640,6 +640,10 @@ def send_daily_report(daily: dict, total: dict) -> bool:
          if dval("delivery_queued") else ""),
         (_row("Graph-Rücklauf, in die Warteschlange gelegt", str(dval("graph_ruecklauf")), "#e67e22")
          if dval("graph_ruecklauf") else ""),
+        # Immer zeigen, auch bei 0: Die Null ist die Aussage.
+        _row("Eigene Absenderadresse von außen",
+             f"{dval('absender_eigen_extern')} von {dval('exo_erkannt')}, davon {dval('absender_unbestaetigt')} angehalten",
+             *(("#e67e22",) if dval("absender_unbestaetigt") else ())),
         (_row("#enc an rein interne Empfänger normal zugestellt", str(dval("enc_intern_normal")))
          if dval("enc_intern_normal") else ""),
         (_row("Durchgereicht wegen #nogw", str(dval("nogw_durchgereicht")))

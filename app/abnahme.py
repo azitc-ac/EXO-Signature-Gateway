@@ -1264,6 +1264,21 @@ def _addin_senden_bereitgestellt() -> dict:
     return _punkt(name, UNBEKANNT, "Der Stand der Bereitstellung ist noch nicht abgefragt.", weg)
 
 
+def _absender_unbestaetigt() -> dict:
+    """Wartet Post, die von außen mit einer eigenen Absenderadresse kam und durch die Echtheitsprüfung fiel?"""
+    import absender_echt
+    import held_mails
+    name = "Absender nicht bestätigt"
+    n = held_mails.count(absender_echt.GRUND)
+    if not n:
+        return _punkt(name, OK, "Keine Mail wartet.")
+    return _punkt(name, OFFEN,
+                  f"{_zahl(n, 'Mail wartet', 'Mails warten')}: von außen angenommen, mit einer eigenen Absenderadresse, "
+                  "und durch die Echtheitsprüfung von Exchange gefallen.",
+                  "Warteschlange ansehen: Kennst du den Absender, zustellen, sonst löschen. Sendet ein Dienst für eure "
+                  "Domäne, richte SPF und DKIM für ihn ein.")
+
+
 def _addin_umstieg() -> dict:
     """Kommt die Umstellung auf die neue Aufteilung der Add-ins voran (addin_umstieg)? Offen nur, wenn das neue
     Verfassen-Add-in im Admin Center steht, sich aber über die Frist hinaus kein Postfach damit meldet — sonst geht
@@ -1715,7 +1730,7 @@ def _quell_ip_liste_leer() -> dict:
 PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmeldung, _naa, _exchange,
               _postfaecher, _signaturvorlage, _nachrichten_vorgabe, _neue_preisliste, _portal_zustellung, _vorlage_standard_doppelt, _rueckweg, _regel_empfaenger, _regel_kennung,
               _regel_auto_ausnahme, _implicit_anmeldung,
-              _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_umstieg, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
+              _absender_unbestaetigt, _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_umstieg, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
               _smime_schluessel, _vertragsbedingungen, _erneuerung_unentschieden,
               _ablauf_ohne_erneuerung, _erneuerung_gescheitert,
               _admin_passwort, _update_dienst, _fair_use, _wartende_zertifikate, _tls_rueckweg, _direktversand_probe, _dmarc_berichte,
@@ -1733,6 +1748,7 @@ PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmel
 # muss sich also entscheiden.
 NUR_MIT_GATEWAY = {
     "_rueckweg": "Post geht an Exchange zurück",
+    "_absender_unbestaetigt": "Post von außen mit eigener Absenderadresse",
     "_regel_empfaenger": "Signatur-Regel ohne Empfängerbedingung",
     "_regel_kennung": "Regel erkennt bearbeitete Post",
     "_regel_auto_ausnahme": "Regel lässt automatische Post aus",

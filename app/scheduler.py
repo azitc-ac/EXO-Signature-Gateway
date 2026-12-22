@@ -884,15 +884,13 @@ def _retry_held_deliveries() -> None:
     try:
         import gesendete_kopie
         import held_mails
-        import reinject
         for mail_id in held_mails.due_for_retry():
             roh = held_mails.get_raw(mail_id)
             if roh is None:
                 continue
-            from_addr, to_addrs, raw = roh
+            from_addr = roh[0]
             try:
-                kopien = gesendete_kopie.senden(lambda: reinject.send(        # sofort ausgeführt, kein später Bezug
-                    from_addr, to_addrs, raw, queue_on_failure=False))
+                kopien = held_mails.zustellen(mail_id)
                 held_mails.zustellung_protokollieren(mail_id)
                 held_mails.delete(mail_id)
                 gesendete_kopie.aufraeumen(kopien, from_addr)
