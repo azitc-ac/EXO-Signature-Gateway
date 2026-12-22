@@ -60,6 +60,28 @@ def test_beide_wege_oeffnen_dieselben_ports():
     assert in_vorlage == in_ps == {22, 25, 80, 443, 587}
 
 
+def _image(vorlage: dict, groesse: str) -> str:
+    """Rechnet den ARM-Ausdruck `imageSku` für eine Größe aus (nur die Funktionen, die er benutzt)."""
+    ausdruck = vorlage["variables"]["imageSku"]
+    assert ausdruck.startswith("[") and ausdruck.endswith("]")
+    py = re.sub(r"\b(if|or)\(", r"\1_(", ausdruck[1:-1])
+    return eval(py, {"__builtins__": {}}, {                                    # noqa: S307 - eigene Vorlage
+        "if_": lambda w, a, b: a if w else b, "or_": lambda *a: any(a), "contains": lambda wo, was: was in wo,
+        "toLower": str.lower, "variables": vorlage["variables"].__getitem__,
+        "parameters": {"vmSize": groesse}.__getitem__})
+
+
+@pytest.mark.parametrize("groesse, sku", [
+    ("Standard_D4ps_v5", "13-arm64"), ("Standard_D2pds_v6", "13-arm64"), ("Standard_D4plds_v5", "13-arm64"),
+    ("Standard_B4pls_v2", "13-arm64"), ("Standard_E4ps_v6", "13-arm64"), ("standard_d4PS_v5", "13-arm64"),
+    ("Standard_D4s_v5", "13-gen2"), ("Standard_D4ads_v5", "13-gen2"), ("Standard_F2s_v2", "13-gen2"),
+    ("Standard_NP10s", "13-gen2"), ("Standard_DC2as_v5", "13-gen2"),
+])
+def test_nicht_gelistete_groesse_bekommt_das_image_ihrer_architektur(groesse, sku):
+    """Eine neue ARM-Größe startet mit dem x64-Image nicht; Azure lehnt die Bereitstellung ab."""
+    assert _image(_vorlage(), groesse) == sku
+
+
 def test_image_passt_zur_architektur():
     """Die *p*-Größen sind ARM64 und brauchen das arm64-Image, die übrigen x64."""
     w = _werkzeug()
@@ -68,6 +90,10 @@ def test_image_passt_zur_architektur():
     vorlage = json.loads(VORLAGE.read_text(encoding="utf-8"))
     assert vorlage["variables"]["armGroessen"] == w.GROESSEN_ARM64
     assert "'13-arm64', '13-gen2'" in vorlage["variables"]["imageSku"]
+    for g in w.GROESSEN_ARM64:
+        assert _image(vorlage, g) == '13-arm64', g
+    for g in w.GROESSEN_X64:
+        assert _image(vorlage, g) == '13-gen2', g
 
 
 UI = ROOT / "deploy" / "azure" / "createUiDefinition.json"

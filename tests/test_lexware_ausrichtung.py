@@ -16,6 +16,8 @@ Semikolons und spitze Klammern im sichtbaren Text.
 """
 import re
 
+import pytest
+
 import mail_processor as mp
 
 MARKER = '<td id="templateBody">'
@@ -170,7 +172,14 @@ def _zaehler_spion(monkeypatch):
     return aufrufe
 
 
-def test_unbekannte_form_wird_gezaehlt(monkeypatch):
+@pytest.fixture
+def eigene_statistik(monkeypatch, tmp_path):
+    """Eigene Datei: Parallele Testläufe schreiben sonst in dieselbe und überholen sich."""
+    import stats
+    monkeypatch.setattr(stats, "_DAILY_FILE", tmp_path / "stats_daily.json")
+
+
+def test_unbekannte_form_wird_gezaehlt(monkeypatch, eigene_statistik):
     """Die Warnung muss den Tagesbericht erreichen, nicht nur das Protokoll.
 
     Läuft die Korrektur wirkungslos mit, ändert eine Zeile im Protokoll
@@ -185,7 +194,7 @@ def test_unbekannte_form_wird_gezaehlt(monkeypatch):
     mp._fix_lexware_centering(roh)
     assert aufrufe == ["lexware_unbekannt"], (
         "unbekannte Zentrierung wurde nicht gezählt — sie bliebe im Tagesbericht unsichtbar")
-    assert stats.get_today().get("lexware_unbekannt", 0) >= vorher + 1      # ≥: andere Arbeiter zählen mit
+    assert stats.get_today().get("lexware_unbekannt", 0) == vorher + 1
 
 
 def test_bekannte_form_zaehlt_nicht(monkeypatch):

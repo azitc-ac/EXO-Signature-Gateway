@@ -63,6 +63,10 @@ KENNWORT_WARTEN = 1800   # Sekunden, die cloud-init höchstens auf das Kennwort 
 # ARM64 ist die Vorgabe (günstiger, im Betrieb erprobt). Das Image muss zur
 # Architektur der Größe passen — Debian veröffentlicht je Architektur eine SKU.
 GROESSEN_ARM64 = ["Standard_B2pls_v2", "Standard_B2ps_v2"]
+# Azure kennzeichnet ARM64 im Namen: ein „p“ unter den Merkmalen hinter der vCPU-Zahl (B2pls_v2,
+# D4ps_v5, D4pds_v5, D4plds_v6). Damit bekommt auch eine Größe das arm64-Image, die hier nicht steht.
+# Der Unterstrich gehört dazu: Standard_NP10s (x64) trägt das P im Familiennamen.
+ARM64_MERKMALE = ["ps_", "pls_", "pds_", "plds_"]
 GROESSEN_X64 = ["Standard_B2als_v2", "Standard_B2as_v2", "Standard_B2s", "Standard_B2ms"]
 
 # Eingehende Ports — dieselben wie in azure-vm-setup.ps1.
@@ -114,10 +118,11 @@ def vorlage(cloud_init: str) -> dict:
             # Kein allowedValues: Marketplace-Richtlinie 300.4.4 verbietet
             # einschließende Größenlisten in der Vorlage. Die Auswahl begrenzt
             # der Assistent (SizeSelector.allowedSizes). Eine Größe außerhalb
-            # von GROESSEN_ARM64 bekommt das x64-Image.
+            # von GROESSEN_ARM64 wird am Namen erkannt (ARM64_MERKMALE).
             "vmSize": {"type": "string", "defaultValue": GROESSEN_ARM64[0],
                        "metadata": {"description": "VM-Größe. 2 vCPU / 4 GB reichen. ARM64-Größen: "
-                                                   + ", ".join(GROESSEN_ARM64) + "; alle anderen gelten als x64."}},
+                                                   + ", ".join(GROESSEN_ARM64) + " und alle mit p-Merkmal im Namen "
+                                                     "(z. B. Standard_D4ps_v5); alle anderen gelten als x64."}},
             # Keine Vorbelegung: 300.4.4 „Do not provide default values for usernames“.
             "adminUsername": {"type": "string",
                               "metadata": {"description": "SSH-Benutzer auf der VM, z. B. azureuser."}},
@@ -139,7 +144,9 @@ def vorlage(cloud_init: str) -> dict:
         },
         "variables": {
             "armGroessen": GROESSEN_ARM64,
-            "imageSku": f"[if(contains(variables('armGroessen'), {p('vmSize')}), '13-arm64', '13-gen2')]",
+            "imageSku": f"[if(or(contains(variables('armGroessen'), {p('vmSize')}), "
+                        + ", ".join(f"contains(toLower({p('vmSize')}), '{m}')" for m in ARM64_MERKMALE)
+                        + "), '13-arm64', '13-gen2')]",
             "ipName": f"[concat({p('vmName')}, '-ip')]",
             "nsgName": f"[concat({p('vmName')}, '-nsg')]",
             "vnetName": f"[concat({p('vmName')}, '-vnet')]",

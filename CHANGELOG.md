@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.51 — 2026-12-22 — „Deploy to Azure“: ARM-Größen werden am Namen erkannt
+
+- Die Azure-Vorlage wählt das ARM-Abbild jetzt für jede VM-Größe mit ARM-Merkmal im Namen, zum Beispiel `Standard_D4ps_v5` oder `Standard_B4pls_v2`. Bisher galt das nur für zwei fest eingetragene Größen; jede andere ARM-Größe bekam das x64-Abbild, und Azure lehnte die Bereitstellung ab.
+
+**Zu tun:** Nichts. Bestehende VMs sind nicht betroffen.
+
 ## v1.17.50 — 2026-12-22 — Zertifikatsbestellung über den Hub: Schlüssel vorab gesichert, keine doppelte Bestellung
 
 - Der private Schlüssel wird gespeichert, bevor die Bestellung hinausgeht. Bisher geschah das erst nach der Antwort des Hubs; blieb sie aus, war der Schlüssel verloren und ein trotzdem ausgestelltes Zertifikat unbrauchbar.
