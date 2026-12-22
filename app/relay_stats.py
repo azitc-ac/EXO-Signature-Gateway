@@ -53,6 +53,14 @@ def _conn() -> sqlite3.Connection:
         identitaet TEXT NOT NULL, tag TEXT NOT NULL,
         anzahl INTEGER NOT NULL DEFAULT 0, bytes INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (identitaet, tag)) WITHOUT ROWID""")
+    # Wie und wohin eingeliefert wurde, je Gerät (art „ip“) und je Login (art „login“). Jede Mail hat eine IP;
+    # Summen kommen deshalb nur aus „ip“. Eigene Tabelle: Tage vor ihrer Einführung sind „nicht erfasst“, nicht 0.
+    c.execute("""CREATE TABLE IF NOT EXISTS empfang (
+        art TEXT NOT NULL, quelle TEXT NOT NULL, tag TEXT NOT NULL,
+        tls INTEGER NOT NULL DEFAULT 0, klartext INTEGER NOT NULL DEFAULT 0,
+        intern INTEGER NOT NULL DEFAULT 0, extern INTEGER NOT NULL DEFAULT 0,
+        abgelehnt INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (art, quelle, tag)) WITHOUT ROWID""")
     # Domänen-Routing / Hybrid-Koexistenz: an ein Next-Hop-Ziel (≠ EXO) geroutete
     # Post, je Ziel und Tag. `fehler` zählt die Transaktionen, die das Ziel nicht
     # annahm; `zuletzt` merkt den letzten Zeitpunkt (ISO) für „zuletzt aktiv".
@@ -87,9 +95,63 @@ def _heute() -> str:
     return _jetzt().strftime("%Y-%m-%d")
 
 
+def geht_nach_aussen(empfaenger: list[str]) -> bool | None:
+    """Mindestens ein Empfänger außerhalb? None, solange die Postfachliste unbekannt ist (dann nicht zählen)."""
+    import exo_mailboxes
+    import smtp_relay
+    adressen = exo_mailboxes.known_addresses()
+    if not adressen:
+        return None
+    return any(not smtp_relay.ist_intern(e, adressen) for e in empfaenger)
+
+
+EMPFANG_FELDER = ("tls", "klartext", "intern", "extern", "abgelehnt")
+
+
+def _empfang_zaehlen(c: sqlite3.Connection, ip: str, login: str, felder: tuple[str, ...]) -> None:
+    """`felder` um 1 erhöhen, je Gerät und (bei Anmeldung) je Login. Namen nur aus EMPFANG_FELDER."""
+    felder = tuple(f for f in felder if f in EMPFANG_FELDER)
+    if not felder:
+        return
+    for art, quelle in (("ip", ip), ("login", login)):
+        if quelle:
+            c.execute(f"INSERT INTO empfang (art, quelle, tag, {', '.join(felder)}) "
+                      f"VALUES (?,?,?{',1' * len(felder)}) ON CONFLICT(art, quelle, tag) DO UPDATE SET "
+                      + ", ".join(f"{f} = {f} + 1" for f in felder), (art, quelle, _heute()))
+
+
+@probelauf.ohne_wirkung()
+def merke_abgelehnt(ip: str, identitaet: str = "") -> None:
+    """Ein zugelassenes Gerät oder Login scheiterte an der Absender-, Ziel- oder Sperrgrenze."""
+    try:
+        with _lock, _conn() as c:
+            _empfang_zaehlen(c, (ip or "").strip(), (identitaet or "").strip().lower()[:200], ("abgelehnt",))
+    except Exception as exc:                          # pragma: no cover
+        log.warning("relay_stats.merke_abgelehnt fehlgeschlagen: %s", exc)
+
+
+def empfang(tage_zurueck: int = 30) -> dict:
+    """{geraete: {ip: {...}}, logins: {login: {...}}, gesamt: {...}, erfasst_seit: Tag | ""} mit EMPFANG_FELDER."""
+    ab = (_jetzt() - timedelta(days=max(1, tage_zurueck))).strftime("%Y-%m-%d")
+    aus = {"geraete": {}, "logins": {}, "gesamt": dict.fromkeys(EMPFANG_FELDER, 0), "erfasst_seit": ""}
+    try:
+        with _conn() as c:
+            for z in c.execute("SELECT art, quelle, " + ", ".join(f"SUM({f}) {f}" for f in EMPFANG_FELDER)
+                               + " FROM empfang WHERE tag >= ? GROUP BY art, quelle", (ab,)):
+                werte = {f: z[f] for f in EMPFANG_FELDER}
+                aus["geraete" if z["art"] == "ip" else "logins"][z["quelle"]] = werte
+                if z["art"] == "ip":
+                    for f in EMPFANG_FELDER:
+                        aus["gesamt"][f] += werte[f]
+            aus["erfasst_seit"] = c.execute("SELECT MIN(tag) t FROM empfang").fetchone()["t"] or ""
+    except Exception as exc:                          # pragma: no cover
+        log.warning("relay_stats.empfang fehlgeschlagen: %s", exc)
+    return aus
+
+
 @probelauf.ohne_wirkung()
 def merke(ip: str, absender: str = "", empfaenger: list | None = None,
-          bytes_: int = 0, identitaet: str = "") -> None:
+          bytes_: int = 0, identitaet: str = "", tls: bool | None = None, extern: bool | None = None) -> None:
     """Eine angenommene Relay-Mail verbuchen (Tag/Volumen + Absender-/Empfänger-
     Aggregat, bei Login-Einlieferung zusätzlich je Identität). Best-effort:
     Zählen darf den Mailfluss nie aufhalten."""
@@ -113,6 +175,9 @@ def merke(ip: str, absender: str = "", empfaenger: list | None = None,
                 c.execute("INSERT INTO identitaet (identitaet, tag, anzahl, bytes) VALUES (?,?,1,?) "
                           "ON CONFLICT(identitaet, tag) DO UPDATE SET anzahl = anzahl + 1, "
                           "bytes = bytes + excluded.bytes", (identitaet, tag, groesse))
+            _empfang_zaehlen(c, ip, identitaet, tuple(
+                f for f, gilt in (("tls", tls is True), ("klartext", tls is False),
+                                  ("extern", extern is True), ("intern", extern is False)) if gilt))
             for ziel in ziele:
                 c.execute("INSERT INTO empfaenger (empfaenger, tag, anzahl, bytes) VALUES (?,?,1,?) "
                           "ON CONFLICT(empfaenger, tag) DO UPDATE SET anzahl = anzahl + 1, "
@@ -323,6 +388,7 @@ def aufraeumen(tage: int = AUFBEWAHRUNG_TAGE) -> int:
             weg += c.execute("DELETE FROM absender WHERE tag < ?", (grenze,)).rowcount
             weg += c.execute("DELETE FROM empfaenger WHERE tag < ?", (grenze,)).rowcount
             weg += c.execute("DELETE FROM identitaet WHERE tag < ?", (grenze,)).rowcount
+            weg += c.execute("DELETE FROM empfang WHERE tag < ?", (grenze,)).rowcount
             weg += c.execute("DELETE FROM routing WHERE tag < ?", (grenze,)).rowcount
             frueh = (_jetzt() - timedelta(days=EREIGNIS_TAGE)).strftime("%Y-%m-%dT%H:%M:%SZ")
             weg += c.execute("DELETE FROM routing_ereignis WHERE zeit < ?", (frueh,)).rowcount

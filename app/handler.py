@@ -861,6 +861,9 @@ class SignatureHandler:
                     notbetrieb_eingang._zaehlen("junk")
                     log.info("NOTFALL-EINGANG in Junk-E-Mail: %s", _echt["grund"])
 
+        # Relay-Post: verschlüsselt eingeliefert? Geht sie nach außen? (Tagesstatistik und Protokoll)
+        _relay_tls = (bool(_ident.get("tls")) if _ident else bool(getattr(session, "ssl", None))
+                      if aus_relay_netz else None)
         if _ident:
             import sende_identitaeten
             erlaubt, grund, antwort = sende_identitaeten.pruefe(_ident, sender, recipients)
@@ -870,9 +873,11 @@ class SignatureHandler:
                     mail_audit.log_event(
                         sender=sender, recipients=recipients, subject="",
                         message_id="", action="relay_abgelehnt", error=grund,
-                        relay_ip=peer_ip, relay_id=str(_ident.get("login", "")))
+                        relay_ip=peer_ip, relay_id=str(_ident.get("login", "")), tls=_relay_tls)
                 except Exception:                       # noqa: BLE001
                     pass
+                import relay_stats
+                relay_stats.merke_abgelehnt(peer_ip, str(_ident.get("login", "")))
                 return antwort
             log.info("Submission: %s → %s (Identität %s, von %s, TLS: %s)",
                      sender, ", ".join(recipients[:3]),
@@ -880,7 +885,8 @@ class SignatureHandler:
                      "ja" if _ident.get("tls") else "NEIN")
             import relay_stats
             relay_stats.merke(peer_ip, absender=sender, empfaenger=recipients,
-                              bytes_=len(raw), identitaet=str(_ident.get("login", "")))
+                              bytes_=len(raw), identitaet=str(_ident.get("login", "")),
+                              tls=_relay_tls, extern=relay_stats.geht_nach_aussen(recipients))
             # Weiches Tageskontingent: nur ein Protokoll-Hinweis, KEINE Abweisung —
             # die Einlieferung läuft weiter. Nur prüfen, wenn überhaupt ein Limit
             # gesetzt ist (die allermeisten Identitäten haben keins).
@@ -950,7 +956,7 @@ class SignatureHandler:
                     mail_audit.log_event(
                         sender=sender, recipients=recipients, subject="",
                         message_id="", action="relay_abgelehnt", error=grund,
-                        relay_ip=peer_ip)
+                        relay_ip=peer_ip, tls=_relay_tls)
                 except Exception:                       # noqa: BLE001
                     pass                                # Protokoll darf Post nie aufhalten
                 # Auch hier merken: Ein EINGETRAGENES Geraet, das an der
@@ -960,6 +966,8 @@ class SignatureHandler:
                 # Adresse bereits in der Geraeteliste steht.
                 import relay_hosts as _rh
                 _rh.merke_abweisung(peer_ip, sender, recipients, grund)
+                import relay_stats
+                relay_stats.merke_abgelehnt(peer_ip)
                 return antwort
             log.info("SMTP-Relay: %s → %s (von %s)",
                      sender, ", ".join(recipients[:3]), peer_ip)
@@ -976,7 +984,8 @@ class SignatureHandler:
             # (nicht in relay_hosts — das Modul bleibt frei von
             # Gateway-eigener Statistik).
             import relay_stats
-            relay_stats.merke(peer_ip, absender=sender, empfaenger=recipients, bytes_=len(raw))
+            relay_stats.merke(peer_ip, absender=sender, empfaenger=recipients, bytes_=len(raw),
+                              tls=_relay_tls, extern=relay_stats.geht_nach_aussen(recipients))
         elif vorgelagert and not _ident:
             # Ab hier wie Post vom Connector (Tenant-Gate, Weiterleitung).
             # Gezaehlt wird trotzdem, damit die Geraeteliste zeigt, dass die
@@ -1010,6 +1019,7 @@ class SignatureHandler:
                     error=error,
                     relay_ip=_relay_quelle,
                     relay_id=_relay_id,
+                    tls=_relay_tls if _relay_quelle else None,
                 )
             except Exception as exc:
                 log.warning("mail_audit: _audit(%s) failed — dashboard/stats counter "

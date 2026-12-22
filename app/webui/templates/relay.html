@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 {% from "_statuszeile.html" import statuszeile %}
+{# weit: Die Geräteliste hat zehn Spalten, in 960px lägen die Zahlen außerhalb des Sichtbaren. #}
+{% block main_klasse %}weit{% endblock %}
 {% block content %}
 <h1>SMTP-Relay</h1>
 
@@ -16,6 +18,12 @@
      nicht auseinanderlaufen. */
   .stats-eng th, .stats-eng td { padding: 3px 9px; }
   .stats-eng td { line-height: 1.3; }
+  /* Sechs Kacheln: 2, 3 oder 6 je Zeile, nie eine einzelne in der letzten */
+  .relay-kacheln { display: grid; gap: 12px; margin: 0 0 8px; grid-template-columns: 1fr 1fr; }
+  @media (min-width: 640px) { .relay-kacheln { grid-template-columns: repeat(3, 1fr); } }
+  @media (min-width: 1100px) { .relay-kacheln { grid-template-columns: repeat(6, 1fr); } }
+  .relay-zahl { text-align: right; white-space: nowrap; }
+  #geraete-scroll th, #geraete-scroll td { padding-left: 8px; padding-right: 8px; }
   .stats-eng td:nth-child(2), .stats-eng td:nth-child(3),
   .stats-eng th:nth-child(2), .stats-eng th:nth-child(3) { white-space: nowrap; }
   /* Raster statt flex-wrap: bei gerader Zahl (aktuell vier Listen) nie eine
@@ -28,6 +36,7 @@
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
     <h2 style="margin:0">Statistik</h2>
     <select id="stats-zeitraum" aria-label="Zeitraum der Statistik" onchange="statsLaden()" style="font-size:13px;padding:4px 8px">
+      <option value="1">seit gestern</option>
       <option value="7">letzte 7 Tage</option>
       <option value="30" selected>letzte 30 Tage</option>
       <option value="90">letzte 90 Tage</option>
@@ -35,6 +44,8 @@
     </select>
   </div>
   <div id="stats-gesamt" class="hint" style="font-size:13px;margin:8px 0 12px">Wird geladen …</div>
+  <div id="relay-kacheln" class="relay-kacheln"></div>
+  <p class="hint" id="stats-erfasst" style="margin:0 0 16px" hidden></p>
   <div class="stats-grid">
     <div>
       <h3 style="font-size:14px;margin:0 0 6px">Top-Geräte <span class="hint" style="font-weight:400">(Quell-IP)</span></h3>
@@ -154,8 +165,9 @@
     Adresse teilen): Seine Post gilt wie die vom Exchange-Connector, auch Post mit
     externem Absender.
     <br>
-    Die Spalte <strong>TLS</strong> zeigt, ob die letzte Einlieferung verschlüsselt
-    war; <em>Klartext</em> bedeutet unverschlüsselt.
+    <strong>TLS / Klartext</strong>, <strong>Intern / Extern</strong> und
+    <strong>Abgelehnt</strong> zählen die Mails im Zeitraum, der oben in der
+    <strong>Statistik</strong> gewählt ist. <em>Klartext</em> bedeutet unverschlüsselt.
     <br>
     Bei Relay-Geräten ist das zulässig, weil ältere Drucker und Scanner kein
     <code>STARTTLS</code> beherrschen. Das Gateway bietet TLS weiterhin an — Geräte,
@@ -164,18 +176,20 @@
   </p>
 
   <div class="tabellen-rollbereich" id="geraete-scroll">
-    <table class="config-table" style="min-width:760px">
+    <table class="config-table" style="min-width:960px">
       <thead>
         <tr>
-          <th>Adresse</th><th>Name (DNS)</th><th style="min-width:240px">Kommentar</th>
+          <th>Adresse</th><th>Name (DNS)</th><th style="min-width:150px">Kommentar</th>
           <th>Ansprechpartner</th><th>Darf</th>
-          <th style="text-align:center">TLS</th>
+          <th style="text-align:right">TLS / Klartext</th>
+          <th style="text-align:right">Intern / Extern</th>
+          <th style="text-align:right">Abgelehnt</th>
           <th>Letzte Mail</th>
           <th></th>
         </tr>
       </thead>
       <tbody id="geraete-body">
-        <tr><td colspan="8" style="color:#888">Wird geladen …</td></tr>
+        <tr><td colspan="10" style="color:#888">Wird geladen …</td></tr>
       </tbody>
     </table>
   </div>
@@ -250,11 +264,11 @@
         <tr>
           <th data-breite="110px">Zeit</th><th data-spalte="quelle" data-anpassbar data-breite="150px">Quelle</th>
           <th data-spalte="absender" data-anpassbar>Absender</th><th data-spalte="empfaenger" data-anpassbar>An</th>
-          <th data-spalte="betreff" data-anpassbar>Betreff</th><th class="ganz" data-breite="150px">Aktion</th>
+          <th data-spalte="betreff" data-anpassbar>Betreff</th><th data-breite="105px">TLS</th><th class="ganz" data-breite="150px">Aktion</th>
         </tr>
       </thead>
       <tbody id="proto-body">
-        <tr><td colspan="6" style="color:#888">Wird geladen …</td></tr>
+        <tr><td colspan="7" style="color:#888">Wird geladen …</td></tr>
       </tbody>
     </table>
   </div>
@@ -284,19 +298,21 @@
   <p class="hint" id="submission-hinweis" style="margin:0 0 14px;display:none"></p>
 
   <div class="tabellen-rollbereich">
-    <table class="config-table" style="min-width:640px">
+    <table class="config-table" style="min-width:820px">
       <thead>
         <tr>
           <th>Anzeigename</th><th>Login</th><th>Adresse (Shared Mailbox)</th>
           <th>Zuletzt aktiv</th>
           <th>Heute / Kontingent</th>
+          <th style="text-align:right">TLS / Klartext</th>
+          <th style="text-align:right">Abgelehnt</th>
           <th style="text-align:center">Extern</th>
           <th style="text-align:center" title="Anmeldung nur mit TLS (STARTTLS). Abwählen nur für Geräte, die kein TLS können.">TLS erforderlich</th>
           <th style="text-align:center">Aktiv</th><th></th>
         </tr>
       </thead>
       <tbody id="identitaeten-body">
-        <tr><td colspan="9" style="color:#888">Wird geladen …</td></tr>
+        <tr><td colspan="11" style="color:#888">Wird geladen …</td></tr>
       </tbody>
     </table>
   </div>
@@ -358,6 +374,7 @@
   <a href="/settings/routing" class="btn secondary btn-sm">Einrichten</a>
 </div>
 
+<script src="/static/relay_kacheln.js?v={{ version }}"></script>
 <script>
 let _stand = null;
 
@@ -374,7 +391,7 @@ async function laden(mitNamen) {
   if (!r.ok) {
     // Ein Ausfall darf nicht als leere Liste durchgehen.
     if (r.abrufFehler || r.http) {
-      tabelleHinweis('geraete-body', 8, 'Liste nicht abrufbar: ' + esc(errText(r)), true);
+      tabelleHinweis('geraete-body', 10, 'Liste nicht abrufbar: ' + esc(errText(r)), true);
     }
     return;
   }
@@ -383,6 +400,7 @@ async function laden(mitNamen) {
   zeichneAbgewiesen(r.abgewiesen);
   zeichneLernmodus(r.lernmodus);
   zeichneIdentitaeten(r.identitaeten);
+  zahlenEintragen();
   zeichneRoutingStand(r);
   const sub = document.getElementById('submission-an');
   if (sub) { sub.checked = !!r.submission_an; zeigeSubmissionHinweis(!!r.submission_an); }
@@ -459,13 +477,14 @@ function zeichneIdentitaeten(liste) {
   liste = liste || [];
   _anzahlZeigen('identitaeten-anzahl', liste.length, 'Identität', 'en');
   if (!liste.length) {
-    tabelleHinweis(tb, 9, 'Noch keine Identität '
+    tabelleHinweis(tb, 11, 'Noch keine Identität '
       + 'angelegt.');
     return;
   }
   tb.innerHTML = '';
   liste.forEach(function (i) {
     const tr = document.createElement('tr');
+    tr.setAttribute('data-relay-login', String(i.login || '').toLowerCase());
     tr.innerHTML =
       '<td>' + esc(i.name || '—') + '</td>'
       + '<td><code>' + esc(i.login) + '</code></td>'
@@ -478,6 +497,7 @@ function zeichneIdentitaeten(liste) {
           + ' onchange="identitaetKontingent(\'' + escJsAttr(i.id) + '\', this)">'
         + ((i.kontingent && i.heute > i.kontingent) ? ' <span title="Tageskontingent überschritten">⚠</span>' : '')
       + '</td>'
+      + '<td class="relay-zahl" data-zahl="tls">–</td><td class="relay-zahl" data-zahl="abgelehnt">–</td>'
       + '<td style="text-align:center"><input type="checkbox"' + (i.extern ? ' checked' : '')
         + ' title="auch an externe Empfänger senden"'
         + ' onchange="identitaetSchalter(\'' + escJsAttr(i.id) + '\', \'extern\', this)"></td>'
@@ -692,7 +712,7 @@ function zeichneGeraete(liste) {
   const tb = document.getElementById('geraete-body');
   _anzahlZeigen('geraete-anzahl', liste.length, 'Gerät', 'e');
   if (!liste.length) {
-    tabelleHinweis(tb, 8, 'Noch kein Gerät '
+    tabelleHinweis(tb, 10, 'Noch kein Gerät '
       + 'eingetragen — starte den Lernmodus oder trage eins von Hand ein.');
     return;
   }
@@ -712,8 +732,9 @@ function zeichneGeraete(liste) {
       + '<td><input type="text" value="' + escAttr(g.kommentar) + '" style="width:100%"></td>'
       + '<td><input type="text" value="' + escAttr(g.ansprechpartner) + '" style="width:100%"></td>'
       + '<td>' + _rolleWahl(g) + '</td>'
-      + '<td style="text-align:center" data-relay-tls="' + escAttr(g.tls) + '">'
-        + (g.tls === 'ja' ? '✓' : g.tls === 'nein' ? 'Klartext' : '–') + '</td>'
+      + '<td class="relay-zahl" data-zahl="tls" data-relay-tls="' + escAttr(g.tls) + '" title="'
+        + (g.tls === 'ja' ? 'Letzte Einlieferung mit TLS' : g.tls === 'nein' ? 'Letzte Einlieferung im Klartext' : 'Noch keine Einlieferung') + '">–</td>'
+      + '<td class="relay-zahl" data-zahl="ziel">–</td><td class="relay-zahl" data-zahl="abgelehnt">–</td>'
       + '<td style="white-space:nowrap;font-size:12px">' + esc(zeitKurz(g.letzte_mail)) + '</td>'
       + '<td style="white-space:nowrap">'
         + '<button class="btn secondary btn-sm" onclick="sperreUmschalten(\''
@@ -865,10 +886,41 @@ async function lernStoppen(btn) {
 }
 
 
+let _statistik = null;
+relayKacheln('relay-kacheln', null, {zugestellt: 'Angenommen', abgelehnt: 'Abgelehnt'});
+
+// Kacheln und Zahlenspalten. Geräteliste und Statistik kommen aus zwei Abrufen, wer zuletzt eintrifft, füllt sie.
+// Nur die Zahlenzellen werden beschrieben: Neu gezeichnet verlöre die Tabelle angefangene Eingaben.
+function zahlenEintragen() {
+  if (!_statistik) return;
+  const e = _statistik.empfang;
+  if (_stand) {
+    relayKacheln('relay-kacheln', {zugestellt: _statistik.gesamt_anzahl, tls: e.gesamt.tls, klartext: e.gesamt.klartext,
+      extern: e.gesamt.extern, abgelehnt: e.gesamt.abgelehnt, geraete: _stand.geraete.length, abgewiesen: _stand.abgewiesen.length});
+  }
+  const erfasst = document.getElementById('stats-erfasst');
+  erfasst.hidden = !!e.erfasst_seit && new Date(e.erfasst_seit) <= new Date(Date.now() - _statistik.tage * 86400000);
+  erfasst.textContent = e.erfasst_seit
+    ? 'TLS, Ziel und Ablehnungen werden seit dem ' + ortsdatum(e.erfasst_seit) + ' gezählt, frühere Tage sind darin nicht erfasst.'
+    : 'TLS, Ziel und Ablehnungen werden ab jetzt gezählt.';
+  document.querySelectorAll('.relay-zahl').forEach(function (td) {
+    const tr = td.closest('tr');
+    const w = tr.dataset.relayLogin !== undefined ? e.logins[tr.dataset.relayLogin] : e.geraete[tr.dataset.relayIp];
+    const art = td.dataset.zahl;
+    td.textContent = !w ? '–' : art === 'tls' ? w.tls + ' / ' + w.klartext
+      : art === 'ziel' ? w.intern + ' / ' + w.extern : String(w.abgelehnt);
+    const auffaellig = !!w && ((art === 'tls' && w.klartext > 0) || (art === 'abgelehnt' && w.abgelehnt > 0));
+    td.classList.toggle('zustand-text', auffaellig);
+    if (auffaellig) td.dataset.zustand = 'warnung'; else delete td.dataset.zustand;
+  });
+}
+
 async function statsLaden() {
   const tage = document.getElementById('stats-zeitraum').value;
   const r = await getJSON('/api/relay/stats?tage=' + encodeURIComponent(tage));
   if (!r.ok) return;
+  _statistik = r;
+  zahlenEintragen();
   document.getElementById('stats-gesamt').textContent =
     anzahlText(r.gesamt_anzahl, 'Mail', 'Mails') + ' · ' + volumenText(r.gesamt_bytes) + ' · '
     + anzahlText(r.geraete, 'Gerät', 'Geräte') + ' im Zeitraum';
@@ -914,7 +966,7 @@ async function protokollLaden() {
   const r = await getJSON('/api/audit/events?nur_relay=1&limit=' + _PROTO_LIMIT
                               + '&offset=' + _protoOffset);
   const tb = document.getElementById('proto-body');
-  if (!r.ok) { tabelleHinweis(tb, 6, 'Protokoll nicht abrufbar: ' + esc(errText(r)), true); return; }
+  if (!r.ok) { tabelleHinweis(tb, 7, 'Protokoll nicht abrufbar: ' + esc(errText(r)), true); return; }
   const events = r.events || [];
   const total = r.total || 0;
   document.getElementById('proto-info').textContent =
@@ -925,7 +977,7 @@ async function protokollLaden() {
   document.getElementById('proto-next').disabled =
     _protoOffset + events.length >= total;
   if (!events.length) {
-    tabelleHinweis(tb, 6, 'Noch keine Einlieferung '
+    tabelleHinweis(tb, 7, 'Noch keine Einlieferung '
       + 'über Geräte-Relay oder 587-Submission erfasst. Post über den normalen '
       + 'Exchange-Weg erscheint hier <b>nicht</b> — die liegt im '
       + '<a href="/dashboard">Dashboard</a>.');
@@ -951,6 +1003,7 @@ async function protokollLaden() {
       + '<td style="font-size:12px" title="' + escAttr(e.sender || '') + '">' + esc(e.sender || '—') + '</td>'
       + '<td style="font-size:12px;color:#555" title="' + escAttr(rcpts || '') + '">' + esc(rcpts || '—') + '</td>'
       + '<td style="font-size:12px" title="' + escAttr(e.subject || e.error || '') + '">' + betreff + '</td>'
+      + '<td>' + (e.tls === 1 ? '✓' : e.tls === 0 ? '<span class="zustand-text" data-zustand="warnung" style="margin:0">Klartext</span>' : '–') + '</td>'
       + '<td>' + aktionMarke(e.action) + '</td>'
       + '</tr>';
   }).join('');

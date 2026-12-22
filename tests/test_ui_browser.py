@@ -5097,3 +5097,55 @@ def test_rechtstext_verweist_nur_auf_eigene_pfade(seite):
     pg = seite("/settings/connect", breite=1100)
     html = pg.evaluate("""() => _rechtstextHtml('[a](/settings#x) [b](javascript:alert(1)) [c](//fremd.example) [<img src=x>](/y)')""")
     assert html.count("<a ") == 2 and 'href="/settings#x"' in html and "<img" not in html
+
+
+# ── Relay-Seite: Kacheln und Zahlen je Gerät ─────────────────────────────────
+
+@pytest.fixture
+def relay_daten(monkeypatch, tmp_path):
+    import exo_mailboxes
+    import mail_audit
+    import relay_hosts
+    import relay_stats
+    monkeypatch.setattr(relay_stats, "DB_PATH", tmp_path / "rs.db")
+    monkeypatch.setattr(relay_hosts, "DB_PATH", tmp_path / "rh.db")
+    monkeypatch.setattr(mail_audit, "DB_PATH", tmp_path / "ma.db")
+    monkeypatch.setattr(exo_mailboxes, "known_addresses", lambda: {"max@firma.example"})
+    mail_audit.init_db()
+    for ip, name, tls, extern in (("10.99.0.7", "Scanner", True, False), ("10.99.0.8", "Etikettendrucker", False, True)):
+        relay_hosts.speichern(ip, kommentar=name, extern=extern)
+        for _ in range(3):
+            relay_hosts.merke_zustellung(ip, tls=tls)
+            relay_stats.merke(ip, "geraet@firma.example", ["max@firma.example"], 2048, tls=tls, extern=extern)
+            mail_audit.log_event(sender="geraet@firma.example", recipients=["max@firma.example"], subject="Scan",
+                                 message_id="", action="durchgereicht", relay_ip=ip, tls=tls)
+    relay_stats.merke_abgelehnt("10.99.0.8")
+    relay_hosts.merke_abweisung("10.99.0.9", "x@firma.example", ["max@firma.example"], "nicht in der Geräteliste")
+    return relay_stats
+
+
+def test_relay_kacheln_und_zahlen_je_geraet(seite, relay_daten):
+    pg = seite("/relay", breite=1280)
+    pg.wait_for_function("() => document.getElementById('k-tls').textContent !== '–'")
+    assert pg.evaluate("() => [...document.querySelectorAll('#relay-kacheln .stat-value')].map(e => e.textContent)") \
+        == ["6", "3", "3", "1", "2", "1"]
+    assert "(50\u00a0%)" in pg.locator("#c-tls").inner_text() and pg.locator("#c-tls.warn").count() == 1
+    zelle = lambda ip, art: pg.locator(f'tr[data-relay-ip="{ip}"] [data-zahl="{art}"]')          # noqa: E731
+    assert [zelle("10.99.0.8", a).inner_text() for a in ("tls", "ziel", "abgelehnt")] == ["0 / 3", "0 / 3", "1"]
+    assert zelle("10.99.0.8", "tls").get_attribute("data-zustand") == "warnung"
+    assert zelle("10.99.0.7", "tls").inner_text() == "3 / 0" and zelle("10.99.0.7", "tls").get_attribute("data-zustand") is None
+    assert pg.locator("#proto-body .zustand-text", has_text="Klartext").count() == 3
+    assert "seit dem" in pg.locator("#stats-erfasst").inner_text()
+    # Alle Spalten je Gerät ohne Rollen sichtbar, sechs Kacheln in einer Reihe
+    assert pg.evaluate("() => { const e = document.getElementById('geraete-scroll'); return e.scrollWidth <= e.clientWidth; }")
+    assert len(set(pg.evaluate("() => [...document.querySelectorAll('#relay-kacheln > *')].map(e => e.offsetTop)"))) == 1
+
+
+def test_zeitraumwechsel_laesst_angefangene_eingaben_stehen(seite, relay_daten):
+    pg = seite("/relay", breite=1280)
+    feld = pg.locator('tr[data-relay-ip="10.99.0.7"] input').first
+    feld.fill("Scanner Keller")
+    with pg.expect_response(lambda r: "/api/relay/stats?tage=7" in r.url):
+        pg.select_option("#stats-zeitraum", "7")
+    pg.wait_for_timeout(200)
+    assert feld.input_value() == "Scanner Keller"

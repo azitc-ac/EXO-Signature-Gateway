@@ -88,7 +88,9 @@ def test_webkit_praefix_ist_dabei():
         assert "-webkit-mask-image" in regel, zustand
 
 
-@pytest.mark.parametrize("vorlage", ["relay.html", "settings_routing.html"])
+# relay.html nicht: Die Seite steht als eigener Punkt in der Navigation, nicht in der Reiterleiste, und ihre
+# Gerätetabelle braucht wie das Dashboard des EXO SMTP Relay die volle Breite.
+@pytest.mark.parametrize("vorlage", ["settings_routing.html"])
 def test_einstellungsseiten_sind_gleich_breit(vorlage):
     """⚠️ Alle Einstellungsseiten sind gleich breit.
 

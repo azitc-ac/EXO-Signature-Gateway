@@ -52,7 +52,8 @@ def init_db() -> None:
                 processing_ms INTEGER,
                 error         TEXT,
                 relay_ip      TEXT,
-                relay_id      TEXT
+                relay_id      TEXT,
+                tls           INTEGER
             )
         """)
         # Bestands-DBs kennen die Spalten noch nicht — `CREATE TABLE IF NOT EXISTS`
@@ -66,6 +67,9 @@ def init_db() -> None:
             conn.execute("ALTER TABLE mail_log ADD COLUMN relay_ip TEXT")
         if "relay_id" not in spalten:
             conn.execute("ALTER TABLE mail_log ADD COLUMN relay_id TEXT")
+        # Nur bei Relay-Post: 1 = mit STARTTLS, 0 = Klartext, NULL = nicht erfasst (Exchange-Weg, ältere Zeilen)
+        if "tls" not in spalten:
+            conn.execute("ALTER TABLE mail_log ADD COLUMN tls INTEGER")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_ts     ON mail_log(ts)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_action ON mail_log(action)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_sender ON mail_log(sender)")
@@ -98,6 +102,7 @@ def log_event(
     error: str | None = None,
     relay_ip: str = "",
     relay_id: str = "",
+    tls: bool | None = None,
 ) -> None:
     if not _initialised:
         log.warning("mail_audit: log_event(%s) dropped — DB not yet initialised", action)
@@ -107,8 +112,8 @@ def log_event(
         with _lock, _conn() as conn:
             conn.execute(
                 "INSERT INTO mail_log "
-                "(ts, sender, recipients, subject, message_id, action, size_bytes, processing_ms, error, relay_ip, relay_id) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "(ts, sender, recipients, subject, message_id, action, size_bytes, processing_ms, error, relay_ip, relay_id, tls) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     ts,
                     sender,
@@ -121,6 +126,7 @@ def log_event(
                     error,
                     relay_ip or None,
                     relay_id or None,
+                    None if tls is None else int(bool(tls)),
                 ),
             )
     except Exception as exc:

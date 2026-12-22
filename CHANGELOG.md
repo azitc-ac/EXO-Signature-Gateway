@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.68 — 2026-12-22 — SMTP-Relay: Kacheln und Zahlen zu TLS, Ziel und Ablehnungen
+
+- Oben auf der Seite SMTP-Relay stehen Kacheln wie im EXO SMTP Relay: angenommen, davon mit TLS, davon nach außen, abgelehnt, Geräte, abgewiesene Geräte. Sie gelten für den gewählten Zeitraum.
+- Die Geräteliste zählt je Gerät, wie viele Mails mit TLS und im Klartext kamen, wie viele nach innen und außen gingen und wie viele abgelehnt wurden. Bisher stand dort nur, ob die letzte Mail verschlüsselt war. Für Sende-Identitäten (Port 587) gibt es TLS, Klartext und Ablehnungen je Anmeldung.
+- Das Protokoll der Seite zeigt je Mail, ob sie mit TLS oder im Klartext eingeliefert wurde.
+- Gezählt wird ab dem Einspielen. Reicht der Zeitraum weiter zurück, nennt die Seite den ersten erfassten Tag.
+
+**Zu tun:** Nichts.
+
 ## v1.17.67 — 2026-12-22 — Preisliste 1.6: Zertifikate mit einem und zwei Jahren Laufzeit
 
 - Die Preisliste nennt für S/MIME-Zertifikate von Certum beide Laufzeiten mit Preis: 12,90 € für ein Jahr, 19,90 € für zwei Jahre, jeweils netto. Die Preise stehen unter Vorbehalt, maßgeblich ist der Katalog. Bisher stand dort nur ein Hinweis auf ihn.
