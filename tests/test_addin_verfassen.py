@@ -7,6 +7,7 @@ Adresse kommt aus dem Token, nie aus einem Parameter.
 """
 import asyncio
 import json
+import re
 import time
 import xml.etree.ElementTree as ET
 
@@ -61,6 +62,13 @@ def umgebung(monkeypatch):
     monkeypatch.setattr(settings_store, "force_update", lambda patch: daten.update(patch))
     monkeypatch.setattr(sso, "_jwks_client", lambda uri: _JWKS(_PUB))
     return daten
+
+
+def ohne_messung(url: str) -> str:
+    """Abrufadresse ohne Manifest-Generation und Startzeit — die beim Öffnen einer Mail immer dabei sind."""
+    kern, n = re.subn(r"&gen=1&ms=[0-9]{1,5}(?=&|$)", "", url)
+    assert n == 1, url
+    return kern
 
 
 def test_gueltiges_token_wird_angenommen(umgebung):
@@ -321,7 +329,7 @@ _VOLL = ("{getComposeTypeAsync: " + _OK % "{composeType: 'newMail'}" +
 def test_handler_setzt_die_signatur_und_meldet_die_plattform():
     p = _handler_lauf(_VOLL)
     assert p["gesetzt"] == "<p>SIG</p>" and p["fertig"] == 1 and not p["hinweise"]
-    assert p["url"] == "https://x/api?client=iOS&anlass=start&js="
+    assert ohne_messung(p["url"]) == "https://x/api?client=iOS&anlass=start&js="
 
 
 @pytest.mark.parametrize("item", [
@@ -468,7 +476,7 @@ def test_hinweis_am_pc_nur_wenn_eingeschaltet():
 
 def test_laufzeit_meldet_ihre_fassung():
     p = _handler_lauf(_VOLL, plattform="PC", konf=", fassung: '9.9.9'")
-    assert p["url"].endswith("&anlass=start&js=9.9.9")
+    assert ohne_messung(p["url"]).endswith("&anlass=start&js=9.9.9")
 
 
 # ── Tab: NAA-Token gegen Sitzungsmerkmal ───────────────────────────────────────

@@ -119,3 +119,11 @@ def test_hinweis_nimmt_das_bild_das_dieses_manifest_kennt(bekannt, gezeigt, vers
     aus = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=20)
     assert aus.returncode == 0, aus.stderr
     assert json.loads(aus.stdout) == {"n": versuche, "bild": gezeigt}
+
+
+@pytest.mark.parametrize("gen", [1, 2])
+def test_abruf_meldet_die_generation_des_manifests(gen):
+    from test_verfassen_rueckfall_js import _lauf, _signatur_abrufe
+    p = _lauf(quelltext=f"var EXO_MANIFEST_GEN = {gen};" + av.handler_quelltext())
+    (a,) = _signatur_abrufe(p)
+    assert re.search(rf"&gen={gen}&ms=\d+", a["url"]), a["url"]

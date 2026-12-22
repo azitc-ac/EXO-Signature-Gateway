@@ -98,9 +98,13 @@
     return ExoAnmeldung.empfaengerListe(item);
   }
 
-  function signaturHolen(anm, antwort, von, empfaenger, anlass) {
+  function signaturHolen(anm, antwort, von, empfaenger, anlass, beginn) {
     var adresse = EXO_VERFASSEN.api + '?client=' + encodeURIComponent(plattform()) +
       '&anlass=' + encodeURIComponent(anlass || '') + '&js=' + encodeURIComponent(EXO_VERFASSEN.fassung || '');
+    // Generation des Manifests in DIESEM Postfach (steht in der Laufzeitdatei, die das Manifest nennt).
+    adresse += '&gen=' + (typeof EXO_MANIFEST_GEN === 'number' ? EXO_MANIFEST_GEN : 1);
+    // Startzeit: vom Ereignis bis zu diesem Abruf, samt Anmeldung. Nur beim Öffnen einer Mail vergleichbar.
+    if (anlass === 'start') adresse += '&ms=' + Math.max(0, Date.now() - beginn);
     if (von) adresse += '&von=' + encodeURIComponent(von);
     // Inline-Anhänge möglich (Mailbox 1.8): eingebettete Bilder kommen getrennt,
     // die 30.000-Zeichen-Grenze gilt dann nur fürs HTML (signatur_bilder.py).
@@ -331,6 +335,7 @@
   // Signatur bleibt stehen), und gesetzt wird nur, wenn sich die Wahl ändert.
   var abschlussWarten = null;       // Promise, auf das beenden() vor event.completed() wartet
   function signaturSetzen(event, anlass) {
+    var beginn = Date.now();
     var item = Office.context.mailbox.item;
     var zugriff = '', vorlage = '';   // für die Fehlermeldung ans Gateway
     var start = anlass === 'start';
@@ -402,7 +407,7 @@
             schritt = 'Absender und Empf\u00e4nger lesen';
             return Promise.all([vonHolen(item), empfaengerHolen(item)]).then(function (w) {
               schritt = 'Abruf beim Gateway';
-              return signaturHolen(a, antwort, w[0], w[1], anlass);
+              return signaturHolen(a, antwort, w[0], w[1], anlass, beginn);
             });
           });
         }).then(function (d) {

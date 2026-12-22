@@ -799,12 +799,12 @@ function _lcResultEl(email) {
 }
 
 const _ACME_LABELS = {
-  bestellung_wiederholen: {icon:'⏳', text:'CASTLE antwortet gerade nicht — neuer Versuch folgt von selbst…', color:'#92400e', bg:'#fffbeb', border:'#fde68a'},
-  waiting_challenge: {icon:'⏳', text:'Warte auf Challenge-E-Mail…',     color:'#92400e', bg:'#fffbeb', border:'#fde68a'},
-  challenge_replied: {icon:'📤', text:'Challenge beantwortet…',          color:'#1e40af', bg:'#eff6ff', border:'#bfdbfe'},
-  validating:        {icon:'🔄', text:'CASTLE validiert…',               color:'#1e40af', bg:'#eff6ff', border:'#bfdbfe'},
-  finalizing:        {icon:'🔄', text:'Zertifikat wird ausgestellt…',    color:'#1e40af', bg:'#eff6ff', border:'#bfdbfe'},
-  error:             {icon:'❌', text:'Fehler',                           color:'#991b1b', bg:'#fef2f2', border:'#fecaca'},
+  bestellung_wiederholen: {icon:'⏳', text:'CASTLE antwortet gerade nicht — neuer Versuch folgt von selbst…'},
+  waiting_challenge: {icon:'⏳', text:'Warte auf Challenge-E-Mail…'},
+  challenge_replied: {icon:'📤', text:'Challenge beantwortet…'},
+  validating:        {icon:'🔄', text:'CASTLE validiert…'},
+  finalizing:        {icon:'🔄', text:'Zertifikat wird ausgestellt…'},
+  error:             {icon:'❌', text:'Fehler'},
 };
 const _ACME_ACTIVE = new Set(['bestellung_wiederholen','waiting_challenge','challenge_replied','validating','finalizing']);
 const _acmeTimers = {};

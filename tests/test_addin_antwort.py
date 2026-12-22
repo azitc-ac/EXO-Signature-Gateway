@@ -29,7 +29,7 @@ import sig_thread
 import signature_engine
 from webui.routen import addin, addin_verfassen as av
 
-from test_addin_verfassen import _OK, _Req, _handler_lauf, _token, umgebung  # noqa: F401
+from test_addin_verfassen import _OK, _Req, _handler_lauf, _token, umgebung, ohne_messung  # noqa: F401
 from test_zusatz_ohne_signatur import ADDIN_SIG, _mail, _versand, anlage  # noqa: F401
 
 KONV = "AAQkAGI2TG93AAA="
@@ -269,7 +269,7 @@ def _item(art, konv="null", mit_kopf=True, betreff=None, an=None):
 @pytest.mark.parametrize("art", ["reply", "forward"])
 def test_antwort_fragt_mit_konversation_und_setzt_signatur(art):
     p = _handler_lauf(_item(art, "'K+/='"))
-    assert p["url"] == f"https://x/api?client=iOS&anlass=start&js=&art={art}&konversation=K%2B%2F%3D"
+    assert ohne_messung(p["url"]) == f"https://x/api?client=iOS&anlass=start&js=&art={art}&konversation=K%2B%2F%3D"
     assert p["gesetzt"] == "<p>SIG</p>" and p["fertig"] == 1
 
 
@@ -277,7 +277,7 @@ def test_ohne_kennung_schickt_betreff_und_empfaenger():
     """iOS: conversationId im Antwortentwurf leer."""
     p = _handler_lauf(_item("reply", betreff="AW: Angebot & Termin",
                             an=["kunde@extern.example", "b@x.example"]))
-    assert p["url"] == ("https://x/api?client=iOS&anlass=start&js=&empfaenger=kunde%40extern.example%2Cb%40x.example&art=reply"
+    assert ohne_messung(p["url"]) == ("https://x/api?client=iOS&anlass=start&js=&empfaenger=kunde%40extern.example%2Cb%40x.example&art=reply"
                         "&betreff=AW%3A%20Angebot%20%26%20Termin&an=kunde%40extern.example%2Cb%40x.example")
     assert p["gesetzt"] == "<p>SIG</p>" and p["fertig"] == 1
 
@@ -288,13 +288,13 @@ def test_scheiternde_feld_api_bricht_nicht_ab():
         ", subject: {getAsync: function (cb) { cb({status: 'failed', error: {message: 'x'}}); }}"
         ", disableClientSignatureAsync", 1)
     p = _handler_lauf(item)
-    assert p["url"] == "https://x/api?client=iOS&anlass=start&js=&art=reply" and p["fertig"] == 1
+    assert ohne_messung(p["url"]) == "https://x/api?client=iOS&anlass=start&js=&art=reply" and p["fertig"] == 1
     assert not p["hinweise"]
 
 
 def test_neue_mail_ohne_konversation_in_der_adresse():
     p = _handler_lauf(_item("newMail", "'K'"))
-    assert p["url"] == "https://x/api?client=iOS&anlass=start&js="
+    assert ohne_messung(p["url"]) == "https://x/api?client=iOS&anlass=start&js="
 
 
 def _lauf_mit_antwort(item, antwort_json):
@@ -346,7 +346,7 @@ def test_inreplyto_und_cc_gehen_mit():
         "conversationId: null", "conversationId: null, inReplyTo: '<orig@x.example>', "
         "cc: {getAsync: " + _OK % json.dumps([{"emailAddress": "c@x.example"}]) + "}", 1)
     p = _handler_lauf(item)
-    assert p["url"] == ("https://x/api?client=iOS&anlass=start&js=&empfaenger=a%40x.example%2Cc%40x.example&art=reply"
+    assert ohne_messung(p["url"]) == ("https://x/api?client=iOS&anlass=start&js=&empfaenger=a%40x.example%2Cc%40x.example&art=reply"
                         "&bezug=%3Corig%40x.example%3E&betreff=AW%3A%20X&an=a%40x.example&cc=c%40x.example")
 
 

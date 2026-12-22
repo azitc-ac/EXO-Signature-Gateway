@@ -89,7 +89,7 @@ def test_laufzeit_meldet_fassung_und_client(art):
     quelle = (WURZEL / MELDER[art]).read_text(encoding="utf-8")
     assert "asyncio.to_thread(addin_laufzeit.gesehen," in quelle, \
         f"{art}: die Laufzeit meldet nichts an addin_laufzeit (oder blockiert die Ereignisschleife)"
-    assert 'query_params.get("js")' in quelle, f"{art}: Fassung (js) wird nicht gelesen"
+    assert 'query_params.get("js")' in quelle or 'q.get("js")' in quelle, f"{art}: Fassung (js) wird nicht gelesen"
 
 
 @pytest.mark.parametrize("art", sorted(a for a in ARTEN.values() if a not in KEINE_MESSUNG))

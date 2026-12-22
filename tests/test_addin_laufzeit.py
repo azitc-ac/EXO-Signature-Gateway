@@ -156,6 +156,90 @@ def test_status_bleibt_ok_mit_gemessenem_stand_wenn_aktuell(stand):
     assert r["status"] == "ok" and "PC 1.15.87" in r["detail"]
 
 
+@pytest.fixture
+def heute(stand, monkeypatch):
+    monkeypatch.setattr(al, "_gateway", lambda: "1.18.0")
+    import addin_abbruch
+    monkeypatch.setattr(addin_abbruch, "offener_fehler", lambda a: "")
+    return addin_abbruch
+
+
+def test_status_nennt_lauf_code_und_startzeit(heute):
+    al.gesehen(PF, "PC", "1.18.0", gateway="1.18.0", start_ms="850")
+    r = health_check._laufzeit_dazu(_ok(), PF)
+    assert r["status"] == "ok" and r["detail"].startswith("Add-in läuft, Code aktuell, Startzeit 850 ms · ")
+
+
+@pytest.mark.parametrize("ms, status", [("9999", "ok"), ("10000", "warn")])
+def test_status_warnt_bei_auffaelliger_startzeit(heute, ms, status):
+    al.gesehen(PF, "PC", "1.18.0", gateway="1.18.0", start_ms=ms)
+    al.gesehen(PF, "OfficeOnline", "1.18.0", gateway="1.18.0", start_ms="200")      # der langsamste Client zählt
+    r = health_check._laufzeit_dazu(_ok(), PF)
+    assert r["status"] == status and (("startet aber langsam: 10,0 s (PC)" in r["detail"]) is (status == "warn"))
+
+
+def test_status_warnt_nach_abbruch(heute, monkeypatch):
+    al.gesehen(PF, "PC", "1.18.0", gateway="1.18.0", start_ms="850")
+    monkeypatch.setattr(heute, "offener_fehler", lambda a: "Anmeldung kam nicht zustande")
+    r = health_check._laufzeit_dazu(_ok(), PF)
+    assert r["status"] == "warn" and "zuletzt abgebrochen: Anmeldung kam nicht zustande" in r["detail"]
+    assert "läuft" not in r["detail"]
+
+
+def test_offener_fehler_endet_mit_dem_naechsten_abruf(stand, monkeypatch):
+    import addin_abbruch as ab
+    monkeypatch.setattr(ab, "_bekannt", lambda a: True)
+    art = sorted(ab.FEHLER)[0]
+    ab.merken(PF, art, "Anmeldung", angemeldet=True)
+    assert ab.offener_fehler(PF) and not ab.offener_fehler("andere@firma.at")
+    ab.erledigt(PF)
+    assert ab.offener_fehler(PF) == ""
+
+
+# ── Generation des Manifests ─────────────────────────────────────────────────
+
+def test_generation_zaehlt_je_postfach_erst_wenn_jeder_client_umgestellt_ist(stand):
+    al.gesehen(PF, "PC", "1.18.0", T0, gen="2")
+    al.gesehen(PF, "OfficeOnline", "1.18.0", T0)                       # ohne Angabe: altes Manifest
+    al.gesehen(PF, "PC" + al.SENDEN, "1.18.0", T0)                     # anderes Add-in, zählt nicht
+    g = al.generationen(2, T0)
+    assert g == {"aktiv": 1, "umgestellt": 0, "ohne": [{"adresse": PF, "clients": ["OfficeOnline"]}]}
+    al.gesehen(PF, "OfficeOnline", "1.18.0", T0, gen="2")              # am selben Tag: der Wechsel wird geschrieben
+    assert al.generationen(2, T0) == {"aktiv": 1, "umgestellt": 1, "ohne": []}
+    assert al.generationen(2, T0 + timedelta(days=al.AUFBEWAHRUNG_TAGE, seconds=1))["aktiv"] == 0
+    assert al.generationen(2, T0 + timedelta(days=al.AUFBEWAHRUNG_TAGE))["aktiv"] == 1
+
+
+@pytest.mark.parametrize("gen, ms", [("2; DROP", "-5"), ("", ""), ("x", "1e9"), (None, None)])
+def test_unlesbare_angaben_vom_client(stand, gen, ms):
+    assert al.gesehen(PF, "PC", "1.18.0", T0, gen=gen, start_ms=ms)
+    assert al.generationen(2, T0)["umgestellt"] == 0 and al.stand_je_client(PF, T0)[0]["start_ms"] is None
+
+
+def test_startzeit_bleibt_bei_abruf_ohne_angabe(stand):
+    al.gesehen(PF, "PC", "1.18.0", T0)
+    al.gesehen(PF, "PC", "1.18.0", T0, start_ms="700")                 # erster Start nach einem anderen Ereignis
+    al.gesehen(PF, "PC", "1.18.0", T0 + timedelta(days=1))
+    assert al.stand_je_client(PF, T0 + timedelta(days=1))[0]["start_ms"] == 700
+
+
+def test_bestehende_datenbank_bekommt_die_spalten(stand):
+    """Update einer Installation: Die Tabelle ist da, die Spalten fehlen — kein Datenverlust."""
+    import sqlite3
+    al._DB.parent.mkdir(parents=True, exist_ok=True)
+    al._DB.unlink(missing_ok=True)
+    al._zuruecksetzen()
+    con = sqlite3.connect(al._DB)
+    con.execute(al._SCHEMA[0])
+    con.execute("INSERT INTO laufzeit VALUES (?,?,?,?,?)", (PF, "PC", "1.17.0", "1.17.0", T0.isoformat()))
+    con.commit()
+    con.close()
+    assert al.stand_je_client(PF, T0)[0]["js"] == "1.17.0"
+    assert al.generationen(2, T0)["ohne"] == [{"adresse": PF, "clients": ["PC"]}]
+    al._zuruecksetzen()                                                # zweiter Start: nichts doppelt
+    assert al.generationen(2, T0)["aktiv"] == 1
+
+
 def test_status_ohne_messung_bleibt_unveraendert(stand):
     r = health_check._laufzeit_dazu(_ok(), PF)
     assert (r["status"], r["detail"]) == ("ok", "1.11.59 — aktuell") and "laufzeit" not in r

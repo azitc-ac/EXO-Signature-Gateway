@@ -65,6 +65,9 @@ PFLEGE_ABSTAND_S = 3600            # abgelaufene Zeilen höchstens einmal je Stu
 # Das Senden-Add-in meldet sich unter „<Client>-senden“ im selben Speicher; die Anzeige trennt beide.
 SENDEN = "-senden"
 
+# Ab hier gilt der Start des Verfassen-Add-ins (Ereignis bis Abruf, samt Anmeldung) als auffällig.
+START_AUFFAELLIG_MS = 10_000
+
 NEUSTART = "Outlook ganz beenden und neu starten; der Stand ändert sich beim nächsten Abruf."
 
 
@@ -112,6 +115,9 @@ _SCHEMA = (
     """CREATE TABLE IF NOT EXISTS nicht_gemessen (
            postfach TEXT PRIMARY KEY, zuletzt TEXT NOT NULL) WITHOUT ROWID""",
 )
+# Später dazugekommen. gen: Generation des Manifests im Postfach (ohne Angabe 1 — nur ältere Skripte melden
+# keine); start_ms: letzte gemessene Startzeit oder NULL.
+_SPALTEN = {"gen": "INTEGER NOT NULL DEFAULT 1", "start_ms": "INTEGER"}
 _sperre = threading.Lock()
 _bereit: set[str] = set()
 _init_sperre = threading.Lock()
@@ -152,6 +158,10 @@ def _verbinden():
                     _wal_einschalten(con)
                     for sql in _SCHEMA:
                         con.execute(sql)
+                    da = {z[1] for z in con.execute("PRAGMA table_info(laufzeit)")}
+                    for name, typ in _SPALTEN.items():
+                        if name not in da:
+                            con.execute(f"ALTER TABLE laufzeit ADD COLUMN {name} {typ}")
                     _uebernehmen(con)
                     with _sperre:
                         _bereit.add(str(pfad))
@@ -217,8 +227,14 @@ def _pflegen(con, jetzt: datetime) -> None:
     con.execute("DELETE FROM nicht_gemessen WHERE zuletzt < ?", (g,))
 
 
+def _zahl(roh, hoechstens: int) -> int | None:
+    """Zahl vom Client: nur Ziffern, begrenzt; sonst None."""
+    t = str(roh if roh is not None else "")
+    return min(int(t), hoechstens) if re.fullmatch(r"[0-9]{1,9}", t) else None
+
+
 def gesehen(adresse: str, client: str, js, jetzt: datetime | None = None,
-            gateway: str | None = None) -> bool:
+            gateway: str | None = None, gen=None, start_ms=None) -> bool:
     """Ein Abruf eines Add-ins: `js` ist die Fassung der Laufzeit im Client.
     True = gespeichert. Ohne `js` (Laufzeit vor v1.15.x) wird nichts festgehalten —
     „unbekannt“ ist ehrlicher als ein erfundener Wert."""
@@ -233,10 +249,13 @@ def gesehen(adresse: str, client: str, js, jetzt: datetime | None = None,
     jetzt = jetzt or _jetzt()
     gw = gateway or _gateway()
     heute = jetzt.date().isoformat()
+    gen = _zahl(gen, 99) or 1
+    start_ms = _zahl(start_ms, 600_000)
     with _verbinden() as con:
-        alt = con.execute("SELECT js, gateway, zuletzt FROM laufzeit WHERE postfach=? AND client=?",
+        alt = con.execute("SELECT js, gateway, zuletzt, gen, start_ms FROM laufzeit WHERE postfach=? AND client=?",
                           (pf, client)).fetchone()
-        if alt and alt[0] == js and alt[1] == gw and str(alt[2])[:10] == heute:
+        if (alt and alt[0] == js and alt[1] == gw and str(alt[2])[:10] == heute and alt[3] == gen
+                and (start_ms is None or alt[4] is not None)):
             return False                    # höchstens ein Schreibvorgang je Tag und unverändertem Stand
         con.execute("BEGIN IMMEDIATE")
         try:
@@ -258,9 +277,10 @@ def gesehen(adresse: str, client: str, js, jetzt: datetime | None = None,
                     con.execute("ROLLBACK")
                     return False
             con.execute(
-                "INSERT INTO laufzeit (postfach, client, js, gateway, zuletzt) VALUES (?,?,?,?,?) "
+                "INSERT INTO laufzeit (postfach, client, js, gateway, zuletzt, gen, start_ms) VALUES (?,?,?,?,?,?,?) "
                 "ON CONFLICT (postfach, client) DO UPDATE SET js=excluded.js, gateway=excluded.gateway, "
-                "zuletzt=excluded.zuletzt", (pf, client, js, gw, jetzt.isoformat()))
+                "zuletzt=excluded.zuletzt, gen=excluded.gen, start_ms=COALESCE(excluded.start_ms, start_ms)",
+                (pf, client, js, gw, jetzt.isoformat(), gen, start_ms))
             con.execute("DELETE FROM nicht_gemessen WHERE postfach=?", (pf,))
             _pflegen(con, jetzt)
             con.execute("COMMIT")
@@ -309,18 +329,18 @@ def lage(js: str, gateway_damals: str, gateway_jetzt: str) -> str:
 
 def bestand_laden(jetzt: datetime | None = None) -> dict:
     """Gesamte Messung in EINEM Abruf, für Läufe über viele Postfächer (Gesundheitsprüfung):
-    {"zeilen": {Postfach: [(client, js, gateway, zuletzt)]}, "schluessel": {Adresse: Konfigurationsschlüssel}}.
+    {"zeilen": {Postfach: [(client, js, gateway, zuletzt, start_ms)]}, "schluessel": {Adresse: Konfigurationsschlüssel}}.
     Je Postfach einzeln abzurufen baute den Schlüsselindex der Konfiguration und eine
     Datenbankverbindung jedes Mal neu — Aufwand quadratisch in der Zahl der Postfächer.
     Wird an `stand_je_client(..., bestand=)` gegeben."""
     import mailbox_match
     jetzt = jetzt or _jetzt()
     with _verbinden() as con:
-        rows = con.execute("SELECT postfach, client, js, gateway, zuletzt FROM laufzeit WHERE zuletzt >= ?",
+        rows = con.execute("SELECT postfach, client, js, gateway, zuletzt, start_ms FROM laufzeit WHERE zuletzt >= ?",
                            (_grenze(jetzt),)).fetchall()
     zeilen: dict[str, list] = {}
-    for pf, client, js, gw, zuletzt in rows:
-        zeilen.setdefault(pf, []).append((client, js, gw, zuletzt))
+    for pf, *rest in rows:
+        zeilen.setdefault(pf, []).append(tuple(rest))
     return {"zeilen": zeilen,
             "schluessel": mailbox_match.build_key_index(settings_store.get("MAILBOX_CONFIG") or {})}
 
@@ -341,16 +361,16 @@ def stand_je_client(adresse: str, jetzt: datetime | None = None, art: str = "ver
         if not pf:
             return []
         with _verbinden() as con:
-            rows = con.execute("SELECT client, js, gateway, zuletzt FROM laufzeit WHERE postfach=? AND zuletzt >= ?",
+            rows = con.execute("SELECT client, js, gateway, zuletzt, start_ms FROM laufzeit WHERE postfach=? AND zuletzt >= ?",
                                (pf, _grenze(jetzt))).fetchall()
     zeilen = []
-    for client, js, gw, zuletzt in rows:
+    for client, js, gw, zuletzt, start_ms in rows:
         if client.endswith(SENDEN) != (art == "senden"):
             continue
         if art == "senden":
             client = client[:-len(SENDEN)]
         zeilen.append({"client": client, "js": js, "gateway": gw, "zuletzt": zuletzt,
-                       "lage": lage(js, gw, heute)})
+                       "start_ms": start_ms, "lage": lage(js, gw, heute)})
     zeilen.sort(key=lambda z: z["zuletzt"], reverse=True)
     return zeilen
 
@@ -362,6 +382,25 @@ def veraltet(adresse: str, jetzt: datetime | None = None) -> list[dict]:
 def kurz(zeilen: list[dict]) -> str:
     """„PC 1.15.67, Web 1.15.87“ — für die Statuszeile."""
     return ", ".join(f"{z['client']} {z['js']}" for z in zeilen)
+
+
+def generationen(ziel: int, jetzt: datetime | None = None) -> dict:
+    """{aktiv, umgestellt, ohne: [{adresse, clients}]}: Welche aktiven Postfächer (in den letzten
+    AUFBEWAHRUNG_TAGE Tagen gemeldet) nutzen das Verfassen-Manifest der Generation `ziel`? Ein Postfach zählt erst
+    als umgestellt, wenn JEDER seiner Clients es meldet."""
+    jetzt = jetzt or _jetzt()
+    with _verbinden() as con:
+        rows = con.execute("SELECT postfach, client, gen FROM laufzeit WHERE zuletzt >= ? ORDER BY postfach, client",
+                           (_grenze(jetzt),)).fetchall()
+    je_pf: dict[str, list[str]] = {}
+    for pf, client, gen in rows:
+        if client.endswith(SENDEN):
+            continue
+        alt = je_pf.setdefault(pf, [])
+        if gen < ziel:
+            alt.append(client)
+    ohne = [{"adresse": pf, "clients": c} for pf, c in je_pf.items() if c]
+    return {"aktiv": len(je_pf), "umgestellt": len(je_pf) - len(ohne), "ohne": ohne}
 
 
 def uebersicht(jetzt: datetime | None = None) -> dict:

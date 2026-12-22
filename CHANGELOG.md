@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.58 — 2026-12-22 — Postfach-Status: läuft das Verfassen-Add-in, und wie schnell startet es?
+
+- Beim Verfassen-Add-in steht jetzt zuerst, was zählt: „Add-in läuft, Code aktuell, Startzeit 850 ms“. Die Startzeit reicht vom Öffnen der Mail im Add-in bis zum Abruf der Signatur, samt Anmeldung.
+- Eine Warnung erscheint, wenn das Add-in in diesem Postfach zuletzt abgebrochen ist oder zehn Sekunden und länger zum Starten braucht.
+
+**Zu tun:** Nichts. Die Startzeit erscheint, sobald ein Postfach nach dem Update die nächste Mail verfasst und du den Postfach-Status prüfst.
+
 ## v1.17.57 — 2026-12-22 — Postfach-Status: Add-in-Fassung auch bei Vorabfassungen richtig
 
 - Das Verfassen-Add-in meldet dem Gateway, mit welcher Fassung es läuft. Bei Vorabfassungen wie 1.19.0-beta.1 ging der Zusatz verloren, das Postfach hätte als veraltet gegolten. Messung, Postfach-Status und Protokoll verwenden jetzt die vollständige Fassung.

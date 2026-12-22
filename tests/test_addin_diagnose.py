@@ -21,7 +21,7 @@ import pytest
 import graph_client
 import signature_engine
 from webui.routen import addin, addin_verfassen as av
-from test_addin_verfassen import _OK, _VOLL, _Req, _handler_lauf, _token, umgebung  # noqa: F401
+from test_addin_verfassen import _OK, _VOLL, _Req, _handler_lauf, _token, umgebung, ohne_messung  # noqa: F401
 
 GRENZE = addin.OUTLOOK_SIGNATUR_MAX
 
@@ -282,13 +282,13 @@ def test_self_fremdes_postfach_403(self_sitzung, anmeldung, abgefragt):
 def test_handler_schickt_die_von_adresse():
     item = _VOLL[:-1] + ", from: {getAsync: " + _OK % "{emailAddress: 'team@firma.example'}" + "}}"
     p = _handler_lauf(item, plattform="PC")
-    assert p["url"] == "https://x/api?client=PC&anlass=start&js=&von=team%40firma.example"
+    assert ohne_messung(p["url"]) == "https://x/api?client=PC&anlass=start&js=&von=team%40firma.example"
     assert p["gesetzt"] == "<p>SIG</p>"                  # Verhalten unverändert
 
 
 def test_handler_ohne_from_wie_bisher():
     p = _handler_lauf(_VOLL, plattform="PC")
-    assert p["url"] == "https://x/api?client=PC&anlass=start&js="
+    assert ohne_messung(p["url"]) == "https://x/api?client=PC&anlass=start&js="
 
 
 class _ReqVon(_Req):

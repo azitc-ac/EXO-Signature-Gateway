@@ -111,6 +111,15 @@ def erledigt(adresse) -> bool:
     return True
 
 
+def offener_fehler(adresse, jetzt: datetime | None = None) -> str:
+    """Text des letzten Abbruchs dieses Postfachs, solange danach kein Abruf gelang; sonst leer."""
+    a = _adresse(adresse)
+    e = _stand().get(a) if a else None
+    if not e or e.get("art") not in FEHLER or not _frisch({a: e}, jetzt or _jetzt()):
+        return ""
+    return ART_TEXT.get(e["art"], e["art"])
+
+
 def uebersicht(jetzt: datetime | None = None) -> dict:
     """{postfaecher: N, eintraege: [...], hinweise: [...]}, neueste zuerst — nur Einträge
     innerhalb der Aufbewahrung. `eintraege` sind Fehler (FEHLER), `hinweise` die

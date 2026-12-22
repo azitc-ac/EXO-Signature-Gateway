@@ -154,6 +154,20 @@
     "name": "addin_teams_app"
   },
   {
+    "pfad": "/addin/verfassen/g2/laufzeit.html",
+    "methoden": [
+      "GET"
+    ],
+    "name": "verfassen_laufzeit_html_g2"
+  },
+  {
+    "pfad": "/addin/verfassen/g2/laufzeit.js",
+    "methoden": [
+      "GET"
+    ],
+    "name": "verfassen_laufzeit_js_g2"
+  },
+  {
     "pfad": "/addin/verfassen/laufzeit.html",
     "methoden": [
       "GET"
