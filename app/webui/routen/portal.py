@@ -122,6 +122,9 @@ async def portal_request_otp(token: str):
     msg = portal_store.get_message(token)
     if not msg or portal_store.is_expired(msg):
         raise HTTPException(status_code=404)
+    if portal_store.otp_grenze_erreicht(token):
+        raise HTTPException(status_code=429, detail="Für diese Nachricht wurden heute zu viele Codes angefordert. "
+                                                    "Bitte versuchen Sie es morgen erneut.")
     code = portal_store.generate_otp(token)
     if code:
         portal_store.ereignis(token, "code_angefordert")

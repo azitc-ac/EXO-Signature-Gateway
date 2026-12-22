@@ -322,7 +322,18 @@ def mark_replied(token: str) -> None:
 OTP_VALIDITY_MIN   = 15    # Code-Gültigkeit
 OTP_MAX_ATTEMPTS   = 5     # Fehlversuche pro Code
 OTP_SEND_COOLDOWN  = 60    # Sekunden zwischen zwei Code-Anforderungen
+OTP_MAX_JE_TAG     = 10    # Codes je Nachricht in 24 Stunden: Mit neuen Codes ließe sich sonst beliebig weiterraten
 ACCESS_VALIDITY_H  = 24    # Gültigkeit der Freischaltung nach erfolgreichem OTP
+
+
+def otp_grenze_erreicht(token: str) -> bool:
+    """Wurden für diese Nachricht in den letzten 24 Stunden schon OTP_MAX_JE_TAG Codes angefordert?"""
+    _init()
+    seit = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+    with _conn() as con:
+        n = con.execute("SELECT COUNT(*) FROM portal_ereignisse WHERE token=? AND art='code_angefordert' AND zeit>=?",
+                        (token, seit)).fetchone()[0]
+    return n >= OTP_MAX_JE_TAG
 
 
 def generate_otp(token: str) -> str | None:

@@ -140,11 +140,19 @@ async def register() -> dict:
                                    "claim_token": claim, "consent_receipts": receipts})
         data = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
         if r.status_code == 200 and data.get("ok"):
-            return {"ok": True, "status": data.get("status"),
+            return {"ok": True, "status": data.get("status"), "pruefcode": pruefcode(claim),
                     "email_sent": data.get("email_sent"), "message": data.get("message", "")}
         return {"ok": False, "error": _fehlertext(r)}
     except Exception as exc:
         return {"ok": False, "error": f"Verbindungsfehler: {exc}"}
+
+
+def pruefcode(claim_token: str) -> str:
+    """Kurzer Code zum Vergleichen mit der Bestätigungsseite des Hubs: Er belegt, dass die Mail zu DIESER Anforderung
+    gehört. Aus dem Abholmerkmal gerechnet, verrät es aber nicht."""
+    import hashlib
+    h = hashlib.sha256(f"anbindung:{claim_token}".encode()).hexdigest()[:8].upper()
+    return f"{h[:4]}-{h[4:]}"
 
 
 def _gateway_version() -> str:

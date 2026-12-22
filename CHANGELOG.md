@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.78 — 2026-12-22 — Sicherheit: Portal-Codes und Herkunftsprüfung
+
+- Portal: Je Nachricht lassen sich höchstens zehn Zugangscodes in 24 Stunden anfordern. Jeder Code erlaubt wie bisher fünf Versuche.
+- Schreibende Anfragen ohne nachvollziehbare Herkunft (`Origin: null`) weist die Verwaltungsoberfläche ab.
+- Anbindung an den Hub: Beim Verbinden zeigt das Gateway einen Prüfcode. Er muss mit dem auf der Bestätigungsseite übereinstimmen.
+
+**Zu tun:** Nichts.
+
 ## v1.17.77 — 2026-12-22 — Sicherheit: Post von außen mit eigener Absenderadresse
 
 - Eine Mail, die Exchange von außen angenommen hat, gilt auch dann als Post von außen, wenn sie eine Adresse der eigenen Organisation als Absender trägt. Bisher entschied allein die Adresse: Kam solche Post mit S/MIME ans Gateway, behandelte es sie wie Post des eigenen Postfachs. Jetzt wird sie beim Empfänger abgelegt und nie als das Postfach neu versandt.

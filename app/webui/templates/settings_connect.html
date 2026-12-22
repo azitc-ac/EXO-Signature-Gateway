@@ -651,7 +651,8 @@ let _hubTimer=null;
 const HUB_POLL_SECS=5;   // Auto-Prüfung alle 5s, solange die Seite offen ist
 function _hubWaitMsg(secs, sentTo){
   const intro = sentTo ? ('📧 Bestätigungsmail an <strong>'+esc(sentTo)+'</strong> gesendet. ') : '';
-  _hubMsg(intro+'⏳ Öffne den Link in der Mail — dann verbindet sich das Gateway automatisch. '
+  const code = HUB_PRUEFCODE ? 'Dort muss der Prüfcode <strong>'+esc(HUB_PRUEFCODE)+'</strong> stehen. ' : '';
+  _hubMsg(intro+'⏳ Öffne den Link in der Mail und bestätige — dann verbindet sich das Gateway automatisch. '+code
     +'Nächste automatische Prüfung in <strong id="hub-cd">'+secs+'</strong>s. '
     +'<button class="btn secondary btn-sm" style="margin-left:6px" onclick="hubPollClaim(true)">Jetzt prüfen</button>', true);
 }
@@ -671,6 +672,7 @@ async function _hubClaimTick(){
     return 'terminal';
   }catch(e){ ursache(e, 'settings_connect:520'); return 'error'; }
 }
+let HUB_PRUEFCODE = '';
 function _startHubPoll(sentTo){
   clearInterval(_hubTimer);
   let secs=HUB_POLL_SECS;
@@ -2048,6 +2050,7 @@ async function _doHubConnect() {
   laeuftZeigen('hub-result', null);
   if (!d.ok) { _hubMsg('Fehler: ' + esc(errText(d)), false); return; }
   if (d.email_sent) {
+    HUB_PRUEFCODE = d.pruefcode || '';
     _startHubPoll(document.getElementById('hub-email') ? feldWert('hub-email') : '');
   } else {
     _hubMsg('Registrierung übermittelt (Status: <strong>' + esc(d.status||'pending') + '</strong>). '
