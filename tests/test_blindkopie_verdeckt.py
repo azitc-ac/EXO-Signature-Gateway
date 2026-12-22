@@ -53,7 +53,6 @@ def netz(monkeypatch):
     monkeypatch.setattr(graph_reinject.httpx.Client, "post", lambda self, url, **k: post(self, url, **k))
     monkeypatch.setattr(exo_mailboxes, "known_addresses", lambda: {A, B, GEHEIM})
     monkeypatch.setattr(intern, "ist_intern", lambda a, *r: a.endswith("@firma.example"))
-    monkeypatch.setattr(reinject, "_mixed_fork_registry", {})
     return raus
 
 
@@ -79,39 +78,6 @@ def test_ablage_nennt_die_blindkopie_nirgends(netz):
     for _url, m in netz:
         assert (_adr(m["toRecipients"]), _adr(m["ccRecipients"])) == ([B], [EXT])
         assert "bccRecipients" not in m
-
-
-# ── An intern + extern: Exchange teilt die Mail, der erste Teil geht an alle aus dem Kopf ──
-
-def _teile(netz, an, *umschlaege, mid):
-    roh = _roh(an=an, mid=mid)
-    for u in umschlaege:
-        assert reinject._handle_mixed_fork(A, u, roh, True)
-    return [f for _u, f in netz]
-
-
-def test_blindkopie_im_ersten_teil_geht_mit(netz):
-    f = _teile(netz, f"{B}, {EXT}", [B, GEHEIM], [EXT], mid="<bk5@firma.example>")
-    assert f == [{"To": [B, EXT], "Cc": [], "Bcc": [GEHEIM]}]
-
-
-def test_blindkopie_im_zweiten_teil_wird_nachgereicht(netz):
-    f = _teile(netz, f"{B}, {EXT}", [EXT], [B, GEHEIM], mid="<bk6@firma.example>")
-    assert f == [{"To": [B, EXT], "Cc": [], "Bcc": []}, {"To": [], "Cc": [], "Bcc": [GEHEIM]}]
-
-
-def test_mitglieder_eines_verteilers_bekommen_nichts_doppelt(netz):
-    f = _teile(netz, f"alle@firma.example, {EXT}", [EXT], [B, GEHEIM], mid="<bk7@firma.example>")
-    assert f == [{"To": ["alle@firma.example", EXT], "Cc": [], "Bcc": []}]
-
-
-def test_gescheiterte_nachreichung_geht_in_die_warteschlange(netz, monkeypatch):
-    roh, fehl = _roh(an=f"{B}, {EXT}", mid="<bk8@firma.example>"), []
-    assert reinject._handle_mixed_fork(A, [EXT], roh, True)
-    monkeypatch.setattr(graph_reinject, "send_via_graph_mime", lambda *a: False)
-    monkeypatch.setattr(reinject, "_fail_delivery", lambda von, an, *r: fehl.append(an))
-    assert reinject._handle_mixed_fork(A, [B, GEHEIM], roh, True)
-    assert fehl == [[GEHEIM]]
 
 
 # ── Rückweg als Ganzes ──
@@ -157,3 +123,92 @@ def test_graph_nutzt_nie_587(rueckweg):
     reinject.send(A, [B, GEHEIM], _roh(mid="<bk13@firma.example>"))
     m = netz[0][1]["message"]
     assert per587 == [] and _adr(m["toRecipients"]) == [B] and _adr(m["bccRecipients"]) == [GEHEIM]
+
+
+# ── Exchange teilt die Mail: jede Blindkopie ist ein eigener Teil, alle mit demselben Kopf ──
+# Gemessen: An B, Blindkopie an GEHEIM ergibt zwei Übergaben, {B} und {GEHEIM}, in beiden steht nur B im Kopf.
+
+def _zaehle(netz, per587):
+    """Wie oft bekommt wer die Mail?"""
+    aus = {}
+    for _u, f in netz:
+        empf = (f["To"] + f["Cc"] + f["Bcc"]) if "To" in f else [
+            a for k in ("toRecipients", "ccRecipients", "bccRecipients") for a in _adr(f["message"].get(k))]
+        for a in empf:
+            aus[a] = aus.get(a, 0) + 1
+    for an, _f in per587:
+        for a in an:
+            aus[a] = aus.get(a, 0) + 1
+    return aus
+
+
+TEILE = {
+    "intern + Blindkopie": (B, [[B], [GEHEIM]]),
+    "intern, extern + Blindkopie": (f"{B}, {EXT}", [[B], [EXT], [GEHEIM]]),
+    "Blindkopie beim internen Teil": (f"{B}, {EXT}", [[B, GEHEIM], [EXT]]),
+    "zwei Blindkopien": (f"{B}, {EXT}", [["g1@firma.example"], [B], ["g2@extern.example"], [EXT]]),
+}
+
+
+@pytest.mark.parametrize("gleichzeitig", [False, True], ids=["nacheinander", "gleichzeitig"])
+@pytest.mark.parametrize("modus, port587", [("graph", False), ("graph_plus", True), ("graph_plus", False), ("graph_plus", "wackelt")])
+@pytest.mark.parametrize("fall", TEILE)
+def test_jeder_bekommt_die_mail_genau_einmal(rueckweg, monkeypatch, fall, modus, port587, gleichzeitig):
+    import itertools
+    import threading
+    import time
+    import uuid
+
+    import smtp_submit
+    werte, per587, _geht, netz = rueckweg
+    werte["REINJECT_MODE"] = modus
+    zaehler = itertools.count()
+
+    def ueber_587(von, an, roh):
+        time.sleep(0.002)
+        ok = port587 is True or (port587 == "wackelt" and next(zaehler) % 2 == 0)
+        if ok:
+            per587.append((list(an), _felder(roh)))
+        return ok
+    monkeypatch.setattr(smtp_submit, "deliver_outbound_as_sender", ueber_587)
+    kopf, teile = TEILE[fall]
+    soll = {a: 1 for t in teile for a in t}
+    for folge in itertools.permutations(teile):
+        netz.clear()
+        per587.clear()
+        roh = _roh(an=kopf, mid=f"<{uuid.uuid4().hex}@firma.example>")
+        if gleichzeitig:
+            faeden = [threading.Thread(target=reinject.send, args=(A, list(t), roh)) for t in folge]
+            [f.start() for f in faeden]
+            [f.join(20) for f in faeden]
+        else:
+            for t in folge:
+                reinject.send(A, list(t), roh)
+        assert _zaehle(netz, per587) == soll, folge
+        for _u, f in netz:                                     # niemand außer dem Absender sieht eine Blindkopie
+            sichtbar = f["To"] + f["Cc"] if "To" in f else _adr(f["message"]["toRecipients"]) + _adr(f["message"].get("ccRecipients"))
+            assert not [a for a in sichtbar if a not in kopf], f
+
+
+def test_gescheiterter_teil_wartet_und_der_andere_verwirft_ihn_nicht(rueckweg, monkeypatch):
+    werte, _per587, _geht, _netz = rueckweg
+    werte["REINJECT_MODE"] = "graph"
+    versuche, wartet = [], []
+    monkeypatch.setattr(graph_reinject, "send_via_graph", lambda von, an, roh: versuche.append(sorted(an)) or len(versuche) > 2)
+    monkeypatch.setattr(reinject, "_fail_delivery", lambda von, an, *a, **k: wartet.append(an))
+    roh = _roh(an=B, mid="<f1@firma.example>")
+    reinject.send(A, [GEHEIM], roh)                            # an alle scheitert, einzeln scheitert
+    assert wartet == [[GEHEIM]]
+    reinject.send(A, [B], roh)
+    assert versuche[2] == [B], "nichts ist bestätigt, also entfällt nichts"
+
+
+def test_erneute_einlieferung_gilt_nicht_als_belegt(rueckweg):
+    """Kommt der eigene Versand zurück (andere Network-Message-Id), darf ihn das Verzeichnis nicht still verwerfen."""
+    werte, _per587, _geht, _netz = rueckweg
+    werte["REINJECT_MODE"] = "graph"
+    kopf = b"X-MS-Exchange-CrossTenant-Network-Message-Id: %s\r\n"
+    roh = _roh(an=f"{B}, {EXT}", mid="<e1@firma.example>")
+    reinject.send(A, [B], kopf % b"eins" + roh)
+    assert reinject._noch_offen([EXT], kopf % b"eins" + roh) == []
+    assert reinject._noch_offen([EXT], kopf % b"zwei" + roh) == [EXT]

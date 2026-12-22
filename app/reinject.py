@@ -16,17 +16,15 @@ import stats
 
 log = logging.getLogger(__name__)
 
-# Mixed-fork "send_to_all" registry: Message-ID -> monotonic timestamp of a
-# CONFIRMED send-to-all. When Exchange bifurcates a mixed internal/external
-# mail, both forks reach the gateway with the same Message-ID. In send_to_all
-# mode the FIRST fork signs and sends to ALL header recipients (one delivery
-# per recipient, verified); the sibling then finds the MID here and drops
-# (its recipients are already covered). Only CONFIRMED (Graph-accepted) sends
-# register — a failed send never registers, so a sibling never drops into a
-# hole (fail-safe: it retries or delivers scoped, never loss).
-_mixed_fork_registry: dict[str, float] = {}
-_mixed_fork_lock = threading.Lock()
-_MIXED_FORK_TTL = 180  # seconds
+# Verzeichnis der bestätigten Empfänger je Mail (Message-ID). Exchange teilt eine Mail in mehrere Übergaben: intern und
+# extern, und jede Blindkopie für sich. Alle tragen dieselbe Message-ID und den vollen Kopf. Der erste Teil geht unter
+# Umständen an ALLE aus dem Kopf (send_to_all); wer in einer bestätigten Sendung steht, bekommt die Mail nicht noch
+# einmal, und NUR der entfällt. Eingetragen wird erst nach der Annahme durch Exchange, ein gescheiterter Versand nie.
+# Eintrag: (Zeit, Network-Message-Id der Einlieferung, Empfänger, über Graph?). Eine andere Network-Message-Id ist eine
+# neue Einlieferung (Rücklauf, erneut gesendet) und zählt nicht als belegt.
+_belegt: dict[str, list[tuple[float, str, frozenset, bool]]] = {}
+_belegt_sperre = threading.Lock()
+_BELEGT_S = 180
 
 
 def _message_id(content_bytes: bytes) -> str:
@@ -37,84 +35,76 @@ def _message_id(content_bytes: bytes) -> str:
         return ""
 
 
-def _handle_mixed_fork(mail_from: str, rcpt_tos: list[str],
-                        content_bytes: bytes, force_mime: bool, queue_on_failure: bool = True) -> bool:
-    """send_to_all handling of ONE bifurcated fork.
+def _klein(adressen) -> frozenset:
+    return frozenset(a.strip().lower() for a in adressen)
 
-    Returns True  -> fork fully handled (this fork became the send-to-all
-                     carrier, OR a sibling already did a confirmed send-to-all
-                     so this fork is safely dropped).
-    Returns False -> caller must deliver THIS fork normally (scoped): the
-                     fail-safe path when no confirmed send-to-all exists (no
-                     Message-ID, no header recipients, or the send-to-all
-                     Graph call failed). Never drops without a confirmed
-                     alternative delivery -> never loses mail.
-    """
-    import email as _em
+
+def _einlieferung(content_bytes: bytes) -> str:
+    import email.parser
+
     import graph_reinject
+    return graph_reinject._netz_kennung(email.parser.BytesHeaderParser().parsebytes(content_bytes))
 
+
+def _belegen(content_bytes: bytes, empfaenger: list[str], graph: bool = True) -> None:
+    """Exchange hat die Mail für diese Empfänger angenommen."""
     mid = _message_id(content_bytes)
-    if not mid:
-        return False  # cannot dedup safely -> deliver scoped (fail-safe)
+    if mid and empfaenger:
+        with _belegt_sperre:
+            _belegt.setdefault(mid, []).append(
+                (_time.monotonic(), _einlieferung(content_bytes), _klein(empfaenger), graph))
 
-    _ct = _em.message_from_bytes(content_bytes).get_content_type().lower()
+
+def _belege(content_bytes: bytes) -> list[tuple[frozenset, bool]]:
+    mid, jetzt = _message_id(content_bytes), _time.monotonic()
+    with _belegt_sperre:
+        for k in list(_belegt):
+            _belegt[k] = [e for e in _belegt[k] if jetzt - e[0] <= _BELEGT_S]
+            if not _belegt[k]:
+                del _belegt[k]
+        eintraege = list(_belegt.get(mid) or []) if mid else []
+    kennung = _einlieferung(content_bytes) if eintraege else ""
+    return [(e[2], e[3]) for e in eintraege if e[1] == kennung]
+
+
+def _noch_offen(rcpt_tos: list[str], content_bytes: bytes) -> list[str]:
+    """Die Empfänger dieses Teils, die noch in keiner bestätigten Sendung stehen. Dieselbe Übergabe noch einmal
+    (gleiche Empfänger, über Graph) bleibt unverändert: Darüber entscheidet graph_reinject._sendmail_pruefen."""
+    belege = _belege(content_bytes)
+    if (_klein(rcpt_tos), True) in belege:
+        return list(rcpt_tos)
+    bekommen = frozenset().union(*(b[0] for b in belege))
+    return [r for r in rcpt_tos if r.strip().lower() not in bekommen]
+
+
+def _handle_mixed_fork(mail_from: str, rcpt_tos: list[str],
+                        content_bytes: bytes, force_mime: bool) -> bool:
+    """Ein Teil einer von Exchange geteilten Mail: einmal an alle aus dem Kopf senden, damit jeder die ganze Liste
+    sieht und „Allen antworten“ stimmt.
+
+    True: gesendet. False: Der Aufrufer stellt diesen Teil an seine eigenen Empfänger zu — ohne Message-ID, ohne
+    Kopf-Empfänger, nach einem Fehlschlag, und wenn schon ein anderer Teil bestätigt ist: Dann bekäme sonst jemand
+    die Mail zweimal. Die schon Belieferten hat `_noch_offen` vorher herausgenommen."""
+    import email as _em
+
+    import graph_reinject
     header_rcpts = _header_recipients(content_bytes)
-    # Nur im Umschlag dieses Teils: Blindkopie oder aufgelöster Verteiler. Im Kopf-Versand kämen sie nicht vor.
-    verdeckt = _nur_im_umschlag(rcpt_tos, content_bytes)
-
-    def _senden_an(an: list[str]) -> bool:
-        if force_mime or _ct in ("multipart/signed", "application/pkcs7-mime"):
-            return graph_reinject.send_via_graph_mime(mail_from, an, content_bytes)
-        return graph_reinject.send_via_graph(mail_from, an, content_bytes)
-
-    now = _time.monotonic()
-    with _mixed_fork_lock:
-        for k in [k for k, t in _mixed_fork_registry.items() if now - t > _MIXED_FORK_TTL]:
-            del _mixed_fork_registry[k]
-        erledigt = mid in _mixed_fork_registry
-    if erledigt:
-        if verdeckt and _verteiler_moeglich(header_rcpts):
-            # Der Kopf nennt eine eigene Adresse ohne Postfach, also womöglich einen Verteiler. Dann sind diese
-            # Empfänger seine Mitglieder und über ihn schon beliefert; ein zweiter Versand wäre doppelt.
-            log.warning("Mixed-fork: MID %.24s schon an alle Kopf-Empfänger versandt; %s stehen nicht im Kopf und "
-                        "gelten als Mitglieder eines Verteilers — nicht erneut versandt", mid, verdeckt)
-        elif verdeckt:
-            if _senden_an(verdeckt):
-                stats.increment("graph_api_calls")
-                log.info("Mixed-fork: MID %.24s — Blindkopie an %s nachgereicht", mid, verdeckt)
-            else:
-                _fail_delivery(mail_from, verdeckt, content_bytes, "Graph: Blindkopie nicht zugestellt",
-                               queue_on_failure)
-        else:
-            log.info("Mixed-fork: sibling fork for MID %.24s already covered by a "
-                     "confirmed send-to-all — dropping %s (Reply-All preserved)",
-                     mid, rcpt_tos)
-        return True
-
-    if not header_rcpts:
-        return False  # nothing to expand to -> deliver scoped (fail-safe)
-
-    log.info("Mixed-fork: first fork for MID %.24s — send-to-all %s -> %s "
-             "(signed, full headers)", mid, rcpt_tos, header_rcpts)
-    if _senden_an(header_rcpts + verdeckt):
+    if not _message_id(content_bytes) or not header_rcpts or _belege(content_bytes):
+        return False
+    # Wer nur im Umschlag steht (Blindkopie, aufgelöster Verteiler), geht mit, unsichtbar für die anderen.
+    alle = header_rcpts + _nur_im_umschlag(rcpt_tos, content_bytes)
+    log.info("Mixed-fork: erster Teil %s — Versand an alle: %s", rcpt_tos, alle)
+    _ct = _em.message_from_bytes(content_bytes).get_content_type().lower()
+    if force_mime or _ct in ("multipart/signed", "application/pkcs7-mime"):
+        ok = graph_reinject.send_via_graph_mime(mail_from, alle, content_bytes)
+    else:
+        ok = graph_reinject.send_via_graph(mail_from, alle, content_bytes)
+    if ok:
         stats.increment("graph_api_calls")
-        with _mixed_fork_lock:
-            _mixed_fork_registry[mid] = _time.monotonic()  # confirm -> siblings drop
+        _belegen(content_bytes, alle)
         return True
-
-    # Send-to-all FAILED — do NOT register (so a sibling can retry and no fork
-    # drops into a hole). Fall through to scoped delivery of THIS fork.
-    log.warning("Mixed-fork: send-to-all failed for MID %.24s — delivering this "
-                "fork scoped instead (fail-safe, no loss)", mid)
+    log.warning("Mixed-fork: Versand an alle gescheitert — dieser Teil geht nur an %s", rcpt_tos)
     return False
-
-
-def _verteiler_moeglich(adressen: list[str]) -> bool:
-    """Nennt der Kopf eine eigene Adresse, zu der kein Postfach bekannt ist (Verteiler, Gruppe)? Unbekannt zählt mit."""
-    import exo_mailboxes
-    import intern
-    bekannt = exo_mailboxes.known_addresses()
-    return not bekannt or any(a not in bekannt and intern.ist_intern(a) for a in adressen)
 
 
 def _header_recipients(content_bytes: bytes) -> list[str]:
@@ -384,7 +374,8 @@ def _zustellen_und_festhalten(mail_from: str, rcpt_tos: list[str], content_bytes
     abgelehnt: dict = {}
     try:
         try:
-            weg = _senden(mail_from, rcpt_tos, content_bytes, force_mime, queue_on_failure)
+            with _nacheinander(content_bytes):
+                weg = _senden(mail_from, rcpt_tos, content_bytes, force_mime, queue_on_failure)
         except Exception as exc:                              # noqa: BLE001
             # Ein Zustellweg ließ eine Ausnahme durch, statt selbst
             # `_fail_delivery` zu rufen (etwa Token-Abruf im 587-Weg). Ginge sie
@@ -454,6 +445,18 @@ def _zustellen_und_festhalten(mail_from: str, rcpt_tos: list[str], content_bytes
         except Exception as exc:                              # noqa: BLE001
             log.warning("held_mails: Zustellung nicht vermerkt: %s", exc)
     return weg, len(zugestellt) == len(rcpt_tos) and bool(rcpt_tos)
+
+
+@contextlib.contextmanager
+def _nacheinander(content_bytes: bytes):
+    """Teile derselben Mail nacheinander zustellen: Sie kommen im selben Augenblick an, und der zweite muss sehen, wen
+    der erste schon beliefert hat (_belegt). Andere Mails warten nicht."""
+    if settings_store.reinject_mode() not in ("graph", "graph_plus"):
+        yield
+        return
+    import graph_reinject
+    with graph_reinject._versand_sperre(_message_id(content_bytes), ["alle teile dieser mail"]):
+        yield
 
 
 def _senden(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
@@ -639,6 +642,16 @@ def _senden(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
                          "sie voraussichtlich ab", mail_from)
             stats.increment("gruppe_smarthost")
 
+    if mode in ("graph", "graph_plus") and _sender_internal:
+        offen = _noch_offen(rcpt_tos, content_bytes)
+        if len(offen) < len(rcpt_tos):
+            stats.increment("duplikat_unterdrueckt")
+            log.info("Teil einer geteilten Mail: %s stehen schon in einer bestätigten Sendung, offen: %s",
+                     [r for r in rcpt_tos if r not in offen], offen or "niemand")
+            rcpt_tos = offen
+            if not offen:
+                return None
+
     _geteilt = _is_bifurcated(rcpt_tos, content_bytes)
     # Wer nur im Umschlag steht (Blindkopie), darf in keinem Kopf auftauchen. Nur SMTP trennt beides; Graph liest die
     # Empfänger aus den Köpfen und bekommt sie deshalb als Bcc (graph_reinject).
@@ -655,6 +668,7 @@ def _senden(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
                      else "Empfänger nur im Umschlag (Blindkopie)", rcpt_tos)
             if smtp_submit.deliver_outbound_as_sender(mail_from, rcpt_tos, content_bytes):
                 stats.increment("gemischt_587")
+                _belegen(content_bytes, [r for r in rcpt_tos if r.strip().lower() not in smtp_senden.abgelehnte()], graph=False)
                 return
             stats.increment("gemischt_ersatzweg")
 
@@ -675,7 +689,7 @@ def _senden(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
         if not _geteilt:
             pass                    # nur Blindkopie: unten normal über Graph, mit Bcc
         elif fork_mode == "send_to_all":
-            if _handle_mixed_fork(mail_from, rcpt_tos, content_bytes, force_mime, queue_on_failure):
+            if _handle_mixed_fork(mail_from, rcpt_tos, content_bytes, force_mime):
                 return
             log.info("Mixed-fork send_to_all not applicable/failed — scoped %s "
                      "delivery for %s (fail-safe)", mode, rcpt_tos)
@@ -696,6 +710,8 @@ def _senden(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
             ok = graph_reinject.send_via_graph(mail_from, rcpt_tos, content_bytes)
         if ok:
             stats.increment("graph_api_calls")
+            if _sender_internal:
+                _belegen(content_bytes, rcpt_tos)
             return
         if settings_store.get("GRAPH_SMTP_FALLBACK"):
             log.warning("Graph re-inject failed — falling back to SMTP (GRAPH_SMTP_FALLBACK enabled)")
@@ -720,11 +736,13 @@ def _senden(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
             import graph_reinject
             if graph_reinject.send_via_graph_mime(mail_from, rcpt_tos, content_bytes):
                 stats.increment("graph_api_calls")
+                _belegen(content_bytes, rcpt_tos)
                 return WEG_GRAPH_MIT_KOPIE
             log.warning("Graph++: sendMail für %s fehlgeschlagen — Rückfall auf "
                         "Ablage im Posteingang (ohne Posteingangsregeln)", mail_from)
             imap_failed = [r for r in rcpt_tos
                            if not _eingang_ablegen(r, content_bytes, mail_from)]
+            _belegen(content_bytes, [r for r in rcpt_tos if r not in imap_failed], graph=False)
             if imap_failed:
                 _grund = graph_reinject.fehlergrund(mail_from)
                 _fail_delivery(mail_from, imap_failed, content_bytes,

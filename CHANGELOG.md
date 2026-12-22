@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.89 — 2026-12-22 — Blindkopie-Empfänger gehen in den Graph-Modi nicht mehr leer aus
+
+- Exchange übergibt eine Mail mit Blindkopie in mehreren Teilen. Ging der erste Teil über Graph an alle aus der An-Liste, verwarf das Gateway die übrigen als schon erledigt, auch den mit der Blindkopie. Dieser Empfänger bekam die Mail nicht. Betroffen waren der Modus Graph und Graph++, wenn Port 587 nicht zustellen konnte.
+- Das Gateway führt jetzt je Mail Buch, für wen Exchange sie angenommen hat. Ein Teil entfällt nur für diese Empfänger, alle anderen werden beliefert. Teile derselben Mail stellt es nacheinander zu.
+- Bei einer Mail an einen Verteiler mit internen und externen Mitgliedern kann in diesen Fällen ein Mitglied die Mail doppelt bekommen. Das Gateway sieht nicht, wen Exchange über den Verteiler schon beliefert hat, und stellt im Zweifel zu.
+
+**Zu tun:** Nichts weiter als das Update. In den Modi Graph und Graph++ empfiehlt es sich bald.
+
 ## v1.17.88 — 2026-12-22 — Zugriff der Gateway-App auf Postfächer einschränken
 
 - Microsoft gibt Anwendungsrechte für den ganzen Tenant: Die App des Gateways darf damit auf jedes Postfach zugreifen. Unter *Einrichtung → Zugriff der App auf Postfächer* lässt sich das jetzt auf die Postfächer begrenzen, die das Gateway braucht, und ebenso wieder aufheben. Ab Werk bleibt es aus.
@@ -52,7 +60,6 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 - In den Modi Graph und Graph++ konnte ein Blindkopie-Empfänger im An-Feld stehen und war damit für alle Empfänger sichtbar. Graph kennt keinen getrennten Umschlag, und das Gateway trug Empfänger ohne Kopfzeile unter „An“ ein. Sie stehen jetzt nur noch im Bcc-Feld.
 - In Graph++ geht Post mit Blindkopie über Port 587. Dort sind Umschlag und Kopfzeilen getrennt, und die An-Liste bleibt vollständig.
-- Ging eine Mail an interne und externe Empfänger zugleich über Graph, konnte ein Blindkopie-Empfänger leer ausgehen. Er bekommt sie jetzt. Nennt die An-Liste zugleich einen Verteiler, lässt sich die Blindkopie nicht sicher von dessen Mitgliedern unterscheiden; dann steht ein Hinweis im Protokoll.
 - Der Modus SMTP war nicht betroffen.
 
 **Zu tun:** Nichts weiter als das Update. In den Modi Graph und Graph++ empfiehlt es sich bald.

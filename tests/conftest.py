@@ -180,6 +180,8 @@ def _contextvars_zuruecksetzen():
         m = sys.modules.get(modul)
         if m is not None and hasattr(m, name):
             getattr(m, name).set(vorgabe)
+    if "reinject" in sys.modules:
+        sys.modules["reinject"]._belegt.clear()             # bestätigte Empfänger je Message-ID aus dem vorigen Test
     yield
 
 
