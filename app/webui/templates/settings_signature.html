@@ -757,7 +757,7 @@ function _customVarRow(name, entraField) {
     <input type="text" placeholder="varname" value="${escAttr(name)}" aria-label="Variablenname"
            style="width:140px;font-family:monospace;font-size:13px" class="cv-name"
            oninput="this.value=this.value.replace(/[^a-zA-Z0-9_]/g,'');_cvNamenZeigen(this.closest('.custom-var-row'))">
-    <select class="cv-field" style="flex:1;min-width:220px;max-width:340px;font-size:13px;padding:4px 6px;border:1px solid #d1d5db;border-radius:6px">
+    <select class="cv-field" aria-label="Woher der Wert kommt" style="flex:1;min-width:220px;max-width:340px;font-size:13px;padding:4px 6px;border:1px solid #d1d5db;border-radius:6px">
       <option value="">— manuell (Override/Gruppe) —</option>
       ${opts}
     </select>
@@ -836,7 +836,7 @@ function _orBuildVarSelect(sel) {
     for (const v of custom) h += `<option value="${esc(v.key)}"${sel===v.key?' selected':''}>${esc(v.label)}</option>`;
     h += '</optgroup>';
   }
-  return `<select class="or-var" style="width:100%">${h}</select>`;
+  return `<select class="or-var" aria-label="Variable" style="width:100%">${h}</select>`;
 }
 
 function _orBuildEmailCell(email) {
@@ -851,8 +851,8 @@ function _orBuildEmailCell(email) {
   opts += `<option value="__manual__"${manSel}>✏ Eigene Adresse…</option>`;
   const txtHide = (!known && email) ? '' : 'display:none;';
   const txtVal = (!known && email) ? ` value="${esc(email)}"` : '';
-  return `<div><select class="or-email-sel" style="width:100%" onchange="_orEmailChange(this)">${opts}</select>`
-       + `<input type="email" class="or-email-txt" placeholder="user@example.com" style="${txtHide}margin-top:4px;width:100%"${txtVal}></div>`;
+  return `<div><select class="or-email-sel" aria-label="Postfach" style="width:100%" onchange="_orEmailChange(this)">${opts}</select>`
+       + `<input type="email" class="or-email-txt" aria-label="Eigene Adresse" placeholder="user@example.com" style="${txtHide}margin-top:4px;width:100%"${txtVal}></div>`;
 }
 
 function _orEmailChange(sel) {

@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.81 — 2026-12-22 — Postfächer in den Vorschauen suchen, Felder mit Namen
+
+- Richtlinienergebnis, Was-wäre-wenn-Vorschau und Vorlagen-Editor: Bei mehr als 15 Postfächern steht über der Auswahl ein Suchfeld für Name oder Adresse.
+- Alle Auswahlfelder tragen einen Namen. Im Vorlagen-Editor führt ein Klick auf die Beschriftung ins Feld, und Vorleseprogramme nennen sie.
+
+**Zu tun:** Nichts.
+
 ## v1.17.80 — 2026-12-22 — Kleine Verbesserungen an Oberfläche und Anzeige
 
 - Übersicht: Die Zeile „TLS / Let's Encrypt“ führt mit einem Klick zum TLS-Zertifikat und seiner Erneuerung.

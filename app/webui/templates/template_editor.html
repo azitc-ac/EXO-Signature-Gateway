@@ -374,7 +374,7 @@
       <!-- Wer schreibt: bei „im Auftrag von“ eines geteilten Postfachs eine andere
            Person als der Inhaber — füllt bearbeiter.* und die Bedingung
            „nur wenn jemand für das Postfach schreibt“ wie im Betrieb. -->
-      <select id="preview-bearbeiter-sel" title="Wer schreibt — für bearbeiter.* und „im Auftrag von“"
+      <select id="preview-bearbeiter-sel" aria-label="Wer schreibt" title="Wer schreibt — für bearbeiter.* und „im Auftrag von“"
         style="font-size:12px;padding:4px 8px;border:1px solid #d1d5db;border-radius:4px"
         onchange="refreshPreview()">
         <option value="">— schreibt: Inhaber selbst —</option>
@@ -1091,8 +1091,7 @@ function unterPicker(bid, seite, typen) {
 function buildBlockForm(b) {
   const t = b.type;
   let rows = '';
-  const row = (label, input) =>
-    `<div class="prop-row"><label>${esc(label)}</label><div>${input}</div></div>`;
+  const row = beschriftet;
   const txt = (name, val, placeholder) =>
     `<input type="text" name="${esc(name)}" value="${escAttr(val||'')}" placeholder="${escAttr(placeholder||'')}" data-bid="${escAttr(b.id)}" onchange="blockPropChange(this)">`;
   const chk = (name, val) =>
@@ -1125,10 +1124,12 @@ function buildBlockForm(b) {
       class="lang-eingabe${code ? ' code' : ''}"${code ? ' spellcheck="false"' : ''}
       oninput="langWachsen(this)" onchange="blockPropChange(this)">${esc(val||'')}</textarea>`;
   };
-  const rowWeit = (label, feld) =>
-    `<div class="prop-row weit"><div class="weit-kopf"><label>${esc(label)}</label>`
-    + `<button type="button" class="btn secondary btn-sm" onclick="grossBearbeiten(this)">Groß bearbeiten</button></div>`
-    + feld + `</div>`;
+  const rowWeit = (label, feld) => {
+    const f = mitFeldId(feld);
+    return `<div class="prop-row weit"><div class="weit-kopf"><label${f.fuer}>${esc(label)}</label>`
+      + `<button type="button" class="btn secondary btn-sm" onclick="grossBearbeiten(this)">Groß bearbeiten</button></div>`
+      + f.html + `</div>`;
+  };
 
   // Die zwei Begriffe, die es gibt — und nur diese zwei, für alle Bausteine
   // gleich ("Präfix" und "Anzeigetext").
@@ -1337,10 +1338,26 @@ function buildBlockForm(b) {
   return rows;
 }
 
+// Zeile des Eigenschaftenbereichs. Die Beschriftung gehört zum ersten Feld der Zeile (Klick darauf, Vorleseprogramme).
+let _feldNr = 0;
+function mitFeldId(html) {
+  let id = '';
+  const neu = html.replace(/<(input|select|textarea)\b([^>]*)>/, (ganz, art, rest) => {
+    const m = /\bid="([^"]+)"/.exec(rest);
+    id = m ? m[1] : 'feld-' + (++_feldNr);
+    return m ? ganz : `<${art} id="${id}"${rest}>`;
+  });
+  return {html: neu, fuer: id ? ` for="${id}"` : ''};
+}
+function beschriftet(label, input) {
+  const f = mitFeldId(input);
+  return `<div class="prop-row"><label${f.fuer}>${esc(label)}</label><div>${f.html}</div></div>`;
+}
+
 function bedingungZeile(b) {
   const wert = BEDINGUNG_TEXT[b.bedingung || ''] ? (b.bedingung || '') : '';
   return `<div class="prop-row"><label>Anzeigen wenn</label><div>`
-    + `<select name="bedingung" data-bid="${escAttr(b.id)}" onchange="blockPropChange(this)">`
+    + `<select name="bedingung" aria-label="Anzeigen wenn" data-bid="${escAttr(b.id)}" onchange="blockPropChange(this)">`
     + Object.entries(BEDINGUNG_TEXT).map(([v, l]) =>
         `<option value="${escAttr(v)}"${v === wert ? ' selected' : ''}>${esc(l)}</option>`).join('')
     + `</select></div></div>`;
@@ -1678,7 +1695,7 @@ function verschiebeZeile(b) {
   const ziele = verschiebeZiele(b);
   if (!ziele.length) return '';
   return `<div class="prop-row"><label>Verschieben nach</label><div>`
-    + `<select data-bid="${escAttr(b.id)}" onchange="bausteinVerschieben(this)">`
+    + `<select aria-label="Verschieben nach" data-bid="${escAttr(b.id)}" onchange="bausteinVerschieben(this)">`
     + `<option value="">— Ziel wählen —</option>`
     + ziele.map(z => `<option value="${escAttr(z.wert)}">${esc(z.text)}</option>`).join('')
     + `</select></div></div>`;
@@ -2211,7 +2228,7 @@ function _importZeile(v, i) {
   const artWechsel = v.art_vorhanden && v.art_vorhanden !== v.art;
   if (v.fehler) status = '<span class="field-msg" data-state="err" style="margin:0">' + esc(v.fehler) + '</span>';
   else if (!v.vorhanden) status = 'neu';
-  else status = '<select class="import-aktion" style="font-size:12px" onchange="_importAktion(this)">'
+  else status = '<select class="import-aktion" aria-label="Was mit der vorhandenen Vorlage geschieht" style="font-size:12px" onchange="_importAktion(this)">'
       + '<option value="umbenennen">gibt es schon — umbenennen in:</option>'
       + (v.reserviert || artWechsel ? '' : '<option value="ueberschreiben">gibt es schon — überschreiben</option>')
       + '</select> <input type="text" class="import-ziel" value="' + escAttr(v.vorschlag || '') + '" '

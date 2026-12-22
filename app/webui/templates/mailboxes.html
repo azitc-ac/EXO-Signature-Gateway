@@ -2636,8 +2636,8 @@ function _varRow(name, wert) {
             esc(n) + (undef ? ' (nicht definiert)' : '') + '</option>';
   });
   row.innerHTML =
-    '<select class="vars-name" style="flex:0 0 200px;font-size:12px;padding:4px 6px;border:1px solid #d1d5db;border-radius:4px">' + opts + '</select>' +
-    '<input type="text" class="vars-wert" placeholder="Wert" ' +
+    '<select class="vars-name" aria-label="Variable" style="flex:0 0 200px;font-size:12px;padding:4px 6px;border:1px solid #d1d5db;border-radius:4px">' + opts + '</select>' +
+    '<input type="text" class="vars-wert" aria-label="Wert der Variablen" placeholder="Wert" ' +
       'autocapitalize="off" autocorrect="off" spellcheck="false" ' +
       'value="' + escAttr(wert || '') + '" style="flex:1;font-size:12px;padding:4px 6px;border:1px solid #d1d5db;border-radius:4px">' +
     '<button class="btn secondary btn-sm" onclick="this.parentNode.remove()" title="Zeile entfernen">✕</button>';

@@ -102,6 +102,39 @@ function sigVorschau(box, html) {
  * (`vorgabe`) geht vor, sonst das zuletzt gewählte bzw. erste Postfach.
  * Liefert, ob ein Postfach gewählt ist.
  */
+/* Suchfeld über einer langen Postfachauswahl (Baustein personenAuswahl). Die Liste selbst bleibt: Wer sie
+ * lieber aufklappt, kann das weiter. Bei wenigen Einträgen bleibt das Feld unsichtbar. */
+const SUCHFELD_AB = 15;
+/* global personenAuswahl */
+function auswahlSuchfeld(sel) {
+  if (!sel || typeof personenAuswahl !== 'function' || document.getElementById(sel.id + '-suche')) return;
+  const huelle = document.createElement('span'), feld = document.createElement('input');
+  huelle.className = 'pa-huelle auswahl-suche';
+  feld.type = 'text';
+  feld.id = sel.id + '-suche';
+  feld.placeholder = 'Name oder Adresse suchen';
+  feld.setAttribute('aria-label', (sel.labels && sel.labels[0] ? sel.labels[0].textContent.trim()
+    : sel.getAttribute('aria-label') || 'Postfach') + ' suchen');
+  feld.autocomplete = 'off';
+  huelle.appendChild(feld);
+  sel.before(huelle);
+  personenAuswahl(feld, {
+    eintraege: () => Array.from(sel.options).filter(o => o.value).map(o => {
+      const m = /^(.*) <([^>]+)>$/.exec(o.textContent);
+      return {wert: o.value, name: m ? m[1] : o.textContent, adresse: o.value};
+    }),
+    waehlen: (wert) => {
+      sel.value = wert;
+      feld.value = '';
+      sel.dispatchEvent(new Event('change', {bubbles: true}));
+    },
+    leerText: 'Kein Postfach passt.',
+  });
+  const zeigen = () => { huelle.hidden = sel.options.length <= SUCHFELD_AB; };
+  zeigen();
+  new MutationObserver(zeigen).observe(sel, {childList: true});
+}
+
 /* global vorschauPostfachWaehlen */  // common.js — alle drei Seiten erben es über base.html
 function vorschauPostfaecherFuellen(sel, schreibt, postfaecher, vorgabe) {
   const adressen = [];
@@ -112,6 +145,8 @@ function vorschauPostfaecherFuellen(sel, schreibt, postfaecher, vorgabe) {
     sel.appendChild(o);
     adressen.push(m.email);
   });
+  auswahlSuchfeld(sel);
+  auswahlSuchfeld(schreibt);
   if (schreibt) Array.from(sel.options).slice(1).forEach(o => schreibt.appendChild(o.cloneNode(true)));
   if (vorgabe && adressen.includes(vorgabe)) {
     sel.value = vorgabe;
