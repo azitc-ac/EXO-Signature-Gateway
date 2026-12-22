@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.67 — 2026-12-22 — Preisliste 1.6: Zertifikate mit einem und zwei Jahren Laufzeit
+
+- Die Preisliste nennt für S/MIME-Zertifikate von Certum beide Laufzeiten mit Preis: 12,90 € für ein Jahr, 19,90 € für zwei Jahre, jeweils netto. Die Preise stehen unter Vorbehalt, maßgeblich ist der Katalog. Bisher stand dort nur ein Hinweis auf ihn.
+- Der Verweis auf den Katalog ist anklickbar und führt direkt zu Einstellungen → Anbindung & Lizenzen → Zertifikatsbezug.
+
+**Zu tun:** Nichts. Die Preisliste dient der Information, eine Zustimmung ist nicht nötig.
+
 ## v1.17.66 — 2026-12-22 — Neue Bedingungen für den Zertifikatsbezug erscheinen als Banner
 
 - Gilt am Hub eine neue Fassung der Bedingungen für den Zertifikatsbezug, zeigt das Gateway auf jeder Seite ein Banner und legt die Aufgabe „Geänderten Vertragsbedingungen zustimmen“ an. „Lesen und zustimmen“ öffnet den Text, zugestimmt wird direkt dort. Bisher fiel eine neue Fassung erst auf, wenn eine Bestellung oder automatische Erneuerung abgelehnt wurde, und die Zustimmung stand nur unter Einstellungen → Anbindung & Lizenzen.

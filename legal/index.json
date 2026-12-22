@@ -33,10 +33,10 @@
     },
     "price-list": {
       "de": {
-        "path": "de/preisliste-v1.5.md",
+        "path": "de/preisliste-v1.6.md",
         "title": "Preisliste"
       },
-      "version": "1.5"
+      "version": "1.6"
     },
     "product-privacy": {
       "de": {

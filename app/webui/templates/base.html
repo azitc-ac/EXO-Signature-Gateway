@@ -682,7 +682,12 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
       // willkürlich (Zeile bricht mitten im Satz, dann nochmal durch den Viewport).
       // Deshalb: Absätze zusammenfügen und normal umbrechen lassen.
       // Markdown gerendert anzeigen (pre-wrap abschalten) …
-      function _setMarkdown(el, md) { el.classList.add('md'); el.innerHTML = _mdToHtml(md); }
+      function _setMarkdown(el, md) { el.classList.add('md'); el.innerHTML = _rechtstextHtml(md); }
+      // Rechtstexte verweisen auf Stellen im Gateway: [Text](/pfad#anker). Nur eigene Pfade, der Text ist da
+      // schon maskiert. Auf der öffentlichen Seite des Hubs steht an derselben Stelle nur der Text.
+      function _rechtstextHtml(md) {
+        return _mdToHtml(md).replace(/\[([^\]\[]+)\]\((\/(?!\/)[\w\/#-]*)\)/g, '<a href="$2" style="color:#0369a1">$1</a>');
+      }
       // … bzw. Klartext unverändert (CA-Bedingungen kommen als Fließtext, kein Markdown)
       // Klartext-Bedingungen (CA-Bezug) umbrechen. Der Quelltext ist hart auf ~76
       // Zeichen umbrochen; mit white-space:pre-wrap kämen auf schmalen Schirmen die

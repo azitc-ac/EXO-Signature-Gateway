@@ -1,6 +1,6 @@
 # Preisliste EXO Signature Gateway und EXO Signature Hub
 
-**Version 1.5 — Stand 30. November 2026**
+**Version 1.6 — Stand 22. Dezember 2026**
 
 Alle Preise verstehen sich in Euro zuzüglich der gesetzlichen Umsatzsteuer und
 gelten gegenüber Unternehmern i.S.d. § 14 BGB, juristischen Personen und
@@ -10,6 +10,8 @@ rechtsfähigen Personengesellschaften.
 
 ## Änderungen gegenüber früheren Fassungen
 
+- **1.6 (22. Dezember 2026)** — Abschnitt 2: S/MIME-Zertifikate mit einem und mit
+  zwei Jahren Laufzeit, jeweils mit Preis und Verweis auf den Katalog.
 - **1.5 (30. November 2026)** — Abschnitt 5 neu: Support auf Anfrage für 150,00
   € je Stunde, Abrechnung im 15-Minuten-Takt; Hilfe aus Kulanz bleibt
   unentgeltlich und ohne Anspruch. Klargestellt, dass die Mangelbeseitigung bei
@@ -103,11 +105,12 @@ Bestellvorgang zu akzeptieren.
 
 | Produkt | Validierung | Laufzeit | Preis |
 |---|---|---|---|
-| Certum S/MIME | Mailbox-validiert | 1 Jahr | Richtpreis im Katalog (unter Vorbehalt) |
+| Certum S/MIME | Mailbox-validiert | 1 Jahr | 12,90 € je Zertifikat |
+| Certum S/MIME | Mailbox-validiert | 2 Jahre | 19,90 € je Zertifikat |
 
-Die Richtpreise (unter Vorbehalt) stehen im Zertifikats-Katalog des Gateways
-unter *Anbindung → Zertifikatsbezug*. Verbindlich werden sie, sobald die
-Anbindung der jeweiligen Zertifizierungsstelle abgeschlossen ist.
+Der Preis gilt für die gesamte Laufzeit. Preise unter Vorbehalt, maßgeblich ist
+der Katalog. Er steht im Gateway unter
+[Einstellungen → Anbindung & Lizenzen → Zertifikatsbezug](/settings/connect#zertifikatskatalog).
 
 ---
 
@@ -254,4 +257,4 @@ Lizenzbedingungen der jeweils genutzten Edition.
 Alexander Zarenko - IT Consulting
 Triebelsstraße 4, 52066 Aachen
 
-*Version 1.5 — 30. November 2026*
+*Version 1.6 — 22. Dezember 2026*

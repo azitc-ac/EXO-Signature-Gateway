@@ -201,7 +201,7 @@
   <div id="acct-msg" class="msg" style="display:none;margin-top:8px"></div>
 </div>
 
-<div class="settings-card" style="margin-bottom:18px">
+<div class="settings-card" id="zertifikatskatalog" style="margin-bottom:18px">
   <h2 style="margin-top:0">Zertifikatsbezug
     <span class="muted" style="font-size:13px;font-weight:400">— kostenpflichtig</span>
     {% if hub_cert_registered %}<span class="conn-badge conn-wait" id="cert-header-badge">Prüfe Berechtigung…</span>
@@ -906,6 +906,10 @@ async function certViewTerms() {
   return knopfAktion(klickKnopf(), '', async () => { await _openTermsModal(true);
   });
 }
+// Verweis im Text auf eine Stelle dieser Seite: Fenster schließen, sonst verdeckt es das Ziel.
+document.addEventListener('click', function (e) {
+  if (e.target.closest && e.target.closest('#terms-text a[href*="#"]')) _termsClose();
+});
 function _termsClose(){ document.getElementById('terms-modal').style.display='none'; }
 async function _termsConfirm() {
   return knopfAktion(klickKnopf(), '', async () => {
@@ -2011,7 +2015,7 @@ window.legalPrintDoc = async function(docId){
       + '</style></head><body>'
       + '<div class="wd-bar"><button onclick="window.print()">Als PDF speichern / Drucken</button>'
       + '<span>' + esc(titel) + '</span></div>'
-      + _mdToHtml(d.text)
+      + _rechtstextHtml(d.text)
       + '</body></html>';
     try { win.document.open(); win.document.write(seite); win.document.close(); } catch(e){ alert('Konnte Druckansicht nicht öffnen.'); }
   });

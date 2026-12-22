@@ -5072,3 +5072,28 @@ def test_neue_zertifikatsbedingungen_banner_lesen_zustimmen(seite, monkeypatch, 
         assert angenommen == ["3"] and pg.locator(banner).count() == 0
     finally:
         aufgaben.vergessen()
+
+
+# ── Preisliste: Verweis auf den Katalog ──────────────────────────────────────
+
+def test_preisliste_fuehrt_zum_katalog(seite, monkeypatch):
+    """Der Verweis im Text springt zum Zertifikatsbezug und das Fenster verdeckt das Ziel nicht, auch beim zweiten Mal."""
+    import legal_consent
+    monkeypatch.setattr(legal_consent, "_LEGAL_DIR", WURZEL / "legal")
+    pg = seite("/settings/connect", breite=1100)
+    for _ in range(2):
+        pg.evaluate("() => window.scrollTo(0, document.body.scrollHeight)")
+        pg.evaluate("() => legalViewDoc('price-list')")
+        verweis = pg.locator("#terms-text a", has_text="Zertifikatsbezug")
+        verweis.wait_for()
+        text = pg.locator("#terms-text").inner_text()
+        assert "12,90 €" in text and "19,90 €" in text and "](/" not in text
+        verweis.click()
+        pg.wait_for_function("""() => { const o = document.getElementById('zertifikatskatalog').getBoundingClientRect().top;
+          return getComputedStyle(document.getElementById('terms-modal')).display === 'none' && o >= 0 && o < innerHeight / 2; }""")
+
+
+def test_rechtstext_verweist_nur_auf_eigene_pfade(seite):
+    pg = seite("/settings/connect", breite=1100)
+    html = pg.evaluate("""() => _rechtstextHtml('[a](/settings#x) [b](javascript:alert(1)) [c](//fremd.example) [<img src=x>](/y)')""")
+    assert html.count("<a ") == 2 and 'href="/settings#x"' in html and "<img" not in html

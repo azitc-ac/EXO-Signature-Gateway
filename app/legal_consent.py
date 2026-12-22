@@ -37,9 +37,9 @@ CURRENT_DOCUMENTS: dict[str, dict] = {
         "path_de": "de/zahlungsbedingungen-rechnung-v1.1.md",
     },
     "price-list": {
-        "version": "1.5",
+        "version": "1.6",
         "label_de": "Preisliste",
-        "path_de": "de/preisliste-v1.5.md",
+        "path_de": "de/preisliste-v1.6.md",
         "no_consent_required": True,
     },
     # Eine Datenschutzerklärung ist eine INFORMATION nach Art. 13/14 DSGVO, keine
