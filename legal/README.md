@@ -48,20 +48,14 @@ Abgelöste Fassungen bleiben über die Git-Historie zugänglich.
 
 ## Aktuelle Versionen
 
-**Einzige Quelle ist `CURRENT_DOCUMENTS` in `app/legal_consent.py`.** Dort stehen
-Version, Anzeigename, Dateiname und — über `no_consent_required` —
-ob das Dokument zustimmungspflichtig ist.
+**Maßgeblich ist der EXO Signature Hub.** Angebundene Gateways fragen dort ab,
+welche Fassung gilt, und zeigen deren Text (`app/rechtstexte.py`). Hier liegt der
+Stand der Auslieferung als Rückfall: für die Zustimmung vor der Anbindung und für
+Gateways ohne Anbindung.
+
+`CURRENT_DOCUMENTS` in `app/legal_consent.py` nennt zu diesem Stand Fassung,
+Anzeigename, Dateiname und ob ein Dokument zustimmungspflichtig ist.
 
 Eine Tabelle der Fassungen steht hier bewusst nicht: Sie müsste von Hand
-nachgezogen werden und könnte vom Code abweichen.
-
-Abgeleitete Formen, beide erzeugt und nicht gepflegt:
-
-* `legal/index.json` — maschinenlesbar; der Hub liest sie und leitet daraus ab,
-  was er unter `/legal/…` öffentlich ausliefert.
-* die Kopie für den Hub unter `legal/`.
-
-Beides erzeugt `python3 tools/legal-sync-check.py --fix`. Ohne `--fix` meldet das
-Skript Abweichungen und beendet sich mit Exit-Code 1.
-`tests/test_legal_index.py` prüft zusätzlich im Gateway, dass `index.json` und
-Registry sich decken und jede genannte Datei existiert.
+nachgezogen werden und könnte abweichen. `tools/legal-sync-check.py` vergleicht
+den Rückfall mit der Quelle und übernimmt mit `--fix` neue Fassungen.

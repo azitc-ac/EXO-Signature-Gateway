@@ -46,6 +46,7 @@ schritt "pip-audit (Lock-Datei)" "$PY" -m pip_audit -r app/requirements.lock --n
 schritt "bandit (hohe Schwere, hohe Sicherheit)" "$PY" -m bandit -q -r app -lll -iii
 schritt "ruff (F, ohne F401/F811)" "$PY" -m ruff check app --select F --ignore F401,F811
 schritt "driftcheck (Gateway und Relay)" "$PY" tools/driftcheck.py --relay "$RELAY"
+schritt "Rechtstexte wie in der Quelle (HUB_BAUM)" "$PY" tools/legal-sync-check.py
 schritt "darkcheck" "$PY" tools/darkcheck.py app/webui/templates app/webui/static/dark-mode.css
 schritt "cssklassencheck" "$PY" tools/cssklassencheck.py
 schritt "zeilencheck" "$PY" tools/zeilencheck.py

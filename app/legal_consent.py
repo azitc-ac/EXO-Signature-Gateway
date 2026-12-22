@@ -1,6 +1,8 @@
 """Consent tracking for legal documents (SQLite, append-only).
 
-Documents live in /app/legal/{lang}/ and are baked into the image.
+Documents live in /app/legal/{lang}/ and are baked into the image. Für angebundene Gateways gilt die Fassung des Hubs
+(rechtstexte.py); CURRENT_DOCUMENTS nennt den ausgelieferten Stand. Die GELTENDE Fassung liefert `fassung()`, nie der
+Eintrag in CURRENT_DOCUMENTS.
 Consent records are stored in /app/data/legal_consent.db.
 
 Context → required document IDs:
@@ -126,18 +128,33 @@ def _doc_path(doc_id: str, lang: str = "de") -> Path | None:
     return _LEGAL_DIR / doc["path_de"]
 
 
+def _geltend(doc_id: str) -> tuple[str, bytes]:
+    """(Fassung, Text) — vom Hub, sonst wie ausgeliefert. Fassung und Text immer zusammen aus EINER Quelle."""
+    doc = CURRENT_DOCUMENTS.get(doc_id)
+    if not doc:
+        return "", b""
+    import rechtstexte
+    hub = rechtstexte.vom_hub(doc_id, doc["version"])
+    if hub:
+        return hub
+    p = _doc_path(doc_id, "de")
+    return doc["version"], (p.read_bytes() if p and p.exists() else b"")
+
+
+def fassung(doc_id: str) -> str:
+    """Geltende Fassung eines Dokuments, "" wenn unbekannt."""
+    return _geltend(doc_id)[0]
+
+
 def compute_document_hash(doc_id: str) -> str:
     """SHA-256 of the German (authoritative) document text."""
-    p = _doc_path(doc_id, "de")
-    if not p or not p.exists():
-        return ""
-    return hashlib.sha256(p.read_bytes()).hexdigest()
+    text = _geltend(doc_id)[1]
+    return hashlib.sha256(text).hexdigest() if text else ""
 
 
 def get_document_text(doc_id: str, lang: str = "de") -> str:
     """Read Markdown text (Deutsch — die einzige gepflegte Fassung)."""
-    p = _doc_path(doc_id)
-    return p.read_text(encoding="utf-8") if p and p.exists() else ""
+    return _geltend(doc_id)[1].decode("utf-8")
 
 
 def document_title(doc_id: str, lang: str = "de") -> str:
@@ -160,7 +177,7 @@ def current_versions() -> dict:
     eines Zustimmungsbelegs sonst nicht beurteilen können — sie würden einen
     Beleg über eine überholte Fassung durchgehen lassen.
     """
-    return {k: d["version"] for k, d in CURRENT_DOCUMENTS.items()}
+    return {k: fassung(k) for k in CURRENT_DOCUMENTS}
 
 
 def has_valid_consent(document_id: str) -> bool:
@@ -168,7 +185,7 @@ def has_valid_consent(document_id: str) -> bool:
     doc = CURRENT_DOCUMENTS.get(document_id)
     if not doc:
         return False
-    version = doc["version"]
+    version = fassung(document_id)
     h = compute_document_hash(document_id)
     if not h:
         return False
@@ -235,7 +252,7 @@ def offene_fassungen() -> list[dict]:
             offen.append({
                 "doc_id": doc_id,
                 "label_de": doc.get("label_de", doc_id),
-                "version": doc["version"],
+                "version": fassung(doc_id),
                 "content_hash": h,
                 "previous_version": frueher["version"],
                 "previous_accepted_at": frueher["accepted_at"],
@@ -258,7 +275,7 @@ def neue_informationen() -> list[dict]:
         for doc_id, doc in CURRENT_DOCUMENTS.items():
             if not doc.get("neu_melden") or has_valid_consent(doc_id) or not compute_document_hash(doc_id):
                 continue
-            neu.append({"doc_id": doc_id, "label_de": doc.get("label_de", doc_id), "version": doc["version"],
+            neu.append({"doc_id": doc_id, "label_de": doc.get("label_de", doc_id), "version": fassung(doc_id),
                         "content_hash": compute_document_hash(doc_id), "nur_info": True})
     return neu
 
@@ -272,7 +289,7 @@ def record_consent(document_id: str, version: str, content_hash: str,
                 for doc_id, doc in CURRENT_DOCUMENTS.items():
                     if doc.get("neu_melden") and doc_id != document_id:
                         c.execute("INSERT INTO consents (document_id, version, content_hash, context, accepted_by) "
-                                  "VALUES (?,?,?,?,?)", (doc_id, doc["version"], compute_document_hash(doc_id),
+                                  "VALUES (?,?,?,?,?)", (doc_id, fassung(doc_id), compute_document_hash(doc_id),
                                                          "bei Ersteinrichtung bekannt", ""))
             c.execute(
                 "INSERT INTO consents (document_id, version, content_hash, context, accepted_by) "
@@ -289,7 +306,7 @@ def consent_status_all() -> dict:
     """For each document: version, labels, accepted bool, accepted_at."""
     result: dict[str, dict] = {}
     for doc_id, doc in CURRENT_DOCUMENTS.items():
-        version = doc["version"]
+        version = fassung(doc_id)
         h = compute_document_hash(doc_id)
         accepted_at = None
         if h:
@@ -329,7 +346,7 @@ def get_consent_receipts_for_hub() -> list[dict]:
                 doc = CURRENT_DOCUMENTS.get(doc_id)
                 if not doc:
                     continue
-                version = doc["version"]
+                version = fassung(doc_id)
                 h = compute_document_hash(doc_id)
                 if not h:
                     continue
@@ -364,13 +381,13 @@ def avv_beleg() -> dict | None:
             row = c.execute(
                 "SELECT accepted_at, accepted_by FROM consents "
                 "WHERE document_id='dpa' AND version=? AND content_hash=? "
-                "ORDER BY id DESC LIMIT 1", (doc["version"], h)).fetchone()
+                "ORDER BY id DESC LIMIT 1", (fassung("dpa"), h)).fetchone()
     except Exception as e:                                   # noqa: BLE001
         log.error("legal_consent.avv_beleg: %s", e)
         return None
     if not row:
         return None
-    return {"doc_id": "dpa", "doc_version": doc["version"], "doc_hash": h,
+    return {"doc_id": "dpa", "doc_version": fassung("dpa"), "doc_hash": h,
             "accepted_at": row["accepted_at"], "accepted_by": row["accepted_by"] or ""}
 
 

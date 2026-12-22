@@ -940,8 +940,8 @@ def _teams_katalog() -> None:
 
 
 def _zert_bedingungen() -> None:
-    """Gilt am Hub eine neue Fassung der Bedingungen für den Zertifikatsbezug? Aufgabe und Banner lesen nur das
-    Gemerkte (zert_bedingungen.offen)."""
+    """Gilt am Hub eine neue Fassung der Bedingungen für den Zertifikatsbezug oder der übrigen Rechtstexte? Aufgaben und
+    Banner lesen nur das Gemerkte (zert_bedingungen.offen, rechtstexte.vom_hub)."""
     global _last_zert_bedingungen_run
     try:
         import asyncio
@@ -949,6 +949,12 @@ def _zert_bedingungen() -> None:
         asyncio.run(zert_bedingungen.auffrischen())
     except Exception as exc:                                    # noqa: BLE001
         log.warning("scheduler: Zertifikatsbedingungen nicht abgefragt: %s", exc)
+    try:
+        import asyncio
+        import rechtstexte
+        asyncio.run(rechtstexte.auffrischen())
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("scheduler: Rechtstexte nicht abgefragt: %s", exc)
     finally:
         _last_zert_bedingungen_run = time.monotonic()
 
@@ -1229,7 +1235,7 @@ LAUF_NAMEN = {
     "refresh_onprem_mailusers": "Lokale Postfächer abgleichen",
     "portal_zustellung": "Portal: Benachrichtigungen und Antworten",
     "teams_katalog": "Teams-Katalog",
-    "zert_bedingungen": "Bedingungen für den Zertifikatsbezug",
+    "zert_bedingungen": "Fassungen der Vertragstexte",
     "addin_katalog": "Add-in-Katalog",
     "sync_ooo": "Abwesenheitsabgleich",
     "sync_notbetrieb": "Notbetrieb abgleichen",

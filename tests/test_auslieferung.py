@@ -54,7 +54,7 @@ def test_was_das_image_kopiert_gilt_als_ausgeliefert():
 def test_host_und_azure_weg_gelten_als_ausgeliefert():
     for p in ("update-watcher.sh", "install-update-watcher.sh", "stand-auschecken.sh",
               "docker-compose.yml", "deploy/azure/cloud-init.yaml", "azure-vm-setup.ps1",
-              "tools/azure-vorlage.py", "legal/index.json"):
+              "tools/azure-vorlage.py", "legal/README.md"):
         assert al.ausgeliefert([p]) == [p], p
 
 

@@ -1762,7 +1762,7 @@ async def api_legal_doc(doc_id: str, lang: str = "de", user: str = Depends(_requ
     return JSONResponse({
         "ok": True,
         "doc_id": doc_id,
-        "version": doc["version"],
+        "version": legal_consent.fassung(doc_id),
         "label": doc.get(f"label_{lang}", doc.get("label_de", doc_id)),
         "title": legal_consent.document_title(doc_id, lang),   # aus der Dokument-H1 (Viewer-Überschrift)
         "text": text,
@@ -1789,8 +1789,9 @@ async def api_legal_consent(request: Request, user: str = Depends(_require_admin
     # Bei Informationsdokumenten mit `neu_melden` hält der Eintrag nur fest, dass die Fassung angesehen wurde.
     if doc.get("no_consent_required") and not doc.get("neu_melden"):
         raise HTTPException(400, "Dieses Dokument erfordert keine Zustimmung.")
-    if doc["version"] != version:
-        raise HTTPException(409, f"Version stimmt nicht überein (aktuell: {doc['version']}).")
+    gilt = legal_consent.fassung(doc_id)
+    if gilt != version:
+        raise HTTPException(409, f"Inzwischen gilt Fassung {gilt}. Bitte die Seite neu laden und den neuen Text lesen.")
     expected_hash = legal_consent.compute_document_hash(doc_id)
     if expected_hash and content_hash != expected_hash:
         raise HTTPException(409, "Inhaltsprüfsumme stimmt nicht überein.")

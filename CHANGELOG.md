@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.71 — 2026-12-22 — Rechtstexte: Es gilt die Fassung des Hubs
+
+- Ist das Gateway am EXO Signature Hub angebunden, fragt es alle sechs Stunden ab, welche Fassungen der Rechtstexte gelten, und zeigt deren Text. Eine neue Fassung erscheint damit als Banner und Aufgabe, ohne dass du aktualisieren musst. Bis zur Zustimmung sind neue kostenpflichtige Vorgänge gesperrt, der Mailfluss läuft weiter.
+- Übertragen wird bei der Abfrage nichts über dein Gateway oder deine Postfächer. Ein Text wird nur übernommen, wenn er zu der Prüfsumme passt, die der Hub nennt.
+- Ohne Anbindung fragt das Gateway nichts ab, dort gilt der mit dem Gateway ausgelieferte Stand.
+
+**Zu tun:** Nichts.
+
 ## v1.17.70 — 2026-12-22 — Preisliste: Bezahlung bei der Bestellung, neue Fassung als Hinweis
 
 - Die Preisliste 1.6 beschreibt in Abschnitt 3 die Bezahlung von Zertifikaten, wie sie gilt: Einzug bei der Bestellung, vorhandenes Guthaben wird zuerst verbraucht. Ein im Voraus aufgeladenes Guthaben ist nicht nötig.

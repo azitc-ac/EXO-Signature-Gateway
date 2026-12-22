@@ -1,24 +1,7 @@
-"""legal/index.json bleibt an CURRENT_DOCUMENTS gebunden.
+"""Der ausgelieferte Stand der Rechtstexte ist in sich stimmig und lässt sich aus der Quelle übernehmen.
 
-Der Hub liest `index.json` zur Laufzeit und leitet daraus ab, welche Rechtstexte
-er unter /legal/… öffentlich ausliefert. Die Datei ist erzeugt,
-nicht gepflegt — erzeugt von `tools/legal-sync-check.py` aus der Registry in
-`app/legal_consent.py`.
-
-Zwei Wege, auf denen das still auseinanderläuft:
-
-1. **Registry geändert, index.json vergessen.** Eine neue Dokumentversion trägt
-   den Versionsstand im Dateinamen. Bleibt index.json stehen, liefert der Hub
-   weiter die alte Fassung aus — öffentlich, unter genau der Adresse, auf die
-   Verträge und die Zahlungsseite verweisen. Das Gateway verlangt derweil
-   Zustimmung zur neuen. Zwei Fassungen, die identisch sein sollen.
-
-2. **Registry nennt eine Datei, die es nicht gibt.** Dann liefert der Hub für
-   dieses Dokument eine Fehlerseite — und zwar erst, wenn jemand sie aufruft.
-
-Der Test prüft ausserdem, dass das Skript die Registry richtig ausliest: Es holt
-sie aus dem Syntaxbaum (kein Import, weil `legal_consent` `config` nachzöge).
-Hier steht der echte Import daneben, also lässt sich beides vergleichen.
+Maßgeblich ist der Hub, hier liegt der Rückfall (app/rechtstexte.py). Nennt CURRENT_DOCUMENTS eine Datei, die es nicht
+gibt, oder eine andere Fassung als der Dateiname, sperren die Zustimmungen ohne Fehlermeldung.
 """
 import importlib.util
 from pathlib import Path
@@ -40,17 +23,6 @@ def test_ast_auslesen_trifft_die_echte_registry():
     """Gegenprobe: Syntaxbaum gegen echten Import."""
     import legal_consent
     assert _skript().registry() == legal_consent.CURRENT_DOCUMENTS
-
-
-def test_index_ist_auf_dem_stand_der_registry():
-    skript = _skript()
-    soll = skript.index_bauen(skript.registry())
-    ist = (ROOT / "legal" / "index.json").read_text(encoding="utf-8")
-    assert ist == soll, (
-        "legal/index.json weicht von CURRENT_DOCUMENTS ab — der Hub würde eine "
-        "andere Fassung ausliefern als das Gateway verlangt. "
-        "Erzeugen mit: python3 tools/legal-sync-check.py --fix"
-    )
 
 
 def test_jede_genannte_datei_existiert():
@@ -84,3 +56,53 @@ def test_kernpflichtdokumente_bleiben_in_der_registry(kennung):
     Art. 13 DSGVO geschuldet. Wer sie entfernt, macht eine verlinkte Adresse tot."""
     import legal_consent
     assert kennung in legal_consent.CURRENT_DOCUMENTS
+
+
+# ── tools/legal-sync-check.py: Übernahme aus der Quelle ──────────────────────
+
+@pytest.fixture
+def baeume(tmp_path):
+    """Wegwerf-Quelle und -Gateway mit je zwei Dokumenten in Fassung 1.0."""
+    import json
+    quelle, gateway = tmp_path / "quelle", tmp_path / "gateway"
+    docs = {}
+    for k in ("a", "b"):
+        for wurzel in (quelle, gateway):
+            (wurzel / "legal" / "de").mkdir(parents=True, exist_ok=True)
+            (wurzel / "legal" / "de" / f"{k}-v1.0.md").write_text(f"{k} eins")
+        docs[k] = {"version": "1.0", "label_de": k, "path_de": f"de/{k}-v1.0.md"}
+    modul = gateway / "legal_consent.py"
+    modul.write_text("CURRENT_DOCUMENTS: dict[str, dict] = {\n" + "".join(
+        f'    "{k}": {{\n        "version": "1.0",\n        "label_de": "{k}",\n        "path_de": "de/{k}-v1.0.md",\n    }},\n'
+        for k in docs) + "}\n")
+
+    def quelle_setzen(**fassungen):
+        for k, v in fassungen.items():
+            (quelle / "legal" / "de" / f"{k}-v{v}.md").write_text(f"{k} {v}" if v != "1.0" else f"{k} eins")
+        (quelle / "legal" / "index.json").write_text(json.dumps({"documents": {
+            k: {"version": v, "de": {"path": f"de/{k}-v{v}.md", "title": k}} for k, v in fassungen.items()}}))
+    quelle_setzen(a="1.0", b="1.0")
+    return quelle, gateway, modul, docs, quelle_setzen
+
+
+def test_neue_fassung_wird_uebernommen_und_nur_sie(baeume, monkeypatch):
+    skript = _skript()
+    quelle, gateway, modul, docs, setzen = baeume
+    assert skript.abweichungen(docs, gateway, quelle) == []
+    setzen(a="1.1", b="1.0")
+    assert skript.abweichungen(docs, gateway, quelle) == [("a", "Fassung 1.0, in der Quelle 1.1")]
+    skript.uebernehmen(docs, gateway, quelle, modul)
+    monkeypatch.setattr(skript, "MODUL", modul)
+    neu = skript.registry()
+    assert (neu["a"]["version"], neu["a"]["path_de"], neu["b"]["version"]) == ("1.1", "de/a-v1.1.md", "1.0")
+    assert skript.abweichungen(neu, gateway, quelle) == []
+    assert sorted(p.name for p in (gateway / "legal" / "de").iterdir()) == ["a-v1.1.md", "b-v1.0.md"]
+
+
+def test_geaenderter_text_und_fehlende_dokumente_fallen_auf(baeume):
+    skript = _skript()
+    quelle, gateway, _, docs, setzen = baeume
+    (gateway / "legal" / "de" / "a-v1.0.md").write_text("verändert")
+    assert skript.abweichungen(docs, gateway, quelle) == [("a", "Text weicht ab: de/a-v1.0.md")]
+    setzen(a="1.0", c="1.0")
+    assert {k for k, _ in skript.abweichungen(docs, gateway, quelle)} == {"a", "b", "c"}
