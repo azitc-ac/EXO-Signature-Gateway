@@ -308,7 +308,7 @@ def test_neue_installationen_nur_auf_debian_13():
     assert vm["properties"]["storageProfile"]["imageReference"]["offer"] == "debian-13"
     assert "12" not in re.findall(r"'(\d+)-(?:arm64|gen2)'", vorlage["variables"]["imageSku"])
     t = (ROOT / "azure-vm-setup.ps1").read_text(encoding="utf-8")
-    assert re.search(r'\$VmImage\s*=\s*"Debian:debian-13:13-arm64:latest"', t)
+    assert set(re.findall(r'return "Debian:(debian-\d+:\d+)-', t)) == {"debian-13:13"}
 
 
 def _ps_image(groesse: str, image: str = "") -> str:
