@@ -235,7 +235,7 @@ def test_well_known_nennt_genau_das_skript_aus_dem_manifest(umgebung):
     override = next(e for e in root.iter() if e.tag.endswith("}Override"))
     erlaubt = json.loads(asyncio.run(av.officeaddins_allowed(_Req())).body)["allowed"]
     assert erlaubt[0] == _urls(root)[override.get("resid")]
-    assert len(erlaubt) == 2 and erlaubt[1].endswith("/addin/senden/laufzeit.js")   # Senden & S/MIME meldet sich ebenfalls an
+    assert len(erlaubt) == 3 and erlaubt[2].endswith("/addin/senden/laufzeit.js")   # Senden & S/MIME meldet sich ebenfalls an
 
 
 def test_laufzeit_skript_ist_eine_datei_mit_msal_konfig_und_handler(umgebung):

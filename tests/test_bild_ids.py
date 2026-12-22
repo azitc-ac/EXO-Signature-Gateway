@@ -94,7 +94,7 @@ def test_jede_im_skript_benutzte_bild_id_steht_im_verfassen_manifest(manifeste):
     assert benutzt <= _ids(manifeste["verfassen"]), sorted(benutzt - _ids(manifeste["verfassen"]))
     # Der gemeinsame Baustein erbt dem Verfassen-Add-in kein Symbol mehr und fällt nicht auf `icon16` zurück.
     anm = (STATIC / "addin_anmeldung.js").read_text(encoding="utf-8")
-    assert "icon: symbol," in anm and "'icon16'" not in anm
+    assert "icon: bilder[0]," in anm and "'icon16'" not in anm
 
 
 def test_gegenprobe_nicht_deklarierte_skript_id_faellt_auf(manifeste):

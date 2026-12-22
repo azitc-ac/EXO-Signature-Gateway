@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.56 — 2026-12-22 — Verfassen-Add-in: Hinweiszeile auch mit älterem Manifest
+
+- Die Hinweiszeile „Signatur … eingefügt“ nennt ein Bild aus dem Manifest des Add-ins. Hält Outlook noch ein Manifest von vor v1.17.17, kennt es das heutige Bild nicht. Lehnt Outlook den Hinweis deshalb ab, setzt das Add-in ihn jetzt mit dem früheren Bild.
+
+**Zu tun:** Nichts. Das Manifest bleibt unverändert, das Add-in lädt die Änderung beim nächsten Verfassen selbst.
+
 ## v1.17.55 — 2026-12-22 — Update: Vorabfassungen heißen künftig 1.19.0-beta.1
 
 - Nach der nächsten Stable 1.18.0 zählen Vorabfassungen als 1.19.0-beta.1, 1.19.0-beta.2 und so weiter. Nummern wie 1.18.1 gehören dann allein Korrekturen der Stable. Update-Prüfung, „Was ist neu?“, der Downgrade-Hinweis und die Fassung der Add-in-Manifeste ordnen Vorabfassungen richtig ein: nach 1.18.x, vor 1.19.0.

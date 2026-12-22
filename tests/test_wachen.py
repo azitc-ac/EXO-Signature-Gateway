@@ -94,6 +94,8 @@ ERLAUBT_OHNE_ANMELDUNG: dict[str, str] = {
     "/addin/verfassen/manifest.xml":  "Manifest des Verfassen-Add-ins",
     "/addin/verfassen/laufzeit.html": "Ereignis-Laufzeit (OWA/neues Outlook)",
     "/addin/verfassen/laufzeit.js":   "Ereignis-Skript mit MSAL, enthält keine Geheimnisse",
+    "/addin/verfassen/g2/laufzeit.html": "wie /addin/verfassen/laufzeit.html, für Manifest-Generation 2",
+    "/addin/verfassen/g2/laufzeit.js":   "wie /addin/verfassen/laufzeit.js, für Manifest-Generation 2",
     "/.well-known/microsoft-officeaddins-allowed.json": "Freigabeliste für SSO in Classic Outlook",
     "/api/addin/verfassen/signatur":  "Prüft ein Entra-Zugriffstoken statt einer Sitzung",
     "/api/addin/senden/laufzeit":     "Prüft ein Entra-Zugriffstoken statt einer Sitzung",

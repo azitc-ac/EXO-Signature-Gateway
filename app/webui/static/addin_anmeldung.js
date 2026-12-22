@@ -192,11 +192,16 @@ var ExoAnmeldung = (function () {
 
   // Infoleiste am Entwurf (höchstens 150 Zeichen, Beiwerk: ein Fehler ändert nichts). `symbol` ist die Kennung eines
   // Bildes aus dem Manifest des Add-ins (Pflicht: jedes Add-in übergibt seine eigene Bild-ID, es gibt keine gemeinsame Vorgabe).
+  // `symbol`: Bild-ID aus dem Manifest oder mehrere in Rangfolge. Lehnt Outlook eine ab (steht nicht im Manifest
+  // dieses Postfachs), kommt die nächste.
   function hinweisSetzen(text, kennung, symbol) {
+    var bilder = [].concat(symbol);
     try {
       Office.context.mailbox.item.notificationMessages.replaceAsync(kennung, {
         type: Office.MailboxEnums.ItemNotificationMessageType.InformationalMessage,
-        message: String(text).slice(0, 150), icon: symbol, persistent: false
+        message: String(text).slice(0, 150), icon: bilder[0], persistent: false
+      }, function (r) {
+        if (r && r.status === 'failed' && bilder.length > 1) hinweisSetzen(text, kennung, bilder.slice(1));
       });
     } catch (e) { /* Hinweis ist Beiwerk */ }
   }

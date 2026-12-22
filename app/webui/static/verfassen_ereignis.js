@@ -25,7 +25,8 @@
   var asynk = ExoAnmeldung.asynk;
 
   // Bild-ID des Verfassen-Manifests (Resources/bt:Images), eigene ID — nie in einem anderen Add-in verwendet.
-  var HINWEIS_BILD = 'verf16';
+  // Das Skript ist immer aktuell, das Manifest eines Postfachs nicht: Manifeste vor 1.17.17 kennen nur icon16.
+  var HINWEIS_BILD = ['verf16', 'icon16'];
   function hinweis(text, kennung) { ExoAnmeldung.hinweisSetzen(text, kennung || HINWEIS_ID, HINWEIS_BILD); }
 
   // Auf dem Handy gibt es keinen Knopf beim Verfassen. Die Zeile sagt, welche

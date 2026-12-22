@@ -96,6 +96,14 @@ ANMELDUNG_DATEI = _STATIC / "addin_anmeldung.js"
 
 LAUFZEIT_JS = "/addin/verfassen/laufzeit.js"
 LAUFZEIT_HTML = "/addin/verfassen/laufzeit.html"
+# Generation 2 des Manifests: Ereignisse UND ein Knopf mit Aufgabenbereich. Beide Generationen bekommen dasselbe
+# Skript; der Pfad ist nur ein Etikett (EXO_MANIFEST_GEN), an dem das Gateway erkennt, welches Manifest ein
+# Postfach hat. Die Fassung des Skripts taugt dafür nicht: Sie ist auch mit altem Manifest immer aktuell.
+LAUFZEIT_JS_G2 = "/addin/verfassen/g2/laufzeit.js"
+LAUFZEIT_HTML_G2 = "/addin/verfassen/g2/laufzeit.html"
+# Ausgeliefert wird Generation 1, bis alle Teile von Generation 2 stehen: Jede Änderung am Manifest kostet jeden
+# Betreiber ein Aktualisieren im Admin Center samt Zustimmung, deshalb gibt es genau EINEN Wechsel.
+MANIFEST_GENERATION = 1
 SIGNATUR_API = "/api/addin/verfassen/signatur"
 ZERTIFIKATE_API = "/api/addin/verfassen/zertifikate"
 MELDUNG_API = "/api/addin/meldung"
@@ -121,11 +129,53 @@ def verfassen_manifest_xml(base: str) -> str:
     from webui.routen import addin as _addin
     kennung = addin_id(_addin.kennungs_host(hostname))
     xml, version = _addin.mit_fassung("_ADDIN_VERFASSEN_STAND",
-                                      lambda t: _verfassen_bauen(base, hostname, kennung, t))
+                                      lambda t: _verfassen_bauen(base, hostname, kennung, t, MANIFEST_GENERATION))
     return xml.replace("__VERSION__", version, 1)
 
 
-def _verfassen_bauen(base: str, hostname: str, kennung: str, t: dict) -> tuple[str, str]:
+# Knopf in der Verfassen-Leiste (nur Generation 2). Bilder über verf16/32/80: Classic lädt die Bilder eines
+# Manifests nur, wenn ein Knopf sie benutzt — ohne Knopf zeigt die Infoleiste das Standardzeichen.
+_KNOPF_G2 = """
+            <ExtensionPoint xsi:type="MessageComposeCommandSurface">
+              <OfficeTab id="TabDefault">
+                <Group id="exo.verf.group">
+                  <Label resid="verfRubrik"/>
+                  <Control xsi:type="Button" id="exo.verf.btn">
+                    <Label resid="verfKnopf"/>
+                    <Supertip>
+                      <Title resid="verfKnopf"/>
+                      <Description resid="verfInfo"/>
+                    </Supertip>
+                    <Icon>
+                      <bt:Image size="16" resid="verf16"/>
+                      <bt:Image size="32" resid="verf32"/>
+                      <bt:Image size="80" resid="verf80"/>
+                    </Icon>
+                    <Action xsi:type="ShowTaskpane">
+                      <SourceLocation resid="verfBereich"/>
+                    </Action>
+                  </Control>
+                </Group>
+              </OfficeTab>
+            </ExtensionPoint>"""
+
+
+def _verfassen_bauen(base: str, hostname: str, kennung: str, t: dict, gen: int = 1) -> tuple[str, str]:
+    g2 = gen >= 2
+    laufzeit_html, laufzeit_js = (LAUFZEIT_HTML_G2, LAUFZEIT_JS_G2) if g2 else (LAUFZEIT_HTML, LAUFZEIT_JS)
+    funktionsdatei = '\n            <FunctionFile resid="laufzeitHtml"/>' if g2 else ""
+    knopf = _KNOPF_G2 if g2 else ""
+    bereich = f'\n          <bt:Url id="verfBereich" DefaultValue="{base}{KNOPF_FORM_PFAD}"/>' if g2 else ""
+    texte_g2 = f"""
+        <bt:ShortStrings>
+          <bt:String id="verfRubrik" DefaultValue="{t['rubrik']}"/>
+          <bt:String id="verfKnopf" DefaultValue="Signatur wählen"/>
+        </bt:ShortStrings>
+        <bt:LongStrings>
+          <bt:String id="verfInfo" DefaultValue="Andere Signatur wählen oder die Signatur erneut einfügen."/>
+        </bt:LongStrings>""" if g2 else ""
+    # FormSettings bleibt in beiden Generationen gleich: Aus dieser Adresse bildet Exchange das `aud` des
+    # Identitätstokens (_aud_erwartet).
     xml = f"""<?xml version="1.0" encoding="UTF-8"?>
 <OfficeApp
   xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
@@ -185,7 +235,7 @@ def _verfassen_bauen(base: str, hostname: str, kennung: str, t: dict) -> tuple[s
               <Override type="javascript" resid="laufzeitJs"/>
             </Runtime>
           </Runtimes>
-          <DesktopFormFactor>
+          <DesktopFormFactor>{funktionsdatei}
             <ExtensionPoint xsi:type="LaunchEvent">
               <LaunchEvents>
                 <LaunchEvent Type="OnNewMessageCompose" FunctionName="beimVerfassen"/>
@@ -193,7 +243,7 @@ def _verfassen_bauen(base: str, hostname: str, kennung: str, t: dict) -> tuple[s
                 <LaunchEvent Type="OnMessageFromChanged" FunctionName="beiAbsender"/>
               </LaunchEvents>
               <SourceLocation resid="laufzeitHtml"/>
-            </ExtensionPoint>
+            </ExtensionPoint>{knopf}
           </DesktopFormFactor>
           <MobileFormFactor>
             <ExtensionPoint xsi:type="LaunchEvent">
@@ -213,9 +263,9 @@ def _verfassen_bauen(base: str, hostname: str, kennung: str, t: dict) -> tuple[s
 {verfassen_bilder(base)}
         </bt:Images>
         <bt:Urls>
-          <bt:Url id="laufzeitHtml" DefaultValue="{base}{LAUFZEIT_HTML}"/>
-          <bt:Url id="laufzeitJs" DefaultValue="{base}{LAUFZEIT_JS}"/>
-        </bt:Urls>
+          <bt:Url id="laufzeitHtml" DefaultValue="{base}{laufzeit_html}"/>
+          <bt:Url id="laufzeitJs" DefaultValue="{base}{laufzeit_js}"/>{bereich}
+        </bt:Urls>{texte_g2}
       </Resources>
     </VersionOverrides>
   </VersionOverrides>
@@ -226,10 +276,19 @@ def _verfassen_bauen(base: str, hostname: str, kennung: str, t: dict) -> tuple[s
 @router.get(LAUFZEIT_HTML, response_class=HTMLResponse)
 async def verfassen_laufzeit_html():
     """Seite für OWA, neues Outlook und Mac — Classic lädt nur das Skript."""
+    return _laufzeit_seite(LAUFZEIT_JS)
+
+
+@router.get(LAUFZEIT_HTML_G2, response_class=HTMLResponse)
+async def verfassen_laufzeit_html_g2():
+    return _laufzeit_seite(LAUFZEIT_JS_G2)
+
+
+def _laufzeit_seite(skript: str) -> HTMLResponse:
     html = (
         "<!DOCTYPE html><html><head><meta charset=\"UTF-8\">"
         '<script src="https://appsforoffice.microsoft.com/lib/1.1/hosted/office.js"></script>'
-        f'<script src="{LAUFZEIT_JS}"></script>'
+        f'<script src="{skript}"></script>'
         "</head><body></body></html>"
     )
     return HTMLResponse(content=html, headers={"Cache-Control": _NO_STORE})
@@ -291,9 +350,21 @@ def handler_quelltext() -> str:
 @router.get(LAUFZEIT_JS)
 async def verfassen_laufzeit_js(request: Request):
     """MSAL + Konfiguration + Handler in EINER Datei (Classic: keine Importe)."""
+    return _laufzeit_skript(request, 1)
+
+
+@router.get(LAUFZEIT_JS_G2)
+async def verfassen_laufzeit_js_g2(request: Request):
+    return _laufzeit_skript(request, 2)
+
+
+def _laufzeit_skript(request: Request, gen: int) -> Response:
+    """Dieselben Bytes für jede Generation bis auf die Zeile, die sie nennt. Sie steht hinter MSAL (dessen
+    "use strict" muss am Dateianfang bleiben). `var` statt `window`: In der reinen JavaScript-Laufzeit von
+    Classic gibt es kein Fenster."""
     konf = _json.dumps(_konfiguration(_addin_base_url(request)))
     inhalt = (MSAL_DATEI.read_text(encoding="utf-8")
-              + f"\n;var EXO_VERFASSEN = {konf};\n"
+              + f"\n;var EXO_MANIFEST_GEN = {gen};\nvar EXO_VERFASSEN = {konf};\n"
               + handler_quelltext())
     return Response(content=inhalt, media_type="application/javascript",
                     headers={"Cache-Control": _NO_STORE})
@@ -304,6 +375,7 @@ async def officeaddins_allowed(request: Request):
     """Skripte, die von diesem Ursprung aus SSO/CORS nutzen dürfen (Classic Outlook)."""
     from webui.routen import addin_senden as _senden_modul   # Import erst hier: der Zirkel entsteht sonst beim Laden
     return JSONResponse({"allowed": [_addin_base_url(request) + LAUFZEIT_JS,
+                                     _addin_base_url(request) + LAUFZEIT_JS_G2,
                                      _addin_base_url(request) + _senden_modul.LAUFZEIT_JS]})
 
 
