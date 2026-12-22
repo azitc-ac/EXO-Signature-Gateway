@@ -726,20 +726,16 @@ function keineSig(text) {
       if (klasse) k.className = klasse;
       return k;
     }
-    function zeit(iso) {
-      var t = new Date(iso);
-      return isNaN(t) ? '' : t.toLocaleString('de-DE', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'});
-    }
     el('portal-anzahl').textContent = '(' + liste.length + ')';
     el('portal-liste').replaceChildren.apply(el('portal-liste'), liste.map(function (n) {
       var e = knoten('details', '', 'portal-eintrag'), kopf = knoten('summary');
       kopf.appendChild(knoten('strong', n.betreff || '(ohne Betreff)'));
       kopf.appendChild(knoten('div', 'An ' + n.empfaenger + ' · '
         + (n.beantwortet ? 'beantwortet' : n.gelesen ? 'gelesen' : 'noch nicht gelesen')
-        + (n.beendet ? ' · nicht mehr abrufbar' : ' · abrufbar bis ' + zeit(n.ablauf)), 'sub'));
+        + (n.beendet ? ' · nicht mehr abrufbar' : ' · abrufbar bis ' + n.ablauf), 'sub'));
       e.appendChild(kopf);
       var ol = knoten('ol');
-      n.verlauf.forEach(function (v) { ol.appendChild(knoten('li', zeit(v.zeit) + ' – ' + v.text + (v.detail ? ' (' + v.detail + ')' : ''))); });
+      n.verlauf.forEach(function (v) { ol.appendChild(knoten('li', v.zeit + ' – ' + v.text + (v.detail ? ' (' + v.detail + ')' : ''))); });
       if (!n.verlauf.length) ol = knoten('p', 'Für diese Nachricht ist kein Verlauf erfasst.', 'sub');
       e.appendChild(ol);
       return e;

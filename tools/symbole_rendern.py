@@ -40,8 +40,11 @@ ADDIN_GROESSEN = (16, 32, 64, 80, 128, 192)
 ICO_GROESSEN = (16, 32, 48)
 # Symbole der Knöpfe und Gruppen (static/symbole/<name>.svg → <name>-<n>.png): alle
 # Größen, die Microsoft für Befehlssymbole nennt (16, 20 und 32 sind Pflicht).
-BEFEHL_NAMEN = ("sammel", "umschlag", "verfassen", "schloss", "siegel", "zahnrad", "info")
+BEFEHL_NAMEN = ("sammel", "umschlag", "abwesenheit", "verfassen", "schloss", "siegel", "zahnrad", "info")
 BEFEHL_GROESSEN = (16, 20, 24, 32, 40, 48, 64, 80, 96, 192)
+# Linienfassungen für Teams (outline.png: 32 px, weiß auf transparent) — nur diese eine Größe.
+UMRISS_NAMEN = ("abwesenheit-umriss",)
+UMRISS_GROESSE = 32
 
 
 def _png(seite, svg_b64: str, n: int, grund: str = "transparent", rand: int = 0) -> bytes:
@@ -82,6 +85,11 @@ def _pwa(seite, b64: str) -> None:
     (SYMBOL / "maskable-512.png").write_bytes(_png(seite, b64, 512, "#ffffff", rand=round(512 * MASKABLE_RAND)))
 
 
+def _umriss(seite, name: str) -> None:
+    quelle = base64.b64encode((STATIC / "symbole" / f"{name}.svg").read_bytes()).decode()
+    (STATIC / "symbole" / f"{name}-{UMRISS_GROESSE}.png").write_bytes(_png(seite, quelle, UMRISS_GROESSE))
+
+
 def main() -> int:
     from playwright.sync_api import sync_playwright
     svg = QUELLE.read_bytes()
@@ -95,14 +103,16 @@ def main() -> int:
         browser = p.chromium.launch()
         seite = browser.new_page(device_scale_factor=1)
         if nur_befehle:
-            for name in nur_befehle:
+            for name in (n for n in nur_befehle if n in UMRISS_NAMEN):
+                _umriss(seite, name)
+            for name in (n for n in nur_befehle if n not in UMRISS_NAMEN):
                 quelle = base64.b64encode((STATIC / "symbole" / f"{name}.svg").read_bytes()).decode()
                 for n in BEFEHL_GROESSEN:
                     (STATIC / "symbole" / f"{name}-{n}.png").write_bytes(_png(seite, quelle, n))
             browser.close()
             (STATIC / "symbole" / "quellen.sha256").write_text(
                 "".join(f"{hashlib.sha256((STATIC / 'symbole' / (n + '.svg')).read_bytes()).hexdigest()}  {n}.svg\n"
-                        for n in BEFEHL_NAMEN))
+                        for n in BEFEHL_NAMEN + UMRISS_NAMEN))
             print("gerendert:", ", ".join(nur_befehle))
             return 0
         _pwa(seite, b64)
@@ -114,6 +124,8 @@ def main() -> int:
             (SYMBOL / f"{n}.png").write_bytes(_png(seite, b64, n))
         (STATIC / "favicon.ico").write_bytes(_ico({n: _png(seite, b64, n) for n in ICO_GROESSEN}))
         (STATIC / "apple-touch-icon.png").write_bytes(_png(seite, b64, 180, "#ffffff", rand=14))
+        for name in UMRISS_NAMEN:
+            _umriss(seite, name)
         for name in BEFEHL_NAMEN:
             quelle = base64.b64encode((STATIC / "symbole" / f"{name}.svg").read_bytes()).decode()
             for n in BEFEHL_GROESSEN:
@@ -122,7 +134,7 @@ def main() -> int:
     (SYMBOL / "quelle.sha256").write_text(hashlib.sha256(svg).hexdigest() + "\n")
     (STATIC / "symbole" / "quellen.sha256").write_text(
         "".join(f"{hashlib.sha256((STATIC / 'symbole' / (n + '.svg')).read_bytes()).hexdigest()}  {n}.svg\n"
-                for n in BEFEHL_NAMEN))
+                for n in BEFEHL_NAMEN + UMRISS_NAMEN))
     print("gerendert:", ", ".join(f"{n}px" for n in ADDIN_GROESSEN), "+ favicon.ico + apple-touch-icon.png")
     return 0
 

@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.74 — 2026-12-22 — Self-Service: Zeiten im Portal-Verlauf, Vorbereitung der neuen Add-ins
+
+- Der Verlauf der eigenen Portal-Nachrichten zeigt die Zeiten in der eingestellten Zeitzone des Gateways statt in der des Browsers.
+- Die neue Aufteilung der Outlook-Add-ins ist vorbereitet, aber noch nicht eingeschaltet. An den Manifesten ändert sich mit dieser Fassung nichts.
+
+**Zu tun:** Nichts.
+
 ## v1.17.73 — 2026-12-22 — Hub-Nutzungsbedingungen 3.1
 
 - Ziffer 10.3 beschreibt die Bezahlung von Zertifikaten, wie sie gilt: Einzug bei der Bestellung, vorhandenes Guthaben wird zuerst verbraucht, ein Guthaben im Voraus ist nicht nötig. Angebundene Gateways bekommen die neue Fassung vom Hub, sobald sie dort gilt.

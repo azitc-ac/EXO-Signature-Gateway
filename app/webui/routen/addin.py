@@ -21,6 +21,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
+import addin_umstieg
 import config
 import graph_client
 import mail_processor
@@ -346,7 +347,7 @@ def teams_app_paket(base: str) -> tuple[bytes, dict]:
     für „Im Teams-Katalog aktualisieren“ (anmeldung.nachlauf), damit in den
     Katalog genau das geht, was der Download liefert."""
     m = _teams_manifest(base)
-    return _paket(m), m
+    return _paket(m, _manifest_texte()["symbol"]), m
 
 
 def _notfall_teams_manifest(base: str) -> dict:
@@ -406,13 +407,14 @@ def notfall_teams_id(hostname: str) -> str:
     return str(_uuid.uuid5(_uuid.NAMESPACE_DNS, f"exo-notfall-mail.{hostname}"))
 
 
-def _paket(m: dict) -> bytes:
+def _paket(m: dict, symbol: str = "umschlag") -> bytes:
     import io, zipfile
     puffer = io.BytesIO()
     with zipfile.ZipFile(puffer, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("manifest.json", _json_mod.dumps(m, ensure_ascii=False, indent=2))
-        z.writestr("color.png", befehl_png("umschlag", 192))
-        z.writestr("outline.png", _umriss_png(32))
+        z.writestr("color.png", befehl_png(symbol, 192))
+        z.writestr("outline.png", (BEFEHL_DIR / "abwesenheit-umriss-32.png").read_bytes()
+                   if symbol == "abwesenheit" else _umriss_png(32))
     return puffer.getvalue()
 
 
@@ -453,16 +455,17 @@ def _textquelle() -> dict:
             "abwesenheit": bool(abwesenheit.funktion_aktiv())}
 
 
-def _manifest_texte(quelle: dict | None = None) -> dict[str, str]:
+def _manifest_texte(quelle: dict | None = None, gen: int | None = None) -> dict[str, str]:
     """Alle sichtbaren Texte des Manifests — XML-maskiert, EINE Quelle.
 
-    `quelle`: {"name", "abwesenheit"} — ohne Angabe der aktuelle Stand
+    `quelle`: {"name", "abwesenheit", "gen"} — ohne Angabe der aktuelle Stand
     (_textquelle). Eine andere Quelle braucht nur mit_fassung, um den Grund
     einer neuen Fassung zu bestimmen.
 
-    Rubrik (Gruppe im Menüband) ist an BEIDEN Einstiegspunkten der Gateway-Name;
-    der Knopf heisst an beiden gleich: „Signatur & Abwesenheit", oder nur
-    „Signatur", solange „Zentrale Abwesenheiten verwalten" aus ist.
+    Generation 1: Rubrik und Knopf heißen „Signatur & Abwesenheit“, oder nur „Signatur“, solange „Zentrale
+    Abwesenheiten verwalten“ aus ist; die Add-ins tragen den Gateway-Namen vor ihrem eigenen.
+    Generation 2 (addin_umstieg): Jeder Name sagt, was der Nutzer damit tut; der Gateway-Name steht nur noch im
+    Feld für den Anbieter. `gen` gibt die Generation vor, sonst gilt die aktuelle.
 
     ⚠️ Der Gateway-Name wird in <ProviderName> maskiert — ein Name mit „&" oder
     „<" machte das Manifest sonst ungültig.
@@ -473,8 +476,27 @@ def _manifest_texte(quelle: dict | None = None) -> dict[str, str]:
     q = quelle if isinstance(quelle, dict) else _textquelle()
     name = str(q.get("name") or "").strip() or "EXO Signature Gateway"
     abw = bool(q.get("abwesenheit"))
+    g = gen or int(q.get("gen") or (1 if isinstance(quelle, dict) else addin_umstieg.MANIFEST_GENERATION))
+    if g >= 2:
+        knopf = "Meine Abwesenheit & Signatur" if abw else "Meine Signatur"
+        info = "Eigene Abwesenheit eintragen und Signatur wählen" if abw else "Eigene Signatur wählen"
+        return _maskiert({
+            "gen": (str(g), _KURZ), "symbol": ("abwesenheit" if abw else "umschlag", _KURZ),
+            "anbieter": (name, _KURZ), "anzeige": (name, _KURZ), "beschreibung": (info, _LANG),
+            "rubrik": ("Abwesenheit & Signatur" if abw else "Signatur", _KURZ), "knopf": (knopf, _KURZ),
+            "titel_verfassen": (knopf, _KURZ), "titel_lesen": (knopf, _KURZ),
+            "info_verfassen": (info, _LANG), "info_lesen": (info, _LANG),
+            "name_knopf": (knopf, _KURZ), "name_verfassen": ("Signatur einfügen", _KURZ),
+            "info_name_verfassen": ("Fügt beim Schreiben die passende Signatur ein und lässt eine andere wählen", _LANG),
+            "verf_rubrik": ("E-Mail-Signatur", _KURZ), "verf_knopf": ("Signatur einfügen", _KURZ),
+            "verf_info": ("Andere Signatur wählen oder erneut einfügen", _LANG),
+            "name_senden": ("S/MIME-Optionen", _KURZ), "senden_rubrik": ("Verschlüsseln & Signieren", _KURZ),
+            "info_senden": ("Mails verschlüsseln und signieren, mit Hinweisen zu Zertifikaten und Prüfung beim Senden",
+                            _LANG),
+        })
     knopf = "Signatur & Abwesenheit" if abw else "Signatur"
     roh = {
+        "gen": ("1", _KURZ), "symbol": ("umschlag", _KURZ),
         "anbieter": (name, _KURZ),
         "anzeige": (name, _KURZ),
         "beschreibung": ("Gateway-Signatur einfügen" + (" und eigene Abwesenheit verwalten" if abw
@@ -491,7 +513,15 @@ def _manifest_texte(quelle: dict | None = None) -> dict[str, str]:
         # (Integrierte Apps) und im Postfach-Status (addin_namen()).
         "name_knopf": (f"{name} – {knopf}", _KURZ),
         "name_verfassen": (f"{name} – Signatur automatisch einfügen", _KURZ),
+        "info_name_verfassen": ("Fügt beim Verfassen einer neuen Mail die Gateway-Signatur ein.", _LANG),
+        "name_senden": (f"{name} – S/MIME-Optionen", _KURZ), "senden_rubrik": ("S/MIME-Optionen", _KURZ),
+        "info_senden": ("Verschlüsseln, Signieren und S/MIME-Optionen beim Verfassen, Hinweise zu Zertifikaten und "
+                        "Prüfung beim Senden.", _LANG),
     }
+    return _maskiert(roh)
+
+
+def _maskiert(roh: dict[str, tuple[str, int]]) -> dict[str, str]:
     return {k: _xml_escape(v[:grenze], {'"': "&quot;"}) for k, (v, grenze) in roh.items()}
 
 
@@ -644,6 +674,8 @@ def _grund(stand: dict, h: str, symbol: str, texte: dict | None, rechte: str | N
     if texte is not None and alt_t is not None:
         if alt_t.get("name") != texte.get("name"):
             g.append(f"Anzeigename geändert (bisher „{alt_t.get('name')}“, jetzt „{texte.get('name')}“)")
+        if (alt_t.get("gen") or 1) != (texte.get("gen") or 1):
+            g.append("neue Namen, Symbole und Aufteilung der Add-ins")
         if bool(alt_t.get("abwesenheit")) != bool(texte.get("abwesenheit")):
             g.append("Knopfbeschriftung (zentrale Abwesenheit "
                      + ("eingeschaltet)" if texte.get("abwesenheit") else "ausgeschaltet)"))
@@ -663,7 +695,7 @@ def _rechte(xml: str) -> str | None:
 
 
 def mit_fassung(schluessel: str, bauen, *, stellen: int = 4,
-                ohne_abdruck_veraltet: bool = False, abdruck=None):
+                ohne_abdruck_veraltet: bool = False, abdruck=None, gen: int | None = None):
     """Manifest bauen und seine Fassung bestimmen — samt GRUND, falls sie neu ist.
 
     `bauen(texte)` liefert (ergebnis, roh): `roh` ist der Inhalt ohne Adresse,
@@ -682,6 +714,9 @@ def mit_fassung(schluessel: str, bauen, *, stellen: int = 4,
     stand = settings_store.get(schluessel) or {}
     stand = stand if isinstance(stand, dict) else {}
     aktuell = _textquelle()
+    gen = gen or addin_umstieg.MANIFEST_GENERATION
+    if gen > 1:                       # fehlt die Angabe im gemerkten Stand, war es Generation 1
+        aktuell["gen"] = gen
     ergebnis, roh = bauen(_manifest_texte(aktuell))
     rechte = _rechte(roh)
     h = hashlib.sha256(roh.encode("utf-8")).hexdigest()
@@ -704,7 +739,7 @@ MANIFEST_STAENDE = ("_ADDIN_MANIFEST_STAND", "_ADDIN_MANIFEST_LOKAL_STAND",
                     "_ADDIN_VERFASSEN_STAND", "_ADDIN_SENDEN_STAND", "_TEAMS_APP_STAND", "_TEAMS_NOTFALL_STAND")
 
 
-def _manifest_hosts(v11: bool) -> str:
+def _manifest_hosts(v11: bool, symbol: str = "umschlag") -> str:
     """<Hosts> des Add-ins — einmal für VersionOverrides 1.0, einmal für 1.1.
 
     Nur 1.1 kennt `SupportsPinning` (Bereich bleibt beim Wechsel der Mail bzw.
@@ -766,7 +801,7 @@ def _manifest_hosts(v11: bool) -> str:
         </DesktopFormFactor>
       </Host>
     </Hosts>
-""".replace("{pin}", pin).replace("{ohne_mail}", ohne_mail).replace("{icons}", befehl_icon("umschlag"))
+""".replace("{pin}", pin).replace("{ohne_mail}", ohne_mail).replace("{icons}", befehl_icon(symbol))
 
 
 def manifest_abruf_loggen(request, welches: str) -> None:
@@ -783,6 +818,14 @@ def manifest_abruf_loggen(request, welches: str) -> None:
         pass
 
 
+def _zurueckgehalten():
+    """Antwort, solange das neue Verfassen-Add-in noch nicht angekommen ist (addin_umstieg)."""
+    from fastapi.responses import PlainTextResponse
+    return PlainTextResponse("Das Knopf-Add-in wird erst nach dem Verfassen-Add-in freigegeben. "
+                             "Stand: Einrichtung, Abschnitt Outlook-Add-ins.", status_code=404,
+                             headers={"Cache-Control": _NO_STORE})
+
+
 @router.get("/addin/manifest.xml")
 async def addin_manifest(request: Request):
     """Generate the Office Add-in manifest dynamically.
@@ -791,12 +834,15 @@ async def addin_manifest(request: Request):
     """
     from fastapi.responses import Response
     manifest_abruf_loggen(request, "Knopf")
+    if addin_umstieg.gesperrt():
+        return _zurueckgehalten()
     return Response(content=knopf_manifest_xml(_addin_base_url(request)),
                     media_type="application/xml")
 
 
 def _knopf_v11(base: str, t: dict, hosts_v11: str) -> str:
     """Innere VersionOverridesV1_1 des Knopf-Manifests (nur Exchange Online)."""
+    beim_schreiben = "/self" if int(t["gen"]) >= 2 else KNOPF_FORM_PFAD
     return f"""
     <!-- 1.1 (Mailbox 1.13): Anheften + Lese-Knopf ohne ausgewählte Mail.
          Clients darunter bleiben bei der 1.0-Fassung oben. -->
@@ -813,11 +859,11 @@ def _knopf_v11(base: str, t: dict, hosts_v11: str) -> str:
 {hosts_v11}
     <Resources>
       <bt:Images>
-{befehl_images(base, 'umschlag')}
+{befehl_images(base, t['symbol'])}
       </bt:Images>
       <bt:Urls>
         <bt:Url id="functionFile" DefaultValue="{base}/addin/function"/>
-        <bt:Url id="taskpaneUrl"  DefaultValue="{base}/addin/compose"/>
+        <bt:Url id="taskpaneUrl"  DefaultValue="{base}{beim_schreiben}"/>
         <bt:Url id="selfUrl"      DefaultValue="{base}/self"/>
       </bt:Urls>
       <bt:ShortStrings>
@@ -846,6 +892,8 @@ async def addin_manifest_lokal(request: Request):
     """Knopf-Manifest für Exchange lokal (New-App), siehe knopf_manifest_xml."""
     from fastapi.responses import Response
     manifest_abruf_loggen(request, "Knopf (Exchange lokal)")
+    if addin_umstieg.gesperrt():
+        return _zurueckgehalten()
     return Response(content=knopf_manifest_xml(_addin_base_url(request), lokal=True),
                     media_type="application/xml")
 
@@ -869,12 +917,17 @@ def knopf_manifest_xml(base: str, lokal: bool = False) -> str:
     addin_id = knopf_addin_id(kennungs_host(hostname))
     schluessel = "_ADDIN_MANIFEST_LOKAL_STAND" if lokal else "_ADDIN_MANIFEST_STAND"
     xml, version = mit_fassung(schluessel, lambda t: _knopf_bauen(base, hostname, addin_id, lokal, t),
-                               abdruck=_befehlssymbole_abdruck)
+                               abdruck=_befehlssymbole_abdruck, gen=addin_umstieg.knopf_generation())
     return xml.replace("__VERSION__", version, 1)
 
 
 def _knopf_bauen(base: str, hostname: str, addin_id: str, lokal: bool, t: dict) -> tuple[str, str]:
-    hosts_v10, hosts_v11 = _manifest_hosts(False), _manifest_hosts(True)
+    symbol, g2 = t["symbol"], int(t["gen"]) >= 2
+    hosts_v10, hosts_v11 = _manifest_hosts(False, symbol), _manifest_hosts(True, symbol)
+    # Generation 2: Die Auswahl der Signatur für die offene Mail liegt im Verfassen-Add-in; dieser Knopf öffnet
+    # beim Schreiben dieselbe Seite wie beim Lesen. Die Adresse unter FormSettings bleibt (Exchange bildet daraus
+    # das `aud` des Identitätstokens).
+    beim_schreiben = "/self" if g2 else KNOPF_FORM_PFAD
     v11 = "" if lokal else _knopf_v11(base, t, hosts_v11)
     xml = f"""<?xml version="1.0" encoding="UTF-8"?>
 <OfficeApp
@@ -889,8 +942,8 @@ def _knopf_bauen(base: str, hostname: str, addin_id: str, lokal: bool, t: dict) 
   <DefaultLocale>de-DE</DefaultLocale>
   <DisplayName DefaultValue="{t['name_knopf']}"/>
   <Description DefaultValue="{t['beschreibung']}"/>
-  <IconUrl DefaultValue="{base}{SYMBOL_PFAD}/umschlag/32.png"/>
-  <HighResolutionIconUrl DefaultValue="{base}{SYMBOL_PFAD}/umschlag/64.png"/>
+  <IconUrl DefaultValue="{base}{SYMBOL_PFAD}/{symbol}/32.png"/>
+  <HighResolutionIconUrl DefaultValue="{base}{SYMBOL_PFAD}/{symbol}/64.png"/>
   <SupportUrl DefaultValue="{base}"/>
   <AppDomains>
     <AppDomain>{hostname}</AppDomain>
@@ -929,11 +982,11 @@ def _knopf_bauen(base: str, hostname: str, addin_id: str, lokal: bool, t: dict) 
 {hosts_v10}
     <Resources>
       <bt:Images>
-{befehl_images(base, 'umschlag')}
+{befehl_images(base, t['symbol'])}
       </bt:Images>
       <bt:Urls>
         <bt:Url id="functionFile" DefaultValue="{base}/addin/function"/>
-        <bt:Url id="taskpaneUrl"  DefaultValue="{base}/addin/compose"/>
+        <bt:Url id="taskpaneUrl"  DefaultValue="{base}{beim_schreiben}"/>
         <bt:Url id="selfUrl"      DefaultValue="{base}/self"/>
       </bt:Urls>
       <bt:ShortStrings>
@@ -997,6 +1050,8 @@ def lokal_bereitstellung(base: str) -> list[dict]:
     for art, url, kennung in (
             ("verfassen", base + "/addin/verfassen/manifest.xml", addin_verfassen.addin_id(kennungs_host(host))),
             ("knopf", base + KNOPF_LOKAL_PFAD, knopf_addin_id(kennungs_host(host)))):
+        if art == "knopf" and addin_umstieg.gesperrt():
+            continue
         pfad = "C:\\Temp\\" + LOKAL_DATEI[art]     # Beispielpfad, nach dem Herunterladen anpassen
         aus.append({
             "art": art, "name": namen[art], "url": url, "kennung": kennung,
@@ -1035,6 +1090,8 @@ def zentral_bereitstellung(base: str) -> list[dict]:
             ("verfassen", base + "/addin/verfassen/manifest.xml", addin_verfassen.addin_id(host)),
             ("knopf", base + "/addin/manifest.xml", knopf_addin_id(host)),
             ("senden", base + "/addin/senden/manifest.xml", addin_senden.addin_id(host))):
+        if art == "knopf" and addin_umstieg.gesperrt():
+            continue
         datei = ZENTRAL_DATEI[art]
         stand = settings_store.get(_ZENTRAL_STAND[art]) or {}
         aus.append({
@@ -1097,7 +1154,7 @@ SYMBOL_GROESSEN = (16, 32, 64, 80, 128, 192)
 # Jedes Symbol hat eine EIGENE Adresse: Ein späterer Tausch des Bildes braucht dann
 # kein neues Manifest.
 BEFEHL_DIR = Path(__file__).resolve().parent.parent / "static" / "symbole"
-BEFEHL_NAMEN = ("sammel", "umschlag", "verfassen", "schloss", "siegel", "zahnrad", "info")
+BEFEHL_NAMEN = ("sammel", "umschlag", "abwesenheit", "verfassen", "schloss", "siegel", "zahnrad", "info")
 BEFEHL_GROESSEN = (16, 20, 24, 32, 40, 48, 64, 80, 96)
 BEFEHL_PNG_GROESSEN = BEFEHL_GROESSEN + (192,)     # 192: Teams-App (color.png)
 SYMBOL_PFAD = "/addin/symbol"
@@ -1313,9 +1370,9 @@ def addin_namen() -> dict[str, str]:
     import html as _html
     t = _manifest_texte()
     return {"verfassen": _html.unescape(t["name_verfassen"]),
-            "knopf": _html.unescape(t["name_knopf"]),
+            "knopf": _html.unescape(_manifest_texte(gen=addin_umstieg.knopf_generation())["name_knopf"]),
             # wie DisplayName im Manifest des Senden-Add-ins (addin_senden.senden_manifest_xml)
-            "senden": _html.unescape(t["anbieter"]) + " – S/MIME-Optionen"}
+            "senden": _html.unescape(t["name_senden"])}
 
 
 def markiert(sig_html: str) -> str:

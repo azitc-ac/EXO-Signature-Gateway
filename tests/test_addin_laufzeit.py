@@ -203,11 +203,15 @@ def test_generation_zaehlt_je_postfach_erst_wenn_jeder_client_umgestellt_ist(sta
     al.gesehen(PF, "OfficeOnline", "1.18.0", T0)                       # ohne Angabe: altes Manifest
     al.gesehen(PF, "PC" + al.SENDEN, "1.18.0", T0)                     # anderes Add-in, zählt nicht
     g = al.generationen(2, T0)
-    assert g == {"aktiv": 1, "umgestellt": 0, "ohne": [{"adresse": PF, "clients": ["OfficeOnline"]}]}
+    assert g == {"aktiv": 1, "umgestellt": 0, "ohne": [{"adresse": PF, "clients": ["OfficeOnline"]}],
+                 "gemeldet": 1, "erste": T0.isoformat()}
     al.gesehen(PF, "OfficeOnline", "1.18.0", T0, gen="2")              # am selben Tag: der Wechsel wird geschrieben
-    assert al.generationen(2, T0) == {"aktiv": 1, "umgestellt": 1, "ohne": []}
+    g = al.generationen(2, T0 + timedelta(hours=1))
+    assert (g["aktiv"], g["umgestellt"], g["ohne"]) == (1, 1, [])
     assert al.generationen(2, T0 + timedelta(days=al.AUFBEWAHRUNG_TAGE, seconds=1))["aktiv"] == 0
     assert al.generationen(2, T0 + timedelta(days=al.AUFBEWAHRUNG_TAGE))["aktiv"] == 1
+    al.gesehen(PF, "PC", "1.18.0", T0 + timedelta(days=2), gen="2")
+    assert al.generationen(2, T0 + timedelta(days=2))["erste"] == T0.isoformat()      # erste, nicht letzte Meldung
 
 
 @pytest.mark.parametrize("gen, ms", [("2; DROP", "-5"), ("", ""), ("x", "1e9"), (None, None)])

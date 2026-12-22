@@ -213,6 +213,9 @@ async def setup_wizard(
             # Das Add-in, das beim Verfassen selbst einfügt, und der Knopf.
             # Fassung des Knopf-Manifests (wie beim Verfassen-Add-in) — sonst stünde
             # die Soll-Fassung nur in der Aufgabe, nicht am Abschnitt.
+            "addin_umstieg": __import__("addin_umstieg").lage(),
+            "addin_namen": __import__("webui.routen.addin", fromlist=["x"]).addin_namen(),
+            "teams_name": _teams_name(),
             "addin_knopf": {k: (settings_store.get("_ADDIN_MANIFEST_STAND") or {}).get(k, "")
                             for k in ("version", "seit", "grund")},
             "addin_verfassen": {"url": addin_base_url + "/addin/verfassen/manifest.xml",
@@ -233,6 +236,13 @@ async def setup_wizard(
             "auto_ausnahme": regel_auto_ausnahme.gemerkt(),
         },
     )
+
+
+def _teams_name() -> str:
+    """Name der Teams-App, wie sie im Paket steht."""
+    import html
+    from webui.routen.addin import _manifest_texte
+    return html.unescape(_manifest_texte()["knopf"])
 
 
 def _addin_zentral(base: str) -> list[dict]:
@@ -580,6 +590,23 @@ def _addin_bereitstellung() -> dict:
     stand = av.bereitstellung("verfassen", soll) if soll else {"zustand": av.BEREIT_UNBEKANNT, "seit": ""}
     farbe, text = av.bereitstellung_text(stand)
     return {**stand, "farbe": farbe, "text": text, "erledigt": av.bereitstellung_erledigt(stand["zustand"])}
+
+
+@router.post("/api/setup/addin/knopf-freigeben")
+async def api_addin_knopf_freigeben(user: str = Depends(_require_admin)):
+    """Das zurückgehaltene Knopf-Add-in von Hand freigeben (addin_umstieg.freigeben), mit Eintrag im Audit."""
+    import addin_umstieg
+    import health_check
+    vorher = await asyncio.to_thread(addin_umstieg.lage)
+    ok, meldung = await asyncio.to_thread(addin_umstieg.freigeben, user)
+    if not ok:
+        return JSONResponse({"ok": False, "detail": meldung}, status_code=409)
+    health_check._append_audit("addin_knopf_freigegeben", "*",
+                               f"von Hand durch {user}; Zustand {vorher['zustand']}, {vorher['aktiv']} aktive "
+                               f"Postfächer, {vorher['umgestellt']} umgestellt")
+    from webui.routen.addin import manifest_staende_auffrischen
+    await asyncio.to_thread(manifest_staende_auffrischen)
+    return {"ok": True, "message": meldung}
 
 
 @router.post("/api/setup/addin/stand")

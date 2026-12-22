@@ -139,6 +139,9 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     # Postfächer) — jede Installation muss es im Admin Center neu bestätigen.
     Aufgabe("addin-fassung", "Verfassen-Add-in im Admin Center aktualisieren",
             abnahme._addin_fassung, "/setup#addin-verfassen", seit="1.11.56"),
+    # Das neue Verfassen-Add-in kommt nirgends an: Solange bleibt das neue Knopf-Add-in zurückgehalten.
+    Aufgabe("addin-umstieg", "Umstellung der Add-ins prüfen",
+            abnahme._addin_umstieg, "/setup#addin-knopf"),
     # Gleiches für das Knopf-Add-in — bis v1.12.85 nur als Warnung je Postfach.
     Aufgabe("addin-knopf-fassung", "Knopf-Add-in im Admin Center aktualisieren",
             abnahme._addin_knopf_fassung, "/setup#addin-knopf", seit="1.12.85"),

@@ -114,6 +114,9 @@ _SCHEMA = (
     # Postfächer, die wegen MAX_POSTFAECHER nicht aufgenommen wurden (Zähler für die Anzeige)
     """CREATE TABLE IF NOT EXISTS nicht_gemessen (
            postfach TEXT PRIMARY KEY, zuletzt TEXT NOT NULL) WITHOUT ROWID""",
+    # Erste Meldung je Generation des Verfassen-Manifests: Beginn der Frist in addin_umstieg
+    """CREATE TABLE IF NOT EXISTS generation_erste (
+           gen INTEGER PRIMARY KEY, erste TEXT NOT NULL)""",
 )
 # Später dazugekommen. gen: Generation des Manifests im Postfach (ohne Angabe 1 — nur ältere Skripte melden
 # keine); start_ms: letzte gemessene Startzeit oder NULL.
@@ -281,6 +284,8 @@ def gesehen(adresse: str, client: str, js, jetzt: datetime | None = None,
                 "ON CONFLICT (postfach, client) DO UPDATE SET js=excluded.js, gateway=excluded.gateway, "
                 "zuletzt=excluded.zuletzt, gen=excluded.gen, start_ms=COALESCE(excluded.start_ms, start_ms)",
                 (pf, client, js, gw, jetzt.isoformat(), gen, start_ms))
+            if gen > 1 and not client.endswith(SENDEN):
+                con.execute("INSERT OR IGNORE INTO generation_erste (gen, erste) VALUES (?,?)", (gen, jetzt.isoformat()))
             con.execute("DELETE FROM nicht_gemessen WHERE postfach=?", (pf,))
             _pflegen(con, jetzt)
             con.execute("COMMIT")
@@ -385,22 +390,28 @@ def kurz(zeilen: list[dict]) -> str:
 
 
 def generationen(ziel: int, jetzt: datetime | None = None) -> dict:
-    """{aktiv, umgestellt, ohne: [{adresse, clients}]}: Welche aktiven Postfächer (in den letzten
+    """{aktiv, umgestellt, gemeldet, erste, ohne: [{adresse, clients}]}: Welche aktiven Postfächer (in den letzten
     AUFBEWAHRUNG_TAGE Tagen gemeldet) nutzen das Verfassen-Manifest der Generation `ziel`? Ein Postfach zählt erst
-    als umgestellt, wenn JEDER seiner Clients es meldet."""
+    als umgestellt, wenn JEDER seiner Clients es meldet. `gemeldet`: Postfächer, die es mit mindestens einem Client
+    nutzen; `erste`: Zeitpunkt der ersten solchen Meldung (bleibt stehen, auch wenn sie erneuert wird)."""
     jetzt = jetzt or _jetzt()
     with _verbinden() as con:
         rows = con.execute("SELECT postfach, client, gen FROM laufzeit WHERE zuletzt >= ? ORDER BY postfach, client",
                            (_grenze(jetzt),)).fetchall()
+        erste = con.execute("SELECT erste FROM generation_erste WHERE gen = ?", (ziel,)).fetchone()
     je_pf: dict[str, list[str]] = {}
+    neu: set[str] = set()
     for pf, client, gen in rows:
         if client.endswith(SENDEN):
             continue
         alt = je_pf.setdefault(pf, [])
         if gen < ziel:
             alt.append(client)
+        else:
+            neu.add(pf)
     ohne = [{"adresse": pf, "clients": c} for pf, c in je_pf.items() if c]
-    return {"aktiv": len(je_pf), "umgestellt": len(je_pf) - len(ohne), "ohne": ohne}
+    return {"aktiv": len(je_pf), "umgestellt": len(je_pf) - len(ohne), "ohne": ohne,
+            "gemeldet": len(neu), "erste": erste[0] if erste else ""}
 
 
 def uebersicht(jetzt: datetime | None = None) -> dict:

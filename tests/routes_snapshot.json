@@ -1687,6 +1687,13 @@
     "name": "api_get_template_policies"
   },
   {
+    "pfad": "/api/setup/addin/knopf-freigeben",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_addin_knopf_freigeben"
+  },
+  {
     "pfad": "/api/setup/addin/stand",
     "methoden": [
       "POST"

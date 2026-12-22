@@ -122,7 +122,7 @@ def senden_manifest_xml(base: str) -> str:
 def _senden_bauen(base: str, hostname: str, kennung: str, t: dict) -> tuple[str, str]:
     from webui.routen import addin as _addin
     anbieter = t["anbieter"]
-    anzeige = f"{anbieter} – S/MIME-Optionen"
+    anzeige = t["name_senden"]
     knoepfe = "\n".join(_knopf_xml(*k) for k in KNOEPFE)
     bilder = "\n".join(_addin.befehl_images(base, n) for n in ("sammel", "schloss", "siegel", "zahnrad", "info"))
     xml = f"""<?xml version="1.0" encoding="UTF-8"?>
@@ -137,7 +137,7 @@ def _senden_bauen(base: str, hostname: str, kennung: str, t: dict) -> tuple[str,
   <ProviderName>{anbieter}</ProviderName>
   <DefaultLocale>de-DE</DefaultLocale>
   <DisplayName DefaultValue="{anzeige}"/>
-  <Description DefaultValue="Verschlüsseln, Signieren und S/MIME-Optionen beim Verfassen, Hinweise zu Zertifikaten und Prüfung beim Senden."/>
+  <Description DefaultValue="{t['info_senden']}"/>
   <IconUrl DefaultValue="{base}{_addin.SYMBOL_PFAD}/sammel/32.png"/>
   <HighResolutionIconUrl DefaultValue="{base}{_addin.SYMBOL_PFAD}/sammel/64.png"/>
   <SupportUrl DefaultValue="{base}"/>
@@ -222,7 +222,7 @@ def _senden_bauen(base: str, hostname: str, kennung: str, t: dict) -> tuple[str,
           <bt:Url id="optionenUrl" DefaultValue="{base}{OPTIONEN_HTML}"/>
         </bt:Urls>
         <bt:ShortStrings>
-          <bt:String id="gruppeLabel" DefaultValue="S/MIME-Optionen"/>
+          <bt:String id="gruppeLabel" DefaultValue="{t['senden_rubrik']}"/>
           <bt:String id="verschluesselnLabel" DefaultValue="Verschlüsseln"/>
           <bt:String id="signierenLabel" DefaultValue="Signieren"/>
           <bt:String id="optionenLabel" DefaultValue="Einstellungen"/>
@@ -248,7 +248,7 @@ def senden_testkopie_xml(base: str) -> str:
     hostname = base.split("://")[-1].split(":")[0]
     echt = addin_id(_addin.kennungs_host(hostname))
     test = str(_uuid.uuid5(_uuid.NAMESPACE_DNS, f"exo-signature-addin-senden-test.{_addin.kennungs_host(hostname)}"))
-    anzeige = f'<DisplayName DefaultValue="{_name()} – S/MIME-Optionen"/>'
+    anzeige = f'<DisplayName DefaultValue="{_addin._manifest_texte()["name_senden"]}"/>'
     js = f'<bt:Url id="laufzeitJs" DefaultValue="{base}{LAUFZEIT_JS}"/>'
     html_url = f'<bt:Url id="laufzeitHtml" DefaultValue="{base}{LAUFZEIT_HTML}"/>'
     html_alt = f'<SourceLocation DefaultValue="{base}{LAUFZEIT_HTML}"/>'

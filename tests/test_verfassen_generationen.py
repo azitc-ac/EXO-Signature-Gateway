@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 
+import addin_umstieg
 import settings_store
 from webui.routen import addin as ad
 from webui.routen import addin_verfassen as av
@@ -27,7 +28,7 @@ ALT = ("1.11.59", "1.17.18")
 
 def _bauen(gen: int, monkeypatch) -> str:
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: {"GATEWAY_NAME": "EXO Signature Gateway"}.get(k, d))
-    return av._verfassen_bauen(BASE, HOST, av.addin_id(HOST), ad._manifest_texte(), gen)[0]
+    return av._verfassen_bauen(BASE, HOST, av.addin_id(HOST), ad._manifest_texte(gen=gen))[0]
 
 
 @pytest.fixture
@@ -66,7 +67,7 @@ def test_skript_passt_zu_jeder_generation(generationen):
 def test_ausgeliefert_wird_die_heutige_generation(monkeypatch, generationen):
     monkeypatch.setattr(settings_store, "force_update", lambda d: None)
     xml = av.verfassen_manifest_xml(BASE)
-    assert av.MANIFEST_GENERATION == 1 and "/g2/" not in xml and "exo.verf.btn" not in xml
+    assert addin_umstieg.MANIFEST_GENERATION == 1 and "/g2/" not in xml and "exo.verf.btn" not in xml
 
 
 def test_neue_generation_hat_genau_einen_knopf_und_dieselben_ereignisse(generationen):

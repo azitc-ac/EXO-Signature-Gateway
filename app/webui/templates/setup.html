@@ -945,11 +945,20 @@
     {% endif %}
     <p class="hint" style="margin:0 0 4px">Drei Outlook-Add-ins, jedes einmalig im M365 Admin Center bereitzustellen
       (dazu kommt unten die Teams-App):</p>
+    {% set addin_neu = addin_umstieg.zustand != 'aus' %}
+    {% if addin_neu %}
+    <ul style="margin:0 0 8px 18px;padding:0;font-size:13px;color:#374151;line-height:1.7">
+      <li><a href="#addin-verfassen"><strong>{{ addin_namen.verfassen }}</strong></a> — setzt die Signatur beim Verfassen selbst und lässt im Menüband eine andere wählen</li>
+      <li><a href="#addin-knopf"><strong>{{ addin_namen.knopf }}</strong></a> — Knopf im Menüband: jeder trägt seine Abwesenheit ein und wählt seine Signatur</li>
+      <li><a href="#addin-senden"><strong>{{ addin_namen.senden }}</strong></a> — Knöpfe zum Verschlüsseln und Signieren je Mail, dazu die persönlichen Optionen</li>
+    </ul>
+    {% else %}
     <ul style="margin:0 0 8px 18px;padding:0;font-size:13px;color:#374151;line-height:1.7">
       <li><a href="#addin-knopf"><strong>Signatur einfügen &amp; Abwesenheit verwalten</strong></a> — Knopf im Menüband: fügt die Signatur auf Klick ein und öffnet die Verwaltung von Signatur und Abwesenheit</li>
       <li><a href="#addin-verfassen"><strong>Signatur automatisch einfügen</strong></a> — setzt die Signatur beim Verfassen selbst, ohne Klick</li>
       <li><a href="#addin-senden"><strong>S/MIME-Optionen wählen</strong></a> — Knöpfe zum Verschlüsseln und Signieren je Mail, dazu die persönlichen Optionen</li>
     </ul>
+    {% endif %}
 
     <div id="addin-setup" {% if not s.ADDIN_ENABLED and not addin_modus %}style="display:none"{% endif %}>
       <div id="addin-adresse" class="settings-row" style="margin:0 0 12px">
@@ -1021,17 +1030,43 @@
 
       <div style="border-top:1px solid #f0f0f0;margin:14px 0 14px"></div>
 
-      <h3 id="addin-knopf" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">Signatur einfügen &amp; Abwesenheit verwalten</h3>
-      <p class="hint" style="line-height:1.7;margin:0 0 8px">Knopf im Menüband: fügt die Signatur auf Klick ein und öffnet die Verwaltung von Signatur und Abwesenheit. Von selbst fügt er nichts ein. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-automatisch-einfügen" target="_blank" rel="noopener">Mehr dazu</a></p>
+      <h3 id="addin-knopf" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">{% if addin_neu %}{{ addin_namen.knopf }}{% else %}Signatur einfügen &amp; Abwesenheit verwalten{% endif %}</h3>
+      <p class="hint" style="line-height:1.7;margin:0 0 8px">{% if addin_neu %}Knopf im Menüband: Jeder trägt seine Abwesenheit ein und wählt seine Signatur.{% else %}Knopf im Menüband: fügt die Signatur auf Klick ein und öffnet die Verwaltung von Signatur und Abwesenheit. Von selbst fügt er nichts ein.{% endif %} <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-automatisch-einfügen" target="_blank" rel="noopener">Mehr dazu</a></p>
+      {% if addin_umstieg.zustand in ('bereit', 'wartet') %}
+      <div id="addin-umstieg" style="margin:0 0 10px;font-size:13px;color:#374151;line-height:1.6">
+        {% call statuszeile('addin-umstieg-stand', 'warnung' if addin_umstieg.zustand == 'wartet' and not addin_umstieg.gemeldet else 'aus') %}
+        {%- if addin_umstieg.zustand == 'bereit' -%}
+          Schritt 1 von 2: Aktualisiere zuerst das Add-in „{{ addin_namen.verfassen }}“ (unten). Dieses hier folgt danach.
+        {%- elif not addin_umstieg.gemeldet -%}
+          Schritt 1 läuft. Outlook übernimmt die neue Fassung bis zu 3 Tage später; noch hat sich kein Postfach damit gemeldet.
+        {%- else -%}
+          Schritt 1 läuft: {{ addin_umstieg.umgestellt }} von {{ addin_umstieg.aktiv }} aktiven Postfächern nutzen die neue Fassung. Dieses Add-in wird frei, sobald alle umgestellt sind, spätestens am {{ addin_umstieg.frist|ortsdatum }}.
+        {%- endif -%}
+        {% endcall %}
+        <p class="hint" style="margin:6px 0">Die Auswahl der Signatur zieht in das Add-in „{{ addin_namen.verfassen }}“ um. Käme dieses Add-in zuerst, fehlte sie bis dahin.</p>
+        {% if addin_umstieg.gemeldet and addin_umstieg.ohne %}
+        <details><summary>Noch nicht umgestellt ({{ addin_umstieg.ohne|length }})</summary>
+          <ul style="margin:6px 0 0 18px;padding:0">
+          {% for o in addin_umstieg.ohne %}{% if loop.index <= 10 %}<li>{{ o.adresse }} · {{ o.clients|join(', ') }}</li>{% endif %}{% endfor %}
+          {% if addin_umstieg.ohne|length > 10 %}<li>und {{ addin_umstieg.ohne|length - 10 }} weitere</li>{% endif %}
+          </ul>
+        </details>
+        {% elif not addin_umstieg.gemeldet %}
+        <button class="btn secondary btn-sm" type="button" onclick="addinKnopfFreigeben(this)">Trotzdem freigeben</button>
+        <span id="addin-umstieg-ergebnis" class="msg" hidden></span>
+        {% endif %}
+      </div>
+      {% else %}
       {% call manifest_zeile(addin_manifest_url, 'exo-signatur-addin.xml', 'addin-copy-ok', 'addin-validate-result') %}<span id="addin-knopf-fassung">{% if addin_knopf.version %}Fassung {{ addin_knopf.version }}{% if addin_knopf.seit %} · seit {{ addin_knopf.seit|ortsdatum }}{% endif %}{% if addin_knopf.grund %} · Grund: {{ addin_knopf.grund|join('; ') }}{% endif %}
         — ob sie in den Postfächern angekommen ist, zeigt der Postfach-Status.{% else %}Noch nie abgerufen
         — die Fassung erscheint hier, sobald das Manifest einmal geladen wurde (etwa über <em>Erreichbarkeit prüfen</em>).{% endif %}</span>{% endcall %}
+      {% endif %}
 
       {% set av = addin_verfassen %}
       <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
-      <h3 id="addin-verfassen" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">Signatur automatisch einfügen</h3>
+      <h3 id="addin-verfassen" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">{% if addin_neu %}{{ addin_namen.verfassen }}{% else %}Signatur automatisch einfügen{% endif %}</h3>
       <p class="hint" style="line-height:1.7;margin:0 0 8px">
-      Fügt beim Verfassen die Signatur selbst ein und wechselt sie bei neuen Empfängern oder Absendern. Ohne dieses Add-in fügt beim Verfassen nichts ein. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-automatisch-einfügen" target="_blank" rel="noopener">Mehr dazu</a>
+      Fügt beim Verfassen die Signatur selbst ein und wechselt sie bei neuen Empfängern oder Absendern.{% if addin_neu %} Der Knopf im Menüband lässt eine andere wählen.{% endif %} Ohne dieses Add-in fügt beim Verfassen nichts ein. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-automatisch-einfügen" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
       {% call manifest_zeile(addin_verfassen.url, 'exo-signatur-verfassen.xml', 'addin-handweg-kopiert', 'addin-verfassen-validate-result') %}<span id="addin-verfassen-fassung">{% if av.version %}Fassung {{ av.version }}{% if av.seit %} · seit {{ av.seit|ortsdatum }}{% endif %}{% if av.grund %} · Grund: {{ av.grund|join('; ') }}{% endif %}
         — ob sie in den Postfächern angekommen ist, zeigt die Spalte <em>Add-in Signatur</em> im Postfach-Status.{% else %}Noch nie abgerufen
@@ -1048,7 +1083,7 @@
         Meldet sich das Add-in nicht an oder fügt nicht ein: <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-automatisch-einfügen" target="_blank" rel="noopener">Fehlersuche</a>.
         Die Anmeldung ohne Fenster braucht eine Adresse und einen Bereich in der Bootstrap-App (<a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-anmeldung-ohne-fenster-naa" target="_blank" rel="noopener">Mehr dazu</a>).</p>
       <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
-      <h3 id="addin-senden" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">S/MIME-Optionen wählen</h3>
+      <h3 id="addin-senden" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">{% if addin_neu %}{{ addin_namen.senden }}{% else %}S/MIME-Optionen wählen{% endif %}</h3>
       <p class="hint" style="line-height:1.7;margin:0 0 8px">
       Knöpfe zum Verschlüsseln und Signieren je Mail und die persönlichen S/MIME-Optionen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-senden-und-smime" target="_blank" rel="noopener">Mehr dazu</a>
       </p>
@@ -1080,7 +1115,7 @@
 
       {% if addin_manifest_url %}
       <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
-      <h3 id="addin-teams" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">Signatur &amp; Abwesenheit verwalten (Teams-App)</h3>
+      <h3 id="addin-teams" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">{% if addin_neu %}{{ teams_name }}{% else %}Signatur &amp; Abwesenheit verwalten{% endif %} (Teams-App)</h3>
       <div class="settings-row" id="teams-app-schalter" style="margin-bottom:4px">
         <label class="checkbox-label">
           <input type="checkbox" id="teams-app-aktiv" onchange="teamsAppAktivUmschalten(this)" {% if s.TEAMS_APP_AKTIV %}checked{% endif %}>
@@ -3122,6 +3157,14 @@ async function addinStandPruefen(btn) {
   statusZeigen('addin-bereit-stand', d.farbe || 'aus', d.text || '');
   const schritt = document.getElementById('step-addin');
   if (schritt) schritt.classList.toggle('done', !!d.erledigt);
+}
+
+// Zurückgehaltenes Knopf-Add-in von Hand freigeben (nur, solange sich kein Postfach umgestellt gemeldet hat).
+async function addinKnopfFreigeben(btn) {
+  if (!confirm('Das Knopf-Add-in ohne bestätigte Umstellung freigeben?\n\nPostfächer mit altem Verfassen-Add-in können dann vorübergehend die Auswahl der Signatur verlieren.')) return;
+  const d = await knopfAktion(btn, 'Wird freigegeben …', () => postJSON('/api/setup/addin/knopf-freigeben', {}), {gesperrtLassen: true});
+  if (d.ok) { location.hash = 'addin-knopf'; location.reload(); return; }
+  showMsg('addin-umstieg-ergebnis', errText(d), false);
 }
 
 {% if addin_bereit.zustand == 'unbekannt' and (s.ADDIN_ENABLED or addin_modus) %}

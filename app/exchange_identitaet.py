@@ -186,7 +186,7 @@ def amurl_pruefen(amurl, basis: tuple[str, str, int | None]) -> str:
     return urlunsplit(("https", host + (f":{port}" if port else ""), METADATEN_PFAD, "", ""))
 
 
-def inhalt_pruefen(kopf: dict, nutzlast: dict, aud_erwartet: str,
+def inhalt_pruefen(kopf: dict, nutzlast: dict, aud_erwartet: str | tuple[str, ...],
                    basis: tuple[str, str, int | None], jetzt: float) -> tuple[dict, str]:
     """Alle Prüfungen ohne Netz. (appctx, Adresse des Metadaten-Dokuments)."""
     if kopf.get("typ") != "JWT":
@@ -195,9 +195,10 @@ def inhalt_pruefen(kopf: dict, nutzlast: dict, aud_erwartet: str,
         raise Abgelehnt(f"alg {kopf.get('alg')!r} statt RS256")
     if not isinstance(kopf.get("x5t"), str) or not kopf["x5t"]:
         raise Abgelehnt("x5t fehlt")
-    if not aud_erwartet or nutzlast.get("aud") != aud_erwartet:
+    erlaubt = tuple(a for a in ((aud_erwartet,) if isinstance(aud_erwartet, str) else aud_erwartet) if a)
+    if not erlaubt or nutzlast.get("aud") not in erlaubt:
         raise Abgelehnt(f"aud {str(nutzlast.get('aud'))[:120]!r} ist nicht die Adresse "
-                        f"dieses Add-ins ({aud_erwartet})")
+                        f"dieses Add-ins ({', '.join(erlaubt)})")
     iss = nutzlast.get("iss")
     if not isinstance(iss, str) or not iss.lower().startswith(EXCHANGE_PRINZIPAL + "@"):
         raise Abgelehnt("iss ist nicht der Exchange-Dienst")
@@ -352,7 +353,7 @@ def postfach_zuordnen(msexchuid, appctx_schluessel=None) -> str:
     return adresse
 
 
-def pruefen(token: str, aud_erwartet: str, jetzt: float | None = None, laden=None) -> str:
+def pruefen(token: str, aud_erwartet: str | tuple[str, ...], jetzt: float | None = None, laden=None) -> str:
     """Adresse des Hybrid-Nutzers, dem das Token gehört — oder Abgelehnt.
     Reihenfolge: erst alles ohne Netz, dann Signatur, dann Zuordnung."""
     jetzt = time.time() if jetzt is None else jetzt

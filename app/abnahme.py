@@ -1264,6 +1264,29 @@ def _addin_senden_bereitgestellt() -> dict:
     return _punkt(name, UNBEKANNT, "Der Stand der Bereitstellung ist noch nicht abgefragt.", weg)
 
 
+def _addin_umstieg() -> dict:
+    """Kommt die Umstellung auf die neue Aufteilung der Add-ins voran (addin_umstieg)? Offen nur, wenn das neue
+    Verfassen-Add-in im Admin Center steht, sich aber über die Frist hinaus kein Postfach damit meldet — sonst geht
+    es von selbst weiter."""
+    import addin_umstieg as um
+    import addin_verteilung as av
+    name = "Umstellung der Add-ins"
+    st = um.lage()
+    if st["zustand"] in (um.AUS, um.FREI):
+        return _punkt(name, ENTFAELLT, "Keine Umstellung offen." if st["zustand"] == um.AUS else
+                      f"Knopf-Add-in freigegeben: {st['grund']}.")
+    if st["gemeldet"]:
+        return _punkt(name, OK, f"{st['umgestellt']} von {st['aktiv']} aktiven Postfächern nutzen das neue "
+                                f"Verfassen-Add-in. Das Knopf-Add-in folgt spätestens am {_datum(st['frist'])}.")
+    if st["zustand"] == um.BEREIT:
+        return _punkt(name, OK, "Schritt 1 von 2 steht an: das Verfassen-Add-in aktualisieren (eigene Aufgabe).")
+    seit = av._zeit(av.katalog("verfassen").get("gesehen") or "")
+    if seit and av._jetzt() - seit < um.timedelta(days=um.FRIST_TAGE):
+        return _punkt(name, OK, "Das neue Verfassen-Add-in wird verteilt; das dauert bis zu 3 Tage.")
+    return _punkt(name, OFFEN, "Das neue Verfassen-Add-in ist bei keinem Postfach angekommen.",
+                  "Admin Center → Integrierte Apps: Ist das Verfassen-Add-in bereitgestellt und bestätigt?")
+
+
 def _addin_knopf_fassung() -> dict:
     """Wie `_addin_fassung`, für das Knopf-Add-in („Signatur und Abwesenheit“).
     Ein veralteter Knopf zeigt sich sonst allein als Warnung in der
@@ -1692,7 +1715,7 @@ def _quell_ip_liste_leer() -> dict:
 PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmeldung, _naa, _exchange,
               _postfaecher, _signaturvorlage, _nachrichten_vorgabe, _neue_preisliste, _portal_zustellung, _vorlage_standard_doppelt, _rueckweg, _regel_empfaenger, _regel_kennung,
               _regel_auto_ausnahme, _implicit_anmeldung,
-              _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
+              _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_umstieg, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
               _smime_schluessel, _vertragsbedingungen, _erneuerung_unentschieden,
               _ablauf_ohne_erneuerung, _erneuerung_gescheitert,
               _admin_passwort, _update_dienst, _fair_use, _wartende_zertifikate, _tls_rueckweg, _direktversand_probe, _dmarc_berichte,

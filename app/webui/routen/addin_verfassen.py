@@ -69,6 +69,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 import addin_abbruch
 import addin_laufzeit
+import addin_umstieg
 import exchange_identitaet
 import graph_client
 import mailbox_match
@@ -101,9 +102,7 @@ LAUFZEIT_HTML = "/addin/verfassen/laufzeit.html"
 # Postfach hat. Die Fassung des Skripts taugt dafür nicht: Sie ist auch mit altem Manifest immer aktuell.
 LAUFZEIT_JS_G2 = "/addin/verfassen/g2/laufzeit.js"
 LAUFZEIT_HTML_G2 = "/addin/verfassen/g2/laufzeit.html"
-# Ausgeliefert wird Generation 1, bis alle Teile von Generation 2 stehen: Jede Änderung am Manifest kostet jeden
-# Betreiber ein Aktualisieren im Admin Center samt Zustimmung, deshalb gibt es genau EINEN Wechsel.
-MANIFEST_GENERATION = 1
+# Welche Generation ausgeliefert wird: addin_umstieg.MANIFEST_GENERATION.
 SIGNATUR_API = "/api/addin/verfassen/signatur"
 ZERTIFIKATE_API = "/api/addin/verfassen/zertifikate"
 MELDUNG_API = "/api/addin/meldung"
@@ -129,7 +128,7 @@ def verfassen_manifest_xml(base: str) -> str:
     from webui.routen import addin as _addin
     kennung = addin_id(_addin.kennungs_host(hostname))
     xml, version = _addin.mit_fassung("_ADDIN_VERFASSEN_STAND",
-                                      lambda t: _verfassen_bauen(base, hostname, kennung, t, MANIFEST_GENERATION))
+                                      lambda t: _verfassen_bauen(base, hostname, kennung, t))
     return xml.replace("__VERSION__", version, 1)
 
 
@@ -160,19 +159,19 @@ _KNOPF_G2 = """
             </ExtensionPoint>"""
 
 
-def _verfassen_bauen(base: str, hostname: str, kennung: str, t: dict, gen: int = 1) -> tuple[str, str]:
-    g2 = gen >= 2
+def _verfassen_bauen(base: str, hostname: str, kennung: str, t: dict) -> tuple[str, str]:
+    g2 = int(t["gen"]) >= 2
     laufzeit_html, laufzeit_js = (LAUFZEIT_HTML_G2, LAUFZEIT_JS_G2) if g2 else (LAUFZEIT_HTML, LAUFZEIT_JS)
     funktionsdatei = '\n            <FunctionFile resid="laufzeitHtml"/>' if g2 else ""
     knopf = _KNOPF_G2 if g2 else ""
     bereich = f'\n          <bt:Url id="verfBereich" DefaultValue="{base}{KNOPF_FORM_PFAD}"/>' if g2 else ""
     texte_g2 = f"""
         <bt:ShortStrings>
-          <bt:String id="verfRubrik" DefaultValue="{t['rubrik']}"/>
-          <bt:String id="verfKnopf" DefaultValue="Signatur wählen"/>
+          <bt:String id="verfRubrik" DefaultValue="{t['verf_rubrik']}"/>
+          <bt:String id="verfKnopf" DefaultValue="{t['verf_knopf']}"/>
         </bt:ShortStrings>
         <bt:LongStrings>
-          <bt:String id="verfInfo" DefaultValue="Andere Signatur wählen oder die Signatur erneut einfügen."/>
+          <bt:String id="verfInfo" DefaultValue="{t['verf_info']}"/>
         </bt:LongStrings>""" if g2 else ""
     # FormSettings bleibt in beiden Generationen gleich: Aus dieser Adresse bildet Exchange das `aud` des
     # Identitätstokens (_aud_erwartet).
@@ -188,7 +187,7 @@ def _verfassen_bauen(base: str, hostname: str, kennung: str, t: dict, gen: int =
   <ProviderName>{t['anbieter']}</ProviderName>
   <DefaultLocale>de-DE</DefaultLocale>
   <DisplayName DefaultValue="{t['name_verfassen']}"/>
-  <Description DefaultValue="Fügt beim Verfassen einer neuen Mail die Gateway-Signatur ein."/>
+  <Description DefaultValue="{t['info_name_verfassen']}"/>
   <IconUrl DefaultValue="{verfassen_bild_url(base, 32)}"/>
   <HighResolutionIconUrl DefaultValue="{verfassen_bild_url(base, 64)}"/>
   <SupportUrl DefaultValue="{base}"/>
@@ -579,6 +578,12 @@ async def _bezug_per_betreff_ews(ident: str, antwort: dict) -> dict | None:
                                                    antwort["an"], antwort["cc"])
 
 
+def _aud_aufgabenbereich() -> tuple[str, ...]:
+    """FormSettings-Adressen, die für den Aufgabenbereich gelten. Ab Generation 2 öffnet ihn auch das
+    Verfassen-Add-in; das Token trägt dann dessen Adresse."""
+    return (KNOPF_FORM_PFAD, LAUFZEIT_HTML) if addin_umstieg.MANIFEST_GENERATION >= 2 else (KNOPF_FORM_PFAD,)
+
+
 def _aud_erwartet(request, pfad: str = LAUFZEIT_HTML) -> str:
     """`aud` eines Exchange-Identitätstokens: die erste SourceLocation unter
     FormSettings (ItemRead/ItemEdit) im Manifest des Add-ins, das das Token
@@ -591,15 +596,15 @@ def _aud_erwartet(request, pfad: str = LAUFZEIT_HTML) -> str:
     return base + pfad
 
 
-async def _exchange_anmeldung(request, pfad: str = LAUFZEIT_HTML,
+async def _exchange_anmeldung(request, pfade: tuple[str, ...] = (LAUFZEIT_HTML,),
                               wer: str = "Verfassen-Add-in") -> str:
     """Adresse des Hybrid-Nutzers aus dem Exchange-Identitätstoken — "" bei
     Ablehnung (der Grund steht im Protokoll, nicht in der Antwort; das Token
-    selbst nie). `pfad`: FormSettings-Adresse des anfragenden Add-ins."""
+    selbst nie). `pfade`: FormSettings-Adressen der Add-ins, von denen die Anfrage kommen darf."""
     token = request.headers.get(exchange_identitaet.KOPF.lower()) or ""
     try:
         email = await asyncio.to_thread(exchange_identitaet.pruefen, token,
-                                        _aud_erwartet(request, pfad))
+                                        tuple(_aud_erwartet(request, p) for p in pfade))
     except exchange_identitaet.Abgelehnt as exc:
         log.warning("%s: Exchange-Identitätstoken abgelehnt (%s) — %s",
                     wer, _plattform(request), exc)
@@ -1003,7 +1008,7 @@ async def tab_sitzung(request: Request):
         email = (claims.get("preferred_username") or claims.get("upn") or "").strip().lower()
     elif not kopf and request.headers.get(exchange_identitaet.KOPF.lower()):
         weg = "Exchange-Identitätstoken"
-        email = await _exchange_anmeldung(request, KNOPF_FORM_PFAD, "Aufgabenbereich")
+        email = await _exchange_anmeldung(request, _aud_aufgabenbereich(), "Aufgabenbereich")
         if not email:
             return JSONResponse({"detail": "Nicht angemeldet"}, status_code=401, headers=nein)
     else:

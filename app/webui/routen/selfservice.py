@@ -317,10 +317,10 @@ async def self_portal(email: str = Depends(_require_self)):
             return []
         eigene = [m for m in portal_store.list_messages(beendete=True)
                   if (von := (m["sender_email"] or "").strip().lower()) == email or (meins and index.get(von) == meins)]
-        return [{"empfaenger": m["recipient_email"], "betreff": m["subject"], "erstellt": m["created_at"],
-                 "ablauf": m["expires_at"], "beendet": bool(m["deleted"]) or portal_store.is_expired(m),
+        return [{"empfaenger": m["recipient_email"], "betreff": m["subject"], "erstellt": settings_store.ortszeit(m["created_at"]),
+                 "ablauf": settings_store.ortszeit(m["expires_at"]), "beendet": bool(m["deleted"]) or portal_store.is_expired(m),
                  "gelesen": bool(m["read_at"]), "beantwortet": bool(m["replied_at"]),
-                 "verlauf": [{"zeit": e["zeit"], "text": e["text"], "detail": e["detail"] if e["art"] == "geloescht" else ""}
+                 "verlauf": [{"zeit": settings_store.ortszeit(e["zeit"]), "text": e["text"], "detail": e["detail"] if e["art"] == "geloescht" else ""}
                              for e in portal_store.verlauf(m["token"])]}
                 for m in eigene[:50]]
     return JSONResponse({"ok": True, "nachrichten": await asyncio.to_thread(_lesen)},
