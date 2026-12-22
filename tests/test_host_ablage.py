@@ -54,3 +54,42 @@ def test_inventar_folgt_keinem_verweis(tmp_path, monkeypatch):
     except FileExistsError:
         pass
     assert fremd.read_text() == "wichtig"
+
+
+def _auftrag(tmp_path, inhalt):
+    text = SKRIPT_PFAD.read_text(encoding="utf-8")
+    funktion = text[text.index("auftrag_lesen() {"):text.index("\n}\n", text.index("auftrag_lesen() {")) + 3]
+    datei = tmp_path / ".update-trigger"
+    datei.write_text(inhalt)
+    return subprocess.run(["bash", "-c", funktion + '\nauftrag_lesen "$1"', "x", str(datei)], capture_output=True, text=True, timeout=30)
+
+
+def test_gueltiger_auftrag(tmp_path):
+    assert _auftrag(tmp_path, '{"channel": "release", "target_version": "1.17.0"}').stdout == "release 1.17.0\n"
+    assert _auftrag(tmp_path, '{"channel": "main"}').stdout.strip() == "main"
+    assert _auftrag(tmp_path, '{"channel": "nightly", "target_version": null}').stdout.strip() == "nightly"
+
+
+def test_unlesbarer_auftrag_waehlt_keinen_kanal(tmp_path):
+    """Ein beschädigter Auftrag darf nicht auf main ausweichen: Der Kanal Stabil bekäme sonst den Entwicklungsstand."""
+    for inhalt in ("", "{", "{channel:release}", "[]", "{}", '{"channel": "x"}', '{"channel": ["main"]}',
+                   '{"channel": "release", "target_version": "1.0\\" ,"}', '{"channel": "release", "target_version": 7}'):
+        r = _auftrag(tmp_path, inhalt)
+        assert r.returncode != 0 and not r.stdout, inhalt
+    text = SKRIPT_PFAD.read_text(encoding="utf-8")
+    i = text.index('if ! AUFTRAG=$(auftrag_lesen "$TRIGGER")')
+    abgelehnt, _, rest = text[i:].partition("    else\n")
+    assert 'rm -f "$TRIGGER"' in abgelehnt and "error" in abgelehnt and "do_git_update" not in abgelehnt
+    assert "do_git_update" in rest
+
+
+def test_auftrag_wird_in_einem_schritt_geschrieben(tmp_path, monkeypatch):
+    """Der Dienst liest alle fünf Sekunden: Er darf nie eine angefangene Datei unter dem Zielnamen finden."""
+    import update_core
+    u = update_core.UpdateCore.__new__(update_core.UpdateCore) if hasattr(update_core, "UpdateCore") else update_core.Updater.__new__(update_core.Updater)
+    ziel, gesehen = tmp_path / ".update-trigger", []
+    echt = Path.write_text
+    monkeypatch.setattr(Path, "write_text", lambda p, t, *a, **k: (gesehen.append(p), echt(p, t, *a, **k))[1])
+    assert u._write_trigger(ziel, {"channel": "main"})["ok"]
+    assert gesehen and ziel not in gesehen and ziel.read_text() == '{"channel": "main"}'
+    assert ziel.stat().st_mode & 0o777 == 0o644 and [p.name for p in tmp_path.iterdir()] == [".update-trigger"]

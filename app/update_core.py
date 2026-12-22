@@ -290,8 +290,11 @@ class Updater:
         # keine Geheimnisse (Auslöser, Zeitstempel, Zielversion) und geht
         # deshalb absichtlich NICHT über secure_io.
         try:
-            path.write_text(json.dumps(payload))
-            path.chmod(0o644)
+            # In einem Schritt: Der Wächter sieht alle paar Sekunden nach und läse sonst eine angefangene Datei.
+            tmp = path.with_name(path.name + ".tmp")
+            tmp.write_text(json.dumps(payload))
+            tmp.chmod(0o644)
+            tmp.replace(path)
         except OSError as e:
             return {"ok": False, "error": str(e)}
         return {"ok": True}

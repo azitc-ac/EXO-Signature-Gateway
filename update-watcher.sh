@@ -33,6 +33,22 @@ except BaseException:
 ' "$1" 2>/dev/null || echo "WARNUNG: $1 nicht geschrieben" >&2
 }
 
+# Auftrag der Oberfläche → „kanal zielversion“. Unlesbar oder unbekannter Kanal: Fehler, nie ein Ersatzkanal.
+auftrag_lesen() {   # $1 = Auftragsdatei
+  python3 -I -c '
+import json, re, sys
+try:
+    d = json.load(open(sys.argv[1], encoding="utf-8"))
+    kanal, ziel = d["channel"], d.get("target_version") or ""
+    ok = kanal in ("release", "nightly", "main") and re.fullmatch(r"[0-9A-Za-z.\-]{0,40}", ziel)
+except (OSError, ValueError, KeyError, TypeError, AttributeError):
+    ok = False
+if not ok:
+    sys.exit(1)
+print(kanal, ziel)
+' "$1" 2>/dev/null
+}
+
 write_status() { printf "%s" "$1" | ablegen "$STATUS"; }
 write_heartbeat() {
   date -u +%Y-%m-%dT%H:%M:%SZ | ablegen "$HEARTBEAT"
@@ -107,19 +123,23 @@ while true; do
   fi
 
   if [ -f "$TRIGGER" ]; then
-    VER_BEFORE=$(cat "$REPO/VERSION" 2>/dev/null | tr -d "[:space:]" || echo "?")
-    CHANNEL=$(python3 -c "import json; print(json.load(open('$TRIGGER')).get('channel','main'))" 2>/dev/null || echo "main")
-    TARGET_VERSION=$(python3 -c "import json; print(json.load(open('$TRIGGER')).get('target_version','') or '')" 2>/dev/null || echo "")
-    rm -f "$TRIGGER"
-    _log_target=""; [ -n "$TARGET_VERSION" ] && _log_target=" (Ziel: v${TARGET_VERSION})"
-    write_status "{\"state\":\"running\",\"log\":\"Kanal ${CHANNEL}${_log_target}: wird aktualisiert...\",\"version_before\":\"$VER_BEFORE\"}"
-    LOG=$(do_git_update 2>&1) && \
-      LOG2=$(container_aktualisieren 2>&1) && \
-      { docker image prune -f >/dev/null 2>&1 || true; } && \
-      VER_AFTER=$(cat "$REPO/VERSION" 2>/dev/null | tr -d "[:space:]" || echo "?") && \
-      write_status "{\"state\":\"success\",\"finished\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",\"version_before\":\"$VER_BEFORE\",\"version_after\":\"$VER_AFTER\",\"channel\":\"$CHANNEL\",\"log\":$(printf "%s\n%s" "$LOG" "$LOG2" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')}" && \
-      write_heartbeat && exec "$0" || \
-      write_status "{\"state\":\"error\",\"finished\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",\"log\":$(printf "%s\n%s" "$LOG" "${LOG2:-}" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')}"
+    if ! AUFTRAG=$(auftrag_lesen "$TRIGGER"); then
+      rm -f "$TRIGGER"
+      write_status "{\"state\":\"error\",\"finished\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",\"log\":\"Der Update-Auftrag war nicht lesbar. Es wurde nichts geändert. Bitte das Update erneut starten.\"}"
+    else
+      VER_BEFORE=$(cat "$REPO/VERSION" 2>/dev/null | tr -d "[:space:]" || echo "?")
+      read -r CHANNEL TARGET_VERSION <<< "$AUFTRAG" || true
+      rm -f "$TRIGGER"
+      _log_target=""; [ -n "$TARGET_VERSION" ] && _log_target=" (Ziel: v${TARGET_VERSION})"
+      write_status "{\"state\":\"running\",\"log\":\"Kanal ${CHANNEL}${_log_target}: wird aktualisiert...\",\"version_before\":\"$VER_BEFORE\"}"
+      LOG=$(do_git_update 2>&1) && \
+        LOG2=$(container_aktualisieren 2>&1) && \
+        { docker image prune -f >/dev/null 2>&1 || true; } && \
+        VER_AFTER=$(cat "$REPO/VERSION" 2>/dev/null | tr -d "[:space:]" || echo "?") && \
+        write_status "{\"state\":\"success\",\"finished\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",\"version_before\":\"$VER_BEFORE\",\"version_after\":\"$VER_AFTER\",\"channel\":\"$CHANNEL\",\"log\":$(printf "%s\n%s" "$LOG" "$LOG2" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')}" && \
+        write_heartbeat && exec "$0" || \
+        write_status "{\"state\":\"error\",\"finished\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",\"log\":$(printf "%s\n%s" "$LOG" "${LOG2:-}" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')}"
+    fi
   fi
 
   sleep 5

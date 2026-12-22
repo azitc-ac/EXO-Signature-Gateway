@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.93 — 2026-12-23 — Update-Dienst: Ein unlesbarer Auftrag löst kein Update mehr aus
+
+- Der Update-Dienst auf dem Host behandelte einen beschädigten Auftrag wie ein Update auf den Entwicklungsstand (Kanal main), auch wenn der Kanal Stabil gewählt war. Jetzt lehnt er ihn ab, ändert nichts und meldet das als Fehler in der Oberfläche.
+- Die Oberfläche schreibt den Auftrag in einem Schritt, damit der Dienst ihn nie halb geschrieben liest.
+
+**Zu tun:** Nichts.
+
 ## v1.17.92 — 2026-12-23 — Umbenannte Postfächer und Gruppen: Das Gateway zieht nach
 
 - Benennst du das Benachrichtigungspostfach, einen Empfänger, das Postfach der Direktversand-Probe oder das Relaispostfach in Exchange um, übernimmt das Gateway die neue Adresse in seine Einstellungen, spätestens nach 45 Minuten. Es merkt sich dafür die feste Kennung aus Exchange.
