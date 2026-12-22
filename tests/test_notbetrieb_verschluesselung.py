@@ -162,6 +162,38 @@ def test_bereitschaft_nennt_die_passphrase_aufgabe(wurzel):
     assert p["zustand"] == abnahme.OFFEN and "Passphrase eingeben" in p["zu_tun"]
 
 
+@pytest.mark.parametrize("lage, befund, schritt", [
+    ("nie_eingerichtet", "Noch nicht eingerichtet", "Einrichten"),
+    ("passphrase_fehlt", "Kopie gesperrt", "Passphrase eingeben"),
+    ("schluesseldatei_fehlt", "Noch nicht eingerichtet", "Einrichten"),
+])
+def test_aufgabe_notbetrieb_bereit_ohne_schluessel(wurzel, monkeypatch, lage, befund, schritt):
+    """Fehlt Passphrase oder Schlüssel, steht „Notbetrieb bereit machen“ unter den offenen Aufgaben und nennt genau
+    das, auch wenn weitere Lücken offen sind. Der Weg ist der echte: Aufgabe → Abnahmeprüfung → Bereitschaft."""
+    import aufgaben
+    aufgabe = next(a for a in aufgaben.AUFGABEN if a.kennung == "notbetrieb-bereit")
+    monkeypatch.setattr(aufgaben, "AUFGABEN", (aufgabe,))
+    monkeypatch.setattr(aufgaben, "_eingerichtet", lambda: True)
+
+    def offen():
+        aufgaben.vergessen()
+        return aufgaben.offene()
+    if lage != "nie_eingerichtet":
+        passphrase = nbs.einrichten()["passphrase"]
+        nbs.vergessen()
+    if lage == "schluesseldatei_fehlt":
+        (wurzel / "notbetrieb" / "schluessel.json").unlink()
+    (a,) = offen()
+    assert a["kennung"] == "notbetrieb-bereit"
+    assert a["befund"].startswith("Verschlüsselung der Kopie: ") and befund in a["befund"]
+    assert schritt in a["zu_tun"]
+    # Gegenrichtung: Mit entpacktem Schlüssel verschwindet genau diese Lücke.
+    if lage == "passphrase_fehlt":
+        nbs.entsperren(passphrase)
+        assert not any("Verschlüsselung der Kopie" in x["befund"] for x in offen())
+    aufgaben.vergessen()
+
+
 def test_abgleich_ruht_solange_die_kopie_gesperrt_ist(wurzel, monkeypatch):
     import scheduler
     gerufen = []
