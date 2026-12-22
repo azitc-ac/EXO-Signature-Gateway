@@ -347,8 +347,9 @@ def test_umstellen_sobald_der_neue_eintrag_im_dns_steht(werte, monkeypatch):
         datetime.now(timezone.utc) + timedelta(days=dkim_signatur.ALT_EINTRAG_TAGE))
     # Kurz vor Mitternacht UTC ist es in der Anzeige-Zeitzone schon der nächste Tag.
     werte["LOG_TIMEZONE"] = "Europe/Berlin"
-    werte["DKIM_ALT"]["contoso.de"]["umgestellt"] = "2026-01-01T23:30:00+00:00"
-    tag = (datetime(2026, 1, 2) + timedelta(days=dkim_signatur.ALT_EINTRAG_TAGE)).strftime("%d.%m.%Y")  # noqa: DTZ001
+    spaet = datetime.now(timezone.utc).replace(hour=23, minute=30, second=0, microsecond=0)
+    werte["DKIM_ALT"]["contoso.de"]["umgestellt"] = spaet.isoformat()
+    tag = (spaet + timedelta(days=dkim_signatur.ALT_EINTRAG_TAGE + 1)).strftime("%d.%m.%Y")
     assert dkim_signatur.liste()[0]["alt"]["loeschen_ab"] == tag
 
 
