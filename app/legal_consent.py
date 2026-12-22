@@ -24,9 +24,9 @@ _DB_PATH = Path(config.DATA_DIR) / "legal_consent.db"
 # ── Document registry ────────────────────────────────────────────────────────
 CURRENT_DOCUMENTS: dict[str, dict] = {
     "hub-terms": {
-        "version": "3.0",
+        "version": "3.1",
         "label_de": "Hub-Nutzungsbedingungen",
-        "path_de": "de/hub-nutzungsbedingungen-v3.0.md",
+        "path_de": "de/hub-nutzungsbedingungen-v3.1.md",
     },
     "license-supplement": {
         "version": "4.0",

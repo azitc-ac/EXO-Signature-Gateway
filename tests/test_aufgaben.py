@@ -53,6 +53,8 @@ OHNE_AUFGABE: dict[str, str] = {
               "Grund schon in der Einzelfassung (1.15.77, 1.15.147, 1.15.148–1.15.160, 1.15.163, 1.15.171)",
     "1.15.0": "Zusammenfassung des Stabil-Release: jeder Punkt hat seine Aufgabe bzw. seinen "
               "Grund schon in der Einzelfassung (1.14.5, 1.14.6, 1.14.8, 1.14.10)",
+    "1.17.73": "deckt die bestehende Aufgabe „vertragsbedingungen“ ab: Sie meldet jede neue Fassung, "
+               "der früher zugestimmt wurde.",
     "1.14.10": "deckt die bestehende Aufgabe „vertragsbedingungen“ ab: Sie prüft jede "
               "geltende Fassung (legal_consent.offene_fassungen) und erscheint von selbst, "
               "sobald einer neuen Fassung noch nicht zugestimmt ist",

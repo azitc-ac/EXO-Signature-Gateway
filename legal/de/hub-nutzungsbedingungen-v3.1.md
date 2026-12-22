@@ -1,6 +1,6 @@
 # Nutzungsbedingungen für den EXO Signature Hub
 
-**Version 3.0 — Stand 30. November 2026**
+**Version 3.1 — Stand 22. Dezember 2026**
 
 Anbieter: Alexander Zarenko - IT Consulting, Triebelsstraße 4, 52066 Aachen
 (nachfolgend „Anbieter")
@@ -9,6 +9,10 @@ Anbieter: Alexander Zarenko - IT Consulting, Triebelsstraße 4, 52066 Aachen
 
 ## Änderungen gegenüber früheren Fassungen
 
+- **3.1 (22. Dezember 2026)** — Ziffer 10.3: Zertifikate werden bei der
+  Bestellung bezahlt, ein im Voraus aufgeladenes Guthaben ist nicht mehr nötig.
+  Vorhandenes Guthaben wird zuerst verbraucht und auf Verlangen weiterhin
+  jederzeit erstattet. Ziffer 6.10, 10.7 und 12.6 entsprechend angepasst.
 - **3.0 (30. November 2026)** — Ziffer 7 neu gefasst: Neben der unentgeltlichen
   Hilfe aus Kulanz, auf die weiterhin kein Anspruch besteht, gibt es Support auf
   Anfrage gegen Vergütung nach Aufwand (Stundensatz laut Preisliste, Abrechnung
@@ -273,9 +277,8 @@ Ablaufdatum, sodass keine bereits bezahlten Tage verfallen. Die Gebühr wird am
 Tag der Verlängerung über das hinterlegte Zahlungsmittel eingezogen; über jede
 Verlängerung erhält der Kunde eine Rechnung in Textform.
 
-**Das Guthaben nach Ziffer 10.6 wird für Lizenzen nicht verwendet.** Es dient
-allein dem Zertifikatsbezug. Wer ausschließlich Lizenzen bezieht, benötigt kein
-Guthaben.
+**Ein Guthaben nach Ziffer 10.7 wird für Lizenzen nicht verwendet.** Es dient
+allein dem Zertifikatsbezug.
 
 Scheitert der Einzug, bleibt die Lizenz bis zu ihrem Ablaufdatum gültig. Der
 Zahlungsdienstleister wiederholt den Versuch nach eigenem Zeitplan und
@@ -400,10 +403,14 @@ Leistungen.
 Alle Preise verstehen sich zuzüglich der gesetzlichen Umsatzsteuer.
 
 10.3 **Die Abrechnung richtet sich nach der Leistungsart.** Zertifikate werden
-aus einem im Voraus aufgeladenen Guthaben bezahlt (Prepaid-Verfahren). Lizenzen
-werden nicht über das Guthaben abgerechnet, sondern als Abonnement zu Beginn des
-jeweiligen Abrechnungszeitraums über das hinterlegte Zahlungsmittel eingezogen.
-In beiden Fällen erfolgt die Zahlung vor der Leistung. Support auf Anfrage
+bei der Bestellung für die gesamte Laufzeit bezahlt, durch Einzug vom
+hinterlegten Zahlungsmittel. Vorhandenes Guthaben wird dabei zuerst verbraucht;
+ein Guthaben im Voraus ist nicht erforderlich. Lizenzen werden nicht über das
+Guthaben abgerechnet, sondern als Abonnement zu Beginn des jeweiligen
+Abrechnungszeitraums über das hinterlegte Zahlungsmittel eingezogen. In beiden
+Fällen erfolgt die Zahlung vor der Leistung. Wird eine Zertifikatsbestellung
+nicht ausgeführt, richtet sich die Rückzahlung nach den Bedingungen für den
+Zertifikatsbezug. Support auf Anfrage
 (Ziffer 7.3) wird nach Erbringung abgerechnet; die Rechnung wird in Textform
 übermittelt und ist innerhalb von 14 Tagen ab Zugang ohne Abzug zur Zahlung
 fällig.
@@ -426,7 +433,7 @@ Verrechnung mit einer künftigen Rechnung findet nicht statt.
 gelten die gesonderten Zahlungsbedingungen (Rechnungskauf). Ein Anspruch auf
 Umstellung besteht nicht.
 
-10.7 **Nicht verbrauchtes Prepaid-Guthaben wird dem Kunden auf Verlangen
+10.7 **Nicht verbrauchtes Guthaben wird dem Kunden auf Verlangen
 jederzeit vollständig erstattet.** Die Erstattung setzt weder eine Kündigung
 noch eine Begründung voraus und ist an keine Frist gebunden. Sie erfolgt auf
 das Zahlungsmittel, mit dem aufgeladen wurde. Ist dies aus Gründen, die der
@@ -501,7 +508,7 @@ dort nicht vorgesehen.
 12.5 Mit Wirksamwerden der Kündigung endet der Zugang zum Hub. Das
 Nutzungsrecht am Gateway nach der jeweils anwendbaren Lizenz bleibt unberührt.
 
-12.6 Nicht verbrauchtes Prepaid-Guthaben wird nach Ziffer 10.7 erstattet; dies
+12.6 Nicht verbrauchtes Guthaben wird nach Ziffer 10.7 erstattet; dies
 gilt unabhängig von der Beendigung und bereits davor.
 
 ---
@@ -558,4 +565,4 @@ der Information.
 
 ---
 
-*Version 3.0 — 30. November 2026*
+*Version 3.1 — 22. Dezember 2026*

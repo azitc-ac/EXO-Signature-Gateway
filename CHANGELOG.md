@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.73 — 2026-12-22 — Hub-Nutzungsbedingungen 3.1
+
+- Ziffer 10.3 beschreibt die Bezahlung von Zertifikaten, wie sie gilt: Einzug bei der Bestellung, vorhandenes Guthaben wird zuerst verbraucht, ein Guthaben im Voraus ist nicht nötig. Angebundene Gateways bekommen die neue Fassung vom Hub, sobald sie dort gilt.
+
+**Zu tun:** Gateways mit Anbindung an den Hub: der neuen Fassung zustimmen, sobald der Hinweis erscheint. Bis dahin sind neue kostenpflichtige Vorgänge gesperrt; der Mailfluss läuft weiter.
+
 ## v1.17.72 — 2026-12-22 — Self-Service: Verlauf der eigenen Portal-Nachrichten
 
 - Wer eine verschlüsselte Nachricht über das Portal gesendet hat, sieht auf seiner Self-Service-Seite, was damit geschehen ist: Benachrichtigung, Abruf, Antwort, Löschung. Angezeigt werden nur die Nachrichten des eigenen Postfachs. Die Karte erscheint, sobald es welche gibt. Bisher sah den Verlauf nur die Verwaltung.
