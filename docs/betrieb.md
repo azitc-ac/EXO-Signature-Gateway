@@ -128,7 +128,7 @@ Der Modus wird in der Web-UI unter **Einstellungen → Re-inject-Modus** oder vi
 
 - **Alle** Re-injects über Graph API `sendMail` (HTTPS) — kein Port 25, kein 587, kein TLS-Zertifikat.
 - **Nur Signaturen, kein S/MIME.** Eingehende verschlüsselte Mail liesse sich nur über `/mailFolders/inbox/messages` einspielen (erzeugt einen Entwurf), daher ist S/MIME hier abgeschaltet.
-- Gemischte Empfänger (intern+extern) werden über eine Graph-Heuristik (send-to-all) zugestellt: volle Antwort-an-Alle, verlustfrei — aber seltene Duplikate, falls der Dienst genau zwischen den beiden Teilnachrichten neu startet.
+- Gemischte Empfänger (intern+extern) werden über eine Graph-Heuristik (send-to-all) zugestellt: volle Antwort-an-Alle, verlustfrei — aber seltene Duplikate, falls der Dienst genau zwischen den Teilnachrichten neu startet oder ein Verteiler interne und externe Mitglieder hat ([Einzelheiten](hintergruende.md#gemischte-empfänger-vollständige-liste-oder-getrennte-zustellung)).
 - Kein `IMAP.AccessAsApp` erforderlich. Preview; für den vollen Funktionsumfang → Graph++.
 
 ### `graph_plus` — „Graph++" (Azure, voll: Signaturen + S/MIME)

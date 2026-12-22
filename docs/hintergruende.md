@@ -16,6 +16,10 @@ Löst Namen im Gateway auf eine feste Adresse auf, vor dem DNS — wie die hosts
 
 **Getrennte Zustellung**: Jede Teilnachricht geht sofort nur an ihre eigenen Empfänger. Am schnellsten, aber in der Kopfzeile der internen Kopie fehlen die externen Empfänger — Antworten-an-Alle ist dort **unvollständig**.
 
+**Blindkopie:** Exchange übergibt jede Blindkopie als eigenen Teil der Mail. Das Gateway merkt sich, für wen Exchange die Mail schon angenommen hat, und stellt jeden Teil nur noch an die übrigen Empfänger zu. In den Kopfzeilen steht eine Blindkopie nie.
+
+**Verteiler, bekannte Grenze:** Hat ein Verteiler interne und externe Mitglieder, kann ein Mitglied die Mail in den Modi Graph und Graph++ (dort nur, wenn Port 587 nicht zustellen kann) doppelt bekommen. Das Gateway sieht nicht, wen Exchange über den Verteiler schon beliefert hat, und stellt im Zweifel zu, statt eine Mail zu verlieren.
+
 ## Grenzen des Graph-Wegs für eingehende Post
 
 Bekannte Grenzen des Graph-Wegs: Verschlüsselte oder signierte Einladungen externer Absender kommen über diesen Weg als `.ics`-Anlage an, und die Original-Kopfzeilen stehen nicht in der Nachricht. Mails, die noch verschlüsselt oder signiert sind (etwa ohne Schlüssel im Gateway), gehen weiter per IMAP — Graph kann sie nicht abbilden. In den Modi SMTP und Graph-only hat die Einstellung keine Wirkung.
