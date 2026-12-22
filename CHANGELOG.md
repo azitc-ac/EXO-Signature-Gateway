@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.63 — 2026-12-22 — Signierte und verschlüsselte Post von außen behält ihre Kopfzeilen
+
+- Nimmt das Gateway bei eingehender Post die S/MIME-Hülle ab, bleiben jetzt alle Kopfzeilen der Mail erhalten: der Zustellweg, das Prüfergebnis von Exchange und die Kennzeichen automatischer Post. Bisher blieben nur zwölf. Der Zustellweg war danach nicht mehr nachvollziehbar, und die Abwesenheitsantwort des Gateways erkannte Rundschreiben und Listenpost nicht, wenn sie signiert waren.
+- Sicherheit: Als Absender gilt immer der der äußeren Mail, den Exchange geprüft hat und gegen den das Gateway das Zertifikat prüft. Bisher konnte ein anderer Absender im signierten Inhalt ihn in der Anzeige ersetzen. Der Vermerk „signiert von …“ im Betreff nannte auch dann den Namen aus dem Zertifikat.
+
+**Zu tun:** Nichts. Aktualisiere bald, wenn S/MIME für eingehende Post eingeschaltet ist.
+
 ## v1.17.62 — 2026-12-22 — S/MIME: Felder wechseln sofort mit dem Bezugsweg
 
 - Wählst du bei einem Postfach einen anderen Bezugsweg, erscheinen die passenden Felder sofort: Portal-Adresse und Upload-Link beim manuellen Bezug, „Automatisch erneuern“ bei Wegen, die selbst bestellen. Bisher wechselten sie erst nach dem Speichern und Neuladen.

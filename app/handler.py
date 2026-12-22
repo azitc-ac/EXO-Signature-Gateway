@@ -16,6 +16,7 @@ import time
 import config
 import graph_client
 import held_mails
+import huelle
 import loop_detector
 import mail_audit
 import nogw
@@ -593,8 +594,7 @@ def _extract_mime_payload(msg_bytes: bytes, from_header: str, to_header: str,
 
 def _restore_envelope_headers(inner_msg: email.message.Message,
                                outer_msg: email.message.Message) -> None:
-    """Copy outer envelope headers not present in the decrypted/stripped inner message."""
-    import huelle
+    """Hülle ANLEGEN: der verschlüsselten Nachricht die Kopfzeilen des Originals geben."""
     huelle.uebernehmen(inner_msg, outer_msg)
 
 
@@ -1309,7 +1309,7 @@ class SignatureHandler:
                     if decrypted:
                         inner_msg = email.message_from_bytes(decrypted)
                         outer_subject = _decode_subject(msg.get("Subject", ""))
-                        _restore_envelope_headers(inner_msg, msg)
+                        huelle.abnehmen(inner_msg, msg)
                         signer_name: str | None = None
                         unbestaetigt = False
 
@@ -1336,7 +1336,7 @@ class SignatureHandler:
                                     unbestaetigt = bool(stripped)
                                 if stripped:
                                     body_msg = email.message_from_bytes(stripped)
-                                    _restore_envelope_headers(body_msg, msg)
+                                    huelle.abnehmen(body_msg, msg)
                                     inner_msg = body_msg
                         elif (abnehmen and inner_ct == "application/pkcs7-mime"
                               and inner_smime == "signed-data"):
@@ -1345,7 +1345,7 @@ class SignatureHandler:
                                 decrypted, smime_harvest.kopf_adressen(msg) or [sender])
                             if stripped:
                                 body_msg = email.message_from_bytes(stripped)
-                                _restore_envelope_headers(body_msg, msg)
+                                huelle.abnehmen(body_msg, msg)
                                 inner_msg = body_msg
                             else:
                                 log.warning("signed-data nicht entfernt für %s (%s) — "
@@ -1402,7 +1402,7 @@ class SignatureHandler:
                         stripped = smime_harvest.nur_entfernen(msg)
                         if stripped:
                             inner_msg = email.message_from_bytes(stripped)
-                            _restore_envelope_headers(inner_msg, msg)
+                            huelle.abnehmen(inner_msg, msg)
                             if "To" in inner_msg:
                                 del inner_msg["To"]
                             inner_msg["To"] = ", ".join(recipients)
@@ -1454,7 +1454,7 @@ class SignatureHandler:
                                 unbestaetigt = bool(stripped)
                             if stripped:
                                 inner_msg = email.message_from_bytes(stripped)
-                                _restore_envelope_headers(inner_msg, msg)
+                                huelle.abnehmen(inner_msg, msg)
                                 tag = _build_subject_tag(enc=False, signer_name=signer_name,
                                                          unbestaetigt=unbestaetigt)
                                 _apply_subject_tag(inner_msg, tag, outer_subject)

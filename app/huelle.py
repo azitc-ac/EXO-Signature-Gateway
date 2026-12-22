@@ -5,7 +5,8 @@ openssl/CMS legen die Kopfzeilen nur in den signierten bzw. verschlüsselten
 Inhalt. Was die äußere Hülle nicht trägt, sieht weder Exchange noch der
 Empfänger vor dem Entschlüsseln.
 
-Genutzt von smime_signer, cms_sign und handler._restore_envelope_headers.
+Genutzt von smime_signer, cms_sign und handler._restore_envelope_headers (Hülle ANLEGEN). Der Gegenweg, das
+Abnehmen bei eingehender Post, ist `abnehmen` — dort gilt alles, nicht nur diese Liste.
 `Sender` gehört dazu: Bei „Senden im Auftrag von“ käme die signierte Mail sonst
 ohne Sender-Kopf an — der Empfänger sähe nur das geteilte Postfach, nicht die
 Person. Ebenso `Thread-Topic`/`Thread-Index`; Outlook ordnet Unterhaltungen
@@ -24,3 +25,35 @@ def uebernehmen(ziel: email.message.Message, quelle: email.message.Message) -> N
     for kopf in KOPFZEILEN:
         if not ziel.get(kopf) and quelle.get(kopf):
             ziel[kopf] = quelle[kopf]
+
+
+# Beschreiben den Inhalt der Hülle und gelten ohne sie nicht mehr: Typ und Kodierung kommen vom ausgepackten
+# Teil, DKIM- und ARC-Prüfsummen decken den alten Rumpf (das Ergebnis der Prüfung steht in Authentication-Results).
+_NUR_HUELLE = ("mime-version", "dkim-signature", "domainkey-signature", "arc-seal", "arc-message-signature",
+               "arc-authentication-results")
+
+
+def _beschreibt_inhalt(name: str) -> bool:
+    n = name.lower()
+    return n.startswith("content-") or n in _NUR_HUELLE
+
+
+def abnehmen(innen: email.message.Message, aussen: email.message.Message) -> None:
+    """Kopfzeilen nach dem Abnehmen einer Hülle (eingehende Post): `innen` bekommt ALLE äußeren, in deren
+    Reihenfolge. Von den eigenen bleibt Content-*, dazu aus KOPFZEILEN, was außen fehlt; sonst nichts — Köpfe wie
+    Authentication-Results oder X-MS-Exchange-* vergibt Exchange, im signierten Inhalt sind sie nur behauptet.
+
+    Alle: Sonst fehlen Zustellweg (Received), Prüfergebnis (Authentication-Results) und die Kennzeichen
+    automatischer Post (Precedence, List-*, X-Auto-Response-Suppress) — darauf verlässt sich oof_ablage.
+    Außen vor innen: Exchange hat den äußeren Absender geprüft, und gegen ihn prüft das Gateway das Zertifikat.
+    Ein abweichender Absender im signierten Inhalt darf den Empfänger nicht erreichen."""
+    # raw_items: unverändert übernehmen, auch gefaltete Zeilen und Rohbytes außerhalb von ASCII.
+    vorne = [(n, w) for n, w in aussen.raw_items() if not _beschreibt_inhalt(n)]
+    da = {n.lower() for n, _w in vorne}
+    erlaubt = {k.lower() for k in KOPFZEILEN} - da
+    hinten = [(n, w) for n, w in innen.raw_items() if n.lower().startswith("content-") or n.lower() in erlaubt]
+    for name in set(innen.keys()):
+        del innen[name]
+    for n, w in vorne + [("MIME-Version", "1.0")] + hinten:
+        innen[n] = w
+
