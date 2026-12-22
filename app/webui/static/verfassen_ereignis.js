@@ -8,7 +8,7 @@
  * events"). Jeder Weg endet in event.completed(), sonst läuft das Add-in bis zum
  * Zeitlimit (≈300 s) weiter.
  */
-/* global Office, EXO_VERFASSEN, ExoAnmeldung */
+/* global Office, EXO_VERFASSEN, EXO_MANIFEST_GEN, ExoAnmeldung */
 (function () {
   'use strict';
   var HINWEIS_ID = 'exoVerfassen';
