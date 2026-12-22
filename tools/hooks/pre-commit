@@ -36,6 +36,27 @@ nur_kopf_angleichung() {
     [ "$(oberster_kopf)" = "$(git show :VERSION 2>/dev/null | tr -d '[:space:]')" ]
 }
 
+# Merge-Commit: bringt Fassungen beider Seiten mit. VERSION und Changelog sind
+# dann das Ergebnis der Auflösung — hochgezählt wird nicht, denn eine Zählung von
+# HEAD aus passt nicht zu umnummerierten Einträgen. Geprüft wird stattdessen, was
+# bei einem Merge schiefgehen kann: VERSION und oberster Kopf passen nicht
+# zusammen, oder eine Fassung steht doppelt im Changelog.
+if git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; then
+    doppelt=$(git show :CHANGELOG.md 2>/dev/null | grep -oE '^## v[0-9.]+' | sort | uniq -d)
+    if [ -n "$doppelt" ]; then
+        echo "❌ Merge: Fassung doppelt im Changelog: $(printf '%s' "$doppelt" | tr '\n' ' ')"
+        echo "   Einträge einer Seite umnummerieren, VERSION auf den obersten Kopf setzen."
+        exit 1
+    fi
+    if [ "$(git show :VERSION 2>/dev/null | tr -d '[:space:]')" != "$(oberster_kopf)" ]; then
+        echo "❌ Merge: VERSION ist $(git show :VERSION 2>/dev/null | tr -d '[:space:]'), der oberste CHANGELOG-Kopf v$(oberster_kopf)."
+        echo "   Nach dem Umnummerieren VERSION auf den obersten Kopf setzen."
+        exit 1
+    fi
+    echo "ℹ Merge-Commit — keine Versionserhöhung, VERSION = oberster Changelog-Kopf."
+    exit 0
+fi
+
 if [ -f tools/auslieferung.py ] && [ -f tools/nicht_ausgeliefert.txt ] && command -v python3 >/dev/null; then
     relevant=$(printf '%s\n' "$staged" | python3 tools/auslieferung.py) || {
         echo "❌ tools/auslieferung.py schlug fehl."; exit 1; }

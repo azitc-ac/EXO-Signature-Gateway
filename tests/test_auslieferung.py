@@ -329,3 +329,61 @@ def test_historie_umformulierter_titel_ist_kein_neuer_eintrag():
     assert not verstoesse([("", ["app/x.py", "CHANGELOG.md", "VERSION"], "+## v9.9.9 — x")])
     # reine Changelog-Korrektur ohne neuen Kopf ist erlaubt
     assert not verstoesse([("", ["CHANGELOG.md"], "-## v1.0.1 — weg")])
+
+
+# ── 2c. Merge-Commits ─────────────────────────────────────────────────────────
+# Ein Merge bringt Fassungen beider Seiten mit. Der Hook darf dort nicht zählen
+# (VERSION ist Ergebnis der Auflösung), muss aber weiter prüfen, dass VERSION und
+# oberster Changelog-Kopf zusammenpassen und keine Fassung doppelt vorkommt.
+
+def _merge_offen(r):
+    """Zwei Zweige, beide mit eigener Fassung 1.2.4 — der Merge steht danach offen
+    (Konflikt in VERSION/CHANGELOG.md), noch nicht committet."""
+    _git("branch", "-M", "haupt", cwd=r)
+    _git("checkout", "-q", "-b", "seite", cwd=r)
+    p = _commit(r, {"app/b.py": "y = 1\n", "CHANGELOG.md": _changelog_mit("## v1.2.4 — seite")})
+    assert p.returncode == 0, p.stdout + p.stderr
+    _git("checkout", "-q", "haupt", cwd=r)
+    p = _commit(r, {"app/a.py": "x = 2\n", "CHANGELOG.md": _changelog_mit("## v1.2.4 — haupt")})
+    assert p.returncode == 0, p.stdout + p.stderr
+    m = _git("merge", "--no-commit", "--no-ff", "seite", cwd=r, check=False)
+    assert m.returncode != 0 and (r / ".git" / "MERGE_HEAD").exists(), m.stdout + m.stderr
+
+
+def _aufloesen(r, version: str, changelog: str) -> subprocess.CompletedProcess:
+    (r / "VERSION").write_text(version)
+    (r / "CHANGELOG.md").write_text(changelog)
+    _git("add", "VERSION", "CHANGELOG.md", cwd=r)
+    return _git("commit", "-q", "-m", "merge", cwd=r, check=False)
+
+
+_AUFGELOEST = ("# Changelog\n\n## v1.2.6 — seite\n\nT\n\n## v1.2.4 — haupt\n\nT\n\n"
+               "## v1.2.3 — alt\n\nText\n")
+
+
+def test_hook_merge_commit_zaehlt_nicht_hoch(wegwerf):
+    """Ein aufgelöster Merge mit umnummerierter Fassung (HEAD 1.2.4, Ergebnis 1.2.6)
+    geht durch: VERSION ist Ergebnis der Auflösung und wird nicht von HEAD aus
+    (→ 1.2.5) neu gezählt."""
+    _merge_offen(wegwerf)
+    p = _aufloesen(wegwerf, "1.2.6\n", _AUFGELOEST)
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert _git("show", "HEAD:VERSION", cwd=wegwerf).stdout.strip() == "1.2.6"
+    assert len(_git("rev-list", "--parents", "-n1", "HEAD", cwd=wegwerf).stdout.split()) == 3  # Merge
+
+
+def test_hook_merge_commit_version_muss_zum_kopf_passen(wegwerf):
+    _merge_offen(wegwerf)
+    p = _aufloesen(wegwerf, "1.2.4\n", _AUFGELOEST)
+    assert p.returncode != 0
+    assert "VERSION" in p.stdout + p.stderr
+
+
+def test_hook_merge_commit_doppelte_fassung_abgelehnt(wegwerf):
+    """Das eigentliche Risiko eines Merges: zwei Einträge mit derselben Nummer."""
+    _merge_offen(wegwerf)
+    doppelt = ("# Changelog\n\n## v1.2.4 — seite\n\nT\n\n## v1.2.4 — haupt\n\nT\n\n"
+               "## v1.2.3 — alt\n\nText\n")
+    p = _aufloesen(wegwerf, "1.2.4\n", doppelt)
+    assert p.returncode != 0
+    assert "doppelt" in (p.stdout + p.stderr)
