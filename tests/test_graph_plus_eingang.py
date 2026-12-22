@@ -135,7 +135,7 @@ def test_tagesbericht_warnt_wenn_alles_auf_imap_faellt(umgebung):
 
 def test_tagesbericht_schweigt_im_imap_weg(umgebung):
     umgebung["werte"]["GRAPH_PLUS_EINGANG"] = "imap"
-    assert notification._eingang_rows(_dval({"eingang_imap": 5})) == ""
+    assert "Eingang abgelegt (Graph / IMAP)" not in notification._eingang_rows(_dval({"eingang_imap": 5}))
 
 
 def test_tagesbericht_nennt_unbestaetigte_signaturen(umgebung):

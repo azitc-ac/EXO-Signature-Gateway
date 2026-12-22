@@ -38,7 +38,7 @@ def _message_id(content_bytes: bytes) -> str:
 
 
 def _handle_mixed_fork(mail_from: str, rcpt_tos: list[str],
-                        content_bytes: bytes, force_mime: bool) -> bool:
+                        content_bytes: bytes, force_mime: bool, queue_on_failure: bool = True) -> bool:
     """send_to_all handling of ONE bifurcated fork.
 
     Returns True  -> fork fully handled (this fork became the send-to-all
@@ -57,29 +57,46 @@ def _handle_mixed_fork(mail_from: str, rcpt_tos: list[str],
     if not mid:
         return False  # cannot dedup safely -> deliver scoped (fail-safe)
 
+    _ct = _em.message_from_bytes(content_bytes).get_content_type().lower()
+    header_rcpts = _header_recipients(content_bytes)
+    # Nur im Umschlag dieses Teils: Blindkopie oder aufgelöster Verteiler. Im Kopf-Versand kämen sie nicht vor.
+    verdeckt = _nur_im_umschlag(rcpt_tos, content_bytes)
+
+    def _senden_an(an: list[str]) -> bool:
+        if force_mime or _ct in ("multipart/signed", "application/pkcs7-mime"):
+            return graph_reinject.send_via_graph_mime(mail_from, an, content_bytes)
+        return graph_reinject.send_via_graph(mail_from, an, content_bytes)
+
     now = _time.monotonic()
     with _mixed_fork_lock:
         for k in [k for k, t in _mixed_fork_registry.items() if now - t > _MIXED_FORK_TTL]:
             del _mixed_fork_registry[k]
-        if mid in _mixed_fork_registry:
+        erledigt = mid in _mixed_fork_registry
+    if erledigt:
+        if verdeckt and _verteiler_moeglich(header_rcpts):
+            # Der Kopf nennt eine eigene Adresse ohne Postfach, also womöglich einen Verteiler. Dann sind diese
+            # Empfänger seine Mitglieder und über ihn schon beliefert; ein zweiter Versand wäre doppelt.
+            log.warning("Mixed-fork: MID %.24s schon an alle Kopf-Empfänger versandt; %s stehen nicht im Kopf und "
+                        "gelten als Mitglieder eines Verteilers — nicht erneut versandt", mid, verdeckt)
+        elif verdeckt:
+            if _senden_an(verdeckt):
+                stats.increment("graph_api_calls")
+                log.info("Mixed-fork: MID %.24s — Blindkopie an %s nachgereicht", mid, verdeckt)
+            else:
+                _fail_delivery(mail_from, verdeckt, content_bytes, "Graph: Blindkopie nicht zugestellt",
+                               queue_on_failure)
+        else:
             log.info("Mixed-fork: sibling fork for MID %.24s already covered by a "
                      "confirmed send-to-all — dropping %s (Reply-All preserved)",
                      mid, rcpt_tos)
-            return True
+        return True
 
-    header_rcpts = _header_recipients(content_bytes)
     if not header_rcpts:
         return False  # nothing to expand to -> deliver scoped (fail-safe)
 
-    _ct = _em.message_from_bytes(content_bytes).get_content_type().lower()
     log.info("Mixed-fork: first fork for MID %.24s — send-to-all %s -> %s "
              "(signed, full headers)", mid, rcpt_tos, header_rcpts)
-    if force_mime or _ct in ("multipart/signed", "application/pkcs7-mime"):
-        ok = graph_reinject.send_via_graph_mime(mail_from, header_rcpts, content_bytes)
-    else:
-        ok = graph_reinject.send_via_graph(mail_from, header_rcpts, content_bytes)
-
-    if ok:
+    if _senden_an(header_rcpts + verdeckt):
         stats.increment("graph_api_calls")
         with _mixed_fork_lock:
             _mixed_fork_registry[mid] = _time.monotonic()  # confirm -> siblings drop
@@ -90,6 +107,14 @@ def _handle_mixed_fork(mail_from: str, rcpt_tos: list[str],
     log.warning("Mixed-fork: send-to-all failed for MID %.24s — delivering this "
                 "fork scoped instead (fail-safe, no loss)", mid)
     return False
+
+
+def _verteiler_moeglich(adressen: list[str]) -> bool:
+    """Nennt der Kopf eine eigene Adresse, zu der kein Postfach bekannt ist (Verteiler, Gruppe)? Unbekannt zählt mit."""
+    import exo_mailboxes
+    import intern
+    bekannt = exo_mailboxes.known_addresses()
+    return not bekannt or any(a not in bekannt and intern.ist_intern(a) for a in adressen)
 
 
 def _header_recipients(content_bytes: bytes) -> list[str]:
@@ -109,6 +134,12 @@ def _header_recipients(content_bytes: bytes) -> list[str]:
         return out
     except Exception:
         return []
+
+
+def _nur_im_umschlag(rcpt_tos: list[str], content_bytes: bytes) -> list[str]:
+    """Empfänger, die in keinem Kopf stehen: Blindkopie oder Mitglieder eines aufgelösten Verteilers."""
+    kopf = set(_header_recipients(content_bytes))
+    return [r for r in rcpt_tos if r.strip().lower() not in kopf]
 
 
 def _is_bifurcated(rcpt_tos: list[str], content_bytes: bytes) -> bool:
@@ -577,17 +608,20 @@ def _senden(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
                         "Rückfall auf Modus %s (ohne SPF-Vorteil)", mail_from, mode)
             # fällt durch zum normalen Modus-Pfad unten
 
-    if (mode in ("graph", "graph_plus")
-            and _sender_internal
-            and _is_bifurcated(rcpt_tos, content_bytes)):
+    _geteilt = _is_bifurcated(rcpt_tos, content_bytes)
+    # Wer nur im Umschlag steht (Blindkopie), darf in keinem Kopf auftauchen. Nur SMTP trennt beides; Graph liest die
+    # Empfänger aus den Köpfen und bekommt sie deshalb als Bcc (graph_reinject).
+    _verdeckt = mode == "graph_plus" and _nur_im_umschlag(rcpt_tos, content_bytes)
+    if mode in ("graph", "graph_plus") and _sender_internal and (_geteilt or _verdeckt):
         # 587 (deterministische Zustellung ALS der Absender) gehört zu Graph++
         # (`graph_plus`). Im reinen `graph` (Graph-only) gibt es 587 bewusst
         # NICHT — dort trägt allein die send-to-all-Heuristik die gemischten
         # Empfänger (volle Reply-All, verlustfrei; siehe unten).
         if mode == "graph_plus":
             import smtp_submit
-            log.info("Bifurcated transaction (envelope ⊂ headers) — trying SMTP "
-                     "587 as-sender for header-preserving delivery: to=%s", rcpt_tos)
+            log.info("%s — trying SMTP 587 as-sender for header-preserving delivery: to=%s",
+                     "Bifurcated transaction (envelope ⊂ headers)" if _geteilt
+                     else "Empfänger nur im Umschlag (Blindkopie)", rcpt_tos)
             if smtp_submit.deliver_outbound_as_sender(mail_from, rcpt_tos, content_bytes):
                 stats.increment("gemischt_587")
                 return
@@ -607,8 +641,10 @@ def _senden(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
         #      für diese Fork unvollständig.
         # Vorgabe: "send_to_all" (volle Reply-All, fail-safe).
         fork_mode = (settings_store.get("GRAPH_MIXED_FORK_MODE") or "send_to_all").strip().lower()
-        if fork_mode == "send_to_all":
-            if _handle_mixed_fork(mail_from, rcpt_tos, content_bytes, force_mime):
+        if not _geteilt:
+            pass                    # nur Blindkopie: unten normal über Graph, mit Bcc
+        elif fork_mode == "send_to_all":
+            if _handle_mixed_fork(mail_from, rcpt_tos, content_bytes, force_mime, queue_on_failure):
                 return
             log.info("Mixed-fork send_to_all not applicable/failed — scoped %s "
                      "delivery for %s (fail-safe)", mode, rcpt_tos)

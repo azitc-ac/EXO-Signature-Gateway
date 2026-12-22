@@ -164,7 +164,7 @@ def test_587_abbruch_ende_zu_ende_kein_original(monkeypatch):
                         lambda: (_ for _ in ()).throw(_abbruch()))
     gesendet = []
     monkeypatch.setattr(reinject, "_handle_mixed_fork",
-                        lambda von, an, inhalt, fm: gesendet.append(inhalt) or True)
+                        lambda von, an, inhalt, *r: gesendet.append(inhalt) or True)
     monkeypatch.setattr(held_mails, "merke_zugestellt", lambda *a, **k: None)
     gemischt = (b"From: a@firma.at\r\nTo: c@firma.at, b@extern.example\r\n"
                 b"X-Sig-Applied: 1-x\r\n\r\nmit Signatur")

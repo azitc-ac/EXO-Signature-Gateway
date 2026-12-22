@@ -216,7 +216,7 @@ def _addr_list(header_val: str) -> list[dict]:
 
 
 def _split_recipients_to_envelope(to_header: str, cc_header: str,
-                                   rcpt_tos: list[str]) -> tuple[list[str], list[str]]:
+                                   rcpt_tos: list[str]) -> tuple[list[str], list[str], list[str]]:
     """
     Restrict a message's To/Cc recipients to THIS transaction's actual SMTP
     envelope (rcpt_tos).
@@ -235,6 +235,9 @@ def _split_recipients_to_envelope(to_header: str, cc_header: str,
 
     rcpt_tos is always the authoritative source of truth for who this
     specific transaction must deliver to, regardless of what the headers say.
+
+    Dritter Wert: Empfänger, die nur im Umschlag stehen (Blindkopie, aufgelöste Verteiler). Sie gehören ins
+    Bcc-Feld, nie in An oder Cc: Dort sähe sie jeder andere Empfänger.
     """
     to_addrs = [addr for _, addr in email.utils.getaddresses([to_header or ""]) if addr]
     cc_addrs = [addr for _, addr in email.utils.getaddresses([cc_header or ""]) if addr]
@@ -245,9 +248,7 @@ def _split_recipients_to_envelope(to_header: str, cc_header: str,
 
     covered = {a.strip().lower() for a in to_scoped} | {a.strip().lower() for a in cc_scoped}
     leftover = [r for r in rcpt_tos if r.strip().lower() not in covered]
-    to_scoped += leftover  # e.g. Bcc recipients, absent from To/Cc headers entirely
-
-    return to_scoped, cc_scoped
+    return to_scoped, cc_scoped, leftover
 
 
 def _to_graph_addrs(addrs: list[str]) -> list[dict]:
@@ -327,8 +328,7 @@ def _strip_display_names(content_bytes: bytes, rcpt_tos: list[str] | None = None
             covered.update(a.strip().lower() for a in scoped)
             header_addrs[hdr] = scoped
         leftover = [r for r in rcpt_tos if r.strip().lower() not in covered]
-        header_addrs["To"] = header_addrs["To"] + leftover  # e.g. Bcc, absent from any header
-        had_header["To"] = had_header["To"] or bool(leftover)
+        header_addrs["Bcc"] = header_addrs["Bcc"] + leftover   # nie in An/Cc: sonst für alle sichtbar
 
     replacements: dict[str, bytes | None] = {}
     for hdr in ("To", "Cc", "Bcc"):
@@ -462,13 +462,18 @@ def _deliver_via_recipient_sendmail(
     html_body, text_body, attachments = _extract_parts(msg)
     body_content = html_body or text_body or ""
     body_type = "html" if html_body else "text"
+    _an, _cc, _bcc = _split_recipients_to_envelope(_dh(msg.get("To", "")), _dh(msg.get("Cc", "")), rcpt_tos)
 
     message: dict = {
         "subject": subject,
         "from": {"emailAddress": {"name": from_name or fa, "address": fa}},
         "body": {"contentType": body_type, "content": body_content},
-        "toRecipients": [{"emailAddress": {"address": r}} for r in rcpt_tos],
+        "toRecipients": _to_graph_addrs(_an),
     }
+    if _cc:
+        message["ccRecipients"] = _to_graph_addrs(_cc)
+    if _bcc:
+        message["bccRecipients"] = _to_graph_addrs(_bcc)
     if attachments:
         message["attachments"] = attachments
 
@@ -646,7 +651,10 @@ def deliver_to_mailbox(mail_from: str, rcpt_tos: list[str], content_bytes: bytes
         "from": {"emailAddress": {"name": from_name or from_addr,
                                    "address": from_addr or mail_from}},
         "body": {"contentType": body_type, "content": body_content},
-        "toRecipients": [{"emailAddress": {"address": r}} for r in rcpt_tos],
+        # Nur Anzeige, zugestellt wird je Postfach: die Empfänger aus dem Kopf. Wer nur im Umschlag steht
+        # (Blindkopie), bleibt für die anderen unsichtbar.
+        "toRecipients": _addr_list(_dh(msg.get("To", ""))),
+        "ccRecipients": _addr_list(_dh(msg.get("Cc", ""))),
         "isRead": False,
         # PR_MESSAGE_FLAGS BEIM ANLEGEN, sonst wird es ein Entwurf (MSGFLAG_UNSENT,
         # Senden-Knopf in Outlook). 0 = empfangen + ungelesen; 1 hiesse gelesen.
@@ -745,7 +753,7 @@ def _send_via_graph_unter_sperre(mail_from: str, rcpt_tos: list[str], content_by
 
     # Scope recipients to this transaction's actual SMTP envelope — see
     # _split_recipients_to_envelope() docstring for why this matters.
-    to_scoped, cc_scoped = _split_recipients_to_envelope(to_header, cc_header, rcpt_tos)
+    to_scoped, cc_scoped, bcc_scoped = _split_recipients_to_envelope(to_header, cc_header, rcpt_tos)
 
     # ── Build Graph API message payload ───────────────────────────────────────
     message: dict = {
@@ -760,6 +768,8 @@ def _send_via_graph_unter_sperre(mail_from: str, rcpt_tos: list[str], content_by
 
     if cc_scoped:
         message["ccRecipients"] = _to_graph_addrs(cc_scoped)
+    if bcc_scoped:
+        message["bccRecipients"] = _to_graph_addrs(bcc_scoped)
     if reply_to_header:
         message["replyTo"] = _addr_list(reply_to_header)
     if attachments:

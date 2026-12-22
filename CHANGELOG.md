@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.83 — 2026-12-22 — Blindkopie bleibt in den Graph-Modi verdeckt
+
+- In den Modi Graph und Graph++ konnte ein Blindkopie-Empfänger im An-Feld stehen und war damit für alle Empfänger sichtbar. Graph kennt keinen getrennten Umschlag, und das Gateway trug Empfänger ohne Kopfzeile unter „An“ ein. Sie stehen jetzt nur noch im Bcc-Feld.
+- In Graph++ geht Post mit Blindkopie über Port 587. Dort sind Umschlag und Kopfzeilen getrennt, und die An-Liste bleibt vollständig.
+- Ging eine Mail an interne und externe Empfänger zugleich über Graph, konnte ein Blindkopie-Empfänger leer ausgehen. Er bekommt sie jetzt. Nennt die An-Liste zugleich einen Verteiler, lässt sich die Blindkopie nicht sicher von dessen Mitgliedern unterscheiden; dann steht ein Hinweis im Protokoll.
+- Der Modus SMTP war nicht betroffen.
+
+**Zu tun:** Nichts weiter als das Update. In den Modi Graph und Graph++ empfiehlt es sich bald.
+
 ## v1.17.82 — 2026-12-22 — Graph++: Fehlende Rechte und Ersatzwege werden sichtbar
 
 - Das Gateway prüft alle sechs Stunden, welche Rechte seine App hat, und meldet eine Aufgabe, wenn der eingestellte Modus ein Recht braucht, das fehlt. Nach einem Wechsel des Modus gilt das sofort. Bisher zeigte es nur die Abnahme.
