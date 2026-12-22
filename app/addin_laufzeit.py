@@ -34,6 +34,7 @@ darüber wird nicht gemessen, aber gezählt (`nicht_gemessen()`) und protokollie
 from __future__ import annotations
 
 import logging
+import re
 import sqlite3
 import threading
 import time
@@ -77,14 +78,17 @@ def _gateway() -> str:
 
 
 def _tupel(v) -> tuple[int, ...] | None:
-    try:
-        return tuple(int(t) for t in str(v).strip().split("."))
-    except ValueError:
-        return None
+    """Reihenfolge wie in der Update-Prüfung (1.18.7 < 1.19.0-beta.1 < 1.19.0); None, wenn unlesbar."""
+    import update_core
+    t = update_core._version_tuple(v)
+    return None if t == (0,) else t
 
 
-def _bereinigt(js) -> str:
-    """Nur Ziffern und Punkte, wie `_herkunft` — der Wert kommt vom Client."""
+def fassung_bereinigt(js) -> str:
+    """Fassung der Laufzeit, wie der Client sie meldet: X.Y.Z oder X.Y.Z-beta.N, von allem anderen nur Ziffern
+    und Punkte. Eine Stelle für Messung und Protokoll."""
+    if re.fullmatch(r"[0-9]{1,5}(\.[0-9]{1,5}){2}-beta\.[0-9]{1,5}", str(js or "")):
+        return str(js)
     return "".join(z for z in str(js or "") if z.isascii() and (z.isdigit() or z == "."))[:20]
 
 
@@ -218,7 +222,7 @@ def gesehen(adresse: str, client: str, js, jetzt: datetime | None = None,
     """Ein Abruf eines Add-ins: `js` ist die Fassung der Laufzeit im Client.
     True = gespeichert. Ohne `js` (Laufzeit vor v1.15.x) wird nichts festgehalten —
     „unbekannt“ ist ehrlicher als ein erfundener Wert."""
-    js = _bereinigt(js)
+    js = fassung_bereinigt(js)
     if not js or _tupel(js) is None:
         return False
     pf = _schluessel(adresse)

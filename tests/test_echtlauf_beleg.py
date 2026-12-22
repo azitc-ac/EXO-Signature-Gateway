@@ -189,5 +189,5 @@ def test_echtes_changelog_wird_gelesen():
     """Die Gateway-Überschriften (`## v1.17.0 — …`) werden erkannt; ein Neu-Eintrag steht in einer Zwischenfassung."""
     text = (WURZEL / "CHANGELOG.md").read_text(encoding="utf-8")
     fassungen = [f for f, _ in eb._abschnitte(text)]
-    assert fassungen[0].count(".") == 2 and "1.17.0" in fassungen
+    assert re.fullmatch(r"\d+\.\d+\.\d+(-beta\.\d+)?", fassungen[0]) and "1.17.0" in fassungen
     assert eb.neue_funktionen(text, "1.18.0") is not None

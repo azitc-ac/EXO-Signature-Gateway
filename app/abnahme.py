@@ -650,7 +650,7 @@ def _ablauf_ohne_erneuerung() -> dict:
 
 
 def _erneuerung_gescheitert() -> dict:
-    """Steht ein für S/MIME eingeschaltetes Postfach nach einer gescheiterten CASTLE-Ausstellung ohne
+    """Steht ein Postfach mit aktiviertem S/MIME nach einer gescheiterten CASTLE-Ausstellung ohne
     gültiges Zertifikat da? CASTLE verlangt den Widerruf des alten VOR der neuen Bestellung.
 
     Zwei Merkmale, damit die Lage auch nach „Zurücksetzen“ sichtbar bleibt: der gescheiterte Vorgang und

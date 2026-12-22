@@ -477,7 +477,7 @@ def _herkunft(request) -> str:
     except AttributeError:
         anlass, js = "", ""
     teile.append(f"Ereignis: {_ANLAESSE.get(anlass, 'unbekannt (Laufzeit vor v1.11.60)')}")
-    js = "".join(z for z in js if z.isascii() and (z.isdigit() or z == "."))[:20]
+    js = addin_laufzeit.fassung_bereinigt(js)
     if js and js != _config.VERSION:
         teile.append(f"Laufzeit {js} aus dem Zwischenspeicher, Gateway {_config.VERSION}")
     return ", ".join(teile)

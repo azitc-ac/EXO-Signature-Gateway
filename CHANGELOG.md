@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.57 — 2026-12-22 — Postfach-Status: Add-in-Fassung auch bei Vorabfassungen richtig
+
+- Das Verfassen-Add-in meldet dem Gateway, mit welcher Fassung es läuft. Bei Vorabfassungen wie 1.19.0-beta.1 ging der Zusatz verloren, das Postfach hätte als veraltet gegolten. Messung, Postfach-Status und Protokoll verwenden jetzt die vollständige Fassung.
+
+**Zu tun:** Nichts.
+
 ## v1.17.56 — 2026-12-22 — Verfassen-Add-in: Hinweiszeile auch mit älterem Manifest
 
 - Die Hinweiszeile „Signatur … eingefügt“ nennt ein Bild aus dem Manifest des Add-ins. Hält Outlook noch ein Manifest von vor v1.17.17, kennt es das heutige Bild nicht. Lehnt Outlook den Hinweis deshalb ab, setzt das Add-in ihn jetzt mit dem früheren Bild.

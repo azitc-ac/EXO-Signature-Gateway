@@ -73,6 +73,20 @@ def test_fremdes_postfach_und_ohne_js_werden_nicht_gemerkt(stand):
         assert con.execute("SELECT COUNT(*) FROM laufzeit").fetchone()[0] == 0
 
 
+@pytest.mark.parametrize("roh, sauber", [
+    ("1.19.0-beta.2", "1.19.0-beta.2"), ("1.18.7", "1.18.7"), ("1.19.0-beta.2<x>", "1.19.0.2"),
+    ("1.19.0-beta.", "1.19.0."), ("<b>1.2.3", "1.2.3"), (None, "")])
+def test_gemeldete_beta_fassung_bleibt_erhalten(roh, sauber):
+    assert al.fassung_bereinigt(roh) == sauber
+
+
+@pytest.mark.parametrize("js, gateway, erwartet", [
+    ("1.19.0-beta.2", "1.19.0-beta.2", al.AKTUELL), ("1.19.0-beta.9", "1.19.0-beta.10", al.VERALTET),
+    ("1.19.0-beta.10", "1.19.0", al.VERALTET), ("1.18.1", "1.19.0-beta.1", al.VERALTET)])
+def test_einordnung_mit_beta(js, gateway, erwartet):
+    assert al.lage(js, gateway, gateway) == erwartet
+
+
 def test_ein_schreibvorgang_je_tag_bei_gleichem_stand(stand):
     assert al.gesehen(PF, "PC", "1.15.67", T0, gateway="1.15.84")
     assert not al.gesehen(PF, "PC", "1.15.67", T0 + timedelta(hours=3), gateway="1.15.84")
