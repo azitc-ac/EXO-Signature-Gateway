@@ -26,7 +26,8 @@ def test_erkannt_und_entschaerft_wird_nur_das_schlimme(stueck):
     "", "<p>a &lt; b</p>" * 50_000, "<div><table><tr><td>" * 40_000,
     "<img src='data:image/png;base64," + "A" * 5_000_000 + "'>" * 1 + "<p>x</p>" * 1000,
     "<style>p{}</style><!-- x -->" * 5_000 + "Text " * 100_000,
-    "<a name='x'>Text</p>" * 20_000, "wenn 3 < 5 und 7 < 9 ist " * 60])
+    "<a name='x'>Text</p>" * 20_000, "wenn 3 < 5 und 7 < 9 ist " * 60,
+    "<p>3 < 5 < 7</p>" * 200 + "<p>Text</p>" * 200_000])
 def test_echte_mails_bleiben_unberuehrt(html):
     assert not html_last.zu_aufwendig(html) and html_last.entschaerfen(html) is html
 
@@ -57,7 +58,7 @@ def test_unbekannter_zeichensatz_stoert_die_pruefung_nicht():
 def test_webmail_zeigt_solche_post_ohne_zu_haengen():
     import email
     import email.policy
-    html = "<p>Hallo Max</p>" + "<div " * 40_000
+    html = "<p>Hallo Max</p>" + "<div " * 100_000
     msg = email.message_from_bytes(("Content-Type: text/html; charset=utf-8\r\n\r\n" + html).encode(),
                                    policy=email.policy.default)
     t = time.perf_counter()
