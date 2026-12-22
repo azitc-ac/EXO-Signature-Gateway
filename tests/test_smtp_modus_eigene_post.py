@@ -81,12 +81,13 @@ def test_alle_sendefunktionen_gehen_ueber_denselben_weg():
     quelle = (APP / "notification.py").read_text(encoding="utf-8")
     baum = ast.parse(quelle)
     for f in ast.walk(baum):
-        if isinstance(f, ast.FunctionDef) and f.name != "_graph_send":
+        if isinstance(f, ast.FunctionDef) and f.name not in ("_graph_send", "_per_graph"):
             benutzt = {n.id for n in ast.walk(f) if isinstance(n, ast.Name)}
             importiert = {a.name for n in ast.walk(f) if isinstance(n, ast.Import) for a in n.names}
             assert not ({"httpx", "graph_reinject"} & (benutzt | importiert)), f.name
             texte = [n.value for n in ast.walk(f) if isinstance(n, ast.Constant) and isinstance(n.value, str)]
             assert not any("/sendMail" in t for t in texte), f.name
+            assert "_per_graph" not in benutzt, f"{f.name} umgeht die Weiche in _graph_send"
     assert len(_alle_benachrichtigungen()) >= 20
 
 

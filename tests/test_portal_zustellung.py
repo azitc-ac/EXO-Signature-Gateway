@@ -21,7 +21,7 @@ VON, AN = "max@firma.at", "erna@partner.example"
 
 @pytest.fixture
 def portal(tmp_path, monkeypatch):
-    uhr = [datetime(2026, 12, 1, 10, tzinfo=timezone.utc)]
+    uhr = [datetime.now(timezone.utc).replace(hour=12, minute=0, second=0, microsecond=0)]
     monkeypatch.setattr(portal_store, "_DB_PATH", tmp_path / "portal.db")
     monkeypatch.setattr(portal_store, "_BLOB_DIR", tmp_path / "portal")
     monkeypatch.setattr(pz, "_jetzt", lambda: uhr[0])
