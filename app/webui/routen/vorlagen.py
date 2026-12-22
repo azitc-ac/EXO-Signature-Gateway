@@ -124,7 +124,8 @@ def _usermail_liste() -> list[dict]:
              "zweck": v["zweck"],
              "gruppe": v.get("gruppe", "intern"),
              "platzhalter": v.get("platzhalter") or {},
-             "ist_standard": usermail.ist_standard(k)}
+             "ist_standard": usermail.ist_standard(k),
+             "vorgabe_neuer": usermail.vorgabe_neuer(k)}
             for k, v in usermail.VORLAGEN.items()]
 
 def _usermail_key(fname: str) -> str:
@@ -424,6 +425,19 @@ async def api_save_template_meta(name: str, request: Request, _=Depends(_check_a
                                  f"Template ({exc}). Nicht gespeichert — die "
                                  f"bisherige Fassung bleibt erhalten.")
 
+    # Nachricht ohne eigene Änderung: keine Datei anlegen, eine vorhandene weicht — sonst fröre sie den Text ein.
+    schluessel = _usermail_key(fname)
+    if schluessel:
+        import usermail
+        if not meta["text_eigen"] and usermail.gleicht_vorgabe(schluessel, meta):
+            try:
+                usermail.datei_entfernen(schluessel)
+            except OSError as exc:
+                raise HTTPException(500, f"Die eigene Fassung ließ sich nicht entfernen: {exc}. Sie gilt weiter.")
+            log.info("Nutzer-Mail %s entspricht der mitgelieferten Fassung — keine eigene Datei (%s)", schluessel, _)
+            return {"ok": True, "html": html_content, "txt": txt_content, "text_eigen": False, "vorgabe": True}
+        meta["vorgabe"] = usermail.vorgabe_abdruck(schluessel)
+
     # Sicherung der bisherigen Fassung, bevor sie ueberschrieben wird.
     alt = Path(config.TEMPLATE_DIR) / f"{fname}.html"
     if alt.exists():
@@ -595,25 +609,19 @@ async def api_template_kind(name: str, request: Request, _=Depends(_check_auth))
 
 @router.post("/api/usermails/{schluessel}/standard")
 async def api_usermail_standard(schluessel: str, _=Depends(_check_auth)):
-    """Die mitgelieferte Fassung wiederherstellen.
+    """Die mitgelieferte Fassung wiederherstellen: die eigene Datei weicht (mit Sicherung).
 
-    Sie wird geschrieben wie eine bearbeitete Vorlage — dieselbe Datenstruktur,
-    derselbe Weg. Deshalb ist die wiederhergestellte Fassung anschliessend ganz
-    normal weiter bearbeitbar und nicht etwa schreibgeschützt.
+    Es wird KEINE Kopie der Vorgabe geschrieben. Sie fröre den heutigen Text ein, spätere Verbesserungen kämen
+    nicht an. Der Editor zeigt ohne Datei die Vorgabe, bearbeitbar wie jede Vorlage.
     """
     import usermail
-    import template_builder as _tb
     if not usermail.ist_bekannt(schluessel):
         raise HTTPException(404, "Unbekannte Nachricht")
-    meta = usermail.standard_meta(schluessel)
-    fname = usermail.dateiname(schluessel)
-    verz = Path(config.TEMPLATE_DIR)
-    (verz / f"{fname}.meta.json").write_text(
-        _json_mod.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-    (verz / f"{fname}.html").write_text(_tb.render_html(meta), encoding="utf-8")
-    import signature_engine as _se
-    _se.textfassung_festlegen(fname, eigen=False)          # Text wieder automatisch
-    log.info("Nutzer-Mail %s auf die mitgelieferte Fassung zurückgesetzt", schluessel)
+    try:
+        ziel = usermail.datei_entfernen(schluessel)
+    except OSError as exc:
+        raise HTTPException(500, f"Die eigene Fassung ließ sich nicht entfernen: {exc}. Sie gilt weiter.")
+    log.info("Nutzer-Mail %s: mitgelieferte Fassung gilt wieder%s", schluessel, f", Sicherung in {ziel}" if ziel else "")
     return JSONResponse({"ok": True})
 
 @router.get("/api/usermails")

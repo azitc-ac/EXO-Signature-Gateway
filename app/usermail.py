@@ -40,7 +40,12 @@ Belegschaft des Betreibers, nicht unsere.
 from __future__ import annotations
 
 import copy
+import hashlib
+import json
 import logging
+import shutil
+from datetime import datetime, timezone
+from pathlib import Path
 
 import config
 import settings_store
@@ -473,8 +478,6 @@ def ist_bekannt(schluessel: str) -> bool:
 
 
 def _gespeicherte_meta(schluessel: str) -> dict | None:
-    import json
-    from pathlib import Path
     p = Path(config.TEMPLATE_DIR) / f"{dateiname(schluessel)}.meta.json"
     if not p.is_file():
         return None
@@ -499,11 +502,98 @@ def ist_standard(schluessel: str) -> bool:
     versprechen, wenn es auch etwas zu tun gibt.
     """
     gespeichert = _gespeicherte_meta(schluessel)
-    if gespeichert is None:
-        return True
+    return gespeichert is None or gleicht_vorgabe(schluessel, gespeichert)
+
+
+# ── Vorgabe und eigene Fassung ───────────────────────────────────────────────
+#
+# Eine Datei im Vorlagenverzeichnis hat immer Vorrang vor der mitgelieferten Fassung. Gleicht sie dieser nur, friert
+# sie den Text ein: Eine spätere, berichtigte Vorgabe käme nie an. Deshalb gibt es Dateien nur für wirklich eigene
+# Texte. „Standard wiederherstellen“ und Speichern ohne Änderung lassen keine zurück, und beim Start weichen Dateien,
+# die einer früheren Vorgabe gleichen. Eine eigene Fassung fasst nichts davon an.
+
+_FRUEHERE_DATEI = Path(__file__).resolve().parent / "usermail_fruehere.json"
+_ENDUNGEN = (".meta.json", ".html", ".txt")
+
+
+def fruehere_vorgaben(schluessel: str) -> list[dict]:
+    """Abgelöste Vorgaben: {ab, abgeloest_mit, abgeloest_am, betreff, blocks}. Wer eine Vorgabe ändert, legt die alte
+    hier ab (tools/usermail_vorgabe_ablegen.py; erzwungen von tests/test_usermail_vorgaben.py)."""
+    return json.loads(_FRUEHERE_DATEI.read_text(encoding="utf-8")).get(schluessel, [])
+
+
+def _wirkung(meta: dict) -> tuple[str, str]:
+    """Was beim Empfänger ankommt. Der Editor ergänzt beim Speichern Felder mit ihren Vorgabewerten — verglichen wird
+    deshalb das Ergebnis, nicht die Bausteinliste."""
+    import template_builder
+    return (meta.get("betreff") or "").strip(), template_builder.render_html(meta)
+
+
+def gleicht_vorgabe(schluessel: str, meta: dict) -> bool:
+    return _wirkung(meta) == _wirkung(standard_meta(schluessel))
+
+
+def vorgabe_abdruck(schluessel: str) -> str:
+    """Kennung der heutigen Vorgabe — steht in jeder eigenen Fassung (`vorgabe`), siehe vorgabe_neuer."""
     s = standard_meta(schluessel)
-    return (gespeichert.get("blocks") == s["blocks"]
-            and (gespeichert.get("betreff") or "") == s["betreff"])
+    return hashlib.sha256(json.dumps([s["betreff"], s["blocks"], s.get("global")], ensure_ascii=False,
+                                     sort_keys=True).encode()).hexdigest()[:12]
+
+
+def vorgabe_neuer(schluessel: str) -> bool:
+    """Eigene Fassung, und die Vorgabe hat sich seit deren letztem Speichern geändert? Fassungen ohne `vorgabe`
+    (vor v1.17.64 gespeichert) werden am Dateidatum gemessen."""
+    m = _gespeicherte_meta(schluessel)
+    if m is None or gleicht_vorgabe(schluessel, m):
+        return False
+    if m.get("vorgabe"):
+        return m["vorgabe"] != vorgabe_abdruck(schluessel)
+    fruehere = fruehere_vorgaben(schluessel)
+    if not fruehere:
+        return False
+    stand = (Path(config.TEMPLATE_DIR) / f"{dateiname(schluessel)}.meta.json").stat().st_mtime
+    return datetime.fromtimestamp(stand, timezone.utc).date().isoformat() < max(f["abgeloest_am"] for f in fruehere)
+
+
+def datei_entfernen(schluessel: str) -> Path | None:
+    """Die Dateien einer Nachricht in den Sicherungsordner verschieben — danach gilt die Vorgabe. None: keine da."""
+    verz = Path(config.TEMPLATE_DIR)
+    da = [p for e in _ENDUNGEN if (p := verz / f"{dateiname(schluessel)}{e}").exists()]
+    if not da:
+        return None
+    ziel = (Path(config.DATA_DIR) / "vorlagen-alt"
+            / f"{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S-%f')}-{schluessel}")
+    ziel.mkdir(parents=True)
+    for p in da:
+        shutil.copy2(p, ziel / p.name)
+    for p in da:                                    # erst löschen, wenn ALLES gesichert ist
+        p.unlink()
+    import signature_engine
+    signature_engine._reload_env()
+    return ziel
+
+
+def alte_vorgaben_entfernen() -> list[str]:
+    """Beim Start: Dateien, die einer mitgelieferten Fassung gleichen — einer früheren oder der heutigen —, in den
+    Sicherungsordner verschieben. Eine eigene Fassung, auch eine nur im Text (.txt) angepasste, bleibt unberührt."""
+    import signature_engine
+    weg = []
+    for k in VORLAGEN:
+        try:
+            m = _gespeicherte_meta(k)
+            if m is None or signature_engine.textfassung_eigen(dateiname(k)):
+                continue
+            vorgaben = [standard_meta(k), *fruehere_vorgaben(k)]
+            if _wirkung(m) not in [_wirkung(v) for v in vorgaben]:
+                continue
+            ziel = datei_entfernen(k)
+        except Exception as exc:                                        # noqa: BLE001 — der Start hängt nicht daran
+            log.error("Nutzer-Mail %s: alte Vorgabe nicht entfernt: %s", k, exc)
+            continue
+        log.info("Nutzer-Mail „%s“: Die gespeicherte Fassung war eine unveränderte Vorgabe. Es gilt die mitgelieferte; "
+                 "Sicherung in %s", VORLAGEN[k]["anzeige"], ziel)
+        weg.append(k)
+    return weg
 
 
 def beispielwerte(schluessel: str) -> dict:

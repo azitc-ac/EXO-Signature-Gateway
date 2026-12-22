@@ -60,6 +60,12 @@ async def _lifespan(application):
         template_seed.seed_missing()
     except Exception as exc:
         logging.getLogger(__name__).error("Vorlagen-Seeding fehlgeschlagen: %s", exc)
+    # Gespeicherte Kopien einer mitgelieferten Nachricht hielten berichtigte Texte auf.
+    try:
+        import usermail
+        usermail.alte_vorgaben_entfernen()
+    except Exception as exc:
+        logging.getLogger(__name__).error("Aufräumen der Nutzer-Mail-Vorlagen fehlgeschlagen: %s", exc)
 
     # Bestellungen aus dem Scheduler-Thread laufen in DIESER Schleife, damit ihre
     # Folgeaufgaben (ACME-Postfachabfrage) leben — scheduler._erneuerung_starten.

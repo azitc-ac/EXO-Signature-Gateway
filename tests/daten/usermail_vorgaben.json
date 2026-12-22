@@ -1,0 +1,32 @@
+{
+ "cert_pending": [
+  "057b88a19085"
+ ],
+ "cert_ready": [
+  "43a033bc09ac"
+ ],
+ "cert_mails_ersetzt": [
+  "94d6d904e001"
+ ],
+ "cert_renewal": [
+  "c6416bfb1117"
+ ],
+ "erneuerung_vorankuendigung": [
+  "8fb71f1d3273"
+ ],
+ "einwilligung": [
+  "6d9c337c67f3"
+ ],
+ "portal_notification": [
+  "9a55a43dd6bf"
+ ],
+ "portal_otp": [
+  "a6c4d27dbc8b"
+ ],
+ "portal_read_receipt": [
+  "c574ca292a40"
+ ],
+ "portal_reply": [
+  "7b44c7fca68a"
+ ]
+}

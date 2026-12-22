@@ -4992,3 +4992,36 @@ def test_umstellen_des_bezugswegs_wechselt_die_felder_sofort(seite, monkeypatch)
     assert sichtbar() == manuell
     pg.select_option('select.lc-backend', "castle_acme")
     assert sichtbar() == selbst
+
+
+# ── Nachrichten an Postfachinhaber: Speichern ohne Änderung ──────────────────
+
+def test_editor_speichert_unveraenderte_nachricht_nicht_als_datei(seite, monkeypatch, tmp_path):
+    """Was der Editor wirklich schickt, für jede Nachricht: keine Datei, sonst fröre sie den Text ein. Mit einer
+    Änderung entsteht eine, und die Seite sagt es."""
+    import config
+    import usermail
+    verz = tmp_path / "templates"
+    verz.mkdir()
+    monkeypatch.setattr(config, "TEMPLATE_DIR", str(verz))
+    monkeypatch.setattr(config, "DATA_DIR", str(tmp_path / "data"))
+    falsch = []
+    for k in usermail.VORLAGEN:
+        pg = seite(f"/template?name=usermail_{k}", breite=1280)
+        pg.wait_for_function("() => document.getElementById('um-betreff').value.length > 0")
+        with pg.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/meta")) as antwort:
+            pg.evaluate("() => saveBuilder()")
+        assert antwort.value.ok, k
+        if list(verz.iterdir()):
+            falsch.append(k)
+            for p in verz.iterdir():
+                p.unlink()
+        if k == "cert_pending":
+            pg.fill("#um-betreff", "Eigener Betreff")
+            with pg.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/meta")):
+                pg.evaluate("() => saveBuilder()")
+            assert (verz / f"usermail_{k}.meta.json").exists() and not usermail.ist_standard(k)
+            for p in verz.iterdir():
+                p.unlink()
+        pg.context.close()
+    assert not falsch, f"unverändert gespeichert, trotzdem Datei: {falsch}"

@@ -358,6 +358,19 @@ def _vorlage_standard_doppelt() -> dict:
                   "Signaturen → Vorlage öffnen → „Umbenennen“ (z. B. in „Standard-eigen“).")
 
 
+def _nachrichten_vorgabe() -> dict:
+    """Eigene Fassung einer Nachricht an Postfachinhaber oder externe Empfänger, deren mitgelieferter Text seither
+    überarbeitet wurde? Eigene Texte ändert das Gateway nie selbst — nur der Betreiber weiß, ob sie noch stimmen."""
+    import usermail
+    name = "Eigene Nachrichtentexte passen zur mitgelieferten Fassung"
+    offen = [usermail.VORLAGEN[k]["anzeige"] for k in usermail.VORLAGEN if usermail.vorgabe_neuer(k)]
+    if not offen:
+        return _punkt(name, OK, "Keine eigene Fassung ist älter als der mitgelieferte Text.")
+    return _punkt(name, OFFEN,
+                  "Mitgelieferter Text überarbeitet, deine eigene Fassung gilt weiter: " + "; ".join(offen) + ".",
+                  "Signaturen → Vorlage öffnen → Text prüfen und speichern, oder „Standard wiederherstellen“.")
+
+
 def _signaturvorlage() -> dict:
     """Gibt es überhaupt eine Signaturvorlage mit Inhalt?
 
@@ -1643,7 +1656,7 @@ def _quell_ip_liste_leer() -> dict:
 
 
 PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmeldung, _naa, _exchange,
-              _postfaecher, _signaturvorlage, _vorlage_standard_doppelt, _rueckweg, _regel_empfaenger, _regel_kennung,
+              _postfaecher, _signaturvorlage, _nachrichten_vorgabe, _vorlage_standard_doppelt, _rueckweg, _regel_empfaenger, _regel_kennung,
               _regel_auto_ausnahme, _implicit_anmeldung,
               _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
               _smime_schluessel, _vertragsbedingungen, _erneuerung_unentschieden,

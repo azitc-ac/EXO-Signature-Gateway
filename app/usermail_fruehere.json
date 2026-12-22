@@ -1,0 +1,204 @@
+{
+ "cert_pending": [
+  {
+   "ab": "1.7.194",
+   "abgeloest_mit": "1.7.201",
+   "abgeloest_am": "2026-08-16",
+   "betreff": "Bitte bestätigen: Zertifikat für Ihre E-Mail-Adresse",
+   "blocks": [
+    {
+     "type": "freetext",
+     "html": "Für Ihre Adresse <strong>{{ empfaenger }}</strong> wird ein Zertifikat zum digitalen Signieren Ihrer E-Mails eingerichtet."
+    },
+    {
+     "type": "freetext",
+     "html": "Dazu erhalten Sie <strong>gleich eine weitere E-Mail von {{ ca }}</strong> — oft in englischer Sprache. <strong>Diese Mail ist echt.</strong> Bitte klicken Sie darin einmal auf den Bestätigungslink."
+    },
+    {
+     "type": "freetext",
+     "html": "Damit bestätigen Sie ausschließlich, dass dieses Postfach Ihnen gehört. Sie geben dabei <strong>kein Passwort</strong> ein und <strong>installieren nichts</strong>."
+    },
+    {
+     "type": "freetext",
+     "html": "Der Link ist in der Regel 24 Stunden gültig. Danach ist nichts weiter zu tun — das Signieren übernimmt der Server."
+    },
+    {
+     "type": "freetext",
+     "html": "<span style=\"color:#6b7280;font-size:13px\">Sollten Sie diese Nachricht unerwartet erhalten oder unsicher sein, wenden Sie sich bitte an Ihre IT — klicken Sie im Zweifel nicht.</span>"
+    }
+   ]
+  },
+  {
+   "ab": "1.7.201",
+   "abgeloest_mit": "1.10.40",
+   "abgeloest_am": "2026-10-23",
+   "betreff": "Bitte bestätigen: Zertifikat für Ihre E-Mail-Adresse",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Für Ihre Adresse **{{ empfaenger }}** wird ein Zertifikat zum digitalen Signieren Ihrer E-Mails eingerichtet."
+    },
+    {
+     "type": "text",
+     "text": "Dazu erhalten Sie **gleich eine weitere E-Mail von {{ ca }}** — oft in englischer Sprache. **Diese Mail ist echt.** Bitte klicken Sie darin einmal auf den Bestätigungslink."
+    },
+    {
+     "type": "text",
+     "text": "Damit bestätigen Sie ausschließlich, dass dieses Postfach Ihnen gehört. Sie geben dabei **kein Passwort** ein und **installieren nichts**."
+    },
+    {
+     "type": "text",
+     "text": "Der Link ist in der Regel 24 Stunden gültig. Danach ist nichts weiter zu tun — das Signieren übernimmt der Server."
+    },
+    {
+     "type": "text",
+     "text": "Sollten Sie diese Nachricht unerwartet erhalten oder unsicher sein, wenden Sie sich bitte an Ihre IT — klicken Sie im Zweifel nicht.",
+     "color": "#6b7280",
+     "size": "13pt"
+    }
+   ]
+  }
+ ],
+ "cert_ready": [
+  {
+   "ab": "1.7.194",
+   "abgeloest_mit": "1.7.201",
+   "abgeloest_am": "2026-08-16",
+   "betreff": "✓ Digitale Signatur für Ihre E-Mails ist aktiv",
+   "blocks": [
+    {
+     "type": "freetext",
+     "html": "Das Zertifikat für <strong>{{ empfaenger }}</strong> ist eingerichtet. Ihre ausgehenden E-Mails werden ab sofort digital signiert."
+    },
+    {
+     "type": "freetext",
+     "html": "<strong>Sie müssen nichts weiter tun.</strong> Falls {{ ca }} Ihnen eine Mail schickt, die zum Installieren des Zertifikats auffordert: Diese können Sie ignorieren — die Signatur setzt der Server, das Zertifikat gehört nicht in Ihr Mailprogramm."
+    }
+   ]
+  }
+ ],
+ "portal_notification": [
+  {
+   "ab": "1.11.38",
+   "abgeloest_mit": "1.11.40",
+   "abgeloest_am": "2026-11-11",
+   "betreff": "{{ betreff }} (Nachricht von {{ absender_name }})",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Eine Nachricht von {{ absender_name }}",
+     "bold": true,
+     "size": "15pt",
+     "color": "#2563eb"
+    },
+    {
+     "type": "spacer",
+     "height": 10
+    },
+    {
+     "type": "text",
+     "text": "**{{ absender }}** hat Ihnen eine vertrauliche Nachricht geschickt. Sie wird geschützt bereitgestellt und erst in Ihrem Browser lesbar gemacht."
+    },
+    {
+     "type": "text",
+     "text": "Betreff: **{{ betreff }}**"
+    },
+    {
+     "type": "spacer",
+     "height": 14
+    },
+    {
+     "type": "box",
+     "filled": true,
+     "fill_color": "#2563eb",
+     "border_width": 0,
+     "radius": 6,
+     "padding": 10,
+     "padding_x": 20,
+     "children": [
+      {
+       "type": "text",
+       "text": "[Nachricht öffnen]({{ link }})",
+       "bold": true
+      }
+     ]
+    },
+    {
+     "type": "spacer",
+     "height": 14
+    },
+    {
+     "type": "text",
+     "text": "Der Link ist {{ tage }} Tage gültig. {% if zugangscode %}Beim Öffnen erhalten Sie einen Zugangscode an diese E-Mail-Adresse.{% else %}Bewahren Sie ihn vertraulich auf — wer diesen Link besitzt, kann die Nachricht lesen.{% endif %}\nDie Entschlüsselung erfolgt ausschließlich in Ihrem Browser; der Server sieht den Inhalt der Nachricht nicht.",
+     "color": "#6b7280",
+     "size": "10pt"
+    }
+   ],
+   "global": {
+    "link_color": "#ffffff"
+   }
+  }
+ ],
+ "portal_read_receipt": [
+  {
+   "ab": "1.9.130",
+   "abgeloest_mit": "1.9.135",
+   "abgeloest_am": "2026-10-09",
+   "betreff": "✓ Lesebestätigung: {{ betreff }}",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Ihre verschlüsselte Nachricht wurde gelesen."
+    },
+    {
+     "type": "spacer",
+     "height": 8
+    },
+    {
+     "type": "text",
+     "text": "Empfänger: **{{ empfaenger }}**\nBetreff: **{{ betreff }}**\nGelesen am: **{{ gelesen_am }}**"
+    }
+   ]
+  }
+ ],
+ "cert_renewal": [
+  {
+   "ab": "1.9.132",
+   "abgeloest_mit": "1.9.135",
+   "abgeloest_am": "2026-10-09",
+   "betreff": "⚠ S/MIME-Zertifikat {% if abgelaufen %}ABGELAUFEN{% else %}läuft in {{ tage }} Tagen ab{% endif %} – {{ empfaenger }}",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "⚠ S/MIME-Zertifikat {% if abgelaufen %}abgelaufen – sofortige Erneuerung erforderlich{% else %}läuft in {{ tage }} Tagen ab{% endif %}",
+     "bold": true,
+     "size": "15pt",
+     "color": "#c2410c"
+    },
+    {
+     "type": "spacer",
+     "height": 10
+    },
+    {
+     "type": "text",
+     "text": "Das S/MIME-Signaturzertifikat für Ihre E-Mail-Adresse **{{ empfaenger }}** {% if abgelaufen %}ist **abgelaufen**{% else %}läuft in **{{ tage }} Tagen** ab ({{ ablauf }}){% endif %}."
+    },
+    {
+     "type": "text",
+     "text": "Ohne gültiges Zertifikat werden Ihre ausgehenden E-Mails **nicht mehr automatisch digital signiert**."
+    },
+    {
+     "type": "spacer",
+     "height": 8
+    },
+    {
+     "type": "text",
+     "text": "So erneuern Sie Ihr Zertifikat:",
+     "bold": true,
+     "size": "13pt",
+     "color": "#1e293b"
+    }
+   ]
+  }
+ ]
+}

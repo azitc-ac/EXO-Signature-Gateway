@@ -187,6 +187,10 @@
     {% if not u.ist_standard %}<br><span style="color:#b45309">Der Text weicht von der
     mitgelieferten Fassung ab.</span>{% endif %}
   </p>
+  {% if u.vorgabe_neuer %}
+  <p class="hint" id="um-vorgabe-neuer" style="margin:6px 0 0;color:#b45309"><strong>Der mitgelieferte Text wurde seither
+    überarbeitet.</strong> Prüfe deinen und speichere ihn, oder übernimm den neuen mit „Standard wiederherstellen“.</p>
+  {% endif %}
 </div>
 {% endif %}{% endfor %}
 {% endif %}
@@ -1850,7 +1854,7 @@ window.artSpeichern = async function(sel) {
 window.usermailStandard = async function(key) {
   return knopfAktion(klickKnopf(), '', async () => {
     if (!confirm('Betreff und Text auf die mitgelieferte Fassung zurücksetzen?\n\n' +
-                 'Ihre Änderungen an dieser Nachricht gehen dabei verloren.')) return;
+                 'Deine Fassung wird im Datenverzeichnis unter „vorlagen-alt“ gesichert.')) return;
     try {
       const d = await sendJSON('POST', `/api/usermails/${encodeURIComponent(key)}/standard`);
       if (!d.ok) throw new Error(errText(d));

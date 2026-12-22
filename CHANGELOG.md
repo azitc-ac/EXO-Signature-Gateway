@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.64 — 2026-12-22 — Nachrichten an Postfachinhaber: berichtigte Texte kommen auf jeder Anlage an
+
+- „Standard wiederherstellen“ und Speichern ohne Änderung legten eine Kopie des damaligen Textes an. Ab dann galt die Kopie, spätere Verbesserungen kamen nicht an. Ein Beispiel ist die Ankündigung eines Zertifikats, die noch zum Klick auf den Bestätigungslink aufforderte, obwohl das Gateway selbst bestätigt. Beides lässt jetzt keine Kopie mehr zurück.
+- Beim Start weichen solche unveränderten Kopien und werden im Datenverzeichnis unter `vorlagen-alt` gesichert. Selbst angepasste Texte bleiben unberührt.
+- Wurde der mitgelieferte Text seit deiner Anpassung überarbeitet, sagen es der Editor und eine Aufgabe. Dein Text gilt weiter, bis du ihn änderst.
+
+**Zu tun:** Nichts. Erscheint die Aufgabe „Eigene Nachrichtentexte prüfen“, öffne die genannte Vorlage, prüfe den Text und speichere ihn.
+
 ## v1.17.63 — 2026-12-22 — Signierte und verschlüsselte Post von außen behält ihre Kopfzeilen
 
 - Nimmt das Gateway bei eingehender Post die S/MIME-Hülle ab, bleiben jetzt alle Kopfzeilen der Mail erhalten: der Zustellweg, das Prüfergebnis von Exchange und die Kennzeichen automatischer Post. Bisher blieben nur zwölf. Der Zustellweg war danach nicht mehr nachvollziehbar, und die Abwesenheitsantwort des Gateways erkannte Rundschreiben und Listenpost nicht, wenn sie signiert waren.
