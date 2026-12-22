@@ -1617,6 +1617,13 @@
     "name": "self_context"
   },
   {
+    "pfad": "/api/self/portal",
+    "methoden": [
+      "GET"
+    ],
+    "name": "self_portal"
+  },
+  {
     "pfad": "/api/self/preview",
     "methoden": [
       "GET"

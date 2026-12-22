@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.72 — 2026-12-22 — Self-Service: Verlauf der eigenen Portal-Nachrichten
+
+- Wer eine verschlüsselte Nachricht über das Portal gesendet hat, sieht auf seiner Self-Service-Seite, was damit geschehen ist: Benachrichtigung, Abruf, Antwort, Löschung. Angezeigt werden nur die Nachrichten des eigenen Postfachs. Die Karte erscheint, sobald es welche gibt. Bisher sah den Verlauf nur die Verwaltung.
+
+**Zu tun:** Nichts. Voraussetzung ist, dass Self-Service eingeschaltet ist.
+
 ## v1.17.71 — 2026-12-22 — Rechtstexte: Es gilt die Fassung des Hubs
 
 - Ist das Gateway am EXO Signature Hub angebunden, fragt es alle sechs Stunden ab, welche Fassungen der Rechtstexte gelten, und zeigt deren Text. Eine neue Fassung erscheint damit als Banner und Aufgabe, ohne dass du aktualisieren musst. Bis zur Zustimmung sind neue kostenpflichtige Vorgänge gesperrt, der Mailfluss läuft weiter.

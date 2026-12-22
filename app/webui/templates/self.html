@@ -112,6 +112,10 @@
   .opt-warn { font-size: 12px; font-weight: 600; margin: 5px 0 0 24px; padding: 7px 9px; border-radius: 6px;
               background: var(--warn-g); border: 1px solid var(--warn-r); color: var(--warn-t); }
   .opt-warn:empty { display: none; }
+  #portal-karte summary { cursor: pointer; }
+  .portal-eintrag { border-top: 1px solid var(--rand); padding: 10px 0 4px; font-size: 13px; }
+  .portal-eintrag summary { overflow-wrap: anywhere; }
+  .portal-eintrag ol { margin: 8px 0 4px; padding-left: 20px; color: var(--text-2); line-height: 1.6; }
   .zitat { border-left: 3px solid #e2e8f0; padding-left: 10px; margin-top: 14px; color: #94a3b8; font-size: 12px; }
   .zitat p { margin: 0 0 6px; }
   .keine-sig { color: #94a3b8; font-size: 12px; font-style: italic; margin: 0; }
@@ -318,6 +322,14 @@
       <div id="min-hinweis" class="hinweis ok" hidden></div>
       <button class="btn" id="min-speichern" disabled>Speichern</button>
     </section>
+
+    <!-- ── Portal: eigene Nachrichten (nur, wenn es welche gibt) ── -->
+    <details class="karte" id="portal-karte" hidden>
+      <summary><h2 style="display:inline">Meine Portal-Nachrichten</h2> <span class="sub" id="portal-anzahl"></span></summary>
+      <p class="erklaer" style="margin-top:10px">Verschlüsselte Nachrichten, die der Empfänger im Browser abruft, weil er
+        kein eigenes Zertifikat hat. Hier siehst du, was mit deinen Nachrichten geschehen ist.</p>
+      <div id="portal-liste"></div>
+    </details>
   </div>
 
   <p class="fuss">{{ gateway_name }} · Self-Service · <a href="#" id="abmelden">Abmelden</a></p>
@@ -556,6 +568,7 @@ function keineSig(text) {
     // sonst nichts übrig, zeigt der Signatur-Reiter die zugewiesene zur Ansicht.
     // Die S/MIME-Optionen laden im Hintergrund: Die übrigen Reiter stehen sofort, der S/MIME-Reiter kommt
     // dazu, sobald sie da sind (unten). Sonst bliebe der Inhalt bis zur Antwort ohne gewählten Reiter.
+    portalLaden();
     var smimeLaden = smimeOptionenLaden();
     var sichtbar = { abw: ctx.abwesenheit_aktiv !== false,
                      sig: !!w.sig || istFest('sig'),
@@ -697,6 +710,43 @@ function keineSig(text) {
   el('so-zertifikatshinweis').addEventListener('change', function () { smimeSpeichern('zertifikatshinweis'); });
   el('so-hinweis_art').addEventListener('change', function () { smimeSpeichern('hinweis_art'); });
   el('so-hinweis_ohne').addEventListener('change', function () { smimeSpeichern('hinweis_ohne'); });
+  // Eigene Portal-Nachrichten. Alle Werte per textContent: Betreff und Adresse stammen aus Mails.
+  async function portalLaden() {
+    var d;
+    try {
+      var r = await api('/api/self/portal');
+      if (!r.ok) return;
+      d = await r.json();
+    } catch (e) { return; }                       // die Karte ist Beiwerk, die Seite bleibt nutzbar
+    var liste = d.nachrichten || [];
+    if (!liste.length) return;
+    function knoten(art, text, klasse) {
+      var k = document.createElement(art);
+      if (text) k.textContent = text;
+      if (klasse) k.className = klasse;
+      return k;
+    }
+    function zeit(iso) {
+      var t = new Date(iso);
+      return isNaN(t) ? '' : t.toLocaleString('de-DE', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'});
+    }
+    el('portal-anzahl').textContent = '(' + liste.length + ')';
+    el('portal-liste').replaceChildren.apply(el('portal-liste'), liste.map(function (n) {
+      var e = knoten('details', '', 'portal-eintrag'), kopf = knoten('summary');
+      kopf.appendChild(knoten('strong', n.betreff || '(ohne Betreff)'));
+      kopf.appendChild(knoten('div', 'An ' + n.empfaenger + ' · '
+        + (n.beantwortet ? 'beantwortet' : n.gelesen ? 'gelesen' : 'noch nicht gelesen')
+        + (n.beendet ? ' · nicht mehr abrufbar' : ' · abrufbar bis ' + zeit(n.ablauf)), 'sub'));
+      e.appendChild(kopf);
+      var ol = knoten('ol');
+      n.verlauf.forEach(function (v) { ol.appendChild(knoten('li', zeit(v.zeit) + ' – ' + v.text + (v.detail ? ' (' + v.detail + ')' : ''))); });
+      if (!n.verlauf.length) ol = knoten('p', 'Für diese Nachricht ist kein Verlauf erfasst.', 'sub');
+      e.appendChild(ol);
+      return e;
+    }));
+    el('portal-karte').hidden = false;
+  }
+
   var REITER = ['abw', 'sig', 'min', 'smime'];
   var gespeichert = { sig: null, min: null };       // zuletzt gespeicherte Wahl je Reiter
   function zeigeReiter(r) {

@@ -303,6 +303,30 @@ async def self_context(email: str = Depends(_require_self)):
 _datum_zeit = abwesenheit.datum_zeit   # EINE Quelle in abwesenheit.py
 
 
+@router.get("/api/self/portal")
+async def self_portal(email: str = Depends(_require_self)):
+    """Eigene Portal-Nachrichten samt Verlauf. Nur, was das EIGENE Postfach gesendet hat; der Zugangsteil des Links
+    (Token) geht nicht hinaus, die Seite braucht ihn nicht."""
+    import portal_store
+    # Index einmal, nicht je Nachricht (mailbox_match.build_key_index). Unbekannt ist nicht dasselbe wie gleich.
+    index = mailbox_match.build_key_index(settings_store.get("MAILBOX_CONFIG") or {})
+    meins = index.get(email)
+
+    def _lesen() -> list[dict]:
+        if not portal_store._DB_PATH.exists():
+            return []
+        eigene = [m for m in portal_store.list_messages(beendete=True)
+                  if (von := (m["sender_email"] or "").strip().lower()) == email or (meins and index.get(von) == meins)]
+        return [{"empfaenger": m["recipient_email"], "betreff": m["subject"], "erstellt": m["created_at"],
+                 "ablauf": m["expires_at"], "beendet": bool(m["deleted"]) or portal_store.is_expired(m),
+                 "gelesen": bool(m["read_at"]), "beantwortet": bool(m["replied_at"]),
+                 "verlauf": [{"zeit": e["zeit"], "text": e["text"], "detail": e["detail"] if e["art"] == "geloescht" else ""}
+                             for e in portal_store.verlauf(m["token"])]}
+                for m in eigene[:50]]
+    return JSONResponse({"ok": True, "nachrichten": await asyncio.to_thread(_lesen)},
+                        headers={"Cache-Control": _NO_STORE})
+
+
 @router.get("/api/self/preview")
 async def self_preview(oof: str | None = None, sig: str | None = None, min: str | None = None,
                        status: str = "scheduled",
