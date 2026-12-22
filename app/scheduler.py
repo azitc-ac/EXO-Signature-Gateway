@@ -28,6 +28,8 @@ _last_acl_refresh: float = _NIE         # monotonic; _NIE = nie gelaufen (trigge
 _ACL_REFRESH_INTERVAL = 12 * 60 * 60   # Exchange IP ranges change rarely — twice a day is plenty
 _last_hub_orders_poll: float = _NIE     # monotonic; _NIE = nie gelaufen (triggers poll on first tick)
 _HUB_ORDERS_INTERVAL = 15 * 60         # offene Hub-Zertifikatsbestellungen + Katalog-Refresh
+_last_ca_mails_run: float = _NIE        # monotonic; _NIE = nie gelaufen (läuft beim ersten Takt)
+_CA_MAILS_INTERVAL = 2 * 60            # Mails der Zertifizierungsstelle ersetzen; ohne Vormerkung kein Abruf
 _last_health_run: float = _NIE          # monotonic; _NIE = nie gelaufen (triggers run on first tick)
 _HEALTH_INTERVAL = 30 * 60             # Postfach-Gesundheit periodisch, damit die Übersicht
                                        # auch ohne Knopfdruck einen aktuellen Stand zeigt
@@ -758,13 +760,24 @@ def _poll_hub_orders() -> None:
                 n = hub_orders.poll_all_sync()
                 if n:
                     log.info("scheduler: %d Hub-Zertifikatsbestellung(en) abgeschlossen", n)
-            # Auch nach Abschluss der Bestellung: Nachzügler der CA entfernen.
-            import ca_mails
-            asyncio.run(ca_mails.nachholen())
     except Exception as exc:
         log.warning("scheduler: hub orders poll failed: %s", exc)
     finally:
         _last_hub_orders_poll = time.monotonic()
+
+
+def _ca_mails_nachholen() -> None:
+    """Mails der Zertifizierungsstelle durch die Erfolgsmail ersetzen (ca_mails.py).
+
+    Eigener Lauf, NICHT an die Hub-Registrierung gebunden: Vorgemerkt wird auch bei der
+    Ausstellung über ACME, die ohne Hub auskommt."""
+    global _last_ca_mails_run
+    try:
+        import asyncio
+        import ca_mails
+        asyncio.run(ca_mails.nachholen())
+    finally:
+        _last_ca_mails_run = time.monotonic()
 
 
 def _refresh_mailbox_health() -> None:
@@ -1170,6 +1183,7 @@ LAUF_NAMEN = {
     "refresh_mailbox_cache": "Postfachliste aktualisieren",
     "refresh_smtp_acl": "Zugriffsliste der Microsoft-Adressen",
     "poll_hub_orders": "Bestellungen beim Hub abfragen",
+    "ca_mails_nachholen": "Mails der Zertifizierungsstelle ersetzen",
     "refresh_mailbox_health": "Statusprüfung der Postfächer",
     "retry_held_deliveries": "Zurückgehaltene Post nachstellen",
     "vorbereitung_pruefen": "Vorbereitung neuer Postfächer",
@@ -1204,7 +1218,7 @@ NUR_NOTBETRIEB_ERLAUBT = frozenset({
 NUR_NOTBETRIEB_RUHT = frozenset({
     "_refresh_mailbox_cache", "_refresh_mailbox_health", "_vorbereitung_pruefen", "_regelzustand_pruefen",
     "_refresh_onprem_mailusers", "_teams_katalog", "_addin_katalog", "_sync_ooo", "_owa_signatur", "_ews_bereich",
-    "_dynamische_gruppen", "_dmarc_berichte", "_ketten_nachtragen",
+    "_dynamische_gruppen", "_dmarc_berichte", "_ketten_nachtragen", "_ca_mails_nachholen",
 })
 
 
@@ -1260,6 +1274,8 @@ def _loop() -> None:
                 _job('_refresh_smtp_acl', _refresh_smtp_acl)
             if time.monotonic() - _last_hub_orders_poll > _HUB_ORDERS_INTERVAL:
                 _job('_poll_hub_orders', _poll_hub_orders)
+            if time.monotonic() - _last_ca_mails_run > _CA_MAILS_INTERVAL:
+                _job('_ca_mails_nachholen', _ca_mails_nachholen)
             if time.monotonic() - _last_health_run > _HEALTH_INTERVAL:
                 _job('_refresh_mailbox_health', _refresh_mailbox_health)
             if time.monotonic() - _last_retry_run > _RETRY_INTERVAL:

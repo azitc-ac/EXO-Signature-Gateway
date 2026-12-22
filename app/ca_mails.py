@@ -46,6 +46,11 @@ log = logging.getLogger(__name__)
 
 SAMMELFENSTER_MIN = 5       # Abstand der zweiten Mail laut Beobachtung: 15 s bis 2 min
 NACHZUEGLER_H = 24
+# In der ersten Stunde wird bei jedem Lauf nachgesehen, danach je Bestellung seltener: Der Zustand
+# bleibt für Nachzügler 24 h liegen und soll das Postfach nicht alle zwei Minuten abfragen.
+EILIG_MIN = 60
+RUHIG_ABSTAND_MIN = 15
+_zuletzt: dict[str, datetime] = {}      # Dateiname → letzter Durchgang (nur im Speicher)
 MAX_ANHANG_BYTES = 3 * 1024 * 1024   # Graph-Anfrage ~4 MB gesamt; Base64 wächst um ein Drittel
 
 # Sperre für das Anlegen eines Zustands: Bestätigung aus dem Webserver und aus dem Takt
@@ -331,6 +336,13 @@ async def _bearbeiten(z: dict, jetzt: datetime) -> bool:
     return False
 
 
+def _dran(name: str, z: dict, jetzt: datetime) -> bool:
+    if jetzt < _seit(z) + timedelta(minutes=EILIG_MIN):
+        return True
+    zuletzt = _zuletzt.get(name)
+    return zuletzt is None or jetzt >= zuletzt + timedelta(minutes=RUHIG_ABSTAND_MIN)
+
+
 async def nachholen() -> int:
     """Takt: alle Sammelzustände weiterbringen. Gibt die Zahl der Durchgänge zurück."""
     if not aktiv() or not _DIR.is_dir():
@@ -340,8 +352,12 @@ async def nachholen() -> int:
     for datei in sorted(_DIR.glob("*.json")):
         try:
             z = json.loads(datei.read_text())
+            if not _dran(datei.name, z, jetzt):
+                continue
+            _zuletzt[datei.name] = jetzt
             if await _bearbeiten(z, jetzt):
                 datei.unlink(missing_ok=True)
+                _zuletzt.pop(datei.name, None)
             n += 1
         except Exception as exc:                                   # noqa: BLE001
             log.warning("ca_mails: %s nicht bearbeitet: %s", datei.name, exc)

@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.48 — 2026-12-22 — Erfolgsmail: schneller, und auch ohne Hub-Registrierung
+
+- Die Mails der Zertifizierungsstelle werden jetzt auch auf Gateways ersetzt, die nicht beim Hub registriert sind, zum Beispiel bei der Ausstellung über CASTLE. Der Lauf hing bisher an der Abfrage der Hub-Bestellungen.
+- Das Gateway sieht in der ersten Stunde nach der Bestellung etwa alle zwei Minuten nach statt alle 15 Minuten, danach wie zuvor alle 15 Minuten, bis 24 Stunden um sind. Ohne offene Bestellung wird kein Postfach abgefragt.
+- In der Betriebsrolle „Nur Notbetrieb“ ruht dieser Lauf, weil er Postfächer im Tenant liest und ändert.
+
+**Zu tun:** Nichts. Es gilt weiterhin der Schalter „Mails der Zertifizierungsstelle durch eine Erfolgsmail ersetzen“.
+
 ## v1.17.47 — 2026-12-21 — S/MIME-Seite: Portal-Liste mit Höchsthöhe, E-Mail-Spalte ohne Zeichenumbruch
 
 - Die Liste der Portal-Nachrichten hat eine Höchsthöhe von 420 px mit Rollbalken; die Karte wächst nicht mehr mit jeder aufgelaufenen Nachricht.

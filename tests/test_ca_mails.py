@@ -510,3 +510,101 @@ def test_loeschen_verschiebt_nach_geloeschte_elemente_statt_graph_delete(monkeyp
     assert asyncio.run(ca_mails._loeschen(EMAIL, "m1")) is True
     assert gesehen == [("POST", f"https://graph.microsoft.com/v1.0/users/{EMAIL}/messages/m1/move",
                         {"destinationId": "deleteditems"})]
+
+
+# ── Takt: unabhängig von der Hub-Registrierung ───────────────────────────────
+
+def _schleife_einmal(monkeypatch):
+    """Ein Durchgang der echten Schleife; alle anderen Läufe stillgelegt, Hub nicht registriert."""
+    import inspect
+    import re
+    import hub_client
+    import scheduler
+
+    class Ende(Exception):
+        pass
+
+    def schlaf(_s):
+        raise Ende
+    echt = ("_loop", "_poll_hub_orders", "_ca_mails_nachholen")
+    for name in set(re.findall(r"_job\('(\w+)'", inspect.getsource(scheduler._loop))):
+        if name not in echt:
+            monkeypatch.setattr(scheduler, name, lambda: None)
+    monkeypatch.setattr(scheduler, "_should_run_daily", lambda _l: False)
+    monkeypatch.setattr(scheduler, "_regelzustand_faellig", lambda _d: False)
+    monkeypatch.setattr(scheduler.settings_store, "nur_notbetrieb", lambda: False)
+    monkeypatch.setattr(hub_client, "cert_is_registered", lambda: False)
+    monkeypatch.setattr(scheduler.time, "sleep", schlaf)
+    with pytest.raises(Ende):
+        scheduler._loop()
+
+
+@pytest.fixture
+def takt(welt, monkeypatch):
+    import scheduler
+    monkeypatch.setattr(ca_mails, "_zuletzt", {})
+    monkeypatch.setattr(scheduler, "_last_ca_mails_run", scheduler._NIE)
+    ca_mails.vormerken("acme-1", EMAIL, TOKEN, "CASTLE", art="castle_acme_challenge")
+    jetzt = datetime.now(timezone.utc)
+    welt["mails"] = [_mail("a1", betreff=f"ACME: {TOKEN}", absender="acme@castle.cloud", wann=jetzt)]
+    return welt
+
+
+def test_ohne_hub_registrierung_kommt_die_erfolgsmail(takt, monkeypatch):
+    _schleife_einmal(monkeypatch)
+    assert len(takt["gesendet"]) == 1 and takt["geloescht"] == ["a1"]
+
+
+def test_im_takt_bleibt_eine_fremde_mail_mit_gleicher_referenz(takt, monkeypatch):
+    jetzt = datetime.now(timezone.utc)
+    takt["mails"] += [_mail("f1", betreff=f"ACME: {TOKEN}", absender="acme@castle.cloud.example", wann=jetzt),
+                      _mail("f2", betreff=f"ACME: {TOKEN}", absender="kollege@castle.cloud", wann=jetzt)]
+    _schleife_einmal(monkeypatch)
+    assert takt["geloescht"] == ["a1"] and len(takt["gesendet"][0][2]) == 1
+
+
+def test_im_takt_mit_schalter_aus_wird_nichts_angefasst(takt, monkeypatch):
+    takt["aktiv"] = False
+    _schleife_einmal(monkeypatch)
+    assert takt["gesendet"] == [] and takt["geloescht"] == []
+    assert ca_mails._pfad("acme-1").exists()
+
+
+def test_takt_ist_kurz_und_wird_eingehalten(takt, monkeypatch):
+    import scheduler
+    assert scheduler._CA_MAILS_INTERVAL <= 180
+    monkeypatch.setattr(scheduler, "_last_ca_mails_run", scheduler.time.monotonic())
+    _schleife_einmal(monkeypatch)
+    assert takt["gesendet"] == []
+
+
+def test_ohne_vormerkung_kein_postfachabruf(takt, monkeypatch):
+    ca_mails._pfad("acme-1").unlink()
+    abrufe = []
+
+    async def _liste(email, seit):
+        abrufe.append(email)
+        return []
+    monkeypatch.setattr(ca_mails, "_liste", _liste)
+    _schleife_einmal(monkeypatch)
+    assert abrufe == []
+
+
+@pytest.mark.parametrize("alter_min, abrufe_erwartet", [(5, 2), (120, 1)])
+def test_nach_der_ersten_stunde_wird_seltener_abgefragt(takt, monkeypatch, alter_min, abrufe_erwartet):
+    z = json.loads(ca_mails._pfad("acme-1").read_text())
+    z["bestaetigt_am"] = (datetime.now(timezone.utc) - timedelta(minutes=alter_min)).isoformat()
+    ca_mails._speichern(z)
+    abrufe = []
+
+    async def _liste(email, seit):
+        abrufe.append(email)
+        return []
+    monkeypatch.setattr(ca_mails, "_liste", _liste)
+    asyncio.run(ca_mails.nachholen())
+    asyncio.run(ca_mails.nachholen())
+    assert len(abrufe) == abrufe_erwartet
+    for name in ca_mails._zuletzt:
+        ca_mails._zuletzt[name] -= timedelta(minutes=ca_mails.RUHIG_ABSTAND_MIN)
+    asyncio.run(ca_mails.nachholen())
+    assert len(abrufe) == abrufe_erwartet + 1
