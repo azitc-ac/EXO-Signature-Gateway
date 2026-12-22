@@ -110,6 +110,12 @@ async def setup_wizard(
             f"/auth/login?next={urllib.parse.quote('/setup', safe='')}",
             status_code=302,
         )
+    # Self-Service-Nutzer verwalten nur ihr eigenes Postfach. Diese Seite prüft die Anmeldung selbst (sie muss vor
+    # der Ersteinrichtung erreichbar sein) und deshalb auch die Rolle.
+    import sso
+    from webui.deps import _get_session_role
+    if _get_session_user(request) and _get_session_role(request) == sso.ROLE_SELF:
+        return RedirectResponse("/self", status_code=302)
     # Wie `_check_auth`: base.html zeigt die Admin-Sicht (Menü, Sammelpunkt,
     # Bänder) nur mit diesem Vermerk. Ohne ihn erschiene diese Seite mit dem
     # Menü eines Nicht-Admins.

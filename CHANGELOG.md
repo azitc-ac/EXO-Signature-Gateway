@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.79 — 2026-12-22 — Sicherheit: Einrichtungsseite nicht für Self-Service-Nutzer
+
+- Wer nur den Self-Service nutzen darf, wird von der Einrichtungsseite auf seine eigene Seite geleitet. Bisher war sie für angemeldete Self-Service-Nutzer lesbar, mit Kennungen von Tenant und App, aber ohne Geheimnisse. Ändern konnten sie dort nichts.
+
+**Zu tun:** Nichts.
+
 ## v1.17.78 — 2026-12-22 — Sicherheit: Portal-Codes und Herkunftsprüfung
 
 - Portal: Je Nachricht lassen sich höchstens zehn Zugangscodes in 24 Stunden anfordern. Jeder Code erlaubt wie bisher fünf Versuche.
