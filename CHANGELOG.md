@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.85 — 2026-12-22 — Beschädigtes HTML hält den Mailfluss nicht mehr auf
+
+- Eine Mail mit sehr vielen nicht geschlossenen HTML-Tags konnte die Verarbeitung für längere Zeit blockieren, auch für andere Mails. Das Gateway erkennt solches HTML jetzt vorab und stellt die Mail unverändert zu, ohne Signatur. Im Protokoll steht sie als Fallback.
+- War für so eine Mail Verschlüsselung verlangt, geht sie nicht hinaus, und der Absender bekommt eine Meldung.
+- Auch das Webmail des Notbetriebs zeigt solche Mails ohne Verzögerung, dann als reinen Text.
+- Große Mails mit vielen Bildern oder langen Verläufen sind nicht betroffen.
+
+**Zu tun:** Nichts.
+
 ## v1.17.84 — 2026-12-22 — Modus SMTP: Post an nur-interne Microsoft-365-Gruppen kommt an
 
 - Im Modus SMTP kam Post an Microsoft-365-Gruppen mit der Standardeinstellung „nur Absender aus der Organisation“ mit `550 5.7.193` zurück. Exchange wertet Post, die das Gateway per SMTP zurückgibt, als extern. Das Gateway gibt sie jetzt per Graph zurück, dann gilt sie als intern.

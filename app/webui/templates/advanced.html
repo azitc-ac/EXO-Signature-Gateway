@@ -467,7 +467,7 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
       Post, die das Gateway per SMTP zurückgibt, gilt für Exchange als extern, und die Gruppe weist sie mit
       <code>550 5.7.193</code> ab. Über Graph kommt sie an.
     </p>
-    <div class="settings-row">
+    <div class="settings-row" style="display:flex;flex-direction:row;justify-content:flex-start;flex-wrap:wrap;gap:12px">
       <label class="checkbox-label">
         <input type="checkbox" id="gruppen-graph" {% if s.GRUPPEN_VIA_GRAPH %}checked{% endif %}
                onchange="saveGruppenGraph()"> Post an solche Gruppen über Graph zustellen

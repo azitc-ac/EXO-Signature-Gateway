@@ -1872,6 +1872,9 @@ class SignatureHandler:
             # Graph /reply bekäme die volle Signatur ein zweites Mal. inject()
             # entpackt erneut — dann ohne Wirkung, weil kein TNEF-Teil mehr da ist.
             msg = mail_processor._expand_tnef(msg)
+            # Vor dem ersten Suchmuster. Wirft es, geht das Original unverändert hinaus (FALLBACK_ON_ERROR unten).
+            import html_last
+            html_last.pruefen(msg)
             user_data = await graph_client.get_user(_sig_absender)
             # {{ bearbeiter.* }} in Vorlagen: wer die Mail tatsächlich schreibt —
             # bei „im Auftrag von“ die Person, sonst der Postfachinhaber selbst.

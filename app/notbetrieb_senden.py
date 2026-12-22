@@ -50,6 +50,7 @@ import re
 from email.utils import format_datetime, getaddresses, make_msgid
 from datetime import datetime, timezone
 
+import html_last
 import mime_policy
 import notbetrieb
 import notbetrieb_lesen
@@ -177,7 +178,7 @@ def _rumpf_und_stile(dokument: str) -> tuple[str, str]:
     """(Inhalt von <body>, <style>-Blöcke aus <head>) — ohne Skripte. Outlook
     hält die Formate des Originals in <head><style> (MsoNormal …); ohne sie
     verlöre das Zitat Abstände und Schriften."""
-    dokument = re.sub(r"(?is)<script\b.*?</script\s*>", "", dokument)
+    dokument = re.sub(r"(?is)<script\b.*?</script\s*>", "", html_last.entschaerfen(dokument))
     kopf = re.search(r"(?is)<head\b[^>]*>(.*?)</head\s*>", dokument)
     stile = "".join(re.findall(r"(?is)<style\b[^>]*>.*?</style\s*>", kopf.group(1))) if kopf else ""
     rumpf = re.search(r"(?is)<body\b[^>]*>(.*?)(?:</body\s*>|$)", dokument)
@@ -189,7 +190,7 @@ def _rumpf_und_stile(dokument: str) -> tuple[str, str]:
 
 def html_zu_text(dokument: str) -> str:
     """Grobe Textfassung eines HTML-Rumpfs für den Textteil des Zitats."""
-    t = re.sub(r"(?is)<(script|style|head)\b.*?</\1\s*>", "", dokument)
+    t = re.sub(r"(?is)<(script|style|head)\b.*?</\1\s*>", "", html_last.entschaerfen(dokument))
     t = re.sub(r"(?i)<br\s*/?>|</(p|div|tr|li|h\d|table)\s*>", "\n", t)
     t = html.unescape(re.sub(r"<[^>]+>", "", t)).replace("\xa0", " ")
     t = "\n".join(z.strip() for z in t.splitlines())

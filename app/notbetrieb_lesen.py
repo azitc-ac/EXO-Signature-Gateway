@@ -31,6 +31,7 @@ import re
 from email.header import decode_header, make_header
 from email.utils import getaddresses, parsedate_to_datetime
 
+import html_last
 import notbetrieb
 import notbetrieb_schluessel
 
@@ -90,6 +91,7 @@ def _klartext(msg) -> str:
     except Exception:                                         # noqa: BLE001
         return ""
     if teil.get_content_type() == "text/html":
+        inhalt = html_last.entschaerfen(inhalt)
         inhalt = html.unescape(re.sub(r"(?is)<(script|style).*?</\1>|<[^>]+>", " ", inhalt))
     return re.sub(r"\s+", " ", inhalt).strip()
 
@@ -258,7 +260,7 @@ def markieren_html(inhalt: str, woerter: list[str]) -> str:
     Eingefügt wird nur das Element um bereits vorhandenen Text; die Suchwörter
     selbst gelangen nie ins HTML. Ausgeliefert wird weiter mit INHALT_CSP."""
     woerter = [w for w in woerter if w]
-    if not woerter:
+    if not woerter or html_last.zu_aufwendig(inhalt):
         return inhalt
     muster = re.compile(r"(&#?\w+;)|(" + "|".join(re.escape(w) for w in woerter) + ")", re.IGNORECASE)
     stumm = 0           # Tiefe in Bereichen ohne sichtbaren Text
@@ -402,7 +404,7 @@ def klartext(postfach: str, graph_id: str) -> str:
     teil = msg.get_body(preferencelist=("html",))
     if teil is None:
         return ""
-    inhalt = re.sub(r"(?is)<(script|style).*?</\1>", " ", teil.get_content())
+    inhalt = re.sub(r"(?is)<(script|style).*?</\1>", " ", html_last.entschaerfen(teil.get_content()))
     inhalt = re.sub(r"(?i)<br\s*/?>|</p>|</div>|</tr>", "\n", inhalt)
     return html.unescape(re.sub(r"<[^>]+>", "", inhalt)).strip()
 
