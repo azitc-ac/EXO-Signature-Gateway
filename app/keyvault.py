@@ -414,7 +414,7 @@ async def _get_sp_object_id(client_id: str) -> str | None:
     """Look up the service principal object ID for the given app client ID via Graph."""
     try:
         import graph_client
-        token = graph_client._acquire_token()
+        token = await graph_client._acquire_token_async()
         if not token:
             return None
         url = (

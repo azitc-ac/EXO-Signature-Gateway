@@ -790,7 +790,7 @@ async def api_verify_smime(_=Depends(_require_admin)):
 
 @router.get("/api/setup/verify/azure")
 async def api_verify_azure(_=Depends(_require_admin)):
-    token = graph_client._acquire_token()
+    token = await graph_client._acquire_token_async()
     if not token:
         return JSONResponse({"ok": False, "error": graph_client.ohne_token_grund()})
     try:
@@ -854,7 +854,7 @@ async def api_verify_sso(_=Depends(_require_admin)):
     if not (client_id and erwartet):
         return JSONResponse(ergebnis)
 
-    token = graph_client._acquire_token()
+    token = await graph_client._acquire_token_async()
     if not token:
         schritt("Registrierung bei Microsoft gelesen", False,
                 "Keine Graph-Zugangsdaten — die Registrierung lässt sich nicht "
@@ -928,7 +928,7 @@ async def api_setup_complete(request: Request, user: str = Depends(_require_admi
 @router.post("/api/setup/test-graph")
 async def api_test_graph(request: Request, user: str = Depends(_require_admin)):
     """Quick connectivity test — fetch own organization info."""
-    token = graph_client._acquire_token()
+    token = await graph_client._acquire_token_async()
     if not token:
         raise HTTPException(503, "Keine Graph-Zugangsdaten konfiguriert")
     try:

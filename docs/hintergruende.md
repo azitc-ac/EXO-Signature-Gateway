@@ -20,6 +20,13 @@ Löst Namen im Gateway auf eine feste Adresse auf, vor dem DNS — wie die hosts
 
 Bekannte Grenzen des Graph-Wegs: Verschlüsselte oder signierte Einladungen externer Absender kommen über diesen Weg als `.ics`-Anlage an, und die Original-Kopfzeilen stehen nicht in der Nachricht. Mails, die noch verschlüsselt oder signiert sind (etwa ohne Schlüssel im Gateway), gehen weiter per IMAP — Graph kann sie nicht abbilden. In den Modi SMTP und Graph-only hat die Einstellung keine Wirkung.
 
+## Unzustellbar mit 550 5.7.708
+
+Kommt eine Mail nach außen mit `550 5.7.708` (*Access denied, traffic not accepted from this IP*) zurück, hat Microsoft den Versand gesperrt, nicht das Gateway und nicht der Empfänger. Als Grund nennt Microsoft, dass der größte Teil der Post des Tenants als verdächtig eingestuft wurde ([Unzustellbarkeitsmeldungen in Exchange Online](https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/non-delivery-reports-in-exchange-online/non-delivery-reports-in-exchange-online)). Das Gateway erfährt davon nichts: Exchange nimmt die Mail an und schickt die Meldung erst danach an den Absender.
+
+- Prüfe zuerst, ob ein Konto übernommen wurde oder ein Gerät ungebremst über euren Tenant sendet, und stelle das ab.
+- Danach hebt nur Microsoft die Sperre auf: Supportfall im Microsoft 365 Admin Center mit der vollständigen Unzustellbarkeitsmeldung.
+
 ## Sende-Identitäten über Graph
 
 Standardmäßig **an**. Ausschalten nur, wenn Graph für Sende-Identitäten dauerhaft nicht geht: Dann folgt auch Identitätspost dem allgemeinen Rückweg (im SMTP-Modus über den Smarthost) — und die Absenderdomäne braucht die Gateway-IP im SPF-Eintrag, sonst droht SPF-Fail. Scheitert Graph im Einzelfall (etwa bevor die Sende-Umfang-Änderung propagiert ist), fällt die Zustellung ohnehin automatisch auf den allgemeinen Rückweg zurück.

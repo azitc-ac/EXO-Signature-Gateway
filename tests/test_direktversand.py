@@ -342,8 +342,14 @@ def test_umstellen_sobald_der_neue_eintrag_im_dns_steht(werte, monkeypatch):
     eintrag = dkim_signatur.liste()[0]
     assert "wechsel" not in eintrag
     assert eintrag["alt"]["name"] == "test1._domainkey.contoso.de"
-    assert eintrag["alt"]["loeschen_ab"] == (datetime.now(timezone.utc) + timedelta(
-        days=dkim_signatur.ALT_EINTRAG_TAGE)).strftime("%d.%m.%Y")
+    import settings_store
+    assert eintrag["alt"]["loeschen_ab"] == settings_store.ortsdatum(
+        datetime.now(timezone.utc) + timedelta(days=dkim_signatur.ALT_EINTRAG_TAGE))
+    # Kurz vor Mitternacht UTC ist es in der Anzeige-Zeitzone schon der nächste Tag.
+    werte["LOG_TIMEZONE"] = "Europe/Berlin"
+    werte["DKIM_ALT"]["contoso.de"]["umgestellt"] = "2026-01-01T23:30:00+00:00"
+    tag = (datetime(2026, 1, 2) + timedelta(days=dkim_signatur.ALT_EINTRAG_TAGE)).strftime("%d.%m.%Y")  # noqa: DTZ001
+    assert dkim_signatur.liste()[0]["alt"]["loeschen_ab"] == tag
 
 
 def test_zweiter_wechsel_bleibt_beim_bereitliegenden(werte):

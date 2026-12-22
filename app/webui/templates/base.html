@@ -220,7 +220,7 @@
       // weiteren Tabellenzeile (die Tabelle oben ist die größte Kopie der Seite, kopiencheck).
       const AKTIONEN_FEHLER = {
         abgewiesen: 'Empfänger abgewiesen', bilanz_luecke: 'Bilanz: Lücke',
-        bilanz_doppelt: 'Bilanz: doppelt', schleife_vermutet: 'Schleife vermutet',
+        bilanz_doppelt: 'Bilanz: doppelt', schleife_vermutet: 'Schleife vermutet', absender_unbestaetigt: 'Absender nicht bestätigt',
       };
       Object.keys(AKTIONEN_FEHLER).forEach(function (k) { AKTIONEN[k] = [AKTIONEN_FEHLER[k], 'fehler']; });
       // Datum für Betreiber: „2026-12-08“ oder ISO-Zeitpunkt → „08.12.2026“ (Gegenstück zum Filter

@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.80 — 2026-12-22 — Kleine Verbesserungen an Oberfläche und Anzeige
+
+- Übersicht: Die Zeile „TLS / Let's Encrypt“ führt mit einem Klick zum TLS-Zertifikat und seiner Erneuerung.
+- DKIM: Der Tag, ab dem ein alter DNS-Eintrag gelöscht werden kann, richtet sich nach der eingestellten Zeitzone.
+- Die Oberfläche bleibt bedienbar, während die Prüfung der Graph-Verbindung, die Prüfung der Anmeldung oder die Suche nach Entra-Nutzern auf Microsoft wartet.
+- Neu in den Hintergründen: was `550 5.7.708` bedeutet und was du tun kannst.
+
+**Zu tun:** Nichts.
+
 ## v1.17.79 — 2026-12-22 — Sicherheit: Einrichtungsseite nicht für Self-Service-Nutzer
 
 - Wer nur den Self-Service nutzen darf, wird von der Einrichtungsseite auf seine eigene Seite geleitet. Bisher war sie für angemeldete Self-Service-Nutzer lesbar, mit Kennungen von Tenant und App, aber ohne Geheimnisse. Ändern konnten sie dort nichts.

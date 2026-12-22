@@ -188,3 +188,17 @@ def test_die_ausnahme_wirkt_und_ohne_sie_waeren_die_routen_rot():
     ohne = _blockierende_funktionen(ausnahmen={})
     assert "secure_io._ersetzen" in ohne and "secure_io._ersetzen" not in mit
     assert "secure_io.write_secret_bytes" in ohne and "secure_io.write_secret_bytes" not in mit
+
+
+def _token_direkt(quelle: str) -> list[str]:
+    """`_acquire_token()` fragt über MSAL synchron bei Microsoft an. Der Aufruf steckt in einer Bibliothek, die
+    Prüfung oben sieht ihn nicht. In async-Funktionen gilt `await _acquire_token_async()`."""
+    return [f"{f.name}:{n.lineno}" for f in ast.walk(ast.parse(quelle)) if isinstance(f, ast.AsyncFunctionDef)
+            for n in _aufrufe(f) if isinstance(n.func, ast.Attribute) and n.func.attr == "_acquire_token"]
+
+
+def test_kein_synchroner_tokenabruf_in_async_funktionen():
+    funde = {str(p.relative_to(APP)): t for p in sorted(APP.rglob("*.py")) if (t := _token_direkt(p.read_text("utf-8")))}
+    assert funde == {}
+    assert _token_direkt("async def f():\n    t = graph_client._acquire_token()\n") == ["f:2"]
+    assert _token_direkt("async def f():\n    t = await asyncio.to_thread(lambda: g._acquire_token())\n") == []

@@ -891,7 +891,7 @@ async def api_replace_admin_users(request: Request, actor: str = Depends(_requir
 @router.get("/api/entra/users")
 async def api_entra_users_search(q: str = "", _=Depends(_require_admin)):
     """Search Entra tenant users via Graph API for the admin user combobox."""
-    token = graph_client._acquire_token()
+    token = await graph_client._acquire_token_async()
     if not token:
         raise HTTPException(503, "Graph-Zugangsdaten nicht konfiguriert")
     headers = {"Authorization": f"Bearer {token}"}
