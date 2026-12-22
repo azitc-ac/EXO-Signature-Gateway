@@ -21,6 +21,9 @@
 # frischer Klon (Fremdbeitrag) soll committen können. Dafür prüft die CI
 # dasselbe (tests/test_keine_kundendaten.py, geschlüsselte Sperrliste).
 
+# Zuerst die zentrale Liste: Sie gilt auf jedem Rechner, auch wenn die lokale fehlt oder unvollständig ist.
+"$(dirname "$0")/begriffe_zentral" "$1" || exit 1
+
 liste="${EXO_VERTRAULICH:-$HOME/.config/exo-gateway/vertraulich.txt}"
 if [ ! -r "$liste" ]; then
     {
@@ -47,36 +50,7 @@ fi
 [ -s "$muster" ] || [ -s "$woerter" ] || exit 0
 
 treffer=0
-inhalt=$(git diff --cached -U0 --no-color | grep '^+' | grep -v '^+++ ')
-if [ -s "$woerter" ]; then
-    if [ -n "$inhalt" ] && printf '%s\n' "$inhalt" | grep -qiwF -f "$woerter"; then
-        echo "❌ Vertraulicher Begriff (ganzes Wort) im Inhalt des Commits:"
-        printf '%s\n' "$inhalt" | grep -iwF -f "$woerter" | sed 's/^/   /' | head -10
-        treffer=1
-    fi
-    if grep -v '^#' "$1" | grep -qiwF -f "$woerter"; then
-        echo "❌ Vertraulicher Begriff (ganzes Wort) in der Commit-Nachricht:"
-        grep -v '^#' "$1" | grep -iwF -f "$woerter" | sed 's/^/   /' | head -10
-        treffer=1
-    fi
-fi
-if [ ! -s "$muster" ]; then
-    [ "$treffer" -eq 0 ] || exit 1
-    exit 0
-fi
-if [ -n "$inhalt" ] && printf '%s\n' "$inhalt" | grep -qiF -f "$muster"; then
-    echo "❌ Vertraulicher Begriff im Inhalt des Commits:"
-    git diff --cached -U0 --no-color | grep -v '^+++ ' | grep -E '^(\+|diff --git)' \
-        | grep -iF -f "$muster" -B0 | sed 's/^/   /' | head -20
-    treffer=1
-fi
-if grep -v '^#' "$1" | grep -qiF -f "$muster"; then
-    echo "❌ Vertraulicher Begriff in der Commit-Nachricht:"
-    grep -v '^#' "$1" | grep -iF -f "$muster" | sed 's/^/   /' | head -10
-    treffer=1
-fi
-if [ "$treffer" -ne 0 ]; then
-    echo "   Durch neutrale Werte ersetzen (Max Mustermann, firma.at, 10.99.0.x). Liste: $liste"
-    exit 1
-fi
+[ -s "$woerter" ] && { "$(dirname "$0")/begriffe_pruefen" "$1" "$woerter" -wF "Vertraulicher Begriff (ganzes Wort)" || treffer=1; }
+[ -s "$muster" ] && { "$(dirname "$0")/begriffe_pruefen" "$1" "$muster" -F "Vertraulicher Begriff" || treffer=1; }
+[ "$treffer" -eq 0 ] || { echo "   Liste: $liste"; exit 1; }
 exit 0

@@ -25,8 +25,11 @@ def _lauf(tmp_path, inhalt, nachricht="Ordentliche Nachricht", teil="", woerter=
     msg.write_text(nachricht + "\n", encoding="utf-8")
     env = {**os.environ, "EXO_VERTRAULICH": str(tmp_path / "vertraulich.txt")}
     env.pop("EXO_VERTRAULICH_WOERTER", None)
-    return subprocess.run(["bash", str(HOOK), str(msg)], cwd=repo, env=env,
-                          capture_output=True, text=True).returncode
+    env["GESCHUETZT_DIR"] = str(tmp_path / "keine")
+    env["HOME"] = str(tmp_path)
+    r = subprocess.run(["bash", str(HOOK), str(msg)], cwd=repo, env=env, capture_output=True, text=True)
+    _lauf.ausgabe = r.stdout + r.stderr
+    return r.returncode
 
 
 @pytest.mark.parametrize("text,soll", [
@@ -56,3 +59,15 @@ def test_teilzeichenfolgenliste_bleibt_wirksam(tmp_path):
 
 def test_nur_wortliste_ohne_teilliste(tmp_path):
     assert _lauf(tmp_path, "Kunde zork\n", teil="") == 1
+
+
+@pytest.mark.parametrize("teil, woerter", [("musterfirma\n", ""), ("", "musterfirma\n")])
+@pytest.mark.parametrize("ort", ["inhalt", "nachricht"])
+def test_treffer_nennt_die_stelle_nie_den_begriff(tmp_path, teil, woerter, ort):
+    """Auch nicht die Zeile, in der er steht: Sie verriete den Zusammenhang."""
+    text = "bei Musterfirma im Keller\n"
+    code = _lauf(tmp_path, "eins\n" + text, teil=teil, woerter=woerter) if ort == "inhalt" else \
+        _lauf(tmp_path, "harmlos\n", nachricht=text.strip(), teil=teil, woerter=woerter)
+    aus = _lauf.ausgabe
+    assert code == 1 and "musterfirma" not in aus.lower() and "Keller" not in aus
+    assert ("datei.txt, Zeile(n): 2" if ort == "inhalt" else "Commit-Nachricht") in aus
