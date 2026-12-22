@@ -81,7 +81,7 @@ OHNE_AUFGABE: dict[str, str] = {
                "eine Graph-Abfrage (Aufgaben sind nur lokal) und stehen in der Abnahme",
 }
 
-_KOPF = re.compile(r"^## v(\d+\.\d+\.\d+)\b.*$", re.M)
+_KOPF = re.compile(r"^## v(\d+\.\d+\.\d+(?:-beta\.\d+)?)(?![\w.-]).*$", re.M)
 _ZU_TUN = re.compile(r"^\*\*Zu tun:\*\*\s*(.*)$", re.M)
 
 
@@ -91,7 +91,7 @@ def _zu_tun_je_fassung() -> dict[str, str]:
     aus = {}
     for i, m in enumerate(koepfe):
         ver = m.group(1)
-        if tuple(int(x) for x in ver.split(".")) < AB_VERSION:
+        if tuple(int(x) for x in ver.split("-")[0].split(".")) < AB_VERSION:
             continue
         ende = koepfe[i + 1].start() if i + 1 < len(koepfe) else len(text)
         z = _ZU_TUN.search(text, m.end(), ende)

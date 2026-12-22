@@ -14,7 +14,7 @@ from pathlib import Path
 
 CHANGELOG = Path(__file__).resolve().parent.parent / "CHANGELOG.md"
 AB_VERSION = (1, 9, 173)
-_KOPF = re.compile(r"^## v(\d+)\.(\d+)\.(\d+)\b.*$", re.M)
+_KOPF = re.compile(r"^## v(\d+)\.(\d+)\.(\d+)(?:-beta\.\d+)?\b.*$", re.M)
 # „**Zu tun:**“ als Absatz, oder eine Überschrift „### Zu tun“ / „### Was du tun musst“.
 _PASSAGE = re.compile(r"^(\*\*Zu tun:\*\*|### (Zu tun|Was du tun musst))", re.M)
 

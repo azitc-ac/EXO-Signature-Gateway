@@ -63,7 +63,7 @@ def test_knopf_ohne_abwesenheit_heisst_nur_signatur(monkeypatch):
 
 
 @pytest.mark.parametrize("ver,erwartet", [("1.9.143", "1.9.143"), ("2.0.07", "2.0.7"),
-                                          ("dev", "1.0.0"), ("1.9.143-rc1", "1.0.0"), ("", "1.0.0")])
+                                          ("dev", "1.0.0"), ("1.9.143-rc1", "1.0.0"), ("1.19.0-beta.3", "1.19.0"), ("", "1.0.0")])
 def test_erstes_manifest_traegt_die_gateway_version(monkeypatch, ver, erwartet):
     import config
     monkeypatch.setattr(config, "VERSION", ver)
@@ -192,6 +192,20 @@ def test_version_faellt_nie(monkeypatch):
     data = {"_ADDIN_MANIFEST_STAND": {"hash": "anderer", "version": "1.9.200"}}
     monkeypatch.setattr(config, "VERSION", "1.9.146")
     assert _version(_manifest(monkeypatch, "Mein GW", True, data)) == "1.9.200.1"
+
+
+def test_version_steigt_von_beta_zu_beta_und_zur_stable(monkeypatch):
+    """Drei Inhalte in beta.1, beta.2 und der Stable: jede Fassung höher als die vorige, sonst nimmt das
+    Admin Center das neue Manifest nicht an."""
+    import config
+    from webui.routen import addin
+    gesehen, stand = [], {"hash": "x", "version": "1.18.0"}
+    for gateway in ("1.19.0-beta.1", "1.19.0-beta.2", "1.19.0", "1.20.0-beta.1"):
+        monkeypatch.setattr(config, "VERSION", gateway)
+        gesehen.append(_version(_manifest(monkeypatch, "Mein GW", True, {"_ADDIN_MANIFEST_STAND": stand})))
+        stand = {"hash": "anderer", "version": gesehen[-1]}
+    assert gesehen == ["1.19.0", "1.19.0.1", "1.19.0.2", "1.20.0"]
+    assert sorted(gesehen, key=addin._versionstupel) == gesehen
 
 
 def test_versionsnummer_ist_schemagerecht(monkeypatch):

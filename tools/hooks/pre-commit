@@ -17,22 +17,41 @@ staged=$(git diff --cached --name-only)
 # Kommt im Index eine Versionsnummer im Changelog vor, die in HEAD fehlt? Ein
 # umformulierter Titel eines bestehenden Eintrags zählt nicht als neuer Eintrag.
 neue_eintraege() {
-    alt=$(git show HEAD:CHANGELOG.md 2>/dev/null | grep -oE '^## v[0-9.]+' | sort -u)
-    neu=$(git show :CHANGELOG.md 2>/dev/null | grep -oE '^## v[0-9.]+' | sort -u)
+    alt=$(git show HEAD:CHANGELOG.md 2>/dev/null | grep -oE '^## v[0-9][0-9A-Za-z.-]*' | sort -u)
+    neu=$(git show :CHANGELOG.md 2>/dev/null | grep -oE '^## v[0-9][0-9A-Za-z.-]*' | sort -u)
     [ -n "$(comm -13 <(printf '%s\n' "$alt") <(printf '%s\n' "$neu"))" ]
+}
+
+# Nächste Fassung nach $1 (Stand in HEAD) auf dem Zweig $2:
+#   1.19.0-beta.3               → 1.19.0-beta.4
+#   1.18.0 (gerade Stable)      → 1.19.0-beta.1   main zählt auf die nächste Stable hin
+#   1.18.0 auf stable-1.18      → 1.18.1          Patch-Stable; diese Nummern gehören allein dem Stable-Zweig
+#   1.17.54 (Zählung vor 1.18)  → 1.17.55
+naechste_version() {
+    if [[ "$1" =~ ^([0-9]+\.[0-9]+\.[0-9]+-beta\.)([0-9]+)$ ]]; then
+        echo "${BASH_REMATCH[1]}$((BASH_REMATCH[2] + 1))"
+    elif [[ "$1" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+        if [ "${BASH_REMATCH[3]}" = 0 ] && [[ "$2" != stable-* ]]; then
+            echo "${BASH_REMATCH[1]}.$((BASH_REMATCH[2] + 1)).0-beta.1"
+        else
+            echo "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((BASH_REMATCH[3] + 1))"
+        fi
+    else
+        return 1
+    fi
 }
 
 # Oberste Versionsnummer im Changelog des Index (ohne „## v“).
 oberster_kopf() {
-    git show :CHANGELOG.md 2>/dev/null | grep -m1 -oE '^## v[0-9.]+' | sed 's/^## v//'
+    git show :CHANGELOG.md 2>/dev/null | grep -m1 -oE '^## v[0-9][0-9A-Za-z.-]*' | sed 's/^## v//'
 }
 
 # Reine Angleichung: Köpfe nur umbenannt (gleiche Anzahl), und danach trägt der
 # oberste Kopf die Nummer aus VERSION. Damit lässt sich ein auseinandergelaufener
 # Kopf ohne neue Version reparieren — einen neuen Eintrag schmuggelt das nicht ein.
 nur_kopf_angleichung() {
-    [ "$(git show HEAD:CHANGELOG.md 2>/dev/null | grep -cE '^## v[0-9.]+')" = \
-      "$(git show :CHANGELOG.md 2>/dev/null | grep -cE '^## v[0-9.]+')" ] && \
+    [ "$(git show HEAD:CHANGELOG.md 2>/dev/null | grep -cE '^## v[0-9][0-9A-Za-z.-]*')" = \
+      "$(git show :CHANGELOG.md 2>/dev/null | grep -cE '^## v[0-9][0-9A-Za-z.-]*')" ] && \
     [ "$(oberster_kopf)" = "$(git show :VERSION 2>/dev/null | tr -d '[:space:]')" ]
 }
 
@@ -42,7 +61,7 @@ nur_kopf_angleichung() {
 # bei einem Merge schiefgehen kann: VERSION und oberster Kopf passen nicht
 # zusammen, oder eine Fassung steht doppelt im Changelog.
 if git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; then
-    doppelt=$(git show :CHANGELOG.md 2>/dev/null | grep -oE '^## v[0-9.]+' | sort | uniq -d)
+    doppelt=$(git show :CHANGELOG.md 2>/dev/null | grep -oE '^## v[0-9][0-9A-Za-z.-]*' | sort | uniq -d)
     if [ -n "$doppelt" ]; then
         echo "❌ Merge: Fassung doppelt im Changelog: $(printf '%s' "$doppelt" | tr '\n' ' ')"
         echo "   Einträge einer Seite umnummerieren, VERSION auf den obersten Kopf setzen."
@@ -125,8 +144,11 @@ if [ -f "$VERSION_FILE" ]; then
     # Arbeitskopie und Index — der nächste Anlauf zählte sonst ein zweites Mal,
     # und VERSION liefe dem Changelog-Kopf davon.
     current=$(git show HEAD:"$VERSION_FILE" 2>/dev/null || cat "$VERSION_FILE")
-    IFS='.' read -r major minor patch <<< "$current"
-    new_version="$major.$minor.$((patch + 1))"
+    new_version=$(naechste_version "$(printf '%s' "$current" | tr -d '[:space:]')" \
+                                   "$(git symbolic-ref -q --short HEAD)") || {
+        echo "❌ VERSION in HEAD ist '${current}' — erwartet X.Y.Z oder X.Y.Z-beta.N."
+        exit 1
+    }
     # Der oberste Changelog-Kopf muss die neue Nummer tragen — sonst zeigt „Was ist
     # neu?“ den Eintrag unter einer Version, die es nie gab, oder gar nicht.
     if [ "$(oberster_kopf)" != "$new_version" ]; then

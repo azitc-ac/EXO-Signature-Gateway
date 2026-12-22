@@ -5,7 +5,11 @@ befragt, wäre in der CI unzuverlässig und würde bei Ausfall fälschlich
 Alarm schlagen.
 """
 import json
+import re
+import shutil
+import subprocess
 import urllib.error
+from pathlib import Path
 
 import pytest
 
@@ -180,6 +184,10 @@ def test_watcher_ok_false_bei_altem_heartbeat(upd, data_dir):
     ("1.0.1", "1.0.0", True), ("1.10.0", "1.9.0", True),
     ("v2.0.0", "1.9.9", True), ("1.0.0", "1.0.0", False),
     ("kaputt", "1.0.0", False),
+    ("1.19.0-beta.1", "1.18.0", True), ("1.19.0-beta.1", "1.18.7", True),
+    ("1.19.0-beta.10", "1.19.0-beta.9", True), ("1.19.0", "1.19.0-beta.10", True),
+    ("1.19.0-beta.1", "1.19.0", False), ("v1.19.1", "v1.19.0", True), ("1.20.0-beta.1", "1.19.3", True),
+    ("1.19.0-rc1", "1.0.0", False),
 ])
 def test_versionsvergleich(a, b, groesser):
     assert (update_core._version_tuple(a) > update_core._version_tuple(b)) is groesser
@@ -202,6 +210,42 @@ def test_changelog_sammelkopf_und_kopf_ohne_nummer(upd):
     stub(upd, "## v1.7.213–214 — Sammel\nA\n## Unveröffentlicht\nB\n## v1.7.200 — alt\nC")
     entries = upd.fetch_changelog_entries("1.7.200", "1.7.300")
     assert [e["header"] for e in entries] == ["## v1.7.213–214 — Sammel"]
+
+
+def test_changelog_zwischen_betas_und_bis_zur_stable(upd):
+    stub(upd, "\n".join(f"## v{v} — T\nx" for v in (
+        "1.20.0-beta.1", "1.19.0", "1.19.0-beta.10", "1.19.0-beta.2", "1.19.0-beta.1", "1.18.0")))
+
+    def koepfe(von, bis):
+        return [e["header"].split()[1] for e in upd.fetch_changelog_entries(von, bis)]
+    assert koepfe("1.19.0-beta.1", "1.19.0-beta.10") == ["v1.19.0-beta.10", "v1.19.0-beta.2"]
+    assert koepfe("1.19.0-beta.2", "1.19.0") == ["v1.19.0", "v1.19.0-beta.10"]
+    assert koepfe("1.18.1", "1.19.0-beta.1") == ["v1.19.0-beta.1"]
+
+
+def test_changelog_kommt_vom_stand_der_installiert_wird(upd):
+    """Eine Patch-Stable steht nur im Changelog ihres Tags."""
+    def _fake(url, timeout=10, accept=None):
+        if url.endswith("/releases/latest"):
+            return json.dumps({"tag_name": "v1.18.1"})
+        assert "CHANGELOG.md" in url
+        return "## v1.18.1 — Patch\nA\n## v1.18.0 — S\nB" if url.endswith("?ref=v1.18.1") else "## v1.19.0-beta.1 — B\nC"
+    upd._get = _fake
+    erg = upd.check_update("release", "1.18.0")
+    assert erg["available"] is True and [e["header"] for e in erg["changelog_entries"]] == ["## v1.18.1 — Patch"]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node fehlt")
+def test_oberflaeche_vergleicht_wie_update_core():
+    """Der Hinweis „Downgrade“ in backup.html sortiert Fassungen wie der Server."""
+    text = (Path(__file__).resolve().parent.parent / "app/webui/templates/backup.html").read_text(encoding="utf-8")
+    funktion = re.search(r"^function _versionsTeile\(v\) \{.*?^\}", text, re.M | re.S).group(0)
+    fassungen = ["1.19.0", "1.18.7", "1.19.0-beta.10", "1.19.0-beta.9", "1.18.0", "1.20.0-beta.1"]
+    js = funktion + f"""
+      const kleiner = (a, b) => {{ for (let i = 0; i < 5; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; }};
+      console.log(JSON.stringify({json.dumps(fassungen)}.sort((a, b) => kleiner(_versionsTeile(a), _versionsTeile(b)))));"""
+    aus = subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True, timeout=20)
+    assert json.loads(aus.stdout) == sorted(fassungen, key=update_core._version_tuple)
 
 
 def test_changelog_deckelt_bei_25(upd):

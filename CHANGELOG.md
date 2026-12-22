@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.55 — 2026-12-22 — Update: Vorabfassungen heißen künftig 1.19.0-beta.1
+
+- Nach der nächsten Stable 1.18.0 zählen Vorabfassungen als 1.19.0-beta.1, 1.19.0-beta.2 und so weiter. Nummern wie 1.18.1 gehören dann allein Korrekturen der Stable. Update-Prüfung, „Was ist neu?“, der Downgrade-Hinweis und die Fassung der Add-in-Manifeste ordnen Vorabfassungen richtig ein: nach 1.18.x, vor 1.19.0.
+- Im Kanal Stabil liest „Was ist neu?“ die Einträge aus der Fassung, die installiert wird. So erscheinen auch die einer Korrektur wie 1.18.1. Eine Vorabfassung wird in diesem Kanal nie installiert.
+
+**Zu tun:** Nichts. Im Kanal Nightly oder Entwicklung solltest du auf diese oder eine neuere Fassung aktualisieren, bevor die erste Vorabfassung 1.19.0-beta.1 erscheint: Ältere Fassungen erkennen sie nicht als Update.
+
 ## v1.17.54 — 2026-12-22 — Update-Dienst: Dateien gehören wieder dem Besitzer des Ordners
 
 - Der Update-Dienst läuft als root. Dateien, die er beim Aktualisieren anlegt, gehörten bisher root; danach scheiterten `git pull` und ähnliche Befehle unter dem eigenen Konto an fehlenden Rechten. Nach jedem Lauf gehen sie jetzt an den Besitzer des Installationsordners zurück. `data/`, `certs/`, `templates/` und nicht versionierte Dateien bleiben unberührt.

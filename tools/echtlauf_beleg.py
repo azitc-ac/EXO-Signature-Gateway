@@ -45,7 +45,7 @@ ORDNER_VARIABLE = "ECHTLAUF_BELEGE"
 _SIEGEL_ZEILE = re.compile(r"^(\S+) ([0-9a-f]{64})$")
 CHANGELOG = WURZEL / "CHANGELOG.md"
 
-_ABSCHNITT = re.compile(r"^## v?(\d+\.\d+\.\d+)\b")
+_ABSCHNITT = re.compile(r"^## v?(\d+\.\d+\.\d+(?:-beta\.\d+)?)(?![\w.-])")
 _NEU = re.compile(r"^- \*\*Neu\b[^:*]*:\s*(.*?)\*\*", re.S)
 _DATUM = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -63,8 +63,8 @@ def _abschnitte(changelog: str) -> list[tuple[str, list[str]]]:
 
 
 def ist_stable(version: str) -> bool:
-    """Stabile Fassungen heißen x.y.0; alles andere (x.y.z mit z > 0) sind Zwischenfassungen."""
-    return version.rsplit(".", 1)[-1] == "0"
+    """Stabile Fassungen heißen x.y.0; Betas (x.y.0-beta.n) und x.y.z mit z > 0 sind Zwischenfassungen."""
+    return bool(re.fullmatch(r"\d+\.\d+\.0", version))
 
 
 def neue_funktionen(changelog: str, version: str) -> list[tuple[str, str]]:

@@ -193,7 +193,7 @@ def test_version_gleich_oberster_changelog_kopf():
     wählt Einträge nach der Nummer im Kopf."""
     import re
     version = (REPO / "VERSION").read_text().strip()
-    kopf = re.search(r"^## v([0-9.]+)", (REPO / "CHANGELOG.md").read_text("utf-8"), re.M).group(1)
+    kopf = re.search(r"^## v([0-9][0-9A-Za-z.-]*)", (REPO / "CHANGELOG.md").read_text("utf-8"), re.M).group(1)
     assert kopf == version, f"VERSION {version}, oberster Changelog-Kopf v{kopf}"
 
 
@@ -256,12 +256,54 @@ def test_nur_kommentare_erkannt(pfad, alt, neu, nur_kommentar):
     assert (mehr == []) is nur_kommentar, mehr
 
 
+# ── 2b. Zählung: Betas auf main, x.y.z mit z > 0 nur auf dem Stable-Zweig ─────
+
+@pytest.mark.parametrize("zweig, vorher, nachher", [
+    ("tagesstand", "1.17.54", "1.17.55"),                 # Zählung vor der ersten Stable nach neuer Regel
+    ("tagesstand", "1.18.0", "1.19.0-beta.1"),
+    ("main", "1.18.0", "1.19.0-beta.1"),
+    ("tagesstand", "1.19.0-beta.1", "1.19.0-beta.2"),
+    ("tagesstand", "1.19.0-beta.9", "1.19.0-beta.10"),
+    ("stable-1.18", "1.18.0", "1.18.1"),
+    ("stable-1.18", "1.18.1", "1.18.2"),
+])
+def test_hook_zaehlt_betas_und_patch_stables(wegwerf, zweig, vorher, nachher):
+    _git("checkout", "-q", "-B", zweig, cwd=wegwerf)
+    alt = f"## v{vorher} — alt\n\nText\n"
+    (wegwerf / "VERSION").write_text(vorher + "\n")
+    (wegwerf / "CHANGELOG.md").write_text("# Changelog\n\n" + alt)
+    _git("commit", "-qam", "stand", "--no-verify", cwd=wegwerf)
+    falsch = _commit(wegwerf, {"app/a.py": "x = 2\n", "CHANGELOG.md": f"# Changelog\n\n## v9.9.9 — neu\n\nT\n\n{alt}"})
+    assert falsch.returncode != 0 and nachher in falsch.stdout + falsch.stderr
+    p = _commit(wegwerf, {"CHANGELOG.md": f"# Changelog\n\n## v{nachher} — neu\n\nT\n\n{alt}"})
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert (wegwerf / "VERSION").read_text().strip() == nachher
+
+
+def test_hook_beta_wird_mit_dem_release_commit_zur_stable(wegwerf):
+    alt = "## v1.19.0-beta.4 — alt\n\nText\n"
+    (wegwerf / "VERSION").write_text("1.19.0-beta.4\n")
+    (wegwerf / "CHANGELOG.md").write_text("# Changelog\n\n" + alt)
+    _git("commit", "-qam", "stand", "--no-verify", cwd=wegwerf)
+    p = _commit(wegwerf, {"docs/d.md": "neu\n", "CHANGELOG.md": f"# Changelog\n\n## v1.19.0-beta.5 — Doku\n\nT\n\n{alt}"})
+    assert p.returncode != 0, "eine Beta-Nummer ohne ausgelieferte Änderung muss auffallen"
+    p = _commit(wegwerf, {"VERSION": "1.19.0\n", "CHANGELOG.md": f"# Changelog\n\n## v1.19.0 — Stable\n\nT\n\n{alt}"})
+    assert p.returncode == 0, p.stdout + p.stderr
+
+
+def test_hook_lehnt_unlesbare_version_ab(wegwerf):
+    (wegwerf / "VERSION").write_text("1.19\n")
+    _git("commit", "-qam", "stand", "--no-verify", cwd=wegwerf)
+    p = _commit(wegwerf, {"app/a.py": "x = 2\n", "CHANGELOG.md": _changelog_mit("## v1.20 — neu")})
+    assert p.returncode != 0 and "erwartet X.Y.Z" in p.stdout + p.stderr
+
+
 # ── 3. Die Historie ───────────────────────────────────────────────────────────
 
 def _kopf_und_version(sha: str) -> tuple[str, str]:
     """(oberster Changelog-Kopf, VERSION) im Stand von `sha`."""
     cl = _git("show", f"{sha}:CHANGELOG.md", check=False).stdout
-    m = re.search(r"^## v([0-9.]+)", cl, re.M)
+    m = re.search(r"^## v([0-9][0-9A-Za-z.-]*)", cl, re.M)
     return (m.group(1) if m else "",
             _git("show", f"{sha}:VERSION", check=False).stdout.strip())
 
@@ -274,8 +316,8 @@ def verstoesse(commits: list[tuple[str, list[str], str]]) -> list[str]:
             continue
         # Neu ist nur eine Versionsnummer, die nicht zugleich entfernt wurde —
         # ein umformulierter Titel eines bestehenden Eintrags zählt nicht.
-        plus = set(re.findall(r"^\+## v([0-9.]+)", cl_diff, re.M))
-        minus = set(re.findall(r"^-## v([0-9.]+)", cl_diff, re.M))
+        plus = set(re.findall(r"^\+## v([0-9][0-9A-Za-z.-]*)", cl_diff, re.M))
+        minus = set(re.findall(r"^-## v([0-9][0-9A-Za-z.-]*)", cl_diff, re.M))
         neuer_kopf = bool(plus - minus)
         if "VERSION" in dateien:
             version = _git("show", f"{sha}:VERSION", check=False).stdout.strip() if sha else ""

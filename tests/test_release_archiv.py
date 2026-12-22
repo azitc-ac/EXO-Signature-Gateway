@@ -66,6 +66,17 @@ def _pruefen(ziel, pub):
     return _sh("pruefen", str(ziel), str(pub)).returncode
 
 
+@pytest.mark.parametrize("version, ok", [("1.19.0-beta.1", True), ("1.19.0-beta.12", True), ("1.19.0", True),
+                                         ("1.19.0-beta.", False), ("1.19.0-beta.1/x", False), ("1.19.0-rc1", False),
+                                         ("1.19.0;x-beta.1", False), ("", False)])
+def test_nightly_stand_mit_beta_nummer_laesst_sich_bauen(repo, tmp_path, version, ok):
+    (repo / "VERSION").write_text(version + "\n")
+    subprocess.run(["git", "commit", "-qam", "v"], cwd=repo, check=True)
+    p = _sh("bauen", "HEAD", str(tmp_path / "a"), cwd=repo)
+    assert (p.returncode == 0) is ok, p.stderr
+    assert (tmp_path / "a" / f"exo-gateway-{version}.tar.gz").exists() is ok
+
+
 def test_archiv_aufbau(signiert):
     ziel, pub, _ = signiert
     assert sorted(p.name for p in ziel.iterdir()) == \

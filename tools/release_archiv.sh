@@ -22,8 +22,11 @@ case "$befehl" in
   bauen)
     ref=$2; ziel=$3
     version=$(git show "$ref:VERSION" | tr -d '[:space:]')
-    case "$version" in
+    case "${version%-beta.*}" in          # Nightly-Stände heißen X.Y.0-beta.N
       *[!0-9.]*|"") echo "FEHLER: VERSION '$version' ungültig" >&2; exit 1 ;;
+    esac
+    case "$version" in
+      *-beta.*[!0-9]*|*-beta.) echo "FEHLER: VERSION '$version' ungültig" >&2; exit 1 ;;
     esac
     mkdir -p "$ziel"
     name="exo-gateway-$version.tar.gz"

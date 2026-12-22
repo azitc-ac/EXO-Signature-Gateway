@@ -13,6 +13,7 @@ Sitzung dagegen sehr wohl — dort geht es um die Zuordnung zum Postfach.
 from __future__ import annotations
 
 import json as _json_mod
+import re as _re
 import uuid as _uuid
 from xml.sax.saxutils import escape as _xml_escape
 from pathlib import Path
@@ -498,8 +499,10 @@ def _gateway_version_als_manifest() -> str:
     """Gateway-Version in Manifest-Schreibweise.
 
     Schema: bis zu vier Teile aus Ziffern — „dev" o.ä. fällt auf 1.0.0 zurück.
+    Eine Beta (1.19.0-beta.3) zählt als 1.19.0; ändert sich das Manifest bis zur
+    Stable erneut, steigt die letzte Stelle (_manifest_version).
     """
-    v = str(config.VERSION).strip()
+    v = _re.sub(r"-beta(\.\d+)?$", "", str(config.VERSION).strip())
     teile = v.split(".")
     if 1 <= len(teile) <= 4 and all(t.isdigit() and len(t) <= 5 for t in teile):
         return ".".join(str(int(t)) for t in teile)

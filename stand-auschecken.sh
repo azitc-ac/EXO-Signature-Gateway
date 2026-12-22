@@ -60,7 +60,7 @@ elif [ "$KANAL" = "release" ]; then
     git reset --hard "$TAG" 2>&1
     echo "→ Release $TAG ausgecheckt (gezielt gewählt — ggf. Rollback)"
   else
-    LATEST=$(git tag -l 'v*' | sort -V | tail -1)
+    LATEST=$(git tag -l 'v*' | grep -E '^v[0-9]+(\.[0-9]+)+$' | sort -V | tail -1)   # nie eine Beta
     if [ -z "$LATEST" ]; then echo "FEHLER: Keine Release-Tags gefunden"; exit 1; fi
     git reset --hard "$LATEST" 2>&1
     echo "→ Release $LATEST ausgecheckt"

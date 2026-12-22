@@ -47,10 +47,13 @@ KANAELE = ("release", "nightly", "main")
 
 
 def _version_tuple(v: str) -> tuple:
-    try:
-        return tuple(int(x) for x in v.lstrip("v").split("."))
-    except Exception:
+    """Sortierschlüssel: 1.18.7 < 1.19.0-beta.1 < 1.19.0-beta.2 < 1.19.0. Unlesbares sortiert ganz unten."""
+    m = re.fullmatch(r"v?(\d+(?:\.\d+)*)(?:-beta(?:\.(\d+))?)?", str(v).strip())
+    if not m:
         return (0,)
+    teile = [int(x) for x in m.group(1).split(".")]
+    teile += [0] * (3 - len(teile))
+    return (*teile, 0, int(m.group(2) or 0)) if "-beta" in str(v) else (*teile, 1)
 
 
 def _kopf_version(kopf: str) -> tuple | None:
@@ -58,8 +61,8 @@ def _kopf_version(kopf: str) -> tuple | None:
 
     Sammelköpfe wie „## v1.7.212–213“ zählen mit ihrer ersten Nummer.
     """
-    m = re.match(r"## v(\d+)\.(\d+)\.(\d+)", kopf)
-    return tuple(int(x) for x in m.groups()) if m else None
+    m = re.match(r"## v(\d+\.\d+\.\d+(?:-beta(?:\.\d+)?)?)", kopf)
+    return _version_tuple(m.group(1)) if m else None
 
 
 class Updater:
@@ -127,18 +130,17 @@ class Updater:
         except OSError:
             return None
 
-    def fetch_changelog_entries(self, from_version: str, to_version: str) -> list:
+    def fetch_changelog_entries(self, from_version: str, to_version: str, ref: str = "main") -> list:
         """Changelog-Einträge mit from_version < Version ≤ to_version.
 
         Abgleich über die Nummer in der Überschrift, nicht über die Anzahl:
         Nicht jede Version hat einen Eintrag (Änderungen an Doku, Tests oder
-        Werkzeugen bekommen keinen), und der Changelog kommt von `main` — im
-        Kanal Stabil stehen dort Einträge NACH dem Release, die nicht zum
-        angebotenen Update gehören. Die obersten K Einträge zu zählen
-        (K = Versionsabstand) zeigte in beiden Fällen falsche Einträge.
+        Werkzeugen bekommen keinen). `ref` ist der Stand, der installiert wird:
+        Eine Patch-Stable (1.18.1) entsteht auf dem Stable-Zweig, ihr Eintrag
+        steht nicht im Changelog von `main`.
         """
         try:
-            text = self._repo_datei("CHANGELOG.md")
+            text = self._repo_datei("CHANGELOG.md", ref=ref)
         except Exception:
             return []
         entries: list[dict] = []
@@ -158,7 +160,7 @@ class Updater:
         return treffer[:MAX_CHANGELOG_ENTRIES]
 
     def _result(self, channel: str, current: str, latest: str | None,
-                url: str = "", note: str = "",
+                url: str = "", note: str = "", ref: str = "main",
                 available: bool | None = ...) -> dict:      # type: ignore[assignment]
         """Ergebnis für die Oberfläche.
 
@@ -180,7 +182,7 @@ class Updater:
         out = {
             "ok": True, "channel": channel, "current": current,
             "latest": latest, "available": available, "url": url,
-            "changelog_entries": (self.fetch_changelog_entries(current, latest)
+            "changelog_entries": (self.fetch_changelog_entries(current, latest, ref=ref)
                                   if available is True and latest else []),
         }
         if note:
@@ -218,9 +220,9 @@ class Updater:
                                         available=False)
                 return self._result(channel, current_version,
                                     data["tag_name"].lstrip("v"),
-                                    url=data.get("html_url", ""))
+                                    url=data.get("html_url", ""), ref=data["tag_name"])
             latest = self._repo_datei("VERSION", ref=channel).strip()
-            return self._result(channel, current_version, latest)
+            return self._result(channel, current_version, latest, ref=channel)
 
         except urllib.error.HTTPError as e:
             if e.code == 404 and channel == "nightly":

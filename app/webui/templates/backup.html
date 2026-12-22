@@ -322,6 +322,12 @@ async function _updLoadReleaseList() {
   _updOnTargetChange();
 }
 
+// 1.18.7 < 1.19.0-beta.1 < 1.19.0 — dieselbe Reihenfolge wie update_core._version_tuple.
+function _versionsTeile(v) {
+  const m = /^(\d+)\.(\d+)\.(\d+)(?:-beta(?:\.(\d+))?)?$/.exec(v) || [];
+  return [1, 2, 3].map(i => Number(m[i] || 0)).concat(v.includes('-beta') ? [0, Number(m[4] || 0)] : [1, 0]);
+}
+
 function _updOnTargetChange() {
   const target = _updGetTargetVersion();
   const warn = document.getElementById('upd-rollback-warn');
@@ -334,8 +340,8 @@ function _updOnTargetChange() {
     btn.innerHTML = 'Jetzt aktualisieren';
     return;
   }
-  const cur = UPD_CURRENT_VERSION.split('.').map(Number);
-  const tgt = target.split('.').map(Number);
+  const cur = _versionsTeile(UPD_CURRENT_VERSION);
+  const tgt = _versionsTeile(target);
   let isOlder = false, isSame = true;
   for (let i = 0; i < Math.max(cur.length, tgt.length); i++) {
     const c = cur[i] || 0, t = tgt[i] || 0;

@@ -72,7 +72,7 @@ def test_ein_ungueltiger_beleg_zaehlt_nicht(zeile):
     assert len(fehlt) == 1 and "Sende-Identitäten" in fehlt[0]
 
 
-@pytest.mark.parametrize("version", ["1.7.2", "1.7.1", "1.8.7"])
+@pytest.mark.parametrize("version", ["1.7.2", "1.7.1", "1.8.7", "1.8.0-beta.1", "1.8.0-beta.10"])
 def test_zwischenfassungen_werden_nicht_geprueft(version):
     assert eb.pruefen(CHANGELOG, KOPF, version) == []
 
@@ -81,6 +81,13 @@ def test_ohne_abschnitt_der_stable_zaehlen_alle_zwischenfassungen_bis_zur_letzte
     ohne = CHANGELOG.split("## v1.7.2")[1]
     fehlt = eb.pruefen("# Changelog\n\n## v1.7.2" + ohne, KOPF, "1.8.0")
     assert len(fehlt) == 2
+
+
+def test_betas_zaehlen_bis_zur_letzten_stable():
+    """„## v1.8.0-beta.2“ ist nicht die Stable 1.8.0 — sonst endete die Suche an der ersten Beta."""
+    betas = CHANGELOG.replace("## v1.7.2 ", "## v1.8.0-beta.2 ").replace("## v1.7.1 ", "## v1.8.0-beta.1 ")
+    fehlt = eb.pruefen(betas, KOPF, "1.8.0")
+    assert [f.split(":")[0] for f in fehlt] == ["1.8.0-beta.2", "1.8.0-beta.1"]
 
 
 @pytest.fixture

@@ -194,6 +194,12 @@ def test_release_nimmt_das_hoechste_tag(mit_releases):
     assert (mit_releases / "VERSION").read_text().strip() == "1.10.0"   # nicht 1.9.0, nicht main
 
 
+def test_release_nimmt_nie_eine_beta(mit_releases):
+    _git("tag", "v1.11.0-beta.2", cwd=mit_releases)
+    assert _stand(mit_releases, "release").returncode == 0
+    assert (mit_releases / "VERSION").read_text().strip() == "1.10.0"
+
+
 def test_release_mit_zielversion(mit_releases):
     assert _stand(mit_releases, "release", "1.9.0").returncode == 0
     assert (mit_releases / "VERSION").read_text().strip() == "1.9.0"
