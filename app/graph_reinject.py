@@ -767,10 +767,10 @@ def _send_via_graph_unter_sperre(mail_from: str, rcpt_tos: list[str], content_by
     if importance.lower() in ("high", "low"):
         message["importance"] = importance.lower()
 
-    # If SENT_ITEMS_UPDATE is on, the original Sent Item created by EXO/Outlook
-    # will be patched with the signature via _patch_sent_item. In that case,
-    # do NOT also save a new copy here — that would produce two Sent Items.
-    save_to_sent = not bool(settings_store.get("SENT_ITEMS_UPDATE"))
+    # Weitergereichte Post: Das Original liegt schon in „Gesendete Elemente“, eine Kopie wäre die zweite.
+    # Sie ließe sich hinterher nicht finden, der JSON-Versand vergibt eine neue Message-ID.
+    import gesendete_kopie
+    save_to_sent = not (gesendete_kopie.aktiv() or settings_store.get("SENT_ITEMS_UPDATE"))
     payload = {"message": message, "saveToSentItems": save_to_sent}
     url = f"{GRAPH}/users/{from_addr}/sendMail"
     headers = {
@@ -888,6 +888,8 @@ def _send_via_graph_mime_unter_sperre(mail_from: str, rcpt_tos: list[str], conte
 
         if resp.status_code == 202:
             _sendmail_vormerken(mid, rcpt_tos, msg, mail_from, content_bytes)
+            import gesendete_kopie
+            gesendete_kopie.vermerken(from_addr, mid, msg)
             _letzter_fehler.pop((from_addr or "").strip().lower(), None)
             log.info("Graph MIME re-inject OK: from=%s to=%s", from_addr, rcpt_tos)
             return True

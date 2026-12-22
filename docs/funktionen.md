@@ -252,6 +252,10 @@ Das Gateway verarbeitet alle gängigen MIME-Formate korrekt:
 
 ## Gesendete Elemente (Sent Items)
 
-Wenn `SENT_ITEMS_UPDATE` aktiviert ist, patcht das Gateway nach dem Versand die Mail in den Gesendeten Elementen des Absenders mit der signierten Version.
+Gibt das Gateway eine Mail per Graph an Exchange zurück, legt Exchange beim Absender eine zweite Kopie an. Das Gateway entfernt sie kurz nach dem Versand, es bleibt genau eine Fassung:
+
+- `SENT_ITEMS_UPDATE` aus (Vorgabe): das Original ohne Signatur
+- `SENT_ITEMS_UPDATE` an: die Fassung mit Signatur
+- verschlüsselte Mails: immer eine lesbare Fassung
 
 **Voraussetzung:** `Mail.ReadWrite` Application Permission mit Admin Consent.

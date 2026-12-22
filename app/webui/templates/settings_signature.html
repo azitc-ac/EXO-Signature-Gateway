@@ -243,9 +243,10 @@
   <div class="settings-row">
     <label class="checkbox-label">
       <input type="checkbox" id="sent-items" {% if s.SENT_ITEMS_UPDATE %}checked{% endif %}>
-      Signatur auch in Gesendete Elemente schreiben
+      In Gesendete Elemente die Fassung mit Signatur behalten
     </label>
-    <span class="hint">Benötigt <code>Mail.ReadWrite.All</code> App-Permission in der Entra App-Registrierung</span>
+    <span class="hint">Aus: Dort bleibt das Original ohne Signatur. Eine zweite Kopie, die beim Versand über Graph entsteht,
+      entfernt das Gateway in beiden Fällen. Benötigt die App-Berechtigung <code>Mail.ReadWrite</code>.</span>
   </div>
 
   <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>

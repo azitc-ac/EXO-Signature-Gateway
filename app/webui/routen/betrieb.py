@@ -33,7 +33,7 @@ router = APIRouter()
 
 
 def _sent_items_nach_freigabe_aufraeumen(sender: str, empfaenger: list[str],
-                                         roh: bytes) -> None:
+                                         roh: bytes, kopien: list) -> None:
     """Nach dem Freigeben dieselbe Aufräumung wie im normalen Weg anstossen.
 
     Der normale Weg (handler.py, nach „Mail processed OK") plant
@@ -53,10 +53,12 @@ def _sent_items_nach_freigabe_aufraeumen(sender: str, empfaenger: list[str],
     einmal läuft, auch wenn mehrere Vorgänge derselben Mail freigegeben werden.
     """
     import email as _em
+    import gesendete_kopie
     import handler as _handler
     import mail_processor as _mp
 
     if not settings_store.get("SENT_ITEMS_UPDATE"):
+        gesendete_kopie.aufraeumen(kopien, sender)      # das Original bleibt, eine zweite Kopie nicht
         return
     try:
         msg = _em.message_from_bytes(roh)
@@ -65,29 +67,13 @@ def _sent_items_nach_freigabe_aufraeumen(sender: str, empfaenger: list[str],
         return
 
     mid = (msg.get("Message-ID") or "").strip()
-    if not mid or not _handler._is_first_for_mid(sender, mid):
+    if not mid:
         return
 
-    # Verschlüsselte Mail: NICHT anfassen.
-    #
-    # Der Aufräumer behält bei `replace_all=False` die JÜNGSTE Fassung — das
-    # wäre hier die Chiffre, und der Absender könnte seine eigene gesendete
-    # Mail nicht mehr lesen. Der normale Weg löst das mit dem Klartext, den er
-    # vor dem Verschlüsseln noch hat; hier liegt nur die verschlüsselte
-    # Fassung vor. Lieber ein Duplikat zu viel als ein unlesbares Postfach.
-    #
-    # Über ALLE Teile, nicht nur die oberste Ebene: Eine verschlüsselte Mail
-    # kann in einer Hülle stecken, deren erster Teil ein lesbarer Hinweis ist
-    # („Diese Nachricht ist verschlüsselt…"). Auf oberster Ebene stünde dann
-    # `multipart/mixed`, eine Prüfung nur dort liefe ins Leere — und
-    # `extract_html()` fände ausgerechnet diesen Hinweistext, mit dem dann die
-    # einzige verbleibende Fassung überschrieben würde. Die reine Form fällt
-    # ohnehin schon durch die `html`-Prüfung darunter; geprüft wird hier also
-    # genau der Fall, den sie NICHT abfängt.
-    if any((t.get_content_type() or "").lower() == "application/pkcs7-mime"
-           and "enveloped" in (t.get_param("smime-type") or "").lower()
-           for t in msg.walk()):
-        log.info("Freigabe: verschlüsselte Mail — gesendete Elemente bleiben unberührt")
+    # Verschlüsselte Mail: nicht mit dieser Fassung ersetzen. Der Aufräumer behielte die jüngste, also die
+    # Chiffre, und der Absender könnte seine eigene Mail nicht mehr lesen. gesendete_kopie behält das Original.
+    if gesendete_kopie.ist_verschluesselt(msg):
+        gesendete_kopie.aufraeumen(kopien, sender)
         return
 
     # Wie im Handler: Nur-Text bleibt Nur-Text (sonst ginge eine freigegebene
@@ -96,6 +82,9 @@ def _sent_items_nach_freigabe_aufraeumen(sender: str, empfaenger: list[str],
     if not rumpf:
         rumpf, art = _mp.extract_text(msg), "text"
     if not rumpf:
+        gesendete_kopie.aufraeumen(kopien, sender)
+        return
+    if not _handler._is_first_for_mid(sender, mid):
         return
     asyncio.create_task(_handler._cleanup_sent_item(
         sender, mid, rumpf,
@@ -178,9 +167,9 @@ async def api_held_mail_release(mail_id: str, _: str = Depends(_require_admin)):
         return JSONResponse({"ok": False, "error": sperre}, status_code=409)
     from_addr, to_addrs, raw_bytes = result
     try:
-        await asyncio.get_event_loop().run_in_executor(
-            None, lambda: _reinject.send(from_addr, to_addrs, raw_bytes, queue_on_failure=False)
-        )
+        import gesendete_kopie
+        kopien = await asyncio.to_thread(gesendete_kopie.senden, lambda: _reinject.send(
+            from_addr, to_addrs, raw_bytes, queue_on_failure=False))
     except Exception as exc:
         # 502, nicht 500: Nicht das Gateway ist kaputt, der Zustellweg hat
         # abgelehnt. Der Grund steht im Text (graph_reinject.fehlergrund).
@@ -189,7 +178,7 @@ async def api_held_mail_release(mail_id: str, _: str = Depends(_require_admin)):
         return JSONResponse({"ok": False, "error": str(exc)}, status_code=502)
     _held_mails_mod.zustellung_protokollieren(mail_id)
     _held_mails_mod.delete(mail_id)
-    _sent_items_nach_freigabe_aufraeumen(from_addr, to_addrs, raw_bytes)
+    _sent_items_nach_freigabe_aufraeumen(from_addr, to_addrs, raw_bytes, kopien)
     return JSONResponse({"ok": True})
 
 @router.post("/api/maintenance/mails/{mail_id}/reprocess")

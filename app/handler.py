@@ -126,7 +126,7 @@ async def _cleanup_sent_item(
     sender: str, message_id: str, html_body: str,
     subject: str = "", to_recipients: list[str] | None = None,
     replace_all: bool = False, nur_duplikate: bool = False,
-    rumpf_art: str = "html",
+    rumpf_art: str = "html", behalten: str = "kopie",
 ) -> None:
     """Delete the original unsigned Sent Item; for encrypted mails replace all copies.
 
@@ -141,7 +141,7 @@ async def _cleanup_sent_item(
             sender, message_id, html_body,
             subject=subject, to_recipients=to_recipients or [],
             replace_all=replace_all, nur_duplikate=nur_duplikate,
-            rumpf_art=rumpf_art,
+            rumpf_art=rumpf_art, behalten=behalten,
         )
         if result is None:           # permanent 4xx — no point retrying
             return
@@ -703,7 +703,10 @@ class SignatureHandler:
         async def _bearbeiten():
             # Eigener Kontext je Mail (ContextVars der Bilanz, des Protokolls) im Arbeiter.
             bilanz.beginnen(list(envelope.rcpt_tos))
+            import gesendete_kopie
+            kopien = gesendete_kopie.beginnen()
             antwort = await self._handle_DATA(server, session, envelope)
+            gesendete_kopie.aufraeumen(kopien, envelope.mail_from)
             if bilanz.PRUEFUNG and str(antwort).startswith("2"):
                 stats.increment("bilanz_geprueft")
                 self._bilanz_pruefen(envelope)
@@ -1646,21 +1649,9 @@ class SignatureHandler:
                         # re-enters Exchange transport (esp. via the 587 path), and
                         # without X-Sig-Applied the FromMemberOf rule routes it right
                         # back to us — infinite loop.
-                        weg = reinject.send(sender, recipients,
-                                            loop_detector.mark_as_signed_bytes(raw))
+                        reinject.send(sender, recipients,
+                                      loop_detector.mark_as_signed_bytes(raw))
                         _audit("internal_only_skip")
-                        # Graph++ stellt Post aus dem Tenant über sendMail zu (damit
-                        # Abwesenheit und Posteingangsregeln greifen). sendMail mit
-                        # MIME legt IMMER eine Kopie in „Gesendete Elemente" ab —
-                        # neben Outlooks Original. Beide sind inhaltsgleich: nur das
-                        # Duplikat entfernen, nichts patchen. Unabhängig von
-                        # SENT_ITEMS_UPDATE, weil es hier nichts zu aktualisieren
-                        # gibt, sondern nur eine Folge des Zustellwegs zu beheben.
-                        _mid_skip = (msg.get("Message-ID") or "").strip()
-                        if (weg == reinject.WEG_GRAPH_MIT_KOPIE and _mid_skip
-                                and _is_first_for_mid(sender, _mid_skip)):
-                            arbeiter_pool.hintergrund(_cleanup_sent_item(
-                                sender, _mid_skip, "", nur_duplikate=True))
                         return "250 OK"
                     log.debug("Bifurcated internal fork of a mixed mail (send_to_all) — "
                               "signing + send-to-all instead of skipping: %s", recipients)
@@ -2456,7 +2447,7 @@ class SignatureHandler:
             # läuft, an ein Postfach, das die Mail nie gesehen hat).
             _do_cleanup = (
                 not reinject.umgeleitet()
-                and mid and _is_first_for_mid(sender, mid)
+                and mid
                 and (wants_encryption or settings_store.get("SENT_ITEMS_UPDATE"))
                 # Hybrid-Nutzer: „Gesendete Elemente“ liegen in der lokalen
                 # Organisation, Graph erreicht sie nicht.
@@ -2469,7 +2460,8 @@ class SignatureHandler:
                 rumpf, art = mail_processor.extract_html(modified), "html"
                 if rumpf is None:
                     rumpf, art = mail_processor.extract_text(modified), "text"
-                if rumpf:
+                # Die Kennung erst hier belegen: Wird nichts geplant, räumt gesendete_kopie nach dem Lauf auf.
+                if rumpf and _is_first_for_mid(sender, mid):
                     arbeiter_pool.hintergrund(_cleanup_sent_item(
                         sender, mid, rumpf,
                         subject=_sent_subject,

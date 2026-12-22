@@ -1096,7 +1096,7 @@ async def cleanup_sent_items(
     subject: str = "", to_recipients: list[str] | None = None,
     replace_all: bool = False,
     nur_duplikate: bool = False,
-    rumpf_art: str = "html",
+    rumpf_art: str = "html", behalten: str = "kopie",
 ) -> bool | None:
     """Find all Sent Items with this Message-ID and clean up duplicates.
 
@@ -1115,10 +1115,9 @@ async def cleanup_sent_items(
       - Multiple items: delete ALL, create a fresh readable JSON Sent Item.
       - Single item: return False so caller retries once the sendMail copy appears.
 
-    nur_duplikate=True (unveränderte Post, die nur des Zustellwegs wegen über
-    sendMail lief — z.B. rein interne Mail im Modus Graph++):
-      - Mehrere Elemente: Originale löschen, die sendMail-Kopie behalten. Beide
-        sind inhaltsgleich, es gibt nichts zu patchen.
+    nur_duplikate=True (nichts patchen, nur eine Fassung übrig lassen, siehe gesendete_kopie):
+      - Mehrere Elemente: behalten="original" löscht alle bis auf das älteste (Outlooks Original),
+        behalten="kopie" alle bis auf das jüngste (die sendMail-Kopie).
       - Ein Element: NICHT patchen und NICHT fertig melden (False) — die
         sendMail-Kopie kann noch kommen. Kommt sie nie, bleibt das Original
         unangetastet stehen.
@@ -1241,8 +1240,9 @@ async def cleanup_sent_items(
                         )
             return True
 
-        # Signed mail, multiple items: delete originals, keep sendMail copy.
-        to_delete = items[:-1]
+        # Mehrere Elemente: eines bleibt, Vorgabe die sendMail-Kopie (signierte Fassung).
+        original = nur_duplikate and behalten == "original"
+        to_delete = items[1:] if original else items[:-1]
         async with httpx.AsyncClient(timeout=30) as client:
             for item in to_delete:
                 del_url = (
@@ -1252,8 +1252,8 @@ async def cleanup_sent_items(
                 d = await client.delete(del_url, headers=auth)
                 if d.is_success or d.status_code == 404:
                     log.info(
-                        "Deleted original Sent Item for %s (created %s)",
-                        sender_email, item.get("createdDateTime", "?"),
+                        "Deleted %s for %s (created %s)",
+                        "sendMail copy" if original else "original Sent Item", sender_email, item.get("createdDateTime", "?"),
                     )
                 else:
                     log.warning(
@@ -1261,7 +1261,7 @@ async def cleanup_sent_items(
                         sender_email, d.status_code, d.text[:200],
                     )
         log.info(
-            "Sent items cleaned for %s: %d original(s) removed", sender_email, len(to_delete)
+            "Sent items cleaned for %s: %d duplicate(s) removed", sender_email, len(to_delete)
         )
         return True
 

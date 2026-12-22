@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.65 — 2026-12-22 — Gesendete Elemente: es bleibt genau eine Fassung
+
+- Gibt das Gateway eine Mail per Graph an Exchange zurück, legt Exchange beim Absender eine zweite Kopie an. Entfernt wurde sie nur bei unsignierter interner Post oder wenn „Signatur auch in Gesendete Elemente schreiben“ eingeschaltet war. In den übrigen Fällen standen beide in „Gesendete Elemente“. Jetzt entfernt das Gateway die zweite Kopie immer, auch bei unverändert weitergegebener Post und bei Mails aus der Warteschlange.
+- Der Schalter (Einstellungen → Signatur) heißt jetzt „In Gesendete Elemente die Fassung mit Signatur behalten“ und bestimmt nur noch, welche Fassung bleibt. Aus, wie in der Vorgabe: das Original ohne Signatur. Von verschlüsselten Mails bleibt immer eine lesbare Fassung.
+- Das betrifft Graph-only und Graph++. Bereits vorhandene doppelte Mails bleiben stehen.
+
+**Zu tun:** Nichts.
+
 ## v1.17.64 — 2026-12-22 — Nachrichten an Postfachinhaber: berichtigte Texte kommen auf jeder Anlage an
 
 - „Standard wiederherstellen“ und Speichern ohne Änderung legten eine Kopie des damaligen Textes an. Ab dann galt die Kopie, spätere Verbesserungen kamen nicht an. Ein Beispiel ist die Ankündigung eines Zertifikats, die noch zum Klick auf den Bestätigungslink aufforderte, obwohl das Gateway selbst bestätigt. Beides lässt jetzt keine Kopie mehr zurück.

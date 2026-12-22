@@ -84,6 +84,7 @@ CONTEXTVAR_VORGABEN = {
     ("reinject", "_zuletzt_abgewiesen"): None,
     ("bilanz", "_buch"): None,
     ("bilanz", "_pause"): False,
+    ("gesendete_kopie", "_lauf"): None,
     ("smtp_senden", "_laufend"): None,
     ("reinject", "_umleitung"): None,
     ("abwesenheit", "_poll_client"): None,

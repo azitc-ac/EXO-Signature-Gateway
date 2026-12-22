@@ -87,14 +87,14 @@ def test_feldspalte_gilt_nur_fuer_direkte_kinder():
 def test_kurzer_zusatz_neben_dem_schalter_bleibt_erlaubt():
     """Die Gegenrichtung: Das Werkzeug darf nicht alles anmahnen.
 
-    `[x] Signatur auch in Gesendete Elemente schreiben  Benötigt Mail.ReadWrite.All`
-    ist zulässig — rund 480px für den Zusatz, nichts Gequetschtes. Ihn
+    `[x] In Gesendete Elemente die Fassung mit Signatur behalten` samt Erklärung darunter
+    ist zulässig, nichts Gequetschtes. Ihn
     in eine eigene Zeile zu zwingen machte die Seite länger, nicht klarer.
     """
     sys.path.insert(0, str(WURZEL / "tools"))
     import zeilencheck
     text = (VORLAGEN / "settings_signature.html").read_text("utf-8")
-    assert 'Benötigt <code>Mail.ReadWrite.All</code>' in text, (
+    assert 'die App-Berechtigung <code>Mail.ReadWrite</code>' in text, (
         "Beispielzeile nicht mehr vorhanden — der Test prüft ins Leere.")
     assert zeilencheck.pruefe(WURZEL) == [], (
         "Der Prüfer beanstandet eine Zeile, die zulässig ist.")

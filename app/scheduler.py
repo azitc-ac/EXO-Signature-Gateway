@@ -872,6 +872,7 @@ def _retry_held_deliveries() -> None:
     sondern bleibt zur manuellen Zustellung sichtbar liegen."""
     global _last_retry_run
     try:
+        import gesendete_kopie
         import held_mails
         import reinject
         for mail_id in held_mails.due_for_retry():
@@ -880,9 +881,11 @@ def _retry_held_deliveries() -> None:
                 continue
             from_addr, to_addrs, raw = roh
             try:
-                reinject.send(from_addr, to_addrs, raw, queue_on_failure=False)
+                kopien = gesendete_kopie.senden(lambda: reinject.send(        # sofort ausgeführt, kein später Bezug
+                    from_addr, to_addrs, raw, queue_on_failure=False))
                 held_mails.zustellung_protokollieren(mail_id)
                 held_mails.delete(mail_id)
+                gesendete_kopie.aufraeumen(kopien, from_addr)
                 log.info("scheduler: Zustellfehler-Mail %s erfolgreich nachgestellt", mail_id)
             except Exception as exc:                            # noqa: BLE001
                 held_mails.nach_teilzustellung_kuerzen(mail_id, exc)

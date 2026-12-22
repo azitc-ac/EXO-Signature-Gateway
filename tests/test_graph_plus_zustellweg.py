@@ -144,13 +144,3 @@ def test_nur_duplikate_behaelt_die_sendmail_kopie(monkeypatch, graph_stub):
         {"id": "orig", "createdDateTime": "2026-10-11T10:00:00Z"},
     ])
     assert r is True and geloescht == ["orig"] and gepatcht == []
-
-
-def test_handler_raeumt_nach_graph_weg_auf():
-    """Der interne Weg ohne Signatur endet vor dem Aufräumen des Hauptwegs —
-    er muss das Duplikat selbst entfernen, und nur nach dem Graph-Weg."""
-    from pathlib import Path
-    src = (Path(__file__).resolve().parent.parent / "app/handler.py").read_text(encoding="utf-8")
-    block = src.split('_audit("internal_only_skip")', 1)[1].split('return "250 OK"', 1)[0]
-    assert "reinject.WEG_GRAPH_MIT_KOPIE" in block
-    assert "nur_duplikate=True" in block
