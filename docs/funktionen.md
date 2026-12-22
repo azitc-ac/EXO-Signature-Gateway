@@ -146,7 +146,7 @@ Für die Verschlüsselung werden Empfänger-Zertifikate separat verwaltet (Berei
 
 ---
 
-## S/MIME Zertifikat-Lifecycle & Auto-Enrollment (CASTLE ACME)
+## S/MIME-Zertifikate: Bezug und Erneuerung (CASTLE ACME)
 
 Das Gateway überwacht Zertifikatsablaufdaten und kann Erneuerungen anstoßen. Pro Benutzer ist ein CA-Backend konfigurierbar.
 

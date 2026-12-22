@@ -187,7 +187,7 @@
     <div class="smime-user" data-search="{{ _search }}" style="border:1px solid #e2e8f0;border-radius:6px;margin-bottom:14px;">
       <!-- ⚠️ Der KOPF ist der Umschalter, nicht ein Pfeil daneben: Klick auf
            die Zeile klappt die Zertifikate auf, Klick auf „…“ zusätzlich
-           Lifecycle / Auto-Enroll-Einstellungen.
+           „Bezug und Erneuerung“.
            Die Knöpfe im Kopf (Importieren, Zertifikat bestellen) dürfen dabei nicht
            mitschalten — `_zeileUmschalten` prüft deshalb, ob der Klick aus
            einem Bedienelement kam. -->
@@ -230,7 +230,7 @@
             {% endif %}
           {% endif %}
           <button class="btn secondary btn-sm zeile-mehr"
-                  title="Lifecycle- und Auto-Enroll-Einstellungen"
+                  title="Bezug und Erneuerung"
                   onclick="_zeileMehr(event, this)">…</button>
         </div>
         <!-- Laufende Bestellung bei einer Zertifizierungsstelle: Wer bestellt
@@ -369,7 +369,7 @@
         <summary style="padding:9px 14px;cursor:pointer;font-size:12px;font-weight:600;color:#666;
                         list-style:none;display:flex;align-items:center;gap:6px;user-select:none;
                         background:#fafafa">
-          <span style="font-size:14px">⚙</span> Lifecycle / Auto-Enroll-Einstellungen
+          <span style="font-size:14px">⚙</span> Bezug und Erneuerung
         </summary>
         <div style="padding:14px 16px;background:#fafafa;border-top:1px solid #f0f0f0">
           <div class="settings-row" style="margin-bottom:10px">
@@ -1408,9 +1408,9 @@ function _onBackendChange(email, backend) {
   // wird das Feld gelesen bzw. hat der Postfachinhaber überhaupt ein
   // Zertifikat in der Hand. Siehe Kommentare an den Elementen.
   const nurManuell = backend === 'assisted_manual';
-  const portalRow = document.querySelector(`.lc-portal-row[data-email=”${CSS.escape(email)}”]`);
+  const portalRow = document.querySelector(`.lc-portal-row[data-email="${CSS.escape(email)}"]`);
   if (portalRow) portalRow.style.display = nurManuell ? '' : 'none';
-  const ssBox = document.querySelector(`.lc-selfservice-box[data-email=”${CSS.escape(email)}”]`);
+  const ssBox = document.querySelector(`.lc-selfservice-box[data-email="${CSS.escape(email)}"]`);
   if (ssBox) ssBox.style.display = nurManuell ? '' : 'none';
   const info = _BACKEND_CAPS.find(b => b.name === backend) || {};
   // Knopf „Zertifikat bestellen“ — dieselbe Regel wie in der Vorlage: nie ausgegraut.
@@ -1429,7 +1429,7 @@ function _onBackendChange(email, backend) {
     }
   }
   // Auto-renew section
-  const autoOpts = document.querySelector(`.lc-auto-opts[data-email=”${CSS.escape(email)}”]`);
+  const autoOpts = document.querySelector(`.lc-auto-opts[data-email="${CSS.escape(email)}"]`);
   if (autoOpts) {
     autoOpts.style.display = info.auto ? '' : 'none';
     const priceBadge = autoOpts.querySelector('.lc-auto-price-dyn');
@@ -1459,7 +1459,7 @@ async function saveCaConfig(email) {
     const d = await postJSON('/api/smime/ca-config/' + encodeURIComponent(email),
       {backend, portal_url: portal, notify_user: notify, auto_renew});
     showAlert(result, d.ok ? 'success' : 'error',
-      d.ok ? 'Lifecycle-Einstellungen gespeichert.' : 'Fehler beim Speichern: ' + esc(errText(d)));
+      d.ok ? 'Bezug und Erneuerung gespeichert.' : 'Fehler beim Speichern: ' + esc(errText(d)));
   });
 }
 

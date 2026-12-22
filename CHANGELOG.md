@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.62 — 2026-12-22 — S/MIME: Felder wechseln sofort mit dem Bezugsweg
+
+- Wählst du bei einem Postfach einen anderen Bezugsweg, erscheinen die passenden Felder sofort: Portal-Adresse und Upload-Link beim manuellen Bezug, „Automatisch erneuern“ bei Wegen, die selbst bestellen. Bisher wechselten sie erst nach dem Speichern und Neuladen.
+- Der Abschnitt „Lifecycle / Auto-Enroll-Einstellungen“ heißt jetzt „Bezug und Erneuerung“.
+
+**Zu tun:** Nichts.
+
 ## v1.17.61 — 2026-12-22 — Hub-Fehler nennen den wirklichen Grund
 
 - Lehnt der Hub eine Anfrage ab und nennt einen Grund, zeigt das Gateway ihn an. Bisher stand bei Bestellungen, beim Kontostatus und beim Support-Upload immer „Nicht freigegeben/ungültiger Key“, auch wenn etwa nur eine Zustimmung veraltet oder das Konto gesperrt war.

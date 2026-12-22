@@ -688,6 +688,49 @@ def test_umstellen_des_bezugswegs_graut_den_knopf_nie_aus(weg, erwartet):
                      "assisted_manual": "Erst einen Bezugsweg wählen — „Manuell“ bestellt nicht selbst"}[weg]
 
 
+def test_umstellen_des_bezugswegs_wechselt_die_felder_sofort(client, monkeypatch):
+    """Die gerenderte Seite im Browser: Portal-Adresse und Upload-Link gehören zum manuellen Bezug, „Automatisch
+    erneuern“ zu Wegen, die selbst bestellen — ohne Speichern und Neuladen, in beide Richtungen."""
+    sync_api = pytest.importorskip("playwright.sync_api")
+    html, _zeile, _knopf = _smime_neu(client, monkeypatch, "castle_acme")
+    funktion = html[html.index("function _onBackendChange("):html.index("async function saveCaConfig(")]
+    nackt = re.sub(r"<script\b.*?</script>|<link\b[^>]*>", "", html, flags=re.S)
+    sicht = """() => Object.fromEntries(['lc-portal-row', 'lc-selfservice-box', 'lc-auto-opts'].map(
+        k => [k, document.querySelector(`.${k}[data-email="neu@x.example"]`).style.display !== 'none']))"""
+    manuell = {"lc-portal-row": True, "lc-selfservice-box": True, "lc-auto-opts": False}
+    selbst = {k: not v for k, v in manuell.items()}
+    with sync_api.sync_playwright() as p:
+        try:
+            b = p.chromium.launch()
+        except Exception as exc:                                    # noqa: BLE001
+            pytest.skip(f"Chromium fehlt: {exc}")
+        s = b.new_page()
+        s.set_content(nackt)
+        s.add_script_tag(content=f"var _BACKEND_CAPS = {json.dumps(_WEGE)}; function _zeileMehr() {{}} "
+                                 f"function startAutoEnroll() {{}} {funktion}")
+        assert s.evaluate(sicht) == selbst                          # so kommt die Seite vom Server
+        auswahl = s.locator('select.lc-backend[data-email="neu@x.example"]')
+        auswahl.evaluate("e => { e.value = 'assisted_manual'; e.dispatchEvent(new Event('change')); }")
+        assert s.evaluate(sicht) == manuell
+        auswahl.evaluate("e => { e.value = 'castle_acme'; e.dispatchEvent(new Event('change')); }")
+        assert s.evaluate(sicht) == selbst
+        b.close()
+
+
+def test_selektoren_ohne_typografische_anfuehrungszeichen():
+    """[data-x=”…”] ist gültiges CSS, trifft aber nie — der Fehler bleibt stumm."""
+    ordner = Path(__file__).resolve().parent.parent / "app" / "webui"
+    for p in [*ordner.glob("templates/*.html"), *ordner.glob("static/*.js"), *ordner.glob("static/*.css")]:
+        assert not re.search(r"\[[\w-]+[~^$*|]?=[”“„‚‘’]", p.read_text(encoding="utf-8")), p.name
+
+
+def test_abschnitt_heisst_bezug_und_erneuerung(client, monkeypatch):
+    html, zeile, _knopf = _smime_neu(client, monkeypatch, "castle_acme")
+    assert 'title="Bezug und Erneuerung"' in zeile and "</span> Bezug und Erneuerung" in html
+    sichtbar = re.sub(r"<script\b.*?</script>|<!--.*?-->|<[^>]+>", " ", html, flags=re.S)
+    assert "Lifecycle" not in sichtbar and "Auto-Enroll" not in sichtbar
+
+
 def test_bestellung_ueber_vorgabe_haelt_den_weg_am_postfach_fest(client, monkeypatch):
     import ca_backends
     import settings_store
