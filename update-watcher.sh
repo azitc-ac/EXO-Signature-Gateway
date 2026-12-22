@@ -9,11 +9,34 @@ HELFER_MARKE=$REPO/data/.update-helfer   # Stufe dieses Dienstes; die Oberfläch
 HELFER_STUFE=2                            # 2 = liefert das Betriebssystem-Inventar (app/os_inventar_host.py)
 INVENTAR_TAKT=4320                        # Durchläufe à 5 s = 6 Stunden
 
-write_status() { printf "%s" "$1" > "$STATUS"; chown 1000:1000 "$STATUS" 2>/dev/null || true; }
+# data/ gehört dem Container, dieser Dienst läuft als root. Er folgt dort keinem Verweis: neue Datei anlegen (O_EXCL),
+# Rechte und Besitzer am geöffneten Deskriptor setzen, an den Zielnamen umbenennen. Ein Verweis am Ziel wird ersetzt.
+ablegen() {   # $1 = Zieldatei in data/, Inhalt über stdin
+  python3 -I -c '
+import os, secrets, sys
+ordner = os.open(os.path.dirname(sys.argv[1]), os.O_RDONLY | os.O_DIRECTORY)
+name, tmp = os.path.basename(sys.argv[1]), ".ablage-" + secrets.token_hex(8)
+f = os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=ordner), "wb")
+try:
+    with f:
+        f.write(sys.stdin.buffer.read())
+        f.flush()
+        os.fchmod(f.fileno(), 0o644)
+        try:
+            os.fchown(f.fileno(), 1000, 1000)
+        except OSError:
+            pass
+    os.replace(tmp, name, src_dir_fd=ordner, dst_dir_fd=ordner)
+except BaseException:
+    os.unlink(tmp, dir_fd=ordner)
+    raise
+' "$1" 2>/dev/null || echo "WARNUNG: $1 nicht geschrieben" >&2
+}
+
+write_status() { printf "%s" "$1" | ablegen "$STATUS"; }
 write_heartbeat() {
-  date -u +%Y-%m-%dT%H:%M:%SZ > "$HEARTBEAT"
-  printf '%s\n' "$HELFER_STUFE" > "$HELFER_MARKE" 2>/dev/null || true
-  chown 1000:1000 "$HEARTBEAT" "$HELFER_MARKE" 2>/dev/null || true
+  date -u +%Y-%m-%dT%H:%M:%SZ | ablegen "$HEARTBEAT"
+  printf '%s\n' "$HELFER_STUFE" | ablegen "$HELFER_MARKE"
 }
 
 # Inventar des Hosts (Pakete, Kernel, Docker) für die Anzeige „Betriebssystem“. Nur lesende, feste Befehle;

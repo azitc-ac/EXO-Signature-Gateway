@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.86 — 2026-12-22 — Update-Dienst: Schreiben in den Datenordner abgesichert
+
+- Der Update-Dienst auf dem Host läuft als root und legt seinen Status im Datenordner ab, der dem Container gehört. Er folgte dort symbolischen Verweisen; aus einem übernommenen Container ließen sich so Dateien auf dem Host überschreiben. Jetzt ersetzt er einen Verweis, statt ihm zu folgen.
+- Der Dienst übernimmt die Änderung mit dem nächsten Update selbst.
+
+**Zu tun:** Nichts.
+
 ## v1.17.85 — 2026-12-22 — Beschädigtes HTML hält den Mailfluss nicht mehr auf
 
 - Eine Mail mit sehr vielen nicht geschlossenen HTML-Tags konnte die Verarbeitung für längere Zeit blockieren, auch für andere Mails. Das Gateway erkennt solches HTML jetzt vorab und stellt die Mail unverändert zu, ohne Signatur. Im Protokoll steht sie als Fallback.
