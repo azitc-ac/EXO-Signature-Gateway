@@ -28,6 +28,9 @@ KOPF_HERKUNFT = "X-MS-Exchange-CrossTenant-FromEntityHeader"
 INTERN, AUSSEN, UNBESTAETIGT = "intern", "aussen", "unbestaetigt"
 
 von_aussen: contextvars.ContextVar[bool] = contextvars.ContextVar("absender_von_aussen", default=False)
+# Über den Connector gekommen und nicht von außen: Nur solche Post darf der Rückweg im Modus smtp per Graph als das
+# Postfach neu versenden (Gruppen). Geräte und angemeldete Einlieferungen setzen ihren Absender selbst.
+aus_exchange: contextvars.ContextVar[bool] = contextvars.ContextVar("absender_aus_exchange", default=False)
 # Ein Administrator hat die zurückgehaltene Mail freigegeben: nicht noch einmal anhalten.
 freigegeben: contextvars.ContextVar[bool] = contextvars.ContextVar("absender_freigegeben", default=False)
 

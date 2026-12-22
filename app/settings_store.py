@@ -322,6 +322,9 @@ DEFAULTS: dict = {
     # REINJECT_MODE) — Exchange sendet dann aus dem eigenen Haus, SPF/DKIM/DMARC
     # greifen ohne DNS-Eintrag fürs Gateway. Vorgabe an; Abschalter in „Erweitert".
     "IDENT_DELIVER_VIA_GRAPH": True,
+    # Modus smtp: Post an Microsoft-365-Gruppen, die nur interne Absender annehmen, per Graph zurückgeben
+    # (exo_gruppen). Über den Smarthost gilt sie als extern, die Gruppe weist sie mit 550 5.7.193 ab.
+    "GRUPPEN_VIA_GRAPH": True,
     # Zuletzt für eine Sende-Identität gewählte Domäne — Vorauswahl im
     # Domänen-Dropdown der nächsten Identität (die Shared-Mailbox-Adresse ist
     # `login@domäne`). Keine Freischaltung, nur ein Komfortwert.

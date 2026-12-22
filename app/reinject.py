@@ -136,6 +136,17 @@ def _header_recipients(content_bytes: bytes) -> list[str]:
         return []
 
 
+def _persoenliches_postfach(mail_from: str, content_bytes: bytes) -> bool:
+    """Umschlag UND From sind ein persönliches Postfach. Als geteiltes Postfach verliert der Graph-Versand die eigenen
+    X-Kopfzeilen; ohne X-Sig-Applied liefe die Mail ein zweites Mal durchs Gateway."""
+    import email as _em
+    import email.utils as _eu
+
+    import exo_mailboxes
+    von = _eu.parseaddr(str(_em.message_from_bytes(content_bytes).get("From") or ""))[1]
+    return all(exo_mailboxes.ist_geteilt(a) is False for a in (mail_from, von))
+
+
 def _nur_im_umschlag(rcpt_tos: list[str], content_bytes: bytes) -> list[str]:
     """Empfänger, die in keinem Kopf stehen: Blindkopie oder Mitglieder eines aufgelösten Verteilers."""
     kopf = set(_header_recipients(content_bytes))
@@ -607,6 +618,26 @@ def _senden(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
             log.warning("Identitätspost: Graph-Versand fehlgeschlagen für %s — "
                         "Rückfall auf Modus %s (ohne SPF-Vorteil)", mail_from, mode)
             # fällt durch zum normalen Modus-Pfad unten
+
+    # ── Modus smtp: Gruppen, die nur interne Absender annehmen ───────────────
+    # Der Smarthost-Weg gilt für Exchange als extern, die Gruppe weist die Post mit 550 5.7.193 ab. Graph gibt sie als
+    # interne Post zurück. Der ganze Teil geht so, nicht nur die Gruppe: Sonst fehlten den Mitgliedern die übrigen
+    # Empfänger im Kopf. Scheitert Graph, bleibt es beim Smarthost; die übrigen Empfänger bekommen die Mail dann.
+    if mode == "smtp" and _sender_internal and absender_echt.aus_exchange.get():
+        import exo_gruppen
+        if exo_gruppen.noetig() and exo_gruppen.nur_intern(rcpt_tos):
+            if _persoenliches_postfach(mail_from, content_bytes):
+                import graph_reinject
+                if graph_reinject.send_via_graph_mime(mail_from, rcpt_tos, content_bytes):
+                    stats.increment("graph_api_calls")
+                    stats.increment("gruppe_graph")
+                    return WEG_GRAPH_MIT_KOPIE
+                log.warning("Post an eine nur-interne Gruppe: Graph gescheitert für %s — Smarthost, die Gruppe weist "
+                            "sie voraussichtlich ab", mail_from)
+            else:
+                log.info("Post an eine nur-interne Gruppe von %s: geteiltes Postfach — Smarthost, die Gruppe weist "
+                         "sie voraussichtlich ab", mail_from)
+            stats.increment("gruppe_smarthost")
 
     _geteilt = _is_bifurcated(rcpt_tos, content_bytes)
     # Wer nur im Umschlag steht (Blindkopie), darf in keinem Kopf auftauchen. Nur SMTP trennt beides; Graph liest die

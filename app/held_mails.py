@@ -303,6 +303,8 @@ def _hold(sender: str, recipients: list[str], raw_bytes: bytes,
     import absender_echt
     if absender_echt.von_aussen.get():
         entry["von_aussen"] = True
+    if absender_echt.aus_exchange.get():
+        entry["aus_exchange"] = True
     # Nur der Zustellfehler-Grund bekommt einen Auto-Retry-Zeitplan; Wartungsmodus-
     # Mails werden bewusst manuell freigegeben.
     if reason == "delivery_failed":
@@ -394,7 +396,9 @@ def zustellen(mail_id: str) -> object:
     import gesendete_kopie
     import reinject
     von, an, roh = get_raw(mail_id) or ("", [], b"")
-    with absender_echt.gilt(absender_echt.von_aussen, bool(_eintrag(mail_id).get("von_aussen"))):
+    eintrag = _eintrag(mail_id)
+    with absender_echt.gilt(absender_echt.von_aussen, bool(eintrag.get("von_aussen"))), \
+            absender_echt.gilt(absender_echt.aus_exchange, bool(eintrag.get("aus_exchange"))):
         return gesendete_kopie.senden(lambda: reinject.send(von, an, roh, queue_on_failure=False))
 
 

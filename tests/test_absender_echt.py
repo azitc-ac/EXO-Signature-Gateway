@@ -177,3 +177,21 @@ def test_aufgabe_nennt_wartende(tmp_path, monkeypatch):
     held_mails.hold(MAX, [INTERN], _roh(AUSSEN), reason=ae.GRUND)
     p = abnahme._absender_unbestaetigt()
     assert p["zustand"] == abnahme.OFFEN and "1 Mail wartet" in p["befund"]
+
+
+@pytest.mark.parametrize("kopf, vom_geraet, soll", [(HOSTED, False, True), (HYBRID, False, True),
+                                                    (AUSSEN_ECHT, False, False), (HOSTED, True, False)])
+def test_nur_post_vom_connector_gilt_als_aus_exchange(lage, monkeypatch, kopf, vom_geraet, soll):
+    """Ein Gerät kann sich Exchange-Kopfzeilen selbst schreiben; für den Graph-Weg an Gruppen zählt das nicht."""
+    import smtp_acl
+    import smtp_relay
+    gemerkt = []
+    monkeypatch.setattr(reinject, "send", lambda *a, **kw: gemerkt.append(ae.aus_exchange.get()))
+    monkeypatch.setattr(smtp_acl, "is_allowed", lambda ip: True)
+    monkeypatch.setattr(smtp_relay, "ist_vorgelagertes_gateway", lambda ip: False)
+    monkeypatch.setattr(smtp_relay, "ist_relay_quelle", lambda ip: vom_geraet)
+    monkeypatch.setattr(smtp_relay, "pruefe", lambda *a: (True, "", ""))
+    sitzung = _Sitzung()
+    sitzung.peer = ("192.0.2.7", 25)
+    asyncio.run(handler.SignatureHandler().handle_DATA(None, sitzung, _Umschlag(MAX, [EXTERN], _roh(kopf))))
+    assert gemerkt == [soll]

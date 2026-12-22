@@ -488,6 +488,9 @@ def _eingang_rows(dval) -> str:
         abgelegt, m = dval("eingang_graph") + dval("eingang_imap"), dval("gemischt_ersatzweg")
         zeilen += _row("Eingang über Ersatzweg zugestellt", f"{e} von {abgelegt + e}", "#e67e22" if e else "")
         zeilen += _row("Gemischte Empfänger oder Blindkopie nicht über Port 587", f"{m} von {g587 + m}", "#e67e22" if m else "")
+    if settings_store.reinject_mode() == "smtp" and settings_store.get("GRUPPEN_VIA_GRAPH") is not False:
+        g, s = dval("gruppe_graph"), dval("gruppe_smarthost")
+        zeilen += _row("Post an nur-interne Gruppen über Graph", f"{g} von {g + s}", "#e67e22" if s else "")
     if dval("smime_unbestaetigt"):
         zeilen += _row("Signatur nicht bestätigt (entfernt, Warnvermerk)",
                        dval("smime_unbestaetigt"), "#e67e22")

@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.84 — 2026-12-22 — Modus SMTP: Post an nur-interne Microsoft-365-Gruppen kommt an
+
+- Im Modus SMTP kam Post an Microsoft-365-Gruppen mit der Standardeinstellung „nur Absender aus der Organisation“ mit `550 5.7.193` zurück. Exchange wertet Post, die das Gateway per SMTP zurückgibt, als extern. Das Gateway gibt sie jetzt per Graph zurück, dann gilt sie als intern.
+- Das Gateway liest dafür alle 45 Minuten, welche Gruppen so eingestellt sind. Eine neue Gruppe erkennt es nach höchstens einer Stunde. Am Connector und an den Gruppen ändert sich nichts.
+- Scheitert Graph, geht die Post wie bisher über SMTP. Der Tagesbericht nennt beide Zahlen.
+- Bekannte Einschränkung: Post aus einem geteilten Postfach an eine solche Gruppe kommt weiterhin zurück. Post von Geräten am SMTP-Relay ebenso, denn deren Absender ist nicht von Exchange bestätigt.
+- Abschalten: *Erweitert → Post an Microsoft-365-Gruppen über Graph zustellen*.
+
+**Zu tun:** Nichts.
+
 ## v1.17.83 — 2026-12-22 — Blindkopie bleibt in den Graph-Modi verdeckt
 
 - In den Modi Graph und Graph++ konnte ein Blindkopie-Empfänger im An-Feld stehen und war damit für alle Empfänger sichtbar. Graph kennt keinen getrennten Umschlag, und das Gateway trug Empfänger ohne Kopfzeile unter „An“ ein. Sie stehen jetzt nur noch im Bcc-Feld.

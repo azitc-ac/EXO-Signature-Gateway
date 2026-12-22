@@ -1043,12 +1043,14 @@ class SignatureHandler:
             # Eigene Absenderadresse, aber von außen angenommen? Nur auf dem Exchange-Weg: Geräte und angemeldete
             # Einlieferungen schreiben ihre Kopfzeilen selbst.
             _von_aussen = False
+            _vom_connector = bool(peer_ip) and not aus_relay_netz and not _ident and not _notfall_eingang
             if not aus_relay_netz and not _ident and not _notfall_eingang:
                 _echt_lage = absender_echt.einstufen(sender, msg)
                 _von_aussen = _echt_lage != absender_echt.INTERN
                 if _von_aussen:
                     stats.increment("absender_eigen_extern")
             absender_echt.von_aussen.set(_von_aussen)
+            absender_echt.aus_exchange.set(_vom_connector and not _von_aussen)
             # Kopfzeilen nur auf Stufe DEBUG — zur Fehlersuche, etwa ob bei
             # „Senden als“ aus einem geteilten Postfach die Person noch erkennbar
             # ist (Sender, X-MS-Exchange-…). Werte gekürzt, Zeilenumbrüche raus.

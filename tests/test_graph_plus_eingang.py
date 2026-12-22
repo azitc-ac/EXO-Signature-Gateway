@@ -141,7 +141,7 @@ def test_tagesbericht_schweigt_im_imap_weg(umgebung):
 def test_tagesbericht_nennt_unbestaetigte_signaturen(umgebung):
     umgebung["werte"]["REINJECT_MODE"] = "smtp"
     assert "Signatur nicht bestätigt" in notification._eingang_rows(_dval({"smime_unbestaetigt": 2}))
-    assert notification._eingang_rows(_dval({})) == ""
+    assert "Signatur nicht" not in notification._eingang_rows(_dval({}))
 
 
 # ── Betreff-Vermerk ───────────────────────────────────────────────────────────

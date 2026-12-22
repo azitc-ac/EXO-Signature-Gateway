@@ -155,7 +155,8 @@ def test_aussenerreichbarkeit_und_zertifikat_bleiben_pflicht():
 # datei → (Treffer, Behandlung). „behandelt“: Der Modus „addin“ wird dort
 # ausdrücklich berücksichtigt. „ausnahme“: begründet unverändert richtig.
 STELLEN = {
-    "app/notification.py": (6, "ausnahme: eigene Post (auch Portal-Antworten) geht im Modus smtp über den Smarthost, sonst (auch addin) per Graph; Graph++-Ablage entfällt"),
+    "app/notification.py": (7, "ausnahme: eigene Post (auch Portal-Antworten) geht im Modus smtp über den Smarthost, sonst (auch addin) per Graph; Graph++-Ablage entfällt"),
+    "app/exo_gruppen.py": (1, "ausnahme: nur im Modus smtp; addin liefert keine Post"),
     "app/smtp_relay.py": (1, "ausnahme: Relay verlangt smtp, jeder andere Modus lehnt ab"),
     "app/exo_mailboxes.py": (1, "ausnahme: Hybrid-Nutzer nur im Modus smtp wirksam"),
     "app/setup_wizard.py": (5, "ausnahme: Postfach-Einstellungen/IMAP/FullAccess nur Graph(++); addin braucht sie nicht"),

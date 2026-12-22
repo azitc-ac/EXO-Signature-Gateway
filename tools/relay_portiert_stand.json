@@ -128,6 +128,9 @@
  "app/setup_wizard.py": {
   "run_post_auth_setup": [
    "einstellung"
+  ],
+  "sendas_noetig": [
+   "einstellung"
   ]
  },
  "app/smtp_acl.py": {

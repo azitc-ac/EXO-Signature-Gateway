@@ -455,6 +455,32 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
   </div>
 </div>
 
+<!-- ── Nur-interne Gruppen: Zustellweg im Modus smtp ───────────────────────── -->
+<div class="wizard-step" style="border-color:#78716c22;margin-bottom:20px">
+  <div class="step-header">
+    <span class="step-badge" style="background:#0369a1;font-size:10px">Graph</span>
+    <span class="step-title">Post an Microsoft-365-Gruppen über Graph zustellen</span>
+  </div>
+  <div class="step-body">
+    <p style="font-size:13px;color:#555;margin-bottom:14px;line-height:1.6">
+      Wirkt nur im Modus <strong>SMTP Port 25</strong>. Viele Gruppen nehmen nur Absender aus der eigenen Organisation an.
+      Post, die das Gateway per SMTP zurückgibt, gilt für Exchange als extern, und die Gruppe weist sie mit
+      <code>550 5.7.193</code> ab. Über Graph kommt sie an.
+    </p>
+    <div class="settings-row">
+      <label class="checkbox-label">
+        <input type="checkbox" id="gruppen-graph" {% if s.GRUPPEN_VIA_GRAPH %}checked{% endif %}
+               onchange="saveGruppenGraph()"> Post an solche Gruppen über Graph zustellen
+      </label>
+      <span id="gruppen-graph-result" style="font-size:12px"></span>
+    </div>
+    <p class="hint" style="margin-bottom:0">
+      Standardmäßig <strong>an</strong>. Gilt nicht für geteilte Postfächer als Absender: Ihre Post an solche Gruppen kommt
+      weiterhin zurück. Eine neu angelegte Gruppe erkennt das Gateway nach höchstens einer Stunde.
+    </p>
+  </div>
+</div>
+
 <!-- ── SMTP-Smarthost (Port 25) ───────────────────────────────────────────── -->
 <div class="wizard-step" style="border-color:#78716c22;margin-bottom:20px">
   <div class="step-header">
@@ -1649,6 +1675,13 @@ async function saveGraphFallback() {
   wacheFertig('graph-fallback-btn', await savePartial(
     {GRAPH_SMTP_FALLBACK: document.getElementById('graph-smtp-fallback').checked},
     'graph-fallback-result', 'advanced:graphFallback'));
+}
+</script>
+
+<script>
+async function saveGruppenGraph() {
+  await savePartial({GRUPPEN_VIA_GRAPH: document.getElementById('gruppen-graph').checked},
+                    'gruppen-graph-result', 'advanced:gruppenGraph');
 }
 </script>
 

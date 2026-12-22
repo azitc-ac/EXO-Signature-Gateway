@@ -170,6 +170,8 @@ KEYS = (
     # Graph++: Eingang nicht abgelegt, sondern über einen Ersatzweg zugestellt; gemischte Empfänger über Port 587
     # bzw. über Graph, weil 587 nicht ging (reinject).
     "eingang_ersatzweg", "gemischt_587", "gemischt_ersatzweg",
+    # Modus smtp: Post an Gruppen, die nur interne Absender annehmen — per Graph bzw. doch über den Smarthost
+    "gruppe_graph", "gruppe_smarthost",
     # Eigene Absenderadresse, aber von außen angenommen (absender_echt); davon angehalten.
     "absender_eigen_extern", "absender_unbestaetigt",
     # #nogw im Betreff: unberührt durchgereicht (handler, Tagesbericht).

@@ -350,6 +350,7 @@ REGISTER: dict[str, E] = {
     "SMTP_RELAY_ENABLED": E(art=OPTION, ort="setup.html"),
     "SUBMISSION_ENABLED": E(art=OPTION, ort="relay.html"),
     "IDENT_DELIVER_VIA_GRAPH": E(art=OPTION, ort="advanced.html"),
+    "GRUPPEN_VIA_GRAPH": E(art=OPTION, ort="advanced.html"),
     # Wird nicht über ein Formular gespeichert, sondern serverseitig beim Anlegen
     # einer Sende-Identität als Vorauswahl gemerkt — deshalb der Endpunkt als Ort.
     "RELAY_IDENT_DEFAULT_DOMAIN": E(art=OPTION, ort="/api/relay/identitaet"),

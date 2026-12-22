@@ -86,6 +86,7 @@ CONTEXTVAR_VORGABEN = {
     ("bilanz", "_pause"): False,
     ("gesendete_kopie", "_lauf"): None,
     ("absender_echt", "von_aussen"): False,
+    ("absender_echt", "aus_exchange"): False,
     ("absender_echt", "freigegeben"): False,
     ("smtp_senden", "_laufend"): None,
     ("reinject", "_umleitung"): None,
