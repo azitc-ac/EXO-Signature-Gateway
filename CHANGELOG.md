@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.54 — 2026-12-22 — Update-Dienst: Dateien gehören wieder dem Besitzer des Ordners
+
+- Der Update-Dienst läuft als root. Dateien, die er beim Aktualisieren anlegt, gehörten bisher root; danach scheiterten `git pull` und ähnliche Befehle unter dem eigenen Konto an fehlenden Rechten. Nach jedem Lauf gehen sie jetzt an den Besitzer des Installationsordners zurück. `data/`, `certs/`, `templates/` und nicht versionierte Dateien bleiben unberührt.
+
+**Zu tun:** Nichts. Der Update-Dienst korrigiert vorhandene Dateien nach dem Update von selbst.
+
 ## v1.17.53 — 2026-12-22 — CASTLE: gescheiterte Erneuerung wird wiederholt und gemeldet
 
 - Bei einer Erneuerung über CASTLE muss das alte Zertifikat widerrufen sein, bevor das neue bestellt wird. Antwortet CASTLE dann mit einem Serverfehler oder gar nicht, gibt das Gateway die Bestellung jetzt bis zu fünfmal neu auf, verteilt über gut 15 Minuten und auch über einen Neustart hinweg. Bisher blieb das Postfach nach einem einzigen Fehler ohne gültiges Zertifikat. Lehnt CASTLE die Bestellung ab, wird nicht wiederholt.

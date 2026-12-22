@@ -10,6 +10,7 @@
 #   nightly  Zweig `nightly` (täglich 23:59 Berlin der letzte grüne main-Stand,
 #            .github/workflows/nightly.yml)
 #   main     Entwicklungsstand
+#   besitz   nichts auschecken, nur den Besitzer angleichen (Start des Update-Dienstes)
 #
 # Die Erstinstallation klont main. Ohne diesen Schritt bliebe sie dort, obwohl
 # neue Installationen auf dem Kanal Stabil (release) stehen, und ihr erster
@@ -22,7 +23,29 @@ ZIEL="${2:-}"
 REPO="$(cd "$(dirname "$0")" && pwd)"
 cd "$REPO"
 
-if [ "$KANAL" = "release" ]; then
+# Der Update-Dienst läuft als root. Was git dabei anlegt, gehörte sonst root, und der Betreiber könnte im
+# eigenen Ordner weder `git pull` noch `git status` ausführen. Nach jedem Lauf — auch einem gescheiterten —
+# geht alles, was dem ausführenden Konto gehört, an den Besitzer des Ordners zurück: .git ganz, sonst nur
+# versionierte Dateien und ihre Ordner. data/, certs/ und templates/ gehören dem Container und bleiben unberührt.
+# Nicht `git` selbst als Besitzer starten: Liegt schon etwas von root im Ordner, scheiterte daran das Update.
+besitz_angleichen() {
+  local wir soll
+  wir=$(id -u)
+  soll=$(stat -c '%u:%g' "$REPO" 2>/dev/null) || return 0
+  [ "${soll%%:*}" != "$wir" ] || return 0
+  {
+    find "$REPO/.git" -uid "$wir" -exec chown -h "$soll" {} + &&
+    { git ls-files -z -- . ':!data' ':!certs' ':!templates'
+      git ls-tree -r -d -z --name-only HEAD -- | grep -zvE '^(data|certs|templates)(/|$)' || true; } \
+      | xargs -0 sh -c 'wir=$1; soll=$2; shift 2; [ $# -eq 0 ] || find "$@" -maxdepth 0 -uid "$wir" -exec chown -h "$soll" {} +' sh "$wir" "$soll"
+  } 2>/dev/null || echo "WARNUNG: Besitzer der Dateien in $REPO nicht vollständig angeglichen"
+  return 0
+}
+trap besitz_angleichen EXIT
+
+if [ "$KANAL" = "besitz" ]; then
+  exit 0                                  # der Abgleich läuft beim Beenden
+elif [ "$KANAL" = "release" ]; then
   # --force: Ein Tag, das auf dem Server neu gesetzt wurde (etwa nach einer
   # Bereinigung der Historie), wird übernommen. Ohne --force weist git es mit
   # „would clobber existing tag“ ab, behält die alte Fassung und endet mit 1.

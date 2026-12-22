@@ -46,6 +46,9 @@ container_aktualisieren() {
 
 export HOME="${HOME:-/root}"
 git config --global --add safe.directory "$REPO" 2>/dev/null || true
+# Von früheren Läufen als root angelegte Dateien dem Besitzer des Ordners zurückgeben. Der Dienst startet nach
+# jedem Update neu; bestehende Installationen sind damit nach dem ersten Update in Ordnung.
+bash "$REPO/stand-auschecken.sh" besitz || true
 
 # Compose-Variante des HOSTS ermitteln: v2 ("docker compose") bevorzugt, sonst
 # v1 ("docker-compose"). ⚠️ Der Watcher läuft als root; das v2-Plugin kann

@@ -11,6 +11,7 @@ auch einen, dessen CI noch läuft oder rot ist. Deshalb:
    main behandeln würde.
 """
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -209,6 +210,59 @@ def test_watcher_reicht_die_zielversion_durch(mit_releases):
     r = subprocess.run(["bash", "-c", skript], capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
     assert (mit_releases / "VERSION").read_text().strip() == "1.9.0"
+
+
+# ── Besitzer: git läuft als root, der Ordner gehört dem Betreiber ─────────────
+
+def _mit_fremdem_besitzer(repo, tmp_path, *args, ordner="4242:4343"):
+    """Das ausführende Konto spielt root; der Ordner gehört laut `stat` einem anderen. `chown` wird mitgeschrieben."""
+    bin_ = tmp_path / "bin"
+    bin_.mkdir(exist_ok=True)
+    log = tmp_path / "chown.log"
+    log.write_text("")
+    (bin_ / "stat").write_text(f"#!/bin/sh\necho {ordner}\n")
+    (bin_ / "chown").write_text(f'#!/bin/sh\nfor a in "$@"; do echo "$a" >> "{log}"; done\n')
+    for f in bin_.iterdir():
+        f.chmod(0o755)
+    r = subprocess.run(["bash", str(repo / "stand-auschecken.sh"), *args], capture_output=True, text=True,
+                       env={**os.environ, "PATH": f"{bin_}:{os.environ['PATH']}"})
+    return r, log.read_text().splitlines()
+
+
+@pytest.fixture
+def mit_containerordnern(mit_releases):
+    for o in ("data", "certs", "templates", "app/tief"):
+        (mit_releases / o).mkdir(parents=True)
+        (mit_releases / o / "mit leer.txt").write_text("x")
+    _git("add", "templates", "app", cwd=mit_releases)
+    _git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "x", cwd=mit_releases)
+    (mit_releases / "eigene-notiz.txt").write_text("nicht versioniert")
+    return mit_releases
+
+
+@pytest.mark.parametrize("args, code", [(["besitz"], 0), (["main"], 0), (["release", "7.7.7"], 1)])
+def test_dateien_gehen_an_den_besitzer_des_ordners(mit_containerordnern, tmp_path, args, code):
+    r, ziele = _mit_fremdem_besitzer(mit_containerordnern, tmp_path, *args)
+    assert r.returncode == code, r.stdout + r.stderr              # der Abgleich ändert den Ausgang nie
+    assert "WARNUNG: Besitzer" not in r.stdout
+    assert "4242:4343" in ziele and "-h" in ziele                 # Verknüpfungen nicht folgen
+    assert str(mit_containerordnern / ".git" / "HEAD") in ziele and "VERSION" in ziele
+    assert not [z for z in ziele if z.startswith(("data", "certs", "templates", "eigene"))], ziele
+    if args != ["main"]:                                          # main setzt den Zusatz-Commit zurück
+        assert {"app", "app/tief", "app/tief/mit leer.txt"} <= set(ziele)
+
+
+def test_eigener_ordner_bleibt_wie_er_ist(mit_containerordnern, tmp_path):
+    r, ziele = _mit_fremdem_besitzer(mit_containerordnern, tmp_path, "besitz", ordner=f"{os.getuid()}:1")
+    assert r.returncode == 0 and ziele == []
+
+
+def test_update_dienst_gleicht_beim_start_an():
+    """Bestehende Installationen: Der Dienst startet nach dem Update neu und repariert dann."""
+    text = (WURZEL / "update-watcher.sh").read_text(encoding="utf-8")
+    assert text.index('stand-auschecken.sh" besitz || true') < text.index("while true; do")
+    assert 'exec "$0"' in text
+    assert os.access(WURZEL / "update-watcher.sh", os.X_OK), "exec braucht das Ausführrecht"
 
 
 def test_erstinstallation_startet_auf_dem_letzten_release():
