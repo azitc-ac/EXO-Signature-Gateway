@@ -313,7 +313,7 @@ Ein eigenes App-Paket legt den Self-Service als App links unter **Apps** ab — 
 
 ## Zertifikat importieren
 
-Import per PKCS12-Bundle (.p12 / .pfx) oder automatisch über die konfigurierte Zertifizierungsstelle (Auto-Enroll). Ausgehende Mails werden signiert, sobald ein Standardzertifikat vorliegt. Empfohlen: Schlüssel in **Azure Key Vault** migrieren (Einstellungen → S/MIME) — dort verlässt der private Schlüssel nie den HSM-Speicher. Benutzer werden unter Postfächer aktiviert.
+Import per PKCS12-Bundle (.p12 / .pfx) oder über die gewählte Zertifizierungsstelle mit „Zertifikat bestellen“. Ausgehende Mails werden signiert, sobald ein Standardzertifikat vorliegt. Empfohlen: Schlüssel in **Azure Key Vault** migrieren (Einstellungen → S/MIME) — dort verlässt der private Schlüssel nie den HSM-Speicher. Benutzer werden unter Postfächer aktiviert.
 
 ## Zertifikate aus Post: nicht übernommen
 

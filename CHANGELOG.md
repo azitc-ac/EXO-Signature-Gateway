@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.60 — 2026-12-22 — S/MIME: der Bestellknopf heißt überall „Zertifikat bestellen“
+
+- Bei Postfächern mit Zertifikat hieß derselbe Knopf „Auto-Enroll“. Er ist auch nicht mehr ausgegraut, wenn der Bezugsweg nicht selbst bestellen kann: Ein Klick öffnet die Einstellungen des Postfachs, dort wählst du den Weg.
+- Der Hinweis auf ablaufende Zertifikate ohne automatische Erneuerung nennt jetzt diesen Knopf.
+
+**Zu tun:** Nichts.
+
 ## v1.17.59 — 2026-12-22 — Zertifikats-Mails: auch bei später Bestätigung vollständig ersetzt
 
 - Das Gateway ersetzt die Mails der Zertifizierungsstelle durch eine eigene Erfolgsmail und sucht sie jetzt ab der Bestellung. Bisher begann die Suche 15 Minuten vor der Bestätigung: Kam die Bestätigung später, etwa weil die Einwilligung zunächst fehlte, blieben die Mails im Posteingang liegen. Das gilt für Bestellungen über den Hub und über CASTLE.

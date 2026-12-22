@@ -188,7 +188,7 @@
       <!-- ⚠️ Der KOPF ist der Umschalter, nicht ein Pfeil daneben: Klick auf
            die Zeile klappt die Zertifikate auf, Klick auf „…“ zusätzlich
            Lifecycle / Auto-Enroll-Einstellungen.
-           Die Knöpfe im Kopf (Importieren, Auto-Enroll) dürfen dabei nicht
+           Die Knöpfe im Kopf (Importieren, Zertifikat bestellen) dürfen dabei nicht
            mitschalten — `_zeileUmschalten` prüft deshalb, ob der Klick aus
            einem Bedienelement kam. -->
       <div class="user-hdr" onclick="_zeileUmschalten(event, this)" style="cursor:pointer">
@@ -212,28 +212,17 @@
           {% set _backend_info = (backends | selectattr('name','equalto',_backend_name) | list | first) or {} %}
           {% set _sperre = bezug_gesperrt.get(u.email, '') if _backend_info.get('liest_postfach') else '' %}
           {% set _can_auto = _backend_info.get('auto', false) and _backend_info.get('ready', false) and not _sperre %}
-          {% if not has_certs %}
-          {# Ohne Zertifikat der sichtbare Weg zur Einzelbestellung. Kann der
-             Bezugsweg nicht selbst bestellen, klappt der Knopf die Einstellungen
-             auf, statt ausgegraut zu sein — dort wird der Weg gewählt. #}
+          {# Ein Name für einen Vorgang, mit und ohne Zertifikat. Kann der Bezugsweg
+             nicht selbst bestellen, klappt der Knopf die Einstellungen auf, statt
+             ausgegraut zu sein — dort wird der Weg gewählt. Gegenstück beim
+             Umstellen des Bezugswegs: _onBackendChange. #}
           <button id="ae-btn-{{ u.email | replace('@','_') | replace('.','_') }}"
                   class="btn secondary btn-sm"
                   {% if _can_auto %}onclick="startAutoEnroll({{ u.email|tojson|forceescape }},this)"
-                  {% elif _sperre %}onclick="_zeileMehr(event, this)"
-                  title="{{ _sperre }}"
                   {% else %}onclick="_zeileMehr(event, this)"
-                  title="Erst einen Bezugsweg wählen — „{{ _backend_info.get('label', _backend_name) }}“ bestellt nicht selbst"{% endif %}>
+                  title="{% if _sperre %}{{ _sperre }}{% elif _backend_info.get('auto') and not _backend_info.get('ready') %}{{ _backend_info.get('not_ready_reason') or 'Bezugsweg noch nicht vollständig eingerichtet' }}{% else %}Erst einen Bezugsweg wählen — „{{ _backend_info.get('label', _backend_name) }}“ bestellt nicht selbst{% endif %}"{% endif %}>
             Zertifikat bestellen
           </button>
-          {% else %}
-          <button id="ae-btn-{{ u.email | replace('@','_') | replace('.','_') }}"
-                  class="btn secondary btn-sm"
-                  {% if _can_auto %}onclick="startAutoEnroll({{ u.email|tojson|forceescape }},this)"
-                  {% else %}disabled style="opacity:.45;cursor:not-allowed"
-                  title="{% if _sperre %}{{ _sperre }}{% elif _backend_info.get('auto') and not _backend_info.get('ready') %}{{ _backend_info.get('not_ready_reason') or 'Backend noch nicht vollständig konfiguriert' }}{% else %}Backend „{{ _backend_info.get('label', _backend_name) }}“ unterstützt kein Auto-Enroll{% endif %}"{% endif %}>
-            Auto-Enroll
-          </button>
-          {% endif %}
           {% if kv_configured %}
             {% set local_keys = u.certs | selectattr("has_local_key") | list %}
             {% if local_keys | length > 0 and (u.certs | length - local_keys | length) > 0 %}
@@ -253,7 +242,7 @@
         <!-- ⚠️ Die Statusmeldung der Zertifizierungsstelle steht UNTER der
              Kopfzeile, nicht darin: Ein Fehlertext von mehreren hundert
              Zeichen (die vollständige Fehlerseite der CA) drückte sonst in der
-             Knopfleiste „Importieren", „Auto-Enroll" und „…" auseinander. Hier hat sie die volle
+             Knopfleiste „Importieren", „Zertifikat bestellen" und „…" auseinander. Hier hat sie die volle
              Breite und verhält sich wie die Bestellungs-Box darüber. -->
         <div id="acme-status-{{ u.email | replace('@','_') | replace('.','_') }}"
              class="acme-status"></div>
@@ -791,7 +780,7 @@ function _lcResultEl(email) {
   const id = 'lc-result-' + email.replace(/@/g,'_').replace(/\./g,'_');
   const el = document.getElementById(id);
   // Result lives inside the collapsible Lifecycle-Bereich — auto-expand it so
-  // errors/success messages from the always-visible Auto-Enroll button aren't
+  // errors/success messages from the always-visible “Zertifikat bestellen” button aren't
   // silently hidden in a collapsed <details>.
   const details = el && el.closest('details.lifecycle-section');
   if (details) details.open = true;
@@ -819,7 +808,7 @@ function _acmeKey(email) { return email.replace(/@/g,'_').replace(/\./g,'_'); }
 // GANZEN Seite auf null.
 //
 // Maskieren allein genügt nicht: Der Text ist oft mehrere hundert Zeichen lang
-// und drückte sonst in der Knopfleiste „Importieren", „Auto-Enroll" und „…"
+// und drückte sonst in der Knopfleiste „Importieren", „Zertifikat bestellen" und „…"
 // auseinander. Deshalb wird er AUFBEREITET: eine Zeile Kernaussage,
 // der Rest auf Wunsch.
 function _acmeFehlerKurz(roh) {
@@ -1424,25 +1413,19 @@ function _onBackendChange(email, backend) {
   const ssBox = document.querySelector(`.lc-selfservice-box[data-email=”${CSS.escape(email)}”]`);
   if (ssBox) ssBox.style.display = nurManuell ? '' : 'none';
   const info = _BACKEND_CAPS.find(b => b.name === backend) || {};
-  // Auto-enroll button
+  // Knopf „Zertifikat bestellen“ — dieselbe Regel wie in der Vorlage: nie ausgegraut.
   const key = email.replace(/@/g,'_').replace(/\./g,'_');
   const aeBtn = document.getElementById('ae-btn-' + key);
   if (aeBtn) {
     const canAuto = !!(info.auto && info.ready);
     if (canAuto) {
-      aeBtn.removeAttribute('disabled');
-      aeBtn.style.opacity = '';
-      aeBtn.style.cursor = '';
       aeBtn.title = '';
       aeBtn.onclick = () => startAutoEnroll(email, aeBtn);
     } else {
-      aeBtn.setAttribute('disabled', '');
-      aeBtn.style.opacity = '.45';
-      aeBtn.style.cursor = 'not-allowed';
       aeBtn.title = (info.auto && !info.ready)
-        ? (info.not_ready_reason || 'Backend noch nicht vollständig konfiguriert')
-        : `Backend „${info.label || backend}” unterstützt kein Auto-Enroll`;
-      aeBtn.onclick = null;
+        ? (info.not_ready_reason || 'Bezugsweg noch nicht vollständig eingerichtet')
+        : `Erst einen Bezugsweg wählen — „${info.label || backend}“ bestellt nicht selbst`;
+      aeBtn.onclick = ev => _zeileMehr(ev, aeBtn);
     }
   }
   // Auto-renew section

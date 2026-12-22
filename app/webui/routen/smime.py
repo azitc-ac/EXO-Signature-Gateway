@@ -565,7 +565,7 @@ async def api_acme_initiate(request: Request, email: str, user: str = Depends(_r
     backend_name = _ca.bezugsweg(ca_cfg)
     backend = _ca.get_backend(backend_name)
     if not backend.can_auto_renew():
-        raise HTTPException(400, f"Backend '{backend_name}' unterstützt kein Auto-Enroll")
+        raise HTTPException(400, f"Der Bezugsweg „{backend_name}“ bestellt nicht selbst — unter „…“ einen anderen wählen")
 
     # Guard: a mailbox must be activated for S/MIME before it may obtain a cert
     # (clean 400 here; also enforced in initiate_acme_order so nothing bypasses it).

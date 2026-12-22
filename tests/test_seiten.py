@@ -600,14 +600,21 @@ def test_abgelaufene_anmeldung_meldet_sich_im_popup(client, monkeypatch):
 # ── S/MIME: Zertifikat bestellen mit Standardbezugsweg ──────────────────────
 
 import re  # noqa: E402
+import subprocess  # noqa: E402
+import shutil  # noqa: E402
 
 _WEGE = [{"name": "castle_acme", "label": "CASTLE", "auto": True, "ready": True},
          {"name": "assisted_manual", "label": "Assistiert manuell", "auto": False, "ready": True}]
 
 
-def _smime_neu(client, monkeypatch, vorgabe):
+def _smime_neu(client, monkeypatch, vorgabe, mit_zertifikat=False):
     import ca_backends
     import settings_store
+    import smime_store
+    if mit_zertifikat:
+        zert = {"email": "neu@x.example", "slot_id": "s1", "is_default": True, "subject": "CN=neu", "issuer": "CN=CA",
+                "days_left": 100, "not_after": "2027-04-01", "expiry": "2027-04-01", "has_local_key": True}
+        monkeypatch.setattr(smime_store, "list_user_certs", lambda e: [zert] if e == "neu@x.example" else [])
     monkeypatch.setitem(settings_store._data, "MAILBOX_CONFIG",
                         {"g1": {"primary": "neu@x.example", "smime": True}})
     monkeypatch.setitem(settings_store._data, "CA_USER_CONFIG", {})
@@ -638,6 +645,47 @@ def test_ohne_vorgabe_oeffnet_der_knopf_die_einstellungen(client, monkeypatch):
     html, zeile, knopf = _smime_neu(client, monkeypatch, "")
     assert "_zeileMehr(event, this)" in knopf and "startAutoEnroll" not in knopf
     assert "disabled" not in knopf, "ausgegraut war die Sackgasse"
+
+
+@pytest.mark.parametrize("mit_zertifikat", [False, True])
+@pytest.mark.parametrize("vorgabe, aufruf", [("castle_acme", "startAutoEnroll("), ("", "_zeileMehr(event, this)")])
+def test_bestellknopf_heisst_mit_und_ohne_zertifikat_gleich(client, monkeypatch, mit_zertifikat, vorgabe, aufruf):
+    _html, zeile, knopf = _smime_neu(client, monkeypatch, vorgabe, mit_zertifikat)
+    assert ("kein Zertifikat</span>" in zeile) is not mit_zertifikat, "Testlage stimmt nicht"
+    beschriftung = zeile[zeile.index(knopf) + len(knopf):].split("</button>")[0].strip()
+    assert beschriftung == "Zertifikat bestellen"
+    assert aufruf in knopf and "disabled" not in knopf and "not-allowed" not in knopf
+
+
+def test_auto_enroll_ist_keine_knopfbeschriftung():
+    """Geschwister: Kein Knopf und kein Hinweis verweist auf Beschriftungen, die es nicht gibt."""
+    wurzel = Path(__file__).resolve().parent.parent
+    for p in sorted((wurzel / "app" / "webui" / "templates").glob("*.html")):
+        for m in re.finditer(r"<button\b[^>]*>(.*?)</button>", p.read_text(encoding="utf-8"), re.S):
+            assert "auto-enroll" not in m.group(1).lower(), f"{p.name}: {m.group(1).strip()[:60]}"
+    texte = (wurzel / "app" / "abnahme.py").read_text(encoding="utf-8")
+    assert "„Jetzt erneuern“" not in texte and "„Zertifikat bestellen“" in texte
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node fehlt")
+@pytest.mark.parametrize("weg, erwartet", [("castle_acme", "bestellen"), ("assisted_manual", "aufklappen"),
+                                           ("hub", "aufklappen")])
+def test_umstellen_des_bezugswegs_graut_den_knopf_nie_aus(weg, erwartet):
+    quelle = (Path(__file__).resolve().parent.parent / "app/webui/templates/smime.html").read_text(encoding="utf-8")
+    funktion = quelle[quelle.index("function _onBackendChange("):quelle.index("async function saveCaConfig(")]
+    js = f"""var ruf = '', knopf = {{ style: {{}}, title: '', attr: {{}}, setAttribute(k) {{ this.attr[k] = 1; }}, removeAttribute() {{}} }};
+    var _BACKEND_CAPS = [{{name: 'castle_acme', label: 'CASTLE', auto: true, ready: true}}, {{name: 'assisted_manual', label: 'Manuell'}},
+                         {{name: 'hub', label: 'Hub', auto: true, ready: false, not_ready_reason: 'Hub nicht verbunden'}}];
+    var CSS = {{ escape: x => x }}, document = {{ querySelector: () => null, getElementById: () => knopf }};
+    function startAutoEnroll() {{ ruf = 'bestellen'; }} function _zeileMehr() {{ ruf = 'aufklappen'; }}
+    {funktion}
+    _onBackendChange('a@x.example', '{weg}'); knopf.onclick({{}});
+    console.log(JSON.stringify([ruf, Object.keys(knopf.attr), knopf.style, knopf.title]));"""
+    aus = subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True, timeout=20)
+    ruf, attr, stil, titel = json.loads(aus.stdout)
+    assert ruf == erwartet and attr == [] and stil == {}
+    assert titel == {"castle_acme": "", "hub": "Hub nicht verbunden",
+                     "assisted_manual": "Erst einen Bezugsweg wählen — „Manuell“ bestellt nicht selbst"}[weg]
 
 
 def test_bestellung_ueber_vorgabe_haelt_den_weg_am_postfach_fest(client, monkeypatch):

@@ -645,7 +645,7 @@ def _ablauf_ohne_erneuerung() -> dict:
                   f"{_wort(len(offen), 'wird', 'werden')} nicht automatisch erneuert: "
                   + ", ".join(offen[:5]) + (" …" if len(offen) > 5 else "")
                   + ". Nach dem Ablauf gehen Mails dieser Postfächer unsigniert hinaus.",
-                  "S/MIME → beim Postfach „Jetzt erneuern“ oder „Automatisch erneuern“ setzen. "
+                  "S/MIME → beim Postfach „Zertifikat bestellen“ oder unter „…“ „Automatisch erneuern“ setzen. "
                   "Ist das Weglassen gewollt, erledigt sich der Punkt 30 Tage nach dem Ablauf.")
 
 
