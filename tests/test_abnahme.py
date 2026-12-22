@@ -155,7 +155,7 @@ def rollen(monkeypatch):
     stand = {"graph": _soll_rollen("Graph"), "exo": _soll_rollen("Exchange")}
     monkeypatch.setattr(graph_client, "frisches_app_token",
                         lambda *a: _jwt_mit_rollen(stand["graph"]))
-    monkeypatch.setattr(berechtigungen, "_rollen_im_cache", lambda: None)
+    monkeypatch.setattr(berechtigungen, "_rollen_im_cache", lambda *a: None)
     monkeypatch.setattr(berechtigungen, "exo_rollen", lambda: set(stand["exo"]))
     return stand
 

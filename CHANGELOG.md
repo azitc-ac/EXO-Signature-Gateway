@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.91 — 2026-12-23 — Neu erteilte Exchange-Rechte wirken sofort
+
+- Nach „Fehlende Berechtigungen erteilen“ zeigte die Einrichtung ein neues Exchange-Recht schon als erteilt, das Gateway arbeitete aber bis zu 90 Minuten mit einem älteren Token ohne dieses Recht weiter. Port 587 lehnte in dieser Zeit mit `535 5.7.3` ab, und die Post nahm den Ersatzweg über Graph. Das Gateway holt sich jetzt sofort ein neues Token, wie bisher schon bei Graph-Rechten.
+
+**Zu tun:** Nichts.
+
 ## v1.17.90 — 2026-12-23 — Eingeschränkter Zugriff: Postfach mit Alias-Adresse bleibt freigegeben
 
 - Ist der Zugriff der App eingeschränkt und steht ein Postfach nur mit einer Alias-Adresse in den Einstellungen, etwa als Benachrichtigungspostfach, fiel es beim Abgleich jedes zweite Mal aus der Liste. Exchange sperrte danach den Zugriff, und das Gateway konnte aus diesem Postfach nichts mehr senden. Seit v1.17.88 läuft der Abgleich alle sechs Stunden, der Fehler trat dadurch laufend auf.

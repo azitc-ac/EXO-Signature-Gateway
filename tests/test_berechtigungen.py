@@ -10,6 +10,8 @@ import asyncio
 import base64
 import json
 
+import pytest
+
 import berechtigungen
 import settings_store
 import setup_wizard
@@ -116,24 +118,28 @@ def test_graph_rollen_aus_frischem_token_nicht_aus_cache(monkeypatch):
     import graph_client
     monkeypatch.setattr(graph_client, "frisches_app_token", lambda *a: _jwt(["Mail.Send", "AppCatalog.Read.All"]))
     monkeypatch.setattr(graph_client, "_acquire_token", lambda: _jwt(["Mail.Send"]))
-    monkeypatch.setattr(berechtigungen, "_rollen_im_cache", lambda: {"Mail.Send"})
+    monkeypatch.setattr(berechtigungen, "_rollen_im_cache", lambda *a: {"Mail.Send"})
     monkeypatch.setattr(graph_client, "reset_msal_app", lambda: None)
     assert "AppCatalog.Read.All" in berechtigungen.graph_rollen()
 
 
-def test_neue_rolle_verwirft_betriebs_cache(monkeypatch):
+@pytest.mark.parametrize("abfrage, scope", [("graph_rollen", berechtigungen.GRAPH), ("exo_rollen", berechtigungen.EXCHANGE)])
+def test_neue_rolle_verwirft_betriebs_cache(monkeypatch, abfrage, scope):
     """Sieht die Prüfung mehr als das Betriebstoken, wird dessen Cache verworfen —
     sonst bekäme z. B. der Teams-Katalog bis zum Tokenablauf weiter 403."""
     import graph_client
     aufrufe = []
     monkeypatch.setattr(graph_client, "reset_msal_app", lambda: aufrufe.append(1))
     monkeypatch.setattr(graph_client, "frisches_app_token", lambda *a: _jwt(["A", "B"]))
-    monkeypatch.setattr(berechtigungen, "_rollen_im_cache", lambda: {"A"})
-    berechtigungen.graph_rollen()
+    im_betrieb = {berechtigungen.GRAPH: _jwt(["A", "B"]), berechtigungen.EXCHANGE: _jwt(["A", "B"]), scope: _jwt(["A"])}
+    monkeypatch.setattr(graph_client, "cache_token", lambda scopes: im_betrieb[scopes[0]])
+    getattr(berechtigungen, abfrage)()
     assert aufrufe == [1]
     aufrufe.clear()
-    monkeypatch.setattr(berechtigungen, "_rollen_im_cache", lambda: {"A", "B"})
-    berechtigungen.graph_rollen()
+    im_betrieb[scope] = _jwt(["A", "B"])
+    getattr(berechtigungen, abfrage)()
+    im_betrieb[scope] = None                                    # noch kein Token im Betrieb
+    getattr(berechtigungen, abfrage)()
     assert aufrufe == []
 
 

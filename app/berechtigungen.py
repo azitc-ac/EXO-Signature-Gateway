@@ -14,6 +14,9 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
+
+log = logging.getLogger(__name__)
 
 
 def token_rollen(token: str) -> set[str] | None:
@@ -34,41 +37,45 @@ def token_rollen(token: str) -> set[str] | None:
     return {str(r) for r in roles}
 
 
-def _rollen_im_cache() -> set[str] | None:
-    """Rollen des Graph-Tokens, das der Betrieb gerade benutzt — ohne Netzaufruf
+GRAPH, EXCHANGE = "https://graph.microsoft.com/.default", "https://outlook.office365.com/.default"
+
+
+def _rollen_im_cache(scope: str = GRAPH) -> set[str] | None:
+    """Rollen des Tokens, das der Betrieb gerade benutzt — ohne Netzaufruf
     (graph_client.cache_token — Cache des App-Pools)."""
     import graph_client
     try:
-        tok = graph_client.cache_token()
+        tok = graph_client.cache_token([scope])
     except Exception:                                          # noqa: BLE001
         return None
     return token_rollen(tok) if tok else None
 
 
-def graph_rollen() -> set[str] | None:
-    """Rollen in einem FRISCHEN Graph-Anwendungstoken; `None` ohne Token/Zugangsdaten.
+def _frische_rollen(scope: str) -> set[str] | None:
+    """Rollen in einem FRISCHEN Anwendungstoken; `None` ohne Token/Zugangsdaten.
 
     Frisch, nicht aus dem Cache: Eine eben erteilte Rolle stünde sonst bis zum
     Ablauf des Tokens nicht darin. Weicht das Ergebnis vom Token im Betrieb ab,
     wird dessen Cache verworfen — sonst sähe die Prüfung die Rolle, der Betrieb
-    (z. B. der Teams-Katalog) bekäme aber weiter 403."""
+    bekäme aber weiter eine Ablehnung (Graph 403, Port 587 „535 5.7.3“)."""
     import graph_client
-    token = graph_client.frisches_app_token()
+    token = graph_client.frisches_app_token(scope)
     if not token:
         return None
-    frisch = token_rollen(token)
-    alt = _rollen_im_cache()
+    frisch, alt = token_rollen(token), _rollen_im_cache(scope)
     if frisch is not None and alt is not None and alt != frisch:
         graph_client.reset_msal_app()
+        log.info("Anwendungsrechte geändert: neues Token für den Betrieb (%s)", scope.split("/")[2])
     return frisch
 
 
+def graph_rollen() -> set[str] | None:
+    return _frische_rollen(GRAPH)
+
+
 def exo_rollen() -> set[str] | None:
-    """Rollen im EXO-Token (Audience outlook.office365.com) — Exchange.ManageAsApp
-    und IMAP.AccessAsApp stehen NICHT im Graph-Token. `None` ohne Token."""
-    import graph_client
-    tok = graph_client.frisches_app_token("https://outlook.office365.com/.default")
-    return token_rollen(tok) if tok else None
+    """Exchange-Rollen (Exchange.ManageAsApp, IMAP.AccessAsApp, SMTP.SendAsApp) stehen NICHT im Graph-Token."""
+    return _frische_rollen(EXCHANGE)
 
 
 def status(nur: list[str] | None = None) -> list[dict]:
