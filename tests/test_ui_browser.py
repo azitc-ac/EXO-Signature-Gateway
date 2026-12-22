@@ -4960,3 +4960,35 @@ def test_debug_aufzeichnung_karte_sichtbar_ohne_ueberlauf(seite, thema, breite):
     if ziel:
         Path(ziel).mkdir(parents=True, exist_ok=True)
         k.screenshot(path=str(Path(ziel) / f"debug_aufzeichnung_{thema}_{breite}.png"))
+
+
+
+# ── S/MIME: Bezugsweg umstellen ──────────────────────────────────────────────
+
+def test_umstellen_des_bezugswegs_wechselt_die_felder_sofort(seite, monkeypatch):
+    """Portal-Adresse und Upload-Link gehören zum manuellen Bezug, „Automatisch erneuern“ zu Wegen, die selbst
+    bestellen — ohne Speichern und Neuladen, in beide Richtungen."""
+    import ca_backends
+    import settings_store
+    werte = {"MAILBOX_CONFIG": {"g1": {"primary": "neu@x.example", "smime": True}}, "CA_USER_CONFIG": {},
+             "SMIME_AUTO_ENROLL_CA": "castle_acme"}
+    echt = settings_store.get
+    monkeypatch.setattr(settings_store, "get", lambda k, *a: werte[k] if k in werte else echt(k, *a))
+
+    async def wege():
+        return [{"name": "castle_acme", "label": "CASTLE", "auto": True, "ready": True},
+                {"name": "assisted_manual", "label": "Assistiert manuell", "auto": False, "ready": True}]
+    monkeypatch.setattr(ca_backends, "list_backends_aktuell", wege)
+    pg = seite("/smime", breite=1280)
+    pg.locator(".smime-user .zeile-mehr").first.click()                     # „…“: Bezug und Erneuerung
+
+    def sichtbar():
+        return {k: pg.locator(f'.{k}[data-email="neu@x.example"]').is_visible()
+                for k in ("lc-portal-row", "lc-selfservice-box", "lc-auto-opts")}
+    manuell = {"lc-portal-row": True, "lc-selfservice-box": True, "lc-auto-opts": False}
+    selbst = {k: not v for k, v in manuell.items()}
+    assert sichtbar() == selbst                                             # so kommt die Seite vom Server
+    pg.select_option('select.lc-backend', "assisted_manual")
+    assert sichtbar() == manuell
+    pg.select_option('select.lc-backend', "castle_acme")
+    assert sichtbar() == selbst
