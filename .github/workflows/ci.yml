@@ -199,8 +199,10 @@ jobs:
   # BROWSER_PFLICHT=1 macht fehlende Infrastruktur
   # zum Fehler. Eigener Job, damit der Chromium-Download (~150 MB) die
   # übrigen Prüfungen nicht aufhält.
+  # Läuft nur auf Abruf (workflow_dispatch), vor einem Stabil-Release auf genau dessen Commit.
   browser:
     name: Browser-Tests
+    if: github.event_name == 'workflow_dispatch'
     # Fest auf 24.04: ubuntu-latest wird seit 19.10.2026 auf 26.04 umgestellt,
     # und Playwright 1.60 bricht dort mit "does not support chromium on
     # ubuntu26.04-x64" ab. Erst lösen, wenn eine Playwright-Fassung 26.04 kann.

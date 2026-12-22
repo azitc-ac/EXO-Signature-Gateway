@@ -85,6 +85,17 @@ def test_ci_ruft_das_gate_bei_jedem_push_ohne_den_lauf_zu_blockieren():
     assert "continue-on-error: true" in text, "Der Job darf main nicht anhalten"
 
 
+def test_browser_jobs_laufen_nur_auf_abruf():
+    """Browser-Tests und Durchsicht-Bilder starten nur per workflow_dispatch; die übrigen Jobs bei jedem Push."""
+    wf = (WURZEL / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert "\n  workflow_dispatch:" in wf
+    jobs = dict(re.findall(r"\n  ([a-z][\w-]*):\n(    .*?)(?=\n  [a-z][\w-]*:\n|\Z)", wf.split("\njobs:", 1)[1], re.S))
+    auf_abruf = {n for n, t in jobs.items()
+                 if re.search(r"^    if: github\.event_name == 'workflow_dispatch'$", t, re.M)}
+    assert {"tests", "browser", "durchsicht", "build"} <= set(jobs)
+    assert auf_abruf == {"browser", "durchsicht"}
+
+
 def test_ci_laedt_den_zweitlauf_hoch_wenn_er_abweicht():
     """Zeigt der Vergleich zweier Läufe eine Abweichung, liegen beide Bildsätze im Artefakt —
     sonst ist nicht zu sehen, was sich zwischen den Läufen geändert hat."""
