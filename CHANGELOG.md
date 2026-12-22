@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.49 — 2026-12-22 — Betriebssystem-Karte: Vergleichsstand für Debian 12 auf amd64
+
+- Auf Hosts mit Debian 12 und x86-Prozessor vergleicht die Karte „Betriebssystem“ jetzt Pakete, Kernel und Docker mit einem Vergleichsstand. Bisher zeigte sie dort nur das Inventar mit dem Hinweis „keine Referenz“.
+- Der Vergleichsstand nennt dieselben Paketfassungen wie der für Debian 12 auf ARM; jede davon liegt im Debian-Archiv für amd64 vor.
+
+**Zu tun:** Nichts.
+
 ## v1.17.48 — 2026-12-22 — Erfolgsmail: schneller, und auch ohne Hub-Registrierung
 
 - Die Mails der Zertifizierungsstelle werden jetzt auch auf Gateways ersetzt, die nicht beim Hub registriert sind, zum Beispiel bei der Ausstellung über CASTLE. Der Lauf hing bisher an der Abfrage der Hub-Bestellungen.
