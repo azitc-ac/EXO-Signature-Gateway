@@ -289,6 +289,9 @@ REGISTER: dict[str, E] = {
     "SMTP_PROXY_QUELLEN": E(art=OPTION, ort="advanced.html"),
     "WEBUI_VERTRAUTE_PROXYS": E(art=OPTION, ort="advanced.html"),
     "SMTP_ARBEITER": E(art=OPTION, ort="advanced.html"),
+    "SMTP_MAX_EMPFAENGER": E(art=OPTION, ort="advanced.html"),
+    "SMTP_MAX_VERBINDUNGEN": E(art=OPTION, ort="advanced.html"),
+    "SMTP_MAX_JE_ADRESSE": E(art=OPTION, ort="advanced.html"),
     "HOSTS_EINTRAEGE": E(art=OPTION, ort="advanced.html"),
     "EXO_ERKENNUNG": E(art=OPTION, ort="advanced.html"),
     "RELAY_TENANT_CHECK": E(

@@ -704,6 +704,29 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
       So viele Mails bearbeitet das Gateway zugleich. Sind alle belegt, lehnt es weitere vorübergehend ab (451); der Absender wiederholt später. Vorgabe 32, Wertebereich 1–256. Wirkt nach einem Neustart.
     </p>
 
+    <h3 id="smtp-grenzen" style="margin:16px 0 6px;font-size:14px">Obergrenzen für Port 25 und 587</h3>
+    <p class="hint" style="margin:0 0 8px 0">
+      Schützt vor einem Gerät oder Absender, der das Gateway überlastet. Darüber lehnt das Gateway vorläufig ab, und der Absender versucht es erneut. Empfänger über der Grenze schickt er getrennt nach. 0 = keine Grenze. Wirkt sofort.
+    </p>
+    <div class="settings-row">
+        <label for="grenze-empfaenger">Empfänger je Mail</label>
+      <div class="settings-control"><input type="number" id="grenze-empfaenger" style="width:110px" min="0" max="50000" value="{{ s.SMTP_MAX_EMPFAENGER }}"></div>
+    </div>
+    <div class="settings-row">
+        <label for="grenze-verbindungen">Gleichzeitige Verbindungen</label>
+      <div class="settings-control"><input type="number" id="grenze-verbindungen" style="width:110px" min="0" max="10000" value="{{ s.SMTP_MAX_VERBINDUNGEN }}"></div>
+    </div>
+    <div class="settings-row">
+        <label for="grenze-adresse">Verbindungen je Adresse</label>
+      <div class="settings-control"><input type="number" id="grenze-adresse" style="width:110px" min="0" max="10000" value="{{ s.SMTP_MAX_JE_ADRESSE }}"></div>
+    </div>
+    <div class="actions" style="margin:0 0 16px">
+      <button class="btn secondary" id="smtp-grenzen-btn" data-wache="grenze-empfaenger,grenze-verbindungen,grenze-adresse" data-wache-hinweis="smtp-grenzen-result"
+              onclick="smtpGrenzenSpeichern()">Speichern</button>
+      <span id="smtp-grenzen-result" class="speicher-hinweis"></span>
+    </div>
+
+    <h3 style="margin:16px 0 6px;font-size:14px">Adressbereiche von Exchange Online</h3>
     <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:13px;margin-bottom:14px">
       <div>Geladene Bereiche: <strong id="acl-count">…</strong></div>
       <div>Letzte Aktualisierung: <strong id="acl-refresh">…</strong></div>
@@ -1793,6 +1816,21 @@ async function smtpArbeiterSpeichern() {
   }
   const ok = await savePartial({SMTP_ARBEITER: n}, 'smtp-arbeiter-result');
   wacheFertig('smtp-arbeiter-btn', ok);
+}
+async function smtpGrenzenSpeichern() {
+  // Schlüssel, Feld, kleinster Wert (wie smtp_grenzen.WERTE)
+  for (const [id, von] of [['grenze-empfaenger', 100], ['grenze-verbindungen', 20], ['grenze-adresse', 5]]) {
+    const el = document.getElementById(id), n = Number(feldWert(id));
+    if (feldWert(id) === '' || !Number.isInteger(n) || (n !== 0 && (n < von || n > Number(el.max)))) {
+      showMsg('smtp-grenzen-result', '✗ nicht gespeichert — ' + el.labels[0].textContent + ': ' + von + ' bis ' + el.max + ' oder 0', false);
+      return;
+    }
+  }
+  wacheFertig('smtp-grenzen-btn', await savePartial({
+    SMTP_MAX_EMPFAENGER: Number(feldWert('grenze-empfaenger')),
+    SMTP_MAX_VERBINDUNGEN: Number(feldWert('grenze-verbindungen')),
+    SMTP_MAX_JE_ADRESSE: Number(feldWert('grenze-adresse')),
+  }, 'smtp-grenzen-result'));
 }
 async function aclRefresh(btn) {
   const el = 'acl-refresh-result';

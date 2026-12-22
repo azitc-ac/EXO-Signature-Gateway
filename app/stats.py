@@ -172,6 +172,8 @@ KEYS = (
     "eingang_ersatzweg", "gemischt_587", "gemischt_ersatzweg",
     # Modus smtp: Post an Gruppen, die nur interne Absender annehmen — per Graph bzw. doch über den Smarthost
     "gruppe_graph", "gruppe_smarthost",
+    # Obergrenzen am Listener erreicht (smtp_grenzen)
+    "smtp_grenze_verbindung", "smtp_grenze_empfaenger",
     # Eigene Absenderadresse, aber von außen angenommen (absender_echt); davon angehalten.
     "absender_eigen_extern", "absender_unbestaetigt",
     # #nogw im Betreff: unberührt durchgereicht (handler, Tagesbericht).

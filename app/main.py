@@ -16,6 +16,7 @@ from aiosmtpd.smtp import SMTP as _BaseSMTP, syntax, MISSING
 
 import config
 import settings_store
+import stats
 
 # Must run before webui import: webui adds a MemoryLogHandler to the root logger,
 # and logging.basicConfig() is a no-op once any handler exists on root.
@@ -27,6 +28,7 @@ logging.basicConfig(
 import log_manager
 import scheduler
 import smtp_rauschen
+from smtp_grenzen import SmtpGrenzen  # noqa: E402
 from handler import SignatureHandler
 from webui.app import app as fastapi_app
 log = logging.getLogger(__name__)
@@ -52,7 +54,7 @@ def smtp_servername() -> str | None:
     return roh.split("://", 1)[-1].split("/", 1)[0].split(":", 1)[0].strip() or None
 
 
-class _LenientSMTP(_BaseSMTP):
+class _LenientSMTP(SmtpGrenzen, _BaseSMTP):
     """Like aiosmtpd.SMTP but silently discards unrecognized MAIL FROM
     parameters instead of returning 555.  EXO may send AUTH=, REQUIRETLS
     etc. when forwarding messages; we don't need them but must not reject."""
@@ -71,6 +73,9 @@ class _LenientSMTP(_BaseSMTP):
         if not kwargs.get("hostname"):
             kwargs["hostname"] = smtp_servername() or socket.gethostname()
         super().__init__(handler, *args, **kwargs)
+
+    def grenze_erreicht(self, art):
+        stats.increment(f"smtp_grenze_{art}")
 
     async def push(self, status):
         """Antwortzeilen nur in ASCII (RFC 5321 §4.2) — Texte im Code dürfen
@@ -129,6 +134,8 @@ class _LenientSMTP(_BaseSMTP):
         muss STARTTLS koennen. Der Regelfall dahinter ist Exchange Online.
         """
         starttls_wechsel = getattr(self, "_original_transport", None) is not None
+        if not starttls_wechsel and self.verbindung_abgelehnt(transport):
+            return
         if not starttls_wechsel:
             self._echte_quelle = None
             try:
@@ -170,6 +177,8 @@ class _LenientSMTP(_BaseSMTP):
         Verwertbares (mail.log läuft auf WARNING, die Zeitüberschreitung auf
         INFO). STARTTLS gibt es erst nach angenommenem Vorspann — vorher
         ist `_original_transport` leer."""
+        if self.verbindung_beendet():
+            return
         try:
             if (getattr(self, "_proxy_timeout", None) is not None
                     and getattr(self, "_original_transport", None) is None
@@ -231,6 +240,8 @@ class _LenientSMTP(_BaseSMTP):
 
     @syntax('MAIL FROM: <address>', extended=' [SP <mail-parameters>]')
     async def smtp_MAIL(self, arg):
+        if await self.steuerzeichen_abgewiesen(arg):
+            return
         if await self.check_helo_needed():
             return
         if await self.check_auth_needed("MAIL"):

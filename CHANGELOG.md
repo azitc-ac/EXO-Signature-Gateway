@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.87 — 2026-12-22 — Obergrenzen für Port 25 und 587
+
+- Ein einzelnes Gerät oder ein fehlerhafter Absender konnte beliebig viele Verbindungen öffnen und beliebig viele Empfänger je Mail nennen. Jetzt gelten Obergrenzen: 1.000 Empfänger je Mail, 500 gleichzeitige Verbindungen, davon höchstens 100 je Adresse. Hinter einer eingetragenen Firewall oder einem vorgelagerten Gateway entfällt die Grenze je Adresse.
+- Darüber lehnt das Gateway vorläufig ab, und der Absender versucht es erneut. Es geht keine Mail verloren. Der Tagesbericht nennt es, wenn eine Grenze erreicht wurde.
+- Einstellbar unter *Erweitert → Obergrenzen für Port 25 und 587*, 0 schaltet eine Grenze ab.
+- Absender- und Empfängeradressen mit Steuerzeichen weist das Gateway ab.
+
+**Zu tun:** Nichts.
+
 ## v1.17.86 — 2026-12-22 — Update-Dienst: Schreiben in den Datenordner abgesichert
 
 - Der Update-Dienst auf dem Host läuft als root und legt seinen Status im Datenordner ab, der dem Container gehört. Er folgte dort symbolischen Verweisen; aus einem übernommenen Container ließen sich so Dateien auf dem Host überschreiben. Jetzt ersetzt er einen Verweis, statt ihm zu folgen.

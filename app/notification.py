@@ -664,6 +664,9 @@ def send_daily_report(daily: dict, total: dict) -> bool:
               f"{dval('tenant_ohne_kopf')} von "
               f"{dval('tenant_geprueft') + dval('tenant_ohne_kopf')}", "#e67e22")
          if dval("tenant_ohne_kopf") else ""),
+        *[_row(text, dval(k), "#e67e22") if dval(k) else ""
+          for k, text in (("smtp_grenze_verbindung", "Verbindungen über der Obergrenze abgelehnt"),
+                          ("smtp_grenze_empfaenger", "Empfänger über der Obergrenze zurückgestellt"))],
         # Angriffs-Indikator: nur zeigen, wenn es etwas gab. Eine Dauerzeile mit
         # 0 würde überlesen — hier zählt gerade der Ausschlag.
         *[(_row(_ae.LABELS.get(q, q), _abgewiesen[q], "#e67e22")

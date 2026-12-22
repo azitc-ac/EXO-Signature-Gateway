@@ -299,6 +299,10 @@ DEFAULTS: dict = {
     # Wie viele eingelieferte Mails gleichzeitig bearbeitet werden (arbeiter_pool.py); 1–256.
     # Ist die Zahl erreicht, lehnt der Listener vorübergehend mit 451 ab. Wirkt nach einem Neustart.
     "SMTP_ARBEITER": 32,
+    # Obergrenzen am Listener (smtp_grenzen), 0 = keine; Überschreitung wird vorläufig abgelehnt
+    "SMTP_MAX_EMPFAENGER": 1000,
+    "SMTP_MAX_VERBINDUNGEN": 500,
+    "SMTP_MAX_JE_ADRESSE": 100,
     "HOSTS_EINTRAEGE": "",                 # eigene Hosts-Einträge (namensaufloesung), Format wie /etc/hosts
     # Woran Exchange Online an Port 25 erkannt wird (exo_erkennung.py):
     # "eins" = Adresse ODER Client-Zertifikat, "beide" = beides, "adresse" = nur Adresse.
