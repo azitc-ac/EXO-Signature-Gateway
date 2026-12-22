@@ -53,11 +53,37 @@ function Sync-DgMitglieder {
     $ist = Get-DgIst $Identity
     $hinzu = @($sollMenge | Where-Object { -not $ist.Contains($_) })
     $weg   = @($ist  | Where-Object { -not $sollMenge.Contains($_) })
+    # Ein gewuenschtes Postfach kann unter einem Alias in der Liste stehen, Exchange nennt nur die Hauptadresse. Ohne
+    # diesen Abgleich fuegte der Lauf den Alias hinzu ("already a member") und entfernte danach die Hauptadresse: Das
+    # Postfach floege bei jedem zweiten Lauf hinaus. Nachsehen nur, wenn es beides gibt; laesst sich ein Mitglied nicht
+    # nachsehen, bleibt es (lieber eines zu viel als eines ausgesperrt).
+    $unklar = 0
+    if ($hinzu.Count -gt 0 -and $weg.Count -gt 0) {
+        $bleibtWeg = @()
+        foreach ($w in $weg) {
+            try {
+                $alias = @((Get-EXORecipient -Identity $w -Properties EmailAddresses -ErrorAction Stop).EmailAddresses |
+                    ForEach-Object { "$_" } | Where-Object { $_ -match '^smtp:' } | ForEach-Object { $_.Substring(5).ToLower() })
+            } catch {
+                Write-Host "[ERROR] $w nicht nachgesehen, bleibt Mitglied: $($_.Exception.Message)" -ForegroundColor Red
+                $unklar++
+                continue
+            }
+            $gewuenscht = @($alias | Where-Object { $sollMenge.Contains($_) })
+            if ($gewuenscht.Count -gt 0) {
+                foreach ($g in $gewuenscht) { [void]$sollMenge.Remove($g) }
+                [void]$sollMenge.Add($w)
+                Write-Host "[OK] $w bleibt Mitglied (in der Liste unter einem Alias)" -ForegroundColor Green
+            } else { $bleibtWeg += $w }
+        }
+        $weg = $bleibtWeg
+        $hinzu = @($sollMenge | Where-Object { -not $ist.Contains($_) })
+    }
     $sammel = 'nein'
     $umgehen = @{}
     if ($UmgehtManagerPruefung) { $umgehen['BypassSecurityGroupManagerCheck'] = $true }
 
-    if (($hinzu.Count + $weg.Count) -ge $SammelAb -and $sollMenge.Count -gt 0 -and $sollMenge.Count -le 10000) {
+    if ($unklar -eq 0 -and ($hinzu.Count + $weg.Count) -ge $SammelAb -and $sollMenge.Count -gt 0 -and $sollMenge.Count -le 10000) {
         try {
             Update-DistributionGroupMember -Identity $Identity -Members @($sollMenge) @umgehen -Confirm:$false -ErrorAction Stop
             $sammel = 'ja'
@@ -72,7 +98,7 @@ function Sync-DgMitglieder {
         }
     }
 
-    $neu = 0; $raus = 0; $fehler = 0
+    $neu = 0; $raus = 0; $fehler = $unklar
     foreach ($m in $hinzu) {
         try {
             Add-DistributionGroupMember -Identity $Identity -Member $m @umgehen -ErrorAction Stop

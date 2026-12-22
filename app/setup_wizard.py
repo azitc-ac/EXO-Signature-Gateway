@@ -1540,7 +1540,9 @@ def _app_scope_adressen() -> list[str]:
                 adr.add(a)
     except Exception:                       # noqa: BLE001 — Scope ist best-effort
         pass
-    return sorted(adr)
+    # Exchange führt Gruppenmitglieder unter der Hauptadresse; eingetragen sein kann überall auch ein Alias.
+    import exo_mailboxes
+    return sorted({exo_mailboxes.hauptadresse(a) for a in adr})
 
 
 @tenant_schreiben

@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.90 — 2026-12-23 — Eingeschränkter Zugriff: Postfach mit Alias-Adresse bleibt freigegeben
+
+- Ist der Zugriff der App eingeschränkt und steht ein Postfach nur mit einer Alias-Adresse in den Einstellungen, etwa als Benachrichtigungspostfach, fiel es beim Abgleich jedes zweite Mal aus der Liste. Exchange sperrte danach den Zugriff, und das Gateway konnte aus diesem Postfach nichts mehr senden. Seit v1.17.88 läuft der Abgleich alle sechs Stunden, der Fehler trat dadurch laufend auf.
+- Das Gateway führt jetzt immer die Hauptadresse und erkennt Aliase beim Abgleich. Lässt sich ein Mitglied nicht nachsehen, bleibt es drin.
+- Die Aufgabe „Zugriffsbeschränkung der Gateway-App abgleichen“ erschien in diesem Fall auch dann, wenn das Postfach freigegeben war. Das ist behoben.
+
+**Zu tun:** Nichts. Das Gateway gleicht die Liste nach dem Update selbst ab.
+
 ## v1.17.89 — 2026-12-22 — Blindkopie-Empfänger gehen in den Graph-Modi nicht mehr leer aus
 
 - Exchange übergibt eine Mail mit Blindkopie in mehreren Teilen. Ging der erste Teil über Graph an alle aus der An-Liste, verwarf das Gateway die übrigen als schon erledigt, auch den mit der Blindkopie. Dieser Empfänger bekam die Mail nicht. Betroffen waren der Modus Graph und Graph++, wenn Port 587 nicht zustellen konnte.

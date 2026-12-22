@@ -345,6 +345,17 @@ def anzeigename(email: str) -> str:
     return ""
 
 
+def hauptadresse(email: str) -> str:
+    """Hauptadresse des Postfachs zu einer Haupt- oder Aliasadresse; unbekannt → die Adresse selbst. Nur aus dem
+    vorhandenen Zwischenspeicher, nie ein Abruf."""
+    e = (email or "").strip().lower()
+    with _lock:
+        for m in _cache:
+            if e and (e == m.get("primary") or e in (m.get("addresses") or [])):
+                return m.get("primary") or e
+    return e
+
+
 def ist_geteilt(email: str) -> bool | None:
     """Ist die Adresse ein geteiltes Postfach? Wie `known_addresses()` nur aus
     dem vorhandenen Zwischenspeicher — nie ein PowerShell-Abruf, sicher im
