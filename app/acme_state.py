@@ -531,7 +531,7 @@ async def _zertifikat_uebernehmen(order: dict, cert_pem, email: str, fid: str) -
     if order.get("token_part1"):
         import ca_mails
         ca_mails.vormerken(f"acme-{fid}", email, order["token_part1"], "CASTLE",
-                           art="castle_acme_challenge")
+                           art="castle_acme_challenge", bestellt_am=order.get("created", ""))
     clear_order(email)
     log.info("[acme:%s] ENROLLMENT COMPLETE for %s", fid, email)
 

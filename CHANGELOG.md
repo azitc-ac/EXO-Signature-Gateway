@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.59 — 2026-12-22 — Zertifikats-Mails: auch bei später Bestätigung vollständig ersetzt
+
+- Das Gateway ersetzt die Mails der Zertifizierungsstelle durch eine eigene Erfolgsmail und sucht sie jetzt ab der Bestellung. Bisher begann die Suche 15 Minuten vor der Bestätigung: Kam die Bestätigung später, etwa weil die Einwilligung zunächst fehlte, blieben die Mails im Posteingang liegen. Das gilt für Bestellungen über den Hub und über CASTLE.
+- Auch in einem vollen Posteingang werden sie gefunden. Entfernt wird weiterhin nur, was zur Referenz der eigenen Bestellung und zum Absender der Zertifizierungsstelle passt.
+
+**Zu tun:** Nichts. Liegen gebliebene Mails früherer Bestellungen kannst du löschen.
+
 ## v1.17.58 — 2026-12-22 — Postfach-Status: läuft das Verfassen-Add-in, und wie schnell startet es?
 
 - Beim Verfassen-Add-in steht jetzt zuerst, was zählt: „Add-in läuft, Code aktuell, Startzeit 850 ms“. Die Startzeit reicht vom Öffnen der Mail im Add-in bis zum Abruf der Signatur, samt Anmeldung.

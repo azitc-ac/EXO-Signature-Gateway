@@ -22,6 +22,7 @@ import ca_mails
 
 REF = "exo0a1b2c3d4e5f6a7b"
 EMAIL = "max@beispiel.example"
+ORIGINAL_LISTE = ca_mails._liste
 T0 = datetime.now(timezone.utc).replace(hour=12, minute=0, second=0, microsecond=0)
 
 
@@ -44,7 +45,7 @@ def welt(monkeypatch, tmp_path):
     monkeypatch.setattr(einwilligung, "liegt_vor", lambda e: {"von": "admin:test"} if w["einwilligung"] else None)
     monkeypatch.setattr(ews_onprem, "postfach_weg", lambda e: w["weg"])
 
-    async def _liste(email, seit):
+    async def _liste(email, seit, ref=""):
         return list(w["mails"])
 
     async def _original(email, kennung):
@@ -332,7 +333,7 @@ def ews_dienst(monkeypatch):
     d = {"weg": "ews", "geloescht": [], "fehler": None}
     monkeypatch.setattr(ews_onprem, "postfach_weg", lambda e: d["weg"])
     monkeypatch.setattr(ews_onprem, "posteingang_als_graph",
-                        lambda e, ab, betreff, n: [_mail("e1")])
+                        lambda e, ab, betreff, n: d.update(suche=(ab, betreff)) or [_mail("e1")])
     monkeypatch.setattr(ews_onprem, "mime_holen", lambda e, k: b"From: x\r\n\r\nText")
 
     def loeschen(e, k):
@@ -350,6 +351,12 @@ def test_ews_weg_liest_holt_und_loescht(ews_dienst):
     assert asyncio.run(ca_mails._original(EMAIL, "e1")).startswith(b"From:")
     assert asyncio.run(ca_mails._loeschen(EMAIL, "e1")) is True
     assert ews_dienst["geloescht"] == ["e1"]
+
+
+def test_ews_sucht_nach_der_referenz(ews_dienst):
+    """EWS liefert höchstens 50 Mails: Ohne Suchbegriff lägen ältere in einem vollen Posteingang dahinter."""
+    asyncio.run(ca_mails._liste(EMAIL, T0, REF))
+    assert ews_dienst["suche"] == (T0 - timedelta(minutes=15), REF)
 
 
 def test_ews_fehler_loescht_nicht_und_meldet_misserfolg(ews_dienst):
@@ -458,9 +465,10 @@ def test_ausstellung_ueber_acme_merkt_die_challenge_mail_vor(welt, monkeypatch):
     monkeypatch.setattr(acme_state, "clear_order", lambda e: None)
     monkeypatch.setattr(acme_state.settings_store, "get", lambda *a, **k: False)
     monkeypatch.setattr(ca_mails, "vormerken", lambda *a, **k: gemerkt.append((a, k)))
-    order = {"email": EMAIL, "flow_id": "f1", "cert_key_pem": "k", "token_part1": TOKEN}
+    order = {"email": EMAIL, "flow_id": "f1", "cert_key_pem": "k", "token_part1": TOKEN, "created": T0.isoformat()}
     asyncio.run(acme_state._zertifikat_uebernehmen(order, b"cert", EMAIL, "f1"))
     assert gemerkt and gemerkt[0][0][2] == TOKEN and gemerkt[0][1]["art"] == "castle_acme_challenge"
+    assert gemerkt[0][1]["bestellt_am"] == T0.isoformat()
     gemerkt.clear()
     order.pop("token_part1")
     asyncio.run(acme_state._zertifikat_uebernehmen(order, b"cert", EMAIL, "f1"))
@@ -510,6 +518,106 @@ def test_loeschen_verschiebt_nach_geloeschte_elemente_statt_graph_delete(monkeyp
     assert asyncio.run(ca_mails._loeschen(EMAIL, "m1")) is True
     assert gesehen == [("POST", f"https://graph.microsoft.com/v1.0/users/{EMAIL}/messages/m1/move",
                         {"destinationId": "deleteditems"})]
+
+
+# ── Fenster: ab der Bestellung, nicht ab der Bestätigung ──────────────────────
+
+@pytest.fixture
+def posteingang(welt, monkeypatch):
+    """Der echte Abruf gegen einen nachgespielten Graph-Posteingang: Zeitfilter, neueste zuerst, 50 je Seite."""
+    import re
+    from urllib.parse import unquote
+    import httpx
+    echt = ORIGINAL_LISTE
+
+    class Antwort:
+        status_code = 200
+
+        def __init__(self, d):
+            self._d = d
+
+        def json(self):
+            return self._d
+
+    class Kunde:
+        def __init__(self, *a, **k): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+
+        async def get(self, url, **k):
+            welt["abrufe"] = welt.get("abrufe", 0) + 1
+            url = unquote(url)
+            ab = re.search(r"receivedDateTime ge (\S+?)(?:&|$)", url).group(1)
+            ab_nr = int((re.search(r"skip=(\d+)", url) or [0, 0])[1])
+            alle = sorted((m for m in welt["mails"] if m["receivedDateTime"] >= ab),
+                          key=lambda m: m["receivedDateTime"], reverse=True)
+            d = {"value": alle[ab_nr:ab_nr + 50]}
+            if len(alle) > ab_nr + 50:
+                d["@odata.nextLink"] = f"{url.split('&skip=')[0]}&skip={ab_nr + 50}"
+            return Antwort(d)
+
+    async def kopf(): return {"Authorization": "x"}
+    monkeypatch.setattr(httpx, "AsyncClient", Kunde)
+    monkeypatch.setattr(ca_mails, "_kopf", kopf)
+    monkeypatch.setattr(ca_mails, "_liste", echt)
+    return welt
+
+
+def _bestellt(w, minuten_vor_bestaetigung):
+    """Zustand wie nach einer Bestellung, die erst später bestätigt wurde (T0 = Bestätigung)."""
+    ca_mails.vormerken("order1", EMAIL, REF, "Certum",
+                       bestellt_am=(T0 - timedelta(minutes=minuten_vor_bestaetigung)).isoformat())
+    z = json.loads(ca_mails._pfad("order1").read_text())
+    z["bestaetigt_am"] = T0.isoformat()
+    ca_mails._speichern(z)
+
+
+def test_mails_70_min_vor_der_bestaetigung_werden_ersetzt(posteingang):
+    _bestellt(posteingang, 71)
+    fremd = "exoffffffffffffffff"
+    posteingang["mails"] = [
+        _mail("v1", wann=T0 - timedelta(minutes=70)), _mail("v2", wann=T0 - timedelta(minutes=69)),
+        _mail("andere", betreff=f"E-mail verification - {fremd}", wann=T0 - timedelta(minutes=68)),
+        _mail("absender", absender="x@certum.pl.example", wann=T0 - timedelta(minutes=68))]
+    _lauf(posteingang, 1)
+    assert len(posteingang["gesendet"]) == 1 and len(posteingang["gesendet"][0][2]) == 2
+    assert sorted(posteingang["geloescht"]) == ["v1", "v2"]                  # fremde Referenz, fremder Absender bleiben
+
+
+def test_mails_vor_der_bestellung_bleiben_unberuehrt(posteingang):
+    _bestellt(posteingang, 70)
+    posteingang["mails"] = [_mail("alt", wann=T0 - timedelta(minutes=90))]
+    _lauf(posteingang, 10)
+    assert posteingang["gesendet"] == [] and posteingang["geloescht"] == []
+
+
+def test_voller_posteingang_zwischen_bestellung_und_bestaetigung(posteingang):
+    _bestellt(posteingang, 3 * 24 * 60)
+    posteingang["mails"] = [_mail("v1", wann=T0 - timedelta(days=3) + timedelta(minutes=1)),
+                            _mail("v2", wann=T0 - timedelta(days=3) + timedelta(minutes=2))]
+    posteingang["mails"] += [_mail(f"n{i}", betreff="Angebot", absender="a@firma.example",
+                                   wann=T0 - timedelta(minutes=i)) for i in range(120)]
+    _lauf(posteingang, 1)
+    assert sorted(posteingang["geloescht"]) == ["v1", "v2"] and posteingang["abrufe"] == 3
+
+
+@pytest.mark.parametrize("bestellt_am", ["", None, "kaputt", (T0 + timedelta(hours=2)).isoformat()])
+def test_ohne_brauchbaren_bestellzeitpunkt_gilt_die_bestaetigung(bestellt_am):
+    z = {"bestaetigt_am": T0.isoformat(), "bestellt_am": bestellt_am}
+    assert ca_mails._ab(z) == T0
+    assert ca_mails._ab({"bestaetigt_am": T0.isoformat()}) == T0             # Zustand aus einer älteren Fassung
+
+
+def test_nachzuegler_frist_zaehlt_weiter_ab_der_bestaetigung(posteingang):
+    """Drei Tage zwischen Bestellung und Bestätigung: Der Zustand darf nicht sofort als abgelaufen gelten."""
+    _bestellt(posteingang, 3 * 24 * 60)
+    assert _lauf(posteingang, 1) is False and _lauf(posteingang, 24 * 60 + 1) is True
+
+
+def test_hub_bestellung_gibt_ihren_zeitpunkt_weiter():
+    import inspect
+    import hub_orders
+    assert 'bestellt_am=meta.get("created", "")' in inspect.getsource(hub_orders)
 
 
 # ── Takt: unabhängig von der Hub-Registrierung ───────────────────────────────
@@ -582,7 +690,7 @@ def test_ohne_vormerkung_kein_postfachabruf(takt, monkeypatch):
     ca_mails._pfad("acme-1").unlink()
     abrufe = []
 
-    async def _liste(email, seit):
+    async def _liste(email, seit, ref=""):
         abrufe.append(email)
         return []
     monkeypatch.setattr(ca_mails, "_liste", _liste)
@@ -597,7 +705,7 @@ def test_nach_der_ersten_stunde_wird_seltener_abgefragt(takt, monkeypatch, alter
     ca_mails._speichern(z)
     abrufe = []
 
-    async def _liste(email, seit):
+    async def _liste(email, seit, ref=""):
         abrufe.append(email)
         return []
     monkeypatch.setattr(ca_mails, "_liste", _liste)

@@ -50,6 +50,7 @@ NACHZUEGLER_H = 24
 # bleibt für Nachzügler 24 h liegen und soll das Postfach nicht alle zwei Minuten abfragen.
 EILIG_MIN = 60
 RUHIG_ABSTAND_MIN = 15
+SEITEN_MAX = 20             # Graph: je Seite 50 Mails
 _zuletzt: dict[str, datetime] = {}      # Dateiname → letzter Durchgang (nur im Speicher)
 MAX_ANHANG_BYTES = 3 * 1024 * 1024   # Graph-Anfrage ~4 MB gesamt; Base64 wächst um ein Drittel
 
@@ -128,9 +129,11 @@ def _pfad(order_id: str) -> Path:
     return _DIR / f"{order_id}.json"
 
 
-def vormerken(order_id: str, email: str, ref: str, ca: str = "", art: str = ART_VORGABE) -> None:
+def vormerken(order_id: str, email: str, ref: str, ca: str = "", art: str = ART_VORGABE,
+              bestellt_am: str = "") -> None:
     """Nach erfolgreicher Bestätigung aufrufen — legt den Sammelzustand an
-    (nur einmal je Bestellung; nur wenn die Funktion eingeschaltet ist)."""
+    (nur einmal je Bestellung; nur wenn die Funktion eingeschaltet ist).
+    `bestellt_am`: Ab dann können Mails zu dieser Bestellung im Postfach liegen (_ab)."""
     if not aktiv() or not order_id or not ref:
         return
     with _zustand_sperre:
@@ -140,7 +143,7 @@ def vormerken(order_id: str, email: str, ref: str, ca: str = "", art: str = ART_
             _DIR.mkdir(parents=True, exist_ok=True)
             secure_io.write_secret_json(_pfad(order_id), {
                 "order_id": order_id, "email": (email or "").lower(), "ref": ref, "ca": ca, "art": art,
-                "bestaetigt_am": datetime.now(timezone.utc).isoformat(),
+                "bestellt_am": bestellt_am or "", "bestaetigt_am": datetime.now(timezone.utc).isoformat(),
                 "erfolg_gesendet_am": "", "behandelt": {},
             })
         except Exception as exc:                                   # noqa: BLE001
@@ -158,10 +161,10 @@ def _ueber_ews(email: str) -> bool:
     return ews_onprem.postfach_weg(email) == ews_onprem.WEG_EWS
 
 
-def ews_onprem_posteingang(email: str, seit: datetime) -> list:
+def ews_onprem_posteingang(email: str, seit: datetime, ref: str = "") -> list:
     import ews_onprem
     ab = seit - timedelta(minutes=15)
-    return ews_onprem.posteingang_als_graph(email, ab, "", 50)
+    return ews_onprem.posteingang_als_graph(email, ab, ref, 50)
 
 
 def ews_onprem_mime(email: str, kennung: str) -> bytes:
@@ -195,11 +198,13 @@ async def _kopf() -> dict | None:
     return {"Authorization": f"Bearer {token}"} if token else None
 
 
-async def _liste(email: str, seit: datetime) -> list | None:
-    """Mails des Posteingangs seit `seit` (id, Betreff, Absender, Eingang) — None bei Fehler."""
+async def _liste(email: str, seit: datetime, ref: str = "") -> list | None:
+    """Mails des Posteingangs seit `seit` (id, Betreff, Absender, Eingang) — None bei Fehler.
+    Zwischen Bestellung und Bestätigung können Tage liegen: Graph wird deshalb geblättert, EWS sucht
+    gleich nach der Referenz im Betreff. Was davon zur Bestellung gehört, entscheidet immer `passt`."""
     import httpx
     if _ueber_ews(email):
-        return await _ews(ews_onprem_posteingang, email, seit)
+        return await _ews(ews_onprem_posteingang, email, seit, ref)
     kopf = await _kopf()
     if not kopf:
         return None
@@ -209,11 +214,20 @@ async def _liste(email: str, seit: datetime) -> list | None:
            f"&$orderby=receivedDateTime desc&$filter=receivedDateTime ge {ab}")
     try:
         async with httpx.AsyncClient(timeout=20) as c:
-            r = await c.get(url, headers=kopf)
-        if r.status_code != 200:
-            log.warning("ca_mails: Postfach %s nicht lesbar (HTTP %s)", email, r.status_code)
-            return None
-        return r.json().get("value", [])
+            mails: list = []
+            for _seite in range(SEITEN_MAX):
+                r = await c.get(url, headers=kopf)
+                if r.status_code != 200:
+                    log.warning("ca_mails: Postfach %s nicht lesbar (HTTP %s)", email, r.status_code)
+                    return None
+                d = r.json()
+                mails += d.get("value", [])
+                url = d.get("@odata.nextLink") or ""
+                if not url.startswith("https://graph.microsoft.com/"):
+                    return mails
+        log.warning("ca_mails: Posteingang von %s hat seit der Bestellung mehr als %d Mails — ältere bleiben "
+                    "ungeprüft", email, len(mails))
+        return mails
     except Exception as exc:                                       # noqa: BLE001
         log.warning("ca_mails: Postfach %s nicht lesbar: %s", email, exc)
         return None
@@ -275,6 +289,20 @@ def _seit(z: dict) -> datetime:
     return datetime.fromisoformat(z["bestaetigt_am"])
 
 
+def _ab(z: dict) -> datetime:
+    """Beginn der Suche: die Bestellung, nicht die Bestätigung. Fehlt zunächst die Einwilligung, liegen die
+    Mails der Zertifizierungsstelle schon lange da, wenn bestätigt wird. Ohne lesbare Angabe (ältere
+    Zustände) die Bestätigung. Fristen zählen weiter ab der Bestätigung (_seit)."""
+    seit = _seit(z)
+    try:
+        bestellt = datetime.fromisoformat(z.get("bestellt_am") or "")
+    except (TypeError, ValueError):
+        return seit
+    if bestellt.tzinfo is None:
+        bestellt = bestellt.replace(tzinfo=timezone.utc)
+    return min(bestellt, seit)
+
+
 async def _bearbeiten(z: dict, jetzt: datetime) -> bool:
     """Einen Zustand weiterbringen. True, wenn er abgeschlossen ist (Datei kann weg)."""
     import einwilligung
@@ -289,7 +317,7 @@ async def _bearbeiten(z: dict, jetzt: datetime) -> bool:
     if ews_onprem.postfach_weg(email) == ews_onprem.WEG_GESPERRT:
         return False                                   # Hybrid ohne Anbindung: nicht erreichbar
 
-    liste = await _liste(email, seit)
+    liste = await _liste(email, _ab(z), z["ref"])
     if liste is None:
         return False
     art = z.get("art") or ART_VORGABE

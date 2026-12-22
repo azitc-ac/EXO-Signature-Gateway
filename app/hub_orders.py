@@ -648,7 +648,7 @@ async def _bestaetigen(meta: dict) -> tuple[bool, str]:
         _merken_bestaetigt(meta["order_id"])
         import ca_mails
         ca_mails.vormerken(meta["order_id"], adresse, res.get("ref", ""),
-                         _anbieter_label(meta.get("provider", "")))
+                         _anbieter_label(meta.get("provider", "")), bestellt_am=meta.get("created", ""))
     else:
         # Für die Anzeige, nicht nur im Protokoll.
         _merken(meta["order_id"], bestaetigung_fehler=meldung,
