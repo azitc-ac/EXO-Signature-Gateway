@@ -70,6 +70,60 @@ def test_echtes_key_problem_bleibt_ein_key_problem(monkeypatch):
     assert "Key" in asyncio.run(hub_client.cert_order("a@x.example", "csr"))["error"]
 
 
+VERALTET = ("Die Nutzungsbedingungen für den Zertifikatsbezug liegen in Fassung 3 vor; zugestimmt wurde Fassung 2. "
+            "Bitte im Gateway erneut zustimmen.")
+KNOPF = "Einstellungen → Anbindung & Lizenzen → „Nutzungsbedingungen akzeptieren“"
+
+
+def test_veraltete_bedingungen_werden_genannt_samt_weg(monkeypatch):
+    import asyncio
+    _hub_antwortet(monkeypatch, _Antwort(403, {"ok": False, "message": VERALTET}))
+    r = asyncio.run(hub_client.cert_order("a@x.example", "csr"))
+    assert r["ok"] is False and r["error"] == f"{VERALTET} Weg: {KNOPF}." and not r.get("unklar")
+    # Der Weg führt zu einem Knopf, den es unter genau diesem Namen gibt.
+    seite = (pathlib.Path(__file__).resolve().parent.parent
+             / "app/webui/templates/settings_connect.html").read_text(encoding="utf-8")
+    assert ">Nutzungsbedingungen akzeptieren</button>" in seite and "Rechtliche Dokumente" in seite
+
+
+@pytest.mark.parametrize("code, koerper, erwartet, weg", [
+    (403, {"detail": "Zugang gesperrt. Bitte wenden Sie sich an den Anbieter. Grund: Test"}, "Zugang gesperrt", ""),
+    (403, {"detail": "Konto nicht freigegeben (Status: pending)"}, "Konto nicht freigegeben", ""),
+    (401, {"detail": "Ungültiger oder fehlender API-Key"}, "Ungültiger oder fehlender API-Key", ""),
+    (400, {"detail": "Ziel-E-Mail und PEM-CSR erforderlich."}, "Ziel-E-Mail und PEM-CSR", ""),
+    (409, {"message": "Diese Bestellung wird gerade bearbeitet."}, "wird gerade bearbeitet", ""),
+    (422, {"detail": [{"loc": ["body"], "msg": "Feld fehlt"}, {"msg": "zu kurz"}]}, "Feld fehlt; zu kurz", ""),
+    (403, {"message": "Für den Zertifikatsbezug fehlt noch: den Bedingungen für den Zertifikatsbezug zustimmen."},
+     "fehlt noch", KNOPF),
+    (403, {"detail": "Neue Fassung nicht bestätigt — Rahmenvertrag: es gilt Fassung 2, zugestimmt wurde Fassung 1."},
+     "Rahmenvertrag", "Rechtliche Dokumente"),
+    (403, {"error": "Forbidden"}, "Nicht freigegeben/ungültiger Key (HTTP 403).", ""),
+    (403, {}, "Nicht freigegeben/ungültiger Key (HTTP 403).", ""),
+    (403, ["unerwartet"], "Nicht freigegeben/ungültiger Key (HTTP 403).", ""),
+])
+def test_grund_des_hubs_geht_vor_pauschaltext(code, koerper, erwartet, weg):
+    text = hub_client._fehlertext(_Antwort(code, koerper), hub_client.PAUSCHAL_KEIN_ZUGANG)
+    assert erwartet in text and (weg in text if weg else "Weg:" not in text), text
+    assert ("ungültiger Key" in text) is erwartet.startswith("Nicht freigegeben"), text
+
+
+def test_antwort_ohne_json_nimmt_den_pauschaltext():
+    a = _Antwort(403, None)
+    a.json = lambda: (_ for _ in ()).throw(ValueError("kein JSON"))
+    a.text = "<html><head><title>x</title></head><body>403 Forbidden</body></html>"
+    assert hub_client._fehlertext(a, hub_client.PAUSCHAL_KEIN_ZUGANG) == "Nicht freigegeben/ungültiger Key (HTTP 403)."
+    assert hub_client._fehlertext(a) == "Hub HTTP 403: 403 Forbidden"
+
+
+def test_jeder_aufruf_nutzt_die_gemeinsame_fehlermeldung():
+    """Kein Aufruf baut seine Meldung selbst — sonst fehlt dort wieder der Grund des Hubs."""
+    quelle = pathlib.Path(hub_client.__file__).read_text(encoding="utf-8")
+    baustein = quelle[quelle.index("def _fehlertext("):quelle.index("_GUID = re.compile")]
+    rest = quelle.replace(baustein, "")
+    assert "HTTP {r.status_code}" not in rest and "_antwort_text(r.text)" not in rest
+    assert rest.count("_fehlertext(r") >= 27
+
+
 def test_hub_provider_wirft_den_betrag_mit(monkeypatch):
     """Der Weg durch initiate_renewal() darf den Betrag nicht zu einem
     RuntimeError(text) einschmelzen."""

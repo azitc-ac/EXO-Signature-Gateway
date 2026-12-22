@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.61 — 2026-12-22 — Hub-Fehler nennen den wirklichen Grund
+
+- Lehnt der Hub eine Anfrage ab und nennt einen Grund, zeigt das Gateway ihn an. Bisher stand bei Bestellungen, beim Kontostatus und beim Support-Upload immer „Nicht freigegeben/ungültiger Key“, auch wenn etwa nur eine Zustimmung veraltet oder das Konto gesperrt war.
+- Fehlt die Zustimmung zu den Nutzungsbedingungen oder ist sie veraltet, steht der Weg dabei: Einstellungen → Anbindung & Lizenzen → „Nutzungsbedingungen akzeptieren“.
+
+**Zu tun:** Nichts.
+
 ## v1.17.60 — 2026-12-22 — S/MIME: der Bestellknopf heißt überall „Zertifikat bestellen“
 
 - Bei Postfächern mit Zertifikat hieß derselbe Knopf „Auto-Enroll“. Er ist auch nicht mehr ausgegraut, wenn der Bezugsweg nicht selbst bestellen kann: Ein Klick öffnet die Einstellungen des Postfachs, dort wählst du den Weg.
