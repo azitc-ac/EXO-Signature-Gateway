@@ -12,6 +12,8 @@ rechtsfähigen Personengesellschaften.
 
 - **1.6 (22. Dezember 2026)** — Abschnitt 2: S/MIME-Zertifikate mit einem und mit
   zwei Jahren Laufzeit, jeweils mit Preis und Verweis auf den Katalog.
+  Abschnitt 3: Zertifikate werden bei der Bestellung bezahlt; ein im Voraus
+  aufgeladenes Guthaben ist nicht nötig.
 - **1.5 (30. November 2026)** — Abschnitt 5 neu: Support auf Anfrage für 150,00
   € je Stunde, Abrechnung im 15-Minuten-Takt; Hilfe aus Kulanz bleibt
   unentgeltlich und ohne Anspruch. Klargestellt, dass die Mangelbeseitigung bei
@@ -122,8 +124,9 @@ der Katalog. Er steht im Gateway unter
 abgerechnet (Kreditkarte, SEPA-Lastschrift und weitere dort angebotene
 Zahlungsarten). Ein Guthaben ist dafür nicht erforderlich.
 
-**Zertifikate** werden aus dem Guthaben bezahlt, das im Voraus aufgeladen wird.
-Eine Umstellung auf Rechnungsstellung kann über den Hub beantragt werden; ein
+**Zertifikate** werden bei der Bestellung bezahlt, durch Einzug vom hinterlegten
+Zahlungsmittel. Vorhandenes Guthaben wird dabei zuerst verbraucht, ein Guthaben
+im Voraus ist nicht erforderlich. Eine Umstellung auf Rechnungsstellung kann über den Hub beantragt werden; ein
 Anspruch darauf besteht nicht.
 
 **Nicht verbrauchtes Guthaben wird auf Verlangen jederzeit vollständig

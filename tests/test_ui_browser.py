@@ -5190,3 +5190,30 @@ def test_portal_verlauf_und_probleme(seite, monkeypatch, tmp_path):
     pg.locator("#portal-probleme button", has_text="Zur Kenntnis genommen").click()
     pg.wait_for_function("() => document.querySelectorAll('#portal-probleme .alert').length === 1")
     assert not fehler, fehler
+
+
+# ── Neue Preisliste: Banner, ansehen, erledigt ───────────────────────────────
+
+def test_neue_preisliste_banner_ohne_zustimmung(seite, monkeypatch, tmp_path):
+    import aufgaben
+    import legal_consent
+    monkeypatch.setattr(legal_consent, "_LEGAL_DIR", WURZEL / "legal")
+    monkeypatch.setattr(legal_consent, "_DB_PATH", tmp_path / "consent.db")
+    monkeypatch.setattr(aufgaben, "_eingerichtet", lambda: True)
+    with legal_consent._conn() as c:
+        c.execute("INSERT INTO consents (document_id, version, content_hash) VALUES ('hub-terms', '1.0', 'x')")
+    aufgaben.vergessen()
+    banner = '.aufgabe-banner[data-aufgabe^="preisliste-neu:"]'
+    try:
+        pg = seite("/", breite=1100)
+        assert "Zustimmen musst du nicht" in pg.locator(banner).inner_text()
+        pg.locator(banner + " a").click()
+        pg.wait_for_function("() => document.getElementById('rc-text').innerText.includes('19,90 €')")
+        assert pg.locator("#rc-checks input").count() == 0 and "stimme" not in pg.locator("#reconsent-modal").inner_text()
+        with pg.expect_navigation():
+            pg.locator("#rc-confirm-btn", has_text="Gelesen").click()
+        aufgaben.vergessen()
+        pg.reload()
+        assert pg.locator(banner).count() == 0
+    finally:
+        aufgaben.vergessen()

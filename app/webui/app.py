@@ -1735,14 +1735,16 @@ async def api_legal_status(user: str = Depends(_require_admin)):
 
 
 @app.get("/api/legal/pending")
-async def api_legal_pending(user: str = Depends(_require_admin)):
-    """Dokumente, deren geänderte Fassung noch zuzustimmen ist (Ziffer 13.3).
+async def api_legal_pending(info: int = 0, user: str = Depends(_require_admin)):
+    """Dokumente, deren geänderte Fassung noch zuzustimmen ist (Ziffer 13.3). `info=1`: neue Fassungen von
+    Informationsdokumenten, die nur anzusehen sind.
 
     Speist das Hinweisband in base.html. Bewusst leer auf einem frisch
     aufgesetzten Gateway — dort führen die Gates durch die Erstzustimmung.
     """
     import legal_consent
-    return JSONResponse({"ok": True, "pending": legal_consent.pending_reconsent()})
+    return JSONResponse({"ok": True, "pending": legal_consent.neue_informationen() if info
+                         else legal_consent.pending_reconsent()})
 
 
 @app.get("/api/legal/doc/{doc_id}")
@@ -1784,7 +1786,8 @@ async def api_legal_consent(request: Request, user: str = Depends(_require_admin
     if doc_id not in legal_consent.CURRENT_DOCUMENTS:
         raise HTTPException(404, "Unbekanntes Dokument.")
     doc = legal_consent.CURRENT_DOCUMENTS[doc_id]
-    if doc.get("no_consent_required"):
+    # Bei Informationsdokumenten mit `neu_melden` hält der Eintrag nur fest, dass die Fassung angesehen wurde.
+    if doc.get("no_consent_required") and not doc.get("neu_melden"):
         raise HTTPException(400, "Dieses Dokument erfordert keine Zustimmung.")
     if doc["version"] != version:
         raise HTTPException(409, f"Version stimmt nicht überein (aktuell: {doc['version']}).")

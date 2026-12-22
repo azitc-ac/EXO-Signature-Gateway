@@ -885,6 +885,17 @@ def _vertragsbedingungen() -> dict:
         "Die geänderten Texte ansehen und zustimmen.")
 
 
+def _neue_preisliste() -> dict:
+    """Informationsdokument in neuer Fassung, die noch niemand angesehen hat (heute: die Preisliste)."""
+    import legal_consent
+    name = "Neue Preisliste angesehen"
+    neu = legal_consent.neue_informationen()
+    if not neu:
+        return _punkt(name, OK, "Die geltende Fassung ist bekannt.")
+    return _punkt(name, OFFEN, ", ".join(f"{d['label_de']} Fassung {d['version']}" for d in neu)
+                  + " ist erschienen. Zustimmen musst du nicht.", "Die neue Fassung ansehen.")
+
+
 def _benachrichtigung() -> dict:
     import settings_store
     if settings_store.get("NOTIFICATIONS_ENABLED") is False:
@@ -1679,7 +1690,7 @@ def _quell_ip_liste_leer() -> dict:
 
 
 PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmeldung, _naa, _exchange,
-              _postfaecher, _signaturvorlage, _nachrichten_vorgabe, _portal_zustellung, _vorlage_standard_doppelt, _rueckweg, _regel_empfaenger, _regel_kennung,
+              _postfaecher, _signaturvorlage, _nachrichten_vorgabe, _neue_preisliste, _portal_zustellung, _vorlage_standard_doppelt, _rueckweg, _regel_empfaenger, _regel_kennung,
               _regel_auto_ausnahme, _implicit_anmeldung,
               _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
               _smime_schluessel, _vertragsbedingungen, _erneuerung_unentschieden,

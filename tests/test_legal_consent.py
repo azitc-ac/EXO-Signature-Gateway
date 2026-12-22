@@ -259,7 +259,7 @@ def test_kein_eigenes_band_mehr():
     """Kein zweiter Hinweisweg neben dem Sammelpunkt: kein eigenes Band."""
     base = (REPO / "app/webui/templates/base.html").read_text("utf-8")
     assert "reconsent-bar" not in base
-    assert "getJSON('/api/legal/pending')" in base.split("async function _rcOpen")[1][:400], \
+    assert "getJSON('/api/legal/pending'" in base.split("async function _rcOpen")[1][:400], \
         "die Liste wird erst beim Öffnen geholt"
 
 
@@ -393,3 +393,47 @@ def test_altbestand_ohne_stand_bekommt_die_spalte(lc):
         spalten = {r[1] for r in c.execute("PRAGMA table_info(consents)")}
         assert "accepted_by" in spalten
         assert c.execute("PRAGMA user_version").fetchone()[0] == legal_consent._SCHEMA_STAND
+
+
+# ── Informationsdokumente: neue Fassung melden, ohne Zustimmung ──────────────
+
+@pytest.fixture
+def mit_preisliste(lc, monkeypatch):
+    (lc.parent / "preise-v1.0.md").write_text("Preise alt.\n", encoding="utf-8")
+    (lc.parent / "preise-v1.1.md").write_text("Preise neu.\n", encoding="utf-8")
+    preise = {"version": "1.0", "label_de": "Preisliste", "path_de": "de/preise-v1.0.md", "no_consent_required": True,
+              "neu_melden": True}
+    monkeypatch.setattr(legal_consent, "CURRENT_DOCUMENTS", {**legal_consent.CURRENT_DOCUMENTS, "preise": preise})
+    return lambda: preise.update(version="1.1", path_de="de/preise-v1.1.md")
+
+
+def _neu():
+    return [(d["doc_id"], d["version"]) for d in legal_consent.neue_informationen()]
+
+
+def test_neue_installation_bekommt_keinen_hinweis_erst_die_naechste_fassung(mit_preisliste):
+    assert _neu() == []
+    _zustimmen("muster")
+    assert _neu() == [], "die Fassung vom Tag der Einrichtung ist nicht neu"
+    mit_preisliste()
+    assert _neu() == [("preise", "1.1")]
+    _zustimmen("preise")
+    assert _neu() == []
+
+
+def test_bestehende_installation_ohne_vermerk_bekommt_den_hinweis(mit_preisliste):
+    """Zugestimmt wurde vor Einführung des Hinweises: Dort ist zur Preisliste nichts vermerkt."""
+    with legal_consent._conn() as c:
+        c.execute("INSERT INTO consents (document_id, version, content_hash) VALUES ('muster', '1.0', 'x')")
+    assert _neu() == [("preise", "1.0")]
+
+
+def test_information_steht_nie_unter_den_zustimmungen(mit_preisliste):
+    _zustimmen("muster")
+    mit_preisliste()
+    assert legal_consent.offene_fassungen() == []
+
+
+def test_nur_die_preisliste_meldet_sich():
+    melden = {k for k, d in legal_consent.CURRENT_DOCUMENTS.items() if d.get("neu_melden")}
+    assert melden == {"price-list"} and all(legal_consent.CURRENT_DOCUMENTS[k]["no_consent_required"] for k in melden)

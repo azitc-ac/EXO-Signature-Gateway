@@ -659,7 +659,7 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
     <div id="reconsent-modal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:1001;align-items:center;justify-content:center">
       <div class="dlg-card" style="max-width:620px;width:94%;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3)">
         <div style="padding:16px 20px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center">
-          <strong>Geänderte Vertragsbedingungen</strong>
+          <strong id="rc-titel">Geänderte Vertragsbedingungen</strong>
           <span class="muted" style="font-size:12px" id="rc-step-label"></span>
         </div>
         <div id="rc-tabs" style="padding:8px 14px;border-bottom:1px solid #f0f0f0;display:flex;gap:6px;flex-wrap:wrap"></div>
@@ -729,9 +729,10 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
       var _rcPending = [];
       var _rcText = {};
 
-      async function _rcOpen() {
+      // `info`: neue Fassung eines Informationsdokuments. Derselbe Dialog, aber ohne Haken und ohne Zustimmung.
+      async function _rcOpen(info) {
         return knopfAktion(klickKnopf(), '', async () => {
-          const d = await getJSON('/api/legal/pending');
+          const d = await getJSON('/api/legal/pending' + (info ? '?info=1' : ''));
           if (!d.ok) return;                      // Abruf gescheitert — Aufgabe bleibt stehen
           _rcPending = d.pending || [];
           if (!_rcPending.length) { location.reload(); return; }   // inzwischen zugestimmt
@@ -742,11 +743,14 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
             return '<button type="button" id="rc-tab-' + i + '" class="btn-toggle" onclick="_rcTab(' + i + ')">' + esc(p.label_de) + '</button>';
           }).join('');
           document.getElementById('rc-tabs').innerHTML = tabs;
-          document.getElementById('rc-checks').innerHTML = _rcPending.map(function(p, i) {
+          document.getElementById('rc-titel').textContent = info ? 'Neue Fassung' : 'Geänderte Vertragsbedingungen';
+          document.getElementById('rc-confirm-btn').textContent = info ? 'Gelesen' : 'Zustimmen';
+          document.getElementById('rc-checks').innerHTML = info ? '' : _rcPending.map(function(p, i) {
             return '<label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px;margin-bottom:8px">'
                  + '<input type="checkbox" id="rc-cb-' + i + '" onchange="_rcCheck()" style="margin-top:2px;flex-shrink:0">'
                  + '<span>Ich habe die geänderte Fassung der <strong>' + esc(p.label_de) + '</strong> gelesen und stimme ihr zu.</span></label>';
           }).join('');
+          _rcCheck();
           _rcTab(0);
         });
       }
@@ -780,7 +784,7 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
       function _rcCheck() {
         var alle = _rcPending.every(function(_, i) {
           var cb = document.getElementById('rc-cb-' + i);
-          return cb && cb.checked;
+          return _rcPending[i].nur_info || (cb && cb.checked);
         });
         document.getElementById('rc-confirm-btn').disabled = !alle;
       }
@@ -813,13 +817,18 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
 
       // Ein Klick auf denselben Anker löst kein hashchange aus — deshalb am Klick.
       document.addEventListener('click', function (e) {
-        var a = e.target.closest && e.target.closest('a[href="#vertragsbedingungen"]');
+        var a = e.target.closest && e.target.closest('a[href="#vertragsbedingungen"], a[href="#neue-information"]');
         if (!a) return;
         e.preventDefault();
-        _rcOpen();
+        _rcOpen(a.hash === '#neue-information');
+      });
+      // Verweis im Text auf eine Stelle im Gateway: Fenster schließen, sonst verdeckt es das Ziel.
+      document.addEventListener('click', function (e) {
+        if (e.target.closest && e.target.closest('#rc-text a[href*="#"]')) _rcClose();
       });
       document.addEventListener('DOMContentLoaded', function () {
-        if (location.hash === '#vertragsbedingungen') _rcOpen();
+        if (location.hash === '#vertragsbedingungen') _rcOpen(false);
+        if (location.hash === '#neue-information') _rcOpen(true);
       });
     </script>
 
@@ -884,14 +893,14 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
        wieder. Die Aufgabe selbst bleibt oben rechts erreichbar. Zunächst
        verborgen, damit ein ausgeblendetes nicht aufblitzt. Was gerade im
        Hintergrund erledigt wird (`laeuft`), bekommt kein Banner. #}
-    {% for a in _aufgaben if a.dringend and not a.laeuft %}
+    {% for a in _aufgaben if (a.dringend or a.banner) and not a.laeuft %}
     <div class="aufgabe-banner" data-aufgabe="{{ a.kennung }}:{{ a.stempel }}" hidden
-         style="background:#fffbeb;border-bottom:2px solid #fcd34d;padding:9px 16px;
-                font-size:13px;color:#92400e;display:flex;gap:10px;
+         style="{% if a.dringend %}background:#fffbeb;border-bottom:2px solid #fcd34d;color:#92400e{% else %}background:#eff6ff;border-bottom:2px solid #bfdbfe;color:#1e40af{% endif %};padding:9px 16px;
+                font-size:13px;display:flex;gap:10px;
                 align-items:center;flex-wrap:wrap">
       <strong>{{ a.titel }}</strong>
       <span>{{ a.befund }}</span>
-      <a href="{{ a.link }}" style="color:#92400e;font-weight:700;margin-left:auto">{{ a.link_text or 'Zum Ziel' }} →</a>
+      <a href="{{ a.link }}" style="color:inherit;font-weight:700;margin-left:auto">{{ a.link_text or 'Zum Ziel' }} →</a>
       <button type="button" class="btn secondary btn-sm" onclick="aufgabeAusblenden(this)"
               title="Bleibt oben rechts unter „Offene Aufgaben“ erreichbar">Ausblenden</button>
     </div>

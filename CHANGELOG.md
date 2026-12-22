@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.70 — 2026-12-22 — Preisliste: Bezahlung bei der Bestellung, neue Fassung als Hinweis
+
+- Die Preisliste 1.6 beschreibt in Abschnitt 3 die Bezahlung von Zertifikaten, wie sie gilt: Einzug bei der Bestellung, vorhandenes Guthaben wird zuerst verbraucht. Ein im Voraus aufgeladenes Guthaben ist nicht nötig.
+- Erscheint eine neue Preisliste, zeigt das Gateway ein blaues Banner und die Aufgabe „Neue Preisliste ansehen“. „Ansehen“ öffnet den Text, „Gelesen“ erledigt die Aufgabe. Zustimmen musst du nicht. Auf neuen Installationen erscheint der Hinweis erst bei der nächsten Fassung.
+
+**Zu tun:** Nichts. Die Aufgabe erscheint nach dem Update für die Preisliste 1.6.
+
 ## v1.17.69 — 2026-12-22 — Portal: Benachrichtigungen und Antworten sind nachweislich zugestellt
 
 - Scheitert die Benachrichtigung an den Empfänger, versucht es das Gateway rund zwei Stunden lang erneut. Danach zieht es die Nachricht zurück, informiert den Absender und legt eine Aufgabe an. Bisher galt die Nachricht als zugestellt, obwohl der Empfänger nichts von ihr erfuhr.

@@ -41,6 +41,7 @@ CURRENT_DOCUMENTS: dict[str, dict] = {
         "label_de": "Preisliste",
         "path_de": "de/preisliste-v1.6.md",
         "no_consent_required": True,
+        "neu_melden": True,          # neue Fassung als Aufgabe mit Banner zeigen, ohne Zustimmung
     },
     # Eine Datenschutzerklärung ist eine INFORMATION nach Art. 13/14 DSGVO, keine
     # Willenserklärung — sie wird zur Kenntnis genommen, nicht akzeptiert. Daher
@@ -244,11 +245,35 @@ def offene_fassungen() -> list[dict]:
     return offen + ([zert] if zert else [])
 
 
+def neue_informationen() -> list[dict]:
+    """Informationsdokumente (`neu_melden`), deren geltende Fassung noch niemand angesehen hat.
+
+    Auf einer neuen Installation nichts: Dort gibt es keine frühere Fassung, die sich geändert hätte. Als neu gilt eine
+    Installation, solange noch keinem Text zugestimmt wurde; mit der ersten Zustimmung gilt die Fassung dieses Tages
+    als bekannt (record_consent). Ein Lesefehler wird geworfen."""
+    neu = []
+    with _conn() as c:
+        if not c.execute("SELECT 1 FROM consents LIMIT 1").fetchone():
+            return []
+        for doc_id, doc in CURRENT_DOCUMENTS.items():
+            if not doc.get("neu_melden") or has_valid_consent(doc_id) or not compute_document_hash(doc_id):
+                continue
+            neu.append({"doc_id": doc_id, "label_de": doc.get("label_de", doc_id), "version": doc["version"],
+                        "content_hash": compute_document_hash(doc_id), "nur_info": True})
+    return neu
+
+
 def record_consent(document_id: str, version: str, content_hash: str,
                    context: str = "", accepted_by: str = "") -> bool:
-    """Append a consent record. Returns True on success."""
+    """Append a consent record. Returns True on success. Bei Informationsdokumenten steht der Eintrag für „angesehen“."""
     try:
         with _conn() as c:
+            if not c.execute("SELECT 1 FROM consents LIMIT 1").fetchone():
+                for doc_id, doc in CURRENT_DOCUMENTS.items():
+                    if doc.get("neu_melden") and doc_id != document_id:
+                        c.execute("INSERT INTO consents (document_id, version, content_hash, context, accepted_by) "
+                                  "VALUES (?,?,?,?,?)", (doc_id, doc["version"], compute_document_hash(doc_id),
+                                                         "bei Ersteinrichtung bekannt", ""))
             c.execute(
                 "INSERT INTO consents (document_id, version, content_hash, context, accepted_by) "
                 "VALUES (?,?,?,?,?)",
