@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.53 — 2026-12-22 — CASTLE: gescheiterte Erneuerung wird wiederholt und gemeldet
+
+- Bei einer Erneuerung über CASTLE muss das alte Zertifikat widerrufen sein, bevor das neue bestellt wird. Antwortet CASTLE dann mit einem Serverfehler oder gar nicht, gibt das Gateway die Bestellung jetzt bis zu fünfmal neu auf, verteilt über gut 15 Minuten und auch über einen Neustart hinweg. Bisher blieb das Postfach nach einem einzigen Fehler ohne gültiges Zertifikat. Lehnt CASTLE die Bestellung ab, wird nicht wiederholt.
+- Scheitert die Ausstellung endgültig, bekommt die Administration eine Mail, und unter „Offene Aufgaben“ steht „Gescheiterte Zertifikatserneuerung nachholen“ mit Postfach und Grund. Das gilt für jeden Schritt der Ausstellung, auch nach „Zurücksetzen“, bis das Postfach wieder ein gültiges Zertifikat hat.
+- Die Mail nennt, ob das Postfach jetzt ohne Zertifikat ist. Bisher war in solchen Fällen von einem gescheiterten Upload die Rede.
+
+**Zu tun:** Nichts. Steht nach dem Update die neue Aufgabe da, unter S/MIME beim Postfach „Zurücksetzen“ und neu bestellen.
+
 ## v1.17.52 — 2026-12-22 — azure-vm-setup.ps1 wählt das Image passend zur VM-Größe
 
 - Das Skript erkennt ARM-Größen am Namen, wie die Azure-Vorlage, und nimmt das passende Debian-Image. Bisher blieb es beim ARM-Image, auch wenn mit `-VmSize` eine x64-Größe gewählt war; Azure lehnte die Bereitstellung dann ab.

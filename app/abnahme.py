@@ -649,6 +649,37 @@ def _ablauf_ohne_erneuerung() -> dict:
                   "Ist das Weglassen gewollt, erledigt sich der Punkt 30 Tage nach dem Ablauf.")
 
 
+def _erneuerung_gescheitert() -> dict:
+    """Steht ein für S/MIME eingeschaltetes Postfach nach einer gescheiterten CASTLE-Ausstellung ohne
+    gültiges Zertifikat da? CASTLE verlangt den Widerruf des alten VOR der neuen Bestellung.
+
+    Zwei Merkmale, damit die Lage auch nach „Zurücksetzen“ sichtbar bleibt: der gescheiterte Vorgang und
+    ein als „ersetzt“ widerrufenes Standard-Zertifikat ohne Nachfolger. Nur lokal."""
+    import acme_state
+    import mailbox_match
+    import settings_store
+    import smime_store
+    name = "Kein Postfach nach gescheiterter Erneuerung ohne Zertifikat"
+    fehler = acme_state.offene_fehler()
+    faelle = dict(fehler)
+    for c in smime_store.list_certs():
+        email = c.get("email", "")
+        vermerk = smime_store.widerruf(email, c.get("slot_id") or c.get("id") or "") if email else None
+        if vermerk and vermerk.get("grund") == "ersetzt":
+            faelle.setdefault(email, "altes Zertifikat widerrufen, kein neues ausgestellt")
+    cfg = settings_store.get("MAILBOX_CONFIG") or {}
+    offen = [(e, g) for e, g in sorted(faelle.items())
+             if mailbox_match.match_sender(cfg, e).get("smime") and not acme_state.laeuft(e)
+             and acme_state.ohne_zertifikat(e)]
+    if not offen:
+        return _punkt(name, OK, "Jedes Postfach mit gescheiterter Erneuerung hat noch ein gültiges Zertifikat.")
+    return _punkt(name, OFFEN,
+                  "; ".join(f"Postfach {e} ohne Zertifikat, Erneuerung gescheitert: {g[:160]}" for e, g in offen[:5])
+                  + (f" … und {len(offen) - 5} weitere" if len(offen) > 5 else "")
+                  + ". Mails dieser Postfächer gehen unsigniert hinaus.",
+                  "S/MIME → beim Postfach „Zurücksetzen“, dann das Zertifikat neu bestellen.")
+
+
 def _bestand_durchsicht() -> dict:
     """Liegen Empfängerzertifikate von vor v1.10.115 ohne bekannten Aussteller
     im Bestand? Sie konnten ungeprüft hineingekommen sein; die Nachprüfung
@@ -1616,7 +1647,7 @@ PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmel
               _regel_auto_ausnahme, _implicit_anmeldung,
               _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
               _smime_schluessel, _vertragsbedingungen, _erneuerung_unentschieden,
-              _ablauf_ohne_erneuerung,
+              _ablauf_ohne_erneuerung, _erneuerung_gescheitert,
               _admin_passwort, _update_dienst, _fair_use, _wartende_zertifikate, _tls_rueckweg, _direktversand_probe, _dmarc_berichte,
               _smime_regeln_stand,
               _bestand_durchsicht, _tenant_herkunft, _quell_ip_liste, _exo_erkennung,
@@ -1640,6 +1671,7 @@ NUR_MIT_GATEWAY = {
     "_smime_schluessel": "S/MIME-Schlüssel auf der Platte",
     "_erneuerung_unentschieden": "S/MIME-Erneuerung offen",
     "_ablauf_ohne_erneuerung": "S/MIME-Zertifikat läuft ohne Erneuerung ab",
+    "_erneuerung_gescheitert": "Zertifikatserneuerung gescheitert, Postfach ohne Zertifikat",
     "_tls_rueckweg": "TLS-Prüfung des Rückwegs",
     "_listener_zertifikate": "Zertifikate des SMTP-Listeners",
     "_direktversand_probe": "Direktversand",

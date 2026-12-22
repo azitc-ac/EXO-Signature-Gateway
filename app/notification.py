@@ -1076,6 +1076,27 @@ def send_cert_renewal_failure(user_email: str, error: str) -> bool:
     return _graph_send(to, f"✗ S/MIME-Upload fehlgeschlagen – {user_email}", html)
 
 
+def send_erneuerung_gescheitert(user_email: str, grund: str, ohne_zertifikat: bool) -> bool:
+    """Administration: Eine Zertifikatsausstellung über CASTLE ist endgültig gescheitert."""
+    if not _should_notify("NOTIFY_CERT_RENEWAL"):
+        return False
+    to = _get_notify_to()
+    if not to:
+        return False
+    folge = ("Das Postfach hat jetzt <strong>kein gültiges Zertifikat</strong>: Seine Mails gehen unsigniert hinaus, "
+             "bis ein neues ausgestellt ist." if ohne_zertifikat else
+             "Das Postfach signiert weiter mit seinem bisherigen Zertifikat.")
+    body = (
+        f'<p>Die Ausstellung eines S/MIME-Zertifikats für <strong>{_esc(user_email)}</strong> über CASTLE '
+        f'ist gescheitert.</p><p>{folge}</p>'
+        f'<table>{_row("Grund", grund, "#e74c3c")}</table>'
+        f'<p style="margin-top:12px">Nächster Schritt: unter S/MIME beim Postfach „Zurücksetzen“ und das Zertifikat '
+        f'neu bestellen.</p>'
+    )
+    titel = "Postfach ohne Zertifikat, Erneuerung gescheitert" if ohne_zertifikat else "Zertifikatsausstellung gescheitert"
+    return _graph_send(to, f"✗ {titel} – {user_email}", _html_wrap(f"✗ {titel}", "#e74c3c", body))
+
+
 def _portal_brand_header() -> str:
     """Corporate-Branding-Kopf (Logo + Firmenname) für Mails an Portal-Empfänger.
     Leerer String, wenn nichts konfiguriert ist."""

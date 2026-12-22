@@ -115,6 +115,9 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     # Dauerzustand wie „postfaecher“, kein Nachholschritt nach einem Update → ohne `seit`.
     Aufgabe("ablauf-ohne-erneuerung", "Ablaufendes Zertifikat ohne automatische Erneuerung",
             abnahme._ablauf_ohne_erneuerung, "/smime"),
+    # Dauerzustand, kein Nachholschritt nach einem Update → ohne `seit`.
+    Aufgabe("erneuerung-gescheitert", "Gescheiterte Zertifikatserneuerung nachholen",
+            abnahme._erneuerung_gescheitert, "/smime", dringend=True),
     Aufgabe("tls-rueckweg", "Zertifikatsprüfung am TLS-Rückweg einschalten",
             abnahme._tls_rueckweg, "/settings/routing#weiterleitungsziele",
             seit="1.10.112"),
