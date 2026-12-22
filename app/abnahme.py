@@ -853,11 +853,15 @@ def _vertragsbedingungen() -> dict:
     offen = legal_consent.offene_fassungen()
     if not offen:
         return _punkt(name, OK, "Allen geltenden Fassungen ist zugestimmt.")
+    import zert_bedingungen
     betroffen = ", ".join(f"{d['label_de']} (Fassung {d['version']})" for d in offen)
+    zert = any(d["doc_id"] == zert_bedingungen.DOC_ID for d in offen)
+    folge = ("neue kostenpflichtige Vorgänge sind so lange nicht möglich"
+             if len(offen) > zert else "über den Hub sind so lange keine neuen Zertifikate bestellbar")
     return _punkt(
         name, OFFEN,
         f"Betroffen: {betroffen}. Bis zur Zustimmung gilt die bisherige Fassung "
-        "fort; neue kostenpflichtige Vorgänge sind so lange nicht möglich. "
+        f"fort; {folge}{', auch nicht zur automatischen Erneuerung' if zert else ''}. "
         "Der Mailfluss läuft unverändert weiter.",
         "Die geänderten Texte ansehen und zustimmen.")
 

@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.66 — 2026-12-22 — Neue Bedingungen für den Zertifikatsbezug erscheinen als Banner
+
+- Gilt am Hub eine neue Fassung der Bedingungen für den Zertifikatsbezug, zeigt das Gateway auf jeder Seite ein Banner und legt die Aufgabe „Geänderten Vertragsbedingungen zustimmen“ an. „Lesen und zustimmen“ öffnet den Text, zugestimmt wird direkt dort. Bisher fiel eine neue Fassung erst auf, wenn eine Bestellung oder automatische Erneuerung abgelehnt wurde, und die Zustimmung stand nur unter Einstellungen → Anbindung & Lizenzen.
+- Das Gateway fragt beim Start und danach alle sechs Stunden nach. Zugestimmt wird nur dem Text, der im Fenster stand: Erscheint dazwischen eine neue Fassung, bittet es, die Seite neu zu laden.
+
+**Zu tun:** Nichts. Ist eine neue Fassung offen, erscheint das Banner von selbst.
+
 ## v1.17.65 — 2026-12-22 — Gesendete Elemente: es bleibt genau eine Fassung
 
 - Gibt das Gateway eine Mail per Graph an Exchange zurück, legt Exchange beim Absender eine zweite Kopie an. Entfernt wurde sie nur bei unsignierter interner Post oder wenn „Signatur auch in Gesendete Elemente schreiben“ eingeschaltet war. In den übrigen Fällen standen beide in „Gesendete Elemente“. Jetzt entfernt das Gateway die zweite Kopie immer, auch bei unverändert weitergegebener Post und bei Mails aus der Warteschlange.

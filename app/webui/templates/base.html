@@ -113,7 +113,7 @@
               {% if a.laeuft %}<div class="aufgabe-laeuft" hidden style="margin:3px 0"></div>
               {% elif a.zu_tun %}<div style="margin:3px 0">{{ a.zu_tun }}</div>{% endif %}
               {# display/padding ausdrücklich: das Fenster liegt in <nav>, deren Links Abstände tragen #}
-              <a href="{{ a.link }}" style="color:#0369a1;font-weight:600;font-size:13px;display:inline;padding:0">Zum Ziel →</a>
+              <a href="{{ a.link }}" style="color:#0369a1;font-weight:600;font-size:13px;display:inline;padding:0">{{ a.link_text or 'Zum Ziel' }} →</a>
               {% if a.anlass %}<span style="color:#94a3b8;font-size:11px;margin-left:8px">{{ a.anlass }}</span>
               {% elif a.seit %}<span style="color:#94a3b8;font-size:11px;margin-left:8px">seit v{{ a.seit }}</span>{% endif %}
             </div>
@@ -676,6 +676,47 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
     </div>
 
     <script>
+      // ── Markdown-Anzeige für Rechtsdokumente ────────────────────────────────────
+      // Die Quelldateien sind auf ~76 Zeichen hart umbrochen. Mit white-space:pre-wrap
+      // werden diese Umbrüche wörtlich übernommen und wirken auf schmalen Bildschirmen
+      // willkürlich (Zeile bricht mitten im Satz, dann nochmal durch den Viewport).
+      // Deshalb: Absätze zusammenfügen und normal umbrechen lassen.
+      // Markdown gerendert anzeigen (pre-wrap abschalten) …
+      function _setMarkdown(el, md) { el.classList.add('md'); el.innerHTML = _mdToHtml(md); }
+      // … bzw. Klartext unverändert (CA-Bedingungen kommen als Fließtext, kein Markdown)
+      // Klartext-Bedingungen (CA-Bezug) umbrechen. Der Quelltext ist hart auf ~76
+      // Zeichen umbrochen; mit white-space:pre-wrap kämen auf schmalen Schirmen die
+      // Viewport-Umbrüche dazu — wie bei den Rechtsdokumenten (_setMarkdown).
+      // Besonderheit hier: nummerierte Überschriften stehen OHNE
+      // Leerzeile über ihrem Absatz und dürfen nicht in ihn hineingezogen werden.
+      function _reflowPlain(txt) {
+        var out = [];
+        String(txt || '').replace(/\r\n/g, '\n').split(/\n{2,}/).forEach(function(block, bi) {
+          var lines = block.split('\n').filter(function(l) { return l.trim() !== ''; });
+          if (!lines.length) return;
+          // Kopfblock: erste Zeile ist der Titel, der Rest (z.B. „Stand: Version 1")
+          // eine gedämpfte Unterzeile — sonst liefen beide zu einem Satz zusammen.
+          if (bi === 0) {
+            out.push('<h3 style="margin:0 0 4px;font-size:15px">' + esc(lines[0].trim()) + '</h3>');
+            if (lines.length > 1) {
+              out.push('<p class="muted" style="margin:0 0 12px;font-size:12px">'
+                       + esc(lines.slice(1).join(' ')) + '</p>');
+            }
+            return;
+          }
+          var head = lines[0].trim();
+          // "1. Titel" / "Stand: …" — kurze Zeile ohne Satzende, gefolgt von Fließtext
+          var isHeading = lines.length > 1 && head.length <= 70 && /^\d+\.\s+\S/.test(head);
+          if (isHeading) {
+            out.push('<h3 style="margin:14px 0 5px;font-size:14px">' + esc(head) + '</h3>');
+            lines = lines.slice(1);
+          }
+          out.push('<p style="margin:0 0 10px">' + esc(lines.join(' ')) + '</p>');
+        });
+        return out.join('');
+      }
+      function _setPlainReflow(el, txt) { el.classList.add('md'); el.innerHTML = _reflowPlain(txt); }
+
       // Wiederzustimmung: Der Dialog öffnet sich über den Link der Aufgabe
       // „vertragsbedingungen“ (Sammelpunkt oder Banner) — auf jeder Seite, ohne
       // Seitenwechsel. Die Liste kommt erst beim Öffnen: Auf einem frischen
@@ -707,6 +748,11 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
 
       function _rcClose() { document.getElementById('reconsent-modal').style.display = 'none'; }
 
+      // Die Bedingungen für den Zertifikatsbezug kommen als reiner Text vom Hub, die übrigen als Markdown.
+      function _rcZeigen(el, d) {
+        if (d.klartext) _setPlainReflow(el, d.text); else _setMarkdown(el, d.text);
+      }
+
       async function _rcTab(idx) {
         return knopfAktion(klickKnopf(), '', async () => {
           _rcPending.forEach(function(_, i) {
@@ -716,12 +762,12 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
           document.getElementById('rc-step-label').textContent = 'Dokument ' + (idx + 1) + ' von ' + _rcPending.length;
           var el = document.getElementById('rc-text');
           var id = _rcPending[idx].doc_id;
-          if (_rcText[id]) { el.innerHTML = _mdToHtml(_rcText[id].text); return; }
+          if (_rcText[id]) { _rcZeigen(el, _rcText[id]); return; }
           el.textContent = 'Lade…';
           try {
             const d = await getJSON('/api/legal/doc/' + encodeURIComponent(id) + '?lang=de');
-            if (d.ok) { _rcText[id] = d; el.innerHTML = _mdToHtml(d.text); }
-            else el.textContent = 'Fehler beim Laden.';
+            if (d.ok) { _rcText[id] = d; _rcZeigen(el, d); }
+            else el.textContent = 'Text nicht ladbar: ' + errText(d);
           } catch (e) { el.textContent = 'Netzwerkfehler.' + ursache(e, 'base:287'); }
         });
       }
@@ -744,7 +790,7 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
             // Anzeige und Klick könnte eine neue Fassung ausgerollt worden sein.
             if (!_rcText[p.doc_id]) {
               const d = await getJSON('/api/legal/doc/' + encodeURIComponent(p.doc_id) + '?lang=de');
-              if (!d.ok) return {ok: false, error: 'Dokument ' + p.label_de + ' nicht ladbar.'};
+              if (!d.ok) return {ok: false, error: p.label_de + ' nicht ladbar: ' + errText(d)};
               _rcText[p.doc_id] = d;
             }
             var doc = _rcText[p.doc_id];
@@ -840,7 +886,7 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
                 align-items:center;flex-wrap:wrap">
       <strong>{{ a.titel }}</strong>
       <span>{{ a.befund }}</span>
-      <a href="{{ a.link }}" style="color:#92400e;font-weight:700;margin-left:auto">Zum Ziel →</a>
+      <a href="{{ a.link }}" style="color:#92400e;font-weight:700;margin-left:auto">{{ a.link_text or 'Zum Ziel' }} →</a>
       <button type="button" class="btn secondary btn-sm" onclick="aufgabeAusblenden(this)"
               title="Bleibt oben rechts unter „Offene Aufgaben“ erreichbar">Ausblenden</button>
     </div>

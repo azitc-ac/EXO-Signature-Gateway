@@ -5025,3 +5025,50 @@ def test_editor_speichert_unveraenderte_nachricht_nicht_als_datei(seite, monkeyp
                 p.unlink()
         pg.context.close()
     assert not falsch, f"unverändert gespeichert, trotzdem Datei: {falsch}"
+
+
+# ── Neue Fassung der Bedingungen für den Zertifikatsbezug ────────────────────
+
+def test_neue_zertifikatsbedingungen_banner_lesen_zustimmen(seite, monkeypatch, tmp_path):
+    """Banner auf Übersicht und S/MIME-Seite; der Dialog zeigt den Text des Hubs und nimmt die Zustimmung an."""
+    import aufgaben
+    import config
+    import hub_client
+    import legal_consent
+    import zert_bedingungen as zb
+    monkeypatch.setattr(config, "DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(legal_consent, "_DB_PATH", tmp_path / "consent.db")
+    monkeypatch.setattr(aufgaben, "_eingerichtet", lambda: True)
+    aufgaben.vergessen()
+    monkeypatch.setattr(hub_client, "is_registered", lambda: True)
+    angenommen = []
+
+    async def _text():
+        return {"ok": True, "version": "3", "text": "Nutzungsbedingungen\nStand: Version 3\n\n1. Kosten\nJe <b>Bestellung</b>.\n"}
+
+    async def _annehmen(version="1"):
+        angenommen.append(version)
+        return {"ok": True}
+
+    async def _berechtigung():
+        zb.merken({"terms_current_version": "3", "terms_accepted_version": "3", "terms_accepted": True})
+        return {"ok": True}
+    monkeypatch.setattr(hub_client, "cert_terms", _text)
+    monkeypatch.setattr(hub_client, "cert_accept_terms", _annehmen)
+    monkeypatch.setattr(hub_client, "cert_eligibility", _berechtigung)
+    zb.merken({"terms_current_version": "3", "terms_accepted_version": "2", "terms_accepted": False})
+    banner = '.aufgabe-banner[data-aufgabe^="vertragsbedingungen:"]'
+    try:
+        for pfad in ("/", "/smime"):
+            pg = seite(pfad, breite=1100)
+            assert "Zertifikatsbezug (Fassung 3)" in pg.locator(banner).inner_text()
+        pg.locator(banner).get_by_text("Lesen und zustimmen").click()
+        pg.wait_for_function("() => document.getElementById('rc-text').innerText.includes('Kosten')")
+        assert "Je <b>Bestellung</b>." in pg.locator("#rc-text").inner_text()
+        assert pg.locator("#rc-confirm-btn").is_disabled()
+        pg.check("#rc-cb-0")
+        with pg.expect_navigation():
+            pg.click("#rc-confirm-btn")
+        assert angenommen == ["3"] and pg.locator(banner).count() == 0
+    finally:
+        aufgaben.vergessen()

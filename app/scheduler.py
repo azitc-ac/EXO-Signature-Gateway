@@ -46,6 +46,8 @@ _last_mailuser_run: float = _NIE        # monotonic; _NIE = nie gelaufen (trigge
 _MAILUSER_INTERVAL = 24 * 60 * 60      # onprem-MailUser-Liste täglich abgleichen (Per-Empfänger-Routing)
 _last_teams_katalog_run: float = _NIE   # monotonic; _NIE = nie gelaufen (läuft beim ersten Takt)
 _TEAMS_KATALOG_INTERVAL = 24 * 60 * 60  # Fassung der Teams-Apps im Katalog (Aufgabe „veraltet“)
+_last_zert_bedingungen_run: float = _NIE   # läuft beim ersten Takt nach dem Start
+_ZERT_BEDINGUNGEN_INTERVAL = 6 * 60 * 60
 _last_addin_katalog_run: float = _NIE   # monotonic; _NIE = nie gelaufen (läuft beim ersten Takt)
 _ADDIN_KATALOG_INTERVAL = 24 * 60 * 60  # Fassung der Outlook-Add-ins im Katalog (Aufgabe „veraltet“), auch ohne Postfachlauf
 _last_probe_run: float = _NIE           # monotonic; _NIE = nie gelaufen (triggers run on first tick)
@@ -918,6 +920,20 @@ def _teams_katalog() -> None:
         _last_teams_katalog_run = time.monotonic()
 
 
+def _zert_bedingungen() -> None:
+    """Gilt am Hub eine neue Fassung der Bedingungen für den Zertifikatsbezug? Aufgabe und Banner lesen nur das
+    Gemerkte (zert_bedingungen.offen)."""
+    global _last_zert_bedingungen_run
+    try:
+        import asyncio
+        import zert_bedingungen
+        asyncio.run(zert_bedingungen.auffrischen())
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("scheduler: Zertifikatsbedingungen nicht abgefragt: %s", exc)
+    finally:
+        _last_zert_bedingungen_run = time.monotonic()
+
+
 def _addin_katalog() -> None:
     """Fassung der Outlook-Add-ins im Katalog („Integrierte Apps“) lesen und merken — die Aufgaben
     `addin-fassung`, `addin-knopf-fassung` und `addin-senden-fassung` lesen nur das Gemerkte. Der
@@ -1193,6 +1209,7 @@ LAUF_NAMEN = {
     "regelzustand_pruefen": "Prüfung der Transportregel",
     "refresh_onprem_mailusers": "Lokale Postfächer abgleichen",
     "teams_katalog": "Teams-Katalog",
+    "zert_bedingungen": "Bedingungen für den Zertifikatsbezug",
     "addin_katalog": "Add-in-Katalog",
     "sync_ooo": "Abwesenheitsabgleich",
     "sync_notbetrieb": "Notbetrieb abgleichen",
@@ -1216,7 +1233,7 @@ _abgebrochen: dict[str, tuple[float, str]] = {}
 # schreibt Objekte im Tenant (Postfächer, Gruppen, Regeln, Katalog, Abwesenheit, Berichte) und ruht.
 NUR_NOTBETRIEB_ERLAUBT = frozenset({
     "_run_daily", "_refresh_smtp_acl", "_poll_hub_orders", "_retry_held_deliveries", "_sync_notbetrieb",
-    "_direktversand_probe", "_dkim_wechsel", "_plattenplatz",
+    "_direktversand_probe", "_dkim_wechsel", "_plattenplatz", "_zert_bedingungen",
 })
 NUR_NOTBETRIEB_RUHT = frozenset({
     "_refresh_mailbox_cache", "_refresh_mailbox_health", "_vorbereitung_pruefen", "_regelzustand_pruefen",
@@ -1291,6 +1308,8 @@ def _loop() -> None:
                 _job('_refresh_onprem_mailusers', _refresh_onprem_mailusers)
             if time.monotonic() - _last_teams_katalog_run > _TEAMS_KATALOG_INTERVAL:
                 _job('_teams_katalog', _teams_katalog)
+            if time.monotonic() - _last_zert_bedingungen_run > _ZERT_BEDINGUNGEN_INTERVAL:
+                _job('_zert_bedingungen', _zert_bedingungen)
             if time.monotonic() - _last_addin_katalog_run > _ADDIN_KATALOG_INTERVAL:
                 _job('_addin_katalog', _addin_katalog)
             if time.monotonic() - _last_ooo_run > _OOO_INTERVAL:

@@ -239,7 +239,9 @@ def offene_fassungen() -> list[dict]:
                 "previous_version": frueher["version"],
                 "previous_accepted_at": frueher["accepted_at"],
             })
-    return offen
+    import zert_bedingungen
+    zert = zert_bedingungen.offen()          # der Text liegt am Hub, nicht in CURRENT_DOCUMENTS
+    return offen + ([zert] if zert else [])
 
 
 def record_consent(document_id: str, version: str, content_hash: str,

@@ -1748,6 +1748,9 @@ async def api_legal_pending(user: str = Depends(_require_admin)):
 @app.get("/api/legal/doc/{doc_id}")
 async def api_legal_doc(doc_id: str, lang: str = "de", user: str = Depends(_require_admin)):
     import legal_consent
+    import zert_bedingungen
+    if doc_id == zert_bedingungen.DOC_ID:
+        return JSONResponse(await zert_bedingungen.dokument())
     if doc_id not in legal_consent.CURRENT_DOCUMENTS:
         raise HTTPException(404, "Dokument nicht gefunden.")
     text = legal_consent.get_document_text(doc_id, lang)
@@ -1775,6 +1778,9 @@ async def api_legal_consent(request: Request, user: str = Depends(_require_admin
     context = (data.get("context") or "").strip()
     if not doc_id or not version or not content_hash:
         raise HTTPException(400, "document_id, version und content_hash sind erforderlich.")
+    import zert_bedingungen
+    if doc_id == zert_bedingungen.DOC_ID:
+        return JSONResponse(await zert_bedingungen.zustimmen(version, content_hash))
     if doc_id not in legal_consent.CURRENT_DOCUMENTS:
         raise HTTPException(404, "Unbekanntes Dokument.")
     doc = legal_consent.CURRENT_DOCUMENTS[doc_id]

@@ -51,6 +51,7 @@ class Aufgabe:
     # Wird die Aufgabe gerade im Hintergrund erledigt? Dann zeigt der
     # Sammelpunkt einen Fortschritt statt „offen“, und das Banner entfällt.
     laeuft: Callable[[], bool] | None = None
+    link_text: str = "Zum Ziel"
 
 
 def _zertifikat_abbau_laeuft() -> bool:
@@ -76,7 +77,7 @@ AUFGABEN: tuple[Aufgabe, ...] = (
             abnahme._addin_bereitgestellt, "/setup#step-addin", seit="1.15.57"),
     Aufgabe("vertragsbedingungen", "Geänderten Vertragsbedingungen zustimmen",
             abnahme._vertragsbedingungen,
-            "#vertragsbedingungen", dringend=True),
+            "#vertragsbedingungen", dringend=True, link_text="Lesen und zustimmen"),
     Aufgabe("admin-passwort", "Admin-Kennwort ändern",
             abnahme._admin_passwort, "/setup#step-1", dringend=True),
     Aufgabe("update-dienst", "Update-Dienst auf dem Host einrichten",
@@ -246,7 +247,7 @@ def offene() -> list[dict]:
                 laeuft = False
             liste.append({"kennung": a.kennung, "titel": a.titel, "laeuft": laeuft,
                           "befund": p.get("befund", ""), "zu_tun": p.get("zu_tun", ""),
-                          "link": a.link, "dringend": a.dringend, "seit": a.seit,
+                          "link": a.link, "link_text": a.link_text, "dringend": a.dringend, "seit": a.seit,
                           # Wiederkehrende Aufgaben (neue Add-in-Fassung) nennen ihren
                           # tatsächlichen Anlass statt „seit v…“, das wie die Ursache wirkt.
                           "anlass": p.get("anlass", ""),

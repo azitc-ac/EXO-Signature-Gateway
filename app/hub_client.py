@@ -466,7 +466,10 @@ async def cert_eligibility() -> dict:
         async with httpx.AsyncClient(timeout=20) as c:
             r = await c.get(f"{base}/api/cert/eligibility", headers=_gateway_headers())
         if r.status_code == 200:
-            return r.json()
+            import zert_bedingungen
+            daten = r.json()
+            zert_bedingungen.merken(daten)
+            return daten
         return {"ok": False, "error": _fehlertext(r)}
     except Exception as exc:
         return {"ok": False, "error": f"Verbindungsfehler: {exc}"}
