@@ -167,6 +167,9 @@ KEYS = (
     # (handler). Was nicht in KEYS steht, verwirft _load beim Neustart;
     # test_stats_keys verlangt, dass jeder increment()-Schlüssel hier steht.
     "delivery_queued", "graph_ruecklauf", "enc_intern_normal",
+    # Graph++: Eingang nicht abgelegt, sondern über einen Ersatzweg zugestellt; gemischte Empfänger über Port 587
+    # bzw. über Graph, weil 587 nicht ging (reinject).
+    "eingang_ersatzweg", "gemischt_587", "gemischt_ersatzweg",
     # Eigene Absenderadresse, aber von außen angenommen (absender_echt); davon angehalten.
     "absender_eigen_extern", "absender_unbestaetigt",
     # #nogw im Betreff: unberührt durchgereicht (handler, Tagesbericht).

@@ -81,6 +81,8 @@ _EXO_PERMISSION_SPECS = [
      "zweck": "Connector, Verteilerliste, Transportregeln"},
     {"name": "IMAP.AccessAsApp",         "id": "5e5addcd-3e8d-4e90-baf5-964efab2b20a",
      "zweck": "IMAP-Zustellung (Graph++)", "nur_wenn_fn": "setup_wizard.imap_noetig"},
+    {"name": "SMTP.SendAsApp",           "id": "7146a1f0-8703-45b3-9eae-527a64c00995",
+     "zweck": "Gemischte Empfänger über Port 587 (Graph++)", "nur_wenn_fn": "setup_wizard.sendas_noetig"},
 ]
 
 
@@ -140,6 +142,14 @@ def kalender_noetig() -> bool:
 def imap_noetig() -> bool:
     """IMAP.AccessAsApp: nur Graph++ legt per IMAP APPEND ab."""
     return settings_store.reinject_mode() == "graph_plus"
+
+
+def sendas_noetig() -> bool:
+    """SMTP.SendAsApp: Nur Graph++ stellt Mails an interne UND externe Empfänger über Port 587 zu
+    (smtp_submit.deliver_outbound_as_sender). Führt eine zweite Anwendung den Weg, braucht die Hauptanwendung die
+    Rolle nicht."""
+    return (settings_store.reinject_mode() == "graph_plus"
+            and not str(settings_store.get("SMTP_SUBMIT_CLIENT_ID") or "").strip())
 
 
 # Exchange Administrator built-in role ID (constant across all tenants)

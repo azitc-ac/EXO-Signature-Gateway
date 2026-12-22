@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.82 — 2026-12-22 — Graph++: Fehlende Rechte und Ersatzwege werden sichtbar
+
+- Das Gateway prüft alle sechs Stunden, welche Rechte seine App hat, und meldet eine Aufgabe, wenn der eingestellte Modus ein Recht braucht, das fehlt. Nach einem Wechsel des Modus gilt das sofort. Bisher zeigte es nur die Abnahme.
+- `SMTP.SendAsApp` gehört in Graph++ jetzt zu den geprüften Rechten. Damit stellt das Gateway Mails an interne und externe Empfänger zugleich über Port 587 zu; ohne das Recht nahm es still den Weg über Graph.
+- Der Tagesbericht nennt in Graph++ immer, wie viel Post einen Ersatzweg nahm: beim Ablegen im Posteingang und bei gemischten Empfängern.
+
+**Zu tun:** Nur im Modus Graph++: Erscheint die Aufgabe „Fehlende Berechtigungen der Gateway-App erteilen“, melde dich über *Einrichtung → Fehlende Berechtigungen erteilen* einmal als Administrator an.
+
 ## v1.17.81 — 2026-12-22 — Postfächer in den Vorschauen suchen, Felder mit Namen
 
 - Richtlinienergebnis, Was-wäre-wenn-Vorschau und Vorlagen-Editor: Bei mehr als 15 Postfächern steht über der Auswahl ein Suchfeld für Name oder Adresse.

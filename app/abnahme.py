@@ -1264,6 +1264,22 @@ def _addin_senden_bereitgestellt() -> dict:
     return _punkt(name, UNBEKANNT, "Der Stand der Bereitstellung ist noch nicht abgefragt.", weg)
 
 
+def _rechte_fehlen() -> dict:
+    """Fehlt der Gateway-App ein Recht, das der heutige Modus braucht? Aus dem gemerkten Stand
+    (berechtigungen.fehlende); live prüft „Exchange erreichbar“."""
+    import berechtigungen
+    name = "Anwendungsrechte für den eingestellten Modus"
+    fehlt, geprueft = berechtigungen.fehlende()
+    if not geprueft:
+        return _punkt(name, UNBEKANNT, "Noch nicht geprüft.")
+    if not fehlt:
+        return _punkt(name, OK, f"Vollständig (geprüft {_datum(geprueft)}).")
+    return _punkt(name, OFFEN,
+                  "Es fehlt: " + "; ".join(f"{f['name']} ({f['zweck']})" for f in fehlt) + ". Bis dahin nimmt die "
+                  "betroffene Post Ersatzwege oder bleibt liegen.",
+                  "Einrichtung → „Fehlende Berechtigungen erteilen“ (Admin-Anmeldung).")
+
+
 def _absender_unbestaetigt() -> dict:
     """Wartet Post, die von außen mit einer eigenen Absenderadresse kam und durch die Echtheitsprüfung fiel?"""
     import absender_echt
@@ -1730,7 +1746,7 @@ def _quell_ip_liste_leer() -> dict:
 PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmeldung, _naa, _exchange,
               _postfaecher, _signaturvorlage, _nachrichten_vorgabe, _neue_preisliste, _portal_zustellung, _vorlage_standard_doppelt, _rueckweg, _regel_empfaenger, _regel_kennung,
               _regel_auto_ausnahme, _implicit_anmeldung,
-              _absender_unbestaetigt, _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_umstieg, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
+              _rechte_fehlen, _absender_unbestaetigt, _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_umstieg, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
               _smime_schluessel, _vertragsbedingungen, _erneuerung_unentschieden,
               _ablauf_ohne_erneuerung, _erneuerung_gescheitert,
               _admin_passwort, _update_dienst, _fair_use, _wartende_zertifikate, _tls_rueckweg, _direktversand_probe, _dmarc_berichte,

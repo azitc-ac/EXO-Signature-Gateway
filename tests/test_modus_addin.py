@@ -120,7 +120,7 @@ def test_jede_pruefung_ist_zugeordnet():
     # jemand sie dort einträgt. Damit das eine Entscheidung ist, steht der Rest hier:
     IMMER = {"_nachrichten_vorgabe", "_neue_preisliste", "_portal_zustellung", "_aussenadresse", "_tls", "_tls_neustart", "_anmeldung", "_naa", "_exchange",
              "_postfaecher", "_signaturvorlage", "_vorlage_standard_doppelt",
-             "_implicit_anmeldung", "_addin_rollen", "_addin_bereitgestellt", "_addin_fassung", "_addin_umstieg", "_addin_knopf_fassung", "_addin_senden_fassung", "_addin_senden_bereitgestellt",
+             "_implicit_anmeldung", "_addin_rollen", "_addin_bereitgestellt", "_addin_fassung", "_rechte_fehlen", "_addin_umstieg", "_addin_knopf_fassung", "_addin_senden_fassung", "_addin_senden_bereitgestellt",
              "_ews_anbindung", "_ews_bereich", "_ews_gruppe", "_ews_kontowechsel", "_dynamische_gruppen_stand",
              "_richtlinien_ruhend", "_benachrichtigung", "_anmeldenachweis", "_vertragsbedingungen",
              "_admin_passwort", "_update_dienst", "_fair_use", "_csp_berichte",
@@ -155,10 +155,10 @@ def test_aussenerreichbarkeit_und_zertifikat_bleiben_pflicht():
 # datei → (Treffer, Behandlung). „behandelt“: Der Modus „addin“ wird dort
 # ausdrücklich berücksichtigt. „ausnahme“: begründet unverändert richtig.
 STELLEN = {
-    "app/notification.py": (5, "ausnahme: eigene Post (auch Portal-Antworten) geht im Modus smtp über den Smarthost, sonst (auch addin) per Graph; Graph++-Ablage entfällt"),
+    "app/notification.py": (6, "ausnahme: eigene Post (auch Portal-Antworten) geht im Modus smtp über den Smarthost, sonst (auch addin) per Graph; Graph++-Ablage entfällt"),
     "app/smtp_relay.py": (1, "ausnahme: Relay verlangt smtp, jeder andere Modus lehnt ab"),
     "app/exo_mailboxes.py": (1, "ausnahme: Hybrid-Nutzer nur im Modus smtp wirksam"),
-    "app/setup_wizard.py": (4, "ausnahme: Postfach-Einstellungen/IMAP/FullAccess nur Graph(++); addin braucht sie nicht"),
+    "app/setup_wizard.py": (5, "ausnahme: Postfach-Einstellungen/IMAP/FullAccess nur Graph(++); addin braucht sie nicht"),
     "app/health_check.py": (7, "behandelt: dgPruefen/braucht_gateway; IMAP-Prüfung nur graph_plus"),
     "app/reinject.py": (3, "ausnahme: Rückweg wird im Modus addin nie gerufen (kein Mailfluss, kein S/MIME)"),
     "app/regel_probe.py": (1, "ausnahme: Hinweis zur fehlenden Mail.Send-Berechtigung nur im Modus smtp; addin hat keine Regelprobe"),

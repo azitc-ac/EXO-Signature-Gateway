@@ -47,7 +47,9 @@ _MAILUSER_INTERVAL = 24 * 60 * 60      # onprem-MailUser-Liste täglich abgleich
 _last_teams_katalog_run: float = _NIE   # monotonic; _NIE = nie gelaufen (läuft beim ersten Takt)
 _TEAMS_KATALOG_INTERVAL = 24 * 60 * 60  # Fassung der Teams-Apps im Katalog (Aufgabe „veraltet“)
 _last_zert_bedingungen_run: float = _NIE   # läuft beim ersten Takt nach dem Start
+_last_rechte_run: float = _NIE
 _ZERT_BEDINGUNGEN_INTERVAL = 6 * 60 * 60
+_RECHTE_INTERVAL = 6 * 60 * 60
 _last_addin_katalog_run: float = _NIE   # monotonic; _NIE = nie gelaufen (läuft beim ersten Takt)
 _ADDIN_KATALOG_INTERVAL = 24 * 60 * 60  # Fassung der Outlook-Add-ins im Katalog (Aufgabe „veraltet“), auch ohne Postfachlauf
 _last_probe_run: float = _NIE           # monotonic; _NIE = nie gelaufen (triggers run on first tick)
@@ -957,6 +959,19 @@ def _zert_bedingungen() -> None:
         _last_zert_bedingungen_run = time.monotonic()
 
 
+def _rechte() -> None:
+    """Welche Anwendungsrechte hat die Gateway-App? Liest nur das eigene Token; die Aufgabe `rechte-fehlen` liest das
+    Gemerkte (berechtigungen.fehlende)."""
+    global _last_rechte_run
+    try:
+        import berechtigungen
+        berechtigungen.status()
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("scheduler: Anwendungsrechte nicht geprüft: %s", exc)
+    finally:
+        _last_rechte_run = time.monotonic()
+
+
 def _addin_katalog() -> None:
     """Fassung der Outlook-Add-ins im Katalog („Integrierte Apps“) lesen und merken — die Aufgaben
     `addin-fassung`, `addin-knopf-fassung` und `addin-senden-fassung` lesen nur das Gemerkte. Der
@@ -1234,6 +1249,7 @@ LAUF_NAMEN = {
     "portal_zustellung": "Portal: Benachrichtigungen und Antworten",
     "teams_katalog": "Teams-Katalog",
     "zert_bedingungen": "Fassungen der Vertragstexte",
+    "rechte": "Prüfung der Anwendungsrechte",
     "addin_katalog": "Add-in-Katalog",
     "sync_ooo": "Abwesenheitsabgleich",
     "sync_notbetrieb": "Notbetrieb abgleichen",
@@ -1262,7 +1278,7 @@ NUR_NOTBETRIEB_ERLAUBT = frozenset({
 })
 NUR_NOTBETRIEB_RUHT = frozenset({
     "_refresh_mailbox_cache", "_refresh_mailbox_health", "_vorbereitung_pruefen", "_regelzustand_pruefen",
-    "_refresh_onprem_mailusers", "_teams_katalog", "_addin_katalog", "_sync_ooo", "_owa_signatur", "_ews_bereich",
+    "_refresh_onprem_mailusers", "_teams_katalog", "_addin_katalog", "_rechte", "_sync_ooo", "_owa_signatur", "_ews_bereich",
     "_dynamische_gruppen", "_dmarc_berichte", "_ketten_nachtragen", "_ca_mails_nachholen",
 })
 
@@ -1336,6 +1352,8 @@ def _loop() -> None:
                 _job('_teams_katalog', _teams_katalog)
             if time.monotonic() - _last_zert_bedingungen_run > _ZERT_BEDINGUNGEN_INTERVAL:
                 _job('_zert_bedingungen', _zert_bedingungen)
+            if time.monotonic() - _last_rechte_run > _RECHTE_INTERVAL:
+                _job('_rechte', _rechte)
             if time.monotonic() - _last_addin_katalog_run > _ADDIN_KATALOG_INTERVAL:
                 _job('_addin_katalog', _addin_katalog)
             if time.monotonic() - _last_ooo_run > _OOO_INTERVAL:

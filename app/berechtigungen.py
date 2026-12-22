@@ -96,4 +96,38 @@ def status(nur: list[str] | None = None) -> list[dict]:
         zeile = dmarc_lese_app.status_zeile()
         if zeile:
             ergebnis.append(zeile)
+    if not nur:
+        _merken(ergebnis)
     return ergebnis
+
+
+# ── Gemerkter Stand für die Aufgabe ──────────────────────────────────────────
+# Aufgaben laufen bei jedem Seitenaufbau und dürfen Microsoft nicht fragen. Gemerkt wird, was ERTEILT ist, nicht was
+# fehlt: Was gebraucht wird, hängt am Modus und an den Funktionen und wird beim Lesen neu entschieden. So stimmt die
+# Aufgabe sofort nach einem Moduswechsel.
+STAND = "_RECHTE_STAND"
+
+
+def _merken(liste: list[dict]) -> None:
+    import datetime as dt
+
+    import settings_store
+    bekannt = {z["name"]: bool(z["erteilt"]) for z in liste if z["erteilt"] is not None}
+    if not bekannt:
+        return                                       # kein Token: der letzte Stand bleibt
+    alt = settings_store.get(STAND) or {}
+    neu = {**(alt.get("erteilt") or {}), **bekannt}
+    heute = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if neu != alt.get("erteilt") or str(alt.get("geprueft") or "")[:10] != heute[:10]:
+        settings_store.force_update({STAND: {"erteilt": neu, "geprueft": heute}})
+
+
+def fehlende() -> tuple[list[dict], str]:
+    """([{name, zweck}] der heute benötigten, zuletzt nicht erteilten Rollen, Zeitpunkt der letzten Prüfung)."""
+    import settings_store
+    import setup_wizard
+    stand = settings_store.get(STAND) or {}
+    erteilt = stand.get("erteilt") or {}
+    return ([{"name": s["name"], "zweck": s.get("zweck", "")}
+             for s in setup_wizard._GRAPH_PERMISSION_SPECS + setup_wizard._EXO_PERMISSION_SPECS
+             if erteilt.get(s["name"]) is False and setup_wizard.benoetigt(s)], str(stand.get("geprueft") or ""))

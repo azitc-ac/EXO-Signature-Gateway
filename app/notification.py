@@ -481,6 +481,13 @@ def _eingang_rows(dval) -> str:
         g, i = dval("eingang_graph"), dval("eingang_imap")
         zeilen += _row("Eingang abgelegt (Graph / IMAP)", f"{g} / {i}",
                        "#e67e22" if i and not g else "")
+    if settings_store.reinject_mode() == "graph_plus":
+        # Immer zeigen, auch bei 0: Greift ein Ersatzweg, kommt die Post an, aber mit Einbußen (Kopfzeilen,
+        # Empfängerliste). Ohne diese Zeile fiele das niemandem auf.
+        e, g587 = dval("eingang_ersatzweg"), dval("gemischt_587")
+        abgelegt, m = dval("eingang_graph") + dval("eingang_imap"), dval("gemischt_ersatzweg")
+        zeilen += _row("Eingang über Ersatzweg zugestellt", f"{e} von {abgelegt + e}", "#e67e22" if e else "")
+        zeilen += _row("Gemischte Empfänger nicht über Port 587", f"{m} von {g587 + m}", "#e67e22" if m else "")
     if dval("smime_unbestaetigt"):
         zeilen += _row("Signatur nicht bestätigt (entfernt, Warnvermerk)",
                        dval("smime_unbestaetigt"), "#e67e22")

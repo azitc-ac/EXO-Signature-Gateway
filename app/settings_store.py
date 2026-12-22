@@ -641,6 +641,7 @@ INTERNAL_KEYS = frozenset({
     "_ADDIN_SENDEN_STAND",        # webui/routen/addin_senden.py — dasselbe für das S/MIME-Add-in
     "_ADDIN_MANIFEST_LOKAL_STAND",  # webui/routen/addin.py — dasselbe für das Manifest
                                   # „Bereitstellung in Exchange lokal“
+    "_RECHTE_STAND",              # berechtigungen.py — zuletzt im Token gesehene Anwendungsberechtigungen
     "_ADDIN_KATALOG",             # addin_verteilung.py — Fassung der Add-ins im Admin-Katalog
     "_TEAMS_KATALOG",             # teams_katalog.py — Fassung der Teams-Apps im Katalog
     "_SCHEMA_VERSION",            # Migrationsstand, s.u.

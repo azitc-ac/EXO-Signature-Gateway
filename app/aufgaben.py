@@ -139,6 +139,9 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     # Postfächer) — jede Installation muss es im Admin Center neu bestätigen.
     Aufgabe("addin-fassung", "Verfassen-Add-in im Admin Center aktualisieren",
             abnahme._addin_fassung, "/setup#addin-verfassen", seit="1.11.56"),
+    # Der Modus braucht ein Recht, das der App fehlt (etwa nach dem Wechsel auf Graph++).
+    Aufgabe("rechte-fehlen", "Fehlende Berechtigungen der Gateway-App erteilen",
+            abnahme._rechte_fehlen, "/setup#step-4", seit="1.17.82"),
     # Post von außen mit eigener Absenderadresse, durch die Echtheitsprüfung gefallen: wartet auf eine Entscheidung.
     Aufgabe("absender-unbestaetigt", "Mails mit nicht bestätigtem Absender prüfen",
             abnahme._absender_unbestaetigt, "/advanced#maintenance", seit="1.17.77", link_text="Zur Warteschlange"),

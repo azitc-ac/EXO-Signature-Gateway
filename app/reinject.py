@@ -589,7 +589,9 @@ def _senden(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
             log.info("Bifurcated transaction (envelope ⊂ headers) — trying SMTP "
                      "587 as-sender for header-preserving delivery: to=%s", rcpt_tos)
             if smtp_submit.deliver_outbound_as_sender(mail_from, rcpt_tos, content_bytes):
+                stats.increment("gemischt_587")
                 return
+            stats.increment("gemischt_ersatzweg")
 
         # ── Graph send-to-all für bifurkierte Forks ──────────────────────────
         # Der EINZIGE Weg im Modus `graph`; im Modus `graph_plus` der Fallback,
@@ -682,6 +684,9 @@ def _senden(mail_from: str, rcpt_tos: list[str], content_bytes: bytes,
                 ok = graph_reinject.send_via_graph(mail_from, imap_failed, content_bytes)
             if ok:
                 stats.increment("graph_api_calls")
+                import exo_mailboxes as _exo
+                if any(_exo.known_addresses() and r.strip().lower() in _exo.known_addresses() for r in imap_failed):
+                    stats.increment("eingang_ersatzweg")
             else:
                 _fail_delivery(
                     mail_from, imap_failed, content_bytes,
