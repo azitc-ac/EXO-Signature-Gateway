@@ -50,6 +50,7 @@ _last_zert_bedingungen_run: float = _NIE   # läuft beim ersten Takt nach dem St
 _last_rechte_run: float = _NIE
 _last_gruppen_run: float = _NIE
 _last_app_bereich_run: float = _NIE
+_last_benachr_gruppe_run: float = _NIE
 _ZERT_BEDINGUNGEN_INTERVAL = 6 * 60 * 60
 _RECHTE_INTERVAL = 6 * 60 * 60
 _GRUPPEN_INTERVAL = 45 * 60
@@ -731,6 +732,8 @@ def _refresh_mailbox_cache() -> None:
         import mailbox_match
         if mailbox_match.adressen_nachfuehren_speichern(liste):
             log.info("scheduler: Adressen der Postfach-Einträge aus Exchange nachgeführt")
+        import adress_abgleich
+        adress_abgleich.postfaecher_nachfuehren(liste)
     except Exception as exc:
         log.warning("scheduler: mailbox cache pre-warm failed: %s", exc)
     finally:
@@ -986,6 +989,16 @@ def _app_bereich() -> None:
             setup_wizard.app_scope_nachziehen()
     finally:
         _last_app_bereich_run = time.monotonic()
+
+
+def _benachrichtigungsgruppe() -> None:
+    """Heutige Adresse der Benachrichtigungsgruppe lesen (adress_abgleich): Sie kann in Exchange umbenannt werden."""
+    global _last_benachr_gruppe_run
+    import adress_abgleich
+    try:
+        adress_abgleich.gruppe_nachfuehren()
+    finally:
+        _last_benachr_gruppe_run = time.monotonic()
 
 
 def _rechte() -> None:
@@ -1279,6 +1292,7 @@ LAUF_NAMEN = {
     "teams_katalog": "Teams-Katalog",
     "zert_bedingungen": "Fassungen der Vertragstexte",
     "rechte": "Prüfung der Anwendungsrechte",
+    "benachrichtigungsgruppe": "Adresse der Benachrichtigungsgruppe",
     "app_bereich": "Abgleich der Zugriffsbeschränkung",
     "gruppen": "Abruf der nur-internen Gruppen",
     "addin_katalog": "Add-in-Katalog",
@@ -1309,7 +1323,7 @@ NUR_NOTBETRIEB_ERLAUBT = frozenset({
 })
 NUR_NOTBETRIEB_RUHT = frozenset({
     "_refresh_mailbox_cache", "_refresh_mailbox_health", "_vorbereitung_pruefen", "_regelzustand_pruefen",
-    "_refresh_onprem_mailusers", "_teams_katalog", "_addin_katalog", "_app_bereich", "_rechte", "_gruppen", "_sync_ooo", "_owa_signatur", "_ews_bereich",
+    "_refresh_onprem_mailusers", "_teams_katalog", "_addin_katalog", "_app_bereich", "_benachrichtigungsgruppe", "_rechte", "_gruppen", "_sync_ooo", "_owa_signatur", "_ews_bereich",
     "_dynamische_gruppen", "_dmarc_berichte", "_ketten_nachtragen", "_ca_mails_nachholen",
 })
 
@@ -1387,6 +1401,8 @@ def _loop() -> None:
                 _job('_gruppen', _gruppen)
             if time.monotonic() - _last_app_bereich_run > _APP_BEREICH_INTERVAL:
                 _job('_app_bereich', _app_bereich)
+            if time.monotonic() - _last_benachr_gruppe_run > _RECHTE_INTERVAL:
+                _job('_benachrichtigungsgruppe', _benachrichtigungsgruppe)
             if time.monotonic() - _last_rechte_run > _RECHTE_INTERVAL:
                 _job('_rechte', _rechte)
             if time.monotonic() - _last_addin_katalog_run > _ADDIN_KATALOG_INTERVAL:

@@ -1673,6 +1673,53 @@ Disconnect-ExchangeOnline -Confirm:$false
         return {"ok": False, "urls": {}, "output": str(exc)}
 
 
+def _dg_suche(gateway_name: str) -> list[str]:
+    """Womit die Benachrichtigungsgruppe gesucht wird: gemerkte Kennung, dann die gemerkte Adresse, zuletzt der Name.
+    Nach einer Umbenennung in Exchange träfe der Name nicht mehr, und der Aufrufer legte eine zweite Gruppe an."""
+    import adress_abgleich
+    suche = [adress_abgleich.kennungen().get("gruppe") or "", settings_store.get("NOTIFICATION_DG_EMAIL") or "",
+             f"{gateway_name} - Notification recipients"]
+    return [x for x in suche if x]
+
+
+@tenant_schreiben
+def run_notification_dg_lesen() -> dict:
+    """Heutige Adresse und Kennung der Benachrichtigungsgruppe, nur lesend: {ok, email, guid, output}."""
+    app_id = config.CLIENT_ID or settings_store.get("CLIENT_ID") or ""
+    org = settings_store.get("TENANT_DOMAIN") or ""
+    if not (_AUTH_CERT_PATH.exists() and app_id and org):
+        return {"ok": False, "output": "Exchange-Zugang nicht eingerichtet"}
+    suche = _dg_suche(settings_store.get("GATEWAY_NAME") or "EXO Signature Gateway")
+    ps_script = f"""
+$ErrorActionPreference = 'Stop'
+$cert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
+    '{_ps_lit(_AUTH_CERT_PATH)}', [string]$null,
+    ([System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::EphemeralKeySet))
+Connect-ExchangeOnline -AppId '{_ps_lit(app_id)}' -Certificate $cert -Organization '{_ps_lit(org)}' -ShowBanner:$false -ShowProgress:$false
+$dg = $null
+foreach ($k in {ps_text.array(suche)}) {{
+    $dg = Get-DistributionGroup -Identity $k -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($dg) {{ break }}
+}}
+Write-Output (@{{ok=[bool]$dg; email=$(if ($dg) {{ "$($dg.PrimarySmtpAddress)" }} else {{ '' }}); guid=$(if ($dg) {{ "$($dg.Guid)" }} else {{ '' }})}} | ConvertTo-Json -Compress)
+Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue
+"""
+    try:
+        with ps_text.skriptdatei(ps_script) as skript:
+            proc = subprocess.run(["pwsh", "-NoProfile", "-NonInteractive", "-File", skript],
+                                  capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return {"ok": False, "output": str(exc)}
+    import json as _json
+    for zeile in (proc.stdout or "").splitlines():
+        if zeile.strip().startswith("{"):
+            try:
+                return {**_json.loads(zeile), "output": ps_text.ausgabe(proc)}
+            except ValueError:
+                break
+    return {"ok": False, "output": ps_text.ausgabe(proc)}
+
+
 @tenant_schreiben
 def run_notification_dg_update(members: list[str],
                                accept_external: bool = False) -> dict:
@@ -1704,6 +1751,7 @@ def run_notification_dg_update(members: list[str],
     dg_alias = "".join(ch for ch in gateway_name if ch.isalnum()) + "Notifications"
     # Literal, kein Wert aus dem Formular — nichts Einschleusbares im Skript
     require_auth = "$false" if accept_external else "$true"
+    suche = _dg_suche(gateway_name)
 
     ps_script = f"""param([string]$membersFile = '')
 $ErrorActionPreference = 'Stop'
@@ -1713,28 +1761,24 @@ $cert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
 Connect-ExchangeOnline -AppId '{_ps_lit(app_id)}' -Certificate $cert -Organization '{_ps_lit(org)}' -ShowBanner:$false -ShowProgress:$false
 $dgName = '{_ps_lit(gateway_name)} - Notification recipients'
 $dgAlias = '{_ps_lit(dg_alias)}'
-$dg = Get-DistributionGroup -Identity $dgName -ErrorAction SilentlyContinue
+$dg = $null
+foreach ($k in {ps_text.array(suche)}) {{
+    $dg = Get-DistributionGroup -Identity $k -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($dg) {{ break }}
+}}
 if (-not $dg) {{
     $dg = New-DistributionGroup -Name $dgName -Alias $dgAlias -Type Distribution -MemberJoinRestriction Closed -MemberDepartRestriction Closed -ErrorAction Stop
 }}
-Set-DistributionGroup -Identity $dg.Identity -RequireSenderAuthenticationEnabled {require_auth} -HiddenFromAddressListsEnabled $true -ErrorAction Stop
+$dgId = "$($dg.Guid)"
+Set-DistributionGroup -Identity $dgId -RequireSenderAuthenticationEnabled {require_auth} -HiddenFromAddressListsEnabled $true -ErrorAction Stop
 $desired = @()
 if ($membersFile) {{
     $desired = @(Get-Content -LiteralPath $membersFile -Encoding UTF8 | ForEach-Object {{ $_.Trim() }} | Where-Object {{ $_ -ne '' }})
 }}
-$current = @(Get-DistributionGroupMember -Identity $dg.Identity -ErrorAction SilentlyContinue | Select-Object -ExpandProperty PrimarySmtpAddress)
-foreach ($m in $desired) {{
-    if ($current -notcontains $m) {{
-        Add-DistributionGroupMember -Identity $dg.Identity -Member $m -ErrorAction SilentlyContinue
-    }}
-}}
-foreach ($m in $current) {{
-    if ($desired -notcontains $m) {{
-        Remove-DistributionGroupMember -Identity $dg.Identity -Member $m -Confirm:$false -ErrorAction SilentlyContinue
-    }}
-}}
-$email = if ($dg.PrimarySmtpAddress) {{ $dg.PrimarySmtpAddress }} else {{ '' }}
-Write-Output (@{{ok=$true; email=$email}} | ConvertTo-Json -Compress)
+. '{_ps_lit(Path(__file__).parent / "scripts" / "dg_mitglieder.ps1")}'
+$sync = Sync-DgMitglieder -Identity $dgId -Soll $desired
+$email = if ($dg.PrimarySmtpAddress) {{ "$($dg.PrimarySmtpAddress)" }} else {{ '' }}
+Write-Output (@{{ok=$true; email=$email; guid=$dgId; fehler=$sync.Fehler}} | ConvertTo-Json -Compress)
 Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue
 """
     try:
@@ -1752,7 +1796,10 @@ Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue
                     result = _json.loads(line)
                     if result.get("ok"):
                         log.info("Notification DG updated with %d members, email=%s", len(members), result.get("email"))
-                        return {"ok": True, "email": result.get("email", ""), "output": output}
+                        import adress_abgleich
+                        adress_abgleich.merke_gruppe(str(result.get("guid") or ""))
+                        return {"ok": True, "email": result.get("email", ""), "output": output,
+                                "fehler": int(result.get("fehler") or 0)}
                 except Exception:
                     pass
         log.error("Notification DG update failed rc=%d: %s", proc.returncode, output)
@@ -1784,6 +1831,12 @@ def run_create_notification_mailbox() -> dict:
     gateway_name = settings_store.get("GATEWAY_NAME") or "EXO Signature Gateway"
     alias = "".join(ch for ch in gateway_name if ch.isalnum()) + "-Notification"
     display_name = f"{gateway_name} Notification"
+    # Schon angelegt, in Exchange inzwischen umbenannt? Dann dieses Postfach, kein zweites. Die eingetragene Adresse
+    # zählt nur, wenn sie zu diesem Postfach gehört, sonst wäre ein bewusst gewähltes anderes gemeint.
+    import adress_abgleich
+    eingetragen = (settings_store.get("NOTIFICATION_MAILBOX") or "").strip()
+    suche = [k for k in (adress_abgleich.kennungen().get("eigenes_postfach") or "", alias,
+                         eingetragen if eingetragen.lower().startswith(alias.lower() + "@") else "") if k]
 
     ps_script = f"""
 $ErrorActionPreference = 'Stop'
@@ -1791,14 +1844,18 @@ $cert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
     '{_ps_lit(cert)}', [string]$null,
     ([System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::EphemeralKeySet))
 Connect-ExchangeOnline -AppId '{_ps_lit(app_id)}' -Certificate $cert -Organization '{_ps_lit(org)}' -ShowBanner:$false -ShowProgress:$false
-$mbx = Get-Mailbox -Identity '{_ps_lit(alias)}' -ErrorAction SilentlyContinue
+$mbx = $null
+foreach ($k in {ps_text.array(suche)}) {{
+    $mbx = Get-Mailbox -Identity $k -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($mbx) {{ break }}
+}}
 if (-not $mbx) {{
     $mbx = New-Mailbox -Shared -Name '{_ps_lit(display_name)}' -DisplayName '{_ps_lit(display_name)}' -Alias '{_ps_lit(alias)}' -ErrorAction Stop
 }}
 # Aus den Adresslisten ausblenden: ein reines Betriebs-Postfach, im Adressbuch irrelevant.
-Set-Mailbox -Identity '{_ps_lit(alias)}' -HiddenFromAddressListsEnabled $true -ErrorAction SilentlyContinue
-$email = if ($mbx.PrimarySmtpAddress) {{ $mbx.PrimarySmtpAddress }} else {{ '' }}
-Write-Output (@{{ok=$true; email=$email}} | ConvertTo-Json -Compress)
+Set-Mailbox -Identity "$($mbx.Guid)" -HiddenFromAddressListsEnabled $true -ErrorAction SilentlyContinue
+$email = if ($mbx.PrimarySmtpAddress) {{ "$($mbx.PrimarySmtpAddress)" }} else {{ '' }}
+Write-Output (@{{ok=$true; email=$email; guid="$($mbx.Guid)"}} | ConvertTo-Json -Compress)
 Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue
 """
     try:
@@ -1816,6 +1873,7 @@ Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue
                     result = _json.loads(line)
                     if result.get("ok"):
                         log.info("Notification-Shared-Mailbox angelegt/vorhanden: %s", result.get("email"))
+                        adress_abgleich.merke_eigenes_postfach(str(result.get("guid") or ""))
                         return {"ok": True, "email": result.get("email", ""), "output": output}
                 except Exception:
                     pass

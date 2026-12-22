@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.92 — 2026-12-23 — Umbenannte Postfächer und Gruppen: Das Gateway zieht nach
+
+- Benennst du das Benachrichtigungspostfach, einen Empfänger, das Postfach der Direktversand-Probe oder das Relaispostfach in Exchange um, übernimmt das Gateway die neue Adresse in seine Einstellungen, spätestens nach 45 Minuten. Es merkt sich dafür die feste Kennung aus Exchange.
+- Die Adresse der Benachrichtigungsgruppe liest es alle sechs Stunden neu.
+- „In EXO speichern“ und „Postfach anlegen“ finden die Gruppe und das Postfach auch nach einer Umbenennung. Bisher wurde nach dem ursprünglichen Namen gesucht und dann ein zweites Objekt angelegt.
+- Ein Empfänger, der mit einer Alias-Adresse eingetragen ist, bleibt beim Speichern in der Gruppe. Lässt sich ein Empfänger nicht hinzufügen, sagt es die Meldung neben dem Knopf.
+
+**Zu tun:** Nichts.
+
 ## v1.17.91 — 2026-12-23 — Neu erteilte Exchange-Rechte wirken sofort
 
 - Nach „Fehlende Berechtigungen erteilen“ zeigte die Einrichtung ein neues Exchange-Recht schon als erteilt, das Gateway arbeitete aber bis zu 90 Minuten mit einem älteren Token ohne dieses Recht weiter. Port 587 lehnte in dieser Zeit mit `535 5.7.3` ab, und die Post nahm den Ersatzweg über Graph. Das Gateway holt sich jetzt sofort ein neues Token, wie bisher schon bei Graph-Rechten.

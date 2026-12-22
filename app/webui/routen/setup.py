@@ -994,6 +994,7 @@ async def api_setup_notification_dg(request: Request, user: str = Depends(_requi
     return JSONResponse({
         "ok": result.get("ok", False),
         "email": result.get("email", ""),
+        "fehler": result.get("fehler", 0),
         "output": result.get("output", ""),
     })
 

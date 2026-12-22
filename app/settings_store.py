@@ -648,6 +648,7 @@ INTERNAL_KEYS = frozenset({
     "_ADDIN_SENDEN_STAND",        # webui/routen/addin_senden.py — dasselbe für das S/MIME-Add-in
     "_ADDIN_MANIFEST_LOKAL_STAND",  # webui/routen/addin.py — dasselbe für das Manifest
                                   # „Bereitstellung in Exchange lokal“
+    "_ADRESS_KENNUNGEN",          # adress_abgleich.py — feste Kennungen zu Adressen in den Einstellungen
     "_APP_BEREICH_STAND",         # app_bereich.py — Zustand der Zugriffsbeschränkung im Tenant beim letzten Lauf
     "_RECHTE_STAND",              # berechtigungen.py — zuletzt im Token gesehene Anwendungsberechtigungen
     "_ADDIN_KATALOG",             # addin_verteilung.py — Fassung der Add-ins im Admin-Katalog

@@ -1144,7 +1144,8 @@ async function saveNotifDg() {
     _dgExternInExo = document.getElementById('notif-dg-external').checked;
     result.textContent = 'Gespeichert.' + (d.email ? ' DG: ' + d.email : '')
       + (_dgExternInExo ? ' Liste nimmt Mail von außen an.'
-                        : ' Liste nimmt nur angemeldete Absender an.');
+                        : ' Liste nimmt nur angemeldete Absender an.')
+      + (d.fehler ? ' ' + anzahlText(d.fehler, 'Empfänger ließ', 'Empfänger ließen') + ' sich nicht abgleichen, Einzelheiten im Protokoll.' : '');
     wacheFertig('notif-dg-btn', true, result.textContent);
   } else {
     result.textContent = 'Fehler: ' + errText(d);
