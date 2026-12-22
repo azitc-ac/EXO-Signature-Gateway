@@ -55,11 +55,10 @@ def test_der_verteilerlisten_haken_geht_nach_exchange():
     """
     text = (VORLAGEN / "settings.html").read_text(encoding="utf-8")
     assert "accept_external" in text, "der Haken wird nicht an den DG-Endpunkt geschickt"
-    speichern = text[text.index("async function saveBenachrichtigungen"):]
-    speichern = speichern[:speichern.index("\n}")]
-    assert "saveNotifDg" in speichern, (
-        "Beim Speichern der Benachrichtigungen wird der Verteilerlisten-Haken "
-        "nicht nach Exchange übertragen:\n" + speichern)
+    waechter = [k for k in re.findall(r"<button[^>]*data-wache=[^>]*>", text) if "notif-dg-external" in k]
+    assert len(waechter) == 1 and 'onclick="saveNotifDg()"' in waechter[0], (
+        "Der Haken gehört zu genau einem Knopf, und der muss nach Exchange schreiben:\n" + "\n".join(waechter))
+    assert "NOTIFICATION_DG_ACCEPT_EXTERNAL:" not in text, "der Haken geht am DG-Weg vorbei nur in die Einstellungen"
 
 
 def test_ausstehende_bestaetigung_wird_selbsttaetig_nachgesehen():

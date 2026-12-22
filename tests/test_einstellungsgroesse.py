@@ -14,6 +14,7 @@ import settings_store
 def datei(monkeypatch, tmp_path):
     p = tmp_path / "settings.json"
     monkeypatch.setattr(settings_store, "SETTINGS_FILE", p)
+    monkeypatch.setattr(settings_store, "letzter_schreibvorgang", {})     # sonst die Dauer aus einem früheren Test
     eg._cache.clear()
     eg._gewarnt["tag"] = ""
 
@@ -43,6 +44,14 @@ def test_kachel_ok_nennt_groesse_ohne_warnzusatz(datei):
     datei({"a": "y" * 1000})
     m = eg.messen()
     assert m["stufe"] == "ok" and m["text"] == ""          # im Normalzustand: nur die Größe, kein Schlüsselname
+
+
+def test_langsames_schreiben_steht_auch_im_normalzustand(datei):
+    datei({"a": "y"})
+    settings_store.letzter_schreibvorgang["dauer_s"] = 0.13
+    assert eg.messen()["text"] == "Schreiben 130 ms"
+    settings_store.letzter_schreibvorgang["dauer_s"] = eg.SCHREIBDAUER_ANZEIGE_S / 2
+    assert eg.messen()["text"] == ""
 
 
 def test_warnung_nennt_drei_namen_und_protokolliert_einmal_am_tag(datei, caplog):

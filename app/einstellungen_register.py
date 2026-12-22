@@ -169,7 +169,7 @@ REGISTER: dict[str, E] = {
     "NOTIFICATION_DG_ACCEPT_EXTERNAL": E(art=OPTION, ort="/api/setup/notification-dg"),
     "NOTIFICATION_DG_EMAIL": E(art=ZUSTAND),
     "NOTIFICATION_MAILBOX": E(art=OPTION, ort="settings.html"),
-    "NOTIFICATION_RECIPIENTS": E(art=STRUKTUR, ort="settings.html"),
+    "NOTIFICATION_RECIPIENTS": E(art=STRUKTUR, ort="/api/setup/notification-dg"),
     "NOTIFY_CERT_RENEWAL": E(art=OPTION, ort="settings.html"),
     "NOTIFY_RENEWAL_NOTICE": E(art=OPTION, ort="settings.html"),
     "NOTIFY_CERT_WAITING": E(art=OPTION, ort="settings.html"),

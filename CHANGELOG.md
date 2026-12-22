@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.94 — 2026-12-23 — Benachrichtigungen: Speichern direkt am Feld
+
+- Unter Einstellungen → Benachrichtigungen hat jeder Abschnitt seinen eigenen Speichern-Knopf direkt am Feld: Absender, Empfänger, Tagesbericht und Ereignisse. Bisher gab es einen gemeinsamen Knopf am Ende der Karte, am Telefon mehrere Bildschirme weiter unten. „Benachrichtigungen aktivieren“ speichert sofort.
+- Hinzugefügte oder entfernte Empfänger lassen sich speichern. Bisher blieb der Knopf dabei gesperrt, ebenso nach dem Anlegen eines neuen Absenderpostfachs.
+- Steht die gespeicherte Absenderadresse nicht in der Postfachliste, zeigt das Feld sie mit einem Hinweis an. Bisher stand dort fälschlich „Automatisch“.
+- Das Absenderpostfach erscheint nicht mehr von selbst als Empfänger, wenn schon andere Empfänger eingetragen sind.
+
+**Zu tun:** Nichts.
+
 ## v1.17.93 — 2026-12-23 — Update-Dienst: Ein unlesbarer Auftrag löst kein Update mehr aus
 
 - Der Update-Dienst auf dem Host behandelte einen beschädigten Auftrag wie ein Update auf den Entwicklungsstand (Kanal main), auch wenn der Kanal Stabil gewählt war. Jetzt lehnt er ihn ab, ändert nichts und meldet das als Fehler in der Oberfläche.

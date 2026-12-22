@@ -5217,3 +5217,92 @@ def test_neue_preisliste_banner_ohne_zustimmung(seite, monkeypatch, tmp_path):
         assert pg.locator(banner).count() == 0
     finally:
         aufgaben.vergessen()
+
+
+# ── Benachrichtigungen: Speichern direkt am geänderten Feld ──────────────────
+
+@pytest.fixture
+def benachrichtigungen(seite, monkeypatch):
+    import exo_mailboxes
+    import settings_store
+    liste = [{"email": "Meldung@firma.example", "name": "Meldung", "type": "shared"},
+             {"email": "max@firma.example", "name": "Max", "type": "user"}]
+    monkeypatch.setattr(exo_mailboxes, "list_mailboxes", lambda *a, **k: [])
+    monkeypatch.setattr(exo_mailboxes, "as_sender_list", lambda: liste)
+    echt = settings_store.public_view
+
+    def oeffnen(absender="alt@firma.example", empfaenger=("max@firma.example",)):
+        monkeypatch.setattr(settings_store, "public_view", lambda *a, **k: {
+            **echt(*a, **k), "NOTIFICATION_MAILBOX": absender, "NOTIFICATION_RECIPIENTS": list(empfaenger),
+            "NOTIFICATIONS_ENABLED": True, "NOTIFICATION_DG_EMAIL": "gruppe@firma.example"})
+        gesendet = []
+
+        def vorher(pg):
+            def annehmen(route):
+                gesendet.append((route.request.url.rsplit("/", 1)[-1], route.request.post_data_json))
+                route.fulfill(json={"ok": True, "email": "gruppe-neu@firma.example", "fehler": 0})
+            pg.route("**/api/mailboxes*", lambda r: r.fulfill(json={"ok": True, "mailboxes": liste}))
+            pg.route("**/settings", lambda r: annehmen(r) if r.request.method == "POST" else r.continue_())
+            pg.route("**/api/setup/notification-dg", annehmen)
+        pg = seite("/settings", breite=390, vorher=vorher)
+        pg.wait_for_function("_notifAllMailboxes.length > 0")
+        return pg, gesendet
+    return oeffnen
+
+
+def _frei(pg):
+    return pg.evaluate("""() => ['notif-absender-btn', 'notif-dg-btn', 'tagesbericht-btn', 'benachr-btn']
+        .filter(id => !document.getElementById(id).disabled)""")
+
+
+@pytest.mark.parametrize("aendern,knopf,inhalt", [
+    ("const e = document.getElementById('notif-mailbox'); e.value = 'Meldung@firma.example'; e.dispatchEvent(new Event('change'))",
+     "notif-absender-btn", {"NOTIFICATION_MAILBOX": "Meldung@firma.example"}),
+    ("addNotifRecipient('Meldung@firma.example')", "notif-dg-btn",
+     {"recipients": ["max@firma.example", "Meldung@firma.example"], "accept_external": False}),
+    ("removeNotifRecipient('max@firma.example')", "notif-dg-btn", {"recipients": [], "accept_external": False}),
+    ("const e = document.getElementById('daily-report-time'); e.value = '06:30'; e.dispatchEvent(new Event('input'))",
+     "tagesbericht-btn", None),
+])
+def test_benachrichtigungen_speichern_am_feld(benachrichtigungen, aendern, knopf, inhalt):
+    pg, gesendet = benachrichtigungen()
+    assert _frei(pg) == [], "beim Öffnen gibt es nichts zu sichern"
+    pg.evaluate(aendern)
+    assert _frei(pg) == [knopf], "genau der Knopf dieses Abschnitts"
+    pg.click("#" + knopf)
+    pg.wait_for_function("id => document.getElementById(id).disabled", arg=knopf)
+    assert len(gesendet) == 1 and _frei(pg) == []
+    if inhalt:
+        assert gesendet[0][1] == inhalt
+    feld = {"notif-absender-btn": "notif-mailbox", "notif-dg-btn": "notif-recipients-list", "tagesbericht-btn": "daily-report-time"}[knopf]
+    abstand = pg.evaluate("([a, b]) => document.getElementById(a).getBoundingClientRect().top - document.getElementById(b)"
+                          ".getBoundingClientRect().bottom", [knopf, feld])
+    assert 0 <= abstand < 300, f"{knopf} steht {abstand} px unter seinem Feld"
+
+
+def test_benachrichtigungen_absender_ausserhalb_der_liste_bleibt_sichtbar(benachrichtigungen):
+    pg, _ = benachrichtigungen()
+    assert pg.input_value("#notif-mailbox") == "alt@firma.example"
+    pg, _ = benachrichtigungen(absender="meldung@firma.example")
+    assert pg.input_value("#notif-mailbox") == "Meldung@firma.example", "Groß- und Kleinschreibung ist kein Unterschied"
+    assert pg.locator("#notif-mailbox option").count() == 4
+
+
+def test_benachrichtigungen_neu_angelegter_absender_ist_speicherbar(benachrichtigungen):
+    pg, _ = benachrichtigungen()
+    pg.evaluate("_populateNotifMailboxSelect([], 'frisch@firma.example')")
+    assert pg.input_value("#notif-mailbox") == "frisch@firma.example" and _frei(pg) == ["notif-absender-btn"]
+
+
+def test_benachrichtigungen_hauptschalter_speichert_sofort(benachrichtigungen):
+    pg, gesendet = benachrichtigungen()
+    pg.uncheck("#notif-enabled")
+    pg.wait_for_function("document.getElementById('notif-config-block').style.display === 'none'")
+    assert gesendet == [("settings", {"NOTIFICATIONS_ENABLED": False})]
+
+
+def test_benachrichtigungen_absender_nur_ohne_empfaenger_als_empfaenger(benachrichtigungen):
+    pg, _ = benachrichtigungen()
+    assert pg.evaluate("_notifRecipients") == ["max@firma.example"]
+    pg, _ = benachrichtigungen(empfaenger=())
+    assert pg.evaluate("_notifRecipients") == ["alt@firma.example"] and _frei(pg) == []

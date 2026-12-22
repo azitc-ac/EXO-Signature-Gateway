@@ -10,7 +10,7 @@ import pytest
 VORLAGEN = Path(__file__).resolve().parent.parent / "app" / "webui" / "templates"
 
 KNOEPFE = [
-    ("settings.html", "benachr-btn", "Benachrichtigungen &amp; Tagesbericht"),
+    ("settings.html", "benachr-btn", "Ereignisse der Benachrichtigungen"),
     ("settings.html", "ews-bereich-btn", "Exchange lokal (EWS)"),
     ("settings_smime.html", "smime-signieren-btn", "Signieren &amp; Verschlüsseln"),
     ("settings_smime.html", "smime-portal-btn", "Secure Message Portal"),
