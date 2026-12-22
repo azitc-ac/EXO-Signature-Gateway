@@ -4,8 +4,8 @@ Bestätigt das Gateway eine Bestellung mit Zustimmung des Postfachinhabers, hat
 dieser nichts zu tun — die Mails der Zertifizierungsstelle (oft englisch, mit
 Bestätigungslink) wären nur Verwirrung. Dieses Modul sammelt sie, schickt dem
 Inhaber EINE Erfolgsmail mit den Originalen als .eml-Anhang und entfernt die
-Originale danach aus dem Posteingang (Graph DELETE, die Mail landet in „Gelöschte Elemente“,
-wiederherstellbar).
+Originale danach aus dem Posteingang (Verschieben nach „Gelöschte Elemente“, dort bleiben sie
+lesbar).
 
 Ablauf je bestätigter Bestellung (Zustand in `data/hub_orders/ca_mails/`, vom
 Takt `nachholen` vorangetrieben — nicht an die Bestellung gebunden, weil diese
@@ -234,7 +234,8 @@ async def _original(email: str, kennung: str) -> bytes | None:
 
 
 async def _loeschen(email: str, kennung: str) -> bool:
-    """DELETE verschiebt in den Ordner für gelöschte Elemente. 404 gilt als erledigt."""
+    """Verschiebt die Mail nach „Gelöschte Elemente“ (nicht Graph DELETE: das legt sie in die
+    „Wiederherstellbaren Elemente“). 404 gilt als erledigt."""
     import httpx
     if _ueber_ews(email):
         return bool(await _ews(ews_onprem_loeschen, email, kennung))
@@ -243,8 +244,8 @@ async def _loeschen(email: str, kennung: str) -> bool:
         return False
     try:
         async with httpx.AsyncClient(timeout=20) as c:
-            r = await c.delete(f"https://graph.microsoft.com/v1.0/users/{email}/messages/{kennung}",
-                               headers=kopf)
+            r = await c.post(f"https://graph.microsoft.com/v1.0/users/{email}/messages/{kennung}/move",
+                             headers=kopf, json={"destinationId": "deleteditems"})
         if r.is_success or r.status_code == 404:
             return True
         log.warning("ca_mails: Löschen in %s fehlgeschlagen: HTTP %s", email, r.status_code)
@@ -305,7 +306,7 @@ async def _bearbeiten(z: dict, jetzt: datetime) -> bool:
             if roh is None or groesse + len(roh) > MAX_ANHANG_BYTES:
                 continue                               # was nicht anhängt, wird nicht gelöscht
             groesse += len(roh)
-            anhaenge.append({"name": _dateiname(m.get("subject", ""), nr), "type": "message/rfc822",
+            anhaenge.append({"name": _dateiname(m.get("subject", ""), nr), "type": "application/octet-stream",
                              "data": base64.b64encode(roh).decode()})
             zu_loeschen.append(m)
         if not anhaenge:

@@ -5,26 +5,40 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
-## v1.17.45 — 2026-12-21 — S/MIME-Seite: Portal-Liste mit Höchsthöhe, E-Mail-Spalte ohne Zeichenumbruch
+## v1.17.47 — 2026-12-21 — S/MIME-Seite: Portal-Liste mit Höchsthöhe, E-Mail-Spalte ohne Zeichenumbruch
 
 - Die Liste der Portal-Nachrichten hat eine Höchsthöhe von 420 px mit Rollbalken; die Karte wächst nicht mehr mit jeder aufgelaufenen Nachricht.
 - In der Tabelle der Empfänger-Zertifikate bricht die E-Mail-Adresse auf schmalen Bildschirmen nicht mehr zeichenweise um; die Tabelle rollt bei Platzmangel seitlich.
 
 **Zu tun:** Nichts.
 
-## v1.17.44 — 2026-12-21 — Ausfallschutz: Die Seite zeigt nach dem Entsperren den neuen Zustand
+## v1.17.46 — 2026-12-21 — Ausfallschutz: Die Seite zeigt nach dem Entsperren den neuen Zustand
 
 - Nach „Passphrase eingeben“ bleibt das rote Banner „Die Kopie ist gesperrt“ nicht mehr stehen: Die Seite baut sich nach dem Entsperren neu auf und zeigt den tatsächlichen Zustand.
 - „Passphrase prüfen“ entsperrt die Kopie nicht. Ist sie gesperrt, sagt die Meldung das ausdrücklich („die Passphrase stimmt, die Kopie ist aber noch gesperrt — dafür ‚Passphrase eingeben‘ drücken“), statt zu melden, die Passphrase öffne die Kopie.
 
 **Zu tun:** Nichts. Nach jedem Neustart des Gateways ist die Kopie weiterhin gesperrt, bis die Passphrase unter „Passphrase eingeben“ eingegeben wird.
 
-## v1.17.43 — 2026-12-21 — Zertifikatsbestellung: Produktion oder Test steht bei jedem Anbieter
+## v1.17.45 — 2026-12-21 — Zertifikatsbestellung: Produktion oder Test steht bei jedem Anbieter
 
 - Jeder Anbieter aus dem Hub-Katalog nennt seine Umgebung in der Beschriftung, in den S/MIME-Einstellungen, in der Einzel- und in der Sammelbestellung: „Produktion (kostenpflichtig)“ mit Preis, Test-Anbieter mit „[TEST]“ und dem Hinweis, dass die Zertifikate nicht vertrauenswürdig sind. Welche Umgebung ein Anbieter hat, meldet der Hub; fehlt die Angabe, gilt der Anbieter als Produktion.
 - Der Bestelldialog erscheint für Hub-Anbieter jetzt auch dann, wenn der Anbieter keinen Bedingungs-Link hat. Er zeigt die Umgebung (bei Produktion mit Preis) und die Zustimmung nennt sie ausdrücklich; bestellt wird erst nach dem Haken. Das gilt für die Einzelbestellung, die Sammelbestellung und das Einschalten des Standardbezugswegs.
 
 **Zu tun:** Nichts.
+
+## v1.17.44 — 2026-12-21 — Erfolgsmail: Vorgabe bei neuen Installationen wieder an
+
+- „Mails der Zertifizierungsstelle ersetzen“ ist bei neuen Installationen wieder an. Bestehende Installationen bleiben unverändert (aus, bis du es einschaltest).
+
+**Zu tun:** Nichts.
+
+## v1.17.43 — 2026-12-21 — Erfolgsmail: Originale bleiben lesbar, Funktion ab Werk wieder aus
+
+- Die Originale der Zertifizierungsstelle hingen der Erfolgsmail als Nachrichtenanhänge an; Exchange macht daraus leere Anhänge. Sie hängen jetzt als .eml-Datei an und behalten ihren Inhalt.
+- Die Originale werden nach „Gelöschte Elemente“ verschoben und dort lesbar abgelegt. Zuvor landeten sie in den „Wiederherstellbaren Elementen“.
+- „Mails der Zertifizierungsstelle ersetzen“ ist auch bei neuen Installationen wieder aus; sie wird bewusst eingeschaltet (Einstellungen → S/MIME). Bestehende Installationen bleiben aus.
+
+**Zu tun:** Nichts. Waren die Funktion eingeschaltet und eine Erfolgsmail mit leeren Anhängen eingegangen, liegen die Originale in den „Wiederherstellbaren Elementen“ des Postfachs (Aufbewahrung standardmäßig 14 Tage).
 
 ## v1.17.42 — 2026-12-21 — Erfolgsmail: Ausstellungsmail von Certum wird mit entfernt
 

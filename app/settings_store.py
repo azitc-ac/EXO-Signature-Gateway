@@ -1067,7 +1067,7 @@ def _migrate_v8_to_v9(data: dict) -> dict:
 
 def _migrate_v9_to_v10(data: dict) -> dict:
     """Mails der Zertifizierungsstelle ersetzen: neue Installationen starten mit
-    „an“ (Vorgabe in DEFAULTS), bestehende behalten „aus“ (v1.17.41).
+    „an“ (Vorgabe in DEFAULTS), bestehende behalten „aus“.
 
     Die Funktion löscht Mails in Postfächern und braucht `Mail.ReadWrite`; ein
     Bestand soll sie erst nach eigener Entscheidung bekommen. Bestand =
