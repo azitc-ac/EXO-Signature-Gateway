@@ -43,7 +43,9 @@ def hub(monkeypatch):
     hub.antwort = {"ok": True, "order_id": "o-1"}
     monkeypatch.setattr(hub_client, "cert_order", _order)
     monkeypatch.setattr(hub_client, "cert_is_registered", lambda: True)
-    monkeypatch.setattr(hub_orders, "save_pending", lambda *a, **kw: None)
+    monkeypatch.setattr(hub_orders, "vorab_sichern", lambda *a: "vorab-1")
+    monkeypatch.setattr(hub_orders, "vorab_uebernehmen", lambda *a: None)
+    monkeypatch.setattr(hub_orders, "vorab_verwerfen", lambda *a: None)
     monkeypatch.setattr(einwilligung, "liegt_vor", lambda email: {"von": "test"})
     import notification
     monkeypatch.setattr(notification, "send_user_cert_verification_pending", lambda *a, **kw: True)

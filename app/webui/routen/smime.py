@@ -600,6 +600,8 @@ async def api_acme_initiate(request: Request, email: str, user: str = Depends(_r
                             status_code=409)
     except _acme_state.EnrollmentNotAllowed as exc:
         raise HTTPException(400, str(exc))
+    except __import__("hub_orders").BestellungLaeuft as exc:
+        raise HTTPException(409, str(exc))
     except hub_client.GuthabenReichtNicht as exc:
         # Kein Serverfehler: der Betreiber muss aufladen, nicht suchen.
         raise HTTPException(402, str(exc))
@@ -1010,6 +1012,8 @@ async def api_hub_order_bestaetigen(email: str, user: str = Depends(_require_adm
     if not offen:
         return JSONResponse({"ok": True, "aktiv": False})
     meta = sorted(offen, key=lambda m: m.get("created") or "")[-1]
+    if hub_orders.ist_vorab(meta):
+        return JSONResponse({"ok": False, "message": "Der Hub hat die Bestellung noch nicht bestätigt."})
     if meta.get("bestaetigt_am"):
         return JSONResponse({"ok": True, "message": "Bereits bestätigt."})
 
@@ -1055,6 +1059,12 @@ async def api_hub_order_status(email: str, user: str = Depends(_require_admin)):
         return JSONResponse({"ok": True, "aktiv": False, "beendet": hub_orders.letztes_ende(adresse)})
 
     meta = sorted(offen, key=lambda m: m.get("created") or "")[-1]
+    if hub_orders.ist_vorab(meta):
+        # Noch keine Kennung vom Hub: nachfragen (bestellt nie) und den neuen Stand zeigen.
+        if await hub_orders.vorab_klaeren(meta) != "offen":
+            return await api_hub_order_status(email, user)
+        return JSONResponse({"ok": True, "aktiv": True, "status": "geprueft", "anbieter": meta.get("provider", ""),
+                             "seit": meta.get("created", ""), "alter_tage": hub_orders.alter_tage(meta)})
     order_id = meta["order_id"]
     alter = hub_orders.alter_tage(meta)
     try:

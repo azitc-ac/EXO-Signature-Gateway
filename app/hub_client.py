@@ -530,6 +530,10 @@ def eigene_tenant_id() -> str:
     return t if _GUID.match(t) else ""
 
 
+# Der Hub wartet selbst bis zu 60 s auf die Zertifizierungsstelle, dazu Einzug und Bestätigungsmail.
+BESTELL_ZEITGRENZE_S = 180
+
+
 async def cert_order(target_email: str, csr_pem: str, extra: dict | None = None,
                      provider: str = "sectigo",
                      ca_terms_accepted_at: str = "", sammel_id: str = "") -> dict:
@@ -564,7 +568,7 @@ async def cert_order(target_email: str, csr_pem: str, extra: dict | None = None,
     except Exception:                       # Dokumente fehlen → Hub prüft nur Existenz
         pass
     try:
-        async with httpx.AsyncClient(timeout=60) as c:
+        async with httpx.AsyncClient(timeout=BESTELL_ZEITGRENZE_S) as c:
             r = await c.post(f"{base}/api/cert/order",
                              headers=_gateway_headers(_cert_key()), json=body)
         data = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
@@ -592,10 +596,35 @@ async def cert_order(target_email: str, csr_pem: str, extra: dict | None = None,
                     "error": data.get("message") or "Der Betrag liegt über der Grenze für Kartenzahlungen."}
         if r.status_code in (401, 403):
             return {"ok": False, "error": f"Nicht freigegeben/ungültiger Key (HTTP {r.status_code})."}
-        return {"ok": False, "error": data.get("message") or f"Hub HTTP {r.status_code}: {_antwort_text(r.text)}"}
-    except Exception as exc:
-        log.error("hub cert order error: %s", exc)
+        fehler = data.get("message") or f"Hub HTTP {r.status_code}: {_antwort_text(r.text)}"
+        # Serverfehler (auch vom Proxy davor) oder „wird gerade bearbeitet“: Ob bestellt wurde, ist offen.
+        return {"ok": False, "error": fehler,
+                "unklar": r.status_code >= 500 or data.get("grund") == "laeuft"}
+    except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+        log.error("hub cert order error: %s", exc)          # nie beim Hub angekommen
         return {"ok": False, "error": f"Netzwerkfehler: {exc}"}
+    except Exception as exc:
+        log.error("hub cert order ohne Antwort: %s: %s", type(exc).__name__, exc)
+        return {"ok": False, "unklar": True, "error": f"Keine Antwort vom Hub ({type(exc).__name__})"}
+
+
+async def cert_order_zu_csr(csr_pem: str) -> dict:
+    """Hat der Hub zu diesem CSR eine Bestellung? Rein lesend (Hub ab 0.24.228).
+
+    {ok, gefunden, laeuft, order_id, price_cents} — {ok: False}, wenn der Hub es nicht sagen kann."""
+    base = _base()
+    if not (base and _cert_key()):
+        return {"ok": False, "error": "Nicht registriert (Anbindung fehlt)."}
+    try:
+        async with httpx.AsyncClient(timeout=20) as c:
+            r = await c.post(f"{base}/api/cert/order/zu-csr", headers=_gateway_headers(_cert_key()),
+                             json={"csr": csr_pem})
+        data = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+        if r.status_code == 200 and data.get("ok") and "gefunden" in data:
+            return data
+        return {"ok": False, "error": data.get("detail") or f"HTTP {r.status_code}: {_antwort_text(r.text)}"}
+    except Exception as exc:
+        return {"ok": False, "error": f"Verbindungsfehler: {exc}"}
 
 
 async def cert_sammel_start(provider: str, anzahl: int, schluessel: str = "") -> dict:

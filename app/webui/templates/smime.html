@@ -906,6 +906,9 @@ function _hubOrderText(d) {
     return ['<strong>Hängt bei der Zertifizierungsstelle</strong> — seit ' + esc(String(d.alter_tage))
             + ' Tagen ohne Ausstellung' + (d.ca_zustand ? ' (letzte Meldung: ' + esc(d.ca_zustand) + ')' : '')
             + '. Bestellung abbrechen und neu bestellen.', 'unklar'];
+  if (d.status === 'geprueft')
+    return ['<strong>Bestellung ausstehend, wird geprüft.</strong> Der Hub hat noch nicht geantwortet. Das Gateway '
+            + 'fragt nach und übernimmt die Bestellung, sobald sie dort vorliegt. Bitte nicht noch einmal bestellen.', 'laeuft'];
   if (d.status === 'issued')
     return ['Zertifikat ausgestellt — wird eingespielt.', 'ok'];
   if (d.status === 'rejected')
@@ -962,7 +965,7 @@ function _renderHubOrder(email, d) {
            + (d.alter_tage >= 1 ? ' (' + anzahlText(d.alter_tage, 'Tag', 'Tagen') + ')' : '');
     }
   }
-  const abbrechen = d.aktiv && d.status !== 'issued'
+  const abbrechen = d.aktiv && d.status !== 'issued' && d.status !== 'geprueft'
     ? '<div style="margin-top:8px"><button type="button" class="btn danger btn-sm" '
       + 'onclick="hubOrderAbbrechen(\'' + escJsAttr(email) + '\', this)">Bestellung abbrechen</button>'
       + ' <span class="hub-abbruch-msg"></span></div>'

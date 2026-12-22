@@ -16,6 +16,7 @@ import json
 import logging
 import os
 import threading
+import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import re
@@ -128,7 +129,7 @@ def _init() -> None:
 
 def save_pending(order_id: str, email: str, provider: str,
                  key_pem: bytes, price_cents: int = 0,
-                 source: str = "hub") -> None:
+                 source: str = "hub", zusatz: dict | None = None) -> None:
     """source: "hub" (Order beim Betreiber-Hub) oder "digicert_direct"
     (Order im EIGENEN CertCentral-Konto des Kunden — poll_all fragt dann
     DigiCert direkt statt den Hub)."""
@@ -146,9 +147,106 @@ def save_pending(order_id: str, email: str, provider: str,
         "price_cents": price_cents,
         "source": source,
         "created": datetime.now(timezone.utc).isoformat(),
+        **(zusatz or {}),
     })
     log.info("hub_orders: pending order %s gespeichert (%s via %s, source=%s)",
              order_id, email, provider, source)
+
+
+# ── Vor dem Absenden gesichert ───────────────────────────────────────────────
+# Der Schlüssel entsteht hier und liegt auf der Platte, BEVOR die Bestellung hinausgeht. Bleibt die
+# Antwort aus, kann die Bestellung trotzdem angenommen sein; ohne Schlüssel wäre das bezahlte
+# Zertifikat unbrauchbar. Bis der Hub zum CSR Auskunft gibt, steht der Vorgang als offene Bestellung
+# da (Kennung „vorab-…“) und sperrt eine zweite.
+_VORAB_FRISCH_MIN = 5       # so lange kann der Aufruf selbst noch laufen
+
+
+class BestellungLaeuft(RuntimeError):
+    """Für dieses Postfach gibt es schon eine offene Bestellung."""
+
+
+def ist_vorab(meta: dict) -> bool:
+    return bool(meta.get("vorab"))
+
+
+def vorab_sichern(email: str, provider: str, key_pem: bytes, csr_pem: str) -> str:
+    """Schlüssel und CSR vor dem Absenden ablegen. Rückgabe: vorläufige Kennung."""
+    adresse = (email or "").strip().lower()
+    if any((m.get("email") or "").strip().lower() == adresse for m in list_pending()):
+        raise BestellungLaeuft(f"Für {email} läuft schon eine Bestellung — es wurde nichts bestellt. "
+                               "Der Stand steht unter S/MIME am Postfach.")
+    kennung = f"vorab-{uuid.uuid4().hex[:12]}"
+    save_pending(kennung, email, provider, key_pem, zusatz={"vorab": True, "csr": csr_pem})
+    return kennung
+
+
+def vorab_verwerfen(kennung: str) -> None:
+    """Der Hub hat die Bestellung sicher nicht angenommen."""
+    _remove(kennung)
+
+
+def vorab_unklar(kennung: str, grund: str) -> None:
+    _meta_ergaenzen(kennung, unklar=grund or "keine Antwort")
+    log.warning("hub_orders: %s ohne Antwort (%s) — Schlüssel gesichert, der Hub wird gefragt", kennung, grund)
+
+
+def vorab_uebernehmen(kennung: str, order_id: str, price_cents: int = 0) -> None:
+    """Kennung des Hubs ist da: aus dem vorläufigen Vorgang wird die offene Bestellung."""
+    meta = json.loads((_DIR / f"{kennung}.json").read_text())
+    key_pem = _load_key(kennung)
+    if not key_pem:
+        raise RuntimeError(f"Schlüssel zu {kennung} fehlt.")
+    save_pending(order_id, meta["email"], meta.get("provider", ""), key_pem, price_cents,
+                 zusatz={"created": meta["created"]})
+    _remove(kennung)                      # erst, wenn der neue Datensatz samt Schlüssel liegt
+
+
+async def vorab_klaeren(meta: dict) -> str:
+    """Den Hub fragen, ob er die Bestellung hat. Bestellt nie.
+    Rückgabe: "uebernommen", "nicht_angekommen" oder "offen"."""
+    import hub_client
+    kennung = meta["order_id"]
+    alter = datetime.now(timezone.utc) - datetime.fromisoformat(meta["created"])
+    if not meta.get("unklar") and alter < timedelta(minutes=_VORAB_FRISCH_MIN):
+        return "offen"                    # der Aufruf läuft gerade
+    if not _beanspruchen("abholen", kennung):
+        return "offen"
+    try:
+        if not (_DIR / f"{kennung}.json").exists():
+            return "offen"
+        res = await hub_client.cert_order_zu_csr(meta.get("csr") or "")
+        if not res.get("ok") or res.get("laeuft"):
+            return "offen"
+        if res.get("gefunden") and res.get("order_id"):
+            vorab_uebernehmen(kennung, str(res["order_id"]), int(res.get("price_cents") or 0))
+            log.info("hub_orders: %s liegt beim Hub als %s vor — übernommen", kennung, res["order_id"])
+            return "uebernommen"
+        if alter < timedelta(minutes=_VORAB_FRISCH_MIN):
+            return "offen"                # der Hub kann den Aufruf noch vor sich haben
+        _remove(kennung)
+        _ende_merken(meta["email"], "abgelehnt", "Die Bestellung ist beim Hub nicht zustande gekommen; "
+                                                 "es wurde nichts bestellt")
+        log.warning("hub_orders: %s für %s ist beim Hub nicht bekannt — nichts bestellt", kennung, meta["email"])
+        return "nicht_angekommen"
+    finally:
+        _freigeben("abholen", kennung)
+
+
+async def _alle_vorab_klaeren() -> int:
+    beendet = 0
+    for meta in list_pending():
+        if not ist_vorab(meta):
+            continue
+        try:
+            beendet += await vorab_klaeren(meta) == "nicht_angekommen"
+        except Exception as exc:                                   # noqa: BLE001
+            log.warning("hub_orders: %s nicht geklärt: %s", meta.get("order_id"), exc)
+    return beendet
+
+
+def _meta_ergaenzen(order_id: str, **felder) -> None:
+    pfad = _DIR / f"{order_id}.json"
+    secure_io.write_secret_json(pfad, {**json.loads(pfad.read_text()), **felder})
 
 
 def list_pending() -> list[dict]:
@@ -183,9 +281,11 @@ async def poll_all() -> int:
     Wer zu spät kommt, überspringt; wer danach kommt, findet die Metadatei
     nicht mehr (`_remove`).
     """
-    done = 0
+    done = await _alle_vorab_klaeren()
     for meta in list_pending():
         order_id = meta["order_id"]
+        if ist_vorab(meta):
+            continue
         if not _beanspruchen("abholen", order_id):
             continue
         try:
@@ -466,8 +566,11 @@ async def bestaetigungen_nachholen() -> int:
     import einwilligung
 
     n = 0
+    await _alle_vorab_klaeren()      # eine eben gefundene Bestellung gleich mit bestätigen
     for meta in list_pending():
         adresse = (meta.get("email") or "").lower()
+        if ist_vorab(meta):
+            continue
         if meta.get("bestaetigt_am") or not adresse:
             continue
         if not einwilligung.liegt_vor(adresse):
@@ -592,6 +695,15 @@ async def abbrechen(order_id: str, actor: str = "") -> dict:
     meta_pfad = _DIR / f"{order_id}.json"
     if not meta_pfad.exists():
         return {"ok": False, "meldung": "Keine offene Bestellung."}
+    vorab = json.loads(meta_pfad.read_text())
+    if ist_vorab(vorab):
+        # Ohne Auskunft des Hubs nie verwerfen: Der Schlüssel gehört vielleicht zu einem bezahlten Zertifikat.
+        stand = await vorab_klaeren(vorab)
+        if stand == "nicht_angekommen":
+            return {"ok": True, "meldung": "Die Bestellung ist nicht zustande gekommen — es gibt nichts zu stornieren."}
+        return {"ok": False, "meldung": "Die Bestellung liegt beim Hub inzwischen vor — zum Stornieren noch einmal abbrechen."
+                if stand == "uebernommen" else "Der Hub hat noch nicht geantwortet, ob die Bestellung angekommen ist — "
+                                               "abbrechen geht erst danach."}
     if not _beanspruchen("abbrechen", order_id):
         return {"ok": False, "meldung": "Abbruch läuft bereits."}
     # Nicht gleichzeitig mit einem Abholen: das könnte gerade einspielen.

@@ -134,9 +134,22 @@ veranlassen.</p>
         # Die Kennung nur mitgeben, wenn es einen Sammellauf gibt: Einzelbestellungen
         # rufen den Hub unverändert auf.
         zusatz = {"sammel_id": (extra or {})["sammel_id"]} if (extra or {}).get("sammel_id") else {}
-        result = await hub_client.cert_order(email, csr_pem.decode(), {}, provider=provider_id,
-                                             ca_terms_accepted_at=ca_terms_accepted_at, **zusatz)
+        # Schlüssel sichern, BEVOR etwas hinausgeht; sperrt zugleich eine zweite Bestellung.
+        vorab = hub_orders.vorab_sichern(email, provider_id, key_pem, csr_pem.decode())
+        try:
+            result = await hub_client.cert_order(email, csr_pem.decode(), {}, provider=provider_id,
+                                                 ca_terms_accepted_at=ca_terms_accepted_at, **zusatz)
+        except Exception as exc:
+            hub_orders.vorab_unklar(vorab, f"{type(exc).__name__}: {exc}")
+            return True
+        if not result.get("ok") and result.get("unklar"):
+            # Nicht „fehlgeschlagen“: Die Bestellung kann angekommen sein. hub_orders fragt nach.
+            hub_orders.vorab_unklar(vorab, result.get("error") or "")
+            if mitgegeben:
+                zustimmung_merken(email, provider_id, mitgegeben)
+            return True
         if not result.get("ok"):
+            hub_orders.vorab_verwerfen(vorab)
             if result.get("grund") in hub_client.ZAHLUNGSGRUENDE:
                 raise hub_client.GuthabenReichtNicht(
                     result.get("error") or "Guthaben reicht nicht.",
@@ -156,6 +169,7 @@ veranlassen.</p>
         if cert_pem:
             import smime_store
             info = smime_store.store_pem_slot(email, cert_pem.encode(), key_pem)
+            hub_orders.vorab_verwerfen(vorab)
             log.info("Hub-Backend %s: Zertifikat für %s direkt importiert (Slot %s)",
                      provider_id, email, info.get("slot_id"))
             return True
@@ -164,11 +178,9 @@ veranlassen.</p>
         # werden, sonst kann das spätere Zertifikat nie gepaart werden
         order_id = result.get("order_id") or result.get("ref")
         if not order_id:
-            raise RuntimeError(
-                "Hub lieferte weder Zertifikat noch Order-ID — Bestellung abgebrochen, "
-                "damit kein verwaister Schlüssel entsteht.")
-        hub_orders.save_pending(str(order_id), email, provider_id, key_pem,
-                                int(result.get("price_cents") or 0))
+            hub_orders.vorab_unklar(vorab, "Hub lieferte weder Zertifikat noch Kennung")
+            return True
+        hub_orders.vorab_uebernehmen(vorab, str(order_id), int(result.get("price_cents") or 0))
         # Vorlauf zur Bestaetigungsmail der CA. Muss VOR deren Eintreffen beim
         # Nutzer sein, sonst kommt die Einordnung zu spaet — die CA schickt
         # sofort. Ein Fehlschlag darf die Bestellung nicht kippen: der Schluessel

@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.50 — 2026-12-22 — Zertifikatsbestellung über den Hub: Schlüssel vorab gesichert, keine doppelte Bestellung
+
+- Der private Schlüssel wird gespeichert, bevor die Bestellung hinausgeht. Bisher geschah das erst nach der Antwort des Hubs; blieb sie aus, war der Schlüssel verloren und ein trotzdem ausgestelltes Zertifikat unbrauchbar.
+- Das Gateway wartet bis zu drei Minuten auf den Hub. Kommt keine Antwort, meldet es nicht mehr „fehlgeschlagen“, sondern „ausstehend, wird geprüft“, fragt beim Hub nach und übernimmt die Bestellung, sobald sie dort vorliegt. Ist sie nicht angekommen, steht das am Postfach, und du kannst neu bestellen.
+- Solange für ein Postfach eine Bestellung über den Hub offen ist, startet das Gateway keine zweite.
+- Dunkles Design: Code-Stellen haben eine einheitliche, lesbare Farbe, gesperrte Knöpfe bleiben lesbar, und Datumsfelder haben denselben Rahmen wie andere Felder.
+
+**Zu tun:** Nichts.
+
 ## v1.17.49 — 2026-12-22 — Betriebssystem-Karte: Vergleichsstand für Debian 12 auf amd64
 
 - Auf Hosts mit Debian 12 und x86-Prozessor vergleicht die Karte „Betriebssystem“ jetzt Pakete, Kernel und Docker mit einem Vergleichsstand. Bisher zeigte sie dort nur das Inventar mit dem Hinweis „keine Referenz“.
