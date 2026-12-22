@@ -309,3 +309,30 @@ def test_neue_installationen_nur_auf_debian_13():
     assert "12" not in re.findall(r"'(\d+)-(?:arm64|gen2)'", vorlage["variables"]["imageSku"])
     t = (ROOT / "azure-vm-setup.ps1").read_text(encoding="utf-8")
     assert re.search(r'\$VmImage\s*=\s*"Debian:debian-13:13-arm64:latest"', t)
+
+
+def _ps_image(groesse: str, image: str = "") -> str:
+    """Welches Image nimmt azure-vm-setup.ps1? Führt genau den Auswahlteil des Skripts aus."""
+    quelle = (ROOT / "azure-vm-setup.ps1").read_text(encoding="utf-8-sig")
+    vorgabe = re.search(r'\[string\]\$VmImage\s*=\s*"([^"]*)"', quelle).group(1)
+    teil = quelle[quelle.index("function Get-ImageZurGroesse"):]
+    teil = teil[:teil.index("\n", teil.index("if (-not $VmImage)"))]
+    code = f"$VmSize = '{groesse}'; $VmImage = '{image or vorgabe}'\n{teil}\nWrite-Output $VmImage"
+    p = subprocess.run(["pwsh", "-NoProfile", "-NonInteractive", "-Command", code], capture_output=True, text=True, timeout=60)
+    assert p.returncode == 0, p.stderr
+    return p.stdout.strip()
+
+
+@pytest.mark.skipif(not shutil.which("pwsh"), reason="pwsh nicht installiert")
+def test_ps_skript_waehlt_das_image_zur_groesse():
+    """Skript und Vorlage entscheiden für jede Größe gleich; -VmImage übersteuert."""
+    vorlage = _vorlage()
+    for g in ["Standard_B2pls_v2", "Standard_D4ps_v5", "Standard_D2pds_v6", "Standard_D4plds_v5", "standard_d4PS_v5",
+              "Standard_B2als_v2", "Standard_D4s_v5", "Standard_NP10s"]:
+        assert _ps_image(g) == f"Debian:debian-13:{_image(vorlage, g)}:latest", g
+    assert _ps_image("Standard_B2pls_v2", "A:b:c:latest") == "A:b:c:latest"
+
+
+def test_ps_skript_kennt_dieselben_arm_merkmale():
+    quelle = (ROOT / "azure-vm-setup.ps1").read_text(encoding="utf-8-sig")
+    assert re.search(r"-match '\(([^)]*)\)'", quelle).group(1).split("|") == _werkzeug().ARM64_MERKMALE

@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.52 — 2026-12-22 — azure-vm-setup.ps1 wählt das Image passend zur VM-Größe
+
+- Das Skript erkennt ARM-Größen am Namen, wie die Azure-Vorlage, und nimmt das passende Debian-Image. Bisher blieb es beim ARM-Image, auch wenn mit `-VmSize` eine x64-Größe gewählt war; Azure lehnte die Bereitstellung dann ab.
+- `-VmImage` ist nur noch nötig, wenn du ausdrücklich ein anderes Image willst.
+
+**Zu tun:** Nichts.
+
 ## v1.17.51 — 2026-12-22 — „Deploy to Azure“: ARM-Größen werden am Namen erkannt
 
 - Die Azure-Vorlage wählt das ARM-Abbild jetzt für jede VM-Größe mit ARM-Merkmal im Namen, zum Beispiel `Standard_D4ps_v5` oder `Standard_B4pls_v2`. Bisher galt das nur für zwei fest eingetragene Größen; jede andere ARM-Größe bekam das x64-Abbild, und Azure lehnte die Bereitstellung ab.

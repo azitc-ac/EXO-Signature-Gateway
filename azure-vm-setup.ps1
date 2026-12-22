@@ -23,8 +23,11 @@
     Pfad zur lokalen SSH-Public-Key-Datei (z.B. ~/.ssh/id_rsa.pub).
 
 .PARAMETER VmSize
-    Azure-VM-Groesse. Vorgabe Standard_B2pls_v2 (ARM64, 2 vCPU, 4 GB). Eine x64-Groesse
-    braucht ein passendes Image: -VmImage "Debian:debian-13:13-gen2:latest".
+    Azure-VM-Groesse. Vorgabe Standard_B2pls_v2 (ARM64, 2 vCPU, 4 GB). Das passende Image
+    (ARM64 oder x64) erkennt das Skript am Namen der Groesse.
+
+.PARAMETER VmImage
+    Nur zum Uebersteuern: ein anderes Image als das erkannte, z.B. "Debian:debian-13:13-gen2:latest".
 
 .PARAMETER RepoUrl
     Git-Repository-URL des Gateways.
@@ -34,7 +37,7 @@
         -SshPublicKeyFile "~/.ssh/id_rsa.pub"
 
 .EXAMPLE
-    .\azure-vm-setup.ps1 -Location "northeurope" -VmSize "Standard_B2als_v2" -VmImage "Debian:debian-13:13-gen2:latest" `
+    .\azure-vm-setup.ps1 -Location "northeurope" -VmSize "Standard_B2als_v2" `
         -SshPublicKeyFile "~/.ssh/id_rsa.pub"
 #>
 
@@ -44,10 +47,18 @@ param(
     [string]$VmName         = "exo-gateway",
     [string]$AdminUser      = "azureuser",
     [string]$VmSize         = "Standard_B2pls_v2",
-    [string]$VmImage        = "Debian:debian-13:13-arm64:latest",
+    [string]$VmImage        = "",
     [string]$SshPublicKeyFile = "~/.ssh/id_rsa.pub",
     [string]$RepoUrl        = "https://github.com/azitc-ac/EXO-Signature-Gateway.git"
 )
+
+# Azure kennzeichnet ARM64 mit einem "p" unter den Merkmalen hinter der vCPU-Zahl (B2pls_v2, D4ps_v5).
+# Dieselben Merkmale wie in tools/azure-vorlage.py (ARM64_MERKMALE); -match unterscheidet keine Schreibweise.
+function Get-ImageZurGroesse([string]$Groesse) {
+    if ($Groesse -match '(ps_|pls_|pds_|plds_)') { return "Debian:debian-13:13-arm64:latest" }
+    return "Debian:debian-13:13-gen2:latest"
+}
+if (-not $VmImage) { $VmImage = Get-ImageZurGroesse $VmSize }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
@@ -206,7 +217,7 @@ catch {
         Write-Host ""
         Write-Host "    Die VM-Größe '$VmSize' ist in der Region '$Location' derzeit nicht verfügbar (SkuNotAvailable)." -ForegroundColor Yellow
         Write-Host "    Ausweg: eine andere Region versuchen, z.B.  -Location westeurope  oder  -Location germanywestcentral" -ForegroundColor Yellow
-        Write-Host "    (arm64-Größen sind regional unterschiedlich kapazitätsgesperrt; eine andere Größe braucht ggf. ein Image der passenden Architektur über -VmImage.)" -ForegroundColor Yellow
+        Write-Host "    (arm64-Größen sind regional unterschiedlich kapazitätsgesperrt; das Image zur anderen Größe wählt das Skript selbst.)" -ForegroundColor Yellow
         Write-Host ""
     }
     Remove-Item $cloudInitFile -ErrorAction SilentlyContinue
