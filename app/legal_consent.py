@@ -69,7 +69,8 @@ CURRENT_DOCUMENTS: dict[str, dict] = {
 CONTEXT_DOCUMENTS: dict[str, list[str]] = {
     "hub_connect":      ["hub-terms", "license-supplement"],
     "invoice_request":  ["payment-invoice"],
-    "license_purchase": ["license-supplement"],
+    # Der Rahmenvertrag gehört dazu: Ziffer 13.4 sperrt bis zur Zustimmung auch den Lizenzkauf.
+    "license_purchase": ["license-supplement", "hub-terms"],
     # Diagnosepaket-Upload. Der AVV muss VOR der ersten Übermittlung
     # geschlossen sein (Art. 28 Abs. 3 DSGVO), nicht erst danach.
     "support_upload":   ["dpa"],

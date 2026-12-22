@@ -37,6 +37,32 @@ def test_gegenprobe_eine_sperre_im_mailfluss_faellt_auf(anlage, offen, monkeypat
     assert not _lauf(MAX, [EXTERN]).startswith("250") and offen
 
 
+def test_neue_hub_bedingungen_sperren_den_lizenzkauf_nicht_die_kuendigung(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    import hub_client
+    from webui import app as wa, deps
+    gerufen = []
+
+    async def hub(aktion, daten):
+        gerufen.append(aktion)
+        return {"ok": True}
+    monkeypatch.setattr(hub_client, "_license_json", hub)
+    monkeypatch.setattr(legal_consent, "has_valid_consent", lambda d: d != "hub-terms")
+    wa.app.dependency_overrides[deps._require_admin] = lambda: "chefin"
+    try:
+        with TestClient(wa.app) as c:
+            for aktion in ("checkout", "quantity", "zahlungsweise"):
+                assert c.post(f"/api/license/hub/{aktion}", json={}).status_code == 403, aktion
+            for aktion in ("cancel", "portal"):
+                assert c.post(f"/api/license/hub/{aktion}", json={}).status_code == 200, aktion
+            assert gerufen == ["cancel", "portal"]
+            monkeypatch.setattr(legal_consent, "has_valid_consent", lambda d: True)
+            assert c.post("/api/license/hub/checkout", json={}).status_code == 200
+    finally:
+        wa.app.dependency_overrides.clear()
+
+
 def test_sperre_nur_in_oberflaeche_und_hub_anbindung():
     """Wer die Zustimmung als Bedingung abfragt, steht hier. Ein Modul des Mailflusses gehört nicht dazu."""
     aus = set()

@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.76 — 2026-12-22 — Lizenzkauf erst nach Zustimmung zur geltenden Fassung
+
+- Lizenz kaufen, Menge ändern und Zahlungsweise ändern setzen jetzt auch die Zustimmung zur geltenden Fassung der Hub-Nutzungsbedingungen voraus. Bisher genügte die Lizenzbedingungen-Ergänzung. Laufende Lizenzen, ihre Verlängerung, die Kündigung und der Mailfluss bleiben unberührt.
+
+**Zu tun:** Nichts.
+
 ## v1.17.75 — 2026-12-22 — Azure DNS einrichten: Zone in einem anderen Tenant
 
 - „Azure DNS einrichten“ funktioniert auch, wenn die DNS-Zone in einem anderen Tenant liegt als das Konto, mit dem du dich anmeldest. Tenant-ID oder Domäne lassen sich dafür eintragen; Microsoft fragt dort beim ersten Mal nach der Zustimmung. Findet sich keine passende Zone, schlägt die Einrichtung die übrigen Tenants deines Kontos vor.
