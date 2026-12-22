@@ -340,6 +340,15 @@
     </p>
           <p class="hint" style="margin:0 0 6px">Dafür brauchst du in Microsoft Entra die Rolle „Anwendungsentwickler“
             oder „Cloudanwendungsadministrator“ und auf der Zone „Besitzer“ oder „Administrator für Benutzerzugriff“.</p>
+          <details id="azure-tenant-box" style="margin:0 0 8px">
+            <summary class="hint" style="cursor:pointer">Die Zone liegt in einem anderen Tenant als dein Konto</summary>
+            <div class="settings-row" style="margin-top:6px">
+              <label for="azure-tenant">Tenant der DNS-Zone</label>
+              <div class="settings-control"><input type="text" id="azure-tenant" list="azure-tenant-liste" placeholder="contoso.onmicrosoft.com" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"><datalist id="azure-tenant-liste"></datalist></div>
+            </div>
+            <p class="hint" style="margin:4px 0 0">Tenant-ID oder Domäne. Dein Konto muss dort Mitglied oder Gast sein und die Rechte oben haben.
+              Bei der ersten Anmeldung fragt Microsoft nach der Zustimmung; je nach Einstellung des Tenants muss sie ein Administrator dort geben.</p>
+          </details>
           <div class="actions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <button class="btn {{ 'secondary' if azure_app.eingerichtet else 'primary' }}" id="azure-einrichten-btn" onclick="azureAnmelden(this)">{{ 'Azure DNS erneut einrichten' if azure_app.eingerichtet else 'Azure DNS einrichten' }}</button>
             <a href="#" style="font-size:12px" onclick="azurePasteZeigen();return false;">Fenster zeigt eine Fehlerseite? Adresse hier einfügen</a>
@@ -1036,11 +1045,11 @@
       <div id="addin-umstieg" style="margin:0 0 10px;font-size:13px;color:#374151;line-height:1.6">
         {% call statuszeile('addin-umstieg-stand', 'warnung' if addin_umstieg.zustand == 'wartet' and not addin_umstieg.gemeldet else 'aus') %}
         {%- if addin_umstieg.zustand == 'bereit' -%}
-          Schritt 1 von 2: Aktualisiere zuerst das Add-in „{{ addin_namen.verfassen }}“ (unten). Dieses hier folgt danach.
+          Aktualisiere zuerst das Add-in „{{ addin_namen.verfassen }}“ (unten). Dieses hier folgt danach.
         {%- elif not addin_umstieg.gemeldet -%}
-          Schritt 1 läuft. Outlook übernimmt die neue Fassung bis zu 3 Tage später; noch hat sich kein Postfach damit gemeldet.
+          Das Add-in „{{ addin_namen.verfassen }}“ wird verteilt. Outlook übernimmt die neue Fassung bis zu 3 Tage später; noch hat sich kein Postfach damit gemeldet.
         {%- else -%}
-          Schritt 1 läuft: {{ addin_umstieg.umgestellt }} von {{ addin_umstieg.aktiv }} aktiven Postfächern nutzen die neue Fassung. Dieses Add-in wird frei, sobald alle umgestellt sind, spätestens am {{ addin_umstieg.frist|ortsdatum }}.
+          Umstellung läuft: {{ addin_umstieg.umgestellt }} von {{ addin_umstieg.aktiv }} aktiven Postfächern nutzen das neue Add-in „{{ addin_namen.verfassen }}“. Dieses hier wird frei, sobald alle umgestellt sind, spätestens am {{ addin_umstieg.frist|ortsdatum }}.
         {%- endif -%}
         {% endcall %}
         <p class="hint" style="margin:6px 0">Die Auswahl der Signatur zieht in das Add-in „{{ addin_namen.verfassen }}“ um. Käme dieses Add-in zuerst, fehlte sie bis dahin.</p>
@@ -1955,7 +1964,7 @@ function azurePasteZeigen() {
 
 async function azureAnmelden(btn) {
   const r = await knopfAktion(btn, '', () => anmeldeFenster(async function () {
-    const d = await getJSON('/api/setup/tls/azure/anmelden');
+    const d = await getJSON('/api/setup/tls/azure/anmelden?tenant=' + encodeURIComponent(feldWert('azure-tenant')));
     if (!d.ok) throw new Error(errText(d));
     return d.auth_url;
   }, 'exo-gateway-azure-dns', 'links'));
@@ -1969,12 +1978,27 @@ function azureIstRueckadresse(text) {
   return /[?&]code=[^&\s]+/.test(text) && /[?&]state=[^&\s]+/.test(text);
 }
 
+// Keine passende Zone: Der Tenant der Zone lässt sich wählen (bekannte Tenants des Kontos) oder eintippen.
+function azureTenantAnbieten(liste) {
+  document.getElementById('azure-tenant-box').open = true;
+  document.getElementById('azure-tenant-liste').replaceChildren(...(liste || []).map(t => {
+    const o = document.createElement('option');
+    o.value = t.id;
+    o.label = [t.name, t.domaene].filter(Boolean).join(' · ') || t.id;
+    return o;
+  }));
+}
+
 async function azureEinloesen(btn) {
   const url = feldWert('azure-paste-url');
   if (!url) { showMsg('azure-meldung', 'Bitte die Adresse aus dem Anmeldefenster einfügen.', false); return; }
   const r = await knopfAktion(btn || 'azure-paste-btn', 'meldet an und sucht die Zonen …',
                               () => postJSON('/api/setup/tls/azure/einloesen', {url: url}));
-  if (!r.ok) { azureMeldung(r, ''); return; }
+  if (!r.ok) {
+    if (r.andere_tenants) azureTenantAnbieten(r.andere_tenants);
+    azureMeldung(r, '');
+    return;
+  }
   if (AZURE_FENSTER) { try { AZURE_FENSTER.close(); } catch (e) { /* schon zu */ } AZURE_FENSTER = null; }
   AZURE_VORGANG = r.vorgang;
   const sel = document.getElementById('azure-zone');
@@ -1988,7 +2012,8 @@ async function azureEinloesen(btn) {
   });
   document.getElementById('azure-zone-hinweis').textContent = r.vorschlag
     ? 'Vorschlag: die Zone, in der ' + r.hostname + ' liegt.'
-    : (r.hostname ? 'Keine Zone enthält ' + r.hostname + ' — bitte die richtige wählen.' : '');
+    : (r.hostname ? 'Keine Zone enthält ' + r.hostname + '. Liegt sie in einem anderen Tenant, gib ihn oben an und melde dich erneut an.' : '');
+  if (!r.vorschlag && r.hostname) azureTenantAnbieten(r.andere_tenants);
   document.getElementById('azure-paste').hidden = true;
   document.getElementById('azure-paste-url').value = '';
   document.getElementById('azure-zonen').hidden = false;

@@ -1279,7 +1279,7 @@ def _addin_umstieg() -> dict:
         return _punkt(name, OK, f"{st['umgestellt']} von {st['aktiv']} aktiven Postfächern nutzen das neue "
                                 f"Verfassen-Add-in. Das Knopf-Add-in folgt spätestens am {_datum(st['frist'])}.")
     if st["zustand"] == um.BEREIT:
-        return _punkt(name, OK, "Schritt 1 von 2 steht an: das Verfassen-Add-in aktualisieren (eigene Aufgabe).")
+        return _punkt(name, OK, "Zuerst das Verfassen-Add-in aktualisieren (eigene Aufgabe), das Knopf-Add-in folgt danach.")
     seit = av._zeit(av.katalog("verfassen").get("gesehen") or "")
     if seit and av._jetzt() - seit < um.timedelta(days=um.FRIST_TAGE):
         return _punkt(name, OK, "Das neue Verfassen-Add-in wird verteilt; das dauert bis zu 3 Tage.")

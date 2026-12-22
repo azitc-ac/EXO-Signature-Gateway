@@ -425,6 +425,20 @@ def test_route_einloesen_ohne_code(client, ms):
     assert not ms.anfragen
 
 
+def test_jeder_http_fehler_traegt_seinen_text_dort_wo_die_oberflaeche_ihn_liest(client, ms):
+    """common.js (_anfrage, getJSON) zeigt sonst nur „HTTP 404“."""
+    antworten = [client.post("/api/setup/tls/azure/einloesen", json={"url": "http://localhost/?foo=1"}),
+                 client.post("/api/setup/tls/azure/einloesen", json={"url": "http://localhost/?code=C&state=weg"}),
+                 client.post("/api/setup/tls/azure/einloesen", json={"url": "http://localhost/?error=access_denied"}),
+                 client.post("/api/setup/tls/azure/einrichten", json={"vorgang": "weg", "zone_id": ZONE_ID}),
+                 client.get("/api/setup/tls/azure/einrichten/stand", params={"vorgang": "weg"})]
+    for r in antworten:
+        d = r.json()
+        assert r.status_code >= 400 and d["ok"] is False and len(d["error"]) > 20 and d["error"] == d["meldung"], r.text
+    r = client.get("/api/setup/tls/azure/anmelden", params={"tenant": "../x"})
+    assert r.status_code == 400 and "Tenant-ID" in r.json()["detail"]
+
+
 # ── Speichern fasst das PEM nie an ──────────────────────────────────────────
 
 @pytest.mark.parametrize("wert", ["neuer-wert", "", "••••••••"])

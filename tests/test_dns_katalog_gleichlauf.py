@@ -46,12 +46,12 @@ KATALOG = WURZEL / "app" / "dns_provider"
 RELAY_WURZEL = "https://raw.githubusercontent.com/azitc-ac/exo-smtp-relay/main/"
 RELAY_MANIFEST_URL = RELAY_WURZEL + "app/dns_provider/KATALOG_VERSION"
 
-# Zuletzt übernommener Stand (Katalog 1.1.0).
-RELAY_STAND = ("1.1.0", {
+# Zuletzt übernommener Stand (Katalog 1.2.0).
+RELAY_STAND = ("1.2.0", {
     "__init__.py": "3afc7cd6eebd8922d0aaecbdab9417a077890056413035094b5c4f41d45d59ea",
     "__main__.py": "1b366a9473f8d2d65c845ec8eb2dbf54a2786562516d72572a12b23359564a6e",
     "azure.py": "191201cd05804ac0ebed3ff3b5f67a35ca1a9b33050ac5096c1693c3c76ddc1b",
-    "azure_einrichtung.py": "c80faf2d463bd81ae17f137c36478d2ab8357b1262f7c73c78aa82d547219509",
+    "azure_einrichtung.py": "8b67da8d9e610e06d288e8a2ffea2ba3f97a5317e75941cab96d42527b4e7857",
     "basis.py": "16c8703f88e7017c5b580a222c1543b0505def52b730261a586acc8eea3f06ac",
     "dnsabfrage.py": "e6de234b5b09aaba5b01a9e0c7c58e90bd4b18c35ada1ab06a269fdce5d8319c",
     "ionos.py": "e31e400b2b10c652dbe025537f2a01f84028f95045cb9f72de00d7977878db5e",
@@ -59,9 +59,9 @@ RELAY_STAND = ("1.1.0", {
 # Beilagen ohne Eintrag im Manifest (das deckt nur *.py) — SHA-256 der Datei,
 # Pfad relativ zur Wurzel beider Repositorys.
 RELAY_BEILAGEN = {
-    "app/dns_provider/FASSUNGEN": "a798b35e12eaf72d3688f0c1ac3ec523c79204e711d48e1c4d2b5eed394fc21e",
+    "app/dns_provider/FASSUNGEN": "4477a494b98c430550ee9cff59222515d9a56c0dabfb6f8250ff95ddcd6d6776",
     "app/dns_provider/LIESMICH.md": "088752ce0e5abbe22e747bb4dd20c260976ceca21e1270ecef23e842594f0d43",
-    "docs/azure-dns.md": "178333d1b6cbd0b26a68b9ea494ea25c6780c928be32328a0897cff7a9e26907",
+    "docs/azure-dns.md": "72d1395bc586f173d038c71c5897020539cb5646fdfbf490c8dd2a2621846783",
 }
 
 

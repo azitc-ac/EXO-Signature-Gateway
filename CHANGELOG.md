@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.75 — 2026-12-22 — Azure DNS einrichten: Zone in einem anderen Tenant
+
+- „Azure DNS einrichten“ funktioniert auch, wenn die DNS-Zone in einem anderen Tenant liegt als das Konto, mit dem du dich anmeldest. Tenant-ID oder Domäne lassen sich dafür eintragen; Microsoft fragt dort beim ersten Mal nach der Zustimmung. Findet sich keine passende Zone, schlägt die Einrichtung die übrigen Tenants deines Kontos vor.
+- Scheitert ein Schritt, nennt die Oberfläche jetzt den Grund, etwa eine fehlende Rolle oder die fehlende Zustimmung eines Administrators. Bisher stand dort bei vielen Fehlern nur „HTTP 404“ oder „HTTP 502“.
+
+**Zu tun:** Nichts. Voraussetzungen und Ablauf stehen in der [Anleitung zu Azure DNS](docs/azure-dns.md).
+
 ## v1.17.74 — 2026-12-22 — Self-Service: Zeiten im Portal-Verlauf, Vorbereitung der neuen Add-ins
 
 - Der Verlauf der eigenen Portal-Nachrichten zeigt die Zeiten in der eingestellten Zeitzone des Gateways statt in der des Browsers.

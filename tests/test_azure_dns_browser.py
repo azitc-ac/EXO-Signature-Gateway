@@ -8,6 +8,7 @@ import pytest
 
 from test_azure_dns_app import einst, ms  # noqa: F401 — Fixtures
 from test_azure_dns_app import APP_ID, ZONE_ID
+from test_ui_browser import browser, seite, server  # noqa: F401 — Fixtures
 
 
 def test_browser_einrichten_vom_knopf_bis_zur_statuszeile(ms, einst, monkeypatch):
@@ -94,3 +95,46 @@ def test_browser_einrichten_vom_knopf_bis_zur_statuszeile(ms, einst, monkeypatch
     finally:
         app.dependency_overrides.pop(_check_auth, None)
         app.dependency_overrides.pop(_require_admin, None)
+
+
+def test_browser_zone_im_anderen_tenant(seite, monkeypatch):  # noqa: F811
+    """Anmeldung im Heimat-Tenant findet keine Zone → das Feld klappt auf und schlägt die übrigen Tenants vor; der
+    nächste Klick meldet im gewählten an."""
+    import json
+
+    import azure_dns_app
+    fremd, angefragt = "bbbbbbbb-0000-0000-0000-000000000002", []
+
+    def anmelden(route):
+        angefragt.append(route.request.url.split("tenant=")[1])
+        route.fulfill(status=200, content_type="application/json",
+                      body=json.dumps({"ok": True, "auth_url": "https://login.microsoftonline.com/x"}))
+
+    def vorher(pg):
+        pg.context.route("https://login.microsoftonline.com/**", lambda r: r.fulfill(status=200, body="Anmeldung"))
+        pg.route("**/api/setup/tls/azure/anmelden*", anmelden)
+        pg.route("**/api/setup/tls/azure/einloesen", lambda r: r.fulfill(
+            status=404, content_type="application/json", body=json.dumps(azure_dns_app.fehlerantwort({
+                "tenant": "aaaaaaaa-0000-0000-0000-000000000001",
+                "meldung": "Im Tenant … ist keine DNS-Zone sichtbar, auf die du Zugriff hast.",
+                "andere_tenants": [{"id": fremd, "name": "<b>Zonen GmbH</b>", "domaene": "zonen.example"}]}))))
+    s = seite("/setup", vorher=vorher)
+    # Den Block für Azure zeigen, ohne die Einstellung zu ändern.
+    s.evaluate("""() => { document.querySelectorAll('details').forEach(d => d.open = d.id !== 'azure-tenant-box');
+        for (let e = document.getElementById('azure-einrichten'); e && e !== document.body; e = e.parentElement) {
+            e.hidden = false; if (e.style.display === 'none') e.style.display = ''; e.classList.add('open'); } }""")
+    assert not s.locator("#azure-tenant").is_visible() and s.locator("#azure-tenant-box").is_visible()
+    with s.context.expect_page():
+        s.click("#azure-einrichten-btn")
+    s.fill("#azure-paste-url", "http://localhost/?code=C&state=S")
+    s.wait_for_selector("#azure-tenant", state="visible", timeout=8000)
+    assert s.eval_on_selector_all("#azure-tenant-liste option", "o => o.map(x => [x.value, x.label])") == \
+        [[fremd, "<b>Zonen GmbH</b> · zonen.example"]]
+    assert "keine DNS-Zone sichtbar" in s.locator("#azure-meldung").inner_text()
+    s.fill("#azure-tenant", "zonen.example")
+    with s.expect_request("**/api/setup/tls/azure/anmelden*"):        # dasselbe Fenster, keine neue Seite
+        s.click("#azure-einrichten-btn")
+    assert angefragt == ["", "zonen.example"]
+    ueber = s.evaluate("""() => [...document.querySelectorAll('#azure-einrichten *')]
+        .filter(e => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1).map(e => e.id || e.tagName)""")
+    assert not ueber
