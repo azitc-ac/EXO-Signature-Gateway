@@ -75,7 +75,10 @@ class _LenientSMTP(SmtpGrenzen, _BaseSMTP):
         super().__init__(handler, *args, **kwargs)
 
     def grenze_erreicht(self, art):
-        stats.increment(f"smtp_grenze_{art}")
+        if art == "verbindung":
+            stats.increment("smtp_grenze_verbindung")
+        else:
+            stats.increment("smtp_grenze_empfaenger")
 
     async def push(self, status):
         """Antwortzeilen nur in ASCII (RFC 5321 §4.2) — Texte im Code dürfen

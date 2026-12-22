@@ -1512,6 +1512,17 @@ def _app_scope_adressen() -> list[str]:
     notif = (settings_store.get("NOTIFICATION_MAILBOX") or "").strip().lower()
     if notif and "@" in notif:
         adr.add(notif)
+    # Probe des Direktversands: Zustellung im internen Postfach nachsehen (direktversand_probe).
+    probe = (settings_store.get("DIREKTVERSAND_PROBE_POSTFACH") or "").strip().lower()
+    if "@" in probe:
+        adr.add(probe)
+    # Notbetrieb: Er spiegelt je nach Umfang alle Postfächer, nicht nur die verarbeiteten.
+    if settings_store.get("NOTBETRIEB_AKTIV"):
+        try:
+            import notbetrieb
+            adr.update(a.strip().lower() for _k, a in notbetrieb._postfaecher() if "@" in a)
+        except Exception as exc:            # noqa: BLE001 — Scope ist best-effort
+            log.warning("App-Scope: Postfächer des Notbetriebs nicht ermittelt: %s", exc)
     # DMARC-Berichte werden aus diesem Postfach gelesen. Nur bei erkanntem
     # POSTFACH — eine Microsoft-365-Gruppe nimmt die Policy nicht an.
     dz = settings_store.get("_DMARC_ZIEL") or {}
@@ -1540,32 +1551,52 @@ def run_app_access_policy_sync(app_id: str, tenant_domain: str) -> dict:
     darf das Speichern der Postfächer nicht scheitern lassen."""
     if settings_store.get("APP_ACCESS_POLICY_ENABLED") is not True:
         return {"ok": True, "output": "nicht aktiviert — übersprungen"}
+    return _app_bereich_lauf(app_id, tenant_domain, _app_scope_adressen())
+
+
+@tenant_schreiben
+def run_app_access_policy_entfernen() -> dict:
+    """Die Einschränkung im Tenant aufheben (nur die eigenen Objekte)."""
+    app_id = config.CLIENT_ID or settings_store.get("CLIENT_ID") or ""
+    tenant = settings_store.get("TENANT_DOMAIN") or ""
+    if not (app_id and tenant):
+        return {"ok": False, "output": "App-ID oder Tenant fehlt"}
+    return _app_bereich_lauf(app_id, tenant, _app_scope_adressen(), entfernen=True)
+
+
+@tenant_schreiben
+def _app_bereich_lauf(app_id: str, tenant_domain: str, members: list[str], entfernen: bool = False) -> dict:
+    """Skript ausführen und den gemeldeten Zustand merken (app_bereich.merken)."""
+    import app_bereich
     script = Path("/app/scripts/setup_app_access_policy.ps1")
     if not script.exists() or not _AUTH_CERT_PATH.exists():
-        return {"ok": False, "output": "Skript oder Auth-Zertifikat fehlt"}
+        text = "Skript oder Auth-Zertifikat fehlt"
+        app_bereich.merken(False, text, members)
+        return {"ok": False, "output": text}
     gateway_name = settings_store.get("GATEWAY_NAME") or "EXO Signature Gateway"
-    members = _app_scope_adressen()
     cmd = [
         "pwsh", "-NoProfile", "-NonInteractive", "-File", str(script),
         "-AppId", app_id, "-Organization", tenant_domain,
         "-CertPath", str(_AUTH_CERT_PATH),
         "-GroupName", f"{gateway_name} - App Scope",
-    ]
+    ] + (["-Entfernen"] if entfernen else [])
     try:
         # Die Scope-Gruppe wächst mit den aktiven Postfächern — dieselbe Bemessung
         # wie die Verteilerliste (gleicher Abgleich dg_mitglieder.ps1). Liste per Datei.
         with ps_text.listendatei(members) as liste:
-            if members:
+            if members and not entfernen:
                 cmd += ["-MembersFile", liste]
             proc = subprocess.run(cmd, capture_output=True, text=True,
                                   timeout=dg_zeitlimit(180, len(members)))
         output = ps_text.ausgabe(proc)
         ok = proc.returncode == 0
+        app_bereich.merken(ok, output, members)
         (log.info if ok else log.error)(
             "App-Access-Policy-Sync rc=%d (%d Postfächer im Scope)", proc.returncode, len(members))
         return {"ok": ok, "output": output}
     except Exception as exc:
         log.error("App-Access-Policy-Sync Fehler: %s", exc)
+        app_bereich.merken(False, str(exc), members)
         return {"ok": False, "output": str(exc)}
 
 

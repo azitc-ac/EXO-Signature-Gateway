@@ -20,6 +20,18 @@ Löst Namen im Gateway auf eine feste Adresse auf, vor dem DNS — wie die hosts
 
 Bekannte Grenzen des Graph-Wegs: Verschlüsselte oder signierte Einladungen externer Absender kommen über diesen Weg als `.ics`-Anlage an, und die Original-Kopfzeilen stehen nicht in der Nachricht. Mails, die noch verschlüsselt oder signiert sind (etwa ohne Schlüssel im Gateway), gehen weiter per IMAP — Graph kann sie nicht abbilden. In den Modi SMTP und Graph-only hat die Einstellung keine Wirkung.
 
+## Zugriff der App einschränken
+
+Anwendungsrechte wie `Mail.ReadWrite` gelten bei Microsoft für jedes Postfach im Tenant. *Einrichtung → Zugriff der App auf Postfächer → Zugriff einschränken* begrenzt sie auf die Postfächer, die das Gateway braucht: die aktivierten sowie jene für Benachrichtigungen, Sende-Identitäten, DMARC-Berichte, die Probe des Direktversands und den Notbetrieb. Das Gateway legt dafür in Exchange Online an:
+
+- die Sicherheitsgruppe „<Name des Gateways> - App Scope“, aus den Adresslisten ausgeblendet,
+- eine ApplicationAccessPolicy (`RestrictAccess`) für die Gateway-App,
+- einen Verwaltungsbereich mit den Rollen `Application Mail.Send` und `Application Mail.ReadWrite`. Postfächer mit Copilot- oder Defender-Lizenz richten sich nach diesen Rollen statt nach der Policy.
+
+Das Gateway zieht die Gruppe nach, wenn sich die Postfächer ändern, und prüft sie alle sechs Stunden. Weicht der Tenant ab, erscheint eine Aufgabe. „Einschränkung aufheben“ entfernt Policy, Rollen und Verwaltungsbereich; die Gruppe bleibt und hat ohne Policy keine Wirkung. Regeln für dieselbe App, die jemand anderes angelegt hat, rührt das Gateway nicht an.
+
+Liest das Gateway DMARC-Berichte aus einer Microsoft-365-Gruppe, braucht es bei eingeschränktem Zugriff eine eigene Lese-App: einmal *Einrichtung → Fehlende Berechtigungen erteilen*.
+
 ## Unzustellbar mit 550 5.7.708
 
 Kommt eine Mail nach außen mit `550 5.7.708` (*Access denied, traffic not accepted from this IP*) zurück, hat Microsoft den Versand gesperrt, nicht das Gateway und nicht der Empfänger. Als Grund nennt Microsoft, dass der größte Teil der Post des Tenants als verdächtig eingestuft wurde ([Unzustellbarkeitsmeldungen in Exchange Online](https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/non-delivery-reports-in-exchange-online/non-delivery-reports-in-exchange-online)). Das Gateway erfährt davon nichts: Exchange nimmt die Mail an und schickt die Meldung erst danach an den Absender.

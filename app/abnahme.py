@@ -1280,6 +1280,14 @@ def _rechte_fehlen() -> dict:
                   "Einrichtung → „Fehlende Berechtigungen erteilen“ (Admin-Anmeldung).")
 
 
+def _app_bereich() -> dict:
+    """Zugriff der Gateway-App auf ihre Postfächer eingeschränkt? (app_bereich.bewerten, gemerkter Stand)"""
+    import app_bereich
+    zustand, befund, zu_tun = app_bereich.bewerten()
+    return _punkt("Zugriff der App auf Postfächer eingeschränkt",
+                  {"ok": OK, "offen": OFFEN, "unbekannt": UNBEKANNT, "aus": ENTFAELLT}[zustand], befund, zu_tun)
+
+
 def _absender_unbestaetigt() -> dict:
     """Wartet Post, die von außen mit einer eigenen Absenderadresse kam und durch die Echtheitsprüfung fiel?"""
     import absender_echt
@@ -1746,7 +1754,7 @@ def _quell_ip_liste_leer() -> dict:
 PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmeldung, _naa, _exchange,
               _postfaecher, _signaturvorlage, _nachrichten_vorgabe, _neue_preisliste, _portal_zustellung, _vorlage_standard_doppelt, _rueckweg, _regel_empfaenger, _regel_kennung,
               _regel_auto_ausnahme, _implicit_anmeldung,
-              _rechte_fehlen, _absender_unbestaetigt, _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_umstieg, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
+              _rechte_fehlen, _app_bereich, _absender_unbestaetigt, _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_umstieg, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
               _smime_schluessel, _vertragsbedingungen, _erneuerung_unentschieden,
               _ablauf_ohne_erneuerung, _erneuerung_gescheitert,
               _admin_passwort, _update_dienst, _fair_use, _wartende_zertifikate, _tls_rueckweg, _direktversand_probe, _dmarc_berichte,

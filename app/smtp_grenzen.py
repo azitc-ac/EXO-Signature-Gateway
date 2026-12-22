@@ -35,7 +35,8 @@ _gemeldet: dict[str, float] = {}
 
 
 def grenze(schluessel: str) -> int:
-    wert = settings_store.get(schluessel)
+    wert = {EMPFAENGER: settings_store.get("SMTP_MAX_EMPFAENGER"), VERBINDUNGEN: settings_store.get("SMTP_MAX_VERBINDUNGEN"),
+            JE_ADRESSE: settings_store.get("SMTP_MAX_JE_ADRESSE")}[schluessel]
     return wert if isinstance(wert, int) and not isinstance(wert, bool) and wert >= 0 else WERTE[schluessel][0]
 
 

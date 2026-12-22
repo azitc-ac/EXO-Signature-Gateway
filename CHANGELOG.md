@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.88 — 2026-12-22 — Zugriff der Gateway-App auf Postfächer einschränken
+
+- Microsoft gibt Anwendungsrechte für den ganzen Tenant: Die App des Gateways darf damit auf jedes Postfach zugreifen. Unter *Einrichtung → Zugriff der App auf Postfächer* lässt sich das jetzt auf die Postfächer begrenzen, die das Gateway braucht, und ebenso wieder aufheben. Ab Werk bleibt es aus.
+- Das Gateway zieht die Liste von selbst nach, etwa wenn du ein Postfach aktivierst, und prüft alle sechs Stunden, ob der Tenant noch dazu passt. Weicht er ab, erscheint eine Aufgabe.
+- In der Liste stehen jetzt auch die Postfächer des Notbetriebs und der Probe des Direktversands. War die Einschränkung schon an, konnten beide dort bisher am Zugriff scheitern.
+
+**Zu tun:** Empfohlen, nicht nötig: Schränke den Zugriff unter *Einrichtung → Zugriff der App auf Postfächer* ein. Bis Exchange das anwendet, vergehen 30 Minuten bis gut 3 Stunden.
+
 ## v1.17.87 — 2026-12-22 — Obergrenzen für Port 25 und 587
 
 - Ein einzelnes Gerät oder ein fehlerhafter Absender konnte beliebig viele Verbindungen öffnen und beliebig viele Empfänger je Mail nennen. Jetzt gelten Obergrenzen: 1.000 Empfänger je Mail, 500 gleichzeitige Verbindungen, davon höchstens 100 je Adresse. Hinter einer eingetragenen Firewall oder einem vorgelagerten Gateway entfällt die Grenze je Adresse.

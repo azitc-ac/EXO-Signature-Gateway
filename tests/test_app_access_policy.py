@@ -80,7 +80,7 @@ def test_scope_gruppe_nutzt_gemeinsamen_abgleich_nur_bei_ziel_liste():
     assert "-UmgehtManagerPruefung" in aufruf[0]
     leer = code.index("if ($desired.Count -eq 0) {")
     sonst = code.index("} else {", leer)
-    assert leer < sonst < code.index(aufruf[0]) < code.index("Get-ApplicationAccessPolicy")
+    assert leer < sonst < code.index(aufruf[0]) < code.index("$pol = @(Get-AppPolicies")
     # Kein weiterer Aufruf zwischen Leer-Prüfung und else: der Leer-Zweig ruft nichts.
     assert "Sync-DgMitglieder" not in code[leer:sonst]
 

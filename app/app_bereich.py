@@ -1,0 +1,136 @@
+"""Zugriff der Gateway-App auf die Postfächer des Gateways einschränken (ApplicationAccessPolicy, RBAC for Applications).
+
+Ab Werk aus: Die Graph-Rechte der App gelten dann für JEDES Postfach im Tenant. Eingeschaltet darf sie nur noch auf die
+Postfächer aus `setup_wizard._app_scope_adressen` zugreifen. EIN Weg für an, aus und nachziehen; das Skript meldet
+danach den Zustand im Tenant ([STAND]-Zeile), und nur der zählt — nicht, dass das Skript durchlief.
+
+Fehlt ein Postfach in der Gruppe, sperrt Exchange es (403). Deshalb zieht der Takt (`faellig`) nach, sobald sich die
+Liste ändert, etwa durch den Notbetrieb.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import time
+
+import settings_store
+import texte
+
+log = logging.getLogger("app_bereich")
+
+SCHALTER = "APP_ACCESS_POLICY_ENABLED"
+STAND = "_APP_BEREICH_STAND"          # {ok, zeit, policy, fremd, rbac, mitglieder, soll, text}
+ROLLEN = ("Application Mail.ReadWrite", "Application Mail.Send")
+TAKT_S, WIEDERHOLEN_S = 6 * 3600, 3600
+
+
+def an() -> bool:
+    return settings_store.get(SCHALTER) is True
+
+
+def stand() -> dict:
+    d = settings_store.get(STAND)
+    return d if isinstance(d, dict) else {}
+
+
+def _soll() -> list[str]:
+    import setup_wizard
+    return setup_wizard._app_scope_adressen()
+
+
+def _anzahl(postfaecher) -> str:
+    return texte.zahl(len(postfaecher), "Postfach", "Postfächer")
+
+
+def lesen(ausgabe: str) -> dict | None:
+    """Die letzte [STAND]-Zeile des Skripts; None = nicht lesbar."""
+    for zeile in reversed((ausgabe or "").splitlines()):
+        if zeile.strip().startswith("[STAND]"):
+            try:
+                d = json.loads(zeile.strip()[7:])
+            except ValueError:
+                return None
+            def liste(k):
+                w = d.get(k) or []
+                return sorted({str(x).strip() for x in ([w] if isinstance(w, str) else w)})
+            return {"policy": d.get("policy") is True, "fremd": int(d.get("fremd") or 0), "rbac": liste("rbac"),
+                    "mitglieder": sorted({a.lower() for a in liste("mitglieder")})}
+    return None
+
+
+def merken(ok: bool, ausgabe: str, soll: list[str]) -> dict:
+    """Ergebnis eines Laufs festhalten. Ohne lesbaren Zustand bleibt der alte, markiert als gescheitert."""
+    gelesen = lesen(ausgabe)
+    text = "" if ok else ((ausgabe or "").strip().splitlines() or ["ohne Ausgabe"])[-1][:300]
+    neu = {**stand(), **(gelesen or {}), "ok": bool(ok and gelesen), "zeit": int(time.time()), "soll": list(soll), "text": text}
+    settings_store.force_update({STAND: neu})
+    return neu
+
+
+def faellig(jetzt: float | None = None) -> bool:
+    if not an():
+        return False
+    s, jetzt = stand(), jetzt if jetzt is not None else time.time()
+    alter = jetzt - float(s.get("zeit") or 0)
+    if not s.get("ok"):
+        return alter > WIEDERHOLEN_S
+    return alter > TAKT_S or s.get("soll") != _soll()
+
+
+def fehlend() -> list[str]:
+    return sorted(set(_soll()) - set(stand().get("mitglieder") or []))
+
+
+def schalten(ein: bool) -> dict:
+    """{ok, text}. Der Schalter folgt dem Zustand im Tenant, nicht dem Wunsch."""
+    import setup_wizard
+    if ein:
+        if not _soll():
+            return {"ok": False, "text": "Noch kein Postfach aktiviert. Eine leere Liste sperrte jeden Zugriff."}
+        settings_store.update({SCHALTER: True})
+        r = setup_wizard.app_scope_nachziehen()
+        s = stand()
+        if r.get("ok") and s.get("ok") and s.get("policy"):
+            return {"ok": True, "text": f"Eingeschränkt auf {_anzahl(s['mitglieder'])}. Exchange wendet das "
+                                        "nach 30 Minuten bis gut 3 Stunden an."}
+        if not (s.get("ok") and s.get("policy")):
+            settings_store.update({SCHALTER: False})
+        return {"ok": False, "text": "Nicht eingeschränkt: " + (s.get("text") or str(r.get("output") or "")[-300:]
+                                                                or "Exchange hat die Regel nicht angelegt.")}
+    r = setup_wizard.run_app_access_policy_entfernen()
+    s = stand()
+    if r.get("ok") and s.get("ok") and not s.get("policy"):
+        settings_store.update({SCHALTER: False})
+        rest = (f" Vom Gateway nicht angetastet: {texte.zahl(s['fremd'], 'fremde Regel', 'fremde Regeln')} für diese App."
+                if s.get("fremd") else "")
+        return {"ok": True, "text": "Aufgehoben. Die App darf wieder auf alle Postfächer zugreifen." + rest}
+    return {"ok": False, "text": "Nicht aufgehoben: " + (s.get("text") or str(r.get("output") or "")[-300:])}
+
+
+def bewerten() -> tuple[str, str, str]:
+    """(zustand, befund, zu_tun) für Abnahme, Aufgabe und Karte. Liest nur den gemerkten Stand."""
+    if not an():
+        return "aus", "Aus: Die App darf auf jedes Postfach im Tenant zugreifen.", ""
+    s = stand()
+    if not s:
+        return "unbekannt", "Eingeschaltet, noch nicht geprüft.", ""
+    weg = "Einrichtung → Zugriff der App → „Jetzt abgleichen“."
+    if not s.get("ok"):
+        return "offen", "Der letzte Abgleich ist gescheitert: " + (s.get("text") or "ohne Angabe"), weg
+    if not s.get("policy"):
+        return "offen", "Die Regel fehlt im Tenant, die App ist nicht eingeschränkt.", weg
+    fehlt = fehlend()
+    if fehlt:
+        return ("offen", f"Nicht in der Liste, dort scheitert der Zugriff ({_anzahl(fehlt)}): "
+                + ", ".join(fehlt[:5]) + (" …" if len(fehlt) > 5 else ""), weg)
+    ohne = [r for r in ROLLEN if r not in (s.get("rbac") or [])]
+    if ohne:
+        return ("offen", "Postfächer mit Copilot- oder Defender-Lizenz sind nicht freigegeben, es fehlt: "
+                + ", ".join(ohne), weg)
+    return "ok", f"Eingeschränkt auf {_anzahl(s.get('mitglieder') or [])}.", ""
+
+
+def karte() -> dict:
+    """Für die Einrichtungsseite; ohne Abfrage bei Microsoft."""
+    zustand, befund, zu_tun = bewerten()
+    return {"an": an(), "zustand": zustand, "befund": befund, "zu_tun": zu_tun, "anzahl": len(_soll())}

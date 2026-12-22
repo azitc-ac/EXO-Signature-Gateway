@@ -910,6 +910,24 @@
        App-Token, mit Knopf zum Nachziehen fehlender Rollen. #}
     <h3 style="font-size:13px;margin:14px 0 4px">Anwendungsberechtigungen</h3>
     {{ berechtigungen("app") }}
+    {% if e.auth_cert_exists %}
+    <div id="app-bereich" style="margin:4px 0 12px">
+      <h3 style="font-size:13px;margin:14px 0 4px">Zugriff der App auf Postfächer</h3>
+      {% call statuszeile('app-bereich-stand', {'ok': 'ok', 'offen': 'warnung', 'unbekannt': 'aus', 'aus': 'aus'}[app_bereich.zustand]) %}{{ app_bereich.befund }}{% endcall %}
+      <p class="hint" style="margin:6px 0 8px">
+        Eingeschränkt erreicht die App nur noch die Postfächer, die das Gateway braucht{% if not app_bereich.an %} ({{ app_bereich.anzahl }}){% endif %}. Ein neu aktiviertes ist dann erst nach 30 Minuten bis gut 3 Stunden erreichbar. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zugriff-der-app-einschränken" target="_blank" rel="noopener">Mehr dazu</a>
+      </p>
+      <div class="actions" style="gap:8px;flex-wrap:wrap">
+        {% if app_bereich.an %}
+        <button class="btn secondary btn-sm" type="button" onclick="appBereich(this, {})">Jetzt abgleichen</button>
+        <button class="btn secondary btn-sm" type="button" onclick="appBereich(this, {an: false})">Einschränkung aufheben</button>
+        {% else %}
+        <button class="btn secondary btn-sm" type="button" onclick="appBereich(this, {an: true})">Zugriff einschränken</button>
+        {% endif %}
+        <span id="app-bereich-result" class="fortschritt" hidden></span>
+      </div>
+    </div>
+    {% endif %}
     {% if not e.auth_cert_exists %}
     <div class="alert error" style="margin-top:10px">
       Auth-Zertifikat fehlt: Die Zertifikat-Erzeugung ist fehlgeschlagen (Graph-Timing). Ohne es geht die Exchange-Online-Anbindung in Schritt 6 (EXO Outbound Connector + Transport Rule) nicht. Unten „Erneut anmelden“ — die App bleibt, nur das Zertifikat wird neu erzeugt. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#auth-zertifikat-fehlt" target="_blank" rel="noopener">Mehr dazu</a>
@@ -2565,6 +2583,14 @@ async function verifyStep(type, btn) {
   resultEl.innerHTML = '<span style="color:#dc2626;font-size:12px;font-weight:500">✗ ' + esc(msg) + '</span>';
 }
 
+async function appBereich(knopf, daten) {
+  if (daten.an === true && !confirm('Zugriff der App einschränken?\n\nDie App erreicht danach nur noch die Postfächer aus der Liste ({{ app_bereich.anzahl }}). Bis Exchange das anwendet, vergehen 30 Minuten bis gut 3 Stunden.')) return;
+  if (daten.an === false && !confirm('Einschränkung aufheben?\n\nDie App darf danach wieder auf jedes Postfach im Tenant zugreifen.')) return;
+  const d = await knopfAktion(knopf, 'Exchange wird abgefragt, das dauert etwa eine Minute …',
+                              () => postJSON('/api/setup/app-bereich', daten), {anzeige: 'app-bereich-result'});
+  showMsg('app-bereich-result', d.ok ? '✓ ' + d.text : '✗ ' + errText(d), d.ok);
+  if (d.ok) setTimeout(function () { neuLadenBei('app-bereich'); }, 2500);
+}
 function rerunAzureSetup() {
   const details = document.getElementById('retry-login-details');
   if (details) {

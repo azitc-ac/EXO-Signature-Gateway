@@ -35,6 +35,7 @@ param(
     [Parameter(Mandatory)][string]$GroupName,
     [string]$Members = "",
     [string]$MembersFile = "",      # Liste als Datei statt als Argument (Linux: 128 KiB je Argument)
+    [switch]$Entfernen,             # Einschraenkung aufheben: nur Objekte mit der eigenen Gruppe als Scope
     [string]$PolicyDescription = "EXO Signature Gateway - Graph/IMAP nur auf Gateway-Postfaecher"
 )
 
@@ -49,6 +50,38 @@ function Write-Step([string]$m) { Write-Host "[AAP] $m"  -ForegroundColor Cyan }
 function Write-OK([string]$m)   { Write-Host "[OK] $m"   -ForegroundColor Green }
 function Write-Warn([string]$m) { Write-Host "[WARN] $m" -ForegroundColor Yellow }
 
+$scopeName = "$GroupName - RBAC Scope"
+
+# Gehoert die Policy zur eigenen Gruppe? Policies fuer dieselbe App mit anderem Scope hat jemand anderes angelegt.
+function Test-EigenePolicy($p, $g) {
+    if (-not $g) { return $false }
+    $namen = @(foreach ($n in 'Name', 'DisplayName', 'PrimarySmtpAddress', 'Identity', 'DistinguishedName') {
+        if ($g.PSObject.Properties[$n] -and "$($g.$n)") { "$($g.$n)" } })
+    if ($namen -contains [string]$p.ScopeName) { return $true }
+    # ScopeIdentityRaw nennt die SID der Gruppe (dahinter die Tenant-Kennung)
+    $sid = if ($g.PSObject.Properties['Sid']) { "$($g.Sid)" } else { "" }
+    $roh = if ($p.PSObject.Properties['ScopeIdentityRaw']) { "$($p.ScopeIdentityRaw)" } else { "" }
+    return [bool]($sid -and ($roh -split ';')[0] -eq $sid)
+}
+function Get-AppPolicies { @(Get-ApplicationAccessPolicy -ErrorAction SilentlyContinue | Where-Object { [string]$_.AppId -eq $AppId }) }
+function Get-AppRollen {
+    $sp = Get-ServicePrincipal -ErrorAction SilentlyContinue | Where-Object { $_.AppId -eq $AppId } | Select-Object -First 1
+    if (-not $sp) { return @() }
+    @(Get-ManagementRoleAssignment -RoleAssignee $sp.ObjectId -ErrorAction SilentlyContinue |
+        Where-Object { [string]$_.CustomResourceScope -eq $scopeName })
+}
+# Zustand im Tenant als eine Zeile; app_bereich.lesen wertet nur sie aus.
+function Write-Stand {
+    $g = Get-DistributionGroup -Identity $GroupName -ErrorAction SilentlyContinue
+    $alle = @(Get-AppPolicies)
+    $eigen = @($alle | Where-Object { Test-EigenePolicy $_ $g })
+    $mitglieder = @(if ($g) { Get-DistributionGroupMember -Identity $GroupName -ResultSize Unlimited |
+        ForEach-Object { "$($_.PrimarySmtpAddress)".ToLower() } | Where-Object { $_ } })
+    $stand = [ordered]@{ policy = ($eigen.Count -gt 0); fremd = ($alle.Count - $eigen.Count)
+                         rbac = @(Get-AppRollen | ForEach-Object { [string]$_.Role }); mitglieder = $mitglieder }
+    Write-Output ("[STAND]" + (ConvertTo-Json -InputObject $stand -Compress))
+}
+
 # @() an der Zuweisung erzwingen (Ein-Element-Liste sonst Skalar → .Count wirft).
 $desired = @(if ($Members) { $Members -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" } } else { @() })
 
@@ -59,6 +92,26 @@ Connect-ExchangeOnline -AppId $AppId -Certificate $cert -Organization $Organizat
     -ShowBanner:$false -ShowProgress:$false | Out-Null
 
 try {
+    if ($Entfernen) {
+        # Erst die Policy, dann die Rollen: Dazwischen bleibt der Zugriff bestehen. Die Gruppe bleibt fuer ein erneutes
+        # Einschalten; ohne Policy hat sie keine Wirkung.
+        $g = Get-DistributionGroup -Identity $GroupName -ErrorAction SilentlyContinue
+        foreach ($p in @(Get-AppPolicies | Where-Object { Test-EigenePolicy $_ $g })) {
+            Remove-ApplicationAccessPolicy -Identity $p.Identity -Confirm:$false
+            Write-OK "ApplicationAccessPolicy entfernt"
+        }
+        foreach ($ra in @(Get-AppRollen)) {
+            Remove-ManagementRoleAssignment -Identity $ra.Name -Confirm:$false
+            Write-OK "RBAC-Zuweisung entfernt: $($ra.Role)"
+        }
+        if (Get-ManagementScope -Identity $scopeName -ErrorAction SilentlyContinue) {
+            Remove-ManagementScope -Identity $scopeName -Confirm:$false
+            Write-OK "RBAC Management-Scope entfernt"
+        }
+        Write-Stand
+        return
+    }
+
     # ── 1. Security-Gruppe sicherstellen ──────────────────────────────────────
     $grp = Get-DistributionGroup -Identity $GroupName -ErrorAction SilentlyContinue
     if (-not $grp) {
@@ -87,7 +140,8 @@ try {
 
     # ── 3. Policy sicherstellen (nur bei befuellter Gruppe) ────────────────────
     $members_now = @(Get-DistributionGroupMember -Identity $GroupName -ResultSize Unlimited)
-    $pol = Get-ApplicationAccessPolicy -ErrorAction SilentlyContinue | Where-Object { $_.AppId -eq $AppId }
+    $grp = Get-DistributionGroup -Identity $GroupName
+    $pol = @(Get-AppPolicies | Where-Object { Test-EigenePolicy $_ $grp })
     if ($members_now.Count -eq 0) {
         Write-Warn "Gruppe ist leer — Policy wird NICHT angelegt (Deny-all vermeiden)."
     } elseif (-not $pol) {
@@ -112,7 +166,6 @@ try {
                 Write-Warn "Kein EXO-ServicePrincipal fuer $AppId — RBAC uebersprungen."
             } else {
                 $grpDn = (Get-DistributionGroup -Identity $GroupName).DistinguishedName
-                $scopeName = "$GroupName - RBAC Scope"
                 if (-not (Get-ManagementScope -Identity $scopeName -ErrorAction SilentlyContinue)) {
                     New-ManagementScope -Name $scopeName -RecipientRestrictionFilter "MemberOfGroup -eq '$grpDn'" | Out-Null
                     Write-OK "RBAC Management-Scope angelegt ($scopeName)"
@@ -128,6 +181,7 @@ try {
             Write-Warn "RBAC-for-Apps uebersprungen: $($_.Exception.Message)"
         }
     }
+    Write-Stand
 } finally {
     Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue | Out-Null
 }

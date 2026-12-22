@@ -29,6 +29,7 @@ ERLAUBT_OHNE_BROWSER = {
     "test_wache_label.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
     "test_reiterleiste_leer.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
     "test_auswahl_bedienbar.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
+    "test_app_bereich_ui.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
 }
 
 _uebersprungen: list[tuple[str, str]] = []

@@ -1701,6 +1701,13 @@
     "name": "api_addin_stand"
   },
   {
+    "pfad": "/api/setup/app-bereich",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_app_bereich"
+  },
+  {
     "pfad": "/api/setup/app-pool/add",
     "methoden": [
       "POST"

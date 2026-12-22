@@ -220,6 +220,7 @@ async def setup_wizard(
             # Fassung des Knopf-Manifests (wie beim Verfassen-Add-in) — sonst stünde
             # die Soll-Fassung nur in der Aufgabe, nicht am Abschnitt.
             "addin_umstieg": __import__("addin_umstieg").lage(),
+            "app_bereich": __import__("app_bereich").karte(),
             "addin_namen": __import__("webui.routen.addin", fromlist=["x"]).addin_namen(),
             "teams_name": _teams_name(),
             "addin_knopf": {k: (settings_store.get("_ADDIN_MANIFEST_STAND") or {}).get(k, "")
@@ -317,6 +318,33 @@ async def api_tls_stand(_=Depends(_require_admin)):
     Seite fragt es nach einem abgerissenen Abruf ab (tls_stand-Docstring)."""
     import tls_stand
     return JSONResponse({"ok": True, **tls_stand.stand()})
+
+
+@router.post("/api/setup/app-bereich")
+async def api_app_bereich(request: Request, user: str = Depends(_require_admin)):
+    """Zugriff der Gateway-App einschränken ({"an": true}), aufheben ({"an": false}) oder abgleichen ({})."""
+    import asyncio
+
+    import app_bereich
+    import aufgaben
+    import setup_wizard
+    try:
+        d = await request.json()
+    except Exception:                                           # noqa: BLE001
+        d = {}
+    wunsch = d.get("an") if isinstance(d, dict) else None
+    if isinstance(wunsch, bool):
+        r = await asyncio.to_thread(app_bereich.schalten, wunsch)
+        log.info("Zugriffsbeschränkung der App %s durch %s: %s", "an" if wunsch else "aus", user, r["text"])
+    elif not app_bereich.an():
+        return JSONResponse({"ok": False, "error": "Die Einschränkung ist aus."}, status_code=409)
+    else:
+        await asyncio.to_thread(setup_wizard.app_scope_nachziehen)
+        zustand, befund, _zu_tun = app_bereich.bewerten()
+        r = {"ok": zustand == "ok", "text": befund}
+    aufgaben.vergessen()
+    return JSONResponse({"ok": True, "text": r["text"]} if r["ok"] else {"ok": False, "error": r["text"]},
+                        status_code=200 if r["ok"] else 502)
 
 
 @router.post("/api/setup/tls/dns01/start")

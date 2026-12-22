@@ -142,6 +142,9 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     # Der Modus braucht ein Recht, das der App fehlt (etwa nach dem Wechsel auf Graph++).
     Aufgabe("rechte-fehlen", "Fehlende Berechtigungen der Gateway-App erteilen",
             abnahme._rechte_fehlen, "/setup#step-4", seit="1.17.82"),
+    # Zugriffsbeschränkung an, aber im Tenant unvollständig: Fehlende Postfächer sperrt Exchange.
+    Aufgabe("app-bereich", "Zugriffsbeschränkung der Gateway-App abgleichen",
+            abnahme._app_bereich, "/setup#app-bereich", seit="1.17.88"),
     # Post von außen mit eigener Absenderadresse, durch die Echtheitsprüfung gefallen: wartet auf eine Entscheidung.
     Aufgabe("absender-unbestaetigt", "Mails mit nicht bestätigtem Absender prüfen",
             abnahme._absender_unbestaetigt, "/advanced#maintenance", seit="1.17.77", link_text="Zur Warteschlange"),
