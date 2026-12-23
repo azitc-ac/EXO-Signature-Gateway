@@ -150,7 +150,8 @@ REGISTER: dict[str, E] = {
     "LOG_RETENTION_DAYS": E(art=OPTION, ort="advanced.html"),
     "KRYPTO_LOG_RETENTION_DAYS": E(art=OPTION, ort="advanced.html"),
     "LOG_TIMEZONE": E(art=OPTION, ort="advanced.html"),
-    "LOOP_HEADER": E(art=OPTION, ort="settings_signature.html"),
+    "LOOP_HEADER": E(art=NOTNAGEL, grund="Name der Kopfzeile gegen Mailschleifen. Einstellungen → Signatur zeigt ihn nur an: "
+                                         "Ein anderer Name wirkt erst, wenn alle Transportregeln angeglichen sind."),
     "MAILBOX_CONFIG": E(art=STRUKTUR, ort="/api/addin/signature"),
     "MAINTENANCE_MODE": E(art=OPTION, ort="/api/maintenance/mode"),
     "NODIGSIG_TRIGGER": E(art=OPTION, ort="settings_smime.html"),

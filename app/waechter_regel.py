@@ -141,6 +141,6 @@ def pruefe_und_merke() -> str | None:
     if not regel_bedingung.ist_soll(erg["sent_to_scope"]):
         log.warning("Signatur-Transportregel %r trägt die Empfängerbedingung "
                     "SentToScope=%s — interne Post erreicht das Gateway nicht. "
-                    "Entfernen: Einstellungen → Signatur → Erweiterte Einstellungen.",
+                    "Entfernen: Einstellungen → Signatur → Interne Mails.",
                     regelname(), erg["sent_to_scope"])
     return state

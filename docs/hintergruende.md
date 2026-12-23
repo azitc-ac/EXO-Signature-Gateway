@@ -240,7 +240,7 @@ Post an Adressen **außerhalb** deiner Domänen, für die keine Domänenregel gr
 
 ## Kopfzeile der Verarbeitungsmarkierung
 
-Kopfzeile, mit der das Gateway jede Mail markiert, die es zurück an Exchange gibt — auch unverändert durchgereichte (verhindert, dass die Transportregel sie erneut ans Gateway schickt). Sie besagt „verarbeitet“, nicht „signiert“. Nach einer Änderung „Regeln angleichen“ ausführen — sonst prüfen die Transportregeln weiter den alten Namen.
+Kopfzeile, mit der das Gateway jede Mail markiert, die es zurück an Exchange gibt — auch unverändert durchgereichte (verhindert, dass die Transportregel sie erneut ans Gateway schickt). Sie besagt „verarbeitet“, nicht „signiert“.
 
 ## Rein interne Mails signieren
 
@@ -438,7 +438,7 @@ Zwei gleichwertige Wege zur Lizenz: **online** über die Hub-Anbindung oder **of
 
 Jede eigene Variable gibt es zweimal: `{{ custom_u.varname }}` für das Postfach und `{{ custom_b.varname }}` für die schreibende Person (gleichwertig: `user.custom.varname` und `bearbeiter.custom.varname`). Variablenname: nur Buchstaben, Ziffern, Underscore.
 
-Ein Entra-Feld füllt die Variable automatisch aus dem Verzeichnis; bleibt es auf „manuell“, kommt der Wert aus einem Benutzer-Override oder einer Gruppen-Zuweisung (z. B. Vertreter je Team).
+Ein Entra-Feld füllt die Variable automatisch aus dem Verzeichnis; steht es auf „Von Hand“, kommt der Wert aus „Abweichende Angaben für einzelne Personen“ oder einer Gruppen-Zuweisung (z. B. Vertreter je Team).
 
 ## Verbindung zu Exchange Online: was angelegt wird
 
@@ -446,7 +446,7 @@ Erstellt in Exchange Online (Loop-Back-Architektur):
 
 - **Outbound Connector** → `<Hostname>:25` (EXO → Gateway)
 - **Inbound Connector** ← `<Hostname>` (Gateway → EXO, TLS erforderlich; nur im SMTP-Modus)
-- **Transport Rule**: Post der im Gateway aktivierten Postfächer (Mitglieder der Verteilerliste) via Gateway — außer Mails, die schon durchs Gateway gelaufen sind (Kopfzeile `X-Sig-Applied`, einstellbar; sie besagt nur „verarbeitet“, nicht „signiert“).
+- **Transport Rule**: Post der im Gateway aktivierten Postfächer (Mitglieder der Verteilerliste) via Gateway — außer Mails, die schon durchs Gateway gelaufen sind (Kopfzeile `X-Sig-Applied`; sie besagt nur „verarbeitet“, nicht „signiert“).
 
 ## Signatur zu groß für Outlook
 

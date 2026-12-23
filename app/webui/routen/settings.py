@@ -255,6 +255,16 @@ async def settings_page(request: Request, user: str = Depends(_require_admin)):
     )
 
 
+# Deutsche Bezeichnung je Feld aus template_builder.USER_FELDER (Einstellungen → Signatur).
+VARIABLEN_NAME = {
+    "displayName": "Name", "givenName": "Vorname", "surname": "Nachname", "jobTitle": "Position",
+    "department": "Abteilung", "companyName": "Firma", "mail": "E-Mail-Adresse", "phone": "Telefon",
+    "mobilePhone": "Mobiltelefon", "officeLocation": "Büro", "streetAddress": "Straße und Hausnummer",
+    "postalCode": "Postleitzahl", "city": "Ort", "state": "Bundesland", "country": "Land",
+    "website": "Webseite", "bookingsUrl": "Link zur Terminbuchung (Bookings)",
+}
+
+
 @router.get("/settings/signature", response_class=HTMLResponse)
 async def settings_signature_page(request: Request, user: str = Depends(_require_admin)):
     import asyncio
@@ -273,10 +283,12 @@ async def settings_signature_page(request: Request, user: str = Depends(_require
             "gateway_name": _gateway_name(),
             "sender_mailboxes": sender_mailboxes,
             "custom_var_entra_fields": graph_client.CUSTOM_VAR_ENTRA_FIELDS,
-            # Feldliste für „Alle Variablen“ — dieselbe, die der Baukasten prüft.
-            "user_felder": __import__("template_builder").USER_FELDER,
+            # Tabelle „Variablen für Vorlagen“ — dieselbe Feldliste, die der Baukasten prüft.
+            "variablen": [(f, VARIABLEN_NAME.get(f, f)) for f in __import__("template_builder").USER_FELDER],
             "regel_stand": _regel_stand(),
             "loop_marker": __import__("loop_detector").marker_wert(),
+            "loop_header": __import__("loop_detector").header_name(),
+            "loop_header_standard": settings_store.DEFAULTS["LOOP_HEADER"],
             "bausteine": __import__("bausteinquelle"),
             "addin_abbruch": __import__("addin_abbruch").uebersicht(),
             "addin_laufzeit": __import__("addin_laufzeit").uebersicht(),

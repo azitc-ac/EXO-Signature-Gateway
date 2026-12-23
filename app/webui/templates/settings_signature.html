@@ -149,27 +149,16 @@
 <!-- Signatur -->
 <div class="settings-card">
   <h3 style="margin-top:0;margin-bottom:12px">Signatur einsetzen</h3>
-  {# Basis: was im einfachen Fall zu entscheiden ist. Technik (Rückfall, Kennung,
-     Erkennung fremder Signaturen, interne Signatur ohne Add-in …) unter Erweitert;
-     die Schalter wirken unabhängig von der Sichtbarkeit. #}
+  {# Basis: was im einfachen Fall zu entscheiden ist. Alles andere unter „Erweiterte
+     Einstellungen“; die Schalter wirken unabhängig von der Sichtbarkeit. #}
   <div class="settings-row">
-    <label for="intern-behaelt">Interne Mails</label>
+    <label for="website-url">Webseite der Firma</label>
     <div class="settings-control">
-      <select id="intern-behaelt">
-        {% for wert, text in [("", "Ohne Banner und Disclaimer"),
-                              ("disclaimer", "Nur mit Disclaimer"),
-                              ("banner", "Nur mit Banner"),
-                              ("beide", "Mit Banner und Disclaimer")] %}
-        <option value="{{ wert }}"{% if (s.INTERN_BEHAELT or "") == wert %} selected{% endif %}>{{ text }}</option>
-        {% endfor %}
-      </select>
-      <span class="hint">Gilt, wenn alle Empfänger intern sind und das Gateway die Mail signiert
-        (interne Signatur oder „Rein interne Mails auch signieren“ unter Erweitert). Sonst geht interne Post
-        ohnehin unverändert durch.</span>
+      <input type="url" id="website-url" value="{{ s.WEBSITE_URL or '' }}" placeholder="https://www.example.com">
+      <span class="hint">Diese Adresse erscheint überall, wo eine Vorlage die Webseite zeigt
+        (<code>{{ "{{" }} user.website {{ "}}" }}</code>).</span>
     </div>
   </div>
-
-  <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
 
   <div class="settings-row">
     <label for="nosig-trigger">Nicht-signieren-Trigger</label>
@@ -213,129 +202,23 @@
     </div>
   </div>
 
-  <div data-adv="sig" style="display:none">
-  <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
-  <div class="settings-row">
-    <label class="checkbox-label">
-      <input type="checkbox" id="fallback" {% if s.FALLBACK_ON_ERROR %}checked{% endif %}>
-      Fallback bei Fehler – original Mail ohne Signatur weiterleiten (gilt nicht für verschlüsselte Mails)
-    </label>
-  </div>
-  <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
-  <div class="settings-row">
-    <label for="loop-header">Loop-Detection-Header</label>
-    <div class="settings-control">
-      <input type="text" id="loop-header" value="{{ s.LOOP_HEADER }}" placeholder="X-Sig-Applied">
-      <span class="hint">
-      Kopfzeile, mit der das Gateway jede Mail markiert, die es an Exchange zurückgibt (verhindert, dass die Transportregel sie erneut schickt). Sie besagt „verarbeitet“, nicht „signiert“. Nach einer Änderung „Regeln angleichen“ ausführen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#kopfzeile-der-verarbeitungsmarkierung" target="_blank" rel="noopener">Mehr dazu</a>
-    </span>
-      {# regel_kennung.py: Wert je Tenant eigen (seit v1.10.44) — mit einem festen Wert
-         umginge Post eines anderen Gateways die eigenen S/MIME-Regeln. #}
-      <div id="loop-kennung" style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px">
-        <span id="loop-kennung-stand" class="hint" style="margin:0">Kennung dieser Installation: <code>{{ loop_marker }}</code>. Die Transportregeln müssen genau sie ausnehmen.</span>
-        <button type="button" class="btn secondary btn-sm" id="loop-kennung-pruefen" onclick="loopKennungPruefen(this)">Regeln prüfen</button>
-        <button type="button" class="btn secondary btn-sm" id="loop-kennung-angleichen" onclick="loopKennungAngleichen(this)" hidden>Regeln angleichen</button>
-        <span id="loop-kennung-result" class="fortschritt" hidden></span>
-      </div>
-    </div>
-  </div>
-  <div class="settings-row">
-    <label class="checkbox-label">
-      <input type="checkbox" id="sent-items" {% if s.SENT_ITEMS_UPDATE %}checked{% endif %}>
-      In Gesendete Elemente die Fassung mit Signatur behalten
-    </label>
-    <span class="hint">Aus: Dort bleibt das Original ohne Signatur. Eine zweite Kopie, die beim Versand über Graph entsteht,
-      entfernt das Gateway in beiden Fällen. Benötigt die App-Berechtigung <code>Mail.ReadWrite</code>.</span>
-  </div>
-
   <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
 
+  <h4 id="interne-mails" style="margin:10px 0 8px">Interne Mails</h4>
   <div class="settings-row">
     <label class="checkbox-label">
-      <input type="checkbox" id="skip-duplicate-sig"
-             {% if s.SKIP_DUPLICATE_SIG is not false %}checked{% endif %}>
-      Doppelte Gateway-Signatur überspringen
-    </label>
-    <span class="hint">Wenn die Gateway-Signatur bereits im Nachrichtenbereich erkannt wird (z.&nbsp;B. durch das Outlook Add-in), wird sie nicht erneut injiziert</span>
-  </div>
-
-  <div class="settings-row">
-    <label class="checkbox-label">
-      <input type="checkbox" id="skip-sig-in-thread"
-             {% if s.SKIP_SIG_IN_THREAD is not false %}checked{% endif %}>
-      Signatur-Stacking in Antwort-Ketten verhindern
-    </label>
-    <span class="hint">Steht die eigene Gateway-Signatur des Absenders schon in einer zitierten Vorgänger-Mail, wird keine zweite eingefügt — verhindert Stacking bei Ping-Pong-Threads. Die Signatur eines Kollegen oder eines anderen Gateways im Zitat zählt nicht</span>
-  </div>
-
-  <div class="settings-row">
-    <label for="sig-image-mode">Signaturbilder einbetten</label>
-    <div class="settings-control">
-      <select id="sig-image-mode">
-        <option value="auto"   {% if s.SIG_IMAGE_MODE != 'cid' and s.SIG_IMAGE_MODE != 'inline' %}selected{% endif %}>Automatisch (CID bei normalen, eingebettet bei verschlüsselten Mails)</option>
-        <option value="cid"    {% if s.SIG_IMAGE_MODE == 'cid'    %}selected{% endif %}>Immer als Anhang (CID) — optimale Outlook-Kompatibilität</option>
-        <option value="inline" {% if s.SIG_IMAGE_MODE == 'inline' %}selected{% endif %}>Immer eingebettet (data:&nbsp;URI) — funktioniert auch in iOS Mail bei verschlüsselten Mails</option>
-      </select>
-      <span class="hint">CID = Bild als MIME-Anhang verlinkt; data:&nbsp;URI = Bild direkt im HTML eingebettet</span>
-    </div>
-  </div>
-
-  <!-- (1) Outlook-Mobile-Signatur — sicher (bekannte Div-IDs), kein Warnhinweis -->
-  <div class="settings-row">
-    <label class="checkbox-label">
-      <input type="checkbox" id="strip-client-sigs-mobile"
-             {% if s.STRIP_CLIENT_SIGS_MOBILE is not false %}checked{% endif %}>
-      Outlook-Mobile-Signatur entfernen
-    </label>
-    <span class="hint">Die von Outlook Mobile angehängte Signatur wird vor der Gateway-Injektion entfernt — verhindert Doppel-Signaturen. Eindeutig an bekannten Kennungen, ungefährlich.</span>
-  </div>
-
-  <!-- (3) Outlook-Desktop-Heuristik — experimentell; Warnhinweis + Regler nur sichtbar, wenn an -->
-  <div class="settings-row">
-    <label class="checkbox-label">
-      <input type="checkbox" id="strip-client-sigs-desktop"
-             {% if s.STRIP_CLIENT_SIGS_DESKTOP %}checked{% endif %}
-             onchange="toggleSigStripConfig(this.checked)">
-      Selbsterstellte Desktop-Signaturen entfernen <span style="color:#b45309;font-weight:600">(experimentell)</span>
-    </label>
-  </div>
-
-  <div id="sig-strip-config" {% if not s.STRIP_CLIENT_SIGS_DESKTOP %}style="display:none"{% endif %}>
-    <p class="hint" style="margin:0 0 10px">
-      <strong style="color:#b45309">⚠ Auf eigene Gefahr — Feature in Entwicklung:</strong>
-      Outlook-Desktop-Signaturen werden per Heuristik erkannt und vor der
-      Gateway-Injektion entfernt; das kann Mails im Einzelfall fehlerhaft
-      zuschneiden. Im Zweifel deaktiviert lassen.
-    </p>
-    <div class="settings-row">
-      <label for="sig-strip-pct">Erkennungs-Schwellenwert</label>
-      <div class="settings-control" style="display:flex;align-items:center;gap:12px">
-        <input type="range" id="sig-strip-pct"
-               min="20" max="80" step="5"
-               value="{{ s.SIG_STRIP_MIN_MATCH_PCT or 50 }}"
-               oninput="document.getElementById('sig-strip-pct-val').textContent = this.value + ' %'"
-               style="width:180px">
-        <span id="sig-strip-pct-val" style="font-size:13px;font-weight:600;min-width:40px">{{ s.SIG_STRIP_MIN_MATCH_PCT or 50 }} %</span>
-        <span class="hint" style="margin:0">Mindestanteil der Signatur-Tokens, der im Kandidat-Div gefunden werden muss</span>
-      </div>
-    </div>
-  </div>
-
-  <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
-
-  <div class="settings-row">
-    <label class="checkbox-label">
-      <input type="checkbox" id="sign-internal-only"
+      <input type="checkbox" id="sign-internal-only" onchange="internZeigen()"
              {% if s.SIGN_INTERNAL_ONLY_MAIL %}checked{% endif %}>
       Rein interne Mails auch signieren
     </label>
-    <div class="settings-control" style="flex-basis:100%">
+    <div class="settings-control">
       <span class="hint">
-      Mails nur an interne Empfänger (Postfächer dieses Tenants oder eigene Domänen) gehen standardmäßig unverändert durch — keine HTML-Signatur, kein S/MIME. Aktivieren, um auch rein interne Mails zu signieren; mit zugeordneter interner Signatur gilt dann diese. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#rein-interne-mails-signieren" target="_blank" rel="noopener">Mehr dazu</a>
+      Aus: Mails, die nur an eigene Postfächer oder Domänen gehen, bleiben unverändert – ohne Signatur und ohne S/MIME. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#rein-interne-mails-signieren" target="_blank" rel="noopener">Mehr dazu</a>
     </span>
+      <span class="hint">Weitere Schalter: <a href="#interne-mails-erweitert">Erweiterte Einstellungen auf dieser Seite</a></span>
       {# regel_bedingung.py: Regeln aus Installationen vor v1.8.64 tragen noch
          „Empfänger außerhalb der Organisation“ — dann kommt interne Post hier nie an. #}
-      <div id="regel-bedingung" style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px">
+      <div id="regel-bedingung"{% if not ((s.SIGN_INTERNAL_ONLY_MAIL or s.INTERN_OHNE_ADDIN) or (regel_stand and regel_stand.sent_to_scope)) %} hidden{% endif %} style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px">
         <span id="regel-bedingung-stand" class="hint" style="margin:0">
           {%- if regel_stand and regel_stand.sent_to_scope -%}
             ⚠️ Die Transportregel trägt die Empfängerbedingung <code>{{ regel_stand.sent_to_scope }}</code> — interne Post erreicht das Gateway nicht, der Schalter wirkt nicht (Stand {{ regel_stand.am }}).
@@ -353,9 +236,27 @@
     </div>
   </div>
 
+  {# Wirkt, sobald das Gateway interne Post signiert: mit dem Schalter darüber ODER mit
+     „Interne Signatur auch ohne Add-in“ (policies.gateway_signiert_intern). #}
+  <div class="settings-row" id="intern-behaelt-zeile"{% if not (s.SIGN_INTERNAL_ONLY_MAIL or s.INTERN_OHNE_ADDIN) %} hidden{% endif %}>
+    <label for="intern-behaelt">Banner und Disclaimer in internen Mails</label>
+    <div class="settings-control">
+      <select id="intern-behaelt">
+        {% for wert, text in [("", "Ohne Banner und Disclaimer"),
+                              ("disclaimer", "Nur mit Disclaimer"),
+                              ("banner", "Nur mit Banner"),
+                              ("beide", "Mit Banner und Disclaimer")] %}
+        <option value="{{ wert }}"{% if (s.INTERN_BEHAELT or "") == wert %} selected{% endif %}>{{ text }}</option>
+        {% endfor %}
+      </select>
+      <span class="hint">Gilt, wenn alle Empfänger intern sind.</span>
+    </div>
+  </div>
+
+  <div data-adv="sig" style="display:none" id="interne-mails-erweitert">
   <div class="settings-row">
     <label class="checkbox-label">
-      <input type="checkbox" id="intern-ohne-addin"
+      <input type="checkbox" id="intern-ohne-addin" onchange="internZeigen()"
              {% if s.INTERN_OHNE_ADDIN %}checked{% endif %}>
       Interne Signatur auch ohne Add-in anhängen
     </label>
@@ -377,7 +278,11 @@
         Empfänger intern sind. Aktiviert gilt dann die interne Signatur.</span>
     </div>
   </div>
+  </div>
 
+  <div data-adv="sig" style="display:none">
+  <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
+  <h4 style="margin:10px 0 8px">Weitere Einstellungen</h4>
   <div class="settings-row">
     <label for="antwort-letztes-wort">Letztes Wort bei Antworten</label>
     <div class="settings-control">
@@ -392,9 +297,77 @@
     </span>
     </div>
   </div>
+
+  <div class="settings-row">
+    <label class="checkbox-label">
+      <input type="checkbox" id="sent-items" {% if s.SENT_ITEMS_UPDATE %}checked{% endif %}>
+      In Gesendete Elemente die Fassung mit Signatur behalten
+    </label>
+    <span class="hint">Aus: Dort bleibt das Original ohne Signatur. Eine zweite Kopie, die beim Versand über Graph entsteht,
+      entfernt das Gateway in beiden Fällen. Benötigt die App-Berechtigung <code>Mail.ReadWrite</code>.</span>
+  </div>
+
+  <div class="settings-row">
+    <label class="checkbox-label">
+      <input type="checkbox" id="fallback" {% if s.FALLBACK_ON_ERROR %}checked{% endif %}>
+      Fallback bei Fehler – original Mail ohne Signatur weiterleiten (gilt nicht für verschlüsselte Mails)
+    </label>
+  </div>
+
+  <div class="settings-row">
+    <label for="sig-image-mode">Signaturbilder einbetten</label>
+    <div class="settings-control">
+      <select id="sig-image-mode">
+        <option value="auto"   {% if s.SIG_IMAGE_MODE != 'cid' and s.SIG_IMAGE_MODE != 'inline' %}selected{% endif %}>Automatisch – als Anhang, in verschlüsselten Mails direkt im Text</option>
+        <option value="cid"    {% if s.SIG_IMAGE_MODE == 'cid'    %}selected{% endif %}>Immer als Anhang – am besten für Outlook</option>
+        <option value="inline" {% if s.SIG_IMAGE_MODE == 'inline' %}selected{% endif %}>Immer direkt im Text – auch für verschlüsselte Mails in iOS Mail</option>
+      </select>
+      <span class="hint">In beiden Fällen erscheint das Bild in der Signatur. Im Quelltext der Mail steht für Anhang <code>cid:</code>, für direkt im Text <code>data:</code>.</span>
+    </div>
+  </div>
+
+  <!-- (1) Outlook-Mobile-Signatur — sicher (bekannte Div-IDs), kein Warnhinweis -->
+  <div class="settings-row">
+    <label class="checkbox-label">
+      <input type="checkbox" id="strip-client-sigs-mobile"
+             {% if s.STRIP_CLIENT_SIGS_MOBILE is not false %}checked{% endif %}>
+      Outlook-App-Signatur (iPhone, Android) entfernen
+    </label>
+    <span class="hint">Die App hängt oft ihre eigene Signatur an. Das Gateway nimmt sie heraus, bevor es seine anhängt. Sie ist eindeutig zu erkennen, anderer Text bleibt unberührt.</span>
+  </div>
+
+  <!-- (3) Outlook-Desktop-Heuristik — experimentell; Warnhinweis + Regler nur sichtbar, wenn an -->
+  <div class="settings-row">
+    <label class="checkbox-label">
+      <input type="checkbox" id="strip-client-sigs-desktop"
+             {% if s.STRIP_CLIENT_SIGS_DESKTOP %}checked{% endif %}
+             onchange="toggleSigStripConfig(this.checked)">
+      Selbsterstellte Desktop-Signaturen entfernen <span style="color:#b45309;font-weight:600">(experimentell)</span>
+    </label>
+  </div>
+
+  <div id="sig-strip-config" {% if not s.STRIP_CLIENT_SIGS_DESKTOP %}style="display:none"{% endif %}>
+    <p class="hint" style="margin:0 0 10px">
+      <strong style="color:#b45309">⚠ Auf eigene Gefahr — Feature in Entwicklung:</strong>
+      Das Gateway erkennt solche Signaturen an ihrem Aufbau und entfernt sie, bevor es
+      die eigene anhängt; das kann Mails im Einzelfall fehlerhaft zuschneiden. Im Zweifel deaktiviert lassen.
+    </p>
+    <div class="settings-row">
+      <label for="sig-strip-pct">Erkennungs-Schwellenwert</label>
+      <div class="settings-control" style="display:flex;align-items:center;gap:12px">
+        <input type="range" id="sig-strip-pct"
+               min="20" max="80" step="5"
+               value="{{ s.SIG_STRIP_MIN_MATCH_PCT or 50 }}"
+               oninput="document.getElementById('sig-strip-pct-val').textContent = this.value + ' %'"
+               style="width:180px">
+        <span id="sig-strip-pct-val" style="font-size:13px;font-weight:600;min-width:40px">{{ s.SIG_STRIP_MIN_MATCH_PCT or 50 }} %</span>
+        <span class="hint" style="margin:0">So viel vom Text der Signatur muss übereinstimmen, damit das Gateway sie entfernt</span>
+      </div>
+    </div>
+  </div>
   </div>
   <div class="actions" style="margin-top:14px">
-    <button class="btn secondary" id="signatur-btn" data-wache="fallback,loop-header,sent-items,skip-duplicate-sig,skip-sig-in-thread,strip-client-sigs-mobile,strip-client-sigs-desktop,sig-strip-pct,sig-image-mode,nosig-trigger,nosig-behaelt,kette-behaelt,antwort-letztes-wort,sign-internal-only,intern-ohne-addin,intern-vor-antwort,intern-behaelt"
+    <button class="btn secondary" id="signatur-btn" data-wache-label="Signatur einsetzen" data-wache="website-url,fallback,sent-items,strip-client-sigs-mobile,strip-client-sigs-desktop,sig-strip-pct,sig-image-mode,nosig-trigger,nosig-behaelt,kette-behaelt,antwort-letztes-wort,sign-internal-only,intern-ohne-addin,intern-vor-antwort,intern-behaelt"
             data-wache-hinweis="signatur-btn-result"
             onclick="saveSignatur()">Speichern</button>
     <span id="signatur-btn-result" style="font-size:12px;margin-left:8px"></span>
@@ -433,10 +406,32 @@
 </div>
 
 <div class="settings-card" data-adv="sig" style="display:none">
-  <h3 id="overrides" style="margin-top:0;margin-bottom:8px">Benutzer-Overrides</h3>
-  <p class="hint" style="margin-bottom:12px">Überschreibt Graph-Werte für einzelne Nutzer. Eigene Variablen (custom.*) müssen vorher im Abschnitt „Eigene Variablen" definiert sein.
-    Ein Wert gilt für die Person selbst — als <code>custom_u.*</code> in ihrem Postfach und als
-    <code>custom_b.*</code>, wenn sie für ein geteiltes Postfach schreibt.</p>
+  <h3 id="eigene-variablen" style="margin-top:0;margin-bottom:8px">Eigene Variablen</h3>
+  <style>
+    /* Seitenspezifisch (style.css/dark-mode.css tragen nur Allgemeines). Keine Farben:
+       code/hint kommen aus style.css und schalten im Dunkelmodus mit um. */
+    .cv-namen { flex-basis:100%; font-size:11px; overflow-wrap:anywhere }
+    .cv-namen:empty { display:none }
+    .var-tabelle th, .var-tabelle td { text-align:left; padding:4px 12px 4px 0 }
+    .var-tabelle code { white-space:nowrap }
+  </style>
+  <p class="hint" style="margin-bottom:10px">
+      Für Angaben, die es ab Werk nicht gibt. Der Wert kommt aus einem Entra-Feld oder von Hand: je Person hier darunter, je Gruppe unter Postfächer. Name: Buchstaben, Ziffern, Unterstrich. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#eigene-variablen" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
+
+  <div id="custom-vars-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px"></div>
+
+  <button type="button" class="btn secondary btn-sm" onclick="addCustomVar()" style="margin-bottom:12px">+ Variable hinzufügen</button>
+
+  <div class="actions" style="margin-top:0">
+    <button class="btn secondary" id="custom-vars-btn" data-wache-container="#custom-vars-list" data-wache-hinweis="custom-vars-result" onclick="saveCustomVars()">Speichern</button>
+    <span id="custom-vars-result" style="font-size:12px;margin-left:8px"></span>
+  </div>
+
+  <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
+
+  <h4 id="overrides" style="margin:10px 0 8px">Abweichende Angaben für einzelne Personen</h4>
+  <p class="hint" style="margin-bottom:12px">Was hier steht, gilt für diese Person statt der Angabe aus Entra, etwa eine andere Position. Auch der Wert einer eigenen Variable „Von Hand“ kommt hierher.</p>
 
   <div style="overflow-x:auto">
     <table class="kv-table" style="table-layout:fixed;min-width:480px">
@@ -452,104 +447,63 @@
     <button class="btn secondary" id="overrides-btn" data-wache-container="#overrides-tbody" data-wache-hinweis="overrides-result" onclick="saveOverrides()">Speichern</button>
     <span id="overrides-result" style="font-size:12px;margin-left:8px"></span>
   </div>
-
 </div>
 
-<div class="settings-card">
-  <h3 style="margin-top:0;margin-bottom:12px">Signaturvariablen</h3>
-  <p class="hint" style="margin-bottom:10px">Vordefinierte Variablen (immer verfügbar) und eigene Variablen aus beliebigen Entra-Attributen.</p>
-
-  <details style="margin-bottom:16px">
-    <summary style="cursor:pointer;font-size:13px;color:#0369a1;user-select:none">Vordefinierte Variablen anzeigen</summary>
-    <div class="tabellen-rollbereich"><table style="min-width:480px;width:100%;border-collapse:collapse;font-size:13px;margin-top:8px">
-      <thead>
-        <tr style="border-bottom:2px solid #e2e8f0">
-          <th style="text-align:left;padding:5px 0;color:#555">Variable</th>
-          <th style="text-align:left;padding:5px 16px;color:#555">Entra-Attribut / Quelle</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr style="border-bottom:1px solid #f0f0f0"><td style="padding:4px 0"><code>user.displayName</code></td><td style="padding:4px 16px;color:#555">displayName</td></tr>
-        <tr style="border-bottom:1px solid #f0f0f0"><td style="padding:4px 0"><code>user.givenName</code></td><td style="padding:4px 16px;color:#555">givenName (Vorname)</td></tr>
-        <tr style="border-bottom:1px solid #f0f0f0"><td style="padding:4px 0"><code>user.surname</code></td><td style="padding:4px 16px;color:#555">surname (Nachname)</td></tr>
-        <tr style="border-bottom:1px solid #f0f0f0"><td style="padding:4px 0"><code>user.jobTitle</code></td><td style="padding:4px 16px;color:#555">jobTitle</td></tr>
-        <tr style="border-bottom:1px solid #f0f0f0"><td style="padding:4px 0"><code>user.phone</code></td><td style="padding:4px 16px;color:#555">businessPhones[0]</td></tr>
-        <tr style="border-bottom:1px solid #f0f0f0"><td style="padding:4px 0"><code>user.mobilePhone</code></td><td style="padding:4px 16px;color:#555">mobilePhone</td></tr>
-        <tr style="border-bottom:1px solid #f0f0f0"><td style="padding:4px 0"><code>user.department</code></td><td style="padding:4px 16px;color:#555">department</td></tr>
-        <tr style="border-bottom:1px solid #f0f0f0"><td style="padding:4px 0"><code>user.companyName</code></td><td style="padding:4px 16px;color:#555">companyName</td></tr>
-        <tr style="border-bottom:1px solid #f0f0f0"><td style="padding:4px 0"><code>user.officeLocation</code></td><td style="padding:4px 16px;color:#555">officeLocation</td></tr>
-        <tr style="border-bottom:1px solid #f0f0f0"><td style="padding:4px 0"><code>user.mail</code></td><td style="padding:4px 16px;color:#555">mail</td></tr>
-        <tr style="border-bottom:1px solid #f0f0f0">
-          <td colspan="2" style="padding:6px 0">
-            <code>user.website</code>
-            <div style="margin-top:5px;display:flex;align-items:center;gap:6px">
-              <input type="url" id="website-url" aria-label="Webseite" value="{{ s.WEBSITE_URL or '' }}" placeholder="https://www.example.com"
-                style="font-size:12px;padding:3px 8px;border:1px solid #d1d5db;border-radius:4px;width:280px">
-              <button class="btn secondary btn-sm" id="website-btn" data-wache-hinweis="website-field-result" data-wache="website-url" onclick="saveWebsiteField()">Speichern</button>
-              <span id="website-field-result" style="font-size:11px"></span>
-            </div>
-          </td>
-        </tr>
-        <tr>
-          <td colspan="2" style="padding:6px 0">
-            <code>user.bookingsUrl</code>
-            <div style="margin-top:5px">
-              <span style="font-size:11px;color:#64748b;display:block;margin-bottom:4px">
-                outlook.office.com/bookwithme/user/<em>{ExchangeGuid}</em>@<em>{domain}</em>
-              </span>
-              <span style="font-size:11px;color:#64748b">URL wird unter Postfächer → ℹ angezeigt</span>
-            </div>
-          </td>
-        </tr>
-      </tbody>
-    </table></div>
-  </details>
-
-  <style>
-    /* Seitenspezifisch (style.css/dark-mode.css tragen nur Allgemeines). Keine Farben:
-       code/hint kommen aus style.css und schalten im Dunkelmodus mit um. */
-    .var-liste { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:4px 12px;
-      margin:0 0 14px; font-size:12px }
-    .var-liste dt { font-weight:600 }
-    .var-liste dd { margin:0; overflow-wrap:anywhere }
-    .var-felder { display:flex; flex-wrap:wrap; gap:4px }
-    .var-felder:empty::before { content:"— noch keine —" }
-    .cv-namen { flex-basis:100%; font-size:11px; overflow-wrap:anywhere }
-    .cv-namen:empty { display:none }
-    @media (max-width:600px) {
-      .var-liste { grid-template-columns:minmax(0,1fr) }
-      .var-liste dd { margin-bottom:6px }
-    }
-  </style>
-  <div id="variablen-uebersicht" style="font-weight:600;font-size:13px;margin-bottom:6px">Alle Variablen</div>
-  <p class="hint" style="margin-bottom:6px">
-    In Vorlagen als <code>{{ "{{" }} user.displayName {{ "}}" }}</code>. Zwei Personen, je zwei Namensräume:
-  </p>
-  <dl class="var-liste">
-    <dt>Postfach (Inhaber)</dt>
-    <dd><code>user.FELD</code> · eigene: <code>custom_u.NAME</code> oder <code>user.custom.NAME</code>
-      <span class="hint">(alter Name <code>custom.NAME</code>, gilt weiter)</span></dd>
-    <dt>Wer schreibt</dt>
-    <dd><code>bearbeiter.FELD</code> · eigene: <code>custom_b.NAME</code> oder <code>bearbeiter.custom.NAME</code>
-      <span class="hint">— bei „im Auftrag von“ eines geteilten Postfachs die Person, sonst der Inhaber</span></dd>
-    <dt>FELD</dt>
-    <dd class="var-felder">{% for f in user_felder %}<code>{{ f }}</code>{% endfor %}</dd>
-    <dt>NAME</dt>
-    <dd class="var-felder" id="var-namen-liste">{% for cv in (s.CUSTOM_TEMPLATE_VARS or []) %}{% if cv.name %}<code>{{ cv.name }}</code>{% endif %}{% endfor %}</dd>
-  </dl>
-
-  <div id="eigene-variablen" style="font-weight:600;font-size:13px;margin-bottom:6px">Eigene Variablen</div>
+<div class="settings-card" data-adv="sig" style="display:none">
+  <h3 id="variablen-uebersicht" style="margin-top:0;margin-bottom:8px">Variablen für Vorlagen</h3>
   <p class="hint" style="margin-bottom:10px">
-      Jede eigene Variable gibt es zweimal: <code>{{ "{{" }} custom_u.varname {{ "}}" }}</code> für das Postfach und <code>{{ "{{" }} custom_b.varname {{ "}}" }}</code> für die schreibende Person. Name: Buchstaben, Ziffern, Underscore. Ein Entra-Feld füllt sie aus dem Verzeichnis; bei „manuell“ kommt der Wert aus Override oder Gruppen-Zuweisung. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#eigene-variablen" target="_blank" rel="noopener">Mehr dazu</a>
-    </p>
+    So steht sie in der Vorlage: <code>{{ "{{" }} user.displayName {{ "}}" }}</code>. <code>user</code> ist das Postfach. Schreibt jemand für ein geteiltes Postfach, bekommst du die Angaben dieser Person mit <code>bearbeiter</code> statt <code>user</code>.
+  </p>
+  <div class="tabellen-rollbereich"><table class="kv-table var-tabelle">
+    <thead><tr><th>Angabe</th><th>Variable</th></tr></thead>
+    <tbody>
+      {% for feld, name in variablen %}
+      <tr><td>{{ name }}</td><td><code>user.{{ feld }}</code></td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
 
-  <div id="custom-vars-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px"></div>
+<!-- Schutz vor doppelten Signaturen und Mailschleifen. Reine Schalter → speichern sofort. -->
+<div class="settings-card" data-adv="sig" style="display:none" id="technik">
+  <h3 style="margin-top:0;margin-bottom:8px">Technik und Fehlersuche</h3>
+  <p class="hint" style="margin:0 0 10px">Schutz vor doppelten Signaturen und Mailschleifen. Lass beide Haken an; Ausschalten hilft nur, um einen Fehler einzugrenzen.</p>
+  <div class="settings-row">
+    <label class="checkbox-label">
+      <input type="checkbox" id="skip-duplicate-sig" onchange="saveNichtDoppelt(this)"
+             {% if s.SKIP_DUPLICATE_SIG is not false %}checked{% endif %}>
+      Signatur nicht doppelt anhängen
+      <span id="skip-duplicate-sig-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
+    </label>
+    <span class="hint">Steht die Signatur schon im neuen Text der Mail, etwa vom Outlook-Add-in, hängt das Gateway keine zweite an.</span>
+  </div>
+  <div class="settings-row">
+    <label class="checkbox-label">
+      <input type="checkbox" id="skip-sig-in-thread" onchange="saveAntwortNichtErneut(this)"
+             {% if s.SKIP_SIG_IN_THREAD is not false %}checked{% endif %}>
+      In Antworten nicht erneut anhängen
+      <span id="skip-sig-in-thread-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
+    </label>
+    <span class="hint">Zweite Sicherung für Antworten. Welche Signatur eine Antwort bekommt, legst du unter Postfächer mit der Antwort-Signatur fest.</span>
+  </div>
 
-  <button type="button" class="btn secondary btn-sm" onclick="addCustomVar()" style="margin-bottom:12px">+ Variable hinzufügen</button>
+  <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
 
-  <div class="actions" style="margin-top:0">
-    <button class="btn secondary" id="custom-vars-btn" data-wache-container="#custom-vars-list" data-wache-hinweis="custom-vars-result" onclick="saveCustomVars()">Speichern</button>
-    <span id="custom-vars-result" style="font-size:12px;margin-left:8px"></span>
+  <h4 style="margin:10px 0 8px">Kopfzeile gegen Mailschleifen</h4>
+  <p style="margin:0;font-size:13px"><code id="loop-header">{{ loop_header }}</code></p>
+  {% if loop_header != loop_header_standard %}
+  <p class="hint" id="loop-header-abweichend">Eigener Name, der Standard ist <code>{{ loop_header_standard }}</code>. Er gilt unverändert weiter.</p>
+  {% endif %}
+  <p class="hint">
+    Damit markiert das Gateway jede Mail, die es an Exchange zurückgibt, damit sie nicht noch einmal zu ihm kommt. Sie besagt „verarbeitet“, nicht „signiert“. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#kopfzeile-der-verarbeitungsmarkierung" target="_blank" rel="noopener">Mehr dazu</a>
+  </p>
+  {# regel_kennung.py: Wert je Tenant eigen (seit v1.10.44) — mit einem festen Wert
+     umginge Post eines anderen Gateways die eigenen S/MIME-Regeln. #}
+  <div id="loop-kennung" style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px">
+    <span id="loop-kennung-stand" class="hint" style="margin:0">Kennung dieser Installation: <code>{{ loop_marker }}</code>. Die Transportregeln müssen genau sie ausnehmen.</span>
+    <button type="button" class="btn secondary btn-sm" id="loop-kennung-pruefen" onclick="loopKennungPruefen(this)">Regeln prüfen</button>
+    <button type="button" class="btn secondary btn-sm" id="loop-kennung-angleichen" onclick="loopKennungAngleichen(this)" hidden>Regeln angleichen</button>
+    <span id="loop-kennung-result" class="fortschritt" hidden></span>
   </div>
 </div>
 
@@ -650,11 +604,9 @@ async function bausteinquelleSpeichern(bestaetigt) {
 
 async function saveSignatur() {
   const _ok = await savePartial({
+    WEBSITE_URL: feldWert('website-url'),
     FALLBACK_ON_ERROR: document.getElementById('fallback').checked,
-    LOOP_HEADER: feldWert('loop-header') || 'X-Sig-Applied',
     SENT_ITEMS_UPDATE: document.getElementById('sent-items').checked,
-    SKIP_DUPLICATE_SIG: document.getElementById('skip-duplicate-sig').checked,
-    SKIP_SIG_IN_THREAD: document.getElementById('skip-sig-in-thread').checked,
     STRIP_CLIENT_SIGS_MOBILE: document.getElementById('strip-client-sigs-mobile').checked,
     STRIP_CLIENT_SIGS_DESKTOP: document.getElementById('strip-client-sigs-desktop').checked,
     SIG_STRIP_MIN_MATCH_PCT: parseInt(document.getElementById('sig-strip-pct').value, 10),
@@ -669,6 +621,22 @@ async function saveSignatur() {
     INTERN_VOR_ANTWORT: document.getElementById('intern-vor-antwort').checked,
   }, 'signatur-result');
   wacheFertig('signatur-btn', _ok);
+}
+
+// Banner und Disclaimer in internen Mails nur zeigen, wenn das Gateway interne Post signiert.
+// Die Regelprüfung bleibt sichtbar, solange eine Empfängerbedingung im Weg steht.
+function internZeigen() {
+  const an = document.getElementById('sign-internal-only').checked || document.getElementById('intern-ohne-addin').checked;
+  document.getElementById('intern-behaelt-zeile').hidden = !an;
+  document.getElementById('regel-bedingung').hidden = !an && document.getElementById('regel-bedingung-entfernen').hidden;
+}
+
+// Schutzschalter — speichern sofort. Nimmt der Server nicht an, zeigt der Haken wieder den geltenden Stand.
+async function saveNichtDoppelt(feld) {
+  if (!await savePartial({ SKIP_DUPLICATE_SIG: feld.checked }, 'skip-duplicate-sig-result')) feld.checked = !feld.checked;
+}
+async function saveAntwortNichtErneut(feld) {
+  if (!await savePartial({ SKIP_SIG_IN_THREAD: feld.checked }, 'skip-sig-in-thread-result')) feld.checked = !feld.checked;
 }
 
 // ── Transportregeln: prüfen und gezielt ändern (regel_kennung.py, regel_bedingung.py)
@@ -747,7 +715,6 @@ function toggleSigStripConfig(enabled) {
 }
 
 // ── Custom Template Vars ──────────────────────────────────────────────────────
-const _entraFields = {{ custom_var_entra_fields | tojson }};
 const _ENTRA_FIELDS = {{ custom_var_entra_fields | tojson }};
 
 function _customVarRow(name, entraField) {
@@ -762,7 +729,7 @@ function _customVarRow(name, entraField) {
            style="width:140px;font-family:monospace;font-size:13px" class="cv-name"
            oninput="this.value=this.value.replace(/[^a-zA-Z0-9_]/g,'');_cvNamenZeigen(this.closest('.custom-var-row'))">
     <select class="cv-field" aria-label="Woher der Wert kommt" style="flex:1;min-width:220px;max-width:340px;font-size:13px;padding:4px 6px;border:1px solid #d1d5db;border-radius:6px">
-      <option value="">— manuell (Override/Gruppe) —</option>
+      <option value="">Von Hand (je Person oder Gruppe)</option>
       ${opts}
     </select>
     <button type="button" onclick="this.closest('.custom-var-row').remove()"
@@ -777,7 +744,7 @@ function _customVarRow(name, entraField) {
 function _cvNamenZeigen(row) {
   const n = row.querySelector('.cv-name').value.trim();
   row.querySelector('.cv-namen').innerHTML = n
-    ? `<code>custom_u.${esc(n)}</code> / <code>user.custom.${esc(n)}</code> Postfach · <code>custom_b.${esc(n)}</code> / <code>bearbeiter.custom.${esc(n)}</code> wer schreibt · alt <code>custom.${esc(n)}</code>`
+    ? `<code>custom_u.${esc(n)}</code> Postfach · <code>custom_b.${esc(n)}</code> wer schreibt`
     : '';
 }
 
@@ -792,7 +759,7 @@ async function saveCustomVars() {
     const name  = row.querySelector('.cv-name').value.trim();
     const field = row.querySelector('.cv-field').value.trim();
     // Nur der Name ist Pflicht. Leeres Entra-Feld = manuelle Variable: ihr Wert
-    // kommt aus einem Benutzer-Override oder einer Gruppen-Zuweisung (z.B.
+    // kommt aus den abweichenden Angaben oder einer Gruppen-Zuweisung (z.B.
     // Vertreter). Ohne diese Lockerung liessen sich Variablen ohne AD-Mapping gar
     // nicht anlegen — die Zeile würde beim Speichern still verworfen.
     if (!name) continue;
@@ -803,8 +770,9 @@ async function saveCustomVars() {
     }
     vars.push({name, entra_field: field});
   }
-  wacheFertig('custom-vars-btn', await savePartial(
-    { CUSTOM_TEMPLATE_VARS: vars }, 'custom-vars-result'));
+  const ok = await savePartial({ CUSTOM_TEMPLATE_VARS: vars }, 'custom-vars-result');
+  wacheFertig('custom-vars-btn', ok);
+  if (ok) vars.forEach(v => _orVariableAnbieten(v.name));
 }
 
 (function initCustomVars() {
@@ -826,8 +794,27 @@ const _orVarOptions = [
   {key:"user.website",label:"user.website"},
   {key:"user.bookingsUrl",label:"user.bookingsUrl"},
 ];
-{% for cv in (s.CUSTOM_TEMPLATE_VARS or []) %}{% if cv.name %}_orVarOptions.push({key:"custom.{{ cv.name }}",label:"custom.{{ cv.name }}"});{% endif %}
+{% for cv in (s.CUSTOM_TEMPLATE_VARS or []) %}{% if cv.name %}_orVarOptions.push({key:"custom.{{ cv.name }}",label:"{{ cv.name }}"});{% endif %}
 {% endfor %}
+
+// Dieselben Bezeichnungen wie in der Tabelle „Variablen für Vorlagen“.
+const _VAR_NAME = {{ dict(variablen) | tojson }};
+for (const v of _orVarOptions) {
+  const n = v.key.startsWith('user.') && _VAR_NAME[v.key.slice(5)];
+  if (n) v.label = n + ' (' + v.key + ')';
+}
+
+// Eine gerade gespeicherte eigene Variable ohne Neuladen in den Zeilen darunter anbieten.
+function _orVariableAnbieten(name) {
+  const key = 'custom.' + name;
+  if (_orVarOptions.some(v => v.key === key)) return;
+  _orVarOptions.push({key: key, label: name});
+  document.querySelectorAll('#overrides-tbody .or-var').forEach(s => {
+    const gruppe = s.querySelector('optgroup[label="Eigene Variablen"]') || s.appendChild(
+      Object.assign(document.createElement('optgroup'), {label: 'Eigene Variablen'}));
+    gruppe.appendChild(new Option(name, key));
+  });
+}
 
 function _orBuildVarSelect(sel) {
   const predef = _orVarOptions.filter(v => v.key.startsWith('user.'));
@@ -908,13 +895,6 @@ async function saveOverrides() {
     { USER_OVERRIDES: overrides, USER_WEBSITES: websites }, 'overrides-result'));
 }
 
-async function saveWebsiteField() {
-  const url = feldWert('website-url');
-  // Die Meldung kommt aus der Speicherwache (dasselbe Feld, data-wache-hinweis)
-  // und sagt „gespeichert" nur, wenn der Server angenommen hat.
-  wacheFertig('website-btn', await savePartial({ WEBSITE_URL: url }, null));
-}
-
 // Festschreiben (policies._schalter) — reine Schalter, speichern sofort.
 async function saveRichtlinieGruppeFest(an) {
   await savePartial({ RICHTLINIE_GRUPPE_FEST: an }, 'richtlinie-gruppe-fest-result');
@@ -924,13 +904,18 @@ async function saveRichtlinieStandardFest(an) {
 }
 
 _initAdv('sig');
-// Verweis aus Postfächer (#festschreiben): Die Karte liegt unter „Erweitert“.
-// Nur aufklappen — den Sprung macht ankersprungEinrichten (common.js), das ihn
-// nach dem Neuladen auch auslässt.
-if (location.hash === '#festschreiben') {
-  var _advCb = document.getElementById('adv-cb-sig');
-  if (_advCb) _advCb.checked = true;
+// Sprungziele, die unter „Erweiterte Einstellungen“ liegen (#festschreiben, #eigene-variablen, …): erst
+// aufklappen. Den Sprung selbst macht der Browser bzw. ankersprungEinrichten (common.js).
+function _ankerAufklappen(hash) {
+  const ziel = hash && hash.length > 1 ? document.getElementById(hash.slice(1)) : null;
+  if (!ziel || !ziel.closest('[data-adv="sig"]')) return;
+  document.getElementById('adv-cb-sig').checked = true;
   _toggleAdv('sig', true);
 }
+_ankerAufklappen(location.hash);
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[href^="#"]');
+  if (a) _ankerAufklappen(a.hash);
+}, true);
 </script>
 {% endblock %}

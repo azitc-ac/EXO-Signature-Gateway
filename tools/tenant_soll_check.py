@@ -72,7 +72,7 @@ def _loop_pruefen(add, obj: str, r: dict, inputs: dict) -> None:
     if ist != [soll]:
         add(WARNUNG, obj,
             f"Loop-Muster={ist} (Soll: [{soll}]) — Einstellungen → Signatur → "
-            "Loop-Detection-Header → Regeln angleichen.")
+            "Technik und Fehlersuche → Regeln angleichen.")
 
 
 # Dieselbe Soll-Funktion wie der laufende Wächter (app/regel_soll.py).

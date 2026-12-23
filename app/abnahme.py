@@ -970,7 +970,7 @@ def _regel_empfaenger() -> dict:
                       f"Die Regel trägt SentToScope={p['sent_to_scope']} — interne "
                       "Post erreicht das Gateway nicht, bei gemischten Empfängern "
                       "geht der interne Teil unsigniert vorbei.",
-                      "Einstellungen → Signatur → Erweiterte Einstellungen → „Empfängerbedingung entfernen“.")
+                      "Einstellungen → Signatur → Interne Mails → „Empfängerbedingung entfernen“.")
     return _punkt(name, OK, f"Regel „{p['regel']}“ ohne Empfängerbedingung")
 
 
@@ -992,7 +992,7 @@ def _regel_kennung() -> dict:
                       f"{_zahl(len(falsch), 'Regel nimmt', 'Regeln nehmen')} nicht genau die eigene Kennung "
                       f"{p['soll']} aus: {', '.join(falsch)}. Post anderer Gateways "
                       "umgeht dann die eingehenden S/MIME-Regeln.",
-                      "Einstellungen → Signatur → Erweiterte Einstellungen → „Regeln prüfen“ → „Regeln angleichen“.")
+                      "Einstellungen → Signatur → Erweiterte Einstellungen → Technik und Fehlersuche → „Regeln prüfen“ → „Regeln angleichen“.")
     return _punkt(name, OK, f"{_zahl(len(p['regeln']), 'Regel', 'Regeln')} mit Kennung {p['soll']}")
 
 

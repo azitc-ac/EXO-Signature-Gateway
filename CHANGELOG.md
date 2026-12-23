@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.105 — 2026-12-23 — Einstellungen → Signatur übersichtlicher
+
+- „Webseite der Firma“ und „Rein interne Mails auch signieren“ stehen jetzt in der Grundeinstellung. Die Auswahl für Banner und Disclaimer in internen Mails erscheint, sobald das Gateway interne Mails signiert.
+- Eigene Variablen, abweichende Angaben für einzelne Personen und die Liste aller Variablen findest du unter „Erweiterte Einstellungen“. Die Liste nennt jede Angabe mit deutschem Namen.
+- Der Schutz vor doppelten Signaturen und die Kopfzeile gegen Mailschleifen stehen dort unter „Technik und Fehlersuche“. Der Name der Kopfzeile ist nur noch zu sehen, ein eigener Name gilt weiter.
+
+**Zu tun:** Nichts.
+
 ## v1.17.104 — 2026-12-23 — Outlook-Add-ins direkt aus dem Gateway hochladen
 
 - Einstellungen → Einrichtung → Outlook Add-in hat den Knopf „Add-ins hochladen“. Fehlende Add-ins lädt das Gateway hoch und weist sie allen Benutzern zu. Vorhandene bringt es auf die neue Fassung, auch wenn du sie früher von Hand hochgeladen hast. Die Zuweisung bleibt dabei.
