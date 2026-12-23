@@ -12,7 +12,7 @@
 <!-- Template-Auswahl -->
 <div class="settings-card" style="margin-bottom:16px">
   <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-    <label for="tpl-selector" style="font-weight:600;white-space:nowrap">Aktive Vorlage:</label>
+    <label for="tpl-selector" style="font-weight:600;white-space:nowrap">{{ "Nachricht" if usermail_key else "Vorlage" }} bearbeiten:</label>
     <select id="tpl-selector" style="min-width:180px;padding:5px 8px;border:1px solid #d1d5db;border-radius:4px;font-size:13px"
             onchange="switchTemplate(this.value)">
       {# Auswahl nach Art gruppiert: Signaturen, Banner, Disclaimer. Jede Art
@@ -41,10 +41,6 @@
       {% endfor %}
     </select>
     <button class="btn secondary" onclick="createNewTemplate()" type="button">+ Neue Vorlage</button>
-    <button class="btn secondary" onclick="importOeffnen()" type="button" id="import-knopf"
-            title="Vorlagen aus einem ZIP oder einzelnen Dateien übernehmen — mit Auswahl, nichts wird still überschrieben">Importieren …</button>
-    <button class="btn secondary" onclick="exportOeffnen()" type="button" id="export-knopf"
-            title="Ausgewählte Vorlagen als ZIP herunterladen (zum Import in ein anderes Gateway)">Exportieren …</button>
     {# Kopieren, Umbenennen und Löschen gibt es für Nachrichten an
        Postfachinhaber NICHT — nicht aus Vorsicht, sondern weil jedes davon
        etwas kaputtmacht:
@@ -55,16 +51,27 @@
          Nachricht nicht (der Schlüssel ist vergeben), als Signatur auch nicht
          (`kind` ist `usermail`).
        • Löschen hat hier einen ehrlicheren Namen: „Standard wiederherstellen". #}
-    {% if not usermail_key %}
-    <button class="btn secondary" onclick="duplicateTemplate({{ current_template|tojson|forceescape }})"
-            type="button" title="Kopie anlegen — samt Baukasten-Daten">Duplizieren</button>
-    {% if current_template != 'default' %}
-    <button class="btn secondary" onclick="renameTemplate({{ current_template|tojson|forceescape }})"
-            type="button" title="Vorlage umbenennen — Verweise ziehen mit">Umbenennen</button>
-    <button class="btn danger" style="cursor:pointer"
-            onclick="deleteTemplate({{ current_template|tojson|forceescape }})" type="button">Vorlage löschen</button>
-    {% endif %}
-    {% endif %}
+    <details id="weitere-aktionen">
+      <summary class="btn secondary">Weitere Aktionen</summary>
+      <div class="aktionen-liste">
+        {% if not usermail_key %}
+        <button onclick="duplicateTemplate({{ current_template|tojson|forceescape }})"
+                type="button" title="Kopie anlegen — samt Baukasten-Daten">Duplizieren …</button>
+        {% if current_template != 'default' %}
+        <button onclick="renameTemplate({{ current_template|tojson|forceescape }})"
+                type="button" title="Vorlage umbenennen — Zuordnungen ziehen mit">Umbenennen …</button>
+        {% endif %}
+        {% endif %}
+        <button onclick="importOeffnen()" type="button" id="import-knopf"
+                title="Vorlagen aus einem ZIP oder einzelnen Dateien übernehmen — mit Auswahl, nichts wird still überschrieben">Importieren …</button>
+        <button onclick="exportOeffnen()" type="button" id="export-knopf"
+                title="Ausgewählte Vorlagen als ZIP herunterladen (zum Import in ein anderes Gateway)">Exportieren …</button>
+        {% if not usermail_key and current_template != 'default' %}
+        <button class="aktion-loeschen" onclick="deleteTemplate({{ current_template|tojson|forceescape }})"
+                type="button">Löschen …</button>
+        {% endif %}
+      </div>
+    </details>
   </div>
   {% if not usermail_key %}
   {# Die Art bestimmt, in welchen Zuweisungslisten die Vorlage erscheint. Sie
@@ -83,11 +90,12 @@
     <span id="tpl-kind-result" class="field-msg" style="margin:0"></span>
     <span class="hint" style="margin:0">Bestimmt, in welchen Zuweisungslisten die Vorlage erscheint. Wird sofort gespeichert.</span>
   </div>
-  {% endif %}
-  <p class="hint" style="margin-top:8px;margin-bottom:0">
-    {{ 'Nachricht' if usermail_key else 'Vorlage' }} <strong>„{{ anzeige }}“</strong> wird bearbeitet.
-    {% if current_template == 'default' %}Die Standard-Vorlage wird verwendet, wenn in der Postfach-Konfiguration keine andere Vorlage gewählt ist.{% endif %}
+  <p class="hint" id="benutzt-von" style="margin-top:8px;margin-bottom:0">
+    {% if benutzt_von %}Benutzt von: <strong>{{ benutzt_von|join(', ') }}</strong>
+    {% else %}Noch nicht im Einsatz. Zugeordnet wird sie unter „Postfächer“{% if template_kind == 'banner' %} oder „Kampagnen“{% endif %}.{% endif %}
+    {% if current_template == 'default' %}<br>Die Standard-Vorlage gilt überall, wo keine andere Signatur gewählt ist.{% endif %}
   </p>
+  {% endif %}
 </div>
 
 {# Dialog „Neue Vorlage": Name + Art. Die Art ist Pflicht — sie entscheidet, in
@@ -103,13 +111,18 @@
     </div>
     <div style="margin-bottom:16px">
       <label for="neu-kind" style="display:block;font-weight:600;margin-bottom:4px">Art</label>
-      <select id="neu-kind" style="width:100%;padding:6px 8px;border:1px solid #d1d5db;border-radius:4px">
+      <select id="neu-kind" onchange="musterFuellen()" style="width:100%;padding:6px 8px;border:1px solid #d1d5db;border-radius:4px">
         <option value="signatur">Signatur</option>
         <option value="banner">Banner</option>
         <option value="disclaimer">Disclaimer</option>
         <option value="oof">Abwesenheit</option>
       </select>
       <span class="hint" style="display:block;margin:4px 0 0">Bestimmt, in welchen Zuweisungslisten die Vorlage erscheint.</span>
+    </div>
+    <div id="neu-muster-zeile" style="margin-bottom:16px">
+      <label for="neu-muster" style="display:block;font-weight:600;margin-bottom:4px">Beginnen mit</label>
+      <select id="neu-muster" style="width:100%;padding:6px 8px;border:1px solid #d1d5db;border-radius:4px"></select>
+      <span class="hint" style="display:block;margin:4px 0 0">Ein fertiges Beispiel, das du danach anpasst.</span>
     </div>
     <div id="neu-err" style="display:none;color:#991b1b;margin-bottom:10px;font-size:13px"></div>
     <div style="display:flex;gap:8px;justify-content:flex-end">
@@ -234,12 +247,10 @@
        Kasten mit Kindern liest sich mit etwas Luft deutlich besser. -->
   <div class="baukasten-liste" id="baukasten-felder" style="flex:1 1 360px;max-width:420px;min-width:0">
 
-    <!-- Kurzhilfe Variablen — auch im Baukasten, nicht nur unter „Quelltext“ -->
     {% if not usermail_key %}
     <p class="hint" id="baukasten-variablen-hilfe" style="margin:0 0 10px;font-size:12px">
-      Variablen: <code>user.…</code> (Postfach), <code>bearbeiter.…</code> (wer schreibt),
-      eigene: <code>custom_u.…</code> / <code>custom_b.…</code> — Tippen zeigt Vorschläge, die
-      <code>{{ "{{ }}" }}</code> setzt der Editor. <a href="/settings/signature#variablen-uebersicht">Alle Variablen</a></p>
+      Angaben zur Person kommen aus Microsoft Entra. <a href="/settings/signature#variablen-uebersicht">Alle Variablen</a> ·
+      <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#signatur-variablen" target="_blank" rel="noopener">Mehr dazu</a></p>
     {% endif %}
 
     <!-- Global Settings -->
@@ -307,11 +318,6 @@
     <div style="margin-top:12px;position:relative" id="add-block-wrap">
       <button class="btn secondary" onclick="toggleBlockPicker()" type="button"
         style="width:100%">+ Block hinzufügen</button>
-      <button class="btn secondary" onclick="alleEinrahmen()" type="button"
-        id="einrahmen-btn"
-        style="width:100%;margin-top:6px"
-        title="Legt einen Kasten um die gesamte Signatur — die vorhandenen Blöcke wandern hinein">
-        Signatur einrahmen</button>
       <div id="block-picker" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:99;background:#fff;border:1px solid #d1d5db;border-radius:6px;padding:8px;box-shadow:0 4px 16px rgba(0,0,0,.1);margin-top:4px">
         <div style="font-size:11px;color:#888;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;padding-left:2px">Text &amp; Felder</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:8px">
@@ -338,13 +344,16 @@
         </div>
         <div style="font-size:11px;color:#888;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;padding-left:2px">Layout</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
-          <button class="picker-btn" onclick="addBlock('logo')">Logo (Bild-URL)</button>
+          <button class="picker-btn" onclick="addBlock('logo')">Logo / Bild</button>
           <button class="picker-btn" onclick="addBlock('two_col')">Zwei Spalten</button>
           <button class="picker-btn" onclick="addBlock('box')">Kasten (Rahmen)</button>
           <button class="picker-btn" onclick="addBlock('badge')">Etikett + Text</button>
           <button class="picker-btn" onclick="addBlock('divider')">Trennlinie</button>
           <button class="picker-btn" onclick="addBlock('spacer')">Abstand</button>
         </div>
+        <button class="picker-btn" onclick="alleEinrahmen()" type="button" id="einrahmen-btn" style="width:100%;margin-top:8px"
+                title="Legt einen Kasten um die gesamte Signatur — die vorhandenen Blöcke wandern hinein">
+          Signatur einrahmen</button>
       </div>
     </div>
 
@@ -509,6 +518,26 @@
 .block-card-header:hover { background:#f1f5f9 }
 .block-card-body { padding:10px 12px;display:none;border-top:1px solid #e2e8f0}
 .block-card.open .block-card-body { display:block }
+/* Aufklapp-Pfeil jeder Bausteinkarte — Zeichen wie .behaelter-einstellungen (style.css). */
+.auf-pfeil { background:none;border:none;padding:0 2px;font-size:15px;line-height:1;cursor:pointer;color:#555 }
+.auf-pfeil::before { content:"\25B8" }
+.auf-pfeil[aria-expanded="true"]::before { content:"\25BE" }
+.block-card-body .behaelter-einstellungen { margin-top:8px }
+#weitere-aktionen { position:relative }
+#weitere-aktionen > summary { list-style:none;cursor:pointer }
+#weitere-aktionen > summary::-webkit-details-marker { display:none }
+#weitere-aktionen > summary::after { content:"\00a0\25BE" }
+.aktionen-liste { position:absolute;left:0;top:100%;z-index:99;margin-top:4px;min-width:180px;padding:4px;
+  background:#fff;border:1px solid #d1d5db;border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.1) }
+.aktionen-liste button { display:block;width:100%;text-align:left;padding:7px 10px;border:none;border-radius:4px;
+  background:none;color:#1f2937;font-size:13px;cursor:pointer }
+.aktionen-liste button:hover { background:#f1f5f9 }
+.aktionen-liste .aktion-loeschen { color:#dc2626 }
+[data-theme="dark"] .auf-pfeil { color:#cbd5e1 }
+[data-theme="dark"] .aktionen-liste { background:#1e293b;border-color:#334155 }
+[data-theme="dark"] .aktionen-liste button { color:#e2e8f0 }
+[data-theme="dark"] .aktionen-liste button:hover { background:#334155 }
+[data-theme="dark"] .aktionen-liste .aktion-loeschen { color:#fca5a5 }
 .block-type-badge {
   font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;
   padding:2px 6px;border-radius:3px;background:#ede9fe;color:#6d28d9;white-space:nowrap;
@@ -669,18 +698,34 @@ const TYPE_LABELS = {
   greeting:'Grußformel', spacer:'Abstand', name_field:'Name',
   field:'Feld', divider:'Trennlinie', phone:'Telefon', mobile:'Mobil',
   email_link:'E-Mail-Link', web_link:'Website-Link',
-  logo:'Logo', booking_link:'Buchungslink', social:'Social Media',
+  logo:'Logo / Bild', booking_link:'Buchungslink', social:'Social Media',
   freetext:'HTML-Code', text:'Freitext', two_col:'Zwei Spalten', box:'Kasten', address:'Anschrift',
   badge:'Etikett + Text',
 };
 
-// "jobTitle" → "user.jobTitle", "custom_u.abteilung" bleibt unverändert.
-// Ohne das stünde bei einer eigenen Variablen "user.custom_u.abteilung" im Kopf.
+// Anzeige der Personenfelder. Gespeichert wird weiter der technische Name
+// (template_builder._resolve_var), im Quelltext und in Variablen steht nur dieser.
+const FELD_TEXT = Object.fromEntries([
+  ['displayName', 'Anzeigename'], ['givenName', 'Vorname'], ['surname', 'Nachname'],
+  ['jobTitle', 'Position'], ['department', 'Abteilung'], ['companyName', 'Firma'],
+  ['mail', 'E-Mail-Adresse'], ['phone', 'Telefon'], ['mobilePhone', 'Mobil'],
+  ['officeLocation', 'Standort'], ['streetAddress', 'Straße'], ['postalCode', 'PLZ'],
+  ['city', 'Ort'], ['state', 'Bundesland'], ['country', 'Land'],
+  ['website', 'Webseite'], ['bookingsUrl', 'Buchungslink'],
+]);
 // Präfixe wie template_builder._resolve_var (custom. = alter Name für custom_u.).
-const FELD_PRAEFIXE = ['custom_u.', 'custom_b.', 'custom.', 'bearbeiter.'];
+// Unbekanntes bleibt, wie es gespeichert ist.
 function varLabel(f, fallback) {
   const v = f || fallback;
-  return FELD_PRAEFIXE.some(p => v.startsWith(p)) ? v : `user.${v}`;
+  const punkt = v.lastIndexOf('.');
+  const name = v.slice(punkt + 1);
+  switch (v.slice(0, punkt + 1)) {
+    case '':                       return FELD_TEXT[name] || v;
+    case 'bearbeiter.':            return FELD_TEXT[name] ? `${FELD_TEXT[name]} (wer schreibt)` : v;
+    case 'custom.': case 'custom_u.': return `${name} (eigene Variable)`;
+    case 'custom_b.':              return `${name} (eigene Variable, wer schreibt)`;
+    default:                       return v;
+  }
 }
 
 // Wann der Baustein erscheint — Werte wie template_builder.BEDINGUNGEN.
@@ -700,14 +745,14 @@ function _blockSummaryRoh(b) {
   switch (b.type) {
     case 'greeting':    return b.text || '';
     case 'spacer':      return `${b.height || 8} px`;
-    case 'name_field':  return 'user.displayName';
+    case 'name_field':  return varLabel(b.field, 'displayName');
     case 'field':       return `${varLabel(b.field, '?')}${b.prefix ? ' ('+b.prefix+')' : ''}`;
     case 'divider':     return `─── (${b.color || '#e2e8f0'})`;
     case 'phone':       return `${b.prefix || ''} ${varLabel(b.field, 'phone')}`.trim();
     case 'mobile':      return `${b.prefix || ''} ${varLabel(b.field, 'mobilePhone')}`.trim();
-    case 'email_link':  return b.label ? `"${b.label}" → user.mail` : 'user.mail';
-    case 'web_link':    return 'user.website';
-    case 'logo':        return b.url ? ((b.url.startsWith('data:') ? '📎 eingebettet' : b.url.slice(0,40) + (b.url.length>40?'…':''))) : '(keine URL)';
+    case 'email_link':  return (b.label ? `„${b.label}“ → ` : '') + varLabel(b.field, 'mail');
+    case 'web_link':    return varLabel(b.field, 'website');
+    case 'logo':        return !b.url ? 'noch kein Bild' : b.url.startsWith('data:') ? 'Bild enthalten' : b.url.slice(0,40) + (b.url.length>40?'…':'');
     case 'booking_link':return b.label || 'Termin buchen';
     case 'social':      return `${b.platform || ''} ${b.url ? (b.url.length > 30 ? b.url.slice(0,30)+'…' : b.url) : '(keine URL)'}`;
     case 'freetext':    return b.html ? b.html.replace(/<[^>]+>/g,'').slice(0,40)+'…' : '(leer)';
@@ -730,6 +775,7 @@ function _blockSummaryRoh(b) {
 // darin von Hand neu aufbauen — aufwendig und fehleranfällig. Die Blöcke
 // wandern stattdessen unveraendert in den neuen Kasten.
 window.alleEinrahmen = function() {
+  document.getElementById('block-picker').style.display = 'none';
   if (!blocks.length) { alert('Es gibt noch keine Blöcke zum Einrahmen.'); return; }
   // Ist die Signatur bereits genau ein Kasten, waere ein zweiter drumherum
   // fast immer ein Versehen — nachfragen statt stillschweigend schachteln.
@@ -768,6 +814,7 @@ window.addBlock = function(type, targetList, afterId) {
     }
   }
   renderBlockList();
+  neuenZeigen(b);
 };
 
 // ── Field options ─────────────────────────────────────────────────────────────
@@ -790,15 +837,16 @@ const COLOR_OPTIONS = [
 // ein geändertes Entra-Feld oder eine geänderte Farbe würde nie gespeichert.
 function fieldSelect(val, name, bid) {
   const opts = USER_FIELDS.map(f =>
-    `<option value="${f}"${f===val?' selected':''}>${f}</option>`).join('');
+    `<option value="${f}"${f===val?' selected':''}>${esc(varLabel(f))}</option>`).join('');
   // Eigene Variablen als "custom_u.NAME" (Postfach) und "custom_b.NAME" (wer
   // schreibt) — dieselbe Schreibweise erwartet template_builder._resolve_var().
   // Ist die gewählte Variable nachträglich gelöscht worden oder steht sie noch
   // unter dem alten Namen "custom.NAME", bleibt sie als Auswahl erhalten (sonst
   // würde das Feld stillschweigend auf displayName springen und den Block verändern).
+  // Der Zusatz „eigene Variable“/„wer schreibt“ steht schon über der Gruppe.
   const gruppe = (titel, liste) => liste.length
     ? `<optgroup label="${escAttr(titel)}">` + liste.map(f =>
-        `<option value="${escAttr(f)}"${f===val?' selected':''}>${esc(f)}</option>`).join('') + `</optgroup>`
+        `<option value="${escAttr(f)}"${f===val?' selected':''}>${esc(varLabel(f).replace(/ \([^)]*\)$/, ''))}</option>`).join('') + `</optgroup>`
     : '';
   const customU = CUSTOM_VARS.map(cv => `custom_u.${cv}`);
   const customB = CUSTOM_VARS.map(cv => `custom_b.${cv}`);
@@ -808,10 +856,12 @@ function fieldSelect(val, name, bid) {
     + gruppe('Eigene Variablen (wer schreibt)', customB);
   // Schreibende Person — bei „im Auftrag von“ eines geteilten Postfachs die
   // Person, sonst der Postfachinhaber (template_builder._BEARBEITER_PREFIX).
-  const bOpts = `<optgroup label="Schreibende Person (geteiltes Postfach)">` +
-    USER_FIELDS.map(f => `bearbeiter.${f}`).map(f =>
-      `<option value="${escAttr(f)}"${f===val?' selected':''}>${esc(f)}</option>`).join('') + `</optgroup>`;
-  return `<select name="${esc(name)}" data-bid="${escAttr(bid)}" onchange="blockPropChange(this)">${opts}${cOpts}${bOpts}</select>`;
+  const bearbeiter = USER_FIELDS.map(f => `bearbeiter.${f}`);
+  const bOpts = gruppe('Schreibende Person (geteiltes Postfach)', bearbeiter);
+  // Ein gespeicherter Wert, den keine Gruppe kennt, bleibt sichtbar statt als erstes Feld zu erscheinen.
+  const fremd = val && ![...USER_FIELDS, ...customU, ...customB, ...bearbeiter].includes(val)
+    ? `<option value="${escAttr(val)}" selected>${esc(varLabel(val))}</option>` : '';
+  return `<select name="${esc(name)}" data-bid="${escAttr(bid)}" onchange="blockPropChange(this)">${fremd}${opts}${cOpts}${bOpts}</select>`;
 }
 
 function colorSelect(val, name, bid, extra) {
@@ -984,6 +1034,29 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 })();
 
+// ── Karten auf- und zuklappen ─────────────────────────────────────────────────
+const AUF_PFEIL = '<button type="button" class="auf-pfeil" aria-expanded="false" aria-label="Einstellungen zeigen"></button>';
+function karteOeffnen(karte, offen) {
+  karte.classList.toggle('open', offen);
+  karte.querySelector('.auf-pfeil').setAttribute('aria-expanded', String(offen));
+  zuklappKnopfPruefen();
+}
+// Dasselbe für einen Baustein in einem Behälter.
+function unterkarteOeffnen(karte, offen) {
+  karte.querySelector('.js-aufklappteil').style.display = offen ? 'block' : 'none';
+  karte.querySelector('.auf-pfeil').setAttribute('aria-expanded', String(offen));
+}
+// Ein neuer Baustein steht gleich offen da — ausgefüllt werden muss er ohnehin.
+function neuenZeigen(b) {
+  const sel = CSS.escape(b.id);
+  const oben = document.querySelector(`#block-list > .block-card[data-bid="${sel}"]`);
+  const karte = oben || document.querySelector(`.col-block-item[data-bid="${sel}"]`);
+  if (!karte) return;
+  if (oben) karteOeffnen(karte, true); else unterkarteOeffnen(karte, true);
+  kindListen(b).forEach(k => renderColBlocks(b, k));
+  karte.scrollIntoView({block: 'nearest'});
+}
+
 // ── Render block card ─────────────────────────────────────────────────────────
 function renderCard(b, container, listRef) {
   const card = document.createElement('div');
@@ -998,17 +1071,17 @@ function renderCard(b, container, listRef) {
   const header = document.createElement('div');
   header.className = 'block-card-header';
   header.innerHTML = `
+    ${AUF_PFEIL}
     <span class="block-type-badge">${esc(TYPE_LABELS[b.type] || b.type)}</span>
-    <span style="flex:1;font-size:12px;color:#6b7280;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(blockSummary(b))}</span>
+    <span class="block-summe" style="flex:1;font-size:12px;color:#6b7280;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(blockSummary(b))}</span>
     <span style="display:flex;gap:3px">
       <button onclick="moveBlock(event,'${escJsAttr(b.id)}',-1)" ${pfeilAttr(idx > 0, 'Nach oben')} style="${pfeilStyle(idx > 0)}">↑</button>
       <button onclick="moveBlock(event,'${escJsAttr(b.id)}',1)"  ${pfeilAttr(idx < anzahl - 1, 'Nach unten')} style="${pfeilStyle(idx < anzahl - 1)}">↓</button>
       <button onclick="deleteBlock(event,'${escJsAttr(b.id)}')" title="Löschen" style="${iconBtnStyle('#dc2626')}">✕</button>
     </span>`;
   header.addEventListener('click', e => {
-    if (e.target.tagName === 'BUTTON') return;
-    card.classList.toggle('open');
-    zuklappKnopfPruefen();
+    if (e.target.closest('button:not(.auf-pfeil)')) return;
+    karteOeffnen(card, !card.classList.contains('open'));
   });
   card.appendChild(header);
 
@@ -1072,8 +1145,8 @@ const PERSON_TYPEN = ['name_field', 'field', 'address', 'phone', 'mobile', 'emai
 // Anfangszustand.
 const _offeneAufklapper = new Set();
 
-function behaelterEinstellungen(bid, titel, inhalt) {
-  const schluessel = `${bid}:einstellungen`;
+function behaelterEinstellungen(bid, titel, inhalt, art = 'einstellungen') {
+  const schluessel = `${bid}:${art}`;
   const offen = _offeneAufklapper.has(schluessel) ? ' open' : '';
   return `<details class="behaelter-einstellungen" data-aufklapper="${escAttr(schluessel)}"${offen}>`
     + `<summary>${esc(titel)}</summary>`
@@ -1163,15 +1236,19 @@ function buildBlockForm(b) {
   const anzeigeZeile = (leerHinweis) =>
     row('Anzeigetext', txt('label', b.label, leerHinweis));
 
-  // Schriftschnitt-Zeilen, gemeinsam fuer Feld-, Anschrift- und Link-Bloecke.
+  // Selten gebraucht, für alle Bausteine gleich: steht zugeklappt am Ende unter
+  // „Weitere Einstellungen“ (Schriftschnitt, „Anzeigen wenn“, „Verschieben nach“).
+  let weitere = '';
   // Fett/Kursiv/Unterstrichen an EINER Stelle — `fett === null` lässt Fett weg
   // (Grußformel), der Name ist ohne Angabe fett.
-  const schnittZeilen = (fett = b.bold) =>
-    (fett === null ? '' : row('Fett', chk('bold', fett)))
-    + row('Kursiv', chk('italic', b.italic))
-    + row('Unterstrichen', chk('underline', b.underline));
+  const schnittWeiter = (fett = b.bold) => {
+    weitere += (fett === null ? '' : row('Fett', chk('bold', fett)))
+      + row('Kursiv', chk('italic', b.italic))
+      + row('Unterstrichen', chk('underline', b.underline));
+  };
   const stilZeilen = (mitFarbe, farbVorgabe) => {
-    let r = schnittZeilen();
+    let r = '';
+    schnittWeiter();
     if (mitFarbe) r += row('Farbe', colorSelect(b.color || farbVorgabe, 'color', b.id));
     return r + row('Größe', txt('size', b.size, 'z.B. 10pt'));
   };
@@ -1180,17 +1257,17 @@ function buildBlockForm(b) {
     rows += row('Text', txt('text', b.text, 'Freundliche Grüße'));
     rows += row('Farbe', colorSelect(b.color||'base','color',b.id));
     rows += row('Größe', txt('size', b.size, 'z.B. 10pt'));
-    rows += schnittZeilen(null);
+    schnittWeiter(null);
   } else if (t === 'spacer') {
     rows += row('Höhe (px)', txt('height', b.height, '8'));
   } else if (t === 'name_field') {
-    rows += schnittZeilen(b.bold !== false);
+    schnittWeiter(b.bold !== false);
     rows += row('Farbe', colorSelect(b.color||'base','color',b.id));
     rows += row('Größe', txt('size', b.size, ''));
   } else if (t === 'field') {
-    rows += row('Entra-Feld', fieldSelect(b.field||'jobTitle','field',b.id));
+    rows += row('Feld', fieldSelect(b.field||'jobTitle','field',b.id));
     rows += row('Präfix', txt('prefix', b.prefix, 'z.B. Abt.:'));
-    rows += schnittZeilen();
+    schnittWeiter();
     rows += row('Farbe', colorSelect(b.color||'muted','color',b.id));
     rows += row('Größe', txt('size', b.size, ''));
   } else if (t === 'address') {
@@ -1201,8 +1278,7 @@ function buildBlockForm(b) {
     rows += row('Land anzeigen', chk('show_country', b.show_country));
     rows += stilZeilen(true, 'muted');
     rows += `<p style="font-size:11px;color:#6b7280;margin:4px 0 0">
-      Aus den Entra-Feldern <code>streetAddress</code>, <code>postalCode</code>, <code>city</code>
-      (und <code>country</code>). Fehlende Angaben lassen keine Kommas oder Lücken zurück —
+      Aus Straße, PLZ und Ort (und Land) in Microsoft Entra. Fehlende Angaben lassen keine Kommas oder Lücken zurück —
       ist gar nichts hinterlegt, entfällt der Block.
       Zweizeilig: Straße, darunter „PLZ Ort". Einzeilig: alles mit Komma getrennt.</p>`;
   } else if (t === 'divider') {
@@ -1225,35 +1301,28 @@ function buildBlockForm(b) {
     rows += stilZeilen(true, 'link');
   } else if (t === 'logo') {
     const isEmbed = (b.url||'').startsWith('data:');
-    const previewImg = isEmbed
-      ? `<img src="${escAttr(b.url)}" style="max-width:80px;max-height:40px;display:block;margin-top:4px;border:1px solid #e2e8f0;border-radius:3px">`
-      : '';
+    const urlId = 'feld-' + (++_feldNr);
     rows += `<div class="prop-row">
-      <label>Bild-Quelle</label>
+      <label>Bild</label>
       <div>
-        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;color:#1e40af">
-          <input type="file" accept="image/*" data-bid="${escAttr(b.id)}" onchange="logoFileUpload(this)" style="display:none">
-          📁 Datei einbetten (Base64)
-        </label>
-        <span style="font-size:11px;color:#6b7280;display:block;margin:2px 0 6px">
-          ${isEmbed ? '✓ Eingebettet (Base64 Data-URI)' : 'oder URL eingeben:'}
-        </span>
-        ${isEmbed ? '' : `<input spellcheck="false" autocorrect="off" autocapitalize="none" type="text" name="url" value="${escAttr(b.url||'')}" placeholder="https://…/logo.png"
-          data-bid="${escAttr(b.id)}" onchange="blockPropChange(this)"
-          style="padding:4px 6px;border:1px solid #d1d5db;border-radius:4px;font-size:12px;width:100%;box-sizing:border-box">`}
-        ${previewImg}
+        ${isEmbed ? `<img src="${escAttr(b.url)}" alt="" style="max-width:80px;max-height:40px;display:block;margin-bottom:4px;border:1px solid #e2e8f0;border-radius:3px">` : ''}
         ${isEmbed ? `<input type="hidden" data-bild-kennung value="${escAttr(_bildKennung(b.url))}">` : ''}
-        ${isEmbed ? `<span class="hint" data-bild-hinweis style="display:block;margin:4px 0 0">${esc(_bildHinweise[b.id] || ('Eingebettet: ' + bildGroesseText(_bildBytesAusDataUrl(b.url))))}</span>` : ''}
-        ${isEmbed ? `<button type="button" class="btn secondary btn-sm" style="margin-top:6px"
-          onclick="logoVerkleinern('${escJsAttr(b.id)}')"
-          title="Auf etwa die doppelte Anzeigebreite verkleinern und als JPG bzw. PNG neu speichern">Verkleinern</button>` : ''}
-        ${isEmbed ? `<button type="button" class="btn danger btn-sm" onclick="logoClear('${escJsAttr(b.id)}')"
-          style="margin-top:6px">Einbettung entfernen</button>` : ''}
+        ${isEmbed ? `<span class="hint" data-bild-hinweis style="display:block;margin:0 0 6px">${esc('Bild ist in der Signatur enthalten ('
+          + bildGroesseText(_bildBytesAusDataUrl(b.url)) + ').' + (_bildHinweise[b.id] ? ' ' + _bildHinweise[b.id] : ''))}</span>` : ''}
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn secondary btn-sm" onclick="this.nextElementSibling.click()">Bild auswählen</button>
+          <input type="file" accept="image/*" data-bid="${escAttr(b.id)}" onchange="logoFileUpload(this)" style="display:none">
+          ${isEmbed ? `<button type="button" class="btn secondary btn-sm" onclick="logoVerkleinern('${escJsAttr(b.id)}')"
+            title="Auf etwa die doppelte Anzeigebreite verkleinern und als JPG bzw. PNG neu speichern">Verkleinern</button>
+          <button type="button" class="btn danger btn-sm" onclick="logoClear('${escJsAttr(b.id)}')">Bild entfernen</button>` : ''}
+        </div>
+        ${isEmbed ? '' : `<label for="${urlId}" style="display:block;margin:8px 0 2px">oder Internetadresse des Bildes</label>
+        <input id="${urlId}" spellcheck="false" autocorrect="off" autocapitalize="none" type="text" name="url" value="${escAttr(b.url||'')}" placeholder="https://…/logo.png"
+          data-bid="${escAttr(b.id)}" onchange="blockPropChange(this)">`}
       </div>
     </div>`;
     rows += row('Breite (px)', txt('width', b.width, '100'));
     rows += row('Link (optional)', txt('link', b.link, 'https://… oder {' + '{ user.website }}'));
-    rows += `<p style="font-size:11px;color:#6b7280;margin:4px 0 0">Eingebettete Logos werden als Base64-Data-URI gespeichert — identisch zur Standard-Signatur, kein CID.</p>`;
   } else if (t === 'booking_link') {
     rows += praefixZeile('z.B. Termine:');
     rows += anzeigeZeile('leer = "Termin buchen"');
@@ -1273,7 +1342,7 @@ function buildBlockForm(b) {
       <input type="text" name="font" value="${escAttr(b.font||'')}" placeholder="z.B. Lato, Arial, sans-serif"
         data-bid="${escAttr(b.id)}" onchange="blockPropChange(this)"${schriftIstVorgabe(b.font, true) ? ' hidden' : ''}>
     </span>`);
-    rows += schnittZeilen();
+    schnittWeiter();
     rows += row('Ausrichtung', `<select name="align" data-bid="${escAttr(b.id)}" onchange="blockPropChange(this)">`
       + [['','links (Vorgabe)'],['center','zentriert'],['right','rechts']]
         .map(([v,l]) => `<option value="${v}"${(b.align||'')===v?' selected':''}>${esc(l)}</option>`).join('')
@@ -1358,9 +1427,8 @@ function buildBlockForm(b) {
       ${unterPicker(b.id, 'children', KASTEN_TYPEN)}
     </div>`;
   }
-  rows += bedingungZeile(b);
-  rows += verschiebeZeile(b);
-  return rows;
+  weitere += bedingungZeile(b) + verschiebeZeile(b);
+  return rows + behaelterEinstellungen(b.id, 'Weitere Einstellungen', weitere, 'weitere');
 }
 
 // Zeile des Eigenschaftenbereichs. Die Beschriftung gehört zum ersten Feld der Zeile (Klick darauf, Vorleseprogramme).
@@ -1418,7 +1486,7 @@ function zuklappKnopfPruefen() {
 
 window.alleBausteineZuklappen = function() {
   document.querySelectorAll('#block-list .block-card.open')
-          .forEach(k => k.classList.remove('open'));
+          .forEach(k => karteOeffnen(k, false));
   // Die Aufklapper der Behälter mit: sonst stünden sie beim nächsten Öffnen
   // einer Karte wieder offen, obwohl gerade „alles zuklappen" gedrückt wurde.
   _offeneAufklapper.clear();
@@ -1444,8 +1512,9 @@ function renderColBlocks(parent, side) {
     const hdr = document.createElement('div');
     hdr.style.cssText = 'display:flex;align-items:center;gap:6px;padding:6px 8px;cursor:pointer';
     hdr.innerHTML = `
+      ${AUF_PFEIL}
       <span class="block-type-badge">${esc(TYPE_LABELS[b.type]||b.type)}</span>
-      <span style="flex:1;min-width:0;font-size:11px;color:#6b7280;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(blockSummary(b))}</span>
+      <span class="block-summe" style="flex:1;min-width:0;font-size:11px;color:#6b7280;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(blockSummary(b))}</span>
       <button onclick="moveColBlock(event,'${escJsAttr(parent.id)}','${escJsAttr(side)}','${escJsAttr(b.id)}',-1)" ${pfeilAttr(idx > 0, 'Hoch')}
         style="${pfeilStyle(idx > 0)}">↑</button>
       <button onclick="moveColBlock(event,'${escJsAttr(parent.id)}','${escJsAttr(side)}','${escJsAttr(b.id)}',1)" ${pfeilAttr(idx < list.length - 1, 'Runter')}
@@ -1460,8 +1529,8 @@ function renderColBlocks(parent, side) {
     body.querySelectorAll('[data-bid]').forEach(el => el.dataset.bid = b.id);
 
     hdr.addEventListener('click', e => {
-      if (e.target.tagName === 'BUTTON') return;
-      body.style.display = body.style.display === 'none' ? 'block' : 'none';
+      if (e.target.closest('button:not(.auf-pfeil)')) return;
+      unterkarteOeffnen(wrap, body.style.display === 'none');
       // Ist der Unterblock selbst ein Behälter, dessen Listen mitzeichnen
       kindListen(b).forEach(k => renderColBlocks(b, k));
     });
@@ -1469,6 +1538,9 @@ function renderColBlocks(parent, side) {
     wrap.appendChild(hdr);
     wrap.appendChild(body);
     container.appendChild(wrap);
+    // Felder verschachtelter Behälter gleich mit: kämen sie erst beim Aufklappen dazu, hielte die
+    // Speichern-Wache das blosse Ansehen für eine Änderung.
+    kindListen(b).forEach(k => renderColBlocks(b, k));
   });
 }
 
@@ -1498,6 +1570,7 @@ window.addColBlock = function(parentId, side, type) {
   parent[side].push(b);
   // Nur die Unterlisten neu zeichnen — renderBlockList() klappt die Karte zu
   kindListen(parent).forEach(k => renderColBlocks(parent, k));
+  neuenZeigen(b);
 };
 
 window.deleteColBlock = function(e, parentId, side, blockId) {
@@ -1617,10 +1690,10 @@ function _blockKarte(bid) {
   const sel = CSS.escape(bid);
   const oben = document.querySelector(`.block-card[data-bid="${sel}"]`);
   if (oben) return {koerper: oben.querySelector('.block-card-body'),
-                    summe: oben.querySelector('.block-card-header span:nth-child(2)')};
+                    summe: oben.querySelector('.block-summe')};
   const unter = document.querySelector(`.col-block-item[data-bid="${sel}"]`);
-  if (unter) return {koerper: unter.querySelector('div:last-child'),
-                     summe: unter.querySelector('div:first-child span:nth-child(2)')};
+  if (unter) return {koerper: unter.querySelector('.js-aufklappteil'),
+                     summe: unter.querySelector('.block-summe')};
   return null;
 }
 
@@ -2203,6 +2276,18 @@ async function loadMeta() {
 }
 
 // ── Template management ───────────────────────────────────────────────────────
+// Menü „Weitere Aktionen“: schließt bei einem Klick daneben, mit Esc, und wenn eine Aktion ein Fenster öffnet.
+// Sonst bleibt es offen, damit der gedrückte Eintrag seinen Fortschritt zeigen kann.
+const _aktionenMenue = document.getElementById('weitere-aktionen');
+document.addEventListener('click', e => {
+  if (!_aktionenMenue.contains(e.target) || e.target.closest('#import-knopf, #export-knopf')) _aktionenMenue.open = false;
+});
+_aktionenMenue.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !_aktionenMenue.open) return;
+  _aktionenMenue.open = false;
+  _aktionenMenue.querySelector('summary').focus();
+});
+
 window.switchTemplate = function(name) {
   window.location.href = '/template?name=' + encodeURIComponent(name);
 };
@@ -2215,8 +2300,18 @@ window.createNewTemplate = function() {
   document.getElementById('neu-name').value = '';
   neuNameZeigen();
   document.getElementById('neu-kind').value = 'signatur';
+  musterFuellen();
   document.getElementById('neu-modal').style.display = 'flex';
   document.getElementById('neu-name').focus();
+};
+// Mitgelieferte Beispiele je Art; das erste ist vorgewählt, „Leer“ steht am Ende.
+// Gibt es für eine Art keine (Abwesenheit), entfällt die Zeile und es beginnt leer.
+const MUSTER = {{ muster | tojson }};
+window.musterFuellen = function() {
+  const liste = MUSTER[document.getElementById('neu-kind').value] || [];
+  document.getElementById('neu-muster').innerHTML = liste.concat([['', 'Leer']])
+    .map(([wert, text]) => `<option value="${escAttr(wert)}">${esc(text)}</option>`).join('');
+  document.getElementById('neu-muster-zeile').hidden = !liste.length;
 };
 window.neuSchliessen = function() {
   document.getElementById('neu-modal').style.display = 'none';
@@ -2239,7 +2334,8 @@ window.neuAnlegen = async function() {
     if (['default', 'signature', 'standard'].indexOf(safe.toLowerCase()) !== -1) { zeige('„' + safe + '“ ist der Standardvorlage vorbehalten.'); return; }
     // Erst anlegen, dann hin: Sonst steht die Vorlage nicht in der Auswahl, und
     // wer zwischendurch wegnavigiert, findet seine Arbeit nicht wieder.
-    const d = await postJSON('/api/templates/' + encodeURIComponent(safe) + '/create', {kind: kind});
+    const d = await postJSON('/api/templates/' + encodeURIComponent(safe) + '/create',
+                             {kind: kind, muster: feldWert('neu-muster')});
     if (!d.ok) { zeige('Fehler: ' + (d.detail || d.error || 'Unbekannt')); return; }
     window.location.href = '/template?name=' + encodeURIComponent(d.name);
   });

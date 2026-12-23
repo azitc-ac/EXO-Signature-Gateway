@@ -285,13 +285,13 @@ def test_mitgelieferte_nachrichten_bestehen_die_pruefung(schluessel):
 def test_editor_einer_nachricht_ohne_signatur_hinweise(klient):
     c, _ = klient
     s = c.get("/template?name=usermail_portal_notification").text
-    assert "bearbeiter.…" not in s and "Vier Namensräume" not in s
+    assert "baukasten-variablen-hilfe" not in s and "Vier Namensräume" not in s
     assert 'let TEMPLATE_KIND = "usermail"' in s
     assert "„usermail_portal_notification“" not in s
     assert "addBlock('name_field')\"" not in s and "addBlock('text')\"" in s
     assert "raw-save-btn\"" not in s
     signatur = c.get("/template").text
-    assert "bearbeiter.…" in signatur and "addBlock('name_field')\"" in signatur and 'id="raw-save-btn"' in signatur
+    assert "baukasten-variablen-hilfe" in signatur and "addBlock('name_field')\"" in signatur and 'id="raw-save-btn"' in signatur
 
 
 # ── Quelltext ────────────────────────────────────────────────────────────────

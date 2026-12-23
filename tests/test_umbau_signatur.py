@@ -93,3 +93,10 @@ def test_eigene_variable_nennt_nur_die_zwei_heutigen_schreibweisen():
                                    "festschreiben", "loop-kennung"])
 def test_bisherige_sprungziele_gibt_es_weiter(anker):
     assert VORLAGE.count(f'id="{anker}"') == 1
+
+
+def test_felder_heissen_wie_im_editor():
+    from webui.routen.settings import VARIABLEN_NAME
+    editor = (WURZEL / "app/webui/templates/template_editor.html").read_text(encoding="utf-8")
+    block = editor[editor.index("const FELD_TEXT = "):]
+    assert dict(re.findall(r"\['(\w+)', '([^']+)'\]", block[:block.index("]);")])) == VARIABLEN_NAME

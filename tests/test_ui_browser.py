@@ -2811,7 +2811,6 @@ def test_webmail_hat_konto_menue(browser, server, monkeypatch):
 def test_lange_eingabe_breit_hoch_und_gross_bearbeitbar(seite, typ, feld, breite):
     pg = seite("/template", breite=breite)
     pg.evaluate("t => addBlock(t)", typ)
-    pg.locator(".block-card").last.locator(".block-type-badge").click()
     karte = pg.locator(".block-card").last
     ta = karte.locator(f"textarea[name={feld}]")
     mass = ta.evaluate("""el => {
@@ -2927,9 +2926,11 @@ def test_farbfeld_bekommt_nie_base(seite, monkeypatch, tmp_path):
     import re as _re
     assert werte and all(_re.fullmatch(r"#[0-9a-fA-F]{6}", v or "") for v in werte), werte
     assert not warnungen, warnungen
-    # Kurzhilfe zu den Variablen steht auch im Baukasten
+    # Auch der Baukasten sagt, woher die Angaben kommen, und führt zu den Variablen
     assert pg.is_visible("#baukasten-variablen-hilfe")
-    assert "custom_b" in pg.text_content("#baukasten-variablen-hilfe")
+    assert "Microsoft Entra" in pg.text_content("#baukasten-variablen-hilfe")
+    ziele = pg.eval_on_selector_all("#baukasten-variablen-hilfe a", "l => l.map(a => a.getAttribute('href'))")
+    assert ziele[0] == "/settings/signature#variablen-uebersicht" and ziele[1].endswith("hintergruende.md#signatur-variablen")
 
 
 # ── Baukasten: Schriftart-Auswahl, bearbeiter.-Vorschläge, Vorschau „Schreibt“ ──
@@ -3001,7 +3002,6 @@ def test_schriftart_auswahl_mit_freitext(seite, monkeypatch, tmp_path):
 def test_vorschlag_kennt_bearbeiter(seite):
     pg = seite("/template", breite=1280)
     pg.evaluate("() => addBlock('text')")
-    pg.locator(".block-card").last.locator(".block-type-badge").click()
     ta = pg.locator(".block-card").last.locator("textarea[name=text]")
     ta.click()
     ta.press_sequentially("{{ bearbeiter.disp")
@@ -3017,7 +3017,6 @@ def test_vorschlag_setzt_klammern(seite):
     """Außerhalb eines Ausdrucks setzt der Vorschlag `{{ … }}` selbst (v1.12.106)."""
     pg = seite("/template", breite=1280)
     pg.evaluate("() => addBlock('text')")
-    pg.locator(".block-card").last.locator(".block-type-badge").click()
     ta = pg.locator(".block-card").last.locator("textarea[name=text]")
     ta.click()
     ta.press_sequentially("Von: bearbeiter.disp")
@@ -3554,6 +3553,7 @@ def test_vorlagen_importieren_mit_auswahl(seite, monkeypatch, tmp_path, breite):
     datei = tmp_path.parent / f"paket-{breite}.zip"
     datei.write_bytes(paket.getvalue())
     pg = seite("/template?name=default", breite=breite)
+    pg.click("#weitere-aktionen > summary")
     pg.click("#import-knopf")
     pg.set_input_files("#import-dateien", str(datei))
     pg.wait_for_selector("#import-tbody tr")
@@ -3587,6 +3587,7 @@ def test_vorlagen_exportieren_als_zip(seite, monkeypatch, tmp_path):
     monkeypatch.setattr(config, "TEMPLATE_DIR", str(tmp_path))
     signature_engine._reload_env()
     pg = seite("/template?name=default", breite=1280)
+    pg.click("#weitere-aktionen > summary")
     pg.click("#export-knopf")
     pg.click("#export-modal button:has-text('Keine')")
     pg.check("#export-liste .export-an[value='Kompakt']")

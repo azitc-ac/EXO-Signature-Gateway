@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.107 — 2026-12-23 — Signatur-Editor leichter zu bedienen
+
+- „Neue Vorlage“ beginnt mit einem fertigen Beispiel, das du anpasst: „Mit Logo“, „Kompakt“ oder „Minimal“, auch für Banner und Disclaimer. „Leer“ gibt es weiter.
+- Die Felder heißen Position, Abteilung und Firma statt jobTitle, department und companyName. Gespeicherte Vorlagen ändern sich dadurch nicht.
+- Neue Bausteine stehen gleich offen da. Seltenes wie „Anzeigen wenn“ liegt unter „Weitere Einstellungen“, „Signatur einrahmen“ am Ende der Bausteinliste. Beim Baustein „Logo / Bild“ wählst du direkt eine Datei oder gibst eine Internetadresse an.
+- Im Kopf steht, wer die Vorlage benutzt. Duplizieren, Umbenennen, Importieren, Exportieren und Löschen findest du unter „Weitere Aktionen“.
+- Die Rückfrage vor dem Löschen zeigte bei Gruppen-Richtlinien ein „?“ statt des Namens.
+
+**Zu tun:** Nichts.
+
 ## v1.17.106 — 2026-12-23 — Ausfallschutz und SMTP-Relay klarer aufgebaut
 
 - EXO-Ausfallschutz hat zwei Reiter: „Ernstfall“ mit Ausrufen, Bereitschaft und Zurückspielen, „Vorbereiten“ mit der Einrichtung in nummerierten Schritten. Ist der Notfall ausgerufen oder die Kopie gesperrt, öffnet sich „Ernstfall“ von selbst, und die Passphrase gibst du dort ganz oben ein.

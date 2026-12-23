@@ -141,25 +141,71 @@ def _vorlagenverweise_umbenennen(alt: str, neu: str) -> dict:
     return geaendert
 
 
+def _anzahl_postfaecher(n: int) -> str:
+    return f"{n:,}".replace(",", ".") + (" Postfach" if n == 1 else " Postfächer")
+
+
 def _verwendung(name: str) -> list[str]:
-    """Wo eine Vorlage in Gebrauch ist, in Worten — für die Rückfrage vor dem Löschen. Dieselben Orte wie beim
-    Umbenennen (`_vorlagenverweise_umbenennen`)."""
+    """Wo eine Vorlage in Gebrauch ist, in Worten — für die Zeile „Benutzt von“ und die Rückfrage vor dem Löschen.
+
+    Kampagnen und Richtlinien nach ihrem Eintrag (dieselben Orte wie `_vorlagenverweise_umbenennen`). Die Postfächer
+    nach der Entscheidung in `policies`: Gezählt wird, für wen die Vorlage GILT, auch wenn sie aus einer Richtlinie
+    kommt. Ein eigener Eintrag, der gerade nicht gilt (festgeschrieben oder ohne Signatur), steht gesondert dabei."""
     import banner_campaigns
     import policies
-    import signature_engine
-    felder = ["template" if s == "sig" else f"{s}_template" for s in signature_engine.SLOT_ART if s != "addin"]
+    import verarbeitung
     trifft = lambda w: w == name or (isinstance(w, list) and name in w)                       # noqa: E731
     aus = [f"Kampagne „{c.get('name') or c.get('id')}“" for c in banner_campaigns.liste() if c.get("banner") == name]
     tp = settings_store.get("TEMPLATE_POLICIES")
-    if isinstance(tp, dict) and any(trifft(tp.get(s)) for s in signature_engine.SLOT_ART):
+    if isinstance(tp, dict) and any(trifft(w) for w in policies._std_aus({}, tp).values()):
         aus.append("Standardrichtlinie")
-    aus += [f"Richtlinie „{r.get('name') or r.get('gruppe') or '?'}“" for r in policies.regeln(settings_store.get("CUSTOM_POLICIES") or [])
-            if any(trifft(w) for w in r["vorlagen"].values())]
-    n = sum(1 for c in (settings_store.get("MAILBOX_CONFIG") or {}).values() if isinstance(c, dict)
-            and (any(c.get(f) == name for f in felder) or name in (c.get("addin_templates") or [])))
-    if n:
-        aus.append(f"{n} Postfach" if n == 1 else f"{n} Postfächer")
+    gruppen = [r["group_name"] for r in policies.regeln(settings_store.get("CUSTOM_POLICIES") or [])
+               if any(trifft(w) for w in r["vorlagen"].values())]
+    aus += [f"Richtlinie „{g}“" for g in gruppen] if len(gruppen) <= 3 else [f"{len(gruppen)} Gruppen-Richtlinien"]
+
+    mc = {k: c for k, c in (settings_store.get("MAILBOX_CONFIG") or {}).items() if isinstance(c, dict)}
+    # Schlüssel ist die Adresse, bei Alteinträgen eine Kennung mit der Adresse in `primary`.
+    adresse = {k: k if "@" in k else (c.get("primary") or "") for k, c in mc.items()}
+    standard, fest = policies.standards_und_fest_alle(set(adresse.values()), mc)
+    gilt = waehlbar = ruht = 0
+    for k, c in mc.items():
+        std, fst = standard[adresse[k]], fest[adresse[k]]
+        im_einsatz = [s for s in policies.ALLE_SLOTS
+                      if (verarbeitung.aktiv(c) if s == "oof" else c.get("sig"))
+                      and trifft(policies._wirksam(s, std, fst, c))]
+        if any(s != "addin" for s in im_einsatz):
+            gilt += 1
+        elif im_einsatz:
+            waehlbar += 1
+        elif any(trifft(c.get(f)) for f in policies.SLOT_FELD.values()):
+            ruht += 1
+    if gilt:
+        aus.append(_anzahl_postfaecher(gilt))
+    if waehlbar:
+        aus.append(f"{_anzahl_postfaecher(waehlbar)} (im Add-in wählbar)")
+    if ruht:
+        aus.append(f"{_anzahl_postfaecher(ruht)} (gewählt, gilt dort gerade nicht)")
     return aus
+
+
+# Mitgelieferte Beispiele, mit denen eine neue Vorlage beginnen kann: Art → [(Datei in app/seed_templates, Anzeige)].
+# Das erste ist vorgewählt. Vollständigkeit: tests/test_umbau_editor.py.
+MUSTER = {
+    "signatur": [("Mit_Logo", "Mit Logo"), ("Kompakt", "Kompakt"), ("Minimal", "Minimal")],
+    "banner": [("Banner", "Hinweis"), ("Demo-Banner", "Neuigkeit mit Link")],
+    "disclaimer": [("Disclaimer", "Vertraulichkeitshinweis")],
+}
+
+
+def _muster_meta(muster: str, kind: str) -> dict:
+    """Bausteine eines mitgelieferten Beispiels — aus dem Auslieferungsstand, nicht aus der (vielleicht geänderten)
+    Vorlage gleichen Namens. KeyError, wenn es für diese Art kein solches Beispiel gibt."""
+    if muster not in dict(MUSTER.get(kind, [])):
+        raise KeyError(muster)
+    import template_seed
+    meta = _json_mod.loads((Path(template_seed.SEED_DIR) / f"{muster}.meta.json").read_text(encoding="utf-8"))
+    return {**meta, "kind": kind}
+
 
 def _usermail_liste() -> list[dict]:
     """Die bekannten Nachrichten an Postfachinhaber für die Auswahl im Editor."""
@@ -267,8 +313,8 @@ async def api_rename_template(name: str, request: Request, _=Depends(_check_auth
 
 @router.post("/api/templates/{name}/create")
 async def api_create_template(name: str, request: Request, _=Depends(_check_auth)):
-    """Leere Vorlage einer gewählten Art anlegen, damit sie sofort in der
-    passenden Auswahl steht.
+    """Vorlage einer gewählten Art anlegen, damit sie sofort in der passenden
+    Auswahl steht — leer oder, mit `muster`, als Kopie eines mitgelieferten Beispiels (`MUSTER`).
 
     Entstuende auf der Platte erst beim ersten Speichern etwas, tauchte die
     Vorlage erst dann in der Liste auf — wer zwischendurch wegnavigiert,
@@ -296,15 +342,25 @@ async def api_create_template(name: str, request: Request, _=Depends(_check_auth
     if (verz / f"{safe}.html").exists():
         raise HTTPException(409, f"Es gibt bereits eine Vorlage '{safe}'.")
 
-    (verz / f"{safe}.html").write_text("", encoding="utf-8")
-    # Meta mit der Art anlegen (leerer Baukasten). So steht die Vorlage sofort in
+    muster = str(daten.get("muster") or "")
+    meta, html = {"version": 1, "kind": kind, "blocks": []}, ""
+    if muster:
+        import template_builder
+        try:
+            meta = _muster_meta(muster, kind)
+        except KeyError:
+            raise HTTPException(400, "Dieses Beispiel gibt es für die gewählte Art nicht.")
+        html = template_builder.render_html(meta)
+
+    (verz / f"{safe}.html").write_text(html, encoding="utf-8")
+    # Meta mit der Art anlegen (ohne Beispiel: leerer Baukasten). So steht die Vorlage sofort in
     # der richtigen Liste, noch bevor der Baukasten das erste Mal gespeichert hat.
     import json as _json
     (verz / f"{safe}.meta.json").write_text(
-        _json.dumps({"version": 1, "kind": kind, "blocks": []}, ensure_ascii=False, indent=2),
+        _json.dumps(meta, ensure_ascii=False, indent=2),
         encoding="utf-8")
     signature_engine._reload_env()
-    log.info("Template '%s' (Art %s) angelegt (leer) von %s", safe, kind, _)
+    log.info("Template '%s' (Art %s) angelegt (Beispiel: %s) von %s", safe, kind, muster or "leer", _)
     return JSONResponse({"ok": True, "name": safe, "kind": kind})
 
 @router.post("/api/templates/{name}/duplicate")
@@ -768,6 +824,8 @@ def _editor_seite(request: Request, name: str, fehler: str = "", eingabe: dict |
             "active": "template",
             "saved": request.query_params.get("saved"),
             "current_template": name,
+            "benutzt_von": [] if _usermail_key(fname) else _verwendung(name),
+            "muster": MUSTER,
             "template_gruppen": template_gruppen,
             "template_kind": template_kind,
             "custom_vars": custom_vars,

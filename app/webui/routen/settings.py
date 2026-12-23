@@ -255,13 +255,13 @@ async def settings_page(request: Request, user: str = Depends(_require_admin)):
     )
 
 
-# Deutsche Bezeichnung je Feld aus template_builder.USER_FELDER (Einstellungen → Signatur).
+# Deutsche Bezeichnung je Feld aus template_builder.USER_FELDER, wie im Editor (FELD_TEXT in template_editor.html).
 VARIABLEN_NAME = {
-    "displayName": "Name", "givenName": "Vorname", "surname": "Nachname", "jobTitle": "Position",
+    "displayName": "Anzeigename", "givenName": "Vorname", "surname": "Nachname", "jobTitle": "Position",
     "department": "Abteilung", "companyName": "Firma", "mail": "E-Mail-Adresse", "phone": "Telefon",
-    "mobilePhone": "Mobiltelefon", "officeLocation": "Büro", "streetAddress": "Straße und Hausnummer",
-    "postalCode": "Postleitzahl", "city": "Ort", "state": "Bundesland", "country": "Land",
-    "website": "Webseite", "bookingsUrl": "Link zur Terminbuchung (Bookings)",
+    "mobilePhone": "Mobil", "officeLocation": "Standort", "streetAddress": "Straße",
+    "postalCode": "PLZ", "city": "Ort", "state": "Bundesland", "country": "Land",
+    "website": "Webseite", "bookingsUrl": "Buchungslink",
 }
 
 
