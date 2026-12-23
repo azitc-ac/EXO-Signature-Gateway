@@ -496,7 +496,8 @@ class Verzeichnis:
         try:
             self.c = ldap3.Connection(server, user=benutzer, password=kennwort,
                                       authentication=ldap3.SIMPLE, auto_bind=False,
-                                      receive_timeout=ZEITLIMIT_S, raise_exceptions=False)
+                                      receive_timeout=ZEITLIMIT_S, raise_exceptions=False,
+                                      auto_referrals=False)   # sonst ginge das Kennwort an den Server, den ein Verweis nennt
             if not self.c.bind():
                 raise BereichFehler("anmeldung", "Anmeldung am Domänencontroller abgelehnt "
                                     f"({_schwaerzen(self.c.result.get('description'), kennwort)})")
@@ -539,6 +540,9 @@ class Verzeichnis:
                 continue
             aus.append({"dn": e["dn"], **{k: v for k, v in (e.get("raw_attributes") or {}).items()}})
         r = self.c.result or {}
+        if r.get("result") == 10:
+            raise BereichFehler("konfiguration", f"Der Domänencontroller führt „{basis or self.basis}“ nicht selbst. "
+                                "Trag die Basis-DN seiner Domäne ein oder einen Domänencontroller dieser Domäne.")
         if r.get("result") not in (0, None):
             raise BereichFehler("ldap", _schwaerzen(f"Suche: {r.get('description')}", self._geheim))
         return aus
@@ -1015,7 +1019,7 @@ def basis_aus_verzeichnis() -> str:
                           connect_timeout=ZEITLIMIT_S)
     server.tls = _TlsKontext(host)
     c = ldap3.Connection(server, auto_bind=False, receive_timeout=ZEITLIMIT_S,
-                         raise_exceptions=False)
+                         raise_exceptions=False, auto_referrals=False)
     try:
         c.bind()
         werte = (server.info.other or {}).get("defaultNamingContext") if server.info else None

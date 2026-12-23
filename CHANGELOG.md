@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.134 — 2026-12-24 — Sicherheit: Zugangsdaten gehen nur an den eingetragenen Domänencontroller
+
+- Antwortet ein Domänencontroller mit einem Verweis auf einen anderen Server, folgte das Gateway ihm und meldete sich dort mit denselben Zugangsdaten an, je nach Verweis ohne Verschlüsselung. Dazu kommt es, wenn die eingetragene Basis-DN nicht zu diesem Domänencontroller gehört. Betroffen waren die Notfall-Anmeldung und die Einrichtung des Zugriffsbereichs für Exchange lokal. Jetzt folgt das Gateway keinem Verweis mehr.
+- Passt die Basis-DN nicht, nennt die Einrichtung des Zugriffsbereichs das als Ursache. Bei der Notfall-Anmeldung steht es im Protokoll, und es zählt nicht als Fehlversuch.
+
+**Zu tun:** Nichts. Findet eine Suche danach nichts mehr, trag die Basis-DN der Domäne ein, die dieser Domänencontroller selbst führt.
+
 ## v1.17.133 — 2026-12-24 — Update: Startet die neue Version nicht, kommt die vorige zurück
 
 - Nach einem Update über die Oberfläche prüft der Update-Dienst bis zu drei Minuten lang, ob die neue Version wirklich läuft und gesund ist. Bisher galt es als gelungen, sobald die Befehle durchgelaufen waren.

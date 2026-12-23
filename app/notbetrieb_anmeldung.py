@@ -113,6 +113,7 @@ def _verbinden(e: dict, benutzer: str | None = None, passwort: str | None = None
     conn = ldap3.Connection(server, user=benutzer, password=passwort,
                             authentication=ldap3.SIMPLE if benutzer else ldap3.ANONYMOUS,
                             receive_timeout=ZEITLIMIT_S, raise_exceptions=False, read_only=True,
+                            auto_referrals=False,      # sonst ginge das Kennwort an den Server, den ein Verweis nennt
                             auto_bind=ldap3.AUTO_BIND_NONE)
     try:
         # ldap3 gibt bei open() NICHTS zurück (None) —
@@ -153,6 +154,7 @@ def erreichbar() -> tuple[bool, str]:
 
 # Antworten auf den Bind, die nichts über das Kennwort sagen (RFC 4511: busy, unavailable).
 _DC_GESTOERT = (51, 52)
+_VERWEIS = 10                 # LDAP „referral“: Die Suchbasis liegt nicht auf diesem Domänencontroller
 
 
 def _sid_text(wert) -> str:
@@ -212,6 +214,9 @@ def _ldap_pruefen(benutzer: str, passwort: str, e: dict) -> dict:
         conn.search(e["basis"], f"(&(objectClass=user){filt})",
                     attributes=["mail", "proxyAddresses", "userPrincipalName", "msDS-PrincipalName", "objectSid"],
                     size_limit=20)
+        if (getattr(conn, "result", None) or {}).get("result") == _VERWEIS:
+            log.warning("Notbetrieb-Anmeldung: Der Domänencontroller verweist für die Suchbasis %s auf einen anderen Server", e["basis"])
+            raise NichtGeprueft("Die Anmeldung ist nicht richtig eingerichtet. Bitte wende dich an den Administrator.")
         treffer = [t.entry_attributes_as_dict for t in conn.entries]
         if wer:
             eigene = [t for t in treffer if _ist_konto(t, wer)]
