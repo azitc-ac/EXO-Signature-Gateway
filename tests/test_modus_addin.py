@@ -123,7 +123,7 @@ def test_jede_pruefung_ist_zugeordnet():
              "_implicit_anmeldung", "_addin_rollen", "_addin_bereitgestellt", "_addin_fassung", "_app_bereich", "_rechte_fehlen", "_addin_umstieg", "_addin_knopf_fassung", "_addin_senden_fassung", "_addin_senden_bereitgestellt",
              "_ews_anbindung", "_ews_zuordnung", "_ews_bereich", "_ews_gruppe", "_ews_kontowechsel", "_dynamische_gruppen_stand",
              "_richtlinien_ruhend", "_benachrichtigung", "_anmeldenachweis", "_vertragsbedingungen",
-             "_admin_passwort", "_update_dienst", "_fair_use", "_csp_berichte",
+             "_admin_passwort", "_update_dienst", "_fair_use", "_csp_berichte", "_aenderungsprotokoll",
              "_teams_katalog_signatur", "_teams_katalog_notfall"}
     unentschieden = namen - set(abnahme.NUR_MIT_GATEWAY) - IMMER
     assert not unentschieden, f"Prüfung ohne Entscheidung für den Modus Add-in: {sorted(unentschieden)}"
@@ -155,6 +155,7 @@ def test_aussenerreichbarkeit_und_zertifikat_bleiben_pflicht():
 # datei → (Treffer, Behandlung). „behandelt“: Der Modus „addin“ wird dort
 # ausdrücklich berücksichtigt. „ausnahme“: begründet unverändert richtig.
 STELLEN = {
+    "app/aenderungen_routen.py": (1, "ausnahme: nur der lesbare Name der Einstellung im Änderungsprotokoll"),
     "app/notification.py": (7, "ausnahme: eigene Post (auch Portal-Antworten) geht im Modus smtp über den Smarthost, sonst (auch addin) per Graph; Graph++-Ablage entfällt"),
     "app/exo_gruppen.py": (1, "ausnahme: nur im Modus smtp; addin liefert keine Post"),
     "app/smtp_relay.py": (1, "ausnahme: Relay verlangt smtp, jeder andere Modus lehnt ab"),

@@ -641,6 +641,11 @@ def _aufraeumen_taeglich() -> None:
         relay_stats.aufraeumen()
     except Exception as exc:
         log.warning("scheduler: relay cleanup failed: %s", exc)
+    try:
+        import aenderungsprotokoll
+        aenderungsprotokoll.aufraeumen(int(settings_store.get("AENDERUNGEN_RETENTION_DAYS") or 365))
+    except Exception as exc:                                  # noqa: BLE001
+        log.warning("scheduler: Änderungsprotokoll nicht aufgeräumt: %s", exc)
 
 
 def _run_daily() -> None:

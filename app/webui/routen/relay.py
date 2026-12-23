@@ -20,6 +20,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
+import aenderungsprotokoll
 import coexistence
 import dkim_signatur
 import direktversand
@@ -154,6 +155,7 @@ async def api_relay_identitaet(request: Request, user: str = Depends(_require_ad
     import sende_identitaeten
     daten = await request.json()
     id_ = (daten.get("id") or "").strip()
+    vorher = {i["id"]: i for i in sende_identitaeten.liste()}
     try:
         if id_:
             ok = sende_identitaeten.aktualisieren(
@@ -170,6 +172,10 @@ async def api_relay_identitaet(request: Request, user: str = Depends(_require_ad
                 return JSONResponse({"ok": False, "error": "Identität nicht gefunden."},
                                     status_code=404)
             log.info("Sende-Identität %s durch %s geändert", id_, user)
+            jetzt = {i["id"]: i for i in sende_identitaeten.liste()}
+            aenderungsprotokoll.werte("SMTP-Relay", "Sende-Identität", {id_: vorher.get(id_)}, {id_: jetzt.get(id_)})
+            if daten.get("passwort"):
+                aenderungsprotokoll.merke("SMTP-Relay", "Kennwort der Sende-Identität", id_, alt="x", neu="y", geheim=True)
             return JSONResponse({"ok": True})
         domaene = (daten.get("domaene") or "").strip().lower().lstrip("@")
         rec = sende_identitaeten.anlegen(
@@ -376,6 +382,12 @@ async def api_relay_stats(tage: int = 30, user: str = Depends(_require_admin)):
                          "erfasst_hinweis": relay_stats.erfasst_hinweis(tage, empfang["erfasst_seit"])})
 
 
+def _geraet_fuers_protokoll(ip: str) -> dict | None:
+    """Was ein Mensch am Gerät einstellt, ohne Zähler und Zeitpunkte aus dem Mailfluss."""
+    h = relay_hosts.host(ip)
+    return {k: h.get(k) for k in ("dns", "kommentar", "ansprechpartner", "extern", "gesperrt", "gateway")} if h else None
+
+
 @router.post("/api/relay/geraet")
 async def api_relay_geraet(request: Request, user: str = Depends(_require_admin)):
     """Gerät anlegen oder ändern.
@@ -400,7 +412,9 @@ async def api_relay_geraet(request: Request, user: str = Depends(_require_admin)
               ("dns", "kommentar", "ansprechpartner", "extern", "gesperrt",
                "gateway")
               if k in daten}
+    vorher = _geraet_fuers_protokoll(ip)
     relay_hosts.speichern(ip, **felder)
+    aenderungsprotokoll.werte("SMTP-Relay", "Gerät", {ip: vorher}, {ip: _geraet_fuers_protokoll(ip)})
     # Ein übernommenes Gerät hat in der Abweisungsliste nichts mehr verloren.
     relay_hosts.vergiss_abweisung(ip)
     log.info("SMTP-Relay: Gerät %s durch %s gespeichert (%s)",

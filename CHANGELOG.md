@@ -5,6 +5,19 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.129 — 2026-12-23 — Änderungsprotokoll: wer hat wann was geändert
+
+- **Neu unter Protokolle → Änderungen:** Jede Änderung an Einstellungen, Postfächern, Signaturen, Regeln, Zertifikaten, Routing und Notbetrieb steht dort mit Konto, IP-Adresse und Zeitpunkt. Bei Einstellungen, Postfächern, SMTP-Geräten und Sende-Identitäten siehst du den alten und den neuen Wert, bei Aktionen in Microsoft 365 auch, wenn sie nicht gelangen.
+- Anmeldungen an der Verwaltung und am Notfall-Postfach stehen ebenfalls darin. Abgewiesene Versuche zählen in einer Zeile hoch.
+- Kennwörter, Schlüssel und Zugangsdaten sind immer verdeckt. Du siehst nur, dass sie gesetzt, geändert oder entfernt wurden.
+- Was das Gateway von selbst ändert, etwa ein erneuertes Zertifikat, steht unter „System“.
+- Du kannst nach Bereich, Konto, Zeitraum und Text filtern und die Auswahl als CSV laden. Lesen darf das Protokoll nur die Verwaltung.
+- Einträge bleiben 365 Tage. Die Frist änderst du unter Einstellungen → Betrieb.
+- Spielst du ein Backup ein, bleibt das Protokoll erhalten; fehlende Einträge aus dem Backup kommen dazu.
+- Lässt sich das Protokoll nicht schreiben, etwa weil der Datenträger voll ist, gelten Änderungen trotzdem. Eine Aufgabe meldet die Lücke.
+
+**Zu tun:** Nichts. Das Protokoll beginnt mit dem Update.
+
 ## v1.17.128 — 2026-12-23 — Kampagne wechselt vor dem Senden: kein doppelter Banner
 
 - Begann oder endete eine Kampagne, während eine Mail offen war, konnten nach dem Versand zwei Banner darin stehen. Das geschah, wenn Outlook die Kennung des Banners entfernt hatte und er nur aus einem Bild oder sehr kurzem Text bestand. Das Gateway hielt ihn dann für gelöscht und hängte den aktuellen an.

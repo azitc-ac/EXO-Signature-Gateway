@@ -24,6 +24,7 @@ from xml.sax.saxutils import escape as _esc
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 
+import aenderungsprotokoll
 import settings_store
 import smime_kopf
 import smime_optionen
@@ -452,6 +453,7 @@ async def _optionen_nutzer(request: Request) -> str:
     from webui.routen.addin_verfassen import anmelde_adresse
     email = await anmelde_adresse(request)
     if "@" in email:
+        aenderungsprotokoll.wer(email, "self")
         return email
     if request.headers.get("authorization"):
         return ""                      # ein mitgeschickter, ungültiger Token wird nicht durch eine Sitzung ersetzt

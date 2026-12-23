@@ -145,6 +145,8 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     # Zugriffsbeschränkung an, aber im Tenant unvollständig: Fehlende Postfächer sperrt Exchange.
     Aufgabe("app-bereich", "Zugriffsbeschränkung der Gateway-App abgleichen",
             abnahme._app_bereich, "/setup#app-bereich", seit="1.17.88"),
+    Aufgabe("aenderungsprotokoll", "Änderungsprotokoll wieder beschreibbar machen",
+            abnahme._aenderungsprotokoll, "/log", dringend=True, link_text="Zum technischen Protokoll"),
     # Post von außen mit eigener Absenderadresse, durch die Echtheitsprüfung gefallen: wartet auf eine Entscheidung.
     Aufgabe("absender-unbestaetigt", "Mails mit nicht bestätigtem Absender prüfen",
             abnahme._absender_unbestaetigt, "/log/warteschlange", seit="1.17.77", link_text="Zur Warteschlange"),

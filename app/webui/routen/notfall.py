@@ -32,6 +32,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
+import aenderungsprotokoll
 import notbetrieb
 import notbetrieb_anmeldung
 import notbetrieb_entwuerfe
@@ -76,6 +77,7 @@ def _benutzer(request: Request) -> str:
     benutzer = str((daten or {}).get("b") or "")
     if not benutzer:
         raise HTTPException(401, "Nicht angemeldet.")
+    aenderungsprotokoll.wer(benutzer, "notfall")
     return benutzer
 
 
@@ -247,6 +249,8 @@ def _anmeldung_fertig(postfach: str, anmeldename, quelle: str, wie: str,
                            samesite="strict")
     log.info("Notbetrieb-Webmail: Anmeldung %s → %s von %s (%s%s)", anmeldename, postfach, quelle, wie,
              ", Teams-Reiter" if rahmen else "")
+    aenderungsprotokoll.wer(postfach, "notfall")
+    aenderungsprotokoll.merke("Zugang", f"Im Notfall-Postfach angemeldet, {wie}")
     return antwort
 
 
@@ -347,6 +351,7 @@ def _entra_postfach(request: Request) -> str:
     postfach = notbetrieb.postfach_fuer(str((daten or {}).get("u") or ""))
     if not postfach:
         raise HTTPException(403, "Zu diesem Konto gibt es kein Postfach im Notbetrieb.")
+    aenderungsprotokoll.wer(postfach, "notfall")
     return postfach
 
 

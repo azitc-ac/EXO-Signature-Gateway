@@ -25,6 +25,8 @@ from fastapi.staticfiles import StaticFiles
 
 from fastapi.templating import Jinja2Templates
 
+import aenderungen_routen
+import aenderungsprotokoll
 import config
 import graph_client
 import held_mails as _held_mails_mod
@@ -242,6 +244,50 @@ async def _attach_user_role(request: Request, call_next):
     if response.headers.get("content-type", "").startswith("text/html"):
         response.headers["Cache-Control"] = "no-store"
     return response
+
+
+# ── Änderungsprotokoll ──────────────────────────────────────────────────────────
+# Je Anfrage ein Vorgang; nach Erfolg eine Zeile laut aenderungen_routen.py. Werte (alt → neu) schreiben die
+# Speicher selbst. Steht INNEN vor der Herkunftsprüfung: Abgewiesene Anfragen haben nichts geändert.
+_PROTOKOLL_RUMPF_MAX = 262_144
+
+
+def _als_json(roh: bytes) -> dict:
+    try:
+        d = _json_mod.loads(roh)
+    except ValueError:
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
+@app.middleware("http")
+async def _aenderung_protokollieren(request: Request, call_next):
+    from webui.deps import client_ip
+    v = aenderungsprotokoll.vorgang(ip=client_ip(request, ""))
+    if (konto := sso_mod.verify_session_cookie(request.cookies.get(sso_mod.SESSION_COOKIE) or "")):
+        v.wer, v.rolle = str(konto.get("u") or ""), str(konto.get("r") or sso_mod.ROLE_ADMIN)
+    e, teile = aenderungen_routen.eintrag(request.method, request.url.path)
+    if not isinstance(e, aenderungen_routen.R):
+        return await call_next(request)
+    rumpf: dict = {}
+    if e.felder and request.headers.get("content-type", "").startswith("application/json"):
+        if int(request.headers.get("content-length") or 0) <= _PROTOKOLL_RUMPF_MAX:
+            rumpf = _als_json(await request.body())
+    antwort = await call_next(request)
+    if 400 <= antwort.status_code < 500:
+        return antwort                                        # abgewiesen, nichts geändert
+    gescheitert = antwort.status_code >= 500
+    if antwort.headers.get("content-type", "").startswith("application/json"):
+        stuecke = [s async for s in antwort.body_iterator]
+
+        async def _wieder():
+            for s in stuecke:
+                yield s
+        antwort.body_iterator = _wieder()
+        gescheitert = gescheitert or _als_json(b"".join(stuecke)).get("ok") is False
+    await asyncio.to_thread(aenderungsprotokoll.merke, e.bereich, e.satz + (" – nicht gelungen" if gescheitert else ""),
+                            aenderungen_routen.ziel(e, teile, rumpf))
+    return antwort
 
 
 # ── Sicherheits-Header ──────────────────────────────────────────────────────────

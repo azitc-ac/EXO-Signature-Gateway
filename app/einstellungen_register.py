@@ -149,6 +149,7 @@ REGISTER: dict[str, E] = {
     "LOG_LEVEL": E(art=OPTION, ort="betrieb.html"),
     "LOG_RETENTION_DAYS": E(art=OPTION, ort="betrieb.html"),
     "KRYPTO_LOG_RETENTION_DAYS": E(art=OPTION, ort="betrieb.html"),
+    "AENDERUNGEN_RETENTION_DAYS": E(art=OPTION, ort="betrieb.html"),
     "LOG_TIMEZONE": E(art=OPTION, ort="betrieb.html"),
     "LOOP_HEADER": E(art=NOTNAGEL, grund="Name der Kopfzeile gegen Mailschleifen. Einstellungen → Signatur zeigt ihn nur an: "
                                          "Ein anderer Name wirkt erst, wenn alle Transportregeln angeglichen sind."),

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import (HTMLResponse, JSONResponse, PlainTextResponse,
-                               RedirectResponse, StreamingResponse)
+                               RedirectResponse, Response, StreamingResponse)
 
 import asyncio
 import os
@@ -298,6 +298,73 @@ async def mails_page(request: Request, user: str = Depends(_require_admin)):
             "tage": tage,
             "tage_lang": max(tage, int(settings_store.get("KRYPTO_LOG_RETENTION_DAYS") or 0)),
         })
+
+
+def _tagesgrenze(tag: str, plus: int = 0) -> str:
+    """„2026-12-23“ in der Anzeige-Zeitzone → Beginn des Tages als UTC-Zeitpunkt. Leer bleibt leer."""
+    from datetime import datetime, timedelta, timezone
+    if not tag:
+        return ""
+    t = datetime.strptime(tag, "%Y-%m-%d") + timedelta(days=plus)
+    return t.replace(tzinfo=settings_store.anzeige_zone()).astimezone(timezone.utc).isoformat(timespec="milliseconds")
+
+
+def _aenderungen_filter(von: str, bis: str, bereich: str, wer: str, q: str) -> dict:
+    try:
+        return {"von": _tagesgrenze(von), "bis": _tagesgrenze(bis, 1), "bereich": bereich, "wer": wer, "text": q[:200]}
+    except (ValueError, OverflowError):
+        raise HTTPException(400, "Datum ungültig")
+
+
+@router.get("/log/aenderungen", response_class=HTMLResponse)
+async def aenderungen_page(request: Request, user: str = Depends(_require_admin)):
+    """Protokolle → Änderungen: wer hat wann was geändert."""
+    import aenderungen_routen
+    import aenderungsprotokoll
+    return templates.TemplateResponse(request=request, name="aenderungen.html", context={
+        "active": "mails", "gateway_name": _gateway_name(),
+        "namen": aenderungen_routen.NAMEN, "felder": aenderungen_routen.FELDER,
+        "tage": int(settings_store.get("AENDERUNGEN_RETENTION_DAYS") or 365),
+        "auswahl": await asyncio.to_thread(aenderungsprotokoll.auswahl)})
+
+
+@router.get("/api/aenderungen")
+async def api_aenderungen(von: str = "", bis: str = "", bereich: str = "", wer: str = "", q: str = "", vor: int = 0,
+                          _user: str = Depends(_require_admin)):
+    import aenderungsprotokoll
+    f = _aenderungen_filter(von, bis, bereich, wer, q)
+    d = await asyncio.to_thread(lambda: aenderungsprotokoll.lesen(vor=vor, **f))
+    for z in d["zeilen"]:
+        z["zeit"] = settings_store.ortszeit(z["ts"], sekunden=True)
+    return {"ok": True, **d}
+
+
+@router.get("/api/aenderungen.csv")
+async def api_aenderungen_csv(von: str = "", bis: str = "", bereich: str = "", wer: str = "", q: str = "",
+                              _user: str = Depends(_require_admin)):
+    """Dieselbe Auswahl als CSV für Excel (Semikolon, UTF-8 mit BOM), höchstens 50.000 Zeilen."""
+    import csv
+    import io
+
+    import aenderungsprotokoll
+    f = _aenderungen_filter(von, bis, bereich, wer, q)
+
+    def _zelle(w) -> str:
+        t = "" if w is None else str(w)
+        return "'" + t if t[:1] in ("=", "+", "-", "@", "\t", "\r") else t      # Excel führt solche Zellen als Formel aus
+
+    def _bauen() -> str:
+        aus = io.StringIO()
+        w = csv.writer(aus, delimiter=";")
+        w.writerow(["Zeitpunkt", "Wer", "IP", "Bereich", "Was", "Ziel", "Feld", "Art", "Vorher", "Nachher", "Anzahl"])
+        for z in aenderungsprotokoll.lesen(anzahl=50_000, **f)["zeilen"]:
+            verdeckt = "(verdeckt)" if z["geheim"] else None
+            w.writerow([_zelle(x) for x in (settings_store.ortszeit(z["ts"], sekunden=True), z["wer"], z["ip"], z["bereich"],
+                                            z["was"], z["ziel"], z["feld"], z["art"], verdeckt or z["alt"], verdeckt or z["neu"],
+                                            z["anzahl"])])
+        return "\ufeff" + aus.getvalue()
+    return Response(await asyncio.to_thread(_bauen), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="aenderungen.csv"', "Cache-Control": "no-store"})
 
 
 @router.get("/api/audit/suche")

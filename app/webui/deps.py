@@ -37,6 +37,7 @@ from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.templating import Jinja2Templates
 
+import aenderungsprotokoll
 import config
 import settings_store
 import signature_engine
@@ -573,11 +574,19 @@ def admin_anmeldung(password_in: str, ip: str, art: str) -> tuple[bool, float]:
         login_drossel.fehlversuch(k)
     if anmelde_ereignisse:
         anmelde_ereignisse.merke("web", ip, f"{art} abgewiesen")
+    aenderungsprotokoll.buendeln("Zugang", "Anmeldung abgewiesen: Kennwort falsch", ip, LOKALER_ADMIN)
     log.warning("Fehlgeschlagene Anmeldung (%s) von %s", art, ip)
     return False, 0.0
 
 
 # ── Anmeldung ─────────────────────────────────────────────────────────────────
+
+def angemeldet_protokollieren(konto: str, rolle: str, weg: str) -> None:
+    """Gelungene Anmeldung ins Änderungsprotokoll. Self-Service nicht: Das ist bei jedem Öffnen des Add-ins."""
+    aenderungsprotokoll.wer(konto, rolle)
+    if rolle != sso_mod.ROLE_SELF:
+        aenderungsprotokoll.merke("Zugang", f"Angemeldet {weg}")
+
 
 def _get_session_user(request: Request) -> str | None:
     """Kennung aus dem Sitzungskeks — oder, für das Office-Add-in, aus dem
@@ -639,6 +648,7 @@ def _check_auth(request: Request,
             raise HTTPException(403, "Nur Self-Service verfügbar (/self).")
         _vorgabe_kennwort_sperre(request, user)
         request.state.angemeldet = True
+        aenderungsprotokoll.wer(user, _get_session_role(request))
         return user
     # Örtliche Verwaltung als Notzugang — bleibt immer erreichbar.
     # Der Benutzername der Basic-Anmeldung zählt nicht (LOKALER_ADMIN).
@@ -650,6 +660,7 @@ def _check_auth(request: Request,
         if ok:
             _vorgabe_kennwort_sperre(request, LOKALER_ADMIN)
             request.state.angemeldet = True
+            aenderungsprotokoll.wer(LOKALER_ADMIN, sso_mod.ROLE_ADMIN)
             return LOKALER_ADMIN
     raise _NotAuthenticated(is_api=ist_api_anfrage(request))
 
@@ -694,6 +705,7 @@ def _require_self(request: Request) -> str:
     user = _get_session_user(request)
     if not user:
         raise HTTPException(401, "Anmeldung erforderlich")
+    aenderungsprotokoll.wer(user.strip().lower(), _get_session_role(request))
     return user.strip().lower()
 
 

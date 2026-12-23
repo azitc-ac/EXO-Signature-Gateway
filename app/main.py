@@ -630,6 +630,11 @@ def _bootstrap_post(ctype: str, raw: bytes, ip: str, webroot) -> bytes:
         return _setup_page(hostname=hostname, email=email, pfx_open=pfx_weg,
                            message=f'<div class="err">{_html_escape(text)}</div>')
 
+    # Port 80 läuft außerhalb der Weboberfläche: Vorgang und Zeile entstehen hier statt in der Middleware.
+    import aenderungsprotokoll
+    from webui.deps import LOKALER_ADMIN
+    aenderungsprotokoll.vorgang(LOKALER_ADMIN, "admin", ip)
+    aenderungsprotokoll.merke("Betrieb", "Einrichtungsseite (Port 80) abgeschickt", hostname)
     message = ""
     dns01_block = ""
     if pfx_weg:
@@ -1026,6 +1031,9 @@ def main() -> None:
     logging.getLogger("mail.log").setLevel(logging.WARNING)
     logging.getLogger("mail.log").addFilter(smtp_rauschen.AbbruchLeiser())
 
+    import aenderungsprotokoll
+    aenderungsprotokoll.einrichten(Path(config.DATA_DIR) / "aenderungen.db")
+    aenderungsprotokoll.aufraeumen(int(settings_store.get("AENDERUNGEN_RETENTION_DAYS") or 365))
     import mail_audit
     mail_audit.init_db()
     import eingang_schutz

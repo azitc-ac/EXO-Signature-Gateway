@@ -587,6 +587,12 @@ def import_signing_pem(email: str, cert_pem: bytes, key_pem: bytes) -> None:
     log.info("S/MIME cert imported (config) for %s — slot %s", email, slot)
 
 
+def _protokoll(was: str, email: str, slot_id: str = "") -> None:
+    """Auch Läufe ohne Anfrage (Erneuerung, Hub, CASTLE) stehen so im Änderungsprotokoll."""
+    import aenderungsprotokoll
+    aenderungsprotokoll.merke("Zertifikate", was, f"{email} · {slot_id}" if slot_id else email)
+
+
 def set_default_slot(email: str, slot_id: str) -> None:
     """Set the default signing cert slot for a user."""
     email = email.lower().strip()
@@ -595,6 +601,7 @@ def set_default_slot(email: str, slot_id: str) -> None:
         raise ValueError(f"Slot {slot_id} nicht gefunden für {email}")
     (eigener_ordner(email) / "default").write_text(slot_id)
     log.info("Default S/MIME cert → slot %s for %s", slot_id, email)
+    _protokoll("Standard-Zertifikat gesetzt", email, slot_id)
 
 
 def delete_cert_slot(email: str, slot_id: str) -> None:
@@ -602,6 +609,7 @@ def delete_cert_slot(email: str, slot_id: str) -> None:
     email = email.lower().strip()
     user_dir = eigener_ordner(email)
     slot_dir = slot_ordner(email, slot_id)
+    _protokoll("Zertifikat entfernt", email, slot_id)
     for name in ("cert.pem", "key.pem"):
         p = slot_dir / name
         if p.exists():
@@ -867,6 +875,7 @@ def store_pem_slot(email: str, cert_chain_pem: bytes, key_pem: bytes) -> dict:
     # ACME renewals always become the new default
     (user_dir / "default").write_text(slot)
     log.info("S/MIME cert (ACME) stored for %s — slot %s", email, slot)
+    _protokoll("Zertifikat gespeichert", email, slot)
     info = _cert_info(cert, email)
     info["slot_id"] = slot
     info["is_default"] = True

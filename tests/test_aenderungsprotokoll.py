@@ -1,0 +1,352 @@
+"""Änderungsprotokoll: Jeder schreibende Endpunkt steht darin oder nennt einen Grund, Geheimes nie, und ein Fehler
+des Protokolls hält keine Änderung auf."""
+import asyncio
+import inspect
+import json
+import re
+import sqlite3
+import threading
+
+import pytest
+
+import aenderungen_routen as ar
+import aenderungsprotokoll as ap
+import settings_store
+
+ADMIN = "max@example.com"
+PROBE = "GeheimesProbewort4711"
+
+
+@pytest.fixture
+def protokoll(tmp_path, monkeypatch):
+    monkeypatch.setattr(ap, "_datei", None)
+    monkeypatch.setattr(ap, "_offen_fuer", "")
+    monkeypatch.setattr(ap, "_luecke", {"anzahl": 0, "seit": ""})
+    monkeypatch.setattr(ap, "_buendel", {})
+    ap._jetzt.set(None)
+    ap.einrichten(tmp_path / "aenderungen.db")
+    yield lambda **k: ap.lesen(**k)["zeilen"]
+    ap._jetzt.set(None)
+
+
+@pytest.fixture
+def speicher(protokoll, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings_store, "SETTINGS_FILE", tmp_path / "settings.json")
+    monkeypatch.setattr(settings_store, "_data", {})
+    monkeypatch.setattr(settings_store._protokoll_stand, "_stand", None)
+    settings_store.init()
+    return protokoll
+
+
+# ── Vollständigkeit ──────────────────────────────────────────────────────────
+
+def _schreibende() -> dict[str, object]:
+    import importlib
+    import pkgutil
+
+    import webui.routen
+    from webui.app import app
+    aus = {}
+
+    def geh(routen):
+        for r in routen:
+            if getattr(r, "methods", None):
+                for m in r.methods - {"GET", "HEAD", "OPTIONS"}:
+                    aus[f"{m} {r.path}"] = r.endpoint
+            elif hasattr(r, "routes"):
+                geh(r.routes)
+    geh(app.routes)
+    for m in pkgutil.iter_modules(webui.routen.__path__):
+        router = getattr(importlib.import_module(f"webui.routen.{m.name}"), "router", None)
+        geh(router.routes if router else [])
+    return aus
+
+
+def test_jeder_schreibende_endpunkt_steht_im_protokoll_oder_nennt_einen_grund():
+    routen = _schreibende()
+    assert len(routen) > 240, "Suche findet die Routen nicht mehr"
+    assert sorted(set(routen) - set(ar.ROUTEN)) == [], "neue Route: in aenderungen_routen.ROUTEN eintragen"
+    assert sorted(set(ar.ROUTEN) - set(routen)) == [], "Eintrag ohne Route"
+    for k, e in ar.ROUTEN.items():
+        assert isinstance(e, ar.R) and e.satz or isinstance(e, str) and len(e) > 10, k
+
+
+def test_felder_fuer_das_ziel_gibt_es_und_keines_traegt_ein_geheimnis():
+    routen = _schreibende()
+    for k, e in ar.ROUTEN.items():
+        if not isinstance(e, ar.R):
+            continue
+        teile, quelle = set(re.findall(r"{(\w+)}", k)), inspect.getsource(routen[k])
+        for f in e.felder:
+            assert f in teile or re.search(rf"[\"']{f}[\"']", quelle), f"{k}: Feld {f} kommt in der Route nicht vor"
+            # `schluessel` ist hier der Name eines Nachrichtentexts.
+            assert not ap._GEHEIM.search(f) or (k, f) == ("POST /api/usermails/{schluessel}/standard", "schluessel"), f"{k}: {f}"
+
+
+def test_einstellungsrouten_erreichen_den_speicher():
+    """„Einstellungen“ heißt: Der Speicher meldet jeden Wert. Dann muss die Route ihn auch benutzen."""
+    ueber = {"sso_mod.aendern", "banner_campaigns.", "domain_routing.", "massenaktion.", "_mailboxes_save",
+             "settings_store.", "_ss.", "direktversand.", "to_thread("}
+    routen = _schreibende()
+    for k, e in ar.ROUTEN.items():
+        if e == ar.EINSTELLUNGEN:
+            q = inspect.getsource(routen[k])
+            assert any(u in q for u in ueber) or "mailboxes/save" in k, k
+
+
+@pytest.mark.parametrize("methode, pfad, satz", [
+    ("DELETE", "/api/portal/admin/auftrag/abc", "Gescheiterte Benachrichtigung zur Kenntnis genommen"),
+    ("DELETE", "/api/portal/admin/abc", "Portal-Nachricht widerrufen"),
+    ("POST", "/api/smime/sammel/start", "Sammelbestellung gestartet"),
+])
+def test_feste_adressen_gehen_vor_platzhaltern(methode, pfad, satz):
+    assert ar.eintrag(methode, pfad)[0].satz == satz
+
+
+# ── Einstellungen: alt und neu ───────────────────────────────────────────────
+
+def test_einstellung_steht_mit_altem_und_neuem_wert(speicher):
+    settings_store.update({"LOG_LEVEL": "DEBUG", "SENT_ITEMS_UPDATE": True})
+    settings_store.update({"LOG_LEVEL": "DEBUG"})                       # unverändert: keine Zeile
+    z = {e["was"]: e for e in speicher()}
+    assert set(z) == {"LOG_LEVEL", "SENT_ITEMS_UPDATE"}
+    assert (z["LOG_LEVEL"]["alt"], z["LOG_LEVEL"]["neu"], z["LOG_LEVEL"]["wer"]) == ("INFO", "DEBUG", "System")
+    assert (z["SENT_ITEMS_UPDATE"]["alt"], z["SENT_ITEMS_UPDATE"]["neu"]) == ("aus", "an")
+
+
+def test_an_ort_und_stelle_geaenderter_wert_faellt_auf(speicher):
+    """`get()` gibt den lebenden Wert heraus. Verglichen wird deshalb mit der Kopie des letzten Stands."""
+    settings_store.update({"USER_WEBSITES": {"a@example.com": "https://eins.example"}})
+    w = settings_store.get("USER_WEBSITES")
+    w["a@example.com"] = "https://zwei.example"
+    settings_store.update({"USER_WEBSITES": w})
+    e = speicher()[0]
+    assert (e["ziel"], e["alt"], e["neu"]) == ("a@example.com", "https://eins.example", "https://zwei.example")
+
+
+def test_ein_postfach_ist_eine_zeile_nicht_die_ganze_liste(speicher):
+    alle = {f"p{i}@example.com": {"sig": True, "smime": False} for i in range(1000)}
+    settings_store.aendern("MAILBOX_CONFIG", lambda _: alle)
+    vorher = len(ap.lesen(anzahl=5000)["zeilen"])
+    assert vorher == 1000
+    settings_store.aendern("MAILBOX_CONFIG", lambda c: c["p7@example.com"].update(smime=True))
+    e, = ap.lesen(anzahl=5000)["zeilen"][:len(ap.lesen(anzahl=5000)["zeilen"]) - vorher]
+    assert (e["ziel"], e["feld"], e["alt"], e["neu"]) == ("p7@example.com", "smime", "aus", "an")
+
+
+def test_laufzeitzustand_steht_nicht_drin(speicher):
+    settings_store.force_update({"_DAILY_LAST_RUN": "2026-12-23", "GATEWAY_AUDIT_LOG": [{"ts": "x"}]})
+    assert speicher() == []
+
+
+# ── Geheimes ─────────────────────────────────────────────────────────────────
+
+def _alles(tmp_path) -> str:
+    con = sqlite3.connect(tmp_path / "aenderungen.db")
+    try:
+        return "\n".join(str(r) for r in con.execute("SELECT * FROM aenderung"))
+    finally:
+        con.close()
+
+
+def test_kein_geheimnis_im_protokoll(speicher, tmp_path):
+    """Jede als geheim geführte Einstellung bekommt einen Probewert, in der Form ihrer Vorgabe."""
+    for runde in ("A", "B"):
+        werte = {}
+        for k in settings_store.SECRET_KEYS & set(settings_store.DEFAULTS):
+            v = settings_store.DEFAULTS[k]
+            werte[k] = ([{"client_id": "x", "secret": PROBE + runde}] if isinstance(v, list)
+                        else {"ziel": PROBE + runde} if isinstance(v, dict) else PROBE + runde)
+        settings_store.uebernehmen(werte)
+    z = ap.lesen(anzahl=5000)["zeilen"]
+    assert len({e["was"] for e in z}) > 20 and all(e["geheim"] for e in z)
+    assert {e["art"] for e in z} == {"gesetzt", "geändert"}
+    assert PROBE not in _alles(tmp_path)
+
+
+@pytest.mark.parametrize("alt, neu", [
+    ({}, {"a": {"name": "x", "passwort": PROBE}}),
+    ({"a": {"tief": {"tiefer": {"noch": {"api_key": "1"}}}}}, {"a": {"tief": {"tiefer": {"noch": {"api_key": PROBE}}}}}),
+    ([{"id": "1", "login_pw": "alt"}], [{"id": "1", "login_pw": PROBE}]),
+    ([1, {"token": "x"}], [1, {"token": PROBE}]),
+    ("http://proxy.example", f"http://nutzer:{PROBE}@proxy.example:3128"),
+    ({"a": {"password_hash": PROBE}}, {}),
+])
+def test_geheimes_in_verschachtelten_werten(protokoll, tmp_path, alt, neu):
+    ap.werte("Test", "X", alt, neu)
+    assert protokoll() and PROBE not in _alles(tmp_path)
+
+
+# ── Anfragen: wer, was, Ergebnis ─────────────────────────────────────────────
+
+@pytest.fixture
+def web(speicher, monkeypatch):
+    from starlette.testclient import TestClient
+
+    import sso
+    from webui.app import app
+    c = TestClient(app, raise_server_exceptions=False, headers={"origin": "http://testserver"})
+    settings_store.aendern("ADMIN_USERS", lambda _: [{"upn": ADMIN, "role": sso.ROLE_ADMIN}])
+    c.cookies.set(sso.SESSION_COOKIE, sso.create_session_cookie(ADMIN, role=sso.ROLE_ADMIN))
+    con = ap._verbinden()
+    with con:
+        con.execute("DELETE FROM aenderung")                  # Vorbereitung zählt nicht
+    con.close()
+    return c, speicher
+
+
+def test_gespeicherte_einstellung_nennt_konto_und_adresse(web):
+    c, zeilen = web
+    assert c.post("/settings", json={"LOG_LEVEL": "WARNING"}).status_code == 200
+    e, = [z for z in zeilen() if z["was"] == "LOG_LEVEL"]
+    assert (e["wer"], e["rolle"], e["ip"], e["neu"]) == (ADMIN, "admin", "testclient", "WARNING")
+
+
+@pytest.mark.parametrize("weg", ["kopf", "basic"])
+def test_konto_auch_ohne_keks(web, monkeypatch, weg):
+    """Add-in (Kopf) und Notzugang (HTTP-Basic) kennt nur die Anmeldeprüfung der Route."""
+    import sso
+    from webui import deps
+    c, zeilen = web
+    keks = c.cookies.get(sso.SESSION_COOKIE)
+    c.cookies.clear()
+    monkeypatch.setattr(deps, "_check_password", lambda p: p == "richtig")
+    monkeypatch.setattr(deps, "_vorgabe_kennwort_sperre", lambda r, u: None)
+    extra = {"headers": {"X-Addin-Session": keks}} if weg == "kopf" else {"auth": ("egal", "richtig")}
+    assert c.post("/settings", json={"LOG_LEVEL": "ERROR"}, **extra).status_code == 200
+    e, = [z for z in zeilen() if z["was"] == "LOG_LEVEL"]
+    assert e["wer"] == (ADMIN if weg == "kopf" else deps.LOKALER_ADMIN)
+
+
+def test_aktion_mit_ergebnis_ziel_und_unveraenderter_antwort(web, monkeypatch):
+    import relay_hosts
+    c, zeilen = web
+    monkeypatch.setattr(relay_hosts, "entfernen", lambda ip: ip == "10.99.0.7")
+    assert c.post("/api/relay/geraet/loeschen", json={"ip": "10.99.0.7"}).json() == {"ok": True}
+    assert c.post("/api/relay/geraet/loeschen", json={"ip": "10.99.0.8"}).json() == {"ok": False}
+    neu, alt = zeilen()[:2]
+    assert (alt["was"], alt["ziel"], alt["wer"]) == ("Gerät gelöscht", "10.99.0.7", ADMIN)
+    assert neu["was"] == "Gerät gelöscht – nicht gelungen"
+
+
+def test_abgewiesenes_steht_nicht_als_aenderung_da(web):
+    c, zeilen = web
+    assert c.post("/api/relay/geraet", json={}).status_code == 400
+    c.cookies.clear()
+    assert c.post("/api/relay/geraet/loeschen", json={"ip": "10.99.0.7"}).status_code == 401
+    assert zeilen() == []
+
+
+def test_abgewiesene_anmeldungen_zaehlen_in_einer_zeile(web, monkeypatch):
+    from webui import deps
+    c, zeilen = web
+    c.cookies.clear()
+    monkeypatch.setattr(deps, "_check_password", lambda p: False)
+    for _ in range(3):
+        c.post("/auth/local", json={"password": PROBE})
+    e, = zeilen()
+    assert "abgewiesen" in e["was"] and e["anzahl"] >= 1 and e["ip"] and PROBE not in str(e)
+
+
+def test_konto_ist_auch_im_eigenen_faden_bekannt(protokoll):
+    """Synchrone Anmeldeprüfungen laufen in einem Faden mit kopiertem Kontext."""
+    async def lauf():
+        ap.vorgang(ip="10.99.0.1")
+        await asyncio.to_thread(ap.wer, ADMIN, "admin")
+        await asyncio.to_thread(ap.merke, "Test", "etwas")
+    asyncio.run(lauf())
+    assert (protokoll()[0]["wer"], protokoll()[0]["ip"]) == (ADMIN, "10.99.0.1")
+
+
+# ── Seite ────────────────────────────────────────────────────────────────────
+
+def test_seite_filter_und_csv(web):
+    c, _ = web
+    ap.vorgang("erika@example.com", "admin", "10.99.0.2")
+    ap.merke("Betrieb", "Backup erstellt")
+    ap.merke("Signaturen", "Vorlage gelöscht", "=cmd|x")
+    ap._jetzt.set(None)
+    ap.merke("Betrieb", "100%_ist kein Platzhalter")
+    assert "Änderungen" in c.get("/log/aenderungen").text
+    wer = lambda **q: [z["was"] for z in c.get("/api/aenderungen", params=q).json()["zeilen"]]  # noqa: E731
+    assert wer(bereich="Betrieb") == ["100%_ist kein Platzhalter", "Backup erstellt"]
+    assert wer(wer="erika@example.com", q="backup") == ["Backup erstellt"] and wer(wer="System") == ["100%_ist kein Platzhalter"]
+    assert wer(q="%_") == ["100%_ist kein Platzhalter"]
+    assert wer(bis="2020-01-01") == [] and c.get("/api/aenderungen", params={"von": "quatsch"}).status_code == 400
+    csv = c.get("/api/aenderungen.csv").text
+    assert csv.startswith("﻿Zeitpunkt;Wer") and "'=cmd|x" in csv
+    c.cookies.clear()
+    assert c.get("/api/aenderungen").status_code == 401 and c.get("/api/aenderungen.csv").status_code == 401
+
+
+def test_blaettern_ohne_luecke(protokoll):
+    for i in range(25):
+        ap.merke("Test", f"n{i}")
+    erste = ap.lesen(anzahl=10)
+    zweite = ap.lesen(anzahl=10, vor=erste["vor"])
+    dritte = ap.lesen(anzahl=10, vor=zweite["vor"])
+    assert [z["was"] for d in (erste, zweite, dritte) for z in d["zeilen"]] == [f"n{i}" for i in range(24, -1, -1)]
+    assert dritte["vor"] == 0
+
+
+# ── Störungen, Aufbewahrung, Backup ──────────────────────────────────────────
+
+def test_nicht_schreibbar_haelt_die_aenderung_nicht_auf_und_meldet_die_luecke(speicher, tmp_path, monkeypatch):
+    import abnahme
+    echt = ap._verbinden
+
+    def voll():
+        raise sqlite3.OperationalError("database or disk is full")
+    monkeypatch.setattr(ap, "_verbinden", voll)
+    settings_store.update({"LOG_LEVEL": "DEBUG"})
+    assert settings_store.get("LOG_LEVEL") == "DEBUG" and json.loads(settings_store.SETTINGS_FILE.read_text())["LOG_LEVEL"] == "DEBUG"
+    assert ap.luecke()["anzahl"] == 1 and abnahme._aenderungsprotokoll()["zustand"] == abnahme.OFFEN
+    monkeypatch.setattr(ap, "_verbinden", echt)
+    ap.merke("Test", "wieder da")
+    assert [z["was"] for z in speicher()][0] == "wieder da" and "Einträge fehlen: 1" in speicher()[1]["was"]
+    assert ap.luecke()["anzahl"] == 0 and abnahme._aenderungsprotokoll()["zustand"] == abnahme.OK
+
+
+def test_aufbewahrung(protokoll, tmp_path):
+    ap.merke("Test", "alt")
+    ap.merke("Test", "neu")
+    con = sqlite3.connect(tmp_path / "aenderungen.db")
+    with con:
+        con.execute("UPDATE aenderung SET ts='2020-01-01T00:00:00.000+00:00' WHERE was='alt'")
+    con.close()
+    assert ap.aufraeumen(0) == 0 and ap.aufraeumen(365) == 1 and [z["was"] for z in protokoll()] == ["neu"]
+
+
+def test_rechte_der_datei(protokoll, tmp_path):
+    ap.merke("Test", "x")
+    assert (tmp_path / "aenderungen.db").stat().st_mode & 0o077 == 0
+
+
+def test_eingespieltes_backup_dreht_das_protokoll_nicht_zurueck(protokoll, tmp_path, monkeypatch):
+    import backup_manager
+    daten = tmp_path / "data"
+    daten.mkdir()
+    (tmp_path / "templates").mkdir()
+    monkeypatch.setattr(backup_manager, "DATA_DIR", daten)
+    monkeypatch.setattr(backup_manager, "TEMPLATE_DIR", tmp_path / "templates")
+    monkeypatch.setattr(settings_store, "init", lambda *a, **k: None)
+    (daten / "settings.json").write_text("{}")
+    ap.einrichten(daten / "aenderungen.db")
+    ap.merke("Test", "vor dem Backup")
+    sicherung = backup_manager.create_backup()
+    sicherung = sicherung[0] if isinstance(sicherung, tuple) else sicherung
+    ap.merke("Test", "nach dem Backup")
+    assert backup_manager.restore_backup(sicherung)["ok"]
+    assert [z["was"] for z in protokoll()] == ["nach dem Backup", "vor dem Backup"]
+    # Neues System: Einträge des alten kommen dazu und stehen nach Zeit geordnet.
+    ap.einrichten(daten / "neu.db")
+    ap.merke("Test", "hier")
+    assert ap.einspielen(daten / "aenderungen.db") == 2 and [z["was"] for z in protokoll()][0] == "hier"
+    assert ap.einspielen(daten / "aenderungen.db") == 0
+
+
+def test_gleichzeitige_schreiber_verlieren_nichts(protokoll):
+    faeden = [threading.Thread(target=lambda n=n: [ap.merke("Test", f"{n}-{i}") for i in range(20)]) for n in range(8)]
+    [f.start() for f in faeden]
+    [f.join(30) for f in faeden]
+    assert len({z["was"] for z in ap.lesen(anzahl=500)["zeilen"]}) == 160

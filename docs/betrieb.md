@@ -378,6 +378,7 @@ voll ist:
 | Was wächst | Wovon abhängig | Aufbewahrung / Regler |
 |---|---|---|
 | Mail-Protokoll (`mail_audit.db`) | Post je Tag; Richtwert etwa 1 KB je Mail, also rund 100 MB je Tag bei 100.000 Mails | Einstellungen → Betrieb → Protokollierung → „Log-Aufbewahrung (Tage)“; Krypto-/Fehlerereignisse getrennt über „Krypto/Fehler-Aufbewahrung (Tage)“ |
+| Änderungsprotokoll (`aenderungen.db`) | Zahl der Änderungen; Richtwert unter 1 KB je Eintrag | Einstellungen → Betrieb → Änderungsprotokoll aufbewahren (Tage), Vorgabe 365 |
 | Programmprotokoll (`logs/`) und Postfix-Protokoll (`mta/log`) | Protokollstufe und Post je Tag; die tägliche Aufschlüsselung zeigt den Wert deiner Installation | „Log-Aufbewahrung (Tage)“ |
 | Notbetrieb-Kopie (`notbetrieb/`) | die **gesamte** Post der gespiegelten Postfächer (ein- und ausgehend, volle Größe) × Fenster in Tagen — meist der größte Posten, sobald der Notbetrieb eingeschaltet ist | Notbetrieb → Fenster „Mail (Tage zurück)“; die Seite rechnet den Bedarf vor dem Speichern aus |
 | Zurückgehaltene Post (`held_mails/`) | nur bei Störungen; harte Grenze 2.000 Mails | zustellen oder löschen |

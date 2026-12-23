@@ -122,6 +122,8 @@ _EXCLUDE_DATA_FILES = {"settings.bak"} | {n + z for n in NICHT_GESICHERTE_DATENB
                                           for z in ("", "-wal", "-shm", "-journal")}
 
 
+# Änderungsprotokoll: Ein eingespieltes Backup ergänzt es, sonst verschwände, was seither geändert wurde.
+PROTOKOLL_DB = "aenderungen.db"
 _SQLITE_BEGLEITER = ("-wal", "-shm", "-journal")
 
 
@@ -497,6 +499,7 @@ def restore_backup(zip_bytes, auswahl: list[str] | None = None) -> dict:
     vorlagen_arbeit = TEMPLATE_DIR / f".restore-{kennung}"
     angelegt: list[tuple[Path, Path | None]] = []     # (Ziel, beiseitegelegte alte Datei oder None)
     settings_ziel = None
+    protokoll_staged: Path | None = None
     settings_staged = None
     try:
         with zipfile.ZipFile(_zip_quelle(zip_bytes)) as zf:
@@ -536,6 +539,9 @@ def restore_backup(zip_bytes, auswahl: list[str] | None = None) -> dict:
                         settings_staged.rename(staged)
                         settings_staged = staged
                         continue                        # kommt zuletzt, mit Zusammenführung
+                    if rel == PROTOKOLL_DB:
+                        protokoll_staged = staged          # wird ergänzt, nie ersetzt
+                        continue
                     plan.append((target, staged, True))
                     if rel == "auth.pfx":
                         warnings.append(
@@ -616,6 +622,12 @@ def restore_backup(zip_bytes, auswahl: list[str] | None = None) -> dict:
                 finally:
                     tmp.unlink(missing_ok=True)
         restored = len(plan)
+        if protokoll_staged is not None:
+            try:
+                import aenderungsprotokoll
+                log.info("Änderungsprotokoll: %d Einträge aus dem Backup ergänzt", aenderungsprotokoll.einspielen(protokoll_staged))
+            except Exception as exc:                          # noqa: BLE001
+                warnings.append(f"Änderungsprotokoll aus dem Backup nicht übernommen: {exc}")
 
         # Settings live neu laden
         try:

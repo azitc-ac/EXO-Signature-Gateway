@@ -7,6 +7,7 @@ from pathlib import Path
 import threading
 from threading import RLock
 from typing import Callable
+import aenderungsprotokoll
 import config
 
 log = logging.getLogger(__name__)
@@ -148,6 +149,7 @@ DEFAULTS: dict = {
     "LE_EMAIL": "",
     "LOG_RETENTION_DAYS": 30,
     "KRYPTO_LOG_RETENTION_DAYS": 730,
+    "AENDERUNGEN_RETENTION_DAYS": 365,   # Änderungsprotokoll (aenderungsprotokoll.py)
     "LOG_TIMEZONE": "Europe/Berlin",
     "SMIME_HARVEST_RCPT": "",
     "SMIME_TAG_ENCRYPTED": "verschlüsselt",
@@ -1167,6 +1169,7 @@ def init(env_seed: dict | None = None) -> None:
                         log.error("Backup also unreadable: %s — using defaults", bak_exc)
         merged, migrated = _run_migrations(merged)
         _data = merged
+        _protokoll_stand.merken(merged)
         _hochzaehlen()
         log.info("Settings loaded (persisted file: %s, schema v%d)",
                   SETTINGS_FILE.exists(), merged.get("_SCHEMA_VERSION", 0))
@@ -1507,6 +1510,16 @@ def entfernen(schluessel: str) -> bool:
     return True
 
 
+def _nicht_im_protokoll(schluessel: str) -> bool:
+    """Laufzeitzustand gehört nicht ins Änderungsprotokoll: Niemand hat ihn eingestellt (einstellungen_register)."""
+    import einstellungen_register as reg
+    e = reg.REGISTER.get(schluessel)
+    return schluessel.startswith("_") or schluessel in INTERNAL_KEYS or (e is not None and e.art == reg.ZUSTAND)
+
+
+_protokoll_stand = aenderungsprotokoll.Speicherstand(_nicht_im_protokoll, lambda k: k in SECRET_KEYS)
+
+
 def _hochzaehlen() -> None:
     global _revision
     _revision += 1
@@ -1560,3 +1573,4 @@ def _save() -> None:
         raise
     letzter_schreibvorgang.update({"dauer_s": round(_zeit.monotonic() - _t0, 3), "ts": _zeit.time()})
     log.info("Settings saved to %s", SETTINGS_FILE)
+    _protokoll_stand.gespeichert(to_write)

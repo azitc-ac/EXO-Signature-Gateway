@@ -256,6 +256,8 @@ def anmelden(benutzer: str, passwort: str, quelle: str = "") -> dict:
         if not isinstance(exc, NichtGeprueft):
             for s in drossel:
                 login_drossel.fehlversuch(s)
+            import aenderungsprotokoll
+            aenderungsprotokoll.buendeln("Zugang", "Notfall-Anmeldung abgewiesen", quelle, benutzer)
         log.info("Notbetrieb-Anmeldung abgewiesen: %s (%s)", benutzer, exc)
         return {"ok": False, "error": str(exc)}
     login_drossel.erfolg(schluessel)

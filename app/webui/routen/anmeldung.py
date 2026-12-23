@@ -21,6 +21,7 @@ import json as _json
 import re
 import urllib.parse
 
+import aenderungsprotokoll
 import config
 import graph_client
 import pkce as pkce_mod
@@ -28,6 +29,7 @@ import settings_store
 import sso as sso_mod
 
 from webui.deps import (
+    angemeldet_protokollieren,
     client_ip,
     templates, log, _gateway_name, _check_auth, _require_admin,
     _get_session_user, _get_session_role, self_service_rolle,
@@ -487,6 +489,7 @@ async def auth_callback(
             role = self_service_rolle(upn)   # kein Admin/Editor, aber ggf. Self-Service
         if not role:
             log.warning("SSO login denied for UPN: %s (oid: %s)", upn, oid or "n/a")
+            aenderungsprotokoll.buendeln("Zugang", "Anmeldung abgewiesen: Konto hat keine Rolle", client_ip(request, ""), upn)
             return RedirectResponse(
                 f"/auth/login?error=not_admin&upn={urllib.parse.quote(upn)}", status_code=302
             )
@@ -510,6 +513,7 @@ async def auth_callback(
                 log.info("Auto-patched ADMIN_USERS entry for %s (oid %s)", upn, oid)
         log.info("SSO login successful: %s (role: %s, oid: %s)", upn, role, oid or "n/a")
         cookie_val = sso_mod.create_session_cookie(upn, local=False, role=role)
+        angemeldet_protokollieren(upn, role, "mit Microsoft")
         next_url = _sicheres_ziel(session_obj.get("next_url")
                                   or request.query_params.get("next", "/"))
         response = RedirectResponse(next_url, status_code=302)
@@ -593,6 +597,7 @@ async def auth_callback_implicit(request: Request):
         role = self_service_rolle(upn)   # kein Admin/Editor, aber ggf. Self-Service
     if not role:
         log.warning("SSO login denied (id_token) for UPN: %s (oid: %s)", upn, oid or "n/a")
+        aenderungsprotokoll.buendeln("Zugang", "Anmeldung abgewiesen: Konto hat keine Rolle", client_ip(request, ""), upn)
         return RedirectResponse(
             f"/auth/login?error=not_admin&upn={urllib.parse.quote(upn)}", status_code=302)
 
@@ -614,6 +619,7 @@ async def auth_callback_implicit(request: Request):
 
     log.info("SSO login successful (id_token): %s (role: %s, oid: %s)", upn, role, oid or "n/a")
     cookie_val = sso_mod.create_session_cookie(upn, local=False, role=role)
+    angemeldet_protokollieren(upn, role, "mit Microsoft")
     next_url = _sicheres_ziel(session_obj.get("next_url", "/"))
     response = RedirectResponse(next_url, status_code=302)
     response.set_cookie(
@@ -707,6 +713,7 @@ async def auth_local(request: Request):
                             headers={"Retry-After": str(int(warte) + 1)})
     if ok:
         cookie_val = sso_mod.create_session_cookie(LOKALER_ADMIN, local=True)
+        angemeldet_protokollieren(LOKALER_ADMIN, sso_mod.ROLE_ADMIN, "mit dem örtlichen Kennwort")
         resp = JSONResponse({"ok": True})
         resp.set_cookie(
             sso_mod.SESSION_COOKIE, cookie_val,

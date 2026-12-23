@@ -455,6 +455,20 @@
     "name": "api_update_admin_user"
   },
   {
+    "pfad": "/api/aenderungen",
+    "methoden": [
+      "GET"
+    ],
+    "name": "api_aenderungen"
+  },
+  {
+    "pfad": "/api/aenderungen.csv",
+    "methoden": [
+      "GET"
+    ],
+    "name": "api_aenderungen_csv"
+  },
+  {
     "pfad": "/api/anmelde-ereignisse",
     "methoden": [
       "GET"
@@ -2945,6 +2959,13 @@
       "GET"
     ],
     "name": "log_page"
+  },
+  {
+    "pfad": "/log/aenderungen",
+    "methoden": [
+      "GET"
+    ],
+    "name": "aenderungen_page"
   },
   {
     "pfad": "/log/dmarc",
