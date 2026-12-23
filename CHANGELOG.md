@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.133 — 2026-12-24 — Update: Startet die neue Version nicht, kommt die vorige zurück
+
+- Nach einem Update über die Oberfläche prüft der Update-Dienst bis zu drei Minuten lang, ob die neue Version wirklich läuft und gesund ist. Bisher galt es als gelungen, sobald die Befehle durchgelaufen waren.
+- Startet sie nicht gesund oder lässt sie sich nicht bauen, holt der Dienst die vorige Version zurück. Die Oberfläche nennt den Grund und die letzten Zeilen aus dem Protokoll der neuen. Einstellungen und Daten bleiben, wie sie sind.
+- War das Gateway schon vor dem Update nicht gesund, bleibt die neue Version stehen. So lässt sich eine gestörte Installation weiterhin per Update reparieren.
+
+**Zu tun:** Nichts. Der Update-Dienst übernimmt die neue Prüfung mit diesem Update, sie gilt ab dem nächsten.
+
 ## v1.17.132 — 2026-12-24 — Outlook classic: Signatur wechselt wieder mit dem Empfänger
 
 - Seit v1.17.125 blieben im klassischen Outlook Signatur und Banner stehen, wenn du in einem neuen Entwurf nur den Empfänger geändert hast, mit dem Hinweis „Signatur nicht gewechselt, weil sie im Entwurf geändert oder gelöscht wurde“. Das Add-in erkannte seine eigene Signatur beim Zurücklesen des Entwurfs nicht wieder und hielt sie für geändert. Jetzt merkt es sich nach dem Einfügen, was es liest. Kommt dasselbe zurück, ist der Entwurf unberührt, und die Signatur wechselt. Was du in die Signatur schreibst, bleibt weiterhin stehen.

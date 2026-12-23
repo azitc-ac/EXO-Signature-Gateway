@@ -304,7 +304,7 @@ function _updStartPolling(delayMs) {
 }
 
 async function _updPoll() {
-  const TIMEOUT_MS = 10 * 60 * 1000;
+  const TIMEOUT_MS = 20 * 60 * 1000;      // Selbstbau, Gesund-Prüfung und Rücknahme zusammen
   const d = await getJSON('/api/system/update/status');
   if (d.abrufFehler) {
     // NUR hier ist der Container tatsächlich nicht erreichbar (keine Verbindung
@@ -314,7 +314,7 @@ async function _updPoll() {
     _updShowRunning('Container wird neu gestartet…');
     if (Date.now() - _updPollStart > TIMEOUT_MS) {
       clearInterval(_updPollTimer);
-      _updShowError('Container nach 10 Minuten nicht erreichbar.');
+      _updShowError('Container nach 20 Minuten nicht erreichbar.');
       _updBtnReset();
     }
     return;
@@ -326,7 +326,7 @@ async function _updPoll() {
     _updShowRunning(d.log || '');
     if (Date.now() - _updPollStart > TIMEOUT_MS) {
       clearInterval(_updPollTimer);
-      _updShowError('Timeout nach 10 Minuten. Status zurücksetzen und Update-Dienst prüfen.');
+      _updShowError('Timeout nach 20 Minuten. Status zurücksetzen und Update-Dienst prüfen.');
       _updBtnReset();
     }
     return;

@@ -81,6 +81,8 @@ Microsoft zeigt nach der Anmeldung eine Zustimmungsseite mit diesen **delegierte
 
 Lädt die aktuelle Version aus dem Git-Repository und baut den Container neu. Voraussetzung: der Update-Dienst (`exo-gateway-updater.service`) muss auf dem Host laufen (Einrichtung → Update-Dienst). Im Kanal „Stabil“ kann gezielt eine bestimmte Version gewählt werden — auch ein Rollback auf eine ältere Version ist damit möglich (Code-Stand; Einstellungen bleiben unverändert).
 
+Startet die neue Version nicht gesund, holt der Update-Dienst die vorige von selbst zurück und nennt den Grund. Einstellungen und Daten fasst er dabei nicht an. War das Gateway schon vorher nicht gesund, bleibt die neue Version stehen, damit ein Update auch reparieren kann.
+
 ## Backup: Geheimnisse im Archiv
 
 **Vertraulich:** Das Archiv enthält alle Geheimnisse des Gateways — die Anmeldedaten der App, das Anmeldezertifikat, die ACME-Kontoschlüssel und die S/MIME-Privatschlüssel samt ihrem Passwort. Das gilt auch mit Key Vault: Dort bleibt eine lokale Rückfallkopie jedes Schlüssels. Bewahre das Archiv so sicher auf wie die Schlüssel selbst, also nicht in einem geteilten Ordner oder Postfach.

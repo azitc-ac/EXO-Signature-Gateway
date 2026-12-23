@@ -133,11 +133,11 @@ def test_falsche_versionsangabe_im_aufruf(release):
 def test_update_dienst_nimmt_nur_im_kanal_stabil_das_abbild_und_baut_sonst_selbst():
     q = (REPO / "update-watcher.sh").read_text(encoding="utf-8")
     assert "container_aktualisieren()" in q
-    fn = q[q.index("container_aktualisieren() {"):q.index('export HOME=')]
+    fn = q[q.index("container_aktualisieren() {"):q.index("\n}\n", q.index("container_aktualisieren() {"))]
     assert '"$CHANNEL" = "release"' in fn and "abbild_holen.sh" in fn
     assert "up -d --no-build" in fn and "up -d --build" in fn, "beide Wege: Abbild und Selbstbau als Rückfall"
-    assert "LOG2=$(container_aktualisieren" in q, "der Aufruf im Update-Ablauf fehlt"
-    assert not re.search(r'LOG2=\$\(cd "\$REPO" && "\$\{DC\[@\]\}" up -d --build', q), "alter Direktaufruf noch da"
+    assert "aus=$(container_aktualisieren" in q, "der Aufruf im Update-Ablauf fehlt"
+    assert q.count("up -d --build") == fn.count("up -d --build"), "Bauen nur an dieser einen Stelle"
 
 
 def test_workflow_baut_nativ_signiert_und_zieht_nur_stabil():

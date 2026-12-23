@@ -6,7 +6,12 @@ RESTART_TRIGGER=$REPO/data/.restart-trigger
 STATUS=$REPO/data/.update-status
 HEARTBEAT=$REPO/data/.update-heartbeat
 HELFER_MARKE=$REPO/data/.update-helfer   # Stufe dieses Dienstes; die Oberfläche erkennt daran einen veralteten Dienst
-HELFER_STUFE=2                            # 2 = liefert das Betriebssystem-Inventar (app/os_inventar_host.py)
+HELFER_STUFE=3                            # 2 = Betriebssystem-Inventar (app/os_inventar_host.py), 3 = Gesund-Prüfung mit Rücknahme
+DIENST=signature-gateway                  # Name in docker-compose.yml
+ABBILD=exo-signature-gateway:latest
+HEALTH_FRIST_S="${HEALTH_FRIST_S:-180}"
+HEALTH_TAKT_S="${HEALTH_TAKT_S:-5}"
+EINMAL="${EINMAL:-}"                      # Tests: einen Auftrag bearbeiten, dann enden
 INVENTAR_TAKT=4320                        # Durchläufe à 5 s = 6 Stunden
 
 # data/ gehört dem Container, dieser Dienst läuft als root. Er folgt dort keinem Verweis: neue Datei anlegen (O_EXCL),
@@ -49,7 +54,17 @@ print(kanal, ziel)
 ' "$1" 2>/dev/null
 }
 
-write_status() { printf "%s" "$1" | ablegen "$STATUS"; }
+# Status für die Oberfläche: write_status <state> [name wert]…; das Protokoll kommt aus $LOG.
+write_status() {
+  printf "%s" "$LOG" | python3 -I -c '
+import json, sys
+d = {"state": sys.argv[1], "log": sys.stdin.buffer.read().decode("utf-8", "replace").strip()}
+for k, v in zip(sys.argv[2::2], sys.argv[3::2]):
+    d[k] = v == "true" if k == "rolled_back" else v
+print(json.dumps(d))
+' "$@" | ablegen "$STATUS"
+}
+jetzt() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 write_heartbeat() {
   date -u +%Y-%m-%dT%H:%M:%SZ | ablegen "$HEARTBEAT"
   printf '%s\n' "$HELFER_STUFE" | ablegen "$HELFER_MARKE"
@@ -81,6 +96,102 @@ container_aktualisieren() {
     [ -n "${abbild_log:-}" ] && echo "Fertiges Abbild nicht verwendet: $abbild_log — Selbstbau"
     cd "$REPO" && "${DC[@]}" up -d --build --remove-orphans
   fi
+}
+
+baum_version() { tr -d "[:space:]" < "$REPO/VERSION" 2>/dev/null || true; }
+container_von() { (cd "$REPO" && "${DC[@]}" ps -q "$1" 2>/dev/null | head -n 1) || true; }
+abbild_von() { local c; c=$(container_von "$1"); [ -z "$c" ] || docker inspect -f '{{.Image}}' "$c" 2>/dev/null || true; }
+laufende_version() { local c; c=$(container_von "$DIENST"); [ -z "$c" ] || docker exec "$c" cat /app/VERSION 2>/dev/null | tr -d "[:space:]" || true; }
+gesund() {
+  local c; c=$(container_von "$DIENST")
+  [ -n "$c" ] && [ "$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$c" 2>/dev/null)" = healthy ]
+}
+
+# Läuft binnen HEALTH_FRIST_S die erwartete Fassung, und ist der Container „healthy“? Dass die Befehle
+# durchliefen, sagt darüber nichts.
+gesund_und_version() {   # $1 = erwartete Fassung
+  local ende=$(( $(date +%s) + HEALTH_FRIST_S ))
+  while :; do
+    write_heartbeat
+    if gesund && [ "$(laufende_version)" = "$1" ]; then return 0; fi
+    [ "$(date +%s)" -lt "$ende" ] || return 1
+    sleep "$HEALTH_TAKT_S"
+  done
+}
+
+# Zurück auf Stand und Abbilder von vor dem Update. Einstellungen und Daten (data/) bleiben, wie sie sind.
+zuruecknehmen() {
+  local aus ok=0
+  if [ -n "$VOR_STAND" ] && [ "$(git -C "$REPO" rev-parse HEAD 2>/dev/null)" != "$VOR_STAND" ]; then
+    aus=$(git -C "$REPO" reset --hard "$VOR_STAND" 2>&1) || ok=1
+    LOG+=$'\n'"$aus"
+    bash "$REPO/stand-auschecken.sh" besitz || true
+  fi
+  [ -n "$VOR_ABBILD" ] || { LOG+=$'\n'"Das vorige Abbild ist nicht bekannt, es lief kein Gateway."; return 1; }
+  docker tag "$VOR_ABBILD" "$ABBILD" || ok=1
+  [ -z "$VOR_ABBILD_MTA" ] || docker tag "$VOR_ABBILD_MTA" exo-signature-gateway-mta:latest || ok=1
+  aus=$( (cd "$REPO" && "${DC[@]}" up -d --no-build --remove-orphans) 2>&1) || ok=1
+  LOG+=$'\n'"$aus"
+  [ "$ok" = 0 ]
+}
+
+# Der erste Satz steht in der Oberfläche oben, das Protokoll darunter.
+gescheitert() {   # $1 = Satz, $2 = rolled_back, $3 = laufende Fassung
+  LOG="$1"$'\n\n'"$LOG"
+  write_status error finished "$(jetzt)" version_before "$VER_BEFORE" version_after "$3" target_version "$VER_NEU" \
+    channel "$CHANNEL" rolled_back "$2"
+}
+
+update_ausfuehren() {   # CHANNEL und TARGET_VERSION sind gesetzt
+  local aus grund VORHER_GESUND=nein
+  VER_BEFORE=$(laufende_version); [ -n "$VER_BEFORE" ] || VER_BEFORE=$(baum_version)
+  VER_NEU=""
+  VOR_STAND=$(git -C "$REPO" rev-parse HEAD 2>/dev/null || true)
+  VOR_ABBILD=$(abbild_von "$DIENST")
+  VOR_ABBILD_MTA=$(abbild_von mta)
+  if gesund; then VORHER_GESUND=ja; fi
+
+  LOG="Kanal ${CHANNEL}${TARGET_VERSION:+ (Ziel: v$TARGET_VERSION)}: wird aktualisiert..."
+  write_status running version_before "$VER_BEFORE"
+  LOG=""
+  if aus=$(do_git_update 2>&1); then
+    LOG="$aus"; VER_NEU=$(baum_version)
+    if aus=$(container_aktualisieren 2>&1); then
+      LOG+=$'\n'"$aus"
+      if gesund_und_version "$VER_NEU"; then
+        docker image prune -f >/dev/null 2>&1 || true
+        write_status success finished "$(jetzt)" version_before "$VER_BEFORE" version_after "$VER_NEU" channel "$CHANNEL"
+        return 0
+      fi
+      grund="v$VER_NEU ist nach dem Update nicht gesund gestartet."
+      aus=$( (cd "$REPO" && "${DC[@]}" logs --no-color --tail 40 "$DIENST") 2>&1) || true
+      LOG+=$'\n'"Letzte Zeilen von v$VER_NEU:"$'\n'"$aus"
+      # Lief schon vorher nichts Gesundes, ist die alte Fassung kein besserer Stand. Sonst ließe sich eine kaputte
+      # Installation nie per Update reparieren.
+      if [ "$VORHER_GESUND" = nein ]; then
+        gescheitert "$grund Schon vorher war das Gateway nicht gesund, deshalb bleibt die neue Fassung stehen." false "$VER_NEU"
+        return 1
+      fi
+    else
+      LOG+=$'\n'"$aus"; grund="v$VER_NEU ließ sich nicht bauen oder starten."
+    fi
+  else
+    LOG="$aus"; grund="Der neue Stand ließ sich nicht holen."
+    # Noch nichts angefasst: Das Gateway läuft unverändert weiter.
+    if [ "$(git -C "$REPO" rev-parse HEAD 2>/dev/null || true)" = "$VOR_STAND" ]; then
+      gescheitert "$grund Es wurde nichts geändert." false "$VER_BEFORE"
+      return 1
+    fi
+  fi
+
+  LOG+=$'\n'"Zurück auf v$VER_BEFORE …"
+  write_status running version_before "$VER_BEFORE"
+  if zuruecknehmen && gesund_und_version "$VER_BEFORE"; then
+    gescheitert "$grund Das Gateway läuft wieder mit v$VER_BEFORE." true "$VER_BEFORE"
+  else
+    gescheitert "$grund Auch v$VER_BEFORE meldet sich nicht gesund. Sieh auf dem Host nach: docker compose logs $DIENST" true "$(laufende_version)"
+  fi
+  return 1
 }
 
 export HOME="${HOME:-/root}"
@@ -125,22 +236,18 @@ while true; do
   if [ -f "$TRIGGER" ]; then
     if ! AUFTRAG=$(auftrag_lesen "$TRIGGER"); then
       rm -f "$TRIGGER"
-      write_status "{\"state\":\"error\",\"finished\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",\"log\":\"Der Update-Auftrag war nicht lesbar. Es wurde nichts geändert. Bitte das Update erneut starten.\"}"
+      LOG="Der Update-Auftrag war nicht lesbar. Es wurde nichts geändert. Bitte das Update erneut starten."
+      write_status error finished "$(jetzt)"
     else
-      VER_BEFORE=$(cat "$REPO/VERSION" 2>/dev/null | tr -d "[:space:]" || echo "?")
       read -r CHANNEL TARGET_VERSION <<< "$AUFTRAG" || true
       rm -f "$TRIGGER"
-      _log_target=""; [ -n "$TARGET_VERSION" ] && _log_target=" (Ziel: v${TARGET_VERSION})"
-      write_status "{\"state\":\"running\",\"log\":\"Kanal ${CHANNEL}${_log_target}: wird aktualisiert...\",\"version_before\":\"$VER_BEFORE\"}"
-      LOG=$(do_git_update 2>&1) && \
-        LOG2=$(container_aktualisieren 2>&1) && \
-        { docker image prune -f >/dev/null 2>&1 || true; } && \
-        VER_AFTER=$(cat "$REPO/VERSION" 2>/dev/null | tr -d "[:space:]" || echo "?") && \
-        write_status "{\"state\":\"success\",\"finished\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",\"version_before\":\"$VER_BEFORE\",\"version_after\":\"$VER_AFTER\",\"channel\":\"$CHANNEL\",\"log\":$(printf "%s\n%s" "$LOG" "$LOG2" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')}" && \
-        write_heartbeat && exec "$0" || \
-        write_status "{\"state\":\"error\",\"finished\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",\"log\":$(printf "%s\n%s" "$LOG" "${LOG2:-}" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')}"
+      if update_ausfuehren; then
+        write_heartbeat
+        [ -n "$EINMAL" ] || exec "$0"          # mit der neuen Fassung dieses Skripts weiter
+      fi
     fi
   fi
+  if [ -n "$EINMAL" ]; then exit 0; fi
 
   sleep 5
 done

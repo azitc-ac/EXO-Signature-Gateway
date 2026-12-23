@@ -12,6 +12,10 @@
 - Der Container wird neu gebaut und gestartet; laufende SMTP-Verbindungen brechen
   dabei kurz ab (wenige Sekunden). Exchange Online stellt solche Mails erneut zu
   — kein Datenverlust.
+- Danach prüft der Update-Dienst bis zu drei Minuten lang, ob die neue Version
+  läuft und gesund ist. Wenn nicht, holt er die vorige Version zurück, und die
+  Oberfläche nennt den Grund mit den letzten Zeilen aus dem Protokoll. War das
+  Gateway schon vor dem Update nicht gesund, bleibt die neue Version stehen.
 - Nach dem Update zeigt die Oberfläche das Ergebnis samt Versionswechsel; ein
   Klick lädt die Seite neu.
 

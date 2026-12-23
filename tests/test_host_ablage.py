@@ -79,8 +79,8 @@ def test_unlesbarer_auftrag_waehlt_keinen_kanal(tmp_path):
     text = SKRIPT_PFAD.read_text(encoding="utf-8")
     i = text.index('if ! AUFTRAG=$(auftrag_lesen "$TRIGGER")')
     abgelehnt, _, rest = text[i:].partition("    else\n")
-    assert 'rm -f "$TRIGGER"' in abgelehnt and "error" in abgelehnt and "do_git_update" not in abgelehnt
-    assert "do_git_update" in rest
+    assert 'rm -f "$TRIGGER"' in abgelehnt and "error" in abgelehnt and "update_ausfuehren" not in abgelehnt
+    assert "update_ausfuehren" in rest
 
 
 def test_auftrag_wird_in_einem_schritt_geschrieben(tmp_path, monkeypatch):
