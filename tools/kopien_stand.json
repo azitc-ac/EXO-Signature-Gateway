@@ -3,7 +3,7 @@
  "tokens_in_kopien": {
   "app/webui/templates/abwesenheit.html": 101,
   "app/webui/templates/base.html": 224,
-  "app/webui/templates/mailboxes.html": 189,
+  "app/webui/templates/mailboxes.html": 255,
   "app/webui/templates/notfall.html": 75,
   "app/webui/templates/relay.html": 186,
   "app/webui/templates/self.html": 221,

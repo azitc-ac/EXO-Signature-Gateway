@@ -152,16 +152,16 @@ def _ohne_klappbereiche(kopf: str) -> str:
 
 
 def test_ueber_der_liste_nur_die_leiste():
-    """Offen über der Tabelle: Laden/Status, Suche, „Filter“, „Aktionen“.
+    """Offen über der Tabelle: Suche, „Filter“, „Aktionen“, „Aktualisieren“.
     Jedes weitere Bedienelement kostet auf dem Telefon eine Zeile."""
     offen = _ohne_klappbereiche(_kopf())
     knoepfe = re.findall(r'<button[^>]*\bid="([\w-]+)"', offen)
-    assert knoepfe == ["mb-load-btn", "mb-refresh-btn", "mb-filter-knopf", "mb-aktionen-knopf"], knoepfe
+    assert knoepfe == ["mb-filter-knopf", "mb-aktionen-knopf", "mb-aktualisieren-btn"], knoepfe
     assert not re.search(r"<button(?![^>]*\bid=)", offen), "Knopf ohne id offen über der Liste"
     assert "<select" not in offen, "Auswahlfeld offen über der Liste"
     assert 'type="checkbox"' not in offen, "Kästchen offen über der Liste"
     # Der Erklärtext ist eingeklappt, nicht offen.
-    assert "Nur markierte Postfächer werden verarbeitet" not in offen
+    assert re.search(r'<p id="mb-haken-info"[^>]* hidden>', offen)
 
 
 def test_klappbereiche_starten_zu_und_tragen_alle_funktionen():
@@ -173,10 +173,11 @@ def test_klappbereiche_starten_zu_und_tragen_alle_funktionen():
                 "mb-ruhend-filter", 'id="ruhend"'):
         assert fid in filt, f"{fid} fehlt im Filterbereich"
     akt = kopf[kopf.index('id="mb-aktionen-feld"'):]
-    for f in ("setAllVisible('sig', true)", "setAllVisible('sig', false)",
-              "setAllVisible('smime', true)", "setAllVisible('smime', false)",
-              "massenVorlageSetzen()", "massenAufStandard()", "massenRuhendVerwerfen()",
-              "regelPruefenSichtbare()", 'id="mb-massen-spalte"', 'id="mb-massen-vorlage"',
+    # Welche Aktionen zur Wahl stehen, muss der Server kennen, und umgekehrt darf keine fehlen.
+    import massenaktion
+    liste = re.search(r"^var MB_AKTIONEN = \[(.*?)^\];", _text(), re.M | re.S).group(1)
+    assert re.findall(r"\['(\w+)',", liste) == list(massenaktion.AKTIONEN)
+    for f in ('id="mb-massen-umfang"', 'id="mb-massen-aktion"', "mbMassenVorschau()", "regelPruefenSichtbare()", 'id="mb-massen-spalte"', 'id="mb-massen-vorlage"',
               'id="mb-massen-status"', 'id="regel-probe-alle-status"'):
         assert f in akt, f"{f} fehlt im Aktionsbereich"
 

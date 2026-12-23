@@ -124,7 +124,7 @@ def adressen_nachfuehren(mailbox_config: dict, exo_liste: list[dict]) -> dict | 
 def adressen_nachfuehren_speichern(exo_liste: list[dict]) -> bool:
     """`adressen_nachfuehren` anwenden und speichern — der EINE Schreibweg für
     den Abgleich alle 45 Minuten (scheduler._refresh_mailbox_cache) und
-    „Postfächer laden“ (GET /api/mailboxes?refresh=1). True, wenn geändert."""
+    „Aktualisieren“ (GET /api/mailboxes?refresh=1). True, wenn geändert."""
     import settings_store
     geaendert = [False]
 

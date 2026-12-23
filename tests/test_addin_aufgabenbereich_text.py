@@ -79,28 +79,27 @@ def test_aehnliche_kennungen_zaehlen_nicht(fremd):
 
 
 def test_laden_fuegt_nicht_selbst_ein():
-    rumpf = _funktion(_quelle(), "loadSig")
-    assert "if (onLoaded) onLoaded();" in rumpf
-    assert "else" not in rumpf.split("if (onLoaded) onLoaded();")[1].split("\n")[0]
-    for verboten in ("setAsync", "replaceSig(", "_autoInsert"):
-        assert verboten not in rumpf, f"loadSig ruft {verboten}"
+    for name in ("loadSig", "vorlageAnsehen", "erneutLaden", "_nachAnmeldung"):
+        rumpf = _funktion(_quelle(), name)
+        for verboten in ("setAsync", "setSignatureAsync", "replaceSig", "_sigSetzen", "_autoInsert"):
+            assert verboten not in rumpf, f"{name} ruft {verboten}"
 
 
 def test_nie_den_ganzen_text_durch_die_signatur_ersetzen():
     q = _quelle()
     import re
-    assert not re.search(r"setAsync\(\s*_markedSig", q), "Signatur ersetzt den ganzen Text"
+    assert not re.search(r"setAsync\(\s*(?:_markedSig|html)\b", q), "Signatur ersetzt den ganzen Text"
     assert "_lastSetBody" not in q, "Rückgriff auf früher gesetzten Text ist zurück"
 
 
 def test_einfuegen_nutzt_den_signaturbereich_vor_dem_textumbau():
     rumpf = _funktion(_quelle(), "_sigSetzen")  # replaceSig prüft vorher nur den Textkörper
     # Ausnahme nur für Signaturen über Outlooks Grenze (test_addin_diagnose.py)
-    assert "if (_signaturbereich() && !_zuGross) {" in rumpf
-    i_sig = rumpf.index("setSignatureAsync(_markedSig")
+    assert "if (_signaturbereich() && !zuGross) {" in rumpf
+    i_sig = rumpf.index("setSignatureAsync(html")
     assert i_sig < rumpf.index("body.getAsync("), (
         "Der Signaturbereich muss der erste Weg sein; der Textumbau ist nur der "
         "Rückfall für Clients ohne Mailbox 1.10.")
-    zweig = rumpf[rumpf.index("if (_signaturbereich() && !_zuGross) {"):rumpf.index("body.getAsync(")]
+    zweig = rumpf[rumpf.index("if (_signaturbereich() && !zuGross) {"):rumpf.index("body.getAsync(")]
     assert "_ersetztGerade = false;" in zweig and "return;" in zweig
     assert "isSetSupported('Mailbox', '1.10')" in _funktion(_quelle(), "_signaturbereich")

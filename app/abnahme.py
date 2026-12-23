@@ -1141,7 +1141,7 @@ def _addin_fassung_art(art: str, name: str) -> dict:
         return _punkt(name, OK, zusatz.strip())
     if not gesamt:
         return _punkt(name, UNBEKANNT, "Noch keine Postfachprüfung gegen die aktuelle Fassung.",
-                      "Postfächer → Status aktualisieren.")
+                      "Postfächer → Aktualisieren.")
     aktuell = len(lagen.get(av.AKTUELL, []))
     stand = _addin_stand(art)
     neu_text = _fassung_text(soll, stand)
@@ -1447,13 +1447,13 @@ def _ews_bereich() -> dict:
     if any(v == "ErrorImpersonationDenied" for v in abgelehnt.values()):
         weg = ("In der Exchange-Verwaltungsshell dem Dienstkonto die Rolle zuweisen: "
                "New-ManagementRoleAssignment -Role ApplicationImpersonation -User <Konto> "
-               "-CustomRecipientWriteScope <Scope>. Danach Postfächer → Status aktualisieren.")
+               "-CustomRecipientWriteScope <Scope>. Danach Postfächer → Aktualisieren.")
     else:
         weg = ("Diese Postfächer liegen außerhalb des Management Scope des Dienstkontos. "
                "Einstellungen → Exchange lokal (EWS) → Zugriffsbereich: Einrichtung über eine "
                "Gruppe — danach nimmt das Gateway neue Hybrid-Nutzer selbst auf. Oder in der "
                "Exchange-Verwaltungsshell den Scope erweitern (Get-ManagementScope zeigt den "
-               "Filter). Danach Postfächer → Status aktualisieren.")
+               "Filter). Danach Postfächer → Aktualisieren.")
     if len(namen) == 1:
         befund = f"Exchange lokal verweigert dem Dienstkonto das Postfach {namen[0]}."
         weg = weg.replace("Diese Postfächer liegen", "Dieses Postfach liegt", 1)

@@ -1,4 +1,5 @@
 {%- from "_zeitraum_felder.html" import zeitraum_felder -%}
+{%- from "_ankuendigung_satz.html" import ankuendigung_satz -%}
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -112,6 +113,8 @@
   .opt-warn { font-size: 12px; font-weight: 600; margin: 5px 0 0 24px; padding: 7px 9px; border-radius: 6px;
               background: var(--warn-g); border: 1px solid var(--warn-r); color: var(--warn-t); }
   .opt-warn:empty { display: none; }
+  details.mehr { margin: 10px 0 0; }
+  details.mehr summary { cursor: pointer; font-size: 13px; color: var(--gedaempft); }
   #portal-karte summary { cursor: pointer; }
   .portal-eintrag { border-top: 1px solid var(--rand); padding: 10px 0 4px; font-size: 13px; }
   .portal-eintrag summary { overflow-wrap: anywhere; }
@@ -159,7 +162,7 @@
       <button type="button" role="tab" id="r-abw" data-reiter="abw" aria-controls="p-abw">Abwesenheit</button>
       <button type="button" role="tab" id="r-sig" data-reiter="sig" aria-controls="p-sig">Signatur</button>
       <button type="button" role="tab" id="r-min" data-reiter="min" aria-controls="p-min">Antwort-Signatur</button>
-      <button type="button" role="tab" id="r-smime" data-reiter="smime" aria-controls="p-smime" title="S/MIME-Optionen" hidden>S/MIME</button>
+      <button type="button" role="tab" id="r-smime" data-reiter="smime" aria-controls="p-smime" title="Signieren und Verschlüsseln" hidden>S/MIME</button>
     </div>
 
     <!-- ── Reiter Abwesenheit ── -->
@@ -195,26 +198,18 @@
         <p class="sub" style="margin-top:-6px">Setzt in deine Abwesenheitsnotiz eine
           Zeile mit deinen nächsten geplanten Abwesenheiten aus dem Kalender.</p>
         <label style="display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;cursor:pointer">
-          <input type="checkbox" id="ank-an"> ankündigen
+          <input type="checkbox" id="ank-an"> Meine nächsten Abwesenheiten in der Antwort nennen
         </label>
         <div id="ank-felder">
-          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
-            <div>
-              <label for="ank-mode">Umfang</label>
-              <select id="ank-mode">
-                <option value="anzahl">die nächsten … Abwesenheiten</option>
-                <option value="tage">Abwesenheiten der nächsten … Tage</option>
-              </select>
-            </div>
-            <div><label for="ank-x">Anzahl bzw. Tage</label>
-              <input type="number" id="ank-x" min="1" max="50" value="3" style="width:72px"></div>
-          </div>
+          {{ ankuendigung_satz("ank-x", "ank-mode") }}
+          <details class="mehr"><summary>Mehr</summary>
           <label style="display:inline-flex;align-items:center;gap:6px;margin:10px 0 0;cursor:pointer">
             <input type="checkbox" id="ank-privat" checked> private Termine mitzählen
           </label>
           <label style="display:inline-flex;align-items:center;gap:6px;margin:6px 0 0;cursor:pointer">
             <input type="checkbox" id="ank-extern"> auch externen Absendern zeigen
           </label>
+          </details>
         </div>
       </div>
 
@@ -261,19 +256,23 @@
     <!-- ── Reiter S/MIME-Optionen: dieselben Endpunkte wie der Aufgabenbereich im Senden-Add-in ── -->
     <section id="p-smime" role="tabpanel" aria-labelledby="r-smime" hidden>
       <div class="karte">
-        <h2>S/MIME-Optionen</h2>
-        <p class="erklaer">Deine Standardwerte für Signieren und Verschlüsseln. Jeder Schalter gilt sofort.
+        <h2>Signieren und Verschlüsseln</h2>
+        <p class="erklaer">Jeder Schalter gilt sofort.
           Je Nachricht legst du es weiter mit den Knöpfen „Verschlüsseln“ und „Signieren“ im Menüband fest.</p>
         <div id="smime-laden" class="sub">Lädt…</div>
         <div id="smime-fehler" class="hinweis err" hidden></div>
         <div id="smime-rahmen" hidden>
-          <label class="schalter"><input type="checkbox" id="so-signieren"><span>Alle Mails standardmäßig signieren</span></label>
+          <label class="schalter"><input type="checkbox" id="so-signieren"><span>Alle meine Mails signieren</span></label>
           <div class="opt-erklaer">Jede Mail wird digital signiert, auch ohne Knopfdruck.</div>
           <div class="opt-erklaer" id="so-signieren-fest" hidden>Diese Option hat dein Administrator festgelegt.</div>
           <div class="opt-meldung" id="so-signieren-m"></div>
-          <label class="schalter"><input type="checkbox" id="so-verschluesseln" disabled><span>Alle Mails standardmäßig verschlüsseln</span></label>
+          <label class="schalter"><input type="checkbox" id="so-verschluesseln" disabled><span>Alle meine Mails verschlüsseln</span></label>
           <div class="opt-erklaer" id="so-verschluesseln-t"></div>
           <div class="opt-meldung" id="so-verschluesseln-m"></div>
+          <label class="schalter"><input type="checkbox" id="so-hinweise"><span>Beim Schreiben anzeigen, wie die Mail gesendet wird</span></label>
+          <div class="opt-erklaer" id="so-hinweise-t"></div>
+          <div class="opt-meldung" id="so-hinweise-m"></div>
+          <details class="mehr"><summary>Mehr</summary>
           <label class="schalter"><input type="checkbox" id="so-zertifikatshinweis"><span>Zertifikatsauswertung einblenden</span></label>
           <div class="opt-erklaer">Zeigt beim Schreiben, für welche Empfänger ein Zertifikat vorliegt.</div>
           <div class="opt-erklaer" id="so-zertifikatshinweis-fest" hidden>Diese Option hat dein Administrator festgelegt.</div>
@@ -284,6 +283,7 @@
           <label class="schalter"><input type="checkbox" id="so-hinweis_ohne"><span>Hinweis „Wird ohne S/MIME gesendet“ einblenden</span></label>
           <div class="opt-erklaer">Zeigt oberhalb der Mail, dass sie weder signiert noch verschlüsselt wird.</div>
           <div class="opt-meldung" id="so-hinweis_ohne-m"></div>
+          </details>
         </div>
       </div>
     </section>
@@ -347,6 +347,7 @@
 <script src="{{ msal_url }}"></script>
 <script src="/static/addin_anmeldung.js?v={{ version }}"></script>
 <script src="/static/vorlagen_name.js?v={{ version }}"></script>
+<script src="/static/hinweis_schalter.js?v={{ version }}"></script>
 {# Vorschauen im abgeschotteten Rahmen (sandbox ohne Skripte): Vorlagen lassen
    sich aus Paketen importieren — ein <img onerror=…> darin liefe per innerHTML
    hier im Ursprung der Oberfläche. #}
@@ -652,7 +653,8 @@ function keineSig(text) {
   // Betreibers aus (oder die Abfrage scheitert), gibt es den Reiter nicht.
   var SMIME_OPTIONEN = '/api/addin/senden/optionen';
   var SMIME_NAMEN = ['signieren', 'verschluesseln', 'zertifikatshinweis', 'hinweis_art', 'hinweis_ohne'];
-  var smimeLaeuft = {};
+  var smimeLaeuft = {}, smimeStand = {};
+  function smimeHinweiseZeigen() { hinweisSchalterZeigen(el('so-hinweise'), el('so-hinweise-t'), smimeStand, true); }
   function smimeMeldung(name, text, zustand) {
     var m = el('so-' + name + '-m');
     m.textContent = text || '';
@@ -667,6 +669,8 @@ function keineSig(text) {
       var fest = el('so-' + n + '-fest');
       if (fest) fest.hidden = !!o.aenderbar;
     });
+    smimeStand = d.optionen || {};
+    smimeHinweiseZeigen();
     // Standardmäßig verschlüsseln: ohne Gateway-Portal ausgegraut mit Erklärung; mit Portal wählbar, eingeschaltet mit gelber Achtung-Zeile.
     var v = (d.optionen || {}).verschluesseln || {}, t = el('so-verschluesseln-t');
     t.className = v.aenderbar ? 'opt-warn' : 'opt-erklaer';
@@ -687,8 +691,10 @@ function keineSig(text) {
   async function smimeSpeichern(name) {
     var box = el('so-' + name);
     var wunsch = box.checked, koerper = {};
-    koerper[name] = wunsch;
-    if (smimeLaeuft[name]) { box.checked = !wunsch; return; }     // Speichern läuft noch: Klick nicht doppelt senden
+    // Anzeige zurück auf den Stand des Servers: der Sammelschalter kennt auch „teilweise“.
+    var zurueck = function () { if (name === 'hinweise') smimeHinweiseZeigen(); else box.checked = !wunsch; };
+    (name === 'hinweise' ? hinweiseAenderbar(smimeStand) : [name]).forEach(function (n) { koerper[n] = wunsch; });
+    if (smimeLaeuft[name]) { zurueck(); return; }     // Speichern läuft noch: Klick nicht doppelt senden
     smimeLaeuft[name] = true;
     smimeMeldung(name, 'Speichert …', 'laeuft');
     try {
@@ -699,17 +705,15 @@ function keineSig(text) {
       smimeZeigen(d);
       smimeMeldung(name, '✓ gespeichert', 'ok');
     } catch (e) {
-      box.checked = !wunsch;                       // nicht gespeichert: Anzeige zurück auf den Stand des Servers
+      zurueck();
       smimeMeldung(name, '✗ nicht gespeichert — ' + ((e && e.message) || e), 'fehler');
     } finally {
       smimeLaeuft[name] = false;
     }
   }
-  el('so-signieren').addEventListener('change', function () { smimeSpeichern('signieren'); });
-  el('so-verschluesseln').addEventListener('change', function () { smimeSpeichern('verschluesseln'); });
-  el('so-zertifikatshinweis').addEventListener('change', function () { smimeSpeichern('zertifikatshinweis'); });
-  el('so-hinweis_art').addEventListener('change', function () { smimeSpeichern('hinweis_art'); });
-  el('so-hinweis_ohne').addEventListener('change', function () { smimeSpeichern('hinweis_ohne'); });
+  SMIME_NAMEN.concat('hinweise').forEach(function (n) {
+    el('so-' + n).addEventListener('change', function () { smimeSpeichern(n); });
+  });
   // Eigene Portal-Nachrichten. Alle Werte per textContent: Betreff und Adresse stammen aus Mails.
   async function portalLaden() {
     var d;

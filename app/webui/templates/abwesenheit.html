@@ -2,6 +2,7 @@
 {% from "_berechtigungen.html" import berechtigungen %}
 {% from "_filterfeld.html" import filterfeld %}
 {% from "_zeitraum_felder.html" import zeitraum_felder %}
+{% from "_ankuendigung_satz.html" import ankuendigung_satz %}
 {% block content %}
 <h1>Abwesenheit</h1>
 
@@ -64,45 +65,36 @@
 </div>
 
 <!-- Betriebseinstellungen -->
+{% with adv_id = "abw" %}{% include "_erweitert_schalter.html" %}{% endwith %}
 <div class="settings-card" id="ooo-einstellungen" style="margin-bottom:18px">
   <h2 style="margin-top:0">Einstellungen</h2>
 
   <label class="checkbox-label">
     <input type="checkbox" id="ooo-enabled" onchange="oooUmschalten(this)" {% if ooo_enabled %}checked{% endif %}>
-    Zentrale Abwesenheitsnotiz aktivieren
+    Zentrale Abwesenheitsnotiz
     <span id="ooo-result" style="font-size:12px;margin-left:8px"></span>
   </label>
   <p class="hint" style="margin:4px 0 12px;max-width:680px">
-    Solange die Abwesenheit eines Postfachs (nativ in Outlook/OWA geschaltet) aktiv
-    ist, überschreibt das Gateway ihren Text mit der zugewiesenen
-    <em>Abwesenheit</em>-Vorlage — Status und Zeitraum bleiben unangetastet.
-    Ohne die Berechtigungen unten bleibt die Funktion wirkungslos.
+    Schaltet jemand in Outlook seine Abwesenheit ein, setzt das Gateway statt des eigenen
+    Textes die zugewiesene <em>Abwesenheit</em>-Vorlage. Ob und wie lange sie gilt, bleibt unverändert.
   </p>
-  {{ berechtigungen("abw", "MailboxSettings.ReadWrite,Calendars.Read") }}
+  {# Nur sichtbar, wenn eine Berechtigung fehlt oder nicht prüfbar ist (rechteZeigen), sonst unter „Erweitert“. #}
+  <div id="abw-rechte" hidden>
+    <p class="hint" style="margin:0;max-width:680px"><strong>Berechtigungen</strong>, die das Gateway dafür in Microsoft 365 braucht:</p>
+    {{ berechtigungen("abw", "MailboxSettings.ReadWrite,Calendars.Read") }}
+  </div>
 
-  <label class="checkbox-label">
-    <input type="checkbox" id="ooo-cal-read" onchange="oooCalReadUmschalten(this)" {% if ooo_calendar_read %}checked{% endif %}>
-    Kalender der Postfächer lesen
-    <span id="ooo-cal-read-result" style="font-size:12px;margin-left:8px"></span>
-  </label>
-  <p class="hint" style="margin:4px 0 8px;max-width:680px">
-    Hauptschalter für alles, was Kalender braucht: die Automatik darunter und die
-    Ankündigung kommender Abwesenheiten. Aus heißt: Das Gateway liest keinen
-    Kalender, auch nicht bei Postfächern mit eigenem „Kalender: an“, und beantragt
-    <code>Calendars.Read</code> nicht mehr.
-  </p>
-  <p class="hint" id="ooo-kal-aus-hinweis" style="margin:0 0 12px;max-width:680px" {% if ooo_calendar_read %}hidden{% endif %}>
-    Eine schon erteilte <code>Calendars.Read</code> entzieht das Gateway nicht selbst.
-    Entferne sie in Entra: <em>Unternehmensanwendungen</em> → {{ gateway_name or 'Gateway-App' }}
-    → <em>Berechtigungen</em> → <code>Calendars.Read</code> → <em>Berechtigung widerrufen</em>.
-  </p>
-  <fieldset id="ooo-kal-block" style="border:0;padding:0;margin:0;min-width:0" {% if not ooo_calendar_read %}disabled{% endif %}>
+  <fieldset class="ooo-kal-block" style="border:0;padding:0;margin:0;min-width:0" {% if not ooo_calendar_read %}disabled{% endif %}>
   <label class="checkbox-label">
     <input type="checkbox" id="ooo-cal-auto" onchange="oooCalAutoUmschalten(this)" {% if ooo_calendar_auto %}checked{% endif %}>
-    Abwesenheit automatisch aus dem Kalender aktivieren
+    Automatisch aus dem Kalender einschalten
     <span id="ooo-cal-result" style="font-size:12px;margin-left:8px"></span>
   </label>
-  <div class="settings-row">
+  <p class="hint" style="margin:4px 0 12px;max-width:680px">
+    Ein Termin mit Status <em>Abwesend</em> schaltet die Abwesenheit für seine Dauer ein. Gilt für alle
+    Postfächer; einzelne stellst du oben über „Bearbeiten“ anders ein.
+  </p>
+  <div class="settings-row" id="ooo-dauer-zeile"{% if not ooo_calendar_auto %} hidden{% endif %}>
     <label for="ooo-cal-hours">Ab welcher Termindauer</label>
     <div class="settings-control">
       <select id="ooo-cal-hours" onchange="oooCalHoursSpeichern(this)">
@@ -110,72 +102,82 @@
         <option value="{{ h }}" {% if ooo_calendar_min_hours == h %}selected{% endif %}>{{ lbl }}</option>
         {% endfor %}
       </select>
+      <span id="ooo-cal-hours-result" style="font-size:12px;margin-left:8px"></span>
     </div>
+    <p class="hint" id="ooo-dauer-hinweis" style="margin:4px 0 0"{% if ooo_calendar_auto %} hidden{% endif %}>Gilt zurzeit nur für
+      Postfächer, bei denen du die Kalender-Automatik einzeln eingeschaltet hast.</p>
   </div>
-  <div class="settings-row">
-    <label for="ooo-cal-refresh">Kalender neu lesen alle</label>
-    <div class="settings-control">
-      <select id="ooo-cal-refresh" onchange="oooCalRefreshSpeichern(this)">
-        {% for h, lbl in [(2,'2 Stunden'),(4,'4 Stunden'),(6,'6 Stunden'),(12,'12 Stunden'),(24,'24 Stunden')] %}
-        <option value="{{ h }}" {% if ooo_calendar_refresh_hours == h %}selected{% endif %}>{{ lbl }}</option>
-        {% endfor %}
-      </select>
-      <span id="ooo-cal-refresh-result" style="font-size:12px;margin-left:8px"></span>
-    </div>
-  </div>
-  <p class="hint" style="margin:4px 0 12px;max-width:680px">
-    Termine mit Status <em>Abwesend</em> ab dieser Dauer schalten die native
-    Abwesenheit automatisch ein. Der globale Schalter ist die <strong>Vorgabe für
-    alle Postfächer</strong>; je Postfach lässt sie sich oben über „Bearbeiten" auf
-    <em>an</em>/<em>aus</em> stellen. Erfordert <code>Calendars.Read</code>.
-  </p>
   </fieldset>
+  <p class="hint" id="ooo-kal-aus-hinweis" style="margin:0 0 12px;max-width:680px" {% if ooo_calendar_read %}hidden{% endif %}>
+    Nicht verfügbar, weil das Gateway keine Kalender liest. Das änderst du unter „Erweiterte Einstellungen“
+    mit „Kalender der Postfächer lesen“.
+  </p>
 
   <label class="checkbox-label">
     <input type="checkbox" id="ooo-append-sig" onchange="oooAppendSigUmschalten(this)" {% if ooo_append_signature %}checked{% endif %}>
-    Zugewiesene Signatur unter die Abwesenheit hängen
+    Signatur anhängen
     <span id="ooo-append-sig-result" style="font-size:12px;margin-left:8px"></span>
   </label>
-  <label class="checkbox-label">
-    <input type="checkbox" id="ooo-append-banner" onchange="oooAppendBannerUmschalten(this)" {% if ooo_append_banner %}checked{% endif %}>
-    Zugewiesenes Banner unter die Abwesenheit hängen
-    <span id="ooo-append-banner-result" style="font-size:12px;margin-left:8px"></span>
-  </label>
-  <label class="checkbox-label">
-    <input type="checkbox" id="ooo-append-disclaimer" onchange="oooAppendDisclaimerUmschalten(this)" {% if ooo_append_disclaimer %}checked{% endif %}>
-    Zugewiesenen Disclaimer unter die Abwesenheit hängen
-    <span id="ooo-append-disclaimer-result" style="font-size:12px;margin-left:8px"></span>
-  </label>
   <p class="hint" style="margin:4px 0 0;max-width:680px">
-    Hängt Signatur, Banner bzw. Disclaimer unter den Abwesenheitstext (statischer Schnappschuss).
-    Bilder und Logos stecken als eingebettete Daten im Text: Outlook und die meisten
-    Mailprogramme zeigen sie an, <strong>Gmail blendet sie aus</strong>.
+    Setzt die Signatur des Postfachs unter den Abwesenheitstext. Outlook und die meisten Mailprogramme
+    zeigen Bilder und Logos darin an, <strong>Gmail blendet sie aus</strong>.
   </p>
+
+  <div data-adv="abw" style="display:none">
+    <h3 style="margin:18px 0 6px">Weitere Anhänge</h3>
+    <label class="checkbox-label">
+      <input type="checkbox" id="ooo-append-banner" onchange="oooAppendBannerUmschalten(this)" {% if ooo_append_banner %}checked{% endif %}>
+      Banner anhängen
+      <span id="ooo-append-banner-result" style="font-size:12px;margin-left:8px"></span>
+    </label>
+    <label class="checkbox-label">
+      <input type="checkbox" id="ooo-append-disclaimer" onchange="oooAppendDisclaimerUmschalten(this)" {% if ooo_append_disclaimer %}checked{% endif %}>
+      Disclaimer anhängen
+      <span id="ooo-append-disclaimer-result" style="font-size:12px;margin-left:8px"></span>
+    </label>
+    <p class="hint" style="margin:4px 0 0;max-width:680px">Verwendet werden Banner und Disclaimer, die dem Postfach zugewiesen sind.</p>
+
+    <h3 style="margin:18px 0 6px">Kalender</h3>
+    <label class="checkbox-label">
+      <input type="checkbox" id="ooo-cal-read" onchange="oooCalReadUmschalten(this)" {% if ooo_calendar_read %}checked{% endif %}>
+      Kalender der Postfächer lesen
+      <span id="ooo-cal-read-result" style="font-size:12px;margin-left:8px"></span>
+    </label>
+    <p class="hint" style="margin:4px 0 8px;max-width:680px">
+      Nötig für die Automatik und für die Ankündigung kommender Abwesenheiten. Aus heißt: Das Gateway
+      liest keinen Kalender, auch nicht bei Postfächern mit eigenem „Kalender: an“, und beantragt
+      <code>Calendars.Read</code> nicht mehr.
+    </p>
+    <p class="hint" id="ooo-kal-entziehen" style="margin:0 0 12px;max-width:680px" {% if ooo_calendar_read %}hidden{% endif %}>
+      Eine schon erteilte <code>Calendars.Read</code> entzieht das Gateway nicht selbst.
+      Entferne sie in Entra: <em>Unternehmensanwendungen</em> → {{ gateway_name or 'Gateway-App' }}
+      → <em>Berechtigungen</em> → <code>Calendars.Read</code> → <em>Berechtigung widerrufen</em>.
+    </p>
+    <fieldset class="ooo-kal-block" style="border:0;padding:0;margin:0;min-width:0" {% if not ooo_calendar_read %}disabled{% endif %}>
+    <div class="settings-row">
+      <label for="ooo-cal-refresh">Kalender neu lesen alle</label>
+      <div class="settings-control">
+        <select id="ooo-cal-refresh" onchange="oooCalRefreshSpeichern(this)">
+          {% for h, lbl in [(2,'2 Stunden'),(4,'4 Stunden'),(6,'6 Stunden'),(12,'12 Stunden'),(24,'24 Stunden')] %}
+          <option value="{{ h }}" {% if ooo_calendar_refresh_hours == h %}selected{% endif %}>{{ lbl }}</option>
+          {% endfor %}
+        </select>
+        <span id="ooo-cal-refresh-result" style="font-size:12px;margin-left:8px"></span>
+      </div>
+    </div>
+    </fieldset>
+  </div>
 </div>
 
 <!-- Vorgaben für die Ankündigung -->
-<div class="settings-card">
+<div class="settings-card" data-adv="abw" style="display:none">
   <h2 style="margin-top:0">Vorgaben für die Ankündigung</h2>
   <p class="hint" style="max-width:680px">
     Nutzt eine Abwesenheitsvorlage die Variable <code>{{ '{{ oof.ankuendigung }}' }}</code>,
     gelten diese Vorgaben für alle Postfächer. Einzelne Nutzer können sie im
     Self-Service übersteuern.
   </p>
-  <div class="settings-row">
-    <label for="ann-mode">Umfang</label>
-    <div class="settings-control">
-      <select id="ann-mode" onchange="annSpeichern()">
-        <option value="anzahl" {% if ann_mode == 'anzahl' %}selected{% endif %}>die nächsten … Abwesenheiten</option>
-        <option value="tage" {% if ann_mode == 'tage' %}selected{% endif %}>Abwesenheiten der nächsten … Tage</option>
-      </select>
-    </div>
-  </div>
-  <div class="settings-row">
-    <label for="ann-x">Anzahl bzw. Tage</label>
-    <div class="settings-control">
-      <input type="number" id="ann-x" min="1" max="50" value="{{ ann_x }}" style="width:80px" onchange="annSpeichern()">
-    </div>
-  </div>
+  <div style="margin:10px 0">{{ ankuendigung_satz("ann-x", "ann-mode", ann_x, ann_mode, "annSpeichern()") }}</div>
   <div class="settings-row">
     <label class="checkbox-label">
       <input type="checkbox" id="ann-privat" {% if ann_privat %}checked{% endif %} onchange="annSpeichern()">
@@ -229,18 +231,10 @@
         <h3 style="margin:14px 0 4px;font-size:14px">Ankündigung kommender Abwesenheiten</h3>
         <p class="muted" id="abm-ank-hinweis" style="margin:0 0 8px;font-size:12px"></p>
         <label style="display:inline-flex;align-items:center;gap:6px;margin:0 0 8px;cursor:pointer">
-          <input type="checkbox" id="abm-ank-an"> ankündigen
+          <input type="checkbox" id="abm-ank-an"> Nächste Abwesenheiten in der Antwort nennen
         </label>
         <div id="abm-ank-felder">
-          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
-            <div><label for="abm-ank-mode">Umfang</label><br>
-              <select id="abm-ank-mode">
-                <option value="anzahl">die nächsten … Abwesenheiten</option>
-                <option value="tage">Abwesenheiten der nächsten … Tage</option>
-              </select></div>
-            <div><label for="abm-ank-x">Anzahl / Tage</label><br>
-              <input type="number" id="abm-ank-x" min="1" max="50" value="3" style="width:72px"></div>
-          </div>
+          {{ ankuendigung_satz("abm-ank-x", "abm-ank-mode") }}
           <label style="display:inline-flex;align-items:center;gap:6px;margin:10px 0 0;cursor:pointer">
             <input type="checkbox" id="abm-ank-privat" checked> private Termine mitzählen
           </label>
@@ -488,14 +482,18 @@ async function oooCalReadUmschalten(cb) {
   // Abhängige Bedienelemente, Hinweis und Tabelle folgen erst, wenn das Speichern gewirkt hat.
   if (!(await savePartial({ OOO_CALENDAR_READ: cb.checked }, 'ooo-cal-read-result'))) { cb.checked = !cb.checked; return; }
   KALENDER_LESEN = cb.checked;
-  document.getElementById('ooo-kal-block').disabled = !cb.checked;
+  document.querySelectorAll('.ooo-kal-block').forEach(function (f) { f.disabled = !cb.checked; });
+  document.getElementById('ooo-kal-entziehen').hidden = cb.checked;
   document.getElementById('ooo-kal-aus-hinweis').hidden = cb.checked;
   var pruef = document.querySelector('#ber-abw .ber-pruefen');
   if (pruef) pruef.click();
   abLaden(true);
 }
-async function oooCalAutoUmschalten(cb) { await savePartial({ OOO_CALENDAR_AUTO: cb.checked }, 'ooo-cal-result'); }
-async function oooCalHoursSpeichern(sel) { await savePartial({ OOO_CALENDAR_MIN_HOURS: parseInt(sel.value, 10) }, 'ooo-cal-result'); }
+async function oooCalAutoUmschalten(cb) {
+  await savePartial({ OOO_CALENDAR_AUTO: cb.checked }, 'ooo-cal-result');
+  erweitertAbgleichen();
+}
+async function oooCalHoursSpeichern(sel) { await savePartial({ OOO_CALENDAR_MIN_HOURS: parseInt(sel.value, 10) }, 'ooo-cal-hours-result'); }
 async function oooCalRefreshSpeichern(sel) { await savePartial({ OOO_CALENDAR_REFRESH_HOURS: parseInt(sel.value, 10) }, 'ooo-cal-refresh-result'); }
 async function oooAppendSigUmschalten(cb) { await savePartial({ OOO_APPEND_SIGNATURE: cb.checked }, 'ooo-append-sig-result'); }
 async function oooAppendBannerUmschalten(cb) { await savePartial({ OOO_APPEND_BANNER: cb.checked }, 'ooo-append-banner-result'); }
@@ -511,6 +509,29 @@ async function annSpeichern() {
     OOO_ANNOUNCE_EXTERN: document.getElementById('ann-extern').checked,
   }, 'ann-result');
 }
+
+// ── Grundansicht und „Erweiterte Einstellungen“ ──────────────────────────────
+// Zwei Zeilen hängen nicht nur am Schalter: Die Termindauer gehört zur Automatik, die Rechteliste zeigt sich von
+// selbst, sobald etwas fehlt oder sich nicht prüfen lässt. Unter „Erweitert“ stehen beide immer.
+var RECHTE_LUECKE = false;
+function erweitertAbgleichen() {
+  var erweitert = document.getElementById('adv-cb-abw').checked;
+  var auto = document.getElementById('ooo-cal-auto').checked;
+  document.getElementById('ooo-dauer-zeile').hidden = !auto && !erweitert;
+  document.getElementById('ooo-dauer-hinweis').hidden = auto;
+  document.getElementById('abw-rechte').hidden = !RECHTE_LUECKE && !erweitert;
+}
+function rechtePruefen() {
+  // Bleibt bis zum Verlassen der Seite stehen: Nach dem Erteilen soll die Erfolgsmeldung zu sehen sein.
+  if (document.querySelector('#ber-abw .ber-liste [data-zustand="fehler"], #ber-abw .ber-liste [data-zustand="offen"],'
+                             + ' #ber-abw .ber-meldung[data-zustand="fehler"]')) RECHTE_LUECKE = true;
+  erweitertAbgleichen();
+}
+new MutationObserver(rechtePruefen).observe(document.getElementById('ber-abw'),
+  {subtree: true, childList: true, attributes: true, attributeFilter: ['data-zustand']});
+_initAdv('abw');
+document.getElementById('adv-cb-abw').addEventListener('change', erweitertAbgleichen);
+rechtePruefen();
 
 document.getElementById('abm-status').addEventListener('change', abmSichtbar);
 abm('abm-ganztaegig').addEventListener('change', abmSichtbar);

@@ -3,8 +3,6 @@
 {% from "_filterfeld.html" import filterfeld %}
 {% block content %}
 <h1>Postfächer</h1>
-{% set pol_gilt = "Für alle Postfächer, fest (außer eine Gruppen-Regel greift)" if richtlinie_standard_fest
-                  else "Standard für alle Postfächer ohne eigene Wahl — Postfächer können abweichen" %}
 
 <style>
   /* Marke am Postfach (JS setzt data-marke). 'wartet' = frisch aktiviert, die
@@ -17,12 +15,7 @@
   /* 'fehler' = S/MIME eingeschaltet, aber kein Zertifikat: Post geht unsigniert. */
   .mb-marke[data-marke="fehler"] { background:#fef2f2; color:#991b1b }
   [data-theme="dark"] .mb-marke[data-marke="fehler"] { background:#1f0a0a; color:#fca5a5 }
-  /* Standards und Richtlinien: auf dem Telefon die erklärende Spalte weglassen
-     (sie bräche Wort für Wort um) und die Auswahlfelder auf die Zellbreite nehmen. */
-  @media (max-width: 600px) {
-    #pol-standards .pol-gilt { display:none }
-    #pol-standards select { width:100% !important; max-width:100% }
-  }
+  @media (max-width: 600px) { #pol-standards select { width:100% !important; max-width:100% } }
   /* Gruppen-Regeln: Karte je Regel, Zeile je Vorlage — bricht auf dem Telefon um. */
   .cpol-karte { border:1px solid #e2e8f0; border-radius:8px; padding:8px 10px; margin-bottom:8px }
   [data-theme="dark"] .cpol-karte { border-color:#495166 }
@@ -60,6 +53,8 @@
      bräche die Zeile auf dem Telefon um (320 px: 274 px Inhalt). */
   .mb-werkzeug { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin-bottom:8px }
   .mb-werkzeug > span:first-child { flex:1 1 100px !important; min-width:0 }
+  .mb-kurz { display:none }
+  @media (max-width:600px) { .mb-lang { display:none } .mb-kurz { display:inline } .mb-werkzeug > span:first-child { flex-basis:40px !important } }
   #mb-filter-count:empty { display:none }
   #mb-verlassen-dialog, #mb-massen-dialog { margin:auto }
   @media (max-width:600px) {
@@ -71,10 +66,59 @@
                   padding:8px 10px; border:1px solid #e2e8f0; border-radius:6px }
   [data-theme="dark"] .mb-klappfeld { border-color:#495166 }
   .mb-klappfeld select { max-width:100% }
+  /* Befund im Statusfenster: Farbe je Zustand (JS setzt nur data-befund). */
+  .befund { color:#334155 }
+  .befund[data-befund="ok"] { color:#15803d } .befund[data-befund="skip"] { color:#64748b }
+  .befund[data-befund="info"], .befund[data-befund="wartet"] { color:#0369a1 }
+  .befund[data-befund="warn"], .befund[data-befund="fixed"] { color:#b45309 }
+  .befund[data-befund="error"] { color:#dc2626 }
+  [data-theme="dark"] .befund { color:#cbd5e1 }
+  [data-theme="dark"] .befund[data-befund="ok"] { color:#4ade80 } [data-theme="dark"] .befund[data-befund="skip"] { color:#94a3b8 }
+  [data-theme="dark"] .befund[data-befund="info"], [data-theme="dark"] .befund[data-befund="wartet"] { color:#7dd3fc }
+  [data-theme="dark"] .befund[data-befund="warn"], [data-theme="dark"] .befund[data-befund="fixed"] { color:#fbbf24 }
+  [data-theme="dark"] .befund[data-befund="error"] { color:#fca5a5 }
+  /* Postfachliste: Grundansicht mit sechs Spalten, „Abweichungen“ und „Bearbeiten“; alle Vorlagenspalten
+     unter „Erweiterte Einstellungen“ (data-spalten setzt mbSpalten). */
+  .mb-tabelle { min-width:640px; width:100%; border-collapse:collapse; font-size:13px }
+  .mb-tabelle[data-spalten="grund"] .mb-sp-mehr, .mb-tabelle[data-spalten="alle"] .mb-sp-grund { display:none }
+  .mb-tabelle td.mb-abw { font-size:12px; line-height:1.4; padding:12px 8px 6px }
+  .mb-info { background:none; border:none; padding:0 2px; cursor:pointer; color:#0078d4; font-size:13px; font-weight:400 }
+  [data-theme="dark"] .mb-info { color:#60a5fa }
+  .mb-nur-schmal { display:none }
+  /* Vorlagen eines Postfachs, aufgeklappt unter seiner Zeile („Bearbeiten“). */
+  .mb-detail > td { padding:4px 8px 14px; border-bottom:1px solid #e2e8f0; background:#f8fafc }
+  [data-theme="dark"] .mb-detail > td { border-bottom-color:#495166; background:#2a2d3e }
+  .mb-detail-felder { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:10px 18px }
+  .mb-detail-feld > strong { display:block; font-size:12px }
+  .mb-detail-feld > small { display:block; font-size:11px; color:#64748b; min-height:1.4em; margin-bottom:2px }
+  [data-theme="dark"] .mb-detail-feld > small { color:#94a3b8 }
+  .mb-detail select { width:100%; max-width:260px !important }
+  .mb-detail .wahl-ausnahme, .mb-detail .wahl-fest { margin-left:0; max-width:none }
+  /* Telefon, Grundansicht: je Postfach ein Block statt einer Zeile, die rechts hinausragt. */
+  @media (max-width:600px) {
+    .mb-tabelle[data-spalten="grund"] { min-width:0; display:block }
+    .mb-tabelle[data-spalten="grund"] > thead, .mb-tabelle[data-spalten="grund"] > tbody,
+    .mb-tabelle[data-spalten="grund"] > thead > tr { display:block }
+    .mb-tabelle[data-spalten="grund"] > thead th { display:none }
+    .mb-tabelle[data-spalten="grund"] > thead th.mb-th-aktiv { display:block; width:auto !important; text-align:left !important }
+    .mb-tabelle[data-spalten="grund"] .mb-nur-schmal { display:inline }
+    .mb-tabelle[data-spalten="grund"] .mb-nur-breit { display:none }
+    .mb-tabelle[data-spalten="grund"] tr.mb-zeile { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); padding:6px 0 }
+    .mb-tabelle[data-spalten="grund"] tr.mb-zeile > td { padding:2px 8px !important }
+    .mb-tabelle[data-spalten="grund"] td.mb-postfach { grid-column:1 / 3; order:1; overflow-wrap:anywhere }
+    .mb-tabelle[data-spalten="grund"] td.mb-status-zelle { order:2; text-align:right !important }
+    .mb-tabelle[data-spalten="grund"] td.mb-haken { order:3; text-align:left !important; font-size:12px }
+    .mb-tabelle[data-spalten="grund"] td.mb-haken::after { content:" " attr(data-name) }
+    .mb-tabelle[data-spalten="grund"] td.mb-sp-tpl { order:4; grid-column:1 / 4; text-align:left !important }
+    .mb-tabelle[data-spalten="grund"] td.mb-sp-tpl::before { content:"Standardsignatur "; font-size:12px }
+    .mb-tabelle[data-spalten="grund"] td.mb-abw { order:5; grid-column:1 / 3; text-align:left !important }
+    .mb-tabelle[data-spalten="grund"] td.mb-abw::before { content:"Abweichungen: " }
+    .mb-tabelle[data-spalten="grund"] td.mb-bearbeiten { order:6; text-align:right !important }
+    .mb-tabelle[data-spalten="grund"] tr.mb-detail, .mb-tabelle[data-spalten="grund"] tr.mb-detail > td { display:block }
+  }
   .mb-aktionen { flex-direction:column; align-items:stretch; gap:6px }
   .mb-aktion { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; font-size:12px }
-  .mb-aktion-name { flex:0 0 130px; font-weight:600 }
-  @media (max-width: 600px) { .mb-aktion-name { flex-basis:100% } }
+  .mb-aktion select { padding:5px 8px; border:1px solid #d1d5db; border-radius:4px; font-size:13px; max-width:100% }
   /* Hinweis unter einer festgelegten Auswahl (Farbe: .muted). */
   .wahl-fest { display:block; font-size:10px; line-height:1.3; margin-top:2px;
                max-width:130px; margin-left:auto; margin-right:auto; white-space:normal }
@@ -117,11 +161,11 @@
      („Ausnahme“, „▶ Alle“) die Zelle höher macht — sonst sitzt jede Auswahl
      zellenmittig, und eine Zeile steht auf zwei Höhen. Kästchen und Status auf
      der Mitte der Auswahl: feste Auswahlhöhe, gleiche Zeilenhöhe. */
-  .mb-zeile { --wahl-h: 30px }
+  .mb-zeile, .mb-detail { --wahl-h: 30px }
   .mb-zeile > td { vertical-align: top }
   /* Senkrechten Innenabstand herausnehmen: Mit dem globalen (7 px) blieben bei
      30 px nur 14 px für die Schrift — Unterstrich und Unterlängen fehlten. */
-  .mb-zeile select { height: var(--wahl-h); box-sizing: border-box; padding-top: 0; padding-bottom: 0 }
+  .mb-zeile select, .mb-detail select { height: var(--wahl-h); box-sizing: border-box; padding-top: 0; padding-bottom: 0 }
   .mb-zeile > td.mb-mitte { line-height: var(--wahl-h) }
   /* Status: Zeichen und ℹ in EINER Zeile. Das ● (16 px) ist breiter als ✗;
      in der 70-px-Spalte rutschte das ℹ sonst bei gesunden Postfächern in eine
@@ -301,26 +345,18 @@ async function ankerAnwenden() {
 </script>
 {% endif %}
 
+{% with adv_id = "postfaecher" %}{% include "_erweitert_schalter.html" %}{% endwith %}
+
 <!-- Postfach-Konfiguration -->
 <div class="settings-card">
   <!-- Werkzeugleiste über der Liste: Suche + EIN Knopf „Filter“ +
        EIN Knopf „Aktionen“, die Bereiche klappen darunter auf. So bleibt die
        Liste auch auf dem Telefon im ersten Bildschirm.
        Die Ids der Felder und Knöpfe sind fest (Sprungziel #ruhend). -->
-  <details class="feld-gruppe" style="margin-bottom:8px">
-    <summary>Was bewirken die Haken?</summary>
-    <p class="hint" style="margin:4px 0 0">
-      <strong>Aktiviert</strong> schaltet die Verarbeitung durch das Gateway ein: Das Postfach kommt in <code>{{ gateway_name }} - Enabled Mailboxes</code> und in die Zugriffsfreigabe. Exchange übernimmt neue Mitglieder verzögert (bis ~3 h); bis dahin steht „wartet auf Exchange“ und Signatur/S/MIME sind gesperrt. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#postfächer-einschalten-verarbeitung-und-ausfallschutz" target="_blank" rel="noopener">Mehr dazu</a>
-    </p>
-  </details>
   {% if laufzeit_nicht_gemessen.anzahl %}
   <p id="addin-laufzeit-grenze" class="hint" role="status" style="margin:0 0 8px">{{ laufzeit_nicht_gemessen.anzahl }} Postfächer nicht gemessen (Grenze {{ laufzeit_nicht_gemessen.grenze }}): Für sie zeigt der Status keinen gemessenen Add-in-Code.</p>
   {% endif %}
-  <div class="actions" style="margin-bottom:8px">
-    <button class="btn secondary btn-sm" id="mb-load-btn" onclick="loadMailboxes()">Postfächer laden</button>
-    <button class="btn secondary btn-sm" id="mb-refresh-btn" onclick="refreshMailboxStatus()" style="display:none">Status aktualisieren</button>
-    <span id="mb-load-status" hidden style="margin-left:8px"></span>
-  </div>
+  <span id="mb-load-status" hidden style="margin-bottom:8px"></span>
   <div id="mb-table-wrap" style="display:none">
     <div class="mb-werkzeug">
       {{ filterfeld("mb-filter", placeholder="Postfach suchen…", oninput="filterMailboxes()", gegen_autofill=true) }}
@@ -329,6 +365,8 @@ async function ankerAnwenden() {
               id="mb-filter-aktiv"></span> ▾</button>
       <button type="button" class="btn secondary btn-sm" id="mb-aktionen-knopf" aria-expanded="false"
               aria-controls="mb-aktionen-feld" onclick="mbKlappe('mb-aktionen-feld')">Aktionen ▾</button>
+      <button type="button" class="btn secondary btn-sm" id="mb-aktualisieren-btn" onclick="mbAktualisieren()"
+              title="Fragt Exchange neu ab und prüft jedes Postfach" aria-label="Aktualisieren"><span class="mb-lang">Aktualisieren</span><span class="mb-kurz" aria-hidden="true">↻</span></button>
       <span id="mb-filter-count" style="font-size:12px;color:#64748b"></span>
     </div>
     <div id="mb-filter-feld" class="mb-klappfeld" hidden>
@@ -353,103 +391,79 @@ async function ankerAnwenden() {
         <option value="aus">S/MIME nicht aktiviert</option>
       </select>
       <label class="checkbox-label" style="font-size:13px;margin:0"
-             title="Nur Postfächer, bei denen mindestens eine Vorlage (Signatur, Antwort-, interne Signatur, Banner, Disclaimer, Abwesenheit, Add-in-Auswahl) bewusst vom Standard abweicht. Festgelegte Vorlagen zählen nicht.">
-        <input type="checkbox" id="mb-ausnahme-filter" onchange="filterMailboxes()"> nur Ausnahmen
+             title="Nur Postfächer, bei denen mindestens eine Vorlage (Signatur, Antwort-, interne Signatur, Banner, Disclaimer, Abwesenheit, Add-in-Auswahl) bewusst von der Vorgabe abweicht. Festgelegte Vorlagen zählen nicht.">
+        <input type="checkbox" id="mb-ausnahme-filter" onchange="filterMailboxes()"> nur Abweichungen
       </label>
-      <label class="checkbox-label" id="ruhend" style="font-size:13px;margin:0"
+      <label class="checkbox-label" id="ruhend" style="font-size:13px;margin:0" hidden
              title="Nur Postfächer mit einer eigenen Wahl, die gerade ruht: Die Vorlage ist festgelegt (Gruppen-Regel oder Standardrichtlinie), die Wahl bleibt gespeichert und gilt wieder, sobald die Festlegung entfällt.">
         <input type="checkbox" id="mb-ruhend-filter" onchange="filterMailboxes()"> nur ruhende Wahl
       </label>
     </div>
     <div id="mb-aktionen-feld" class="mb-klappfeld mb-aktionen" hidden>
-      <p class="hint" style="margin:0">„(diese Seite)“ und „Sichtbare“ wirken auf die <strong>angezeigte Seite</strong>; gespeichert wird erst mit „Speichern“.
-        „Alle Treffer“ wirkt sofort auf <strong>alle Postfächer, die Suche und Filter treffen</strong> (über alle Seiten) — nach einer Vorschau mit Bestätigung.</p>
-      <div class="mb-aktion"
-           title="Signatur und S/MIME lassen sich erst einschalten, wenn Exchange das Postfach erfasst hat.">
-        <span class="mb-aktion-name">Aktivieren</span>
-        <button class="btn secondary btn-sm" onclick="setAllVisible('verarb', true)">Einschalten (diese Seite)</button>
-        <button class="btn secondary btn-sm" onclick="setAllVisible('verarb', false)">Ausschalten (diese Seite)</button>
-        <button class="btn secondary btn-sm" onclick="mbTreffer('verarb_an')">Alle Treffer einschalten<span class="mb-treffer-n"></span></button>
-        <button class="btn secondary btn-sm" onclick="mbTreffer('verarb_aus')">Alle Treffer ausschalten<span class="mb-treffer-n"></span></button>
-      </div>
+      <p class="hint" style="margin:0">Du siehst zuerst, wie viele Postfächer sich ändern. Nach deiner Bestätigung gilt es sofort.</p>
       <div class="mb-aktion">
-        <span class="mb-aktion-name">Signatur aktivieren</span>
-        <button class="btn secondary btn-sm" onclick="setAllVisible('sig', true)">Einschalten (diese Seite)</button>
-        <button class="btn secondary btn-sm" onclick="setAllVisible('sig', false)">Ausschalten (diese Seite)</button>
-        <button class="btn secondary btn-sm" onclick="mbTreffer('sig_an')">Alle Treffer einschalten<span class="mb-treffer-n"></span></button>
-        <button class="btn secondary btn-sm" onclick="mbTreffer('sig_aus')">Alle Treffer ausschalten<span class="mb-treffer-n"></span></button>
-      </div>
-      <div class="mb-aktion">
-        <span class="mb-aktion-name">S/MIME aktivieren</span>
-        <button class="btn secondary btn-sm" onclick="setAllVisible('smime', true)">Einschalten (diese Seite)</button>
-        <button class="btn secondary btn-sm" onclick="setAllVisible('smime', false)">Ausschalten (diese Seite)</button>
-        <button class="btn secondary btn-sm" onclick="mbTreffer('smime_an')">Alle Treffer einschalten<span class="mb-treffer-n"></span></button>
-        <button class="btn secondary btn-sm" onclick="mbTreffer('smime_aus')">Alle Treffer ausschalten<span class="mb-treffer-n"></span></button>
-      </div>
-      <div class="mb-aktion"
-           title="Setzt die Auswahl in allen sichtbaren Zeilen, in denen die Spalte bedienbar ist. Gespeichert wird erst mit „Speichern“.">
-        <span class="mb-aktion-name">Vorlage setzen</span>
-        <select id="mb-massen-spalte" onchange="massenVorlagenListe()" aria-label="Spalte für die Sammelauswahl"
-                style="padding:5px 8px;border:1px solid #d1d5db;border-radius:4px;font-size:13px;max-width:100%">
-          <option value="mb-template|signatur">Standardsignatur</option>
-          <option value="mb-min-sig|signatur|leer">Antwort-Signatur</option>
-          <option value="mb-intern|signatur|leer">Interne Signatur</option>
-          <option value="mb-banner|banner|leer">Banner</option>
-          <option value="mb-disclaimer|disclaimer|leer">Disclaimer</option>
-          {% if abwesenheit_aktiv() %}<option value="mb-oof|oof|leer">Abwesenheit</option>{% endif %}
+        <span>Für</span>
+        <select id="mb-massen-umfang" aria-label="Für welche Postfächer">
+          <option value="alle">alle Postfächer</option>
+          <option value="seite">diese Seite</option>
         </select>
-        <select id="mb-massen-vorlage" aria-label="Vorlage für die Sammelauswahl"
-                style="padding:5px 8px;border:1px solid #d1d5db;border-radius:4px;font-size:13px;max-width:100%"></select>
-        <button class="btn secondary btn-sm" onclick="massenVorlageSetzen()">Setzen</button>
-        <button class="btn secondary btn-sm" onclick="mbTreffer('vorlage')">Auf alle Treffer<span class="mb-treffer-n"></span></button>
-      </div>
-      <div class="mb-aktion"
-           title="Setzt in allen sichtbaren Zeilen jede Vorlage (Signatur, Antwort-, interne Signatur, Banner, Disclaimer, Abwesenheit, Add-in-Auswahl) auf „Standard“ — die Ausnahmen entfallen. Festgelegte Vorlagen bleiben. Gespeichert wird erst mit „Speichern“.">
-        <span class="mb-aktion-name">Ausnahmen</span>
-        <button class="btn secondary btn-sm" onclick="massenAufStandard()">Sichtbare auf Standard</button>
-        <button class="btn secondary btn-sm" onclick="mbTreffer('auf_standard')">Alle Treffer auf Standard<span class="mb-treffer-n"></span></button>
-      </div>
-      <div class="mb-aktion"
-           title="Hakt in allen sichtbaren Zeilen „verwerfen“ bei jeder ruhenden eigenen Wahl an. Mit „Speichern“ entfällt sie; die festgelegte Vorlage gilt weiter.">
-        <span class="mb-aktion-name">Ruhende Wahl</span>
-        <button class="btn secondary btn-sm" onclick="massenRuhendVerwerfen()">Sichtbare verwerfen</button>
-        <button class="btn secondary btn-sm" onclick="mbTreffer('ruhend_verwerfen')">Alle Treffer verwerfen<span class="mb-treffer-n"></span></button>
+        <select id="mb-massen-aktion" onchange="mbMassenAktion()" aria-label="Aktion"></select>
+        <span id="mb-massen-vorlage-teil" style="display:contents" hidden>
+          <select id="mb-massen-spalte" onchange="massenVorlagenListe()" aria-label="Welche Vorlage">
+            <option value="mb-template|signatur">Standardsignatur</option>
+            <option value="mb-min-sig|signatur|leer">Antwort-Signatur</option>
+            <option value="mb-intern|signatur|leer">Interne Signatur</option>
+            <option value="mb-banner|banner|leer">Banner</option>
+            <option value="mb-disclaimer|disclaimer|leer">Disclaimer</option>
+            {% if abwesenheit_aktiv() %}<option value="mb-oof|oof|leer">Abwesenheit</option>{% endif %}
+          </select>
+          <span>auf</span>
+          <select id="mb-massen-vorlage" aria-label="Neue Vorlage"></select>
+        </span>
+        <button type="button" class="btn secondary btn-sm" id="mb-massen-vorschau" onclick="mbMassenVorschau()" disabled>Vorschau</button>
       </div>
       <span id="mb-massen-status" hidden style="font-size:12px"></span>
-      <div class="mb-aktion"
-           title="Je Postfach eine Prüfmail: Greift die Transportregel schon? Nur sichtbare, gespeichert aktivierte Postfächer. Hybrid-Nutzer senden über Exchange lokal an das Absender-Postfach der Benachrichtigungen.">
-        <span class="mb-aktion-name">Transportregel</span>
-        <button class="btn secondary btn-sm" id="regel-probe-alle-btn" onclick="regelPruefenSichtbare()">Sichtbare prüfen</button>
+      <div class="mb-aktion" data-adv="postfaecher" style="display:none"
+           title="Je Postfach eine Prüfmail: Greift die Transportregel schon? Nur gespeichert aktivierte Postfächer. Hybrid-Nutzer senden über Exchange lokal an das Absender-Postfach der Benachrichtigungen.">
+        <span>Leitet Exchange die Post dieser Seite schon über das Gateway?</span>
+        <button type="button" class="btn secondary btn-sm" id="regel-probe-alle-btn" onclick="regelPruefenSichtbare()">Transportregel prüfen</button>
       </div>
       <span id="regel-probe-alle-status" hidden style="font-size:12px"></span>
     </div>
+    <p id="mb-haken-info" class="hint" style="margin:0 0 8px" hidden>
+      <strong>Aktiviert</strong>: Das Gateway verarbeitet die Post dieses Postfachs. Dafür kommt es in die Verteilerliste <code>{{ gateway_name }} - Enabled Mailboxes</code>. Exchange braucht dafür bis zu 3 Stunden. Erst danach lassen sich <strong>Signatur</strong> und <strong>S/MIME</strong> anhaken. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#postfächer-einschalten-verarbeitung-und-ausfallschutz" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
     <div class="tabellen-rollbereich">
-    <table style="min-width:640px;width:100%;border-collapse:collapse;font-size:13px">
+    <table class="mb-tabelle" id="mb-tabelle" data-spalten="grund">
       <thead>
         <tr style="border-bottom:2px solid #e2e8f0">
           <th id="th-status" hidden style="text-align:center;padding:6px 8px;font-weight:600;color:#555;width:70px">Status</th>
           <th style="text-align:left;padding:6px 8px;font-weight:600;color:#555">Postfach</th>
-          <th style="text-align:center;padding:6px 8px;font-weight:600;color:#555;width:100px"
-              title="Aktiviert für dieses Postfach die Verarbeitung durch das Gateway. Exchange braucht bis zu 3 Stunden, um das zu übernehmen. Erst dann lassen sich Signatur und S/MIME anhaken.">
-            Aktiviert
+          <th class="mb-th-aktiv" style="text-align:center;padding:6px 8px;font-weight:600;color:#555;width:110px;white-space:nowrap">
+            <span class="mb-nur-breit">Aktiviert</span>
+            <button type="button" class="mb-info" id="mb-haken-info-knopf" aria-expanded="false" aria-controls="mb-haken-info"
+                    onclick="mbHakenInfo(this)" title="Was heißt „Aktiviert“?"><span class="mb-nur-schmal">Was heißt „Aktiviert“? </span>ⓘ</button>
           </th>
           <th style="text-align:center;padding:6px 8px;font-weight:600;color:#555;width:90px">Signatur</th>
           <th style="text-align:center;padding:6px 8px;font-weight:600;color:#555;width:100px">S/MIME</th>
           <th style="text-align:center;padding:6px 8px;font-weight:600;color:#555;width:130px">Standardsignatur</th>
-          <th style="text-align:center;padding:6px 8px;font-weight:600;color:#555;width:120px"
+          <th class="mb-sp-mehr" style="text-align:center;padding:6px 8px;font-weight:600;color:#555;width:120px"
               title="Signatur ab der ZWEITEN eigenen Mail im Thread. Die erste Antwort (und neue Mails) bekommen weiter die Standardsignatur.">
             Antwort-Signatur
-            <span style="font-size:10px;font-weight:400;color:#94a3b8;display:block;margin-top:2px">ab 2. eigener Mail im Thread</span>
+            <span style="font-size:10px;font-weight:400;color:#64748b;display:block;margin-top:2px">ab 2. eigener Mail im Thread</span>
           </th>
-          <th style="text-align:center;padding:6px 8px;font-weight:600;color:#555;width:120px"
+          <th class="mb-sp-mehr" style="text-align:center;padding:6px 8px;font-weight:600;color:#555;width:120px"
               title="Signatur, solange ALLE Empfänger intern sind (Postfach des Tenants oder eigene Domäne). Ein externer Empfänger → Standardsignatur.">
             Interne Signatur
-            <span style="font-size:10px;font-weight:400;color:#94a3b8;display:block;margin-top:2px">nur interne Empfänger</span>
+            <span style="font-size:10px;font-weight:400;color:#64748b;display:block;margin-top:2px">nur interne Empfänger</span>
           </th>
-          <th style="text-align:center;padding:6px 8px;font-weight:600;color:#555;width:130px">Banner</th>
-          <th style="text-align:center;padding:6px 8px;font-weight:600;color:#555;width:130px">Disclaimer</th>
-          {% if abwesenheit_aktiv() %}<th style="text-align:center;padding:6px 8px;font-weight:600;color:#555;width:130px">Abwesenheit</th>{% endif %}
-          <th style="text-align:center;padding:6px 8px;font-weight:600;color:#555;width:130px">Outlook Add-In</th>
+          <th class="mb-sp-mehr" style="text-align:center;padding:6px 8px;font-weight:600;color:#555;width:130px">Banner</th>
+          <th class="mb-sp-mehr" style="text-align:center;padding:6px 8px;font-weight:600;color:#555;width:130px">Disclaimer</th>
+          {% if abwesenheit_aktiv() %}<th class="mb-sp-mehr" style="text-align:center;padding:6px 8px;font-weight:600;color:#555;width:130px">Abwesenheit</th>{% endif %}
+          <th class="mb-sp-mehr" style="text-align:center;padding:6px 8px;font-weight:600;color:#555;width:130px">Outlook Add-In</th>
+          <th class="mb-sp-grund" style="text-align:left;padding:6px 8px;font-weight:600;color:#555"
+              title="Vorlagen, bei denen dieses Postfach eine eigene Wahl hat und nicht der Vorgabe folgt">Abweichungen</th>
+          <th class="mb-sp-grund" style="width:100px"></th>
         </tr>
       </thead>
       <tbody id="mb-tbody"></tbody>
@@ -506,42 +520,31 @@ async function ankerAnwenden() {
   <div id="mb-result" style="margin-top:10px;display:none"></div>
 </div>
 
-<!-- Vorlagenrichtlinien -->
-<div class="settings-card" style="margin-top:20px">
-  <h2 style="margin-bottom:4px">Vorlagenrichtlinien</h2>
+<!-- Vorgaben für alle Postfächer -->
+<div class="settings-card" id="vorgaben" style="margin-top:20px">
+  <h2 style="margin-bottom:4px">Vorgaben für alle Postfächer</h2>
   <!-- ⚠️ Die Wache beobachtet diesen Bereich, nicht einzelne Feldnamen: Hier
        steht das Feld ohne `.value` (die Variable wird später benutzt), und die
        Kästchen kommen über `querySelectorAll` — eine Suche nach
        `getElementById('…').value` fände sie nicht. -->
   <div id="policy-felder">
-  <p class="hint" style="margin-bottom:14px">
-      Zwei Ebenen: Die <strong>Standardrichtlinie</strong> gilt für alle Postfächer, eine <strong>benutzerdefinierte Richtlinie</strong> (Gruppen-Regel unten) hat für ihre Gruppe Vorrang.
-    {% if richtlinie_standard_fest %}Die Standardrichtlinie ist <strong>fest</strong>.{% else %}Davon kann ein Postfach abweichen.{% endif %}
-    {% if richtlinie_gruppe_fest %}Gruppen-Regeln sind <strong>fest</strong>.{% else %}Auch davon kann ein Postfach abweichen.{% endif %}
-    Umstellen: <a href="/settings/signature#festschreiben">Einstellungen → Signatur → Erweitert</a>. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#richtlinien-standard-und-gruppen" target="_blank" rel="noopener">Mehr dazu</a>
+  <p class="hint" style="margin-bottom:12px">
+      Diese Vorlagen bekommt jedes Postfach (Standardrichtlinie){% if richtlinie_standard_fest %}. Sie sind <strong>fest</strong>: Ein Postfach kann nicht abweichen.{% else %}, solange du ihm oben keine eigene gibst.{% endif %} Eine Gruppen-Regel hat für ihre Gruppe Vorrang.
+      Ob Postfächer abweichen dürfen, stellst du unter <a href="/settings/signature#festschreiben">Einstellungen → Signatur</a> ein.
+      <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#richtlinien-standard-und-gruppen" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
-  <p class="hint" style="margin-bottom:14px">
-      <strong>Antwort-Signatur:</strong> Ab der 2. eigenen Mail in einem Thread hängt das Gateway nicht den vollen Block an, sondern die hier oder je Postfach gewählte Antwort-Signatur (oder nichts bei „— keine —“). Neue Mails und die erste Antwort bekommen die Standardsignatur. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#antwort-signatur" target="_blank" rel="noopener">Mehr dazu</a>
-    </p>
-
-  <!-- Standard-Richtlinien (aktiv) -->
-  <div style="font-size:12px;font-weight:600;color:#374151;margin-bottom:6px">
-    Standards und Richtlinien
-  </div>
   <div style="overflow-x:auto;margin-bottom:12px;max-width:820px">
   <table id="pol-standards" style="width:100%;min-width:300px;border-collapse:collapse;font-size:13px">
     <thead>
       <tr style="border-bottom:2px solid #e2e8f0">
-        <th style="text-align:left;padding:6px 8px;font-weight:600;color:#555;width:180px">Typ</th>
-        <th class="pol-gilt" style="text-align:left;padding:6px 8px;font-weight:600;color:#555">Gilt für</th>
-        <th style="text-align:left;padding:6px 8px;font-weight:600;color:#555;width:200px">Vorlage</th>
+        <th style="text-align:left;padding:6px 8px;font-weight:600;color:#555;width:300px">Wofür</th>
+        <th style="text-align:left;padding:6px 8px;font-weight:600;color:#555">Vorlage</th>
       </tr>
     </thead>
     <tbody>
       <!-- Standardsignatur — aktiv -->
       <tr style="border-bottom:1px solid #f0f0f0">
         <td style="padding:6px 8px;font-size:12px;font-weight:500">Standardsignatur</td>
-        <td class="pol-gilt" style="padding:6px 8px;font-size:12px;color:#555">{{ pol_gilt }}</td>
         <td style="padding:6px 8px">
           <select id="policy-sig-tpl" aria-label="Standardsignatur" style="font-size:12px;width:160px">
             <!-- filled by JS -->
@@ -552,9 +555,8 @@ async function ankerAnwenden() {
       <tr style="border-bottom:1px solid #f0f0f0">
         <td style="padding:6px 8px;font-size:12px;font-weight:500">
           Antwort-Signatur
-          <span style="font-size:10px;font-weight:400;color:#94a3b8;display:block">ab 2. eigener Mail im Thread</span>
+          <span style="font-size:11px;font-weight:400;color:#64748b;display:block">ab der 2. eigenen Mail im selben Verlauf <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#antwort-signatur" target="_blank" rel="noopener">Mehr dazu</a></span>
         </td>
-        <td class="pol-gilt" style="padding:6px 8px;font-size:12px;color:#555">{{ pol_gilt }}</td>
         <td style="padding:6px 8px">
           <select id="policy-min-tpl" aria-label="Antwort-Signatur" style="font-size:12px;width:160px"></select>
         </td>
@@ -563,9 +565,8 @@ async function ankerAnwenden() {
       <tr style="border-bottom:1px solid #f0f0f0">
         <td style="padding:6px 8px;font-size:12px;font-weight:500">
           Interne Signatur
-          <span style="font-size:10px;font-weight:400;color:#94a3b8;display:block">nur wenn alle Empfänger intern sind</span>
+          <span style="font-size:11px;font-weight:400;color:#64748b;display:block">nur wenn alle Empfänger intern sind</span>
         </td>
-        <td class="pol-gilt" style="padding:6px 8px;font-size:12px;color:#555">{{ pol_gilt }}</td>
         <td style="padding:6px 8px">
           <select id="policy-intern-tpl" aria-label="Interne Signatur" style="font-size:12px;width:160px"></select>
         </td>
@@ -573,7 +574,6 @@ async function ankerAnwenden() {
       <!-- Banner -->
       <tr style="border-bottom:1px solid #f0f0f0">
         <td style="padding:6px 8px;font-size:12px;font-weight:500">Banner</td>
-        <td class="pol-gilt" style="padding:6px 8px;font-size:12px;color:#555">{{ pol_gilt }}</td>
         <td style="padding:6px 8px">
           <select id="policy-banner-tpl" aria-label="Banner" style="font-size:12px;width:160px"></select>
         </td>
@@ -582,9 +582,8 @@ async function ankerAnwenden() {
       <tr style="border-bottom:1px solid #f0f0f0">
         <td style="padding:6px 8px;font-size:12px;font-weight:500">
           Disclaimer
-          <span style="font-size:10px;font-weight:400;color:#94a3b8;display:block">wird hinter Banner angehängt</span>
+          <span style="font-size:11px;font-weight:400;color:#64748b;display:block">steht unter dem Banner</span>
         </td>
-        <td class="pol-gilt" style="padding:6px 8px;font-size:12px;color:#555">{{ pol_gilt }}</td>
         <td style="padding:6px 8px">
           <select id="policy-disclaimer-tpl" aria-label="Disclaimer" style="font-size:12px;width:160px"></select>
         </td>
@@ -594,9 +593,8 @@ async function ankerAnwenden() {
       <tr style="border-bottom:1px solid #f0f0f0" {% if not abwesenheit_aktiv() %}hidden{% endif %}>
         <td style="padding:6px 8px;font-size:12px;font-weight:500">
           Abwesenheit
-          <span style="font-size:10px;font-weight:400;color:#94a3b8;display:block">Text der Out-of-Office-Antwort</span>
+          <span style="font-size:11px;font-weight:400;color:#64748b;display:block">Text der automatischen Antwort</span>
         </td>
-        <td class="pol-gilt" style="padding:6px 8px;font-size:12px;color:#555">{{ pol_gilt }}</td>
         <td style="padding:6px 8px">
           <select id="policy-oof-tpl" aria-label="Abwesenheitsnotiz" style="font-size:12px;width:160px"></select>
         </td>
@@ -604,7 +602,6 @@ async function ankerAnwenden() {
       <!-- Outlook Add-In — aktiv -->
       <tr style="border-bottom:1px solid #f0f0f0">
         <td style="padding:6px 8px;font-size:12px;font-weight:500">Outlook Add-In</td>
-        <td class="pol-gilt" style="padding:6px 8px;font-size:12px;color:#555">{{ pol_gilt }}</td>
         <td style="padding:6px 8px"><div id="policy-addin-ctrl"></div></td>
       </tr>
     </tbody>
@@ -617,86 +614,17 @@ async function ankerAnwenden() {
             onclick="savePolicies()">Speichern</button>
     <span id="policy-save-result" style="font-size:12px"></span>
   </div>
+</div>
 
-  {# Die OOF-/Kalender-Betreiberschalter (zentrale Abwesenheitsnotiz, Kalender-
-     Automatik, Signatur/Banner anhängen) stehen auf der Seite „Abwesenheit"
-     bei den übrigen Abwesenheits-Einstellungen. #}
-
-  <!-- Self-Service: Nutzer verwalten ihre Abwesenheit + Signatur selbst -->
-  <label class="checkbox-label" style="margin-top:16px">
-    <input type="checkbox" id="self-service" onchange="selfServiceUmschalten(this)"
-           {% if self_service_enabled %}checked{% endif %}>
-    Self-Service erlauben (Nutzer verwalten ihre Abwesenheit &amp; Signatur selbst)
-    <span id="self-service-result" style="font-size:12px;margin-left:8px"></span>
-  </label>
-  <p class="hint" style="margin:4px 0 0">
-    Schaltet die Seite <a href="/self" target="_blank">/self</a> frei: Postfach-Nutzer
-    schalten dort ihre Abwesenheit an/aus, setzen den Zeitraum — mit korrekter Vorschau
-    (anders als der native Outlook-Dialog). Ist der Schalter aus, ist die Seite nur
-    Anzeige/Vorschau.
-  </p>
-  {# Pflichtlinks im Teams-Paket (Tab „Signatur & Abwesenheit"): Der Store zeigt
-     sie jedem Nutzer vor dem Hinzufügen — sie müssen ohne Anmeldung erreichbar sein. #}
-  <div class="settings-row" style="margin-top:12px">
-    <label for="self-datenschutz-url">Datenschutzerklärung (Link)</label>
-    <div class="settings-control">
-      <input type="url" id="self-datenschutz-url" value="{{ self_datenschutz_url }}"
-             placeholder="leer = /self/rechtliches" style="min-width:min(320px,100%)">
-    </div>
-  </div>
-  <div class="settings-row">
-    <label for="self-nutzung-url">Nutzungsbedingungen (Link)</label>
-    <div class="settings-control">
-      <input type="url" id="self-nutzung-url" value="{{ self_nutzung_url }}"
-             placeholder="leer = /self/rechtliches" style="min-width:min(320px,100%)">
-    </div>
-  </div>
-  <p class="hint" style="margin:4px 0 0">
-      Erscheinen im App-Paket für Outlook/Teams. Trag die Seiten deiner Organisation ein (nur https); ohne Eintrag zeigen sie auf <code>/self/rechtliches</code>. Danach das App-Paket neu herunterladen und unter Integrierte Apps hochladen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#rechtliche-seiten-im-app-paket" target="_blank" rel="noopener">Mehr dazu</a>
-    </p>
-  <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
-    <button class="btn secondary" id="self-recht-btn"
-            data-wache="self-datenschutz-url,self-nutzung-url" data-wache-hinweis="self-recht-result"
-            onclick="saveSelfRechtstexte()">Speichern</button>
-    <span id="self-recht-result" style="font-size:12px"></span>
-  </div>
-  <!-- Vorlagenwahl im Self-Service: ohne angehakte Gruppe darf niemand wählen.
-       Kästchen je Gruppe (reine Schalter, speichern sofort).
-       Was gerade gilt, sagt #self-tpl-stand (selfTplStandZeigen). -->
-  <h3 style="font-size:12px;font-weight:600;color:#374151;margin:12px 0 4px">Vorlagenwahl erlauben für (interne Gruppen)
-    <span id="self-tpl-groups-result" style="font-size:12px;font-weight:400;margin-left:8px"></span></h3>
-  <div id="self-tpl-gruppen">
-  {% for g in internal_group_names %}
-  <div class="settings-row">
-    <label class="checkbox-label">
-      <input type="checkbox" class="self-tpl-gruppe" value="{{ g }}" onchange="saveSelfTplGroups()"
-             {% if g in self_template_groups %}checked{% endif %}> {{ g }}
-    </label>
-  </div>
-  {% endfor %}
-  </div>
-  <p class="hint" style="margin:4px 0 0">
-      Mitglieder der angehakten Gruppen wählen im Self-Service ihre Vorlagen selbst, alle anderen nur an/aus/Zeitraum; welche Kategorien, legen die Schalter darunter fest. Banner, Disclaimer und Add-in-Auswahl sind dort nie wählbar, ebenso eine festgelegte Vorlage. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#self-service-wer-vorlagen-wählen-darf" target="_blank" rel="noopener">Mehr dazu</a>
-    </p>
-  <h3 style="font-size:12px;font-weight:600;color:#374151;margin:12px 0 4px">Wählbare Kategorien
-    <span id="self-tpl-kat-result" style="font-size:12px;font-weight:400;margin-left:8px"></span></h3>
-  {% for kat, text in [("sig", "Signatur"), ("min", "Antwort-Signatur"), ("oof", "Abwesenheitsnotiz")] if kat != "oof" or abwesenheit_aktiv() %}
-  <div class="settings-row">
-    <label class="checkbox-label">
-      <input type="checkbox" class="self-tpl-kat" value="{{ kat }}" data-text="{{ text }}"
-             onchange="saveSelfTplKategorien()"
-             {% if kat in self_template_kategorien %}checked{% endif %}> {{ text }}
-    </label>
-  </div>
-  {% endfor %}
-  <p class="hint" id="self-tpl-stand" data-einzeln="{{ self_template_einzeln }}" aria-live="polite"
-     style="margin:6px 0 0;font-weight:600"></p>
-
+{# Selten gebraucht: hinter „Erweiterte Einstellungen“, solange es weder eigene Gruppen noch Regeln gibt (mbErweitert). #}
+<div class="settings-card" id="gruppen-karte" style="margin-top:20px" data-belegt="{{ '1' if gruppen_belegt else '0' }}"{% if not gruppen_belegt %} hidden{% endif %}>
+  <h2 style="margin-bottom:4px">Gruppen und Regeln</h2>
+  <p class="hint" style="margin:0 0 14px">Damit bekommen einzelne Teams andere Vorlagen als alle übrigen: zuerst eine Gruppe anlegen, dann eine Regel für sie.</p>
   <!-- Interne Gruppen -->
-  <div id="interne-gruppen" style="margin-top:20px;border-top:1px solid #e2e8f0;padding-top:16px">
+  <div id="interne-gruppen">
     <div style="font-size:12px;font-weight:600;color:#374151;margin-bottom:6px;display:flex;align-items:center;gap:8px">
       Interne Gruppen
-      <span style="font-size:11px;font-weight:400;color:#888">(rein interne Zuordnungen — keine Entra-Gruppen)</span>
+      <span style="font-size:11px;font-weight:400;color:#888">(nur im Gateway, keine Entra-Gruppen)</span>
     </div>
     <div style="overflow-x:auto;margin-bottom:6px">
     <table id="groups-table" style="min-width:320px;width:100%;border-collapse:collapse;font-size:13px;max-width:900px">
@@ -740,18 +668,18 @@ async function ankerAnwenden() {
       Eine Regel legt für die Mitglieder ihrer Gruppe beliebig viele Vorlagen fest.
       Je Vorlage gilt die <strong>erste</strong> Regel, die sie festlegt — die Nummer
       ist die Reihenfolge. <em>— nicht festgelegt —</em>: Die Regel sagt dazu nichts,
-      eine spätere oder die Vorlagenrichtlinie gilt. <em>— keine —</em>: ausdrücklich
+      dann gilt eine spätere oder die Vorgabe für alle. <em>— keine —</em>: ausdrücklich
       keine Vorlage.
     </p>
     <p class="hint" style="margin:0 0 6px">
-      {% if richtlinie_gruppe_fest %}Benutzerdefinierte Richtlinien schreiben <strong>fest</strong>: Was eine Regel festlegt, gilt für ihre Gruppe auch gegen die eigene Wahl des Postfachs; diese ruht, bis keine Regel mehr gilt.{% else %}Benutzerdefinierte Richtlinien schreiben derzeit <strong>nicht</strong> fest: Was eine Regel festlegt, ist der Standard, von dem ein Postfach abweichen kann.{% endif %}
+      {% if richtlinie_gruppe_fest %}Benutzerdefinierte Richtlinien schreiben <strong>fest</strong>: Was eine Regel festlegt, gilt für ihre Gruppe auch gegen die eigene Wahl des Postfachs; diese ruht, bis keine Regel mehr gilt.{% else %}Benutzerdefinierte Richtlinien schreiben derzeit <strong>nicht</strong> fest: Was eine Regel festlegt, ist die Vorgabe, von der ein Postfach abweichen kann.{% endif %}
       Umstellen: <a href="/settings/signature#festschreiben">Einstellungen → Signatur → Erweitert</a>. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#richtlinien-standard-und-gruppen" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
     <p class="hint" style="margin:0 0 6px">
       <em>Add-in-Auswahl</em> legt fest, welche Vorlagen Mitglieder der Gruppe im
       Outlook-Add-in wählen können. Ist jemand in mehreren solchen Gruppen, kann er die
       Vorlagen aller dieser Gruppen wählen. Wer in keiner ist, bekommt die Auswahl aus
-      <em>Vorlagenrichtlinien → Add-in</em>.
+      <em>Vorgaben für alle Postfächer → Outlook Add-in</em>.
     </p>
     <div id="cpol-liste" style="margin-bottom:6px"></div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
@@ -761,6 +689,55 @@ async function ankerAnwenden() {
     </div>
   </div>
 </div>
+
+<div class="settings-card" id="selbstbedienung" style="margin-top:20px">
+  <h2 style="margin-bottom:8px">Selbstbedienung der Mitarbeiter</h2>
+  <!-- Self-Service: Nutzer verwalten ihre Abwesenheit + Signatur selbst -->
+  <label class="checkbox-label">
+    <input type="checkbox" id="self-service" onchange="selfServiceUmschalten(this)"
+           {% if self_service_enabled %}checked{% endif %}>
+    Mitarbeiter verwalten {% if abwesenheit_aktiv() %}Abwesenheit und Signatur{% else %}ihre Signatur{% endif %} selbst
+    <span id="self-service-result" style="font-size:12px;margin-left:8px"></span>
+  </label>
+  <p class="hint" style="margin:4px 0 0">
+    Auf der Seite <a href="/self" target="_blank" rel="noopener">/self</a> und im Outlook-Add-in, mit Vorschau.
+    Ist der Schalter aus, sehen sie dort ihre Einstellungen, können aber nichts speichern.
+  </p>
+  {# Vorlagenwahl: nur sichtbar, wenn die Selbstbedienung an ist, oder unter „Erweitert“ (mbErweitert). #}
+  <div id="self-tpl-block"{% if not self_service_enabled %} hidden{% endif %}>
+  <!-- Vorlagenwahl im Self-Service: ohne angehakte Gruppe darf niemand wählen.
+       Kästchen je Gruppe (reine Schalter, speichern sofort).
+       Was gerade gilt, sagt #self-tpl-stand (selfTplStandZeigen). -->
+  <h3 style="font-size:12px;font-weight:600;color:#374151;margin:16px 0 4px">Wer darf seine Vorlagen selbst wählen?
+    <span id="self-tpl-groups-result" style="font-size:12px;font-weight:400;margin-left:8px"></span></h3>
+  <div id="self-tpl-gruppen">
+  {% for g in internal_group_names %}
+  <div class="settings-row">
+    <label class="checkbox-label">
+      <input type="checkbox" class="self-tpl-gruppe" value="{{ g }}" onchange="saveSelfTplGroups()"
+             {% if g in self_template_groups %}checked{% endif %}> {{ g }}
+    </label>
+  </div>
+  {% endfor %}
+  </div>
+  <p class="hint" style="margin:4px 0 0">
+      Mitglieder der angehakten Gruppen wählen ihre Vorlagen selbst, alle anderen schalten nur ihre Abwesenheit. Welche Vorlagen, legst du darunter fest. Banner, Disclaimer und Add-in-Auswahl sind dort nie wählbar, ebenso eine festgelegte Vorlage. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#self-service-wer-vorlagen-wählen-darf" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
+  <h3 style="font-size:12px;font-weight:600;color:#374151;margin:12px 0 4px">Welche Vorlagen sind wählbar?
+    <span id="self-tpl-kat-result" style="font-size:12px;font-weight:400;margin-left:8px"></span></h3>
+  {% for kat, text in [("sig", "Signatur"), ("min", "Antwort-Signatur"), ("oof", "Abwesenheitsnotiz")] if kat != "oof" or abwesenheit_aktiv() %}
+  <div class="settings-row">
+    <label class="checkbox-label">
+      <input type="checkbox" class="self-tpl-kat" value="{{ kat }}" data-text="{{ text }}"
+             onchange="saveSelfTplKategorien()"
+             {% if kat in self_template_kategorien %}checked{% endif %}> {{ text }}
+    </label>
+  </div>
+  {% endfor %}
+  <p class="hint" id="self-tpl-stand" data-einzeln="{{ self_template_einzeln }}" aria-live="polite"
+     style="margin:6px 0 0;font-weight:600"></p>
+  </div>
+  </div>
 
 <!-- Mitglieder-Modal -->
 <div id="members-modal-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:1000;align-items:center;justify-content:center">
@@ -989,7 +966,7 @@ function _addinAuswahl(wert, o) {
   function beschriften() {
     var alle = masterCb.checked;
     var n = alle ? 0 : tplWrap.querySelectorAll('.' + o.tplKlasse + ':checked').length;
-    summary.querySelector('span:last-child').textContent = alle ? 'Alle' : (n ? n + ' gewählt' : 'Nur Standard');
+    summary.querySelector('span:last-child').textContent = alle ? 'Alle' : (n ? n + ' gewählt' : 'Nur Standardsignatur');
   }
   masterCb.addEventListener('change', function() {
     var alle = masterCb.checked;
@@ -1100,21 +1077,8 @@ async function savePolicies() {
 // Die OOF-/Kalender-/Anhang-Schalter sind auf die Seite \u201eAbwesenheit" umgezogen.
 async function selfServiceUmschalten(cb) {
   selfTplStandZeigen();
+  mbErweitert();
   await savePartial({ SELF_SERVICE_ENABLED: cb.checked }, 'self-service-result');
-}
-async function saveSelfRechtstexte() {
-  var felder = { SELF_DATENSCHUTZ_URL: 'self-datenschutz-url',
-                 SELF_NUTZUNGSBEDINGUNGEN_URL: 'self-nutzung-url' };
-  var werte = {};
-  for (var k in felder) {
-    var v = feldWert(felder[k]);
-    if (v && v.toLowerCase().indexOf('https://') !== 0) {
-      showMsg(document.getElementById('self-recht-result'), '\u2717 Nur https-Adressen', false);
-      return;
-    }
-    werte[k] = v;
-  }
-  wacheFertig('self-recht-btn', await savePartial(werte, 'self-recht-result'));
 }
 // Werte (bzw. mit feld 'text' die Anzeigenamen) angehakter Kästchen.
 function _angehakt(kaestchen, feld) {
@@ -1157,7 +1121,7 @@ function _selfTplStandText(gruppen, kategorien, einzeln, selfAn) {
   else if (!kategorien.length) text = 'Derzeit darf niemand Vorlagen wählen — freigeschaltet ist '
     + wer.join(', ') + ', aber keine Kategorie ist wählbar.';
   else text = 'Derzeit dürfen wählen: ' + wer.join(', ') + ' — Kategorien: ' + kategorien.join(', ') + '.';
-  if (!selfAn) text += ' Der Self-Service selbst ist ausgeschaltet (Schalter oben).';
+  if (!selfAn) text += ' Die Selbstbedienung selbst ist ausgeschaltet (Schalter oben).';
   return text;
 }
 function selfTplStandZeigen() {
@@ -1171,18 +1135,51 @@ function selfTplStandZeigen() {
 
 // ── Postfächer ───────────────────────────────────────────────────────────────
 
-async function loadMailboxes(silent) {
-  if (silent) return _postfaecherLaden(true);
-  var d = await knopfAktion('mb-load-btn', 'Lade…', function(text) {
-    // Normally near-instant (Postfachliste ist im Hintergrund vorgewärmt).
-    // Falls es doch länger dauert (z.B. kurz nach einem Neustart), erklären
-    // statt den Nutzer im Unklaren zu lassen.
-    var slowHint = setTimeout(function() {
-      text('Verbinde mit Exchange Online… (kann beim ersten Laden nach einem Neustart bis zu 30s dauern)');
-    }, 3000);
-    return _postfaecherLaden(false).finally(function() { clearTimeout(slowHint); });
+// Erste Anzeige: aus dem Zwischenspeicher, meist sofort da. Scheitert sie, steht der Grund am Ort, und
+// „Aktualisieren“ ist trotzdem erreichbar.
+async function loadMailboxes() {
+  laeuftZeigen('mb-load-status', 'Lade Postfächer…');
+  var hinweis = setTimeout(function() {
+    laeuftZeigen('mb-load-status', 'Verbinde mit Exchange Online… (nach einem Neustart bis zu 30 s)');
+  }, 3000);
+  var d = await _postfaecherLaden(true);
+  clearTimeout(hinweis);
+  if (d.ok) { laeuftZeigen('mb-load-status', null); return; }
+  document.getElementById('mb-table-wrap').style.display = '';
+  showMsg('mb-load-status', 'Die Postfächer konnten nicht geladen werden: ' + d.error, false);
+}
+
+// „Aktualisieren“: erst die Liste frisch aus Exchange, dann Status und Buchungsseiten. Die Prüfung dauert; die Liste
+// ist währenddessen bedienbar, deshalb trägt sie ihr Ergebnis nur nach und baut die Zeilen nicht neu auf.
+async function mbAktualisieren() {
+  if (!(await _mbVerlassenOk())) return;
+  var d = await knopfAktion('mb-aktualisieren-btn', 'Frage Exchange ab…', async function(text) {
+    var liste = await _postfaecherLaden(false);
+    if (!liste.ok) return liste;
+    text('Prüfe die Postfächer… (kann einige Minuten dauern, du kannst weiterarbeiten)');
+    var pruefung = await postJSON('/api/health/mailboxes');
+    if (!pruefung.ok) return pruefung;
+    await postJSON('/api/mailboxes/fetch-bookings-urls');
+    return _statusNachladen();
   }, {anzeige: 'mb-load-status'});
-  showMsg('mb-load-status', d.ok ? _mbSeite.gesamt + ' Postfächer geladen' : 'Fehler: ' + d.error, d.ok);
+  if (!d.ok) { showMsg('mb-load-status', 'Fehler: ' + errText(d), false); return; }
+  showMsg('mb-load-status', 'Aktualisiert: ' + anzahlText(_mbSeite.gesamt, 'Postfach', 'Postfächer') + '.', true);
+}
+
+// Status und Buchungsseite der gezeigten Zeilen neu holen, ohne die Tabelle anzufassen.
+async function _statusNachladen() {
+  var d = await getJSON('/api/mailboxes?seite=' + _mbSeite.nr + '&je_seite=' + _mbSeite.je + _mbFilterQuery());
+  if (!d.ok) return d;
+  var neu = {};
+  (d.mailboxes || []).forEach(function(m) { neu[m.email] = m; });
+  _mbData.forEach(function(mb) {
+    var n = neu[mb.email];
+    if (!n) return;
+    mb.health_checks = n.health_checks; mb.health_overall = n.health_overall;
+    mb.health_checked = n.health_checked; mb.bookings_url = n.bookings_url;
+    _statusZelleZeichnen(mb);
+  });
+  return {ok: true};
 }
 
 // Liefert {ok} bzw. {ok:false, error} — Anzeige und Knopf führt der Aufrufer.
@@ -1197,7 +1194,7 @@ async function _postfaecherLaden(silent) {
       }
     } catch(_) { /* ignore, keep server-rendered list */ }
 
-    // Expliziter Klick auf „Postfächer laden" (silent=false) fragt EXO frisch ab
+    // Klick auf „Aktualisieren“ (silent=false) fragt EXO frisch ab
     // (umgeht den 1h-Cache) — eine gerade angelegte Shared Mailbox erscheint dann
     // ohne Cache-Wartezeit. Stille Aufrufe (Seitenaufruf, nach dem Speichern)
     // nutzen den Cache, damit sie nicht jedes Mal 30–60 s auf EXO warten.
@@ -1225,46 +1222,15 @@ async function _postfaecherLaden(silent) {
     // alle Masse null, die Hoehe fiele auf die Untergrenze.
     rollbereichHoehe(document.querySelector('.tabellen-rollbereich'));   // base.html
     document.getElementById('mb-save-btn').style.display = '';
-    document.getElementById('mb-refresh-btn').style.display = '';
     // ⚠️ Erst jetzt steht der Ausgangsstand. Die Wache misst ihn beim Laden der
     // Seite — die Tabelle kommt aber per Abruf. Ohne diese Zeile stünde beim
     // Öffnen „noch nicht gespeichert".
     wacheNeuMessen('mb-save-btn');
     _mbSchnappschuss();
-    // Liegt noch gar kein Gesundheitsstand vor (frisch, Scheduler-Erstlauf noch
-    // nicht durch), einmal im Hintergrund prüfen — damit die Spalte nicht
-    // dauerhaft „–" zeigt (ergänzt den periodischen Scheduler-Job).
-    if (!silent && !_healthAutoKicked && _mbData.length
-        && !_mbData.some(function(mb){ return mb.health_overall; })) {
-      _healthAutoKicked = true;
-      _kickHealthBackground();
-    }
     return {ok: true};
   } catch(e) {
     return {ok: false, error: e.message};
   }
-}
-
-var _healthAutoKicked = false;
-async function _kickHealthBackground() {
-  try {
-    var r = await sendJSON('POST', '/api/health/mailboxes');
-    if (r.ok) await loadMailboxes(true);
-  } catch(_) { /* Scheduler holt es später nach */ }
-}
-
-async function refreshMailboxStatus() {
-  var d = await knopfAktion('mb-refresh-btn', 'Prüfe… (kann 60 s dauern)', async function() {
-    var r = await postJSON('/api/health/mailboxes');
-    if (!r.ok) return r;
-    // Bookings URLs gleich mitermitteln
-    await postJSON('/api/mailboxes/fetch-bookings-urls');
-    return _postfaecherLaden(true);
-  }, {anzeige: 'mb-load-status'});
-  if (!d.ok) { showMsg('mb-load-status', 'Fehler: ' + errText(d), false); return; }
-  document.getElementById('th-status').hidden = false;
-  showMsg('mb-load-status', 'Aktualisiert.', true);
-  setTimeout(function() { laeuftZeigen('mb-load-status', null); }, 3000);
 }
 
 // Jeder Slot (Signatur, Antwort-, interne Signatur, Banner, Disclaimer,
@@ -1297,8 +1263,8 @@ function _wahlInZelle(td, sel, mb, slot, feld, o_nachMarke) {
   td.appendChild(sel);
   var marke = document.createElement('span');
   marke.className = 'wahl-ausnahme';
-  marke.textContent = 'Ausnahme';
-  marke.title = 'Eigene Wahl dieses Postfachs — folgt nicht dem Standard (Gruppe bzw. global).';
+  marke.textContent = 'Abweichung';
+  marke.title = 'Eigene Wahl dieses Postfachs — folgt nicht der Vorgabe (für alle oder für seine Gruppe).';
   td.appendChild(marke);
   if (o_nachMarke) td.appendChild(o_nachMarke);
   _festHinweis(td, mb, slot, feld);
@@ -1436,6 +1402,8 @@ function _vorgabeText(mb, slot) {
 }
 
 // Auswahl einer Postfachzeile je Slot.
+var SLOT_FELDER = {sig: 'template', min: 'min_template', intern: 'intern_template', banner: 'banner_template',
+                   disclaimer: 'disclaimer_template', oof: 'oof_template', addin: 'addin_templates'};
 var WAHL_KLASSEN = {sig: 'mb-template', min: 'mb-min-sig', intern: 'mb-intern', banner: 'mb-banner',
                     disclaimer: 'mb-disclaimer', oof: 'mb-oof', addin: 'mb-addin-modus'};
 
@@ -1504,10 +1472,10 @@ function _addinWahlZelle(idx, mb) {
 var _hasHealthData = false;
 
 var _CHECK_LABELS = {
-  exo_mailbox: 'EXO-Postfach', dg_member: 'DG-Mitglied', imap_permission: 'IMAP-Berechtigung',
-  template: 'Signatur', smime_cert: 'S/MIME Zertifikat', smime_key: 'S/MIME Key', kv_sign: 'Key Vault',
-  addin_verfassen: 'Add-in Signatur', addin_knopf: 'Add-in Knopf', addin_senden: 'Add-in Senden', graph_postfach: 'Graph-Zugriff', abwesenheit: 'Abwesenheit',
-  postfach_lesen: 'Postfach lesen (EWS)', regel_greift: 'Transportregel'
+  exo_mailbox: 'Postfach in Exchange', dg_member: 'In der Verteilerliste', imap_permission: 'Zugriff zum Ablegen von Mails',
+  template: 'Signatur', smime_cert: 'S/MIME-Zertifikat', smime_key: 'S/MIME-Schlüssel', kv_sign: 'Azure Key Vault',
+  addin_verfassen: 'Add-in Signatur', addin_knopf: 'Add-in Knopf', addin_senden: 'Add-in Senden', graph_postfach: 'Zugriff auf das Postfach', abwesenheit: 'Abwesenheit',
+  postfach_lesen: 'Postfach lesen (Exchange lokal)', regel_greift: 'Transportregel'
 };
 
 // Zustände aus health_check._make_result — jeder muss hier stehen, sonst
@@ -1526,33 +1494,77 @@ function _healthBadge(mb) {
     'style="background:none;border:none;cursor:pointer;color:#64748b;font-size:13px;padding:0 2px;vertical-align:middle" title="Details">ℹ</button>';
 }
 
+// Kurzbefunde der Prüfung (health_check.py) in Alltagssprache. Der genaue Wortlaut bleibt in der Diagnose
+// (/api/health/mailboxes); was hier nicht steht, ist schon ein Satz und erscheint unverändert.
+var _BEFUND_KLARTEXT = {
+  'Mitglied der Distribution Group': 'Exchange leitet die Post dieses Postfachs über das Gateway',
+  'Nicht in Distribution Group': 'Fehlt in der Verteilerliste. Seine Post geht am Gateway vorbei.',
+  'Fehlte — automatisch hinzugefügt': 'Hat gefehlt, das Gateway hat das Postfach eingetragen',
+  'SP nicht gefunden': 'Nicht prüfbar: Die App ist in Exchange noch nicht eingetragen (Einrichtung)',
+  'FullAccess vorhanden': 'Vorhanden',
+  'FullAccess fehlt': 'Das Gateway darf in diesem Postfach keine Mails ablegen',
+  'FullAccess fehlte — automatisch gesetzt': 'Hat gefehlt, das Gateway hat ihn eingerichtet',
+  'PS-Fehler': 'Nicht prüfbar, Exchange hat nicht geantwortet',
+  'Sign API erreichbar (Key Vault + lokales Backup)': 'Erreichbar, zusätzlich liegt eine lokale Kopie vor'
+};
+function _befundText(detail) {
+  var d = String(detail || '');
+  if (Object.prototype.hasOwnProperty.call(_BEFUND_KLARTEXT, d)) return _BEFUND_KLARTEXT[d];
+  if (/^\w+ != \w+$/.test(d)) return 'Für diesen Versandweg nicht nötig';   // „Einstellung != Wert“
+  return d.replace(/^PS-Fehler: /, 'Die Abfrage bei Exchange ist gescheitert: ');
+}
+
+// Zustände, die im Statusfenster offen stehen; alles andere unter „Alle Prüfungen“. Unbekanntes gilt als auffällig.
+var _STATUS_RUHIG = ['ok', 'info', 'skip'];
+// Oben ein Satz: alles in Ordnung, oder wo es klemmt.
+function _statusSatz(checks) {
+  var namen = {error: [], warn: [], wartet: [], fixed: []}, zahl = 0;
+  Object.keys(checks).forEach(function(key) {
+    var c = checks[key];
+    zahl++;
+    if (_STATUS_RUHIG.indexOf(c.status) >= 0) return;
+    (namen[c.status] || namen.warn).push(key === 'dg_member' ? 'Verteilerliste' : c.name || _CHECK_LABELS[key] || key);
+  });
+  if (!zahl) return ['', 'Noch nicht geprüft. Klicke über der Liste auf „Aktualisieren“.'];
+  if (namen.error.length) return ['error', 'Hier musst du etwas tun: ' + namen.error.concat(namen.warn).join(', ') + '.'];
+  if (namen.warn.length) return ['warn', 'Sieh dir das an: ' + namen.warn.join(', ') + '.'];
+  if (namen.wartet.length) return ['wartet', 'Nichts zu tun: Exchange braucht noch etwas Zeit.'];
+  if (namen.fixed.length) return ['ok', 'Alles in Ordnung. Das Gateway hat selbst etwas behoben.'];
+  return ['ok', 'Alles in Ordnung'];
+}
+
+function _befundZeile(key, c) {
+  return '<tr class="gesundheit-zeile" style="border-bottom:1px solid #f0f0f0">' +
+    '<td style="padding:6px 10px;font-size:12px;font-weight:600;min-width:110px">' + esc(c.name || _CHECK_LABELS[key] || key) + '</td>' +
+    '<td class="befund" data-befund="' + escAttr(c.status) + '" style="padding:6px 8px;font-size:12px;white-space:nowrap;font-weight:700">' +
+      esc(_STATUS_TEXT[c.status] || c.status) + '</td>' +
+    '<td style="padding:6px 8px;font-size:12px;color:#374151;word-break:break-word">' + esc(_befundText(c.detail)) +
+      (key === 'regel_greift' && c.checked_at
+        ? ' <span style="color:#64748b">(Probe ' + esc(ortsformat(new Date(c.checked_at), 'beides')) + ')</span>' : '') + '</td>' +
+    '</tr>';
+}
+
 function showHealthModal(mb) {
   document.getElementById('health-modal-title').innerHTML =
     '<span style="font-size:13px;font-weight:700;color:#1e40af">' + esc(mb.email) + '</span>' +
     (mb.health_checked ? '<span style="font-size:11px;color:#64748b;margin-left:10px">geprüft ' +
       ortsformat(new Date(mb.health_checked), 'beides') + '</span>' : '');
   var checks = mb.health_checks || {};
-  var rows = Object.entries(checks).map(function(entry) {
-    var key = entry[0]; var c = entry[1];
-    var sColor = _STATUS_FARBE[c.status] || '#888';
-    var sSym = _STATUS_TEXT[c.status] || c.status;
-    return '<tr class="gesundheit-zeile" style="border-bottom:1px solid #f0f0f0">' +
-      '<td style="padding:6px 10px;font-size:12px;font-weight:600;' + (c.name ? 'min-width:110px' : 'white-space:nowrap') + '">' +
-        esc(c.name || _CHECK_LABELS[key] || key) + '</td>' +
-      '<td style="padding:6px 8px;font-size:12px;color:' + sColor + ';white-space:nowrap;font-weight:700">' + sSym + '</td>' +
-      '<td style="padding:6px 8px;font-size:12px;color:#374151;word-break:break-word">' + esc(c.detail || '') +
-        (key === 'regel_greift' && c.checked_at
-          ? ' <span style="color:#64748b">(Probe ' + esc(ortsformat(new Date(c.checked_at), 'beides')) + ')</span>' : '') + '</td>' +
-      '</tr>';
-  }).join('');
+  function tabelle(ruhig) {
+    var zeilen = Object.keys(checks).filter(function(key) {
+      return (_STATUS_RUHIG.indexOf(checks[key].status) >= 0) === ruhig;
+    }).map(function(key) { return _befundZeile(key, checks[key]); }).join('');
+    return zeilen ? '<table style="width:100%;border-collapse:collapse"><tbody>' + zeilen + '</tbody></table>' : '';
+  }
 
-  var bookingsHtml = '<div style="margin-top:16px;border-top:1px solid #e2e8f0;padding-top:12px">' +
-    '<div style="font-size:12px;font-weight:600;color:#374151;margin-bottom:6px">Bookings URL</div>';
+  var titel = '<div style="font-size:12px;font-weight:600;color:#374151;margin-bottom:6px">';
+  var block = '<div style="margin-top:16px;border-top:1px solid #e2e8f0;padding-top:12px">' + titel;
+  var bookingsHtml = block + 'Buchungsseite</div>';
   if (mb.bookings_url) {
     bookingsHtml += '<div style="font-size:11px;color:#0369a1;word-break:break-all">' +
       '<a href="' + esc(mb.bookings_url) + '" target="_blank" style="color:#0369a1">' + esc(mb.bookings_url) + '</a></div>';
   } else {
-    bookingsHtml += '<div style="font-size:11px;color:#888;display:flex;align-items:center;gap:8px">' +
+    bookingsHtml += '<div style="font-size:11px;color:#64748b;display:flex;align-items:center;gap:8px">' +
       '<span>Nicht ermittelt</span>' +
       '<button onclick="fetchOneBookingsUrl(\'' + escJsAttr(mb.email) + '\')" id="bk-fetch-btn-modal" ' +
       'style="font-size:11px;padding:2px 8px;border:1px solid #d1d5db;border-radius:4px;background:#f8fafc;cursor:pointer">Jetzt ermitteln</button>' +
@@ -1560,9 +1572,8 @@ function showHealthModal(mb) {
   }
   bookingsHtml += '</div>';
 
-  // Regelprobe (regel_probe.py): nur auf Knopfdruck, nie in „Status aktualisieren“.
-  var regelHtml = '<div style="margin-top:16px;border-top:1px solid #e2e8f0;padding-top:12px">' +
-    '<div style="font-size:12px;font-weight:600;color:#374151;margin-bottom:6px">Transportregel</div>';
+  // Regelprobe (regel_probe.py): nur auf Knopfdruck, nie mit „Aktualisieren“.
+  var regelHtml = block + 'Leitet Exchange die Post schon über das Gateway?</div>';
   if (mb.verarbeiten) {
     regelHtml += '<div style="font-size:11px;color:#64748b;margin-bottom:6px">' +
       (mb.type === 'hybrid'
@@ -1574,15 +1585,22 @@ function showHealthModal(mb) {
       '<button class="btn secondary btn-sm" id="regel-probe-btn" onclick="regelPruefenEins(\'' +
       escJsAttr(mb.email) + '\')">Regel prüfen</button> <span id="regel-probe-ergebnis" hidden></span>';
   } else {
-    regelHtml += '<div style="font-size:11px;color:#888">Nur für aktivierte Postfächer ' +
+    regelHtml += '<div style="font-size:11px;color:#64748b">Nur für aktivierte Postfächer ' +
       '(gespeichert) — nur sie stehen in der Verteilerliste.</div>';
   }
   regelHtml += '</div>';
 
-  document.getElementById('health-modal-body').innerHTML = (rows
-    ? '<table style="width:100%;border-collapse:collapse"><tbody>' + rows + '</tbody></table>'
-    : '<p style="color:#888;font-size:13px">Keine Detaildaten vorhanden — Status aktualisieren drücken.</p>')
-    + regelHtml + bookingsHtml;
+  // Neu gezeichnet wird auch nach einer Probe in diesem Fenster: Der aufgeklappte Teil bleibt dann offen.
+  var alt = document.getElementById('health-alle');
+  var offen = !!alt && alt.open && alt.dataset.postfach === mb.email
+    && document.getElementById('health-modal-overlay').style.display !== 'none';
+  var satz = _statusSatz(checks);
+  document.getElementById('health-modal-body').innerHTML =
+    '<p id="health-satz" class="befund" data-befund="' + satz[0] + '" style="margin:0 0 10px;font-size:14px;font-weight:600">' + esc(satz[1]) + '</p>'
+    + tabelle(false)
+    + '<details id="health-alle" data-postfach="' + escAttr(mb.email) + '" style="margin-top:12px"' + (offen ? ' open' : '') + '>'
+    + '<summary style="cursor:pointer;font-size:12px;color:#64748b">Alle Prüfungen</summary>'
+    + tabelle(true) + regelHtml + bookingsHtml + '</details>';
   document.getElementById('health-modal-overlay').style.display = 'flex';
 }
 
@@ -1644,6 +1662,7 @@ function renderMailboxTable(mailboxes) {
 
     // Email cell
     var tdEmail = document.createElement('td');
+    tdEmail.className = 'mb-postfach';
     tdEmail.style.padding = '6px 8px';
     var badge = _typeBadge[mb.type] || '';
     // Frisch aktiviert: Die Transportregel erfasst neue Mitglieder der
@@ -1676,6 +1695,7 @@ function renderMailboxTable(mailboxes) {
 
     // Signatur
     var tdTpl = document.createElement('td');
+    tdTpl.className = 'mb-sp-tpl';
     tdTpl.style.cssText = 'text-align:center;padding:6px 8px';
     var tplSel = _buildWahlSelect(i, 'mb-template', 'signatur', mb, 'sig', 'template', null);
     _wahlStand(tplSel, !mb.sig);
@@ -1773,7 +1793,26 @@ function renderMailboxTable(mailboxes) {
       oofSel.disabled = true; oofSel.style.opacity = '0.4'; oofSel.title = HYBRID_HINWEIS;
     }
 
-    // Column order: Status, Postfach, Verarbeitung, Signatur, S/MIME, Standardsignatur, Antwort-, interne Signatur, Banner, Disclaimer, Abwesenheit, Outlook Add-In
+    // Grundansicht: Status, Postfach, Aktiviert, Signatur, S/MIME, Standardsignatur, Abweichungen, Bearbeiten.
+    // Die Vorlagenspalten dazwischen stehen als Spalte (Erweiterte Einstellungen) oder unter „Bearbeiten“.
+    var wahl = {sig: tplSel, min: minSigSel, intern: internSigSel, banner: bannerSel, disclaimer: disclaimerSel,
+                oof: oofSel, addin: addinSel};
+    _mehrZelle(tdMinSig, 'Antwort-Signatur', 'ab der 2. eigenen Mail im Verlauf');
+    _mehrZelle(tdIntern, 'Interne Signatur', 'nur interne Empfänger');
+    _mehrZelle(tdBanner, 'Banner', '');
+    _mehrZelle(tdDisclaimer, 'Disclaimer', '');
+    _mehrZelle(tdOof, 'Abwesenheit', 'Text der automatischen Antwort');
+    _mehrZelle(tdAddin, 'Outlook Add-in', 'wählbare Vorlagen beim Schreiben');
+    var tdAbw = document.createElement('td');
+    tdAbw.className = 'mb-sp-grund mb-abw';
+    function _abwZeigen() { tdAbw.textContent = _abweichungenText(mb, wahl); }
+    Object.keys(wahl).forEach(function(slot) { wahl[slot].addEventListener('change', _abwZeigen); });
+    _abwZeigen();
+    var tdBearb = document.createElement('td');
+    tdBearb.className = 'mb-sp-grund mb-bearbeiten';
+    tdBearb.style.cssText = 'text-align:right;padding:6px 8px';
+    if (!isResource) tdBearb.innerHTML = '<button type="button" class="btn secondary btn-sm" aria-expanded="false" onclick="mbBearbeiten(this)">Bearbeiten</button>';
+
     tr.appendChild(tdStatus);
     tr.appendChild(tdEmail);
     tr.appendChild(tdVerarb);
@@ -1786,9 +1825,86 @@ function renderMailboxTable(mailboxes) {
     tr.appendChild(tdDisclaimer);
     if (_abwesenheitAktiv) tr.appendChild(tdOof);
     tr.appendChild(tdAddin);
+    tr.appendChild(tdAbw);
+    tr.appendChild(tdBearb);
     tbody.appendChild(tr);
   });
   _mbSeitenAnzeige();   // Zähler, Filtermarke und Blätterknöpfe zur neu aufgebauten Seite
+}
+
+// ── Grundansicht: Abweichungen und „Bearbeiten“ ──────────────────────────────
+// Eigene Wahl = dieselbe Entscheidung wie die Marke an der Auswahl (_istAusnahme) und der Filter am Server.
+function _abweichungenText(mb, wahl) {
+  var eigene = Object.keys(wahl).filter(function(slot) { return _istAusnahme(wahl[slot]); })
+                     .map(function(slot) { return _APPLIES_TO_LABELS[slot]; });
+  var ruht = Object.keys(wahl).filter(function(slot) {
+    var wert = mb[SLOT_FELDER[slot]];
+    return _istFest(mb, slot) && wert !== null && wert !== undefined;
+  }).length;
+  return (eigene.join(', ') || '–') + (ruht ? ' (' + ruht + ' ruht)' : '');
+}
+function _mehrZelle(td, name, hinweis) {
+  td.className = 'mb-sp-mehr';
+  td.dataset.name = name;
+  td.dataset.hinweis = hinweis;
+}
+// Klappt die Vorlagen eines Postfachs unter seiner Zeile auf. Die Auswahlfelder ziehen dafür um, statt doppelt da zu
+// sein: Es bleibt ein Feld je Einstellung, und die Reihenfolge der Felder in der Tabelle (Speicherwache, _mbPayload)
+// ändert sich nicht, weil die Zeile direkt folgt.
+function mbBearbeiten(knopf) {
+  var tr = knopf.closest('tr'), offen = tr.nextElementSibling && tr.nextElementSibling.classList.contains('mb-detail');
+  _mbDetailZu();
+  if (offen) return;
+  var zeile = document.createElement('tr'), td = document.createElement('td'), felder = document.createElement('div');
+  zeile.className = 'mb-detail';
+  td.colSpan = tr.children.length;
+  felder.className = 'mb-detail-felder';
+  tr.querySelectorAll('td.mb-sp-mehr').forEach(function(zelle) {
+    var feld = document.createElement('div'), name = document.createElement('strong'), hinweis = document.createElement('small');
+    feld.className = 'mb-detail-feld';
+    name.textContent = zelle.dataset.name;
+    hinweis.textContent = zelle.dataset.hinweis;
+    feld.append(name, hinweis);
+    while (zelle.firstChild) feld.appendChild(zelle.firstChild);
+    feld._zelle = zelle;
+    felder.appendChild(feld);
+  });
+  td.appendChild(felder);
+  zeile.appendChild(td);
+  tr.after(zeile);
+  knopf.textContent = 'Schließen';
+  knopf.setAttribute('aria-expanded', 'true');
+}
+function _mbDetailZu() {
+  document.querySelectorAll('#mb-tbody tr.mb-detail').forEach(function(zeile) {
+    zeile.querySelectorAll('.mb-detail-feld').forEach(function(feld) {
+      while (feld.children.length > 2) feld._zelle.appendChild(feld.children[2]);
+    });
+    var knopf = zeile.previousElementSibling.querySelector('.mb-bearbeiten button');
+    knopf.textContent = 'Bearbeiten';
+    knopf.setAttribute('aria-expanded', 'false');
+    zeile.remove();
+  });
+}
+function mbHakenInfo(knopf) {
+  var text = document.getElementById('mb-haken-info');
+  text.hidden = !text.hidden;
+  knopf.setAttribute('aria-expanded', String(!text.hidden));
+}
+
+// Alles, was nicht allein am Schalter „Erweiterte Einstellungen“ hängt (_toggleAdv blendet nur data-adv):
+// Spalten der Liste, Filter und Aktion „ruhende Wahl“, Gruppenkarte, Vorlagenwahl der Mitarbeiter.
+function mbErweitert() {
+  var an = document.getElementById('adv-cb-postfaecher').checked;
+  var tabelle = document.getElementById('mb-tabelle');
+  if (an) _mbDetailZu();
+  tabelle.dataset.spalten = an ? 'alle' : 'grund';
+  var ruhend = document.getElementById('mb-ruhend-filter').checked;
+  document.getElementById('ruhend').hidden = !an && !ruhend;      // ein gesetzter Filter bleibt sichtbar
+  _mbAktionenListe(an || ruhend);
+  var karte = document.getElementById('gruppen-karte');
+  karte.hidden = !an && karte.dataset.belegt !== '1' && location.hash !== '#interne-gruppen';
+  document.getElementById('self-tpl-block').hidden = !an && !document.getElementById('self-service').checked;
 }
 
 // Gesetzte Filter (Bereich „Filter“) je Browser merken — reine Bequemlichkeit,
@@ -1822,7 +1938,8 @@ _mbFilterLaden();
 // Auswahlhöhe (.mb-mitte). Raum/Gerät: gesperrt.
 function _hakenZelle(klasse, idx, an, gesperrt) {
   var td = document.createElement('td');
-  td.className = 'mb-mitte';
+  td.className = 'mb-mitte mb-haken';
+  td.dataset.name = {'mb-verarb': 'Aktiviert', 'mb-sig': 'Signatur', 'mb-smime': 'S/MIME'}[klasse] || '';
   td.style.cssText = 'text-align:center;padding:6px 8px';
   var cb = document.createElement('input');
   cb.type = 'checkbox';
@@ -1927,15 +2044,37 @@ async function mbJeSeite() {
   _mbSeite.je = parseInt(sel.value, 10) || 100;
   _mbSeiteLaden(1);
 }
-var MB_MASSEN_NAMEN = {
-  verarb_an: 'Aktivieren', verarb_aus: 'Aktivierung entfernen', sig_an: 'Signatur einschalten',
-  sig_aus: 'Signatur ausschalten', smime_an: 'S/MIME einschalten', smime_aus: 'S/MIME ausschalten',
-  vorlage: 'Vorlage setzen', auf_standard: 'Ausnahmen auf Standard', ruhend_verwerfen: 'Ruhende Wahl verwerfen'
-};
+// Sammelaktionen: Der Server wählt die Postfächer und entscheidet je Postfach (massenaktion.plane), hier nur die Namen.
+var MB_AKTIONEN = [
+  ['verarb_an', 'Aktivieren'], ['verarb_aus', 'Aktivierung entfernen'],
+  ['sig_an', 'Signatur einschalten'], ['sig_aus', 'Signatur ausschalten'],
+  ['smime_an', 'S/MIME einschalten'], ['smime_aus', 'S/MIME ausschalten'],
+  ['vorlage', 'Vorlage setzen'], ['auf_standard', 'Auf Vorgabe zurücksetzen'],
+  ['ruhend_verwerfen', 'Ruhende Wahl verwerfen']
+];
+function _mbAktionName(aktion) {
+  return MB_AKTIONEN.filter(function(a) { return a[0] === aktion; })[0][1];
+}
+function _mbAktionenListe(mitRuhend) {
+  var sel = document.getElementById('mb-massen-aktion'), bisher = sel.value;
+  sel.innerHTML = '';
+  sel.appendChild(new Option('Aktion wählen …', ''));
+  MB_AKTIONEN.forEach(function(a) {
+    if (a[0] !== 'ruhend_verwerfen' || mitRuhend) sel.appendChild(new Option(a[1] + (a[0] === 'vorlage' ? ' …' : ''), a[0]));
+  });
+  sel.value = bisher;
+  if (sel.selectedIndex < 0) sel.value = '';
+  mbMassenAktion();
+}
+function mbMassenAktion() {
+  var aktion = document.getElementById('mb-massen-aktion').value;
+  document.getElementById('mb-massen-vorlage-teil').hidden = aktion !== 'vorlage';
+  document.getElementById('mb-massen-vorschau').disabled = !aktion;
+}
 var _mbMassen = null;     // {body, d} der offenen Vorschau
 function _mbMassenText(d) {
   var t = anzahlText(d.aenderungen, 'Postfach wird', 'Postfächer werden') + ' geändert (von '
-        + _mbZahl(d.treffer) + ' Treffern).';
+        + _mbZahl(d.treffer) + ').';
   var weg = Object.keys(d.uebersprungen || {}).map(function(g) { return d.uebersprungen[g] + ' × ' + g; });
   if (weg.length) t += '\nÜbersprungen: ' + weg.join(', ') + '.';
   var z = d.zertifikate;
@@ -1948,25 +2087,28 @@ function _mbMassenText(d) {
   }
   return t;
 }
-async function mbTreffer(aktion) {
-  if (!(await _mbVerlassenOk())) return;
-  var body = {aktion: aktion, filter: _mbFilterAngewandt || _mbFilterWerte()};
+async function mbMassenVorschau() {
+  var aktion = feldWert('mb-massen-aktion'), seite = feldWert('mb-massen-umfang') === 'seite';
+  if (!aktion || !(await _mbVerlassenOk())) return;
+  // „Diese Seite“ sind genau die gezeigten Postfächer, auch wenn eines nach dem Speichern nicht mehr zum Filter passt.
+  var body = seite ? {aktion: aktion, adressen: _mbData.map(function(m) { return m.email; })}
+                   : {aktion: aktion, filter: _mbFilterAngewandt || _mbFilterWerte()};
   if (aktion === 'vorlage') {
     body.spalte = feldWert('mb-massen-spalte').split('|')[0];
     body.wert = (document.getElementById('mb-massen-vorlage') || {}).value;
   }
-  laeuftZeigen('mb-massen-status', 'Prüfe Treffer…');
-  var d = await postJSON('/api/mailboxes/massen', Object.assign({vorschau: true}, body));
+  var d = await knopfAktion('mb-massen-vorschau', 'Prüfe…', function() {
+    return postJSON('/api/mailboxes/massen', Object.assign({vorschau: true}, body));
+  }, {anzeige: 'mb-massen-status'});
   if (!d.ok) { showMsg('mb-massen-status', 'Fehler: ' + (d.error || ''), false); return; }
   if (!d.aenderungen) {
     var weg = Object.keys(d.uebersprungen || {}).map(function(g) { return d.uebersprungen[g] + ' × ' + g; });
-    showMsg('mb-massen-status', 'Nichts zu ändern unter ' + _mbZahl(d.treffer) + ' Treffern'
+    showMsg('mb-massen-status', 'Nichts zu ändern bei ' + anzahlText(d.treffer, 'Postfach', 'Postfächern')
             + (weg.length ? ' (' + weg.join(', ') + ')' : '') + '.', false);
     return;
   }
-  laeuftZeigen('mb-massen-status', null);
   _mbMassen = {body: body, d: d};
-  document.getElementById('mb-massen-titel').textContent = MB_MASSEN_NAMEN[aktion] + ': ' + _mbZahl(d.aenderungen) + ' Postfächer';
+  document.getElementById('mb-massen-titel').textContent = _mbAktionName(aktion) + ': ' + anzahlText(d.aenderungen, 'Postfach', 'Postfächer');
   document.getElementById('mb-massen-text').textContent = _mbMassenText(d);
   document.getElementById('mb-massen-tipp').hidden = !d.tippschutz;
   document.getElementById('mb-massen-zahl').value = '';
@@ -1997,7 +2139,7 @@ async function mbMassenAnwenden() {
             + (zu ? ', ' + zu + ' mit Signatur/S/MIME zurückgestellt (Exchange hat sie noch nicht erfasst)' : '') + '.'
             + (ae.ausgeloest ? ' Zertifikatsbestellung für ' + anzahlText(ae.anzahl, 'Postfach', 'Postfächer')
                + ' gestartet — der Fortschritt steht auf der Seite S/MIME.' : ''), true);
-    await _mbSeiteLaden(1);
+    await _mbSeiteLaden(m.body.adressen ? _mbSeite.nr : 1);
     ladeAktive();
   });
 }
@@ -2024,7 +2166,11 @@ function _mbSeitenAnzeige() {
   document.getElementById('mb-seite-weiter').disabled = _mbSeite.nr >= _mbSeite.seiten;
   var je = document.getElementById('mb-je-seite');
   if (je) je.value = String(_mbSeite.je);
-  document.querySelectorAll('.mb-treffer-n').forEach(function(sp) { sp.textContent = ' (' + _mbZahl(_mbSeite.treffer) + ')'; });
+  var umfang = document.getElementById('mb-massen-umfang');
+  if (umfang) {
+    umfang.options[0].text = (gefiltert ? 'alle Treffer (' : 'alle Postfächer (') + _mbZahl(_mbSeite.treffer) + ')';
+    umfang.options[1].text = 'diese Seite (' + _mbZahl(_mbSeite.treffer ? bis - von + 1 : 0) + ')';
+  }
   _mbFilterMerken();
 }
 
@@ -2054,86 +2200,6 @@ function massenVorlagenListe() {
   o.textContent = 'Vorgabe (je Postfach)';
   sel.insertBefore(o, sel.firstChild);
   sel.value = STANDARD_WAHL;
-}
-
-function massenVorlageSetzen() {
-  var klasse = feldWert('mb-massen-spalte').split('|')[0];
-  var wert = (document.getElementById('mb-massen-vorlage') || {}).value;
-  if (!klasse || wert === undefined) return;
-  var gesetzt = 0, gesperrt = 0;
-  document.querySelectorAll('#mb-tbody tr').forEach(function(tr) {
-    if (tr.style.display === 'none') return;
-    var sel = tr.querySelector('.' + klasse);
-    if (!sel) return;
-    var vorhanden = Array.prototype.some.call(sel.options, function(o) { return o.value === wert; });
-    if (sel.disabled || !vorhanden) { gesperrt++; return; }
-    if (sel.value !== wert) {
-      sel.value = wert;
-      sel.dispatchEvent(new Event('change', {bubbles: true}));
-    }
-    gesetzt++;
-  });
-  showMsg('mb-massen-status', anzahlText(gesetzt, 'Zeile', 'Zeilen') + ' gesetzt'
-    + (gesperrt ? ', ' + gesperrt + ' übersprungen (Spalte gesperrt, etwa ohne Signatur-Haken oder durch eine Gruppe festgelegt)' : '')
-    + ' — wirksam nach „Speichern“.', gesetzt > 0);
-}
-
-// Massenaktion „Sichtbare auf Standard“: alle Slots der sichtbaren Zeilen auf
-// STANDARD_WAHL — die Ausnahmen entfallen. Festgelegte überspringt sie (der
-// Server nimmt dort ohnehin nichts an). Gesperrte ohne Signatur-Haken setzt sie
-// mit: Ihre Ausnahme steht im Eintrag, „nur Ausnahmen“ zeigt sie.
-// Wirksam erst mit „Speichern“, wie die übrigen Sammelauswahlen.
-var WAHL_SELEKTOR = 'select.mb-template, select.mb-min-sig, select.mb-intern, select.mb-banner, select.mb-disclaimer, select.mb-oof, select.mb-addin-modus';
-function massenAufStandard() {
-  var zeilen = 0, slots = 0, fest = 0;
-  document.querySelectorAll('#mb-tbody tr').forEach(function(tr) {
-    if (tr.style.display === 'none') return;
-    var getroffen = false;
-    tr.querySelectorAll(WAHL_SELEKTOR).forEach(function(sel) {
-      if (sel.dataset.fest === '1') { fest++; return; }
-      if (sel.value === STANDARD_WAHL) return;
-      sel.value = STANDARD_WAHL;
-      sel.dispatchEvent(new Event('change', {bubbles: true}));
-      slots++; getroffen = true;
-    });
-    if (getroffen) zeilen++;
-  });
-  showMsg('mb-massen-status', slots
-    ? anzahlText(slots, 'Vorlage', 'Vorlagen') + ' in ' + anzahlText(zeilen, 'Zeile', 'Zeilen') + ' auf Standard gesetzt'
-      + (fest ? ', ' + fest + ' festgelegte übersprungen' : '') + ' — wirksam nach „Speichern“.'
-    : 'Keine Ausnahme in den sichtbaren Zeilen' + (fest ? ' (' + fest + ' festgelegte übersprungen)' : '') + '.',
-    slots > 0);
-}
-
-// Massenaktion „Ruhende Wahl: Sichtbare verwerfen“ — hakt `.mb-ruht-weg` in den
-// sichtbaren Zeilen an. Wirksam mit „Speichern“ (Server: ruhend_verwerfen).
-function massenRuhendVerwerfen() {
-  var n = 0;
-  document.querySelectorAll('#mb-tbody tr').forEach(function(tr) {
-    if (tr.style.display === 'none') return;
-    tr.querySelectorAll('.mb-ruht-weg').forEach(function(cb) {
-      if (cb.checked) return;
-      cb.checked = true;
-      cb.dispatchEvent(new Event('change', {bubbles: true}));
-      n++;
-    });
-  });
-  showMsg('mb-massen-status', n ? anzahlText(n, 'ruhende Wahl', 'ruhende Wahlen') + ' zum Verwerfen markiert — wirksam nach „Speichern“.'
-                                : 'Keine ruhende Wahl in den sichtbaren Zeilen.', n > 0);
-}
-
-function setAllVisible(type, state) {
-  // Nur Zeilen, die aktuell nicht durch den Filter ausgeblendet sind (tr.style.display !== 'none')
-  var cls = type === 'sig' ? '.mb-sig' : (type === 'verarb' ? '.mb-verarb' : '.mb-smime');
-  var boxes = Array.from(document.querySelectorAll(cls)).filter(function(cb) {
-    var tr = cb.closest('tr');
-    return tr && tr.style.display !== 'none' && !cb.disabled;
-  });
-  if (!boxes.length) return;
-  boxes.forEach(function(cb) {
-    cb.checked = state;
-    cb.dispatchEvent(new Event('change'));
-  });
 }
 
 // ── Regelprobe ────────────────────────────────────────────────────────────
@@ -2167,10 +2233,13 @@ async function _gesundheitNachladen(emails) {
     if (emails.indexOf(mb.email) < 0 || !h[mb.email]) return;
     mb.health_checks = h[mb.email].checks || {};
     mb.health_overall = h[mb.email].overall;
-    var cb = document.querySelector('.mb-sig[data-idx="' + mb._idx + '"]');
-    var zelle = cb && cb.closest('tr') && cb.closest('tr').querySelector('.mb-status-zelle');
-    if (zelle) zelle.innerHTML = _healthBadge(mb);
+    _statusZelleZeichnen(mb);
   });
+}
+function _statusZelleZeichnen(mb) {
+  var cb = document.querySelector('.mb-sig[data-idx="' + mb._idx + '"]');
+  var zelle = cb && cb.closest('tr') && cb.closest('tr').querySelector('.mb-status-zelle');
+  if (zelle) zelle.innerHTML = _healthBadge(mb);
 }
 
 function _regelErgebnisText(mb) {
@@ -2191,16 +2260,13 @@ async function regelPruefenEins(email) {
 
 async function regelPruefenSichtbare() {
   var emails = [];
-  document.querySelectorAll('#mb-tbody tr').forEach(function(tr) {
-    if (tr.style.display === 'none') return;
-    var cb = tr.querySelector('.mb-sig');
-    var mb = cb ? _mbData[parseInt(cb.dataset.idx)] : null;
+  _mbData.forEach(function(mb) {
     // Gespeicherter Stand zählt: Nur er steht in der Verteilerliste.
     // Hybrid-Nutzer gehen über Exchange lokal; geht das nicht, nennt der Server den Grund.
-    if (mb && mb.verarbeiten) emails.push(mb.email);
+    if (mb.verarbeiten) emails.push(mb.email);
   });
   if (!emails.length) {
-    showMsg('regel-probe-alle-status', 'Keine sichtbaren aktivierten Postfächer.', false);
+    showMsg('regel-probe-alle-status', 'Auf dieser Seite ist kein Postfach aktiviert.', false);
     return;
   }
   if (!confirm('Transportregel für ' + emails.length + ' Postfach/Postfächer prüfen?\n\n'
@@ -2302,8 +2368,11 @@ function _mbPayload() {
       }
     }
     // Ruhende Wahl, die verworfen werden soll (Kästchen unter festgelegten Auswahlen).
-    var verwerfen = tr ? Array.prototype.map.call(tr.querySelectorAll('.mb-ruht-weg:checked'),
-                                                  function(r) { return r.dataset.feld; }) : [];
+    // Bei offenem „Bearbeiten“ stehen sie in der Zeile darunter.
+    var detail = tr && tr.nextElementSibling;
+    var verwerfen = [tr, detail && detail.classList.contains('mb-detail') ? detail : null].filter(Boolean)
+      .reduce(function(alle, t) { return alle.concat(Array.from(t.querySelectorAll('.mb-ruht-weg:checked'))); }, [])
+      .map(function(r) { return r.dataset.feld; });
     payload.push({
       email: _mbData[idx].email,
       verarbeiten: verarbBoxes[i].checked,
@@ -2361,7 +2430,7 @@ async function saveMailboxes() {
     return (p.verarbeiten || p.sig || p.smime) && !(mb && mb.verarbeiten);
   }).length : 0;
   // Gespeicherte Verarbeitung nachführen: Regelprobe im Detailfenster und
-  // „Sichtbare prüfen“ richten sich nach dem GESPEICHERTEN Stand.
+  // „Transportregel prüfen“ richten sich nach dem GESPEICHERTEN Stand.
   if (d.ok) _mbSchnappschuss();
   if (d.ok) ladeAktive();
   if (d.ok) payload.forEach(function(p) {
@@ -2466,11 +2535,22 @@ var _dynStatus = null;
 var DYN_FELDER = {{ dyn_felder | tojson }};
 var DYN_VERGLEICHE = {{ dyn_vergleiche | tojson }};
 
+// Mit der ersten eigenen Gruppe oder Regel gehört die Karte zur Grundansicht. Belegt bleibt sie bis zum Neuladen: Beim
+// Löschen der letzten Gruppe verschwände sonst der Speichern-Knopf.
+function _gruppenKarteBelegt() {
+  var karte = document.getElementById('gruppen-karte');
+  if (!karte || karte.dataset.belegt === '1') return;
+  if (!_groupNames().some(function(n) { return n !== GRUPPE_ALLE; }) && !(_customPolicies || []).length) return;
+  karte.dataset.belegt = '1';
+  karte.hidden = false;
+}
+
 function _renderGroupsTable() {
   var tbody = document.getElementById('groups-tbody');
   if (!tbody) return;
   tbody.innerHTML = '';
   var names = _groupNames();
+  _gruppenKarteBelegt();
   if (!names.length) {
     tabelleHinweis(tbody, 3, 'Keine Gruppen angelegt.');
     return;
@@ -3386,6 +3466,7 @@ async function saveCustomPolicies() {
 // davon ab, wie weit gerade gerollt ist.
 document.addEventListener('DOMContentLoaded', function() {
   selfTplStandZeigen();
+  _initAdv('postfaecher');
   // Aus der Aufgabe „Ruhende Postfach-Wahlen …“ (/mailboxes#ruhend): gleich filtern.
   if (location.hash === '#ruhend') {
     var rf = document.getElementById('mb-ruhend-filter');
@@ -3398,7 +3479,9 @@ document.addEventListener('DOMContentLoaded', function() {
     var el = document.getElementById(id);
     return el && (el.type === 'checkbox' ? el.checked : !!el.value);
   })) mbKlappe('mb-filter-feld', true);
-  loadMailboxes(true);
+  mbErweitert();
+  document.getElementById('adv-cb-postfaecher').addEventListener('change', mbErweitert);
+  loadMailboxes();
   ladeAktive();
   // Regeln erst nach den Gruppen: Ihr Gruppenfeld bietet die Gruppen zur Wahl
   // und kennzeichnet eine gelöschte — vorher ist die Liste leer.

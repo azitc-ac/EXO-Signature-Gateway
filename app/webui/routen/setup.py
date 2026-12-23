@@ -290,6 +290,8 @@ async def setup_wizard(
         context={
             "s": s, "e": effective, "active": "setup", "gateway_name": _gateway_name(),
             "addin_bereit": addin_bereit,
+            "self_datenschutz_url": settings_store.get("SELF_DATENSCHUTZ_URL") or "",
+            "self_nutzung_url": settings_store.get("SELF_NUTZUNGSBEDINGUNGEN_URL") or "",
             "plan": _schrittplan(effective, addin_bereit), "verweis": _verweis, "adressen": _adressen(addin_base_url),
             "postfachzahl": _postfachzahl(), "pool_ab": POOL_AB_POSTFAECHERN,
             "pool_anbieten": bool(settings_store.get("APP_POOL")) or _postfachzahl() >= POOL_AB_POSTFAECHERN,

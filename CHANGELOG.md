@@ -5,6 +5,17 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.110 — 2026-12-23 — Postfächer, Abwesenheit und Seiten für Mitarbeiter aufgeräumt
+
+- Postfächer: Die Liste zeigt die wichtigsten Spalten und nennt „Abweichungen“ von der Vorgabe. Die übrigen Vorlagen eines Postfachs öffnest du mit „Bearbeiten“, alle Spalten mit „Erweiterte Einstellungen“. Auf dem Telefon passt die Liste in die Breite.
+- Postfächer → Aktionen: Du wählst „alle Treffer“ oder „diese Seite“ und die Aktion, siehst zuerst die Zahl der Änderungen und bestätigst. Das gilt dann sofort, auch für „diese Seite“.
+- Postfächer: „Aktualisieren“ ersetzt „Postfächer laden“ und „Status aktualisieren“. Das Statusfenster sagt zuerst, ob alles in Ordnung ist. Vorgaben, Gruppen und Selbstbedienung haben eigene Karten.
+- Abwesenheit: Seltenes steht unter „Erweiterte Einstellungen“. Fehlt eine Berechtigung, erscheint sie von selbst.
+- Outlook, „Signatur einfügen“: Das Ansehen einer Vorlage ändert die Mail nicht mehr. Eingefügt wird mit dem Knopf.
+- Outlook und /self: „Signieren und Verschlüsseln“ hat einen gemeinsamen Schalter für die Hinweise beim Schreiben.
+
+**Zu tun:** Nichts.
+
 ## v1.17.109 — 2026-12-23 — Einrichtung: ein Schritt nach dem anderen
 
 - Die Schritte sind durchgehend nummeriert. Offen ist nur der nächste, erledigte öffnest du mit „Ändern“. App-Pool und Key Vault stehen am Ende unter „Optional, später“.

@@ -7,7 +7,7 @@ mehr weg.
 ZWEI WETTLÄUFE
 1. Mehrere Abrufe gleichzeitig: Ihre Antworten treffen in beliebiger Reihenfolge
    ein. Eine VERALTETE Antwort setzt dann noch `_markedSig` und
-   `_prevSigTextProbe`; das Ersetzen sucht anschliessend nach einer Signatur,
+   `_sigTextProbe`; das Ersetzen sucht anschliessend nach einer Signatur,
    die nie im Text stand — und fügt hinzu, statt zu ersetzen.
 2. Lesen und Schreiben des Nachrichtentexts sind zwei Schritte. Startet
    dazwischen ein zweiter Lauf, liest er den Stand VOR dem Schreiben des ersten
@@ -38,7 +38,7 @@ def test_veraltete_antwort_wird_verworfen():
     zurück — und das Ersetzen findet die falsche Signatur."""
     q = _quelle()
     i = q.index("function loadSig")
-    rumpf = q[i:q.index("function loadAndApply", i)]
+    rumpf = q[i:q.index("function vorlageAnsehen", i)]
     assert rumpf.count("meineNr !== _ladeNr") >= 2, (
         "Erfolg- und Fehlerpfad müssen beide auf Überholung prüfen — sonst "
         "schreibt eine veraltete Antwort noch in die Anzeige.")
@@ -62,17 +62,18 @@ def test_sperre_wird_auch_bei_lesefehler_geloest():
     q = _quelle()
     i = q.index("function replaceSig")
     rumpf = q[i:q.index("function _signaturbereich", i)]
-    fehlerzweig = rumpf[rumpf.index("Lesevorgang fehlgeschlagen") - 200:
-                        rumpf.index("Lesevorgang fehlgeschlagen")]
+    stelle = rumpf.index("_einfuegenGescheitert(r.error)")
+    fehlerzweig = rumpf[stelle - 200:stelle]
     assert "_ersetztGerade = false;" in fehlerzweig, (
         "Nach einem Lesefehler bliebe die Sperre stehen.")
 
 
-def test_auch_der_einstieg_ist_gesperrt():
-    """Zweite Schutzschicht: `loadAndApply` startet gar nicht erst, solange ein
-    Ersetzen läuft — sonst liefe ein überflüssiger Abruf ins Leere."""
+def test_eingefuegt_wird_was_beim_klick_in_der_vorschau_stand():
+    """Wer während des Einfügens schon die nächste Vorlage ansieht, darf weder den Text
+    noch den Suchanker des laufenden Ersetzens austauschen."""
     q = _quelle()
-    i = q.index("function loadAndApply")
-    rumpf = q[i:q.index("// Quote/forward boundaries", i)]
-    assert "if (_ersetztGerade) return;" in rumpf, (
-        "loadAndApply startet auch während eines laufenden Ersetzens")
+    klick = q[q.index("function replaceSig"):q.index("function _sigSetzen")]
+    assert "var html = _markedSig, probe = _sigTextProbe, zuGross = _zuGross;" in klick
+    setzen = q[q.index("function _sigSetzen"):q.index("function _einfuegenGescheitert")]
+    for fremd in ("_markedSig", "_sigTextProbe", "_zuGross"):
+        assert fremd not in setzen, f"{fremd} wird erst nach dem Klick gelesen"

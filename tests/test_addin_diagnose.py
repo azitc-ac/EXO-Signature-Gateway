@@ -135,9 +135,9 @@ def test_taskpane_faellt_bei_zu_gross_auf_den_ganzen_text_zurueck():
     import pathlib
     html = (pathlib.Path(addin.__file__).resolve().parents[1] / "templates"
             / "addin_compose.html").read_text(encoding="utf-8")
-    assert "if (_signaturbereich() && !_zuGross) {" in html
+    assert "if (_signaturbereich() && !zuGross) {" in html
     assert "_zuGross = d.zu_gross || 0;" in html
-    assert "if (cls === 'err') _melden(msg);" in html      # jede Fehlerzeile ins Protokoll
+    assert "if (cls === 'err') _melden(technisch || msg);" in html      # jede Fehlerzeile ins Protokoll
 
 
 # ── 4. Vorlagen-Editor ──────────────────────────────────────────────────────────

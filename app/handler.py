@@ -2241,7 +2241,7 @@ class SignatureHandler:
                         "Ihre E-Mail wurde NICHT versandt: Ihre S/MIME-Optionen verschlüsseln alle "
                         "Mails, S/MIME ist für Ihr Postfach aber nicht freigegeben.\n\n"
                         "Bitte wenden Sie sich an Ihren Administrator oder schalten Sie in Ihren "
-                        "S/MIME-Optionen „Alle Mails standardmäßig verschlüsseln“ aus.\n"
+                        "S/MIME-Optionen „Alle meine Mails verschlüsseln“ aus.\n"
                         if _enc_standard else
                         "Ihre E-Mail wurde NICHT versandt: Sie haben Verschlüsselung "
                         "verlangt, S/MIME ist für Ihr Postfach aber nicht freigegeben.\n\n"

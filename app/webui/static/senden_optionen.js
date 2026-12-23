@@ -1,4 +1,4 @@
-// Aufgabenbereich „S/MIME-Optionen“: fünf Schalter, jeder speichert sofort (reiner Schalter ohne
+// Aufgabenbereich „S/MIME-Optionen“: fünf Schalter und ein Sammelschalter für die Hinweise, jeder speichert sofort (reiner Schalter ohne
 // Begleitfeld) und meldet am Ort, ob es gewirkt hat. Anmeldung wie der Handler (ExoAnmeldung).
 // Läuft nach senden_laufzeit.js; EXO_SENDEN.optionen ist die Adresse der Optionen-Route.
 (function () {
@@ -6,6 +6,8 @@
   var _weg = null;
   function weg() { return _weg || (_weg = ExoAnmeldung.erstelle(EXO_SENDEN)); }
   var NAMEN = ['signieren', 'verschluesseln', 'zertifikatshinweis', 'hinweis_art', 'hinweis_ohne'];
+
+  var _optionen = {};
 
   function el(id) { return document.getElementById(id); }
   function meldung(id, text, zustand) {
@@ -98,6 +100,8 @@
       var fest = el('z-' + n);
       if (fest) fest.style.display = (d.aktiv && !o.aenderbar) ? '' : 'none';
     });
+    _optionen = d.optionen;
+    hinweiseZeigen(d.aktiv);
     // Standardmäßig verschlüsseln: ohne Gateway-Portal ausgegraut mit Erklärung; mit Portal wählbar, und eingeschaltet
     // steht die gelbe Achtung-Zeile darunter.
     var v = d.optionen.verschluesseln || {}, t = el('t-verschluesseln');
@@ -105,22 +109,34 @@
     t.textContent = (!v.aenderbar || v.wert) ? (v.hinweis || '') : '';
   }
 
+  function hinweiseZeigen(aktiv) { hinweisSchalterZeigen(el('o-hinweise'), el('t-hinweise'), _optionen, aktiv); }
+  function hinweiseSchalten() {
+    var k = el('o-hinweise'), koerper = {};
+    hinweiseAenderbar(_optionen).forEach(function (n) { koerper[n] = k.checked; });
+    speichern('hinweise', koerper, function () { hinweiseZeigen(true); });
+  }
+
   function schalten(name) {
     var k = el('o-' + name), wert = k.checked, koerper = {};
     koerper[name] = wert;
-    k.disabled = true;
+    speichern(name, koerper, function () { k.checked = !wert; k.disabled = false; });
+  }
+
+  // `zurueck` stellt nach einem Fehler die Anzeige auf den Stand des Servers.
+  function speichern(name, koerper, zurueck) {
+    el('o-' + name).disabled = true;
     meldung(name, 'Speichere …', 'laeuft');
     aufrufen('POST', koerper).then(function (d) {
       zeigen(d);
       meldung(name, 'Gespeichert.', 'ok');
     }, function (e) {
-      k.checked = !wert;
-      k.disabled = false;
+      zurueck();
       meldung(name, e.http === 403 ? 'Dein Administrator hat das nicht freigegeben.' : 'Nicht gespeichert: ' + e.message, 'fehler');
     });
   }
 
   NAMEN.forEach(function (n) { el('o-' + n).addEventListener('change', function () { schalten(n); }); });
+  el('o-hinweise').addEventListener('change', hinweiseSchalten);
   el('anmelden').addEventListener('click', anmelden);
 
   function start() {

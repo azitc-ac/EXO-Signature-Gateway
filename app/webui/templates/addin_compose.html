@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>EXO Signatur</title>
+  <title>Signatur einfügen</title>
 {% include "_favicon.html" %}
   <script src="/static/office_thema.js?v={{ version }}"></script>
   <script src="/static/addin_thema.js?v={{ version }}"></script>
@@ -69,6 +69,7 @@
     .btn-primary:hover:not(:disabled) { background: #106ebe; border-color: #106ebe; }
     .btn-secondary { background: #fff; color: #0078d4; border-color: #d1d5db; }
     .btn-secondary:hover:not(:disabled) { background: #eff6ff; }
+    [hidden] { display: none !important; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .status { font-size: 11px; min-height: 16px; }
     .ok  { color: #16a34a; }
@@ -86,13 +87,13 @@
     <svg viewBox="0 0 20 20" fill="#0078d4" xmlns="http://www.w3.org/2000/svg">
       <path d="M2 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4zm2 0v1.5l6 4 6-4V4H4zm0 3.5V14h12V7.5l-6 4-6-4z"/>
     </svg>
-    EXO Signatur
+    Signatur einfügen
   </h1>
   <div class="user-info" id="user-info">Benutzer wird ermittelt…</div>
   <!-- Login-Hinweis (erscheint wenn nicht authentifiziert) -->
   <div id="login-required" style="display:none;padding:12px;background:#fef9c3;border:1px solid #fde047;border-radius:6px;margin-bottom:10px">
     <p style="margin-bottom:8px;font-size:12px;color:#92400e">
-      Bitte melde dich im Gateway an, damit die Signatur geladen werden kann.
+      Melde dich einmal an, damit deine Signatur geladen werden kann.
     </p>
     <button class="btn btn-primary" onclick="doLogin()" style="font-size:12px">Jetzt anmelden</button>
     <button class="btn btn-secondary" onclick="loadSig()" style="font-size:12px;margin-left:4px">Erneut versuchen</button>
@@ -100,15 +101,15 @@
 
   <div id="tpl-row" style="display:none;margin-bottom:6px;align-items:center;gap:6px">
     <label for="tpl-select" style="font-size:11px;color:#64748b;white-space:nowrap">Vorlage:</label>
-    <select id="tpl-select" onchange="loadAndApply()"
+    <select id="tpl-select" onchange="vorlageAnsehen()"
             style="font-size:12px;height:26px;border:1px solid #d1d5db;border-radius:4px;padding:0 6px;flex:1;min-width:0"></select>
   </div>
   <div class="preview-box" id="preview">
     <span class="loading">Signatur wird geladen…</span>
   </div>
   <div class="actions">
-    <button class="btn btn-primary"   id="btn-insert"  onclick="replaceSig()" disabled>Einfügen</button>
-    <button class="btn btn-secondary" onclick="loadSig()">↺ Neu laden</button>
+    <button class="btn btn-primary"   id="btn-insert"  onclick="replaceSig()" disabled>Signatur einfügen</button>
+    <button class="btn btn-secondary" id="btn-neu" onclick="erneutLaden()" hidden>Erneut versuchen</button>
   </div>
   <div class="status" id="status"></div>
   <p class="hint" id="abmelden-zeile" style="display:none">
@@ -119,12 +120,6 @@
   <p class="hint" style="margin-top:12px">
     <a href="/self?von=verfassen" style="color:#0078d4">{% if abwesenheit_aktiv() %}Meine Abwesenheit &amp; Signatur verwalten{% else %}Meine Signatur verwalten{% endif %} →</a>
   </p>
-  <div style="margin-top:12px;font-size:10px;color:#cbd5e1;text-align:right">v{{ version }}</div>
-  <details style="margin-top:8px;font-size:10px;color:#64748b">
-    <summary style="cursor:pointer;color:#94a3b8">Debug</summary>
-    <button class="btn btn-secondary" onclick="runDebug()" style="font-size:10px;margin-top:4px;padding:3px 8px">Body analysieren</button>
-    <pre id="dbg-out" style="white-space:pre-wrap;word-break:break-all;font-size:9px;margin-top:4px;background:#f8fafc;padding:6px;border:1px solid #e2e8f0;border-radius:4px;max-height:200px;overflow-y:auto"></pre>
-  </details>
 
   <script>
     var _markedSig = '';
@@ -145,7 +140,10 @@
     //   Kein Rückgriff auf einen früher gesetzten Text: Er kennt nicht, was danach
     //   getippt wurde, und würde genau das löschen (Classic).
     var _sigTextProbe  = '';   // probe from current sig
-    var _prevSigTextProbe = ''; // probe from previous sig (template switch support)
+    // Probe der Signatur, die in der Mail STEHT: zuletzt eingefügt, davor die beim Öffnen geladene (sie steht dort,
+    // wenn das Verfassen-Add-in schon eingefügt hat). Eine nur angesehene Vorlage ändert sie nicht.
+    var _prevSigTextProbe = '';
+    var _eingefuegt = false;   // in diesem Aufruf schon eingefügt → der Knopf heißt „Signatur ersetzen“
     // Laufende Nummer JEDES Abrufs. Wer schnell zwischen Vorlagen wechselt,
     // startet mehrere gleichzeitig; ihre Antworten treffen in beliebiger
     // Reihenfolge ein. Ohne diese Nummer setzt eine VERALTETE Antwort noch
@@ -268,9 +266,9 @@
       } catch(_) { console.error('[addin_compose:159]', _); }
     }
 
-    function loadSig(emailOverride, onLoaded) {
+    function loadSig() {
       var meineNr = ++_ladeNr;
-      var email = emailOverride || _email || (Office.context.mailbox.userProfile || {}).emailAddress || '';
+      var email = _email || (Office.context.mailbox.userProfile || {}).emailAddress || '';
       if (!email) { showStatus('E-Mail-Adresse konnte nicht ermittelt werden.', 'err'); return; }
       var tplSel = document.getElementById('tpl-select');
       var tpl = !tplSel || !tplSel.value ? ''
@@ -278,6 +276,9 @@
 
       document.getElementById('preview').innerHTML = '<span class="loading">Signatur wird geladen…</span>';
       document.getElementById('btn-insert').disabled = true;
+      // Bis die neue Vorlage da ist, darf nichts anderes eingefügt werden als das, was die Vorschau zeigt.
+      _markedSig = '';
+      document.getElementById('btn-neu').hidden = true;
 
       fetch('/api/addin/signature?email=' + encodeURIComponent(email) + tpl, { headers: _authHeaders() })
         .then(function(r) {
@@ -290,10 +291,10 @@
           // Überholt? Dann still verwerfen — die neuere Antwort ist maßgeblich.
           if (meineNr !== _ladeNr) return;
           document.getElementById('login-required').style.display = 'none';
-          _prevSigTextProbe = _sigTextProbe;  // keep old probe for template-switch detection
           _markedSig = d.marked_html || '';
           _zuGross = d.zu_gross || 0;
           _sigTextProbe = _computeSigProbe(_markedSig);
+          if (!_prevSigTextProbe) _prevSigTextProbe = _sigTextProbe;
           if (_markedSig) {
             // Abgeschotteter Rahmen (sandbox ohne Skripte) wie /self — Vorlagen
             // kommen auch aus importierten Paketen, Freitext-Bausteine sind rohes HTML.
@@ -301,7 +302,6 @@
             document.getElementById('btn-insert').disabled = false;
             // Kein automatisches Einfügen: Das übernimmt das Verfassen-Add-in über
             // den Signaturbereich. Hier wird nur auf Klick eingefügt.
-            if (onLoaded) onLoaded();
           } else {
             document.getElementById('preview').innerHTML =
               '<em style="color:#94a3b8">Keine Signatur für diesen Benutzer konfiguriert</em>';
@@ -313,20 +313,32 @@
           // Eigenständige Seite ohne common.js (kein esc): Text per textContent.
           var fehler = document.createElement('span');
           fehler.className = 'err';
-          fehler.textContent = 'Fehler beim Laden: ' + e.message;
-          _melden(fehler.textContent);
+          fehler.textContent = 'Deine Signatur konnte nicht geladen werden. Versuche es noch einmal.';
+          _melden('Signatur laden: ' + e.message);
+          document.getElementById('btn-neu').hidden = false;
           var vorschau = document.getElementById('preview');
           vorschau.innerHTML = '';
           vorschau.appendChild(fehler);
         });
     }
 
-    function loadAndApply() {
-      // Wechselt jemand weiter, während ein Ersetzen läuft, würde der zweite
-      // Lauf den Text lesen, den der erste gerade schreibt. Dann stehen beide
-      // Signaturen darin.
-      if (_ersetztGerade) return;
-      loadSig(null, function() { if (_markedSig) replaceSig(); });
+    // Auswahl einer Vorlage: nur die Vorschau. In die Mail kommt sie allein über den Knopf.
+    function vorlageAnsehen() { loadSig(); }
+
+    // Nach einem Fehler: Fehlte schon die Vorlagenliste, wird sie mitgeholt.
+    function erneutLaden() {
+      var sel = document.getElementById('tpl-select');
+      (sel.options.length ? Promise.resolve() : _loadTemplateList(_email)).then(loadSig);
+    }
+
+    // Die Signatur steht in der Mail: Der Knopf ersetzt sie ab jetzt. `probe` gehört zu dem, was eingefügt
+    // wurde — während des Schreibens kann schon eine andere Vorlage in der Vorschau stehen.
+    function _istEingefuegt(probe) {
+      var ersetzt = _eingefuegt;
+      _eingefuegt = true;
+      _prevSigTextProbe = probe;
+      document.getElementById('btn-insert').textContent = 'Signatur ersetzen';
+      return ersetzt;
     }
 
     // Quote/forward boundaries of known clients (mirrors the gateway's
@@ -462,17 +474,17 @@
     // Locate an existing sig by text-probe search — tries current then previous probe.
     // Prefers searching in the new-content area (before qpos); falls back to full body
     // (covers replies where the sig was appended after the quote on first insert).
-    function _findSigByProbe(body, qpos) {
+    function _findSigByProbe(body, qpos, neueProbe) {
       var probes = [];
       // When the template has changed, try the OLD probe first: it matches the
       // currently-displayed sig's structure, so _regionAroundProbeIdx finds the
       // full old sig region rather than a same-named text node in a different template.
-      var templateChanged = _prevSigTextProbe && _prevSigTextProbe !== _sigTextProbe;
+      var templateChanged = _prevSigTextProbe && _prevSigTextProbe !== neueProbe;
       if (templateChanged) {
         probes.push(_prevSigTextProbe);
-        if (_sigTextProbe) probes.push(_sigTextProbe);
+        if (neueProbe) probes.push(neueProbe);
       } else {
-        if (_sigTextProbe) probes.push(_sigTextProbe);
+        if (neueProbe) probes.push(neueProbe);
       }
       for (var pi = 0; pi < probes.length; pi++) {
         var probe = probes[pi];
@@ -489,21 +501,21 @@
     // Decide where the signature goes: replace an existing one in the NEW content
     // (never the copy buried in a quoted thread), else insert directly above the
     // quote, else append at the end (plain new mail).
-    function _computeInsert(body) {
+    function _computeInsert(body, html) {
       var qpos = _findQuoteInsertPos(body);
       var limit = (qpos === -1) ? body.length : qpos;
       var region = _findSigRegion(body, limit);
-      if (region) return { body: body.slice(0, region.start) + _markedSig + body.slice(region.end), replaced: true };
+      if (region) return { body: body.slice(0, region.start) + html + body.slice(region.end), replaced: true };
       // Fallback: if the sig somehow ended up past the detected quote boundary
       // (e.g. OWA compose wrapper confuses the boundary detection), search the
       // full body so we still replace rather than duplicate.
       if (!region && qpos !== -1) {
         var fullRegion = _findSigRegion(body, body.length);
-        if (fullRegion) return { body: body.slice(0, fullRegion.start) + _markedSig + body.slice(fullRegion.end), replaced: true };
+        if (fullRegion) return { body: body.slice(0, fullRegion.start) + html + body.slice(fullRegion.end), replaced: true };
       }
-      if (qpos !== -1) return { body: body.slice(0, qpos) + _markedSig + body.slice(qpos), replaced: false };
+      if (qpos !== -1) return { body: body.slice(0, qpos) + html + body.slice(qpos), replaced: false };
       var bc = body.lastIndexOf('</body>');
-      return { body: bc !== -1 ? body.slice(0, bc) + _markedSig + body.slice(bc) : body + _markedSig, replaced: false };
+      return { body: bc !== -1 ? body.slice(0, bc) + html + body.slice(bc) : body + html, replaced: false };
     }
 
     function replaceSig() {
@@ -513,6 +525,8 @@
       // ihn samt seiner eigenen Signatur zurück. Dann stehen beide im Text.
       if (_ersetztGerade) return;
       _ersetztGerade = true;
+      // Festhalten, was die Vorschau beim Klick zeigt: Wer gleich danach eine andere Vorlage ansieht, ändert daran nichts.
+      var html = _markedSig, probe = _sigTextProbe, zuGross = _zuGross;
       // Nur-Text-Entwurf: HTML zu setzen scheitert dort (InvalidFormatError,
       // MS Learn Office.Body). Das Gateway signiert reine Textmails beim Versand.
       var koerper = Office.context.mailbox.item.body;
@@ -525,25 +539,25 @@
               : 'Nur-Text-Mail: Die Signatur wurde nicht eingefügt.', 'ok');
             return;
           }
-          _sigSetzen();
+          _sigSetzen(html, probe, zuGross);
         });
         return;
       }
-      _sigSetzen();
+      _sigSetzen(html, probe, zuGross);
     }
 
-    function _sigSetzen() {
+    function _sigSetzen(html, probe, zuGross) {
       // Mailbox 1.10: nur den Signaturbereich setzen bzw. ersetzen — der Text
       // der Mail bleibt unberührt, der Cursor auch. Ganzen Text neu zu schreiben
       // (unten) ist nur der Weg für Clients ohne diese Schnittstelle.
-      if (_signaturbereich() && !_zuGross) {
+      if (_signaturbereich() && !zuGross) {
         var item = Office.context.mailbox.item;
         item.disableClientSignatureAsync(function() {
-          item.body.setSignatureAsync(_markedSig, { coercionType: Office.CoercionType.Html }, function(wr) {
+          item.body.setSignatureAsync(html, { coercionType: Office.CoercionType.Html }, function(wr) {
             _ersetztGerade = false;
-            showStatus(wr.status === Office.AsyncResultStatus.Succeeded
-              ? 'Signatur eingefügt ✓' : 'Fehler: ' + wr.error.message,
-              wr.status === Office.AsyncResultStatus.Succeeded ? 'ok' : 'err');
+            if (wr.status === Office.AsyncResultStatus.Succeeded)
+              showStatus(_istEingefuegt(probe) ? 'Signatur ersetzt ✓' : 'Signatur eingefügt ✓', 'ok');
+            else _einfuegenGescheitert(wr.error);
           });
         });
         return;
@@ -552,7 +566,7 @@
       Office.context.mailbox.item.body.getAsync(Office.CoercionType.Html, function(r) {
         if (r.status !== Office.AsyncResultStatus.Succeeded) {
           _ersetztGerade = false;
-          showStatus('Lesevorgang fehlgeschlagen: ' + r.error.message, 'err'); return;
+          _einfuegenGescheitert(r.error); return;
         }
         var body = r.value || '';
         var qpos  = _findQuoteInsertPos(body);
@@ -561,25 +575,28 @@
         var region = _findSigRegion(body, limit);
         if (!region && qpos !== -1) region = _findSigRegion(body, body.length);
         // 2. Text-probe detection (Outlook Classic: markers stripped, text content survives)
-        if (!region) region = _findSigByProbe(body, qpos);
+        if (!region) region = _findSigByProbe(body, qpos, probe);
         var newBody, replaced;
         if (region) {
           // Found in current body → replace directly (user text preserved)
-          newBody = body.slice(0, region.start) + _markedSig + body.slice(region.end);
+          newBody = body.slice(0, region.start) + html + body.slice(region.end);
           replaced = true;
         } else {
-          var res = _computeInsert(body); newBody = res.body; replaced = res.replaced;
+          var res = _computeInsert(body, html); newBody = res.body; replaced = res.replaced;
         }
         Office.context.mailbox.item.body.setAsync(newBody, { coercionType: Office.CoercionType.Html }, function(wr) {
           _ersetztGerade = false;
-          showStatus(
-            wr.status === Office.AsyncResultStatus.Succeeded
-              ? (replaced ? 'Signatur ersetzt ✓' : 'Signatur eingefügt ✓')
-              : 'Fehler: ' + wr.error.message,
-            wr.status === Office.AsyncResultStatus.Succeeded ? 'ok' : 'err'
-          );
+          if (wr.status !== Office.AsyncResultStatus.Succeeded) { _einfuegenGescheitert(wr.error); return; }
+          _istEingefuegt(probe);
+          showStatus(replaced ? 'Signatur ersetzt ✓' : 'Signatur eingefügt ✓', 'ok');
         });
       });
+    }
+
+    // Alltagssatz für den Anwender, das Technische ins Gateway-Protokoll.
+    function _einfuegenGescheitert(fehler) {
+      showStatus('Die Signatur konnte nicht eingefügt werden. Versuche es noch einmal.', 'err',
+                 'Signatur einfügen: ' + ((fehler && fehler.message) || 'ohne Angabe'));
     }
 
     function _signaturbereich() {
@@ -651,72 +668,14 @@
       });
     }
 
-    function runDebug() {
-      var out = document.getElementById('dbg-out');
-      out.textContent = 'Lese Body…';
-      Office.context.mailbox.item.body.getAsync(Office.CoercionType.Html, function(r) {
-        if (r.status !== Office.AsyncResultStatus.Succeeded) {
-          out.textContent = 'Fehler: ' + r.error.message; return;
-        }
-        var body = r.value || '';
-        var lines = [];
-        lines.push('Länge: ' + body.length);
-
-        // id (primary, survives Outlook Classic compose)
-        var iM = body.match(/<div\b[^>]*\sid=["']?(?:x_)?exo-sig-s(?=["'\s>])[^>]*>/i);
-        lines.push('div id=exo-sig-s: ' + (iM ? 'JA @ ' + iM.index + ' → "' + iM[0].slice(0,80) + '"' : 'NEIN'));
-        // <a name> (tested, stripped)
-        var aSM = body.match(/<a\b[^>]*\bname=["'](?:x_)?exo-sig-s["'][^>]*>/i);
-        lines.push('<a name exo-sig-s>: ' + (aSM ? 'JA @ ' + aSM.index : 'NEIN'));
-        // comments
-        var c = body.indexOf('<!-- exo-sig-start -->');
-        lines.push('<!-- exo-sig-start -->: ' + (c !== -1 ? 'JA @ ' + c : 'NEIN'));
-        // class
-        var gM = body.match(/<div\b[^>]*\bclass=["'][^"']*exo-gateway-sig[^"']*["'][^>]*>/i);
-        lines.push('class=exo-gateway-sig: ' + (gM ? 'JA @ ' + gM.index : 'NEIN'));
-        // Domäne des eigenen Postfachs im Text (Diagnose; die Erkennung selbst
-        // arbeitet mit _sigTextProbe aus der gerenderten Signatur).
-        var dom = (_email.split('@')[1] || '').toLowerCase();
-        var txtP = dom ? body.toLowerCase().indexOf(dom) : -1;
-        lines.push('text "' + (dom || '(keine Adresse)') + '": ' + (txtP !== -1 ? 'JA @ ' + txtP : 'NEIN'));
-        // snippet of body[0..300]
-        lines.push('--- Body[0..300] ---');
-        lines.push(body.slice(0, 300));
-
-        lines.push('_sigTextProbe: "' + _sigTextProbe + '"');
-        lines.push('_prevSigTextProbe: "' + _prevSigTextProbe + '"');
-        // Test text-probe detection on current body
-        var probeRegion = _findSigByProbe(body, _findQuoteInsertPos(body));
-        lines.push('_findSigByProbe: ' + (probeRegion ? 'gefunden @ ' + probeRegion.start + '–' + probeRegion.end : 'NICHTS'));
-
-        var qpos = _findQuoteInsertPos(body);
-        lines.push('qpos: ' + qpos);
-
-        var limit = qpos === -1 ? body.length : qpos;
-        var region = _findSigRegion(body, limit);
-        lines.push('_findSigRegion: ' + (region ? 'gefunden @ ' + region.start + '–' + region.end : 'NICHTS'));
-        if (!region && qpos !== -1) {
-          var fr = _findSigRegion(body, body.length);
-          lines.push('_findSigRegion (ganzer Body): ' + (fr ? 'gefunden @ ' + fr.start + '–' + fr.end : 'NICHTS'));
-        }
-
-        // snippet around sig-start if found
-        if (aSM) {
-          lines.push('--- Snippet @ exo-sig-s ---');
-          lines.push(body.slice(Math.max(0, aSM.index - 50), aSM.index + 200));
-        }
-
-        out.textContent = lines.join('\n');
-      });
-    }
-
-    function showStatus(msg, cls) {
+    // `technisch`: Text fürs Gateway-Protokoll, wenn er vom angezeigten abweicht.
+    function showStatus(msg, cls, technisch) {
       var el = document.getElementById('status');
       el.textContent = msg;
       el.className = 'status ' + (cls || '');
       if (cls === 'ok') setTimeout(function() { el.textContent = ''; el.className = 'status'; }, 3000);
       // Jede Fehlerzeile auch ins Gateway-Protokoll — EINE Stelle statt je Aufrufer.
-      if (cls === 'err') _melden(msg);
+      if (cls === 'err') _melden(technisch || msg);
     }
   </script>
 </body>

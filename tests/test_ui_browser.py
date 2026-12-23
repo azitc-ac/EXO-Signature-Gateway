@@ -1737,8 +1737,9 @@ def test_postfachliste_blaettert_bei_5000_postfaechern(seite):
     pg.select_option("#mb-je-seite", "500")
     pg.wait_for_function("() => document.querySelectorAll('#mb-tbody tr').length === 500")
     assert pg.inner_text("#mb-seite-text") == "1–500 von 5.000 Postfächern · Seite 1 von 10"
-    # „Alle“ wirkt nur auf die angezeigte Seite — die Beschriftung sagt es.
-    assert "(diese Seite)" in pg.inner_text("#mb-aktionen-feld")
+    # Die Sammelaktion sagt, wie viele Postfächer „alle“ und „diese Seite“ sind.
+    assert pg.evaluate("() => Array.from(document.getElementById('mb-massen-umfang').options).map(o => o.text)") \
+        == ["alle Postfächer (5.000)", "diese Seite (500)"]
     pg.context.close()
 
 
@@ -1816,7 +1817,9 @@ def test_erste_postfachzeile_ohne_rollen_sichtbar(seite, breite, hoehe):
     assert r["breit"] <= breite, f"waagerechte Rollleiste: {r['breit']} px"
     assert r["zeilen"] == 1, "Suche, Filter und Aktionen brechen um"
     # Aufgeklappt sind alle Funktionen erreichbar; immer nur ein Bereich offen.
+    pg.check("#adv-cb-postfaecher")
     pg.click("#mb-aktionen-knopf")
+    pg.select_option("#mb-massen-aktion", "vorlage")
     assert pg.is_visible("#regel-probe-alle-btn") and pg.is_visible("#mb-massen-vorlage")
     pg.click("#mb-filter-knopf")
     assert pg.is_visible("#mb-ruhend-filter") and not pg.is_visible("#regel-probe-alle-btn")
@@ -3371,6 +3374,7 @@ def test_postfachzeile_auswahlen_auf_einer_linie(seite):
     Mitte."""
     pg = seite("/mailboxes", breite=1600)
     pg.wait_for_load_state("networkidle")
+    pg.check("#adv-cb-postfaecher")
     pg.evaluate("""() => {
       document.getElementById('mb-table-wrap').style.display = '';
       renderMailboxTable([
@@ -3408,6 +3412,7 @@ def test_gruppenknoepfe_kleben_nicht_aneinander(seite, breite):
     berühren: breit auf einer Linie, schmal mit Abstand."""
     pg = seite("/mailboxes", breite=breite)
     pg.wait_for_load_state("networkidle")
+    pg.check("#adv-cb-postfaecher")
     pg.evaluate("""() => {
       _groups = {'UserMBX': ['a', 'b'], 'SharedMBX': ['c']};
       _dynGroups = {'UserMBX': {regeln: []}};
@@ -3437,6 +3442,7 @@ def test_gruppenregel_addin_in_derselben_zeile(seite):
     allein in einer zweiten Zeile, wenn Platz ist."""
     pg = seite("/mailboxes", breite=1600)
     pg.wait_for_load_state("networkidle")
+    pg.check("#adv-cb-postfaecher")
     pg.evaluate("""() => {
       _groups = {'UserMBX': ['a']};
       _customPolicies = [{condition_type: 'group', group_name: 'UserMBX', vorlagen: {}}];
@@ -3494,6 +3500,7 @@ def test_gruppenregel_beschriftung_auf_hoehe_der_auswahl_schmal(seite):
     „Add-in-Auswahl“ mittig neben dem ganzen Block statt neben ihrer Auswahl."""
     pg = seite("/mailboxes", breite=393)
     pg.wait_for_load_state("networkidle")
+    pg.check("#adv-cb-postfaecher")
     pg.evaluate("""() => {
       _groups = {'UserMBX': ['a']};
       _customPolicies = [{condition_type: 'group', group_name: 'UserMBX', vorlagen: {addin: '*'}}];
@@ -4591,11 +4598,12 @@ def test_alle_treffer_smime_verlangt_ab_zwanzig_die_zahl(seite):
     vor = {"ok": True, "treffer": 30, "aenderungen": 30, "uebersprungen": {"Exchange hat das Postfach noch nicht erfasst": 2},
            "zertifikate": _MB_ZERT, "tippschutz": 30}
     pg = _mb_massen_seite(seite, vor, anfragen)
-    assert pg.inner_text(".mb-treffer-n >> nth=2").strip() == "(30)"
     pg.focus("#mb-filter")
     pg.fill("#mb-filter", "p0")
     pg.wait_for_function("() => document.querySelector('#mb-seite-text').textContent.includes('Treffern')")
-    pg.click("text=S/MIME aktivieren >> xpath=.. >> text=/Alle Treffer/")
+    assert pg.evaluate("() => document.getElementById('mb-massen-umfang').options[0].text") == "alle Treffer (30)"
+    pg.select_option("#mb-massen-aktion", "smime_an")
+    pg.click("#mb-massen-vorschau")
     pg.wait_for_selector("#mb-massen-dialog[open]")
     text = pg.inner_text("#mb-massen-text")
     assert "30 Zertifikate werden" in text and "Kosten: 30,00 €" in text and "Eine Abbuchung je Sammellauf" in text
@@ -4618,7 +4626,8 @@ def test_alle_treffer_ohne_tippschutz_und_abbrechen_schreibt_nichts(seite):
     anfragen: list = []
     vor = {"ok": True, "treffer": 30, "aenderungen": 5, "uebersprungen": {}, "zertifikate": None, "tippschutz": 0}
     pg = _mb_massen_seite(seite, vor, anfragen)
-    pg.click("text=Signatur aktivieren >> xpath=.. >> text=/Alle Treffer/")
+    pg.select_option("#mb-massen-aktion", "sig_an")
+    pg.click("#mb-massen-vorschau")
     pg.wait_for_selector("#mb-massen-dialog[open]")
     assert pg.is_hidden("#mb-massen-tipp") and not pg.is_disabled("#mb-massen-ok")
     pg.click("#mb-massen-dialog >> text=Abbrechen")
@@ -4877,6 +4886,7 @@ def test_self_smime_reiter_fehler_setzt_den_schalter_zurueck(browser, server):
     pg, gesendet = _self_mit_optionen(browser, server, _OPT_AN,
                                       post=lambda k: (403, {"detail": "Vom Betreiber nicht freigegeben"}))
     pg.click("#r-smime")
+    pg.click("#p-smime summary")
     pg.check("#so-zertifikatshinweis")
     pg.wait_for_selector("#so-zertifikatshinweis-m[data-zustand=fehler]", timeout=5000)
     assert not pg.is_checked("#so-zertifikatshinweis"), "Anzeige muss auf den Stand des Servers zurück"

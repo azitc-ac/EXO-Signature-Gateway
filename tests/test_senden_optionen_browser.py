@@ -113,6 +113,7 @@ def test_fehler_beim_speichern_setzt_den_schalter_zurueck_und_meldet_am_ort():
           ExoAnmeldung.erstelle = () => ({anmeldung: () => Promise.resolve({}), kopf: () => ({})});
           window.fetch = () => Promise.resolve(new Response('{"detail":"kaputt"}', {status: 500}));
         }""")
+        seite.click("#mehr summary")
         seite.click("#o-zertifikatshinweis")
         seite.wait_for_function("document.getElementById('m-zertifikatshinweis').getAttribute('data-zustand') === 'fehler'")
         assert not seite.is_checked("#o-zertifikatshinweis"), "Haken muss zurück"

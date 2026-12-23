@@ -24,6 +24,7 @@ def _label(pg, nr, klasse):
 def test_liste_nennt_nach_dem_speichern_die_neue_vorgabe_und_behaelt_offene_aenderungen(seite):  # noqa: F811
     zeilen = _zeilen()
     pg = _mb_seite_oeffnen(seite, zeilen)
+    pg.check("#adv-cb-postfaecher")               # alle Vorlagenspalten
     # Zwei angefangene Änderungen in der Liste: ein Haken und eine eigene Wahl.
     pg.locator("#mb-tbody tr:nth-child(1) .mb-sig").uncheck()
     pg.select_option("#mb-tbody tr:nth-child(2) .mb-min-sig", "default")
@@ -81,6 +82,7 @@ def test_gruppen_kaestchen_folgen_den_gespeicherten_gruppen(seite):  # noqa: F81
     gruppen_speichern()
     assert kaestchen() == {"Einkauf": False, "Neue Gruppe": False, 'R&D "Süd"': False, "Vertrieb": False}
 
+    pg.check("#adv-cb-postfaecher")               # Vorlagenwahl auch bei ausgeschalteter Selbstbedienung zeigen
     # Freigabe erteilen: Sie überlebt das nächste Speichern der Gruppen.
     with pg.expect_response(lambda r: r.url.endswith("/settings")):
         pg.locator(".self-tpl-gruppe[value='Vertrieb']").check()

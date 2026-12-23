@@ -1503,7 +1503,7 @@ async def run_all_checks(emails: list[str] | None = None) -> dict:
 # Die Prüfungen „Abwesenheit“ (EWS-Zugriff) und „Postfach lesen (EWS)“ der
 # Hybrid-Nutzer hängen an EWS_ONPREM_*. Ohne neuen Lauf zeigte der Status nach
 # dem Einrichten weiter „entfällt“ (Stand von vor der Einrichtung) — bis zum
-# nächsten Prüflauf oder „Status aktualisieren“. Ein Erfolg gilt sonst sechs
+# nächsten Prüflauf oder „Aktualisieren“. Ein Erfolg gilt sonst sechs
 # Stunden (_EWS_GUELTIG): Ein „OK“ der ALTEN Anbindung darf eine neue, kaputte
 # nicht überdecken — deshalb werden beide Einträge vor dem Lauf verworfen.
 

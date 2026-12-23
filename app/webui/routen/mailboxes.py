@@ -258,7 +258,7 @@ async def _zeilen_bauen(refresh: bool = False) -> dict:
     """List all EXO mailboxes + their current MAILBOX_CONFIG + cached health status.
 
     `refresh=1` umgeht den 1-Stunden-Cache und fragt EXO frisch ab — für den
-    expliziten „Postfächer laden"-Knopf, damit eine gerade angelegte Shared Mailbox
+    expliziten Knopf „Aktualisieren“, damit eine gerade angelegte Shared Mailbox
     ohne Cache-Wartezeit erscheint (EXO-Propagation kann trotzdem einige Minuten
     dauern)."""
     import asyncio
@@ -268,10 +268,10 @@ async def _zeilen_bauen(refresh: bool = False) -> dict:
     # Hybrid-Nutzer (Postfach in der lokalen Organisation) nur, solange die
     # Option wirkt — exo_mailboxes.mit_hybrid; list_mailboxes allein kennt sie nicht.
     raw = await asyncio.to_thread(exo_mailboxes.mit_hybrid, bool(refresh))
-    # „Postfächer laden“ (frisch aus Exchange) führt die Adressen der Einträge
+    # „Aktualisieren“ (frisch aus Exchange) führt die Adressen der Einträge
     # nach — derselbe Weg wie der Abgleich alle 45 Minuten im Scheduler.
     if refresh and await asyncio.to_thread(mailbox_match.adressen_nachfuehren_speichern, raw):
-        log.info("Postfächer laden: Adressen der Postfach-Einträge aus Exchange nachgeführt")
+        log.info("Postfächer aktualisieren: Adressen der Postfach-Einträge aus Exchange nachgeführt")
     _type_map = {"UserMailbox": "user", "SharedMailbox": "shared",
                  "RoomMailbox": "room", "EquipmentMailbox": "equipment",
                  exo_mailboxes.HYBRID_TYP: "hybrid"}
@@ -549,10 +549,10 @@ async def api_save_mailboxes(body: dict, _=Depends(_require_admin)):
 
 @router.post("/api/mailboxes/massen")
 async def api_massenaktion(body: dict, _=Depends(_require_admin)):
-    """Massenaktion auf ALLE Treffer eines Filters (nicht nur die Seite).
+    """Massenaktion auf ALLE Treffer eines Filters oder, mit `adressen`, auf genau diese Postfächer (die gezeigte Seite).
 
     Der Server wählt die Treffer selbst (`filter_zeilen`) und rechnet die Änderung (`massenaktion.plane`);
-    der Browser schickt nur Filter und Aktion. Mit `vorschau: true` wird nichts geschrieben, die Antwort
+    der Browser schickt nur Filter bzw. Adressen und die Aktion. Mit `vorschau: true` wird nichts geschrieben, die Antwort
     nennt Zahlen, übersprungene Zeilen mit Grund und — bei S/MIME — die neu zu bestellenden Zertifikate
     samt Kosten. Ausgeführt wird in EINEM Durchgang über `_speichern` (`teil`): Das ergibt genau einen
     Sammellauf und eine Abbuchung, statt je Block eine. Ab `TIPPSCHUTZ_AB` neu zu bestellenden Zertifikaten
@@ -562,8 +562,12 @@ async def api_massenaktion(body: dict, _=Depends(_require_admin)):
     f = body.get("filter") if isinstance(body.get("filter"), dict) else {}
     aktion = str(body.get("aktion") or "")
     try:
+        nur = body.get("adressen")
+        if nur is not None and (not isinstance(nur, list) or len(nur) > MAX_JE_SEITE):
+            raise ValueError(f"höchstens {MAX_JE_SEITE} Adressen")
         daten = await _zeilen_bauen(False)
-        treffer = filter_zeilen(daten["mailboxes"], str(f.get("q") or ""), str(f.get("typ") or ""),
+        gewaehlt = {str(a).lower() for a in nur or []}
+        treffer = [z for z in daten["mailboxes"] if z["email"].lower() in gewaehlt] if nur is not None else filter_zeilen(daten["mailboxes"], str(f.get("q") or ""), str(f.get("typ") or ""),
                                 str(f.get("sig") or ""), str(f.get("smime") or ""),
                                 bool(f.get("ausnahme")), bool(f.get("ruhend")), bool(f.get("aktiv")))
         plan = massenaktion.plane(treffer, aktion, str(body.get("spalte") or ""), body.get("wert"))
@@ -1003,8 +1007,6 @@ async def mailboxes_page(request: Request, user: str = Depends(_require_admin)):
                  "richtlinie_gruppe_fest": _pol._schalter()[0],
                  # Die OOF-/Kalender-Betreiberschalter sind auf /abwesenheit umgezogen.
                  "self_service_enabled": settings_store.get("SELF_SERVICE_ENABLED") is True,
-                 "self_datenschutz_url": settings_store.get("SELF_DATENSCHUTZ_URL") or "",
-                 "self_nutzung_url": settings_store.get("SELF_NUTZUNGSBEDINGUNGEN_URL") or "",
                  "self_template_groups": settings_store.get("SELF_TEMPLATE_GROUPS") or [],
                  "self_template_kategorien": settings_store.get("SELF_TEMPLATE_KATEGORIEN") or [],
                  # Postfächer mit `self_templates: true` (selfservice._darf_vorlagen_waehlen)
@@ -1014,6 +1016,9 @@ async def mailboxes_page(request: Request, user: str = Depends(_require_admin)):
                      if isinstance(e, dict) and e.get("self_templates") is True),
                  "internal_group_names": sorted(gruppen.interne_gruppen().keys()),
                  "gruppe_alle": gruppen.ALLE,
+                 # Karte „Gruppen und Regeln“: offen, sobald es eigene Gruppen oder Regeln gibt.
+                 "gruppen_belegt": bool([g for g in gruppen.interne_gruppen() if g != gruppen.ALLE]
+                                        or settings_store.get("CUSTOM_POLICIES")),
                  # Regel-Editor der dynamischen Gruppen: Felder aus der EINEN
                  # Liste (graph_client.CUSTOM_VAR_ENTRA_FIELDS) + Gateway-Felder.
                  "dyn_felder": _dyn_felder(),

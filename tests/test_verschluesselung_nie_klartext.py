@@ -410,7 +410,7 @@ def test_portal_ausfall_fuer_alle_wird_nicht_als_portal_protokolliert(anlage):
 
 
 def _standard_verschluesseln(anlage):
-    """Der Nutzer hat in den S/MIME-Optionen „Alle Mails standardmäßig verschlüsseln“ gewählt."""
+    """Der Nutzer hat in den S/MIME-Optionen „Alle meine Mails verschlüsseln“ gewählt."""
     import smime_optionen
     mp = anlage["mp"]
     mp.setattr(smime_optionen, "aktiv", lambda: True)
@@ -429,7 +429,7 @@ def test_standardwahl_verschluesseln_ohne_freigabe_ndr_statt_klartext(anlage):
     assert anlage["zugestellt"] == [] and aufrufe == []
     (s, m, text), = anlage["ndr"]
     assert s == ABS and "nicht freigegeben" in text
-    assert "standardmäßig verschlüsseln" in text and "#enc" not in text
+    assert "Alle meine Mails verschlüsseln" in text and "#enc" not in text
     assert anlage["ereignisse"] == ["smime_encrypt_fehler"]
 
 

@@ -92,9 +92,9 @@ def _var(t: str, name: str) -> str:
 
 FUNKTIONEN = ["_fuelleVorlagenSelect", "_istFest", "_festQuelle", "_festGruppen", "gruppenFarbe",
               "_gruppenChip", "_wertText", "_vorgabeText", "_festSperren",
-              "_buildWahlSelect", "_festHinweis", "massenRuhendVerwerfen",
+              "_buildWahlSelect", "_festHinweis",
               "_wahlInZelle", "_istAusnahme", "_ausnahmeStand",
-              "massenAufStandard", "_angehakt", "_selfTplStandText", "selfTplStandZeigen",
+              "_angehakt", "_selfTplStandText", "selfTplStandZeigen",
               "_mbFilterMerken"]
 
 # Zeile mit Signatur- und Antwort-Wahl, gebaut über die echten Bausteine.
@@ -119,7 +119,7 @@ def _lauf(js: str):
     if shutil.which("node") is None:
         pytest.skip("node fehlt")
     t = SEITE.read_text(encoding="utf-8")
-    vorspann = (_DOM + _var(t, "STANDARD_WAHL") + "\n" + _var(t, "WAHL_SELEKTOR") + "\n"
+    vorspann = (_DOM + _var(t, "STANDARD_WAHL") + "\n"
                 + _var(t, "GRUPPEN_FARBEN") + "\n" + _var(t, "MB_FILTER_SCHLUESSEL") + "\n"
                 + _var(t, "MB_FILTER_FELDER") + "\n"
                 + (SEITE.parents[1] / "static" / "vorlagen_name.js").read_text(encoding="utf-8") + "\n"
@@ -155,7 +155,7 @@ def test_ausnahme_standard_vorlage_keine_fest():
     assert r["d"] == ["", ""], "festgeschrieben ist keine Ausnahme"
     assert r["festAnders"] is False
     # Der CSS-Selektor `select[data-ausnahme] + .wahl-ausnahme` braucht die Marke DIREKT dahinter.
-    assert r["marke"] == ["wahl-ausnahme", "Ausnahme"]
+    assert r["marke"] == ["wahl-ausnahme", "Abweichung"]
 
 
 def test_ausnahme_folgt_dem_umstellen():
@@ -184,7 +184,7 @@ def test_ausnahme_farbe_hell_und_dunkel_nur_im_css():
     assert ".style." not in js
 
 
-# ── 3. Filter „nur Ausnahmen“ ────────────────────────────────────────────────
+# ── 3. Filter „nur Abweichungen“ ────────────────────────────────────────────────
 
 def test_filter_zeigt_nur_ausnahmen():
     """Der Filter läuft am Server (mailboxes.filter_zeilen); die Zeile trägt dieselben Merkmale
@@ -203,47 +203,65 @@ def test_filterkaestchen_steht_in_der_filterzeile():
     assert 'id="mb-ausnahme-filter" onchange="filterMailboxes()"' in zeile
 
 
-# ── 4. Massenaktion „Sichtbare auf Standard“ ─────────────────────────────────
+# ── 4. Sammelaktion „Auf Vorgabe zurücksetzen“ ───────────────────────────────
 
-def test_massenaktion_setzt_standard_und_ueberspringt_fest():
-    r = _lauf(r"""
-      _ids['mb-ausnahme-filter'] = new El('input');
-      const a = zeile(mb({email: 'a', template: 'lang', min_template: ''}));
-      const f = zeile(mb({email: 'f', template: 'lang', min_template: 'lang', fest: {sig: 'G'}}));
-      const h = zeile(mb({email: 'h', template: 'lang'}), true);            // ausgefiltert
-      massenAufStandard();
-      const w = tr => tr.querySelectorAll(WAHL_SELEKTOR).map(s => s.value);
-      console.log(JSON.stringify({a: w(a), aAus: aus(a), f: w(f), fFest: f.querySelector('select.mb-template').dataset.fest,
-        h: w(h), meldung}));
-    """)
+_POSTFAECHER = [
+    {"email": "a@firma.at", "type": "user", "verarbeiten": True, "sig": True, "template": "lang", "min_template": ""},
+    {"email": "f@firma.at", "type": "user", "verarbeiten": True, "sig": True, "template": "lang",
+     "min_template": "lang", "fest": {"sig": "G"}},
+    {"email": "h@firma.at", "type": "user", "verarbeiten": True, "sig": True, "template": "lang"},
+    {"email": "ohne@firma.at", "type": "user", "verarbeiten": True, "sig": True}]
+
+
+def _sammelaktion(monkeypatch, body):
+    import asyncio
+    from webui.routen import mailboxes as mbroute
+    gespeichert = []
+
+    async def zeilen(refresh=False):
+        return {"mailboxes": _POSTFAECHER}
+
+    async def speichern(b):
+        gespeichert.extend(b["mailboxes"])
+        return {"ok": True, "saved": True}
+    monkeypatch.setattr(mbroute, "_zeilen_bauen", zeilen)
+    monkeypatch.setattr(mbroute, "_speichern", speichern)
+    return asyncio.run(mbroute.api_massenaktion(body)), {z["email"]: z for z in gespeichert}
+
+
+def test_sammelaktion_setzt_auf_vorgabe_und_ueberspringt_fest(monkeypatch):
+    """Nur die gezeigte Seite (`adressen`): Was dort nicht steht, bleibt unberührt; festgelegte Vorlagen auch."""
     std = "__standard__"
-    assert r["a"] == [std, std] and r["aAus"] == ["", ""], "Marke muss mitgehen (change)"
-    # fest bleibt (zeigt den Gruppenwert über STANDARD_WAHL, gesperrt); die Antwort-Wahl wird zurückgesetzt.
-    assert r["fFest"] == "1" and r["f"] == [std, std]
-    assert r["h"] == ["lang", std], "ausgeblendete Zeilen bleiben unberührt"
-    m = r["meldung"]
-    assert m["el"] == "mb-massen-status" and m["ok"] is True
-    assert m["text"].startswith("3 Vorlagen in 2 Zeilen auf Standard gesetzt, 1 festgelegte übersprungen"), m
+    r, neu = _sammelaktion(monkeypatch, {"aktion": "auf_standard", "adressen": ["A@firma.at", "f@firma.at", "ohne@firma.at"]})
+    assert r["treffer"] == 3 and r["aenderungen"] == 2
+    assert set(neu) == {"a@firma.at", "f@firma.at"}, "h@ steht nicht auf der Seite"
+    assert (neu["a@firma.at"]["template"], neu["a@firma.at"]["min_template"]) == (std, std)
+    assert "template" not in neu["f@firma.at"] and neu["f@firma.at"]["min_template"] == std
 
 
-def test_massenaktion_ohne_ausnahme_meldet_das():
-    r = _lauf(r"""
-      zeile(mb({email: 'a'})); massenAufStandard(); console.log(JSON.stringify(meldung));
-    """)
-    assert r["ok"] is False and r["text"].startswith("Keine Ausnahme")
+def test_sammelaktion_vorschau_nennt_die_zahl_und_schreibt_nichts(monkeypatch):
+    r, neu = _sammelaktion(monkeypatch, {"aktion": "auf_standard", "adressen": ["ohne@firma.at"], "vorschau": True})
+    assert (r["treffer"], r["aenderungen"]) == (1, 0) and not neu
+    r, neu = _sammelaktion(monkeypatch, {"aktion": "auf_standard", "filter": {}, "vorschau": True})
+    assert (r["treffer"], r["aenderungen"]) == (4, 3) and not neu
 
 
-def test_massenaktion_hat_einen_knopf():
+@pytest.mark.parametrize("adressen", [[], "a@firma.at", [f"p{i}@firma.at" for i in range(501)]])
+def test_sammelaktion_leere_oder_falsche_auswahl_trifft_nie_alle(monkeypatch, adressen):
+    r, neu = _sammelaktion(monkeypatch, {"aktion": "auf_standard", "adressen": adressen})
+    assert not neu
+    assert getattr(r, "status_code", 200) == 400 or r["treffer"] == 0
+
+
+def test_jede_vorlage_hat_ihre_auswahl_in_der_zeile():
+    import policies
     t = SEITE.read_text(encoding="utf-8")
-    assert re.search(r'<button class="btn secondary btn-sm" onclick="massenAufStandard\(\)">', t)
-    # Dieselben Spalten wie die Sammelauswahl und das Speichern.
-    sel = re.search(r"^var WAHL_SELEKTOR = '(.*)';$", t, re.M).group(1)
-    # Seit v1.12.99 jede Vorlage — auch Banner, Disclaimer und die Add-in-Auswahl.
-    assert {s.strip() for s in sel.split(",")} == {
-        "select.mb-template", "select.mb-min-sig", "select.mb-intern", "select.mb-banner",
-        "select.mb-disclaimer", "select.mb-oof", "select.mb-addin-modus"}
-    for klasse in ("mb-banner", "mb-disclaimer", "mb-addin-modus"):
-        assert f"'{klasse}'" in t, f"keine Auswahl mit Klasse {klasse} in der Zeile"
+    klassen = dict(re.findall(r"(\w+): '(mb-[\w-]+)'", re.search(r"^var WAHL_KLASSEN = \{(.*?)\};", t, re.M | re.S).group(1)))
+    felder = dict(re.findall(r"(\w+): '(\w+)'", re.search(r"^var SLOT_FELDER = \{(.*?)\};", t, re.M | re.S).group(1)))
+    assert set(klassen) == set(policies.ALLE_SLOTS)
+    assert felder == policies.SLOT_FELD
+    for klasse in klassen.values():
+        assert t.count(f"'{klasse}'") >= 2, f"keine Auswahl mit Klasse {klasse} in der Zeile"
 
 
 # ── 1. Haken „Banner/Disclaimer nach Richtlinie“ entfällt (v1.12.99) ─────────
@@ -276,9 +294,7 @@ def test_ruhende_wahl_zeigt_verwerfen_und_filter():
       v.b = quelle(b.querySelector('span.wahl-fest'));
       v.c = quelle(c.querySelector('span.wahl-fest'));
       v.farbeG = String(gruppenFarbe('G'));
-      massenRuhendVerwerfen();
-      v.angehakt = b.querySelectorAll('.mb-ruht-weg:checked').map(x => x.dataset.feld);
-      v.meldung = meldung;
+      v.feld = b.querySelectorAll('.mb-ruht-weg').map(x => x.dataset.feld);
       console.log(JSON.stringify(v));
     """)
     assert r["weg"] == [0, 1, 0]
@@ -286,8 +302,7 @@ def test_ruhende_wahl_zeigt_verwerfen_und_filter():
                       "ruht": "eigene Wahl „lang“ ruht"}
     assert r["c"] == {"titel": "Festgelegt durch Standardrichtlinie",
                       "chips": [["Standardrichtlinie", "standard"]], "ruht": None}
-    assert r["angehakt"] == ["template"]
-    assert r["meldung"]["ok"] is True and r["meldung"]["text"].startswith("1 ruhende Wahl zum")
+    assert r["feld"] == ["template"]
     # Der Filter „nur ruhende Wahl“ läuft am Server und trifft dieselbe Zeile.
     from webui.routen import mailboxes as mbroute
     zeilen = [{"email": "a", "type": "user", "template": "lang"},
@@ -301,7 +316,7 @@ def test_ruhend_filter_und_knopf_stehen_auf_der_seite():
     zeile = t[t.index('id="mb-filter-feld"'):t.index('id="mb-aktionen-feld"')]
     assert 'id="mb-ruhend-filter" onchange="filterMailboxes()"' in zeile
     assert 'id="ruhend"' in zeile, "Sprungziel der Aufgabe richtlinien-ruhend"
-    assert re.search(r'onclick="massenRuhendVerwerfen\(\)"', t)
+    assert "['ruhend_verwerfen', 'Ruhende Wahl verwerfen']" in t
     # Speichern schickt die angehakten Felder mit.
     assert "ruhend_verwerfen: verwerfen," in _funktion(t, "_mbPayload")
 
@@ -317,7 +332,7 @@ def test_ruhend_filter_und_knopf_stehen_auf_der_seite():
     ([], ["Signatur"], 2, True,
      "Derzeit dürfen wählen: 2 einzeln freigeschaltete Postfächer — Kategorien: Signatur."),
     (["Vertrieb"], ["Signatur"], 0, False,
-     "Derzeit dürfen wählen: Vertrieb — Kategorien: Signatur. Der Self-Service selbst ist ausgeschaltet (Schalter oben)."),
+     "Derzeit dürfen wählen: Vertrieb — Kategorien: Signatur. Die Selbstbedienung selbst ist ausgeschaltet (Schalter oben)."),
 ])
 def test_zustandszeile_text(gruppen, kats, einzeln, an, soll):
     r = _lauf("console.log(JSON.stringify(_selfTplStandText(%s, %s, %d, %s)));"

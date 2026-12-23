@@ -81,7 +81,7 @@ function zustand(d, all, tpl){
 @pytest.mark.parametrize("wert, label, an", [
     ("*", "Alle", ["a", "b", "c"]),
     (["b"], "1 gewählt", ["b"]),
-    ([], "Nur Standard", []),
+    ([], "Nur Standardsignatur", []),
 ])
 def test_anfangszustand(wert, label, an):
     r = _lauf(_ZUSTAND + f"const d = _buildPolicyAddinControl({json.dumps(wert)});"
@@ -102,7 +102,7 @@ def test_alle_umschalten_und_einzeln_waehlen():
     """)
     s = r["schritte"]
     assert s[0] == {"label": "Alle", "alle": True, "an": ["a", "b", "c"], "gesperrt": [True] * 3}
-    assert s[1] == {"label": "Nur Standard", "alle": False, "an": [], "gesperrt": [False] * 3}
+    assert s[1] == {"label": "Nur Standardsignatur", "alle": False, "an": [], "gesperrt": [False] * 3}
     assert s[2]["label"] == "1 gewählt" and s[2]["an"] == ["c"]
     assert r["idx"] == ["4"] * 5                     # die Zeilen-Speicherung liest über data-idx
 

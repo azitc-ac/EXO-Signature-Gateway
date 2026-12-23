@@ -1,0 +1,18 @@
+{# Umfang der Ankündigung kommender Abwesenheiten als ein Satz: „Zeige die nächsten [3] [Abwesenheiten]“.
+   Eine Quelle für /self, die Vorgaben und das Fenster „Bearbeiten“ auf /abwesenheit.
+   `beim_aendern`: Aufruf für onchange beider Felder (Seiten, die sofort speichern). #}
+{% macro ankuendigung_satz(id_zahl, id_art, zahl=3, art="anzahl", beim_aendern="") %}
+<div data-ank-satz style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px">
+  <span>Zeige die nächsten</span>
+  {# Zahl und Einheit bleiben zusammen, wenn die Zeile umbricht. #}
+  <span style="display:inline-flex;align-items:center;gap:8px">
+  <input type="number" id="{{ id_zahl }}" min="1" max="50" value="{{ zahl }}" aria-label="Wie viele"
+         style="width:72px;margin:0"{% if beim_aendern %} onchange="{{ beim_aendern }}"{% endif %}>
+  <select id="{{ id_art }}" aria-label="Abwesenheiten oder Tage"
+          style="width:auto;margin:0"{% if beim_aendern %} onchange="{{ beim_aendern }}"{% endif %}>
+    <option value="anzahl"{% if art == "anzahl" %} selected{% endif %}>Abwesenheiten</option>
+    <option value="tage"{% if art == "tage" %} selected{% endif %}>Tage</option>
+  </select>
+  </span>
+</div>
+{% endmacro %}

@@ -725,7 +725,7 @@ def _crl_vorwaermen() -> None:
 
 def _refresh_mailbox_cache() -> None:
     """Proactively re-warm exo_mailboxes' cache in the background so an admin
-    clicking "Postfächer laden" almost never hits a cold EXO PowerShell session
+    clicking "Aktualisieren" almost never hits a cold EXO PowerShell session
     (which dominates load time — ~30s for session setup, largely independent
     of mailbox count — vs. ~30ms once cached)."""
     global _last_mailbox_refresh
@@ -808,7 +808,7 @@ def _refresh_mailbox_health() -> None:
     """Postfach-Gesundheit periodisch prüfen und in gesundheit_store schreiben.
 
     Ohne diesen Job lief der Check nur auf Knopfdruck — die Status-Spalte war
-    nach dem Setup leer, bis jemand „Status aktualisieren" drückte. Jetzt zeigt
+    nach dem Setup leer, bis jemand „Aktualisieren" drückte. Jetzt zeigt
     die Übersicht auch beim ersten Blick einen (aktuellen) Stand."""
     global _last_health_run
     try:
