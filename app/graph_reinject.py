@@ -892,6 +892,11 @@ def _send_via_graph_mime_unter_sperre(mail_from: str, rcpt_tos: list[str], conte
         # Also scope recipients to rcpt_tos (this transaction's SMTP envelope) —
         # see _split_recipients_to_envelope() docstring for why this matters.
         payload_bytes = _strip_display_names(content_bytes, rcpt_tos=rcpt_tos)
+        # DKIM/ARC von VOR dem Gateway entfernen, wie auf den anderen Wegen zurück durch Exchange: Exchange signiert am
+        # Ausgang neu, behält die mitgegebenen Köpfe aber bei einem Teil der Mails. Nur hier, nicht in `content_bytes`:
+        # Die Ablage im Posteingang (unten) soll die Köpfe eines fremden Absenders behalten.
+        import reinject
+        payload_bytes = reinject._strip_stale_signatures(payload_bytes)
         encoded = base64.b64encode(payload_bytes)
         with httpx.Client(timeout=30) as client:
             resp = _post_with_429_retry(client, url, content=encoded, headers=headers)

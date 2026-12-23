@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.99 — 2026-12-23 — Rückweg über Graph: alte DKIM-Signatur wird entfernt
+
+- Schickt das Gateway eine bearbeitete Mail über Microsoft Graph zurück, entfernt es jetzt die DKIM- und ARC-Kopfzeilen von vor der Bearbeitung. Bisher blieben sie bei einem Teil der Mails stehen: Der Empfänger sah neben der gültigen Signatur eine zweite, ungültige. Bei den Rückwegen über SMTP und Port 587 war das schon so.
+- Inhalt und S/MIME-Signatur der Mail ändern sich dadurch nicht.
+
+**Zu tun:** Nichts.
+
 ## v1.17.98 — 2026-12-23 — Hybrid: mehrere Exchange-Organisationen an einem Tenant
 
 - Unter *Einstellungen → Exchange lokal (EWS)* lassen sich weitere Exchange-Organisationen anlegen, jede mit eigener EWS-Adresse, eigenem Dienstkonto, eigener CA und eigenem Zugriffsbereich. Das ist für Tenants, deren Hybrid-Nutzer in getrennten lokalen Umgebungen liegen.

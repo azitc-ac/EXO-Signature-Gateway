@@ -6,6 +6,11 @@ Body-Umbau nicht mehr → `dkim=fail`, ARC `cv=fail`. Diese kaputten Signaturen
 müssen vor dem Reinject raus. Der Body darf NICHT angefasst werden, sonst bräche
 eine S/MIME-Signatur, die den Inhalt deckt.
 """
+import base64
+
+import pytest
+
+import graph_reinject
 import reinject
 
 
@@ -113,3 +118,72 @@ def test_direktversand_strippt_ebenfalls(monkeypatch):
     assert b"b=ALT" not in d and b"ARC-Seal" not in d
     assert d.count(b"DKIM-Signature") == 1 and b"b=NEU" in d
     assert d.endswith(b"\r\n\r\nInhalt\r\n")
+
+
+# ── Rückweg über Graph sendMail (fertige Mail) ────────────────────────────────
+
+ALT = (b"DKIM-Signature: v=1; a=rsa-sha256; d=firma.example; s=selector1;\r\n\th=From:To; bh=abc;\r\n b=ALTDKIM==\r\n"
+       b"ARC-Seal: i=1; cv=none;\r\n b=ALTSEAL==\r\nARC-Message-Signature: i=1;\r\n b=ALTMSG==\r\n"
+       b"ARC-Authentication-Results: i=1; mx; dkim=pass\r\n")
+RUEMPFE = {
+    "text/plain": b"Hallo\r\n\r\nDKIM-Signature: im Text zitiert\r\n",
+    "text/html": b"<p>Hallo</p>\r\n",
+    'multipart/alternative; boundary="B"': b"--B\r\nContent-Type: text/plain\r\n\r\nHallo\r\n--B--\r\n",
+    'multipart/signed; protocol="application/pkcs7-signature"; boundary="B"':
+        b"--B\r\nContent-Type: text/plain\r\n\r\nbyte-genau  \r\n--B\r\nContent-Type: application/pkcs7-signature\r\n\r\nAAAA\r\n--B--\r\n",
+}
+
+
+@pytest.fixture
+def graph(monkeypatch):
+    """Nachgebautes Graph; liefert die Mails, wie sie bei sendMail ankommen."""
+    angekommen = []
+
+    class Antwort:
+        status_code, text = 202, ""
+
+    class Client:
+        def __init__(self, *a, **k):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def post(self, url, content=None, **k):
+            assert url.endswith("/sendMail")
+            angekommen.append(base64.b64decode(content))
+            return Antwort()
+    monkeypatch.setattr(graph_reinject.graph_client, "_acquire_token", lambda: "tok")
+    monkeypatch.setattr(graph_reinject.httpx, "Client", Client)
+    monkeypatch.setattr(graph_reinject, "_sendmail_dedup", {})
+    return angekommen
+
+
+@pytest.mark.parametrize("typ", RUEMPFE)
+def test_graph_sendmail_ohne_alte_dkim_und_arc_koepfe(graph, typ):
+    kopf = (b"From: a@firma.example\r\nTo: B <b@fremd.example>\r\nSubject: x\r\nMessage-ID: <1@x>\r\n" + ALT
+            + b"X-Sig-Applied: 1\r\nContent-Type: " + typ.encode())
+    assert graph_reinject.send_via_graph_mime("a@firma.example", ["b@fremd.example"], kopf + b"\r\n\r\n" + RUEMPFE[typ])
+    ist_kopf, ist_rumpf = graph[0].split(b"\r\n\r\n", 1)
+    for weg in (b"dkim-signature", b"arc-", b"altdkim", b"altseal", b"altmsg"):
+        assert weg not in ist_kopf.lower(), weg
+    for bleibt in (b"From: a@firma.example", b"Message-ID: <1@x>", b"X-Sig-Applied: 1", b"Content-Type: " + typ.encode()):
+        assert bleibt in ist_kopf, bleibt
+    assert ist_rumpf == RUEMPFE[typ], "der Inhalt bleibt Byte für Byte gleich, sonst bräche S/MIME"
+
+
+def test_ablage_im_posteingang_behaelt_die_koepfe_des_fremden_absenders(graph, monkeypatch):
+    """Fremder Absender: sendMail lehnt ab, die Mail wird abgelegt. Sie verlässt Exchange nicht mehr, ihre Signatur bleibt."""
+    abgelegt = []
+    import smtp_submit
+    monkeypatch.setattr(graph_reinject, "_post_with_429_retry", lambda *a, **k: type("A", (), {
+        "status_code": 404, "text": "", "json": lambda self: {"error": {"code": "ErrorInvalidUser"}}})())
+    monkeypatch.setattr(smtp_submit, "deliver_inbound", lambda *a: False)
+    monkeypatch.setattr(graph_reinject, "_deliver_via_recipient_sendmail", lambda *a: False)
+    monkeypatch.setattr(graph_reinject, "deliver_to_mailbox_mime", lambda v, an, roh: abgelegt.append(roh) or True)
+    roh = b"From: a@fremd.example\r\nTo: b@firma.example\r\nMessage-ID: <2@x>\r\n" + ALT + b"\r\nHallo"
+    assert graph_reinject.send_via_graph_mime("a@fremd.example", ["b@firma.example"], roh)
+    assert abgelegt == [roh]
