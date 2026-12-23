@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.123 — 2026-12-23 — Verbinden mit dem Hub: Prüfcode groß, Fehler verständlich
+
+- Der Prüfcode steht groß in einer eigenen Zeile und lässt sich kopieren.
+- Ließ sich die Bestätigungsmail nicht verschicken, sagt die Seite das. Bisher wartete sie auf eine Bestätigung, die nie kommen konnte. Das gilt auch beim Wechsel der Konto- und der Rechnungsadresse.
+- Ist dein Konto gesperrt oder nicht freigegeben, steht das jetzt da, statt „Bestätigungslink evtl. abgelaufen“.
+
+**Zu tun:** Nichts.
+
 ## v1.17.122 — 2026-12-23 — Domänen ohne Cloud-Postfach, Anmeldung im Notbetrieb, „Weg prüfen“ je Ziel
 
 - Liegen alle Postfächer einer deiner Domänen im lokalen Exchange, galt sie als fremd. Geräte mit Absender aus dieser Domäne bekamen 550, Post an sie nahm die Route für externe Empfänger, und im Notfall wies der Posteingang sie ab. Jetzt zählen alle akzeptierten Domänen deines Tenants als eigene. Das Gateway liest sie täglich neu.

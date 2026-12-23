@@ -109,8 +109,8 @@ def test_taeglich_aufgefrischt_ausser_bei_nur_notbetrieb(anlage, monkeypatch):
     rufe = []
     monkeypatch.setattr(setup_wizard, "list_accepted_domains", lambda refresh=False: rufe.append(refresh) or {"ok": True})
     monkeypatch.setattr(settings_store, "nur_notbetrieb", lambda: True)
-    scheduler._refresh_domaenen()
+    scheduler._job("_refresh_domaenen", scheduler._refresh_domaenen)
     assert rufe == []
     monkeypatch.setattr(settings_store, "nur_notbetrieb", lambda: False)
-    scheduler._refresh_domaenen()
+    scheduler._job("_refresh_domaenen", scheduler._refresh_domaenen)
     assert rufe == [True] and scheduler._last_domaenen_run > 0

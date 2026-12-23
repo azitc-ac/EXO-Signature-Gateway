@@ -694,6 +694,35 @@ def test_lizenzfeld_ist_mit_null_vorbelegt(seite):
     assert pg.evaluate("() => _kaufVorbelegung(112, 100)") == 12
 
 
+# ── Verbinden mit dem Hub ────────────────────────────────────────────────────
+
+def _hub_antwort(pg, claim):
+    import json
+    pg.route("**/api/hub/claim", lambda r: r.fulfill(content_type="application/json", body=json.dumps({"ok": True, "connected": False, **claim})))
+
+
+def test_pruefcode_steht_gross_in_eigener_zeile(seite):
+    pg = seite("/settings/connect", breite=393)
+    _hub_antwort(pg, {"status": "pending_confirmation"})
+    assert "Prüfcode" in " ".join(pg.locator(".settings-card:has(#hub-verbinden-btn) .hint").all_inner_texts()), "schon vor dem Klick erklärt"
+    pg.evaluate("() => { HUB_PRUEFCODE = '1A2B-3C4D'; _startHubPoll('admin@example.com'); }")
+    code = pg.locator("#hub-pruefcode")
+    assert code.inner_text() == "1A2B-3C4D" and pg.locator(".hub-pruefcode .copy-btn").get_attribute("data-copy") == "1A2B-3C4D"
+    assert pg.evaluate("() => parseFloat(getComputedStyle(document.getElementById('hub-pruefcode')).fontSize)") >= 24
+    assert pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth")
+
+
+@pytest.mark.parametrize("status, wort", [("not_approved", "gesperrt oder nicht freigegeben"), ("expired", "abgelaufen"),
+                                          ("invalid", "nicht abgeschlossen")])
+def test_abgelehnte_abholung_nennt_den_grund(seite, status, wort):
+    pg = seite("/settings/connect", breite=1100)
+    _hub_antwort(pg, {"status": status})
+    pg.route("**/api/hub/config", lambda r: r.fulfill(content_type="application/json", body='{"ok": true, "registered": false}'))
+    assert pg.evaluate("() => _hubClaimTick()") == "terminal"
+    text = pg.inner_text("#hub-result")
+    assert wort in text and ("Verbinden" in text) is (status != "not_approved"), text
+
+
 # ── Sammelbestellung ─────────────────────────────────────────────────────────
 
 def test_sammelbestellung_zugeklappt_und_nach_dem_aufklappen_vollstaendig(seite, monkeypatch):

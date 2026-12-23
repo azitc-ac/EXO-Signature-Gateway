@@ -139,12 +139,24 @@ async def register() -> dict:
                                    "want": "support",
                                    "claim_token": claim, "consent_receipts": receipts})
         data = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+        if data.get("status") == "pending_confirmation" and _mail_gescheitert(data):
+            settings_store.update({"HUB_CLAIM_TOKEN": ""})       # ohne Mail bestätigt niemand: nicht darauf warten
+            return {"ok": False, "error": data.get("message") or _MAIL_GESCHEITERT}
         if r.status_code == 200 and data.get("ok"):
             return {"ok": True, "status": data.get("status"), "pruefcode": pruefcode(claim),
                     "email_sent": data.get("email_sent"), "message": data.get("message", "")}
         return {"ok": False, "error": _fehlertext(r)}
     except Exception as exc:
         return {"ok": False, "error": f"Verbindungsfehler: {exc}"}
+
+
+_MAIL_GESCHEITERT = "Die Bestätigungsmail ließ sich nicht verschicken. Prüfe die Adresse und versuche es erneut."
+
+
+def _mail_gescheitert(data: dict) -> bool:
+    """Der Hub hat den Vorgang angenommen, die Mail mit dem Link ging aber nicht hinaus. `None` = ältere Antwort ohne
+    diese Angabe, das ist kein Fehlschlag."""
+    return data.get("email_sent") is False
 
 
 def pruefcode(claim_token: str) -> str:
@@ -292,6 +304,8 @@ async def account_email_change(neue: str) -> dict:
             r = await c.post(f"{base}/api/account/email/change",
                              headers=_gateway_headers(), json={"email": neue})
         data = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+        if data.get("ziel") and _mail_gescheitert(data):
+            return {"ok": False, "error": data.get("message") or _MAIL_GESCHEITERT}
         if r.status_code == 200 and data.get("ok"):
             return {"ok": True, "message": data.get("message", ""),
                     "ziel": data.get("ziel", ""), "email_sent": data.get("email_sent")}
@@ -316,6 +330,8 @@ async def account_billing_email(neue: str) -> dict:
             r = await c.post(f"{base}/api/account/billing-email",
                              headers=_gateway_headers(), json={"email": neue})
         data = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+        if data.get("ziel") and _mail_gescheitert(data):
+            return {"ok": False, "error": data.get("message") or _MAIL_GESCHEITERT}
         if r.status_code == 200 and data.get("ok"):
             return {"ok": True, "message": data.get("message", ""),
                     "ziel": data.get("ziel", ""), "email_sent": data.get("email_sent")}

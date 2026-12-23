@@ -200,9 +200,9 @@
   <div id="hub-result" style="display:none;margin-top:8px"></div>
   {% else %}
   <p class="hint" style="margin-bottom:12px">
-    Trage Konto-E-Mail und Firma ein und klicke auf „Verbinden“. Du bekommst eine Bestätigungsmail;
-    nach dem Klick auf den Link darin trägt das Gateway den Zugang selbst ein. Er gilt für
-    Support-Upload und (falls freigeschaltet) Zertifikatsbezug.
+    Trage Konto-E-Mail und Firma ein und klicke auf „Verbinden“. Hier erscheint dann ein Prüfcode, und du bekommst
+    eine Mail. Öffne den Link darin und gib den Prüfcode ein; danach trägt das Gateway den Zugang selbst ein. Er gilt
+    für Support-Upload und (falls freigeschaltet) Zertifikatsbezug.
   </p>
   <div class="settings-row" style="margin-bottom:8px"><label for="hub-email-mode">Konto-E-Mail</label>
     <div style="width:100%;max-width:360px">
@@ -450,11 +450,12 @@ async function hubSaveConfig() {
 let _hubTimer=null;
 const HUB_POLL_SECS=5;   // Auto-Prüfung alle 5s, solange die Seite offen ist
 function _hubWaitMsg(secs, sentTo){
-  const intro = sentTo ? ('📧 Bestätigungsmail an <strong>'+esc(sentTo)+'</strong> gesendet. ') : '';
-  const code = HUB_PRUEFCODE ? 'Dein Prüfcode für die Bestätigungsseite: <strong>'+esc(HUB_PRUEFCODE)+'</strong>. ' : '';
-  _hubMsg(intro+'⏳ Öffne den Link in der Mail und bestätige — dann verbindet sich das Gateway automatisch. '+code
-    +'Nächste automatische Prüfung in <strong id="hub-cd">'+secs+'</strong>s. '
-    +'<button class="btn secondary btn-sm" style="margin-left:6px" onclick="hubPollClaim(true)">Jetzt prüfen</button>', true);
+  const intro = sentTo ? ('Die Mail an <strong>'+esc(sentTo)+'</strong> ist unterwegs. ') : '';
+  // Der Code ist das Einzige, was man abtippen muss: eigene Zeile, groß, mit Kopierknopf.
+  const code = HUB_PRUEFCODE ? '<div class="hub-pruefcode" style="margin:8px 0 4px"><span id="hub-pruefcode" style="font:700 26px/1.2 ui-monospace,Consolas,monospace;letter-spacing:2px">'+esc(HUB_PRUEFCODE)+'</span>'+copyBtnHtml(HUB_PRUEFCODE)+'</div>' : '';
+  _hubMsg(intro+(HUB_PRUEFCODE ? 'Öffne den Link darin und gib diesen Prüfcode ein:' : 'Öffne den Link darin und bestätige.')+code
+    +'<div style="font-size:12px;margin-top:6px">Danach verbindet sich das Gateway von selbst. Nächste Prüfung in <span id="hub-cd">'+secs+'</span> s. '
+    +'<button class="btn secondary btn-sm" style="margin-left:6px" onclick="hubPollClaim(true)">Jetzt prüfen</button></div>', true);
 }
 async function _hubClaimTick(){
   try{
@@ -468,11 +469,17 @@ async function _hubClaimTick(){
     clearInterval(_hubTimer);
     const cfg=await getJSON('/api/hub/config');
     if(cfg.registered){ _hubMsg('✓ Bereits verbunden. Seite lädt neu…',true); setTimeout(()=>location.reload(),1200); }
-    else { _hubMsg('Anbindung nicht abgeschlossen — bitte erneut „Verbinden“ auslösen (Bestätigungslink evtl. abgelaufen).',false); }
+    else { _hubMsg(HUB_ENDE[d.status] || 'Die Anbindung ist nicht abgeschlossen. Klicke erneut auf „Verbinden“.',false); }
     return 'terminal';
   }catch(e){ ursache(e, 'settings_connect:520'); return 'error'; }
 }
 let HUB_PRUEFCODE = '';
+// Warum der Hub keinen Zugang herausgibt (Status der Abholung) — ein neuer Versuch hilft nicht in jedem Fall.
+const HUB_ENDE = {
+  not_approved: 'Dein Konto beim EXO Signature HUB ist gesperrt oder nicht freigegeben. Ein neuer Versuch ändert daran nichts, wende dich an den Betreiber des Hubs.',
+  expired: 'Der Bestätigungslink ist abgelaufen oder der Prüfcode wurde zu oft falsch eingegeben. Klicke erneut auf „Verbinden“, du bekommst eine neue Mail und einen neuen Prüfcode.',
+  used: 'Dieser Zugang wurde schon abgeholt. Klicke erneut auf „Verbinden“.',
+};
 function _startHubPoll(sentTo){
   clearInterval(_hubTimer);
   let secs=HUB_POLL_SECS;
@@ -542,6 +549,7 @@ async function kontoWechselAnfordern(){
       offeneAenderungAnzeigen({zweck:'kontowechsel', ziel:neu});
     } else {
       showMsg(msg,'Fehler: '+(d.error||d.detail||'unbekannt'),false);
+      kontoAdresseLaden();                 // die Vormerkung kann trotz gescheiterter Mail bestehen und lässt sich zurücknehmen
     }
   });
 }
@@ -620,7 +628,7 @@ async function rechAdresseSpeichern(){
     showMsg(msg, wert?'Sende Bestätigungsmail…':'Setze zurück…', true);
     const d=await postJSON('/api/hub/account/billing-email',{email:wert});
     if(!d.ok){ showMsg(msg,'Fehler: '+(d.error||d.detail||'unbekannt'),false);
-               wacheFertig('rech-btn', false, ''); return; }
+               wacheFertig('rech-btn', false, ''); kontoAdresseLaden(); return; }
     if(wert){
       showMsg(msg,'Bestätigungsmail an '+wert+' gesendet. Bis zum Klick darin gehen Rechnungen weiter an die Kontoadresse.',true);
       offeneAenderungAnzeigen({zweck:'rechnungsadresse', ziel:wert});

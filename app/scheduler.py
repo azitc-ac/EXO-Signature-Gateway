@@ -1066,8 +1066,6 @@ def _refresh_domaenen() -> None:
     ohne Auffrischung bliebe eine neue Domäne fremd. Scheitert der Abruf, gilt der letzte gute Stand."""
     global _last_domaenen_run
     try:
-        if settings_store.nur_notbetrieb():            # Nur Notbetrieb: keine Abfrage von Tenant-Objekten
-            return
         import setup_wizard
         r = setup_wizard.list_accepted_domains(refresh=True)
         if not r.get("ok"):
@@ -1331,6 +1329,7 @@ LAUF_NAMEN = {
     "vorbereitung_pruefen": "Vorbereitung neuer Postfächer",
     "regelzustand_pruefen": "Prüfung der Transportregel",
     "refresh_onprem_mailusers": "Lokale Postfächer abgleichen",
+    "refresh_domaenen": "Domänen des Tenants auffrischen",
     "portal_zustellung": "Portal: Benachrichtigungen und Antworten",
     "teams_katalog": "Teams-Katalog",
     "zert_bedingungen": "Fassungen der Vertragstexte",
@@ -1366,7 +1365,7 @@ NUR_NOTBETRIEB_ERLAUBT = frozenset({
 })
 NUR_NOTBETRIEB_RUHT = frozenset({
     "_refresh_mailbox_cache", "_refresh_mailbox_health", "_vorbereitung_pruefen", "_regelzustand_pruefen",
-    "_refresh_onprem_mailusers", "_teams_katalog", "_addin_katalog", "_app_bereich", "_benachrichtigungsgruppe", "_rechte", "_gruppen", "_sync_ooo", "_owa_signatur", "_ews_bereich",
+    "_refresh_onprem_mailusers", "_refresh_domaenen", "_teams_katalog", "_addin_katalog", "_app_bereich", "_benachrichtigungsgruppe", "_rechte", "_gruppen", "_sync_ooo", "_owa_signatur", "_ews_bereich",
     "_dynamische_gruppen", "_dmarc_berichte", "_ketten_nachtragen", "_ca_mails_nachholen",
 })
 
