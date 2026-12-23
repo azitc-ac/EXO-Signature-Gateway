@@ -28,6 +28,7 @@ the SMTP hot-path or in a synchronous UI request — use the cached result
 """
 import json
 import logging
+import re
 import subprocess
 import tempfile
 import threading
@@ -66,6 +67,7 @@ FEHL_PAUSE_S = 300
 HYBRID_TYP = "MailUser"           # RecipientTypeDetails eines Hybrid-Nutzers
 NULL_GUID = "00000000-0000-0000-0000-000000000000"
 KEY_HYBRID = "HYBRID_POSTFAECHER"
+_GUID_RE = re.compile(r"^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$", re.I)
 
 
 def ist_teams_adresse(adresse: str) -> bool:
@@ -420,6 +422,26 @@ def adressen_von(email: str, hybrid: bool) -> list[str]:
             if e == m.get("primary") or e in (m.get("addresses") or []):
                 return sorted({m["primary"], *(m.get("addresses") or [])} - {""})
     return []
+
+
+def hybrid_guids() -> dict[str, str]:
+    """{Adresse: ExchangeGuid} aller Hybrid-Nutzer — aus dem Zwischenspeicher, nach einem Neustart aus MAILBOX_CONFIG
+    (Einträge mit `hybrid`, die unter der GUID liegen). Nie ein Abruf. Der Zwischenspeicher geht vor."""
+    import mailbox_match
+    cfg = settings_store.get("MAILBOX_CONFIG") or {}
+    aus = {a.lower(): k.lower() for a, k in mailbox_match.build_key_index(cfg).items()
+           if _GUID_RE.match(str(k)) and isinstance(cfg.get(k), dict) and cfg[k].get("hybrid") is True}
+    with _lock:
+        for m in _cache:
+            if _ist_hybrid_eintrag(m) and m.get("guid"):
+                for a in {m.get("primary") or "", *(m.get("addresses") or [])} - {""}:
+                    aus[a] = m["guid"]
+    return aus
+
+
+def guid_von_hybrid(email: str) -> str:
+    """ExchangeGuid des Hybrid-Nutzers mit dieser Haupt- oder Aliasadresse, "" wenn unbekannt."""
+    return hybrid_guids().get((email or "").strip().lower(), "")
 
 
 def eintrag_per_guid(guid: str) -> dict | None:

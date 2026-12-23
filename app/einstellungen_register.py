@@ -245,6 +245,11 @@ REGISTER: dict[str, E] = {
     "ONPREM_MAILUSERS": E(art=ZUSTAND),      # via Get-MailUser abgeglichen, nicht von Hand
     "ONPREM_MAILUSERS_TS": E(art=ZUSTAND),   # Zeitpunkt des letzten Abgleichs
     "HYBRID_POSTFAECHER": E(art=OPTION, ort="settings.html"),  # Hybrid-Nutzer in die Postfachliste
+    "EWS_ORGANISATIONEN": E(art=STRUKTUR, ort="/api/ews-organisation"),       # weitere Exchange-Organisationen
+    "EWS_ORGANISATION_GEHEIMNISSE": E(art=GEHEIMNIS, ort="/api/ews-organisation"),
+    "EWS_ORGANISATION_NACHWEIS": E(art=ZUSTAND),
+    "EWS_ORGANISATION_ZAEHLER": E(art=ZUSTAND),
+    "EWS_ONPREM_NAME": E(art=OPTION, ort="settings.html"),       # Name der Organisation
     "EWS_ONPREM_URL": E(art=OPTION, ort="settings.html"),        # EWS der lokalen Exchange
     "EWS_ONPREM_KONTO": E(art=OPTION, ort="settings.html"),      # Dienstkonto (NTLM)
     "EWS_ONPREM_KENNWORT": E(art=GEHEIMNIS, ort="settings.html"),  # Kennwort des Dienstkontos

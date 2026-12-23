@@ -570,6 +570,8 @@ def test_knopf_verbindung_testen_umgeht_die_sperre(ews, monkeypatch):
         e._aufruf("h@firma.at", "x", b"")            # Sperre steht
 
     class Anfrage:
+        query_params: dict = {}
+
         async def json(self):
             return {"adresse": "h@firma.at"}
     asyncio.run(sroute.api_ews_onprem_test(Anfrage(), user="admin"))

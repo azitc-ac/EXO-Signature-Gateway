@@ -386,6 +386,13 @@ DEFAULTS: dict = {
     "HYBRID_POSTFAECHER": False,
     # Anbindung an die lokale Exchange-Organisation per EWS (ews_onprem.py) —
     # optional. Leer = aus; dann bleibt die Abwesenheit für Hybrid-Nutzer gesperrt.
+    # Weitere Organisationen (ews_organisation.py): {id: {Schlüssel wie hier: Wert}}, Kennwörter getrennt. Die erste
+    # sind die folgenden Schlüssel selbst.
+    "EWS_ORGANISATIONEN": {},
+    "EWS_ORGANISATION_GEHEIMNISSE": {},      # Geheimnis (SECRET_KEYS)
+    "EWS_ORGANISATION_NACHWEIS": False,      # je eine zweite angelegt: Zuordnung bleibt nachweispflichtig
+    "EWS_ORGANISATION_ZAEHLER": 1,           # höchste vergebene Kennung, nie wiederverwendet
+    "EWS_ONPREM_NAME": "",       # Anzeigename der ersten Organisation, nur bei mehreren sichtbar
     "EWS_ONPREM_URL": "",        # https://exchange.firma.example/EWS/Exchange.asmx
     "EWS_ONPREM_KONTO": "",      # DOMÄNE\\konto oder UPN des Dienstkontos (NTLM)
     "EWS_ONPREM_KENNWORT": "",   # Geheimnis (SECRET_KEYS)
@@ -621,6 +628,7 @@ SECRET_KEYS = frozenset({
     "RELAY_TARGET_PW",            # {ziel_id: klartext} — SMTP-AUTH-Passwörter der Routing-Ziele
     "DIREKT_SMARTHOST_PW",        # SMTP-AUTH am Smarthost des Direktversands
     "EWS_ONPREM_KENNWORT",        # Dienstkonto der lokalen Exchange (EWS, NTLM)
+    "EWS_ORGANISATION_GEHEIMNISSE",  # dieselben Kennwörter der weiteren Organisationen, {id: {…}}
     "EWS_BEREICH_NEU_KENNWORT",   # ausstehendes Dienstkonto (ews_bereich), bis zur Prüfung
     "SMIME_KEY_PASSWORD",         # entschlüsselt die S/MIME-Privatschlüssel
     "SMTP_SUBMIT_CLIENT_SECRET",

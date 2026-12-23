@@ -177,6 +177,19 @@ Optional. Damit verwaltet das Gateway Abwesenheit, Kalender-Automatik, Zertifika
 
 Lokal nötig: ein Dienstkonto mit `New-ManagementRoleAssignment -Role ApplicationImpersonation -User <Konto>`, empfohlen mit `-CustomRecipientWriteScope` auf die Hybrid-Nutzer; EWS mit NTLM erreichbar.
 
+## Mehrere Exchange-Organisationen
+
+Liegen die Hybrid-Nutzer eines Tenants in getrennten lokalen Exchange-Organisationen, lege unter *Einstellungen → Exchange lokal (EWS) → Weitere Exchange-Organisation* für jede eine an. Wähle sie danach oben in der Karte aus und trage EWS-Adresse, Dienstkonto, Kennwort und bei Bedarf eigene CA und Zugriffsbereich ein. Rolle und Scope richtest du in jeder Organisation ein wie bei einer einzelnen.
+
+Welches Postfach wohin gehört, stellst du nicht ein. Exchange Online nennt für jeden Hybrid-Nutzer eine Kennung (ExchangeGuid). Das Gateway fragt die Organisationen, welche ein Postfach mit genau dieser Kennung hat: im Verzeichnis, wenn ein Domänencontroller eingetragen ist, sonst per EWS. Die Adresse allein genügt nicht, denn dieselbe Adresse kann es in zwei Organisationen geben, zum Beispiel als altes Postfach nach einem Umzug.
+
+- **Ohne Zuordnung kein Zugriff.** Weist keine Organisation das Postfach nach oder mehrere, liest und ändert das Gateway dort nichts. Die Karte nennt Postfach und Grund, und eine Aufgabe weist darauf hin.
+- **Neues Postfach:** Ohne eingetragenen Domänencontroller gelingt die Zuordnung erst, wenn das Dienstkonto auf das Postfach zugreifen darf.
+- **Umzug zwischen den Organisationen:** Das Gateway ordnet das Postfach beim nächsten Zugriff neu zu.
+- **Entfernen:** Zugangsdaten und Zuordnungen werden gelöscht. Die Postfächer gehen danach an keine andere Organisation.
+- Jede Organisation braucht einen eigenen Hostnamen in der EWS-Adresse.
+- Die Post selbst ist nicht betroffen: Sie geht immer über Exchange Online zurück.
+
 ## Anbindung an Exchange lokal: Einrichtung
 
 Das Gateway legt im AD an, was es kann: Dienstkonto (auf Wunsch), Gruppe und das Recht, deren Mitglieder zu ändern. Scope und Rollenzuweisung brauchen die Exchange-Verwaltungsshell — die Befehle stehen unten zum Kopieren, danach „Prüfen“. Wer alles selbst ausführen will, nimmt die ganze Befehlsliste.

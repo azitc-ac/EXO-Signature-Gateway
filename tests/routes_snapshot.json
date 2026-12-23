@@ -791,6 +791,27 @@
     "name": "api_ews_onprem_test"
   },
   {
+    "pfad": "/api/ews-organisation",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_ews_organisation_neu"
+  },
+  {
+    "pfad": "/api/ews-organisation/entfernen",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_ews_organisation_entfernen"
+  },
+  {
+    "pfad": "/api/ews-organisation/zuordnen",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_ews_organisation_zuordnen"
+  },
+  {
     "pfad": "/api/gruppen/dynamisch",
     "methoden": [
       "GET"

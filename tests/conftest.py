@@ -69,7 +69,17 @@ def _ews_ausfallsperre_leeren():
     ohne Netzaufruf scheitern lassen. Nur leeren, wenn das Modul schon geladen ist."""
     m = sys.modules.get("ews_onprem")
     if m is not None and hasattr(m, "_ausfall"):
-        m._ausfall.clear()
+        for stand in m._ausfaelle.values():
+            stand.clear()
+    yield
+
+
+@pytest.fixture(autouse=True)
+def _ews_zuordnung_datenbank(tmp_path, monkeypatch):
+    """Nachweise der Exchange-Organisationen (ews_organisation.py): je Test eine leere Datei, keine alte Pause."""
+    import ews_organisation
+    monkeypatch.setattr(ews_organisation, "_DB", tmp_path / "ews_zuordnung.db")
+    ews_organisation._gescheitert.clear()
     yield
 
 
@@ -80,6 +90,7 @@ def _ews_ausfallsperre_leeren():
 # (tests/test_contextvars_zuruecksetzen.py).
 CONTEXTVAR_VORGABEN = {
     ("reinject", "_eingereiht"): None,
+    ("ews_organisation", "_aktuell"): None,
     ("reinject", "_zuletzt"): False,
     ("reinject", "_zuletzt_abgewiesen"): None,
     ("bilanz", "_buch"): None,

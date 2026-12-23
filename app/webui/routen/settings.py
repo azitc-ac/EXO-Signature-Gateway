@@ -223,6 +223,7 @@ async def api_create_notification_shared_mailbox(user: str = Depends(_require_ad
 @router.get("/settings", response_class=HTMLResponse)
 async def settings_page(request: Request, user: str = Depends(_require_admin)):
     import asyncio
+    import ews_organisation
     import exo_mailboxes
     import ews_bereich
     import owa_signatur
@@ -231,10 +232,16 @@ async def settings_page(request: Request, user: str = Depends(_require_admin)):
         sender_mailboxes = await asyncio.to_thread(exo_mailboxes.as_sender_list)
     except Exception:
         sender_mailboxes = []
+    org = str(request.query_params.get("org") or ews_organisation.ERSTE)
+    if org not in ews_organisation.alle():
+        org = ews_organisation.ERSTE            # veraltetes Lesezeichen
+    with ews_organisation.mit(org):
+        bereich = await asyncio.to_thread(ews_bereich.uebersicht)
     return templates.TemplateResponse(
         request=request, name="settings.html",
         context={
-            "s": settings_store.public_view(),
+            "s": _einstellungen_der(org),
+            "ews_org": org, "ews_orgs": await asyncio.to_thread(ews_organisation.uebersicht),
             "active": "settings",
             "saved": request.query_params.get("saved"),
             "gateway_name": _gateway_name(),
@@ -242,7 +249,7 @@ async def settings_page(request: Request, user: str = Depends(_require_admin)):
             # Hybrid-Option wirkt nur im Rückweg smtp (exo_mailboxes.hybrid_aktiv)
             "reinject_mode": settings_store.reinject_mode(),
             "owa_sig": owa_signatur.uebersicht(),
-            "ews_bereich": ews_bereich.uebersicht(),
+            "ews_bereich": bereich,
             "ews_bereich_befehl": ews_bereich.BESTAND_BEFEHL,
         },
     )
@@ -336,9 +343,18 @@ async def settings_save(request: Request, user: str = Depends(_require_admin)):
         data = await request.json()
     except Exception:
         raise HTTPException(400, "Ungültige JSON-Daten")
+    import ews_organisation
+    org = str(data.pop("EWS_ORGANISATION", "") or ews_organisation.ERSTE) if isinstance(data, dict) else ""
     clean, unbekannt = settings_store.nur_bekannte(data)
+    # Bestand und Kennwörter weiterer Organisationen ändern nur deren eigene Felder und Knöpfe.
+    for k in (ews_organisation.KEY_WEITERE, ews_organisation.KEY_GEHEIM, ews_organisation.KEY_NACHWEIS,
+              "EWS_ORGANISATION_ZAEHLER"):
+        if clean.pop(k, None) is not None:
+            unbekannt.append(k)
     if unbekannt:
         log.warning("/settings: unbekannte Schlüssel verworfen: %s", unbekannt)
+    if org != ews_organisation.ERSTE:
+        return _organisation_speichern(org, clean, user)
     _loop_header_konsequenzen(clean)
     sperre = _addin_modus_sperre(clean)
     if sperre:
@@ -370,6 +386,8 @@ async def settings_save(request: Request, user: str = Depends(_require_admin)):
     fehler = _ews_onprem_pruefen(clean) or _dns01_pruefen(clean)
     if fehler:
         return JSONResponse({"ok": False, "error": fehler}, status_code=400)
+    if any(k in clean for k in ews_organisation.FELDER):
+        ews_organisation.erneut_versuchen()
     import health_check
     ews_neu = health_check.ews_geaendert(clean, settings_store.get)
     settings_store.update(clean)
@@ -504,9 +522,96 @@ def _dns01_pruefen(clean: dict) -> str:
     return ""
 
 
-def _ews_onprem_pruefen(clean: dict) -> str:
+def _organisation_speichern(org: str, clean: dict, user: str):
+    """`POST /settings` für eine weitere Exchange-Organisation: nur deren Felder, dieselben Prüfungen."""
+    import aufgaben
+    import ews_organisation
+    import health_check
+    if org not in ews_organisation.alle():
+        return JSONResponse({"ok": False, "error": "Diese Organisation gibt es nicht (mehr). Lade die Seite neu."}, status_code=404)
+    fremd = sorted(set(clean) - set(ews_organisation.FELDER) - set(ews_organisation.GEHEIM))
+    if fremd or not clean:
+        return JSONResponse({"ok": False, "error": "Diese Einstellungen gelten nicht je Organisation"}, status_code=400)
+    fehler = _ews_onprem_pruefen(clean, org)
+    if fehler:
+        return JSONResponse({"ok": False, "error": fehler}, status_code=400)
+    ews_neu = health_check.ews_geaendert(clean, lambda k: ews_organisation.wert(k, org))
+    ews_organisation.schreiben(clean, org)
+    ews_organisation.erneut_versuchen()
+    if ews_neu:
+        health_check.nach_ews_aenderung()
+    aufgaben.vergessen()
+    log.info("Settings updated by %s für Exchange-Organisation %s: %s", user, org, list(clean))
+    return JSONResponse({"ok": True, "neustart_noetig": False, "hinweis": ""})
+
+
+def _ews_org(request: Request) -> str:
+    """Organisation aus `?org=` — ohne Angabe die erste. 404, wenn es sie nicht gibt."""
+    import ews_organisation
+    org = str(request.query_params.get("org") or ews_organisation.ERSTE)
+    if org not in ews_organisation.alle():
+        raise HTTPException(404, "Diese Exchange-Organisation gibt es nicht (mehr). Lade die Seite neu.")
+    return org
+
+
+def _einstellungen_der(org: str) -> dict:
+    """`public_view` mit den Feldern der gezeigten Organisation; Kennwörter bleiben maskiert."""
+    import ews_organisation
+    s = settings_store.public_view()
+    if org != ews_organisation.ERSTE:
+        s.update({k: ews_organisation.wert(k, org) for k in ews_organisation.FELDER if not k.startswith("_")})
+        s.update({k: settings_store.MASK if ews_organisation.wert(k, org) else "" for k in ews_organisation.GEHEIM})
+    return s
+
+
+# ── Weitere Exchange-Organisationen (ews_organisation) ──────────────────────
+
+@router.post("/api/ews-organisation")
+async def api_ews_organisation_neu(request: Request, user: str = Depends(_require_admin)):
+    import ews_organisation
+    try:
+        org = ews_organisation.hinzufuegen((await _json(request)).get("name"))
+    except ValueError as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+    log.info("Exchange-Organisation %s angelegt durch %s", org, user)
+    return JSONResponse({"ok": True, "id": org})
+
+
+@router.post("/api/ews-organisation/entfernen")
+async def api_ews_organisation_entfernen(request: Request, user: str = Depends(_require_admin)):
+    import asyncio
+    import aufgaben
+    import ews_organisation
+    try:
+        await asyncio.to_thread(ews_organisation.entfernen, _ews_org(request))
+    except ValueError as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+    log.info("Exchange-Organisation entfernt durch %s", user)
+    aufgaben.vergessen()
+    return JSONResponse({"ok": True})
+
+
+@router.post("/api/ews-organisation/zuordnen")
+async def api_ews_organisation_zuordnen(user: str = Depends(_require_admin)):
+    """„Neu zuordnen“: offene Postfächer sofort prüfen. Bestehende Nachweise bleiben."""
+    import asyncio
+    import aufgaben
+    import ews_organisation
+    ews_organisation.erneut_versuchen()
+    erg = await asyncio.to_thread(ews_organisation.alle_zuordnen)
+    aufgaben.vergessen()
+    return JSONResponse({"ok": True, **erg})
+
+
+def _ews_onprem_pruefen(clean: dict, org: str = "1") -> str:
     """Anbindung an Exchange lokal: Adresse/IP prüfen, Werte trimmen. Fehlertext oder ""."""
     import ews_onprem
+    import ews_organisation
+    if "EWS_ONPREM_NAME" in clean:
+        try:
+            clean["EWS_ONPREM_NAME"] = ews_organisation.name_pruefen(clean["EWS_ONPREM_NAME"], org)
+        except ValueError as exc:
+            return str(exc)
     for k in ("EWS_ONPREM_URL", "EWS_ONPREM_KONTO", "EWS_ONPREM_VERBINDEN", "EWS_ONPREM_KENNWORT"):
         if k not in clean:
             continue
@@ -518,6 +623,9 @@ def _ews_onprem_pruefen(clean: dict) -> str:
         f = ews_onprem.url_pruefen(clean["EWS_ONPREM_URL"])
         if f:
             return f
+        doppelt = ews_organisation.host_doppelt(clean["EWS_ONPREM_URL"], org)
+        if doppelt:
+            return f"Diesen Exchange-Server nutzt schon die Organisation „{doppelt}“"
     if clean.get("EWS_ONPREM_VERBINDEN"):
         f = ews_onprem.verbinden_pruefen(clean["EWS_ONPREM_VERBINDEN"])
         if f:
@@ -565,11 +673,14 @@ async def api_ews_onprem_test(request: Request, user: str = Depends(_require_adm
     except Exception:
         body = {}
     adresse = (body.get("adresse") or "").strip() if isinstance(body, dict) else ""
-    if not ews_onprem.konfiguriert():
-        return JSONResponse({"ok": False, "code": "konfiguration",
-                             "error": "Erst EWS-Adresse, Dienstkonto und Kennwort speichern."})
-    # Der Knopf geht immer hinaus, auch während der Ausfallsperre (ews_onprem).
-    erg = await asyncio.to_thread(ews_onprem.verbindung_testen, adresse, True)
+    import ews_organisation
+    with ews_organisation.mit(_ews_org(request)):
+        if not ews_onprem.konfiguriert():
+            return JSONResponse({"ok": False, "code": "konfiguration",
+                                 "error": "Erst EWS-Adresse, Dienstkonto und Kennwort speichern."})
+        # Der Knopf geht immer hinaus, auch während der Ausfallsperre (ews_onprem).
+        ews_organisation.erneut_versuchen()
+        erg = await asyncio.to_thread(ews_onprem.verbindung_testen, adresse, True)
     log.info("EWS-Verbindungstest durch %s für %s: %s", user, adresse,
              "ok" if erg["ok"] else erg["code"])
     if not erg["ok"]:
@@ -629,9 +740,12 @@ def _bereich_daten(body: dict) -> dict:
 
 
 @router.get("/api/ews-bereich/stand")
-async def api_ews_bereich_stand(_=Depends(_require_admin)):
+async def api_ews_bereich_stand(request: Request, _=Depends(_require_admin)):
+    import asyncio
     import ews_bereich
-    return JSONResponse({"ok": True, **ews_bereich.uebersicht()})
+    import ews_organisation
+    with ews_organisation.mit(_ews_org(request)):
+        return JSONResponse({"ok": True, **await asyncio.to_thread(ews_bereich.uebersicht)})
 
 
 @router.post("/api/ews-bereich/befehle")
@@ -639,20 +753,22 @@ async def api_ews_bereich_befehle(request: Request, _=Depends(_require_admin)):
     """Vorschau: dieselbe Schrittliste, die „Einrichten“ ausführt (ews_bereich.plan)."""
     import ews_bereich
     import asyncio
-    daten = _bereich_daten(await _json(request))
-    try:
-        basis = ""
-        if not (daten.get("basis") or ews_bereich._wert(ews_bereich.KEY_BASIS)):
-            # Feld optional („leer = aus dem Verzeichnis“) — auch die Vorschau
-            # muss es dann aus dem Verzeichnis holen, nicht „fehlt“ melden.
-            basis = await asyncio.to_thread(ews_bereich.basis_aus_verzeichnis)
-        p = ews_bereich.parameter(daten, basis=basis)
-    except ews_bereich.BereichFehler as exc:
-        return JSONResponse({"ok": False, "error": exc.detail})
-    schritte = ews_bereich.plan(p)
-    return JSONResponse({"ok": True, "text": ews_bereich.befehle_text(schritte),
-                         "schritte": [{"kennung": s.kennung, "art": s.art, "titel": s.titel}
-                                      for s in schritte]})
+    import ews_organisation
+    with ews_organisation.mit(_ews_org(request)):
+        daten = _bereich_daten(await _json(request))
+        try:
+            basis = ""
+            if not (daten.get("basis") or ews_bereich._wert(ews_bereich.KEY_BASIS)):
+                # Feld optional („leer = aus dem Verzeichnis“) — auch die Vorschau
+                # muss es dann aus dem Verzeichnis holen, nicht „fehlt“ melden.
+                basis = await asyncio.to_thread(ews_bereich.basis_aus_verzeichnis)
+            p = ews_bereich.parameter(daten, basis=basis)
+        except ews_bereich.BereichFehler as exc:
+            return JSONResponse({"ok": False, "error": exc.detail})
+        schritte = ews_bereich.plan(p)
+        return JSONResponse({"ok": True, "text": ews_bereich.befehle_text(schritte),
+                             "schritte": [{"kennung": s.kennung, "art": s.art, "titel": s.titel}
+                                          for s in schritte]})
 
 
 @router.post("/api/ews-bereich/bestand")
@@ -661,13 +777,15 @@ async def api_ews_bereich_bestand(request: Request, user: str = Depends(_require
     import ews_bereich
     import ews_onprem
     body = await _json(request)
-    konto = str(body.get("konto") or "").strip() or ews_onprem._wert(ews_onprem.KEY_KONTO)
-    try:
-        b = ews_bereich.bestand_erkennen(str(body.get("ausgabe") or ""), konto,
-                                         ews_bereich.stand().get("gruppe_dn", ""))
-    except ews_bereich.BereichFehler as exc:
-        return JSONResponse({"ok": False, "error": exc.detail})
-    ews_bereich._stand_setzen(bestand=b)
+    import ews_organisation
+    with ews_organisation.mit(_ews_org(request)):
+        konto = str(body.get("konto") or "").strip() or ews_onprem._wert(ews_onprem.KEY_KONTO)
+        try:
+            b = ews_bereich.bestand_erkennen(str(body.get("ausgabe") or ""), konto,
+                                             ews_bereich.stand().get("gruppe_dn", ""))
+        except ews_bereich.BereichFehler as exc:
+            return JSONResponse({"ok": False, "error": exc.detail})
+        ews_bereich._stand_setzen(bestand=b)
     log.info("EWS-Bereich: Bestand ausgewertet durch %s — %d Zuweisungen für %s",
              user, len(b["zuweisungen"]), konto)
     return JSONResponse({"ok": True, **b})
@@ -680,8 +798,10 @@ async def api_ews_bereich_einrichten(request: Request, user: str = Depends(_requ
     body = await _json(request)
     admin_konto = str(body.pop("admin_konto", "") or "").strip()
     admin_kennwort = str(body.pop("admin_kennwort", "") or "")
-    erg = await asyncio.to_thread(ews_bereich.einrichten, _bereich_daten(body),
-                                  admin_konto, admin_kennwort, user)
+    import ews_organisation
+    with ews_organisation.mit(_ews_org(request)):
+        erg = await asyncio.to_thread(ews_bereich.einrichten, _bereich_daten(body),
+                                      admin_konto, admin_kennwort, user)
     admin_kennwort = ""                                   # nicht länger als nötig
     log.info("EWS-Bereich: Einrichtung durch %s — %s", user,
              "AD-Teil erledigt" if erg.get("ok") else erg.get("code"))
@@ -702,19 +822,23 @@ def _nach_kontowechsel(erg: dict) -> None:
 
 
 @router.post("/api/ews-bereich/abgleichen")
-async def api_ews_bereich_abgleichen(user: str = Depends(_require_admin)):
+async def api_ews_bereich_abgleichen(request: Request, user: str = Depends(_require_admin)):
     """„Jetzt abgleichen“ — ändert die Mitglieder, auch mit ausgeschalteter Pflege."""
     import asyncio
     import ews_bereich
-    erg = await asyncio.to_thread(ews_bereich.abgleichen, f"Knopf durch {user}", True)
+    import ews_organisation
+    with ews_organisation.mit(_ews_org(request)):
+        erg = await asyncio.to_thread(ews_bereich.abgleichen, f"Knopf durch {user}", True)
     return JSONResponse(erg)
 
 
 @router.post("/api/ews-bereich/pruefen")
-async def api_ews_bereich_pruefen(user: str = Depends(_require_admin)):
+async def api_ews_bereich_pruefen(request: Request, user: str = Depends(_require_admin)):
     import asyncio
     import ews_bereich
-    erg = await asyncio.to_thread(ews_bereich.pruefen, user)
+    import ews_organisation
+    with ews_organisation.mit(_ews_org(request)):
+        erg = await asyncio.to_thread(ews_bereich.pruefen, user)
     _nach_kontowechsel(erg)
     import aufgaben
     aufgaben.vergessen()
@@ -722,10 +846,12 @@ async def api_ews_bereich_pruefen(user: str = Depends(_require_admin)):
 
 
 @router.post("/api/ews-bereich/verwerfen")
-async def api_ews_bereich_verwerfen(user: str = Depends(_require_admin)):
+async def api_ews_bereich_verwerfen(request: Request, user: str = Depends(_require_admin)):
     """„Ausstehendes Konto verwerfen“ — das bisherige Dienstkonto bleibt wirksam."""
     import ews_bereich
-    erg = ews_bereich.verwerfen(user)
+    import ews_organisation
+    with ews_organisation.mit(_ews_org(request)):
+        erg = ews_bereich.verwerfen(user)
     import aufgaben
     aufgaben.vergessen()
     return JSONResponse(erg)

@@ -80,6 +80,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 import ps_text
+import ews_organisation
 import settings_store
 import verarbeitung
 
@@ -122,7 +123,8 @@ UAC_NORMAL_ACCOUNT = 0x0200
 UAC_DONT_EXPIRE_PASSWORD = 0x10000
 GRUPPE_UNIVERSAL_SICHERHEIT = -2147483640   # 0x80000008: Sicherheit | universell
 
-_lauf = threading.Lock()
+_laeufe: dict[str, threading.Lock] = {}       # je Organisation höchstens EIN Abgleich
+_laeufe_sperre = threading.Lock()
 _audit_lock = threading.Lock()
 
 
@@ -138,12 +140,12 @@ class BereichFehler(Exception):
 # ── Konfiguration und Stand ───────────────────────────────────────────────────
 
 def _wert(key: str) -> str:
-    v = settings_store.get(key)
+    v = ews_organisation.wert(key)
     return v.strip() if isinstance(v, str) else ""
 
 
 def auto_an() -> bool:
-    return settings_store.get(KEY_AUTO) is True
+    return ews_organisation.wert(KEY_AUTO) is True
 
 
 def gruppe_name() -> str:
@@ -159,7 +161,7 @@ def zuweisung_name(gruppe: str | None = None) -> str:
 
 
 def stand() -> dict:
-    s = settings_store.get(STAND_KEY)
+    s = ews_organisation.wert(STAND_KEY)
     return dict(s) if isinstance(s, dict) else {}
 
 
@@ -167,7 +169,11 @@ def _stand_setzen(**felder) -> dict:
     with settings_store._lock:
         s = stand()
         s.update(felder)
-        settings_store.force_update({STAND_KEY: s})
+        org = ews_organisation.aktuelle() or ews_organisation.ERSTE
+        if org == ews_organisation.ERSTE:
+            settings_store.force_update({STAND_KEY: s})
+        else:
+            ews_organisation.schreiben({STAND_KEY: s})
     return s
 
 
@@ -196,7 +202,7 @@ def _audit(aktion: str, ziel: str, detail: str) -> None:
     Dieselbe Liste wie die übrigen Selbstheilungen (Betrieb → Audit)."""
     import health_check
     with _audit_lock:
-        health_check._append_audit(aktion, ziel, detail)
+        health_check._append_audit(aktion, ziel, detail + ews_organisation.zusatz())
     log.info("EWS-Bereich: %s %s — %s", aktion, ziel, detail)
 
 
@@ -211,7 +217,18 @@ def letzte_aenderungen(anzahl: int = 8) -> list[dict]:
 # ── Soll ──────────────────────────────────────────────────────────────────────
 
 def soll_mitglieder(mailbox_cfg: dict | None = None) -> set[str]:
-    """Primäradressen der Hybrid-Nutzer mit Signatur ODER S/MIME.
+    """Soll der Gruppe in der aktuellen Organisation: `soll_alle`, bei mehreren Organisationen nur die nachweislich
+    eigenen Postfächer."""
+    alle = soll_alle(mailbox_cfg)
+    if not ews_organisation.nachweis_noetig():
+        return alle
+    org = ews_organisation.aktuelle() or ews_organisation.ERSTE
+    zuordnung = ews_organisation.bekannte(alle)
+    return {a for a in alle if zuordnung.get(a) == org}
+
+
+def soll_alle(mailbox_cfg: dict | None = None) -> set[str]:
+    """Primäradressen der Hybrid-Nutzer mit Signatur ODER S/MIME, über alle Organisationen.
 
     Mitglied ist jeder VERARBEITETE Eintrag (verarbeitung.verarbeitet, seit
     v1.12.188 auch nur vorbereitete): Die Regelprobe eines Hybrid-Nutzers sendet
@@ -231,6 +248,14 @@ def soll_mitglieder(mailbox_cfg: dict | None = None) -> set[str]:
         if e.get("hybrid") or exo_mailboxes.ist_hybrid(adresse):
             aus.add(adresse)
     return aus
+
+
+def soll_ohne_zuordnung(mailbox_cfg: dict | None = None) -> set[str]:
+    """Hybrid-Nutzer, deren Organisation nicht nachgewiesen ist — leer, solange es nur eine gibt."""
+    if not ews_organisation.nachweis_noetig():
+        return set()
+    alle = soll_alle(mailbox_cfg)
+    return alle - set(ews_organisation.bekannte(alle))
 
 
 # ── Schwärzen ─────────────────────────────────────────────────────────────────
@@ -578,7 +603,7 @@ def _verbinden_dienst() -> Verzeichnis:
 def ausstehend() -> str:
     """Name des ausstehenden Dienstkontos oder "" — nur mit Kennwort ein Wechsel."""
     konto = _wert(KEY_NEU_KONTO)
-    return konto if konto and settings_store.get(KEY_NEU_KENNWORT) else ""
+    return konto if konto and ews_organisation.wert(KEY_NEU_KENNWORT) else ""
 
 
 def wirksames_konto() -> str:
@@ -594,7 +619,7 @@ def dienst_zugang() -> tuple[str, str, bool]:
     übernimmt."""
     import ews_onprem
     if ausstehend():
-        return _wert(KEY_NEU_KONTO), str(settings_store.get(KEY_NEU_KENNWORT) or ""), True
+        return _wert(KEY_NEU_KONTO), str(ews_organisation.wert(KEY_NEU_KENNWORT) or ""), True
     return _wert(ews_onprem.KEY_KONTO), _wert(ews_onprem.KEY_KENNWORT), False
 
 
@@ -611,7 +636,7 @@ def _zugang_schreiben(wirksam: tuple[str, str] | None = None,
     felder[KEY_NEU_KONTO], felder[KEY_NEU_KENNWORT] = ausstehend_neu
     if wirksam is not None:
         felder[ews_onprem.KEY_KONTO], felder[ews_onprem.KEY_KENNWORT] = wirksam
-    settings_store.update(felder)
+    ews_organisation.schreiben(felder)
     _stand_setzen(ausstehend_seit=_iso() if ausstehend_neu[0] else "")
 
 
@@ -683,6 +708,26 @@ def adressen_aufloesen(v: Verzeichnis, adressen: set[str]) -> tuple[dict[str, st
     return dns, fehlt
 
 
+def postfaecher_mit_guids(guids: set[str]) -> set[str]:
+    """Welche dieser ExchangeGuids haben in der aktuellen Organisation ein POSTFACH? `homeMDB` ist Pflicht: Dieselbe GUID
+    trägt auch ein Mail-User oder ein entferntes Postfach, das nur auf eine andere Organisation verweist."""
+    v = _verbinden_dienst()
+    try:
+        liste = sorted(guids)
+        aus: set[str] = set()
+        for i in range(0, len(liste), SUCHE_JE_ANFRAGE):
+            oder = "".join("(msExchMailboxGuid=" + "".join(f"\\{b:02x}" for b in uuid.UUID(g).bytes_le) + ")"
+                           for g in liste[i:i + SUCHE_JE_ANFRAGE])
+            for e in v.suchen(f"(&(objectCategory=person)(homeMDB=*)(|{oder}))", ["msExchMailboxGuid", "homeMDB"]):
+                roh = e.get("msExchMailboxGuid")
+                roh = roh[0] if isinstance(roh, list) and roh else roh
+                if isinstance(roh, (bytes, bytearray)) and len(roh) == 16 and e.get("homeMDB"):
+                    aus.add(str(uuid.UUID(bytes_le=bytes(roh))))
+        return aus & set(guids)
+    finally:
+        v.schliessen()
+
+
 def gruppe_finden(v: Verzeichnis, name: str) -> dict | None:
     e = v.suchen(f"(&(objectClass=group)(sAMAccountName={_esc(name)}))",
                  ["distinguishedName", "groupType", "mail", "objectSid"])
@@ -752,7 +797,9 @@ def abgleichen(ausloeser: str, aendern: bool = True, verzeichnis: Verzeichnis | 
     (Kontowechsel: erweitert nur, was das neue Konto erreicht).
 
     → {ok, hinzu, weg, fehlt, fehler, soll, ist, geaendert}"""
-    if not _lauf.acquire(blocking=False):
+    with _laeufe_sperre:
+        lauf = _laeufe.setdefault(ews_organisation.aktuelle() or ews_organisation.ERSTE, threading.Lock())
+    if not lauf.acquire(blocking=False):
         return {"ok": False, "laeuft": True, "error": "Ein Abgleich läuft bereits"}
     v = verzeichnis
     try:
@@ -763,7 +810,10 @@ def abgleichen(ausloeser: str, aendern: bool = True, verzeichnis: Verzeichnis | 
         cfg = settings_store.get("MAILBOX_CONFIG")
         if not isinstance(cfg, dict):
             return {"ok": False, "error": "Postfachliste nicht lesbar — nichts geändert"}
+        if ews_organisation.nachweis_noetig():
+            ews_organisation.alle_zuordnen()         # neue Postfächer: erst wissen, wohin sie gehören
         soll = soll_mitglieder(cfg)
+        ohne_zuordnung = soll_ohne_zuordnung(cfg)
         try:
             v = v or _verbinden_dienst()
             soll_dn, fehlt = adressen_aufloesen(v, soll)
@@ -783,6 +833,8 @@ def abgleichen(ausloeser: str, aendern: bool = True, verzeichnis: Verzeichnis | 
         erledigt_hinzu: list[str] = []
         erledigt_weg: set[str] = set()
         weg_adr = {dn: (_mail_von(v, dn) or dn) for dn in weg}
+        # Ein Mitglied, dessen Organisation gerade nicht feststeht (etwa weil eine nicht antwortet), bleibt.
+        weg = [dn for dn in weg if weg_adr[dn] not in ohne_zuordnung]
         if aendern:
             for dn, adresse in hinzu:
                 try:
@@ -831,7 +883,7 @@ def abgleichen(ausloeser: str, aendern: bool = True, verzeichnis: Verzeichnis | 
     finally:
         if v is not None and verzeichnis is None:
             v.schliessen()
-        _lauf.release()
+        lauf.release()
 
 
 def abweichung() -> dict:
@@ -847,7 +899,7 @@ def abweichung() -> dict:
     if not m.get("ok") and m.get("fehler") and isinstance(m.get("fehler"), str):
         return {"zustand": "unbekannt", "grund": f"Letzter Abgleich gescheitert: {m['fehler']}"}
     soll = soll_mitglieder()
-    ist = set(s.get("mitglieder") or [])
+    ist = set(s.get("mitglieder") or []) - soll_ohne_zuordnung()
     nicht_gefunden = {a: g for a, g in (m.get("nicht_gefunden") or {}).items() if a in soll}
     fehlen = sorted((soll - ist) - set(nicht_gefunden))
     zuviel = sorted(ist - soll)
@@ -863,6 +915,15 @@ _hintergrund: set = set()
 
 
 def nach_postfach_aenderung() -> str:
+    """Je Organisation `_nach_postfach_aenderung`; die weitestgehende Antwort zählt."""
+    antworten = []
+    for org in ews_organisation.alle():
+        with ews_organisation.mit(org):
+            antworten.append(_nach_postfach_aenderung())
+    return next((a for a in ("gestartet", "aus") if a in antworten), "nicht_eingerichtet")
+
+
+def _nach_postfach_aenderung() -> str:
     """Aus dem Speicherweg der Postfachliste (Event-Loop). Mit Schalter an:
     Abgleich im Hintergrund; sonst nichts (die Aufgabe zeigt die Abweichung).
     → "gestartet" | "aus" | "nicht_eingerichtet"."""
@@ -892,9 +953,19 @@ def planmaessig() -> dict | None:
     """Scheduler: mit Schalter an abgleichen, sonst nur messen. Ohne
     Einrichtung oder ohne Dienstkonto kein Aufruf."""
     import ews_onprem
-    if not eingerichtet() or not ews_onprem.konfiguriert() or not _wert(KEY_LDAP):
-        return None
-    return abgleichen("planmäßig", aendern=auto_an())
+    if ews_organisation.nachweis_noetig():
+        ews_organisation.alle_zuordnen()
+    erg = None
+    for org in ews_organisation.alle():
+        with ews_organisation.mit(org):
+            if eingerichtet() and ews_onprem.konfiguriert() and _wert(KEY_LDAP):
+                try:
+                    erg = abgleichen("planmäßig", aendern=auto_an())
+                except Exception as exc:                     # noqa: BLE001 — die übrigen kommen trotzdem dran
+                    if not ews_organisation.mehrere():
+                        raise
+                    log.warning("EWS-Bereich%s: Abgleich gescheitert — %s", ews_organisation.zusatz(), exc)
+    return erg
 
 
 # ── Einrichtung: der Plan (EINE Quelle) ───────────────────────────────────────
@@ -1278,7 +1349,7 @@ def einrichten(daten: dict, admin_konto: str, admin_kennwort: str, wer: str) -> 
                 _zugang_schreiben(wirksam=neu, weitere=felder)
                 wirksam_neu = True
         else:
-            settings_store.update(felder)
+            ews_organisation.schreiben(felder)
         _stand_setzen(konto_dn=konto_dn, eingerichtet=_iso(), eingerichtet_von=wer,
                       scope=scope_name(p.gruppe), zuweisung=zuweisung_name(p.gruppe))
         if any(e.get("kennung") == "uebernahme" for e in erledigt):
@@ -1336,7 +1407,7 @@ def pruefen(wer: str) -> dict:
         return _pruefung_merken(punkte)
     with settings_store._lock:
         # Zwischen Prüfung und Übernahme verworfen oder neu angelegt? Dann nicht.
-        if not (ausstehend() == konto and settings_store.get(KEY_NEU_KENNWORT) == kw):
+        if not (ausstehend() == konto and ews_organisation.wert(KEY_NEU_KENNWORT) == kw):
             punkte.append({"name": "Kontowechsel", "ok": False,
                            "detail": "Ausstehendes Konto während der Prüfung geändert — erneut prüfen"})
             return _pruefung_merken(punkte)

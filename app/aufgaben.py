@@ -164,6 +164,9 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     # Hybrid-Postfächer ohne Verbindung zu Exchange lokal: unvollständiger Aufbau.
     Aufgabe("ews-anbindung", "Verbindung zu Exchange lokal für Hybrid-Postfächer eintragen",
             abnahme._ews_anbindung, "/settings#exchange-lokal-ews", dringend=True, seit="1.15.77"),
+    # Mehrere Exchange-Organisationen: Postfach ohne Nachweis, in welcher es liegt — kein Zugriff bis dahin.
+    Aufgabe("ews-zuordnung", "Hybrid-Postfächer einer Exchange-Organisation zuordnen",
+            abnahme._ews_zuordnung, "/settings#exchange-lokal-ews"),
     # Management Scope des EWS-Dienstkontos (Exchange lokal) — das Gateway kann
     # ihn nicht selbst erweitern; bis v1.12.85 nur als Fehler je Postfach.
     Aufgabe("ews-bereich", "EWS-Zugriff auf Hybrid-Postfächer erweitern",

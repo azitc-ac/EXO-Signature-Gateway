@@ -1380,6 +1380,42 @@ def _ews_anbindung() -> dict:
                   "Einstellungen → Exchange lokal (EWS): EWS-Adresse, Dienstkonto und Kennwort eintragen und speichern.")
 
 
+def _je_organisation(pruefung) -> dict:
+    """Prüfung einer Exchange-Organisation für alle: Bei mehreren zählt der schlechteste Zustand, der Befund nennt die
+    betroffenen beim Namen."""
+    import ews_organisation
+    ergebnisse = []
+    for org in ews_organisation.alle():
+        with ews_organisation.mit(org):
+            ergebnisse.append((ews_organisation.name(org), pruefung()))
+    if len(ergebnisse) == 1:
+        return ergebnisse[0][1]
+    zustand = next(z for z in (OFFEN, UNBEKANNT, OK, ENTFAELLT) if any(p["zustand"] == z for _, p in ergebnisse))
+    treffer = [(n, p) for n, p in ergebnisse if p["zustand"] == zustand]
+    return {**treffer[0][1], "befund": " ".join(f"{n}: {p['befund']}" for n, p in treffer)}
+
+
+def _ews_zuordnung() -> dict:
+    """Bei mehreren Exchange-Organisationen: Ist für jedes Hybrid-Postfach nachgewiesen, in welcher es liegt? Ohne
+    Nachweis greift das Gateway nicht zu (ews_organisation). Nur der gespeicherte Stand."""
+    import ews_organisation
+    name = "Hybrid-Postfächer einer Exchange-Organisation zugeordnet"
+    if (entfaellt := _ohne_hybrid(name)) is not None:
+        return entfaellt
+    if not ews_organisation.nachweis_noetig():
+        return _punkt(name, ENTFAELLT, "Nur eine Exchange-Organisation.")
+    u = ews_organisation.uebersicht()
+    if not u["offen_zahl"]:
+        return _punkt(name, OK, "Jedes Hybrid-Postfach ist zugeordnet.")
+    b = u["offen"][0]
+    if all(o["grund"] == "noch nicht geprüft" for o in u["offen"]):
+        return _punkt(name, UNBEKANNT, f"{_zahl(u['offen_zahl'], 'Postfach', 'Postfächer')} noch nicht geprüft.",
+                      "Einstellungen → Exchange lokal (EWS) → „Neu zuordnen“.")
+    return _punkt(name, OFFEN,
+                  f"{_zahl(u['offen_zahl'], 'Hybrid-Postfach', 'Hybrid-Postfächer')} ohne Zuordnung. {b['adresse']}: {b['grund']}.",
+                  "Einstellungen → Exchange lokal (EWS): Liste „Ohne Zuordnung“ ansehen, Ursache beheben, „Neu zuordnen“.")
+
+
 def _ews_bereich() -> dict:
     """Verweigert Exchange lokal dem EWS-Dienstkonto Hybrid-Postfächer
     (ErrorImpersonateUserDenied/ErrorImpersonationDenied)?
@@ -1393,7 +1429,8 @@ def _ews_bereich() -> dict:
     name = "EWS-Zugriff auf alle Hybrid-Postfächer"
     if (entfaellt := _ohne_hybrid(name)) is not None:
         return entfaellt
-    if not (settings_store.get("EWS_ONPREM_URL") or "").strip():
+    import ews_organisation
+    if not any(ews_organisation.wert("EWS_ONPREM_URL", o) for o in ews_organisation.alle()):
         return _punkt(name, ENTFAELLT, "Anbindung an Exchange lokal (EWS) nicht eingerichtet.")
     import gesundheit_store
     gesundheit = gesundheit_store.alle()
@@ -1426,6 +1463,10 @@ def _ews_bereich() -> dict:
 
 
 def _ews_gruppe() -> dict:
+    return _je_organisation(_ews_gruppe_einer)
+
+
+def _ews_gruppe_einer() -> dict:
     """Entsprechen die Mitglieder der Gruppe des EWS-Dienstkontos dem Soll
     (Hybrid-Nutzer mit Signatur oder S/MIME)? Seit v1.12.92. Nur lokal: letzte
     Messung (ews_bereich.abgleichen, stündlich im Scheduler) gegen das aktuelle
@@ -1460,6 +1501,10 @@ def _ews_gruppe() -> dict:
 
 
 def _ews_kontowechsel() -> dict:
+    return _je_organisation(_ews_kontowechsel_einer)
+
+
+def _ews_kontowechsel_einer() -> dict:
     """Wartet ein neu angelegtes EWS-Dienstkonto auf die Exchange-Befehle und
     „Prüfen“ (ews_bereich.ausstehend)? Seit v1.12.96 wird es erst nach
     bestandener Prüfung wirksam — bis dahin ist der Wechsel offen. Nur lokal."""
@@ -1754,7 +1799,7 @@ def _quell_ip_liste_leer() -> dict:
 PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmeldung, _naa, _exchange,
               _postfaecher, _signaturvorlage, _nachrichten_vorgabe, _neue_preisliste, _portal_zustellung, _vorlage_standard_doppelt, _rueckweg, _regel_empfaenger, _regel_kennung,
               _regel_auto_ausnahme, _implicit_anmeldung,
-              _rechte_fehlen, _app_bereich, _absender_unbestaetigt, _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_umstieg, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
+              _rechte_fehlen, _app_bereich, _absender_unbestaetigt, _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_umstieg, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_zuordnung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
               _smime_schluessel, _vertragsbedingungen, _erneuerung_unentschieden,
               _ablauf_ohne_erneuerung, _erneuerung_gescheitert,
               _admin_passwort, _update_dienst, _fair_use, _wartende_zertifikate, _tls_rueckweg, _direktversand_probe, _dmarc_berichte,

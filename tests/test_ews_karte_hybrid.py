@@ -42,7 +42,7 @@ def test_umschalten_zeigt_und_versteckt_die_karte():
     assert "if (ok) document.getElementById('exchange-lokal-ews').hidden = !an;" in rumpf
 
 
-@pytest.mark.parametrize("pruefung", [abnahme._ews_bereich, abnahme._ews_gruppe, abnahme._ews_kontowechsel])
+@pytest.mark.parametrize("pruefung", [abnahme._ews_bereich, abnahme._ews_gruppe, abnahme._ews_kontowechsel, abnahme._ews_zuordnung])
 def test_ews_aufgaben_entfallen_ohne_hybrid(monkeypatch, pruefung):
     monkeypatch.setattr(exo_mailboxes, "hybrid_eingeschaltet", lambda: False)
     alt = settings_store.get

@@ -923,12 +923,15 @@ def _ews_fehlschlag(email: str, code: str, text: str) -> dict:
     verzögert, das ist in dieser Zeit kein Fehler (seit v1.12.92)."""
     import ews_bereich
     import ews_onprem
-    if code in ews_onprem.KEIN_ZUGRIFF_CODES and ews_bereich.wartet(email):
+    import ews_organisation
+    with ews_organisation.mit(ews_organisation.bekannt(email)):
+        wartet, gruppe = ews_bereich.wartet(email), ews_bereich.gruppe_name()
+    if code in ews_onprem.KEIN_ZUGRIFF_CODES and wartet:
         return _make_result("warn", (
-            f"{text} — wartet: frisch in die Gruppe {ews_bereich.gruppe_name()} aufgenommen, "
+            f"{text} — wartet: frisch in die Gruppe {gruppe} aufgenommen, "
             f"Exchange übernimmt das verzögert (bis {ews_bereich.WARTEZEIT_S // 3600} h)")[:300])
     stufe = ("error" if code in ews_onprem.KEIN_ZUGRIFF_CODES
-             or code in ("anmeldung", "tls", "konfiguration") else "warn")
+             or code in ("anmeldung", "tls", "konfiguration", "organisation") else "warn")
     erg_pruefung = _make_result(stufe, text[:300])
     if code in ews_onprem.KEIN_ZUGRIFF_CODES:
         erg_pruefung["ews_code"] = code             # für die Aufgabe abnahme._ews_bereich

@@ -66,6 +66,7 @@ import threading
 import time
 from urllib.parse import urlsplit, urlunsplit
 
+import ews_organisation
 import settings_store
 
 log = logging.getLogger("exchange_identitaet")
@@ -155,7 +156,7 @@ def ews_basis() -> tuple[str, str, int | None]:
     """(Schema, Host, Port) der konfigurierten EWS-Adresse — der Vertrauensanker.
     Ohne EWS-Adresse gibt es keinen zugelassenen Aussteller."""
     import ews_onprem
-    url = (settings_store.get(ews_onprem.KEY_URL) or "").strip()
+    url = ews_onprem._wert(ews_onprem.KEY_URL)
     if not url or ews_onprem.url_pruefen(url):
         raise Abgelehnt("keine EWS-Adresse der lokalen Exchange eingetragen — "
                         "kein zugelassener Aussteller")
@@ -265,10 +266,10 @@ def metadaten_laden(url: str) -> dict:
     ohne Anmeldung (das Dokument ist öffentlich), ohne Umleitungen."""
     import requests
     import ews_onprem
-    ip = (settings_store.get(ews_onprem.KEY_VERBINDEN) or "").strip()
+    ip = ews_onprem._wert(ews_onprem.KEY_VERBINDEN)
     if ip and ews_onprem.verbinden_pruefen(ip):
         ip = ""
-    sitzung, ziel = ews_onprem._tls_sitzung(url, ip, (settings_store.get(ews_onprem.KEY_CA) or "").strip())
+    sitzung, ziel = ews_onprem._tls_sitzung(url, ip, ews_onprem._wert(ews_onprem.KEY_CA))
     try:
         r = sitzung.get(ziel, timeout=ZEITLIMIT_S, allow_redirects=False, stream=True)
         roh = r.raw.read(METADATEN_MAX + 1, decode_content=True)
@@ -358,12 +359,44 @@ def pruefen(token: str, aud_erwartet: str | tuple[str, ...], jetzt: float | None
     Reihenfolge: erst alles ohne Netz, dann Signatur, dann Zuordnung."""
     jetzt = time.time() if jetzt is None else jetzt
     kopf, nutzlast, signiert, signatur = zerlegen(token)
-    ctx, url = inhalt_pruefen(kopf, nutzlast, aud_erwartet, ews_basis(), jetzt)
-    pub = _schluessel(url, kopf["x5t"], laden or metadaten_laden, jetzt)
+    org = _aussteller(nutzlast)
+    with ews_organisation.mit(org):
+        ctx, url = inhalt_pruefen(kopf, nutzlast, aud_erwartet, ews_basis(), jetzt)
+        pub = _schluessel(url, kopf["x5t"], laden or metadaten_laden, jetzt)
     if pub is None:
         raise Abgelehnt(f"kein Signaturschlüssel mit x5t {kopf['x5t'][:40]} im Metadaten-Dokument")
     signatur_pruefen(pub, signiert, signatur)
-    return postfach_zuordnen(ctx.get("msexchuid"), list(ctx))
+    adresse = postfach_zuordnen(ctx.get("msexchuid"), list(ctx))
+    _aussteller_gilt_fuer(org, adresse)
+    return adresse
+
+
+def _aussteller(nutzlast: dict) -> str:
+    """Organisation, auf deren Exchange `amurl` zeigt. Passt keine, die erste — deren Prüfung lehnt dann mit Grund ab."""
+    try:
+        host = (urlsplit(str(_appctx(nutzlast).get("amurl") or "")).hostname or "").lower()
+    except (Abgelehnt, ValueError):
+        host = ""
+    for org in ews_organisation.alle():
+        with ews_organisation.mit(org):
+            try:
+                if host and ews_basis()[1] == host:
+                    return org
+            except Abgelehnt:
+                continue
+    return ews_organisation.ERSTE
+
+
+def _aussteller_gilt_fuer(org: str, adresse: str) -> None:
+    """Eine Organisation bürgt nur für ihre eigenen Postfächer: Der Aussteller schreibt die GUID selbst in das Token.
+    Ohne diese Prüfung meldete der Server der einen Organisation Nutzer einer anderen an."""
+    try:
+        zuhause = ews_organisation.fuer(adresse)
+    except ews_organisation.Unklar as exc:
+        raise Abgelehnt(f"{adresse}: {exc}") from None
+    if zuhause != org:
+        raise Abgelehnt(f"{adresse} gehört zu {ews_organisation.name(zuhause)}, das Token stammt von "
+                        f"{ews_organisation.name(org)}")
 
 
 def zwischenspeicher_leeren() -> None:

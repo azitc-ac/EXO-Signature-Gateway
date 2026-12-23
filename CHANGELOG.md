@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.98 — 2026-12-23 — Hybrid: mehrere Exchange-Organisationen an einem Tenant
+
+- Unter *Einstellungen → Exchange lokal (EWS)* lassen sich weitere Exchange-Organisationen anlegen, jede mit eigener EWS-Adresse, eigenem Dienstkonto, eigener CA und eigenem Zugriffsbereich. Das ist für Tenants, deren Hybrid-Nutzer in getrennten lokalen Umgebungen liegen.
+- Abwesenheit, Kalender, Zertifikatsbezug, Signatur in OWA (lokal), Regelprobe und Add-in nutzen für jedes Postfach die Organisation, in der es liegt. Das Gateway stellt sie über die Kennung des Postfachs (ExchangeGuid) fest, nicht über Adresse oder Domäne. Weist keine Organisation das Postfach nach oder mehrere, greift das Gateway nicht darauf zu und meldet es als Aufgabe.
+- Ist eine Organisation nicht erreichbar, arbeiten die anderen weiter.
+- Mit nur einer Exchange-Organisation ändert sich nichts.
+
+**Zu tun:** Nichts.
+
 ## v1.17.97 — 2026-12-23 — S/MIME: gescheiterte Entschlüsselung wird immer erkannt
 
 - Passt ein im Gateway abgelegter Schlüssel nicht zu seinem Zertifikat oder ist eine verschlüsselte Mail beschädigt, meldete OpenSSL in seltenen Fällen trotzdem Erfolg und lieferte unlesbare Daten. Die Mail wurde dann als entschlüsselt zugestellt, mit unbrauchbarem Inhalt.

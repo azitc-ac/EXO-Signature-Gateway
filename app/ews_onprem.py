@@ -53,6 +53,10 @@ KALENDER (seit v1.12.61): `kalender_lesen` liest per FindItem/CalendarView die
 Termine für Kalender-Automatik und Ankündigung; `kalender_als_graph` übersetzt
 sie in die Graph-`calendarView`-Form — die Auswertung bleibt in abwesenheit.
 
+MEHRERE ORGANISATIONEN (`ews_organisation`): Jeder Aufruf gilt einem Postfach; `_aufruf` bestimmt daraus die Organisation
+und führt ihn mit deren Zugang aus. Einstellungen und Ausfallsperre gelten je Organisation. Aufrufer geben nur die
+Adresse an.
+
 EIGENE CA (`EWS_ONPREM_CA`, seit v1.12.61): PEM einer internen CA, ZUSÄTZLICH
 zu certifi (`_tls_kontext`). Ohne Eintrag bleibt die Sitzung, wie requests sie
 anlegt. Prüfung beim Speichern: `ca_pruefen`.
@@ -73,7 +77,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from urllib.parse import urlsplit, urlunsplit
 
-import settings_store
+import ews_organisation
 
 log = logging.getLogger("ews_onprem")
 
@@ -152,12 +156,24 @@ class EwsFehler(Exception):
 AUSFALL_PAUSE_S = 60
 _AUSFALL_CODES = frozenset({"anmeldung", "tls", "verbindung", "ErrorServerBusy"})
 _ausfall_lock = threading.Lock()
-_ausfall: dict = {}              # {"bis", "seit", "code", "detail", "uebersprungen"}
+# Je Organisation {"bis", "seit", "code", "detail", "uebersprungen"}: Der Ausfall der einen sperrt keine andere.
+_ausfall: dict = {}
+_ausfaelle: dict[str, dict] = {ews_organisation.ERSTE: _ausfall}
 _sperre_umgehen = contextvars.ContextVar("ews_sperre_umgehen", default=False)
 # Zugangsdaten für EINE Probe (`verbindung_testen(zugang=…)`), ohne die
 # gespeicherten zu ändern — ews_bereich prüft so ein ausstehendes Dienstkonto,
 # bevor es wirksam wird. Gelesen nur von `_zugang()`.
 _zugang_probe = contextvars.ContextVar("ews_zugang_probe", default=None)
+
+
+def _org() -> str:
+    return ews_organisation.aktuelle() or ews_organisation.ERSTE
+
+
+def _probe_zugang() -> tuple[str, str] | None:
+    """Übergebene Zugangsdaten einer Probe — nur für die Organisation, der sie gelten, nie für eine andere."""
+    probe = _zugang_probe.get()
+    return probe[1] if probe is not None and probe[0] == _org() else None
 
 
 def _konfig_marke() -> str:
@@ -173,6 +189,7 @@ def _ausfall_pruefen() -> None:
     if _sperre_umgehen.get():
         return
     marke = _konfig_marke()
+    _ausfall = _ausfaelle.get(_org()) or {}
     with _ausfall_lock:
         if not _ausfall or time.monotonic() >= _ausfall["bis"] or _ausfall["marke"] != marke:
             return
@@ -184,12 +201,13 @@ def _ausfall_pruefen() -> None:
 
 
 def _ausfall_merken(exc: "EwsFehler") -> None:
-    if _zugang_probe.get() is not None:
+    if _probe_zugang() is not None:
         # Probe mit fremden Zugangsdaten: Ihr Scheitern (etwa „anmeldung“ eines
         # noch nicht berechtigten Kontos) darf die Anbindung mit dem GESPEICHERTEN
         # Konto nicht sperren.
         return
     with _ausfall_lock:
+        _ausfall = _ausfaelle.setdefault(_org(), {})
         neu = not _ausfall
         jetzt = time.monotonic()
         _ausfall.update({"bis": jetzt + AUSFALL_PAUSE_S, "code": exc.code,
@@ -197,25 +215,27 @@ def _ausfall_merken(exc: "EwsFehler") -> None:
                          "detail": exc.detail, "seit": _ausfall.get("seit", jetzt),
                          "uebersprungen": _ausfall.get("uebersprungen", 0)})
     if neu:
-        log.warning("EWS: Anbindung gestört (%s: %s) — weitere Aufrufe %d s lang ohne Netz "
-                    "übersprungen", exc.code, exc.detail, AUSFALL_PAUSE_S)
+        log.warning("EWS: Anbindung%s gestört (%s: %s) — weitere Aufrufe %d s lang ohne Netz "
+                    "übersprungen", ews_organisation.zusatz(), exc.code, exc.detail, AUSFALL_PAUSE_S)
 
 
 def _ausfall_vorbei() -> None:
-    if _zugang_probe.get() is not None:
+    if _probe_zugang() is not None:
         return          # eine Probe mit anderen Zugangsdaten belegt nichts über die gespeicherten
+    _ausfall = _ausfaelle.get(_org()) or {}
     with _ausfall_lock:
         if not _ausfall:
             return
         dauer = time.monotonic() - _ausfall["seit"]
         n = _ausfall["uebersprungen"]
         _ausfall.clear()
-    log.info("EWS: Anbindung wieder erreichbar nach %.0f s — %d Aufrufe in der Zeit "
-             "übersprungen", dauer, n)
+    log.info("EWS: Anbindung%s wieder erreichbar nach %.0f s — %d Aufrufe in der Zeit "
+             "übersprungen", ews_organisation.zusatz(), dauer, n)
 
 
 def ausfall_stand() -> dict:
-    """Für Anzeige und Tests: {} oder {code, detail, uebersprungen, rest_s}."""
+    """Für Anzeige und Tests: {} oder {code, detail, uebersprungen, rest_s} der aktuellen Organisation."""
+    _ausfall = _ausfaelle.get(_org()) or {}
     with _ausfall_lock:
         if not _ausfall:
             return {}
@@ -227,21 +247,23 @@ def ausfall_stand() -> dict:
 # ── Konfiguration ─────────────────────────────────────────────────────────────
 
 def _wert(key: str) -> str:
-    v = settings_store.get(key)
+    v = ews_organisation.wert(key)
     return v.strip() if isinstance(v, str) else ""
 
 
 def konfiguriert() -> bool:
     """URL, Konto und Kennwort gesetzt? Sonst ist die Anbindung aus — und
-    niemand ruft dieses Modul auf."""
+    niemand ruft dieses Modul auf. Ohne aktuelle Organisation: Gibt es irgendeine eingerichtete?"""
     konto, kennwort = _zugang()
-    return bool(_wert(KEY_URL) and konto and kennwort)
+    if _wert(KEY_URL) and konto and kennwort:
+        return True
+    return ews_organisation.aktuelle() is None and bool(ews_organisation.eingerichtete())
 
 
 def _zugang() -> tuple[str, str]:
     """(Konto, Kennwort) für die NTLM-Anmeldung — DIE eine Quelle: die
     gespeicherten, oder während `verbindung_testen(zugang=…)` die übergebenen."""
-    probe = _zugang_probe.get()
+    probe = _probe_zugang()
     if probe is not None:
         return probe
     return _wert(KEY_KONTO), _wert(KEY_KENNWORT)
@@ -915,6 +937,28 @@ def _kurz(exc: Exception) -> str:
 
 def _aufruf(ziel: str, was: str, umschlag: bytes, teilweise: bool = False,
             erwartet: frozenset = frozenset()) -> ET.Element:
+    """EIN Aufruf für das Postfach `ziel` — mit dem Zugang der Organisation, die dieses Postfach nachweislich hat
+    (`ews_organisation.fuer`). Steht sie nicht fest, gibt es keinen Aufruf. Gilt gerade eine bestimmte Organisation
+    (`ews_organisation.mit`, etwa beim Testen), muss es genau diese sein."""
+    gewaehlt = ews_organisation.aktuelle()
+    try:
+        org = ews_organisation.fuer(ziel)
+    except ews_organisation.Unklar as exc:
+        raise EwsFehler("organisation", str(exc)) from None
+    if gewaehlt is not None and gewaehlt != org:
+        raise EwsFehler("organisation", f"Das Postfach gehört zu {ews_organisation.name(org)}, nicht zu "
+                                        f"{ews_organisation.name(gewaehlt)}")
+    with ews_organisation.mit(org):
+        try:
+            return _aufruf_hier(ziel, was, umschlag, teilweise, erwartet)
+        except EwsFehler as exc:
+            if exc.code == "ErrorNonExistentMailbox" and ews_organisation.nachweis_noetig():
+                ews_organisation.vergessen(ziel)          # umgezogen? Der nächste Aufruf weist neu nach
+            raise
+
+
+def _aufruf_hier(ziel: str, was: str, umschlag: bytes, teilweise: bool = False,
+                 erwartet: frozenset = frozenset()) -> ET.Element:
     """Senden, auswerten, protokollieren — die Zeile steht NACH dem Aufruf und
     nennt den Ausgang. Codes in `erwartet` sind ein regulärer Ausgang (etwa
     ErrorItemNotFound beim Lesen einer nie angelegten Konfiguration) und
@@ -957,6 +1001,23 @@ def _ziel(adresse: str) -> str:
     if "@" not in a or any(c in a for c in "\r\n\t <>") or len(a) > 254:
         raise EwsFehler("adresse", "Bitte eine gültige E-Mail-Adresse angeben")
     return a
+
+
+_NICHT_DA = frozenset({"ErrorNonExistentMailbox"}) | KEIN_ZUGRIFF_CODES
+
+
+def postfach_guid(adresse: str) -> str:
+    """GUID des Postfachs, das die AKTUELLE Organisation unter `adresse` führt — aus der Kennung seines Posteingangs
+    (GetFolder, nur die Kennung). "" wenn die Kennung keine GUID trägt. Für den Nachweis in `ews_organisation`;
+    deshalb ohne die Zuordnung in `_aufruf`, die darauf aufbaut."""
+    ziel = _ziel(adresse)
+    req = ET.Element(_m("GetFolder"))
+    ET.SubElement(ET.SubElement(req, _m("FolderShape")), _t("BaseShape")).text = "IdOnly"
+    ordner = ET.SubElement(ET.SubElement(req, _m("FolderIds")), _t("DistinguishedFolderId"), {"Id": "inbox"})
+    ET.SubElement(ET.SubElement(ordner, _t("Mailbox")), _t("EmailAddress")).text = ziel
+    root = _aufruf_hier(ziel, "GetFolder (Kennung)" + ews_organisation.zusatz(), _umschlag(ziel, req), erwartet=_NICHT_DA)
+    el = root.find(f".//{_t('FolderId')}")
+    return ews_organisation.guid_aus_ews_id(el.get("Id") or "") if el is not None else ""
 
 
 def oof_lesen(adresse: str) -> dict:
@@ -1002,7 +1063,7 @@ def verbindung_testen(adresse: str, sperre_umgehen: bool = False,
     Ausfallsperre bleibt davon unberührt (`_ausfall_merken`)."""
     t0 = time.monotonic()
     marke = _sperre_umgehen.set(sperre_umgehen)
-    marke_zugang = _zugang_probe.set(tuple(zugang) if zugang else None)
+    marke_zugang = _zugang_probe.set((_org(), tuple(zugang)) if zugang else None)
     try:
         oof = oof_lesen(adresse)
     except EwsFehler as exc:

@@ -151,6 +151,44 @@ def test_gueltiges_token_ergibt_den_hybrid_nutzer(umgebung):
     assert abrufe == ["https://mail.firma.at/autodiscover/metadata/json/1"]
 
 
+@pytest.fixture
+def zweite(umgebung, monkeypatch):
+    """Zweite Organisation mail-b; ihr Exchange signiert mit KEY2. Der Nutzer liegt nachweislich in der ersten."""
+    import ews_organisation as eo
+    daten, abrufe, _m = umgebung
+    daten.update({eo.KEY_WEITERE: {"2": {"EWS_ONPREM_URL": "https://mail-b.firma.at/EWS/Exchange.asmx", "EWS_ONPREM_KONTO": "b"}},
+                  eo.KEY_GEHEIM: {"2": {"EWS_ONPREM_KENNWORT": "x"}}, "EWS_ONPREM_KONTO": "a", "EWS_ONPREM_KENNWORT": "x"})
+    monkeypatch.setattr(ei, "metadaten_laden", lambda url: abrufe.append(url) or _metadaten(DER2 if "mail-b" in url else DER))
+    return lambda org: eo._merken(G_HYBRID, org, "EWS", False)
+
+
+def _token_b():
+    return _token(key=KEY2, kopf={"x5t": _x5t(DER2)}, ctx={"amurl": "https://mail-b.firma.at:443/autodiscover/metadata/json/1"})
+
+
+def test_token_der_eigenen_organisation(zweite, umgebung):
+    zweite("1")
+    assert _pruefen(_token()) == HYBRID
+    zweite("2")
+    assert _pruefen(_token_b()) == HYBRID
+    assert [u.split("/")[2] for u in umgebung[1]] == ["mail.firma.at", "mail-b.firma.at"]
+
+
+@pytest.mark.parametrize("zuhause, token", [("1", _token_b), ("2", _token)])
+def test_eine_organisation_meldet_keine_nutzer_einer_anderen_an(zweite, zuhause, token):
+    """Das Token ist echt und gültig signiert, nennt aber die Kennung eines Postfachs der anderen Organisation."""
+    zweite(zuhause)
+    with pytest.raises(ei.Abgelehnt, match="das Token stammt von"):
+        _pruefen(token())
+
+
+def test_token_ohne_nachgewiesene_organisation_abgelehnt(zweite, monkeypatch):
+    import ews_organisation as eo
+    monkeypatch.setattr(eo, "_beleg", lambda *a: (None, "antwortet nicht"))
+    with pytest.raises(ei.Abgelehnt, match="Keine Organisation"):
+        _pruefen(_token())
+
+
 def test_appctx_als_objekt_wie_in_der_dokumentation(umgebung):
     assert _pruefen(_token(appctx_als_objekt=True)) == HYBRID
 
