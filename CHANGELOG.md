@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.127 — 2026-12-23 — Hub-Konto schließen: Rückfrage nennt Abo und Erstattung
+
+- Schließt du dein Konto beim EXO Signature HUB, endet auch dein Lizenz-Abo sofort, und die nicht genutzte Zeit wird erstattet. Die Rückfrage nennt vorher die Zahl der Lizenzen, den Betrag und dein Guthaben, das ebenfalls erstattet wird. Danach steht da, was mit dem Abo geschah.
+- Bestätigt der Hub das Schließen nicht, bleibt dein Gateway verbunden, und die Seite sagt es. Bisher meldete sie Erfolg und löschte den Zugang, auch wenn der Hub nicht erreichbar war.
+
+**Zu tun:** Nichts.
+
 ## v1.17.126 — 2026-12-23 — Von Hand gewählte Signatur bleibt beim Empfängerwechsel
 
 - Hast du im Aufgabenbereich eine Signatur gewählt und wechselst danach die Empfänger, bleibt sie jetzt auch dann stehen, wenn für interne Empfänger eine andere vorgesehen ist. Nur Banner und Disclaimer richten sich nach den Empfängern. Das gilt auch bei der Prüfung vor dem Senden.

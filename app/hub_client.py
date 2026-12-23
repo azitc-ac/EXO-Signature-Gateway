@@ -356,26 +356,57 @@ async def account_email_change_cancel() -> dict:
         return {"ok": False, "error": f"Verbindungsfehler: {exc}"}
 
 
+async def schliessen_vorschau() -> dict:
+    """Was beim Schließen des Kontos beim Hub geschieht: Guthaben und Lizenz-Abo mit Erstattung. Ändert nichts.
+    `{"ok": False}`, wenn der Hub es nicht sagt (nicht erreichbar oder ältere Fassung)."""
+    try:
+        async with httpx.AsyncClient(timeout=30) as c:
+            r = await c.get(f"{_base()}/api/account/closing", headers=_gateway_headers())
+        d = r.json() if r.status_code == 200 else {}
+    except Exception as exc:                                   # noqa: BLE001
+        log.warning("Vorschau zum Schließen des Hub-Kontos nicht abrufbar: %s", exc)
+        d = {}
+    if not d.get("ok"):
+        return {"ok": False, "error": "Der Hub nennt die Beträge gerade nicht."}
+    return {k: d.get(k) for k in ("ok", "guthaben_cents", "abrufbar", "abo")}
+
+
+async def _konto_schliessen(base: str) -> dict:
+    """Konto beim Hub schließen. Ein Fehler hält das Trennen auf: Ohne den Schlüssel ließe es sich von hier aus
+    nicht mehr nachholen, und ein Abo liefe weiter."""
+    try:
+        # Der Hub beendet dabei das Abo und erstattet: mehrere Abfragen bei Stripe.
+        async with httpx.AsyncClient(timeout=90) as c:
+            r = await c.post(f"{base}/api/account/disconnect", headers=_gateway_headers())
+        if r.status_code == 200 and (d := r.json()).get("ok"):
+            return {"ok": True, "abo": d.get("abo"), "guthaben_cents": d.get("guthaben_cents")}
+        log.warning("hub account-disconnect: HTTP %s", r.status_code)
+    except Exception as exc:                                   # noqa: BLE001
+        log.warning("hub account-disconnect failed: %s", exc)
+    return {"ok": False, "error": "Der Hub hat das Schließen nicht bestätigt. Dein Gateway bleibt verbunden, "
+                                  "versuch es später noch einmal."}
+
+
 async def disconnect(close_remote: bool = False) -> dict:
     """Remove the local hub binding AND tell the hub to deactivate THIS gateway
     (the customer account stays). Optionally also close the whole account."""
     base = _base()
+    konto: dict = {}
     if base and _key():
-        # Deactivate this gateway at the hub (best-effort; needs the key → do it first).
-        try:
-            async with httpx.AsyncClient(timeout=20) as c:
-                await c.post(f"{base}/api/gateway/deactivate", headers=_gateway_headers())
-        except Exception as exc:
-            log.warning("hub gateway-deactivate failed: %s", exc)
         if close_remote:
+            konto = await _konto_schliessen(base)      # schließt alle Gateways des Kontos mit
+            if not konto["ok"]:
+                return konto
+        else:
+            # Deactivate this gateway at the hub (best-effort; needs the key → do it first).
             try:
                 async with httpx.AsyncClient(timeout=20) as c:
-                    await c.post(f"{base}/api/account/disconnect", headers=_gateway_headers())
+                    await c.post(f"{base}/api/gateway/deactivate", headers=_gateway_headers())
             except Exception as exc:
-                log.warning("hub account-disconnect failed: %s", exc)
+                log.warning("hub gateway-deactivate failed: %s", exc)
     settings_store.update({"HUB_API_KEY": "", "HUB_CLAIM_TOKEN": ""})
     log.info("Hub-Anbindung lokal entfernt (Gateway beim Hub deaktiviert).")
-    return {"ok": True}
+    return {"ok": True, **konto}
 
 
 async def status() -> dict:

@@ -229,6 +229,12 @@ async def api_hub_account_email_cancel(user: str = Depends(_require_admin)):
     return JSONResponse(await hub_client.account_email_change_cancel())
 
 
+@router.get("/api/hub/schliessen-vorschau")
+async def api_hub_schliessen_vorschau(user: str = Depends(_require_admin)):
+    import hub_client
+    return JSONResponse(await hub_client.schliessen_vorschau())
+
+
 @router.post("/api/hub/disconnect")
 async def api_hub_disconnect(request: Request, user: str = Depends(_require_admin)):
     import hub_client

@@ -1036,6 +1036,13 @@
     "name": "api_hub_register"
   },
   {
+    "pfad": "/api/hub/schliessen-vorschau",
+    "methoden": [
+      "GET"
+    ],
+    "name": "api_hub_schliessen_vorschau"
+  },
+  {
     "pfad": "/api/hub/status",
     "methoden": [
       "GET"

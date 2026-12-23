@@ -498,14 +498,31 @@ async function hubPollClaim(manual){
     if(manual && st==='pending'){ _startHubPoll(); }   // wirklich noch offen → Countdown zeigen
   });
 }
+// Was beim Schließen des Kontos mit Guthaben und Abo geschieht — mit Beträgen, soweit der Hub sie nennt.
+function _schliessenText(v){
+  const z=[];
+  if(!v.ok||!v.abrufbar) z.push('Ein laufendes Lizenz-Abo wird sofort beendet und der nicht genutzte Rest erstattet. Den Betrag nennt der Hub gerade nicht.');
+  else if(v.abo) z.push('Dein Lizenz-Abo ('+v.abo.lizenzen+' Lizenzen) wird sofort beendet. '
+    +(v.abo.erstattung_cents==null?'Der nicht genutzte Rest wird erstattet, den Betrag nennt der Hub gerade nicht.'
+      :'Für die nicht genutzte Zeit bekommst du etwa '+_eur(v.abo.erstattung_cents)+' zurück.'));
+  if(!v.ok) z.push('Guthaben für Zertifikate wird erstattet.');
+  else if(v.guthaben_cents>0) z.push('Dein Guthaben für Zertifikate von '+_eur(v.guthaben_cents)+' wird erstattet.');
+  return z.join('\n\n');
+}
 async function hubDisconnect(){
   return knopfAktion(klickKnopf(), '', async () => {
     if(!confirm('Anbindung an den Hub entfernen? Der lokale API-Key wird gelöscht.'))return;
-    const full=confirm('Zusätzlich das Konto bei EXO Signature HUB vollständig kündigen (deregistrieren)?\n\n'
-      +'Das kündigt auch den Zertifikatsbezug — verbleibendes Guthaben wird erstattet.\n\n'
-      +'OK = vollständig kündigen · Abbrechen = nur dieses Gateway trennen (Konto bleibt bestehen, später wieder verbindbar)');
+    const folgen=_schliessenText(await getJSON('/api/hub/schliessen-vorschau'));
+    const full=confirm('Zusätzlich das Konto beim EXO Signature HUB schließen? Damit endet auch der Bezug von Zertifikaten.\n\n'
+      +(folgen?folgen+'\n\n':'')
+      +'OK = Konto schließen · Abbrechen = nur dieses Gateway trennen (das Konto bleibt, du kannst es wieder verbinden)');
     const d=await postJSON('/api/hub/disconnect',{close_remote:full});
-    if(d.ok){ _hubMsg((full?'Anbindung entfernt und Konto bei EXO Signature HUB gekündigt.':'Anbindung entfernt.')+' Seite lädt neu…',true); setTimeout(()=>location.reload(),1200);} else _hubMsg('Fehler.',false);
+    if(!d.ok){ _hubMsg(esc(errText(d)),false); return; }
+    const abo=(d.abo&&d.abo.meldung)||'';
+    // Was mit dem Abo geschah, muss lesbar bleiben: dann lädt die Seite nicht von selbst neu.
+    _hubMsg((full?'Anbindung entfernt, Konto beim EXO Signature HUB geschlossen. ':'Anbindung entfernt. ')
+      +(abo?esc(abo):'Seite lädt neu…'),true);
+    if(!abo) setTimeout(()=>location.reload(),1200);
   });
 }
 async function hubSaveKey() {
