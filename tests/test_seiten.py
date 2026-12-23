@@ -247,11 +247,17 @@ UMGEBUNGSGEBUNDEN = {
 }
 
 
+# Server-Sent Events: Die Antwort endet nie. Der Rundumlauf holt vorher /log und trägt danach dessen Keks; Ablehnung ohne
+# Keks: test_herkunftspruefung.py.
+ENDLOS = {"/log/stream"}
+
+
 def _parameterlose_get_routen() -> list[str]:
     schnappschuss = Path(__file__).parent / "routes_snapshot.json"
     return [r["pfad"] for r in json.loads(schnappschuss.read_text())
             if "GET" in r["methoden"]
             and "{" not in r["pfad"]
+            and r["pfad"] not in ENDLOS
             and not r["pfad"].startswith("/static")]
 
 
