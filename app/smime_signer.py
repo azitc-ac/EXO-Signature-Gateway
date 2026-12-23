@@ -13,6 +13,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+import huelle
 import loop_detector
 import smime_store
 
@@ -64,7 +65,7 @@ def sign(message_bytes: bytes, sender: str, use_backup: bool = False) -> bytes |
 
     try:
         with tempfile.NamedTemporaryFile(suffix=".eml", delete=False) as tmp:
-            tmp.write(message_bytes)
+            tmp.write(huelle.inhalt(message_bytes))
             tmp_path = tmp.name
 
         cmd = [
@@ -96,14 +97,12 @@ def sign(message_bytes: bytes, sender: str, use_backup: bool = False) -> bytes |
                       sender, result.stderr.decode(errors="replace"))
             return None
 
-        # openssl puts envelope headers (To, From, Subject, …) only inside the
-        # signed content, not on the outer multipart/signed wrapper. Graph API
-        # needs them on the outer message to route the mail correctly.
+        # openssl gibt nur die Hülle mit Content-Type aus. To, From, Subject … kommen aus dem Original auf die äußere
+        # Nachricht; Graph braucht sie dort zum Zustellen.
         # Re-serialise via Python email library to add missing headers, then
         # normalise to CRLF (openssl outputs bare LF on Linux).
         original = _email_mod.message_from_bytes(message_bytes)
         signed_msg = _email_mod.message_from_bytes(result.stdout)
-        import huelle
         huelle.uebernehmen(signed_msg, original)
 
         # Mark the outer wrapper so the EXO transport rule recognises this as

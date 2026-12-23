@@ -96,6 +96,8 @@ def encrypt(message_bytes: bytes, recipients: list[str]) -> tuple[bytes | None, 
     if missing:
         return None, missing
 
+    import huelle
+    message_bytes = huelle.inhalt(message_bytes)
     # Primary: native Python CMS — nur RSA (KeyTransRecipientInfo). EC-Empfänger
     # (z. B. CASTLE, P-256) brauchen KeyAgreeRecipientInfo (ECDH, RFC 5753) —
     # das kann `openssl cms`, und es geht dann gleich dorthin.

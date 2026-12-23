@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.102 — 2026-12-23 — S/MIME: interne Exchange-Kopfzeilen nicht mehr im signierten oder verschlüsselten Teil
+
+- Signierte Mails enthielten im signierten Teil alle Kopfzeilen, mit denen Exchange die Mail an das Gateway übergeben hat: Zustellweg, Tenant-Kennung, Spam-Bewertung und die alten DKIM- und ARC-Signaturen. Empfänger konnten sie im Quelltext lesen. Das galt für Schlüssel auf dem Gateway und in Azure Key Vault. Beim Verschlüsseln standen sie im verschlüsselten Teil, wenn die Mail nicht zugleich signiert war.
+- Jetzt stehen dort nur noch die Angaben zu Inhalt und Kodierung und der Inhalt selbst. Absender, Betreff und die übrigen üblichen Angaben stehen wie bisher außen. Bereits verschickte Mails bleiben, wie sie sind.
+
+**Zu tun:** Nichts. Neue Zertifikate sind nicht nötig, private Schlüssel waren nicht betroffen.
+
 ## v1.17.101 — 2026-12-23 — Falsche und missverständliche Texte berichtigt, Lesbarkeit im dunklen Design
 
 - Portal: Statt „Ende-zu-Ende-verschlüsselt“ steht dort jetzt „Verschlüsselt gespeichert, wird erst in Ihrem Browser entschlüsselt“. Den Schlüssel erzeugt das Gateway. Das Datum der Nachricht erscheint in deutscher Schreibweise.

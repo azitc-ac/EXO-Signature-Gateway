@@ -5,9 +5,8 @@ Produces multipart/signed output (RFC 5751) compatible with
 `openssl smime -sign -outform SMIME`, but calls Azure Key Vault Sign API
 instead of using a local private key.
 
-The signed content is the full original message_bytes (normalised to CRLF),
-which becomes part 1 of the multipart/signed wrapper — matching openssl
-behaviour for `openssl smime -sign -in original.eml`.
+The signed content is huelle.inhalt(message_bytes) normalised to CRLF — content headers and body only —
+and becomes part 1 of the multipart/signed wrapper. Same content as the local openssl path (smime_signer).
 """
 
 import base64
@@ -306,7 +305,8 @@ async def sign_smime_keyvault(
         return None
 
     # Normalise content to CRLF — this is what gets embedded as part 1
-    content_to_sign = _crlf(message_bytes)
+    import huelle
+    content_to_sign = _crlf(huelle.inhalt(message_bytes))
 
     # 1. SHA-256 digest of the body content
     msg_digest = hashlib.sha256(content_to_sign).digest()
@@ -356,7 +356,6 @@ async def sign_smime_keyvault(
         f'micalg=sha-256; boundary="{boundary}"'
     )
     # Copy envelope headers from original message to outer wrapper
-    import huelle
     for hdr in huelle.KOPFZEILEN:
         val = original.get(hdr)
         if val:

@@ -1,9 +1,8 @@
 """Kopfzeilen, die eine S/MIME-Hülle (signiert oder verschlüsselt) von der
 inneren Nachricht übernimmt — EINE Liste für alle Hüllen.
 
-openssl/CMS legen die Kopfzeilen nur in den signierten bzw. verschlüsselten
-Inhalt. Was die äußere Hülle nicht trägt, sieht weder Exchange noch der
-Empfänger vor dem Entschlüsseln.
+Was die äußere Hülle nicht trägt, kommt beim Empfänger nicht an: In den signierten bzw. verschlüsselten Inhalt
+gehen nur die Kopfzeilen, die ihn beschreiben (`inhalt`).
 
 Genutzt von smime_signer, cms_sign und handler._restore_envelope_headers (Hülle ANLEGEN). Der Gegenweg, das
 Abnehmen bei eingehender Post, ist `abnehmen` — dort gilt alles, nicht nur diese Liste.
@@ -18,6 +17,33 @@ import email.message
 
 KOPFZEILEN = ("From", "Sender", "To", "Cc", "Subject", "Date", "Message-ID",
               "Reply-To", "In-Reply-To", "References", "Thread-Topic", "Thread-Index")
+
+
+# Beschreiben den Inhalt; nur sie gehören in den signierten bzw. verschlüsselten Teil (RFC 8551 §3.1, RFC 2045).
+INHALTSKOEPFE = ("content-type", "content-transfer-encoding", "content-disposition", "content-language", "content-description")
+
+
+def inhalt(nachricht: bytes) -> bytes:
+    """Die Nachricht so, wie sie in die S/MIME-Hülle gehört: Inhaltsköpfe und Rumpf, sonst nichts.
+
+    Mit dem ganzen Kopfblock stünden dort auch die internen Köpfe von Exchange (Received, X-MS-Exchange-*, ARC, DKIM),
+    lesbar für jeden Empfänger. Byte-genau, ohne die Nachricht neu aufzubauen: Eine Signatur des Clients weiter innen
+    muss gültig bleiben."""
+    for trenner, zeile in ((b"\r\n\r\n", b"\r\n"), (b"\n\n", b"\n")):
+        kopf, gefunden, rumpf = nachricht.partition(trenner)
+        if gefunden and (zeile == b"\n" or b"\n\n" not in kopf):
+            break
+    else:
+        return nachricht                                    # kein Kopf erkennbar: unangetastet
+    behalten, nimmt = [], False
+    for z in kopf.split(zeile):
+        if z[:1] not in (b" ", b"\t"):                      # sonst Fortsetzung der Zeile davor
+            nimmt = z.split(b":", 1)[0].strip().lower().decode("ascii", "replace") in INHALTSKOEPFE
+        if nimmt:
+            behalten.append(z)
+    if not any(z.lower().startswith(b"content-type") for z in behalten):
+        behalten.insert(0, b"Content-Type: text/plain; charset=us-ascii")      # Vorgabe nach RFC 2045 §5.2
+    return zeile.join(behalten) + trenner + rumpf
 
 
 def uebernehmen(ziel: email.message.Message, quelle: email.message.Message) -> None:
