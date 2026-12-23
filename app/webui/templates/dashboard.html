@@ -99,7 +99,7 @@ function dismissWelcome() {
 {% set _f3 = _f if d3 else _gut %}
 {% set _fl = _f if (d or d3) else _gut %}
 <tr style="border-bottom:1px solid #f0f0f0"{% if not immer %} class="kz-mehr"{% endif %}>
-  <td style="padding:7px 0;font-size:13px;color:{{ _fl or '#44403c' }};font-weight:500">
+  <td class="kz-name" style="padding:7px 0;font-size:13px;color:{{ _fl or '#44403c' }};font-weight:500">
     {%- if hilfe %}<button type="button" class="kz-hilfe-knopf" aria-expanded="false" onclick="kzHilfe(this)"
         title="Klicken für eine Erklärung">{{ label }}&nbsp;ⓘ</button>
     {%- else %}{{ label }}{% endif %}</td>
@@ -121,6 +121,8 @@ function dismissWelcome() {
    kzHilfe). Die Farbe des Erklärtextes kommt als Inline-Stil aus der Palette. */
 .kz-hilfe-knopf { background:none; border:0; border-bottom:1px dotted currentColor; padding:0; font:inherit;
                   color:inherit; text-align:left; cursor:pointer; }
+/* Lange Wörter („Verschlüsselung“) trennen: Sonst wird die Tabelle auf dem Telefon breiter als der Bildschirm. */
+.kz-name { hyphens:auto; overflow-wrap:anywhere; }
 .kz-hilfe-zeile > td { text-align:left; }
 .kz-hilfe-text { padding:2px 0 10px; max-width:44em; font-size:12px; line-height:1.45; }
 /* Selbstprüfung: eine Zeile je Zeitraum über die ganze Tabellenbreite */

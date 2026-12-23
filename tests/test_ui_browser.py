@@ -4740,9 +4740,15 @@ def test_dashboard_zahlenzeile_erklaerung_klappt_beim_klick_auf(seite, thema, br
     echt = settings_store.get
     monkeypatch.setattr(settings_store, "get",
                         lambda k, *a, **kw: True if k == "SETUP_COMPLETE" else echt(k, *a, **kw))
+    # Alle Zeilen mit großen Zahlen: Manche erscheinen erst, wenn sie vorkamen.
+    import stats
+    for name in ("get_today", "get_last_n_days", "get_period"):
+        monkeypatch.setattr(stats, name, lambda *a, _echt=getattr(stats, name), **k: {
+            w: 12345 if isinstance(z, int) else z for w, z in _echt(*a, **k).items()})
     pg = seite("/", breite=breite, thema=thema)
     pg.wait_for_load_state("networkidle")
     assert pg.evaluate("() => document.querySelectorAll('.kz-hilfe-knopf').length") >= 2
+    assert "Fehler: Verschlüsselung gescheitert" in pg.text_content("#kz-tabelle")
     kopf = pg.locator(".kz-hilfe-knopf", has_text="Empfänger-Bilanz: geprüfte Mails")
     pg.click("#kz-alle-btn")
     text = pg.locator("tr.kz-hilfe-zeile .kz-hilfe-text", has_text="Steht hier 0, obwohl Post läuft")

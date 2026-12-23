@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.114 — 2026-12-23 — Übersicht auf dem Telefon: Zahlentabelle passt in die Breite
+
+- Mit S/MIME- oder Fehlerzeilen und großen Zahlen war die Tabelle „Mails“ auf dem Telefon breiter als der Bildschirm. Lange Wörter werden jetzt getrennt.
+
+**Zu tun:** Nichts.
+
 ## v1.17.113 — 2026-12-23 — Outlook-Add-in: Banner und Disclaimer passen immer zur Mail
 
 - Ändern sich beim Schreiben Empfänger oder Absender, passt das Add-in auch Banner und Disclaimer an. Hast du in den Signaturbereich geschrieben, bleibt dein Text stehen. Auf dem Handy kann Outlook ihn dabei ersetzen.
