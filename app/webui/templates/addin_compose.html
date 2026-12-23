@@ -15,6 +15,8 @@
   <script src="/static/addin_anmeldung.js?v={{ version }}"></script>
   <script src="/static/vorlagen_name.js?v={{ version }}"></script>
   <script src="/static/sig_preview.js?v={{ version }}"></script>
+  <link rel="stylesheet" href="/static/addin_info.css?v={{ version }}">
+  <script src="/static/addin_info.js?v={{ version }}"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -120,6 +122,7 @@
   <p class="hint" style="margin-top:12px">
     <a href="/self?von=verfassen" style="color:#0078d4">{% if abwesenheit_aktiv() %}Meine Abwesenheit &amp; Signatur verwalten{% else %}Meine Signatur verwalten{% endif %} →</a>
   </p>
+  <div id="info"></div>
 
   <script>
     var _markedSig = '';
@@ -194,12 +197,16 @@
     function _nachAnmeldung() {
       document.getElementById('login-required').style.display = 'none';
       _abmeldenZeigen();
+      if (_info) _info.laden();
       _loadTemplateList(_email).then(function() { loadSig(); });
     }
     // 401 eines Abrufs: einmal still, sonst der Knopf.
     function _bei401() {
       _stillAnmelden().then(function(ok) { if (ok) _nachAnmeldung(); else showLoginRequired(); });
     }
+
+    // „Info“ unten: Fassung des Verfassen-Add-ins in Outlook. Fehlt der Baustein, läuft alles andere weiter.
+    var _info = window.ExoInfo ? ExoInfo.einsetzen(document.getElementById('info'), 'verfassen', _authHeaders) : null;
 
     // Fehler auch ins Gateway-Protokoll (/api/addin/meldung) — die rote Zeile hier
     // sieht nur der Anwender. Ein gescheiterter Bericht bleibt folgenlos.
@@ -226,7 +233,7 @@
       // Ohne gespeicherte Sitzung gleich still anmelden — dann trifft der erste
       // Abruf nicht erst auf 401. Scheitert es, laden wie bisher (→ Knopf).
       (_addinSession ? Promise.resolve(false) : _stillAnmelden())
-        .then(function() { _abmeldenZeigen(); _loadTemplateList(_email).then(function() { loadSig(); }); });
+        .then(function() { _abmeldenZeigen(); if (_info) _info.laden(); _loadTemplateList(_email).then(function() { loadSig(); }); });
     });
 
     // Abmelden: Das Sitzungsmerkmal ist signiert und zustandslos — der Server kann
@@ -245,6 +252,7 @@
         .catch(function(e) { console.error('[addin_compose:logout]', e); });
       _abmeldenZeigen();
       document.getElementById('login-required').style.display = '';
+      if (_info) _info.abgemeldet();
       showStatus('Abgemeldet.', 'ok');
     }
 

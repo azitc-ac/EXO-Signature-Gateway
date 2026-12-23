@@ -572,13 +572,11 @@ def _laufzeit_dazu(ergebnis: dict, email: str, art: str = "verfassen", bestand: 
     alt = [z for z in zeilen if z["lage"] == al.VERALTET]
     ergebnis["laufzeit"] = zeilen
     if alt:
-        z = alt[0]
-        tag = str(z["zuletzt"])[:10].split("-")
-        datum = f"{tag[2]}.{tag[1]}." if len(tag) == 3 else ""
-        satz = (f"Outlook führt veralteten Code aus: {al.kurz(alt)} statt {z['gateway']}"
-                f"{' (Abruf ' + datum + ')' if datum else ''}. {al.NEUSTART}")
-        ergebnis["detail"] = f"{ergebnis['detail']} {satz}" if ergebnis["status"] == "warn" \
-            else f"Manifest {ergebnis['detail'].replace(' — aktuell', '')}, aber {satz[0].lower() + satz[1:]}"
+        # Je Outlook ein eigener Satz: Datum und Gateway-Fassung gehören zu SEINER Meldung.
+        satz = " ".join([al.satz_veraltet(z) for z in alt]
+                        + list(dict.fromkeys(al.abhilfe(z["client"]) for z in alt)))
+        davor = ergebnis["detail"].replace(" — aktuell", "").rstrip(".")
+        ergebnis["detail"] = f"{'Manifest ' if davor[:1].isdigit() else ''}{davor}. {satz}"
         if ergebnis["status"] in ("ok", "info"):
             ergebnis["status"] = "warn"
     elif art == "verfassen" and all(z["lage"] == al.AKTUELL for z in zeilen):

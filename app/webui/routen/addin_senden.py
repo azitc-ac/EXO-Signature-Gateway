@@ -360,6 +360,7 @@ _OPTIONEN_SEITE = """
 </div>
 </div>
 <div class="erklaerung" style="margin-left:0">Je Nachricht legst du es mit den Knöpfen „Verschlüsseln“ und „Signieren“ im Menüband fest.</div>
+<div id="info"></div>
 """
 
 
@@ -369,6 +370,8 @@ async def senden_optionen():
     return HTMLResponse(
         content=_seite(_OPTIONEN_SEITE + f'<script src="/static/addin_dialog.js?v={config_version()}"></script>'
                        f'<script src="/static/hinweis_schalter.js?v={config_version()}"></script>'
+                       f'<link rel="stylesheet" href="/static/addin_info.css?v={config_version()}">'
+                       f'<script src="/static/addin_info.js?v={config_version()}"></script>'
                        f'<script src="/static/senden_optionen.js?v={config_version()}"></script>',
                        thema=True),
         headers={"Cache-Control": _NO_STORE})

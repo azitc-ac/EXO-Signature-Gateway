@@ -280,6 +280,13 @@
     "name": "api_acme_reply_method_set"
   },
   {
+    "pfad": "/api/addin/info",
+    "methoden": [
+      "GET"
+    ],
+    "name": "addin_info"
+  },
+  {
     "pfad": "/api/addin/meldung",
     "methoden": [
       "OPTIONS"

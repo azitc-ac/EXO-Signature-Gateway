@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.121 — 2026-12-23 — Bereich „Info“ in den Outlook-Add-ins
+
+- In „Signatur einfügen“ und in den S/MIME-Einstellungen steht unten ein Bereich „Info“. Zugeklappt sagt er, ob das Add-in in deinem Outlook aktuell ist oder ob du Outlook neu starten musst. Aufgeklappt zeigt er für jedes deiner Outlooks (PC, Web, Handy) die Fassung und den Tag der letzten Meldung, dazu die heutige Fassung des Gateways und die Fassung des Manifests.
+- Der Postfach-Status nennt bei veraltetem Add-in-Code jetzt den Tag der Meldung und die Fassung, die das Gateway an diesem Tag hatte. Bisher las sich die zweite Zahl wie die heutige Fassung.
+
+**Zu tun:** Nichts. Die Add-ins musst du nicht aktualisieren.
+
 ## v1.17.120 — 2026-12-23 — Ausfallschutz: ein Knopf für die Passphrase; Enter in Kennwortfeldern
 
 - In allen Kennwortfeldern löst Enter jetzt den Knopf daneben aus, zum Beispiel „Entsperren“ beim Ausfallschutz. Ein gesperrter Knopf bleibt gesperrt.

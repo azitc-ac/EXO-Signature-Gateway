@@ -139,7 +139,11 @@
   el('o-hinweise').addEventListener('change', hinweiseSchalten);
   el('anmelden').addEventListener('click', anmelden);
 
+  // „Info“ unten: Fassung dieses Add-ins in Outlook, mit derselben Anmeldung. Fehlt der Baustein, läuft alles andere weiter.
+  var info = window.ExoInfo ? ExoInfo.einsetzen(el('info'), 'senden', kopfHolen) : null;
+
   function start() {
+    if (info) info.laden();
     status('Lade …', 'laeuft');
     aufrufen('GET').then(function (d) { status('', ''); zeigen(d); },
       function (e) {

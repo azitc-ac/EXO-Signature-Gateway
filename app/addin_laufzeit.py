@@ -68,7 +68,46 @@ SENDEN = "-senden"
 # Ab hier gilt der Start des Verfassen-Add-ins (Ereignis bis Abruf, samt Anmeldung) als auffällig.
 START_AUFFAELLIG_MS = 10_000
 
-NEUSTART = "Outlook ganz beenden und neu starten; der Stand ändert sich beim nächsten Abruf."
+# Outlook nennt nur die Art des Programms (Office.PlatformType), nicht das Gerät; „OfficeOnline“ ist Outlook im
+# Web UND das neue Outlook für Windows (MS Learn, Office.PlatformType).
+# Art → (Name in der Anzeige, was gegen alten Code hilft, dasselbe in drei Worten).
+_NEUSTART = ("Outlook ganz beenden und neu starten.", "Outlook neu starten")
+_APP = ("Outlook-App ganz beenden und neu öffnen.", "Outlook-App neu öffnen")
+CLIENTS = {
+    "PC": ("PC", *_NEUSTART),
+    "Mac": ("Mac", *_NEUSTART),
+    "OfficeOnline": ("Web oder neues Outlook",
+                     "Im Browser die Seite neu laden; das neue Outlook beenden und neu starten.", "Outlook neu laden"),
+    "iOS": ("iPhone/iPad", *_APP),
+    "Android": ("Android", *_APP),
+}
+TESTKOPIE = "-test"                # Testkopie des Senden-Add-ins (addin_senden.senden_testkopie_xml)
+
+
+def _client(client: str) -> tuple[str, str, str]:
+    kern = client.removesuffix(TESTKOPIE)
+    name, abhilfe, kurz_ = CLIENTS.get(kern) or (kern, *_NEUSTART)
+    return (name + ", Testkopie" if kern != client else name), abhilfe, kurz_
+
+
+def client_name(client: str) -> str:
+    return _client(client)[0]
+
+
+def abhilfe(client: str) -> str:
+    """Was der Nutzer tut, damit dieses Outlook den heutigen Code lädt."""
+    return _client(client)[1]
+
+
+def abhilfe_kurz(client: str) -> str:
+    return _client(client)[2]
+
+
+def satz_veraltet(z: dict) -> str:
+    """Der Befund zu EINEM Outlook mit altem Code. Beide Zahlen gelten für den Tag der Meldung: `gateway` ist die
+    Fassung, die das Gateway DAMALS hatte, nicht die heutige — deshalb steht das Datum im selben Satz."""
+    return (f"Outlook ({client_name(z['client'])}) führte am {settings_store.ortsdatum(z['zuletzt'])[:6]} noch Code "
+            f"der Fassung {z['js']} aus, das Gateway hatte da schon {z['gateway']}.")
 
 
 def _jetzt() -> datetime:
@@ -103,6 +142,11 @@ def _schluessel(adresse: str) -> str:
     if not a or "@" not in a or len(a) > 254:
         return ""
     return mailbox_match.match_sender_key(settings_store.get("MAILBOX_CONFIG") or {}, a) or ""
+
+
+def betreut(adresse: str) -> bool:
+    """Wird für dieses Postfach überhaupt gemessen?"""
+    return bool(_schluessel(adresse))
 
 
 _SCHEMA = (
@@ -247,8 +291,8 @@ def gesehen(adresse: str, client: str, js, jetzt: datetime | None = None,
     pf = _schluessel(adresse)
     if not pf:
         return False
-    client = "".join(z for z in str(client or "unbekannt") if z.isascii() and (z.isalnum() or z in "._-"))[:20] \
-        or "unbekannt"
+    client = "".join(z for z in str(client or "unbekannt") if z.isascii() and (z.isalnum() or z in "._-"))[:30] \
+        or "unbekannt"      # Platz für „OfficeOnline-test-senden“: gekürzt fehlte die Endung SENDEN
     jetzt = jetzt or _jetzt()
     gw = gateway or _gateway()
     heute = jetzt.date().isoformat()
@@ -428,6 +472,7 @@ def uebersicht(jetzt: datetime | None = None) -> dict:
     for pf, c, js, gw, zuletzt in rows:
         if lage(js, gw, heute) == VERALTET:
             je_pf.setdefault(pf, []).append({"client": c, "js": js, "gateway": gw, "zuletzt": zuletzt})
+            je_pf[pf][-1]["satz"] = satz_veraltet(je_pf[pf][-1])
     zeilen = []
     for pf, alt in je_pf.items():
         alt.sort(key=lambda z: z["zuletzt"], reverse=True)

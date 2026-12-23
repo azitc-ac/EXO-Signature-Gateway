@@ -75,9 +75,9 @@ def test_gemessener_code_je_add_in_getrennt(werte):
     _melden(werte, "PC", jetzt, jetzt)                      # Verfassen: aktuell
     _melden(werte, "PC" + al.SENDEN, "1.0.1", "1.0.2")      # Senden: Outlook führt ältere Fassung aus
     r = _pruefen(SENDEN_V, email=MAIL)
-    assert r["senden"]["status"] == "warn" and "veralteten Code" in r["senden"]["detail"], r["senden"]
-    assert "PC 1.0.1" in r["senden"]["detail"]
-    assert r["verfassen"]["status"] != "warn" or "veralteten Code" not in r["verfassen"]["detail"]
+    assert r["senden"]["status"] == "warn" and "noch Code der Fassung 1.0.1" in r["senden"]["detail"], r["senden"]
+    assert "Outlook (PC)" in r["senden"]["detail"]
+    assert "noch Code der Fassung" not in r["verfassen"]["detail"]
     assert [z["client"] for z in r["senden"]["laufzeit"]] == ["PC"]
     assert all(not z["client"].endswith("senden") for z in r["verfassen"].get("laufzeit", []))
 

@@ -26,11 +26,12 @@
   {% if addin_laufzeit.postfaecher %}
   <div id="addin-laufzeit" role="status" style="background:#fffbeb;border:1px solid #fcd34d;color:#92400e;border-radius:6px;padding:10px 12px;margin:0 0 12px;font-size:13px">
     <b>{{ anzahl(addin_laufzeit.postfaecher, 'Postfach', 'Postfächer') }} mit veraltetem Add-in-Code.</b>
-    Outlook führt dort eine ältere Fassung der Laufzeit aus als das Gateway ({{ addin_laufzeit.gateway }}); neue Funktionen fehlen,
-    bis Outlook ganz beendet und neu gestartet wird. Der Eintrag verschwindet beim nächsten Abruf mit dem neuen Stand.
+    Outlook lief dort bei der letzten Meldung mit einer älteren Fassung als das Gateway an diesem Tag. Neue Funktionen fehlen,
+    bis Outlook ganz beendet und neu gestartet wird (im Browser: Seite neu laden). Heute hat das Gateway {{ addin_laufzeit.gateway }}.
+    Der Eintrag verschwindet, sobald sich Outlook mit dem neuen Stand meldet.
     <ul style="margin:6px 0 0;padding-left:18px">
       {% for z in addin_laufzeit.eintraege %}
-      <li><span style="font-family:monospace">{{ z.adresse }}</span> – {% for c in z.clients %}{{ c.client }} {{ c.js }} (Abruf {{ c.zuletzt|ortszeit }}){{ ", " if not loop.last }}{% endfor %}</li>
+      <li><span style="font-family:monospace">{{ z.adresse }}</span> – {% for c in z.clients %}{{ c.satz }}{{ " " if not loop.last }}{% endfor %}</li>
       {% endfor %}
     </ul>
   </div>

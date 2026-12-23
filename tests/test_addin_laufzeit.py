@@ -146,8 +146,35 @@ def test_status_wird_bei_veraltetem_code_zur_warnung(stand):
     al.gesehen(PF, "PC", "1.15.67", gateway="1.15.84")
     r = health_check._laufzeit_dazu(_ok(), PF)
     assert r["status"] == "warn"
-    assert "PC 1.15.67" in r["detail"] and "1.15.84" in r["detail"] and "neu starten" in r["detail"]
+    tag = settings_store.ortsdatum(al.stand_je_client(PF)[0]["zuletzt"])[:6]
+    # Die zweite Zahl ist die Gateway-Fassung am Tag der Meldung, nicht die heutige (hier 1.15.87).
+    assert r["detail"] == (f"Manifest 1.11.59. Outlook (PC) führte am {tag} noch Code der Fassung 1.15.67 aus, das "
+                           "Gateway hatte da schon 1.15.84. Outlook ganz beenden und neu starten."), r["detail"]
     assert "— aktuell" not in r["detail"], "die alte OK-Aussage darf nicht neben der Warnung stehen"
+
+
+def test_status_nennt_je_outlook_datum_und_damalige_gateway_fassung(stand):
+    jetzt = datetime.now(timezone.utc)
+    al.gesehen(PF, "PC", "1.15.60", jetzt - timedelta(days=3), gateway="1.15.80")
+    al.gesehen(PF, "Mac", "1.15.67", jetzt, gateway="1.15.84")
+    d = health_check._laufzeit_dazu(_ok(), PF)["detail"]
+    assert "Outlook (Mac)" in d and "1.15.67 aus, das Gateway hatte da schon 1.15.84." in d
+    assert "Outlook (PC)" in d and "1.15.60 aus, das Gateway hatte da schon 1.15.80." in d
+    assert d.count("Outlook ganz beenden und neu starten.") == 1, d
+
+
+def test_status_ohne_manifestfassung_nennt_kein_manifest(stand):
+    al.gesehen(PF, "PC", "1.15.67", gateway="1.15.84")
+    r = health_check._laufzeit_dazu(health_check._make_result("info", "Exchange meldet dem Postfach keine Fassung"), PF)
+    assert r["detail"].startswith("Exchange meldet dem Postfach keine Fassung. Outlook (PC) führte am ")
+
+
+def test_testkopie_des_senden_add_ins_im_web_bleibt_beim_senden(stand):
+    """„OfficeOnline-test-senden“ hat 24 Zeichen; gekürzt erschiene die Meldung beim Verfassen-Add-in."""
+    al.gesehen(PF, "OfficeOnline" + al.TESTKOPIE + al.SENDEN, "1.15.87", gateway="1.15.87")
+    assert al.stand_je_client(PF) == []
+    assert [z["client"] for z in al.stand_je_client(PF, art="senden")] == ["OfficeOnline-test"]
+    assert al.client_name("OfficeOnline-test") == "Web oder neues Outlook, Testkopie"
 
 
 def test_status_bleibt_ok_mit_gemessenem_stand_wenn_aktuell(stand):
@@ -270,5 +297,6 @@ def test_uebersicht_zaehlt_nur_veraltete_postfaecher(stand):
     al.gesehen(PF, "OfficeOnline", "1.15.84", gateway="1.15.84")
     u = al.uebersicht()
     assert u["postfaecher"] == 1 and [c["client"] for c in u["eintraege"][0]["clients"]] == ["PC"]
+    assert "1.15.67 aus, das Gateway hatte da schon 1.15.84." in u["eintraege"][0]["clients"][0]["satz"]
     al.gesehen(PF, "PC", "1.15.87", gateway="1.15.87")
     assert al.uebersicht()["postfaecher"] == 0

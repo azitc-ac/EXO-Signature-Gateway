@@ -1,0 +1,25 @@
+/* Bereich „Info“ in den Aufgabenbereichen der Add-ins (addin_info.js). Farben je Zustand, hell und dunkel;
+   data-theme setzt addin_thema.js. */
+.exo-info { margin: 14px 0 0; padding: 8px 0 0; border-top: 1px solid #e2e8f0; font-size: 12px; line-height: 1.45; color: #334155; overflow-wrap: anywhere; }
+.exo-info > summary { margin: 0; cursor: pointer; font-size: 12px; color: #64748b; }
+.exo-info-inhalt { padding: 8px 0 0; }
+.exo-info-outlook { margin: 0 0 8px; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 6px; background: #f8fafc; }
+.exo-info-name { font-weight: 600; }
+.exo-info-hier { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; background: #dbeafe; color: #1e40af; font-size: 11px; font-weight: 400; }
+.exo-info-satz { margin: 3px 0 0; }
+.exo-info-inhalt > .exo-info-satz { margin: 0 0 8px; }
+.exo-info-klein { margin: 4px 0 0; font-size: 11px; color: #64748b; }
+.exo-info [data-zustand="ohne"], .exo-info [data-zustand="seit_update"], .exo-info [data-zustand="neuer"] { color: #64748b; }
+.exo-info [data-zustand="aktuell"] { color: #166534; }
+.exo-info [data-zustand="veraltet"] { color: #92400e; font-weight: 600; }
+.exo-info [data-zustand="fehler"] { color: #991b1b; }
+
+[data-theme="dark"] .exo-info { border-top-color: #334155; color: #cbd5e1; }
+[data-theme="dark"] .exo-info > summary { color: #94a3b8; }
+[data-theme="dark"] .exo-info-outlook { background: #1e293b; border-color: #334155; }
+[data-theme="dark"] .exo-info-hier { background: #1e3a5f; color: #93c5fd; }
+[data-theme="dark"] .exo-info-klein { color: #94a3b8; }
+[data-theme="dark"] .exo-info [data-zustand="ohne"], [data-theme="dark"] .exo-info [data-zustand="seit_update"], [data-theme="dark"] .exo-info [data-zustand="neuer"] { color: #94a3b8; }
+[data-theme="dark"] .exo-info [data-zustand="aktuell"] { color: #86efac; }
+[data-theme="dark"] .exo-info [data-zustand="veraltet"] { color: #fde68a; }
+[data-theme="dark"] .exo-info [data-zustand="fehler"] { color: #fca5a5; }
