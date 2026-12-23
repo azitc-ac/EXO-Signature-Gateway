@@ -274,6 +274,50 @@ async def api_logs_search(q: str = "", time_from: str = "", time_to: str = "",
     return JSONResponse({"results": results, "count": len(results)})
 
 
+@router.get("/mails", response_class=HTMLResponse)
+async def mails_page(request: Request, user: str = Depends(_require_admin)):
+    """Protokolle → Mails: die einzelnen Mails mit Suche. Lädt ihre Zeilen über /api/audit/suche."""
+    from datetime import datetime, timedelta
+    heute = datetime.now(settings_store.anzeige_zone())
+    tage = int(settings_store.get("LOG_RETENTION_DAYS") or 90)
+    return templates.TemplateResponse(
+        request=request, name="mails.html", context={
+            "active": "mails", "gateway_name": _gateway_name(),
+            "heute": heute.strftime("%Y-%m-%d"),
+            "vor_7": (heute - timedelta(days=6)).strftime("%Y-%m-%d"),
+            "vor_30": (heute - timedelta(days=29)).strftime("%Y-%m-%d"),
+            "tage": tage,
+            "tage_lang": max(tage, int(settings_store.get("KRYPTO_LOG_RETENTION_DAYS") or 0)),
+        })
+
+
+@router.get("/api/audit/suche")
+async def api_audit_suche(q: str = "", von: str = "", bis: str = "", tag: str = "", stunde: int | None = None,
+                          ergebnis: str = "", vor: str = "", _user: str = Depends(_require_admin)):
+    """Eine Seite des Reiters „Mails“ (mail_audit.suchen). `gesamt` nur auf der ersten Seite und ohne Suchwort —
+    dann zählt ein Index; mit Suchwort müsste jede Zeile des Zeitraums gelesen werden."""
+    import json as _json
+    import mail_audit as _audit_mod
+    zeit = {"date": tag, "date_from": von, "date_to": bis,
+            "stunde": stunde if stunde is not None and 0 <= stunde <= 23 else None}
+
+    def _lesen():
+        d = _audit_mod.suchen(text=q[:200], action=ergebnis, vor=vor, **zeit)
+        d["gesamt"] = None if (q.strip() or vor) else _audit_mod.count_events(action=ergebnis, **zeit)
+        return d
+    try:
+        # Im Thread: Eine Suche ohne Treffer liest bis zu zwei Sekunden lang.
+        d = await asyncio.to_thread(_lesen)
+    except ValueError:
+        raise HTTPException(400, "Datum ungültig")
+    for e in d["events"]:
+        try:
+            e["recipients"] = _json.loads(e["recipients"] or "[]")
+        except ValueError:
+            e["recipients"] = []
+    return d
+
+
 @router.get("/api/audit/events")
 async def api_audit_events(
     request: Request,

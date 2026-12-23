@@ -23,41 +23,30 @@
     </div>
     {% endif %}
 
-    {% if sso_available and sso_host_matches %}
+    {# Ohne Entra-Admins ist das Kennwort der einzige Weg: kein gesperrter Microsoft-Knopf darüber. #}
+    {% if not sso_configured %}
+    <p class="hint" id="login-kennwort-hinweis" style="text-align:center;margin-bottom:16px">Melde dich mit dem Kennwort der Weboberfläche an.
+      Die Anmeldung mit Microsoft richtest du danach ein.</p>
+    {% elif sso_available and sso_host_matches %}
     <button type="button" id="btn-ms-login" class="btn primary"
       style="display:block;width:100%;text-align:center;margin-bottom:8px;box-sizing:border-box"
-      onclick="startSsoLogin()"
-      {% if not sso_configured %}disabled title="Noch keine Entra-Admins konfiguriert"{% endif %}>
+      onclick="startSsoLogin()">
       Mit Microsoft anmelden
     </button>
-    {% if not sso_configured %}
-    <p class="hint" style="text-align:center">Noch keine Entra-Admins konfiguriert — bitte Einrichtung abschließen.</p>
-    {% endif %}
-
-    <div id="sso-paste-section" style="display:none;margin-top:14px;padding-top:14px;border-top:1px solid #e2e8f0">
-      <p style="font-size:12px;color:#64748b;margin:0 0 10px 0">
-        Falls der Login-Tab eine Verbindungsfehler-Seite zeigt: kopiere die komplette URL aus der Adressleiste und füge sie hier ein.
-      </p>
-      <input type="text" id="sso-paste-url" aria-label="Adresse aus der Adressleiste"
-        placeholder="https://{{ sso_external_host }}/auth/callback?code=…"
-        style="width:100%;box-sizing:border-box;font-family:monospace;font-size:11px;margin-bottom:8px" autocapitalize="off" autocorrect="off" spellcheck="false">
-      <div id="sso-paste-error" class="alert error" style="display:none;margin-bottom:8px"></div>
-      <button type="button" class="btn primary" style="width:100%" onclick="submitSsoPaste()">Anmelden</button>
-    </div>
-    {% elif sso_available and not sso_host_matches %}
+    {% elif sso_available %}
     <p class="hint" style="text-align:center;margin-bottom:4px">
       Microsoft-Login ist nur über
       <a href="https://{{ sso_external_host }}/" target="_blank">{{ sso_external_host }}</a>
       verfügbar.
     </p>
     {% else %}
-    <p class="hint" style="text-align:center;margin-bottom:16px">Keine Bootstrap-App konfiguriert — nach der Anmeldung die Einrichtung abschließen.</p>
+    <p class="hint" style="text-align:center;margin-bottom:16px">Die Anmeldung mit Microsoft ist gerade nicht eingerichtet. Melde dich mit dem Kennwort an.</p>
     {% endif %}
 
     {# Ohne Entra-Admins (Erstanmeldung) ist das Kennwort der einzige Weg — dann
        offen und so benannt, nicht zugeklappt im „Notfall-Zugang“. #}
     {% set nur_kennwort = not sso_configured %}
-    <details id="lokal-zugang" style="margin-top:20px" {% if not sso_host_matches or nur_kennwort %}open{% endif %}>
+    <details id="lokal-zugang" style="margin-top:20px" {% if not sso_host_matches or not sso_available or nur_kennwort %}open{% endif %}>
       <summary style="font-size:12px;color:#888;cursor:pointer;user-select:none;text-align:center">
         {% if nur_kennwort %}Anmeldung mit dem Kennwort der Weboberfläche{% elif sso_host_matches %}Notfall-Zugang{% else %}Lokaler Zugang{% endif %}
       </summary>
@@ -67,7 +56,7 @@
           <div class="pw-wrap" style="display:block"><input type="password" id="local-pw" style="width:100%" autocomplete="current-password" onkeydown="if(event.key==='Enter')localLogin()"><button type="button" class="pw-eye" tabindex="-1" onmousedown="showPw('local-pw')" onmouseup="hidePw('local-pw')" onmouseleave="hidePw('local-pw')" ontouchstart="event.preventDefault();showPw('local-pw')" ontouchend="hidePw('local-pw')">&#128065;</button></div>
         </div>
         <div id="local-error" class="alert error" style="display:none;margin-bottom:8px"></div>
-        <button type="button" class="btn secondary" style="width:100%" onclick="localLogin()">Anmelden</button>
+        <button type="button" class="btn {{ 'primary' if nur_kennwort else 'secondary' }}" style="width:100%" onclick="localLogin()">Anmelden</button>
       </div>
     </details>
   </div>
@@ -87,20 +76,6 @@ async function startSsoLogin() {
   // Same-tab navigation — der Button erscheint nur, wenn der
   // aktuelle Host = SSO-Host ist, daher kommt der Callback sicher hierher zurück.
   window.location.href = data.auth_url;
-}
-
-async function submitSsoPaste() {
-  const url = feldWert('sso-paste-url');
-  const errEl = document.getElementById('sso-paste-error');
-  errEl.style.display = 'none';
-  if (!url) { errEl.textContent = 'Bitte URL einfügen'; errEl.style.display = 'block'; return; }
-  const btn = document.querySelector('#sso-paste-section .btn.primary');
-  // Bei Erfolg gesperrt lassen: Die Seite wechselt gleich.
-  const d = await knopfAktion(btn, 'Verarbeite…', () => postJSON('/api/auth/sso-paste', {url}),
-                              {gesperrtLassen: true});
-  if (d.ok) { window.location.href = ANMELDE_ZIEL; return; }
-  errEl.textContent = errText(d);
-  errEl.style.display = 'block';
 }
 
 async function localLogin() {

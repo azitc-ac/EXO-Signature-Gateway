@@ -78,7 +78,7 @@ def _zeilenbau(text: str) -> list[str]:
 
 # (Datei, Renderer) je Liste — der Test zählt die <td>-Zeilen, damit eine
 # umbenannte Funktion nicht still ins Leere prüft.
-RENDERER = [("dashboard.html", "renderAuditTable", 6), ("relay.html", "protokollLaden", 6),
+RENDERER = [("mails.html", "mailsZeigen", 6), ("relay.html", "protokollLaden", 6),
             ("relay.html", "zeichneAbgewiesen", 7), ("settings_routing.html", "coexVorgaengeZeigen", 5),
             ("smime.html", "loadPortalAdmin", 7), ("advanced.html", "loadHeldMails", 6)]
 

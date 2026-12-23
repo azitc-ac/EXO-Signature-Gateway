@@ -47,7 +47,6 @@ ERLAUBT_OHNE_ANMELDUNG: dict[str, str] = {
     "/auth/id-callback":      "Rückweg des Implicit-id_token-Logins (Nutzer noch nicht angemeldet; das Token wird IM Handler signaturgeprüft)",
     "/auth/login/microsoft":  "Beginn der Entra-Anmeldung",
     "/api/auth/sso-url":      "Adresse für den Anmeldedialog des Add-ins",
-    "/api/auth/sso-paste":    "Rückgabe des Merkmals aus dem Anmeldedialog",
 
     # ── Prüft die Anmeldung SELBST im Rumpf, nicht per Depends.
     "/log/stream":  "eigene Token-Prüfung (_check_log_token) — 401 bei ungültigem Token",
@@ -373,6 +372,8 @@ def test_editor_liste_enthaelt_nichts_verwaistes():
     "/api/mailboxes/save",
     "/api/admin-users",
     "/api/audit/events",
+    "/api/audit/suche",
+    "/mails",
     "/api/system/log-tail",
     "/settings",
 ])

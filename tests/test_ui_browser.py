@@ -3653,7 +3653,7 @@ def test_uebersicht_zeigt_nur_zeilen_die_hier_gelten(seite):
         pg = seite("/", breite=1280)
         pg.wait_for_load_state("domcontentloaded")
         z = pg.evaluate(zeilen)
-        assert "davon Stapel verhindert" in z and "Verarbeitet" in z and "Fehler (Gateway)" in z
+        assert "davon doppelte Signatur verhindert\xa0ⓘ" in z and "Verarbeitet" in z and "Fehler (Gateway)" in z
         # v1.12.149: Graph sendMail nur in Graph-Modi, Key Vault nur mit Vault
         for weg in ("S/MIME signiert", "Add-in-Signatur ersetzt", "Abwesenheitsantworten (Gateway)",
                     "Graph sendMail (zugestellt)", "davon über Key Vault"):
@@ -3853,7 +3853,7 @@ def test_vorschau_links_oeffnen_im_neuen_tab(seite):
 
 # ── Mail-Protokoll: einzeilig, Spaltenbreite ziehbar und gemerkt ────────────
 
-def test_mail_protokoll_einzeilig_und_spalten_ziehbar(seite, monkeypatch):
+def test_mail_protokoll_einzeilig_und_spalten_ziehbar(seite):
     """Kein Umbruch im Absender („max.mustermann@bei / spiel.at“): jede Zeile
     gleich hoch (einzeilig), Langes gekürzt mit
     vollem Text im title; die Absenderspalte lässt sich ziehen, die Breite gilt
@@ -3871,26 +3871,20 @@ def test_mail_protokoll_einzeilig_und_spalten_ziehbar(seite, monkeypatch):
     ]
 
     def oeffnen(pg):
-        pg.route("**/api/audit/events*", lambda r: r.fulfill(json={"ok": True, "total": 3, "events": events}))
-        # Monatsansicht (älterer Zeitraum) — aus dem heutigen Datum, kein festes Datum im Test
-        pg.evaluate("() => openAuditModal(new Date().toISOString().slice(0, 7), '')")
-        pg.wait_for_selector("#auditTableBody tr:nth-child(3)")
+        pg.wait_for_selector("#mail-zeilen tr:nth-child(3)")
 
-    import settings_store
-    echt = settings_store.get
-    monkeypatch.setattr(settings_store, "get",
-                        lambda k, *a, **kw: True if k == "SETUP_COMPLETE" else echt(k, *a, **kw))
-    pg = seite("/", breite=1280)
+    pg = seite("/mails", breite=1280, vorher=lambda pg: pg.route("**/api/audit/suche*", lambda r: r.fulfill(
+        json={"events": events, "gesamt": 3, "weiter": "", "durchsucht_ab": ""})))
     oeffnen(pg)
-    hoehen = pg.evaluate("() => [...document.querySelectorAll('#auditTableBody tr')]"
+    hoehen = pg.evaluate("() => [...document.querySelectorAll('#mail-zeilen tr')]"
                          ".map(tr => tr.getBoundingClientRect().height)")
     assert max(hoehen) <= min(hoehen) + 2, f"Zeilen unterschiedlich hoch (Umbruch?): {hoehen}"
-    zelle = pg.evaluate("""() => { const td = document.querySelector('#auditTableBody tr td:nth-child(2)');
+    zelle = pg.evaluate("""() => { const td = document.querySelector('#mail-zeilen tr td:nth-child(3)');
       return {gekuerzt: td.scrollWidth > td.clientWidth, title: td.title}; }""")
     assert zelle["gekuerzt"] and zelle["title"] == lang
-    assert pg.get_attribute("#auditTableBody tr td:nth-child(3)", "title") == an
+    assert pg.get_attribute("#mail-zeilen tr td:nth-child(4)", "title") == an
 
-    th = "#auditTable th[data-spalte=absender]"
+    th = "#mail-tabelle th[data-spalte=absender]"
     vorher = pg.evaluate(f"() => document.querySelector('{th}').getBoundingClientRect().width")
     griff = pg.locator(f"{th} .spalten-griff").bounding_box()
     pg.mouse.move(griff["x"] + griff["width"] / 2, griff["y"] + griff["height"] / 2)
@@ -3906,7 +3900,7 @@ def test_mail_protokoll_einzeilig_und_spalten_ziehbar(seite, monkeypatch):
     oeffnen(pg)
     wieder = pg.evaluate(f"() => document.querySelector('{th}').getBoundingClientRect().width")
     assert abs(wieder - nachher) <= 2, (nachher, wieder)
-    hoehen = pg.evaluate("() => [...document.querySelectorAll('#auditTableBody tr')]"
+    hoehen = pg.evaluate("() => [...document.querySelectorAll('#mail-zeilen tr')]"
                          ".map(tr => tr.getBoundingClientRect().height)")
     assert max(hoehen) <= min(hoehen) + 2, hoehen
     pg.context.close()
@@ -3959,12 +3953,16 @@ def test_uebersicht_eingeklappt_und_diagramme(seite, monkeypatch):
     sichtbar = pg.evaluate("""() => [...document.querySelectorAll('#kz-tabelle tbody tr')]
         .filter(tr => tr.offsetParent !== null).map(tr => tr.cells[0].innerText.trim())""")
     assert "Verarbeitet" in sichtbar and "Fehler (Gateway)" in sichtbar
-    assert "Antworten in Ketten" in sichtbar and "davon Stapel verhindert" in sichtbar
+    assert "S/MIME signiert" in sichtbar and "S/MIME verschlüsselt" in sichtbar
+    # Die Schutzzahlen bleiben mit ihrer Bezugsgröße sichtbar, ihre Einzelzeilen nicht.
+    selbst = next(z for z in sichtbar if z.startswith("Selbstprüfung"))
+    assert "geprüft" in selbst and "ohne Ergebnis" in selbst and "verhindert" in selbst
+    assert not [z for z in sichtbar if z.startswith("Antworten in Ketten")]
     assert pg.evaluate("() => document.querySelectorAll('#kz-tabelle tr.kz-mehr').length") > 0
     assert all(pg.evaluate("() => [...document.querySelectorAll('#kz-tabelle tr.kz-mehr')].map(tr => tr.offsetParent === null)"))
     pg.click("#kz-alle-btn")
     assert pg.inner_text("#kz-alle-btn") == "Weniger Zeilen"
-    assert not any(pg.evaluate("() => [...document.querySelectorAll('#kz-tabelle tr.kz-mehr')].map(tr => tr.offsetParent === null)"))
+    assert not any(pg.evaluate("() => [...document.querySelectorAll('#kz-tabelle tr.kz-mehr:not(.kz-hilfe-zeile)')].map(tr => tr.offsetParent === null)"))
     pg.reload(wait_until="domcontentloaded")                    # Zustand gemerkt
     assert pg.inner_text("#kz-alle-btn") == "Weniger Zeilen"
     # Diagramm gesendet: 3 Stücke (Nullen ohne Bogen), Legende mit Zahlen, Summe
@@ -3978,10 +3976,10 @@ def test_uebersicht_eingeklappt_und_diagramme(seite, monkeypatch):
     # empfangen: leerer Zustand statt leerer Torte
     assert pg.locator('[data-diagramm="Heute empfangen (nur S/MIME)"] svg').count() == 0
     assert "keine S/MIME-Mail" in pg.inner_text('[data-diagramm="Heute empfangen (nur S/MIME)"]')
-    # Klick auf ein Stück öffnet die Liste genau dieser Aktionen
+    # Klick auf ein Stück führt zu „Mails“, gefiltert auf genau diese Aktionen
     anfragen = []
-    pg.route("**/api/audit/events*", lambda r: (anfragen.append(r.request.url),
-                                                 r.fulfill(json={"ok": True, "total": 0, "events": []})))
+    pg.route("**/api/audit/suche*", lambda r: (anfragen.append(r.request.url),
+                                               r.fulfill(json={"events": [], "gesamt": 0, "weiter": "", "durchsucht_ab": ""})))
     # Auf den Bogen klicken, nicht in die Mitte: „verschlüsselt“ beginnt bei 12 Uhr
     # (20 % → 0°…72°), Punkt bei 18° auf dem Ring (viewBox 42, Radius 15.915).
     import math
@@ -3998,19 +3996,24 @@ def test_uebersicht_eingeklappt_und_diagramme(seite, monkeypatch):
     s = box["width"] / 42
     x, y = 21 + 15.915 * math.sin(math.radians(18)), 21 - 15.915 * math.cos(math.radians(18))
     pg.mouse.click(box["x"] + x * s, box["y"] + y * s)
-    pg.wait_for_function("() => document.getElementById('auditModal').style.display === 'block'")
-    assert "action=smime_encrypted%2Csmime_signiert_verschluesselt" in anfragen[-1]
-    assert "S/MIME verschlüsselt" in pg.inner_text("#auditModalTitle")
+    pg.wait_for_url("**/mails?**")
+    pg.wait_for_function("() => document.getElementById('mail-zeilen').children.length > 0")
+    assert "ergebnis=smime_encrypted%2Csmime_signiert_verschluesselt" in anfragen[-1]
+    assert "von=2026-01-02&bis=2026-01-02" in anfragen[-1]
+    assert pg.input_value("#mail-ergebnis") == "smime_encrypted,smime_signiert_verschluesselt"
     pg.context.close()
 
 
-def test_uebersicht_ohne_einklappbares_ohne_knopf(seite, monkeypatch):
+def test_uebersicht_ohne_smime_zeigt_keine_smime_zeilen(seite, monkeypatch):
     import heute_verteilung as hv
     v = {"datum": "2026-01-02", "gesendet": _teile(hv.GESENDET, [0] * 5),
          "empfangen": _teile(hv.EMPFANGEN, [0, 0])}
     pg = _uebersicht(seite, monkeypatch, v, smime_im_jahr=False)
-    assert pg.evaluate("() => document.querySelectorAll('#kz-tabelle tr.kz-mehr').length") == 0
-    assert not pg.is_visible("#kz-alle-btn")
+    # Die Einzelzeilen der Schutzzahlen gibt es immer, der Knopf hat also immer etwas aufzuklappen.
+    assert pg.locator("#kz-tabelle tr", has_text="S/MIME signiert").count() == 0
+    assert pg.is_visible("#kz-alle-btn") and pg.is_visible("#kz-selbst")
+    pg.click("#kz-alle-btn")
+    assert pg.locator("#kz-tabelle tr", has_text="Empfänger-Bilanz: geprüfte Mails").is_visible()
     assert "keine Mail gesendet" in pg.inner_text('[data-diagramm="Heute gesendet"]')
     pg.context.close()
 
@@ -4343,7 +4346,8 @@ def test_protokollkasten_gleicht_nachtraeglich_erscheinende_leiste_aus(seite):
     """Erscheint oberhalb des Kastens nach der ersten Messung etwas (Hinweisleiste, nachgeladene
     Schrift), misst die Seite neu: Gesamthöhe und Kasten bleiben, wie sie ohne die Leiste wären.
     Sonst hängt die Höhe der Seite davon ab, ob die Leiste vor oder nach der ersten Messung kam."""
-    pg = seite("/log", breite=393, hoehe=844)
+    # Hoch genug, dass der Kasten über seiner Mindesthöhe liegt und nachgeben kann.
+    pg = seite("/log", breite=393, hoehe=1000)
     pg.wait_for_timeout(400)
     vorher = pg.evaluate("() => document.documentElement.scrollHeight")
     pg.evaluate("""() => { const d = document.createElement('div'); d.id = 'spaeter-leiste';
@@ -4635,12 +4639,12 @@ def test_alle_treffer_ohne_tippschutz_und_abbrechen_schreibt_nichts(seite):
     pg.context.close()
 
 
-# ── Band „Mails brauchen deine Entscheidung“ + Zeilen der Empfänger-Bilanz ──
+# ── Band der Warteschlange + Zeilen der Empfänger-Bilanz ──
 
 @pytest.mark.parametrize("thema,breite", [("light", 1280), ("dark", 1280), ("light", 320), ("dark", 320)])
 def test_bilanz_band_und_zeilen_sichtbar_ohne_ueberlauf(seite, thema, breite, monkeypatch):
-    """Das Band steht oben, ist lesbar, läuft bei schmaler Anzeige nicht über; die Dashboard-Zeilen der
-    Empfänger-Bilanz erscheinen immer, auch mit 0. Mit DURCHSICHT_DIR=<Ordner> entstehen Bilder."""
+    """Das Band steht oben, ist lesbar, läuft bei schmaler Anzeige nicht über; die Zusammenfassung der
+    Empfänger-Bilanz erscheint immer, auch mit 0, die Einzelzeilen hinter „Alle Zeilen“. Mit DURCHSICHT_DIR=<Ordner> entstehen Bilder."""
     import held_mails
     import settings_store
     echt = settings_store.get
@@ -4652,10 +4656,13 @@ def test_bilanz_band_und_zeilen_sichtbar_ohne_ueberlauf(seite, thema, breite, mo
     try:
         pg = seite("/", breite=breite, thema=thema)
         assert "/setup" not in pg.url, "Übersicht nicht erreicht"
-        band = pg.locator("#bilanz-banner")
+        band = pg.locator("#warteschlange-banner")
         assert band.is_visible()
         assert "unklarem Zustellstatus" in band.inner_text()
         assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "Seite läuft über"
+        selbst = pg.locator("#kz-selbst")
+        assert selbst.is_visible() and "ohne Ergebnis" in selbst.inner_text()
+        pg.click("#kz-alle-btn")
         for zeile in ("Empfänger-Bilanz: geprüfte Mails", "davon Empfänger ohne Ergebnis"):
             assert pg.locator("#kz-tabelle tr", has_text=zeile).first.is_visible(), f"Zeile fehlt: {zeile}"
         ziel = os.environ.get("DURCHSICHT_DIR")
@@ -4737,6 +4744,7 @@ def test_dashboard_zahlenzeile_erklaerung_klappt_beim_klick_auf(seite, thema, br
     pg.wait_for_load_state("networkidle")
     assert pg.evaluate("() => document.querySelectorAll('.kz-hilfe-knopf').length") >= 2
     kopf = pg.locator(".kz-hilfe-knopf", has_text="Empfänger-Bilanz: geprüfte Mails")
+    pg.click("#kz-alle-btn")
     text = pg.locator("tr.kz-hilfe-zeile .kz-hilfe-text", has_text="Steht hier 0, obwohl Post läuft")
     assert not text.is_visible(), "Erklärung muss zu Beginn verborgen sein"
     assert kopf.get_attribute("aria-expanded") == "false"

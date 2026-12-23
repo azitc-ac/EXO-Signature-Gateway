@@ -43,9 +43,12 @@
     </script>
 </head>
 <body>
+    {# Anmeldeseite: Menü, Zustand und Konto gibt es erst nach der Anmeldung. Die Elemente bleiben verborgen
+       stehen, weil die Skripte darunter sie ansprechen. #}
+    {% set _gast = anmeldeseite | default(false) %}
     <nav id="main-nav">
         <a href="/" class="nav-brand">{{ gateway_name or 'EXO Signature Gateway' }} <span class="nav-version">v{{ version }}</span></a>
-        <button class="nav-toggle" id="nav-toggle" onclick="toggleMobileNav()" aria-label="Menü">
+        <button class="nav-toggle" id="nav-toggle"{% if _gast %} hidden{% endif %} onclick="toggleMobileNav()" aria-label="Menü">
             <span></span><span></span><span></span>
         </button>
         <div class="nav-links" id="nav-links">
@@ -64,7 +67,9 @@
                 {# „Kampagnen" ist kein eigener Hauptpunkt mehr, sondern ein
                    Unterreiter von „Signaturen" (_nav_signaturen.html) — daher
                    färbt die Kampagnen-Seite denselben Hauptpunkt ein. #}
+                {% if not _gast %}
                 <li><a href="/template" class="{% if active in ('template', 'preview', 'kampagnen') %}active{% endif %}">Signaturen</a></li>
+                {% endif %}
                 {% if _role == 'admin' %}
                 <li><a href="/mailboxes" class="{% if active == 'mailboxes' %}active{% endif %}">Postfächer</a></li>
                 {% if abwesenheit_aktiv() %}
@@ -78,7 +83,7 @@
                 <li><a href="/notbetrieb" class="{% if active == 'notbetrieb' %}active{% endif %}">EXO-Ausfallschutz <span style="display:inline-block;font-size:10px;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:4px;padding:1px 6px;margin-left:4px;vertical-align:middle">PREVIEW</span></a></li>
                 {% endif %}
                 <li><a href="/settings" class="{% if active in ('settings', 'settings-signature', 'settings-smime', 'settings-connect', 'settings-routing', 'settings-dmarc', 'setup', 'advanced', 'debug', 'backup') %}active{% endif %}">Einstellungen</a></li>
-                <li><a href="/log" class="{% if active == 'log' %}active{% endif %}">Protokolle</a></li>
+                <li><a href="/mails" class="{% if active in ('mails', 'log') %}active{% endif %}">Protokolle</a></li>
                 {% endif %}
             </ul>
         </div>
@@ -125,11 +130,11 @@
         </div>
         {% endif %}
         <button id="theme-toggle" onclick="toggleTheme()" title="Hell/Dunkel wechseln" aria-label="Theme wechseln">☾</button>
-        <span id="nav-online" style="display:flex;align-items:center;gap:5px;font-size:12px;color:rgba(255,255,255,0.75);white-space:nowrap;padding:0 8px;flex-shrink:0">
+        <span id="nav-online"{% if _gast %} hidden{% endif %} style="display:flex;align-items:center;gap:5px;font-size:12px;color:rgba(255,255,255,0.75);white-space:nowrap;padding:0 8px;flex-shrink:0">
             <span id="nav-dot" style="width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0;transition:background 0.4s"></span>
             <span id="nav-status-text" class="nav-online-text">online</span>
         </span>
-        <div id="user-badge" style="position:relative;flex-shrink:0;margin:0 6px">
+        <div id="user-badge"{% if _gast %} hidden{% endif %} style="position:relative;flex-shrink:0;margin:0 6px">
           <button id="user-initials-btn" onclick="toggleUserTooltip(event)"
             style="width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,0.18);
                    border:1.5px solid rgba(255,255,255,0.4);color:white;font-size:11px;font-weight:700;
@@ -193,32 +198,32 @@
       // tests/test_aktion_marke.py prüft, dass jede Aktion des Servers hier steht.
       const AKTIONEN = {
         signed:             ['Signiert',       'signiert'],
-        smime_signed:       ['S/MIME sign.',   'smime'],
-        smime_encrypted:    ['S/MIME enc.',    'verschluesselt'],
-        smime_decrypted:    ['S/MIME dec.',    'entschluesselt'],
-        smime_signiert_empfangen: ['S/MIME sign. ein', 'smime'],
-        portal:             ['Portal',         'smime'],
-        auto_submitted:     ['Auto-Submit',    'neutral'],
+        smime_signed:       ['Mit S/MIME signiert',   'smime'],
+        smime_encrypted:    ['Verschlüsselt',    'verschluesselt'],
+        smime_decrypted:    ['Entschlüsselt',    'entschluesselt'],
+        smime_signiert_empfangen: ['Signierte Mail empfangen', 'smime'],
+        portal:             ['Über das Portal', 'smime'],
+        auto_submitted:     ['Automatische Mail',    'neutral'],
         calendar:           ['Kalender',       'neutral'],
         durchgereicht:      ['Durchgereicht',  'neutral'],
         internal_only_skip: ['Nur intern',     'neutral'],
-        nogw_durchgereicht: ['durchgereicht wegen #nogw', 'neutral'],
-        fallback:           ['Fallback',       'warnung'],
+        nogw_durchgereicht: ['Durchgereicht wegen #nogw', 'neutral'],
+        fallback:           ['Original zugestellt', 'warnung'],
         held:               ['Warteschlange',  'warnung'],
         error:              ['Fehler',         'fehler'],
         tenant_weitergeleitet: ['Weitergeleitet', 'neutral'],
         tenant_schleife:    ['Schleife',       'fehler'],
         tenant_fremd:       ['Fremder Tenant', 'fehler'],
         relay_abgelehnt:    ['Abgewiesen',     'fehler'],
-        smime_encrypt_fehler: ['Verschl. fehlgeschl.', 'fehler'],
+        smime_encrypt_fehler: ['Verschlüsselung fehlgeschlagen', 'fehler'],
         regel_probe:        ['Regelprobe',     'neutral'],
         duplikat_unterdrueckt: ['Doppelt, nicht erneut', 'neutral'],
         zugestellt_vor_neustart: ['Zugestellt (nachgetragen)', 'neutral'],
         verzoegert_zugestellt: ['Verzögert zugestellt', 'neutral'],
         // eigene Aktion, damit Zahl und Liste der Übersicht sich decken
-        smime_signiert_verschluesselt: ['S/MIME sign.+enc.', 'verschluesselt'],
-        smime_decrypt_fehler: ['Entschl. fehlgeschl.', 'fehler'],
-        tenant_fehler:      ['Weiterl. fehlgeschl.', 'fehler'],
+        smime_signiert_verschluesselt: ['Signiert und verschlüsselt', 'verschluesselt'],
+        smime_decrypt_fehler: ['Entschlüsselung fehlgeschlagen', 'fehler'],
+        tenant_fehler:      ['Weiterleitung fehlgeschlagen', 'fehler'],
         ohne_zertifikat:    ['Ohne Zertifikat', 'warnung'],
         zustellfehler:      ['Zustellfehler',  'warnung'],
         // Gruppen (mail_audit.AKTIONSGRUPPEN) — nur als Titel der Liste hinter der Zahl
@@ -352,7 +357,7 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
           txt.textContent = TEXTE[neu];
           navPassung();                                    // der Text braucht Platz in der Zeile
           var band = document.getElementById('annahme-banner');
-          if (band) band.hidden = neu !== 'annahme';
+          if (band) { band.hidden = neu !== 'annahme'; meldungenFalten(); }
         }
         check();
         setInterval(check, 30000);
@@ -409,6 +414,7 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
         var el = knopf.closest('.aufgabe-banner');
         try { localStorage.setItem(AUFGABE_AUS + el.dataset.aufgabe, '1'); } catch (x) { /* privat: nur jetzt */ }
         el.hidden = true;
+        meldungenFalten();
       }
       document.addEventListener('DOMContentLoaded', function() {
         // Fortschritt nur über laeuftZeigen() — ein Weg für den drehenden Pfeil.
@@ -420,6 +426,7 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
           try { aus = localStorage.getItem(AUFGABE_AUS + el.dataset.aufgabe) === '1'; } catch (x) { /* zeigen */ }
           el.hidden = aus;
         });
+        meldungenFalten();
       });
       document.addEventListener('click', function(e) {
         var badge = document.getElementById('user-badge');
@@ -895,6 +902,13 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
       else reiterleistenEinrichten();
     </script>
 
+    <style>
+      #meldungen[data-gefaltet="1"] .band-mehr { display:none !important; }
+      #meldungen-mehr { display:block; width:100%; padding:8px 16px; text-align:left; font-size:13px; font-weight:600;
+                        background:#f1f5f9; color:#334155; border:0; border-bottom:1px solid #e2e8f0; cursor:pointer; }
+      [data-theme="dark"] #meldungen-mehr { background:#262b3a; color:#cbd5e1; border-bottom-color:#495166; }
+    </style>
+    <div id="meldungen" data-gefaltet="1">
     {% if _role == 'admin' %}
     {# Eigenes Band statt in _betriebsbaender.html: Der Zustand kommt aus der Abfrage von /health
        (check() oben), nicht aus dem Seitenaufbau. #}
@@ -909,6 +923,26 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
     {% endif %}
     <div id="betriebsbaender">{% include "_betriebsbaender.html" %}</div>
     <script>
+      // Ab drei Meldungen bleiben die ersten beiden stehen, der Rest klappt hinter einen Knopf: Sonst beginnt die
+      // Seite auf dem Telefon erst unter dem Bildschirmrand. Zählt Betriebsbänder und Banner dringender Aufgaben
+      // zusammen und läuft nach jeder Änderung neu; aufgeklappt bleibt aufgeklappt, bis die Seite neu lädt.
+      function meldungenFalten() {
+        var box = document.getElementById('meldungen'), knopf = document.getElementById('meldungen-mehr');
+        if (!box || !knopf) return;
+        var alle = Array.from(box.querySelectorAll('#annahme-banner, #betriebsbaender > div, .aufgabe-banner'))
+          .filter(function (b) { return !b.hidden; });
+        var falten = alle.length >= 3;
+        alle.forEach(function (b, i) { b.classList.toggle('band-mehr', falten && i >= 2); });
+        knopf.hidden = !falten;
+        var zu = box.dataset.gefaltet === '1';
+        knopf.setAttribute('aria-expanded', zu ? 'false' : 'true');
+        knopf.textContent = zu ? anzahlText(alle.length - 2, 'weitere Meldung', 'weitere Meldungen') + ' ▾' : 'Weniger Meldungen ▴';
+      }
+      function meldungenUmschalten() {
+        var box = document.getElementById('meldungen');
+        box.dataset.gefaltet = box.dataset.gefaltet === '1' ? '0' : '1';
+        meldungenFalten();
+      }
       // Liest die Regel live aus Exchange (10–20 s). Stimmt die Meldung nicht
       // mehr, verschwindet das Banner; ein echter Bypass bleibt stehen.
       async function bypassPruefen() {
@@ -926,7 +960,7 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
       async function betriebsbaenderAuffrischen() {
         const d = await getJSON('/api/betriebsbaender');
         const ziel = document.getElementById('betriebsbaender');
-        if (d.ok && ziel) ziel.innerHTML = d.html;
+        if (d.ok && ziel) { ziel.innerHTML = d.html; meldungenFalten(); }
       }
       {% if _role == 'admin' %}setInterval(betriebsbaenderAuffrischen, 60000);{% endif %}
     </script>
@@ -947,6 +981,9 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
               title="Bleibt oben rechts unter „Offene Aufgaben“ erreichbar">Ausblenden</button>
     </div>
     {% endfor %}
+    <button type="button" id="meldungen-mehr" hidden onclick="meldungenUmschalten()"></button>
+    <script>meldungenFalten();</script>
+    </div>
 
     {# `weit` fuer Seiten, die Daten NEBENEINANDER zeigen (Postfachtabelle,
        Baukasten). Fliesstext bleibt bei 960px: ueber die volle Breite eines

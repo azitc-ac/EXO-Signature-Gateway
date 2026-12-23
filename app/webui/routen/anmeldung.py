@@ -660,6 +660,7 @@ async def auth_login(request: Request, error: str = "", next: str = "/"):
             "sso_host_matches": _sso_host_matches(request),
             "sso_external_host": ext_host,
             "gateway_name": _gateway_name(),
+            "anmeldeseite": True,          # base.html: ohne Menü, Zustand und Konto
         },
     )
 
@@ -691,50 +692,6 @@ async def api_sso_url(request: Request, next: str = "/"):
     _state, auth_url = pkce_mod.create_implicit_session(redirect_uri,
                                                         next_url=_sicheres_ziel(next))
     return JSONResponse({"auth_url": auth_url})
-
-@router.post("/api/auth/sso-paste")
-async def api_sso_paste(request: Request):
-    """Process a pasted callback URL from a failed SSO redirect."""
-    body = await request.json()
-    url = (body.get("url") or "").strip()
-    parsed = urllib.parse.urlparse(url)
-    params = urllib.parse.parse_qs(parsed.query)
-    code  = (params.get("code")  or [""])[0]
-    state = (params.get("state") or [""])[0]
-    error = (params.get("error") or [""])[0]
-
-    if error:
-        raise HTTPException(400, error)
-    if not code or not state:
-        raise HTTPException(400, "URL enthält keinen Code oder State-Parameter")
-
-    session_obj = pkce_mod.pop_session(state)
-    if not session_obj:
-        raise HTTPException(400, "Sitzung abgelaufen — bitte erneut mit Microsoft anmelden")
-
-    try:
-        token_resp = await pkce_mod.exchange_code(
-            code, session_obj["verifier"], session_obj["redirect_uri"],
-            scopes=sso_mod.SSO_SCOPES,
-        )
-    except Exception as exc:
-        raise HTTPException(400, f"Token-Austausch fehlgeschlagen: {exc}")
-
-    upn = sso_mod.get_upn_from_token_response(token_resp)
-    if not upn:
-        raise HTTPException(400, "Konto-Informationen konnten nicht gelesen werden")
-    role = sso_mod.get_role(upn)
-    if not role:
-        raise HTTPException(403, f"{upn} ist nicht konfiguriert")
-
-    log.info("SSO login (paste) successful: %s (role: %s)", upn, role)
-    cookie_val = sso_mod.create_session_cookie(upn, local=False, role=role)
-    resp = JSONResponse({"ok": True, "upn": upn})
-    resp.set_cookie(
-        sso_mod.SESSION_COOKIE, cookie_val,
-        max_age=sso_mod.SESSION_TTL, httponly=True, samesite="lax", secure=_cookie_secure(request),
-    )
-    return resp
 
 @router.post("/auth/local")
 async def auth_local(request: Request):

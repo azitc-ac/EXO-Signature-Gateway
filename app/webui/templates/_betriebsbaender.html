@@ -8,23 +8,35 @@
 {% set _rolle = (request.state.user_role if request.state.user_role is defined else 'admin')
                 if request.state.angemeldet is defined and request.state.angemeldet else 'gast' %}
 {% if _rolle == 'admin' %}
-{# Der Lernmodus ist der einzige Zustand, in dem sich die Relay-Freigabe von
-   selbst erweitert. Er gehoert deshalb sichtbar — auf JEDER Seite, nicht
-   nur auf der, auf der man ihn eingeschaltet hat. Der Wert kommt aus einem
-   Jinja-Global (`webui/deps.py`), damit keine Route ihn vergessen kann. #}
-{% set _lern_rest = lernmodus_rest_min() %}
-{% if _lern_rest %}
-<div id="lernmodus-banner"
+{# Reihenfolge = Dringlichkeit: Ab der dritten Meldung klappt base.html den Rest zu (meldungenFalten). #}
+{# Betriebszustände aus der Übersicht — auf JEDER Seite, wie
+   Lernmodus und Bypass. Nur für Admins: die Ziele liegen unter „Erweitert“.
+   Globals aus deps.py; keine Route kann sie vergessen. #}
+{% set _notfall = notfall_gemeldet() %}
+{% if _notfall %}
+<div id="notfall-banner"
+     style="background:#fef2f2;border-bottom:2px solid #fca5a5;padding:9px 16px;
+            font-size:13px;color:#991b1b;display:flex;gap:10px;
+            align-items:center;flex-wrap:wrap">
+  <strong>Notfall ausgerufen</strong>
+  <span>Post geht <strong>nicht an Exchange</strong>, sondern in die Kopie oder per Direktversand hinaus;
+    {{ _notfall.lokal_offen }} {{ wort(_notfall.lokal_offen, 'Mail', 'Mails') }} im Notbetrieb angenommen,
+    noch nicht zurückgespielt.</span>
+  <a href="/notbetrieb" style="color:#991b1b;font-weight:700;margin-left:auto">Zum EXO-Ausfallschutz</a>
+</div>
+{% endif %}
+{% set _wartung = wartung_gemeldet() %}
+{% if _wartung %}
+<div id="wartung-banner"
      style="background:#fffbeb;border-bottom:2px solid #fcd34d;padding:9px 16px;
             font-size:13px;color:#92400e;display:flex;gap:10px;
             align-items:center;flex-wrap:wrap">
-  <strong>SMTP-Lernmodus läuft</strong>
-  <span>Geräte aus dem freigegebenen Bereich dürfen einliefern und werden
-    aufgenommen — noch {{ _lern_rest }} {{ wort(_lern_rest, 'Minute', 'Minuten') }}.</span>
-  <a href="/relay" style="color:#92400e;font-weight:700;margin-left:auto">Zur Geräteliste</a>
+  <strong>Wartungsmodus aktiv</strong>
+  <span>Mails werden <strong>nicht zugestellt</strong>:
+    {{ _wartung.zurueck }} {{ wort(_wartung.zurueck, 'Mail', 'Mails') }} zurückgehalten.</span>
+  <a href="/advanced#maintenance" style="color:#92400e;font-weight:700;margin-left:auto">Zum Wartungsmodus</a>
 </div>
 {% endif %}
-
 {# Bypass aktiv: ausgehende Post geht ohne Signatur raus. Gehört auf JEDE
    Seite, sonst fällt ein „vergessener" Bypass nicht auf. Global aus deps.py. #}
 {% set _bypass = bypass_gemeldet() %}
@@ -34,7 +46,7 @@
             font-size:13px;color:#991b1b;display:flex;gap:10px;
             align-items:center;flex-wrap:wrap">
   <strong>Ausfallsicherung aktiv (Bypass)</strong>
-  <span>Ausgehende Post wird derzeit <strong>ohne Signatur</strong> zugestellt{% if _bypass.seit %} — gemeldet seit {{ _bypass.seit }}{% endif %}.{% if _bypass.geprueft %} Regel zuletzt geprüft: {{ _bypass.geprueft }}.{% endif %}</span>
+  <span>Mails gehen <strong>ohne Signatur</strong> hinaus{% if _bypass.seit %}, gemeldet seit {{ _bypass.seit }}{% endif %}{% if _bypass.geprueft %} (zuletzt geprüft: {{ _bypass.geprueft }}){% endif %}.</span>
   <button type="button" class="btn secondary btn-sm" id="bypass-pruefen-btn"
           style="margin-left:auto" onclick="bypassPruefen()">Erneut prüfen</button>
   <span id="bypass-pruefen-msg" class="field-msg" style="margin:0"></span>
@@ -50,91 +62,48 @@
             font-size:13px;color:#991b1b;display:flex;gap:10px;
             align-items:center;flex-wrap:wrap">
   <strong>Transportregel ohne Absender-Gate</strong>
-  <span>Die Signatur-Regel ist aktiv, prüft aber nicht mehr, wer sendet: <strong>jeder
-    interne Absender</strong> läuft durchs Gateway. Speichere die Postfächer erneut, das setzt
-    das Gate wieder auf die Verteilerliste.{% if _gate_offen.geprueft %} Regel zuletzt geprüft: {{ _gate_offen.geprueft }}.{% endif %}</span>
+  <span>Die Mails <strong>aller internen Absender</strong> laufen durchs Gateway; speichere die Postfächer erneut,
+    das behebt es{% if _gate_offen.geprueft %} (zuletzt geprüft: {{ _gate_offen.geprueft }}){% endif %}.</span>
   <a href="/mailboxes" style="color:#991b1b;font-weight:700;margin-left:auto">Zu den Postfächern</a>
 </div>
 {% endif %}
 
-{# Betriebszustände aus der Übersicht — auf JEDER Seite, wie
-   Lernmodus und Bypass. Nur für Admins: die Ziele liegen unter „Erweitert“.
-   Globals aus deps.py; keine Route kann sie vergessen. #}
-{% set _notfall = notfall_gemeldet() %}
-{% if _notfall %}
-<div id="notfall-banner"
-     style="background:#fef2f2;border-bottom:2px solid #fca5a5;padding:9px 16px;
-            font-size:13px;color:#991b1b;display:flex;gap:10px;
-            align-items:center;flex-wrap:wrap">
-  <strong>Notfall ausgerufen</strong>
-  <span>Post geht <strong>nicht an Exchange</strong>, sondern in die Kopie bzw. per Direktversand hinaus —
-    {{ _notfall.lokal_offen }} {{ wort(_notfall.lokal_offen, 'Mail', 'Mails') }} im Notbetrieb angenommen,
-    noch nicht zurückgespielt.</span>
-  <a href="/notbetrieb" style="color:#991b1b;font-weight:700;margin-left:auto">Zum EXO-Ausfallschutz</a>
-</div>
-{% endif %}
-{% set _wartung = wartung_gemeldet() %}
-{% if _wartung %}
-<div id="wartung-banner"
-     style="background:#fffbeb;border-bottom:2px solid #fcd34d;padding:9px 16px;
-            font-size:13px;color:#92400e;display:flex;gap:10px;
-            align-items:center;flex-wrap:wrap">
-  <strong>Wartungsmodus aktiv</strong>
-  <span>Mails werden verarbeitet, aber <strong>nicht zugestellt</strong> —
-    {{ _wartung.zurueck }} {{ wort(_wartung.zurueck, 'Mail', 'Mails') }} zurückgehalten.</span>
-  <a href="/advanced#maintenance" style="color:#92400e;font-weight:700;margin-left:auto">Zum Wartungsmodus</a>
-</div>
-{% endif %}
+{# Warteschlange: EIN Band für alles, was dort liegt und Aufmerksamkeit braucht. Zustellfehler wiederholt das
+   Gateway selbst; aufgegebene Mails, Rückläufe und Mails, bei denen es sich nicht sicher ist (Empfänger-Bilanz),
+   warten auf eine Entscheidung. Was die Gründe bedeuten, steht an der Warteschlange. #}
 {% set _zf = zustellfehler_stand() %}
-{% set _zustellfehler = _zf.wiederholt + _zf.aufgegeben %}
-{% if _zustellfehler %}
-<div id="zustellfehler-banner"
-     style="background:#fef2f2;border-bottom:2px solid #fca5a5;padding:9px 16px;
-            font-size:13px;color:#991b1b;display:flex;gap:10px;
-            align-items:center;flex-wrap:wrap">
-  <strong>Zustellfehler</strong>
-  <span>
-    {%- if _zf.wiederholt %}{{ _zf.wiederholt }} {{ wort(_zf.wiederholt, 'Mail', 'Mails') }} {{ wort(_zf.wiederholt, 'konnte', 'konnten') }}
-    nicht zugestellt werden; {{ wort(_zf.wiederholt, 'sie wird', 'sie werden') }} automatisch erneut zugestellt
-    (erst minütlich, dann alle 5, dann alle 15 Minuten, Aufgabe nach 2 Tagen). Bleibt es dauerhaft, prüfe die Zustellwege.{% endif %}
-    {%- if _zf.aufgegeben %} {{ _zf.aufgegeben }} {{ wort(_zf.aufgegeben, 'Mail', 'Mails') }}
-    {{ wort(_zf.aufgegeben, 'hat', 'haben') }} das Gateway nach 2 Tagen aufgegeben —
-    {{ wort(_zf.aufgegeben, 'sie bleibt', 'sie bleiben') }} liegen, bis du {{ 'sie' }} zustellst oder löschst.{% endif %}</span>
-  <a href="/advanced#maintenance" style="color:#991b1b;font-weight:700;margin-left:auto">Zur Warteschlange</a>
-</div>
-{% endif %}
 {% set _ruecklauf = ruecklauf_anzahl() %}
-{% if _ruecklauf %}
-<div id="ruecklauf-banner"
+{% set _bil = bilanz_gemeldet() or {} %}
+{% set _gruende = [(_zf.aufgegeben, 'nach 2 Tagen aufgegeben'), (_ruecklauf, 'von Exchange zurückgekommen'),
+                   (_bil.unklar or 0, 'mit unklarem Zustellstatus'), (_bil.schleife or 0, 'mit vermuteter Schleife'),
+                   (_bil.luecke or 0, 'mit einem Empfänger ohne Ergebnis')] | selectattr(0) | list %}
+{% set _warten = _gruende | sum(attribute=0) %}
+{% if _warten or _zf.wiederholt or _bil.voll %}
+<div id="warteschlange-banner"
      style="background:#fef2f2;border-bottom:2px solid #fca5a5;padding:9px 16px;
             font-size:13px;color:#991b1b;display:flex;gap:10px;
             align-items:center;flex-wrap:wrap">
-  <strong>Nicht zugestellt: Rücklauf</strong>
-  <span>{{ _ruecklauf }} {{ wort(_ruecklauf, 'Mail', 'Mails') }} {{ wort(_ruecklauf, 'kam', 'kamen') }}
-    nach dem Versand per Graph ohne Gateway-Markierung zurück (Exchange entfernt sie z.&nbsp;B. bei
-    geteilten Postfächern) und {{ wort(_ruecklauf, 'wartet', 'warten') }} in der Warteschlange.
-    Keine automatische Wiederholung: Sie nähme denselben Weg und käme erneut zurück.</span>
+  {% if _warten %}
+  <strong>{{ _warten }} {{ wort(_warten, 'Mail wartet', 'Mails warten') }} auf dich</strong>
+  <span>{% for n, text in _gruende %}{{ n }} {{ text }}{% if not loop.last %}, {% endif %}{% endfor %}.
+    {%- if _zf.wiederholt %} {{ _zf.wiederholt }} weitere {{ wort(_zf.wiederholt, 'wird', 'werden') }} automatisch erneut zugestellt.{% endif %}</span>
+  {% elif _zf.wiederholt %}
+  <strong>{{ _zf.wiederholt }} {{ wort(_zf.wiederholt, 'Mail', 'Mails') }} noch nicht zugestellt</strong>
+  <span>Das Gateway versucht es 2 Tage lang automatisch weiter.</span>
+  {% endif %}
+  {% if _bil.voll %}<span><strong>Warteschlange fast voll: {{ _bil.voll }} von {{ _bil.voll_max }}.</strong>
+    Ist sie voll, nimmt das Gateway keine Mails mehr an.</span>{% endif %}
   <a href="/advanced#maintenance" style="color:#991b1b;font-weight:700;margin-left:auto">Zur Warteschlange</a>
 </div>
 {% endif %}
-{# Empfänger-Bilanz: Mails, bei denen das Gateway selbst nicht sicher ist (Zustellstatus unklar,
-   Schleife vermutet, Bilanz-Lücke) liegen in der Warteschlange und warten auf deine Entscheidung;
-   „doppelt“ stammt aus dem Mailprotokoll (heute und gestern). Das Band verschwindet, sobald nichts
-   mehr aussteht. #}
-{% set _bil = bilanz_gemeldet() %}
-{% if _bil %}
-<div id="bilanz-banner"
+{% if _bil.doppelt %}
+<div id="doppelt-banner"
      style="background:#fef2f2;border-bottom:2px solid #fca5a5;padding:9px 16px;
             font-size:13px;color:#991b1b;display:flex;gap:10px;
             align-items:center;flex-wrap:wrap">
-  <strong>Mails brauchen deine Entscheidung</strong>
-  <span>
-    {%- if _bil.voll %} Warteschlange: {{ _bil.voll }} von {{ _bil.voll_max }} Mails — ist sie voll, nimmt das Gateway vorübergehend nichts mehr an.{% endif %}
-    {%- if _bil.unklar %} {{ _bil.unklar }} {{ wort(_bil.unklar, 'Mail', 'Mails') }} mit unklarem Zustellstatus (Verbindung brach nach dem Senden ab — vielleicht schon angekommen, deshalb keine automatische Wiederholung).{% endif %}
-    {%- if _bil.schleife %} {{ _bil.schleife }} {{ wort(_bil.schleife, 'Mail', 'Mails') }} mit vermuteter Schleife.{% endif %}
-    {%- if _bil.luecke %} {{ _bil.luecke }} {{ wort(_bil.luecke, 'Mail', 'Mails') }} mit Bilanz-Lücke (mindestens ein Empfänger ohne Ergebnis).{% endif %}
-    {%- if _bil.doppelt %} {{ _bil.doppelt }} {{ wort(_bil.doppelt, 'Mail', 'Mails') }} an einen Empfänger doppelt zugestellt (Bilanz, heute/gestern; siehe Mailprotokoll).{% endif %}</span>
-  <a href="/advanced#maintenance" style="color:#991b1b;font-weight:700;margin-left:auto">Zur Warteschlange</a>
+  <strong>{{ _bil.doppelt }} {{ wort(_bil.doppelt, 'Mail', 'Mails') }} doppelt zugestellt</strong>
+  <span>Seit gestern bekam mindestens ein Empfänger dieselbe Mail zweimal.</span>
+  <a href="/mails?ergebnis=bilanz_doppelt" style="color:#991b1b;font-weight:700;margin-left:auto">Mails ansehen</a>
 </div>
 {% endif %}
 {# Eigene Exchange-Post an Port 25 abgewiesen (exo_erkennung.merke_abweisung):
@@ -147,29 +116,8 @@
             align-items:center;flex-wrap:wrap">
   <strong>Post aus deinem Exchange Online wird abgewiesen</strong>
   <span>{{ _exo_ab.anzahl }} {{ wort(_exo_ab.anzahl, 'Mail', 'Mails') }} in den letzten
-    24 Stunden, zuletzt von {{ _exo_ab.ip }}. Die Absender bekommen eine Unzustellbarkeitsmeldung.
-    Häufigste Ursache: eine Firewall, die die Absenderadresse umschreibt.</span>
+    24 Stunden, zuletzt von {{ _exo_ab.ip }}; meist schreibt eine Firewall die Absenderadresse um.</span>
   <a href="/advanced#quell-ip" style="color:#991b1b;font-weight:700;margin-left:auto">Zur Quell-IP-Prüfung</a>
-</div>
-{% endif %}
-{# Abwesenheit: seit über 2 h kein Zugriff auf Postfächer. Die ersten 2 h sind
-   nach einer Freigabe normal (Zwischenspeicher bei Microsoft) — dann kein Band. #}
-{% set _ooo_zg = ooo_zugriff_gemeldet() %}
-{% if _ooo_zg %}
-<div id="ooo-zugriff-banner"
-     style="background:#fffbeb;border-bottom:2px solid #fcd34d;padding:9px 16px;
-            font-size:13px;color:#92400e;display:flex;gap:10px;
-            align-items:center;flex-wrap:wrap">
-  <strong>Abwesenheit: kein Zugriff auf {{ _ooo_zg.anzahl }} {{ wort(_ooo_zg.anzahl, 'Postfach', 'Postfächer') }}</strong>
-  <span>{{ _ooo_zg.postfaecher | join(', ') }}{% if _ooo_zg.anzahl > 3 %} …{% endif %} — seit über 2 Stunden.
-    {% if _ooo_zg.richtlinie %}Die Zugriffsrichtlinie der Gateway-App sperrt
-    {{ wort(_ooo_zg.richtlinie, 'es', 'sie') }}: Speichere unter Postfächer, damit das Gateway
-    {{ wort(_ooo_zg.richtlinie, 'es', 'sie') }} in die Gruppe „{{ _ooo_zg.gruppe }}“ einträgt.{% endif %}
-    {% if _ooo_zg.zustimmung %}Die Berechtigung MailboxSettings.ReadWrite fehlt (Admin-Zustimmung).{% endif %}
-    {% if _ooo_zg.ews %}Das Dienstkonto der lokalen Exchange darf
-    {{ wort(_ooo_zg.ews, 'es', 'sie') }} nicht (Management Scope/ApplicationImpersonation).{% endif %}</span>
-  {% if _ooo_zg.richtlinie %}<a href="/mailboxes" style="color:#92400e;font-weight:700;margin-left:auto">Zu den Postfächern</a>
-  {% else %}<a href="/abwesenheit" style="color:#92400e;font-weight:700;margin-left:auto">Zur Abwesenheit</a>{% endif %}
 </div>
 {% endif %}
 {% set _takt = scheduler_steht() %}
@@ -179,9 +127,7 @@
             font-size:13px;color:#991b1b;display:flex;gap:10px;
             align-items:center;flex-wrap:wrap">
   <strong>Hintergrundaufgaben stehen seit {{ _takt }} Minuten</strong>
-  <span>Nachstellen zurückgehaltener Post, Statusprüfung, Regelprüfung und
-    Zertifikatsprüfungen laufen nicht. Ein Neustart des Gateways behebt das meist;
-    die Ursache steht im Protokoll.</span>
+  <span>Zurückgehaltene Post und Prüfungen bleiben liegen; ein Neustart des Gateways behebt das meist.</span>
   <a href="/log" style="color:#991b1b;font-weight:700;margin-left:auto">Zum Protokoll</a>
 </div>
 {% endif %}
@@ -192,8 +138,7 @@
             font-size:13px;color:#991b1b;display:flex;gap:10px;
             align-items:center;flex-wrap:wrap">
   <strong>Hintergrundlauf abgebrochen: {{ _abbr | map(attribute='name') | join(', ') }}</strong>
-  <span>Der Lauf endete mit einem Fehler und wird beim nächsten Takt erneut versucht; bis er
-    gelingt, bleibt seine Arbeit liegen. Die Ursache steht im Protokoll.</span>
+  <span>Das Gateway versucht es beim nächsten Takt erneut; die Ursache steht im Protokoll.</span>
   <a href="/log" style="color:#991b1b;font-weight:700;margin-left:auto">Zum Protokoll</a>
 </div>
 {% endif %}
@@ -232,16 +177,51 @@
             align-items:center;flex-wrap:wrap">
   {% if _waechter.art == 'exo' %}
   <strong>Bypass-Wächter ohne Exchange-Zugriff</strong>
-  <span>Er läuft, kann die Transportregel aber <strong>nicht schalten</strong> — im Ausfall
-    gäbe es keinen Bypass. Prüfe die Exchange-Rolle „Transport Rules“.
-    Fehler: {{ _waechter.fehler }}. Zuletzt gesehen: {{ _waechter.zuletzt }}.</span>
+  <span>Bei einem Ausfall gäbe es keinen Bypass: Prüfe die Exchange-Rolle „Transport Rules“
+    (Fehler: {{ _waechter.fehler }}; zuletzt gesehen: {{ _waechter.zuletzt }}).</span>
   {% else %}
   <strong>Bypass-Wächter meldet sich nicht</strong>
-  <span>Zuletzt gesehen: {{ _waechter.zuletzt }}. Solange er schweigt, bliebe ein
-    Ausfall des Gateways unbemerkt.</span>
+  <span>Ein Ausfall des Gateways bliebe unbemerkt (zuletzt gesehen: {{ _waechter.zuletzt }}).</span>
   {% endif %}
   <a href="/advanced#watchdog" style="color:#991b1b;font-weight:700;margin-left:auto">Zum Wächter</a>
 </div>
 {% endif %}
+{# Abwesenheit: seit über 2 h kein Zugriff auf Postfächer. Die ersten 2 h sind
+   nach einer Freigabe normal (Zwischenspeicher bei Microsoft) — dann kein Band. #}
+{% set _ooo_zg = ooo_zugriff_gemeldet() %}
+{% if _ooo_zg %}
+<div id="ooo-zugriff-banner"
+     style="background:#fffbeb;border-bottom:2px solid #fcd34d;padding:9px 16px;
+            font-size:13px;color:#92400e;display:flex;gap:10px;
+            align-items:center;flex-wrap:wrap">
+  <strong>Abwesenheit: kein Zugriff auf {{ _ooo_zg.anzahl }} {{ wort(_ooo_zg.anzahl, 'Postfach', 'Postfächer') }}</strong>
+  <span>{{ _ooo_zg.postfaecher | join(', ') }}{% if _ooo_zg.anzahl > 3 %} …{% endif %} — seit über 2 Stunden.
+    {% if _ooo_zg.richtlinie %}Die Zugriffsrichtlinie der Gateway-App sperrt
+    {{ wort(_ooo_zg.richtlinie, 'es', 'sie') }}: Speichere unter Postfächer, damit das Gateway
+    {{ wort(_ooo_zg.richtlinie, 'es', 'sie') }} in die Gruppe „{{ _ooo_zg.gruppe }}“ einträgt.{% endif %}
+    {% if _ooo_zg.zustimmung %}Die Berechtigung MailboxSettings.ReadWrite fehlt (Admin-Zustimmung).{% endif %}
+    {% if _ooo_zg.ews %}Das Dienstkonto der lokalen Exchange darf
+    {{ wort(_ooo_zg.ews, 'es', 'sie') }} nicht (Management Scope/ApplicationImpersonation).{% endif %}</span>
+  {% if _ooo_zg.richtlinie %}<a href="/mailboxes" style="color:#92400e;font-weight:700;margin-left:auto">Zu den Postfächern</a>
+  {% else %}<a href="/abwesenheit" style="color:#92400e;font-weight:700;margin-left:auto">Zur Abwesenheit</a>{% endif %}
+</div>
+{% endif %}
+{# Der Lernmodus ist der einzige Zustand, in dem sich die Relay-Freigabe von
+   selbst erweitert. Er gehoert deshalb sichtbar — auf JEDER Seite, nicht
+   nur auf der, auf der man ihn eingeschaltet hat. Der Wert kommt aus einem
+   Jinja-Global (`webui/deps.py`), damit keine Route ihn vergessen kann. #}
+{% set _lern_rest = lernmodus_rest_min() %}
+{% if _lern_rest %}
+<div id="lernmodus-banner"
+     style="background:#fffbeb;border-bottom:2px solid #fcd34d;padding:9px 16px;
+            font-size:13px;color:#92400e;display:flex;gap:10px;
+            align-items:center;flex-wrap:wrap">
+  <strong>SMTP-Lernmodus läuft</strong>
+  <span>Geräte aus dem freigegebenen Bereich werden noch {{ _lern_rest }}
+    {{ wort(_lern_rest, 'Minute', 'Minuten') }} lang aufgenommen.</span>
+  <a href="/relay" style="color:#92400e;font-weight:700;margin-left:auto">Zur Geräteliste</a>
+</div>
+{% endif %}
+
 {% endif %}
 

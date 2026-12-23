@@ -462,11 +462,11 @@
     "name": "api_audit_events"
   },
   {
-    "pfad": "/api/auth/sso-paste",
+    "pfad": "/api/audit/suche",
     "methoden": [
-      "POST"
+      "GET"
     ],
-    "name": "api_sso_paste"
+    "name": "api_audit_suche"
   },
   {
     "pfad": "/api/auth/sso-url",
@@ -2980,6 +2980,13 @@
       "GET"
     ],
     "name": "mailboxes_page"
+  },
+  {
+    "pfad": "/mails",
+    "methoden": [
+      "GET"
+    ],
+    "name": "mails_page"
   },
   {
     "pfad": "/notbetrieb",

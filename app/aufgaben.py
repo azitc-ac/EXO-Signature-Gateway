@@ -226,6 +226,22 @@ AUFGABEN: tuple[Aufgabe, ...] = (
             seit="1.12.39", laeuft=_auto_ausnahme_laeuft),
 )
 
+
+
+def _update_aufgabe() -> dict | None:
+    """„Update auf v… verfügbar“ aus der letzten Update-Prüfung. Bewusst keine Prüfung der Abnahme: Eine ältere
+    Fassung ist kein Mangel der Einrichtung."""
+    import config
+    import update_stand
+    neu = update_stand.verfuegbar()
+    if not neu:
+        return None
+    p = {"befund": f"Du hast v{config.VERSION}. Was sich ändert, steht dort unter „Was ist neu?“."}
+    return {"kennung": "update", "titel": f"Update auf v{neu} verfügbar", "laeuft": False,
+            "befund": p["befund"], "zu_tun": "", "link": "/backup", "link_text": "Zu Update & Backup",
+            "banner": False, "dringend": False, "seit": "", "anlass": "", "stempel": _stempel(p)}
+
+
 _TTL_S = 10
 _zwischen: tuple[float, list[dict]] | None = None
 
@@ -274,6 +290,9 @@ def offene() -> list[dict]:
                           # tatsächlichen Anlass statt „seit v…“, das wie die Ursache wirkt.
                           "anlass": p.get("anlass", ""),
                           "stempel": _stempel(p)})
+        update = _update_aufgabe()
+        if update:
+            liste.append(update)
     liste.sort(key=lambda x: not x["dringend"])
     _zwischen = (jetzt, liste)
     return liste

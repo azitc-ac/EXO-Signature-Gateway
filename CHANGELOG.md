@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.111 — 2026-12-23 — Mails suchen, Übersicht auf das Wichtige gekürzt
+
+- Protokolle → Mails: Du suchst einzelne Mails nach Absender, Empfänger, Betreff, Zeitraum und Ergebnis. Das bisherige Protokoll steht daneben im Reiter „Technisches Protokoll“. Die Zahlen der Übersicht führen direkt zu den passenden Mails.
+- Übersicht: Wartende Mails und Speicherplatz stehen oben, Technik unter „Technische Details“. Die Zeile „Selbstprüfung“ fasst geprüfte Mails, Mails ohne Ergebnis und verhinderte doppelte Signaturen zusammen.
+- Meldungen: Alles zur Warteschlange steht in einem Band. Ab drei Meldungen klappt der Rest zu.
+- Findet „Auf Updates prüfen“ eine neue Fassung, steht sie danach unter „Offene Aufgaben“.
+- Die Ergebnisse im Mailprotokoll sind ausgeschrieben, zum Beispiel „Mit S/MIME signiert“. Die Anmeldeseite zeigt kein Menü mehr und sagt, womit du dich anmeldest.
+
+**Zu tun:** Nichts. Bei einem sehr großen Mailprotokoll dauert der erste Start einige Sekunden länger.
+
 ## v1.17.110 — 2026-12-23 — Postfächer, Abwesenheit und Seiten für Mitarbeiter aufgeräumt
 
 - Postfächer: Die Liste zeigt die wichtigsten Spalten und nennt „Abweichungen“ von der Vorgabe. Die übrigen Vorlagen eines Postfachs öffnest du mit „Bearbeiten“, alle Spalten mit „Erweiterte Einstellungen“. Auf dem Telefon passt die Liste in die Breite.

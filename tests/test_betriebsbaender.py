@@ -45,7 +45,7 @@ def _seite(monkeypatch, rolle="admin", wartung=None, fehler=0, waechter=None,
 
 def test_ohne_befund_kein_band(monkeypatch):
     html = _seite(monkeypatch)
-    for kennung in ("wartung-banner", "zustellfehler-banner", "waechter-banner"):
+    for kennung in ("wartung-banner", "warteschlange-banner", "waechter-banner"):
         assert f'id="{kennung}"' not in html
 
 
@@ -53,7 +53,7 @@ def test_baender_erscheinen_mit_zahlen_und_ziel(monkeypatch):
     html = _seite(monkeypatch, wartung={"zurueck": 3}, fehler=1,
                   waechter={"art": "still", "zuletzt": "noch nie", "fehler": ""})
     assert 'id="wartung-banner"' in html and "3 Mails zurückgehalten" in html
-    assert 'id="zustellfehler-banner"' in html and "1 Mail konnte" in html
+    assert 'id="warteschlange-banner"' in html and "1 Mail noch nicht zugestellt" in html
     assert 'id="waechter-banner"' in html and "meldet sich nicht" in html
     assert html.count('href="/advanced#maintenance"') >= 2 and 'href="/advanced#watchdog"' in html
 
@@ -66,7 +66,7 @@ def test_farben_zustellfehler_und_waechter_rot_wartung_gelb(monkeypatch):
         i = html.index(f'id="{kennung}"')
         return html[i:html.index(">", i)]
     assert "#fffbeb" in stil("wartung-banner")
-    assert "#fef2f2" in stil("zustellfehler-banner") and "#fef2f2" in stil("waechter-banner")
+    assert "#fef2f2" in stil("warteschlange-banner") and "#fef2f2" in stil("waechter-banner")
 
 
 def test_waechter_fehlertext_maskiert(monkeypatch):
@@ -80,7 +80,7 @@ _ALLE = dict(wartung={"zurueck": 1}, fehler=1, lern=5, bypass={"seit": "x"},
              platz={"grund": "prognose", "pct": 40.0, "free_mb": 9000.0,
                     "prognose": {"tage": 9.6, "zuwachs_mb_tag": 950.0},
                     "posten": [{"name": "notbetrieb", "mb": 5000.0, "hebel": "Fenster verkleinern"}]})
-_KENNUNGEN = ("wartung-banner", "zustellfehler-banner", "waechter-banner",
+_KENNUNGEN = ("wartung-banner", "warteschlange-banner", "waechter-banner",
               "lernmodus-banner", "bypass-banner", "scheduler-abbruch-banner", "plattenplatz-banner")
 
 
@@ -246,15 +246,15 @@ def test_aufgegebene_zustellfehler_versprechen_keine_wiederholung(monkeypatch):
     """Sind alle Mails nach Ablauf der Frist aufgegeben, darf das Banner nicht
     „werden automatisch erneut zugestellt“ versprechen."""
     html = _seite(monkeypatch, fehler=0, aufgegeben=11)
-    band = html[html.index('id="zustellfehler-banner"'):]
+    band = html[html.index('id="warteschlange-banner"'):]
     band = band[:band.index("</div>")]
-    assert "automatisch erneut zugestellt" not in band
-    assert "11 Mails" in band and "aufgegeben" in band and "zustellst oder löschst" in band
+    assert "automatisch" not in band
+    assert "11 Mails warten" in band and "11 nach 2 Tagen aufgegeben" in band
     html = _seite(monkeypatch, fehler=2, aufgegeben=1)
-    band = html[html.index('id="zustellfehler-banner"'):]
+    band = html[html.index('id="warteschlange-banner"'):]
     band = band[:band.index("</div>")]
-    assert "2 Mails konnten" in band and "automatisch erneut zugestellt" in band
-    assert "1 Mail" in band and "hat das Gateway nach 2 Tagen aufgegeben" in band
+    assert "2 weitere werden automatisch erneut zugestellt" in band
+    assert "1 Mail wartet" in band and "1 nach 2 Tagen aufgegeben" in band
 
 
 def test_platzband_nennt_prognose_posten_und_hebel(monkeypatch):

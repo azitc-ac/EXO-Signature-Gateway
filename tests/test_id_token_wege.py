@@ -14,7 +14,6 @@ APP = Path(__file__).resolve().parent.parent / "app"
 UNGEPRUEFT_ERLAUBT = {
     ("sso.py", "get_upn_from_token_response"),
     ("webui/routen/anmeldung.py", "auth_callback"),
-    ("webui/routen/anmeldung.py", "api_sso_paste"),      # Code aus eingefügter Adresse, Token per exchange_code geholt
 }
 FRONT_CHANNEL = ("webui/routen/anmeldung.py", "auth_callback_implicit")
 UNGEPRUEFTE_NAMEN = {"decode_id_token", "get_upn_from_token_response"}

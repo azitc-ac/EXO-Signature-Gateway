@@ -85,7 +85,7 @@ def test_jede_gruppe_hat_helle_und_dunkle_regel():
 
 def test_keine_eigene_tabelle_mehr():
     """Die Seiten benutzen den Baustein, statt Namen/Farben selbst zu halten."""
-    for datei in ("dashboard.html", "relay.html"):
+    for datei in ("mails.html", "relay.html"):
         t = (VORLAGEN / datei).read_text(encoding="utf-8")
         assert "aktionMarke(e.action)" in t, datei
         assert not re.search(r"smime_decrypted\s*:", t), f"{datei}: eigene Aktionstabelle"

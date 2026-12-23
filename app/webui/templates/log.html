@@ -2,7 +2,20 @@
 {# Breit wie die Postfächer-Seite: Protokollzeilen sind lang, mehr auf einen Blick. #}
 {% block main_klasse %}weit{% endblock %}
 {% block content %}
+<h1>Protokolle</h1>
+
+{% set nav_aktiv = 'technik' %}{% include "_nav_protokolle.html" %}
+
 <style>
+/* Zustand und Schalter des Live-Protokolls in einem Knopf (Farbe: .log-status) */
+#connStatus { border:0; cursor:pointer; }
+#connStatus.angehalten { background:#f1f5f9; color:#334155; }
+[data-theme="dark"] #connStatus.angehalten { background:#394159; color:#cbd5e1; }
+/* Beschriftung und Feld brechen gemeinsam um */
+.log-zeit { display:inline-flex; align-items:center; gap:8px; min-width:0; }
+.log-zeit input { min-width:0; }
+/* Eigene Zeile: Neben den Knöpfen würde der aufgeklappte Inhalt sie quetschen */
+#log-mehr { flex:1 0 100%; min-width:0; }
 /* Markierung im dunklen Kasten sichtbar machen. Der Kasten ist in beiden
  * Farbschemata dunkel; die Standardfarbe der Markierung (iOS: blasses Blau)
  * hebt sich davon kaum ab. */
@@ -19,22 +32,22 @@
     <button class="btn secondary" onclick="clearSearch()">Suche leeren</button>
   </div>
   <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:8px">
-    <label for="searchFrom" style="font-size:12px;color:#888">Von</label>
-    <input type="datetime-local" id="searchFrom" style="font-size:13px">
-    <label for="searchTo" style="font-size:12px;color:#888">Bis</label>
-    <input type="datetime-local" id="searchTo" style="font-size:13px">
+    <span class="log-zeit"><label for="searchFrom" style="font-size:12px;color:#888;width:24px;margin:0">Von</label>
+      <input type="datetime-local" id="searchFrom" style="font-size:13px"></span>
+    <span class="log-zeit"><label for="searchTo" style="font-size:12px;color:#888;width:24px;margin:0">Bis</label>
+      <input type="datetime-local" id="searchTo" style="font-size:13px"></span>
     <span class="hint" style="font-size:12px">Zeitraum optional — mit Zeitraum darf der Suchbegriff auch leer sein.
       Tipp: Jede Mail trägt eine <code>[mail:…]</code>-Trace-ID; danach suchen zeigt alle Einträge dieser Nachricht.</span>
   </div>
   <details id="qs-details" style="margin-top:8px">
     <summary style="font-size:12px;color:#888;cursor:pointer;user-select:none">Schnellsuche</summary>
     <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
-      <button class="btn secondary btn-sm" onclick="quickSearch('acme')">acme</button>
-      <button class="btn secondary btn-sm" onclick="quickSearch('ERROR')">ERROR</button>
-      <button class="btn secondary btn-sm" onclick="quickSearch('WARNING')">WARNING</button>
-      <button class="btn secondary btn-sm" onclick="quickSearch('CRITICAL')">CRITICAL</button>
-      <button class="btn secondary btn-sm" onclick="quickSearch('signed')">signed</button>
-      <button class="btn secondary btn-sm" onclick="quickSearch('crypt')">crypt</button>
+      <button class="btn secondary btn-sm" onclick="quickSearch('ERROR')">Fehler</button>
+      <button class="btn secondary btn-sm" onclick="quickSearch('CRITICAL')">Schwere Fehler</button>
+      <button class="btn secondary btn-sm" onclick="quickSearch('WARNING')">Warnungen</button>
+      <button class="btn secondary btn-sm" onclick="quickSearch('signed')">Signiert</button>
+      <button class="btn secondary btn-sm" onclick="quickSearch('crypt')">Verschlüsselung</button>
+      <button class="btn secondary btn-sm" onclick="quickSearch('acme')">Zertifikate</button>
     </div>
   </details>
   <script>if (window.innerWidth > 600) document.getElementById('qs-details').open = true;</script>
@@ -50,19 +63,23 @@
 
 <!-- ── Live-Protokoll ─────────────────────────────────────────────────────── -->
 <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
-    <h1 style="margin:0;flex-shrink:0">Live-Protokoll</h1>
-    <input type="text" id="liveFilter" aria-label="Live-Filter" placeholder="Live-Filter…"
+    <h2 style="margin:0;flex-shrink:0">Live-Protokoll</h2>
+    <button type="button" id="connStatus" class="log-status connecting" onclick="toggleLogging()">Verbinde…</button>
+    <input type="text" id="liveFilter" aria-label="Live-Filter" placeholder="Anzeige filtern…"
         style="flex:1;min-width:140px;padding:5px 10px;font-size:13px;border:1px solid #ccc;border-radius:6px"
         oninput="applyFilter()">
     <div style="display:flex;gap:6px;align-items:center;min-width:0;flex-wrap:wrap">
         <button id="btnKopieren" class="btn secondary btn-sm" data-titel="Protokoll kopieren" onclick="kopiereProtokoll(this, pre)">Protokoll kopieren</button>
-        <button class="btn secondary btn-sm" onclick="clearLog()">Anzeige leeren</button>
         <button id="btnScroll"   class="btn-toggle active" onclick="toggleScroll()">Mitlaufen ✓</button>
+    </div>
+    <details id="log-mehr">
+      <summary style="cursor:pointer;font-size:13px">Mehr</summary>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px">
         <button id="btnVerbose"  class="btn-toggle"        onclick="toggleVerbose()">DEBUG zeigen ✗</button>
         <button id="btnUmbruch"  class="btn-toggle"        onclick="toggleUmbruch()">Umbrechen ✗</button>
-        <button id="btnLogging"  class="btn-toggle active" onclick="toggleLogging()">Live ✓</button>
-        <span id="connStatus" class="log-status connecting">Verbinde…</span>
-    </div>
+        <button class="btn secondary btn-sm" onclick="clearLog()">Anzeige leeren</button>
+      </div>
+    </details>
 </div>
 
 <div id="logWrap" class="log-wrap">
@@ -261,6 +278,8 @@ async function kopiereProtokoll(btn, quelle) {
 
 function setStatus(label, cls) {
     status.textContent = label;
+    status.setAttribute('aria-pressed', loggingOn ? 'true' : 'false');
+    status.title = loggingOn ? 'Klicken hält das Live-Protokoll an' : 'Klicken setzt das Live-Protokoll fort';
     status.className   = 'log-status ' + cls;
 }
 
@@ -285,7 +304,7 @@ function connect() {
     if (es) { es.close(); es = null; }
     setStatus('Verbinde…', 'connecting');
     es = new EventSource('/log/stream');
-    es.onopen    = function() { _fehlVersuche = 0; setStatus('Live', 'live'); };
+    es.onopen    = function() { _fehlVersuche = 0; setStatus('● Live', 'live'); };
     es.onmessage = function(e) { try { appendLine(JSON.parse(e.data)); } catch(_) { ursache(_, 'log:170'); } };
     es.onerror   = function() {
         es.close(); es = null;
@@ -336,14 +355,11 @@ umbruchSetzen(auswahlLesen('log_umbruch') === '1');
 
 function toggleLogging() {
     loggingOn = !loggingOn;
-    var btn = document.getElementById('btnLogging');
-    btn.textContent = loggingOn ? 'Live ✓' : 'Live angehalten';
-    btn.classList.toggle('active', loggingOn);
     if (loggingOn) {
         connect();
     } else {
         if (es) { es.close(); es = null; }
-        setStatus('Gestoppt', 'connecting');
+        setStatus('Angehalten', 'angehalten');
     }
 }
 

@@ -10,9 +10,11 @@ Retention: configurable via LOG_RETENTION_DAYS (default 90), pruned on startup.
 
 import json
 import logging
+import re
 import sqlite3
 import secure_io
 import threading
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import config
@@ -71,7 +73,10 @@ def init_db() -> None:
         if "tls" not in spalten:
             conn.execute("ALTER TABLE mail_log ADD COLUMN tls INTEGER")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_ts     ON mail_log(ts)")
-        conn.execute("CREATE INDEX IF NOT EXISTS idx_action ON mail_log(action)")
+        # (action, ts) statt action allein: Mit dem einfachen Index läse eine Abfrage „diese Aktion in diesem
+        # Zeitraum“ ALLE Zeilen der Aktion. Der zusammengesetzte deckt den einfachen mit ab.
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_action_ts ON mail_log(action, ts)")
+        conn.execute("DROP INDEX IF EXISTS idx_action")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_sender ON mail_log(sender)")
         # Der Relay-Filter fragt "relay_ip gesetzt?" — ein Index darauf haelt die
         # gefilterte Protokollansicht schnell, auch wenn Relay-Post die Ausnahme ist.
@@ -237,6 +242,87 @@ def query_events(
     except Exception as exc:
         log.warning("mail_audit: query failed: %s", exc)
         return []
+
+
+# Suche im Reiter „Mails“. Gelesen wird in Tagesscheiben, neueste zuerst: Jede Scheibe ist eine eigene, kurze Abfrage.
+# Ein Lesevorgang über den ganzen Zeitraum hielte die Datenbank gesperrt, solange er läuft — und so lange könnte
+# log_event() im Mailpfad nicht schreiben.
+SUCHE_BUDGET_S = 2.0
+_MARKE_RE = re.compile(r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)\|(\d{1,18})")
+_ZEIT = "%Y-%m-%dT%H:%M:%SZ"
+
+
+def _suchbedingung(conn: sqlite3.Connection, text: str) -> tuple[list[str], list]:
+    """Jedes Wort muss im Absender, in den Empfängern oder im Betreff vorkommen; Groß-/Kleinschreibung egal."""
+    bed: list[str] = []
+    params: list = []
+    felder = ("sender", "recipients", "subject")
+    for wort in text.split():
+        if wort.isascii():
+            muster = "%" + wort.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+            bed.append("(" + " OR ".join(f"{f} LIKE ? ESCAPE '\\'" for f in felder) + ")")
+            params += [muster] * len(felder)
+        else:
+            # LIKE vergleicht nur ASCII ohne Groß-/Kleinschreibung — „Ä“ und „ä“ wären verschieden.
+            conn.create_function("falten", 1, lambda x: (x or "").casefold(), deterministic=True)
+            bed.append("(" + " OR ".join(f"instr(falten({f}), ?) > 0" for f in felder) + ")")
+            params += [wort.casefold()] * len(felder)
+    return bed, params
+
+
+def suchen(*, text: str = "", date: str = "", date_from: str = "", date_to: str = "", action: str = "",
+           stunde: int | None = None, vor: str = "", limit: int = 100,
+           budget_s: float | None = None) -> dict:
+    """Mails für den Reiter „Mails“, neueste zuerst, seitenweise über eine Marke statt über OFFSET.
+
+    {events, weiter, durchsucht_ab}: `weiter` ist die Marke der nächsten Seite ("" = nichts mehr). Ist die Zeit
+    abgelaufen, bevor die Seite voll ist, nennt `durchsucht_ab` den Zeitpunkt (UTC), bis zu dem gesucht wurde;
+    mit `weiter` geht es dort weiter. Sonst ist `durchsucht_ab` leer."""
+    leer = {"events": [], "weiter": "", "durchsucht_ab": ""}
+    if not _initialised:
+        return leer
+    budget_s = SUCHE_BUDGET_S if budget_s is None else budget_s
+    beginn = time.monotonic()
+    von, bis = "", "9999"
+    if date:
+        von, bis = zeitraum_utc(date, stunde=stunde)
+    else:
+        if date_from:
+            von = zeitraum_utc(date_from)[0]
+        if date_to:
+            bis = zeitraum_utc(date_to)[1]
+    marke = _MARKE_RE.fullmatch(vor or "")
+    events: list[dict] = []
+    conn = _conn()
+    try:
+        grenzen = conn.execute("SELECT (SELECT MIN(ts) FROM mail_log), (SELECT MAX(ts) FROM mail_log)").fetchone()
+        if not grenzen[0]:
+            return leer
+        nach_letzter = (datetime.strptime(grenzen[1], _ZEIT) + timedelta(seconds=1)).strftime(_ZEIT)
+        von, bis = max(von, grenzen[0]), min(bis, nach_letzter)
+        where, fest = _filter(None, None, None, action, None, False, None)
+        bed, worte = _suchbedingung(conn, text)
+        zusatz = "".join(f" AND {b}" for b in ([where[len("WHERE "):]] if where else []) + bed)
+        if marke:
+            bis = min(bis, (datetime.strptime(marke[1], _ZEIT) + timedelta(seconds=1)).strftime(_ZEIT))
+            zusatz += " AND (ts < ? OR id < ?)"
+            worte = worte + [marke[1], int(marke[2])]
+        while bis > von:
+            ab = max(von, (datetime.strptime(bis, _ZEIT) - timedelta(days=1)).strftime(_ZEIT))
+            fehlt = limit + 1 - len(events)
+            rows = conn.execute(
+                f"SELECT * FROM mail_log WHERE ts >= ? AND ts < ?{zusatz} ORDER BY ts DESC, id DESC LIMIT ?",
+                [ab, bis, *fest, *worte, fehlt]).fetchall()
+            events += [dict(r) for r in rows]
+            if len(events) > limit:
+                letzte = events[limit - 1]
+                return {"events": events[:limit], "weiter": f"{letzte['ts']}|{letzte['id']}", "durchsucht_ab": ""}
+            bis = ab
+            if bis > von and time.monotonic() - beginn > budget_s:
+                return {"events": events, "weiter": f"{bis}|0", "durchsucht_ab": bis}
+        return {"events": events, "weiter": "", "durchsucht_ab": ""}
+    finally:
+        conn.close()
 
 
 def von_domaene_im_zeitraum(domain: str, von_iso: str, bis_iso: str,

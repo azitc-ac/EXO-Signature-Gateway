@@ -553,31 +553,17 @@ async def dashboard(request: Request, user: str = Depends(_check_auth)):
     prev_year = now.year - 1
     m1y, m1m = _prev_month(now.year, now.month, 1)
     m2y, m2m = _prev_month(now.year, now.month, 2)
-    # Zentrale Abwesenheitsnotiz: laufende Zahl mit Bezugsgröße für die Übersicht.
-    # None = Funktion aus (dann keine Zeile). kein_zugriff>0 = stiller Ausfall
-    # (fehlender Consent) → im Template rot: Eine Schutzfunktion, deren Wirken
-    # nirgends sichtbar ist, fällt unbemerkt aus.
+    # Zentrale Abwesenheitsnotiz: hier nur, was der letzte Abgleich wegen eines
+    # Ausfalls übersprungen hat. Fehlenden Zugriff meldet das Band (ooo_zugriff_gemeldet).
     ooo_status = None
     import abwesenheit as _abw
     if _abw.zentral_aktiv():
         _ol = settings_store.get("_OOO_LAST") or {}
         ooo_status = {
-            "aktiv": _ol.get("gesetzt", 0) + _ol.get("unveraendert", 0),
-            "gesamt": _ol.get("gesamt", 0),
-            "kein_zugriff": _ol.get("kein_zugriff", 0),
             "uebersprungen": _ol.get("uebersprungen", 0),
             "uebersprungen_text": _abw.ausfall_text(_ol.get("uebersprungen_code")),
-            # Stand des letzten Abgleichs — „X von N“ ist dessen Ergebnis, die
-            # Ursachen darunter dagegen live.
             "stand": _ortszeit_kurz(_ol.get("ts")),
         }
-        _zs = _abw.zugriff_stand()
-        ooo_status.update({
-            "richtlinie_neu": sum(e["grund"] == _abw.RICHTLINIE and not e["lange"] for e in _zs),
-            "richtlinie_lange": sum(e["grund"] == _abw.RICHTLINIE and e["lange"] for e in _zs),
-            "zustimmung": sum(e["grund"] == _abw.ZUSTIMMUNG for e in _zs),
-            "geduld_h": _abw.ZUGRIFF_GEDULD_STUNDEN,
-        })
     signing_certs = _smime_store.list_certs()
     warn_days = int(settings_store.get("CERT_WARN_DAYS") or 14)
     # Nur eigene Signatur-Zertifikate im Störer — Partner-Zertifikate

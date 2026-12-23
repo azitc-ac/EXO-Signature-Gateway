@@ -160,8 +160,11 @@ def _kanal() -> str:
 async def api_update_check(channel: str = "", user: str = Depends(_require_admin)):
     """GitHub-Prüfung: gibt es eine neuere Version im gewählten Kanal?
     Ohne Angabe gilt der eingestellte Kanal (UPDATE_CHANNEL)."""
+    import update_stand
     import updater
-    return JSONResponse(updater.check_update(channel or _kanal(), config.VERSION))
+    ergebnis = updater.check_update(channel or _kanal(), config.VERSION)
+    update_stand.merken(ergebnis)      # für die Aufgabe „Update auf v… verfügbar“
+    return JSONResponse(ergebnis)
 
 @router.get("/api/system/update/releases")
 async def api_update_releases(user: str = Depends(_require_admin)):

@@ -108,7 +108,8 @@ def client():
 # weiterhin — das Wort "S/MIME" steht auch dort. Eine
 # eindeutige ID beantwortet dagegen wirklich die Frage "ist es DIESE Seite".
 SEITEN = [
-    ("/",                    "auditContent"),
+    ("/",                    "kz-selbst"),
+    ("/mails",               "mail-zeitraum"),
     ("/mailboxes",           "bk-fetch-btn-modal"),
     ("/settings",            "account-pw-mismatch"),
     ("/settings/smime",      "adv-cb-smime"),

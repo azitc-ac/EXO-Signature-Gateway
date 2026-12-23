@@ -1,0 +1,15 @@
+{# Die Reiterleiste der Protokolle — EINE Quelle (vgl. _nav_einstellungen.html).
+
+   Ein weiterer Reiter ist eine Zeile in `reiter`: (Kennung, Adresse, Beschriftung).
+
+   Aufruf:  {% set nav_aktiv = 'mails' %}{% include "_nav_protokolle.html" %}
+#}
+{% set reiter = [
+  ("mails", "/mails", "Mails"),
+  ("technik", "/log", "Technisches Protokoll"),
+] %}
+<ul class="nav-sub-tabs">
+  {%- for kennung, adresse, beschriftung in reiter %}
+  <li><a href="{{ adresse }}" class="nav-sub-tab{% if nav_aktiv == kennung %} active{% endif %}">{{ beschriftung }}</a></li>
+  {%- endfor %}
+</ul>
