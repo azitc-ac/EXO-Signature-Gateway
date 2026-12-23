@@ -34,7 +34,7 @@ def _gemessen(modus):
             ctx = b.new_context()
             ctx.route("http://testserver/**", weiter)
             seite = ctx.new_page()
-            seite.goto("http://testserver/setup")
+            seite.goto("http://testserver/setup#step-mode")
             seite.wait_for_selector("#relay-enabled-wizard", state="attached")
             m = seite.evaluate("""() => {
                 const sicht = id => { const e = document.getElementById(id);

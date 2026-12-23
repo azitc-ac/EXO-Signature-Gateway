@@ -47,6 +47,7 @@ import graph_client
 import pkce as pkce_mod
 import regel_auto_ausnahme
 import settings_store
+import setup_schritte
 
 from webui.deps import (
     client_ip,
@@ -76,6 +77,73 @@ def _modus_gewaehlt(s: dict, effective: dict) -> bool:
     return bool(s.get("_MODUS_GEWAEHLT")
                 or effective["client_id"] or effective["azure_app_created"]
                 or effective["exo_connector_created"] or effective["setup_complete"])
+
+
+# Ab dieser Postfachzahl kann eine einzelne App-Registrierung an die Graph-Grenze stoßen: bei hohem
+# Mailaufkommen (70 Mails je Tag und Postfach) empfiehlt die Rechnung im App-Pool dann zwei.
+POOL_AB_POSTFAECHERN = 6000
+
+
+def _postfachzahl() -> int:
+    """Zahl der Postfächer aus der zuletzt gelesenen Exchange-Liste, 0 = noch nicht gelesen. Fragt nicht nach."""
+    import exo_mailboxes
+    return len(exo_mailboxes._nur_postfaecher(exo_mailboxes._cache))
+
+
+def _smime_gewaehlt() -> bool:
+    return bool(settings_store.get("SMIME_ENABLED") or settings_store.get("SMIME_RULES_CREATED"))
+
+
+def _verweis(schritt: str) -> str:
+    """„Schritt N (Titel)“ mit der Nummer, die gerade auf der Seite steht."""
+    return setup_schritte.verweis(schritt, settings_store.reinject_mode(), _smime_gewaehlt())
+
+
+def _schrittplan(e: dict, addin: dict) -> dict:
+    """Nummern, Stand und Aufklappzustand der Schritte für die Vorlage."""
+    modus, smime = settings_store.reinject_mode(), _smime_gewaehlt()
+    erledigt = {s for s, ja in {
+        "step-1": not e["password_change_needed"],
+        "step-2": e["public_hostname"],
+        "step-mode": e["modus_gewaehlt"] or modus != "smtp",
+        "step-le": e["cert_exists"],
+        "step-gateway-name": (e["azure_app_created"]
+                              or (settings_store.get("GATEWAY_NAME") or "") not in
+                              ("", settings_store.DEFAULTS["GATEWAY_NAME"])),
+        "step-3": e["azure_app_created"],
+        "step-4": e["azure_app_created"] and not e["app_fehlt"],
+        "step-addin": addin["erledigt"],
+        "step-7": e["exo_connector_created"],
+        "step-smime": e["smime_rules_created"],
+        "step-imap": e["imap_access_configured"],
+        "step-10": e["setup_complete"],
+        "step-entra-users": e["bootstrap_client_id"] and settings_store.get("ADMIN_USERS"),
+        "step-watcher": e["watcher_ok"],
+        "step-keyvault": settings_store.get("KEYVAULT_URL"),
+        "step-app-pool": settings_store.get("APP_POOL"),
+    }.items() if ja}
+    # Nach dem Abschluss ist ein ausgeschaltetes Add-in eine Entscheidung, kein offener Schritt.
+    abgewaehlt = {"step-addin"} if e["setup_complete"] and modus != "addin" \
+        and not settings_store.get("ADDIN_ENABLED") else set()
+
+    def sichtbar(sid: str) -> bool:
+        # Ein eingetragener Key Vault bleibt erreichbar, auch wenn S/MIME gerade aus ist.
+        if sid == "step-keyvault" and settings_store.get("KEYVAULT_URL") and modus != "addin":
+            return True
+        return setup_schritte.sichtbar(sid, modus, smime)
+
+    return {"nummer": setup_schritte.nummern(modus, smime), "titel": setup_schritte.TITEL, "erledigt": erledigt,
+            "offen": setup_schritte.aufgeklappt(modus, smime, erledigt | abgewaehlt, bool(e["setup_complete"])),
+            "sichtbar": sichtbar}
+
+
+def _adressen(addin_base_url: str) -> dict:
+    """Woher Zertifikat und Add-ins ihren Namen haben: aus dem Hostnamen, oder abweichend eingetragen."""
+    host = (settings_store.get("PUBLIC_HOSTNAME") or "").strip()
+    domain = (settings_store.get("LE_DOMAIN") or "").strip()
+    eigene = (settings_store.get("ADDIN_BASE_URL") or "").strip().rstrip("/")
+    return {"host": host, "zertifikat": domain or host, "zertifikat_abweichend": bool(domain) and domain != host,
+            "addin": addin_base_url, "addin_abweichend": bool(eigene) and eigene != f"https://{host}"}
 
 
 def _addin_url_warning(base_url: str) -> str:
@@ -175,7 +243,7 @@ async def setup_wizard(
         "vm_resource_group": __import__("azure_imds").resource_group(),
     }
     effective["modus_gewaehlt"] = _modus_gewaehlt(s, effective)
-    # Angelegte EXO-Objekte zum Anzeigen in Schritt 6 — Regelnamen aus der EINEN
+    # Angelegte EXO-Objekte zum Anzeigen im Connector-Schritt — Regelnamen aus der EINEN
     # Quelle (waechter_regel/regel_split), Connector-Namen aus dem Gateway-Namen.
     import regel_split
     import waechter_regel
@@ -189,7 +257,11 @@ async def setup_wizard(
     effective["exo_dg_smime"] = regel_split.smime_dg_name()
     import tls_erneuerung
     effective["tls_erneuerung"] = tls_erneuerung.stand()
-    addin_base_url = _addin_base_url(request)
+    # Der gespeicherte Hostname vor der Adresse im Browser: Wer intern zugreift, bekäme sonst Manifest-Adressen,
+    # die Microsoft nicht erreicht.
+    import aussenadresse
+    addin_base_url = (aussenadresse.konfiguriert() or _addin_base_url(request)).rstrip("/")
+    addin_bereit = _addin_bereitstellung()
     # Fassungen der Outlook-Add-ins frisch bestimmen — sonst zeigte die Seite
     # den Stand des letzten Manifest-Abrufs (nach einem Update oft veraltet).
     try:
@@ -217,12 +289,13 @@ async def setup_wizard(
         request=request, name="setup.html",
         context={
             "s": s, "e": effective, "active": "setup", "gateway_name": _gateway_name(),
-            "addin_bereit": _addin_bereitstellung(),
+            "addin_bereit": addin_bereit,
+            "plan": _schrittplan(effective, addin_bereit), "verweis": _verweis, "adressen": _adressen(addin_base_url),
+            "postfachzahl": _postfachzahl(), "pool_ab": POOL_AB_POSTFAECHERN,
+            "pool_anbieten": bool(settings_store.get("APP_POOL")) or _postfachzahl() >= POOL_AB_POSTFAECHERN,
             "verteil_stunden": addin_verteilung.STUNDEN,
             "gateway_signiert": __import__("policies").gateway_baut("sig"),
             "addin_modus": settings_store.addin_modus(),
-            "schritt_sichtbar": lambda sid: __import__("setup_schritte").sichtbar(
-                sid, settings_store.reinject_mode()),
             "addin_manifest_url": addin_base_url + "/addin/manifest.xml",
             "addin_url_warning": _addin_url_warning(addin_base_url),
             "teams_app": teams_app,
@@ -627,11 +700,11 @@ async def api_change_password(request: Request, user: str = Depends(_require_adm
 def _addin_bereitstellung() -> dict:
     """Stand der Bereitstellung des Verfassen-Add-ins aus dem gemerkten Katalogstand
     (keine Abfrage): ohne eingeschaltetes Add-in oder bekannte Soll-Fassung unbekannt.
-    `dran`: Die Anmeldung (Schritt 4) ist erledigt, erst dann lässt sich Exchange fragen."""
+    `dran`: Die Anmeldung (Entra-Login) ist erledigt, erst dann lässt sich Exchange fragen."""
     import addin_verteilung as av
     if not ((config.CLIENT_ID or settings_store.get("CLIENT_ID")) and settings_store.get("TENANT_DOMAIN")):
         return {"zustand": av.BEREIT_UNBEKANNT, "seit": "", "farbe": "aus", "erledigt": False, "dran": False,
-                "text": "Kommt nach der Anmeldung (Schritt 4). Danach steht hier, ob die Add-ins verteilt sind."}
+                "text": f"Kommt nach {_verweis('step-3')}. Danach steht hier, ob die Add-ins verteilt sind."}
     soll = ""
     if settings_store.get("ADDIN_ENABLED"):
         soll = str((settings_store.get("_ADDIN_VERFASSEN_STAND") or {}).get("version") or "")
@@ -725,13 +798,13 @@ async def api_gen_auth_cert(request: Request, user: str = Depends(_require_admin
     # Ein BESTEHENDES Auth-Zert nie still ersetzen: Dieser manuelle Weg lädt das
     # neue Zertifikat NICHT in Entra hoch — Connect-ExchangeOnline bräche mit
     # AADSTS700027, bis es von Hand eingefügt ist. Zum Erneuern gehört der
-    # Auto-Weg ("Erneut anmelden" in Schritt 5: generiert UND lädt in Entra hoch
+    # Auto-Weg ("Erneut anmelden" unter Entra App-Registrierung: generiert UND lädt in Entra hoch
     # UND tauscht danach). Der manuelle Knopf ist nur der Reparaturweg, wenn noch
     # gar kein Zert vorliegt (die Oberfläche zeigt ihn auch nur dann).
     if _AUTH_CERT_PATH.exists():
         raise HTTPException(409,
-            "Es ist bereits ein Auth-Zertifikat hinterlegt. Zum Erneuern bitte in "
-            "Schritt 5 die Funktion 'Erneut anmelden' verwenden: sie generiert das "
+            "Es ist bereits ein Auth-Zertifikat hinterlegt. Zum Erneuern bitte unter "
+            "„Entra App-Registrierung“ die Funktion 'Erneut anmelden' verwenden: sie generiert das "
             "neue Zertifikat, laedt es automatisch in Entra hoch und tauscht es dann. "
             "Der manuelle Weg wuerde das laufende Zertifikat ersetzen, ohne es in "
             "Entra zu registrieren.")
@@ -972,9 +1045,55 @@ async def api_setup_modus_gewaehlt(_: str = Depends(_require_admin)):
 
 @router.post("/api/setup/mark-complete")
 async def api_setup_complete(request: Request, user: str = Depends(_require_admin)):
+    """Einrichtung abschließen: erst die Abnahme, offene Pflichtpunkte brauchen ein „trotzdem“.
+
+    Das Auslieferungs-Kennwort sperrt immer, auch mit „trotzdem“. Eine schon abgeschlossene
+    Einrichtung bleibt abgeschlossen, hier wird nichts zurückgenommen."""
+    if settings_store.get("SETUP_COMPLETE"):
+        return JSONResponse({"ok": True})
+    if _password_change_required():
+        return JSONResponse({"ok": False, "gesperrt": True, "schritt": "step-1",
+                             "error": "Zuerst ein eigenes Admin-Passwort setzen. Mit dem Standard-Passwort "
+                                      "lässt sich die Einrichtung nicht abschließen."}, status_code=409)
+    try:
+        daten = await request.json()
+    except ValueError:                     # leerer Rumpf
+        daten = {}
+    trotzdem = isinstance(daten, dict) and daten.get("trotzdem") is True
+    if not trotzdem:
+        import abnahme
+        bericht = await asyncio.to_thread(abnahme.bericht)
+        offen = _pflicht_offen(bericht["punkte"])
+        if offen:
+            return JSONResponse({"ok": False, "offene_pflicht": offen, "bericht": bericht,
+                                 "error": "Noch offen: " + ", ".join(p["name"] for p in offen)}, status_code=409)
     settings_store.update({"SETUP_COMPLETE": True})
-    log.info("Setup marked complete by %s", user)
+    log.info("Setup marked complete by %s%s", user, " (offene Pflichtpunkte bewusst übergangen)" if trotzdem else "")
     return JSONResponse({"ok": True})
+
+
+# Ohne diese Punkte arbeitet das Gateway nicht. Alles Übrige aus der Abnahme ist Feinarbeit und hält den Abschluss
+# nicht auf. Name wie in abnahme.PRUEFUNGEN → kurze Bezeichnung für die Rückfrage.
+PFLICHTPUNKTE = {
+    "_admin_passwort": "Passwort", "_aussenadresse": "Öffentliche Adresse", "_tls": "Zertifikat",
+    "_exchange": "Anmeldung bei Microsoft", "_rueckweg": "Rückweg zu Exchange",
+}
+
+
+def _pflicht_offen(punkte: list[dict]) -> list[dict]:
+    """Pflichtpunkte, die nicht bestanden sind; ein nicht prüfbarer zählt als offen."""
+    import abnahme
+    import verarbeitung
+    offen = []
+    for pruefung, punkt in zip(abnahme.PRUEFUNGEN, punkte):
+        kurz = PFLICHTPUNKTE.get(pruefung.__name__)
+        if kurz and punkt["zustand"] in (abnahme.OFFEN, abnahme.UNBEKANNT):
+            offen.append({"name": kurz + (" (nicht prüfbar)" if punkt["zustand"] == abnahme.UNBEKANNT else ""),
+                          "zu_tun": punkt["zu_tun"]})
+    # Die Abnahme sieht nur, ob der Weg zurück eingetragen ist, nicht ob Exchange überhaupt etwas herschickt.
+    if verarbeitung.braucht_gateway() and not settings_store.get("EXO_CONNECTOR_CREATED"):
+        offen.append({"name": "Exchange-Connector", "zu_tun": f"{_verweis('step-7')} abschließen."})
+    return offen
 
 
 @router.post("/api/setup/test-graph")

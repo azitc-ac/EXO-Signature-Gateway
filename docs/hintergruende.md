@@ -290,17 +290,17 @@ Gedacht ist das Relay für ein Gateway im eigenen Netz mit **SMTP Port 25**: Ger
 
 ## Anmelde-App fehlt im Tenant (AADSTS700016)
 
-Meldet Microsoft beim Anmelden `AADSTS700016` („Application … was not found in the directory“), gibt es die Anmelde-App im Tenant nicht mehr. Lege eine neue an, trage ihre Client-ID hier ein und klicke danach in Schritt 5 (Entra App-Registrierung) auf **„Erneut anmelden“**. Fehlt auch die Haupt-App, legt die Anmeldung sie neu an und hinterlegt ein frisches Zertifikat.
+Meldet Microsoft beim Anmelden `AADSTS700016` („Application … was not found in the directory“), gibt es die Anmelde-App im Tenant nicht mehr. Lege eine neue an, trage ihre Client-ID hier ein und klicke danach unter „Entra App-Registrierung“ auf **„Erneut anmelden“**. Fehlt auch die Haupt-App, legt die Anmeldung sie neu an und hinterlegt ein frisches Zertifikat.
 
 ## App-Registrierung fehlt im Tenant
 
 **Die App-Registrierung `…` gibt es im Tenant nicht mehr.** Entra lehnt die Anmeldung des Gateways ab (`AADSTS700016`); Graph und Exchange Online sind bis zur Neuanlage nicht erreichbar.
 
-Weiter: unten **„Erneut anmelden“** — die Anmeldung legt die App-Registrierung neu an, hinterlegt ein frisches Zertifikat und erteilt die Berechtigungen. Scheitert schon die Anmeldung mit `AADSTS700016`, fehlt auch die Anmelde-App: dann zuerst in Schritt 4 (Entra-Login) „Anmelde-App fehlt im Tenant oder soll ersetzt werden“.
+Weiter: unten **„Erneut anmelden“** — die Anmeldung legt die App-Registrierung neu an, hinterlegt ein frisches Zertifikat und erteilt die Berechtigungen. Scheitert schon die Anmeldung mit `AADSTS700016`, fehlt auch die Anmelde-App: dann zuerst unter „Entra-Login“ „Anmelde-App fehlt im Tenant oder soll ersetzt werden“.
 
 ## Auth-Zertifikat fehlt
 
-**Auth-Zertifikat fehlt.** Die App-Registrierung wurde erstellt, aber die automatische Zertifikat-Generierung/-Hochladung ist dabei fehlgeschlagen (kann bei Graph-API-Timing passieren). Ohne dieses Zertifikat funktioniert die Exchange-Online- Anbindung in Schritt 6 (EXO Outbound Connector + Transport Rule) nicht.
+**Auth-Zertifikat fehlt.** Die App-Registrierung wurde erstellt, aber die automatische Zertifikat-Generierung/-Hochladung ist dabei fehlgeschlagen (kann bei Graph-API-Timing passieren). Ohne dieses Zertifikat funktioniert die Exchange-Online- Anbindung unter „EXO Outbound Connector + Transport Rule“ nicht.
 
 Fix: unten „Erneut anmelden" ausführen — die App-Registrierung wird dabei wiederverwendet (nicht neu angelegt), nur das Zertifikat wird neu generiert und hochgeladen.
 

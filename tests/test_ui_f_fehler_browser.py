@@ -19,7 +19,7 @@ def einstellungen(monkeypatch, tmp_path):
 
 
 def test_gespeicherte_vorgabe_hakt_den_schritt_ab(einstellungen, seite):  # noqa: F811
-    pg = seite("/setup", breite=1200)
+    pg = seite("/setup#step-mode", breite=1200)
     klassen = "document.getElementById('step-mode').classList.contains('done')"
     assert pg.evaluate(klassen) is False
     with pg.expect_navigation(timeout=15000):
@@ -28,10 +28,15 @@ def test_gespeicherte_vorgabe_hakt_den_schritt_ab(einstellungen, seite):  # noqa
 
 
 def test_smime_verweis_ist_nur_ein_link_wenn_der_schritt_da_ist(einstellungen, seite):  # noqa: F811
-    pg = seite("/setup", breite=1200)
+    # Der Schritt richtet sich nach der gespeicherten Wahl: Der Haken allein bringt weder Schritt noch Link.
+    pg = seite("/setup#step-mode", breite=1200)
     link, schritt = pg.locator("#smime-verweis-link"), pg.locator("#step-smime")
     assert not link.is_visible() and not schritt.is_visible()
     pg.locator("#smime-enabled-wizard").check()
+    assert not link.is_visible() and not schritt.is_visible()
+    settings_store.update({"SMIME_ENABLED": True})
+    pg = seite("/setup#step-mode", breite=1200)
+    link, schritt = pg.locator("#smime-verweis-link"), pg.locator("#step-smime")
     assert link.is_visible() and schritt.is_visible()
     pg.locator("#smime-enabled-wizard").uncheck()
     assert not link.is_visible()

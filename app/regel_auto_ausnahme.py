@@ -111,7 +111,7 @@ def pruefen() -> dict:
     if befund["zustand"] == FEHLT:
         log.warning("Gateway-Regel(n) ohne Ausnahme für Auto-Antworten/Kalender: %s — "
                     "Abwesenheitsnotizen und Einladungen laufen übers Gateway. "
-                    "Einrichtung → Schritt 6 (Connector + Transport Rule) → „Ausnahme ergänzen“.",
+                    "Einrichtung → EXO Outbound Connector + Transport Rule → „Ausnahme ergänzen“.",
                     ", ".join(r["name"] for r in regeln if not r["ok"]))
     return befund
 

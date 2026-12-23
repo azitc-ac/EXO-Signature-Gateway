@@ -44,7 +44,7 @@ def test_verweis_klappt_die_erweiterten_einstellungen_auf(seite):  # noqa: F811
     pg.context.close()
 
 
-@pytest.mark.parametrize("anker", ["eigene-variablen", "overrides", "variablen-uebersicht", "loop-kennung"])
+@pytest.mark.parametrize("anker", ["eigene-variablen", "overrides", "variablen-uebersicht", "loop-kennung", "senden-pruefung"])
 def test_adresse_mit_anker_zeigt_das_ziel(seite, anker):  # noqa: F811
     pg = seite(f"{PFAD}#{anker}", breite=1280)
     pg.wait_for_load_state("load")

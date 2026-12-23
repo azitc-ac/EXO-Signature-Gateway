@@ -14,6 +14,8 @@ import html
 import re
 from pathlib import Path
 
+import setup_schritte
+
 VORLAGEN = Path(__file__).resolve().parent.parent / "app" / "webui" / "templates"
 
 REITER = {}
@@ -44,12 +46,13 @@ def _text(s: str) -> str:
 
 def _ueberschriften(vorlage: str) -> list[str]:
     t = (VORLAGEN / vorlage).read_text("utf-8")
+    fest = list(setup_schritte.TITEL.values()) if vorlage == "setup.html" else []   # Titel der Schritte: eine Quelle
     roh = re.findall(r'(?:class="step-title"[^>]*>|<h[234][^>]*>|<summary[^>]*>|<legend[^>]*>)'
                      r'(.*?)</(?:span|h[234]|summary|legend)>', t, re.S)
     out = [_text(re.sub(r"\{[{%#].*?[}%#]\}", "", x)) for x in roh]
     if "_erweitert_schalter.html" in t:
         out.append("Erweitert")
-    return [u for u in out if u]
+    return fest + [u for u in out if u]
 
 
 def wege(text: str) -> list[str]:
@@ -60,7 +63,7 @@ def wege(text: str) -> list[str]:
 def _passt(glied: str, ueberschriften: list[str], vorlage: str = "") -> bool:
     m = re.fullmatch(r"Schritt (\d+)", glied)           # „Schritt 4“: die Seite hat ihn
     if m and vorlage:
-        return f'step-badge">{m.group(1)}<' in (VORLAGEN / vorlage).read_text("utf-8")
+        return vorlage == "setup.html" and int(m.group(1)) in setup_schritte.nummern("smtp").values()
     return any(glied.startswith(u) or u.startswith(glied) or glied in u for u in ueberschriften)
 
 

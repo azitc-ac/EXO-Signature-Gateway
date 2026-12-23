@@ -49,7 +49,7 @@ def test_browser_einrichten_vom_knopf_bis_zur_statuszeile(ms, einst, monkeypatch
             seite = ctx.new_page()
             konsole = []
             seite.on("pageerror", lambda e: konsole.append(f"Fehler: {e}"))
-            seite.goto("http://testserver/setup")
+            seite.goto("http://testserver/setup#step-le")
             seite.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
             assert seite.locator("#DNS01_AZURE_CLIENT_SECRET").is_visible()
             assert not seite.locator("#azure-app-zeile").is_visible(), "Statuszeile nur bei zertifikat"
@@ -118,7 +118,7 @@ def test_browser_zone_im_anderen_tenant(seite, monkeypatch):  # noqa: F811
                 "tenant": "aaaaaaaa-0000-0000-0000-000000000001",
                 "meldung": "Im Tenant … ist keine DNS-Zone sichtbar, auf die du Zugriff hast.",
                 "andere_tenants": [{"id": fremd, "name": "<b>Zonen GmbH</b>", "domaene": "zonen.example"}]}))))
-    s = seite("/setup", vorher=vorher)
+    s = seite("/setup#step-le", vorher=vorher)
     # Den Block für Azure zeigen, ohne die Einstellung zu ändern.
     s.evaluate("""() => { document.querySelectorAll('details').forEach(d => d.open = d.id !== 'azure-tenant-box');
         for (let e = document.getElementById('azure-einrichten'); e && e !== document.body; e = e.parentElement) {

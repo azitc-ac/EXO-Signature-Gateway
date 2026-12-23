@@ -10,6 +10,7 @@ import config
 import notbetrieb
 import notbetrieb_schluessel
 import settings_store
+import setup_schritte
 from test_seiten import client  # noqa: F401  (Fixture)
 
 FRISCH = {"SETUP_COMPLETE": False, "AZURE_APP_CREATED": False, "EXO_CONNECTOR_CREATED": False, "CLIENT_ID": "",
@@ -53,13 +54,13 @@ def test_bestehende_anlage_bleibt_abgehakt(client, werte):  # noqa: F811
 # ── Verweise im Assistenten ──────────────────────────────────────────────────
 
 def test_verweise_nennen_die_kartentitel(client):  # noqa: F811
-    html = _setup(client, REINJECT_MODE="graph_plus", AZURE_APP_CREATED=True)
+    html = _setup(client, REINJECT_MODE="graph_plus", AZURE_APP_CREATED=True, SMIME_ENABLED=True)
     titel = [_flach(t) for t in re.findall(r'<span class="step-title">(.*?)</span>', html, re.S)]
     assert "IMAP-Zugriff einrichten" in titel and "Schritt „IMAP-Zugriff einrichten“" in html
     assert "Schritt IMAP-Zustellung" not in html
     assert "S/MIME – Inbound Transport-Regeln" in titel and "direkt darunter" not in _schritt(html, "step-mode")[1]
     imap = _schritt(html, "step-imap")[1]
-    assert '<a href="#step-4">Schritt 5 (Entra App-Registrierung)</a>' in imap and "<em>Berechtigungen →" not in imap
+    assert f'<a href="#step-4">{setup_schritte.verweis("step-4", "graph_plus")}</a>' in imap and "<em>Berechtigungen →" not in imap
     assert "Anwendungsberechtigungen" in _schritt(html, "step-4")[1]
 
 
@@ -71,7 +72,7 @@ def test_addin_schritt_vor_der_anmeldung_neutral(client, monkeypatch):  # noqa: 
                         lambda: pytest.fail("Exchange wird vor der Anmeldung nicht gefragt"))
     seite = _setup(client)
     html = _schritt(seite, "step-addin")[1]
-    assert "Kommt nach der Anmeldung (Schritt 4)" in html
+    assert f"Kommt nach {setup_schritte.verweis('step-3', 'smtp')}" in html
     assert re.search(r'id="addin-bereit-stand"[^>]*data-zustand="aus"', html)
     assert "SSO-Login wird fehlschlagen" not in html
     assert "if (k && !k.closest('[hidden]')) addinStandPruefen(k)" not in seite

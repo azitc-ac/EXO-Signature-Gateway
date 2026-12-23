@@ -174,7 +174,7 @@ def _tls() -> dict:
     cert = Path(config.SMTP_TLS_CERT)
     if not cert.exists():
         return _punkt("TLS-Zertifikat", OFFEN, "Keine Zertifikatsdatei vorhanden.",
-                      "Unter Erweitert ein Zertifikat über Let's Encrypt beziehen.")
+                      "Einrichtung → TLS-Zertifikat: ein Zertifikat über Let's Encrypt beziehen.")
     try:
         from cryptography import x509
         from datetime import datetime, timezone
@@ -422,7 +422,7 @@ def _signaturvorlage() -> dict:
 def _anmeldenachweis() -> dict:
     """Meldet sich das Gateway mit dem Zertifikat an — und ist kein Client
     Secret mehr übrig? Ältere Installationen können aus erneuten Anmeldungen in
-    Schritt 5 noch Secrets mit Laufzeit bis 2099 haben; die Prüfung meldet sie."""
+    „Entra App-Registrierung“ noch Secrets mit Laufzeit bis 2099 haben; die Prüfung meldet sie."""
     import graph_client
     import setup_wizard
     name = "Anmeldung der App per Zertifikat"
@@ -475,7 +475,7 @@ def _admin_passwort() -> dict:
         return _punkt(name, OK, "Ein eigenes Kennwort ist gesetzt.")
     return _punkt(name, OFFEN,
                   "Für die Weboberfläche gilt noch das Auslieferungs-Kennwort.",
-                  "Einrichtung → Schritt 1: ein eigenes Kennwort setzen.")
+                  "Einrichtung → Adminzugang sichern: ein eigenes Kennwort setzen.")
 
 
 def _update_dienst() -> dict:
@@ -1013,10 +1013,10 @@ def _regel_auto_ausnahme() -> dict:
     # zurückgesetzt wurde (Loop-Header geändert) — die Regeln gibt es weiter.
     if not settings_store.get("EXO_CONNECTOR_CREATED") and not g:
         return _punkt(name, ENTFAELLT, "Exchange-Connector noch nicht eingerichtet.")
-    weg = "Einrichtung → Schritt 6 „EXO Outbound Connector + Transport Rule“ → „Ausnahme ergänzen“."
+    weg = "Einrichtung → EXO Outbound Connector + Transport Rule → „Ausnahme ergänzen“."
     if not g or g.get("zustand") == raa.UNBEKANNT:
         return _punkt(name, UNBEKANNT, "Die Regeln wurden noch nicht gelesen.",
-                      "Einrichtung → Schritt 6 „EXO Outbound Connector + Transport Rule“ → „Regeln prüfen“.")
+                      "Einrichtung → EXO Outbound Connector + Transport Rule → „Regeln prüfen“.")
     if g["zustand"] == raa.KEINE:
         return _punkt(name, ENTFAELLT, "Keine Gateway-Routing-Regel gefunden.")
     if g["zustand"] == raa.FEHLT:

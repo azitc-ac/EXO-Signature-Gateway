@@ -167,7 +167,7 @@ STELLEN = {
     "app/acme_state.py": (4, "ausnahme: Log/Docstring; ACME nur mit S/MIME"),
     "app/abnahme.py": (3, "behandelt: NUR_MIT_GATEWAY/gilt_im_modus; _rueckweg und _graph_rueckfall entfallen"),
     "app/webui/app.py": (3, "ausnahme: Zähler und Testmail-Sperre verhalten sich wie Graph-Modi"),
-    "app/webui/routen/setup.py": (5, "behandelt: Connector-Einrichtung gesperrt (braucht_gateway); Schrittliste je Betriebsart (setup_schritte)"),
+    "app/webui/routen/setup.py": (6, "behandelt: Connector-Einrichtung gesperrt (braucht_gateway); Schrittliste je Betriebsart (setup_schritte)"),
     "app/webui/routen/settings.py": (3, "ausnahme: reicht den Wert an die Vorlage durch; Neustart-Hinweis"),
     "app/webui/routen/relay.py": (1, "ausnahme: zeigt den Wert nur an"),
     "app/webui/routen/mailboxes.py": (0, "behandelt"),
@@ -302,7 +302,7 @@ def test_assistent_sperrt_relay_und_ausfallschutz_im_addin_modus():
     assert 'id="relay-nur-addin"' in q and 'id="notbetrieb-nur-addin"' in q
     assert "In den Modi <strong>Graph-only</strong> und <strong>Nur Add-in</strong>" in q
     # „Nur Add-in“ ist die erste Karte
-    assert q.index('id="mode-label-addin"') < q.index('id="mode-label-smtp"')
+    assert q.index("call modus_karte('addin'") < q.index("call modus_karte('smtp'")
     # Beim Öffnen der Seite gelten die Sperren schon (nicht erst nach dem Umschalten)
     assert "updateModeSelection();             // Sperren und Hinweise" in q
     assert "(mode !== 'smtp' && !nurAddin)" in q, "kein zweiter, widersprüchlicher Relay-Hinweis im Add-in-Modus"

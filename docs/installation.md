@@ -179,11 +179,11 @@ Gateway erlaubst, seine eigentliche App-Registrierung anzulegen. Microsofts
 eigene öffentliche Apps lassen die Rückadresse des Gateways nicht zu, deshalb
 geht das nicht ohne diesen Schritt.
 
-Der Assistent zeigt dieselben Schritte unter *Einrichtung → Schritt 4
+Der Assistent zeigt dieselben Schritte unter *Einrichtung →
 „Entra-Login“, Teil 1 · Bootstrap-App* und dort auch die Rückadressen zum
 Kopieren:
 
-<img src="screenshots/entra-login-schritt4.png" width="700" alt="Assistent, Schritt 4 Entra-Login: Anleitung zur Anmelde-App mit Rückadresse zum Kopieren und Feld für die Client-ID">
+<img src="screenshots/entra-login-schritt4.png" width="700" alt="Assistent, Entra-Login: Anleitung zur Anmelde-App mit Rückadresse zum Kopieren und Feld für die Client-ID">
 
 1. Entra Admin Center öffnen → *Anwendungen → App-Registrierungen*.
 2. **Neue Registrierung**.
@@ -447,7 +447,7 @@ $soll = ((Get-Content .\SHA256SUMS) -split '\s+')[0]
 Port 80 ist im mitgelieferten `docker-compose.yml` bereits offen (HTTP-01 Challenge).
 
 1. Sicherstellen dass Port 80 und Port 25 extern erreichbar sind (Firewall / NAT-Regel).
-2. In der Web-UI unter **Einstellungen → Einrichtung → TLS-Zertifikat** Domain und E-Mail eintragen.
+2. In der Web-UI unter **Einstellungen → Einrichtung → TLS-Zertifikat** die E-Mail-Adresse eintragen. Die Domain kommt aus „Öffentlicher Hostname“.
 3. Weg **Let's Encrypt über HTTP** wählen und **Zertifikat beantragen** klicken.
 4. Nach Erfolg: **Gateway neu starten** (Button in Einstellungen oder `docker compose restart`).
 

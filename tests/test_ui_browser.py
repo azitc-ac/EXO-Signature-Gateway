@@ -592,13 +592,15 @@ def test_ankersprung_zeigt_die_karte_ab_ihrem_kopf(seite, monkeypatch, pfad, zie
       const karte = el.closest('.wizard-step, .settings-card, .card') || el;
       return {nav, karte: karte.getBoundingClientRect().top,
               ziel: el.getBoundingClientRect().top, hoehe: innerHeight,
+              ende: scrollY + innerHeight >= document.documentElement.scrollHeight - 1,
               y: scrollY, eigen: karte === el};
     }""", ziel)
     assert lage, f"Ziel {ziel} fehlt auf der Seite"
     assert lage["y"] > 0, lage                                  # es wurde überhaupt gescrollt
     passt = lage["ziel"] - lage["karte"] + 80 <= lage["hoehe"] - lage["nav"]
     if passt:      # Kopf direkt unter der Navigation, Ziel darunter im Bild
-        assert lage["nav"] <= lage["karte"] <= lage["nav"] + 16, lage
+        # Am Seitenende lässt sich nicht weiter rollen; dann genügt, dass Kopf und Ziel im Bild stehen.
+        assert lage["nav"] <= lage["karte"] and (lage["ende"] or lage["karte"] <= lage["nav"] + 16), lage
         assert lage["ziel"] < lage["hoehe"], lage
     else:          # Karte zu hoch (Telefon): dann das Ziel selbst, nicht darunter versteckt
         assert lage["nav"] <= lage["ziel"] <= lage["nav"] + 16, lage
@@ -1964,7 +1966,7 @@ def test_assistent_relay_auch_ausserhalb_von_smtp_waehlbar(seite, modus):
     nicht sperren und als false schreiben — in Azure gäbe es sonst keinen Weg
     für Geräte. Deshalb: wählbar, mit Hinweis, und er wird gespeichert."""
     import json
-    pg = seite("/setup", breite=1100)
+    pg = seite("/setup#step-mode", breite=1100)
     gesendet = []
 
     def abfangen(r):
@@ -4201,7 +4203,7 @@ def test_update_seite_rueckmeldungen(seite):
 def test_neustart_meldet_sich_und_laedt_nach_rueckkehr_neu(seite):
     """Nach „Jetzt neu starten“ in der TLS-Karte: Meldung am Ort, warten, bis der Dienst weg war und wieder
     antwortet, dann neu laden."""
-    pg = seite("/setup", breite=1280, hoehe=900)
+    pg = seite("/setup#step-le", breite=1280, hoehe=900)
     zaehler = {"n": 0}
     pg.route("**/api/restart", lambda r: r.fulfill(json={"ok": True}))
 
@@ -4228,7 +4230,7 @@ def test_dns_provider_speichern_laesst_keinen_offenen_hinweis_stehen(seite):
     import tls_acme_dns
     geheim = next(f["id"] for p in tls_acme_dns.katalog() if p["name"] == "ionos"
                   for f in p["felder"] if f["geheim"])
-    pg = seite("/setup", breite=1280, hoehe=900)
+    pg = seite("/setup#step-le", breite=1280, hoehe=900)
     pg.route("**/settings", lambda r: r.fulfill(json={"ok": True})
              if r.request.method == "POST" else r.continue_())
     pg.evaluate("""() => { document.querySelectorAll('details').forEach(d => d.open = true); }""")
@@ -4265,7 +4267,7 @@ def test_tls_karte_sagt_ehrlich_ob_automatisch_erneuert_wird(seite, monkeypatch,
     pem.write_text("x")
     monkeypatch.setattr(config, "SMTP_TLS_CERT", str(pem))
     monkeypatch.setattr(tls_erneuerung, "stand", lambda cert=None: stand)
-    pg = seite("/setup", breite=1280, hoehe=900)
+    pg = seite("/setup#step-le", breite=1280, hoehe=900)
     box = pg.locator("#tls-erneuerung")
     assert box.get_attribute("data-erneuerung") == art
     assert text in box.inner_text()

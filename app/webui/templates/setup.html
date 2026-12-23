@@ -3,6 +3,51 @@
 {% from "_berechtigungen.html" import berechtigungen %}
 {% from "_testmail.html" import testmail %}
 {% block content %}
+<style>
+.verify-btn {
+  background: none;
+  border: 1px solid #16a34a;
+  color: #16a34a;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+  margin-left: 6px;
+  vertical-align: middle;
+  transition: transform 0.2s;
+}
+.verify-btn:hover { transform: rotate(180deg); }
+.verify-btn:disabled { opacity: 0.5; cursor: default; transform: none; }
+.verify-result { margin-left: 6px; vertical-align: middle; }
+/* Ein Schritt ist auf- oder zugeklappt (data-zu); der Kopf bleibt immer stehen. */
+.wizard-step[data-zu] > .step-body { display: none; }
+.wizard-step[data-zu] > .step-header { border-bottom: 0; }
+.wizard-step > .step-header:has(.schritt-schalter) { cursor: pointer; flex-wrap: wrap; }
+.wizard-step > .step-header > .step-status { white-space: normal; }
+@media (max-width: 600px) {
+  /* Kopf: Nummer, Titel und Knopf in einer Zeile, der Stand darunter. */
+  .step-header:has(.schritt-schalter) > .step-title { flex: 1 1 calc(100% - 150px); min-width: 0; }
+  .step-header > .schritt-schalter { order: 1; }
+  .step-header:has(.schritt-schalter) > .step-status { order: 2; }
+  .step-header:has(.schritt-schalter) > .verify-btn, .step-header:has(.schritt-schalter) > .verify-result { order: 3; }
+}
+.schritte-optional { font-size: 15px; margin: 28px 0 10px; }
+.modus-karte { cursor: default; }
+.modus-karte label { display: block; cursor: pointer; font-size: 13px; }
+.modus-karte details { margin-top: 6px; font-size: 12px; }
+.modus-karte summary { cursor: pointer; }
+</style>
+
+{# Karte eines Schritts. Nummer, Titel, Stand und Aufklappzustand kommen aus setup_schritte.py; hier steht keine Nummer. #}
+{% macro schritt_attr(sid) %}{% if not plan.sichtbar(sid) %} hidden{% endif %}{% if sid not in plan.offen %} data-zu{% endif %}{% endmacro %}
+{% macro schritt_kopf(sid) %}{% if plan.nummer[sid] %}<span class="step-badge">{{ plan.nummer[sid] }}</span>
+    {% endif %}<span class="step-title">{{ plan.titel[sid] }}</span>{% endmacro %}
+{% macro schritt_knopf(sid) %}{% set wort = 'Ansehen' if sid in ('step-10', 'step-watcher') and sid in plan.erledigt else ('Ändern' if sid in plan.erledigt else 'Öffnen') %}<button type="button" class="btn secondary btn-sm schritt-schalter" data-wort="{{ wort }}" aria-controls="{{ sid }}-inhalt" aria-expanded="{{ 'true' if sid in plan.offen else 'false' }}">{{ 'Zuklappen' if sid in plan.offen else wort }}</button>{% endmacro %}
+{% macro siehe(sid) %}{% if plan.sichtbar(sid) %}<a href="#{{ sid }}">{{ verweis(sid) }}</a>{% else %}{{ verweis(sid) }}{% endif %}{% endmacro %}
+
 <h1>Einstellungen</h1>
 
 {% set nav_aktiv = "einrichtung" %}
@@ -22,8 +67,9 @@
 
 <p style="color:#555;margin-bottom:24px;font-size:13px">
   Dieser Assistent richtet den {{ gateway_name or 'EXO Signature Gateway' }} ein.
-  Führe die Schritte der Reihe nach aus. Bereits abgeschlossene Schritte sind grün markiert.
+  Der nächste Schritt steht offen. Erledigte sind grün und lassen sich über „Ändern“ wieder öffnen.
 </p>
+{% with adv_id = "einrichtung" %}{% include "_erweitert_schalter.html" %}{% endwith %}
 
 <div id="wizard-alert" class="alert" style="display:none"></div>
 
@@ -38,8 +84,8 @@
       Schritte vervollständigen und dann abschließen.
     </span>
   </div>
-  <button class="btn primary" onclick="markComplete()" style="flex-shrink:0;white-space:nowrap">
-    Setup abschließen
+  <button class="btn secondary" onclick="abschlussOeffnen()" style="flex-shrink:0;white-space:nowrap">
+    Einrichtung abschließen
   </button>
 </div>
 {% endif %}
@@ -81,18 +127,81 @@
 </div>
 {% endif %}
 
-<!-- ── Step 1: Admin-Passwort ──────────────────────────────────────────────── -->
-<div class="wizard-step {% if not e.password_change_needed %}done{% endif %}" id="step-1" {% if not schritt_sichtbar("step-1") %}hidden{% endif %}>
+{# Anlegen und Eintragen der Anmelde-App (Bootstrap-App): bei der Ersteinrichtung
+   UND unter „Erneut anmelden“ — fehlt die Anmelde-App später im Tenant, ist das
+   der einzige Weg zurück. Ein Makro in DIESER Datei, damit die Prüfungen je
+   Vorlage (Feldmeldungen, Speicher-Wache) Feld und Knopf hier finden. #}
+{% macro manifest_zeile(url, datei, kopiert_id, pruef_id) %}
+<div style="margin:0 0 10px;font-size:13px;color:#374151">
+  <code style="font-size:12px;background:#f1f5f9;padding:3px 8px;border-radius:4px;border:1px solid #e2e8f0;word-break:break-all">{{ url }}</code>
+  <span style="display:inline-flex;gap:8px;flex-wrap:wrap;vertical-align:middle;margin-left:4px">
+    <button class="btn secondary btn-sm" type="button" onclick="copyManifestUrl({{ url|tojson|forceescape }}, {{ kopiert_id|tojson|forceescape }})">Kopieren</button>
+    <a href="{{ url }}" download="{{ datei }}" class="btn secondary btn-sm">Herunterladen</a>
+    <button class="btn secondary btn-sm" type="button" onclick="validateAddinManifest(this, {{ url|tojson|forceescape }}, {{ pruef_id|tojson|forceescape }})">Erreichbarkeit prüfen</button>
+  </span>
+  <span id="{{ kopiert_id }}" style="font-size:11px;color:#16a34a;display:none">Kopiert ✓</span>
+  <span id="{{ pruef_id }}" hidden></span>
+  <br><span class="hint">{{ caller() }}</span>
+</div>
+{% endmacro %}
+
+{% macro bootstrap_app_anlegen() %}
+<p class="hint" style="margin-bottom:10px">
+  Für den Setup-Login wird eine eigene App-Registrierung benötigt (Microsoft-
+  Public-Clients erlauben unsere Redirect-URI <code>/auth/callback</code> nicht).
+  Hast du bereits eine, trage nur die Client-ID ein — andernfalls lege sie so an:
+</p>
+<ol style="margin:0 0 12px 16px;line-height:2">
+  <li>Öffne das <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noopener">Entra Admin Center → App-Registrierungen</a></li>
+  <li>Klicke <strong>„Neue Registrierung"</strong></li>
+  <li>Name: z.B. <code>{{ s.GATEWAY_NAME or 'EXO Signature Gateway' }} Login</code><button class="copy-btn" data-copy="{{ s.GATEWAY_NAME or 'EXO Signature Gateway' }} Login" title="Kopieren" type="button"></button></li>
+  <li>Kontotyp: <em>Nur ein Mandant</em> (ältere Ansicht: <em>Nur Konten in diesem Organisationsverzeichnis</em>, englisch <em>Single tenant</em>)</li>
+  <li>Redirect-URI-Typ <strong>„Öffentlicher Client/nativ (mobil und Desktop)"</strong> wählen (englisch „Public client/native (mobile &amp; desktop)“; im Anmelde-Dialog so benannt; unter <em>Authentifizierung</em> heißt dieselbe Plattform „Mobile and desktop applications"). Redirect-URI <strong>exakt</strong>:
+    <br><code style="font-size:12px;background:#f1f5f9;padding:2px 5px;border-radius:4px">{{ e.sso_redirect_uri }}</code><button class="copy-btn" data-copy="{{ e.sso_redirect_uri }}" title="Kopieren" type="button"></button>
+    <br><small style="color:#888">Kein Port, kein Slash am Ende — sonst AADSTS50011. Gleich mit hinzufügen:
+    <code>http://localhost:{{ e.webui_port }}/auth/callback</code><button class="copy-btn" data-copy="http://localhost:{{ e.webui_port }}/auth/callback" title="Kopieren" type="button"></button> (Localhost-Notausgang).</small>
+    <details style="margin-top:4px">
+      <summary style="cursor:pointer;color:#0369a1;font-size:12px">Warum diese Plattform (nicht „Web"/„SPA")?</summary>
+      <small style="color:#b45309;display:block;margin-top:4px">
+        <strong>„Web"</strong> verlangt für den Code-Austausch immer ein Client-Secret
+        (auch mit aktivierten öffentlichen Clientflows) → <code>AADSTS7000218</code>.
+        <strong>„SPA"</strong> verlangt den Token-Austausch per Browser-CORS-Request —
+        unserer läuft serverseitig → <code>AADSTS9002327</code>.
+        „Mobile and desktop applications" erlaubt als einziger Typ PKCE ohne Secret UND
+        serverseitigen Austausch ohne Origin-Zwang.
+      </small>
+    </details></li>
+  <li>Klicke <strong>Registrieren</strong></li>
+  <li>Unter <strong>„Authentifizierung"</strong> (neuere Ansicht: <em>Authentication (Preview)</em> → Registerkarte <em>Einstellungen</em>) <strong>„Öffentliche Clientflows zulassen"</strong> einschalten (<em>Ja</em> bzw. <em>Aktiviert</em>) und speichern.
+    <br><small style="color:#888">Muss explizit an sein — wird beim Anlegen der Plattform nicht zuverlässig automatisch gesetzt.</small></li>
+  <li>Kopiere die <strong>Anwendungs-ID (Client-ID)</strong> und füge sie unten ein</li>
+</ol>
+<div class="settings-row">
+  <label for="bootstrap-client-id">Bootstrap Client-ID</label>
+  <input type="text" id="bootstrap-client-id"
+         value="{{ e.bootstrap_client_id }}"
+         placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+         style="width:320px;font-family:monospace" autocapitalize="off" autocorrect="off" spellcheck="false">
+</div>
+<div id="bootstrap-result" style="margin-top:8px;display:none"></div>
+<div class="actions" style="margin-top:10px">
+  <button data-wache="bootstrap-client-id" data-wache-hinweis="bootstrap-client-id-btn-hinweis" id="bootstrap-client-id-btn" class="btn primary" onclick="saveBootstrapClientId()">Client-ID speichern</button>
+<span id="bootstrap-client-id-btn-hinweis" style="font-size:12px;margin-left:8px"></span>
+</div>
+{% endmacro %}
+
+<!-- ── Admin-Passwort ──────────────────────────────────────────────── -->
+<div class="wizard-step {{ 'done' if 'step-1' in plan.erledigt }}" id="step-1"{{ schritt_attr('step-1') }}>
   <div class="step-header">
-    <span class="step-badge">1</span>
-    <span class="step-title">Adminzugang sichern</span>
+    {{ schritt_kopf('step-1') }}
     {% if not e.password_change_needed %}
     <span class="step-status done">Erledigt</span>
     {% else %}
     <span class="step-status pending">Aktion erforderlich</span>
     {% endif %}
+    {{ schritt_knopf('step-1') }}
   </div>
-  <div class="step-body">
+  <div class="step-body" id="step-1-inhalt">
     {% if e.password_change_needed %}
     <p class="hint" style="margin-bottom:12px">
       Es ist noch das Standard-Passwort (<code>admin</code>) aktiv. Bitte jetzt ein sicheres Passwort setzen.
@@ -133,21 +242,21 @@
   </div>
 </div>
 
-<!-- ── Step 2: Hostname ────────────────────────────────────────────────────── -->
-<div class="wizard-step {% if e.public_hostname %}done{% endif %}" id="step-2" {% if not schritt_sichtbar("step-2") %}hidden{% endif %}>
+<!-- ── Hostname ────────────────────────────────────────────────────── -->
+<div class="wizard-step {{ 'done' if 'step-2' in plan.erledigt }}" id="step-2"{{ schritt_attr('step-2') }}>
   <div class="step-header">
-    <span class="step-badge">2</span>
-    <span class="step-title">Öffentlicher Hostname</span>
+    {{ schritt_kopf('step-2') }}
     {% if e.public_hostname %}
     <span class="step-status done">{{ e.public_hostname }}</span>
     {% else %}
     <span class="step-status pending">Nicht konfiguriert</span>
     {% endif %}
+    {{ schritt_knopf('step-2') }}
   </div>
-  <div class="step-body">
+  <div class="step-body" id="step-2-inhalt">
     <p class="hint" style="margin-bottom:12px">
-      Der öffentliche DNS-Name dieses Servers (z.B. <code>mail.contoso.com</code>).
-      Er wird für Let's Encrypt, das TLS-Zertifikat und den EXO Outbound Connector verwendet.
+      Der öffentliche DNS-Name dieses Servers (z.B. <code>mail.contoso.com</code>). Du trägst ihn nur hier ein:
+      Zertifikat, Outlook-Add-ins und Exchange-Connector verwenden ihn.
     </p>
     <div class="settings-row">
       <label for="hostname">Hostname</label>
@@ -161,18 +270,211 @@
   </div>
 </div>
 
-<!-- ── Step 3: TLS-Zertifikat (Let's Encrypt) ─────────────────────────────── -->
-<div class="wizard-step {% if e.cert_exists %}done{% endif %}" id="step-le" {% if not schritt_sichtbar("step-le") %}hidden{% endif %}>
+<!-- ── Modus & Funktionen ────────────────────────────────────────────── -->
+<div class="wizard-step {{ 'done' if 'step-mode' in plan.erledigt }}" id="step-mode"{{ schritt_attr('step-mode') }}>
   <div class="step-header">
-    <span class="step-badge" style="background:#64748b;width:auto;padding:0 10px;border-radius:10px;font-size:12px">TLS</span>
-    <span class="step-title">TLS-Zertifikat</span>
+    {{ schritt_kopf('step-mode') }}
+    {% if 'step-mode' in plan.erledigt %}
+    <span class="step-status done">
+      {% if s.REINJECT_MODE == 'smtp' %}SMTP Port 25
+      {% elif s.REINJECT_MODE == 'graph' %}Graph-only (Preview)
+      {% elif s.REINJECT_MODE == 'addin' %}Nur Add-in
+      {% elif s.REINJECT_MODE in ('graph_plus','imap','smtp587') %}Graph++
+      {% else %}{{ s.REINJECT_MODE }}{% endif %}
+    </span>
+    {% else %}
+    <span class="step-status pending">Bitte wählen, vorgeschlagen: SMTP Port 25</span>
+    {% endif %}
+    {{ schritt_knopf('step-mode') }}
+  </div>
+  <div class="step-body" id="step-mode-inhalt">
+    <p style="font-size:13px;margin-bottom:14px;color:#555">
+      Wo läuft dieses Gateway, und brauchst du S/MIME? Danach richten sich die weiteren Schritte.
+    </p>
+
+    {% macro modus_karte(wert, name, passt, gewaehlt, preview=False) %}
+    <div class="modus-karte" id="mode-label-{{ wert }}"{% if gewaehlt %} data-gewaehlt{% endif %}>
+      <input type="radio" name="reinject-mode-wizard" value="{{ wert }}" id="modus-{{ wert }}" style="margin-top:3px;flex-shrink:0"
+        {% if gewaehlt %}checked{% endif %} onchange="updateModeSelection()">
+      <div style="flex:1;min-width:0">
+        <label for="modus-{{ wert }}"><strong>{{ passt }}</strong>
+          {% if preview %}<span style="display:inline-block;font-size:10px;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:middle">PREVIEW</span>{% endif %}<br>
+          <span style="font-size:12px;color:#64748b">Modus: {{ name }}</span></label>
+        <details><summary>Mehr dazu</summary>
+          <div style="margin-top:4px;color:#555">{{ caller() }}</div>
+        </details>
+      </div>
+    </div>
+    {% endmacro %}
+    <p style="font-weight:600;font-size:13px;margin:0 0 8px">Passt, wenn du …</p>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px">
+      {% call modus_karte('addin', 'Nur Add-in', 'nur das Outlook-Add-in willst und keine Post über das Gateway', s.REINJECT_MODE == 'addin') %}
+        Signatur, Banner und Disclaimer setzt das Outlook-Add-in beim Verfassen. Es gibt keinen Connector, keine
+        Transportregeln, keine Verteilerliste und keine Wartezeit auf Regeln. Nicht möglich: S/MIME, SMTP-Relay und Notbetrieb.<br>
+        Voraussetzung: Das Gateway ist von außen unter seinem Namen per HTTPS erreichbar, und das Add-in wird im
+        Admin Center bereitgestellt ({{ verweis('step-addin') }}).
+      {% endcall %}
+      {% call modus_karte('smtp', 'SMTP Port 25', 'ein eigenes Netz oder einen Server mit offenem Port 25 hast (Standard)', s.REINJECT_MODE == 'smtp' or not s.REINJECT_MODE) %}
+        Kann alles: Signaturen und S/MIME. Bearbeitete Post geht per SMTP zurück an Exchange Online.<br>
+        Voraussetzung: Port 25 ausgehend ist nicht gesperrt, und es gibt ein TLS-Zertifikat für den Inbound-Connector.
+      {% endcall %}
+      {% call modus_karte('graph', 'Graph-only', 'das Gateway in Azure betreibst und nur Signaturen brauchst', s.REINJECT_MODE == 'graph', True) %}
+        Nur Signaturen, <strong>kein S/MIME</strong>. Post geht ausschließlich über Graph <code>sendMail</code> zurück, ohne Port 25 und 587.
+        Voraussetzung: <code>Mail.Send</code> als Anwendungsberechtigung.<br>
+        Mails an interne <em>und</em> externe Empfänger gehen mit voller Empfängerliste hinaus (send-to-all). Startet der
+        Dienst genau zwischen den beiden Teilnachrichten neu, kann selten eine Mail doppelt ankommen. Graph++ vermeidet das.
+      {% endcall %}
+      {% call modus_karte('graph_plus', 'Graph++', 'das Gateway in Azure betreibst und auch S/MIME brauchst', s.REINJECT_MODE in ('graph_plus','imap','smtp587')) %}
+        Signaturen und S/MIME ohne Port 25. Der Großteil läuft über Graph <code>sendMail</code>. Dazu kommen
+        <strong>IMAP APPEND</strong> für eingehende verschlüsselte Mails und <strong>Port 587</strong> für Mails an interne
+        und externe Empfänger zugleich.<br>
+        Voraussetzung: <code>IMAP.AccessAsApp</code> und Service Principal (Schritt „IMAP-Zugriff einrichten“), für Port 587 <code>SMTP.SendAsApp</code>.
+      {% endcall %}
+    </div>
+
+    <div style="border-top:1px solid #e2e8f0;padding-top:12px;margin-bottom:12px">
+      <label style="display:flex;gap:8px;align-items:center;cursor:pointer">
+        <input type="checkbox" id="smime-enabled-wizard"
+          {% if e.smime_rules_created or s.SMIME_ENABLED %}checked{% endif %}
+          onchange="updateModeSelection()">
+        <span style="font-size:13px">
+          <strong>S/MIME aktivieren</strong>
+          <span style="color:#888;font-weight:normal"> — die Regeln richtest du weiter unten im Schritt <span id="smime-verweis-text">„S/MIME – Inbound Transport-Regeln“</span><a href="#step-smime" id="smime-verweis-link" hidden>„S/MIME – Inbound Transport-Regeln“</a> ein<span id="smime-verweis-spaeter">; er erscheint, sobald S/MIME gewählt und gespeichert ist</span></span>
+        </span>
+      </label>
+      <p class="hint" style="margin:6px 0 0 26px">
+        S/MIME erfordert <strong>SMTP Port 25</strong> oder <strong>Graph++</strong>.
+        In den Modi <strong>Graph-only</strong> und <strong>Nur Add-in</strong> wird der Haken entfernt und lässt sich nicht setzen.
+      </p>
+    </div>
+
+    <!-- ── SMTP-Relay für eigene Geräte ──────────────────────────────────────
+         Gehört an DIESE Stelle, weil der Modus bestimmt, was es kann: Nur der
+         Smarthost-Weg („SMTP Port 25") reicht eine Nachricht mit fremdem
+         Absender unverändert weiter — die Geräteerkennung nach Adresse gibt es
+         nur dort, durchgesetzt in smtp_relay.pruefe. Die Einlieferung mit
+         Login auf 587 (Sende-Identitäten) geht in jedem Modus. -->
+    <div style="border-top:1px solid #e2e8f0;padding-top:12px;margin-bottom:12px" id="relay-block">
+      <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer">
+        <input type="checkbox" id="relay-enabled-wizard" style="margin-top:3px;flex-shrink:0"
+          {% if s.SMTP_RELAY_ENABLED %}checked{% endif %}
+          onchange="updateModeSelection()">
+        <span style="font-size:13px">
+          <strong>SMTP-Relay für eigene Geräte</strong>
+          <span style="color:#888;font-weight:normal"> — Drucker, Scanner und Anwendungen im eigenen Netz
+          liefern hier ab, wie zuvor bei einem Exchange vor Ort</span>
+        </span>
+      </label>
+
+      <!-- Hier steht NUR der Schalter. Welche Geräte einliefern dürfen, steht
+           in der Geräteliste unter „SMTP-Relay" — sie wächst im Betrieb, führt
+           Zähler und hat im Einrichtungsassistenten nichts verloren. -->
+      <div id="relay-fields" style="margin:10px 0 0 26px{% if not s.SMTP_RELAY_ENABLED %};display:none{% endif %}">
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:9px 11px;font-size:12px;color:#57534e">
+          Nach dem Speichern erscheint der Reiter <strong>SMTP-Relay</strong> — dort
+          trägst du Geräte ein oder lässt sie über den Lernmodus aufnehmen.
+        </div>
+      </div>
+
+      <p class="hint" id="relay-nur-addin" style="margin:6px 0 0 26px" hidden>
+        In der Betriebsart <strong>Nur Add-in</strong> läuft keine Post durchs Gateway und es gibt keinen
+        SMTP-Listener — das Relay ist nicht möglich.
+      </p>
+      <p class="hint" id="relay-nur-smtp" style="margin:6px 0 0 26px;display:none">
+      Das Relay ist für ein Gateway im eigenen Netz mit SMTP Port 25 gedacht: Geräte werden an ihrer Adresse erkannt. In diesem Modus geht das nicht, ein Gerät hat kein Postfach — es bleibt die Einlieferung mit eigenem Login über Port 587, für die jedes Gerät umgestellt wird. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#smtp-relay-im-modus-graph" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
+    </div>
+
+    <!-- ── Zentrale Abwesenheiten ───────────────────────────────────────────
+         Funktionsschalter wie das Relay: blendet Menüpunkt „Abwesenheit", die
+         Abwesenheits-Spalte der Postfächer und die Abwesenheit im Self-Service
+         ein. Aus → auch kein Hintergrund-Abgleich (abwesenheit.zentral_aktiv). -->
+    <div style="border-top:1px solid #e2e8f0;padding-top:12px;margin-bottom:12px">
+      <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer">
+        <input type="checkbox" id="abwesenheit-wizard" style="margin-top:3px;flex-shrink:0"
+          {% if s.ABWESENHEIT_AKTIV %}checked{% endif %}>
+        <span style="font-size:13px">
+          <strong>Zentrale Abwesenheiten verwalten</strong>
+          <span style="color:#888;font-weight:normal"> — einheitliche Abwesenheitsnotizen aus
+          Vorlagen, Übersicht wer abwesend ist, Abwesenheit je Nutzer setzen</span>
+        </span>
+      </label>
+      <p class="hint" style="margin:6px 0 0 26px">
+        Blendet den Menüpunkt <strong>Abwesenheit</strong> und die Spalte <em>Abwesenheit</em>
+        auf der Seite Postfächer ein.
+      </p>
+      {% if e.azure_app_created %}
+      <div style="margin-left:26px">{{ berechtigungen("abw-wizard", "MailboxSettings.ReadWrite,Calendars.Read") }}</div>
+      {% else %}
+      <p class="hint" style="margin:4px 0 0 26px">Die nötigen Berechtigungen beantragt der Schritt
+        <em>Entra App-Registrierung</em>; ihren Stand siehst du danach hier.</p>
+      {% endif %}
+    </div>
+
+    <!-- ── Notbetrieb „Exchange-Schatten“ ────────────────────────────────────
+         Funktionsschalter am selben Knopf (ein Feld, ein Knopf). Aus → kein
+         Abgleich (notbetrieb.funktion_aktiv); ein vorhandener Schatten wird
+         unten zum Löschen angeboten, damit nichts unsichtbar liegen bleibt. -->
+    <div style="border-top:1px solid #e2e8f0;padding-top:12px;margin-bottom:12px">
+      <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer">
+        <input type="checkbox" id="notbetrieb-wizard" style="margin-top:3px;flex-shrink:0"
+          {% if s.NOTBETRIEB_AKTIV %}checked{% endif %}>
+        <span style="font-size:13px">
+          <strong>EXO-Ausfallschutz vorbereiten</strong><span style="display:inline-block;font-size:10px;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:middle">PREVIEW</span>
+          <span style="color:#888;font-weight:normal"> — das Gateway hält eine Kopie von
+          Posteingang und Gesendeten Elementen der letzten Tage</span>
+        </span>
+      </label>
+      <p class="hint" id="notbetrieb-nur-addin" style="margin:6px 0 0 26px" hidden>
+        In der Betriebsart <strong>Nur Add-in</strong> ist der Ausfallschutz nicht möglich: Er ersetzt den
+        Mailfluss durch das Gateway, den es hier nicht gibt.
+      </p>
+      <p class="hint" style="margin:6px 0 0 26px">
+        Die Kopie liegt auf diesem Gateway (nicht im Backup) und wird alle 15 Minuten
+        nachgeführt; Älteres wird automatisch gelöscht. Eingestellt und bedient wird er danach
+        unter dem Menüpunkt <strong>EXO-Ausfallschutz</strong>.
+      </p>
+      <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;margin:10px 0 0 26px" id="notbetrieb-nur-zeile">
+        <input type="checkbox" id="notbetrieb-nur-wizard" style="margin-top:3px;flex-shrink:0"
+          {% if s.NOTBETRIEB_NUR %}checked{% endif %}>
+        <span style="font-size:13px">
+          <strong>Nur Notbetrieb</strong>
+          <span style="color:#888;font-weight:normal"> — dieses Gateway ist ausschließlich der Ausfallschutz:
+          kein Connector, keine Transportregeln, keine Signatur, kein S/MIME, keine Abwesenheit</span>
+        </span>
+      </label>
+      <p class="hint" style="margin:4px 0 0 52px">
+        Für ein zweites Gateway neben dem produktiven: Es ändert nichts im Tenant, Hintergrundläufe dort ruhen. Wirkt nach einem Neustart.</p>
+      {% if e.azure_app_created %}
+      <div style="margin-left:26px">{{ berechtigungen("nb-wizard", "Mail.ReadWrite,Calendars.Read,Contacts.Read") }}</div>
+      {% endif %}
+      {% if notbetrieb_sichtbar() and not s.NOTBETRIEB_AKTIV %}
+      <p class="hint" style="margin:6px 0 0 26px">
+        Es liegt noch eine Kopie aus dem Notbetrieb. Zurückspielen und Löschen unter
+        <a href="/notbetrieb">EXO-Ausfallschutz</a>.
+      </p>
+      {% endif %}
+    </div>
+
+    <div id="mode-result" style="display:none;margin-bottom:12px"></div>
+    <div class="actions">
+      <button class="btn primary" onclick="saveModeSelection()">Modus speichern &amp; Assistent anpassen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── TLS-Zertifikat (Let's Encrypt) ─────────────────────────────── -->
+<div class="wizard-step {{ 'done' if 'step-le' in plan.erledigt }}" id="step-le"{{ schritt_attr('step-le') }}>
+  <div class="step-header">
+    {{ schritt_kopf('step-le') }}
     {% if e.cert_exists %}
     <span class="step-status done">Zertifikat vorhanden — HTTPS aktiv</span>
     {% else %}
     <span class="step-status pending">Kein Zertifikat</span>
     {% endif %}
+    {{ schritt_knopf('step-le') }}
   </div>
-  <div class="step-body">
+  <div class="step-body" id="step-le-inhalt">
     <p class="hint" style="margin-bottom:12px">
       Aktiviert HTTPS für das Web-UI und stellt das TLS-Client-Zertifikat bereit,
       das der EXO Inbound Connector für die Signaturprüfung benötigt (nur SMTP-Modus).
@@ -185,8 +487,13 @@
       <button type="button" class="btn secondary btn-sm" id="tls-neustart-btn" style="margin-left:8px" onclick="tlsNeustart(this)">Jetzt neu starten</button>
     </div>
 
-    <div class="settings-row">
-      <label for="le-domain">Domain</label>
+    <p id="le-adresse" style="font-size:13px;margin:0 0 12px">
+      {% if adressen.zertifikat_abweichend %}Verwendet <strong>{{ adressen.zertifikat }}</strong>, abweichend vom Hostnamen{% if adressen.host %} {{ adressen.host }}{% endif %} (<a href="#le-domain">ändern</a>)
+      {% elif adressen.host %}Verwendet <strong>{{ adressen.host }}</strong> (<a href="#step-2">ändern</a>)
+      {% else %}Noch kein Hostname eingetragen: erst {{ siehe('step-2') }} abschließen.{% endif %}
+    </p>
+    <div class="settings-row" data-adv="einrichtung" style="display:none">
+      <label for="le-domain">Abweichender Name im Zertifikat</label>
       <input type="text" id="le-domain" value="{{ s.LE_DOMAIN or e.public_hostname }}" placeholder="mail.contoso.com" style="width:280px" autocapitalize="off" autocorrect="off" spellcheck="false">
     </div>
     <div class="settings-row">
@@ -384,8 +691,8 @@
         <div id="dns01-auto" {% if not s.DNS01_PROVIDER %}hidden{% endif %} style="margin-top:12px">
           <p class="hint" style="margin-bottom:8px">
             Erst speichern und „Verbindung testen“, dann ausstellen — dauert meist ein bis
-            drei Minuten. Unter <em>Domain</em> oben sind hier auch mehrere Namen (durch
-            Komma getrennt) und Wildcards (<code>*.example.com</code>) möglich.
+            drei Minuten. Mehrere Namen (durch Komma getrennt) und Wildcards (<code>*.example.com</code>)
+            trägst du unter <a href="#le-domain">Abweichender Name im Zertifikat</a> ein.
           </p>
           <label class="checkbox-label" style="margin-bottom:8px">
             <input type="checkbox" id="dns01-auto-staging"> Nur testen (Let's-Encrypt-Staging, kein gültiges Zertifikat)
@@ -425,243 +732,18 @@
   </div>
 </div>
 
-<!-- ── Step Modus & Funktionen ────────────────────────────────────────────── -->
-<!-- ── Step 2.5: Modus & Funktionen ──────────────────────────────────────── -->
-{% set modus_gewaehlt = e.modus_gewaehlt or s.REINJECT_MODE not in ('', 'smtp') %}
-<div class="wizard-step {% if modus_gewaehlt %}done{% endif %}" id="step-mode" {% if not schritt_sichtbar("step-mode") %}hidden{% endif %}>
+<!-- ── Gateway-Name (Präfix für EXO-Objekte) — vor dem Anlegen setzen -->
+<div class="wizard-step {{ 'done' if 'step-gateway-name' in plan.erledigt }}" id="step-gateway-name"{{ schritt_attr('step-gateway-name') }}>
   <div class="step-header">
-    <span class="step-badge">3</span>
-    <span class="step-title">Modus &amp; Funktionen</span>
-    {% if modus_gewaehlt %}
-    <span class="step-status done">
-      {% if s.REINJECT_MODE == 'smtp' %}SMTP Port 25
-      {% elif s.REINJECT_MODE == 'graph' %}Graph-only (Preview)
-      {% elif s.REINJECT_MODE == 'addin' %}Nur Add-in
-      {% elif s.REINJECT_MODE in ('graph_plus','imap','smtp587') %}Graph++
-      {% else %}{{ s.REINJECT_MODE }}{% endif %}
-    </span>
-    {% else %}
-    <span class="step-status pending">Bitte wählen, vorgeschlagen: SMTP Port 25</span>
-    {% endif %}
-  </div>
-  <div class="step-body">
-    <p style="font-size:13px;margin-bottom:14px;color:#555">
-      Wähle, wie bearbeitete Mails zurück an Exchange Online geliefert werden — oder ob das
-      Outlook-Add-in allein signiert und gar keine Post durchs Gateway läuft.
-      Die Wahl bestimmt, welche weiteren Schritte nötig sind.
-    </p>
-
-    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px">
-
-      <label class="modus-karte" id="mode-label-addin"{% if s.REINJECT_MODE == 'addin' %} data-gewaehlt{% endif %}>
-        <input type="radio" name="reinject-mode-wizard" value="addin" style="margin-top:3px;flex-shrink:0"
-          {% if s.REINJECT_MODE == 'addin' %}checked{% endif %}
-          onchange="updateModeSelection()">
-        <div>
-          <strong>Nur Add-in</strong> — kein Mailfluss durchs Gateway<br>
-          <span style="font-size:12px;color:#555">
-            Signatur, Banner und Disclaimer setzt das Outlook-Add-in beim Verfassen. Es gibt keinen
-            Rückweg, keinen Connector, keine Transportregeln, keine Verteilerliste und keine Wartezeit
-            auf Regeln. Nicht möglich: S/MIME, SMTP-Relay und Notbetrieb (sie brauchen den Mailfluss).<br>
-            Voraussetzung: das Gateway ist von außen unter seinem Namen per HTTPS erreichbar
-            (TLS-Zertifikat); das Add-in wird im Admin Center bereitgestellt (Schritt „Outlook Add-in“).
-          </span>
-        </div>
-      </label>
-
-      <label class="modus-karte" id="mode-label-smtp"{% if s.REINJECT_MODE == 'smtp' or not s.REINJECT_MODE %} data-gewaehlt{% endif %}>
-        <input type="radio" name="reinject-mode-wizard" value="smtp" style="margin-top:3px;flex-shrink:0"
-          {% if s.REINJECT_MODE == 'smtp' or not s.REINJECT_MODE %}checked{% endif %}
-          onchange="updateModeSelection()">
-        <div>
-          <strong>SMTP Port 25</strong> — Standard<br>
-          <span style="font-size:12px;color:#555">
-            Vollfunktional: Signaturen + S/MIME.<br>
-            Voraussetzung: Port 25 ausgehend nicht gesperrt, TLS-Zertifikat für den Inbound-Connector.
-          </span>
-        </div>
-      </label>
-
-      <label class="modus-karte" id="mode-label-graph"{% if s.REINJECT_MODE == 'graph' %} data-gewaehlt{% endif %}>
-        <input type="radio" name="reinject-mode-wizard" value="graph" style="margin-top:3px;flex-shrink:0"
-          {% if s.REINJECT_MODE == 'graph' %}checked{% endif %}
-          onchange="updateModeSelection()">
-        <div>
-          <strong>Graph-only</strong> — Azure, nur über Graph
-          <span style="display:inline-block;font-size:10px;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:middle">PREVIEW</span><br>
-          <span style="font-size:12px;color:#555">
-            Nur Signaturen, <strong>kein S/MIME</strong>. Ausschließlich Graph <code>sendMail</code> — kein Port 25, kein 587, kein TLS-Zertifikat.<br>
-            Voraussetzung: <code>Mail.Send</code> Application Permission.<br>
-            <span style="color:#92400e">Gemischte Empfänger (intern <em>und</em> extern) werden über eine
-            Graph-Heuristik (send-to-all) zugestellt: volle Antwort-an-Alle, verlustfrei — aber seltene
-            Duplikate, falls der Dienst genau zwischen den beiden Teilnachrichten neu startet. Für den
-            deterministischen Weg und S/MIME den Modus <strong>Graph++</strong> wählen.</span>
-          </span>
-        </div>
-      </label>
-
-      <label class="modus-karte" id="mode-label-graph_plus"{% if s.REINJECT_MODE in ('graph_plus','imap','smtp587') %} data-gewaehlt{% endif %}>
-        <input type="radio" name="reinject-mode-wizard" value="graph_plus" style="margin-top:3px;flex-shrink:0"
-          {% if s.REINJECT_MODE in ('graph_plus','imap','smtp587') %}checked{% endif %}
-          onchange="updateModeSelection()">
-        <div>
-          <strong>Graph++</strong> — Azure, voll (Signaturen + S/MIME)<br>
-          <span style="font-size:12px;color:#555">
-            Graph als Hauptweg, ergänzt um zwei Lückenfüller: <strong>IMAP APPEND</strong> für
-            eingehende verschlüsselte Mail (S/MIME, damit sie sauber statt als Entwurf ankommt) und
-            <strong>Port 587</strong> für gemischte (intern+extern) Empfänger (deterministische
-            Antwort-an-Alle). Der Großteil läuft über Graph <code>sendMail</code>.<br>
-            Voraussetzung: <code>IMAP.AccessAsApp</code> + Service Principal (Schritt „IMAP-Zugriff einrichten“);
-            der 587-Anteil braucht <code>SMTP.SendAsApp</code>.<br>
-            Kein Port 25, kein TLS-Zertifikat nötig.
-          </span>
-        </div>
-      </label>
-    </div>
-
-    <div style="border-top:1px solid #e2e8f0;padding-top:12px;margin-bottom:12px">
-      <label style="display:flex;gap:8px;align-items:center;cursor:pointer">
-        <input type="checkbox" id="smime-enabled-wizard"
-          {% if e.smime_rules_created or s.SMIME_ENABLED %}checked{% endif %}
-          onchange="updateModeSelection()">
-        <span style="font-size:13px">
-          <strong>S/MIME aktivieren</strong>
-          <span style="color:#888;font-weight:normal"> — die Regeln richtest du weiter unten im Schritt <span id="smime-verweis-text">„S/MIME – Inbound Transport-Regeln“</span><a href="#step-smime" id="smime-verweis-link" hidden>„S/MIME – Inbound Transport-Regeln“</a> ein<span id="smime-verweis-spaeter">; er erscheint, sobald S/MIME gewählt und gespeichert ist</span></span>
-        </span>
-      </label>
-      <p class="hint" style="margin:6px 0 0 26px">
-        S/MIME erfordert <strong>SMTP Port 25</strong> oder <strong>Graph++</strong>.
-        In den Modi <strong>Graph-only</strong> und <strong>Nur Add-in</strong> wird der Haken entfernt und lässt sich nicht setzen.
-      </p>
-    </div>
-
-    <!-- ── SMTP-Relay für eigene Geräte ──────────────────────────────────────
-         Gehört an DIESE Stelle, weil der Modus bestimmt, was es kann: Nur der
-         Smarthost-Weg („SMTP Port 25") reicht eine Nachricht mit fremdem
-         Absender unverändert weiter — die Geräteerkennung nach Adresse gibt es
-         nur dort, durchgesetzt in smtp_relay.pruefe. Die Einlieferung mit
-         Login auf 587 (Sende-Identitäten) geht in jedem Modus. -->
-    <div style="border-top:1px solid #e2e8f0;padding-top:12px;margin-bottom:12px" id="relay-block">
-      <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer">
-        <input type="checkbox" id="relay-enabled-wizard" style="margin-top:3px;flex-shrink:0"
-          {% if s.SMTP_RELAY_ENABLED %}checked{% endif %}
-          onchange="updateModeSelection()">
-        <span style="font-size:13px">
-          <strong>SMTP-Relay für eigene Geräte</strong>
-          <span style="color:#888;font-weight:normal"> — Drucker, Scanner und Anwendungen im eigenen Netz
-          liefern hier ab, wie zuvor bei einem Exchange vor Ort</span>
-        </span>
-      </label>
-
-      <!-- Hier steht NUR der Schalter. Welche Geräte einliefern dürfen, steht
-           in der Geräteliste unter „SMTP-Relay" — sie wächst im Betrieb, führt
-           Zähler und hat im Einrichtungsassistenten nichts verloren. -->
-      <div id="relay-fields" style="margin:10px 0 0 26px{% if not s.SMTP_RELAY_ENABLED %};display:none{% endif %}">
-        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:9px 11px;font-size:12px;color:#57534e">
-          Nach dem Speichern erscheint der Reiter <strong>SMTP-Relay</strong> — dort
-          trägst du Geräte ein oder lässt sie über den Lernmodus aufnehmen.
-        </div>
-      </div>
-
-      <p class="hint" id="relay-nur-addin" style="margin:6px 0 0 26px" hidden>
-        In der Betriebsart <strong>Nur Add-in</strong> läuft keine Post durchs Gateway und es gibt keinen
-        SMTP-Listener — das Relay ist nicht möglich.
-      </p>
-      <p class="hint" id="relay-nur-smtp" style="margin:6px 0 0 26px;display:none">
-      Das Relay ist für ein Gateway im eigenen Netz mit SMTP Port 25 gedacht: Geräte werden an ihrer Adresse erkannt. In diesem Modus geht das nicht, ein Gerät hat kein Postfach — es bleibt die Einlieferung mit eigenem Login über Port 587, für die jedes Gerät umgestellt wird. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#smtp-relay-im-modus-graph" target="_blank" rel="noopener">Mehr dazu</a>
-    </p>
-    </div>
-
-    <!-- ── Zentrale Abwesenheiten ───────────────────────────────────────────
-         Funktionsschalter wie das Relay: blendet Menüpunkt „Abwesenheit", die
-         Abwesenheits-Spalte der Postfächer und die Abwesenheit im Self-Service
-         ein. Aus → auch kein Hintergrund-Abgleich (abwesenheit.zentral_aktiv). -->
-    <div style="border-top:1px solid #e2e8f0;padding-top:12px;margin-bottom:12px">
-      <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer">
-        <input type="checkbox" id="abwesenheit-wizard" style="margin-top:3px;flex-shrink:0"
-          {% if s.ABWESENHEIT_AKTIV %}checked{% endif %}>
-        <span style="font-size:13px">
-          <strong>Zentrale Abwesenheiten verwalten</strong>
-          <span style="color:#888;font-weight:normal"> — einheitliche Abwesenheitsnotizen aus
-          Vorlagen, Übersicht wer abwesend ist, Abwesenheit je Nutzer setzen</span>
-        </span>
-      </label>
-      <p class="hint" style="margin:6px 0 0 26px">
-        Blendet den Menüpunkt <strong>Abwesenheit</strong> und die Spalte <em>Abwesenheit</em>
-        auf der Seite Postfächer ein.
-      </p>
-      {% if e.azure_app_created %}
-      <div style="margin-left:26px">{{ berechtigungen("abw-wizard", "MailboxSettings.ReadWrite,Calendars.Read") }}</div>
-      {% else %}
-      <p class="hint" style="margin:4px 0 0 26px">Die nötigen Berechtigungen beantragt der Schritt
-        <em>Entra App-Registrierung</em>; ihren Stand siehst du danach hier.</p>
-      {% endif %}
-    </div>
-
-    <!-- ── Notbetrieb „Exchange-Schatten“ ────────────────────────────────────
-         Funktionsschalter am selben Knopf (ein Feld, ein Knopf). Aus → kein
-         Abgleich (notbetrieb.funktion_aktiv); ein vorhandener Schatten wird
-         unten zum Löschen angeboten, damit nichts unsichtbar liegen bleibt. -->
-    <div style="border-top:1px solid #e2e8f0;padding-top:12px;margin-bottom:12px">
-      <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer">
-        <input type="checkbox" id="notbetrieb-wizard" style="margin-top:3px;flex-shrink:0"
-          {% if s.NOTBETRIEB_AKTIV %}checked{% endif %}>
-        <span style="font-size:13px">
-          <strong>EXO-Ausfallschutz vorbereiten</strong><span style="display:inline-block;font-size:10px;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:middle">PREVIEW</span>
-          <span style="color:#888;font-weight:normal"> — das Gateway hält eine Kopie von
-          Posteingang und Gesendeten Elementen der letzten Tage</span>
-        </span>
-      </label>
-      <p class="hint" id="notbetrieb-nur-addin" style="margin:6px 0 0 26px" hidden>
-        In der Betriebsart <strong>Nur Add-in</strong> ist der Ausfallschutz nicht möglich: Er ersetzt den
-        Mailfluss durch das Gateway, den es hier nicht gibt.
-      </p>
-      <p class="hint" style="margin:6px 0 0 26px">
-        Die Kopie liegt auf diesem Gateway (nicht im Backup) und wird alle 15 Minuten
-        nachgeführt; Älteres wird automatisch gelöscht. Eingestellt und bedient wird er danach
-        unter dem Menüpunkt <strong>EXO-Ausfallschutz</strong>.
-      </p>
-      <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;margin:10px 0 0 26px" id="notbetrieb-nur-zeile">
-        <input type="checkbox" id="notbetrieb-nur-wizard" style="margin-top:3px;flex-shrink:0"
-          {% if s.NOTBETRIEB_NUR %}checked{% endif %}>
-        <span style="font-size:13px">
-          <strong>Nur Notbetrieb</strong>
-          <span style="color:#888;font-weight:normal"> — dieses Gateway ist ausschließlich der Ausfallschutz:
-          kein Connector, keine Transportregeln, keine Signatur, kein S/MIME, keine Abwesenheit</span>
-        </span>
-      </label>
-      <p class="hint" style="margin:4px 0 0 52px">
-        Für ein zweites Gateway neben dem produktiven: Es ändert nichts im Tenant, Hintergrundläufe dort ruhen. Wirkt nach einem Neustart.</p>
-      {% if e.azure_app_created %}
-      <div style="margin-left:26px">{{ berechtigungen("nb-wizard", "Mail.ReadWrite,Calendars.Read,Contacts.Read") }}</div>
-      {% endif %}
-      {% if notbetrieb_sichtbar() and not s.NOTBETRIEB_AKTIV %}
-      <p class="hint" style="margin:6px 0 0 26px">
-        Es liegt noch eine Kopie aus dem Notbetrieb. Zurückspielen und Löschen unter
-        <a href="/notbetrieb">EXO-Ausfallschutz</a>.
-      </p>
-      {% endif %}
-    </div>
-
-    <div id="mode-result" style="display:none;margin-bottom:12px"></div>
-    <div class="actions">
-      <button class="btn primary" onclick="saveModeSelection()">Modus speichern &amp; Assistent anpassen</button>
-    </div>
-  </div>
-</div>
-
-<!-- ── Step 3.1: Gateway-Name (Präfix für EXO-Objekte) — vor dem Anlegen setzen -->
-<div class="wizard-step {% if e.azure_app_created %}done{% endif %}" id="step-gateway-name" {% if not schritt_sichtbar("step-gateway-name") %}hidden{% endif %}>
-  <div class="step-header">
-    <span class="step-badge" style="background:#64748b;width:auto;padding:0 10px;border-radius:10px;font-size:12px">Name</span>
-    <span class="step-title">Gateway-Name</span>
-    {% if e.azure_app_created %}
+    {{ schritt_kopf('step-gateway-name') }}
+    {% if 'step-gateway-name' in plan.erledigt %}
     <span class="step-status done">{{ s.GATEWAY_NAME or 'EXO Signature Gateway' }}</span>
     {% else %}
     <span class="step-status pending">Vor dem Anlegen setzen</span>
     {% endif %}
+    {{ schritt_knopf('step-gateway-name') }}
   </div>
-  <div class="step-body">
+  <div class="step-body" id="step-gateway-name-inhalt">
     <p class="hint" style="margin-bottom:12px">
       Präfix für alle in Exchange angelegten Objekte (Outbound Connector, Transportregeln,
       Verteilerlisten) und den Namen der App-Registrierung. <strong>Jetzt setzen</strong> —
@@ -687,74 +769,10 @@
   </div>
 </div>
 
-{# Anlegen und Eintragen der Anmelde-App (Bootstrap-App): bei der Ersteinrichtung
-   UND unter „Erneut anmelden“ — fehlt die Anmelde-App später im Tenant, ist das
-   der einzige Weg zurück. Ein Makro in DIESER Datei, damit die Prüfungen je
-   Vorlage (Feldmeldungen, Speicher-Wache) Feld und Knopf hier finden. #}
-{% macro manifest_zeile(url, datei, kopiert_id, pruef_id) %}
-<div style="margin:0 0 10px;font-size:13px;color:#374151">
-  <code style="font-size:12px;background:#f1f5f9;padding:3px 8px;border-radius:4px;border:1px solid #e2e8f0;word-break:break-all">{{ url }}</code>
-  <span style="display:inline-flex;gap:8px;flex-wrap:wrap;vertical-align:middle;margin-left:4px">
-    <button class="btn secondary btn-sm" type="button" onclick="copyManifestUrl({{ url|tojson|forceescape }}, {{ kopiert_id|tojson|forceescape }})">Kopieren</button>
-    <a href="{{ url }}" download="{{ datei }}" class="btn secondary btn-sm">Herunterladen</a>
-    <button class="btn secondary btn-sm" type="button" onclick="validateAddinManifest(this, {{ url|tojson|forceescape }}, {{ pruef_id|tojson|forceescape }})">Erreichbarkeit prüfen</button>
-  </span>
-  <span id="{{ kopiert_id }}" style="font-size:11px;color:#16a34a;display:none">Kopiert ✓</span>
-  <span id="{{ pruef_id }}" hidden></span>
-  <br><span class="hint">{{ caller() }}</span>
-</div>
-{% endmacro %}
-
-{% macro bootstrap_app_anlegen() %}
-<p class="hint" style="margin-bottom:10px">
-  Für den Setup-Login wird eine eigene App-Registrierung benötigt (Microsoft-
-  Public-Clients erlauben unsere Redirect-URI <code>/auth/callback</code> nicht).
-  Hast du bereits eine, trage nur die Client-ID ein — andernfalls lege sie so an:
-</p>
-<ol style="margin:0 0 12px 16px;line-height:2">
-  <li>Öffne das <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noopener">Entra Admin Center → App-Registrierungen</a></li>
-  <li>Klicke <strong>„Neue Registrierung"</strong></li>
-  <li>Name: z.B. <code>{{ s.GATEWAY_NAME or 'EXO Signature Gateway' }} Login</code><button class="copy-btn" data-copy="{{ s.GATEWAY_NAME or 'EXO Signature Gateway' }} Login" title="Kopieren" type="button"></button></li>
-  <li>Kontotyp: <em>Nur ein Mandant</em> (ältere Ansicht: <em>Nur Konten in diesem Organisationsverzeichnis</em>, englisch <em>Single tenant</em>)</li>
-  <li>Redirect-URI-Typ <strong>„Öffentlicher Client/nativ (mobil und Desktop)"</strong> wählen (englisch „Public client/native (mobile &amp; desktop)“; im Anmelde-Dialog so benannt; unter <em>Authentifizierung</em> heißt dieselbe Plattform „Mobile and desktop applications"). Redirect-URI <strong>exakt</strong>:
-    <br><code style="font-size:12px;background:#f1f5f9;padding:2px 5px;border-radius:4px">{{ e.sso_redirect_uri }}</code><button class="copy-btn" data-copy="{{ e.sso_redirect_uri }}" title="Kopieren" type="button"></button>
-    <br><small style="color:#888">Kein Port, kein Slash am Ende — sonst AADSTS50011. Gleich mit hinzufügen:
-    <code>http://localhost:{{ e.webui_port }}/auth/callback</code><button class="copy-btn" data-copy="http://localhost:{{ e.webui_port }}/auth/callback" title="Kopieren" type="button"></button> (Localhost-Notausgang).</small>
-    <details style="margin-top:4px">
-      <summary style="cursor:pointer;color:#0369a1;font-size:12px">Warum diese Plattform (nicht „Web"/„SPA")?</summary>
-      <small style="color:#b45309;display:block;margin-top:4px">
-        <strong>„Web"</strong> verlangt für den Code-Austausch immer ein Client-Secret
-        (auch mit aktivierten öffentlichen Clientflows) → <code>AADSTS7000218</code>.
-        <strong>„SPA"</strong> verlangt den Token-Austausch per Browser-CORS-Request —
-        unserer läuft serverseitig → <code>AADSTS9002327</code>.
-        „Mobile and desktop applications" erlaubt als einziger Typ PKCE ohne Secret UND
-        serverseitigen Austausch ohne Origin-Zwang.
-      </small>
-    </details></li>
-  <li>Klicke <strong>Registrieren</strong></li>
-  <li>Unter <strong>„Authentifizierung"</strong> (neuere Ansicht: <em>Authentication (Preview)</em> → Registerkarte <em>Einstellungen</em>) <strong>„Öffentliche Clientflows zulassen"</strong> einschalten (<em>Ja</em> bzw. <em>Aktiviert</em>) und speichern.
-    <br><small style="color:#888">Muss explizit an sein — wird beim Anlegen der Plattform nicht zuverlässig automatisch gesetzt.</small></li>
-  <li>Kopiere die <strong>Anwendungs-ID (Client-ID)</strong> und füge sie unten ein</li>
-</ol>
-<div class="settings-row">
-  <label for="bootstrap-client-id">Bootstrap Client-ID</label>
-  <input type="text" id="bootstrap-client-id"
-         value="{{ e.bootstrap_client_id }}"
-         placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-         style="width:320px;font-family:monospace" autocapitalize="off" autocorrect="off" spellcheck="false">
-</div>
-<div id="bootstrap-result" style="margin-top:8px;display:none"></div>
-<div class="actions" style="margin-top:10px">
-  <button data-wache="bootstrap-client-id" data-wache-hinweis="bootstrap-client-id-btn-hinweis" id="bootstrap-client-id-btn" class="btn primary" onclick="saveBootstrapClientId()">Client-ID speichern</button>
-<span id="bootstrap-client-id-btn-hinweis" style="font-size:12px;margin-left:8px"></span>
-</div>
-{% endmacro %}
-
-<!-- ── Step 3: Entra-Login ────────────────────────────────────────────────── -->
-<div class="wizard-step {% if e.azure_app_created %}done{% endif %}" id="step-3" {% if not schritt_sichtbar("step-3") %}hidden{% endif %}>
+<!-- ── Entra-Login ────────────────────────────────────────────────── -->
+<div class="wizard-step {{ 'done' if 'step-3' in plan.erledigt }}" id="step-3"{{ schritt_attr('step-3') }}>
   <div class="step-header">
-    <span class="step-badge">4</span>
-    <span class="step-title">Entra-Login</span>
+    {{ schritt_kopf('step-3') }}
     {% if e.azure_app_created %}
     <span class="step-status done">Abgeschlossen</span>
     {% elif e.bootstrap_client_id %}
@@ -762,8 +780,9 @@
     {% else %}
     <span class="step-status pending">Ausstehend</span>
     {% endif %}
+    {{ schritt_knopf('step-3') }}
   </div>
-  <div class="step-body">
+  <div class="step-body" id="step-3-inhalt">
     {% if e.azure_app_created %}
     <div class="alert success" style="margin-bottom:0">
       Anmelde-App (Bootstrap-App) eingebunden.<br>
@@ -814,7 +833,7 @@
       <summary style="cursor:pointer;font-size:13px;color:#64748b">Anmelde-App fehlt im Tenant oder soll ersetzt werden</summary>
       <div style="margin-top:12px;font-size:13px">
         <p class="hint" style="margin-bottom:10px">
-      Meldet Microsoft beim Anmelden AADSTS700016, gibt es die Anmelde-App im Tenant nicht mehr. Lege eine neue an, trage ihre Client-ID hier ein und melde dich in Schritt 5 (Entra App-Registrierung) „Erneut an“; fehlt auch die Haupt-App, legt die Anmeldung sie neu an. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#anmelde-app-fehlt-im-tenant-aadsts700016" target="_blank" rel="noopener">Mehr dazu</a>
+      Meldet Microsoft beim Anmelden AADSTS700016, gibt es die Anmelde-App im Tenant nicht mehr. Lege eine neue an, trage ihre Client-ID hier ein und klicke dort bzw. in {{ siehe('step-4') }} auf „Erneut anmelden“; fehlt auch die Haupt-App, legt die Anmeldung sie neu an. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#anmelde-app-fehlt-im-tenant-aadsts700016" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
         {{ bootstrap_app_anlegen() }}
       </div>
@@ -879,24 +898,24 @@
   </div>
 </div>
 
-<!-- ── Step 4: App-Registrierung (automatisch) ────────────────────────────── -->
-<div class="wizard-step {% if e.azure_app_created %}done{% endif %}" id="step-4" {% if not schritt_sichtbar("step-4") %}hidden{% endif %}>
+<!-- ── App-Registrierung (automatisch) ────────────────────────────── -->
+<div class="wizard-step {{ 'done' if 'step-4' in plan.erledigt }}" id="step-4"{{ schritt_attr('step-4') }}>
   <div class="step-header">
-    <span class="step-badge">5</span>
-    <span class="step-title">Entra App-Registrierung</span>
+    {{ schritt_kopf('step-4') }}
     {% if e.azure_app_created %}
     {% if e.app_fehlt %}<span class="step-status pending">App fehlt im Tenant</span>
     {% else %}<span class="step-status done">Automatisch erstellt</span>{% endif %}
     <button class="verify-btn" onclick="verifyStep('azure', this)" title="Graph-Verbindung prüfen">↻</button>
     <span class="verify-result" id="verify-azure-result"></span>
     {% else %}
-    <span class="step-status waiting">Wird nach Schritt 4 (Entra-Login) automatisch erledigt</span>
+    <span class="step-status waiting">Wird nach {{ verweis('step-3') }} automatisch erledigt</span>
     {% endif %}
+    {{ schritt_knopf('step-4') }}
   </div>
-  <div class="step-body">
+  <div class="step-body" id="step-4-inhalt">
     {% if e.azure_app_created and e.app_fehlt %}
     <div class="alert error" style="margin-bottom:0" id="app-fehlt-hinweis">
-      Die App-Registrierung gibt es im Tenant nicht mehr (AADSTS700016); Graph und Exchange Online sind nicht erreichbar. Unten „Erneut anmelden“ legt sie neu an. Scheitert schon die Anmeldung: in Schritt 4 (Entra-Login) die Anmelde-App ersetzen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#app-registrierung-fehlt-im-tenant" target="_blank" rel="noopener">Mehr dazu</a>
+      Die App-Registrierung gibt es im Tenant nicht mehr (AADSTS700016); Graph und Exchange Online sind nicht erreichbar. Unten „Erneut anmelden“ legt sie neu an. Scheitert schon die Anmeldung: in {{ siehe('step-3') }} die Anmelde-App ersetzen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#app-registrierung-fehlt-im-tenant" target="_blank" rel="noopener">Mehr dazu</a>
     </div>
     {% endif %}
     {% if e.azure_app_created and not e.app_fehlt %}
@@ -931,11 +950,11 @@
     {% endif %}
     {% if not e.auth_cert_exists %}
     <div class="alert error" style="margin-top:10px">
-      Auth-Zertifikat fehlt: Die Zertifikat-Erzeugung ist fehlgeschlagen (Graph-Timing). Ohne es geht die Exchange-Online-Anbindung in Schritt 6 (EXO Outbound Connector + Transport Rule) nicht. Unten „Erneut anmelden“ — die App bleibt, nur das Zertifikat wird neu erzeugt. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#auth-zertifikat-fehlt" target="_blank" rel="noopener">Mehr dazu</a>
+      Auth-Zertifikat fehlt: Die Zertifikat-Erzeugung ist fehlgeschlagen (Graph-Timing). Ohne es geht die Exchange-Online-Anbindung in {{ siehe('step-7') }} nicht. Unten „Erneut anmelden“ — die App bleibt, nur das Zertifikat wird neu erzeugt. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#auth-zertifikat-fehlt" target="_blank" rel="noopener">Mehr dazu</a>
     </div>
     {% endif %}
     {% else %}
-    <p class="hint">Erstellt nach erfolgreichem Schritt 4 (Entra-Login).</p>
+    <p class="hint">Wird nach {{ siehe('step-3') }} automatisch angelegt.</p>
     {% endif %}
     {% if e.azure_app_created %}
     <div class="actions" style="margin-top:12px">
@@ -949,14 +968,18 @@
 
 
 <!-- ── Outlook Add-in ────────────────────────────────────────────────────── -->
-<div class="wizard-step {% if addin_bereit.erledigt %}done{% endif %}" id="step-addin" style="border-color:#0078d433" {% if not schritt_sichtbar("step-addin") %}hidden{% endif %}>
+<div class="wizard-step {{ 'done' if 'step-addin' in plan.erledigt }}" id="step-addin"{{ schritt_attr('step-addin') }}>
   <div class="step-header">
-    <span class="step-badge" style="background:#0078d4;width:auto;padding:0 10px;border-radius:10px;font-size:12px">ADD-IN</span>
-    <span class="step-title">Outlook Add-in</span>
+    {{ schritt_kopf('step-addin') }}
+    {% if addin_bereit.erledigt %}<span class="step-status done">Bereitgestellt</span>
+    {% elif not s.ADDIN_ENABLED and not addin_modus %}<span class="step-status waiting">Nicht eingeschaltet</span>
+    {% else %}<span class="step-status pending">Ausstehend</span>{% endif %}
+    {{ schritt_knopf('step-addin') }}
   </div>
-  <div class="step-body">
+  <div class="step-body" id="step-addin-inhalt">
     {# Stand der Bereitstellung ganz oben (Zustand steht dort, wo er geschaltet wird). #}
     {% call statuszeile('addin-bereit-stand', addin_bereit.farbe) %}{{ addin_bereit.text }}{% endcall %}
+    {% if addin_bereit.dran %}<div style="margin-top:8px"><button class="btn secondary btn-sm" type="button" id="addin-stand-btn" onclick="addinStandPruefen(this)">Stand prüfen</button></div>{% endif %}
     <p class="hint" style="margin:8px 0 8px">Starte die Bereitstellung früh: Microsoft verteilt ein Add-in bis zu
       {{ verteil_stunden }} Stunden lang, und diese Zeit läuft parallel zur übrigen Einrichtung.</p>
 
@@ -972,7 +995,7 @@
     </div>
     {% endif %}
     <p class="hint" style="margin:0 0 4px">Drei Outlook-Add-ins, jedes einmalig im M365 Admin Center bereitzustellen
-      (dazu kommt unten die Teams-App):</p>
+      (die Teams-App weiter unten ist freiwillig):</p>
     {% set addin_neu = addin_umstieg.zustand != 'aus' %}
     {% if addin_neu %}
     <ul style="margin:0 0 8px 18px;padding:0;font-size:13px;color:#374151;line-height:1.7">
@@ -989,33 +1012,19 @@
     {% endif %}
 
     <div id="addin-setup" {% if not s.ADDIN_ENABLED and not addin_modus %}style="display:none"{% endif %}>
-      <div id="addin-adresse" class="settings-row" style="margin:0 0 12px">
-        <label style="padding-top:2px;white-space:nowrap">{% if addin_url_warning %}<span title="{{ addin_url_warning }}" style="cursor:help">⚠️</span>{% else %}<span style="color:#16a34a">✓</span>{% endif %}
-          &nbsp;Gateway-Adresse</label>
-        <div class="settings-control" style="display:flex;flex-direction:column;gap:5px">
-          <code style="font-size:12px;background:#f1f5f9;padding:5px 10px;border-radius:4px;border:1px solid {% if addin_url_warning %}#fde68a{% else %}#e2e8f0{% endif %};word-break:break-all;align-self:flex-start">{{ addin_manifest_url | replace('/addin/manifest.xml', '') }}</code>
-          {% if addin_url_warning %}
-          <span style="font-size:11.5px;color:#b45309">⚠️ {{ addin_url_warning }}</span>
-          <div style="display:flex;flex-direction:column;gap:4px;margin-top:2px">
-            <input type="url" id="addin-base-url" aria-label="Basis-URL des Add-ins" value="{{ s.ADDIN_BASE_URL or '' }}" placeholder="https://sig.contoso.com" style="width:300px">
-            <span class="hint">Öffentliche externe HTTPS-URL eintragen, um die erkannte Adresse zu überschreiben</span>
-            <div style="display:flex;align-items:center;gap:8px">
-              <button class="btn secondary btn-sm" onclick="saveAddinBaseUrl()">Speichern</button>
-              <span id="addin-url-result" style="font-size:12px"></span>
-            </div>
+      <div id="addin-adresse" style="margin:0 0 12px;font-size:13px">
+        {% if adressen.addin_abweichend %}Verwendet <strong>{{ adressen.addin }}</strong>, abweichend vom Hostnamen (<a href="#addin-base-url">ändern</a>)
+        {% elif adressen.host %}Verwendet <strong>{{ adressen.host }}</strong> (<a href="#step-2">ändern</a>)
+        {% else %}Noch kein Hostname eingetragen: erst {{ siehe('step-2') }} abschließen.{% endif %}
+        {% if addin_url_warning %}<br><span style="font-size:12px;color:#b45309">⚠️ {{ addin_url_warning }}</span>{% endif %}
+        <div class="settings-row" data-adv="einrichtung" style="display:none;margin-top:8px">
+          <label for="addin-base-url">Abweichende Adresse der Add-ins</label>
+          <div class="settings-control">
+            <input type="url" id="addin-base-url" value="{{ s.ADDIN_BASE_URL or '' }}" placeholder="https://sig.contoso.com" autocapitalize="off" autocorrect="off" spellcheck="false">
+            <span class="hint">Nur nötig, wenn das Gateway außen anders heißt oder einen eigenen Port hat. Gilt auch für die Anmeldung. Leer: der Hostname.</span>
+            <div style="margin-top:6px"><button class="btn secondary" type="button" id="addin-base-url-btn" data-wache="addin-base-url" data-wache-hinweis="addin-url-result" onclick="saveAddinBaseUrl()">Speichern</button>
+              <span id="addin-url-result" style="font-size:12px"></span></div>
           </div>
-          {% else %}
-          <details>
-            <summary style="font-size:11px;color:#94a3b8;cursor:pointer">Adresse manuell überschreiben</summary>
-            <div style="display:flex;flex-direction:column;gap:4px;margin-top:6px">
-              <input type="url" id="addin-base-url" aria-label="Basis-URL des Add-ins" value="{{ s.ADDIN_BASE_URL or '' }}" placeholder="https://sig.contoso.com  (leer = automatisch)" style="width:300px">
-              <div style="display:flex;align-items:center;gap:8px">
-                <button class="btn secondary btn-sm" onclick="saveAddinBaseUrl()">Speichern</button>
-                <span id="addin-url-result" style="font-size:12px"></span>
-              </div>
-            </div>
-          </details>
-          {% endif %}
         </div>
       </div>
 
@@ -1049,16 +1058,16 @@
       </div>
       {% endif %}
 
-      <div id="addin-handweg" style="margin:0 0 14px">
-        <h3 style="margin:0 0 8px;font-size:13px;font-weight:600;color:#374151">{% if addin_zentral and addin_bereit.dran %}Oder von Hand im Admin Center{% else %}So stellst du die Add-ins bereit{% endif %}</h3>
+      <details class="feld-gruppe" id="addin-handweg" style="margin:0 0 10px"{% if not (addin_zentral and addin_bereit.dran) %} open{% endif %}>
+        <summary>{% if addin_zentral and addin_bereit.dran %}Oder von Hand im Admin Center{% else %}So stellst du die Add-ins bereit{% endif %}</summary>
+        <div style="margin-top:8px">
         <p class="hint" style="margin:0 0 6px">Für alle drei Add-ins gleich; die Manifest-Adresse steht unter dem jeweiligen Add-in.
           Vorher die Admin-Rolle aktivieren (bei PIM), sonst sind <em>Aktualisieren</em> und <em>Entfernen</em> ausgegraut.</p>
         <ol style="margin:0 0 8px 18px;padding:0;font-size:13px;color:#374151;line-height:1.7">
           <li>Im Admin Center <a href="https://admin.microsoft.com/Adminportal/Home#/Settings/IntegratedApps" target="_blank" rel="noopener">Integrierte Apps öffnen</a>
             → <strong>Apps hochladen</strong> → <em>Office-Add-In</em> → <strong>Link zur Manifestdatei</strong>, Adresse einfügen, <strong>Validieren</strong>.</li>
           <li>Bei den Benutzern <strong>Alle Benutzer</strong> wählen (Empfehlung) und bestätigen.</li>
-          <li>Warten (24 bis 72 Stunden, nichts entfernen oder neu hochladen).
-            <button class="btn secondary btn-sm" type="button" id="addin-stand-btn" onclick="addinStandPruefen(this)">Stand prüfen</button></li>
+          <li>Warten (24 bis 72 Stunden, nichts entfernen oder neu hochladen). „Stand prüfen“ oben zeigt, wie weit es ist.</li>
           <li>Neue Fassung: Add-in in <strong>Integrierte Apps</strong> wählen → <strong>Aktualisieren</strong>.
             <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-automatisch-einfügen" target="_blank" rel="noopener">Mehr dazu</a></li>
         </ol>
@@ -1084,7 +1093,7 @@
         {% if s.APP_ACCESS_POLICY_ENABLED %}
         <p class="hint" id="addin-scope-wartezeit" style="margin:0 0 6px">Least Privilege ist an: Ein neues Postfach bekommt erst nach zwei bis gut drei Stunden eine Signatur — das ist kein Fehler.</p>
         {% endif %}
-      </div>
+        </div>
 
       <div style="border-top:1px solid #f0f0f0;margin:14px 0 14px"></div>
 
@@ -1130,6 +1139,21 @@
         — ob sie in den Postfächern angekommen ist, zeigt die Spalte <em>Add-in Signatur</em> im Postfach-Status.{% else %}Noch nie abgerufen
         — die Fassung erscheint hier, sobald das Manifest einmal geladen wurde (etwa über <em>Erreichbarkeit prüfen</em>).{% endif %}</span>{% endcall %}
 
+      <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
+      <h3 id="addin-senden" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">{% if addin_neu %}{{ addin_namen.senden }}{% else %}S/MIME-Optionen wählen{% endif %}</h3>
+      <p class="hint" style="line-height:1.7;margin:0 0 8px">
+      Knöpfe zum Verschlüsseln und Signieren je Mail und die persönlichen S/MIME-Optionen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-senden-und-smime" target="_blank" rel="noopener">Mehr dazu</a>
+      </p>
+      {% call manifest_zeile(addin_senden.url, 'exo-signatur-senden.xml', 'addin-senden-kopiert', 'addin-senden-validate-result') %}<span id="addin-senden-fassung">{% if addin_senden.fassung %}Fassung {{ addin_senden.fassung }}{% if addin_senden.seit %} · seit {{ addin_senden.seit|ortsdatum }}{% endif %}
+        — ob sie in den Postfächern angekommen ist, zeigt <em>Add-in Senden</em> im Postfach-Status.{% else %}Noch nie abgerufen
+        — die Fassung erscheint hier, sobald das Manifest einmal geladen wurde (etwa über <em>Erreichbarkeit prüfen</em>).{% endif %}</span>{% endcall %}
+      <p class="hint" style="margin:0 0 8px">Hauptschalter und Standardwerte für die Nutzer stehen unter <a href="/settings/smime#addin">Einstellungen → S/MIME → Add-in</a>, „Signatur beim Senden noch einmal prüfen“ unter <a href="/settings/signature#senden-pruefung">Einstellungen → Signatur → Erweiterte Einstellungen</a>.</p>
+
+      </details>
+
+      <details class="feld-gruppe" id="addin-anzeige" style="margin:0 0 10px">
+        <summary>Anzeige beim Verfassen und Fehlersuche</summary>
+        <div style="margin-top:8px">
       <div class="settings-row" style="margin-bottom:4px">
         <label class="checkbox-label">
           <input type="checkbox" id="verfassen-hinweis-pc" onchange="verfassenHinweisUmschalten(this)" {% if s.VERFASSEN_HINWEIS_PC %}checked{% endif %}>
@@ -1140,18 +1164,11 @@
       <p class="hint" style="margin:0 0 8px">Auf dem Handy erscheint die Zeile immer; am PC nennt sie zusätzlich den Anlass.
         Meldet sich das Add-in nicht an oder fügt nicht ein: <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-signatur-automatisch-einfügen" target="_blank" rel="noopener">Fehlersuche</a>.
         Die Anmeldung ohne Fenster braucht eine Adresse und einen Bereich in der Bootstrap-App (<a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-anmeldung-ohne-fenster-naa" target="_blank" rel="noopener">Mehr dazu</a>).</p>
-      <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
-      <h3 id="addin-senden" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">{% if addin_neu %}{{ addin_namen.senden }}{% else %}S/MIME-Optionen wählen{% endif %}</h3>
-      <p class="hint" style="line-height:1.7;margin:0 0 8px">
-      Knöpfe zum Verschlüsseln und Signieren je Mail und die persönlichen S/MIME-Optionen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-senden-und-smime" target="_blank" rel="noopener">Mehr dazu</a>
-      </p>
-      {% call manifest_zeile(addin_senden.url, 'exo-signatur-senden.xml', 'addin-senden-kopiert', 'addin-senden-validate-result') %}<span id="addin-senden-fassung">{% if addin_senden.fassung %}Fassung {{ addin_senden.fassung }}{% if addin_senden.seit %} · seit {{ addin_senden.seit|ortsdatum }}{% endif %}
-        — ob sie in den Postfächern angekommen ist, zeigt <em>Add-in Senden</em> im Postfach-Status.{% else %}Noch nie abgerufen
-        — die Fassung erscheint hier, sobald das Manifest einmal geladen wurde (etwa über <em>Erreichbarkeit prüfen</em>).{% endif %}</span>{% endcall %}
-      <p class="hint" style="margin:0 0 8px">Hauptschalter, Standardwerte für die Nutzer und die Prüfung der Signatur beim Senden stehen unter <a href="/settings/smime#addin">Einstellungen → S/MIME → Add-in</a>.</p>
+        </div>
+      </details>
 
-            {% if addin_lokal %}
-      <details class="feld-gruppe" id="addin-lokal" style="margin-bottom:4px">
+      {% if addin_lokal %}
+      <details class="feld-gruppe" id="addin-lokal" style="margin:0 0 10px">
         <summary>Exchange lokal (Hybrid-Nutzer)</summary>
         <p class="hint" style="line-height:1.7;margin:8px 0">
       Postfächer in der lokalen Exchange-Organisation erreicht Integrierte Apps nicht: Stelle beide Add-ins dort mit <code>New-App</code> bereit (Exchange 2016, 2019, SE). Das Knopf-Add-in hat dafür eine eigene Manifest-Fassung. Ob es wirkt, zeigt der Postfach-Status. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-ins-für-exchange-vor-ort" target="_blank" rel="noopener">Mehr dazu</a>
@@ -1172,8 +1189,9 @@
       {% endif %}
 
       {% if addin_manifest_url %}
-      <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
-      <h3 id="addin-teams" style="margin:0 0 6px;font-size:13px;font-weight:600;color:#374151">{% if addin_neu %}{{ teams_name }}{% else %}Signatur &amp; Abwesenheit verwalten{% endif %} (Teams-App)</h3>
+      <details class="feld-gruppe" id="addin-teams" style="margin:0 0 10px">
+        <summary>{% if addin_neu %}{{ teams_name }}{% else %}Signatur &amp; Abwesenheit verwalten{% endif %} (Teams-App){% if s.TEAMS_APP_AKTIV %}, eingeschaltet{% endif %}</summary>
+        <div style="margin-top:8px">
       <div class="settings-row" id="teams-app-schalter" style="margin-bottom:4px">
         <label class="checkbox-label">
           <input type="checkbox" id="teams-app-aktiv" onchange="teamsAppAktivUmschalten(this)" {% if s.TEAMS_APP_AKTIV %}checked{% endif %}>
@@ -1242,16 +1260,19 @@
     </p>
         </details>
       </div>
+        </div>
+      </details>
       {% endif %}
 
       {# Dieselbe Adresse wie die Anmeldung (_build_redirect_uri(sso=True)) —
          auch bei bloßem PUBLIC_HOSTNAME ohne ADDIN_BASE_URL, damit die Warnung
          erscheint, wenn die Adresse fehlt. #}
       {% if addin_bereit.dran and e.sso_redirect_uri and e.sso_redirect_uri.startswith('https://') %}
-      <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
-      <h3 style="margin:0 0 8px;font-size:13px;font-weight:600;color:#374151">SSO Redirect URI</h3>
       {% set sso_uri = e.sso_redirect_uri %}
       {% set new_uri_registered = sso_uri in (s.BOOTSTRAP_REDIRECT_URIS or []) %}
+      <details class="feld-gruppe" id="addin-sso" style="margin:0 0 4px"{% if not new_uri_registered %} open{% endif %}>
+        <summary>Anmeldung prüfen (SSO Redirect URI)</summary>
+        <div style="margin-top:8px">
       {% if new_uri_registered %}
       {# „registriert" ist nicht „funktioniert": Der Vergleich hier läuft gegen
          die EIGENE Kopie der Registrierung, die beim letzten Schreiben entstand —
@@ -1284,27 +1305,395 @@
       <p style="font-size:12px;color:#16a34a;margin-top:6px">✓ Redirect URI wurde aktualisiert — Seite neu laden um Status zu prüfen.</p>
       {% endif %}
       {% endif %}
+        </div>
+      </details>
       {% endif %}
     </div>
   </div>
 </div>
 
-<!-- ── Step: App-Pool (optional) ──────────────────────────────────────────── -->
-<div class="wizard-step" id="step-app-pool" style="border-color:#0369a122" {% if not schritt_sichtbar("step-app-pool") %}hidden{% endif %}>
+<!-- ── EXO Connector ──────────────────────────────────────────────── -->
+<div class="wizard-step {{ 'done' if 'step-7' in plan.erledigt }}" id="step-7"{{ schritt_attr('step-7') }}>
   <div class="step-header">
-    <span class="step-badge" style="background:#0369a1;width:auto;padding:0 10px;border-radius:10px;font-size:12px">POOL</span>
-    <span class="step-title">App-Pool konfigurieren (optional)</span>
-    <span class="step-status pending" style="background:#e0f2fe;color:#0369a1" id="step-app-pool-status">Optional</span>
+    {{ schritt_kopf('step-7') }}
+    {% if e.exo_connector_created %}
+    <span class="step-status done">Eingerichtet</span>
+    <button class="verify-btn" onclick="verifyStep('connector', this)" title="Konfiguration in EXO prüfen">↻</button>
+    <span class="verify-result" id="verify-connector-result"></span>
+    {% else %}
+    <span class="step-status pending">Ausstehend</span>
+    {% endif %}
+    {{ schritt_knopf('step-7') }}
   </div>
-  <div class="step-body">
+  <div class="step-body" id="step-7-inhalt">
+    <p class="hint" style="margin-bottom:12px">
+      Erstellt in Exchange Online:
+      <ul style="margin:8px 0 0 16px;line-height:1.7">
+        <li><strong>Outbound Connector</strong> → <code>{{ e.public_hostname or "hostname" }}:25</code> (EXO → Gateway)</li>
+        {% if s.REINJECT_MODE == 'smtp' %}
+        <li><strong>Inbound Connector</strong> ← <code>{{ e.public_hostname or "hostname" }}</code> (Gateway → EXO, TLS)</li>
+        {% endif %}
+        <li><strong>Transport Rule</strong>: Post der aktivierten Postfächer (Gruppe <code>{{ e.exo_dg_sig }}</code>) via Gateway, außer bereits verarbeiteter Mails (<code>{{ s.LOOP_HEADER or 'X-Sig-Applied' }}</code>)</li>
+      </ul> <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#verbindung-zu-exchange-online-was-angelegt-wird" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
+    {% if not e.azure_app_created %}
+    <div class="alert warn" style="margin-bottom:0">Erst {{ siehe('step-3') }} abschließen.</div>
+    {% elif not e.cert_exists and s.REINJECT_MODE == 'smtp' %}
+    <div class="alert warn" style="margin-bottom:0">Empfohlen: erst {{ siehe('step-le') }} abschließen.</div>
+    {% endif %}
+
+    <!-- Auth-Zertifikat für Exchange Online -->
+    {% if e.azure_app_created %}
+    <div style="border:1px solid #e2e8f0;border-radius:6px;padding:12px;margin:12px 0;background:#f8fafc">
+      <strong style="font-size:13px">Auth-Zertifikat (Exchange Online App-Auth)</strong>
+      {% if e.auth_cert_exists %}
+      <div style="margin:8px 0 0 0;font-size:13px;color:#15803d">✓ Auth-Zertifikat vorhanden</div>
+      {% else %}
+      <p class="hint" style="margin:8px 0">Kein Auth-Zertifikat gefunden. Entweder in {{ siehe('step-4') }} „Erneut anmelden" ausführen (generiert & lädt automatisch hoch) <em>oder</em> hier manuell generieren und im Entra Admin Center hochladen.</p>
+      <div id="cert-gen-result" style="display:none;margin-top:8px"></div>
+      <div class="actions" style="margin-top:8px">
+        <button class="btn secondary" id="cert-gen-btn" onclick="generateAuthCert()">Auth-Zertifikat generieren</button>
+      </div>
+      <div id="cert-pem-display" style="display:none;margin-top:12px;font-size:13px">
+        <p style="margin:0 0 6px 0">Lade diese <code>.crt</code>-Datei im <strong>Entra Admin Center</strong> hoch:<br>
+          <em>App-Registrierungen → {{ s.GATEWAY_NAME or 'EXO Signature Gateway' }} → Zertifikate &amp; Geheimnisse → Zertifikate → Hochladen</em>
+        </p>
+        <div class="actions" style="margin-bottom:8px">
+          <button class="btn secondary" onclick="downloadAuthCert()">⬇ Zertifikat (.crt) herunterladen</button>
+        </div>
+        <details>
+          <summary style="cursor:pointer;color:#64748b">PEM-Inhalt anzeigen</summary>
+          <pre id="cert-pem-text" style="font-size:11px;background:#f1f5f9;padding:8px;border-radius:4px;overflow-x:auto;margin-top:6px;white-space:pre-wrap"></pre>
+        </details>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div id="exo-result" style="margin-top:8px;display:none"></div>
+    <div class="actions" style="margin-top:12px">
+      <button class="btn primary" id="exo-btn"
+        onclick="setupExoConnector()"
+        {% if not e.azure_app_created %}disabled{% endif %}>
+        {% if e.exo_connector_created %}Connector neu einrichten{% else %}Exchange einrichten{% endif %}
+      </button>
+    </div>
+    {% if e.exo_connector_created %}
+    <p class="hint" style="margin-top:8px">
+      {% if s.REINJECT_MODE == 'smtp' %}
+      Mail-Flow: Outlook &rarr; EXO &rarr; Transport Rule &rarr; Gateway &rarr; Inbound Connector &rarr; EXO Delivery (DKIM re-sign)
+      {% elif s.REINJECT_MODE in ('graph_plus', 'imap', 'smtp587') %}
+      Mail-Flow: Outlook &rarr; EXO &rarr; Transport Rule &rarr; Gateway &rarr; IMAP APPEND / Graph sendMail &rarr; EXO Delivery
+      {% else %}
+      Mail-Flow: Outlook &rarr; EXO &rarr; Transport Rule &rarr; Gateway &rarr; Graph sendMail &rarr; EXO Delivery
+      {% endif %}
+    </p>
+    {% set aa = auto_ausnahme %}
+    <div id="exo-auto-ausnahme" style="margin-top:8px">
+      <div style="margin:0 0 6px;font-size:12.5px">
+        {% if aa and aa.zustand == 'ok' %}
+        {% call statuszeile('auto-ausnahme-stand', 'ok') %}Routing-Regeln nehmen Abwesenheitsnotizen und Kalender aus (geprüft {{ aa.geprueft }}){% endcall %}
+        {% elif aa and aa.zustand == 'fehlt' %}
+        {% call statuszeile('auto-ausnahme-stand', 'warnung') %}Ausnahme für Abwesenheitsnotizen/Kalender fehlt an: {{ aa.fehlt | join(', ') }}. Abwesenheitsnotizen erreichen externe Empfänger dann nicht.{% endcall %}
+        {% elif aa and aa.zustand == 'keine' %}
+        {% call statuszeile('auto-ausnahme-stand', 'aus') %}Keine Gateway-Routing-Regel gefunden.{% endcall %}
+        {% else %}
+        {% call statuszeile('auto-ausnahme-stand', 'aus') %}Ausnahmen für Abwesenheitsnotizen und Kalender noch nicht geprüft.{% endcall %}
+        {% endif %}
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button type="button" class="btn secondary btn-sm" onclick="autoAusnahmePruefen(this)">Regeln prüfen</button>
+        {% if aa and aa.zustand == 'fehlt' %}
+        <button type="button" class="btn secondary btn-sm" id="auto-ausnahme-btn" onclick="autoAusnahmeErgaenzen(this)">Ausnahme ergänzen</button>
+        {% endif %}
+        <span class="hint">Ergänzt nur die Ausnahmen <code>Auto-Submitted</code> enthält <code>auto</code> und Kalenderelemente; Gate und übrige Bedingungen bleiben.</span>
+      </div>
+      <span class="speicher-hinweis" style="margin-left:0;white-space:normal" id="auto-ausnahme-result" hidden></span>
+    </div>
+    <details style="margin-top:10px">
+      <summary style="cursor:pointer;font-size:13px;color:#0369a1">Angelegte Objekte anzeigen</summary>
+      <ul style="margin:8px 0 0 16px;line-height:1.9;font-size:13px;color:#334155">
+        <li>Outbound Connector: <code>{{ e.exo_connector_out }}</code></li>
+        {% if s.REINJECT_MODE == 'smtp' %}<li>Inbound Connector: <code>{{ e.exo_connector_in }}</code></li>{% endif %}
+        <li>Transportregel (Signatur): <code>{{ e.exo_rule_sig }}</code></li>
+        <li>Verteilergruppe (aktivierte Postfächer): <code>{{ e.exo_dg_sig }}</code></li>
+        {% if e.exo_split_aktiv %}<li>Transportregel (S/MIME): <code>{{ e.exo_rule_smime }}</code></li>
+        <li>Verteilergruppe (S/MIME): <code>{{ e.exo_dg_smime }}</code></li>{% endif %}
+      </ul>
+    </details>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ── S/MIME Inbound Transport-Regeln (optional; steht nach dem EXO-Connector, weil der Button ihn voraussetzt) ── -->
+<div class="wizard-step {{ 'done' if 'step-smime' in plan.erledigt }}" id="step-smime"{{ schritt_attr('step-smime') }}>
+  <div class="step-header">
+    {{ schritt_kopf('step-smime') }}
+    {% if e.smime_rules_created %}
+    <span class="step-status done" style="background:#f3e8ff;color:#7c3aed">Eingerichtet</span>
+    <button class="verify-btn" style="color:#7c3aed;border-color:#7c3aed" onclick="verifyStep('smime', this)" title="Konfiguration in EXO prüfen">↻</button>
+    <span class="verify-result" id="verify-smime-result"></span>
+    {% else %}
+    <span class="step-status pending">Ausstehend</span>
+    {% endif %}
+    {{ schritt_knopf('step-smime') }}
+  </div>
+  <div class="step-body" id="step-smime-inhalt">
+    <p class="hint" style="margin-bottom:12px">
+      Erstellt zwei Transport-Regeln in Exchange Online:
+    </p>
+    <ul style="margin:0 0 14px 16px;line-height:1.9;font-size:13px">
+      <li><strong>Signierte Mails</strong>: Externe signierte Eingangs-Mails werden über das Gateway geleitet.
+        Das Gateway entfernt die S/MIME-Signatur, sammelt den öffentlichen Schlüssel des Absenders und ergänzt den Betreff
+        (<code>[signiert von Max Mustermann]</code>).</li>
+      <li><strong>Verschlüsselte Mails</strong>: Das Gateway entschlüsselt mit dem privaten Schlüssel des
+        internen Empfängers und ergänzt den Betreff (<code>[verschlüsselt]</code> oder
+        <code>[verschlüsselt, signiert von …]</code>). Der Vermerk löst bei einer Antwort nichts aus: Das Add-in
+        „S/MIME-Optionen“ schaltet „Verschlüsseln“ dann vor; ohne Add-in schreibst du <code>#enc</code> in den Betreff.<br>
+        Voraussetzung: privater Schlüssel unter <a href="/smime">S/MIME → Signatur-Zertifikate</a> importiert.</li>
+    </ul>
+
+    {% if not e.exo_connector_created %}
+    <div class="alert warn" style="margin-bottom:12px">Erst {{ siehe('step-7') }} abschließen.</div>
+    {% endif %}
+
+    <div id="smime-rules-result" style="margin-top:8px;display:none"></div>
+    <div class="actions" style="margin-top:12px">
+      <button class="btn primary" id="smime-rules-btn"
+        onclick="setupSmimeRules()"
+        {% if not e.exo_connector_created %}disabled{% endif %}>
+        {% if e.smime_rules_created %}Transport-Regeln neu erstellen{% else %}S/MIME Transport-Regeln einrichten{% endif %}
+      </button>
+    </div>
+
+    {% if e.smime_rules_created %}
+    <p class="hint" style="margin-top:10px">
+      Regeln aktiv:<br>
+      <code>{{ gateway_name }} - SMIME Signed Inbound</code> (Signed → Gateway)<br>
+      <code>{{ gateway_name }} - SMIME Encrypted Inbound</code> (Encrypted → Gateway)
+    </p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ── IMAP-Zustellung ─────────────────────────────────────── -->
+<div class="wizard-step {{ 'done' if 'step-imap' in plan.erledigt }}" id="step-imap"{{ schritt_attr('step-imap') }}>
+  <div class="step-header">
+    {{ schritt_kopf('step-imap') }}
+    {% if e.imap_access_configured %}
+    <span class="step-status done" style="background:#e0f2fe;color:#0284c7">Eingerichtet</span>
+    <button class="verify-btn" style="color:#0284c7;border-color:#0284c7" onclick="verifyStep('imap', this)" title="Konfiguration in EXO prüfen">↻</button>
+    <span class="verify-result" id="verify-imap-result"></span>
+    {% else %}
+    <span class="step-status pending" style="background:#e0f2fe;color:#0284c7">Ausstehend</span>
+    {% endif %}
+    {{ schritt_knopf('step-imap') }}
+  </div>
+  <div class="step-body" id="step-imap-inhalt">
+    <p style="font-size:13px;margin-bottom:12px">
+      Im Modus <strong>Graph++</strong> werden ausgehende Mails mit Signatur weiterhin per
+      <strong>Graph API</strong> (<code>sendMail</code>) zugestellt. IMAP wird ausschließlich für
+      einen Sonderfall benötigt: eingehende Mails externer Absender, die S/MIME-verschlüsselt
+      ankommen, werden nach der Entschlüsselung per IMAP direkt ins Postfach des Empfängers geschrieben.<br>
+      Damit das funktioniert, muss Exchange Online der App vertrauen und Zugriff auf die Postfächer gewähren.
+      Beides wird hier automatisch eingerichtet:
+    </p>
+    <ul style="margin:0 0 14px 16px;line-height:1.9;font-size:13px">
+      <li>
+        <strong>Service Principal</strong> (<code>New-ServicePrincipal</code>) —
+        registriert die App in Exchange Online, damit EXO IMAP-Verbindungen
+        dieser App per OAuth2 akzeptiert.
+      </li>
+      <li>
+        <strong>Postfach-Zugriffsrecht</strong> (<code>Add-MailboxPermission FullAccess</code>) —
+        erlaubt der App, Mails in die Postfächer zu schreiben. Muss für alle betroffenen
+        Postfächer gesetzt sein (wird in einem Schritt für alle erledigt).
+      </li>
+    </ul>
+
+    <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:6px;padding:10px;margin-bottom:14px;font-size:13px">
+      <strong>Voraussetzung:</strong> Die App-Registrierung benötigt die Permission
+      <code>IMAP.AccessAsApp</code> (Exchange) mit Admin-Consent.<br>
+      {% if e.azure_app_created %}
+      Diese Permission beantragt {{ siehe('step-3') }} automatisch, wenn dabei schon Graph++ gewählt ist. Wechselst du erst später zu Graph++, erteilst du sie in {{ siehe('step-4') }} unter „Anwendungsberechtigungen“ mit „Fehlende Berechtigungen erteilen“.<br>
+      Falls noch nicht erteilt: <em>Entra Admin Center → App-Registrierungen →
+      {{ s.GATEWAY_NAME or 'EXO Signature Gateway' }} → API-Berechtigungen → IMAP.AccessAsApp → Admin-Zustimmung erteilen.</em>
+      {% else %}
+      Erst {{ siehe('step-3') }} abschließen, die Permission wird dann automatisch beantragt.
+      {% endif %}
+    </div>
+
+    {% if not e.azure_app_created %}
+    <div class="alert warn" style="margin-bottom:0">Erst {{ siehe('step-3') }} abschließen.</div>
+    {% else %}
+    <div id="imap-access-result" style="margin-top:8px;display:none"></div>
+    <div class="actions" style="margin-top:12px">
+      <button class="btn primary" id="imap-access-btn" onclick="setupImapAccess()">
+        {% if e.imap_access_configured %}IMAP-Zugriff neu konfigurieren{% else %}IMAP-Zugriff einrichten{% endif %}
+      </button>
+    </div>
+    {% if e.imap_access_configured %}
+    <p class="hint" style="margin-top:8px">
+      Abgeschlossen. Neue Postfächer erhalten den IMAP-Zugriff automatisch beim
+      Speichern auf der Postfächer-Seite (S/MIME aktivieren) — dieser Schritt muss
+      dafür nicht erneut ausgeführt werden.
+    </p>
+    {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+<!-- ── Verbindungstest ───────────────────────────────────────────── -->
+<div class="wizard-step {{ 'done' if 'step-10' in plan.erledigt }}" id="step-10"{{ schritt_attr('step-10') }}>
+  <div class="step-header">
+    {{ schritt_kopf('step-10') }}
+    {% if e.setup_complete %}
+    <span class="step-status done">Setup abgeschlossen</span>
+    {% else %}
+    <span class="step-status pending">Ausstehend</span>
+    {% endif %}
+    {{ schritt_knopf('step-10') }}
+  </div>
+  <div class="step-body" id="step-10-inhalt">
+    <p class="hint" style="margin-bottom:12px">
+      Sende eine Test-Mail durch den Service und bestätige, dass die Signatur korrekt eingefügt wird.
+    </p>
+    {{ testmail(absender="Absender (interner Benutzer)", empfaenger="Empfänger (am besten extern)") }}
+
+    {# Abnahme: die Anlage als Ganzes, nicht die Einzelschritte darueber.
+       Wer alle Haekchen im Assistenten hat, weiss damit noch nicht, ob Post
+       durchlaeuft — deshalb eine eigene Sicht entlang der Zusagen. Eigene
+       Karte, damit sie nicht unter dem Test-Mail-Block gequetscht wirkt. #}
+    <div style="margin-top:18px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+        <strong style="font-size:14px;flex:1;min-width:200px">Abnahme — Betriebsbereitschaft</strong>
+        <span id="abnahme-kurz" style="font-size:12px"></span>
+      </div>
+      <p class="hint" style="margin:0 0 10px">
+        Geht jeden Punkt durch, den ein laufendes Gateway erfüllen muss —
+        Erreichbarkeit, Anmeldung, Exchange, Signaturvorlage, aktivierte
+        Postfächer, Rückweg, Benachrichtigung.
+      </p>
+      <button class="btn secondary" id="abnahme-btn" onclick="abnahmePruefen()">
+        Betriebsbereitschaft prüfen</button>
+      <div id="abnahme-liste" style="display:none;margin-top:10px;font-size:12px"></div>
+    </div>
+
+    {% if not e.setup_complete %}
+    <div id="abschluss-rueckfrage" class="alert warn" role="status" style="margin-top:14px" hidden></div>
+    <div class="actions" style="margin-top:14px">
+      <button class="btn primary" id="abschluss-btn" onclick="markComplete(this, false)">Einrichtung abschließen</button>
+    </div>
+    <p class="hint" style="margin-top:6px">Prüft vorher die Betriebsbereitschaft. Das dauert bis zu einer Minute.</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ── Entra-Konten ──────────────────────────────────────────────────── -->
+{% set _has_entra_users = e.bootstrap_client_id and (s.ADMIN_USERS | length > 0) %}
+<div class="wizard-step {{ 'done' if 'step-entra-users' in plan.erledigt }}" id="step-entra-users"{{ schritt_attr('step-entra-users') }}>
+  <div class="step-header">
+    {{ schritt_kopf('step-entra-users') }}
+    {% if _has_entra_users %}
+    <span class="step-status done" style="background:#ede9fe;color:#6366f1">{{ s.ADMIN_USERS | length }} {{ 'Konten' if s.ADMIN_USERS | length != 1 else 'Konto' }} konfiguriert</span>
+    {% else %}
+    <span class="step-status pending" style="background:#ede9fe;color:#6366f1">Noch keine Entra-Konten</span>
+    {% endif %}
+    {{ schritt_knopf('step-entra-users') }}
+  </div>
+  <div class="step-body" id="step-entra-users-inhalt">
+    {% if _has_entra_users %}
+    <p class="hint">Entra-Konten sind konfiguriert — SSO-Login ist aktiv.</p>
+    {% else %}
+    <p class="hint" style="margin-bottom:12px">
+      Ohne Entra-Konto funktioniert der SSO-Login nicht. Trage mindestens einen Admin-UPN ein,
+      damit du dich künftig mit deinem Microsoft-Konto anmelden kannst.
+    </p>
+    {% endif %}
+    <a href="/settings#admin-users" class="btn {% if _has_entra_users %}secondary{% else %}primary{% endif %}">
+      Entra-Konten verwalten →
+    </a>
+  </div>
+</div>
+
+<!-- ── Update-Watcher-Service ────────────────────────────────────────────── -->
+<div class="wizard-step {{ 'done' if 'step-watcher' in plan.erledigt }}" id="step-watcher"{{ schritt_attr('step-watcher') }}>
+  <div class="step-header">
+    {{ schritt_kopf('step-watcher') }}
+    {% if e.watcher_ok %}
+    <span class="step-status done">Aktiv</span>
+    {% else %}
+    <span class="step-status waiting">Nicht erkannt</span>
+    {% endif %}
+    {{ schritt_knopf('step-watcher') }}
+  </div>
+  <div class="step-body" id="step-watcher-inhalt">
+    <p style="font-size:13px;color:#555;margin-bottom:12px;line-height:1.6">
+      Der Update-Dienst ist ein systemd-Dienst auf dem Host, der Aktualisierungen
+      aus dem Web UI (<em>Einstellungen → Update &amp; Backup → Gateway aktualisieren</em>) entgegennimmt.
+      Bei einer Azure-Neuinstallation (<code>azure-vm-setup.ps1</code>) wird er
+      automatisch eingerichtet; auf anderen Wegen (selbst gehostet – z.&nbsp;B.
+      Linux-Host, Raspberry&nbsp;Pi –, on-prem, reines <code>docker compose</code>)
+      einmalig mit dem Installer unten.<br>
+      {% if e.watcher_ok %}
+      <span style="color:#16a34a;font-weight:600">● Service läuft und schreibt Heartbeat.</span>
+      {% else %}
+      <span style="color:#b45309;font-weight:600">● Service nicht erkannt — bitte einmalig per SSH einrichten.</span>
+      {% endif %}
+    </p>
+
+    {% if not e.watcher_ok %}
+    <details open style="margin-bottom:12px">
+      <summary style="font-size:13px;font-weight:600;color:#0369a1;cursor:pointer;user-select:none;margin-bottom:10px">
+        Einrichtung auf dem Host (einmalig)
+      </summary>
+
+      <p style="font-size:12px;color:#555;margin-bottom:8px;line-height:1.5">
+        Am einfachsten per SSH auf dem Host, aus dem Gateway-Verzeichnis:
+      </p>
+      <div style="position:relative">
+        <button type="button" class="copy-btn" data-copy-target="watcher-installer" title="Kopieren"
+                style="position:absolute;top:10px;right:10px;background:#1e293b;color:#e2e8f0"></button>
+        <pre style="background:#0f172a;color:#e2e8f0;border-radius:8px;padding:14px 16px;font-size:11px;line-height:1.7;overflow-x:auto;white-space:pre;margin-bottom:10px"><code id="watcher-installer">sudo bash install-update-watcher.sh</code></pre>
+      </div>
+
+      <p style="font-size:12px;color:#555;margin-bottom:8px;line-height:1.5">
+        Der Installer erkennt Installationspfad und Benutzer automatisch und legt den
+        systemd-Dienst <code>exo-gateway-updater</code> (als <code>root</code>, führt
+        <code>update-watcher.sh</code> aus) selbst an — auf Azure ebenso wie on-prem
+        (Raspberry&nbsp;Pi, eigener Linux-Host). Ein manuelles Nachbauen mit festen
+        Pfaden ist nicht nötig.
+      </p>
+
+      <p style="font-size:12px;color:#64748b">
+        Nach ca. 60 Sekunden schreibt der Service seinen ersten Heartbeat —
+        dann wird dieser Schritt automatisch als erledigt markiert (Seite neu laden).
+      </p>
+    </details>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ── Optional: ohne Nummer, nie der nächste Schritt ─────────────────────── -->
+<h2 class="schritte-optional"{% if not plan.sichtbar('step-keyvault') and not pool_anbieten %} data-adv="einrichtung" style="display:none"{% endif %}>Optional, später</h2>
+<!-- ── App-Pool (optional) ──────────────────────────────────────────── -->
+{# Kaum eine Installation braucht ihn: nur bei vielen Postfächern oder vorhandenem Pool sichtbar, sonst unter „Erweiterte Einstellungen“. #}
+<div{% if not pool_anbieten %} data-adv="einrichtung" style="display:none"{% endif %}>
+<div class="wizard-step {{ 'done' if 'step-app-pool' in plan.erledigt }}" id="step-app-pool"{{ schritt_attr('step-app-pool') }}>
+  <div class="step-header">
+    {{ schritt_kopf('step-app-pool') }}
+    <span class="step-status pending" style="background:#e0f2fe;color:#0369a1" id="step-app-pool-status">Optional</span>
+    {{ schritt_knopf('step-app-pool') }}
+  </div>
+  <div class="step-body" id="step-app-pool-inhalt">
     <p style="font-size:13px;color:#555;margin:0 0 12px">
       Für sehr hohes Mail-Aufkommen können mehrere App-Registrierungen im Round-Robin genutzt werden,
       um die Graph-API-Drosselung zu verteilen.
     </p>
     <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px">
       <div style="flex:1;min-width:160px">
-        <label for="poolMailboxCount" style="font-size:12px;color:#555;display:block;margin-bottom:4px">Anzahl Postfächer</label>
-        <input type="number" id="poolMailboxCount" value="100" min="1" max="10000"
+        <label for="poolMailboxCount" style="font-size:12px;color:#555;display:block;margin-bottom:4px">Anzahl Postfächer{% if postfachzahl %} (aus Exchange){% endif %}</label>
+        <input type="number" id="poolMailboxCount" value="{{ postfachzahl or '' }}" min="1" max="100000"{% if not postfachzahl %} placeholder="noch nicht aus Exchange gelesen"{% endif %}
                oninput="updatePoolRecommendation()"
                style="width:100%;padding:6px 8px;border:1px solid #d4d0cc;border-radius:4px;font-size:13px">
       </div>
@@ -1338,19 +1727,17 @@
         </div>
       </div>
     </div>
-    <p style="margin-top:14px;font-size:12px;color:#aaa">
-      Dieser Schritt ist optional. Bei &lt; 500 Postfächern ist eine App ausreichend.
+    <p class="hint" style="margin-top:14px">
+      Bis etwa {{ '{:,}'.format(pool_ab).replace(',', '.') }} Postfächer reicht eine App-Registrierung.
     </p>
   </div>
 </div>
+</div>
 
-
-<!-- ── Step opt-keyvault: Azure Key Vault (optional) ──────────────────────── -->
-<div class="wizard-step {% if s.KEYVAULT_URL %}done{% endif %}" id="step-keyvault"
-     style="border-color:#b4530922" {% if not schritt_sichtbar("step-keyvault") %}hidden{% endif %}>
+<!-- ── Azure Key Vault (optional) ──────────────────────── -->
+<div class="wizard-step {{ 'done' if 'step-keyvault' in plan.erledigt }}" id="step-keyvault"{{ schritt_attr('step-keyvault') }}>
   <div class="step-header">
-    <span class="step-badge" style="background:#b45309;width:auto;padding:0 10px;border-radius:10px;font-size:12px">KEY VAULT</span>
-    <span class="step-title">Azure Key Vault (optional)</span>
+    {{ schritt_kopf('step-keyvault') }}
     {% set _kv_zugriff = s.KV_ZUGRIFF or {} %}
     {% if s.KEYVAULT_URL and _kv_zugriff.get('zustand') == 'verweigert'
           and _kv_zugriff.get('url') == s.KEYVAULT_URL.strip().rstrip('/') %}
@@ -1362,8 +1749,9 @@
     {% else %}
     <span class="step-status pending" style="background:#fef3c7;color:#b45309">Optional</span>
     {% endif %}
+    {{ schritt_knopf('step-keyvault') }}
   </div>
-  <div class="step-body">
+  <div class="step-body" id="step-keyvault-inhalt">
     <p style="font-size:13px;margin-bottom:10px">
       Private S/MIME-Schlüssel werden in Azure Key Vault gespeichert.
       Jede Signierung ruft die <strong>Key Vault Sign API</strong> auf;
@@ -1374,7 +1762,7 @@
     </p>
 
     {% if not e.azure_app_created %}
-    <div class="alert warn" style="margin-bottom:12px">Erst Schritt 5 (Entra App-Registrierung) abschließen.</div>
+    <div class="alert warn" style="margin-bottom:12px">Erst {{ siehe('step-4') }} abschließen.</div>
     {% endif %}
 
     <!-- Toggle: Assistent aktivieren -->
@@ -1559,308 +1947,62 @@
 </div>
 
 
-<!-- ── Step 7: EXO Connector ──────────────────────────────────────────────── -->
-<div class="wizard-step {% if e.exo_connector_created %}done{% endif %}" id="step-7" {% if not schritt_sichtbar("step-7") %}hidden{% endif %}>
-  <div class="step-header">
-    <span class="step-badge">6</span>
-    <span class="step-title">EXO Outbound Connector + Transport Rule</span>
-    {% if e.exo_connector_created %}
-    <span class="step-status done">Eingerichtet</span>
-    <button class="verify-btn" onclick="verifyStep('connector', this)" title="Konfiguration in EXO prüfen">↻</button>
-    <span class="verify-result" id="verify-connector-result"></span>
-    {% else %}
-    <span class="step-status pending">Ausstehend</span>
-    {% endif %}
-  </div>
-  <div class="step-body">
-    <p class="hint" style="margin-bottom:12px">
-      Erstellt in Exchange Online:
-      <ul style="margin:8px 0 0 16px;line-height:1.7">
-        <li><strong>Outbound Connector</strong> → <code>{{ e.public_hostname or "hostname" }}:25</code> (EXO → Gateway)</li>
-        {% if s.REINJECT_MODE == 'smtp' %}
-        <li><strong>Inbound Connector</strong> ← <code>{{ e.public_hostname or "hostname" }}</code> (Gateway → EXO, TLS)</li>
-        {% endif %}
-        <li><strong>Transport Rule</strong>: Post der aktivierten Postfächer (Gruppe <code>{{ e.exo_dg_sig }}</code>) via Gateway, außer bereits verarbeiteter Mails (<code>{{ s.LOOP_HEADER or 'X-Sig-Applied' }}</code>)</li>
-      </ul> <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#verbindung-zu-exchange-online-was-angelegt-wird" target="_blank" rel="noopener">Mehr dazu</a>
-    </p>
-    {% if not e.azure_app_created %}
-    <div class="alert warn" style="margin-bottom:0">Erst Schritt 4 (Entra-Login) abschließen.</div>
-    {% elif not e.cert_exists and s.REINJECT_MODE == 'smtp' %}
-    <div class="alert warn" style="margin-bottom:0">Empfohlen: erst ein TLS-Zertifikat einrichten (Karte „TLS-Zertifikat“ oben).</div>
-    {% endif %}
+<script>
+// Schritte auf- und zuklappen. Ein Sprung auf einen Anker öffnet den Schritt, in dem das Ziel liegt; das muss
+// geschehen, BEVOR ankersprungEinrichten() (common.js) die Lage misst. Deshalb steht das Skript hinter den Karten
+// (vor DOMContentLoaded) und hört auf Klicks in der Einfangphase. Bei hashchange kommt der Sprung zuerst an die
+// Reihe; war das Ziel da noch zugeklappt, wird er danach wiederholt.
+_initAdv('einrichtung');
 
-    <!-- Auth-Zertifikat für Exchange Online -->
-    {% if e.azure_app_created %}
-    <div style="border:1px solid #e2e8f0;border-radius:6px;padding:12px;margin:12px 0;background:#f8fafc">
-      <strong style="font-size:13px">Auth-Zertifikat (Exchange Online App-Auth)</strong>
-      {% if e.auth_cert_exists %}
-      <div style="margin:8px 0 0 0;font-size:13px;color:#15803d">✓ Auth-Zertifikat vorhanden</div>
-      {% else %}
-      <p class="hint" style="margin:8px 0">Kein Auth-Zertifikat gefunden. Entweder oben in Schritt 5 (Entra App-Registrierung) „Erneut anmelden" ausführen (generiert & lädt automatisch hoch) <em>oder</em> hier manuell generieren und im Entra Admin Center hochladen.</p>
-      <div id="cert-gen-result" style="display:none;margin-top:8px"></div>
-      <div class="actions" style="margin-top:8px">
-        <button class="btn secondary" id="cert-gen-btn" onclick="generateAuthCert()">Auth-Zertifikat generieren</button>
-      </div>
-      <div id="cert-pem-display" style="display:none;margin-top:12px;font-size:13px">
-        <p style="margin:0 0 6px 0">Lade diese <code>.crt</code>-Datei im <strong>Entra Admin Center</strong> hoch:<br>
-          <em>App-Registrierungen → {{ s.GATEWAY_NAME or 'EXO Signature Gateway' }} → Zertifikate &amp; Geheimnisse → Zertifikate → Hochladen</em>
-        </p>
-        <div class="actions" style="margin-bottom:8px">
-          <button class="btn secondary" onclick="downloadAuthCert()">⬇ Zertifikat (.crt) herunterladen</button>
-        </div>
-        <details>
-          <summary style="cursor:pointer;color:#64748b">PEM-Inhalt anzeigen</summary>
-          <pre id="cert-pem-text" style="font-size:11px;background:#f1f5f9;padding:8px;border-radius:4px;overflow-x:auto;margin-top:6px;white-space:pre-wrap"></pre>
-        </details>
-      </div>
-      {% endif %}
-    </div>
-    {% endif %}
+function schrittSetzen(karte, offen) {
+  const knopf = karte.querySelector(':scope > .step-header .schritt-schalter');
+  if (!knopf) return;
+  karte.toggleAttribute('data-zu', !offen);
+  knopf.setAttribute('aria-expanded', String(offen));
+  knopf.textContent = offen ? 'Zuklappen' : knopf.dataset.wort;
+}
 
-    <div id="exo-result" style="margin-top:8px;display:none"></div>
-    <div class="actions" style="margin-top:12px">
-      <button class="btn primary" id="exo-btn"
-        onclick="setupExoConnector()"
-        {% if not e.azure_app_created %}disabled{% endif %}>
-        {% if e.exo_connector_created %}Connector neu einrichten{% else %}Exchange einrichten{% endif %}
-      </button>
-    </div>
-    {% if e.exo_connector_created %}
-    <p class="hint" style="margin-top:8px">
-      {% if s.REINJECT_MODE == 'smtp' %}
-      Mail-Flow: Outlook &rarr; EXO &rarr; Transport Rule &rarr; Gateway &rarr; Inbound Connector &rarr; EXO Delivery (DKIM re-sign)
-      {% elif s.REINJECT_MODE in ('graph_plus', 'imap', 'smtp587') %}
-      Mail-Flow: Outlook &rarr; EXO &rarr; Transport Rule &rarr; Gateway &rarr; IMAP APPEND / Graph sendMail &rarr; EXO Delivery
-      {% else %}
-      Mail-Flow: Outlook &rarr; EXO &rarr; Transport Rule &rarr; Gateway &rarr; Graph sendMail &rarr; EXO Delivery
-      {% endif %}
-    </p>
-    {% set aa = auto_ausnahme %}
-    <div id="exo-auto-ausnahme" style="margin-top:8px">
-      <div style="margin:0 0 6px;font-size:12.5px">
-        {% if aa and aa.zustand == 'ok' %}
-        {% call statuszeile('auto-ausnahme-stand', 'ok') %}Routing-Regeln nehmen Abwesenheitsnotizen und Kalender aus (geprüft {{ aa.geprueft }}){% endcall %}
-        {% elif aa and aa.zustand == 'fehlt' %}
-        {% call statuszeile('auto-ausnahme-stand', 'warnung') %}Ausnahme für Abwesenheitsnotizen/Kalender fehlt an: {{ aa.fehlt | join(', ') }}. Abwesenheitsnotizen erreichen externe Empfänger dann nicht.{% endcall %}
-        {% elif aa and aa.zustand == 'keine' %}
-        {% call statuszeile('auto-ausnahme-stand', 'aus') %}Keine Gateway-Routing-Regel gefunden.{% endcall %}
-        {% else %}
-        {% call statuszeile('auto-ausnahme-stand', 'aus') %}Ausnahmen für Abwesenheitsnotizen und Kalender noch nicht geprüft.{% endcall %}
-        {% endif %}
-      </div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <button type="button" class="btn secondary btn-sm" onclick="autoAusnahmePruefen(this)">Regeln prüfen</button>
-        {% if aa and aa.zustand == 'fehlt' %}
-        <button type="button" class="btn secondary btn-sm" id="auto-ausnahme-btn" onclick="autoAusnahmeErgaenzen(this)">Ausnahme ergänzen</button>
-        {% endif %}
-        <span class="hint">Ergänzt nur die Ausnahmen <code>Auto-Submitted</code> enthält <code>auto</code> und Kalenderelemente; Gate und übrige Bedingungen bleiben.</span>
-      </div>
-      <span class="speicher-hinweis" style="margin-left:0;white-space:normal" id="auto-ausnahme-result" hidden></span>
-    </div>
-    <details style="margin-top:10px">
-      <summary style="cursor:pointer;font-size:13px;color:#0369a1">Angelegte Objekte anzeigen</summary>
-      <ul style="margin:8px 0 0 16px;line-height:1.9;font-size:13px;color:#334155">
-        <li>Outbound Connector: <code>{{ e.exo_connector_out }}</code></li>
-        {% if s.REINJECT_MODE == 'smtp' %}<li>Inbound Connector: <code>{{ e.exo_connector_in }}</code></li>{% endif %}
-        <li>Transportregel (Signatur): <code>{{ e.exo_rule_sig }}</code></li>
-        <li>Verteilergruppe (aktivierte Postfächer): <code>{{ e.exo_dg_sig }}</code></li>
-        {% if e.exo_split_aktiv %}<li>Transportregel (S/MIME): <code>{{ e.exo_rule_smime }}</code></li>
-        <li>Verteilergruppe (S/MIME): <code>{{ e.exo_dg_smime }}</code></li>{% endif %}
-      </ul>
-    </details>
-    {% endif %}
-  </div>
-</div>
+// true = es war etwas zugeklappt oder verborgen.
+function schrittOeffnen(anker) {
+  let ziel;
+  try { ziel = document.getElementById(decodeURIComponent(String(anker || '').replace(/^#/, ''))); } catch (e) { return false; }
+  const karte = ziel && ziel.closest('.wizard-step');
+  if (!karte) return false;
+  let geaendert = karte.hasAttribute('data-zu');
+  // Verborgen hinter „Erweiterte Einstellungen“: den Schalter gleich mit einschalten.
+  const adv = ziel.closest('[data-adv]');
+  if (adv && adv.style.display === 'none') { _toggleAdv(adv.dataset.adv, true); _initAdv(adv.dataset.adv); geaendert = true; }
+  schrittSetzen(karte, true);
+  for (let d = ziel.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) {
+    if (!d.open) { d.open = true; geaendert = true; }
+  }
+  return geaendert;
+}
 
-<!-- ── S/MIME Inbound Transport-Regeln (optional; steht nach dem EXO-Connector, weil der Button ihn voraussetzt) ── -->
-<div class="wizard-step {% if e.smime_rules_created %}done{% endif %}" id="step-smime" style="border-color:#7c3aed22" {% if not schritt_sichtbar("step-smime") %}hidden{% endif %}>
-  <div class="step-header">
-    <span class="step-badge" style="background:#7c3aed;width:auto;padding:0 10px;border-radius:10px;font-size:12px">S/MIME</span>
-    <span class="step-title">S/MIME – Inbound Transport-Regeln</span>
-    {% if e.smime_rules_created %}
-    <span class="step-status done" style="background:#f3e8ff;color:#7c3aed">Eingerichtet</span>
-    <button class="verify-btn" style="color:#7c3aed;border-color:#7c3aed" onclick="verifyStep('smime', this)" title="Konfiguration in EXO prüfen">↻</button>
-    <span class="verify-result" id="verify-smime-result"></span>
-    {% else %}
-    <span class="step-status pending" style="background:#f3e8ff;color:#7c3aed">Optional</span>
-    {% endif %}
-  </div>
-  <div class="step-body">
-    <p class="hint" style="margin-bottom:12px">
-      Erstellt zwei Transport-Regeln in Exchange Online:
-    </p>
-    <ul style="margin:0 0 14px 16px;line-height:1.9;font-size:13px">
-      <li><strong>Signierte Mails</strong>: Externe signierte Eingangs-Mails werden über das Gateway geleitet.
-        Das Gateway entfernt die S/MIME-Signatur, sammelt den öffentlichen Schlüssel des Absenders und ergänzt den Betreff
-        (<code>[signiert von Max Mustermann]</code>).</li>
-      <li><strong>Verschlüsselte Mails</strong>: Das Gateway entschlüsselt mit dem privaten Schlüssel des
-        internen Empfängers und ergänzt den Betreff (<code>[verschlüsselt]</code> oder
-        <code>[verschlüsselt, signiert von …]</code>). Der Vermerk löst bei einer Antwort nichts aus: Das Add-in
-        „S/MIME-Optionen“ schaltet „Verschlüsseln“ dann vor; ohne Add-in schreibst du <code>#enc</code> in den Betreff.<br>
-        Voraussetzung: privater Schlüssel unter <a href="/smime">S/MIME → Signatur-Zertifikate</a> importiert.</li>
-    </ul>
-
-    {% if not e.exo_connector_created %}
-    <div class="alert warn" style="margin-bottom:12px">Zuerst den EXO-Connector einrichten (Schritt weiter oben).</div>
-    {% endif %}
-
-    <div id="smime-rules-result" style="margin-top:8px;display:none"></div>
-    <div class="actions" style="margin-top:12px">
-      <button class="btn primary" id="smime-rules-btn"
-        onclick="setupSmimeRules()"
-        {% if not e.exo_connector_created %}disabled{% endif %}>
-        {% if e.smime_rules_created %}Transport-Regeln neu erstellen{% else %}S/MIME Transport-Regeln einrichten{% endif %}
-      </button>
-    </div>
-
-    {% if e.smime_rules_created %}
-    <p class="hint" style="margin-top:10px">
-      Regeln aktiv:<br>
-      <code>{{ gateway_name }} - SMIME Signed Inbound</code> (Signed → Gateway)<br>
-      <code>{{ gateway_name }} - SMIME Encrypted Inbound</code> (Encrypted → Gateway)
-    </p>
-    {% endif %}
-  </div>
-</div>
-
-<!-- ── Step opt-imap: IMAP-Zustellung ─────────────────────────────────────── -->
-<div class="wizard-step {% if e.imap_access_configured %}done{% endif %}" id="step-imap"
-     style="border-color:#0284c722{% if s.REINJECT_MODE not in ('graph_plus','imap','smtp587') %};display:none{% endif %}" {% if not schritt_sichtbar("step-imap") %}hidden{% endif %}>
-  <div class="step-header">
-    <span class="step-badge" style="background:#0284c7;width:auto;padding:0 10px;border-radius:10px;font-size:12px">IMAP</span>
-    <span class="step-title">IMAP-Zugriff einrichten</span>
-    {% if e.imap_access_configured %}
-    <span class="step-status done" style="background:#e0f2fe;color:#0284c7">Eingerichtet</span>
-    <button class="verify-btn" style="color:#0284c7;border-color:#0284c7" onclick="verifyStep('imap', this)" title="Konfiguration in EXO prüfen">↻</button>
-    <span class="verify-result" id="verify-imap-result"></span>
-    {% else %}
-    <span class="step-status pending" style="background:#e0f2fe;color:#0284c7">Ausstehend</span>
-    {% endif %}
-  </div>
-  <div class="step-body">
-    <p style="font-size:13px;margin-bottom:12px">
-      Im Modus <strong>Graph++</strong> werden ausgehende Mails mit Signatur weiterhin per
-      <strong>Graph API</strong> (<code>sendMail</code>) zugestellt. IMAP wird ausschließlich für
-      einen Sonderfall benötigt: eingehende Mails externer Absender, die S/MIME-verschlüsselt
-      ankommen, werden nach der Entschlüsselung per IMAP direkt ins Postfach des Empfängers geschrieben.<br>
-      Damit das funktioniert, muss Exchange Online der App vertrauen und Zugriff auf die Postfächer gewähren.
-      Beides wird hier automatisch eingerichtet:
-    </p>
-    <ul style="margin:0 0 14px 16px;line-height:1.9;font-size:13px">
-      <li>
-        <strong>Service Principal</strong> (<code>New-ServicePrincipal</code>) —
-        registriert die App in Exchange Online, damit EXO IMAP-Verbindungen
-        dieser App per OAuth2 akzeptiert.
-      </li>
-      <li>
-        <strong>Postfach-Zugriffsrecht</strong> (<code>Add-MailboxPermission FullAccess</code>) —
-        erlaubt der App, Mails in die Postfächer zu schreiben. Muss für alle betroffenen
-        Postfächer gesetzt sein (wird in einem Schritt für alle erledigt).
-      </li>
-    </ul>
-
-    <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:6px;padding:10px;margin-bottom:14px;font-size:13px">
-      <strong>Voraussetzung:</strong> Die App-Registrierung benötigt die Permission
-      <code>IMAP.AccessAsApp</code> (Exchange) mit Admin-Consent.<br>
-      {% if e.azure_app_created %}
-      Diese Permission beantragt Schritt 4 (Entra-Login) automatisch, wenn dabei schon Graph++ gewählt ist. Wechselst du erst später zu Graph++, erteilst du sie in <a href="#step-4">Schritt 5 (Entra App-Registrierung)</a> unter „Anwendungsberechtigungen“ mit „Fehlende Berechtigungen erteilen“.<br>
-      Falls noch nicht erteilt: <em>Entra Admin Center → App-Registrierungen →
-      {{ s.GATEWAY_NAME or 'EXO Signature Gateway' }} → API-Berechtigungen → IMAP.AccessAsApp → Admin-Zustimmung erteilen.</em>
-      {% else %}
-      Erst Schritt 4 (Entra-Login) abschließen — die Permission wird dann automatisch beantragt.
-      {% endif %}
-    </div>
-
-    {% if not e.azure_app_created %}
-    <div class="alert warn" style="margin-bottom:0">Erst Schritt 4 (Entra-Login) abschließen.</div>
-    {% else %}
-    <div id="imap-access-result" style="margin-top:8px;display:none"></div>
-    <div class="actions" style="margin-top:12px">
-      <button class="btn primary" id="imap-access-btn" onclick="setupImapAccess()">
-        {% if e.imap_access_configured %}IMAP-Zugriff neu konfigurieren{% else %}IMAP-Zugriff einrichten{% endif %}
-      </button>
-    </div>
-    {% if e.imap_access_configured %}
-    <p class="hint" style="margin-top:8px">
-      Abgeschlossen. Neue Postfächer erhalten den IMAP-Zugriff automatisch beim
-      Speichern auf der Postfächer-Seite (S/MIME aktivieren) — dieser Schritt muss
-      dafür nicht erneut ausgeführt werden.
-    </p>
-    {% endif %}
-    {% endif %}
-  </div>
-</div>
-
-<!-- ── Step 10: Verbindungstest ───────────────────────────────────────────── -->
-<div class="wizard-step {% if e.setup_complete %}done{% endif %}" id="step-10" {% if not schritt_sichtbar("step-10") %}hidden{% endif %}>
-  <div class="step-header">
-    <span class="step-badge">7</span>
-    <span class="step-title">Verbindungstest &amp; Abnahme</span>
-    {% if e.setup_complete %}
-    <span class="step-status done">Setup abgeschlossen</span>
-    {% else %}
-    <span class="step-status pending">Ausstehend</span>
-    {% endif %}
-  </div>
-  <div class="step-body">
-    <p class="hint" style="margin-bottom:12px">
-      Sende eine Test-Mail durch den Service und bestätige, dass die Signatur korrekt eingefügt wird.
-    </p>
-    {{ testmail(absender="Absender (interner Benutzer)", empfaenger="Empfänger (am besten extern)") }}
-
-    {# Abnahme: die Anlage als Ganzes, nicht die Einzelschritte darueber.
-       Wer alle Haekchen im Assistenten hat, weiss damit noch nicht, ob Post
-       durchlaeuft — deshalb eine eigene Sicht entlang der Zusagen. Eigene
-       Karte, damit sie nicht unter dem Test-Mail-Block gequetscht wirkt. #}
-    <div style="margin-top:18px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px">
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
-        <strong style="font-size:14px;flex:1;min-width:200px">Abnahme — Betriebsbereitschaft</strong>
-        <span id="abnahme-kurz" style="font-size:12px"></span>
-      </div>
-      <p class="hint" style="margin:0 0 10px">
-        Geht jeden Punkt durch, den ein laufendes Gateway erfüllen muss —
-        Erreichbarkeit, Anmeldung, Exchange, Signaturvorlage, aktivierte
-        Postfächer, Rückweg, Benachrichtigung.
-      </p>
-      <button class="btn secondary" id="abnahme-btn" onclick="abnahmePruefen()">
-        Betriebsbereitschaft prüfen</button>
-      <div id="abnahme-liste" style="display:none;margin-top:10px;font-size:12px"></div>
-    </div>
-
-    {% if not e.setup_complete %}
-    <div class="actions" style="margin-top:14px">
-      <button class="btn secondary" onclick="markComplete()">Setup als abgeschlossen markieren</button>
-    </div>
-    {% endif %}
-  </div>
-</div>
-
-<!-- ── Step: Entra-Konten ──────────────────────────────────────────────────── -->
-{% set _has_entra_users = e.bootstrap_client_id and (s.ADMIN_USERS | length > 0) %}
-<div class="wizard-step" id="step-entra-users" style="border-color:#6366f133;background:{% if _has_entra_users %}#f5f3ff{% else %}#fafafe{% endif %}" {% if not schritt_sichtbar("step-entra-users") %}hidden{% endif %}>
-  <div class="step-header">
-    <span class="step-badge" style="background:#6366f1;font-size:16px;line-height:1">→</span>
-    <span class="step-title">Entra-Konten für SSO-Login</span>
-    {% if _has_entra_users %}
-    <span class="step-status done" style="background:#ede9fe;color:#6366f1">{{ s.ADMIN_USERS | length }} {{ 'Konten' if s.ADMIN_USERS | length != 1 else 'Konto' }} konfiguriert</span>
-    {% else %}
-    <span class="step-status pending" style="background:#ede9fe;color:#6366f1">Noch keine Entra-Konten</span>
-    {% endif %}
-  </div>
-  <div class="step-body">
-    {% if _has_entra_users %}
-    <p class="hint">Entra-Konten sind konfiguriert — SSO-Login ist aktiv.</p>
-    {% else %}
-    <p class="hint" style="margin-bottom:12px">
-      Ohne Entra-Konto funktioniert der SSO-Login nicht. Trage mindestens einen Admin-UPN ein,
-      damit du dich künftig mit deinem Microsoft-Konto anmelden kannst.
-    </p>
-    {% endif %}
-    <a href="/settings#admin-users" class="btn {% if _has_entra_users %}secondary{% else %}primary{% endif %}">
-      Entra-Konten verwalten →
-    </a>
-  </div>
-</div>
+(function () {
+  document.addEventListener('click', function (e) {
+    const link = e.target.closest('a[href*="#"]');
+    if (link && link.pathname === location.pathname && link.hash) schrittOeffnen(link.hash);
+    const kopf = e.target.closest('.step-header');
+    const knopf = kopf && kopf.querySelector('.schritt-schalter');
+    if (!knopf) return;
+    // Andere Knöpfe im Kopf (Prüfen) klappen nichts um.
+    const bedient = e.target.closest('button, a, input, .verify-result');
+    if (bedient && bedient !== knopf) return;
+    const karte = kopf.closest('.wizard-step');
+    schrittSetzen(karte, karte.hasAttribute('data-zu'));
+  }, true);
+  window.addEventListener('hashchange', function () {
+    if (schrittOeffnen(location.hash)) window.dispatchEvent(new Event('hashchange'));
+  });
+  let ziel = null;
+  try { ziel = sessionStorage.getItem('neuLadenBei'); } catch (e) { /* ohne Speicher: nur der Anker */ }
+  const nav = performance.getEntriesByType('navigation')[0] || {};
+  // Nach einer Aktion mit Neuladen gilt der nächste offene Schritt, nicht der Anker von vorhin.
+  if (!ziel && nav.type !== 'reload') ziel = location.hash;
+  schrittOeffnen(ziel);
+})();
+</script>
 
 <script>
 async function changePassword() {
@@ -1921,7 +2063,7 @@ async function renewCert() {
     const email  = feldWert('le-email');
     const result = document.getElementById('le-result');
 
-    if (!domain || !email) { showAlert(result, 'error', 'Domain und E-Mail sind Pflichtfelder.'); return; }
+    if (!domain || !email) { showAlert(result, 'error', domain ? 'Bitte eine E-Mail-Adresse eintragen.' : 'Erst den öffentlichen Hostnamen eintragen.'); return; }
     await tlsAusstellen('le-btn', 'Läuft… (kann 30 Sek. dauern)', result,
       async () => (await postJSON('/settings', {LE_DOMAIN: domain, LE_EMAIL: email})).ok,
       '/api/letsencrypt', {domain, email});
@@ -1963,7 +2105,7 @@ async function dns01Start(btn) {
     });
 }
 
-// Schritt 1 fertig: TXT-Record zeigen und Schritt 2 freigeben (auch beim Neuladen).
+// Bestellung fertig: TXT-Record zeigen und das Ausstellen freigeben (auch beim Neuladen).
 function dns01RecordZeigen(d) {
   const rec = document.getElementById('dns01-record');
   rec.style.display = 'block';
@@ -2236,6 +2378,7 @@ async function tlsLetzterAuftrag() {
   const res = a && document.getElementById(TLS_AUFTRAG_ZIEL[a.art] || '');
   if (!res) return;
   if (a.zustand === 'laeuft') {
+    schrittOeffnen('step-le');
     const folge = await knopfAktion(null, 'Ausstellung läuft (gestartet ' + _tlsZeit(a.gestartet) + ') …',
       () => tlsAuftragFolgen(a.id, a.id, null), {anzeige: res});
     await tlsAuftragZeigen(res, folge);
@@ -2403,7 +2546,7 @@ async function nachAnmeldungNeuLaden() {
     if (!d.ok || !d.laeuft) break;
     await warten(2000);
   }
-  // Bei Schritt 5 (Entra App-Registrierung) landen, wo das Ergebnis steht.
+  // Bei der App-Registrierung landen, wo das Ergebnis steht.
   neuLadenBei('step-4');
 }
 
@@ -2456,15 +2599,36 @@ function setupImapAccess() {
     'Richtet IMAP-Zugriff ein… (kann 2 Min. dauern)', 'imap-access-result', 'IMAP-Zugriff konfiguriert.');
 }
 
-async function markComplete() {
-  return knopfAktion(klickKnopf(), '', async () => {
-    const d = await postJSON('/api/setup/mark-complete');
-    if (d.ok) {
-      const a = document.getElementById('wizard-alert');
-      showAlert(a, 'success', 'Setup abgeschlossen! Weitergeleitet zur Übersicht…');
-      setTimeout(() => { window.location.href = '/'; }, 2000);
-    }
-  });
+// Vom Hinweis oben auf der Seite: zum Abschluss springen und ihn dort starten, wo das Ergebnis steht.
+function abschlussOeffnen() {
+  schrittOeffnen('step-10');
+  const knopf = document.getElementById('abschluss-btn');
+  knopf.scrollIntoView({block: 'center'});
+  markComplete(knopf, false);
+}
+
+// Der Server prüft: Das Standard-Passwort sperrt immer, andere offene Pflichtpunkte brauchen ein bewusstes „trotzdem“.
+async function markComplete(knopf, trotzdem) {
+  const box = document.getElementById('abschluss-rueckfrage');
+  box.hidden = true;
+  const d = await knopfAktion(knopf, trotzdem ? 'Schließe ab…' : 'Prüfe die Betriebsbereitschaft…',
+                              () => postJSON('/api/setup/mark-complete', {trotzdem: trotzdem}));
+  if (d.ok) {
+    showAlert(box, 'success', 'Einrichtung abgeschlossen. Weiter zur Übersicht…');
+    setTimeout(() => { window.location.href = '/'; }, 2000);
+    return;
+  }
+  if (d.bericht) abnahmeZeigen(d.bericht);
+  if (d.schritt) {
+    showAlert(box, 'error', esc(errText(d)) + ' <a href="#' + escAttr(d.schritt) + '">Passwort setzen</a>');
+  } else if (Array.isArray(d.offene_pflicht)) {
+    showAlert(box, 'warn', '<strong>Noch offen. Ohne diese Punkte arbeitet das Gateway nicht richtig:</strong><ul style="margin:6px 0 0 18px;padding:0">' +
+      d.offene_pflicht.map((p) => '<li><strong>' + esc(p.name) + '</strong>' + (p.zu_tun ? ': ' + esc(p.zu_tun) : '') + '</li>').join('') + '</ul>' +
+      '<button type="button" class="btn secondary btn-sm" style="margin-top:8px" onclick="markComplete(this, true)">Trotzdem abschließen</button>');
+  } else {
+    showAlert(box, 'error', 'Abschluss nicht möglich: ' + esc(errText(d)));
+  }
+  box.scrollIntoView({block: 'center'});      // die Liste der Abnahme darüber schiebt die Rückfrage sonst aus dem Bild
 }
 
 function updateModeSelection() {
@@ -2486,20 +2650,10 @@ function updateModeSelection() {
     smimeCb.disabled = false;
   }
 
-  // Show/hide wizard steps based on mode
-  const stepTls   = document.getElementById('step-le');
-  const stepImap  = document.getElementById('step-imap');
+  // Welche Schritte zutreffen, entscheidet der Server aus der GESPEICHERTEN Wahl
+  // (setup_schritte.py); nach dem Speichern lädt die Seite neu. Sonst passten die Nummern nicht.
   const stepSmime = document.getElementById('step-smime');
-
-  // TLS cert (2.1): always shown — needed for SMTP listener (all modes) and HTTPS
-  if (stepTls)  stepTls.style.display  = '';
-
-  // IMAP access (7.1): only for imap mode
-  if (stepImap) stepImap.style.display = (mode === 'graph_plus') ? '' : 'none';
-
-  // S/MIME (7.3): only if enabled and mode supports it
   const showSmime = (mode !== 'graph' && mode !== 'addin') && smimeCb.checked;
-  if (stepSmime) stepSmime.style.display = showSmime ? '' : 'none';
   // Der Verweis ist nur ein Link, wenn der Schritt auf der Seite steht.
   const smimeDa = !!(showSmime && stepSmime && !stepSmime.hidden);
   document.getElementById('smime-verweis-link').hidden = !smimeDa;
@@ -2588,20 +2742,7 @@ async function saveModeSelection() {
   });
 }
 
-// Apply mode-based visibility on page load
-(function() {
-  const mode = document.querySelector('input[name="reinject-mode-wizard"]:checked')?.value || 'smtp';
-  const stepTls   = document.getElementById('step-le');
-  const stepImap  = document.getElementById('step-imap');
-  const stepSmime = document.getElementById('step-smime');
-  const smimeCb   = document.getElementById('smime-enabled-wizard');
-  if (!smimeCb) return;
-  if (mode === 'graph' || mode === 'addin') { smimeCb.checked = false; smimeCb.disabled = true; }
-  if (stepTls)   stepTls.style.display   = ''; // always visible — needed for SMTP listener in all modes
-  if (stepImap)  stepImap.style.display  = (mode === 'graph_plus') ? '' : 'none';
-  if (stepSmime) stepSmime.style.display = (mode !== 'graph' && mode !== 'addin' && smimeCb.checked) ? '' : 'none';
-  updateModeSelection();             // Sperren und Hinweise der gewählten Betriebsart gleich beim Öffnen
-})();
+updateModeSelection();             // Sperren und Hinweise der gewählten Betriebsart gleich beim Öffnen
 
 async function verifyStep(type, btn) {
   const resultEl = document.getElementById('verify-' + type + '-result');
@@ -3089,85 +3230,6 @@ async function saveKeyvault() {
 
 </script>
 
-<style>
-.verify-btn {
-  background: none;
-  border: 1px solid #16a34a;
-  color: #16a34a;
-  border-radius: 50%;
-  width: 20px;
-  height: 20px;
-  font-size: 13px;
-  line-height: 1;
-  cursor: pointer;
-  padding: 0;
-  margin-left: 6px;
-  vertical-align: middle;
-  transition: transform 0.2s;
-}
-.verify-btn:hover { transform: rotate(180deg); }
-.verify-btn:disabled { opacity: 0.5; cursor: default; transform: none; }
-.verify-result { margin-left: 6px; vertical-align: middle; }
-</style>
-
-<!-- ── Update-Watcher-Service ────────────────────────────────────────────── -->
-<div class="wizard-step {% if e.watcher_ok %}done{% endif %}" id="step-watcher" style="border-color:#0369a133" {% if not schritt_sichtbar("step-watcher") %}hidden{% endif %}>
-  <div class="step-header">
-    <span class="step-badge" style="background:#0369a1;width:auto;padding:0 10px;border-radius:10px;font-size:12px">UPDATE</span>
-    <span class="step-title">Update-Dienst</span>
-    {% if e.watcher_ok %}
-    <span class="step-status done">Aktiv</span>
-    {% else %}
-    <span class="step-status waiting">Nicht erkannt</span>
-    {% endif %}
-  </div>
-  <div class="step-body">
-    <p style="font-size:13px;color:#555;margin-bottom:12px;line-height:1.6">
-      Der Update-Dienst ist ein systemd-Dienst auf dem Host, der Aktualisierungen
-      aus dem Web UI (<em>Einstellungen → Update &amp; Backup → Gateway aktualisieren</em>) entgegennimmt.
-      Bei einer Azure-Neuinstallation (<code>azure-vm-setup.ps1</code>) wird er
-      automatisch eingerichtet; auf anderen Wegen (selbst gehostet – z.&nbsp;B.
-      Linux-Host, Raspberry&nbsp;Pi –, on-prem, reines <code>docker compose</code>)
-      einmalig mit dem Installer unten.<br>
-      {% if e.watcher_ok %}
-      <span style="color:#16a34a;font-weight:600">● Service läuft und schreibt Heartbeat.</span>
-      {% else %}
-      <span style="color:#b45309;font-weight:600">● Service nicht erkannt — bitte einmalig per SSH einrichten.</span>
-      {% endif %}
-    </p>
-
-    {% if not e.watcher_ok %}
-    <details open style="margin-bottom:12px">
-      <summary style="font-size:13px;font-weight:600;color:#0369a1;cursor:pointer;user-select:none;margin-bottom:10px">
-        Einrichtung auf dem Host (einmalig)
-      </summary>
-
-      <p style="font-size:12px;color:#555;margin-bottom:8px;line-height:1.5">
-        Am einfachsten per SSH auf dem Host, aus dem Gateway-Verzeichnis:
-      </p>
-      <div style="position:relative">
-        <button type="button" class="copy-btn" data-copy-target="watcher-installer" title="Kopieren"
-                style="position:absolute;top:10px;right:10px;background:#1e293b;color:#e2e8f0"></button>
-        <pre style="background:#0f172a;color:#e2e8f0;border-radius:8px;padding:14px 16px;font-size:11px;line-height:1.7;overflow-x:auto;white-space:pre;margin-bottom:10px"><code id="watcher-installer">sudo bash install-update-watcher.sh</code></pre>
-      </div>
-
-      <p style="font-size:12px;color:#555;margin-bottom:8px;line-height:1.5">
-        Der Installer erkennt Installationspfad und Benutzer automatisch und legt den
-        systemd-Dienst <code>exo-gateway-updater</code> (als <code>root</code>, führt
-        <code>update-watcher.sh</code> aus) selbst an — auf Azure ebenso wie on-prem
-        (Raspberry&nbsp;Pi, eigener Linux-Host). Ein manuelles Nachbauen mit festen
-        Pfaden ist nicht nötig.
-      </p>
-
-      <p style="font-size:12px;color:#64748b">
-        Nach ca. 60 Sekunden schreibt der Service seinen ersten Heartbeat —
-        dann wird dieser Schritt automatisch als erledigt markiert (Seite neu laden).
-      </p>
-    </details>
-    {% endif %}
-  </div>
-</div>
-
 <script>
 // savePartial() steht in common.js — eine Fassung fuer alle Seiten.
 
@@ -3178,11 +3240,16 @@ async function saveKeyvault() {
 async function abnahmePruefen() {
   const knopf = document.getElementById('abnahme-btn');
   const kurz  = document.getElementById('abnahme-kurz');
-  const liste = document.getElementById('abnahme-liste');
   const d = await knopfAktion(knopf, 'Prüfe…', () => getJSON('/api/abnahme'), {anzeige: kurz});
   // getJSON liefert nie null, sondern {ok:false, error} — maßgeblich ist, ob der Bericht da ist.
   if (!Array.isArray(d.punkte)) { showMsg(kurz, 'Prüfung nicht möglich: ' + errText(d), false); return; }
+  abnahmeZeigen(d);
+}
 
+// Bericht der Abnahme darstellen (Knopf „Betriebsbereitschaft prüfen“ und Abschluss der Einrichtung).
+function abnahmeZeigen(d) {
+  const kurz  = document.getElementById('abnahme-kurz');
+  const liste = document.getElementById('abnahme-liste');
   // „bereit" verlangt AUCH null unbekannte Punkte — eine gescheiterte Prüfung
   // als Erfolg zu zählen wäre genau die Beruhigung, die eine Abnahme entwertet.
   showMsg(kurz, d.bereit ? 'betriebsbereit'
@@ -3435,11 +3502,10 @@ function setupRestartNow() {
   return neustartMitMeldung('setup-restart-btn', 'setup-restart-note');
 }
 
-function saveAddinBaseUrl() {
-  var el = document.getElementById('addin-base-url');
-  var val = el ? el.value.trim().replace(/\/$/, '') : '';
-  savePartial({ ADDIN_BASE_URL: val || null }, 'addin-url-result');
-  setTimeout(function() { window.location.reload(); }, 1200);
+async function saveAddinBaseUrl() {
+  const ok = await savePartial({ ADDIN_BASE_URL: feldWert('addin-base-url').replace(/\/$/, '') || null }, 'addin-url-result');
+  wacheFertig('addin-base-url-btn', ok);
+  if (ok) setTimeout(() => neuLadenBei('addin-adresse'), 1200);
 }
 
 // App-Pool
@@ -3453,23 +3519,31 @@ function _poolBedarf() {
   return {callsPer10min, recommended: callsPer10min < 6000 ? 1 : callsPer10min < 9000 ? 2 : 3};
 }
 
+const POOL_APP_DA = {{ 'true' if e.azure_app_created or e.client_id else 'false' }};
+
 function updatePoolRecommendation() {
+  loadPoolStatus();
+  if (!feldWert('poolMailboxCount')) {
+    document.getElementById('poolRecommendation').textContent = 'Trage die Zahl der Postfächer ein, dann steht hier die Empfehlung.';
+    return;
+  }
   const {callsPer10min, recommended} = _poolBedarf();
   const el = document.getElementById('poolRecommendation');
   const color = recommended === 1 ? '#15803d' : recommended === 2 ? '#d97706' : '#dc2626';
   el.innerHTML = `Geschätzter Peak: <strong>~${callsPer10min} Graph-Calls / 10 min</strong> &nbsp;&rarr;&nbsp;
     <strong style="color:${color}">Empfehlung: ${recommended} App-Registrierung${recommended > 1 ? 'en' : ''}</strong>
     <br><span style="font-size:11px;color:#aaa">Limit: 10.000 Calls / 10 min pro App</span>`;
-  loadPoolStatus();
 }
 
 async function loadPoolStatus() {
   try {
     const d = await getJSON('/api/setup/app-pool/status');
     if (!d.ok) throw new Error(errText(d));
-    const total = d.count;
+    const total = Math.max(d.count, POOL_APP_DA ? 1 + d.configured : 0);
     const el = document.getElementById('poolCurrentStatus');
-    if (d.configured === 0) {
+    if (!POOL_APP_DA) {
+      el.textContent = 'Noch keine App-Registrierung angelegt: erst ' + {{ verweis('step-3')|tojson }} + ' abschließen.';
+    } else if (d.configured === 0) {
       el.textContent = `Aktuell: 1 App (primäre App-Registrierung)`;
     } else {
       el.textContent = `Aktuell: ${total} Apps im Pool (${d.configured} zusätzliche)`;
@@ -3477,7 +3551,7 @@ async function loadPoolStatus() {
     const {recommended} = _poolBedarf();
     const addSection = document.getElementById('poolAddSection');
     if (addSection) {
-      addSection.style.display = (total < recommended) ? '' : 'none';
+      addSection.style.display = (POOL_APP_DA && total < recommended) ? '' : 'none';
     }
     const btn = document.getElementById('btnAddPoolApp');
     if (btn) btn.textContent = `+ App-Registrierung ${total + 1} anlegen`;
@@ -3530,7 +3604,12 @@ async function validateAddinManifest(btn, url, el) {
       if (err) return {ok: false, error: 'XML-Fehler: ' + err.textContent.slice(0, 80)};
       var id = doc.querySelector('Id');
       return {ok: true, id: id ? id.textContent : '?'};
-    } catch(e) { return {ok: false, error: 'Fehler: ' + e.message}; }
+    } catch(e) {
+      // Der Browser fragt die öffentliche Adresse nur ab, wenn die Seite selbst dort geöffnet ist.
+      const ziel = new URL(url, location.href).origin;
+      if (ziel !== location.origin) return {ok: false, error: 'Von hier aus nicht prüfbar. Öffne das Gateway unter ' + ziel + ' und prüfe dort.'};
+      return {ok: false, error: 'Fehler: ' + e.message};
+    }
   }, {anzeige: el});
   showMsg(el, d.ok ? 'Erreichbar & valides XML ✓  (ID: ' + d.id + ')' : d.error, d.ok);
 }

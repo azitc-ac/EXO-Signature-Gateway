@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
 import addin_hochladen
+import aussenadresse
 from webui.deps import _require_admin, log
 from webui.hilfen import _addin_base_url
 
@@ -25,7 +26,8 @@ def auswahl(base: str, arten: list[str]) -> list[dict]:
 @router.post("/api/setup/addin/hochladen")
 async def api_hochladen(request: Request, user: str = Depends(_require_admin)):
     daten = await request.json()
-    base = _addin_base_url(request)
+    # Der eingestellte Name vor der Adresse im Browser: Ein Manifest mit internem Namen könnte Outlook nicht laden.
+    base = (aussenadresse.konfiguriert() or _addin_base_url(request)).rstrip("/")
     if not base.startswith("https://"):
         return JSONResponse({"ok": False, "error": "Outlook braucht eine Gateway-Adresse mit https. Trag sie oben ein."}, status_code=400)
     try:

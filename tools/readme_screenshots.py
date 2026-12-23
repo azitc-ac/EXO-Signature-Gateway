@@ -169,7 +169,7 @@ with sync_playwright() as pw:
     for f in OUT.glob("*.png"): f.unlink()
 
     c, pg = seite(1440, 900, "light", True, "/relay"); element(pg, "#geraete-anzahl", "relay"); c.close()
-    c, pg = seite(1100, 1600, "light", True, "/setup")
+    c, pg = seite(1100, 1600, "light", True, "/setup#step-3")
     try:
         pg.locator("#step-3").screenshot(path=str(OUT / "entra-login-schritt4.png"), timeout=15000)
         print("ok entra-login-schritt4")

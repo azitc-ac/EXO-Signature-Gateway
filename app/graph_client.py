@@ -422,8 +422,8 @@ def token_wartegrund() -> str:
     fehlt = app_fehlt()
     if fehlt:
         return (f"Die App-Registrierung {fehlt} gibt es im Tenant nicht mehr. "
-                "„Erneut anmelden“ in Schritt 5 (Entra App-Registrierung) legt sie neu "
-                "an; fehlt auch die Anmelde-App, in Schritt 4 (Entra-Login) zuerst "
+                "„Erneut anmelden“ unter Einrichtung → Entra App-Registrierung legt sie neu "
+                "an; fehlt auch die Anmelde-App, unter Einrichtung → Entra-Login zuerst "
                 "„Anmelde-App fehlt im Tenant“ öffnen.")
     if _verteilungsfrist_laeuft():
         return ("Entra verteilt das neue Zertifikat der App noch (bis etwa 15 Minuten "

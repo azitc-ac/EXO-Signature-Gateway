@@ -647,7 +647,7 @@ def _implicit_web_patch(web: dict | None, id_callback: str) -> dict | None:
     UND `implicitGrantSettings.enableIdTokenIssuance=true`. Fehlt das, antwortet
     Entra mit AADSTS700054 („response_type 'id_token' is not enabled").
 
-    Der Helfer wird beim Setup-Login (Schritt 4) angewandt und zieht jede
+    Der Helfer wird beim Setup-Login (Entra-Login) angewandt und zieht jede
     Installation nach, auch ältere, bei denen das von Hand fehlen kann.
 
     Das volle (aus Graph gelesene) `web` wird zurückgegeben, nur um die beiden
@@ -1139,7 +1139,7 @@ def run_smime_rules_setup(
             "ok": False,
             "output": (
                 "Auth-Zertifikat nicht gefunden (/app/data/auth.pfx). "
-                "Bitte Schritt 5 (Entra App-Registrierung → „Erneut anmelden“) ausführen."
+                "Bitte Einrichtung → Entra App-Registrierung → „Erneut anmelden“ ausführen."
             ),
         }
 
@@ -1203,7 +1203,7 @@ def run_exo_connector_setup(
             "ok": False,
             "output": (
                 "Auth-Zertifikat nicht gefunden (/app/data/auth.pfx). "
-                "Bitte Schritt 5 (Entra App-Registrierung → „Erneut anmelden“) ausführen."
+                "Bitte Einrichtung → Entra App-Registrierung → „Erneut anmelden“ ausführen."
             ),
         }
 
@@ -1269,14 +1269,14 @@ def run_imap_access_setup(app_id: str, tenant_domain: str) -> dict:
             "ok": False,
             "output": (
                 "Auth-Zertifikat nicht gefunden (/app/data/auth.pfx). "
-                "Bitte Schritt 5 (Entra App-Registrierung → „Erneut anmelden“) ausführen."
+                "Bitte Einrichtung → Entra App-Registrierung → „Erneut anmelden“ ausführen."
             ),
         }
 
     # Get the Entra ID service principal Object ID for New-ServicePrincipal
     token = _gc._acquire_token()
     if not token:
-        return {"ok": False, "output": "Graph-Token nicht verfügbar. App-Registrierung prüfen (Schritt 5, Auth-Zertifikat)."}
+        return {"ok": False, "output": "Graph-Token nicht verfügbar. Einrichtung → Entra App-Registrierung prüfen (Auth-Zertifikat)."}
 
     try:
         r = _req.get(
@@ -1405,7 +1405,7 @@ def run_mailbox_dg_update(app_id: str, tenant_domain: str, members: list[str]) -
     if not script.exists():
         return {"ok": False, "output": "PowerShell script not found"}
     if not _AUTH_CERT_PATH.exists():
-        return {"ok": False, "output": "Auth-Zertifikat nicht gefunden — bitte Schritt 5 (Entra App-Registrierung → „Erneut anmelden“) ausführen."}
+        return {"ok": False, "output": "Auth-Zertifikat nicht gefunden — bitte Einrichtung → Entra App-Registrierung → „Erneut anmelden“ ausführen."}
 
     gateway_name = settings_store.get("GATEWAY_NAME") or "EXO Signature Gateway"
     import waechter_regel
@@ -1453,7 +1453,7 @@ def run_rule_split_setup(app_id: str, tenant_domain: str,
     if not script.exists():
         return {"ok": False, "output": "setup_rule_split.ps1 nicht gefunden"}
     if not _AUTH_CERT_PATH.exists():
-        return {"ok": False, "output": "Auth-Zertifikat nicht gefunden — bitte Schritt 5 ausführen."}
+        return {"ok": False, "output": "Auth-Zertifikat nicht gefunden — bitte Einrichtung → Entra App-Registrierung → „Erneut anmelden“ ausführen."}
     gateway_name = settings_store.get("GATEWAY_NAME") or "EXO Signature Gateway"
     loop = settings_store.get("LOOP_HEADER") or "X-Sig-Applied"
     import regel_split

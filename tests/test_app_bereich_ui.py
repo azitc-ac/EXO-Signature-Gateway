@@ -29,7 +29,7 @@ def test_zugriff_der_app_einschraenken(seite, monkeypatch, breite, thema):  # no
                     befund="Ein Postfach fehlt in der Liste, dort scheitert der Zugriff: neu@firma.example")
         return {"ok": True, "text": "Eingeschränkt auf 12 Postfächer."}
     monkeypatch.setattr(app_bereich, "schalten", schalten)
-    pg = seite("/setup", breite=breite, hoehe=1000, thema=thema)
+    pg = seite("/setup#app-bereich", breite=breite, hoehe=1000, thema=thema)
     pg.on("dialog", lambda d: fragen.append(d.message))
     karte = pg.locator("#app-bereich")
     karte.locator(".actions button").first.click()

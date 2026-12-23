@@ -313,10 +313,10 @@ def test_seite_wartet_vor_dem_neuladen():
     fn = html[html.index("async function nachAnmeldungNeuLaden"):]
     fn = fn[:fn.index("\n}\n")]
     assert "/api/setup/zertifikat-abbau" in fn and "laeuft" in fn
-    # Nach dem Neuladen bei Schritt 5 landen, nicht auf der alten Scrollhöhe.
+    # Nach dem Neuladen bei der App-Registrierung landen, nicht auf der alten Scrollhöhe.
     ziel = fn.split("neuLadenBei('")[1].split("'")[0]
-    schritt = html[html.index(f'id="{ziel}"'):][:400]
-    assert "Entra App-Registrierung" in schritt
+    import setup_schritte
+    assert f'id="{ziel}"' in html and setup_schritte.TITEL[ziel] == "Entra App-Registrierung"
 
 
 # ── Exchange-Administratorrolle bereits zugewiesen ───────────────────────────

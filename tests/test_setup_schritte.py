@@ -26,10 +26,11 @@ WURZEL = Path(__file__).resolve().parent.parent
 TAG = re.compile(r'<div class="wizard-step[^>]*?id="(step-[^"]+)"([^>]*)>', re.S)
 
 
-def _seite(client, monkeypatch, modus):
+def _seite(client, monkeypatch, modus, smime=True):
     monkeypatch.setattr(settings_store, "reinject_mode", lambda: modus)
     import config as _cfg
-    settings_store.update({"AZURE_APP_CREATED": True, "ADMIN_PASSWORD_HASH": "", "REINJECT_MODE": modus})
+    settings_store.update({"AZURE_APP_CREATED": True, "ADMIN_PASSWORD_HASH": "", "REINJECT_MODE": modus,
+                           "SMIME_ENABLED": smime, "SMIME_RULES_CREATED": False, "KEYVAULT_URL": ""})
     r = client.get("/setup", auth=("admin", _cfg.WEBUI_PASSWORD or "admin"), follow_redirects=False)
     assert r.status_code == 200, r.status_code
     return r.text
@@ -40,12 +41,13 @@ def _schritte(html):
             for m in TAG.finditer(html)]
 
 
+@pytest.mark.parametrize("smime", [True, False])
 @pytest.mark.parametrize("modus", setup_schritte.MODI)
-def test_jeder_schritt_ist_je_modus_richtig_sichtbar(client, monkeypatch, modus):
-    schritte = _schritte(_seite(client, monkeypatch, modus))
+def test_jeder_schritt_ist_je_modus_richtig_sichtbar(client, monkeypatch, modus, smime):
+    schritte = _schritte(_seite(client, monkeypatch, modus, smime))
     assert [s for s, _ in schritte] == setup_schritte.REIHENFOLGE, "Reihenfolge/Menge weicht von SCHRITTE ab"
     for sid, versteckt in schritte:
-        assert versteckt == (not setup_schritte.sichtbar(sid, modus)), (modus, sid)
+        assert versteckt == (not setup_schritte.sichtbar(sid, modus, smime)), (modus, sid)
 
 
 @pytest.mark.parametrize("modus", setup_schritte.MODI)
@@ -53,6 +55,19 @@ def test_addin_schritt_folgt_der_app_registrierung(client, monkeypatch, modus):
     ids = [s for s, _ in _schritte(_seite(client, monkeypatch, modus))]
     assert ids.index("step-addin") == ids.index("step-4") + 1
     assert setup_schritte.sichtbar("step-addin", modus)
+
+
+@pytest.mark.parametrize("modus", setup_schritte.MODI)
+def test_nummern_laufen_durch_und_stehen_auf_der_karte(client, monkeypatch, modus):
+    """Jeder sichtbare Schritt trägt die Nummer aus der einen Quelle, lückenlos ab 1; optionale tragen keine."""
+    html = _seite(client, monkeypatch, modus)
+    soll = setup_schritte.nummern(modus, True)
+    assert list(soll.values()) == list(range(1, len(soll) + 1))
+    for sid, versteckt in _schritte(html):
+        kopf = html[html.index(f'id="{sid}"'):].split('class="step-body"')[0]
+        nr = re.search(r'<span class="step-badge">(\d+)</span>', kopf)
+        assert (int(nr.group(1)) if nr else None) == soll.get(sid), (modus, sid)
+        assert (sid in soll) == (not versteckt and sid not in setup_schritte.OPTIONAL), (modus, sid)
 
 
 def test_addin_modus_blendet_den_mailfluss_aus():
@@ -144,7 +159,7 @@ def test_app_schritt_haengt_nicht_von_der_betriebsart_ab():
 
 def _schritt_html(html):
     i = html.index('id="step-addin"')
-    j = html.index('id="step-app-pool"')
+    j = html.index('id="step-7"')
     return html[i:j]
 
 

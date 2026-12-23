@@ -1,0 +1,114 @@
+"""Einrichtungsassistent im Browser: Auf- und Zuklappen, Sprünge auf Anker, Abschluss, Mehr dazu."""
+import pytest
+
+import settings_store
+from test_ui_browser import browser, seite, server  # noqa: F401  (Fixtures)
+
+
+@pytest.fixture
+def anlage(monkeypatch, tmp_path):
+    monkeypatch.setattr(settings_store, "SETTINGS_FILE", tmp_path / "settings.json")
+    monkeypatch.setattr(settings_store, "_data", {})
+    settings_store.init()
+    settings_store.update({"SETUP_COMPLETE": False, "ADMIN_PASSWORD_HASH": "x", "PUBLIC_HOSTNAME": "gateway.firma.at",
+                           "CLIENT_ID": "x", "AZURE_APP_CREATED": True, "TENANT_DOMAIN": "firma.example",
+                           "EXO_CONNECTOR_CREATED": True, "ADDIN_ENABLED": True, "SMIME_ENABLED": True})
+
+
+ANKER = ["step-1", "step-2", "step-le", "step-mode", "step-gateway-name", "step-3", "step-4", "step-addin", "step-7",
+         "step-smime", "step-10", "step-entra-users", "step-watcher", "step-app-pool", "step-keyvault",
+         "addin-hochladen", "addin-knopf", "addin-verfassen", "addin-senden", "addin-powershell", "addin-teams",
+         "teams-app-schalter", "exo-auto-ausnahme", "le-domain", "addin-base-url"]
+
+
+def _vorher(pg):
+    pg.route("**/api/setup/addin/stand", lambda r: r.fulfill(json={"ok": True, "farbe": "aus", "text": "–"}))
+
+
+@pytest.mark.parametrize("breite", [1280, 393])
+def test_jeder_anker_oeffnet_seinen_schritt(anlage, seite, breite):  # noqa: F811
+    pg = seite("/setup", breite=breite, vorher=_vorher)
+    fehler = {}
+    for anker in ANKER:
+        pg.evaluate("""() => { document.querySelectorAll('.wizard-step').forEach(k => schrittSetzen(k, false));
+          document.querySelectorAll('.wizard-step details').forEach(d => d.open = false);
+          _toggleAdv('einrichtung', false); history.replaceState(null, '', '/setup'); }""")
+        pg.evaluate("a => { location.hash = a; }", anker)
+        pg.wait_for_timeout(120)
+        lage = pg.evaluate("""a => { const e = document.getElementById(a), r = e && e.getBoundingClientRect();
+          const inhalt = e && e.closest('.wizard-step').querySelector('.step-body');
+          return e && {sichtbar: e.checkVisibility({contentVisibilityAuto: true}), offen: inhalt.offsetHeight > 0,
+                       oben: Math.round(r.top), im_bild: r.top >= 0 && r.top < innerHeight}; }""", anker)
+        oben = lage.pop("oben") if lage else None
+        if lage != {"sichtbar": True, "offen": True, "im_bild": True}:
+            fehler[anker] = (lage, oben)
+    assert not fehler, str(fehler)
+
+
+def test_direkter_aufruf_mit_anker_oeffnet_den_schritt(anlage, seite):  # noqa: F811
+    pg = seite("/setup#addin-knopf", breite=1280, vorher=_vorher)
+    assert pg.locator("#addin-knopf").is_visible()
+    assert not pg.locator("#step-2-inhalt").is_visible()
+
+
+def test_kopf_klappt_um_und_pruefknopf_nicht(anlage, seite):  # noqa: F811
+    pg = seite("/setup", breite=1280, vorher=_vorher)
+    pg.route("**/api/setup/verify/connector", lambda r: r.fulfill(json={"ok": True}))
+    knopf = pg.locator("#step-7 .schritt-schalter")
+    assert knopf.inner_text() == "Ändern" and knopf.get_attribute("aria-expanded") == "false"
+    pg.locator("#step-7 .verify-btn").click()
+    assert not pg.locator("#step-7-inhalt").is_visible()
+    knopf.click()
+    assert pg.locator("#step-7-inhalt").is_visible() and knopf.inner_text() == "Zuklappen"
+    pg.locator("#step-7 .step-title").click()
+    assert not pg.locator("#step-7-inhalt").is_visible() and knopf.inner_text() == "Ändern"
+
+
+def test_mehr_dazu_waehlt_die_betriebsart_nicht(anlage, seite):  # noqa: F811
+    pg = seite("/setup#step-mode", breite=393, vorher=_vorher)
+    pg.locator("#mode-label-graph summary").click()
+    assert pg.locator("#mode-label-graph details").evaluate("e => e.open")
+    assert not pg.locator("#modus-graph").is_checked()
+    pg.locator("#mode-label-graph label").click()
+    assert pg.locator("#modus-graph").is_checked()
+
+
+@pytest.mark.parametrize("thema", ["light", "dark"])
+def test_abschluss_zeigt_offenes_und_fragt_nach(anlage, seite, thema):  # noqa: F811
+    pg = seite("/setup", breite=393, thema=thema, vorher=_vorher)
+    gesendet = []
+
+    def antwort(r):
+        gesendet.append(r.request.post_data_json)
+        if r.request.post_data_json.get("trotzdem"):
+            r.fulfill(json={"ok": True})
+        else:
+            r.fulfill(status=409, json={"ok": False, "error": "Noch offen: Zertifikat", "offene_pflicht": [{"name": "Zertifikat", "zu_tun": "Ausstellen."}],
+                      "bericht": {"punkte": [{"name": "TLS-Zertifikat", "zustand": "offen", "befund": "fehlt", "zu_tun": "",
+                                              "deckt_nicht": ""}], "offen": 1, "unbekannt": 0, "bereit": False}})
+    pg.route("**/api/setup/mark-complete", antwort)
+    pg.evaluate("abschlussOeffnen()")
+    pg.locator("#abschluss-rueckfrage", has_text="Zertifikat: Ausstellen.").wait_for(timeout=5000)
+    assert pg.evaluate("""() => { const r = document.getElementById('abschluss-rueckfrage').getBoundingClientRect();
+      return r.top >= 0 && r.bottom <= innerHeight; }"""), "Rückfrage außerhalb des Bildes"
+    assert "TLS-Zertifikat" in pg.inner_text("#abnahme-liste")
+    assert pg.evaluate("document.documentElement.scrollWidth") <= 393
+    with pg.expect_navigation(timeout=10000):
+        pg.locator("#abschluss-rueckfrage button", has_text="Trotzdem abschließen").click()
+    assert gesendet == [{"trotzdem": False}, {"trotzdem": True}]
+
+
+# ── Zugeklappte Schritte messen die Seitenprüfungen nicht mit; hier stehen alle offen ────────────────────────────────
+
+@pytest.mark.parametrize("breite", [1280, 393])
+def test_alle_schritte_offen_passen_auf_die_seite(anlage, seite, breite):  # noqa: F811
+    from test_mobil_alle_seiten import GRENZE_PX, ZEILEN_MIN, ZEILEN_TOLERANZ, _MESSUNG, _ZEILEN_MESSUNG
+    pg = seite("/setup", breite=breite, vorher=_vorher)
+    pg.evaluate("""() => { _toggleAdv('einrichtung', true); _initAdv('einrichtung');
+      document.querySelectorAll('.wizard-step').forEach(k => schrittSetzen(k, true)); }""")
+    pg.wait_for_timeout(400)
+    assert pg.locator("#step-2-inhalt").is_visible() and pg.locator("#step-app-pool-inhalt").is_visible()
+    m = pg.evaluate(_MESSUNG, [GRENZE_PX, ZEILEN_MIN])
+    assert not m["ueberlauf"] and not m["gequetscht"], m
+    z = pg.evaluate(_ZEILEN_MESSUNG, ZEILEN_TOLERANZ)
+    assert not {k: v for k, v in z.items() if isinstance(v, list) and v}, z

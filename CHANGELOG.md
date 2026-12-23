@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.109 — 2026-12-23 — Einrichtung: ein Schritt nach dem anderen
+
+- Die Schritte sind durchgehend nummeriert. Offen ist nur der nächste, erledigte öffnest du mit „Ändern“. App-Pool und Key Vault stehen am Ende unter „Optional, später“.
+- Die Betriebsart wählst du vor dem Zertifikat. Jede Karte sagt, wann sie passt.
+- „Einrichtung abschließen“ prüft zuerst die Betriebsbereitschaft und nennt, was noch fehlt. Mit dem Standard-Passwort geht der Abschluss nicht mehr. Abgeschlossene Installationen bleiben abgeschlossen.
+- Den öffentlichen Namen trägst du nur noch unter „Öffentlicher Hostname“ ein. Zertifikat und Add-ins verwenden ihn, auch wenn du das Gateway gerade unter einem internen Namen geöffnet hast.
+
+**Zu tun:** Nichts.
+
 ## v1.17.108 — 2026-12-23 — S/MIME-Seiten: Ablauf auf einen Blick, klare Wege zum Zertifikat
 
 - Die Liste unter S/MIME zeigt je Postfach, bis wann das Zertifikat gilt. Postfächer, bei denen etwas zu tun ist, stehen oben.

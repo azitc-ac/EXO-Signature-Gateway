@@ -179,6 +179,27 @@ def test_auswahl_nimmt_kennung_und_fassung_aus_dem_manifest(ms, monkeypatch):
     assert [a["art"] for a in r.auswahl("https://gateway.firma.at", ["verfassen", "knopf"])] == ["verfassen"]
 
 
+def test_hochgeladen_wird_mit_der_eingestellten_adresse(ms, monkeypatch):
+    """Wer das Gateway intern öffnet, darf kein Manifest mit dem internen Namen an alle verteilen."""
+    from fastapi.testclient import TestClient
+    from webui.app import app
+    from webui.deps import _require_admin
+    monkeypatch.setitem(settings_store._data, "PUBLIC_HOSTNAME", "gateway.firma.at")
+    gesehen = []
+
+    async def starten(auswahl):
+        gesehen.extend(auswahl)
+        return {"zustand": "wartet", "addins": []}
+    monkeypatch.setattr(ah, "starten", starten)
+    app.dependency_overrides[_require_admin] = lambda: "admin"
+    try:
+        r = TestClient(app, base_url="http://10.99.0.5").post("/api/setup/addin/hochladen", json={"arten": ["verfassen", "senden"]})
+    finally:
+        app.dependency_overrides.pop(_require_admin, None)
+    assert r.status_code == 200, r.text
+    assert len(gesehen) == 2 and all("https://gateway.firma.at/" in a["xml"] and "10.99.0.5" not in a["xml"] for a in gesehen)
+
+
 pytest.importorskip("playwright")
 pytest.importorskip("uvicorn")
 from test_ui_browser import browser, seite, server  # noqa: E402,F401
@@ -206,7 +227,7 @@ def test_ablauf_in_der_einrichtung(seite, monkeypatch, tmp_path, breite):  # noq
     def vorher(pg):
         pg.route("**/api/setup/addin/hochladen", antwort)
         pg.route("**/api/setup/addin/stand", lambda r: r.fulfill(json={"ok": True, "farbe": "aus", "text": "–"}))
-    pg = seite("/setup", breite=breite, vorher=vorher)
+    pg = seite("/setup#addin-hochladen", breite=breite, vorher=vorher)
     pg.locator(".addin-hoch-art[value=knopf]").uncheck()
     pg.locator("#addin-hoch-btn").click()
     pg.locator("#addin-hoch-code").wait_for(state="visible")

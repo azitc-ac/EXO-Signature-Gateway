@@ -165,7 +165,6 @@ AUSNAHMEN = {
     ("setup.html", "loadKvSubscriptions", "sel"): "Auswahlliste, kein Knopf",
     ("setup.html", "loadKvVaults", "sel"): "Auswahlliste, kein Knopf",
     ("setup.html", "loadKvResourceGroups", "sel"): "Auswahlliste, kein Knopf",
-    ("setup.html", "saveModeSelection", "smimeCb"): "Kästchen, Zustand des Modus",
     ("setup.html", "_setUrl", "document.getElementById('kv-save-btn')"):
         "Zustand: Speichern erst nach bestandenem Test",
     ("setup.html", "onKvUrlInput", "document.getElementById('kv-save-btn')"):

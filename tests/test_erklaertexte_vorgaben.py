@@ -77,7 +77,7 @@ ZUSAGEN = [
     ("advanced.html", "GRAPH_MIXED_FORK_MODE",
      "Vollständige Empfängerliste (Standard, empfohlen)", "send_to_all"),
     ("setup.html", "REINJECT_MODE",
-     "<strong>SMTP Port 25</strong> — Standard", "smtp"),
+     "{% call modus_karte('smtp', 'SMTP Port 25', 'ein eigenes Netz oder einen Server mit offenem Port 25 hast (Standard)'", "smtp"),
 ]
 
 
