@@ -126,6 +126,9 @@
     // Zeichenzahl, wenn die Signatur über der Grenze von setSignatureAsync liegt
     // (Gateway: addin.signatur_zu_gross) — dann über den ganzen Text einfügen.
     var _zuGross = 0;
+    // Zu `_markedSig`: womit sie abgerufen wurde, und was nach dem Einfügen in den Kopf des Entwurfs gehört.
+    var _abrufZu = null;
+    var KOEPFE = {{ koepfe|tojson }};
     var _MARKER_START = '<!-- exo-sig-start -->';
     var _MARKER_END   = '<!-- exo-sig-end -->';
     var _email = '';
@@ -266,13 +269,34 @@
       } catch(_) { console.error('[addin_compose:159]', _); }
     }
 
+    // Banner und Disclaimer kommen mit der Signatur und hängen an Absender, Empfängern und beantworteter Mail.
+    // → Teil der Abfrage, '' wo der Client die Angaben nicht liefert.
+    function _entwurf() {
+      var item = Office.context.mailbox.item;
+      if (!window.ExoAnmeldung || !item) return Promise.resolve('');
+      var art = typeof item.getComposeTypeAsync !== 'function' ? Promise.resolve(null)
+        : ExoAnmeldung.asynk(function(cb) { item.getComposeTypeAsync(cb); }).catch(function() { return null; });
+      return art.then(function(a) {
+        var typ = a && a.composeType;
+        return Promise.all([ExoAnmeldung.vonHolen(item), ExoAnmeldung.empfaengerListe(item),
+          typ === 'reply' || typ === 'forward' ? ExoAnmeldung.antwortAngaben(item, typ) : null]);
+      }).then(function(w) {
+        return (w[0] ? '&von=' + encodeURIComponent(w[0]) : '') + (w[1] ? '&empfaenger=' + encodeURIComponent(w[1]) : '')
+          + ExoAnmeldung.antwortAdresse(w[2]);
+      }).catch(function() { return ''; });
+    }
+
+    function _sigAbruf(email, vorlage, entwurf) {
+      return fetch('/api/addin/signature?email=' + encodeURIComponent(email)
+                   + (vorlage ? '&template=' + encodeURIComponent(vorlage) : '') + entwurf, { headers: _authHeaders() });
+    }
+
     function loadSig() {
       var meineNr = ++_ladeNr;
       var email = _email || (Office.context.mailbox.userProfile || {}).emailAddress || '';
       if (!email) { showStatus('E-Mail-Adresse konnte nicht ermittelt werden.', 'err'); return; }
       var tplSel = document.getElementById('tpl-select');
-      var tpl = !tplSel || !tplSel.value ? ''
-        : '&template=' + encodeURIComponent(tplSel.value);
+      var vorlage = (tplSel && tplSel.value) || '', entwurf = '';
 
       document.getElementById('preview').innerHTML = '<span class="loading">Signatur wird geladen…</span>';
       document.getElementById('btn-insert').disabled = true;
@@ -280,7 +304,8 @@
       _markedSig = '';
       document.getElementById('btn-neu').hidden = true;
 
-      fetch('/api/addin/signature?email=' + encodeURIComponent(email) + tpl, { headers: _authHeaders() })
+      _entwurf()
+        .then(function(e) { entwurf = e; return _sigAbruf(email, vorlage, e); })
         .then(function(r) {
           if (r.status === 401) { if (meineNr === _ladeNr) _bei401(); throw null; }
           if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -293,6 +318,8 @@
           document.getElementById('login-required').style.display = 'none';
           _markedSig = d.marked_html || '';
           _zuGross = d.zu_gross || 0;
+          _abrufZu = { email: email, vorlage: vorlage, entwurf: entwurf,
+                       kennzeichen: d.kennzeichen || '', kennung: d.vorlage_kennung || '' };
           _sigTextProbe = _computeSigProbe(_markedSig);
           if (!_prevSigTextProbe) _prevSigTextProbe = _sigTextProbe;
           if (_markedSig) {
@@ -392,6 +419,14 @@
       var gM = body.match(/<div\b[^>]*\bclass=["'][^"']*exo-gateway-sig[^"']*["'][^>]*>/i);
       if (gM) { var ge = _matchCloseDiv(body, gM.index); if (ge !== -1) consider(gM.index, ge); }
       return region;
+    }
+    // Text ohne den Banner-/Disclaimer-Block des Add-ins — nur am eigenen Merkmal und nur vor dem Zitat.
+    function _ohneZusatz(body) {
+      var qpos = _findQuoteInsertPos(body);
+      var m = /(?:<!-- exo-zusatz-start -->)?<div\b[^>]*\sid=["']?(?:x_)?exo-zusatz-s(?=["'\s>])[^>]*>/i.exec(body);
+      if (!m || (qpos !== -1 && m.index > qpos)) return body;
+      var ende = _matchCloseDiv(body, body.indexOf('<div', m.index));
+      return ende === -1 ? body : body.slice(0, m.index) + body.slice(ende).replace(/^\s*<!-- exo-zusatz-end -->/, '');
     }
     // --- Text-probe sig detection (Outlook Classic) ----------------------------
     // Extract a text node from sig HTML to use as a body probe.
@@ -526,7 +561,7 @@
       if (_ersetztGerade) return;
       _ersetztGerade = true;
       // Festhalten, was die Vorschau beim Klick zeigt: Wer gleich danach eine andere Vorlage ansieht, ändert daran nichts.
-      var html = _markedSig, probe = _sigTextProbe, zuGross = _zuGross;
+      var html = _markedSig, probe = _sigTextProbe, zuGross = _zuGross, abruf = _abrufZu;
       // Nur-Text-Entwurf: HTML zu setzen scheitert dort (InvalidFormatError,
       // MS Learn Office.Body). Das Gateway signiert reine Textmails beim Versand.
       var koerper = Office.context.mailbox.item.body;
@@ -539,14 +574,42 @@
               : 'Nur-Text-Mail: Die Signatur wurde nicht eingefügt.', 'ok');
             return;
           }
-          _sigSetzen(html, probe, zuGross);
+          _aktuellSetzen(html, probe, zuGross, abruf);
         });
         return;
       }
-      _sigSetzen(html, probe, zuGross);
+      _aktuellSetzen(html, probe, zuGross, abruf);
     }
 
-    function _sigSetzen(html, probe, zuGross) {
+    // Haben sich Absender oder Empfänger seit dem Laden geändert, gelten womöglich andere Banner oder Disclaimer:
+    // dieselbe Vorlage noch einmal holen, dann einsetzen.
+    function _aktuellSetzen(html, probe, zuGross, abruf) {
+      if (!abruf) { _sigSetzen(html, probe, zuGross, abruf); return; }
+      _entwurf().then(function(jetzt) {
+        if (jetzt === abruf.entwurf) { _sigSetzen(html, probe, zuGross, abruf); return null; }
+        return _sigAbruf(abruf.email, abruf.vorlage, jetzt).then(function(r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        }).then(function(d) {
+          if (!d.marked_html) throw new Error('keine Signatur in der Antwort');
+          _sigSetzen(d.marked_html, _computeSigProbe(d.marked_html), d.zu_gross || 0,
+                     { kennzeichen: d.kennzeichen || '', kennung: d.vorlage_kennung || '' });
+        });
+      }).catch(function(e) { _ersetztGerade = false; _einfuegenGescheitert(e); });
+    }
+
+    // Für Verfassen-Add-in, Schlussprüfung und Gateway: was im Entwurf steht und dass die Vorlage von Hand gewählt ist.
+    function _kopfSetzen(abruf) {
+      var k = Office.context.mailbox.item.internetHeaders, w = {};
+      if (!abruf || !abruf.kennzeichen || !k || typeof k.setAsync !== 'function') return;
+      w[KOEPFE.zusatz] = abruf.kennzeichen;
+      w[KOEPFE.hand] = abruf.kennung || 'nein';
+      k.setAsync(w, function(r) {
+        if (r.status !== Office.AsyncResultStatus.Succeeded) _melden('Kopf nach dem Einfügen: ' + ((r.error && r.error.message) || 'ohne Angabe'));
+      });
+    }
+
+    function _sigSetzen(html, probe, zuGross, abruf) {
       // Mailbox 1.10: nur den Signaturbereich setzen bzw. ersetzen — der Text
       // der Mail bleibt unberührt, der Cursor auch. Ganzen Text neu zu schreiben
       // (unten) ist nur der Weg für Clients ohne diese Schnittstelle.
@@ -555,9 +618,10 @@
         item.disableClientSignatureAsync(function() {
           item.body.setSignatureAsync(html, { coercionType: Office.CoercionType.Html }, function(wr) {
             _ersetztGerade = false;
-            if (wr.status === Office.AsyncResultStatus.Succeeded)
+            if (wr.status === Office.AsyncResultStatus.Succeeded) {
+              _kopfSetzen(abruf);
               showStatus(_istEingefuegt(probe) ? 'Signatur ersetzt ✓' : 'Signatur eingefügt ✓', 'ok');
-            else _einfuegenGescheitert(wr.error);
+            } else _einfuegenGescheitert(wr.error);
           });
         });
         return;
@@ -568,7 +632,8 @@
           _ersetztGerade = false;
           _einfuegenGescheitert(r.error); return;
         }
-        var body = r.value || '';
+        // Der neue Block bringt Banner und Disclaimer mit: Die bisherigen des Add-ins gehen vorher heraus.
+        var body = _ohneZusatz(r.value || '');
         var qpos  = _findQuoteInsertPos(body);
         var limit = (qpos === -1) ? body.length : qpos;
         // 1. HTML-marker detection (OWA / future Outlook with preserved markers)
@@ -588,6 +653,7 @@
           _ersetztGerade = false;
           if (wr.status !== Office.AsyncResultStatus.Succeeded) { _einfuegenGescheitert(wr.error); return; }
           _istEingefuegt(probe);
+          _kopfSetzen(abruf);
           showStatus(replaced ? 'Signatur ersetzt ✓' : 'Signatur eingefügt ✓', 'ok');
         });
       });

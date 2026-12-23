@@ -1793,8 +1793,10 @@ class SignatureHandler:
             # der Mail geschieht, entscheidet der Block „#nogw: unberührt durchreichen“ weiter unten (nach der Verschlüsselungsprüfung).
             _nogw = (settings_store.get("NOGW_ERLAUBT") is not False
                      and nogw.im_betreff(subject))
-            while sig_thread.VORLAGE_KOPF in msg:       # nur für das Senden-Add-in, geht nicht hinaus
-                del msg[sig_thread.VORLAGE_KOPF]
+            _addin_sig_gesetzt = sig_thread.addin_signatur_gesetzt(msg)
+            for _k in (sig_thread.VORLAGE_KOPF, sig_thread.HAND_KOPF):   # nur für die Add-ins, gehen nicht hinaus
+                while _k in msg:
+                    del msg[_k]
             if suppress_html_sig or suppress_smime_sig or _nogw:
                 cleaned = nogw.entfernen(subject) if _nogw else subject
                 for _kw in sorted({_nodigsig_kw, _nosig_kw} - {""},
@@ -1972,8 +1974,10 @@ class SignatureHandler:
             # Das Add-in hat die Signatur gesetzt (Kopf), im Verfassenbereich steht sie
             # aber nicht mehr: jemand hat sie gelöscht. Festgehalten VOR den Korrekturen
             # unten — dort entfernt das Gateway selbst den Block, das ist kein Löschen.
+            # Die Wahl bei Antworten (Kopf) allein genügt nicht: Sie steht auch da, wenn das Add-in
+            # keine Signatur baut oder sie für Outlook zu groß war.
             _sig_geloescht = (_sig_gw and not _im_entwurf and not suppress_html_sig
-                              and (_addin_wahl is not None or _text_kopf_gesetzt))
+                              and ((_addin_wahl is not None and _addin_sig_gesetzt) or _text_kopf_gesetzt))
             if _sig_geloescht:
                 _sig_wieder = _policies_mod.wieder_einfuegen("sig")
                 log.info("SIGNATUR: vom Nutzer im Entwurf gelöscht → %s für %s",
@@ -2150,6 +2154,18 @@ class SignatureHandler:
             _zusatz_liste = signature_engine.zusatz_teile(_entscheid, user_data)
             # Hat das Verfassen-Add-in Banner/Disclaimer schon in den Entwurf gesetzt
             # (BAUSTEIN_*_ADDIN), hängt das Gateway sie nicht noch einmal an.
+            # Vorher: Trägt der Entwurf noch den Banner einer anderen Kampagne, kommt er heraus —
+            # sonst stünden zwei in der Mail. Nur wo das Gateway Banner baut (_zusatz ist danach gefiltert).
+            if "banner" in _zusatz:
+                import addin_block
+                _teil = {t["slot"]: t for t in _zusatz_liste}
+                _abgleich = addin_block.banner_abgleichen(
+                    msg, _teil.get("banner"), _vorlagen.get("banner") or "", user_data, _teil.get("disclaimer"))
+                if _abgleich == "entfernt":
+                    log.info("BANNER: früherer Banner aus dem Entwurf genommen, %s für %s",
+                             "der gültige wird angehängt" if "banner" in _teil else "zurzeit gilt keiner", sender)
+                elif _abgleich == "belassen":
+                    _zusatz_liste = [t for t in _zusatz_liste if t["slot"] != "banner"]
             _zusatz_geloescht: list[str] = []
             _schon = (mail_processor.zusatz_im_entwurf(
                 msg, _zusatz_liste,

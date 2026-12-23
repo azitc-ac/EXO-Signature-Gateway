@@ -24,6 +24,7 @@ AB_VERSION = (1, 10, 80)
 
 # „Zu tun“ jenseits von „nichts“, das keine Aufgabe tragen KANN — mit Grund.
 OHNE_AUFGABE: dict[str, str] = {
+    "1.17.113": "Neustart des klassischen Outlook beim Anwender; Clients mit altem Add-in-Code meldet Einstellungen → Signatur schon von selbst",
     "1.17.103": "„wirkt noch nicht“ steht an der Regel selbst; eine Schlüsselkopie mit altem Passwort meldet die Postfachprüfung",
     "1.17.16": "kein Handgriff nötig: Aktualisieren genügt",
     "1.17.14": "kein Handgriff nötig: Aktualisieren genügt",

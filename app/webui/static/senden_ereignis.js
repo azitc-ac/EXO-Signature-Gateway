@@ -446,20 +446,11 @@
     try { event.completed(); } catch (e) { /* nichts mehr zu tun */ }
   }
 
-  function kennungLesen(item) {
-    return new Promise(function (ok) {
-      try {
-        item.internetHeaders.getAsync([EXO_SENDEN.vorlagekopf], function (r) {
-          ok(r && r.status === Office.AsyncResultStatus.Succeeded && r.value
-             ? String(r.value[EXO_SENDEN.vorlagekopf] || '') : '');
-        });
-      } catch (e) { ok(''); }
-    });
-  }
-
   // Schlussprüfung: Hat das Verfassen-Add-in eine andere Vorlage gesetzt, als die Route jetzt
   // für Von und Empfänger nennt (Wechsel nach dem letzten Ereignis, Client ohne Ereignis),
-  // wird die Signatur EINMAL getauscht. Gesetzt wird nur bei bekannter Abweichung:
+  // wird die Signatur EINMAL getauscht. Dasselbe, wenn nur Banner oder Disclaimer andere sind — dann aber nur,
+  // solange der Block im Entwurf unverändert dasteht, und eine von Hand gewählte Signatur bleibt dabei.
+  // Gesetzt wird nur bei bekannter Abweichung:
   //  - ohne Kennung im Kopf (Verfassen-Add-in lief nicht / Handy) bleibt alles, wie es ist,
   //  - Antwort, Weiterleitung und Nur-Text bleiben unberührt (dort entscheidet die Konversation).
   // Der Kopf zeigt, was das Verfassen-Add-in GESETZT hat, nicht, was im Text steht.
@@ -467,15 +458,15 @@
   function pruefen(item, stopp) {
     if (!item || !item.body || typeof item.body.setSignatureAsync !== 'function' ||
         typeof item.getComposeTypeAsync !== 'function' || !item.internetHeaders) return Promise.resolve();
-    var anmeldung, kennung;
+    var anmeldung, kopf, adresse;
     return asynk(function (cb) { item.getComposeTypeAsync(cb); }).then(function (art) {
       if (!art || art.composeType !== 'newMail') return null;
       return asynk(function (cb) { item.body.getTypeAsync(cb); }).then(function (typ) {
-        return typ === Office.CoercionType.Html ? kennungLesen(item) : '';
+        return typ === Office.CoercionType.Html ? ExoAnmeldung.block.lesen(item, EXO_SENDEN) : null;
       });
     }).then(function (alt) {
-      if (!alt) return null;
-      kennung = alt;
+      if (!alt || (!alt.vorlage && !ExoAnmeldung.block.angabe(alt.wert, 'stand'))) return null;
+      kopf = alt;
       return anmeldeWeg.anmeldung();
     }).then(function (a) {
       if (!a) return null;
@@ -488,23 +479,47 @@
       if (!w) return null;
       var plattform = '';
       try { plattform = String(Office.context.diagnostics.platform || ''); } catch (e) { /* leer */ }
-      var adresse = EXO_SENDEN.api + '?client=' + encodeURIComponent(plattform) + '&anlass=senden';
+      adresse = EXO_SENDEN.api + '?client=' + encodeURIComponent(plattform) + '&anlass=senden';
       if (w[0]) adresse += '&von=' + encodeURIComponent(w[0]);
       if (w[1]) adresse += '&empfaenger=' + encodeURIComponent(w[1]);
-      return fetch(adresse, { headers: anmeldeWeg.kopf(anmeldung) });
-    }).then(function (r) {
-      if (!r) return null;
-      if (!r.ok) throw new Error('Gateway antwortet ' + r.status);
-      return r.json();
+      return holen('');
     }).then(function (d) {
-      if (!d || !d.html || !d.vorlage_kennung || d.vorlage_kennung === kennung || stopp()) return null;
+      if (!d || stopp()) return null;
+      if (d.html && d.vorlage_kennung && kopf.vorlage && d.vorlage_kennung !== kopf.vorlage) return setzen(d, d.vorlage_kennung);
+      // Signatur wie gehabt: Stimmen Banner und Disclaimer noch?
+      var alt = ExoAnmeldung.block.angabe(kopf.wert, 'stand'), neu = ExoAnmeldung.block.angabe(d.kennzeichen, 'stand');
+      if (!alt || !neu || alt === neu || (d.vorlage_kennung || '') !== kopf.vorlage) return null;
+      return ExoAnmeldung.block.unveraendert(item, ExoAnmeldung.block.angabe(kopf.wert, 'block'), false).then(function (ja) {
+        if (!ja) {
+          diagnose('Schlusspr\u00fcfung: Banner oder Disclaimer passen nicht mehr, der Block im Entwurf ist aber ver\u00e4ndert \u2013 nichts ersetzt');
+          return null;
+        }
+        return (kopf.hand ? holen(kopf.hand) : Promise.resolve(d)).then(function (n) {
+          if (stopp()) return null;
+          // Bestand der Block nur aus Banner/Disclaimer und gilt keiner mehr, kommt er heraus.
+          if (!n.html && !kopf.vorlage) n = { html: '<span></span>', kennzeichen: n.kennzeichen };
+          return n.html ? setzen(n, kopf.vorlage) : null;
+        });
+      });
+    });
+
+    function holen(hand) {
+      return fetch(adresse + (hand ? '&hand=' + encodeURIComponent(hand) : ''), { headers: anmeldeWeg.kopf(anmeldung) })
+        .then(function (r) {
+          if (!r.ok) throw new Error('Gateway antwortet ' + r.status);
+          return r.json();
+        });
+    }
+    function setzen(d, kennung) {
       return asynk(function (cb) {
         item.body.setSignatureAsync(d.html, { coercionType: Office.CoercionType.Html }, cb);
       }).then(function () {
-        var o = {}; o[EXO_SENDEN.vorlagekopf] = d.vorlage_kennung;
+        var o = {};
+        if (kennung) o[EXO_SENDEN.vorlagekopf] = kennung;
+        if (d.kennzeichen && EXO_SENDEN.zusatzkopf) o[EXO_SENDEN.zusatzkopf] = d.kennzeichen;
         return asynk(function (cb) { item.internetHeaders.setAsync(o, cb); }).catch(function () { /* Beiwerk */ });
       }).then(function () { hinweis('Signatur vor dem Senden angepasst'); });
-    });
+    }
   }
 
   // Meldet dem Gateway die Fassung dieses Codes (Client + js), einmal je Tag und Client; das

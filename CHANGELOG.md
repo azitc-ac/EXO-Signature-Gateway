@@ -5,6 +5,17 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.113 — 2026-12-23 — Outlook-Add-in: Banner und Disclaimer passen immer zur Mail
+
+- Ändern sich beim Schreiben Empfänger oder Absender, passt das Add-in auch Banner und Disclaimer an. Hast du in den Signaturbereich geschrieben, bleibt dein Text stehen. Auf dem Handy kann Outlook ihn dabei ersetzen.
+- Wählst du im Add-in von Hand eine andere Signatur, kommen Banner und Disclaimer mit.
+- Beginnt oder endet eine Kampagne zwischen Schreiben und Senden, trägt die Mail nur noch einen Banner, sofern das Gateway Banner anfügt. Bisher waren es zwei.
+- Antworten gingen ohne Signatur hinaus, wenn das Add-in keine eingesetzt hatte und „wieder einfügen“ aus war. Jetzt hängt das Gateway sie an.
+- Mails im Nur-Text-Format tragen Banner und Disclaimer nicht mehr doppelt.
+- Betriebsart „Nur Add-in“: Über Banner und Disclaimer in internen Mails entscheidet allein die Auswahl unter Einstellungen → Signatur → Interne Mails.
+
+**Zu tun:** Klassisches Outlook einmal beenden und neu starten, damit es den neuen Add-in-Code lädt. In der Betriebsart „Nur Add-in“ prüfe die Auswahl unter Interne Mails. Neu hochladen musst du kein Add-in.
+
 ## v1.17.112 — 2026-12-23 — Relay-Statistik in der Übersicht, genauer gezählt
 
 - Bei eingeschaltetem SMTP-Relay stehen Kacheln und Ranglisten in der Übersicht statt auf der Relay-Seite. Dort wählst du den Zeitraum für die Zahlen je Gerät in der Karte „Geräte“.

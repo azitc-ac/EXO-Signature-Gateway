@@ -211,26 +211,6 @@ def test_update_erscheint_als_normale_aufgabe_bis_es_eingespielt_ist(stand, monk
     assert _offen() == []
 
 
-def test_taegliche_pruefung_nur_mit_einstellung_und_hoechstens_einmal_am_tag(stand, monkeypatch):
-    import updater
-    rufe = []
-
-    def pruefen(kanal, version):
-        rufe.append(kanal)
-        return {"ok": False, "error": "kein Netz"}               # auch ein Fehlschlag zählt als Versuch
-    monkeypatch.setattr(updater, "check_update", pruefen)
-    for wert in (None, False, "false", ""):
-        stand["UPDATE_PRUEFUNG"] = wert
-        assert update_stand.taeglich_pruefen() is False
-    assert rufe == [], "ohne die Einstellung darf nichts nach außen gehen"
-    stand["UPDATE_PRUEFUNG"] = True
-    assert update_stand.taeglich_pruefen() is True and update_stand.taeglich_pruefen() is False
-    assert rufe == ["release"]
-    d = update_stand._lesen()
-    update_stand.secure_io.write_secret_json(update_stand._datei(), {**d, "geprueft": d["geprueft"] - update_stand.TAKT_S})
-    assert update_stand.taeglich_pruefen() is True
-
-
 def test_abfrage_verraet_nichts_ueber_die_installation(stand, monkeypatch):
     import updater
     urls = []

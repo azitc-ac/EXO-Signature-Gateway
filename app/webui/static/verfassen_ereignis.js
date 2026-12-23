@@ -83,22 +83,13 @@
     try { return String(Office.context.diagnostics.platform || ''); } catch (e) { return ''; }
   }
 
-  // Von-Adresse des Entwurfs (Mailbox 1.7) — weicht sie vom angemeldeten
-  // Nutzer ab, schreibt jemand aus einem geteilten Postfach. Fehlt die
-  // Schnittstelle oder scheitert sie: leer, alles wie bisher.
-  function vonHolen(item) {
-    if (!item.from || typeof item.from.getAsync !== 'function') return Promise.resolve('');
-    return asynk(function (cb) { item.from.getAsync(cb); })
-      .then(function (v) { return (v && v.emailAddress) || ''; }, function () { return ''; });
-  }
-
   // Alle Empfänger (An, Cc, Bcc) — das Gateway entscheidet daraus, ob die
   // interne Signatur gilt (intern.py: Postfach des Tenants oder eigene Domäne).
   function empfaengerHolen(item) {
     return ExoAnmeldung.empfaengerListe(item);
   }
 
-  function signaturHolen(anm, antwort, von, empfaenger, anlass, beginn) {
+  function signaturHolen(anm, antwort, von, empfaenger, anlass, beginn, hand) {
     var adresse = EXO_VERFASSEN.api + '?client=' + encodeURIComponent(plattform()) +
       '&anlass=' + encodeURIComponent(anlass || '') + '&js=' + encodeURIComponent(EXO_VERFASSEN.fassung || '');
     // Generation des Manifests in DIESEM Postfach (steht in der Laufzeitdatei, die das Manifest nennt).
@@ -110,14 +101,8 @@
     // die 30.000-Zeichen-Grenze gilt dann nur fürs HTML (signatur_bilder.py).
     if (typeof Office.context.mailbox.item.addFileAttachmentFromBase64Async === 'function') adresse += '&inline=1';
     if (empfaenger) adresse += '&empfaenger=' + encodeURIComponent(empfaenger);
-    if (antwort) {
-      adresse += '&art=' + encodeURIComponent(antwort.art);
-      if (antwort.bezug) adresse += '&bezug=' + encodeURIComponent(antwort.bezug);
-      if (antwort.konversation) adresse += '&konversation=' + encodeURIComponent(antwort.konversation);
-      if (antwort.betreff) adresse += '&betreff=' + encodeURIComponent(antwort.betreff.slice(0, 255));
-      if (antwort.an) adresse += '&an=' + encodeURIComponent(antwort.an);
-      if (antwort.cc !== null) adresse += '&cc=' + encodeURIComponent(antwort.cc);
-    }
+    adresse += ExoAnmeldung.antwortAdresse(antwort);
+    if (hand) adresse += '&hand=' + encodeURIComponent(hand);
     return fetch(adresse, { headers: anmeldeWeg.kopf(anm) })
       .then(function (r) {
         if (!r.ok) throw new Error('Gateway antwortet ' + r.status);
@@ -168,51 +153,24 @@
       .then(function () { return true; }, function () { return false; });
   }
 
-  // Kennzeichnet den Entwurf mit den Zusätzen (Banner, Disclaimer), die das Add-in
-  // gesetzt hat: Das Gateway hängt sie dann nicht noch einmal an. Fehlt die API
-  // (Outlook mobil), erkennt es sie an Markierung oder Text.
-  function zusatzMelden(item, slots) {
-    if (!slots || !slots.length || !item.internetHeaders
-        || typeof item.internetHeaders.setAsync !== 'function' || !EXO_VERFASSEN.zusatzkopf) {
+  // Kennzeichnet den Entwurf nach dem Einsetzen: welche Zusätze (Banner, Disclaimer) darin stehen, für
+  // welchen Stand und mit welchem Abdruck (addin_block.py). Das Gateway hängt sie dann nicht noch einmal an.
+  // Fehlt die API (Outlook mobil), erkennt es sie an Markierung oder Text. `handLoeschen`: Die von Hand
+  // gewählte Signatur ist durch die der Richtlinie ersetzt.
+  function zusatzMelden(item, sig, handLoeschen) {
+    var wert = sig.kennzeichen || sig.zusatz.join(',');
+    if (!item.internetHeaders || typeof item.internetHeaders.setAsync !== 'function' || !EXO_VERFASSEN.zusatzkopf) {
       return Promise.resolve();
     }
     var kopf = {};
-    kopf[EXO_VERFASSEN.zusatzkopf] = slots.join(',');
+    if (wert) kopf[EXO_VERFASSEN.zusatzkopf] = wert;
+    if (handLoeschen) kopf[EXO_VERFASSEN.handkopf] = 'nein';
+    if (!wert && !handLoeschen) return Promise.resolve();
     return asynk(function (cb) { item.internetHeaders.setAsync(kopf, cb); })
       .catch(function () { /* Beiwerk */ });
   }
 
-  // Betreff und Empfänger des Entwurfs — Rückfall, wenn Outlook keine
-  // conversationId liefert (iOS im Antwortentwurf). Fehlt eine API oder
-  // scheitert sie, bleibt der Wert leer; das Gateway kommt damit zurecht.
-  function feld(obj, umwandeln) {
-    if (!obj || typeof obj.getAsync !== 'function') return Promise.resolve('');
-    return asynk(function (cb) { obj.getAsync(cb); }).then(umwandeln, function () { return ''; });
-  }
-
-  function adressliste(v) {
-    return (v || []).map(function (e) { return e.emailAddress; }).filter(Boolean)
-      .slice(0, 20).join(',');
-  }
-
-  function antwortAngaben(item, art) {
-    return Promise.all([
-      feld(item.subject, function (v) { return String(v || ''); }),
-      feld(item.to, adressliste),
-      // Cc unterscheidet „Allen antworten“ auf die eigene Mail von „Antworten“
-      // auf die des Empfängers. null = nicht lesbar (dann zählt nur An).
-      item.cc && typeof item.cc.getAsync === 'function'
-        ? asynk(function (cb) { item.cc.getAsync(cb); }).then(adressliste, function () { return null; })
-        : Promise.resolve(null)
-    ]).then(function (w) {
-      // inReplyTo (Mailbox 1.14) nennt die beantwortete Mail genau; wo es
-      // fehlt (Outlook mobil bis 1.5), schätzt das Gateway aus den übrigen Angaben.
-      var bezug = '';
-      try { bezug = item.inReplyTo || ''; } catch (e) { /* ältere Clients */ }
-      return { art: art, bezug: bezug, konversation: item.conversationId || '',
-               betreff: w[0], an: w[1], cc: w[2] };
-    });
-  }
+  var feld = ExoAnmeldung.feld, antwortAngaben = ExoAnmeldung.antwortAngaben, vonHolen = ExoAnmeldung.vonHolen;
 
   // Nur-Text-Entwurf (etwa Explorer → „Senden an → E-Mail-Empfänger“):
   // setSignatureAsync mit HTML scheitert dort mit InvalidFormatError (MS Learn,
@@ -226,22 +184,13 @@
             function () { return false; });
   }
 
-  // Zu `<div ...>` ab Position `ab` (direkt hinter dem öffnenden Tag) das Ende des
-  // zugehörigen `</div>` — verschachtelte Divs mitgezählt; -1 bei kaputtem HTML.
-  function divEnde(lower, ab) {
-    var pos = ab, tiefe = 1;
-    while (tiefe) {
-      var auf = lower.indexOf('<div', pos), zu = lower.indexOf('</div>', pos);
-      if (zu === -1) return -1;
-      if (auf !== -1 && auf < zu) { tiefe++; pos = auf + 4; } else { tiefe--; pos = zu + 6; }
-    }
-    return pos;
-  }
+  var divEnde = ExoAnmeldung.divEnde;
 
   // Entfernt jeden eigenen Signaturblock (Marker exo-sig-s, mit oder ohne x_), der NICHT
   // mehr in der Hülle div#Signature steckt. Outlook im Web entfernt die Hülle, wenn man
   // die Signatur teilweise löscht; setSignatureAsync legt beim nächsten Wechsel dann eine
   // NEUE Hülle an und ersetzt den Rest nicht — er bliebe als zweite Signatur stehen.
+  // Dasselbe für Banner und Disclaimer (exo-zusatz-s), dort nur vor dem Zitat.
   // Entfernt wird nur am eigenen Marker, nie anhand von Text. Rückgabe: {html, anzahl},
   // bei kaputtem HTML null (nichts anfassen).
   function verwaisteBloeckeEntfernen(html) {
@@ -252,10 +201,11 @@
       var e = divEnde(lower, m.index + m[0].length);
       if (e !== -1) huellen.push([m.index, e]);
     }
-    var tr = /<div\b[^>]*\bid\s*=\s*["']?(?:x_)?exo-sig-s(?![\w-])["']?[^>]*>/gi;
-    var weg = [];
+    var tr = /<div\b[^>]*\bid\s*=\s*["']?(?:x_)?exo-(sig|zusatz)-s(?![\w-])["']?[^>]*>/gi;
+    var weg = [], zitat = ExoAnmeldung.block.zitatAb(html);
     while ((m = tr.exec(html)) !== null) {
       var start = m.index;
+      if (m[1].toLowerCase() === 'zusatz' && start >= zitat) continue;
       var innen = huellen.some(function (s) { return start > s[0] && start < s[1]; });
       if (innen) continue;
       var ende = divEnde(lower, start + m[0].length);
@@ -310,19 +260,56 @@
     });
   }
 
-  // Zuletzt gesetzte Signatur dieses Entwurfs (sessionData, Mailbox 1.11 und
-  // Outlook mobil) — bei Empfänger- oder Absenderwechsel nur neu setzen, wenn
-  // sich die Wahl ändert. Fehlt die API, wird jedes Mal gesetzt.
+  // Zuletzt gesetzter Block dieses Entwurfs (sessionData, Mailbox 1.11 und Outlook mobil):
+  // {v: Vorlage, k: Kennzeichen}. Bei Empfänger- oder Absenderwechsel nur neu setzen, wenn sich die
+  // Wahl ändert. Fehlt die API (null), wird jedes Mal gesetzt.
   var MERKER = 'exoSignatur';
   function gemerkt(item) {
     if (!item.sessionData || typeof item.sessionData.getAsync !== 'function') return Promise.resolve(null);
     return asynk(function (cb) { item.sessionData.getAsync(MERKER, cb); })
-      .then(function (v) { return v || ''; }, function () { return ''; });
+      .then(function (w) {
+        if (!w) return { v: '', k: '', leer: true };
+        try { var m = JSON.parse(w); if (m && typeof m.v === 'string') return m; } catch (e) { /* nur der Name */ }
+        return { v: String(w), k: '' };
+      }, function () { return { v: '', k: '', leer: true }; });
   }
-  function merken(item, wert) {
+  function merken(item, sig) {
     if (!item.sessionData || typeof item.sessionData.setAsync !== 'function') return Promise.resolve();
-    return asynk(function (cb) { item.sessionData.setAsync(MERKER, wert, cb); })
-      .catch(function () { /* Merker ist Beiwerk */ });
+    return asynk(function (cb) {
+      item.sessionData.setAsync(MERKER, JSON.stringify({ v: sig.vorlage, k: sig.kennzeichen }), cb);
+    }).catch(function () { /* Merker ist Beiwerk */ });
+  }
+
+  // Was ist nach einem Wechsel zu tun? null = nichts, sonst der Block, der gesetzt wird.
+  //  - Andere Signaturvorlage: der Block der Richtlinie, wie beim Öffnen.
+  //  - Gleiche Vorlage, aber andere Zusätze oder anderes Postfach: neu setzen — aber nur, wenn der Block im
+  //    Entwurf noch so dasteht, wie er eingesetzt wurde. Hat jemand hineingeschrieben oder ihn gelöscht,
+  //    bleibt der Entwurf, wie er ist, und das Protokoll nennt den Grund.
+  //  - Von Hand gewählte Signatur: Sie bleibt, nur Banner und Disclaimer wechseln (`nochmal` holt sie).
+  function wechselPruefen(item, sig, alt, nochmal, protokoll) {
+    if (alt === null) return Promise.resolve(sig.html ? sig : null);
+    return ExoAnmeldung.block.lesen(item, EXO_VERFASSEN).then(function (k) {
+      if (!k.hand && (alt.leer || alt.v !== sig.vorlage)) return sig.html ? sig : null;
+      if (k.hand && !alt.leer && alt.v !== sig.vorlage) return sig.html ? sig : null;
+      var vorher = k.wert || alt.k, standAlt = ExoAnmeldung.block.angabe(vorher, 'stand'),
+          standNeu = ExoAnmeldung.block.angabe(sig.kennzeichen, 'stand');
+      if (!standAlt || !standNeu || standAlt === standNeu) return null;
+      return ExoAnmeldung.block.unveraendert(item, ExoAnmeldung.block.angabe(vorher, 'block'), mobil()).then(function (ja) {
+        if (!ja) {
+          protokoll('Banner oder Disclaimer passen nicht mehr zu Absender oder Empf\u00e4ngern, der Block im Entwurf ' +
+                    'ist aber ver\u00e4ndert oder gel\u00f6scht \u2013 nichts ersetzt');
+          return null;
+        }
+        if (k.hand) {
+          return nochmal(k.hand).then(function (h) {
+            return h.html ? { html: h.html, text: h.text, vorlage: sig.vorlage, kennung: sig.kennung, bilder: h.bilder,
+                              zusatz: h.zusatz, kennzeichen: h.kennzeichen, hand: true } : null;
+          });
+        }
+        // Der Block bestand nur aus Banner/Disclaimer, und jetzt gilt keiner mehr.
+        return sig.html ? sig : (sig.vorlage ? null : Object.assign({}, sig, { html: '<span></span>' }));
+      });
+    });
   }
 
   // EIN Ablauf für alle drei Ereignisse:
@@ -342,6 +329,7 @@
     var istText = false;              // Entwurf im Nur-Text-Format
     var schritt = 'Entwurfsformat lesen';   // letzter erreichter Schritt (für die Meldung)
     var routeDa = false;              // Antwort des Gateways liegt vor
+    var erneut = null;                // derselbe Abruf noch einmal, mit der von Hand gewählten Vorlage
     var fertig = false, abgebrochen = false, uhr = null;
     function beenden() {
       if (fertig) return;
@@ -407,7 +395,8 @@
             schritt = 'Absender und Empf\u00e4nger lesen';
             return Promise.all([vonHolen(item), empfaengerHolen(item)]).then(function (w) {
               schritt = 'Abruf beim Gateway';
-              return signaturHolen(a, antwort, w[0], w[1], anlass, beginn);
+              erneut = function (hand) { return signaturHolen(a, antwort, w[0], w[1], anlass, beginn, hand); };
+              return erneut('');
             });
           });
         }).then(function (d) {
@@ -426,46 +415,51 @@
             hinweis('Signatur \u201e' + vorlage + '\u201c ist f\u00fcr Outlook zu gro\u00df \u2013 ' +
                     'eingef\u00fcgt ohne die eingebetteten Bilder.');
           }
+          var ausAntwort = function (r) {
+            return { html: (r && r.html) || '', text: (r && r.text) || '', vorlage: (r && r.vorlage) || '',
+                     kennung: (r && r.vorlage_kennung) || '', kennzeichen: (r && r.kennzeichen) || '',
+                     bilder: (r && r.bilder) || [], zusatz: (r && r.zusatz) || [] };
+          };
           // Nur bei einer Antwort, für die das Gateway entschieden hat ("kette"
           // vorhanden) — dann prüft es beim Versand nach (ANTWORT_LETZTES_WORT).
           var entschieden = start && d && typeof d.kette === 'boolean' && antwortArt;
           return (entschieden ? ketteMelden(item, d.kette) : Promise.resolve())
             .then(function () {
-              return (start && d && d.zusatz ? zusatzMelden(item, d.zusatz) : Promise.resolve());
-            })
-            .then(function () {
-              return { html: html, text: (d && d.text) || '', vorlage: vorlage,
-                       kennung: (d && d.vorlage_kennung) || '',
-                       bilder: (d && d.bilder) || [], zusatz: (d && d.zusatz) || [] };
+              var sig = ausAntwort(d);
+              if (start) return sig;
+              return gemerkt(item).then(function (alt) {
+                return wechselPruefen(item, sig, alt, function (hand) { return erneut(hand).then(ausAntwort); },
+                                      function (text) { melden(text, zugriff, vorlage); });
+              });
             });
         }).then(function (sig) {
+          if (!sig) return null;                          // Wahl unverändert oder nichts anzufassen
           // Nur-Text-Entwurf: der Text-Block mit Text-Format. HTML scheitert dort
           // mit InvalidFormatError (MS Learn Office.Body).
           var inhalt = istText ? sig.text : sig.html;
           if (!inhalt || abgebrochen) return null;
           schritt = 'Signatur setzen';
-          return gemerkt(item).then(function (alt) {
-            if (!start && alt === sig.vorlage) return null;   // Wahl unverändert
-            // Nur-Text: erst der Kopf. Gelingt er nicht (Client ohne Kopf-API), bleibt
-            // der Entwurf wie er ist und das Gateway signiert beim Versand — sonst
-            // stünde der Block doppelt.
-            return (istText ? textMelden(item) : Promise.resolve(true)).then(function (ok) {
-              if (!ok || abgebrochen) return null;
-              return asynk(function (cb) { item.disableClientSignatureAsync(cb); })
-                .catch(function () { /* ohne Client-Signatur weiter */ })
-                .then(function () { return istText ? null : verwaisteEntfernen(item); })
-                .then(function () { return istText ? null : bilderAnhaengen(item, sig.bilder); })
-                .then(function () {
-                  if (abgebrochen) return null;   // Zeitgrenze war schon abgelaufen
-                  return asynk(function (cb) {
-                    item.body.setSignatureAsync(inhalt, {
-                      coercionType: istText ? Office.CoercionType.Text : Office.CoercionType.Html }, cb);
-                  });
-                })
-                .then(function () { return merken(item, sig.vorlage); })
-                .then(function () { return vorlageMelden(item, sig.kennung); })
-                .then(function () { eingefuegtMelden(sig.vorlage, anlass); });
-            });
+          // Nur-Text: erst der Kopf. Gelingt er nicht (Client ohne Kopf-API), bleibt
+          // der Entwurf wie er ist und das Gateway signiert beim Versand — sonst
+          // stünde der Block doppelt.
+          return (istText ? textMelden(item) : Promise.resolve(true)).then(function (ok) {
+            if (!ok || abgebrochen) return null;
+            return asynk(function (cb) { item.disableClientSignatureAsync(cb); })
+              .catch(function () { /* ohne Client-Signatur weiter */ })
+              .then(function () { return istText ? null : verwaisteEntfernen(item); })
+              .then(function () { return istText ? null : bilderAnhaengen(item, sig.bilder); })
+              .then(function () {
+                if (abgebrochen) return null;   // Zeitgrenze war schon abgelaufen
+                return asynk(function (cb) {
+                  item.body.setSignatureAsync(inhalt, {
+                    coercionType: istText ? Office.CoercionType.Text : Office.CoercionType.Html }, cb);
+                });
+              })
+              .then(function () { return merken(item, sig); })
+              .then(function () { return vorlageMelden(item, sig.kennung); })
+              // Erst jetzt: Der Kopf sagt „eingesetzt“, fehlt der Block beim Versand, gilt er als gelöscht.
+              .then(function () { return zusatzMelden(item, sig, !start && !sig.hand); })
+              .then(function () { eingefuegtMelden(sig.vorlage, anlass); });
           });
         });
       })

@@ -68,12 +68,12 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 import addin_abbruch
+import addin_block
 import addin_laufzeit
 import addin_umstieg
 import exchange_identitaet
 import graph_client
 import mailbox_match
-from mail_processor import zusatz_markiert
 import settings_store
 import smime_optionen
 import signature_engine
@@ -329,6 +329,7 @@ def _konfiguration(base: str) -> dict:
             "zertifikate": "" if smime_optionen.aktiv() else base + ZERTIFIKATE_API, "meldung": base + MELDUNG_API,
             "kettenkopf": sig_thread.ADDIN_KOPF, "zusatzkopf": sig_thread.ZUSATZ_KOPF,
             "textkopf": sig_thread.TEXT_KOPF, "vorlagekopf": sig_thread.VORLAGE_KOPF,
+            "handkopf": sig_thread.HAND_KOPF,
             "app": app,
             # Kopf für das Exchange-Identitätstoken (Konto auf Exchange lokal).
             "identkopf": exchange_identitaet.KOPF,
@@ -618,6 +619,165 @@ async def _exchange_anmeldung(request, pfade: tuple[str, ...] = (LAUFZEIT_HTML,)
     return email
 
 
+def _absender_bestimmen(email: str, von: str, plattform: str) -> tuple[str, str]:
+    """(Postfach, dessen Signatur gilt; schreibende Person oder "") — für Ereignis und Aufgabenbereich."""
+    ident, bearbeiter = email, ""
+    if (von and "@" in von and len(von) <= 254 and von != email
+            and mailbox_match.selbes_postfach(settings_store.get("MAILBOX_CONFIG") or {}, email, von)):
+        # Dasselbe Postfach, nur unter anderer Adresse: Die Anmeldung nennt den
+        # UPN, Outlook die Hauptadresse. Kein geteiltes Postfach, kein Bearbeiter
+        # — ein reiner Textvergleich hielte die Person für den Bearbeiter
+        # ihres eigenen Postfachs.
+        ident = von
+    elif von and "@" in von and len(von) <= 254 and von != email:
+        von_cfg = mailbox_match.match_sender(settings_store.get("MAILBOX_CONFIG") or {}, von)
+        if von_cfg.get("sig"):
+            ident, bearbeiter = von, email
+            log.info("Verfassen-Add-in: %s schreibt als/für %s — Signatur von %s (%s)",
+                     email, von, von, plattform)
+        else:
+            log.info("Verfassen-Add-in: Entwurf mit Von-Adresse %s, angemeldet ist %s (%s) — "
+                     "%s ist nicht vom Gateway betreut, Signatur der angemeldeten Person",
+                     "".join(z for z in von if z.isprintable()), email, plattform, von)
+    return ident, bearbeiter
+
+
+async def _kette_ermitteln(email: str, ident: str, antwort: dict, vorlagen: dict,
+                           plattform: str) -> tuple[bool | None, str, object]:
+    """(in_kette, woran erkannt, Daten des Postfachs) zu einer Antwort oder Weiterleitung —
+    in_kette None: Die beantwortete Mail ist nicht ermittelbar. Für Ereignis und Aufgabenbereich."""
+    art_text = "Antwort" if antwort["art"] == "reply" else "Weiterleitung"
+    import ews_onprem
+    weg = ews_onprem.postfach_weg(ident)
+    bezug = None
+    if antwort["bezug"]:
+        # Genau bekannt (item.inReplyTo) — keine Schätzung nötig.
+        bezug = await _bezug_per_kennung(ident, antwort["bezug"], weg)
+    if bezug is not None:
+        log.info("Verfassen-Add-in: %s von %s — beantwortete Mail über inReplyTo%s (%s)",
+                 art_text, email, " (Exchange lokal)" if weg == ews_onprem.WEG_EWS else "",
+                 plattform)
+    elif weg == ews_onprem.WEG_EWS and antwort["betreff"]:
+        # Hybrid-Nutzer mit Anbindung: Graph erreicht das Postfach nicht, die
+        # Konversation gibt es über EWS nicht. Geschätzt wird über den Betreff
+        # (Posteingang + Gesendete Elemente) und die Empfänger des Entwurfs.
+        bezug = await _bezug_per_betreff_ews(ident, antwort)
+        log.info("Verfassen-Add-in: %s von %s — inReplyTo %s; Betreff-Suche über Exchange "
+                 "lokal: %s (%s)", art_text, email,
+                 "nicht gefunden" if antwort["bezug"] else "fehlt",
+                 "beantwortete Mail gefunden" if bezug else "nichts Passendes", plattform)
+    if bezug is not None:
+        pass
+    elif weg != ews_onprem.WEG_GRAPH:
+        # Hybrid-Nutzer ohne Treffer oder ohne Anbindung: Entwurf leer — das
+        # Gateway entscheidet beim Versand, wie bei jeder nicht ermittelbaren Antwort.
+        log.info("Verfassen-Add-in: %s von %s — beantwortete Mail %s; Hybrid-Nutzer (%s): "
+                 "keine Konversation, %s; Gateway entscheidet beim Versand (%s)", art_text, email,
+                 "über inReplyTo nicht gefunden" if antwort["bezug"] else "ohne inReplyTo",
+                 "Exchange lokal" if weg == ews_onprem.WEG_EWS
+                 else "ohne Anbindung an Exchange lokal",
+                 "Betreff ohne Treffer" if weg == ews_onprem.WEG_EWS else "keine Betreff-Suche",
+                 plattform)
+        return None, "", None
+    else:
+        konversation, weg = antwort["konversation"], "Kennung"
+        if not konversation and antwort["betreff"]:
+            konversation = await graph_client.konversation_per_betreff(
+                ident, antwort["betreff"], antwort["an"])
+            weg = "Betreff"
+        # Zeigt, was der Client liefert — auf iOS kann die Kennung fehlen.
+        log.info("Verfassen-Add-in: %s von %s — inReplyTo %s, Kennung %s, Betreff %s, "
+                 "Konversation %s (%s)", art_text, email,
+                 "ja (nicht gefunden)" if antwort["bezug"] else "nein",
+                 "ja" if antwort["konversation"] else "nein",
+                 "ja" if antwort["betreff"] else "nein",
+                 f"über {weg}" if konversation else "nicht gefunden", plattform)
+        if not konversation:
+            return None, "", None
+        bezug = await graph_client.antwort_bezug(ident, konversation, antwort["art"],
+                                                 antwort["an"], antwort["cc"])
+    if bezug is None:
+        log.info("Verfassen-Add-in: Antwort von %s — beantwortete Mail nicht ermittelbar, "
+                 "Gateway entscheidet beim Versand (%s)", email, plattform)
+        return None, "", None
+    import mail_processor
+    import sig_thread
+    try:
+        user_data = await graph_client.get_user(ident)
+    except Exception:                                    # noqa: BLE001
+        user_data = graph_client.UserData(mail=ident)
+    # Dieselbe Prüfung wie handler.py: Ist deine Signatur in der
+    # beantworteten Mail zu lesen — oder ist sie selbst deine signierte Mail?
+    if sig_thread.kennt(ident, bezug["kennungen"][:1]):
+        kette_grund = "Kennung der beantworteten Mail"
+    else:
+        kette_grund = {"kennung": "Kennung im Zitat", "text": "Text der Signatur"}.get(
+            mail_processor.signatur_grund(
+                bezug["html"], signature_engine.erkennungs_zeilen(user_data, vorlagen),
+                signature_engine.erkennungs_merkmale(user_data, ident)), "")
+    in_kette = bool(kette_grund)
+    log.info("Verfassen-Add-in: beantwortet wird die Mail von %s (%s) — %s",
+             bezug["von"], bezug["zeit"][:16],
+             "deine Signatur ist darin zu lesen" if in_kette else "deine Signatur steht nicht darin")
+    return in_kette, kette_grund, user_data
+
+
+def zusatz_fuer(ident: str, user_data, in_kette: bool, alle_intern: bool) -> list[dict]:
+    """Banner und Disclaimer, die das Add-in in diesen Entwurf setzt — für Ereignis und Aufgabenbereich."""
+    import policies
+    return signature_engine.zusatz_teile(
+        policies.entscheiden(ident, in_kette=in_kette, alle_intern=alle_intern, fuer="addin"), user_data)
+
+
+def postfach_schluessel(ident: str) -> str:
+    """Eintrag des Postfachs, unabhängig davon, unter welcher seiner Adressen es genannt ist."""
+    return mailbox_match.match_sender_key(settings_store.get("MAILBOX_CONFIG") or {}, ident) or ident
+
+
+async def zusatz_zum_einfuegen(email: str, request) -> tuple[str, object, list[dict]]:
+    """(Postfach, dessen Daten, Zusätze) für eine von Hand gewählte Signatur: dieselben Regeln wie beim
+    automatischen Einsetzen, aus Absender, Empfängern und beantworteter Mail des Entwurfs."""
+    import intern as _intern
+    import policies
+    try:
+        q = request.query_params
+        von, empfaenger = (q.get("von") or "").strip().lower(), _adressen(q.get("empfaenger"))
+    except AttributeError:
+        von, empfaenger = "", []
+    plattform = _herkunft(request)
+    ident, _ = _absender_bestimmen(email, von, plattform)
+    if not (policies.addin_baut("banner") or policies.addin_baut("disclaimer")):
+        return ident, None, []
+    alle_intern, in_kette, user_data = _intern.alle_intern(empfaenger), False, None
+    antwort = _antwort(request)
+    if antwort is not None:
+        in_kette, _, user_data = await _kette_ermitteln(email, ident, antwort, policies.aufloesen(ident), plattform)
+    if user_data is None:
+        try:
+            user_data = await graph_client.get_user(ident)
+        except Exception:                                    # noqa: BLE001
+            user_data = graph_client.UserData(mail=ident)
+    teile = zusatz_fuer(ident, user_data, bool(in_kette), alle_intern)
+    if in_kette is None:
+        # Kette unbekannt: Was das Gateway baut, entscheidet es beim Versand selbst. Den Rest hängt niemand
+        # mehr an — dann lieber mit als ohne.
+        teile = [t for t in teile if not policies.gateway_baut(t["slot"])]
+    return ident, user_data, teile
+
+
+def _handwahl(email: str, request) -> str:
+    """Von Hand gewählte Vorlage (`?hand=<Kennung>`), nur aus der Freigabeliste der angemeldeten Person."""
+    try:
+        kennung = (request.query_params.get("hand") or "").strip()
+    except AttributeError:
+        return ""
+    if not kennung:
+        return ""
+    from sig_thread import vorlage_kennung
+    from webui.routen.addin import _addin_allowed_templates
+    return next((n for n in _addin_allowed_templates(email, _addin_cfg(email)) if vorlage_kennung(n) == kennung), "")
+
+
 @router.get(SIGNATUR_API)
 async def verfassen_signatur(request: Request):
     """Signatur des ANGEMELDETEN Nutzers — die Adresse stammt aus dem Token,
@@ -674,24 +834,7 @@ async def verfassen_signatur(request: Request):
         empfaenger = _adressen(request.query_params.get("empfaenger"))
     except AttributeError:
         von, empfaenger = "", []
-    ident, bearbeiter = email, ""
-    if (von and "@" in von and len(von) <= 254 and von != email
-            and mailbox_match.selbes_postfach(settings_store.get("MAILBOX_CONFIG") or {}, email, von)):
-        # Dasselbe Postfach, nur unter anderer Adresse: Die Anmeldung nennt den
-        # UPN, Outlook die Hauptadresse. Kein geteiltes Postfach, kein Bearbeiter
-        # — ein reiner Textvergleich hielte die Person für den Bearbeiter
-        # ihres eigenen Postfachs.
-        ident = von
-    elif von and "@" in von and len(von) <= 254 and von != email:
-        von_cfg = mailbox_match.match_sender(settings_store.get("MAILBOX_CONFIG") or {}, von)
-        if von_cfg.get("sig"):
-            ident, bearbeiter = von, email
-            log.info("Verfassen-Add-in: %s schreibt als/für %s — Signatur von %s (%s)",
-                     email, von, von, plattform)
-        else:
-            log.info("Verfassen-Add-in: Entwurf mit Von-Adresse %s, angemeldet ist %s (%s) — "
-                     "%s ist nicht vom Gateway betreut, Signatur der angemeldeten Person",
-                     "".join(z for z in von if z.isprintable()), email, plattform, von)
+    ident, bearbeiter = _absender_bestimmen(email, von, plattform)
     _eintrag = mailbox_match.match_sender(settings_store.get("MAILBOX_CONFIG") or {}, ident)
     if not _eintrag:
         log.info("Verfassen-Add-in: %s wird vom Gateway nicht betreut — nichts einzufügen", ident)
@@ -713,79 +856,9 @@ async def verfassen_signatur(request: Request):
     kette, user_data = False, None
     antwort = _antwort(request)
     if antwort is not None:
-        art_text = "Antwort" if antwort["art"] == "reply" else "Weiterleitung"
-        import ews_onprem
-        weg = ews_onprem.postfach_weg(ident)
-        bezug = None
-        if antwort["bezug"]:
-            # Genau bekannt (item.inReplyTo) — keine Schätzung nötig.
-            bezug = await _bezug_per_kennung(ident, antwort["bezug"], weg)
-        if bezug is not None:
-            log.info("Verfassen-Add-in: %s von %s — beantwortete Mail über inReplyTo%s (%s)",
-                     art_text, email, " (Exchange lokal)" if weg == ews_onprem.WEG_EWS else "",
-                     plattform)
-        elif weg == ews_onprem.WEG_EWS and antwort["betreff"]:
-            # Hybrid-Nutzer mit Anbindung: Graph erreicht das Postfach nicht, die
-            # Konversation gibt es über EWS nicht. Geschätzt wird über den Betreff
-            # (Posteingang + Gesendete Elemente) und die Empfänger des Entwurfs.
-            bezug = await _bezug_per_betreff_ews(ident, antwort)
-            log.info("Verfassen-Add-in: %s von %s — inReplyTo %s; Betreff-Suche über Exchange "
-                     "lokal: %s (%s)", art_text, email,
-                     "nicht gefunden" if antwort["bezug"] else "fehlt",
-                     "beantwortete Mail gefunden" if bezug else "nichts Passendes", plattform)
-        if bezug is not None:
-            pass
-        elif weg != ews_onprem.WEG_GRAPH:
-            # Hybrid-Nutzer ohne Treffer oder ohne Anbindung: Entwurf leer — das
-            # Gateway entscheidet beim Versand, wie bei jeder nicht ermittelbaren Antwort.
-            log.info("Verfassen-Add-in: %s von %s — beantwortete Mail %s; Hybrid-Nutzer (%s): "
-                     "keine Konversation, %s; Gateway entscheidet beim Versand (%s)", art_text, email,
-                     "über inReplyTo nicht gefunden" if antwort["bezug"] else "ohne inReplyTo",
-                     "Exchange lokal" if weg == ews_onprem.WEG_EWS
-                     else "ohne Anbindung an Exchange lokal",
-                     "Betreff ohne Treffer" if weg == ews_onprem.WEG_EWS else "keine Betreff-Suche",
-                     plattform)
+        in_kette, kette_grund, user_data = await _kette_ermitteln(email, ident, antwort, vorlagen, plattform)
+        if in_kette is None:
             return JSONResponse({"html": ""}, headers=_CORS)
-        else:
-            konversation, weg = antwort["konversation"], "Kennung"
-            if not konversation and antwort["betreff"]:
-                konversation = await graph_client.konversation_per_betreff(
-                    ident, antwort["betreff"], antwort["an"])
-                weg = "Betreff"
-            # Zeigt, was der Client liefert — auf iOS kann die Kennung fehlen.
-            log.info("Verfassen-Add-in: %s von %s — inReplyTo %s, Kennung %s, Betreff %s, "
-                     "Konversation %s (%s)", art_text, email,
-                     "ja (nicht gefunden)" if antwort["bezug"] else "nein",
-                     "ja" if antwort["konversation"] else "nein",
-                     "ja" if antwort["betreff"] else "nein",
-                     f"über {weg}" if konversation else "nicht gefunden", plattform)
-            if not konversation:
-                return JSONResponse({"html": ""}, headers=_CORS)
-            bezug = await graph_client.antwort_bezug(ident, konversation, antwort["art"],
-                                                     antwort["an"], antwort["cc"])
-        if bezug is None:
-            log.info("Verfassen-Add-in: Antwort von %s — beantwortete Mail nicht ermittelbar, "
-                     "Gateway entscheidet beim Versand (%s)", email, plattform)
-            return JSONResponse({"html": ""}, headers=_CORS)
-        import mail_processor
-        import sig_thread
-        try:
-            user_data = await graph_client.get_user(ident)
-        except Exception:                                    # noqa: BLE001
-            user_data = graph_client.UserData(mail=ident)
-        # Dieselbe Prüfung wie handler.py: Ist deine Signatur in der
-        # beantworteten Mail zu lesen — oder ist sie selbst deine signierte Mail?
-        if sig_thread.kennt(ident, bezug["kennungen"][:1]):
-            kette_grund = "Kennung der beantworteten Mail"
-        else:
-            kette_grund = {"kennung": "Kennung im Zitat", "text": "Text der Signatur"}.get(
-                mail_processor.signatur_grund(
-                    bezug["html"], signature_engine.erkennungs_zeilen(user_data, vorlagen),
-                    signature_engine.erkennungs_merkmale(user_data, ident)), "")
-        in_kette = bool(kette_grund)
-        log.info("Verfassen-Add-in: beantwortet wird die Mail von %s (%s) — %s",
-                 bezug["von"], bezug["zeit"][:16],
-                 "deine Signatur ist darin zu lesen" if in_kette else "deine Signatur steht nicht darin")
         vorlage, art = policies.vorlage_waehlen(vorlagen, in_kette, alle_intern)
         if not policies.addin_baut("sig"):
             vorlage = ""
@@ -795,7 +868,9 @@ async def verfassen_signatur(request: Request):
                      f"Antwort-Signatur {vorlage!r}" if vorlage else "keine Signatur",
                      email, plattform, kette_grund)
         if not vorlage and not _zusatz_vorgesehen(ident, in_kette, alle_intern):
-            return JSONResponse({"html": "", "kette": in_kette}, headers=_CORS)
+            return JSONResponse({"html": "", "kette": in_kette,
+                                 "kennzeichen": addin_block.kennzeichen(postfach_schluessel(ident), "", [])},
+                                headers=_CORS)
         kette = in_kette
     if user_data is None:
         try:
@@ -808,14 +883,20 @@ async def verfassen_signatur(request: Request):
             extra = {"bearbeiter": await graph_client.get_user(bearbeiter)}
         except Exception:                                    # noqa: BLE001
             extra = {"bearbeiter": graph_client.UserData(mail=bearbeiter)}
-    sig_html, _txt = (signature_engine.render(user_data, vorlage, extra) if vorlage else ("", ""))
+    sig_daten, hand = user_data, _handwahl(email, request)
+    if hand:
+        # Wiedereinsetzen der von Hand gewählten Signatur, weil sich nur Banner oder Disclaimer ändern:
+        # Daten der angemeldeten Person, wie im Aufgabenbereich.
+        vorlage, art, extra = hand, "hand", None
+        if ident != email:
+            try:
+                sig_daten = await graph_client.get_user(email)
+            except Exception:                                # noqa: BLE001
+                sig_daten = graph_client.UserData(mail=email)
+    sig_html, _txt = (signature_engine.render(sig_daten, vorlage, extra) if vorlage else ("", ""))
     marked = markiert(sig_html) if sig_html else ""
-    zusatz = signature_engine.zusatz_teile(
-        policies.entscheiden(ident, in_kette=kette, alle_intern=alle_intern, fuer="addin"),
-        user_data)
-    if zusatz:
-        marked += zusatz_markiert(
-            signature_engine.block_zusammensetzen("", "", zusatz)[0])
+    zusatz = zusatz_fuer(ident, user_data, kette, alle_intern)
+    marked += addin_block.zusatz_html(zusatz)
     # Kann der Client Inline-Anhänge (addFileAttachmentFromBase64Async, Mailbox
     # 1.8), gehen eingebettete Bilder als Anhang mit — für Outlooks Grenze von
     # 30.000 Zeichen zählt dann nur das schlanke HTML (signatur_bilder.py).
@@ -860,7 +941,9 @@ async def verfassen_signatur(request: Request):
              f", {texte.zahl(len(bilder), 'Bild', 'Bilder')} als Inline-Anhang" if bilder else "")
     from sig_thread import vorlage_kennung as _kennung
     antwort = {"html": marked, "kette": kette, "art": art, "vorlage": vorlage if sig_html else "",
-               "vorlage_kennung": _kennung(vorlage) if sig_html else ""}
+               "vorlage_kennung": _kennung(vorlage) if sig_html else "",
+               # Fertiger Wert für X-Exo-Sig-Zusatz (addin_block): Stand und Abdruck des Blocks.
+               "kennzeichen": addin_block.kennzeichen(postfach_schluessel(ident), marked, zusatz)}
     # Dieselbe Zusammensetzung als Text — für Entwürfe im Nur-Text-Format, wo
     # HTML nicht gesetzt werden kann (der Mailweg hängt Text und HTML gleich an).
     text = signature_engine.block_zusammensetzen("", _txt, zusatz)[1] if (sig_html or zusatz) else ""

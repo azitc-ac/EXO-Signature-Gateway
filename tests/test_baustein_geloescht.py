@@ -19,7 +19,8 @@ from test_richtlinienergebnis import anlage  # noqa: E402,F401
 from test_zusatz_doppelt import _senden, _mail  # noqa: E402
 
 KOPF_ZUSATZ = "X-Exo-Sig-Zusatz: banner,disclaimer\r\n"
-KOPF_SIG = "X-Exo-Sig-Kette: 0\r\n"
+# Kette = Wahl des Add-ins bei Antworten, Vorlage = es hat wirklich eine Signatur eingesetzt.
+KOPF_SIG = "X-Exo-Sig-Kette: 0\r\nX-Exo-Sig-Vorlage: abc1234567\r\n"
 BAN = {"slot": "banner", "vorlage": "B", "html": "<p>Zeile eins des Banners</p>", "txt": ""}
 BILD = {"slot": "banner", "vorlage": "B", "html": '<img src="x.png">', "txt": ""}
 

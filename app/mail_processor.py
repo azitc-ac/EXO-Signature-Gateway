@@ -208,6 +208,22 @@ _ADDIN_DIV_RE = re.compile(r"""<div\b[^>]*\bid\s*=\s*["']?(?:x_)?exo-sig-s(?![\w
                            re.IGNORECASE)
 
 
+def _div_spanne(html: str, m: re.Match) -> tuple[int, int] | None:
+    """(Anfang, Ende) des Divs, dessen öffnendes Tag `m` ist, samt verschachtelter
+    Divs — None bei kaputtem HTML: lieber nichts anfassen."""
+    lower = html.lower()
+    pos, tiefe = m.end(), 1
+    while tiefe:
+        auf, zu = lower.find("<div", pos), lower.find("</div>", pos)
+        if zu == -1:
+            return None
+        if auf != -1 and auf < zu:
+            tiefe, pos = tiefe + 1, auf + 4
+        else:
+            tiefe, pos = tiefe - 1, zu + 6
+    return m.start(), pos
+
+
 def _addin_block_spanne(html: str) -> tuple[int, int] | None:
     """(Anfang, Ende) der Signatur des Add-ins (markiert(): Kommentar-Marker um
     `<div id="exo-sig-s">…</div>`) im Verfassenbereich — `None` = keine.
@@ -224,17 +240,7 @@ def _addin_block_spanne(html: str) -> tuple[int, int] | None:
     m = _ADDIN_DIV_RE.search(bereich)
     if not m:
         return None
-    lower = html.lower()
-    pos, tiefe = m.end(), 1
-    while tiefe:
-        auf, zu = lower.find("<div", pos), lower.find("</div>", pos)
-        if zu == -1:
-            return None                      # kaputtes HTML: lieber nichts anfassen
-        if auf != -1 and auf < zu:
-            tiefe, pos = tiefe + 1, auf + 4
-        else:
-            tiefe, pos = tiefe - 1, zu + 6
-    return m.start(), pos
+    return _div_spanne(html, m)
 
 
 def _addin_block_entfernen(html: str) -> str | None:
@@ -267,17 +273,21 @@ def _zusatz_spanne(html: str) -> tuple[int, int] | None:
     m = _ZUSATZ_DIV_RE.search(bereich)
     if not m:
         return None
-    lower = html.lower()
-    pos, tiefe = m.end(), 1
-    while tiefe:
-        auf, zu = lower.find("<div", pos), lower.find("</div>", pos)
-        if zu == -1:
-            return None
-        if auf != -1 and auf < zu:
-            tiefe, pos = tiefe + 1, auf + 4
-        else:
-            tiefe, pos = tiefe - 1, zu + 6
-    return m.start(), pos
+    return _div_spanne(html, m)
+
+
+def zusatz_teil_spanne(html: str, slot: str) -> tuple[int, int] | None:
+    """Spanne von Banner oder Disclaimer des Add-ins (`exo-zusatz-<slot>`) im Verfassenbereich."""
+    grenze = _find_first_quote_wrapper_pos(html)
+    m = re.search(r"""<div\b[^>]*\bid\s*=\s*["']?(?:x_)?exo-zusatz-""" + re.escape(slot)
+                  + r"""(?![\w-])["']?[^>]*>""", html if grenze is None else html[:grenze], re.IGNORECASE)
+    return _div_spanne(html, m) if m else None
+
+
+def steht_im_entwurf(html: str, teil_html: str) -> bool:
+    """Steht der Text von `teil_html` (≥ 80 % der Zeilen) im Verfassenbereich?"""
+    grenze = _find_first_quote_wrapper_pos(html)
+    return _anteil_vorhanden(teil_html, html if grenze is None else html[:grenze])
 
 
 def _anteil_vorhanden(teil_html: str, in_html: str) -> bool:
@@ -317,6 +327,17 @@ def zusatz_im_entwurf(msg: email.message.Message, teile: list[dict],
     spanne = _zusatz_spanne(html) if html else None
     block = html[spanne[0]:spanne[1]] if spanne else ""
     gefunden: dict[str, str] = {}
+    if not html:
+        # Nur-Text-Mail: Der Zusatz steht als Text da oder gar nicht.
+        for t in teile:
+            if _klartext_zeilen(t.get("txt") or "") and text_block_im_entwurf(msg, [t["txt"]]):
+                gefunden[t["slot"]] = "text"
+            elif t["slot"] in kopf:
+                if geloescht is not None:
+                    geloescht.append(t["slot"])
+                if t["slot"] in geloescht_lassen:
+                    gefunden[t["slot"]] = "kopf"
+        return gefunden
     for t in teile:
         if t["slot"] in kopf:
             ohne_text = not text_zeilen(t["html"])

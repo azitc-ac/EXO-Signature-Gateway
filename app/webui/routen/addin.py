@@ -196,10 +196,13 @@ async def addin_compose(request: Request):
     # Angaben aus derselben Quelle, derselbe Baustein, derselbe Tausch-Endpunkt.
     # Das Exchange-Identitätstoken trägt hier ohnehin KNOPF_FORM_PFAD als `aud`.
     import policies
+    import sig_thread
     from webui.routen.addin_verfassen import naa_seitenangaben
     resp = templates.TemplateResponse(request=request, name="addin_compose.html",
                                       context={**naa_seitenangaben(),
-                                               "gateway_signiert": policies.gateway_baut("sig")})
+                                               "gateway_signiert": policies.gateway_baut("sig"),
+                                               "koepfe": {"zusatz": sig_thread.ZUSATZ_KOPF,
+                                                          "hand": sig_thread.HAND_KOPF}})
     resp.headers["Cache-Control"] = _NO_STORE
     return resp
 
@@ -1349,7 +1352,13 @@ async def api_addin_signature(request: Request, email: str, template: str = "",
                  template_name, email)
         return JSONResponse({"marked_html": "", "preview_html": ""})
 
-    marked = markiert(sig_html)
+    # Banner und Disclaimer nach denselben Regeln wie beim automatischen Einsetzen: Der Signaturbereich
+    # wird im Ganzen ersetzt, ohne sie wären sie nach dem Einfügen weg.
+    import addin_block
+    import sig_thread
+    from webui.routen import addin_verfassen as _av
+    ident, _daten, zusatz = await _av.zusatz_zum_einfuegen(email, request)
+    marked = markiert(sig_html) + addin_block.zusatz_html(zusatz)
     # Zu groß für setSignatureAsync: Die Taskpane fügt dann über den ganzen Text
     # ein (body.setAsync, Grenze 1.000.000) statt über den Signaturbereich.
     zu_gross = signatur_zu_gross(marked)
@@ -1360,7 +1369,10 @@ async def api_addin_signature(request: Request, email: str, template: str = "",
     else:
         log.info("Add-in-Aufgabenbereich: Signatur %r für %s geliefert (%d Zeichen)",
                  template_name, email, signatur_laenge(marked))
-    return JSONResponse({"marked_html": marked, "preview_html": sig_html,
+    return JSONResponse({"marked_html": marked,
+                         "preview_html": sig_html + "".join(t["html"] for t in zusatz),
+                         "vorlage_kennung": sig_thread.vorlage_kennung(template_name),
+                         "kennzeichen": addin_block.kennzeichen(_av.postfach_schluessel(ident), marked, zusatz),
                          "zu_gross": zu_gross, "max": OUTLOOK_SIGNATUR_MAX})
 
 

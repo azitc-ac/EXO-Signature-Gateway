@@ -66,8 +66,14 @@ def _abruf(konversation=None):
     req.query_params = {"client": "iOS"}
     if konversation is not None:
         req.query_params["konversation"] = konversation
-    r = asyncio.run(av.verfassen_signatur(req))
-    return json.loads(r.body)
+    return _ohne_kennzeichen(asyncio.run(av.verfassen_signatur(req)))
+
+
+def _ohne_kennzeichen(antwort) -> dict:
+    """Antwort der Route ohne das Kennzeichen des Blocks (Stand und Abdruck, tests/test_umbau_bausteine.py)."""
+    body = json.loads(antwort.body)
+    assert body.pop("kennzeichen", "") or not body["html"]
+    return body
 
 
 def test_erste_antwort_bekommt_die_volle_signatur(antwort):
@@ -557,7 +563,7 @@ def test_kette_des_gateways_mit_antwortvorlage_setzt_die_kurze(anlage, zaehler):
 def _abruf_mit(antwort, **q):
     req = _Req("Bearer " + _token())
     req.query_params = {"client": "iOS", **q}
-    return json.loads(asyncio.run(av.verfassen_signatur(req)).body)
+    return _ohne_kennzeichen(asyncio.run(av.verfassen_signatur(req)))
 
 
 @pytest.fixture

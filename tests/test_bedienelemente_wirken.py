@@ -39,6 +39,10 @@ def test_jedes_kaestchen_wird_ausgelesen():
             gelesen = re.search(
                 r"""getElementById\(\s*['"]{0}['"]\s*\)|['"#]#?{0}['"]""".format(
                     re.escape(kennung)), text.replace(roh, ""))
+            # Schleife über Namen: el('so-' + n), der Name steht als eigene Zeichenkette in der Liste
+            for i, z in enumerate(kennung):
+                if z == "-" and f"'{kennung[:i + 1]}' +" in text and f"'{kennung[i + 1:]}'" in text:
+                    gelesen = True
             if not eigener_handler and not gelesen:
                 zeile = text.count("\n", 0, m.start()) + 1
                 fehler.append(f"{f.name}:{zeile} — Kästchen '{kennung}' wird "

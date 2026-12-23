@@ -685,7 +685,8 @@ def _entscheiden_roh(sender: str, *, in_kette: bool, alle_intern: bool, per_nosi
     if not mailbox_cfg or not (sender_cfg.get("sig") or sender_cfg.get("smime")):
         erg["grund"] = GRUND_NICHT_AKTIV
         return erg
-    if alle_intern and not gateway_signiert_intern(vorlagen):
+    # Im Modus „Add-in“ geht keine Post durchs Gateway: Ob es interne Mails signiert, sagt dort nichts.
+    if alle_intern and not settings_store.addin_modus() and not gateway_signiert_intern(vorlagen):
         erg["grund"] = GRUND_INTERN_UNVERAENDERT
         if vorlagen.get("intern"):
             # Nur zur Anzeige: Diese setzt allein das Verfassen-Add-in.

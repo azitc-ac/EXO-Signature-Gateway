@@ -100,6 +100,12 @@
    "von": 216,
    "auf": 224,
    "grund": "Eine weitere Zeile in der Aktionstabelle (Aktion nogw_durchgereicht); gleich gebaute Tabellenzeile, kein kopierter Code."
+  },
+  {
+   "datei": "app/webui/templates/mailboxes.html",
+   "von": 189,
+   "auf": 255,
+   "grund": "Drei Zuordnungen Vorlagenart → Feld, Auswahl und Beschriftung mit gleicher Form, kein gleicher Ablauf."
   }
  ]
 }

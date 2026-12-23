@@ -94,6 +94,7 @@ CONTEXTVAR_VORGABEN = {
     ("reinject", "_zuletzt"): False,
     ("reinject", "_zuletzt_abgewiesen"): None,
     ("bilanz", "_buch"): None,
+    ("handler", "_relay_einlieferung"): None,
     ("bilanz", "_pause"): False,
     ("gesendete_kopie", "_lauf"): None,
     ("absender_echt", "von_aussen"): False,

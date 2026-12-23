@@ -389,6 +389,7 @@ def laufzeit_quelltext(base: str, testkopie: bool = False) -> str:
     konf = _json.dumps({**_av.naa_konfiguration(), "einstellung": base + EINSTELLUNG_API,
                         "kopf": KOPF, "identkopf": _av.exchange_identitaet.KOPF,
                         "api": base + _av.SIGNATUR_API, "vorlagekopf": sig_thread.VORLAGE_KOPF,
+                        "zusatzkopf": sig_thread.ZUSATZ_KOPF, "handkopf": sig_thread.HAND_KOPF,
                         "laufzeit": base + LAUFZEIT_API, "zaehler": base + ZAEHLER_API, "optionen": base + OPTIONEN_API,
                         "zertifikate": base + _av.ZERTIFIKATE_API,
                         "fassung": config_version(),

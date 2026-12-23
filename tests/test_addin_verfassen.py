@@ -259,6 +259,7 @@ def test_laufzeit_skript_ist_eine_datei_mit_msal_konfig_und_handler(umgebung):
                     "zertifikate": "https://sig.example" + av.ZERTIFIKATE_API,
                     "kettenkopf": "X-Exo-Sig-Kette", "zusatzkopf": "X-Exo-Sig-Zusatz",
                     "textkopf": "X-Exo-Sig-Text", "vorlagekopf": "X-Exo-Sig-Vorlage",
+                    "handkopf": "X-Exo-Sig-Hand",
                     "identkopf": "X-Exchange-Identitaet",
                     "app": "Signatur",          # Abwesenheit aus → App heißt „Signatur“
                     "fassung": config.VERSION, "hinweis_pc": False}

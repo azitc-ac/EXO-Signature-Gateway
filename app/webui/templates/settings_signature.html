@@ -238,7 +238,7 @@
 
   {# Wirkt, sobald das Gateway interne Post signiert: mit dem Schalter darüber ODER mit
      „Interne Signatur auch ohne Add-in“ (policies.gateway_signiert_intern). #}
-  <div class="settings-row" id="intern-behaelt-zeile"{% if not (s.SIGN_INTERNAL_ONLY_MAIL or s.INTERN_OHNE_ADDIN) %} hidden{% endif %}>
+  <div class="settings-row" id="intern-behaelt-zeile"{% if not (addin_modus or s.SIGN_INTERNAL_ONLY_MAIL or s.INTERN_OHNE_ADDIN) %} hidden{% endif %}>
     <label for="intern-behaelt">Banner und Disclaimer in internen Mails</label>
     <div class="settings-control">
       <select id="intern-behaelt">
@@ -635,7 +635,7 @@ async function saveSignatur() {
 // Die Regelprüfung bleibt sichtbar, solange eine Empfängerbedingung im Weg steht.
 function internZeigen() {
   const an = document.getElementById('sign-internal-only').checked || document.getElementById('intern-ohne-addin').checked;
-  document.getElementById('intern-behaelt-zeile').hidden = !an;
+  document.getElementById('intern-behaelt-zeile').hidden = !an && !{{ addin_modus|tojson }};   // Modus „Add-in“: gilt immer
   document.getElementById('regel-bedingung').hidden = !an && document.getElementById('regel-bedingung-entfernen').hidden;
 }
 

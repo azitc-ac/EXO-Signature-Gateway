@@ -117,6 +117,11 @@ TEXT_KOPF = "X-Exo-Sig-Text"
 VORLAGE_KOPF = "X-Exo-Sig-Vorlage"
 
 
+# Im Aufgabenbereich von Hand gewählte Vorlage (Kennung wie oben). Ändern sich danach nur Banner
+# oder Disclaimer, setzen die Add-ins diese Vorlage wieder ein, nicht die der Richtlinie.
+HAND_KOPF = "X-Exo-Sig-Hand"
+
+
 def vorlage_kennung(name: str) -> str:
     """Kurze, neutrale Kennung einer Vorlage ('' ohne Namen)."""
     return hashlib.sha256(name.encode("utf-8")).hexdigest()[:10] if name else ""
@@ -129,6 +134,13 @@ def addin_wahl(msg) -> bool | None:
     return True if wert == "1" else False if wert == "0" else None
 
 
+def addin_signatur_gesetzt(msg) -> bool:
+    """Hat das Verfassen-Add-in wirklich eine Signatur eingesetzt? `X-Exo-Sig-Kette` allein belegt das
+    nicht: Der Kopf nennt nur seine Wahl bei Antworten und steht auch da, wenn es keine Signatur
+    setzt. `X-Exo-Sig-Vorlage` schreibt es erst nach dem Einsetzen."""
+    return bool((msg.get(VORLAGE_KOPF) or "").strip())
+
+
 def addin_text(msg) -> bool:
     """Hat das Add-in den Text-Block in einen Nur-Text-Entwurf gesetzt?"""
     return (msg.get(TEXT_KOPF) or "").strip() == "1"
@@ -136,7 +148,7 @@ def addin_text(msg) -> bool:
 
 def addin_zusatz(msg) -> set[str]:
     """Zusätze, die das Add-in laut Kopf gesetzt hat (leer = kein Kopf)."""
-    wert = (msg.get(ZUSATZ_KOPF) or "").lower()
+    wert = (msg.get(ZUSATZ_KOPF) or "").split(";", 1)[0].lower()      # dahinter: addin_block.kennzeichen
     return {t.strip() for t in wert.split(",") if t.strip() in ("banner", "disclaimer")}
 
 

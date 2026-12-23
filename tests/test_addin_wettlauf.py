@@ -73,7 +73,7 @@ def test_eingefuegt_wird_was_beim_klick_in_der_vorschau_stand():
     noch den Suchanker des laufenden Ersetzens austauschen."""
     q = _quelle()
     klick = q[q.index("function replaceSig"):q.index("function _sigSetzen")]
-    assert "var html = _markedSig, probe = _sigTextProbe, zuGross = _zuGross;" in klick
+    assert "var html = _markedSig, probe = _sigTextProbe, zuGross = _zuGross, abruf = _abrufZu;" in klick
     setzen = q[q.index("function _sigSetzen"):q.index("function _einfuegenGescheitert")]
-    for fremd in ("_markedSig", "_sigTextProbe", "_zuGross"):
+    for fremd in ("_markedSig", "_sigTextProbe", "_zuGross", "_abrufZu"):
         assert fremd not in setzen, f"{fremd} wird erst nach dem Klick gelesen"

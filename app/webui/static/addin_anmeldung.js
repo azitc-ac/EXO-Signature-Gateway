@@ -216,7 +216,161 @@ var ExoAnmeldung = (function () {
     }).then(function (r) { return r && r.ok ? r.json() : null; });
   }
 
+  // Zu `<div ...>` ab Position `ab` (direkt hinter dem öffnenden Tag) das Ende des
+  // zugehörigen `</div>` — verschachtelte Divs mitgezählt; -1 bei kaputtem HTML.
+  function divEnde(lower, ab) {
+    var pos = ab, tiefe = 1;
+    while (tiefe) {
+      var auf = lower.indexOf('<div', pos), zu = lower.indexOf('</div>', pos);
+      if (zu === -1) return -1;
+      if (auf !== -1 && auf < zu) { tiefe++; pos = auf + 4; } else { tiefe--; pos = zu + 6; }
+    }
+    return pos;
+  }
+
+  // Von-Adresse des Entwurfs (Mailbox 1.7) — weicht sie vom angemeldeten
+  // Nutzer ab, schreibt jemand aus einem geteilten Postfach. Fehlt die
+  // Schnittstelle oder scheitert sie: leer, alles wie bisher.
+  function vonHolen(item) {
+    if (!item.from || typeof item.from.getAsync !== 'function') return Promise.resolve('');
+    return asynk(function (cb) { item.from.getAsync(cb); })
+      .then(function (v) { return (v && v.emailAddress) || ''; }, function () { return ''; });
+  }
+
+  // Betreff und Empfänger des Entwurfs — Rückfall, wenn Outlook keine
+  // conversationId liefert (iOS im Antwortentwurf). Fehlt eine API oder
+  // scheitert sie, bleibt der Wert leer; das Gateway kommt damit zurecht.
+  function feld(obj, umwandeln) {
+    if (!obj || typeof obj.getAsync !== 'function') return Promise.resolve('');
+    return asynk(function (cb) { obj.getAsync(cb); }).then(umwandeln, function () { return ''; });
+  }
+
+  function adressliste(v) {
+    return (v || []).map(function (e) { return e.emailAddress; }).filter(Boolean)
+      .slice(0, 20).join(',');
+  }
+
+  function antwortAngaben(item, art) {
+    return Promise.all([
+      feld(item.subject, function (v) { return String(v || ''); }),
+      feld(item.to, adressliste),
+      // Cc unterscheidet „Allen antworten“ auf die eigene Mail von „Antworten“
+      // auf die des Empfängers. null = nicht lesbar (dann zählt nur An).
+      item.cc && typeof item.cc.getAsync === 'function'
+        ? asynk(function (cb) { item.cc.getAsync(cb); }).then(adressliste, function () { return null; })
+        : Promise.resolve(null)
+    ]).then(function (w) {
+      // inReplyTo (Mailbox 1.14) nennt die beantwortete Mail genau; wo es
+      // fehlt (Outlook mobil bis 1.5), schätzt das Gateway aus den übrigen Angaben.
+      var bezug = '';
+      try { bezug = item.inReplyTo || ''; } catch (e) { /* ältere Clients */ }
+      return { art: art, bezug: bezug, konversation: item.conversationId || '',
+               betreff: w[0], an: w[1], cc: w[2] };
+    });
+  }
+
+  // Die Angaben zur beantworteten Mail als Teil der Abfrage ('' bei einer neuen Mail).
+  function antwortAdresse(antwort) {
+    if (!antwort) return '';
+    var a = '&art=' + encodeURIComponent(antwort.art);
+    if (antwort.bezug) a += '&bezug=' + encodeURIComponent(antwort.bezug);
+    if (antwort.konversation) a += '&konversation=' + encodeURIComponent(antwort.konversation);
+    if (antwort.betreff) a += '&betreff=' + encodeURIComponent(antwort.betreff.slice(0, 255));
+    if (antwort.an) a += '&an=' + encodeURIComponent(antwort.an);
+    if (antwort.cc !== null) a += '&cc=' + encodeURIComponent(antwort.cc);
+    return a;
+  }
+
+  // ── Der eingesetzte Block (Signatur, Banner, Disclaimer) ───────────────────
+  // Gegenstück zu addin_block.py: Kennzeichen im Kopf lesen und prüfen, ob der Block im Entwurf noch
+  // unverändert dasteht. Verglichen werden nur Buchstaben und Ziffern des sichtbaren Textes; Tags,
+  // Leerraum und Sonderzeichen schreibt jeder Client um.
+  var block = (function () {
+    // Ab hier beginnt das Zitat einer Antwort (dieselben Merkmale wie in addin_compose.html, _QUOTE_RES).
+    var ZITAT = new RegExp('<blockquote\\b|<div\\b[^>]*(?:\\bid\\s*=\\s*["\']?(?:x_)?(?:divrplyfwdmsg|divfwdmsg)|' +
+      '\\bclass\\s*=\\s*["\'][^"\']*(?:gmail_quote|yahoo_quoted|moz-cite-prefix)|' +
+      'style\\s*=\\s*["\'][^"\']*border-top\\s*:\\s*solid)', 'i');
+
+    function kern(html) {
+      return String(html || '').replace(/<!--[\s\S]*?-->/g, '').replace(/<(style|script)\b[\s\S]*?<\/\1>/gi, '')
+        .replace(/<[^>]*>/g, '').replace(/&#?[A-Za-z0-9_]+;/g, '').replace(/[^A-Za-z0-9]+/g, '');
+    }
+
+    // Wert eines Feldes aus dem Kennzeichen „banner; stand=…; block=…“.
+    function angabe(wert, name) {
+      var felder = String(wert || '').split(';');
+      for (var i = 1; i < felder.length; i++) {
+        var f = felder[i].trim();
+        if (f.indexOf(name + '=') === 0) return f.slice(name.length + 1).trim();
+      }
+      return '';
+    }
+
+    // Steht ein Textstück mit diesem Abdruck („Länge-Prüfwert“) irgendwo in `k`? Gleitendes Fenster.
+    function enthaelt(k, abdruck) {
+      var n = parseInt(abdruck, 10), ziel = parseInt(String(abdruck).split('-')[1], 16), M = 2147483647;
+      if (!(n > 0) || k.length < n) return false;
+      var h = 0, hoch = 1, i;
+      for (i = 0; i < n; i++) { h = (h * 257 + k.charCodeAt(i)) % M; if (i) hoch = (hoch * 257) % M; }
+      for (i = n; ; i++) {
+        if (h === ziel) return true;
+        if (i >= k.length) return false;
+        // hoch·Zeichen bleibt unter 2^38, der Rest unter 2^40: genau in 53 Bit.
+        h = (h - (hoch * k.charCodeAt(i - n)) % M + M) % M;
+        h = (h * 257 + k.charCodeAt(i)) % M;
+      }
+    }
+
+    function zitatAb(html) { var z = html.search(ZITAT); return z < 0 ? html.length : z; }
+
+    function steht(html, abdruck) {
+      var eigen = html.slice(0, zitatAb(html));
+      // Outlook im Web hält die Signatur in div#Signature. Steht dort mehr als unser Block, hat jemand
+      // hineingeschrieben; beim Neusetzen ginge das verloren.
+      var h = /<div\b[^>]*\bid\s*=\s*["']?Signature(?![\w-])["']?[^>]*>/i.exec(eigen);
+      if (h) {
+        var ende = divEnde(eigen.toLowerCase(), h.index + h[0].length);
+        if (ende < 0) return false;
+        eigen = eigen.slice(h.index, ende);
+      }
+      var k = kern(eigen);
+      if (parseInt(abdruck, 10) === 0) {                    // Block ohne Text: nur Bild
+        return /\bid\s*=\s*["']?(?:x_)?exo-(?:sig|zusatz)-s(?![\w-])/i.test(eigen) && /<img\b/i.test(eigen) && (!h || !k);
+      }
+      return (!h || k.length === parseInt(abdruck, 10)) && enthaelt(k, abdruck);
+    }
+
+    // Promise<bool>. Ohne Lese-API gilt auf dem Handy der Signaturbereich als unberührt (Outlook ersetzt dort
+    // nur ihn), sonst im Zweifel nein.
+    function unveraendert(item, abdruck, mobil) {
+      if (!abdruck) return Promise.resolve(false);
+      if (!item.body || typeof item.body.getAsync !== 'function') return Promise.resolve(!!mobil);
+      return asynk(function (cb) { item.body.getAsync(Office.CoercionType.Html, cb); })
+        .then(function (html) { return typeof html === 'string' && steht(html, abdruck); },
+              function () { return !!mobil; });
+    }
+
+    // Köpfe am Entwurf → {wert: Kennzeichen, hand: Kennung der von Hand gewählten Vorlage, vorlage}; ohne API leer.
+    function lesen(item, konf) {
+      var leer = { wert: '', hand: '', vorlage: '' };
+      if (!item.internetHeaders || typeof item.internetHeaders.getAsync !== 'function' || !konf.zusatzkopf) {
+        return Promise.resolve(leer);
+      }
+      var namen = [konf.zusatzkopf, konf.handkopf, konf.vorlagekopf].filter(Boolean);
+      return asynk(function (cb) { item.internetHeaders.getAsync(namen, cb); }).then(function (w) {
+        w = w || {};
+        var hand = String(w[konf.handkopf] || '');
+        return { wert: String(w[konf.zusatzkopf] || ''), hand: hand === 'nein' ? '' : hand,
+                 vorlage: String(w[konf.vorlagekopf] || '') };
+      }, function () { return leer; });
+    }
+
+    return { kern: kern, angabe: angabe, zitatAb: zitatAb, steht: steht, unveraendert: unveraendert, lesen: lesen };
+  }());
+
   return { erstelle: erstelle, zertifikatText: zertifikatText, hinweisSetzen: hinweisSetzen,
            zertifikateAbruf: zertifikateAbruf, asynk: asynk, naaUnterstuetzt: naaUnterstuetzt,
-           exchangeRueckfall: exchangeRueckfall, empfaengerListe: empfaengerListe };
+           exchangeRueckfall: exchangeRueckfall, empfaengerListe: empfaengerListe,
+           feld: feld, vonHolen: vonHolen, antwortAngaben: antwortAngaben, antwortAdresse: antwortAdresse,
+           divEnde: divEnde, block: block };
 }());

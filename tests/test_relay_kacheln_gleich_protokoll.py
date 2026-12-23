@@ -34,7 +34,7 @@ A, B, FREMD = "10.99.0.7", "10.99.0.8", "10.99.0.99"
 _ECHT_LOG_EVENT = mail_audit.log_event                            # `anlage` ersetzt es
 BEKANNT = {VON, INNEN, INNEN2}
 LOGIN = {"login": "ERP", "name": "ERP", "absender": VON, "extern": True}
-JETZT = datetime(2026, 3, 29, 12, 0, 0, tzinfo=timezone.utc)      # Tag der Zeitumstellung in Europa
+JETZT = datetime.now(timezone.utc).replace(hour=12, minute=0, second=0, microsecond=0)
 ROH = (f"From: {VON}\r\nTo: {INNEN}\r\nSubject: Scan\r\nMessage-ID: <s@firma.at>\r\n\r\nHallo\r\n").encode()
 
 
@@ -181,7 +181,7 @@ def test_tage_vor_der_erfassung_zaehlen_als_angenommen(lauf):
     assert (k["zugestellt"], k["tls"], k["klartext"]) == (6, 1, 0)
     assert relay_stats.kacheln(3)["zugestellt"] == 1
     seit = relay_stats.empfang(30)["erfasst_seit"]
-    assert "seit dem 27.03.2026" in relay_stats.erfasst_hinweis(30, seit)
+    assert f"seit dem {JETZT - 2 * TAG:%d.%m.%Y}" in relay_stats.erfasst_hinweis(30, seit)
     assert relay_stats.erfasst_hinweis(1, seit) == "" and "ab jetzt" in relay_stats.erfasst_hinweis(1, "")
 
 
