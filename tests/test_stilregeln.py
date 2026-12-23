@@ -125,7 +125,7 @@ def test_seitenbreite_je_seitentyp():
     vorlagen = Path(__file__).resolve().parent.parent / "app" / "webui" / "templates"
     klasse = {p.name: m[1] for p in vorlagen.glob("*.html")
               if (m := re.search(r"block main_klasse %\}(\w+)\{%", p.read_text("utf-8")))}
-    assert {n for n, k in klasse.items() if k == "weit"} == {"mails.html", "log.html", "relay.html"}
+    assert {n for n, k in klasse.items() if k == "weit"} == {"mails.html", "log.html", "relay.html", "aenderungen.html"}
     assert {n for n, k in klasse.items() if k == "mittel"} == {"mailboxes.html", "template_editor.html"}
     assert set(klasse.values()) == {"weit", "mittel"}
     assert re.search(r"main\.mittel \{ max-width: 1280px", (vorlagen / "base.html").read_text("utf-8"))

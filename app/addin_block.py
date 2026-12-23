@@ -38,6 +38,7 @@ _TAG = re.compile(r"<[^>]*>")
 _ENTITAET = re.compile(r"&#?[A-Za-z0-9_]+;")
 _REST = re.compile(r"[^A-Za-z0-9]+")
 _MODUL = 2147483647
+NACHGETRAGEN = "nachgetragen"       # nur intern: Kennung ergänzt, der Abgleich beginnt von vorn
 
 
 def kern(html: str) -> str:
@@ -126,8 +127,43 @@ def _nur_die_teile(msg: email.message.Message, block_html: str) -> set[str]:
     return set(slots) if slots and pos == len(k) else set()
 
 
+def _element_mit(html: str, ab: str, bilder: set[str]) -> tuple[int, int] | None:
+    """Äußerstes Element (Tabelle, Bereich, Absatz), dessen Text genau diesen Abdruck hat; bei einem Banner ohne Text
+    das äußerste, das nur seine Bilder enthält. Ein Element hat sichere Grenzen, ein Textstück nicht."""
+    for m in re.finditer(r"<(table|div|p)\b[^>]*>", html, re.I):
+        tiefe, ende = 0, -1
+        for t in re.finditer(rf"<(/?){m[1]}\b[^>]*>", html[m.start():], re.I):
+            tiefe += -1 if t[1] else 1
+            if tiefe == 0:
+                ende = m.start() + t.end()
+                break
+        if ende < 0:
+            continue
+        teil = html[m.start():ende]
+        if ab and not ab.startswith("0-"):
+            passt = abdruck(teil) == ab
+        else:
+            passt = not kern(teil) and bool(_bildnamen(teil)) and _bildnamen(teil) <= bilder
+        if passt:
+            return m.start(), ende
+    return None
+
+
+def _kennung_nachtragen(msg: email.message.Message, spanne: tuple[int, int]) -> None:
+    """Den Banner im HTML-Teil wieder in seinen Bereich setzen, als hätte der Client ihn nie entfernt."""
+    for teil in msg.walk():
+        if teil.get_content_type() == "text/html" and not teil.is_multipart():
+            zeichensatz = teil.get_content_charset() or "utf-8"
+            html = (teil.get_payload(decode=True) or b"").decode(zeichensatz, errors="replace")
+            mail_processor._set_part_payload(teil, html[:spanne[0]] + teil_markiert("banner", html[spanne[0]:spanne[1]])
+                                             + html[spanne[1]:], zeichensatz)
+            return
+
+
 def _ohne_kennung(msg: email.message.Message, html: str, ab: str, namen: set[str], user, disclaimer: bool) -> str:
-    """`banner_abgleichen` für einen Banner, dessen eigene Kennung (`exo-zusatz-banner`) der Client entfernt hat."""
+    """`banner_abgleichen` für einen Banner, dessen eigene Kennung (`exo-zusatz-banner`) der Client entfernt hat.
+    Outlook classic tut das beim Senden mit einem Banner aus einer Tabelle; Signatur und Disclaimer behalten ihre
+    (tests/daten/outlook_classic_kampagnenbanner.html)."""
     huelle = mail_processor._zusatz_spanne(html)
     if huelle:
         slots = _nur_die_teile(msg, html[huelle[0]:huelle[1]])
@@ -137,8 +173,12 @@ def _ohne_kennung(msg: email.message.Message, html: str, ab: str, namen: set[str
             return "entfernt"
     grenze = mail_processor._find_first_quote_wrapper_pos(html)
     bereich = html if grenze is None else html[:grenze]
-    da = enthaelt(bereich, ab)
     vorlagen = [signature_engine.render_zusatz(user, n)[0] for n in sorted(namen - {""})]
+    spanne = _element_mit(bereich, ab, set().union(*(_bildnamen(v) for v in vorlagen), set()))
+    if spanne:
+        _kennung_nachtragen(msg, spanne)
+        return NACHGETRAGEN
+    da = enthaelt(bereich, ab)
     da = da or any(mail_processor.steht_im_entwurf(html, v) for v in vorlagen)
     if not da and (not ab or ab.startswith("0-")):            # nur Bild
         da = bool(_bildnamen(bereich) & set().union(*(_bildnamen(v) for v in vorlagen), set()))
@@ -229,7 +269,8 @@ def banner_abgleichen(msg: email.message.Message, gueltig: dict | None, regulaer
         return "belassen"
     spanne = mail_processor.zusatz_teil_spanne(html, "banner")
     if not spanne:
-        return _ohne_kennung(msg, html, ab, {_name_zur_kennung(kennung)}, user, bool(disclaimer)) if kennung else ""
+        erg = _ohne_kennung(msg, html, ab, {_name_zur_kennung(kennung)}, user, bool(disclaimer)) if kennung else ""
+        return banner_abgleichen(msg, gueltig, regulaer, user, disclaimer) if erg == NACHGETRAGEN else erg
     teil = html[spanne[0]:spanne[1]]
     if not kern(teil) and "<img" not in teil.lower():
         return ""                                             # leer: gelöscht

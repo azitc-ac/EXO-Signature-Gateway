@@ -140,7 +140,7 @@ def test_mails_nur_fuer_die_verwaltung(db, monkeypatch):
 def test_protokolle_haben_eine_gemeinsame_reiterleiste():
     nav = (VORLAGEN / "_nav_protokolle.html").read_text("utf-8")
     adressen = re.findall(r'^  \("\w+", "([^"]+)"', nav, re.M)
-    assert adressen == ["/mails", "/log/warteschlange", "/log", "/log/dmarc"]
+    assert adressen == ["/mails", "/log/warteschlange", "/log/aenderungen", "/log", "/log/dmarc"]
     for datei, aktiv in (("mails.html", "mails"), ("log.html", "technik"), ("warteschlange.html", "warteschlange"), ("dmarc.html", "dmarc")):
         t = (VORLAGEN / datei).read_text("utf-8")
         assert '{% include "_nav_protokolle.html" %}' in t and f"nav_aktiv = '{aktiv}'" in t, datei

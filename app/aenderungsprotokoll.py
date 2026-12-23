@@ -24,7 +24,7 @@ import time
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Callable, Iterable
+from typing import Callable
 
 log = logging.getLogger(__name__)
 
@@ -179,8 +179,8 @@ def _schreiben(zeilen: list[tuple]) -> bool:
                 with con:
                     if _luecke["anzahl"]:
                         con.execute(f"INSERT INTO aenderung ({_SPALTEN}) VALUES ({','.join('?' * 15)})",
-                                    _zeile(Vorgang(SYSTEM), "Protokoll", f"Einträge fehlen: {_luecke['anzahl']} seit "
-                                           f"{_luecke['seit']}, das Protokoll ließ sich nicht schreiben"))
+                                    _zeile(Vorgang(SYSTEM), "Protokoll", f"Einträge fehlen: {_luecke['anzahl']}, "
+                                           "das Protokoll ließ sich zuvor nicht schreiben"))
                     con.executemany(f"INSERT INTO aenderung ({_SPALTEN}) VALUES ({','.join('?' * 15)})", zeilen)
             finally:
                 con.close()
@@ -188,7 +188,7 @@ def _schreiben(zeilen: list[tuple]) -> bool:
             return True
         except Exception as exc:                              # noqa: BLE001 — eine Änderung scheitert nie am Protokoll
             if not _luecke["anzahl"]:
-                _luecke["seit"] = datetime.now(timezone.utc).strftime("%d.%m.%Y %H:%M UTC")
+                _luecke["seit"] = _zeit()
             _luecke["anzahl"] += len(zeilen)
             log.error("Änderungsprotokoll: %d Eintrag/Einträge nicht geschrieben: %s", len(zeilen), exc)
             return False
@@ -264,7 +264,7 @@ def _buendel_sichern(b: dict) -> None:
 
 
 def luecke() -> dict:
-    """{"anzahl", "seit"} der Einträge, die sich gerade nicht schreiben lassen."""
+    """{"anzahl", "seit" (UTC, ISO)} der Einträge, die sich gerade nicht schreiben lassen."""
     with _lock:
         return dict(_luecke)
 
@@ -339,13 +339,12 @@ def aufraeumen(tage: int) -> int:
 
 def einspielen(quelle: Path | str) -> int:
     """Einträge aus der Datei eines Backups übernehmen, die hier fehlen. Vorhandene bleiben unverändert."""
-    fremd = sqlite3.connect(f"file:{quelle}?mode=ro", uri=True)
+    fremd = sqlite3.connect(Path(quelle).resolve().as_uri() + "?mode=ro", uri=True)
     try:
-        zeilen: Iterable = fremd.execute(f"SELECT {_SPALTEN} FROM aenderung ORDER BY id").fetchall()
-        ids = [r[0] for r in fremd.execute("SELECT ts FROM aenderung ORDER BY id")]
+        zeilen = fremd.execute(f"SELECT {_SPALTEN} FROM aenderung ORDER BY id").fetchall()
     finally:
         fremd.close()
-    if not ids:
+    if not zeilen:
         return 0
     with _lock:
         con = _verbinden()

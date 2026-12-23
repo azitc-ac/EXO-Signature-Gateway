@@ -1,5 +1,10 @@
 {
  "app/ablehnung.py": {},
+ "app/aenderungen_routen.py": {
+  "<modul>": [
+   "einstellung"
+  ]
+ },
  "app/config.py": {
   "<modul>": [
    "einstellung",

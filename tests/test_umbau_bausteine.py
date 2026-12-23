@@ -162,13 +162,21 @@ def test_baut_nur_das_addin_bleibt_der_eingesetzte(kampagne):
     assert _namen(aus) == ["StdSig", "Alt", "StdDis"]
 
 
+@pytest.fixture
+def warnungen(monkeypatch):
+    """Direkt am Modul: `caplog` hängt daran, was andere Tests an der Protokollierung umgestellt haben."""
+    aus = []
+    monkeypatch.setattr(addin_block.log, "warning", lambda text, *a: aus.append(text % a if a else text))
+    return aus
+
+
 @pytest.mark.parametrize("kopf", [True, False])
-def test_veraenderter_banner_bleibt_und_bekommt_keinen_zweiten(kampagne, kopf, caplog):
+def test_veraenderter_banner_bleibt_und_bekommt_keinen_zweiten(kampagne, kopf, warnungen):
     html, k = _entwurf(_teil("banner", "Alt"), kopf=kopf)
     html = html.replace("<p>[Alt]</p>", "<p>[Alt]</p><p>Bitte beachte unsere Urlaubszeiten</p>")
     _, aus = _versenden(kampagne, html, k)
     assert "Urlaubszeiten" in aus and "StdBan" not in aus and "Alt" in aus
-    assert "BANNER:" in caplog.text
+    assert any("BANNER:" in w for w in warnungen)
 
 
 def test_unbekannter_banner_mit_passendem_abdruck_wird_ersetzt(kampagne):
@@ -210,11 +218,68 @@ def test_innere_kennung_verloren_wird_trotzdem_getauscht(kampagne, schwieriger_b
     assert _namen(aus) == ["StdSig", "StdBan", "StdDis"] and "Halle 5" not in aus and "alt.png" not in aus
 
 
-def test_alle_kennungen_verloren_nie_ein_zweiter_banner(kampagne, schwieriger_banner, caplog):
+TABELLE = ('<table class=MsoNormalTable border=0><tr><td><p class=MsoNormal>&#128640; Neu im Blog</p>'
+           '<table><tr><td><a href="https://firma.example/blog">Lesen</a></td></tr></table></td></tr></table>')
+
+
+@pytest.mark.parametrize("banner", [TABELLE, '<table><tr><td><img src="https://firma.example/alt.png"></td></tr></table>'],
+                         ids=["Text", "nur Bild"])
+@pytest.mark.parametrize("kampagne_aktiv", [False, True], ids=["Kampagne zu Ende", "Kampagne begonnen"])
+def test_classic_verliert_die_kennung_um_eine_tabelle(kampagne, monkeypatch, banner, kampagne_aktiv):
+    """Classic verwirft beim Senden die Bereiche um einen Banner aus einer Tabelle: Er steht nackt hinter der Signatur,
+    der Disclaimer behält seine Kennung. Getauscht wird trotzdem, genau einmal, und der Banner bleibt vor dem Disclaimer."""
+    echt = signature_engine.render
+    monkeypatch.setattr(signature_engine, "render", lambda u, template_name=None, **kw:
+                        (banner, "") if template_name == "Alt" else echt(u, template_name, **kw))
+    html, k = _entwurf(_teil("banner", "Alt", banner), _teil("disclaimer", "StdDis"))
+    dis = addin_block.teil_markiert("disclaimer", _teil("disclaimer", "StdDis")["html"])
+    nackt = html[:html.index("<!-- exo-zusatz") if "<!-- exo-zusatz" in html else html.index('<div id="exo-zusatz-s"')] + banner + dis
+    assert "exo-zusatz-banner" not in nackt and "exo-zusatz-disclaimer" in nackt
+    if kampagne_aktiv:
+        kampagne["TEMPLATE_POLICIES"] = {**kampagne["TEMPLATE_POLICIES"], "banner": "NeuBan"}
+    _, aus = _versenden(kampagne, nackt, k)
+    assert _namen(aus) == ["StdSig", "NeuBan" if kampagne_aktiv else "StdBan", "StdDis"]
+    assert "Neu im Blog" not in aus and "alt.png" not in aus
+    # Hineingeschrieben: bleibt, und kein zweiter kommt dazu.
+    if banner == TABELLE:
+        _, aus = _versenden(kampagne, nackt.replace("Neu im Blog", "Neu im Blog, schau mal"), k)
+        assert "schau mal" in aus
+
+
+def test_echtes_html_aus_outlook_classic(kampagne, monkeypatch):
+    """Echtes HTML aus Outlook classic mit dem Banner einer beendeten Kampagne."""
+    from pathlib import Path
+    html = (Path(__file__).parent / "daten" / "outlook_classic_kampagnenbanner.html").read_text("utf-8")
+    vorlage = ('<table><tr><td>&#128640; <b>Neu im Contoso-Blog:</b> Tipps rund um sichere E-Mail &mdash; '
+               '<a href="https://contoso.example/blog">jetzt lesen</a>.</td></tr></table>')
+    echt = signature_engine.render
+    monkeypatch.setattr(signature_engine, "render", lambda u, template_name=None, **kw:
+                        (vorlage, "") if template_name == "Alt" else echt(u, template_name, **kw))
+    _, k = _entwurf(_teil("banner", "Alt", vorlage))
+    assert "exo-zusatz-banner" not in html and "exo-zusatz-disclaimer" in html
+    _, aus = _versenden(kampagne, html, k)
+    assert "Contoso-Blog" not in aus and aus.count("[StdBan]") == 1
+    assert "Max Mustermann" in aus and "Diese Nachricht kann vertrauliche" in aus and aus.count("cid:image001") == 1
+
+
+def test_bild_der_signatur_ist_nicht_der_banner(kampagne, monkeypatch):
+    banner = '<table><tr><td><img src="https://firma.example/alt.png"></td></tr></table>'
+    logo = '<table><tr><td><img src="https://firma.example/logo.png"></td></tr></table>'
+    echt = signature_engine.render
+    monkeypatch.setattr(signature_engine, "render", lambda u, template_name=None, **kw:
+                        (banner, "") if template_name == "Alt" else echt(u, template_name, **kw))
+    html, k = _entwurf(_teil("banner", "Alt", banner))
+    nackt = html[:html.index("<!-- exo-zusatz")].replace("<p>[StdSig]</p>", logo + "<p>[StdSig]</p>") + banner
+    _, aus = _versenden(kampagne, nackt, k)
+    assert (aus.count("logo.png"), aus.count("alt.png"), aus.count("StdBan")) == (1, 0, 1)
+
+
+def test_alle_kennungen_verloren_nie_ein_zweiter_banner(kampagne, schwieriger_banner, warnungen):
     html, k = _entwurf(_teil("banner", "Alt", schwieriger_banner))
-    ohne = _ohne_ids(html, "exo-zusatz-banner", "exo-zusatz-s")
+    # Auch die Bereiche selbst sind weg: Der Banner liegt lose zwischen dem übrigen Text, ohne sichere Grenzen.
+    ohne = html[:html.index("<!-- exo-zusatz")] + schwieriger_banner
     _, aus = _versenden(kampagne, ohne, k)
-    assert schwieriger_banner in aus and "StdBan" not in aus and "BANNER:" in caplog.text
+    assert schwieriger_banner in aus and "StdBan" not in aus and any("BANNER:" in w for w in warnungen)
     _, aus = _versenden(kampagne, ohne.replace(schwieriger_banner, ""), k)          # wirklich gelöscht
     assert "StdBan" in aus
 
@@ -224,14 +289,15 @@ def test_innere_kennung_verloren_und_hineingeschrieben_bleibt(kampagne, hinter):
     html, k = _entwurf(_teil("banner", "Alt", KURZ["Alt"]), _teil("disclaimer", "StdDis"))
     html = _ohne_ids(html, "exo-zusatz-banner", "exo-zusatz-disclaimer").replace(hinter, hinter + "<p>Komm vorbei</p>")
     _, aus = _versenden(kampagne, html, k)
-    assert "Komm vorbei" in aus and "StdBan" not in aus
+    # Mitten im Banner: Er bleibt. Hinter dem Disclaimer: Der Banner ist unberührt und wird getauscht.
+    assert "Komm vorbei" in aus and ("StdBan" in aus) == (hinter != "Halle 5</p>")
 
 
 def test_disclaimer_nur_vom_addin_geht_beim_tausch_nicht_verloren(kampagne):
     kampagne["BAUSTEIN_DISCLAIMER_GATEWAY"] = False
     html, k = _entwurf(_teil("banner", "Alt", KURZ["Alt"]), _teil("disclaimer", "StdDis"))
     _, aus = _versenden(kampagne, _ohne_ids(html, "exo-zusatz-banner", "exo-zusatz-disclaimer"), k)
-    assert aus.count("StdDis") == 1 and "StdBan" not in aus
+    assert aus.count("StdDis") == 1 and aus.count("StdBan") == 1 and "Halle 5" not in aus
 
 
 def test_umgebrochener_gueltiger_banner_gilt_nicht_als_geloescht(kampagne, monkeypatch):

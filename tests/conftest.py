@@ -89,6 +89,7 @@ def _ews_zuordnung_datenbank(tmp_path, monkeypatch):
 # derselbe Worker zuvor bekam. Jede ContextVar der Anwendung muss hier stehen
 # (tests/test_contextvars_zuruecksetzen.py).
 CONTEXTVAR_VORGABEN = {
+    ("aenderungsprotokoll", "_jetzt"): None,
     ("reinject", "_eingereiht"): None,
     ("ews_organisation", "_aktuell"): None,
     ("reinject", "_zuletzt"): False,

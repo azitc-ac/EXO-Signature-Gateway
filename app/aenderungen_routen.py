@@ -10,15 +10,7 @@ Jede Route, die nicht nur liest, steht hier genau einmal (tests/test_aenderungsp
 """
 from __future__ import annotations
 
-import re
-from typing import NamedTuple
-
-
-class R(NamedTuple):
-    bereich: str
-    satz: str
-    felder: tuple[str, ...] = ()
-
+from aenderungen_web import R, Tabelle
 
 EINSTELLUNGEN = "Einstellungen"
 _VORSCHAU = "Vorschau oder Prüfung, ändert nichts"
@@ -299,43 +291,7 @@ ROUTEN: dict[str, R | str] = {
     "POST /api/watchdog/heartbeat": _MESSUNG,
 }
 
-# GET-Routen, die trotzdem etwas ändern — dieselbe Pflicht, siehe Test.
-SCHREIBENDE_GET: dict[str, R | str] = {
-    "GET /auth/callback": _ANMELDUNG,
-}
-
-
-def _muster(pfad: str) -> re.Pattern:
-    return re.compile("^" + re.sub(r"\\\{(\w+)\\\}", r"(?P<\1>[^/]+)", re.escape(pfad)) + "$")
-
-
-# Feste Adressen vor solchen mit Platzhaltern: „/admin/auftrag/{k}“ ist nicht „/admin/{token}“.
-_NACH_METHODE: dict[str, list[tuple[re.Pattern, R | str]]] = {}
-for _k, _e in sorted(ROUTEN.items(), key=lambda t: t[0].count("{")):
-    _m, _p = _k.split(" ", 1)
-    _NACH_METHODE.setdefault(_m, []).append((_muster(_p), _e))
-
-
-def eintrag(methode: str, pfad: str) -> tuple[R | str | None, dict[str, str]]:
-    """(Eintrag, Teile der Adresse) zu einer Anfrage; (None, {}) ohne Eintrag."""
-    for muster, e in _NACH_METHODE.get(methode, ()):
-        if m := muster.match(pfad):
-            return e, m.groupdict()
-    return None, {}
-
-
-def ziel(e: R, teile: dict, rumpf: dict) -> str:
-    """Worauf sich der Vorgang bezieht, aus Adresse und Rumpf."""
-    aus = []
-    for f in e.felder:
-        wert = teile.get(f, rumpf.get(f))
-        if isinstance(wert, list):
-            wert = ", ".join(str(w) for w in wert[:5]) + (f" und {len(wert) - 5} weitere" if len(wert) > 5 else "")
-        if isinstance(wert, bool):
-            wert = "an" if wert else "aus"
-        if isinstance(wert, (str, int, float)) and str(wert).strip():
-            aus.append(str(wert).strip()[:200])
-    return " · ".join(aus)
+TABELLE = Tabelle(ROUTEN)
 
 
 # Lesbare Namen für Einstellungen, die oft geändert werden. Ohne Eintrag zeigt die Seite den Schlüssel.

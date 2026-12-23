@@ -300,22 +300,6 @@ async def mails_page(request: Request, user: str = Depends(_require_admin)):
         })
 
 
-def _tagesgrenze(tag: str, plus: int = 0) -> str:
-    """„2026-12-23“ in der Anzeige-Zeitzone → Beginn des Tages als UTC-Zeitpunkt. Leer bleibt leer."""
-    from datetime import datetime, timedelta, timezone
-    if not tag:
-        return ""
-    t = datetime.strptime(tag, "%Y-%m-%d") + timedelta(days=plus)
-    return t.replace(tzinfo=settings_store.anzeige_zone()).astimezone(timezone.utc).isoformat(timespec="milliseconds")
-
-
-def _aenderungen_filter(von: str, bis: str, bereich: str, wer: str, q: str) -> dict:
-    try:
-        return {"von": _tagesgrenze(von), "bis": _tagesgrenze(bis, 1), "bereich": bereich, "wer": wer, "text": q[:200]}
-    except (ValueError, OverflowError):
-        raise HTTPException(400, "Datum ungültig")
-
-
 @router.get("/log/aenderungen", response_class=HTMLResponse)
 async def aenderungen_page(request: Request, user: str = Depends(_require_admin)):
     """Protokolle → Änderungen: wer hat wann was geändert."""
@@ -328,11 +312,19 @@ async def aenderungen_page(request: Request, user: str = Depends(_require_admin)
         "auswahl": await asyncio.to_thread(aenderungsprotokoll.auswahl)})
 
 
+def _aenderungen_filter(request: Request) -> dict:
+    import aenderungen_web
+    try:
+        return aenderungen_web.filter_aus(request, settings_store.anzeige_zone())
+    except ValueError:
+        raise HTTPException(400, "Datum ungültig")
+
+
 @router.get("/api/aenderungen")
-async def api_aenderungen(von: str = "", bis: str = "", bereich: str = "", wer: str = "", q: str = "", vor: int = 0,
-                          _user: str = Depends(_require_admin)):
+async def api_aenderungen(request: Request, vor: int = 0, _user: str = Depends(_require_admin)):
+    """Eine Seite; Filter: von, bis, bereich, wer, q."""
     import aenderungsprotokoll
-    f = _aenderungen_filter(von, bis, bereich, wer, q)
+    f = _aenderungen_filter(request)
     d = await asyncio.to_thread(lambda: aenderungsprotokoll.lesen(vor=vor, **f))
     for z in d["zeilen"]:
         z["zeit"] = settings_store.ortszeit(z["ts"], sekunden=True)
@@ -340,30 +332,11 @@ async def api_aenderungen(von: str = "", bis: str = "", bereich: str = "", wer: 
 
 
 @router.get("/api/aenderungen.csv")
-async def api_aenderungen_csv(von: str = "", bis: str = "", bereich: str = "", wer: str = "", q: str = "",
-                              _user: str = Depends(_require_admin)):
-    """Dieselbe Auswahl als CSV für Excel (Semikolon, UTF-8 mit BOM), höchstens 50.000 Zeilen."""
-    import csv
-    import io
-
-    import aenderungsprotokoll
-    f = _aenderungen_filter(von, bis, bereich, wer, q)
-
-    def _zelle(w) -> str:
-        t = "" if w is None else str(w)
-        return "'" + t if t[:1] in ("=", "+", "-", "@", "\t", "\r") else t      # Excel führt solche Zellen als Formel aus
-
-    def _bauen() -> str:
-        aus = io.StringIO()
-        w = csv.writer(aus, delimiter=";")
-        w.writerow(["Zeitpunkt", "Wer", "IP", "Bereich", "Was", "Ziel", "Feld", "Art", "Vorher", "Nachher", "Anzahl"])
-        for z in aenderungsprotokoll.lesen(anzahl=50_000, **f)["zeilen"]:
-            verdeckt = "(verdeckt)" if z["geheim"] else None
-            w.writerow([_zelle(x) for x in (settings_store.ortszeit(z["ts"], sekunden=True), z["wer"], z["ip"], z["bereich"],
-                                            z["was"], z["ziel"], z["feld"], z["art"], verdeckt or z["alt"], verdeckt or z["neu"],
-                                            z["anzahl"])])
-        return "\ufeff" + aus.getvalue()
-    return Response(await asyncio.to_thread(_bauen), media_type="text/csv; charset=utf-8",
+async def api_aenderungen_csv(request: Request, _user: str = Depends(_require_admin)):
+    import aenderungen_web
+    text = await asyncio.to_thread(aenderungen_web.als_csv, _aenderungen_filter(request),
+                                   lambda ts: settings_store.ortszeit(ts, sekunden=True))
+    return Response(text, media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": 'attachment; filename="aenderungen.csv"', "Cache-Control": "no-store"})
 
 

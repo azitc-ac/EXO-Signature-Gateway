@@ -1292,11 +1292,12 @@ def _app_bereich() -> dict:
 def _aenderungsprotokoll() -> dict:
     """Lassen sich Änderungen gerade festhalten? Sie gehen auch ohne Protokoll durch, dann fehlt der Nachweis."""
     import aenderungsprotokoll
+    import settings_store
     name = "Änderungsprotokoll"
     l = aenderungsprotokoll.luecke()
     if not l["anzahl"]:
         return _punkt(name, OK, "Änderungen werden festgehalten.")
-    return _punkt(name, OFFEN, f"{_zahl(l['anzahl'], 'Eintrag fehlt', 'Einträge fehlen')} seit {l['seit']}: Das Protokoll "
+    return _punkt(name, OFFEN, f"{_zahl(l['anzahl'], 'Eintrag fehlt', 'Einträge fehlen')} seit {settings_store.ortszeit(l['seit'])}: Das Protokoll "
                   "ließ sich nicht schreiben. Die Änderungen selbst gelten.",
                   "Freien Speicherplatz prüfen und die Rechte des Ordners data. Der Grund steht im technischen Protokoll. "
                   "Danach läuft es von selbst weiter.")

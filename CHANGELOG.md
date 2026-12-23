@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.130 — 2026-12-23 — Outlook classic: Banner einer beendeten Kampagne wird beim Versand getauscht
+
+- Outlook classic entfernt die Kennung eines Banners, der als Tabelle aufgebaut ist. Endete die Kampagne vor dem Senden, blieb ihr Banner deshalb in der Mail, oder ein zweiter kam dazu. Das Gateway findet ihn jetzt an seinem Inhalt und tauscht ihn gegen den aktuellen. Hat jemand hineingeschrieben, bleibt er stehen.
+- Änderungsprotokoll: Fehler beim Laden stehen über der Tabelle statt darin.
+
+**Zu tun:** Nichts.
+
 ## v1.17.129 — 2026-12-23 — Änderungsprotokoll: wer hat wann was geändert
 
 - **Neu unter Protokolle → Änderungen:** Jede Änderung an Einstellungen, Postfächern, Signaturen, Regeln, Zertifikaten, Routing und Notbetrieb steht dort mit Konto, IP-Adresse und Zeitpunkt. Bei Einstellungen, Postfächern, SMTP-Geräten und Sende-Identitäten siehst du den alten und den neuen Wert, bei Aktionen in Microsoft 365 auch, wenn sie nicht gelangen.

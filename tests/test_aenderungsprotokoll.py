@@ -100,7 +100,7 @@ def test_einstellungsrouten_erreichen_den_speicher():
     ("POST", "/api/smime/sammel/start", "Sammelbestellung gestartet"),
 ])
 def test_feste_adressen_gehen_vor_platzhaltern(methode, pfad, satz):
-    assert ar.eintrag(methode, pfad)[0].satz == satz
+    assert ar.TABELLE.eintrag(methode, pfad)[0].satz == satz
 
 
 # ── Einstellungen: alt und neu ───────────────────────────────────────────────
