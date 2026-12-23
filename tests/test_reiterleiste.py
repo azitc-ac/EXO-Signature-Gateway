@@ -108,7 +108,8 @@ def test_einstellungsseiten_sind_gleich_breit(vorlage):
 
 def test_relay_tabellen_nutzen_den_gemeinsamen_rollbereich():
     """Nicht neu implementieren, was es gibt — `.tabellen-rollbereich` ist da."""
-    text = (VORLAGEN / "relay.html").read_text("utf-8")
+    # Die vier Ranglisten stehen in der Teilvorlage für die Übersicht, der Rest auf der Relay-Seite.
+    text = "".join((VORLAGEN / n).read_text("utf-8") for n in ("relay.html", "_relay_statistik.html"))
     # Elf Tabellen: Sende-Identitäten (v1.9), Geräte, Abgewiesen, Top-Geräte
     # (v1.9.19), Top-Identitäten (v1.9.5), Top-Absender, Top-Empfänger (v1.8.113),
     # das Relay-Protokoll (v1.8.114), die zwei Routing-Tabellen (v1.9.42:

@@ -79,7 +79,7 @@
   [data-theme="dark"] .befund[data-befund="error"] { color:#fca5a5 }
   /* Postfachliste: Grundansicht mit sechs Spalten, „Abweichungen“ und „Bearbeiten“; alle Vorlagenspalten
      unter „Erweiterte Einstellungen“ (data-spalten setzt mbSpalten). */
-  .mb-tabelle { min-width:640px; width:100%; border-collapse:collapse; font-size:13px }
+  .mb-tabelle { width:100%; border-collapse:collapse; font-size:13px }
   .mb-tabelle[data-spalten="grund"] .mb-sp-mehr, .mb-tabelle[data-spalten="alle"] .mb-sp-grund { display:none }
   .mb-tabelle td.mb-abw { font-size:12px; line-height:1.4; padding:12px 8px 6px }
   .mb-info { background:none; border:none; padding:0 2px; cursor:pointer; color:#0078d4; font-size:13px; font-weight:400 }
@@ -96,7 +96,7 @@
   .mb-detail .wahl-ausnahme, .mb-detail .wahl-fest { margin-left:0; max-width:none }
   /* Telefon, Grundansicht: je Postfach ein Block statt einer Zeile, die rechts hinausragt. */
   @media (max-width:600px) {
-    .mb-tabelle[data-spalten="grund"] { min-width:0; display:block }
+    .mb-tabelle[data-spalten="grund"] { min-width:0 !important; display:block }
     .mb-tabelle[data-spalten="grund"] > thead, .mb-tabelle[data-spalten="grund"] > tbody,
     .mb-tabelle[data-spalten="grund"] > thead > tr { display:block }
     .mb-tabelle[data-spalten="grund"] > thead th { display:none }
@@ -434,7 +434,7 @@ async function ankerAnwenden() {
       <strong>Aktiviert</strong>: Das Gateway verarbeitet die Post dieses Postfachs. Dafür kommt es in die Verteilerliste <code>{{ gateway_name }} - Enabled Mailboxes</code>. Exchange braucht dafür bis zu 3 Stunden. Erst danach lassen sich <strong>Signatur</strong> und <strong>S/MIME</strong> anhaken. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#postfächer-einschalten-verarbeitung-und-ausfallschutz" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
     <div class="tabellen-rollbereich">
-    <table class="mb-tabelle" id="mb-tabelle" data-spalten="grund">
+    <table class="mb-tabelle" id="mb-tabelle" data-spalten="grund" style="min-width:640px">
       <thead>
         <tr style="border-bottom:2px solid #e2e8f0">
           <th id="th-status" hidden style="text-align:center;padding:6px 8px;font-weight:600;color:#555;width:70px">Status</th>

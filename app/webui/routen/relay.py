@@ -366,12 +366,14 @@ async def api_relay_domaenen(refresh: bool = False,
 
 @router.get("/api/relay/stats")
 async def api_relay_stats(tage: int = 30, user: str = Depends(_require_admin)):
-    """Relay-Kennzahlen: Gesamt-Anzahl/-Volumen + Top-Absender/-Empfänger über
-    einen Zeitraum (1/7/30/90/360 Tage), dazu je Gerät und Login TLS/Klartext,
-    intern/extern und abgelehnt. Für Kacheln, Statistik und Tabellen der Relay-Seite."""
+    """Relay-Kennzahlen über einen Zeitraum (1/7/30/90/360 Tage): Kacheln und Ranglisten für die Übersicht
+    (_relay_statistik.html), je Gerät und Login TLS/Klartext, intern/extern und abgelehnt für die Relay-Seite."""
     import relay_stats
     tage = tage if tage in (1, 7, 30, 90, 360) else 30
-    return JSONResponse({"ok": True, **relay_stats.statistik(tage), "empfang": relay_stats.empfang(tage)})
+    empfang = relay_stats.empfang(tage)
+    return JSONResponse({"ok": True, **relay_stats.statistik(tage), "kacheln": relay_stats.kacheln(tage, empfang),
+                         "empfang": empfang,
+                         "erfasst_hinweis": relay_stats.erfasst_hinweis(tage, empfang["erfasst_seit"])})
 
 
 @router.post("/api/relay/geraet")

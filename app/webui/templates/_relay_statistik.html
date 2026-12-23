@@ -1,0 +1,123 @@
+{#
+  SMTP-Relay in der Übersicht: sechs Kacheln, darunter eingeklappt die Ranglisten.
+
+      {% include "_relay_statistik.html" %}
+
+  Braucht keinen Kontext: Ohne eingeschaltetes Relay (smtp_relay_aktiv, webui/deps.py) bleibt der Abschnitt weg.
+  Text, Stil und Skript stehen hier; die Zahlen kommen aus /api/relay/stats (relay_stats.kacheln).
+#}
+{% if smtp_relay_aktiv() %}
+<style>
+  /* Sechs Kacheln: 2, 3 oder 6 je Zeile, nie eine einzelne in der letzten */
+  .relay-kacheln { display: grid; gap: 12px; margin: 0 0 12px; grid-template-columns: 1fr 1fr; }
+  @media (min-width: 640px) { .relay-kacheln { grid-template-columns: repeat(3, 1fr); } }
+  @media (min-width: 900px) { .relay-kacheln { grid-template-columns: repeat(6, 1fr); } }
+  .relay-kacheln .stat-card { margin: 0; }
+  /* Ranglisten: flachere Zeilen als die übrigen Tabellen, schmal gestapelt, ab 640px zwei und zwei */
+  .stats-eng th, .stats-eng td { padding: 3px 9px; }
+  .stats-eng td { line-height: 1.3; }
+  .stats-eng td:nth-child(2), .stats-eng td:nth-child(3),
+  .stats-eng th:nth-child(2), .stats-eng th:nth-child(3) { white-space: nowrap; }
+  .stats-grid { display: grid; gap: 16px; grid-template-columns: 1fr; margin-top: 12px; }
+  @media (min-width: 640px) { .stats-grid { grid-template-columns: 1fr 1fr; } }
+</style>
+<section id="relay-statistik">
+<div style="display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:24px 0 10px">
+  <h3 style="color:#555;font-size:14px;text-transform:uppercase;letter-spacing:.05em;margin:0">SMTP-Relay</h3>
+  <select id="stats-zeitraum" aria-label="Zeitraum der Relay-Statistik" onchange="relayStatistikLaden()" style="font-size:13px;padding:4px 8px;width:auto">
+    <option value="1">letzte 24 Stunden</option>
+    <option value="7">letzte 7 Tage</option>
+    <option value="30" selected>letzte 30 Tage</option>
+    <option value="90">letzte 90 Tage</option>
+    <option value="360">letzte 360 Tage</option>
+  </select>
+  <a href="/relay" style="font-size:13px;margin-left:auto">Geräte verwalten</a>
+</div>
+<div id="stats-fehler" class="msg" hidden></div>
+<div id="relay-kacheln" class="relay-kacheln"></div>
+<p class="hint" style="margin:0 0 12px">Post von Geräten und Sende-Identitäten. „Geräte“ und „Abgewiesene Geräte“ zeigen den
+  jetzigen Stand, unabhängig vom Zeitraum. <span id="stats-erfasst"></span></p>
+<div class="settings-card" style="padding:10px 16px">
+<details id="relay-ranglisten">
+  <summary style="cursor:pointer;font-size:13px"><strong>Ranglisten:</strong> Geräte, Identitäten, Absender, Empfänger</summary>
+  <div class="stats-grid">
+    <div>
+      <h4 style="font-size:14px;margin:0 0 6px">Top-Geräte <span class="hint" style="font-weight:400">(Quell-IP)</span></h4>
+      <div class="tabellen-rollbereich">
+        <table class="config-table stats-eng" style="min-width:230px">
+          <thead><tr><th>Adresse</th><th style="text-align:right">Mails</th><th style="text-align:right">Volumen</th></tr></thead>
+          <tbody id="stats-geraete"><tr><td colspan="3" style="color:#888">—</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div>
+      <h4 style="font-size:14px;margin:0 0 6px">Top-Identitäten <span class="hint" style="font-weight:400">(587)</span></h4>
+      <div class="tabellen-rollbereich">
+        <table class="config-table stats-eng" style="min-width:230px">
+          <thead><tr><th>Identität</th><th style="text-align:right">Mails</th><th style="text-align:right">Volumen</th></tr></thead>
+          <tbody id="stats-identitaeten"><tr><td colspan="3" style="color:#888">—</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div>
+      <h4 style="font-size:14px;margin:0 0 6px">Top-Absender</h4>
+      <div class="tabellen-rollbereich">
+        <table class="config-table stats-eng" style="min-width:230px">
+          <thead><tr><th>Absender</th><th style="text-align:right">Mails</th><th style="text-align:right">Volumen</th></tr></thead>
+          <tbody id="stats-absender"><tr><td colspan="3" style="color:#888">—</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div>
+      <h4 style="font-size:14px;margin:0 0 6px">Top-Empfänger</h4>
+      <div class="tabellen-rollbereich">
+        <table class="config-table stats-eng" style="min-width:230px">
+          <thead><tr><th>Empfänger</th><th style="text-align:right">Mails</th><th style="text-align:right">Volumen</th></tr></thead>
+          <tbody id="stats-empfaenger"><tr><td colspan="3" style="color:#888">—</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>  <p class="hint" style="margin:12px 0 0">Die Ranglisten zählen ganze Kalendertage (UTC), am Anfang des Zeitraums also etwas
+    mehr als die Kacheln.</p>
+</details>
+</div>
+</section>
+<script src="/static/relay_kacheln.js?v={{ version }}"></script>
+<script>
+relayKacheln('relay-kacheln', null, {zugestellt: 'Angenommen'});
+
+async function relayStatistikLaden() {
+  const wahl = document.getElementById('stats-zeitraum').value;
+  const r = await getJSON('/api/relay/stats?tage=' + encodeURIComponent(wahl));
+  if (wahl !== document.getElementById('stats-zeitraum').value) return;      // inzwischen anders gewählt
+  document.getElementById('stats-fehler').hidden = r.ok;
+  if (!r.ok) { showMsg('stats-fehler', 'Relay-Statistik nicht abrufbar: ' + errText(r), false); return; }
+  relayKacheln('relay-kacheln', r.kacheln);
+  document.getElementById('stats-erfasst').textContent = r.erfasst_hinweis;
+  relayRangliste('stats-geraete', r.top_geraete);
+  relayRangliste('stats-identitaeten', r.top_identitaeten);
+  relayRangliste('stats-absender', r.top_absender);
+  relayRangliste('stats-empfaenger', r.top_empfaenger);
+}
+
+// Die ersten zehn, der Rest hinter „weitere anzeigen“.
+const RELAY_TOP = 10;
+function relayRangliste(id, zeilen) {
+  const el = document.getElementById(id);
+  if (!zeilen.length) { tabelleHinweis(el, 3, 'Keine Daten im Zeitraum'); return; }
+  el.innerHTML = zeilen.map((z, i) => '<tr' + (i >= RELAY_TOP ? ' hidden' : '') + '>'
+      + '<td style="word-break:break-all">' + esc(z.name || '—') + '</td>'
+      + '<td style="text-align:right">' + z.anzahl + '</td>'
+      + '<td style="text-align:right">' + volumenText(z.bytes) + '</td></tr>').join('')
+    + (zeilen.length > RELAY_TOP ? '<tr><td colspan="3" style="text-align:center;padding:6px 0">'
+      + '<a href="#" onclick="relayRanglisteGanz(this);return false" style="font-size:12px;color:#0369a1">'
+      + (zeilen.length - RELAY_TOP) + ' weitere anzeigen</a></td></tr>' : '');
+}
+function relayRanglisteGanz(verweis) {
+  verweis.closest('tbody').querySelectorAll('tr[hidden]').forEach(z => { z.hidden = false; });
+  verweis.closest('tr').remove();
+}
+
+relayStatistikLaden();
+</script>
+{% endif %}

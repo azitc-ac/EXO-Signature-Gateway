@@ -176,3 +176,27 @@ def test_tls_zustand_wird_je_geraet_festgehalten(listener):
     assert relay_hosts.liste()[0]["tls"] == "ja", (
         "Ein Gerät, das nachgerüstet wurde, muss das auch zeigen — sonst bleibt "
         "der Befund stehen, obwohl er behoben ist.")
+
+
+# ── Nicht eingetragenes Gerät ohne TLS: abgewiesen und unter „Abgewiesen“ sichtbar ──
+
+@pytest.mark.parametrize("ip,relay_an,gemerkt", [("10.1.5.99", True, 1), ("10.1.5.99", False, 0),
+                                                 ("52.101.42.11", True, 0), ("127.0.0.1", True, 0)])
+def test_abweisung_ohne_tls_steht_in_der_liste(listener, monkeypatch, ip, relay_an, gemerkt):
+    import asyncio
+    bauen, werte, relay_hosts = listener
+    werte["SMTP_RELAY_ENABLED"] = relay_an
+    gesendet = []
+
+    async def senden(self, status):
+        gesendet.append(status)
+    smtp = bauen(ip)
+    assert smtp.require_starttls is True                     # die Pflicht bleibt
+    monkeypatch.setattr(main._BaseSMTP, "push", senden)
+    for _ in range(3):                                       # ein Gerät versucht es in derselben Verbindung mehrfach
+        asyncio.run(smtp.push("530 Must issue a STARTTLS command first"))
+    asyncio.run(smtp.push("250 OK"))
+    assert gesendet == ["530 Must issue a STARTTLS command first"] * 3 + ["250 OK"]
+    liste = relay_hosts.abgewiesene()
+    assert [z["ip"] for z in liste] == [ip] * gemerkt
+    assert all(z["anzahl"] == 1 and "ohne TLS" in z["grund"] for z in liste)

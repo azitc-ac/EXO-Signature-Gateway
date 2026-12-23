@@ -11,92 +11,30 @@
 
 <div id="relay-warnung" style="display:none;margin-bottom:16px"></div>
 
-<!-- ── Statistik ─────────────────────────────────────────────────────────── -->
 <style>
-  /* Statistik-Tabellen bewusst kompakter als die übrigen config-tables:
-     flachere Zeilen und engere Spalten, damit die vier Top-Listen nebeneinander
-     nicht auseinanderlaufen. */
-  .stats-eng th, .stats-eng td { padding: 3px 9px; }
-  .stats-eng td { line-height: 1.3; }
-  /* Sechs Kacheln: 2, 3 oder 6 je Zeile, nie eine einzelne in der letzten */
-  .relay-kacheln { display: grid; gap: 12px; margin: 0 0 8px; grid-template-columns: 1fr 1fr; }
-  @media (min-width: 640px) { .relay-kacheln { grid-template-columns: repeat(3, 1fr); } }
-  @media (min-width: 1100px) { .relay-kacheln { grid-template-columns: repeat(6, 1fr); } }
   /* Bereiche der Karte Geräte, die ein Knopf öffnet */
   .relay-aufklapp { border:1px solid #e2e8f0; border-radius:8px; padding:14px; margin:0 0 14px; }
   [data-theme="dark"] .relay-aufklapp { border-color:#334155; }
   .relay-zahl { text-align: right; white-space: nowrap; }
   #geraete-scroll th, #geraete-scroll td { padding-left: 8px; padding-right: 8px; }
-  .stats-eng td:nth-child(2), .stats-eng td:nth-child(3),
-  .stats-eng th:nth-child(2), .stats-eng th:nth-child(3) { white-space: nowrap; }
-  /* Raster statt flex-wrap: bei gerader Zahl (aktuell vier Listen) nie eine
-     einzelne allein in einer Zeile. Schmal gestapelt, ab 640px genau zwei
-     Spalten → 2 und 2, kein 3+1-Umbruch. */
-  .stats-grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
-  @media (min-width: 640px) { .stats-grid { grid-template-columns: 1fr 1fr; } }
 </style>
-<div class="settings-card" style="margin-bottom:20px">
-  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-    <h2 style="margin:0">Statistik</h2>
-    <select id="stats-zeitraum" aria-label="Zeitraum der Statistik" onchange="statsLaden()" style="font-size:13px;padding:4px 8px">
-      <option value="1">seit gestern</option>
-      <option value="7">letzte 7 Tage</option>
-      <option value="30" selected>letzte 30 Tage</option>
-      <option value="90">letzte 90 Tage</option>
-      <option value="360">letzte 360 Tage</option>
-    </select>
-  </div>
-  <div id="stats-gesamt" class="hint" style="font-size:13px;margin:8px 0 12px">Wird geladen …</div>
-  <div id="relay-kacheln" class="relay-kacheln"></div>
-  <p class="hint" id="stats-erfasst" style="margin:0 0 16px" hidden></p>
-  <div class="stats-grid">
-    <div>
-      <h3 style="font-size:14px;margin:0 0 6px">Top-Geräte <span class="hint" style="font-weight:400">(Quell-IP)</span></h3>
-      <div class="tabellen-rollbereich">
-        <table class="config-table stats-eng" style="min-width:230px">
-          <thead><tr><th>Adresse</th><th style="text-align:right">Mails</th><th style="text-align:right">Volumen</th></tr></thead>
-          <tbody id="stats-geraete"><tr><td colspan="3" style="color:#888">—</td></tr></tbody>
-        </table>
-      </div>
-    </div>
-    <div>
-      <h3 style="font-size:14px;margin:0 0 6px">Top-Identitäten <span class="hint" style="font-weight:400">(587)</span></h3>
-      <div class="tabellen-rollbereich">
-        <table class="config-table stats-eng" style="min-width:230px">
-          <thead><tr><th>Identität</th><th style="text-align:right">Mails</th><th style="text-align:right">Volumen</th></tr></thead>
-          <tbody id="stats-identitaeten"><tr><td colspan="3" style="color:#888">—</td></tr></tbody>
-        </table>
-      </div>
-    </div>
-    <div>
-      <h3 style="font-size:14px;margin:0 0 6px">Top-Absender</h3>
-      <div class="tabellen-rollbereich">
-        <table class="config-table stats-eng" style="min-width:230px">
-          <thead><tr><th>Absender</th><th style="text-align:right">Mails</th><th style="text-align:right">Volumen</th></tr></thead>
-          <tbody id="stats-absender"><tr><td colspan="3" style="color:#888">—</td></tr></tbody>
-        </table>
-      </div>
-    </div>
-    <div>
-      <h3 style="font-size:14px;margin:0 0 6px">Top-Empfänger</h3>
-      <div class="tabellen-rollbereich">
-        <table class="config-table stats-eng" style="min-width:230px">
-          <thead><tr><th>Empfänger</th><th style="text-align:right">Mails</th><th style="text-align:right">Volumen</th></tr></thead>
-          <tbody id="stats-empfaenger"><tr><td colspan="3" style="color:#888">—</td></tr></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-</div>
 
 <!-- ── Geräte ────────────────────────────────────────────────────────────── -->
 <div class="settings-card" style="margin-bottom:20px">
   <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
     <h2 style="margin:0">Geräte</h2>
     <span class="hint" id="geraete-anzahl"></span>
+    <select id="geraete-zeitraum" aria-label="Zeitraum der Zahlen je Gerät" onchange="zahlenLaden()" style="font-size:13px;padding:4px 8px;width:auto;margin-left:auto">
+      <option value="1">letzte 24 Stunden</option>
+      <option value="7">letzte 7 Tage</option>
+      <option value="30" selected>letzte 30 Tage</option>
+      <option value="90">letzte 90 Tage</option>
+      <option value="360">letzte 360 Tage</option>
+    </select>
   </div>
-  <p style="font-size:13px;color:#555;margin:10px 0 12px">Nur Geräte in dieser Liste dürfen einliefern. Mails und Volumen je Gerät
-    stehen oben in der Statistik.</p>
+  <p style="font-size:13px;color:#555;margin:10px 0 12px">Nur Geräte in dieser Liste dürfen einliefern. Die Zahlen gelten für den
+    gewählten Zeitraum; Summen und Ranglisten stehen in der <a href="/#relay-statistik">Übersicht</a>.</p>
+  <p class="hint" id="zahlen-erfasst" style="margin:0 0 12px" hidden></p>
   <div class="actions" style="margin:0 0 12px">
     <button type="button" class="btn secondary" id="neu-oeffnen" aria-expanded="false" aria-controls="neu-bereich"
             onclick="bereichUmschalten('neu')">Gerät hinzufügen</button>
@@ -198,8 +136,8 @@
     <p style="margin:8px 0 0"><strong>Vorgelagertes Gateway:</strong> für ein Gateway, das die Post dieses Tenants aus Exchange
       annimmt und weiterreicht (Tenant-Weiterleitung, wenn sich zwei Gateways eine öffentliche Adresse teilen). Seine Post gilt
       wie die vom Exchange-Connector, auch Post mit externem Absender.</p>
-    <p style="margin:8px 0 0"><strong>TLS / Klartext, Intern / Extern, Abgelehnt:</strong> Mails im Zeitraum, der oben in der
-      Statistik gewählt ist. Klartext heißt unverschlüsselt. Bei Geräten ist das zulässig, weil ältere Drucker und Scanner kein
+    <p style="margin:8px 0 0"><strong>TLS / Klartext, Intern / Extern, Abgelehnt:</strong> Mails im gewählten Zeitraum.
+      Klartext heißt unverschlüsselt. Bei Geräten ist das zulässig, weil ältere Drucker und Scanner kein
       <code>STARTTLS</code> können; wer es kann, nutzt es automatisch. Zu Exchange bleibt TLS Pflicht.</p>
   </details>
 </div>
@@ -247,7 +185,7 @@
     (Benutzer und Passwort über TLS) am Submission-Port <code>587</code> anmelden,
     statt nur über ihre IP-Adresse. So können auch Geräte einliefern, die kein
     OAuth beherrschen. Ein Login gehört zu einer Identität; mehrere Geräte dürfen
-    es teilen.
+    es teilen. TLS / Klartext und Abgelehnt gelten für den Zeitraum, der bei den Geräten gewählt ist.
   </p>
 
   <label class="checkbox-label" style="margin-bottom:6px">
@@ -369,7 +307,6 @@
   <a href="/settings/routing" class="btn secondary btn-sm">Einrichten</a>
 </div>
 
-<script src="/static/relay_kacheln.js?v={{ version }}"></script>
 <script>
 let _stand = null;
 let _lernLief = false;
@@ -895,23 +832,13 @@ async function lernStoppen(btn) {
 }
 
 
-let _statistik = null;
-relayKacheln('relay-kacheln', null, {zugestellt: 'Angenommen', abgelehnt: 'Abgelehnt'});
+let _empfang = null;
 
-// Kacheln und Zahlenspalten. Geräteliste und Statistik kommen aus zwei Abrufen, wer zuletzt eintrifft, füllt sie.
-// Nur die Zahlenzellen werden beschrieben: Neu gezeichnet verlöre die Tabelle angefangene Eingaben.
+// Zahlenspalten der Geräte und Sende-Identitäten. Listen und Zahlen kommen aus zwei Abrufen, wer zuletzt eintrifft,
+// füllt sie. Nur die Zahlenzellen werden beschrieben: Neu gezeichnet verlöre die Tabelle angefangene Eingaben.
 function zahlenEintragen() {
-  if (!_statistik) return;
-  const e = _statistik.empfang;
-  if (_stand) {
-    relayKacheln('relay-kacheln', {zugestellt: _statistik.gesamt_anzahl, tls: e.gesamt.tls, klartext: e.gesamt.klartext,
-      extern: e.gesamt.extern, abgelehnt: e.gesamt.abgelehnt, geraete: _stand.geraete.length, abgewiesen: _stand.abgewiesen.length});
-  }
-  const erfasst = document.getElementById('stats-erfasst');
-  erfasst.hidden = !!e.erfasst_seit && new Date(e.erfasst_seit) <= new Date(Date.now() - _statistik.tage * 86400000);
-  erfasst.textContent = e.erfasst_seit
-    ? 'TLS, Ziel und Ablehnungen werden seit dem ' + ortsdatum(e.erfasst_seit) + ' gezählt, frühere Tage sind darin nicht erfasst.'
-    : 'TLS, Ziel und Ablehnungen werden ab jetzt gezählt.';
+  if (!_empfang) return;
+  const e = _empfang;
   document.querySelectorAll('.relay-zahl').forEach(function (td) {
     const tr = td.closest('tr');
     const w = tr.dataset.relayLogin !== undefined ? e.logins[tr.dataset.relayLogin] : e.geraete[tr.dataset.relayIp];
@@ -924,46 +851,16 @@ function zahlenEintragen() {
   });
 }
 
-async function statsLaden() {
-  const tage = document.getElementById('stats-zeitraum').value;
-  const r = await getJSON('/api/relay/stats?tage=' + encodeURIComponent(tage));
+async function zahlenLaden() {
+  const wahl = document.getElementById('geraete-zeitraum').value;
+  const r = await getJSON('/api/relay/stats?tage=' + encodeURIComponent(wahl));
+  if (wahl !== document.getElementById('geraete-zeitraum').value) return;      // inzwischen anders gewählt
+  const hinweis = document.getElementById('zahlen-erfasst');
+  hinweis.textContent = r.ok ? r.erfasst_hinweis : 'Zahlen nicht abrufbar: ' + errText(r);
+  hinweis.hidden = !hinweis.textContent;
   if (!r.ok) return;
-  _statistik = r;
+  _empfang = r.empfang;
   zahlenEintragen();
-  document.getElementById('stats-gesamt').textContent =
-    anzahlText(r.gesamt_anzahl, 'Mail', 'Mails') + ' · ' + volumenText(r.gesamt_bytes) + ' · '
-    + anzahlText(r.geraete, 'Gerät', 'Geräte') + ' im Zeitraum';
-  // Vorgabe: die ersten 10 zeigen, den Rest hinter „weitere anzeigen" verstecken —
-  // damit lange Listen die Seite nicht sprengen.
-  const STATS_TOP = 10;
-  function fuelle(el, zeilen) {
-    if (!zeilen.length) { tabelleHinweis(el, 3, 'Keine Daten im Zeitraum'); return; }
-    function zeile(z, versteckt) {
-      return '<tr' + (versteckt ? ' data-stats-mehr style="display:none"' : '') + '>'
-        + '<td style="word-break:break-all">' + esc(z.name || '—') + '</td>'
-        + '<td style="text-align:right">' + z.anzahl + '</td>'
-        + '<td style="text-align:right">' + volumenText(z.bytes) + '</td></tr>';
-    }
-    var html = zeilen.map(function (z, i) { return zeile(z, i >= STATS_TOP); }).join('');
-    if (zeilen.length > STATS_TOP) {
-      html += '<tr data-stats-umschalter><td colspan="3" style="text-align:center;padding:6px 0">'
-        + '<a href="#" onclick="statsMehr(this);return false" style="font-size:12px;color:#0369a1">'
-        + (zeilen.length - STATS_TOP) + ' weitere anzeigen</a></td></tr>';
-    }
-    el.innerHTML = html;
-  }
-  fuelle(document.getElementById('stats-geraete'), r.top_geraete || []);
-  fuelle(document.getElementById('stats-identitaeten'), r.top_identitaeten || []);
-  fuelle(document.getElementById('stats-absender'), r.top_absender || []);
-  fuelle(document.getElementById('stats-empfaenger'), r.top_empfaenger || []);
-}
-
-function statsMehr(a) {
-  var tb = a.closest('tbody');
-  if (!tb) return;
-  tb.querySelectorAll('[data-stats-mehr]').forEach(function (r) { r.style.display = ''; });
-  var zeile = a.closest('tr');
-  if (zeile) zeile.style.display = 'none';   // Umschalter ausblenden
 }
 
 // ── Protokoll (nur Relay) ─────────────────────────────────────────────────────
@@ -1041,7 +938,7 @@ window.addEventListener('resize', relayTabellenHoehe);
 relayTabellenHoehe();
 
 laden(false);
-statsLaden();
+zahlenLaden();
 protokollLaden();
 idDomaenenLaden();          // Domänen-Dropdown früh füllen (Platten-Cache = sofort)
 // Solange der Lernmodus läuft, kommen neue Geräte von selbst dazu — dann lohnt

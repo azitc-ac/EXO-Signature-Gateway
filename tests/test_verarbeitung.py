@@ -224,14 +224,15 @@ def test_liste_schickt_verarbeitung_und_sperrt_haken():
 
 
 def test_spalte_heisst_aktiviert_mit_erklaerung():
-    """Spaltenkopf „Aktiviert“, der Hinweis im Tooltip nennt
+    """Spaltenkopf „Aktiviert“, die Erklärung dahinter nennt
     die Verzögerung und dass Signatur/S/MIME erst danach verfügbar sind."""
     import re
     from pathlib import Path
     html = (Path(__file__).resolve().parent.parent / "app/webui/templates/mailboxes.html").read_text()
-    kopf = re.search(r'<th[^>]*title="([^"]*)">\s*Aktiviert\s*</th>', html)
-    assert kopf, "Spaltenkopf „Aktiviert“ mit Tooltip fehlt"
-    assert "3 Stunden" in kopf.group(1) and "Signatur und S/MIME" in kopf.group(1)
+    kopf = re.search(r'<th[^>]*>\s*<span[^>]*>Aktiviert</span>\s*<button[^>]*aria-controls="mb-haken-info"', html)
+    assert kopf, "Spaltenkopf „Aktiviert“ mit Erklärung fehlt"
+    text = re.sub(r"<[^>]+>", "", re.search(r'<p id="mb-haken-info"[^>]*>(.*?)</p>', html, re.S).group(1))
+    assert "3 Stunden" in text and "Signatur und S/MIME" in text
     assert "zuerst, dann freigeschaltet" not in html
 
 

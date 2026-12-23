@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.112 — 2026-12-23 — Relay-Statistik in der Übersicht, genauer gezählt
+
+- Bei eingeschaltetem SMTP-Relay stehen Kacheln und Ranglisten in der Übersicht statt auf der Relay-Seite. Dort wählst du den Zeitraum für die Zahlen je Gerät in der Karte „Geräte“.
+- Als angenommen zählt nur Post, die das Gateway quittiert hat. Eine Mail, die erst nach einer Wiederholung durchging, stand bisher zweimal da. „Letzte 7 Tage“ gilt auf die Stunde genau statt nach ganzen Tagen. Die Zahlen können dadurch niedriger ausfallen als bisher und stimmen mit denen des EXO SMTP Relay überein.
+- Geräte aus dem eigenen Netz, die nicht eingetragen sind und ohne TLS senden, erscheinen jetzt unter „Abgewiesen“ und lassen sich übernehmen. Abgewiesen werden sie wie bisher.
+
+**Zu tun:** Nichts.
+
 ## v1.17.111 — 2026-12-23 — Mails suchen, Übersicht auf das Wichtige gekürzt
 
 - Protokolle → Mails: Du suchst einzelne Mails nach Absender, Empfänger, Betreff, Zeitraum und Ergebnis. Das bisherige Protokoll steht daneben im Reiter „Technisches Protokoll“. Die Zahlen der Übersicht führen direkt zu den passenden Mails.

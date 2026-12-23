@@ -4694,7 +4694,7 @@ def test_warteschlange_zeigt_neu_verarbeiten_und_nur_loeschen(seite, thema, brei
         pg.wait_for_selector("text=Neu verarbeiten", timeout=8000)
         text = pg.locator("body").inner_text()
         assert "Neu verarbeiten" in text and "nur Löschen" in text and "Zustellen" in text
-        assert "Warteschlange: 3 von 2000 Mails" in text, "Füllstand-Hinweis im Band fehlt"
+        assert "Warteschlange fast voll: 3 von 2000" in text, "Füllstand-Hinweis im Band fehlt"
         assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1") or breite < 500
         ziel = os.environ.get("DURCHSICHT_DIR")
         if ziel:
@@ -5184,21 +5184,17 @@ def relay_daten(monkeypatch, tmp_path):
     return relay_stats
 
 
-def test_relay_kacheln_und_zahlen_je_geraet(seite, relay_daten):
+def test_relay_zahlen_je_geraet(seite, relay_daten):
     pg = seite("/relay", breite=1280)
-    pg.wait_for_function("() => document.getElementById('k-tls').textContent !== '–'")
-    assert pg.evaluate("() => [...document.querySelectorAll('#relay-kacheln .stat-value')].map(e => e.textContent)") \
-        == ["6", "3", "3", "1", "2", "1"]
-    assert "(50\u00a0%)" in pg.locator("#c-tls").inner_text() and pg.locator("#c-tls.warn").count() == 1
+    pg.wait_for_function("() => { const z = document.querySelector('[data-relay-ip=\"10.99.0.8\"] [data-zahl=tls]'); return z && z.textContent !== '–'; }")
     zelle = lambda ip, art: pg.locator(f'tr[data-relay-ip="{ip}"] [data-zahl="{art}"]')          # noqa: E731
     assert [zelle("10.99.0.8", a).inner_text() for a in ("tls", "ziel", "abgelehnt")] == ["0 / 3", "0 / 3", "1"]
     assert zelle("10.99.0.8", "tls").get_attribute("data-zustand") == "warnung"
     assert zelle("10.99.0.7", "tls").inner_text() == "3 / 0" and zelle("10.99.0.7", "tls").get_attribute("data-zustand") is None
     assert pg.locator("#proto-body .zustand-text", has_text="Klartext").count() == 3
-    assert "seit dem" in pg.locator("#stats-erfasst").inner_text()
-    # Alle Spalten je Gerät ohne Rollen sichtbar, sechs Kacheln in einer Reihe
+    assert "seit dem" in pg.locator("#zahlen-erfasst").inner_text()
+    # Alle Spalten je Gerät ohne Rollen sichtbar
     assert pg.evaluate("() => { const e = document.getElementById('geraete-scroll'); return e.scrollWidth <= e.clientWidth; }")
-    assert len(set(pg.evaluate("() => [...document.querySelectorAll('#relay-kacheln > *')].map(e => e.offsetTop)"))) == 1
 
 
 def test_zeitraumwechsel_laesst_angefangene_eingaben_stehen(seite, relay_daten):
@@ -5206,7 +5202,7 @@ def test_zeitraumwechsel_laesst_angefangene_eingaben_stehen(seite, relay_daten):
     feld = pg.locator('tr[data-relay-ip="10.99.0.7"] input').first
     feld.fill("Scanner Keller")
     with pg.expect_response(lambda r: "/api/relay/stats?tage=7" in r.url):
-        pg.select_option("#stats-zeitraum", "7")
+        pg.select_option("#geraete-zeitraum", "7")
     pg.wait_for_timeout(200)
     assert feld.input_value() == "Scanner Keller"
 
@@ -5266,6 +5262,8 @@ def test_neue_preisliste_banner_ohne_zustimmung(seite, monkeypatch, tmp_path):
     banner = '.aufgabe-banner[data-aufgabe^="preisliste-neu:"]'
     try:
         pg = seite("/", breite=1100)
+        if pg.is_visible("#meldungen-mehr"):          # weitere Meldungen der Testumgebung
+            pg.click("#meldungen-mehr")
         assert "Zustimmen musst du nicht" in pg.locator(banner).inner_text()
         pg.locator(banner + " a").click()
         pg.wait_for_function("() => document.getElementById('rc-text').innerText.includes('19,90 €')")

@@ -53,6 +53,9 @@
   "SignatureHandler.handle_PROXY": [
    "modulimport"
   ],
+  "_relay_zaehlen": [
+   "modulimport"
+  ],
   "_send_ndr": [
    "einstellung"
   ]
@@ -63,6 +66,10 @@
    "modulimport"
   ],
   "_LenientSMTP._clientzert_protokollieren": [
+   "modulimport"
+  ],
+  "_LenientSMTP._geraet_ohne_tls_merken": [
+   "einstellung",
    "modulimport"
   ],
   "_LenientSMTP.connection_lost": [

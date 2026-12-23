@@ -1,4 +1,5 @@
 import asyncio
+import contextvars
 import email
 import email.header
 import email.utils
@@ -644,6 +645,26 @@ def smime_unsigniert_melden(absender: str) -> bool:
     return True
 
 
+# Zugelassene Einlieferung eines Geräts oder Logins, bis die Antwort feststeht (_relay_zaehlen).
+_relay_einlieferung: contextvars.ContextVar[dict | None] = contextvars.ContextVar("relay_einlieferung", default=None)
+
+
+def _relay_zaehlen(antwort: str) -> None:
+    """Gezählt wird nach der Antwort: Angenommen ist nur, was mit 2xx quittiert wurde. Bekommt das Gerät 4xx/5xx,
+    wiederholt es oder gibt auf — als angenommen gezählt, stünde dieselbe Mail mehrfach in der Statistik."""
+    e = _relay_einlieferung.get()
+    if not e:
+        return
+    import relay_hosts
+    import relay_stats
+    if str(antwort).startswith("2"):
+        if not e["identitaet"]:                 # „Letzte Mail“ und Tageszähler in der Geräteliste
+            relay_hosts.merke_zustellung(e["ip"], tls=bool(e["tls"]))
+        relay_stats.merke(**e)
+    else:
+        relay_stats.merke_abgelehnt(e["ip"], e["identitaet"])
+
+
 class SignatureHandler:
     async def handle_PROXY(self, server, session, envelope, proxy_data):
         """PROXY-Vorspann einer eingetragenen Firewall (smtp_proxy.py).
@@ -707,8 +728,10 @@ class SignatureHandler:
             bilanz.beginnen(list(envelope.rcpt_tos))
             import gesendete_kopie
             kopien = gesendete_kopie.beginnen()
+            _relay_einlieferung.set(None)
             antwort = await self._handle_DATA(server, session, envelope)
             gesendete_kopie.aufraeumen(kopien, envelope.mail_from)
+            _relay_zaehlen(antwort)
             if bilanz.PRUEFUNG and str(antwort).startswith("2"):
                 stats.increment("bilanz_geprueft")
                 self._bilanz_pruefen(envelope)
@@ -886,15 +909,15 @@ class SignatureHandler:
                      _ident.get("name") or _ident.get("login"), peer_ip,
                      "ja" if _ident.get("tls") else "NEIN")
             import relay_stats
-            relay_stats.merke(peer_ip, absender=sender, empfaenger=recipients,
-                              bytes_=len(raw), identitaet=str(_ident.get("login", "")),
-                              tls=_relay_tls, extern=relay_stats.geht_nach_aussen(recipients))
+            _relay_einlieferung.set({"ip": peer_ip, "absender": sender, "empfaenger": list(recipients),
+                                     "bytes_": len(raw), "identitaet": str(_ident.get("login", "")),
+                                     "tls": _relay_tls, "extern": relay_stats.geht_nach_aussen(recipients)})
             # Weiches Tageskontingent: nur ein Protokoll-Hinweis, KEINE Abweisung —
             # die Einlieferung läuft weiter. Nur prüfen, wenn überhaupt ein Limit
             # gesetzt ist (die allermeisten Identitäten haben keins).
             _kont = int(_ident.get("kontingent") or 0)
             if _kont:
-                _heute_n = relay_stats.heute_zaehler(str(_ident.get("login", "")))
+                _heute_n = relay_stats.heute_zaehler(str(_ident.get("login", ""))) + 1      # diese hier mit
                 if _heute_n > _kont:
                     log.warning("Sende-Identität %s über Tageskontingent (%d/%d) — "
                                 "Einlieferung läuft weiter (weiches Limit)",
@@ -973,21 +996,16 @@ class SignatureHandler:
                 return antwort
             log.info("SMTP-Relay: %s → %s (von %s)",
                      sender, ", ".join(recipients[:3]), peer_ip)
-            # Zeitpunkt und Tageszaehler fortschreiben. Erst hier, nicht bei
-            # der Verbindungsannahme: Gezaehlt wird eingelieferte Post, nicht
-            # jeder Verbindungsversuch — sonst zeigte die Uebersicht einen
-            # regen Drucker, der in Wahrheit nur abgewiesen wird.
-            import relay_hosts
-            # `session.ssl` ist gesetzt, sobald STARTTLS gelaufen ist. Fuer
-            # Relay-Geraete ist STARTTLS seit v1.8.7 keine Pflicht mehr — ohne
-            # diese Angabe waere nicht mehr erkennbar, wer im Klartext liefert.
-            relay_hosts.merke_zustellung(peer_ip, tls=bool(getattr(session, "ssl", None)))
-            # Volumen + Top-Absender/-Empfänger in der gateway-eigenen Statistik
-            # (nicht in relay_hosts — das Modul bleibt frei von
-            # Gateway-eigener Statistik).
+            # Zeitpunkt, Tageszaehler und Statistik schreibt `_relay_zaehlen` fort,
+            # sobald die Antwort feststeht: Gezaehlt wird angenommene Post, nicht
+            # jeder Versuch — sonst zeigte die Uebersicht einen regen Drucker, der
+            # in Wahrheit nur abgewiesen wird. `_relay_tls`: Fuer Relay-Geraete ist
+            # STARTTLS keine Pflicht — ohne diese Angabe waere nicht erkennbar, wer
+            # im Klartext liefert.
             import relay_stats
-            relay_stats.merke(peer_ip, absender=sender, empfaenger=recipients, bytes_=len(raw),
-                              tls=_relay_tls, extern=relay_stats.geht_nach_aussen(recipients))
+            _relay_einlieferung.set({"ip": peer_ip, "absender": sender, "empfaenger": list(recipients),
+                                     "bytes_": len(raw), "identitaet": "",
+                                     "tls": _relay_tls, "extern": relay_stats.geht_nach_aussen(recipients)})
         elif vorgelagert and not _ident:
             # Ab hier wie Post vom Connector (Tenant-Gate, Weiterleitung).
             # Gezaehlt wird trotzdem, damit die Geraeteliste zeigt, dass die

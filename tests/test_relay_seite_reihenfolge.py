@@ -1,9 +1,10 @@
 """Reihenfolge der Karten auf der SMTP-Relay-Seite.
 
-Oben steht die Statistik, danach was man bearbeitet: Geräte (mit Lernmodus),
-Abgewiesen, Sende-Identitäten; das Protokoll zum Nachschlagen am Ende. Domänen-Routing, Direktversand und
-Hybrid-Koexistenz stehen unter Einstellungen → Mail-Routing. Dieser Test hält
-die Reihenfolge fest, damit nichts vor die Geräte rutscht.
+Oben steht, was man bearbeitet: Geräte (mit Lernmodus), Abgewiesen,
+Sende-Identitäten; das Protokoll zum Nachschlagen am Ende. Die Statistik steht in
+der Übersicht (_relay_statistik.html), Domänen-Routing, Direktversand und
+Hybrid-Koexistenz unter Einstellungen → Mail-Routing. Dieser Test hält die
+Reihenfolge fest, damit nichts vor die Geräte rutscht.
 """
 import re
 from pathlib import Path
@@ -19,7 +20,7 @@ def _karten(datei):
 
 def test_reihenfolge_der_karten():
     karten = _karten("relay.html")
-    assert karten == ["Statistik", "Geräte", "Abgewiesen", "Sende-Identitäten", "Protokoll"], karten
+    assert karten == ["Geräte", "Abgewiesen", "Sende-Identitäten", "Protokoll"], karten
 
 
 def test_routing_karten_stehen_unter_einstellungen():

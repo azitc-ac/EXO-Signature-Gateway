@@ -87,7 +87,26 @@ class _LenientSMTP(SmtpGrenzen, _BaseSMTP):
         („Kein Senderecht fÃ¼r …“)."""
         if isinstance(status, str):
             status = smtp_ascii(status)
+            if status.startswith("530 ") and "STARTTLS" in status:
+                self._geraet_ohne_tls_merken()
         await super().push(status)
+
+    def _geraet_ohne_tls_merken(self) -> None:
+        """Ein nicht eingetragenes Gerät ohne STARTTLS scheitert schon vor DATA und fehlte sonst unter „Abgewiesen“ —
+        ausgerechnet ältere Drucker und Scanner. Einmal je Verbindung, nur Adressen aus privaten Netzen: Port 25 kann
+        aus dem Internet erreichbar sein, und Scanner sollen die Liste nicht füllen. Abgewiesen wird wie bisher."""
+        try:
+            import ipaddress
+            ip = (self.session.peer or ("",))[0]
+            adresse = ipaddress.ip_address(ip)
+            if (getattr(self, "_ohne_tls_gemerkt", False) or not adresse.is_private or adresse.is_loopback
+                    or not settings_store.get("SMTP_RELAY_ENABLED")):
+                return
+            self._ohne_tls_gemerkt = True
+            import relay_hosts
+            relay_hosts.merke_abweisung(ip, "", [], "nicht in der Geräteliste (Einlieferung ohne TLS)")
+        except Exception as exc:         # noqa: BLE001
+            log.warning("SMTP: Abweisung ohne TLS nicht vermerkt: %s", exc)
 
     # AUTH LOGIN: die üblichen Rückfragen (base64 „Username:“/„Password:“).
     # aiosmtpd fragt sonst „User Name\0“/„Password\0“ — Outlook Classic
