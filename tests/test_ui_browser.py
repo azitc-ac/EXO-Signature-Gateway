@@ -1719,7 +1719,7 @@ def test_postfachfilter_signatur_und_smime(seite):
     assert _mb_adressen(pg) == ["a@contoso.example"]
     pg.select_option("#mb-sig-filter", "aus")
     pg.select_option("#mb-smime-filter", "aus")
-    pg.wait_for_function("() => document.querySelector('#mb-tbody tr').dataset.search.startsWith('c@')")
+    pg.wait_for_function("() => document.querySelector('#mb-tbody tr')?.dataset.search?.startsWith('c@')")
     assert _mb_adressen(pg) == ["c@contoso.example"]
     pg.context.close()
 
@@ -1732,7 +1732,7 @@ def test_postfachliste_blaettert_bei_5000_postfaechern(seite):
     assert pg.locator("#mb-tbody tr").count() == 100
     assert pg.is_disabled("#mb-seite-zurueck") and not pg.is_disabled("#mb-seite-weiter")
     pg.click("#mb-seite-weiter")
-    pg.wait_for_function("() => document.querySelector('#mb-tbody tr').dataset.search.startsWith('p0100@')")
+    pg.wait_for_function("() => document.querySelector('#mb-tbody tr')?.dataset.search?.startsWith('p0100@')")
     assert pg.inner_text("#mb-seite-text") == "101–200 von 5.000 Postfächern · Seite 2 von 50"
     pg.select_option("#mb-je-seite", "500")
     pg.wait_for_function("() => document.querySelectorAll('#mb-tbody tr').length === 500")
@@ -1759,7 +1759,7 @@ def test_ungespeicherte_aenderung_fragt_vor_dem_blaettern(seite):
     # Verwerfen: weiter auf Seite 2
     pg.click("#mb-seite-weiter")
     pg.click("#mb-verlassen-dialog [data-antwort=verwerfen]")
-    pg.wait_for_function("() => document.querySelector('#mb-tbody tr').dataset.search.startsWith('p100@')")
+    pg.wait_for_function("() => document.querySelector('#mb-tbody tr')?.dataset.search?.startsWith('p100@')")
     assert pg.inner_text("#mb-seite-text").startswith("101–150")
     pg.context.close()
 
@@ -4414,14 +4414,11 @@ def test_protokoll_laedt_neu_wenn_der_stream_nach_neustart_abgelehnt_wird(seite)
         pg.evaluate("connect()")
 
 
-def test_protokollseite_nutzt_die_breite_wie_die_postfaecher(seite):
-    """Protokollzeilen sind lang; die Seite war auf 960 px begrenzt. Jetzt so breit
-    wie die Postfächer-Seite (main.weit, bis 1600 px)."""
-    breiten = {}
-    for pfad in ("/log", "/mailboxes"):
-        pg = seite(pfad, breite=1600, hoehe=900)
-        breiten[pfad] = pg.evaluate("document.querySelector('main').getBoundingClientRect().width")
-    assert breiten["/log"] > 1200 and abs(breiten["/log"] - breiten["/mailboxes"]) < 2, breiten
+def test_protokollseite_nutzt_die_volle_breite(seite):
+    """Protokollzeilen sind lang: main.weit, bis 1600 px. Die Postfachliste ist nur mit „Erweiterten
+    Einstellungen“ so breit (tests/test_umbau_postf_browser.py)."""
+    pg = seite("/log", breite=1600, hoehe=900)
+    assert pg.evaluate("document.querySelector('main').getBoundingClientRect().width") == 1600
 
 
 @pytest.mark.parametrize("thema", ["light", "dark"])
