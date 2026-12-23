@@ -1,6 +1,7 @@
 """Wiederherstellung: gestreamt, geprüft vor dem ersten Eingriff, atomar mit Rückfall."""
 import io
 import os
+import sys
 import zipfile
 from pathlib import Path
 
@@ -166,3 +167,88 @@ def test_die_oberflaeche_liest_den_upload_nie_ganz_in_den_speicher():
     quelle = (Path(__file__).resolve().parent.parent / "app/webui/routen/backup.py").read_text("utf-8")
     assert "await file.read()" not in quelle, "Upload wird komplett in den Speicher gelesen"
     assert "file.file" in quelle
+
+
+# ── data/ und templates/ getrennt eingehängt (docker-compose.yml) ─────────────
+
+# Ein zweites Dateisystem zum Schreiben hat nur Linux ohne Weiteres; dort ist der echte Fall Pflicht (skip_grenze).
+@pytest.fixture(params=["nachgestellt"] + ["echt"] * sys.platform.startswith("linux"))
+def getrennt(request, bm, monkeypatch):
+    """Zwei Dateisysteme: Umbenennen zwischen data/ und templates/ scheitert mit EXDEV."""
+    import errno
+    modul, daten, vorlagen = bm
+    if request.param == "echt":
+        import shutil
+        import tempfile
+        if not Path("/dev/shm").is_dir() or os.stat("/dev/shm").st_dev == daten.stat().st_dev:
+            pytest.skip("kein zweites Dateisystem zum Schreiben da")
+        neu = Path(tempfile.mkdtemp(dir="/dev/shm"))
+        request.addfinalizer(lambda: shutil.rmtree(neu, ignore_errors=True))
+        shutil.copy2(vorlagen / "a.html", neu / "a.html")
+        monkeypatch.setattr(modul, "TEMPLATE_DIR", neu)
+        return modul, daten, neu
+    echt = os.replace
+
+    def replace(a, b, *x, **k):
+        if (vorlagen in Path(a).parents) != (vorlagen in Path(b).parents):
+            raise OSError(errno.EXDEV, "Invalid cross-device link", str(a), None, str(b))
+        return echt(a, b, *x, **k)
+    monkeypatch.setattr(modul.os, "replace", replace)
+    return bm
+
+
+def test_wiederherstellen_mit_getrennt_eingehaengten_vorlagen(getrennt):
+    bm, daten, vorlagen = getrennt
+    inhalt = _backup_aus_neuem_stand(bm, daten, vorlagen)
+    pfad = _hochladen(bm, inhalt)
+    erg = bm.restore_backup(pfad)
+    bm.backup_aufraeumen(pfad)
+    assert erg["ok"], erg
+    assert (vorlagen / "a.html").read_text() == "neu" and (daten / "settings.json").read_text() == '{"STAND": "neu"}'
+    assert not list(vorlagen.glob(".restore-*")) and not list((daten / "backup-tmp").glob("*"))
+
+
+def test_rueckfall_mit_getrennt_eingehaengten_vorlagen(getrennt, monkeypatch):
+    """Scheitert ausgerechnet die letzte Datei, liegen auch die Vorlagen wieder in der alten Fassung da."""
+    bm, daten, vorlagen = getrennt
+    inhalt = _backup_aus_neuem_stand(bm, daten, vorlagen)
+    vorher = _stand(daten, vorlagen)
+    pfad = _hochladen(bm, inhalt)
+    echt, neu_da = bm._verschieben, []
+
+    def kaputt(quelle, ziel):
+        if Path(ziel) == daten / "settings.json" and quelle.name == "settings.neu":
+            neu_da.append((vorlagen / "a.html").read_text())
+            raise OSError("Platte voll")
+        return echt(quelle, ziel)
+    monkeypatch.setattr(bm, "_verschieben", kaputt)
+    erg = bm.restore_backup(pfad)
+    bm.backup_aufraeumen(pfad)
+    assert not erg["ok"] and neu_da == ["neu"], "die Vorlage war schon ausgetauscht"
+    assert _stand(daten, vorlagen) == vorher
+
+
+def test_nicht_zurueckgelegte_datei_wird_nicht_geloescht(bm, monkeypatch):
+    """Scheitert auch das Zurücklegen, ist die beiseitegelegte Datei die einzige alte Kopie."""
+    bm, daten, vorlagen = bm
+    inhalt = _backup_aus_neuem_stand(bm, daten, vorlagen)
+    pfad = _hochladen(bm, inhalt)
+    echt = bm._verschieben
+
+    def kaputt(quelle, ziel):
+        if Path(ziel) == daten / "settings.json":            # weder die neue noch die alte lässt sich dorthin legen
+            raise OSError("Platte voll")
+        return echt(quelle, ziel)
+    monkeypatch.setattr(bm, "_verschieben", kaputt)
+    erg = bm.restore_backup(pfad)
+    alt = Path(erg["error"].split("settings.json: ")[1])
+    assert not erg["ok"] and alt.read_text() == '{"STAND": "alt"}'
+
+
+def test_verschieben_ueber_dateisysteme_behaelt_die_rechte(getrennt):
+    bm, daten, vorlagen = getrennt
+    (daten / "x.bin").write_text("vertraulich")
+    (daten / "x.bin").chmod(0o600)
+    bm._verschieben(daten / "x.bin", vorlagen / "x.bin")
+    assert (vorlagen / "x.bin").stat().st_mode & 0o777 == 0o600 and not (daten / "x.bin").exists()
+    assert [f.name for f in vorlagen.iterdir() if "umzug" in f.name] == []

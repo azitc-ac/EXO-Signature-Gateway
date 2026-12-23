@@ -460,6 +460,26 @@ def inspect_backup(zip_bytes) -> dict:
     return {"ok": True, "error": "", "gruppen": gruppen}
 
 
+def _verschieben(quelle: Path, ziel: Path) -> None:
+    """Umbenennen; liegt das Ziel auf einem anderen Dateisystem, daneben kopieren und dort umbenennen."""
+    import errno
+    import shutil
+    try:
+        os.replace(quelle, ziel)
+        return
+    except OSError as exc:
+        if exc.errno != errno.EXDEV:
+            raise
+    tmp = ziel.with_name(ziel.name + ".umzug")
+    try:
+        tmp.touch(mode=0o600, exist_ok=False)                 # nie offen lesbar, auch nicht während des Kopierens
+        shutil.copy2(quelle, tmp)
+        os.replace(tmp, ziel)
+    finally:
+        tmp.unlink(missing_ok=True)
+    quelle.unlink()
+
+
 def restore_backup(zip_bytes, auswahl: list[str] | None = None) -> dict:
     """
     Stellt Backup wieder her. `zip_bytes`: Bytes oder Pfad einer ZIP-Datei.
@@ -498,6 +518,7 @@ def restore_backup(zip_bytes, auswahl: list[str] | None = None) -> dict:
     arbeit = DATA_DIR / "backup-tmp" / f"restore-{kennung}"
     vorlagen_arbeit = TEMPLATE_DIR / f".restore-{kennung}"
     angelegt: list[tuple[Path, Path | None]] = []     # (Ziel, beiseitegelegte alte Datei oder None)
+    behalten: list[str] = []                          # nicht zurückgelegte alte Dateien
     settings_ziel = None
     protokoll_staged: Path | None = None
     settings_staged = None
@@ -596,8 +617,6 @@ def restore_backup(zip_bytes, auswahl: list[str] | None = None) -> dict:
                 plan.append((settings_ziel, settings_staged, True))
 
         # Phase 2: einsetzen. Jede alte Datei wird zuerst beiseitegelegt, damit ein Fehler alles zurückdreht.
-        beiseite = arbeit / "alt"
-        beiseite.mkdir(parents=True, exist_ok=True)
         for n, (target, staged, geheim) in enumerate(plan):
             # ZWINGEND Rechte wie secure_io: ohne das kämen Anmeldezertifikat, Einstellungen und
             # S/MIME-Privatschluessel mit umask-Rechten (644) zurück — die Wiederherstellung
@@ -609,19 +628,12 @@ def restore_backup(zip_bytes, auswahl: list[str] | None = None) -> dict:
                 target.parent.mkdir(parents=True, exist_ok=True)
             alt = None
             if target.exists():
-                alt = beiseite / f"{n:05d}"
-                os.replace(target, alt)
+                # Im selben Ordner wie die ausgepackte Datei, damit neben ihrem Ziel: templates/ und data/ sind
+                # getrennt eingehängt.
+                alt = staged.with_name(staged.name + ".alt")
+                _verschieben(target, alt)
             angelegt.append((target, alt))
-            try:
-                os.replace(staged, target)
-            except OSError:
-                # anderes Dateisystem (eingehängtes Vorlagenverzeichnis): neben dem Ziel anlegen
-                tmp = target.with_name(target.name + f".restore-{n}")
-                try:
-                    shutil.copyfile(staged, tmp)
-                    os.replace(tmp, target)
-                finally:
-                    tmp.unlink(missing_ok=True)
+            _verschieben(staged, target)
         restored = len(plan)
         if protokoll_staged is not None:
             try:
@@ -644,18 +656,25 @@ def restore_backup(zip_bytes, auswahl: list[str] | None = None) -> dict:
         log.error("Backup restore failed: %s — alter Stand wird wiederhergestellt", exc)
         for target, alt in reversed(angelegt):
             try:
-                if alt is not None and alt.exists():
-                    os.replace(alt, target)
+                if alt is not None:
+                    _verschieben(alt, target)
                 elif alt is None:
                     target.unlink(missing_ok=True)
             except OSError as rexc:
                 log.error("Rückfall für %s fehlgeschlagen: %s", target, rexc)
+                if alt is not None:
+                    behalten.append(f"{target.name}: {alt}")
                 warnings.append(f"Rückfall für {target.name} fehlgeschlagen: {rexc}")
+        if behalten:
+            return {"ok": False, "restored_files": 0, "warnings": warnings,
+                    "error": f"{exc} — {texte.zahl(len(behalten), 'Datei ließ', 'Dateien ließen')} sich nicht zurücklegen. "
+                             f"Die alten Fassungen liegen hier: {'; '.join(behalten)}"}
         return {"ok": False, "error": f"{exc} — der bisherige Stand wurde belassen bzw. wiederhergestellt.",
                 "restored_files": 0, "warnings": warnings}
     finally:
-        shutil.rmtree(arbeit, ignore_errors=True)
-        shutil.rmtree(vorlagen_arbeit, ignore_errors=True)
+        if not behalten:                                      # sonst ginge die einzige alte Kopie verloren
+            shutil.rmtree(arbeit, ignore_errors=True)
+            shutil.rmtree(vorlagen_arbeit, ignore_errors=True)
 
 
 def _entschluesseln_datei(quelle: Path, ziel: Path, passwort: str) -> None:

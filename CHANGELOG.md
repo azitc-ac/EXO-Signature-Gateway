@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.135 — 2026-12-24 — Backup einspielen funktioniert wieder, auch mit Signaturvorlagen
+
+- Seit v1.15.140 brach das Einspielen eines Backups mit „Invalid cross-device link“ ab, sobald es eine Vorlage enthielt, die es auf dem Gateway schon gibt. Der bisherige Stand blieb dabei erhalten, wiederhergestellt wurde nichts. Ursache: Die Ordner `data` und `templates` sind getrennt eingehängt, und das Gateway wollte die alte Vorlage vom einen in den anderen verschieben. Betroffen sind auch die stabilen Versionen 1.16.0 und 1.17.0.
+- Bricht das Einspielen ab und lässt sich auch die alte Fassung einer Datei nicht zurücklegen, löscht das Gateway sie nicht mehr, sondern nennt ihren Ablageort.
+
+**Zu tun:** Nichts. Brauchst du auf einer älteren Version sofort eine Wiederherstellung, wähle beim Einspielen alles außer den Signaturvorlagen aus.
+
 ## v1.17.134 — 2026-12-24 — Sicherheit: Zugangsdaten gehen nur an den eingetragenen Domänencontroller
 
 - Antwortet ein Domänencontroller mit einem Verweis auf einen anderen Server, folgte das Gateway ihm und meldete sich dort mit denselben Zugangsdaten an, je nach Verweis ohne Verschlüsselung. Dazu kommt es, wenn die eingetragene Basis-DN nicht zu diesem Domänencontroller gehört. Betroffen waren die Notfall-Anmeldung und die Einrichtung des Zugriffsbereichs für Exchange lokal. Jetzt folgt das Gateway keinem Verweis mehr.
