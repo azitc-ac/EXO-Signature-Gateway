@@ -110,9 +110,8 @@ def _seit(tage_zurueck: int) -> str:
 
 def geht_nach_aussen(empfaenger: list[str]) -> bool | None:
     """Mindestens ein Empfänger außerhalb? None, solange die Postfachliste unbekannt ist (dann nicht zählen)."""
-    import exo_mailboxes
     import smtp_relay
-    adressen = exo_mailboxes.known_addresses()
+    adressen = smtp_relay.interne_adressen()
     if not adressen:
         return None
     return any(not smtp_relay.ist_intern(e, adressen) for e in empfaenger)

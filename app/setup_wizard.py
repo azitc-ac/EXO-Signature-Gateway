@@ -2060,10 +2060,11 @@ def list_accepted_domains(refresh: bool = False) -> dict:
         "Write-Output (@{ok=$true; domaenen=@($doms); default_exo=\"$def\"} | ConvertTo-Json -Compress)\n"
     )
     res = _run_verify_ps(body)
-    if res.get("ok"):
-        doms = res.get("domaenen") or []
-        if isinstance(doms, str):        # ConvertTo-Json kann ein Ein-Element-Array skalar liefern
-            doms = [doms]
+    doms = res.get("domaenen") or []
+    if isinstance(doms, str):            # ConvertTo-Json kann ein Ein-Element-Array skalar liefern
+        doms = [doms]
+    # Leer = der Abruf scheiterte in Exchange (jeder Tenant hat mindestens eine Domäne): nie über den guten Stand.
+    if res.get("ok") and doms:
         ergebnis = {"ok": True, "domaenen": [str(d) for d in doms],
                     "default_exo": res.get("default_exo", "")}
         _domaenen_cache = ergebnis

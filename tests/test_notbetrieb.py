@@ -782,8 +782,10 @@ def test_server_adresse_ungueltig(url):
 class _FalschesLdap:
     """ldap3-Attrappe: zählt, ob ein Bind ohne Verschlüsselung versucht wird."""
 
-    def __init__(self, starttls_ok=True, bind_ok=True, erreichbar=True):
+    def __init__(self, starttls_ok=True, bind_ok=True, erreichbar=True, wer="u:FIRMA\\a.ad", konten=None, ergebnis=49):
         self.starttls_ok, self.bind_ok, self.erreichbar, self.ablauf = starttls_ok, bind_ok, erreichbar, []
+        self.wer, self.ergebnis = wer, ergebnis      # Antwort auf „Who am I?“ (Ausnahme = DC kann es nicht), Bind-Code
+        self.konten = konten or [{"mail": ["a@firma.at"], "msDS-PrincipalName": ["FIRMA\\a.ad"]}]
 
     def modul(self):
         import types
@@ -793,8 +795,15 @@ class _FalschesLdap:
             def __init__(self, server, **kw):
                 attrappe.ablauf.append(("conn", kw.get("authentication"), kw.get("password")))
                 self.entries = []
+                self.result = {"result": 0 if attrappe.bind_ok else attrappe.ergebnis}
+                self.extend = types.SimpleNamespace(standard=types.SimpleNamespace(who_am_i=self._wer))
 
             closed = True
+
+            def _wer(self):
+                if isinstance(attrappe.wer, Exception):
+                    raise attrappe.wer
+                return attrappe.wer
 
             def open(self):
                 # Wie das echte ldap3: Rückgabe None, Zustand in .closed.
@@ -811,8 +820,7 @@ class _FalschesLdap:
 
             def search(self, basis, filt, **kw):
                 attrappe.ablauf.append(("search", filt))
-                e = types.SimpleNamespace(entry_attributes_as_dict={"mail": ["a@firma.at"]})
-                self.entries = [e]
+                self.entries = [types.SimpleNamespace(entry_attributes_as_dict=k) for k in attrappe.konten]
 
             def unbind(self):
                 attrappe.ablauf.append("unbind")
@@ -858,8 +866,67 @@ def test_erreichbarer_dc_wird_trotz_open_none_erkannt(monkeypatch):
     meldete jeden DC als unerreichbar."""
     f = _FalschesLdap()
     f.einsetzen(monkeypatch)
-    assert nba._ldap_pruefen("a@firma.at", "geheim", {"server": "ldaps://dc01", "basis": "DC=x", "ca": ""}) \
-        == {"mail": ["a@firma.at"]}
+    assert nba._ldap_pruefen("a@firma.at", "geheim", E_LDAPS)["mail"] == ["a@firma.at"]
+
+
+# ── Nur das Konto zählt, das sich wirklich angemeldet hat ────────────────────
+E_LDAPS = {"server": "ldaps://dc01", "basis": "DC=firma,DC=local", "ca": ""}
+SID = "S-1-5-21-1-2-3-1105"
+
+
+def _konto(domaene, mail, sid=None):
+    return {"mail": [mail], "msDS-PrincipalName": [f"{domaene}\\max"], "objectSid": [sid]}
+
+
+def test_gleicher_name_in_vertrauter_domaene_landet_nicht_im_fremden_postfach(monkeypatch):
+    """ANDERE\\max meldet sich über die Vertrauensstellung an; in der Suchbasis gibt es nur FIRMA\\max."""
+    _FalschesLdap(wer="u:ANDERE\\max", konten=[_konto("FIRMA", "max@firma.at")]).einsetzen(monkeypatch)
+    with pytest.raises(nba.AnmeldeFehler, match="gehört nicht zu der Domäne"):
+        nba._ldap_pruefen("ANDERE\\max", "geheim", E_LDAPS)
+
+
+def test_gleicher_name_in_zwei_domaenen_der_basis_nimmt_die_richtige(monkeypatch):
+    _FalschesLdap(wer="u:NORD\\Max", konten=[_konto("SUED", "max@sued.example"), _konto("NORD", "max@nord.example")]
+                  ).einsetzen(monkeypatch)
+    assert nba._ldap_pruefen("nord\\max", "geheim", E_LDAPS)["mail"] == ["max@nord.example"]
+
+
+@pytest.mark.parametrize("als_bytes", [False, True])
+def test_dc_nennt_das_konto_mit_seiner_sid(monkeypatch, als_bytes):
+    """Ohne Schema liefert ldap3 objectSid als Rohbytes."""
+    roh = b"\x01\x05" + (5).to_bytes(6, "big") + b"".join(n.to_bytes(4, "little") for n in (21, 1, 2, 3, 1105))
+    _FalschesLdap(wer=f"u:{SID}", konten=[_konto("FIRMA", "max@firma.at", roh if als_bytes else SID)]).einsetzen(monkeypatch)
+    assert nba._ldap_pruefen("FIRMA\\max", "geheim", E_LDAPS)["mail"] == ["max@firma.at"]
+
+
+@pytest.mark.parametrize("wer", ["", None, "dn:CN=max", "ausnahme"])
+def test_nennt_der_dc_das_konto_nicht_geht_nur_die_mailadresse(monkeypatch, wer):
+    from ldap3.core.exceptions import LDAPExtensionError
+    _FalschesLdap(wer=LDAPExtensionError("nicht unterstützt") if wer == "ausnahme" else wer).einsetzen(monkeypatch)
+    with pytest.raises(nba.AnmeldeFehler, match="E-Mail-Adresse"):
+        nba._ldap_pruefen("FIRMA\\a.ad", "geheim", E_LDAPS)
+    assert nba._ldap_pruefen("a@firma.at", "geheim", E_LDAPS)["mail"] == ["a@firma.at"]
+
+
+def test_auch_mit_mailadresse_zaehlt_nur_das_angemeldete_konto(monkeypatch):
+    _FalschesLdap(wer="u:ANDERE\\max", konten=[_konto("FIRMA", "max@firma.at")]).einsetzen(monkeypatch)
+    with pytest.raises(nba.AnmeldeFehler, match="gehört nicht zu der Domäne"):
+        nba._ldap_pruefen("max@firma.at", "geheim", E_LDAPS)
+
+
+# ── Nur ein geprüftes Kennwort ist ein Fehlversuch ───────────────────────────
+
+@pytest.mark.parametrize("kw, zaehlt", [({"erreichbar": False}, False), ({"starttls_ok": False}, False),
+                                        ({"bind_ok": False, "ergebnis": 52}, False), ({"bind_ok": False}, True)])
+def test_ausgefallener_dc_sperrt_niemanden_aus(nb, monkeypatch, kw, zaehlt):
+    import login_drossel
+    monkeypatch.setattr(login_drossel, "_FEHLER", {})
+    nb.update(NOTBETRIEB_LDAP_SERVER="ldap://dc01", NOTBETRIEB_LDAP_BASIS="DC=firma,DC=local")
+    _FalschesLdap(**kw).einsetzen(monkeypatch)
+    for _ in range(6):
+        erg = nba.anmelden("a@firma.at", "geheim", "10.99.0.5")
+    assert ("warten_s" in erg) is zaehlt and bool(login_drossel._FEHLER) is zaehlt, erg
+    assert erg["ok"] is False
 
 
 def test_unerreichbarer_dc(monkeypatch):

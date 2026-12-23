@@ -17,6 +17,9 @@ ABLAUF
 2. Mit derselben Verbindung das eigene Konto lesen (mail, proxyAddresses,
    userPrincipalName) und daraus das Postfach bestimmen — über das
    Rechte-Abbild (`notbetrieb_rechte.konten`), das auch die UPN kennt.
+   Es zählt nur das Konto, das sich WIRKLICH angemeldet hat: Der DC nennt es
+   auf Nachfrage selbst (siehe `_angemeldet_als`). Der Name allein genügt nicht,
+   denselben gibt es in einer anderen Domäne womöglich noch einmal.
 3. `notbetrieb_rechte.zugriff()` liefert, was die Person sehen darf.
 
 ⚠️ LEERES KENNWORT
@@ -46,6 +49,11 @@ class AnmeldeFehler(Exception):
     """Fehler mit einer Meldung, die der Nutzer sehen darf (keine Interna)."""
 
 
+class NichtGeprueft(AnmeldeFehler):
+    """Das Kennwort wurde gar nicht geprüft (DC aus, Verbindung, Einrichtung). Kein Fehlversuch: Sonst sperrte ein
+    ausgefallener Domänencontroller genau die Nutzer aus, die im Notfall hineinmüssen."""
+
+
 def einstellungen() -> dict:
     return {"server": (settings_store.get("NOTBETRIEB_LDAP_SERVER") or "").strip(),
             "basis": (settings_store.get("NOTBETRIEB_LDAP_BASIS") or "").strip(),
@@ -61,7 +69,7 @@ def _server_teile(url: str) -> tuple[str, int, bool]:
     """(host, port, ldaps). Nur ldaps:// oder ldap:// (dann StartTLS)."""
     u = urlparse(url if "://" in url else "ldaps://" + url)
     if u.scheme not in ("ldaps", "ldap") or not u.hostname:
-        raise AnmeldeFehler("LDAP-Server ungültig — erwartet ldaps://host oder ldap://host.")
+        raise NichtGeprueft("LDAP-Server ungültig — erwartet ldaps://host oder ldap://host.")
     ldaps = u.scheme == "ldaps"
     return u.hostname, u.port or (636 if ldaps else 389), ldaps
 
@@ -111,10 +119,10 @@ def _verbinden(e: dict, benutzer: str | None = None, passwort: str | None = None
         # erreicht ist der DC, wenn die Verbindung danach offen ist.
         conn.open()
         if conn.closed:
-            raise AnmeldeFehler("Domänencontroller nicht erreichbar.")
+            raise NichtGeprueft("Domänencontroller nicht erreichbar.")
         if not ldaps and not conn.start_tls():
             # Ohne Verschlüsselung geht kein Kennwort über die Leitung.
-            raise AnmeldeFehler("Verschlüsselte Verbindung zum Domänencontroller fehlgeschlagen.")
+            raise NichtGeprueft("Verschlüsselte Verbindung zum Domänencontroller fehlgeschlagen.")
     except Exception:
         try:
             conn.unbind()
@@ -143,6 +151,40 @@ def erreichbar() -> tuple[bool, str]:
     return True, "Domänencontroller verschlüsselt erreichbar."
 
 
+# Antworten auf den Bind, die nichts über das Kennwort sagen (RFC 4511: busy, unavailable).
+_DC_GESTOERT = (51, 52)
+
+
+def _sid_text(wert) -> str:
+    """objectSid als Text; ohne Schema liefert ldap3 die Rohbytes."""
+    if isinstance(wert, bytes):
+        from ldap3.protocol.formatters.formatters import format_sid
+        wert = format_sid(wert)
+    return str(wert or "").lower()
+
+
+def _angemeldet_als(conn) -> str:
+    """Wen hat der DC angemeldet? `domäne\\name` oder die SID, klein; leer = unbekannt.
+
+    „Who am I?“ (RFC 4532). AD antwortet mit `u:` und danach dem NetBIOS-Namen der Domäne samt sAMAccountName oder
+    der SID ([MS-ADTS] 3.1.1.3.4.2.4) — in derselben Form, die `msDS-PrincipalName` am Konto trägt (3.1.1.4.5.27)."""
+    from ldap3.core.exceptions import LDAPException
+    try:
+        wer = str(conn.extend.standard.who_am_i() or "")
+    except LDAPException as exc:
+        log.warning("Notbetrieb-Anmeldung: DC nennt das angemeldete Konto nicht: %s", type(exc).__name__)
+        return ""
+    return wer[2:].lower() if wer.lower().startswith("u:") else ""
+
+
+def _ist_konto(attribute: dict, wer: str) -> bool:
+    def werte(a):
+        v = attribute.get(a)
+        return v if isinstance(v, list) else [v]
+    return any(str(n or "").lower() == wer for n in werte("msDS-PrincipalName")) \
+        or any(_sid_text(s) == wer for s in werte("objectSid"))
+
+
 def _ldap_pruefen(benutzer: str, passwort: str, e: dict) -> dict:
     """Bind + eigenes Konto lesen. Gibt die Attribute zurück oder wirft."""
     import ldap3
@@ -153,22 +195,35 @@ def _ldap_pruefen(benutzer: str, passwort: str, e: dict) -> dict:
         conn = _verbinden(e, benutzer, passwort)
     except LDAPException as exc:
         log.warning("Notbetrieb-Anmeldung: LDAP-Fehler: %s", type(exc).__name__)
-        raise AnmeldeFehler("Domänencontroller nicht erreichbar.") from None
+        raise NichtGeprueft("Domänencontroller nicht erreichbar.") from None
     try:
         if not conn.bind():
+            if (getattr(conn, "result", None) or {}).get("result") in _DC_GESTOERT:
+                raise NichtGeprueft("Domänencontroller nicht erreichbar.")
             raise AnmeldeFehler("Name oder Kennwort falsch.")
-        if "\\" in benutzer:
+        wer = _angemeldet_als(conn)
+        mit_domaene = "\\" in benutzer
+        if mit_domaene and not wer:
+            raise AnmeldeFehler("Die Domäne lässt sich nicht prüfen. Melde dich mit deiner E-Mail-Adresse an.")
+        if mit_domaene:
             filt = f"(sAMAccountName={escape_filter_chars(benutzer.split(chr(92), 1)[1])})"
         else:
             filt = f"(userPrincipalName={escape_filter_chars(benutzer)})"
         conn.search(e["basis"], f"(&(objectClass=user){filt})",
-                    attributes=["mail", "proxyAddresses", "userPrincipalName"], size_limit=2)
-        if len(conn.entries) != 1:
+                    attributes=["mail", "proxyAddresses", "userPrincipalName", "msDS-PrincipalName", "objectSid"],
+                    size_limit=20)
+        treffer = [t.entry_attributes_as_dict for t in conn.entries]
+        if wer:
+            eigene = [t for t in treffer if _ist_konto(t, wer)]
+            if not eigene and (treffer or mit_domaene):
+                raise AnmeldeFehler("Dieses Konto gehört nicht zu der Domäne, die für den Notfall eingerichtet ist.")
+            treffer = eigene
+        if len(treffer) != 1:
             raise AnmeldeFehler("Konto im Verzeichnis nicht eindeutig gefunden.")
-        return conn.entries[0].entry_attributes_as_dict
+        return treffer[0]
     except LDAPException as exc:
         log.warning("Notbetrieb-Anmeldung: LDAP-Fehler: %s", type(exc).__name__)
-        raise AnmeldeFehler("Domänencontroller nicht erreichbar.") from None
+        raise NichtGeprueft("Domänencontroller nicht erreichbar.") from None
     finally:
         try:
             conn.unbind()
@@ -198,8 +253,9 @@ def anmelden(benutzer: str, passwort: str, quelle: str = "") -> dict:
     try:
         konto = _ldap_pruefen(benutzer, passwort, e)
     except AnmeldeFehler as exc:
-        for s in drossel:
-            login_drossel.fehlversuch(s)
+        if not isinstance(exc, NichtGeprueft):
+            for s in drossel:
+                login_drossel.fehlversuch(s)
         log.info("Notbetrieb-Anmeldung abgewiesen: %s (%s)", benutzer, exc)
         return {"ok": False, "error": str(exc)}
     login_drossel.erfolg(schluessel)

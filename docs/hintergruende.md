@@ -123,7 +123,7 @@ Liegen Postfächer noch auf einem eigenen Exchange-Server (gemeinsamer Namensrau
 
 ## Notbetrieb: Weg prüfen
 
-„Weg prüfen“ verbindet sich wie die Zustellung und fragt bis zum Empfänger (RCPT) — ohne etwas zu senden. Das Ergebnis zählt zur Bereitschaft. Löst der Name des Ziels nur öffentlich auf, ginge die Post im Notfall über den Internetanschluss zurück ins eigene Netz — ein Eintrag unter Einstellungen → Mailfluss → Hosts-Einträge führt sie direkt hin, die Zertifikatsprüfung bleibt beim Namen.
+„Weg prüfen“ verbindet sich mit jedem lokalen Zielserver wie die Zustellung und fragt für ein Postfach je Ziel bis zum Empfänger (RCPT) — ohne etwas zu senden. Das Ergebnis zählt zur Bereitschaft. Löst der Name des Ziels nur öffentlich auf, ginge die Post im Notfall über den Internetanschluss zurück ins eigene Netz — ein Eintrag unter Einstellungen → Mailfluss → Hosts-Einträge führt sie direkt hin, die Zertifikatsprüfung bleibt beim Namen.
 
 ## Notbetrieb: Edge-App per Richtlinie installieren
 

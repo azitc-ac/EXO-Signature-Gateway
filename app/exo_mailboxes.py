@@ -387,6 +387,23 @@ def hybrid_addresses() -> set[str]:
         return result
 
 
+def weitere_domaenen() -> set[str]:
+    """Eigene Domänen, auch ohne ein einziges Postfach in Exchange Online: die
+    akzeptierten Domänen des Tenants aus dem Zwischenspeicher (nie ein Abruf).
+    Leer, solange sie nie gelesen wurden; dann gilt, was die Postfächer hergeben."""
+    import intern
+    return intern._domaenen()
+
+
+def lokale_adressen() -> set[str]:
+    """Adressen von Postfächern im lokalen Exchange, soweit das Gateway sie kennt (nie ein Abruf): Hybrid-Nutzer
+    und die Liste des Per-Empfänger-Routings. Aus der zweiten nur Adressen in akzeptierten Domänen: Ein externer
+    Benutzer führt seine fremde Adresse oft als Zweitadresse, die ist kein internes Ziel."""
+    import exo_mailusers
+    eigene = weitere_domaenen()
+    return hybrid_addresses() | {a for a in exo_mailusers.adressen_gespeichert() if a.rsplit("@", 1)[-1] in eigene}
+
+
 def ist_hybrid(email: str) -> bool:
     """Gehört die Adresse einem Hybrid-Nutzer? Heißer Pfad, nie ein Abruf.
 

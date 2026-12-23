@@ -392,8 +392,7 @@ def pruefe(ident: dict, sender: str, recipients: list[str]) -> tuple[bool, str, 
 
     # 3. Ziel: nur intern (Vorgabe) oder auch extern
     if not ident.get("extern"):
-        import exo_mailboxes
-        adressen = exo_mailboxes.known_addresses()
+        adressen = smtp_relay.interne_adressen()
         if not adressen:
             return (False,
                     f"Identität „{name}“: Postfachliste (noch) nicht bekannt — "

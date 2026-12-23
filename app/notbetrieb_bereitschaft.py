@@ -159,12 +159,19 @@ def _onprem() -> dict:
     if alter is None:
         return _p("On-Prem-Postfächer", abnahme.OFFEN, befund + "; Weg noch nie geprüft.",
                   "Notbetrieb → „On-Prem-Postfächer“ → „Weg prüfen“.")
-    if not probe.get("ok"):
+    geprueft = probe.get("ziele") or [probe]            # Stand vor v1.17.122: eine Probe ohne Liste
+    schlecht = [z for z in geprueft if not z.get("ok")]
+    if schlecht:
+        gruende = "; ".join(f"{z.get('ziel') or 'ohne Ziel'}: {z.get('fehler') or z.get('antwort', '')}" for z in schlecht)
         return _p("On-Prem-Postfächer", abnahme.OFFEN,
-                  befund + f"; letzte Probe gescheitert: {probe.get('fehler') or probe.get('antwort', '')}.",
+                  befund + f"; letzte Probe gescheitert ({gruende}).",
                   "Zielserver und Empfangsconnector on-prem prüfen, dann „Weg prüfen“.")
-    return _p("On-Prem-Postfächer", abnahme.OK,
-              befund + f"; Probe an {probe.get('ziel')} vor {alter:.0f} h angenommen ({probe.get('antwort', '')}).")
+    fehlt = sorted(set(st["ziele"]) - {z.get("ziel") for z in geprueft})
+    if fehlt:
+        return _p("On-Prem-Postfächer", abnahme.OFFEN, befund + f"; Weg noch nie geprüft: {', '.join(fehlt)}.",
+                  "Notbetrieb → „On-Prem-Postfächer“ → „Weg prüfen“.")
+    angenommen = "; ".join(f"{z.get('ziel')}: {z.get('antwort', '')}" for z in geprueft)
+    return _p("On-Prem-Postfächer", abnahme.OK, befund + f"; Probe vor {alter:.0f} h angenommen ({angenommen}).")
 
 
 # ── Hybrid-Connector ────────────────────────────────────────────────────────

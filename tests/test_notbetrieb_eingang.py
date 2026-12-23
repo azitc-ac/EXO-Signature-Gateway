@@ -629,6 +629,44 @@ def test_bereitschaft_zeigt_onprem_immer_mit_bezugsgroesse(onprem, monkeypatch):
     assert p["zustand"] == abnahme.ENTFAELLT and p["befund"].startswith("0 Postfächer liegen on-prem")
 
 
+def test_weg_pruefen_prueft_jedes_ziel_und_meldet_das_schlechteste(onprem, monkeypatch):
+    """Zwei lokale Standorte: Ein Ziel, das trägt, sagt nichts über das nächste."""
+    import abnahme
+    import notbetrieb_bereitschaft as nbb
+    import reinject
+    daten = json.loads(json.dumps(GAL_ONPREM))
+    daten["domaenen"] = ["lokal.example"]
+    daten["extern"].append({"adresse": "max@lokal.example", "aliase": ["max@lokal.example"], "name": "Max", "art": "extern",
+                            "ziel": "max@lokal.example"})
+    notbetrieb_rechte.speichern(notbetrieb_rechte.parse(json.dumps(daten)))
+    onprem["NOTBETRIEB_ONPREM_ZIEL"] = "onprem"
+    onprem["RELAY_TARGETS"]["zwei"] = {"host": "192.0.2.27", "port": 25}
+    onprem["DOMAIN_ROUTES"] = {"lokal.example": "zwei"}
+    aus = {"zwei"}
+
+    class _S:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def mail(self, von): pass
+        def rcpt(self, an): return 250, b"OK"
+        def rset(self): pass
+
+    def sitzung(zid, cfg):
+        if zid in aus:
+            raise ConnectionRefusedError("aus")
+        return _S()
+    monkeypatch.setattr(reinject, "_ziel_sitzung", sitzung)
+    erg = notbetrieb.onprem_probe()
+    assert erg["ok"] is False and erg["ziel"] == "zwei" and {z["ziel"]: z["ok"] for z in erg["ziele"]} == {"onprem": True, "zwei": False}
+    p = nbb._onprem()
+    assert p["zustand"] == abnahme.OFFEN and "gescheitert (zwei: ConnectionRefusedError" in p["befund"]
+    aus.clear()
+    assert notbetrieb.onprem_probe()["ok"] and nbb._onprem()["zustand"] == abnahme.OK
+    notbetrieb.onprem_probe("hybrid@firma.at")                       # nur ein Ziel geprüft
+    p = nbb._onprem()
+    assert p["zustand"] == abnahme.OFFEN and "noch nie geprüft: zwei" in p["befund"]
+
+
 def test_stand_zaehlt_je_art(gal):
     assert notbetrieb_rechte.stand()["empfaenger"] == {"verteiler": 2, "gruppe": 2, "extern": 3, "kontakt": 1}
 

@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.122 — 2026-12-23 — Domänen ohne Cloud-Postfach, Anmeldung im Notbetrieb, „Weg prüfen“ je Ziel
+
+- Liegen alle Postfächer einer deiner Domänen im lokalen Exchange, galt sie als fremd. Geräte mit Absender aus dieser Domäne bekamen 550, Post an sie nahm die Route für externe Empfänger, und im Notfall wies der Posteingang sie ab. Jetzt zählen alle akzeptierten Domänen deines Tenants als eigene. Das Gateway liest sie täglich neu.
+- Geräte und Sende-Identitäten mit „nur intern“ erreichen jetzt auch Postfächer im lokalen Exchange. Das Gateway kennt sie, wenn unter Einstellungen → Mailfluss „Hybrid-Nutzer einbeziehen“ oder das Routing je Empfänger eingeschaltet ist.
+- Notbetrieb, Anmeldung mit `DOMÄNE\name`: Es zählt nur noch das Konto, das der Domänencontroller selbst als angemeldet nennt. Gab es denselben Namen in zwei Domänen, die einander vertrauen, konnte bisher das falsche Postfach zugeordnet werden; dann hielt nur der zweite Faktor den Zugriff auf. Ein Konto aus einer anderen Domäne bekommt jetzt eine klare Ablehnung.
+- Notbetrieb: Ist der Domänencontroller nicht erreichbar, zählt das nicht mehr als falsches Kennwort. Ein Ausfall sperrt deine Nutzer nicht mehr zusätzlich aus.
+- Notbetrieb, „Weg prüfen“: Geprüft wird jeder lokale Zielserver, nicht nur der erste. Die Bereitschaft nennt Ziele, die noch nie geprüft wurden.
+
+**Zu tun:** Nutzt du mehrere lokale Zielserver, klicke unter EXO-Ausfallschutz auf „Weg prüfen“. Sonst nichts.
+
 ## v1.17.121 — 2026-12-23 — Bereich „Info“ in den Outlook-Add-ins
 
 - In „Signatur einfügen“ und in den S/MIME-Einstellungen steht unten ein Bereich „Info“. Zugeklappt sagt er, ob das Add-in in deinem Outlook aktuell ist oder ob du Outlook neu starten musst. Aufgeklappt zeigt er für jedes deiner Outlooks (PC, Web, Handy) die Fassung und den Tag der letzten Meldung, dazu die heutige Fassung des Gateways und die Fassung des Manifests.

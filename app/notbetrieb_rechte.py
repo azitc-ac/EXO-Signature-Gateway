@@ -135,8 +135,11 @@ def _ps_script(app_id: str, org: str) -> str:
         " [pscustomobject]@{ name = \"$($_.Name)\"; ips = @($_.SenderIPAddresses | ForEach-Object { \"$_\" });"
         " zertifikat = \"$($_.TlsSenderCertificateName)\" } }) } catch {"
         " [Console]::Error.WriteLine(\"Get-InboundConnector: $_\") }",
+        # Scheitert der Abruf, fehlt nur die Ergänzung: Es gelten die Domänen der Postfächer und Gruppen.
+        "$domaenen = @(Get-AcceptedDomain -ErrorAction SilentlyContinue | Where-Object {"
+        " \"$($_.DomainType)\" -in 'Authoritative','InternalRelay' } | ForEach-Object { \"$($_.DomainName)\".ToLower() })",
         "[pscustomobject]@{ konten = $konten; rechte = $rechte; nicht_aufgeloest = $offen;"
-        " gruppen = $gruppen; extern = $extern; connectoren = $connectoren }"
+        " gruppen = $gruppen; extern = $extern; connectoren = $connectoren; domaenen = $domaenen }"
         " | ConvertTo-Json -Depth 5 -Compress",
         "Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue | Out-Null",
     ])
@@ -183,8 +186,11 @@ def parse(roh: str) -> dict | None:
     return {"konten": list(konten.values()), "rechte": sorted(rechte),
             "nicht_aufgeloest": int(daten.get("nicht_aufgeloest") or 0),
             "connectoren": _connectoren(daten),
+            # Akzeptierte Domänen dazu: Liegen alle Postfächer einer Domäne on-prem, nennt sie kein Konto. Dann
+            # gälte sie als fremd, und der Notfall-Eingang wiese ihre Post ab.
             "empfaenger": _empfaenger(daten, {a.rsplit("@", 1)[1] for k in konten.values()
-                                              for a in (k["primary"], k["upn"]) if "@" in a})}
+                                              for a in (k["primary"], k["upn"]) if "@" in a}
+                                      | {str(d).strip().lower() for d in _liste(daten.get("domaenen")) if d})}
 
 
 def _connectoren(daten: dict) -> list[dict] | None:
@@ -216,7 +222,7 @@ def _empfaenger(daten: dict, domaenen: set) -> list[dict]:
     (Zyklen: A enthält B enthält A).
 
     `aliase` = nur Adressen in eigenen Domänen (`domaenen`: die der Postfächer
-    und Gruppen). Ein externer Benutzer führt seine externe Adresse oft auch als
+    und Gruppen, dazu die akzeptierten Domänen des Tenants). Ein externer Benutzer führt seine externe Adresse oft auch als
     Proxyadresse, ein Kontakt hat gar keine andere — nähme der Notfall-Eingang
     Post für sie an, leitete er Fremdpost nach außen weiter (offenes Relay)."""
     roh = []

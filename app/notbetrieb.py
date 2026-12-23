@@ -258,37 +258,49 @@ def onprem_stand() -> dict:
     return {"postfaecher": len(haupt), "ohne_ziel": ohne, "ziele": ziele}
 
 
-def onprem_probe(adresse: str = "") -> dict:
-    """Trägt der Weg zum On-Prem-Ziel? Verbindung wie bei der Zustellung
-    (reinject._ziel_sitzung: STARTTLS, Anmeldung, Client-Zertifikat), dann
-    MAIL FROM:<> und RCPT TO für ein On-Prem-Postfach — ohne DATA, es wird
-    nichts zugestellt. Ohne `adresse` das erste On-Prem-Postfach. Das Ergebnis
-    steht danach in der Bereitschaft (meta `onprem_probe`): Ein Ziel, das erst
-    im Ernstfall zum ersten Mal benutzt wird, fällt im Ernstfall aus."""
+def _probe_eines_ziels(a: str, zid: str) -> dict:
+    """Verbindung wie bei der Zustellung bis RCPT, ohne DATA."""
     import domain_routing
     import reinject
+    erg = {"adresse": a, "ziel": zid}
+    try:
+        with reinject._ziel_sitzung(zid, domain_routing.aufloesen(zid)) as smtp:
+            smtp.mail("")
+            code, text = smtp.rcpt(a)
+            smtp.rset()
+        antwort = f"{code} {text.decode(errors='replace') if isinstance(text, bytes) else text}"[:200]
+        return erg | {"ok": 200 <= code < 300, "antwort": antwort}
+    except Exception as exc:                                         # noqa: BLE001
+        return erg | {"ok": False, "fehler": f"{type(exc).__name__}: {exc}"[:200]}
+
+
+def onprem_probe(adresse: str = "") -> dict:
+    """Trägt der Weg zu JEDEM On-Prem-Ziel? Verbindung wie bei der Zustellung
+    (reinject._ziel_sitzung: STARTTLS, Anmeldung, Client-Zertifikat), dann
+    MAIL FROM:<> und RCPT TO für ein On-Prem-Postfach — ohne DATA, es wird
+    nichts zugestellt. Je Ziel das erste Postfach, das dorthin geht; mit
+    `adresse` nur deren Ziel. Ergebnis: `ziele` (je Ziel eines) und obenauf das
+    schlechteste — ein Ziel, das trägt, sagt nichts über das nächste. Es steht
+    danach in der Bereitschaft (meta `onprem_probe`): Ein Ziel, das erst
+    im Ernstfall zum ersten Mal benutzt wird, fällt im Ernstfall aus."""
     a = (adresse or "").strip().lower()
-    if not a and _db_pfad().exists():
+    if a:
+        postfaecher = [a] if ist_onprem(a) else []
+    elif _db_pfad().exists():
         with _lock, _conn() as conn:
-            z = conn.execute("SELECT haupt FROM empfaenger WHERE onprem=1 AND annehmen=1 ORDER BY haupt").fetchone()
-        a = z["haupt"] if z else ""
-    if not a or not ist_onprem(a):
-        return {"ok": False, "fehler": "Kein On-Prem-Postfach im Abbild" + (f" für {a}" if a else "") + "."}
-    zid = onprem_ziel(a)
-    if not zid:
-        erg = {"ok": False, "adresse": a, "fehler": "Kein Ziel — Notfall-Ziel wählen oder Domänen-Route anlegen."}
+            postfaecher = [z["haupt"] for z in conn.execute(
+                "SELECT DISTINCT haupt FROM empfaenger WHERE onprem=1 AND annehmen=1 ORDER BY haupt")]
     else:
-        erg = {"adresse": a, "ziel": zid}
-        try:
-            with reinject._ziel_sitzung(zid, domain_routing.aufloesen(zid)) as smtp:
-                smtp.mail("")
-                code, text = smtp.rcpt(a)
-                smtp.rset()
-            antwort = f"{code} {text.decode(errors='replace') if isinstance(text, bytes) else text}"[:200]
-            erg |= {"ok": 200 <= code < 300, "antwort": antwort}
-        except Exception as exc:                                     # noqa: BLE001
-            erg |= {"ok": False, "fehler": f"{type(exc).__name__}: {exc}"[:200]}
-    erg["ts"] = datetime.now(timezone.utc).isoformat()
+        postfaecher = []
+    if not postfaecher:
+        return {"ok": False, "fehler": "Kein On-Prem-Postfach im Abbild" + (f" für {a}" if a else "") + "."}
+    erstes: dict = {}
+    for pf in postfaecher:
+        erstes.setdefault(onprem_ziel(pf) or "", pf)
+    ziele = [_probe_eines_ziels(pf, zid) if zid else
+             {"ok": False, "adresse": pf, "fehler": "Kein Ziel — Notfall-Ziel wählen oder Domänen-Route anlegen."}
+             for zid, pf in erstes.items()]
+    erg = {**min(ziele, key=lambda z: z["ok"]), "ziele": ziele, "ts": datetime.now(timezone.utc).isoformat()}
     with _lock, _conn() as conn:
         conn.execute("INSERT OR REPLACE INTO meta (k, v) VALUES ('onprem_probe', ?)", (json.dumps(erg),))
     log.info("Notbetrieb: On-Prem-Probe %s", erg)

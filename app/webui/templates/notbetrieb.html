@@ -621,7 +621,7 @@
     <span id="nb-onprem-probe-msg"></span>
   </div>
   <p class="hint" style="margin:4px 0 0">
-      „Weg prüfen“ verbindet sich wie die Zustellung und fragt bis zum Empfänger (RCPT), ohne etwas zu senden; das Ergebnis zählt zur Bereitschaft. Löst der Name des Ziels nur öffentlich auf, hilft ein Eintrag unter Einstellungen → Mailfluss → Hosts-Einträge. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-weg-prüfen" target="_blank" rel="noopener">Mehr dazu</a>
+      „Weg prüfen“ verbindet sich mit jedem Ziel wie die Zustellung und fragt bis zum Empfänger (RCPT), ohne etwas zu senden; das Ergebnis zählt zur Bereitschaft. Löst der Name des Ziels nur öffentlich auf, hilft ein Eintrag unter Einstellungen → Mailfluss → Hosts-Einträge. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-weg-prüfen" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
 </div>
 {% endif %}
@@ -1120,8 +1120,10 @@ async function nbOnpremZiel(el) {
 async function nbOnpremProbe() {
   const d = await knopfAktion('nb-onprem-probe-btn', 'Prüfe…', () => postJSON('/api/notbetrieb/onprem-probe', {}),
                               {anzeige: 'nb-onprem-probe-msg'});
-  showMsg('nb-onprem-probe-msg', d.ok ? 'Angenommen: ' + d.adresse + ' über ' + d.ziel + ' (' + d.antwort + ')'
-          : 'Nicht angenommen: ' + (d.fehler || d.antwort || errText(d)), !!d.ok);
+  // Je Ziel ein Satz: Ein Ziel, das trägt, sagt nichts über das nächste.
+  const je = (d.ziele || []).map(z => (z.ok ? 'Angenommen: ' : 'Nicht angenommen: ') + z.adresse
+    + (z.ziel ? ' über ' + z.ziel : '') + ' (' + (z.fehler || z.antwort || '') + ')');
+  showMsg('nb-onprem-probe-msg', je.join(' · ') || 'Nicht geprüft: ' + (d.fehler || errText(d)), !!d.ok);
   if (d.stand) statusZeigen('nb-onprem-stand', d.stand.ohne_ziel ? 'warnung' : 'ok', d.stand.postfaecher
     + ' Postfächer liegen on-prem, ' + d.stand.ohne_ziel + ' davon ohne Ziel.');
 }

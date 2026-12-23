@@ -42,7 +42,9 @@ _REGELZUSTAND_NACH_RESET = 10 * 60     # nach einem Zurücksetzen frühestens so
 _RETRY_INTERVAL = 60                   # jede Minute — feinste Exchange-Retry-Stufe ist 1 min
                                        # (Glitch); die eigentliche Kadenz steckt pro Mail in
                                        # held_mails.next_retry
+_last_domaenen_run: float = _NIE
 _last_mailuser_run: float = _NIE        # monotonic; _NIE = nie gelaufen (triggers run on first tick)
+_DOMAENEN_INTERVAL = 24 * 60 * 60      # akzeptierte Domänen täglich auffrischen
 _MAILUSER_INTERVAL = 24 * 60 * 60      # onprem-MailUser-Liste täglich abgleichen (Per-Empfänger-Routing)
 _last_teams_katalog_run: float = _NIE   # monotonic; _NIE = nie gelaufen (läuft beim ersten Takt)
 _TEAMS_KATALOG_INTERVAL = 24 * 60 * 60  # Fassung der Teams-Apps im Katalog (Aufgabe „veraltet“)
@@ -1059,6 +1061,23 @@ def _refresh_onprem_mailusers() -> None:
         _last_mailuser_run = time.monotonic()
 
 
+def _refresh_domaenen() -> None:
+    """Akzeptierte Domänen täglich auffrischen. Geräteprüfung, Routing und „intern“ lesen nur den Zwischenspeicher;
+    ohne Auffrischung bliebe eine neue Domäne fremd. Scheitert der Abruf, gilt der letzte gute Stand."""
+    global _last_domaenen_run
+    try:
+        if settings_store.nur_notbetrieb():            # Nur Notbetrieb: keine Abfrage von Tenant-Objekten
+            return
+        import setup_wizard
+        r = setup_wizard.list_accepted_domains(refresh=True)
+        if not r.get("ok"):
+            log.info("scheduler: akzeptierte Domänen nicht abrufbar: %s", r.get("error"))
+    except Exception as exc:                                    # noqa: BLE001
+        log.warning("scheduler: akzeptierte Domänen nicht abrufbar: %s", exc)
+    finally:
+        _last_domaenen_run = time.monotonic()
+
+
 def _notfall_ausgerufen() -> bool:
     import notbetrieb
     return notbetrieb.ausgerufen()
@@ -1417,6 +1436,8 @@ def _loop() -> None:
                 _job('_regelzustand_pruefen', _regelzustand_pruefen)
             if time.monotonic() - _last_mailuser_run > _MAILUSER_INTERVAL:
                 _job('_refresh_onprem_mailusers', _refresh_onprem_mailusers)
+            if time.monotonic() - _last_domaenen_run > _DOMAENEN_INTERVAL:
+                _job('_refresh_domaenen', _refresh_domaenen)
             if time.monotonic() - _last_teams_katalog_run > _TEAMS_KATALOG_INTERVAL:
                 _job('_teams_katalog', _teams_katalog)
             if time.monotonic() - _last_zert_bedingungen_run > _ZERT_BEDINGUNGEN_INTERVAL:
