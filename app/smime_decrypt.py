@@ -3,11 +3,46 @@ import base64
 import email as _email_mod
 import email.policy
 import logging
+import re
 import subprocess
 
 import smime_store
 
 log = logging.getLogger(__name__)
+
+# Name, Doppelpunkt und eine Zeile ohne Steuerzeichen (ein einzelner Doppelpunkt käme in Zufallsbytes zu oft vor).
+_KOPFZEILE = re.compile(rb"[A-Za-z][!-9;-~]+[ \t]*:[^\x00-\x08\x0a-\x1f\x7f]*\r?\n")
+_STEUERZEICHEN = re.compile(rb"[\x00-\x08\x0e-\x1f\x7f]")
+
+
+def ist_nachricht(inhalt: bytes) -> bool:
+    """Sieht der entschlüsselte Inhalt wie eine Nachricht aus? Kopfzeile am Anfang, sonst wenigstens lesbarer Text.
+
+    ⚠️ Rückgabewert 0 von `openssl cms -decrypt` belegt das nicht. Passt der Sitzungsschlüssel nicht, rechnet OpenSSL
+    absichtlich mit einem zufälligen weiter (Schutz gegen Bleichenbacher-Angriffe), und in etwa einem von 256 Fällen
+    sind die Füllbytes trotzdem gültig: Es kommen Zufallsbytes heraus, ohne Fehlermeldung."""
+    if _KOPFZEILE.match(inhalt):
+        return True
+    if _STEUERZEICHEN.search(inhalt):
+        return False
+    try:
+        inhalt.decode("utf-8")
+        return True
+    except UnicodeDecodeError:
+        return False
+
+
+def _schluessel_passt(cert_path, key_path) -> bool:
+    """False nur bei nachgewiesen fremdem Schlüssel. Lässt sich eine der Dateien nicht lesen, entscheidet openssl."""
+    from cryptography import x509 as _x509
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+    try:
+        paar = (_x509.load_pem_x509_certificate(cert_path.read_bytes()).public_key(),
+                smime_store.schluessel_laden(key_path.read_bytes()).public_key())
+        a, b = (k.public_bytes(Encoding.DER, PublicFormat.SubjectPublicKeyInfo) for k in paar)
+    except Exception:                                       # noqa: BLE001
+        return True
+    return a == b
 
 
 def _decrypt_local(message_bytes: bytes, recipient: str) -> bytes | None:
@@ -19,24 +54,27 @@ def _decrypt_local(message_bytes: bytes, recipient: str) -> bytes | None:
     paare = smime_store.entschluessel_paare(recipient)
     if not paare:
         return None
-    letzter_fehler = ""
+    fehler = []
     for cert_path, key_path in paare:
-        ergebnis, letzter_fehler = _decrypt_mit(message_bytes, recipient, cert_path, key_path)
+        ergebnis, grund = _decrypt_mit(message_bytes, recipient, cert_path, key_path)
         if ergebnis is not None:
             if (cert_path, key_path) != paare[0]:
                 log.info("S/MIME decrypted for recipient=%s with non-default cert slot %s",
                          recipient, cert_path.parent.name)
             return ergebnis
+        fehler.append(f"{cert_path.parent.name}: {grund.strip()}")
     if empfaenger_passt(message_bytes, recipient) is False:
         log.warning("S/MIME: Mail für %s ist an ein Zertifikat verschlüsselt, das das Gateway nicht führt "
                     "(%d Zertifikat(e) geprüft) — nicht entschlüsselbar", recipient, len(paare))
     else:
         log.error("openssl cms -decrypt failed for %s (%d Zertifikat(e) versucht): %s",
-                  recipient, len(paare), letzter_fehler)
+                  recipient, len(paare), "; ".join(fehler))
     return None
 
 
 def _decrypt_mit(message_bytes: bytes, recipient: str, cert_path, key_path) -> tuple[bytes | None, str]:
+    if not _schluessel_passt(cert_path, key_path):
+        return None, "Schlüssel passt nicht zum Zertifikat"
     passin, umgebung = smime_store.openssl_passin()
     cmd = [
         # cms statt smime: `openssl smime` liest nur PKCS#7 und bricht an jeder
@@ -53,6 +91,8 @@ def _decrypt_mit(message_bytes: bytes, recipient: str, cert_path, key_path) -> t
                                 timeout=15, env=umgebung)
         if result.returncode != 0:
             return None, result.stderr.decode(errors="replace")[:400]
+        if not ist_nachricht(result.stdout):
+            return None, "Ergebnis ist keine lesbare Nachricht (Mail beschädigt oder falscher Schlüssel)"
         log.info("S/MIME decrypted (local key) for recipient=%s", recipient)
         return result.stdout, ""
     except Exception as exc:
@@ -285,6 +325,10 @@ async def _decrypt_keyvault(message_bytes: bytes, recipient: str) -> bytes | Non
         unpadder = _PKCS7Padding(block_bits).unpadder()
         plaintext = unpadder.update(padded) + unpadder.finalize()
 
+        if not ist_nachricht(plaintext):
+            log.error("KV decrypt: Ergebnis für %s ist keine lesbare Nachricht (Mail beschädigt oder falscher Schlüssel)",
+                      recipient)
+            return None
         log.info("S/MIME decrypted (Key Vault) for recipient=%s", recipient)
         return plaintext
 

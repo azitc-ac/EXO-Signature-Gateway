@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.97 — 2026-12-23 — S/MIME: gescheiterte Entschlüsselung wird immer erkannt
+
+- Passt ein im Gateway abgelegter Schlüssel nicht zu seinem Zertifikat oder ist eine verschlüsselte Mail beschädigt, meldete OpenSSL in seltenen Fällen trotzdem Erfolg und lieferte unlesbare Daten. Die Mail wurde dann als entschlüsselt zugestellt, mit unbrauchbarem Inhalt.
+- Das Gateway vergleicht jetzt vor dem Entschlüsseln Schlüssel und Zertifikat und prüft danach, ob eine lesbare Nachricht herausgekommen ist, auch bei Schlüsseln im Azure Key Vault. Sonst stellt es die Mail unverändert verschlüsselt zu und vermerkt den Fehler im Mailprotokoll.
+
+**Zu tun:** Nichts.
+
 ## v1.17.96 — 2026-12-23 — Sicherheit: Herkunft von Anfragen und Tenant-Kennung strenger geprüft
 
 - Schreibende Anfragen an die Oberfläche mit einer Anmeldesitzung brauchen eine Herkunftsangabe, wie jeder Browser sie mitschickt. Skripte, die mit Benutzername und Kennwort statt mit einer Sitzung arbeiten, sind nicht betroffen.

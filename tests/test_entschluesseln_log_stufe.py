@@ -109,7 +109,7 @@ class _Umschlag:
         self.content = inhalt
 
 
-def _lauf(post_, monkeypatch, inhalt):
+def _lauf(post_, monkeypatch, inhalt, gesendet=None):
     import exo_mailboxes
     import mail_audit
     import reinject
@@ -119,7 +119,7 @@ def _lauf(post_, monkeypatch, inhalt):
     monkeypatch.setattr(settings_store, "get", lambda k, *a, **kw: werte.get(k))
     monkeypatch.setattr(smtp_acl, "is_allowed", lambda ip: True)
     monkeypatch.setattr(exo_mailboxes, "known_addresses", lambda: {EMAIL})
-    monkeypatch.setattr(reinject, "send", lambda *a, **kw: None)
+    monkeypatch.setattr(reinject, "send", lambda s, r, roh, **kw: gesendet.append(roh) if gesendet is not None else None)
     ereignisse = []
     monkeypatch.setattr(mail_audit, "log_event", lambda **kw: ereignisse.append(kw))
     h = handler.SignatureHandler()
