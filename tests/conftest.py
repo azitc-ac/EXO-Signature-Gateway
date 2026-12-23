@@ -198,6 +198,16 @@ def _contextvars_zuruecksetzen():
 
 
 @pytest.fixture(autouse=True)
+def _mail_audit_merker():
+    """`init_db()` gilt für die Datei, auf die DB_PATH in dem Moment zeigt. Viele Tests biegen DB_PATH um und
+    bekommen ihn danach zurück, den Merker aber nicht: Der nächste Test hielte eine Datei ohne Tabellen für bereit."""
+    import mail_audit
+    vorher = mail_audit._initialised
+    yield
+    mail_audit._initialised = vorher
+
+
+@pytest.fixture(autouse=True)
 def _addin_laufzeit_datenbank(tmp_path, monkeypatch):
     """Die Messung des Add-in-Codes liegt in einer eigenen sqlite-Datei (addin_laufzeit.py).
     Jeder Test bekommt eine leere; sonst sähe er die Messungen des vorigen."""
