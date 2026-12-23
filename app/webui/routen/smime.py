@@ -279,7 +279,7 @@ async def api_smime_cert_download(email: str, slot_id: str, _=Depends(_require_a
     from fastapi.responses import Response as _Response
     import smime_store
     email = urllib.parse.unquote(email).lower().strip()
-    cert_path = smime_store.SMIME_DIR / email / "certs" / slot_id / "cert.pem"
+    cert_path = smime_store.slot_ordner(email, slot_id) / "cert.pem"
     if not cert_path.exists():
         raise HTTPException(404, "Zertifikat nicht gefunden")
     try:
@@ -776,10 +776,7 @@ async def api_smime_backup_key_download(
         raise HTTPException(403, "Backup-Download im Strict-Modus deaktiviert")
 
     email = email.lower().strip()
-    # Pfad aus dem Modul, nicht erneut verdrahtet: smime_store.SMIME_DIR ist
-    # die eine Quelle.
-    smime_dir = _smime_store.SMIME_DIR
-    slot_dir = smime_dir / email / "certs" / slot_id
+    slot_dir = _smime_store.slot_ordner(email, slot_id)
 
     bak = slot_dir / "key.pem.bak"
     key = slot_dir / "key.pem"

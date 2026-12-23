@@ -698,9 +698,10 @@ class _LangsameAntwort:
         self._daten, self._pause, self._n = daten, pause, stuecke
         self.status_code = 200
 
+    is_redirect = False
+
     def raise_for_status(self): pass
-    def __enter__(self): return self
-    def __exit__(self, *a): return False
+    def close(self): pass
 
     def iter_bytes(self):
         import time as _t
@@ -717,12 +718,14 @@ class _LangsamerClient:
     def __enter__(self): return self
     def __exit__(self, *a): return False
 
-    def stream(self, methode, url):
-        return _LangsameAntwort(self._daten, self._pause)
+    def build_request(self, methode, url, **kw): return url
+    def send(self, anfrage, stream): return _LangsameAntwort(self._daten, self._pause)
 
 
 def test_langsamer_abruf_wird_abgebrochen(tmp_path, ca, monkeypatch):
     """Sonst hängt die Nachricht im Versand, statt über das Portal zu gehen."""
+    import ausgang
+    monkeypatch.setattr(ausgang, "_aufloesen", lambda host, port: ["93.184.216.34"])
     import httpx
     daten = _als_der(_sperrliste(ca))
     monkeypatch.setattr(crl_check, "GESAMT_ABRUF", 0.3)
@@ -736,6 +739,8 @@ def test_langsamer_abruf_wird_abgebrochen(tmp_path, ca, monkeypatch):
 
 def test_schneller_abruf_geht_durch(tmp_path, ca, monkeypatch):
     """Gegenprobe — sonst wäre die Frist nur eine Bremse."""
+    import ausgang
+    monkeypatch.setattr(ausgang, "_aufloesen", lambda host, port: ["93.184.216.34"])
     import httpx
     daten = _als_der(_sperrliste(ca))
     monkeypatch.setattr(crl_check, "GESAMT_ABRUF", 30.0)

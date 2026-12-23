@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.95 — 2026-12-23 — Sicherheit: strengere Prüfung von Adressen aus Zertifikaten und von Dateinamen
+
+- Sperrlisten und Ausstellerzertifikate ruft das Gateway nur noch aus dem öffentlichen Internet ab, über http und https auf den Standard-Ports. Jede Weiterleitung wird neu geprüft.
+- Liegt die Sperrliste einer eigenen Zertifizierungsstelle nur im internen Netz, gilt das Zertifikat als nicht prüfbar. Die Mail an diesen Empfänger geht dann über das Nachrichtenportal statt verschlüsselt. Im Protokoll steht „liegt nicht im öffentlichen Internet“.
+- E-Mail-Adressen und Dateinamen aus Formularen, aus der Adresszeile und aus dem Konfigurationsimport werden geprüft, bevor daraus ein Speicherort wird. Unzulässige lehnt das Gateway ab.
+
+Eine Aktualisierung auf diese Fassung ist empfohlen.
+
+**Zu tun:** Nichts.
+
 ## v1.17.94 — 2026-12-23 — Benachrichtigungen: Speichern direkt am Feld
 
 - Unter Einstellungen → Benachrichtigungen hat jeder Abschnitt seinen eigenen Speichern-Knopf direkt am Feld: Absender, Empfänger, Tagesbericht und Ereignisse. Bisher gab es einen gemeinsamen Knopf am Ende der Karte, am Telefon mehrere Bildschirme weiter unten. „Benachrichtigungen aktivieren“ speichert sofort.

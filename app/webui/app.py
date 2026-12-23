@@ -29,6 +29,7 @@ import config
 import graph_client
 import held_mails as _held_mails_mod
 import mail_processor
+import pfade
 import pkce as pkce_mod
 import settings_store
 import notbetrieb_schluessel
@@ -1354,7 +1355,7 @@ async def api_config_import(
         if not (fname.endswith(".html") or fname.endswith(".txt")):
             continue
         try:
-            (tpl_dir / fname).write_bytes(_b64.b64decode(content_b64))
+            pfade.unter(tpl_dir, fname).write_bytes(_b64.b64decode(content_b64))
             templates_restored += 1
         except Exception as exc:
             log.warning("Config import: could not restore template %s: %s", fname, exc)
@@ -1371,7 +1372,7 @@ async def api_config_import(
         if not (fname.endswith(".pem") or fname.endswith(".txt")):
             continue
         try:
-            dest = _acme.ACME_DIR / fname
+            dest = pfade.unter(_acme.ACME_DIR, fname)
             dest.write_bytes(_b64.b64decode(content_b64))
             dest.chmod(0o600)
             acme_restored += 1

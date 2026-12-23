@@ -290,9 +290,8 @@ def _aia_ca_issuer(cert) -> str | None:
 def _hole_zert(url: str):
     """Lädt ein Zertifikat von einer AIA-URL (DER oder PEM). Getrennt, damit
     Tests den Netzzugriff ersetzen können."""
-    import urllib.request
-    with urllib.request.urlopen(url, timeout=10) as r:    # noqa: S310 — feste AIA-URLs
-        return _load_cert_any(r.read())
+    import ausgang
+    return _load_cert_any(ausgang.holen(url, hoechstens=ausgang.ZERTIFIKAT_BYTES, zeitlimit=10, gesamt=20))
 
 
 def _fp(cert) -> bytes:

@@ -127,11 +127,8 @@ def test_bestand_laedt_fehlende_kette_ueber_aia(speicher, monkeypatch):
     assert not (_slot(speicher) / "chain.pem").exists()
     aufrufe = []
 
-    class _Antwort:
-        content = p["zw"].public_bytes(Encoding.DER)
-        def raise_for_status(self): pass
-    import httpx
-    monkeypatch.setattr(httpx, "get", lambda url, **k: aufrufe.append(url) or _Antwort())
+    import ausgang
+    monkeypatch.setattr(ausgang, "holen", lambda url, **k: aufrufe.append(url) or p["zw"].public_bytes(Encoding.DER))
     assert smime_store.ketten_nachtragen() == 1
     assert aufrufe == [AIA_URL]
     assert (_slot(speicher) / "chain.pem").read_bytes() == _pem(p["zw"])
@@ -150,7 +147,8 @@ def test_fehlgeschlagenes_nachladen_wird_vermerkt_nicht_wiederholt(speicher, mon
     def kaputt(url, **k):
         aufrufe.append(url)
         raise httpx.ConnectError("weg")
-    monkeypatch.setattr(httpx, "get", kaputt)
+    import ausgang
+    monkeypatch.setattr(ausgang, "holen", kaputt)
     assert smime_store.ketten_nachtragen() == 0
     assert smime_store.ketten_nachtragen() == 0
     assert len(aufrufe) == 1                                          # Vermerk hält 7 Tage

@@ -233,35 +233,21 @@ def _aus_cache(url: str, jetzt: datetime) -> x509.CertificateRevocationList | No
     return crl
 
 
-def _abrufen(url: str, gesamt: float | None = None) -> bytes | None:
-    """Nur der Transport: HTTP holen, Grösse begrenzen, Rohdaten liefern.
+def _abrufen(url: str, gesamt: float | None = None, hoechstens: int | None = None) -> bytes | None:
+    """Nur der Transport: HTTP holen, Grösse begrenzen, Rohdaten liefern. Die Adresse stammt aus einem fremden
+    Zertifikat, deshalb über `ausgang` (nur öffentliche Ziele).
 
     ⚠️ Bewusst frei von Zwischenspeicher-Logik. Lägen beide hier zusammen,
     liesse sich der Zwischenspeicher nicht mehr prüfen, ohne ihn zugleich zu
     umgehen: Ein Test, der den Abruf ersetzt, ersetzte dann auch das Schreiben —
     und misst hinterher sein eigenes Ersatzstück statt der Sache.
     """
-    import httpx
-    frist = gesamt if gesamt is not None else GESAMT_ABRUF
-    beginn = time.monotonic()
+    import ausgang
     try:
-        with httpx.Client(timeout=ABRUF_TIMEOUT, follow_redirects=True) as client:
-            with client.stream("GET", url) as antwort:
-                antwort.raise_for_status()
-                teile, bytes_gesamt = [], 0
-                for stueck in antwort.iter_bytes():
-                    bytes_gesamt += len(stueck)
-                    if bytes_gesamt > MAX_GROESSE:
-                        log.warning("CRL %s überschreitet %d Bytes — abgebrochen", url, MAX_GROESSE)
-                        return None
-                    if time.monotonic() - beginn > frist:
-                        log.warning("CRL %s dauert länger als %.0f s — abgebrochen "
-                                    "(%.1f MB bis dahin)", url, frist, bytes_gesamt / 1048576)
-                        return None
-                    teile.append(stueck)
-        return b"".join(teile)
-    except Exception as exc:
-        log.warning("CRL nicht abrufbar (%s): %s: %s", url, exc.__class__.__name__, exc)
+        return ausgang.holen(url, hoechstens=hoechstens or MAX_GROESSE, zeitlimit=ABRUF_TIMEOUT,
+                             gesamt=gesamt if gesamt is not None else GESAMT_ABRUF)
+    except Exception as exc:                                                    # noqa: BLE001
+        log.warning("CRL nicht abrufbar (%r): %s: %s", url, exc.__class__.__name__, exc)
         return None
 
 

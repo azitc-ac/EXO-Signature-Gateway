@@ -52,7 +52,8 @@ _running_tasks: dict[str, "asyncio.Task"] = {}   # {email: running background ta
 
 def _email_tag(email: str) -> str:
     """Convert email to a safe filename component: replace '@' with '_'."""
-    return email.replace("@", "_")
+    import pfade
+    return pfade.einzelname(email.replace("@", "_"))
 
 
 def _account_key_file(email: str) -> Path:
@@ -658,7 +659,7 @@ async def zertifikat_widerrufen(email: str, slot_id: str, grund: str, wer: str) 
     import smime_store
     if grund not in WIDERRUF_GRUENDE:
         return {"ok": False, "error": "Unbekannter Grund"}
-    slot = smime_store.SMIME_DIR / email.lower().strip() / "certs" / slot_id
+    slot = smime_store.slot_ordner(email, slot_id)
     cert_path, key_path = slot / "cert.pem", slot / "key.pem"
     if not cert_path.exists():
         return {"ok": False, "error": "Zertifikat nicht gefunden"}
@@ -706,7 +707,7 @@ def _erneuerung_nach_widerruf(email: str, slot_id: str, grund: str, fid: str) ->
     import smime_store
     if grund in WIDERRUF_MIT_NEUBESTELLUNG:
         return False
-    standard = smime_store.SMIME_DIR / email.lower().strip() / "default"
+    standard = smime_store.eigener_ordner(email) / "default"
     if not (standard.exists() and standard.read_text().strip() == slot_id):
         return False
     def _abschalten(alle):

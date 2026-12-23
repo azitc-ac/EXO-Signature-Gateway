@@ -17,6 +17,8 @@ import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
+import ausgang
+import pfade
 import secure_io
 
 from cryptography import x509
@@ -31,6 +33,38 @@ import config
 log = logging.getLogger(__name__)
 SMIME_DIR = Path(config.DATA_DIR) / "smime"
 RECIPIENT_DIR = Path(config.DATA_DIR) / "smime" / "recipients"
+
+
+def _adressordner(basis: Path, email: str, schreiben: bool) -> Path:
+    """Ordner einer Adresse. Adressen kommen auch aus fremder Post und aus Formularen: Eine, die keinen einzelnen
+    Ordnernamen ergibt, hat hier nichts. Beim Lesen heißt das „kein Zertifikat“ (die Zustellung läuft weiter), beim
+    Schreiben ein Fehler."""
+    name = str(email or "").lower().strip()
+    try:
+        if "@" not in name[1:]:                 # auch „@irgendwas“ ist keine Adresse
+            raise pfade.UngueltigerName(f"Keine E-Mail-Adresse: {name[:60]!r}")
+        return pfade.unter(basis, name)
+    except pfade.UngueltigerName:
+        if schreiben:
+            raise
+        return basis / "@ungueltig"          # wird nie angelegt
+
+
+def eigener_ordner(email: str, schreiben: bool = False) -> Path:
+    return _adressordner(SMIME_DIR, email, schreiben)
+
+
+def empfaenger_ordner(email: str, schreiben: bool = False) -> Path:
+    return _adressordner(RECIPIENT_DIR, email, schreiben)
+
+
+def slot_ordner(email: str, slot_id: str, schreiben: bool = False) -> Path:
+    try:
+        return pfade.unter(eigener_ordner(email, schreiben) / "certs", slot_id)
+    except pfade.UngueltigerName:
+        if schreiben:
+            raise
+        return SMIME_DIR / "@ungueltig" / "certs" / "x"
 
 
 def schluessel_passwort() -> str:
@@ -240,7 +274,7 @@ def _slot_id(cert: x509.Certificate) -> str:
 
 def _migrate_legacy(email: str) -> None:
     """Move old cert.pem/key.pem in user dir into new certs/{slot}/ structure."""
-    user_dir = SMIME_DIR / email.lower().strip()
+    user_dir = eigener_ordner(email)
     cert_path = user_dir / "cert.pem"
     key_path = user_dir / "key.pem"
     if not cert_path.exists():
@@ -273,7 +307,7 @@ WIDERRUF_DATEI = "widerrufen.json"
 
 def widerruf(email: str, slot_id: str) -> dict | None:
     """Vermerk des Widerrufs eines Slots ({grund, am, wer}) oder None."""
-    p = SMIME_DIR / email.lower().strip() / "certs" / slot_id / WIDERRUF_DATEI
+    p = slot_ordner(email, slot_id) / WIDERRUF_DATEI
     try:
         return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
     except (OSError, ValueError):
@@ -281,7 +315,7 @@ def widerruf(email: str, slot_id: str) -> dict | None:
 
 
 def widerruf_vermerken(email: str, slot_id: str, grund: str, wer: str) -> None:
-    slot_dir = SMIME_DIR / email.lower().strip() / "certs" / slot_id
+    slot_dir = slot_ordner(email, slot_id)
     if not (slot_dir / "cert.pem").exists():
         raise ValueError(f"Slot {slot_id} nicht gefunden für {email}")
     secure_io.write_secret_text(slot_dir / WIDERRUF_DATEI, json.dumps(
@@ -305,7 +339,7 @@ def standard_paar(email: str) -> tuple[Path, Path] | None:
     """(cert, key) NUR des Standard-Slots, wenn er nicht widerrufen ist (key.pem,
     sonst key.pem.bak). Für den Widerruf vor einer Neuausstellung: Der darf genau
     das aktuelle Zertifikat treffen, nie einen anderen Slot."""
-    user_dir = SMIME_DIR / email.lower().strip()
+    user_dir = eigener_ordner(email)
     default_file = user_dir / "default"
     if not default_file.exists():
         return None
@@ -322,7 +356,7 @@ def standard_paar(email: str) -> tuple[Path, Path] | None:
 def list_user_certs(email: str) -> list[dict]:
     """Return all cert slots for a user; each dict includes slot_id and is_default."""
     email = email.lower().strip()
-    user_dir = SMIME_DIR / email
+    user_dir = eigener_ordner(email)
     if not user_dir.exists():
         return []
     if (user_dir / "cert.pem").exists() and not (user_dir / "certs").exists():
@@ -406,7 +440,6 @@ def kette_pfad(cert_path: Path) -> Path | None:
 
 def _aia_laden(cert, zeitlimit: float):
     """Ausstellerzertifikat über AIA caIssuers (DER, PEM oder PKCS#7) — None bei Fehlschlag."""
-    import httpx
     from cryptography.hazmat.primitives.serialization import pkcs7
     from cryptography.x509.oid import AuthorityInformationAccessOID, ExtensionOID
     try:
@@ -420,9 +453,7 @@ def _aia_laden(cert, zeitlimit: float):
         if not url.lower().startswith("http"):
             continue
         try:
-            r = httpx.get(url, timeout=zeitlimit, follow_redirects=True)
-            r.raise_for_status()
-            daten = r.content
+            daten = ausgang.holen(url, hoechstens=ausgang.ZERTIFIKAT_BYTES, zeitlimit=zeitlimit, gesamt=2 * zeitlimit)
         except Exception as exc:                              # noqa: BLE001
             log.info("Kette: AIA %s nicht ladbar: %s", url, exc)
             continue
@@ -507,7 +538,7 @@ def store_p12_slot(email: str, p12_bytes: bytes, password: str = "") -> dict:
     if not private_key or not cert:
         raise ValueError("PKCS12 muss privaten Schlüssel und Zertifikat enthalten")
     slot = _slot_id(cert)
-    user_dir = SMIME_DIR / email
+    user_dir = eigener_ordner(email, schreiben=True)
     if (user_dir / "cert.pem").exists() and not (user_dir / "certs").exists():
         _migrate_legacy(email)
     slot_dir = user_dir / "certs" / slot
@@ -543,30 +574,30 @@ def import_signing_pem(email: str, cert_pem: bytes, key_pem: bytes) -> None:
     email = email.lower().strip()
     cert = x509.load_pem_x509_certificate(cert_pem)
     slot = _slot_id(cert)
-    slot_dir = SMIME_DIR / email / "certs" / slot
+    slot_dir = slot_ordner(email, slot, schreiben=True)
     slot_dir.mkdir(parents=True, exist_ok=True)
     (slot_dir / "cert.pem").write_bytes(cert_pem)
     if key_pem:
         secure_io.write_secret_bytes(slot_dir / "key.pem", key_pem)
-    (SMIME_DIR / email / "default").write_text(slot)
+    (eigener_ordner(email) / "default").write_text(slot)
     log.info("S/MIME cert imported (config) for %s — slot %s", email, slot)
 
 
 def set_default_slot(email: str, slot_id: str) -> None:
     """Set the default signing cert slot for a user."""
     email = email.lower().strip()
-    slot_dir = SMIME_DIR / email / "certs" / slot_id
+    slot_dir = slot_ordner(email, slot_id)
     if not (slot_dir / "cert.pem").exists():
         raise ValueError(f"Slot {slot_id} nicht gefunden für {email}")
-    (SMIME_DIR / email / "default").write_text(slot_id)
+    (eigener_ordner(email) / "default").write_text(slot_id)
     log.info("Default S/MIME cert → slot %s for %s", slot_id, email)
 
 
 def delete_cert_slot(email: str, slot_id: str) -> None:
     """Delete a single cert slot; picks a new default if needed."""
     email = email.lower().strip()
-    user_dir = SMIME_DIR / email
-    slot_dir = user_dir / "certs" / slot_id
+    user_dir = eigener_ordner(email)
+    slot_dir = slot_ordner(email, slot_id)
     for name in ("cert.pem", "key.pem"):
         p = slot_dir / name
         if p.exists():
@@ -595,7 +626,7 @@ def get_signing_cert_path(email: str, nur_unwiderrufen: bool = False,
     auch kein anderes, dessen Schlüssel nicht im Vault liegt. `nur_gueltig`:
     ebenso, wenn der Standard abgelaufen oder noch nicht gültig ist."""
     email_low = email.lower().strip()
-    user_dir = SMIME_DIR / email_low
+    user_dir = eigener_ordner(email_low)
     certs_dir = user_dir / "certs"
     if certs_dir.exists():
         default_file = user_dir / "default"
@@ -617,7 +648,7 @@ def get_signing_cert_path(email: str, nur_unwiderrufen: bool = False,
 
 
 def get_signing_cert_path_for_slot(email: str, slot_id: str) -> Path | None:
-    p = SMIME_DIR / email.lower().strip() / "certs" / slot_id / "cert.pem"
+    p = slot_ordner(email, slot_id) / "cert.pem"
     return p if p.exists() else None
 
 
@@ -634,7 +665,7 @@ def get_signing_paths(email: str, allow_backup: bool = False,
     Zertifikate. Mit einem abgelaufenen signiert, sähe jeder Empfänger eine
     ungültige Signatur; die Mail geht dann unsigniert."""
     email_low = email.lower().strip()
-    user_dir = SMIME_DIR / email_low
+    user_dir = eigener_ordner(email_low)
     certs_dir = user_dir / "certs"
     if certs_dir.exists():
         default_file = user_dir / "default"
@@ -696,7 +727,7 @@ def entschluessel_paare(email: str) -> list[tuple[Path, Path]]:
     `key.pem`, sonst `key.pem.bak` (Key-Vault-Rückfall)."""
     erste = get_signing_paths(email, allow_backup=True)
     paare: list[tuple[Path, Path]] = [erste] if erste else []
-    certs_dir = SMIME_DIR / email.lower().strip() / "certs"
+    certs_dir = eigener_ordner(email) / "certs"
     if certs_dir.exists():
         for slot_dir in sorted(certs_dir.iterdir()):
             c = slot_dir / "cert.pem"
@@ -711,7 +742,7 @@ def entschluessel_zertifikate(email: str) -> list[Path]:
     verlangen, dass lokal ein Schlüssel liegt. Im strict-Modus liegt der Schlüssel
     nur im Key Vault (kein key.pem, kein key.pem.bak); trotzdem muss die Entschlüsselung
     das Zertifikat finden, um den Empfängereintrag zu erkennen."""
-    user_dir = SMIME_DIR / email.lower().strip()
+    user_dir = eigener_ordner(email)
     certs_dir = user_dir / "certs"
     ergebnis: list[Path] = []
     if certs_dir.exists():
@@ -741,7 +772,7 @@ def default_key_location(email: str) -> str:
     otherwise misleadingly report 'Lokaler Schlüssel — nicht in Key Vault' for
     kv+backup mailboxes)."""
     email_low = email.lower().strip()
-    user_dir = SMIME_DIR / email_low
+    user_dir = eigener_ordner(email_low)
     certs_dir = user_dir / "certs"
     slot_dir: Path | None = None
     if certs_dir.exists():
@@ -815,7 +846,7 @@ def store_pem_slot(email: str, cert_chain_pem: bytes, key_pem: bytes) -> dict:
 
     email = email.lower().strip()
     slot = _slot_id(cert)
-    user_dir = SMIME_DIR / email
+    user_dir = eigener_ordner(email, schreiben=True)
     if (user_dir / "cert.pem").exists() and not (user_dir / "certs").exists():
         _migrate_legacy(email)
     slot_dir = user_dir / "certs" / slot
@@ -847,7 +878,7 @@ def store_p12(email: str, p12_bytes: bytes, password: str = "") -> dict:
 def delete_cert(email: str) -> None:
     """Delete ALL cert slots for a user."""
     email_low = email.lower().strip()
-    user_dir = SMIME_DIR / email_low
+    user_dir = eigener_ordner(email_low)
     certs_dir = user_dir / "certs"
     if certs_dir.exists():
         shutil.rmtree(certs_dir)
@@ -879,7 +910,7 @@ def store_recipient_cert(email: str, cert_pem: bytes, *, herkunft: str) -> dict:
     if herkunft not in HERKUENFTE:
         raise ValueError(f"unbekannte Herkunft {herkunft!r}")
     cert = _x509.load_pem_x509_certificate(cert_pem)
-    user_dir = RECIPIENT_DIR / email.lower().strip()
+    user_dir = empfaenger_ordner(email, schreiben=True)
     user_dir.mkdir(parents=True, exist_ok=True)
     existing_path = user_dir / "cert.pem"
     if existing_path.exists():
@@ -902,13 +933,13 @@ def store_recipient_cert(email: str, cert_pem: bytes, *, herkunft: str) -> dict:
 def herkunft_setzen(email: str, herkunft: str) -> None:
     if herkunft not in HERKUENFTE:
         raise ValueError(f"unbekannte Herkunft {herkunft!r}")
-    (RECIPIENT_DIR / email.lower().strip() / "herkunft").write_text(herkunft + "\n",
+    (empfaenger_ordner(email, schreiben=True) / "herkunft").write_text(herkunft + "\n",
                                                                      encoding="utf-8")
 
 
 def herkunft(email: str) -> str | None:
     """Herkunft des Empfängerzertifikats; None = vor v1.10.115 gespeichert."""
-    p = RECIPIENT_DIR / email.lower().strip() / "herkunft"
+    p = empfaenger_ordner(email) / "herkunft"
     try:
         return p.read_text(encoding="utf-8").strip() or None
     except OSError:
@@ -916,14 +947,14 @@ def herkunft(email: str) -> str | None:
 
 
 def get_recipient_cert_path(email: str) -> Path | None:
-    p = RECIPIENT_DIR / email.lower().strip() / "cert.pem"
+    p = empfaenger_ordner(email) / "cert.pem"
     return p if p.exists() else None
 
 
 def hat_eigenes_zertifikat(email: str) -> bool:
     """Hält DIESES Gateway für die Adresse selbst ein Signaturzertifikat (samt
     Schlüssel)? Dann ist es ein eigenes Postfach, dessen Schlüssel nur hier liegt."""
-    d = SMIME_DIR / email.lower().strip()
+    d = eigener_ordner(email)
     return (d / "certs").is_dir() and any((s / "cert.pem").exists() for s in (d / "certs").iterdir()) \
         or (d / "cert.pem").exists()
 
@@ -998,7 +1029,7 @@ def list_recipient_certs() -> list[dict]:
 
 
 def delete_recipient_cert(email: str) -> None:
-    p = RECIPIENT_DIR / email.lower().strip() / "cert.pem"
+    p = empfaenger_ordner(email) / "cert.pem"
     for datei in (p, p.parent / "herkunft"):
         if datei.exists():
             datei.unlink()
@@ -1022,7 +1053,7 @@ async def migrate_key_to_keyvault(email: str, slot_id: str | None = None) -> dic
 
     if slot_id:
         email_low = email.lower().strip()
-        slot_dir = SMIME_DIR / email_low / "certs" / slot_id
+        slot_dir = slot_ordner(email_low, slot_id)
         cert_path = slot_dir / "cert.pem"
         key_path = slot_dir / "key.pem"
         if not cert_path.exists():
