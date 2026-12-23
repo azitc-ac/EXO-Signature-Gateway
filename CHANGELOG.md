@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.96 — 2026-12-23 — Sicherheit: Herkunft von Anfragen und Tenant-Kennung strenger geprüft
+
+- Schreibende Anfragen an die Oberfläche mit einer Anmeldesitzung brauchen eine Herkunftsangabe, wie jeder Browser sie mitschickt. Skripte, die mit Benutzername und Kennwort statt mit einer Sitzung arbeiten, sind nicht betroffen.
+- Der Live-Protokollstrom trägt seine Zugangsmarke nicht mehr in der Adresse.
+- Steht die Tenant-Kennung von Exchange Online mehrfach mit verschiedenen Werten im Kopf einer Mail, weist das Gateway sie ab wie Post aus einem fremden Tenant.
+
+**Zu tun:** Nichts.
+
 ## v1.17.95 — 2026-12-23 — Sicherheit: strengere Prüfung von Adressen aus Zertifikaten und von Dateinamen
 
 - Sperrlisten und Ausstellerzertifikate ruft das Gateway nur noch aus dem öffentlichen Internet ab, über http und https auf den Standard-Ports. Jede Weiterleitung wird neu geprüft.

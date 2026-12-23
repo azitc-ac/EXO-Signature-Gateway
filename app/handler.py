@@ -33,6 +33,7 @@ import bilanz
 import client_smime
 import smtp_senden
 import stats
+import tenant_kopf
 
 log = logging.getLogger(__name__)
 
@@ -826,7 +827,7 @@ class SignatureHandler:
                     import email.parser as _ep
                     _kopf = _ep.BytesHeaderParser().parsebytes(raw)
                     _notfall_eingang = notbetrieb_eingang.quelle_nach_kopf(
-                        _notfall_eingang, str(_kopf.get("X-MS-Exchange-CrossTenant-Id") or ""))
+                        _notfall_eingang, tenant_kopf.lesen(_kopf))
                     if _notfall_eingang == notbetrieb_eingang.CONNECTOR:
                         _notfall_eingang = None
             except Exception as exc:                                # noqa: BLE001
@@ -1071,7 +1072,7 @@ class SignatureHandler:
             # Einlieferungen (587) sind lokal — dort stammt die Kennung nicht von
             # Exchange, sondern stünde so im Kopf, wie das Gerät sie schreibt.
             if peer_ip and not aus_relay_netz and not _ident and not _notfall_eingang:
-                _fremd_tenant = (msg.get("X-MS-Exchange-CrossTenant-Id") or "").strip().lower()
+                _fremd_tenant = tenant_kopf.lesen(msg)
                 _eigen_tenant = (config.TENANT_ID or settings_store.get("TENANT_ID")
                                  or "").strip().lower()
                 if _fremd_tenant and _fremd_tenant != _eigen_tenant:
@@ -1141,7 +1142,7 @@ class SignatureHandler:
                     and settings_store.get("RELAY_TENANT_CHECK") is not False):
                 _own_tenant = (config.TENANT_ID or settings_store.get("TENANT_ID")
                                or "").strip().lower()
-                _hdr_tenant = (msg.get("X-MS-Exchange-CrossTenant-Id") or "").strip().lower()
+                _hdr_tenant = tenant_kopf.lesen(msg)
                 if _own_tenant and _hdr_tenant and _hdr_tenant != _own_tenant:
                     log.warning("SMTP: rejected — CrossTenant-Id %r != eigener Tenant "
                                 "(fremder Tenant über Connector?)", _hdr_tenant)

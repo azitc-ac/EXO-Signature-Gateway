@@ -69,7 +69,8 @@ def test_eigene_herkunft_passiert_die_pruefung(client):
 
 
 def test_ohne_herkunft_passiert_die_pruefung(client):
-    # Kein Origin/Referer (z.B. Nicht-Browser) → Herkunftsprüfung greift nicht.
+    # Kein Origin/Referer und keine Sitzung (Skript mit Kennwort) → Herkunftsprüfung greift nicht.
+    client.headers.pop("origin", None)
     r = client.post("/api/test-mail", json={"from_email": "a@x.example", "to_email": "b@x.example"})
     assert "Herkunft" not in r.text
 

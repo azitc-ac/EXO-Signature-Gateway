@@ -96,6 +96,17 @@ def test_eigener_tenant_kommt_durch(anlage):
     assert anlage["_zugestellt"], "eigene Post muss zugestellt werden"
 
 
+def test_widerspruechliche_kennungen_werden_abgewiesen(anlage):
+    """Zwei Köpfe mit verschiedenen Tenants: Der erste zählt nicht, auch wenn er der eigene ist."""
+    import config
+    eigen = _nachricht(config.TENANT_ID)
+    kopf = b"X-MS-Exchange-CrossTenant-Id: 99999999-0000-0000-0000-000000000000\r\n"
+    zeile = next(z for z in eigen.split(b"\r\n") if z.lower().startswith(b"x-ms-exchange-crosstenant-id"))
+    assert _lauf(eigen.replace(zeile + b"\r\n", zeile + b"\r\n" + kopf)).startswith("554")
+    assert _lauf(eigen.replace(zeile + b"\r\n", kopf + zeile + b"\r\n")).startswith("554")
+    assert not _lauf(eigen.replace(zeile + b"\r\n", 2 * (zeile + b"\r\n"))).startswith("554"), "gleicher Wert doppelt"
+
+
 def test_grossschreibung_egal(anlage):
     _lauf(_nachricht(OWN.upper()))
     assert anlage["_zugestellt"], "Tenant-Vergleich muss case-insensitiv sein"

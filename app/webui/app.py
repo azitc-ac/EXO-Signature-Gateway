@@ -340,7 +340,8 @@ async def api_csp_bericht(request: Request):
 # Cross-Origin-Anmeldewege von Office/SSO (Sitzungsaufbau, keine sensible Mutation
 # unter bestehendem Cookie).
 _SICHERE_METHODEN = frozenset({"GET", "HEAD", "OPTIONS", "TRACE"})
-_HERKUNFT_FREI = ("/addin/", "/api/addin/", "/api/auth/", "/auth/")
+# /api/csp-bericht: Berichte des Browsers, ohne Anmeldung und ohne Wirkung auf eine Sitzung.
+_HERKUNFT_FREI = ("/addin/", "/api/addin/", "/api/auth/", "/auth/", "/api/csp-bericht")
 
 
 def _erlaubte_hosts(request: Request) -> set[str]:
@@ -368,6 +369,11 @@ async def _herkunft_pruefen(request: Request, call_next):
                 log.warning("Herkunftsprüfung: %s %s von fremder Herkunft %r abgewiesen",
                             request.method, request.url.path, quelle)
                 return JSONResponse({"detail": "Ungültige Herkunft"}, status_code=403)
+        elif request.headers.get("sec-fetch-site", "same-origin") not in ("same-origin", "none") or request.cookies:
+            # Browser nennen bei schreibenden Anfragen ihre Herkunft. Eine Sitzung (Verwaltung, Notfall-Postfach) ohne
+            # diese Angabe kommt nicht von unserer Oberfläche. Aufrufe ohne Keks (Skripte mit Kennwort) bleiben möglich.
+            log.warning("Herkunftsprüfung: %s %s ohne Herkunft abgewiesen", request.method, request.url.path)
+            return JSONResponse({"detail": "Ungültige Herkunft"}, status_code=403)
     return await call_next(request)
 
 

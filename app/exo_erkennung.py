@@ -170,7 +170,8 @@ def merke_abweisung(ip: str, raw: bytes) -> bool:
     try:
         from email.parser import BytesHeaderParser
         kopf = BytesHeaderParser().parsebytes(raw)
-        kennung = str(kopf.get("X-MS-Exchange-CrossTenant-Id") or "").strip().lower()
+        import tenant_kopf
+        kennung = tenant_kopf.lesen(kopf)
     except Exception:                                    # noqa: BLE001
         return False
     if kennung != eigen:

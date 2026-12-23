@@ -291,3 +291,17 @@ def notbetrieb_schluessel_frei():
     nbs._dek = os.urandom(32)
     yield
     nbs._dek = None
+
+
+def _testclient_wie_ein_browser():
+    """Browser nennen ihre Herkunft; TestClient tut es nicht. Tests der Prüfung selbst: test_herkunftspruefung.py."""
+    from fastapi.testclient import TestClient
+    echt = TestClient.__init__
+
+    def init(self, *a, **kw):
+        echt(self, *a, **kw)
+        self.headers.setdefault("origin", str(self.base_url).rstrip("/"))
+    TestClient.__init__ = init
+
+
+_testclient_wie_ein_browser()
