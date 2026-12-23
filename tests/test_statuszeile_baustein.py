@@ -34,6 +34,7 @@ AUSNAHMEN = {
     "nb-stand": "Kennzahlenliste (dl), keine einzelne Zustandszeile",
     "nb-eingang-stand": "Kennzahlenliste (dl)",
     "nb-messen-stand": "Fortschritt (.fortschritt) neben dem Knopf",
+    "addin-hoch-stand": "Fortschritt und Ergebnis neben dem Knopf (laeuftZeigen/showMsg)",
     "nb-rechte-stand": "Hinweis neben dem Knopf der Berechtigungsprüfung",
     "probe-extern-stand": "Container: jede Adresse wird einzeln per statusZeigen() gezeichnet",
     "import-stand": "Ergebnis einer Aktion (field-msg), nicht Zustand",

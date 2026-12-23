@@ -1715,6 +1715,27 @@
     "name": "api_get_template_policies"
   },
   {
+    "pfad": "/api/setup/addin/hochladen",
+    "methoden": [
+      "GET"
+    ],
+    "name": "api_hochladen_stand"
+  },
+  {
+    "pfad": "/api/setup/addin/hochladen",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_hochladen"
+  },
+  {
+    "pfad": "/api/setup/addin/hochladen/abbrechen",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_hochladen_abbrechen"
+  },
+  {
     "pfad": "/api/setup/addin/knopf-freigeben",
     "methoden": [
       "POST"

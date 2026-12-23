@@ -1019,8 +1019,38 @@
         </div>
       </div>
 
+      {% if addin_zentral and addin_bereit.dran %}
+      <div id="addin-hochladen" style="margin:0 0 16px">
+        <h3 style="margin:0 0 8px;font-size:13px;font-weight:600;color:#374151">Add-ins hochladen</h3>
+        <p class="hint" style="margin:0 0 8px">Das Gateway lädt die Add-ins für dich ins Admin Center und weist neue allen Benutzern zu.
+          Du meldest dich dafür jedes Mal mit einem Code an, gespeichert wird die Anmeldung nicht.
+          <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-ins-hochladen" target="_blank" rel="noopener">Mehr dazu</a></p>
+        {% for a in addin_zentral %}
+        <div style="margin:0 0 6px;font-size:13px">
+          <label class="checkbox-label"><input type="checkbox" class="addin-hoch-art" value="{{ a.art }}" checked> {{ a.name }}</label>
+          <div style="margin-left:24px"><span class="hint" style="margin:0">{% if a.fassung %}Fassung {{ a.fassung }}{% endif %}</span>
+            <span class="addin-hoch-zeile field-msg" data-art="{{ a.art }}" style="font-size:12px"></span></div>
+        </div>
+        {% endfor %}
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">
+          <button class="btn {{ 'secondary' if addin_bereit.erledigt else 'primary' }}" type="button" id="addin-hoch-btn" onclick="addinHochladen(this)">Add-ins hochladen</button>
+          <span id="addin-hoch-stand" hidden></span>
+        </div>
+        <div id="addin-hoch-code" class="info-box" style="margin-top:10px" hidden>
+          <ol style="margin:0 0 8px 18px;padding:0;font-size:13px;line-height:1.8">
+            <li>Diesen Code kopieren: <code id="addin-hoch-wert" style="font-size:16px;font-weight:700;user-select:all"></code>
+              <button class="btn secondary btn-sm" type="button" onclick="copyManifestUrl(document.getElementById('addin-hoch-wert').textContent, 'addin-hoch-kopiert')">Kopieren</button>
+              <span id="addin-hoch-kopiert" style="font-size:11px;color:#15803d;display:none">Kopiert ✓</span></li>
+            <li><a id="addin-hoch-link" href="https://microsoft.com/devicelogin" target="_blank" rel="noopener">Anmeldeseite von Microsoft öffnen</a>, Code einfügen und als globaler Administrator anmelden.</li>
+          </ol>
+          <p class="hint" style="margin:0 0 8px">Microsoft zeigt dabei nicht das Gateway an, sondern sein eigenes Werkzeug für Add-ins. Danach geht es hier von selbst weiter.</p>
+          <button class="btn secondary btn-sm" type="button" onclick="addinHochladenAbbrechen(this)">Abbrechen</button>
+        </div>
+      </div>
+      {% endif %}
+
       <div id="addin-handweg" style="margin:0 0 14px">
-        <h3 style="margin:0 0 8px;font-size:13px;font-weight:600;color:#374151">So stellst du die Add-ins bereit</h3>
+        <h3 style="margin:0 0 8px;font-size:13px;font-weight:600;color:#374151">{% if addin_zentral and addin_bereit.dran %}Oder von Hand im Admin Center{% else %}So stellst du die Add-ins bereit{% endif %}</h3>
         <p class="hint" style="margin:0 0 6px">Für alle drei Add-ins gleich; die Manifest-Adresse steht unter dem jeweiligen Add-in.
           Vorher die Admin-Rolle aktivieren (bei PIM), sonst sind <em>Aktualisieren</em> und <em>Entfernen</em> ausgegraut.</p>
         <ol style="margin:0 0 8px 18px;padding:0;font-size:13px;color:#374151;line-height:1.7">
@@ -3219,6 +3249,57 @@ async function addinStandPruefen(btn) {
   const schritt = document.getElementById('step-addin');
   if (schritt) schritt.classList.toggle('done', !!d.erledigt);
 }
+
+// ── Add-ins hochladen: ein Lauf mit Anmeldung per Code, Fortschritt je Add-in ──────────────────────
+function _addinHochZeigen(l) {
+  const wartet = l.zustand === 'wartet', aktiv = wartet || l.zustand === 'laeuft';
+  document.getElementById('addin-hoch-code').hidden = !wartet;
+  if (wartet) {
+    document.getElementById('addin-hoch-wert').textContent = l.code;
+    document.getElementById('addin-hoch-link').href = l.adresse;
+  }
+  const btn = document.getElementById('addin-hoch-btn');
+  btn.disabled = aktiv;
+  document.querySelectorAll('.addin-hoch-art').forEach(function (k) { k.disabled = aktiv; });
+  document.querySelectorAll('.addin-hoch-zeile').forEach(function (z) {
+    const a = (l.addins || []).find(function (x) { return x.art === z.dataset.art; });
+    if (!a || !a.zustand) { z.textContent = ''; return; }
+    if (a.zustand === 'laeuft') laeuftZeigen(z, 'wird hochgeladen …');
+    else { laeuftZeigen(z, null); showMsg(z, (a.zustand === 'fertig' ? '✓ ' : '✗ ') + a.text, a.zustand === 'fertig'); }
+  });
+  if (aktiv) laeuftZeigen('addin-hoch-stand', wartet ? 'Wartet auf deine Anmeldung …' : 'Lädt hoch' + (l.konto ? ' als ' + l.konto : '') + ' …');
+  else {
+    laeuftZeigen('addin-hoch-stand', null);
+    if (l.zustand) showMsg('addin-hoch-stand', l.text, l.zustand === 'fertig');
+  }
+  return aktiv;
+}
+async function _addinHochVerfolgen() {
+  for (;;) {
+    await new Promise(function (r) { setTimeout(r, 2500); });
+    const d = await getJSON('/api/setup/addin/hochladen');
+    if (d.abrufFehler) continue;                 // kurze Störung: Der Lauf im Gateway geht weiter
+    if (!d.ok) { showMsg('addin-hoch-stand', errText(d), false); return; }
+    if (!_addinHochZeigen(d.lauf)) return;
+  }
+}
+async function addinHochladen(btn) {
+  const arten = Array.from(document.querySelectorAll('.addin-hoch-art:checked')).map(function (k) { return k.value; });
+  if (!arten.length) { showMsg('addin-hoch-stand', 'Wähle mindestens ein Add-in.', false); return; }
+  const d = await knopfAktion(btn, 'Hole Code …', () => postJSON('/api/setup/addin/hochladen', {arten: arten}));
+  if (!d.ok) { showMsg('addin-hoch-stand', errText(d), false); return; }
+  if (_addinHochZeigen(d.lauf)) _addinHochVerfolgen();
+}
+async function addinHochladenAbbrechen(btn) {
+  const d = await knopfAktion(btn, null, () => postJSON('/api/setup/addin/hochladen/abbrechen', {}));
+  if (d.ok) _addinHochZeigen(d.lauf);
+}
+// Seite neu geladen, während ein Lauf wartet oder arbeitet: Anzeige wieder aufnehmen.
+document.addEventListener('DOMContentLoaded', async function () {
+  if (!document.getElementById('addin-hochladen')) return;
+  const d = await getJSON('/api/setup/addin/hochladen');
+  if (d.ok && d.lauf.zustand && _addinHochZeigen(d.lauf)) _addinHochVerfolgen();
+});
 
 // Zurückgehaltenes Knopf-Add-in von Hand freigeben (nur, solange sich kein Postfach umgestellt gemeldet hat).
 async function addinKnopfFreigeben(btn) {

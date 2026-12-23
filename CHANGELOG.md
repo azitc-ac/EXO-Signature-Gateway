@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.104 — 2026-12-23 — Outlook-Add-ins direkt aus dem Gateway hochladen
+
+- Einstellungen → Einrichtung → Outlook Add-in hat den Knopf „Add-ins hochladen“. Fehlende Add-ins lädt das Gateway hoch und weist sie allen Benutzern zu. Vorhandene bringt es auf die neue Fassung, auch wenn du sie früher von Hand hochgeladen hast. Die Zuweisung bleibt dabei.
+- Du meldest dich jedes Mal mit einem Code als globaler Administrator an. Das Gateway speichert diese Anmeldung nicht. Microsoft zeigt dabei sein eigenes Werkzeug für Add-ins an, nicht das Gateway.
+- Der Weg von Hand im Admin Center bleibt. Du brauchst ihn, wenn eine Richtlinie für bedingten Zugriff die Anmeldung mit Code sperrt. Die Teams-App lädst du weiter als Paket hoch.
+
+**Zu tun:** Nichts.
+
 ## v1.17.103 — 2026-12-23 — Fehler in der Oberfläche behoben, Key Vault im Modus „Strikt“ ohne Ausnahme
 
 **S/MIME-Schlüssel**

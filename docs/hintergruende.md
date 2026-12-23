@@ -347,6 +347,19 @@ Ein eigenes App-Paket legt den Self-Service als App links unter **Apps** ab — 
 
 **In Teams für alle anheften:** **Teams-Apps → Einrichtungsrichtlinien** → **Global (organisationsweiter Standard)** → **Angeheftete Apps → Apps hinzufügen** → die App wählen → **Speichern**. Wirkt laut Microsoft nach einigen Stunden. In Outlook gilt das nicht: Dort heftet jeder Nutzer die App selbst an (**Weitere Apps** → Rechtsklick → **Anheften**).
 
+## Add-ins hochladen
+
+*Einstellungen → Einrichtung → Outlook Add-in → Add-ins hochladen* stellt die Outlook-Add-ins bereit, ohne dass du das Admin Center öffnest. Fehlt ein Add-in, lädt das Gateway es hoch und weist es allen Benutzern zu; wer eine Signatur bekommt, entscheidest du weiter unter Postfächer. Ist es schon da, bringt das Gateway es auf die neue Fassung, die Zuweisung bleibt. Das gilt auch für Add-ins, die du früher von Hand hochgeladen hast.
+
+Du meldest dich jedes Mal mit einem Code als globaler Administrator an. Das Gateway behält diese Anmeldung nur für die Dauer des Hochladens im Arbeitsspeicher und speichert sie nicht, denn mit ihr ließen sich beliebige Add-ins an alle verteilen.
+
+Zwei Dinge dazu:
+
+- Das Gateway benutzt dieselben Aufrufe wie Microsofts PowerShell-Modul `O365CentralizedAddInDeployment`. Bei der Anmeldung und im Anmeldeprotokoll von Entra steht deshalb dieses Modul und nicht das Gateway. Microsoft hat die Aufrufe nicht dokumentiert und kann sie ändern.
+- Sperrt eine Richtlinie für bedingten Zugriff die Anmeldung mit Gerätecode, geht dieser Weg nicht. Dann lädst du die Add-ins im Admin Center von Hand hoch, die Adressen stehen darunter.
+
+Die Teams-App gehört nicht dazu, sie lädst du als Paket hoch.
+
 ## Zertifikat importieren
 
 Import per PKCS12-Bundle (.p12 / .pfx) oder über die gewählte Zertifizierungsstelle mit „Zertifikat bestellen“. Ausgehende Mails werden signiert, sobald ein Standardzertifikat vorliegt. Auf Wunsch legst du die Schlüssel in **Azure Key Vault** ab (Einstellungen → S/MIME, Erweiterte Einstellungen). Auslesen lassen sie sich dort nicht mehr. Im Modus „Mit Sicherung“ bleibt eine Kopie auf dem Gateway, im Modus „Strikt“ nicht. Benutzer werden unter Postfächer aktiviert.
