@@ -134,6 +134,7 @@ def test_trigger_wird_mit_644_geschrieben(upd, data_dir):
 
 
 def test_zielversion_landet_im_trigger(upd, data_dir):
+    upd.ziele = lambda laufend: [{"version": "1.9.9"}, {"version": "1.2.3"}]
     upd.request_update("t", "1.0.0", "release", target_version="1.2.3")
     assert json.loads((data_dir / ".update-trigger").read_text())["target_version"] == "1.2.3"
 

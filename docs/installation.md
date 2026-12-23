@@ -410,11 +410,12 @@ In der Weboberfläche wählst du unter *Einstellungen → Betrieb* den Kanal:
 
 | Kanal | Stand | Für |
 |---|---|---|
-| **Stabil** | freigegebene Versionen (Releases); gezielte Version und Rollback möglich | Betrieb (Vorgabe für neue Installationen) |
-| **Nightly** | täglich um 23:59 (Berlin) der jüngste Entwicklungsstand, dessen automatische Prüfungen bestanden sind | wer Neuerungen früher will |
-| **Entwicklung** | jeder Stand sofort, auch ungeprüft — experimentell | Testinstallationen |
+| **Stabil** | freigegebene Versionen (Releases); gezielte Version wählbar | Betrieb (Vorgabe für neue Installationen) |
+| **Beta** | jeder Stand vor der Freigabe, oft mehrmals täglich | wer Neuerungen früher will |
 
-Die Befehlszeile oben holt immer den Entwicklungsstand (`main`).
+Von einer Beta kommst du zurück: Kanal auf *Stabil* stellen und unter *Ziel-Version* die letzte stabile Version wählen.
+
+Die Befehlszeile oben holt immer den Beta-Stand (`main`).
 
 ### Release-Archiv selbst prüfen (optional)
 

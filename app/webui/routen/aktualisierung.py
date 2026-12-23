@@ -153,7 +153,8 @@ async def api_restart_container(user: str = Depends(_require_admin)):
 
 def _kanal() -> str:
     """Eingestellter Update-Kanal — Vorgabe „release“ (settings_store.DEFAULTS)."""
-    return settings_store.get("UPDATE_CHANNEL") or "release"
+    import update_core
+    return update_core.kanal(settings_store.get("UPDATE_CHANNEL"))
 
 
 @router.get("/api/system/update/check")
@@ -168,9 +169,9 @@ async def api_update_check(channel: str = "", user: str = Depends(_require_admin
 
 @router.get("/api/system/update/releases")
 async def api_update_releases(user: str = Depends(_require_admin)):
-    """Liste aller veröffentlichten Release-Tags (für Versionsauswahl / Rollback)."""
+    """Wählbare Zielversionen im Kanal Stabil: neuere, und von einer Beta zurück auf die letzte stabile."""
     import updater
-    return JSONResponse({"releases": updater.list_release_tags()})
+    return JSONResponse({"releases": updater.ziele(config.VERSION)})
 
 @router.post("/api/system/update")
 async def api_system_update(request: Request, user: str = Depends(_require_admin)):

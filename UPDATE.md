@@ -4,11 +4,11 @@
 
 **Einstellungen → Update & Backup → „Gateway aktualisieren".**
 
-- Kanal wählen — Entwicklungsstand (`main`) oder stabile **Releases** —, dann
-  *Auf Updates prüfen* und aktualisieren.
-- Über den Kanal *Releases* lässt sich gezielt eine bestimmte Version wählen,
-  auch ein **Rollback** auf eine ältere (nur der Code-Stand; die Einstellungen
-  bleiben unverändert).
+- Kanal wählen (*Stabil* oder *Beta*), dann *Auf Updates prüfen* und
+  aktualisieren.
+- Im Kanal *Stabil* lässt sich gezielt eine neuere Version wählen. Läuft eine
+  Beta, geht es damit auch zurück auf die letzte stabile Version. Die
+  Einstellungen bleiben unverändert; erstelle vorher ein Backup.
 - Der Container wird neu gebaut und gestartet; laufende SMTP-Verbindungen brechen
   dabei kurz ab (wenige Sekunden). Exchange Online stellt solche Mails erneut zu
   — kein Datenverlust.

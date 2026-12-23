@@ -430,8 +430,7 @@ DEFAULTS: dict = {
     "SMTP_SUBMIT_CLIENT_SECRET": "", # Secret for SMTP_SUBMIT_CLIENT_ID
     "IMAP_ACCESS_CONFIGURED": False, # True after New-ServicePrincipal + Add-MailboxPermission ran
     # ── Update ───────────────────────────────────────────────────────────────
-    # Kanal des Selbst-Updates: release | nightly | main (update_core.KANAELE).
-    # Neue Installationen: release. Bestand bis v1.10.106 → nightly (Migration v6).
+    # Kanal des Selbst-Updates: release = Stabil, main = Beta (update_core.KANAELE). Neue Installationen: release.
     "UPDATE_CHANNEL": "release",
     # Täglich bei GitHub nach der neuesten Fassung sehen (update_stand.taeglich_pruefen); aus = keine Verbindung.
     "UPDATE_PRUEFUNG": True,
@@ -667,6 +666,7 @@ INTERNAL_KEYS = frozenset({
     "_ADDIN_KATALOG",             # addin_verteilung.py — Fassung der Add-ins im Admin-Katalog
     "_TEAMS_KATALOG",             # teams_katalog.py — Fassung der Teams-Apps im Katalog
     "_SCHEMA_VERSION",            # Migrationsstand, s.u.
+    "_UPDATE_KANAL_VORHER",       # _migrate_v10_to_v11 — Kanal vor dem Wegfall von Nightly
     "_DIREKTVERSAND_PROBE",       # direktversand_probe.py — Stand der letzten Probe
     "_DMARC_ZIEL",                # dmarc_berichte.py — aufgelöstes Ziel {adresse, art, id}
     "_ZERT_ABGELAUFEN_GEMELDET",  # scheduler._check_cert_expiry — {email: Tag der letzten Ablaufmail}
@@ -819,7 +819,7 @@ def purge_obsolete() -> list:
 # new DEFAULTS key does NOT need a migration — that's handled automatically by
 # the dict-merge in init(). Migrations run once, in order, and are recorded via
 # the internal "_SCHEMA_VERSION" key so they never re-run on an already-migrated file.
-SETTINGS_SCHEMA_VERSION = 10
+SETTINGS_SCHEMA_VERSION = 11
 
 
 def _migrate_v0_to_v1(data: dict) -> dict:
@@ -1104,6 +1104,18 @@ def _migrate_v9_to_v10(data: dict) -> dict:
     return data
 
 
+def _migrate_v10_to_v11(data: dict) -> dict:
+    """Es gibt nur noch die Kanäle Stabil und Beta (v1.17.136): `nightly` wird `main` (Beta).
+
+    `main` und nicht ein neuer Name: Eine ältere Fassung, auf die jemand zurückgeht, kennt ihn. Der alte Wert bleibt
+    unter `_UPDATE_KANAL_VORHER` stehen."""
+    if data.get("UPDATE_CHANNEL") == "nightly":
+        data["_UPDATE_KANAL_VORHER"] = "nightly"
+        data["UPDATE_CHANNEL"] = "main"
+        log.info("settings_store: Update-Kanal Nightly entfällt, jetzt Beta")
+    return data
+
+
 # Ordered list of (target_version, migration_fn). Each fn receives the full
 # settings dict and returns the migrated dict. Append new entries as the
 # schema evolves — never remove, reorder, or renumber existing ones, since a
@@ -1119,6 +1131,7 @@ _MIGRATIONS: list[tuple[int, Callable[[dict], dict]]] = [
     (8, _migrate_v7_to_v8),
     (9, _migrate_v8_to_v9),
     (10, _migrate_v9_to_v10),
+    (11, _migrate_v10_to_v11),
 ]
 
 

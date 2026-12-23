@@ -3,13 +3,13 @@
 <div class="settings-card" id="update" style="margin-bottom:20px">
   <h2>Gateway aktualisieren</h2>
   <p class="hint" style="margin-bottom:12px">
-      Lädt die aktuelle Version und baut den Container neu. Voraussetzung: der Update-Dienst läuft auf dem Host (Einrichtung → Update-Dienst). Im Kanal „Stabil“ lässt sich eine bestimmte Version wählen, auch als Rollback; die Einstellungen bleiben. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#update-und-versionswahl" target="_blank" rel="noopener">Mehr dazu</a>
+      Lädt die aktuelle Version und baut den Container neu. Voraussetzung: der Update-Dienst läuft auf dem Host (Einrichtung → Update-Dienst). Im Kanal „Stabil“ lässt sich eine bestimmte Version wählen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#update-und-versionswahl" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
 
   <!-- Version + Check-Ergebnis -->
   <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
     <div style="font-size:13px;color:#374151">
-      Aktuelle Version: <code id="upd-current-version" style="background:#f1f5f9;padding:2px 6px;border-radius:4px">{{ version or 'unbekannt' }}</code>{% if (s.UPDATE_CHANNEL or 'release') != 'release' %} · Kanal {{ {'nightly': 'Nightly', 'main': 'Entwicklung'}.get(s.UPDATE_CHANNEL, s.UPDATE_CHANNEL) }}{% endif %}
+      Aktuelle Version: <code id="upd-current-version" style="background:#f1f5f9;padding:2px 6px;border-radius:4px">{{ version or 'unbekannt' }}</code>{% if s.UPDATE_CHANNEL in ('main', 'nightly') %} · Kanal Beta{% endif %}
     </div>
     <button class="btn secondary btn-sm" id="upd-check-btn" onclick="checkUpdate()">
       Auf Updates prüfen
@@ -29,31 +29,27 @@
 <div data-adv="einstellungen" style="display:none">
   <ul class="hint" style="margin:0 0 12px 18px;padding:0">
     <li><strong>Stabil:</strong> freigegebene Versionen (Releases). Empfohlen für den Betrieb.</li>
-    <li><strong>Nightly:</strong> täglich um 23:59 der jüngste Entwicklungsstand, dessen
-      automatische Prüfungen bestanden sind. Neuerungen früher, ohne ungeprüfte Zwischenstände.</li>
-    <li><strong>Entwicklung (experimentell):</strong> jeder Stand sofort, auch ungeprüft.
-      Nur für Testinstallationen.</li>
+    <li><strong>Beta:</strong> Neues vor der Freigabe, oft mehrmals täglich. Zurück: „Stabil“ wählen, dann die Ziel-Version.</li>
   </ul>
   <!-- Kanal -->
   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
     <label for="upd-channel" style="font-size:13px;color:#374151;font-weight:500">Kanal:</label>
     <select id="upd-channel" onchange="_updSaveChannel()" style="font-size:13px;padding:4px 8px;border:1px solid #d1d5db;border-radius:6px;background:#fff">
-      {% set _kanal = s.UPDATE_CHANNEL or 'release' %}
-      <option value="release"{% if _kanal == 'release' %} selected{% endif %}>Stabil (Releases)</option>
-      <option value="nightly"{% if _kanal == 'nightly' %} selected{% endif %}>Nightly (geprüft, täglich)</option>
-      <option value="main"{% if _kanal == 'main' %} selected{% endif %}>Entwicklung (experimentell)</option>
+      {% set _kanal = 'main' if s.UPDATE_CHANNEL in ('main', 'nightly') else 'release' %}
+      <option value="release"{% if _kanal == 'release' %} selected{% endif %}>Stabil</option>
+      <option value="main"{% if _kanal == 'main' %} selected{% endif %}>Beta</option>
     </select>
-    <span id="upd-channel-result"></span>
+    <span id="upd-channel-result" style="white-space:normal;min-width:0"></span>
   </div>
 
-  <!-- Ziel-Version (nur Release-Kanal) — erlaubt gezielten Wechsel inkl. Rollback -->
+  <!-- Ziel-Version (nur Release-Kanal) — neuere Fassungen, von einer Beta auch zurück auf die letzte stabile -->
   <div id="upd-version-picker" style="display:none;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
     <label for="upd-target-version" style="font-size:13px;color:#374151;font-weight:500">Ziel-Version:</label>
     <select id="upd-target-version" onchange="_updOnTargetChange()" style="font-size:13px;padding:4px 8px;border:1px solid #d1d5db;border-radius:6px;background:#fff;min-width:160px">
       <option value="">Neueste (Standard)</option>
     </select>
     <span id="upd-rollback-warn" style="display:none;font-size:12px;color:#b45309">
-      ⚠ Rollback auf ältere Version — Einstellungen (settings.json) werden nicht automatisch zurückgesetzt.
+      ⚠ Zurück auf eine ältere Version: Deine Einstellungen bleiben, wie sie sind. Was erst die Beta kannte, wirkt danach nicht. Erstelle vorher ein Backup.
     </span>
   </div>
 </div>
@@ -135,7 +131,7 @@ async function _updSaveChannel() {
   const ok = await savePartial({UPDATE_CHANNEL: _updGetChannel()}, 'upd-channel-result', 'backup:kanal');
   // Bleibende Rückmeldung mit dem gewählten Kanal, nicht nur kurz „✓ gespeichert“.
   if (ok) showMsg('upd-channel-result', '✓ Kanal „' + document.querySelector('#upd-channel option:checked').textContent.trim()
-                  + '“ eingestellt — „Auf Updates prüfen“ zeigt, was er anbietet.', true);
+                  + '“ eingestellt. Mit „Auf Updates prüfen“ siehst du, was er anbietet.', true);
   document.getElementById('upd-check-result').innerHTML = '';
   document.getElementById('upd-btn').disabled = !_watcherOk;
   _updRefreshVersionPicker();
@@ -161,7 +157,7 @@ async function _updLoadReleaseList() {
     const d = await getJSON('/api/system/update/releases');
     _updReleaseList = d.releases || [];
     sel.innerHTML = '<option value="">Neueste (Standard)</option>' +
-      _updReleaseList.map(rel => `<option value="${esc(rel.version)}">v${esc(rel.version)}${rel.published_at ? ' — ' + esc(ortsdatum(rel.published_at)) : ''}</option>`).join('');
+      _updReleaseList.map(rel => `<option value="${esc(rel.version)}">${rel.zurueck ? 'Zurück auf ' : ''}v${esc(rel.version)}${rel.published_at ? ' — ' + esc(ortsdatum(rel.published_at)) : ''}</option>`).join('');
   } catch(e) {
     ursache(e, 'backup:242');
     sel.innerHTML = '<option value="">Neueste (Standard)</option>';
@@ -206,9 +202,9 @@ function _updOnTargetChange() {
     btn.innerHTML = 'Jetzt aktualisieren';
   } else {
     res.innerHTML = '<span style="color:#334155">Ziel gewählt: <strong>v' + esc(target)
-      + '</strong>' + (isOlder ? ' (Downgrade)' : '') + '</span>';
+      + '</strong>' + (isOlder ? ' (zurück von der Beta)' : '') + '</span>';
     btn.disabled = !_watcherOk;
-    btn.innerHTML = (isOlder ? 'Downgrade auf v' : 'Wechsel auf v') + esc(target);
+    btn.innerHTML = (isOlder ? 'Zurück auf v' : 'Wechsel auf v') + esc(target);
   }
 }
 function _updBtnReset() {
@@ -239,6 +235,8 @@ async function checkUpdate() {
         if (_watcherOk) document.getElementById('upd-btn').disabled = false;
       } else if (d.note) {
         result.innerHTML = `<span style="color:#64748b">${esc(d.note)}</span>`;
+      } else if (_updGetChannel() === 'release' && _updReleaseList.some(z => z.zurueck)) {
+        result.innerHTML = `<span style="color:#64748b">Du hast eine Beta, die neuer ist als die letzte stabile Version (${esc(d.latest || '?')}). Zurück geht es über „Ziel-Version“.</span>`;
       } else {
         result.innerHTML = `<span style="color:#64748b">✓ Bereits aktuell (${esc(d.latest || '?')})</span>`;
       }
@@ -365,9 +363,9 @@ async function _updPoll() {
 
 // --- Zustand anzeigen ---
 // Der Update-Dienst meldet den Kanal mit seinem internen Namen („Kanal main“);
-// angezeigt wird der Name aus der Auswahl („Entwicklung (experimentell)“).
+// angezeigt wird der Name aus der Auswahl („Beta“).
 function _kanalAnzeige(log) {
-  return String(log || '').replace(/\bKanal (release|nightly|main)\b/g, function(_, k) {
+  return String(log || '').replace(/\bKanal (release|main)\b/g, function(_, k) {
     const opt = document.querySelector('#upd-channel option[value="' + k + '"]');
     return 'Kanal „' + (opt ? opt.textContent.trim() : k) + '“';
   });
@@ -488,12 +486,14 @@ function _updCopyFallback(fertig) {
   ta.remove();
 }
 
+// Der erste Absatz sagt, was los ist, der Rest ist Protokoll.
 function _updShowError(msg) {
+  const [satz, ...rest] = _kanalAnzeige(msg).split('\n\n'), protokoll = rest.join('\n\n').trim();
   const el = document.getElementById('upd-status'); el.style.display = 'block';
   el.innerHTML = `<div class="alert" style="background:#fef2f2;border-color:#fca5a5;color:#991b1b;font-size:13px">
-    <strong>Fehler:</strong> ${esc(msg)}
+    <strong>Fehler:</strong> ${esc(satz)}
     <div style="margin-top:8px"><button class="btn secondary btn-sm" onclick="_updClear()">Status zurücksetzen</button></div>
-  </div>`;
+  </div>${protokoll ? `<details style="margin-top:6px"><summary>Protokoll</summary><pre style="margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;max-height:260px;overflow-y:auto">${esc(protokoll)}</pre></details>` : ''}`;
 }
 
 async function _updClear() {

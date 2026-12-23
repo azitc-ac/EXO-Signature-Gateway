@@ -4,7 +4,7 @@ Merkt sich nur der Browser den Kanal (localStorage), bekommt main jeden Push —
 auch einen, dessen CI noch läuft oder rot ist. Deshalb:
 
 1. Der Kanal ist die Einstellung UPDATE_CHANNEL. Neue Installationen: release;
-   Bestand (Einrichtung begonnen): nightly — per Migration v6.
+   Bestand ohne gewählten Kanal und `nightly`: main (Beta) — per Migration v6 und v11.
 2. nightly = Zweig `nightly`, den .github/workflows/nightly.yml täglich auf den
    jüngsten grünen main-Stand vor 23:59 Berlin setzt (tools/nightly_stand.py).
 3. Unbekannte Kanäle werden abgelehnt — auch im Watcher, der sie sonst als
@@ -38,33 +38,11 @@ def upd(data_dir):
 
 # ── update_core ───────────────────────────────────────────────────────────────
 
-def test_nightly_liest_den_eigenen_zweig(upd, data_dir):
-    (data_dir / ".remote-version").write_text("9.9.9")   # gilt nur für main
-    urls = []
-
-    def _fake(url, timeout=10, accept=None):
-        urls.append(url)
-        return "2.0.0"
-    upd._get = _fake
-    d = upd.check_update("nightly", "1.0.0")
-    assert d["latest"] == "2.0.0" and d["available"] is True
-    # Version aus dem Zweig nightly; die .remote-version (main) zählt hier nicht.
-    assert urls[0] == "https://api.github.com/repos/beispiel/repo/contents/VERSION?ref=nightly"
-
-
 def test_main_liest_weiter_main(upd):
     urls = []
     upd._get = lambda url, timeout=10, accept=None: urls.append(url) or "2.0.0"
     upd.check_update("main", "1.0.0")
     assert urls[0].endswith("?ref=main")
-
-
-def test_nightly_noch_nicht_angelegt(upd):
-    def _404(url, timeout=10, accept=None):
-        raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
-    upd._get = _404
-    d = upd.check_update("nightly", "1.0.0")
-    assert d["available"] is False and "Nightly" in d["note"]
 
 
 def test_unbekannter_kanal_wird_abgelehnt(upd):
@@ -75,8 +53,9 @@ def test_unbekannter_kanal_wird_abgelehnt(upd):
 
 
 def test_update_anfrage_traegt_den_kanal(upd):
-    assert upd.request_update("admin", "1.0.0", channel="nightly")["ok"] is True
-    assert json.loads(upd.trigger.read_text())["channel"] == "nightly"
+    """Der Auftrag trägt weiter „main“: Einen älteren Update-Dienst auf dem Host erreicht nur dieser Name."""
+    assert upd.request_update("admin", "1.0.0", channel="main")["ok"] is True
+    assert json.loads(upd.trigger.read_text())["channel"] == "main"
 
 
 # ── Einstellung und Migration ────────────────────────────────────────────────
@@ -89,10 +68,43 @@ def test_neue_installation_steht_auf_stabil():
 
 @pytest.mark.parametrize("merkmal", [{"SETUP_COMPLETE": True}, {"TENANT_ID": "t"},
                                      {"CLIENT_ID": "c"}])
-def test_bestand_kommt_auf_nightly(merkmal):
+def test_bestand_ohne_gewaehlten_kanal_kommt_auf_beta(merkmal):
     daten = {**settings_store.DEFAULTS, "_SCHEMA_VERSION": 5, **merkmal}
     daten, geaendert = settings_store._run_migrations(daten)
-    assert geaendert and daten["UPDATE_CHANNEL"] == "nightly"
+    assert geaendert and daten["UPDATE_CHANNEL"] == "main"
+
+
+def test_nightly_wird_beta_und_der_alte_wert_bleibt_gemerkt():
+    daten, _ = settings_store._run_migrations({**settings_store.DEFAULTS, "_SCHEMA_VERSION": 10, "UPDATE_CHANNEL": "nightly"})
+    assert daten["UPDATE_CHANNEL"] == "main" and daten["_UPDATE_KANAL_VORHER"] == "nightly"
+    for kanal in ("release", "main"):
+        daten, _ = settings_store._run_migrations({**settings_store.DEFAULTS, "_SCHEMA_VERSION": 10, "UPDATE_CHANNEL": kanal})
+        assert daten["UPDATE_CHANNEL"] == kanal and "_UPDATE_KANAL_VORHER" not in daten
+
+
+@pytest.mark.parametrize("wert, soll", [("nightly", "main"), ("main", "main"), ("release", "release"), ("", "release"),
+                                        (None, "release"), ("x", "release")])
+def test_kanal_aus_eingelesenen_einstellungen(wert, soll):
+    """Ein Import oder Backup kann den alten Wert zurückbringen, ohne dass die Migration noch einmal läuft."""
+    assert update_core.kanal(wert) == soll
+
+
+# ── Zielversionen ─────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("laufend, soll", [
+    ("1.17.0", [("1.18.1", False), ("1.18.0", False)]),        # stabil: nur vorwärts
+    ("1.18.1", []),                                            # neueste stabile: nirgendwohin
+    ("1.18.0", [("1.18.1", False)]),                           # nie zurück auf 1.17.0
+    ("1.19.0-beta.3", [("1.18.1", True)]),                     # Beta: zurück auf die jüngste stabile
+    ("1.18.0-beta.2", [("1.18.1", False), ("1.18.0", False)]),
+])
+def test_zurueck_nur_von_einer_beta_auf_die_letzte_stabile(upd, laufend, soll):
+    upd.list_release_tags = lambda: [{"version": v} for v in ("1.17.0", "1.18.1", "1.18.0")]
+    assert [(z["version"], z["zurueck"]) for z in upd.ziele(laufend)] == soll
+    assert upd.request_update("admin", laufend, channel="release", target_version="1.17.0")["ok"] is False
+    assert not upd.trigger.exists()
+    for v, _ in soll[:1]:
+        assert upd.request_update("admin", laufend, channel="release", target_version=v)["ok"] is True
 
 
 def test_gewaehlter_kanal_bleibt_nach_der_migration():

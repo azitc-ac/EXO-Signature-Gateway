@@ -37,7 +37,8 @@ def _lesen() -> dict:
 
 def _kanal() -> str:
     import settings_store
-    return settings_store.get("UPDATE_CHANNEL") or "release"
+    import update_core
+    return update_core.kanal(settings_store.get("UPDATE_CHANNEL"))
 
 
 def merken(ergebnis: dict) -> None:

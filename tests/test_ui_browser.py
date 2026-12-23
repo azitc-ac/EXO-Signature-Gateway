@@ -4257,12 +4257,18 @@ def test_update_seite_rueckmeldungen(seite):
     assert m["rollt"] and m["links"] > 0, m                 # bei 500 px rollt die Leiste
     assert any(abs(m["links"] - x) <= 1 for x in m["starts"]), m
     # Kanal: bleibende Rückmeldung mit Namen
-    pg.select_option("#upd-channel", "nightly")
+    pg.select_option("#upd-channel", "main")
     pg.wait_for_timeout(500)
-    assert "Nightly" in pg.locator("#upd-channel-result").inner_text()
+    assert "Beta" in pg.locator("#upd-channel-result").inner_text()
     # Kanalname im Update-Status
     pg.evaluate("_updShowRunning('Kanal main: wird aktualisiert...')")
-    assert "Entwicklung" in pg.locator("#upd-status").inner_text()
+    assert "Beta" in pg.locator("#upd-status").inner_text()
+    # Fehler: der Satz steht offen, das Protokoll eingeklappt darunter
+    pg.evaluate("_updShowError('Läuft wieder mit v1.\\n\\nKanal main: x\\nTraceback')")
+    offen = pg.locator("#upd-status").inner_text()
+    assert "Läuft wieder mit v1." in offen and "Traceback" not in offen
+    pg.click("#upd-status summary")
+    assert "Kanal „Beta“: x" in pg.locator("#upd-status pre").inner_text()
     # Escape schließt „Neuerungen in …“
     pg.evaluate("showWhatsNew()")
     assert pg.locator("#whats-new-overlay").is_visible()

@@ -37,13 +37,16 @@ HEARTBEAT_MAX_AGE_S = 300
 # Obergrenze für angezeigte Changelog-Einträge
 MAX_CHANGELOG_ENTRIES = 25
 
-# Update-Kanäle, vom stabilsten zum experimentellsten. Der Host-Watcher kennt
-# dieselben drei Namen (update-watcher.sh, je Anwendung).
+# Update-Kanäle. In der Oberfläche heißen sie „Stabil“ und „Beta“; die Werte bleiben release und main, denn ein
+# älterer Update-Dienst auf dem Host und eine zurückgeholte ältere Fassung kennen nur diese.
 #   release → jüngstes Release-Tag (von Hand freigegeben)
-#   nightly → Zweig `nightly`: täglich 23:59 (Berlin) der letzte Commit von main
-#             mit grüner CI (.github/workflows/nightly.yml)
-#   main    → jeder Push, auch ungeprüft — ausdrücklich experimentell
-KANAELE = ("release", "nightly", "main")
+#   main    → jeder Stand auf main
+KANAELE = ("release", "main")
+
+
+def kanal(wert: str) -> str:
+    """Eingestellter Kanal → gültiger Kanal. `nightly` gibt es nicht mehr, sein Nachfolger ist Beta (main)."""
+    return "main" if wert == "nightly" else wert if wert in KANAELE else "release"
 
 
 def _version_tuple(v: str) -> tuple:
@@ -193,12 +196,10 @@ class Updater:
         """Neuere Version verfügbar?
 
         channel "main"    → VERSION-Datei des main-Branch
-        channel "nightly" → VERSION-Datei des Zweigs `nightly`
         channel "release" → jüngstes GitHub-Release (Tag)
 
         Rangfolge im main-Kanal: erst die lokale `.remote-version` (funktioniert
-        auch für private Repos, kein API-Aufruf), dann die GitHub-API. Die
-        Datei beschreibt main — für nightly gilt sie nicht.
+        auch für private Repos, kein API-Aufruf), dann die GitHub-API.
         """
         if channel not in KANAELE:
             return self._result(channel, current_version, None,
@@ -225,12 +226,6 @@ class Updater:
             return self._result(channel, current_version, latest, ref=channel)
 
         except urllib.error.HTTPError as e:
-            if e.code == 404 and channel == "nightly":
-                # Zweig noch nicht angelegt (erster Lauf der Nightly-Aktion
-                # steht aus) — oder privates Repo. Nichts zu installieren.
-                return self._result(channel, current_version, None,
-                                    note="Noch kein Nightly-Stand veröffentlicht",
-                                    available=False)
             if e.code == 404:
                 # Privates Repo und der Watcher hat noch keine .remote-version
                 # geschrieben. KEIN Fehler: das Update lässt sich trotzdem
@@ -271,6 +266,17 @@ class Updater:
             and re.fullmatch(r"v\d+(\.\d+)+", rel.get("tag_name") or "")
         ]
 
+    def ziele(self, laufend: str) -> list:
+        """Wohin sich im Kanal Stabil gezielt wechseln lässt: jede neuere stabile Fassung, und von einer Beta zurück auf
+        die jüngste stabile. Von einer stabilen Fassung geht es nicht zurück: Einstellungen einer neueren Fassung kennt
+        die ältere nicht."""
+        alle = sorted(self.list_release_tags(), key=lambda r: _version_tuple(r["version"]), reverse=True)
+        jetzt = _version_tuple(laufend)
+        neuer = [{**r, "zurueck": False} for r in alle if _version_tuple(r["version"]) > jetzt]
+        if neuer or not alle or _version_tuple(alle[0]["version"]) == jetzt:
+            return neuer
+        return [{**alle[0], "zurueck": True}]
+
     # ── Zustand und Auslöser ────────────────────────────────────────────────
     def get_status(self) -> dict:
         try:
@@ -304,11 +310,13 @@ class Updater:
                        target_version: str | None = None) -> dict:
         """Trigger-Datei schreiben, damit der Host-Watcher das Update ausführt.
 
-        target_version: bestimmtes Release-Tag (nur Release-Kanal). None = jüngste.
-        Eine ältere Zielversion als die laufende ist die Rückrollung.
+        target_version: bestimmtes Release-Tag (nur Release-Kanal, aus `ziele`). None = jüngste.
         """
         if channel not in KANAELE:
             return {"ok": False, "error": f"Unbekannter Kanal {channel!r}"}
+        if target_version and target_version not in {z["version"] for z in self.ziele(current_version)}:
+            return {"ok": False, "error": f"Ein Wechsel auf v{target_version} ist nicht möglich. Zurück geht es nur von einer "
+                                          "Beta auf die letzte stabile Version. Ist die Liste leer, prüfe die Verbindung zu GitHub."}
         if self.get_status().get("state") == "running":
             return {"ok": False, "error": "Update läuft bereits"}
         payload = {

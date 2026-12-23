@@ -79,7 +79,7 @@ Microsoft zeigt nach der Anmeldung eine Zustimmungsseite mit diesen **delegierte
 
 ## Update und Versionswahl
 
-Lädt die aktuelle Version aus dem Git-Repository und baut den Container neu. Voraussetzung: der Update-Dienst (`exo-gateway-updater.service`) muss auf dem Host laufen (Einrichtung → Update-Dienst). Im Kanal „Stabil“ kann gezielt eine bestimmte Version gewählt werden — auch ein Rollback auf eine ältere Version ist damit möglich (Code-Stand; Einstellungen bleiben unverändert).
+Lädt die aktuelle Version aus dem Git-Repository und baut den Container neu. Voraussetzung: der Update-Dienst (`exo-gateway-updater.service`) muss auf dem Host laufen (Einrichtung → Update-Dienst). Im Kanal „Stabil“ lässt sich gezielt eine neuere Version wählen. Läuft eine Beta, die neuer ist als die letzte stabile Version, geht es damit auch auf diese zurück. Die Einstellungen bleiben dabei unverändert.
 
 Startet die neue Version nicht gesund, holt der Update-Dienst die vorige von selbst zurück und nennt den Grund. Einstellungen und Daten fasst er dabei nicht an. War das Gateway schon vorher nicht gesund, bleibt die neue Version stehen, damit ein Update auch reparieren kann.
 

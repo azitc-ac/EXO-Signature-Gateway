@@ -30,6 +30,7 @@ RESTART_TRIGGER = _updater.restart_trigger
 # Bisherige Funktionsnamen unverändert weiterreichen.
 check_update = _updater.check_update
 list_release_tags = _updater.list_release_tags
+ziele = _updater.ziele
 get_status = _updater.get_status
 clear_status = _updater.clear_status
 request_update = _updater.request_update

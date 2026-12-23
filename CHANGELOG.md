@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.136 — 2026-12-24 — Updates: nur noch die Kanäle Stabil und Beta
+
+- Es gibt nur noch zwei Kanäle: **Stabil** mit freigegebenen Versionen und **Beta** mit neuen Funktionen und Korrekturen vor der Freigabe. „Nightly“ und „Entwicklung“ heißen jetzt beide „Beta“; wer dort stand, wird von selbst umgestellt.
+- Zurück geht es nur noch von einer Beta auf die letzte stabile Version: Kanal auf „Stabil“ stellen und sie unter „Ziel-Version“ wählen. Ältere stabile Versionen stehen nicht mehr zur Wahl, denn sie kennen Einstellungen einer neueren Version nicht.
+- Ist eine Beta neuer als die letzte stabile Version, sagt „Auf Updates prüfen“ das, statt „Bereits aktuell“ zu melden.
+- Scheitert ein Update, steht der Grund in einem Satz da und das Protokoll eingeklappt darunter.
+
+**Zu tun:** Nichts. Willst du nur freigegebene Versionen, stell unter *Einstellungen → Betrieb* den Kanal auf „Stabil“.
+
 ## v1.17.135 — 2026-12-24 — Backup einspielen funktioniert wieder, auch mit Signaturvorlagen
 
 - Seit v1.15.140 brach das Einspielen eines Backups mit „Invalid cross-device link“ ab, sobald es eine Vorlage enthielt, die es auf dem Gateway schon gibt. Der bisherige Stand blieb dabei erhalten, wiederhergestellt wurde nichts. Ursache: Die Ordner `data` und `templates` sind getrennt eingehängt, und das Gateway wollte die alte Vorlage vom einen in den anderen verschieben. Betroffen sind auch die stabilen Versionen 1.16.0 und 1.17.0.

@@ -207,7 +207,7 @@ REGISTER: dict[str, E] = {
     "DKIM_ALT": E(art=ZUSTAND),
     "OOO_ENABLED": E(art=OPTION, ort="abwesenheit.html"),  # zentrale Abwesenheitsnotiz
     "UPDATE_PRUEFUNG": E(art=OPTION, ort="_betrieb_aktualisierung.html"),  # täglich nach neuer Fassung sehen
-    "UPDATE_CHANNEL": E(art=OPTION, ort="_betrieb_aktualisierung.html"),  # Update-Kanal release|nightly|main
+    "UPDATE_CHANNEL": E(art=OPTION, ort="_betrieb_aktualisierung.html"),  # Update-Kanal release (Stabil) | main (Beta)
     "ABWESENHEIT_AKTIV": E(art=OPTION, ort="setup.html"),  # Funktion Abwesenheiten (Menü/Spalte/Abgleich)
     "NOTBETRIEB_AKTIV": E(art=OPTION, ort="setup.html"),   # Notbetrieb: Schatten-Abgleich
     "NOTBETRIEB_NUR": E(art=OPTION, ort="setup.html"),     # Betriebsrolle „Nur Notbetrieb“ (kein Tenant-Zugriff außer Abgleich)
