@@ -126,7 +126,7 @@
     <input type="file" id="p12-file" accept=".p12,.pfx">
 
     <label for="p12-password">Passwort (falls vergeben)</label>
-    <input type="password" id="p12-password" placeholder="leer lassen, wenn es keines gibt">
+    <input type="password" id="p12-password" onkeydown="if(event.key==='Enter')doUpload()" placeholder="leer lassen, wenn es keines gibt">
 
     <button class="btn" id="upload-btn" onclick="doUpload()">Zertifikat hochladen</button>
   </div>

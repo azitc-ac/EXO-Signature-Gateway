@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.120 — 2026-12-23 — Ausfallschutz: ein Knopf für die Passphrase; Enter in Kennwortfeldern
+
+- In allen Kennwortfeldern löst Enter jetzt den Knopf daneben aus, zum Beispiel „Entsperren“ beim Ausfallschutz. Ein gesperrter Knopf bleibt gesperrt.
+- Ausfallschutz: An der Passphrase steht nur noch der Knopf, der gerade passt. Ist die Kopie gesperrt, heißt er „Entsperren“ und zählt zugleich als Bestätigung. Ist sie offen, heißt er „Passphrase bestätigen“.
+
+**Zu tun:** Nichts.
+
 ## v1.17.119 — 2026-12-23 — Postfächer und Signaturen: weniger Leerraum auf breiten Bildschirmen
 
 - Beide Seiten sind auf breiten Bildschirmen ein Fünftel schmaler. Die Postfachliste nutzt die volle Breite erst mit „Erweiterten Einstellungen“, wenn alle Spalten zu sehen sind. Lange Einträge unter „Abweichungen“ stehen in zwei Zeilen.

@@ -154,11 +154,11 @@
       </div>
       <div>
         <label for="smtp-pfx-pw" style="display:block;font-size:12px;color:#57534e;margin-bottom:3px">Passwort <span style="font-weight:400;color:#78716c">(falls die PFX eines hat)</span></label>
-        <input type="password" id="smtp-pfx-pw" autocomplete="new-password" placeholder="—" style="width:260px;max-width:100%;box-sizing:border-box">
+        <input type="password" id="smtp-pfx-pw" data-enter="smtp-cert-set-btn" autocomplete="new-password" placeholder="—" style="width:260px;max-width:100%;box-sizing:border-box">
       </div>
     </div>
     <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      <button type="button" class="btn secondary" onclick="smtpCertSpeichern(this)">Zertifikat setzen</button>
+      <button id="smtp-cert-set-btn" type="button" class="btn secondary" onclick="smtpCertSpeichern(this)">Zertifikat setzen</button>
       <button type="button" class="btn danger" id="smtp-cert-remove-btn" style="display:none" onclick="smtpCertEntfernen(this)">Separates Zert entfernen</button>
       <span id="smtp-cert-result" class="fortschritt" hidden></span>
     </div>

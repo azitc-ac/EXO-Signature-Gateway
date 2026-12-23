@@ -113,7 +113,7 @@
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
         <input type="file" id="setup-restore-file" aria-label="Backup-Datei" accept=".zip,.gwbak"
                style="font-size:13px;border:1px solid #e2e8f0;border-radius:6px;padding:5px 8px;background:#fff">
-        <input type="password" id="setup-restore-passwort" aria-label="Passwort des Backups" autocomplete="off"
+        <input type="password" id="setup-restore-passwort" data-enter="setup-restore-btn" aria-label="Passwort des Backups" autocomplete="off"
                placeholder="Passwort (nur .gwbak)" style="font-size:13px;max-width:200px">
         <button class="btn danger" id="setup-restore-btn" onclick="setupRestoreConfirm()"
 >
@@ -208,34 +208,34 @@
     </p>
     <div class="settings-row">
       <label for="new-pw">Neues Passwort</label>
-      <input type="password" id="new-pw" placeholder="mind. 8 Zeichen" style="width:260px">
+      <input type="password" id="new-pw" data-enter="setup-pw-btn" placeholder="mind. 8 Zeichen" style="width:260px">
     </div>
     <div class="settings-row">
       <label for="new-pw2">Wiederholen</label>
-      <input type="password" id="new-pw2" placeholder="Passwort wiederholen" style="width:260px">
+      <input type="password" id="new-pw2" data-enter="setup-pw-btn" placeholder="Passwort wiederholen" style="width:260px">
     </div>
     <div id="pw-result" style="margin-top:8px;display:none"></div>
     <div class="actions" style="margin-top:12px">
-      <button class="btn primary" onclick="changePassword()">Passwort setzen</button>
+      <button id="setup-pw-btn" class="btn primary" onclick="changePassword()">Passwort setzen</button>
     </div>
     {% else %}
     <p class="hint">Passwort wurde bereits geändert. <a href="#" onclick="document.getElementById('pw-change-form').style.display='block';return false">Erneut ändern</a></p>
     <div id="pw-change-form" style="display:none;margin-top:12px">
       <div class="settings-row">
         <label for="old-pw">Aktuelles Passwort</label>
-        <input type="password" id="old-pw" placeholder="Aktuelles Passwort" style="width:260px" autocomplete="current-password">
+        <input type="password" id="old-pw" data-enter="setup-pw-btn" placeholder="Aktuelles Passwort" style="width:260px" autocomplete="current-password">
       </div>
       <div class="settings-row">
         <label for="new-pw">Neues Passwort</label>
-        <input type="password" id="new-pw" placeholder="mind. 8 Zeichen" style="width:260px">
+        <input type="password" id="new-pw" data-enter="setup-pw-btn" placeholder="mind. 8 Zeichen" style="width:260px">
       </div>
       <div class="settings-row">
         <label for="new-pw2">Wiederholen</label>
-        <input type="password" id="new-pw2" placeholder="Passwort wiederholen" style="width:260px">
+        <input type="password" id="new-pw2" data-enter="setup-pw-btn" placeholder="Passwort wiederholen" style="width:260px">
       </div>
       <div id="pw-result" style="margin-top:8px;display:none"></div>
       <div class="actions" style="margin-top:12px">
-        <button class="btn primary" onclick="changePassword()">Passwort setzen</button>
+        <button id="setup-pw-btn" class="btn primary" onclick="changePassword()">Passwort setzen</button>
       </div>
     </div>
     {% endif %}
@@ -569,14 +569,14 @@
         </div>
         <div class="settings-row">
           <label for="pfx-pass">Passwort</label>
-          <div class="settings-control"><input type="password" id="pfx-pass" placeholder="(falls gesetzt)" style="width:220px" autocomplete="new-password"></div>
+          <div class="settings-control"><input type="password" id="pfx-pass" data-enter="pfx-import-btn" placeholder="(falls gesetzt)" style="width:220px" autocomplete="new-password"></div>
         </div>
         <label class="checkbox-label" style="margin-top:8px">
           <input type="checkbox" id="pfx-force"> Prüfung übergehen (Zertifikat trotzdem verwenden)
         </label>
         <div id="pfx-result" style="margin-top:8px;display:none"></div>
         <div class="actions" style="margin-top:8px">
-          <button class="btn primary" onclick="importTlsPfx(this)">Zertifikat importieren</button>
+          <button id="pfx-import-btn" class="btn primary" onclick="importTlsPfx(this)">Zertifikat importieren</button>
         </div>
       </div>
     </details>

@@ -88,6 +88,7 @@ def test_oberflaeche_baut_den_zustand_nach_entsperren_neu_auf():
     from pathlib import Path
     quelle = (Path(__file__).resolve().parent.parent / "app/webui/templates/notbetrieb.html"
               ).read_text(encoding="utf-8")
-    assert quelle.count("nbZustandNeuLaden()") >= 3           # Definition + Entsperren + Prüfen
+    assert quelle.count("nbZustandNeuLaden()") >= 3           # Definition + Entsperren + Bestätigen
     assert "location.reload()" in quelle
-    assert "noch gesperrt — dafür" in quelle                  # Prüfen meldet bei gesperrter Kopie keinen Erfolg
+    # Je Zustand ein Knopf: Bei gesperrter Kopie gibt es nur „Entsperren“ (tests/test_enter_kennwort.py).
+    assert "Passphrase prüfen" not in quelle

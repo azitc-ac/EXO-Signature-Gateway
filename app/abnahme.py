@@ -1674,7 +1674,7 @@ def _notbetrieb_passphrase() -> dict:
     if not nbs.passphrase_bestaetigt():
         return _punkt(name, OFFEN, "Die Passphrase der Kopie ist noch nicht bestätigt. Ohne sie ist die Kopie nach jedem "
                       "Neustart gesperrt und nicht mehr lesbar.",
-                      "Notbetrieb → Verschlüsselung der Kopie → Passphrase eingeben und „Passphrase prüfen“; "
+                      "Notbetrieb → Verschlüsselung der Kopie → Passphrase eingeben und „Passphrase bestätigen“; "
                       "ist sie nicht mehr auffindbar: „Neue Passphrase erzeugen“ und ablegen.")
     return _punkt(name, OK, "Die Kopie ist entsperrt, die Passphrase ist bestätigt.")
 

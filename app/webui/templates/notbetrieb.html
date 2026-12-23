@@ -12,7 +12,7 @@
 {% elif aktiv and verschluesselung == 'entsperrt' and not passphrase_bestaetigt %}
 <div class="alert warn" id="nb-passphrase-zeile" style="margin-bottom:14px">
   <strong>Die Passphrase der Kopie ist noch nicht bestätigt.</strong> Nach jedem Neustart ist die Kopie gesperrt, bis jemand sie eingibt.
-  <a href="#nb-verschl-karte" style="color:inherit;font-weight:700">Passphrase prüfen</a>
+  <a href="#nb-verschl-karte" style="color:inherit;font-weight:700">Passphrase bestätigen</a>
 </div>
 {% endif %}
 
@@ -128,11 +128,12 @@
   <div id="nb-verschl-eingabe-block" style="margin-top:10px" {% if verschluesselung == 'nicht_eingerichtet' %}hidden{% endif %}>
     <div class="settings-row">
       <label for="nb-verschl-eingabe">Passphrase</label>
-      <div class="settings-control"><input type="password" id="nb-verschl-eingabe" autocomplete="off"></div>
+      <div class="settings-control"><input type="password" id="nb-verschl-eingabe" data-enter="nb-verschl-entsperren,nb-verschl-bestaetigen" autocomplete="off"></div>
     </div>
-    {% if verschluesselung == 'gesperrt' %}<button class="btn secondary btn-sm" id="nb-verschl-entsperren" onclick="nbVerschluesselungEntsperren()">Entsperren</button>{% endif %}
-    <button class="btn secondary btn-sm" id="nb-verschl-pruefen" onclick="nbVerschluesselungPruefen()">Passphrase prüfen</button>
+    {% if verschluesselung == 'gesperrt' %}<button class="btn secondary btn-sm" id="nb-verschl-entsperren" onclick="nbVerschluesselungEntsperren()">Entsperren</button>
+    {% else %}<button class="btn secondary btn-sm" id="nb-verschl-bestaetigen" onclick="nbPassphraseBestaetigen()">Passphrase bestätigen</button>{% endif %}
     {% if verschluesselung == 'entsperrt' %}<button class="btn secondary btn-sm" id="nb-verschl-neu" onclick="nbPassphraseNeu()">Neue Passphrase erzeugen</button>{% endif %}
+    {% if verschluesselung != 'gesperrt' %}<p class="hint" id="nb-verschl-bestaetigen-hinweis" style="margin:6px 0 0">Zeigt, dass du die abgelegte Passphrase hast. An der Kopie ändert sich nichts.</p>{% endif %}
   </div>
   <div class="msg" id="nb-verschl-msg" style="margin-top:6px" hidden></div>
 </div>
@@ -453,7 +454,7 @@
   </div>
   <div class="settings-row">
     <label for="nb-test-kennwort">Kennwort</label>
-    <div class="settings-control"><input type="password" id="nb-test-kennwort" autocomplete="new-password" style="min-width:220px"></div>
+    <div class="settings-control"><input type="password" id="nb-test-kennwort" data-enter="nb-test-btn" autocomplete="new-password" style="min-width:220px"></div>
   </div>
   <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
     <button class="btn secondary btn-sm" id="nb-test-btn" onclick="nbAnmeldungTesten()">Anmeldung testen</button>
@@ -917,19 +918,14 @@ async function nbPassphraseNeu() {
   const d = await knopfAktion('nb-verschl-neu', 'Erzeuge…', () => postJSON('/api/notbetrieb/verschluesselung/neue-passphrase', {}));
   if (!d.ok) { showMsg('nb-verschl-msg', 'Nicht erzeugt: ' + errText(d), false); return; }
   nbPassphraseAnzeigen(d.passphrase);
-  showMsg('nb-verschl-msg', 'Neue Passphrase erzeugt. Lege sie jetzt ab und bestätige sie danach mit „Passphrase prüfen“.', true);
+  showMsg('nb-verschl-msg', 'Neue Passphrase erzeugt. Lege sie jetzt ab und bestätige sie danach mit „Passphrase bestätigen“.', true);
 }
 
-async function nbVerschluesselungPruefen() {
-  const d = await knopfAktion('nb-verschl-pruefen', 'Prüfe…',
+async function nbPassphraseBestaetigen() {
+  const d = await knopfAktion('nb-verschl-bestaetigen', 'Prüfe…',
     () => postJSON('/api/notbetrieb/verschluesselung/pruefen', {passphrase: feldWert('nb-verschl-eingabe')}));
-  const gesperrt = document.getElementById('nb-verschl-karte').dataset.zustandKopie === 'gesperrt';
-  // „Prüfen“ entsperrt nichts: Ist die Kopie gesperrt, sagt die Meldung das, statt Erfolg zu melden.
-  showMsg('nb-verschl-msg', d.ok
-    ? (gesperrt ? 'Die Passphrase stimmt, die Kopie ist aber noch gesperrt — dafür „Entsperren“ drücken.'
-                : 'Die Passphrase öffnet die Kopie und ist jetzt bestätigt.')
-    : errText(d), !!d.ok && !gesperrt);
-  if (d.ok && !gesperrt) nbZustandNeuLaden();
+  showMsg('nb-verschl-msg', d.ok ? 'Die Passphrase stimmt und ist jetzt bestätigt.' : errText(d), !!d.ok);
+  if (d.ok) nbZustandNeuLaden();
 }
 
 async function nbBereitschaft() {

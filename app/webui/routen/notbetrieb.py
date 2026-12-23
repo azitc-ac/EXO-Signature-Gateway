@@ -169,7 +169,11 @@ async def api_verschluesselung_einrichten(_user: str = Depends(_require_admin)):
 @router.post("/api/notbetrieb/verschluesselung/entsperren")
 async def api_verschluesselung_entsperren(request: Request, _user: str = Depends(_require_admin)):
     d = await request.json()
-    ok = await asyncio.to_thread(notbetrieb_schluessel.entsperren, str(d.get("passphrase") or ""))
+    passphrase = str(d.get("passphrase") or "")
+    ok = await asyncio.to_thread(notbetrieb_schluessel.entsperren, passphrase)
+    if ok and not notbetrieb_schluessel.passphrase_bestaetigt():
+        # Wer damit entsperrt, hat die abgelegte Passphrase: Danach fragt niemand noch einmal.
+        await asyncio.to_thread(notbetrieb_schluessel.passphrase_bestaetigen, passphrase)
     return JSONResponse({"ok": ok, "zustand": notbetrieb_schluessel.zustand(),
                          **({} if ok else {"error": "Passphrase stimmt nicht."})})
 
