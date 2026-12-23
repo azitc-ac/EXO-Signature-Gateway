@@ -2,7 +2,7 @@
 {% from "_statuszeile.html" import statuszeile %}
 {% from "_filterfeld.html" import filterfeld %}
 {% block content %}
-<h1>EXO-Ausfallschutz <span style="display:inline-block;font-size:10px;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:middle">PREVIEW</span></h1>
+<h1>EXO-Ausfallschutz {{ preview_marke('ausfallschutz') }}</h1>
 
 {% if aktiv and verschluesselung == 'gesperrt' %}
 <div class="alert error" id="nb-gesperrt-zeile" style="margin-bottom:14px">

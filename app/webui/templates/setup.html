@@ -292,13 +292,13 @@
       Wo läuft dieses Gateway, und brauchst du S/MIME? Danach richten sich die weiteren Schritte.
     </p>
 
-    {% macro modus_karte(wert, name, passt, gewaehlt, preview=False) %}
+    {% macro modus_karte(wert, name, passt, gewaehlt, preview='') %}
     <div class="modus-karte" id="mode-label-{{ wert }}"{% if gewaehlt %} data-gewaehlt{% endif %}>
       <input type="radio" name="reinject-mode-wizard" value="{{ wert }}" id="modus-{{ wert }}" style="margin-top:3px;flex-shrink:0"
         {% if gewaehlt %}checked{% endif %} onchange="updateModeSelection()">
       <div style="flex:1;min-width:0">
         <label for="modus-{{ wert }}"><strong>{{ passt }}</strong>
-          {% if preview %}<span style="display:inline-block;font-size:10px;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:middle">PREVIEW</span>{% endif %}<br>
+          {% if preview %}{{ preview_marke(preview) }}{% endif %}<br>
           <span style="font-size:12px;color:#64748b">Modus: {{ name }}</span></label>
         <details><summary>Mehr dazu</summary>
           <div style="margin-top:4px;color:#555">{{ caller() }}</div>
@@ -318,7 +318,7 @@
         Kann alles: Signaturen und S/MIME. Bearbeitete Post geht per SMTP zurück an Exchange Online.<br>
         Voraussetzung: Port 25 ausgehend ist nicht gesperrt, und es gibt ein TLS-Zertifikat für den Inbound-Connector.
       {% endcall %}
-      {% call modus_karte('graph', 'Graph-only', 'das Gateway in Azure betreibst und nur Signaturen brauchst', s.REINJECT_MODE == 'graph', True) %}
+      {% call modus_karte('graph', 'Graph-only', 'das Gateway in Azure betreibst und nur Signaturen brauchst', s.REINJECT_MODE == 'graph', 'graph-only') %}
         Nur Signaturen, <strong>kein S/MIME</strong>. Post geht ausschließlich über Graph <code>sendMail</code> zurück, ohne Port 25 und 587.
         Voraussetzung: <code>Mail.Send</code> als Anwendungsberechtigung.<br>
         Mails an interne <em>und</em> externe Empfänger gehen mit voller Empfängerliste hinaus (send-to-all). Startet der
@@ -420,7 +420,7 @@
         <input type="checkbox" id="notbetrieb-wizard" style="margin-top:3px;flex-shrink:0"
           {% if s.NOTBETRIEB_AKTIV %}checked{% endif %}>
         <span style="font-size:13px">
-          <strong>EXO-Ausfallschutz vorbereiten</strong><span style="display:inline-block;font-size:10px;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:middle">PREVIEW</span>
+          <strong>EXO-Ausfallschutz vorbereiten</strong>{{ preview_marke('ausfallschutz') }}
           <span style="color:#888;font-weight:normal"> — das Gateway hält eine Kopie von
           Posteingang und Gesendeten Elementen der letzten Tage</span>
         </span>
@@ -648,7 +648,8 @@
           <p class="hint" style="margin:0 0 6px">Dafür brauchst du in Microsoft Entra die Rolle „Anwendungsentwickler“
             oder „Cloudanwendungsadministrator“ und auf der Zone „Besitzer“ oder „Administrator für Benutzerzugriff“.</p>
           <details id="azure-tenant-box" style="margin:0 0 8px">
-            <summary class="hint" style="cursor:pointer">Die Zone liegt in einem anderen Tenant als dein Konto</summary>
+            <summary class="hint" style="cursor:pointer">Die Zone liegt in einem anderen Tenant als dein Konto{{ preview_marke('azure-dns-anderer-tenant') }}</summary>
+            {{ preview_hinweis('azure-dns-anderer-tenant') }}
             <div class="settings-row" style="margin-top:6px">
               <label for="azure-tenant">Tenant der DNS-Zone</label>
               <div class="settings-control"><input type="text" id="azure-tenant" list="azure-tenant-liste" placeholder="z. B. contoso.onmicrosoft.com" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"><datalist id="azure-tenant-liste"></datalist></div>

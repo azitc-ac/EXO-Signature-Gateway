@@ -90,7 +90,7 @@ im selben Abschnitt.
   (Abteilung, Stadt, Erweiterungsattribute …), stündlich aktuell.
 - **Banner-Kampagnen** mit Zeitfenster und Zielgruppe, gepflegt von einer
   eigenen Rolle; wählbar, ob sie auch Postfächer mit eigenem Banner erreichen.
-- **DMARC-Auswertung** *(Vorschau)*: liest die DMARC-Sammelberichte selbst
+- **DMARC-Auswertung** *(Preview)*: liest die DMARC-Sammelberichte selbst
   und zeigt Quellen und Befunde mit Empfehlung (*Protokolle → DMARC*).
 - **EXO-Ausfallschutz** *(PREVIEW, ab Werk aus)*: Kopie der Postfächer der
   letzten Tage, Webmail mit AD-Anmeldung und zweitem Faktor, Ein- und

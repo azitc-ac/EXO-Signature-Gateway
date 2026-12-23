@@ -373,8 +373,9 @@
 <!-- ── Weitere Exchange-Organisation ──────────────────────────────────────── -->
 <div class="settings-card" id="ews-org-karte" {% if s.HYBRID_POSTFAECHER is not true %}hidden{% endif %}>
   <details id="ews-org-verwalten">
-  <summary style="cursor:pointer"><h2 style="display:inline;margin:0">Weitere Exchange-Organisation</h2>
+  <summary style="cursor:pointer"><h2 style="display:inline;margin:0">Weitere Exchange-Organisation</h2>{{ preview_marke('exchange-organisationen') }}
     <span class="hint" style="margin-left:6px">nur, wenn Hybrid-Nutzer dieses Tenants in getrennten Exchange-Organisationen liegen</span></summary>
+  {{ preview_hinweis('exchange-organisationen') }}
   <p class="hint" style="margin:12px 0 8px">Jede Organisation hat ihr eigenes Active Directory, ihre EWS-Adresse und ihr Dienstkonto. Die bisherige bleibt, wie sie ist. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#mehrere-exchange-organisationen" target="_blank" rel="noopener">Mehr dazu</a></p>
   <div class="settings-row">
     <label for="ews-org-neu">Name der neuen Organisation</label>

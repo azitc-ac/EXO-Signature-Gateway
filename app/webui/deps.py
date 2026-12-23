@@ -71,6 +71,11 @@ templates.env.globals["smime_schluessel"] = _smime_schluessel
 # Fußzeile „Über“ (Herausgeber, Produkt, Links) — eine Quelle: ueber.py
 import ueber as _ueber  # noqa: E402
 templates.env.globals["ueber"] = _ueber
+# Abzeichen „Preview“ — eine Quelle: preview_kennzeichen.py
+import preview_kennzeichen as _preview  # noqa: E402
+templates.env.globals["preview_marke"] = _preview.marke
+templates.env.globals["preview_hinweis"] = _preview.hinweis
+templates.env.globals["preview_html"] = str(_preview.MARKE)
 # {{ name|vorlage }}: Anzeigename („default“ → „Standard“), signature_engine.anzeigename
 templates.env.filters["vorlage"] = signature_engine.anzeigename
 

@@ -80,7 +80,7 @@
                 <li><a href="/relay" class="{% if active == 'relay' %}active{% endif %}">SMTP-Relay</a></li>
                 {% endif %}
                 {% if notbetrieb_sichtbar() %}
-                <li><a href="/notbetrieb" class="{% if active == 'notbetrieb' %}active{% endif %}">EXO-Ausfallschutz <span style="display:inline-block;font-size:10px;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:4px;padding:1px 6px;margin-left:4px;vertical-align:middle">PREVIEW</span></a></li>
+                <li><a href="/notbetrieb" class="{% if active == 'notbetrieb' %}active{% endif %}">EXO-Ausfallschutz {{ preview_marke('ausfallschutz') }}</a></li>
                 {% endif %}
                 <li><a href="/settings" class="{% if active in ('settings', 'settings-signature', 'settings-smime', 'settings-connect', 'settings-routing', 'settings-dmarc', 'setup', 'advanced', 'debug', 'backup') %}active{% endif %}">Einstellungen</a></li>
                 <li><a href="/mails" class="{% if active in ('mails', 'log') %}active{% endif %}">Protokolle</a></li>

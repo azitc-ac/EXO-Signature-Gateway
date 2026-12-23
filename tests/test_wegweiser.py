@@ -21,7 +21,7 @@ VORLAGEN = Path(__file__).resolve().parent.parent / "app" / "webui" / "templates
 REITER = {}
 for _m in re.finditer(r'href="(/[^"]*)"[^>]*>(.*?)</a>',
                       (VORLAGEN / "_nav_einstellungen.html").read_text("utf-8"), re.S):
-    # Beschriftung bis zum ersten Tag — „DMARC <span>PREVIEW</span>“ heißt „DMARC“.
+    # Beschriftung bis zum ersten Tag — „DMARC <span>Preview</span>“ heißt „DMARC“.
     REITER[" ".join(html.unescape(_m.group(2).split("<", 1)[0]).split())] = _m.group(1)
 
 SEITE = {"/settings": "settings.html", "/settings/signature": "settings_signature.html",

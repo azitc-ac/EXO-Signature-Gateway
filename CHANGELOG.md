@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.118 — 2026-12-23 — Einheitliches Kennzeichen „Preview“
+
+- Funktionen, die noch nicht in allen Umgebungen erprobt sind, tragen überall dasselbe Abzeichen „Preview“. Bisher hieß es mal „PREVIEW“, mal „Vorschau“ oder „in Erprobung“.
+- Neu gekennzeichnet sind Azure DNS mit der Zone in einem anderen Tenant (Einrichtung) und „Weitere Exchange-Organisation“ (Einstellungen → Exchange lokal). Beide lassen sich weiter benutzen.
+
+**Zu tun:** Nichts.
+
 ## v1.17.117 — 2026-12-23 — Speichern-Knöpfe überall gleich, Prüfcode bleibt sichtbar
 
 - Nach dem Speichern sind alle Speichern-Knöpfe wieder gesperrt, bis du etwas änderst. Bei einigen blieb der Zustand bisher offen, etwa bei der Key-Vault-Adresse und dem Postfach für DMARC-Berichte.

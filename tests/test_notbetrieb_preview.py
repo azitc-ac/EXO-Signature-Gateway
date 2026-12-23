@@ -75,7 +75,7 @@ def test_an_mit_menuepunkt_und_preview_kennzeichnung(aus, monkeypatch):
     aus["NOTBETRIEB_AKTIV"] = True
     html = _admin(monkeypatch).get("/settings").text
     i = html.index('href="/notbetrieb"')
-    assert "PREVIEW" in html[i:i + 600]
+    assert "preview-marke" in html[i:i + 600]
 
 
 def test_aus_kein_abgleich_im_scheduler(aus, monkeypatch):
@@ -114,5 +114,5 @@ def test_schalter_ist_als_preview_gekennzeichnet():
     from pathlib import Path
     setup = (Path(__file__).resolve().parent.parent / "app/webui/templates/setup.html").read_text(encoding="utf-8")
     i = setup.index("EXO-Ausfallschutz vorbereiten")
-    assert "PREVIEW" in setup[i:i + 400]
+    assert "preview_marke(" in setup[i:i + 400]
     assert settings_store.DEFAULTS["NOTBETRIEB_AKTIV"] is False

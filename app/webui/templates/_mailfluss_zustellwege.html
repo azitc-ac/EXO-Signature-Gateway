@@ -138,8 +138,7 @@
 <div class="wizard-step" id="graph-plus-eingang" style="border-color:#78716c22;margin-bottom:20px">
   <div class="step-header">
     <span class="step-badge" style="background:#0369a1;font-size:10px">Graph</span>
-    <span class="step-title">Eingang per Graph statt IMAP
-      <span style="font-weight:400;font-size:12px;color:#57534e"> — neu und in Erprobung</span>
+    <span class="step-title">Eingang per Graph statt IMAP{{ preview_marke('graph-eingang') }}
     </span>
   </div>
   <div class="step-body">
@@ -153,7 +152,7 @@
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
       <select id="graph-plus-eingang-select" aria-label="Eingang in Graph++" style="width:360px;max-width:100%">
         <option value="imap" {% if (s.GRAPH_PLUS_EINGANG or 'imap') != 'graph' %}selected{% endif %}>IMAP APPEND (Standard)</option>
-        <option value="graph" {% if s.GRAPH_PLUS_EINGANG == 'graph' %}selected{% endif %}>Graph (in Erprobung)</option>
+        <option value="graph" {% if s.GRAPH_PLUS_EINGANG == 'graph' %}selected{% endif %}>Graph</option>
       </select>
       <button class="btn secondary" id="graph-plus-eingang-btn" data-wache-hinweis="graph-plus-eingang-result" data-wache="graph-plus-eingang-select" onclick="saveGraphPlusEingang()">Speichern</button>
       <span id="graph-plus-eingang-result" style="font-size:12px;margin-left:4px"></span>
