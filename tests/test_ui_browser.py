@@ -261,6 +261,7 @@ def test_speicherknopf_ist_erst_nach_einer_aenderung_bedienbar(seite):
 def test_leiste_erscheint_nur_bei_offenen_aenderungen(seite):
     """⚠️ Zwischen Feld und Knopf lagen bis zu zwei Bildschirmhöhen."""
     pg = seite("/settings/smime")
+    pg.check("#adv-cb-smime")
     sichtbar = lambda: pg.evaluate(
         "() => { const el = document.getElementById('speicher-leiste');"
         "        return !!el && !el.hidden; }")
@@ -296,6 +297,7 @@ def test_speichern_sperrt_den_knopf_und_zeigt_den_pfeil(seite, weg):
     zweites Mal, weil nichts passiert. Auch über die Speicherleiste, die den
     Knopf per b.click() auslöst."""
     pg = seite("/settings/smime", breite=1280)
+    pg.check("#adv-cb-smime")
     pg.evaluate(_ABRUF_ANHALTEN)
     pg.wait_for_timeout(200)
     ziel = "#smime-betreff-btn" if weg == "knopf" else "#speicher-leiste button"
@@ -690,17 +692,10 @@ def test_lizenzfeld_ist_mit_null_vorbelegt(seite):
     assert pg.evaluate("() => _kaufVorbelegung(112, 100)") == 12
 
 
-# ── Massenoperation: erst die Aktion, dann ihr Bereich ───────────────────────
+# ── Sammelbestellung ─────────────────────────────────────────────────────────
 
-def test_massenoperation_zeigt_erst_nach_der_aktionswahl(seite, monkeypatch):
-    """Der Sammelbereich beginnt mit der Frage, WAS geschehen soll.
-
-    Das Aufklappen öffnet nicht direkt die Zertifikatsbestellung — sonst wäre
-    der Sonderfall das Ganze. Mit der Zwischenebene ist der Aufbau sichtbar:
-    Auswahl von Postfächern plus eine Aktion darauf. Heute gibt es genau eine
-    Aktion; weitere hängen sich über einen Block `sammel-aktion-<wert>` ein,
-    ohne dass hier etwas nachzuziehen wäre.
-    """
+def test_sammelbestellung_zugeklappt_und_nach_dem_aufklappen_vollstaendig(seite, monkeypatch):
+    """Die Bestellung liegt hinter einem Klick, und dieser Klick genügt: Die Zeile sagt, was sie tut."""
     # Der Bereich steht unter `{% if smime_users %}` — ohne ein Postfach mit
     # S/MIME gibt es ihn gar nicht. Statt die Elemente im Test selbst zu bauen
     # (das prüfte nur die eigene Annahme) wird ein echter Eintrag gestellt, aus
@@ -713,27 +708,10 @@ def test_massenoperation_zeigt_erst_nach_der_aktionswahl(seite, monkeypatch):
         if k == "MAILBOX_CONFIG" else echt(k, *a, **kw)))
 
     pg = seite("/smime", breite=1280)
-    assert pg.evaluate("() => !!document.getElementById('sammel-box')"), (
-        "Der Sammelbereich fehlt — dann prüft dieser Test nichts.")
-    pg.evaluate("() => document.getElementById('sammel-box').open = true")
-    pg.wait_for_timeout(200)
-
-    sichtbar = lambda: pg.evaluate(
-        "() => { const b = document.getElementById('sammel-aktion-zertifikate');"
-        "        return !!b && b.offsetParent !== null; }")
-
-    assert not sichtbar(), (
-        "Der Bestellbereich steht offen, bevor eine Aktion gewählt wurde — "
-        "damit ist die Zwischenebene wirkungslos.")
-
-    pg.select_option("#sammel-aktion", "zertifikate")
-    pg.wait_for_timeout(200)
-    assert sichtbar(), "Nach der Wahl muss der Bereich erscheinen."
-
-    # Zurück auf „bitte wählen" blendet ihn wieder aus
-    pg.select_option("#sammel-aktion", "")
-    pg.wait_for_timeout(200)
-    assert not sichtbar(), "Ohne gewählte Aktion darf kein Bereich offen stehen."
+    assert not pg.locator("#sammel-anbieter").is_visible(), "Bestellbereich steht ungefragt offen"
+    pg.get_by_text("Zertifikate für mehrere Postfächer bestellen").click()
+    assert pg.locator("#sammel-anbieter").is_visible()
+    assert pg.get_by_role("button", name="Vorschau anzeigen").is_visible()
 
 
 # ── Hinweis auf nicht erprobte Bereiche ──────────────────────────────────────
@@ -3606,7 +3584,9 @@ _BASIS_ERWEITERT = {
     "/settings/signature": (["website-url", "nosig-trigger", "nosig-behaelt", "kette-behaelt", "sign-internal-only"],
                             ["fallback", "loop-header", "sent-items", "skip-duplicate-sig",
                              "skip-sig-in-thread", "intern-ohne-addin", "antwort-letztes-wort"], "sig"),
-    "/settings/smime": (["smime-signing-enabled", "enc-trigger"], ["crl-check", "kv-url"], "smime"),
+    "/settings/smime": (["auto-enroll-weg", "smime-key-encrypt", "smime-signing-enabled", "portal-enabled"],
+                        ["crl-check", "kv-url", "enc-trigger", "nodigsig-trigger", "smime-schluesseltyp",
+                         "smime-tag-encrypted", "smime-rules-btn", "trust-ms-roots", "smime-ereignisse"], "smime"),
     "/settings": (["notify-smime-expiry", "notify-cert-renewal"], ["notify-startup"], "benachrichtigungen"),
 }
 
@@ -4181,6 +4161,7 @@ def test_schluesseltyp_waehlbar_ec_gesperrt_mit_grund(seite):
     for name in smime_schluessel.TYPEN:
         if name not in smime_schluessel.FREIGEGEBEN:
             assert werte[name]["aus"] and "nicht freigegeben" in werte[name]["text"], m
+    pg.check("#adv-cb-smime")
     pg.select_option("#smime-schluesseltyp", "rsa2048")
     pg.click("#auto-enroll-btn")
     pg.wait_for_timeout(500)

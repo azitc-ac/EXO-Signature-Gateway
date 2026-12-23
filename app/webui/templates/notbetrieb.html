@@ -227,7 +227,7 @@
     Nach der Störung: Post, die nur im Notbetrieb angenommen wurde, geht nach Exchange. Was dort schon liegt, wird erkannt und
     nicht doppelt eingespielt.
   </p>
-  <p id="nb-zurueck-stand" style="margin:8px 0">Lädt…</p>
+  {% call statuszeile('nb-zurueck-stand', 'laedt') %}Lädt…{% endcall %}
   <button class="btn secondary btn-sm" id="nb-zurueck-btn" onclick="nbZurueck()"
           title="Im Notbetrieb angenommene Post nach Exchange spielen — Doppeltes erkennt es an der Message-ID">Zurückspielen</button>
   <div class="msg" id="nb-zurueck-msg" style="margin-top:6px" hidden></div>
@@ -964,19 +964,17 @@ const nbWarnung = t => '<span class="zustand-text" data-zustand="warnung">' + es
 async function nbStand() {
   const d = await getJSON('/api/notbetrieb/status');
   const el = document.getElementById('nb-stand');
-  const offen = document.getElementById('nb-zurueck-stand');
   if (!d.ok) {
     nbKennzahlen(el, [['Stand', nbWarnung('nicht lesbar: ' + errText(d))]]);
-    offen.innerHTML = nbWarnung('Stand nicht lesbar: ' + errText(d));
+    statusZeigen('nb-zurueck-stand', 'fehler', 'Stand nicht lesbar: ' + errText(d));
     return;
   }
-  offen.innerHTML = d.lokal_offen ? nbWarnung(anzahlText(d.lokal_offen, 'Mail', 'Mails') + ' noch nicht zurückgespielt')
-                                  : 'Nichts zurückzuspielen.';
+  statusZeigen('nb-zurueck-stand', d.lokal_offen ? 'warnung' : 'ok',
+               d.lokal_offen ? anzahlText(d.lokal_offen, 'Mail', 'Mails') + ' noch nicht zurückgespielt' : 'Nichts zurückzuspielen.');
   // Liegengebliebenes im Normalbetrieb auch dann zeigen, wenn „Vorbereiten“ offen ist.
   const stau = document.getElementById('nb-rueckstau');
   stau.hidden = !d.lokal_stau || !!d.ausgerufen;
-  if (!stau.hidden) stau.innerHTML = '<strong>' + esc(anzahlText(d.lokal_stau, 'Mail', 'Mails')) + ' aus dem Notbetrieb '
-    + (d.lokal_stau === 1 ? 'fehlt' : 'fehlen') + ' noch in Exchange.</strong> <a href="#nb-zurueck-karte" style="color:inherit;font-weight:700">Zurückspielen</a>';
+  if (!stau.hidden) stau.innerHTML = '<strong>' + esc(anzahlText(d.lokal_stau, 'Mail', 'Mails')) + ' aus dem Notbetrieb noch nicht in Exchange.</strong> <a href="#nb-zurueck-karte" style="color:inherit;font-weight:700">Zurückspielen</a>';
   const l = d.letzter_lauf;
   const zeilen = [['Kopie', esc(d.mails + ' Mails aus ' + d.postfaecher_im_schatten + ' Postfächern')]];
   if (d.lokal_offen) zeilen.push(['Zurückzuspielen', nbWarnung(d.lokal_offen + ' im Notbetrieb angenommen, '

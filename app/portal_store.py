@@ -130,6 +130,11 @@ def base_url() -> str:
 _LOGO_PATH = Path(config.DATA_DIR) / "portal_logo.img"
 _LOGO_TYPE_PATH = Path(config.DATA_DIR) / "portal_logo.type"
 
+def firmenname() -> str:
+    """Firmenname auf den Seiten ohne Anmeldung (Portal, Einwilligung, Hochladen); "" = nicht eingetragen."""
+    return (settings_store.get("PORTAL_BRAND_NAME") or "").strip()
+
+
 LOGO_ALLOWED_TYPES = {"image/png", "image/jpeg", "image/gif"}
 LOGO_MAX_BYTES = 512 * 1024
 

@@ -56,8 +56,8 @@ def bezugsweg(user_cfg: dict | None) -> str:
     """Bezugsweg eines Postfachs für eine NEUE Bestellung.
 
     Eigener Eintrag (CA_USER_CONFIG[...]["backend"]) vor der Vorgabe
-    „Standardbezugsweg für neue Postfächer“ (SMIME_AUTO_ENROLL_CA), sonst
-    „Assistiert manuell“. Die Vorgabe zählt nur, wenn es den Weg gibt und er
+    „So kommen neue Postfächer zu ihrem Zertifikat“ (SMIME_AUTO_ENROLL_CA), sonst
+    „Selbst besorgen und hochladen“. Die Vorgabe zählt nur, wenn es den Weg gibt und er
     selbst bestellen kann — ein Weg, der nicht automatisch bestellt, wäre als
     Vorgabe für „Zertifikat bestellen“ eine Sackgasse.
 
@@ -132,6 +132,42 @@ def list_backends() -> list[dict]:
             "docs": p.get("docs") or [],
         })
     return out
+
+
+# Bezugswege, sortiert für die Auswahl: (Art, Überschrift). „erweitert“ steht nur mit „Erweiterte Einstellungen“ da.
+_GRUPPEN = (("kaufen", "Kaufen (empfohlen für Post nach außen)"), ("castle", "Kostenlos"),
+            ("selbst", "Ohne Bestellung"), ("erweitert", "Erweitert"))
+
+
+def _art(b: dict) -> str:
+    if b.get("name") in ("castle_acme_staging", "digicert_direct") or b.get("umgebung") == "test":
+        return "erweitert"
+    if b.get("hub"):
+        return "kaufen"
+    return "selbst" if b.get("name") == "assisted_manual" else "castle"
+
+
+def weg_satz(b: dict) -> str:
+    """Ein Satz je Bezugsweg: was er kostet und was er für die Empfänger bedeutet."""
+    if b.get("umgebung") == "test" or b.get("name") == "castle_acme_staging":
+        return "Nur zum Ausprobieren: Die Zertifikate sind nicht vertrauenswürdig."
+    if b.get("name") == "digicert_direct":
+        return "Bestellt über dein eigenes DigiCert-Konto; abgerechnet wird direkt mit DigiCert."
+    if b.get("hub"):
+        preis = b.get("preis_text")
+        return (f"Kostenpflichtig: {preis} je Zertifikat zzgl. MwSt." if preis
+                else "Kostenpflichtig; ein Preis ist derzeit nicht hinterlegt.")
+    if b.get("name") == "assisted_manual":
+        return "Du oder der Postfachinhaber besorgt das Zertifikat und lädt es hoch. Das Gateway bestellt nichts."
+    if b.get("name") == "castle_acme":
+        return "Kostenlos und automatisch. Empfänger müssen dem Aussteller erst vertrauen."
+    return ""
+
+
+def weg_gruppen(backends: list[dict]) -> list[dict]:
+    """Bezugswege nach Art gruppiert, jeder Weg genau einmal — für alle Auswahllisten dieselbe Ordnung."""
+    return [{"art": art, "titel": titel, "wege": [b for b in backends if _art(b) == art]}
+            for art, titel in _GRUPPEN]
 
 
 def migriere_staging_flag() -> int:

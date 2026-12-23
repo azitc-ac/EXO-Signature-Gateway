@@ -79,13 +79,13 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Se
 <body>
 <div class="header">
   {% if has_logo %}
-  <img src="/portal/logo" alt="{{ brand_name or 'Logo' }}"
+  <img src="/portal/logo" alt="{{ brand_name }}"
        style="max-height:36px;max-width:160px;border-radius:4px;background:#fff;padding:3px 6px">
   {% else %}
   <span class="lock">🔒</span>
   {% endif %}
   <div>
-    <div class="title">{% if brand_name %}{{ brand_name }} — {% endif %}Verschlüsselte Nachricht</div>
+    <div class="title">{{ brand_name }} — Verschlüsselte Nachricht</div>
     <div class="subtitle">Verschlüsselt gespeichert · wird erst in Ihrem Browser entschlüsselt</div>
   </div>
 </div>
@@ -96,6 +96,12 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Se
     <div class="card" style="padding:28px 24px;text-align:center">
       <div style="font-size:36px;margin-bottom:10px">🔑</div>
       <h2 style="font-size:17px;margin-bottom:8px">Zugangscode erforderlich</h2>
+      {# Vor dem Code nur der Name aus den Einstellungen: Die Absenderadresse steht in der Nachricht, und die gibt der
+         Server erst danach heraus. #}
+      <p id="otp-absender" style="font-size:14px;color:var(--text);margin-bottom:8px">
+        {% if firma %}<strong>{{ firma }}</strong> hat Ihnen eine verschlüsselte Nachricht geschickt.
+        {% else %}Ihnen wurde über <strong>{{ brand_name }}</strong> eine verschlüsselte Nachricht geschickt. Den Absender nennt die E-Mail, aus der Sie diesen Link haben.{% endif %}
+      </p>
       <p style="font-size:14px;color:var(--muted);margin-bottom:18px">
         Zum Schutz dieser Nachricht senden wir Ihnen einen Zugangscode an
         <strong id="otp-hint" style="color:var(--text)">Ihre E-Mail-Adresse</strong>.

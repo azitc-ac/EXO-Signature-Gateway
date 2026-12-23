@@ -63,6 +63,11 @@ class HubProviderBackend(CABackend):
         vorschau = " · Vorschau" if self._p.get("preview") else ""
         return " — ".join(parts) + f" ({zusatz}{vorschau} · über Hub)"
 
+    def get_kurzname(self) -> str:
+        import hub_catalog
+        name = self._p.get("label") or self._p.get("id", "")
+        return f"{name} (Test)" if hub_catalog.umgebung(self._p) == "test" and "test" not in name.lower() else name
+
     def can_auto_renew(self) -> bool:
         return True
 

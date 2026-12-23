@@ -12,11 +12,12 @@
 </head>
 <body>
 <div class="karte">
+{% if firma %}<p class="leise" style="margin:0 0 12px"><strong>{{ firma }}</strong></p>{% endif %}
 {% if zustand == "frage" %}
   <h1>Ihre Zustimmung für ein E-Mail-Zertifikat</h1>
   <p>Für <strong>{{ email }}</strong> soll bei <strong>{{ ca }}</strong> ein Zertifikat zum
-     digitalen Signieren Ihrer E-Mails beantragt werden. Damit das ohne Ihr Zutun klappt,
-     braucht das Gateway Ihrer Organisation Ihre Zustimmung zu beidem:</p>
+     digitalen Unterschreiben Ihrer E-Mails beantragt werden. Das erledigt das Signature Gateway,
+     mit dem {{ firma or 'Ihre Organisation' }} Ihre E-Mails unterschreibt. Dafür braucht es Ihre Zustimmung zu beidem:</p>
   {% if fehler %}<div class="ergebnis schlecht">{{ fehler }}</div>{% endif %}
   <form method="post" action="/einwilligung/{{ token }}" id="form">
     <label class="wahl">

@@ -245,7 +245,7 @@ def anfrage_senden(email: str, anbieter: str, terms_at: str = "", von: str = "",
     label = anbieter
     try:
         b = ca_backends.get_backend(anbieter)
-        label = getattr(b, "get_label", lambda: anbieter)() or anbieter
+        label = getattr(b, "get_kurzname", lambda: anbieter)() or anbieter
     except Exception:                                     # noqa: BLE001
         pass
     ok = notification.send_einwilligung_anfrage(email, link, label)

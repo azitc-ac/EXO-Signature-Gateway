@@ -13,14 +13,15 @@
 </head>
 <body>
 <div class="karte">
+{% if firma %}<p class="leise" style="margin:0 0 12px"><strong>{{ firma }}</strong></p>{% endif %}
 {% if zustand == "frage" %}
   <h1>Automatische Verlängerung abschalten?</h1>
-  <p>Das Zertifikat zum digitalen Signieren der E-Mails von <strong>{{ email }}</strong>
-     läuft am <strong>{{ ablauf }}</strong> ab. Das Gateway bestellt
-     {% if ab %}ab dem <strong>{{ ab }}</strong> {% endif %}automatisch ein neues{% if anbieter %}
+  <p>Das Zertifikat zum digitalen Unterschreiben der E-Mails von <strong>{{ email }}</strong>
+     läuft am <strong>{{ ablauf }}</strong> ab.
+     {% if ab %}Ab dem <strong>{{ ab }}</strong> wird{% else %}Es wird{% endif %} automatisch ein neues bestellt{% if anbieter %},
      bei <strong>{{ anbieter }}</strong>{% endif %}.</p>
   <p>Schalten Sie die Verlängerung ab, wird nichts bestellt. Nach dem Ablauf werden die
-     E-Mails dieses Postfachs dann nicht mehr digital signiert.</p>
+     E-Mails dieses Postfachs dann nicht mehr digital unterschrieben.</p>
   <form method="post" action="/erneuerung/abwahl/{{ token }}">
     <div class="knoepfe">
       <button type="submit" class="ja" id="abschalten">Verlängerung abschalten</button>

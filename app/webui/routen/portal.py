@@ -83,7 +83,7 @@ async def portal_page(request: Request, token: str):
     return templates.TemplateResponse(
         request=request, name="portal.html",
         context={"token": token,
-                 "brand_name": (settings_store.get("PORTAL_BRAND_NAME") or "").strip(),
+                 "firma": portal_store.firmenname(), "brand_name": portal_store.firmenname() or _gateway_name(),
                  "has_logo": portal_store.has_logo()})
 
 

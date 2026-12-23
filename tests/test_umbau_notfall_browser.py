@@ -83,7 +83,7 @@ def test_offene_post_steht_im_ernstfall_und_ueber_den_reitern(seite, monkeypatch
     pg = seite("/notbetrieb", breite=1200)
     zeile = pg.locator("#nb-rueckstau")
     zeile.wait_for(state="visible")
-    assert "1 Mail aus dem Notbetrieb fehlt noch in Exchange" in zeile.inner_text()
+    assert "1 Mail aus dem Notbetrieb noch nicht in Exchange" in zeile.inner_text()
     zeile.locator("a").click()
     pg.locator("#nb-zurueck-btn").wait_for(state="visible")
     assert "3 Mails noch nicht zurückgespielt" in pg.inner_text("#nb-zurueck-stand")

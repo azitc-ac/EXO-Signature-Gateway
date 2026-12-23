@@ -37,6 +37,7 @@ def welt(monkeypatch):
     class _B:
         def get_name(self): return "hub:certum"
         def get_label(self): return "Certum"
+        def get_kurzname(self): return "Certum"
         def can_auto_renew(self): return True
         async def initiate_renewal(self, email, cfg, extra=None):
             welt.bestellt.append(email)

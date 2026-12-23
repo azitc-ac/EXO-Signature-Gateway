@@ -279,7 +279,7 @@ REGISTER: dict[str, E] = {
     "SMIME_OPT_SIGNIEREN_AENDERN": E(art=OPTION, ort="settings_smime.html"),
     "SMIME_OPT_HINWEIS": E(art=OPTION, ort="settings_smime.html"),
     "SMIME_OPT_HINWEIS_AENDERN": E(art=OPTION, ort="settings_smime.html"),
-    "SENDEN_PRUEFUNG_AKTIV": E(art=OPTION, ort="settings_smime.html"),   # Add-in Senden: Signatur-Schlussprüfung
+    "SENDEN_PRUEFUNG_AKTIV": E(art=OPTION, ort="settings_signature.html"),   # Add-in Senden: Signatur-Schlussprüfung
     "OWA_SIGNATUR_LOKAL": E(art=OPTION, ort="settings.html"),    # Signatur in OWA lokal (Hybrid)
     "RELAY_USER": E(
         art=NOTNAGEL,

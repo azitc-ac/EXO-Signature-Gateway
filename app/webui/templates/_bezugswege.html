@@ -1,0 +1,34 @@
+{#
+  Auswahllisten der Bezugswege (S/MIME-Seite und Einstellungen → S/MIME).
+
+  `<select data-bezugswege>` mit `<option data-erweitert>`: Testserver und eigenes DigiCert-Konto stehen nur mit
+  „Erweiterte Einstellungen“ in der Liste. Der gewählte Weg bleibt immer stehen, sonst zeigte das Feld etwas anderes
+  an, als gespeichert ist.
+
+  Die Einträge werden aus der Liste genommen, nicht ausgeblendet: Safari zeigt `display:none` in einer Auswahl trotzdem an.
+#}
+<script>
+function bezugswegeFiltern() {
+  const schalter = document.getElementById('adv-cb-smime');
+  const alle = !!schalter && schalter.checked;
+  document.querySelectorAll('select[data-bezugswege]').forEach(sel => {
+    if (!sel._wege) {
+      sel._wege = [...sel.children].map(k => ({k: k, unter: k.tagName === 'OPTGROUP' ? [...k.children] : null}));
+    }
+    const wahl = sel.value;
+    const zeigt = o => alle || !('erweitert' in o.dataset) || o.value === wahl;
+    sel.replaceChildren(...sel._wege.filter(e => {
+      if (!e.unter) return zeigt(e.k);
+      e.k.replaceChildren(...e.unter.filter(zeigt));
+      return e.k.children.length > 0;
+    }).map(e => e.k));
+    sel.value = wahl;
+  });
+}
+document.addEventListener('DOMContentLoaded', function () {
+  _initAdv('smime');
+  const schalter = document.getElementById('adv-cb-smime');
+  if (schalter) schalter.addEventListener('change', bezugswegeFiltern);
+  bezugswegeFiltern();
+});
+</script>

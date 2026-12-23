@@ -381,7 +381,7 @@ def _erst_ankuendigen(email: str, cert_info: dict, backend, threshold: int) -> b
     if not naechste:
         return False
     try:
-        anbieter = backend.get_label()
+        anbieter = backend.get_kurzname()
     except Exception:                                        # noqa: BLE001
         anbieter = ""
     ev.ankuendigen(email, cert_info, anbieter, max(naechste))

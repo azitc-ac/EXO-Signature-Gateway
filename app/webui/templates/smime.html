@@ -5,13 +5,18 @@
 
 <div id="page-alert" class="alert" style="display:none"></div>
 
+{# Derselbe Schalter wie unter Einstellungen → S/MIME: Er blendet hier Testserver und eigenes DigiCert-Konto in den
+   Auswahllisten der Bezugswege ein (_bezugswege.html). #}
+{% if smime_users %}{% with adv_id = "smime" %}{% include "_erweitert_schalter.html" %}{% endwith %}{% endif %}
+{% set _erweiterte_wege = (weg_gruppen | selectattr('art', 'equalto', 'erweitert') | first).wege | map(attribute='name') | list %}
+
 <!-- ── Signaturzertifikate für S/MIME-aktivierte Benutzer ──────────────────── -->
 <div class="settings-card">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
     <h2 style="margin:0">Signaturzertifikate für S/MIME-aktivierte Benutzer</h2>
   </div>
   <p class="hint" style="margin-bottom:12px">
-      Import per PKCS12-Bundle oder automatisch über die konfigurierte Zertifizierungsstelle. Ausgehende Mails werden signiert, sobald ein Standardzertifikat vorliegt. Benutzer aktivierst du unter Postfächer. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zertifikat-importieren" target="_blank" rel="noopener">Mehr dazu</a>
+      Hier siehst du, welche Postfächer ein Zertifikat haben. Neue Postfächer schaltest du unter <a href="/mailboxes">Postfächer</a> frei.
     </p>
 
   {% if kv_configured or has_any_local_key or has_any_unmigrated_key %}
@@ -78,30 +83,10 @@
        Deckung wird sonst je Bestellung geprüft, und jede Lücke löst eine eigene
        Aufladung mit eigener Grundgebühr aus. -->
   <details class="card" id="sammel-box" style="margin-bottom:16px;padding:0">
-    <summary style="padding:12px 16px;cursor:pointer;font-size:14px;font-weight:600;
-                    list-style:none;display:flex;align-items:center;gap:8px">
-      <span style="font-size:15px">▦</span> Massenoperation starten
-      <span class="muted" style="font-weight:400;font-size:12px">— eine Aktion auf mehrere Postfächer</span>
+    <summary style="padding:12px 16px;cursor:pointer;font-size:14px;font-weight:600">
+      Zertifikate für mehrere Postfächer bestellen
     </summary>
     <div style="padding:0 16px 16px">
-      {# Zwischenebene seit v1.8.0: erst die Aktion wählen, dann erscheint ihr
-         Bereich. Heute gibt es genau eine — der Aufbau „Auswahl von Postfächern
-         + eine Aktion darauf" ist damit aber sichtbar und nicht mehr an die
-         Bestellung gebunden. Weitere Aktionen hängen sich hier ein, ohne dass
-         der Bereich erneut umgebaut werden muss. #}
-      <div class="settings-row" style="margin-bottom:12px">
-        <label for="sammel-aktion">Aktion</label>
-        <div class="settings-control">
-          <select id="sammel-aktion" style="font-size:13px;min-width:260px"
-                  onchange="sammelAktionWechseln()">
-            <option value="">— bitte wählen —</option>
-            <option value="zertifikate">Zertifikate beantragen</option>
-          </select>
-          <span class="hint">Bestimmt, was mit den ausgewählten Postfächern geschieht.</span>
-        </div>
-      </div>
-
-      <div id="sammel-aktion-zertifikate" style="display:none">
       {# Sammelfähig ist jeder Bezugsweg, der OHNE Zutun des Postfachinhabers
          bestellen kann — CASTLE (kostenlos), die DigiCert-Direktanbindung und
          die Anbieter aus dem Katalog. Draussen bleibt nur „assistiert manuell":
@@ -111,15 +96,15 @@
       {% if not sammel_backends %}
       <div class="sammel-ergebnis" data-zustand="warnung" style="margin-bottom:4px">
         Für eine Sammelbestellung wird ein Bezugsweg benötigt, der ohne Zutun der
-        Postfachinhaber bestellen kann — etwa die CASTLE Platform oder eine
+        Postfachinhaber bestellen kann — etwa CASTLE oder eine
         Zertifizierungsstelle aus dem Anbieterkatalog. Derzeit ist keiner
         einsatzbereit. Richte ihn unter <a href="/settings/connect">Einstellungen → Anbindung &amp; Lizenzen</a> ein.
       </div>
       {% else %}
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
-        <select id="sammel-anbieter" aria-label="Anbieter" style="font-size:13px;min-width:220px">
+        <select id="sammel-anbieter" data-bezugswege aria-label="Anbieter" style="font-size:13px;min-width:min(220px, 100%);max-width:100%">
           {% for b in sammel_backends %}
-          <option value="{{ b.name }}">{{ b.label }}</option>
+          <option value="{{ b.name }}"{% if b.name in _erweiterte_wege %} data-erweitert{% endif %}>{{ b.label }}</option>
           {% endfor %}
         </select>
         <input readonly type="text" id="sammel-filter" aria-label="Postfächer filtern" placeholder="Postfächer filtern…"
@@ -155,7 +140,6 @@
       <div id="sammel-lauf" class="sammel-lauf" style="display:none;margin-top:12px"
            data-zustand=""></div>
       {% endif %}
-      </div><!-- /sammel-aktion-zertifikate -->
     </div>
   </details>
 
@@ -194,13 +178,8 @@
       <div class="user-hdr" onclick="_zeileUmschalten(event, this)" style="cursor:pointer">
         <div class="user-hdr-info">
           <strong style="font-size:14px">{{ u.email }}</strong>
-          {% if has_certs %}
-            <span style="font-size:11px;color:#888;background:#e2e8f0;border-radius:10px;padding:1px 7px;white-space:nowrap">
-              {{ u.certs|length }} Zertifikat{{ 'e' if multi else '' }}
-            </span>
-          {% else %}
-            <span style="font-size:11px;color:#e67e22;background:#fef3e2;border-radius:10px;padding:1px 7px;white-space:nowrap">kein Zertifikat</span>
-          {% endif %}
+          <span class="zert-stand" data-art="{{ u.stand.art }}">{{ u.stand.text }}</span>
+          {% if multi %}<span class="zert-stand" data-art="anzahl">{{ u.certs|length }} Zertifikate</span>{% endif %}
           {% if bezug_gesperrt.get(u.email) %}
             <span style="font-size:11px;color:#92400e;background:#fef3c7;border-radius:10px;padding:1px 7px;white-space:nowrap"
                   title="{{ bezug_gesperrt[u.email] }}">Hybrid — Bezug nur per Import</span>
@@ -249,9 +228,9 @@
       </div>
       <!-- ⚠️ Zertifikate sind ZUGEKLAPPT die Vorgabe.
            Bei zwanzig Postfächern wäre die Seite sonst mehrere Bildschirme
-           lang, obwohl man meist nur wissen will, wer wie viele hat. Die
-           Kopfzeile trägt die Antwort darauf bereits; alles Weitere holt man
-           sich mit einem Klick. -->
+           lang, obwohl man meist nur wissen will, wo ein Zertifikat fehlt oder
+           abläuft. Die Kopfzeile trägt die Antwort darauf bereits
+           (_zertifikat_stand); alles Weitere holt man sich mit einem Klick. -->
       <div class="zert-block">
       <!-- Cert list -->
       {% if has_certs %}
@@ -372,41 +351,56 @@
           <span style="font-size:14px">⚙</span> Bezug und Erneuerung
         </summary>
         <div style="padding:14px 16px;background:#fafafa;border-top:1px solid #f0f0f0">
-          <div class="settings-row" style="margin-bottom:10px">
-            <label style="width:160px;min-width:160px;font-size:13px">Backend</label>
-            <select class="lc-backend" aria-label="Bezugsweg für {{ u.email }}" data-email="{{ u.email }}" data-gespeichert="{{ _weg }}"
-                    style="width:300px;font-size:13px"
-                    onchange="_onBackendChange({{ u.email|tojson|forceescape }},this.value)">
-              {% for b in backends %}
+          {# Auswahl und Schalter speichern sofort (_caSofort) und melden sich daneben. Nur die Portal-Adresse hat
+             einen Knopf: Halb Getipptes darf nicht gespeichert werden. #}
+          <div class="lc-feld">
+            <label class="lc-name" for="lc-weg-{{ loop.index }}">Bezugsweg</label>
+            <select class="lc-backend" aria-label="Bezugsweg für {{ u.email }}" id="lc-weg-{{ loop.index }}" data-bezugswege
+                    data-email="{{ u.email }}" data-gespeichert="{{ _weg }}"
+                    onchange="_bezugswegGewaehlt({{ u.email|tojson|forceescape }},this)">
+              {% for g in weg_gruppen if g.wege %}
+              <optgroup label="{{ g.titel }}">
+              {% for b in g.wege %}
               {% set is_selected = _weg == b.name %}
               <option value="{{ b.name }}"
                       {% if is_selected %}selected{% endif %}
                       {% if not b.ready and not is_selected %}disabled{% endif %}
+                      {% if g.art == 'erweitert' %}data-erweitert{% endif %}
                       title="{% if not b.ready %}{{ b.not_ready_reason }}{% endif %}">
                 {{ b.label }}{% if not b.ready %} — nicht eingerichtet{% endif %}
               </option>
               {% endfor %}
+              </optgroup>
+              {% endfor %}
             </select>
+            <div class="muted lc-satz" data-email="{{ u.email }}" style="font-size:12px;margin-top:4px">{{ _backend_info.get('satz', '') }}</div>
+            <span class="field-msg lc-stand"></span>
           </div>
-          <!-- CA-Portal-URL: NUR „assistiert manuell" liest dieses Feld
+          <!-- Adresse des Zertifikatsportals: NUR „selbst besorgen" liest dieses Feld
                (assisted_manual.get_portal_url). castle_acme und digicert_direct
                liefern ihre Adresse fest aus dem Code, hub_provider hat gar keine
                — dort hätte ein Eingabefeld keine Wirkung. -->
-          <div class="settings-row lc-portal-row" data-email="{{ u.email }}"
-               style="{% if _weg != 'assisted_manual' %}display:none;{% endif %}margin-bottom:10px">
-            <label style="width:160px;min-width:160px;font-size:13px">CA-Portal-URL</label>
-            <input type="url" class="lc-portal" aria-label="Portal-Adresse für {{ u.email }}" data-email="{{ u.email }}"
-                   value="{{ ca_cfg.get('portal_url','') }}"
-                   placeholder="https://extrassl.actalis.it/portal/…"
-                   style="width:300px;font-size:13px">
+          <div class="lc-feld lc-portal-row" data-email="{{ u.email }}"
+               {% if _weg != 'assisted_manual' %}style="display:none"{% endif %}>
+            <label class="lc-name" for="lc-portal-{{ loop.index }}">Wo der Postfachinhaber das Zertifikat bekommt (Adresse)</label>
+            <div class="lc-zeile">
+              <span id="lc-portal-box-{{ loop.index }}" style="flex:0 1 360px;min-width:0">
+                <input type="url" class="lc-portal" id="lc-portal-{{ loop.index }}" data-email="{{ u.email }}"
+                       value="{{ ca_cfg.get('portal_url','') }}"
+                       placeholder="https://portal.example/zertifikat">
+              </span>
+              <button type="button" class="btn secondary btn-sm lc-portal-btn" id="lc-portal-btn-{{ loop.index }}"
+                      data-wache-label="Adresse für {{ u.email }}"
+                      onclick="saveCaConfig({{ u.email|tojson|forceescape }}, this)">Speichern</button>
+            </div>
           </div>
           <!-- Auto-renew toggle (only visible for auto-capable backends) -->
-          <div class="lc-auto-opts" data-email="{{ u.email }}"
+          <div class="lc-feld lc-auto-opts" data-email="{{ u.email }}"
                style="{% if not _backend_info.get('auto', false) %}display:none;{% endif %}margin-bottom:12px">
             <label class="checkbox-label" style="font-size:13px">
               <input type="checkbox" class="lc-auto-renew" data-email="{{ u.email }}"
                      {% if ca_cfg.get('auto_renew') %}checked{% endif %}
-                     onchange="_onAutoRenewChange({{ u.email|tojson|forceescape }},this.checked)">
+                     onchange="_erneuernGeschaltet({{ u.email|tojson|forceescape }},this)">
               Automatisch erneuern
               <span class="lc-auto-price-dyn"
                     style="font-size:11px;color:#6b7280;background:#f3f4f6;border-radius:8px;padding:1px 7px;margin-left:6px{% if not _backend_info.get('price_cents') %};display:none{% endif %}">
@@ -424,11 +418,17 @@
               Nächste Erneuerung: <span style="color:#9ca3af">–</span>
               {% endif %}
             </div>
+            <span class="field-msg lc-stand"></span>
           </div>
           <!-- Einwilligung (einwilligung.py): Das Gateway liest das Postfach und
                bestätigt im Namen des Inhabers — mit Nennung des Umfangs. -->
+          {# Ausgeblendet nur bei Wegen, die das Postfach nicht lesen (CABackend.liest_postfach); fehlt die Angabe, steht
+             sie da. Eine erteilte oder angefragte Einwilligung bleibt immer sichtbar: Sie gilt weiter und muss sich
+             widerrufen lassen. Durchgesetzt wird sie im Kern (einwilligung.verlangen), nicht hier. #}
           {% set ew = einwilligungen.get(u.email, {}) %}
-          <div class="einwilligung" data-email="{{ u.email }}" style="margin-bottom:12px;font-size:13px">
+          {% set ew_fehlt = ew.zustand not in ('erteilt', 'angefragt') %}
+          <div class="einwilligung" data-email="{{ u.email }}" data-ew="{{ 'fehlt' if ew_fehlt else ew.zustand }}"
+               style="margin-bottom:12px;font-size:13px{% if ew_fehlt and not _backend_info.get('liest_postfach', true) %};display:none{% endif %}">
             <strong>Einwilligung</strong>
             <span class="muted">— das Gateway darf das Postfach lesen und im Namen des Inhabers bei der Zertifizierungsstelle bestätigen:</span>
             <div style="margin:4px 0 6px">
@@ -452,48 +452,51 @@
               <span class="ew-result"></span>
             </div>
           </div>
-          <div class="settings-row" style="margin-bottom:12px">
+          <div class="lc-feld">
             <label class="checkbox-label" style="font-size:13px">
               <input type="checkbox" class="lc-notify" data-email="{{ u.email }}"
-                     {% if ca_cfg.get('notify_user') %}checked{% endif %}>
-              Benutzer bei ablaufendem Zertifikat automatisch benachrichtigen
+                     {% if ca_cfg.get('notify_user') %}checked{% endif %}
+                     onchange="_caSofort({{ u.email|tojson|forceescape }},this)">
+              Postfachinhaber benachrichtigen, bevor das Zertifikat abläuft
             </label>
+            <span class="field-msg lc-stand"></span>
           </div>
           <!-- Die CASTLE-Testumgebung ist ein eigener Eintrag in der Auswahl oben,
                kein Ankreuzfeld hier: „echte oder unechte Zertifikate" ist die Wahl
                des Bezugswegs, keine Feineinstellung daneben. Als Ankreuzfeld bliebe
                der Wert ausserdem gesetzt, wenn jemand den Bezugsweg wechselt —
                unsichtbar, aber wirksam, sobald er zurückwechselt. -->
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-            <button class="btn secondary btn-sm"
-                    onclick="saveCaConfig({{ u.email|tojson|forceescape }})">Speichern</button>
-            <button class="btn secondary btn-sm"
-                    onclick="sendRenewalNotification({{ u.email|tojson|forceescape }},this)"
-                    {% if not has_certs %}disabled style="opacity:.4"{% endif %}>
-              Test-Benachrichtigung senden
-            </button>
-          </div>
-
           <!-- Self-Service-Upload: NUR beim manuellen Bezug. Bei allen anderen
                Wegen beschafft das Gateway das Zertifikat selbst — der
                Postfachinhaber hat keines, das er hochladen könnte, und der Link
                führte ihn auf ein leeres Formular. -->
+          {# Aus- und eingeblendet wird die Hülle: Setzt ein Skript display an einem Element mit eigener Farbe,
+             schreibt der Browser dessen Farben um, und der Dunkelmodus greift dort nicht mehr. #}
           <div class="lc-selfservice-box" data-email="{{ u.email }}"
-               style="{% if _weg != 'assisted_manual' %}display:none;{% endif %}background:#f0f4ff;border:1px solid #c7d7ff;border-radius:6px;padding:10px 14px;font-size:12px">
-            <strong style="color:#374151">Self-Service-Upload-Link</strong>
-            <span style="color:#888;margin-left:4px">(für Benutzer, ohne Admin-Login)</span>
+               {% if _weg != 'assisted_manual' %}style="display:none"{% endif %}>
+          <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:10px 14px;font-size:12px">
+            <strong style="color:#374151">Link zum Hochladen für den Postfachinhaber</strong>
+            <span style="color:#64748b;margin-left:4px">(ohne Anmeldung)</span>
             <div id="token-area-{{ u.email | replace('@','_') | replace('.','_') }}"
                  style="margin-top:8px">
               <button class="btn secondary btn-sm"
-                      onclick="generateToken({{ u.email|tojson|forceescape }},this)">Link generieren / erneuern</button>
+                      onclick="generateToken({{ u.email|tojson|forceescape }},this)">Link erzeugen</button>
             </div>
+          </div>
           </div>
 
           <!-- ACME order reset (status shown in header) -->
           <div id="acme-reset-{{ u.email | replace('@','_') | replace('.','_') }}"
                style="margin-top:10px;{% if not acme_orders.get(u.email) %}display:none;{% endif %}">
             <button class="btn secondary btn-sm"
-                    onclick="clearAcmeOrder({{ u.email|tojson|forceescape }},this)">ACME-Auftrag zurücksetzen</button>
+                    onclick="clearAcmeOrder({{ u.email|tojson|forceescape }},this)">Bestellung zurücksetzen</button>
+          </div>
+          <div style="margin-top:12px">
+            <button class="btn secondary btn-sm"
+                    onclick="sendRenewalNotification({{ u.email|tojson|forceescape }},this)"
+                    {% if not has_certs %}disabled style="opacity:.4"{% endif %}>
+              Test-Benachrichtigung senden
+            </button>
           </div>
           <div id="lc-result-{{ u.email | replace('@','_') | replace('.','_') }}"
                class="alert" style="display:none;margin-top:8px"></div>
@@ -513,7 +516,7 @@
 <!-- ── Empfänger-Zertifikate (Verschlüsselung) ──────────────────────────────── -->
 <h2 style="margin-top:32px">Verschlüsselungs-Zertifikate (Empfänger)</h2>
 <p class="hint" style="margin-bottom:14px">
-  Zertifikate externer Empfänger. Mails mit dem <a href="/settings/smime#signieren">Verschlüsselungs-Schlüsselwort</a> im Betreff werden damit verschlüsselt.
+  Zertifikate externer Empfänger. Mails mit dem <a href="/settings/smime#enc-trigger">Verschlüsselungs-Schlüsselwort</a> im Betreff werden damit verschlüsselt.
   {% if portal_an %}Fehlt das Zertifikat, geht die Mail über das Portal.
   {% else %}Fehlt das Zertifikat, bekommt der Absender eine Meldung, dass die Mail nicht zugestellt wurde. Alternative: das <a href="/settings/smime#portal">Portal einschalten</a>.{% endif %}
 </p>
@@ -660,6 +663,7 @@
     <h3 style="margin:0 0 6px">Signatur-Zertifikat importieren</h3>
     <p style="font-size:13px;color:#666;margin:0 0 16px">
       Postfach: <strong id="import-modal-email"></strong>
+      · <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zertifikat-importieren" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
     <input type="hidden" id="import-email">
     <div class="settings-row">
@@ -685,7 +689,8 @@
   <div class="settings-card" style="max-width:480px;width:92%;background:#fff">
     <h3 style="margin-top:0">Zertifikat widerrufen</h3>
     <p style="margin:0 0 8px;font-size:13px">Postfach <strong id="widerruf-wer"></strong>, gültig bis <span id="widerruf-bis"></span>.</p>
-    <p class="hint" style="margin:0 0 12px">
+    {# Nicht einklappen: Der letzte Satz sagt, ob neu bestellt wird. #}
+    <p class="hint" data-clamp="nie" style="margin:0 0 12px">
       Das Gateway widerruft das Zertifikat bei CASTLE — nicht rücknehmbar. Es signiert danach nicht mehr damit; der Schlüssel bleibt zum Lesen verschlüsselter Mails. Bei „ersetzt“ und „kompromittiert“ wird neu bestellt (wenn „Automatisch erneuern“ an ist), sonst schaltet die Erneuerung ab. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zertifikat-widerrufen" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
     <label for="widerruf-grund" style="display:block;font-weight:600;margin-bottom:4px">Grund</label>
@@ -716,15 +721,23 @@ const _BACKEND_CAPS = {{ backends | tojson }};
 
 // ── Kompakte Liste: aufklappen auf Klick ───────────────────────────────────
 //
-// Die Liste zeigt in Ruhe nur die Kopfzeile je Postfach — Adresse, Anzahl der
-// Zertifikate, die beiden Aktionen. Bei zwanzig Postfächern wäre die Seite
-// sonst mehrere Bildschirme lang, obwohl man meist nur wissen will, wer wie
-// viele hat.
+// Die Liste zeigt in Ruhe nur die Kopfzeile je Postfach — Adresse, Zustand des
+// Zertifikats, die beiden Aktionen. Bei zwanzig Postfächern wäre die Seite
+// sonst mehrere Bildschirme lang.
 //
 // ⚠️ Der Klick auf die ZEILE darf die Knöpfe darin nicht auslösen und
 // umgekehrt. `closest('button, a, input, select')` fängt das ab — ohne diese
 // Prüfung klappte die Zeile bei jedem „Importieren" mit auf und der Blick
 // spränge weg.
+
+// Die Wache am Adressfeld entsteht erst beim Aufklappen: Bei tausenden Postfächern wäre eine je Zeile beim Laden
+// Arbeit für Felder, die niemand sieht.
+function _portalWache(karte) {
+  const btn = karte.querySelector('.lc-portal-btn');
+  if (!btn) return;
+  btn.dataset.wacheContainer = '#' + btn.id.replace('-btn-', '-box-');
+  wacheEinrichten(karte);
+}
 
 function _zeileUmschalten(ev, kopf) {
   if (ev.target.closest('button, a, input, select, label')) return;
@@ -754,7 +767,7 @@ function _zeileMehr(ev, btn) {
   const auf = karte.classList.contains('zeigt-lc');
   karte.classList.toggle('zeigt-lc', !auf);
   if (lc) lc.open = !auf;
-  if (!auf) karte.classList.add('zeigt-zert');
+  if (!auf) { karte.classList.add('zeigt-zert'); _portalWache(karte); }
 }
 
 function _alleZertifikate(btn) {
@@ -778,7 +791,7 @@ function _alleLifecycle(btn) {
     k.classList.toggle('zeigt-lc', zu);
     const lc = k.querySelector('details.lifecycle-section');
     if (lc) lc.open = zu;
-    if (zu) k.classList.add('zeigt-zert');
+    if (zu) { k.classList.add('zeigt-zert'); _portalWache(k); }
   });
   btn.textContent = zu ? 'Alle Einstellungen einklappen' : 'Alle Einstellungen ausklappen';
 }
@@ -1102,18 +1115,6 @@ function sammelZaehlen() {
   if (el) el.textContent = _sammelAuswahl().length + ' von ' + _sammelPostfaecher.length + ' ausgewählt';
 }
 
-// Blendet den Bereich der gewählten Aktion ein und alle übrigen aus.
-//
-// Über `data-aktion` statt über eine Liste im Code: Eine neue Aktion braucht
-// dann nur ihren Block im Markup und einen Eintrag im Auswahlfeld — sonst wäre
-// hier eine zweite Stelle zu pflegen, die man beim Hinzufügen übersieht.
-function sammelAktionWechseln() {
-  const gewaehlt = document.getElementById('sammel-aktion').value;
-  document.querySelectorAll('[id^="sammel-aktion-"]').forEach(function (block) {
-    block.style.display = (block.id === 'sammel-aktion-' + gewaehlt) ? '' : 'none';
-  });
-}
-
 async function sammelVorschau() {
   return knopfAktion(klickKnopf(), '', async () => {
     const ziel = document.getElementById('sammel-ergebnis');
@@ -1411,7 +1412,7 @@ function _umgebungVon(info) {
 }
 
 function _onBackendChange(email, backend) {
-  // CA-Portal-URL und Self-Service-Upload nur beim manuellen Bezug: nur dort
+  // Portal-Adresse und Link zum Hochladen nur beim manuellen Bezug: nur dort
   // wird das Feld gelesen bzw. hat der Postfachinhaber überhaupt ein
   // Zertifikat in der Hand. Siehe Kommentare an den Elementen.
   const nurManuell = backend === 'assisted_manual';
@@ -1420,6 +1421,10 @@ function _onBackendChange(email, backend) {
   const ssBox = document.querySelector(`.lc-selfservice-box[data-email="${CSS.escape(email)}"]`);
   if (ssBox) ssBox.style.display = nurManuell ? '' : 'none';
   const info = _BACKEND_CAPS.find(b => b.name === backend) || {};
+  const satz = document.querySelector(`.lc-satz[data-email="${CSS.escape(email)}"]`);
+  if (satz) satz.textContent = info.satz || '';
+  const ew = document.querySelector(`.einwilligung[data-email="${CSS.escape(email)}"]`);
+  if (ew) ew.style.display = info.liest_postfach === false && ew.dataset.ew === 'fehlt' ? 'none' : '';
   // Knopf „Zertifikat bestellen“ — dieselbe Regel wie in der Vorlage: nie ausgegraut.
   const key = email.replace(/@/g,'_').replace(/\./g,'_');
   const aeBtn = document.getElementById('ae-btn-' + key);
@@ -1452,31 +1457,86 @@ function _onBackendChange(email, backend) {
   }
 }
 
-async function saveCaConfig(email) {
-  return knopfAktion(klickKnopf(), '', () => _caConfigSpeichern(email));
+async function saveCaConfig(email, btn) {
+  const feld = document.querySelector(`.lc-portal[data-email="${CSS.escape(email)}"]`);
+  const d = await knopfAktion(btn, '', () => _caConfigSenden(email, feld.value));
+  wacheFertig(btn.id, d.ok, d.ok ? '' : '✗ nicht gespeichert: ' + errText(d));
+}
+
+// Speichert, was die Seite für dieses Postfach zeigt. Die Portal-Adresse geht nur mit ihrem eigenen Knopf hinaus; sonst
+// die zuletzt gespeicherte (defaultValue), damit ein Schalter keine halb getippte Adresse mitnimmt. Der Reihe nach je
+// Postfach: Der Server schreibt den ganzen Eintrag, ein überholter Abruf setzte den neueren Stand zurück.
+const _caReihe = {};
+function _caConfigSenden(email, portalNeu) {
+  const von = feld => document.querySelector(`${feld}[data-email="${CSS.escape(email)}"]`);
+  const lauf = (_caReihe[email] || Promise.resolve()).then(async () => {
+    const weg = von('.lc-backend'), portal = von('.lc-portal');
+    const backend = weg.value, adresse = portalNeu === undefined ? portal.defaultValue : portalNeu;
+    // `staging` wird NICHT mitgeschickt: Die Testumgebung ist ein eigener
+    // Bezugsweg. Ein hier mitgesendetes `false` würde das Flag bei Altbeständen
+    // löschen, bevor die Umstellung beim nächsten Start greifen kann.
+    const d = await postJSON('/api/smime/ca-config/' + encodeURIComponent(email),
+      {backend, portal_url: adresse, notify_user: document.querySelector(`.lc-notify[data-email="${CSS.escape(email)}"]`).checked, auto_renew: von('.lc-auto-renew').checked});
+    if (d.ok) {
+      weg.dataset.gespeichert = backend;
+      // defaultValue setzt ein unberührtes Feld mit; hat jemand weitergetippt, bleibt sein Text stehen.
+      portal.defaultValue = adresse;
+    }
+    return d;
+  });
+  _caReihe[email] = lauf.catch(() => {});
+  return lauf;
 }
 
 async function _caConfigSpeichern(email) {
-    const backend = document.querySelector(`.lc-backend[data-email="${CSS.escape(email)}"]`).value;
-    const portal  = document.querySelector(`.lc-portal[data-email="${CSS.escape(email)}"]`).value;
-    const notify  = document.querySelector(`.lc-notify[data-email="${CSS.escape(email)}"]`).checked;
-    const autoRenewEl = document.querySelector(`.lc-auto-renew[data-email="${CSS.escape(email)}"]`);
-    const auto_renew = autoRenewEl ? autoRenewEl.checked : false;
-    // `staging` wird NICHT mehr mitgeschickt: Die Testumgebung ist ein eigener
-    // Bezugsweg. Ein hier mitgesendetes `false` würde das Flag bei Altbeständen
-    // löschen, bevor die Umstellung beim nächsten Start greifen kann.
-    const result  = _lcResultEl(email);
-    const d = await postJSON('/api/smime/ca-config/' + encodeURIComponent(email),
-      {backend, portal_url: portal, notify_user: notify, auto_renew});
-    showAlert(result, d.ok ? 'success' : 'error',
-      d.ok ? 'Bezug und Erneuerung gespeichert.' : 'Fehler beim Speichern: ' + esc(errText(d)));
-    if (d.ok) document.querySelector(`.lc-backend[data-email="${CSS.escape(email)}"]`).dataset.gespeichert = backend;
-    return !!d.ok;
+  const d = await _caConfigSenden(email);
+  if (!d.ok) showAlert(_lcResultEl(email), 'error', 'Fehler beim Speichern: ' + esc(errText(d)));
+  return !!d.ok;
 }
 
-function _onAutoRenewChange(email, checked) {
-  const nr = document.querySelector(`.lc-next-renewal[data-email="${CSS.escape(email)}"]`);
-  if (nr) nr.style.display = checked ? '' : 'none';
+// Auswahl oder Schalter geändert: sofort speichern, Ergebnis daneben, bei einem Fehler zurückstellen.
+async function _caSofort(email, el) {
+  const zeigen = () => {
+    const nr = document.querySelector(`.lc-next-renewal[data-email="${CSS.escape(email)}"]`);
+    if (nr && el.classList.contains('lc-auto-renew')) nr.style.display = el.checked ? '' : 'none';
+    if (el.classList.contains('lc-backend')) _onBackendChange(email, el.value);
+  };
+  zeigen();
+  const stand = el.closest('.lc-feld').querySelector('.lc-stand');
+  const d = await _caConfigSenden(email);
+  if (!d.ok) {
+    if (el.type === 'checkbox') el.checked = !el.checked; else el.value = el.dataset.gespeichert;
+    zeigen();
+  }
+  const text = d.ok ? '✓ gespeichert' : '✗ nicht gespeichert: ' + errText(d);
+  showMsg(stand, text, d.ok);
+  if (d.ok) setTimeout(() => { if (stand.textContent === text) showMsg(stand, '', true); }, 4000);
+}
+
+// Einschalten heißt bestellen ohne weitere Rückfrage. Kostet der gewählte Weg etwas, vorher fragen.
+async function _erneuernGeschaltet(email, cb) {
+  const weg = document.querySelector(`.lc-backend[data-email="${CSS.escape(email)}"]`).value;
+  const info = _BACKEND_CAPS.find(b => b.name === weg) || {};
+  if (cb.checked && info.umgebung === 'prod'
+      && !confirm('Zertifikat für ' + email + ' künftig automatisch erneuern?\n\nJede Erneuerung kostet Geld'
+                  + (info.preis_text ? ' (' + info.preis_text + ' je Zertifikat zzgl. MwSt.)' : '') + '.')) {
+    cb.checked = false;
+    return;
+  }
+  await _caSofort(email, cb);
+}
+
+// Ist „Automatisch erneuern“ an, bestellt der neue Weg von selbst. Kostet er etwas, vorher fragen.
+async function _bezugswegGewaehlt(email, sel) {
+  const info = _BACKEND_CAPS.find(b => b.name === sel.value) || {};
+  const erneuern = document.querySelector(`.lc-auto-renew[data-email="${CSS.escape(email)}"]`).checked;
+  if (erneuern && info.umgebung === 'prod'
+      && !confirm('„Automatisch erneuern“ ist für ' + email + ' eingeschaltet. Mit diesem Bezugsweg kostet jede Erneuerung Geld'
+                  + (info.preis_text ? ' (' + info.preis_text + ' je Zertifikat zzgl. MwSt.)' : '') + '.\n\nBezugsweg umstellen?')) {
+    sel.value = sel.dataset.gespeichert;
+    return;
+  }
+  await _caSofort(email, sel);
 }
 
 function _showAeError(email, msg) {
@@ -1589,7 +1649,7 @@ async function generateToken(email, btn) {
 }
 
 async function clearAcmeOrder(email, btn) {
-  if (!confirm('ACME-Auftrag für ' + email + ' wirklich zurücksetzen?')) return;
+  if (!confirm('Laufende Bestellung für ' + email + ' zurücksetzen?\n\nDanach kannst du neu bestellen.')) return;
   const d = await knopfAktion(btn, null, () => postJSON('/api/smime/renewal/clear/' + encodeURIComponent(email)));
   if (d.ok) {
     const key = _acmeKey(email);
@@ -1879,11 +1939,26 @@ async function migrateSlotToKv(email, slotId, btn) {
 }
 </script>
 
+{% include "_bezugswege.html" %}
+
 <!-- Secure Message Portal — Verwaltung -->
 <style>
   /* Ergebnis der Kostenvorschau. Farbe über data-zustand, nicht über JS —
      der Browser normalisiert dort zu rgb() und die Dark-Mode-Regeln greifen
      nicht mehr (siehe dark-mode.css). */
+  .zert-stand { font-size:11px; border-radius:10px; padding:1px 7px; white-space:nowrap; }
+  .zert-stand[data-art="ok"]      { background:#ecfdf5; color:#166534; }
+  .zert-stand[data-art="warnung"] { background:#fef3c7; color:#92400e; font-weight:600; }
+  .zert-stand[data-art="fehler"]  { background:#fef2f2; color:#991b1b; font-weight:600; }
+  .zert-stand[data-art="kein"], .zert-stand[data-art="anzahl"] { background:#f1f5f9; color:#64748b; }
+  [data-theme="dark"] .zert-stand[data-art="ok"]      { background:#0a1f10; color:#4ade80; }
+  [data-theme="dark"] .zert-stand[data-art="warnung"] { background:#1f1500; color:#fbbf24; }
+  [data-theme="dark"] .zert-stand[data-art="fehler"]  { background:#1f0a0a; color:#fca5a5; }
+  [data-theme="dark"] .zert-stand[data-art="kein"], [data-theme="dark"] .zert-stand[data-art="anzahl"] { background:#1e2230; color:#94a3b8; }
+  .lc-feld { margin-bottom:12px; font-size:13px; }
+  .lc-feld > .lc-name { display:block; font-weight:500; margin-bottom:4px; }
+  .lc-feld select, .lc-feld input[type=url] { font-size:13px; width:min(360px, 100%); }
+  .lc-zeile { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
   .sammel-ergebnis { border-radius:6px; padding:10px 14px; font-size:13px;
                      border:1px solid #bfdbfe; background:#eff6ff; color:#1e40af; }
   .sammel-ergebnis[data-zustand="warnung"] { background:#fffbeb; border-color:#fde68a; color:#92400e; }

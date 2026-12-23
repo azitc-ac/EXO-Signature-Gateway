@@ -284,6 +284,14 @@
   <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
   <h4 style="margin:10px 0 8px">Weitere Einstellungen</h4>
   <div class="settings-row">
+    <label class="checkbox-label">
+      <input type="checkbox" id="senden-pruefung" onchange="saveSendenPruefung(this)" {% if s.SENDEN_PRUEFUNG_AKTIV %}checked{% endif %}>
+      Signatur beim Senden noch einmal prüfen
+      <span id="senden-pruefung-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
+    </label>
+    <span class="hint">Gilt nach dem Einfügen wegen anderer Empfänger eine andere Signatur, tauscht das Add-in sie beim Senden aus. Gesendet wird immer. Braucht das Add-in „S/MIME-Optionen“. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-senden-und-smime" target="_blank" rel="noopener">Grenzen</a></span>
+  </div>
+  <div class="settings-row">
     <label for="antwort-letztes-wort">Letztes Wort bei Antworten</label>
     <div class="settings-control">
       <select id="antwort-letztes-wort">
@@ -631,9 +639,12 @@ function internZeigen() {
   document.getElementById('regel-bedingung').hidden = !an && document.getElementById('regel-bedingung-entfernen').hidden;
 }
 
-// Schutzschalter — speichern sofort. Nimmt der Server nicht an, zeigt der Haken wieder den geltenden Stand.
+// Reine Schalter — speichern sofort. Nimmt der Server nicht an, zeigt der Haken wieder den geltenden Stand.
 async function saveNichtDoppelt(feld) {
   if (!await savePartial({ SKIP_DUPLICATE_SIG: feld.checked }, 'skip-duplicate-sig-result')) feld.checked = !feld.checked;
+}
+async function saveSendenPruefung(feld) {
+  if (!await savePartial({ SENDEN_PRUEFUNG_AKTIV: feld.checked }, 'senden-pruefung-result')) feld.checked = !feld.checked;
 }
 async function saveAntwortNichtErneut(feld) {
   if (!await savePartial({ SKIP_SIG_IN_THREAD: feld.checked }, 'skip-sig-in-thread-result')) feld.checked = !feld.checked;

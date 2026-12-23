@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Zertifikat hochladen – EXO Gateway</title>
+  <title>Zertifikat hochladen{% if firma %} – {{ firma }}{% endif %}</title>
 {% include "_favicon.html" %}
   <style>
     *, *::before, *::after { box-sizing: border-box; }
@@ -42,6 +42,7 @@
       font-weight: 600;
       margin-bottom: 20px;
     }
+    .erklaerung { font-size: 14px; line-height: 1.5; margin: 0 0 20px; }
     .cert-info {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
@@ -100,9 +101,10 @@
 </head>
 <body>
 <div class="card">
-  <div class="logo">EXO Signature Gateway</div>
-  <h1>S/MIME-Zertifikat hochladen</h1>
+  <div class="logo">{{ firma or 'EXO Signature Gateway' }}</div>
+  <h1>Zertifikat hochladen</h1>
   <div class="email-badge">{{ email }}</div>
+  <p class="erklaerung">Mit diesem Zertifikat werden Ihre E-Mails digital unterschrieben. Die Datei haben Sie von der Zertifizierungsstelle erhalten.</p>
 
   {% if current_cert %}
   <div class="cert-info">
@@ -120,11 +122,11 @@
   {% endif %}
 
   <div id="form-area">
-    <label for="p12-file">PKCS12-Datei (.p12 / .pfx)</label>
+    <label for="p12-file">Zertifikatsdatei (Endung .p12 oder .pfx)</label>
     <input type="file" id="p12-file" accept=".p12,.pfx">
 
     <label for="p12-password">Passwort (falls vergeben)</label>
-    <input type="password" id="p12-password" placeholder="leer lassen wenn kein Passwort">
+    <input type="password" id="p12-password" placeholder="leer lassen, wenn es keines gibt">
 
     <button class="btn" id="upload-btn" onclick="doUpload()">Zertifikat hochladen</button>
   </div>
@@ -132,7 +134,7 @@
   <div id="result" class="alert"></div>
 
   <p class="hint">
-    Dieser Link ist personalisiert und nur für <strong>{{ email }}</strong> gültig.
+    Dieser Link gilt nur für <strong>{{ email }}</strong>.
     Er läuft nach 30 Tagen ab. Bei Fragen wenden Sie sich an Ihren Administrator.
   </p>
 </div>
@@ -146,7 +148,7 @@ async function doUpload() {
 
   if (!file) {
     result.className = 'alert error';
-    result.textContent = 'Bitte wählen Sie eine .p12/.pfx Datei aus.';
+    result.textContent = 'Bitte wählen Sie eine Datei mit der Endung .p12 oder .pfx aus.';
     result.style.display = 'block';
     return;
   }
@@ -167,7 +169,7 @@ async function doUpload() {
       result.innerHTML =
         '✓ <strong>Zertifikat erfolgreich importiert.</strong><br>' +
         'Gültig bis: ' + (d.info?.expiry || '–') + '<br>' +
-        'Subject: ' + (d.info?.subject || '–') + '<br><br>' +
+        'Ausgestellt für: ' + (d.info?.subject || '–') + '<br><br>' +
         'Ihr Administrator wurde benachrichtigt. Sie können dieses Fenster schließen.';
       document.getElementById('form-area').style.display = 'none';
     } else {

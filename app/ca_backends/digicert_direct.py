@@ -20,7 +20,10 @@ class DigiCertDirectBackend(CABackend):
         return "digicert_direct"
 
     def get_label(self) -> str:
-        return "DigiCert S/MIME — eigenes CertCentral-Konto (Direktanbindung)"
+        return "DigiCert — eigenes CertCentral-Konto"
+
+    def get_kurzname(self) -> str:
+        return "DigiCert"
 
     def can_auto_renew(self) -> bool:
         return True

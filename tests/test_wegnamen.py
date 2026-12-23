@@ -32,7 +32,8 @@ def _verweise() -> dict[str, list[str]]:
 
 
 def _beschriftungen() -> str:
-    return "\n".join(p.read_text("utf-8") for p in VORLAGEN.rglob("*.html"))
+    # Eine laufende Schrittnummer vor der Überschrift gehört nicht zu ihrem Namen.
+    return "\n".join(p.read_text("utf-8") for p in VORLAGEN.rglob("*.html")).replace("{{ nummer() }}", "")
 
 
 def test_es_gibt_verweise():

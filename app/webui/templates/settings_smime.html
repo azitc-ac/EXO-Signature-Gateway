@@ -9,8 +9,473 @@
 
 {% with adv_id = "smime" %}{% include "_erweitert_schalter.html" %}{% endwith %}
 
-<!-- S/MIME -->
-<div class="settings-card" id="smime">
+<style>
+  .weg-saetze { margin: 0 0 8px; padding-left: 18px; font-size: 13px; line-height: 1.5; color: #555; }
+  .weg-saetze li { margin-bottom: 3px; }
+  [data-theme="dark"] .weg-saetze { color: #94a3b8; }
+</style>
+
+<div class="settings-card" id="auto-enroll-card">
+  <h3 style="margin-top:0;margin-bottom:12px">Zertifikat bestellen</h3>
+  {# Der Weg für neue Postfächer ist EINE Einstellung (SMIME_AUTO_ENROLL_CA) für
+     zwei Zwecke: Vorgabe beim Knopf „Zertifikat bestellen“ auf der S/MIME-
+     Seite (ca_backends.bezugsweg) und Weg der automatischen Bestellung. #}
+  <div class="settings-row">
+    <label for="auto-enroll-weg">So kommen neue Postfächer zu ihrem Zertifikat</label>
+    <div class="settings-control">
+      {# Ohne Eintrag gilt „selbst besorgen“ (ca_backends.bezugsweg). Das steht auch da, wenn der gespeicherte Weg
+         gerade nicht wählbar ist: Sonst zeigte der Browser den ersten Weg der Liste an, womöglich einen
+         kostenpflichtigen, und ein Speichern machte ihn still zur Vorgabe. #}
+      {% set _bekannt = enroll_wege | map(attribute='name') | list %}
+      <select id="auto-enroll-weg" data-bezugswege style="font-size:13px;min-width:min(260px, 100%)">
+        {% for g in weg_gruppen if g.wege or g.art == 'selbst' %}
+        <optgroup label="{{ g.titel }}">
+          {% if g.art == 'selbst' %}
+          <option value="" {% if s.SMIME_AUTO_ENROLL_CA not in _bekannt %}selected{% endif %}>Selbst besorgen und hochladen</option>
+          {% endif %}
+          {% for b in g.wege %}
+          <option value="{{ b.name }}"{% if g.art == 'erweitert' %} data-erweitert{% endif %}
+            data-terms="{{ b.terms_url or '' }}" data-label="{{ b.label }}"
+            data-umgebung="{{ b.umgebung or '' }}" data-preis="{{ b.preis_text or '' }}"
+            {% if s.SMIME_AUTO_ENROLL_CA == b.name %}selected{% endif %}>{{ b.label }}</option>
+          {% endfor %}
+        </optgroup>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+  <ul class="weg-saetze">
+    <li><strong>Kaufen</strong> (empfohlen für Post nach außen): Der Preis je Zertifikat steht beim Anbieter in der Liste.
+      {% if not (weg_gruppen | selectattr('art', 'equalto', 'kaufen') | first).wege %}Derzeit ist kein Anbieter bereit; du richtest ihn unter <a href="/settings/connect">Anbindung &amp; Lizenzen</a> ein.{% endif %}</li>
+    <li><strong>CASTLE</strong>: kostenlos und automatisch. Empfänger müssen dem Aussteller erst vertrauen, stimme dich vorher mit ihnen ab.</li>
+    <li><strong>Selbst besorgen und hochladen</strong>: Du oder der Postfachinhaber lädt ein vorhandenes Zertifikat hoch.</li>
+    <li data-adv="smime" style="display:none"><strong>Eigenes DigiCert-Konto</strong>: Das Gateway bestellt, abgerechnet wird direkt mit DigiCert. Den Schlüssel dafür trägst du unter <a href="/settings/connect">Anbindung &amp; Lizenzen</a> ein.</li>
+    <li data-adv="smime" style="display:none"><strong>Testserver</strong>: nur zum Ausprobieren, die Zertifikate sind nicht vertrauenswürdig.</li>
+  </ul>
+  <p class="hint" style="margin:0 0 10px">
+    Gilt für Postfächer ohne eigene Auswahl. Für ein einzelnes Postfach änderst du den Weg auf der <a href="/smime">S/MIME-Seite</a> unter „…“.
+  </p>
+  {# Schlüsseltyp neuer Zertifikate — EINE Quelle: smime_schluessel (TYPEN,
+     FREIGEGEBEN, SPERRGRUND). EC bleibt gesperrt, bis je Zertifizierungsstelle
+     belegt ist, dass sie EC annimmt und die Verschlüsselung trägt. #}
+  <div class="settings-row" data-adv="smime" style="display:none">
+    <label for="smime-schluesseltyp">Schlüssel für neue Zertifikate</label>
+    <div class="settings-control">
+      <select id="smime-schluesseltyp" style="font-size:13px;min-width:260px">
+        {% set _st = smime_schluessel.typ() %}
+        {% for name, t in smime_schluessel.TYPEN.items() %}
+        <option value="{{ name }}" {% if name == _st %}selected{% endif %}
+          {% if name not in smime_schluessel.FREIGEGEBEN %}disabled title="{{ smime_schluessel.SPERRGRUND.get(name, '') }}"{% endif %}>{{ t.titel }}{% if name not in smime_schluessel.FREIGEGEBEN %} — {{ smime_schluessel.SPERRGRUND.get(name, '') }}{% endif %}</option>
+        {% endfor %}
+      </select>
+      <span class="hint">Gilt für die nächste Bestellung bzw. Erneuerung, nicht für vorhandene Zertifikate. RSA 3072 ist ein stärkerer Schlüssel als RSA 2048. Bezugswege über CASTLE erzeugen weiterhin EC P-256.</span>
+    </div>
+  </div>
+  <div class="settings-row">
+    <label class="checkbox-label">
+      <input type="checkbox" id="auto-enroll" {% if s.SMIME_AUTO_ENROLL %}checked{% endif %}>
+      Automatisch bestellen, sobald ein Postfach für S/MIME aktiviert wird
+    </label>
+  </div>
+  <p class="hint" style="margin:0 0 4px">
+    Standard: aus. Bestellt wird auf dem oben gewählten Weg. Bereits versorgte
+    Postfächer werden übersprungen; ein Postfach, das schon ein gültiges
+    Zertifikat hat, löst nichts aus. Die Postfachseite nennt den Betrag vor
+    dem Speichern.
+  </p>
+  {# Einwilligung (einwilligung.py), bewusst und mit Umfang — Vorgabe aus.
+     Die Automatik gibt sie nicht stillschweigend mit. #}
+  <div class="settings-row">
+    <label class="checkbox-label">
+      <input type="checkbox" id="auto-enroll-einwilligung" {% if s.SMIME_AUTO_ENROLL_EINWILLIGUNG_AT %}checked{% endif %}>
+      Ich willige als Administrator ein: Das Gateway darf neu aktivierte
+      Postfächer lesen und im Namen der Inhaber bei der Zertifizierungsstelle
+      bestätigen
+    </label>
+  </div>
+  <p class="hint" style="margin:0 0 4px">
+    {% if s.SMIME_AUTO_ENROLL_EINWILLIGUNG_AT %}Erteilt am {{ s.SMIME_AUTO_ENROLL_EINWILLIGUNG_AT|ortsdatum }}. {% endif %}
+    Ohne diesen Haken fragt die Automatik jeden Postfachinhaber per Mail um
+    Zustimmung und bestellt erst danach — bei allen Anbietern.
+  </p>
+  <div style="margin-top:8px">
+    <button type="button" id="auto-enroll-btn" class="btn secondary"
+      data-wache="smime-schluesseltyp,auto-enroll,auto-enroll-weg,auto-enroll-einwilligung" data-wache-hinweis="auto-enroll-result"
+      onclick="speichereAutoEnroll()">Speichern</button>
+    <span id="auto-enroll-result"></span>
+  </div>
+
+</div>
+
+<div class="settings-card" id="schluesselablage">
+  <h3 style="margin-top:0;margin-bottom:12px">Schlüsselablage</h3>
+
+  {# Verschlüsselung ruhender Schlüssel ist sicherheitsrelevant und gehört NICHT
+     hinter „erweitert": ein aktivierter Schalter ohne Passwort speichert die
+     Schlüssel unverschlüsselt. Deshalb immer sichtbar (der Hinweis unten macht
+     den tatsächlichen Zustand ehrlich). #}
+  <div>
+  <div class="settings-row">
+    <label class="checkbox-label" style="padding-top:6px">
+      <input type="checkbox" id="smime-key-encrypt"
+        {% if s.SMIME_KEY_ENCRYPT is not false %}checked{% endif %}
+        onchange="toggleKeyEncrypt(this.checked)">
+      Private Keys verschlüsseln
+      <span id="key-encrypt-result" style="display:none;font-size:12px;margin-left:8px"></span>
+      {% if s.SMIME_KEY_ENCRYPT is not false and not s.SMIME_KEY_PASSWORD %}
+      <span style="display:block;font-weight:400;font-size:11px;color:#92400e;
+                   background:#fffbeb;border:1px solid #fde68a;border-radius:4px;
+                   padding:4px 7px;margin-top:5px">
+        <strong>Noch nicht wirksam:</strong> ohne Passwort werden die Schlüssel
+        unverschlüsselt gespeichert.
+      </span>
+      {% endif %}
+    </label>
+    <div class="settings-control" id="smime-key-password-wrap"
+      {% if s.SMIME_KEY_ENCRYPT is false %}style="display:none"{% endif %}>
+      {% if s.SMIME_KEY_PASSWORD %}
+      <div id="smime-key-pw-status" style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+        <span style="color:#555;font-size:13px">Passwort gesetzt</span>
+        <button type="button" class="btn secondary btn-sm" onclick="showSmimeKeyPwForm()">Ändern</button>
+      </div>
+      {% endif %}
+      <div id="smime-key-pw-form" {% if s.SMIME_KEY_PASSWORD %}style="display:none"{% endif %}>
+        {% if s.SMIME_KEY_PASSWORD %}
+        <div class="settings-row">
+          <label for="smime-key-password-old">Aktuelles Passwort</label>
+          <div class="pw-wrap"><input type="password" id="smime-key-password-old" aria-label="Aktuelles Passwort" placeholder="Aktuelles Passwort" style="width:260px"><button type="button" class="pw-eye" tabindex="-1" onmousedown="showPw('smime-key-password-old')" onmouseup="hidePw('smime-key-password-old')" onmouseleave="hidePw('smime-key-password-old')" ontouchstart="event.preventDefault();showPw('smime-key-password-old')" ontouchend="hidePw('smime-key-password-old')">&#128065;</button></div>
+        </div>
+        {% endif %}
+        <div class="settings-row">
+          <label for="smime-key-password">Neues Passwort</label>
+          <div class="pw-wrap"><input type="password" id="smime-key-password" aria-label="Neues Passwort" placeholder="Neues Passwort" style="width:260px" oninput="checkKeyPasswords()"><button type="button" class="pw-eye" tabindex="-1" onmousedown="showPw('smime-key-password')" onmouseup="hidePw('smime-key-password')" onmouseleave="hidePw('smime-key-password')" ontouchstart="event.preventDefault();showPw('smime-key-password')" ontouchend="hidePw('smime-key-password')">&#128065;</button></div>
+        </div>
+        <div class="settings-row">
+          <label for="smime-key-password2">Passwort bestätigen</label>
+          <div class="pw-wrap"><input type="password" id="smime-key-password2" aria-label="Passwort bestätigen" placeholder="Passwort bestätigen" style="width:260px" oninput="checkKeyPasswords()"><button type="button" class="pw-eye" tabindex="-1" onmousedown="showPw('smime-key-password2')" onmouseup="hidePw('smime-key-password2')" onmouseleave="hidePw('smime-key-password2')" ontouchstart="event.preventDefault();showPw('smime-key-password2')" ontouchend="hidePw('smime-key-password2')">&#128065;</button></div>
+        </div>
+        <span id="key-pw-mismatch" style="color:#dc2626;font-size:12px;display:none">Passwörter stimmen nicht überein.</span>
+        <!-- Die Rückmeldung zum Neuverschlüsseln gehört hierher, nicht an den
+             Seitenanfang: Sie nennt, welche Schlüssel betroffen waren. -->
+        <div id="key-pw-result" style="display:none;margin-top:8px"></div>
+        {% if s.SMIME_KEY_PASSWORD %}
+        <div style="display:flex;gap:6px;margin-top:6px">
+          <button id="key-pw-btn" data-wache-label="Schlüsselpasswort" data-wache="smime-key-password-old,smime-key-password,smime-key-password2" type="button" class="btn secondary" onclick="saveSmimeKeyPassword()">Speichern</button>
+          <button type="button" class="btn secondary" onclick="hideSmimeKeyPwForm()">Abbrechen</button>
+        </div>
+        {% else %}
+        <div id="smime-key-pw-save-wrap" style="margin-top:6px;display:none">
+          <button id="key-pw-btn" data-wache-label="Schlüsselpasswort" data-wache="smime-key-password-old,smime-key-password,smime-key-password2" type="button" class="btn secondary" onclick="saveSmimeKeyPassword()">Speichern</button>
+        </div>
+        {% endif %}
+      </div>
+      <span class="hint" style="margin-top:4px;display:block">AES-256 — schützt gespeicherte private Schlüssel auf dem Host</span>
+    </div>
+  </div>
+  </div>
+
+  {# Ohne eingetragenen Vault unter Erweitert — für den einfachen Fall (lokale,
+     verschlüsselte Schlüssel) ist er nicht nötig. Eingetragen bleibt er sichtbar. #}
+  <div {% if not s.KEYVAULT_URL %}data-adv="smime" style="display:none"{% endif %}>
+  <div style="border-top:1px solid #f0f0f0;margin:16px 0 14px"></div>
+  <h3 style="margin-top:0;margin-bottom:8px">Azure Key Vault</h3>
+  <p class="hint" style="margin-bottom:10px">
+    S/MIME-Schlüssel in Azure Key Vault ablegen (optional); signiert wird dann über Azure. Dorthin kommt ein Schlüssel erst, wenn du ihn auf der <a href="/smime">S/MIME-Seite</a> migrierst, und auslesen lässt er sich danach nicht mehr. Ob eine Kopie auf dem Gateway bleibt, bestimmt der Modus.
+  </p>
+  <p class="hint" style="margin-bottom:10px">Kosten Key Vault: ~0,03&nbsp;€ / 10.000 Operationen (Standard-Tier).</p>
+  <div class="settings-row">
+    <label for="kv-url">Key Vault URL</label>
+    <div class="settings-control">
+      <input type="url" id="kv-url" value="{{ s.KEYVAULT_URL }}"
+        placeholder="https://myvault.vault.azure.net" style="width:340px">
+      <span class="hint">Leer lassen um lokale Schlüsseldateien zu verwenden</span>
+    </div>
+  </div>
+  <!-- Der Einzug richtet die Knoepfe an der Beschriftungsspalte aus. Ein
+       festes margin-left:200px schöbe sie auf schmalen Schirmen ueber den
+       Rand. Als schrumpfender Platzhalter bleibt die Ausrichtung breit
+       erhalten und faellt schmal weg. -->
+  <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">
+    <div style="flex:0 1 200px;min-width:0"></div>
+    <button type="button" class="btn secondary btn-sm" onclick="testKvUrl()">Verbindung testen</button>
+    <button id="kv-url-btn" data-wache="kv-url" type="button" class="btn secondary" onclick="saveKvUrl()">Speichern</button>
+  </div>
+  <div id="kv-url-result" style="margin-top:6px;margin-left:200px;display:none"></div>
+  </div>
+
+  <div data-adv="smime" style="display:none">
+  <div class="settings-row" style="margin-top:14px">
+    <label style="font-size:13px;font-weight:500;padding-top:4px">Key Vault Modus</label>
+    <div class="settings-control" id="kv-mode-box">
+      <label style="display:flex;align-items:flex-start;gap:8px;margin-bottom:8px;cursor:pointer">
+        <input type="radio" name="kv-key-mode" value="fallback" style="margin-top:3px;flex-shrink:0"
+          {% if s.KV_KEY_MODE != 'strict' %}checked{% endif %}>
+        <span>
+          <strong>Mit Sicherung (empfohlen)</strong><br>
+          <span class="hint">Beim Migrieren bleibt eine Kopie des Schlüssels auf dem Gateway (<code>key.pem.bak</code>).
+          Verschlüsselt ist sie nur, wenn der Schlüssel es beim Migrieren schon war. Fällt der Key Vault aus,
+          signiert das Gateway mit der Kopie weiter.</span>
+        </span>
+      </label>
+      <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer">
+        <input type="radio" name="kv-key-mode" value="strict" style="margin-top:3px;flex-shrink:0"
+          {% if s.KV_KEY_MODE == 'strict' %}checked{% endif %}>
+        <span>
+          <strong>Strikt, ohne Kopie</strong><br>
+          <span class="hint">Beim Migrieren wird der Schlüssel auf dem Gateway gelöscht, er liegt dann nur in Azure.
+          Fällt der Key Vault aus, werden Mails nicht signiert. Kopien aus früheren Migrationen löscht das
+          Umschalten nicht.</span>
+        </span>
+      </label>
+      <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+        <button type="button" class="btn secondary" id="kv-mode-btn" data-wache-container="#kv-mode-box" data-wache-hinweis="kv-mode-result" onclick="saveKvMode()">Speichern</button>
+        <span id="kv-mode-result" style="font-size:12px;display:none"></span>
+      </div>
+    </div>
+  </div>
+  </div>
+</div>
+
+<div class="settings-card" id="signieren">
+  <h3 style="margin-top:0;margin-bottom:12px">Signieren &amp; Verschlüsseln</h3>
+  <div data-adv="smime" style="display:none">
+
+  <div class="settings-row">
+    <label class="checkbox-label">
+      <input type="checkbox" id="smime-strip-inbound"
+        {% if s.SMIME_STRIP_INBOUND is not false %}checked{% endif %}>
+      S/MIME-Signaturen eingehender Mails entfernen
+    </label>
+    <span class="hint" style="padding-top:2px">Entfernt die Signaturumhüllung; das Absender-Zertifikat wird dabei gespeichert</span>
+  </div>
+  </div>
+
+  <div class="settings-row" style="margin-top:10px">
+    <h3 style="margin:0 0 10px">Automatisch signieren</h3>
+    <label class="checkbox-label" style="flex-basis:100%">
+      <input type="checkbox" id="smime-signing-enabled"
+          {% if s.SMIME_SIGNING_ENABLED is not false %}checked{% endif %}>
+      Ausgehende Mails signieren, wenn ein Zertifikat vorliegt
+    </label>
+    <div class="settings-control" style="flex-basis:100%">
+      <span class="hint">Standard: eingeschaltet. Deaktivieren stoppt die automatische Signierung für alle Nutzer. Verschlüsseln mit dem Betreff-Schalter bleibt möglich, sofern S/MIME für das Postfach freigegeben ist.</span>
+    </div>
+  </div>
+
+
+  <div class="settings-row" style="margin-top:10px">
+    <label class="checkbox-label" style="flex-basis:100%">
+      <input type="checkbox" id="ca-mails-ersetzen"
+          {% if s.CA_MAILS_ERSETZEN %}checked{% endif %}>
+      Mails der Zertifizierungsstelle durch eine Erfolgsmail ersetzen
+    </label>
+    <div class="settings-control" style="flex-basis:100%">
+      <span class="hint">Neue Installationen: an, bestehende: aus. Nach einer bestätigten Bestellung ersetzt eine Erfolgsmail die Mails der Zertifizierungsstelle; die Originale hängen an und liegen in „Gelöschte Elemente“. Auch für Exchange lokal mit EWS-Anbindung. Ist „Mails an Postfachinhaber“ aus, wird nichts entfernt.</span>
+    </div>
+  </div>
+
+  <p class="hint" style="margin:0 0 10px">
+    Einzelne Mails steuerst du mit einem Wort im Betreff: <code>{{ s.ENC_TRIGGER or '#enc' }}</code> verschlüsselt,
+    <code>{{ s.NODIGSIG_TRIGGER or '#nodigsig' }}</code> lässt die digitale Signatur weg. Ändern kannst du beide unter „Erweiterte Einstellungen“.
+  </p>
+  <div class="settings-row" data-adv="smime" style="margin-top:10px;display:none">
+    <label for="nodigsig-trigger">Wort im Betreff: nicht digital signieren</label>
+    <div class="settings-control">
+      <input type="text" id="nodigsig-trigger" value="{{ s.NODIGSIG_TRIGGER or '#nodigsig' }}"
+        placeholder="#nodigsig" style="width:160px">
+      <span class="hint">Schlüsselwort im Betreff, das die S/MIME- (digitale) Signatur für diese Mail unterdrückt.
+        Nicht verwechseln mit dem „Nicht-signieren-Trigger" (HTML-Signatur) unter Einstellungen → Signatur.</span>
+    </div>
+  </div>
+  <div class="settings-row" data-adv="smime" style="margin-top:10px;display:none">
+    <label for="enc-trigger">Wort im Betreff: verschlüsseln</label>
+    <div class="settings-control">
+      <input type="text" id="enc-trigger" value="{{ s.ENC_TRIGGER }}"
+        placeholder="#enc" style="width:160px">
+      <span class="hint">Schlüsselwort im Betreff, das ausgehende S/MIME-Verschlüsselung auslöst</span>
+    </div>
+  </div>
+  {# Vorgabe an und meist richtig — unter Erweitert. #}
+  <div class="settings-row" data-adv="smime" style="margin-top:10px;display:none">
+    <label class="checkbox-label">
+      <input type="checkbox" id="crl-check" {% if s.CRL_CHECK is not false %}checked{% endif %}>
+      Empfängerzertifikate gegen Sperrlisten prüfen (CRL)
+    </label>
+    <span class="hint">
+      Vor dem Verschlüsseln wird geprüft, ob das Zertifikat des Empfängers widerrufen wurde. Ist die Sperrliste nicht erreichbar, geht die Nachricht über das Portal. Abschalten nur, wenn das Gateway keine Verbindungen zu Trustcentern aufbauen darf; dann bleibt der Widerruf ungeprüft. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#widerrufsprüfung-vor-dem-verschlüsseln" target="_blank" rel="noopener">Mehr dazu</a>
+    </span>
+  </div>
+  <div class="actions" style="margin-top:14px">
+    <button class="btn secondary" id="smime-signieren-btn" data-wache-label="Signieren &amp; Verschlüsseln" data-wache="smime-strip-inbound,smime-signing-enabled,ca-mails-ersetzen,nodigsig-trigger,enc-trigger,crl-check"
+            data-wache-hinweis="smime-signieren-btn-result"
+            onclick="smime_signierenSpeichern()">Speichern</button>
+    <span id="smime-signieren-btn-result" style="font-size:12px;margin-left:8px"></span>
+  </div>
+</div>
+
+<div class="settings-card" id="portal">
+  <h3 style="margin-top:0;margin-bottom:4px">Secure Message Portal</h3>
+  <p class="hint" style="margin-bottom:12px">
+    Hat ein Empfänger einer <code>{{ s.ENC_TRIGGER or '#enc' }}</code>-Mail kein S/MIME-Zertifikat, wird die Mail
+    statt eines Unzustellbarkeitsberichts verschlüsselt im Portal abgelegt. Der Empfänger erhält einen Link;
+    die Entschlüsselung erfolgt ausschließlich im Browser (Schlüssel im URL-Fragment, nie am Server).
+  </p>
+  <div class="settings-row">
+    <label class="checkbox-label">
+      <input type="checkbox" id="portal-enabled"
+          {% if s.SECURE_PORTAL_ENABLED %}checked{% endif %}
+          onchange="document.getElementById('portal-optionen').style.display = this.checked ? '' : 'none'">
+      Mails für Empfänger ohne Zertifikat im Portal bereitstellen
+    </label>
+    <div class="settings-control" style="flex-basis:100%">
+      <span class="hint">Standard: aus — dann bekommt der Absender einen Unzustellbarkeitsbericht.
+        Das Portal ist kein Archiv: Die gesendete Mail bleibt in den Gesendeten Elementen, Antworten
+        aus dem Portal kommen per Mail ins Postfach, und beim ersten Öffnen erhält der Absender eine
+        Lesebestätigung.</span>
+    </div>
+  </div>
+  <div class="settings-row">
+    <label class="checkbox-label">
+      <input type="checkbox" id="enc-intern-normal"
+          {% if s.ENC_INTERN_NORMAL %}checked{% endif %}>
+      <code style="white-space:nowrap">{{ s.ENC_TRIGGER or '#enc' }}</code> an ausschließlich interne Empfänger normal zustellen
+    </label>
+    <div class="settings-control" style="flex-basis:100%">
+      <span class="hint">
+      Eingeschaltet stellt das Gateway Mails nur an interne Empfänger S/MIME-signiert, aber unverschlüsselt zu. Ausgeschaltet: Portal oder Abweisung. Mit auch externen Empfängern wird verschlüsselt; ist ein eigenes Postfach dabei, geht die Mail über das Portal. Standard: an. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#rein-interne-mails-signiert-nicht-verschlüsselt" target="_blank" rel="noopener">Mehr dazu</a>
+    </span>
+    </div>
+  </div>
+  <!-- Die folgenden Angaben wirken nur bei eingeschaltetem Portal. Sie
+       auszublenden spart nicht Platz, sondern eine Frage: Wer das Portal aus
+       hat, muss nicht entscheiden, wie lange Nachrichten dort liegen. -->
+  <div id="portal-optionen" {% if not s.SECURE_PORTAL_ENABLED %}style="display:none"{% endif %}>
+  <div class="settings-row" style="margin-top:10px">
+    <label for="portal-brand-name">Firmenname</label>
+    <div class="settings-control">
+      <input type="text" id="portal-brand-name" value="{{ s.PORTAL_BRAND_NAME or '' }}"
+        placeholder="z.B. Max Mustermann IT-Beratung" style="width:320px">
+      <span class="hint">Daran erkennt der Empfänger, von wem die Nachricht kommt: im Portal und in den Mails dazu.
+        Auch die Seiten zum Hochladen und Einwilligen zeigen ihn. Leer: Das Portal nennt den Gateway-Namen „{{ gateway_name }}“.</span>
+    </div>
+  </div>
+  <div class="settings-row" style="margin-top:10px">
+    <label>Firmenlogo</label>
+    <div class="settings-control">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <img id="portal-logo-preview" src="/portal/logo" alt=""
+          class="portal-logo-preview"
+          style="max-height:44px;max-width:200px;border:1px solid #e2e8f0;border-radius:6px;
+                 padding:4px 8px;display:none">
+        <input type="file" id="portal-logo-file" aria-label="Logo-Datei" accept="image/png,image/jpeg,image/gif" style="display:none"
+          onchange="uploadPortalLogo(this)">
+        <button class="btn secondary btn-sm" type="button"
+          onclick="document.getElementById('portal-logo-file').click()">Logo hochladen…</button>
+        <button class="btn danger btn-sm" type="button" id="portal-logo-remove"
+          style="display:none" onclick="removePortalLogo()">Entfernen</button>
+        <span id="portal-logo-result" class="fortschritt" hidden></span>
+      </div>
+      {# Der Knopf darunter gilt für Firmenname und Aufbewahrungsdauer; nur das
+         Logo speichert beim Hochladen selbst (eigener Endpunkt). Deshalb steht
+         der Hinweis am Logo, nicht als allgemeine Ansage für die ganze Karte. #}
+      <span class="hint">PNG, JPEG oder GIF, max. 512&nbsp;KB. Wird in den Benachrichtigungs- und
+        Zugangscode-Mails sowie im Portal-Kopf angezeigt. Das Logo ist öffentlich unter
+        <code>/portal/logo</code> abrufbar. Hochladen und Entfernen wirken sofort — der
+        Speichern-Knopf unten gilt für die übrigen Felder.</span>
+    </div>
+  </div>
+  <div data-adv="smime" style="display:none">
+  <div class="settings-row" style="margin-top:10px">
+    <label for="portal-base-url">Portal-Basis-URL</label>
+    <div class="settings-control">
+      <input type="url" id="portal-base-url" value="{{ s.SECURE_PORTAL_BASE_URL or '' }}"
+        placeholder="https://sig.example.com" style="width:320px">
+      <span class="hint">Öffentlich erreichbare Adresse dieses Gateways — wird für die Portal-Links verwendet.
+        Ohne Port angeben (extern lauscht 443, gemappt auf den internen Web-UI-Port).
+        Leer = automatisch aus Add-in-Basis-URL bzw. Hostnamen abgeleitet.</span>
+    </div>
+  </div>
+  <div class="settings-row" style="margin-top:10px">
+    <h3 style="margin:0 0 10px">Zugangscode (OTP)</h3>
+    <label class="checkbox-label" style="flex-basis:100%">
+      <input type="checkbox" id="portal-otp"
+          {% if s.SECURE_PORTAL_OTP is not false %}checked{% endif %}>
+      Beim Öffnen Zugangscode an das Empfänger-Postfach senden
+    </label>
+    <div class="settings-control" style="flex-basis:100%">
+      <span class="hint">Empfohlen (Standard: ein). Bindet das Lesen an aktuellen Postfachzugriff —
+        weitergeleitete Links oder Browser-Historie genügen dann nicht. Gleiches Modell wie
+        Microsoft Purview OME. Nach erfolgreicher Eingabe bleibt der Browser 24&nbsp;h freigeschaltet.</span>
+    </div>
+  </div>
+  <div class="settings-row" style="margin-top:10px">
+    <label for="portal-retention">Aufbewahrung (Tage)</label>
+    <div class="settings-control">
+      <input type="number" id="portal-retention" value="{{ s.SECURE_PORTAL_RETENTION_DAYS or 30 }}"
+        min="1" max="365" style="width:90px">
+      <span class="hint">Nach Ablauf werden Portal-Nachrichten endgültig gelöscht (täglicher Cleanup). Standard: 30.
+        Das Portal ist kein Archiv: Die gesendete Mail bleibt in den Gesendeten Elementen des Absenders,
+        Antworten aus dem Portal kommen per Mail in sein Postfach.</span>
+    </div>
+  </div>
+  </div>
+    </div><!-- /portal-optionen -->
+
+  <div class="actions" style="margin-top:14px">
+    <button class="btn secondary" id="smime-portal-btn" data-wache-label="Secure Message Portal" data-wache="portal-enabled,enc-intern-normal,portal-base-url,portal-retention,portal-otp,portal-brand-name"
+            data-wache-hinweis="smime-portal-btn-result"
+            onclick="smime_portalSpeichern()">Speichern</button>
+    <span id="smime-portal-btn-result" style="font-size:12px;margin-left:8px"></span>
+  </div>
+</div>
+
+<div class="settings-card" id="addin">
+  <h3 style="margin-top:0;margin-bottom:12px">Add-in: S/MIME-Optionen für Nutzer</h3>
+  <p class="hint" style="margin:0 0 8px">Hier legst du fest, was für Nutzer standardmäßig gilt und was sie im Aufgabenbereich „S/MIME-Optionen“ selbst ändern dürfen. „Alle Mails standardmäßig verschlüsseln“ gibt es nur mit eingeschaltetem Portal: Dorthin gehen Mails an Empfänger ohne Zertifikat.</p>
+  <div class="settings-row">
+    <label class="checkbox-label">
+      <input type="checkbox" id="smime-opt-aktiv" data-schalter="SMIME_OPT_AKTIV" onchange="smimeOptionUmschalten(this, 'SMIME_OPT_AKTIV')" {% if s.SMIME_OPT_AKTIV %}checked{% endif %}>
+      Optionen für Nutzer einschalten
+      <span id="smime-opt-aktiv-result" style="font-size:12px;margin-left:8px"></span>
+    </label>
+  </div>
+  <p class="hint" style="margin:0 0 8px">Ausgeschaltet gilt für alle: Alle Mails werden signiert, kein Zertifikatshinweis.</p>
+  {# Ohne den Hauptschalter gelten feste Werte (smime_optionen.wirksam): Schalter ohne Wirkung stehen nicht da. #}
+  <div id="smime-opt-mehr" {% if not s.SMIME_OPT_AKTIV %}style="display:none"{% endif %}>
+  <div class="settings-row" data-smime-opt>
+    <label class="checkbox-label">
+      <input type="checkbox" id="smime-opt-signieren" data-schalter="SMIME_OPT_SIGNIEREN" onchange="smimeOptionUmschalten(this, 'SMIME_OPT_SIGNIEREN')" {% if s.SMIME_OPT_SIGNIEREN %}checked{% endif %}>
+      Alle Mails standardmäßig signieren
+      <span id="smime-opt-signieren-result" style="font-size:12px;margin-left:8px"></span>
+    </label>
+  </div>
+  <div class="settings-row" data-smime-opt style="margin-left:22px">
+    <label class="checkbox-label">
+      <input type="checkbox" id="smime-opt-signieren-aendern" data-schalter="SMIME_OPT_SIGNIEREN_AENDERN" onchange="smimeOptionUmschalten(this, 'SMIME_OPT_SIGNIEREN_AENDERN')" {% if s.SMIME_OPT_SIGNIEREN_AENDERN %}checked{% endif %}>
+      Nutzer dürfen das selbst ändern
+      <span id="smime-opt-signieren-aendern-result" style="font-size:12px;margin-left:8px"></span>
+    </label>
+  </div>
+  <div class="settings-row" data-smime-opt>
+    <label class="checkbox-label">
+      <input type="checkbox" id="smime-opt-hinweis" data-schalter="SMIME_OPT_HINWEIS" onchange="smimeOptionUmschalten(this, 'SMIME_OPT_HINWEIS')" {% if s.SMIME_OPT_HINWEIS %}checked{% endif %}>
+      Zertifikatshinweis einblenden
+      <span id="smime-opt-hinweis-result" style="font-size:12px;margin-left:8px"></span>
+    </label>
+  </div>
+  <div class="settings-row" data-smime-opt style="margin-left:22px">
+    <label class="checkbox-label">
+      <input type="checkbox" id="smime-opt-hinweis-aendern" data-schalter="SMIME_OPT_HINWEIS_AENDERN" onchange="smimeOptionUmschalten(this, 'SMIME_OPT_HINWEIS_AENDERN')" {% if s.SMIME_OPT_HINWEIS_AENDERN %}checked{% endif %}>
+      Nutzer dürfen das selbst ändern
+      <span id="smime-opt-hinweis-aendern-result" style="font-size:12px;margin-left:8px"></span>
+    </label>
+  </div>
+  </div>
+  <p class="hint" id="smime-ereignisse" data-adv="smime" style="margin:0 0 8px;display:none">Ereignisse des Add-ins heute: wird geladen …</p>
+  <p class="hint" style="margin:8px 0 0">Das Add-in „S/MIME-Optionen“ stellst du im <a href="/setup#addin-senden">Einrichtungsassistenten</a> bereit.</p>
+</div>
+
+<div class="settings-card" id="smime" data-adv="smime" style="display:none">
 
   <h3 style="margin-top:0;margin-bottom:12px">Betreff eingehender S/MIME-Mails anpassen</h3>
 
@@ -89,172 +554,45 @@
   </div>
 </div>
 
-<div class="settings-card" id="signieren">
-  <h3 style="margin-top:0;margin-bottom:12px">Signieren &amp; Verschlüsseln</h3>
-  <div data-adv="smime" style="display:none">
+<div class="settings-card" id="smime-regeln" data-adv="smime" style="display:none">
+  <h3 style="margin-top:0;margin-bottom:12px">Automatische S/MIME-Regeln</h3>
 
-  <div class="settings-row">
-    <label class="checkbox-label">
-      <input type="checkbox" id="smime-strip-inbound"
-        {% if s.SMIME_STRIP_INBOUND is not false %}checked{% endif %}>
-      S/MIME-Signaturen eingehender Mails entfernen
-    </label>
-    <span class="hint" style="padding-top:2px">Entfernt die Signaturumhüllung; das Absender-Zertifikat wird dabei gespeichert</span>
-  </div>
-  </div>
-
-  <div class="settings-row" style="margin-top:10px">
-    <h3 style="margin:0 0 10px">Automatisch signieren</h3>
-    <label class="checkbox-label" style="flex-basis:100%">
-      <input type="checkbox" id="smime-signing-enabled"
-          {% if s.SMIME_SIGNING_ENABLED is not false %}checked{% endif %}>
-      Ausgehende Mails signieren, wenn ein Zertifikat vorliegt
-    </label>
-    <div class="settings-control" style="flex-basis:100%">
-      <span class="hint">Standard: eingeschaltet. Deaktivieren stoppt die automatische Signierung für alle Nutzer. Verschlüsseln mit dem Betreff-Schalter bleibt möglich, sofern S/MIME für das Postfach freigegeben ist.</span>
+  <div>
+    <p class="hint" style="margin-bottom:12px">
+      Ausgehende Mails automatisch verschlüsseln oder (nicht) signieren, je nach Absender und/oder Empfänger, zusätzlich zu den Betreff-Triggern. Adresse: exakte E-Mail oder <code>@example.com</code>; leer = alle. Priorität: Betreff-Trigger &gt; „Nicht signieren“ &gt; „Signieren“. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#smime-regeln" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
+    <div class="preview-hinweis" style="margin:0 0 12px" data-ausblendbar="smime-regeln-erprobt">
+      <strong>Noch nicht im Betrieb erprobt.</strong> Eine Regel entscheidet mit,
+      ob eine Nachricht verschlüsselt hinausgeht — greift sie anders als gedacht,
+      betrifft das echte Post. Fang mit einer einzelnen Regel und einer eigenen
+      Adresse an und sieh im Protokoll nach, bevor du sie auf den ganzen
+      Schriftverkehr anwendest.
+    </div>
+    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:8px">
+      <table class="kv-table" style="table-layout:fixed;min-width:560px;width:100%">
+        <colgroup>
+          <col style="width:140px"><col style="width:160px"><col style="width:160px"><col style="width:180px"><col style="width:40px">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>Aktion</th>
+            <th>Absender (optional)</th>
+            <th>Empfänger (optional)</th>
+            <th>Bedingung</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="smime-rules-tbody"></tbody>
+      </table>
+    </div>
+    <div id="smime-rules-empty" class="hint" style="display:none;margin-bottom:8px">Keine Regeln definiert.</div>
+    <button class="btn secondary btn-sm" type="button" onclick="addSmimeRule()">+ Regel hinzufügen</button>
+    <div class="actions" style="margin-top:10px">
+      <button class="btn secondary" id="smime-rules-btn" data-wache-container="#smime-rules-tbody" data-wache-hinweis="smime-rules-result" onclick="saveSmimeRules()">Speichern</button>
+      <span id="smime-rules-result" style="font-size:12px;margin-left:8px"></span>
     </div>
   </div>
 
-
-  <div class="settings-row" style="margin-top:10px">
-    <label class="checkbox-label" style="flex-basis:100%">
-      <input type="checkbox" id="ca-mails-ersetzen"
-          {% if s.CA_MAILS_ERSETZEN %}checked{% endif %}>
-      Mails der Zertifizierungsstelle durch eine Erfolgsmail ersetzen
-    </label>
-    <div class="settings-control" style="flex-basis:100%">
-      <span class="hint">Neue Installationen: an, bestehende: aus. Nach einer bestätigten Bestellung ersetzt eine Erfolgsmail die Mails der Zertifizierungsstelle; die Originale hängen an und liegen in „Gelöschte Elemente“. Auch für Exchange lokal mit EWS-Anbindung. Ist „Mails an Postfachinhaber“ aus, wird nichts entfernt.</span>
-    </div>
-  </div>
-
-  <div class="settings-row" style="margin-top:10px">
-    <label for="nodigsig-trigger">Nicht-digital-signieren-Trigger</label>
-    <div class="settings-control">
-      <input type="text" id="nodigsig-trigger" value="{{ s.NODIGSIG_TRIGGER or '#nodigsig' }}"
-        placeholder="#nodigsig" style="width:160px">
-      <span class="hint">Schlüsselwort im Betreff, das die S/MIME- (digitale) Signatur für diese Mail unterdrückt.
-        Nicht verwechseln mit dem „Nicht-signieren-Trigger" (HTML-Signatur) unter Einstellungen → Signatur.</span>
-    </div>
-  </div>
-  <div class="settings-row" style="margin-top:10px">
-    <label for="enc-trigger">Verschlüsselungs-Trigger</label>
-    <div class="settings-control">
-      <input type="text" id="enc-trigger" value="{{ s.ENC_TRIGGER }}"
-        placeholder="#enc" style="width:160px">
-      <span class="hint">Schlüsselwort im Betreff, das ausgehende S/MIME-Verschlüsselung auslöst</span>
-    </div>
-  </div>
-  {# Vorgabe an und meist richtig — unter Erweitert. #}
-  <div class="settings-row" data-adv="smime" style="margin-top:10px;display:none">
-    <label class="checkbox-label">
-      <input type="checkbox" id="crl-check" {% if s.CRL_CHECK is not false %}checked{% endif %}>
-      Empfängerzertifikate gegen Sperrlisten prüfen (CRL)
-    </label>
-    <span class="hint">
-      Vor dem Verschlüsseln wird geprüft, ob das Zertifikat des Empfängers widerrufen wurde. Ist die Sperrliste nicht erreichbar, geht die Nachricht über das Portal. Abschalten nur, wenn das Gateway keine Verbindungen zu Trustcentern aufbauen darf; dann bleibt der Widerruf ungeprüft. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#widerrufsprüfung-vor-dem-verschlüsseln" target="_blank" rel="noopener">Mehr dazu</a>
-    </span>
-  </div>
-  <div class="actions" style="margin-top:14px">
-    <button class="btn secondary" id="smime-signieren-btn" data-wache-label="Signieren &amp; Verschlüsseln" data-wache="smime-strip-inbound,smime-signing-enabled,ca-mails-ersetzen,nodigsig-trigger,enc-trigger,crl-check"
-            data-wache-hinweis="smime-signieren-btn-result"
-            onclick="smime_signierenSpeichern()">Speichern</button>
-    <span id="smime-signieren-btn-result" style="font-size:12px;margin-left:8px"></span>
-  </div>
-</div>
-
-<div class="settings-card" id="auto-enroll-card">
-  <h3 style="margin-top:0;margin-bottom:12px">Zertifikat bestellen</h3>
-  {# Der Standardbezugsweg ist EINE Einstellung (SMIME_AUTO_ENROLL_CA) für
-     zwei Zwecke: Vorgabe beim Knopf „Zertifikat bestellen“ auf der S/MIME-
-     Seite (ca_backends.bezugsweg) und Weg der automatischen Bestellung. #}
-  <div class="settings-row">
-    <label for="auto-enroll-weg">Standardbezugsweg für neue Postfächer</label>
-    <div class="settings-control">
-      {% if enroll_wege %}
-      <select id="auto-enroll-weg" style="font-size:13px;min-width:260px">
-        {# „Keiner“ ausdrücklich: Sonst zeigte der Browser bei leerer Einstellung
-           den ersten Weg an, und ein Speichern machte ihn still zur Vorgabe. #}
-        <option value="" {% if not s.SMIME_AUTO_ENROLL_CA %}selected{% endif %}>Keiner — je Postfach wählen</option>
-        {% for b in enroll_wege %}
-        <option value="{{ b.name }}"
-          data-terms="{{ b.terms_url or '' }}" data-label="{{ b.label }}"
-          data-umgebung="{{ b.umgebung or '' }}" data-preis="{{ b.preis_text or '' }}"
-          {% if s.SMIME_AUTO_ENROLL_CA == b.name %}selected{% endif %}>{{ b.label }}</option>
-        {% endfor %}
-      </select>
-      {% else %}
-      <span style="display:block;font-size:12px;color:#92400e;background:#fffbeb;
-                   border:1px solid #fde68a;border-radius:4px;padding:6px 9px">
-        <strong>Kein geeigneter Bezugsweg eingerichtet.</strong> Es wird eine
-        Zertifizierungsstelle benötigt, die ohne Zutun der Postfachinhaber
-        bestellen kann — etwa die CASTLE Platform oder ein Anbieter aus dem
-        Katalog (Reiter „Anbindung &amp; Lizenzen").
-      </span>
-      {% endif %}
-    </div>
-  </div>
-  <p class="hint" style="margin:0 0 10px">
-    Gilt für Postfächer, für die auf der S/MIME-Seite noch kein eigener
-    Bezugsweg gewählt ist: Ihr Knopf <em>Zertifikat bestellen</em> bestellt
-    dann über diesen Weg. Zur Wahl stehen nur Bezugswege, die ohne Zutun des
-    Postfachinhabers bestellen können. Kostenpflichtige Wege belasten das
-    Guthaben.
-  </p>
-  {# Schlüsseltyp neuer Zertifikate — EINE Quelle: smime_schluessel (TYPEN,
-     FREIGEGEBEN, SPERRGRUND). EC bleibt gesperrt, bis je Zertifizierungsstelle
-     belegt ist, dass sie EC annimmt und die Verschlüsselung trägt. #}
-  <div class="settings-row">
-    <label for="smime-schluesseltyp">Schlüssel für neue Zertifikate</label>
-    <div class="settings-control">
-      <select id="smime-schluesseltyp" style="font-size:13px;min-width:260px">
-        {% set _st = smime_schluessel.typ() %}
-        {% for name, t in smime_schluessel.TYPEN.items() %}
-        <option value="{{ name }}" {% if name == _st %}selected{% endif %}
-          {% if name not in smime_schluessel.FREIGEGEBEN %}disabled title="{{ smime_schluessel.SPERRGRUND.get(name, '') }}"{% endif %}>{{ t.titel }}{% if name not in smime_schluessel.FREIGEGEBEN %} — {{ smime_schluessel.SPERRGRUND.get(name, '') }}{% endif %}</option>
-        {% endfor %}
-      </select>
-      <span class="hint">Gilt für die nächste Bestellung bzw. Erneuerung, nicht für vorhandene Zertifikate. RSA 3072 ist ein stärkerer Schlüssel als RSA 2048. Bezugswege über CASTLE erzeugen weiterhin EC P-256.</span>
-    </div>
-  </div>
-  <div class="settings-row">
-    <label class="checkbox-label">
-      <input type="checkbox" id="auto-enroll" {% if s.SMIME_AUTO_ENROLL %}checked{% endif %}>
-      Automatisch bestellen, sobald ein Postfach für S/MIME aktiviert wird
-    </label>
-  </div>
-  <p class="hint" style="margin:0 0 4px">
-    Standard: aus. Bestellt wird über den Standardbezugsweg. Bereits versorgte
-    Postfächer werden übersprungen; ein Postfach, das schon ein gültiges
-    Zertifikat hat, löst nichts aus. Die Postfachseite nennt den Betrag vor
-    dem Speichern.
-  </p>
-  {# Einwilligung (einwilligung.py), bewusst und mit Umfang — Vorgabe aus.
-     Die Automatik gibt sie nicht stillschweigend mit. #}
-  <div class="settings-row">
-    <label class="checkbox-label">
-      <input type="checkbox" id="auto-enroll-einwilligung" {% if s.SMIME_AUTO_ENROLL_EINWILLIGUNG_AT %}checked{% endif %}>
-      Ich willige als Administrator ein: Das Gateway darf neu aktivierte
-      Postfächer lesen und im Namen der Inhaber bei der Zertifizierungsstelle
-      bestätigen
-    </label>
-  </div>
-  <p class="hint" style="margin:0 0 4px">
-    {% if s.SMIME_AUTO_ENROLL_EINWILLIGUNG_AT %}Erteilt am {{ s.SMIME_AUTO_ENROLL_EINWILLIGUNG_AT|ortsdatum }}. {% endif %}
-    Ohne diesen Haken fragt die Automatik jeden Postfachinhaber per Mail um
-    Zustimmung und bestellt erst danach — bei allen Anbietern.
-  </p>
-  <div style="margin-top:8px">
-    <button type="button" id="auto-enroll-btn" class="btn secondary"
-      data-wache="smime-schluesseltyp,auto-enroll,auto-enroll-weg,auto-enroll-einwilligung" data-wache-hinweis="auto-enroll-result"
-      onclick="speichereAutoEnroll()">Speichern</button>
-    <span id="auto-enroll-result"></span>
-  </div>
-
-  <div data-adv="smime" style="display:none">
-
-
-
-  </div>
 </div>
 
 <div class="settings-card" data-adv="smime" style="display:none">
@@ -337,344 +675,7 @@
   </div>
 </div>
 
-<div class="settings-card" id="portal">
-  <h3 style="margin-top:0;margin-bottom:4px">Secure Message Portal</h3>
-  <p class="hint" style="margin-bottom:12px">
-    Hat ein Empfänger einer <code>{{ s.ENC_TRIGGER or '#enc' }}</code>-Mail kein S/MIME-Zertifikat, wird die Mail
-    statt eines Unzustellbarkeitsberichts verschlüsselt im Portal abgelegt. Der Empfänger erhält einen Link;
-    die Entschlüsselung erfolgt ausschließlich im Browser (Schlüssel im URL-Fragment, nie am Server).
-  </p>
-  <div class="settings-row">
-    <label class="checkbox-label">
-      <input type="checkbox" id="portal-enabled"
-          {% if s.SECURE_PORTAL_ENABLED %}checked{% endif %}
-          onchange="document.getElementById('portal-optionen').style.display = this.checked ? '' : 'none'">
-      Mails für Empfänger ohne Zertifikat im Portal bereitstellen
-    </label>
-    <div class="settings-control" style="flex-basis:100%">
-      <span class="hint">Standard: aus — dann bekommt der Absender einen Unzustellbarkeitsbericht.
-        Das Portal ist kein Archiv: Die gesendete Mail bleibt in den Gesendeten Elementen, Antworten
-        aus dem Portal kommen per Mail ins Postfach, und beim ersten Öffnen erhält der Absender eine
-        Lesebestätigung.</span>
-    </div>
-  </div>
-  <div class="settings-row">
-    <label class="checkbox-label">
-      <input type="checkbox" id="enc-intern-normal"
-          {% if s.ENC_INTERN_NORMAL %}checked{% endif %}>
-      <code style="white-space:nowrap">{{ s.ENC_TRIGGER or '#enc' }}</code> an ausschließlich interne Empfänger normal zustellen
-    </label>
-    <div class="settings-control" style="flex-basis:100%">
-      <span class="hint">
-      Eingeschaltet stellt das Gateway Mails nur an interne Empfänger S/MIME-signiert, aber unverschlüsselt zu. Ausgeschaltet: Portal oder Abweisung. Mit auch externen Empfängern wird verschlüsselt; ist ein eigenes Postfach dabei, geht die Mail über das Portal. Standard: an. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#rein-interne-mails-signiert-nicht-verschlüsselt" target="_blank" rel="noopener">Mehr dazu</a>
-    </span>
-    </div>
-  </div>
-  <!-- Die folgenden Angaben wirken nur bei eingeschaltetem Portal. Sie
-       auszublenden spart nicht Platz, sondern eine Frage: Wer das Portal aus
-       hat, muss nicht entscheiden, wie lange Nachrichten dort liegen. -->
-  <div id="portal-optionen" {% if not s.SECURE_PORTAL_ENABLED %}style="display:none"{% endif %}>
-  <div data-adv="smime" style="display:none">
-  <div class="settings-row" style="margin-top:10px">
-    <label for="portal-base-url">Portal-Basis-URL</label>
-    <div class="settings-control">
-      <input type="url" id="portal-base-url" value="{{ s.SECURE_PORTAL_BASE_URL or '' }}"
-        placeholder="https://sig.example.com" style="width:320px">
-      <span class="hint">Öffentlich erreichbare Adresse dieses Gateways — wird für die Portal-Links verwendet.
-        Ohne Port angeben (extern lauscht 443, gemappt auf den internen Web-UI-Port).
-        Leer = automatisch aus Add-in-Basis-URL bzw. Hostnamen abgeleitet.</span>
-    </div>
-  </div>
-  <div class="settings-row" style="margin-top:10px">
-    <h3 style="margin:0 0 10px">Zugangscode (OTP)</h3>
-    <label class="checkbox-label" style="flex-basis:100%">
-      <input type="checkbox" id="portal-otp"
-          {% if s.SECURE_PORTAL_OTP is not false %}checked{% endif %}>
-      Beim Öffnen Zugangscode an das Empfänger-Postfach senden
-    </label>
-    <div class="settings-control" style="flex-basis:100%">
-      <span class="hint">Empfohlen (Standard: ein). Bindet das Lesen an aktuellen Postfachzugriff —
-        weitergeleitete Links oder Browser-Historie genügen dann nicht. Gleiches Modell wie
-        Microsoft Purview OME. Nach erfolgreicher Eingabe bleibt der Browser 24&nbsp;h freigeschaltet.</span>
-    </div>
-  </div>
-  <div class="settings-row" style="margin-top:10px">
-    <label for="portal-retention">Aufbewahrung (Tage)</label>
-    <div class="settings-control">
-      <input type="number" id="portal-retention" value="{{ s.SECURE_PORTAL_RETENTION_DAYS or 30 }}"
-        min="1" max="365" style="width:90px">
-      <span class="hint">Nach Ablauf werden Portal-Nachrichten endgültig gelöscht (täglicher Cleanup). Standard: 30.
-        Das Portal ist kein Archiv: Die gesendete Mail bleibt in den Gesendeten Elementen des Absenders,
-        Antworten aus dem Portal kommen per Mail in sein Postfach.</span>
-    </div>
-  </div>
-  <div class="settings-row" style="margin-top:10px">
-    <label for="portal-brand-name">Firmenname (Branding)</label>
-    <div class="settings-control">
-      <input type="text" id="portal-brand-name" value="{{ s.PORTAL_BRAND_NAME or '' }}"
-        placeholder="z.B. Max Mustermann IT-Beratung" style="width:320px">
-      <span class="hint">Erscheint in den Mails an Portal-Empfänger und im Portal-Kopf,
-        damit der Empfänger erkennt, von wem die Nachricht stammt.</span>
-    </div>
-  </div>
-  <div class="settings-row" style="margin-top:10px">
-    <label>Firmenlogo (Branding)</label>
-    <div class="settings-control">
-      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-        <img id="portal-logo-preview" src="/portal/logo" alt=""
-          class="portal-logo-preview"
-          style="max-height:44px;max-width:200px;border:1px solid #e2e8f0;border-radius:6px;
-                 padding:4px 8px;display:none">
-        <input type="file" id="portal-logo-file" aria-label="Logo-Datei" accept="image/png,image/jpeg,image/gif" style="display:none"
-          onchange="uploadPortalLogo(this)">
-        <button class="btn secondary btn-sm" type="button"
-          onclick="document.getElementById('portal-logo-file').click()">Logo hochladen…</button>
-        <button class="btn danger btn-sm" type="button" id="portal-logo-remove"
-          style="display:none" onclick="removePortalLogo()">Entfernen</button>
-        <span id="portal-logo-result" class="fortschritt" hidden></span>
-      </div>
-      {# Der Knopf darunter gilt für Firmenname und Aufbewahrungsdauer; nur das
-         Logo speichert beim Hochladen selbst (eigener Endpunkt). Deshalb steht
-         der Hinweis am Logo, nicht als allgemeine Ansage für die ganze Karte. #}
-      <span class="hint">PNG, JPEG oder GIF, max. 512&nbsp;KB. Wird in den Benachrichtigungs- und
-        Zugangscode-Mails sowie im Portal-Kopf angezeigt. Das Logo ist öffentlich unter
-        <code>/portal/logo</code> abrufbar. Hochladen und Entfernen wirken sofort — der
-        Speichern-Knopf unten gilt für die übrigen Felder.</span>
-    </div>
-  </div>
-  </div>
-    </div><!-- /portal-optionen -->
-
-  <div class="actions" style="margin-top:14px">
-    <button class="btn secondary" id="smime-portal-btn" data-wache-label="Secure Message Portal" data-wache="portal-enabled,enc-intern-normal,portal-base-url,portal-retention,portal-otp,portal-brand-name"
-            data-wache-hinweis="smime-portal-btn-result"
-            onclick="smime_portalSpeichern()">Speichern</button>
-    <span id="smime-portal-btn-result" style="font-size:12px;margin-left:8px"></span>
-  </div>
-</div>
-
-<div class="settings-card">
-  <h3 style="margin-top:0;margin-bottom:12px">Automatische S/MIME-Regeln</h3>
-
-  <div>
-    <p class="hint" style="margin-bottom:12px">
-      Ausgehende Mails automatisch verschlüsseln oder (nicht) signieren, je nach Absender und/oder Empfänger, zusätzlich zu den Betreff-Triggern. Adresse: exakte E-Mail oder <code>@example.com</code>; leer = alle. Priorität: Betreff-Trigger &gt; „Nicht signieren“ &gt; „Signieren“. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#smime-regeln" target="_blank" rel="noopener">Mehr dazu</a>
-    </p>
-    <div class="preview-hinweis" style="margin:0 0 12px" data-ausblendbar="smime-regeln-erprobt">
-      <strong>Noch nicht im Betrieb erprobt.</strong> Eine Regel entscheidet mit,
-      ob eine Nachricht verschlüsselt hinausgeht — greift sie anders als gedacht,
-      betrifft das echte Post. Fang mit einer einzelnen Regel und einer eigenen
-      Adresse an und sieh im Protokoll nach, bevor du sie auf den ganzen
-      Schriftverkehr anwendest.
-    </div>
-    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:8px">
-      <table class="kv-table" style="table-layout:fixed;min-width:560px;width:100%">
-        <colgroup>
-          <col style="width:140px"><col style="width:160px"><col style="width:160px"><col style="width:180px"><col style="width:40px">
-        </colgroup>
-        <thead>
-          <tr>
-            <th>Aktion</th>
-            <th>Absender (optional)</th>
-            <th>Empfänger (optional)</th>
-            <th>Bedingung</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody id="smime-rules-tbody"></tbody>
-      </table>
-    </div>
-    <div id="smime-rules-empty" class="hint" style="display:none;margin-bottom:8px">Keine Regeln definiert.</div>
-    <button class="btn secondary btn-sm" type="button" onclick="addSmimeRule()">+ Regel hinzufügen</button>
-    <div class="actions" style="margin-top:10px">
-      <button class="btn secondary" id="smime-rules-btn" data-wache-container="#smime-rules-tbody" data-wache-hinweis="smime-rules-result" onclick="saveSmimeRules()">Speichern</button>
-      <span id="smime-rules-result" style="font-size:12px;margin-left:8px"></span>
-    </div>
-  </div>
-
-</div>
-
-<div class="settings-card" id="addin">
-  <h3 style="margin-top:0;margin-bottom:12px">Add-in: S/MIME-Optionen für Nutzer</h3>
-  <p class="hint" style="margin:0 0 8px">Hier legst du fest, was für Nutzer standardmäßig gilt und was sie im Aufgabenbereich „S/MIME-Optionen“ selbst ändern dürfen. „Alle Mails standardmäßig verschlüsseln“ gibt es nur mit eingeschaltetem Portal: Dorthin gehen Mails an Empfänger ohne Zertifikat.</p>
-  <div class="settings-row">
-    <label class="checkbox-label">
-      <input type="checkbox" id="smime-opt-aktiv" data-schalter="SMIME_OPT_AKTIV" onchange="smimeOptionUmschalten(this, 'SMIME_OPT_AKTIV')" {% if s.SMIME_OPT_AKTIV %}checked{% endif %}>
-      Optionen für Nutzer einschalten
-      <span id="smime-opt-aktiv-result" style="font-size:12px;margin-left:8px"></span>
-    </label>
-  </div>
-  <div class="settings-row" data-smime-opt>
-    <label class="checkbox-label">
-      <input type="checkbox" id="smime-opt-signieren" data-schalter="SMIME_OPT_SIGNIEREN" onchange="smimeOptionUmschalten(this, 'SMIME_OPT_SIGNIEREN')" {% if s.SMIME_OPT_SIGNIEREN %}checked{% endif %}>
-      Alle Mails standardmäßig signieren
-      <span id="smime-opt-signieren-result" style="font-size:12px;margin-left:8px"></span>
-    </label>
-  </div>
-  <div class="settings-row" data-smime-opt style="margin-left:22px">
-    <label class="checkbox-label">
-      <input type="checkbox" id="smime-opt-signieren-aendern" data-schalter="SMIME_OPT_SIGNIEREN_AENDERN" onchange="smimeOptionUmschalten(this, 'SMIME_OPT_SIGNIEREN_AENDERN')" {% if s.SMIME_OPT_SIGNIEREN_AENDERN %}checked{% endif %}>
-      Nutzer dürfen das selbst ändern
-      <span id="smime-opt-signieren-aendern-result" style="font-size:12px;margin-left:8px"></span>
-    </label>
-  </div>
-  <div class="settings-row" data-smime-opt>
-    <label class="checkbox-label">
-      <input type="checkbox" id="smime-opt-hinweis" data-schalter="SMIME_OPT_HINWEIS" onchange="smimeOptionUmschalten(this, 'SMIME_OPT_HINWEIS')" {% if s.SMIME_OPT_HINWEIS %}checked{% endif %}>
-      Zertifikatshinweis einblenden
-      <span id="smime-opt-hinweis-result" style="font-size:12px;margin-left:8px"></span>
-    </label>
-  </div>
-  <div class="settings-row" data-smime-opt style="margin-left:22px">
-    <label class="checkbox-label">
-      <input type="checkbox" id="smime-opt-hinweis-aendern" data-schalter="SMIME_OPT_HINWEIS_AENDERN" onchange="smimeOptionUmschalten(this, 'SMIME_OPT_HINWEIS_AENDERN')" {% if s.SMIME_OPT_HINWEIS_AENDERN %}checked{% endif %}>
-      Nutzer dürfen das selbst ändern
-      <span id="smime-opt-hinweis-aendern-result" style="font-size:12px;margin-left:8px"></span>
-    </label>
-  </div>
-  <p class="hint" style="margin:0 0 8px">Ausgeschaltet gilt das bisherige Verhalten: Alle Mails werden signiert, kein Hinweis.</p>
-  <div class="settings-row">
-    <label class="checkbox-label">
-      <input type="checkbox" id="senden-pruefung" data-schalter="SENDEN_PRUEFUNG_AKTIV" onchange="smimeOptionUmschalten(this, 'SENDEN_PRUEFUNG_AKTIV')" {% if s.SENDEN_PRUEFUNG_AKTIV %}checked{% endif %}>
-      Signatur beim Senden noch einmal prüfen
-      <span id="senden-pruefung-result" style="font-size:12px;margin-left:8px"></span>
-    </label>
-  </div>
-  <p class="hint" style="margin:0 0 8px">Ändern sich nach dem Einfügen die Empfänger so, dass eine andere Signatur gilt, tauscht das Add-in sie beim Senden aus. Gesendet wird immer. Gehört zu „Signatur automatisch einfügen“, läuft aber über dieses Add-in. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#add-in-senden-und-smime" target="_blank" rel="noopener">Grenzen</a></p>
-  <p class="hint" id="smime-ereignisse" style="margin:0 0 8px">Ereignisse des Add-ins heute: wird geladen …</p>
-  <p class="hint" style="margin:8px 0 0">Das Add-in „S/MIME-Optionen“ stellst du im <a href="/setup#addin-senden">Einrichtungsassistenten</a> bereit.</p>
-</div>
-
-<div class="settings-card" id="schluesselablage">
-  <h3 style="margin-top:0;margin-bottom:12px">Schlüsselablage</h3>
-
-  {# Ohne eingetragenen Vault unter Erweitert — für den einfachen Fall (lokale,
-     verschlüsselte Schlüssel) ist er nicht nötig. Eingetragen bleibt er sichtbar. #}
-  <div {% if not s.KEYVAULT_URL %}data-adv="smime" style="display:none"{% endif %}>
-  <h3 style="margin-top:0;margin-bottom:8px">Azure Key Vault</h3>
-  <p class="hint" style="margin-bottom:10px">
-    S/MIME-Schlüssel in Azure Key Vault ablegen (optional); signiert wird dann über Azure. Dorthin kommt ein Schlüssel erst, wenn du ihn auf der <a href="/smime">S/MIME-Seite</a> migrierst, und auslesen lässt er sich danach nicht mehr. Ob eine Kopie auf dem Gateway bleibt, bestimmt der Modus.
-  </p>
-  <p class="hint" style="margin-bottom:10px">Kosten Key Vault: ~0,03&nbsp;€ / 10.000 Operationen (Standard-Tier).</p>
-  <div class="settings-row">
-    <label for="kv-url">Key Vault URL</label>
-    <div class="settings-control">
-      <input type="url" id="kv-url" value="{{ s.KEYVAULT_URL }}"
-        placeholder="https://myvault.vault.azure.net" style="width:340px">
-      <span class="hint">Leer lassen um lokale Schlüsseldateien zu verwenden</span>
-    </div>
-  </div>
-  <!-- Der Einzug richtet die Knoepfe an der Beschriftungsspalte aus. Ein
-       festes margin-left:200px schöbe sie auf schmalen Schirmen ueber den
-       Rand. Als schrumpfender Platzhalter bleibt die Ausrichtung breit
-       erhalten und faellt schmal weg. -->
-  <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">
-    <div style="flex:0 1 200px;min-width:0"></div>
-    <button type="button" class="btn secondary btn-sm" onclick="testKvUrl()">Verbindung testen</button>
-    <button id="kv-url-btn" data-wache="kv-url" type="button" class="btn secondary" onclick="saveKvUrl()">Speichern</button>
-  </div>
-  <div id="kv-url-result" style="margin-top:6px;margin-left:200px;display:none"></div>
-  </div>
-
-  <div data-adv="smime" style="display:none">
-  <div class="settings-row" style="margin-top:14px">
-    <label style="font-size:13px;font-weight:500;padding-top:4px">Key Vault Modus</label>
-    <div class="settings-control" id="kv-mode-box">
-      <label style="display:flex;align-items:flex-start;gap:8px;margin-bottom:8px;cursor:pointer">
-        <input type="radio" name="kv-key-mode" value="fallback" style="margin-top:3px;flex-shrink:0"
-          {% if s.KV_KEY_MODE != 'strict' %}checked{% endif %}>
-        <span>
-          <strong>Mit Sicherung (empfohlen)</strong><br>
-          <span class="hint">Beim Migrieren bleibt eine Kopie des Schlüssels auf dem Gateway (<code>key.pem.bak</code>).
-          Verschlüsselt ist sie nur, wenn der Schlüssel es beim Migrieren schon war. Fällt der Key Vault aus,
-          signiert das Gateway mit der Kopie weiter.</span>
-        </span>
-      </label>
-      <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer">
-        <input type="radio" name="kv-key-mode" value="strict" style="margin-top:3px;flex-shrink:0"
-          {% if s.KV_KEY_MODE == 'strict' %}checked{% endif %}>
-        <span>
-          <strong>Strikt, ohne Kopie</strong><br>
-          <span class="hint">Beim Migrieren wird der Schlüssel auf dem Gateway gelöscht, er liegt dann nur in Azure.
-          Fällt der Key Vault aus, werden Mails nicht signiert. Kopien aus früheren Migrationen löscht das
-          Umschalten nicht.</span>
-        </span>
-      </label>
-      <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
-        <button type="button" class="btn secondary" id="kv-mode-btn" data-wache-container="#kv-mode-box" data-wache-hinweis="kv-mode-result" onclick="saveKvMode()">Speichern</button>
-        <span id="kv-mode-result" style="font-size:12px;display:none"></span>
-      </div>
-    </div>
-  </div>
-  </div>
-
-  {# Verschlüsselung ruhender Schlüssel ist sicherheitsrelevant und gehört NICHT
-     hinter „erweitert": ein aktivierter Schalter ohne Passwort speichert die
-     Schlüssel unverschlüsselt. Deshalb immer sichtbar (der Hinweis unten macht
-     den tatsächlichen Zustand ehrlich). #}
-  <div>
-  <div style="border-top:1px solid #f0f0f0;margin:16px 0 14px"></div>
-
-  <div class="settings-row">
-    <label class="checkbox-label" style="padding-top:6px">
-      <input type="checkbox" id="smime-key-encrypt"
-        {% if s.SMIME_KEY_ENCRYPT is not false %}checked{% endif %}
-        onchange="toggleKeyEncrypt(this.checked)">
-      Private Keys verschlüsseln
-      <span id="key-encrypt-result" style="display:none;font-size:12px;margin-left:8px"></span>
-      {% if s.SMIME_KEY_ENCRYPT is not false and not s.SMIME_KEY_PASSWORD %}
-      <span style="display:block;font-weight:400;font-size:11px;color:#92400e;
-                   background:#fffbeb;border:1px solid #fde68a;border-radius:4px;
-                   padding:4px 7px;margin-top:5px">
-        <strong>Noch nicht wirksam:</strong> ohne Passwort werden die Schlüssel
-        unverschlüsselt gespeichert.
-      </span>
-      {% endif %}
-    </label>
-    <div class="settings-control" id="smime-key-password-wrap"
-      {% if s.SMIME_KEY_ENCRYPT is false %}style="display:none"{% endif %}>
-      {% if s.SMIME_KEY_PASSWORD %}
-      <div id="smime-key-pw-status" style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
-        <span style="color:#555;font-size:13px">Passwort gesetzt</span>
-        <button type="button" class="btn secondary btn-sm" onclick="showSmimeKeyPwForm()">Ändern</button>
-      </div>
-      {% endif %}
-      <div id="smime-key-pw-form" {% if s.SMIME_KEY_PASSWORD %}style="display:none"{% endif %}>
-        {% if s.SMIME_KEY_PASSWORD %}
-        <div class="settings-row">
-          <label for="smime-key-password-old">Aktuelles Passwort</label>
-          <div class="pw-wrap"><input type="password" id="smime-key-password-old" aria-label="Aktuelles Passwort" placeholder="Aktuelles Passwort" style="width:260px"><button type="button" class="pw-eye" tabindex="-1" onmousedown="showPw('smime-key-password-old')" onmouseup="hidePw('smime-key-password-old')" onmouseleave="hidePw('smime-key-password-old')" ontouchstart="event.preventDefault();showPw('smime-key-password-old')" ontouchend="hidePw('smime-key-password-old')">&#128065;</button></div>
-        </div>
-        {% endif %}
-        <div class="settings-row">
-          <label for="smime-key-password">Neues Passwort</label>
-          <div class="pw-wrap"><input type="password" id="smime-key-password" aria-label="Neues Passwort" placeholder="Neues Passwort" style="width:260px" oninput="checkKeyPasswords()"><button type="button" class="pw-eye" tabindex="-1" onmousedown="showPw('smime-key-password')" onmouseup="hidePw('smime-key-password')" onmouseleave="hidePw('smime-key-password')" ontouchstart="event.preventDefault();showPw('smime-key-password')" ontouchend="hidePw('smime-key-password')">&#128065;</button></div>
-        </div>
-        <div class="settings-row">
-          <label for="smime-key-password2">Passwort bestätigen</label>
-          <div class="pw-wrap"><input type="password" id="smime-key-password2" aria-label="Passwort bestätigen" placeholder="Passwort bestätigen" style="width:260px" oninput="checkKeyPasswords()"><button type="button" class="pw-eye" tabindex="-1" onmousedown="showPw('smime-key-password2')" onmouseup="hidePw('smime-key-password2')" onmouseleave="hidePw('smime-key-password2')" ontouchstart="event.preventDefault();showPw('smime-key-password2')" ontouchend="hidePw('smime-key-password2')">&#128065;</button></div>
-        </div>
-        <span id="key-pw-mismatch" style="color:#dc2626;font-size:12px;display:none">Passwörter stimmen nicht überein.</span>
-        <!-- Die Rückmeldung zum Neuverschlüsseln gehört hierher, nicht an den
-             Seitenanfang: Sie nennt, welche Schlüssel betroffen waren. -->
-        <div id="key-pw-result" style="display:none;margin-top:8px"></div>
-        {% if s.SMIME_KEY_PASSWORD %}
-        <div style="display:flex;gap:6px;margin-top:6px">
-          <button id="key-pw-btn" data-wache-label="Schlüsselpasswort" data-wache="smime-key-password-old,smime-key-password,smime-key-password2" type="button" class="btn secondary" onclick="saveSmimeKeyPassword()">Speichern</button>
-          <button type="button" class="btn secondary" onclick="hideSmimeKeyPwForm()">Abbrechen</button>
-        </div>
-        {% else %}
-        <div id="smime-key-pw-save-wrap" style="margin-top:6px;display:none">
-          <button id="key-pw-btn" data-wache-label="Schlüsselpasswort" data-wache="smime-key-password-old,smime-key-password,smime-key-password2" type="button" class="btn secondary" onclick="saveSmimeKeyPassword()">Speichern</button>
-        </div>
-        {% endif %}
-      </div>
-      <span class="hint" style="margin-top:4px;display:block">AES-256 — schützt gespeicherte private Schlüssel auf dem Host</span>
-    </div>
-  </div>
-  </div>
-</div>
-
+{% include "_bezugswege.html" %}
 <script>
 
 // Liefert true/false zurueck — wer eine Speicherwache benutzt, muss wissen, ob
@@ -893,9 +894,9 @@ async function speichereAutoEnroll() {
   // es geschieht beim Aktivieren eines Postfachs. Ohne Beleg lehnt die
   // Zertifizierungsstelle jede Bestellung ab, und zwar erst im Lauf.
   if (an && !weg) {
-    // Die Automatik bestellt über den Standardbezugsweg — ohne ihn liefe sie
+    // Die Automatik bestellt über den gewählten Weg — ohne ihn liefe sie
     // ins Leere (Server: „kein Bezugsweg gewählt“), und zwar erst beim Aktivieren.
-    wacheFertig('auto-enroll-btn', false, 'Erst einen Standardbezugsweg wählen');
+    wacheFertig('auto-enroll-btn', false, 'Erst einen Weg wählen, der selbst bestellt');
     return;
   }
   const gewaehlt = sel ? sel.options[sel.selectedIndex] : null;
@@ -1040,10 +1041,20 @@ async function saveKvUrl() {
   });
 }
 
-document.addEventListener('DOMContentLoaded', function() {
-  updateSubjectPreview();
-  _initAdv('smime');
-});
+document.addEventListener('DOMContentLoaded', updateSubjectPreview);
+
+// Ein Verweis auf eine Stelle unter „Erweiterte Einstellungen“ (z. B. #enc-trigger) schaltet sie ein:
+// Zu einem ausgeblendeten Ziel springt der Browser nicht.
+function erweitertesZielZeigen() {
+  let ziel = null;
+  try { ziel = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) { return; }
+  const bereich = ziel && ziel.closest('[data-adv="smime"]');
+  if (!bereich || bereich.getClientRects().length) return;
+  document.getElementById('adv-cb-smime').click();
+  ziel.scrollIntoView();
+}
+document.addEventListener('DOMContentLoaded', erweitertesZielZeigen);
+window.addEventListener('hashchange', erweitertesZielZeigen);
 
 async function smimeOptionUmschalten(cb, schluessel) {
   var wert = cb.checked;
@@ -1052,12 +1063,12 @@ async function smimeOptionUmschalten(cb, schluessel) {
     SMIME_OPT_SIGNIEREN: function () { return { SMIME_OPT_SIGNIEREN: wert }; },
     SMIME_OPT_SIGNIEREN_AENDERN: function () { return { SMIME_OPT_SIGNIEREN_AENDERN: wert }; },
     SMIME_OPT_HINWEIS: function () { return { SMIME_OPT_HINWEIS: wert }; },
-    SMIME_OPT_HINWEIS_AENDERN: function () { return { SMIME_OPT_HINWEIS_AENDERN: wert }; },
-    SENDEN_PRUEFUNG_AKTIV: function () { return { SENDEN_PRUEFUNG_AKTIV: wert }; }
+    SMIME_OPT_HINWEIS_AENDERN: function () { return { SMIME_OPT_HINWEIS_AENDERN: wert }; }
   }[schluessel]();
   if (!await savePartial(patch, cb.id + '-result')) {
     cb.checked = !cb.checked;
   }
+  if (schluessel === 'SMIME_OPT_AKTIV') document.getElementById('smime-opt-mehr').style.display = cb.checked ? '' : 'none';
 }
 
 // Zähler der Add-in-Ereignisse: Die Null ist die Meldung — die Zeile steht immer da, mit Bezugsgröße.

@@ -25,6 +25,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 import config
 import settings_store
 import signature_engine
+import texte
 from signature_engine import name_reserviert as _name_reserviert  # lokale „import signature_engine“ in Routen überdecken den Modulnamen
 
 from webui.deps import (
@@ -142,7 +143,7 @@ def _vorlagenverweise_umbenennen(alt: str, neu: str) -> dict:
 
 
 def _anzahl_postfaecher(n: int) -> str:
-    return f"{n:,}".replace(",", ".") + (" Postfach" if n == 1 else " Postfächer")
+    return f"{n:,}".replace(",", ".") + " " + texte.wort(n, "Postfach", "Postfächer")
 
 
 def _verwendung(name: str) -> list[str]:

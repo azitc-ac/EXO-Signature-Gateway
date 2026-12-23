@@ -32,7 +32,10 @@ class CastleAcmeBackend(CABackend):
         return "castle_acme"
 
     def get_label(self) -> str:
-        return "CASTLE Platform (ACME RFC 8823 — vollautomatisch)"
+        return "CASTLE (kostenlos, automatisch)"
+
+    def get_kurzname(self) -> str:
+        return "CASTLE"
 
     def can_auto_renew(self) -> bool:
         return True
@@ -118,7 +121,10 @@ class CastleAcmeStagingBackend(CastleAcmeBackend):
         return "castle_acme_staging"
 
     def get_label(self) -> str:
-        return "CASTLE Platform — TESTSERVER (keine gültigen Zertifikate)"
+        return "CASTLE-Testserver (keine gültigen Zertifikate)"
+
+    def get_kurzname(self) -> str:
+        return "CASTLE (Test)"
 
     def ist_testumgebung(self, user_config: dict) -> bool:
         return True

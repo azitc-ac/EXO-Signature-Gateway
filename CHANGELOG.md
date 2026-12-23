@@ -5,6 +5,17 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.108 — 2026-12-23 — S/MIME-Seiten: Ablauf auf einen Blick, klare Wege zum Zertifikat
+
+- Die Liste unter S/MIME zeigt je Postfach, bis wann das Zertifikat gilt. Postfächer, bei denen etwas zu tun ist, stehen oben.
+- Zu jedem Bezugsweg steht ein Satz, was er kostet und ob Empfänger dem Aussteller erst vertrauen müssen. Testserver und das eigene DigiCert-Konto findest du unter „Erweiterte Einstellungen“. Ein eingestellter Weg bleibt.
+- Bezugsweg und Schalter je Postfach speichern sofort. Bevor eine automatische Erneuerung Geld kostet, fragt das Gateway nach. „Massenoperation“ heißt jetzt „Zertifikate für mehrere Postfächer bestellen“.
+- Einstellungen → S/MIME beginnt mit Zertifikat, Schlüsselablage, Signieren und Portal. Betreff-Vermerke, die Kürzel im Betreff, Schlüsseltyp, Regeln und Aussteller stehen unter „Erweiterte Einstellungen“.
+- Firmenname und Logo stehen direkt beim Portal. Die Seiten für Empfänger und Postfachinhaber nennen die Firma, ohne Eintrag nennt das Portal den Namen des Gateways.
+- „Signatur beim Senden noch einmal prüfen“ steht jetzt unter Einstellungen → Signatur → Erweiterte Einstellungen.
+
+**Zu tun:** Nichts.
+
 ## v1.17.107 — 2026-12-23 — Signatur-Editor leichter zu bedienen
 
 - „Neue Vorlage“ beginnt mit einem fertigen Beispiel, das du anpasst: „Mit Logo“, „Kompakt“ oder „Minimal“, auch für Banner und Disclaimer. „Leer“ gibt es weiter.

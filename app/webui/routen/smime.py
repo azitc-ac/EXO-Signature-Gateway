@@ -35,6 +35,7 @@ from fastapi import (
 )
 from fastapi.responses import HTMLResponse, JSONResponse
 
+import portal_store
 import settings_store
 import smime_store as _smime_store
 
@@ -135,6 +136,32 @@ async def api_smime_set_default(cert_email: str, slot_id: str, user: str = Depen
     return JSONResponse({"ok": True})
 
 
+def _zertifikat_stand(email: str, certs: list[dict]) -> dict:
+    """Zustand des Postfachs in einem Satz für die zugeklappte Zeile: {art, text, rang}. Kleiner Rang = dringender.
+
+    Maßgeblich ist das Zertifikat, mit dem signiert wird: der Standard, oder wenn er ausfällt das, worauf
+    das Signieren ausweicht (`get_signing_paths` mit denselben Bedingungen)."""
+    import smime_store
+    import texte
+    if not certs:
+        return {"art": "kein", "text": "kein Zertifikat", "rang": 2}
+    c = next((x for x in certs if x.get("is_default")), certs[0])
+    if len(certs) > 1 and (c.get("error") or c.get("widerrufen") or c.get("expired")):
+        pfade = smime_store.get_signing_paths(email, allow_backup=True, nur_unwiderrufen=True, nur_gueltig=True)
+        c = next((x for x in certs if pfade and x.get("slot_id") == pfade[0].parent.name), c)
+    if c.get("error"):
+        return {"art": "fehler", "text": "nicht lesbar", "rang": 0}
+    if c.get("widerrufen"):
+        return {"art": "fehler", "text": "widerrufen", "rang": 0}
+    if c.get("expired"):
+        return {"art": "fehler", "text": "abgelaufen", "rang": 0}
+    if c.get("warning"):
+        tage = c.get("days_left") or 0
+        wann = f"in {texte.zahl(tage, 'Tag', 'Tagen')}" if tage else "in weniger als einem Tag"
+        return {"art": "warnung", "text": f"läuft {wann} ab", "rang": 1}
+    return {"art": "ok", "text": f"gültig bis {c.get('expiry', '–')}", "rang": 3}
+
+
 @router.get("/smime", response_class=HTMLResponse)
 async def smime_page_v2(request: Request, user: str = Depends(_require_admin)):
     import smime_store
@@ -155,6 +182,9 @@ async def smime_page_v2(request: Request, user: str = Depends(_require_admin)):
     smime_from_certs = {c["email"] for c in smime_store.list_certs()}
     all_emails = sorted(smime_from_config | smime_from_certs)
     smime_users = [{"email": email, "certs": smime_store.list_user_certs(email)} for email in all_emails]
+    for u in smime_users:
+        u["stand"] = _zertifikat_stand(u["email"], u["certs"])
+    smime_users.sort(key=lambda u: (u["stand"]["rang"], u["email"]))      # Handlungsbedarf zuerst
     acme_orders = {em: _acme_state.get_order(em) for em in all_emails if _acme_state.get_order(em)}
     # Enrich certs with next_renewal date (expiry − FIRST renewal threshold).
     # Erste = größte: der Scheduler löst bei ≤30 Tagen aus, nicht bei 1 (mit
@@ -201,10 +231,12 @@ async def smime_page_v2(request: Request, user: str = Depends(_require_admin)):
         c.get("has_local_key")
         for u in smime_users for c in u["certs"]
     )
+    backends = [{**b, "satz": _ca.weg_satz(b)} for b in await _ca.list_backends_aktuell()]
     return templates.TemplateResponse(
         request=request, name="smime.html",
         context={
             "smime_users": smime_users,
+            "weg_gruppen": _ca.weg_gruppen(backends),
             "widerruf_gruende": {k: v[1] for k, v in __import__("acme_state").WIDERRUF_GRUENDE.items()},
             "ca_user_config": settings_store.get("CA_USER_CONFIG") or {},
             "einwilligungen": {em: __import__("einwilligung").zustand(em) for em in all_emails},
@@ -217,7 +249,7 @@ async def smime_page_v2(request: Request, user: str = Depends(_require_admin)):
             # im Template `ca_cfg.get('backend','assisted_manual')` zu wiederholen.
             "wege": {em: _ca.bezugsweg((settings_store.get("CA_USER_CONFIG") or {}).get(em))
                      for em in all_emails},
-            "backends": await _ca.list_backends_aktuell(),
+            "backends": backends,
             "recipient_certs": smime_store.list_recipient_certs(),
             # Zertifikate, deren Aussteller nicht auf eine bekannte Wurzel
             # zurueckzufuehren ist. Sie sind NICHT im Bestand — an diese
@@ -497,7 +529,7 @@ async def smime_selfservice_page(token: str, request: Request):
     current_cert = next((c for c in certs if c.get("is_default")), certs[0] if certs else None)
     return templates.TemplateResponse(
         request=request, name="smime_selfservice.html",
-        context={"email": email, "token": token, "current_cert": current_cert},
+        context={"email": email, "token": token, "current_cert": current_cert, "firma": portal_store.firmenname()},
     )
 
 
@@ -650,7 +682,7 @@ async def api_einwilligung(request: Request, email: str, user: str = Depends(_re
 
 def _einwilligung_seite(request: Request, zustand: str, **werte) -> HTMLResponse:
     return templates.TemplateResponse(request=request, name="einwilligung.html",
-                                      context={"zustand": zustand, **werte})
+                                      context={"zustand": zustand, "firma": portal_store.firmenname(), **werte})
 
 
 @router.get("/einwilligung/{token}", response_class=HTMLResponse)
@@ -663,7 +695,7 @@ async def einwilligung_seite(request: Request, token: str):
     if not a:
         return _einwilligung_seite(request, "ungueltig")
     try:
-        ca = _ca.get_backend(a.get("anbieter", "")).get_label()
+        ca = _ca.get_backend(a.get("anbieter", "")).get_kurzname()
     except Exception:                                     # noqa: BLE001
         ca = a.get("anbieter", "")
     return _einwilligung_seite(request, "frage", token=token, email=a["email"], ca=ca)
@@ -687,7 +719,7 @@ async def einwilligung_antwort(request: Request, token: str):
     if antwort == "ja" and not beide:
         # Link NICHT verbrauchen — Formular erneut, mit Hinweis.
         try:
-            ca = _ca.get_backend(vorab.get("anbieter", "")).get_label()
+            ca = _ca.get_backend(vorab.get("anbieter", "")).get_kurzname()
         except Exception:                                 # noqa: BLE001
             ca = vorab.get("anbieter", "")
         return _einwilligung_seite(request, "frage", token=token, email=vorab["email"], ca=ca,
@@ -726,13 +758,17 @@ async def erneuerung_abwahl_seite(request: Request, token: str):
     (erneuerung_vorankuendigung.py). ⚠️ GET ändert nichts — Mail-Scanner öffnen
     Links vorab; abgeschaltet wird nur per POST."""
     import erneuerung_vorankuendigung as ev
+    import ca_backends as _ca
     e = ev.abwahl_lesen(token)
+    # Kurzer Name des Wegs, der bestellt; die Ankündigung trägt die lange Beschriftung mit Preis und Umgebung.
+    anbieter = (_ca.get_backend(_ca.bezugsweg((settings_store.get("CA_USER_CONFIG") or {}).get(e["email"]))).get_kurzname()
+                if e and e.get("anbieter") else "")
     if not e:
         return templates.TemplateResponse(request=request, name="erneuerung_abwahl.html",
-                                          context={"zustand": "ungueltig"})
+                                          context={"zustand": "ungueltig", "firma": portal_store.firmenname()})
     return templates.TemplateResponse(request=request, name="erneuerung_abwahl.html", context={
         "zustand": "frage", "token": token, "email": e["email"], "ablauf": e.get("ablauf", ""),
-        "ab": e.get("bestellung_ab", ""), "anbieter": e.get("anbieter", "")})
+        "ab": e.get("bestellung_ab", ""), "anbieter": anbieter, "firma": portal_store.firmenname()})
 
 
 @router.post("/erneuerung/abwahl/{token}", response_class=HTMLResponse)
@@ -741,7 +777,7 @@ async def erneuerung_abwahl(request: Request, token: str):
     import erneuerung_vorankuendigung as ev
     e = ev.abwahl_ausfuehren(token)
     return templates.TemplateResponse(request=request, name="erneuerung_abwahl.html", context={
-        "zustand": "abgeschaltet" if e else "ungueltig", "email": (e or {}).get("email", "")})
+        "zustand": "abgeschaltet" if e else "ungueltig", "email": (e or {}).get("email", ""), "firma": portal_store.firmenname()})
 
 
 @router.post("/api/smime/keyvault/migrate/{email}")

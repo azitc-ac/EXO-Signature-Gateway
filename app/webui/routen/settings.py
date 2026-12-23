@@ -320,6 +320,7 @@ async def settings_smime_page(request: Request, user: str = Depends(_require_adm
         request=request, name="settings_smime.html",
         context={
             "enroll_wege": wege,
+            "weg_gruppen": ca_backends.weg_gruppen(wege),
             "s": settings_store.public_view(),
             "active": "settings-smime",
             "saved": request.query_params.get("saved"),

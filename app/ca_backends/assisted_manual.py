@@ -19,7 +19,7 @@ class AssistedManualBackend(CABackend):
         return "assisted_manual"
 
     def get_label(self) -> str:
-        return "Assistiert manuell (z.B. Actalis Free S/MIME)"
+        return "Selbst besorgen und hochladen"
 
     def can_auto_renew(self) -> bool:
         return False

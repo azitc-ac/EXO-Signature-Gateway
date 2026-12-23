@@ -61,7 +61,7 @@ def test_der_schalter_steht_ueber_der_karte_die_er_steuert():
         ("settings.html", "benachrichtigungen",
          '<div class="settings-card" id="benachrichtigungen">'),
         ("settings_signature.html", "sig", '<div class="settings-card">'),
-        ("settings_smime.html", "smime", '<div class="settings-card" id="smime">'),
+        ("settings_smime.html", "smime", '<div class="settings-card" id="auto-enroll-card">'),
     ]
     for name, kennung, karten_anker in FAELLE:
         q = (VORLAGEN / name).read_text("utf-8")

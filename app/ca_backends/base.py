@@ -12,6 +12,10 @@ class CABackend(ABC):
     def get_label(self) -> str:
         """Human-readable label for UI."""
 
+    def get_kurzname(self) -> str:
+        """Name ohne Zusätze (Preis, Umgebung, Verfahren) für Seiten, die Postfachinhaber lesen."""
+        return self.get_label()
+
     @abstractmethod
     def can_auto_renew(self) -> bool:
         """True if this backend supports fully automated renewal without user action."""

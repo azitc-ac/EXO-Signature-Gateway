@@ -67,7 +67,7 @@
         <button onclick="exportOeffnen()" type="button" id="export-knopf"
                 title="Ausgewählte Vorlagen als ZIP herunterladen (zum Import in ein anderes Gateway)">Exportieren …</button>
         {% if not usermail_key and current_template != 'default' %}
-        <button class="aktion-loeschen" onclick="deleteTemplate({{ current_template|tojson|forceescape }})"
+        <button class="danger aktion-loeschen" onclick="deleteTemplate({{ current_template|tojson|forceescape }})"
                 type="button">Löschen …</button>
         {% endif %}
       </div>
