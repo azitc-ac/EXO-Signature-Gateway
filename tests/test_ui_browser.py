@@ -2537,7 +2537,7 @@ def test_notbetrieb_lage_knopf_und_vollstaendige_ablaeufe(seite, monkeypatch):
     sind zugeklappt, ein Anker öffnet seinen Abschnitt."""
     import notbetrieb
     monkeypatch.setattr(notbetrieb, "funktion_aktiv", lambda: True)
-    pg = seite("/notbetrieb", breite=1280)
+    pg = seite("/notbetrieb#ernstfall", breite=1280)
     assert pg.get_attribute("#nb-lage", "data-lage") == "normal"
     assert pg.inner_text("#nb-ausrufen-btn").strip() == "Notfall ausrufen …"
     gespeichert = []
@@ -4150,6 +4150,7 @@ def test_relay_meldung_verschwindet_beim_tippen(seite):
     (dieselbe Form wie im Relay)."""
     pg = seite("/relay", breite=1280)
     assert pg.locator("label[for='neu-kommentar']").inner_text().strip() == "Name / Bemerkung"
+    pg.click("#neu-oeffnen")
     pg.click("button[onclick^='geraetHinzufuegen']")
     box = pg.locator("#neu-result")
     box.wait_for(state="visible")

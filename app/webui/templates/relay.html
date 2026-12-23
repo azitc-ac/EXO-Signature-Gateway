@@ -22,6 +22,9 @@
   .relay-kacheln { display: grid; gap: 12px; margin: 0 0 8px; grid-template-columns: 1fr 1fr; }
   @media (min-width: 640px) { .relay-kacheln { grid-template-columns: repeat(3, 1fr); } }
   @media (min-width: 1100px) { .relay-kacheln { grid-template-columns: repeat(6, 1fr); } }
+  /* Bereiche der Karte Geräte, die ein Knopf öffnet */
+  .relay-aufklapp { border:1px solid #e2e8f0; border-radius:8px; padding:14px; margin:0 0 14px; }
+  [data-theme="dark"] .relay-aufklapp { border-color:#334155; }
   .relay-zahl { text-align: right; white-space: nowrap; }
   #geraete-scroll th, #geraete-scroll td { padding-left: 8px; padding-right: 8px; }
   .stats-eng td:nth-child(2), .stats-eng td:nth-child(3),
@@ -86,95 +89,84 @@
   </div>
 </div>
 
-<!-- ── Lernmodus ─────────────────────────────────────────────────────────── -->
-<div class="settings-card" style="margin-bottom:20px">
-  <h2 style="margin-top:0">Lernmodus
-    <span style="display:inline-block;font-size:10px;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:middle">PREVIEW</span>
-  </h2>
-  <p style="font-size:13px;color:#555;margin:0 0 14px">
-    Wenn du nicht alle Geräte-Adressen kennst: Der Lernmodus gibt einen IP-Bereich
-    <strong>zeitlich befristet</strong> frei und trägt jedes Gerät, das darin gültig
-    einliefert, automatisch in die Geräteliste ein. Löse anschließend an jedem Gerät
-    einmal einen Testversand aus; Kommentar und Ansprechpartner kannst du später
-    ergänzen.
-  </p>
-
-  <div id="lern-aktiv" style="display:none;background:#fffbeb;border:1px solid #fde68a;
-       border-radius:8px;padding:12px 14px;margin-bottom:14px">
-    <div style="font-size:14px;color:#92400e;font-weight:700" id="lern-restzeit"></div>
-    <div style="font-size:12px;color:#92400e;margin-top:4px" id="lern-bereiche-aktiv"></div>
-    <button class="btn secondary" style="margin-top:10px" onclick="lernStoppen(this)">
-      Lernmodus jetzt beenden</button>
-  </div>
-
-  <div id="lern-formular">
-    <label for="lern-bereiche" style="font-size:12px;color:#555">Bereich</label>
-    <input type="text" id="lern-bereiche" data-meldung="lern-result" style="width:100%;margin-top:3px"
-           placeholder="192.0.2.0/24  oder  198.51.100.10-198.51.100.20">
-    <p class="hint" style="margin:5px 0 0">
-      Ein Netz oder eine Spanne; mehrere durch Komma getrennt. Außerhalb des
-      Zeitfensters lässt dieser Bereich <strong>nichts</strong> durch — er ist keine
-      Dauerfreigabe, sondern nur der Bereich, in dem gelernt werden darf.
-    </p>
-
-    <div style="display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-top:12px">
-      <div>
-        <label for="lern-minuten" style="font-size:12px;color:#555">Dauer (Minuten)</label><br>
-        <input type="number" id="lern-minuten" data-meldung="lern-result" min="1" max="120" value="15"
-               style="width:110px;margin-top:3px">
-      </div>
-      <label style="display:flex;gap:8px;align-items:center;cursor:pointer;padding-bottom:6px">
-        <input type="checkbox" id="lern-extern">
-        <span style="font-size:13px">Gelernte Geräte dürfen auch nach außen senden</span>
-      </label>
-    </div>
-    <p class="hint" style="margin:5px 0 0">Höchstens 120 Minuten.</p>
-
-    <div id="lern-result" style="display:none;margin-top:12px"></div>
-    <div class="actions" style="margin-top:12px">
-      <button class="btn secondary" onclick="lernStarten(this)">Lernmodus starten</button>
-    </div>
-  </div>
-</div>
-
 <!-- ── Geräte ────────────────────────────────────────────────────────────── -->
 <div class="settings-card" style="margin-bottom:20px">
   <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
     <h2 style="margin:0">Geräte</h2>
     <span class="hint" id="geraete-anzahl"></span>
-    <button class="btn secondary btn-sm" style="margin-left:auto"
-            onclick="namenAufloesen(this)">Namen auflösen</button>
   </div>
-  <div class="actions" style="margin:10px 0 0">
-    <button class="btn secondary" id="geraete-btn"
-            data-wache-container="#geraete-body"
-            data-wache-hinweis="geraete-result"
-            onclick="geraeteSpeichern()">Speichern</button>
-    <span id="geraete-result" style="font-size:12px;margin-left:8px"></span>
+  <p style="font-size:13px;color:#555;margin:10px 0 12px">Nur Geräte in dieser Liste dürfen einliefern. Mails und Volumen je Gerät
+    stehen oben in der Statistik.</p>
+  <div class="actions" style="margin:0 0 12px">
+    <button type="button" class="btn secondary" id="neu-oeffnen" aria-expanded="false" aria-controls="neu-bereich"
+            onclick="bereichUmschalten('neu')">Gerät hinzufügen</button>
+    <button type="button" class="btn secondary" id="lern-oeffnen" aria-expanded="false" aria-controls="lern-bereich"
+            onclick="bereichUmschalten('lern')">Geräte automatisch erkennen</button>
+    <button type="button" class="btn secondary" onclick="namenAufloesen(this)"
+            title="Namen der Adressen im DNS nachschlagen">Namen auflösen</button>
   </div>
-  <p style="font-size:13px;color:#555;margin:10px 0 14px">
-    Nur die in der folgenden Liste eingetragenen Geräte dürfen Mails einliefern.
-    Das Sendeaufkommen je Gerät (Mails und Volumen) steht in der
-    <strong>Statistik</strong> oben unter <em>Top-Geräte</em>.
-  </p>
-  <p style="font-size:13px;color:#555;margin:0 0 14px">
-    In der Spalte <strong>Darf</strong> legst du fest, ob ein Gerät nur an interne
-    oder auch an externe Empfänger senden darf. <strong>Vorgelagertes Gateway</strong>
-    ist für ein Gateway, das die Post dieses Tenants aus Exchange annimmt und
-    weiterreicht (Tenant-Weiterleitung, wenn sich zwei Gateways eine öffentliche
-    Adresse teilen): Seine Post gilt wie die vom Exchange-Connector, auch Post mit
-    externem Absender.
-    <br>
-    <strong>TLS / Klartext</strong>, <strong>Intern / Extern</strong> und
-    <strong>Abgelehnt</strong> zählen die Mails im Zeitraum, der oben in der
-    <strong>Statistik</strong> gewählt ist. <em>Klartext</em> bedeutet unverschlüsselt.
-    <br>
-    Bei Relay-Geräten ist das zulässig, weil ältere Drucker und Scanner kein
-    <code>STARTTLS</code> beherrschen. Das Gateway bietet TLS weiterhin an — Geräte,
-    die es können, nutzen es automatisch. Für die Verbindung zu Exchange bleibt TLS
-    Pflicht.
-  </p>
+  <div id="neu-bereich" class="relay-aufklapp" hidden>
+    <h3 style="margin-top:0">Gerät hinzufügen</h3>
+    <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+      <div>
+        <label for="neu-ip" style="font-size:12px;color:#555">IP-Adresse</label>
+        <input type="text" id="neu-ip" data-meldung="neu-result" placeholder="192.0.2.7" style="margin-top:3px">
+      </div>
+      <div style="flex:1;min-width:min(320px,100%)">
+        <label for="neu-kommentar" style="font-size:12px;color:#555">Name / Bemerkung</label>
+        <input type="text" id="neu-kommentar" data-meldung="neu-result" placeholder="Kopierer Empfang" style="margin-top:3px;width:100%;box-sizing:border-box">
+      </div>
+      <button class="btn secondary" onclick="geraetHinzufuegen(this)">Hinzufügen</button>
+    </div>
+    <div id="neu-result" style="display:none;margin-top:10px"></div>
+  </div>
+  <div id="lern-bereich" class="relay-aufklapp" hidden>
+    <h3 style="margin-top:0">Geräte automatisch erkennen (Lernmodus)
+      <span style="display:inline-block;font-size:10px;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:middle">PREVIEW</span>
+    </h3>
+    <p style="font-size:13px;color:#555;margin:0 0 14px">
+      Wenn du nicht alle Geräte-Adressen kennst: Der Lernmodus gibt einen IP-Bereich
+      <strong>zeitlich befristet</strong> frei und trägt jedes Gerät, das darin gültig
+      einliefert, in die Liste ein. Starte ihn und löse an jedem Gerät einen Testversand aus.
+    </p>
 
+    <div id="lern-aktiv" style="display:none;background:#fffbeb;border:1px solid #fde68a;
+         border-radius:8px;padding:12px 14px;margin-bottom:14px">
+      <div style="font-size:14px;color:#92400e;font-weight:700" id="lern-restzeit"></div>
+      <div style="font-size:12px;color:#92400e;margin-top:4px" id="lern-bereiche-aktiv"></div>
+      <button class="btn secondary" style="margin-top:10px" onclick="lernStoppen(this)">
+        Lernmodus jetzt beenden</button>
+    </div>
+
+    <div id="lern-formular">
+      <label for="lern-bereiche" style="font-size:12px;color:#555">Bereich</label>
+      <input type="text" id="lern-bereiche" data-meldung="lern-result" style="width:100%;margin-top:3px"
+             placeholder="192.0.2.0/24  oder  198.51.100.10-198.51.100.20">
+      <p class="hint" style="margin:5px 0 0">
+        Ein Netz oder eine Spanne; mehrere durch Komma getrennt. Außerhalb des
+        Zeitfensters lässt dieser Bereich <strong>nichts</strong> durch — er ist keine
+        Dauerfreigabe, sondern nur der Bereich, in dem gelernt werden darf.
+      </p>
+
+      <div style="display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-top:12px">
+        <div>
+          <label for="lern-minuten" style="font-size:12px;color:#555">Dauer (Minuten)</label>
+          <input type="number" id="lern-minuten" data-meldung="lern-result" min="1" max="120" value="15"
+                 style="width:110px;margin-top:3px">
+        </div>
+        <label style="display:flex;gap:8px;align-items:center;cursor:pointer;padding-bottom:6px">
+          <input type="checkbox" id="lern-extern">
+          <span style="font-size:13px">Gelernte Geräte dürfen auch nach außen senden</span>
+        </label>
+      </div>
+      <p class="hint" style="margin:5px 0 0">Höchstens 120 Minuten.</p>
+
+      <div id="lern-result" style="display:none;margin-top:12px"></div>
+      <div class="actions" style="margin-top:12px">
+        <button class="btn secondary" onclick="lernStarten(this)">Lernmodus starten</button>
+      </div>
+    </div>
+  </div>
   <div class="tabellen-rollbereich" id="geraete-scroll">
     <table class="config-table" style="min-width:960px">
       <thead>
@@ -193,21 +185,23 @@
       </tbody>
     </table>
   </div>
-
-  <div style="border-top:1px solid #e2e8f0;margin-top:16px;padding-top:14px">
-    <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
-      <div>
-        <label for="neu-ip" style="font-size:12px;color:#555">Gerät von Hand hinzufügen</label><br>
-        <input type="text" id="neu-ip" data-meldung="neu-result" placeholder="192.0.2.7" style="margin-top:3px">
-      </div>
-      <div style="flex:1;min-width:min(320px,100%)">
-        <label for="neu-kommentar" style="font-size:12px;color:#555">Name / Bemerkung</label><br>
-        <input type="text" id="neu-kommentar" data-meldung="neu-result" placeholder="Kopierer Empfang" style="margin-top:3px;width:100%;box-sizing:border-box">
-      </div>
-      <button class="btn secondary" onclick="geraetHinzufuegen(this)">Hinzufügen</button>
-    </div>
-    <div id="neu-result" style="display:none;margin-top:10px"></div>
+  <div class="actions" style="margin:12px 0 0">
+    <button class="btn secondary" id="geraete-btn"
+            data-wache-container="#geraete-body"
+            data-wache-hinweis="geraete-result"
+            onclick="geraeteSpeichern()">Speichern</button>
+    <span id="geraete-result" style="font-size:12px;margin-left:8px"></span>
   </div>
+  <details id="geraete-mehr" style="font-size:13px;color:#555;margin-top:12px">
+    <summary style="cursor:pointer">Mehr dazu</summary>
+    <p style="margin:8px 0 0"><strong>Darf:</strong> ob ein Gerät nur an interne oder auch an externe Empfänger senden darf.</p>
+    <p style="margin:8px 0 0"><strong>Vorgelagertes Gateway:</strong> für ein Gateway, das die Post dieses Tenants aus Exchange
+      annimmt und weiterreicht (Tenant-Weiterleitung, wenn sich zwei Gateways eine öffentliche Adresse teilen). Seine Post gilt
+      wie die vom Exchange-Connector, auch Post mit externem Absender.</p>
+    <p style="margin:8px 0 0"><strong>TLS / Klartext, Intern / Extern, Abgelehnt:</strong> Mails im Zeitraum, der oben in der
+      Statistik gewählt ist. Klartext heißt unverschlüsselt. Bei Geräten ist das zulässig, weil ältere Drucker und Scanner kein
+      <code>STARTTLS</code> können; wer es kann, nutzt es automatisch. Zu Exchange bleibt TLS Pflicht.</p>
+  </details>
 </div>
 
 <!-- ── Abgewiesen ────────────────────────────────────────────────────────── -->
@@ -234,40 +228,6 @@
         </tr>
       </thead>
       <tbody id="abgewiesen-body">
-        <tr><td colspan="7" style="color:#888">Wird geladen …</td></tr>
-      </tbody>
-    </table>
-  </div>
-</div>
-
-<!-- ── Protokoll ─────────────────────────────────────────────────────────── -->
-<div class="settings-card" style="margin-bottom:20px">
-  <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
-    <h2 style="margin:0">Protokoll</h2>
-    <span class="hint" id="proto-info"></span>
-    <span style="margin-left:auto;display:flex;gap:6px">
-      <button class="btn secondary btn-sm" id="proto-prev" onclick="protokollBlaettern(-1)" disabled>‹ neuer</button>
-      <button class="btn secondary btn-sm" id="proto-next" onclick="protokollBlaettern(1)" disabled>älter ›</button>
-    </span>
-  </div>
-  <p style="font-size:13px;color:#555;margin:10px 0 14px">
-    Nur die über das Relay eingelieferte Post — zum Nachschlagen, ob eine
-    Nachricht hinausging, an wen und wann, und wie das Gateway sie behandelt hat.
-    <em>Abgewiesen</em> steht für eine an der Geräte-, Absender- oder Zielgrenze
-    zurückgewiesene Einlieferung; der Grund steht dann in der Betreffspalte.
-    Das übrige Mail-Protokoll — auch der Exchange-Weg — liegt im
-    <a href="/">Übersicht</a>.
-  </p>
-  <div class="tabellen-rollbereich" id="proto-scroll">
-    <table id="proto-tabelle" class="config-table" style="min-width:760px;width:100%">
-      <thead>
-        <tr>
-          <th data-breite="110px">Zeit</th><th data-spalte="quelle" data-anpassbar data-breite="150px">Quelle</th>
-          <th data-spalte="absender" data-anpassbar>Absender</th><th data-spalte="empfaenger" data-anpassbar>An</th>
-          <th data-spalte="betreff" data-anpassbar>Betreff</th><th data-breite="105px">TLS</th><th class="ganz" data-breite="150px">Aktion</th>
-        </tr>
-      </thead>
-      <tbody id="proto-body">
         <tr><td colspan="7" style="color:#888">Wird geladen …</td></tr>
       </tbody>
     </table>
@@ -367,6 +327,41 @@
     <div id="neu-id-result" style="display:none;margin-top:10px"></div>
   </div>
 </div>
+
+<!-- ── Protokoll ─────────────────────────────────────────────────────────── -->
+<div class="settings-card" style="margin-bottom:20px">
+  <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
+    <h2 style="margin:0">Protokoll</h2>
+    <span class="hint" id="proto-info"></span>
+    <span style="margin-left:auto;display:flex;gap:6px">
+      <button class="btn secondary btn-sm" id="proto-prev" onclick="protokollBlaettern(-1)" disabled>‹ neuer</button>
+      <button class="btn secondary btn-sm" id="proto-next" onclick="protokollBlaettern(1)" disabled>älter ›</button>
+    </span>
+  </div>
+  <p style="font-size:13px;color:#555;margin:10px 0 14px">
+    Nur die über das Relay eingelieferte Post — zum Nachschlagen, ob eine
+    Nachricht hinausging, an wen und wann, und wie das Gateway sie behandelt hat.
+    <em>Abgewiesen</em> steht für eine an der Geräte-, Absender- oder Zielgrenze
+    zurückgewiesene Einlieferung; der Grund steht dann in der Betreffspalte.
+    Das übrige Mail-Protokoll — auch der Exchange-Weg — steht in der
+    <a href="/">Übersicht</a>.
+  </p>
+  <div class="tabellen-rollbereich" id="proto-scroll">
+    <table id="proto-tabelle" class="config-table" style="min-width:760px;width:100%">
+      <thead>
+        <tr>
+          <th data-breite="110px">Zeit</th><th data-spalte="quelle" data-anpassbar data-breite="150px">Quelle</th>
+          <th data-spalte="absender" data-anpassbar>Absender</th><th data-spalte="empfaenger" data-anpassbar>An</th>
+          <th data-spalte="betreff" data-anpassbar>Betreff</th><th data-breite="105px">TLS</th><th class="ganz" data-breite="150px">Aktion</th>
+        </tr>
+      </thead>
+      <tbody id="proto-body">
+        <tr><td colspan="7" style="color:#888">Wird geladen …</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
 <!-- Mail-Routing: eingerichtet unter Einstellungen → Mail-Routing -->
 <div class="settings-card" style="margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
   <div style="flex:1 1 320px"><strong>Mail-Routing</strong>
@@ -377,6 +372,7 @@
 <script src="/static/relay_kacheln.js?v={{ version }}"></script>
 <script>
 let _stand = null;
+let _lernLief = false;
 
 function zeitKurz(iso) {
   if (!iso) return '—';
@@ -666,7 +662,20 @@ async function identitaetLoeschen(id, btn) {
   laden(false);
 }
 
+// „Gerät hinzufügen“ (neu) und „Geräte automatisch erkennen“ (lern): Bereich unter den Knöpfen auf- und zuklappen.
+function bereichUmschalten(name, offen) {
+  const bereich = document.getElementById(name + '-bereich');
+  if (offen === undefined) offen = bereich.hidden;
+  bereich.hidden = !offen;
+  document.getElementById(name + '-oeffnen').setAttribute('aria-expanded', offen ? 'true' : 'false');
+  const feld = offen && bereich.querySelector('input[type="text"]');
+  if (feld && feld.getClientRects().length) feld.focus();
+}
+
 function zeichneLernmodus(l) {
+  // Läuft er, gehören Restzeit und „beenden“ ins Bild, ohne dass jemand den Bereich öffnet.
+  if (l.aktiv && !_lernLief) bereichUmschalten('lern', true);
+  _lernLief = l.aktiv;
   const aktiv = document.getElementById('lern-aktiv');
   const form  = document.getElementById('lern-formular');
   document.getElementById('lern-minuten').max = l.max_minuten;
@@ -713,7 +722,7 @@ function zeichneGeraete(liste) {
   _anzahlZeigen('geraete-anzahl', liste.length, 'Gerät', 'e');
   if (!liste.length) {
     tabelleHinweis(tb, 10, 'Noch kein Gerät '
-      + 'eingetragen — starte den Lernmodus oder trage eins von Hand ein.');
+      + 'eingetragen — „Gerät hinzufügen“ oder „Geräte automatisch erkennen“.');
     return;
   }
   tb.innerHTML = '';
@@ -979,7 +988,7 @@ async function protokollLaden() {
   if (!events.length) {
     tabelleHinweis(tb, 7, 'Noch keine Einlieferung '
       + 'über Geräte-Relay oder 587-Submission erfasst. Post über den normalen '
-      + 'Exchange-Weg erscheint hier <b>nicht</b> — die liegt im '
+      + 'Exchange-Weg erscheint hier <b>nicht</b> — die steht in der '
       + '<a href="/">Übersicht</a>.');
     return;
   }

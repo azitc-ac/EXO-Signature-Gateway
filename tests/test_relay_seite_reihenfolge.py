@@ -1,10 +1,9 @@
 """Reihenfolge der Karten auf der SMTP-Relay-Seite.
 
-Die Kernfunktion des Relays — Geräte einliefern lassen — steht oben:
-Statistik, Lernmodus, Geräte, Abgewiesen, Protokoll. Sende-Identitäten sind
-eine Erweiterung und gehören dahinter. Domänen-Routing, Direktversand und
+Oben steht die Statistik, danach was man bearbeitet: Geräte (mit Lernmodus),
+Abgewiesen, Sende-Identitäten; das Protokoll zum Nachschlagen am Ende. Domänen-Routing, Direktversand und
 Hybrid-Koexistenz stehen unter Einstellungen → Mail-Routing. Dieser Test hält
-die Reihenfolge fest, damit die Erweiterungen nicht nach oben rutschen.
+die Reihenfolge fest, damit nichts vor die Geräte rutscht.
 """
 import re
 from pathlib import Path
@@ -18,10 +17,9 @@ def _karten(datei):
     return [k.split(" (")[0].strip() for k in karten]
 
 
-def test_erweiterungen_stehen_hinter_den_kernkarten():
+def test_reihenfolge_der_karten():
     karten = _karten("relay.html")
-    assert karten == ["Statistik", "Lernmodus", "Geräte", "Abgewiesen", "Protokoll",
-                      "Sende-Identitäten"], karten
+    assert karten == ["Statistik", "Geräte", "Abgewiesen", "Sende-Identitäten", "Protokoll"], karten
 
 
 def test_routing_karten_stehen_unter_einstellungen():

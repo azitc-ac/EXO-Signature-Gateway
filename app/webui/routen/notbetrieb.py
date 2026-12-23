@@ -46,6 +46,12 @@ def edge_richtlinie(webmail_url: str) -> str:
                         "create_desktop_shortcut": True}])
 
 
+def start_reiter(aktiv: bool, ausgerufen: bool, kopie: str) -> str:
+    """Reiter, der beim Öffnen vorne liegt: „ernstfall“, wenn dort etwas zu tun ist — Notfall ausgerufen, Kopie gesperrt
+    (Passphrase eingeben) oder Funktion aus und noch eine Kopie da (Zurückspielen). Sonst „vorbereiten“."""
+    return "ernstfall" if ausgerufen or not aktiv or kopie == "gesperrt" else "vorbereiten"
+
+
 async def teams_notfall_stand() -> dict | None:
     """Teams-App „Notfall-Mail“: Fassung des Pakets und — wenn lesbar — die im
     Teams-Katalog (wie die Self-Service-App auf der Einrichtung). Ohne
@@ -95,6 +101,7 @@ async def notbetrieb_page(request: Request, _user: str = Depends(_require_admin)
             "active": "notbetrieb",
             "aktiv": notbetrieb.funktion_aktiv(),
             "ausgerufen": notbetrieb.ausgerufen(),
+            "reiter": start_reiter(notbetrieb.funktion_aktiv(), notbetrieb.ausgerufen(), notbetrieb_schluessel.zustand()),
             "probegruppe": settings_store.get("NOTBETRIEB_PROBEGRUPPE") or [],
             "lesen_alle": notbetrieb.lesen_alle(),
             "senden_alle": settings_store.get("NOTBETRIEB_SENDEN_ALLE") is True,

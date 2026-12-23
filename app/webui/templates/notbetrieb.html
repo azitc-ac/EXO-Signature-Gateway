@@ -19,8 +19,8 @@
 {% if not aktiv %}
 <div class="alert warn" style="margin-bottom:14px">
   Der Notbetrieb ist <strong>aus</strong>, es liegt aber noch eine Kopie. Sie wird nicht mehr
-  nachgeführt. Spiele zurück, was im Notbetrieb angenommen wurde, und lösche sie dann —
-  oder schalte den Notbetrieb im <a href="/setup#step-mode" style="color:inherit;font-weight:700">Assistenten</a> wieder ein.
+  nachgeführt. <a href="#nb-zurueck-karte" style="color:inherit;font-weight:700">Spiele zurück</a>, was im Notbetrieb angenommen
+  wurde, und <a href="#nb-stand-block" style="color:inherit;font-weight:700">lösche sie</a> dann — oder schalte den Notbetrieb im <a href="/setup#step-mode" style="color:inherit;font-weight:700">Assistenten</a> wieder ein.
 </div>
 {% endif %}
 
@@ -63,92 +63,35 @@
   .nb-klapp > summary .hint { font-weight:400; margin:0 }
   .nb-klapp-inhalt { padding:0 0 10px 1.6em }
   .nb-klapp-zustand { margin-left:0; white-space:normal; font-weight:400 }
+  /* Reiter „Ernstfall“ und „Vorbereiten“; Rahmen des Fokus nach innen, die Leiste schnitte ihn sonst ab */
+  .nb-reiter .nav-sub-tab:focus-visible { outline-offset:-3px }
+  .nb-reiter .nav-sub-tab[data-reiter="ernstfall"].active { color:#dc2626; border-bottom-color:#dc2626 }
+  [data-theme="dark"] .nb-reiter .nav-sub-tab[data-reiter="ernstfall"].active { color:#fca5a5; border-bottom-color:#fca5a5 }
 </style>
 
-<!-- Notfall -->
-<div class="settings-card" style="margin-bottom:18px">
-  <h2 style="margin-top:0">Notfall</h2>
-  <div class="nb-lage" id="nb-lage" data-lage="{{ 'notfall' if ausgerufen else 'normal' }}">
-    <div class="nb-lage-text">
-      {% if ausgerufen %}
-      <strong>Notfall ausgerufen</strong>
-      <span>Post geht nicht an Exchange: Interne Empfänger bekommen sie in die Kopie (Notfall-Webmail),
-        <span id="nb-lage-extern">{% if direkt.aktiv %}externe über den Direktversand{% else %}Post an externe wartet in der Warteschlange{% endif %}</span>. Nach der Störung beenden und zurückspielen.</span>
-      {% else %}
-      <strong>Normalbetrieb</strong>
-      <span>Post läuft wie gewohnt über Exchange Online. Ruf den Notfall erst aus, wenn Exchange Online
-        ausgefallen ist.</span>
-      {% endif %}
-    </div>
-    <button type="button" class="btn {{ 'secondary' if ausgerufen else 'danger' }}" id="nb-ausrufen-btn"
-            {% if not aktiv %}disabled{% endif %} onclick="nbAusrufen({{ 'false' if ausgerufen else 'true' }})">
-      {{ 'Notfall beenden …' if ausgerufen else 'Notfall ausrufen …' }}</button>
-  </div>
-  <div class="msg" id="nb-ausgerufen-msg" hidden></div>
-  <p class="hint" id="nb-direkt-lage" style="margin:10px 0 0">{% if direkt.aktiv %}Direktversand: eingerichtet.{% else %}Direktversand:
-    nicht eingerichtet. Post an externe Empfänger wartet im Notfall in der Warteschlange.
-    <a href="{{ '#nb-direkt-karte' if nur_rolle else '/settings/routing#direkt-status' }}">Einrichten</a>{% endif %}</p>
+{#- Laufende Nummer der Einrichtungsschritte: Karten, die nicht zu dieser Anlage gehören, lassen keine Lücke. -#}
+{% set schritt = namespace(nr=0) %}
+{% macro nummer() %}{% set schritt.nr = schritt.nr + 1 %}{{ schritt.nr }}. {% endmacro %}
 
-  <div class="nb-ablauf">
-    <div>
-      <h3>Im Ernstfall</h3>
-      <ol class="nb-schritte">
-        {% if ausgerufen %}<li id="nb-schritt-ausgerufen">✓ <strong>Notfall ist ausgerufen</strong> — Post geht in die Kopie statt an Exchange.</li>
-        {% else %}<li><strong>Notfall ausrufen</strong> (oben) — ab dann geht Post in die Kopie statt an Exchange.</li>{% endif %}
-        <li>Beim DNS-Anbieter den <strong>MX</strong> jeder Domäne auf dieses Gateway stellen (kurze TTL vorab hilft).</li>
-        <li>In der Firewall <strong>Port 25 aus dem Internet</strong> zum Gateway öffnen (sonst nur Microsoft).</li>
-        <li>Den Mitarbeitern das Notfall-Webmail nennen: <code>{{ webmail_url }}</code></li>
-        <li>Unter Bereitschaft <strong>„Jetzt prüfen“</strong>: Der MX muss auf das Gateway zeigen.</li>
-      </ol>
-    </div>
-    <div>
-      <h3>Nach der Störung</h3>
-      <ol class="nb-schritte">
-        <li>MX zurück auf Exchange Online, Port 25 wieder nur für Microsoft.</li>
-        <li><strong>Notfall beenden</strong> (oben).</li>
-        <li>Unter Kopie für den Ernstfall <strong>„Zurückspielen“</strong> — Post aus dem Notbetrieb geht nach
-          Exchange; doppelt Eingespieltes wird erkannt.</li>
-      </ol>
-    </div>
-  </div>
-</div>
-
-{% if nur_rolle %}
-<!-- Direktversand (Betriebsrolle „Nur Notbetrieb“) -->
-<div class="settings-card" style="margin-bottom:18px" id="nb-direkt-karte">
-  <h2 style="margin-top:0">Versand nach außen (Direktversand)</h2>
-  <p class="hint" style="margin-top:0">
-    Dieses Gateway hat nur den Ausfallschutz und keinen anderen Weg nach außen: Im Notfall liefert es ausgehende Post
-    selbst an die Empfänger. „Vorab prüfen“ ändert nichts und zeigt, ob Empfänger die Post annehmen würden
-    (ausgehender Port 25, SPF, PTR, HELO-Name).
-  </p>
-  <div class="settings-row">
-    <label for="nb-direkt-domain">Absenderdomäne</label>
-    <div class="settings-control"><input type="text" id="nb-direkt-domain" value="{{ direkt_domain }}" placeholder="firma.example" autocapitalize="off" spellcheck="false"></div>
-  </div>
-  <div class="settings-row">
-    <label for="nb-direkt-ip">Öffentliche Ausgangsadresse (IPv4)</label>
-    <div class="settings-control"><input type="text" id="nb-direkt-ip" value="{{ direkt.aussen_ip }}" placeholder="203.0.113.10" autocapitalize="off" spellcheck="false"></div>
-  </div>
-  <div class="settings-row">
-    <label for="nb-direkt-helo">HELO-Name (entspricht dem PTR)</label>
-    <div class="settings-control"><input type="text" id="nb-direkt-helo" value="{{ direkt.helo }}" placeholder="mail.firma.example" autocapitalize="off" spellcheck="false"></div>
-  </div>
-  <p id="nb-direkt-zustand" style="margin:8px 0"><strong>Zustand:</strong> {% if direkt.aktiv %}Direktversand eingerichtet ({{ 'MX' if direkt.modus == 'mx' else 'Smarthost' }}).{% else %}noch nicht eingerichtet.{% endif %}</p>
-  <button class="btn secondary btn-sm" id="nb-direkt-pruefen" onclick="nbDirektPruefen()">Vorab prüfen</button>
-  <button class="btn primary btn-sm" id="nb-direkt-einrichten" onclick="nbDirektEinrichten()">Direktversand einrichten</button>
-  <div class="tabellen-rollbereich">
-  <table class="nb-tabelle" id="nb-direkt-tabelle" style="width:100%;min-width:520px;border-collapse:collapse;margin-top:8px" hidden>
-    <thead><tr><th>Punkt</th><th>Zustand</th><th>Befund</th></tr></thead><tbody></tbody>
-  </table>
-  </div>
-  <div class="msg" id="nb-direkt-msg" style="margin-top:6px" hidden></div>
-</div>
+{% if not ausgerufen %}
+<p class="hint" id="nb-einstieg" style="margin:0 0 12px">Exchange Online ausgefallen? Unter <a href="#ernstfall">Ernstfall</a>
+  rufst du den Notfall aus. Damit das klappt, richte vorher alles unter <a href="#vorbereiten">Vorbereiten</a> ein.</p>
 {% endif %}
+<p class="alert warn" id="nb-rueckstau" style="margin:0 0 12px" hidden></p>
 
+{#- Welcher Reiter offen ist, bestimmt der Zustand (reiter, routen/notbetrieb.py); ein Anker in der Adresse geht vor. -#}
+<div class="nav-sub-tabs nb-reiter" role="tablist" aria-label="EXO-Ausfallschutz">
+  {% for name, text in [('ernstfall', 'Ernstfall'), ('vorbereiten', 'Vorbereiten')] %}
+  <a class="nav-sub-tab{% if reiter == name %} active{% endif %}" role="tab" id="{{ name }}" href="#{{ name }}" data-reiter="{{ name }}"
+     aria-controls="nb-teil-{{ name }}" aria-selected="{{ 'true' if reiter == name else 'false' }}">{{ text }}</a>
+  {% endfor %}
+</div>
+
+{#- Gesperrt steht die Karte im Ernstfall (ohne Passphrase ist dort nichts lesbar), sonst ist sie der erste Schritt. -#}
+{% macro verschluesselung_karte(vor='') %}
 <!-- Verschlüsselung der Kopie -->
 <div class="settings-card" style="margin-bottom:18px" id="nb-verschl-karte" data-zustand-kopie="{{ verschluesselung }}">
-  <h2 style="margin-top:0">Verschlüsselung der Kopie</h2>
+  <h2 style="margin-top:0">{{ vor }}Verschlüsselung der Kopie</h2>
   <p class="hint" style="margin-top:0">
     Die Kopie liegt nur verschlüsselt auf der Platte; der Schlüssel nie. Nach jedem Neustart ist die Kopie gesperrt, bis du die Passphrase eingibst; solange ruht der Abgleich.</p>
   <p id="nb-verschl-zustand" style="margin:8px 0">
@@ -193,13 +136,73 @@
   </div>
   <div class="msg" id="nb-verschl-msg" style="margin-top:6px" hidden></div>
 </div>
+{% endmacro %}
+
+<!-- ── Ernstfall ── -->
+<div id="nb-teil-ernstfall" role="tabpanel" aria-labelledby="ernstfall" {% if reiter != 'ernstfall' %}hidden{% endif %}>
+{% if verschluesselung == 'gesperrt' %}{{ verschluesselung_karte() }}{% endif %}
+<!-- Notfall -->
+<div class="settings-card" style="margin-bottom:18px">
+  <h2 style="margin-top:0">Notfall</h2>
+  <div class="nb-lage" id="nb-lage" data-lage="{{ 'notfall' if ausgerufen else 'normal' }}">
+    <div class="nb-lage-text">
+      {% if ausgerufen %}
+      <strong>Notfall ausgerufen</strong>
+      <span>Post geht nicht an Exchange: Interne Empfänger bekommen sie in die Kopie (Notfall-Webmail),
+        <span id="nb-lage-extern">{% if direkt.aktiv %}externe über den Direktversand{% else %}Post an externe wartet in der Warteschlange{% endif %}</span>. Nach der Störung beenden und zurückspielen.</span>
+      {% else %}
+      <strong>Normalbetrieb</strong>
+      <span>Post läuft wie gewohnt über Exchange Online. Ruf den Notfall erst aus, wenn Exchange Online
+        ausgefallen ist.</span>
+      {% endif %}
+    </div>
+    <button type="button" class="btn {{ 'secondary' if ausgerufen else 'danger' }}" id="nb-ausrufen-btn"
+            {% if not aktiv %}disabled{% endif %} onclick="nbAusrufen({{ 'false' if ausgerufen else 'true' }})">
+      {{ 'Notfall beenden …' if ausgerufen else 'Notfall ausrufen …' }}</button>
+  </div>
+  <div class="msg" id="nb-ausgerufen-msg" hidden></div>
+  <p class="hint" id="nb-direkt-lage" style="margin:10px 0 0">{% if direkt.aktiv %}Direktversand: eingerichtet.{% else %}Direktversand:
+    nicht eingerichtet. Post an externe Empfänger wartet im Notfall in der Warteschlange.
+    <a href="{{ '#nb-direkt-karte' if nur_rolle else '/settings/routing#direkt-status' }}">Einrichten</a>{% endif %}</p>
+
+  <div class="nb-ablauf">
+    <div>
+      <h3>Im Ernstfall</h3>
+      <ol class="nb-schritte">
+        {% if ausgerufen %}<li id="nb-schritt-ausgerufen">✓ <strong>Notfall ist ausgerufen</strong> — Post geht in die Kopie statt an Exchange.</li>
+        {% else %}<li><strong>Notfall ausrufen</strong> (oben) — ab dann geht Post in die Kopie statt an Exchange.</li>{% endif %}
+        <li>Beim DNS-Anbieter den <strong>MX</strong> jeder Domäne auf dieses Gateway stellen (kurze TTL vorab hilft).</li>
+        <li>In der Firewall <strong>Port 25 aus dem Internet</strong> zum Gateway öffnen (sonst nur Microsoft).</li>
+        <li>Den Mitarbeitern das Notfall-Webmail nennen: <code>{{ webmail_url }}</code><br>
+          Kommt jemand nicht hinein: <a href="#nb-anmeldung-karte">Anmeldung</a>.</li>
+        <li>Unten bei Bereitschaft <strong>„Jetzt prüfen“</strong>: Der MX muss auf das Gateway zeigen.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>Nach der Störung</h3>
+      <ol class="nb-schritte">
+        <li>MX zurück auf Exchange Online, Port 25 wieder nur für Microsoft.</li>
+        <li><strong>Notfall beenden</strong> (oben).</li>
+        <li>Unten <strong>„Zurückspielen“</strong> — Post aus dem Notbetrieb geht nach
+          Exchange; doppelt Eingespieltes wird erkannt.</li>
+      </ol>
+    </div>
+  </div>
+  {#- Zähler der Annahme aus dem Internet: nur im ausgerufenen Notfall von Belang. -#}
+  <div id="nb-eingang-block" {% if not ausgerufen %}hidden{% endif %}>
+    <h3>Post von außen</h3>
+    <dl id="nb-eingang-stand" class="nb-kennzahlen"></dl>
+  </div>
+</div>
 
 <!-- Bereitschaft -->
-<div class="settings-card" style="margin-bottom:18px">
+<div class="settings-card" id="nb-bereitschaft-karte" style="margin-bottom:18px">
   <h2 style="margin-top:0">Bereitschaft</h2>
   <p class="hint" style="margin-top:0">
     Würde der Notbetrieb jetzt funktionieren? Geprüft werden Kopie, Rechte, Profile, Anmeldung am
     Domänencontroller, Versand nach außen und Zertifikat — dazu, wohin der MX jeder Domäne zeigt.
+    Den Weg nach außen testet täglich die Probe unter
+    <a href="/settings/routing#direktversand-probe">Einstellungen → Mail-Routing</a>.
   </p>
   <div style="margin-top:10px">
     <button class="btn secondary btn-sm" id="nb-bereit-btn" onclick="nbBereitschaft()">Jetzt prüfen</button>
@@ -217,79 +220,36 @@
   <div class="msg" id="nb-bereit-msg" style="margin-top:6px" hidden></div>
 </div>
 
-<!-- Vor dem Notfall -->
-<div class="settings-card" style="margin-bottom:18px">
-  <h2 style="margin-top:0">Vor dem Notfall: kennenlernen und üben</h2>
-  <p class="hint" style="margin:0 0 10px">
-    Anmelden kann sich jeder jederzeit — so richten alle den Zugang vorab auf ihren Geräten ein. Inhalte zeigt
-    das Webmail vor dem Notfall nur der Probegruppe; alle anderen sehen „bereit“ — außer du gibst die Kopie unten
-    für alle frei.
-  </p>
-  <div class="settings-row">
-    <label class="checkbox-label">
-      <input type="checkbox" id="nb-lesen-alle" {% if lesen_alle %}checked{% endif %} {% if not aktiv %}disabled{% endif %}
-             onchange="nbSchalter(this, {NOTBETRIEB_LESEN_ALLE: this.checked}, 'nb-lesen-alle-msg'); nbSendenFreigeben()">
-      Kopie schon im Normalbetrieb für alle lesbar <span class="hint nb-zusatz">— im Webmail, nur lesen</span>
-    </label>
-  </div>
-  <div class="msg" id="nb-lesen-alle-msg" hidden></div>
-  <div class="settings-row nb-eingerueckt">
-    <label class="checkbox-label">
-      <input type="checkbox" id="nb-senden-alle" {% if senden_alle %}checked{% endif %}
-             {% if not aktiv or not lesen_alle %}disabled{% endif %}
-             onchange="nbSchalter(this, {NOTBETRIEB_SENDEN_ALLE: this.checked}, 'nb-senden-alle-msg')">
-      Auch senden <span class="hint nb-zusatz">— über Exchange, wie jede Mail des Gateways</span>
-    </label>
-  </div>
-  <div class="msg" id="nb-senden-alle-msg" hidden></div>
-  <p class="hint">
-    So sieht jeder, was im Ausfall da wäre, und kennt die Oberfläche schon. Das Webmail zeigt oben, wie alt die
-    Kopie ist und wie weit sie zurückreicht. Gesendetes legt das Gateway selbst unter „Gesendete Elemente“ nach
-    Exchange zurück — derselbe Weg wie nach einer Störung, nur laufend.
-  </p>
-
-  <div class="settings-row" style="margin-top:12px">
-    <label for="nb-probegruppe">Probegruppe</label>
-    <div class="settings-control">
-      <textarea id="nb-probegruppe" rows="3" style="width:100%"
-        placeholder="max.mustermann@firma.example">{{ probegruppe | join('\n') }}</textarea>
-      <div class="hint" style="margin-top:4px">Eine Adresse je Zeile. Liest und sendet schon jetzt wie im
-        Notfall: sieht die Kopie auch ohne „für alle lesbar“ und sendet am Exchange vorbei (Probealarm: externe
-        per Direktversand, interne nur in die Kopie).</div>
-    </div>
-  </div>
-  <div class="settings-row">
-    <button class="btn secondary" id="nb-probe-btn" data-wache="nb-probegruppe"
-            data-wache-hinweis="nb-probe-result" onclick="nbProbeSpeichern()">Speichern</button>
-    <span id="nb-probe-result"></span>
-  </div>
-</div>
-
-<!-- Stand -->
-<div class="settings-card" style="margin-bottom:18px">
-  <h2 style="margin-top:0">Kopie für den Ernstfall</h2>
+<!-- Zurückspielen -->
+<div class="settings-card" id="nb-zurueck-karte" style="margin-bottom:18px">
+  <h2 style="margin-top:0">Zurückspielen</h2>
   <p class="hint" style="margin-top:0">
-    Das Gateway hält die Ordnerstruktur jedes Postfachs, das unter „Wie weit die Kopie reicht“ gewählt ist, und darin die Post der
-    eingestellten Tage. Nachgeführt wird alle 15 Minuten; was aus dem Fenster fällt, wird gelöscht.
+    Nach der Störung: Post, die nur im Notbetrieb angenommen wurde, geht nach Exchange. Was dort schon liegt, wird erkannt und
+    nicht doppelt eingespielt.
   </p>
-  <dl id="nb-stand" class="nb-kennzahlen"><dt>Stand</dt><dd>Lädt…</dd></dl>
-  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-    {% if aktiv %}<button class="btn secondary btn-sm" id="nb-abgleich-btn" onclick="nbAbgleich()">Jetzt abgleichen</button>{% endif %}
-    <button class="btn secondary btn-sm" id="nb-zurueck-btn" onclick="nbZurueck()"
-            title="Im Notbetrieb angenommene Post nach Exchange spielen — Doppeltes erkennt es an der Message-ID">Zurückspielen</button>
-    <span id="nb-abgleich-laeuft" hidden></span>
-    <button class="btn danger btn-sm" id="nb-loeschen-btn" onclick="nbLoeschen()"
-            title="Die ganze Kopie auf diesem Gateway löschen — verweigert, solange angenommene Post nicht zurückgespielt ist">Kopie löschen</button>
-  </div>
-  <div class="msg" id="nb-msg" style="margin-top:6px" hidden></div>
+  <p id="nb-zurueck-stand" style="margin:8px 0">Lädt…</p>
+  <button class="btn secondary btn-sm" id="nb-zurueck-btn" onclick="nbZurueck()"
+          title="Im Notbetrieb angenommene Post nach Exchange spielen — Doppeltes erkennt es an der Message-ID">Zurückspielen</button>
+  <div class="msg" id="nb-zurueck-msg" style="margin-top:6px" hidden></div>
 </div>
+
+</div>
+
+<!-- ── Vorbereiten ── -->
+<div id="nb-teil-vorbereiten" role="tabpanel" aria-labelledby="vorbereiten" {% if reiter != 'vorbereiten' %}hidden{% endif %}>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap">
+  <p class="hint" style="margin:0;flex:1 1 320px">Geh die Schritte der Reihe nach durch. Ob alles steht, zeigt danach die
+    <a href="#nb-bereitschaft-karte">Bereitschaft</a>.</p>
+  {% with adv_id = "notbetrieb" %}{% include "_erweitert_schalter.html" %}{% endwith %}
+</div>
+{% if verschluesselung != 'gesperrt' %}{{ verschluesselung_karte(nummer()) }}{% endif %}
 
 <!-- Fenster -->
-<div class="settings-card" id="nb-fenster-karte" style="margin-bottom:18px">
-  <h2 style="margin-top:0">Wie weit die Kopie reicht</h2>
+<div class="settings-card" style="margin-bottom:18px">
+  <div id="nb-fenster-karte">
+  <h2 style="margin-top:0">{{ nummer() }}Wie weit die Kopie reicht</h2>
   <p class="hint" style="margin-top:0">
-    Tage zurück für Mail, zurück und voraus für den Kalender. Regeln gelten von oben nach unten —
-    die erste passende gewinnt, wie bei den Gruppen-Richtlinien. Greift keine, gilt die Vorgabe.
+    Welche Postfächer das Gateway für den Ernstfall kopiert, und wie viele Tage Mail und Kalender.
   </p>
   <h3>Welche Postfächer</h3>
   <div class="settings-row">
@@ -319,7 +279,10 @@
     <div class="settings-control"><input type="number" class="nb-tage" id="nb-std-kal_vor" min="0" max="{{ max_tage }}" value="{{ fenster.kal_vor }}"></div>
   </div>
 
+  {#- Seltenes hinter „Erweiterte Einstellungen“; vorhandene Regeln bleiben immer sichtbar. -#}
+  <div id="nb-abweichungen"{% if not regeln %} data-adv="notbetrieb"{% endif %}>
   <h3>Abweichungen je Gruppe oder Postfach</h3>
+  <p class="hint" style="margin-top:0">Regeln gelten von oben nach unten: Die erste passende gewinnt. Greift keine, gilt die Vorgabe.</p>
   <div class="tabellen-rollbereich">
     <table id="nb-regel-tabelle" class="nb-tabelle" style="min-width:560px;width:100%;border-collapse:collapse">
       <thead><tr><th>Gilt für</th><th>Mail</th><th>Kal. zurück</th><th>Kal. voraus</th><th></th></tr></thead>
@@ -328,6 +291,7 @@
   </div>
   <div style="margin-top:8px">
     <button class="btn secondary btn-sm" id="nb-regel-neu-btn" onclick="nbRegelNeu()">Regel hinzufügen</button>
+  </div>
   </div>
 
   <!-- Platzbedarf: direkt bei den Feldern, damit „was wäre wenn“ ohne Speichern
@@ -346,17 +310,51 @@
   </div>
 
   <div class="actions" style="margin-top:14px">
-    <button class="btn secondary" id="nb-fenster-btn" data-wache-container="#nb-fenster-karte"
+    <button class="btn secondary" id="nb-fenster-btn" data-wache-label="Wie weit die Kopie reicht" data-wache-container="#nb-fenster-karte"
             data-wache-hinweis="nb-fenster-result"
             onclick="nbFensterSpeichern()">Speichern</button>
     <button class="btn secondary" id="nb-fenster-verwerfen" onclick="nbFensterVerwerfen()" hidden>Änderungen verwerfen</button>
     <span id="nb-fenster-result"></span>
   </div>
+  </div>
+
+  <!-- Stand -->
+  <div id="nb-stand-block">
+  <h3>Stand der Kopie</h3>
+  <p class="hint" style="margin-top:0">
+    Das Gateway hält die Ordnerstruktur jedes Postfachs, das oben gewählt ist, und darin die Post der
+    eingestellten Tage. Nachgeführt wird alle 15 Minuten; was aus dem Fenster fällt, wird gelöscht.
+  </p>
+  <dl id="nb-stand" class="nb-kennzahlen"><dt>Stand</dt><dd>Lädt…</dd></dl>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+    {% if aktiv %}<button class="btn secondary btn-sm" id="nb-abgleich-btn" onclick="nbAbgleich()">Jetzt abgleichen</button>{% endif %}
+    <span id="nb-abgleich-laeuft" hidden></span>
+    <button class="btn danger btn-sm" id="nb-loeschen-btn" onclick="nbLoeschen()"
+            title="Die ganze Kopie auf diesem Gateway löschen — verweigert, solange angenommene Post nicht zurückgespielt ist">Kopie löschen</button>
+  </div>
+  <div class="msg" id="nb-msg" style="margin-top:6px" hidden></div>
+</div>
+
+  <details class="nb-klapp" id="nb-postfaecher" style="margin-top:12px">
+  <summary>Postfächer <span class="hint">— was für jedes gilt und wie viel davon in der Kopie liegt</span></summary>
+  {# Bei hunderten Postfächern sonst endlos: Filter und ein Rollbereich mit
+     stehender Kopfzeile, wie in der Postfachliste (rollbereichHoehe, base.html). #}
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px">
+    {{ filterfeld("nb-pf-filter", placeholder="Postfach filtern…", oninput="nbPostfaecherFiltern()") }}
+    <span class="hint" id="nb-pf-zahl"></span>
+  </div>
+  <div class="tabellen-rollbereich" id="nb-pf-rollbereich">
+    <table id="nb-pf-tabelle" class="nb-tabelle" style="min-width:640px;width:100%;border-collapse:collapse">
+      <thead><tr><th>Postfach</th><th>Mail</th><th>Kalender</th><th>Gilt wegen</th><th>Ordner</th><th>Mails in der Kopie</th><th>Bedarf</th></tr></thead>
+      <tbody id="nb-pf-tbody"><tr><td colspan="7" class="muted">Lädt…</td></tr></tbody>
+    </table>
+  </div>
+  </details>
 </div>
 
 <!-- Zugriffsrechte -->
-<div class="settings-card" style="margin-bottom:18px">
-  <h2 style="margin-top:0">Postfachberechtigungen</h2>
+<div class="settings-card" id="nb-rechte-karte" style="margin-bottom:18px">
+  <h2 style="margin-top:0">{{ nummer() }}Postfachberechtigungen</h2>
   <p class="hint" style="margin-top:0">
       Abbild von Vollzugriff, „Senden als“ und „Senden im Auftrag“ aus Exchange, täglich erneuert; im Störfall gilt der zuletzt gesehene Stand. Gruppen werden eine Ebene tief aufgelöst; Post an Verteiler und Gruppen stellt das Gateway den Mitgliedern zu. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-berechtigungen-im-abbild" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
@@ -382,82 +380,90 @@
   <p class="hint" id="nb-wer-ergebnis" style="margin:4px 0 0"></p>
 </div>
 
-<!-- Post von außen -->
-<div class="settings-card" style="margin-bottom:18px">
-  <h2 style="margin-top:0">Post von außen im Notfall</h2>
+<!-- Anmeldung -->
+<div class="settings-card" id="nb-anmeldung-karte" style="margin-bottom:18px">
+  <h2 style="margin-top:0">{{ nummer() }}Anmeldung im Notbetrieb</h2>
   <p class="hint" style="margin-top:0">
-      Solange der Notfall ausgerufen ist, nimmt das Gateway Post aus dem Internet an, nur für Postfächer des eigenen Tenants (kein offenes Relay). Dazu zeigt der MX auf das Gateway und Port 25 ist offen. Geprüft werden SPF, DKIM und DMARC, noch ohne Inhaltsfilter. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-annahme-von-post-aus-dem-internet" target="_blank" rel="noopener">Mehr dazu</a>
+    Im Störfall ist womöglich auch Entra nicht erreichbar. Die Nutzer melden sich dann mit ihrem
+    gewohnten Kennwort an; das Gateway prüft es direkt am Domänencontroller (LDAP, nur verschlüsselt).
+    Es braucht kein Dienstkonto und speichert kein Kennwort.
+  </p>
+  <div class="settings-row">
+    <label for="nb-ldap-server">Domänencontroller</label>
+    <div class="settings-control"><input autocapitalize="none" autocorrect="off" spellcheck="false" type="text" id="nb-ldap-server" value="{{ ldap.server }}"
+      placeholder="ldaps://dc01.contoso.local" style="min-width:260px">
+      <div class="hint" style="margin-top:4px">Den Namen aus dem Zertifikat des DC eintragen — geprüft wird gegen
+        ihn. Eine IP-Adresse geht nur, wenn sie im Zertifikat steht. Löst der Name hier nicht auf:
+        <a href="/advanced#hosts-eintraege">Hosts-Eintrag</a> anlegen.</div></div>
+  </div>
+  <div class="settings-row">
+    <label for="nb-ldap-basis">Basis-DN</label>
+    <div class="settings-control"><input type="text" id="nb-ldap-basis" value="{{ ldap.basis }}"
+      placeholder="DC=firma,DC=local" style="min-width:260px"></div>
+  </div>
+  <div class="settings-row">
+    <label for="nb-ldap-ca">CA-Zertifikat (PEM, optional)</label>
+    <div class="settings-control"><textarea id="nb-ldap-ca" rows="4" style="width:100%;font-family:monospace;font-size:12px"
+      placeholder="-----BEGIN CERTIFICATE-----">{{ ldap.ca }}</textarea></div>
+  </div>
+  <div class="actions">
+    <button class="btn secondary" id="nb-ldap-btn" data-wache="nb-ldap-server,nb-ldap-basis,nb-ldap-ca"
+            data-wache-hinweis="nb-ldap-result" onclick="nbLdapSpeichern()">Speichern</button>
+    <span id="nb-ldap-result"></span>
+  </div>
+
+  <h3>Zweiter Faktor</h3>
+  <p class="hint" style="margin-top:0">
+      Kennwort allein reicht nicht: Dazu kommt ein Passkey oder ein Code aus einer Authenticator-App (TOTP). Eingerichtet wird er im Normalbetrieb nach einer Microsoft-Anmeldung unter <code>{{ webmail_url }}/einrichten</code>; das Gateway prüft ihn ohne Cloud. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-zweiter-faktor" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
-  <dl id="nb-eingang-stand" class="nb-kennzahlen"></dl>
+  <p class="hint">
+    Ein Passkey gilt nur für den Namen, unter dem er eingerichtet wurde. Ändert sich der Name des Gateways
+    (oder öffnet jemand das Webmail unter einem anderen Namen oder per IP-Adresse), bleibt dort nur der Code
+    aus der App oder ein Wiederherstellungscode. Verteile deshalb immer denselben Link.
+  </p>
   <div class="settings-row">
     <label class="checkbox-label">
-      <input type="checkbox" id="nb-eingang-grey" {% if eingang.greylist %}checked{% endif %}>
-      Greylisting — erster Versuch eines unbekannten Absenders wird um einige Minuten aufgeschoben
+      <input type="checkbox" id="nb-zweitfaktor" {% if zweitfaktor.pflicht %}checked{% endif %} {% if not aktiv %}disabled{% endif %}
+             onchange="nbSchalter(this, {NOTBETRIEB_ZWEITFAKTOR: this.checked}, 'nb-zweitfaktor-msg')"> Zweiter Faktor Pflicht
     </label>
   </div>
+  <div class="msg" id="nb-zweitfaktor-msg" hidden></div>
   <div class="settings-row">
-    <label for="nb-eingang-empf">Empfänger je Mail höchstens</label>
-    <div class="settings-control"><input type="number" id="nb-eingang-empf" min="1" max="1000" value="{{ eingang.max_empf }}" class="nb-tage"></div>
+    <label class="checkbox-label">
+      <input type="checkbox" id="nb-zf-notfall" {% if zweitfaktor.notfall_ohne %}checked{% endif %} {% if not aktiv %}disabled{% endif %}
+             onchange="nbSchalter(this, {NOTBETRIEB_ZWEITFAKTOR_NOTFALL_OHNE: this.checked}, 'nb-zf-notfall-msg')"> Im ausgerufenen Notfall auch ohne eingerichteten Faktor
+    </label>
+    <span class="hint">Mehr erreichen dann, aber nur mit Kennwort</span>
   </div>
-  <div class="settings-row">
-    <label for="nb-eingang-mb">Größe je Mail höchstens (MB)</label>
-    <div class="settings-control"><input type="number" id="nb-eingang-mb" min="1" max="150" value="{{ eingang.max_mb }}" class="nb-tage"></div>
+  <div class="msg" id="nb-zf-notfall-msg" hidden></div>
+  <div class="tabellen-rollbereich">
+    <table class="nb-tabelle" style="min-width:520px;width:100%;border-collapse:collapse;margin-top:8px">
+      <thead><tr><th>Postfach</th><th>Art</th><th>Eingerichtet</th><th>Wiederherstellungscodes</th><th>Zustand</th><th></th></tr></thead>
+      <tbody id="nb-faktor-tbody"></tbody>
+    </table>
   </div>
-  <div class="settings-row">
-    <label for="nb-eingang-stunde">Mails je Absendernetz und Stunde</label>
-    <div class="settings-control"><input type="number" id="nb-eingang-stunde" min="1" max="10000" value="{{ eingang.je_stunde }}" class="nb-tage"></div>
-  </div>
-  <div class="settings-row">
-    <button class="btn secondary" id="nb-eingang-btn" data-wache="nb-eingang-grey,nb-eingang-empf,nb-eingang-mb,nb-eingang-stunde"
-            data-wache-hinweis="nb-eingang-result" onclick="nbEingangSpeichern()">Speichern</button>
-    <span id="nb-eingang-result"></span>
-  </div>
-</div>
+  <div class="msg" id="nb-faktor-msg" style="margin-top:6px" hidden></div>
 
-<!-- On-Prem-Postfächer: nur, wenn es welche gibt, ein Ziel gewählt ist oder die gesperrte Kopie die Zahl nicht hergibt -->
-{% if onprem.postfaecher or onprem_ziel or not onprem %}
-<div class="settings-card" id="nb-onprem-karte" style="margin-bottom:18px">
-  <h2 style="margin-top:0">On-Prem-Postfächer</h2>
-  <p class="hint" style="margin-top:0">
-      Postfächer auf einem eigenen Exchange-Server (gemeinsamer Namensraum) bedient Exchange Online sonst dorthin. Im Notfall übernimmt das Gateway über einen Zielserver aus Einstellungen → Mail-Routing, nur für Postfächer im Abbild. Ohne Ziel wird abgewiesen bzw. gewartet. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-postfächer-auf-exchange-vor-ort" target="_blank" rel="noopener">Mehr dazu</a>
-    </p>
-  {% if onprem %}
-  {% call statuszeile('nb-onprem-stand', 'warnung' if onprem.ohne_ziel else 'ok') %}{{ onprem.postfaecher }} Postfächer liegen on-prem,
-    {{ onprem.ohne_ziel }} davon ohne Ziel.{% endcall %}
-  {% else %}
-  {% call statuszeile('nb-onprem-stand', 'aus') %}Wie viele Postfächer on-prem liegen, steht erst nach dem Entsperren der Kopie hier.{% endcall %}
-  {% endif %}
+  <h3>Anmeldung testen</h3>
+  <p class="hint" style="margin-top:0">Spielt die Anmeldung durch, wie sie im Notbetrieb abliefe. Wird nicht gespeichert.</p>
   <div class="settings-row">
-    <label for="nb-onprem-ziel">Ziel im Notfall</label>
-    <div class="settings-control">
-      <select id="nb-onprem-ziel" data-vorher="{{ onprem_ziel }}" onchange="nbOnpremZiel(this)">
-        <option value="">— keines —</option>
-        {% for z in routing_ziele %}<option value="{{ z }}" {% if z == onprem_ziel %}selected{% endif %}>{{ z }}</option>{% endfor %}
-      </select>
-      <span id="nb-onprem-ziel-msg"></span>
-    </div>
+    <label for="nb-test-name">Anmeldename</label>
+    <div class="settings-control"><input spellcheck="false" autocorrect="off" autocapitalize="none" type="text" id="nb-test-name" autocomplete="off"
+      placeholder="max.mustermann@firma.example" style="min-width:220px"></div>
   </div>
-  {% if not routing_ziele %}
-  <p class="hint">Noch kein Zielserver angelegt — zuerst unter
-    <a href="/settings/routing#weiterleitungsziele">Einstellungen → Mail-Routing</a> den On-Prem-Server eintragen.</p>
-  {% endif %}
   <div class="settings-row">
-    <button class="btn secondary" id="nb-onprem-probe-btn" onclick="nbOnpremProbe()">Weg prüfen</button>
-    <span id="nb-onprem-probe-msg"></span>
+    <label for="nb-test-kennwort">Kennwort</label>
+    <div class="settings-control"><input type="password" id="nb-test-kennwort" autocomplete="new-password" style="min-width:220px"></div>
   </div>
-  <p class="hint" style="margin:4px 0 0">
-      „Weg prüfen“ verbindet sich wie die Zustellung und fragt bis zum Empfänger (RCPT), ohne etwas zu senden; das Ergebnis zählt zur Bereitschaft. Löst der Name des Ziels nur öffentlich auf, hilft ein Eintrag unter Einstellungen → Erweitert → Hosts-Einträge. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-weg-prüfen" target="_blank" rel="noopener">Mehr dazu</a>
-    </p>
+  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+    <button class="btn secondary btn-sm" id="nb-test-btn" onclick="nbAnmeldungTesten()">Anmeldung testen</button>
+  </div>
+  <div class="msg" id="nb-test-msg" style="margin-top:6px" hidden></div>
 </div>
-{% endif %}
-
-<!-- Direktversand-Probe -->
-<p class="hint" style="margin:-6px 0 18px">Ob der Weg nach außen trägt, prüft die tägliche Probe unter
-  <a href="/settings/routing#direktversand-probe">Einstellungen → Mail-Routing</a>; ihr Ergebnis zählt zur Bereitschaft.</p>
 
 <!-- Auf die Geräte -->
-<div class="settings-card" style="margin-bottom:18px">
-  <h2 style="margin-top:0">Webmail auf die Geräte bringen</h2>
+<div class="settings-card" id="nb-geraete-karte" style="margin-bottom:18px">
+  <h2 style="margin-top:0">{{ nummer() }}Webmail auf die Geräte bringen</h2>
   <p class="hint" style="margin-top:0">
       Im Notfall installiert niemand mehr etwas — bring die Notfall-Mail vorher auf die Geräte. Die App führt die Nutzer: im Normalbetrieb zu „Dein Notfall-Zugang“ (Passkey oder Authenticator einrichten), im Notfall zur Anmeldung. Passkeys gelten nur für diesen Namen: <code>{{ webmail_url }}</code>. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-notfall-mail-auf-die-geräte-bringen" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
@@ -549,102 +555,155 @@
   </details>
 </div>
 
-<!-- Anmeldung -->
-<div class="settings-card" style="margin-bottom:18px">
-  <h2 style="margin-top:0">Anmeldung im Notbetrieb</h2>
+{% if nur_rolle %}
+<!-- Direktversand (Betriebsrolle „Nur Notbetrieb“) -->
+<div class="settings-card" style="margin-bottom:18px" id="nb-direkt-karte">
+  <h2 style="margin-top:0">{{ nummer() }}Versand nach außen (Direktversand)</h2>
   <p class="hint" style="margin-top:0">
-    Im Störfall ist womöglich auch Entra nicht erreichbar. Die Nutzer melden sich dann mit ihrem
-    gewohnten Kennwort an; das Gateway prüft es direkt am Domänencontroller (LDAP, nur verschlüsselt).
-    Es braucht kein Dienstkonto und speichert kein Kennwort.
+    Dieses Gateway hat nur den Ausfallschutz und keinen anderen Weg nach außen: Im Notfall liefert es ausgehende Post
+    selbst an die Empfänger. „Vorab prüfen“ ändert nichts und zeigt, ob Empfänger die Post annehmen würden
+    (ausgehender Port 25, SPF, PTR, HELO-Name).
   </p>
   <div class="settings-row">
-    <label for="nb-ldap-server">Domänencontroller</label>
-    <div class="settings-control"><input autocapitalize="none" autocorrect="off" spellcheck="false" type="text" id="nb-ldap-server" value="{{ ldap.server }}"
-      placeholder="ldaps://dc01.contoso.local" style="min-width:260px">
-      <div class="hint" style="margin-top:4px">Den Namen aus dem Zertifikat des DC eintragen — geprüft wird gegen
-        ihn. Eine IP-Adresse geht nur, wenn sie im Zertifikat steht. Löst der Name hier nicht auf:
-        <a href="/advanced#hosts-eintraege">Hosts-Eintrag</a> anlegen.</div></div>
+    <label for="nb-direkt-domain">Absenderdomäne</label>
+    <div class="settings-control"><input type="text" id="nb-direkt-domain" value="{{ direkt_domain }}" placeholder="firma.example" autocapitalize="off" spellcheck="false"></div>
   </div>
   <div class="settings-row">
-    <label for="nb-ldap-basis">Basis-DN</label>
-    <div class="settings-control"><input type="text" id="nb-ldap-basis" value="{{ ldap.basis }}"
-      placeholder="DC=firma,DC=local" style="min-width:260px"></div>
+    <label for="nb-direkt-ip">Öffentliche Ausgangsadresse (IPv4)</label>
+    <div class="settings-control"><input type="text" id="nb-direkt-ip" value="{{ direkt.aussen_ip }}" placeholder="203.0.113.10" autocapitalize="off" spellcheck="false"></div>
   </div>
   <div class="settings-row">
-    <label for="nb-ldap-ca">CA-Zertifikat (PEM, optional)</label>
-    <div class="settings-control"><textarea id="nb-ldap-ca" rows="4" style="width:100%;font-family:monospace;font-size:12px"
-      placeholder="-----BEGIN CERTIFICATE-----">{{ ldap.ca }}</textarea></div>
+    <label for="nb-direkt-helo">HELO-Name (entspricht dem PTR)</label>
+    <div class="settings-control"><input type="text" id="nb-direkt-helo" value="{{ direkt.helo }}" placeholder="mail.firma.example" autocapitalize="off" spellcheck="false"></div>
   </div>
-  <div class="actions">
-    <button class="btn secondary" id="nb-ldap-btn" data-wache="nb-ldap-server,nb-ldap-basis,nb-ldap-ca"
-            data-wache-hinweis="nb-ldap-result" onclick="nbLdapSpeichern()">Speichern</button>
-    <span id="nb-ldap-result"></span>
-  </div>
-
-  <h3>Zweiter Faktor</h3>
-  <p class="hint" style="margin-top:0">
-      Kennwort allein reicht nicht: Dazu kommt ein Passkey oder ein Code aus einer Authenticator-App (TOTP). Eingerichtet wird er im Normalbetrieb nach einer Microsoft-Anmeldung unter <code>{{ webmail_url }}/einrichten</code>; das Gateway prüft ihn ohne Cloud. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-zweiter-faktor" target="_blank" rel="noopener">Mehr dazu</a>
-    </p>
-  <p class="hint">
-    Ein Passkey gilt nur für den Namen, unter dem er eingerichtet wurde. Ändert sich der Name des Gateways
-    (oder öffnet jemand das Webmail unter einem anderen Namen oder per IP-Adresse), bleibt dort nur der Code
-    aus der App oder ein Wiederherstellungscode. Verteile deshalb immer denselben Link.
-  </p>
-  <div class="settings-row">
-    <label class="checkbox-label">
-      <input type="checkbox" id="nb-zweitfaktor" {% if zweitfaktor.pflicht %}checked{% endif %} {% if not aktiv %}disabled{% endif %}
-             onchange="nbSchalter(this, {NOTBETRIEB_ZWEITFAKTOR: this.checked}, 'nb-zweitfaktor-msg')"> Zweiter Faktor Pflicht
-    </label>
-  </div>
-  <div class="msg" id="nb-zweitfaktor-msg" hidden></div>
-  <div class="settings-row">
-    <label class="checkbox-label">
-      <input type="checkbox" id="nb-zf-notfall" {% if zweitfaktor.notfall_ohne %}checked{% endif %} {% if not aktiv %}disabled{% endif %}
-             onchange="nbSchalter(this, {NOTBETRIEB_ZWEITFAKTOR_NOTFALL_OHNE: this.checked}, 'nb-zf-notfall-msg')"> Im ausgerufenen Notfall auch ohne eingerichteten Faktor
-    </label>
-    <span class="hint">Mehr erreichen dann, aber nur mit Kennwort</span>
-  </div>
-  <div class="msg" id="nb-zf-notfall-msg" hidden></div>
+  <p id="nb-direkt-zustand" style="margin:8px 0"><strong>Zustand:</strong> {% if direkt.aktiv %}Direktversand eingerichtet ({{ 'MX' if direkt.modus == 'mx' else 'Smarthost' }}).{% else %}noch nicht eingerichtet.{% endif %}</p>
+  <button class="btn secondary btn-sm" id="nb-direkt-pruefen" onclick="nbDirektPruefen()">Vorab prüfen</button>
+  <button class="btn primary btn-sm" id="nb-direkt-einrichten" onclick="nbDirektEinrichten()">Direktversand einrichten</button>
   <div class="tabellen-rollbereich">
-    <table class="nb-tabelle" style="min-width:520px;width:100%;border-collapse:collapse;margin-top:8px">
-      <thead><tr><th>Postfach</th><th>Art</th><th>Eingerichtet</th><th>Wiederherstellungscodes</th><th>Zustand</th><th></th></tr></thead>
-      <tbody id="nb-faktor-tbody"></tbody>
-    </table>
+  <table class="nb-tabelle" id="nb-direkt-tabelle" style="width:100%;min-width:520px;border-collapse:collapse;margin-top:8px" hidden>
+    <thead><tr><th>Punkt</th><th>Zustand</th><th>Befund</th></tr></thead><tbody></tbody>
+  </table>
   </div>
-  <div class="msg" id="nb-faktor-msg" style="margin-top:6px" hidden></div>
+  <div class="msg" id="nb-direkt-msg" style="margin-top:6px" hidden></div>
+</div>
+{% endif %}
 
-  <h3>Anmeldung testen</h3>
-  <p class="hint" style="margin-top:0">Spielt die Anmeldung durch, wie sie im Notbetrieb abliefe. Wird nicht gespeichert.</p>
+<!-- On-Prem-Postfächer: nur, wenn es welche gibt, ein Ziel gewählt ist oder die gesperrte Kopie die Zahl nicht hergibt -->
+{% if onprem.postfaecher or onprem_ziel or not onprem %}
+<div class="settings-card" id="nb-onprem-karte" style="margin-bottom:18px">
+  <h2 style="margin-top:0">{{ nummer() }}On-Prem-Postfächer</h2>
+  <p class="hint" style="margin-top:0">
+      Postfächer auf einem eigenen Exchange-Server (gemeinsamer Namensraum) bedient Exchange Online sonst dorthin. Im Notfall übernimmt das Gateway über einen Zielserver aus Einstellungen → Mail-Routing, nur für Postfächer im Abbild. Ohne Ziel wird abgewiesen bzw. gewartet. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-postfächer-auf-exchange-vor-ort" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
+  {% if onprem %}
+  {% call statuszeile('nb-onprem-stand', 'warnung' if onprem.ohne_ziel else 'ok') %}{{ onprem.postfaecher }} Postfächer liegen on-prem,
+    {{ onprem.ohne_ziel }} davon ohne Ziel.{% endcall %}
+  {% else %}
+  {% call statuszeile('nb-onprem-stand', 'aus') %}Wie viele Postfächer on-prem liegen, steht erst nach dem Entsperren der Kopie hier.{% endcall %}
+  {% endif %}
   <div class="settings-row">
-    <label for="nb-test-name">Anmeldename</label>
-    <div class="settings-control"><input spellcheck="false" autocorrect="off" autocapitalize="none" type="text" id="nb-test-name" autocomplete="off"
-      placeholder="max.mustermann@firma.example" style="min-width:220px"></div>
+    <label for="nb-onprem-ziel">Ziel im Notfall</label>
+    <div class="settings-control">
+      <select id="nb-onprem-ziel" data-vorher="{{ onprem_ziel }}" onchange="nbOnpremZiel(this)">
+        <option value="">— keines —</option>
+        {% for z in routing_ziele %}<option value="{{ z }}" {% if z == onprem_ziel %}selected{% endif %}>{{ z }}</option>{% endfor %}
+      </select>
+      <span id="nb-onprem-ziel-msg"></span>
+    </div>
+  </div>
+  {% if not routing_ziele %}
+  <p class="hint">Noch kein Zielserver angelegt — zuerst unter
+    <a href="/settings/routing#weiterleitungsziele">Einstellungen → Mail-Routing</a> den On-Prem-Server eintragen.</p>
+  {% endif %}
+  <div class="settings-row">
+    <button class="btn secondary" id="nb-onprem-probe-btn" onclick="nbOnpremProbe()">Weg prüfen</button>
+    <span id="nb-onprem-probe-msg"></span>
+  </div>
+  <p class="hint" style="margin:4px 0 0">
+      „Weg prüfen“ verbindet sich wie die Zustellung und fragt bis zum Empfänger (RCPT), ohne etwas zu senden; das Ergebnis zählt zur Bereitschaft. Löst der Name des Ziels nur öffentlich auf, hilft ein Eintrag unter Einstellungen → Erweitert → Hosts-Einträge. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-weg-prüfen" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
+</div>
+{% endif %}
+
+<!-- Vor dem Notfall -->
+<div class="settings-card" id="nb-ueben-karte" style="margin-bottom:18px">
+  <h2 style="margin-top:0">{{ nummer() }}Kennenlernen und üben</h2>
+  <p class="hint" style="margin:0 0 10px">
+    Anmelden kann sich jeder jederzeit — so richten alle den Zugang vorab auf ihren Geräten ein. Inhalte zeigt
+    das Webmail vor dem Notfall nur der Probegruppe; alle anderen sehen „bereit“ — außer du gibst die Kopie unten
+    für alle frei.
+  </p>
+  <div class="settings-row">
+    <label class="checkbox-label">
+      <input type="checkbox" id="nb-lesen-alle" {% if lesen_alle %}checked{% endif %} {% if not aktiv %}disabled{% endif %}
+             onchange="nbSchalter(this, {NOTBETRIEB_LESEN_ALLE: this.checked}, 'nb-lesen-alle-msg'); nbSendenFreigeben()">
+      Kopie schon im Normalbetrieb für alle lesbar <span class="hint nb-zusatz">— im Webmail, nur lesen</span>
+    </label>
+  </div>
+  <div class="msg" id="nb-lesen-alle-msg" hidden></div>
+  <div class="settings-row nb-eingerueckt">
+    <label class="checkbox-label">
+      <input type="checkbox" id="nb-senden-alle" {% if senden_alle %}checked{% endif %}
+             {% if not aktiv or not lesen_alle %}disabled{% endif %}
+             onchange="nbSchalter(this, {NOTBETRIEB_SENDEN_ALLE: this.checked}, 'nb-senden-alle-msg')">
+      Auch senden <span class="hint nb-zusatz">— über Exchange, wie jede Mail des Gateways</span>
+    </label>
+  </div>
+  <div class="msg" id="nb-senden-alle-msg" hidden></div>
+  <p class="hint">
+    So sieht jeder, was im Ausfall da wäre, und kennt die Oberfläche schon. Das Webmail zeigt oben, wie alt die
+    Kopie ist und wie weit sie zurückreicht. Gesendetes legt das Gateway selbst unter „Gesendete Elemente“ nach
+    Exchange zurück — derselbe Weg wie nach einer Störung, nur laufend.
+  </p>
+
+  <div class="settings-row" style="margin-top:12px">
+    <label for="nb-probegruppe">Probegruppe</label>
+    <div class="settings-control">
+      <textarea id="nb-probegruppe" rows="3" style="width:100%"
+        placeholder="max.mustermann@firma.example">{{ probegruppe | join('\n') }}</textarea>
+      <div class="hint" style="margin-top:4px">Eine Adresse je Zeile. Liest und sendet schon jetzt wie im
+        Notfall: sieht die Kopie auch ohne „für alle lesbar“ und sendet am Exchange vorbei (Probealarm: externe
+        per Direktversand, interne nur in die Kopie).</div>
+    </div>
   </div>
   <div class="settings-row">
-    <label for="nb-test-kennwort">Kennwort</label>
-    <div class="settings-control"><input type="password" id="nb-test-kennwort" autocomplete="new-password" style="min-width:220px"></div>
+    <button class="btn secondary" id="nb-probe-btn" data-wache="nb-probegruppe"
+            data-wache-hinweis="nb-probe-result" onclick="nbProbeSpeichern()">Speichern</button>
+    <span id="nb-probe-result"></span>
   </div>
-  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-    <button class="btn secondary btn-sm" id="nb-test-btn" onclick="nbAnmeldungTesten()">Anmeldung testen</button>
-  </div>
-  <div class="msg" id="nb-test-msg" style="margin-top:6px" hidden></div>
 </div>
 
-<!-- Postfächer -->
-<div class="settings-card">
-  <h2 style="margin-top:0">Postfächer</h2>
-  {# Bei hunderten Postfächern sonst endlos: Filter und ein Rollbereich mit
-     stehender Kopfzeile, wie in der Postfachliste (rollbereichHoehe, base.html). #}
-  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px">
-    {{ filterfeld("nb-pf-filter", placeholder="Postfach filtern…", oninput="nbPostfaecherFiltern()") }}
-    <span class="hint" id="nb-pf-zahl"></span>
+<!-- Post von außen -->
+<div class="settings-card" id="nb-eingang-karte" data-adv="notbetrieb" style="margin-bottom:18px">
+  <h2 style="margin-top:0">Post von außen im Notfall</h2>
+  <p class="hint" style="margin-top:0">
+      Solange der Notfall ausgerufen ist, nimmt das Gateway Post aus dem Internet an, nur für Postfächer des eigenen Tenants (kein offenes Relay). Dazu zeigt der MX auf das Gateway und Port 25 ist offen. Geprüft werden SPF, DKIM und DMARC, noch ohne Inhaltsfilter. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-annahme-von-post-aus-dem-internet" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
+  <div class="settings-row">
+    <label class="checkbox-label">
+      <input type="checkbox" id="nb-eingang-grey" {% if eingang.greylist %}checked{% endif %}>
+      Greylisting — erster Versuch eines unbekannten Absenders wird um einige Minuten aufgeschoben
+    </label>
   </div>
-  <div class="tabellen-rollbereich" id="nb-pf-rollbereich">
-    <table id="nb-pf-tabelle" class="nb-tabelle" style="min-width:640px;width:100%;border-collapse:collapse">
-      <thead><tr><th>Postfach</th><th>Mail</th><th>Kalender</th><th>Gilt wegen</th><th>Ordner</th><th>Mails in der Kopie</th><th>Bedarf</th></tr></thead>
-      <tbody id="nb-pf-tbody"><tr><td colspan="7" class="muted">Lädt…</td></tr></tbody>
-    </table>
+  <div class="settings-row">
+    <label for="nb-eingang-empf">Empfänger je Mail höchstens</label>
+    <div class="settings-control"><input type="number" id="nb-eingang-empf" min="1" max="1000" value="{{ eingang.max_empf }}" class="nb-tage"></div>
   </div>
+  <div class="settings-row">
+    <label for="nb-eingang-mb">Größe je Mail höchstens (MB)</label>
+    <div class="settings-control"><input type="number" id="nb-eingang-mb" min="1" max="150" value="{{ eingang.max_mb }}" class="nb-tage"></div>
+  </div>
+  <div class="settings-row">
+    <label for="nb-eingang-stunde">Mails je Absendernetz und Stunde</label>
+    <div class="settings-control"><input type="number" id="nb-eingang-stunde" min="1" max="10000" value="{{ eingang.je_stunde }}" class="nb-tage"></div>
+  </div>
+  <div class="settings-row">
+    <button class="btn secondary" id="nb-eingang-btn" data-wache="nb-eingang-grey,nb-eingang-empf,nb-eingang-mb,nb-eingang-stunde"
+            data-wache-hinweis="nb-eingang-result" onclick="nbEingangSpeichern()">Speichern</button>
+    <span id="nb-eingang-result"></span>
+  </div>
+</div>
+
 </div>
 
 <script>
@@ -749,7 +808,10 @@ async function nbAusrufen(an) {
   if (!confirm(frage)) return;
   const d = await knopfAktion('nb-ausrufen-btn', an ? 'Rufe aus…' : 'Beende…',
     async () => ({ok: await savePartial({NOTBETRIEB_AUSGERUFEN: an}, 'nb-ausgerufen-msg')}));
-  if (d.ok) location.reload();
+  if (!d.ok) return;
+  // Nach dem Neuladen hier bleiben: Als Nächstes folgen die Schritte.
+  if (location.hash !== '#ernstfall') history.replaceState(null, '', '#ernstfall');
+  location.reload();
 }
 
 // „Auch senden“ wirkt nur zusammen mit „für alle lesbar“ — ohne es gesperrt.
@@ -902,7 +964,19 @@ const nbWarnung = t => '<span class="zustand-text" data-zustand="warnung">' + es
 async function nbStand() {
   const d = await getJSON('/api/notbetrieb/status');
   const el = document.getElementById('nb-stand');
-  if (!d.ok) { nbKennzahlen(el, [['Stand', nbWarnung('nicht lesbar: ' + errText(d))]]); return; }
+  const offen = document.getElementById('nb-zurueck-stand');
+  if (!d.ok) {
+    nbKennzahlen(el, [['Stand', nbWarnung('nicht lesbar: ' + errText(d))]]);
+    offen.innerHTML = nbWarnung('Stand nicht lesbar: ' + errText(d));
+    return;
+  }
+  offen.innerHTML = d.lokal_offen ? nbWarnung(anzahlText(d.lokal_offen, 'Mail', 'Mails') + ' noch nicht zurückgespielt')
+                                  : 'Nichts zurückzuspielen.';
+  // Liegengebliebenes im Normalbetrieb auch dann zeigen, wenn „Vorbereiten“ offen ist.
+  const stau = document.getElementById('nb-rueckstau');
+  stau.hidden = !d.lokal_stau || !!d.ausgerufen;
+  if (!stau.hidden) stau.innerHTML = '<strong>' + esc(anzahlText(d.lokal_stau, 'Mail', 'Mails')) + ' aus dem Notbetrieb '
+    + (d.lokal_stau === 1 ? 'fehlt' : 'fehlen') + ' noch in Exchange.</strong> <a href="#nb-zurueck-karte" style="color:inherit;font-weight:700">Zurückspielen</a>';
   const l = d.letzter_lauf;
   const zeilen = [['Kopie', esc(d.mails + ' Mails aus ' + d.postfaecher_im_schatten + ' Postfächern')]];
   if (d.lokal_offen) zeilen.push(['Zurückzuspielen', nbWarnung(d.lokal_offen + ' im Notbetrieb angenommen, '
@@ -936,7 +1010,7 @@ async function nbAbgleich() {
 
 async function nbZurueck() {
   const d = await knopfAktion('nb-zurueck-btn', 'Spiele zurück…', () => postJSON('/api/notbetrieb/zurueckspielen', {}));
-  showMsg('nb-msg', d.kein_token ? 'Kein Graph-Zugang — nichts zurückgespielt.'
+  showMsg('nb-zurueck-msg', d.kein_token ? 'Kein Graph-Zugang — nichts zurückgespielt.'
       : d.eingespielt + ' eingespielt, ' + d.schon_da + ' waren schon in Exchange, ' + d.fehler + ' Fehler.', d.ok);
   nbStand();
 }
@@ -1091,7 +1165,7 @@ async function nbPostfaecher() {
       + '<td>' + (b ? groesseText(b.bedarf) + (b.hochgerechnet ? ' *' : '') : '—') + '</td></tr>';
   }).join('');
   nbPostfaecherFiltern();
-  rollbereichHoehe(document.getElementById('nb-pf-rollbereich'), 'fenster');   // base.html
+  nbListenHoehe();
 }
 
 // Filter über alle Spalten der Zeile; die Zahl nennt Treffer und Gesamtzahl.
@@ -1170,6 +1244,48 @@ async function nbMessen() {
 
 document.getElementById('nb-fenster-karte').addEventListener('input', nbRechnenBald);
 document.getElementById('nb-fenster-karte').addEventListener('change', nbRechnenBald);
+
+// ── Reiter ───────────────────────────────────────────────────────────────
+// Die Wahl steht in der Adresse: Neu laden bleibt im selben Reiter.
+function nbReiterZeigen(name) {
+  document.querySelectorAll('.nb-reiter [data-reiter]').forEach(r => {
+    const an = r.dataset.reiter === name;
+    r.classList.toggle('active', an);
+    r.setAttribute('aria-selected', an ? 'true' : 'false');
+    document.getElementById('nb-teil-' + r.dataset.reiter).hidden = !an;
+  });
+  nbListenHoehe();
+}
+// Versteckt lässt sich die Höhe des Rollbereichs nicht messen: beim Zeigen nachholen.
+function nbListenHoehe() {
+  if (document.getElementById('nb-postfaecher').open) rollbereichHoehe(document.getElementById('nb-pf-rollbereich'), 'fenster');
+}
+// Anker (Aufgaben, Bänder, Verweise auf dieser Seite): Reiter des Ziels öffnen, „Erweiterte Einstellungen“ bei Bedarf dazu.
+// → true, wenn dafür etwas aufging.
+function nbAnkerOeffnen() {
+  const ziel = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+  if (!ziel) return false;
+  const teil = ziel.closest('[role="tabpanel"]') || (ziel.dataset.reiter && document.getElementById('nb-teil-' + ziel.dataset.reiter));
+  const reiterZu = !!teil && teil.hidden;
+  if (reiterZu) nbReiterZeigen(teil.id.replace('nb-teil-', ''));
+  const haken = document.getElementById('adv-cb-notbetrieb');
+  const erweitertZu = !!ziel.closest('[data-adv="notbetrieb"]') && !haken.checked;
+  if (erweitertZu) { haken.checked = true; _toggleAdv('notbetrieb', true); }
+  return reiterZu || erweitertZu;
+}
+document.querySelectorAll('.nb-reiter [data-reiter]').forEach(r => r.addEventListener('click', e => {
+  // Kein Sprung: Die Leiste steht schon im Bild. Der gemeinsame Klick-Lauscher spränge zum gerade gesetzten Anker.
+  e.preventDefault();
+  e.stopPropagation();
+  history.replaceState(null, '', '#' + r.dataset.reiter);
+  nbReiterZeigen(r.dataset.reiter);
+}));
+document.getElementById('nb-postfaecher').addEventListener('toggle', nbListenHoehe);
+// Den Sprung macht ankersprungEinrichten (common.js). Es läuft vorher und fand das Ziel noch versteckt: einmal wiederholen.
+window.addEventListener('hashchange', () => { if (nbAnkerOeffnen()) window.dispatchEvent(new Event('hashchange')); });
+_initAdv('notbetrieb');
+nbAnkerOeffnen();
+
 nbRegelnZeichnen();
 nbFensterGespeichert = nbFensterStand();
 nbStand();

@@ -31,6 +31,7 @@ ERLAUBT_OHNE_BROWSER = {
     "test_auswahl_bedienbar.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
     "test_app_bereich_ui.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
     "test_addin_hochladen.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
+    "test_umbau_notfall_browser.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
     "test_umbau_signatur_browser.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
     "test_ui_a_fehler.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
     "test_ui_b_fehler.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",

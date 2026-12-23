@@ -169,7 +169,8 @@ def test_passphrase_feld_erst_nach_dem_einrichten(ausfallschutz):
 def test_text_zur_kopie_nennt_die_auswahl(ausfallschutz):
     text = _flach(ausfallschutz())
     assert "jedes aktivierten Postfachs" not in text
-    assert "das unter „Wie weit die Kopie reicht“ gewählt ist" in text
+    assert "jedes Postfachs, das oben gewählt ist" in text
+    assert text.index("Welche Postfächer") < text.index("Stand der Kopie")
 
 
 @pytest.mark.parametrize("stand,ziel,da", [

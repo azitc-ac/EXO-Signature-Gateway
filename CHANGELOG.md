@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.106 — 2026-12-23 — Ausfallschutz und SMTP-Relay klarer aufgebaut
+
+- EXO-Ausfallschutz hat zwei Reiter: „Ernstfall“ mit Ausrufen, Bereitschaft und Zurückspielen, „Vorbereiten“ mit der Einrichtung in nummerierten Schritten. Ist der Notfall ausgerufen oder die Kopie gesperrt, öffnet sich „Ernstfall“ von selbst, und die Passphrase gibst du dort ganz oben ein.
+- Fehlt nach einer Störung noch Post in Exchange, steht das über den Reitern, mit einem Link zum Zurückspielen. Greylisting, Grenzwerte und Abweichungen je Gruppe stehen unter „Erweiterte Einstellungen“.
+- SMTP-Relay: Auf die Statistik folgt gleich die Geräteliste. Geräte kommen über „Gerät hinzufügen“ oder „Geräte automatisch erkennen“ (bisher „Lernmodus“) dazu, „Speichern“ steht unter der Tabelle.
+
+**Zu tun:** Nichts.
+
 ## v1.17.105 — 2026-12-23 — Einstellungen → Signatur übersichtlicher
 
 - „Webseite der Firma“ und „Rein interne Mails auch signieren“ stehen jetzt in der Grundeinstellung. Die Auswahl für Banner und Disclaimer in internen Mails erscheint, sobald das Gateway interne Mails signiert.
