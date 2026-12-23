@@ -1022,7 +1022,9 @@ async def addin_meldung(request: Request):
         _pf = addin_abbruch._adresse(daten.get("postfach"))
         if _pf and addin_abbruch._bekannt(_pf) and len(_meldungen) < 2000:
             schluessel = "ohne Anmeldung: " + _pf
-    if not _meldung_erlaubt(schluessel):
+    # Messungen sind keine Fehler: Info statt Warnung, und mit eigener Grenze, damit sie keinen Fehler verdrängen.
+    messung = daten.get("art") == "messung"
+    if not _meldung_erlaubt(schluessel + (" Messung" if messung else "")):
         return Response(status_code=204, headers=_MELDUNG_CORS)
     # Abbruch vor dem Abruf: ohne Anmeldung nennt der Client sein Postfach selbst
     # (userProfile) — das gilt nur als Angabe und zählt nur für ein bekanntes
@@ -1037,7 +1039,8 @@ async def addin_meldung(request: Request):
                   f"Postfach {'gemerkt' if gemerkt else 'nicht gezählt'}]")
     else:
         zusatz = ""
-    log.warning("Outlook-Add-in meldet (%s, %s, %s%s): %s%s",
+    (log.info if messung else log.warning)(
+                "Outlook-Add-in meldet (%s, %s, %s%s): %s%s",
                 _meldung_text(daten.get("quelle"), 30) or "?",
                 wer or "ohne Anmeldung",
                 _meldung_text(daten.get("client"), 30) or _plattform(request) or "?",

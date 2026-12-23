@@ -489,10 +489,10 @@
       // Signatur wie gehabt: Stimmen Banner und Disclaimer noch?
       var alt = ExoAnmeldung.block.angabe(kopf.wert, 'stand'), neu = ExoAnmeldung.block.angabe(d.kennzeichen, 'stand');
       if (!andere && (!alt || !neu || alt === neu || (!kopf.hand && (d.vorlage_kennung || '') !== kopf.vorlage))) return null;
-      return ExoAnmeldung.block.unveraendert(item, ExoAnmeldung.block.angabe(kopf.wert, 'block'), false).then(function (ja) {
-        if (!ja) {
+      return ExoAnmeldung.block.pruefen(item, ExoAnmeldung.block.angabe(kopf.wert, 'block'), false).then(function (p) {
+        if (!p.ja) {
           diagnose('Schlusspr\u00fcfung: ' + (andere ? 'Die Signatur passt' : 'Banner oder Disclaimer passen')
-                   + ' nicht mehr, der Block im Entwurf ist aber ver\u00e4ndert oder gel\u00f6scht \u2013 nichts ersetzt');
+                   + ' nicht mehr, der Block im Entwurf ist aber ver\u00e4ndert oder gel\u00f6scht \u2013 nichts ersetzt (' + p.grund + ')');
           return null;
         }
         if (andere) return stopp() ? null : setzen(d, d.vorlage_kennung);
@@ -520,6 +520,7 @@
         if (kennung) o[EXO_SENDEN.vorlagekopf] = kennung;
         if (d.kennzeichen && EXO_SENDEN.zusatzkopf) o[EXO_SENDEN.zusatzkopf] = d.kennzeichen;
         return asynk(function (cb) { item.internetHeaders.setAsync(o, cb); }).catch(function () { /* Beiwerk */ });
+      }).then(function () { return ExoAnmeldung.block.standMerken(item, d.kennzeichen);
       }).then(function () { hinweis('Signatur vor dem Senden angepasst'); });
     }
   }

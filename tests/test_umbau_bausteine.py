@@ -385,12 +385,44 @@ def test_abdruck_ist_in_beiden_sprachen_gleich():
     assert _js(f"ExoAnmeldung.block.steht({json.dumps('<blockquote>' + html + '</blockquote>')}, '{ab}')") is False
 
 
+LINIE = "<div style='border:none;border-top:solid #E5E7EB 1.0pt;padding:6.0pt 0cm 0cm 0cm'>"
+
+
+@pytest.mark.parametrize("sig", ["<p>Max Mustermann</p>", ""], ids=["mit Signatur", "nur Disclaimer"])
+def test_linie_im_block_ist_kein_zitat(sig):
+    """Word schreibt eine Linie über dem Disclaimer so um, dass sie wie der Kopf eines Zitats aussieht."""
+    block = sig + LINIE + "<p>Diese Nachricht ist vertraulich</p></div>"
+    ab = addin_block.abdruck(block)
+    antwort = LINIE + "<p>Von: Erika Mustermann</p></div>"
+
+    def steht(html):
+        return _js(f"ExoAnmeldung.block.steht({json.dumps(html)}, '{ab}')")
+    assert steht("<p>Hallo</p>" + block) is True
+    assert steht("<p>Hallo</p>" + block + antwort + "<p>Frage</p>") is True
+    assert steht("<p>Hallo</p>" + block + "<p>PS</p>") is False
+    assert steht("<p>Hallo</p>" + block + "<p>PS</p>" + antwort) is False
+    assert steht("<p>Hallo</p>" + block.replace("vertraulich", "geheim")) is False
+    # Der Block steht nur noch im Zitat: eigene Signatur gelöscht.
+    assert steht("<p>Hallo</p>" + antwort + block) is False
+    assert steht("<p>Hallo</p><blockquote>" + block + "</blockquote>") is False
+
+
+def test_befund_nennt_zahlen_und_nie_text():
+    html = "<p>Streng geheim</p><p>Max Mustermann</p><p>PS Nachsatz</p>"
+    ab = addin_block.abdruck("<p>Max Mustermann</p>")
+    b = _js(f"ExoAnmeldung.block.befund({json.dumps(html)}, '{ab}')")
+    assert "Block 13 gefunden, dahinter 10; kein Lesestand" in b
+    assert not any(w in b for w in ("Streng", "geheim", "Mustermann", "Nachsatz"))
+    b = _js(f"ExoAnmeldung.block.befund({json.dumps(html.replace('Max', 'Moritz'))}, '{ab}')")
+    assert "nicht gefunden" in b
+
+
 # ── Verfassen-Add-in und Schlussprüfung an einem nachgebauten Entwurf ─────────
 
 OUTLOOK = r"""
 var fall = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-var p = { gesetzt: [], meldungen: [], abrufe: [], hinweise: [] }, koepfe = fall.koepfe || {}, sitzung = {}, empf = fall.empf;
-var body = fall.body, h = {}, stelle = -1;
+var p = { gesetzt: [], meldungen: [], messungen: [], abrufe: [], hinweise: [] }, koepfe = fall.koepfe || {}, sitzung = fall.sitzung || {}, empf = fall.empf;
+var body = fall.body, h = {}, stelle = -1, angefasst = false;
 function ok(v) { return { status: 'ok', value: v }; }
 var item = {
   getComposeTypeAsync: function (cb) { cb(ok({ composeType: 'newMail' })); },
@@ -400,8 +432,11 @@ var item = {
   to: { getAsync: function (cb) { cb(ok([{ emailAddress: empf }])); } },
   body: {
     getTypeAsync: function (cb) { cb(ok('html')); },
-    getAsync: function (t, cb) { cb(ok(body)); },
-    setAsync: function (t, o, cb) { body = t; cb(ok()); },
+    // `verzoegert`: Der Client gibt eine gesetzte Signatur erst nach einer Eingabe heraus (office-js #3104).
+    // `umgeschrieben`: Er ändert ihren Text beim Zurückgeben.
+    getAsync: function (t, cb) { cb(ok(fall.verzoegert && !angefasst ? fall.body
+      : fall.umgeschrieben ? body.split('SIG ').join('SIG [Bild] ') : body)); },
+    setAsync: function (t, o, cb) { body = t; angefasst = true; cb(ok()); },
     // Wie Outlook im Web: Der Signaturbereich ist div#Signature und wird im Ganzen ersetzt.
     setSignatureAsync: function (t, o, cb) {
       p.gesetzt.push(t);
@@ -427,7 +462,7 @@ globalThis.Office = { AsyncResultStatus: { Succeeded: 'ok' }, CoercionType: { Ht
 globalThis.msal = { createNestablePublicClientApplication: function () {
   return Promise.resolve({ acquireTokenSilent: function () { return Promise.resolve({ accessToken: 'T' }); } }); } };
 globalThis.fetch = function (url, o) {
-  if (url.indexOf('/meldung') >= 0) p.meldungen.push(JSON.parse(o.body).text);
+  if (url.indexOf('/meldung') >= 0) { var g = JSON.parse(o.body); (g.art === 'messung' ? p.messungen : p.meldungen).push(g.text); }
   if (url.indexOf('/signatur') < 0) return Promise.resolve({ ok: true, json: function () { return Promise.resolve({ aktiv: true }); } });
   var hand = /[?&]hand=([^&]*)/.exec(url);
   var a = (empf.indexOf('extern') >= 0 ? 'extern' : 'intern') + (hand ? '+' + hand[1] : '');
@@ -437,12 +472,12 @@ globalThis.fetch = function (url, o) {
 (0, eval)(fall.quelltext);
 var schritte = fall.schritte.slice();
 function weiter() {
-  if (!schritte.length) { p.body = body; p.koepfe = koepfe; process.stdout.write(JSON.stringify(p)); process.exit(0); }
+  if (!schritte.length) { p.body = body; p.koepfe = koepfe; p.sitzung = sitzung; process.stdout.write(JSON.stringify(p)); process.exit(0); }
   var s = schritte.shift();
   if (s.empf) empf = s.empf;
-  if (s.ersetze) body = body.split(s.ersetze[0]).join(s.ersetze[1]);
+  if (s.ersetze) { body = body.split(s.ersetze[0]).join(s.ersetze[1]); angefasst = true; }
   if (s.koepfe) Object.assign(koepfe, s.koepfe);
-  if (s.body) body = s.body;
+  if (s.body) { body = s.body; angefasst = true; }
   if (s.sitzung_leer) sitzung = {};
   if (!s.ereignis) return weiter();
   h[s.ereignis]({ completed: function () { setTimeout(weiter, 5); } });
@@ -567,6 +602,49 @@ def test_andere_vorlage_laesst_getippten_text_stehen(interne_vorlage, huelle, na
     assert "TESTZEILE4" in p["body"] and len(p["gesetzt"]) == 1
     assert any("nichts ersetzt" in m for m in p["meldungen"])
     assert any(UNGETAUSCHT in h for h in p["hinweise"])
+
+
+CLASSIC_LEER = (Path(__file__).parent / "daten" / "outlook_classic_entwurf_leer.html").read_text("utf-8")
+CLASSIC = {"body": CLASSIC_LEER, "huelle": False, "verzoegert": True}
+
+
+def test_classic_wechselt_obwohl_die_signatur_noch_nicht_zu_lesen_ist(interne_vorlage):
+    """Der unberührte Entwurf kommt ohne die gesetzte Signatur zurück."""
+    p = _lauf(START, NACH_INTERN, NACH_EXTERN, NACH_INTERN, **CLASSIC)
+    assert _vorlagen(p["body"]) == ["Kurz", "Dis"] and len(p["gesetzt"]) == 4
+    assert p["meldungen"] == [] and not any(UNGETAUSCHT in h for h in p["hinweise"])
+    assert len(p["messungen"]) == 3
+    assert all("Text 0" in m and "nicht gefunden" in m and "Block lesbar nein, gleich ja" in m for m in p["messungen"])
+
+
+def test_umgeschriebener_block_wechselt_und_schuetzt_eingaben(interne_vorlage):
+    """Der Client liefert den Block mit anderem Text zurück, als gesetzt wurde."""
+    p = _lauf(START, NACH_INTERN, NACH_EXTERN, NACH_INTERN, huelle=False, umgeschrieben=True)
+    assert _vorlagen(p["body"]) == ["Kurz", "Dis"] and p["meldungen"] == []
+    p = _lauf(START, {"ersetze": ["default</p>", "default</p><p>TESTZEILE4</p>"]}, NACH_INTERN,
+              huelle=False, umgeschrieben=True)
+    assert "TESTZEILE4" in p["body"] and len(p["gesetzt"]) == 1
+
+
+@pytest.mark.parametrize("eingabe", [
+    {"ersetze": ["default</p>", "default</p><p>TESTZEILE4</p>"]},             # in die Signatur geschrieben
+    {"body": CLASSIC_LEER.replace("&nbsp;", "TESTZEILE4")},                    # Text geschrieben, Signatur gelöscht
+], ids=["getippt", "geloescht"])
+def test_classic_laesst_eingaben_stehen(interne_vorlage, eingabe):
+    p = _lauf(START, eingabe, NACH_INTERN, **CLASSIC)
+    assert "TESTZEILE4" in p["body"] and len(p["gesetzt"]) == 1
+    assert any("nichts ersetzt" in m and "Block lesbar nein, gleich nein" in m for m in p["meldungen"])
+    assert p["messungen"] == [] and all(len(m) < 290 and "TESTZEILE" not in m for m in p["meldungen"])
+
+
+def test_classic_wechselt_nach_text_ausserhalb_der_signatur(interne_vorlage):
+    p = _lauf(START, {"ersetze": ["&nbsp;", "Hallo Kunde"]}, NACH_INTERN, **CLASSIC)
+    assert _vorlagen(p["body"]) == ["Kurz", "Dis"] and "Hallo Kunde" in p["body"]
+
+
+def test_ohne_gemerkten_lesestand_bleibt_der_entwurf(interne_vorlage):
+    p = _lauf(START, {"sitzung_leer": True}, NACH_INTERN, **CLASSIC)
+    assert len(p["gesetzt"]) == 1 and any("kein Lesestand" in m for m in p["meldungen"])
 
 
 def test_andere_vorlage_bringt_geloeschte_signatur_nicht_zurueck(interne_vorlage):
@@ -711,9 +789,20 @@ def test_gateway_verdoppelt_eine_von_hand_eingefuegte_nicht(kampagne):
 
 # ── Schlussprüfung beim Senden ───────────────────────────────────────────────
 
-def _senden(lage, body, koepfe, empf):
+def _senden(lage, body, koepfe, empf, **fall):
     return _lauf({"ereignis": "beimSenden"}, empf=empf, body=body, koepfe=koepfe,
-                 quelltext=addin_senden.laufzeit_quelltext("https://sig.example").split("\n;", 1)[1])
+                 quelltext=addin_senden.laufzeit_quelltext("https://sig.example").split("\n;", 1)[1], **fall)
+
+
+def test_schlusspruefung_classic_kennt_den_lesestand(lage):
+    """Unberührter Entwurf: Auch beim Senden fehlt die Signatur im Gelesenen. Der neue Stand wird gemerkt."""
+    nach = _lauf(START, empf="max@firma-test.example", **CLASSIC)
+    p = _senden(lage, koepfe=nach["koepfe"], empf="kunde@extern.example", sitzung=nach["sitzung"], **CLASSIC)
+    assert _vorlagen(p["gesetzt"][0]) == ["default", "Ban", "Dis"]
+    assert p["sitzung"]["exoLesestand"] != nach["sitzung"]["exoLesestand"]
+    getippt = CLASSIC | {"body": CLASSIC_LEER.replace("&nbsp;", "Hallo")}
+    p = _senden(lage, koepfe=dict(nach["koepfe"]), empf="kunde@extern.example", sitzung=nach["sitzung"], **getippt)
+    assert p["gesetzt"] == []
 
 
 def test_schlusspruefung_tauscht_auch_nur_banner_und_disclaimer(lage):
@@ -747,7 +836,8 @@ globalThis.window = globalThis; globalThis.location = { origin: 'https://sig.exa
 globalThis.localStorage = { getItem: function () { return 'S'; }, setItem: function () {}, removeItem: function () {} };
 globalThis.sigVorschau = function () {}; globalThis.vorlageAnzeige = String;
 function ok(v) { return { status: 'ok', value: v }; }
-var item = { from: { getAsync: function (cb) { cb(ok({ emailAddress: 'erika@firma-test.example' })); } },
+var item = { sessionData: { setAsync: function (k, v, cb) { p.sitzung = v; cb(ok()); } },
+  from: { getAsync: function (cb) { cb(ok({ emailAddress: 'erika@firma-test.example' })); } },
   to: { getAsync: function (cb) { cb(ok([{ emailAddress: empf }])); } },
   getComposeTypeAsync: function (cb) { cb(ok({ composeType: 'newMail' })); },
   disableClientSignatureAsync: function (cb) { cb(ok()); },
@@ -791,6 +881,8 @@ def test_aufgabenbereich_setzt_block_und_koepfe(aufgabenbereich):
     p, a = aufgabenbereich()
     assert _vorlagen(p["gesetzt"]) == ["Kurz", "Ban", "Dis"] and len(p["abrufe"]) == 1
     assert p["kopf"] == {ZUSATZ: a["extern"]["kennzeichen"], HAND: sig_thread.vorlage_kennung("Kurz")}
+    # Der gelesene Text enthält die Signatur nicht (Outlook classic): Der Lesestand ist gemerkt.
+    assert p["sitzung"].startswith(a["extern"]["kennzeichen"].split("block=")[1].split(";")[0] + "|")
 
 
 def test_aufgabenbereich_holt_nach_empfaengerwechsel_neu(aufgabenbereich):

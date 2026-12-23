@@ -301,13 +301,15 @@
             standNeu = ExoAnmeldung.block.angabe(sig.kennzeichen, 'stand');
         if (!standAlt || !standNeu || standAlt === standNeu) return null;
       }
-      return ExoAnmeldung.block.unveraendert(item, abdruck, mobil()).then(function (ja) {
-        if (!ja) {
+      return ExoAnmeldung.block.pruefen(item, abdruck, mobil()).then(function (p) {
+        if (!p.ja) {
           protokoll((gleich ? 'Banner oder Disclaimer passen' : 'Die Signatur passt') + ' nicht mehr zu Absender oder ' +
-                    'Empfängern, der Block im Entwurf ist aber verändert oder gelöscht – nichts ersetzt');
+                    'Empfängern, der Block im Entwurf ist aber verändert oder gelöscht – nichts ersetzt (' + p.grund + ')');
           hinweis('Signatur nicht gewechselt, weil sie im Entwurf geändert oder gelöscht wurde.');
           return null;
         }
+        // Auch der gelungene Wechsel in Outlook classic („PC“): Was der Client liest, ist nur so zu sehen.
+        if (plattform() === 'PC') protokoll('Block im Entwurf unverändert, Wechsel (' + p.grund + ')', 'messung');
         if (!gleich) return sig;
         if (k.hand) {
           return nochmal(k.hand).then(function (h) {
@@ -439,7 +441,7 @@
               if (start) return sig;
               return gemerkt(item).then(function (alt) {
                 return wechselPruefen(item, sig, alt, function (hand) { return erneut(hand).then(ausAntwort); },
-                                      function (text) { melden(text, zugriff, vorlage); });
+                                      function (text, art) { melden(text, zugriff, vorlage, art); });
               });
             });
         }).then(function (sig) {
@@ -466,6 +468,7 @@
                 });
               })
               .then(function () { return merken(item, sig); })
+              .then(function () { return istText ? null : ExoAnmeldung.block.standMerken(item, sig.kennzeichen); })
               .then(function () { return vorlageMelden(item, sig.kennung); })
               // Erst jetzt: Der Kopf sagt „eingesetzt“, fehlt der Block beim Versand, gilt er als gelöscht.
               .then(function () { return zusatzMelden(item, sig, !start && !sig.hand); })

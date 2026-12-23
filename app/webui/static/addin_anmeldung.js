@@ -306,15 +306,15 @@ var ExoAnmeldung = (function () {
       return '';
     }
 
-    // Steht ein Textstück mit diesem Abdruck („Länge-Prüfwert“) irgendwo in `k`? Gleitendes Fenster.
-    function enthaelt(k, abdruck) {
+    // Wo endet in `k` ein Textstück mit diesem Abdruck („Länge-Prüfwert“)? -1 = nirgends. Gleitendes Fenster.
+    function fundEnde(k, abdruck) {
       var n = parseInt(abdruck, 10), ziel = parseInt(String(abdruck).split('-')[1], 16), M = 2147483647;
-      if (!(n > 0) || k.length < n) return false;
+      if (!(n > 0) || k.length < n) return -1;
       var h = 0, hoch = 1, i;
       for (i = 0; i < n; i++) { h = (h * 257 + k.charCodeAt(i)) % M; if (i) hoch = (hoch * 257) % M; }
       for (i = n; ; i++) {
-        if (h === ziel) return true;
-        if (i >= k.length) return false;
+        if (h === ziel) return i;
+        if (i >= k.length) return -1;
         // hoch·Zeichen bleibt unter 2^38, der Rest unter 2^40: genau in 53 Bit.
         h = (h - (hoch * k.charCodeAt(i - n)) % M + M) % M;
         h = (h * 257 + k.charCodeAt(i)) % M;
@@ -342,17 +342,80 @@ var ExoAnmeldung = (function () {
       }
       // Ohne div#Signature (Outlook classic) ist nicht zu sehen, wo der Signaturbereich endet. Der Block muss dann
       // das Letzte vor dem Zitat sein: Text dahinter kann hineingeschrieben sein und ginge beim Neusetzen verloren.
-      return (!h || k.length === n) && k.length >= n && enthaelt(k.slice(k.length - n), abdruck);
+      if (h) return k.length === n && fundEnde(k, abdruck) >= 0;
+      return amEnde(k, abdruck) || linieImBlock(html, k.length, abdruck);
     }
 
-    // Promise<bool>. Ohne Lese-API gilt auf dem Handy der Signaturbereich als unberührt (Outlook ersetzt dort
+    function amEnde(k, abdruck) {
+      var n = parseInt(abdruck, 10);
+      return k.length >= n && fundEnde(k.slice(k.length - n), abdruck) >= 0;
+    }
+
+    // Eine Linie über Banner oder Disclaimer schreibt Word so um, dass sie wie der Beginn eines Zitats aussieht.
+    // Beginnt der Block vor der ersten Fundstelle (`p` Zeichen Text) und reicht über sie hinaus, ist sie seine
+    // eigene; enden muss er dann an einer späteren oder am Ende der Mail.
+    function linieImBlock(html, p, abdruck) {
+      var n = parseInt(abdruck, 10), alle = new RegExp(ZITAT.source, 'gi'), stellen = [html.length], m,
+        linie = /border-top[^"']*$/i.test((ZITAT.exec(html) || [''])[0]);   // Zitat-Elemente gehören nie zum Block
+      while ((m = alle.exec(html)) !== null) stellen.push(m.index);
+      return stellen.some(function (z) {
+        var k = kern(html.slice(0, z));
+        return k.length > p && (k.length - n < p || (linie && k.length - n === p)) && amEnde(k, abdruck);
+      });
+    }
+
+    // Nicht jeder Client gibt den Block so heraus, wie er gesetzt wurde: Er kann umgeschrieben sein oder, solange
+    // niemand den Text angefasst hat, ganz fehlen (Outlook classic, office-js #3104). Deshalb merkt sich das Add-in
+    // gleich nach dem Setzen, was es liest: Kommt später genau dasselbe, hat niemand etwas geändert.
+    var STAND = 'exoLesestand';
+    function lesestand(html) {
+      var h = 0;
+      for (var i = 0; i < html.length; i++) h = (h * 257 + html.charCodeAt(i)) % 2147483647;
+      return html.length + '-' + h.toString(16);
+    }
+    function holeHtml(item) { return asynk(function (cb) { item.body.getAsync(Office.CoercionType.Html, cb); }); }
+
+    // Nach jedem Setzen des Blocks aufrufen. Beiwerk: Ein Fehler ändert nichts am Einfügen.
+    function standMerken(item, kennzeichen) {
+      var abdruck = angabe(kennzeichen, 'block');
+      if (!abdruck || !item.body || typeof item.body.getAsync !== 'function' ||
+          !item.sessionData || typeof item.sessionData.setAsync !== 'function') return Promise.resolve();
+      return holeHtml(item).then(function (html) {
+        var wert = typeof html !== 'string' ? '' : abdruck + '|' + lesestand(html) + '|' + (steht(html, abdruck) ? 'ja' : 'nein');
+        return asynk(function (cb) { item.sessionData.setAsync(STAND, wert, cb); });
+      }).catch(function () { /* ohne Merker gilt der Block im Zweifel als geändert */ });
+    }
+
+    function gemerkterStand(item) {
+      if (!item.sessionData || typeof item.sessionData.getAsync !== 'function') return Promise.resolve('');
+      return asynk(function (cb) { item.sessionData.getAsync(STAND, cb); })
+        .then(function (v) { return String(v || ''); }, function () { return ''; });
+    }
+
+    // Was das Add-in liest, für das Protokoll des Gateways: nur Zahlen und Ja/Nein, nie Text aus der Mail.
+    // Kurz halten: Die ganze Meldung ist auf 300 Zeichen begrenzt.
+    function befund(html, abdruck, stand) {
+      var ganz = kern(html), vor = kern(html.slice(0, zitatAb(html))), ende = fundEnde(ganz, abdruck);
+      var s = String(stand || '').split('|');
+      return 'gelesen ' + html.length + ', Text ' + ganz.length + ', vor Zitat ' + vor.length +
+        ', Block ' + (parseInt(abdruck, 10) || 0) + (ende < 0 ? ' nicht gefunden' : ' gefunden, dahinter ' + (ganz.length - ende)) +
+        (s.length < 3 ? '; kein Lesestand' : '; nach Einf\u00fcgen ' + parseInt(s[1], 10) + ', Block lesbar ' + s[2] +
+          ', gleich ' + (s[1] === lesestand(html) ? 'ja' : 'nein'));
+    }
+
+    // Promise<{ja, grund}>; `grund` nennt auch bei ja, was gelesen wurde. Ohne Lese-API gilt auf dem Handy der Signaturbereich als unberührt (Outlook ersetzt dort
     // nur ihn), sonst im Zweifel nein.
-    function unveraendert(item, abdruck, mobil) {
-      if (!abdruck) return Promise.resolve(false);
-      if (!item.body || typeof item.body.getAsync !== 'function') return Promise.resolve(!!mobil);
-      return asynk(function (cb) { item.body.getAsync(Office.CoercionType.Html, cb); })
-        .then(function (html) { return typeof html === 'string' && steht(html, abdruck); },
-              function () { return !!mobil; });
+    function pruefen(item, abdruck, mobil) {
+      if (!abdruck) return Promise.resolve({ ja: false, grund: 'kein Abdruck' });
+      if (!item.body || typeof item.body.getAsync !== 'function') return Promise.resolve({ ja: !!mobil, grund: 'Lesen nicht m\u00f6glich' });
+      return holeHtml(item)
+        .then(function (html) {
+          if (typeof html !== 'string') return { ja: false, grund: 'nichts gelesen' };
+          return gemerkterStand(item).then(function (stand) {
+            return { ja: steht(html, abdruck) || stand.indexOf(abdruck + '|' + lesestand(html) + '|') === 0,
+                     grund: befund(html, abdruck, stand) };
+          });
+        }, function (e) { return { ja: !!mobil, grund: 'Lesen gescheitert: ' + ((e && (e.errorCode || e.code || e.name)) || 'unbekannt') }; });
     }
 
     // Köpfe am Entwurf → {wert: Kennzeichen, hand: Kennung der von Hand gewählten Vorlage, vorlage}; ohne API leer.
@@ -370,7 +433,8 @@ var ExoAnmeldung = (function () {
       }, function () { return leer; });
     }
 
-    return { kern: kern, angabe: angabe, zitatAb: zitatAb, steht: steht, unveraendert: unveraendert, lesen: lesen };
+    return { kern: kern, angabe: angabe, zitatAb: zitatAb, steht: steht, befund: befund, pruefen: pruefen,
+             standMerken: standMerken, lesen: lesen };
   }());
 
   return { erstelle: erstelle, zertifikatText: zertifikatText, hinweisSetzen: hinweisSetzen,

@@ -224,6 +224,15 @@ def test_meldung_hat_eine_obergrenze(umgebung, meldungen, caplog):
     assert len(zeilen) == av.MELDUNG_JE_STUNDE
 
 
+def test_messung_ist_info_und_verdraengt_keinen_fehler(umgebung, meldungen, caplog):
+    caplog.set_level(logging.INFO)
+    for _ in range(av.MELDUNG_JE_STUNDE + 5):
+        _melden({"text": "gelesen 941", "art": "messung"})
+    _melden({"text": "echter Fehler"})
+    zeilen = [s for s in caplog.records if "Outlook-Add-in meldet" in s.getMessage()]
+    assert [z.levelno for z in zeilen] == [logging.INFO] * av.MELDUNG_JE_STUNDE + [logging.WARNING]
+
+
 def test_meldung_vorabanfrage_erlaubt_post_und_kopf():
     r = asyncio.run(av.addin_meldung_vorab())
     assert r.status_code == 204

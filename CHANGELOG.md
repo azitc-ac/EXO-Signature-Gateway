@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.132 — 2026-12-24 — Outlook classic: Signatur wechselt wieder mit dem Empfänger
+
+- Seit v1.17.125 blieben im klassischen Outlook Signatur und Banner stehen, wenn du in einem neuen Entwurf nur den Empfänger geändert hast, mit dem Hinweis „Signatur nicht gewechselt, weil sie im Entwurf geändert oder gelöscht wurde“. Das Add-in erkannte seine eigene Signatur beim Zurücklesen des Entwurfs nicht wieder und hielt sie für geändert. Jetzt merkt es sich nach dem Einfügen, was es liest. Kommt dasselbe zurück, ist der Entwurf unberührt, und die Signatur wechselt. Was du in die Signatur schreibst, bleibt weiterhin stehen.
+- Eine Linie über dem Disclaimer hielt das Add-in in manchen Vorlagen für den Beginn der zitierten Mail und wechselte deshalb nicht.
+- Das Protokoll des Gateways nennt beim Wechsel der Signatur in Outlook classic, was das Add-in im Entwurf gelesen hat: nur Längen und Ja/Nein, nie Text aus der Mail.
+
+**Zu tun:** Outlook classic nach dem Update ganz beenden und neu starten, damit es den neuen Add-in-Code lädt.
+
 ## v1.17.131 — 2026-12-23 — Backup einspielen: Einträge des Änderungsprotokolls kommen dazu
 
 - Beim Einspielen eines Backups wurden seine Einträge nicht ins Änderungsprotokoll übernommen, die Seite nannte dazu einen Hinweis. Vorhandene Einträge blieben erhalten. Jetzt kommen die fehlenden dazu, auch auf einem neuen System.
