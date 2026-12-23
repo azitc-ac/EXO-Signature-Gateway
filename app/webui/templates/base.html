@@ -161,6 +161,17 @@
         </div>
     </nav>
     <script>
+      // Passen die Menüpunkte nicht in die Zeile, kommt das Menüsymbol (.nav-kompakt in style.css).
+      // Gemessen statt an einer Breite festgemacht: Zahl und Länge der Punkte hängen von den Funktionen ab.
+      function navPassung() {
+        var nav = document.getElementById('main-nav'), links = document.getElementById('nav-links');
+        nav.classList.remove('nav-kompakt');
+        // Unter 600px regelt es style.css allein; die Liste liegt dann nicht in der Zeile.
+        if (window.matchMedia('(min-width: 601px)').matches && links.scrollWidth > links.clientWidth + 1)
+          nav.classList.add('nav-kompakt');
+      }
+      navPassung();
+      window.addEventListener('resize', navPassung);
       // Geteilte Alert-Helfer (global, damit sie auf allen Seiten verfügbar sind —
       // z. B. Erweitert/Neustart und /debug).
       function showAlert(el, type, html){ if(!el) return; el.className='alert '+type; el.innerHTML=html; el.hidden=false; el.style.display='block'; }
@@ -312,17 +323,36 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
       (function() {
         var dot = document.getElementById('nav-dot');
         var txt = document.getElementById('nav-status-text');
-        var isOnline = true;
-        function check() {
-          fetch('/health', {method:'GET', cache:'no-store'})
-            .then(function(r) { setStatus(r.ok); })
-            .catch(function() { setStatus(false); });
+        // /health meldet 503, wenn der SMTP-Listener steht — die Oberfläche läuft dann trotzdem.
+        // Nur wer gar keine Antwort des Gateways bekommt, hat keine Verbindung.
+        // Auf dem Telefon ein Wort: Der Platz gehört dem Namen des Gateways, den Rest sagt das Band darunter.
+        var schmal = window.matchMedia('(max-width: 600px)').matches;
+        var TEXTE = {ok: 'online', annahme: schmal ? 'gestört' : 'Mailannahme steht', weg: schmal ? 'offline' : 'keine Verbindung'};
+        var zustand = 'ok', bestaetigen = false;
+        async function check() {
+          var neu = 'weg';
+          try {
+            var r = await fetch('/health', {method:'GET', cache:'no-store'});
+            if (r.ok) neu = 'ok';
+            else if ((await r.json()).smtp_listener === false) neu = 'annahme';
+          } catch (e) { neu = 'weg'; }          // kein Netz oder Fehlerseite eines Proxys
+          // Beim Start ist die Oberfläche vor dem Listener da: erst melden, wenn es kurz darauf noch gilt.
+          if (neu === 'annahme' && zustand !== 'annahme' && !bestaetigen) {
+            bestaetigen = true;
+            setTimeout(check, 5000);
+            return;
+          }
+          bestaetigen = false;
+          setStatus(neu);
         }
-        function setStatus(v) {
-          if (v === isOnline) return;
-          isOnline = v;
-          dot.dataset.online = v ? '1' : '0';   // Farbe in style.css (Dark-Mode-Regel 2)
-          txt.textContent = v ? 'online' : 'offline';
+        function setStatus(neu) {
+          if (neu === zustand) return;
+          zustand = neu;
+          dot.dataset.online = neu === 'ok' ? '1' : '0';   // Farbe in style.css (Dark-Mode-Regel 2)
+          txt.textContent = TEXTE[neu];
+          navPassung();                                    // der Text braucht Platz in der Zeile
+          var band = document.getElementById('annahme-banner');
+          if (band) band.hidden = neu !== 'annahme';
         }
         check();
         setInterval(check, 30000);
@@ -865,6 +895,18 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
       else reiterleistenEinrichten();
     </script>
 
+    {% if _role == 'admin' %}
+    {# Eigenes Band statt in _betriebsbaender.html: Der Zustand kommt aus der Abfrage von /health
+       (check() oben), nicht aus dem Seitenaufbau. #}
+    <div id="annahme-banner" hidden
+         style="background:#fef2f2;border-bottom:2px solid #fca5a5;padding:9px 16px;
+                font-size:13px;color:#991b1b;display:flex;gap:10px;
+                align-items:center;flex-wrap:wrap">
+      <strong>Das Gateway nimmt gerade keine Mails an</strong>
+      <span>Der Mailempfang (Port 25) läuft nicht. Die Ursache steht im Protokoll.</span>
+      <a href="/log" style="color:#991b1b;font-weight:700;margin-left:auto">Zum Protokoll</a>
+    </div>
+    {% endif %}
     <div id="betriebsbaender">{% include "_betriebsbaender.html" %}</div>
     <script>
       // Liest die Regel live aus Exchange (10–20 s). Stimmt die Meldung nicht

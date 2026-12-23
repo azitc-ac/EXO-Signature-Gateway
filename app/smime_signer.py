@@ -155,7 +155,8 @@ async def sign_async(message_bytes: bytes, sender: str) -> bytes | None:
                     stats.increment("smime_signed")
                     log.info("S/MIME signed via Key Vault for sender=%s", sender)
                     return result
-                log.warning("Key Vault signing failed for %s — falling back to local openssl", sender)
+                # Als Störung behandeln: Im Modus „Strikt“ darf auch eine liegengebliebene Kopie nicht signieren.
+                raise RuntimeError("Signieren im Key Vault fehlgeschlagen")
             else:
                 log.warning(
                     "Key Vault key exists for %s but no local cert found — falling back to local openssl",

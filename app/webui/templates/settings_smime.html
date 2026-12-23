@@ -276,7 +276,7 @@
       wird täglich abgeholt; ein eigener Pflegeaufwand entsteht nicht.<br>
       <a href="https://ccadb.my.salesforce-sites.com/microsoft/IncludedCACertificateReportForMSFTCSV"
          target="_blank" rel="noopener">Liste ansehen (CSV)</a> — abgeschaltet zählen nur die
-      unten freigegebenen Aussteller.</span>
+      unten aufgeführten Aussteller.</span>
   </div>
 
   <div class="settings-row">
@@ -325,6 +325,15 @@
             data-wache-hinweis="smime-aussteller-btn-result"
             onclick="smime_ausstellerSpeichern()">Speichern</button>
     <span id="smime-aussteller-btn-result" style="font-size:12px;margin-left:8px"></span>
+  </div>
+
+  <div id="aussteller-freigaben" style="border-top:1px solid #f0f0f0;margin-top:16px;padding-top:14px">
+    <h3 style="margin:0 0 6px">Von dir freigegebene Aussteller</h3>
+    <p class="hint" style="margin:0 0 10px">
+      Nimmst du eine Freigabe zurück, gelten für neue Zertifikate dieses Ausstellers wieder die Schalter oben. Bereits übernommene Zertifikate bleiben und werden weiter zum Verschlüsseln benutzt; löschen kannst du sie auf der <a href="/smime">S/MIME-Seite</a>.
+    </p>
+    <table class="config-table"><tbody id="aussteller-tbody"></tbody></table>
+    <div id="aussteller-result" style="margin-top:8px;display:none"></div>
   </div>
 </div>
 
@@ -544,10 +553,9 @@
   <div {% if not s.KEYVAULT_URL %}data-adv="smime" style="display:none"{% endif %}>
   <h3 style="margin-top:0;margin-bottom:8px">Azure Key Vault</h3>
   <p class="hint" style="margin-bottom:10px">
-    Private S/MIME-Schlüssel in Azure Key Vault speichern (optional).
-    Der Schlüssel verlässt Azure nie; jede Signierung ruft die Sign-API auf.
-    <br><span style="color:#78716c">Kosten Key Vault: ~0,03&nbsp;€ / 10.000 Operationen (Standard-Tier).</span>
+    S/MIME-Schlüssel in Azure Key Vault ablegen (optional); signiert wird dann über Azure. Dorthin kommt ein Schlüssel erst, wenn du ihn auf der <a href="/smime">S/MIME-Seite</a> migrierst, und auslesen lässt er sich danach nicht mehr. Ob eine Kopie auf dem Gateway bleibt, bestimmt der Modus.
   </p>
+  <p class="hint" style="margin-bottom:10px">Kosten Key Vault: ~0,03&nbsp;€ / 10.000 Operationen (Standard-Tier).</p>
   <div class="settings-row">
     <label for="kv-url">Key Vault URL</label>
     <div class="settings-control">
@@ -576,19 +584,20 @@
         <input type="radio" name="kv-key-mode" value="fallback" style="margin-top:3px;flex-shrink:0"
           {% if s.KV_KEY_MODE != 'strict' %}checked{% endif %}>
         <span>
-          <strong>Fallback (empfohlen)</strong><br>
-          <span class="hint">Schlüssel werden als <code>exportable</code> im KV gespeichert und bei der Migration
-          als verschlüsselte <code>key.pem.bak</code> lokal gesichert. Bei KV-Ausfall signiert das
-          Gateway automatisch mit dem Backup-Schlüssel weiter.</span>
+          <strong>Mit Sicherung (empfohlen)</strong><br>
+          <span class="hint">Beim Migrieren bleibt eine Kopie des Schlüssels auf dem Gateway (<code>key.pem.bak</code>).
+          Verschlüsselt ist sie nur, wenn der Schlüssel es beim Migrieren schon war. Fällt der Key Vault aus,
+          signiert das Gateway mit der Kopie weiter.</span>
         </span>
       </label>
       <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer">
         <input type="radio" name="kv-key-mode" value="strict" style="margin-top:3px;flex-shrink:0"
           {% if s.KV_KEY_MODE == 'strict' %}checked{% endif %}>
         <span>
-          <strong>Strikt — kein Backup, kein Fallback</strong><br>
-          <span class="hint">Schlüssel sind <code>non-exportable</code> (HSM-Schutz ohne Rückfahrschein).
-          Bei KV-Ausfall werden Mails nicht signiert. Maximale Sicherheit auf Kosten der Verfügbarkeit.</span>
+          <strong>Strikt, ohne Kopie</strong><br>
+          <span class="hint">Beim Migrieren wird der Schlüssel auf dem Gateway gelöscht, er liegt dann nur in Azure.
+          Fällt der Key Vault aus, werden Mails nicht signiert. Kopien aus früheren Migrationen löscht das
+          Umschalten nicht.</span>
         </span>
       </label>
       <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
@@ -710,6 +719,35 @@ async function smime_ausstellerSpeichern() {
     SMIME_HARVEST_RCPT: feldWert('smime-harvest-rcpt'),
   }, 'smime-aussteller-btn-result'));
 }
+
+async function ausstellerLaden() {
+  const tb = document.getElementById('aussteller-tbody');
+  const d = await getJSON('/api/smime/aussteller');
+  if (!d.ok) { tabelleHinweis(tb, 2, 'Liste nicht abrufbar: ' + esc(errText(d)), true); return; }
+  let eigene = '', abWerk = '';
+  for (const a of d.aussteller) {
+    const rechts = a.ab_werk ? '<span class="muted">ab Werk, bleibt immer</span>'
+      : '<button type="button" class="btn danger btn-sm" onclick="ausstellerZuruecknehmen(\'' + escJsAttr(a.fingerabdruck)
+        + '\', this)">Freigabe zurücknehmen</button>';
+    const zeile = `<tr><td style="overflow-wrap:anywhere">${esc(a.bezeichnung)}
+      <div class="hint" title="SHA-256: ${escAttr(a.fingerabdruck)}">Fingerabdruck ${esc(a.fingerabdruck.slice(0, 12))}…</div></td>
+      <td style="text-align:right">${rechts}</td></tr>`;
+    if (a.ab_werk) abWerk += zeile; else eigene += zeile;
+  }
+  if (eigene) tb.innerHTML = eigene;
+  else tabelleHinweis(tb, 2, 'Du hast noch keinen Aussteller freigegeben.');
+  tb.insertAdjacentHTML('beforeend', abWerk);
+}
+
+async function ausstellerZuruecknehmen(fingerabdruck, btn) {
+  if (!confirm('Freigabe zurücknehmen?\n\nBereits übernommene Zertifikate dieses Ausstellers bleiben und werden '
+             + 'weiter benutzt. Für neue gelten wieder die Schalter oben. Signaturen eingehender Mails gelten als nicht '
+             + 'bestätigt, sofern der Aussteller nicht auch über Microsofts Liste bekannt ist.')) return;
+  const d = await knopfAktion(btn, null, () => sendJSON('DELETE', '/api/smime/aussteller/' + encodeURIComponent(fingerabdruck)));
+  showMsg('aussteller-result', d.ok ? 'Freigabe zurückgenommen.' : 'Nicht zurückgenommen: ' + errText(d), d.ok);
+  if (d.ok) await ausstellerLaden();
+}
+document.addEventListener('DOMContentLoaded', ausstellerLaden);
 
 async function smime_portalSpeichern() {
   wacheFertig('smime-portal-btn', await savePartial({

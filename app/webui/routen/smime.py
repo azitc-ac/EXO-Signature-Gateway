@@ -968,6 +968,23 @@ async def api_smime_wartend_verwerfen(fingerabdruck: str, _=Depends(_require_adm
     return JSONResponse({"ok": True})
 
 
+@router.get("/api/smime/aussteller")
+async def api_smime_aussteller(_=Depends(_require_admin)):
+    """Freigegebene Aussteller: eigene und ab Werk gesetzte."""
+    import trust_store
+    return JSONResponse({"aussteller": trust_store.freigaben_liste()})
+
+
+@router.delete("/api/smime/aussteller/{fingerabdruck}")
+async def api_smime_aussteller_zuruecknehmen(fingerabdruck: str, _=Depends(_require_admin)):
+    import trust_store
+    if fingerabdruck.upper() in trust_store.AB_WERK:
+        raise HTTPException(409, "Dieser Aussteller ist ab Werk gesetzt und lässt sich nicht zurücknehmen")
+    if not trust_store.freigabe_zuruecknehmen(fingerabdruck):
+        raise HTTPException(404, "nicht gefunden")
+    return JSONResponse({"ok": True})
+
+
 @router.post("/api/smime/durchsicht")
 async def api_smime_durchsicht(request: Request, _=Depends(_require_admin)):
     """Altbestand ohne bekannten Aussteller: behalten oder entfernen."""

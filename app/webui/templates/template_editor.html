@@ -7,6 +7,8 @@
 
 {% set nav_aktiv = 'vorlagen' %}{% include "_nav_signaturen.html" %}
 
+{# Nachrichten zeigen ihren Titel; ihr Dateiname („usermail_…“) sagt niemandem etwas. #}
+{% set anzeige = (usermails|selectattr('key', 'equalto', usermail_key)|map(attribute='anzeige')|first) if usermail_key else current_template|vorlage %}
 <!-- Template-Auswahl -->
 <div class="settings-card" style="margin-bottom:16px">
   <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
@@ -83,7 +85,7 @@
   </div>
   {% endif %}
   <p class="hint" style="margin-top:8px;margin-bottom:0">
-    Vorlage <strong>„{{ current_template|vorlage }}“</strong> wird bearbeitet.
+    {{ 'Nachricht' if usermail_key else 'Vorlage' }} <strong>„{{ anzeige }}“</strong> wird bearbeitet.
     {% if current_template == 'default' %}Die Standard-Vorlage wird verwendet, wenn in der Postfach-Konfiguration keine andere Vorlage gewählt ist.{% endif %}
   </p>
 </div>
@@ -96,7 +98,8 @@
     <div style="margin-bottom:12px">
       <label for="neu-name" style="display:block;font-weight:600;margin-bottom:4px">Name</label>
       <input id="neu-name" type="text" style="width:100%;padding:6px 8px;border:1px solid #d1d5db;border-radius:4px;box-sizing:border-box"
-             placeholder="Buchstaben, Zahlen, - und _" onkeydown="if(event.key==='Enter')neuAnlegen()">
+             placeholder="z. B. Büro Wien" oninput="neuNameZeigen()" onkeydown="if(event.key==='Enter')neuAnlegen()">
+      <span id="neu-name-hinweis" class="hint" style="display:block;margin:4px 0 0" hidden></span>
     </div>
     <div style="margin-bottom:16px">
       <label for="neu-kind" style="display:block;font-weight:600;margin-bottom:4px">Art</label>
@@ -196,9 +199,9 @@
 {% endif %}
 
 <div id="save-ok" class="alert success" style="display:{% if saved %}block{% else %}none{% endif %}">
-  Vorlage „{{ current_template|vorlage }}“ gespeichert.
+  {{ 'Nachricht' if usermail_key else 'Vorlage' }} „{{ anzeige }}“ gespeichert.
 </div>
-<div id="save-err" class="alert error" style="display:none"></div>
+<div id="save-err" class="alert error" style="display:{% if speicher_fehler %}block{% else %}none{% endif %}">{{ speicher_fehler }}</div>
 {% if outlook_zu_gross %}
 <div class="alert warn" id="outlook-zu-gross">
       Diese Signatur ist für Outlooks Signaturbereich zu groß: rund
@@ -232,10 +235,12 @@
   <div class="baukasten-liste" id="baukasten-felder" style="flex:1 1 360px;max-width:420px;min-width:0">
 
     <!-- Kurzhilfe Variablen — auch im Baukasten, nicht nur unter „Quelltext“ -->
+    {% if not usermail_key %}
     <p class="hint" id="baukasten-variablen-hilfe" style="margin:0 0 10px;font-size:12px">
       Variablen: <code>user.…</code> (Postfach), <code>bearbeiter.…</code> (wer schreibt),
       eigene: <code>custom_u.…</code> / <code>custom_b.…</code> — Tippen zeigt Vorschläge, die
       <code>{{ "{{ }}" }}</code> setzt der Editor. <a href="/settings/signature#eigene-variablen">Alle Variablen</a></p>
+    {% endif %}
 
     <!-- Global Settings -->
     <details id="global-settings" style="margin-bottom:12px">
@@ -311,19 +316,24 @@
         <div style="font-size:11px;color:#888;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;padding-left:2px">Text &amp; Felder</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:8px">
           <button class="picker-btn" onclick="addBlock('greeting')">Grußformel</button>
+          {# Bausteine mit Angaben des Postfachs: Nachrichten kennen sie nicht (PERSON_TYPEN). #}
+          {% if not usermail_key %}
           <button class="picker-btn" onclick="addBlock('name_field')">Name</button>
           <button class="picker-btn" onclick="addBlock('field')">Feld (beliebig)</button>
           <button class="picker-btn" onclick="addBlock('address')">Anschrift</button>
+          {% endif %}
           <button class="picker-btn" onclick="addBlock('text')">Freitext</button>
           <button class="picker-btn" onclick="addBlock('freetext')">HTML-Code</button>
         </div>
         <div style="font-size:11px;color:#888;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;padding-left:2px">Kontakt</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:8px">
+          {% if not usermail_key %}
           <button class="picker-btn" onclick="addBlock('phone')">Telefon</button>
           <button class="picker-btn" onclick="addBlock('mobile')">Mobil</button>
           <button class="picker-btn" onclick="addBlock('email_link')">E-Mail-Link</button>
           <button class="picker-btn" onclick="addBlock('web_link')">Website-Link</button>
           <button class="picker-btn" onclick="addBlock('booking_link')">Buchungslink</button>
+          {% endif %}
           <button class="picker-btn" onclick="addBlock('social')">Social Media</button>
         </div>
         <div style="font-size:11px;color:#888;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;padding-left:2px">Layout</div>
@@ -385,8 +395,8 @@
          das gewählte Postfach (und wer schreibt) — ohne Banner/Disclaimer des
          Postfachs und ohne Richtlinienentscheidung. Was das Postfach im Betrieb
          wirklich bekommt, steht auf der eigenen Seite „Richtlinienergebnis“. -->
-    <p class="hint" id="vorschau-richtlinie-link" style="margin:0 0 8px;overflow-wrap:anywhere">
-      Zeigt nur diese Vorlage.
+    <p class="hint" id="vorschau-richtlinie-link" style="margin:0 0 8px;overflow-wrap:anywhere"{% if template_kind not in ('signatur', 'banner', 'disclaimer') %} hidden{% endif %}>
+      Zeigt nur diese Vorlage, auch vor dem Speichern.
       <a id="richtlinie-link" href="/richtlinienergebnis">Richtlinienergebnis für dieses Postfach ansehen</a>
       — was das Gateway tatsächlich anhängt, mit Banner, Disclaimer und Herkunft.
     </p>
@@ -396,7 +406,7 @@
          gibt. -->
     <div id="preview-box" data-vorschau-breite="breit"
          style="min-height:120px;border:1px solid #e2e8f0;border-radius:6px;padding:16px;background:#fff;overflow:auto">
-      <span style="color:#9ca3af;font-size:12px">Postfach wählen und Speichern für die Vorschau</span>
+      <span style="color:#9ca3af;font-size:12px">Postfach für die Vorschau wählen</span>
     </div>
     <p class="hint" id="vorschau-breite-hinweis" style="display:none">
       375&nbsp;px — die Breite, die ein Telefon im Hochformat für den Nachrichtentext lässt.
@@ -410,7 +420,12 @@
 <!-- RAW HTML TAB                                                              -->
 <!-- ══════════════════════════════════════════════════════════════════════════ -->
 <div id="tab-raw" style="display:none">
-  {% if has_meta %}
+  {% if usermail_key %}
+  <div class="alert" style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 14px;margin-bottom:12px;font-size:13px;color:#92400e">
+    <strong>Nur zur Ansicht.</strong> Verschickt wird die Nachricht aus den Bausteinen. Eigenes HTML geht im Baukasten
+    mit dem Baustein „HTML-Code“.
+  </div>
+  {% elif has_meta %}
   <div class="alert" style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 14px;margin-bottom:12px;font-size:13px;color:#92400e">
     <strong>Diese Vorlage hat Baukasten-Daten.</strong> Änderungen hier gelten sofort.
     Damit sie auch im Baukasten ankommen, wechsle danach einmal auf
@@ -429,12 +444,15 @@
         <div class="feld-knoepfe">
           <button type="button" class="copy-btn" data-copy-field="html_content"
                   title="Inhalt kopieren"></button>
+          {% if not usermail_key %}
           <button type="button" class="clear-btn" data-clear-field="html_content"
                   title="Inhalt löschen"></button>
+          {% endif %}
         </div>
-        <textarea id="html_content" name="html_content" rows="22" spellcheck="false">{{ html_content }}</textarea>
+        <textarea id="html_content" name="html_content" rows="22" spellcheck="false"{% if usermail_key %} readonly{% endif %}>{{ html_content }}</textarea>
       </div>
     </div>
+    {% if not usermail_key %}
     <div class="editor-section">
       <div style="display:flex;gap:14px;align-items:baseline;flex-wrap:wrap">
         <label for="txt_content"><strong>Plaintext-Signatur</strong> (Jinja2)</label>
@@ -465,11 +483,14 @@
               class="btn secondary">Speichern</button>
       <a href="/preview" class="btn secondary">Was-wäre-wenn-Vorschau</a>
     </div>
+    {% endif %}
   </form>
 
+  {% if not usermail_key %}
   <div class="hint" style="margin-top:16px">
       <strong>Vier Namensräume:</strong> <code>user</code> (Postfach) und <code>bearbeiter</code> (wer schreibt) mit denselben Feldern, eigene Variablen als <code>custom_u</code> und <code>custom_b</code>. Ein Vorschlag aus der Liste setzt <code>{{ "{{ }}" }}</code> selbst. Alle Variablen: <a href="/settings/signature#eigene-variablen">Einstellungen → Signaturen</a>. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#signatur-variablen" target="_blank" rel="noopener">Mehr dazu</a>
     </div>
+  {% endif %}
 </div>
 
 <style>
@@ -863,7 +884,8 @@ document.addEventListener('DOMContentLoaded', () => {
 // und in den einzeiligen Textfeldern der Bausteine (Link des Logos, Präfix,
 // Anzeigetext, URL) — dort werden Platzhalter genauso ausgewertet.
 (function () {
-  const mitVorschlag = el => el && (el.tagName === 'TEXTAREA'
+  // Nachrichten kennen keine dieser Variablen; ihre Platzhalter stehen über dem Betreff.
+  const mitVorschlag = el => !USERMAIL_KEY && el && (el.tagName === 'TEXTAREA'
     || (el.tagName === 'INPUT' && el.type === 'text' && el.dataset && el.dataset.bid !== undefined));
   // oof.-Variablen nur bei Abwesenheits-Vorlagen vorschlagen.
   const OOF_FIELDS = (TEMPLATE_KIND === 'oof')
@@ -1029,6 +1051,8 @@ const UNTER_TYPEN = ['greeting','name_field','field','address','phone','mobile',
 // Übung (eingerahmte Signatur). Umgekehrt nicht: ein Kasten in einer Spalte
 // verschachtelt weiter, ohne dass es die Darstellung hergibt.
 const KASTEN_TYPEN = UNTER_TYPEN.concat(['two_col']);
+// Setzen Angaben des Postfachs ein — in Nachrichten gibt es sie nicht, dort werden sie nicht angeboten.
+const PERSON_TYPEN = ['name_field', 'field', 'address', 'phone', 'mobile', 'email_link', 'web_link', 'booking_link'];
 
 // ── Einstellungen eines Behälter-Bausteins wegklappen ────────────────────────
 //
@@ -1082,7 +1106,7 @@ function unterPicker(bid, seite, typen) {
         <div id="col-picker-${seite}-${bid}"
           style="display:none;background:#fff;border:1px solid #d1d5db;border-radius:6px;padding:8px;box-shadow:0 4px 12px rgba(0,0,0,.12);margin-top:4px">
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">
-            ${typen.map(tp => `<button class="picker-btn" type="button" onclick="addColBlock('${escJsAttr(bid)}','${escJsAttr(seite)}','${escJsAttr(tp)}')">${esc(TYPE_LABELS[tp]||tp)}</button>`).join('')}
+            ${typen.filter(tp => !USERMAIL_KEY || !PERSON_TYPEN.includes(tp)).map(tp => `<button class="picker-btn" type="button" onclick="addColBlock('${escJsAttr(bid)}','${escJsAttr(seite)}','${escJsAttr(tp)}')">${esc(TYPE_LABELS[tp]||tp)}</button>`).join('')}
           </div>
         </div>
       </div>`;
@@ -1366,6 +1390,7 @@ function bedingungZeile(b) {
 
 // ── Render whole block list ───────────────────────────────────────────────────
 function renderBlockList() {
+  vorschauBald();
   const container = document.getElementById('block-list');
   container.innerHTML = '';
   if (blocks.length === 0) {
@@ -1403,6 +1428,7 @@ window.alleBausteineZuklappen = function() {
 };
 
 function renderColBlocks(parent, side) {
+  vorschauBald();
   const container = document.getElementById(`col-${side}-${parent.id}`);
   if (!container) return;
   container.innerHTML = '';
@@ -1579,6 +1605,7 @@ window.blockPropChange = function(el) {
     val = parseInt(val) || 0;
   }
   b[name] = val;
+  vorschauBald();
   // Update summary in card header (top-level and sub-block)
   const karte = _blockKarte(bid);
   if (karte && karte.summe) karte.summe.textContent = blockSummary(b);
@@ -1785,6 +1812,7 @@ window.logoClear = function(bid) {
 };
 
 function _refreshCardBody(bid, b) {
+  vorschauBald();
   // Re-render the form body of a single card without collapsing the whole list.
   const karte = _blockKarte(bid);
   if (!karte) { renderBlockList(); return; }  // fallback
@@ -1969,7 +1997,30 @@ function richtlinieLinkSetzen(email) {
   document.getElementById('richtlinie-link').href = '/richtlinienergebnis' + (p.toString() ? '?' + p : '');
 }
 
+// Die Vorschau zeigt den Entwurf: Jede Änderung zeichnet sie kurz nach dem letzten Tastendruck neu, ohne etwas zu
+// speichern. Vor dem Laden der Bausteine (und bei Vorlagen, die es nur als Quelltext gibt) gilt der gespeicherte Stand.
+let _entwurfDa = false;
+const entwurfZeigen = () => _entwurfDa || blocks.length > 0;
+let _vorschauTakt = null;
+let _vorschauLauf = 0;          // eine ältere Antwort darf die neuere Vorschau nicht überschreiben
+function vorschauBald() {
+  if (!entwurfZeigen()) return;
+  clearTimeout(_vorschauTakt);
+  _vorschauTakt = setTimeout(refreshPreview, 500);
+}
+// Textfelder der Bausteine melden sich von selbst erst beim Verlassen.
+document.getElementById('block-list').addEventListener('input', e => {
+  const el = e.target;
+  if (el.name && el.dataset.bid && (el.type === 'text' || el.tagName === 'TEXTAREA')) blockPropChange(el);
+});
+['global-settings', 'um-betreff'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', vorschauBald);
+});
+
 window.refreshPreview = async function() {
+  clearTimeout(_vorschauTakt);
+  const lauf = ++_vorschauLauf;
   const email = document.getElementById('preview-email-sel').value;
   const box = document.getElementById('preview-box');
   const loading = document.getElementById('preview-loading');
@@ -1983,14 +2034,20 @@ window.refreshPreview = async function() {
     !['signatur', 'banner', 'disclaimer'].includes(TEMPLATE_KIND || 'signatur');
   richtlinieLinkSetzen(email);
   if (!email) {
-    box.innerHTML = '<span style="color:#9ca3af;font-size:12px">Postfach wählen und Speichern für die Vorschau</span>';
+    box.innerHTML = '<span style="color:#9ca3af;font-size:12px">Postfach für die Vorschau wählen</span>';
+    return;
+  }
+  if (entwurfZeigen() && !blocks.length) {
+    box.innerHTML = '<span style="color:#9ca3af;font-size:12px">Noch keine Bausteine</span>';
     return;
   }
   loading.style.display = '';
   try {
     const bearbeiter = feldWert('preview-bearbeiter-sel');
-    const d = await getJSON(`/api/preview-data?email=${encodeURIComponent(email)}&template=${encodeURIComponent(TEMPLATE_NAME)}`
-      + (bearbeiter ? `&bearbeiter=${encodeURIComponent(bearbeiter)}` : ''));
+    const url = `/api/preview-data?email=${encodeURIComponent(email)}&template=${encodeURIComponent(TEMPLATE_NAME)}`
+      + (bearbeiter ? `&bearbeiter=${encodeURIComponent(bearbeiter)}` : '');
+    const d = entwurfZeigen() ? await postJSON(url, buildMeta()) : await getJSON(url);
+    if (lauf !== _vorschauLauf) return;
     if (!d.ok) throw new Error(errText(d));
     // Bei einer Nachricht an Postfachinhaber gehört der Betreff dazu — er ist
     // Teil dessen, was der Empfänger sieht, und wird mit denselben Platzhaltern
@@ -2004,7 +2061,7 @@ window.refreshPreview = async function() {
   } catch(e) {
     box.innerHTML = `<span style="color:#dc2626;font-size:12px">Vorschau-Fehler: ${esc(e.message)}</span>`;
   } finally {
-    loading.style.display = 'none';
+    if (lauf === _vorschauLauf) loading.style.display = 'none';
   }
 };
 
@@ -2066,6 +2123,7 @@ async function umwandlungAnbieten() {
     return nb;
   });
   blocks = neuIds(d.meta.blocks);
+  _entwurfDa = true;
   nextId = zaehler;          // sonst bekäme der nächste neue Baustein die Kennung des ersten
   renderBlockList();
   refreshPreview();
@@ -2101,6 +2159,7 @@ function zeigeUmwandlungsHinweis(text, hinweise, ok) {
 }
 
 window.umwandlungVerwerfen = function() {
+  _entwurfDa = false;                    // wieder der gespeicherte Stand
   blocks = [];
   renderBlockList();
   const box = document.getElementById('umwandlung-hinweis');
@@ -2132,6 +2191,7 @@ async function loadMeta() {
       });
       blocks = reassign(meta.blocks);
       nextId = counter;
+      _entwurfDa = true;
     }
   } catch(e) { /* ignore, start empty */ }
   renderBlockList();
@@ -2153,6 +2213,7 @@ window.createNewTemplate = function() {
   const err = document.getElementById('neu-err');
   err.style.display = 'none';
   document.getElementById('neu-name').value = '';
+  neuNameZeigen();
   document.getElementById('neu-kind').value = 'signatur';
   document.getElementById('neu-modal').style.display = 'flex';
   document.getElementById('neu-name').focus();
@@ -2160,14 +2221,21 @@ window.createNewTemplate = function() {
 window.neuSchliessen = function() {
   document.getElementById('neu-modal').style.display = 'none';
 };
+window.neuNameZeigen = function() {
+  const roh = feldWert('neu-name');
+  const name = vorlagenDateiname(roh);
+  const hinweis = document.getElementById('neu-name-hinweis');
+  hinweis.hidden = !name || name === roh;
+  hinweis.textContent = 'Wird angelegt als: ' + name;
+};
 window.neuAnlegen = async function() {
   return knopfAktion(klickKnopf(), '', async () => {
     const err = document.getElementById('neu-err');
     const name = document.getElementById('neu-name').value;
     const kind = document.getElementById('neu-kind').value;
-    const safe = name.replace(/[^a-zA-Z0-9_\-]/g, '').replace(/^[-_]+|[-_]+$/g, '');
+    const safe = vorlagenDateiname(name);
     const zeige = m => { err.textContent = m; err.style.display = 'block'; };
-    if (!safe) { zeige('Bitte einen gültigen Namen eingeben (Buchstaben, Zahlen, - und _).'); return; }
+    if (!safe) { zeige('Bitte einen Namen mit Buchstaben oder Zahlen eingeben.'); return; }
     if (['default', 'signature', 'standard'].indexOf(safe.toLowerCase()) !== -1) { zeige('„' + safe + '“ ist der Standardvorlage vorbehalten.'); return; }
     // Erst anlegen, dann hin: Sonst steht die Vorlage nicht in der Auswahl, und
     // wer zwischendurch wegnavigiert, findet seine Arbeit nicht wieder.
@@ -2305,6 +2373,14 @@ window.exportAusfuehren = async function(btn) {
     {anzeige: 'export-stand'});
   showMsg('export-stand', d.ok ? '✓ ' + anzahlText(namen.length, 'Vorlage', 'Vorlagen') + ' heruntergeladen (' + d.name + ').' : '✗ ' + errText(d), d.ok);
 };
+// Name für Kopie oder Umbenennen erfragen. Wird er umgeschrieben (Umlaute, Leerzeichen), erst zeigen, was daraus wird.
+function _nameErfragen(frage, vorschlag) {
+  const roh = (prompt(frage, vorschlag) || '').trim();
+  if (!roh) return '';
+  const name = vorlagenDateiname(roh);
+  if (!name) { alert('Der Name braucht mindestens einen Buchstaben oder eine Zahl.'); return ''; }
+  return name === roh || confirm('Der Name wird gespeichert als: ' + name) ? name : '';
+}
 // Kopieren ueber die Schnittstelle, nicht ueber den Quelltext: der HTML-Code
 // ist das ERZEUGNIS des Baukastens, die Blockliste (.meta.json) ist die Quelle.
 // Wer nur das HTML in eine neue Vorlage einfuegt, bekommt eine Kopie, die sich
@@ -2312,7 +2388,7 @@ window.exportAusfuehren = async function(btn) {
 window.duplicateTemplate = async function(name) {
   return knopfAktion(klickKnopf(), '', async () => {
     const vorschlag = vorlageAnzeige(name) + '-Kopie';
-    const ziel = prompt('Name der Kopie (nur Buchstaben, Zahlen, - und _):', vorschlag);
+    const ziel = _nameErfragen('Name der Kopie:', vorschlag);
     if (!ziel) return;
     const d = await postJSON('/api/templates/' + encodeURIComponent(name) + '/duplicate',
                              {ziel: ziel});
@@ -2326,7 +2402,7 @@ window.duplicateTemplate = async function(name) {
 // auf, beim Umbenennen zeigt ein Postfach stillschweigend ins Leere.
 window.renameTemplate = async function(name) {
   return knopfAktion(klickKnopf(), '', async () => {
-    const ziel = prompt('Neuer Name für "' + name + '" (Buchstaben, Zahlen, - und _):', name);
+    const ziel = _nameErfragen('Neuer Name für „' + name + '“:', name);
     if (!ziel || ziel === name) return;
     const d = await postJSON('/api/templates/' + encodeURIComponent(name) + '/rename',
                              {ziel: ziel});
@@ -2358,7 +2434,11 @@ loadMeta();
 
 // Start on Builder tab if HAS_META or template is empty; Raw tab if has raw HTML but no builder meta
 const HAS_RAW_HTML = {{ 'true' if html_content.strip() else 'false' }};
-if (!HAS_META && HAS_RAW_HTML) {
+if ({{ 'true' if speicher_fehler else 'false' }}) {
+  // Abgelehnter Quelltext: Er steht noch im Feld. Neu laden zeigt den gespeicherten Stand statt erneut abzusenden.
+  switchTab('raw');
+  history.replaceState(null, '', '/template?name=' + encodeURIComponent(TEMPLATE_NAME));
+} else if (!HAS_META && HAS_RAW_HTML) {
   switchTab('raw');
 } else {
   // Bei neuerem Quelltext bewusst in den Baukasten: Dort steht der Hinweis,

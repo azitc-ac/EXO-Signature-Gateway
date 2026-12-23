@@ -36,12 +36,14 @@ FAELLE = [
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="node fehlt")
-def test_welche_felder_vorschlaege_bekommen():
-    skript = (f"const f = {_entscheidung()};\n"
+@pytest.mark.parametrize("nachricht", ["", "erinnerung"])
+def test_welche_felder_vorschlaege_bekommen(nachricht):
+    """`nachricht`: Schlüssel einer Nachricht an Postfachinhaber. Dort gibt es diese Variablen nicht, also keine Vorschläge."""
+    skript = (f"const USERMAIL_KEY = {json.dumps(nachricht)}; const f = {_entscheidung()};\n"
               f"console.log(JSON.stringify({json.dumps([e for e, _ in FAELLE])}.map(e => !!f(e))));")
     aus = subprocess.run(["node", "-e", skript], capture_output=True, text=True, timeout=30)
     assert aus.returncode == 0, aus.stderr
-    assert json.loads(aus.stdout) == [w for _, w in FAELLE]
+    assert json.loads(aus.stdout) == [w and not nachricht for _, w in FAELLE]
 
 
 def test_eingabe_ereignis_nutzt_die_entscheidung():

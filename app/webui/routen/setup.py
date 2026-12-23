@@ -69,6 +69,15 @@ _SCHRITT_SPERREN: dict[str, asyncio.Lock] = {}
 def _schritt_sperre(name: str) -> asyncio.Lock:
     return _SCHRITT_SPERREN.setdefault(name, asyncio.Lock())
 
+
+def _modus_gewaehlt(s: dict, effective: dict) -> bool:
+    """Wurde die Betriebsart bewusst gespeichert? Die Vorgabe allein zählt nicht (eine andere als die Vorgabe
+    erkennt die Vorlage). Ohne Merker gilt jede Anlage als entschieden, deren Einrichtung schon weiter ist."""
+    return bool(s.get("_MODUS_GEWAEHLT")
+                or effective["client_id"] or effective["azure_app_created"]
+                or effective["exo_connector_created"] or effective["setup_complete"])
+
+
 def _addin_url_warning(base_url: str) -> str:
     """Return a warning string if the URL is unlikely to be publicly reachable, else ''."""
     from urllib.parse import urlparse
@@ -165,6 +174,7 @@ async def setup_wizard(
         "vm_location": __import__("azure_imds").location(),
         "vm_resource_group": __import__("azure_imds").resource_group(),
     }
+    effective["modus_gewaehlt"] = _modus_gewaehlt(s, effective)
     # Angelegte EXO-Objekte zum Anzeigen in Schritt 6 — Regelnamen aus der EINEN
     # Quelle (waechter_regel/regel_split), Connector-Namen aus dem Gateway-Namen.
     import regel_split
@@ -616,14 +626,19 @@ async def api_change_password(request: Request, user: str = Depends(_require_adm
 
 def _addin_bereitstellung() -> dict:
     """Stand der Bereitstellung des Verfassen-Add-ins aus dem gemerkten Katalogstand
-    (keine Abfrage): ohne eingeschaltetes Add-in oder bekannte Soll-Fassung unbekannt."""
+    (keine Abfrage): ohne eingeschaltetes Add-in oder bekannte Soll-Fassung unbekannt.
+    `dran`: Die Anmeldung (Schritt 4) ist erledigt, erst dann lässt sich Exchange fragen."""
     import addin_verteilung as av
+    if not ((config.CLIENT_ID or settings_store.get("CLIENT_ID")) and settings_store.get("TENANT_DOMAIN")):
+        return {"zustand": av.BEREIT_UNBEKANNT, "seit": "", "farbe": "aus", "erledigt": False, "dran": False,
+                "text": "Kommt nach der Anmeldung (Schritt 4). Danach steht hier, ob die Add-ins verteilt sind."}
     soll = ""
     if settings_store.get("ADDIN_ENABLED"):
         soll = str((settings_store.get("_ADDIN_VERFASSEN_STAND") or {}).get("version") or "")
     stand = av.bereitstellung("verfassen", soll) if soll else {"zustand": av.BEREIT_UNBEKANNT, "seit": ""}
     farbe, text = av.bereitstellung_text(stand)
-    return {**stand, "farbe": farbe, "text": text, "erledigt": av.bereitstellung_erledigt(stand["zustand"])}
+    return {**stand, "farbe": farbe, "text": text, "erledigt": av.bereitstellung_erledigt(stand["zustand"]),
+            "dran": True}
 
 
 @router.post("/api/setup/addin/knopf-freigeben")
@@ -649,6 +664,8 @@ async def api_addin_stand(_=Depends(_require_admin)):
     liefert den Stand der Bereitstellung. Scheitert die Abfrage, bleibt der Stand
     „unbekannt“ — nichts wird behauptet."""
     import health_check
+    if not _addin_bereitstellung()["dran"]:
+        return {"ok": True, **_addin_bereitstellung()}
     erg = await asyncio.to_thread(health_check.katalog_lesen_sync)
     stand = _addin_bereitstellung()
     if not erg["ok"]:
@@ -944,6 +961,13 @@ async def api_verify_sso(_=Depends(_require_admin)):
 
     ergebnis["ok"] = all(s["ok"] for s in ergebnis["schritte"])
     return JSONResponse(ergebnis)
+
+
+@router.post("/api/setup/modus-gewaehlt")
+async def api_setup_modus_gewaehlt(_: str = Depends(_require_admin)):
+    """Merkt, dass die Betriebsart bewusst gespeichert wurde (auch wenn es die Vorgabe ist)."""
+    settings_store.force_update({"_MODUS_GEWAEHLT": True})
+    return JSONResponse({"ok": True})
 
 
 @router.post("/api/setup/mark-complete")

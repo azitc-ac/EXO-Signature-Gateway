@@ -225,7 +225,7 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
 </div>
 
 <!-- ── Gateway-Name ─────────────────────────────────────────────────────── -->
-<div class="wizard-step" style="border-color:#78716c22;margin-bottom:20px">
+<div class="wizard-step" id="gateway-name-karte" style="border-color:#78716c22;margin-bottom:20px">
   <div class="step-header">
     <span class="step-badge" style="background:#57534e;font-size:10px">Name</span>
     <span class="step-title">Gateway-Name
@@ -238,7 +238,7 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
     <div class="settings-control">
       <input type="text" id="gateway-name" value="{{ s.GATEWAY_NAME or 'EXO Signature Gateway' }}" style="width:320px">
       <span class="hint">
-      Prefix für EXO-Objekte (Connectors, Regeln, Verteilerlisten). Die Änderung gilt erst nach erneutem Ausführen des Setup-Assistenten; der Name erscheint auch in Add-ins und Teams-App. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#name-und-prefix-der-exo-objekte" target="_blank" rel="noopener">Mehr dazu</a>
+      Gilt für Add-ins, Teams-App und alles, was danach in Exchange angelegt wird. Vorhandene Connectors, Regeln und Verteilerlisten werden nicht umbenannt: „Connector neu einrichten“ legt neue unter dem neuen Namen an, die alten bleiben stehen. Auf einer laufenden Anlage besser nicht ändern. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#name-und-prefix-der-exo-objekte" target="_blank" rel="noopener">Mehr dazu</a>
     </span>
       <div style="margin-top:6px">
         <button class="btn secondary" id="gateway-name-btn" data-wache-hinweis="gateway-name-result" data-wache="gateway-name" onclick="saveGatewayName()">Speichern</button>
@@ -376,15 +376,12 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
       dauerhaft gestört, geht sie irgendwann als unzustellbar an den Absender zurück.
       Verloren geht nichts.
     </p>
-    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-      <label style="display:flex;align-items:center;gap:8px;font-size:14px">
-        <input type="checkbox" id="graph-smtp-fallback"
-               {% if s.GRAPH_SMTP_FALLBACK %}checked{% endif %}>
-        Bei Graph-Fehlern über den SMTP-Smarthost zustellen
+    <div class="settings-row" style="display:flex;flex-direction:row;justify-content:flex-start;flex-wrap:wrap;gap:12px">
+      <label class="checkbox-label">
+        <input type="checkbox" id="graph-smtp-fallback" {% if s.GRAPH_SMTP_FALLBACK %}checked{% endif %}
+               onchange="saveGraphFallback(this)"> Bei Graph-Fehlern über den SMTP-Smarthost zustellen
       </label>
-      <button class="btn secondary" id="graph-fallback-btn" data-wache-hinweis="graph-fallback-result" data-wache="graph-smtp-fallback"
-              onclick="saveGraphFallback()">Speichern</button>
-      <span id="graph-fallback-result" style="font-size:12px;margin-left:4px"></span>
+      <span id="graph-fallback-result" style="font-size:12px"></span>
     </div>
     <p class="hint" style="margin-bottom:0">
       Standardmäßig <strong>aus</strong>. Ist Port 25 ausgehend gesperrt, scheitert auch der
@@ -439,15 +436,12 @@ az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/dir
       Gateways im SPF-Eintrag der Absenderdomäne stehen muss. Voraussetzung ist, dass die
       Shared Mailbox im Sende-Umfang der Anwendung liegt (wird beim Anlegen mit eingerichtet).
     </p>
-    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-      <label style="display:flex;align-items:center;gap:8px;font-size:14px">
-        <input type="checkbox" id="ident-graph"
-               {% if s.IDENT_DELIVER_VIA_GRAPH %}checked{% endif %}>
-        Sende-Identitäten über Graph zustellen
+    <div class="settings-row" style="display:flex;flex-direction:row;justify-content:flex-start;flex-wrap:wrap;gap:12px">
+      <label class="checkbox-label">
+        <input type="checkbox" id="ident-graph" {% if s.IDENT_DELIVER_VIA_GRAPH %}checked{% endif %}
+               onchange="saveIdentGraph(this)"> Sende-Identitäten über Graph zustellen
       </label>
-      <button class="btn secondary" id="ident-graph-btn" data-wache-hinweis="ident-graph-result" data-wache="ident-graph"
-              onclick="saveIdentGraph()">Speichern</button>
-      <span id="ident-graph-result" style="font-size:12px;margin-left:4px"></span>
+      <span id="ident-graph-result" style="font-size:12px"></span>
     </div>
     <p class="hint" style="margin-bottom:0">
       Standardmäßig <strong>an</strong>. Nur ausschalten, wenn Graph für Sende-Identitäten dauerhaft nicht geht: Dann folgt Identitätspost dem allgemeinen Rückweg, und die Absenderdomäne braucht die Gateway-IP im SPF-Eintrag. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#sende-identitäten-über-graph" target="_blank" rel="noopener">Mehr dazu</a>
@@ -1694,10 +1688,11 @@ async function saveGraphPlusEingang() {
     'graph-plus-eingang-result', 'advanced:graphPlusEingang'));
 }
 
-async function saveGraphFallback() {
-  wacheFertig('graph-fallback-btn', await savePartial(
-    {GRAPH_SMTP_FALLBACK: document.getElementById('graph-smtp-fallback').checked},
-    'graph-fallback-result', 'advanced:graphFallback'));
+// Sofort-Schalter: Scheitert das Speichern, geht der Haken zurück.
+async function saveGraphFallback(cb) {
+  if (!await savePartial({GRAPH_SMTP_FALLBACK: cb.checked}, 'graph-fallback-result', 'advanced:graphFallback')) {
+    cb.checked = !cb.checked;
+  }
 }
 </script>
 
@@ -1709,10 +1704,10 @@ async function saveGruppenGraph() {
 </script>
 
 <script>
-async function saveIdentGraph() {
-  wacheFertig('ident-graph-btn', await savePartial(
-    {IDENT_DELIVER_VIA_GRAPH: document.getElementById('ident-graph').checked},
-    'ident-graph-result', 'advanced:identGraph'));
+async function saveIdentGraph(cb) {
+  if (!await savePartial({IDENT_DELIVER_VIA_GRAPH: cb.checked}, 'ident-graph-result', 'advanced:identGraph')) {
+    cb.checked = !cb.checked;
+  }
 }
 </script>
 

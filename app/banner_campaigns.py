@@ -161,6 +161,79 @@ def kampagne_fuer(sender: str, regulaer: str, now: datetime | None = None,
     return (camp.get("banner") or "").strip(), camp
 
 
+# ── Reichweite (Anzeige) ──────────────────────────────────────────────────────
+_FUER_TEXT = {"richtlinie": "alle mit Richtlinien-Banner", "eigen": "alle mit individuellem Banner",
+              "ohne": "alle ohne Banner"}
+
+
+def _arten_je_postfach(mailbox_cfg: dict) -> dict[str, str]:
+    """{Konfigurationsschlüssel: Art} aller Postfächer mit Signatur — nur sie bekommen einen Banner. Dieselbe Lesart
+    wie `kampagne_fuer`, aber in EINEM Durchgang: je Postfach aufgelöst wäre es n²."""
+    import policies
+    adressen: dict[str, str] = {}
+    for schluessel, cfg in mailbox_cfg.items():
+        if not isinstance(cfg, dict) or not cfg.get("sig"):
+            continue
+        adresse = schluessel if "@" in schluessel else (cfg.get("primary") or next(iter(cfg.get("known_addresses") or []), ""))
+        if adresse:
+            adressen[schluessel] = str(adresse)
+    std, fest = policies.standards_und_fest_alle(adressen.values(), mailbox_cfg)
+    arten = {}
+    for schluessel, adresse in adressen.items():
+        cfg = mailbox_cfg[schluessel]
+        eigen = "banner" not in fest[adresse] and policies.hat_eigene_wahl(cfg, "banner")
+        regulaer = cfg.get(policies.SLOT_FELD["banner"]) if eigen else std[adresse]["banner"]
+        arten[schluessel] = art(regulaer if isinstance(regulaer, str) else "", not eigen)
+    return arten
+
+
+def reichweite(now: datetime | None = None) -> dict[str, dict]:
+    """{Kampagnen-ID: {"erreicht", "von", "grund"}} für aktive und geplante Kampagnen.
+
+    `von` = Postfächer der Zielgruppe mit Signatur, `erreicht` = davon jene, die den Banner bekommen: bei einer
+    aktiven Kampagne jetzt (eine aktive weiter oben geht vor), bei einer geplanten nach heutigem Stand. `grund` steht
+    nur bei `erreicht` = 0 und sagt, was zu tun ist."""
+    now = now or datetime.now(timezone.utc)
+    offen = [(c, s) for c in liste() if (s := status(c, now)) in ("aktiv", "geplant")]
+    if not offen:
+        return {}
+    import gruppen
+    import policies
+    import signature_engine
+    arten = _arten_je_postfach(settings_store.get("MAILBOX_CONFIG") or {})
+    mitglieder = gruppen.interne_gruppen()
+    abgeschaltet = not any(policies.baustein_quelle("banner"))
+    vergeben: set[str] = set()              # Postfächer, die eine aktive Kampagne weiter oben schon hat
+    aus = {}
+    for camp, zustand in offen:
+        gruppe = (camp.get("group") or "").strip()
+        ziel = arten.keys() & set(mitglieder.get(gruppe) or ()) if gruppe else set(arten)
+        gewaehlt = fuer(camp)
+        passend = {k for k in ziel if arten[k] in gewaehlt}
+        treffer = passend - vergeben if zustand == "aktiv" else passend
+        banner = (camp.get("banner") or "").strip()
+        if zustand == "aktiv" and banner:
+            vergeben |= passend
+        grund = ""
+        if not banner or not signature_engine.vorlage_da(banner):
+            grund = "Die Banner-Vorlage gibt es nicht mehr. Wähle eine andere."
+        elif abgeschaltet:
+            grund = "Banner sind unter Einstellungen → Signaturen abgeschaltet."
+        elif not arten:
+            grund = "Bei keinem Postfach ist die Signatur eingeschaltet."
+        elif gruppe and gruppe not in mitglieder:
+            grund = "Die Zielgruppe gibt es nicht mehr. Wähle eine andere."
+        elif not ziel:
+            grund = "In der Zielgruppe ist kein Postfach mit eingeschalteter Signatur."
+        elif not passend:
+            fehlend = " und ".join(f"„{_FUER_TEXT[a]}“" for a in ARTEN if a in {arten[k] for k in ziel})
+            grund = f"Setze unter „Übernahme erzwingen für“ zusätzlich den Haken {fehlend}."
+        elif not treffer:
+            grund = "Eine andere aktive Kampagne weiter oben in der Liste geht vor."
+        aus[camp.get("id") or ""] = {"erreicht": 0 if grund else len(treffer), "von": len(ziel), "grund": grund}
+    return aus
+
+
 # ── Verwaltung (nur Web-Prozess) ──────────────────────────────────────────────
 _ID_RE = re.compile(r"^kmp_[a-z0-9]{6,}$")
 

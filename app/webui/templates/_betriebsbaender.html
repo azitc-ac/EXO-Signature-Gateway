@@ -214,7 +214,14 @@
   {% if _platz.posten %}<span>Größter Posten: <strong>{{ _platz.posten[0].name }}</strong>
     ({% if _platz.posten[0].mb >= 1024 %}{{ (_platz.posten[0].mb / 1024) | round(1) }} GB{% else %}{{ _platz.posten[0].mb | round | int }} MB{% endif %}){% if _platz.posten[0].hebel %} — {{ _platz.posten[0].hebel }}{% endif %}.</span>{% endif %}
   <span>Oder die Platte vergrößern (Betreiber-Dokumentation, Abschnitt „Speicherplatz“).</span>
-  <a href="/" style="color:#991b1b;font-weight:700;margin-left:auto">Zur Übersicht</a>
+  {# Dorthin, wo sich der größte Posten verkleinern lässt (plattenplatz.HEBEL). #}
+  {% set _posten = _platz.posten[0].name if _platz.posten else '' %}
+  {% set _ziel = {'portal': ('/settings/smime#portal', 'Zu den Portal-Einstellungen'),
+                  'portal.db': ('/settings/smime#portal', 'Zu den Portal-Einstellungen'),
+                  'held_mails': ('/advanced#maintenance', 'Zur Warteschlange'),
+                  'notbetrieb': ('/notbetrieb', 'Zum EXO-Ausfallschutz')}.get(
+                  _posten, ('/advanced#log-retention', 'Zur Log-Aufbewahrung')) %}
+  <a href="{{ _ziel[0] }}" style="color:#991b1b;font-weight:700;margin-left:auto">{{ _ziel[1] }}</a>
 </div>
 {% endif %}
 {% set _waechter = waechter_gemeldet() %}

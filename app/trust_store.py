@@ -245,18 +245,37 @@ def freigaben() -> dict[str, str]:
     return {**AB_WERK, **{k.upper(): v for k, v in eigene.items()}}
 
 
+def freigaben_liste() -> list[dict]:
+    """Die Freigaben für die Oberfläche, eigene zuerst, je Liste nach Namen.
+
+    Ein ab Werk gesetzter Aussteller erscheint nur als solcher, auch wenn er
+    zusätzlich von Hand freigegeben wurde: Zurücknehmen bliebe ohne Wirkung.
+    """
+    eintraege = [{"fingerabdruck": fp, "bezeichnung": name.removesuffix(" (freigegeben)"),
+                  "ab_werk": fp in AB_WERK} for fp, name in freigaben().items()]
+    return sorted(eintraege, key=lambda e: (e["ab_werk"], e["bezeichnung"].lower()))
+
+
 def freigeben(abdruck: str, bezeichnung: str) -> None:
-    eigene = dict(settings_store.get("TRUSTED_ISSUERS") or {})
-    eigene[abdruck.upper()] = bezeichnung
-    settings_store.update({"TRUSTED_ISSUERS": eigene})
+    settings_store.aendern("TRUSTED_ISSUERS",
+                           lambda alt: {**(alt or {}), abdruck.upper(): bezeichnung})
     log.info("Aussteller freigegeben: %s (%s)", bezeichnung, abdruck[:16])
 
 
-def freigabe_zuruecknehmen(abdruck: str) -> None:
-    eigene = dict(settings_store.get("TRUSTED_ISSUERS") or {})
-    if eigene.pop(abdruck.upper(), None) is not None:
-        settings_store.update({"TRUSTED_ISSUERS": eigene})
-        log.info("Freigabe zurückgenommen: %s", abdruck[:16])
+def freigabe_zuruecknehmen(abdruck: str) -> bool:
+    """Örtliche Freigabe entfernen; False, wenn es sie nicht gibt.
+
+    Wirkt auf künftige Entscheidungen (`entscheiden`, `bewerten`). Der Bestand an
+    Empfängerzertifikaten bleibt unberührt: Beim Verschlüsseln wird der Aussteller
+    nicht noch einmal geprüft. Ab Werk gesetzte Aussteller stehen nicht in der
+    Einstellung und lassen sich deshalb nicht zurücknehmen.
+    """
+    fp = abdruck.upper()
+    weg = settings_store.aendern(
+        "TRUSTED_ISSUERS", lambda alt: {k: v for k, v in (alt or {}).items() if k.upper() != fp})
+    if weg:
+        log.info("Freigabe zurückgenommen: %s", fp[:16])
+    return weg
 
 
 def abdruck(cert: x509.Certificate) -> str:

@@ -73,7 +73,7 @@
       {% if ausgerufen %}
       <strong>Notfall ausgerufen</strong>
       <span>Post geht nicht an Exchange: Interne Empfänger bekommen sie in die Kopie (Notfall-Webmail),
-        externe über den Direktversand. Nach der Störung beenden und zurückspielen.</span>
+        <span id="nb-lage-extern">{% if direkt.aktiv %}externe über den Direktversand{% else %}Post an externe wartet in der Warteschlange{% endif %}</span>. Nach der Störung beenden und zurückspielen.</span>
       {% else %}
       <strong>Normalbetrieb</strong>
       <span>Post läuft wie gewohnt über Exchange Online. Ruf den Notfall erst aus, wenn Exchange Online
@@ -85,14 +85,16 @@
       {{ 'Notfall beenden …' if ausgerufen else 'Notfall ausrufen …' }}</button>
   </div>
   <div class="msg" id="nb-ausgerufen-msg" hidden></div>
-  <p class="hint" style="margin:10px 0 0">Ohne Direktversand bleibt Post an externe Empfänger im Notfall in der
-    Warteschlange.</p>
+  <p class="hint" id="nb-direkt-lage" style="margin:10px 0 0">{% if direkt.aktiv %}Direktversand: eingerichtet.{% else %}Direktversand:
+    nicht eingerichtet. Post an externe Empfänger wartet im Notfall in der Warteschlange.
+    <a href="{{ '#nb-direkt-karte' if nur_rolle else '/settings/routing#direkt-status' }}">Einrichten</a>{% endif %}</p>
 
   <div class="nb-ablauf">
     <div>
       <h3>Im Ernstfall</h3>
       <ol class="nb-schritte">
-        <li><strong>Notfall ausrufen</strong> (oben) — ab dann geht Post in die Kopie statt an Exchange.</li>
+        {% if ausgerufen %}<li id="nb-schritt-ausgerufen">✓ <strong>Notfall ist ausgerufen</strong> — Post geht in die Kopie statt an Exchange.</li>
+        {% else %}<li><strong>Notfall ausrufen</strong> (oben) — ab dann geht Post in die Kopie statt an Exchange.</li>{% endif %}
         <li>Beim DNS-Anbieter den <strong>MX</strong> jeder Domäne auf dieses Gateway stellen (kurze TTL vorab hilft).</li>
         <li>In der Firewall <strong>Port 25 aus dem Internet</strong> zum Gateway öffnen (sonst nur Microsoft).</li>
         <li>Den Mitarbeitern das Notfall-Webmail nennen: <code>{{ webmail_url }}</code></li>
@@ -132,7 +134,7 @@
     <label for="nb-direkt-helo">HELO-Name (entspricht dem PTR)</label>
     <div class="settings-control"><input type="text" id="nb-direkt-helo" value="{{ direkt.helo }}" placeholder="mail.firma.example" autocapitalize="off" spellcheck="false"></div>
   </div>
-  <p style="margin:8px 0"><strong>Zustand:</strong> {% if direkt.aktiv %}Direktversand eingerichtet ({{ 'MX' if direkt.modus == 'mx' else 'Smarthost' }}).{% else %}noch nicht eingerichtet.{% endif %}</p>
+  <p id="nb-direkt-zustand" style="margin:8px 0"><strong>Zustand:</strong> {% if direkt.aktiv %}Direktversand eingerichtet ({{ 'MX' if direkt.modus == 'mx' else 'Smarthost' }}).{% else %}noch nicht eingerichtet.{% endif %}</p>
   <button class="btn secondary btn-sm" id="nb-direkt-pruefen" onclick="nbDirektPruefen()">Vorab prüfen</button>
   <button class="btn primary btn-sm" id="nb-direkt-einrichten" onclick="nbDirektEinrichten()">Direktversand einrichten</button>
   <div class="tabellen-rollbereich">
@@ -180,12 +182,12 @@
     <div style="font-family:monospace;font-size:16px;margin:8px 0;user-select:all" id="nb-verschl-passphrase"></div>
     <label class="checkbox-label"><input type="checkbox" id="nb-verschl-abgelegt" onchange="nbPassphraseAbgelegt(this)"> Ich habe die Passphrase ausgedruckt bzw. abgelegt</label>
   </div>
-  <div style="margin-top:10px">
+  <div id="nb-verschl-eingabe-block" style="margin-top:10px" {% if verschluesselung == 'nicht_eingerichtet' %}hidden{% endif %}>
     <div class="settings-row">
       <label for="nb-verschl-eingabe">Passphrase</label>
       <div class="settings-control"><input type="password" id="nb-verschl-eingabe" autocomplete="off"></div>
     </div>
-    <button class="btn secondary btn-sm" id="nb-verschl-entsperren" onclick="nbVerschluesselungEntsperren()">Passphrase eingeben</button>
+    {% if verschluesselung == 'gesperrt' %}<button class="btn secondary btn-sm" id="nb-verschl-entsperren" onclick="nbVerschluesselungEntsperren()">Entsperren</button>{% endif %}
     <button class="btn secondary btn-sm" id="nb-verschl-pruefen" onclick="nbVerschluesselungPruefen()">Passphrase prüfen</button>
     {% if verschluesselung == 'entsperrt' %}<button class="btn secondary btn-sm" id="nb-verschl-neu" onclick="nbPassphraseNeu()">Neue Passphrase erzeugen</button>{% endif %}
   </div>
@@ -267,7 +269,7 @@
 <div class="settings-card" style="margin-bottom:18px">
   <h2 style="margin-top:0">Kopie für den Ernstfall</h2>
   <p class="hint" style="margin-top:0">
-    Das Gateway hält die Ordnerstruktur jedes aktivierten Postfachs und darin die Post der
+    Das Gateway hält die Ordnerstruktur jedes Postfachs, das unter „Wie weit die Kopie reicht“ gewählt ist, und darin die Post der
     eingestellten Tage. Nachgeführt wird alle 15 Minuten; was aus dem Fenster fällt, wird gelöscht.
   </p>
   <dl id="nb-stand" class="nb-kennzahlen"><dt>Stand</dt><dd>Lädt…</dd></dl>
@@ -412,14 +414,19 @@
   </div>
 </div>
 
-<!-- On-Prem-Postfächer -->
+<!-- On-Prem-Postfächer: nur, wenn es welche gibt, ein Ziel gewählt ist oder die gesperrte Kopie die Zahl nicht hergibt -->
+{% if onprem.postfaecher or onprem_ziel or not onprem %}
 <div class="settings-card" id="nb-onprem-karte" style="margin-bottom:18px">
   <h2 style="margin-top:0">On-Prem-Postfächer</h2>
   <p class="hint" style="margin-top:0">
       Postfächer auf einem eigenen Exchange-Server (gemeinsamer Namensraum) bedient Exchange Online sonst dorthin. Im Notfall übernimmt das Gateway über einen Zielserver aus Einstellungen → Mail-Routing, nur für Postfächer im Abbild. Ohne Ziel wird abgewiesen bzw. gewartet. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-postfächer-auf-exchange-vor-ort" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
+  {% if onprem %}
   {% call statuszeile('nb-onprem-stand', 'warnung' if onprem.ohne_ziel else 'ok') %}{{ onprem.postfaecher }} Postfächer liegen on-prem,
     {{ onprem.ohne_ziel }} davon ohne Ziel.{% endcall %}
+  {% else %}
+  {% call statuszeile('nb-onprem-stand', 'aus') %}Wie viele Postfächer on-prem liegen, steht erst nach dem Entsperren der Kopie hier.{% endcall %}
+  {% endif %}
   <div class="settings-row">
     <label for="nb-onprem-ziel">Ziel im Notfall</label>
     <div class="settings-control">
@@ -442,6 +449,7 @@
       „Weg prüfen“ verbindet sich wie die Zustellung und fragt bis zum Empfänger (RCPT), ohne etwas zu senden; das Ergebnis zählt zur Bereitschaft. Löst der Name des Ziels nur öffentlich auf, hilft ein Eintrag unter Einstellungen → Erweitert → Hosts-Einträge. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-weg-prüfen" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
 </div>
+{% endif %}
 
 <!-- Direktversand-Probe -->
 <p class="hint" style="margin:-6px 0 18px">Ob der Weg nach außen trägt, prüft die tägliche Probe unter
@@ -781,6 +789,10 @@ async function nbDirektEinrichten() {
   const d = await knopfAktion('nb-direkt-einrichten', 'Richte ein…', () => postJSON('/api/notbetrieb/direktversand/einrichten', nbDirektFelder()));
   if (!d.ok) { showMsg('nb-direkt-msg', 'Einrichten fehlgeschlagen: ' + errText(d), false); return; }
   nbDirektPunkte(d.pruefung);
+  document.getElementById('nb-direkt-lage').textContent = 'Direktversand: eingerichtet.';
+  document.getElementById('nb-direkt-zustand').textContent = 'Zustand: Direktversand eingerichtet.';
+  const extern = document.getElementById('nb-lage-extern');
+  if (extern) extern.textContent = 'externe über den Direktversand';
   showMsg('nb-direkt-msg', 'Direktversand eingerichtet.' + (d.pruefung.bereit ? '' : ' Die offenen Punkte in der Tabelle vor dem Ernstfall erledigen.'), true);
 }
 
@@ -795,6 +807,7 @@ async function nbVerschluesselungEinrichten() {
   const d = await knopfAktion('nb-verschl-einrichten', 'Richte ein…', () => postJSON('/api/notbetrieb/verschluesselung/einrichten', {}));
   if (!d.ok) { showMsg('nb-verschl-msg', 'Einrichten fehlgeschlagen: ' + errText(d), false); return; }
   nbPassphraseAnzeigen(d.passphrase);
+  document.getElementById('nb-verschl-eingabe-block').hidden = false;
   document.getElementById('nb-verschl-zustand').textContent = 'Zustand: verschlüsselt und entsperrt.';
   showMsg('nb-verschl-msg', 'Eingerichtet. Lege die Passphrase jetzt ab, sie wird nicht noch einmal angezeigt.', true);
 }
@@ -851,7 +864,7 @@ async function nbVerschluesselungPruefen() {
   const gesperrt = document.getElementById('nb-verschl-karte').dataset.zustandKopie === 'gesperrt';
   // „Prüfen“ entsperrt nichts: Ist die Kopie gesperrt, sagt die Meldung das, statt Erfolg zu melden.
   showMsg('nb-verschl-msg', d.ok
-    ? (gesperrt ? 'Die Passphrase stimmt, die Kopie ist aber noch gesperrt — dafür „Passphrase eingeben“ drücken.'
+    ? (gesperrt ? 'Die Passphrase stimmt, die Kopie ist aber noch gesperrt — dafür „Entsperren“ drücken.'
                 : 'Die Passphrase öffnet die Kopie und ist jetzt bestätigt.')
     : errText(d), !!d.ok && !gesperrt);
   if (d.ok && !gesperrt) nbZustandNeuLaden();

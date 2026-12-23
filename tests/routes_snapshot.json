@@ -1498,6 +1498,13 @@
     "name": "api_preview_data"
   },
   {
+    "pfad": "/api/preview-data",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_preview_entwurf"
+  },
+  {
     "pfad": "/api/relay/abweisungen/leeren",
     "methoden": [
       "POST"
@@ -1897,6 +1904,13 @@
     "name": "api_setup_complete"
   },
   {
+    "pfad": "/api/setup/modus-gewaehlt",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_setup_modus_gewaehlt"
+  },
+  {
     "pfad": "/api/setup/notification-dg",
     "methoden": [
       "POST"
@@ -2105,6 +2119,20 @@
       "GET"
     ],
     "name": "api_zertifikat_abbau"
+  },
+  {
+    "pfad": "/api/smime/aussteller",
+    "methoden": [
+      "GET"
+    ],
+    "name": "api_smime_aussteller"
+  },
+  {
+    "pfad": "/api/smime/aussteller/{fingerabdruck}",
+    "methoden": [
+      "DELETE"
+    ],
+    "name": "api_smime_aussteller_zuruecknehmen"
   },
   {
     "pfad": "/api/smime/auto-enroll/vorschau",

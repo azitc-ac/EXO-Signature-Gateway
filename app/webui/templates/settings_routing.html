@@ -91,7 +91,10 @@
       </div>
     </div>
     <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      <button type="button" class="btn secondary" onclick="zielHinzufuegen(this)">Ziel speichern</button>
+      <button type="button" class="btn secondary" id="ziel-btn" data-wache-label="Zielserver"
+                data-wache="neu-ziel-id,neu-ziel-host,neu-ziel-port,neu-ziel-user,neu-ziel-pw,neu-ziel-tls,neu-ziel-tls-pruefen"
+                data-wache-hinweis="ziel-btn-hinweis" onclick="zielHinzufuegen(this)">Ziel speichern</button>
+        <span id="ziel-btn-hinweis" style="font-size:12px"></span>
       <span class="hint">Gleiches Kürzel = ändern. Ein leeres Passwortfeld lässt ein gesetztes unverändert.
         „Zertifikat prüfen“ verlangt einen Hostnamen, auf den das Zertifikat des Ziels lautet;
         bei einer IP-Adresse oder einem selbst ausgestellten Zertifikat ausschalten.</span>
@@ -103,10 +106,16 @@
 <!-- ── Regeln ──────────────────────────────────────────────────────────────── -->
 <div class="settings-card" style="margin-bottom:20px">
   <h2 style="margin:0">Regeln</h2>
-  <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 12px;font-size:12.5px;color:#92400e;margin:12px 0 14px">
-    ⚠️ Die Regeln für <strong>Empfängerdomänen</strong> und <strong>externe Empfänger</strong>
-    wirken nur mit dem Rückweg <strong>„SMTP Port 25“</strong>. In den Graph-Modi geht
-    diese Post an Exchange Online. Die Regel für den Absender-Tenant wirkt immer.
+  {# Welche Regel in welchem Rückweg wirkt, entscheiden reinject._senden (Domäne, extern: nur smtp)
+     und handler.py (Absender-Tenant: jeder Rückweg). #}
+  <div style="margin:12px 0 14px">
+    {% if reinject_mode == "smtp" %}
+    {% call statuszeile('regeln-rueckweg', 'ok') %}Rückweg: <strong>SMTP Port 25</strong>. Damit gelten alle drei Regelarten.{% endcall %}
+    {% elif reinject_mode == "addin" %}
+    {% call statuszeile('regeln-rueckweg', 'warnung') %}Betriebsart: <strong>Nur Add-in</strong>. Es läuft keine Post durch das Gateway, deshalb wirkt hier keine Regel. <a href="/setup#step-mode">Betriebsart ändern</a>{% endcall %}
+    {% else %}
+    {% call statuszeile('regeln-rueckweg', 'warnung') %}Rückweg: <strong>{{ {"graph": "Graph-only", "graph_plus": "Graph++"}.get(reinject_mode, reinject_mode) }}</strong>. Es wirkt nur die Regel nach Absender-Tenant. Regeln für Empfängerdomänen und externe Empfänger gelten erst mit „SMTP Port 25“; bis dahin geht diese Post an Exchange Online. <a href="/setup#step-mode">Rückweg ändern</a>{% endcall %}
+    {% endif %}
   </div>
 
   <h3 style="font-size:14px;margin:0 0 6px">Nach Absender-Tenant</h3>
@@ -135,7 +144,10 @@
         <select id="neu-tenant-ziel" style="width:100%;margin:0;box-sizing:border-box"></select>
       </div>
       <div style="padding-bottom:1px">
-        <button type="button" class="btn secondary" onclick="tenantRouteHinzufuegen(this)">Regel speichern</button>
+        <button type="button" class="btn secondary" id="tenant-route-btn" data-wache-label="Regel nach Absender-Tenant"
+                data-wache="neu-tenant-id,neu-tenant-ziel"
+                data-wache-hinweis="tenant-route-btn-hinweis" onclick="tenantRouteHinzufuegen(this)">Regel speichern</button>
+        <span id="tenant-route-btn-hinweis" style="font-size:12px"></span>
       </div>
     </div>
     <div id="neu-tenant-result" style="display:none;margin-top:10px"></div>
@@ -167,7 +179,10 @@
         <select id="neu-route-ziel" style="width:100%;margin:0;box-sizing:border-box"></select>
       </div>
       <div style="padding-bottom:1px">
-        <button type="button" class="btn secondary" onclick="routeHinzufuegen(this)">Regel speichern</button>
+        <button type="button" class="btn secondary" id="route-btn" data-wache-label="Regel nach Empfängerdomäne"
+                data-wache="neu-route-domain,neu-route-ziel"
+                data-wache-hinweis="route-btn-hinweis" onclick="routeHinzufuegen(this)">Regel speichern</button>
+        <span id="route-btn-hinweis" style="font-size:12px"></span>
       </div>
     </div>
     <div id="neu-route-result" style="display:none;margin-top:10px"></div>
@@ -198,15 +213,19 @@
       <select id="extern-ziel" style="width:100%;margin:0;box-sizing:border-box"></select>
     </div>
     <div style="padding-bottom:1px">
-      <button type="button" class="btn secondary" onclick="externRouteSpeichern(this)">Regel speichern</button>
+      <button type="button" class="btn secondary" id="extern-btn" data-wache-label="Externe Empfänger"
+                data-wache="extern-ziel"
+                data-wache-hinweis="extern-btn-hinweis" onclick="externRouteSpeichern(this)">Regel speichern</button>
+        <span id="extern-btn-hinweis" style="font-size:12px"></span>
     </div>
   </div>
+  <div id="extern-ruht" style="font-size:12px;margin-top:6px"></div>
   <div id="extern-result" style="display:none;margin-top:10px"></div>
 </div>
 
 <!-- ── Selbst zustellen ────────────────────────────────────────────────────── -->
 <div class="settings-card" style="margin-bottom:20px">
-  <h2 style="margin:0">Selbst zustellen</h2>
+  <h2 id="selbst-zustellen" style="margin:0">Selbst zustellen</h2>
   <p style="font-size:13px;color:#555;margin:10px 0 12px">
     Das Gateway kann Post auch <strong>selbst</strong> zustellen, direkt an den
     Mailserver des Empfängers oder über einen Smarthost. Welche Post diesen Weg nimmt,
@@ -267,8 +286,11 @@
     </div>
   </div>
   <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-    <button type="button" class="btn secondary" onclick="direktSpeichern(this)">Speichern</button>
+    <button type="button" class="btn secondary" id="direkt-btn" data-wache-label="Selbst zustellen"
+                data-wache="direkt-aktiv,direkt-modus,direkt-helo,direkt-ip,direkt-sh-host,direkt-sh-port,direkt-sh-user,direkt-sh-pw"
+                data-wache-hinweis="direkt-btn-hinweis" onclick="direktSpeichern(this)">Speichern</button>
     <button type="button" class="btn secondary" onclick="port25Pruefen(this)">Port 25 prüfen</button>
+    <span id="direkt-btn-hinweis" style="font-size:12px"></span>
   </div>
   <div id="direkt-result" style="display:none;margin-top:10px"></div>
 
@@ -378,7 +400,10 @@
       </div>
     </div>
     <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      <button type="button" class="btn secondary" onclick="coexSpeichern(this)">Speichern &amp; Skript erzeugen</button>
+      <button type="button" class="btn secondary" id="coex-btn" data-wache-label="Lokaler Exchange"
+                data-wache="coex-gw,coex-ip,coex-server"
+                data-wache-hinweis="coex-btn-hinweis" onclick="coexSpeichern(this)">Speichern &amp; Skript erzeugen</button>
+        <span id="coex-btn-hinweis" style="font-size:12px"></span>
       <span class="hint">Die Angaben bleiben gespeichert; Aufbau und Abriss jederzeit über dasselbe Skript.</span>
     </div>
     <div id="coex-result" style="display:none;margin-top:10px"></div>
@@ -446,6 +471,15 @@
 <script>
 let _stand = null;   // letzter Stand aus laden() — Rückfall für den Postfach-Abgleich
 
+// Hat der Abschnitt dieses Knopfs ungespeicherte Änderungen? Maßgeblich ist der
+// Hinweis der Speicherwache, nicht die Sperre des Knopfs: Die setzt knopfAktion
+// während des Speicherns ebenfalls. laden() läuft nach JEDEM Speichern der Seite
+// und darf offene Eingaben anderer Abschnitte nicht überschreiben.
+function _ungespeichert(knopfId) {
+  const h = document.getElementById(knopfId + '-hinweis');
+  return !!h && (h.dataset.zustand === 'offen' || h.dataset.zustand === 'fehler');
+}
+
 function zeichneMailuserStand(mu) {
   const el = document.getElementById('mailuser-stand');
   if (!el) return;
@@ -494,7 +528,8 @@ async function laden() {
   _stand = r;
   zeichneZiele(r.ziele);
   const waehlbar = (r.ziele || []).concat([{ id: 'direkt',
-    host: (r.direkt && r.direkt.aktiv) ? 'Direktversand' : 'Direktversand, ausgeschaltet' }]);
+    host: 'Selbst zustellen' + (r.direkt && r.direkt.aktiv ? '' : ', ausgeschaltet'),
+    ruht: !(r.direkt && r.direkt.aktiv) }]);
   zeichneRouten(r.routen, waehlbar);
   zeichneTenantRouten(r.tenant_routen, waehlbar);
   zeichneExternRoute(r.extern_route, waehlbar);
@@ -533,9 +568,17 @@ function zeichneZiele(liste) {
   });
 }
 
+// Hinweis an einer Regel, deren Ziel „Selbst zustellen“ ausgeschaltet ist.
+// `stattdessen`: wohin die Post bis dahin geht (Rückfall aus domain_routing).
+function _ruhtHinweis(stattdessen) {
+  return '<span class="regel-ruht" style="color:#b45309">⚠ wirkt noch nicht: „Selbst zustellen“ ist aus. Bis dahin '
+    + (stattdessen ? 'geht die Post an ' + esc(stattdessen) : 'wird die Post abgewiesen')
+    + '. <a href="#selbst-zustellen" style="color:inherit">Zum Schalter</a></span>';
+}
+
 // Zuordnung → Ziel als Tabelle samt Ziel-Auswahl des Anlege-Formulars; gemeinsam
 // für Empfängerdomänen und fremde Tenants.
-// opt: {tbody, auswahl, auswahlLeer, leerWert, eigen, leerText, unbekanntTitel, loeschen}
+// opt: {tbody, auswahl, knopf, auswahlLeer, leerWert, eigen, leerText, unbekanntTitel, rueckfall, loeschen}
 // leerWert: Wert der ersten Auswahl (Vorgabe ''), eigen: eingebaute Ziele {id: Anzeige}.
 function _routenTabelle(routen, ziele, opt) {
   routen = routen || {};
@@ -547,6 +590,8 @@ function _routenTabelle(routen, ziele, opt) {
         return '<option value="' + escAttr(z.id) + '">' + esc(z.id) + ' (' + esc(z.host) + ')</option>';
       }).join('');
   if (behalten) sel.value = behalten;
+  if (sel.selectedIndex < 0) sel.selectedIndex = 0;   // gewähltes Ziel gibt es nicht mehr
+  if (!_ungespeichert(opt.knopf)) wacheNeuMessen(opt.knopf);
 
   const tb = document.getElementById(opt.tbody);
   const schluessel = Object.keys(routen).sort();
@@ -555,7 +600,8 @@ function _routenTabelle(routen, ziele, opt) {
     return;
   }
   const bekannt = {};
-  ziele.forEach(function (z) { bekannt[z.id] = z.host; });
+  const ruht = {};
+  ziele.forEach(function (z) { bekannt[z.id] = z.host; ruht[z.id] = !!z.ruht; });
   Object.keys(opt.eigen || {}).forEach(function (k) { bekannt[k] = opt.eigen[k]; });
   tb.innerHTML = '';
   schluessel.forEach(function (k) {
@@ -565,7 +611,8 @@ function _routenTabelle(routen, ziele, opt) {
     tr.innerHTML =
       '<td><code>' + esc(k) + '</code></td>'
       + '<td style="font-size:12px">' + esc(zid)
-        + (gueltig ? ' <span style="color:#94a3b8">(' + esc(bekannt[zid]) + ')</span>'
+        + (ruht[zid] ? '<br>' + _ruhtHinweis(opt.rueckfall)
+          : gueltig ? ' <span style="color:#94a3b8">(' + esc(bekannt[zid]) + ')</span>'
                    : ' <span style="color:#991b1b" title="' + escAttr(opt.unbekanntTitel) + '">⚠ unbekannt</span>') + '</td>'
       + '<td><button class="btn danger btn-sm" onclick="' + opt.loeschen + '(\'' + escJsAttr(k) + '\', this)">Entfernen</button></td>';
     tb.appendChild(tr);
@@ -574,7 +621,7 @@ function _routenTabelle(routen, ziele, opt) {
 
 function zeichneRouten(routen, ziele) {
   _routenTabelle(routen, ziele, {
-    tbody: 'routen-body', auswahl: 'neu-route-ziel',
+    tbody: 'routen-body', auswahl: 'neu-route-ziel', knopf: 'route-btn', rueckfall: 'Exchange Online',
     auswahlLeer: 'Exchange Online', leerWert: 'exo', eigen: { exo: 'Exchange Online' },
     leerText: 'Keine Route — jede Domäne geht an Exchange Online.',
     unbekanntTitel: 'Ziel gibt es nicht — Post geht an Exchange Online',
@@ -584,8 +631,8 @@ function zeichneRouten(routen, ziele) {
 
 function zeichneTenantRouten(routen, ziele) {
   _routenTabelle(routen, ziele, {
-    tbody: 'tenant-routen-body', auswahl: 'neu-tenant-ziel',
-    auswahlLeer: (ziele && ziele.length) ? '' : '— erst ein Ziel anlegen —',
+    tbody: 'tenant-routen-body', auswahl: 'neu-tenant-ziel', knopf: 'tenant-route-btn', rueckfall: '',
+    auswahlLeer: '— Ziel wählen —',
     leerText: 'Keine Route — Post fremder Tenants wird abgewiesen.',
     unbekanntTitel: 'Ziel gibt es nicht — Post wird abgewiesen',
     loeschen: 'tenantRouteLoeschen'
@@ -615,18 +662,18 @@ async function _routeSpeichern(btn, opt) {
   const box = document.getElementById(opt.box);
   const wert = feldWert(opt.feld);
   const ziel = document.getElementById(opt.auswahl).value || '';
-  if (!wert || (opt.zielPflicht && !ziel)) { showAlert(box, 'error', opt.fehlt); return; }
+  if (!wert || (opt.zielPflicht && !ziel)) { showAlert(box, 'error', opt.fehlt); return false; }
   const daten = { ziel: ziel };
   daten[opt.schluessel] = wert;
-  if ((await _sendenUndLaden(btn, box, opt.url, daten, 'Route gespeichert.')).ok) {
-    document.getElementById(opt.feld).value = '';
-  }
+  const ok = !!(await _sendenUndLaden(btn, box, opt.url, daten, 'Route gespeichert.')).ok;
+  if (ok) document.getElementById(opt.feld).value = '';
+  return ok;
 }
 
-function tenantRouteHinzufuegen(btn) {
-  return _routeSpeichern(btn, { box: 'neu-tenant-result', feld: 'neu-tenant-id',
+async function tenantRouteHinzufuegen(btn) {
+  wacheFertig('tenant-route-btn', await _routeSpeichern(btn, { box: 'neu-tenant-result', feld: 'neu-tenant-id',
     auswahl: 'neu-tenant-ziel', zielPflicht: true, schluessel: 'tenant',
-    url: '/api/relay/tenant-route', fehlt: 'Bitte Tenant-ID und Ziel angeben.' });
+    url: '/api/relay/tenant-route', fehlt: 'Bitte Tenant-ID und Ziel angeben.' }));
 }
 
 function tenantRouteLoeschen(tenant, btn) {
@@ -635,18 +682,24 @@ function tenantRouteLoeschen(tenant, btn) {
 }
 
 function zeichneExternRoute(ziel, ziele) {
+  const gespeichert = (ziele || []).find(function (z) { return z.id === ziel; });
+  document.getElementById('extern-ruht').innerHTML =
+    gespeichert && gespeichert.ruht ? _ruhtHinweis('Exchange Online') : '';
   const sel = document.getElementById('extern-ziel');
-  if (document.activeElement === sel) return;
+  const offen = _ungespeichert('extern-btn'), gewaehlt = sel.value;
   sel.innerHTML = '<option value="">— Exchange Online (Standard) —</option>'
     + (ziele || []).map(function (z) {
         return '<option value="' + escAttr(z.id) + '">' + esc(z.id) + ' (' + esc(z.host) + ')</option>';
       }).join('');
-  sel.value = ziel || '';
+  sel.value = offen ? gewaehlt : (ziel || '');
+  if (sel.selectedIndex < 0) sel.selectedIndex = 0;
+  if (!offen) wacheNeuMessen('extern-btn');
 }
 
-function externRouteSpeichern(btn) {
-  return _sendenUndLaden(btn, document.getElementById('extern-result'), '/api/relay/extern-route',
-                         { ziel: document.getElementById('extern-ziel').value || '' }, 'Route gespeichert.');
+async function externRouteSpeichern(btn) {
+  const r = await _sendenUndLaden(btn, document.getElementById('extern-result'), '/api/relay/extern-route',
+                                  { ziel: document.getElementById('extern-ziel').value || '' }, 'Route gespeichert.');
+  wacheFertig('extern-btn', !!r.ok);
 }
 
 // ── Direktversand ────────────────────────────────────────────────────────────
@@ -656,17 +709,7 @@ function direktModusZeigen() {
 }
 
 function zeichneDirekt(e, st) {
-  e = e || {};
-  const felder = { 'direkt-helo': e.helo, 'direkt-ip': e.aussen_ip, 'direkt-sh-host': e.smarthost,
-                   'direkt-sh-port': e.smarthost_port || 587, 'direkt-sh-user': e.smarthost_user };
-  Object.keys(felder).forEach(function (id) {
-    const el = document.getElementById(id);
-    if (document.activeElement !== el) el.value = felder[id] || '';
-  });
-  document.getElementById('direkt-aktiv').checked = !!e.aktiv;
-  document.getElementById('direkt-modus').value = e.modus || 'mx';
-  document.getElementById('direkt-sh-pw').placeholder = e.hat_passwort ? '•••• gesetzt' : '—';
-  direktModusZeigen();
+  if (!_ungespeichert('direkt-btn')) _direktFelder(e || {});
 
   const box = document.getElementById('direkt-status');
   st = st || {};
@@ -692,6 +735,19 @@ function zeichneDirekt(e, st) {
   document.getElementById('direkt-status-details').innerHTML = details;
 }
 
+function _direktFelder(e) {
+  const felder = { 'direkt-helo': e.helo, 'direkt-ip': e.aussen_ip, 'direkt-sh-host': e.smarthost,
+                   'direkt-sh-port': e.smarthost_port || 587, 'direkt-sh-user': e.smarthost_user };
+  Object.keys(felder).forEach(function (id) {
+    document.getElementById(id).value = felder[id] || '';
+  });
+  document.getElementById('direkt-aktiv').checked = !!e.aktiv;
+  document.getElementById('direkt-modus').value = e.modus || 'mx';
+  document.getElementById('direkt-sh-pw').placeholder = e.hat_passwort ? '•••• gesetzt' : '—';
+  direktModusZeigen();
+  wacheNeuMessen('direkt-btn');
+}
+
 async function direktSpeichern(btn) {
   const box = document.getElementById('direkt-result');
   const daten = {
@@ -712,10 +768,10 @@ async function direktSpeichern(btn) {
                   + 'Post zugestellt. Trotzdem speichern?')) {
     return;
   }
-  if ((await _sendenUndLaden(btn, box, '/api/direkt/einstellungen', daten,
-      'Gespeichert. Postfix übernimmt die Einstellung in wenigen Sekunden.')).ok) {
-    document.getElementById('direkt-sh-pw').value = '';
-  }
+  const ok = !!(await _sendenUndLaden(btn, box, '/api/direkt/einstellungen', daten,
+      'Gespeichert. Postfix übernimmt die Einstellung in wenigen Sekunden.')).ok;
+  if (ok) document.getElementById('direkt-sh-pw').value = '';
+  wacheFertig('direkt-btn', ok);
 }
 
 // Port 25 ausgehend testen, Ergebnis am Ort zeigen; true = offen.
@@ -910,6 +966,7 @@ function zielBearbeiten(z) {
   document.getElementById('neu-ziel-pw').value = '';   // leer = unverändert
   document.getElementById('neu-ziel-tls').checked = !!z.starttls;
   document.getElementById('neu-ziel-tls-pruefen').checked = !!z.tls_pruefen;
+  wacheNeuMessen('ziel-btn');
   document.getElementById('neu-ziel-id').focus();
 }
 
@@ -926,13 +983,14 @@ async function zielHinzufuegen(btn) {
   const r = await _sendenUndLaden(btn, box, '/api/relay/ziel',
       { id: id, host: host, port: port, starttls: tls, tls_pruefen: tlsPruefen,
         user: user, passwort: pw }, 'Ziel gespeichert.');
-  if (!r.ok) return;
+  if (!r.ok) { wacheFertig('ziel-btn', false); return; }
   ['neu-ziel-id', 'neu-ziel-host', 'neu-ziel-user', 'neu-ziel-pw'].forEach(function (f) {
     document.getElementById(f).value = '';
   });
   document.getElementById('neu-ziel-port').value = 25;
   document.getElementById('neu-ziel-tls').checked = true;
   document.getElementById('neu-ziel-tls-pruefen').checked = true;
+  wacheFertig('ziel-btn', true);
 }
 
 function zielLoeschen(id, btn) {
@@ -940,10 +998,10 @@ function zielLoeschen(id, btn) {
                             + 'wieder an Exchange Online.', '/api/relay/ziel/loeschen', { id: id });
 }
 
-function routeHinzufuegen(btn) {
-  return _routeSpeichern(btn, { box: 'neu-route-result', feld: 'neu-route-domain',
+async function routeHinzufuegen(btn) {
+  wacheFertig('route-btn', await _routeSpeichern(btn, { box: 'neu-route-result', feld: 'neu-route-domain',
     auswahl: 'neu-route-ziel', zielPflicht: false, schluessel: 'domain',
-    url: '/api/relay/route', fehlt: 'Bitte eine Domäne angeben.' });
+    url: '/api/relay/route', fehlt: 'Bitte eine Domäne angeben.' }));
 }
 
 function routeLoeschen(domain, btn) {
@@ -953,13 +1011,13 @@ function routeLoeschen(domain, btn) {
 // ── Lokaler Exchange (Empfangsconnector) ─────────────────────────────────────
 function zeichneCoex(coex) {
   coex = coex || {};
-  const gw = document.getElementById('coex-gw');
-  const ip = document.getElementById('coex-ip');
-  const srv = document.getElementById('coex-server');
-  // Vorbelegen, ohne eine gerade laufende Eingabe zu überschreiben.
-  if (document.activeElement !== gw) gw.value = coex.gateway_name || '';
-  if (document.activeElement !== ip) ip.value = coex.source_ip || '';
-  if (document.activeElement !== srv) srv.value = (coex.servers || []).join(', ');
+  // Vorbelegen, ohne ungespeicherte Eingaben zu überschreiben.
+  if (!_ungespeichert('coex-btn')) {
+    document.getElementById('coex-gw').value = coex.gateway_name || '';
+    document.getElementById('coex-ip').value = coex.source_ip || '';
+    document.getElementById('coex-server').value = (coex.servers || []).join(', ');
+    wacheNeuMessen('coex-btn');
+  }
   _coexSkripteZeigen(coex);
 }
 
@@ -982,6 +1040,7 @@ async function coexSpeichern(btn) {
   if (!gw || !ip) { showAlert(box, 'error', 'Gateway-Name und Quell-IP sind nötig.'); return; }
   const r = await knopfAktion(btn, null, () => postJSON('/api/relay/coex',
       { gateway_name: gw, source_ip: ip, servers: srv }));
+  wacheFertig('coex-btn', !!(r && r.ok));
   if (!r || !r.ok) { showAlert(box, 'error', (r && esc(r.error)) || 'Speichern fehlgeschlagen.'); return; }
   showAlert(box, 'success', 'Gespeichert. Skript unten kopieren und in der Exchange Management Shell ausführen.');
   _coexSkripteZeigen(r.coex);
@@ -1129,18 +1188,18 @@ function probeZeigen(r) {
 
 const PROBE_ADRESSE = /^[^@\s,;<>]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 
+// savePartial sperrt den Knopf selbst; die Wache kommt danach, sonst gäbe die
+// Freigabe den gerade gespeicherten Knopf wieder frei.
 async function probeExternSpeichern() {
-  return knopfAktion(klickKnopf(), '', async () => {
-    const teile = feldWert('probe-extern').split(/[\s,;]+/).map(a => a.trim().toLowerCase()).filter(Boolean);
-    const falsch = teile.filter(a => !PROBE_ADRESSE.test(a));
-    const box = 'probe-extern-result';
-    if (falsch.length) { showMsg(box, 'Keine gültige Adresse: ' + falsch.join(', '), false); return; }
-    if (teile.length > 5) { showMsg(box, 'Höchstens 5 Adressen.', false); return; }
-    wacheFertig('probe-extern-btn',
-                await savePartial({ DIREKTVERSAND_PROBE_EXTERN: [...new Set(teile)].join(', ') },
-                                  box, 'routing:probe-extern'));
-    probeLaden();
-  });
+  const teile = feldWert('probe-extern').split(/[\s,;]+/).map(a => a.trim().toLowerCase()).filter(Boolean);
+  const falsch = teile.filter(a => !PROBE_ADRESSE.test(a));
+  const box = 'probe-extern-result';
+  if (falsch.length) { showMsg(box, 'Keine gültige Adresse: ' + falsch.join(', '), false); return; }
+  if (teile.length > 5) { showMsg(box, 'Höchstens 5 Adressen.', false); return; }
+  wacheFertig('probe-extern-btn',
+              await savePartial({ DIREKTVERSAND_PROBE_EXTERN: [...new Set(teile)].join(', ') },
+                                box, 'routing:probe-extern'));
+  probeLaden();
 }
 
 async function probeLaden() {
@@ -1150,12 +1209,10 @@ async function probeLaden() {
 }
 
 async function probePostfachSpeichern() {
-  return knopfAktion(klickKnopf(), '', async () => {
-    wacheFertig('probe-postfach-btn',
-                await savePartial({ DIREKTVERSAND_PROBE_POSTFACH: feldWert('probe-postfach').toLowerCase() },
-                                  'probe-postfach-result', 'routing:probe'));
-    probeLaden();
-  });
+  wacheFertig('probe-postfach-btn',
+              await savePartial({ DIREKTVERSAND_PROBE_POSTFACH: feldWert('probe-postfach').toLowerCase() },
+                                'probe-postfach-result', 'routing:probe'));
+  probeLaden();
 }
 
 async function probeJetzt(btn) {
@@ -1169,7 +1226,7 @@ async function probeJetzt(btn) {
   }
 }
 
-laden();
-probeLaden();
+// Erst nach dem Einrichten der Speicherwachen (common.js, ebenfalls DOMContentLoaded).
+document.addEventListener('DOMContentLoaded', function () { laden(); probeLaden(); });
 </script>
 {% endblock %}

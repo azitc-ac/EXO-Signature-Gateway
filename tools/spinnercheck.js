@@ -34,6 +34,20 @@ const ANZEIGE = new Set(['knopfAktion', 'laeuftZeigen']);
 
 // Seite:Funktion (bzw. Seite:*) → Grund. Nur mit fachlicher Begründung.
 const AUSNAHMEN = {
+  'template_editor.html:alleEinrahmen': 'Vorschau des Entwurfs verzögert im Hintergrund, mit eigener Anzeige „lädt“',
+  'template_editor.html:renderColBlocks': 'Vorschau des Entwurfs verzögert im Hintergrund, mit eigener Anzeige „lädt“',
+  'settings_routing.html:probePostfachSpeichern': 'savePartial sperrt den Knopf selbst; danach wird nur der Stand nachgelesen',
+  'settings_routing.html:probeExternSpeichern': 'savePartial sperrt den Knopf selbst; danach wird nur der Stand nachgelesen',
+  'template_editor.html:addBlock': 'Vorschau des Entwurfs verzögert im Hintergrund, mit eigener Anzeige „lädt“',
+  'template_editor.html:moveBlock': 'Vorschau des Entwurfs verzögert im Hintergrund, mit eigener Anzeige „lädt“',
+  'template_editor.html:deleteBlock': 'Vorschau des Entwurfs verzögert im Hintergrund, mit eigener Anzeige „lädt“',
+  'template_editor.html:addColBlock': 'Vorschau des Entwurfs verzögert im Hintergrund, mit eigener Anzeige „lädt“',
+  'template_editor.html:grossBearbeiten': 'Vorschau des Entwurfs verzögert im Hintergrund, mit eigener Anzeige „lädt“',
+  'template_editor.html:logoVerkleinern': 'Vorschau des Entwurfs verzögert im Hintergrund, mit eigener Anzeige „lädt“',
+  'template_editor.html:logoClear': 'Vorschau des Entwurfs verzögert im Hintergrund, mit eigener Anzeige „lädt“',
+  'template_editor.html:kastenAufloesen': 'Vorschau des Entwurfs verzögert im Hintergrund, mit eigener Anzeige „lädt“',
+  'template_editor.html:moveColBlock': 'Vorschau des Entwurfs verzögert im Hintergrund, mit eigener Anzeige „lädt“',
+  'template_editor.html:deleteColBlock': 'Vorschau des Entwurfs verzögert im Hintergrund, mit eigener Anzeige „lädt“',
   // Reiter und Blättern: lesen nach, Anzeige in der Fläche darunter.
   'dashboard.html:showPoolTab': 'Reiter der App-Auslastung',
   'dashboard.html:openPoolModal': 'öffnet den Dialog auf einem Reiter der App-Auslastung',

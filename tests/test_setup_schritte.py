@@ -106,6 +106,7 @@ def test_schritt_traegt_done_nur_wenn_erledigt(client, monkeypatch):
 def test_stand_pruefen_faellt_auf_unbekannt_zurueck(client, monkeypatch, katalog):
     import health_check
     monkeypatch.setattr(health_check, "katalog_lesen_sync", lambda: {"ok": False, "fehler": "keine Anmeldung"})
+    katalog.update({"CLIENT_ID": "x", "TENANT_DOMAIN": "contoso.example"})     # Anmeldung erledigt
     katalog["ADDIN_ENABLED"] = True
     katalog["_ADDIN_VERFASSEN_STAND"] = {"version": "1.2.3"}
     av.katalog_gelesen("verfassen", "1.2.3", JETZT)          # alter Katalogstand darf nicht als „fertig“ durchgehen
@@ -173,12 +174,14 @@ def test_modus_speichern_schaltet_das_addin_ein():
 
 def test_stand_wird_beim_oeffnen_einmal_abgefragt(client, monkeypatch, katalog):
     settings_store.update({"ADDIN_ENABLED": True})
+    katalog.update({"CLIENT_ID": "x", "TENANT_DOMAIN": "contoso.example"})     # Anmeldung erledigt
     html = _seite(client, monkeypatch, "smtp")
     assert "addinStandPruefen(k)" in html and "DOMContentLoaded" in html
     # Schon gelesen → keine Abfrage beim Öffnen
     from webui.routen import setup as route
     monkeypatch.setattr(route, "_addin_bereitstellung",
-                        lambda: {"zustand": av.BEREIT_HOCHLADEN, "seit": "", "farbe": "warnung", "text": "T", "erledigt": False})
+                        lambda: {"zustand": av.BEREIT_HOCHLADEN, "seit": "", "farbe": "warnung", "text": "T", "erledigt": False,
+                                 "dran": True})
     html = _seite(client, monkeypatch, "smtp")
     assert "addinStandPruefen(k)" not in html
 

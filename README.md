@@ -104,7 +104,7 @@ im selben Abschnitt.
 ### S/MIME, automatisch
 
 Signieren und verschlüsseln je Absender. Private Schlüssel können im Azure
-Key Vault (HSM) liegen. Zertifikate externer Partner sammelt das Gateway aus
+Key Vault liegen. Zertifikate externer Partner sammelt das Gateway aus
 eingehender Post. Hat ein Empfänger kein Zertifikat, geht die Mail über ein
 sicheres Web-Portal.
 

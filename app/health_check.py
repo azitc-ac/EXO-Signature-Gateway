@@ -782,6 +782,12 @@ def _check_smime_key(email: str) -> dict:
     if paths:
         cert_path, key_path = paths
         if key_path.name == "key.pem.bak":
+            # Diese Kopie benutzt im Alltag niemand: Ob sie sich noch öffnen lässt, zeigt sonst erst der Ausfall.
+            try:
+                smime_store.schluessel_laden(key_path.read_bytes())
+            except (OSError, ValueError):
+                return _make_result("warn", "Kopie des Schlüssels nicht lesbar, sie hat ein anderes Schlüsselpasswort. "
+                                            "Einstellungen → S/MIME: erst das alte, dann wieder das neue setzen.")
             return _make_result("ok", "Backup-Schlüssel vorhanden")
         return _make_result("ok", "Lokaler Schlüssel vorhanden")
 
@@ -1267,7 +1273,9 @@ def _ergebnis_speichern(email: str, checks: dict, puffer: dict | None = None) ->
         _ergebnisse_schreiben({email: result})
     else:
         puffer[email] = result
-    log.info("health_check: %s → overall=%s%s", email, result["overall"],
+    # Mit Grund: Sonst steht alle 30 Minuten „error“ da, und niemand sieht im Protokoll, was fehlt.
+    grund = "; ".join(f"{k}: {str(v.get('detail') or '')[:120]}" for k, v in checks.items() if v.get("status") in ("error", "warn"))
+    log.info("health_check: %s → overall=%s%s%s", email, result["overall"], f" — {grund}" if grund else "",
              " (Schreiben gesammelt)" if puffer is not None else "")
     return result
 

@@ -144,7 +144,7 @@ def test_domainfeld_gehoert_nicht_zu_den_abrechnungsdaten():
 
 def test_neuer_baustein_nach_uebernahme_mit_eigener_kennung():
     t = _text("template_editor.html")
-    assert re.search(r"blocks = neuIds\(d\.meta\.blocks\);\s*nextId = zaehler;", t)
+    assert re.search(r"blocks = neuIds\(d\.meta\.blocks\);\s*(?:_entwurfDa = true;\s*)?nextId = zaehler;", t)
 
 
 def test_kein_verweis_auf_eine_seite_die_es_nicht_gibt():
@@ -164,3 +164,11 @@ def test_begruendung_nennt_das_eingestellte_schluesselwort(werte):
     werte({"NOSIG_TRIGGER": "#ohne"})
     assert vorschau.grund_text(policies.GRUND_NOSIG).startswith("#ohne ") and vorschau.grund_text("gibt es nicht") == ""
     assert not [t for t in map(vorschau.grund_text, vorschau.GRUND_TEXT) if "{" in t]
+
+
+def test_postfachpruefung_nennt_den_grund_im_protokoll(caplog):
+    import health_check
+    with caplog.at_level("INFO"):
+        health_check._ergebnis_speichern("max@firma.at", {"smime_cert": {"status": "error", "detail": "Abgelaufen seit 3 Tagen"},
+                                                          "signatur": {"status": "ok", "detail": "in Ordnung"}}, puffer={})
+    assert "smime_cert: Abgelaufen seit 3 Tagen" in caplog.text and "in Ordnung" not in caplog.text

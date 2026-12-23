@@ -91,7 +91,7 @@ def _var(t: str, name: str) -> str:
 
 
 FUNKTIONEN = ["_fuelleVorlagenSelect", "_istFest", "_festQuelle", "_festGruppen", "gruppenFarbe",
-              "_gruppenChip", "_wertText", "_festSperren",
+              "_gruppenChip", "_wertText", "_vorgabeText", "_festSperren",
               "_buildWahlSelect", "_festHinweis", "massenRuhendVerwerfen",
               "_wahlInZelle", "_istAusnahme", "_ausnahmeStand",
               "massenAufStandard", "_angehakt", "_selfTplStandText", "selfTplStandZeigen",

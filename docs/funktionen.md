@@ -93,7 +93,7 @@ Für Organisationen, in denen ein Teil der Postfächer noch in der lokalen Excha
 ## S/MIME
 - **Signieren und/oder Verschlüsseln je Absender**, in jedem Reinject-Modus.
 - **Eigene Zertifikate** — bestehende PFX-Zertifikate importieren (mehrere je Adresse möglich).
-- **Azure Key Vault (HSM)** — private Schlüssel können im Key Vault liegen; signiert wird über die Key-Vault-Sign-API, der Schlüssel verlässt das HSM nie.
+- **Azure Key Vault** — private Schlüssel können im Key Vault liegen; signiert wird über die Key-Vault-Sign-API, auslesen lässt sich der Schlüssel dort nicht.
 - **Automatischer Zertifikats-Lebenszyklus** — vollautomatische Ausstellung und Erneuerung über CASTLE ACME (RFC 8823), ohne Nutzerinteraktion. Die CASTLE-PKI gilt bei Empfängern nicht von Haus aus als vertrauenswürdig: vorher mit ihnen abstimmen oder gleich kostenpflichtige Zertifikate nehmen. Mit eigenem DigiCert-CertCentral-Konto bestellt und erneuert das Gateway ebenfalls selbst (verfügbar, noch nicht im Betrieb erprobt). *Kostenpflichtige Zertifikate über den Signature Hub sind in Vorbereitung, Certum und SwissSign als Anbieter ebenso.*
 - **Automatische Verlängerung mit Ankündigung** — je Postfach einschaltbar (nach einer Sammelbestellung gesetzt). Bei der ersten Erneuerungsschwelle (Vorgabe 30 Tage vor Ablauf) kündigt das Gateway die Verlängerung an, bestellt wird bei der nächsten (Vorgabe 14 Tage). Die Ankündigung geht an die Verwaltung, wenn der Postfachinhaber eingewilligt hat, dass das Gateway für ihn bestellt, sonst an ihn selbst; sie enthält einen Link, der die Verlängerung abschaltet.
 - **Empfänger-Zertifikate einsammeln** — öffentliche Zertifikate externer Korrespondenten werden aus eingehender signierter Post gewonnen, sodass sich später ohne manuellen Import an sie verschlüsseln lässt.
@@ -140,7 +140,7 @@ Mails können pro Absender digital signiert und/oder verschlüsselt werden.
 3. Funktioniert in allen Modi (Graph, IMAP, SMTP)
 
 **Azure Key Vault Integration:**  
-Private Schlüssel können optional in Azure Key Vault gespeichert werden. Das Gateway signiert dann via Key Vault Sign API – der private Schlüssel verlässt das HSM nie. Fallback-Modus (`KV_KEY_MODE=fallback`) erlaubt lokale Backup-Kopie als Ausfallsicherung.
+Private Schlüssel können optional in Azure Key Vault gespeichert werden. Das Gateway signiert dann via Key Vault Sign API – auslesen lässt sich der private Schlüssel dort nicht. Im Modus „Mit Sicherung“ (`KV_KEY_MODE=fallback`) bleibt eine Kopie auf dem Gateway für den Ausfall, im Modus „Strikt“ nicht.
 
 Für die Verschlüsselung werden Empfänger-Zertifikate separat verwaltet (Bereich "Empfängerzertifikate").
 

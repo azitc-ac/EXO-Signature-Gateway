@@ -12,10 +12,23 @@
              {{ berechtigungen("abw", "MailboxSettings.ReadWrite,Calendars.Read") }}
 -#}
 {% macro berechtigungen(kennung, nur="") %}
+<style>
+  .ber-tabelle { border-collapse:collapse; font-size:12px; min-width:360px }
+  .ber-tabelle td { padding:3px 12px 3px 0 }
+  /* Schmal: Name und Ergebnis in einer Zeile, der Zweck darunter. */
+  @media (max-width: 600px) {
+    .ber-tabelle { min-width:0; width:100% }
+    .ber-tabelle tr { display:grid; grid-template-columns:minmax(0,1fr) fit-content(50%); padding:4px 0 }
+    .ber-tabelle td { padding:1px 0 }
+    .ber-tabelle .ber-name { padding-right:8px }
+    .ber-tabelle .ber-zweck { grid-column:1 / -1; grid-row:2 }
+    .ber-tabelle .speicher-hinweis { white-space:normal }
+  }
+</style>
 <div id="ber-{{ kennung }}" data-nur="{{ nur }}" style="margin:6px 0 12px">
   <div class="tabellen-rollbereich">
-    <table style="border-collapse:collapse;font-size:12px;min-width:360px">
-      <tbody class="ber-liste"><tr><td class="muted" style="padding:3px 8px 3px 0">Berechtigungen werden geprüft…</td></tr></tbody>
+    <table class="ber-tabelle">
+      <tbody class="ber-liste"><tr><td class="muted">Berechtigungen werden geprüft…</td></tr></tbody>
     </table>
   </div>
   <div class="actions" style="margin-top:6px;gap:8px;flex-wrap:wrap">
@@ -56,9 +69,9 @@
         if (b.erteilt === false && b.benoetigt !== false) fehlt++;
         if (b.erteilt === null) unbekannt++;
         var tr = document.createElement('tr');
-        tr.innerHTML = '<td style="padding:3px 12px 3px 0"><code>' + esc(b.name) + '</code></td>' +
-          '<td style="padding:3px 12px 3px 0" class="muted">' + esc(b.zweck || b.api) + '</td>' +
-          '<td style="padding:3px 0"><span class="speicher-hinweis" style="margin-left:0" data-zustand="' +
+        tr.innerHTML = '<td class="ber-name"><code>' + esc(b.name) + '</code></td>' +
+          '<td class="ber-zweck muted">' + esc(b.zweck || b.api) + '</td>' +
+          '<td><span class="speicher-hinweis" style="margin-left:0" data-zustand="' +
           zustand + '">' + text + '</span></td>';
         liste.appendChild(tr);
       });

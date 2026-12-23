@@ -114,7 +114,7 @@ def unverschluesselte_schluessel() -> list[Path]:
         return []
     roh = []
     for p in SMIME_DIR.rglob("key.pem*"):
-        if p.name not in ("key.pem", "key.pem.bak") or "recipients" in p.parts:
+        if p.name not in SCHLUESSELDATEIEN or "recipients" in p.parts:
             continue
         try:
             if b"ENCRYPTED" not in p.read_bytes():
@@ -134,6 +134,9 @@ def _key_encryption():
     return NoEncryption()
 
 
+SCHLUESSELDATEIEN = ("key.pem", "key.pem.bak")
+
+
 def reencrypt_all_keys(old_password: str = "") -> list:
     """Re-encrypt all stored private keys with current _key_encryption().
 
@@ -143,7 +146,8 @@ def reencrypt_all_keys(old_password: str = "") -> list:
     """
     new_enc = _key_encryption()
     failed = []
-    for kp in SMIME_DIR.rglob("key.pem"):
+    # Auch die Kopien aus der Key-Vault-Migration: Mit dem alten Passwort wäre der Ersatzweg bei einem Ausfall tot.
+    for kp in sorted(p for p in SMIME_DIR.rglob("key.pem*") if p.name in SCHLUESSELDATEIEN):
         try:
             raw = kp.read_bytes()
             # Try old password, then no password (unencrypted)
@@ -1111,10 +1115,10 @@ def migrate_keys_encryption() -> int:
         if not user_dir.is_dir():
             continue
         # Check both legacy and new slot locations
-        key_paths = [user_dir / "key.pem"]
+        key_paths = [user_dir / n for n in SCHLUESSELDATEIEN]
         certs_dir = user_dir / "certs"
         if certs_dir.exists():
-            key_paths += [sd / "key.pem" for sd in certs_dir.iterdir() if sd.is_dir()]
+            key_paths += [sd / n for sd in certs_dir.iterdir() if sd.is_dir() for n in SCHLUESSELDATEIEN]
         for key_path in key_paths:
             if not key_path.exists():
                 continue

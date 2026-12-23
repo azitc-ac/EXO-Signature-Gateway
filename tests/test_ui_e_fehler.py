@@ -1,0 +1,237 @@
+"""Mail-Routing und Anbindung & Lizenzen: Speicherwache, Wirkung der Regeln, Rückweg, Texte zum Verbinden."""
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("playwright")
+pytest.importorskip("uvicorn")
+
+from test_ui_browser import browser, seite, server  # noqa: F401,E402
+
+VORLAGEN = Path(__file__).resolve().parent.parent / "app" / "webui" / "templates"
+TENANT = "11111111-2222-3333-4444-555555555555"
+
+# Knopf → (Feld, neuer Wert) — je Abschnitt eine Änderung
+WACHEN = {
+    "ziel-btn": ("neu-ziel-host", "mail.firma.at"),
+    "tenant-route-btn": ("neu-tenant-id", TENANT),
+    "route-btn": ("neu-route-domain", "firma.at"),
+    "extern-btn": ("extern-ziel", "direkt"),
+    "direkt-btn": ("direkt-helo", "mail.firma.at"),
+    "coex-btn": ("coex-ip", "203.0.113.5"),
+}
+
+
+def _stand(**anders):
+    d = {"ok": True, "ziele": [], "routen": {}, "tenant_routen": {}, "extern_route": "",
+         "direkt": {"aktiv": False, "modus": "smarthost", "helo": "alt.firma.at", "aussen_ip": "", "smarthost": "",
+                    "smarthost_port": 587, "smarthost_user": "", "hat_passwort": False},
+         "direkt_status": {}, "dkim": [], "per_recipient": False, "mailuser": {},
+         "coex": {"gateway_name": "EXO-Gateway", "source_ip": "", "servers": [], "bereit": False}, "coex_stats": {}}
+    d.update(anders)
+    return d
+
+
+def _antwort(daten, status=200):
+    return lambda r: r.fulfill(status=status, content_type="application/json", body=json.dumps(daten))
+
+
+def _routing(seite, stand, **kw):
+    def vorher(pg):
+        pg.route("**/api/relay/liste*", lambda r: r.fulfill(
+            status=200, content_type="application/json", body=json.dumps(stand)))
+        pg.route("**/api/direkt/probe", _antwort({"ok": True, "aktiv": False, "stand": {}}))
+    pg = seite("/settings/routing", vorher=vorher, **kw)
+    pg.wait_for_function("document.getElementById('direkt-helo').value === 'alt.firma.at'")
+    return pg
+
+
+def _setze(pg, feld, wert):
+    pg.evaluate("""([id, w]) => { const e = document.getElementById(id); e.value = w;
+                   e.dispatchEvent(new Event('input', {bubbles: true}));
+                   e.dispatchEvent(new Event('change', {bubbles: true})); }""", [feld, wert])
+
+
+def _gesperrt(pg, knopf):
+    return pg.evaluate("id => document.getElementById(id).disabled", knopf)
+
+
+# ── Speicherwache ────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("knopf", WACHEN)
+def test_jeder_speichern_knopf_merkt_eine_aenderung(seite, knopf):  # noqa: F811
+    pg = _routing(seite, _stand())
+    assert _gesperrt(pg, knopf), "ohne Änderung gibt es nichts zu speichern"
+    _setze(pg, *WACHEN[knopf])
+    assert not _gesperrt(pg, knopf)
+    assert "noch nicht gespeichert" in pg.inner_text(f"#{knopf}-hinweis") or knopf == "coex-btn"
+    assert [k for k in WACHEN if not _gesperrt(pg, k)] == [knopf], "nur der eigene Abschnitt ist offen"
+
+
+def test_speichern_eines_abschnitts_laesst_offene_eingaben_stehen(seite):  # noqa: F811
+    """Nach jedem Speichern lädt die Seite den Stand neu; Ungespeichertes in anderen Abschnitten bleibt."""
+    stand = _stand()
+    pg = _routing(seite, stand)
+
+    def gespeichert(r):
+        stand["routen"] = {"firma.at": "exo"}
+        r.fulfill(status=200, content_type="application/json", body='{"ok": true}')
+    pg.route("**/api/relay/route", gespeichert)
+    _setze(pg, "direkt-helo", "neu.firma.at")
+    _setze(pg, "coex-ip", "203.0.113.5")
+    _setze(pg, "extern-ziel", "direkt")
+    _setze(pg, "neu-route-domain", "firma.at")
+    pg.evaluate("document.getElementById('route-btn').click()")
+    pg.wait_for_selector("#routen-body code")
+    assert _gesperrt(pg, "route-btn"), "gespeichert, das Formular ist wieder leer"
+    assert pg.input_value("#direkt-helo") == "neu.firma.at" and not _gesperrt(pg, "direkt-btn")
+    assert pg.evaluate("document.getElementById('coex-ip').value") == "203.0.113.5"
+    assert pg.input_value("#extern-ziel") == "direkt" and not _gesperrt(pg, "extern-btn")
+
+
+@pytest.mark.parametrize("ok", [True, False])
+def test_selbst_zustellen_meldet_ob_gespeichert_wurde(seite, ok):  # noqa: F811
+    stand = _stand()
+    pg = _routing(seite, stand)
+
+    def antwort(r):
+        if ok:
+            stand["direkt"] = {**stand["direkt"], "helo": "neu.firma.at"}
+        r.fulfill(status=200 if ok else 400, content_type="application/json",
+                  body=json.dumps({"ok": ok, "error": "" if ok else "HELO-Name ist ungültig"}))
+    pg.route("**/api/direkt/einstellungen", antwort)
+    _setze(pg, "direkt-helo", "neu.firma.at")
+    pg.click("#direkt-btn")
+    pg.wait_for_selector("#direkt-result:visible")
+    pg.wait_for_timeout(300)
+    assert _gesperrt(pg, "direkt-btn") is ok
+    assert pg.input_value("#direkt-helo") == "neu.firma.at"
+
+
+@pytest.mark.parametrize("feld, knopf", [("probe-postfach", "probe-postfach-btn"), ("probe-extern", "probe-extern-btn")])
+def test_probe_knopf_ist_nach_dem_speichern_wieder_gesperrt(seite, feld, knopf):  # noqa: F811
+    pg = _routing(seite, _stand())
+    pg.route("**/settings", lambda r: r.fulfill(status=200, content_type="application/json", body='{"ok": true}')
+             if r.request.method == "POST" else r.continue_())
+    _setze(pg, feld, "probe@firma.at")
+    pg.click(f"#{knopf}")
+    pg.wait_for_function("id => document.getElementById(id).textContent.includes('✓')",
+                         arg=feld + "-result")
+    pg.wait_for_timeout(200)
+    assert _gesperrt(pg, knopf)
+
+
+# ── Regel auf „Selbst zustellen“ ─────────────────────────────────────────────
+
+def _regeln(aktiv):
+    s = _stand(routen={"firma.at": "direkt"}, tenant_routen={TENANT: "direkt"}, extern_route="direkt")
+    s["direkt"]["aktiv"] = aktiv
+    return s
+
+
+def test_ruhende_regel_sagt_dass_sie_nicht_wirkt_und_wohin_die_post_geht(seite):  # noqa: F811
+    pg = _routing(seite, _regeln(False))
+    for ort, folge in (("#routen-body", "Exchange Online"), ("#extern-ruht", "Exchange Online"),
+                       ("#tenant-routen-body", "abgewiesen")):
+        text = pg.inner_text(ort)
+        assert "wirkt noch nicht" in text and "Selbst zustellen" in text and folge in text, (ort, text)
+        assert pg.locator(f'{ort} a[href="#selbst-zustellen"]').count() == 1
+    assert pg.locator("#selbst-zustellen").count() == 1
+
+
+def test_wirkende_regel_traegt_keine_warnung(seite):  # noqa: F811
+    pg = _routing(seite, _regeln(True))
+    assert pg.locator(".regel-ruht").count() == 0
+    assert "Selbst zustellen" in pg.inner_text("#routen-body")
+
+
+def test_tenant_regel_waehlt_kein_ziel_vor(seite):  # noqa: F811
+    pg = _routing(seite, _stand())
+    assert pg.input_value("#neu-tenant-ziel") == ""
+    assert "Ziel wählen" in pg.evaluate("document.getElementById('neu-tenant-ziel').selectedOptions[0].text")
+    gesendet = []
+    pg.route("**/api/relay/tenant-route", lambda r: (gesendet.append(1), r.abort()))
+    _setze(pg, "neu-tenant-id", TENANT)
+    pg.click("#tenant-route-btn")
+    pg.wait_for_selector("#neu-tenant-result:visible")
+    assert not gesendet, "ohne gewähltes Ziel wird nichts gespeichert"
+
+
+# ── Rückweg ──────────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("modus, zustand, text", [
+    ("smtp", "ok", "SMTP Port 25"), ("", "ok", "SMTP Port 25"),
+    ("graph", "warnung", "Graph-only"), ("graph_plus", "warnung", "Graph++"),
+    ("imap", "warnung", "Graph++"),            # Altname: zeigt, was wirklich gilt
+    ("addin", "warnung", "keine Post"),
+])
+def test_rueckweg_zeigt_den_eigenen_stand(seite, monkeypatch, modus, zustand, text):  # noqa: F811
+    import settings_store
+    monkeypatch.setitem(settings_store._data, "REINJECT_MODE", modus)
+    pg = _routing(seite, _stand())
+    zeile = pg.locator("#regeln-rueckweg")
+    assert zeile.get_attribute("data-zustand") == zustand
+    assert text in zeile.inner_text()
+    assert zeile.locator('a[href="/setup#step-mode"]').count() == (0 if zustand == "ok" else 1)
+
+
+@pytest.mark.parametrize("modus, umgeleitet", [("smtp", True), ("graph", False), ("graph_plus", False)])
+def test_domaenenregel_wirkt_nur_im_rueckweg_smtp(monkeypatch, modus, umgeleitet):
+    """Die Zusage der Statuszeile am Zustellweg gemessen."""
+    import domain_routing
+    import reinject
+    import settings_store
+
+    class Weiter(Exception):
+        pass
+
+    def gruppiere(_):
+        raise Weiter
+    monkeypatch.setattr(settings_store, "reinject_mode", lambda: modus)
+    monkeypatch.setattr(domain_routing, "gruppiere", gruppiere)
+    monkeypatch.setattr(domain_routing, "ziele", lambda: (_ for _ in ()).throw(KeyError("nicht umgeleitet")))
+    with pytest.raises(Weiter if umgeleitet else KeyError):
+        reinject._senden("max@firma.at", ["eva@contoso.example"], b"Subject: x\r\n\r\nx\r\n")
+
+
+# ── Anbindung & Lizenzen ─────────────────────────────────────────────────────
+
+def test_verbinden_beschreibt_genau_einen_weg():
+    t = (VORLAGEN / "settings_connect.html").read_text(encoding="utf-8")
+    ab = t.index("{% else %}", t.index('onclick="hubDisconnect()"'))
+    teil = re.sub(r"\s+", " ", t[ab:t.index('id="hub-gwid"', ab)])
+    assert "trägst du den erhaltenen API-Key ein" not in teil
+    assert "trägt das Gateway den Zugang selbst ein" in teil
+    assert "Den API-Key trägst du nur ein, wenn" in teil
+
+
+def _konto(seite, modus, automatik):
+    def vorher(pg):
+        pg.route("**/api/hub/billing/me", _antwort({"ok": True, "billing_mode": modus, "balance_cents": 0,
+                                                    "stripe_enabled": True, "ledger": []}))
+        pg.route("**/api/hub/billing/auto", _antwort({
+            "ok": True, "stripe_enabled": True, "enabled": automatik, "brand": "visa", "last4": "4242",
+            "default_amount_cents": 5000, "min_amount_cents": 2500, "max_amount_cents": 100000}))
+        # Zustand „angebunden“ ohne echte Anbindung
+        pg.route("**/settings/connect", lambda r: (lambda a: r.fulfill(
+            response=a, body=a.text().replace("var _HUB_REGISTERED = false", "var _HUB_REGISTERED = true")))(r.fetch()))
+    pg = seite("/settings/connect", vorher=vorher)
+    pg.wait_for_function("document.getElementById('acct-badge').textContent !== '…'")
+    pg.wait_for_timeout(400)
+    return pg
+
+
+def test_auf_rechnung_wird_kein_aufladen_angeboten(seite):  # noqa: F811
+    assert not _konto(seite, "invoice", False).is_visible("#acct-auto-topup-box")
+
+
+def test_auf_rechnung_laesst_sich_eine_laufende_automatik_beenden(seite):  # noqa: F811
+    pg = _konto(seite, "invoice", True)
+    text = pg.inner_text("#acct-auto-topup-box")
+    assert "Automatik beenden" in text and "Karte ersetzen" not in text and "Betrag je Aufladung" not in text
+
+
+def test_mit_guthaben_bleibt_das_aufladen(seite):  # noqa: F811
+    assert "Automatik einrichten" in _konto(seite, "prepaid", False).inner_text("#acct-auto-topup-box")

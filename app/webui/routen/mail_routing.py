@@ -30,7 +30,10 @@ async def settings_routing_page(request: Request, user: str = Depends(_require_a
     return templates.TemplateResponse(
         request=request, name="settings_routing.html",
         context={"active": "settings-routing", "gateway_name": _gateway_name(),
-                 "s": settings_store.public_view()},
+                 "s": settings_store.public_view(),
+                 # Domänen- und Externregeln wirken nur im Rückweg smtp (reinject._senden),
+                 # die Tenant-Regel davor in handler.py in jedem Rückweg.
+                 "reinject_mode": settings_store.reinject_mode()},
     )
 
 

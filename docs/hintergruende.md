@@ -4,7 +4,7 @@ Die Hinweise in der Oberfläche sind kurz gehalten. Hier steht die Langfassung. 
 
 ## Name und Prefix der EXO-Objekte
 
-Prefix für EXO-Objekte (Connectors, Rules, Distribution Groups). Änderung gilt erst nach erneutem Ausführen des Setup-Assistenten. Der Name steht auch in den Outlook-Add-ins und der Teams-App: Nach einer Änderung erscheint die Aufgabe, beide Add-ins im Admin Center und die Teams-App im Katalog zu aktualisieren (danach bis zu 72 Stunden Verteilung).
+Präfix für die Objekte, die das Gateway in Exchange anlegt (Connectors, Transportregeln, Verteilerlisten). Vorhandene Objekte benennt es nicht um: Nach einer Änderung legt „Connector neu einrichten“ neue unter dem neuen Namen an, die Regel zunächst ausgeschaltet und mit leerer Verteilerliste, und die alten bleiben stehen. Setz den Namen deshalb vor der Einrichtung und ändere ihn auf einer laufenden Anlage besser nicht. Der Name steht auch in den Outlook-Add-ins und der Teams-App: Nach einer Änderung erscheint die Aufgabe, beide Add-ins im Admin Center und die Teams-App im Katalog zu aktualisieren (danach bis zu 72 Stunden Verteilung).
 
 ## Hosts-Einträge
 
@@ -349,11 +349,11 @@ Ein eigenes App-Paket legt den Self-Service als App links unter **Apps** ab — 
 
 ## Zertifikat importieren
 
-Import per PKCS12-Bundle (.p12 / .pfx) oder über die gewählte Zertifizierungsstelle mit „Zertifikat bestellen“. Ausgehende Mails werden signiert, sobald ein Standardzertifikat vorliegt. Empfohlen: Schlüssel in **Azure Key Vault** migrieren (Einstellungen → S/MIME) — dort verlässt der private Schlüssel nie den HSM-Speicher. Benutzer werden unter Postfächer aktiviert.
+Import per PKCS12-Bundle (.p12 / .pfx) oder über die gewählte Zertifizierungsstelle mit „Zertifikat bestellen“. Ausgehende Mails werden signiert, sobald ein Standardzertifikat vorliegt. Auf Wunsch legst du die Schlüssel in **Azure Key Vault** ab (Einstellungen → S/MIME, Erweiterte Einstellungen). Auslesen lassen sie sich dort nicht mehr. Im Modus „Mit Sicherung“ bleibt eine Kopie auf dem Gateway, im Modus „Strikt“ nicht. Benutzer werden unter Postfächer aktiviert.
 
 ## Zertifikate aus Post: nicht übernommen
 
-Diese Zertifikate kamen aus eingehenden signierten Nachrichten, wurden aber nicht übernommen — der Grund steht in der Spalte „Grund“. Sie werden **nicht** zum Verschlüsseln benutzt — Nachrichten an diese Empfänger gehen über das Portal hinaus, so als läge kein Zertifikat vor.
+Diese Zertifikate kamen aus eingehenden signierten Nachrichten, wurden aber nicht übernommen. Der Grund steht unter der Adresse. Sie werden **nicht** zum Verschlüsseln benutzt: Verschlüsselte Nachrichten an diese Empfänger gehen über das Portal, und ist es ausgeschaltet, bekommt der Absender eine Unzustellbarkeitsmeldung.
 
 Der häufigste Grund ist eine firmeneigene Zertifizierungsstelle beim Partner. Lautet ein Zertifikat auf eine andere Adresse als den Absender oder ist es kein Personenzertifikat, lässt es sich nicht freigeben — nur verwerfen. **Trotzdem prüfen:** Die Absenderadresse einer Mail ist keine geprüfte Angabe — im Zweifel beim Partner nachfragen, ob das Zertifikat von ihm stammt.
 

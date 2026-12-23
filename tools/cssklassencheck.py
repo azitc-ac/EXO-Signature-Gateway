@@ -50,6 +50,8 @@ HUB = hub_baum.pfad()
 ERLAUBT: dict[str, str] = {
     # Anker für JavaScript und Tests, nicht für Gestaltung.
     "js-hook": "reiner Zugriffsanker, absichtlich ohne Darstellung",
+    "k-warnung": "Anker für Tests: Warnung an einer Kampagne ohne Reichweite",
+    "regel-ruht": "Anker für Tests: Hinweis an einer Regel, die nicht wirkt",
 }
 
 # Ausnahmen der Betreiber-Anwendung stehen in deren Baum:

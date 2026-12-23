@@ -97,8 +97,9 @@
   <div id="hub-result" style="display:none;margin-top:8px"></div>
   {% else %}
   <p class="hint" style="margin-bottom:12px">
-    Registriere dieses Gateway einmalig bei EXO Signature HUB. Nach dessen Freigabe trägst du den
-    erhaltenen API-Key ein — er gilt für Support-Upload und (falls freigeschaltet) Zertifikatsbezug.
+    Trage Konto-E-Mail und Firma ein und klicke auf „Verbinden“. Du bekommst eine Bestätigungsmail;
+    nach dem Klick auf den Link darin trägt das Gateway den Zugang selbst ein. Er gilt für
+    Support-Upload und (falls freigeschaltet) Zertifikatsbezug.
   </p>
   <div class="settings-row" style="margin-bottom:8px"><label for="hub-base-select">EXO Signature HUB-Adresse</label>
     <select id="hub-base-select" onchange="hubBaseSelectChanged()" style="width:100%;max-width:360px;font-size:13px">
@@ -131,7 +132,7 @@
     <button class="btn secondary" onclick="hubPollClaim(true)">Bestätigung prüfen</button>
     <button class="btn secondary" onclick="hubStatus()">Status prüfen</button>
   </div>
-  <p class="hint" style="margin:0 0 10px;font-size:12px">„Verbinden" schickt dir eine Bestätigungsmail — nach dem Klick auf den Link trägt sich der Zugang automatisch ein. (Manuell: API-Key unten eintragen.)</p>
+  <p class="hint" style="margin:0 0 10px;font-size:12px">Lass diese Seite dabei offen oder öffne sie nach dem Bestätigen noch einmal: Hier holt das Gateway den Zugang ab. Den API-Key trägst du nur ein, wenn du ihn direkt von EXO Signature HUB bekommen hast.</p>
   <div class="settings-row" style="margin-bottom:8px"><label for="hub-key">API-Key (manuell)</label>
     <input type="password" id="hub-key" autocomplete="new-password"
            placeholder="von EXO Signature HUB erhalten"
@@ -163,7 +164,7 @@
 
   <div id="acct-auto-topup-box" class="info-box" style="display:none;margin-bottom:12px">
     <strong>Automatisch aufladen</strong>
-    <p class="hint" style="margin:2px 0 8px">
+    <p class="hint" id="acct-auto-topup-text" style="margin:2px 0 8px">
       Beim Einrichten wird der gewählte Betrag aufgeladen und die Karte für spätere
       Nachladungen hinterlegt. Reicht das Guthaben später für eine Zertifikatsbestellung nicht,
       wird automatisch nachgeladen. Keine Freigabe nötig, da die Zahlung stets vor der Leistung erfolgt.
@@ -925,6 +926,7 @@ async function _termsConfirm() {
 // aufladen können. Das Guthaben trägt NUR den Zertifikatsbezug; die Lizenz
 // wird beim Zahlungsdienst direkt abgebucht.
 var _acctMin = 2500, _acctMax = 100000;
+var _acctRechnung = false;   // Konto zahlt auf Rechnung — dann gibt es nichts aufzuladen
 
 function _acctMsg(t, ok) { showMsg(document.getElementById('acct-msg'), t, ok); }
 
@@ -947,7 +949,8 @@ async function acctLoad() {
   _acctMin = d.min_topup_cents || 2500;
   _acctMax = d.max_topup_cents || 100000;
 
-  if (d.billing_mode === 'invoice') {
+  _acctRechnung = d.billing_mode === 'invoice';
+  if (_acctRechnung) {
     badge.className = 'conn-badge conn-ok'; badge.textContent = 'Rechnung';
     body.innerHTML = '<span class="muted">Abrechnung auf Rechnung nach gesonderter '
                    + 'Vereinbarung — ein Guthaben ist nicht erforderlich.</span>';
@@ -1226,7 +1229,11 @@ async function autoTopupLoad() {
   try { d = await getJSON('/api/hub/billing/auto'); }
   catch(e){ ursache(e, 'settings_connect:626'); box.style.display='none'; return; }
   if(!d.ok || !d.stripe_enabled){ box.style.display='none'; return; }
+  // Bei Zahlung auf Rechnung kein Aufladen anbieten. Eine noch laufende Automatik
+  // bleibt sichtbar, damit sie sich beenden lässt.
+  if(_acctRechnung && !d.enabled){ box.style.display='none'; return; }
   box.style.display='';
+  document.getElementById('acct-auto-topup-text').hidden = _acctRechnung;
 
   const amt = d.amount_cents || d.default_amount_cents;
   let html = '';
@@ -1255,6 +1262,14 @@ async function autoTopupLoad() {
     }
   } else {
     html += '<p class="hint" style="margin:0 0 8px">Noch kein Zahlungsmittel hinterlegt.</p>';
+  }
+  if(_acctRechnung){
+    body.innerHTML = html
+          + '<p class="hint" style="margin:0 0 8px">Du zahlst auf Rechnung und brauchst kein Guthaben. '
+          + 'Die Automatik ist noch eingeschaltet; beende sie, um die hinterlegte Karte zu löschen.</p>'
+          + '<button class="btn secondary" onclick="autoTopupDisable()">Automatik beenden</button>'
+          + '<div id="auto-topup-msg" style="display:none;margin-top:8px;font-size:12px"></div>';
+    return;
   }
   html += '<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">'
         + '<div><label style="font-size:12px;display:block">Betrag je Aufladung</label>'

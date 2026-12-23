@@ -643,6 +643,7 @@ INTERNAL_KEYS = frozenset({
     "MAILBOX_HEALTH",             # gesundheit_store.py — nur noch Quelle der einmaligen Übernahme in mailbox_health.db
     "GATEWAY_AUDIT_LOG",          # health_check.py
     "_DAILY_LAST_RUN",            # scheduler.py
+    "_MODUS_GEWAEHLT",            # webui/routen/setup.py — Betriebsart bewusst gespeichert (Schritt 3 abgehakt)
     "_OOO_STATE",                 # abwesenheit.py — zuletzt gesetzter OOF-Text je Postfach
     "_OOO_LAST",                  # abwesenheit.py — Zählung des letzten Poll-Laufs
     "_NOTBETRIEB_LAST",           # notbetrieb.py — Zählung des letzten Schatten-Abgleichs

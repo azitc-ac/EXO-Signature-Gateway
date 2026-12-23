@@ -11,7 +11,7 @@
     <h2 style="margin:0">Signaturzertifikate für S/MIME-aktivierte Benutzer</h2>
   </div>
   <p class="hint" style="margin-bottom:12px">
-      Import per PKCS12-Bundle oder automatisch über die konfigurierte Zertifizierungsstelle. Ausgehende Mails werden signiert, sobald ein Standardzertifikat vorliegt. Empfohlen: Schlüssel in Azure Key Vault migrieren (Einstellungen → S/MIME). Benutzer aktivierst du unter Postfächer. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zertifikat-importieren" target="_blank" rel="noopener">Mehr dazu</a>
+      Import per PKCS12-Bundle oder automatisch über die konfigurierte Zertifizierungsstelle. Ausgehende Mails werden signiert, sobald ein Standardzertifikat vorliegt. Benutzer aktivierst du unter Postfächer. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zertifikat-importieren" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
 
   {% if kv_configured or has_any_local_key or has_any_unmigrated_key %}
@@ -539,30 +539,33 @@
   <h3 style="margin-top:0;color:#92400e">Zertifikate, die auf Freigabe warten
     <span style="font-weight:400;font-size:13px">({{ wartende_certs|length }})</span></h3>
   <p class="hint" style="margin-bottom:14px">
-      Aus eingehenden signierten Mails, noch nicht übernommen (Grund in der Spalte). {% if portal_an %}Verschlüsselte Post an diese Empfänger geht so lange über das Portal.{% else %}Verschlüsselte Post an diese Empfänger wird so lange nicht zugestellt.{% endif %} Passt es nicht zur Absenderadresse, lässt es sich nur verwerfen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zertifikate-aus-post-nicht-übernommen" target="_blank" rel="noopener">Mehr dazu</a>
+      Aus eingehenden signierten Mails, noch nicht übernommen (Grund unter der Adresse). {% if portal_an %}Verschlüsselte Post an diese Empfänger geht so lange über das Portal.{% else %}Verschlüsselte Post an diese Empfänger wird so lange nicht zugestellt.{% endif %} Passt es nicht zur Absenderadresse, lässt es sich nur verwerfen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zertifikate-aus-post-nicht-übernommen" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
-  <table class="config-table" style="min-width:760px">
+  <table class="config-table" style="min-width:340px">
     <thead>
-      <tr><th>E-Mail</th><th>Aussteller</th><th>Grund</th><th>Gültig bis</th><th>Seit</th><th></th></tr>
+      <tr><th>E-Mail</th><th>Aussteller</th><th>Gültig bis</th></tr>
     </thead>
     <tbody>
       {% for w in wartende_certs %}
       <tr>
-        <td>{{ w.adresse }}</td>
-        <td style="font-size:12px">{{ w.aussteller }}</td>
-        <td style="font-size:12px">{{ w.grund or '' }}</td>
+        <td style="overflow-wrap:anywhere">{{ w.adresse }}
+          <div class="hint">{% if w.grund %}{{ w.grund }}, {% endif %}seit {{ w.seit|ortsdatum }}{% if (w.anzahl or 1) > 1 %}, {{ w.anzahl }}× gesehen{% endif %}</div></td>
+        <td style="font-size:12px;overflow-wrap:anywhere">{{ w.aussteller }}</td>
         <td>{{ w.gueltig_bis|ortsdatum }}</td>
-        <td style="font-size:12px">{{ w.seit|ortsdatum }}{% if (w.anzahl or 1) > 1 %}, {{ w.anzahl }}× gesehen{% endif %}</td>
-        <td style="white-space:nowrap">
+      </tr>
+      <tr>
+        <td colspan="3" style="border-top:none;padding-top:0">
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
           <button class="btn secondary btn-sm" 
                   onclick="wartendFreigeben({{ w.fingerabdruck|tojson|forceescape }}, true)"
                   title="Diese Zertifizierungsstelle künftig anerkennen">Aussteller freigeben</button>
           <button class="btn secondary btn-sm" 
                   onclick="wartendFreigeben({{ w.fingerabdruck|tojson|forceescape }}, false)"
-                  title="Nur dieses eine Zertifikat übernehmen">nur dieses</button>
+                  title="Nur dieses eine Zertifikat übernehmen">Nur dieses Zertifikat</button>
           <button class="btn danger btn-sm" 
-                  onclick="wartendVerwerfen({{ w.fingerabdruck|tojson|forceescape }})">verwerfen</button>
+                  onclick="wartendVerwerfen({{ w.fingerabdruck|tojson|forceescape }})">Verwerfen</button>
+          </div>
         </td>
       </tr>
       {% endfor %}
@@ -581,22 +584,26 @@
       Diese Empfängerzertifikate stammen aus der Zeit vor der Signaturprüfung und führen auf keinen bekannten Aussteller; sie werden weiter zum Verschlüsseln benutzt, bis du entscheidest. Behalten, wenn du das Zertifikat kennst; sonst entfernen (neu geprüft, sobald der Partner signiert). <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#empfängerzertifikate-ohne-bekannten-aussteller" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
-  <table class="config-table" style="min-width:760px">
+  <table class="config-table" style="min-width:340px">
     <thead>
-      <tr><th>E-Mail</th><th>Aussteller</th><th>Grund</th><th>Gültig bis</th><th></th></tr>
+      <tr><th>E-Mail</th><th>Aussteller</th><th>Gültig bis</th></tr>
     </thead>
     <tbody>
       {% for d in durchsicht_certs %}
-      <tr data-adresse="{{ d.adresse }}">
-        <td>{{ d.adresse }}</td>
-        <td style="font-size:12px">{% if d.selbst_ausgestellt %}selbst ausgestellt{% else %}{{ d.aussteller }}{% endif %}</td>
-        <td style="font-size:12px">{{ d.grund or '' }}</td>
+      <tr>
+        <td style="overflow-wrap:anywhere">{{ d.adresse }}
+          {% if d.grund %}<div class="hint">{{ d.grund }}</div>{% endif %}</td>
+        <td style="font-size:12px;overflow-wrap:anywhere">{% if d.selbst_ausgestellt %}selbst ausgestellt{% else %}{{ d.aussteller }}{% endif %}</td>
         <td>{{ d.bis|ortsdatum }}</td>
-        <td style="white-space:nowrap">
+      </tr>
+      <tr data-adresse="{{ d.adresse }}">
+        <td colspan="3" style="border-top:none;padding-top:0">
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
           <button class="btn secondary btn-sm"
-                  onclick="durchsichtEntscheiden(this, true)">behalten</button>
+                  onclick="durchsichtEntscheiden(this, true)">Behalten</button>
           <button class="btn danger btn-sm"
-                  onclick="durchsichtEntscheiden(this, false)">entfernen</button>
+                  onclick="durchsichtEntscheiden(this, false)">Entfernen</button>
+          </div>
         </td>
       </tr>
       {% endfor %}
@@ -1710,7 +1717,8 @@ async function wartendFreigeben(fp, auchAussteller) {
   return knopfAktion(klickKnopf(), '', async () => {
     const frage = auchAussteller
       ? 'Diese Zertifizierungsstelle künftig anerkennen?\n\nAlle weiteren Zertifikate derselben '
-        + 'Stelle werden dann ohne Rückfrage übernommen.'
+        + 'Stelle werden dann ohne Rückfrage übernommen. '
+        + 'Zurücknehmen kannst du das unter Einstellungen → S/MIME (Erweiterte Einstellungen).'
       : 'Nur dieses eine Zertifikat übernehmen?\n\nWeitere Zertifikate derselben Stelle warten '
         + 'weiterhin auf eine Entscheidung.';
     if (!confirm(frage)) return;
@@ -1742,7 +1750,7 @@ async function durchsichtEntscheiden(btn, behalten) {
       + 'verschlüsselt, bis ein neues Zertifikat vorliegt.';
   if (!confirm(frage)) return;
   const box = document.getElementById('durchsicht-result');
-  await knopfAktion(btn, behalten ? 'behalten' : 'entfernen', async () => {
+  await knopfAktion(btn, behalten ? 'Behalten' : 'Entfernen', async () => {
     const d = await postJSON('/api/smime/durchsicht', { adresse: adresse, behalten: !!behalten });
     showMsg(box, d.ok ? (behalten ? 'Behalten: ' : 'Entfernt: ') + adresse : errText(d), !!d.ok);
     if (d.ok) setTimeout(() => location.reload(), 900);
@@ -1813,12 +1821,15 @@ async function refreshKvStatus(btn) {
   if (stand) stand.textContent = 'Stand: gerade eben';
 }
 
+const KV_STRIKT = {{ (kv_mode == 'strict')|tojson }};
+const KV_FOLGE = KV_STRIKT
+  ? 'Die lokale key.pem wird danach ohne Kopie gelöscht (Modus „Strikt“). Auslesen lässt sich der Schlüssel aus Azure nicht mehr.'
+  : 'Die lokale key.pem wird danach gelöscht, eine Kopie bleibt als key.pem.bak auf dem Gateway.';
+
 async function migrateAllAndBackup(btn) {
   if (!confirm(
-    'Alle lokalen Schlüssel zu Azure Key Vault migrieren?\n\n' +
-    'Die key.pem-Dateien werden gelöscht. Im Fallback-Modus bleibt je eine key.pem.bak ' +
-    'lokal als verschlüsselter Fallback-Schlüssel erhalten.\n\n' +
-    'Anschließend wird automatisch ein ZIP-Backup aller verbleibenden lokalen Schlüssel heruntergeladen.'
+    'Alle lokalen Schlüssel zu Azure Key Vault migrieren?\n\n' + KV_FOLGE +
+    (KV_STRIKT ? '' : '\n\nAnschließend wird automatisch ein ZIP-Backup aller verbleibenden lokalen Schlüssel heruntergeladen.')
   )) return;
 
   const el = 'bulk-migrate-result';
@@ -1826,7 +1837,7 @@ async function migrateAllAndBackup(btn) {
   const data = await knopfAktion(btn, 'Migriere…', () => postJSON('/api/smime/migrate-all-to-keyvault'),
                                  {anzeige: el, gesperrtLassen: true});
   if (!data.ok) { showMsg(el, errText(data) || 'Fehler bei der Migration', false); return; }
-  laeuftZeigen(el, `${data.migrated} von ${data.total} Schlüssel migriert — Backup wird geladen…`);
+  laeuftZeigen(el, `${data.migrated} von ${data.total} Schlüssel migriert${KV_STRIKT ? '' : ' — Backup wird geladen…'}`);
   // Das Neuladen ist hier nötig (die Zeilen darunter wechseln von „lokal“ auf
   // „Key Vault“), klappt aber die Schlüsselverwaltung zu. Der Befund überlebt
   // es deshalb und erscheint danach wieder — gerade „7 von 9“ darf nicht
@@ -1834,7 +1845,8 @@ async function migrateAllAndBackup(btn) {
   _schluesselBefundMerken(`${data.migrated} von ${data.total} Schlüssel migriert`,
                           data.migrated === data.total);
   // Trigger backup download of remaining local files (key.pem.bak)
-  setTimeout(() => { window.location.href = '/api/smime/backup-all-keys'; }, 400);
+  // — nicht im Modus „Strikt“: Dort sperrt der Server den Download.
+  if (!KV_STRIKT) setTimeout(() => { window.location.href = '/api/smime/backup-all-keys'; }, 400);
   setTimeout(() => { location.reload(); }, 2500);
 }
 
@@ -1858,7 +1870,7 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 async function migrateSlotToKv(email, slotId, btn) {
-  if (!confirm(`Schlüssel von Slot ${slotId} (${email}) zu Azure Key Vault migrieren?\n\nDie lokale key.pem wird danach gelöscht. Das Zertifikat bleibt erhalten.`)) return;
+  if (!confirm(`Schlüssel von Slot ${slotId} (${email}) zu Azure Key Vault migrieren?\n\n${KV_FOLGE} Das Zertifikat bleibt erhalten.`)) return;
   const data = await knopfAktion(btn, null, () => postJSON(
     `/api/smime/keyvault/migrate/${encodeURIComponent(email)}/${encodeURIComponent(slotId)}`),
     {gesperrtLassen: true});
@@ -1932,6 +1944,8 @@ async function migrateSlotToKv(email, slotId, btn) {
 [data-theme="dark"] .portal-stat { background:#1e2230; }
 [data-theme="dark"] .portal-stat .l { color:#94a3b8; }
 [data-theme="dark"] .portal-stat .n { color:#e2e8f0; }
+#portal-msg-tabelle th, #portal-msg-tabelle td { padding-left:8px; padding-right:8px; }
+.pm-knoepfe { display:flex; flex-direction:column; gap:4px; }
 .portal-msg-status { display:inline-block; font-size:11px; font-weight:600; border-radius:10px; padding:2px 8px; }
 .pms-unread   { background:#fef3c7; color:#92400e; }
 .pms-read     { background:#dcfce7; color:#166534; }
@@ -1959,13 +1973,13 @@ async function migrateSlotToKv(email, slotId, btn) {
     <table id="portal-msg-tabelle" class="config-table" style="min-width:840px;width:100%">
       <thead>
         <tr>
-          <th data-spalte="empfaenger" data-anpassbar>Empfänger</th>
-          <th data-spalte="absender" data-anpassbar>Absender</th>
+          <th data-spalte="empfaenger" data-anpassbar data-breite="190px">Empfänger</th>
+          <th data-spalte="absender" data-anpassbar data-breite="130px">Absender</th>
           <th data-spalte="betreff" data-anpassbar>Betreff</th>
-          <th data-breite="155px">Erstellt</th>
-          <th data-breite="155px">Läuft ab</th>
-          <th class="ganz" data-breite="100px">Status</th>
-          <th class="ganz" data-breite="190px"></th>
+          <th data-breite="92px">Erstellt</th>
+          <th data-breite="92px">Läuft ab</th>
+          <th class="ganz" data-breite="98px">Status</th>
+          <th class="ganz" data-breite="102px"></th>
         </tr>
       </thead>
       <tbody id="portal-msg-tbody"></tbody>
@@ -2017,11 +2031,11 @@ async function loadPortalAdmin() {
         + '<td>' + esc(m.recipient_email) + '</td>'
         + '<td>' + esc(m.sender_email) + '</td>'
         + '<td title="' + escAttr(m.subject) + '">' + esc(m.subject) + '</td>'
-        + '<td>' + esc(ortszeit(m.created_at)) + '</td>'
-        + '<td>' + esc(ortszeit(m.expires_at)) + '</td>'
+        + '<td title="' + escAttr(ortszeit(m.created_at)) + '">' + esc(ortsdatum(m.created_at)) + '</td>'
+        + '<td title="' + escAttr(ortszeit(m.expires_at)) + '">' + esc(ortsdatum(m.expires_at)) + '</td>'
         + '<td>' + status + '</td>'
-        + '<td><button class="btn secondary btn-sm" onclick="portalVerlauf(\'' + escJsAttr(m.token) + '\', this)">Verlauf</button> '
-        + (beendet(m) ? '' : '<button class="btn danger btn-sm" onclick="revokePortalMsg(\'' + escJsAttr(m.token) + '\', this)">Widerrufen</button>') + '</td>'
+        + '<td><div class="pm-knoepfe"><button class="btn secondary btn-sm" onclick="portalVerlauf(\'' + escJsAttr(m.token) + '\', this)">Verlauf</button> '
+        + (beendet(m) ? '' : '<button class="btn danger btn-sm" onclick="revokePortalMsg(\'' + escJsAttr(m.token) + '\', this)">Widerrufen</button>') + '</div></td>'
         + '</tr>';
     }).join('');
   } catch(e) { /* Seite bleibt ohne Portal-Daten nutzbar */ }

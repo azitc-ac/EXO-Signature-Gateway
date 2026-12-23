@@ -15,6 +15,7 @@ import asyncio
 import json as _json_mod
 import re as _re
 import shutil
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 
@@ -31,6 +32,19 @@ from webui.deps import (
 )
 
 router = APIRouter()
+
+_UMSCHRIFT = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ß": "ss", "ẞ": "SS"})
+
+
+def _neuer_name(roh: str) -> str:
+    """Dateiname zu einem frei eingetippten Namen — beim Anlegen, Umbenennen und Kopieren. Umlaute werden
+    umgeschrieben, Leerzeichen zu Unterstrichen, übrige Zeichen entfallen. Ein schon gültiger Name bleibt, wie er ist.
+
+    ⚠️ Nur für NEUE Namen: Auf eine vorhandene Vorlage angewandt, zeigte der Aufruf auf eine andere Datei.
+    JS-Gegenstück: static/vorlagen_name.js (vorlagenDateiname)."""
+    s = unicodedata.normalize("NFD", unicodedata.normalize("NFC", roh or "").translate(_UMSCHRIFT))
+    s = _re.sub(r"[^a-zA-Z0-9_\-\s]", "", s).strip()
+    return _re.sub(r"\s+", "_", s).strip("-_")
 
 
 def _vorlagenverweise_umbenennen(alt: str, neu: str) -> dict:
@@ -214,7 +228,7 @@ async def api_rename_template(name: str, request: Request, _=Depends(_check_auth
     """
     import shutil
     daten = await request.json()
-    ziel = _re.sub(r"[^a-zA-Z0-9_\-]", "", (daten.get("ziel") or "").strip()).strip("-_")
+    ziel = _neuer_name(daten.get("ziel") or "")
     if not ziel:
         raise HTTPException(400, "Ungültiger Name (Buchstaben, Ziffern, - und _).")
     if _name_reserviert(ziel):
@@ -273,7 +287,7 @@ async def api_create_template(name: str, request: Request, _=Depends(_check_auth
     if kind not in erlaubt:
         raise HTTPException(400, "Bitte eine Art wählen (Signatur, Banner oder Disclaimer).")
 
-    safe = _re.sub(r"[^a-zA-Z0-9_\-]", "", name).strip("-_")
+    safe = _neuer_name(name)
     if not safe:
         raise HTTPException(400, "Ungültiger Name (Buchstaben, Ziffern, - und _).")
     if _name_reserviert(safe):
@@ -311,8 +325,7 @@ async def api_duplicate_template(name: str, request: Request, _=Depends(_check_a
     """
     import shutil
     daten = await request.json()
-    ziel_roh = (daten.get("ziel") or "").strip()
-    ziel = _re.sub(r"[^a-zA-Z0-9_\-]", "", ziel_roh).strip("-_")
+    ziel = _neuer_name(daten.get("ziel") or "")
     if not ziel:
         raise HTTPException(400, "Bitte einen Namen für die Kopie angeben "
                                  "(Buchstaben, Ziffern, - und _).")
@@ -466,6 +479,9 @@ async def api_save_template_meta(name: str, request: Request, _=Depends(_check_a
     schluessel = _usermail_key(fname)
     if schluessel:
         import usermail
+        fehler = usermail.entwurf_fehler(schluessel, meta)
+        if fehler:
+            raise HTTPException(400, f"{fehler} Nicht gespeichert.")
         if not meta["text_eigen"] and usermail.gleicht_vorgabe(schluessel, meta):
             try:
                 usermail.datei_entfernen(schluessel)
@@ -701,20 +717,25 @@ def _outlook_zu_gross(name: str) -> int:
 
 @router.get("/template", response_class=HTMLResponse)
 async def template_editor(request: Request, user: str = Depends(_check_auth)):
+    return _editor_seite(request, request.query_params.get("name") or "default")
+
+
+def _editor_seite(request: Request, name: str, fehler: str = "", eingabe: dict | None = None):
+    """Die Editor-Seite. Mit `fehler`: Ein Speichern wurde abgelehnt — die `eingabe` bleibt im Quelltext stehen."""
     import signature_engine as _sig_engine
-    name = request.query_params.get("name") or "default"
     fname = "signature" if name == "default" else name
     html_path = Path(config.TEMPLATE_DIR) / f"{fname}.html"
     meta_path = Path(config.TEMPLATE_DIR) / f"{fname}.meta.json"
     # Auswahl nach Art gruppiert (Signaturen/Banner/Disclaimer) plus die Art der
     # gerade geöffneten Vorlage — der Editor zeigt und bewahrt sie.
     template_gruppen = _sig_engine.templates_nach_art()
-    template_kind = _sig_engine.vorlagen_art(fname)
+    # Nachrichten haben ohne eigene Datei keine gespeicherte Art und gälten sonst als Signatur.
+    template_kind = "usermail" if _usermail_key(fname) else _sig_engine.vorlagen_art(fname)
     custom_vars = [cv["name"] for cv in (settings_store.get("CUSTOM_TEMPLATE_VARS") or []) if cv.get("name")]
     outlook_zu_gross, outlook_bilder = (_groessenpruefung(name) if template_kind == "signatur"
                                         and html_path.exists() else (0, []))
     return templates.TemplateResponse(
-        request=request, name="template_editor.html",
+        request=request, name="template_editor.html", status_code=400 if fehler else 200,
         context={
             "html_content": html_path.read_text() if html_path.exists() else "",
             # Textfassung: automatisch (Feld gesperrt, zeigt das Ergebnis) oder
@@ -760,8 +781,26 @@ async def template_editor(request: Request, user: str = Depends(_check_auth)):
             # suchen, dort wäre eine Zuweisung ein Klick.
             "usermails": _usermail_liste(),
             "usermail_key": _usermail_key(fname),
+            "speicher_fehler": fehler,
+            **(eingabe or {}),
         },
     )
+
+def _quelltext_fehler(name: str, html: str, txt: str) -> str:
+    """Warum dieser Quelltext nicht gespeichert wird — oder "". Dieselben Gründe wie beim Baukasten: leer, oder der
+    Versand könnte ihn nicht lesen und verschickte die Mail ohne diese Vorlage."""
+    if _usermail_key(name):
+        return ("Diese Nachricht wird aus den Bausteinen verschickt, nicht aus dem Quelltext. Ändere sie im Baukasten; "
+                "eigenes HTML geht dort mit dem Baustein „HTML-Code“.")
+    if not html.strip():
+        return "Die Vorlage ist leer. Speichern würde ihren Inhalt löschen. Die bisherige Fassung gilt weiter."
+    try:
+        signature_engine._get_env().from_string(html)
+        signature_engine._text_env().from_string(txt)
+    except Exception as exc:                                            # noqa: BLE001
+        return f"Der Quelltext enthält einen Fehler: {exc}. Nicht gespeichert, die bisherige Fassung gilt weiter."
+    return ""
+
 
 @router.post("/template", response_class=HTMLResponse)
 async def template_save(
@@ -777,6 +816,10 @@ async def template_save(
     safe_name = _re2.sub(r"[^a-zA-Z0-9_\-]", "", template_name).strip("-_") or "default"
     html_path = Path(config.TEMPLATE_DIR,
                      "signature.html" if safe_name == "default" else f"{safe_name}.html")
+    fehler = _quelltext_fehler(safe_name, html_content, txt_content if text_eigen == "1" else "")
+    if fehler:
+        return _editor_seite(request, safe_name, fehler=fehler, eingabe={
+            "html_content": html_content, "txt_content": txt_content, "text_eigen": text_eigen == "1"})
     # Nur bei Änderung schreiben: Ein jüngeres HTML gilt bei Baukasten-Vorlagen
     # als „von Hand geändert“ (signature_engine.quelltext_neuer) — die
     # Textfassung käme dann aus dem HTML statt aus den Bausteinen.
@@ -851,6 +894,31 @@ async def api_richtlinienergebnis(email: str = "", bearbeiter: str = "", vorlage
 _OOF_BEISPIEL = ("vom 24.12.2026 bis 02.01.2027", "24.12.2026", "02.01.2027")
 
 
+async def _vorschau_personen(email: str, bearbeiter: str):
+    """(Postfachinhaber, `extra` für die Signatur, Fehlertext oder None) — für beide Vorschauwege."""
+    import graph_client as _gc
+    user_data = _gc.UserData()
+    error = None
+    if email:
+        try:
+            user_data = await _gc.get_user(email)
+        except Exception as exc:
+            error = str(exc)
+    # Wer schreibt (`bearbeiter`): wie im Betrieb (handler, Verfassen-Add-in)
+    # eine andere Person als der Inhaber bei „im Auftrag von“. Ohne Angabe ist
+    # es der Inhaber selbst — signature_engine._kontext setzt das so.
+    # Nur für die Signatur: Banner und Disclaimer rendert der handler ohne
+    # `extra`, dort steht im Betrieb immer der Inhaber — die Vorschau ebenso.
+    vorlage_extra = None
+    if bearbeiter and bearbeiter.strip().lower() != (email or "").strip().lower():
+        try:
+            vorlage_extra = {"bearbeiter": await _gc.get_user(bearbeiter)}
+        except Exception as exc:                                # noqa: BLE001
+            vorlage_extra = {"bearbeiter": _gc.UserData(mail=bearbeiter)}
+            error = error or str(exc)
+    return user_data, vorlage_extra, error
+
+
 @router.get("/api/preview-data")
 async def api_preview_data(
     email: str = "",
@@ -875,8 +943,6 @@ async def api_preview_data(
     der Zuordnung. `explizit=1` bedeutet: Die Vorlagennamen gelten wie
     übergeben, ohne Erkennung der Art; eine leere Signatur heisst „keine“.
     """
-    import graph_client as _gc
-
     # ⚠️ Nachrichten an Postfachinhaber gehen einen ANDEREN Weg als Signaturen:
     # Sie kennen weder `user` noch `custom`, sondern `empfaenger` und `ca`.
     # Ohne diesen Zweig rendert die Vorschau sie mit dem Signatur-Kontext —
@@ -905,25 +971,7 @@ async def api_preview_data(
     # ⚠️ Kein Richtlinienergebnis hier. Die Editor-Vorschau zeigt NUR die
     # bearbeitete Vorlage für das gewählte Postfach; was das Postfach im
     # Betrieb bekommt, zeigt die eigene Seite /richtlinienergebnis.
-    user_data = _gc.UserData()
-    error = None
-    if email:
-        try:
-            user_data = await _gc.get_user(email)
-        except Exception as exc:
-            error = str(exc)
-    # Wer schreibt (`bearbeiter`): wie im Betrieb (handler, Verfassen-Add-in)
-    # eine andere Person als der Inhaber bei „im Auftrag von“. Ohne Angabe ist
-    # es der Inhaber selbst — signature_engine._kontext setzt das so.
-    # Nur für die Signatur: Banner und Disclaimer rendert der handler ohne
-    # `extra`, dort steht im Betrieb immer der Inhaber — die Vorschau ebenso.
-    vorlage_extra = None
-    if bearbeiter and bearbeiter.strip().lower() != (email or "").strip().lower():
-        try:
-            vorlage_extra = {"bearbeiter": await _gc.get_user(bearbeiter)}
-        except Exception as exc:                                # noqa: BLE001
-            vorlage_extra = {"bearbeiter": _gc.UserData(mail=bearbeiter)}
-            error = error or str(exc)
+    user_data, vorlage_extra, error = await _vorschau_personen(email, bearbeiter)
 
     # ⚠️ Die Live-Vorschau im Baukasten schickt JEDE Vorlage als `template` —
     # auch Abwesenheit, Banner und Disclaimer. Wie eine Signatur gerendert (mit
@@ -978,3 +1026,62 @@ async def api_preview_data(
                          "banner_html": banner_html, "banner_template": banner,
                          "disclaimer_html": disclaimer_html, "disclaimer_template": disclaimer,
                          "oof_html": oof_html, "oof_txt": oof_txt, "oof_template": oof})
+
+
+@router.post("/api/preview-data")
+async def api_preview_entwurf(request: Request, email: str = "", template: str = "default", bearbeiter: str = "",
+                              user: str = Depends(_check_auth)):
+    """Editor-Vorschau eines Entwurfs: wie GET, aber mit den Bausteinen aus dem Rumpf statt aus der gespeicherten
+    Vorlage. Schreibt nichts. Ein Fehler im Entwurf wird gemeldet statt still leer oder als Vorgabe dargestellt."""
+    import template_builder
+    try:
+        meta = await request.json()
+    except Exception:
+        raise HTTPException(400, "Ungültiges JSON")
+    if not isinstance(meta, dict) or not isinstance(meta.get("blocks"), list):
+        raise HTTPException(400, "Meta-JSON muss 'blocks' enthalten")
+    betreff = ""
+    error = None
+    schluessel = _usermail_key(template)
+    if schluessel:
+        import usermail
+        fehler = usermail.entwurf_fehler(schluessel, meta)
+        if fehler:
+            raise HTTPException(400, fehler)
+        werte = usermail.beispielwerte(schluessel)
+        if email and "empfaenger" in werte:
+            werte["empfaenger"] = email
+        betreff, html = usermail.rendern_entwurf(schluessel, meta, **werte)
+    else:
+        user_data, extra, error = await _vorschau_personen(email, bearbeiter)
+        art = signature_engine.vorlagen_art(template)
+        if art != "signatur":
+            extra = None                        # wie im Betrieb: nur die Signatur kennt den Bearbeiter
+        try:
+            quelle = template_builder.render_html(meta)
+            if art == "oof":
+                html = _oof_entwurf(user_data, quelle)
+            else:
+                html = _quelle_rendern(quelle, user_data, extra)
+        except Exception as exc:                                        # noqa: BLE001
+            raise HTTPException(400, f"So lässt sich die Vorlage nicht darstellen: {exc}")
+    return JSONResponse({"html": html, "betreff": betreff, "error": error})
+
+
+def _quelle_rendern(quelle: str, user_data, extra: dict | None) -> str:
+    """Wie signature_engine.render, für Quelltext, der noch keine Datei ist."""
+    return signature_engine.abstaende_festlegen(
+        signature_engine._get_env().from_string(quelle).render(**signature_engine._kontext(user_data, extra)))
+
+
+def _oof_entwurf(user_data, quelle: str) -> str:
+    """Wie abwesenheit.render_oof mit dem Beispielzeitraum, für einen Entwurf (Gleichheit: tests/test_ui_b_fehler.py)."""
+    import html as _html
+    import abwesenheit
+    zeitraum, ab, bis = _OOF_BEISPIEL
+    kurz = {"name": user_data.displayName or "", "zeitraum": zeitraum, "abwesend_ab": ab, "abwesend_bis": bis}
+    oof = {**dict.fromkeys(signature_engine.OOF_PLATZHALTER, ""), **kurz, "period": abwesenheit._period_en(ab, bis)}
+    html = _quelle_rendern(quelle, user_data, {"oof": oof, **kurz})
+    for marke, wert in [(f"{{oof.{k}}}", w) for k, w in oof.items()] + [(f"{{{k}}}", w) for k, w in kurz.items()]:
+        html = html.replace(marke, _html.escape(wert))
+    return abwesenheit._nachricht_als_absatz(html)

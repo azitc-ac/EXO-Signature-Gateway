@@ -427,7 +427,7 @@ async function ankerAnwenden() {
     <table style="min-width:640px;width:100%;border-collapse:collapse;font-size:13px">
       <thead>
         <tr style="border-bottom:2px solid #e2e8f0">
-          <th id="th-status" style="text-align:center;padding:6px 8px;font-weight:600;color:#555;width:70px;display:none">Status</th>
+          <th id="th-status" hidden style="text-align:center;padding:6px 8px;font-weight:600;color:#555;width:70px">Status</th>
           <th style="text-align:left;padding:6px 8px;font-weight:600;color:#555">Postfach</th>
           <th style="text-align:center;padding:6px 8px;font-weight:600;color:#555;width:100px"
               title="Aktiviert für dieses Postfach die Verarbeitung durch das Gateway. Exchange braucht bis zu 3 Stunden, um das zu übernehmen. Erst dann lassen sich Signatur und S/MIME anhaken.">
@@ -665,6 +665,7 @@ async function ankerAnwenden() {
        Was gerade gilt, sagt #self-tpl-stand (selfTplStandZeigen). -->
   <h3 style="font-size:12px;font-weight:600;color:#374151;margin:12px 0 4px">Vorlagenwahl erlauben für (interne Gruppen)
     <span id="self-tpl-groups-result" style="font-size:12px;font-weight:400;margin-left:8px"></span></h3>
+  <div id="self-tpl-gruppen">
   {% for g in internal_group_names %}
   <div class="settings-row">
     <label class="checkbox-label">
@@ -673,6 +674,7 @@ async function ankerAnwenden() {
     </label>
   </div>
   {% endfor %}
+  </div>
   <p class="hint" style="margin:4px 0 0">
       Mitglieder der angehakten Gruppen wählen im Self-Service ihre Vorlagen selbst, alle anderen nur an/aus/Zeitraum; welche Kategorien, legen die Schalter darunter fest. Banner, Disclaimer und Add-in-Auswahl sind dort nie wählbar, ebenso eine festgelegte Vorlage. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#self-service-wer-vorlagen-wählen-darf" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
@@ -1088,6 +1090,7 @@ async function savePolicies() {
       // „gespeichert" und „noch offen" und färbt über `data-zustand` statt
       // über `style.color` — sonst greift der Dunkelmodus nicht.
       wacheFertig('policy-btn', !!d.ok, d.ok ? undefined : '\u2717 ' + errText(d));
+      if (d.ok) _vorgabenNachfuehren();   // ohne await: Das Speichern wartet nicht auf die Liste
     } catch(e) {
       wacheFertig('policy-btn', false, '\u2717 ' + e.message);
     }
@@ -1121,9 +1124,23 @@ async function saveSelfTplKategorien() {
   selfTplStandZeigen();
   await savePartial({ SELF_TEMPLATE_KATEGORIEN: _angehakt(document.querySelectorAll('.self-tpl-kat:checked')) }, 'self-tpl-kat-result');
 }
+// Gespeicherte Freigabe (SELF_TEMPLATE_GROUPS), auch für Gruppen, die es gerade nicht gibt.
+var _selfTplFreigabe = {{ self_template_groups | tojson }};
 async function saveSelfTplGroups() {
   selfTplStandZeigen();
-  await savePartial({ SELF_TEMPLATE_GROUPS: _angehakt(document.querySelectorAll('.self-tpl-gruppe:checked')) }, 'self-tpl-groups-result');
+  var namen = _angehakt(document.querySelectorAll('.self-tpl-gruppe:checked'));
+  if (await savePartial({ SELF_TEMPLATE_GROUPS: namen }, 'self-tpl-groups-result')) _selfTplFreigabe = namen;
+}
+// Kästchen nach dem Speichern der Gruppen neu aufbauen. Der Haken folgt der gespeicherten Freigabe:
+// Sie hängt am Namen, eine umbenannte Gruppe ist deshalb nicht mehr freigegeben.
+function _selfTplGruppenZeichnen() {
+  var box = document.getElementById('self-tpl-gruppen');
+  box.innerHTML = _groupNames().sort().map(function (name) {
+    return '<div class="settings-row"><label class="checkbox-label">'
+      + '<input type="checkbox" class="self-tpl-gruppe" value="' + escAttr(name) + '" onchange="saveSelfTplGroups()"'
+      + (_selfTplFreigabe.indexOf(name) !== -1 ? ' checked' : '') + '> ' + esc(name) + '</label></div>';
+  }).join('');
+  selfTplStandZeigen();
 }
 
 // Was im Self-Service GERADE gilt — aus den Kästchen, nicht aus der Vorgabe.
@@ -1202,7 +1219,7 @@ async function _postfaecherLaden(silent) {
     _hasHealthData = true;
     massenVorlagenListe();
     renderMailboxTable(_mbData);
-    document.getElementById('th-status').style.display = '';
+    document.getElementById('th-status').hidden = false;
     document.getElementById('mb-table-wrap').style.display = '';
     // Erst NACH dem Einblenden messen: an einem `display:none`-Element sind
     // alle Masse null, die Hoehe fiele auf die Untergrenze.
@@ -1245,7 +1262,7 @@ async function refreshMailboxStatus() {
     return _postfaecherLaden(true);
   }, {anzeige: 'mb-load-status'});
   if (!d.ok) { showMsg('mb-load-status', 'Fehler: ' + errText(d), false); return; }
-  document.getElementById('th-status').style.display = '';
+  document.getElementById('th-status').hidden = false;
   showMsg('mb-load-status', 'Aktualisiert.', true);
   setTimeout(function() { laeuftZeigen('mb-load-status', null); }, 3000);
 }
@@ -1402,24 +1419,51 @@ function _buildWahlSelect(idx, klasse, kind, mb, slot, feld, leerText) {
   var aktuell = (eigen === null || eigen === undefined) ? STANDARD_WAHL : eigen;
   _fuelleVorlagenSelect(sel, kind, aktuell,
     {mitLeer: leerText !== null, leerText: leerText || undefined, auchZeigen: [eigen]});
-  var std = (mb.standard || {})[slot] || '';
   var o = document.createElement('option');
   o.value = STANDARD_WAHL;
-  o.textContent = 'Vorgabe (' + _wertText(slot, std) + ')';
+  o.textContent = _vorgabeText(mb, slot);
   sel.insertBefore(o, sel.firstChild);
   sel.value = aktuell;
-  _festSperren(sel, o, mb, slot, std);
+  _festSperren(sel, mb, slot);
   return sel;
+}
+
+// Beschriftung der Option „folgt der Vorgabe“ (STANDARD_WAHL) einer Auswahl.
+function _vorgabeText(mb, slot) {
+  var std = (mb.standard || {})[slot];
+  if (!_istFest(mb, slot)) return 'Vorgabe (' + _wertText(slot, std) + ')';
+  return (slot !== 'addin' && !std) ? '— keine —' : _wertText(slot, std);
+}
+
+// Auswahl einer Postfachzeile je Slot.
+var WAHL_KLASSEN = {sig: 'mb-template', min: 'mb-min-sig', intern: 'mb-intern', banner: 'mb-banner',
+                    disclaimer: 'mb-disclaimer', oof: 'mb-oof', addin: 'mb-addin-modus'};
+
+// Nach dem Speichern der Vorlagenrichtlinien: nur die Beschriftungen in der Liste neu setzen.
+// Nicht neu laden — angefangene Änderungen in den Zeilen blieben sonst nicht stehen.
+async function _vorgabenNachfuehren() {
+  if (!_mbData.length) return;
+  var d = await getJSON('/api/mailboxes?seite=' + _mbSeite.nr + '&je_seite=' + _mbSeite.je + _mbFilterQuery());
+  if (!d.ok) return;
+  var neu = {};
+  (d.mailboxes || []).forEach(function(m) { neu[m.email] = m.standard; });
+  _mbData.forEach(function(mb, i) {
+    if (!neu[mb.email]) return;
+    mb.standard = neu[mb.email];
+    Object.keys(WAHL_KLASSEN).forEach(function(slot) {
+      var o = document.querySelector('#mb-tbody .' + WAHL_KLASSEN[slot] + '[data-idx="' + i + '"] option[value="' + STANDARD_WAHL + '"]');
+      if (o) o.textContent = _vorgabeText(mb, slot);
+    });
+  });
 }
 
 // Festgelegt: Die Auswahl zeigt den Standard — er IST hier der festgelegte
 // Wert (die greifende Ebene liefert beides) — und bleibt gesperrt. Die Option
 // nennt nur den wirksamen Wert; dass er festgelegt ist, zeigen die Sperre und
 // der Quell-Chip darunter (_festHinweis), der ganze Satz steht im title.
-function _festSperren(sel, standardOption, mb, slot, std) {
+function _festSperren(sel, mb, slot) {
   if (!_istFest(mb, slot)) return;
   sel.dataset.fest = '1';
-  standardOption.textContent = (slot !== 'addin' && !std) ? '— keine —' : _wertText(slot, std);
   sel.value = STANDARD_WAHL;
   sel.disabled = true;
   sel.title = 'Festgelegt durch ' + _festQuelle(mb, slot);
@@ -1437,17 +1481,16 @@ function _addinWahlZelle(idx, mb) {
   sel.className = 'mb-addin-modus';
   sel.dataset.idx = String(idx);
   sel.style.cssText = 'font-size:12px;max-width:130px';
-  var std = (mb.standard || {}).addin;
   var o = document.createElement('option');
   o.value = STANDARD_WAHL;
-  o.textContent = 'Vorgabe (' + _wertText('addin', std) + ')';
+  o.textContent = _vorgabeText(mb, 'addin');
   sel.appendChild(o);
   var e = document.createElement('option');
   e.value = 'eigen';
   e.textContent = 'Eigene Auswahl';
   sel.appendChild(e);
   sel.value = hatEigene ? 'eigen' : STANDARD_WAHL;
-  _festSperren(sel, o, mb, 'addin', std);
+  _festSperren(sel, mb, 'addin');
   var liste = _addinAuswahl(hatEigene ? eigen : '*',
                             {idx: idx, allKlasse: 'addin-all', tplKlasse: 'addin-tpl'});
   liste.style.textAlign = 'left';
@@ -1562,7 +1605,7 @@ function renderMailboxTable(mailboxes) {
   var hasHealth = mailboxes.some(function(mb) { return mb.health_overall; });
   if (hasHealth) {
     _hasHealthData = true;
-    document.getElementById('th-status').style.display = '';
+    document.getElementById('th-status').hidden = false;
   }
   var _typeBadge = {
     'shared':    '<span style="display:inline-block;font-size:10px;font-weight:600;padding:1px 6px;border-radius:8px;margin-left:5px;background:#dbeafe;color:#1e40af;vertical-align:middle">Shared</span>',
@@ -2726,7 +2769,7 @@ async function saveGroups() {
       var d = await postJSON('/api/settings/internal-groups/save',
                              {groups: _groups, group_vars: _groupVars, dynamic: _dynGroups});
       // Berechnete Mitglieder dynamischer Gruppen kommen erst vom Server — neu holen.
-      if (d.ok && await _gruppenHolen()) _renderGroupsTable();
+      if (d.ok && await _gruppenHolen()) { _renderGroupsTable(); _selfTplGruppenZeichnen(); }
       // Farbe über die Wache, nicht über style.color: JS-gesetzte Farben
       // normalisiert der Browser zu rgb(), die Dark-Mode-Regeln greifen dann
       // nicht mehr. `wacheFertig` setzt `data-zustand`, das CSS färbt.

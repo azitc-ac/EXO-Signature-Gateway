@@ -631,6 +631,77 @@ def beispielwerte(schluessel: str) -> dict:
     return dict(VORLAGEN.get(schluessel, {}).get("beispiel") or {})
 
 
+def erlaubte_platzhalter(schluessel: str) -> list[str]:
+    """Namen, die beim Versand dieser Nachricht einen Wert haben."""
+    return [*VORLAGEN[schluessel]["platzhalter"], "gateway_name"]
+
+
+def entwurf_fehler(schluessel: str, m: dict) -> str | None:
+    """Warum sich diese Fassung nicht verschicken ließe — oder None.
+
+    `rendern` nimmt bei einem Fehler den mitgelieferten Text, damit die Nachricht trotzdem ankommt. Der Verfasser
+    erfährt davon nichts; deshalb wird vor dem Speichern geprüft. Unbekannte Namen zählen auch dann als Fehler, wenn
+    Jinja sie still leer einsetzt: Im Text fehlte dann ein Wort.
+    """
+    import jinja2.meta
+    import jinja2.nodes
+    import signature_engine
+    import template_builder
+    erlaubt = erlaubte_platzhalter(schluessel)
+    unbekannt: list[str] = []
+    try:
+        env = signature_engine._get_env()
+        for quelle in (_betreff_quelle(schluessel, m), template_builder.render_html(m)):
+            baum = env.parse(quelle)
+            fremd = jinja2.meta.find_undeclared_variables(baum) - set(erlaubt) - set(env.globals)
+            pfade = [f"{n.node.name}.{n.attr}" for n in baum.find_all(jinja2.nodes.Getattr)
+                     if isinstance(n.node, jinja2.nodes.Name) and n.node.name in fremd]
+            unbekannt += pfade + sorted(f for f in fremd if not any(p.startswith(f + ".") for p in pfade))
+        if unbekannt:
+            return (f"Unbekannter Platzhalter: {', '.join(dict.fromkeys(unbekannt))}. "
+                    f"In dieser Nachricht gibt es: {', '.join(erlaubt)}.")
+        _einsetzen(schluessel, m, _alle_werte(**beispielwerte(schluessel)))
+    except Exception as exc:                                            # noqa: BLE001 — jeder Fehler heißt „geht nicht“
+        return f"Der Text lässt sich nicht erzeugen: {exc}."
+    return None
+
+
+def _betreff_quelle(schluessel: str, m: dict) -> str:
+    return str(m.get("betreff") or "").strip() or VORLAGEN[schluessel]["betreff"]
+
+
+def _alle_werte(empfaenger: str = "", ca: str = "", **werte) -> dict:
+    return {**werte, "empfaenger": empfaenger, "ca": ca or "unserer Zertifizierungsstelle",
+            "gateway_name": settings_store.get("GATEWAY_NAME") or "EXO Signature Gateway"}
+
+
+def _einsetzen(schluessel: str, m: dict, werte: dict) -> tuple[str, str]:
+    """(Betreff, HTML) der Fassung `m` — ein Fehler in der Vorlage kommt als Ausnahme."""
+    import signature_engine
+    import template_builder
+    # ⚠️ Zwei Umgebungen, und der Unterschied ist keine Kosmetik:
+    #
+    # Der HTML-Rumpf wird MIT Maskierung gerendert — ein Anbietername aus dem
+    # Hub-Katalog ist Fremdtext und darf keine Auszeichnung einschleusen. Die
+    # Vorlage selbst bleibt dabei unangetastet, autoescape wirkt nur auf die
+    # eingesetzten Werte.
+    #
+    # Der Betreff wird OHNE Maskierung gerendert, denn er ist reiner Text.
+    # Sonst stünde bei einer Zertifizierungsstelle mit „&" im Namen
+    # „D&amp;B Trust" in der Betreffzeile.
+    #
+    # ⚠️ Nicht zusätzlich beim Aufrufer maskieren: `select_autoescape` maskiert
+    # auch bei `from_string` (`default_for_string=True`), und doppelt ergibt
+    # `&amp;lt;` — sichtbarer Unsinn statt Schutz.
+    html = signature_engine._get_env().from_string(template_builder.render_html(m)).render(**werte)
+    return _text_env().from_string(_betreff_quelle(schluessel, m)).render(**werte), html
+
+
+def rendern_entwurf(schluessel: str, m: dict, **werte) -> tuple[str, str]:
+    """Wie `rendern`, für eine noch nicht gespeicherte Fassung und ohne Rückfall auf die Vorgabe."""
+    return _einsetzen(schluessel, m, _alle_werte(**werte))
+
+
 def rendern(schluessel: str, empfaenger: str = "", ca: str = "",
             **werte) -> tuple[str, str] | None:
     """`(Betreff, HTML-Rumpf)` der Nachricht — oder None bei unbekanntem Schlüssel.
@@ -648,44 +719,12 @@ def rendern(schluessel: str, empfaenger: str = "", ca: str = "",
         log.error("Unbekannte Nutzer-Mail %r", schluessel)
         return None
 
-    import template_builder
-    import signature_engine
-
-    m = meta(schluessel)
-    rumpf = template_builder.render_html(m)
-    betreff_vorlage = (m.get("betreff") or "").strip() or VORLAGEN[schluessel]["betreff"]
-
-    werte = {
-        **werte,
-        "empfaenger": empfaenger or werte.get("empfaenger", ""),
-        "ca": ca or "unserer Zertifizierungsstelle",
-        "gateway_name": settings_store.get("GATEWAY_NAME") or "EXO Signature Gateway",
-    }
-    # ⚠️ Zwei Umgebungen, und der Unterschied ist keine Kosmetik:
-    #
-    # Der HTML-Rumpf wird MIT Maskierung gerendert — ein Anbietername aus dem
-    # Hub-Katalog ist Fremdtext und darf keine Auszeichnung einschleusen. Die
-    # Vorlage selbst bleibt dabei unangetastet, autoescape wirkt nur auf die
-    # eingesetzten Werte.
-    #
-    # Der Betreff wird OHNE Maskierung gerendert, denn er ist reiner Text.
-    # Sonst stünde bei einer Zertifizierungsstelle mit „&" im Namen
-    # „D&amp;B Trust" in der Betreffzeile.
-    #
-    # ⚠️ Nicht zusätzlich beim Aufrufer maskieren: `select_autoescape` maskiert
-    # auch bei `from_string` (`default_for_string=True`), und doppelt ergibt
-    # `&amp;lt;` — sichtbarer Unsinn statt Schutz.
-    env_html = signature_engine._get_env()
-    env_text = _text_env()
+    alle = _alle_werte(empfaenger=empfaenger, ca=ca, **werte)
     try:
-        html = env_html.from_string(rumpf).render(**werte)
-        betreff = env_text.from_string(betreff_vorlage).render(**werte)
+        return _einsetzen(schluessel, meta(schluessel), alle)
     except Exception as exc:
         # Eine kaputte Betreiber-Vorlage darf die Nachricht nicht verhindern —
         # sie ist Teil eines Ablaufs, an dessen Ende ein Zertifikat steht.
         log.error("Nutzer-Mail %s ließ sich nicht rendern (%s) — Vorgabe wird benutzt",
                   schluessel, exc)
-        s = standard_meta(schluessel)
-        html = env_html.from_string(template_builder.render_html(s)).render(**werte)
-        betreff = env_text.from_string(s["betreff"]).render(**werte)
-    return betreff, html
+        return _einsetzen(schluessel, standard_meta(schluessel), alle)

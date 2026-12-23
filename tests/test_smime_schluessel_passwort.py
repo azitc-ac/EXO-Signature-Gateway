@@ -161,3 +161,33 @@ def test_abgeschaltete_verschluesselung_wird_nicht_migriert(tmp_path, einstellun
     einstellungen.update(SMIME_KEY_PASSWORD="x", SMIME_KEY_ENCRYPT=False)
     assert smime_store.migrate_keys_encryption() == 0
     assert "abgeschaltet" in abnahme._smime_schluessel()["befund"]
+
+
+def test_passwortwechsel_erfasst_auch_die_kopie_aus_der_key_vault_migration(tmp_path, einstellungen, monkeypatch):
+    monkeypatch.setattr(smime_store, "SMIME_DIR", tmp_path / "smime")
+    slot = tmp_path / "smime" / "max@firma.at" / "certs" / "s1"
+    slot.mkdir(parents=True)
+    _c, k = _schluessel_und_zert(tmp_path, NoEncryption())
+    klar = k.read_bytes()
+    for name in ("key.pem", "key.pem.bak"):
+        (slot / name).write_bytes(klar)
+    einstellungen["SMIME_KEY_ENCRYPT"] = True
+    einstellungen["SMIME_KEY_PASSWORD"] = "erstes"
+    assert smime_store.migrate_keys_encryption() == 2 and smime_store.unverschluesselte_schluessel() == []
+    einstellungen["SMIME_KEY_PASSWORD"] = "zweites"
+    assert smime_store.reencrypt_all_keys("erstes") == []
+    for name in ("key.pem", "key.pem.bak"):
+        assert smime_store.schluessel_laden((slot / name).read_bytes()) is not None, name
+
+
+def test_postfachpruefung_meldet_eine_unlesbare_kopie(tmp_path, einstellungen, monkeypatch):
+    import health_check
+    c, k = _schluessel_und_zert(tmp_path, BestAvailableEncryption(b"altes"))
+    kopie = tmp_path / "key.pem.bak"
+    k.rename(kopie)
+    monkeypatch.setattr(smime_store, "get_signing_paths", lambda *a, **kw: (c, kopie))
+    einstellungen["SMIME_KEY_PASSWORD"] = "neues"
+    erg = health_check._check_smime_key("max@firma.at")
+    assert erg["status"] == "warn" and "erst das alte" in erg["detail"]
+    einstellungen["SMIME_KEY_PASSWORD"] = "altes"
+    assert health_check._check_smime_key("max@firma.at")["status"] == "ok"

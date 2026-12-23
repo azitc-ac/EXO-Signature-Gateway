@@ -59,7 +59,7 @@ def _lauf(js: str):
                 + "var _templatesByKind = {signatur: ['default', 'kurz'], oof: ['urlaub']};\n"
                 + _funktion(t, "_fuelleVorlagenSelect") + "\n" + _funktion(t, "_istFest") + "\n"
                 + _funktion(t, "_festQuelle") + "\n" + _funktion(t, "_wertText") + "\n"
-                + _funktion(t, "_festSperren") + "\n" + _funktion(t, "_buildWahlSelect") + "\n"
+                + _funktion(t, "_festSperren") + "\n" + _funktion(t, "_vorgabeText") + "\n" + _funktion(t, "_buildWahlSelect") + "\n"
                 + _funktion(t, "_addinWahlZelle"))
     out = subprocess.run(["node", "-e", vorspann + "\n" + js],
                          capture_output=True, text=True, check=True).stdout

@@ -222,3 +222,22 @@ def test_neue_ressourcen_id_wird_uebernommen(anlage):
     c.post("/api/setup/keyvault/save", json={"url": "https://neu.vault.azure.net",
                                              "resource_id": "/sub/x/neu"})
     assert werte["KEYVAULT_RESOURCE_ID"] == "/sub/x/neu"
+
+
+@pytest.mark.parametrize("modus, signiert", [("strict", False), ("fallback", True)])
+def test_scheitert_erst_das_signieren_im_vault(monkeypatch, tmp_path, modus, signiert):
+    """Der Schlüssel ist da, der Aufruf zum Signieren scheitert: „Strikt“ signiert auch dann nicht mit einer Kopie."""
+    import cms_sign
+    import smime_store
+    _vault(monkeypatch, 200)
+    zert = tmp_path / "cert.pem"
+    zert.write_text("x", encoding="utf-8")
+    monkeypatch.setattr(smime_signer, "nur_abgelaufen", lambda s: False)
+    monkeypatch.setattr(smime_store, "get_signing_cert_path", lambda s, **k: zert)
+    monkeypatch.setattr(smime_store, "kette_pfad", lambda p: None)
+
+    async def gescheitert(*a, **k):
+        return None
+    monkeypatch.setattr(cms_sign, "sign_smime_keyvault", gescheitert)
+    ergebnis, lokal = _signieren(monkeypatch, modus)
+    assert (bool(ergebnis), bool(lokal)) == (signiert, signiert)

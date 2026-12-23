@@ -427,11 +427,12 @@
 
 <!-- ── Step Modus & Funktionen ────────────────────────────────────────────── -->
 <!-- ── Step 2.5: Modus & Funktionen ──────────────────────────────────────── -->
-<div class="wizard-step {% if s.REINJECT_MODE %}done{% endif %}" id="step-mode" {% if not schritt_sichtbar("step-mode") %}hidden{% endif %}>
+{% set modus_gewaehlt = e.modus_gewaehlt or s.REINJECT_MODE not in ('', 'smtp') %}
+<div class="wizard-step {% if modus_gewaehlt %}done{% endif %}" id="step-mode" {% if not schritt_sichtbar("step-mode") %}hidden{% endif %}>
   <div class="step-header">
     <span class="step-badge">3</span>
     <span class="step-title">Modus &amp; Funktionen</span>
-    {% if s.REINJECT_MODE %}
+    {% if modus_gewaehlt %}
     <span class="step-status done">
       {% if s.REINJECT_MODE == 'smtp' %}SMTP Port 25
       {% elif s.REINJECT_MODE == 'graph' %}Graph-only (Preview)
@@ -440,7 +441,7 @@
       {% else %}{{ s.REINJECT_MODE }}{% endif %}
     </span>
     {% else %}
-    <span class="step-status pending">Nicht konfiguriert</span>
+    <span class="step-status pending">Bitte wählen, vorgeschlagen: SMTP Port 25</span>
     {% endif %}
   </div>
   <div class="step-body">
@@ -510,7 +511,7 @@
             eingehende verschlüsselte Mail (S/MIME, damit sie sauber statt als Entwurf ankommt) und
             <strong>Port 587</strong> für gemischte (intern+extern) Empfänger (deterministische
             Antwort-an-Alle). Der Großteil läuft über Graph <code>sendMail</code>.<br>
-            Voraussetzung: <code>IMAP.AccessAsApp</code> + Service Principal (Schritt IMAP-Zustellung);
+            Voraussetzung: <code>IMAP.AccessAsApp</code> + Service Principal (Schritt „IMAP-Zugriff einrichten“);
             der 587-Anteil braucht <code>SMTP.SendAsApp</code>.<br>
             Kein Port 25, kein TLS-Zertifikat nötig.
           </span>
@@ -525,7 +526,7 @@
           onchange="updateModeSelection()">
         <span style="font-size:13px">
           <strong>S/MIME aktivieren</strong>
-          <span style="color:#888;font-weight:normal"> — die S/MIME-Regeln richtest du im <a href="#step-smime">Schritt S/MIME</a> direkt darunter ein</span>
+          <span style="color:#888;font-weight:normal"> — die Regeln richtest du weiter unten im Schritt <span id="smime-verweis-text">„S/MIME – Inbound Transport-Regeln“</span><a href="#step-smime" id="smime-verweis-link" hidden>„S/MIME – Inbound Transport-Regeln“</a> ein<span id="smime-verweis-spaeter">; er erscheint, sobald S/MIME gewählt und gespeichert ist</span></span>
         </span>
       </label>
       <p class="hint" style="margin:6px 0 0 26px">
@@ -664,12 +665,12 @@
     <p class="hint" style="margin-bottom:12px">
       Präfix für alle in Exchange angelegten Objekte (Outbound Connector, Transportregeln,
       Verteilerlisten) und den Namen der App-Registrierung. <strong>Jetzt setzen</strong> —
-      eine spätere Änderung wirkt erst nach erneutem Ausführen des Assistenten.
+      vorhandene Objekte benennt das Gateway später nicht um.
     </p>
     {% if e.azure_app_created %}
     <div class="alert success" style="margin-bottom:0">
       Objekte wurden bereits unter <strong>{{ s.GATEWAY_NAME or 'EXO Signature Gateway' }}</strong> angelegt.
-      Eine Änderung greift erst nach erneutem Setup (unter „Erweitert").
+      Was eine Änderung bewirkt, steht unter <a href="/advanced#gateway-name-karte">Erweitert → Gateway-Name</a>.
     </div>
     {% else %}
     <div class="settings-row">
@@ -1216,7 +1217,7 @@
       {# Dieselbe Adresse wie die Anmeldung (_build_redirect_uri(sso=True)) —
          auch bei bloßem PUBLIC_HOSTNAME ohne ADDIN_BASE_URL, damit die Warnung
          erscheint, wenn die Adresse fehlt. #}
-      {% if e.sso_redirect_uri and e.sso_redirect_uri.startswith('https://') %}
+      {% if addin_bereit.dran and e.sso_redirect_uri and e.sso_redirect_uri.startswith('https://') %}
       <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
       <h3 style="margin:0 0 8px;font-size:13px;font-weight:600;color:#374151">SSO Redirect URI</h3>
       {% set sso_uri = e.sso_redirect_uri %}
@@ -1335,8 +1336,8 @@
   <div class="step-body">
     <p style="font-size:13px;margin-bottom:10px">
       Private S/MIME-Schlüssel werden in Azure Key Vault gespeichert.
-      Jede Signierung ruft die <strong>Key Vault Sign API</strong> auf —
-      der Schlüssel verlässt Azure nie.
+      Jede Signierung ruft die <strong>Key Vault Sign API</strong> auf;
+      auslesen lässt sich der Schlüssel dort nicht mehr.
       Optional und benötigt eine Azure-Subscription — grundsätzlich empfehlenswert,
       besonders wenn das Gateway selbst in Azure läuft. Ohne Azure-Subscription kann
       dieser Schritt übersprungen werden.
@@ -1732,7 +1733,7 @@
       <strong>Voraussetzung:</strong> Die App-Registrierung benötigt die Permission
       <code>IMAP.AccessAsApp</code> (Exchange) mit Admin-Consent.<br>
       {% if e.azure_app_created %}
-      Diese Permission beantragt Schritt 4 (Entra-Login) automatisch, wenn dabei schon Graph++ gewählt ist. Wechselst du erst später zu Graph++, erteilst du sie unter <em>Berechtigungen → Fehlende Berechtigungen erteilen</em>.<br>
+      Diese Permission beantragt Schritt 4 (Entra-Login) automatisch, wenn dabei schon Graph++ gewählt ist. Wechselst du erst später zu Graph++, erteilst du sie in <a href="#step-4">Schritt 5 (Entra App-Registrierung)</a> unter „Anwendungsberechtigungen“ mit „Fehlende Berechtigungen erteilen“.<br>
       Falls noch nicht erteilt: <em>Entra Admin Center → App-Registrierungen →
       {{ s.GATEWAY_NAME or 'EXO Signature Gateway' }} → API-Berechtigungen → IMAP.AccessAsApp → Admin-Zustimmung erteilen.</em>
       {% else %}
@@ -2469,6 +2470,11 @@ function updateModeSelection() {
   // S/MIME (7.3): only if enabled and mode supports it
   const showSmime = (mode !== 'graph' && mode !== 'addin') && smimeCb.checked;
   if (stepSmime) stepSmime.style.display = showSmime ? '' : 'none';
+  // Der Verweis ist nur ein Link, wenn der Schritt auf der Seite steht.
+  const smimeDa = !!(showSmime && stepSmime && !stepSmime.hidden);
+  document.getElementById('smime-verweis-link').hidden = !smimeDa;
+  document.getElementById('smime-verweis-text').hidden = smimeDa;
+  document.getElementById('smime-verweis-spaeter').hidden = smimeDa;
 
   // Relay: in JEDEM Modus wählbar. Die Geräteerkennung nach Adresse (Port 25)
   // wirkt nur im Modus smtp — das Gateway lehnt sie sonst ab (smtp_relay.pruefe).
@@ -2530,8 +2536,12 @@ async function saveModeSelection() {
     // Ohne Add-in gibt es in dieser Betriebsart keine Signatur: es wird mit eingeschaltet.
     if (mode === 'addin') werte.ADDIN_ENABLED = true;
     const d = await postJSON('/settings', werte);
+    // Erst die gespeicherte Wahl hakt den Schritt ab, nicht die Vorgabe.
+    const gemerkt = d.ok ? await postJSON('/api/setup/modus-gewaehlt', {}) : d;
 
-    if (d.ok && d.neustart_noetig) {
+    if (d.ok && !gemerkt.ok) {
+      showAlert(result, 'error', 'Modus gespeichert, der Schritt ließ sich aber nicht abhaken: ' + esc(errText(gemerkt)));
+    } else if (d.ok && d.neustart_noetig) {
       // Der SMTP-Listener wird beim Start gebunden (oder nicht): erst ein Neustart setzt die neue Betriebsart um.
       showAlert(result, 'success', 'Modus gespeichert: <strong>' + esc(mode) + '</strong>. Damit der Listener ' +
         (mode === 'addin' ? 'Port 25 und 587 freigibt' : 'Port 25 und 587 bindet') + ', muss das Gateway neu starten. ' +
@@ -3218,7 +3228,7 @@ async function addinKnopfFreigeben(btn) {
   showMsg('addin-umstieg-ergebnis', errText(d), false);
 }
 
-{% if addin_bereit.zustand == 'unbekannt' and (s.ADDIN_ENABLED or addin_modus) %}
+{% if addin_bereit.dran and addin_bereit.zustand == 'unbekannt' and (s.ADDIN_ENABLED or addin_modus) %}
 // Der Stand ist noch nie gelesen: einmal beim Öffnen abfragen (im Hintergrund).
 document.addEventListener('DOMContentLoaded', () => {
   const k = document.getElementById('addin-stand-btn');

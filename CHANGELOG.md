@@ -5,6 +5,37 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.103 — 2026-12-23 — Fehler in der Oberfläche behoben, Key Vault im Modus „Strikt“ ohne Ausnahme
+
+**S/MIME-Schlüssel**
+- Modus „Strikt“ im Azure Key Vault: Scheiterte erst der Aufruf zum Signieren, signierte das Gateway mit einer lokalen Kopie, falls noch eine da war. Jetzt geht die Mail unsigniert hinaus, wie der Modus es zusagt.
+- Beim Wechsel des Schlüsselpassworts wird auch die Kopie aus der Key-Vault-Migration (`key.pem.bak`) umgestellt. Bisher behielt sie das alte Passwort und wäre bei einem Ausfall des Key Vault nicht lesbar gewesen. Die Postfachprüfung meldet eine unlesbare Kopie.
+- Freigegebene Aussteller stehen jetzt unter Einstellungen → S/MIME → Vertrauenswürdige Aussteller (Erweiterte Einstellungen) und lassen sich dort zurücknehmen. Bereits übernommene Zertifikate bleiben.
+- Die Texte zu Azure Key Vault sagen je Modus, ob eine Kopie auf dem Gateway bleibt. „Fallback“ heißt jetzt „Mit Sicherung“, an der Einstellung ändert sich nichts.
+
+**Signaturen und Kampagnen**
+- Die Vorschau im Editor folgt dem Tippen, ohne zu speichern.
+- Kampagnen zeigen, wie viele Postfächer sie erreichen, und bei keinem den Grund. Bisher stand dort nur „aktiv“.
+- Umlaute und Leerzeichen in neuen Vorlagennamen werden umgeschrieben („Büro Wien“ wird zu „Buero_Wien“) statt entfernt.
+- Leerer oder fehlerhafter Quelltext wird abgelehnt, die bisherige Fassung gilt weiter.
+- Nachrichten an Postfachinhaber und externe Empfänger: Unbekannte Platzhalter werden beim Speichern abgelehnt. Bisher verschickte das Gateway dann ohne Hinweis den mitgelieferten Text.
+
+**Einstellungen und Einrichtung**
+- Mail-Routing: Alle Speichern-Knöpfe zeigen ungespeicherte Änderungen, und Speichern in einem Abschnitt verwirft keine Eingaben in anderen. Die Seite nennt den eingestellten Rückweg und welche Regeln damit wirken. Regeln mit dem Ziel „direkt“ sagen, wenn sie nicht wirken, weil „Selbst zustellen“ aus ist.
+- Gateway-Name: Die Seite sagt jetzt, dass vorhandene Objekte in Exchange nicht umbenannt werden.
+- Einrichtung: „Modus & Funktionen“ wird erst nach dem Speichern abgehakt. Der Add-in-Schritt zeigt vor der Anmeldung keinen Fehler mehr.
+- Anbindung: Eine Anleitung zum Verbinden statt zweier widersprüchlicher. Bei Zahlung auf Rechnung wird kein Aufladen angeboten.
+- Kopfleiste: Passen die Menüpunkte nicht in die Zeile, erscheint das Menüsymbol. Bisher waren Punkte abgeschnitten, auf Tablets und kleinen Notebooks fehlten sie ganz.
+- Steht die Mailannahme auf Port 25, sagt das ein rotes Band mit Verweis auf das Protokoll. Bisher stand oben nur „offline“, obwohl die Oberfläche lief.
+- Der Hinweis zu vollem Speicher führt dorthin, wo sich der größte Posten verkleinern lässt.
+- Backup: Die Seite nennt, dass die Kopie des Ausfallschutzes samt noch nicht zurückgespielter Post nicht enthalten ist.
+- Ausfallschutz: Im Notfall steht dort, ob der Direktversand eingerichtet ist. Felder erscheinen nur, wenn sie zutreffen.
+- Erweitert: „Bei Graph-Fehlern über den SMTP-Smarthost zustellen“ und „Sende-Identitäten über Graph zustellen“ speichern sofort, ohne Knopf.
+- Postfächer: Neue Vorgaben und Gruppen erscheinen sofort. Das Protokoll der Postfachprüfung nennt den Grund eines Fehlers.
+- S/MIME-Seite: Die Liste der Portal-Nachrichten ist lesbar, Knöpfe bei wartenden Zertifikaten sind nicht mehr abgeschnitten. Die Rechteliste passt auf das Telefon.
+
+**Zu tun:** Hast du unter Einstellungen → Mail-Routing Regeln mit dem Ziel „direkt“, sieh nach, ob dort „wirkt noch nicht“ steht. Meldet die Postfachprüfung „Kopie des Schlüssels nicht lesbar“, setze unter Einstellungen → S/MIME erst das alte und dann wieder das neue Schlüsselpasswort. Sonst ist nichts zu tun.
+
 ## v1.17.102 — 2026-12-23 — S/MIME: interne Exchange-Kopfzeilen nicht mehr im signierten oder verschlüsselten Teil
 
 - Signierte Mails enthielten im signierten Teil alle Kopfzeilen, mit denen Exchange die Mail an das Gateway übergeben hat: Zustellweg, Tenant-Kennung, Spam-Bewertung und die alten DKIM- und ARC-Signaturen. Empfänger konnten sie im Quelltext lesen. Das galt für Schlüssel auf dem Gateway und in Azure Key Vault. Beim Verschlüsseln standen sie im verschlüsselten Teil, wenn die Mail nicht zugleich signiert war.
