@@ -46,19 +46,19 @@ def test_abschalter_der_startmeldung_gilt_weiter(werte, monkeypatch):
     scheduler.send_startup_notification("1.0.0")
 
 
-@pytest.mark.parametrize("utc, faellig", [((6, 59), False), ((7, 0), True)])
+@pytest.mark.parametrize("utc, faellig", [((2, 29), False), ((2, 30), True)])
 def test_tageslauf_zur_angezeigten_uhrzeit(werte, monkeypatch, utc, faellig):
-    """08:00 in Berlin ist im Winter 07:00 UTC; der Container läuft auf UTC."""
-    werte({"DAILY_REPORT_TIME": "08:00", "LOG_TIMEZONE": "Europe/Berlin"})
-    fest = datetime(2026, 1, 15, *utc, tzinfo=timezone.utc)
+    """08:00 in Indien (ohne Sommerzeit) ist 02:30 UTC; der Container läuft auf UTC."""
+    werte({"DAILY_REPORT_TIME": "08:00", "LOG_TIMEZONE": "Asia/Kolkata"})
+    fest = datetime.now(timezone.utc).replace(hour=utc[0], minute=utc[1], second=0, microsecond=0)
 
     class Uhr(datetime):
         @classmethod
         def now(cls, tz=None):
             return fest.astimezone(tz) if tz else fest.replace(tzinfo=None)
     monkeypatch.setattr(scheduler, "datetime", Uhr)
-    assert scheduler._should_run_daily("2026-01-14") is faellig
-    assert scheduler._should_run_daily("2026-01-15") is False
+    assert scheduler._should_run_daily("gestern") is faellig
+    assert scheduler._should_run_daily(fest.strftime("%Y-%m-%d")) is False
 
 
 # ── Banner und Kampagnen ──────────────────────────────────────────────────────
@@ -155,3 +155,12 @@ def test_kein_verweis_auf_eine_seite_die_es_nicht_gibt():
     tot = sorted({(d.name, z) for d in VORLAGEN.glob("*.html") for z in re.findall(r'href="(/[a-zA-Z0-9/_.-]*)', d.read_text(encoding="utf-8"))
                   if not z.startswith("/static/") and not any(m.match(z) or m.match(z + "x") or m.match(z + "x/x") for m in muster)})
     assert not tot, tot
+
+
+def test_begruendung_nennt_das_eingestellte_schluesselwort(werte):
+    import policies
+    import vorschau
+    assert vorschau.grund_text(policies.GRUND_NOSIG).startswith("#nosig ")
+    werte({"NOSIG_TRIGGER": "#ohne"})
+    assert vorschau.grund_text(policies.GRUND_NOSIG).startswith("#ohne ") and vorschau.grund_text("gibt es nicht") == ""
+    assert not [t for t in map(vorschau.grund_text, vorschau.GRUND_TEXT) if "{" in t]

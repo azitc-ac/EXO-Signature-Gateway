@@ -316,3 +316,14 @@ def _testclient_wie_ein_browser():
 
 
 _testclient_wie_ein_browser()
+
+
+@pytest.fixture(autouse=True)
+def _vorlagen_der_render_attrappe():
+    """Ersetzt ein Test `signature_engine.render`, erfindet er auch die Vorlagen: Ohne Dateien dazu gälte jeder Banner als
+    gelöscht (`render_zusatz`). Mit dem echten `render` bleibt die Prüfung scharf (test_oberflaeche_korrekturen)."""
+    import signature_engine
+    echt_render, echt_da = signature_engine.render, signature_engine.vorlage_da
+    signature_engine.vorlage_da = lambda name: signature_engine.render is not echt_render or echt_da(name)
+    yield
+    signature_engine.vorlage_da = echt_da

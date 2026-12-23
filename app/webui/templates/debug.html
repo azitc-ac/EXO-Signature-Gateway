@@ -100,9 +100,8 @@ document.addEventListener('DOMContentLoaded', acmeProxyLoad);
   </div>
   <div class="step-body">
     <p style="font-size:13px;color:#555;margin-bottom:14px;line-height:1.6">
-      Löscht den gemeinsamen ACME-Account-Key und die Account-URLs (Staging + Production).
-      Beim nächsten Erneuerungsversuch wird automatisch ein neuer Key und ein neuer Account
-      bei CASTLE registriert. <strong>Bestehende S/MIME-Zertifikate sind nicht betroffen.</strong>
+      Löscht den Schlüssel, mit dem das Gateway für das gewählte Postfach bei CASTLE angemeldet ist, samt Konto
+      für Test und Produktion. Bei der nächsten Bestellung legt es beides neu an. <strong>Bestehende S/MIME-Zertifikate sind nicht betroffen.</strong>
     </p>
 
     <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px">
@@ -115,7 +114,7 @@ document.addEventListener('DOMContentLoaded', acmeProxyLoad);
           <option value="">— wird geladen …</option>
         </select>
       </div>
-      <button class="btn danger" onclick="acmeAccountReset()" style="white-space:nowrap">
+      <button class="btn danger" id="acme-reset-btn" disabled onclick="acmeAccountReset()" style="white-space:nowrap">
         Account Key löschen
       </button>
     </div>
@@ -151,6 +150,7 @@ async function acmeAccountUsersLoad() {
       opt.textContent = u.email;
       sel.appendChild(opt);
     });
+    document.getElementById('acme-reset-btn').disabled = false;
     acmeAccountUpdateStatus();
   } catch(e) {
     ursache(e, 'debug:160');

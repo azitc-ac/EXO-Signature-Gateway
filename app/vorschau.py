@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import graph_client
 import policies
+import settings_store
 import signature_engine
 
 SLOT_NAME = {"sig": "Signatur", "min": "Antwort-Signatur", "intern": "Interne Signatur",
@@ -42,11 +43,16 @@ GRUND_TEXT = {
     policies.GRUND_GATEWAY_ALLEIN:
         "Die Signatur kommt nur vom Gateway (Einstellungen: Quelle der Bausteine) — das "
         "Add-in setzt keine.",
-    policies.GRUND_NOSIG: "#nosig im Betreff: keine Signatur.",
+    policies.GRUND_NOSIG: "{trigger} im Betreff: keine Signatur.",
     policies.GRUND_KEINE_ANTWORT_SIGNATUR:
         "Keine Antwort-Signatur zugeordnet — in einer Kette, in der das Postfach schon "
         "signiert hat, hängt das Gateway keine weitere Signatur an.",
 }
+
+
+def grund_text(grund: str) -> str:
+    """Warum hier keine Signatur kommt, mit dem eingestellten Schlüsselwort."""
+    return GRUND_TEXT.get(grund, "").replace("{trigger}", settings_store.get("NOSIG_TRIGGER") or "#nosig")
 
 
 def quelle_text(teil: dict) -> str:
@@ -149,7 +155,7 @@ async def zusammenstellen(email: str, fall: str = "neu", vorlage_override: str |
     ergebnis = {
         "fall": fall, "teile": teile, "zusatz_text": zusatz_text, "html": gesamt_html, "txt": gesamt_txt,
         "signatur_unterdrueckt": entscheid["signatur_unterdrueckt"],
-        "grund": entscheid["grund"], "grund_text": GRUND_TEXT.get(entscheid["grund"], ""),
+        "grund": entscheid["grund"], "grund_text": grund_text(entscheid["grund"]),
         "zusatz": sorted(entscheid["zusatz"]),
         # Nur zur Anzeige (z. B. interne Signatur, die allein das Add-in setzt).
         "signatur_info": _beschriftet(sig) if sig else None,
@@ -182,10 +188,10 @@ def _override(email, entscheid, teile, vorlage, slot, user_data, extra) -> dict:
         hinweis = (f"{email} bekommt diese Vorlage hier nicht — wirksam ist "
                    f"{_ueberschrift(ziel)}.")
     elif entscheid["grund"] and slot == "signatur":
-        hinweis = f"{email} bekommt hier keine {slot_name}. {GRUND_TEXT.get(entscheid['grund'], '')}"
+        hinweis = f"{email} bekommt hier keine {slot_name}. {grund_text(entscheid['grund'])}"
     elif entscheid["grund"] in (policies.GRUND_NICHT_AKTIV, policies.GRUND_INTERN_UNVERAENDERT,
                                 policies.GRUND_POSTFACH_OHNE_SIGNATUR):
-        hinweis = f"{email} bekommt hier keinen {slot_name}. {GRUND_TEXT[entscheid['grund']]}"
+        hinweis = f"{email} bekommt hier keinen {slot_name}. {grund_text(entscheid['grund'])}"
     elif slot not in entscheid["zusatz"]:
         hinweis = (f"{email} bekommt hier keinen {slot_name} — in diesem Fall hängt das "
                    f"Gateway ihn nicht an (Einstellungen → Signatur: „Antworten in derselben "

@@ -190,7 +190,6 @@ def test_oof_anhang_signatur_und_banner(monkeypatch):
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: store.get(k, d))
     def fake_render(u, template_name=None, extra=None):
         return (f"<sig:{template_name}>", f"sig:{template_name}")
-    monkeypatch.setattr(signature_engine, "vorlage_da", lambda n: True)
     monkeypatch.setattr(signature_engine, "render", fake_render)
     h, t = abwesenheit._oof_anhang(UserData(custom={}), "a@x.example", {}, {"sig": True})
     assert "<sig:Sig>" in h and "<sig:Ban>" in h
@@ -204,7 +203,6 @@ def test_oof_anhang_disclaimer_nach_banner(monkeypatch):
              "TEMPLATE_POLICIES": {"sig": "Sig", "banner": "Ban", "disclaimer": "Disc"},
              "CUSTOM_POLICIES": [], "INTERNAL_GROUPS": {}}
     monkeypatch.setattr(settings_store, "get", lambda k, d=None: store.get(k, d))
-    monkeypatch.setattr(signature_engine, "vorlage_da", lambda n: True)
     monkeypatch.setattr(signature_engine, "render",
                         lambda u, template_name=None, extra=None: (f"<{template_name}>", template_name))
     h, t = abwesenheit._oof_anhang(UserData(custom={}), "a@x.example", {}, {"sig": True})
@@ -919,7 +917,6 @@ def test_aktive_postfaecher_email_und_guid(monkeypatch):
 def _anhang_umgebung(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "TEMPLATE_DIR", str(tmp_path))
     (tmp_path / "K.html").write_text("<p>OOF</p>", encoding="utf-8")
-    (tmp_path / "Ban.html").write_text("<p>Ban</p>", encoding="utf-8")
     (tmp_path / "K.txt").write_text("OOF", encoding="utf-8")
     signature_engine._reload_env()
     store = {"OOO_APPEND_SIGNATURE": True, "OOO_APPEND_BANNER": True,

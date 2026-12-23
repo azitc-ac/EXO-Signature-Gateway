@@ -5,6 +5,17 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.101 — 2026-12-23 — Falsche und missverständliche Texte berichtigt, Lesbarkeit im dunklen Design
+
+- Portal: Statt „Ende-zu-Ende-verschlüsselt“ steht dort jetzt „Verschlüsselt gespeichert, wird erst in Ihrem Browser entschlüsselt“. Den Schlüssel erzeugt das Gateway. Das Datum der Nachricht erscheint in deutscher Schreibweise.
+- S/MIME: Was bei einem fehlenden Empfängerzertifikat passiert, richtet sich im Text danach, ob das Portal eingeschaltet ist.
+- Quelle der Bausteine: Setzt weder Gateway noch Add-in einen Baustein ein, sagt die Rückfrage das. Bisher stand dort „nur noch vom Add-in“.
+- Vorschau: Die letzte Zeile der Signatur ist nicht mehr abgeschnitten. Die Begründung „keine Signatur“ nennt das eingestellte Schlüsselwort.
+- Übersicht: Das Diagramm „Heute empfangen“ sagt, dass es nur S/MIME-Mails zählt. Der Hinweis zur gesperrten Zugriffsrichtlinie führt zu den Postfächern.
+- Dunkles Design: Feldnamen im Baukasten und die Kopfzeile der Abwesenheitstabelle sind lesbar.
+
+**Zu tun:** Nichts.
+
 ## v1.17.100 — 2026-12-23 — Fehler in Oberfläche, Tagesbericht und Kampagnen behoben
 
 - Tagesbericht und Startmeldung kommen auch, wenn als Absender „Automatisch (erster Empfänger)“ eingestellt ist. Bisher blieben sie dann ohne Meldung aus.

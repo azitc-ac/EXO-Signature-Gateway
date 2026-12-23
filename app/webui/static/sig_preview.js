@@ -65,7 +65,9 @@ function sigVorschau(box, html) {
   rahmen.srcdoc =
     '<!doctype html><html><head><meta charset="utf-8">'
     + '<style>html,body{margin:0;padding:0;background:#fff;'
-    + 'font-family:Calibri,Arial,sans-serif;font-size:11pt}</style>'
+    + 'font-family:Calibri,Arial,sans-serif;font-size:11pt}'
+    // Eigener Block: Sonst ragt der Abstand des ersten Absatzes aus dem Rumpf, und die Höhe fällt zu klein aus.
+    + 'body{display:flow-root}</style>'
     + '</head><body>' + (html || '') + '</body></html>';
 
   box.innerHTML = '';

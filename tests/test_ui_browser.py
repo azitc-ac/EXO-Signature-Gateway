@@ -3808,6 +3808,17 @@ def test_zeitraum_je_zeile_datum_und_uhrzeit(browser, breite):
 
 # ── Links in Vorschauen: neuer Tab, Sandbox bleibt dicht ────────────────────
 
+def test_vorschau_zeigt_auch_die_letzte_zeile(seite):
+    """Beginnt die Vorlage mit einem Absatz, zählte dessen Außenabstand nicht zur Höhe: Die letzte Zeile war abgeschnitten."""
+    pg = seite("/richtlinienergebnis")
+    pg.evaluate("""() => { const b = document.createElement('div'); b.id = 'hoehenprobe'; document.body.appendChild(b);
+        sigVorschau(b, '<p style="margin:40px 0 0">Oben</p>' + '<p style="margin:0">Zeile</p>'.repeat(8)); }""")
+    pg.wait_for_function("() => parseInt(document.querySelector('#hoehenprobe iframe').style.height) > 60")
+    masse = pg.evaluate("""() => { const d = document.querySelector('#hoehenprobe iframe'); const p = d.contentDocument.body.lastElementChild;
+        return [p.getBoundingClientRect().bottom, d.clientHeight]; }""")
+    assert masse[0] <= masse[1], masse
+
+
 def test_vorschau_links_oeffnen_im_neuen_tab(seite):
     """Klick auf einen http-Link in der Vorschau öffnet einen neuen Tab (vorher:
     Navigation im Rahmen); ein javascript:-Link öffnet nichts und führt nichts aus.
@@ -3975,8 +3986,8 @@ def test_uebersicht_eingeklappt_und_diagramme(seite, monkeypatch):
     assert pg.text_content(f"{karte} .donut-summe") == "10"
     assert pg.inner_text(f'{karte} strong[data-teil="signatur"]') == "5"
     # empfangen: leerer Zustand statt leerer Torte
-    assert pg.locator('[data-diagramm="Heute empfangen"] svg').count() == 0
-    assert "keine S/MIME-Mail" in pg.inner_text('[data-diagramm="Heute empfangen"]')
+    assert pg.locator('[data-diagramm="Heute empfangen (nur S/MIME)"] svg').count() == 0
+    assert "keine S/MIME-Mail" in pg.inner_text('[data-diagramm="Heute empfangen (nur S/MIME)"]')
     # Klick auf ein Stück öffnet die Liste genau dieser Aktionen
     anfragen = []
     pg.route("**/api/audit/events*", lambda r: (anfragen.append(r.request.url),

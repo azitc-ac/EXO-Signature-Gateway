@@ -270,6 +270,7 @@ EDITOR_DARF: dict[str, str] = {
     "/api/templates/{name}/create":     "Vorlage anlegen",
     "/api/templates/{name}/duplicate":  "Vorlage kopieren",
     "/api/templates/{name}/rename":     "Vorlage umbenennen",
+    "/api/templates/{name}/verwendung": "wo die Vorlage benutzt wird, vor dem Löschen (Anzahl der Postfächer, keine Adressen)",
     "/api/templates/import/pruefen":    "Vorlagenpaket prüfen (schreibt nichts)",
     "/api/templates/import":            ("Vorlagen importieren — wer Vorlagen anlegen und "
                                          "überschreiben darf, darf sie auch aus einem Paket übernehmen"),

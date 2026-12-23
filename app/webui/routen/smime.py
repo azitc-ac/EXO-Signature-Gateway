@@ -224,6 +224,7 @@ async def smime_page_v2(request: Request, user: str = Depends(_require_admin)):
             # Empfaenger geht die Nachricht ueber das Portal, so als laege gar
             # kein Zertifikat vor.
             "wartende_certs": __import__("cert_wartestand").liste(),
+            "portal_an": bool(settings_store.get("SECURE_PORTAL_ENABLED")),
             # Altbestand ohne bekannten Aussteller (Nachprüfung v1.10.115) —
             # noch im Bestand, wird benutzt, bis der Administrator entscheidet.
             "durchsicht_certs": __import__("smime_harvest").durchsicht(),

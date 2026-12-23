@@ -128,8 +128,7 @@
     <a href="{{ bausteine.DOKU_URL }}" target="_blank" rel="noopener" id="bq-mehr" style="display:inline-block;margin-top:6px;color:#92400e;font-weight:700">Mehr dazu</a>
   </div>
   <div id="bq-rueckfrage" style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 12px;color:#92400e;font-size:13px;margin:12px 0 0" hidden role="alertdialog" aria-live="assertive">
-    <b id="bq-rueckfrage-namen">Nur noch vom Add-in?</b> Das Gateway fügt dann nichts mehr an. Mails, die das
-    Add-in nicht erreicht (siehe oben), gehen ohne diesen Baustein hinaus.
+    <b id="bq-rueckfrage-namen">Nur noch vom Add-in?</b> <span id="bq-rueckfrage-text"></span>
     <div class="actions" style="margin-top:8px">
       <button class="btn primary" type="button" id="bq-bestaetigen" onclick="bausteinquelleSpeichern(true)">Bestätigen</button>
       <button class="btn secondary" type="button" id="bq-abbrechen" onclick="bausteinquelleAbbrechen()">Abbrechen</button>
@@ -616,7 +615,12 @@ async function bausteinquelleSpeichern(bestaetigt) {
   const aus = _bqNeuAus();
   if (aus.length && !bestaetigt) {               // Rückfrage im Seitenelement, kein Browserfenster
     const namen = aus.map(b => _BQ_NAME[b]).join(', ');
-    document.getElementById('bq-rueckfrage-namen').textContent = namen + ' nur noch vom Add-in?';
+    // Setzt auch das Add-in den Baustein nicht, bleibt niemand übrig — dann nicht „nur noch vom Add-in“ sagen.
+    const ganzAus = aus.filter(b => !document.getElementById('bq-' + b + '-addin').checked).map(b => _BQ_NAME[b]).join(', ');
+    document.getElementById('bq-rueckfrage-namen').textContent = ganzAus ? ganzAus + ' ganz abschalten?' : namen + ' nur noch vom Add-in?';
+    document.getElementById('bq-rueckfrage-text').textContent = ganzAus
+      ? 'Dann setzt niemand ' + ganzAus + ' ein, auch nicht bei laufenden Kampagnen.' + (ganzAus !== namen ? ' Betroffen sind insgesamt: ' + namen + '.' : '')
+      : 'Das Gateway fügt dann nichts mehr an. Mails, die das Add-in nicht erreicht, gehen ohne diesen Baustein hinaus.';
     document.getElementById('bq-rueckfrage').hidden = false;
     document.getElementById('bq-bestaetigen').focus();
     return;

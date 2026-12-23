@@ -494,6 +494,7 @@
 }
 .prop-row { display:grid;grid-template-columns:110px 1fr;gap:8px;align-items:center;margin-bottom:8px;font-size:12px }
 .prop-row label { color:#555;font-size:12px }
+[data-theme="dark"] .prop-row label { color:#cbd5e1 }
 .prop-row input[type=text], .prop-row select, .prop-row textarea {
   padding:4px 6px;border:1px solid #d1d5db;border-radius:4px;font-size:12px;width:100%;box-sizing:border-box
 }
@@ -1264,7 +1265,7 @@ function buildBlockForm(b) {
       <strong>HTML-Code</strong> nehmen.</p>`;
   } else if (t === 'freetext') {
     rows += rowWeit('HTML', ta('html', b.html, true));
-    rows += `<p style="font-size:11px;color:#6b7280;margin:4px 0 0">Rohes HTML — für Disclaimer, Rechtliches, etc. Keine Jinja2-Variablen möglich.<br>
+    rows += `<p style="font-size:11px;color:#6b7280;margin:4px 0 0">Fertiges HTML, zum Beispiel für rechtliche Hinweise. Variablen werden ersetzt.<br>
       Für einfachen Text mit Fett/Farbe/Größe gibt es den Baustein <strong>Freitext</strong>.</p>`;
   } else if (t === 'two_col') {
     let ein = '';

@@ -113,7 +113,7 @@
         Für eine Sammelbestellung wird ein Bezugsweg benötigt, der ohne Zutun der
         Postfachinhaber bestellen kann — etwa die CASTLE Platform oder eine
         Zertifizierungsstelle aus dem Anbieterkatalog. Derzeit ist keiner
-        einsatzbereit; im Reiter „Erweitert" einrichten.
+        einsatzbereit. Richte ihn unter <a href="/settings/connect">Einstellungen → Anbindung &amp; Lizenzen</a> ein.
       </div>
       {% else %}
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
@@ -513,9 +513,9 @@
 <!-- ── Empfänger-Zertifikate (Verschlüsselung) ──────────────────────────────── -->
 <h2 style="margin-top:32px">Verschlüsselungs-Zertifikate (Empfänger)</h2>
 <p class="hint" style="margin-bottom:14px">
-  Öffentliche Zertifikate externer Empfänger für S/MIME-Verschlüsselung.
-  Mails mit dem konfigurierten Verschlüsselungs-Trigger (→ <a href="/settings/smime#signieren">Einstellungen → S/MIME</a>) im Betreff werden automatisch verschlüsselt, wenn ein Zertifikat vorhanden ist.
-  Fehlende Zertifikate führen zu einem NDR an den Absender.
+  Zertifikate externer Empfänger. Mails mit dem <a href="/settings/smime#signieren">Verschlüsselungs-Schlüsselwort</a> im Betreff werden damit verschlüsselt.
+  {% if portal_an %}Fehlt das Zertifikat, geht die Mail über das Portal.
+  {% else %}Fehlt das Zertifikat, bekommt der Absender eine Meldung, dass die Mail nicht zugestellt wurde. Alternative: das <a href="/settings/smime#portal">Portal einschalten</a>.{% endif %}
 </p>
 
 <div class="settings-card">
@@ -539,7 +539,7 @@
   <h3 style="margin-top:0;color:#92400e">Zertifikate, die auf Freigabe warten
     <span style="font-weight:400;font-size:13px">({{ wartende_certs|length }})</span></h3>
   <p class="hint" style="margin-bottom:14px">
-      Diese Zertifikate kamen aus eingehenden signierten Nachrichten, wurden aber nicht übernommen (Grund in der Spalte). Post an diese Empfänger geht über das Portal. Passt das Zertifikat nicht zur Absenderadresse, lässt es sich nur verwerfen. Im Zweifel beim Partner nachfragen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zertifikate-aus-post-nicht-übernommen" target="_blank" rel="noopener">Mehr dazu</a>
+      Aus eingehenden signierten Mails, noch nicht übernommen (Grund in der Spalte). {% if portal_an %}Verschlüsselte Post an diese Empfänger geht so lange über das Portal.{% else %}Verschlüsselte Post an diese Empfänger wird so lange nicht zugestellt.{% endif %} Passt es nicht zur Absenderadresse, lässt es sich nur verwerfen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zertifikate-aus-post-nicht-übernommen" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
   <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
   <table class="config-table" style="min-width:760px">
@@ -1192,10 +1192,10 @@ async function sammelStarten() {
     }
     const autoBestaetigen = (document.getElementById('sammel-autoconfirm') || {}).checked;
     frage += autoBestaetigen
-      ? '\n\nSie willigen als Administrator ein: Das Gateway liest die Postfächer ' +
+      ? '\n\nDu willigst als Administrator ein: Das Gateway liest die Postfächer ' +
         'und bestätigt im Namen der Inhaber bei der Zertifizierungsstelle. ' +
-        'Das wird je Postfach mit Ihrem Namen festgehalten.'
-      : '\n\nOhne Ihre Einwilligung wird jeder Postfachinhaber, der noch nicht ' +
+        'Das wird je Postfach mit deinem Namen festgehalten.'
+      : '\n\nOhne deine Einwilligung wird jeder Postfachinhaber, der noch nicht ' +
         'zugestimmt hat, per Mail gefragt; seine Bestellung startet nach der Zustimmung.';
     frage += '\n\nBereits erteilte Bestellungen lassen sich nicht zurücknehmen.';
     if (!confirm(frage)) return;

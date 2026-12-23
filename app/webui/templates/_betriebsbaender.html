@@ -168,7 +168,8 @@
     {% if _ooo_zg.zustimmung %}Die Berechtigung MailboxSettings.ReadWrite fehlt (Admin-Zustimmung).{% endif %}
     {% if _ooo_zg.ews %}Das Dienstkonto der lokalen Exchange darf
     {{ wort(_ooo_zg.ews, 'es', 'sie') }} nicht (Management Scope/ApplicationImpersonation).{% endif %}</span>
-  <a href="/abwesenheit" style="color:#92400e;font-weight:700;margin-left:auto">Zur Abwesenheit</a>
+  {% if _ooo_zg.richtlinie %}<a href="/mailboxes" style="color:#92400e;font-weight:700;margin-left:auto">Zu den Postfächern</a>
+  {% else %}<a href="/abwesenheit" style="color:#92400e;font-weight:700;margin-left:auto">Zur Abwesenheit</a>{% endif %}
 </div>
 {% endif %}
 {% set _takt = scheduler_steht() %}

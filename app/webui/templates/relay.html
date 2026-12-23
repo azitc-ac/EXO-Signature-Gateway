@@ -112,7 +112,7 @@
     <input type="text" id="lern-bereiche" data-meldung="lern-result" style="width:100%;margin-top:3px"
            placeholder="192.0.2.0/24  oder  198.51.100.10-198.51.100.20">
     <p class="hint" style="margin:5px 0 0">
-      Ein Netz oder eine Spanne; mehrere durch Komma getrennt. Ausserhalb des
+      Ein Netz oder eine Spanne; mehrere durch Komma getrennt. Außerhalb des
       Zeitfensters lässt dieser Bereich <strong>nichts</strong> durch — er ist keine
       Dauerfreigabe, sondern nur der Bereich, in dem gelernt werden darf.
     </p>
@@ -125,7 +125,7 @@
       </div>
       <label style="display:flex;gap:8px;align-items:center;cursor:pointer;padding-bottom:6px">
         <input type="checkbox" id="lern-extern">
-        <span style="font-size:13px">Gelernte Geräte dürfen auch nach aussen senden</span>
+        <span style="font-size:13px">Gelernte Geräte dürfen auch nach außen senden</span>
       </label>
     </div>
     <p class="hint" style="margin:5px 0 0">Höchstens 120 Minuten.</p>
@@ -684,7 +684,7 @@ function zeichneLernmodus(l) {
     'Läuft noch ' + anzahlText(min, 'Minute', 'Minuten');
   document.getElementById('lern-bereiche-aktiv').textContent =
     'Bereich: ' + (l.bereiche || []).join(', ')
-    + (l.extern_vorgabe ? ' · neue Geräte dürfen auch nach aussen'
+    + (l.extern_vorgabe ? ' · neue Geräte dürfen auch nach außen'
                         : ' · neue Geräte dürfen nur intern');
 }
 

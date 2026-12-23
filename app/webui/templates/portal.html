@@ -86,7 +86,7 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Se
   {% endif %}
   <div>
     <div class="title">{% if brand_name %}{{ brand_name }} — {% endif %}Verschlüsselte Nachricht</div>
-    <div class="subtitle">Ende-zu-Ende-verschlüsselt · Entschlüsselung erfolgt nur in Ihrem Browser</div>
+    <div class="subtitle">Verschlüsselt gespeichert · wird erst in Ihrem Browser entschlüsselt</div>
   </div>
 </div>
 <div class="wrap">
@@ -157,7 +157,7 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Se
     <div class="expiry-bar" id="expiry-bar"></div>
     <div class="footer">
       Gesichert durch EXO Signature Gateway ·
-      <span class="status-badge badge-enc">🔒 Ende-zu-Ende verschlüsselt</span>
+      <span class="status-badge badge-enc">🔒 Verschlüsselt gespeichert</span>
     </div>
   </div>
 </div>
@@ -373,10 +373,15 @@ async function loadMessage(){
       return '<div class="meta-row"><span class="meta-label">'+esc(label)+'</span>'
             +'<span class="meta-value">'+esc(val||'—')+'</span></div>';
     }
+    // Das Datum kommt roh aus der Kopfzeile der Mail; unlesbar bleibt es, wie es ist.
+    function datumText(roh){
+      var d = new Date(roh);
+      return isNaN(d) ? roh : d.toLocaleDateString('de-DE') + ', ' + d.toLocaleTimeString('de-DE', {hour:'2-digit',minute:'2-digit'});
+    }
     metaEl.innerHTML = metaRow('Von:', payload.from||meta.sender_email)
       + metaRow('An:', payload.to)
       + (payload.cc ? metaRow('Cc:', payload.cc) : '')
-      + metaRow('Datum:', payload.date);
+      + metaRow('Datum:', datumText(payload.date));
 
     document.getElementById('subject').textContent = payload.subject || meta.subject;
 
