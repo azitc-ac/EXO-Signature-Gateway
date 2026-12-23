@@ -279,6 +279,41 @@ def test_seite_filter_und_csv(web):
     assert c.get("/api/aenderungen").status_code == 401 and c.get("/api/aenderungen.csv").status_code == 401
 
 
+def test_vor_der_ersten_aenderung(web, tmp_path, monkeypatch):
+    """Die Datei entsteht mit dem ersten Eintrag. Bis dahin ist alles leer, nichts ein Fehler."""
+    c, _ = web
+    ap.einrichten(tmp_path / "gibt_es_noch_nicht.db")
+    assert "Änderungen" in c.get("/log/aenderungen").text
+    assert c.get("/api/aenderungen").json() == {"ok": True, "zeilen": [], "vor": 0}
+    assert c.get("/api/aenderungen.csv").text.strip().endswith("Anzahl")
+    assert ap.aufraeumen(365) == 0 and ap.luecke()["anzahl"] == 0 and not (tmp_path / "gibt_es_noch_nicht.db").exists()
+
+
+def test_backup_ohne_protokoll_und_zurueck_auf_ein_leeres_system(protokoll, tmp_path, monkeypatch):
+    import backup_manager
+    daten = tmp_path / "data"
+    daten.mkdir()
+    (tmp_path / "templates").mkdir()
+    monkeypatch.setattr(backup_manager, "DATA_DIR", daten)
+    monkeypatch.setattr(backup_manager, "TEMPLATE_DIR", tmp_path / "templates")
+    monkeypatch.setattr(settings_store, "init", lambda *a, **k: None)
+    (daten / "settings.json").write_text("{}")
+    ap.einrichten(daten / "aenderungen.db")
+
+    def sichern():
+        z = backup_manager.create_backup()
+        return z[0] if isinstance(z, tuple) else z
+    ohne = sichern()
+    ap.merke("Test", "erste Änderung")
+    mit = sichern()
+    r = backup_manager.restore_backup(ohne)
+    assert r["ok"] and r["warnings"] == [] and [z["was"] for z in protokoll()] == ["erste Änderung"]
+    (daten / "aenderungen.db").unlink()                       # neues System, noch ohne Eintrag
+    monkeypatch.setattr(ap, "_offen_fuer", "")
+    r = backup_manager.restore_backup(mit)
+    assert r["ok"] and r["warnings"] == [] and [z["was"] for z in protokoll()] == ["erste Änderung"]
+
+
 def test_blaettern_ohne_luecke(protokoll):
     for i in range(25):
         ap.merke("Test", f"n{i}")

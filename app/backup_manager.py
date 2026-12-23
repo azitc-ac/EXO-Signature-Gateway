@@ -540,7 +540,8 @@ def restore_backup(zip_bytes, auswahl: list[str] | None = None) -> dict:
                         settings_staged = staged
                         continue                        # kommt zuletzt, mit Zusammenführung
                     if rel == PROTOKOLL_DB:
-                        protokoll_staged = staged          # wird ergänzt, nie ersetzt
+                        # Wird ergänzt, nie ersetzt. Eigener Name: Die laufende Nummer bekäme sonst die nächste Datei.
+                        protokoll_staged = staged.rename(arbeit / "aenderungen.neu")
                         continue
                     plan.append((target, staged, True))
                     if rel == "auth.pfx":

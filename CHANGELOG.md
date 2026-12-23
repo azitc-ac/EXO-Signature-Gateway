@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.131 — 2026-12-23 — Backup einspielen: Einträge des Änderungsprotokolls kommen dazu
+
+- Beim Einspielen eines Backups wurden seine Einträge nicht ins Änderungsprotokoll übernommen, die Seite nannte dazu einen Hinweis. Vorhandene Einträge blieben erhalten. Jetzt kommen die fehlenden dazu, auch auf einem neuen System.
+
+**Zu tun:** Nichts.
+
 ## v1.17.130 — 2026-12-23 — Outlook classic: Banner einer beendeten Kampagne wird beim Versand getauscht
 
 - Outlook classic entfernt die Kennung eines Banners, der als Tabelle aufgebaut ist. Endete die Kampagne vor dem Senden, blieb ihr Banner deshalb in der Mail, oder ein zweiter kam dazu. Das Gateway findet ihn jetzt an seinem Inhalt und tauscht ihn gegen den aktuellen. Hat jemand hineingeschrieben, bleibt er stehen.
