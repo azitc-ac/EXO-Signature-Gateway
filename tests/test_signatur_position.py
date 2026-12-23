@@ -1,22 +1,24 @@
-"""In-process self-tests for the mail processing pipeline.
+"""Wo die Gateway-Signatur in Mails verschiedener Mailprogramme landet, und wann keine zweite dazukommt.
 
-Tests call mail_processor.inject() directly with synthetic MIME messages —
-no network, no Exchange credentials, no external services required.
-
-Each test checks that the gateway signature is placed in the correct position,
-or correctly skipped when a gateway sig is already present in the thread.
+Die Mails sind nachgebaut (Outlook, OWA, iOS Mail, verschachtelte Verläufe). Was in echter Post von den
+Marken übrig bleibt, prüft test_sig_thread.py.
 """
 
 from __future__ import annotations
 
 import email.mime.multipart
 import email.mime.text
+import sys
 import textwrap
-from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Optional
 
-import mail_processor
-import settings_store
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "app"))
+
+import mail_processor  # noqa: E402
+import settings_store  # noqa: E402
 
 # ── Test signature ─────────────────────────────────────────────────────────────
 _SIG_HTML = textwrap.dedent("""\
@@ -109,27 +111,16 @@ def _html_only(html: str) -> email.message.Message:
     return msg
 
 
-# ── Result type ────────────────────────────────────────────────────────────────
-
-@dataclass
-class TestResult:
-    name: str
-    passed: bool
-    detail: str
-    input_html: str = field(default="")
-    output_html: str = field(default="")
-
-
-# ── Active sig (set by run_all, used by every test via _run) ──────────────────
-_active_sig_html: str = _SIG_HTML
-_active_sig_txt: str = _SIG_TXT
-
-
 # ── Helpers ────────────────────────────────────────────────────────────────────
+
+@pytest.fixture(autouse=True)
+def vorgaben(monkeypatch):
+    monkeypatch.setattr(settings_store, "_data", dict(settings_store.DEFAULTS))
+
 
 def _run(msg: email.message.Message) -> tuple[email.message.Message, str]:
     """Inject and return (result_msg, output_html)."""
-    result = mail_processor.inject(msg, _active_sig_html, _active_sig_txt)
+    result = mail_processor.inject(msg, _SIG_HTML, _SIG_TXT)
     return result, mail_processor.extract_html(result) or ""
 
 
@@ -146,17 +137,17 @@ def _find(html: str, *fragments: str) -> Optional[int]:
     return None
 
 
-def _ok(name: str, detail: str, i: str = "", o: str = "") -> TestResult:
-    return TestResult(name, True, detail, i, o)
+def _ok(name: str, detail: str, i: str = "", o: str = "") -> None:
+    """Fall bestanden; die Angaben stehen nur zum Lesen da."""
 
 
-def _fail(name: str, detail: str, i: str = "", o: str = "") -> TestResult:
-    return TestResult(name, False, detail, i, o)
+def _fail(name: str, detail: str, i: str = "", o: str = "") -> None:
+    pytest.fail(f"{name}: {detail}\n--- Ergebnis\n{o}")
 
 
 # ── Individual tests ───────────────────────────────────────────────────────────
 
-def test_new_email() -> TestResult:
+def test_new_email() -> None:
     name = "Neue E-Mail (kein Zitat-Block)"
     html_in = (
         "<html><body>"
@@ -176,7 +167,7 @@ def test_new_email() -> TestResult:
     return _fail(name, f"Sig-Marker bei {sp} ist NACH </body> bei {body_pos}", html_in, html_out)
 
 
-def test_outlook_desktop_reply() -> TestResult:
+def test_outlook_desktop_reply() -> None:
     name = "Outlook Desktop Reply (Separator border:none + 1pt)"
     html_in = _outlook_html()
     _, html_out = _run(_multipart(html_in))
@@ -191,7 +182,7 @@ def test_outlook_desktop_reply() -> TestResult:
     return _fail(name, f"Sig bei {sp} ist NACH Separator bei {sep_pos}", html_in, html_out)
 
 
-def test_outlook_desktop_css_order() -> TestResult:
+def test_outlook_desktop_css_order() -> None:
     name = "Outlook Desktop: CSS-Properties in umgekehrter Reihenfolge"
     html_in = _outlook_html(separator=_OUTLOOK_SEP_REVERSED_CSS)
     _, html_out = _run(_multipart(html_in))
@@ -206,7 +197,7 @@ def test_outlook_desktop_css_order() -> TestResult:
     return _fail(name, f"Sig bei {sp} ist NACH Separator bei {sep_pos}", html_in, html_out)
 
 
-def test_owa_reply() -> TestResult:
+def test_owa_reply() -> None:
     name = "OWA Reply (divRplyFwdMsg)"
     html_in = (
         "<html><body>"
@@ -231,7 +222,7 @@ def test_owa_reply() -> TestResult:
     return _fail(name, f"Sig bei {sp} ist NACH divRplyFwdMsg bei {sep_pos}", html_in, html_out)
 
 
-def test_ios_mail_reply() -> TestResult:
+def test_ios_mail_reply() -> None:
     # Gemeint ist Apple Mail, nicht „iOS" als Ganzes: Outlook für iOS baut die
     # Antwort anders (eigenständiges <hr> vor `divRplyFwdMsg`, siehe
     # `test_owa_reply`) und setzt damit einen Trenner.
@@ -257,7 +248,7 @@ def test_ios_mail_reply() -> TestResult:
     return _fail(name, f"Sig bei {sp} ist NACH blockquote bei {bq_pos}", html_in, html_out)
 
 
-def test_nested_thread() -> TestResult:
+def test_nested_thread() -> None:
     """Verschachtelter Thread: innerer divRplyFwdMsg tief im Thread darf nicht gewinnen."""
     name = "Verschachtelter Thread (Sig vor äußerem Separator, nicht vor innerem)"
     html_in = (
@@ -286,7 +277,7 @@ def test_nested_thread() -> TestResult:
     return _fail(name, f"Sig bei {sp} ist NACH äußerem Separator bei {sep_pos}", html_in, html_out)
 
 
-def test_skip_on_marker() -> TestResult:
+def test_skip_on_marker() -> None:
     name = "SKIP: Gateway-Marker (<!-- exo-sig-start -->) im Thread"
     prev_sig = (
         mail_processor._SIG_MARKER_START
@@ -310,7 +301,7 @@ def test_skip_on_marker() -> TestResult:
     return _fail(name, f"Doppelte Injection! {count} Marker im Ergebnis", html_in, html_out)
 
 
-def test_skip_on_class_sentinel() -> TestResult:
+def test_skip_on_class_sentinel() -> None:
     name = "SKIP: Class-Sentinel (exo-gateway-sig) im Thread — iOS Mail Szenario"
     prev_sig_ios = f'<div class="{mail_processor._SIG_CLASS}">' + _SIG_HTML + "</div>"
     html_in = (
@@ -330,7 +321,7 @@ def test_skip_on_class_sentinel() -> TestResult:
     return _fail(name, f"Unerwarteter Zustand: marker={count}, class={class_count}", html_in, html_out)
 
 
-def test_no_false_skip_on_client_sig() -> TestResult:
+def test_no_false_skip_on_client_sig() -> None:
     name = "Kein falscher SKIP: Nur Outlook-Client-Sig, kein Gateway-Marker"
     html_in = (
         "<html><head></head><body>"
@@ -350,13 +341,9 @@ def test_no_false_skip_on_client_sig() -> TestResult:
     return _ok(name, f"Korrekt injiziert bei pos {sp} — kein falscher SKIP ✓", html_in, html_out)
 
 
-def test_client_sig_stripped() -> TestResult:
+def test_client_sig_stripped(monkeypatch) -> None:
     name = "Outlook-Desktop-Sig wird vor Injection gestrippt"
-    # Prüft die Desktop-Heuristik (WordSection); sie hängt an
-    # STRIP_CLIENT_SIGS_DESKTOP (Vorgabe aus). Ist sie nicht ausdrücklich an,
-    # gibt es nichts zu strippen — Test überspringen.
-    if settings_store.get("STRIP_CLIENT_SIGS_DESKTOP") is not True:
-        return TestResult(name, True, "STRIP_CLIENT_SIGS_DESKTOP aus — Test übersprungen")
+    monkeypatch.setitem(settings_store._data, "STRIP_CLIENT_SIGS_DESKTOP", True)     # Vorgabe aus
     html_in = _outlook_html(include_client_sig=True)
     _, html_out = _run(_multipart(html_in))
     sp = _sig_pos(html_out)
@@ -368,7 +355,7 @@ def test_client_sig_stripped() -> TestResult:
     return _ok(name, f"Gateway-Sig korrekt bei pos {sp}, Client-Sig gestrippt ✓", html_in, html_out)
 
 
-def test_outlook_separator_not_stripped() -> TestResult:
+def test_outlook_separator_not_stripped() -> None:
     name = "Outlook-Separator wird NICHT als Sig-Kandidat gestrippt"
     html_in = _outlook_html(include_client_sig=False)
     _, html_out = _run(_multipart(html_in))
@@ -383,95 +370,10 @@ def test_outlook_separator_not_stripped() -> TestResult:
     return _fail(name, f"Sig bei {sp} ist NACH Separator bei {sep_pos}", html_in, html_out)
 
 
-def test_class_sentinel_in_result() -> TestResult:
+def test_class_sentinel_in_result() -> None:
     name = 'Ergebnis enthält class="exo-gateway-sig" Wrapper'
     html_in = "<html><body><p>Test</p></body></html>"
     _, html_out = _run(_multipart(html_in))
     if f'class="{mail_processor._SIG_CLASS}"' in html_out:
         return _ok(name, 'class="exo-gateway-sig" Wrapper im Ergebnis vorhanden ✓', html_in, html_out)
     return _fail(name, 'class="exo-gateway-sig" fehlt — iOS Mail Sentinel nicht eingebaut', html_in, html_out)
-
-
-# ── Runner ─────────────────────────────────────────────────────────────────────
-
-def test_watchdog_heartbeat_recent() -> TestResult:
-    name = "Bypass-Wächter meldet sich (letzte 5 min)"
-    if settings_store.get("WATCHDOG_ENABLED") is not True:
-        return TestResult(name, True, "Wächter nicht eingerichtet — Test übersprungen")
-    from datetime import datetime, timezone
-    import waechter_register
-    watchers = waechter_register.liste()
-    if not watchers:
-        return TestResult(name, False, "Kein Wächter registriert — läuft der Wächter?")
-
-    def _alter(w) -> float | None:
-        try:
-            seen = datetime.strptime(w.get("last_seen", ""), "%Y-%m-%dT%H:%M:%SZ") \
-                .replace(tzinfo=timezone.utc)
-            return (datetime.now(timezone.utc) - seen).total_seconds()
-        except Exception:                                      # noqa: BLE001
-            return None
-
-    n = len(watchers)
-    still = [w.get("name") or w.get("id") for w in watchers
-             if (_alter(w) is None or _alter(w) > 300)]
-    if not still:
-        juengster = int(min(a for a in (_alter(w) for w in watchers) if a is not None))
-        return TestResult(name, True, f"{n} Wächter aktiv, jüngster vor {juengster} s ✓")
-    # Ein stiller Wächter unter mehreren ist ein Teilausfall — sichtbar machen,
-    # NICHT unter „läuft ja noch einer" verschwinden lassen.
-    return TestResult(name, False,
-                      f"{n} Wächter, still: {', '.join(still)} — läuft/laufen der/die?")
-
-
-_ALL_TESTS = [
-    test_new_email,
-    test_outlook_desktop_reply,
-    test_outlook_desktop_css_order,
-    test_owa_reply,
-    test_ios_mail_reply,
-    test_nested_thread,
-    test_skip_on_marker,
-    test_skip_on_class_sentinel,
-    test_no_false_skip_on_client_sig,
-    test_client_sig_stripped,
-    test_outlook_separator_not_stripped,
-    test_class_sentinel_in_result,
-    test_watchdog_heartbeat_recent,
-]
-
-
-def run_all(sig_html: str | None = None, sig_txt: str | None = None) -> dict:
-    global _active_sig_html, _active_sig_txt
-    _active_sig_html = sig_html if sig_html is not None else _SIG_HTML
-    _active_sig_txt  = sig_txt  if sig_txt  is not None else _SIG_TXT
-    using_real_sig = sig_html is not None
-    try:
-        results = []
-        for fn in _ALL_TESTS:
-            try:
-                r = fn()
-            except Exception as exc:
-                r = TestResult(name=fn.__name__, passed=False, detail=f"Exception: {exc}")
-            results.append(r)
-    finally:
-        _active_sig_html = _SIG_HTML
-        _active_sig_txt  = _SIG_TXT
-
-    passed = sum(1 for r in results if r.passed)
-    return {
-        "total": len(results),
-        "passed": passed,
-        "failed": len(results) - passed,
-        "using_real_sig": using_real_sig,
-        "results": [
-            {
-                "name": r.name,
-                "passed": r.passed,
-                "detail": r.detail,
-                "input_html": r.input_html,
-                "output_html": r.output_html,
-            }
-            for r in results
-        ],
-    }

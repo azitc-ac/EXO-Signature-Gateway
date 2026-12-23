@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.116 — 2026-12-23 — Seite „Diagnose“ aufgeräumt
+
+- Die Seite „Debug“ heißt jetzt „Diagnose“ und ist verlinkt: Einstellungen → Betrieb, mit eingeschalteten „Erweiterten Einstellungen“. Zuerst steht dort die Aufzeichnung von Mails.
+- Der Proxy für Zertifizierungsstellen steht unter Einstellungen → S/MIME, ebenfalls unter „Erweiterte Einstellungen“. Ein Knopf speichert und prüft die Verbindung.
+- Das Labor zu ausgehenden Kopfzeilen und der Selbsttest der Signaturverarbeitung sind entfallen. Die Einstellung „Mailformat für castle.cloud“ aus dem Labor bleibt unter „Diagnose“.
+
+**Zu tun:** Nichts.
+
 ## v1.17.115 — 2026-12-23 — Einstellungen neu geordnet
 
 - Die Reiter heißen jetzt Allgemein, Signatur, S/MIME, Mailfluss, Lizenz & Konto, Betrieb und Einrichtung. Mit „Hybrid-Nutzer einbeziehen“ kommt „Exchange lokal“ dazu, mit allem für einen Exchange-Server im eigenen Haus. Den Haken findest du unter Mailfluss.

@@ -1,7 +1,7 @@
 """Links in HTML-Vorschauen öffnen in einem neuen Tab — ohne die Sandbox aufzuweichen.
 
 Ein Klick auf einen Link in einer Vorschau (Signatur, Banner, Disclaimer,
-Abwesenheit, Warteschlange, Selbsttest, Portal, Notbetrieb) darf die Seite
+Abwesenheit, Warteschlange, Portal, Notbetrieb) darf die Seite
 nicht IM Rahmen öffnen. Deshalb:
 
 * Rahmen mit gleichem Ursprung (`allow-same-origin`): `VORSCHAU_SANDBOX` und
@@ -91,7 +91,7 @@ def test_jeder_rahmen_folgt_einem_der_beiden_wege():
             tag = next((t for t in _iframe_tags(text) if f'id="{ziel}"' in t), "")
             if HANDLER not in tag:
                 befunde.append(f"{p.name}: srcdoc an #{ziel} ohne vorschauLinksNeuerTab")
-    assert gesehen >= 8, f"nur {gesehen} Rahmen gefunden (Stand v1.12.175: 8) — Suchmuster veraltet?"
+    assert gesehen >= 6, f"nur {gesehen} Rahmen gefunden (Stand v1.17.116: 6) — Suchmuster veraltet?"
     assert not befunde, "\n".join(befunde)
 
 

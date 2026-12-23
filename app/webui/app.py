@@ -1087,8 +1087,8 @@ async def config_view(request: Request, user: str = Depends(_require_admin)):
 
 
 def _betrieb_debug_context() -> dict:
-    """Gemeinsamer Kontext für Einstellungen → Betrieb und die link-lose
-    Debug-Seite (/debug) — beide teilen sich denselben Template-Baukasten."""
+    """Gemeinsamer Kontext für Einstellungen → Betrieb und die Seite
+    „Diagnose“ (/debug) — beide teilen sich denselben Template-Baukasten."""
     import hub_client
     return {"s": settings_store.public_view(),
             "gateway_name": _gateway_name(),
@@ -1114,8 +1114,8 @@ async def advanced_weiterleitung(user: str = Depends(_require_admin)):
     return RedirectResponse("/settings/betrieb", status_code=307)
 
 
-# /debug: link-lose Diagnoseseite — bewusst NICHT im Menü, nur direkt per URL
-# erreichbar (Selbsttest, Postfach-Health-Rohdaten, Observatory, ACME-Reset/-Proxy).
+# /debug: Seite „Diagnose“ (Aufzeichnung, Rohdaten der Postfachprüfung, ACME-Konto, Remote Domain) —
+# nicht im Menü, verlinkt unter Einstellungen → Betrieb → Erweiterte Einstellungen.
 @app.get("/debug", response_class=HTMLResponse)
 async def debug_page(request: Request, user: str = Depends(_require_admin)):
     ctx = _betrieb_debug_context()
@@ -1390,7 +1390,6 @@ async def api_config_import(
 # ── MIME Observatory ──────────────────────────────────────────────────────────
 
 @app.get("/api/debug/aufzeichnung")
-@app.get("/api/test/acme-capture")        # alter Pfad des Debug-Tabs, gleiche Antwort
 async def api_aufzeichnung_get(user: str = Depends(_require_admin)):
     """Stand und aufgezeichnete Mails (nur Admin). Jeder Abruf wird protokolliert — ohne Inhalt."""
     import mime_observatory as _obs
@@ -1413,129 +1412,12 @@ async def api_aufzeichnung_start(request: Request, user: str = Depends(_require_
 
 
 @app.delete("/api/debug/aufzeichnung")
-@app.delete("/api/test/acme-capture")
 async def api_aufzeichnung_ende(user: str = Depends(_require_admin)):
     """Beenden und den Puffer leeren."""
     import mime_observatory as _obs
     _obs.beenden(leeren=True)
     log.info("Debug-Aufzeichnung beendet und geleert von %s", user)
     return JSONResponse({"ok": True, "stand": _obs.stand()})
-
-
-@app.post("/api/test/send-graph-acme")
-async def api_send_graph_acme(request: Request, user: str = Depends(_require_admin)):
-    """Send a fake ACME-style reply via Graph API so we can observe what Exchange adds.
-
-    The subject uses the 'Re: ACME: TEST-' prefix which triggers the MIME
-    Observatory capture when the mail arrives at our gateway outbound connector.
-    """
-    import mime_observatory as _obs
-    if not _obs.aktiv():
-        return JSONResponse({"ok": False, "error": "Die Aufzeichnung läuft nicht — erst starten."},
-                            status_code=409)
-    data = await request.json()
-    from_email = (data.get("from_email") or "").strip().lower()
-    to_email   = (data.get("to_email") or "acme@castle.cloud").strip().lower()
-    label      = (data.get("label") or "graph-default").strip()
-
-    if not from_email:
-        raise HTTPException(400, "from_email ist erforderlich")
-
-    import uuid, base64 as _b64, email.message, email.policy, email.utils, time as _time
-    import graph_reinject as _gr
-
-    test_id = uuid.uuid4().hex[:8]
-    subject = f"Re: ACME: TEST-{test_id}"
-    digest  = _b64.urlsafe_b64encode(b"TEST-FAKE-DIGEST-" + test_id.encode()).rstrip(b"=").decode()
-
-    body_text = (
-        "-----BEGIN ACME RESPONSE-----\r\n"
-        f"{digest}\r\n"
-        "-----END ACME RESPONSE-----\r\n"
-    )
-
-    mime = email.message.EmailMessage()
-    mime["From"]           = from_email
-    mime["To"]             = to_email
-    mime["Subject"]        = subject
-    mime["Date"]           = email.utils.formatdate(localtime=False)
-    mime["Message-ID"]     = email.utils.make_msgid(domain=from_email.split("@", 1)[-1])
-    mime["Auto-Submitted"] = "auto-generated"
-    mime["X-ACME-Observatory"] = label
-    mime.set_content(body_text, subtype="plain", charset="us-ascii")
-    # SMTP policy ensures CRLF line endings — Exchange rejects bare-LF MIME on relay
-    import mime_policy
-    raw_mime = mime.as_bytes(policy=mime_policy.SMTP_REINJECT)
-
-    import asyncio as _asyncio
-    ok = await _asyncio.get_event_loop().run_in_executor(
-        None, _gr.send_via_graph_mime, from_email, [to_email], raw_mime
-    )
-
-    log.info("Graph ACME test sent from=%s to=%s label=%s id=%s ok=%s",
-             from_email, to_email, label, test_id, ok)
-    return JSONResponse({
-        "ok": ok,
-        "test_id": test_id,
-        "subject": subject,
-        "label": label,
-        "note": "Mail sent via Graph API. Wait ~15s, then check /api/test/acme-capture for what Exchange delivered to the gateway.",
-    })
-
-
-# ── Mail-Processor Self-Tests ─────────────────────────────────────────────────
-
-@app.get("/api/test/mail-processor/options")
-async def api_test_mail_processor_options(user: str = Depends(_require_admin)):
-    """Return available templates and configured mailbox emails for the self-test UI."""
-    import os
-    templates = []
-    try:
-        for f in sorted(os.listdir(config.TEMPLATE_DIR)):
-            if f.endswith(".html") and not f.endswith(".bak"):
-                templates.append(f[:-5])
-    except Exception:
-        pass
-    import mailbox_match
-    mailbox_cfg = settings_store.get("MAILBOX_CONFIG") or {}
-    emails = sorted(mailbox_match.configured_addresses(mailbox_cfg))
-    return JSONResponse({"templates": templates, "emails": emails})
-
-
-@app.post("/api/test/mail-processor")
-async def api_test_mail_processor(request: Request, user: str = Depends(_require_admin)):
-    """Run in-process self-tests for mail_processor.inject().
-
-    Accepts optional JSON body {"template": "...", "email": "..."}.
-    When both are given the real rendered signature is used instead of the
-    built-in test signature.
-    """
-    import self_test as _st
-    import asyncio
-    import signature_engine
-    from graph_client import get_user
-
-    sig_html = sig_txt = None
-    try:
-        body = await request.json()
-        template = (body.get("template") or "").strip() or None
-        email = (body.get("email") or "").strip() or None
-        if template or email:
-            ud = await get_user(email) if email else __import__("graph_client").UserData(mail="test@example.com")
-            sig_html, sig_txt = signature_engine.render(ud, template)
-    except Exception:
-        pass  # malformed body or graph error → fall back to test sig
-
-    loop = asyncio.get_event_loop()
-    result = await loop.run_in_executor(None, lambda: _st.run_all(sig_html, sig_txt))
-    return JSONResponse(result)
-
-
-
-
-
-
-
 
 
 # ── ACME Reply Method ─────────────────────────────────────────────────────────

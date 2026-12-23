@@ -1,0 +1,45 @@
+{# Einbindbare Karte „Proxy für die Zertifizierungsstelle“. #}
+<div data-adv="einstellungen" style="display:none">
+<div class="wizard-step" id="acme-proxy" style="border-color:#78716c22;margin-bottom:20px">
+  <div class="step-header">
+    <span class="step-badge" style="background:#0369a1;font-size:10px">ACME</span>
+    <span class="step-title">Proxy für die Zertifizierungsstelle (ACME)
+      <span style="font-weight:400;font-size:12px;color:#57534e"> — optional, leer = Direktverbindung</span>
+    </span>
+  </div>
+  <div class="step-body">
+    <div class="settings-row">
+      <label for="acme-proxy-input">Adresse des Proxys</label>
+      <div class="settings-control"><input type="text" id="acme-proxy-input" placeholder="http://proxy.example.com:8080" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+    </div>
+    <p class="hint" style="margin:0 0 10px">Nur nötig, wenn das Gateway Zertifizierungsstellen (ACME) bloß über einen Proxy erreicht. Alles andere läuft weiter direkt. Mit Anmeldung: <code>http://name:kennwort@proxy.example.com:8080</code></p>
+    <div class="actions" style="margin-bottom:10px">
+      <button id="acme-proxy-btn" data-wache="acme-proxy-input" data-wache-label="Proxy für die Zertifizierungsstelle" class="btn secondary" onclick="acmeProxySave()">Speichern und testen</button>
+    </div>
+    <div id="acme-proxy-result" style="display:none;margin-top:10px"></div>
+  </div>
+</div>
+</div>
+
+<script>
+async function acmeProxyLoad() {
+  const d = await getJSON('/api/acme/http-proxy');
+  if (!d.ok) return;
+  document.getElementById('acme-proxy-input').value = d.proxy || '';
+  wacheNeuMessen('acme-proxy-btn');
+}
+
+async function acmeProxySave() {
+  const ok = await knopfAktion('acme-proxy-btn', 'Teste Verbindung…', async () => {
+    const result = document.getElementById('acme-proxy-result');
+    const d = await postJSON('/api/acme/http-proxy', {proxy: feldWert('acme-proxy-input')});
+    if (!d.ok) { showAlert(result, 'error', 'Nicht gespeichert: ' + esc(errText(d))); return false; }
+    const t = await sendJSON('POST', '/api/acme/http-proxy/test');
+    showAlert(result, t.ok ? 'success' : 'error', 'Gespeichert. ' + esc(t.ok ? t.message : errText(t)));
+    return true;
+  });
+  if (ok) wacheNeuMessen('acme-proxy-btn');   // erst danach: knopfAktion gibt den Knopf am Ende frei
+}
+
+document.addEventListener('DOMContentLoaded', acmeProxyLoad);
+</script>

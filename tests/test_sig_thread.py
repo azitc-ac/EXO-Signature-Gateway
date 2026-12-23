@@ -2,7 +2,7 @@
 
 WARUM DIESE TESTS ANDERS GEBAUT SIND
 ------------------------------------
-Der Selbsttest `app/self_test.py` prüft dieselbe Fachlichkeit an MIME, das er
+`test_signatur_position.py` prüft dieselbe Fachlichkeit an MIME, das er
 sich selbst zusammensetzt — mitsamt den Gateway-Markern. Das genügt nicht:
 Die Marker, die er einbaut, kommen in echter Post nicht an; die Erkennung
 muss ohne sie greifen.

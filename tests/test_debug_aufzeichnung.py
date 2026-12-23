@@ -168,7 +168,6 @@ def admin(monkeypatch):
 def test_routen_start_abruf_ende(admin, caplog):
     import logging
     assert admin.post("/api/debug/aufzeichnung", json={"filter": {}}).status_code == 400
-    assert admin.post("/api/test/send-graph-acme", json={"from_email": "a@x.example"}).status_code == 409
     r = admin.post("/api/debug/aufzeichnung", json={"filter": {"betreff": "geheim"}, "minuten": 15})
     assert r.status_code == 200 and r.json()["stand"]["aktiv"]
     obs.eingang(b"Message-ID: <r1@x>\r\nSubject: geheim\r\n\r\nInhalt")
@@ -177,7 +176,6 @@ def test_routen_start_abruf_ende(admin, caplog):
     assert d["captures"] and "Inhalt" in d["captures"][0]["raw"]
     assert any("abgerufen" in m and "Inhalt" not in m and "geheim" not in m for m in caplog.messages), \
         "der Abruf wird ohne Inhalt protokolliert"
-    assert admin.get("/api/test/acme-capture").json()["captures"], "alter Pfad bleibt als Alias"
     assert admin.delete("/api/debug/aufzeichnung").json()["ok"]
     assert obs.get_captures() == [] and not obs.aktiv()
 

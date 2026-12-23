@@ -121,7 +121,7 @@ SEITEN = [
     ("/settings/betrieb",    "logging-btn"),
     ("/log/warteschlange",   "held-mails-table"),
     ("/log/dmarc",           "dmarc-befunde-body"),
-    ("/debug",               "acme-proxy-input"),
+    ("/debug",               "aufz-start-btn"),
     ("/settings/betrieb",    "backup-dl-btn"),
     ("/auth/login",          "Anmeld"),
 ]

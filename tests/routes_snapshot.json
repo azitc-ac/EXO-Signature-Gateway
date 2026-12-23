@@ -2681,41 +2681,6 @@
     "name": "api_test_mail"
   },
   {
-    "pfad": "/api/test/acme-capture",
-    "methoden": [
-      "DELETE"
-    ],
-    "name": "api_aufzeichnung_ende"
-  },
-  {
-    "pfad": "/api/test/acme-capture",
-    "methoden": [
-      "GET"
-    ],
-    "name": "api_aufzeichnung_get"
-  },
-  {
-    "pfad": "/api/test/mail-processor",
-    "methoden": [
-      "POST"
-    ],
-    "name": "api_test_mail_processor"
-  },
-  {
-    "pfad": "/api/test/mail-processor/options",
-    "methoden": [
-      "GET"
-    ],
-    "name": "api_test_mail_processor_options"
-  },
-  {
-    "pfad": "/api/test/send-graph-acme",
-    "methoden": [
-      "POST"
-    ],
-    "name": "api_send_graph_acme"
-  },
-  {
     "pfad": "/api/usermails",
     "methoden": [
       "GET"

@@ -18,7 +18,7 @@
  * ------------------------
  * Ein Klick auf einen Link der Vorschau würde die Seite IM Rahmen öffnen. Er
  * geht deshalb in einen neuen Tab — für ALLE Vorschauen mit gleichem Ursprung über
- * `vorschauLinksNeuerTab()` und `VORSCHAU_SANDBOX` (Warteschlange, Selbsttest,
+ * `vorschauLinksNeuerTab()` und `VORSCHAU_SANDBOX` (Warteschlange,
  * Portal laden diese Datei dafür mit). Die Vorlage selbst bleibt unverändert;
  * umgeschrieben wird nur das angezeigte Dokument.
  *
