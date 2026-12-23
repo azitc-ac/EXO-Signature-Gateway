@@ -3330,6 +3330,29 @@ def test_statische_gruppe_mitglieder_ueber_personenauswahl(seite):
     pg.context.close()
 
 
+@pytest.mark.parametrize("fenster", ["members", "vars"])
+def test_gruppenfenster_nennt_den_grund_und_behaelt_nichts_im_puffer(seite, fenster):
+    """Scheitert das Speichern: Grund im Fenster (kein alert), Fenster bleibt offen, und „Abbrechen“ verwirft
+    die Änderung wirklich — sonst nähme sie der nächste Speichervorgang mit."""
+    pg = seite("/mailboxes")
+    pg.wait_for_load_state("networkidle")
+    dialoge = []
+    pg.on("dialog", lambda d: (dialoge.append(d.message), d.dismiss()))
+    pg.evaluate("""f => {
+      _groups = {Vertrieb: ['g-1']}; _groupVars = {}; _customVarNames = ['Vertreter'];
+      _dynGroups = {};
+      postJSON = async () => ({ok: false, error: 'Platte voll'});
+      const b = document.createElement('button'); b.dataset.group = 'Vertrieb';
+      if (f === 'members') { openMembersModal(b); _memberArbeit.push('g-2'); }
+      else { openVarsModal(b); document.getElementById('vars-modal-list').innerHTML =
+        '<div class="vars-row"><input class="vars-name" value="Vertreter"><input class="vars-wert" value="Max"></div>'; } }""", fenster)
+    pg.locator(f"#{fenster}-modal-overlay button", has_text="Speichern").click()
+    pg.wait_for_function("f => document.getElementById(f + '-save-result').textContent.includes('Platte voll')", arg=fenster)
+    assert pg.is_visible(f"#{fenster}-modal-overlay") and dialoge == []
+    assert pg.evaluate("[_groups, _groupVars]") == [{"Vertrieb": ["g-1"]}, {}]
+    pg.context.close()
+
+
 def test_einstellungen_empfaenger_ueber_personenauswahl(seite):
     pg = seite("/settings", breite=393)
     pg.wait_for_load_state("networkidle")

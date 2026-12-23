@@ -60,7 +60,7 @@ def test_ersetzen_der_addin_signatur_raeumt_bilder_mit_auf():
     import types
     orig = mail_processor._addin_block_entfernen
     try:
-        mail_processor._addin_block_entfernen = lambda html: html.replace(
+        mail_processor._addin_block_entfernen = lambda html, vorlage_html="": html.replace(
             '<p>alt</p><img src="cid:gwsig-aaa.png">', "")
         mail_processor.addin_signatur_entfernen(m)
     finally:

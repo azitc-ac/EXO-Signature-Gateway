@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.126 — 2026-12-23 — Von Hand gewählte Signatur bleibt beim Empfängerwechsel
+
+- Hast du im Aufgabenbereich eine Signatur gewählt und wechselst danach die Empfänger, bleibt sie jetzt auch dann stehen, wenn für interne Empfänger eine andere vorgesehen ist. Nur Banner und Disclaimer richten sich nach den Empfängern. Das gilt auch bei der Prüfung vor dem Senden.
+- Eine interne Signatur ersetzt das Gateway beim Versand an externe Empfänger weiterhin. Hat jemand in die Signatur hineingeschrieben, bleibt dieser Text jetzt in der Mail, als schlichter Absatz an derselben Stelle. Bisher ging er dabei verloren.
+- Gruppen: Lassen sich Mitglieder oder Variablen nicht speichern, steht der Grund jetzt im Fenster. „Abbrechen“ verwirft die Änderung dann wirklich; bisher ging sie beim nächsten Speichern doch mit.
+
+**Zu tun:** Outlook classic nach dem Update ganz beenden und neu starten, damit es den neuen Add-in-Code lädt.
+
 ## v1.17.125 — 2026-12-23 — Outlook-Add-in: eigener Text in der Signatur bleibt beim Empfängerwechsel
 
 - Hat deine interne Signatur eine andere Vorlage als die für externe Empfänger, ersetzte das Add-in beim Wechsel der Empfänger den ganzen Signaturblock. Text, den jemand hineingeschrieben hatte, ging dabei verloren, und eine gelöschte Signatur kam zurück. Jetzt wechselt das Add-in nur, solange die Signatur unverändert im Entwurf steht. Das gilt auch beim Wechsel des Absenders, bei wieder geöffneten Entwürfen und bei der Prüfung vor dem Senden.

@@ -485,10 +485,10 @@
       return holen('');
     }).then(function (d) {
       if (!d || stopp()) return null;
-      var andere = !!(d.html && d.vorlage_kennung && kopf.vorlage && d.vorlage_kennung !== kopf.vorlage);
+      var andere = !!(!kopf.hand && d.html && d.vorlage_kennung && kopf.vorlage && d.vorlage_kennung !== kopf.vorlage);
       // Signatur wie gehabt: Stimmen Banner und Disclaimer noch?
       var alt = ExoAnmeldung.block.angabe(kopf.wert, 'stand'), neu = ExoAnmeldung.block.angabe(d.kennzeichen, 'stand');
-      if (!andere && (!alt || !neu || alt === neu || (d.vorlage_kennung || '') !== kopf.vorlage)) return null;
+      if (!andere && (!alt || !neu || alt === neu || (!kopf.hand && (d.vorlage_kennung || '') !== kopf.vorlage))) return null;
       return ExoAnmeldung.block.unveraendert(item, ExoAnmeldung.block.angabe(kopf.wert, 'block'), false).then(function (ja) {
         if (!ja) {
           diagnose('Schlusspr\u00fcfung: ' + (andere ? 'Die Signatur passt' : 'Banner oder Disclaimer passen')
@@ -500,7 +500,7 @@
           if (stopp()) return null;
           // Bestand der Block nur aus Banner/Disclaimer und gilt keiner mehr, kommt er heraus.
           if (!n.html && !kopf.vorlage) n = { html: '<span></span>', kennzeichen: n.kennzeichen };
-          return n.html ? setzen(n, kopf.vorlage) : null;
+          return n.html ? setzen(n, kopf.hand && d.vorlage_kennung || kopf.vorlage) : null;
         });
       });
     });

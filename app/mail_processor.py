@@ -243,11 +243,33 @@ def _addin_block_spanne(html: str) -> tuple[int, int] | None:
     return _div_spanne(html, m)
 
 
-def _addin_block_entfernen(html: str) -> str | None:
+def _fremde_zeilen(block_html: str, vorlage_html: str) -> str:
+    """Zeilen in der Signatur, die nicht aus ihrer Vorlage stammen — jemand hat sie hineingeschrieben.
+    Als schlichte Absätze ("" = keine). Verglichen werden nur Buchstaben und Ziffern gegen den ganzen Text
+    der Vorlage: Clients brechen anders um und ziehen Zellen zusammen. Steht die Vorlage nicht zu 80 % darin
+    (etwa inzwischen geändert), ist eigener Text nicht zu unterscheiden: dann ""."""
+    import html as _html
+
+    def nur_zeichen(t: str) -> str:
+        return "".join(z for z in t if z.isalnum()).casefold()
+    if not ist_vorlage(block_html, vorlage_html, ""):
+        return ""
+    bekannt = nur_zeichen(_klartext(vorlage_html))
+    zeilen = (_klartext(z) for z in _ZEILENENDE_RE.sub("\n", block_html).split("\n"))
+    return "".join(f"<p>{_html.escape(z)}</p>" for z in zeilen if nur_zeichen(z) and nur_zeichen(z) not in bekannt)
+
+
+def _addin_block_entfernen(html: str, vorlage_html: str = "") -> str | None:
     """Die Signatur des Add-ins aus dem Verfassenbereich entfernen (`None` =
-    keine gefunden) — Spanne aus `_addin_block_spanne`."""
+    keine gefunden) — Spanne aus `_addin_block_spanne`. Mit `vorlage_html` bleibt
+    stehen, was jemand in die Signatur geschrieben hat (`_fremde_zeilen`)."""
     spanne = _addin_block_spanne(html)
-    return None if spanne is None else html[:spanne[0]] + html[spanne[1]:]
+    if spanne is None:
+        return None
+    rest = _fremde_zeilen(html[spanne[0]:spanne[1]], vorlage_html) if vorlage_html else ""
+    if rest:
+        log.info("SIGNATUR: eigener Text in der ersetzten Signatur bleibt in der Mail")
+    return html[:spanne[0]] + rest + html[spanne[1]:]
 
 
 def addin_signatur_html(msg: email.message.Message) -> str:
@@ -424,10 +446,11 @@ def traegt_vorlage(block_html: str, vorlage_html: str, neutral_html: str) -> boo
     return len(block & eigen) / len(eigen) >= 0.8
 
 
-def addin_signatur_entfernen(msg: email.message.Message) -> bool:
+def addin_signatur_entfernen(msg: email.message.Message, vorlage_html: str = "") -> bool:
     """Signatur des Verfassen-Add-ins aus allen HTML-Teilen entfernen, damit
     das Gateway seine eigene Entscheidung einsetzen kann
     (ANTWORT_LETZTES_WORT=gateway). True = entfernt und keine mehr übrig.
+    `vorlage_html`: die Signatur, wie das Add-in sie gesetzt hat; Text darüber hinaus bleibt.
 
     Der Textteil bleibt unberührt: Wie Outlook die Signatur dort abbildet, ist
     nicht festgelegt, und Raten wäre schlimmer als eine doppelte Zeile, die
@@ -441,7 +464,7 @@ def addin_signatur_entfernen(msg: email.message.Message) -> bool:
         if roh is None:
             continue
         html = roh.decode(zeichensatz, errors="replace")
-        neu = _addin_block_entfernen(html)
+        neu = _addin_block_entfernen(html, vorlage_html)
         if neu is not None:
             _set_part_payload(teil, neu, zeichensatz)
             entfernt = True

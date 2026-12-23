@@ -24,6 +24,7 @@ AB_VERSION = (1, 10, 80)
 
 # „Zu tun“ jenseits von „nichts“, das keine Aufgabe tragen KANN — mit Grund.
 OHNE_AUFGABE: dict[str, str] = {
+    "1.17.126": "wie 1.17.125",
     "1.17.125": "Neustart des klassischen Outlook beim Anwender; Clients mit altem Add-in-Code meldet Einstellungen → Signatur schon von selbst",
     "1.17.122": "deckt die bestehende Aufgabe „notbetrieb-bereit“ ab: Die Bereitschaft nennt jedes lokale Ziel, dessen Weg noch nie geprüft wurde",
     "1.17.113": "Neustart des klassischen Outlook beim Anwender; Clients mit altem Add-in-Code meldet Einstellungen → Signatur schon von selbst",

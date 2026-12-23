@@ -285,14 +285,15 @@
   //  - Andere Signaturvorlage, andere Zusätze oder anderes Postfach: neu setzen — aber nur, wenn der Block im
   //    Entwurf noch so dasteht, wie er eingesetzt wurde. Hat jemand hineingeschrieben oder ihn gelöscht,
   //    bleibt der Entwurf, wie er ist; Leiste und Protokoll nennen den Grund.
-  //  - Von Hand gewählte Signatur: Sie bleibt bei gleicher Vorlage der Richtlinie, nur Banner und Disclaimer
-  //    wechseln (`nochmal` holt sie).
+  //  - Von Hand gewählte Signatur: Sie bleibt, auch wenn die Richtlinie jetzt eine andere nennt; nur Banner und
+  //    Disclaimer wechseln (`nochmal` holt sie). Steht sie dem neuen Absender nicht zu, gilt die Richtlinie. Eine
+  //    interne Signatur geht auch so nicht nach außen: Das Gateway ersetzt sie beim Versand.
   function wechselPruefen(item, sig, alt, nochmal, protokoll) {
     return ExoAnmeldung.block.lesen(item, EXO_VERFASSEN).then(function (k) {
       alt = alt || { v: '', k: '', leer: true };
       var vorher = k.wert || alt.k, abdruck = ExoAnmeldung.block.angabe(vorher, 'block');
       // Ohne Merker (wieder geöffneter Entwurf, Client ohne sessionData) sagt der Kopf, welche Vorlage gesetzt ist.
-      var gleich = alt.leer ? !!abdruck && k.vorlage === sig.kennung : alt.v === sig.vorlage;
+      var gleich = k.hand ? !!abdruck : alt.leer ? !!abdruck && k.vorlage === sig.kennung : alt.v === sig.vorlage;
       if (!gleich && !sig.html) return null;
       if (!abdruck) return gleich ? null : sig;
       if (gleich) {
@@ -310,6 +311,7 @@
         if (!gleich) return sig;
         if (k.hand) {
           return nochmal(k.hand).then(function (h) {
+            if (h.kennung !== k.hand) return sig.html ? sig : null;
             return h.html ? { html: h.html, text: h.text, vorlage: sig.vorlage, kennung: sig.kennung, bilder: h.bilder,
                               zusatz: h.zusatz, kennzeichen: h.kennzeichen, hand: true } : null;
           });

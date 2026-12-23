@@ -1989,7 +1989,8 @@ class SignatureHandler:
             # eingefügte Signatur trägt keinen und bleibt unangetastet.
             if (_sig_gw and _im_entwurf and _addin_wahl is not None and _addin_wahl != _in_kette
                     and settings_store.antwort_letztes_wort() == "gateway"
-                    and mail_processor.addin_signatur_entfernen(msg)):
+                    and mail_processor.addin_signatur_entfernen(msg, signature_engine.render(
+                        user_data, template_name=_vorlagen["min" if _addin_wahl else "sig"], extra=_vorlage_extra)[0])):
                 _im_entwurf = False
                 stats.increment("addin_korrigiert")
                 log.info("ADDIN-KORREKTUR: Add-in wählte die %s, die beantwortete Mail verlangt "
@@ -2013,7 +2014,7 @@ class SignatureHandler:
                     _s_html, _ = signature_engine.render(user_data, template_name=_vorlagen["sig"],
                                                          extra=_vorlage_extra)
                     if (mail_processor.ist_vorlage(_block, _i_html, _s_html)
-                            and mail_processor.addin_signatur_entfernen(msg)):
+                            and mail_processor.addin_signatur_entfernen(msg, _i_html)):
                         _im_entwurf = False
                         stats.increment("intern_korrigiert")
                         log.warning("INTERN-KORREKTUR: interne Signatur im Entwurf, aber externe "

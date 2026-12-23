@@ -332,7 +332,7 @@ def lage(umgebung, rendern, monkeypatch):  # noqa: F811
                     INTERN_BEHAELT="disclaimer")
     umgebung["MAILBOX_CONFIG"][ERIKA]["addin_templates"] = ["Kurz"]
     monkeypatch.setattr(signature_engine, "vorlage_da", lambda n: True)
-    monkeypatch.setattr(signature_engine, "list_templates", lambda: ["default", "Kurz", "Ban", "Dis"])
+    monkeypatch.setattr(signature_engine, "list_templates", lambda: ["default", "Kurz", "Logo", "Ban", "Dis"])
     monkeypatch.setattr(intern, "alle_intern", lambda a: bool(a) and all("extern" not in x for x in a))
     return umgebung
 
@@ -458,6 +458,47 @@ def test_ohne_eingesetzte_signatur_kommt_die_interne(interne_vorlage):
             if k == "extern"}
     p = _lauf(START, NACH_INTERN, antworten=_antworten() | leer)
     assert _vorlagen(p["body"]) == ["Kurz", "Dis"]
+
+
+@pytest.fixture
+def handwahl(interne_vorlage):
+    """Von Hand gewählt ist „Logo“, die Richtlinie nennt extern „default“ und intern „Kurz“."""
+    interne_vorlage["MAILBOX_CONFIG"][ERIKA]["addin_templates"] = ["Kurz", "Logo"]
+    return interne_vorlage
+
+
+def _hand_entwurf(empf, vorlage="Logo", vorlagekopf="default"):
+    d = _von_hand(vorlage, empfaenger=empf)
+    return d, {"body": f'<p>Mein Text</p><div id="Signature">{d["marked_html"]}</div>',
+               "koepfe": {ZUSATZ: d["kennzeichen"], HAND: d["vorlage_kennung"], VORLAGE: sig_thread.vorlage_kennung(vorlagekopf)}}
+
+
+def _mit_hand():
+    k = sig_thread.vorlage_kennung("Logo")
+    return _antworten() | {f"{n}+{k}": _route(empfaenger=e, hand=k)
+                           for n, e in (("extern", "kunde@extern.example"), ("intern", "max@firma-test.example"))}
+
+
+def test_handwahl_bleibt_auch_wenn_die_richtlinie_intern_eine_andere_nennt(handwahl):
+    d, hand = _hand_entwurf("kunde@extern.example")
+    p = _lauf(START, hand, NACH_INTERN, antworten=_mit_hand())
+    assert _vorlagen(p["body"]) == ["Logo", "Dis"] and p["koepfe"][HAND] == d["vorlage_kennung"]
+    p = _lauf(START, hand, NACH_INTERN, NACH_EXTERN, antworten=_mit_hand())
+    assert _vorlagen(p["body"]) == ["Logo", "Ban", "Dis"] and p["koepfe"][HAND] == d["vorlage_kennung"]
+
+
+def test_handwahl_die_dem_neuen_absender_nicht_zusteht_weicht_der_richtlinie(handwahl):
+    _, hand = _hand_entwurf("kunde@extern.example")
+    k = sig_thread.vorlage_kennung("Logo")
+    p = _lauf(START, hand, NACH_INTERN, antworten=_mit_hand() | {f"intern+{k}": _antworten()["intern"]})
+    assert _vorlagen(p["body"]) == ["Kurz", "Dis"] and p["koepfe"][HAND] == "nein"
+
+
+def test_schlusspruefung_behaelt_die_handwahl_auch_bei_anderer_vorlage(handwahl, monkeypatch):
+    d, hand = _hand_entwurf("kunde@extern.example")
+    monkeypatch.setitem(globals(), "_antworten", lambda a=_mit_hand(): a)
+    p = _senden(handwahl, hand["body"], hand["koepfe"], "max@firma-test.example")
+    assert _vorlagen(p["body"]) == ["Logo", "Dis"] and HAND in p["koepfe"]
 
 
 def test_schlusspruefung_laesst_getippten_text_auch_bei_anderer_vorlage(interne_vorlage):
@@ -640,6 +681,29 @@ def test_von_hand_gewaehlte_interne_signatur_geht_nicht_nach_aussen(kampagne):
     html, k = _entwurf(_teil("disclaimer", "StdDis"), sig="NurIntern")
     _, aus = _versenden(kampagne, html, {**k, HAND: sig_thread.vorlage_kennung("NurIntern")})
     assert "NurIntern" not in aus and "StdSig" in aus and _namen(aus).count("StdDis") == 1
+
+
+def test_text_in_der_internen_signatur_geht_beim_ersetzen_nicht_verloren(kampagne):
+    """Das Add-in lässt eine bearbeitete interne Signatur stehen. Nach außen ersetzt das Gateway sie, den
+    hineingeschriebenen Text behält es — maskiert und genau einmal."""
+    kampagne["TEMPLATE_POLICIES"] = {**kampagne["TEMPLATE_POLICIES"], "intern": "NurIntern"}
+    html, k = _entwurf(_teil("disclaimer", "StdDis"), sig="NurIntern")
+    i = html.index("NurIntern") + len("NurIntern")
+    i = html.index(">", i) + 1
+    _, aus = _versenden(kampagne, html[:i] + "<p>Bin ab Montag &lt;wieder&gt; da</p>" + html[i:], k)
+    assert "NurIntern" not in aus and "StdSig" in aus
+    assert aus.count("Bin ab Montag &lt;wieder&gt; da") == 1
+
+
+def test_ersetzte_signatur_ohne_passende_vorlage_laesst_keinen_rest():
+    """Vorlage inzwischen geändert: Alte Zeilen sind kein eigener Text."""
+    import mail_processor as mp
+    alt = '<div id="exo-sig-s"><p>Erika Muster GmbH</p><p>Telefon 01 234 567</p></div>'
+    assert mp._addin_block_entfernen("<p>T</p>" + alt, "<p>Ganz andere Firma AG</p><p>Fax 99 88 77 66</p>") == "<p>T</p>"
+    neu = alt.replace("</div>", "<p>PS: Ja</p></div>")
+    assert mp._addin_block_entfernen("<p>T</p>" + neu, alt) == "<p>T</p><p>PS: Ja</p>"
+    zelle = alt.replace("</p><p>", " | ")                       # Client zieht Zeilen zusammen
+    assert mp._addin_block_entfernen("<p>T</p>" + zelle, alt) == "<p>T</p>"
 
 
 def test_aufgeteilte_mail_zaehlt_als_extern(kampagne):
