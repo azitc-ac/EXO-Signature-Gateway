@@ -901,8 +901,9 @@ def _benachrichtigung() -> dict:
     if settings_store.get("NOTIFICATIONS_ENABLED") is False:
         return _punkt("Verwaltung wird benachrichtigt", ENTFAELLT,
                       "Benachrichtigungen sind abgeschaltet.")
+    import notification
     empf = settings_store.get("NOTIFICATION_RECIPIENTS") or []
-    absender = (settings_store.get("NOTIFICATION_MAILBOX") or "").strip()
+    absender = notification._get_sender() or ""        # auch „Automatisch (erster Empfänger)“
     if not empf or not absender:
         return _punkt(
             "Verwaltung wird benachrichtigt", OFFEN,

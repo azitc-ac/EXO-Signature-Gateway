@@ -977,6 +977,52 @@ def test_abwesenheit_filter_und_status_knopf(browser, server, monkeypatch):
         settings_store.update({"ABWESENHEIT_AKTIV": vorher})
 
 
+def test_abwesenheit_ladefehler_behaelt_nicht_das_vorige_postfach(browser, server, monkeypatch):
+    """Anna geöffnet, dann Bert mit Ladefehler: Annas Zeitraum darf nicht in Berts Postfach zu speichern sein."""
+    import json
+    import settings_store
+    import sso
+    monkeypatch.setattr(sso, "_get_secret", lambda: "testgeheimnis-fuer-die-oberflaeche")
+    monkeypatch.setattr(sso, "_noch_gueltig", lambda p: True)
+    keks = sso.create_session_cookie("chefin@example.org", role=sso.ROLE_ADMIN)
+    liste = {"ok": True, "gesamt": 2, "abwesend": 0, "ooo_enabled": True,
+             "items": [{"upn": "anna@x.example", "name": "Anna", "status": "scheduled"},
+                       {"upn": "bert@x.example", "name": "Bert", "status": "disabled"}]}
+    anna = {"ok": True, "zugriff": True, "ooo": {"status": "scheduled", "start": "2026-10-13", "ende": "2026-10-31"}}
+    geschrieben = []
+
+    def postfach(r):
+        if r.request.method == "POST":
+            geschrieben.append(r.request.post_data)
+            return r.fulfill(status=200, content_type="application/json", body='{"ok": true}')
+        if "anna" in r.request.url:
+            return r.fulfill(status=200, content_type="application/json", body=json.dumps(anna))
+        return r.fulfill(status=502, content_type="application/json", body='{"detail": "nicht erreichbar"}')
+    vorher = settings_store.get("ABWESENHEIT_AKTIV")
+    settings_store.update({"ABWESENHEIT_AKTIV": True})
+    try:
+        ctx = browser.new_context(viewport={"width": 1280, "height": 900})
+        ctx.add_cookies([{"name": sso.SESSION_COOKIE, "value": keks, "domain": "127.0.0.1", "path": "/"}])
+        ctx.route("**/api/abwesenheit/uebersicht*",
+                  lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(liste)))
+        ctx.route("**/api/abwesenheit/postfach*", postfach)
+        pg = ctx.new_page()
+        pg.goto(f"{server}/abwesenheit", wait_until="domcontentloaded")
+        pg.wait_for_selector("#ab-tbody tr[data-search]")
+        pg.click("#ab-tbody tr:nth-child(1) button")
+        pg.wait_for_selector("#abm-save:enabled")
+        assert pg.input_value("#abm-von") == "2026-10-13" and pg.is_visible("#abm-felder")
+        pg.evaluate("abSchliesse()")
+        pg.click("#ab-tbody tr:nth-child(2) button")
+        pg.wait_for_function("document.getElementById('abm-result').textContent.includes('nicht geladen')")
+        assert pg.is_disabled("#abm-save") and not pg.is_visible("#abm-felder")
+        pg.evaluate("document.getElementById('abm-save').click()")
+        assert geschrieben == []
+        ctx.close()
+    finally:
+        settings_store.update({"ABWESENHEIT_AKTIV": vorher})
+
+
 # /smime fehlt bewusst: Das Feld erscheint dort nur mit S/MIME-Nutzern (die die
 # Testumgebung nicht hat). Dass es das Makro nutzt, prüft der Quelltext-Test unten;
 # das Makro-Verhalten samt Autofill-Schutz deckt /mailboxes ab.

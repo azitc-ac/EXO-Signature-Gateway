@@ -293,12 +293,12 @@
     <label>Alle übrigen Zertifikate</label>
     <div class="settings-control">
       <label class="checkbox-label" style="display:block;margin-bottom:4px">
-        <input type="radio" name="trust-unknown" value="manuell"
+        <input type="radio" name="trust-unknown" id="trust-unknown-manuell" value="manuell"
                {% if (s.TRUST_UNKNOWN_MODE or 'manuell') != 'auto' %}checked{% endif %}>
         zur Freigabe vorlegen <span class="hint" style="margin:0">(empfohlen)</span>
       </label>
       <label class="checkbox-label" style="display:block">
-        <input type="radio" name="trust-unknown" value="auto"
+        <input type="radio" name="trust-unknown" id="trust-unknown-auto" value="auto"
                {% if s.TRUST_UNKNOWN_MODE == 'auto' %}checked{% endif %}>
         ohne Prüfung übernehmen
       </label>
@@ -321,7 +321,7 @@
   </div>
 
   <div class="actions" style="margin-top:14px">
-    <button class="btn secondary" id="smime-aussteller-btn" data-wache="trust-ms-roots,trust-auto-known,smime-harvest-rcpt"
+    <button class="btn secondary" id="smime-aussteller-btn" data-wache="trust-ms-roots,trust-auto-known,trust-unknown-manuell,trust-unknown-auto,smime-harvest-rcpt"
             data-wache-hinweis="smime-aussteller-btn-result"
             onclick="smime_ausstellerSpeichern()">Speichern</button>
     <span id="smime-aussteller-btn-result" style="font-size:12px;margin-left:8px"></span>

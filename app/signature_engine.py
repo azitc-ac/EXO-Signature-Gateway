@@ -231,10 +231,23 @@ def zusatz_teile(entscheid: dict, user: UserData) -> list[dict]:
         t = entscheid.get(slot)
         if not t or not t.get("vorlage"):
             continue
-        html, txt = render(user, t["vorlage"])
+        html, txt = render_zusatz(user, t["vorlage"])
         if html or txt.strip():
             teile.append({"slot": slot, "vorlage": t["vorlage"], "html": html, "txt": txt})
     return teile
+
+
+def render_zusatz(user: UserData, vorlage: str) -> tuple[str, str]:
+    """Banner oder Disclaimer rendern. Gibt es die Vorlage nicht (mehr), bleibt der Teil leer: `render` nimmt dann die
+    Standardsignatur, und die stünde als „Banner“ ein zweites Mal in der Mail."""
+    if not vorlage_da(vorlage):
+        log.warning("Banner/Disclaimer: Vorlage %r gibt es nicht — nichts angehängt", vorlage)
+        return "", ""
+    return render(user, vorlage)
+
+
+def vorlage_da(name: str) -> bool:
+    return os.path.exists(os.path.join(config.TEMPLATE_DIR, _resolve_template_names(name)[0]))
 
 
 def block_zusammensetzen(sig_html: str, sig_txt: str, teile: list[dict]) -> tuple[str, str]:

@@ -187,7 +187,14 @@ function kampagneBearbeiten(k) {
     bsel.appendChild(o);
   }
   bsel.value = k.banner || '';
-  document.getElementById('k-group').value = k.group || '';
+  // Dasselbe für eine Zielgruppe, die es nicht mehr gibt: Ohne Eintrag stünde das Feld leer, und leer heißt „alle“.
+  const gsel = document.getElementById('k-group');
+  if (k.group && !Array.prototype.some.call(gsel.options, function (o) { return o.value === k.group; })) {
+    const o = document.createElement('option');
+    o.value = k.group; o.textContent = k.group + ' (gibt es nicht mehr)'; o.dataset.fehlt = '1';
+    gsel.appendChild(o);
+  }
+  gsel.value = k.group || '';
   document.getElementById('k-start').value = isoZuLokalInput(k.start);
   document.getElementById('k-end').value = isoZuLokalInput(k.end);
   document.getElementById('k-enabled').checked = k.enabled !== false;
@@ -214,6 +221,8 @@ async function kampagneSpeichern(btn) {
   const banner = document.getElementById('k-banner').value || '';
   if (!name) { showAlert(box, 'error', 'Bitte einen Namen angeben.'); return; }
   if (!banner) { showAlert(box, 'error', 'Bitte eine Banner-Vorlage wählen.'); return; }
+  const gruppe = document.getElementById('k-group').selectedOptions[0];
+  if (gruppe && gruppe.dataset.fehlt) { showAlert(box, 'error', 'Die Zielgruppe gibt es nicht mehr. Bitte eine andere wählen oder „alle“.'); return; }
   const payload = {
     id: document.getElementById('k-id').value || '',
     name: name,

@@ -448,7 +448,8 @@ window.updateFileList = function(){
   if(total > 3*1024*1024){
     el.textContent += ' — zu groß, max. 3 MB gesamt';
   }
-  el.toggleAttribute('data-zu-gross', total > 3*1024*1024);   // Farbe im <style>, nicht inline (sonst greift der Dunkelmodus nicht)
+  if(files.length > 5){ el.textContent += ' — zu viele, höchstens 5 Dateien'; }
+  el.toggleAttribute('data-zu-gross', total > 3*1024*1024 || files.length > 5);   // Farbe im <style>, nicht inline (sonst greift der Dunkelmodus nicht)
 };
 
 window.sendReply = async function(){
@@ -462,13 +463,16 @@ window.sendReply = async function(){
   var files = fileInput.files;
   var attachments = [];
   var total = 0;
-  for(var i=0;i<files.length && i<5;i++){ total += files[i].size; }
+  if(files.length > 5){
+    status.innerHTML='<span style="color:#dc2626">Höchstens 5 Anhänge je Antwort. Bitte wählen Sie weniger Dateien oder senden Sie eine zweite Antwort.</span>'; return;
+  }
+  for(var i=0;i<files.length;i++){ total += files[i].size; }
   if(total > 3*1024*1024){
     status.innerHTML='<span style="color:#dc2626">Anhänge zu groß (max. 3 MB gesamt).</span>'; return;
   }
   status.innerHTML='<span style="color:var(--muted)">Wird gesendet…</span>';
   try {
-    for(var i=0;i<files.length && i<5;i++){
+    for(var i=0;i<files.length;i++){
       var buf = await files[i].arrayBuffer();
       attachments.push({name: files[i].name, type: files[i].type || 'application/octet-stream',
                         data: b64Encode(buf)});

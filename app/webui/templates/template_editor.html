@@ -2065,6 +2065,7 @@ async function umwandlungAnbieten() {
     return nb;
   });
   blocks = neuIds(d.meta.blocks);
+  nextId = zaehler;          // sonst bekäme der nächste neue Baustein die Kennung des ersten
   renderBlockList();
   refreshPreview();
   zeigeUmwandlungsHinweis(
@@ -2335,7 +2336,12 @@ window.renameTemplate = async function(name) {
 };
 window.deleteTemplate = async function(name) {
   return knopfAktion(klickKnopf(), '', async () => {
-    if (!confirm('Vorlage "' + name + '" wirklich löschen?\n\nAlle Dateien werden unwiderruflich gelöscht.')) return;
+    const v = await getJSON('/api/templates/' + encodeURIComponent(name) + '/verwendung');
+    const orte = (v.ok && v.orte) || [];
+    if (!confirm('Vorlage "' + name + '" wirklich löschen?\n\n'
+        + (orte.length ? 'Sie wird benutzt von: ' + orte.join(', ') + '. Ein fehlender Banner oder Disclaimer entfällt, statt einer '
+          + 'fehlenden Signatur kommt die Standardvorlage.\n\n' : '')
+        + 'Alle Dateien werden unwiderruflich gelöscht.')) return;
     const d = await sendJSON('DELETE', '/api/templates/' + encodeURIComponent(name));
     if (d.ok) {
       window.location.href = '/template?name=default';

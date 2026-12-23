@@ -480,7 +480,9 @@ def zeitraum_fehler(setting: dict) -> str:
         return ""
     start = _dt(setting.get("scheduledStartDateTime"))
     ende = _dt(setting.get("scheduledEndDateTime"))
-    if start and ende and ende <= start:
+    if not start or not ende:
+        return "Bitte wähle Von und Bis."
+    if ende <= start:
         return "Das Ende der Abwesenheit liegt nicht nach ihrem Beginn."
     return ""
 
@@ -672,7 +674,8 @@ def oof_anhang_teile(user_data, sender: str, mailbox_cfg: dict | None, sender_cf
     vorlagen = _policies.aufloesen(sender, mailbox_cfg, sender_cfg)
     for slot in ("sig", "banner", "disclaimer"):
         if slot in slots and vorlagen[slot]:
-            teile[slot] = signature_engine.render(user_data, template_name=vorlagen[slot])
+            teile[slot] = (signature_engine.render(user_data, template_name=vorlagen[slot]) if slot == "sig"
+                           else signature_engine.render_zusatz(user_data, vorlagen[slot]))
     return teile
 
 

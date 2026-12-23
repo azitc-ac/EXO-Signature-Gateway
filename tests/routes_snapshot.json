@@ -2618,6 +2618,13 @@
     "name": "api_rename_template"
   },
   {
+    "pfad": "/api/templates/{name}/verwendung",
+    "methoden": [
+      "GET"
+    ],
+    "name": "api_template_verwendung"
+  },
+  {
     "pfad": "/api/test-mail",
     "methoden": [
       "POST"

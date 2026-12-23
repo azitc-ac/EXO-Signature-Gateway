@@ -5,6 +5,20 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.100 — 2026-12-23 — Fehler in Oberfläche, Tagesbericht und Kampagnen behoben
+
+- Tagesbericht und Startmeldung kommen auch, wenn als Absender „Automatisch (erster Empfänger)“ eingestellt ist. Bisher blieben sie dann ohne Meldung aus.
+- Der Tagesbericht kommt zur eingestellten Uhrzeit in der angezeigten Zeitzone. Bisher galt die Uhr des Containers, meist ein bis zwei Stunden später.
+- Banner und Disclaimer: Wird eine benutzte Vorlage gelöscht, hängt das Gateway nichts an. Bisher setzte es an ihrer Stelle die Standardsignatur ein, die Signatur stand dann zweimal in der Mail. Beim Umbenennen ziehen Kampagnen mit, und vor dem Löschen steht, wo die Vorlage benutzt wird.
+- Abwesenheit: Ließ sich der Stand eines Postfachs nicht laden, zeigte das Fenster „Bearbeiten“ die Werte des zuvor geöffneten, und „Speichern“ hätte sie ins falsche Postfach geschrieben. Jetzt bleibt „Speichern“ gesperrt, bis der richtige Stand da ist. Ein Zeitraum braucht außerdem Von und Bis.
+- Kampagne mit einer gelöschten Zielgruppe: Beim Bearbeiten bleibt die Gruppe sichtbar, statt dass die Kampagne nach dem Speichern an alle geht.
+- Portal: Mehr als fünf Anhänge werden mit einer Meldung abgewiesen. Bisher gingen die übrigen verloren, und der Empfänger las „Antwort gesendet“.
+- „Zertifikat bestellen“ nimmt den Bezugsweg, der im Feld steht, auch wenn er noch nicht gespeichert war.
+- Baukasten: Nach der Übernahme einer HTML-Vorlage überschreibt ein neuer Baustein nicht mehr den ersten.
+- Kleinere Korrekturen: Das Fenster zur Warteschlange zeigt dieselbe Zahl wie die Kachel, „Alle übrigen Zertifikate“ lässt sich speichern, der Lizenzkauf schlägt die fehlende Zahl an Postfächern vor, ein toter Verweis auf der Seite SMTP-Relay ist berichtigt, die Postfachliste im Ausfallschutz erscheint auch ohne Messung des Platzbedarfs, und die Sammelknöpfe der Postfachliste heißen „Einschalten“ und „Ausschalten“.
+
+**Zu tun:** Nichts.
+
 ## v1.17.99 — 2026-12-23 — Rückweg über Graph: alte DKIM-Signatur wird entfernt
 
 - Schickt das Gateway eine bearbeitete Mail über Microsoft Graph zurück, entfernt es jetzt die DKIM- und ARC-Kopfzeilen von vor der Bearbeitung. Bisher blieben sie bei einem Teil der Mails stehen: Der Empfänger sah neben der gültigen Signatur eine zweite, ungültige. Bei den Rückwegen über SMTP und Port 587 war das schon so.

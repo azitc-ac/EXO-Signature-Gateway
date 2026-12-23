@@ -816,11 +816,11 @@ function keineSig(text) {
   }
 
   // „Bis" vor „Von" — dieselbe Regel prüft der Server (abwesenheit.zeitraum_fehler);
-  // hier nur, damit man es VOR dem Speichern sieht. Leere Felder sind kein Fehler.
+  // hier nur, damit man es VOR dem Speichern sieht.
   function zeitraumFehler() {
     if (statusWert() !== 'scheduled') return '';
     var von = el('von').value, bis = el('bis').value;
-    if (!von || !bis) return '';
+    if (!von || !bis) return 'Bitte wähle Von und Bis.';
     var ganz = el('ganztaegig').checked;
     var a = von + 'T' + (ganz ? '00:00' : el('von-zeit').value);
     var b = bis + 'T' + (ganz ? '23:59' : el('bis-zeit').value);
@@ -957,6 +957,12 @@ function keineSig(text) {
     meldung(slot + '-hinweis', 'ok', t);
   }
 
+  // „Gespeichert. … eingeplant“ gilt nur, bis jemand wieder etwas ändert.
+  function abwGeaendert() { meldung('speicher-hinweis', 'warn', 'Noch nicht gespeichert.'); }
+  ['status-wahl','ganztaegig','ank-an','oof-sel','von','bis','von-zeit','bis-zeit',
+   'ank-mode','ank-x','ank-privat','ank-extern'].forEach(function (i) {
+    el(i).addEventListener('change', abwGeaendert);
+  });
   el('status-wahl').addEventListener('change', function () { zeitraumSichtbarkeit(); vorschau(); });
   el('ganztaegig').addEventListener('change', function () { zeitSichtbarkeit(); vorschau(); });
   el('ank-an').addEventListener('change', function () { ankFelderSichtbarkeit(); vorschau(); });

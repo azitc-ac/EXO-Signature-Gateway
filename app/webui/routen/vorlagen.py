@@ -48,6 +48,7 @@ def _vorlagenverweise_umbenennen(alt: str, neu: str) -> dict:
                             "addin" ("*" oder Liste)
       CUSTOM_POLICIES[*] -> "vorlagen"[slot] (Strings, "addin" Liste) — über
                             policies.regeln, also auch im Altformat
+      BANNER_CAMPAIGNS[*] -> "banner"
 
     ⚠️ Fehlt ein Ort, fällt er still durch. Renaming ist damit gefährlicher als
     Löschen (das fällt sofort auf). Deshalb: die per-Postfach-
@@ -111,9 +112,40 @@ def _vorlagenverweise_umbenennen(alt: str, neu: str) -> dict:
         aenderungen["CUSTOM_POLICIES"] = cp
         geaendert["Eigene Richtlinien"] = n_cp
 
+    import banner_campaigns
+    kampagnen = [dict(c) for c in banner_campaigns.liste()]
+    n_k = sum(1 for c in kampagnen if c.get("banner") == alt)
+    if n_k:
+        for c in kampagnen:
+            if c.get("banner") == alt:
+                c["banner"] = neu
+        aenderungen[banner_campaigns.KEY] = kampagnen
+        geaendert["Kampagnen"] = n_k
+
     if aenderungen:
         settings_store.update(aenderungen)
     return geaendert
+
+
+def _verwendung(name: str) -> list[str]:
+    """Wo eine Vorlage in Gebrauch ist, in Worten — für die Rückfrage vor dem Löschen. Dieselben Orte wie beim
+    Umbenennen (`_vorlagenverweise_umbenennen`)."""
+    import banner_campaigns
+    import policies
+    import signature_engine
+    felder = ["template" if s == "sig" else f"{s}_template" for s in signature_engine.SLOT_ART if s != "addin"]
+    trifft = lambda w: w == name or (isinstance(w, list) and name in w)                       # noqa: E731
+    aus = [f"Kampagne „{c.get('name') or c.get('id')}“" for c in banner_campaigns.liste() if c.get("banner") == name]
+    tp = settings_store.get("TEMPLATE_POLICIES")
+    if isinstance(tp, dict) and any(trifft(tp.get(s)) for s in signature_engine.SLOT_ART):
+        aus.append("Standardrichtlinie")
+    aus += [f"Richtlinie „{r.get('name') or r.get('gruppe') or '?'}“" for r in policies.regeln(settings_store.get("CUSTOM_POLICIES") or [])
+            if any(trifft(w) for w in r["vorlagen"].values())]
+    n = sum(1 for c in (settings_store.get("MAILBOX_CONFIG") or {}).values() if isinstance(c, dict)
+            and (any(c.get(f) == name for f in felder) or name in (c.get("addin_templates") or [])))
+    if n:
+        aus.append(f"{n} Postfach" if n == 1 else f"{n} Postfächer")
+    return aus
 
 def _usermail_liste() -> list[dict]:
     """Die bekannten Nachrichten an Postfachinhaber für die Auswahl im Editor."""
@@ -146,6 +178,11 @@ async def api_get_templates(_=Depends(_check_auth)):
         "templates": signature_engine.list_templates(),
         "by_kind": signature_engine.templates_nach_art(),
     }
+
+@router.get("/api/templates/{name}/verwendung")
+async def api_template_verwendung(name: str, _=Depends(_check_auth)):
+    return JSONResponse({"ok": True, "orte": _verwendung(name)})
+
 
 @router.delete("/api/templates/{name}")
 async def api_delete_template(name: str, _=Depends(_check_auth)):
@@ -917,10 +954,10 @@ async def api_preview_data(
         sig_html, sig_txt = signature_engine.render(user_data, template_name=template, extra=vorlage_extra)
     banner_html = banner_txt = ""
     if banner:
-        banner_html, banner_txt = signature_engine.render(user_data, template_name=banner)
+        banner_html, banner_txt = signature_engine.render_zusatz(user_data, banner)
     disclaimer_html = disclaimer_txt = ""
     if disclaimer:
-        disclaimer_html, disclaimer_txt = signature_engine.render(user_data, template_name=disclaimer)
+        disclaimer_html, disclaimer_txt = signature_engine.render_zusatz(user_data, disclaimer)
     # Textfassung wie im Mailweg (handler): Banner und Disclaimer stehen auch
     # im Textteil.
     txt_gesamt = sig_txt

@@ -554,8 +554,13 @@ def _check_smime_lifecycle() -> None:
 
 # ── Daily runner ──────────────────────────────────────────────────────────────
 
+def _ortszeit_jetzt() -> datetime:
+    """Uhr des Tageslaufs: die Zeitzone, die neben „Berichtszeitpunkt“ steht, nicht die des Containers (meist UTC)."""
+    return datetime.now(settings_store.anzeige_zone())
+
+
 def _should_run_daily(last_run_date: str) -> bool:
-    now = datetime.now()
+    now = _ortszeit_jetzt()
     today = now.strftime("%Y-%m-%d")
     if last_run_date == today:
         return False
@@ -662,9 +667,9 @@ def _run_daily() -> None:
     _crl_vorwaermen()
 
     # Daily stats report (if configured)
-    if settings_store.get("DAILY_REPORT_ENABLED") and settings_store.get("NOTIFICATION_MAILBOX"):
+    import notification
+    if settings_store.get("DAILY_REPORT_ENABLED") and notification.versand_moeglich():
         import stats
-        import notification
         daily = stats.take_daily_snapshot()
         total = stats.get()
         notification.send_daily_report(daily, total)
@@ -1372,7 +1377,7 @@ def _loop() -> None:
             if _should_run_daily(last_daily):
                 # Persist BEFORE running so a mid-report container restart
                 # doesn't re-trigger the report on the next start.
-                settings_store.force_update({"_DAILY_LAST_RUN": datetime.now().strftime("%Y-%m-%d")})
+                settings_store.force_update({"_DAILY_LAST_RUN": _ortszeit_jetzt().strftime("%Y-%m-%d")})
                 _job('_run_daily', _run_daily)
             if time.monotonic() - _last_mailbox_refresh > _MAILBOX_REFRESH_INTERVAL:
                 _job('_refresh_mailbox_cache', _refresh_mailbox_cache)
@@ -1439,12 +1444,12 @@ def start() -> None:
 
 
 def send_startup_notification(version: str) -> None:
-    if not settings_store.get("NOTIFICATION_MAILBOX"):
-        return
     if settings_store.get("NOTIFY_STARTUP") is False:
         return
     try:
         import notification
+        if not notification.versand_moeglich():
+            return
         notification.send_startup_notification(version)
     except Exception as exc:
         log.warning("startup notification failed: %s", exc)

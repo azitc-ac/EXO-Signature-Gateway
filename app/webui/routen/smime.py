@@ -563,6 +563,9 @@ async def api_acme_initiate(request: Request, email: str, user: str = Depends(_r
         body = {}
     ca_cfg: dict = (settings_store.get("CA_USER_CONFIG") or {}).get(email, {})
     backend_name = _ca.bezugsweg(ca_cfg)
+    gezeigt = str((body if isinstance(body, dict) else {}).get("bezugsweg") or "")
+    if gezeigt and gezeigt != backend_name:
+        raise HTTPException(409, "Der gewählte Bezugsweg ist noch nicht gespeichert. Speichere ihn und bestelle dann erneut.")
     backend = _ca.get_backend(backend_name)
     if not backend.can_auto_renew():
         raise HTTPException(400, f"Der Bezugsweg „{backend_name}“ bestellt nicht selbst — unter „…“ einen anderen wählen")

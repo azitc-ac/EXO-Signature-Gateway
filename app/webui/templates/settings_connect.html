@@ -193,7 +193,7 @@
         <input type="text" id="cert-bill-contact" aria-label="Ansprechpartner" placeholder="Ansprechpartner" style="font-size:13px">
         <input type="text" id="cert-bill-website" aria-label="Webseite" placeholder="Webseite (optional)" style="font-size:13px" autocapitalize="off" autocorrect="off" spellcheck="false">
       </div>
-      <div style="margin-top:8px"><button data-wache="cert-bill-address,cert-bill-company,cert-bill-contact,cert-bill-vat,cert-bill-website,cert-domain-input" data-wache-hinweis="cert-billing-btn-hinweis" id="cert-billing-btn" class="btn secondary" onclick="certSaveBilling()">Speichern</button>
+      <div style="margin-top:8px"><button data-wache="cert-bill-address,cert-bill-company,cert-bill-contact,cert-bill-vat,cert-bill-website" data-wache-hinweis="cert-billing-btn-hinweis" id="cert-billing-btn" class="btn secondary" onclick="certSaveBilling()">Speichern</button>
     <span id="cert-billing-btn-hinweis" style="font-size:12px;margin-left:8px"></span></div>
     </details>
   </div>
@@ -426,7 +426,7 @@ _initAdv('digicert');
     <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
       <div><label for="lic-buy-mailboxes" style="font-size:12px;display:block">Kostenpflichtige Postfächer</label>
         <input type="number" id="lic-buy-mailboxes" class="eng" min="0" step="1" value="0"
-               style="width:120px" oninput="licBuyPrice()">
+               style="width:120px" oninput="this.dataset.beruehrt='1';licBuyPrice()">
         <span class="hint" style="display:block;margin-top:2px" id="lic-buy-unit">zusätzlich zu den 100 freien</span></div>
       <div><label for="lic-buy-interval" style="font-size:12px;display:block">Zahlungsweise</label>
         <select id="lic-buy-interval" onchange="licBuyPrice()" style="min-width:190px">
@@ -1673,7 +1673,7 @@ async function licAboLaden() {
     document.getElementById('lic-aendern-box').style.display = 'none';
     actions.innerHTML = '';
     const feld = document.getElementById('lic-buy-mailboxes');
-    if (feld && !feld.value) {
+    if (feld && !feld.dataset.beruehrt) {
       feld.value = String(_kaufVorbelegung((_licFairUse && _licFairUse.count) || 0, frei));
     }
     licBuyPrice();

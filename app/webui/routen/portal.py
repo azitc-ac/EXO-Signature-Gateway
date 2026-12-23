@@ -272,7 +272,9 @@ async def portal_reply(token: str, body: dict, request: Request):
     import os.path as _osp
     attachments = []
     total = 0
-    for a in (body.get("attachments") or [])[:5]:
+    if len(body.get("attachments") or []) > 5:
+        raise HTTPException(status_code=400, detail="Höchstens 5 Anhänge je Antwort")
+    for a in body.get("attachments") or []:
         name = _osp.basename((a.get("name") or "anhang").strip())[:120] or "anhang"
         data = a.get("data") or ""
         try:

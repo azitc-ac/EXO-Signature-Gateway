@@ -244,7 +244,7 @@ refreshFairUse();
      Ablauf siehe mailboxes.py. -->
 <div id="anker-umstellung" style="margin-bottom:16px;font-size:13px;color:#92400e;
      background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:11px 14px;line-height:1.6">
-  <strong>{{ migration_offen }} Postfach{{ 'ächer sind' if migration_offen != 1 else ' ist' }}
+  <strong>{{ migration_offen }} {{ 'Postfächer sind' if migration_offen != 1 else 'Postfach ist' }}
   noch über die E-Mail-Adresse zugeordnet.</strong>
   Das funktioniert, hat aber einen Haken: Wird die Adresse eines Postfachs geändert oder das
   Postfach umbenannt, verliert das Gateway die Zuordnung — Signatur und S/MIME greifen dann
@@ -367,24 +367,24 @@ async function ankerAnwenden() {
       <div class="mb-aktion"
            title="Signatur und S/MIME lassen sich erst einschalten, wenn Exchange das Postfach erfasst hat.">
         <span class="mb-aktion-name">Aktivieren</span>
-        <button class="btn secondary btn-sm" onclick="setAllVisible('verarb', true)">Alle (diese Seite)</button>
-        <button class="btn secondary btn-sm" onclick="setAllVisible('verarb', false)">Kein (diese Seite)</button>
-        <button class="btn secondary btn-sm" onclick="mbTreffer('verarb_an')">Alle Treffer<span class="mb-treffer-n"></span></button>
-        <button class="btn secondary btn-sm" onclick="mbTreffer('verarb_aus')">Keine Treffer<span class="mb-treffer-n"></span></button>
+        <button class="btn secondary btn-sm" onclick="setAllVisible('verarb', true)">Einschalten (diese Seite)</button>
+        <button class="btn secondary btn-sm" onclick="setAllVisible('verarb', false)">Ausschalten (diese Seite)</button>
+        <button class="btn secondary btn-sm" onclick="mbTreffer('verarb_an')">Alle Treffer einschalten<span class="mb-treffer-n"></span></button>
+        <button class="btn secondary btn-sm" onclick="mbTreffer('verarb_aus')">Alle Treffer ausschalten<span class="mb-treffer-n"></span></button>
       </div>
       <div class="mb-aktion">
         <span class="mb-aktion-name">Signatur aktivieren</span>
-        <button class="btn secondary btn-sm" onclick="setAllVisible('sig', true)">Alle (diese Seite)</button>
-        <button class="btn secondary btn-sm" onclick="setAllVisible('sig', false)">Kein (diese Seite)</button>
-        <button class="btn secondary btn-sm" onclick="mbTreffer('sig_an')">Alle Treffer<span class="mb-treffer-n"></span></button>
-        <button class="btn secondary btn-sm" onclick="mbTreffer('sig_aus')">Keine Treffer<span class="mb-treffer-n"></span></button>
+        <button class="btn secondary btn-sm" onclick="setAllVisible('sig', true)">Einschalten (diese Seite)</button>
+        <button class="btn secondary btn-sm" onclick="setAllVisible('sig', false)">Ausschalten (diese Seite)</button>
+        <button class="btn secondary btn-sm" onclick="mbTreffer('sig_an')">Alle Treffer einschalten<span class="mb-treffer-n"></span></button>
+        <button class="btn secondary btn-sm" onclick="mbTreffer('sig_aus')">Alle Treffer ausschalten<span class="mb-treffer-n"></span></button>
       </div>
       <div class="mb-aktion">
         <span class="mb-aktion-name">S/MIME aktivieren</span>
-        <button class="btn secondary btn-sm" onclick="setAllVisible('smime', true)">Alle (diese Seite)</button>
-        <button class="btn secondary btn-sm" onclick="setAllVisible('smime', false)">Kein (diese Seite)</button>
-        <button class="btn secondary btn-sm" onclick="mbTreffer('smime_an')">Alle Treffer<span class="mb-treffer-n"></span></button>
-        <button class="btn secondary btn-sm" onclick="mbTreffer('smime_aus')">Keine Treffer<span class="mb-treffer-n"></span></button>
+        <button class="btn secondary btn-sm" onclick="setAllVisible('smime', true)">Einschalten (diese Seite)</button>
+        <button class="btn secondary btn-sm" onclick="setAllVisible('smime', false)">Ausschalten (diese Seite)</button>
+        <button class="btn secondary btn-sm" onclick="mbTreffer('smime_an')">Alle Treffer einschalten<span class="mb-treffer-n"></span></button>
+        <button class="btn secondary btn-sm" onclick="mbTreffer('smime_aus')">Alle Treffer ausschalten<span class="mb-treffer-n"></span></button>
       </div>
       <div class="mb-aktion"
            title="Setzt die Auswahl in allen sichtbaren Zeilen, in denen die Spalte bedienbar ist. Gespeichert wird erst mit „Speichern“.">

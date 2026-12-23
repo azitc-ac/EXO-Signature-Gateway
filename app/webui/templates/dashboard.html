@@ -624,22 +624,13 @@ function groesseMb(mb) {
   return mb >= 1 ? zahl(mb) + ' MB' : zahl(mb * 1024) + ' KB';
 }
 
-function openInFlightInfo(active, maintHeld, dfCount) {
-  maintHeld = maintHeld || 0;
-  dfCount = dfCount || 0;
-  var total = active + maintHeld + dfCount;
-  var lines = [];
-  if (active > 0) lines.push(anzahlText(active, 'Mail wird', 'Mails werden') + ' gerade verarbeitet.');
-  if (maintHeld > 0) lines.push(anzahlText(maintHeld, 'Mail ist', 'Mails sind') + ' im Wartungsmodus zurückgehalten (Erweitert → Wartungsmodus).');
-  if (dfCount > 0) lines.push(anzahlText(dfCount, 'Mail wartet', 'Mails warten') + ' wegen Zustellfehler in der Warteschlange (Erweitert → Wartungsmodus).');
-  var msg = lines.length ? lines.join('<br>') : 'Keine Mails in Verarbeitung — System idle.';
-  var col = total > 0 ? '#d97706' : '#16a34a';
-  document.getElementById('poolModalTitle').textContent = 'Warteschlange — Live-Status';
+function openInFlightInfo(gesamt, text) {
+  // Zahl und Aufschlüsselung kommen von der Kachel: Eine eigene Rechnung hier ließe neue Gründe aus und meldete „0“.
+  document.getElementById('poolModalTitle').textContent = 'Warteschlange';
   document.getElementById('poolModalContent').innerHTML =
-    '<div style="font-size:32px;font-weight:700;color:' + col + ';margin-bottom:8px">' + total + '</div>' +
-    '<div style="font-size:13px;color:#44403c;margin-bottom:16px">' + msg + '</div>' +
-    '<div style="font-size:11px;color:#a8a29e">Wert wird alle 10 Sekunden aktualisiert. ' +
-    'Verarbeitete Mails erscheinen nach Abschluss im Audit-Log.</div>';
+    '<div style="font-size:32px;font-weight:700;color:' + (gesamt > 0 ? '#d97706' : '#16a34a') + ';margin-bottom:8px">' + gesamt + '</div>' +
+    '<div style="font-size:13px;color:#44403c;margin-bottom:16px">' + esc(text) + '.</div>' +
+    (gesamt > 0 ? '<div style="font-size:13px"><a href="/advanced#maintenance">Zur Warteschlange</a></div>' : '');
   document.getElementById('poolModal').style.display = 'flex';
 }
 
@@ -706,7 +697,7 @@ function openInFlightInfo(active, maintHeld, dfCount) {
       const inFlightSub = subParts.length ? subParts.join(', ') : 'Keine Mails in Verarbeitung';
 
       grid.innerHTML =
-        tile('Warteschlange', inFlightTotal, inFlightSub, infClass, 'openInFlightInfo(' + d.in_flight + ',' + maintHeld + ',' + dfCount + ')') +
+        tile('Warteschlange', inFlightTotal, inFlightSub, infClass, "openInFlightInfo(" + inFlightTotal + ",'" + escJsAttr(inFlightSub) + "')") +
         tile('Ø Zeit / Mail', avgMs, 'pro Nachricht, letzte 24 h', '', 'openMailHourlyModal()') +
         tile('Mail-Peak heute', d.peak_hour != null ? Number(d.peak_hour) + '–' + (Number(d.peak_hour) + 1) + ' Uhr · ' + d.peak_hour_cnt + ' Mails' : '—', 'geschäftigste Stunde', '', peakOnclick) +
         tile('RAM (Prozess)', groesseMb(d.rss_mb), 'RSS') +

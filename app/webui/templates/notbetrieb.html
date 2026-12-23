@@ -1107,6 +1107,7 @@ function nbPlatzZeigen(d) {
   if (!d.ok || !d.gemessen) {
     urteil.hidden = true;
     text.textContent = d.ok ? 'Noch nicht gemessen.' : 'Rechnung fehlgeschlagen: ' + errText(d);
+    nbPostfaecher();          // die Liste der Postfächer gibt es auch ohne Messung
     return;
   }
   const anteil = d.anteil == null ? null : Math.round(d.anteil * 100);

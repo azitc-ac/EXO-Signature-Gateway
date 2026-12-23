@@ -256,7 +256,7 @@
     <em>Abgewiesen</em> steht für eine an der Geräte-, Absender- oder Zielgrenze
     zurückgewiesene Einlieferung; der Grund steht dann in der Betreffspalte.
     Das übrige Mail-Protokoll — auch der Exchange-Weg — liegt im
-    <a href="/dashboard">Dashboard</a>.
+    <a href="/">Übersicht</a>.
   </p>
   <div class="tabellen-rollbereich" id="proto-scroll">
     <table id="proto-tabelle" class="config-table" style="min-width:760px;width:100%">
@@ -980,7 +980,7 @@ async function protokollLaden() {
     tabelleHinweis(tb, 7, 'Noch keine Einlieferung '
       + 'über Geräte-Relay oder 587-Submission erfasst. Post über den normalen '
       + 'Exchange-Weg erscheint hier <b>nicht</b> — die liegt im '
-      + '<a href="/dashboard">Dashboard</a>.');
+      + '<a href="/">Übersicht</a>.');
     return;
   }
   tb.innerHTML = events.map(function (e) {

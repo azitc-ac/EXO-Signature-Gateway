@@ -374,7 +374,7 @@
         <div style="padding:14px 16px;background:#fafafa;border-top:1px solid #f0f0f0">
           <div class="settings-row" style="margin-bottom:10px">
             <label style="width:160px;min-width:160px;font-size:13px">Backend</label>
-            <select class="lc-backend" aria-label="Bezugsweg für {{ u.email }}" data-email="{{ u.email }}"
+            <select class="lc-backend" aria-label="Bezugsweg für {{ u.email }}" data-email="{{ u.email }}" data-gespeichert="{{ _weg }}"
                     style="width:300px;font-size:13px"
                     onchange="_onBackendChange({{ u.email|tojson|forceescape }},this.value)">
               {% for b in backends %}
@@ -1446,7 +1446,10 @@ function _onBackendChange(email, backend) {
 }
 
 async function saveCaConfig(email) {
-  return knopfAktion(klickKnopf(), '', async () => {
+  return knopfAktion(klickKnopf(), '', () => _caConfigSpeichern(email));
+}
+
+async function _caConfigSpeichern(email) {
     const backend = document.querySelector(`.lc-backend[data-email="${CSS.escape(email)}"]`).value;
     const portal  = document.querySelector(`.lc-portal[data-email="${CSS.escape(email)}"]`).value;
     const notify  = document.querySelector(`.lc-notify[data-email="${CSS.escape(email)}"]`).checked;
@@ -1460,7 +1463,8 @@ async function saveCaConfig(email) {
       {backend, portal_url: portal, notify_user: notify, auto_renew});
     showAlert(result, d.ok ? 'success' : 'error',
       d.ok ? 'Bezug und Erneuerung gespeichert.' : 'Fehler beim Speichern: ' + esc(errText(d)));
-  });
+    if (d.ok) document.querySelector(`.lc-backend[data-email="${CSS.escape(email)}"]`).dataset.gespeichert = backend;
+    return !!d.ok;
 }
 
 function _onAutoRenewChange(email, checked) {
@@ -1481,6 +1485,10 @@ function _showAeError(email, msg) {
 async function startAutoEnroll(email, btn) {
   const backendName = document.querySelector(`.lc-backend[data-email="${CSS.escape(email)}"]`).value;
   const info = _BACKEND_CAPS.find(b => b.name === backendName) || {};
+  // Bestellt wird über den GESPEICHERTEN Weg. Steht im Feld ein anderer, erst speichern: Rückfrage, Kosten und Test/Produktion
+  // gelten dem gezeigten.
+  const feld = document.querySelector(`.lc-backend[data-email="${CSS.escape(email)}"]`);
+  if (feld.dataset.gespeichert !== backendName && !await _caConfigSpeichern(email)) return;
   const termsUrl = info.terms_url || '';
   if (termsUrl || info.umgebung) {
     // CA-Bedingungen und Umgebung (Produktion/Test) müssen vor der Bestellung
@@ -1490,13 +1498,13 @@ async function startAutoEnroll(email, btn) {
     if (!accepted) return;
     const termsAt = new Date().toISOString();
     const d = await knopfAktion(btn, 'Starte…', () => postJSON('/api/smime/renewal/initiate/' + encodeURIComponent(email),
-      {ca_terms_accepted_at: termsAt}));
+      {ca_terms_accepted_at: termsAt, bezugsweg: backendName}));
     if (d.ok) { _startAcmePolling(email); _pollHubOrder(email, 0); }
     else if (d.einwilligung_fehlt) await _einwilligungFehlt(email, btn, termsAt);
     else _showAeError(email, errText(d));
   } else {
     if (!confirm('Automatischen Zertifikatsbezug für ' + email + ' starten?')) return;
-    const d = await knopfAktion(btn, 'Starte…', () => postJSON('/api/smime/renewal/initiate/' + encodeURIComponent(email)));
+    const d = await knopfAktion(btn, 'Starte…', () => postJSON('/api/smime/renewal/initiate/' + encodeURIComponent(email), {bezugsweg: backendName}));
     if (d.ok) { _startAcmePolling(email); }
     else if (d.einwilligung_fehlt) await _einwilligungFehlt(email, btn, '');
     else _showAeError(email, errText(d));

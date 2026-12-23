@@ -202,6 +202,7 @@
     </div>
 
     <div id="abm-body">
+      <div id="abm-felder">
       <div id="abm-status" style="display:flex;gap:16px;margin-bottom:10px;flex-wrap:wrap">
         <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="abm-status" value="disabled"> Aus</label>
         <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="abm-status" value="alwaysEnabled"> Immer an</label>
@@ -248,6 +249,7 @@
         </div>
       </div>
 
+      </div>
       <div style="margin-top:18px;display:flex;gap:8px;align-items:center">
         <button class="btn secondary btn-sm" id="abm-save" onclick="abSpeichern()">Speichern</button>
         <button class="btn secondary btn-sm" onclick="abSchliesse()">Abbrechen</button>
@@ -402,6 +404,11 @@ function abmSichtbar() {
   abm('abm-ank-felder').style.display = abm('abm-ank-an').checked ? 'block' : 'none';
 }
 
+function abmBereit(ja) {
+  abm('abm-felder').hidden = !ja;
+  abm('abm-save').disabled = !ja;
+}
+
 async function abOeffne(i) {
   return knopfAktion(klickKnopf(), '', async () => {
     var it = AB_ITEMS[i]; if (!it) return;
@@ -410,36 +417,40 @@ async function abOeffne(i) {
     abm('abm-sub').textContent = it.upn;
     abm('abm-result').textContent = '';
     abmZeiten();
+    // Bis der Stand DIESES Postfachs da ist, bleibt der Inhalt weg und „Speichern“ gesperrt: Sonst stünden hier
+    // die Werte des zuvor geöffneten und ließen sich ins falsche Postfach schreiben.
+    abmBereit(false);
+    abm('abm-kein-zugriff').style.display = 'none';
     abm('ab-modal').style.display = 'flex';
     // Aktuellen Stand laden
     var d = await getJSON('/api/abwesenheit/postfach?email=' + encodeURIComponent(it.upn));
-    if (!d.ok) { abm('abm-result').textContent = 'Fehler beim Laden: ' + errText(d); return; }
+    if (AB_EDIT !== it.upn) return;            // inzwischen geschlossen oder ein anderes geöffnet
+    if (!d.ok) { abm('abm-result').textContent = 'Die Abwesenheit konnte nicht geladen werden: ' + errText(d); return; }
     abm('abm-kein-zugriff').style.display = d.zugriff === false ? 'block' : 'none';
     // Ursache vom Server (abwesenheit.zugriff_meldung) — Richtlinie oder Zustimmung.
     if (d.zugriff === false && d.zugriff_meldung) abm('abm-kein-zugriff').textContent = d.zugriff_meldung;
     abm('abm-body').style.opacity = d.zugriff === false ? '0.5' : '1';
     var st = (d.ooo && d.ooo.status) || 'disabled';
     var rb = document.querySelector('input[name=abm-status][value="' + st + '"]'); if (rb) rb.checked = true;
-    if (d.ooo) {
-      abm('abm-von').value = d.ooo.start || ''; abm('abm-bis').value = d.ooo.ende || '';
-      abm('abm-ganztaegig').checked = d.ooo.ganztaegig !== false;
-      abm('abm-von-zeit').value = d.ooo.start_zeit || '09:00';
-      abm('abm-bis-zeit').value = d.ooo.ende_zeit || '17:00';
-    }
+    var o = d.ooo || {};
+    abm('abm-von').value = o.start || ''; abm('abm-bis').value = o.ende || '';
+    abm('abm-ganztaegig').checked = o.ganztaegig !== false;
+    abm('abm-von-zeit').value = o.start_zeit || '09:00';
+    abm('abm-bis-zeit').value = o.ende_zeit || '17:00';
     abm('abm-kalender').value = (d.kalender === true) ? '1' : (d.kalender === false) ? '0' : '';
     abm('abm-kalender').disabled = !KALENDER_LESEN;
     // Ankündigungs-Block nur zeigen, wenn die Vorlage die Variable nutzt.
     abm('abm-ank-block').style.display = d.announce_supported ? 'block' : 'none';
     abm('abm-ank-hinweis').textContent = d.oof_template
       ? ('Vorlage: ' + d.oof_template) : 'Keine Abwesenheitsvorlage zugewiesen.';
-    if (d.announce) {
-      abm('abm-ank-an').checked = d.announce.an !== false;
-      abm('abm-ank-mode').value = d.announce.mode || 'anzahl';
-      abm('abm-ank-x').value = d.announce.x || 3;
-      abm('abm-ank-privat').checked = d.announce.privat !== false;
-      abm('abm-ank-extern').checked = !!d.announce.extern;
-    }
+    var ank = d.announce || {};
+    abm('abm-ank-an').checked = ank.an !== false;
+    abm('abm-ank-mode').value = ank.mode || 'anzahl';
+    abm('abm-ank-x').value = ank.x || 3;
+    abm('abm-ank-privat').checked = ank.privat !== false;
+    abm('abm-ank-extern').checked = !!ank.extern;
     abmSichtbar();
+    abmBereit(true);
   });
 }
 

@@ -35,6 +35,11 @@ def _get_notify_to() -> str | None:
     return legacy or None
 
 
+def versand_moeglich() -> bool:
+    """Empfänger und Absender vorhanden? „Automatisch“ als Absender zählt (`_get_sender`)."""
+    return bool(_get_notify_to() and _get_sender())
+
+
 def _should_notify(key: str) -> bool:
     """Return True if notifications are globally enabled AND the specific key is not False."""
     enabled = settings_store.get("NOTIFICATIONS_ENABLED")
@@ -834,7 +839,7 @@ def send_startup_notification(version: str) -> bool:
     to = _get_notify_to()
     if not to:
         return False
-    now = datetime.now().strftime("%d.%m.%Y %H:%M")
+    now = datetime.now(settings_store.anzeige_zone()).strftime("%d.%m.%Y %H:%M")
     body = (f'<table>'
             f'{_row("Zeitpunkt", now)}'
             f'{_row("Version", version)}'
