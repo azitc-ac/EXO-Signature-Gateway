@@ -366,8 +366,10 @@ function abFiltern() {
     tr.style.display = passt ? '' : 'none';
     if (passt) sichtbar++;
   });
+  // Wer ein Postfach sucht und nicht findet, hat es meist noch nicht eingeschaltet.
   document.getElementById('ab-filter-count').textContent =
-    (q || AB_NUR_AN) && zeilen.length ? sichtbar + ' von ' + zeilen.length + ' Postfächern' : '';
+    (q || AB_NUR_AN) && zeilen.length ? sichtbar + ' von ' + zeilen.length + ' Postfächern'
+      + (q && !sichtbar && !AB_NUR_AN ? '. Hier stehen nur Postfächer, bei denen Signatur oder S/MIME eingeschaltet ist.' : '') : '';
 }
 
 document.getElementById('ab-filter').addEventListener('input', abFiltern);

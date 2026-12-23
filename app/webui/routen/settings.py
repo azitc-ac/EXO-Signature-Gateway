@@ -618,6 +618,8 @@ async def api_ews_organisation_entfernen(request: Request, user: str = Depends(_
     import asyncio
     import aufgaben
     import ews_organisation
+    if not request.query_params.get("org"):            # beim Löschen nie stillschweigend die erste meinen
+        raise HTTPException(400, "Die Organisation fehlt: Sie gehört als ?org=<Kennung> in die Adresse.")
     try:
         await asyncio.to_thread(ews_organisation.entfernen, _ews_org(request))
     except ValueError as exc:

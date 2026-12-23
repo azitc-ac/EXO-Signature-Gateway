@@ -707,7 +707,7 @@ def test_pruefcode_steht_gross_in_eigener_zeile(seite):
     assert "Prüfcode" in " ".join(pg.locator(".settings-card:has(#hub-verbinden-btn) .hint").all_inner_texts()), "schon vor dem Klick erklärt"
     pg.evaluate("() => { HUB_PRUEFCODE = '1A2B-3C4D'; _startHubPoll('admin@example.com'); }")
     code = pg.locator("#hub-pruefcode")
-    assert code.inner_text() == "1A2B-3C4D" and pg.locator(".hub-pruefcode .copy-btn").get_attribute("data-copy") == "1A2B-3C4D"
+    assert code.inner_text() == "1A2B-3C4D" and pg.locator("#hub-pruefcode + .copy-btn").get_attribute("data-copy") == "1A2B-3C4D"
     assert pg.evaluate("() => parseFloat(getComputedStyle(document.getElementById('hub-pruefcode')).fontSize)") >= 24
     assert pg.evaluate("() => document.documentElement.scrollWidth <= innerWidth")
 
@@ -970,6 +970,8 @@ def test_abwesenheit_filter_und_status_knopf(browser, server, monkeypatch):
 
         assert sichtbar() == ["Anna", "Bert", "Carla"]
         assert not pg.is_visible("#ab-filter-x"), "× ohne Eingabe sichtbar"
+        pg.fill("#ab-filter", "gibtesnicht")
+        assert "nur Postfächer, bei denen Signatur oder S/MIME eingeschaltet ist" in pg.inner_text("#ab-filter-count")
         pg.fill("#ab-filter", "bert")
         assert sichtbar() == ["Bert"] and pg.is_visible("#ab-filter-x")
         pg.click("#ab-filter-x")

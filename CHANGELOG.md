@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.124 — 2026-12-23 — Abwesenheit: Suche sagt, warum ein Postfach fehlt
+
+- Findet die Suche auf der Seite Abwesenheit ein Postfach nicht, steht dort jetzt, dass die Liste nur Postfächer mit eingeschalteter Signatur oder S/MIME zeigt.
+- Schnittstelle: Ein Aufruf zum Entfernen einer Exchange-Organisation ohne Angabe der Organisation wird mit klarer Meldung abgelehnt.
+
+**Zu tun:** Nichts.
+
 ## v1.17.123 — 2026-12-23 — Verbinden mit dem Hub: Prüfcode groß, Fehler verständlich
 
 - Der Prüfcode steht groß in einer eigenen Zeile und lässt sich kopieren.

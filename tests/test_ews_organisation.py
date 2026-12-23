@@ -198,6 +198,33 @@ def test_kennung_einer_organisation_wird_nie_wiederverwendet(zwei):
     assert eo.hinzufuegen("Firma C") not in (zwei.b, eo.ERSTE)
 
 
+def test_abwesenheitsseite_kennt_die_neu_angelegte_organisation(zwei, monkeypatch):
+    """Zweimal entfernt und neu angelegt (Kennung 4): Übersicht und Setzen gehen in diese Organisation. In der Liste
+    steht nur, wer eingeschaltet ist — ein bloß bekannter Hybrid-Nutzer nicht."""
+    import asyncio
+
+    import abwesenheit
+    import graph_client
+    for _ in range(2):
+        eo.entfernen(zwei.b)
+        zwei.b = eo.hinzufuegen("Firma B")
+    eo.schreiben(_zugang("B"), zwei.b)
+    assert zwei.b == "4"
+
+    async def _token():
+        return "t"
+    monkeypatch.setattr(graph_client, "_acquire_token_async", _token)
+
+    def liste():
+        return {i["upn"]: i for i in asyncio.run(abwesenheit.status_uebersicht(force=True))["items"]}
+    assert liste()[ERIKA]["status"] != "?" and liste()[ERIKA]["zugriff"] is True
+    zwei.aufrufe.clear()
+    asyncio.run(abwesenheit._ews_patch(ERIKA, {"status": "alwaysEnabled"}, {}))
+    assert ("B", "SetUserOofSettings", ERIKA) in zwei.aufrufe and not [a for a in zwei.aufrufe if a[0] == "A"]
+    settings_store.aendern("MAILBOX_CONFIG", lambda c: {**c, G_ERIKA: {**c[G_ERIKA], "sig": False}})
+    assert set(liste()) == {MAX}
+
+
 def test_vorlaeufig_solange_eine_organisation_nicht_antwortet(zwei, monkeypatch):
     zwei.aus.add("A")
     zwei.postfaecher["A"][ERIKA] = (G_ERIKA, "alt")
@@ -470,7 +497,9 @@ def test_anlegen_testen_zuordnen_entfernen_ueber_die_oberflaeche(zwei, seite):
     assert seite.post(f"/api/ews-onprem/test?org={zwei.b}", json={"adresse": ERIKA}).json()["ok"] is True
     assert seite.post("/api/ews-organisation/zuordnen", json={}).json()["offen"] == 0
     assert seite.post(f"/api/ews-organisation/entfernen?org={neu}", json={}).json()["ok"] and neu not in eo.alle()
-    assert seite.post("/api/ews-organisation/entfernen", json={}).status_code == 400
+    ohne = seite.post("/api/ews-organisation/entfernen", json={"id": zwei.b})
+    assert ohne.status_code == 400 and "?org=" in ohne.json()["detail"] and zwei.b in eo.alle()
+    assert "leeren" in seite.post(f"/api/ews-organisation/entfernen?org={eo.ERSTE}", json={}).json()["error"]
     assert seite.get(f"/api/ews-bereich/stand?org={neu}").status_code == 404
 
 

@@ -452,7 +452,7 @@ const HUB_POLL_SECS=5;   // Auto-Prüfung alle 5s, solange die Seite offen ist
 function _hubWaitMsg(secs, sentTo){
   const intro = sentTo ? ('Die Mail an <strong>'+esc(sentTo)+'</strong> ist unterwegs. ') : '';
   // Der Code ist das Einzige, was man abtippen muss: eigene Zeile, groß, mit Kopierknopf.
-  const code = HUB_PRUEFCODE ? '<div class="hub-pruefcode" style="margin:8px 0 4px"><span id="hub-pruefcode" style="font:700 26px/1.2 ui-monospace,Consolas,monospace;letter-spacing:2px">'+esc(HUB_PRUEFCODE)+'</span>'+copyBtnHtml(HUB_PRUEFCODE)+'</div>' : '';
+  const code = HUB_PRUEFCODE ? '<div style="margin:8px 0 4px"><span id="hub-pruefcode" style="font:700 26px/1.2 ui-monospace,Consolas,monospace;letter-spacing:2px">'+esc(HUB_PRUEFCODE)+'</span>'+copyBtnHtml(HUB_PRUEFCODE)+'</div>' : '';
   _hubMsg(intro+(HUB_PRUEFCODE ? 'Öffne den Link darin und gib diesen Prüfcode ein:' : 'Öffne den Link darin und bestätige.')+code
     +'<div style="font-size:12px;margin-top:6px">Danach verbindet sich das Gateway von selbst. Nächste Prüfung in <span id="hub-cd">'+secs+'</span> s. '
     +'<button class="btn secondary btn-sm" style="margin-left:6px" onclick="hubPollClaim(true)">Jetzt prüfen</button></div>', true);
