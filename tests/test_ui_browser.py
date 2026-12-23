@@ -3603,7 +3603,11 @@ _BASIS_ERWEITERT = {
 
 
 @pytest.mark.parametrize("url", list(_BASIS_ERWEITERT))
-def test_basis_und_erweitert(seite, url):
+def test_basis_und_erweitert(seite, url, monkeypatch):
+    import settings_store
+    # Mit einer Regel oder einem Zielserver entfällt „Ausnahme anlegen“: Der Test setzt den leeren Stand selbst.
+    for k, leer in (("DOMAIN_ROUTES", {}), ("TENANT_ROUTES", {}), ("RELAY_TARGETS", {}), ("EXTERN_ROUTE", "")):
+        monkeypatch.setitem(settings_store._data, k, leer)
     basis, erweitert, adv = _BASIS_ERWEITERT[url]
     pg = seite(url, breite=1280)
     pg.wait_for_load_state("domcontentloaded")

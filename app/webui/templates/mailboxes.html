@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block main_klasse %}weit{% endblock %}
+{% block main_klasse %}mittel{% endblock %}
 {% from "_filterfeld.html" import filterfeld %}
 {% block content %}
 <h1>Postfächer</h1>
@@ -81,7 +81,7 @@
      unter „Erweiterte Einstellungen“ (data-spalten setzt mbSpalten). */
   .mb-tabelle { width:100%; border-collapse:collapse; font-size:13px }
   .mb-tabelle[data-spalten="grund"] .mb-sp-mehr, .mb-tabelle[data-spalten="alle"] .mb-sp-grund { display:none }
-  .mb-tabelle td.mb-abw { font-size:12px; line-height:1.4; padding:12px 8px 6px }
+  .mb-tabelle td.mb-abw { font-size:12px; line-height:1.4; padding:12px 8px 6px; min-width:210px; overflow-wrap:break-word }
   .mb-info { background:none; border:none; padding:0 2px; cursor:pointer; color:#0078d4; font-size:13px; font-weight:400 }
   [data-theme="dark"] .mb-info { color:#60a5fa }
   .mb-nur-schmal { display:none }
@@ -96,6 +96,7 @@
   .mb-detail .wahl-ausnahme, .mb-detail .wahl-fest { margin-left:0; max-width:none }
   /* Telefon, Grundansicht: je Postfach ein Block statt einer Zeile, die rechts hinausragt. */
   @media (max-width:600px) {
+    .mb-tabelle td.mb-abw { min-width:0 }
     .mb-tabelle[data-spalten="grund"] { min-width:0 !important; display:block }
     .mb-tabelle[data-spalten="grund"] > thead, .mb-tabelle[data-spalten="grund"] > tbody,
     .mb-tabelle[data-spalten="grund"] > thead > tr { display:block }
@@ -1899,6 +1900,7 @@ function mbErweitert() {
   var tabelle = document.getElementById('mb-tabelle');
   if (an) _mbDetailZu();
   tabelle.dataset.spalten = an ? 'alle' : 'grund';
+  document.querySelector('main').className = an ? 'weit' : 'mittel';      // volle Breite nur für die vielen Spalten
   var ruhend = document.getElementById('mb-ruhend-filter').checked;
   document.getElementById('ruhend').hidden = !an && !ruhend;      // ein gesetzter Filter bleibt sichtbar
   _mbAktionenListe(an || ruhend);

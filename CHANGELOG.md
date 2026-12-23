@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.119 — 2026-12-23 — Postfächer und Signaturen: weniger Leerraum auf breiten Bildschirmen
+
+- Beide Seiten sind auf breiten Bildschirmen ein Fünftel schmaler. Die Postfachliste nutzt die volle Breite erst mit „Erweiterten Einstellungen“, wenn alle Spalten zu sehen sind. Lange Einträge unter „Abweichungen“ stehen in zwei Zeilen.
+
+**Zu tun:** Nichts.
+
 ## v1.17.118 — 2026-12-23 — Einheitliches Kennzeichen „Preview“
 
 - Funktionen, die noch nicht in allen Umgebungen erprobt sind, tragen überall dasselbe Abzeichen „Preview“. Bisher hieß es mal „PREVIEW“, mal „Vorschau“ oder „in Erprobung“.
