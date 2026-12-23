@@ -30,15 +30,14 @@ async function acmeProxyLoad() {
 }
 
 async function acmeProxySave() {
-  const ok = await knopfAktion('acme-proxy-btn', 'Teste Verbindung…', async () => {
+  return knopfAktion('acme-proxy-btn', 'Teste Verbindung…', async () => {
     const result = document.getElementById('acme-proxy-result');
     const d = await postJSON('/api/acme/http-proxy', {proxy: feldWert('acme-proxy-input')});
-    if (!d.ok) { showAlert(result, 'error', 'Nicht gespeichert: ' + esc(errText(d))); return false; }
+    if (!d.ok) { showAlert(result, 'error', 'Nicht gespeichert: ' + esc(errText(d))); return; }
+    wacheNeuMessen('acme-proxy-btn');
     const t = await sendJSON('POST', '/api/acme/http-proxy/test');
     showAlert(result, t.ok ? 'success' : 'error', 'Gespeichert. ' + esc(t.ok ? t.message : errText(t)));
-    return true;
   });
-  if (ok) wacheNeuMessen('acme-proxy-btn');   // erst danach: knopfAktion gibt den Knopf am Ende frei
 }
 
 document.addEventListener('DOMContentLoaded', acmeProxyLoad);

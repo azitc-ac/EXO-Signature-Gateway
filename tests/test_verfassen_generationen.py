@@ -64,10 +64,10 @@ def test_skript_passt_zu_jeder_generation(generationen):
     assert len(vertragsbruch(skript.replace("associate('beimVerfassen'", "associate('anders'"), generationen)) == 4
 
 
-def test_ausgeliefert_wird_die_heutige_generation(monkeypatch, generationen):
+def test_ausgeliefert_wird_die_eingestellte_generation(monkeypatch, generationen, manifest_gen):
     monkeypatch.setattr(settings_store, "force_update", lambda d: None)
     xml = av.verfassen_manifest_xml(BASE)
-    assert addin_umstieg.MANIFEST_GENERATION == 1 and "/g2/" not in xml and "exo.verf.btn" not in xml
+    assert ("/g2/" in xml, "exo.verf.btn" in xml) == ((manifest_gen == 2,) * 2)
 
 
 def test_neue_generation_hat_genau_einen_knopf_und_dieselben_ereignisse(generationen):

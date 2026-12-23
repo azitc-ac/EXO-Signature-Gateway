@@ -411,6 +411,7 @@ async function dcLoadConfig(){
     document.getElementById('dc-org-id').value=d.org_id||'';
     document.getElementById('dc-validity').value=d.validity_days||'';
     document.getElementById('dc-payment').value=d.payment_method||'profile';
+    wacheNeuMessen('dc-config-btn');          // die Werte kommen per Abruf
     const badge=document.getElementById('dc-badge');
     if(d.configured){ badge.style.display=''; badge.className='conn-badge conn-ok'; badge.textContent='✓ konfiguriert'; }
   }catch(e){ ursache(e, 'settings_connect:259'); }
@@ -426,12 +427,8 @@ async function dcSaveConfig(){
     };
     const d=await postJSON('/api/digicert/config',body);
     _dcMsg(d.ok?'Gespeichert.':'Fehler beim Speichern.',d.ok);
+    if(d.ok){ document.getElementById('dc-api-key').value=''; await dcLoadConfig(); }
     wacheFertig('dc-config-btn', !!d.ok);
-    // ⚠️ NACH `wacheFertig`: `dcLoadConfig()` schreibt die Felder neu, und das
-    // Leeren des Schlüsselfeldes ist selbst eine Änderung. Andersherum stünde
-    // sofort wieder „noch nicht gespeichert".
-    if(d.ok){ document.getElementById('dc-api-key').value=''; dcLoadConfig();
-              setTimeout(() => wacheNeuMessen('dc-config-btn'), 400); }
   });
 }
 async function dcTest(){

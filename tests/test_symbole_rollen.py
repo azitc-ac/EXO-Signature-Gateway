@@ -29,7 +29,8 @@ STATIC = Path(__file__).resolve().parent.parent / "app" / "webui" / "static"
 BASE = "https://sig.example"
 # Prüfsumme des S/MIME-Manifests (Basis https://sig.example, sonst Vorgaben) (ohne die Versionszeile).
 # Rot heißt: das Manifest wurde geändert → neue Fassung UND Zustimmung der Administratoren nötig.
-SENDEN_MANIFEST_SHA256 = "7f070bcba0507e862f0d2df0f04a9c55b20fc49e7835c3b032bfc69841ea5f67"
+SENDEN_MANIFEST_SHA256 = {1: "7f070bcba0507e862f0d2df0f04a9c55b20fc49e7835c3b032bfc69841ea5f67",
+                          2: "34f952f298eb5c3a8cf1453068ead4a3344ad96a46d60f88a386efbccc873870"}
 
 
 @pytest.fixture
@@ -50,13 +51,13 @@ def test_sammel_ist_das_komplette_zeichen_umschlag_ohne_siegel_und_schloss():
     assert "#fbbf24" in umschlag                                            # aber die Unterschrift
 
 
-def test_s_mime_manifest_zeigt_auf_das_komplette_zeichen_und_bleibt_wortgleich(einstellungen):
+def test_s_mime_manifest_zeigt_auf_das_komplette_zeichen_und_bleibt_wortgleich(einstellungen, manifest_gen):
     xml = asn.senden_manifest_xml(BASE)
     assert f'<IconUrl DefaultValue="{BASE}/addin/symbol/sammel/32.png"/>' in xml
     assert "umschlag" not in _symbole(xml)
     # Die Fassung ist die Gateway-Version der letzten Änderung und gehört nicht zur Prüfsumme.
     ohne_fassung = re.sub(r"<Version>[^<]*</Version>", "<Version>X</Version>", xml)
-    assert hashlib.sha256(ohne_fassung.encode()).hexdigest() == SENDEN_MANIFEST_SHA256
+    assert hashlib.sha256(ohne_fassung.encode()).hexdigest() == SENDEN_MANIFEST_SHA256[manifest_gen]
 
 
 def test_knopf_manifeste_zeigen_auf_den_umschlag(einstellungen):

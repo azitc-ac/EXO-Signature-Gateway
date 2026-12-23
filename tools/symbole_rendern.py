@@ -30,6 +30,7 @@ import base64
 import hashlib
 import struct
 import sys
+import zlib
 from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parents[1]
@@ -85,9 +86,29 @@ def _pwa(seite, b64: str) -> None:
     (SYMBOL / "maskable-512.png").write_bytes(_png(seite, b64, 512, "#ffffff", rand=round(512 * MASKABLE_RAND)))
 
 
+def _reinweiss(seite, svg_b64: str, n: int) -> bytes:
+    """Jeder Bildpunkt ist Weiß (255, 255, 255) oder ganz durchsichtig, keine Zwischentöne: So verlangt es Microsoft für
+    outline.png. Maßgeblich ist, ob der Strich mindestens den halben Bildpunkt deckt (gemessen in 16-facher Größe)."""
+    f = 16
+    deckung = seite.evaluate("""async ([b64, n, f]) => {
+      const bild = new Image(); bild.src = 'data:image/svg+xml;base64,' + b64; await bild.decode();
+      const c = document.createElement('canvas'); c.width = c.height = n * f;
+      const x = c.getContext('2d'); x.drawImage(bild, 0, 0, n * f, n * f);
+      const d = x.getImageData(0, 0, n * f, n * f).data, aus = new Array(n * n).fill(0);
+      for (let i = 0; i < n * f * n * f; i++) aus[Math.floor(i / (n * f) / f) * n + Math.floor((i % (n * f)) / f)] += d[i * 4 + 3];
+      return aus.map(s => s / (255 * f * f)); }""", [svg_b64, n, f])
+    zeilen = b"".join(b"\0" + b"".join(b"\xff\xff\xff\xff" if deckung[z * n + s] >= 0.5 else b"\0\0\0\0" for s in range(n))
+                      for z in range(n))
+
+    def block(art: bytes, inhalt: bytes) -> bytes:
+        return struct.pack(">I", len(inhalt)) + art + inhalt + struct.pack(">I", zlib.crc32(art + inhalt))
+    return (b"\x89PNG\r\n\x1a\n" + block(b"IHDR", struct.pack(">IIBBBBB", n, n, 8, 6, 0, 0, 0))
+            + block(b"IDAT", zlib.compress(zeilen, 9)) + block(b"IEND", b""))
+
+
 def _umriss(seite, name: str) -> None:
     quelle = base64.b64encode((STATIC / "symbole" / f"{name}.svg").read_bytes()).decode()
-    (STATIC / "symbole" / f"{name}-{UMRISS_GROESSE}.png").write_bytes(_png(seite, quelle, UMRISS_GROESSE))
+    (STATIC / "symbole" / f"{name}-{UMRISS_GROESSE}.png").write_bytes(_reinweiss(seite, quelle, UMRISS_GROESSE))
 
 
 def main() -> int:

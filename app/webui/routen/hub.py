@@ -100,6 +100,8 @@ def _doc_versions() -> dict:
 @router.get("/api/hub/config")
 async def api_hub_config_get(user: str = Depends(_require_admin)):
     import hub_client
+    marke = (settings_store.get("HUB_CLAIM_TOKEN") or "").strip()
+    wartet = bool(marke and not (settings_store.get("HUB_API_KEY") or "").strip())
     return JSONResponse({
         "ok": True,
         "base_url": settings_store.get("HUB_BASE_URL") or "",
@@ -107,8 +109,9 @@ async def api_hub_config_get(user: str = Depends(_require_admin)):
         "name": settings_store.get("HUB_CUSTOMER_NAME") or "",
         "company": settings_store.get("HUB_CUSTOMER_COMPANY") or "",
         "registered": hub_client.is_registered(),
-        "claim_pending": bool((settings_store.get("HUB_CLAIM_TOKEN") or "").strip()
-                              and not (settings_store.get("HUB_API_KEY") or "").strip()),
+        "claim_pending": wartet,
+        # Auch nach dem Neuladen der Seite: Ohne den Code lässt sich die Verbindung nicht bestätigen.
+        "pruefcode": hub_client.pruefcode(marke) if wartet else "",
         "gateway_id": settings_store.get("GATEWAY_ID") or "",
     })
 

@@ -38,13 +38,14 @@ def _strings(root):
 
 
 @pytest.mark.parametrize("name", ['Müller & Söhne <GW> "Prod"', "EXO Signature Gateway"])
-def test_manifest_ist_gueltiges_xml_auch_mit_sonderzeichen(monkeypatch, name):
+def test_manifest_ist_gueltiges_xml_auch_mit_sonderzeichen(monkeypatch, name, manifest_gen):
     root = _manifest(monkeypatch, name, True)
     assert root.find("o:ProviderName", NS).text == name
-    assert _strings(root)["groupLabel"] == "Signatur & Abwesenheit"      # Gruppe = Knopfname, nicht Gateway-Name
+    # Die Gruppe trägt nie den Gateway-Namen.
+    assert _strings(root)["groupLabel"] == {1: "Signatur & Abwesenheit", 2: "Abwesenheit & Signatur"}[manifest_gen]
 
 
-def test_beide_einstiegspunkte_teilen_rubrik_und_knopf(monkeypatch):
+def test_beide_einstiegspunkte_teilen_rubrik_und_knopf(monkeypatch, manifest_gen):
     root = _manifest(monkeypatch, "Mein GW", True)
     gruppen = [g for g in root.iter() if g.tag.endswith("}Group")]
     assert len(gruppen) == 4              # je zwei in VersionOverrides 1.0 und 1.1
@@ -53,12 +54,12 @@ def test_beide_einstiegspunkte_teilen_rubrik_und_knopf(monkeypatch):
         assert label.get("resid") == "groupLabel"
         knopf = next(c for c in g if c.tag.endswith("}Control"))
         assert next(c for c in knopf if c.tag.endswith("}Label")).get("resid") == "btnLabel"
-    assert _strings(root)["btnLabel"] == "Signatur & Abwesenheit"
+    assert _strings(root)["btnLabel"] == {1: "Signatur & Abwesenheit", 2: "Meine Abwesenheit & Signatur"}[manifest_gen]
 
 
-def test_knopf_ohne_abwesenheit_heisst_nur_signatur(monkeypatch):
+def test_knopf_ohne_abwesenheit_heisst_nur_signatur(monkeypatch, manifest_gen):
     root = _manifest(monkeypatch, "Mein GW", False)
-    assert _strings(root)["btnLabel"] == "Signatur"
+    assert _strings(root)["btnLabel"] == {1: "Signatur", 2: "Meine Signatur"}[manifest_gen]
     assert "Abwesenheit" not in ET.tostring(root, encoding="unicode")
 
 
@@ -158,7 +159,7 @@ def test_abwesenheit_umschalten_nennt_die_knopfbeschriftung(monkeypatch):
     assert data["_ADDIN_MANIFEST_STAND"]["grund"] == ["Knopfbeschriftung (zentrale Abwesenheit ausgeschaltet)"]
 
 
-def test_bestandsanlage_ohne_texte_behaelt_ihre_fassung(monkeypatch):
+def test_bestandsanlage_ohne_texte_behaelt_ihre_fassung(monkeypatch, manifest_gen):
     """Das Update selbst darf keine neue Fassung erzeugen: Stand ohne `texte`
     (vor v1.12.161) mit gleichem Inhalt → Version bleibt, Texte werden nachgetragen."""
     import config
@@ -169,7 +170,8 @@ def test_bestandsanlage_ohne_texte_behaelt_ihre_fassung(monkeypatch):
         data["_ADDIN_MANIFEST_STAND"].pop(k, None)
     monkeypatch.setattr(config, "VERSION", "1.12.161")
     assert _version(_manifest(monkeypatch, "Mein GW", True, data)) == "1.12.121"
-    assert data["_ADDIN_MANIFEST_STAND"]["texte"] == {"name": "Mein GW", "abwesenheit": True}
+    assert data["_ADDIN_MANIFEST_STAND"]["texte"] == {
+        "name": "Mein GW", "abwesenheit": True, **({"gen": 2} if manifest_gen == 2 else {})}
 
 
 def test_geaenderte_berechtigung_steht_im_grund(monkeypatch):

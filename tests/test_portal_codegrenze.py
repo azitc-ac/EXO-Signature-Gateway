@@ -52,3 +52,19 @@ def test_pruefcode_verraet_das_merkmal_nicht_und_ist_fest():
     assert hub_client.pruefcode(m) == hub_client.pruefcode(m) != hub_client.pruefcode(m + "x")
     # Fester Wert: Der Hub rechnet gleich; ändert sich eine Seite, stimmen die Codes nicht mehr überein.
     assert hub_client.pruefcode("beispiel") == "5392-8AE6"
+
+
+@pytest.mark.parametrize("marke, schluessel, wartet", [("m" * 43, "", True), ("", "", False), ("m" * 43, "k", False)])
+def test_pruefcode_steht_auch_nach_dem_neuladen_da(monkeypatch, marke, schluessel, wartet):
+    import asyncio
+    import json
+
+    import hub_client
+    import settings_store
+    from webui.routen import hub
+    werte = {"HUB_CLAIM_TOKEN": marke, "HUB_API_KEY": schluessel}
+    monkeypatch.setattr(settings_store, "get", lambda k, *a: werte.get(k, ""))
+    roh = asyncio.run(hub.api_hub_config_get(user="admin")).body.decode()
+    d = json.loads(roh)
+    assert d["claim_pending"] is wartet and d["pruefcode"] == (hub_client.pruefcode(marke) if wartet else "")
+    assert not marke or marke not in roh, "das Abholmerkmal selbst verlässt das Gateway nicht"

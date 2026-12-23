@@ -186,7 +186,7 @@ def test_kennung_kommt_aus_der_eingestellten_aussenadresse(monkeypatch):
                     "senden": senden_id("sig.contoso.example")}
 
 
-def test_status_nennt_das_addin_wie_das_admin_center(monkeypatch):
+def test_status_nennt_das_addin_wie_das_admin_center(monkeypatch, manifest_gen):
     """Der Name im Status ist der DisplayName aus dem Manifest — dieselbe
     Funktion. Wer die Warnung liest, findet den Eintrag in „Integrierte Apps“."""
     import xml.etree.ElementTree as ET
@@ -199,9 +199,11 @@ def test_status_nennt_das_addin_wie_das_admin_center(monkeypatch):
     import abwesenheit
     monkeypatch.setattr(abwesenheit, "funktion_aktiv", lambda: True)
     namen = addin.addin_namen()
-    assert namen == {"verfassen": "Contoso & Co – Signatur automatisch einfügen",
-                     "knopf": "Contoso & Co – Signatur & Abwesenheit",
-                     "senden": "Contoso & Co – S/MIME-Optionen"}
+    assert namen == {1: {"verfassen": "Contoso & Co – Signatur automatisch einfügen",
+                         "knopf": "Contoso & Co – Signatur & Abwesenheit",
+                         "senden": "Contoso & Co – S/MIME-Optionen"},
+                     2: {"verfassen": "Signatur einfügen", "knopf": "Meine Abwesenheit & Signatur",
+                         "senden": "S/MIME-Optionen"}}[manifest_gen]
 
     class _Req:
         headers = {}

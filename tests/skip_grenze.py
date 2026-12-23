@@ -26,6 +26,7 @@ ERLAUBT_OHNE_BROWSER = {
     "test_kaestchen_zeile.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
     "test_modus_addin_browser.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
     "test_senden_optionen_browser.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
+    "test_speicher_rundlauf_browser.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
     "test_wache_label.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
     "test_reiterleiste_leer.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",
     "test_auswahl_bedienbar.py": "Browser-Tests laufen im eigenen CI-Job mit BROWSER_PFLICHT=1",

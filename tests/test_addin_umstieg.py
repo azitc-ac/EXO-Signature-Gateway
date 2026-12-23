@@ -199,7 +199,9 @@ def test_umriss_ist_weiss_auf_transparent():
     b, h, bpp, zeilen = _png_pixel((ad.BEFEHL_DIR / "abwesenheit-umriss-32.png").read_bytes())
     assert (b, h, bpp) == (32, 32, 4)
     px = [z[i:i + 4] for z in zeilen for i in range(0, len(z), 4)]
-    assert all(min(p[:3]) >= 250 for p in px if p[3] > 0) and 0.1 < sum(p[3] > 0 for p in px) / 1024 < 0.6
+    # Genau zwei Werte: Zwischentöne an den Kanten sind weder reines Weiß noch ganz durchsichtig.
+    assert {tuple(p) for p in px} == {(0, 0, 0, 0), (255, 255, 255, 255)}
+    assert 0.1 < sum(p[3] > 0 for p in px) / 1024 < 0.6
 
 
 def test_neue_fassung_nennt_ihren_grund(anlage):

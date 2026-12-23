@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.117 — 2026-12-23 — Speichern-Knöpfe überall gleich, Prüfcode bleibt sichtbar
+
+- Nach dem Speichern sind alle Speichern-Knöpfe wieder gesperrt, bis du etwas änderst. Bei einigen blieb der Zustand bisher offen, etwa bei der Key-Vault-Adresse und dem Postfach für DMARC-Berichte.
+- Der Signatur-Editor meldet beim Öffnen einer Vorlage ohne Bausteine nichts Ungespeichertes mehr.
+- Solange eine Anbindung an EXO Signature HUB auf deine Bestätigung wartet, steht der Prüfcode auf der Seite, auch nach dem Neuladen. Du gibst ihn auf der Bestätigungsseite ein.
+
+**Zu tun:** Nichts.
+
 ## v1.17.116 — 2026-12-23 — Seite „Diagnose“ aufgeräumt
 
 - Die Seite „Debug“ heißt jetzt „Diagnose“ und ist verlinkt: Einstellungen → Betrieb, mit eingeschalteten „Erweiterten Einstellungen“. Zuerst steht dort die Aufzeichnung von Mails.

@@ -338,3 +338,12 @@ def _vorlagen_der_render_attrappe():
     signature_engine.vorlage_da = lambda name: signature_engine.render is not echt_render or echt_da(name)
     yield
     signature_engine.vorlage_da = echt_da
+
+
+@pytest.fixture(params=[1, 2], ids=["gen1", "gen2"])
+def manifest_gen(request, monkeypatch):
+    """Generation der Outlook-Manifeste (addin_umstieg). Ein Test mit dieser Fixture prüft beide: die ausgelieferte und die
+    andere. So ist die neue Fassung vor dem Umlegen geprüft, und danach bleibt die alte es für Postfächer, die noch warten."""
+    import addin_umstieg
+    monkeypatch.setattr(addin_umstieg, "MANIFEST_GENERATION", request.param)
+    return request.param

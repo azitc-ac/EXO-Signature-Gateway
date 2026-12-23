@@ -194,7 +194,7 @@ def test_eigene_kennung_nicht_die_des_einstell_addins(umgebung):
     assert eigene != bisher
 
 
-def test_start_ereignis_und_laufzeit(umgebung):
+def test_start_ereignis_und_laufzeit(umgebung, manifest_gen):
     root = _manifest()
     ereignisse = [e for e in root.iter() if e.tag.endswith("}LaunchEvent")]
     assert [(e.get("Type"), e.get("FunctionName")) for e in ereignisse] == [
@@ -206,7 +206,7 @@ def test_start_ereignis_und_laufzeit(umgebung):
         assert f"Office.actions.associate('{name}'" in handler
     override = next(e for e in root.iter() if e.tag.endswith("}Override"))
     assert override.get("type") == "javascript"
-    assert _urls(root)[override.get("resid")] == "https://sig.example" + av.LAUFZEIT_JS
+    assert _urls(root)[override.get("resid")] == "https://sig.example" + {1: av.LAUFZEIT_JS, 2: av.LAUFZEIT_JS_G2}[manifest_gen]
 
 
 V11 = "{http://schemas.microsoft.com/office/mailappversionoverrides/1.1}"
@@ -236,17 +236,17 @@ def test_mindestversion_laesst_outlook_mobil_zu(umgebung):
     assert sets.get("DefaultMinVersion") == "1.5"
 
 
-def test_well_known_nennt_genau_das_skript_aus_dem_manifest(umgebung):
+def test_well_known_nennt_genau_das_skript_aus_dem_manifest(umgebung, manifest_gen):
     """Classic Outlook gibt SSO nur für Skripte frei, die dort aufgeführt sind —
     weicht die Adresse ab, scheitert die Anmeldung still."""
     root = _manifest()
     override = next(e for e in root.iter() if e.tag.endswith("}Override"))
     erlaubt = json.loads(asyncio.run(av.officeaddins_allowed(_Req())).body)["allowed"]
-    assert erlaubt[0] == _urls(root)[override.get("resid")]
+    assert _urls(root)[override.get("resid")] == erlaubt[manifest_gen - 1]
     assert len(erlaubt) == 3 and erlaubt[2].endswith("/addin/senden/laufzeit.js")   # Senden & S/MIME meldet sich ebenfalls an
 
 
-def test_laufzeit_skript_ist_eine_datei_mit_msal_konfig_und_handler(umgebung):
+def test_laufzeit_skript_ist_eine_datei_mit_msal_konfig_und_handler(umgebung, manifest_gen):
     inhalt = asyncio.run(av.verfassen_laufzeit_js(_Req())).body.decode("utf-8")
     assert inhalt.startswith("/*! @azure/msal-browser v3.30.0")
     assert "createNestablePublicClientApplication" in inhalt
@@ -261,7 +261,7 @@ def test_laufzeit_skript_ist_eine_datei_mit_msal_konfig_und_handler(umgebung):
                     "textkopf": "X-Exo-Sig-Text", "vorlagekopf": "X-Exo-Sig-Vorlage",
                     "handkopf": "X-Exo-Sig-Hand",
                     "identkopf": "X-Exchange-Identitaet",
-                    "app": "Signatur",          # Abwesenheit aus → App heißt „Signatur“
+                    "app": {1: "Signatur", 2: "Meine Signatur"}[manifest_gen],      # Abwesenheit aus
                     "fassung": config.VERSION, "hinweis_pc": False}
     assert "\nimport " not in inhalt and "\nexport " not in inhalt   # Classic: keine Importe
 

@@ -438,7 +438,7 @@ async function hubLoadConfig() { try { const d=await getJSON('/api/hub/config');
     if(sel){ sel.value = (d.base_url && d.base_url!==HUB_DEFAULT_BASE) ? '__other__' : HUB_DEFAULT_BASE; hubBaseSelectChanged(); }
   }
   const gw=document.getElementById('hub-gwid'); if(gw && d.gateway_id) gw.innerHTML='Diese Gateway-ID: <code>'+esc(d.gateway_id)+'</code>'+copyBtnHtml(d.gateway_id);
-  if(d.claim_pending){ _startHubPoll(); }
+  if(d.claim_pending){ HUB_PRUEFCODE = d.pruefcode || ''; _startHubPoll(); }
   } catch(e){ ursache(e, 'settings_connect:485'); } }
 // Angaben für die Anbindung sichern; „Verbinden“ ruft das vor der Registrierung auf. → ok
 async function hubSaveConfig() {
@@ -451,7 +451,7 @@ let _hubTimer=null;
 const HUB_POLL_SECS=5;   // Auto-Prüfung alle 5s, solange die Seite offen ist
 function _hubWaitMsg(secs, sentTo){
   const intro = sentTo ? ('📧 Bestätigungsmail an <strong>'+esc(sentTo)+'</strong> gesendet. ') : '';
-  const code = HUB_PRUEFCODE ? 'Dort muss der Prüfcode <strong>'+esc(HUB_PRUEFCODE)+'</strong> stehen. ' : '';
+  const code = HUB_PRUEFCODE ? 'Dein Prüfcode für die Bestätigungsseite: <strong>'+esc(HUB_PRUEFCODE)+'</strong>. ' : '';
   _hubMsg(intro+'⏳ Öffne den Link in der Mail und bestätige — dann verbindet sich das Gateway automatisch. '+code
     +'Nächste automatische Prüfung in <strong id="hub-cd">'+secs+'</strong>s. '
     +'<button class="btn secondary btn-sm" style="margin-left:6px" onclick="hubPollClaim(true)">Jetzt prüfen</button>', true);
@@ -507,10 +507,7 @@ async function hubSaveKey() {
     if(!key){fieldMsg('hub-key','Bitte API-Key eingeben.',false);return;}
     const d=await postJSON('/api/hub/api-key',{api_key:key});
     if(d.ok){document.getElementById('hub-key').value='';_hubMsg('API-Key gespeichert. Bitte Seite neu laden.',true);} else _hubMsg('Fehler beim Speichern.',false);
-    // Das Feld wird beim Erfolg geleert — das ist selbst eine Änderung. Deshalb
-    // den Ausgangsstand neu setzen statt nur „fertig" zu melden.
-    wacheFertig('hub-key-btn', !!d.ok);
-    if(d.ok) setTimeout(() => wacheNeuMessen('hub-key-btn'), 200);
+    wacheFertig('hub-key-btn', !!d.ok);       // misst neu, NACH dem Leeren des Feldes
   });
 }
 async function hubStatus() {
@@ -1148,10 +1145,8 @@ async function certSaveBilling() {
     if(!_pflichtfelder([['cert-bill-company', body.billing_company],
                        ['cert-bill-address', body.billing_address]])) return;
     const d=await postJSON('/api/hub/cert/billing',body);
-    if(d.ok){ _billingFilled=true; _acctMsg('Abrechnungsdaten gespeichert.',true); acctLoad(); } else _acctMsg('Fehler: '+errText(d),false);
-    wacheFertig('cert-billing-btn', !!d.ok);
-    // `acctLoad()` schreibt die Felder neu — danach den Ausgangsstand setzen.
-    if(d.ok) setTimeout(() => wacheNeuMessen('cert-billing-btn'), 400);
+    if(d.ok){ _billingFilled=true; _acctMsg('Abrechnungsdaten gespeichert.',true); await acctLoad(); } else _acctMsg('Fehler: '+errText(d),false);
+    wacheFertig('cert-billing-btn', !!d.ok);  // misst neu, NACHDEM acctLoad() die Felder geschrieben hat
   });
 }
 

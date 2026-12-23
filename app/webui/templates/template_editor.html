@@ -2243,11 +2243,13 @@ window.umwandlungVerwerfen = function() {
 async function loadMeta() {
   if (!HAS_META) {
     renderBlockList();
+    // Ohne Abruf läuft das noch vor dem Einrichten der Seite; danach kommen Bedienteile in den Bereich dazu.
+    window.addEventListener('load', () => wacheNeuMessen('save-builder-btn'), {once: true});
     return;
   }
   try {
     const meta = await getJSON(`/api/templates/${encodeURIComponent(TEMPLATE_NAME)}/meta`);
-    if (!meta.ok) { renderBlockList(); return; }
+    if (!meta.ok) { renderBlockList(); wacheNeuMessen('save-builder-btn'); return; }
     const bf = document.getElementById('um-betreff');
     if (bf) bf.value = meta.betreff || '';
     if (meta.global) applyGlobal(meta.global);

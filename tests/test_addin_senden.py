@@ -22,10 +22,10 @@ def xml(monkeypatch):
     return asn.senden_manifest_xml(BASE)
 
 
-def test_manifest_ist_wohlgeformt_mit_name_und_eigener_kennung(xml, monkeypatch):
+def test_manifest_ist_wohlgeformt_mit_name_und_eigener_kennung(manifest_gen, xml):
     wurzel = ET.fromstring(xml)                                  # „&“ muss maskiert sein
     anzeige = wurzel.find("{http://schemas.microsoft.com/office/appforoffice/1.1}DisplayName").get("DefaultValue")
-    assert anzeige.endswith("– S/MIME-Optionen")
+    assert anzeige.endswith("– S/MIME-Optionen") if manifest_gen == 1 else anzeige == "S/MIME-Optionen"
     kennung = wurzel.find("{http://schemas.microsoft.com/office/appforoffice/1.1}Id").text
     assert kennung not in av.verfassen_manifest_xml(BASE)
 

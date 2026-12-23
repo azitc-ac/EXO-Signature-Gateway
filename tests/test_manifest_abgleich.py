@@ -110,15 +110,20 @@ def test_berechtigung_deckt_die_schreibenden_aufrufe(name, manifest, handler, la
 
 
 @pytest.mark.parametrize("name,manifest,handler,laufzeit,adresse", ADDINS, ids=[a[0] for a in ADDINS])
-def test_laufzeit_adresse_steht_in_allowed_json_wenn_angemeldet_wird(name, manifest, handler, laufzeit, adresse):
+def test_laufzeit_adresse_steht_in_allowed_json_wenn_angemeldet_wird(name, manifest, handler, laufzeit, adresse, manifest_gen):
     if not ruft_angemeldet(handler()):
         return          # nichts zu prüfen: ohne angemeldete Route braucht das Skript keinen Eintrag
     erlaubt = json.loads(asyncio.run(av.officeaddins_allowed(_Req())).body)["allowed"]
+    if name == "verfassen" and manifest_gen == 2:
+        adresse = av.LAUFZEIT_JS_G2
     assert BASE + adresse in erlaubt
 
 
 @pytest.mark.parametrize("name,manifest,handler,laufzeit,adresse", ADDINS, ids=[a[0] for a in ADDINS])
-def test_manifest_verweist_auf_genau_diese_laufzeit(name, manifest, handler, laufzeit, adresse):
+def test_manifest_verweist_auf_genau_diese_laufzeit(name, manifest, handler, laufzeit, adresse, manifest_gen):
+    if name == "verfassen" and manifest_gen == 2:
+        assert f"{BASE}{adresse}" not in manifest()
+        adresse = av.LAUFZEIT_JS_G2
     assert f"{BASE}{adresse}" in manifest()
 
 

@@ -69,7 +69,7 @@ def test_paket_enthaelt_genau_manifest_und_zwei_symbole(monkeypatch):
     assert sorted(_paket(monkeypatch).namelist()) == ["color.png", "manifest.json", "outline.png"]
 
 
-def test_symbole_haben_die_verlangten_formate(monkeypatch):
+def test_symbole_haben_die_verlangten_formate(monkeypatch, manifest_gen):
     """Teams: color 192×192, outline 32×32 weiß auf transparent."""
     z = _paket(monkeypatch)
     b, h, typ, _ = _png(z.read("color.png"))
@@ -117,11 +117,11 @@ def test_aenderung_ohne_gateway_update_zaehlt_die_dritte_stelle(monkeypatch):
     assert v == "1.9.149" and re.fullmatch(r"\d{1,5}\.\d{1,5}\.\d{1,5}", v)
 
 
-def test_texte_ohne_xml_maskierung(monkeypatch):
+def test_texte_ohne_xml_maskierung(monkeypatch, manifest_gen):
     """Die Texte kommen aus derselben Quelle wie im XML-Manifest — dort maskiert,
     im JSON darf „&amp;" nicht stehen bleiben."""
     m = _manifest(monkeypatch)
-    assert m["name"]["short"] == "Signatur & Abwesenheit"
+    assert m["name"]["short"] == {1: "Signatur & Abwesenheit", 2: "Meine Abwesenheit & Signatur"}[manifest_gen]
     assert "&amp;" not in json.dumps(m)
 
 

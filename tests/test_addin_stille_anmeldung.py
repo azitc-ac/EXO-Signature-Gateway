@@ -120,13 +120,24 @@ def test_identitaetstoken_ergibt_self_sitzung_fuer_genau_dieses_postfach(tausch)
     assert s["u"] == HYBRID and s["r"] == sso.ROLE_SELF
 
 
-def test_identitaetstoken_des_verfassen_add_ins_gilt_hier_nicht(tausch):
-    """Getrennte Zielgruppen: ein Token mit aud des Verfassen-Add-ins (oder
-    einer fremden Adresse) eröffnet keine Self-Service-Sitzung."""
+# Ab Generation 2 öffnet auch das Verfassen-Add-in den Aufgabenbereich, der Tausch nimmt dann auch dessen Token an.
+# Diese Ausweitung setzt voraus, dass das `aud` bei Konten auf Exchange lokal am echten Token nachgewiesen ist.
+AUD_NACHGEWIESEN = False
+
+
+def test_generation_2_setzt_das_nachgewiesene_aud_voraus():
+    import addin_umstieg
+    assert addin_umstieg.MANIFEST_GENERATION == 1 or AUD_NACHGEWIESEN, "aud bei Konten auf Exchange lokal nicht nachgewiesen"
+
+
+def test_identitaetstoken_des_verfassen_add_ins_gilt_erst_ab_generation_2(tausch, manifest_gen):
+    """Generation 1: getrennte Zielgruppen, das Token des Verfassen-Add-ins eröffnet keine Self-Service-Sitzung.
+    Eine fremde Adresse tut es nie."""
     _d, lauf = tausch
-    for aud in (BASE + av.LAUFZEIT_HTML, "https://boese.example" + addin.KNOPF_FORM_PFAD):
-        code, body = lauf({ei.KOPF: _token(aud=aud)})
-        assert code == 401 and "token" not in body, aud
+    code, body = lauf({ei.KOPF: _token(aud=BASE + av.LAUFZEIT_HTML)})
+    assert (code, "token" in body) == {1: (401, False), 2: (200, True)}[manifest_gen]
+    code, body = lauf({ei.KOPF: _token(aud="https://boese.example" + addin.KNOPF_FORM_PFAD)})
+    assert code == 401 and "token" not in body
 
 
 @pytest.mark.parametrize("guid", [G_CLOUD, G_FREMD])
@@ -163,9 +174,9 @@ def test_ohne_self_service_403(tausch):
     assert code == 403 and "token" not in body
 
 
-def test_kein_token_im_protokoll(tausch, caplog):
+def test_kein_token_im_protokoll(tausch, caplog, manifest_gen):
     _d, lauf = tausch
-    gut, schlecht = _token(aud=AUD_KNOPF), _token(aud=BASE + av.LAUFZEIT_HTML)
+    gut, schlecht = _token(aud=AUD_KNOPF), _token(aud="https://boese.example" + addin.KNOPF_FORM_PFAD)
     with caplog.at_level(logging.DEBUG):
         assert lauf({ei.KOPF: gut})[0] == 200
         assert lauf({ei.KOPF: schlecht})[0] == 401
