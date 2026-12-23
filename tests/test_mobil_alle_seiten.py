@@ -190,7 +190,7 @@ def test_keine_seite_laeuft_seitlich_ueber_oder_quetscht_text(browser, server, s
 def test_seitenliste_ist_vollstaendig(html_seiten):
     """Die Ermittlung muss die Hauptseiten finden — sonst prüft der Test still
     weniger, als er vorgibt."""
-    for pfad in ("/", "/advanced", "/relay", "/settings/routing", "/mailboxes", "/settings"):
+    for pfad in ("/", "/settings/betrieb", "/settings/exchange-lokal", "/log/warteschlange", "/relay", "/settings/routing", "/mailboxes", "/settings"):
         assert pfad in html_seiten, f"{pfad} fehlt in der ermittelten Seitenliste: {html_seiten}"
 
 
@@ -205,7 +205,7 @@ def test_beispieldaten_kommen_an(browser, server, sitzung):  # noqa: F811
                   lambda r: r.fulfill(status=200, content_type="application/json",
                                       body=json.dumps(WAECHTER)))
         pg = ctx.new_page()
-        pg.goto(f"{server}/advanced", wait_until="domcontentloaded")
+        pg.goto(f"{server}/settings/betrieb", wait_until="domcontentloaded")
         pg.wait_for_function("() => document.querySelector('#wd-liste strong')", timeout=10000)
         assert LANGER_NAME in pg.inner_text("#wd-liste")
         pg.goto(f"{server}/settings/routing", wait_until="domcontentloaded")

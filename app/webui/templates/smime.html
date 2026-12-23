@@ -7,7 +7,7 @@
 
 {# Derselbe Schalter wie unter Einstellungen → S/MIME: Er blendet hier Testserver und eigenes DigiCert-Konto in den
    Auswahllisten der Bezugswege ein (_bezugswege.html). #}
-{% if smime_users %}{% with adv_id = "smime" %}{% include "_erweitert_schalter.html" %}{% endwith %}{% endif %}
+{% if smime_users %}{% with adv_id = "einstellungen" %}{% include "_erweitert_schalter.html" %}{% endwith %}{% endif %}
 {% set _erweiterte_wege = (weg_gruppen | selectattr('art', 'equalto', 'erweitert') | first).wege | map(attribute='name') | list %}
 
 <!-- ── Signaturzertifikate für S/MIME-aktivierte Benutzer ──────────────────── -->
@@ -98,7 +98,7 @@
         Für eine Sammelbestellung wird ein Bezugsweg benötigt, der ohne Zutun der
         Postfachinhaber bestellen kann — etwa CASTLE oder eine
         Zertifizierungsstelle aus dem Anbieterkatalog. Derzeit ist keiner
-        einsatzbereit. Richte ihn unter <a href="/settings/connect">Einstellungen → Anbindung &amp; Lizenzen</a> ein.
+        einsatzbereit. Einrichten: <a href="/settings/smime#zertifikatskatalog">Einstellungen → S/MIME → Zertifikatsbezug</a>.
       </div>
       {% else %}
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">

@@ -80,7 +80,7 @@ def _zeilenbau(text: str) -> list[str]:
 # umbenannte Funktion nicht still ins Leere prüft.
 RENDERER = [("mails.html", "mailsZeigen", 6), ("relay.html", "protokollLaden", 6),
             ("relay.html", "zeichneAbgewiesen", 7), ("settings_routing.html", "coexVorgaengeZeigen", 5),
-            ("smime.html", "loadPortalAdmin", 7), ("advanced.html", "loadHeldMails", 6)]
+            ("smime.html", "loadPortalAdmin", 7), ("warteschlange.html", "loadHeldMails", 6)]
 
 
 def _funktion(text: str, name: str) -> str:

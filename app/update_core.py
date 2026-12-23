@@ -165,7 +165,7 @@ class Updater:
         """Ergebnis für die Oberfläche.
 
         ⚠️ `available` unterscheidet DREI Zustände, und die Oberfläche wertet
-        alle drei aus (`backup.html`: `=== true` / `=== null` / sonst):
+        alle drei aus (`_betrieb_aktualisierung.html`: `=== true` / `=== null` / sonst):
           True  → Update anbieten
           None  → Version NICHT ERMITTELBAR: Hinweis zeigen und die
                   Installations-Schaltfläche TROTZDEM sichtbar lassen
@@ -175,7 +175,7 @@ class Updater:
         „privates Repository, Watcher hat noch keine Fernversion geschrieben" auf
         False abbilden, verschwände die Schaltfläche — der Betreiber könnte auf
         genau der Maschine kein Update mehr starten. Wer hier etwas ändert,
-        prüfe zuerst die drei Zweige in `backup.html`.
+        prüfe zuerst die drei Zweige in `_betrieb_aktualisierung.html`.
         """
         if available is ...:
             available = (_version_tuple(latest) > _version_tuple(current)) if latest else None

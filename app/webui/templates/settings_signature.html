@@ -144,7 +144,7 @@
   {% endif %}
 </div>
 
-{% with adv_id = "sig" %}{% include "_erweitert_schalter.html" %}{% endwith %}
+{% with adv_id = "einstellungen" %}{% include "_erweitert_schalter.html" %}{% endwith %}
 
 <!-- Signatur -->
 <div class="settings-card">
@@ -253,7 +253,7 @@
     </div>
   </div>
 
-  <div data-adv="sig" style="display:none" id="interne-mails-erweitert">
+  <div data-adv="einstellungen" style="display:none" id="interne-mails-erweitert">
   <div class="settings-row">
     <label class="checkbox-label">
       <input type="checkbox" id="intern-ohne-addin" onchange="internZeigen()"
@@ -280,7 +280,7 @@
   </div>
   </div>
 
-  <div data-adv="sig" style="display:none">
+  <div data-adv="einstellungen" style="display:none">
   <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
   <h4 style="margin:10px 0 8px">Weitere Einstellungen</h4>
   <div class="settings-row">
@@ -384,7 +384,7 @@
 
 <!-- Festschreiben der Vorlagenrichtlinien (policies.py): zwei Ebenen, für jede
      Vorlage gleich. Reine Schalter → speichern sofort. -->
-<div class="settings-card" data-adv="sig" style="display:none" id="festschreiben">
+<div class="settings-card" data-adv="einstellungen" style="display:none" id="festschreiben">
   <h3 style="margin-top:0;margin-bottom:8px">Vorlagenrichtlinien festschreiben</h3>
   <p class="hint" style="margin:0 0 10px;max-width:680px">
       Unter Postfächer gibt es die Standardrichtlinie für alle und darunter Richtlinien je Gruppe, die Vorrang haben. Je Vorlage gilt die Ebene, die das Postfach trifft: Ist sie fest, ist die Auswahl gesperrt, sonst ist ihr Wert der Ausgangspunkt, von dem das Postfach abweichen kann. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#richtlinien-standard-und-gruppen" target="_blank" rel="noopener">Mehr dazu</a>
@@ -413,7 +413,7 @@
   </div>
 </div>
 
-<div class="settings-card" data-adv="sig" style="display:none">
+<div class="settings-card" data-adv="einstellungen" style="display:none">
   <h3 id="eigene-variablen" style="margin-top:0;margin-bottom:8px">Eigene Variablen</h3>
   <style>
     /* Seitenspezifisch (style.css/dark-mode.css tragen nur Allgemeines). Keine Farben:
@@ -457,7 +457,7 @@
   </div>
 </div>
 
-<div class="settings-card" data-adv="sig" style="display:none">
+<div class="settings-card" data-adv="einstellungen" style="display:none">
   <h3 id="variablen-uebersicht" style="margin-top:0;margin-bottom:8px">Variablen für Vorlagen</h3>
   <p class="hint" style="margin-bottom:10px">
     So steht sie in der Vorlage: <code>{{ "{{" }} user.displayName {{ "}}" }}</code>. <code>user</code> ist das Postfach. Schreibt jemand für ein geteiltes Postfach, bekommst du die Angaben dieser Person mit <code>bearbeiter</code> statt <code>user</code>.
@@ -473,7 +473,7 @@
 </div>
 
 <!-- Schutz vor doppelten Signaturen und Mailschleifen. Reine Schalter → speichern sofort. -->
-<div class="settings-card" data-adv="sig" style="display:none" id="technik">
+<div class="settings-card" data-adv="einstellungen" style="display:none" id="technik">
   <h3 style="margin-top:0;margin-bottom:8px">Technik und Fehlersuche</h3>
   <p class="hint" style="margin:0 0 10px">Schutz vor doppelten Signaturen und Mailschleifen. Lass beide Haken an; Ausschalten hilft nur, um einen Fehler einzugrenzen.</p>
   <div class="settings-row">
@@ -514,6 +514,8 @@
     <span id="loop-kennung-result" class="fortschritt" hidden></span>
   </div>
 </div>
+
+{% include "_karte_lexware.html" %}
 
 <script>
 
@@ -914,14 +916,14 @@ async function saveRichtlinieStandardFest(an) {
   await savePartial({ RICHTLINIE_STANDARD_FEST: an }, 'richtlinie-standard-fest-result');
 }
 
-_initAdv('sig');
+_initAdv('einstellungen');
 // Sprungziele, die unter „Erweiterte Einstellungen“ liegen (#festschreiben, #eigene-variablen, …): erst
 // aufklappen. Den Sprung selbst macht der Browser bzw. ankersprungEinrichten (common.js).
 function _ankerAufklappen(hash) {
   const ziel = hash && hash.length > 1 ? document.getElementById(hash.slice(1)) : null;
-  if (!ziel || !ziel.closest('[data-adv="sig"]')) return;
-  document.getElementById('adv-cb-sig').checked = true;
-  _toggleAdv('sig', true);
+  if (!ziel || !ziel.closest('[data-adv="einstellungen"]')) return;
+  document.getElementById('adv-cb-einstellungen').checked = true;
+  _toggleAdv('einstellungen', true);
 }
 _ankerAufklappen(location.hash);
 document.addEventListener('click', e => {

@@ -1,4 +1,4 @@
-"""Einstellungen → DMARC — Auswertung der Sammelberichte (dmarc_berichte.py).
+"""Protokolle → DMARC — Auswertung der Sammelberichte (dmarc_berichte.py).
 
 Das Ziel (DMARC_POSTFACH) speichert die Seite wie jede Einstellung über
 `savePartial()` → POST /settings. Hier stehen nur die Seite, der Stand und
@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 import settings_store
 
@@ -19,11 +19,17 @@ from webui.deps import templates, log, _gateway_name, _require_admin
 router = APIRouter()
 
 
-@router.get("/settings/dmarc", response_class=HTMLResponse)
-async def settings_dmarc_page(request: Request, user: str = Depends(_require_admin)):
+@router.get("/settings/dmarc")
+async def settings_dmarc_weiterleitung(user: str = Depends(_require_admin)):
+    """Frühere Adresse."""
+    return RedirectResponse("/log/dmarc", status_code=307)
+
+
+@router.get("/log/dmarc", response_class=HTMLResponse)
+async def dmarc_page(request: Request, user: str = Depends(_require_admin)):
     return templates.TemplateResponse(
         request=request, name="dmarc.html",
-        context={"active": "settings-dmarc", "gateway_name": _gateway_name(),
+        context={"active": "log", "gateway_name": _gateway_name(),
                  "s": settings_store.public_view()},
     )
 

@@ -1,0 +1,54 @@
+{# Einbindbare Karte „Bestätigungsmail an die Zertifizierungsstelle“. Kontext: `s`. #}
+<div data-adv="einstellungen" style="display:none">
+<div class="wizard-step" id="acme-versand" style="border-color:#78716c22;margin-bottom:20px">
+  <div class="step-header">
+    <span class="step-badge" style="background:#7c3aed;font-size:10px">ACME</span>
+    <span class="step-title">Bestätigungsmail an die Zertifizierungsstelle
+    </span>
+  </div>
+  <div class="step-body">
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+      <select id="acme-method-select" aria-label="Zustellweg der Bestätigungsmail" style="width:320px;max-width:100%">
+        <option value="auto">Automatisch, wie jede andere Mail (empfohlen)</option>
+        <option value="graph">Immer über die Graph-API</option>
+      </select>
+      <button id="acme-method-btn" data-wache="acme-method-select" class="btn secondary" onclick="acmeSetMethod()">Speichern</button>
+    </div>
+    <p class="hint" style="margin-bottom:0">
+      Für manche S/MIME-Zertifikate schickt das Gateway der Zertifizierungsstelle automatisch eine Antwortmail als Nachweis, dass dir das Postfach gehört. „Automatisch“ passt fast immer. Kommt der Nachweis nicht an, versuche „Immer über die Graph-API“.
+    </p>
+
+    <div id="acme-method-result" style="display:none;margin-top:10px"></div>
+  </div>
+</div>
+</div>
+
+<script>
+async function acmeMethodLoad() {
+  const d = await getJSON('/api/acme/reply-method');
+  if (!d.ok) return;
+  const sel = document.getElementById('acme-method-select');
+  if (!sel) return;
+  // Direktversand stellt die Oberfläche nicht mehr ein; ein gespeicherter Wert bleibt sichtbar, bis man ihn ändert.
+  if (d.method === 'direct_smtp') sel.add(new Option('Direkt an die Zertifizierungsstelle (früher eingestellt)', 'direct_smtp'));
+  sel.value = d.method || 'auto';
+  wacheNeuMessen('acme-method-btn');
+}
+
+async function acmeSetMethod() {
+  return knopfAktion(klickKnopf(), '', async () => {
+    const method = document.getElementById('acme-method-select').value;
+    const result = document.getElementById('acme-method-result');
+    const d = await postJSON('/api/acme/reply-method', {method});
+    result.className = d.ok ? 'alert success' : 'alert error';
+    result.textContent = d.ok
+      ? 'Gespeichert: ' + document.getElementById('acme-method-select').selectedOptions[0].textContent
+      : 'Fehler: ' + errText(d);
+    result.style.display = 'block';
+    if (d.ok) wacheNeuMessen('acme-method-btn');
+    else wacheFertig('acme-method-btn', false, '');
+  });
+}
+
+document.addEventListener('DOMContentLoaded', acmeMethodLoad);
+</script>

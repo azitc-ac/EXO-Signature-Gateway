@@ -23,10 +23,10 @@ SEITEN = {
     "settings.html": "allgemein",
     "settings_signature.html": "signatur",
     "settings_smime.html": "smime",
-    "settings_connect.html": "anbindung",
-    "settings_routing.html": "routing",
-    "backup.html": "backup",
-    "advanced.html": "erweitert",
+    "settings_connect.html": "lizenz",
+    "settings_routing.html": "mailfluss",
+    "exchange_lokal.html": "exchange-lokal",
+    "betrieb.html": "betrieb",
     "setup.html": "einrichtung",
     "debug.html": None,
 }
@@ -65,7 +65,8 @@ def test_jede_seite_bindet_die_leiste_ein(datei, aktiv):
 def test_relay_nicht_mehr_im_untermenue():
     """Der Relay-Reiter ist aus der Einstellungs-Leiste raus (jetzt Hauptmenü)."""
     text = (VORLAGEN / "_nav_einstellungen.html").read_text("utf-8")
-    assert "/relay" not in text, (
+    leiste = re.search(r'<ul class="nav-sub-tabs">.*?</ul>', text, re.S).group(0)
+    assert "/relay" not in leiste, (
         "SMTP-Relay ist ein Hauptmenüpunkt — es darf nicht mehr als "
         "Einstellungen-Unterreiter erscheinen.")
 

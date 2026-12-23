@@ -204,7 +204,7 @@ def test_nachtraeglich_gesetzter_hinweis_bekommt_einen_schalter(seite):
     erst danach setzt (DMARC-Ziel, „Letzter Abruf …“), darf beim nächsten resize
     nicht OHNE Schalter auf zwei Zeilen gekürzt werden (abgeschnitten, nicht
     aufklappbar). `data-clamp="nie"` aus der Vorlage muss dabei ungekürzt bleiben."""
-    pg = seite("/settings/dmarc")
+    pg = seite("/log/dmarc")
     pg.evaluate("""() => {
       const karte = document.querySelector('.settings-card') || document.body;
       for (const [id, nie] of [['t-leer', false], ['t-nie', true]]) {
@@ -261,7 +261,7 @@ def test_speicherknopf_ist_erst_nach_einer_aenderung_bedienbar(seite):
 def test_leiste_erscheint_nur_bei_offenen_aenderungen(seite):
     """⚠️ Zwischen Feld und Knopf lagen bis zu zwei Bildschirmhöhen."""
     pg = seite("/settings/smime")
-    pg.check("#adv-cb-smime")
+    pg.check("#adv-cb-einstellungen")
     sichtbar = lambda: pg.evaluate(
         "() => { const el = document.getElementById('speicher-leiste');"
         "        return !!el && !el.hidden; }")
@@ -297,7 +297,7 @@ def test_speichern_sperrt_den_knopf_und_zeigt_den_pfeil(seite, weg):
     zweites Mal, weil nichts passiert. Auch über die Speicherleiste, die den
     Knopf per b.click() auslöst."""
     pg = seite("/settings/smime", breite=1280)
-    pg.check("#adv-cb-smime")
+    pg.check("#adv-cb-einstellungen")
     pg.evaluate(_ABRUF_ANHALTEN)
     pg.wait_for_timeout(200)
     ziel = "#smime-betreff-btn" if weg == "knopf" else "#speicher-leiste button"
@@ -495,7 +495,7 @@ def test_neue_zeile_zaehlt_als_aenderung(seite, pfad, knopf):
 # ── Beschriftung über dem Eingabefeld ────────────────────────────────────────
 
 @pytest.mark.parametrize("pfad", [
-    "/settings/smime", "/settings/signature", "/advanced",
+    "/settings/smime", "/settings/signature", "/settings/betrieb", "/settings/routing",
 ])
 def test_eingabefeld_steht_unter_seiner_beschriftung(seite, pfad):
     """Die Beschriftung steht ÜBER dem Feld, auch auf breitem Bildschirm
@@ -532,7 +532,7 @@ def test_eingabefeld_steht_unter_seiner_beschriftung(seite, pfad):
 
 
 @pytest.mark.parametrize("pfad", [
-    "/advanced", "/settings", "/settings/smime", "/settings/signature", "/settings/routing",
+    "/settings/betrieb", "/settings", "/settings/smime", "/settings/signature", "/settings/routing",
 ])
 def test_knopf_und_auswahl_in_der_feldspalte_nicht_gedehnt(seite, pfad):
     """`.settings-control` ist eine Flex-Spalte; ohne eigene Regel dehnte sie
@@ -557,7 +557,7 @@ def test_knopf_und_auswahl_in_der_feldspalte_nicht_gedehnt(seite, pfad):
       });
       return r;
     }""")
-    if pfad == "/advanced":
+    if pfad == "/settings/signature":
         assert befund["gemessen"] >= 2, befund                # der Suchlauf greift
     assert not befund["gedehnt"], f"Über die ganze Spalte gedehnt: {befund['gedehnt']}"
 
@@ -565,8 +565,8 @@ def test_knopf_und_auswahl_in_der_feldspalte_nicht_gedehnt(seite, pfad):
 @pytest.mark.parametrize("breite", [1280, 393])
 @pytest.mark.parametrize("pfad, ziel", [
     ("/setup#exo-auto-ausnahme", "exo-auto-ausnahme"),
-    ("/advanced#watchdog", "watchdog"),
-    ("/advanced#maintenance", "maintenance"),
+    ("/settings/betrieb#watchdog", "watchdog"),
+    ("/settings/betrieb#maintenance", "maintenance"),
     ("/settings/signature#festschreiben", "festschreiben"),
 ])
 def test_ankersprung_zeigt_die_karte_ab_ihrem_kopf(seite, monkeypatch, pfad, ziel, breite):
@@ -773,7 +773,7 @@ def test_unterreiter_bleiben_einzeilig_und_wischbar(seite, breite):
     pg = seite("/settings", breite=breite)
     d = pg.evaluate("""() => {
       const ul = document.querySelector('.nav-sub-tabs');
-      const tabs = [...ul.querySelectorAll('.nav-sub-tab')];
+      const tabs = [...ul.querySelectorAll('.nav-sub-tab')].filter(t => t.getClientRects().length);   // ohne verborgene
       return {
         zeilen: new Set(tabs.map(t => Math.round(t.getBoundingClientRect().top))).size,
         wischbar: ul.scrollWidth > ul.clientWidth + 1,
@@ -1817,7 +1817,7 @@ def test_erste_postfachzeile_ohne_rollen_sichtbar(seite, breite, hoehe):
     assert r["breit"] <= breite, f"waagerechte Rollleiste: {r['breit']} px"
     assert r["zeilen"] == 1, "Suche, Filter und Aktionen brechen um"
     # Aufgeklappt sind alle Funktionen erreichbar; immer nur ein Bereich offen.
-    pg.check("#adv-cb-postfaecher")
+    pg.check("#adv-cb-einstellungen")
     pg.click("#mb-aktionen-knopf")
     pg.select_option("#mb-massen-aktion", "vorlage")
     assert pg.is_visible("#regel-probe-alle-btn") and pg.is_visible("#mb-massen-vorlage")
@@ -2012,7 +2012,7 @@ def test_waechterzeile_quetscht_den_namen_nicht(browser, server, monkeypatch, br
     ctx.route("**/api/watchdog/status*",
               lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(daten)))
     pg = ctx.new_page()
-    pg.goto(f"{server}/advanced", wait_until="domcontentloaded")
+    pg.goto(f"{server}/settings/betrieb", wait_until="domcontentloaded")
     pg.evaluate("() => window.loadWatchdogStatus && window.loadWatchdogStatus()")
     pg.wait_for_function("() => document.querySelector('#wd-liste strong')")
     masse = pg.evaluate("""() => {
@@ -2060,7 +2060,7 @@ def test_code_aktualisieren_ohne_azure_login_bietet_die_anmeldung_an(browser, se
     pg = ctx.new_page()
     meldungen = []
     pg.on("dialog", lambda d: (meldungen.append(d.message), d.accept()))
-    pg.goto(f"{server}/advanced", wait_until="domcontentloaded")
+    pg.goto(f"{server}/settings/betrieb", wait_until="domcontentloaded")
     pg.evaluate("() => window.loadWatchdogStatus && window.loadWatchdogStatus()")
     pg.wait_for_function("() => [...document.querySelectorAll('#wd-liste button')].some(b => b.textContent.includes('Code aktualisieren'))")
     pg.evaluate("() => [...document.querySelectorAll('#wd-liste button')].find(b => b.textContent.includes('Code aktualisieren')).click()")
@@ -2158,7 +2158,7 @@ def test_dkim_wechsel_zeigt_bereitliegenden_schluessel_und_ablehnung_am_ort(brow
     pg = ctx.new_page()
     pg.on("pageerror", lambda e: fehler.append(str(e)))
     try:
-        pg.goto(f"{server}/settings/routing", wait_until="domcontentloaded")
+        pg.goto(f"{server}/settings/routing#dkim", wait_until="domcontentloaded")
         pg.wait_for_timeout(600)
         pg.evaluate("""() => zeichneDkim([
           {domain: 'firma.at', selektor: 'gw202612', name: 'gw202612._domainkey.firma.at',
@@ -3374,7 +3374,7 @@ def test_postfachzeile_auswahlen_auf_einer_linie(seite):
     Mitte."""
     pg = seite("/mailboxes", breite=1600)
     pg.wait_for_load_state("networkidle")
-    pg.check("#adv-cb-postfaecher")
+    pg.check("#adv-cb-einstellungen")
     pg.evaluate("""() => {
       document.getElementById('mb-table-wrap').style.display = '';
       renderMailboxTable([
@@ -3412,7 +3412,7 @@ def test_gruppenknoepfe_kleben_nicht_aneinander(seite, breite):
     berühren: breit auf einer Linie, schmal mit Abstand."""
     pg = seite("/mailboxes", breite=breite)
     pg.wait_for_load_state("networkidle")
-    pg.check("#adv-cb-postfaecher")
+    pg.check("#adv-cb-einstellungen")
     pg.evaluate("""() => {
       _groups = {'UserMBX': ['a', 'b'], 'SharedMBX': ['c']};
       _dynGroups = {'UserMBX': {regeln: []}};
@@ -3442,7 +3442,7 @@ def test_gruppenregel_addin_in_derselben_zeile(seite):
     allein in einer zweiten Zeile, wenn Platz ist."""
     pg = seite("/mailboxes", breite=1600)
     pg.wait_for_load_state("networkidle")
-    pg.check("#adv-cb-postfaecher")
+    pg.check("#adv-cb-einstellungen")
     pg.evaluate("""() => {
       _groups = {'UserMBX': ['a']};
       _customPolicies = [{condition_type: 'group', group_name: 'UserMBX', vorlagen: {}}];
@@ -3500,7 +3500,7 @@ def test_gruppenregel_beschriftung_auf_hoehe_der_auswahl_schmal(seite):
     „Add-in-Auswahl“ mittig neben dem ganzen Block statt neben ihrer Auswahl."""
     pg = seite("/mailboxes", breite=393)
     pg.wait_for_load_state("networkidle")
-    pg.check("#adv-cb-postfaecher")
+    pg.check("#adv-cb-einstellungen")
     pg.evaluate("""() => {
       _groups = {'UserMBX': ['a']};
       _customPolicies = [{condition_type: 'group', group_name: 'UserMBX', vorlagen: {addin: '*'}}];
@@ -3592,11 +3592,13 @@ def test_vorlagen_exportieren_als_zip(seite, monkeypatch, tmp_path):
 _BASIS_ERWEITERT = {
     "/settings/signature": (["website-url", "nosig-trigger", "nosig-behaelt", "kette-behaelt", "sign-internal-only"],
                             ["fallback", "loop-header", "sent-items", "skip-duplicate-sig",
-                             "skip-sig-in-thread", "intern-ohne-addin", "antwort-letztes-wort"], "sig"),
+                             "skip-sig-in-thread", "intern-ohne-addin", "antwort-letztes-wort"], "einstellungen"),
     "/settings/smime": (["auto-enroll-weg", "smime-key-encrypt", "smime-signing-enabled", "portal-enabled"],
                         ["crl-check", "kv-url", "enc-trigger", "nodigsig-trigger", "smime-schluesseltyp",
-                         "smime-tag-encrypted", "smime-rules-btn", "trust-ms-roots", "smime-ereignisse"], "smime"),
-    "/settings": (["notify-smime-expiry", "notify-cert-renewal"], ["notify-startup"], "benachrichtigungen"),
+                         "smime-tag-encrypted", "smime-rules-btn", "trust-ms-roots", "smime-ereignisse"], "einstellungen"),
+    "/settings": (["notif-search-input", "daily-report-time", "gateway-name"], ["notif-mailbox", "notify-smime", "notify-startup"], "einstellungen"),
+    "/settings/routing": (["hybrid-postfaecher", "ausnahme-btn", "direkt-aktiv", "acl-enabled"], ["exo-erkennung", "smtp-pfx", "hosts-text"], "einstellungen"),
+    "/settings/betrieb": (["upd-check-btn", "maintenance-toggle", "logging-btn"], ["upd-channel", "log-level", "vertraute-proxys-feld"], "einstellungen"),
 }
 
 
@@ -3622,12 +3624,12 @@ def test_ews_zugriffsbereich_zugeklappt_bis_eingerichtet(seite):
     offen = "() => { const d = document.getElementById('ews-bereich'); return d && d.tagName === 'DETAILS' ? d.open : null; }"
     try:
         settings_store.update({"EWS_LDAP_SERVER": "", "EWS_BEREICH_AUTO": False})
-        pg = seite("/settings", breite=1280)
+        pg = seite("/settings/exchange-lokal", breite=1280)
         pg.wait_for_load_state("domcontentloaded")
         assert pg.evaluate(offen) is False
         pg.context.close()
         settings_store.update({"EWS_LDAP_SERVER": "dc.firma.at"})
-        pg = seite("/settings", breite=1280)
+        pg = seite("/settings/exchange-lokal", breite=1280)
         pg.wait_for_load_state("domcontentloaded")
         assert pg.evaluate(offen) is True               # eingerichtet: offen
         pg.context.close()
@@ -4101,7 +4103,7 @@ def test_fenster_links_am_rand_nur_auf_wunsch(browser):
 def test_nach_update_zeigt_seite_neue_version_ohne_neuladen(seite):
     """Nach „Update erfolgreich!“ und „Später“ dürfen nicht bis F5 die alte
     Fassung und „▲ Update verfügbar“ auf der Seite stehen."""
-    pg = seite("/backup", breite=1280)
+    pg = seite("/settings/betrieb", breite=1280)
     pg.evaluate("""() => {
       document.getElementById('upd-check-result').innerHTML = '▲ Update verfügbar: 9.9.9';
       _updShowSuccess({version_before: '1.0.0', version_after: '9.9.9', log: 'fertig'});
@@ -4173,7 +4175,7 @@ def test_schluesseltyp_waehlbar_ec_gesperrt_mit_grund(seite):
     for name in smime_schluessel.TYPEN:
         if name not in smime_schluessel.FREIGEGEBEN:
             assert werte[name]["aus"] and "nicht freigegeben" in werte[name]["text"], m
-    pg.check("#adv-cb-smime")
+    pg.check("#adv-cb-einstellungen")
     pg.select_option("#smime-schluesseltyp", "rsa2048")
     pg.click("#auto-enroll-btn")
     pg.wait_for_timeout(500)
@@ -4185,7 +4187,7 @@ def test_update_seite_rueckmeldungen(seite):
     in …“ nicht nur per ✕ zu schließen, während des Updates der angezeigte
     Kanalname statt „Kanal main“, Reiterleiste beginnt nicht mitten im Wort
     („MIME“)."""
-    pg = seite("/backup", breite=1000, hoehe=800)
+    pg = seite("/settings/betrieb#upd-channel", breite=500, hoehe=800)
     pg.route("**/settings", lambda r: r.fulfill(json={"ok": True})
              if r.request.method == "POST" else r.continue_())
     pg.wait_for_timeout(300)
@@ -4194,7 +4196,7 @@ def test_update_seite_rueckmeldungen(seite):
       const b = ul.getBoundingClientRect().left - ul.scrollLeft;
       const starts = Array.from(ul.querySelectorAll('.nav-sub-tab')).map(a => a.getBoundingClientRect().left - b);
       return {links: ul.scrollLeft, starts, rollt: ul.scrollWidth > ul.clientWidth}; }""")
-    assert m["rollt"] and m["links"] > 0, m                 # bei 1000 px rollt die Leiste
+    assert m["rollt"] and m["links"] > 0, m                 # bei 500 px rollt die Leiste
     assert any(abs(m["links"] - x) <= 1 for x in m["starts"]), m
     # Kanal: bleibende Rückmeldung mit Namen
     pg.select_option("#upd-channel", "nightly")
@@ -4503,7 +4505,7 @@ def test_notfall_kennwort_so_breit_wie_der_knopf(browser, server, breite, hoehe)
 
 
 @pytest.mark.parametrize("breite", [1280, 393])
-@pytest.mark.parametrize("pfad", ["/advanced#watchdog", "/advanced#maintenance",
+@pytest.mark.parametrize("pfad", ["/settings/betrieb#watchdog", "/settings/betrieb#maintenance",
                                   "/settings/signature#festschreiben"])
 def test_neuladen_mit_anker_bleibt_an_der_stelle(seite, pfad, breite):
     """Viele Aktionen laden die Seite neu (location.reload). Trug die Adresse
@@ -4690,7 +4692,7 @@ def test_warteschlange_zeigt_neu_verarbeiten_und_nur_loeschen(seite, thema, brei
     ids = [held_mails.hold("a@firma.example", ["b@extern.example"], roh, reason=g, verschluesselung_verlangt=v)
            for g, v in (("bilanz_luecke", True), ("schleife_vermutet", True), ("maintenance", False))]
     try:
-        pg = seite("/advanced", breite=breite, thema=thema)
+        pg = seite("/log/warteschlange", breite=breite, thema=thema)
         pg.wait_for_selector("text=Neu verarbeiten", timeout=8000)
         text = pg.locator("body").inner_text()
         assert "Neu verarbeiten" in text and "nur Löschen" in text and "Zustellen" in text
@@ -5146,8 +5148,8 @@ def test_preisliste_fuehrt_zum_katalog(seite, monkeypatch):
     """Der Verweis im Text springt zum Zertifikatsbezug und das Fenster verdeckt das Ziel nicht, auch beim zweiten Mal."""
     import legal_consent
     monkeypatch.setattr(legal_consent, "_LEGAL_DIR", WURZEL / "legal")
-    pg = seite("/settings/connect", breite=1100)
     for _ in range(2):
+        pg = seite("/settings/connect", breite=1100)
         pg.evaluate("() => window.scrollTo(0, document.body.scrollHeight)")
         pg.evaluate("() => legalViewDoc('price-list')")
         verweis = pg.locator("#terms-text a", has_text="Zertifikatsbezug")
@@ -5155,8 +5157,10 @@ def test_preisliste_fuehrt_zum_katalog(seite, monkeypatch):
         text = pg.locator("#terms-text").inner_text()
         assert "12,90 €" in text and "19,90 €" in text and "](/" not in text
         verweis.click()
-        pg.wait_for_function("""() => { const o = document.getElementById('zertifikatskatalog').getBoundingClientRect().top;
-          return getComputedStyle(document.getElementById('terms-modal')).display === 'none' && o >= 0 && o < innerHeight / 2; }""")
+        # Der Zertifikatsbezug steht unter Einstellungen → S/MIME; der Anker im Rechtstext führt dorthin.
+        pg.wait_for_url("**/settings/smime#zertifikatskatalog")
+        pg.wait_for_function("""() => { const k = document.getElementById('zertifikatskatalog');
+          const o = k ? k.getBoundingClientRect().top : -1; return o >= 0 && o < innerHeight; }""")
 
 
 def test_rechtstext_verweist_nur_auf_eigene_pfade(seite):
@@ -5315,13 +5319,13 @@ def benachrichtigungen(seite, monkeypatch):
 
 
 def _frei(pg):
-    return pg.evaluate("""() => ['notif-absender-btn', 'notif-dg-btn', 'tagesbericht-btn', 'benachr-btn']
+    return pg.evaluate("""() => ['notif-dg-btn', 'tagesbericht-btn', 'gateway-name-btn']
         .filter(id => !document.getElementById(id).disabled)""")
 
 
 @pytest.mark.parametrize("aendern,knopf,inhalt", [
     ("const e = document.getElementById('notif-mailbox'); e.value = 'Meldung@firma.example'; e.dispatchEvent(new Event('change'))",
-     "notif-absender-btn", {"NOTIFICATION_MAILBOX": "Meldung@firma.example"}),
+     "notif-dg-btn", {"NOTIFICATION_MAILBOX": "Meldung@firma.example"}),
     ("addNotifRecipient('Meldung@firma.example')", "notif-dg-btn",
      {"recipients": ["max@firma.example", "Meldung@firma.example"], "accept_external": False}),
     ("removeNotifRecipient('max@firma.example')", "notif-dg-btn", {"recipients": [], "accept_external": False}),
@@ -5338,7 +5342,7 @@ def test_benachrichtigungen_speichern_am_feld(benachrichtigungen, aendern, knopf
     assert len(gesendet) == 1 and _frei(pg) == []
     if inhalt:
         assert gesendet[0][1] == inhalt
-    feld = {"notif-absender-btn": "notif-mailbox", "notif-dg-btn": "notif-recipients-list", "tagesbericht-btn": "daily-report-time"}[knopf]
+    feld = {"notif-dg-btn": "notif-recipients-list", "tagesbericht-btn": "daily-report-time"}[knopf]
     abstand = pg.evaluate("([a, b]) => document.getElementById(a).getBoundingClientRect().top - document.getElementById(b)"
                           ".getBoundingClientRect().bottom", [knopf, feld])
     assert 0 <= abstand < 300, f"{knopf} steht {abstand} px unter seinem Feld"
@@ -5355,7 +5359,7 @@ def test_benachrichtigungen_absender_ausserhalb_der_liste_bleibt_sichtbar(benach
 def test_benachrichtigungen_neu_angelegter_absender_ist_speicherbar(benachrichtigungen):
     pg, _ = benachrichtigungen()
     pg.evaluate("_populateNotifMailboxSelect([], 'frisch@firma.example')")
-    assert pg.input_value("#notif-mailbox") == "frisch@firma.example" and _frei(pg) == ["notif-absender-btn"]
+    assert pg.input_value("#notif-mailbox") == "frisch@firma.example" and _frei(pg) == ["notif-dg-btn"]
 
 
 def test_benachrichtigungen_hauptschalter_speichert_sofort(benachrichtigungen):

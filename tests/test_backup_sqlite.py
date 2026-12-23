@@ -127,7 +127,7 @@ def test_jede_datenbank_ist_im_zip_oder_ausdruecklich_ausgenommen(bm):
 
 def test_ausnahmen_haben_grund_und_stehen_in_der_oberflaeche():
     import backup_manager
-    vorlage = (Path(__file__).resolve().parent.parent / "app/webui/templates/backup.html").read_text("utf-8")
+    vorlage = (Path(__file__).resolve().parent.parent / "app/webui/templates/_betrieb_backup.html").read_text("utf-8")
     for name, grund in backup_manager.NICHT_GESICHERTE_DATENBANKEN.items():
         assert len(grund) > 20, name
         assert name in vorlage, f"{name} fehlt unter „Nicht enthalten“ in der Oberfläche"

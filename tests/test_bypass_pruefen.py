@@ -78,7 +78,7 @@ def test_ausblendbare_hinweise():
 
 
 def test_update_dienst_heisst_nicht_watcher():
-    for name in ("setup.html", "backup.html", "advanced.html"):
+    for name in ("setup.html", "_betrieb_backup.html", "_betrieb_waechter.html", "betrieb.html"):
         text = (WURZEL / "app/webui/templates" / name).read_text(encoding="utf-8")
         for alt in ("Watcher aktiv", "Update-Watcher-Service</span>", "an Watcher übergeben",
                     "Erfordert den Watcher-Service", ">Update-Watcher</a>"):

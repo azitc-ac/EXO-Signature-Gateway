@@ -23,15 +23,16 @@ from pathlib import Path
 import pytest
 
 VORLAGEN = Path(__file__).resolve().parent.parent / "app" / "webui" / "templates"
-SEITE = VORLAGEN / "advanced.html"
+SEITE = VORLAGEN / "_betrieb_waechter.html"
 
 # Vorlage -> onclick-Handler, deren Knopf blau sein darf ("*" = ganze Seite).
 PRIMARY_ERLAUBT = {
     "login.html": "*",                        # Anmelden
     "setup.html": "*",                        # Einrichtungsassistent: jeder Schritt
     "base.html": {"_rcOpen", "_rcConfirm"},   # neue Rechtstexte ansehen/zustimmen
-    "backup.html": {"_updModalReload"},       # Dialog nach dem Update
-    "settings_connect.html": {"_termsConfirm", "hubConnect", "licAboKaufen"},   # Dialog, Verbinden, Kauf
+    "_betrieb_aktualisierung.html": {"_updModalReload"},       # Dialog nach dem Update
+    "settings_connect.html": {"hubConnect", "licAboKaufen"},   # Verbinden, Kauf
+    "_karte_zertifikatsbezug.html": {"_certTermsConfirm"},      # Dialog
     "_zustimmung.html": {"zustimmungBestaetigen"},   # Zustimmung zu Rechtstexten
     "smime.html": {"sammelStarten"},          # Sammelbestellung auslösen
     "settings_signature.html": {"bausteinquelleSpeichern"},   # Rückfrage: Bestätigen (Dialog)
@@ -70,7 +71,7 @@ def _handler(tag: str) -> str:
 
 def test_suchmuster_findet_die_knoepfe():
     """Schutz gegen ein Muster, das still nichts mehr findet."""
-    assert len(_tags(SEITE.read_text(encoding="utf-8"), "button")) >= 35
+    assert len(_tags(SEITE.read_text(encoding="utf-8"), "button")) >= 12
     assert sum(len(_knoepfe(p.read_text(encoding="utf-8"))) for p in _seiten()) >= 250
 
 
@@ -153,7 +154,7 @@ def test_portal_basis_url_steht_unter_erweitert():
     p = _AdvBereich("portal-base-url")
     p.feed((VORLAGEN / "settings_smime.html").read_text(encoding="utf-8"))
     assert p.ergebnis is not None, "Feld portal-base-url nicht gefunden"
-    assert "smime" in p.ergebnis, p.ergebnis
+    assert "einstellungen" in p.ergebnis, p.ergebnis
 
 
 def test_speichern_knopf_des_portals_bleibt_sichtbar():

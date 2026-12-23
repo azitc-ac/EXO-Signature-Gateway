@@ -1,4 +1,4 @@
-"""Einstellungen → Mail-Routing — Seite und Direktversand-Schnittstelle.
+"""Einstellungen → Mailfluss — Seite und Direktversand-Schnittstelle.
 
 Die Einrichtung des Routings (Weiterleitungsziele, Routen je Domäne/Tenant,
 Direktversand, Hybrid-Koexistenz) hat eine eigene Einstellungsseite,
@@ -12,6 +12,8 @@ Alle Endpunkte verlangen `_require_admin`: Wer hier schreibt, entscheidet, wohin
 Post das Unternehmen verlässt.
 """
 from __future__ import annotations
+
+import asyncio
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -27,10 +29,15 @@ router = APIRouter()
 
 @router.get("/settings/routing", response_class=HTMLResponse)
 async def settings_routing_page(request: Request, user: str = Depends(_require_admin)):
+    import ews_organisation
+    from einstellungen_register import abweichend
+    s = settings_store.public_view()
     return templates.TemplateResponse(
         request=request, name="settings_routing.html",
         context={"active": "settings-routing", "gateway_name": _gateway_name(),
-                 "s": settings_store.public_view(),
+                 "s": s, "adv_abweichend": abweichend("mailfluss", s),
+                 # Hinweis am Haken „Hybrid-Nutzer einbeziehen“, solange keine Anbindung besteht
+                 "ews_orgs": await asyncio.to_thread(ews_organisation.uebersicht),
                  # Domänen- und Externregeln wirken nur im Rückweg smtp (reinject._senden),
                  # die Tenant-Regel davor in handler.py in jedem Rückweg.
                  "reinject_mode": settings_store.reinject_mode()},

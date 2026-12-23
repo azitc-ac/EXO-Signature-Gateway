@@ -387,7 +387,7 @@ def test_kennwort_maskiert_in_public_view(monkeypatch):
 
 
 def test_vorlage_rendert_kein_kennwort():
-    seite = (Path(__file__).resolve().parent.parent / "app/webui/templates/settings.html").read_text("utf-8")
+    seite = (Path(__file__).resolve().parent.parent / "app/webui/templates/exchange_lokal.html").read_text("utf-8")
     import re
     assert not re.search(r"value=\"\{\{\s*s\.EWS_ONPREM_KENNWORT", seite)
     assert re.search(r'id="ews-kennwort"[^>]*>', seite.replace("\n", " "))
@@ -648,7 +648,7 @@ def test_schreibweg_prueft_und_normalisiert_die_ca(pki):
 
 
 def test_ca_feld_haengt_am_speichern_knopf():
-    seite = (Path(__file__).resolve().parent.parent / "app/webui/templates/settings.html").read_text("utf-8")
+    seite = (Path(__file__).resolve().parent.parent / "app/webui/templates/exchange_lokal.html").read_text("utf-8")
     import re
     wache = re.search(r'id="ews-btn" data-wache="([^"]+)"', seite).group(1).split(",")
     assert "ews-ca" in wache

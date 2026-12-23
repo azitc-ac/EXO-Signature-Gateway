@@ -9,7 +9,7 @@
 #}
 <script>
 function bezugswegeFiltern() {
-  const schalter = document.getElementById('adv-cb-smime');
+  const schalter = document.getElementById('adv-cb-einstellungen');
   const alle = !!schalter && schalter.checked;
   document.querySelectorAll('select[data-bezugswege]').forEach(sel => {
     if (!sel._wege) {
@@ -26,8 +26,8 @@ function bezugswegeFiltern() {
   });
 }
 document.addEventListener('DOMContentLoaded', function () {
-  _initAdv('smime');
-  const schalter = document.getElementById('adv-cb-smime');
+  _initAdv('einstellungen');
+  const schalter = document.getElementById('adv-cb-einstellungen');
   if (schalter) schalter.addEventListener('change', bezugswegeFiltern);
   bezugswegeFiltern();
 });

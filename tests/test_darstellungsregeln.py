@@ -31,7 +31,7 @@ def test_enc_trigger_bricht_nicht_um():
 
 
 def test_graph_eingang_hinweis_hat_keinen_abgeschnittenen_link():
-    t = (APP / "templates" / "advanced.html").read_text(encoding="utf-8")
+    t = (APP / "templates" / "_mailfluss_zustellwege.html").read_text(encoding="utf-8")
     i = t.index("Grenzen des Graph-Wegs:")
     text = re.sub(r"<[^>]*>", "", t[i:t.index("</p>", i)])
     assert len(text.strip()) < 230, "so lang, dass die Zwei-Zeilen-Kürzung den Link abschneidet"

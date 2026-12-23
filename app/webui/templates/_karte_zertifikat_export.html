@@ -1,0 +1,51 @@
+{# Aufklapper „Anmeldezertifikat von Hand hinterlegen“ (öffentlicher Schlüssel für die App-Registrierung). Kontext: `s`. #}
+<div data-adv="einstellungen" style="display:none">
+  <details id="exo-ps-cert" style="margin:12px 0 0">
+    <summary style="cursor:pointer;font-size:13px">Anmeldezertifikat von Hand hinterlegen</summary>
+    <p class="hint" style="margin:6px 0 8px">Nur nötig, wenn die Einrichtung es nicht selbst eingetragen hat.</p>
+    <p style="font-size:13px;color:#555;margin-bottom:14px;line-height:1.6">
+      Exportiert den <strong>öffentlichen Schlüssel</strong> aus <code>auth.pfx</code> als DER-kodierte
+      <code>.cer</code>-Datei (kein Private Key). Diese muss in der Entra App-Registrierung
+      unter <em>Zertifikate &amp; Geheimnisse → Zertifikate</em> hochgeladen werden,
+      damit <code>Connect-ExchangeOnline</code> funktioniert.<br>
+      {% set ps_app_id = s.CLIENT_ID or "" %}
+      {% if ps_app_id %}
+      App-ID (aus Einstellungen): <code>{{ ps_app_id }}</code><button class="copy-btn" data-copy="{{ ps_app_id }}" title="Kopieren" type="button"></button>
+      {% else %}
+      <span style="color:#b45309">App-ID noch nicht konfiguriert (Einrichtung → Entra-Login).</span>
+      {% endif %}
+    </p>
+
+    <div id="cert-info-box" style="display:none;background:#f0f9ff;border:1px solid #bae6fd;border-radius:6px;padding:12px;margin-bottom:14px;font-size:12px;font-family:monospace;line-height:1.8"></div>
+
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <button class="btn secondary" id="cert-info-btn" onclick="certLoadInfo()">Zertifikat-Info anzeigen</button>
+      <a id="cert-download-link" href="/api/cert/exo-ps-export.cer" class="btn secondary">
+        ⬇ EXO-PS-Auth.cer herunterladen
+      </a>
+    </div>
+    <div id="cert-info-result" style="display:none;margin-top:10px"></div>
+  </details>
+</div>
+
+<script>
+async function certLoadInfo() {
+  const box = document.getElementById('cert-info-box');
+  const result = document.getElementById('cert-info-result');
+  const d = await knopfAktion('cert-info-btn', '…', () => getJSON('/api/cert/exo-ps-info'));
+  if (d.ok) {
+    box.innerHTML =
+      '<strong>Subject:</strong>    ' + esc(d.subject) + '<br>' +
+      '<strong>Thumbprint:</strong> ' + esc(d.thumbprint) + copyBtnHtml(d.thumbprint) + '<br>' +
+      '<strong>Gültig ab:</strong>  ' + ortsformat(new Date(d.not_before), 'datum') + '<br>' +
+      '<strong>Gültig bis:</strong> ' + ortsformat(new Date(d.not_after), 'datum');
+    box.style.display = 'block';
+    result.style.display = 'none';
+  } else {
+    box.style.display = 'none';
+    result.className = 'alert error';
+    result.textContent = 'Fehler: ' + errText(d);
+    result.style.display = 'block';
+  }
+}
+</script>

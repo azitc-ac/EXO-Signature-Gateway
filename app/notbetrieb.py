@@ -211,7 +211,7 @@ def empfaenger_eintrag(adresse: str) -> dict | None:
 # Ein externer Benutzer, dessen externe Adresse eine eigene ist, hat sein
 # Postfach on-prem (notbetrieb_rechte: Spalte `onprem`). Exchange Online
 # leitet solche Post im Normalbetrieb dorthin; im Notfall tut es das Gateway —
-# über ein Ziel aus dem Mail-Routing. Nur diese gelisteten Adressen, nie eine
+# über ein Ziel aus dem Mailfluss. Nur diese gelisteten Adressen, nie eine
 # ganze Domäne: Eine unbekannte Adresse bleibt unbekannt (kein offenes Relay).
 
 def ist_onprem(adresse: str) -> bool:
@@ -226,7 +226,7 @@ def ist_onprem(adresse: str) -> bool:
 def onprem_ziel(adresse: str) -> str | None:
     """Routing-Ziel für ein On-Prem-Postfach im Notfall, sonst None.
 
-    Zuerst eine Domänen-Route (Einstellungen → Mail-Routing), sofern sie auf
+    Zuerst eine Domänen-Route (Einstellungen → Mailfluss), sofern sie auf
     ein eigenes Ziel zeigt — nie EXO (im Notfall ausgefallen) und nie der
     Direktversand (der schickte an den eigenen MX). Sonst NOTBETRIEB_ONPREM_ZIEL,
     das nur im Notfall gilt und den Normalbetrieb nicht berührt."""

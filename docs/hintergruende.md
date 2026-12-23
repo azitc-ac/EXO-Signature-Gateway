@@ -119,11 +119,11 @@ Solange der Notfall ausgerufen ist, nimmt das Gateway Post aus dem Internet an �
 
 ## Notbetrieb: Postfächer auf Exchange vor Ort
 
-Liegen Postfächer noch auf einem eigenen Exchange-Server (gemeinsamer Namensraum: Exchange Online führt sie als externe Benutzer mit eigener Adresse), leitet Exchange Online deren Post im Normalbetrieb dorthin. Im Notfall übernimmt das Gateway — über einen Zielserver aus Einstellungen → Mail-Routing. Weitergeleitet wird nur, was im Abbild als On-Prem-Postfach steht, nie eine ganze Domäne. Gibt es für die Domäne schon eine Route auf einen Zielserver, gilt diese. Ohne Ziel weist das Gateway solche Post im Notfall ab bzw. legt sie in die Warteschlange; nach der Störung stellt Exchange sie zu.
+Liegen Postfächer noch auf einem eigenen Exchange-Server (gemeinsamer Namensraum: Exchange Online führt sie als externe Benutzer mit eigener Adresse), leitet Exchange Online deren Post im Normalbetrieb dorthin. Im Notfall übernimmt das Gateway — über einen Zielserver aus Einstellungen → Mailfluss. Weitergeleitet wird nur, was im Abbild als On-Prem-Postfach steht, nie eine ganze Domäne. Gibt es für die Domäne schon eine Route auf einen Zielserver, gilt diese. Ohne Ziel weist das Gateway solche Post im Notfall ab bzw. legt sie in die Warteschlange; nach der Störung stellt Exchange sie zu.
 
 ## Notbetrieb: Weg prüfen
 
-„Weg prüfen“ verbindet sich wie die Zustellung und fragt bis zum Empfänger (RCPT) — ohne etwas zu senden. Das Ergebnis zählt zur Bereitschaft. Löst der Name des Ziels nur öffentlich auf, ginge die Post im Notfall über den Internetanschluss zurück ins eigene Netz — ein Eintrag unter Einstellungen → Erweitert → Hosts-Einträge führt sie direkt hin, die Zertifikatsprüfung bleibt beim Namen.
+„Weg prüfen“ verbindet sich wie die Zustellung und fragt bis zum Empfänger (RCPT) — ohne etwas zu senden. Das Ergebnis zählt zur Bereitschaft. Löst der Name des Ziels nur öffentlich auf, ginge die Post im Notfall über den Internetanschluss zurück ins eigene Netz — ein Eintrag unter Einstellungen → Mailfluss → Hosts-Einträge führt sie direkt hin, die Zertifikatsprüfung bleibt beim Namen.
 
 ## Notbetrieb: Edge-App per Richtlinie installieren
 
@@ -179,7 +179,7 @@ Lokal nötig: ein Dienstkonto mit `New-ManagementRoleAssignment -Role Applicatio
 
 ## Mehrere Exchange-Organisationen
 
-Liegen die Hybrid-Nutzer eines Tenants in getrennten lokalen Exchange-Organisationen, lege unter *Einstellungen → Exchange lokal (EWS) → Weitere Exchange-Organisation* für jede eine an. Wähle sie danach oben in der Karte aus und trage EWS-Adresse, Dienstkonto, Kennwort und bei Bedarf eigene CA und Zugriffsbereich ein. Rolle und Scope richtest du in jeder Organisation ein wie bei einer einzelnen.
+Liegen die Hybrid-Nutzer eines Tenants in getrennten lokalen Exchange-Organisationen, lege unter *Einstellungen → Exchange lokal → Weitere Exchange-Organisation* für jede eine an. Wähle sie danach oben in der Karte aus und trage EWS-Adresse, Dienstkonto, Kennwort und bei Bedarf eigene CA und Zugriffsbereich ein. Rolle und Scope richtest du in jeder Organisation ein wie bei einer einzelnen.
 
 Welches Postfach wohin gehört, stellst du nicht ein. Exchange Online nennt für jeden Hybrid-Nutzer eine Kennung (ExchangeGuid). Das Gateway fragt die Organisationen, welche ein Postfach mit genau dieser Kennung hat: im Verzeichnis, wenn ein Domänencontroller eingetragen ist, sonst per EWS. Die Adresse allein genügt nicht, denn dieselbe Adresse kann es in zwei Organisationen geben, zum Beispiel als altes Postfach nach einem Umzug.
 
@@ -400,7 +400,7 @@ Die Zeile nennt, bei wie vielen Postfächern ein zentraler Abwesenheitstext hint
 
 Exchange übernimmt neue Mitglieder verzögert (bis zu ~3 h). Das Gateway prüft das alle 20 Minuten mit einer Prüfmail; bis sie ankommt, steht am Postfach „wartet auf Exchange“, und **Signatur** und **S/MIME** lassen sich noch nicht anhaken. Danach wirken beide sofort.
 
-**Ausfallschutz** (nur mit eingerichtetem Bypass-Wächter, Erweitert → Bypass-Wächter; ohne ihn wartet bei einem Ausfall jede Post in Exchange): Fällt das Gateway aus, geht die Post reiner Signatur-Postfächer unsigniert direkt hinaus. Post von S/MIME-Postfächern wartet dagegen in Exchange, damit nichts unverschlüsselt hinausgeht. Dafür steht ein S/MIME-Postfach zusätzlich in „<Gateway-Name> - SMIME Mailboxes“, und auch diese Aufnahme übernimmt Exchange verzögert. Fällt das Gateway in den ersten Stunden nach dem Einschalten von S/MIME aus, ginge die Post dieses Postfachs noch unverschlüsselt hinaus. Die Liste zeigt dieses Fenster als „Ausfallschutz wirkt in bis zu 3 h“.
+**Ausfallschutz** (nur mit eingerichtetem Bypass-Wächter, Einstellungen → Betrieb → Bypass-Wächter; ohne ihn wartet bei einem Ausfall jede Post in Exchange): Fällt das Gateway aus, geht die Post reiner Signatur-Postfächer unsigniert direkt hinaus. Post von S/MIME-Postfächern wartet dagegen in Exchange, damit nichts unverschlüsselt hinausgeht. Dafür steht ein S/MIME-Postfach zusätzlich in „<Gateway-Name> - SMIME Mailboxes“, und auch diese Aufnahme übernimmt Exchange verzögert. Fällt das Gateway in den ersten Stunden nach dem Einschalten von S/MIME aus, ginge die Post dieses Postfachs noch unverschlüsselt hinaus. Die Liste zeigt dieses Fenster als „Ausfallschutz wirkt in bis zu 3 h“.
 
 ## Notbetrieb: Notfall-Mail auf die Geräte bringen
 

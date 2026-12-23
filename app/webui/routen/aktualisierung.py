@@ -269,7 +269,7 @@ async def api_support_upload(request: Request, user: str = Depends(_require_admi
         raise HTTPException(
             403, "Für die Übermittlung von Diagnosepaketen muss zuerst der "
                  "Auftragsverarbeitungsvertrag abgeschlossen werden "
-                 "(Einstellungen → Anbindung & Lizenzen → Rechtliche Dokumente).")
+                 "(Einstellungen → Lizenz & Konto → Rechtliche Dokumente).")
     try:
         body = await request.json()
     except Exception:

@@ -437,9 +437,9 @@ def test_schalter_vorgabe_aus_und_registriert():
 
 def test_schalter_in_der_ews_karte():
     from pathlib import Path
-    html = (Path(__file__).resolve().parent.parent / "app/webui/templates/settings.html").read_text()
-    karte = html[html.index('id="exchange-lokal-ews"'):]
-    karte = karte[:karte.index("<script>")]
+    html = (Path(__file__).resolve().parent.parent / "app/webui/templates/exchange_lokal.html").read_text()
+    karte = html[html.index('id="owa-signatur-karte"'):]
+    karte = karte[:karte.index("<!-- ──")]
     assert 'id="owa-signatur-lokal"' in karte and "saveOwaSignatur(this.checked)" in karte
     assert "OWA_SIGNATUR_LOKAL: an" in html
 
@@ -455,7 +455,7 @@ def test_karte_zeigt_zaehlung_mit_bezugsgroesse(client):
         "gesamt": 7, "gesetzt": 0, "unveraendert": 5, "keine_vorlage": 1, "entfernt": 0,
         "kein_zugriff": 1, "fehler": 0, "ts": "2030-01-02T03:04:05Z"}})
     try:
-        r = client.get("/settings")
+        r = client.get("/settings/exchange-lokal")
         assert r.status_code == 200
         text = " ".join(_html.unescape(r.text).split())
         from webui.deps import ortszeit_kurz          # Anzeige-Zeitzone, nicht rohes UTC
@@ -463,7 +463,7 @@ def test_karte_zeigt_zaehlung_mit_bezugsgroesse(client):
                 "5 unverändert, 1 ohne Signatur, 0 entfernt, 1 ohne Zugriff, 0 Fehler.") in text
         assert 'id="owa-sig-btn"' in r.text
         settings_store.force_update({"OWA_SIGNATUR_LOKAL": False})
-        r = client.get("/settings")
+        r = client.get("/settings/exchange-lokal")
         assert r.status_code == 200 and "owa-signatur-stand" not in r.text
         assert 'id="owa-signatur-lokal"' in r.text
     finally:

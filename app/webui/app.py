@@ -1086,8 +1086,8 @@ async def config_view(request: Request, user: str = Depends(_require_admin)):
     )
 
 
-def _advanced_debug_context() -> dict:
-    """Gemeinsamer Kontext für die Erweitert- (/advanced) und die link-lose
+def _betrieb_debug_context() -> dict:
+    """Gemeinsamer Kontext für Einstellungen → Betrieb und die link-lose
     Debug-Seite (/debug) — beide teilen sich denselben Template-Baukasten."""
     import hub_client
     return {"s": settings_store.public_view(),
@@ -1098,18 +1098,27 @@ def _advanced_debug_context() -> dict:
             "current_version": config.VERSION}
 
 
-@app.get("/advanced", response_class=HTMLResponse)
-async def advanced_page(request: Request, user: str = Depends(_require_admin)):
-    ctx = _advanced_debug_context()
+@app.get("/settings/betrieb", response_class=HTMLResponse)
+async def betrieb_page(request: Request, user: str = Depends(_require_admin)):
+    from einstellungen_register import abweichend
+    ctx = _betrieb_debug_context()
     ctx["active"] = "advanced"
-    return templates.TemplateResponse(request=request, name="advanced.html", context=ctx)
+    ctx["adv_abweichend"] = abweichend("betrieb", ctx["s"])
+    return templates.TemplateResponse(request=request, name="betrieb.html", context=ctx)
+
+
+# Frühere Adresse. Den Anker (/advanced#watchdog) hängt der Browser an das Ziel an;
+# steht die Karte heute auf einer anderen Seite, leitet _nav_einstellungen.html weiter.
+@app.get("/advanced")
+async def advanced_weiterleitung(user: str = Depends(_require_admin)):
+    return RedirectResponse("/settings/betrieb", status_code=307)
 
 
 # /debug: link-lose Diagnoseseite — bewusst NICHT im Menü, nur direkt per URL
 # erreichbar (Selbsttest, Postfach-Health-Rohdaten, Observatory, ACME-Reset/-Proxy).
 @app.get("/debug", response_class=HTMLResponse)
 async def debug_page(request: Request, user: str = Depends(_require_admin)):
-    ctx = _advanced_debug_context()
+    ctx = _betrieb_debug_context()
     ctx["active"] = "debug"
     return templates.TemplateResponse(request=request, name="debug.html", context=ctx)
 

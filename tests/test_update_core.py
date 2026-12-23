@@ -35,7 +35,7 @@ def stub(upd, antwort=None, fehler=None):
 
 
 # ── Der Drei-Zustands-Vertrag von `available` ────────────────────────────────
-# Die Oberfläche wertet drei Fälle aus (backup.html: === true / === null / sonst):
+# Die Oberfläche wertet drei Fälle aus (_betrieb_aktualisierung.html: === true / === null / sonst):
 #   True  → Update anbieten
 #   None  → nicht ermittelbar: Hinweis zeigen, Schaltfläche SICHTBAR lassen
 #   False → aktuell / nichts zu installieren: Schaltfläche VERBERGEN
@@ -237,8 +237,8 @@ def test_changelog_kommt_vom_stand_der_installiert_wird(upd):
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node fehlt")
 def test_oberflaeche_vergleicht_wie_update_core():
-    """Der Hinweis „Downgrade“ in backup.html sortiert Fassungen wie der Server."""
-    text = (Path(__file__).resolve().parent.parent / "app/webui/templates/backup.html").read_text(encoding="utf-8")
+    """Der Hinweis „Downgrade“ in _betrieb_aktualisierung.html sortiert Fassungen wie der Server."""
+    text = (Path(__file__).resolve().parent.parent / "app/webui/templates/_betrieb_aktualisierung.html").read_text(encoding="utf-8")
     funktion = re.search(r"^function _versionsTeile\(v\) \{.*?^\}", text, re.M | re.S).group(0)
     fassungen = ["1.19.0", "1.18.7", "1.19.0-beta.10", "1.19.0-beta.9", "1.18.0", "1.20.0-beta.1"]
     js = funktion + f"""

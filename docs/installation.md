@@ -22,7 +22,7 @@ für die Gateway-App beantragt:
 | `Calendars.Read` | Abwesenheit, Notbetrieb, abschaltbar | Abwesenheit aus dem Kalender, Ankündigung, Kalender im Notbetrieb; entfällt mit *Kalender der Postfächer lesen: aus* |
 | `Contacts.Read` | Notbetrieb (optional) | Persönliche Kontakte im Notfall-Webmail; nur mit eingeschaltetem Notbetrieb |
 | `AppCatalog.Read.All` | Teams-App (optional) | Fassung der Teams-App im Katalog prüfen; nur mit *Teams-App ist bereitgestellt* |
-| `Group-Conversation.Read.All` | DMARC-Berichte (optional) | Sammelberichte aus einer Microsoft-365-Gruppe lesen; nur, wenn unter *Einstellungen → DMARC* eine Gruppe eingetragen ist (ein Postfach braucht es nicht). Ist die Postfach-Eingrenzung (ApplicationAccessPolicy) aktiv, erhält diese Rolle nicht die Gateway-App, sondern eine eigene App „… - DMARC-Leser“, die nur diese eine Rolle hat; „Fehlende Berechtigungen erteilen“ legt sie an und löscht sie wieder, wenn sie nicht mehr gebraucht wird |
+| `Group-Conversation.Read.All` | DMARC-Berichte (optional) | Sammelberichte aus einer Microsoft-365-Gruppe lesen; nur, wenn unter *Protokolle → DMARC* eine Gruppe eingetragen ist (ein Postfach braucht es nicht). Ist die Postfach-Eingrenzung (ApplicationAccessPolicy) aktiv, erhält diese Rolle nicht die Gateway-App, sondern eine eigene App „… - DMARC-Leser“, die nur diese eine Rolle hat; „Fehlende Berechtigungen erteilen“ legt sie an und löscht sie wieder, wenn sie nicht mehr gebraucht wird |
 | `Exchange.ManageAsApp` | ✓ | EXO PowerShell (Connector/DG-Setup via Wizard) |
 | `IMAP.AccessAsApp` | IMAP-Modus | IMAP APPEND in Empfänger-Postfächer (kein Draft) |
 | `SMTP.SendAsApp` | Port 587 (optional) | SMTP-Einlieferung als Absender für bifurkierte Mails (gemischte interne/externe Empfänger, nur in Graph++) |
@@ -97,7 +97,7 @@ sudo bash install-update-watcher.sh
 ```
 
 `install-update-watcher.sh` richtet den Update-Dienst (systemd) ein. Ohne ihn
-bleibt der Knopf „Jetzt aktualisieren“ unter *Update & Backup* wirkungslos. Die
+bleibt der Knopf „Jetzt aktualisieren“ unter *Einstellungen → Betrieb* wirkungslos. Die
 Azure-Vorlage installiert ihn von selbst.
 
 `--build` baut das Image lokal und vermeidet die „pull access denied"-Warnung beim ersten Start.
@@ -404,9 +404,9 @@ git pull && docker compose up -d --build
 ```
 
 Die Bind-Mounts `data/`, `certs/`, `templates/` bleiben erhalten → Konfiguration
-und Zertifikat überstehen das Update. (Alternativ per Web-UI: *Update & Backup*.)
+und Zertifikat überstehen das Update. (Alternativ per Web-UI: *Einstellungen → Betrieb*.)
 
-In der Weboberfläche wählst du unter *Update & Backup* den Kanal:
+In der Weboberfläche wählst du unter *Einstellungen → Betrieb* den Kanal:
 
 | Kanal | Stand | Für |
 |---|---|---|

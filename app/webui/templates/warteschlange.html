@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% from "_statuszeile.html" import statuszeile %}
+{% block content %}
+<script src="/static/sig_preview.js?v={{ version }}"></script>
+<h1>Protokolle</h1>
+
+{% set nav_aktiv = 'warteschlange' %}{% include "_nav_protokolle.html" %}
+
+<div class="settings-card" id="warteschlange">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px">
+    <h2 style="margin:0">Warteschlange</h2>
+    <div style="display:flex;gap:8px">
+      <button class="btn secondary btn-sm" onclick="loadHeldMails()">Aktualisieren</button>
+      <button class="btn danger btn-sm" id="held-loeschen-alle" onclick="deleteAllHeld()" hidden>Alle löschen</button>
+    </div>
+  </div>
+  <p class="hint" style="margin:0 0 10px">
+    Mails, die das Gateway noch nicht an Exchange übergeben konnte oder durfte. Hier siehst du sie an, stellst sie zu oder löschst sie.
+  </p>
+  {% call statuszeile('warteschlange-stand', 'laedt') %}Wird geladen …{% endcall %}
+  <div id="held-mails-table" style="margin-top:12px"></div>
+  <details style="margin-top:14px;font-size:13px">
+    <summary style="cursor:pointer">Was die Gründe bedeuten</summary>
+    <ul style="margin:8px 0 0 18px;padding:0;line-height:1.6">
+      <li><strong>Zustellfehler:</strong> Das Gateway versucht es von selbst weiter, erst jede Minute, dann alle 5, dann alle 15 Minuten, und gibt nach 2 Tagen auf. „Zustellen“ versucht es sofort.</li>
+      <li><strong>Wartung:</strong> Im <a href="/settings/betrieb#maintenance">Wartungsmodus</a> zurückgehalten.</li>
+      <li><strong>Zustellstatus unklar, Schleife vermutet, Rücklauf, Bilanz: Lücke, Absender nicht bestätigt:</strong> Hier wiederholt das Gateway nichts von selbst, du entscheidest.</li>
+      <li><strong>Neu verarbeiten</strong> statt „Zustellen“: Die Mail verlangt Verschlüsselung und darf nicht im Klartext hinaus. Sie läuft noch einmal durch die normale Verarbeitung.</li>
+    </ul>
+  </details>
+</div>
+
+<!-- ── Vorschau ─────────────────────────────────────────────────────── -->
+<div id="held-preview-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1000;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:10px;width:90%;max-width:900px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,.25)">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid #e7e5e4">
+      <div>
+        <strong id="preview-modal-subject" style="font-size:15px"></strong>
+        <div id="preview-modal-meta" style="font-size:11px;color:#78716c;margin-top:2px"></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn secondary btn-sm" id="preview-release-btn" onclick="releaseHeld()">Zustellen</button>
+        <button class="btn danger btn-sm" id="preview-delete-btn" onclick="deleteHeld()">Löschen</button>
+        <button class="btn secondary btn-sm" onclick="closePreview()">Schließen</button>
+      </div>
+    </div>
+    <iframe id="preview-iframe" style="flex:1;border:none;width:100%;min-height:500px" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" onload="vorschauLinksNeuerTab(this.contentDocument)"></iframe>
+  </div>
+</div>
+
+<script>
+(function() {
+  var _currentPreviewId = null;
+
+  window.loadHeldMails = async function() {
+    return knopfAktion(klickKnopf(), '', async () => {
+      // Jede Aktion an der Warteschlange endet hier — die Bänder oben ziehen ohne Neuladen nach.
+      betriebsbaenderAuffrischen();
+      try {
+        var d = await getJSON('/api/maintenance/mails');
+        var n = (d.mails || []).length;
+        if (!d.ok) { statusZeigen('warteschlange-stand', 'fehler', 'Warteschlange nicht abrufbar: ' + errText(d)); return; }
+        // Im Wartungsmodus sind wartende Mails gewollt, sonst ist jede ein Fall zum Nachsehen.
+        statusZeigen('warteschlange-stand', d.maintenance_mode || n ? 'warnung' : 'ok',
+          (n ? anzahlText(n, 'Mail wartet', 'Mails warten') + '.' : 'Keine Mail wartet.')
+          + (d.maintenance_mode ? ' Der Wartungsmodus ist an: Neue Mails bleiben hier, bis du sie zustellst.' : ''));
+        document.getElementById('held-loeschen-alle').hidden = !n;
+        var container = document.getElementById('held-mails-table');
+        if (!d.mails.length) {
+          container.innerHTML = '';
+          return;
+        }
+        var rows = d.mails.map(function(m) {
+          var ts = ortsformat(new Date(m.timestamp), 'beides');
+          // Absender, Empfänger und Betreff stammen aus der Mail — also von außen.
+          var an = (m.to_addrs||[]).join(", "), id = m.id;
+          return '<tr>' +
+            '<td style="font-size:12px;color:#78716c">' + ts + '</td>' +
+            '<td style="font-size:13px" title="' + escAttr(m.from_addr) + '">' + esc(m.from_addr) + '</td>' +
+            '<td style="font-size:13px" title="' + escAttr(an) + '">' + esc(an) + '</td>' +
+            '<td style="font-size:13px" title="' + escAttr(m.subject||'') + '">' + esc(m.subject || '(kein Betreff)') + '</td>' +
+            '<td style="font-size:12px">' + (m.reason === 'delivery_failed' ? (m.aufgegeben ? '⚠ Zustellfehler · aufgegeben' : '⚠ Zustellfehler') : m.reason === 'ruecklauf' ? '⚠ Rücklauf' : m.reason === 'zustellstatus_unklar' ? '⚠ Zustellstatus unklar' : m.reason === 'schleife_vermutet' ? '⚠ Schleife vermutet' : m.reason === 'bilanz_luecke' ? '⚠ Bilanz: Lücke' : m.reason === 'absender_unbestaetigt' ? '⚠ Absender nicht bestätigt' : 'Wartung') + '</td>' +
+            '<td>' +
+              '<button class="btn secondary btn-sm" onclick="openPreview(\'' + escJsAttr(id) + '\',this)" style="margin-right:4px">Vorschau</button>' +
+              (m.gesperrt
+                ? (m.neu_verarbeiten
+                    ? '<button class="btn secondary btn-sm" onclick="releaseSingle(\'' + escJsAttr(id) + '\',this,\'reprocess\')" style="margin-right:4px" title="Verlangte Verschlüsselung: Zustellen im Klartext ist gesperrt. Die Mail läuft noch einmal durch die normale Verarbeitung.">Neu verarbeiten</button>'
+                    : '<span style="font-size:12px;color:#92400e;margin-right:8px" title="Verschlüsselung verlangt, Schleife vermutet: nur Löschen">nur Löschen</span>')
+                : '<button class="btn secondary btn-sm" onclick="releaseSingle(\'' + escJsAttr(id) + '\',this)" style="margin-right:4px">Zustellen</button>') +
+              '<button class="btn danger btn-sm" onclick="deleteSingle(\'' + escJsAttr(id) + '\',this)">Löschen</button>' +
+            '</td>' +
+          '</tr>';
+        });
+        // ⚠️ Rollbereich UND min-width, beides zusammen.
+        //
+        // Ohne den Bereich läuft die Aktionsspalte auf dem Telefon rechts aus
+        // dem Bild, ohne dass sich etwas schieben liesse — die drei Knöpfe wären
+        // dort nicht erreichbar. Ohne die Mindestbreite quetscht `width:100%`
+        // fünf Spalten in 393px, statt rollen zu lassen: Zeit, Von, An und
+        // Betreff werden dann zu Ellipsen und die Tabelle sagt nichts mehr.
+        container.innerHTML = '<div class="tabellen-rollbereich">' +
+          '<table style="width:100%;min-width:800px;border-collapse:collapse;font-size:13px">' +
+          '<thead><tr>' +
+            '<th data-breite="140px" style="text-align:left;padding:6px 8px;border-bottom:1px solid #e7e5e4;font-size:11px;color:#78716c">Zeit</th>' +
+            '<th data-spalte="absender" data-anpassbar style="text-align:left;padding:6px 8px;border-bottom:1px solid #e7e5e4;font-size:11px;color:#78716c">Von</th>' +
+            '<th data-spalte="empfaenger" data-anpassbar style="text-align:left;padding:6px 8px;border-bottom:1px solid #e7e5e4;font-size:11px;color:#78716c">An</th>' +
+            '<th data-spalte="betreff" data-anpassbar style="text-align:left;padding:6px 8px;border-bottom:1px solid #e7e5e4;font-size:11px;color:#78716c">Betreff</th>' +
+            '<th data-breite="190px" style="text-align:left;padding:6px 8px;border-bottom:1px solid #e7e5e4;font-size:11px;color:#78716c">Grund</th>' +
+            '<th class="ganz" data-breite="260px" style="text-align:left;padding:6px 8px;border-bottom:1px solid #e7e5e4;font-size:11px;color:#78716c">Aktionen</th>' +
+          '</tr></thead>' +
+          '<tbody>' + rows.join('') + '</tbody>' +
+          '</table></div>';
+        protokollTabelle(container.querySelector('table'), 'warteschlange');
+      } catch(e) {
+        console.error('loadHeldMails error:', e);
+      }
+    });
+  };
+
+  window.openPreview = function(id, btn) {
+    try {
+      _currentPreviewId = id;
+      var row = btn ? btn.closest('tr') : null;
+      var subject = row ? (row.cells[3].title || row.cells[3].textContent) : id;
+      var meta = row ? ('Von: ' + row.cells[1].title + '   An: ' + row.cells[2].title) : '';
+      document.getElementById('preview-modal-subject').textContent = subject;
+      document.getElementById('preview-modal-meta').textContent = meta;
+      var modal = document.getElementById('held-preview-modal');
+      modal.style.display = 'flex';
+      var iframe = document.getElementById('preview-iframe');
+      iframe.src = '/api/maintenance/mails/' + id + '/preview';
+    } catch(e) {
+      alert('Vorschau nicht möglich: ' + e.message);
+    }
+  };
+
+  window.closePreview = function() {
+    document.getElementById('held-preview-modal').style.display = 'none';
+    document.getElementById('preview-iframe').src = 'about:blank';
+    _currentPreviewId = null;
+  };
+
+  window.releaseHeld = async function() {
+    if (!_currentPreviewId) return;
+    await window.releaseSingle(_currentPreviewId);
+    window.closePreview();
+  };
+
+  window.deleteHeld = async function() {
+    if (!_currentPreviewId) return;
+    await window.deleteSingle(_currentPreviewId);
+    window.closePreview();
+  };
+
+  // Freigeben (weg='release') oder neu verarbeiten (weg='reprocess', gesperrte Mails): Rückfrage,
+  // Aufruf, Fehler zeigen, Liste neu laden.
+  window.releaseSingle = async function(id, btn, weg) {
+    weg = weg || 'release';
+    var frage = weg === 'reprocess'
+      ? 'Mail neu verarbeiten? Sie wird verschlüsselt bzw. über das Portal zugestellt — nie im Klartext.'
+      : 'Mail jetzt zustellen?';
+    if (!confirm(frage)) return;
+    var d = await knopfAktion(btn, null, function() {
+      return postJSON('/api/maintenance/mails/' + id + '/' + weg);
+    }, {gesperrtLassen: true});
+    if (!d.ok) { alert('Fehler: ' + errText(d)); return; }
+    window.loadHeldMails();
+  };
+
+  window.deleteSingle = async function(id, btn) {
+    if (!confirm('Mail endgültig löschen?')) return;
+    await knopfAktion(btn, null, function() {
+      return sendJSON('DELETE', '/api/maintenance/mails/' + id);
+    }, {gesperrtLassen: true});
+    window.loadHeldMails();
+  };
+
+  window.deleteAllHeld = async function() {
+    return knopfAktion(klickKnopf(), '', async () => {
+      if (!confirm('Alle zurückgehaltenen Mails löschen?')) return;
+      var d = await getJSON('/api/maintenance/mails');
+      for (var m of (d.mails || [])) {
+        await sendJSON('DELETE', '/api/maintenance/mails/' + m.id);
+      }
+      window.loadHeldMails();
+    });
+  };
+
+  window.loadHeldMails();
+
+  // Click outside modal to close
+  var _modal = document.getElementById('held-preview-modal');
+  if (_modal) _modal.addEventListener('click', function(e) {
+    if (e.target === this) window.closePreview();
+  });
+})();
+</script>
+{% endblock %}

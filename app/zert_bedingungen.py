@@ -68,7 +68,7 @@ def merken(berechtigung: dict) -> None:
 
 def offen() -> dict | None:
     """Neue Fassung, der noch zuzustimmen ist. None ohne Anbindung, ohne frühere Zustimmung (dort führt die Seite
-    Anbindung & Lizenzen durch die erste) und solange nichts bekannt ist."""
+    Lizenz & Konto durch die erste) und solange nichts bekannt ist."""
     import hub_client
     stand = _lesen()
     if not stand.get("zugestimmt") or stand.get("gilt") or not hub_client.is_registered():

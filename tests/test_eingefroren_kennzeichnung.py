@@ -13,7 +13,7 @@ def _text(pfad: str) -> str:
 
 
 def test_oberflaeche_und_doku_tragen_den_satz():
-    assert SATZ in _text("app/webui/templates/settings_connect.html")
+    assert SATZ in _text("app/webui/templates/_karte_zertifikatsbezug.html")
     assert SATZ in _text("app/webui/templates/settings_routing.html")
     doku = _text("docs/hintergruende.md")
     for titel in ("## DigiCert mit eigenem CertCentral-Konto", "## Weiterleitung für fremde Tenants"):

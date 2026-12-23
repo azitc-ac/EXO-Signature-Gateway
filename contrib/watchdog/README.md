@@ -10,7 +10,7 @@ immer an** — verschlüsselungsfähige Post darf nie unverschlüsselt hinaus.
 > willst. Die Azure-Variante ist bequemer (Managed Identity, kein Zertifikat);
 > diese kommt ohne Azure aus, verlangt dafür ein **Zertifikat** der Wächter-App.
 > Die Auswahl (Variante, Heartbeat-Token, Aktivierung) triffst du in der
-> Oberfläche unter **Erweitert → Bypass-Wächter** (`WATCHDOG_KIND` = `azure` | `cron`).
+> Oberfläche unter **Einstellungen → Betrieb → Bypass-Wächter** (`WATCHDOG_KIND` = `azure` | `cron`).
 
 ## ⚠️ Muss auf einem ANDEREN Host laufen
 Ein Wächter auf demselben Host stirbt mit dem Gateway und schaltet nie um. Nimm
@@ -52,7 +52,7 @@ sudo systemctl start exo-watchdog.service && journalctl -u exo-watchdog -n 30
 
 ## Berechtigungen erteilen (einmalig)
 Am einfachsten über die **Gateway-Oberfläche** — der Wizard funktioniert für beide
-Varianten: *Erweitert → Bypass-Wächter → „Berechtigungen der Wächter-Identität
+Varianten: *Einstellungen → Betrieb → Bypass-Wächter → „Berechtigungen der Wächter-Identität
 einrichten"*, dort die **AppId + SP-Objekt-ID der Zertifikats-App** eintragen
 (statt der MI-IDs), dann „Berechtigungen erteilen (Azure-Login)" (Schritt 1+2:
 `Exchange.ManageAsApp` + Global Reader) und „Rolle zuweisen" (Schritt 3: Transport
@@ -78,7 +78,7 @@ SP-Objekt-ID der Zertifikats-App.
 | `EXO_ORGANIZATION` | z.B. `contoso.onmicrosoft.com` |
 | `WATCHDOG_APP_ID` | App-ID der Wächter-App |
 | `WATCHDOG_CERT_PATH` | Pfad zur `.pfx` (600) |
-| `SIG_RULE_NAME` | Name der Signatur-Regel, z.B. `Route via EXO Signature Gateway (Signatur)` (aus der Gateway-UI kopieren: Erweitert → Bypass-Wächter) |
+| `SIG_RULE_NAME` | Name der Signatur-Regel, z.B. `Route via EXO Signature Gateway (Signatur)` (aus der Gateway-UI kopieren: Einstellungen → Betrieb → Bypass-Wächter) |
 | `FAIL_THRESHOLD` | Fehlversuche bis Bypass (Vorgabe 3, je 10 s) |
 
 ## Sicherheit

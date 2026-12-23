@@ -72,7 +72,7 @@ def test_echtes_key_problem_bleibt_ein_key_problem(monkeypatch):
 
 VERALTET = ("Die Nutzungsbedingungen für den Zertifikatsbezug liegen in Fassung 3 vor; zugestimmt wurde Fassung 2. "
             "Bitte im Gateway erneut zustimmen.")
-KNOPF = "Einstellungen → Anbindung & Lizenzen → „Nutzungsbedingungen akzeptieren“"
+KNOPF = "Einstellungen → S/MIME → Zertifikatsbezug → „Nutzungsbedingungen akzeptieren“"
 
 
 def test_veraltete_bedingungen_werden_genannt_samt_weg(monkeypatch):
@@ -81,9 +81,9 @@ def test_veraltete_bedingungen_werden_genannt_samt_weg(monkeypatch):
     r = asyncio.run(hub_client.cert_order("a@x.example", "csr"))
     assert r["ok"] is False and r["error"] == f"{VERALTET} Weg: {KNOPF}." and not r.get("unklar")
     # Der Weg führt zu einem Knopf, den es unter genau diesem Namen gibt.
-    seite = (pathlib.Path(__file__).resolve().parent.parent
-             / "app/webui/templates/settings_connect.html").read_text(encoding="utf-8")
-    assert ">Nutzungsbedingungen akzeptieren</button>" in seite and "Rechtliche Dokumente" in seite
+    vorlagen = pathlib.Path(__file__).resolve().parent.parent / "app/webui/templates"
+    assert ">Nutzungsbedingungen akzeptieren</button>" in (vorlagen / "_karte_zertifikatsbezug.html").read_text(encoding="utf-8")
+    assert "Rechtliche Dokumente" in (vorlagen / "settings_connect.html").read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("code, koerper, erwartet, weg", [

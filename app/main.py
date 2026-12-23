@@ -210,7 +210,7 @@ class _LenientSMTP(SmtpGrenzen, _BaseSMTP):
                 log.warning("SMTP: Verbindung von %s ohne gültigen PROXY-Vorspann beendet — die "
                             "Adresse ist als vorgeschaltete Firewall eingetragen (%s), sendet aber "
                             "kein PROXY-Protokoll. Exchange sieht „Connection closed by remote "
-                            "host“ und stellt nicht zu. Abhilfe: Einstellungen → Erweitert → SMTP-Quell-IP-Allowlist → "
+                            "host“ und stellt nicht zu. Abhilfe: Einstellungen → Mailfluss → Schutz am Eingang → "
                             "„Vorgeschaltete Firewall (PROXY-Protokoll)“ leeren oder PROXY an der Firewall "
                             "einschalten.", ip, smtp_proxy.SCHLUESSEL)
         except Exception as exc:         # noqa: BLE001

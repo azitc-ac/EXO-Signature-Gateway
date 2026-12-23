@@ -104,7 +104,7 @@ def client():
 # Merkmal je Seite: eine Element-ID, die NUR in dieser Vorlage vorkommt.
 #
 # Sprechende Wörter ("S/MIME", "Backup") wären zu schwach: liesse man
-# `/settings/smime` versehentlich `backup.html` rendern, bestünde der Test
+# `/settings/smime` versehentlich `betrieb.html` rendern, bestünde der Test
 # weiterhin — das Wort "S/MIME" steht auch dort. Eine
 # eindeutige ID beantwortet dagegen wirklich die Frage "ist es DIESE Seite".
 SEITEN = [
@@ -112,13 +112,17 @@ SEITEN = [
     ("/mails",               "mail-zeitraum"),
     ("/mailboxes",           "bk-fetch-btn-modal"),
     ("/settings",            "account-pw-mismatch"),
-    ("/settings/smime",      "adv-cb-smime"),
-    ("/settings/signature",  "adv-cb-sig"),
-    ("/settings/connect",    "adv-cb-digicert"),
+    ("/settings/smime",      "adv-cb-einstellungen"),
+    ("/settings/signature",  "adv-cb-einstellungen"),
+    ("/settings/connect",    "lic-offline-box"),
     ("/settings/routing",    "direkt-aktiv"),
-    ("/advanced",            "acl-count"),
+    ("/settings/routing",    "acl-count"),
+    ("/settings/exchange-lokal", "ews-bereich-ou"),
+    ("/settings/betrieb",    "logging-btn"),
+    ("/log/warteschlange",   "held-mails-table"),
+    ("/log/dmarc",           "dmarc-befunde-body"),
     ("/debug",               "acme-proxy-input"),
-    ("/backup",              "backup-dl-btn"),
+    ("/settings/betrieb",    "backup-dl-btn"),
     ("/auth/login",          "Anmeld"),
 ]
 

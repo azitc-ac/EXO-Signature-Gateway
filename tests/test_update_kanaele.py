@@ -103,7 +103,7 @@ def test_gewaehlter_kanal_bleibt_nach_der_migration():
 
 
 def test_kanal_ist_kein_browserwert_mehr():
-    seite = (WURZEL / "app/webui/templates/backup.html").read_text(encoding="utf-8")
+    seite = (WURZEL / "app/webui/templates/_betrieb_aktualisierung.html").read_text(encoding="utf-8")
     assert "exo_upd_channel" not in seite and "localStorage" not in seite.split("_updSaveChannel")[1][:400]
     assert "savePartial({UPDATE_CHANNEL:" in seite
     for wert in update_core.KANAELE:

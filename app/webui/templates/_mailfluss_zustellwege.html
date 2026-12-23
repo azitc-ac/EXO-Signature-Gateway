@@ -1,0 +1,305 @@
+{# Mailfluss, erweitert: Hosts-Einträge und Feinheiten der Zustellwege — nur, was im gewählten Rückweg wirkt.
+   Kontext: `s`, `reinject_mode`. #}
+<div data-adv="einstellungen" style="display:none">
+<h2 style="margin:32px 0 14px;font-size:17px">Zustellwege</h2>
+
+{% if reinject_mode == "smtp" %}
+<!-- ── SMTP-Smarthost (Port 25) ───────────────────────────────────────────── -->
+<div class="wizard-step" id="smtp-smarthost" style="border-color:#78716c22;margin-bottom:20px">
+  <div class="step-header">
+    <span class="step-badge" style="background:#57534e;font-size:10px">SMTP</span>
+    <span class="step-title">SMTP-Smarthost</span>
+  </div>
+  <div class="step-body">
+    <p style="font-size:13px;color:#555;margin-bottom:14px;line-height:1.6">
+      Über diesen Server geht die Post zurück an Exchange Online. Das Ziel selbst
+      (<code>{{ s.EXO_SMARTHOST or 'noch nicht eingerichtet' }}</code>) legt der
+      Einrichtungsassistent zusammen mit dem Exchange-Connector fest; hier steht nur der Port.
+    </p>
+    <div class="settings-row">
+      <label for="exo-port">Port</label>
+      <div class="settings-control">
+        <input type="number" id="exo-port" style="width:100px" min="1" max="65535"
+               value="{{ s.EXO_PORT or 25 }}">
+        <span class="hint">
+          Vorgabe <code>25</code>. Ein abweichender Port ist nur nötig, wenn nicht Exchange
+          selbst, sondern ein eigener Relay dazwischen steht.
+        </span>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px">
+      <button class="btn secondary" id="exo-port-btn" data-wache-hinweis="exo-port-result" data-wache="exo-port"
+              onclick="saveExoPort()">Speichern</button>
+      <span id="exo-port-result" style="font-size:12px;margin-left:4px"></span>
+    </div>
+    <p class="hint" style="margin-bottom:0;margin-top:12px">
+      <strong>Anmeldung am Smarthost.</strong> Der Regelfall braucht keine: Exchange erkennt das
+      Gateway am TLS-Zertifikat des eingehenden Connectors. Verlangt ein vorgeschalteter Relay
+      Benutzername und Kennwort, werden <code>RELAY_USER</code> und <code>RELAY_PASSWORD</code>
+      in <code>data/settings.json</code> gesetzt, nicht in der Oberfläche.
+    </p>
+  </div>
+</div>
+
+<!-- ── Nur-interne Gruppen: Zustellweg im Modus smtp ───────────────────────── -->
+<div class="wizard-step" id="gruppen-ueber-graph" style="border-color:#78716c22;margin-bottom:20px">
+  <div class="step-header">
+    <span class="step-badge" style="background:#0369a1;font-size:10px">Graph</span>
+    <span class="step-title">Post an Microsoft-365-Gruppen über Graph zustellen</span>
+  </div>
+  <div class="step-body">
+    <p style="font-size:13px;color:#555;margin-bottom:14px;line-height:1.6">
+      Viele Gruppen nehmen nur Absender aus der eigenen Organisation an.
+      Post, die das Gateway per SMTP zurückgibt, gilt für Exchange als extern, und die Gruppe weist sie mit
+      <code>550 5.7.193</code> ab. Über Graph kommt sie an.
+    </p>
+    <div class="settings-row" style="display:flex;flex-direction:row;justify-content:flex-start;flex-wrap:wrap;gap:12px">
+      <label class="checkbox-label">
+        <input type="checkbox" id="gruppen-graph" {% if s.GRUPPEN_VIA_GRAPH %}checked{% endif %}
+               onchange="saveGruppenGraph()"> Post an solche Gruppen über Graph zustellen
+      </label>
+      <span id="gruppen-graph-result" style="font-size:12px"></span>
+    </div>
+    <p class="hint" style="margin-bottom:0">
+      Standardmäßig <strong>an</strong>. Gilt nicht für geteilte Postfächer als Absender: Ihre Post an solche Gruppen kommt
+      weiterhin zurück. Eine neu angelegte Gruppe erkennt das Gateway nach höchstens einer Stunde.
+    </p>
+  </div>
+</div>
+{% endif %}
+{% if reinject_mode in ("graph", "graph_plus") %}
+<!-- ── Gemischte Mails: interne + externe Empfänger (Antworten-an-Alle) ────── -->
+<div class="wizard-step" id="gemischte-mails" style="border-color:#78716c22;margin-bottom:20px">
+  <div class="step-header">
+    <span class="step-badge" style="background:#0369a1;font-size:10px">Graph</span>
+    <span class="step-title">Gemischte Mails — Antworten-an-Alle
+    </span>
+  </div>
+  <div class="step-body">
+    <p style="font-size:13px;color:#555;margin-bottom:14px;line-height:1.6">
+      Schickt jemand eine Mail gleichzeitig an interne <em>und</em> externe Empfänger, teilt
+      Exchange sie in getrennte Teilnachrichten auf. Jede trägt die vollständige An/Cc-Liste,
+      aber nur ihre eigenen Zustellempfänger.
+    </p>
+    {% if reinject_mode == "graph_plus" %}
+    <p style="font-size:13px;color:#555;margin-bottom:14px;line-height:1.6">
+      Das Gateway stellt solche Teilnachrichten zuerst über <strong>Port 587</strong> als der ursprüngliche Absender zu. Gelingt das,
+      ist Antworten-an-Alle vollständig und diese Einstellung ohne Wirkung. Sie greift nur, wenn die Berechtigung
+      <code>SMTP.SendAsApp</code> fehlt oder Port 587 nicht erreichbar ist.
+    </p>
+    {% endif %}
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+      <select id="mixed-fork-select" aria-label="Gemischte Empfänger im Graph-Modus" style="width:360px;max-width:100%">
+        <option value="send_to_all" {% if (s.GRAPH_MIXED_FORK_MODE or 'send_to_all') == 'send_to_all' %}selected{% endif %}>Vollständige Empfängerliste (Standard, empfohlen)</option>
+        <option value="scoped" {% if s.GRAPH_MIXED_FORK_MODE == 'scoped' %}selected{% endif %}>Getrennte Zustellung</option>
+      </select>
+      <button class="btn secondary" id="mixed-fork-btn" data-wache-hinweis="mixed-fork-result" data-wache="mixed-fork-select" onclick="saveMixedFork()">Speichern</button>
+      <span id="mixed-fork-result" style="font-size:12px;margin-left:4px"></span>
+    </div>
+    <p class="hint" style="margin-bottom:0">
+      <strong>Vollständige Empfängerliste</strong>: Der interne Empfänger bekommt eine signierte Kopie mit allen Empfängern im Kopf — Antworten-an-Alle erreicht alle, die Kopie kommt ggf. wenige Sekunden später. <strong>Getrennte Zustellung</strong>: sofort, aber Antworten-an-Alle ist unvollständig. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#gemischte-empfänger-vollständige-liste-oder-getrennte-zustellung" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
+  </div>
+</div>
+
+<!-- ── Ausweichweg, wenn die Graph-Zustellung scheitert ───────────────────── -->
+<div class="wizard-step" id="graph-ausweichweg" style="border-color:#78716c22;margin-bottom:20px">
+  <div class="step-header">
+    <span class="step-badge" style="background:#0369a1;font-size:10px">Graph</span>
+    <span class="step-title">Ausweichweg bei gescheiterter Graph-Zustellung</span>
+  </div>
+  <div class="step-body">
+    <p style="font-size:13px;color:#555;margin-bottom:14px;line-height:1.6">
+      Lehnt Graph eine bearbeitete Nachricht ab, kann das Gateway sie stattdessen über den
+      <strong>SMTP-Smarthost (Port 25)</strong> zustellen.
+      <br>
+      <strong>Ohne Ausweichweg</strong> meldet das Gateway Exchange einen vorübergehenden
+      Fehler. Exchange behält die Nachricht und versucht es später erneut; bleibt Graph
+      dauerhaft gestört, geht sie irgendwann als unzustellbar an den Absender zurück.
+      Verloren geht nichts.
+    </p>
+    <div class="settings-row" style="display:flex;flex-direction:row;justify-content:flex-start;flex-wrap:wrap;gap:12px">
+      <label class="checkbox-label">
+        <input type="checkbox" id="graph-smtp-fallback" {% if s.GRAPH_SMTP_FALLBACK %}checked{% endif %}
+               onchange="saveGraphFallback(this)"> Bei Graph-Fehlern über den SMTP-Smarthost zustellen
+      </label>
+      <span id="graph-fallback-result" style="font-size:12px"></span>
+    </div>
+    <p class="hint" style="margin-bottom:0">
+      Standardmäßig <strong>aus</strong>. Ist Port 25 ausgehend gesperrt, scheitert auch der
+      Ausweichweg und verzögert die Nachricht nur. Einschalten, wenn der Smarthost erreichbar
+      ist und Graph gelegentlich ausfällt (Drosselung, Störung).
+    </p>
+  </div>
+</div>
+{% endif %}
+{% if reinject_mode == "graph_plus" %}
+<!-- ── Graph++: Eingang per Graph statt IMAP ──────────────────────────────── -->
+<div class="wizard-step" id="graph-plus-eingang" style="border-color:#78716c22;margin-bottom:20px">
+  <div class="step-header">
+    <span class="step-badge" style="background:#0369a1;font-size:10px">Graph</span>
+    <span class="step-title">Eingang per Graph statt IMAP
+      <span style="font-weight:400;font-size:12px;color:#57534e"> — neu und in Erprobung</span>
+    </span>
+  </div>
+  <div class="step-body">
+    <p style="font-size:13px;color:#555;margin-bottom:14px;line-height:1.6">
+      Post von <strong>externen Absendern</strong>, die das Gateway bearbeitet hat — vor allem
+      entschlüsselte S/MIME-Post —, legt Graph++ bisher per <strong>IMAP APPEND</strong> in den
+      Posteingang. Mit <strong>Graph</strong> legt das Gateway sie stattdessen über die Graph-API
+      als empfangene Nachricht an (Absender, Message-ID, Zeiten und Unterhaltung bleiben erhalten).
+      Scheitert das, versucht es IMAP; erst wenn beides scheitert, gilt die Mail als nicht zugestellt.
+    </p>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+      <select id="graph-plus-eingang-select" aria-label="Eingang in Graph++" style="width:360px;max-width:100%">
+        <option value="imap" {% if (s.GRAPH_PLUS_EINGANG or 'imap') != 'graph' %}selected{% endif %}>IMAP APPEND (Standard)</option>
+        <option value="graph" {% if s.GRAPH_PLUS_EINGANG == 'graph' %}selected{% endif %}>Graph (in Erprobung)</option>
+      </select>
+      <button class="btn secondary" id="graph-plus-eingang-btn" data-wache-hinweis="graph-plus-eingang-result" data-wache="graph-plus-eingang-select" onclick="saveGraphPlusEingang()">Speichern</button>
+      <span id="graph-plus-eingang-result" style="font-size:12px;margin-left:4px"></span>
+    </div>
+    <p class="hint" style="margin-bottom:0">
+      Grenzen des Graph-Wegs: Einladungen externer Absender kommen als <code>.ics</code>-Anlage an, Original-Kopfzeilen fehlen; verschlüsselte oder signierte Mails gehen weiter per IMAP. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#grenzen-des-graph-wegs-für-eingehende-post" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
+  </div>
+</div>
+
+<!-- ── SMTP-Übermittlung (Port 587) ───────────────────────────────────────── -->
+<div class="wizard-step" id="smtp-uebermittlung" style="border-color:#78716c22;margin-bottom:20px">
+  <div class="step-header">
+    <span class="step-badge" style="background:#57534e;font-size:10px">587</span>
+    <span class="step-title">SMTP-Übermittlung (Port 587)</span>
+  </div>
+  <div class="step-body">
+    <p style="font-size:13px;color:#555;margin-bottom:14px;line-height:1.6">
+      Über diesen Weg stellt das Gateway aufgeteilte Nachrichten zu (siehe „Gemischte Mails“). Die Vorgaben passen für Exchange
+      Online; ändere sie nur, wenn ein anderer Übermittlungsserver dazwischen steht.
+    </p>
+    <div class="settings-row">
+      <label for="smtp-submit-host">Server</label>
+      <div class="settings-control">
+        <input autocapitalize="none" autocorrect="off" spellcheck="false" type="text" id="smtp-submit-host" style="width:260px"
+               placeholder="smtp.office365.com" value="{{ s.SMTP_SUBMIT_HOST or '' }}">
+        <span class="hint">Vorgabe <code>smtp.office365.com</code>.</span>
+      </div>
+    </div>
+    <div class="settings-row">
+      <label for="smtp-submit-port">Port</label>
+      <div class="settings-control">
+        <input type="number" id="smtp-submit-port" style="width:100px" min="1" max="65535"
+               value="{{ s.SMTP_SUBMIT_PORT or 587 }}">
+        <span class="hint">Vorgabe <code>587</code> (Übermittlung mit Anmeldung).</span>
+      </div>
+    </div>
+    <div class="settings-row">
+      <label for="smtp-submit-clientid">Eigene Anwendungskennung</label>
+      <div class="settings-control">
+        <input type="text" id="smtp-submit-clientid" style="width:340px;max-width:100%"
+               placeholder="leer = Hauptanwendung verwenden"
+               value="{{ s.SMTP_SUBMIT_CLIENT_ID or '' }}">
+        <span class="hint">
+      Normalerweise leer — das Gateway meldet sich mit seiner Hauptanwendung an. Nur nötig, wenn diese <code>SMTP.SendAsApp</code> nicht führt und eine zweite Registrierung besteht; die Hauptanwendung wird zuerst versucht. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zweite-anwendung-für-die-smtp-einlieferung" target="_blank" rel="noopener">Mehr dazu</a>
+    </span>
+      </div>
+    </div>
+    <div class="settings-row">
+      <label for="smtp-submit-user">Ersatz-Absenderpostfach</label>
+      <div class="settings-control">
+        <input type="text" id="smtp-submit-user" style="width:300px;max-width:100%"
+               placeholder="leer = dieser Weg entfällt" value="{{ s.SMTP_SUBMIT_USER or '' }}">
+        <span class="hint">
+      Betrifft <strong>eingehende</strong> Post externer Absender, die Graph nicht zustellen kann: Sie wird umgeschrieben (Absender = dieses Postfach, echte Adresse in der Antwortadresse). Leer = der Weg entfällt, die Nachricht wird nicht zugestellt. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#eingehende-post-externer-absender-über-port-587" target="_blank" rel="noopener">Mehr dazu</a>
+    </span>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px">
+      <button class="btn secondary" id="smtp-submit-btn" data-wache-hinweis="smtp-submit-result"
+              data-wache="smtp-submit-host,smtp-submit-port,smtp-submit-clientid,smtp-submit-user"
+              onclick="saveSmtpSubmit()">Speichern</button>
+      <span id="smtp-submit-result" style="font-size:12px;margin-left:4px"></span>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% if reinject_mode == "smtp" %}
+<p class="hint" id="weitere-wege" style="margin:0 0 20px">Weitere Einstellungen gibt es in den Rückwegen Graph-only und Graph++.</p>
+{% endif %}
+
+<!-- ── Eigene Hosts-Einträge (namensaufloesung.py) ─────────────────────────── -->
+<div class="wizard-step" id="hosts-eintraege" style="border-color:#78716c22;margin-bottom:20px">
+  <div class="step-header">
+    <span class="step-title">Namensauflösung — eigene Hosts-Einträge</span>
+  </div>
+  <div class="step-body">
+    <p class="hint" style="margin-top:0">
+      Löst Namen im Gateway auf eine feste Adresse auf, vor dem DNS — wie die hosts-Datei. Gedacht für Ziele, deren Name nur öffentlich auflöst (etwa Exchange vor Ort im Notbetrieb). Wirkt sofort, nicht für den Direktversand. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#hosts-einträge" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
+    <div class="settings-row">
+      <label for="hosts-text">Einträge</label>
+      <div class="settings-control">
+        <textarea id="hosts-text" rows="4" style="width:100%;font-family:monospace" spellcheck="false"
+                  autocapitalize="none" autocorrect="off" autocomplete="off"
+                  placeholder="192.0.2.25  mail.firma.example">{{ s.HOSTS_EINTRAEGE or '' }}</textarea>
+        <div class="hint" style="margin-top:4px">Je Zeile eine IP-Adresse, dann ein oder mehrere Namen;
+          <code>#</code> leitet einen Kommentar ein.</div>
+      </div>
+    </div>
+    <div class="settings-row">
+      <button class="btn secondary" id="hosts-btn" data-wache="hosts-text" data-wache-hinweis="hosts-result"
+              onclick="saveHosts()">Speichern</button>
+      <span id="hosts-result" style="font-size:12px;margin-left:4px"></span>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+async function saveHosts() {
+  wacheFertig('hosts-btn', await savePartial({HOSTS_EINTRAEGE: document.getElementById('hosts-text').value},
+                                             'hosts-result'));
+}
+
+{% if reinject_mode in ("graph", "graph_plus") %}
+async function saveMixedFork() {
+  const val = document.getElementById('mixed-fork-select').value;
+  wacheFertig('mixed-fork-btn',
+              await savePartial({GRAPH_MIXED_FORK_MODE: val}, 'mixed-fork-result', 'mailfluss:mixedFork'));
+}
+
+// Sofort-Schalter: Scheitert das Speichern, geht der Haken zurück.
+async function saveGraphFallback(cb) {
+  if (!await savePartial({GRAPH_SMTP_FALLBACK: cb.checked}, 'graph-fallback-result', 'mailfluss:graphFallback')) {
+    cb.checked = !cb.checked;
+  }
+}
+{% endif %}
+{% if reinject_mode == "graph_plus" %}
+async function saveGraphPlusEingang() {
+  wacheFertig('graph-plus-eingang-btn', await savePartial(
+    {GRAPH_PLUS_EINGANG: document.getElementById('graph-plus-eingang-select').value},
+    'graph-plus-eingang-result', 'mailfluss:graphPlusEingang'));
+}
+
+async function saveSmtpSubmit() {
+  wacheFertig('smtp-submit-btn', await savePartial({
+    SMTP_SUBMIT_HOST: feldWert('smtp-submit-host')
+                      || 'smtp.office365.com',
+    SMTP_SUBMIT_PORT: parseInt(document.getElementById('smtp-submit-port').value, 10) || 587,
+    SMTP_SUBMIT_CLIENT_ID: feldWert('smtp-submit-clientid'),
+    SMTP_SUBMIT_USER: feldWert('smtp-submit-user'),
+  }, 'smtp-submit-result', 'mailfluss:smtpSubmit'));
+}
+{% endif %}
+{% if reinject_mode == "smtp" %}
+async function saveGruppenGraph() {
+  await savePartial({GRUPPEN_VIA_GRAPH: document.getElementById('gruppen-graph').checked},
+                    'gruppen-graph-result', 'mailfluss:gruppenGraph');
+}
+
+async function saveExoPort() {
+  wacheFertig('exo-port-btn', await savePartial(
+    {EXO_PORT: parseInt(document.getElementById('exo-port').value, 10) || 25},
+    'exo-port-result', 'mailfluss:exoPort'));
+}
+{% endif %}
+</script>

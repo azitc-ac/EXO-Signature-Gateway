@@ -135,7 +135,8 @@ function dismissWelcome() {
 [data-theme="dark"] .pool-zeile:hover { background: #262b3a; }
 @media (max-width: 520px) { .col-m2, .col-m1 { display:none; } }
 @media (max-width: 480px) { .col-y  { display:none; } }
-@media (max-width: 420px) { .col-py { display:none; } }
+@media (max-width: 420px) { .col-py { display:none; }
+  #kz-tabelle th { white-space:normal !important; } }
 /* Zahlentabelle eingeklappt (Standard): nur Zeilen mit immer=true */
 #kz-tabelle.eingeklappt tr.kz-mehr { display:none; }
 /* Diagramme „Heute gesendet/empfangen“ — Farben je Stück, hell und dunkel */
@@ -219,7 +220,7 @@ function dismissWelcome() {
       <div class="donut-titel">Wartende Mails</div>
       <div class="stand-wert" id="wartend-wert">…</div>
       <div class="stand-text" id="wartend-text"></div>
-      <a href="/advanced#maintenance" id="wartend-link" style="font-size:13px" hidden>Zur Warteschlange →</a>
+      <a href="/log/warteschlange" id="wartend-link" style="font-size:13px" hidden>Zur Warteschlange →</a>
     </div>
     <div class="settings-card" id="speicherplatz">
       <div class="donut-titel">Speicherplatz</div>

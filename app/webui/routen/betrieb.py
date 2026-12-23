@@ -136,6 +136,15 @@ async def api_health_audit_log(_=Depends(_require_admin)):
     """Return GATEWAY_AUDIT_LOG entries."""
     return settings_store.get("GATEWAY_AUDIT_LOG") or []
 
+@router.get("/log/warteschlange", response_class=HTMLResponse)
+async def warteschlange_page(request: Request, user: str = Depends(_require_admin)):
+    """Protokolle → Warteschlange: was noch nicht an Exchange übergeben ist."""
+    return templates.TemplateResponse(
+        request=request, name="warteschlange.html",
+        context={"active": "log", "gateway_name": _gateway_name(), "version": config.VERSION},
+    )
+
+
 @router.get("/api/maintenance/mails")
 async def api_held_mails_list(_: str = Depends(_require_admin)):
     return JSONResponse({

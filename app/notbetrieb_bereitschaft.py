@@ -134,7 +134,7 @@ def _versand() -> dict:
         ampel, text = direktversand_probe.bewertung()
         zustand = {"ok": abnahme.OK, "fehler": abnahme.OFFEN}.get(ampel, abnahme.UNBEKANNT)
         return _p("Versand nach außen", zustand, "Direktversand eingerichtet; Probe: " + text + ".",
-                  "" if zustand == abnahme.OK else "Einstellungen → Mail-Routing → Tägliche Probe: Postfach "
+                  "" if zustand == abnahme.OK else "Einstellungen → Mailfluss → Tägliche Probe: Postfach "
                                                      "eintragen, „Probe jetzt“ und das Ergebnis ansehen.")
     return _p("Versand nach außen", abnahme.OFFEN,
               "Kein Direktversand — im Notfall bleibt Post an externe Empfänger in der Warteschlange.",
@@ -153,7 +153,7 @@ def _onprem() -> dict:
         return _p("On-Prem-Postfächer", abnahme.ENTFAELLT, befund + " — keine Weiterleitung nötig.")
     if ohne:
         return _p("On-Prem-Postfächer", abnahme.OFFEN, befund + " — im Notfall nicht erreichbar (Warteschlange).",
-                  "Notbetrieb → „On-Prem-Postfächer“: Ziel wählen (Zielserver unter Einstellungen → Mail-Routing).")
+                  "Notbetrieb → „On-Prem-Postfächer“: Ziel wählen (Zielserver unter Einstellungen → Mailfluss).")
     probe = notbetrieb.onprem_probe_stand() or {}
     alter = _alter_h(probe.get("ts"))
     if alter is None:
@@ -258,7 +258,7 @@ def _hybrid() -> dict:
     ip = e["aussen_ip"]
     if not ip:
         return _p(HYBRID, abnahme.UNBEKANNT, "Ausgangsadresse des Direktversands nicht eingetragen — nicht prüfbar.",
-                  "Einstellungen → Mail-Routing → Selbst zustellen: „Ausgangsadresse“ eintragen.")
+                  "Einstellungen → Mailfluss → Selbst zustellen: „Ausgangsadresse“ eintragen.")
     st = notbetrieb_rechte.hybrid_connectoren()
     connectoren = st.get("connectoren")
     alter = _alter_h(st.get("ts"))

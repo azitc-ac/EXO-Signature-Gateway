@@ -1,0 +1,741 @@
+{% extends "base.html" %}
+{% from "_statuszeile.html" import statuszeile %}
+{% block content %}
+<h1>Einstellungen</h1>
+
+{% set nav_aktiv = "exchange-lokal" %}
+{% include "_nav_einstellungen.html" %}
+
+<p class="hint" style="max-width:720px;margin:0 0 16px">Alles, was das Gateway für einen Exchange-Server in deinem Haus braucht.</p>
+{% if s.HYBRID_POSTFAECHER is not true %}
+<div class="settings-card" id="hybrid-aus">
+  Verbindung, Zugriffsbereich und Signatur in OWA erscheinen hier, sobald du unter
+  <a href="/settings/routing#postfaecher-hybrid">Einstellungen → Mailfluss</a> den Haken „Hybrid-Nutzer einbeziehen“ setzt.
+</div>
+{% endif %}
+
+{% with adv_id = "einstellungen" %}{% include "_erweitert_schalter.html" %}{% endwith %}
+
+<!-- ── Verbindung (EWS) ───────────────────────────────────────────────────── -->
+<div class="settings-card" id="exchange-lokal-ews" {% if s.HYBRID_POSTFAECHER is not true %}hidden{% endif %}>
+  <h2>Verbindung (EWS)</h2>
+  <p class="hint" style="margin:0 0 10px">
+      Optional. Damit verwaltet das Gateway Abwesenheit, Kalender-Automatik, Zertifikatsbezug und auf Wunsch die OWA-Signatur der Hybrid-Nutzer (Exchange 2016/2019/SE). Leer = aus. Nötig: ein Dienstkonto mit der Rolle <code>ApplicationImpersonation</code>, EWS mit NTLM erreichbar. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#anbindung-an-exchange-lokal-ews" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
+  {% if ews_orgs.mehrere %}
+  <div class="settings-row">
+    <label for="ews-org">Exchange-Organisation</label>
+    <div class="settings-control">
+      <select id="ews-org" onchange="ewsOrgWechseln(this)">
+        {% for o in ews_orgs.liste %}<option value="{{ o.id }}"{% if o.id == ews_org %} selected{% endif %}>{{ o.name }}{% if not o.eingerichtet %} (nicht eingerichtet){% endif %}</option>{% endfor %}
+      </select>
+      <small class="hint" style="display:block;margin-top:2px">Die Karten „Verbindung“ und „Zugriffsbereich“ gelten für die gewählte Organisation.</small></div>
+  </div>
+  {% endif %}
+  {% if ews_orgs.nachweis %}
+  {% call statuszeile('ews-org-stand', 'warnung' if ews_orgs.offen_zahl else 'ok') %}Zugeordnete Postfächer: {% for o in ews_orgs.liste %}{{ o.name }} {{ o.zahl }}{% if not loop.last %}, {% endif %}{% endfor %}.{% if ews_orgs.offen_zahl %} Ohne Zuordnung: {{ ews_orgs.offen_zahl }}.{% endif %}{% endcall %}
+  <p class="hint" style="margin:4px 0 8px">Das Gateway ordnet jedes Postfach über seine Kennung (ExchangeGuid) der Organisation zu, in der es wirklich liegt. Ohne eindeutige Zuordnung greift es nicht auf das Postfach zu. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#mehrere-exchange-organisationen" target="_blank" rel="noopener">Mehr dazu</a></p>
+  {% if ews_orgs.offen %}
+  <details style="margin:0 0 8px;font-size:13px"><summary>Ohne Zuordnung ({{ ews_orgs.offen_zahl }})</summary>
+    <ul style="margin:6px 0 0 18px;padding:0;line-height:1.6;overflow-wrap:anywhere">
+      {% for o in ews_orgs.offen %}<li>{{ o.adresse }}: {{ o.grund }}</li>{% endfor %}
+      {% if ews_orgs.offen_zahl > ews_orgs.offen|length %}<li>und {{ ews_orgs.offen_zahl - ews_orgs.offen|length }} weitere</li>{% endif %}
+    </ul></details>
+  {% endif %}
+  <div class="actions" style="margin:0 0 12px;flex-wrap:wrap;gap:8px;align-items:center">
+    <button class="btn secondary btn-sm" id="ews-org-zuordnen-btn" type="button" onclick="ewsOrgZuordnen()">Neu zuordnen</button>
+    <span id="ews-org-zuordnen-ergebnis" style="font-size:12px"></span>
+  </div>
+  {% endif %}
+  <div class="settings-row"{% if not ews_orgs.mehrere %} hidden{% endif %}>
+    <label for="ews-name">Name der Organisation</label>
+    <div class="settings-control"><input type="text" id="ews-name" maxlength="60" style="width:260px;max-width:100%"
+         value="{{ (ews_orgs.liste | selectattr('id', 'equalto', ews_org) | first).name }}" placeholder="z. B. Firma Nord" autocomplete="off"></div>
+  </div>
+  <div class="settings-row">
+    <label for="ews-url">EWS-Adresse</label>
+    <div class="settings-control"><input type="url" id="ews-url" style="width:360px;max-width:100%"
+         value="{{ s.EWS_ONPREM_URL or '' }}" placeholder="https://exchange.firma.example/EWS/Exchange.asmx"></div>
+  </div>
+  <div class="settings-row">
+    <label for="ews-konto">Dienstkonto</label>
+    <div class="settings-control"><input type="text" id="ews-konto" style="width:260px;max-width:100%"
+         value="{{ s.EWS_ONPREM_KONTO or '' }}" placeholder="FIRMA\svc-gateway" autocomplete="off"></div>
+  </div>
+  <div class="settings-row">
+    <label for="ews-kennwort">Kennwort</label>
+    <div class="settings-control"><input type="password" id="ews-kennwort" style="width:260px;max-width:100%"
+         autocomplete="new-password"
+         placeholder="{{ 'gespeichert — leer lassen = unverändert' if s.EWS_ONPREM_KENNWORT else '' }}"></div>
+  </div>
+<div data-adv="einstellungen" style="display:none">
+  <div class="settings-row">
+    <label for="ews-verbinden">Verbinden mit (optional)</label>
+    <div class="settings-control"><input type="text" id="ews-verbinden" style="width:160px;max-width:100%"
+         value="{{ s.EWS_ONPREM_VERBINDEN or '' }}" placeholder="192.0.2.20">
+      <small class="hint" style="display:block;margin-top:2px">Nur bei Split-DNS: IP des Exchange-Servers. Das Zertifikat wird weiter gegen den Hostnamen geprüft.</small></div>
+  </div>
+  <div class="settings-row">
+    <label for="ews-ca">Eigene CA (optional)</label>
+    <div class="settings-control">
+      <textarea id="ews-ca" rows="4" spellcheck="false" style="width:360px;max-width:100%;font-family:monospace;font-size:11px"
+                placeholder="-----BEGIN CERTIFICATE-----">{{ s.EWS_ONPREM_CA or '' }}</textarea>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px">
+        <input type="file" id="ews-ca-datei" accept=".pem,.crt,.cer,.cert" style="max-width:100%"
+               onchange="ewsCaDatei(this)" aria-label="CA-Zertifikat aus Datei laden">
+      </div>
+      <small class="hint" style="display:block;margin-top:2px">Nur bei einem Exchange-Zertifikat einer internen CA: deren Zertifikat (PEM oder .cer). Ergänzt die öffentlichen CAs, ersetzt sie nicht.</small>
+    </div>
+  </div>
+</div>
+  <div class="actions" style="margin-top:12px;flex-wrap:wrap;gap:8px">
+    <button class="btn secondary" id="ews-btn" data-wache="ews-name,ews-url,ews-konto,ews-kennwort,ews-verbinden,ews-ca"
+            onclick="saveEwsOnprem()">Speichern</button>
+  </div>
+  <div class="settings-row" style="margin-top:12px">
+    <label for="ews-test-adresse">Verbindung testen</label>
+    <div class="settings-control">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <input type="email" id="ews-test-adresse" style="width:240px;max-width:100%" placeholder="max.mustermann@firma.example">
+        <button class="btn secondary btn-sm" id="ews-test-btn" onclick="testEwsOnprem()">Testen</button>
+        <span id="ews-test-result" style="font-size:12px"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Zugriffsbereich (Gruppe) ───────────────────────────────────────────── -->
+{# Zugeklappt, solange nicht eingerichtet; ein Sprung auf #ews-bereich (Aufgabe) öffnet ihn. #}
+<div class="settings-card" id="ews-bereich-karte" {% if s.HYBRID_POSTFAECHER is not true %}hidden{% endif %}>
+  <details id="ews-bereich"
+           {% if s.EWS_LDAP_SERVER or s.EWS_BEREICH_AUTO or s.EWS_BEREICH_NEU_KONTO %}open{% endif %}>
+  <summary style="cursor:pointer"><h2 style="display:inline;margin:0">Zugriffsbereich</h2>
+    <span class="hint" style="margin-left:6px">optional — welche Postfächer das Dienstkonto lesen darf, über eine AD-Gruppe</span></summary>
+  <p class="hint" style="margin:12px 0 8px">
+      Welche Postfächer das Dienstkonto übernehmen darf, legt in Exchange ein Management Scope fest; mit einer Gruppe pflegt das Gateway ihn selbst. Änderungen stehen im Protokoll; Exchange übernimmt sie verzögert (bis etwa {{ ews_bereich.wartezeit_h }} h). <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#anbindung-an-exchange-lokal-scope-gruppe" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
+  {% call statuszeile('ews-bereich-stand', 'laedt') %}Wird geladen …{% endcall %}
+  <div id="ews-bereich-details" class="hint" style="margin:0 0 10px;line-height:1.6"></div>
+  <div id="ews-bereich-ausstehend" hidden style="margin:0 0 10px;padding:8px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;font-size:13px;line-height:1.5">
+    <span id="ews-bereich-ausstehend-text"></span>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px">
+      <button class="btn danger btn-sm" id="ews-bereich-verwerfen-btn" type="button" onclick="ewsBereichVerwerfen()">Ausstehendes Konto verwerfen</button>
+      <span id="ews-bereich-verwerfen-ergebnis" style="font-size:12px"></span>
+    </div>
+  </div>
+  <h3 id="ews-schritt-1" style="font-size:14px;margin:20px 0 6px;border-top:1px solid #e2e8f0;padding-top:14px">1. Domänencontroller und Gruppe angeben</h3>
+  <div class="settings-row">
+    <label for="ews-ldap">Domänencontroller (LDAPS)</label>
+    <div class="settings-control"><input type="text" id="ews-ldap" style="width:260px;max-width:100%"
+         value="{{ s.EWS_LDAP_SERVER or '' }}" placeholder="dc01.firma.example" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <small class="hint" style="display:block;margin-top:2px">Port 636, Zertifikat geprüft wie bei EWS (öffentliche CAs plus „Eigene CA“).</small></div>
+  </div>
+  <p class="hint" style="margin:0 0 8px">
+    Kommt das Zertifikat des Domänencontrollers von einer internen CA oder ist es selbst ausgestellt, trage es vorher bei der Verbindung unter
+    <a href="#ews-ca">Eigene CA</a> ein.
+  </p>
+  <div class="settings-row">
+    <label for="ews-bereich-gruppe">Gruppe</label>
+    <div class="settings-control"><input type="text" id="ews-bereich-gruppe" style="width:220px;max-width:100%"
+         value="{{ s.EWS_BEREICH_GRUPPE or '' }}" placeholder="EXO-Gateway-EWS" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <small class="hint" style="display:block;margin-top:2px">Universelle Sicherheitsgruppe ohne Mailadresse. Scope und Rollenzuweisung heißen danach „… Scope“ und „… Impersonation“.</small></div>
+  </div>
+<div data-adv="einstellungen" style="display:none">
+  <div class="settings-row">
+    <label for="ews-ldap-basis">Basis-DN (optional)</label>
+    <div class="settings-control"><input type="text" id="ews-ldap-basis" style="width:300px;max-width:100%"
+         value="{{ s.EWS_LDAP_BASIS or '' }}" placeholder="leer = aus dem Verzeichnis, z. B. DC=example,DC=com" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+  </div>
+  <div class="settings-row">
+    <label for="ews-bereich-ou">Ablage für Konto und Gruppe</label>
+    <div class="settings-control"><input type="text" id="ews-bereich-ou" style="width:300px;max-width:100%"
+         value="{{ s.EWS_BEREICH_OU or '' }}" placeholder="leer = CN=Users,&lt;Basis-DN&gt;" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+  </div>
+</div>
+  <div class="actions" style="margin-top:8px;flex-wrap:wrap;gap:8px">
+    <button class="btn secondary" id="ews-bereich-btn" data-wache-label="Zugriffsbereich" data-wache="ews-ldap,ews-ldap-basis,ews-bereich-ou,ews-bereich-gruppe"
+            onclick="saveEwsBereich()">Speichern</button>
+  </div>
+  <h3 id="ews-schritt-2" style="font-size:14px;margin:20px 0 6px;border-top:1px solid #e2e8f0;padding-top:14px">2. Dienstkonto und Gruppe im AD anlegen</h3>
+  <p class="hint" style="margin:0 0 8px">
+      Das Gateway legt im AD an, was es kann: Dienstkonto (auf Wunsch), Gruppe und das Recht, deren Mitglieder zu ändern. Scope und Rollenzuweisung brauchen die Exchange-Verwaltungsshell; das sind die Schritte 3 und 4. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#anbindung-an-exchange-lokal-einrichtung" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
+  <div class="settings-row">
+    <label class="checkbox-label">
+      <input type="checkbox" id="ews-bereich-konto-neu"> Dienstkonto neu anlegen (sonst das oben eingetragene)
+    </label>
+  </div>
+  <div class="settings-row">
+    <label for="ews-bereich-konto">Name des Dienstkontos</label>
+    <div class="settings-control"><input type="text" id="ews-bereich-konto" style="width:220px;max-width:100%"
+         placeholder="{{ s.EWS_ONPREM_KONTO or 'svc-exo-gateway' }}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <small class="hint" style="display:block;margin-top:2px">Neu angelegt: zufälliges, langes Kennwort, das nicht abläuft. Gibt es oben schon ein Dienstkonto, arbeitet das Gateway damit weiter, bis die Exchange-Befehle ausgeführt sind und „Prüfen“ mit dem neuen Konto bestanden ist — erst dann ersetzt es das bisherige.</small></div>
+  </div>
+<div data-adv="einstellungen" style="display:none">
+  <div class="settings-row">
+    <label for="ews-bereich-ausgabe">Bisherige Zuweisung (optional)</label>
+    {# align-self/width: Unter 600 px stellt die Zeile auf Spalten um (align-items:
+       flex-start) — die Spalte nähme sonst die volle Breite des <pre> an und ragte
+       hinaus (schmale Bildschirme, etwa 393 px). #}
+    <div class="settings-control" style="align-self:stretch;width:100%">
+      <div style="display:flex;gap:6px;align-items:flex-start">
+        <pre id="ews-bereich-bestand-befehl" style="margin:0;flex:1;min-width:0;font-size:11px;border:1px solid #e2e8f0;border-radius:5px;padding:6px;overflow-x:auto;white-space:pre">{{ ews_bereich_befehl }}</pre>
+        <button class="copy-btn" data-copy-target="ews-bereich-bestand-befehl" title="Befehl kopieren" type="button"></button>
+      </div>
+      <textarea id="ews-bereich-ausgabe" rows="3" spellcheck="false" style="width:100%;margin-top:6px;font-family:monospace;font-size:11px"
+                placeholder="Ausgabe des Befehls hier einfügen"></textarea>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px">
+        <button class="btn secondary btn-sm" id="ews-bereich-bestand-btn" onclick="ewsBereichBestand()">Auswerten</button>
+        <span id="ews-bereich-bestand-ergebnis" style="font-size:12px"></span>
+      </div>
+      <small class="hint" style="display:block;margin-top:2px">Zeigt, ob das Dienstkonto schon ApplicationImpersonation hat, etwa mit einer festen Adressliste. Deren Adressen übernimmt die Einrichtung in die Gruppe.</small>
+    </div>
+  </div>
+  <div class="settings-row">
+    <label class="checkbox-label">
+      <input type="checkbox" id="ews-bereich-alt-entfernen"> Bisherige Zuweisung samt Scope danach entfernen (Befehle erst nach erfolgreicher Prüfung ausführen)
+    </label>
+  </div>
+</div>
+  <div class="settings-row" style="margin-top:10px">
+    <label for="ews-bereich-admin">Admin-Konto (einmalig)</label>
+    <div class="settings-control"><input type="text" id="ews-bereich-admin" style="width:260px;max-width:100%"
+         placeholder="admin@firma.example" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+  </div>
+  <div class="settings-row">
+    <label for="ews-bereich-admin-kw">Admin-Kennwort</label>
+    <div class="settings-control"><input type="password" id="ews-bereich-admin-kw" style="width:260px;max-width:100%"
+         autocomplete="new-password">
+      <small class="hint" style="display:block;margin-top:2px">Nur für diesen Schritt, wird nicht gespeichert. Braucht das Recht, in der Ablage Benutzer und Gruppen anzulegen.</small></div>
+  </div>
+  <div class="actions" style="margin-top:6px;flex-wrap:wrap;gap:8px;align-items:center">
+    <button class="btn secondary" id="ews-bereich-einrichten-btn" onclick="ewsBereichEinrichten()">Im AD anlegen</button>
+    <span id="ews-bereich-einrichten-ergebnis" style="font-size:12px"></span>
+  </div>
+  <h3 id="ews-schritt-3" style="font-size:14px;margin:20px 0 6px;border-top:1px solid #e2e8f0;padding-top:14px">3. Exchange-Befehle ausführen</h3>
+  <p class="hint" style="margin:0 0 8px">In der Exchange-Verwaltungsshell auf dem Exchange-Server einfügen und ausführen.</p>
+  <div class="actions" style="margin-top:6px;flex-wrap:wrap;gap:8px;align-items:center">
+    <button class="btn secondary btn-sm" id="ews-bereich-befehle-btn" onclick="ewsBereichBefehle()">Befehle anzeigen</button>
+    <span id="ews-bereich-befehle-ergebnis" style="font-size:12px"></span>
+  </div>
+  <div id="ews-bereich-befehle-block" style="display:none;margin-top:6px">
+    <div style="display:flex;gap:6px;align-items:flex-start">
+      <pre id="ews-bereich-befehle" style="margin:0;flex:1;min-width:0;font-size:11px;border:1px solid #e2e8f0;border-radius:5px;padding:6px;overflow-x:auto;white-space:pre"></pre>
+      <button class="copy-btn" data-copy-target="ews-bereich-befehle" title="Befehle kopieren" type="button"></button>
+    </div>
+  </div>
+  <h3 id="ews-schritt-4" style="font-size:14px;margin:20px 0 6px;border-top:1px solid #e2e8f0;padding-top:14px">4. Prüfen</h3>
+  <div class="actions" style="margin-top:0;flex-wrap:wrap;gap:8px;align-items:center">
+    <button class="btn secondary btn-sm" id="ews-bereich-pruefen-btn" onclick="ewsBereichPruefen()">Prüfen</button>
+    <span id="ews-bereich-pruefen-ergebnis" style="font-size:12px"></span>
+  </div>
+  <h3 id="ews-schritt-5" style="font-size:14px;margin:20px 0 6px;border-top:1px solid #e2e8f0;padding-top:14px">5. Mitglieder pflegen</h3>
+  <div class="settings-row">
+    <label class="checkbox-label">
+      <input type="checkbox" id="ews-bereich-auto"
+             {% if s.EWS_BEREICH_AUTO is true %}checked{% endif %}
+             onchange="saveEwsBereichAuto(this.checked)">
+      Mitglieder automatisch pflegen
+      <span id="ews-bereich-auto-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
+    </label>
+  </div>
+  <p class="hint" style="margin:4px 0 0">
+    Beim Speichern der Postfachliste und stündlich. Ausgeschaltet misst das Gateway nur und
+    meldet eine Abweichung als Aufgabe; „Jetzt abgleichen“ ändert die Mitglieder auch dann.
+  </p>
+  <div class="actions" style="margin-top:8px;flex-wrap:wrap;gap:8px;align-items:center">
+    <button class="btn secondary btn-sm" id="ews-bereich-abgleich-btn" onclick="ewsBereichAbgleichen()">Jetzt abgleichen</button>
+    <span id="ews-bereich-ergebnis" style="font-size:12px"></span>
+  </div>
+  </details>
+</div>
+
+<!-- ── Signatur in OWA (lokal) ────────────────────────────────────────────── -->
+<div class="settings-card" id="owa-signatur-karte" {% if s.HYBRID_POSTFAECHER is not true %}hidden{% endif %}>
+  <h2>Signatur in OWA (lokal)</h2>
+  <div class="settings-row">
+    <label class="checkbox-label">
+      <input type="checkbox" id="owa-signatur-lokal"
+             {% if s.OWA_SIGNATUR_LOKAL is true %}checked{% endif %}
+             onchange="saveOwaSignatur(this.checked)">
+      Signatur der Hybrid-Nutzer in ihre OWA-Einstellungen übertragen
+      <span id="owa-signatur-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
+    </label>
+  </div>
+  <p class="hint" style="margin:4px 0 0">
+      Das Gateway schreibt die Signatur jedes aktivierten Hybrid-Nutzers in dessen OWA auf dem Exchange vor Ort; OWA fügt sie bei neuen Mails ein, Antworten bleiben beim Gateway. Stündlich abgeglichen, nach dem Ausschalten wird sie wieder entfernt (eine selbst gesetzte bleibt). <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#owa-signatur-für-hybrid-nutzer" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
+  {% if s.OWA_SIGNATUR_LOKAL is true %}
+  {% set l = owa_sig.letzter %}
+  {% call statuszeile('owa-signatur-stand', 'laedt' if owa_sig.laeuft else ('warnung' if (l.fehler or l.kein_zugriff) else ('ok' if l.ts else 'aus'))) %}
+    {% if owa_sig.laeuft %}Abgleich läuft seit {{ owa_sig.laeuft.seit | ortszeit }}:
+    {{ owa_sig.laeuft.erledigt }} von {{ owa_sig.laeuft.gesamt }} Hybrid-Nutzern bearbeitet.{% endif %}
+    {% if l.ts %}Letzter Abgleich {{ l.ts | ortszeit }}: von {{ l.gesamt or 0 }}
+    Hybrid-Nutzern {{ l.gesetzt or 0 }} übertragen, {{ l.unveraendert or 0 }} unverändert,
+    {{ l.keine_vorlage or 0 }} ohne Signatur, {{ l.entfernt or 0 }} entfernt,
+    {{ l.kein_zugriff or 0 }} ohne Zugriff, {{ l.fehler or 0 }} Fehler.
+    {% else %}Noch kein Abgleich gelaufen.{% endif %}
+{% endcall %}
+  <div class="settings-row" style="margin-top:8px">
+    <label for="owa-sig-adresse">Jetzt übertragen</label>
+    <div class="settings-control">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <input type="email" id="owa-sig-adresse" style="width:240px;max-width:100%"
+               placeholder="leer = alle Hybrid-Nutzer">
+        <button class="btn secondary btn-sm" id="owa-sig-btn" onclick="owaSignaturUebertragen()">Übertragen</button>
+        <span id="owa-sig-ergebnis" style="font-size:12px"></span>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ── Empfangsconnector ────────────────────────────────── -->
+<div class="settings-card" id="empfangsconnector">
+  <details>
+    <summary style="cursor:pointer"><h2 style="margin:0;display:inline">Empfangsconnector</h2>
+      <span class="hint" style="margin-left:6px">nötig, wenn das Gateway Post an den lokalen Exchange übergibt</span></summary>
+    <p style="font-size:13px;color:#555;margin:12px 0 12px">
+      Ein lokaler Exchange nimmt Post vom Gateway nur dann als <strong>intern</strong>
+      an, wenn er dem Gateway vertraut. Das Skript unten richtet dafür einen
+      Empfangsconnector ein (<code>Inbound from &lt;Gateway&gt; (Coexistence)</code>)
+      und baut ihn bei Bedarf wieder ab. Das Gateway führt es nicht selbst aus; du
+      startest es in der Exchange Management Shell.
+    </p>
+    <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 12px;font-size:12.5px;color:#92400e;margin-bottom:14px">
+      ⚠️ <strong>Sicherheit:</strong> Der Connector vertraut <strong>jedem</strong>
+      Absender hinter der angegebenen Quell-IP. Das ist nur vertretbar, wenn über diese
+      Adresse ausschließlich das Gateway einliefert. Steht ein Load-Balancer mit
+      Adressumsetzung (SNAT) davor, ist die Quell-IP die des Load-Balancers, nicht die
+      des Gateways.
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px 12px;align-items:start">
+      <div>
+        <label for="coex-gw" style="display:block;margin:0 0 3px;font-size:12px;color:#555">Gateway-Name <span class="hint" style="font-weight:400">(im Connector-Namen)</span></label>
+        <input type="text" id="coex-gw" placeholder="EXO-Gateway" autocomplete="off" style="width:100%;margin:0;box-sizing:border-box">
+      </div>
+      <div>
+        <label for="coex-ip" style="display:block;margin:0 0 3px;font-size:12px;color:#555">Quell-IP <span class="hint" style="font-weight:400">(wie Exchange sie sieht)</span></label>
+        <input type="text" id="coex-ip" placeholder="203.0.113.5 oder /24" autocomplete="off" style="width:100%;margin:0;box-sizing:border-box">
+      </div>
+      <div>
+        <label for="coex-server" style="display:block;margin:0 0 3px;font-size:12px;color:#555">Server <span class="hint" style="font-weight:400">(optional, mehrere per Komma)</span></label>
+        <input autocapitalize="none" autocorrect="off" spellcheck="false" type="text" id="coex-server" placeholder="leer = lokaler Server" autocomplete="off" style="width:100%;margin:0;box-sizing:border-box">
+      </div>
+    </div>
+    <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <button type="button" class="btn secondary" id="coex-btn" data-wache-label="Empfangsconnector"
+                data-wache="coex-gw,coex-ip,coex-server"
+                data-wache-hinweis="coex-btn-hinweis" onclick="coexSpeichern(this)">Speichern &amp; Skript erzeugen</button>
+        <span id="coex-btn-hinweis" style="font-size:12px"></span>
+      <span class="hint">Die Angaben bleiben gespeichert; Aufbau und Abriss jederzeit über dasselbe Skript.</span>
+    </div>
+    <div id="coex-result" style="display:none;margin-top:10px"></div>
+
+    <div id="coex-skripte" style="display:none;margin-top:16px">
+      <details>
+        <summary style="cursor:pointer;font-weight:600;font-size:14px;padding:4px 0">Aufbau-Skript</summary>
+        <div style="margin-top:8px">
+          <button type="button" class="btn secondary btn-sm" onclick="coexKopieren('coex-build', this)">Kopieren</button>
+          <pre id="coex-build" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;font-size:12px;color:#1e293b;overflow:auto;white-space:pre;margin:8px 0 0"></pre>
+        </div>
+      </details>
+      <details style="margin-top:10px">
+        <summary style="cursor:pointer;font-weight:600;font-size:14px;padding:4px 0">Abriss-Skript</summary>
+        <div style="margin-top:8px">
+          <button type="button" class="btn secondary btn-sm" onclick="coexKopieren('coex-teardown', this)">Kopieren</button>
+          <pre id="coex-teardown" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;font-size:12px;color:#1e293b;overflow:auto;white-space:pre;margin:8px 0 0"></pre>
+        </div>
+      </details>
+    </div>
+  </details>
+</div>
+
+<!-- ── Postfächer außerhalb von Exchange Online ───────────────────────────── -->
+<div class="settings-card" id="nur-postfaecher-am-ziel">
+  <h2>Nur Postfächer außerhalb von Exchange Online weiterleiten</h2>
+  <p class="hint" style="margin:8px 0 10px">
+    Gilt für Regeln nach Empfängerdomäne unter <a href="/settings/routing#ausnahmen">Mailfluss</a>: Der Zielserver bekommt dann nur Post für Nutzer, die dort wirklich ein Postfach haben. Alle übrigen Empfänger der Domäne stellt Exchange Online zu. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#domänenregel-nur-postfächer-am-ziel" target="_blank" rel="noopener">Mehr dazu</a>
+  </p>
+  <label class="checkbox-label" style="margin:0">
+    <input type="checkbox" id="per-recipient" onchange="perRecipientUmschalten(this)">
+    Nur Postfächer außerhalb von Exchange Online (MailUser) an das Ziel
+  </label>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px">
+    <button type="button" class="btn secondary" onclick="mailuserAbgleichen(this)">Postfachliste abgleichen</button>
+    {% call statuszeile('mailuser-stand', 'aus') %}—{% endcall %}
+  </div>
+  <div id="mailuser-result" style="display:none;margin-top:10px"></div>
+</div>
+
+<div data-adv="einstellungen" style="display:none">
+<!-- ── Weitere Exchange-Organisation ──────────────────────────────────────── -->
+<div class="settings-card" id="ews-org-karte" {% if s.HYBRID_POSTFAECHER is not true %}hidden{% endif %}>
+  <details id="ews-org-verwalten">
+  <summary style="cursor:pointer"><h2 style="display:inline;margin:0">Weitere Exchange-Organisation</h2>
+    <span class="hint" style="margin-left:6px">nur, wenn Hybrid-Nutzer dieses Tenants in getrennten Exchange-Organisationen liegen</span></summary>
+  <p class="hint" style="margin:12px 0 8px">Jede Organisation hat ihr eigenes Active Directory, ihre EWS-Adresse und ihr Dienstkonto. Die bisherige bleibt, wie sie ist. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#mehrere-exchange-organisationen" target="_blank" rel="noopener">Mehr dazu</a></p>
+  <div class="settings-row">
+    <label for="ews-org-neu">Name der neuen Organisation</label>
+    <div class="settings-control">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <input type="text" id="ews-org-neu" maxlength="60" style="width:240px;max-width:100%" placeholder="z. B. Firma Nord" autocomplete="off">
+        <button class="btn secondary btn-sm" id="ews-org-neu-btn" type="button" onclick="ewsOrgHinzufuegen()">Hinzufügen</button>
+        <span id="ews-org-neu-ergebnis" style="font-size:12px"></span>
+      </div>
+    </div>
+  </div>
+  {% if ews_org != '1' %}
+  <div class="actions" style="margin-top:10px;flex-wrap:wrap;gap:8px;align-items:center">
+    <button class="btn danger btn-sm" id="ews-org-weg-btn" type="button" onclick="ewsOrgEntfernen()">„{{ (ews_orgs.liste | selectattr('id', 'equalto', ews_org) | first).name }}“ entfernen</button>
+    <span id="ews-org-weg-ergebnis" style="font-size:12px"></span>
+  </div>
+  {% endif %}
+  </details>
+</div>
+</div>
+
+<script>
+// ── Mehrere Exchange-Organisationen (ews_organisation.py) ──
+// Die Karte zeigt immer EINE Organisation. Gespeichert und geprüft wird für genau diese.
+const EWS_ORG = {{ ews_org | tojson }}, EWS_ERSTE = '1', EWS_ORGS = {{ ews_orgs.liste | tojson }};
+function ewsPfad(pfad) { return EWS_ORG === EWS_ERSTE ? pfad : pfad + '?org=' + encodeURIComponent(EWS_ORG); }
+function ewsFelder(felder) { return EWS_ORG === EWS_ERSTE ? felder : {...felder, EWS_ORGANISATION: EWS_ORG}; }
+function ewsOrgZeigen(id) { location.href = '/settings/exchange-lokal' + (id === EWS_ERSTE ? '' : '?org=' + encodeURIComponent(id)) + '#exchange-lokal-ews'; }
+function ewsOrgWechseln(auswahl) {
+  const ziel = auswahl.value;
+  auswahl.value = EWS_ORG;          // bleibt der Nutzer wegen ungespeicherter Eingaben, stimmt die Anzeige
+  ewsOrgZeigen(ziel);
+}
+async function ewsOrgHinzufuegen() {
+  const d = await knopfAktion('ews-org-neu-btn', null, () => postJSON('/api/ews-organisation', {name: feldWert('ews-org-neu')}));
+  if (d.ok) ewsOrgZeigen(d.id);
+  else showMsg(document.getElementById('ews-org-neu-ergebnis'), '✗ ' + errText(d), false);
+}
+async function ewsOrgEntfernen() {
+  const name = EWS_ORGS.find(o => o.id === EWS_ORG).name;
+  if (!confirm('Organisation „' + name + '“ entfernen? Zugangsdaten und Zuordnungen werden gelöscht. Auf ihre Postfächer greift '
+    + 'das Gateway danach nicht mehr zu. In deren Active Directory und Exchange ändert sich nichts.')) return;
+  const d = await knopfAktion('ews-org-weg-btn', null, () => postJSON(ewsPfad('/api/ews-organisation/entfernen'), {}));
+  if (d.ok) ewsOrgZeigen(EWS_ERSTE);
+  else showMsg(document.getElementById('ews-org-weg-ergebnis'), '✗ ' + errText(d), false);
+}
+async function ewsOrgZuordnen() {
+  const d = await knopfAktion('ews-org-zuordnen-btn', null, () => postJSON('/api/ews-organisation/zuordnen', {}));
+  showMsg(document.getElementById('ews-org-zuordnen-ergebnis'),
+          d.ok ? '✓ ' + d.neu + ' neu zugeordnet, ' + d.offen + ' offen' : '✗ ' + errText(d), d.ok);
+  if (d.ok && d.neu) setTimeout(() => location.reload(), 1200);
+}
+
+// Kennwort: leer = unverändert (Geheimnis wird nie in die Seite gerendert).
+async function saveEwsOnprem() {
+  const url = feldWert('ews-url');
+  if (url && url.indexOf('https://') !== 0) {
+    wacheFertig('ews-btn', false, '✗ Die EWS-Adresse muss mit https:// beginnen');
+    return;
+  }
+  let host = '';
+  try { host = url ? new URL(url).hostname.toLowerCase() : ''; } catch (e) { /* prüft der Server */ }
+  const andere = EWS_ORGS.filter(o => o.id !== EWS_ORG);
+  const doppelt = andere.find(o => host && o.host === host);
+  if (doppelt) {
+    wacheFertig('ews-btn', false, '✗ Diesen Exchange-Server nutzt schon die Organisation „' + doppelt.name + '“');
+    return;
+  }
+  const name = andere.length ? document.getElementById('ews-name') : null;
+  if (name && (!feldWert(name) || andere.some(o => o.name.toLowerCase() === feldWert(name).toLowerCase()))) {
+    wacheFertig('ews-btn', false, feldWert(name) ? '✗ Diesen Namen trägt schon eine andere Organisation' : '✗ Bitte einen Namen eingeben');
+    return;
+  }
+  const kw = document.getElementById('ews-kennwort');
+  const ok = await savePartial(ewsFelder({
+    ...(name ? {EWS_ONPREM_NAME: feldWert('ews-name')} : {}),
+    EWS_ONPREM_URL: url,
+    EWS_ONPREM_KONTO: feldWert('ews-konto'),
+    EWS_ONPREM_VERBINDEN: feldWert('ews-verbinden'),
+    EWS_ONPREM_CA: feldWert('ews-ca'),
+    ...(kw.value ? {EWS_ONPREM_KENNWORT: kw.value} : {}),
+  }), null, 'settings:ews');
+  if (ok && kw.value) { kw.value = ''; kw.placeholder = 'gespeichert — leer lassen = unverändert'; }
+  wacheFertig('ews-btn', ok);
+}
+
+// CA-Zertifikat aus Datei ins Textfeld: PEM wie gelesen, DER (.cer aus Windows)
+// als PEM verpackt. Gespeichert wird erst mit „Speichern“ — geprüft vom Server.
+async function ewsCaDatei(eingabe) {
+  const datei = eingabe.files && eingabe.files[0];
+  if (!datei) return;
+  const bytes = new Uint8Array(await datei.arrayBuffer());
+  // Byte für Byte, nicht TextDecoder('latin1'): Browser lesen das als
+  // windows-1252, und 0x80–0x9F würden für btoa unbrauchbar.
+  let text = '';
+  for (let i = 0; i < bytes.length; i++) text += String.fromCharCode(bytes[i]);
+  let pem = text;
+  if (text.indexOf('-----BEGIN') < 0) {
+    const b64 = btoa(text);
+    pem = '-----BEGIN CERTIFICATE-----\n' + (b64.match(/.{1,64}/g) || []).join('\n')
+        + '\n-----END CERTIFICATE-----\n';
+  }
+  const feld = document.getElementById('ews-ca');
+  feld.value = pem.trim();
+  feld.dispatchEvent(new Event('input', {bubbles: true}));
+  eingabe.value = '';
+}
+
+async function testEwsOnprem() {
+  const el = document.getElementById('ews-test-result');
+  const d = await knopfAktion('ews-test-btn', null,
+    () => postJSON(ewsPfad('/api/ews-onprem/test'), {adresse: feldWert('ews-test-adresse')}));
+  showMsg(el, d.ok ? '✓ ' + d.detail + ' (' + d.dauer + ' s)' : '✗ ' + errText(d), d.ok);
+}
+
+// ── Zugriffsbereich (Gruppe) — ews_bereich.py ──
+async function saveEwsBereich() {
+  wacheFertig('ews-bereich-btn', await savePartial(ewsFelder({
+    EWS_LDAP_SERVER: feldWert('ews-ldap'),
+    EWS_LDAP_BASIS: feldWert('ews-ldap-basis'),
+    EWS_BEREICH_OU: feldWert('ews-bereich-ou'),
+    EWS_BEREICH_GRUPPE: feldWert('ews-bereich-gruppe'),
+  }), null, 'settings:ews-bereich'));
+}
+
+async function saveEwsBereichAuto(an) {
+  await savePartial(ewsFelder({EWS_BEREICH_AUTO: an}), 'ews-bereich-auto-result', 'settings:ews-bereich-auto');
+}
+
+function _ewsListe(werte) {
+  return werte.slice(0, 5).map(esc).join(', ') + (werte.length > 5 ? ' …' : '');
+}
+
+function ewsBereichZeigen(d) {
+  const box = document.getElementById('ews-bereich-ausstehend');
+  box.hidden = !d.ausstehend;
+  if (d.ausstehend) {
+    document.getElementById('ews-bereich-ausstehend-text').textContent =
+      'Neues Dienstkonto ' + d.ausstehend + ' wartet auf die Exchange-Befehle und „Prüfen“ — bis dahin '
+      + 'arbeitet das Gateway mit ' + (d.wirksam || '—') + '.'
+      + (d.ausstehend_seit ? ' Angelegt ' + ortszeit(d.ausstehend_seit) + '.' : '');
+  }
+  const el = document.getElementById('ews-bereich-stand');
+  const det = document.getElementById('ews-bereich-details');
+  if (!d.eingerichtet) {
+    statusZeigen(el, 'aus', 'Noch nicht eingerichtet — der Bereich wird von Hand gepflegt. Hybrid-Nutzer mit '
+      + 'Signatur oder S/MIME (Soll): ' + d.soll + '.');
+    det.innerHTML = '';
+    return;
+  }
+  const m = d.messung || {};
+  const a = d.abweichung || {};
+  statusZeigen(el, a.zustand === 'offen' ? 'warnung' : (a.zustand === 'ok' ? 'ok' : 'aus'),
+    'Gruppe ' + d.gruppe + ': ' + d.mitglieder + ' Mitglieder, Soll ' + d.soll + '. Pflege '
+    + (d.auto ? 'automatisch' : 'von Hand (nur Messung)') + '. '
+    + (m.ts ? 'Zuletzt ' + (m.geaendert ? 'abgeglichen' : 'gemessen') + ' ' + ortszeit(m.ts)
+      + ' (' + (m.ausloeser || '') + ').' : 'Noch nicht abgeglichen.'));
+  let h = '';
+  if (a.zustand === 'offen') {
+    if ((a.fehlen || []).length) h += '<br>✗ Fehlen: ' + _ewsListe(a.fehlen);
+    if ((a.zuviel || []).length) h += '<br>✗ Zu viel: ' + _ewsListe(a.zuviel);
+    const ng = Object.keys(a.nicht_gefunden || {});
+    if (ng.length) h += '<br>✗ Nicht im AD gefunden: ' + _ewsListe(ng);
+    if ((a.fehler || []).length) h += '<br>✗ Gescheitert: ' + esc(a.fehler[0].adresse) + ' — ' + esc(a.fehler[0].detail);
+  } else if (a.zustand === 'ok') {
+    // Zustand „ok“ steht in der Statuszeile oben
+  } else if (a.grund) {
+    h += '<br>' + esc(a.grund);
+  }
+  if ((d.wartend || []).length) h += '<br>Wartet auf Exchange: ' + _ewsListe(d.wartend);
+  const p = d.pruefung || {};
+  if (p.ts) {
+    h += '<br>Letzte Prüfung ' + esc(ortszeit(p.ts)) + ': '
+      + (p.punkte || []).map(x => (x.ok === true ? '✓ ' : x.ok === false ? '✗ ' : '– ')
+        + esc(x.name) + ' (' + esc(x.detail) + ')').join('; ');
+  }
+  if ((d.aenderungen || []).length) {
+    h += '<br>Letzte Änderungen: ' + d.aenderungen.slice(0, 5).map(e =>
+      esc(ortszeit(e.ts)) + ' ' + esc(e.mailbox) + ' — ' + esc(e.detail)).join('; ');
+  }
+  det.innerHTML = h;
+}
+
+async function ewsBereichNeu() {
+  const d = await getJSON(ewsPfad('/api/ews-bereich/stand'));
+  if (d.ok) ewsBereichZeigen(d);
+}
+
+// Ein Knopf der Karte: POST, Meldung am Ort, Stand neu laden.
+async function _ewsBereichAktion(knopf, pfad, ergebnis, okText, fehlerText) {
+  const d = await knopfAktion(knopf, null, () => postJSON(ewsPfad(pfad), {}));
+  showMsg(document.getElementById(ergebnis), d.ok ? '✓ ' + okText(d) : '✗ ' + (fehlerText ? fehlerText(d) : errText(d)), d.ok);
+  ewsBereichNeu();
+}
+
+function ewsBereichAbgleichen() {
+  return _ewsBereichAktion('ews-bereich-abgleich-btn', '/api/ews-bereich/abgleichen', 'ews-bereich-ergebnis',
+    d => (d.hinzu || []).length + ' aufgenommen, ' + (d.weg || []).length + ' entfernt');
+}
+
+function ewsBereichPruefen() {
+  return _ewsBereichAktion('ews-bereich-pruefen-btn', '/api/ews-bereich/pruefen', 'ews-bereich-pruefen-ergebnis',
+    d => 'Prüfung bestanden' + (d.zugang_gewechselt ? ' — neues Dienstkonto ist jetzt wirksam' : ''),
+    d => d.error ? errText(d) : 'Prüfung nicht bestanden — Einzelheiten oben');
+}
+
+function ewsBereichVerwerfen() {
+  return _ewsBereichAktion('ews-bereich-verwerfen-btn', '/api/ews-bereich/verwerfen', 'ews-bereich-verwerfen-ergebnis',
+    d => 'Verworfen. ' + d.hinweis);
+}
+
+function _ewsEinrichtung() {
+  return {konto_anlegen: document.getElementById('ews-bereich-konto-neu').checked,
+          konto: feldWert('ews-bereich-konto'),
+          alt_entfernen: document.getElementById('ews-bereich-alt-entfernen').checked};
+}
+
+async function ewsBereichBestand() {
+  const el = document.getElementById('ews-bereich-bestand-ergebnis');
+  const d = await knopfAktion('ews-bereich-bestand-btn', null, () => postJSON(ewsPfad('/api/ews-bereich/bestand'),
+    {ausgabe: feldWert('ews-bereich-ausgabe'), konto: feldWert('ews-bereich-konto')}));
+  if (!d.ok) { showMsg(el, '✗ ' + errText(d), false); return; }
+  const z = d.zuweisungen || [];
+  const art = {liste: 'feste Adressliste', organisation: 'ganze Organisation', gruppe: 'andere Gruppe',
+               unsere: 'diese Gruppe', anders: 'eigener Filter'};
+  showMsg(el, z.length
+    ? z.map(x => x.name + ' → ' + (art[x.art] || x.art) + (x.adressen.length ? ' (' + x.adressen.length + ' Adressen)' : '')).join('; ')
+      + (d.umbau ? ' — Umbau auf die Gruppe möglich' : '')
+    : 'Keine ApplicationImpersonation-Zuweisung für dieses Konto', true);
+}
+
+async function ewsBereichBefehle() {
+  const el = document.getElementById('ews-bereich-befehle-ergebnis');
+  const d = await knopfAktion('ews-bereich-befehle-btn', null, () => postJSON(ewsPfad('/api/ews-bereich/befehle'), _ewsEinrichtung()));
+  if (!d.ok) { showMsg(el, '✗ ' + errText(d), false); return; }
+  document.getElementById('ews-bereich-befehle').textContent = d.text;
+  document.getElementById('ews-bereich-befehle-block').style.display = '';
+  showMsg(el, d.schritte.length + ' Schritte', true);
+}
+
+async function ewsBereichEinrichten() {
+  const el = document.getElementById('ews-bereich-einrichten-ergebnis');
+  const kw = document.getElementById('ews-bereich-admin-kw');
+  const d = await knopfAktion('ews-bereich-einrichten-btn', null, () => postJSON(ewsPfad('/api/ews-bereich/einrichten'),
+    {..._ewsEinrichtung(), admin_konto: feldWert('ews-bereich-admin'), admin_kennwort: kw.value}));
+  kw.value = '';
+  if (!d.ok) { showMsg(el, '✗ ' + errText(d), false); ewsBereichNeu(); return; }
+  document.getElementById('ews-bereich-befehle').textContent = d.befehle;
+  document.getElementById('ews-bereich-befehle-block').style.display = '';
+  showMsg(el, '✓ AD-Teil erledigt (' + d.schritte.map(s => s.kennung + ': ' + s.ergebnis).join(', ')
+    + '). Weiter mit Schritt 3 und 4.'
+    + (d.konto_ausstehend ? ' Bis dahin arbeitet das Gateway mit dem bisherigen Dienstkonto.' : ''), true);
+  ewsBereichNeu();
+}
+
+ewsBereichZeigen({{ ews_bereich | tojson }});
+
+async function saveOwaSignatur(an) {
+  await savePartial({OWA_SIGNATUR_LOKAL: an}, 'owa-signatur-result', 'settings:owa-signatur');
+}
+
+async function owaSignaturUebertragen() {
+  const el = document.getElementById('owa-sig-ergebnis');
+  const adresse = feldWert('owa-sig-adresse');
+  const d = await knopfAktion('owa-sig-btn', null,
+    () => postJSON('/api/ews-onprem/owa-signatur', adresse ? {adresse: adresse} : {}));
+  if (!d.ok) { showMsg(el, '✗ ' + errText(d), false); return; }
+  showMsg(el, d.gestartet
+    ? '✓ Abgleich für ' + d.gesamt + ' Hybrid-Nutzer gestartet — Ergebnis im Protokoll und nach dem Neuladen hier'
+    : '✓ übertragen', true);
+}
+
+// ── Postfächer außerhalb von Exchange Online ─────────────────────────────────
+let _mailuser = null;   // letzter Stand, Rückfall für den Abgleich
+function zeichneMailuserStand(mu) {
+  const el = document.getElementById('mailuser-stand');
+  if (!el) return;
+  const n = (mu && typeof mu.count === 'number') ? mu.count : 0;
+  const ts = (mu && mu.ts) ? mu.ts : '';
+  statusZeigen(el, ts ? 'ok' : 'aus', anzahlText(n, 'Postfach', 'Postfächer') + ' außerhalb von Exchange Online'
+    + (ts ? ' · Stand ' + ortszeit(ts)
+          : ' · noch kein Abgleich'));
+}
+
+async function perRecipientUmschalten(cb) {
+  const ok = await savePartial({ PER_RECIPIENT_ROUTING: cb.checked }, 'mailuser-result');
+  // Beim EINSCHALTEN sofort die maßgebliche Onprem-Liste laden (Force-Load).
+  if (ok && cb.checked) await mailuserAbgleichen(null);
+}
+
+async function mailuserAbgleichen(btn) {
+  // Die Standzeile ist keine reine Fortschrittsanzeige — sie zeigt danach den
+  // Stand wieder an. Deshalb der Text dort von Hand, der Pfeil am Knopf.
+  const stand = document.getElementById('mailuser-stand');
+  if (stand) statusZeigen(stand, 'laedt', 'Gleiche ab … (kann bis zu 30 s dauern)');
+  const r = await knopfAktion(btn, null, () => postJSON('/api/relay/mailuser-sync'));
+  if (r.ok) {
+    zeichneMailuserStand({ count: r.count, ts: r.ts });
+    showMsg(document.getElementById('mailuser-result'),
+            r.count + ' Postfächer außerhalb von Exchange Online abgeglichen.', true);
+  } else {
+    zeichneMailuserStand(_mailuser);
+    showMsg(document.getElementById('mailuser-result'),
+            'Abgleich fehlgeschlagen — bestehende Liste bleibt maßgeblich.', false);
+  }
+}
+
+// ── Empfangsconnector ─────────────────────────────────────
+function zeichneCoex(coex) {
+  coex = coex || {};
+  document.getElementById('coex-gw').value = coex.gateway_name || '';
+  document.getElementById('coex-ip').value = coex.source_ip || '';
+  document.getElementById('coex-server').value = (coex.servers || []).join(', ');
+  wacheNeuMessen('coex-btn');
+  _coexSkripteZeigen(coex);
+}
+
+function _coexSkripteZeigen(coex) {
+  const da = !!(coex && coex.bereit);
+  document.getElementById('coex-skripte').style.display = da ? '' : 'none';
+  document.getElementById('coex-build').textContent = da ? coex.build || '' : '';
+  document.getElementById('coex-teardown').textContent = da ? coex.teardown || '' : '';
+}
+
+async function coexSpeichern(btn) {
+  const box = document.getElementById('coex-result');
+  const gw = feldWert('coex-gw');
+  const ip = feldWert('coex-ip');
+  const srv = feldWert('coex-server');
+  if (!gw || !ip) { showAlert(box, 'error', 'Gateway-Name und Quell-IP sind nötig.'); return; }
+  const r = await knopfAktion(btn, null, () => postJSON('/api/relay/coex',
+      { gateway_name: gw, source_ip: ip, servers: srv }));
+  wacheFertig('coex-btn', !!(r && r.ok));
+  if (!r || !r.ok) { showAlert(box, 'error', (r && esc(r.error)) || 'Speichern fehlgeschlagen.'); return; }
+  showAlert(box, 'success', 'Gespeichert. Skript unten kopieren und in der Exchange Management Shell ausführen.');
+  _coexSkripteZeigen(r.coex);
+}
+
+async function coexKopieren(id, btn) {
+  const text = document.getElementById(id).textContent || '';
+  try {
+    await navigator.clipboard.writeText(text);
+    const alt = btn.textContent; btn.textContent = 'Kopiert ✓';
+    setTimeout(function () { btn.textContent = alt; }, 1500);
+  } catch (e) {
+    // Zwischenablage verweigert (kein HTTPS-Kontext o.ä.) → markieren zum
+    // manuellen Kopieren, statt still zu scheitern.
+    const el = document.getElementById(id);
+    const rng = document.createRange(); rng.selectNodeContents(el);
+    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rng);
+  }
+}
+
+async function lokalLaden() {
+  const r = await getJSON('/api/relay/liste');
+  if (!r.ok) { statusZeigen('mailuser-stand', 'fehler', 'Stand nicht abrufbar: ' + errText(r)); return; }
+  _mailuser = r.mailuser;
+  document.getElementById('per-recipient').checked = !!r.per_recipient;
+  zeichneMailuserStand(r.mailuser);
+  zeichneCoex(r.coex);
+}
+document.addEventListener('DOMContentLoaded', function () { _initAdv('einstellungen'); lokalLaden(); });
+</script>
+{% endblock %}

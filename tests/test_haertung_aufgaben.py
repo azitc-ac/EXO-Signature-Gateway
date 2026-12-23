@@ -47,7 +47,7 @@ def test_tenant_aufgabe_schweigt_bei_strenger_oder_abgeschalteter_pruefung(monke
 def test_tenant_aufgabe_zeigt_auf_die_einstellung_und_ist_ein_banner():
     import aufgaben
     a = {x.kennung: x for x in aufgaben.AUFGABEN}["tenant-ohne-kennung"]
-    assert a.link == "/advanced#quell-ip" and a.dringend and a.pruefung is abnahme._tenant_ohne_kennung_anhaltend
+    assert a.link == "/settings/routing#tenant-streng" and a.dringend and a.pruefung is abnahme._tenant_ohne_kennung_anhaltend
 
 
 def _liste(monkeypatch, einst, bereiche, laeuft_s, alter_tage=0.0, aktiv=True):

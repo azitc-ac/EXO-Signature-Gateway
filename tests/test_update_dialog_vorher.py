@@ -5,7 +5,7 @@ import json
 import subprocess
 from pathlib import Path
 
-VORLAGE = (Path(__file__).resolve().parents[1] / "app/webui/templates/backup.html").read_text(encoding="utf-8")
+VORLAGE = (Path(__file__).resolve().parents[1] / "app/webui/templates/_betrieb_aktualisierung.html").read_text(encoding="utf-8")
 
 
 def _funktion(name):

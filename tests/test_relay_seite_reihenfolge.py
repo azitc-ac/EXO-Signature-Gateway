@@ -25,5 +25,4 @@ def test_reihenfolge_der_karten():
 
 def test_routing_karten_stehen_unter_einstellungen():
     """Die Einrichtung des Routings ist eine Einstellung, keine Relay-Funktion."""
-    assert _karten("settings_routing.html") == ["Zielserver", "Regeln", "Selbst zustellen",
-                                                "Lokaler Exchange", "Verlauf"]
+    assert _karten("settings_routing.html") == ["Rückweg", "Ausnahmen", "Selbst zustellen", "Verlauf"]

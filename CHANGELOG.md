@@ -5,6 +5,19 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.115 — 2026-12-23 — Einstellungen neu geordnet
+
+- Die Reiter heißen jetzt Allgemein, Signatur, S/MIME, Mailfluss, Lizenz & Konto, Betrieb und Einrichtung. Mit „Hybrid-Nutzer einbeziehen“ kommt „Exchange lokal“ dazu, mit allem für einen Exchange-Server im eigenen Haus. Den Haken findest du unter Mailfluss.
+- „Erweitert“ und „Update & Backup“ gibt es nicht mehr. Update, Backup, Wartungsmodus, Bypass-Wächter, Neustart, Protokollierung und Diagnose stehen unter Betrieb. Den Schutz von Port 25, Hosts-Einträge und Feinheiten der Zustellwege findest du unter Mailfluss; dort stehen nur noch die, die im gewählten Rückweg wirken.
+- Warteschlange und DMARC sind eigene Reiter unter Protokolle.
+- Der Zertifikatsbezug und das eigene DigiCert-Konto stehen unter S/MIME, der Gateway-Name unter Allgemein, die Korrektur für Lexware-Mails unter Signatur, die Sende-Identitäten auf der Seite SMTP-Relay.
+- Der Schalter „Erweiterte Einstellungen“ gilt für alle Seiten zugleich. Auf den meisten Reitern steht daneben, wie viele verborgene Einstellungen vom Standard abweichen.
+- Benachrichtigungen: Empfänger und Absender speicherst du mit einem Knopf, die Haken für einzelne Ereignisse sofort. Die drei Meldungen zu S/MIME-Zertifikaten sind ein Haken; deine bisherige Auswahl bleibt, bis du ihn änderst.
+- Das Gateway sieht einmal am Tag bei GitHub nach einer neuen Fassung und zeigt sie unter „Offene Aufgaben“. Angaben über dein Gateway gehen dabei nicht hinaus, eingespielt wird nichts von selbst. Abschalten kannst du das unter Einstellungen → Betrieb.
+- Die Fassungsnummer in der Fußzeile führt zu „Was ist neu?“.
+
+**Zu tun:** Nichts. Alte Adressen und Lesezeichen leiten weiter.
+
 ## v1.17.114 — 2026-12-23 — Übersicht auf dem Telefon: Zahlentabelle passt in die Breite
 
 - Mit S/MIME- oder Fehlerzeilen und großen Zahlen war die Tabelle „Mails“ auf dem Telefon breiter als der Bildschirm. Lange Wörter werden jetzt getrennt.

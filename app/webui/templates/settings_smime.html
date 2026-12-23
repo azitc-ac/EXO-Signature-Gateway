@@ -7,7 +7,7 @@
 
 <div id="page-alert" class="alert" style="display:none"></div>
 
-{% with adv_id = "smime" %}{% include "_erweitert_schalter.html" %}{% endwith %}
+{% with adv_id = "einstellungen" %}{% include "_erweitert_schalter.html" %}{% endwith %}
 
 <style>
   .weg-saetze { margin: 0 0 8px; padding-left: 18px; font-size: 13px; line-height: 1.5; color: #555; }
@@ -46,11 +46,11 @@
   </div>
   <ul class="weg-saetze">
     <li><strong>Kaufen</strong> (empfohlen für Post nach außen): Der Preis je Zertifikat steht beim Anbieter in der Liste.
-      {% if not (weg_gruppen | selectattr('art', 'equalto', 'kaufen') | first).wege %}Derzeit ist kein Anbieter bereit; du richtest ihn unter <a href="/settings/connect">Anbindung &amp; Lizenzen</a> ein.{% endif %}</li>
+      {% if not (weg_gruppen | selectattr('art', 'equalto', 'kaufen') | first).wege %}Derzeit ist kein Anbieter bereit; du richtest ihn unten unter <a href="#zertifikatskatalog">Zertifikatsbezug</a> ein.{% endif %}</li>
     <li><strong>CASTLE</strong>: kostenlos und automatisch. Empfänger müssen dem Aussteller erst vertrauen, stimme dich vorher mit ihnen ab.</li>
     <li><strong>Selbst besorgen und hochladen</strong>: Du oder der Postfachinhaber lädt ein vorhandenes Zertifikat hoch.</li>
-    <li data-adv="smime" style="display:none"><strong>Eigenes DigiCert-Konto</strong>: Das Gateway bestellt, abgerechnet wird direkt mit DigiCert. Den Schlüssel dafür trägst du unter <a href="/settings/connect">Anbindung &amp; Lizenzen</a> ein.</li>
-    <li data-adv="smime" style="display:none"><strong>Testserver</strong>: nur zum Ausprobieren, die Zertifikate sind nicht vertrauenswürdig.</li>
+    <li data-adv="einstellungen" style="display:none"><strong>Eigenes DigiCert-Konto</strong>: Das Gateway bestellt, abgerechnet wird direkt mit DigiCert. Den Schlüssel dafür trägst du unten unter <a href="#digicert">DigiCert-Direktanbindung</a> ein.</li>
+    <li data-adv="einstellungen" style="display:none"><strong>Testserver</strong>: nur zum Ausprobieren, die Zertifikate sind nicht vertrauenswürdig.</li>
   </ul>
   <p class="hint" style="margin:0 0 10px">
     Gilt für Postfächer ohne eigene Auswahl. Für ein einzelnes Postfach änderst du den Weg auf der <a href="/smime">S/MIME-Seite</a> unter „…“.
@@ -58,7 +58,7 @@
   {# Schlüsseltyp neuer Zertifikate — EINE Quelle: smime_schluessel (TYPEN,
      FREIGEGEBEN, SPERRGRUND). EC bleibt gesperrt, bis je Zertifizierungsstelle
      belegt ist, dass sie EC annimmt und die Verschlüsselung trägt. #}
-  <div class="settings-row" data-adv="smime" style="display:none">
+  <div class="settings-row" data-adv="einstellungen" style="display:none">
     <label for="smime-schluesseltyp">Schlüssel für neue Zertifikate</label>
     <div class="settings-control">
       <select id="smime-schluesseltyp" style="font-size:13px;min-width:260px">
@@ -176,7 +176,7 @@
 
   {# Ohne eingetragenen Vault unter Erweitert — für den einfachen Fall (lokale,
      verschlüsselte Schlüssel) ist er nicht nötig. Eingetragen bleibt er sichtbar. #}
-  <div {% if not s.KEYVAULT_URL %}data-adv="smime" style="display:none"{% endif %}>
+  <div {% if not s.KEYVAULT_URL %}data-adv="einstellungen" style="display:none"{% endif %}>
   <div style="border-top:1px solid #f0f0f0;margin:16px 0 14px"></div>
   <h3 style="margin-top:0;margin-bottom:8px">Azure Key Vault</h3>
   <p class="hint" style="margin-bottom:10px">
@@ -203,7 +203,7 @@
   <div id="kv-url-result" style="margin-top:6px;margin-left:200px;display:none"></div>
   </div>
 
-  <div data-adv="smime" style="display:none">
+  <div data-adv="einstellungen" style="display:none">
   <div class="settings-row" style="margin-top:14px">
     <label style="font-size:13px;font-weight:500;padding-top:4px">Key Vault Modus</label>
     <div class="settings-control" id="kv-mode-box">
@@ -238,7 +238,7 @@
 
 <div class="settings-card" id="signieren">
   <h3 style="margin-top:0;margin-bottom:12px">Signieren &amp; Verschlüsseln</h3>
-  <div data-adv="smime" style="display:none">
+  <div data-adv="einstellungen" style="display:none">
 
   <div class="settings-row">
     <label class="checkbox-label">
@@ -278,7 +278,7 @@
     Einzelne Mails steuerst du mit einem Wort im Betreff: <code>{{ s.ENC_TRIGGER or '#enc' }}</code> verschlüsselt,
     <code>{{ s.NODIGSIG_TRIGGER or '#nodigsig' }}</code> lässt die digitale Signatur weg. Ändern kannst du beide unter „Erweiterte Einstellungen“.
   </p>
-  <div class="settings-row" data-adv="smime" style="margin-top:10px;display:none">
+  <div class="settings-row" data-adv="einstellungen" style="margin-top:10px;display:none">
     <label for="nodigsig-trigger">Wort im Betreff: nicht digital signieren</label>
     <div class="settings-control">
       <input type="text" id="nodigsig-trigger" value="{{ s.NODIGSIG_TRIGGER or '#nodigsig' }}"
@@ -287,7 +287,7 @@
         Nicht verwechseln mit dem „Nicht-signieren-Trigger" (HTML-Signatur) unter Einstellungen → Signatur.</span>
     </div>
   </div>
-  <div class="settings-row" data-adv="smime" style="margin-top:10px;display:none">
+  <div class="settings-row" data-adv="einstellungen" style="margin-top:10px;display:none">
     <label for="enc-trigger">Wort im Betreff: verschlüsseln</label>
     <div class="settings-control">
       <input type="text" id="enc-trigger" value="{{ s.ENC_TRIGGER }}"
@@ -296,7 +296,7 @@
     </div>
   </div>
   {# Vorgabe an und meist richtig — unter Erweitert. #}
-  <div class="settings-row" data-adv="smime" style="margin-top:10px;display:none">
+  <div class="settings-row" data-adv="einstellungen" style="margin-top:10px;display:none">
     <label class="checkbox-label">
       <input type="checkbox" id="crl-check" {% if s.CRL_CHECK is not false %}checked{% endif %}>
       Empfängerzertifikate gegen Sperrlisten prüfen (CRL)
@@ -384,7 +384,7 @@
         Speichern-Knopf unten gilt für die übrigen Felder.</span>
     </div>
   </div>
-  <div data-adv="smime" style="display:none">
+  <div data-adv="einstellungen" style="display:none">
   <div class="settings-row" style="margin-top:10px">
     <label for="portal-base-url">Portal-Basis-URL</label>
     <div class="settings-control">
@@ -471,11 +471,11 @@
     </label>
   </div>
   </div>
-  <p class="hint" id="smime-ereignisse" data-adv="smime" style="margin:0 0 8px;display:none">Ereignisse des Add-ins heute: wird geladen …</p>
+  <p class="hint" id="smime-ereignisse" data-adv="einstellungen" style="margin:0 0 8px;display:none">Ereignisse des Add-ins heute: wird geladen …</p>
   <p class="hint" style="margin:8px 0 0">Das Add-in „S/MIME-Optionen“ stellst du im <a href="/setup#addin-senden">Einrichtungsassistenten</a> bereit.</p>
 </div>
 
-<div class="settings-card" id="smime" data-adv="smime" style="display:none">
+<div class="settings-card" id="smime" data-adv="einstellungen" style="display:none">
 
   <h3 style="margin-top:0;margin-bottom:12px">Betreff eingehender S/MIME-Mails anpassen</h3>
 
@@ -535,7 +535,7 @@
     </div>
   </div>
 
-  <div data-adv="smime" style="display:none">
+  <div data-adv="einstellungen" style="display:none">
   <div class="settings-row">
     <label class="checkbox-label">
       <input type="checkbox" id="strip-subject-tags"
@@ -554,7 +554,7 @@
   </div>
 </div>
 
-<div class="settings-card" id="smime-regeln" data-adv="smime" style="display:none">
+<div class="settings-card" id="smime-regeln" data-adv="einstellungen" style="display:none">
   <h3 style="margin-top:0;margin-bottom:12px">Automatische S/MIME-Regeln</h3>
 
   <div>
@@ -595,9 +595,9 @@
 
 </div>
 
-<div class="settings-card" data-adv="smime" style="display:none">
+<div class="settings-card" data-adv="einstellungen" style="display:none">
   <h3 style="margin-top:0;margin-bottom:12px">Vertrauenswürdige Aussteller</h3>
-  <div data-adv="smime" style="display:none">
+  <div data-adv="einstellungen" style="display:none">
   <p class="hint" style="margin-bottom:12px">
     Zertifikate von Kommunikationspartnern sammelt das Gateway zum Teil selbst ein — aus
     eingehenden signierten Nachrichten. Hier wird festgelegt, wessen Zertifikate dabei
@@ -645,7 +645,7 @@
     </div>
   </div>
 
-  <div class="settings-row" data-adv="smime" style="display:none">
+  <div class="settings-row" data-adv="einstellungen" style="display:none">
     <label for="smime-harvest-rcpt">Sammeladresse</label>
     <div class="settings-control">
       <input spellcheck="false" autocorrect="off" autocapitalize="none" type="text" id="smime-harvest-rcpt" style="width:320px;max-width:100%"
@@ -674,6 +674,10 @@
     <div id="aussteller-result" style="margin-top:8px;display:none"></div>
   </div>
 </div>
+
+{% include "_karte_zertifikatsbezug.html" %}
+
+{% include "_karte_acme_versand.html" %}
 
 {% include "_bezugswege.html" %}
 <script>
@@ -1048,9 +1052,9 @@ document.addEventListener('DOMContentLoaded', updateSubjectPreview);
 function erweitertesZielZeigen() {
   let ziel = null;
   try { ziel = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) { return; }
-  const bereich = ziel && ziel.closest('[data-adv="smime"]');
+  const bereich = ziel && ziel.closest('[data-adv="einstellungen"]');
   if (!bereich || bereich.getClientRects().length) return;
-  document.getElementById('adv-cb-smime').click();
+  document.getElementById('adv-cb-einstellungen').click();
   ziel.scrollIntoView();
 }
 document.addEventListener('DOMContentLoaded', erweitertesZielZeigen);

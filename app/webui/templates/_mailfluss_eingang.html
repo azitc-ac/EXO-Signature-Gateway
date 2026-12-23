@@ -1,0 +1,306 @@
+{# Mailfluss: wer einliefern darf (Port 25), erweitert dazu Erkennung, Obergrenzen und eigenes SMTP-Zertifikat. Kontext: `s`. #}
+{% from "_statuszeile.html" import statuszeile %}
+<h2 style="margin:32px 0 14px;font-size:17px">Schutz am Eingang</h2>
+
+<!-- ── SMTP-Quell-IP-Allowlist ────────────────────────────────────────────── -->
+<div class="wizard-step" id="quell-ip" style="border-color:#78716c22;margin-bottom:20px">
+  <div class="step-header">
+    <span class="step-badge" style="background:#0369a1;font-size:10px">Security</span>
+    <span class="step-title">Wer am Gateway einliefern darf (Port 25)
+      <span style="font-weight:400;font-size:12px;color:#57534e"> — nur Exchange Online darf einliefern</span>
+    </span>
+  </div>
+  <div class="step-body">
+    <p style="font-size:13px;color:#555;margin-bottom:12px;line-height:1.6">
+      {% if s.SMTP_RELAY_ENABLED %}Abgesehen von den Geräten, die unter
+      <a href="/relay">SMTP-Relay</a> eingetragen sind, nimmt der SMTP-Listener{% else %}
+      Der SMTP-Listener nimmt{% endif %} Verbindungen nur von Microsofts
+      offiziellen Exchange-Online-IP-Bereichen an (2×/Tag automatisch
+      aktualisiert); andere Quellen werden mit <code>554</code> abgewiesen.
+      <span style="color:#57534e">Fail-safe: sind keine Bereiche geladen (0),
+      wird nichts blockiert — dann gilt wieder „alle erlaubt".</span>
+    </p>
+
+    <label style="display:flex;gap:10px;align-items:center;margin-bottom:12px;cursor:pointer">
+      <input type="checkbox" id="acl-enabled" {% if s.SMTP_SOURCE_ACL_ENABLED != false %}checked{% endif %} onchange="aclToggle()">
+      <span style="font-size:13px">Nur Exchange Online zulassen</span>
+      <span id="acl-enabled-result" style="font-size:12px;margin-left:6px"></span>
+    </label>
+
+    <h3 style="margin:16px 0 6px;font-size:14px">Adressbereiche von Exchange Online</h3>
+    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:13px;margin-bottom:14px">
+      <div>Geladene Bereiche: <strong id="acl-count">…</strong></div>
+      <div>Letzte Aktualisierung: <strong id="acl-refresh">…</strong></div>
+      <button class="btn secondary btn-sm" onclick="aclRefresh(this)">Jetzt aktualisieren</button>
+      <span id="acl-refresh-result" class="fortschritt" hidden></span>
+    </div>
+
+
+    <details>
+      <summary style="cursor:pointer;font-size:13px;color:#57534e">Zuletzt abgewiesene Quellen</summary>
+      <div id="acl-rejects" style="font-size:12px;font-family:monospace;margin-top:8px;color:#555">…</div>
+    </details>
+
+    <details style="margin-top:10px">
+      <summary style="cursor:pointer;font-size:13px;color:#57534e">Abgewiesene Anmeldungen (Web-UI · 587 · Port 25) <span id="anm-summe" style="color:#92400e"></span></summary>
+      <div id="anm-ereignisse" style="font-size:12px;font-family:monospace;margin-top:8px;color:#555">…</div>
+    </details>
+    <div data-adv="einstellungen" style="display:none;margin-top:18px">
+    <label style="display:flex;gap:10px;align-items:center;margin-bottom:6px;cursor:pointer">
+      <input type="checkbox" id="tenant-streng" {% if s.RELAY_TENANT_STRENG %}checked{% endif %} onchange="tenantStrengToggle()">
+      <span style="font-size:13px">Post ohne Tenant-Kennung abweisen</span>
+      <span id="tenant-streng-result" style="font-size:12px;margin-left:6px"></span>
+    </label>
+    <p class="hint" style="margin:0 0 12px 30px">
+      Exchange Online versieht Post des eigenen Tenants mit dessen Kennung; eine fremde
+      Kennung weist das Gateway immer ab. Fehlt sie, nimmt das Gateway die Post an, solange
+      dieser Schalter aus ist.
+      Einschalten, wenn die Zahl unten über eine Weile bei 0 bleibt:
+      <span id="tenant-zahlen">…</span>
+    </p>
+
+    <div class="settings-row">
+      <label for="exo-erkennung">Exchange Online erkennen an</label>
+      <div class="settings-control">
+        <select id="exo-erkennung" onchange="exoErkennungSpeichern()">
+          <option value="eins"{% if (s.EXO_ERKENNUNG or 'eins') == 'eins' %} selected{% endif %}>Adresse oder Zertifikat (empfohlen)</option>
+          <option value="beide"{% if s.EXO_ERKENNUNG == 'beide' %} selected{% endif %}>Adresse und Zertifikat (streng)</option>
+          <option value="adresse"{% if s.EXO_ERKENNUNG == 'adresse' %} selected{% endif %}>nur Adresse</option>
+        </select>
+        <span id="exo-erkennung-result" style="font-size:12px;margin-left:6px"></span>
+      </div>
+    </div>
+    <p class="hint" style="margin:0 0 12px 0">
+      Exchange Online legt beim Einliefern ein Zertifikat auf <code>mail.protection.outlook.com</code> vor. <em>Adresse oder Zertifikat</em>: Post wird angenommen, wenn eines passt (auch hinter einer Firewall, die die Absenderadresse umschreibt); <em>Adresse und Zertifikat</em>: beides. Die Tenant-Kennung wird immer geprüft. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#absenderprüfung-adresse-oder-zertifikat" target="_blank" rel="noopener">Mehr dazu</a>
+      <span id="exo-zahlen"></span>
+    </p>
+
+    <div class="settings-row">
+      <label for="proxy-quellen">Vorgeschaltete Firewall (PROXY-Protokoll)</label>
+      <div class="settings-control">
+        <input type="text" id="proxy-quellen" placeholder="z.B. 192.0.2.1"
+               value="{{ (s.SMTP_PROXY_QUELLEN or []) | join(', ') }}">
+        <button class="btn secondary" id="proxy-quellen-btn" data-wache="proxy-quellen" data-wache-hinweis="proxy-quellen-result"
+                onclick="adressListeSpeichern('proxy-quellen', 'proxy-quellen-result', w => ({SMTP_PROXY_QUELLEN: w})).then(ok => wacheFertig('proxy-quellen-btn', ok, ok ? undefined : ADRESSLISTE_FALSCH))">Speichern</button>
+        <span id="proxy-quellen-result" class="speicher-hinweis"></span>
+      </div>
+    </div>
+    <p class="hint" style="margin:0 0 12px 0">
+      Hinter einer Firewall mit Source-NAT sieht Exchange Online nur deren Adresse. Kann sie das PROXY-Protokoll (v1/v2), trage hier ihre interne Adresse ein und aktiviere es dort für Port 25. Sonst: unter SMTP-Relay als „vorgelagertes Gateway“ eintragen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#firewall-mit-source-nat-proxy-protokoll" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
+
+    <div class="settings-row">
+      <label for="smtp-arbeiter">Gleichzeitig bearbeitete Mails</label>
+      <div class="settings-control">
+        <input type="number" id="smtp-arbeiter" style="width:100px" min="1" max="256"
+               value="{{ s.SMTP_ARBEITER or 32 }}">
+        <button class="btn secondary" id="smtp-arbeiter-btn" data-wache="smtp-arbeiter" data-wache-hinweis="smtp-arbeiter-result"
+                onclick="smtpArbeiterSpeichern()">Speichern</button>
+        <span id="smtp-arbeiter-result" class="speicher-hinweis"></span>
+      </div>
+    </div>
+    <p class="hint" style="margin:0 0 12px 0">
+      So viele Mails bearbeitet das Gateway zugleich. Sind alle belegt, lehnt es weitere vorübergehend ab (451); der Absender wiederholt später. Vorgabe 32, Wertebereich 1–256. Wirkt nach einem Neustart.
+    </p>
+
+    <h3 id="smtp-grenzen" style="margin:16px 0 6px;font-size:14px">Obergrenzen für Port 25 und 587</h3>
+    <p class="hint" style="margin:0 0 8px 0">
+      Schützt vor einem Gerät oder Absender, der das Gateway überlastet. Darüber lehnt das Gateway vorläufig ab, und der Absender versucht es erneut. Empfänger über der Grenze schickt er getrennt nach. 0 = keine Grenze. Wirkt sofort.
+    </p>
+    <div class="settings-row">
+        <label for="grenze-empfaenger">Empfänger je Mail</label>
+      <div class="settings-control"><input type="number" id="grenze-empfaenger" style="width:110px" min="0" max="50000" value="{{ s.SMTP_MAX_EMPFAENGER }}"></div>
+    </div>
+    <div class="settings-row">
+        <label for="grenze-verbindungen">Gleichzeitige Verbindungen</label>
+      <div class="settings-control"><input type="number" id="grenze-verbindungen" style="width:110px" min="0" max="10000" value="{{ s.SMTP_MAX_VERBINDUNGEN }}"></div>
+    </div>
+    <div class="settings-row">
+        <label for="grenze-adresse">Verbindungen je Adresse</label>
+      <div class="settings-control"><input type="number" id="grenze-adresse" style="width:110px" min="0" max="10000" value="{{ s.SMTP_MAX_JE_ADRESSE }}"></div>
+    </div>
+    <div class="actions" style="margin:0 0 16px">
+      <button class="btn secondary" id="smtp-grenzen-btn" data-wache="grenze-empfaenger,grenze-verbindungen,grenze-adresse" data-wache-hinweis="smtp-grenzen-result"
+              onclick="smtpGrenzenSpeichern()">Speichern</button>
+      <span id="smtp-grenzen-result" class="speicher-hinweis"></span>
+    </div>
+    </div>
+  </div>
+</div>
+
+<div data-adv="einstellungen" style="display:none">
+<div class="wizard-step" style="border-color:#78716c22;margin-bottom:20px" id="smtp-cert">
+  <div class="step-header">
+    <span class="step-badge" style="background:#0369a1;font-size:10px">TLS</span>
+    <span class="step-title">SMTP-Zertifikat (separat)
+      <span style="font-weight:400;font-size:12px;color:#57534e"> — eigenes Zert für den SMTP-Listener</span>
+    </span>
+  </div>
+  <div class="step-body">
+    <p style="font-size:13px;color:#57534e;margin:0 0 12px">
+      Standardmäßig nutzt der SMTP-Listener (Port 25/587) dasselbe Zertifikat wie die
+      Web-UI (Let's Encrypt, Gateway-Name). Hinter einem SNI-Reverse-Proxy muss der
+      Listener aber ggf. einen <strong>anderen</strong> Namen präsentieren als die
+      Web-UI — etwa wenn ein Exchange-Connector per TLS einen Hostnamen validiert, der
+      nicht der Gateway-Name ist. Hier lässt sich dafür eine <strong>PFX-/PKCS#12-Datei</strong>
+      (Zertifikat und Schlüssel in einem) hochladen; die Web-UI bleibt unverändert.
+      Wirkt nach einem Neustart.
+    </p>
+    {% call statuszeile('smtp-cert-status', 'laedt') %}wird geladen …{% endcall %}
+    <div style="display:grid;gap:10px;max-width:520px">
+      <div>
+        <label for="smtp-pfx" style="display:block;font-size:12px;color:#57534e;margin-bottom:3px">PFX-/PKCS#12-Datei <span style="font-weight:400;color:#78716c">(.pfx / .p12 — enthält Zert + Schlüssel, ggf. Kette)</span></label>
+        <input type="file" id="smtp-pfx" accept=".pfx,.p12">
+      </div>
+      <div>
+        <label for="smtp-pfx-pw" style="display:block;font-size:12px;color:#57534e;margin-bottom:3px">Passwort <span style="font-weight:400;color:#78716c">(falls die PFX eines hat)</span></label>
+        <input type="password" id="smtp-pfx-pw" autocomplete="new-password" placeholder="—" style="width:260px;max-width:100%;box-sizing:border-box">
+      </div>
+    </div>
+    <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <button type="button" class="btn secondary" onclick="smtpCertSpeichern(this)">Zertifikat setzen</button>
+      <button type="button" class="btn danger" id="smtp-cert-remove-btn" style="display:none" onclick="smtpCertEntfernen(this)">Separates Zert entfernen</button>
+      <span id="smtp-cert-result" class="fortschritt" hidden></span>
+    </div>
+    <div id="smtp-cert-restart" hidden style="margin-top:12px;padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;font-size:13px;color:#92400e">
+      Gespeichert — wirkt erst nach einem <strong>Neustart</strong> des Dienstes.
+      <button type="button" class="btn secondary btn-sm" style="margin-left:8px" onclick="smtpCertNeustart(this)">Jetzt neu starten</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+async function smtpCertLaden() {
+  const box = document.getElementById('smtp-cert-status');
+  try {
+    const r = await getJSON('/api/smtp-cert');
+    if (!r.ok) { statusZeigen(box, 'fehler', 'Status nicht abrufbar: ' + errText(r)); return; }
+    const rm = document.getElementById('smtp-cert-remove-btn');
+    let t;
+    if (r.override) { t = 'Separates Zert aktiv. '; rm.style.display = ''; }
+    else { t = 'Kein separates Zert — es gilt das gemeinsame Web-UI-Zert. '; rm.style.display = 'none'; }
+    if (r.subject) {
+      t += 'Betreff: ' + r.subject;
+      if (r.san && r.san.length) t += ', SAN: ' + r.san.join(', ');
+      if (r.not_after) t += ', gültig bis ' + ortsdatum(r.not_after);
+    } else if (r.fehler) {
+      t += 'Zert nicht lesbar: ' + r.fehler;
+    }
+    statusZeigen(box, r.fehler && !r.subject ? 'fehler' : (r.override ? 'ok' : 'aus'), t);
+  } catch (e) { statusZeigen(box, 'fehler', 'Status nicht abrufbar.'); }
+}
+
+async function smtpCertSpeichern(btn) {
+  const res = 'smtp-cert-result';
+  const f = document.getElementById('smtp-pfx').files[0];
+  if (!f) { showMsg(res, 'Bitte eine PFX-Datei wählen.', false); return; }
+  const fd = new FormData();
+  fd.append('pfx', f);
+  fd.append('password', document.getElementById('smtp-pfx-pw').value || '');
+  const r = await knopfAktion(btn, null, () => sendeFormular('/api/smtp-cert', fd));
+  if (!r.ok) { showMsg(res, 'Fehler: ' + errText(r), false); return; }
+  showMsg(res, 'gespeichert', true);
+  document.getElementById('smtp-pfx').value = '';
+  document.getElementById('smtp-pfx-pw').value = '';
+  if (r.restart_needed) document.getElementById('smtp-cert-restart').hidden = false;
+  smtpCertLaden();
+}
+
+async function smtpCertEntfernen(btn) {
+  if (!confirm('Separates SMTP-Zert entfernen? Der Listener nutzt danach wieder das gemeinsame Web-UI-Zert.')) return;
+  const r = await knopfAktion(btn, null, () => postJSON('/api/smtp-cert/remove'));
+  if (r.restart_needed) document.getElementById('smtp-cert-restart').hidden = false;
+  smtpCertLaden();
+}
+
+function smtpCertNeustart(btn) {
+  return neustartMitMeldung(btn, 'smtp-cert-restart');
+}
+smtpCertLaden();
+</script>
+
+<script>
+async function aclLoadStatus() {
+  try {
+    const d = await getJSON('/api/smtp-acl/status'); if (!d.ok) return;
+    document.getElementById('acl-count').textContent = d.range_count;
+    document.getElementById('exo-zahlen').textContent = d.exo_erkannt
+      ? 'Bisher ' + d.exo_erkannt + ' Exchange-Mails angenommen, davon ' + d.exo_per_zertifikat
+        + ' mit geprüftem Zertifikat, ' + d.exo_nur_zertifikat + ' nur am Zertifikat erkannt.'
+      : '';
+    document.getElementById('tenant-zahlen').textContent =
+      d.tenant_ohne_kopf + ' von ' + (d.tenant_geprueft + d.tenant_ohne_kopf)
+      + ' Mails ohne Kennung angenommen (seit Beginn der Zählung).';
+    document.getElementById('acl-refresh').textContent =
+      d.last_refresh ? ortsformat(new Date(d.last_refresh), 'beides') : 'noch nie (Cache/aus)';
+    const rj = document.getElementById('acl-rejects');
+    rj.innerHTML = d.recent_rejects.length
+      ? d.recent_rejects.map(x => ortsformat(new Date(x.ts), 'beides') + '  ' + esc(x.ip)).join('<br>')
+      : 'keine';
+  } catch(e) {}
+}
+async function anmLoad() {
+  try {
+    const d = await getJSON('/api/anmelde-ereignisse'); if (!d.ok) return;
+    const stand = d.stand || {}, labels = d.labels || {};
+    const summe = Object.keys(stand).reduce((a, k) => a + (stand[k] || 0), 0);
+    document.getElementById('anm-summe').textContent = summe ? '(' + summe + ' seit Start)' : '';
+    const el = document.getElementById('anm-ereignisse');
+    const kurz = { web: 'Web-UI', '587': '587', port25: 'Port 25' };
+    el.innerHTML = (d.letzte && d.letzte.length)
+      ? d.letzte.map(x => ortsformat(new Date(x.ts), 'beides')
+          + '  [' + esc(kurz[x.quelle] || x.quelle) + ']  ' + esc(x.ip || '?')
+          + (x.grund ? '  ' + esc(x.grund) : '')).join('<br>')
+      : 'keine';
+  } catch(e) {}
+}
+async function aclToggle() {
+  // Sofort-Schalter (reiner Schalter ohne Begleitfeld): speichert über savePartial
+  await savePartial({SMTP_SOURCE_ACL_ENABLED: document.getElementById('acl-enabled').checked},
+                    'acl-enabled-result', 'mailfluss:acl');
+}
+async function tenantStrengToggle() {
+  // Sofort-Schalter wie die Allowlist
+  await savePartial({RELAY_TENANT_STRENG: document.getElementById('tenant-streng').checked},
+                    'tenant-streng-result', 'mailfluss:tenant');
+}
+async function exoErkennungSpeichern() {
+  // Auswahl ohne Begleitfeld: speichert sofort über savePartial
+  await savePartial({EXO_ERKENNUNG: document.getElementById('exo-erkennung').value},
+                    'exo-erkennung-result', 'mailfluss:exo');
+}
+async function smtpArbeiterSpeichern() {
+  const n = parseInt(feldWert('smtp-arbeiter'), 10);
+  if (!(n >= 1 && n <= 256)) {
+    showMsg('smtp-arbeiter-result', '✗ nicht gespeichert — eine Zahl von 1 bis 256', false);
+    return;
+  }
+  const ok = await savePartial({SMTP_ARBEITER: n}, 'smtp-arbeiter-result');
+  wacheFertig('smtp-arbeiter-btn', ok);
+}
+async function smtpGrenzenSpeichern() {
+  // Schlüssel, Feld, kleinster Wert (wie smtp_grenzen.WERTE)
+  for (const [id, von] of [['grenze-empfaenger', 100], ['grenze-verbindungen', 20], ['grenze-adresse', 5]]) {
+    const el = document.getElementById(id), n = Number(feldWert(id));
+    if (feldWert(id) === '' || !Number.isInteger(n) || (n !== 0 && (n < von || n > Number(el.max)))) {
+      showMsg('smtp-grenzen-result', '✗ nicht gespeichert — ' + el.labels[0].textContent + ': ' + von + ' bis ' + el.max + ' oder 0', false);
+      return;
+    }
+  }
+  wacheFertig('smtp-grenzen-btn', await savePartial({
+    SMTP_MAX_EMPFAENGER: Number(feldWert('grenze-empfaenger')),
+    SMTP_MAX_VERBINDUNGEN: Number(feldWert('grenze-verbindungen')),
+    SMTP_MAX_JE_ADRESSE: Number(feldWert('grenze-adresse')),
+  }, 'smtp-grenzen-result'));
+}
+async function aclRefresh(btn) {
+  const el = 'acl-refresh-result';
+  const d = await knopfAktion(btn, '…', () => postJSON('/api/smtp-acl/refresh'), {anzeige: el});
+  showMsg(el, d.ok ? '✓ ' + d.range_count + ' Bereiche' : '✗ ' + errText(d), d.ok);
+  if (d.ok) aclLoadStatus();
+  setTimeout(function(){ laeuftZeigen(el, null); }, 3000);
+}
+aclLoadStatus();
+anmLoad();
+</script>

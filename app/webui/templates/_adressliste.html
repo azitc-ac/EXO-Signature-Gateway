@@ -1,0 +1,11 @@
+{# Speichern einer Liste von IP-Adressen und Netzen (Proxy der Weboberfläche, Firewall vor Port 25). #}
+<script>
+// savePartial nennt den Grund nicht; abgelehnt wird hier nur eine ungültige Angabe.
+const ADRESSLISTE_FALSCH = '✗ nicht gespeichert — nur IP-Adressen oder Netze wie 192.0.2.1 oder 192.0.2.0/24';
+
+// `objekt`: Werte → Einstellungen; → ok
+async function adressListeSpeichern(feld, ergebnis, objekt) {
+  const werte = feldWert(feld).split(/[\s,]+/).filter(Boolean);
+  return savePartial(objekt(werte), ergebnis);
+}
+</script>

@@ -1,4 +1,4 @@
-"""Wegweiser in der Oberfläche („Einstellungen → Erweitert → Wartungsmodus“) führen
+"""Wegweiser in der Oberfläche („Einstellungen → Betrieb → Wartungsmodus“) führen
 dorthin, wo sie hinzeigen.
 
 Reiter werden umbenannt und Abschnitte wandern; Texte, die auf sie zeigen, ändern
@@ -26,8 +26,8 @@ for _m in re.finditer(r'href="(/[^"]*)"[^>]*>(.*?)</a>',
 
 SEITE = {"/settings": "settings.html", "/settings/signature": "settings_signature.html",
          "/settings/smime": "settings_smime.html", "/settings/connect": "settings_connect.html",
-         "/settings/routing": "settings_routing.html", "/settings/dmarc": "settings_dmarc.html",
-         "/backup": "backup.html", "/advanced": "advanced.html", "/setup": "setup.html"}
+         "/settings/routing": "settings_routing.html", "/settings/exchange-lokal": "exchange_lokal.html",
+         "/settings/betrieb": "betrieb.html", "/setup": "setup.html"}
 
 # Wege, die nicht in diese Oberfläche führen — mit Grund.
 FREMD = {
@@ -35,7 +35,7 @@ FREMD = {
 }
 
 _PFEIL = r"\s*(?:→|&rarr;)\s*"
-_ANFANG = r"(?:Einstellungen|Erweitert|Einrichtung|Update & Backup)"
+_ANFANG = r"(?:Einstellungen|Erweitert|Einrichtung|Betrieb|Mailfluss|Update & Backup)"
 _WEG = re.compile(_ANFANG + r"(?:" + _PFEIL + r"[^→\n]{1,60}?)+"
                   r"(?=\s*(?:[.,;:)\"'`]|$|\n| \(| –| —| führt| ihn | eingerichtet| -->))")
 
@@ -44,8 +44,14 @@ def _text(s: str) -> str:
     return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", s)).split())
 
 
-def _ueberschriften(vorlage: str) -> list[str]:
+def _mit_teilen(vorlage: str) -> str:
+    """Die Vorlage samt eingebundener Teilvorlagen — mehrere Karten stehen in eigenen Dateien."""
     t = (VORLAGEN / vorlage).read_text("utf-8")
+    return t + "".join(_mit_teilen(n) for n in re.findall(r'include "(_(?:karte|betrieb|mailfluss)_\w+\.html)"', t))
+
+
+def _ueberschriften(vorlage: str) -> list[str]:
+    t = _mit_teilen(vorlage)
     fest = list(setup_schritte.TITEL.values()) if vorlage == "setup.html" else []   # Titel der Schritte: eine Quelle
     roh = re.findall(r'(?:class="step-title"[^>]*>|<h[234][^>]*>|<summary[^>]*>|<legend[^>]*>)'
                      r'(.*?)</(?:span|h[234]|summary|legend)>', t, re.S)
@@ -78,7 +84,8 @@ def pruefe(weg: str) -> str | None:
         return None
     reiter = next((r for r in REITER if glieder[1].startswith(r)), None)
     if reiter is None:
-        if _passt(glieder[1], _ueberschriften("settings.html")):
+        # „Erweitert“ ist nur der Schalter einer Seite, kein Reiter: Was dahinter kommt, fände niemand.
+        if not (glieder[1] == "Erweitert" and len(glieder) > 2) and _passt(glieder[1], _ueberschriften("settings.html")):
             return None
         return f"„{glieder[1]}“ ist weder Reiter ({', '.join(REITER)}) noch Abschnitt unter Allgemein"
     seite = SEITE[REITER[reiter]]
@@ -88,8 +95,8 @@ def pruefe(weg: str) -> str | None:
 
 
 def test_alle_reiter_erkannt():
-    assert {"Allgemein", "Signatur", "S/MIME", "Anbindung & Lizenzen", "Mail-Routing", "DMARC",
-            "Update & Backup", "Erweitert", "Einrichtung"} <= set(REITER), REITER
+    assert {"Allgemein", "Signatur", "S/MIME", "Mailfluss", "Exchange lokal",
+            "Lizenz & Konto", "Betrieb", "Einrichtung"} <= set(REITER), REITER
     assert set(REITER.values()) <= set(SEITE), "neue Seite ohne Vorlage in SEITE"
 
 
@@ -106,13 +113,13 @@ def test_wegweiser_fuehren_zum_ziel():
 
 
 def test_gegenprobe():
-    assert pruefe("Erweitert → Gateway aktualisieren")
+    assert pruefe("Einstellungen → Erweitert → Gateway aktualisieren")
     assert pruefe("Einstellungen → Outlook Add-in")
-    assert pruefe("Einstellungen → Erweitert → Gibt es nicht")
-    assert pruefe("Einstellungen → Update & Backup → Gateway aktualisieren") is None
-    assert pruefe("Einstellungen → Erweitert → Hosts-Einträge") is None
+    assert pruefe("Einstellungen → Betrieb → Gibt es nicht")
+    assert pruefe("Einstellungen → Betrieb → Gateway aktualisieren") is None
+    assert pruefe("Einstellungen → Mailfluss → Hosts-Einträge") is None
     assert pruefe("Einrichtung → Schritt 4") is None
     assert pruefe("Einrichtung → Schritt 99")
     assert pruefe("Einstellungen → Integrierte Apps") is None
-    assert wege("unter <a>Einstellungen → Erweitert → Wartungsmodus</a>.") == \
-        ["Einstellungen → Erweitert → Wartungsmodus"]
+    assert wege("unter <a>Einstellungen → Betrieb → Wartungsmodus</a>.") == \
+        ["Einstellungen → Betrieb → Wartungsmodus"]

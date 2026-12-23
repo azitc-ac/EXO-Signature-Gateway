@@ -431,6 +431,8 @@ DEFAULTS: dict = {
     # Kanal des Selbst-Updates: release | nightly | main (update_core.KANAELE).
     # Neue Installationen: release. Bestand bis v1.10.106 → nightly (Migration v6).
     "UPDATE_CHANNEL": "release",
+    # Täglich bei GitHub nach der neuesten Fassung sehen (update_stand.taeglich_pruefen); aus = keine Verbindung.
+    "UPDATE_PRUEFUNG": True,
     # ── Setup wizard ─────────────────────────────────────────────────────────
     "SETUP_COMPLETE": False,
     "ADMIN_PASSWORD_HASH": "",   # pbkdf2:sha256:<salt>:<hash> — empty = use WEBUI_PASSWORD env
@@ -694,7 +696,7 @@ OBSOLETE_KEYS = {
     "PRIVAT_SIGNATUREN":           "Private Mails (#privat) entfernt — die Werte werden vor dem Löschen gesichert (OBSOLETE_SICHERN)",
     "NOTBETRIEB_IMAP":             "IMAP-Zugang des Ausfallschutzes — entfernt",
     "NOTBETRIEB_SMTP":             "Senden aus Mailprogrammen (587) des Ausfallschutzes — entfernt",
-    "NOTBETRIEB_PROBE_POSTFACH":   "Probe-Postfach des Direktversands — jetzt DIREKTVERSAND_PROBE_POSTFACH (Einstellungen → Mail-Routing)",
+    "NOTBETRIEB_PROBE_POSTFACH":   "Probe-Postfach des Direktversands — jetzt DIREKTVERSAND_PROBE_POSTFACH (Einstellungen → Mailfluss)",
     "_NOTBETRIEB_PROBE":           "Stand der Direktversand-Probe — jetzt _DIREKTVERSAND_PROBE",
     "_DMARC_GRUPPE":               "Rollen-Soll für Group-Conversation.Read.All wird seit v1.12.146 beim Lesen abgeleitet (dmarc_berichte.gruppen_rolle_noetig) — der gespeicherte Wert folgte dem Umschalten der Eingrenzung nicht",
     "SMTP_CLIENTZERT_BEOBACHTEN":  "Messschalter — durch EXO_ERKENNUNG ersetzt (v1.11.24), das das Client-Zertifikat nur anfordert, wo die Adresse nicht reicht",

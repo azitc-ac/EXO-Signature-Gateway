@@ -65,12 +65,12 @@ def test_show_alert_nur_in_base():
 def test_zustimmungs_dialoge_melden_ueber_showmsg():
     """Die vier Meldungsfunktionen mit JS-Farbe (_dpaMsg, _dcMsg, _hcMsg, _invMsg):
     _dcMsg nutzt showMsg, die drei Dialog-Meldungen leben jetzt im Baustein."""
-    sc = (VORLAGEN / "settings_connect.html").read_text(encoding="utf-8")
+    sc = (VORLAGEN / "_karte_zertifikatsbezug.html").read_text(encoding="utf-8")
     zeile = next(z for z in sc.splitlines() if "function _dcMsg(" in z)
     assert "showMsg(" in zeile and "style.color" not in zeile, zeile
     assert re.search(r'id="dc-msg"[^>]*class="field-msg"', sc)
     for name in ("_dpaMsg", "_hcMsg", "_invMsg"):
-        for datei in ("settings_connect.html", "advanced.html"):
+        for datei in ("settings_connect.html", "betrieb.html"):
             assert name not in (VORLAGEN / datei).read_text(encoding="utf-8"), (name, datei)
     zs = (VORLAGEN / "_zustimmung.html").read_text(encoding="utf-8")
     assert "showMsg(" in zs and 'class="field-msg zs-meldung"' in zs and "style.color" not in zs

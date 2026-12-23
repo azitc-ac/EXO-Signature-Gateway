@@ -2,15 +2,9 @@
 {% from "_statuszeile.html" import statuszeile %}
 {% from "_berechtigungen.html" import berechtigungen %}
 {% block content %}
-<h1>Einstellungen</h1>
+<h1>Protokolle</h1>
 
-{% set nav_aktiv = "dmarc" %}
-{% include "_nav_einstellungen.html" %}
-
-<p class="hint" style="max-width:720px;margin:0 0 16px">
-  <span style="display:inline-block;font-size:10px;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:4px;padding:1px 6px;margin-right:6px;vertical-align:middle">PREVIEW</span>
-  Die DMARC-Auswertung ist eine Vorschau; Befunde und Empfehlungen können sich mit den nächsten Fassungen noch ändern.
-</p>
+{% set nav_aktiv = 'dmarc' %}{% include "_nav_protokolle.html" %}
 
 <p class="hint" style="max-width:720px;margin:0 0 16px">
       Empfänger wie Google, Microsoft oder Yahoo schicken täglich Sammelberichte darüber, ob Post in deinem Namen SPF, DKIM und DMARC bestanden hat — an die rua=-Adresse deines DMARC-Eintrags. Das Gateway liest sie dort (nur lesend, alle sechs Stunden) und meldet neue Befunde. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#dmarc-berichte" target="_blank" rel="noopener">Mehr dazu</a>
@@ -47,7 +41,7 @@
         <button type="button" class="btn secondary" id="dmarc-postfach-btn"
                 data-wache="dmarc-postfach" data-wache-hinweis="dmarc-result"
                 onclick="dmarcZielSpeichern()">Speichern</button>
-        <button type="button" class="btn secondary" id="dmarc-abruf-btn" onclick="dmarcAbrufen(this)">Jetzt abrufen</button>
+        <button type="button" class="btn secondary" id="dmarc-abruf-btn" onclick="dmarcAbrufen(this)"{% if not s.DMARC_POSTFACH %} disabled{% endif %}>Jetzt abrufen</button>
         <span id="dmarc-result" style="font-size:12px"></span>
       </div>
       <span class="hint">
@@ -63,6 +57,8 @@
   <div id="dmarc-abruf" class="hint" style="margin:4px 0 0"></div>
 </div>
 
+{# Ohne Postfach gibt es nichts auszuwerten. #}
+<div id="dmarc-auswertung"{% if not s.DMARC_POSTFACH %} hidden{% endif %}>
 <div class="settings-card" style="margin-bottom:20px">
   <h2 id="dmarc-befunde" style="margin:0 0 12px">Befunde und Empfehlungen</h2>
   <div class="tabellen-rollbereich">
@@ -97,6 +93,7 @@
     </table>
   </div>
 </div>
+</div>
 
 <script>
 const DMARC_AMPELN = ['ok', 'warnung', 'fehler'];
@@ -115,6 +112,9 @@ function dmarcZeigen(r) {
   const stand = document.getElementById('dmarc-stand');
   statusZeigen(stand, r.adresse && DMARC_AMPELN.includes(r.ampel) ? r.ampel : 'aus',
                r.adresse ? r.text : 'Auswertung aus — kein Postfach und keine Gruppe eingetragen.');
+
+  document.getElementById('dmarc-auswertung').hidden = !r.adresse;
+  document.getElementById('dmarc-abruf-btn').disabled = !r.adresse;
 
   const z = r.ziel || {};
   const art = { postfach: 'Postfach', gruppe: 'Microsoft-365-Gruppe' }[z.art];

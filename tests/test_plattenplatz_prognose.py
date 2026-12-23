@@ -216,8 +216,8 @@ def test_jeder_hebel_nennt_nur_regler_die_es_in_der_oberflaeche_gibt():
     """Die Beschriftungen in HEBEL müssen in den Vorlagen stehen — sonst schickte die Mail zu einem Regler,
     den es nicht gibt."""
     wurzel = Path(__file__).resolve().parents[1] / "app" / "webui" / "templates"
-    quellen = {n: (wurzel / n).read_text("utf-8") for n in ("advanced.html", "settings_smime.html", "notbetrieb.html")}
-    erwartet = {"Log-Aufbewahrung (Tage)": "advanced.html", "Krypto/Fehler-Aufbewahrung (Tage)": "advanced.html",
+    quellen = {n: (wurzel / n).read_text("utf-8") for n in ("betrieb.html", "settings_smime.html", "notbetrieb.html")}
+    erwartet = {"Log-Aufbewahrung (Tage)": "betrieb.html", "Krypto/Fehler-Aufbewahrung (Tage)": "betrieb.html",
                 "Aufbewahrung (Tage)": "settings_smime.html", "Mail (Tage zurück)": "notbetrieb.html"}
     for text, datei in erwartet.items():
         assert text in quellen[datei], (text, datei)

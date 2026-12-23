@@ -22,7 +22,7 @@ import pytest
 from test_knopf_aktion import common_funktion
 
 WURZEL = Path(__file__).parent.parent
-SEITE = (WURZEL / "app/webui/templates/settings_connect.html").read_text(encoding="utf-8")
+SEITE = (WURZEL / "app/webui/templates/_karte_zertifikatsbezug.html").read_text(encoding="utf-8")
 
 GRUND = ("Für den Zertifikatsbezug fehlt noch: Guthaben aufladen oder die "
          "automatische Aufladung einrichten. Danach wird er automatisch "

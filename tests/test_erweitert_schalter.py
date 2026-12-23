@@ -46,22 +46,18 @@ def test_der_schalter_steht_ueber_der_karte_die_er_steuert():
     Im Kopf der Karte: fuer den Betrachter unbrauchbar — derselbe Schalter
     mal oben, mal mitten drin.
 
-    Immer ueber der ERSTEN Karte: auf `settings.html` falsch, dort steuert er
-    die ZWEITE Karte (`#benachrichtigungen`), und ein Schalter ueber einer
-    Karte, mit der er nichts zu tun hat, ist eine falsche Faehrte.
-
-    Deshalb: ueber der Karte, die er steuert. Auf Signatur und S/MIME ist das
-    die erste, auf Zugangsdaten die zweite.
+    Deshalb ueberall gleich: ueber der ersten Karte, denn er gilt fuer die ganze Seite.
     """
     # ⚠️ Der Anker ist das VOLLSTAENDIGE Karten-Tag, nicht nur die id.
     # Ein Anker auf `id="benachrichtigungen"` liegt INNERHALB des Tags, also
     # stuende `<div class="settings-card"` zwangslaeufig davor und die
     # Pruefung wuerde einen Fehler melden, den es nicht gibt.
     FAELLE = [
-        ("settings.html", "benachrichtigungen",
-         '<div class="settings-card" id="benachrichtigungen">'),
-        ("settings_signature.html", "sig", '<div class="settings-card">'),
-        ("settings_smime.html", "smime", '<div class="settings-card" id="auto-enroll-card">'),
+        ("settings.html", "einstellungen", '<div class="settings-card" id="admin-users">'),
+        ("settings_routing.html", "einstellungen", '<div class="settings-card" id="rueckweg">'),
+        ("settings_connect.html", "einstellungen", '<div class="settings-card" id="lizenz"'),
+        ("settings_signature.html", "einstellungen", '<div class="settings-card">'),
+        ("settings_smime.html", "einstellungen", '<div class="settings-card" id="auto-enroll-card">'),
     ]
     for name, kennung, karten_anker in FAELLE:
         q = (VORLAGEN / name).read_text("utf-8")
@@ -82,16 +78,15 @@ def test_der_schalter_steht_ueber_der_karte_die_er_steuert():
             f"die Beschriftung zweimal da und nur eine wirkt.")
 
 
-@pytest.mark.parametrize("kennung", ["sig", "smime"])
-def test_bereiche_haengen_am_schalter(kennung):
+@pytest.mark.parametrize("name", ["settings_signature.html", "settings_smime.html", "settings_routing.html", "settings_connect.html"])
+def test_bereiche_haengen_am_schalter(name):
     """Ein Schalter ohne zugehörige Bereiche schaltet nichts.
 
     Gemessen im Browser: 5 Bereiche auf der Signatur-Seite, 8 auf der
     S/MIME-Seite erscheinen nach dem Klick.
     """
-    name = {"sig": "settings_signature.html", "smime": "settings_smime.html"}[kennung]
     q = (VORLAGEN / name).read_text("utf-8")
-    treffer = len(re.findall(r'data-adv="' + kennung + r'"', q))
+    treffer = len(re.findall(r'data-adv="einstellungen"', q))
     assert treffer >= 3, (
-        f"{name}: nur {treffer} Bereiche mit data-adv=\"{kennung}\" — "
+        f"{name}: nur {treffer} Bereiche mit data-adv=\"einstellungen\" — "
         f"der Schalter hätte kaum eine Wirkung.")

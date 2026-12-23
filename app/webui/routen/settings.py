@@ -223,31 +223,49 @@ async def api_create_notification_shared_mailbox(user: str = Depends(_require_ad
 @router.get("/settings", response_class=HTMLResponse)
 async def settings_page(request: Request, user: str = Depends(_require_admin)):
     import asyncio
-    import ews_organisation
     import exo_mailboxes
-    import ews_bereich
-    import owa_signatur
+    from einstellungen_register import abweichend
     try:
         await asyncio.to_thread(exo_mailboxes.list_mailboxes)
         sender_mailboxes = await asyncio.to_thread(exo_mailboxes.as_sender_list)
     except Exception:
         sender_mailboxes = []
+    s = settings_store.public_view()
+    return templates.TemplateResponse(
+        request=request, name="settings.html",
+        context={
+            "s": s,
+            "adv_abweichend": abweichend("allgemein", s),
+            "active": "settings",
+            "saved": request.query_params.get("saved"),
+            "gateway_name": _gateway_name(),
+            "sender_mailboxes": sender_mailboxes,
+        },
+    )
+
+
+@router.get("/settings/exchange-lokal", response_class=HTMLResponse)
+async def exchange_lokal_page(request: Request, user: str = Depends(_require_admin)):
+    """Alles für einen Exchange vor Ort. `org` wählt eine weitere Exchange-Organisation."""
+    import asyncio
+    import ews_bereich
+    import ews_organisation
+    import owa_signatur
+    from einstellungen_register import abweichend
     org = str(request.query_params.get("org") or ews_organisation.ERSTE)
     if org not in ews_organisation.alle():
         org = ews_organisation.ERSTE            # veraltetes Lesezeichen
     with ews_organisation.mit(org):
         bereich = await asyncio.to_thread(ews_bereich.uebersicht)
+    s = _einstellungen_der(org)
     return templates.TemplateResponse(
-        request=request, name="settings.html",
+        request=request, name="exchange_lokal.html",
         context={
-            "s": _einstellungen_der(org),
+            "s": s,
+            "adv_abweichend": abweichend("exchange-lokal", s),
             "ews_org": org, "ews_orgs": await asyncio.to_thread(ews_organisation.uebersicht),
             "active": "settings",
-            "saved": request.query_params.get("saved"),
             "gateway_name": _gateway_name(),
-            "sender_mailboxes": sender_mailboxes,
-            # Hybrid-Option wirkt nur im Rückweg smtp (exo_mailboxes.hybrid_aktiv)
-            "reinject_mode": settings_store.reinject_mode(),
             "owa_sig": owa_signatur.uebersicht(),
             "ews_bereich": bereich,
             "ews_bereich_befehl": ews_bereich.BESTAND_BEFEHL,
@@ -314,6 +332,7 @@ async def settings_smime_page(request: Request, user: str = Depends(_require_adm
     # Postfachinhabers bestellen können — dieselbe Bedingung wie beim
     # Sammelvorgang, damit die Auswahl nicht auseinanderläuft.
     import ca_backends
+    import hub_client
     wege = [b for b in await ca_backends.list_backends_aktuell()
             if b.get("ready") and b.get("auto")]
     return templates.TemplateResponse(
@@ -322,6 +341,8 @@ async def settings_smime_page(request: Request, user: str = Depends(_require_adm
             "enroll_wege": wege,
             "weg_gruppen": ca_backends.weg_gruppen(wege),
             "s": settings_store.public_view(),
+            "hub_registered": hub_client.is_registered(),
+            "hub_cert_registered": hub_client.cert_is_registered(),
             "active": "settings-smime",
             "saved": request.query_params.get("saved"),
             "gateway_name": _gateway_name(),
@@ -332,10 +353,13 @@ async def settings_smime_page(request: Request, user: str = Depends(_require_adm
 @router.get("/settings/connect", response_class=HTMLResponse)
 async def settings_connect_page(request: Request, user: str = Depends(_require_admin)):
     import hub_client
+    from einstellungen_register import abweichend
+    s = settings_store.public_view()
     return templates.TemplateResponse(
         request=request, name="settings_connect.html",
         context={
-            "s": settings_store.public_view(),
+            "s": s,
+            "adv_abweichend": abweichend("lizenz", s),
             "active": "settings-connect",
             "gateway_name": _gateway_name(),
             "hub_registered": hub_client.is_registered(),
@@ -346,8 +370,7 @@ async def settings_connect_page(request: Request, user: str = Depends(_require_a
 
 @router.get("/settings/update")
 async def settings_update_redirect(user: str = Depends(_require_admin)):
-    # Update-Tab wurde mit Backup zusammengelegt
-    return RedirectResponse("/backup", status_code=308)
+    return RedirectResponse("/settings/betrieb", status_code=308)
 
 
 @router.post("/settings")

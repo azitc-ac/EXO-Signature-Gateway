@@ -1,18 +1,32 @@
-{% extends "base.html" %}
-{% block content %}
-<h1>Einstellungen</h1>
-
-<div id="page-alert" class="alert" style="display:none"></div>
-
-{% set nav_aktiv = "backup" %}
-{% include "_nav_einstellungen.html" %}
-
+{# Betrieb: Gateway aktualisieren. Kontext: `s`, `version`. #}
 <!-- ── Gateway-Update ──────────────────────────────────────────────────────── -->
-<div class="settings-card" style="margin-bottom:20px">
+<div class="settings-card" id="update" style="margin-bottom:20px">
   <h2>Gateway aktualisieren</h2>
   <p class="hint" style="margin-bottom:12px">
       Lädt die aktuelle Version und baut den Container neu. Voraussetzung: der Update-Dienst läuft auf dem Host (Einrichtung → Update-Dienst). Im Kanal „Stabil“ lässt sich eine bestimmte Version wählen, auch als Rollback; die Einstellungen bleiben. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#update-und-versionswahl" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
+
+  <!-- Version + Check-Ergebnis -->
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+    <div style="font-size:13px;color:#374151">
+      Aktuelle Version: <code id="upd-current-version" style="background:#f1f5f9;padding:2px 6px;border-radius:4px">{{ version or 'unbekannt' }}</code>{% if (s.UPDATE_CHANNEL or 'release') != 'release' %} · Kanal {{ {'nightly': 'Nightly', 'main': 'Entwicklung'}.get(s.UPDATE_CHANNEL, s.UPDATE_CHANNEL) }}{% endif %}
+    </div>
+    <button class="btn secondary btn-sm" id="upd-check-btn" onclick="checkUpdate()">
+      Auf Updates prüfen
+    </button>
+    <div id="upd-check-result" style="font-size:13px"></div>
+  </div>
+
+  <div class="settings-row">
+    <label class="checkbox-label">
+      <input type="checkbox" id="upd-pruefung" {% if s.UPDATE_PRUEFUNG %}checked{% endif %} onchange="_updPruefungSpeichern(this)">
+      Täglich nach Updates sehen
+      <span id="upd-pruefung-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
+    </label>
+    <p class="hint" style="margin:2px 0 0">Fragt nur die neueste Fassung bei GitHub ab; es gehen keine Angaben über dieses Gateway hinaus.</p>
+  </div>
+
+<div data-adv="einstellungen" style="display:none">
   <ul class="hint" style="margin:0 0 12px 18px;padding:0">
     <li><strong>Stabil:</strong> freigegebene Versionen (Releases). Empfohlen für den Betrieb.</li>
     <li><strong>Nightly:</strong> täglich um 23:59 der jüngste Entwicklungsstand, dessen
@@ -20,8 +34,7 @@
     <li><strong>Entwicklung (experimentell):</strong> jeder Stand sofort, auch ungeprüft.
       Nur für Testinstallationen.</li>
   </ul>
-
-  <!-- Kanal + Prüfen -->
+  <!-- Kanal -->
   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
     <label for="upd-channel" style="font-size:13px;color:#374151;font-weight:500">Kanal:</label>
     <select id="upd-channel" onchange="_updSaveChannel()" style="font-size:13px;padding:4px 8px;border:1px solid #d1d5db;border-radius:6px;background:#fff">
@@ -31,9 +44,6 @@
       <option value="main"{% if _kanal == 'main' %} selected{% endif %}>Entwicklung (experimentell)</option>
     </select>
     <span id="upd-channel-result"></span>
-    <button class="btn secondary btn-sm" id="upd-check-btn" onclick="checkUpdate()">
-      Auf Updates prüfen
-    </button>
   </div>
 
   <!-- Ziel-Version (nur Release-Kanal) — erlaubt gezielten Wechsel inkl. Rollback -->
@@ -46,14 +56,7 @@
       ⚠ Rollback auf ältere Version — Einstellungen (settings.json) werden nicht automatisch zurückgesetzt.
     </span>
   </div>
-
-  <!-- Version + Check-Ergebnis -->
-  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
-    <div style="font-size:13px;color:#374151">
-      Aktuelle Version: <code id="upd-current-version" style="background:#f1f5f9;padding:2px 6px;border-radius:4px">{{ version or 'unbekannt' }}</code>
-    </div>
-    <div id="upd-check-result" style="font-size:13px"></div>
-  </div>
+</div>
 
   <!-- Buttons -->
   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
@@ -61,12 +64,13 @@
       Jetzt aktualisieren
     </button>
     <button class="btn secondary" id="cl-btn" onclick="toggleChangelog()" style="display:flex;align-items:center;gap:6px">
-      Changelog anzeigen
+      Was ist neu?
     </button>
   </div>
 
   <div id="upd-watcher-badge" style="font-size:12px;margin-bottom:8px"></div>
   <div id="upd-os" style="font-size:12px;color:#64748b;margin-bottom:8px"></div>
+  <div id="neuerungen"></div>
   <div id="upd-changelog" style="display:none;margin-bottom:12px"></div>
   <div id="upd-status" style="display:none"></div>
 </div>
@@ -107,168 +111,6 @@
   </div>
 </div>
 
-<!-- ── Backup erstellen ────────────────────────────────────────────────────── -->
-<div class="settings-card" style="margin-bottom:20px">
-  <h2>Backup erstellen</h2>
-  <p style="font-size:13px;color:#555;margin-bottom:14px;line-height:1.6">
-    Erstellt ein vollständiges ZIP-Archiv aller kritischen Gateway-Daten — geeignet
-    für Migrationen, Umzüge auf neue Server oder als regelmäßige Sicherungskopie.
-  </p>
-  <div class="alert warn" style="margin-bottom:16px">
-      <strong>Vertraulich:</strong> Das Archiv enthält alle Geheimnisse des Gateways — Anmeldedaten, Zertifikate und S/MIME-Privatschlüssel samt Passwort, auch mit Key Vault. Bewahre es so sicher auf wie die Schlüssel selbst, nicht in einem geteilten Ordner oder Postfach. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#backup-geheimnisse-im-archiv" target="_blank" rel="noopener">Mehr dazu</a>
-    </div>
-
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-bottom:16px;max-width:640px">
-    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px">
-      <div style="font-size:12px;font-weight:600;color:#334155;margin-bottom:8px">Im Backup enthalten</div>
-      <ul style="font-size:12px;color:#64748b;margin:0;padding-left:16px;line-height:1.8">
-        <li><code>settings.json</code> — Konfiguration</li>
-        <li><code>auth.pfx</code> — EXO-Auth-Zertifikat</li>
-        <li><code>smime/</code> — S/MIME Keys &amp; Certs</li>
-        <li><code>acme/</code> — ACME Account Keys &amp; Orders</li>
-        <li><code>mail_audit.db</code> — Audit-Protokoll</li>
-        <li><code>stats*.json</code> — Statistiken</li>
-        <li><code>templates/</code> — Signatur-Vorlagen</li>
-      </ul>
-    </div>
-    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px">
-      <div style="font-size:12px;font-weight:600;color:#334155;margin-bottom:8px">Nicht enthalten</div>
-      <ul style="font-size:12px;color:#64748b;margin:0;padding-left:16px;line-height:1.8">
-        <li><code>logs/</code> — Laufzeit-Logs</li>
-        <li><code>le-config/</code> — Let's Encrypt</li>
-        <li>TLS-Zertifikate (werden auf dem Zielsystem neu ausgestellt)</li>
-        <li><code>notbetrieb/</code> — Kopie des Ausfallschutzes samt Post, die noch nicht nach Exchange zurückgespielt ist. Vor einem Umzug unter „EXO-Ausfallschutz“ zurückspielen.</li>
-        <li><code>addin_laufzeit.db</code> — Messung des Add-in-Codes (baut sich neu auf)</li>
-        <li><code>addin_ereignisse.db</code> — Tageszähler der Add-in-Ereignisse (baut sich neu auf)</li>
-        <li><code>ews_zuordnung.db</code> — Zuordnung der Hybrid-Postfächer zu mehreren Exchange-Organisationen (wird beim nächsten Zugriff neu geprüft)</li>
-        <li><code>mailbox_health.db</code> — Postfach-Gesundheit (nächster Prüflauf erzeugt sie neu)</li>
-      </ul>
-    </div>
-  </div>
-
-  <h3>Passwort (optional)</h3>
-  <p class="hint" style="margin-bottom:10px">
-    Mit Passwort wird das Backup verschlüsselt (AES-256, Datei <code>.gwbak</code>) und
-    lässt sich nur mit diesem Passwort wiederherstellen. <strong>Ohne das Passwort ist es
-    wertlos</strong> — es lässt sich nicht zurücksetzen. Leer lassen ergibt ein unverschlüsseltes ZIP.
-  </p>
-  <div class="settings-row">
-    <label for="backup-passwort">Passwort</label>
-    <div class="settings-control"><input type="password" id="backup-passwort"
-         autocomplete="new-password" minlength="8" placeholder="leer = unverschlüsselt"></div>
-  </div>
-  <div class="settings-row">
-    <label for="backup-passwort2">Passwort wiederholen</label>
-    <div class="settings-control"><input type="password" id="backup-passwort2"
-         autocomplete="new-password"></div>
-  </div>
-
-  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px">
-    <button class="btn secondary" id="backup-dl-btn" onclick="backupDownload()">
-      Backup herunterladen
-    </button>
-    <span id="backup-dl-spinner" hidden></span>
-    <span id="backup-dl-version" style="font-size:12px;color:#94a3b8">v{{ version }}</span>
-  </div>
-  <div id="backup-dl-result" style="display:none;margin-top:10px"></div>
-</div>
-
-<!-- ── Backup wiederherstellen ─────────────────────────────────────────────── -->
-<div class="settings-card" style="margin-bottom:20px">
-  <h2>Backup wiederherstellen</h2>
-
-  <div class="alert warn" style="margin-bottom:16px">
-    <strong>Achtung:</strong> Ausgewählte Elemente überschreiben die vorhandenen —
-    gleichnamige Vorlagen und Daten werden ersetzt. Nach der Wiederherstellung
-    muss der Container neu gestartet werden.
-  </div>
-
-  <p style="font-size:13px;color:#555;margin-bottom:14px;line-height:1.6">
-    Backup-ZIP auswählen. Der Inhalt wird zunächst nur <em>angezeigt</em>; erst
-    danach entscheidest du, was zurückgeholt wird. Logs und Let's Encrypt-Zertifikate
-    sind nicht enthalten — sie entstehen auf dem neuen System neu.
-  </p>
-
-  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
-    <input type="file" id="backup-file-input" aria-label="Backup-Datei" accept=".zip,.gwbak"
-           onchange="backupInhaltLaden()">
-    <span id="backup-inspect-spinner" hidden></span>
-  </div>
-  <div class="settings-row" id="backup-restore-pw-zeile" style="display:none">
-    <label for="backup-restore-passwort">Passwort des Backups</label>
-    <div class="settings-control"><input type="password" id="backup-restore-passwort"
-         autocomplete="off" onkeydown="if (event.key === 'Enter') backupInhaltLaden()">
-      <button type="button" class="btn secondary btn-sm" onclick="backupInhaltLaden()">Öffnen</button></div>
-  </div>
-
-  <!-- Auswahlbaum — erscheint erst, wenn ein Backup gelesen wurde -->
-  <div id="backup-auswahl" style="display:none;margin-bottom:14px">
-    <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap">
-      <button type="button" class="btn secondary btn-sm" onclick="backupAlleWaehlen(true)"
->Alles</button>
-      <button type="button" class="btn secondary btn-sm" onclick="backupAlleWaehlen(false)"
->Nichts</button>
-      <span id="backup-auswahl-zahl" style="font-size:12px;color:#6b7280"></span>
-    </div>
-    <div id="backup-baum" style="border:1px solid #e2e8f0;border-radius:6px;padding:10px 12px;
-         max-height:340px;overflow:auto;background:#fff;font-size:13px"></div>
-  </div>
-
-  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
-    <button class="btn danger" id="backup-restore-btn" onclick="backupRestoreConfirm()"
-            disabled
->
-      Wiederherstellen
-    </button>
-    <span id="backup-restore-spinner" hidden></span>
-  </div>
-  <div id="backup-restore-result" style="display:none;margin-top:10px"></div>
-</div>
-
-<!-- ── Konfiguration exportieren/importieren ──────────────────────────────────── -->
-<div class="settings-card" style="margin-bottom:20px">
-  <h2>Konfiguration exportieren/importieren</h2>
-  <p class="hint" style="margin-bottom:12px">
-    Leichtgewichtiger Export nur der Einstellungen (XML) — im Unterschied zum vollständigen
-    Backup oben ohne Zertifikate/Keys/Logs. Passwörter und Secrets werden <strong>nicht</strong>
-    exportiert und müssen nach einem Import manuell ergänzt werden.
-  </p>
-  <div class="actions" style="gap:12px; flex-wrap:wrap">
-    <a class="btn secondary" href="/api/config/export" download>Konfiguration exportieren (XML)</a>
-    <label class="btn secondary" style="cursor:pointer; margin:0">
-      Konfiguration importieren (XML)
-      <input type="file" accept=".xml" style="display:none" onchange="importConfig(this)">
-    </label>
-  </div>
-  <div id="import-result" style="margin-top:10px;display:none"></div>
-</div>
-
-<!-- ── Migrations-Anleitung ────────────────────────────────────────────────── -->
-<div class="wizard-step" style="border-color:#0369a133;margin-bottom:20px">
-  <div class="step-header">
-    <span class="step-badge" style="background:#0369a1;font-size:10px">Info</span>
-    <strong>Migration auf einen neuen Server</strong>
-  </div>
-  <div class="step-body">
-    <ol style="font-size:13px;color:#555;margin:0 0 0 18px;line-height:2">
-      <li>Backup auf dem alten Server herunterladen (Button oben)</li>
-      <li>Gateway auf dem neuen Server installieren</li>
-      <li>Ersteinrichtung im Web-UI des neuen Servers <em>beginnen</em> — die Wiederherstellung wird bereits im ersten Setup-Schritt angeboten (ohne begonnene Einrichtung gibt es noch keinen Restore-Knopf)</li>
-      <li>Backup hochladen &amp; wiederherstellen</li>
-      <li>Neu starten (Button „Jetzt neu starten" nach dem Restore, oder <code>docker compose restart</code>)</li>
-      <li>DNS-Eintrag auf die neue IP umstellen</li>
-      <li>Einrichtungsassistent durchlaufen</li>
-    </ol>
-    <!-- Kein `alert success`: Das ist eine Auskunft, keine Erfolgsmeldung.
-         Grün signalisiert „hat geklappt" und passt hier nicht. -->
-    <div style="margin-top:14px;background:#f8fafc;border:1px solid #e2e8f0;
-                border-radius:8px;padding:10px 12px;font-size:13px;color:#334155">
-      <strong>S/MIME &amp; ACME:</strong> Account Keys, Zertifikate und ACME-Zustand werden
-      vollständig übernommen — eine erneute Registrierung ist nicht nötig.
-    </div>
-  </div>
-</div>
-
 <script>
 let _updPollTimer = null;
 let _updPollStart = null;
@@ -297,6 +139,10 @@ async function _updSaveChannel() {
   document.getElementById('upd-check-result').innerHTML = '';
   document.getElementById('upd-btn').disabled = !_watcherOk;
   _updRefreshVersionPicker();
+}
+// Schalter ohne Begleitfeld: speichert sofort; scheitert das Speichern, geht der Haken zurück.
+async function _updPruefungSpeichern(haken) {
+  if (!await savePartial({UPDATE_PRUEFUNG: haken.checked}, 'upd-pruefung-result', 'betrieb:updatepruefung')) haken.checked = !haken.checked;
 }
 let _updReleaseList = [];
 function _updRefreshVersionPicker() {
@@ -694,7 +540,7 @@ let _clVisible = false;
 async function toggleChangelog() {
   const box = document.getElementById('upd-changelog');
   const btn = document.getElementById('cl-btn');
-  if (_clVisible) { box.style.display = 'none'; btn.textContent = 'Changelog anzeigen'; _clVisible = false; return; }
+  if (_clVisible) { box.style.display = 'none'; btn.textContent = 'Was ist neu?'; _clVisible = false; return; }
   try {
     const d = await knopfAktion(btn, 'Lade…', () => getJSON('/api/system/changelog?n=8'));
     box.innerHTML = d.error ? `<p style="color:#dc2626;font-size:13px">${esc(d.error)}</p>`
@@ -707,9 +553,18 @@ async function toggleChangelog() {
             ${body ? `<div style="margin:4px 0 0;font-size:12px;color:#475569">${_mdToHtml(body)}</div>` : ''}
           </div>`;
         }).join('');
-    box.style.display = 'block'; btn.textContent = 'Changelog ausblenden'; _clVisible = true;
-  } catch(e) { btn.textContent = 'Changelog anzeigen' + ursache(e, 'backup:496'); }
+    box.style.display = 'block'; btn.textContent = 'Neuerungen ausblenden'; _clVisible = true;
+  } catch(e) { btn.textContent = 'Was ist neu?' + ursache(e, 'backup:496'); }
 }
+
+// Fassungsnummer in der Fußzeile (#neuerungen): gleich aufklappen und hinspringen.
+async function _neuerungenAusAnker() {
+  if (location.hash !== '#neuerungen') return;
+  if (!_clVisible) await toggleChangelog();
+  document.getElementById('neuerungen').scrollIntoView();
+}
+window.addEventListener('hashchange', _neuerungenAusAnker);
+window.addEventListener('load', _neuerungenAusAnker);
 
 (async function() {
   _updRefreshVersionPicker();
@@ -730,255 +585,3 @@ async function toggleChangelog() {
   }
 })();
 </script>
-
-<script>
-async function importConfig(input) {
-  const file = input.files[0];
-  if (!file) return;
-  // ⚠️ Rückfrage vor dem Überschreiben: Der Import ersetzt die gesamte
-  // Konfiguration — ohne Weg zurück, denn die vorherigen Werte sind danach
-  // fort. Die Auswahl der Datei allein darf ihn nicht auslösen.
-  if (!confirm('Konfiguration aus „' + file.name + '" einspielen?\n\n' +
-               'Die vorhandenen Einstellungen werden überschrieben. ' +
-               'Das lässt sich nur über eine vorher angelegte Sicherung rückgängig machen.')) {
-    input.value = '';          // sonst löst dieselbe Datei kein onchange mehr aus
-    return;
-  }
-  const result = document.getElementById('import-result');
-  const fd = new FormData();
-  fd.append('xml_file', file);
-  const d = await sendeFormular('/api/config/import', fd);
-  // Die Meldung gehört neben den Knopf, nicht an den Seitenanfang: Dort steht
-  // `result` bereits, und dorthin schaut der Anwender.
-  if (d.ok) {
-    showAlert(result, 'success', `Konfiguration importiert (${esc(d.imported)} Einstellungen). Bitte speichern und neu starten.`);
-    setTimeout(() => location.reload(), 1500);
-  } else {
-    showAlert(result, 'error', 'Import-Fehler: ' + esc(errText(d)));
-  }
-  input.value = '';
-}
-
-async function backupDownload() {
-  const result = document.getElementById('backup-dl-result');
-  result.style.display = 'none';
-  const pw  = document.getElementById('backup-passwort');
-  const pw2 = document.getElementById('backup-passwort2');
-  fieldClear(pw); fieldClear(pw2);
-  if (pw.value && pw.value.length < 8) { fieldMsg(pw, 'Mindestens 8 Zeichen.', false); return; }
-  if (pw.value !== pw2.value) { fieldMsg(pw2, 'Die Passwörter stimmen nicht überein.', false); return; }
-  const d = await knopfAktion('backup-dl-btn', pw.value ? 'Erstelle und verschlüssele…' : 'Erstelle ZIP…',
-    async () => {
-      if (!pw.value) return dateiHerunterladen('/api/backup/download', 'backup.zip');
-      const e = await postJSON('/api/backup/erstellen', { passwort: pw.value });
-      if (!e.ok) return { ok: false, error: errText(e) };
-      return dateiHerunterladen('/api/backup/download?abruf=' + encodeURIComponent(e.abruf), e.name);
-    }, {anzeige: 'backup-dl-spinner'});
-  if (d.ok) { pw.value = ''; pw2.value = ''; }
-  result.innerHTML = d.ok
-    ? `<div class="alert success"><strong>${esc(d.name)}</strong> heruntergeladen (${Math.round(d.groesse / 1024)} KB).</div>`
-    : `<div class="alert error"><strong>Fehler:</strong> ${esc(d.error)}</div>`;
-  result.style.display = 'block';
-}
-
-function restartNow() {
-  return neustartMitMeldung('restart-btn', 'restart-note');
-}
-
-// ── Inhalt des Backups anzeigen und auswählen ────────────────────────────────
-//
-// Wer eine einzelne versehentlich überschriebene Vorlage zurückholen will,
-// soll nicht die gesamte Konfiguration des Sicherungszeitpunkts mitnehmen
-// müssen — Postfach-Zuordnungen, Betriebsmodus, Schlüssel. Deshalb erst
-// ansehen, dann wählen.
-//
-// Eine Vorlage ist EIN Eintrag, keine drei Dateien: `.html`, `.txt` und
-// `.meta.json` gehören zusammen. Einzeln wählbar wäre jede Antwort ausser
-// „alle drei" eine beschädigte Vorlage.
-let _backupGruppen = [];
-
-async function backupInhaltLaden() {
-  const input   = document.getElementById('backup-file-input');
-  const bereich = document.getElementById('backup-auswahl');
-  const knopf   = document.getElementById('backup-restore-btn');
-  const result  = document.getElementById('backup-restore-result');
-  fieldClear(input);
-  result.style.display = 'none';
-  bereich.style.display = 'none';
-  knopf.disabled = true;
-  _backupGruppen = [];
-  if (!input.files.length) return;
-
-  // Kein eigener Knopf: Die Dateiauswahl löst das Lesen aus.
-  const fd = new FormData();
-  fd.append('file', input.files[0]);
-  const pwFeld = document.getElementById('backup-restore-passwort');
-  fieldClear(pwFeld);
-  fd.append('passwort', pwFeld.value);
-  const d = await knopfAktion(null, 'Inhalt wird gelesen…', () => sendeFormular('/api/backup/inspect', fd),
-                              {anzeige: 'backup-inspect-spinner'});
-  if (!d.ok) {
-    if (d.passwort_noetig) {
-      document.getElementById('backup-restore-pw-zeile').style.display = '';
-      fieldMsg(pwFeld, errText(d), false);
-      pwFeld.focus();
-    } else {
-      fieldMsg(input, errText(d), false);
-    }
-    return;
-  }
-  _backupGruppen = d.gruppen || [];
-  backupBaumZeichnen();
-  bereich.style.display = '';
-  knopf.disabled = false;
-}
-
-
-function backupBaumZeichnen() {
-  const baum = document.getElementById('backup-baum');
-  baum.innerHTML = '';
-  _backupGruppen.forEach(g => {
-    const box = document.createElement('div');
-    box.style.cssText = 'margin-bottom:10px';
-    box.innerHTML =
-      `<label style="display:flex;align-items:center;gap:7px;font-weight:600;cursor:pointer">
-         <input type="checkbox" class="bk-gruppe" data-gruppe="${escAttr(g.schluessel)}" checked>
-         <span>${esc(g.titel)}</span>
-       </label>`;
-    const liste = document.createElement('div');
-    liste.style.cssText = 'margin:4px 0 0 22px;display:flex;flex-direction:column;gap:3px';
-    g.eintraege.forEach(e => {
-      const zeile = document.createElement('label');
-      zeile.style.cssText = 'display:flex;align-items:baseline;gap:7px;cursor:pointer;line-height:1.5';
-      zeile.innerHTML =
-        `<input type="checkbox" class="bk-eintrag" data-gruppe="${escAttr(g.schluessel)}"
-                data-dateien="${escAttr(JSON.stringify(e.dateien))}" checked>
-         <span style="flex:1;min-width:0">${esc(e.titel)}
-           <span style="color:#6b7280;font-size:12px">${e.hinweis ? '— ' + esc(e.hinweis) : ''}</span>
-         </span>
-         <span style="color:#9ca3af;font-size:12px;white-space:nowrap">${groesseText(e.bytes)}</span>`;
-      liste.appendChild(zeile);
-    });
-    box.appendChild(liste);
-    baum.appendChild(box);
-  });
-
-  baum.querySelectorAll('.bk-gruppe').forEach(k => k.addEventListener('change', () => {
-    baum.querySelectorAll(`.bk-eintrag[data-gruppe="${k.dataset.gruppe}"]`)
-        .forEach(e => e.checked = k.checked);
-    backupAuswahlGezaehlt();
-  }));
-  baum.querySelectorAll('.bk-eintrag').forEach(e => e.addEventListener('change', () => {
-    backupGruppenHaken();
-    backupAuswahlGezaehlt();
-  }));
-  backupAuswahlGezaehlt();
-}
-
-// Der Gruppenhaken zeigt „teilweise" an, wenn nur ein Teil gewählt ist —
-// sonst stünde er auf „an", obwohl nicht alles darunter gewählt ist.
-function backupGruppenHaken() {
-  const baum = document.getElementById('backup-baum');
-  baum.querySelectorAll('.bk-gruppe').forEach(k => {
-    const kinder = [...baum.querySelectorAll(`.bk-eintrag[data-gruppe="${k.dataset.gruppe}"]`)];
-    const an = kinder.filter(e => e.checked).length;
-    k.checked = an === kinder.length;
-    k.indeterminate = an > 0 && an < kinder.length;
-  });
-}
-
-function backupAlleWaehlen(an) {
-  const baum = document.getElementById('backup-baum');
-  baum.querySelectorAll('.bk-eintrag').forEach(e => e.checked = an);
-  backupGruppenHaken();
-  backupAuswahlGezaehlt();
-}
-
-function backupGewaehlteDateien() {
-  const baum = document.getElementById('backup-baum');
-  const dateien = [];
-  baum.querySelectorAll('.bk-eintrag').forEach(e => {
-    if (!e.checked) return;
-    try { dateien.push(...JSON.parse(e.dataset.dateien)); } catch (err) { /* s.u. */ }
-  });
-  return dateien;
-}
-
-function backupAuswahlGezaehlt() {
-  const baum = document.getElementById('backup-baum');
-  const gewaehlt = [...baum.querySelectorAll('.bk-eintrag')].filter(e => e.checked).length;
-  const gesamt   = baum.querySelectorAll('.bk-eintrag').length;
-  const dateien  = backupGewaehlteDateien().length;
-  document.getElementById('backup-auswahl-zahl').textContent =
-    `${gewaehlt} von ${gesamt} Elementen (${anzahlText(dateien, 'Datei', 'Dateien')})`;
-  document.getElementById('backup-restore-btn').disabled = gewaehlt === 0;
-}
-
-function backupRestoreConfirm() {
-  const input = document.getElementById('backup-file-input');
-  fieldClear(input);
-  if (!input.files.length) {
-    fieldMsg(input, 'Bitte zuerst eine Backup-ZIP-Datei auswählen.', false);
-    return;
-  }
-  const baum = document.getElementById('backup-baum');
-  const eintraege = [...baum.querySelectorAll('.bk-eintrag')];
-  const gewaehlt  = eintraege.filter(e => e.checked);
-  if (!gewaehlt.length) {
-    fieldMsg(input, 'Nichts ausgewählt.', false);
-    return;
-  }
-  // Namen der Elemente in die Rückfrage, nicht nur ihre Anzahl: „12 Elemente
-  // wiederherstellen?" sagt nicht, ob die Einstellungen dabei sind.
-  const namen = gewaehlt.map(e => e.parentElement.querySelector('span').textContent.trim());
-  const alles = gewaehlt.length === eintraege.length;
-  const liste = alles
-    ? 'ALLE Elemente des Backups'
-    : namen.slice(0, 12).join('\n• ') + (namen.length > 12 ? `\n… und ${namen.length - 12} weitere` : '');
-  if (!confirm(
-    `Aus "${input.files[0].name}" wiederherstellen:\n\n` +
-    (alles ? liste : '• ' + liste) + `\n\n` +
-    `Gleichnamige Elemente werden überschrieben.\n` +
-    `Danach ist ein Container-Neustart erforderlich.\n\n` +
-    `Fortfahren?`
-  )) return;
-  backupRestore();
-}
-
-async function backupRestore() {
-  const input   = document.getElementById('backup-file-input');
-  const result  = document.getElementById('backup-restore-result');
-  result.style.display  = 'none';
-  const fd = new FormData();
-  fd.append('file', input.files[0]);
-  fd.append('auswahl', JSON.stringify(backupGewaehlteDateien()));
-  fd.append('passwort', document.getElementById('backup-restore-passwort').value);
-  const d = await knopfAktion('backup-restore-btn', 'Wird wiederhergestellt…',
-                              () => sendeFormular('/api/backup/restore', fd), {anzeige: 'backup-restore-spinner'});
-  if (d.ok) {
-    const authWarn = (d.warnings || []).find(w => w.startsWith('AUTH_PFX_RESTORED'));
-    const otherWarns = (d.warnings || []).filter(w => !w.startsWith('AUTH_PFX_RESTORED'));
-    const warnItems = otherWarns.map(w => `<li style="color:#92400e">${esc(w)}</li>`).join('');
-    const authBanner = authWarn ? `<div style="margin-top:10px;padding:10px 12px;background:#fef3c7;border:1px solid #f59e0b;border-radius:6px;font-size:13px">
-      ⚠ <strong>auth.pfx wurde wiederhergestellt</strong> — bitte in der Entra App-Registrierung prüfen ob das Zertifikat noch hinterlegt ist
-      (<a href="/advanced#exo-ps-cert" style="color:#92400e">Einstellungen → Erweitert → EXO PowerShell Zertifikat</a>).
-      Stimmt es nicht überein, schlägt die EXO PowerShell-Verbindung fehl.
-    </div>` : '';
-    result.innerHTML = `<div class="alert success">
-      <strong>Wiederhergestellt!</strong> ${esc(d.restored_files)} Dateien.
-      ${warnItems ? `<ul style="margin:8px 0 0;padding-left:18px">${warnItems}</ul>` : ''}
-      ${authBanner}
-      <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <button class="btn secondary" id="restart-btn" onclick="restartNow()">Jetzt neu starten</button>
-        <span id="restart-note" style="font-size:12px;color:#555">Übernimmt die wiederhergestellten Daten. (Alternativ: <code>docker compose restart</code>)</span>
-      </div>
-    </div>`;
-  } else {
-    result.innerHTML = `<div class="alert error">
-      <strong>Fehler:</strong> ${esc(errText(d))}
-    </div>`;
-  }
-  result.style.display  = 'block';
-}
-</script>
-{% endblock %}

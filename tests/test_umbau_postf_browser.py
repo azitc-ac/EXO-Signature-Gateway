@@ -242,7 +242,7 @@ def test_abwesenheit_grundansicht_drei_schalter(abwesenheit, breite):
         assert pg.is_visible(da), da
     for weg in SELTENES + ("#ooo-cal-hours", "#abw-rechte"):
         assert not pg.is_visible(weg), weg
-    pg.check("#adv-cb-abw")
+    pg.check("#adv-cb-einstellungen")
     for da in SELTENES + ("#ooo-cal-hours", "#abw-rechte .ber-pruefen", "#ooo-dauer-hinweis"):
         assert pg.is_visible(da), f"{da} muss erreichbar bleiben"
     assert pg.evaluate("document.documentElement.scrollWidth") <= breite
@@ -297,7 +297,7 @@ def test_umfang_der_ankuendigung_ist_ein_satz(browser, server, abwesenheit):  # 
     assert pg.evaluate("document.documentElement.scrollWidth") <= 320
     ctx.close()
     pg = abwesenheit()
-    pg.check("#adv-cb-abw")
+    pg.check("#adv-cb-einstellungen")
     assert _satz(pg, "#ann-x") == soll
     pg.evaluate("() => { document.getElementById('ab-modal').style.display = 'flex'; }")
     assert _satz(pg, "#abm-ank-x")["text"] == soll["text"]
@@ -334,7 +334,7 @@ def test_grundansicht_zeigt_abweichungen_statt_aller_spalten(seite):  # noqa: F8
     # Dieselbe Entscheidung wie der Filter „nur Abweichungen“ am Server.
     assert [z["name"] for z in zeilen if mbroute._eigene_wahl(z)] == ["zwei"]
     assert pg.evaluate("() => { const b = document.querySelector('.tabellen-rollbereich'); return b.scrollWidth - b.clientWidth; }") <= 0
-    pg.check("#adv-cb-postfaecher")
+    pg.check("#adv-cb-einstellungen")
     assert {"Banner", "Disclaimer", "Outlook Add-In"} <= set(_spalten(pg)) and "Abweichungen" not in _spalten(pg)
     pg.context.close()
 
@@ -394,7 +394,7 @@ def test_5000_postfaecher_bleiben_fluessig(seite):  # noqa: F811
     pg = _mb_seite_oeffnen(seite, zeilen)
     pg.select_option("#mb-je-seite", "500")
     pg.wait_for_function("() => document.querySelectorAll('#mb-tbody tr').length === 500")
-    dauer = pg.evaluate("""() => { const t0 = performance.now(), cb = document.getElementById('adv-cb-postfaecher');
+    dauer = pg.evaluate("""() => { const t0 = performance.now(), cb = document.getElementById('adv-cb-einstellungen');
       document.querySelectorAll('.mb-bearbeiten button')[250].click(); document.body.offsetHeight;
       const t1 = performance.now(); cb.click(); document.body.offsetHeight; cb.click(); document.body.offsetHeight;
       return [t1 - t0, performance.now() - t1]; }""")
@@ -456,7 +456,7 @@ def test_sammelaktion_fuer_diese_seite_mit_vorschau(seite):  # noqa: F811
     pg.click("#mb-massen-ok")
     pg.wait_for_function("() => document.getElementById('mb-massen-status').textContent.includes('geändert')")
     assert len(anfragen) == 2 and anfragen[1]["adressen"] == anfragen[0]["adressen"]
-    pg.check("#adv-cb-postfaecher")
+    pg.check("#adv-cb-einstellungen")
     assert "ruhend_verwerfen" in pg.evaluate(wahl) and pg.is_visible("#regel-probe-alle-btn")
     pg.context.close()
 
@@ -464,7 +464,7 @@ def test_sammelaktion_fuer_diese_seite_mit_vorschau(seite):  # noqa: F811
 def test_sprung_auf_ruhende_wahl_zeigt_filter_und_aktion(seite):  # noqa: F811
     pg = seite("/mailboxes#ruhend", breite=1280)
     assert pg.is_visible("#mb-ruhend-filter") and pg.is_checked("#mb-ruhend-filter")
-    assert not pg.is_checked("#adv-cb-postfaecher")
+    assert not pg.is_checked("#adv-cb-einstellungen")
     assert pg.locator("#mb-massen-aktion option[value=ruhend_verwerfen]").count() == 1
     pg.context.close()
 
@@ -484,7 +484,7 @@ def test_gruppenkarte_erst_mit_gruppen_oder_erweitert(seite, monkeypatch, belegt
     for selten in ("#self-tpl-block",):
         assert not pg.is_visible(selten), selten
     assert "Gilt für" not in pg.inner_text("#vorgaben")
-    pg.check("#adv-cb-postfaecher")
+    pg.check("#adv-cb-einstellungen")
     for da in ("#gruppen-karte", "#self-tpl-block"):
         assert pg.is_visible(da), f"{da} muss erreichbar bleiben"
     pg.context.close()

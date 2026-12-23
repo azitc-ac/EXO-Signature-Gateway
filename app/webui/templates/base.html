@@ -17,7 +17,7 @@
     <script src="/static/personen_auswahl.js?v={{ version }}"></script>
 {% include "_personen_auswahl_stil.html" %}
     <script>
-      // Zeitangaben für den Betreiber: Zeitzone aus Einstellungen → Erweitert (wie der Filter „ortszeit“),
+      // Zeitangaben für den Betreiber: Zeitzone aus Einstellungen → Betrieb (wie der Filter „ortszeit“),
       // nie die des Browsers. toLocale*String ohne timeZone ist verboten (tests/test_ortszeit_anzeige.py):
       // ortsformat(wert, 'zeit' | 'datum' | 'beides', optionen) oder ortszeit()/ortsdatum().
       const ZEITZONE = {{ zeitzone() | tojson }};
@@ -256,7 +256,7 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
         return '<span class="aktion-marke" data-art="' + (a ? a[1] : 'neutral') + '">'
           + esc(a ? a[0] : (aktion || '')) + '</span>';
       }
-      // Azure-Zugriffskasten (.arm-box: Einrichtung → Azure Key Vault, Erweitert → Bypass-Wächter).
+      // Azure-Zugriffskasten (.arm-box: Einrichtung → Azure Key Vault, Betrieb → Bypass-Wächter).
       // Zustand als data-arm, Farbe aus style.css/dark-mode.css (nie per JS gesetzt):
       // '' kein Zugriff (gelb) · 'ok' verbunden (blau) · 'fehler' (gelb, Text rot).
       // text/symbol: undefined = unverändert. Elemente: <praefix>-box/-status-text/-status-icon.
@@ -677,7 +677,7 @@ function aktionText(aktion) { return (AKTIONEN[aktion] || [aktion || ''])[0]; }
         return new Promise(function (fertig) { setTimeout(fertig, ms); });
       }
       // Datenmenge lesbar: „512 B“, „1,5 KB“, „3,2 MB“, „1,25 GB“ (Komma, Dezimal-
-      // stellen wie im Relay-Protokoll). Relay- und Mail-Routing-Seite teilen ihn.
+      // stellen wie im Relay-Protokoll). Relay- und Mailfluss-Seite teilen ihn.
       function volumenText(bytes) {
         var b = bytes || 0;
         if (b < 1024) return b + ' B';

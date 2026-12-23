@@ -45,9 +45,12 @@ def test_smime_verweis_ist_nur_ein_link_wenn_der_schritt_da_ist(einstellungen, s
 @pytest.mark.parametrize("feld,schluessel", [("graph-smtp-fallback", "GRAPH_SMTP_FALLBACK"),
                                              ("ident-graph", "IDENT_DELIVER_VIA_GRAPH")])
 def test_haken_speichert_sofort_und_geht_bei_fehler_zurueck(einstellungen, seite, feld, schluessel):  # noqa: F811
-    pg = seite("/advanced", breite=1200)
+    settings_store.update({"REINJECT_MODE": "graph"})
+    pg = seite(("/settings/routing#" if feld == "graph-smtp-fallback" else "/relay?erweitert#") + feld, breite=1200)
+    pg.wait_for_load_state("load")
     vorher = settings_store.get(schluessel)
     haken = pg.locator("#" + feld)
+    pg.locator("#adv-cb-einstellungen").check()
     with pg.expect_response("**/settings"):
         haken.click()
     assert settings_store.get(schluessel) is not vorher

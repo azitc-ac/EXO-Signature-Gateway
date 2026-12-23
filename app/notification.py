@@ -468,7 +468,7 @@ def send_dmarc_befunde(neue: list[dict]) -> bool:
     rest = f"<p>… und {len(neue) - 30} weitere.</p>" if len(neue) > 30 else ""
     body = (f"<p>Die Auswertung der DMARC-Sammelberichte hat {len(neue)} neue "
             f"{texte.wort(len(neue), 'Befund', 'Befunde')} ergeben:</p><ul>{zeilen}</ul>{rest}"
-            f"<p>Alle Quellen und Befunde: <em>Einstellungen → DMARC</em>.</p>")
+            f"<p>Alle Quellen und Befunde: <em>Protokolle → DMARC</em>.</p>")
     return _graph_send(to, f"DMARC: {len(neue)} neue Befunde" + (f" ({hoch} hoch)" if hoch else ""),
                        _html_wrap("Neue DMARC-Befunde", "#c2410c" if hoch else "#b45309", body))
 
@@ -994,7 +994,7 @@ def send_le_renewed(domain: str, new_expiry: str) -> bool:
     # direkten Auslösen: Ein GET-Link, der eine Aktion triggert, würde von
     # Mail-Safe-Links vorab „detoniert" → ungewollter Neustart. Der Nutzer klickt
     # den Knopf im Erweitert-Bereich bewusst selbst.
-    knopf = (f'<p style="margin-top:14px"><a href="{base}/advanced#neustart" '
+    knopf = (f'<p style="margin-top:14px"><a href="{base}/settings/betrieb#neustart" '
              f'style="display:inline-block;background:#0078d4;color:#fff;text-decoration:none;'
              f'padding:9px 18px;border-radius:6px;font-size:14px">Zum Neustart-Bereich →</a></p>'
              if base else '')
@@ -1018,7 +1018,7 @@ ZU_TUN_IMPORTIERT = ("Das Zertifikat ist importiert; das Gateway erneuert es nic
                      "Unter Einstellungen → Einrichtung → TLS-Zertifikat ein neues als PFX "
                      "importieren und danach neu starten.")
 ZU_TUN_SMTP_SEPARAT = ("Das ist das separate SMTP-Zertifikat; das Gateway erneuert es nicht "
-                       "selbst. Neues Zertifikat beantragen und unter Einstellungen → Erweitert "
+                       "selbst. Neues Zertifikat beantragen und unter Einstellungen → Mailfluss "
                        "→ SMTP-Zertifikat (separat) als PFX hochladen, danach neu starten. Läuft "
                        "es ab, scheitert die TLS-Prüfung der Connectoren, die diesen Namen erwarten.")
 
@@ -1186,7 +1186,7 @@ def send_license_expiry_warning(st: dict, days_left: int) -> bool:
         + f'<table>{_row("Lizenz", lic)}{_row("Umfang", mb_str)}'
         + f'{_row("Gültig bis", st.get("expires", "?"), color)}</table>'
         + '<p style="margin-top:12px">Verlängerung über die Hub-Anbindung '
-          '(Einstellungen → Anbindung → Lizenz) oder per Mail an '
+          '(Einstellungen → Lizenz & Konto) oder per Mail an '
           'support@zarenko.net.</p>'
     )
     return _graph_send(to, subject, _html_wrap(title, color, body))

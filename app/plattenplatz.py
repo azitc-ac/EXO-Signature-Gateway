@@ -159,9 +159,9 @@ def prognose(m: dict | None, punkte: list | None = None, jetzt: float | None = N
 # Wo der Betreiber Platz schafft: Verzeichnis unter DATA_DIR → Regler und Ort in der Oberfläche.
 HEBEL = {
     "notbetrieb": "Notbetrieb → Fenster „Mail (Tage zurück)“ verkleinern oder Postfächer aus dem Schatten nehmen",
-    "mta": "Einstellungen → Erweitert → Diagnose & Support → „Log-Aufbewahrung (Tage)“ senken",
-    "logs": "Einstellungen → Erweitert → Diagnose & Support → „Log-Aufbewahrung (Tage)“ senken",
-    "mail_audit.db": "Einstellungen → Erweitert → Diagnose & Support → „Log-Aufbewahrung (Tage)“ und „Krypto/Fehler-Aufbewahrung (Tage)“ senken",
+    "mta": "Einstellungen → Betrieb → Protokollierung → „Log-Aufbewahrung (Tage)“ senken",
+    "logs": "Einstellungen → Betrieb → Protokollierung → „Log-Aufbewahrung (Tage)“ senken",
+    "mail_audit.db": "Einstellungen → Betrieb → Protokollierung → „Log-Aufbewahrung (Tage)“ und „Krypto/Fehler-Aufbewahrung (Tage)“ senken",
     "portal": "Einstellungen → S/MIME → Secure Portal → „Aufbewahrung (Tage)“ senken",
     "portal.db": "Einstellungen → S/MIME → Secure Portal → „Aufbewahrung (Tage)“ senken",
     "held_mails": "Zurückgehaltene Post abarbeiten (zustellen oder löschen)",

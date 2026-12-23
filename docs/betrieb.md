@@ -52,8 +52,8 @@ Gateway-App wirkt ebenfalls verzögert. Deshalb gibt es auf der Seite
    lassen sich **Signatur** und **S/MIME** anhaken; sie wirken sofort. Bis
    dahin steht am Postfach „wartet auf Exchange“.
 
-**Ausfallschutz** (nur mit eingerichtetem Bypass-Wächter, *Erweitert →
-Bypass-Wächter*; ohne ihn bleiben beide Regeln an, und bei einem Ausfall wartet
+**Ausfallschutz** (nur mit eingerichtetem Bypass-Wächter, *Einstellungen →
+Betrieb → Bypass-Wächter*; ohne ihn bleiben beide Regeln an, und bei einem Ausfall wartet
 jede Post in Exchange): Fällt das Gateway aus, schaltet der Wächter die
 Signatur-Regel ab, und die Post reiner Signatur-Postfächer geht unsigniert
 direkt hinaus. Post von S/MIME-Postfächern hält eine zweite Regel in Exchange
@@ -88,7 +88,7 @@ Fenster als „Ausfallschutz wirkt in bis zu 3 h“.
 > Geräteliste“. Abhilfe: reine Portweiterleitung (Destination-NAT), die
 > Absenderadresse bleibt erhalten. Lässt sich das nicht abschalten und
 > beherrscht die Firewall das **PROXY-Protokoll** (v1/v2), trage ihre interne
-> Adresse unter *Einstellungen → Erweitert → SMTP-Quell-IP-Allowlist →
+> Adresse unter *Einstellungen → Mailfluss → Schutz am Eingang →
 > Vorgeschaltete Firewall* ein. Das Gateway prüft dann die mitgelieferte
 > Ursprungsadresse. Ohne PROXY-Protokoll: die Firewall-Adresse auf der
 > Relay-Seite in die Geräteliste aufnehmen, mit der Rolle **vorgelagertes
@@ -154,7 +154,7 @@ Graph als Hauptweg, ergänzt um zwei Lückenfüller:
 Standardmäßig geht alle bearbeitete Post an den einen EXO-Smarthost. Im
 `smtp`-Modus lässt sich je **Empfängerdomäne** ein abweichender Zielserver
 wählen — etwa ein lokaler Exchange im Hybrid-Betrieb. Unter *Einstellungen →
-Mail-Routing*, Karte *Domänen-Routing*: **Weiterleitungsziele** (Host, Port, STARTTLS, optionaler
+Mailfluss*, Karte *Ausnahmen*: **Zielserver** (Host, Port, STARTTLS, optionaler
 Login samt Passwort) anlegen und einzelnen Domänen zuordnen. Ohne Zuordnung
 bleibt Exchange Online das Ziel.
 
@@ -191,8 +191,8 @@ bleibt Exchange Online das Ziel.
 >   nicht unterstützt. Der IP-Weg ist die stabile Basis.
 >
 > Das ist eine on-prem-Anpassung, keine Gateway-Einstellung — das dafür nötige
-> PowerShell (Aufbau **und** Abriss) erzeugt *Einstellungen → Mail-Routing* unter
-> *Hybrid-Koexistenz*: Gateway-Name, Quell-IP und optional die Server eintragen,
+> PowerShell (Aufbau **und** Abriss) erzeugt *Einstellungen → Exchange lokal* unter
+> *Empfangsconnector*: Gateway-Name, Quell-IP und optional die Server eintragen,
 > das Skript kopieren und in der Exchange Management Shell ausführen. Der
 > Connector heißt `Inbound from <Gateway> (Coexistence)`; die Parameter werden
 > gemerkt, sodass sich derselbe Weg jederzeit abreißen und wieder aufbauen lässt.
@@ -207,7 +207,7 @@ Netz mit der eigenen IP, und Exchange Online ist nicht beteiligt.
 
 Einrichten:
 
-1. *Einstellungen → Mail-Routing → Direktversand*: *Port 25 prüfen*. Der Test verbindet sich mit dem
+1. *Einstellungen → Mailfluss → Selbst zustellen*: *Port 25 prüfen*. Der Test verbindet sich mit dem
    MX großer Anbieter, ohne eine Mail zu senden. Per MX lässt sich der
    Direktversand nur nach bestandenem Test einschalten. In Azure bleibt nur
    die Betriebsart Smarthost.
@@ -377,7 +377,7 @@ voll ist:
 
 | Was wächst | Wovon abhängig | Aufbewahrung / Regler |
 |---|---|---|
-| Mail-Protokoll (`mail_audit.db`) | Post je Tag; Richtwert etwa 1 KB je Mail, also rund 100 MB je Tag bei 100.000 Mails | Einstellungen → Erweitert → Diagnose & Support → „Log-Aufbewahrung (Tage)“; Krypto-/Fehlerereignisse getrennt über „Krypto/Fehler-Aufbewahrung (Tage)“ |
+| Mail-Protokoll (`mail_audit.db`) | Post je Tag; Richtwert etwa 1 KB je Mail, also rund 100 MB je Tag bei 100.000 Mails | Einstellungen → Betrieb → Protokollierung → „Log-Aufbewahrung (Tage)“; Krypto-/Fehlerereignisse getrennt über „Krypto/Fehler-Aufbewahrung (Tage)“ |
 | Programmprotokoll (`logs/`) und Postfix-Protokoll (`mta/log`) | Protokollstufe und Post je Tag; die tägliche Aufschlüsselung zeigt den Wert deiner Installation | „Log-Aufbewahrung (Tage)“ |
 | Notbetrieb-Kopie (`notbetrieb/`) | die **gesamte** Post der gespiegelten Postfächer (ein- und ausgehend, volle Größe) × Fenster in Tagen — meist der größte Posten, sobald der Notbetrieb eingeschaltet ist | Notbetrieb → Fenster „Mail (Tage zurück)“; die Seite rechnet den Bedarf vor dem Speichern aus |
 | Zurückgehaltene Post (`held_mails/`) | nur bei Störungen; harte Grenze 2.000 Mails | zustellen oder löschen |
@@ -395,7 +395,7 @@ Der Ablauf folgt der Anleitung von Microsoft, *Expand virtual hard disks on a Li
 die Seite auf Änderungen.
 
 1. **Sicherung:** Lege eine Momentaufnahme des OS-Datenträgers an (laut Microsoft: *„make a full backup copy of your
-   VM or, at a minimum, take a snapshot of your OS disk“*) und erstelle zusätzlich unter **Update & Backup** eine
+   VM or, at a minimum, take a snapshot of your OS disk“*) und erstelle zusätzlich unter **Einstellungen → Betrieb** eine
    Gateway-Sicherung.
 2. **VM anhalten:** Für den OS-Datenträger ist das Vorgehen mit Freigabe der Rechenressourcen beschrieben:
    `az vm deallocate --resource-group <Gruppe> --name <VM>` (nicht `az vm stop`). Das Gateway ist währenddessen
@@ -439,7 +439,7 @@ bildet `443 → 8080` ab. Alle Einstellungen werden in der Oberfläche gepflegt
 | **Postfächer** | Aktivierte Postfächer verwalten, nach Typ, Signatur und S/MIME filtern, EXO-Verteilerliste synchronisieren, Zertifikate für mehrere Postfächer auf einmal bestellen (Massenoperationen); Status je Postfach (Exchange, Verteilerliste, Graph-Zugriff, Abwesenheit, Signatur, S/MIME, ausgelieferte Fassung der Outlook-Add-ins) |
 | **S/MIME** | Zertifikat-Import, Empfänger-Zertifikate, Azure-Key-Vault-Migration, CASTLE-ACME-Enrollment, Secure Message Portal |
 | **SMTP-Relay** | Geräte im eigenen Netz (Drucker, Scanner) über das Gateway senden lassen — Geräteliste und Lernmodus |
-| **Einstellungen** | Alle Konfigurationsoptionen, Test-Mail, Let's Encrypt, Re-inject-Modus, Entra-App, Anbindung & Lizenzen, Update & Backup |
+| **Einstellungen** | Alle Konfigurationsoptionen, Test-Mail, Let's Encrypt, Re-inject-Modus, Entra-App, Lizenz & Konto, Update und Backup |
 | **Log** | Live-Ansicht der Gateway-Logs |
 | **Add-in** | Office-Add-in für Outlook (Signatur-Vorschau und -Auswahl im Verfassenfenster, Self-Service beim Lesen) und App-Paket für die linke Leiste von Outlook und Teams |
 | **Setup** | Erstkonfigurationsassistent (App-Registrierung, Connector, IMAP-Zugriff, Anmeldung prüfen) |
@@ -531,7 +531,7 @@ Datenträger schützt das nur zusammen mit der **Verschlüsselung des Host-Daten
 Azure Disk Encryption). Schalte sie am Host ein.
 
 Die Aufbewahrungsfristen sind in **Einstellungen** änderbar. Ein Backup
-(*Update & Backup*) enthält `data/` und `templates/` — also auch Audit-Log und
+(*Einstellungen → Betrieb*) enthält `data/` und `templates/` — also auch Audit-Log und
 ggf. Portal-Daten; entsprechend geschützt aufbewahren.
 
 ---

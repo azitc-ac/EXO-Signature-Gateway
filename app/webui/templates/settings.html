@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% from "_statuszeile.html" import statuszeile %}
 {% block content %}
 <h1>Einstellungen</h1>
 
@@ -7,6 +6,8 @@
 {% include "_nav_einstellungen.html" %}
 
 <div id="page-alert" class="alert" style="display:none"></div>
+
+{% with adv_id = "einstellungen" %}{% include "_erweitert_schalter.html" %}{% endwith %}
 
 <!-- Zugangsdaten -->
 <div class="settings-card" id="admin-users">
@@ -99,10 +100,8 @@
 </div>
 
 <!-- Benachrichtigungen -->
-{% with adv_id = "benachrichtigungen" %}{% include "_erweitert_schalter.html" %}{% endwith %}
-
 <div class="settings-card" id="benachrichtigungen">
-  <h2>Benachrichtigungen &amp; Tagesbericht</h2>
+  <h2>Benachrichtigungen</h2>
 
   <div class="settings-row" style="margin-bottom:10px">
     <label class="checkbox-label" style="font-weight:600">
@@ -117,10 +116,35 @@
   <div id="notif-config-block" {% if s.NOTIFICATIONS_ENABLED is false %}style="display:none"{% endif %}>
 
     <p class="hint" style="margin-bottom:12px">
-      Die ausgewählten Postfächer erhalten tägliche Statistikberichte sowie Warnungen bei Zertifikatsablauf und Container-Neustart.
-      Die Empfänger stehen in Exchange in einer Verteilerliste, die das Gateway anlegt und pflegt.
+      Die Empfänger bekommen Warnungen und den Tagesbericht. In Exchange stehen sie in einer Verteilerliste, die das Gateway anlegt und pflegt.
     </p>
 
+    <div class="settings-row">
+      <label for="notif-search-input" style="padding-top:4px">Empfänger</label>
+      <div class="settings-control">
+        <div class="pa-huelle" style="width:100%;max-width:360px;margin-bottom:8px">
+          <!-- Wie beim Suchfeld darüber: `readonly` bis zum Anfassen, sonst
+               füllt die Passwortverwaltung des Browsers hinein. -->
+          <input type="text" id="notif-search-input" autocomplete="off" readonly
+                 placeholder="Postfach suchen und hinzufügen…"
+                 style="width:100%;box-sizing:border-box;height:34px;border:1px solid #d1d5db;border-radius:6px;padding:0 32px 0 10px;font-size:13px"
+                 onfocus="this.removeAttribute('readonly')">
+          <span style="position:absolute;right:10px;top:50%;transform:translateY(-50%);color:#94a3b8;pointer-events:none;font-size:12px">▼</span>
+        </div>
+        <div id="notif-recipients-list"
+             style="min-height:52px;width:100%;max-width:360px;box-sizing:border-box;border:1px solid #e2e8f0;border-radius:6px;padding:6px 8px;background:#f8fafc;margin-bottom:8px">
+          <span id="notif-recipients-empty" style="color:#94a3b8;font-size:12px">Keine Empfänger konfiguriert</span>
+        </div>
+        <input type="hidden" id="notif-recipients-wert" value="">
+        {% if s.NOTIFICATION_DG_EMAIL %}
+        <div style="margin-top:6px;font-size:12px;color:#64748b">
+          Verteilerliste in Exchange: <code id="notif-dg-adresse" style="overflow-wrap:anywhere">{{ s.NOTIFICATION_DG_EMAIL }}</code>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div data-adv="einstellungen" style="display:none">
     <div class="settings-row">
       <label for="notif-mailbox">Absender</label>
       <div class="settings-control">
@@ -146,754 +170,148 @@
           <button type="button" class="btn secondary btn-sm" onclick="createNotificationSharedMailbox(this)">Erstellen</button>
           <span id="notif-create-shared-status" hidden></span>
         </div>
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px">
-          <button class="btn secondary" id="notif-absender-btn" data-wache="notif-mailbox" data-wache-label="Absender der Benachrichtigungen"
-                  data-wache-hinweis="notif-absender-result" onclick="saveNotifAbsender()">Speichern</button>
-          <span id="notif-absender-result" style="font-size:12px"></span>
-        </div>
       </div>
     </div>
-
-    <!-- Recipient picker -->
-    <div class="settings-row">
-      <label for="notif-search-input" style="padding-top:4px">Empfänger</label>
-      <div class="settings-control">
-        <div class="pa-huelle" style="width:100%;max-width:360px;margin-bottom:8px">
-          <!-- Wie beim Suchfeld darüber: `readonly` bis zum Anfassen, sonst
-               füllt die Passwortverwaltung des Browsers hinein. -->
-          <input type="text" id="notif-search-input" autocomplete="off" readonly
-                 placeholder="Postfach suchen und hinzufügen…"
-                 style="width:100%;box-sizing:border-box;height:34px;border:1px solid #d1d5db;border-radius:6px;padding:0 32px 0 10px;font-size:13px"
-                 onfocus="this.removeAttribute('readonly')">
-          <span style="position:absolute;right:10px;top:50%;transform:translateY(-50%);color:#94a3b8;pointer-events:none;font-size:12px">▼</span>
-        </div>
-        <div id="notif-recipients-list"
-             style="min-height:52px;width:100%;max-width:360px;box-sizing:border-box;border:1px solid #e2e8f0;border-radius:6px;padding:6px 8px;background:#f8fafc;margin-bottom:8px">
-          <span id="notif-recipients-empty" style="color:#94a3b8;font-size:12px">Keine Empfänger konfiguriert</span>
-        </div>
-        <input type="hidden" id="notif-recipients-wert" value="">
-        <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#374151;cursor:pointer">
-          <input type="checkbox" id="notif-dg-external" style="flex:none"
-                 {% if s.NOTIFICATION_DG_ACCEPT_EXTERNAL %}checked{% endif %}>
-          <span>Verteilerliste nimmt auch Mail von außerhalb des Tenants an</span>
-        </label>
-        <!-- p.hint statt eigenem Aufklapper: initHintClamps() kuerzt das auf zwei
-             Zeilen und haengt „mehr" an — dasselbe Muster wie ueberall sonst. -->
-        <p class="hint" style="margin:2px 0 0 24px">
-      Exchange lässt an Verteilerlisten sonst nur angemeldete Absender zu und weist alles andere ab, ohne dass der Absender einen Fehler sieht. Nötig, wenn ein externer Dienst an die Liste schreibt, etwa für die Bestätigungsmails des Lizenz-Hubs. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#verteilerliste-mail-von-außerhalb-annehmen" target="_blank" rel="noopener">Mehr dazu</a>
-    </p>
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px">
-          <button class="btn secondary" id="notif-dg-btn"
-                  data-wache="notif-dg-external,notif-recipients-wert" data-wache-hinweis="notif-dg-result"
-                  data-wache-label="Empfänger der Benachrichtigungen" title="Aktualisiert die Verteilerliste in Exchange Online"
-                  onclick="saveNotifDg()">Speichern</button>
-          <span id="notif-dg-result" style="font-size:12px"></span>
-        </div>
-        {% if s.NOTIFICATION_DG_EMAIL %}
-        <div style="margin-top:6px;font-size:12px;color:#64748b">
-          Verteilerliste in Exchange: <code id="notif-dg-adresse" style="overflow-wrap:anywhere">{{ s.NOTIFICATION_DG_EMAIL }}</code>
-        </div>
-        {% endif %}
-      </div>
-    </div>
-
-    <div style="border-top:1px solid #f0f0f0;margin:14px 0 12px"></div>
-
-    <h3 style="margin-top:0;margin-bottom:10px">Tagesbericht</h3>
     <div class="settings-row">
       <label class="checkbox-label">
-        <input type="checkbox" id="daily-report-enabled" {% if s.DAILY_REPORT_ENABLED %}checked{% endif %}>
-        Tagesbericht aktivieren
+        <input type="checkbox" id="notif-dg-external"
+                 {% if s.NOTIFICATION_DG_ACCEPT_EXTERNAL %}checked{% endif %}>
+        Verteilerliste nimmt auch Mail von außerhalb des Tenants an
+      </label>
+      <p class="hint" style="margin:4px 0 0">
+      Exchange lässt an Verteilerlisten sonst nur angemeldete Absender zu und weist alles andere ab, ohne dass der Absender einen Fehler sieht. Nötig, wenn ein externer Dienst an die Liste schreibt, etwa für die Bestätigungsmails des Lizenz-Hubs. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#verteilerliste-mail-von-außerhalb-annehmen" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
+    </div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px">
+      <button class="btn secondary" id="notif-dg-btn" data-wache-label="Empfänger und Absender der Benachrichtigungen"
+              data-wache="notif-recipients-wert,notif-mailbox,notif-dg-external" data-wache-hinweis="notif-dg-result"
+              title="Aktualisiert die Verteilerliste in Exchange Online"
+              onclick="saveNotifDg()">Speichern</button>
+      <button class="btn secondary" onclick="sendTestNotification()">Test-Benachrichtigung senden</button>
+      <span id="notif-dg-result" style="font-size:12px"></span>
+      <span id="notif-test-result" style="font-size:12px"></span>
+    </div>
+
+    {% set ereignisse = ['NOTIFY_STARTUP', 'NOTIFY_SMIME_EXPIRY', 'NOTIFY_CERT_RENEWAL', 'NOTIFY_RENEWAL_NOTICE', 'NOTIFY_LE_EVENTS',
+                         'NOTIFY_CERT_WAITING', 'NOTIFY_DMARC', 'NOTIFY_LOCAL_ADMIN_LOGIN', 'NOTIFY_USER_CERT'] %}
+    {% set aus = namespace(zahl=0) %}{% for e in ereignisse if s[e] is false %}{% set aus.zahl = aus.zahl + 1 %}{% endfor %}
+    <p id="notif-ereignisse-satz" style="font-size:13px;margin:16px 0 8px" data-aus="{{ aus.zahl }}">{% if aus.zahl %}Einige Ereignisse sind abgeschaltet. Welche, zeigen die „Erweiterten Einstellungen“.{% else %}Du wirst bei allen wichtigen Ereignissen sofort benachrichtigt.{% endif %}</p>
+    <div id="ereignisse" data-adv="einstellungen" style="display:none">
+    <h3 style="margin:14px 0 8px">Einzelne Ereignisse</h3>
+    <div class="settings-row">
+      <label class="checkbox-label">
+        <input type="checkbox" id="notify-smime" {% if s.NOTIFY_SMIME_EXPIRY is not false and s.NOTIFY_CERT_RENEWAL is not false and s.NOTIFY_RENEWAL_NOTICE is not false %}checked{% elif not (s.NOTIFY_SMIME_EXPIRY is false and s.NOTIFY_CERT_RENEWAL is false and s.NOTIFY_RENEWAL_NOTICE is false) %}data-teilweise="1"{% endif %}
+               onchange="saveEreignis(this, {NOTIFY_SMIME_EXPIRY: this.checked, NOTIFY_CERT_RENEWAL: this.checked, NOTIFY_RENEWAL_NOTICE: this.checked})">
+        S/MIME-Zertifikate: Ablauf, Verlängerung, Fehler
+        <span id="notify-smime-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
+      </label>
+      <p class="hint" style="margin:2px 0 0">Vor einer automatischen Verlängerung kommt eine Ankündigung mit Link zum Abschalten. Ohne den Haken wird trotzdem verlängert, nur ohne Ankündigung. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zertifikatserneuerung-ankündigung" target="_blank" rel="noopener">Mehr dazu</a></p>
+    </div>
+    <div class="settings-row">
+      <label class="checkbox-label">
+        <input type="checkbox" id="notify-cert-waiting" {% if s.NOTIFY_CERT_WAITING is not false %}checked{% endif %}
+               onchange="saveEreignis(this, {NOTIFY_CERT_WAITING: this.checked})">
+        Empfängerzertifikat wartet auf Freigabe
+        <span id="notify-cert-waiting-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
+      </label>
+      <p class="hint" style="margin:2px 0 0">Nur beim erstmaligen Auftreten je Zertifikat. Ohne Entscheidung geht an diesen Empfänger weiterhin das Portal statt einer verschlüsselten Nachricht. Der Tagesbericht zeigt Wartende unabhängig von diesem Haken.</p>
+    </div>
+    <div class="settings-row">
+      <label class="checkbox-label">
+        <input type="checkbox" id="notify-le-events" {% if s.NOTIFY_LE_EVENTS is not false %}checked{% endif %}
+               onchange="saveEreignis(this, {NOTIFY_LE_EVENTS: this.checked})">
+        TLS-Zertifikat (Let's Encrypt) erneuert oder läuft ab
+        <span id="notify-le-events-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
       </label>
     </div>
     <div class="settings-row">
-      <label for="daily-report-time">Berichtszeitpunkt</label>
-      <input type="time" id="daily-report-time" value="{{ s.DAILY_REPORT_TIME or '08:00' }}" style="width:120px">
-      <span class="hint" style="margin-left:8px">(in {{ s.LOG_TIMEZONE or 'Europe/Berlin' }})</span>
+      <label class="checkbox-label">
+        <input type="checkbox" id="notify-dmarc" {% if s.NOTIFY_DMARC is not false %}checked{% endif %}
+               onchange="saveEreignis(this, {NOTIFY_DMARC: this.checked})">
+        Neue DMARC-Befunde (hoch/mittel)
+        <span id="notify-dmarc-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
+      </label>
+      <p class="hint" style="margin:2px 0 0">Je Befund einmal, sobald die Auswertung unter Protokolle → DMARC ihn findet. Der Tagesbericht zeigt die Zahl unabhängig von diesem Haken.</p>
     </div>
-    <div class="actions" style="margin-top:8px;flex-wrap:wrap;gap:8px">
-      <button class="btn secondary" id="tagesbericht-btn" data-wache="daily-report-enabled,daily-report-time" data-wache-label="Tagesbericht"
-              data-wache-hinweis="tagesbericht-result" onclick="saveTagesbericht()">Speichern</button>
-      <span id="tagesbericht-result" style="font-size:12px;align-self:center"></span>
-    </div>
-
-    <h3>Sofort-Benachrichtigungen</h3>
-    <h3 style="font-size:14px;margin:0 0 8px">Welche Ereignisse sollen gemeldet werden?</h3>
     <div class="settings-row">
-      <div class="settings-control" style="flex-basis:100%">
-        {# Technisch — unter Erweitert; wirkt auch verborgen. #}
-        <div data-adv="benachrichtigungen" style="display:none">
-        <label class="checkbox-label">
-          <input type="checkbox" id="notify-startup"
-                 {% if s.NOTIFY_STARTUP is not false %}checked{% endif %}>
-          Container-Neustart
-        </label>
-        </div>
-        <label class="checkbox-label">
-          <input type="checkbox" id="notify-smime-expiry"
-                 {% if s.NOTIFY_SMIME_EXPIRY is not false %}checked{% endif %}>
-          S/MIME Zertifikat läuft ab (Admin-Warnung)
-        </label>
-        <label class="checkbox-label">
-          <input type="checkbox" id="notify-cert-renewal"
-                 {% if s.NOTIFY_CERT_RENEWAL is not false %}checked{% endif %}>
-          S/MIME Erneuerung – Erfolg &amp; Fehler
-        </label>
-        <label class="checkbox-label">
-          <input type="checkbox" id="notify-renewal-notice"
-                 {% if s.NOTIFY_RENEWAL_NOTICE is not false %}checked{% endif %}>
-          S/MIME automatische Verlängerung steht bevor (mit Link zum Abschalten)
-        </label>
-        <small class="hint" style="margin-left:22px;display:block;margin-top:2px">
-      Bei der ersten Erneuerungsschwelle kündigt das Gateway die Bestellung an und bestellt erst bei der nächsten. Die Ankündigung geht an die Verwaltung, wenn der Postfachinhaber eingewilligt hat, sonst an ihn selbst. Ausgeschaltet wird trotzdem verlängert, nur ohne Ankündigung. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zertifikatserneuerung-ankündigung" target="_blank" rel="noopener">Mehr dazu</a>
-    </small>
-        <label class="checkbox-label">
-          <input type="checkbox" id="notify-le-events"
-                 {% if s.NOTIFY_LE_EVENTS is not false %}checked{% endif %}>
-          TLS-Zertifikat (Let's Encrypt) erneuert / läuft ab
-        </label>
-        <label class="checkbox-label">
-          <input type="checkbox" id="notify-cert-waiting"
-                 {% if s.NOTIFY_CERT_WAITING is not false %}checked{% endif %}>
-          Empfängerzertifikat wartet auf Freigabe
-        </label>
-        <small class="hint" style="margin-left:22px;display:block;margin-top:2px">
-          Nur beim erstmaligen Auftreten je Zertifikat. Ohne Entscheidung geht an
-          diesen Empfänger weiterhin das Portal statt einer verschlüsselten Nachricht.
-          Der Tagesbericht zeigt Wartende unabhängig von diesem Haken.
-        </small>
-        <label class="checkbox-label">
-          <input type="checkbox" id="notify-dmarc"
-                 {% if s.NOTIFY_DMARC is not false %}checked{% endif %}>
-          Neue DMARC-Befunde (hoch/mittel)
-        </label>
-        <small class="hint" style="margin-left:22px;display:block;margin-top:2px">
-          Je Befund einmal, sobald die Auswertung unter Einstellungen → DMARC ihn findet.
-          Der Tagesbericht zeigt die Zahl unabhängig von diesem Haken.
-        </small>
-        <label class="checkbox-label" style="margin-top:6px">
-          <input type="checkbox" id="notify-local-admin-login"
-                 {% if s.NOTIFY_LOCAL_ADMIN_LOGIN is not false %}checked{% endif %}>
-          Anmeldung mit lokalem Admin
-        </label>
-        <small class="hint" style="margin-left:22px;display:block;margin-top:2px">
-          Notfall-Zugang: bei jeder Anmeldung wird eine Benachrichtigung mit IP-Adresse und Browser gesendet.
-        </small>
-      </div>
+      <label class="checkbox-label">
+        <input type="checkbox" id="notify-local-admin-login" {% if s.NOTIFY_LOCAL_ADMIN_LOGIN is not false %}checked{% endif %}
+               onchange="saveEreignis(this, {NOTIFY_LOCAL_ADMIN_LOGIN: this.checked})">
+        Anmeldung mit lokalem Admin
+        <span id="notify-local-admin-login-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
+      </label>
+      <p class="hint" style="margin:2px 0 0">Notfall-Zugang: bei jeder Anmeldung wird eine Benachrichtigung mit IP-Adresse und Browser gesendet.</p>
     </div>
-
-    <h3 style="font-size:14px;margin:0 0 8px">Nachrichten an Postfachinhaber</h3>
     <div class="settings-row">
-      <div class="settings-control" style="flex-basis:100%">
-        <label class="checkbox-label">
-          <input type="checkbox" id="notify-user-cert"
-                 {% if s.NOTIFY_USER_CERT is not false %}checked{% endif %}>
-          Über den Stand ihres Zertifikats unterrichten
-        </label>
-        <small class="hint" style="margin-left:22px;display:block;margin-top:2px">
-      Betrifft die Postfachinhaber selbst: „Bitte bestätigen: Zertifikat für Ihre E-Mail-Adresse“ während einer Bestellung und „Digitale Signatur ist aktiv“. Wortlaut unter Vorlagen anpassbar. Ausgeschaltet erfährt der Inhaber nichts von einer nötigen Bestätigung — die Bestellung bleibt liegen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#nachrichten-an-postfachinhaber" target="_blank" rel="noopener">Mehr dazu</a>
-    </small>
-      </div>
+      <label class="checkbox-label">
+        <input type="checkbox" id="notify-startup" {% if s.NOTIFY_STARTUP is not false %}checked{% endif %}
+               onchange="saveEreignis(this, {NOTIFY_STARTUP: this.checked})">
+        Neustart des Gateways
+        <span id="notify-startup-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
+      </label>
     </div>
-
-    <div data-adv="benachrichtigungen" style="display:none">
-    <h3>Warnschwellen</h3>
+    <h3 style="margin:14px 0 8px">Nachrichten an Postfachinhaber</h3>
     <div class="settings-row">
-      <label for="cert-warn-days">S/MIME Zertifikat – Warnung ab</label>
-      <input type="number" class="eng" id="cert-warn-days" value="{{ s.CERT_WARN_DAYS or 14 }}" min="1" max="90" style="width:80px"> Tage vor Ablauf
+      <label class="checkbox-label">
+        <input type="checkbox" id="notify-user-cert" {% if s.NOTIFY_USER_CERT is not false %}checked{% endif %}
+               onchange="saveEreignis(this, {NOTIFY_USER_CERT: this.checked})">
+        Über den Stand ihres Zertifikats unterrichten
+        <span id="notify-user-cert-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
+      </label>
+      <p class="hint" style="margin:2px 0 0">Betrifft die Postfachinhaber selbst: „Bitte bestätigen: Zertifikat für Ihre E-Mail-Adresse“ während einer Bestellung und „Digitale Signatur ist aktiv“. Wortlaut unter Vorlagen anpassbar. Ausgeschaltet erfährt der Inhaber nichts von einer nötigen Bestätigung — die Bestellung bleibt liegen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#nachrichten-an-postfachinhaber" target="_blank" rel="noopener">Mehr dazu</a></p>
     </div>
-    </div>
-
-    <div class="actions" style="margin-top:12px;flex-wrap:wrap;gap:8px">
-      <button class="btn secondary" id="benachr-btn" data-wache-label="Ereignisse der Benachrichtigungen" data-wache-hinweis="benachrichtigungen-result" data-wache="notify-startup,notify-smime-expiry,notify-cert-renewal,notify-renewal-notice,notify-le-events,notify-local-admin-login,notify-cert-waiting,notify-dmarc,notify-user-cert,cert-warn-days" onclick="saveBenachrichtigungen()">Speichern</button>
-      <span id="benachrichtigungen-result" style="font-size:12px;align-self:center"></span>
-      <button class="btn secondary" onclick="sendTestNotification()">Test-Benachrichtigung senden</button>
-      <span id="notif-test-result" style="font-size:13px;align-self:center"></span>
     </div>
   </div><!-- /notif-config-block -->
 </div>
 
-<!-- Postfächer: Hybrid-Nutzer -->
-<div class="settings-card" id="postfaecher-hybrid">
-  <h2>Postfächer</h2>
+<!-- Tagesbericht und Warnungen -->
+<div class="settings-card" id="tagesbericht" {% if s.NOTIFICATIONS_ENABLED is false %}style="display:none"{% endif %}>
+  <h2>Tagesbericht und Warnungen</h2>
   <div class="settings-row">
     <label class="checkbox-label">
-      <input type="checkbox" id="hybrid-postfaecher"
-             {% if s.HYBRID_POSTFAECHER is true %}checked{% endif %}
-             onchange="saveHybridPostfaecher(this.checked)">
-      Hybrid-Nutzer einbeziehen (Postfach in der lokalen Exchange-Organisation)
-      <span id="hybrid-postfaecher-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
+      <input type="checkbox" id="daily-report-enabled" {% if s.DAILY_REPORT_ENABLED %}checked{% endif %}
+             onchange="saveEreignis(this, {DAILY_REPORT_ENABLED: this.checked})">
+      Tagesbericht aktivieren
+      <span id="daily-report-enabled-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
     </label>
   </div>
-  <p class="hint" style="margin:4px 0 0">
-      Nutzer mit Postfach in der lokalen Exchange-Organisation lassen sich für Signatur, Banner und Disclaimer aktivieren; ihre Post geht über den Smarthost zurück an Exchange Online. Kein Add-in; Abwesenheit, Zertifikate und OWA-Signatur brauchen die Anbindung an Exchange lokal. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#hybrid-nutzer" target="_blank" rel="noopener">Mehr dazu</a>
-    </p>
-  {% set ews_da = ews_orgs.liste | selectattr('eingerichtet') | list %}
-  <p id="hybrid-ohne-ews" data-ews-da="{{ '1' if ews_da else '' }}" style="margin:8px 0 0;font-size:13px;color:#b45309"
-     {% if s.HYBRID_POSTFAECHER is not true or ews_da %}hidden{% endif %}>
-    Ohne die Verbindung zu Exchange lokal (Karte „Exchange lokal (EWS)“ weiter unten) gehen für diese Postfächer
-    Abwesenheit, Zertifikatsbezug und die Signatur in OWA (lokal) nicht.
-  </p>
-  {% if reinject_mode != "smtp" %}
-  <p class="hint" style="margin:6px 0 0;color:#b45309">
-    Wirkt nur mit dem Rückweg „SMTP Port 25“. Im aktuellen Rückweg bleibt die Option
-    ohne Wirkung: Hybrid-Nutzer erscheinen nicht in der Postfachliste und kommen nicht
-    in die Verteilerliste.
-  </p>
-  {% endif %}
-</div>
-
-<!-- Exchange lokal (EWS): Abwesenheit für Hybrid-Nutzer. Nur mit dem Haken
-     „Hybrid-Nutzer einbeziehen“ (oben): Ohne ihn gibt es niemanden, für den die
-     Anbindung wirkt. Gespeicherte Werte bleiben erhalten; die EWS-Aufgaben im
-     Sammelpunkt entfallen dann ebenso (abnahme._ews_*). -->
-<div class="settings-card" id="exchange-lokal-ews" {% if s.HYBRID_POSTFAECHER is not true %}hidden{% endif %}>
-  <h2>Exchange lokal (EWS)</h2>
-  <p class="hint" style="margin:0 0 10px">
-      Optional. Damit verwaltet das Gateway Abwesenheit, Kalender-Automatik, Zertifikatsbezug und auf Wunsch die OWA-Signatur der Hybrid-Nutzer (Exchange 2016/2019/SE). Leer = aus. Nötig: ein Dienstkonto mit der Rolle <code>ApplicationImpersonation</code>, EWS mit NTLM erreichbar. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#anbindung-an-exchange-lokal-ews" target="_blank" rel="noopener">Mehr dazu</a>
-    </p>
-  {% if ews_orgs.mehrere %}
   <div class="settings-row">
-    <label for="ews-org">Exchange-Organisation</label>
-    <div class="settings-control">
-      <select id="ews-org" onchange="ewsOrgWechseln(this)">
-        {% for o in ews_orgs.liste %}<option value="{{ o.id }}"{% if o.id == ews_org %} selected{% endif %}>{{ o.name }}{% if not o.eingerichtet %} (nicht eingerichtet){% endif %}</option>{% endfor %}
-      </select>
-      <small class="hint" style="display:block;margin-top:2px">Alle Angaben in dieser Karte bis einschließlich „Zugriffsbereich“ gelten für die gewählte Organisation.</small></div>
+    <label for="daily-report-time">Berichtszeitpunkt</label>
+    <div class="settings-control"><input type="time" id="daily-report-time" value="{{ s.DAILY_REPORT_TIME or '08:00' }}" style="width:120px">
+      <span class="hint">Zeitzone: {{ s.LOG_TIMEZONE or 'Europe/Berlin' }}</span></div>
   </div>
-  {% endif %}
-  {% if ews_orgs.nachweis %}
-  {% call statuszeile('ews-org-stand', 'warnung' if ews_orgs.offen_zahl else 'ok') %}Zugeordnete Postfächer: {% for o in ews_orgs.liste %}{{ o.name }} {{ o.zahl }}{% if not loop.last %}, {% endif %}{% endfor %}.{% if ews_orgs.offen_zahl %} Ohne Zuordnung: {{ ews_orgs.offen_zahl }}.{% endif %}{% endcall %}
-  <p class="hint" style="margin:4px 0 8px">Das Gateway ordnet jedes Postfach über seine Kennung (ExchangeGuid) der Organisation zu, in der es wirklich liegt. Ohne eindeutige Zuordnung greift es nicht auf das Postfach zu. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#mehrere-exchange-organisationen" target="_blank" rel="noopener">Mehr dazu</a></p>
-  {% if ews_orgs.offen %}
-  <details style="margin:0 0 8px;font-size:13px"><summary>Ohne Zuordnung ({{ ews_orgs.offen_zahl }})</summary>
-    <ul style="margin:6px 0 0 18px;padding:0;line-height:1.6;overflow-wrap:anywhere">
-      {% for o in ews_orgs.offen %}<li>{{ o.adresse }}: {{ o.grund }}</li>{% endfor %}
-      {% if ews_orgs.offen_zahl > ews_orgs.offen|length %}<li>und {{ ews_orgs.offen_zahl - ews_orgs.offen|length }} weitere</li>{% endif %}
-    </ul></details>
-  {% endif %}
-  <div class="actions" style="margin:0 0 12px;flex-wrap:wrap;gap:8px;align-items:center">
-    <button class="btn secondary btn-sm" id="ews-org-zuordnen-btn" type="button" onclick="ewsOrgZuordnen()">Neu zuordnen</button>
-    <span id="ews-org-zuordnen-ergebnis" style="font-size:12px"></span>
-  </div>
-  {% endif %}
-  <div class="settings-row"{% if not ews_orgs.mehrere %} hidden{% endif %}>
-    <label for="ews-name">Name der Organisation</label>
-    <div class="settings-control"><input type="text" id="ews-name" maxlength="60" style="width:260px;max-width:100%"
-         value="{{ (ews_orgs.liste | selectattr('id', 'equalto', ews_org) | first).name }}" placeholder="z. B. Firma Nord" autocomplete="off"></div>
-  </div>
+  <div data-adv="einstellungen" style="display:none">
   <div class="settings-row">
-    <label for="ews-url">EWS-Adresse</label>
-    <div class="settings-control"><input type="url" id="ews-url" style="width:360px;max-width:100%"
-         value="{{ s.EWS_ONPREM_URL or '' }}" placeholder="https://exchange.firma.example/EWS/Exchange.asmx"></div>
+    <label for="cert-warn-days">Vor dem Ablauf von S/MIME-Zertifikaten warnen (Tage vorher)</label>
+    <div class="settings-control"><input type="number" class="eng" id="cert-warn-days" value="{{ s.CERT_WARN_DAYS or 14 }}" min="1" max="90" style="width:80px"></div>
   </div>
-  <div class="settings-row">
-    <label for="ews-konto">Dienstkonto</label>
-    <div class="settings-control"><input type="text" id="ews-konto" style="width:260px;max-width:100%"
-         value="{{ s.EWS_ONPREM_KONTO or '' }}" placeholder="FIRMA\svc-gateway" autocomplete="off"></div>
-  </div>
-  <div class="settings-row">
-    <label for="ews-kennwort">Kennwort</label>
-    <div class="settings-control"><input type="password" id="ews-kennwort" style="width:260px;max-width:100%"
-         autocomplete="new-password"
-         placeholder="{{ 'gespeichert — leer lassen = unverändert' if s.EWS_ONPREM_KENNWORT else '' }}"></div>
-  </div>
-  <div class="settings-row">
-    <label for="ews-verbinden">Verbinden mit (optional)</label>
-    <div class="settings-control"><input type="text" id="ews-verbinden" style="width:160px;max-width:100%"
-         value="{{ s.EWS_ONPREM_VERBINDEN or '' }}" placeholder="192.0.2.20">
-      <small class="hint" style="display:block;margin-top:2px">Nur bei Split-DNS: IP des Exchange-Servers. Das Zertifikat wird weiter gegen den Hostnamen geprüft.</small></div>
-  </div>
-  <div class="settings-row">
-    <label for="ews-ca">Eigene CA (optional)</label>
-    <div class="settings-control">
-      <textarea id="ews-ca" rows="4" spellcheck="false" style="width:360px;max-width:100%;font-family:monospace;font-size:11px"
-                placeholder="-----BEGIN CERTIFICATE-----">{{ s.EWS_ONPREM_CA or '' }}</textarea>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px">
-        <input type="file" id="ews-ca-datei" accept=".pem,.crt,.cer,.cert" style="max-width:100%"
-               onchange="ewsCaDatei(this)" aria-label="CA-Zertifikat aus Datei laden">
-      </div>
-      <small class="hint" style="display:block;margin-top:2px">Nur bei einem Exchange-Zertifikat einer internen CA: deren Zertifikat (PEM oder .cer). Ergänzt die öffentlichen CAs, ersetzt sie nicht.</small>
-    </div>
-  </div>
-  <div class="actions" style="margin-top:12px;flex-wrap:wrap;gap:8px">
-    <button class="btn secondary" id="ews-btn" data-wache="ews-name,ews-url,ews-konto,ews-kennwort,ews-verbinden,ews-ca"
-            onclick="saveEwsOnprem()">Speichern</button>
-  </div>
-  <div class="settings-row" style="margin-top:12px">
-    <label for="ews-test-adresse">Verbindung testen</label>
-    <div class="settings-control">
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <input type="email" id="ews-test-adresse" style="width:240px;max-width:100%" placeholder="max.mustermann@firma.example">
-        <button class="btn secondary btn-sm" id="ews-test-btn" onclick="testEwsOnprem()">Testen</button>
-        <span id="ews-test-result" style="font-size:12px"></span>
-      </div>
-    </div>
-  </div>
-
-  {# Zugeklappt, solange nicht eingerichtet: für den einfachen Fall (Scope von Hand)
-     elf Zeilen weniger. Offen, sobald ein Domänencontroller eingetragen ist; ein
-     Sprung auf #ews-bereich (Aufgabe) öffnet ihn (base.html ankerZeigen). #}
-  <details id="ews-bereich" class="feld-gruppe" style="margin-top:18px"
-           {% if s.EWS_LDAP_SERVER or s.EWS_BEREICH_AUTO or s.EWS_BEREICH_NEU_KONTO %}open{% endif %}>
-  <summary><h3 style="display:inline;margin:0">Zugriffsbereich (Gruppe)</h3>
-    <span class="hint" style="margin-left:6px">optional — Exchange-Scope über eine AD-Gruppe pflegen</span></summary>
-  <p class="hint" style="margin:0 0 8px">
-      Welche Postfächer das Dienstkonto übernehmen darf, legt in Exchange ein Management Scope fest; mit einer Gruppe pflegt das Gateway ihn selbst. Änderungen stehen im Protokoll und unter Betrieb → Audit; Exchange übernimmt sie verzögert (bis etwa {{ ews_bereich.wartezeit_h }} h). <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#anbindung-an-exchange-lokal-scope-gruppe" target="_blank" rel="noopener">Mehr dazu</a>
-    </p>
-  {% call statuszeile('ews-bereich-stand', 'laedt') %}Wird geladen …{% endcall %}
-  <div id="ews-bereich-details" class="hint" style="margin:0 0 10px;line-height:1.6"></div>
-  <div id="ews-bereich-ausstehend" hidden style="margin:0 0 10px;padding:8px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;font-size:13px;line-height:1.5">
-    <span id="ews-bereich-ausstehend-text"></span>
-    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px">
-      <button class="btn danger btn-sm" id="ews-bereich-verwerfen-btn" type="button" onclick="ewsBereichVerwerfen()">Ausstehendes Konto verwerfen</button>
-      <span id="ews-bereich-verwerfen-ergebnis" style="font-size:12px"></span>
-    </div>
-  </div>
-  <div class="settings-row">
-    <label for="ews-ldap">Domänencontroller (LDAPS)</label>
-    <div class="settings-control"><input type="text" id="ews-ldap" style="width:260px;max-width:100%"
-         value="{{ s.EWS_LDAP_SERVER or '' }}" placeholder="dc01.firma.example" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
-      <small class="hint" style="display:block;margin-top:2px">Port 636, Zertifikat geprüft wie bei EWS (öffentliche CAs plus „Eigene CA“ oben).</small></div>
-  </div>
-  <div class="settings-row">
-    <label for="ews-ldap-basis">Basis-DN (optional)</label>
-    <div class="settings-control"><input type="text" id="ews-ldap-basis" style="width:300px;max-width:100%"
-         value="{{ s.EWS_LDAP_BASIS or '' }}" placeholder="leer = aus dem Verzeichnis, z. B. DC=example,DC=com" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
-  </div>
-  <div class="settings-row">
-    <label for="ews-bereich-ou">Ablage für Konto und Gruppe</label>
-    <div class="settings-control"><input type="text" id="ews-bereich-ou" style="width:300px;max-width:100%"
-         value="{{ s.EWS_BEREICH_OU or '' }}" placeholder="leer = CN=Users,&lt;Basis-DN&gt;" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
-  </div>
-  <div class="settings-row">
-    <label for="ews-bereich-gruppe">Gruppe</label>
-    <div class="settings-control"><input type="text" id="ews-bereich-gruppe" style="width:220px;max-width:100%"
-         value="{{ s.EWS_BEREICH_GRUPPE or '' }}" placeholder="EXO-Gateway-EWS" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
-      <small class="hint" style="display:block;margin-top:2px">Universelle Sicherheitsgruppe ohne Mailadresse. Scope und Rollenzuweisung heißen danach „… Scope“ und „… Impersonation“.</small></div>
   </div>
   <div class="actions" style="margin-top:8px;flex-wrap:wrap;gap:8px">
-    <button class="btn secondary" id="ews-bereich-btn" data-wache-label="Exchange lokal (EWS)" data-wache="ews-ldap,ews-ldap-basis,ews-bereich-ou,ews-bereich-gruppe"
-            onclick="saveEwsBereich()">Speichern</button>
+    <button class="btn secondary" id="tagesbericht-btn" data-wache="daily-report-time,cert-warn-days" data-wache-label="Tagesbericht und Warnungen"
+            data-wache-hinweis="tagesbericht-result" onclick="saveTagesbericht()">Speichern</button>
+    <span id="tagesbericht-result" style="font-size:12px;align-self:center"></span>
   </div>
-  <div class="settings-row" style="margin-top:12px">
-    <label class="checkbox-label">
-      <input type="checkbox" id="ews-bereich-auto"
-             {% if s.EWS_BEREICH_AUTO is true %}checked{% endif %}
-             onchange="saveEwsBereichAuto(this.checked)">
-      Mitglieder automatisch pflegen
-      <span id="ews-bereich-auto-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
-    </label>
-  </div>
-  <p class="hint" style="margin:4px 0 0">
-    Beim Speichern der Postfachliste und stündlich. Ausgeschaltet misst das Gateway nur und
-    meldet eine Abweichung als Aufgabe; „Jetzt abgleichen“ ändert die Mitglieder auch dann.
-  </p>
-  <div class="actions" style="margin-top:8px;flex-wrap:wrap;gap:8px;align-items:center">
-    <button class="btn secondary btn-sm" id="ews-bereich-abgleich-btn" onclick="ewsBereichAbgleichen()">Jetzt abgleichen</button>
-    <button class="btn secondary btn-sm" id="ews-bereich-pruefen-btn" onclick="ewsBereichPruefen()">Prüfen</button>
-    <span id="ews-bereich-ergebnis" style="font-size:12px"></span>
-  </div>
+</div>
 
-  <h4 style="margin:16px 0 6px">Einrichtung</h4>
-  <p class="hint" style="margin:0 0 8px">
-      Das Gateway legt im AD an, was es kann: Dienstkonto (auf Wunsch), Gruppe und das Recht, deren Mitglieder zu ändern. Scope und Rollenzuweisung brauchen die Exchange-Verwaltungsshell; die Befehle stehen unten zum Kopieren, danach „Prüfen“. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#anbindung-an-exchange-lokal-einrichtung" target="_blank" rel="noopener">Mehr dazu</a>
-    </p>
+<!-- Gateway-Name -->
+<div class="settings-card" id="gateway-name-karte">
+  <h2>Gateway-Name</h2>
   <div class="settings-row">
-    <label class="checkbox-label">
-      <input type="checkbox" id="ews-bereich-konto-neu"> Dienstkonto neu anlegen (sonst das oben eingetragene)
-    </label>
-  </div>
-  <div class="settings-row">
-    <label for="ews-bereich-konto">Name des Dienstkontos</label>
-    <div class="settings-control"><input type="text" id="ews-bereich-konto" style="width:220px;max-width:100%"
-         placeholder="{{ s.EWS_ONPREM_KONTO or 'svc-exo-gateway' }}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
-      <small class="hint" style="display:block;margin-top:2px">Neu angelegt: zufälliges, langes Kennwort, das nicht abläuft. Gibt es oben schon ein Dienstkonto, arbeitet das Gateway damit weiter, bis die Exchange-Befehle ausgeführt sind und „Prüfen“ mit dem neuen Konto bestanden ist — erst dann ersetzt es das bisherige.</small></div>
-  </div>
-  <div class="settings-row">
-    <label for="ews-bereich-ausgabe">Bisherige Zuweisung (optional)</label>
-    {# align-self/width: Unter 600 px stellt die Zeile auf Spalten um (align-items:
-       flex-start) — die Spalte nähme sonst die volle Breite des <pre> an und ragte
-       hinaus (schmale Bildschirme, etwa 393 px). #}
-    <div class="settings-control" style="align-self:stretch;width:100%">
-      <div style="display:flex;gap:6px;align-items:flex-start">
-        <pre id="ews-bereich-bestand-befehl" style="margin:0;flex:1;min-width:0;font-size:11px;border:1px solid #e2e8f0;border-radius:5px;padding:6px;overflow-x:auto;white-space:pre">{{ ews_bereich_befehl }}</pre>
-        <button class="copy-btn" data-copy-target="ews-bereich-bestand-befehl" title="Befehl kopieren" type="button"></button>
-      </div>
-      <textarea id="ews-bereich-ausgabe" rows="3" spellcheck="false" style="width:100%;margin-top:6px;font-family:monospace;font-size:11px"
-                placeholder="Ausgabe des Befehls hier einfügen"></textarea>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px">
-        <button class="btn secondary btn-sm" id="ews-bereich-bestand-btn" onclick="ewsBereichBestand()">Auswerten</button>
-        <span id="ews-bereich-bestand-ergebnis" style="font-size:12px"></span>
-      </div>
-      <small class="hint" style="display:block;margin-top:2px">Zeigt, ob das Dienstkonto schon ApplicationImpersonation hat, etwa mit einer festen Adressliste. Deren Adressen übernimmt die Einrichtung in die Gruppe.</small>
-    </div>
-  </div>
-  <div class="settings-row">
-    <label class="checkbox-label">
-      <input type="checkbox" id="ews-bereich-alt-entfernen"> Bisherige Zuweisung samt Scope danach entfernen (Befehle erst nach erfolgreicher Prüfung ausführen)
-    </label>
-  </div>
-  <div class="actions" style="margin-top:6px;flex-wrap:wrap;gap:8px;align-items:center">
-    <button class="btn secondary btn-sm" id="ews-bereich-befehle-btn" onclick="ewsBereichBefehle()">Befehle anzeigen</button>
-    <span id="ews-bereich-befehle-ergebnis" style="font-size:12px"></span>
-  </div>
-  <div id="ews-bereich-befehle-block" style="display:none;margin-top:6px">
-    <div style="display:flex;gap:6px;align-items:flex-start">
-      <pre id="ews-bereich-befehle" style="margin:0;flex:1;min-width:0;font-size:11px;border:1px solid #e2e8f0;border-radius:5px;padding:6px;overflow-x:auto;white-space:pre"></pre>
-      <button class="copy-btn" data-copy-target="ews-bereich-befehle" title="Befehle kopieren" type="button"></button>
-    </div>
-  </div>
-  <p class="hint" style="margin:10px 0 0">
-    Vorher: Stammt das Zertifikat des Domänencontrollers nicht von einer öffentlichen CA
-    (selbstsigniert oder interne CA), trage es bzw. das Zertifikat seiner CA oben unter
-    „Eigene CA“ ein und speichere — sonst scheitert die Verbindung (LDAPS) an der TLS-Prüfung.
-  </p>
-  <div class="settings-row" style="margin-top:10px">
-    <label for="ews-bereich-admin">Admin-Konto (einmalig)</label>
-    <div class="settings-control"><input type="text" id="ews-bereich-admin" style="width:260px;max-width:100%"
-         placeholder="admin@firma.example" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
-  </div>
-  <div class="settings-row">
-    <label for="ews-bereich-admin-kw">Admin-Kennwort</label>
-    <div class="settings-control"><input type="password" id="ews-bereich-admin-kw" style="width:260px;max-width:100%"
-         autocomplete="new-password">
-      <small class="hint" style="display:block;margin-top:2px">Nur für diesen Schritt, wird nicht gespeichert. Braucht das Recht, in der Ablage Benutzer und Gruppen anzulegen.</small></div>
-  </div>
-  <div class="actions" style="margin-top:6px;flex-wrap:wrap;gap:8px;align-items:center">
-    <button class="btn secondary" id="ews-bereich-einrichten-btn" onclick="ewsBereichEinrichten()">AD-Teil einrichten</button>
-    <span id="ews-bereich-einrichten-ergebnis" style="font-size:12px"></span>
-  </div>
-
-  </details>
-
-  <details id="ews-org-verwalten" class="feld-gruppe" style="margin-top:14px">
-  <summary><h3 style="display:inline;margin:0">Weitere Exchange-Organisation</h3>
-    <span class="hint" style="margin-left:6px">nur, wenn Hybrid-Nutzer dieses Tenants in getrennten Exchange-Organisationen liegen</span></summary>
-  <p class="hint" style="margin:0 0 8px">Jede Organisation hat ihr eigenes Active Directory, ihre EWS-Adresse und ihr Dienstkonto. Die bisherige bleibt, wie sie ist. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#mehrere-exchange-organisationen" target="_blank" rel="noopener">Mehr dazu</a></p>
-  <div class="settings-row">
-    <label for="ews-org-neu">Name der neuen Organisation</label>
+    <label for="gateway-name">Name, unter dem das Gateway in Exchange und in Outlook erscheint</label>
     <div class="settings-control">
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <input type="text" id="ews-org-neu" maxlength="60" style="width:240px;max-width:100%" placeholder="z. B. Firma Nord" autocomplete="off">
-        <button class="btn secondary btn-sm" id="ews-org-neu-btn" type="button" onclick="ewsOrgHinzufuegen()">Hinzufügen</button>
-        <span id="ews-org-neu-ergebnis" style="font-size:12px"></span>
+      <input type="text" id="gateway-name" value="{{ s.GATEWAY_NAME or 'EXO Signature Gateway' }}">
+      <span class="hint">Gilt für Add-ins, Teams-App und alles, was danach in Exchange angelegt wird. Vorhandene Connectors, Regeln und Verteilerlisten werden nicht umbenannt: „Connector neu einrichten“ legt neue unter dem neuen Namen an, die alten bleiben stehen. Auf einer laufenden Anlage besser nicht ändern. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#name-und-prefix-der-exo-objekte" target="_blank" rel="noopener">Mehr dazu</a></span>
+      <div style="margin-top:6px">
+        <button class="btn secondary" id="gateway-name-btn" data-wache-hinweis="gateway-name-result" data-wache="gateway-name" onclick="saveGatewayName()">Speichern</button>
+        <span id="gateway-name-result" style="font-size:12px;margin-left:8px"></span>
       </div>
     </div>
   </div>
-  {% if ews_org != '1' %}
-  <div class="actions" style="margin-top:10px;flex-wrap:wrap;gap:8px;align-items:center">
-    <button class="btn danger btn-sm" id="ews-org-weg-btn" type="button" onclick="ewsOrgEntfernen()">„{{ (ews_orgs.liste | selectattr('id', 'equalto', ews_org) | first).name }}“ entfernen</button>
-    <span id="ews-org-weg-ergebnis" style="font-size:12px"></span>
-  </div>
-  {% endif %}
-  </details>
-
-  <h3 style="margin:18px 0 6px">Signatur in OWA (lokal)</h3>
-  <div class="settings-row">
-    <label class="checkbox-label">
-      <input type="checkbox" id="owa-signatur-lokal"
-             {% if s.OWA_SIGNATUR_LOKAL is true %}checked{% endif %}
-             onchange="saveOwaSignatur(this.checked)">
-      Signatur der Hybrid-Nutzer in ihre OWA-Einstellungen übertragen
-      <span id="owa-signatur-result" style="font-weight:400;font-size:12px;margin-left:8px"></span>
-    </label>
-  </div>
-  <p class="hint" style="margin:4px 0 0">
-      Das Gateway schreibt die Signatur jedes aktivierten Hybrid-Nutzers in dessen OWA auf dem Exchange vor Ort; OWA fügt sie bei neuen Mails ein, Antworten bleiben beim Gateway. Stündlich abgeglichen, nach dem Ausschalten wird sie wieder entfernt (eine selbst gesetzte bleibt). <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#owa-signatur-für-hybrid-nutzer" target="_blank" rel="noopener">Mehr dazu</a>
-    </p>
-  {% if s.OWA_SIGNATUR_LOKAL is true %}
-  {% set l = owa_sig.letzter %}
-  {% call statuszeile('owa-signatur-stand', 'laedt' if owa_sig.laeuft else ('warnung' if (l.fehler or l.kein_zugriff) else ('ok' if l.ts else 'aus'))) %}
-    {% if owa_sig.laeuft %}Abgleich läuft seit {{ owa_sig.laeuft.seit | ortszeit }}:
-    {{ owa_sig.laeuft.erledigt }} von {{ owa_sig.laeuft.gesamt }} Hybrid-Nutzern bearbeitet.{% endif %}
-    {% if l.ts %}Letzter Abgleich {{ l.ts | ortszeit }}: von {{ l.gesamt or 0 }}
-    Hybrid-Nutzern {{ l.gesetzt or 0 }} übertragen, {{ l.unveraendert or 0 }} unverändert,
-    {{ l.keine_vorlage or 0 }} ohne Signatur, {{ l.entfernt or 0 }} entfernt,
-    {{ l.kein_zugriff or 0 }} ohne Zugriff, {{ l.fehler or 0 }} Fehler.
-    {% else %}Noch kein Abgleich gelaufen.{% endif %}
-{% endcall %}
-  <div class="settings-row" style="margin-top:8px">
-    <label for="owa-sig-adresse">Jetzt übertragen</label>
-    <div class="settings-control">
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <input type="email" id="owa-sig-adresse" style="width:240px;max-width:100%"
-               placeholder="leer = alle Hybrid-Nutzer">
-        <button class="btn secondary btn-sm" id="owa-sig-btn" onclick="owaSignaturUebertragen()">Übertragen</button>
-        <span id="owa-sig-ergebnis" style="font-size:12px"></span>
-      </div>
-    </div>
-  </div>
-  {% endif %}
 </div>
 
 <script>
-
-async function saveHybridPostfaecher(an) {
-  const ok = await savePartial({HYBRID_POSTFAECHER: an}, 'hybrid-postfaecher-result', 'settings:hybrid');
-  // Die EWS-Karte folgt dem GESPEICHERTEN Stand: scheitert das Speichern, bleibt sie, wie sie war.
-  if (ok) document.getElementById('exchange-lokal-ews').hidden = !an;
-  const h = document.getElementById('hybrid-ohne-ews');
-  if (ok) h.hidden = !an || !!h.dataset.ewsDa;
-}
-
-// ── Mehrere Exchange-Organisationen (ews_organisation.py) ──
-// Die Karte zeigt immer EINE Organisation. Gespeichert und geprüft wird für genau diese.
-const EWS_ORG = {{ ews_org | tojson }}, EWS_ERSTE = '1', EWS_ORGS = {{ ews_orgs.liste | tojson }};
-function ewsPfad(pfad) { return EWS_ORG === EWS_ERSTE ? pfad : pfad + '?org=' + encodeURIComponent(EWS_ORG); }
-function ewsFelder(felder) { return EWS_ORG === EWS_ERSTE ? felder : {...felder, EWS_ORGANISATION: EWS_ORG}; }
-function ewsOrgZeigen(id) { location.href = '/settings' + (id === EWS_ERSTE ? '' : '?org=' + encodeURIComponent(id)) + '#exchange-lokal-ews'; }
-function ewsOrgWechseln(auswahl) {
-  const ziel = auswahl.value;
-  auswahl.value = EWS_ORG;          // bleibt der Nutzer wegen ungespeicherter Eingaben, stimmt die Anzeige
-  ewsOrgZeigen(ziel);
-}
-async function ewsOrgHinzufuegen() {
-  const d = await knopfAktion('ews-org-neu-btn', null, () => postJSON('/api/ews-organisation', {name: feldWert('ews-org-neu')}));
-  if (d.ok) ewsOrgZeigen(d.id);
-  else showMsg(document.getElementById('ews-org-neu-ergebnis'), '✗ ' + errText(d), false);
-}
-async function ewsOrgEntfernen() {
-  const name = EWS_ORGS.find(o => o.id === EWS_ORG).name;
-  if (!confirm('Organisation „' + name + '“ entfernen? Zugangsdaten und Zuordnungen werden gelöscht. Auf ihre Postfächer greift '
-    + 'das Gateway danach nicht mehr zu. In deren Active Directory und Exchange ändert sich nichts.')) return;
-  const d = await knopfAktion('ews-org-weg-btn', null, () => postJSON(ewsPfad('/api/ews-organisation/entfernen'), {}));
-  if (d.ok) ewsOrgZeigen(EWS_ERSTE);
-  else showMsg(document.getElementById('ews-org-weg-ergebnis'), '✗ ' + errText(d), false);
-}
-async function ewsOrgZuordnen() {
-  const d = await knopfAktion('ews-org-zuordnen-btn', null, () => postJSON('/api/ews-organisation/zuordnen', {}));
-  showMsg(document.getElementById('ews-org-zuordnen-ergebnis'),
-          d.ok ? '✓ ' + d.neu + ' neu zugeordnet, ' + d.offen + ' offen' : '✗ ' + errText(d), d.ok);
-  if (d.ok && d.neu) setTimeout(() => location.reload(), 1200);
-}
-
-// Kennwort: leer = unverändert (Geheimnis wird nie in die Seite gerendert).
-async function saveEwsOnprem() {
-  const url = feldWert('ews-url');
-  if (url && url.indexOf('https://') !== 0) {
-    wacheFertig('ews-btn', false, '✗ Die EWS-Adresse muss mit https:// beginnen');
-    return;
-  }
-  let host = '';
-  try { host = url ? new URL(url).hostname.toLowerCase() : ''; } catch (e) { /* prüft der Server */ }
-  const andere = EWS_ORGS.filter(o => o.id !== EWS_ORG);
-  const doppelt = andere.find(o => host && o.host === host);
-  if (doppelt) {
-    wacheFertig('ews-btn', false, '✗ Diesen Exchange-Server nutzt schon die Organisation „' + doppelt.name + '“');
-    return;
-  }
-  const name = andere.length ? document.getElementById('ews-name') : null;
-  if (name && (!feldWert(name) || andere.some(o => o.name.toLowerCase() === feldWert(name).toLowerCase()))) {
-    wacheFertig('ews-btn', false, feldWert(name) ? '✗ Diesen Namen trägt schon eine andere Organisation' : '✗ Bitte einen Namen eingeben');
-    return;
-  }
-  const kw = document.getElementById('ews-kennwort');
-  const ok = await savePartial(ewsFelder({
-    ...(name ? {EWS_ONPREM_NAME: feldWert('ews-name')} : {}),
-    EWS_ONPREM_URL: url,
-    EWS_ONPREM_KONTO: feldWert('ews-konto'),
-    EWS_ONPREM_VERBINDEN: feldWert('ews-verbinden'),
-    EWS_ONPREM_CA: feldWert('ews-ca'),
-    ...(kw.value ? {EWS_ONPREM_KENNWORT: kw.value} : {}),
-  }), null, 'settings:ews');
-  if (ok && kw.value) { kw.value = ''; kw.placeholder = 'gespeichert — leer lassen = unverändert'; }
-  wacheFertig('ews-btn', ok);
-  if (ok) {   // Verbindung eingetragen: der Hinweis am Haken „Hybrid-Nutzer“ entfällt
-    const h = document.getElementById('hybrid-ohne-ews');
-    if (h && feldWert('ews-url') && feldWert('ews-konto') && kw.placeholder.startsWith('gespeichert')) { h.dataset.ewsDa = '1'; h.hidden = true; }
-  }
-}
-
-// CA-Zertifikat aus Datei ins Textfeld: PEM wie gelesen, DER (.cer aus Windows)
-// als PEM verpackt. Gespeichert wird erst mit „Speichern“ — geprüft vom Server.
-async function ewsCaDatei(eingabe) {
-  const datei = eingabe.files && eingabe.files[0];
-  if (!datei) return;
-  const bytes = new Uint8Array(await datei.arrayBuffer());
-  // Byte für Byte, nicht TextDecoder('latin1'): Browser lesen das als
-  // windows-1252, und 0x80–0x9F würden für btoa unbrauchbar.
-  let text = '';
-  for (let i = 0; i < bytes.length; i++) text += String.fromCharCode(bytes[i]);
-  let pem = text;
-  if (text.indexOf('-----BEGIN') < 0) {
-    const b64 = btoa(text);
-    pem = '-----BEGIN CERTIFICATE-----\n' + (b64.match(/.{1,64}/g) || []).join('\n')
-        + '\n-----END CERTIFICATE-----\n';
-  }
-  const feld = document.getElementById('ews-ca');
-  feld.value = pem.trim();
-  feld.dispatchEvent(new Event('input', {bubbles: true}));
-  eingabe.value = '';
-}
-
-async function testEwsOnprem() {
-  const el = document.getElementById('ews-test-result');
-  const d = await knopfAktion('ews-test-btn', null,
-    () => postJSON(ewsPfad('/api/ews-onprem/test'), {adresse: feldWert('ews-test-adresse')}));
-  showMsg(el, d.ok ? '✓ ' + d.detail + ' (' + d.dauer + ' s)' : '✗ ' + errText(d), d.ok);
-}
-
-// ── Zugriffsbereich (Gruppe) — ews_bereich.py ──
-async function saveEwsBereich() {
-  wacheFertig('ews-bereich-btn', await savePartial(ewsFelder({
-    EWS_LDAP_SERVER: feldWert('ews-ldap'),
-    EWS_LDAP_BASIS: feldWert('ews-ldap-basis'),
-    EWS_BEREICH_OU: feldWert('ews-bereich-ou'),
-    EWS_BEREICH_GRUPPE: feldWert('ews-bereich-gruppe'),
-  }), null, 'settings:ews-bereich'));
-}
-
-async function saveEwsBereichAuto(an) {
-  await savePartial(ewsFelder({EWS_BEREICH_AUTO: an}), 'ews-bereich-auto-result', 'settings:ews-bereich-auto');
-}
-
-function _ewsListe(werte) {
-  return werte.slice(0, 5).map(esc).join(', ') + (werte.length > 5 ? ' …' : '');
-}
-
-function ewsBereichZeigen(d) {
-  const box = document.getElementById('ews-bereich-ausstehend');
-  box.hidden = !d.ausstehend;
-  if (d.ausstehend) {
-    document.getElementById('ews-bereich-ausstehend-text').textContent =
-      'Neues Dienstkonto ' + d.ausstehend + ' wartet auf die Exchange-Befehle und „Prüfen“ — bis dahin '
-      + 'arbeitet das Gateway mit ' + (d.wirksam || '—') + '.'
-      + (d.ausstehend_seit ? ' Angelegt ' + ortszeit(d.ausstehend_seit) + '.' : '');
-  }
-  const el = document.getElementById('ews-bereich-stand');
-  const det = document.getElementById('ews-bereich-details');
-  if (!d.eingerichtet) {
-    statusZeigen(el, 'aus', 'Noch nicht eingerichtet — der Bereich wird von Hand gepflegt. Hybrid-Nutzer mit '
-      + 'Signatur oder S/MIME (Soll): ' + d.soll + '.');
-    det.innerHTML = '';
-    return;
-  }
-  const m = d.messung || {};
-  const a = d.abweichung || {};
-  statusZeigen(el, a.zustand === 'offen' ? 'warnung' : (a.zustand === 'ok' ? 'ok' : 'aus'),
-    'Gruppe ' + d.gruppe + ': ' + d.mitglieder + ' Mitglieder, Soll ' + d.soll + '. Pflege '
-    + (d.auto ? 'automatisch' : 'von Hand (nur Messung)') + '. '
-    + (m.ts ? 'Zuletzt ' + (m.geaendert ? 'abgeglichen' : 'gemessen') + ' ' + ortszeit(m.ts)
-      + ' (' + (m.ausloeser || '') + ').' : 'Noch nicht abgeglichen.'));
-  let h = '';
-  if (a.zustand === 'offen') {
-    if ((a.fehlen || []).length) h += '<br>✗ Fehlen: ' + _ewsListe(a.fehlen);
-    if ((a.zuviel || []).length) h += '<br>✗ Zu viel: ' + _ewsListe(a.zuviel);
-    const ng = Object.keys(a.nicht_gefunden || {});
-    if (ng.length) h += '<br>✗ Nicht im AD gefunden: ' + _ewsListe(ng);
-    if ((a.fehler || []).length) h += '<br>✗ Gescheitert: ' + esc(a.fehler[0].adresse) + ' — ' + esc(a.fehler[0].detail);
-  } else if (a.zustand === 'ok') {
-    // Zustand „ok“ steht in der Statuszeile oben
-  } else if (a.grund) {
-    h += '<br>' + esc(a.grund);
-  }
-  if ((d.wartend || []).length) h += '<br>Wartet auf Exchange: ' + _ewsListe(d.wartend);
-  const p = d.pruefung || {};
-  if (p.ts) {
-    h += '<br>Letzte Prüfung ' + esc(ortszeit(p.ts)) + ': '
-      + (p.punkte || []).map(x => (x.ok === true ? '✓ ' : x.ok === false ? '✗ ' : '– ')
-        + esc(x.name) + ' (' + esc(x.detail) + ')').join('; ');
-  }
-  if ((d.aenderungen || []).length) {
-    h += '<br>Letzte Änderungen: ' + d.aenderungen.slice(0, 5).map(e =>
-      esc(ortszeit(e.ts)) + ' ' + esc(e.mailbox) + ' — ' + esc(e.detail)).join('; ');
-  }
-  det.innerHTML = h;
-}
-
-async function ewsBereichNeu() {
-  const d = await getJSON(ewsPfad('/api/ews-bereich/stand'));
-  if (d.ok) ewsBereichZeigen(d);
-}
-
-// Ein Knopf der Karte: POST, Meldung am Ort, Stand neu laden.
-async function _ewsBereichAktion(knopf, pfad, ergebnis, okText, fehlerText) {
-  const d = await knopfAktion(knopf, null, () => postJSON(ewsPfad(pfad), {}));
-  showMsg(document.getElementById(ergebnis), d.ok ? '✓ ' + okText(d) : '✗ ' + (fehlerText ? fehlerText(d) : errText(d)), d.ok);
-  ewsBereichNeu();
-}
-
-function ewsBereichAbgleichen() {
-  return _ewsBereichAktion('ews-bereich-abgleich-btn', '/api/ews-bereich/abgleichen', 'ews-bereich-ergebnis',
-    d => (d.hinzu || []).length + ' aufgenommen, ' + (d.weg || []).length + ' entfernt');
-}
-
-function ewsBereichPruefen() {
-  return _ewsBereichAktion('ews-bereich-pruefen-btn', '/api/ews-bereich/pruefen', 'ews-bereich-ergebnis',
-    d => 'Prüfung bestanden' + (d.zugang_gewechselt ? ' — neues Dienstkonto ist jetzt wirksam' : ''),
-    d => d.error ? errText(d) : 'Prüfung nicht bestanden — Einzelheiten oben');
-}
-
-function ewsBereichVerwerfen() {
-  return _ewsBereichAktion('ews-bereich-verwerfen-btn', '/api/ews-bereich/verwerfen', 'ews-bereich-verwerfen-ergebnis',
-    d => 'Verworfen. ' + d.hinweis);
-}
-
-function _ewsEinrichtung() {
-  return {konto_anlegen: document.getElementById('ews-bereich-konto-neu').checked,
-          konto: feldWert('ews-bereich-konto'),
-          alt_entfernen: document.getElementById('ews-bereich-alt-entfernen').checked};
-}
-
-async function ewsBereichBestand() {
-  const el = document.getElementById('ews-bereich-bestand-ergebnis');
-  const d = await knopfAktion('ews-bereich-bestand-btn', null, () => postJSON(ewsPfad('/api/ews-bereich/bestand'),
-    {ausgabe: feldWert('ews-bereich-ausgabe'), konto: feldWert('ews-bereich-konto')}));
-  if (!d.ok) { showMsg(el, '✗ ' + errText(d), false); return; }
-  const z = d.zuweisungen || [];
-  const art = {liste: 'feste Adressliste', organisation: 'ganze Organisation', gruppe: 'andere Gruppe',
-               unsere: 'diese Gruppe', anders: 'eigener Filter'};
-  showMsg(el, z.length
-    ? z.map(x => x.name + ' → ' + (art[x.art] || x.art) + (x.adressen.length ? ' (' + x.adressen.length + ' Adressen)' : '')).join('; ')
-      + (d.umbau ? ' — Umbau auf die Gruppe möglich' : '')
-    : 'Keine ApplicationImpersonation-Zuweisung für dieses Konto', true);
-}
-
-async function ewsBereichBefehle() {
-  const el = document.getElementById('ews-bereich-befehle-ergebnis');
-  const d = await knopfAktion('ews-bereich-befehle-btn', null, () => postJSON(ewsPfad('/api/ews-bereich/befehle'), _ewsEinrichtung()));
-  if (!d.ok) { showMsg(el, '✗ ' + errText(d), false); return; }
-  document.getElementById('ews-bereich-befehle').textContent = d.text;
-  document.getElementById('ews-bereich-befehle-block').style.display = '';
-  showMsg(el, d.schritte.length + ' Schritte', true);
-}
-
-async function ewsBereichEinrichten() {
-  const el = document.getElementById('ews-bereich-einrichten-ergebnis');
-  const kw = document.getElementById('ews-bereich-admin-kw');
-  const d = await knopfAktion('ews-bereich-einrichten-btn', null, () => postJSON(ewsPfad('/api/ews-bereich/einrichten'),
-    {..._ewsEinrichtung(), admin_konto: feldWert('ews-bereich-admin'), admin_kennwort: kw.value}));
-  kw.value = '';
-  if (!d.ok) { showMsg(el, '✗ ' + errText(d), false); ewsBereichNeu(); return; }
-  document.getElementById('ews-bereich-befehle').textContent = d.befehle;
-  document.getElementById('ews-bereich-befehle-block').style.display = '';
-  showMsg(el, '✓ AD-Teil erledigt (' + d.schritte.map(s => s.kennung + ': ' + s.ergebnis).join(', ')
-    + '). Jetzt die Exchange-Befehle unten ausführen, danach „Prüfen“.'
-    + (d.konto_ausstehend ? ' Bis dahin arbeitet das Gateway mit dem bisherigen Dienstkonto.' : ''), true);
-  ewsBereichNeu();
-}
-
-ewsBereichZeigen({{ ews_bereich | tojson }});
-
-async function saveOwaSignatur(an) {
-  await savePartial({OWA_SIGNATUR_LOKAL: an}, 'owa-signatur-result', 'settings:owa-signatur');
-}
-
-async function owaSignaturUebertragen() {
-  const el = document.getElementById('owa-sig-ergebnis');
-  const adresse = feldWert('owa-sig-adresse');
-  const d = await knopfAktion('owa-sig-btn', null,
-    () => postJSON('/api/ews-onprem/owa-signatur', adresse ? {adresse: adresse} : {}));
-  if (!d.ok) { showMsg(el, '✗ ' + errText(d), false); return; }
-  showMsg(el, d.gestartet
-    ? '✓ Abgleich für ' + d.gesamt + ' Hybrid-Nutzer gestartet — Ergebnis im Protokoll und nach dem Neuladen hier'
-    : '✓ übertragen', true);
-}
-
-// savePartial() steht in common.js — eine Fassung fuer alle Seiten.
-
-
 function showPwChangeForm() {
   document.getElementById('pw-change-btn-wrap').style.display = 'none';
   document.getElementById('pw-change-form').style.display = '';
@@ -1109,7 +527,7 @@ async function saveAdminUsers() {
 
 // ── Benachrichtigungen ────────────────────────────────────────────────────────
 function toggleNotifConfig(enabled) {
-  document.getElementById('notif-config-block').style.display = enabled ? '' : 'none';
+  ['notif-config-block', 'tagesbericht'].forEach(id => { document.getElementById(id).style.display = enabled ? '' : 'none'; });
 }
 
 function _onNotifMailboxChange(val) {
@@ -1181,6 +599,8 @@ async function _loadMailboxesForNotif() {
     _notifRecipients = _currentNotifRecipients.length ? _currentNotifRecipients.slice()
                                                       : [_currentNotifMailbox].filter(e => e);
     _renderNotifPicker();
+    _notifDgStand = _notifDgWerte();
+    _notifAbsenderStand = feldWert('notif-mailbox');
     wacheNeuMessen('notif-dg-btn');
   } catch(e) { ursache(e, 'settings:655'); }
 }
@@ -1244,27 +664,42 @@ function removeNotifRecipient(email) {
   _renderNotifPicker();
 }
 
+// Was die Verteilerliste in Exchange betrifft; nur bei einer Änderung daran geht der (langsame) Weg nach Exchange.
+function _notifDgWerte() {
+  return feldWert('notif-recipients-wert') + '|' + document.getElementById('notif-dg-external').checked;
+}
+let _notifDgStand = null, _notifAbsenderStand = null;   // zuletzt gespeichert; null = noch nicht geladen
+
 async function saveNotifDg() {
-  const btn = document.getElementById('notif-dg-btn');
   const result = document.getElementById('notif-dg-result');
+  const absender = feldWert('notif-mailbox');
+  if (absender === '__create_shared__') {
+    wacheFertig('notif-dg-btn', false, '✗ Erst „Erstellen“ wählen, dann speichern');
+    return;
+  }
+  if (absender !== _notifAbsenderStand && !await savePartial({NOTIFICATION_MAILBOX: absender}, null, 'settings:absender')) {
+    wacheFertig('notif-dg-btn', false);
+    return;
+  }
+  _notifAbsenderStand = absender;
+  if (_notifDgWerte() === _notifDgStand) { wacheFertig('notif-dg-btn', true); return; }
   result.dataset.zustand = '';
   result.textContent = 'Wird in Exchange übertragen…';
+  const extern = document.getElementById('notif-dg-external').checked;
   // wacheFertig erst NACH knopfAktion — dessen Freigabe öffnete sonst den Knopf wieder.
-  const d = await knopfAktion(btn, null, () => postJSON('/api/setup/notification-dg', {
+  const d = await knopfAktion('notif-dg-btn', null, () => postJSON('/api/setup/notification-dg', {
     recipients: _notifRecipients,
-    accept_external: document.getElementById('notif-dg-external').checked,
+    accept_external: extern,
   }));
   if (d.ok) {
-    const extern = document.getElementById('notif-dg-external').checked;
+    _notifDgStand = _notifDgWerte();
     const adresse = document.getElementById('notif-dg-adresse');
     if (adresse && d.email) adresse.textContent = d.email;
-    result.textContent = '✓ gespeichert.'
+    wacheFertig('notif-dg-btn', true, '✓ gespeichert.'
       + (extern ? ' Die Liste nimmt Mail von außen an.' : ' Die Liste nimmt nur Mail aus dem Tenant an.')
-      + (d.fehler ? ' ' + anzahlText(d.fehler, 'Empfänger ließ', 'Empfänger ließen') + ' sich nicht abgleichen, Einzelheiten im Protokoll.' : '');
-    wacheFertig('notif-dg-btn', true, result.textContent);
+      + (d.fehler ? ' ' + anzahlText(d.fehler, 'Empfänger ließ', 'Empfänger ließen') + ' sich nicht abgleichen, Einzelheiten im Protokoll.' : ''));
   } else {
-    result.textContent = '✗ ' + errText(d);
-    wacheFertig('notif-dg-btn', false, result.textContent);
+    wacheFertig('notif-dg-btn', false, '✗ ' + errText(d));
   }
 }
 
@@ -1273,36 +708,26 @@ async function saveNotifAktiv(an) {
   else document.getElementById('notif-enabled').checked = !an;
 }
 
-async function saveNotifAbsender() {
-  const wert = feldWert('notif-mailbox');
-  if (wert === '__create_shared__') {
-    wacheFertig('notif-absender-btn', false, '✗ Erst „Erstellen“ wählen, dann speichern');
-    return;
-  }
-  wacheFertig('notif-absender-btn', await savePartial({NOTIFICATION_MAILBOX: wert}, 'notif-absender-result'));
+// Haken ohne Begleitfeld: speichert sofort; scheitert das Speichern, geht er zurück.
+async function saveEreignis(haken, werte) {
+  if (!await savePartial(werte, haken.id + '-result')) { haken.checked = !haken.checked; return; }
+  const alle = [...document.querySelectorAll('#ereignisse input[type=checkbox]')];
+  document.getElementById('notif-ereignisse-satz').textContent = alle.every(h => h.checked && !h.indeterminate)
+    ? 'Du wirst bei allen wichtigen Ereignissen sofort benachrichtigt.'
+    : 'Einige Ereignisse sind abgeschaltet. Welche, zeigen die „Erweiterten Einstellungen“.';
 }
 
 async function saveTagesbericht() {
   wacheFertig('tagesbericht-btn', await savePartial({
-    DAILY_REPORT_ENABLED: document.getElementById('daily-report-enabled').checked,
     DAILY_REPORT_TIME: document.getElementById('daily-report-time').value,
+    CERT_WARN_DAYS: parseInt(document.getElementById('cert-warn-days').value, 10) || 14,
   }, 'tagesbericht-result'));
 }
 
-async function saveBenachrichtigungen() {
-  const _ok = await savePartial({
-    NOTIFY_STARTUP: document.getElementById('notify-startup').checked,
-    NOTIFY_SMIME_EXPIRY: document.getElementById('notify-smime-expiry').checked,
-    NOTIFY_CERT_RENEWAL: document.getElementById('notify-cert-renewal').checked,
-    NOTIFY_RENEWAL_NOTICE: document.getElementById('notify-renewal-notice').checked,
-    NOTIFY_LE_EVENTS: document.getElementById('notify-le-events').checked,
-    NOTIFY_LOCAL_ADMIN_LOGIN: document.getElementById('notify-local-admin-login').checked,
-    NOTIFY_CERT_WAITING: document.getElementById('notify-cert-waiting').checked,
-    NOTIFY_DMARC: document.getElementById('notify-dmarc').checked,
-    NOTIFY_USER_CERT: document.getElementById('notify-user-cert').checked,
-    CERT_WARN_DAYS: parseInt(document.getElementById('cert-warn-days').value, 10) || 14,
-  }, 'benachrichtigungen-result');
-  wacheFertig('benachr-btn', _ok);
+async function saveGatewayName() {
+  const val = feldWert('gateway-name') || 'EXO Signature Gateway';
+  wacheFertig('gateway-name-btn',
+              await savePartial({GATEWAY_NAME: val}, 'gateway-name-result', 'settings:gatewayName'));
 }
 
 async function sendTestNotification() {
@@ -1326,7 +751,8 @@ document.addEventListener('DOMContentLoaded', function() {
   _loadMailboxesForNotif();
   _preloadAdminUsers();
   loadAdminUsers();
-  _initAdv('benachrichtigungen');
+  _initAdv('einstellungen');
+  document.querySelectorAll('[data-teilweise]').forEach(h => { h.indeterminate = true; });
 });
 </script>
 {% endblock %}

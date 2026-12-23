@@ -4,31 +4,134 @@
 {% block content %}
 <h1>Einstellungen</h1>
 
-{% set nav_aktiv = "anbindung" %}
+{% set nav_aktiv = "lizenz" %}
 {% include "_nav_einstellungen.html" %}
 
-<p class="hint" style="margin-bottom:16px">
-      EXO Signature HUB ist ein Dienst von Alexander Zarenko - IT Consulting und autorisierten Partnerunternehmen. Du kannst dein Gateway damit verbinden: Diagnose-Log-Bundles hochladen (kostenlos) und Zertifikate kommerzieller Anbieter beziehen (kostenpflichtige Zusatzfähigkeit). <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#exo-signature-hub" target="_blank" rel="noopener">Mehr dazu</a>
+{% with adv_id = "einstellungen" %}{% include "_erweitert_schalter.html" %}{% endwith %}
+
+<!-- ── Fair-Use-Lizenz ────────────────────────────────────────────────────── -->
+<div class="settings-card" id="lizenz" style="margin-bottom:18px">
+  <h2 style="margin-top:0">Lizenz
+    <span class="conn-badge conn-wait" id="lic-badge">…</span>
+  </h2>
+  <p class="hint" style="margin-bottom:12px">
+      Bis {{ 100 }} aktivierte Postfächer ist der Betrieb frei (Fair Use), darüber braucht es eine Lizenz. <strong>Geprüft wird sie immer offline</strong> im Gateway selbst — keine Online-Verifizierung, kein Zwang zur Anbindung. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#lizenz-fair-use-und-prüfung" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
+  <!-- Zustand zuerst, Änderung danach und zugeklappt — kein Fließtext, aus dem
+       man sich zusammensuchen muss, was man überhaupt hat. -->
+  <!-- Zustand zuerst, Handlungen danach: Die Tabelle zeigt, was gilt, und
+       darunter stehen genau die Knöpfe, die dazu passen — statt Kaufen,
+       Aufstocken, Kündigen und Umstellen in Kästen, bei denen man raten müsste,
+       welcher gerade zutrifft. -->
+  <div id="lic-uebersicht" style="margin-bottom:12px"></div>
+  {% call statuszeile('lic-status', 'laedt') %}Lade…{% endcall %}
+  <div id="lic-abo-actions" class="actions" style="margin-bottom:8px"></div>
+  <div id="lic-abo-msg" class="msg" style="display:none;margin-bottom:12px"></div>
+
+  <!-- ── Abo abschließen (nur wenn keines besteht) ─────────────────────────
+       Ohne Anbindung erscheint stattdessen #lic-online-hint — ein Knopf, der
+       nicht funktionieren kann, ist schlimmer als keiner. -->
+  <div id="lic-online-box" class="info-box" style="display:none;margin-bottom:12px">
+    <div style="font-weight:600;margin-bottom:2px">Online — Lizenz-Abo abschließen</div>
+    <p class="hint" style="margin:2px 0 10px">
+      Bezahlt direkt per Karte, SEPA-Lastschrift oder PayPal — <strong>nicht</strong>
+      aus dem Konto-Guthaben. Das Guthaben ist nur für Zertifikate da.
+      Jederzeit kündbar, der nicht genutzte Anteil wird zurückgezahlt.
+    </p>
+    <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+      <div><label for="lic-buy-mailboxes" style="font-size:12px;display:block">Kostenpflichtige Postfächer</label>
+        <input type="number" id="lic-buy-mailboxes" class="eng" min="0" step="1" value="0"
+               style="width:120px" oninput="this.dataset.beruehrt='1';licBuyPrice()">
+        <span class="hint" style="display:block;margin-top:2px" id="lic-buy-unit">zusätzlich zu den 100 freien</span></div>
+      <div><label for="lic-buy-interval" style="font-size:12px;display:block">Zahlungsweise</label>
+        <select id="lic-buy-interval" onchange="licBuyPrice()" style="min-width:190px">
+          <option value="monatlich">monatlich</option>
+          <option value="jaehrlich">jährlich im Voraus (10 % Nachlass)</option>
+        </select></div>
+      <button class="btn primary" onclick="licAboKaufen()" id="lic-buy-btn">Abo abschließen</button>
+    </div>
+    <div id="lic-buy-price" class="hint" style="margin-top:8px"></div>
+  </div>
+
+  <div data-adv="einstellungen" style="display:none">
+  <!-- Außerhalb des Kaufkastens: er verschwindet, sobald ein Abo besteht — und
+       gerade dann braucht man diesen Knopf am ehesten (Neuinstallation,
+       Wiederherstellung). Im Regelfall greift der Abgleich von selbst. -->
+  <div id="lic-hubfetch-row" style="display:none;margin-bottom:12px">
+    <span class="hint">Lizenz beim Hub hinterlegt, hier aber nicht eingespielt?
+      (Neuinstallation, Wiederherstellung, oder vom Anbieter ausgestellt)</span>
+    <div style="margin-top:6px"><button class="btn secondary" onclick="licFetchHub()">Vom Hub abrufen</button></div>
+  </div>
+</div>
+
+  <!-- ── Postfachzahl ändern (nur bei bestehendem Abo) ────────────────────── -->
+  <div id="lic-aendern-box" style="display:none;margin-bottom:12px">
+    <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+      <div><label for="lic-menge" style="font-size:12px;display:block">Kostenpflichtige Postfächer</label>
+        <input type="number" id="lic-menge" class="eng" min="0" step="1" style="width:120px"
+               oninput="licMengeVorschau()">
+        <span class="hint" style="display:block;margin-top:2px" id="lic-menge-hint"></span></div>
+      <button id="lic-menge-btn" data-wache="lic-menge" data-wache-hinweis="lic-menge-msg"
+              class="btn secondary" onclick="licAboMenge()">Übernehmen</button>
+    </div>
+    <!-- Rückmeldung AN der Eingabe, nicht in der Sammelmeldung weiter oben:
+         die steht oberhalb der Knopfleiste und damit ausserhalb des Blickfelds,
+         wenn man gerade auf „Übernehmen" gedrückt hat. -->
+    <div id="lic-menge-msg" class="msg" style="display:none;margin-top:8px"></div>
+  </div>
+
+  <div id="lic-online-hint" class="hint" style="display:none;margin-bottom:12px">
+    Ein Abo abschließen und automatisch verlängern lassen geht mit einer Anbindung an
+    EXO Signature HUB (nächste Karte). Ohne Anbindung geht es mit einem Lizenzschlüssel, den du unter „Erweiterte Einstellungen“ einspielst.
+  </div>
+
+  <div data-adv="einstellungen" style="display:none">
+  <!-- ── Offline beziehen ──────────────────────────────────────────────────
+       Bleibt auch bei bestehender Anbindung erreichbar, nur zugeklappt: auch
+       ein angebundener Kunde bekommt gelegentlich einen Schlüssel per Mail. -->
+  <details id="lic-offline-box" class="info-box" style="margin-bottom:12px">
+    <summary style="cursor:pointer;font-weight:600">Offline beziehen — Lizenzschlüssel von Hand einspielen</summary>
+    <p class="hint" style="margin:8px 0">
+      Ohne Anbindung: Schlüssel per Mail an
+      <a href="mailto:support@zarenko.net">support@zarenko.net</a> anfordern und hier einsetzen.
+    </p>
+    <div class="settings-row" style="margin-bottom:8px"><label for="lic-key">Lizenzschlüssel</label>
+      <input type="text" id="lic-key" placeholder="EXOSIG1.…"
+        style="width:100%;max-width:520px;font-size:12px;font-family:monospace"
+        autocapitalize="off" autocorrect="off" spellcheck="false">
+    </div>
+    <div class="actions"><button class="btn secondary" onclick="licApply()">Lizenz einspielen</button></div>
+  </details>
+</div>
+
+  <div id="lic-remove-row" style="display:none" class="actions">
+    <button class="btn danger" onclick="licRemove()">Lizenz entfernen</button>
+  </div>
+
+  <div id="lic-result" style="display:none;margin-top:8px"></div>
+</div>
 
 <!-- ── Anbindung (eine Registrierung) ─────────────────────────────────────── -->
 <div class="settings-card" id="anbindung" style="margin-bottom:18px">
-  <h2 style="margin-top:0">Anbindung
+  <h2 style="margin-top:0">Anbindung an EXO Signature HUB
     {% if hub_registered %}<span class="conn-badge conn-ok">✓ registriert</span>
     {% else %}<span class="conn-badge conn-wait">⚠ nicht registriert</span>{% endif %}
   </h2>
+  <p class="hint" style="margin-bottom:16px">
+      EXO Signature HUB ist ein Dienst von Alexander Zarenko - IT Consulting und autorisierten Partnerunternehmen. Du kannst dein Gateway damit verbinden: Diagnose-Log-Bundles hochladen (kostenlos) und Zertifikate kommerzieller Anbieter beziehen (kostenpflichtige Zusatzfähigkeit). <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#exo-signature-hub" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
 
   {% if hub_registered %}
   <p class="hint" style="margin-bottom:10px">Dieses Gateway ist mit EXO Signature HUB verbunden.</p>
-  <div id="hub-gwid" class="hint" style="font-size:12px;margin-bottom:10px"></div>
+  <div data-adv="einstellungen" style="display:none"><div id="hub-gwid" class="hint" style="font-size:12px;margin-bottom:10px"></div></div>
   <!-- Kontoadresse: der Schlüssel, unter dem der Hub dieses Konto führt.
        Guthaben, Rechnungen und Lizenzen hängen daran — deshalb steht sie hier
        sichtbar und lässt sich hier ändern, statt nur beim Anbieter. -->
   <div style="border-top:1px solid #e5e7eb;margin-top:12px;padding-top:12px">
-    <div class="settings-row" style="margin-bottom:6px">
-      <label style="margin:0">Kontoadresse:</label>
-      <span id="hub-konto-mail" style="font-weight:600;font-size:13px;word-break:break-all"></span>
-      <button class="btn secondary" style="margin-left:10px;flex-shrink:0" onclick="kontoWechselOeffnen()">Ändern…</button>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0 0 6px;font-size:13px">
+      <span>Kontoadresse:</span>
+      <span style="display:inline-flex;align-items:center;gap:10px;min-width:0"><span id="hub-konto-mail" style="font-weight:600;word-break:break-all"></span>
+      <button class="btn secondary btn-sm" style="flex-shrink:0" onclick="kontoWechselOeffnen()">Ändern…</button></span>
     </div>
     <p class="hint" style="margin:0;font-size:12px">
       Hierhin gehen Mitteilungen zu Zertifikaten, Nutzungsbedingungen und Sperren —
@@ -36,12 +139,12 @@
       deshalb besser als ein persönliches Postfach.
     </p>
 
-    <!-- Rechnungsadresse: getrennt, weil Buchhaltung und Betrieb selten dasselbe
+    <!-- Empfänger der Rechnungen: getrennt, weil Buchhaltung und Betrieb selten dasselbe
          Postfach lesen. Leer = alles geht an die Kontoadresse. -->
-    <div class="settings-row" style="margin:12px 0 6px">
-      <label style="margin:0">Rechnungen an:</label>
-      <span id="hub-rech-mail" style="font-weight:600;font-size:13px;word-break:break-all"></span>
-      <button class="btn secondary" style="margin-left:10px;flex-shrink:0" onclick="rechAdresseOeffnen()">Ändern…</button>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:12px 0 6px;font-size:13px">
+      <span>Rechnungen per E-Mail an:</span>
+      <span style="display:inline-flex;align-items:center;gap:10px;min-width:0"><span id="hub-rech-mail" style="font-weight:600;word-break:break-all"></span>
+      <button class="btn secondary btn-sm" style="flex-shrink:0" onclick="rechAdresseOeffnen()">Ändern…</button></span>
     </div>
     <p class="hint" style="margin:0;font-size:12px">
       Nur Rechnungen, Gutschriften und Erstattungen. Ohne eigenen Eintrag gehen
@@ -49,7 +152,7 @@
     </p>
     <div id="hub-rech-form" style="display:none;margin-top:10px">
       <div class="settings-row" style="margin-bottom:6px">
-        <label for="hub-rech-neu">Rechnungsadresse</label>
+        <label for="hub-rech-neu">Rechnungen per E-Mail an</label>
         <input type="email" id="hub-rech-neu" placeholder="buchhaltung@example.com"
                style="width:100%;max-width:360px;font-size:13px"
                autocapitalize="off" autocorrect="off" spellcheck="false">
@@ -101,13 +204,6 @@
     nach dem Klick auf den Link darin trägt das Gateway den Zugang selbst ein. Er gilt für
     Support-Upload und (falls freigeschaltet) Zertifikatsbezug.
   </p>
-  <div class="settings-row" style="margin-bottom:8px"><label for="hub-base-select">EXO Signature HUB-Adresse</label>
-    <select id="hub-base-select" onchange="hubBaseSelectChanged()" style="width:100%;max-width:360px;font-size:13px">
-      <option value="https://sighub.zarenko.net">https://sighub.zarenko.net</option>
-      <option value="__other__">…andere</option>
-    </select>
-    <input type="url" id="hub-base" aria-label="Andere Hub-Adresse" placeholder="https://..." style="width:100%;max-width:360px;font-size:13px;margin-top:6px;display:none" autocapitalize="off" autocorrect="off" spellcheck="false">
-  </div>
   <div class="settings-row" style="margin-bottom:8px"><label for="hub-email-mode">Konto-E-Mail</label>
     <div style="width:100%;max-width:360px">
       <span id="hub-notif-dg" data-email="{{ s.NOTIFICATION_DG_EMAIL or '' }}"
@@ -126,32 +222,42 @@
   <div class="settings-row" style="margin-bottom:8px"><label for="hub-name">Ansprechpartner (optional)</label>
     <input type="text" id="hub-name" style="width:100%;max-width:360px;font-size:13px"></div>
   <div class="actions" style="margin:6px 0 10px">
-    <button data-wache="hub-base,hub-email,hub-company,hub-name" data-wache-hinweis="hub-config-btn-hinweis" id="hub-config-btn" class="btn secondary" onclick="hubSaveConfig()">Speichern</button>
-    <span id="hub-config-btn-hinweis" style="font-size:12px;margin-left:8px"></span>
-    <button class="btn primary" onclick="hubConnect()">Verbinden</button>
-    <button class="btn secondary" onclick="hubPollClaim(true)">Bestätigung prüfen</button>
-    <button class="btn secondary" onclick="hubStatus()">Status prüfen</button>
+    <button class="btn primary" id="hub-verbinden-btn" onclick="hubConnect()">Verbinden</button>
   </div>
-  <p class="hint" style="margin:0 0 10px;font-size:12px">Lass diese Seite dabei offen oder öffne sie nach dem Bestätigen noch einmal: Hier holt das Gateway den Zugang ab. Den API-Key trägst du nur ein, wenn du ihn direkt von EXO Signature HUB bekommen hast.</p>
+  <p class="hint" style="margin:0 0 10px;font-size:12px">Lass diese Seite dabei offen oder öffne sie nach dem Bestätigen noch einmal: Hier holt das Gateway den Zugang ab.</p>
+  <div id="hub-result" style="display:none;margin-top:8px"></div>
+  <div data-adv="einstellungen" style="display:none;margin-top:12px">
+  <div class="settings-row" style="margin-bottom:8px"><label for="hub-base-select">EXO Signature HUB-Adresse</label>
+    <select id="hub-base-select" onchange="hubBaseSelectChanged()" style="width:100%;max-width:360px;font-size:13px">
+      <option value="https://sighub.zarenko.net">https://sighub.zarenko.net</option>
+      <option value="__other__">…andere</option>
+    </select>
+    <input type="url" id="hub-base" aria-label="Andere Hub-Adresse" placeholder="https://..." style="width:100%;max-width:360px;font-size:13px;margin-top:6px;display:none" autocapitalize="off" autocorrect="off" spellcheck="false">
+  </div>
   <div class="settings-row" style="margin-bottom:8px"><label for="hub-key">API-Key (manuell)</label>
     <input type="password" id="hub-key" autocomplete="new-password"
            placeholder="von EXO Signature HUB erhalten"
            style="width:100%;max-width:360px;font-size:13px" autocapitalize="off" autocorrect="off" spellcheck="false">
     <button data-wache="hub-key" data-wache-hinweis="hub-key-btn-hinweis" id="hub-key-btn" class="btn secondary" onclick="hubSaveKey()">Key speichern</button>
     <span id="hub-key-btn-hinweis" style="font-size:12px;margin-left:8px"></span></div>
-  <div id="hub-result" style="display:none;margin-top:8px"></div>
+  <p class="hint" style="margin:0 0 10px;font-size:12px">Den API-Key trägst du nur ein, wenn du ihn direkt von EXO Signature HUB bekommen hast.</p>
+  <div class="actions" style="margin:6px 0 10px">
+    <button class="btn secondary" onclick="hubPollClaim(true)">Bestätigung prüfen</button>
+    <button class="btn secondary" onclick="hubStatus()">Status prüfen</button>
+  </div>
   <div id="hub-gwid" class="hint" style="font-size:12px;margin-top:8px"></div>
+  </div>
   {% endif %}
 </div>
 
-<!-- ── Zertifikatsbezug ───────────────────────────────────────────────────── -->
 <!-- ── Konto & Guthaben ───────────────────────────────────────────────────────
      Eigene Karte, NICHT im Zertifikatsbezug — sonst müsste jeder, der nur
      aufladen will, die Zertifikatsbedingungen annehmen.
      Das Guthaben trägt NUR den Zertifikatsbezug; die Lizenz ist ein Abo
      und wird nicht aus dem Guthaben bezahlt. -->
-<div class="settings-card" style="margin-bottom:18px">
-  <h2 style="margin-top:0">Konto &amp; Guthaben
+{# Ohne Anbindung gibt es kein Konto beim Hub und damit nichts zu zeigen. #}
+<div class="settings-card" id="guthaben" style="margin-bottom:18px"{% if not hub_registered %} hidden{% endif %}>
+  <h2 style="margin-top:0">Guthaben und Rechnung
     <span class="conn-badge conn-wait" id="acct-badge">…</span>
   </h2>
   <p class="hint" style="margin-bottom:12px">
@@ -172,6 +278,7 @@
     <div id="acct-auto-topup-body"><span class="muted">Wird geladen…</span></div>
   </div>
 
+  <div data-adv="einstellungen" style="display:none">
   <div id="acct-invoice-request-box" class="info-box" style="display:none;margin-bottom:12px">
     <strong>Rechnungsstellung (statt Prepaid)</strong>
     <p class="hint" style="margin:2px 0 8px">
@@ -181,6 +288,7 @@
     </p>
     <div id="acct-invoice-request-body"></div>
   </div>
+</div>
 
   <div id="acct-billing-box" class="info-box" style="display:none;margin-bottom:12px">
     <strong>Abrechnungsdaten</strong>
@@ -188,7 +296,7 @@
       <summary>Anschrift und USt-IdNr. bearbeiten</summary>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-top:8px">
         <input type="text" id="cert-bill-company" aria-label="Firma / Rechtsform" placeholder="Firma / Rechtsform" style="font-size:13px">
-        <input type="text" id="cert-bill-address" aria-label="Rechnungsadresse" placeholder="Rechnungsadresse" style="font-size:13px">
+        <input type="text" id="cert-bill-address" aria-label="Rechnungsanschrift" placeholder="Rechnungsanschrift" style="font-size:13px">
         <input type="text" id="cert-bill-vat" aria-label="USt-IdNr." placeholder="USt-IdNr (optional)" style="font-size:13px" autocapitalize="off" autocorrect="off" spellcheck="false">
         <input type="text" id="cert-bill-contact" aria-label="Ansprechpartner" placeholder="Ansprechpartner" style="font-size:13px">
         <input type="text" id="cert-bill-website" aria-label="Webseite" placeholder="Webseite (optional)" style="font-size:13px" autocapitalize="off" autocorrect="off" spellcheck="false">
@@ -201,300 +309,10 @@
   <div id="acct-msg" class="msg" style="display:none;margin-top:8px"></div>
 </div>
 
-<div class="settings-card" id="zertifikatskatalog" style="margin-bottom:18px">
-  <h2 style="margin-top:0">Zertifikatsbezug
-    <span class="muted" style="font-size:13px;font-weight:400">— kostenpflichtig</span>
-    {% if hub_cert_registered %}<span class="conn-badge conn-wait" id="cert-header-badge">Prüfe Berechtigung…</span>
-    {% else %}<span class="conn-badge conn-wait" id="cert-header-badge">⚠ Anbindung ausstehend</span>{% endif %}
-  </h2>
-  <p class="hint" style="margin-bottom:12px">
-      S/MIME-Zertifikate über EXO Signature HUB beziehen — mit der Anbindung oben, ohne zweite Registrierung. Der private Schlüssel wird lokal erzeugt und verlässt das Gateway nie. Zertifizierungsstellen und Preise kommen vom HUB; gewählt wird pro Postfach im S/MIME-Tab. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zertifikatsbezug-über-den-hub" target="_blank" rel="noopener">Mehr dazu</a>
-    </p>
-
-  <div id="sec-managed-fields">
-    <div id="cert-katalog-stoerung" style="display:none;margin-bottom:12px;font-size:13px;
-         color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;
-         padding:9px 12px;line-height:1.55"></div>
-    <div id="cert-catalog-box" class="info-box" style="display:none;margin-bottom:12px">
-      <strong>Verfügbare Zertifizierungsstellen</strong>
-      <p class="hint" style="margin:2px 0 8px">
-        Kommen dynamisch vom HUB (Anbieter, Laufzeit, Preis) — die Auswahl triffst du pro
-        Postfach im S/MIME-Tab. Alle Preise netto zzgl. MwSt. Über die Spalte <em>Aktiv</em>
-        blendest du einzelne Anbieter aus, die dann nicht mehr zur Auswahl stehen.
-      </p>
-      <div style="overflow-x:auto">
-        <table style="width:100%;border-collapse:collapse;font-size:13px;min-width:520px">
-          <thead><tr style="border-bottom:2px solid #e2e8f0">
-            <th style="text-align:center;padding:5px 8px;color:#555;width:50px">Aktiv</th>
-            <th style="text-align:left;padding:5px 8px;color:#555">Anbieter</th>
-            <th style="text-align:left;padding:5px 8px;color:#555">Beschreibung</th>
-            <th style="text-align:left;padding:5px 8px;color:#555;width:80px">Laufzeit</th>
-            <th style="text-align:right;padding:5px 8px;color:#555;width:130px">Preis/Zertifikat</th>
-          </tr></thead>
-          <tbody id="cert-catalog-tbody"></tbody>
-        </table>
-      </div>
-      <span id="cert-catalog-result" class="fortschritt" hidden></span>
-    </div>
-    <div class="info-box" style="margin-bottom:12px">
-      <strong>Nutzungsbedingungen für den Zertifikatsbezug</strong>
-      <p class="hint" style="margin:2px 0 8px">
-        Sie gelten nur für den Zertifikatsbezug; die Zustimmung ist zugleich der Antrag.
-        <strong>Für Guthaben und Lizenzen sind sie nicht erforderlich</strong> — dafür
-        genügen die Bedingungen, denen du bei der Anbindung zugestimmt hast.
-      </p>
-      <div id="cert-step1-body"><button class="btn secondary" onclick="certAcceptTerms()">Nutzungsbedingungen akzeptieren</button></div>
-    </div>
-
-<div class="info-box" id="cert-domains-box" style="margin-bottom:12px">
-      <strong>Verifizierte Domains</strong>
-      <p class="hint" id="cert-domains-hint" style="margin:2px 0 8px">
-        Für manche Zertifizierungsstellen musst du die Kontrolle über die Domain per
-        DNS-TXT-Eintrag nachweisen.
-      </p>
-      <div id="cert-domains-list" style="margin-bottom:10px"></div>
-      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-        <input type="text" id="cert-domain-input" aria-label="Domain" placeholder="example.com" style="width:200px;font-size:13px" autocapitalize="off" autocorrect="off" spellcheck="false">
-        <button class="btn secondary" onclick="certDomainRequest()">TXT-Eintrag anfordern</button>
-      </div>
-      <div id="cert-domain-record" style="display:none;margin-top:10px;padding:10px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px"></div>
-    </div>
-
-    <div id="cert-eligibility" class="hint" style="margin:0 0 10px"></div>
-    <div class="actions" style="margin-bottom:6px">
-      <button class="btn secondary" onclick="certLoadEligibility(true)">Aktualisieren</button>
-      <button class="btn danger" id="cert-optout-btn" style="display:none" onclick="certOptOut()">Zertifikatsbezug abbestellen</button>
-    </div>
-    <p class="hint" id="cert-optout-hint" style="display:none;margin:0">
-      Bei Abbestellung erstatten wir dir dein verbleibendes Guthaben.
-    </p>
-    <div id="cert-msg" style="display:none;margin-top:10px"></div>
-  </div>
-
-</div>
-
-<!-- ── DigiCert-Direktanbindung (eigenes CertCentral-Konto) ───────────────── -->
-<div class="settings-card" style="margin-bottom:18px">
-  <h2 style="margin-top:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px">DigiCert-Direktanbindung
-    <span class="muted" style="font-size:13px;font-weight:400">— eigenes CertCentral-Konto (optional)</span>
-    <span class="conn-badge conn-wait" id="dc-badge" style="display:none"></span>
-    <span style="margin-left:auto;font-size:11px;font-weight:400;flex-shrink:0"><label style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;color:#64748b"><input type="checkbox" id="adv-cb-digicert" style="margin:0" onchange="_toggleAdv('digicert',this.checked)"> Einstellungen anzeigen</label></span>
-  </h2>
-  <div data-adv="digicert" style="display:none">
-  <p class="hint" id="dc-eingefroren" style="margin-bottom:8px">Eingefroren: Es kommen keine neuen Funktionen dazu; Fehler- und Sicherheitskorrekturen bleiben.</p>
-  <p class="hint" style="margin-bottom:12px">
-      Alternative zum Bezug über den HUB: Mit deinem eigenen DigiCert-CertCentral-Konto hinterlegst du hier den API-Key; Bestellung, Abholung und Einspielen laufen automatisch, abgerechnet wird direkt mit DigiCert. Der Schlüssel bleibt lokal; gewählt wird pro Postfach im S/MIME-Tab. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#digicert-mit-eigenem-certcentral-konto" target="_blank" rel="noopener">Mehr dazu</a>
-    </p>
-  <div style="display:flex;flex-direction:column;gap:6px;max-width:460px">
-    <input type="password" id="dc-api-key" aria-label="DigiCert API-Key" placeholder="API-Key (X-DC-DEVKEY) — leer lassen = unverändert" style="font-size:13px" autocomplete="new-password">
-    <div style="display:flex;gap:6px;flex-wrap:wrap">
-      <input type="text" id="dc-org-id" aria-label="DigiCert Org-ID" placeholder="Org-ID (numerisch)" style="width:150px;font-size:13px" autocapitalize="off" spellcheck="false">
-      <input type="text" id="dc-validity" aria-label="Laufzeit in Tagen" placeholder="Laufzeit Tage (365)" style="width:150px;font-size:13px">
-      <select id="dc-payment" aria-label="Zahlungsweise" style="font-size:13px">
-        <option value="profile">Hinterlegte Kreditkarte</option>
-        <option value="balance">Konto-Guthaben</option>
-      </select>
-    </div>
-  </div>
-  <div class="actions" style="margin-top:10px;margin-bottom:6px">
-    <button data-wache="dc-api-key,dc-org-id,dc-payment,dc-validity" data-wache-hinweis="dc-config-btn-hinweis" id="dc-config-btn" class="btn secondary" onclick="dcSaveConfig()">Speichern</button>
-    <span id="dc-config-btn-hinweis" style="font-size:12px;margin-left:8px"></span>
-    <button class="btn secondary" onclick="dcTest()">Verbindung testen</button>
-    <span id="dc-msg" class="field-msg"></span>
-  </div>
-  <div class="info-box" style="margin-top:10px">
-    <strong>Domain in CertCentral prevalidieren</strong>
-    <p class="hint" style="margin:2px 0 8px">
-      DigiCert stellt erst aus, wenn die Mail-Domain in <em>deinem</em> CertCentral-Konto
-      validiert ist (DNS-TXT am Domain-Apex, 398 Tage gültig). Hier anlegen, TXT setzen, prüfen.
-    </p>
-    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-      <input type="text" id="dc-domain-input" aria-label="Domain" placeholder="example.com" style="width:200px;font-size:13px" autocapitalize="off" autocorrect="off" spellcheck="false">
-      <button class="btn secondary" onclick="dcDomainSetup()">TXT-Eintrag anfordern</button>
-    </div>
-    <div id="dc-domain-record" style="display:none;margin-top:10px;padding:10px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px"></div>
-  </div>
-  </div>
-</div>
-<script>
-async function dcLoadConfig(){
-  try{
-    const d=await getJSON('/api/digicert/config');
-    if(!d.ok) return;
-    document.getElementById('dc-org-id').value=d.org_id||'';
-    document.getElementById('dc-validity').value=d.validity_days||'';
-    document.getElementById('dc-payment').value=d.payment_method||'profile';
-    const badge=document.getElementById('dc-badge');
-    if(d.configured){ badge.style.display=''; badge.className='conn-badge conn-ok'; badge.textContent='✓ konfiguriert'; }
-  }catch(e){ ursache(e, 'settings_connect:259'); }
-}
-function _dcMsg(t,ok){ showMsg('dc-msg', t, ok); }   // Farbe aus .field-msg[data-state]
-async function dcSaveConfig(){
-  return knopfAktion(klickKnopf(), '', async () => {
-    const body={
-      api_key:document.getElementById('dc-api-key').value,
-      org_id:feldWert('dc-org-id'),
-      validity_days:feldWert('dc-validity'),
-      payment_method:document.getElementById('dc-payment').value,
-    };
-    const d=await postJSON('/api/digicert/config',body);
-    _dcMsg(d.ok?'Gespeichert.':'Fehler beim Speichern.',d.ok);
-    wacheFertig('dc-config-btn', !!d.ok);
-    // ⚠️ NACH `wacheFertig`: `dcLoadConfig()` schreibt die Felder neu, und das
-    // Leeren des Schlüsselfeldes ist selbst eine Änderung. Andersherum stünde
-    // sofort wieder „noch nicht gespeichert".
-    if(d.ok){ document.getElementById('dc-api-key').value=''; dcLoadConfig();
-              setTimeout(() => wacheNeuMessen('dc-config-btn'), 400); }
-  });
-}
-async function dcTest(){
-  return knopfAktion(klickKnopf(), '', async () => {
-    _dcMsg('Teste…',true);
-    const d=await sendJSON('POST','/api/digicert/test');
-    _dcMsg(d.ok?(d.message||'OK'):errText(d),d.ok);
-  });
-}
-let _dcDomainId=null;
-// Domäne aus einem Eingabefeld: klein geschrieben, mit Punkt — sonst Meldung
-// am Feld und null.
-function _domainAusFeld(id){
-  const domain=feldWert(id).toLowerCase();
-  fieldClear(id);
-  if(!domain||!domain.includes('.')){ fieldMsg(id,'Gültige Domain erforderlich (z.B. example.com).',false); return null; }
-  return domain;
-}
-async function dcDomainSetup(){
-  return knopfAktion(klickKnopf(), '', async () => {
-    const domain=_domainAusFeld('dc-domain-input'); if(!domain) return;
-    const d=await postJSON('/api/digicert/domain/setup',{domain});
-    if(!d.ok){ _dcMsg(errText(d),false); return; }
-    _dcDomainId=d.domain_id;
-    const rec=document.getElementById('dc-domain-record');
-    rec.style.display='block';
-    rec.innerHTML='DNS-TXT-Eintrag am <strong>Domain-Apex</strong> anlegen (Name leer bzw. @):<br><br>'
-      +'Name: <code>'+esc(domain)+'</code>'+copyBtnHtml(domain)+'<br>'
-      +'Typ: <code>TXT</code><br>'
-      +'Wert: <code>'+esc(d.token)+'</code>'+copyBtnHtml(d.token)
-      +'<div style="margin-top:10px"><button class="btn secondary" onclick="dcDomainCheck()">Jetzt prüfen</button></div>'
-      +'<p class="hint" style="margin:6px 0 0">Token 30 Tage gültig; erfolgreiche Validierung hält 398 Tage.</p>';
-    _dcMsg(d.message||'Token erzeugt.',true);
-  });
-}
-async function dcDomainCheck(){
-  return knopfAktion(klickKnopf(), '', async () => {
-    if(!_dcDomainId) return;
-    const d=await postJSON('/api/digicert/domain/check',{domain_id:_dcDomainId});
-    if(d.ok){ _dcMsg('✓ '+(d.message||'Validiert.'),true);
-      const rec=document.getElementById('dc-domain-record'); if(rec) rec.style.display='none';
-      const inp=document.getElementById('dc-domain-input'); if(inp) inp.value=''; }
-    else _dcMsg(errText(d),false);
-  });
-}
-dcLoadConfig();
-_initAdv('digicert');
-</script>
-
-<!-- ── Fair-Use-Lizenz ────────────────────────────────────────────────────── -->
-<div class="settings-card" id="lizenz" style="margin-bottom:18px">
-  <h2 style="margin-top:0">Lizenz
-    <span class="conn-badge conn-wait" id="lic-badge">…</span>
-  </h2>
-  <p class="hint" style="margin-bottom:12px">
-      Bis {{ 100 }} aktivierte Postfächer ist der Betrieb frei (Fair Use), darüber braucht es eine Lizenz. <strong>Geprüft wird sie immer offline</strong> im Gateway selbst — keine Online-Verifizierung, kein Zwang zur Anbindung. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#lizenz-fair-use-und-prüfung" target="_blank" rel="noopener">Mehr dazu</a>
-    </p>
-  <!-- Zustand zuerst, Änderung danach und zugeklappt — kein Fließtext, aus dem
-       man sich zusammensuchen muss, was man überhaupt hat. -->
-  <!-- Zustand zuerst, Handlungen danach: Die Tabelle zeigt, was gilt, und
-       darunter stehen genau die Knöpfe, die dazu passen — statt Kaufen,
-       Aufstocken, Kündigen und Umstellen in Kästen, bei denen man raten müsste,
-       welcher gerade zutrifft. -->
-  <div id="lic-uebersicht" style="margin-bottom:12px"></div>
-  {% call statuszeile('lic-status', 'laedt') %}Lade…{% endcall %}
-  <div id="lic-abo-actions" class="actions" style="margin-bottom:8px"></div>
-  <div id="lic-abo-msg" class="msg" style="display:none;margin-bottom:12px"></div>
-
-  <!-- ── Abo abschließen (nur wenn keines besteht) ─────────────────────────
-       Ohne Anbindung erscheint stattdessen #lic-online-hint — ein Knopf, der
-       nicht funktionieren kann, ist schlimmer als keiner. -->
-  <div id="lic-online-box" class="info-box" style="display:none;margin-bottom:12px">
-    <div style="font-weight:600;margin-bottom:2px">Online — Lizenz-Abo abschließen</div>
-    <p class="hint" style="margin:2px 0 10px">
-      Bezahlt direkt per Karte, SEPA-Lastschrift oder PayPal — <strong>nicht</strong>
-      aus dem Konto-Guthaben. Das Guthaben ist nur für Zertifikate da.
-      Jederzeit kündbar, der nicht genutzte Anteil wird zurückgezahlt.
-    </p>
-    <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
-      <div><label for="lic-buy-mailboxes" style="font-size:12px;display:block">Kostenpflichtige Postfächer</label>
-        <input type="number" id="lic-buy-mailboxes" class="eng" min="0" step="1" value="0"
-               style="width:120px" oninput="this.dataset.beruehrt='1';licBuyPrice()">
-        <span class="hint" style="display:block;margin-top:2px" id="lic-buy-unit">zusätzlich zu den 100 freien</span></div>
-      <div><label for="lic-buy-interval" style="font-size:12px;display:block">Zahlungsweise</label>
-        <select id="lic-buy-interval" onchange="licBuyPrice()" style="min-width:190px">
-          <option value="monatlich">monatlich</option>
-          <option value="jaehrlich">jährlich im Voraus (10 % Nachlass)</option>
-        </select></div>
-      <button class="btn primary" onclick="licAboKaufen()" id="lic-buy-btn">Abo abschließen</button>
-    </div>
-    <div id="lic-buy-price" class="hint" style="margin-top:8px"></div>
-  </div>
-
-  <!-- Außerhalb des Kaufkastens: er verschwindet, sobald ein Abo besteht — und
-       gerade dann braucht man diesen Knopf am ehesten (Neuinstallation,
-       Wiederherstellung). Im Regelfall greift der Abgleich von selbst. -->
-  <div id="lic-hubfetch-row" style="display:none;margin-bottom:12px">
-    <span class="hint">Lizenz beim Hub hinterlegt, hier aber nicht eingespielt?
-      (Neuinstallation, Wiederherstellung, oder vom Anbieter ausgestellt)</span>
-    <div style="margin-top:6px"><button class="btn secondary" onclick="licFetchHub()">Vom Hub abrufen</button></div>
-  </div>
-
-  <!-- ── Postfachzahl ändern (nur bei bestehendem Abo) ────────────────────── -->
-  <div id="lic-aendern-box" style="display:none;margin-bottom:12px">
-    <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
-      <div><label for="lic-menge" style="font-size:12px;display:block">Kostenpflichtige Postfächer</label>
-        <input type="number" id="lic-menge" class="eng" min="0" step="1" style="width:120px"
-               oninput="licMengeVorschau()">
-        <span class="hint" style="display:block;margin-top:2px" id="lic-menge-hint"></span></div>
-      <button id="lic-menge-btn" data-wache="lic-menge" data-wache-hinweis="lic-menge-msg"
-              class="btn secondary" onclick="licAboMenge()">Übernehmen</button>
-    </div>
-    <!-- Rückmeldung AN der Eingabe, nicht in der Sammelmeldung weiter oben:
-         die steht oberhalb der Knopfleiste und damit ausserhalb des Blickfelds,
-         wenn man gerade auf „Übernehmen" gedrückt hat. -->
-    <div id="lic-menge-msg" class="msg" style="display:none;margin-top:8px"></div>
-  </div>
-
-  <div id="lic-online-hint" class="hint" style="display:none;margin-bottom:12px">
-    Ein Abo abschließen und automatisch verlängern lassen geht mit einer Anbindung an
-    EXO Signature HUB → Abschnitt <strong>„Anbindung"</strong> ganz oben.
-  </div>
-
-  <!-- ── Offline beziehen ──────────────────────────────────────────────────
-       Bleibt auch bei bestehender Anbindung erreichbar, nur zugeklappt: auch
-       ein angebundener Kunde bekommt gelegentlich einen Schlüssel per Mail. -->
-  <details id="lic-offline-box" class="info-box" style="margin-bottom:12px">
-    <summary style="cursor:pointer;font-weight:600">Offline beziehen — Lizenzschlüssel von Hand einspielen</summary>
-    <p class="hint" style="margin:8px 0">
-      Ohne Anbindung: Schlüssel per Mail an
-      <a href="mailto:support@zarenko.net">support@zarenko.net</a> anfordern und hier einsetzen.
-    </p>
-    <div class="settings-row" style="margin-bottom:8px"><label for="lic-key">Lizenzschlüssel</label>
-      <input type="text" id="lic-key" placeholder="EXOSIG1.…"
-        style="width:100%;max-width:520px;font-size:12px;font-family:monospace"
-        autocapitalize="off" autocorrect="off" spellcheck="false">
-    </div>
-    <div class="actions"><button class="btn secondary" onclick="licApply()">Lizenz einspielen</button></div>
-  </details>
-
-  <div id="lic-remove-row" style="display:none" class="actions">
-    <button class="btn danger" onclick="licRemove()">Lizenz entfernen</button>
-  </div>
-
-  <div id="lic-result" style="display:none;margin-top:8px"></div>
-</div>
-
 <!-- ── Rechtliche Dokumente ───────────────────────────────────────────────── -->
-<div class="settings-card" style="margin-bottom:18px">
-  <h2 style="margin-top:0">Rechtliche Dokumente</h2>
+<div class="settings-card" id="rechtliches" style="margin-bottom:18px">
+  <details>
+  <summary style="cursor:pointer"><h2 style="margin:0;display:inline">Rechtliche Dokumente</h2></summary>
   <p class="hint" style="margin-bottom:14px">
     Nutzungsbedingungen, Lizenzbedingungen und Preisliste für EXO Signature Gateway und Hub.
     Die deutschen Fassungen sind maßgeblich.
@@ -528,7 +346,9 @@ _initAdv('digicert');
     <strong style="font-size:13px">Zustimmungs-Verlauf</strong>
     <div id="legal-history-list" style="margin-top:8px;font-size:12px"></div>
   </div>
+  </details>
 </div>
+
 
 <!-- ── Zustimmung vor Hub-Anbindung und Rechnungskauf ──── -->
 {{ zustimmung_dialog("hub", "Nutzungsbedingungen — Hub-Anbindung", "hub_connect", [
@@ -546,37 +366,17 @@ _initAdv('digicert');
 <div id="terms-modal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:1000;align-items:center;justify-content:center">
   <div class="dlg-card" style="max-width:560px;width:92%;max-height:80vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3)">
     <div style="padding:16px 20px;border-bottom:1px solid #e2e8f0">
-      <strong id="terms-modal-title">Nutzungsbedingungen — Zertifikatsbezug</strong>
+      <strong id="terms-modal-title">Rechtstext</strong>
     </div>
     <div id="terms-text" class="legal-view" style="padding:16px 20px;overflow-y:auto;font-size:13px;line-height:1.5;flex:1">Lade…</div>
     <div style="padding:12px 20px;border-top:1px solid #e2e8f0;display:flex;justify-content:flex-end;gap:8px">
       <button class="btn secondary" id="terms-pdf-btn" style="display:none;margin-right:auto" onclick="legalPrintDoc(_termsCurrentDoc)">Als PDF speichern</button>
-      <button class="btn secondary" id="terms-cancel-btn" onclick="_termsClose()">Abbrechen</button>
-      <button class="btn primary" id="terms-confirm-btn" onclick="_termsConfirm()">Akzeptieren</button>
+      <button class="btn secondary" onclick="_termsClose()">Schließen</button>
     </div>
   </div>
 </div>
 
 <script>
-// Anbindungsstatus aus dem Template — steuert, ob der Zertifikats-Ablauf
-// überhaupt bedienbar ist (siehe _renderCertSteps).
-// Brauchen die freigeschalteten Anbieter überhaupt eine Domänenverifizierung?
-// mailbox-validierte CAs (z.B. Certum) prüfen das Postfach selbst per
-// Bestätigungsmail — dort wäre der DNS-Eintrag reine Reibung. Konservativer
-// Startwert true, bis der Katalog geladen ist.
-var _DOMAIN_VALIDATION_NEEDED = true;
-function _applyDomainBoxVisibility() {
-  var box = document.getElementById('cert-domains-box');
-  if (!box) return;
-  // Zwei Bedingungen, beide notwendig:
-  //  1. Ohne Anbindung nimmt der Hub keinen Domain-Antrag entgegen
-  //     (certDomainRequest -> "Nicht registriert").
-  //  2. Ohne Anbindung steigt certLoadCatalog() früh aus, _DOMAIN_VALIDATION_
-  //     NEEDED behält den konservativen Startwert true — die Box erschiene
-  //     also selbst dann, wenn ausschliesslich mailbox-validierte Anbieter
-  //     freigeschaltet wären.
-  box.style.display = (_HUB_REGISTERED && _DOMAIN_VALIDATION_NEEDED) ? '' : 'none';
-}
 var _HUB_REGISTERED = {{ 'true' if hub_registered else 'false' }};
 // ── Anbindung (eine Registrierung) ───────────────────────────────────────────
 function _hubMsg(html, ok) { const el=document.getElementById('hub-result'); el.className='alert '+(ok?'success':'error'); el.innerHTML=html; el.hidden=false; el.style.display='block'; }
@@ -624,7 +424,7 @@ function hubEmailModeChanged(keep){
   info.innerHTML='<div class="alert error" style="margin:0;font-size:12px">'+fehlt
     +' Der Hub schickt Bestätigungs- und Zertifikatsmails von außerhalb des Tenants; ohne den Haken '
     +'„Verteilerliste nimmt auch Mail von außerhalb des Tenants an" weist Exchange sie ab. '
-    +'Einrichten: <a href="/settings#benachrichtigungen">Einstellungen → Benachrichtigungen &amp; Tagesbericht</a>. '
+    +'Einrichten: <a href="/settings#notif-dg-external">Einstellungen → Allgemein → Benachrichtigungen</a>. '
     +'<a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#hub-mails-an-die-verteilerliste" target="_blank" rel="noopener">Mehr dazu</a></div>';
   document.getElementById('hub-email-mode').value='manual';
   inp.style.display=''; if(inp.value===dg.email) inp.value='';
@@ -640,12 +440,12 @@ async function hubLoadConfig() { try { const d=await getJSON('/api/hub/config');
   const gw=document.getElementById('hub-gwid'); if(gw && d.gateway_id) gw.innerHTML='Diese Gateway-ID: <code>'+esc(d.gateway_id)+'</code>'+copyBtnHtml(d.gateway_id);
   if(d.claim_pending){ _startHubPoll(); }
   } catch(e){ ursache(e, 'settings_connect:485'); } }
+// Angaben für die Anbindung sichern; „Verbinden“ ruft das vor der Registrierung auf. → ok
 async function hubSaveConfig() {
-  return knopfAktion(klickKnopf(), '', async () => { const body={base_url:feldWert('hub-base'),email:feldWert('hub-email'),company:feldWert('hub-company'),name:feldWert('hub-name')};
-    const d=await postJSON('/api/hub/config',body);
-    _hubMsg(d.ok?'Anbindung gespeichert.':('Fehler: '+esc(errText(d))), d.ok);
-    wacheFertig('hub-config-btn', !!d.ok);
-  });
+  const d = await postJSON('/api/hub/config', {base_url: feldWert('hub-base'), email: feldWert('hub-email'),
+                                               company: feldWert('hub-company'), name: feldWert('hub-name')});
+  if (!d.ok) _hubMsg('Fehler: ' + esc(errText(d)), false);
+  return !!d.ok;
 }
 let _hubTimer=null;
 const HUB_POLL_SECS=5;   // Auto-Prüfung alle 5s, solange die Seite offen ist
@@ -799,7 +599,7 @@ function offeneAenderungAnzeigen(p){
   const hinweis = '<div style="margin-top:6px;font-size:11px;color:#92400e">'
     + 'Kommt nichts an und ist das Ziel eine Verteilerliste? Exchange lässt daran '
     + 'standardmäßig nur angemeldete Absender zu und weist alles andere ab. '
-    + 'Der Haken dafür steht unter <a href="/settings#benachrichtigungen">Einstellungen</a> bei den '
+    + 'Der Haken dafür steht unter <a href="/settings#notif-dg-external">Einstellungen</a> bei den '
     + 'Benachrichtigungen.</div>';
   document.getElementById('hub-konto-offen-text').innerHTML = text + hinweis;
   box.style.display='block';
@@ -870,56 +670,11 @@ async function kontoAdresseLaden(){
 document.addEventListener('DOMContentLoaded', hubLoadConfig);
 document.addEventListener('DOMContentLoaded', kontoAdresseLaden);
 
-// ── Zertifikatsbezug: kostenpflichtige Fähigkeit auf demselben Konto ─────────
-// Die Zustimmung zu den Nutzungsbedingungen ist der Antrag; der Hub schaltet
-// damit frei. Guthaben prüft erst die einzelne kostenpflichtige Bestellung
-// (seit Hub 0.24.151; vorher war es Voraussetzung der Freischaltung).
-function _certMsg(html, ok) { const el=document.getElementById('cert-msg'); el.className='alert '+(ok?'success':'error'); el.innerHTML=html; el.style.display='block'; }
-async function certOptOut() {
-  return knopfAktion(klickKnopf(), '', async () => { if(!confirm('Zertifikatsbezug für dieses Konto abbestellen? Verbleibendes Guthaben wird erstattet.'))return;
-    const d=await sendJSON('POST','/api/hub/cert/opt-out');
-    if(d.ok){_certMsg('Zertifikatsbezug abbestellt. Verbleibendes Guthaben wird erstattet.',true); certLoadEligibility();} else _certMsg('Fehler: '+esc(errText(d)),false);
-  });
-}
-let _termsVersion='1';
-let _termsViewOnly=false;
-async function _openTermsModal(viewOnly) {
-  _termsViewOnly = viewOnly;
-  const modal=document.getElementById('terms-modal'), txt=document.getElementById('terms-text');
-  const confirmBtn=document.getElementById('terms-confirm-btn'), cancelBtn=document.getElementById('terms-cancel-btn');
-  // Hier ist „Zertifikatsbezug" korrekt (Bedingungen der Zertifizierungsstelle).
-  document.getElementById('terms-modal-title').textContent = 'Nutzungsbedingungen — Zertifikatsbezug';
-  document.getElementById('terms-pdf-btn').style.display = 'none';   // kommt von /api/hub/cert/terms, nicht aus der Doc-Liste
-  confirmBtn.style.display = viewOnly ? 'none' : '';
-  cancelBtn.textContent = viewOnly ? 'Schließen' : 'Abbrechen';
-  laeuftZeigen(txt, 'Lade…'); modal.style.display='flex';
-  try {
-    const d=await getJSON('/api/hub/cert/terms');
-    laeuftZeigen(txt, null); txt.hidden=false; txt.classList.remove('fortschritt');
-    if(d.ok){ _setPlainReflow(txt, d.text); _termsVersion=d.version||'1'; }
-    else { txt.textContent='Nutzungsbedingungen konnten nicht geladen werden: '+errText(d); }
-  } catch(e){ laeuftZeigen(txt, null); txt.hidden=false; txt.classList.remove('fortschritt'); txt.textContent='Nutzungsbedingungen konnten nicht geladen werden.' + ursache(e, 'settings_connect:572'); }
-}
-async function certAcceptTerms() {
-  return knopfAktion(klickKnopf(), '', async () => { await _openTermsModal(false);
-  });
-}
-async function certViewTerms() {
-  return knopfAktion(klickKnopf(), '', async () => { await _openTermsModal(true);
-  });
-}
 // Verweis im Text auf eine Stelle dieser Seite: Fenster schließen, sonst verdeckt es das Ziel.
 document.addEventListener('click', function (e) {
   if (e.target.closest && e.target.closest('#terms-text a[href*="#"]')) _termsClose();
 });
 function _termsClose(){ document.getElementById('terms-modal').style.display='none'; }
-async function _termsConfirm() {
-  return knopfAktion(klickKnopf(), '', async () => {
-    _termsClose();
-    const d=await postJSON('/api/hub/cert/accept-terms',{version:_termsVersion});
-    if(d.ok){_certMsg('Nutzungsbedingungen akzeptiert — Antrag gestellt.',true); certLoadEligibility();} else _certMsg('Fehler: '+esc(errText(d)),false);
-  });
-}
 // ── Konto & Guthaben ────────────────────────────────────────────────────────
 // Eigener Abruf über /api/hub/billing/me statt über die Zertifikatsberechtigung:
 // wer nie ein Zertifikat bezieht, soll seinen Kontostand trotzdem sehen und
@@ -1185,38 +940,8 @@ async function acctRefund() {
   });
 }
 
-async function certLoadEligibility(manual) {
-  return knopfAktion(klickKnopf(), '', async () => {
-    const el=document.getElementById('cert-eligibility');
-    let d;
-    d = await getJSON('/api/hub/cert/eligibility');
-    if(d.abrufFehler){ el.textContent='Berechtigung konnte nicht geprüft werden ('+errText(d)+')'; return; }
-    _renderCertSteps(d);
-    _renderCertDomains(d);
-    if(d.ok){ el.innerHTML='<strong style="color:#166534">✓ Zertifikatsbezug aktiviert.</strong> '
-      +'Kontingent '+esc(d.used_this_month||0)+'/'+esc((d.monthly_limit>0)?d.monthly_limit:'∞')+' diesen Monat · Domains: '+esc((d.verified_domains||[]).join(', ')||'–'); }
-    else if(d.cert_issuing_enabled){ el.innerHTML='<strong style="color:#92400e">⚠ Freigeschaltet, aber noch nicht bezugsbereit:</strong> '+esc(d.reason||d.error||'unbekannt'); }
-    // Nicht freigeschaltet: Der Hub nennt den Weg (Zustimmung, Guthaben …). Das
-    // Kopfzeichen allein sagt nur „noch nicht aktiv“ — wer bestellen will, soll
-    // sehen, was fehlt.
-    else if(d.reason && !d.cert_issuing_enabled){ el.innerHTML='<strong style="color:#92400e">⚠ Noch nicht freigeschaltet:</strong> '+esc(d.reason); }
-    else { el.innerHTML=''; }
-    const optBtn=document.getElementById('cert-optout-btn'), optHint=document.getElementById('cert-optout-hint');
-    optBtn.style.display = d.cert_issuing_enabled ? 'inline-block' : 'none';
-    optHint.style.display = d.cert_issuing_enabled ? 'block' : 'none';
-    const badge=document.getElementById('cert-header-badge');
-    if(badge){
-      if(d.ok){ badge.className='conn-badge conn-ok'; badge.textContent='✓ Zertifikatsbezug aktiviert'; }
-      else if(d.cert_issuing_enabled){ badge.className='conn-badge conn-wait'; badge.textContent='⚠ freigeschaltet, Voraussetzung fehlt: '+(d.reason||'unbekannt'); }
-      else { badge.className='conn-badge conn-wait'; badge.textContent='⚠ noch nicht aktiv'+(d.reason?' — Voraussetzung unten':''); }
-    }
-    if(manual){ _certMsg('✓ Aktualisiert ('+ortsformat(new Date(), 'zeit')+')', true); }
-  });
-}
 
 // ── Automatische Guthabenaufladung ──────────────────────────────────────────
-// Eigener Escaper: esc() ist lokal in certLoadCatalog() deklariert und hier
-// nicht sichtbar.
 function _eur(c){ return (Number(c||0)/100).toFixed(2).replace('.', ',') + ' €'; }
 
 async function autoTopupLoad() {
@@ -1338,19 +1063,6 @@ async function autoTopupDisable(){
   });
 }
 
-function _renderCertDomains(d) {
-  _applyDomainBoxVisibility();
-  const list=document.getElementById('cert-domains-list');
-  if(!list) return;
-  const verified=d.verified_domains||[];
-  const pending=Object.entries(d.domain_verifications||{}).filter(([dom])=>!verified.includes(dom));
-  let html='';
-  verified.forEach(dm=>{ html+='<span class="conn-badge conn-ok" style="margin:0 6px 4px 0">✓ '+dm+'</span>'; });
-  pending.forEach(([dm,v])=>{ if(!v.verified) html+='<span class="conn-badge conn-wait" style="margin:0 6px 8px 0">⏳ '+dm+' (ausstehend — '+v.record_name+')'
-    +copyBtnHtml(v.record_name)
-    +' <button class="btn secondary btn-sm" style="margin-left:4px" onclick="certDomainVerify(\''+dm+'\')">Jetzt prüfen</button></span>'; });
-  list.innerHTML = html || '<span class="muted">Noch keine Domain verifiziert.</span>';
-}
 function _renderBillingSection(d) {
   const billBox=document.getElementById('acct-billing-box'), reqBox=document.getElementById('acct-invoice-request-box');
   if(!billBox || !reqBox) return;
@@ -1381,7 +1093,7 @@ function _renderBillingSection(d) {
         +'<summary>Abrechnungsdaten eingeben und beantragen</summary>'
         +'<div style="display:flex;flex-direction:column;gap:6px;max-width:420px;margin-top:8px">'
         +'<input type="text" id="inv-req-company" placeholder="Firma / Rechtsform *" style="font-size:13px" value="'+escAttr(d.billing_company)+'">'
-        +'<input type="text" id="inv-req-address" placeholder="Rechnungsadresse *" style="font-size:13px" value="'+escAttr(d.billing_address)+'">'
+        +'<input type="text" id="inv-req-address" placeholder="Rechnungsanschrift *" style="font-size:13px" value="'+escAttr(d.billing_address)+'">'
         +'<input type="text" id="inv-req-vat" placeholder="USt-IdNr (optional)" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-size:13px" value="'+escAttr(d.billing_vat)+'">'
         +'<input type="text" id="inv-req-contact" placeholder="Ansprechpartner *" style="font-size:13px" value="'+escAttr(d.billing_contact)+'">'
         +'<input type="text" id="inv-req-website" placeholder="Webseite (optional)" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-size:13px" value="'+escAttr(d.billing_website)+'">'
@@ -1442,161 +1154,13 @@ async function certSaveBilling() {
     if(d.ok) setTimeout(() => wacheNeuMessen('cert-billing-btn'), 400);
   });
 }
-async function certDomainRequest() {
-  return knopfAktion(klickKnopf(), '', async () => {
-    const domain=_domainAusFeld('cert-domain-input'); if(!domain) return;
-    const d=await postJSON('/api/hub/cert/domain/request',{domain});
-    if(!d.ok){ _certMsg('Fehler: '+esc(errText(d)),false); return; }
-    _pendingDomain=domain;
-    const rec=document.getElementById('cert-domain-record');
-    rec.style.display='block';
-    const extra=(d.additional_records||[]);
-    let html='Bitte folgende'+(extra.length?'n':'n')+' DNS-TXT-Eintr'+(extra.length?'äge':'ag')+' bei deinem Domain-Provider anlegen:<br><br>'
-      +'<strong>1. Hub-Verifikation</strong><br>'
-      +'Name: <code>'+esc(d.record_name)+'</code>'+copyBtnHtml(d.record_name)+'<br>'
-      +'Typ: <code>TXT</code><br>'
-      +'Wert: <code>'+esc(d.record_value)+'</code>'+copyBtnHtml(d.record_value);
-    extra.forEach((r,i)=>{
-      html+='<br><br><strong>'+(i+2)+'. CA-Prevalidierung'+(r.purpose?(' ('+esc(r.purpose)+')'):'')+'</strong><br>'
-        +'Name: <code>'+esc(r.record_name)+'</code>'+copyBtnHtml(r.record_name)+'<br>'
-        +'Typ: <code>'+esc(r.record_type||'TXT')+'</code><br>'
-        +'Wert: <code>'+esc(r.record_value)+'</code>'+copyBtnHtml(r.record_value)
-        +(r.hint?('<br><span class="hint">'+esc(r.hint)+'</span>'):'');
-    });
-    html+='<div style="margin-top:10px"><button class="btn secondary" onclick="certDomainVerify()">Jetzt prüfen</button></div>'
-      +'<p class="hint" style="margin:6px 0 0">DNS-Propagation kann einige Minuten dauern.'
-      +(extra.length?' Beide Einträge können in derselben DNS-Sitzung gesetzt werden.':'')+'</p>';
-    rec.innerHTML=html;
-  });
-}
-let _pendingDomain=null;
-async function certDomainVerify(domainArg) {
-  return knopfAktion(klickKnopf(), '', async () => {
-    const domain = domainArg || _pendingDomain;
-    if(!domain) return;
-    const d=await postJSON('/api/hub/cert/domain/verify',{domain});
-    if(d.ok){
-      let m='✓ Domain '+esc(domain)+' verifiziert.';
-      if(d.digicert==='validated') m+=' CA-Prevalidierung ebenfalls bestätigt.';
-      else if(d.digicert) m+=' CA-Prevalidierung: '+esc(d.digicert);
-      _certMsg(m,true);
-      const rec=document.getElementById('cert-domain-record'); if(rec) rec.style.display='none';
-      const inp=document.getElementById('cert-domain-input'); if(inp) inp.value='';
-      certLoadEligibility(); }
-    else { _certMsg('Noch nicht verifiziert ('+esc(domain)+'): '+esc(errText(d)),false); }
-  });
-}
-function _renderCertSteps(d) {
-  // Nur die Zustimmung zu den ZERTIFIKATSbedingungen. Guthaben, Automatik
-  // und Abrechnungsdaten stehen in der Karte „Konto & Guthaben" — sie
-  // gehoeren zum Konto, nicht zum Zertifikatsbezug. Wer nur Lizenzen kauft,
-  // soll dafuer nicht die Bedingungen eines Dienstes annehmen muessen, den er
-  // nicht nutzt.
-  const s1body = document.getElementById('cert-step1-body');
-  const termsOk = !!(d && d.terms_accepted);
-  if (termsOk) {
-    s1body.innerHTML = '<span style="color:#166534;font-weight:600">Akzeptiert'
-      + (d.terms_accepted_at ? (' am ' + esc(ortsdatum(d.terms_accepted_at))) : '') + '</span>'
-      + ' <button class="btn secondary btn-sm" style="margin-left:6px" onclick="certViewTerms()">Text ansehen</button>';
-    return;
-  }
-  if (!_HUB_REGISTERED) {
-    // Ohne Anbindung kann der Hub die Zustimmung gar nicht entgegennehmen
-    // (cert_accept_terms bricht mit "Nicht registriert" ab). Vorher sperren,
-    // statt den Nutzer den Dialog durchlaufen und am Ende scheitern zu lassen.
-    s1body.innerHTML = '<span class="muted">Erst nach dem Herstellen der Anbindung verf\u00fcgbar '
-      + '(Abschnitt \u201eAnbindung\u201c oben).</span>';
-    return;
-  }
-  s1body.innerHTML = '<button class="btn secondary" onclick="certAcceptTerms()">Nutzungsbedingungen akzeptieren</button>';
-}
 
-// ── Zertifikatsbezug: Berechtigung/Guthaben beim Laden prüfen ────────────────
-document.addEventListener('DOMContentLoaded', function(){ acctLoad(); certLoadEligibility(); licLoad(); certLoadCatalog(); });
+document.addEventListener('DOMContentLoaded', function(){ _initAdv('einstellungen'); acctLoad(); licLoad(); });
 // Erklärtexte auf zwei Zeilen kürzen. Nach den Ladefunktionen, damit auch
 // nachgerenderte Abschnitte erfasst werden; initHintClamps() überspringt
 // bereits behandelte Absätze (data-clamp), ein zweiter Lauf schadet also nicht.
 document.addEventListener('DOMContentLoaded', function(){ initHintClamps(); });
 
-// ── Anbieter-Katalog (dynamisch vom Hub) ─────────────────────────────────────
-function certKatalogStoerungZeigen(z) {
-  // Ort: dort, wo die Anbieterbox stünde — nicht als Seitenbanner. Wer nach
-  // Zertifizierungsstellen sucht, sieht die Erklärung an ihrer Stelle.
-  var box = document.getElementById('cert-katalog-stoerung');
-  if (!box) return;
-  var wann = z.fehler_zeit
-    ? ortsformat(new Date(z.fehler_zeit * 1000), 'beides')
-    : '';
-  var text = z.nie_geladen
-    ? 'Der Anbieterkatalog konnte <strong>noch nie</strong> abgerufen werden. '
-      + 'Solange das so ist, lassen sich keine Zertifikate bestellen — nicht, weil es '
-      + 'keine Zertifizierungsstellen gäbe, sondern weil die Liste fehlt.'
-    : 'Der Anbieterkatalog ist derzeit leer. Der letzte Abruf ist fehlgeschlagen; '
-      + 'angezeigt wird, was zuletzt bekannt war.';
-  if (z.fehler) {
-    text += '<br><span style="color:#b45309">Letzter Fehler'
-         + (wann ? ' (' + esc(wann) + ')' : '') + ': ' + esc(z.fehler) + '</span>';
-  }
-  text += '<br>Das Gateway versucht es selbsttätig erneut. Bleibt es dabei, '
-       + 'ist die Verbindung zur Betreiber-Gegenstelle zu prüfen.';
-  box.innerHTML = text;
-  box.style.display = '';
-}
-
-async function certLoadCatalog() {
-  try {
-    const d = await getJSON('/api/cert/catalog');
-    // Vorschau-Anbieter haben für Nicht-Betreiber available=false, sind aber
-    // bewusst SICHTBAR (Teaser mit Preis + „Vorschau"-Badge) — nur nicht bestellbar
-    // (der Hub gated die Bestellung). Daher: available!=false ODER preview.
-    const provs = (d.providers || []).filter(function(p){ return p.available !== false || p.preview; });
-    // Leere Liste ist zweideutig: „es gibt nichts" oder „Abruf gescheitert".
-    // Verschwände die Box in beiden Fällen wortlos, sähe ein gestörter Abruf
-    // aus wie eine Welt ohne Zertifizierungsstellen.
-    if (d.registered && !provs.length) certKatalogStoerungZeigen(d.zustand || {});
-    if (!d.registered || !provs.length) return;   // Box nur zeigen, wenn es etwas zu zeigen gibt
-    const disabled = d.disabled || [];
-    // Nur tatsächlich nutzbare Anbieter zählen: verfügbar UND nicht lokal abgewählt.
-    _DOMAIN_VALIDATION_NEEDED = provs.some(function(p){
-      return disabled.indexOf(p.id) < 0 && (p.validation || 'domain') !== 'mailbox';
-    });
-    // Hinweistext benennt die Anbieter, die den Nachweis verlangen — pauschal
-    // stimmt er nicht mehr, seit mailbox-validierte CAs ohne ihn auskommen.
-    var needing = provs.filter(function(p){
-      return disabled.indexOf(p.id) < 0 && (p.validation || 'domain') !== 'mailbox';
-    }).map(function(p){ return p.label || p.id; });
-    var hint = document.getElementById('cert-domains-hint');
-    if (hint && needing.length) {
-      hint.innerHTML = 'Erforderlich f\u00fcr: <strong>' + needing.map(function(x){ return esc(x); }).join('</strong>, <strong>')
-        + '</strong>. Mailbox-validierte Anbieter pr\u00fcfen das Postfach selbst per '
-        + 'Best\u00e4tigungsmail und ben\u00f6tigen keinen DNS-Eintrag.';
-    }
-    _applyDomainBoxVisibility();
-    function price(c){ return c > 0 ? (c/100).toFixed(2).replace('.', ',') + ' € zzgl. MwSt.' : '—'; }
-    document.getElementById('cert-catalog-tbody').innerHTML = provs.map(function(p){
-      const on = disabled.indexOf(p.id) === -1;
-      const dim = on ? '' : 'opacity:.5;';
-      return '<tr style="border-bottom:1px solid #f0f0f0;' + dim + '">'
-        + '<td style="padding:5px 8px;text-align:center"><input type="checkbox" '
-          + (on ? 'checked' : '') + ' onchange="certToggleProvider(\'' + escJsAttr(p.id) + '\', this.checked)"></td>'
-        + '<td style="padding:5px 8px;font-weight:600">' + esc(p.label || p.id)
-          + (p.preview ? ' <span style="background:#fef3c7;color:#92400e;font-weight:600;font-size:11px;padding:1px 6px;border-radius:6px;margin-left:4px">Vorschau</span>' : '')
-          + '</td>'
-        + '<td style="padding:5px 8px;color:#666">' + esc(p.description || '') + '</td>'
-        + '<td style="padding:5px 8px">' + (p.validity_months ? p.validity_months + ' Mon.' : '—') + '</td>'
-        + '<td style="padding:5px 8px;text-align:right">' + price(p.price_cents) + '</td>'
-        + '</tr>';
-    }).join('');
-    document.getElementById('cert-catalog-box').style.display = '';
-  } catch(e) { ursache(e, 'settings_connect:937'); /* Katalog nicht erreichbar — Box bleibt aus */ }
-}
-async function certToggleProvider(pid, enabled) {
-  const res = 'cert-catalog-result';
-  const d = await postJSON('/api/cert/catalog/toggle', {provider_id: pid, enabled: enabled});
-  showMsg(res, d.ok ? (enabled ? '✓ Anbieter aktiviert' : '✓ Anbieter ausgeblendet') : '✗ ' + errText(d), d.ok);
-  if (d.ok) certLoadCatalog();
-  setTimeout(function(){ laeuftZeigen(res, null); }, 3000);
-}
 
 // ── Fair-Use-Lizenz ──────────────────────────────────────────────────────────
 function _licMsg(text, ok) {
@@ -1991,17 +1555,12 @@ async function legalViewDoc(docId) {
     if (!d.ok) { alert('Dokument nicht verfügbar: ' + errText(d)); return; }
     const modal = document.getElementById('terms-modal');
     const txt = document.getElementById('terms-text');
-    const confirmBtn = document.getElementById('terms-confirm-btn');
-    const cancelBtn = document.getElementById('terms-cancel-btn');
-    // Überschrift = echter Dokumenttitel (aus der H1), nicht die feste
-    // „Zertifikatsbezug"-Zeile — die passte nur zum Zertifikats-Fluss.
+    // Überschrift = Dokumenttitel (aus der H1).
     document.getElementById('terms-modal-title').textContent =
       (d.title || d.label || 'Rechtstext') + ' · v' + (d.version || '');
     _termsCurrentDoc = docId;
     document.getElementById('terms-pdf-btn').style.display = '';
     _setMarkdown(txt, d.text);
-    confirmBtn.style.display = 'none';
-    cancelBtn.textContent = 'Schließen';
     modal.style.display = 'flex';
   });
 }
@@ -2057,7 +1616,7 @@ async function hubConnect() {
 }
 
 async function _doHubConnect() {
-  await hubSaveConfig();
+  if (!await hubSaveConfig()) return;
   document.getElementById('hub-result').className = 'fortschritt';   // neutral, nicht im Fehlerrot der Meldung
   laeuftZeigen('hub-result', 'Verbinde… Registrierung wird übermittelt.');
   const d = await sendJSON('POST', '/api/hub/register');
@@ -2092,8 +1651,8 @@ async function _doCertRequestInvoice() {
                      ['inv-req-address', body.billing_address],
                      ['inv-req-contact', body.billing_contact]])) return;
   const d = await postJSON('/api/hub/cert/request-invoice', body);
-  if (d.ok) { _certMsg('Antrag gestellt — EXO Signature HUB wurde benachrichtigt.', true); certLoadEligibility(); }
-  else { _certMsg('Fehler: ' + esc(errText(d)), false); }
+  if (d.ok) { _acctMsg('Antrag gestellt — EXO Signature HUB wurde benachrichtigt.', true); acctLoad(); }
+  else { _acctMsg('Fehler: ' + errText(d), false); }
 }
 
 </script>

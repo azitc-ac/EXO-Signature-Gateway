@@ -40,7 +40,7 @@ def test_verweis_klappt_die_erweiterten_einstellungen_auf(seite):  # noqa: F811
     assert not _sichtbar(pg, "intern-ohne-addin")
     pg.click("a[href='#interne-mails-erweitert']")
     pg.wait_for_function("document.getElementById('intern-ohne-addin').getClientRects().length > 0")
-    assert pg.is_checked("#adv-cb-sig")
+    assert pg.is_checked("#adv-cb-einstellungen")
     pg.context.close()
 
 

@@ -63,6 +63,7 @@ def test_fusszeile_mit_fassung_und_links(klient, pfad):
     assert ueber.PRODUKT in fuss and "Alexander Zarenko – IT Consulting" in fuss
     links = re.findall(r'<a href="([^"]+)" target="_blank" rel="noopener">([^<]+)</a>', fuss)
     assert [(t, u) for u, t in links] == ERWARTET, links
+    fuss = fuss.replace('<a href="/settings/betrieb#neuerungen" title="Was ist neu?">', "", 1)
     assert len(re.findall(r"<a\b", fuss)) == len(ERWARTET), "kein weiterer Link"
     assert "mailto:" not in fuss and "@" not in fuss
     assert '<img src="/static/azitc-logo.svg"' in fuss

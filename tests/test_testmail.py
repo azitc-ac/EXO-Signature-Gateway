@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "app"))
 VORLAGEN = Path(__file__).resolve().parent.parent / "app" / "webui" / "templates"
 
 
-@pytest.mark.parametrize("seite", ["setup.html", "advanced.html"])
+@pytest.mark.parametrize("seite", ["setup.html", "betrieb.html"])
 def test_beide_seiten_nutzen_den_baustein(seite):
     text = (VORLAGEN / seite).read_text(encoding="utf-8")
     assert '{% from "_testmail.html" import testmail %}' in text

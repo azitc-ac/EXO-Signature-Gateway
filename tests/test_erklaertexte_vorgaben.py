@@ -49,13 +49,13 @@ DOKUMENTE = WURZEL
 # der Eintrag auf und wird mitgepflegt — statt still auf eine Stelle zu zeigen,
 # die es nicht mehr gibt.
 ZUSAGEN = [
-    ("advanced.html", "EXO_PORT",
+    ("_mailfluss_zustellwege.html", "EXO_PORT",
      "Vorgabe <code>25</code>", 25),
-    ("advanced.html", "SMTP_SUBMIT_HOST",
+    ("_mailfluss_zustellwege.html", "SMTP_SUBMIT_HOST",
      "Vorgabe <code>smtp.office365.com</code>", "smtp.office365.com"),
-    ("advanced.html", "SMTP_SUBMIT_PORT",
+    ("_mailfluss_zustellwege.html", "SMTP_SUBMIT_PORT",
      "Vorgabe <code>587</code>", 587),
-    ("advanced.html", "GRAPH_SMTP_FALLBACK",
+    ("_mailfluss_zustellwege.html", "GRAPH_SMTP_FALLBACK",
      "Standardmäßig <strong>aus</strong>", False),
     ("settings_smime.html", "SMIME_SIGNING_ENABLED",
      "Standard: eingeschaltet", True),
@@ -74,7 +74,7 @@ ZUSAGEN = [
     # etwas anderes an, als daneben behauptet wird.
     ("settings_smime.html", "SMIME_TAG_POSITION",
      "Vorne (Standard)", "prepend"),
-    ("advanced.html", "GRAPH_MIXED_FORK_MODE",
+    ("_mailfluss_zustellwege.html", "GRAPH_MIXED_FORK_MODE",
      "Vollständige Empfängerliste (Standard, empfohlen)", "send_to_all"),
     ("setup.html", "REINJECT_MODE",
      "{% call modus_karte('smtp', 'SMTP Port 25', 'ein eigenes Netz oder einen Server mit offenem Port 25 hast (Standard)'", "smtp"),

@@ -439,12 +439,12 @@ def test_bestand_der_organisationen_nicht_ueber_die_einstellungen_aenderbar(zwei
 
 
 def test_seite_zeigt_die_gewaehlte_organisation_ohne_kennwort(zwei, seite):
-    a, b = seite.get("/settings").text, seite.get(f"/settings?org={zwei.b}").text
+    a, b = seite.get("/settings/exchange-lokal").text, seite.get(f"/settings/exchange-lokal?org={zwei.b}").text
     assert f'value="{URL["A"]}"' in a and f'value="{URL["B"]}"' in b and f'value="{URL["A"]}"' not in b
     for t in (a, b):
         assert "kennwort-A" not in t and "kennwort-B" not in t and 'id="ews-org"' in t
     assert "ews-org-weg-btn\" type" in b and "ews-org-weg-btn\" type" not in a, "die erste lässt sich nicht entfernen"
-    assert seite.get("/settings?org=99").status_code == 200
+    assert seite.get("/settings/exchange-lokal?org=99").status_code == 200
 
 
 def test_seite_mit_einer_organisation_ohne_auswahl(welt, monkeypatch):
@@ -454,7 +454,7 @@ def test_seite_mit_einer_organisation_ohne_auswahl(welt, monkeypatch):
     monkeypatch.setattr(exo_mailboxes, "list_mailboxes", lambda force=False: [])
     app.dependency_overrides[_check_auth] = app.dependency_overrides[_require_admin] = lambda: "admin"
     try:
-        t = TestClient(app).get("/settings").text
+        t = TestClient(app).get("/settings/exchange-lokal").text
     finally:
         app.dependency_overrides.clear()
     assert 'id="ews-org"' not in t and 'id="ews-org-neu"' in t

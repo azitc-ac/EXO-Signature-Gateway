@@ -2,7 +2,7 @@
   Schalter „Erweiterte Einstellungen" für eine ganze Seite.
 
   Aufruf:
-      {% with adv_id = "smime" %}{% include "_erweitert_schalter.html" %}{% endwith %}
+      {% with adv_id = "einstellungen" %}{% include "_erweitert_schalter.html" %}{% endwith %}
 
   `adv_id` benennt den Bereich; alles mit `data-adv="<adv_id>"` folgt dem
   Schalter. Die Fassung von `_initAdv`/`_toggleAdv` steht in `common.js`.
@@ -12,14 +12,17 @@
   Einstellung — und schöbe dort zugleich die Überschrift nach unten, was auf
   schmalen Schirmen als leerer Streifen erscheint.
 
-  In `settings.html` bleibt ein zweiter, ANDERER Schalter im Kopf der Karte
-  „Benachrichtigungen & Tagesbericht". Der ist kartenbezogen und gehört genau
-  dorthin — gleiche Beschriftung, andere Aufgabe.
+  Alle Seiten benutzen denselben Bereich „einstellungen“: common.js merkt den Stand je
+  Bereich, deshalb gilt der Schalter, einmal eingeschaltet, überall.
+
+  `adv_abweichend` (optional, aus der Route: `einstellungen_register.abweichend()`):
+  Zahl der verborgenen Einstellungen, die nicht auf der Vorgabe stehen.
 #}
 <div class="erweitert-schalter">
   <label>
     <input type="checkbox" id="adv-cb-{{ adv_id }}"
            onchange="_toggleAdv({{ adv_id|tojson|forceescape }}, this.checked)">
     Erweiterte Einstellungen
-  </label>
+  </label>{% if adv_abweichend %}
+  <span class="hint" style="margin-left:8px" title="Hinter dem Schalter stehen Einstellungen, die nicht dem Standard entsprechen.">{{ adv_abweichend }} abweichend</span>{% endif %}
 </div>

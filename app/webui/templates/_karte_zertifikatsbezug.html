@@ -1,0 +1,473 @@
+{# Einbindbare Karten „Zertifikatsbezug“ und „DigiCert-Direktanbindung“ samt Dialog und Skript.
+   Kontext: `s`, `hub_registered`, `hub_cert_registered`. #}
+<div class="settings-card" id="zertifikatskatalog" style="margin-bottom:18px">
+  <h2 style="margin-top:0">Zertifikatsbezug
+    <span class="muted" style="font-size:13px;font-weight:400">— kostenpflichtig</span>
+    {% if hub_cert_registered %}<span class="conn-badge conn-wait" id="cert-header-badge">Prüfe Berechtigung…</span>
+    {% else %}<span class="conn-badge conn-wait" id="cert-header-badge">⚠ Anbindung ausstehend</span>{% endif %}
+  </h2>
+  <p class="hint" style="margin-bottom:12px">
+      S/MIME-Zertifikate über EXO Signature HUB beziehen — mit deiner Anbindung unter Einstellungen → Lizenz &amp; Konto. Der private Schlüssel wird lokal erzeugt und verlässt das Gateway nie. Zertifizierungsstellen und Preise kommen vom HUB; gewählt wird pro Postfach im Hauptmenü S/MIME. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#zertifikatsbezug-über-den-hub" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
+
+  <div id="sec-managed-fields">
+    <div id="cert-katalog-stoerung" style="display:none;margin-bottom:12px;font-size:13px;
+         color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;
+         padding:9px 12px;line-height:1.55"></div>
+    <div id="cert-catalog-box" class="info-box" style="display:none;margin-bottom:12px">
+      <strong>Verfügbare Zertifizierungsstellen</strong>
+      <p class="hint" style="margin:2px 0 8px">
+        Kommen dynamisch vom HUB (Anbieter, Laufzeit, Preis) — die Auswahl triffst du pro
+        Postfach im Hauptmenü S/MIME. Alle Preise netto zzgl. MwSt. Über die Spalte <em>Aktiv</em>
+        blendest du einzelne Anbieter aus, die dann nicht mehr zur Auswahl stehen.
+      </p>
+      <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:13px;min-width:520px">
+          <thead><tr style="border-bottom:2px solid #e2e8f0">
+            <th style="text-align:center;padding:5px 8px;color:#555;width:50px">Aktiv</th>
+            <th style="text-align:left;padding:5px 8px;color:#555">Anbieter</th>
+            <th style="text-align:left;padding:5px 8px;color:#555">Beschreibung</th>
+            <th style="text-align:left;padding:5px 8px;color:#555;width:80px">Laufzeit</th>
+            <th style="text-align:right;padding:5px 8px;color:#555;width:130px">Preis/Zertifikat</th>
+          </tr></thead>
+          <tbody id="cert-catalog-tbody"></tbody>
+        </table>
+      </div>
+      <span id="cert-catalog-result" class="fortschritt" hidden></span>
+    </div>
+    <div class="info-box" style="margin-bottom:12px">
+      <strong>Nutzungsbedingungen für den Zertifikatsbezug</strong>
+      <p class="hint" style="margin:2px 0 8px">
+        Sie gelten nur für den Zertifikatsbezug; die Zustimmung ist zugleich der Antrag.
+        <strong>Für Guthaben und Lizenzen sind sie nicht erforderlich</strong> — dafür
+        genügen die Bedingungen, denen du bei der Anbindung zugestimmt hast.
+      </p>
+      <div id="cert-step1-body"><button class="btn secondary" onclick="certAcceptTerms()">Nutzungsbedingungen akzeptieren</button></div>
+    </div>
+
+    <div class="info-box" id="cert-domains-box" style="margin-bottom:12px">
+      <strong>Verifizierte Domains</strong>
+      <p class="hint" id="cert-domains-hint" style="margin:2px 0 8px">
+        Für manche Zertifizierungsstellen musst du die Kontrolle über die Domain per
+        DNS-TXT-Eintrag nachweisen.
+      </p>
+      <div id="cert-domains-list" style="margin-bottom:10px"></div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <input type="text" id="cert-domain-input" aria-label="Domain" placeholder="example.com" style="width:200px;font-size:13px" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <button class="btn secondary" onclick="certDomainRequest()">TXT-Eintrag anfordern</button>
+      </div>
+      <div id="cert-domain-record" style="display:none;margin-top:10px;padding:10px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px"></div>
+    </div>
+
+    <div id="cert-eligibility" class="hint" style="margin:0 0 10px"></div>
+    <div class="actions" style="margin-bottom:6px">
+      <button class="btn secondary" onclick="certLoadEligibility(true)">Aktualisieren</button>
+      <button class="btn danger" id="cert-optout-btn" style="display:none" onclick="certOptOut()">Zertifikatsbezug abbestellen</button>
+    </div>
+    <p class="hint" id="cert-optout-hint" style="display:none;margin:0">
+      Bei Abbestellung erstatten wir dir dein verbleibendes Guthaben.
+    </p>
+    <div id="cert-msg" style="display:none;margin-top:10px"></div>
+  </div>
+
+</div>
+
+<!-- Bedingungen des Zertifikatsbezugs lesen und annehmen -->
+<div id="cert-terms-modal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:1000;align-items:center;justify-content:center">
+  <div class="dlg-card" style="max-width:560px;width:92%;max-height:80vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3)">
+    <div style="padding:16px 20px;border-bottom:1px solid #e2e8f0">
+      <strong>Nutzungsbedingungen — Zertifikatsbezug</strong>
+    </div>
+    <div id="cert-terms-text" class="legal-view" style="padding:16px 20px;overflow-y:auto;font-size:13px;line-height:1.5;flex:1">Lade…</div>
+    <div style="padding:12px 20px;border-top:1px solid #e2e8f0;display:flex;justify-content:flex-end;gap:8px">
+      <button class="btn secondary" id="cert-terms-cancel-btn" onclick="_certTermsClose()">Abbrechen</button>
+      <button class="btn primary" id="cert-terms-confirm-btn" onclick="_certTermsConfirm()">Akzeptieren</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var _CERT_ANBINDUNG = {{ 'true' if hub_registered else 'false' }};
+// Brauchen die freigeschalteten Anbieter überhaupt eine Domänenverifizierung?
+// mailbox-validierte CAs (z.B. Certum) prüfen das Postfach selbst per
+// Bestätigungsmail — dort wäre der DNS-Eintrag reine Reibung. Konservativer
+// Startwert true, bis der Katalog geladen ist.
+var _DOMAIN_VALIDATION_NEEDED = true;
+function _applyDomainBoxVisibility() {
+  var box = document.getElementById('cert-domains-box');
+  if (!box) return;
+  // Zwei Bedingungen, beide notwendig:
+  //  1. Ohne Anbindung nimmt der Hub keinen Domain-Antrag entgegen
+  //     (certDomainRequest -> "Nicht registriert").
+  //  2. Ohne Anbindung steigt certLoadCatalog() früh aus, _DOMAIN_VALIDATION_
+  //     NEEDED behält den konservativen Startwert true — die Box erschiene
+  //     also selbst dann, wenn ausschliesslich mailbox-validierte Anbieter
+  //     freigeschaltet wären.
+  box.style.display = (_CERT_ANBINDUNG && _DOMAIN_VALIDATION_NEEDED) ? '' : 'none';
+}
+
+// Domäne aus einem Eingabefeld: klein geschrieben, mit Punkt — sonst Meldung
+// am Feld und null.
+function _domainAusFeld(id){
+  const domain=feldWert(id).toLowerCase();
+  fieldClear(id);
+  if(!domain||!domain.includes('.')){ fieldMsg(id,'Gültige Domain erforderlich (z.B. example.com).',false); return null; }
+  return domain;
+}
+
+// ── Zertifikatsbezug: kostenpflichtige Fähigkeit auf demselben Konto ─────────
+// Die Zustimmung zu den Nutzungsbedingungen ist der Antrag; der Hub schaltet
+// damit frei. Guthaben prüft erst die einzelne kostenpflichtige Bestellung
+// (seit Hub 0.24.151; vorher war es Voraussetzung der Freischaltung).
+function _certMsg(html, ok) { const el=document.getElementById('cert-msg'); el.className='alert '+(ok?'success':'error'); el.innerHTML=html; el.style.display='block'; }
+async function certOptOut() {
+  return knopfAktion(klickKnopf(), '', async () => { if(!confirm('Zertifikatsbezug für dieses Konto abbestellen? Verbleibendes Guthaben wird erstattet.'))return;
+    const d=await sendJSON('POST','/api/hub/cert/opt-out');
+    if(d.ok){_certMsg('Zertifikatsbezug abbestellt. Verbleibendes Guthaben wird erstattet.',true); certLoadEligibility();} else _certMsg('Fehler: '+esc(errText(d)),false);
+  });
+}
+let _certTermsVersion='1';
+async function _certTermsOeffnen(viewOnly) {
+  const modal=document.getElementById('cert-terms-modal'), txt=document.getElementById('cert-terms-text');
+  const confirmBtn=document.getElementById('cert-terms-confirm-btn'), cancelBtn=document.getElementById('cert-terms-cancel-btn');
+  confirmBtn.style.display = viewOnly ? 'none' : '';
+  cancelBtn.textContent = viewOnly ? 'Schließen' : 'Abbrechen';
+  laeuftZeigen(txt, 'Lade…'); modal.style.display='flex';
+  try {
+    const d=await getJSON('/api/hub/cert/terms');
+    laeuftZeigen(txt, null); txt.hidden=false; txt.classList.remove('fortschritt');
+    if(d.ok){ _setPlainReflow(txt, d.text); _certTermsVersion=d.version||'1'; }
+    else { txt.textContent='Nutzungsbedingungen konnten nicht geladen werden: '+errText(d); }
+  } catch(e){ laeuftZeigen(txt, null); txt.hidden=false; txt.classList.remove('fortschritt'); txt.textContent='Nutzungsbedingungen konnten nicht geladen werden.' + ursache(e, 'settings_connect:572'); }
+}
+async function certAcceptTerms() {
+  return knopfAktion(klickKnopf(), '', async () => { await _certTermsOeffnen(false);
+  });
+}
+async function certViewTerms() {
+  return knopfAktion(klickKnopf(), '', async () => { await _certTermsOeffnen(true);
+  });
+}
+// Verweis im Text auf eine Stelle dieser Seite: Fenster schließen, sonst verdeckt es das Ziel.
+document.addEventListener('click', function (e) {
+  if (e.target.closest && e.target.closest('#cert-terms-text a[href*="#"]')) _certTermsClose();
+});
+function _certTermsClose(){ document.getElementById('cert-terms-modal').style.display='none'; }
+async function _certTermsConfirm() {
+  return knopfAktion(klickKnopf(), '', async () => {
+    _certTermsClose();
+    const d=await postJSON('/api/hub/cert/accept-terms',{version:_certTermsVersion});
+    if(d.ok){_certMsg('Nutzungsbedingungen akzeptiert — Antrag gestellt.',true); certLoadEligibility();} else _certMsg('Fehler: '+esc(errText(d)),false);
+  });
+}
+
+async function certLoadEligibility(manual) {
+  return knopfAktion(klickKnopf(), '', async () => {
+    const el=document.getElementById('cert-eligibility');
+    let d;
+    d = await getJSON('/api/hub/cert/eligibility');
+    if(d.abrufFehler){ el.textContent='Berechtigung konnte nicht geprüft werden ('+errText(d)+')'; return; }
+    _renderCertSteps(d);
+    _renderCertDomains(d);
+    if(d.ok){ el.innerHTML='<strong style="color:#166534">✓ Zertifikatsbezug aktiviert.</strong> '
+      +'Kontingent '+esc(d.used_this_month||0)+'/'+esc((d.monthly_limit>0)?d.monthly_limit:'∞')+' diesen Monat · Domains: '+esc((d.verified_domains||[]).join(', ')||'–'); }
+    else if(d.cert_issuing_enabled){ el.innerHTML='<strong style="color:#92400e">⚠ Freigeschaltet, aber noch nicht bezugsbereit:</strong> '+esc(d.reason||d.error||'unbekannt'); }
+    // Nicht freigeschaltet: Der Hub nennt den Weg (Zustimmung, Guthaben …). Das
+    // Kopfzeichen allein sagt nur „noch nicht aktiv“ — wer bestellen will, soll
+    // sehen, was fehlt.
+    else if(d.reason && !d.cert_issuing_enabled){ el.innerHTML='<strong style="color:#92400e">⚠ Noch nicht freigeschaltet:</strong> '+esc(d.reason); }
+    else { el.innerHTML=''; }
+    const optBtn=document.getElementById('cert-optout-btn'), optHint=document.getElementById('cert-optout-hint');
+    optBtn.style.display = d.cert_issuing_enabled ? 'inline-block' : 'none';
+    optHint.style.display = d.cert_issuing_enabled ? 'block' : 'none';
+    const badge=document.getElementById('cert-header-badge');
+    if(badge){
+      if(d.ok){ badge.className='conn-badge conn-ok'; badge.textContent='✓ Zertifikatsbezug aktiviert'; }
+      else if(d.cert_issuing_enabled){ badge.className='conn-badge conn-wait'; badge.textContent='⚠ freigeschaltet, Voraussetzung fehlt: '+(d.reason||'unbekannt'); }
+      else { badge.className='conn-badge conn-wait'; badge.textContent='⚠ noch nicht aktiv'+(d.reason?' — Voraussetzung unten':''); }
+    }
+    if(manual){ _certMsg('✓ Aktualisiert ('+ortsformat(new Date(), 'zeit')+')', true); }
+  });
+}
+
+function _renderCertDomains(d) {
+  _applyDomainBoxVisibility();
+  const list=document.getElementById('cert-domains-list');
+  if(!list) return;
+  const verified=d.verified_domains||[];
+  const pending=Object.entries(d.domain_verifications||{}).filter(([dom])=>!verified.includes(dom));
+  let html='';
+  verified.forEach(dm=>{ html+='<span class="conn-badge conn-ok" style="margin:0 6px 4px 0">✓ '+dm+'</span>'; });
+  pending.forEach(([dm,v])=>{ if(!v.verified) html+='<span class="conn-badge conn-wait" style="margin:0 6px 8px 0">⏳ '+dm+' (ausstehend — '+v.record_name+')'
+    +copyBtnHtml(v.record_name)
+    +' <button class="btn secondary btn-sm" style="margin-left:4px" onclick="certDomainVerify(\''+dm+'\')">Jetzt prüfen</button></span>'; });
+  list.innerHTML = html || '<span class="muted">Noch keine Domain verifiziert.</span>';
+}
+
+async function certDomainRequest() {
+  return knopfAktion(klickKnopf(), '', async () => {
+    const domain=_domainAusFeld('cert-domain-input'); if(!domain) return;
+    const d=await postJSON('/api/hub/cert/domain/request',{domain});
+    if(!d.ok){ _certMsg('Fehler: '+esc(errText(d)),false); return; }
+    _pendingDomain=domain;
+    const rec=document.getElementById('cert-domain-record');
+    rec.style.display='block';
+    const extra=(d.additional_records||[]);
+    let html='Bitte folgende'+(extra.length?'n':'n')+' DNS-TXT-Eintr'+(extra.length?'äge':'ag')+' bei deinem Domain-Provider anlegen:<br><br>'
+      +'<strong>1. Hub-Verifikation</strong><br>'
+      +'Name: <code>'+esc(d.record_name)+'</code>'+copyBtnHtml(d.record_name)+'<br>'
+      +'Typ: <code>TXT</code><br>'
+      +'Wert: <code>'+esc(d.record_value)+'</code>'+copyBtnHtml(d.record_value);
+    extra.forEach((r,i)=>{
+      html+='<br><br><strong>'+(i+2)+'. CA-Prevalidierung'+(r.purpose?(' ('+esc(r.purpose)+')'):'')+'</strong><br>'
+        +'Name: <code>'+esc(r.record_name)+'</code>'+copyBtnHtml(r.record_name)+'<br>'
+        +'Typ: <code>'+esc(r.record_type||'TXT')+'</code><br>'
+        +'Wert: <code>'+esc(r.record_value)+'</code>'+copyBtnHtml(r.record_value)
+        +(r.hint?('<br><span class="hint">'+esc(r.hint)+'</span>'):'');
+    });
+    html+='<div style="margin-top:10px"><button class="btn secondary" onclick="certDomainVerify()">Jetzt prüfen</button></div>'
+      +'<p class="hint" style="margin:6px 0 0">DNS-Propagation kann einige Minuten dauern.'
+      +(extra.length?' Beide Einträge können in derselben DNS-Sitzung gesetzt werden.':'')+'</p>';
+    rec.innerHTML=html;
+  });
+}
+let _pendingDomain=null;
+async function certDomainVerify(domainArg) {
+  return knopfAktion(klickKnopf(), '', async () => {
+    const domain = domainArg || _pendingDomain;
+    if(!domain) return;
+    const d=await postJSON('/api/hub/cert/domain/verify',{domain});
+    if(d.ok){
+      let m='✓ Domain '+esc(domain)+' verifiziert.';
+      if(d.digicert==='validated') m+=' CA-Prevalidierung ebenfalls bestätigt.';
+      else if(d.digicert) m+=' CA-Prevalidierung: '+esc(d.digicert);
+      _certMsg(m,true);
+      const rec=document.getElementById('cert-domain-record'); if(rec) rec.style.display='none';
+      const inp=document.getElementById('cert-domain-input'); if(inp) inp.value='';
+      certLoadEligibility(); }
+    else { _certMsg('Noch nicht verifiziert ('+esc(domain)+'): '+esc(errText(d)),false); }
+  });
+}
+function _renderCertSteps(d) {
+  // Nur die Zustimmung zu den ZERTIFIKATSbedingungen; Guthaben und Abrechnungsdaten
+  // gehören zum Konto (Einstellungen → Lizenz & Konto).
+  const s1body = document.getElementById('cert-step1-body');
+  const termsOk = !!(d && d.terms_accepted);
+  if (termsOk) {
+    s1body.innerHTML = '<span style="color:#166534;font-weight:600">Akzeptiert'
+      + (d.terms_accepted_at ? (' am ' + esc(ortsdatum(d.terms_accepted_at))) : '') + '</span>'
+      + ' <button class="btn secondary btn-sm" style="margin-left:6px" onclick="certViewTerms()">Text ansehen</button>';
+    return;
+  }
+  if (!_CERT_ANBINDUNG) {
+    // Ohne Anbindung kann der Hub die Zustimmung gar nicht entgegennehmen
+    // (cert_accept_terms bricht mit "Nicht registriert" ab). Vorher sperren,
+    // statt den Nutzer den Dialog durchlaufen und am Ende scheitern zu lassen.
+    s1body.innerHTML = '<span class="muted">Dafür braucht das Gateway eine Anbindung: '
+      + '<a href="/settings/connect#anbindung">Einstellungen → Lizenz &amp; Konto</a>.</span>';
+    return;
+  }
+  s1body.innerHTML = '<button class="btn secondary" onclick="certAcceptTerms()">Nutzungsbedingungen akzeptieren</button>';
+}
+
+// ── Anbieter-Katalog (dynamisch vom Hub) ─────────────────────────────────────
+function certKatalogStoerungZeigen(z) {
+  // Ort: dort, wo die Anbieterbox stünde — nicht als Seitenbanner. Wer nach
+  // Zertifizierungsstellen sucht, sieht die Erklärung an ihrer Stelle.
+  var box = document.getElementById('cert-katalog-stoerung');
+  if (!box) return;
+  var wann = z.fehler_zeit
+    ? ortsformat(new Date(z.fehler_zeit * 1000), 'beides')
+    : '';
+  var text = z.nie_geladen
+    ? 'Der Anbieterkatalog konnte <strong>noch nie</strong> abgerufen werden. '
+      + 'Solange das so ist, lassen sich keine Zertifikate bestellen — nicht, weil es '
+      + 'keine Zertifizierungsstellen gäbe, sondern weil die Liste fehlt.'
+    : 'Der Anbieterkatalog ist derzeit leer. Der letzte Abruf ist fehlgeschlagen; '
+      + 'angezeigt wird, was zuletzt bekannt war.';
+  if (z.fehler) {
+    text += '<br><span style="color:#b45309">Letzter Fehler'
+         + (wann ? ' (' + esc(wann) + ')' : '') + ': ' + esc(z.fehler) + '</span>';
+  }
+  text += '<br>Das Gateway versucht es selbsttätig erneut. Bleibt es dabei, '
+       + 'ist die Verbindung zur Betreiber-Gegenstelle zu prüfen.';
+  box.innerHTML = text;
+  box.style.display = '';
+}
+
+async function certLoadCatalog() {
+  try {
+    const d = await getJSON('/api/cert/catalog');
+    // Vorschau-Anbieter haben für Nicht-Betreiber available=false, sind aber
+    // bewusst SICHTBAR (Teaser mit Preis + „Vorschau"-Badge) — nur nicht bestellbar
+    // (der Hub gated die Bestellung). Daher: available!=false ODER preview.
+    const provs = (d.providers || []).filter(function(p){ return p.available !== false || p.preview; });
+    // Leere Liste ist zweideutig: „es gibt nichts" oder „Abruf gescheitert".
+    // Verschwände die Box in beiden Fällen wortlos, sähe ein gestörter Abruf
+    // aus wie eine Welt ohne Zertifizierungsstellen.
+    if (d.registered && !provs.length) certKatalogStoerungZeigen(d.zustand || {});
+    if (!d.registered || !provs.length) return;   // Box nur zeigen, wenn es etwas zu zeigen gibt
+    const disabled = d.disabled || [];
+    // Nur tatsächlich nutzbare Anbieter zählen: verfügbar UND nicht lokal abgewählt.
+    _DOMAIN_VALIDATION_NEEDED = provs.some(function(p){
+      return disabled.indexOf(p.id) < 0 && (p.validation || 'domain') !== 'mailbox';
+    });
+    // Hinweistext benennt die Anbieter, die den Nachweis verlangen — pauschal
+    // stimmt er nicht mehr, seit mailbox-validierte CAs ohne ihn auskommen.
+    var needing = provs.filter(function(p){
+      return disabled.indexOf(p.id) < 0 && (p.validation || 'domain') !== 'mailbox';
+    }).map(function(p){ return p.label || p.id; });
+    var hint = document.getElementById('cert-domains-hint');
+    if (hint && needing.length) {
+      hint.innerHTML = 'Erforderlich f\u00fcr: <strong>' + needing.map(function(x){ return esc(x); }).join('</strong>, <strong>')
+        + '</strong>. Mailbox-validierte Anbieter pr\u00fcfen das Postfach selbst per '
+        + 'Best\u00e4tigungsmail und ben\u00f6tigen keinen DNS-Eintrag.';
+    }
+    _applyDomainBoxVisibility();
+    function price(c){ return c > 0 ? (c/100).toFixed(2).replace('.', ',') + ' € zzgl. MwSt.' : '—'; }
+    document.getElementById('cert-catalog-tbody').innerHTML = provs.map(function(p){
+      const on = disabled.indexOf(p.id) === -1;
+      const dim = on ? '' : 'opacity:.5;';
+      return '<tr style="border-bottom:1px solid #f0f0f0;' + dim + '">'
+        + '<td style="padding:5px 8px;text-align:center"><input type="checkbox" '
+          + (on ? 'checked' : '') + ' onchange="certToggleProvider(\'' + escJsAttr(p.id) + '\', this.checked)"></td>'
+        + '<td style="padding:5px 8px;font-weight:600">' + esc(p.label || p.id)
+          + (p.preview ? ' <span style="background:#fef3c7;color:#92400e;font-weight:600;font-size:11px;padding:1px 6px;border-radius:6px;margin-left:4px">Vorschau</span>' : '')
+          + '</td>'
+        + '<td style="padding:5px 8px;color:#666">' + esc(p.description || '') + '</td>'
+        + '<td style="padding:5px 8px">' + (p.validity_months ? p.validity_months + ' Mon.' : '—') + '</td>'
+        + '<td style="padding:5px 8px;text-align:right">' + price(p.price_cents) + '</td>'
+        + '</tr>';
+    }).join('');
+    document.getElementById('cert-catalog-box').style.display = '';
+  } catch(e) { ursache(e, 'settings_connect:937'); /* Katalog nicht erreichbar — Box bleibt aus */ }
+}
+async function certToggleProvider(pid, enabled) {
+  const res = 'cert-catalog-result';
+  const d = await postJSON('/api/cert/catalog/toggle', {provider_id: pid, enabled: enabled});
+  showMsg(res, d.ok ? (enabled ? '✓ Anbieter aktiviert' : '✓ Anbieter ausgeblendet') : '✗ ' + errText(d), d.ok);
+  if (d.ok) certLoadCatalog();
+  setTimeout(function(){ laeuftZeigen(res, null); }, 3000);
+}
+
+document.addEventListener('DOMContentLoaded', function(){ certLoadEligibility(); certLoadCatalog(); });
+</script>
+
+<!-- ── DigiCert-Direktanbindung (eigenes CertCentral-Konto) ───────────────── -->
+<div class="settings-card" id="digicert"{% if not s.DIGICERT_API_KEY %} data-adv="einstellungen"{% endif %} style="margin-bottom:18px{% if not s.DIGICERT_API_KEY %};display:none{% endif %}">
+  <h2 style="margin-top:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px">DigiCert-Direktanbindung
+    <span class="muted" style="font-size:13px;font-weight:400">— eigenes CertCentral-Konto (optional)</span>
+    <span class="conn-badge conn-wait" id="dc-badge" style="display:none"></span>
+  </h2>
+  <p class="hint" id="dc-eingefroren" style="margin-bottom:8px">Eingefroren: Es kommen keine neuen Funktionen dazu; Fehler- und Sicherheitskorrekturen bleiben.</p>
+  <p class="hint" style="margin-bottom:12px">
+      Alternative zum Bezug über den HUB: Mit deinem eigenen DigiCert-CertCentral-Konto hinterlegst du hier den API-Key; Bestellung, Abholung und Einspielen laufen automatisch, abgerechnet wird direkt mit DigiCert. Der Schlüssel bleibt lokal; gewählt wird pro Postfach im Hauptmenü S/MIME. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#digicert-mit-eigenem-certcentral-konto" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
+  <div class="settings-row">
+    <label for="dc-api-key">API-Key (X-DC-DEVKEY)</label>
+    <div class="settings-control"><input type="password" id="dc-api-key" autocomplete="new-password"
+         placeholder="{{ 'gespeichert — leer lassen = unverändert' if s.DIGICERT_API_KEY else '' }}"></div>
+  </div>
+  <div class="settings-row">
+    <label for="dc-org-id">Organisations-ID</label>
+    <div class="settings-control"><input type="text" id="dc-org-id" inputmode="numeric" placeholder="z. B. 123456" style="width:160px" autocapitalize="off" spellcheck="false"></div>
+  </div>
+  <div class="settings-row">
+    <label for="dc-validity">Laufzeit der Zertifikate in Tagen</label>
+    <div class="settings-control"><input type="text" id="dc-validity" inputmode="numeric" placeholder="365" style="width:160px"></div>
+  </div>
+  <div class="settings-row">
+    <label for="dc-payment">Zahlungsweise</label>
+    <div class="settings-control"><select id="dc-payment">
+        <option value="profile">Hinterlegte Kreditkarte</option>
+        <option value="balance">Konto-Guthaben</option>
+      </select></div>
+  </div>
+  <div class="actions" style="margin-top:10px;margin-bottom:6px">
+    <button data-wache="dc-api-key,dc-org-id,dc-payment,dc-validity" data-wache-hinweis="dc-config-btn-hinweis" id="dc-config-btn" class="btn secondary" onclick="dcSaveConfig()">Speichern</button>
+    <span id="dc-config-btn-hinweis" style="font-size:12px;margin-left:8px"></span>
+    <button class="btn secondary" onclick="dcTest()">Verbindung testen</button>
+    <span id="dc-msg" class="field-msg"></span>
+  </div>
+  <div class="info-box" style="margin-top:10px">
+    <strong>Domain in CertCentral prevalidieren</strong>
+    <p class="hint" style="margin:2px 0 8px">
+      DigiCert stellt erst aus, wenn die Mail-Domain in <em>deinem</em> CertCentral-Konto
+      validiert ist (DNS-TXT am Domain-Apex, 398 Tage gültig). Hier anlegen, TXT setzen, prüfen.
+    </p>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      <input type="text" id="dc-domain-input" aria-label="Domain" placeholder="example.com" style="width:200px;font-size:13px" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button class="btn secondary" onclick="dcDomainSetup()">TXT-Eintrag anfordern</button>
+    </div>
+    <div id="dc-domain-record" style="display:none;margin-top:10px;padding:10px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:12px"></div>
+  </div>
+</div>
+
+<script>
+async function dcLoadConfig(){
+  try{
+    const d=await getJSON('/api/digicert/config');
+    if(!d.ok) return;
+    document.getElementById('dc-org-id').value=d.org_id||'';
+    document.getElementById('dc-validity').value=d.validity_days||'';
+    document.getElementById('dc-payment').value=d.payment_method||'profile';
+    const badge=document.getElementById('dc-badge');
+    if(d.configured){ badge.style.display=''; badge.className='conn-badge conn-ok'; badge.textContent='✓ konfiguriert'; }
+  }catch(e){ ursache(e, 'settings_connect:259'); }
+}
+function _dcMsg(t,ok){ showMsg('dc-msg', t, ok); }   // Farbe aus .field-msg[data-state]
+async function dcSaveConfig(){
+  return knopfAktion(klickKnopf(), '', async () => {
+    const body={
+      api_key:document.getElementById('dc-api-key').value,
+      org_id:feldWert('dc-org-id'),
+      validity_days:feldWert('dc-validity'),
+      payment_method:document.getElementById('dc-payment').value,
+    };
+    const d=await postJSON('/api/digicert/config',body);
+    _dcMsg(d.ok?'Gespeichert.':'Fehler beim Speichern.',d.ok);
+    wacheFertig('dc-config-btn', !!d.ok);
+    // ⚠️ NACH `wacheFertig`: `dcLoadConfig()` schreibt die Felder neu, und das
+    // Leeren des Schlüsselfeldes ist selbst eine Änderung. Andersherum stünde
+    // sofort wieder „noch nicht gespeichert".
+    if(d.ok){ document.getElementById('dc-api-key').value=''; dcLoadConfig();
+              setTimeout(() => wacheNeuMessen('dc-config-btn'), 400); }
+  });
+}
+async function dcTest(){
+  return knopfAktion(klickKnopf(), '', async () => {
+    _dcMsg('Teste…',true);
+    const d=await sendJSON('POST','/api/digicert/test');
+    _dcMsg(d.ok?(d.message||'OK'):errText(d),d.ok);
+  });
+}
+let _dcDomainId=null;
+async function dcDomainSetup(){
+  return knopfAktion(klickKnopf(), '', async () => {
+    const domain=_domainAusFeld('dc-domain-input'); if(!domain) return;
+    const d=await postJSON('/api/digicert/domain/setup',{domain});
+    if(!d.ok){ _dcMsg(errText(d),false); return; }
+    _dcDomainId=d.domain_id;
+    const rec=document.getElementById('dc-domain-record');
+    rec.style.display='block';
+    rec.innerHTML='DNS-TXT-Eintrag am <strong>Domain-Apex</strong> anlegen (Name leer bzw. @):<br><br>'
+      +'Name: <code>'+esc(domain)+'</code>'+copyBtnHtml(domain)+'<br>'
+      +'Typ: <code>TXT</code><br>'
+      +'Wert: <code>'+esc(d.token)+'</code>'+copyBtnHtml(d.token)
+      +'<div style="margin-top:10px"><button class="btn secondary" onclick="dcDomainCheck()">Jetzt prüfen</button></div>'
+      +'<p class="hint" style="margin:6px 0 0">Token 30 Tage gültig; erfolgreiche Validierung hält 398 Tage.</p>';
+    _dcMsg(d.message||'Token erzeugt.',true);
+  });
+}
+async function dcDomainCheck(){
+  return knopfAktion(klickKnopf(), '', async () => {
+    if(!_dcDomainId) return;
+    const d=await postJSON('/api/digicert/domain/check',{domain_id:_dcDomainId});
+    if(d.ok){ _dcMsg('✓ '+(d.message||'Validiert.'),true);
+      const rec=document.getElementById('dc-domain-record'); if(rec) rec.style.display='none';
+      const inp=document.getElementById('dc-domain-input'); if(inp) inp.value=''; }
+    else _dcMsg(errText(d),false);
+  });
+}
+dcLoadConfig();
+</script>

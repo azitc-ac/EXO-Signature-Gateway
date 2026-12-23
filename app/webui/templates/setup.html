@@ -69,7 +69,7 @@
   Dieser Assistent richtet den {{ gateway_name or 'EXO Signature Gateway' }} ein.
   Der nächste Schritt steht offen. Erledigte sind grün und lassen sich über „Ändern“ wieder öffnen.
 </p>
-{% with adv_id = "einrichtung" %}{% include "_erweitert_schalter.html" %}{% endwith %}
+{% with adv_id = "einstellungen" %}{% include "_erweitert_schalter.html" %}{% endwith %}
 
 <div id="wizard-alert" class="alert" style="display:none"></div>
 
@@ -492,7 +492,7 @@
       {% elif adressen.host %}Verwendet <strong>{{ adressen.host }}</strong> (<a href="#step-2">ändern</a>)
       {% else %}Noch kein Hostname eingetragen: erst {{ siehe('step-2') }} abschließen.{% endif %}
     </p>
-    <div class="settings-row" data-adv="einrichtung" style="display:none">
+    <div class="settings-row" data-adv="einstellungen" style="display:none">
       <label for="le-domain">Abweichender Name im Zertifikat</label>
       <input type="text" id="le-domain" value="{{ s.LE_DOMAIN or e.public_hostname }}" placeholder="mail.contoso.com" style="width:280px" autocapitalize="off" autocorrect="off" spellcheck="false">
     </div>
@@ -752,7 +752,7 @@
     {% if e.azure_app_created %}
     <div class="alert success" style="margin-bottom:0">
       Objekte wurden bereits unter <strong>{{ s.GATEWAY_NAME or 'EXO Signature Gateway' }}</strong> angelegt.
-      Was eine Änderung bewirkt, steht unter <a href="/advanced#gateway-name-karte">Erweitert → Gateway-Name</a>.
+      Was eine Änderung bewirkt, steht unter <a href="/settings#gateway-name-karte">Einstellungen → Allgemein → Gateway-Name</a>.
     </div>
     {% else %}
     <div class="settings-row">
@@ -962,6 +962,7 @@
       <button class="btn secondary" onclick="rerunAzureSetup()">Erneut anmelden</button>
     </div>
     <div id="graph-result" style="margin-top:8px;display:none"></div>
+    {% if e.auth_cert_exists %}{% include "_karte_zertifikat_export.html" %}{% endif %}
     {% endif %}
   </div>
 </div>
@@ -1017,7 +1018,7 @@
         {% elif adressen.host %}Verwendet <strong>{{ adressen.host }}</strong> (<a href="#step-2">ändern</a>)
         {% else %}Noch kein Hostname eingetragen: erst {{ siehe('step-2') }} abschließen.{% endif %}
         {% if addin_url_warning %}<br><span style="font-size:12px;color:#b45309">⚠️ {{ addin_url_warning }}</span>{% endif %}
-        <div class="settings-row" data-adv="einrichtung" style="display:none;margin-top:8px">
+        <div class="settings-row" data-adv="einstellungen" style="display:none;margin-top:8px">
           <label for="addin-base-url">Abweichende Adresse der Add-ins</label>
           <div class="settings-control">
             <input type="url" id="addin-base-url" value="{{ s.ADDIN_BASE_URL or '' }}" placeholder="https://sig.contoso.com" autocapitalize="off" autocorrect="off" spellcheck="false">
@@ -1631,7 +1632,7 @@
   <div class="step-body" id="step-watcher-inhalt">
     <p style="font-size:13px;color:#555;margin-bottom:12px;line-height:1.6">
       Der Update-Dienst ist ein systemd-Dienst auf dem Host, der Aktualisierungen
-      aus dem Web UI (<em>Einstellungen → Update &amp; Backup → Gateway aktualisieren</em>) entgegennimmt.
+      aus dem Web UI (<em>Einstellungen → Betrieb → Gateway aktualisieren</em>) entgegennimmt.
       Bei einer Azure-Neuinstallation (<code>azure-vm-setup.ps1</code>) wird er
       automatisch eingerichtet; auf anderen Wegen (selbst gehostet – z.&nbsp;B.
       Linux-Host, Raspberry&nbsp;Pi –, on-prem, reines <code>docker compose</code>)
@@ -1676,10 +1677,10 @@
 </div>
 
 <!-- ── Optional: ohne Nummer, nie der nächste Schritt ─────────────────────── -->
-<h2 class="schritte-optional"{% if not plan.sichtbar('step-keyvault') and not pool_anbieten %} data-adv="einrichtung" style="display:none"{% endif %}>Optional, später</h2>
+<h2 class="schritte-optional"{% if not plan.sichtbar('step-keyvault') and not pool_anbieten %} data-adv="einstellungen" style="display:none"{% endif %}>Optional, später</h2>
 <!-- ── App-Pool (optional) ──────────────────────────────────────────── -->
 {# Kaum eine Installation braucht ihn: nur bei vielen Postfächern oder vorhandenem Pool sichtbar, sonst unter „Erweiterte Einstellungen“. #}
-<div{% if not pool_anbieten %} data-adv="einrichtung" style="display:none"{% endif %}>
+<div{% if not pool_anbieten %} data-adv="einstellungen" style="display:none"{% endif %}>
 <div class="wizard-step {{ 'done' if 'step-app-pool' in plan.erledigt }}" id="step-app-pool"{{ schritt_attr('step-app-pool') }}>
   <div class="step-header">
     {{ schritt_kopf('step-app-pool') }}
@@ -1953,7 +1954,7 @@
 // geschehen, BEVOR ankersprungEinrichten() (common.js) die Lage misst. Deshalb steht das Skript hinter den Karten
 // (vor DOMContentLoaded) und hört auf Klicks in der Einfangphase. Bei hashchange kommt der Sprung zuerst an die
 // Reihe; war das Ziel da noch zugeklappt, wird er danach wiederholt.
-_initAdv('einrichtung');
+_initAdv('einstellungen');
 
 function schrittSetzen(karte, offen) {
   const knopf = karte.querySelector(':scope > .step-header .schritt-schalter');

@@ -193,7 +193,7 @@
     "methoden": [
       "GET"
     ],
-    "name": "advanced_page"
+    "name": "advanced_weiterleitung"
   },
   {
     "pfad": "/api/abnahme",
@@ -2895,7 +2895,7 @@
     "methoden": [
       "GET"
     ],
-    "name": "backup_page"
+    "name": "backup_weiterleitung"
   },
   {
     "pfad": "/config-view",
@@ -2968,11 +2968,25 @@
     "name": "log_page"
   },
   {
+    "pfad": "/log/dmarc",
+    "methoden": [
+      "GET"
+    ],
+    "name": "dmarc_page"
+  },
+  {
     "pfad": "/log/stream",
     "methoden": [
       "GET"
     ],
     "name": "log_stream"
+  },
+  {
+    "pfad": "/log/warteschlange",
+    "methoden": [
+      "GET"
+    ],
+    "name": "warteschlange_page"
   },
   {
     "pfad": "/mailboxes",
@@ -3325,6 +3339,13 @@
     "name": "settings_save"
   },
   {
+    "pfad": "/settings/betrieb",
+    "methoden": [
+      "GET"
+    ],
+    "name": "betrieb_page"
+  },
+  {
     "pfad": "/settings/connect",
     "methoden": [
       "GET"
@@ -3336,7 +3357,14 @@
     "methoden": [
       "GET"
     ],
-    "name": "settings_dmarc_page"
+    "name": "settings_dmarc_weiterleitung"
+  },
+  {
+    "pfad": "/settings/exchange-lokal",
+    "methoden": [
+      "GET"
+    ],
+    "name": "exchange_lokal_page"
   },
   {
     "pfad": "/settings/routing",

@@ -34,7 +34,7 @@
   <strong>Wartungsmodus aktiv</strong>
   <span>Mails werden <strong>nicht zugestellt</strong>:
     {{ _wartung.zurueck }} {{ wort(_wartung.zurueck, 'Mail', 'Mails') }} zurückgehalten.</span>
-  <a href="/advanced#maintenance" style="color:#92400e;font-weight:700;margin-left:auto">Zum Wartungsmodus</a>
+  <a href="/settings/betrieb#maintenance" style="color:#92400e;font-weight:700;margin-left:auto">Zum Wartungsmodus</a>
 </div>
 {% endif %}
 {# Bypass aktiv: ausgehende Post geht ohne Signatur raus. Gehört auf JEDE
@@ -93,7 +93,7 @@
   {% endif %}
   {% if _bil.voll %}<span><strong>Warteschlange fast voll: {{ _bil.voll }} von {{ _bil.voll_max }}.</strong>
     Ist sie voll, nimmt das Gateway keine Mails mehr an.</span>{% endif %}
-  <a href="/advanced#maintenance" style="color:#991b1b;font-weight:700;margin-left:auto">Zur Warteschlange</a>
+  <a href="/log/warteschlange" style="color:#991b1b;font-weight:700;margin-left:auto">Zur Warteschlange</a>
 </div>
 {% endif %}
 {% if _bil.doppelt %}
@@ -117,7 +117,7 @@
   <strong>Post aus deinem Exchange Online wird abgewiesen</strong>
   <span>{{ _exo_ab.anzahl }} {{ wort(_exo_ab.anzahl, 'Mail', 'Mails') }} in den letzten
     24 Stunden, zuletzt von {{ _exo_ab.ip }}; meist schreibt eine Firewall die Absenderadresse um.</span>
-  <a href="/advanced#quell-ip" style="color:#991b1b;font-weight:700;margin-left:auto">Zur Quell-IP-Prüfung</a>
+  <a href="/settings/routing#quell-ip" style="color:#991b1b;font-weight:700;margin-left:auto">Zur Quell-IP-Prüfung</a>
 </div>
 {% endif %}
 {% set _takt = scheduler_steht() %}
@@ -163,9 +163,9 @@
   {% set _posten = _platz.posten[0].name if _platz.posten else '' %}
   {% set _ziel = {'portal': ('/settings/smime#portal', 'Zu den Portal-Einstellungen'),
                   'portal.db': ('/settings/smime#portal', 'Zu den Portal-Einstellungen'),
-                  'held_mails': ('/advanced#maintenance', 'Zur Warteschlange'),
+                  'held_mails': ('/log/warteschlange', 'Zur Warteschlange'),
                   'notbetrieb': ('/notbetrieb', 'Zum EXO-Ausfallschutz')}.get(
-                  _posten, ('/advanced#log-retention', 'Zur Log-Aufbewahrung')) %}
+                  _posten, ('/settings/betrieb#log-retention', 'Zur Log-Aufbewahrung')) %}
   <a href="{{ _ziel[0] }}" style="color:#991b1b;font-weight:700;margin-left:auto">{{ _ziel[1] }}</a>
 </div>
 {% endif %}
@@ -183,7 +183,7 @@
   <strong>Bypass-Wächter meldet sich nicht</strong>
   <span>Ein Ausfall des Gateways bliebe unbemerkt (zuletzt gesehen: {{ _waechter.zuletzt }}).</span>
   {% endif %}
-  <a href="/advanced#watchdog" style="color:#991b1b;font-weight:700;margin-left:auto">Zum Wächter</a>
+  <a href="/settings/betrieb#watchdog" style="color:#991b1b;font-weight:700;margin-left:auto">Zum Wächter</a>
 </div>
 {% endif %}
 {# Abwesenheit: seit über 2 h kein Zugriff auf Postfächer. Die ersten 2 h sind

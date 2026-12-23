@@ -236,7 +236,7 @@ def _listener_zertifikate() -> dict:
             ok.append(f"{rolle}: noch {rest} Tage")
     if probleme:
         return _punkt(name, OFFEN, "; ".join(probleme + ok) + ".",
-                      "Einstellungen → Erweitert → „SMTP-Zertifikat (separat)“: neues Zertifikat hinterlegen "
+                      "Einstellungen → Mailfluss → „SMTP-Zertifikat (separat)“: neues Zertifikat hinterlegen "
                       "oder das separate entfernen (dann gilt das gemeinsame), danach neu starten.")
     return _punkt(name, OK, "; ".join(ok))
 
@@ -480,7 +480,7 @@ def _admin_passwort() -> dict:
 
 def _update_dienst() -> dict:
     """Läuft der Update-Dienst des Hosts (exo-gateway-updater)? Ohne ihn wirkt
-    „Jetzt aktualisieren“ unter Update & Backup nicht. Installationen nach dem
+    „Jetzt aktualisieren“ unter Einstellungen → Betrieb nicht. Installationen nach dem
     Schnellstart der Docker-Anleitung vor v1.14.5 haben ihn nicht; nur die
     Azure-Vorlage richtete ihn ein.
     Lokal geprüft am Heartbeat, den der Dienst jede Minute in data/ schreibt."""
@@ -567,7 +567,7 @@ def _direktversand_probe() -> dict:
         return _punkt(name, OFFEN,
                       "Der Direktversand ist an, aber kein Probe-Postfach eingetragen. "
                       "Ob Post über den eigenen Weg ankommt (und nicht im Junk-Ordner), prüft niemand.",
-                      "Einstellungen → Mail-Routing → Selbst zustellen: ein internes Postfach "
+                      "Einstellungen → Mailfluss → Selbst zustellen: ein internes Postfach "
                       "als Probe-Postfach eintragen (z. B. ein geteiltes). Ist der Zugriff der "
                       "App per RBAC for Applications eingegrenzt, muss es im Bereich liegen.")
     ampel, text = direktversand_probe.bewertung()
@@ -575,7 +575,7 @@ def _direktversand_probe() -> dict:
         return _punkt(name, OK, text)
     # „gesendet“/„noch keine Probe“ sind noch kein Nachweis — unbekannt, nicht ok.
     return _punkt(name, OFFEN if ampel == "fehler" or "Junk" in text else UNBEKANNT, text,
-                  "Ergebnis der Probe unter Einstellungen → Mail-Routing ansehen; "
+                  "Ergebnis der Probe unter Einstellungen → Mailfluss ansehen; "
                   "„Probe jetzt“ startet sie sofort.")
 
 
@@ -594,7 +594,7 @@ def _dmarc_berichte() -> dict:
     # Noch kein Abruf: unbekannt. Befunde oder ein gescheiterter Abruf: offen.
     stufe = UNBEKANNT if "noch kein Abruf" in text else OFFEN
     return _punkt(name, stufe, text,
-                  "Einstellungen → DMARC: Befunde und Abrufstand ansehen; „Jetzt abrufen“ "
+                  "Protokolle → DMARC: Befunde und Abrufstand ansehen; „Jetzt abrufen“ "
                   "liest sofort. Bei einer Microsoft-365-Gruppe muss Group-Conversation.Read.All "
                   "erteilt sein — mit Postfach-Eingrenzung an der DMARC-Lese-App („Fehlende "
                   "Berechtigungen erteilen“ legt sie an).")
@@ -757,7 +757,7 @@ def _tenant_herkunft() -> dict:
                       f"{ohne} von {geprueft + ohne} Mails aus dem Exchange-Weg kamen ohne "
                       "Tenant-Kennung und wurden angenommen.",
                       "Im Protokoll nach „keine CrossTenant-Id“ suchen und die Quelle klären; "
-                      "erst danach unter Erweitert → Quell-IP-Allowlist „Post ohne "
+                      "erst danach unter Einstellungen → Mailfluss „Post ohne "
                       "Tenant-Kennung abweisen“ einschalten.")
     if geprueft < TENANT_BEOBACHTUNG_MIN:
         return _punkt(name, OK, f"Beobachtung läuft: {geprueft} Mails geprüft, keine ohne "
@@ -765,7 +765,7 @@ def _tenant_herkunft() -> dict:
     return _punkt(name, OFFEN,
                   f"{geprueft} Mails geprüft, keine ohne Tenant-Kennung — die strenge "
                   "Prüfung kann eingeschaltet werden.",
-                  "Erweitert → Quell-IP-Allowlist → „Post ohne Tenant-Kennung abweisen“.")
+                  "Einstellungen → Mailfluss → „Post ohne Tenant-Kennung abweisen“.")
 
 
 def _exo_erkennung() -> dict:
@@ -789,7 +789,7 @@ def _exo_erkennung() -> dict:
         return _punkt(name, OFFEN,
                       f"{_zahl(ab['anzahl'], 'Mail', 'Mails')} aus dem eigenen Exchange Online in den "
                       f"letzten 24 Stunden abgewiesen, zuletzt von {ab['ip']} (Stufe: {stufe}).",
-                      "Erweitert → SMTP-Quell-IP-Allowlist: Stufe „Adresse oder Zertifikat“ "
+                      "Einstellungen → Mailfluss → Schutz am Eingang: Stufe „Adresse oder Zertifikat“ "
                       "wählen; läuft das Gateway hinter einer Firewall mit Source-NAT, dort "
                       "die Weiterleitung von Port 25 prüfen.")
     return _punkt(name, OK, f"Stufe: {stufe}. {ok} Exchange-Mails angenommen; davon {mit} mit "
@@ -805,12 +805,12 @@ def _quell_ip_liste() -> dict:
     name = "Quell-IP-Allowlist geladen"
     if settings_store.get("SMTP_SOURCE_ACL_ENABLED") is False:
         return _punkt(name, OFFEN, "Die Quell-IP-Allowlist ist ausgeschaltet; jede Adresse "
-                      "darf an Port 25 einliefern.", "Erweitert → Quell-IP-Allowlist einschalten.")
+                      "darf an Port 25 einliefern.", "Einstellungen → Mailfluss → Schutz am Eingang: „Nur Exchange Online zulassen“ einschalten.")
     n = smtp_acl.range_count()
     if not n:
         return _punkt(name, OFFEN, "Keine Exchange-Adressbereiche geladen — bis dahin lässt "
                       "die Prüfung jede Quelle durch.",
-                      "Erweitert → Quell-IP-Allowlist → „Jetzt aktualisieren“; scheitert das, "
+                      "Einstellungen → Mailfluss → Schutz am Eingang → „Jetzt aktualisieren“; scheitert das, "
                       "den Abruf von endpoints.office.com prüfen.")
     # Alter mitprüfen: Der Abruf läuft alle 12 h. Scheitert er dauerhaft, darf
     # eine beliebig alte Liste nicht „OK“ sein — neue Microsoft-Bereiche
@@ -819,13 +819,13 @@ def _quell_ip_liste() -> dict:
     stand = smtp_acl.stand_ts()
     if not stand:
         return _punkt(name, UNBEKANNT, f"{n} Exchange-Adressbereiche geladen, Abrufzeit unbekannt.",
-                      "Erweitert → Quell-IP-Allowlist → „Jetzt aktualisieren“.")
+                      "Einstellungen → Mailfluss → Schutz am Eingang → „Jetzt aktualisieren“.")
     tage = (time.time() - stand) / 86400
     datum = time.strftime("%d.%m.%Y %H:%M", time.localtime(stand))
     if tage > 3:
         return _punkt(name, OFFEN, f"{n} Exchange-Adressbereiche, zuletzt abgerufen am {datum} "
                       f"({int(tage)} Tage) — der Abruf alle 12 Stunden scheitert.",
-                      "Erweitert → Quell-IP-Allowlist → „Jetzt aktualisieren“; scheitert das, "
+                      "Einstellungen → Mailfluss → Schutz am Eingang → „Jetzt aktualisieren“; scheitert das, "
                       "den Abruf von endpoints.office.com prüfen.")
     return _punkt(name, OK, f"{n} Exchange-Adressbereiche geladen (Stand {datum}).")
 
@@ -858,7 +858,7 @@ def _fair_use() -> dict:
     return _punkt(name, OFFEN,
                   f"{st['count']} Postfächer sind für Signatur/S/MIME aktiviert — "
                   f"{grenze} ({st['limit']}) ist überschritten.",
-                  "Lizenz unter Einstellungen → Anbindung & Lizenzen beziehen "
+                  "Lizenz unter Einstellungen → Lizenz & Konto beziehen "
                   "oder per Mail an support@zarenko.net.")
 
 
@@ -1342,7 +1342,7 @@ def _addin_senden_fassung() -> dict:
 
 def _ohne_hybrid(name: str) -> dict | None:
     """EWS wirkt nur für Hybrid-Nutzer. Ohne den Haken „Hybrid-Nutzer einbeziehen“
-    blendet Einstellungen die Karte „Exchange lokal (EWS)“ aus (seit v1.12.113) —
+    blenden die Einstellungen den Reiter „Exchange lokal“ aus (seit v1.12.113) —
     eine offene EWS-Aufgabe führte dann auf eine unsichtbare Karte. Deshalb
     entfallen alle EWS-Prüfungen gemeinsam über diesen Helfer."""
     import exo_mailboxes
@@ -1378,7 +1378,7 @@ def _ews_anbindung() -> dict:
                   f"{_zahl(len(fehlt), 'Hybrid-Postfach', 'Hybrid-Postfächer')} ohne Verbindung zu Exchange lokal "
                   f"(z. B. {', '.join(fehlt[:3])}): Abwesenheit, Zertifikatsbezug und die Signatur in OWA (lokal) "
                   "gehen dort nicht.",
-                  "Einstellungen → Exchange lokal (EWS): EWS-Adresse, Dienstkonto und Kennwort eintragen und speichern.")
+                  "Einstellungen → Exchange lokal: EWS-Adresse, Dienstkonto und Kennwort eintragen und speichern.")
 
 
 def _je_organisation(pruefung) -> dict:
@@ -1411,10 +1411,10 @@ def _ews_zuordnung() -> dict:
     b = u["offen"][0]
     if all(o["grund"] == "noch nicht geprüft" for o in u["offen"]):
         return _punkt(name, UNBEKANNT, f"{_zahl(u['offen_zahl'], 'Postfach', 'Postfächer')} noch nicht geprüft.",
-                      "Einstellungen → Exchange lokal (EWS) → „Neu zuordnen“.")
+                      "Einstellungen → Exchange lokal → „Neu zuordnen“.")
     return _punkt(name, OFFEN,
                   f"{_zahl(u['offen_zahl'], 'Hybrid-Postfach', 'Hybrid-Postfächer')} ohne Zuordnung. {b['adresse']}: {b['grund']}.",
-                  "Einstellungen → Exchange lokal (EWS): Liste „Ohne Zuordnung“ ansehen, Ursache beheben, „Neu zuordnen“.")
+                  "Einstellungen → Exchange lokal: Liste „Ohne Zuordnung“ ansehen, Ursache beheben, „Neu zuordnen“.")
 
 
 def _ews_bereich() -> dict:
@@ -1450,7 +1450,7 @@ def _ews_bereich() -> dict:
                "-CustomRecipientWriteScope <Scope>. Danach Postfächer → Aktualisieren.")
     else:
         weg = ("Diese Postfächer liegen außerhalb des Management Scope des Dienstkontos. "
-               "Einstellungen → Exchange lokal (EWS) → Zugriffsbereich: Einrichtung über eine "
+               "Einstellungen → Exchange lokal → Zugriffsbereich: Einrichtung über eine "
                "Gruppe — danach nimmt das Gateway neue Hybrid-Nutzer selbst auf. Oder in der "
                "Exchange-Verwaltungsshell den Scope erweitern (Get-ManagementScope zeigt den "
                "Filter). Danach Postfächer → Aktualisieren.")
@@ -1479,7 +1479,7 @@ def _ews_gruppe_einer() -> dict:
         return entfaellt
     a = ews_bereich.abweichung()
     gruppe = ews_bereich.gruppe_name()
-    weg = ("Einstellungen → Exchange lokal (EWS) → Zugriffsbereich → „Jetzt abgleichen“ "
+    weg = ("Einstellungen → Exchange lokal → Zugriffsbereich → „Jetzt abgleichen“ "
            "(oder „Mitglieder automatisch pflegen“ einschalten).")
     if a["zustand"] == "entfaellt":
         return _punkt(name, ENTFAELLT, "Zugriffsbereich nicht über eine Gruppe eingerichtet.")
@@ -1521,7 +1521,7 @@ def _ews_kontowechsel_einer() -> dict:
     return _punkt(name, OFFEN,
                   f"Neues Dienstkonto {neu} wartet auf die Exchange-Befehle und „Prüfen“ — bis "
                   f"dahin arbeitet das Gateway mit {alt}.",
-                  "Einstellungen → Exchange lokal (EWS) → Zugriffsbereich: Scope und "
+                  "Einstellungen → Exchange lokal → Zugriffsbereich: Scope und "
                   "Rollenzuweisung in der Exchange-Verwaltungsshell ausführen, danach „Prüfen“ — "
                   "oder „Ausstehendes Konto verwerfen“.")
 
@@ -1607,7 +1607,7 @@ def _waechter_code() -> dict:
         return _punkt(name, OK, f"{len(azure)} Azure-Wächter mit aktuellem Code und Einstellungen.")
     return _punkt(name, OFFEN, f"{len(alt)} Azure-Wächter mit älterem Code oder veralteten "
                                f"Einstellungen (Regelname, Health-Adresse; z. B. {alt[0]}).",
-                  "Erweitert → Bypass-Wächter → beim Wächter „Code aktualisieren“ "
+                  "Einstellungen → Betrieb → Bypass-Wächter → beim Wächter „Code aktualisieren“ "
                   "(braucht den Azure-Login wie beim Anlegen).")
 
 
@@ -1752,7 +1752,7 @@ def _tenant_ohne_kennung_anhaltend() -> dict:
                       f"An {tage} der letzten 3 Tage kam Post aus dem Exchange-Weg ohne Tenant-Kennung und wurde "
                       "angenommen; die Herkunftsprüfung weist sie nicht ab.",
                       "Im Protokoll nach „keine CrossTenant-Id“ suchen und die Quelle klären; danach unter "
-                      "Erweitert → Quell-IP-Allowlist „Post ohne Tenant-Kennung abweisen“ einschalten.")
+                      "Einstellungen → Mailfluss: „Post ohne Tenant-Kennung abweisen“ einschalten.")
     return _punkt(name, OK, "Keine anhaltende Post ohne Tenant-Kennung.")
 
 

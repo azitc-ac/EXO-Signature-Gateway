@@ -89,5 +89,5 @@ def test_einstellung_hat_oberflaeche_und_register():
     from einstellungen_register import REGISTER
     assert "WEBUI_VERTRAUTE_PROXYS" in REGISTER
     assert "WEBUI_VERTRAUTE_PROXYS" in settings_store.DEFAULTS
-    html = (WURZEL / "app" / "webui" / "templates" / "advanced.html").read_text(encoding="utf-8")
+    html = (WURZEL / "app" / "webui" / "templates" / "betrieb.html").read_text(encoding="utf-8")
     assert "vertraute-proxys-feld" in html and "WEBUI_VERTRAUTE_PROXYS" in html

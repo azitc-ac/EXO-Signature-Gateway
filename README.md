@@ -91,7 +91,7 @@ im selben Abschnitt.
 - **Banner-Kampagnen** mit Zeitfenster und Zielgruppe, gepflegt von einer
   eigenen Rolle; wählbar, ob sie auch Postfächer mit eigenem Banner erreichen.
 - **DMARC-Auswertung** *(Vorschau)*: liest die DMARC-Sammelberichte selbst
-  und zeigt Quellen und Befunde mit Empfehlung (*Einstellungen → DMARC*).
+  und zeigt Quellen und Befunde mit Empfehlung (*Protokolle → DMARC*).
 - **EXO-Ausfallschutz** *(PREVIEW, ab Werk aus)*: Kopie der Postfächer der
   letzten Tage, Webmail mit AD-Anmeldung und zweitem Faktor, Ein- und
   Ausgang über das Gateway, solange Exchange Online ausfällt.
@@ -165,7 +165,7 @@ ein, und Exchange Online ist am Versand nicht beteiligt.
   fehlt, steht der passende Eintrag zum Kopieren daneben.
 - **Postfix erledigt den Zustellbetrieb:** MX mit Ausweichen, Warteschlange,
   Wiederholung bis zu fünf Tage, Unzustellbarkeitsberichte. *Einstellungen →
-  Mail-Routing* zeigt Zustellungen, Rückstellungen und die letzten Zustellprobleme.
+  Mailfluss* zeigt Zustellungen, Rückstellungen und die letzten Zustellprobleme.
 - **Was hinausgeht, bestimmst du:** alle externen Empfänger oder einzelne
   Domänen. Interne Post bleibt bei Exchange Online.
 
@@ -233,7 +233,7 @@ sudo bash install-update-watcher.sh
 
 `stand-auschecken.sh release` wechselt auf das jüngste Stabil-Release; ohne die
 Zeile liefe der Entwicklungsstand. `install-update-watcher.sh` richtet den Dienst
-ein, über den der Knopf „Jetzt aktualisieren“ unter *Update & Backup* wirkt.
+ein, über den der Knopf „Jetzt aktualisieren“ unter *Einstellungen → Betrieb* wirkt.
 
 1. `http://<IP-des-Hosts>` öffnen und das TLS-Zertifikat einrichten (Let's
    Encrypt oder eigenes). Die Seite verlangt dieselbe Anmeldung wie Schritt 2.
@@ -277,7 +277,7 @@ nutzbar für eigene und interne Zwecke, auch im Unternehmen, für **bis zu 100
 Postfächer**. Darüber hinaus ist eine kostenpflichtige kommerzielle Lizenz
 erforderlich, Kontakt: support@zarenko.net. Alternativ schließt du sie online
 über die optionale Anbindung an den EXO Signature Hub ab (Einstellungen →
-Anbindung & Lizenzen → Lizenz); dafür gelten ergänzend die Lizenzbedingungen und
+Lizenz & Konto → Lizenz); dafür gelten ergänzend die Lizenzbedingungen und
 die Preisliste des Hubs. Geprüft wird die Lizenz in beiden Fällen offline im
 Gateway selbst. Unabhängig von der Größe nicht erlaubt ist die Weiterverteilung.
 

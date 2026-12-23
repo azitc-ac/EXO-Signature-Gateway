@@ -94,8 +94,8 @@ def test_addin_schritt_nach_der_anmeldung_fragt_exchange(client, monkeypatch):  
 
 def test_gateway_name_verspricht_keine_umbenennung(client):  # noqa: F811
     html = _schritt(_setup(client, AZURE_APP_CREATED=True), "step-gateway-name")[1]
-    assert 'href="/advanced#gateway-name-karte"' in html and "erneutem" not in html
-    erweitert = client.get("/advanced").text
+    assert 'href="/settings#gateway-name-karte"' in html and "erneutem" not in html
+    erweitert = client.get("/settings").text
     assert 'id="gateway-name-karte"' in erweitert
     text = _flach(erweitert[erweitert.index('id="gateway-name-karte"'):])[:900]
     assert "werden nicht umbenannt" in text and "erneutem Ausführen" not in text
@@ -105,7 +105,8 @@ def test_gateway_name_verspricht_keine_umbenennung(client):  # noqa: F811
 
 @pytest.mark.parametrize("feld", ["graph-smtp-fallback", "ident-graph"])
 def test_reiner_haken_speichert_ohne_knopf(client, feld):  # noqa: F811
-    html = client.get("/advanced").text
+    settings_store.update({"REINJECT_MODE": "graph"})          # der Ausweichweg steht nur in den Graph-Rückwegen da
+    html = client.get("/settings/routing").text + client.get("/relay").text
     assert re.search(r'<input type="checkbox" id="' + feld + r'"[^>]*onchange="', html)
     assert f'data-wache="{feld}"' not in html
 
@@ -114,7 +115,7 @@ def test_reiner_haken_speichert_ohne_knopf(client, feld):  # noqa: F811
 
 def test_backup_seite_nennt_die_fehlende_kopie(client):  # noqa: F811
     assert backup_manager._ausgeschlossen(("notbetrieb", "schatten.db"))
-    html = client.get("/backup").text
+    html = client.get("/settings/betrieb").text
     liste = html[html.index("Nicht enthalten"):html.index("Passwort (optional)")]
     assert "Kopie des Ausfallschutzes" in liste and "zurückgespielt" in liste
 

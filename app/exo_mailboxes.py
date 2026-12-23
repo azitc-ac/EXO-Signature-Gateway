@@ -76,7 +76,7 @@ def ist_teams_adresse(adresse: str) -> bool:
 
 
 def hybrid_eingeschaltet() -> bool:
-    """Der Schalter in der Oberfläche (Einstellungen → Allgemein)."""
+    """Der Schalter in der Oberfläche (Einstellungen → Mailfluss)."""
     return settings_store.get(KEY_HYBRID) is True
 
 

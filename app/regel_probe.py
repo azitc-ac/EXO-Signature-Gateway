@@ -417,7 +417,7 @@ def speichern(adresse: str, probe: dict) -> None:
 HYBRID_INAKTIV = ("Hybrid-Nutzer: Die Hybrid-Option wirkt nicht (ausgeschaltet oder Rückweg "
                   "nicht SMTP Port 25) — das Postfach steht nicht in der Verteilerliste.")
 HYBRID_OHNE_EWS = ("Hybrid-Nutzer: Die Probe geht aus dem lokalen Postfach über Exchange lokal "
-                   "(EWS) — die Anbindung ist nicht eingerichtet (Einstellungen → Allgemein → "
+                   "(EWS) — die Anbindung ist nicht eingerichtet (Einstellungen → "
                    "Exchange lokal). Eine Mail an sich selbst bliebe in der lokalen Organisation "
                    "und erreichte die Regel nie.")
 HYBRID_OHNE_POSTFACH = ("Hybrid-Nutzer: Die Probe braucht als Empfänger ein Postfach in Exchange "

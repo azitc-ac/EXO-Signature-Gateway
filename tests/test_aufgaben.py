@@ -283,13 +283,16 @@ def test_links_zeigen_auf_vorhandene_anker(link):
         assert f'a[href="#{anker}"]' in (vorlagen / "base.html").read_text("utf-8")
         return
     datei = {"/setup": "setup.html", "/settings": "settings.html", "/smime": "smime.html", "/relay": "relay.html",
-             "/advanced": "advanced.html", "/notbetrieb": "notbetrieb.html",
+             "/settings/betrieb": "betrieb.html", "/log/warteschlange": "warteschlange.html",
+             "/settings/exchange-lokal": "exchange_lokal.html", "/notbetrieb": "notbetrieb.html",
              "/mailboxes": "mailboxes.html",
              "/settings/smime": "settings_smime.html",
              "/settings/connect": "settings_connect.html",
              "/debug": "debug.html",
              "/settings/routing": "settings_routing.html"}[pfad]
-    assert f'id="{anker}"' in (vorlagen / datei).read_text("utf-8")
+    text = (vorlagen / datei).read_text("utf-8")        # samt der Teilvorlagen der Seite
+    text += "".join((vorlagen / n).read_text("utf-8") for n in re.findall(r'include "(_(?:betrieb|mailfluss|karte)_\w+\.html)"', text))
+    assert f'id="{anker}"' in text
 
 
 # ── Aufgabe, die gerade im Hintergrund erledigt wird (v1.10.85) ──────────────

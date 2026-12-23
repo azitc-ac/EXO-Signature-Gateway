@@ -96,7 +96,7 @@ def test_erweitert_zeigt_grenzwerte_und_abweichungen(seite):  # noqa: F811
     pg = seite("/notbetrieb", breite=1200)
     for s in ("#nb-eingang-karte", "#nb-abweichungen"):
         assert not pg.locator(s).is_visible(), s
-    pg.check("#adv-cb-notbetrieb")
+    pg.check("#adv-cb-einstellungen")
     for s in ("#nb-eingang-grey", "#nb-regel-neu-btn"):
         assert pg.locator(s).is_visible(), s
 

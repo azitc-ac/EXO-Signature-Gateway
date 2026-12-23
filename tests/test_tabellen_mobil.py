@@ -46,7 +46,7 @@ def test_wartungsschlange_ist_erreichbar():
     Bild, ohne Mindestbreite quetscht `width:100%` fünf Spalten in 393px und
     aus Adressen und Betreff werden Ellipsen.
     """
-    q = (VORLAGEN / "advanced.html").read_text("utf-8")
+    q = (VORLAGEN / "warteschlange.html").read_text("utf-8")
     # ⚠️ `container.innerHTML` steht zweimal: einmal für den leeren Fall
     # („Keine zurückgehaltenen Mails"), einmal für die Tabelle. Der erste
     # Treffer ist der falsche — ein Anker, der die falsche Stelle trifft,

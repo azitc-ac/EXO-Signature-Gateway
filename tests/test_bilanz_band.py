@@ -30,7 +30,7 @@ def test_band_je_grund_und_es_verschwindet_nach_der_entscheidung(monkeypatch):
     assert 'id="warteschlange-banner"' in html and "3 Mails warten auf dich" in html
     assert "1 mit unklarem Zustellstatus" in html and "1 mit vermuteter Schleife" in html
     assert "1 mit einem Empfänger ohne Ergebnis" in html
-    assert 'href="/advanced#maintenance"' in html
+    assert 'href="/log/warteschlange"' in html
     for i in ids:                                   # erledigt: gelöscht
         held_mails.delete(i)
     assert deps._bilanz_gemeldet() is None

@@ -1,0 +1,38 @@
+{# Einbindbare Karte „Sende-Identitäten über Graph zustellen“. Kontext: `s`. #}
+<div data-adv="einstellungen" style="display:none">
+<!-- ── Sende-Identitäten: Zustellweg ──────────────────────────────────────── -->
+<div class="wizard-step" id="sende-identitaeten-graph" style="border-color:#78716c22;margin-bottom:20px">
+  <div class="step-header">
+    <span class="step-badge" style="background:#0369a1;font-size:10px">Graph</span>
+    <span class="step-title">Sende-Identitäten über Graph zustellen</span>
+  </div>
+  <div class="step-body">
+    <p style="font-size:13px;color:#555;margin-bottom:14px;line-height:1.6">
+      Post einer <strong>Sende-Identität</strong> (Port 587) wird über die Graph-API als
+      deren Shared Mailbox zugestellt — <strong>unabhängig vom gewählten Rückweg</strong>.
+      Vorteil: Exchange erzeugt die Nachricht aus dem eigenen Haus, sodass
+      <strong>SPF, DKIM und DMARC</strong> greifen, ohne dass die öffentliche IP des
+      Gateways im SPF-Eintrag der Absenderdomäne stehen muss. Voraussetzung ist, dass die
+      Shared Mailbox im Sende-Umfang der Anwendung liegt (wird beim Anlegen mit eingerichtet).
+    </p>
+    <div class="settings-row" style="display:flex;flex-direction:row;justify-content:flex-start;flex-wrap:wrap;gap:12px">
+      <label class="checkbox-label">
+        <input type="checkbox" id="ident-graph" {% if s.IDENT_DELIVER_VIA_GRAPH %}checked{% endif %}
+               onchange="saveIdentGraph(this)"> Sende-Identitäten über Graph zustellen
+      </label>
+      <span id="ident-graph-result" style="font-size:12px"></span>
+    </div>
+    <p class="hint" style="margin-bottom:0">
+      Standardmäßig <strong>an</strong>. Nur ausschalten, wenn Graph für Sende-Identitäten dauerhaft nicht geht: Dann folgt Identitätspost dem allgemeinen Rückweg, und die Absenderdomäne braucht die Gateway-IP im SPF-Eintrag. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#sende-identitäten-über-graph" target="_blank" rel="noopener">Mehr dazu</a>
+    </p>
+  </div>
+</div>
+</div>
+
+<script>
+async function saveIdentGraph(cb) {
+  if (!await savePartial({IDENT_DELIVER_VIA_GRAPH: cb.checked}, 'ident-graph-result', 'betrieb:identGraph')) {
+    cb.checked = !cb.checked;
+  }
+}
+</script>

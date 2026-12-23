@@ -55,7 +55,7 @@ def test_baender_erscheinen_mit_zahlen_und_ziel(monkeypatch):
     assert 'id="wartung-banner"' in html and "3 Mails zurückgehalten" in html
     assert 'id="warteschlange-banner"' in html and "1 Mail noch nicht zugestellt" in html
     assert 'id="waechter-banner"' in html and "meldet sich nicht" in html
-    assert html.count('href="/advanced#maintenance"') >= 2 and 'href="/advanced#watchdog"' in html
+    assert 'href="/settings/betrieb#maintenance"' in html and 'href="/log/warteschlange"' in html and 'href="/settings/betrieb#watchdog"' in html
 
 
 def test_farben_zustellfehler_und_waechter_rot_wartung_gelb(monkeypatch):
@@ -227,7 +227,7 @@ def test_band_bei_abgewiesener_eigener_exchange_post(monkeypatch):
     html = deps.templates.env.get_template("base.html").render(request=req, active="")
     assert 'id="exo-abgewiesen-banner"' in html
     assert "3 Mails in den letzten" in html and "10.99.0.1" in html
-    assert 'href="/advanced#quell-ip"' in html
+    assert 'href="/settings/routing#quell-ip"' in html
 
 
 def test_notfall_ausgerufen_als_band_nur_fuer_admins(monkeypatch):

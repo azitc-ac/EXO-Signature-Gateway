@@ -108,14 +108,14 @@ REGISTER: dict[str, E] = {
     "DIGICERT_VALIDITY_DAYS": E(art=OPTION, ort="/api/digicert/config"),
     "ENC_TRIGGER": E(art=OPTION, ort="settings_smime.html"),
     "EXO_CONNECTOR_CREATED": E(art=ZUSTAND),
-    "EXO_PORT": E(art=OPTION, ort="advanced.html"),
+    "EXO_PORT": E(art=OPTION, ort="_mailfluss_zustellwege.html"),
     "EXO_SMARTHOST": E(art=OPTION, ort="/api/setup/exo-connector"),
     "FALLBACK_ON_ERROR": E(art=OPTION, ort="settings_signature.html"),
     "GATEWAY_ID": E(art=ZUSTAND),
-    "GATEWAY_NAME": E(art=OPTION, ort="advanced.html"),
-    "GRAPH_MIXED_FORK_MODE": E(art=OPTION, ort="advanced.html"),
-    "GRAPH_SMTP_FALLBACK": E(art=OPTION, ort="advanced.html"),
-    "GRAPH_PLUS_EINGANG": E(art=OPTION, ort="advanced.html"),
+    "GATEWAY_NAME": E(art=OPTION, ort="settings.html"),
+    "GRAPH_MIXED_FORK_MODE": E(art=OPTION, ort="_mailfluss_zustellwege.html"),
+    "GRAPH_SMTP_FALLBACK": E(art=OPTION, ort="_mailfluss_zustellwege.html"),
+    "GRAPH_PLUS_EINGANG": E(art=OPTION, ort="_mailfluss_zustellwege.html"),
     "HUB_API_KEY": E(art=GEHEIMNIS, ort="/api/hub/api-key"),
     "HUB_BASE_URL": E(art=OPTION, ort="/api/hub/config"),
     "HUB_CLAIM_TOKEN": E(art=GEHEIMNIS),
@@ -130,7 +130,7 @@ REGISTER: dict[str, E] = {
     "KV_KEY_MODE": E(art=OPTION, ort="settings_smime.html"),
     "KV_KEY_STATUS": E(art=ZUSTAND),
     "KV_ZUGRIFF": E(art=ZUSTAND),
-    "LEXWARE_FIX_FORMAT": E(art=OPTION, ort="advanced.html"),
+    "LEXWARE_FIX_FORMAT": E(art=OPTION, ort="_karte_lexware.html"),
     "LE_DOMAIN": E(art=OPTION, ort="setup.html"),
     "LE_EMAIL": E(art=OPTION, ort="setup.html"),
     "LE_AUTO_RENEW": E(art=OPTION, ort="setup.html"),
@@ -146,10 +146,10 @@ REGISTER: dict[str, E] = {
     "AZURE_DNS_APP_KEY_ALT": E(art=ZUSTAND),
     "AZURE_DNS_APP_LAUF": E(art=ZUSTAND),
     "LICENSE_KEY": E(art=GEHEIMNIS),
-    "LOG_LEVEL": E(art=OPTION, ort="advanced.html"),
-    "LOG_RETENTION_DAYS": E(art=OPTION, ort="advanced.html"),
-    "KRYPTO_LOG_RETENTION_DAYS": E(art=OPTION, ort="advanced.html"),
-    "LOG_TIMEZONE": E(art=OPTION, ort="advanced.html"),
+    "LOG_LEVEL": E(art=OPTION, ort="betrieb.html"),
+    "LOG_RETENTION_DAYS": E(art=OPTION, ort="betrieb.html"),
+    "KRYPTO_LOG_RETENTION_DAYS": E(art=OPTION, ort="betrieb.html"),
+    "LOG_TIMEZONE": E(art=OPTION, ort="betrieb.html"),
     "LOOP_HEADER": E(art=NOTNAGEL, grund="Name der Kopfzeile gegen Mailschleifen. Einstellungen → Signatur zeigt ihn nur an: "
                                          "Ein anderer Name wirkt erst, wenn alle Transportregeln angeglichen sind."),
     "MAILBOX_CONFIG": E(art=STRUKTUR, ort="/api/addin/signature"),
@@ -187,7 +187,7 @@ REGISTER: dict[str, E] = {
     "DOMAIN_ROUTES": E(art=STRUKTUR, ort="/api/relay/route"),
     "TENANT_ROUTES": E(art=STRUKTUR, ort="/api/relay/tenant-route"),
     "COEX_CONFIG": E(art=STRUKTUR, ort="/api/relay/coex"),
-    "PER_RECIPIENT_ROUTING": E(art=OPTION, ort="settings_routing.html"),
+    "PER_RECIPIENT_ROUTING": E(art=OPTION, ort="exchange_lokal.html"),
     "EXTERN_ROUTE": E(art=STRUKTUR, ort="/api/relay/extern-route"),
     "DIREKT_ENABLED": E(art=OPTION, ort="/api/direkt/einstellungen"),
     "DIREKT_MODUS": E(art=OPTION, ort="/api/direkt/einstellungen"),
@@ -205,7 +205,8 @@ REGISTER: dict[str, E] = {
     "DKIM_WECHSEL": E(art=ZUSTAND),
     "DKIM_ALT": E(art=ZUSTAND),
     "OOO_ENABLED": E(art=OPTION, ort="abwesenheit.html"),  # zentrale Abwesenheitsnotiz
-    "UPDATE_CHANNEL": E(art=OPTION, ort="backup.html"),  # Update-Kanal release|nightly|main
+    "UPDATE_PRUEFUNG": E(art=OPTION, ort="_betrieb_aktualisierung.html"),  # täglich nach neuer Fassung sehen
+    "UPDATE_CHANNEL": E(art=OPTION, ort="_betrieb_aktualisierung.html"),  # Update-Kanal release|nightly|main
     "ABWESENHEIT_AKTIV": E(art=OPTION, ort="setup.html"),  # Funktion Abwesenheiten (Menü/Spalte/Abgleich)
     "NOTBETRIEB_AKTIV": E(art=OPTION, ort="setup.html"),   # Notbetrieb: Schatten-Abgleich
     "NOTBETRIEB_NUR": E(art=OPTION, ort="setup.html"),     # Betriebsrolle „Nur Notbetrieb“ (kein Tenant-Zugriff außer Abgleich)
@@ -245,22 +246,22 @@ REGISTER: dict[str, E] = {
     "GROUP_VARS": E(art=STRUKTUR, ort="/api/settings/internal-groups/save"),  # Custom-Vars je Gruppe
     "ONPREM_MAILUSERS": E(art=ZUSTAND),      # via Get-MailUser abgeglichen, nicht von Hand
     "ONPREM_MAILUSERS_TS": E(art=ZUSTAND),   # Zeitpunkt des letzten Abgleichs
-    "HYBRID_POSTFAECHER": E(art=OPTION, ort="settings.html"),  # Hybrid-Nutzer in die Postfachliste
+    "HYBRID_POSTFAECHER": E(art=OPTION, ort="settings_routing.html"),  # Hybrid-Nutzer in die Postfachliste
     "EWS_ORGANISATIONEN": E(art=STRUKTUR, ort="/api/ews-organisation"),       # weitere Exchange-Organisationen
     "EWS_ORGANISATION_GEHEIMNISSE": E(art=GEHEIMNIS, ort="/api/ews-organisation"),
     "EWS_ORGANISATION_NACHWEIS": E(art=ZUSTAND),
     "EWS_ORGANISATION_ZAEHLER": E(art=ZUSTAND),
-    "EWS_ONPREM_NAME": E(art=OPTION, ort="settings.html"),       # Name der Organisation
-    "EWS_ONPREM_URL": E(art=OPTION, ort="settings.html"),        # EWS der lokalen Exchange
-    "EWS_ONPREM_KONTO": E(art=OPTION, ort="settings.html"),      # Dienstkonto (NTLM)
-    "EWS_ONPREM_KENNWORT": E(art=GEHEIMNIS, ort="settings.html"),  # Kennwort des Dienstkontos
-    "EWS_ONPREM_VERBINDEN": E(art=OPTION, ort="settings.html"),  # IP für Split-DNS
-    "EWS_ONPREM_CA": E(art=OPTION, ort="settings.html"),         # eigene CA (PEM) für TLS
-    "EWS_LDAP_SERVER": E(art=OPTION, ort="settings.html"),       # DC für LDAPS (ews_bereich)
-    "EWS_LDAP_BASIS": E(art=OPTION, ort="settings.html"),        # Basis-DN der Suche
-    "EWS_BEREICH_OU": E(art=OPTION, ort="settings.html"),        # Ablage für Konto und Gruppe
-    "EWS_BEREICH_GRUPPE": E(art=OPTION, ort="settings.html"),    # Name der Gruppe
-    "EWS_BEREICH_AUTO": E(art=OPTION, ort="settings.html"),      # Mitglieder automatisch pflegen
+    "EWS_ONPREM_NAME": E(art=OPTION, ort="exchange_lokal.html"),       # Name der Organisation
+    "EWS_ONPREM_URL": E(art=OPTION, ort="exchange_lokal.html"),        # EWS der lokalen Exchange
+    "EWS_ONPREM_KONTO": E(art=OPTION, ort="exchange_lokal.html"),      # Dienstkonto (NTLM)
+    "EWS_ONPREM_KENNWORT": E(art=GEHEIMNIS, ort="exchange_lokal.html"),  # Kennwort des Dienstkontos
+    "EWS_ONPREM_VERBINDEN": E(art=OPTION, ort="exchange_lokal.html"),  # IP für Split-DNS
+    "EWS_ONPREM_CA": E(art=OPTION, ort="exchange_lokal.html"),         # eigene CA (PEM) für TLS
+    "EWS_LDAP_SERVER": E(art=OPTION, ort="exchange_lokal.html"),       # DC für LDAPS (ews_bereich)
+    "EWS_LDAP_BASIS": E(art=OPTION, ort="exchange_lokal.html"),        # Basis-DN der Suche
+    "EWS_BEREICH_OU": E(art=OPTION, ort="exchange_lokal.html"),        # Ablage für Konto und Gruppe
+    "EWS_BEREICH_GRUPPE": E(art=OPTION, ort="exchange_lokal.html"),    # Name der Gruppe
+    "EWS_BEREICH_AUTO": E(art=OPTION, ort="exchange_lokal.html"),      # Mitglieder automatisch pflegen
     # Ausstehendes Dienstkonto: entsteht bei „AD-Teil einrichten“, wird bei
     # „Prüfen“ übernommen oder per „Ausstehendes Konto verwerfen“ gelöscht.
     "EWS_BEREICH_NEU_KONTO": E(art=ZUSTAND),
@@ -280,7 +281,7 @@ REGISTER: dict[str, E] = {
     "SMIME_OPT_HINWEIS": E(art=OPTION, ort="settings_smime.html"),
     "SMIME_OPT_HINWEIS_AENDERN": E(art=OPTION, ort="settings_smime.html"),
     "SENDEN_PRUEFUNG_AKTIV": E(art=OPTION, ort="settings_signature.html"),   # Add-in Senden: Signatur-Schlussprüfung
-    "OWA_SIGNATUR_LOKAL": E(art=OPTION, ort="settings.html"),    # Signatur in OWA lokal (Hybrid)
+    "OWA_SIGNATUR_LOKAL": E(art=OPTION, ort="exchange_lokal.html"),    # Signatur in OWA lokal (Hybrid)
     "RELAY_USER": E(
         art=NOTNAGEL,
         grund="Benutzername für einen vorgeschalteten Relay, der eine Anmeldung "
@@ -288,18 +289,18 @@ REGISTER: dict[str, E] = {
               "Gateway am TLS-Zertifikat des Connectors. Bewusst nicht in der "
               "Oberfläche: ein weiteres Kennwortfeld schafft für diesen seltenen "
               "Fall mehr Angriffsfläche als Nutzen. Der Abschnitt SMTP-Smarthost "
-              "in advanced.html nennt den Weg, damit er nicht unbemerkt bleibt."),
+              "unter Mailfluss nennt den Weg, damit er nicht unbemerkt bleibt."),
     "REINJECT_MODE": E(art=OPTION, ort="setup.html"),
-    "RELAY_TENANT_STRENG": E(art=OPTION, ort="advanced.html"),
-    "WEBUI_HINTER_TLS_PROXY": E(art=OPTION, ort="advanced.html"),
-    "SMTP_PROXY_QUELLEN": E(art=OPTION, ort="advanced.html"),
-    "WEBUI_VERTRAUTE_PROXYS": E(art=OPTION, ort="advanced.html"),
-    "SMTP_ARBEITER": E(art=OPTION, ort="advanced.html"),
-    "SMTP_MAX_EMPFAENGER": E(art=OPTION, ort="advanced.html"),
-    "SMTP_MAX_VERBINDUNGEN": E(art=OPTION, ort="advanced.html"),
-    "SMTP_MAX_JE_ADRESSE": E(art=OPTION, ort="advanced.html"),
-    "HOSTS_EINTRAEGE": E(art=OPTION, ort="advanced.html"),
-    "EXO_ERKENNUNG": E(art=OPTION, ort="advanced.html"),
+    "RELAY_TENANT_STRENG": E(art=OPTION, ort="_mailfluss_eingang.html"),
+    "WEBUI_HINTER_TLS_PROXY": E(art=OPTION, ort="betrieb.html"),
+    "SMTP_PROXY_QUELLEN": E(art=OPTION, ort="_mailfluss_eingang.html"),
+    "WEBUI_VERTRAUTE_PROXYS": E(art=OPTION, ort="betrieb.html"),
+    "SMTP_ARBEITER": E(art=OPTION, ort="_mailfluss_eingang.html"),
+    "SMTP_MAX_EMPFAENGER": E(art=OPTION, ort="_mailfluss_eingang.html"),
+    "SMTP_MAX_VERBINDUNGEN": E(art=OPTION, ort="_mailfluss_eingang.html"),
+    "SMTP_MAX_JE_ADRESSE": E(art=OPTION, ort="_mailfluss_eingang.html"),
+    "HOSTS_EINTRAEGE": E(art=OPTION, ort="_mailfluss_zustellwege.html"),
+    "EXO_ERKENNUNG": E(art=OPTION, ort="_mailfluss_eingang.html"),
     "RELAY_TENANT_CHECK": E(
         art=NOTNAGEL,
         grund="Sicherheits-Gate: Post aus dem EXO-IP-Raum (den sich alle "
@@ -358,8 +359,8 @@ REGISTER: dict[str, E] = {
     "SMIME_TAG_UNBESTAETIGT": E(art=OPTION, ort="settings_smime.html"),
     "SMTP_RELAY_ENABLED": E(art=OPTION, ort="setup.html"),
     "SUBMISSION_ENABLED": E(art=OPTION, ort="relay.html"),
-    "IDENT_DELIVER_VIA_GRAPH": E(art=OPTION, ort="advanced.html"),
-    "GRUPPEN_VIA_GRAPH": E(art=OPTION, ort="advanced.html"),
+    "IDENT_DELIVER_VIA_GRAPH": E(art=OPTION, ort="_karte_sende_identitaeten.html"),
+    "GRUPPEN_VIA_GRAPH": E(art=OPTION, ort="_mailfluss_zustellwege.html"),
     # Wird nicht über ein Formular gespeichert, sondern serverseitig beim Anlegen
     # einer Sende-Identität als Vorauswahl gemerkt — deshalb der Endpunkt als Ort.
     "RELAY_IDENT_DEFAULT_DOMAIN": E(art=OPTION, ort="/api/relay/identitaet"),
@@ -368,13 +369,13 @@ REGISTER: dict[str, E] = {
     "SMTP_RELAY_EXTERN_VORGABE": E(art=OPTION, ort="/api/relay/lernmodus"),
     "SMTP_RELAY_LERN_BIS": E(art=ZUSTAND),
     "SMTP_RELAY_LERN_NETZE": E(art=STRUKTUR, ort="/api/relay/lernmodus"),
-    "SMTP_SOURCE_ACL_ENABLED": E(art=OPTION, ort="advanced.html"),
-    "SMTP_SUBMIT_CLIENT_ID": E(art=OPTION, ort="advanced.html"),
+    "SMTP_SOURCE_ACL_ENABLED": E(art=OPTION, ort="_mailfluss_eingang.html"),
+    "SMTP_SUBMIT_CLIENT_ID": E(art=OPTION, ort="_mailfluss_zustellwege.html"),
     "SMTP_SUBMIT_CLIENT_SECRET": E(art=GEHEIMNIS),
-    "SMTP_SUBMIT_HOST": E(art=OPTION, ort="advanced.html"),
+    "SMTP_SUBMIT_HOST": E(art=OPTION, ort="_mailfluss_zustellwege.html"),
     "SMTP_SUBMIT_PASSWORD": E(art=GEHEIMNIS),
-    "SMTP_SUBMIT_PORT": E(art=OPTION, ort="advanced.html"),
-    "SMTP_SUBMIT_USER": E(art=OPTION, ort="advanced.html"),
+    "SMTP_SUBMIT_PORT": E(art=OPTION, ort="_mailfluss_zustellwege.html"),
+    "SMTP_SUBMIT_USER": E(art=OPTION, ort="_mailfluss_zustellwege.html"),
     "SSO_SESSION_SECRET": E(art=GEHEIMNIS),
     "STRIP_CLIENT_SIGS_MOBILE": E(art=OPTION, ort="settings_signature.html"),
     "STRIP_CLIENT_SIGS_DESKTOP": E(art=OPTION, ort="settings_signature.html"),
@@ -405,6 +406,44 @@ def _dns01_katalog_felder() -> dict[str, E]:
 
 
 REGISTER.update(_dns01_katalog_felder())
+
+
+# Je Seite, was hinter „Erweiterte Einstellungen“ steht: Weicht etwas davon von der
+# Vorgabe ab, sagt der Schalter es dazu — verborgen darf es sein, übersehen werden nicht.
+ERWEITERT: dict[str, tuple[str, ...]] = {
+    "allgemein": ("NOTIFICATION_MAILBOX", "NOTIFICATION_DG_ACCEPT_EXTERNAL", "NOTIFY_STARTUP", "NOTIFY_SMIME_EXPIRY",
+                  "NOTIFY_CERT_RENEWAL", "NOTIFY_RENEWAL_NOTICE", "NOTIFY_LE_EVENTS", "NOTIFY_CERT_WAITING",
+                  "NOTIFY_DMARC", "NOTIFY_LOCAL_ADMIN_LOGIN", "NOTIFY_USER_CERT", "CERT_WARN_DAYS"),
+    "mailfluss": ("RELAY_TENANT_STRENG", "EXO_ERKENNUNG", "SMTP_PROXY_QUELLEN", "SMTP_ARBEITER", "SMTP_MAX_EMPFAENGER",
+                  "SMTP_MAX_VERBINDUNGEN", "SMTP_MAX_JE_ADRESSE", "HOSTS_EINTRAEGE", "DIREKT_HELO", "DIREKT_AUSSEN_IP",
+                  "DIREKTVERSAND_PROBE_POSTFACH", "DIREKTVERSAND_PROBE_EXTERN"),
+    "exchange-lokal": ("EWS_ONPREM_VERBINDEN", "EWS_ONPREM_CA", "EWS_LDAP_BASIS", "EWS_BEREICH_OU"),
+    "lizenz": ("HUB_BASE_URL",),
+    "betrieb": ("UPDATE_CHANNEL", "LOG_LEVEL", "LOG_TIMEZONE", "WEBUI_HINTER_TLS_PROXY", "WEBUI_VERTRAUTE_PROXYS"),
+}
+
+# Zustellwege: nur im jeweiligen Rückweg zu sehen (_mailfluss_zustellwege.html).
+ERWEITERT_JE_RUECKWEG: dict[str, tuple[str, ...]] = {
+    "smtp": ("EXO_PORT", "GRUPPEN_VIA_GRAPH"),
+    "graph": ("GRAPH_MIXED_FORK_MODE", "GRAPH_SMTP_FALLBACK"),
+    "graph_plus": ("GRAPH_MIXED_FORK_MODE", "GRAPH_SMTP_FALLBACK", "GRAPH_PLUS_EINGANG", "SMTP_SUBMIT_HOST",
+                   "SMTP_SUBMIT_PORT", "SMTP_SUBMIT_CLIENT_ID", "SMTP_SUBMIT_USER"),
+}
+
+
+def abweichend(seite: str, werte: dict) -> int:
+    """Wie viele Einstellungen hinter dem Schalter stehen nicht auf der Vorgabe?"""
+    import settings_store
+    schluessel = ERWEITERT[seite]
+    if seite == "mailfluss":
+        schluessel += ERWEITERT_JE_RUECKWEG.get(settings_store.reinject_mode(), ())
+    zahl = 0
+    for k in schluessel:
+        vorgabe = settings_store.DEFAULTS[k]
+        vorgabe = True if vorgabe is None else vorgabe      # NOTIFY_*: ohne Eintrag an
+        wert = vorgabe if werte.get(k) is None else werte[k]
+        zahl += (wert or None) != (vorgabe or None)         # leer, 0 und aus sind gleichwertig
+    return zahl
 
 
 def nach_art(art: str) -> list[str]:

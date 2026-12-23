@@ -395,10 +395,10 @@ def rendern(ziel: Path) -> dict[str, dict]:
                 # Laufende Zustände mittendrin
                 zustand.clear()
                 zustand["update"] = UPDATE_LAEUFT
-                gehen(s, "/backup")
+                gehen(s, "/settings/betrieb")
                 aufnehmen(s, "backup-update-laeuft", thema, breite)
                 zustand["update"] = UPDATE_FEHLER
-                gehen(s, "/backup")
+                gehen(s, "/settings/betrieb")
                 aufnehmen(s, "backup-update-fehler", thema, breite)
                 # Band „Hintergrundlauf abgebrochen“ (nur bei einem Abbruch sichtbar): Zustand im Server-Faden setzen
                 import scheduler

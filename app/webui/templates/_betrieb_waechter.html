@@ -1,0 +1,588 @@
+{# Betrieb: Bypass-Wächter (externer Wächter schaltet die Signatur-Regel bei Ausfall ab). #}
+<!-- ── Bypass-Wächter ─────────────────────────────────────────────────────── -->
+<div class="wizard-step" style="border-color:#78716c22;margin-bottom:20px" id="watchdog">
+  <div class="step-header">
+    <span class="step-badge" style="background:#57534e;font-size:10px">Failover</span>
+    <span class="step-title">Bypass-Wächter
+      <span style="font-weight:400;font-size:12px;color:#57534e"> — schaltet die Signatur-Regel ab, wenn das Gateway ausfällt</span>
+    </span>
+  </div>
+  <div class="step-body">
+  <p style="font-size:13px;color:#57534e;margin:0 0 14px">
+    Ein <strong>externer</strong> Wächter überwacht die Gateway-<code>/health</code> und schaltet bei
+    Ausfall die Signatur-Transportregel ab (ausgehende Post fließt dann unsigniert weiter, statt sich in
+    Exchange zu stauen); bei Erholung schaltet er sie wieder ein. Die <strong>S/MIME-Regel bleibt immer an</strong>
+    — verschlüsselungsfähige Post wartet bewusst. Mehrere Wächter (Azure und/oder cron) sind möglich und
+    erhöhen die Ausfallsicherheit.
+  </p>
+
+  <!-- ── Aktuelle Wächter ──────────────────────────────────────────────────── -->
+  <div style="margin-bottom:14px">
+    <div style="font-size:13px;font-weight:600;color:#44403c;margin-bottom:6px">
+      Aktuelle Wächter: <span id="wd-count">0</span>
+    </div>
+    <div id="wd-liste" style="font-size:13px;color:#78716c">— wird geladen … —</div>
+    <div id="wd-einfuegen" hidden style="margin-top:8px"></div>
+    <div id="wd-arm-nachholen" hidden style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span class="speicher-hinweis" style="margin-left:0;white-space:normal" data-zustand="offen" id="wd-arm-nachholen-text"></span>
+      <button type="button" class="btn secondary btn-sm" onclick="wdArmNachholen(this)">Azure-Anmeldung öffnen</button>
+    </div>
+    <div id="watchdog-status" style="font-size:12px;color:#78716c;margin-top:8px"></div>
+    <p class="hint" style="margin:8px 0 0"><strong>Berechtigungen erteilen</strong>: gibt dem Azure-Wächter per Azure-Login die nötigen Exchange-Rechte (bis „✓ berechtigt" steht — vorher meldet er „EXO: UnAuthorized"). <strong>Entfernen</strong>: baut den Wächter samt seiner Azure-Ressourcen ab. Öffnet ein Popup — falls nichts passiert, Popups für diese Seite erlauben.</p>
+  </div>
+
+  <label class="checkbox-label" style="font-weight:600 !important">
+    <input type="checkbox" id="watchdog-enabled" onchange="setWatchdogEnabled(this.checked)">
+    Bypass-Wächter aktiv
+    <span id="watchdog-enabled-text" class="zustand-text">Deaktiviert</span>
+  </label>
+
+  <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <button class="btn secondary" onclick="loadWatchdogStatus()">Aktualisieren</button>
+    <button class="btn secondary" id="wd-add-btn" onclick="wdToggleAdd()">Wächter hinzufügen</button>
+  </div>
+
+  <!-- ── Wächter hinzufügen ────────────────────────────────────────────────── -->
+  <div id="wd-add-panel" style="display:none;margin-top:14px;padding:14px;border:1px solid #e2e8f0;border-radius:8px">
+    <div style="font-size:13px;font-weight:600;margin-bottom:8px;color:#44403c">Neuen Wächter hinzufügen</div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px">
+      <label class="checkbox-label" style="align-items:flex-start">
+        <input type="radio" name="watchdog-kind" value="azure" onchange="watchdogKindGewaehlt()">
+        <span><strong>Azure Function</strong> (empfohlen) — serverlos, Anmeldung per Managed Identity.
+          Das Gateway legt sie selbst an.</span>
+      </label>
+      <label class="checkbox-label" style="align-items:flex-start">
+        <input type="radio" name="watchdog-kind" value="cron" onchange="watchdogKindGewaehlt()">
+        <span><strong>cron auf eigenem Zweithost</strong> — ohne Azure, Anmeldung per Zertifikat der
+          Wächter-App. Das Gateway erzeugt ein Skript-Bundle zum Copy-Paste (auf einem <em>anderen</em>
+          Rechner ausführen).</span>
+      </label>
+    </div>
+
+    <!-- ── Automatischer Installer (Azure) ──────────────────────────────────── -->
+    <div id="wd-installer" style="display:none;margin-bottom:16px;padding:14px;border:1px solid #bfdbfe;border-radius:8px;background:#eff6ff">
+      <div style="font-size:13px;font-weight:600;color:#1e40af;margin-bottom:6px">Function automatisch anlegen (empfohlen)</div>
+      <p style="font-size:12px;color:#334155;margin:0 0 10px;line-height:1.6">
+        Das Gateway legt Storage + Function-App (Managed Identity, PowerShell) in deinem Azure-Abo an,
+        lädt den Wächter-Code hoch und trägt die Einstellungen ein — mit deinem Admin-Login, ohne
+        <code>az</code>/<code>func</code>. Danach nur noch die Berechtigungen erteilen (unten).
+      </p>
+
+      <div id="wd-arm-box" class="arm-box" style="margin-bottom:12px">
+        <span id="wd-arm-status-icon" style="font-weight:700">•</span>
+        <span id="wd-arm-status-text" class="arm-text" style="font-size:12px">Kein Azure-Zugriff — bitte verbinden.</span>
+        <button class="btn secondary" id="wd-arm-btn" style="margin-left:8px" onclick="wdArmLogin()">Azure-Zugriff holen</button>
+      </div>
+
+      <div id="wd-deploy-rows" style="display:none">
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;max-width:560px">
+          <label style="font-size:12px;color:#334155">Abo (Subscription)
+            <select id="wd-sub-sel" onchange="wdSubGewaehlt()" style="width:100%;font-size:12px;padding:5px 8px;margin-top:3px"></select>
+          </label>
+          <label style="font-size:12px;color:#334155">Ressourcengruppe
+            <select id="wd-rg-sel" onchange="wdRgGewaehlt()" style="width:100%;font-size:12px;padding:5px 8px;margin-top:3px"></select>
+          </label>
+          <div id="wd-rg-new" style="display:none;padding:8px;border:1px dashed #bfdbfe;border-radius:6px;background:#f0f9ff">
+            <input id="wd-rg-name" aria-label="Name der neuen Ressourcengruppe" placeholder="Name der neuen Ressourcengruppe" style="width:100%;font-size:12px;padding:5px 8px;box-sizing:border-box">
+          </div>
+          <label style="font-size:12px;color:#334155">Region
+            <select id="wd-region-sel" style="width:100%;font-size:12px;padding:5px 8px;margin-top:3px">
+              <option value="westeurope">West Europe</option>
+              <option value="northeurope">North Europe</option>
+              <option value="germanywestcentral">Germany West Central</option>
+              <option value="switzerlandnorth">Switzerland North</option>
+              <option value="eastus">East US</option>
+              <option value="westus2">West US 2</option>
+            </select>
+          </label>
+          <label style="font-size:12px;color:#334155">Name der Function-App
+            <input id="wd-app-name" placeholder="z. B. exo-sig-watchdog" style="width:100%;font-size:12px;padding:5px 8px;margin-top:3px;box-sizing:border-box">
+          </label>
+        </div>
+        <button class="btn secondary" id="wd-deploy-btn" onclick="wdDeployStart()">Function anlegen</button>
+        <div id="wd-deploy-progress" hidden style="margin-top:10px"></div>
+        <span id="wd-deploy-result" class="field-msg" style="font-size:12px;display:block;margin-top:8px"></span>
+      </div>
+    </div>
+
+    <!-- ── cron-Bundle erzeugen (cron-Variante) ─────────────────────────────── -->
+    <div id="wd-cron" style="display:none;margin-bottom:16px;padding:14px;border:1px solid #bfdbfe;border-radius:8px">
+      <div style="font-size:13px;font-weight:600;color:#1e40af;margin-bottom:6px">cron-Bundle erzeugen</div>
+      <p style="font-size:12px;color:#334155;margin:0 0 10px;line-height:1.6">
+        Das Gateway registriert den Wächter mit eigenem Token und füllt eine <code>watchdog.env</code>
+        vor. AppId und Zertifikat deiner Wächter-App trägst du dort selbst nach (Anmeldung per
+        Zertifikat). Vollständige Anleitung: <code>contrib/watchdog/README.md</code>.
+      </p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+        <input id="wd-cron-name" aria-label="Name des Wächters" placeholder="Name (z. B. cron auf host2)" style="font-size:12px;padding:5px 8px;width:260px;max-width:100%">
+        <button class="btn secondary" onclick="wdCronGenerate()">Bundle erzeugen</button>
+      </div>
+      <span id="wd-cron-result" class="field-msg" style="font-size:12px;display:block;margin-bottom:6px"></span>
+      <div id="wd-cron-box" style="display:none">
+        <div style="font-size:12px;color:#92400e;margin-bottom:4px">Einmalig sichtbar — jetzt kopieren (enthält das Token):</div>
+        <textarea id="wd-cron-env" aria-label="Umgebungsdatei des Wächters" readonly style="width:100%;box-sizing:border-box;font-size:11px;font-family:monospace;min-height:170px;border:1px solid #e2e8f0;border-radius:5px;padding:8px"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- Berechtigungen manuell (cron-Zertifikats-App oder Sonderfall) — Azure-Wächter
+       nutzen den Knopf „Berechtigungen" direkt am Wächter in der Liste oben. -->
+  <details id="watchdog-perms" style="margin-top:14px">
+    <summary style="cursor:pointer;font-size:13px;color:#0369a1;font-weight:600">Berechtigungen manuell zuweisen (cron / Sonderfall)</summary>
+      <div style="font-size:13px;color:#334155;line-height:1.6;margin-top:8px">
+        <p style="margin:0 0 8px">Für <strong>Azure-Wächter</strong> geht das per Knopf <strong>„Berechtigungen"</strong> direkt am Wächter (IDs kommen aus dem Register). Hier der manuelle Weg (z. B. cron mit eigener Zertifikats-App): drei Zuweisungen — <strong>kein</strong> „Exchange Administrator". IDs der Identität eintragen:</p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px">
+          <input id="wd-mi-appid" aria-label="App-ID der verwalteten Identität" placeholder="MI AppId (Client-ID)" style="font-size:12px;padding:5px 8px;width:290px;max-width:100%">
+          <input id="wd-mi-objid" aria-label="Objekt-ID der verwalteten Identität" placeholder="MI Objekt-ID (principalId)" style="font-size:12px;padding:5px 8px;width:290px;max-width:100%">
+        </div>
+
+        <p style="margin:8px 0 4px"><strong>1+2 — App-Rolle <code>Exchange.ManageAsApp</code> + Entra „Global Reader"</strong> (Anmelden/Lesen):</p>
+        <button class="btn secondary" onclick="grantWatchdogGraph()">Berechtigungen erteilen (Azure-Login)</button>
+        <span id="wd-graph-result" class="field-msg" style="font-size:12px;display:block;margin-top:6px"></span>
+        <p class="hint" style="margin:6px 0 0">Öffnet einen Azure-Login; die Zuweisung läuft mit deinem Admin-Token — das Gateway bekommt kein neues stehendes Recht.</p>
+        <details style="margin-top:6px">
+          <summary style="cursor:pointer;font-size:12px;color:#64748b">… oder manuell per az-Befehl</summary>
+          <pre style="font-size:11px;border:1px solid #e2e8f0;border-radius:5px;padding:8px;overflow-x:auto;white-space:pre;line-height:1.5"># 1) App-Rolle Exchange.ManageAsApp (Anmelden)
+EXO_SP=$(az ad sp show --id 00000002-0000-0ff1-ce00-000000000000 --query id -o tsv)
+az rest --method POST --url "https://graph.microsoft.com/v1.0/servicePrincipals/&lt;MI-ObjektID&gt;/appRoleAssignments" \
+  --headers "Content-Type=application/json" \
+  --body "{\"principalId\":\"&lt;MI-ObjektID&gt;\",\"resourceId\":\"$EXO_SP\",\"appRoleId\":\"dc50a0fb-09a3-484d-be87-e023b12c6440\"}"
+
+# 2) Entra Global Reader (nur Lesen)
+az rest --method POST --url "https://graph.microsoft.com/v1.0/roleManagement/directory/roleAssignments" \
+  --headers "Content-Type=application/json" \
+  --body "{\"principalId\":\"&lt;MI-ObjektID&gt;\",\"roleDefinitionId\":\"f2ef992c-3afb-46b9-b7cf-a126ee74c451\",\"directoryScopeId\":\"/\"}"</pre>
+        </details>
+
+        <p style="margin:14px 0 4px"><strong>3 — EXO-Schreibrolle „Transport Rules"</strong> (das Gateway erledigt es):</p>
+        <button class="btn secondary" onclick="grantWatchdogRole()">Rolle zuweisen</button>
+        <span id="wd-grant-result" class="field-msg" style="font-size:12px;display:block;margin-top:6px"></span>
+        <p class="hint" style="margin-top:8px">Alle Zuweisungen propagieren ~15–30 Min. Danach unten aktivieren und den Status prüfen.</p>
+      </div>
+    </details>
+  </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  function _selectedKind(){
+    var r = document.querySelector('input[name="watchdog-kind"]:checked');
+    return r ? r.value : '';
+  }
+  function _applyKindUI(kind){
+    // #watchdog-perms ist jetzt der manuelle/cron-Weg auf Kartenebene (immer da) —
+    // nicht mehr an die Variantenwahl gebunden.
+    var inst = document.getElementById('wd-installer');
+    var cron = document.getElementById('wd-cron');
+    if (inst) inst.style.display = (kind === 'azure') ? 'block' : 'none';
+    if (cron) cron.style.display = (kind === 'cron') ? 'block' : 'none';
+  }
+  function _applyEnabledUI(on){
+    var cb = document.getElementById('watchdog-enabled');
+    var t = document.getElementById('watchdog-enabled-text');
+    if (cb) cb.checked = !!on;
+    if (t){ t.textContent = on ? 'Aktiv' : 'Deaktiviert'; t.dataset.zustand = on ? 'ok' : ''; }
+  }
+
+  window.watchdogKindGewaehlt = function(){ _applyKindUI(_selectedKind()); };
+
+  window.wdToggleAdd = function(){
+    var p = document.getElementById('wd-add-panel');
+    if (!p) return;
+    p.style.display = (p.style.display === 'none' || !p.style.display) ? 'block' : 'none';
+  };
+
+  window.wdCronGenerate = async function(){
+    return knopfAktion(klickKnopf(), '', async () => {
+      var name = feldWert('wd-cron-name');
+      showMsg('wd-cron-result', 'Erzeuge …', true);
+      var d = await postJSON('/api/watchdog/cron/generate', {name: name});
+      if (d.ok){
+        document.getElementById('wd-cron-env').value = d.env || '';
+        document.getElementById('wd-cron-box').style.display = 'block';
+        showMsg('wd-cron-result', 'Registriert. watchdog.env unten kopieren, AppId/Zertifikat ergänzen.', true);
+        loadWatchdogStatus();
+      } else {
+        showMsg('wd-cron-result', 'Fehler: ' + errText(d), false);
+      }
+    });
+  };
+
+  window.setWatchdogEnabled = async function(on){
+    var d = await postJSON('/api/watchdog/config', {enabled:on});
+    if (!d.ok){
+      alert('Fehler: ' + errText(d));
+      var cb = document.getElementById('watchdog-enabled'); if (cb) cb.checked = !on;   // zurücksetzen
+      return;
+    }
+    _applyEnabledUI(d.enabled);
+    betriebsbaenderAuffrischen();                 // Wächter-Band oben
+  };
+
+  window.grantWatchdogGraph = async function(){
+    return knopfAktion(klickKnopf(), '', async () => {
+      var objid = feldWert('wd-mi-objid');
+      if (!objid){ showMsg('wd-graph-result', 'MI Objekt-ID angeben.', false); return; }
+      var auf = _wdGrantFenster('/api/watchdog/start-grants?mi_object_id=' + encodeURIComponent(objid));
+      showMsg('wd-graph-result', 'Azure-Login geöffnet — bitte im Popup anmelden …', true);
+      var r = await auf;
+      if (!r.ok) showMsg('wd-graph-result', 'Fehler: ' + r.fehler, false);
+    });
+  };
+
+  // Per-Wächter (Azure): Objekt-ID kommt aus dem Register; nach den Graph-Grants
+  // zieht der Message-Handler automatisch die EXO-Rolle nach. Keine freien Felder.
+  window.wdGrant = async function(id){
+    return knopfAktion(klickKnopf(), '', async () => {
+      _wdGrantWatcher = id;   // nach Erfolg zieht der Message-Handler die EXO-Rolle nach
+      var r = await _wdGrantFenster('/api/watchdog/start-grants?watcher_id=' + encodeURIComponent(id));
+      if (!r.ok){ alert('Fehler: ' + r.fehler); _wdGrantWatcher = null; }
+    });
+  };
+
+  // Anmeldefenster für die Graph-Zuweisungen. Endet die Anmeldung auf localhost
+  // (Rücksprungadresse fehlt, Server meldet `einfuegen`), Adresse einfügen lassen —
+  // der Ausgang kommt dann als dieselbe watchdog-grants-Nachricht wie vom Popup.
+  async function _wdGrantFenster(quelle){
+    var einfuegen = false;
+    var r = await anmeldeFenster(async function(){
+      var d = await getJSON(quelle);
+      if (!d.ok) throw new Error(errText(d));
+      einfuegen = !!d.einfuegen;
+      return d.auth_url;
+    }, 'wd-grants', true);
+    if (r.ok && einfuegen) anmeldeAdresseEinfuegen('wd-einfuegen', 'watchdog-grants');
+    return r;
+  }
+
+  async function _wdRoleForWatcher(id){
+    var d = await postJSON('/api/watchdog/grant-role', {watcher_id: id});
+    if (d.ok) alert('Berechtigungen erteilt (App-Rolle + Global Reader + Transport Rules).\n'
+      + 'Propagierung ~15–30 Min, dann verschwindet „EXO: UnAuthorized".');
+    else alert('Rolle zuweisen fehlgeschlagen: ' + (d.detail || d.output || errText(d)));
+    loadWatchdogStatus();
+  }
+
+  window.addEventListener('message', function(ev){
+    var d = ev.data || {};
+    var t = d.type;
+    if (t === 'watchdog-grants-done'){
+      if (_wdGrantWatcher){
+        var wid = _wdGrantWatcher; _wdGrantWatcher = null;   // App-Rolle+GR erteilt → EXO-Rolle nachziehen
+        _wdRoleForWatcher(wid);
+      } else {
+        if (d.app_id){ var ai = document.getElementById('wd-mi-appid'); if (ai && !ai.value) ai.value = d.app_id; }
+        showMsg('wd-graph-result', 'App-Rolle + Global Reader erteilt' + (d.app_id ? ' (AppId übernommen)' : '')
+          + '. Danach Schritt 3 („Rolle zuweisen").', true);
+      }
+    } else if (t === 'watchdog-grants-fail'){
+      _wdGrantWatcher = null;
+      if (document.getElementById('wd-graph-result')) showMsg('wd-graph-result', 'Fehler: ' + (d.msg || 'unbekannt'), false);
+      else alert('Berechtigungen fehlgeschlagen: ' + (d.msg || 'unbekannt'));
+    } else if (t === 'arm-auth-done'){
+      _wdArmOk = true;
+      if (_wdNachArm){
+        var weiter = _wdNachArm; _wdNachArm = null;
+        var box = document.getElementById('wd-arm-nachholen');
+        box.hidden = true; box.style.display = '';
+        weiter();
+      }
+      armKasten('wd-arm', 'ok', 'Verbunden — lade Abos …', '✓');
+      document.getElementById('wd-arm-btn').textContent = 'Erneut verbinden';
+      document.getElementById('wd-deploy-rows').style.display = 'block';
+      wdLoadSubs();
+    } else if (t === 'arm-auth-fail'){
+      armKasten('wd-arm', 'fehler', '✗ ' + (d.msg || 'Fehler'));
+    }
+  });
+
+  // ── Automatischer Installer (Azure) ──────────────────────────────────────
+  var _wdArmOk = false;
+  var _wdDeployTimer = null;
+  var _wdGrantWatcher = null;   // aktiver per-Wächter-Grant (chaint Rolle nach den Graph-Grants)
+  var _wdWatchers = [];         // letzte Wächter-Liste (für Umbenennen-Default)
+
+  window.wdArmLogin = async function(){
+    var btn = document.getElementById('wd-arm-btn');
+    var r = await knopfAktion(btn, 'Öffne Azure-Login…', function() {
+      return anmeldeFenster('/api/setup/keyvault/arm-auth-url', 'wd-arm', true);
+    });
+    if (!r.ok) alert('Fehler: ' + r.fehler);
+    btn.textContent = _wdArmOk ? 'Erneut verbinden' : 'Azure-Zugriff holen';
+  };
+
+  window.wdLoadSubs = async function(){
+    var sel = document.getElementById('wd-sub-sel');
+    sel.innerHTML = '<option value="">— Lade… —</option>'; sel.disabled = true;
+    try {
+      var d = await getJSON('/api/setup/keyvault/subscriptions');
+      if (!d.ok || !d.subscriptions || !d.subscriptions.length){
+        sel.innerHTML = '<option value="">— keine gefunden —</option>'; sel.disabled = false; return;
+      }
+      var html = '<option value="">— wählen —</option>';
+      d.subscriptions.forEach(function(s){
+        html += '<option value="' + esc(s.id) + '">' + esc(s.name || s.id) + '</option>';
+      });
+      sel.innerHTML = html; sel.disabled = false;
+      armKasten('wd-arm', 'ok', 'Verbunden.');
+    } catch(e){ sel.innerHTML = '<option value="">— Fehler —</option>'; sel.disabled = false; }
+  };
+
+  window.wdSubGewaehlt = async function(){
+    var sub = document.getElementById('wd-sub-sel').value;
+    var rg = document.getElementById('wd-rg-sel');
+    document.getElementById('wd-rg-new').style.display = 'none';
+    if (!sub){ rg.innerHTML = ''; return; }
+    rg.innerHTML = '<option value="">— Lade… —</option>'; rg.disabled = true;
+    try {
+      var d = await getJSON('/api/setup/keyvault/resource-groups?subscription_id=' + encodeURIComponent(sub));
+      var html = '<option value="">— wählen —</option>';
+      (d.resource_groups || []).forEach(function(g){
+        html += '<option value="' + esc(g.name) + '" data-loc="' + esc(g.location || '') + '">' + esc(g.name) + '</option>';
+      });
+      html += '<option value="__new__">➕ Neue Ressourcengruppe anlegen…</option>';
+      rg.innerHTML = html; rg.disabled = false;
+    } catch(e){ rg.innerHTML = '<option value="">— Fehler —</option>'; rg.disabled = false; }
+  };
+
+  window.wdRgGewaehlt = function(){
+    var rg = document.getElementById('wd-rg-sel');
+    var neu = (rg.value === '__new__');
+    document.getElementById('wd-rg-new').style.display = neu ? 'block' : 'none';
+    if (!neu){
+      var opt = rg.options[rg.selectedIndex];
+      var loc = opt ? opt.getAttribute('data-loc') : '';
+      if (loc){ var rs = document.getElementById('wd-region-sel');
+        for (var i=0;i<rs.options.length;i++){ if (rs.options[i].value === loc){ rs.selectedIndex = i; break; } } }
+    }
+  };
+
+  window.wdDeployStart = async function(){
+    var sub = document.getElementById('wd-sub-sel').value;
+    var rgSel = document.getElementById('wd-rg-sel');
+    var createRg = (rgSel.value === '__new__');
+    var rg = createRg ? feldWert('wd-rg-name') : rgSel.value;
+    var loc = document.getElementById('wd-region-sel').value;
+    var appName = feldWert('wd-app-name');
+    if (!sub){ showMsg('wd-deploy-result', 'Bitte ein Abo wählen.', false); return; }
+    if (!rg){ showMsg('wd-deploy-result', 'Bitte eine Ressourcengruppe wählen oder benennen.', false); return; }
+    if (!appName){ showMsg('wd-deploy-result', 'Bitte einen Namen für die Function-App angeben.', false); return; }
+    var btn = document.getElementById('wd-deploy-btn');
+    btn.disabled = true;
+    showMsg('wd-deploy-result', '', true);
+    laeuftZeigen('wd-deploy-progress', 'Starte …');
+    var d = await postJSON('/api/watchdog/deploy/start',
+      {subscription_id: sub, resource_group: rg, location: loc, app_name: appName, create_rg: createRg});
+    if (!d.ok){
+      btn.disabled = false;
+      laeuftZeigen('wd-deploy-progress', null);
+      showMsg('wd-deploy-result', 'Fehler: ' + errText(d), false);
+      return;
+    }
+    _wdDeployTimer = setInterval(wdDeployPoll, 4000);
+  };
+
+  window.wdDeployPoll = async function(){
+    try {
+      var d = await getJSON('/api/watchdog/deploy/status');
+      // Rumpf-`ok` ist hier das Deploy-Ergebnis; HTTP-/Netzwerkfehler (ohne
+      // `running`) wie bisher still übergehen und den nächsten Takt abwarten.
+      if (!('running' in d)) return;
+      laeuftZeigen('wd-deploy-progress', d.step || '…');
+      if (d.running) return;
+      clearInterval(_wdDeployTimer); _wdDeployTimer = null;
+      laeuftZeigen('wd-deploy-progress', null);
+      document.getElementById('wd-deploy-btn').disabled = false;
+      if (d.ok){
+        showMsg('wd-deploy-result', (d.msg || 'Function angelegt.')
+          + ' Jetzt oben beim neuen Wächter „Berechtigungen" klicken.', true);
+        loadWatchdogStatus();   // der neue Wächter erscheint mit „Berechtigungen"-Knopf
+      } else {
+        showMsg('wd-deploy-result', 'Fehler: ' + (d.msg || 'unbekannt'), false);
+      }
+    } catch(e){ /* nächster Tick */ }
+  };
+
+  window.grantWatchdogRole = async function(){
+    return knopfAktion(klickKnopf(), '', async () => {
+      var appid = feldWert('wd-mi-appid');
+      var objid = feldWert('wd-mi-objid');
+      if (!appid || !objid){ showMsg('wd-grant-result', 'AppId und Objekt-ID angeben.', false); return; }
+      showMsg('wd-grant-result', 'Weise Rolle zu … (kann ~30 s dauern)', true);
+      var d = await postJSON('/api/watchdog/grant-role', {watchdog_app_id: appid, watchdog_object_id: objid});
+      if (d.ok){
+        showMsg('wd-grant-result', 'Rolle „Transport Rules" zugewiesen. Schritt 1+2 (App-Rolle + Global Reader) nicht vergessen; danach ~15–30 Min Propagierung.', true);
+      } else {
+        showMsg('wd-grant-result', 'Fehler: ' + (d.detail || d.output || errText(d)), false);
+      }
+    });
+  };
+
+  function _relativ(iso){
+    if (!iso) return 'noch kein Heartbeat';
+    var t = Date.parse(iso.replace(' ', 'T'));
+    if (isNaN(t)) return iso;
+    var s = Math.max(0, Math.round((Date.now() - t) / 1000));
+    if (s < 90) return 'vor ' + s + ' s';
+    if (s < 5400) return 'vor ' + Math.round(s / 60) + ' min';
+    if (s < 172800) return 'vor ' + Math.round(s / 3600) + ' h';
+    return 'vor ' + Math.round(s / 86400) + ' Tagen';
+  }
+
+  function _alterSek(iso){
+    if (!iso) return null;
+    var t = Date.parse(iso.replace(' ', 'T'));
+    return isNaN(t) ? null : Math.max(0, (Date.now() - t) / 1000);
+  }
+
+  // Ehrlicher Zustand eines Wächters aus dem, was er MELDET (Heartbeat-Alter,
+  // healthy, exo_error, bypass). Gibt {text, farbe} für die farbige Statuszeile.
+  function _wZustand(w){
+    var age = _alterSek(w.last_seen);
+    if (age === null)   return { text: 'eingerichtet — noch kein Heartbeat', farbe: '#78716c' };
+    if (age > 900)      return { text: 'meldet sich nicht (seit ' + _relativ(w.last_seen) + ') — läuft der Wächter?', farbe: '#dc2626' };
+    if (w.exo_error)    return { text: 'läuft, aber Exchange nicht erreichbar', farbe: '#b45309' };
+    if (!w.healthy)     return { text: 'läuft — Gateway-Ausfall erkannt (Bypass greift)', farbe: '#b45309' };
+    return { text: 'läuft · Gateway gesund', farbe: '#166534' };
+  }
+
+  window.wdRename = async function(id){
+    return knopfAktion(klickKnopf(), '', async () => {
+      var akt = (_wdWatchers.find(function(w){ return w.id === id; }) || {}).name || '';
+      var neu = prompt('Neuer Name für den Wächter:', akt);
+      if (neu === null) return;                 // abgebrochen
+      neu = neu.trim();
+      if (!neu || neu === akt) return;
+      var d = await postJSON('/api/watchdog/rename', {id: id, name: neu});
+      if (d.ok) loadWatchdogStatus();
+      else alert('Umbenennen fehlgeschlagen: ' + errText(d));
+    });
+  };
+
+  // Fehlt der delegierte Azure-Login (Aktualisieren, Entfernen brauchen ihn),
+  // erscheint am Wächter ein Knopf, der die Anmeldung öffnet; danach läuft die
+  // Aktion von selbst weiter. Ein Verweis auf „Wächter hinzufügen → Azure-Zugriff
+  // holen“ genügt nicht — der Knopf dort erscheint erst nach Wahl von „Azure
+  // Function“, wäre also nicht zu finden. Ein Anmeldefenster
+  // direkt nach der Antwort ginge nicht: Der Browser öffnet Fenster nur im Klick.
+  // true = behandelt.
+  var _wdNachArm = null;
+  function _azureZugriffFehlt(d, wofuer, wiederholen){
+    if (!(d.http === 400 && /Azure-Zugriff/.test(d.detail || ''))) return false;
+    _wdNachArm = wiederholen;
+    document.getElementById('wd-arm-nachholen-text').textContent =
+      'Für ' + wofuer + ' braucht das Gateway deine Azure-Anmeldung. Danach geht es von selbst weiter.';
+    var box = document.getElementById('wd-arm-nachholen');
+    box.hidden = false; box.style.display = 'flex';
+    return true;
+  }
+
+  window.wdArmNachholen = async function(btn){
+    var r = await knopfAktion(btn, 'Öffne Azure-Login…', function() {
+      return anmeldeFenster('/api/setup/keyvault/arm-auth-url', 'wd-arm', true);
+    });
+    if (!r.ok) alert('Fehler: ' + r.fehler);
+  };
+
+  // Lädt den mitgelieferten Function-Code auf einen bestehenden Azure-Wächter
+  // (derselbe Weg wie beim Anlegen). Braucht den Azure-Login wie Anlegen/Entfernen.
+  window.wdCodeAktualisieren = async function(knopf, id){
+    var d = await knopfAktion(knopf, 'Lade Code hoch…',
+      function(){ return postJSON('/api/watchdog/code-aktualisieren', {id: id}); });
+    if (d.ok){
+      loadWatchdogStatus();
+    } else if (!_azureZugriffFehlt(d, 'das Aktualisieren', function(){ wdCodeAktualisieren(knopf, id); })){
+      alert('Code nicht aktualisiert: ' + errText(d));
+    }
+  };
+
+  window.wdRemove = async function(id, kind, bestaetigt){
+    return knopfAktion(klickKnopf(), '', async () => {
+      if (!bestaetigt && !confirm('Wächter „' + id + '" entfernen?' +
+          (kind === 'azure' ? '\n\nDie Azure-Ressourcen (Function/Storage/Plan, ggf. Ressourcengruppe) werden gelöscht.' : ''))) return;
+      var d = await postJSON('/api/watchdog/remove', {id: id});
+      if (d.ok){
+        if (d.kind === 'cron' && d.befehle){ alert((d.hinweis || '') + '\n\n' + d.befehle); }
+        else if (d.detail){ alert(d.detail); }
+        loadWatchdogStatus();
+      } else if (!_azureZugriffFehlt(d, 'den Rückbau eines Azure-Wächters', function(){ wdRemove(id, kind, true); })){
+        alert('Fehler: ' + errText(d));
+      }
+    });
+  };
+
+  window.loadWatchdogStatus = async function(){
+    return knopfAktion(klickKnopf(), '', async () => {
+      try{
+        var d = await getJSON('/api/watchdog/status'); if(!d.ok) return;
+        var watchers = d.watchers || [];
+        _wdWatchers = watchers;
+        document.getElementById('wd-count').textContent = watchers.length;
+        var art = { azure: 'Azure Function', cron: 'cron' };
+        var liste = document.getElementById('wd-liste');
+        if (!watchers.length){
+          liste.innerHTML = '— noch keiner. Mit „Wächter hinzufügen" einrichten. —';
+        } else {
+          liste.innerHTML = watchers.map(function(w){
+            var az = w.azure || {};
+            var z = _wZustand(w);
+            // Zeile 1: farbiger Zustand (das Wichtigste zuerst).
+            var status = '<span style="color:' + z.farbe + ';font-weight:600">● ' + esc(z.text) + '</span>';
+            // Zeile 2: konkrete Fakten — Heartbeat, Region, Berechtigung, Bypass, EXO-Fehlertext.
+            var fakten = [];
+            if (w.last_seen) fakten.push('Heartbeat ' + esc(_relativ(w.last_seen)));
+            if (az.resource_group) fakten.push('RG ' + esc(az.resource_group));
+            if (az.location) fakten.push(esc(az.location));
+            if (w.kind === 'azure' && (az.location || az.resource_group)) fakten.push(az.grants_done
+              ? '<span style="color:#166534">✓ berechtigt</span>'
+              : '<span style="color:#b45309">Berechtigung offen</span>');
+            else if (w.kind === 'azure') fakten.push('<span style="color:#94a3b8">vor dem Register angelegt — Herkunft unbekannt</span>');
+            if (w.bypass_active) fakten.push('<span style="color:#b45309;font-weight:600">Bypass AKTIV</span>');
+            if (w.exo_error) fakten.push('<span style="color:#dc2626">EXO: ' + esc(w.exo_error) + '</span>');
+            var codeAlt = w.kind === 'azure' && az.app_name && d.code_stand && az.code_stand !== d.code_stand;
+            if (codeAlt) fakten.push('<span style="color:#b45309">älterer Wächter-Code</span>');
+            var knoepfe = '';
+            if (codeAlt){
+              knoepfe += '<button class="btn secondary btn-sm" onclick="wdCodeAktualisieren(this, \'' + escJsAttr(w.id) + '\')">Code aktualisieren</button>';
+            }
+            if (w.kind === 'azure' && az.principal_id && !az.grants_done){
+              knoepfe += '<button class="btn secondary btn-sm" onclick="wdGrant(\'' + escJsAttr(w.id) + '\')">Berechtigungen erteilen</button>';
+            }
+            knoepfe += '<button class="btn secondary btn-sm" onclick="wdRename(\'' + escJsAttr(w.id) + '\')">Umbenennen</button>';
+            knoepfe += '<button class="btn danger btn-sm" onclick="wdRemove(\'' + escJsAttr(w.id) + '\',\'' + escJsAttr(w.kind) + '\')">Entfernen</button>';
+            // flex-wrap + Mindestbreite: auf dem Handy rutschen die Knöpfe unter
+            // den Text. Mit nowrap stünde der Name Wort für Wort untereinander.
+            return '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px;'
+              + 'padding:9px 0;border-bottom:1px solid #f0f0f0">'
+              + '<div style="flex:1 1 240px;min-width:0;overflow-wrap:anywhere"><strong>' + esc(w.name || w.id) + '</strong>'
+              + ' <span style="color:#94a3b8">· ' + esc(art[w.kind] || w.kind || '') + '</span><br>'
+              + status
+              + (fakten.length ? '<br><span style="font-size:12px;color:#78716c">' + fakten.join(' · ') + '</span>' : '')
+              + '</div>'
+              + '<div style="display:flex;flex-wrap:wrap;gap:6px">' + knoepfe + '</div>'
+              + '</div>';
+          }).join('');
+        }
+        // Herzschläge mit ungültigem Token: ein Wächter läuft noch, den das Gateway
+        // nicht (mehr) kennt — und der die Regel im Ausfall trotzdem schalten kann.
+        (d.abgewiesen || []).forEach(function(a){
+          liste.innerHTML += '<div style="padding:8px 0;color:#b45309;font-size:13px">⚠ Unbekannter Wächter meldet sich von '
+            + esc(a.ip) + (a.kennung ? ' (Kennung ' + esc(a.kennung) + ')' : '') + ' — ' + esc(String(a.anzahl))
+            + '× abgewiesen, zuletzt ' + esc(_relativ(a.zuletzt))
+            + '. Ein entfernter oder alter Wächter läuft vermutlich weiter und kann die Regel im Ausfall schalten: in Azure stoppen oder löschen.</div>';
+        });
+        _applyEnabledUI(d.enabled);
+        var s = document.getElementById('watchdog-status');
+        if (s){
+          s.textContent = watchers.length
+            ? ('Regel: ' + (d.rule_state || 'unbekannt') + '  ·  Bypass: ' + (d.bypass_active ? 'AKTIV' : 'inaktiv'))
+            : '';
+        }
+      } catch(e){ console.error('watchdog status:', e); }
+    });
+  };
+
+  window.loadWatchdogStatus();
+})();
+</script>

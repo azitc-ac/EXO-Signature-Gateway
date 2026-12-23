@@ -174,9 +174,8 @@ STELLEN = {
     "app/sende_identitaeten.py": (1, "ausnahme: Kommentar"),
     "app/backup_manager.py": (1, "ausnahme: Kommentar"),
     "app/webui/routen/mail_routing.py": (1, "behandelt: gibt den Rückweg an die Seite"),
-    "app/webui/templates/settings_routing.html": (3, "behandelt: eigener Text für „Nur Add-in“ (es läuft keine Post)"),
-    "app/webui/templates/settings.html": (1, "ausnahme: zeigt Graph-Hinweise, addin wie Graph"),
-    "app/webui/templates/advanced.html": (3, "ausnahme: Texte zur ACME-Antwort"),
+    "app/webui/templates/settings_routing.html": (6, "behandelt: eigener Text für „Nur Add-in“ (es läuft keine Post)"),
+    "app/webui/templates/_mailfluss_zustellwege.html": (13, "behandelt: zeigt nur, was im Rückweg wirkt; „Nur Add-in“ zeigt keinen"),
     "app/webui/templates/setup.html": (26, "ausnahme: Anzeige des gewählten Modus; Schritte folgen setup_schritte (test_setup_schritte)"),
 }
 MUSTER = re.compile(r"reinject_mode|REINJECT_MODE")

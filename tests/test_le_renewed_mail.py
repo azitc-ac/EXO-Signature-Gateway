@@ -1,6 +1,6 @@
 """LE-Erneuerungs-Mail: Deep-Link zum Neustart-Bereich — NAVIGATION, kein Trigger.
 
-Sicherheitsinvariante: Der Link führt zur Seite/zum Anker (`/advanced#neustart`),
+Sicherheitsinvariante: Der Link führt zur Seite/zum Anker (`/settings/betrieb#neustart`),
 NICHT auf einen Aktions-Endpunkt. Ein GET-Link, der den Neustart direkt auslöst,
 würde von Mail-Safe-Links vorab „detoniert" (ungewollter Neustart) — wie beim
 Zustimmungslink. Baut jemand den Link auf einen Aktions-Endpunkt
@@ -20,7 +20,7 @@ def test_le_renewed_mail_hat_navigations_deeplink(monkeypatch):
 
     assert notification.send_le_renewed("sig.example.net", "01.01.2027") is True
     html = captured["html"]
-    assert 'href="https://gw.example/advanced#neustart"' in html      # Navigation zum Knopf
+    assert 'href="https://gw.example/settings/betrieb#neustart"' in html      # Navigation zum Knopf
     assert "/api/restart" not in html                                 # KEIN Auto-Trigger im Mail-Link
 
 
@@ -34,4 +34,4 @@ def test_le_renewed_mail_ohne_basis_url_kein_knopf(monkeypatch):
                         lambda to, subj, html: captured.update(html=html) or True)
 
     notification.send_le_renewed("sig.example.net", "01.01.2027")
-    assert "/advanced#neustart" not in captured["html"]               # ohne Basis-URL kein Link
+    assert "/settings/betrieb#neustart" not in captured["html"]               # ohne Basis-URL kein Link

@@ -238,7 +238,7 @@
     <strong>Freigrenze:</strong> Bis 100 Postfächer kostenlos (Community Edition).
     Ab dem 101. sind Lizenzen erforderlich — einzeln buchbar, keine Mindestabnahme;
     für gemeinnützige Organisationen kostenlos (Nonprofit Edition).
-    Details unter <a href="/settings/connect#lizenz">Anbindung &amp; Lizenzen</a>.
+    Details unter <a href="/settings/connect#lizenz">Einstellungen → Lizenz &amp; Konto</a>.
   </div>
 </div>
 
@@ -345,7 +345,7 @@ async function ankerAnwenden() {
 </script>
 {% endif %}
 
-{% with adv_id = "postfaecher" %}{% include "_erweitert_schalter.html" %}{% endwith %}
+{% with adv_id = "einstellungen" %}{% include "_erweitert_schalter.html" %}{% endwith %}
 
 <!-- Postfach-Konfiguration -->
 <div class="settings-card">
@@ -423,7 +423,7 @@ async function ankerAnwenden() {
         <button type="button" class="btn secondary btn-sm" id="mb-massen-vorschau" onclick="mbMassenVorschau()" disabled>Vorschau</button>
       </div>
       <span id="mb-massen-status" hidden style="font-size:12px"></span>
-      <div class="mb-aktion" data-adv="postfaecher" style="display:none"
+      <div class="mb-aktion" data-adv="einstellungen" style="display:none"
            title="Je Postfach eine Prüfmail: Greift die Transportregel schon? Nur gespeichert aktivierte Postfächer. Hybrid-Nutzer senden über Exchange lokal an das Absender-Postfach der Benachrichtigungen.">
         <span>Leitet Exchange die Post dieser Seite schon über das Gateway?</span>
         <button type="button" class="btn secondary btn-sm" id="regel-probe-alle-btn" onclick="regelPruefenSichtbare()">Transportregel prüfen</button>
@@ -1895,7 +1895,7 @@ function mbHakenInfo(knopf) {
 // Alles, was nicht allein am Schalter „Erweiterte Einstellungen“ hängt (_toggleAdv blendet nur data-adv):
 // Spalten der Liste, Filter und Aktion „ruhende Wahl“, Gruppenkarte, Vorlagenwahl der Mitarbeiter.
 function mbErweitert() {
-  var an = document.getElementById('adv-cb-postfaecher').checked;
+  var an = document.getElementById('adv-cb-einstellungen').checked;
   var tabelle = document.getElementById('mb-tabelle');
   if (an) _mbDetailZu();
   tabelle.dataset.spalten = an ? 'alle' : 'grund';
@@ -3466,7 +3466,7 @@ async function saveCustomPolicies() {
 // davon ab, wie weit gerade gerollt ist.
 document.addEventListener('DOMContentLoaded', function() {
   selfTplStandZeigen();
-  _initAdv('postfaecher');
+  _initAdv('einstellungen');
   // Aus der Aufgabe „Ruhende Postfach-Wahlen …“ (/mailboxes#ruhend): gleich filtern.
   if (location.hash === '#ruhend') {
     var rf = document.getElementById('mb-ruhend-filter');
@@ -3480,7 +3480,7 @@ document.addEventListener('DOMContentLoaded', function() {
     return el && (el.type === 'checkbox' ? el.checked : !!el.value);
   })) mbKlappe('mb-filter-feld', true);
   mbErweitert();
-  document.getElementById('adv-cb-postfaecher').addEventListener('change', mbErweitert);
+  document.getElementById('adv-cb-einstellungen').addEventListener('change', mbErweitert);
   loadMailboxes();
   ladeAktive();
   // Regeln erst nach den Gruppen: Ihr Gruppenfeld bietet die Gruppen zur Wahl

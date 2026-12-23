@@ -32,7 +32,7 @@ def test_jeder_anker_oeffnet_seinen_schritt(anlage, seite, breite):  # noqa: F81
     for anker in ANKER:
         pg.evaluate("""() => { document.querySelectorAll('.wizard-step').forEach(k => schrittSetzen(k, false));
           document.querySelectorAll('.wizard-step details').forEach(d => d.open = false);
-          _toggleAdv('einrichtung', false); history.replaceState(null, '', '/setup'); }""")
+          _toggleAdv('einstellungen', false); history.replaceState(null, '', '/setup'); }""")
         pg.evaluate("a => { location.hash = a; }", anker)
         pg.wait_for_timeout(120)
         lage = pg.evaluate("""a => { const e = document.getElementById(a), r = e && e.getBoundingClientRect();
@@ -104,7 +104,7 @@ def test_abschluss_zeigt_offenes_und_fragt_nach(anlage, seite, thema):  # noqa: 
 def test_alle_schritte_offen_passen_auf_die_seite(anlage, seite, breite):  # noqa: F811
     from test_mobil_alle_seiten import GRENZE_PX, ZEILEN_MIN, ZEILEN_TOLERANZ, _MESSUNG, _ZEILEN_MESSUNG
     pg = seite("/setup", breite=breite, vorher=_vorher)
-    pg.evaluate("""() => { _toggleAdv('einrichtung', true); _initAdv('einrichtung');
+    pg.evaluate("""() => { _toggleAdv('einstellungen', true); _initAdv('einstellungen');
       document.querySelectorAll('.wizard-step').forEach(k => schrittSetzen(k, true)); }""")
     pg.wait_for_timeout(400)
     assert pg.locator("#step-2-inhalt").is_visible() and pg.locator("#step-app-pool-inhalt").is_visible()

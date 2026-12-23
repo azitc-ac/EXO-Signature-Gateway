@@ -27,28 +27,17 @@ from fastapi import (
 )
 from pathlib import Path
 
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
-import config
-import settings_store
-
-from webui.deps import templates, _gateway_name, _require_admin
+from webui.deps import _require_admin
 
 router = APIRouter()
 
 
-@router.get("/backup", response_class=HTMLResponse)
-async def backup_page(request: Request, user: str = Depends(_require_admin)):
-    return templates.TemplateResponse(
-        request=request, name="backup.html",
-        # `s` braucht diese Seite selbst nicht — wohl aber die gemeinsame
-        # Reiterleiste (`_nav_einstellungen.html`), die daran abliest, ob der
-        # Relay-Reiter zu zeigen ist. Fehlte der Wert, verschwände der Reiter
-        # ausgerechnet hier, und die Seite sähe wie eine Sackgasse aus.
-        context={"active": "backup", "gateway_name": _gateway_name(),
-                 "s": settings_store.public_view(),
-                 "version": config.VERSION},
-    )
+@router.get("/backup")
+async def backup_weiterleitung(user: str = Depends(_require_admin)):
+    """Frühere Adresse: Update und Backup stehen unter Einstellungen → Betrieb."""
+    return RedirectResponse("/settings/betrieb", status_code=307)
 
 
 # Verschlüsselte Backups: Das Passwort gehört nicht in eine URL (Protokolle,

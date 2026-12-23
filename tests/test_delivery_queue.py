@@ -65,11 +65,12 @@ def test_manueller_retry_wirft_statt_neu_einzureihen(monkeypatch):
 #  Zustellfehler-Mails unbemerkt an.)
 
 def test_advanced_queue_nicht_allein_am_wartungsmodus():
-    s = (_TPL / "advanced.html").read_text()
+    s = (_TPL / "warteschlange.html").read_text()
     # Queue wird beim Laden IMMER geholt, nicht nur wenn der Modus an ist.
     assert "if (_initialMode) window.loadHeldMails()" not in s
-    # Sichtbarkeit über die entkoppelte Funktion, die auch auf vorhandene Mails schaut.
-    assert "_applyQueueVisibility" in s
+    # Die Karte steht immer da, unabhängig von Modus und Zahl der Mails.
+    karte = s[s.index('id="warteschlange"') - 60:s.index('id="held-mails-table"') + 60]
+    assert "display:none" not in karte and "{% if" not in karte
 
 
 def test_dashboard_unterscheidet_zustellfehler_von_wartung():

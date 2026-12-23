@@ -34,7 +34,8 @@ import sys
 CONTAINER = "exo-signature-gateway"
 BASIS = "https://127.0.0.1"
 SEITEN = ["/settings", "/settings/signature", "/settings/smime", "/settings/connect",
-          "/mailboxes", "/advanced", "/backup", "/setup", "/smime"]
+          "/settings/routing", "/settings/betrieb",
+          "/mailboxes", "/setup", "/smime"]
 
 MESSUNG = """() => {
   const schalter = [...document.querySelectorAll('.hint-toggle')]

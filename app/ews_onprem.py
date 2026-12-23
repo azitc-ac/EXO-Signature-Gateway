@@ -1102,7 +1102,7 @@ WEG_GRAPH, WEG_EWS, WEG_GESPERRT = "graph", "ews", "gesperrt"
 BEZUG_GESPERRT = ("Hybrid-Nutzer: Das Postfach liegt in der lokalen Exchange-Organisation. "
                   "Für den Zertifikatsbezug liest das Gateway die Mail der "
                   "Zertifizierungsstelle — dafür braucht es die Anbindung an Exchange lokal "
-                  "(Einstellungen → Allgemein → Exchange lokal (EWS)). Ohne sie: Zertifikat "
+                  "(Einstellungen → Exchange lokal). Ohne sie: Zertifikat "
                   "über „Importieren“ einspielen.")
 
 

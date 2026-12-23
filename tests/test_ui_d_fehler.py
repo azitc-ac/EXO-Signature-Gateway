@@ -17,7 +17,7 @@ import trust_store
 VORLAGEN = Path(__file__).resolve().parent.parent / "app" / "webui" / "templates"
 EIGENER = "AB" * 32
 AB_WERK = next(iter(trust_store.AB_WERK))
-ERWEITERT = "localStorage.setItem('advsec_smime', '1'); _initAdv('smime');"
+ERWEITERT = "localStorage.setItem('advsec_einstellungen', '1'); _initAdv('einstellungen');"
 
 
 @pytest.fixture(autouse=True)

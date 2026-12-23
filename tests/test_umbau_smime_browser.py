@@ -46,7 +46,8 @@ def test_schalter_speichert_sofort_ohne_halb_getippte_adresse(seite, postfach): 
     assert postfach()["notify_user"] is True and postfach()["portal_url"] == "https://alt.example/"
     assert knopf.is_enabled(), "die Adresse ist weiter offen"
     pg.fill(".lc-portal", "https://neu.example/")
-    knopf.click()
+    with pg.expect_response("**/api/smime/ca-config/**"):      # der Knopf ist schon während des Speicherns gesperrt
+        knopf.click()
     pg.wait_for_function("document.querySelector('.lc-portal-btn').disabled")
     assert postfach()["portal_url"] == "https://neu.example/" and postfach()["notify_user"] is True
 
@@ -100,9 +101,9 @@ def test_testserver_nur_mit_erweiterten_einstellungen(seite, postfach, pfad, fel
     werte = lambda: pg.evaluate("f => [...document.querySelector(f).options].map(o => o.value)", feld)
     vorher = pg.input_value(feld) if pfad != "/smime" else pg.evaluate("document.querySelector('.lc-backend').value")
     assert "castle_acme_staging" not in werte() and "castle_acme" in werte()
-    pg.check("#adv-cb-smime")
+    pg.check("#adv-cb-einstellungen")
     assert "castle_acme_staging" in werte()
-    pg.uncheck("#adv-cb-smime")
+    pg.uncheck("#adv-cb-einstellungen")
     assert "castle_acme_staging" not in werte()
     assert pg.evaluate("f => document.querySelector(f).value", feld) == vorher
 
@@ -134,7 +135,7 @@ def test_portal_zeigt_firmenname_und_logo_ohne_erweitert(seite, postfach, monkey
 @pytest.mark.parametrize("ziel", ["enc-trigger", "smime"])
 def test_verweis_auf_erweiterte_stelle_schaltet_sie_ein(seite, postfach, ziel):  # noqa: F811
     pg = seite("/settings/smime#" + ziel, breite=1280)
-    assert pg.locator("#" + ziel).is_visible() and pg.locator("#adv-cb-smime").is_checked()
+    assert pg.locator("#" + ziel).is_visible() and pg.locator("#adv-cb-einstellungen").is_checked()
 
 
 @pytest.mark.parametrize("breite", [393, 1280])

@@ -1,4 +1,4 @@
-"""Einstellungen → Mail-Routing: die Einrichtung ist immer erreichbar.
+"""Einstellungen → Mailfluss: die Einrichtung ist immer erreichbar.
 
 Domänen-Routing, Direktversand und Hybrid-Koexistenz dürfen nicht nur auf der
 SMTP-Relay-Seite oder hinter einem Anzeige-Schalter (DOMAIN_ROUTING_ENABLED,
@@ -25,8 +25,8 @@ def test_routing_karten_sind_nie_ausgeblendet():
     text = (VORLAGEN / "settings_routing.html").read_text("utf-8")
     koepfe = _karten_koepfe(text)
     assert [k.split(" (")[0].strip() for k, _ in koepfe] == [
-        "Zielserver", "Regeln", "Selbst zustellen", "Lokaler Exchange", "Verlauf"]
-    for name, div in koepfe:
+        "Rückweg", "Ausnahmen", "Selbst zustellen", "Verlauf"]
+    for name, div in koepfe[:3]:           # „Verlauf“ zeigt sich, sobald es eine Regel gibt
         assert "display:none" not in div and "{%" not in div, (name, div)
     assert "DOMAIN_ROUTING_ENABLED" not in text and "COEX_ENABLED" not in text
 
@@ -35,11 +35,11 @@ def test_reiter_haengt_nicht_am_relay():
     """Der Reiter steht in der Einstellungsleiste ohne Bedingung."""
     nav = (VORLAGEN / "_nav_einstellungen.html").read_text("utf-8")
     zeile = next(z for z in nav.splitlines() if 'href="/settings/routing"' in z)
-    assert "Mail-Routing" in zeile
+    assert "Mailfluss" in zeile
     # Bis zum Link selbst — ein {% if %} kann auch in derselben Zeile davor stehen.
     vorher = nav[:nav.index('<li><a href="/settings/routing"')]
     offen = len(re.findall(r"{%\s*if\b", vorher)) - len(re.findall(r"{%\s*endif\b", vorher))
-    assert offen == 0, "Der Reiter Mail-Routing steht in einem {% if %}-Block"
+    assert offen == 0, "Der Reiter Mailfluss steht in einem {% if %}-Block"
 
 
 def test_hauptmenue_markiert_einstellungen():
@@ -53,7 +53,7 @@ def test_anzeige_schalter_sind_entfallen():
     for schluessel in ("DOMAIN_ROUTING_ENABLED", "COEX_ENABLED"):
         assert schluessel in settings_store.OBSOLETE_KEYS, schluessel
         assert schluessel not in settings_store.DEFAULTS, schluessel
-    erweitert = (VORLAGEN / "advanced.html").read_text("utf-8")
+    erweitert = (VORLAGEN / "betrieb.html").read_text("utf-8")
     assert "domain-routing-toggle" not in erweitert and "coex-toggle" not in erweitert
 
 

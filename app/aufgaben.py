@@ -85,20 +85,20 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     Aufgabe("admin-passwort", "Admin-Kennwort ändern",
             abnahme._admin_passwort, "/setup#step-1", dringend=True),
     Aufgabe("update-dienst", "Update-Dienst auf dem Host einrichten",
-            abnahme._update_dienst, "/backup", seit="1.14.5"),
+            abnahme._update_dienst, "/settings/betrieb#update", seit="1.14.5"),
     Aufgabe("tls-zertifikat", "TLS-Zertifikat beziehen oder erneuern",
             abnahme._tls, "/setup#step-le", dringend=True),
     Aufgabe("listener-zertifikate", "Ablaufendes Zertifikat des SMTP-Listeners erneuern",
-            abnahme._listener_zertifikate, "/advanced#smtp-cert", dringend=True),
+            abnahme._listener_zertifikate, "/settings/routing#smtp-cert", dringend=True),
     Aufgabe("tls-neustart", "Neu starten, damit das neue TLS-Zertifikat wirkt",
             abnahme._tls_neustart, "/setup#step-le", dringend=True),
     Aufgabe("lizenz", "Lizenz an die Zahl der Postfächer anpassen",
             abnahme._fair_use, "/settings/connect#lizenz", dringend=True),
     # Dauerzustände wie „postfaecher“: kein Nachholschritt nach einem Update → ohne `seit`.
     Aufgabe("tenant-ohne-kennung", "Post ohne Tenant-Kennung klären, dann die strenge Herkunftsprüfung einschalten",
-            abnahme._tenant_ohne_kennung_anhaltend, "/advanced#quell-ip", dringend=True),
+            abnahme._tenant_ohne_kennung_anhaltend, "/settings/routing#tenant-streng", dringend=True),
     Aufgabe("quell-ip-liste", "Exchange-Adressbereiche für die Quell-IP-Prüfung laden",
-            abnahme._quell_ip_liste_leer, "/advanced#quell-ip", dringend=True),
+            abnahme._quell_ip_liste_leer, "/settings/routing#quell-ip", dringend=True),
     Aufgabe("benachrichtigung", "Benachrichtigung der Verwaltung einrichten",
             abnahme._benachrichtigung,
             "/settings#benachrichtigungen"),
@@ -147,7 +147,7 @@ AUFGABEN: tuple[Aufgabe, ...] = (
             abnahme._app_bereich, "/setup#app-bereich", seit="1.17.88"),
     # Post von außen mit eigener Absenderadresse, durch die Echtheitsprüfung gefallen: wartet auf eine Entscheidung.
     Aufgabe("absender-unbestaetigt", "Mails mit nicht bestätigtem Absender prüfen",
-            abnahme._absender_unbestaetigt, "/advanced#maintenance", seit="1.17.77", link_text="Zur Warteschlange"),
+            abnahme._absender_unbestaetigt, "/log/warteschlange", seit="1.17.77", link_text="Zur Warteschlange"),
     # Das neue Verfassen-Add-in kommt nirgends an: Solange bleibt das neue Knopf-Add-in zurückgehalten.
     Aufgabe("addin-umstieg", "Umstellung der Add-ins prüfen",
             abnahme._addin_umstieg, "/setup#addin-knopf"),
@@ -163,22 +163,22 @@ AUFGABEN: tuple[Aufgabe, ...] = (
             abnahme._addin_senden_bereitgestellt, "/setup#addin-senden", seit="1.15.105"),
     # Hybrid-Postfächer ohne Verbindung zu Exchange lokal: unvollständiger Aufbau.
     Aufgabe("ews-anbindung", "Verbindung zu Exchange lokal für Hybrid-Postfächer eintragen",
-            abnahme._ews_anbindung, "/settings#exchange-lokal-ews", dringend=True, seit="1.15.77"),
+            abnahme._ews_anbindung, "/settings/exchange-lokal#exchange-lokal-ews", dringend=True, seit="1.15.77"),
     # Mehrere Exchange-Organisationen: Postfach ohne Nachweis, in welcher es liegt — kein Zugriff bis dahin.
     Aufgabe("ews-zuordnung", "Hybrid-Postfächer einer Exchange-Organisation zuordnen",
-            abnahme._ews_zuordnung, "/settings#exchange-lokal-ews"),
+            abnahme._ews_zuordnung, "/settings/exchange-lokal#exchange-lokal-ews"),
     # Management Scope des EWS-Dienstkontos (Exchange lokal) — das Gateway kann
     # ihn nicht selbst erweitern; bis v1.12.85 nur als Fehler je Postfach.
     Aufgabe("ews-bereich", "EWS-Zugriff auf Hybrid-Postfächer erweitern",
-            abnahme._ews_bereich, "/settings#exchange-lokal-ews", seit="1.12.85"),
+            abnahme._ews_bereich, "/settings/exchange-lokal#ews-bereich", seit="1.12.85"),
     # Gruppe des EWS-Dienstkontos (seit v1.12.92): Soll ↔ Ist der Mitglieder —
     # mit ausgeschalteter automatischer Pflege die einzige Meldung.
     Aufgabe("ews-gruppe", "Gruppe des EWS-Dienstkontos abgleichen",
-            abnahme._ews_gruppe, "/settings#exchange-lokal-ews"),
+            abnahme._ews_gruppe, "/settings/exchange-lokal#ews-bereich"),
     # Neues Dienstkonto aus der Einrichtung: erst nach bestandener Prüfung wirksam
     # (seit v1.12.96) — bis dahin ein offener Wechsel.
     Aufgabe("ews-kontowechsel", "Neues EWS-Dienstkonto prüfen oder verwerfen",
-            abnahme._ews_kontowechsel, "/settings#ews-bereich"),
+            abnahme._ews_kontowechsel, "/settings/exchange-lokal#ews-bereich"),
     # Dynamische Gruppen (seit v1.12.98): Schnappschuss älter als 24 h oder nie
     # eingelesen — Mitglieder folgen Entra dann nicht mehr (Gruppen bleiben bestehen).
     Aufgabe("dynamische-gruppen", "Entra für dynamische Gruppen neu einlesen",
@@ -189,7 +189,7 @@ AUFGABEN: tuple[Aufgabe, ...] = (
             abnahme._richtlinien_ruhend, "/mailboxes#ruhend", seit="1.12.99"),
     # Function-Code der Azure-Wächter kam bis v1.11.63 nur beim Anlegen hinauf.
     Aufgabe("waechter-code", "Bypass-Wächter aktualisieren",
-            abnahme._waechter_code, "/advanced#watchdog", seit="1.11.64"),
+            abnahme._waechter_code, "/settings/betrieb#watchdog", seit="1.11.64"),
     # Eingetragener Key Vault ohne Datenrechte der App: Schlüssel blieben still lokal.
     Aufgabe("key-vault-zugriff", "Key-Vault-Zugriff der App einrichten",
             abnahme._key_vault_zugriff, "/setup#step-keyvault", seit="1.12.4"),
@@ -238,7 +238,7 @@ def _update_aufgabe() -> dict | None:
         return None
     p = {"befund": f"Du hast v{config.VERSION}. Was sich ändert, steht dort unter „Was ist neu?“."}
     return {"kennung": "update", "titel": f"Update auf v{neu} verfügbar", "laeuft": False,
-            "befund": p["befund"], "zu_tun": "", "link": "/backup", "link_text": "Zu Update & Backup",
+            "befund": p["befund"], "zu_tun": "", "link": "/settings/betrieb#update", "link_text": "Zum Update",
             "banner": False, "dringend": False, "seit": "", "anlass": "", "stempel": _stempel(p)}
 
 

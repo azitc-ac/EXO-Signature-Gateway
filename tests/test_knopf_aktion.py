@@ -148,20 +148,20 @@ _FUNKTION = re.compile(r"(?:function\s+(\w+)|(?:window\.)?(\w+)\s*=\s*(?:async\s
 # (Datei, Funktion, gesperrtes Element) → Grund. Wer hier etwas einträgt, nennt,
 # warum knopfAktion() nicht passt.
 AUSNAHMEN = {
-    ("backup.html", "_updLaeuft", "document.getElementById('upd-btn')"):
+    ("_betrieb_aktualisierung.html", "_updLaeuft", "document.getElementById('upd-btn')"):
         "Update läuft über viele Abfragetakte und einen Neustart; nutzt laeuftZeigen()",
-    ("backup.html", "checkUpdate", "document.getElementById('upd-btn')"):
+    ("_betrieb_aktualisierung.html", "checkUpdate", "document.getElementById('upd-btn')"):
         "sperrt den Update-Knopf, solange die Prüfung läuft (Zustand, kein Laufanzeiger)",
-    ("backup.html", "_updCheckWatcher", "document.getElementById('upd-btn')"):
+    ("_betrieb_aktualisierung.html", "_updCheckWatcher", "document.getElementById('upd-btn')"):
         "Zustand: ohne Watcher kein Update",
-    ("backup.html", "_updStandNachUpdate", "btn"):
+    ("_betrieb_aktualisierung.html", "_updStandNachUpdate", "btn"):
         "Zustand: nach erfolgreichem Update gibt es nichts mehr zu aktualisieren",
-    ("backup.html", "backupInhaltLaden", "knopf"):
+    ("_betrieb_backup.html", "backupInhaltLaden", "knopf"):
         "Zustand: Wiederherstellen erst, wenn ein Backup gelesen ist",
-    ("advanced.html", "wdDeployStart", "btn"):
+    ("_betrieb_waechter.html", "wdDeployStart", "btn"):
         "Bereitstellung läuft über viele Abfragetakte; nutzt laeuftZeigen()",
-    ("advanced.html", "wdLoadSubs", "sel"): "Auswahlliste, kein Knopf",
-    ("advanced.html", "wdSubGewaehlt", "rg"): "Auswahlliste, kein Knopf",
+    ("_betrieb_waechter.html", "wdLoadSubs", "sel"): "Auswahlliste, kein Knopf",
+    ("_betrieb_waechter.html", "wdSubGewaehlt", "rg"): "Auswahlliste, kein Knopf",
     ("setup.html", "loadKvSubscriptions", "sel"): "Auswahlliste, kein Knopf",
     ("setup.html", "loadKvVaults", "sel"): "Auswahlliste, kein Knopf",
     ("setup.html", "loadKvResourceGroups", "sel"): "Auswahlliste, kein Knopf",
@@ -233,7 +233,7 @@ def test_pfeil_nur_aus_common_js_und_style_css():
 def test_update_knopf_springt_nach_dem_start_nicht_zurueck():
     """„Jetzt aktualisieren“: Nach der Antwort läuft das Update weiter. Springt der Knopf zurück und
     erscheint der Kasten erst mit der ersten Abfrage (6 s später), steht die Seite scheinbar still."""
-    quelle = (WURZEL / "app/webui/templates/backup.html").read_text(encoding="utf-8")
+    quelle = (WURZEL / "app/webui/templates/_betrieb_aktualisierung.html").read_text(encoding="utf-8")
     m = re.search(r"async function startUpdate\(\) \{(.*?)\n\}\n", quelle, re.S)
     assert m, "startUpdate fehlt"
     rumpf = m.group(1)

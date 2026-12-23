@@ -65,7 +65,7 @@
 </div>
 
 <!-- Betriebseinstellungen -->
-{% with adv_id = "abw" %}{% include "_erweitert_schalter.html" %}{% endwith %}
+{% with adv_id = "einstellungen" %}{% include "_erweitert_schalter.html" %}{% endwith %}
 <div class="settings-card" id="ooo-einstellungen" style="margin-bottom:18px">
   <h2 style="margin-top:0">Einstellungen</h2>
 
@@ -123,7 +123,7 @@
     zeigen Bilder und Logos darin an, <strong>Gmail blendet sie aus</strong>.
   </p>
 
-  <div data-adv="abw" style="display:none">
+  <div data-adv="einstellungen" style="display:none">
     <h3 style="margin:18px 0 6px">Weitere Anhänge</h3>
     <label class="checkbox-label">
       <input type="checkbox" id="ooo-append-banner" onchange="oooAppendBannerUmschalten(this)" {% if ooo_append_banner %}checked{% endif %}>
@@ -170,7 +170,7 @@
 </div>
 
 <!-- Vorgaben für die Ankündigung -->
-<div class="settings-card" data-adv="abw" style="display:none">
+<div class="settings-card" data-adv="einstellungen" style="display:none">
   <h2 style="margin-top:0">Vorgaben für die Ankündigung</h2>
   <p class="hint" style="max-width:680px">
     Nutzt eine Abwesenheitsvorlage die Variable <code>{{ '{{ oof.ankuendigung }}' }}</code>,
@@ -515,7 +515,7 @@ async function annSpeichern() {
 // selbst, sobald etwas fehlt oder sich nicht prüfen lässt. Unter „Erweitert“ stehen beide immer.
 var RECHTE_LUECKE = false;
 function erweitertAbgleichen() {
-  var erweitert = document.getElementById('adv-cb-abw').checked;
+  var erweitert = document.getElementById('adv-cb-einstellungen').checked;
   var auto = document.getElementById('ooo-cal-auto').checked;
   document.getElementById('ooo-dauer-zeile').hidden = !auto && !erweitert;
   document.getElementById('ooo-dauer-hinweis').hidden = auto;
@@ -529,8 +529,8 @@ function rechtePruefen() {
 }
 new MutationObserver(rechtePruefen).observe(document.getElementById('ber-abw'),
   {subtree: true, childList: true, attributes: true, attributeFilter: ['data-zustand']});
-_initAdv('abw');
-document.getElementById('adv-cb-abw').addEventListener('change', erweitertAbgleichen);
+_initAdv('einstellungen');
+document.getElementById('adv-cb-einstellungen').addEventListener('change', erweitertAbgleichen);
 rechtePruefen();
 
 document.getElementById('abm-status').addEventListener('change', abmSichtbar);

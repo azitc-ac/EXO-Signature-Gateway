@@ -29,9 +29,9 @@ def _offen():
 def test_hybrid_postfach_ohne_verbindung_ist_eine_dringende_aufgabe(werte):
     p = abnahme._ews_anbindung()
     assert p["zustand"] == abnahme.OFFEN and "max@firma.at" in p["befund"]
-    assert "Exchange lokal (EWS)" in p["zu_tun"]
+    assert "Einstellungen → Exchange lokal" in p["zu_tun"]
     a = _offen()
-    assert a and a[0]["dringend"] and a[0]["link"] == "/settings#exchange-lokal-ews"
+    assert a and a[0]["dringend"] and a[0]["link"] == "/settings/exchange-lokal#exchange-lokal-ews"
 
 
 def test_mit_verbindung_keine_aufgabe(werte):
@@ -57,7 +57,7 @@ def test_nicht_verarbeitetes_hybrid_postfach_zaehlt_nicht(werte):
 
 def test_hinweis_am_haken_nur_ohne_verbindung():
     t = (settings_store.__file__ and __import__("pathlib").Path(settings_store.__file__).parent
-         / "webui/templates/settings.html").read_text(encoding="utf-8")
+         / "webui/templates/settings_routing.html").read_text(encoding="utf-8")
     assert 'id="hybrid-ohne-ews"' in t
     assert "{% if s.HYBRID_POSTFAECHER is not true or ews_da %}hidden{% endif %}" in t
-    assert "if (ok) h.hidden = !an || !!h.dataset.ewsDa;" in t
+    assert "h.hidden = !an || !!h.dataset.ewsDa;" in t

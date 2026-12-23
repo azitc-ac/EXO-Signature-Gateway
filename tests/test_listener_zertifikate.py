@@ -121,6 +121,6 @@ def test_listener_und_pruefung_lesen_dieselbe_kandidatenliste():
 def test_die_pruefung_ist_registriert_und_als_aufgabe_sichtbar(umgebung):
     assert abnahme._listener_zertifikate in abnahme.PRUEFUNGEN
     a = next(x for x in aufgaben.AUFGABEN if x.kennung == "listener-zertifikate")
-    assert a.pruefung is abnahme._listener_zertifikate and a.link == "/advanced#smtp-cert"
+    assert a.pruefung is abnahme._listener_zertifikate and a.link == "/settings/routing#smtp-cert"
     umgebung(-1, 90)
     assert a.pruefung()["zustand"] == abnahme.OFFEN

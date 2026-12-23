@@ -182,14 +182,14 @@ def test_abweichende_namen_stehen_unter_erweitert(seite, feld):
     html = seite()
     davor = html[:html.index(f'id="{feld}"')]
     zeile = davor[davor.rindex('<div class="settings-row"'):]
-    assert 'data-adv="einrichtung"' in zeile
+    assert 'data-adv="einstellungen"' in zeile
 
 
 # ── App-Pool ─────────────────────────────────────────────────────────────────
 
 def _pool_erweitert(html):
     davor = html[:html.index('id="step-app-pool"')]
-    return 'data-adv="einrichtung"' in davor[davor.rindex("<div", 0, davor.rindex("<div")):]
+    return 'data-adv="einstellungen"' in davor[davor.rindex("<div", 0, davor.rindex("<div")):]
 
 
 @pytest.mark.parametrize("pool,anzahl,erweitert", [([], 0, True), ([], 5000, True), ([], 6000, False),

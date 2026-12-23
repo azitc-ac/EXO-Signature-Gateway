@@ -151,13 +151,13 @@ def _platzband(monkeypatch, posten):
 
 
 @pytest.mark.parametrize("posten,ziel", [
-    (None, "/advanced#log-retention"),
-    ("logs", "/advanced#log-retention"),
-    ("mta", "/advanced#log-retention"),
-    ("mail_audit.db", "/advanced#log-retention"),
+    (None, "/settings/betrieb#log-retention"),
+    ("logs", "/settings/betrieb#log-retention"),
+    ("mta", "/settings/betrieb#log-retention"),
+    ("mail_audit.db", "/settings/betrieb#log-retention"),
     ("portal", "/settings/smime#portal"),
     ("portal.db", "/settings/smime#portal"),
-    ("held_mails", "/advanced#maintenance"),
+    ("held_mails", "/log/warteschlange"),
     ("notbetrieb", "/notbetrieb"),
 ])
 def test_platzband_fuehrt_zum_hebel_des_groessten_postens(monkeypatch, posten, ziel):
@@ -166,8 +166,8 @@ def test_platzband_fuehrt_zum_hebel_des_groessten_postens(monkeypatch, posten, z
     assert 'href="/"' not in band
 
 
-@pytest.mark.parametrize("pfad,feld", [("/advanced", "log-retention"), ("/settings/smime", "portal"),
-                                       ("/advanced", "maintenance")])
+@pytest.mark.parametrize("pfad,feld", [("/settings/betrieb", "log-retention"), ("/settings/smime", "portal"),
+                                       ("/settings/betrieb", "maintenance")])
 def test_ziele_des_platzbands_gibt_es(seite, pfad, feld):  # noqa: F811
     pg = seite(f"{pfad}#{feld}", breite=1280, vorher=OK)
     pg.wait_for_timeout(500)

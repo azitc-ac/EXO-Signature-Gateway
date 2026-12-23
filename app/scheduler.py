@@ -72,6 +72,8 @@ _DYN_GRUPPEN_INTERVAL = 60 * 60        # Entra-Schnappschuss der dynamischen Gru
 _last_dmarc_run: float = _NIE           # monotonic; _NIE = nie gelaufen
 _last_plattenplatz_run: float = _NIE
 _PLATTENPLATZ_INTERVAL = 60 * 60        # Datenvolumen prüfen (plattenplatz.py): stündlich
+_last_update_run: float = _NIE
+_UPDATE_INTERVAL = 60 * 60              # neue Fassung (update_stand.py): stündlich nachsehen, gefragt wird höchstens einmal in 24 h
 _last_ketten_run: float = _NIE
 _KETTEN_INTERVAL = 6 * 60 * 60          # fehlende S/MIME-Ketten nachladen: beim Start, dann alle 6 h
 _DMARC_INTERVAL = 15 * 60              # DMARC-Berichte (dmarc_berichte.py): alle 15 min nachsehen,
@@ -1256,6 +1258,22 @@ def _plattenplatz() -> None:
         _last_plattenplatz_run = time.monotonic()
 
 
+def _update_pruefung() -> None:
+    """Einmal täglich nach einer neuen Fassung sehen, wenn UPDATE_PRUEFUNG an ist. Eigener Takt statt Tageslauf:
+    update_stand fragt frühestens nach 24 Stunden wieder, ein Lauf zur festen Uhrzeit käme knapp davor und fiele
+    jeden zweiten Tag aus. Im eigenen Faden, damit eine hängende Verbindung keinen anderen Lauf aufhält."""
+    global _last_update_run
+    _last_update_run = time.monotonic()
+
+    def lauf() -> None:
+        try:
+            import update_stand
+            update_stand.taeglich_pruefen()
+        except Exception as exc:                                    # noqa: BLE001
+            log.warning("scheduler: Update-Prüfung fehlgeschlagen: %s", exc)
+    threading.Thread(target=lauf, daemon=True, name="update-pruefung").start()
+
+
 # Herzschlag des Scheduler-Fadens. ALLE Hintergrundaufgaben laufen in diesem
 # EINEN Faden — Nachstellen zurückgehaltener Post, Statusprüfung, Regelprüfung,
 # Zertifikatsprüfungen. Hängt er (etwa an einem PowerShell-Aufruf ohne
@@ -1284,6 +1302,7 @@ ABGEBROCHEN_ANZEIGE_H = 24
 # `test_jeder_lauf_hat_einen_anzeigenamen` verlangt für jeden Lauf der Schleife einen Eintrag.
 LAUF_NAMEN = {
     "run_daily": "Tagesbericht und Tagesprüfungen",
+    "update_pruefung": "nach Updates sehen",
     "refresh_mailbox_cache": "Postfachliste aktualisieren",
     "refresh_smtp_acl": "Zugriffsliste der Microsoft-Adressen",
     "poll_hub_orders": "Bestellungen beim Hub abfragen",
@@ -1324,7 +1343,7 @@ _abgebrochen: dict[str, tuple[float, str]] = {}
 NUR_NOTBETRIEB_ERLAUBT = frozenset({
     "_run_daily", "_refresh_smtp_acl", "_poll_hub_orders", "_retry_held_deliveries", "_sync_notbetrieb",
     "_direktversand_probe", "_dkim_wechsel", "_plattenplatz", "_zert_bedingungen",
-    "_portal_zustellung",
+    "_portal_zustellung", "_update_pruefung",
 })
 NUR_NOTBETRIEB_RUHT = frozenset({
     "_refresh_mailbox_cache", "_refresh_mailbox_health", "_vorbereitung_pruefen", "_regelzustand_pruefen",
@@ -1430,6 +1449,8 @@ def _loop() -> None:
                 _job('_dmarc_berichte', _dmarc_berichte)
             if time.monotonic() - _last_plattenplatz_run > _PLATTENPLATZ_INTERVAL:
                 _job('_plattenplatz', _plattenplatz)
+            if time.monotonic() - _last_update_run > _UPDATE_INTERVAL:
+                _job('_update_pruefung', _update_pruefung)
             if time.monotonic() - _last_ketten_run > _KETTEN_INTERVAL:
                 _job('_ketten_nachtragen', _ketten_nachtragen)
         except Exception as exc:

@@ -20,7 +20,6 @@ WACHEN = {
     "route-btn": ("neu-route-domain", "firma.at"),
     "extern-btn": ("extern-ziel", "direkt"),
     "direkt-btn": ("direkt-helo", "mail.firma.at"),
-    "coex-btn": ("coex-ip", "203.0.113.5"),
 }
 
 
@@ -38,12 +37,14 @@ def _antwort(daten, status=200):
     return lambda r: r.fulfill(status=status, content_type="application/json", body=json.dumps(daten))
 
 
-def _routing(seite, stand, **kw):
+def _routing(seite, stand, anker="weiterleitungsziele", **kw):
+    """Seite mit aufgedecktem `anker` — die Formulare stehen sonst hinter „Ausnahme anlegen“ bzw. dem Schalter."""
     def vorher(pg):
         pg.route("**/api/relay/liste*", lambda r: r.fulfill(
             status=200, content_type="application/json", body=json.dumps(stand)))
         pg.route("**/api/direkt/probe", _antwort({"ok": True, "aktiv": False, "stand": {}}))
-    pg = seite("/settings/routing", vorher=vorher, **kw)
+    pg = seite("/settings/routing#" + anker, vorher=vorher, **kw)
+    pg.wait_for_load_state("load")
     pg.wait_for_function("document.getElementById('direkt-helo').value === 'alt.firma.at'")
     return pg
 
@@ -66,7 +67,7 @@ def test_jeder_speichern_knopf_merkt_eine_aenderung(seite, knopf):  # noqa: F811
     assert _gesperrt(pg, knopf), "ohne Änderung gibt es nichts zu speichern"
     _setze(pg, *WACHEN[knopf])
     assert not _gesperrt(pg, knopf)
-    assert "noch nicht gespeichert" in pg.inner_text(f"#{knopf}-hinweis") or knopf == "coex-btn"
+    assert "noch nicht gespeichert" in pg.inner_text(f"#{knopf}-hinweis")
     assert [k for k in WACHEN if not _gesperrt(pg, k)] == [knopf], "nur der eigene Abschnitt ist offen"
 
 
@@ -80,21 +81,20 @@ def test_speichern_eines_abschnitts_laesst_offene_eingaben_stehen(seite):  # noq
         r.fulfill(status=200, content_type="application/json", body='{"ok": true}')
     pg.route("**/api/relay/route", gespeichert)
     _setze(pg, "direkt-helo", "neu.firma.at")
-    _setze(pg, "coex-ip", "203.0.113.5")
     _setze(pg, "extern-ziel", "direkt")
     _setze(pg, "neu-route-domain", "firma.at")
     pg.evaluate("document.getElementById('route-btn').click()")
     pg.wait_for_selector("#routen-body code")
     assert _gesperrt(pg, "route-btn"), "gespeichert, das Formular ist wieder leer"
     assert pg.input_value("#direkt-helo") == "neu.firma.at" and not _gesperrt(pg, "direkt-btn")
-    assert pg.evaluate("document.getElementById('coex-ip').value") == "203.0.113.5"
     assert pg.input_value("#extern-ziel") == "direkt" and not _gesperrt(pg, "extern-btn")
 
 
 @pytest.mark.parametrize("ok", [True, False])
 def test_selbst_zustellen_meldet_ob_gespeichert_wurde(seite, ok):  # noqa: F811
     stand = _stand()
-    pg = _routing(seite, stand)
+    pg = _routing(seite, stand, anker="direkt-helo")
+    pg.locator("#direkt-aktiv").check()
 
     def antwort(r):
         if ok:
@@ -112,7 +112,7 @@ def test_selbst_zustellen_meldet_ob_gespeichert_wurde(seite, ok):  # noqa: F811
 
 @pytest.mark.parametrize("feld, knopf", [("probe-postfach", "probe-postfach-btn"), ("probe-extern", "probe-extern-btn")])
 def test_probe_knopf_ist_nach_dem_speichern_wieder_gesperrt(seite, feld, knopf):  # noqa: F811
-    pg = _routing(seite, _stand())
+    pg = _routing(seite, _stand(), anker=feld)
     pg.route("**/settings", lambda r: r.fulfill(status=200, content_type="application/json", body='{"ok": true}')
              if r.request.method == "POST" else r.continue_())
     _setze(pg, feld, "probe@firma.at")
@@ -148,9 +148,9 @@ def test_wirkende_regel_traegt_keine_warnung(seite):  # noqa: F811
 
 
 def test_tenant_regel_waehlt_kein_ziel_vor(seite):  # noqa: F811
-    pg = _routing(seite, _stand())
+    pg = _routing(seite, _stand(), anker="neu-tenant-id")
     assert pg.input_value("#neu-tenant-ziel") == ""
-    assert "Ziel wählen" in pg.evaluate("document.getElementById('neu-tenant-ziel').selectedOptions[0].text")
+    assert "Zielserver wählen" in pg.evaluate("document.getElementById('neu-tenant-ziel').selectedOptions[0].text")
     gesendet = []
     pg.route("**/api/relay/tenant-route", lambda r: (gesendet.append(1), r.abort()))
     _setze(pg, "neu-tenant-id", TENANT)
@@ -171,10 +171,12 @@ def test_rueckweg_zeigt_den_eigenen_stand(seite, monkeypatch, modus, zustand, te
     import settings_store
     monkeypatch.setitem(settings_store._data, "REINJECT_MODE", modus)
     pg = _routing(seite, _stand())
-    zeile = pg.locator("#regeln-rueckweg")
+    # Warnung bei den Regeln nur, wenn eine Regelart nicht wirkt; sonst steht der Stand oben in „Rückweg“.
+    assert pg.locator("#regeln-rueckweg").count() == (0 if zustand == "ok" else 1)
+    zeile = pg.locator("#rueckweg-stand" if zustand == "ok" else "#regeln-rueckweg")
     assert zeile.get_attribute("data-zustand") == zustand
     assert text in zeile.inner_text()
-    assert zeile.locator('a[href="/setup#step-mode"]').count() == (0 if zustand == "ok" else 1)
+    assert zeile.locator('a[href="/setup#step-mode"]').count() == 1
 
 
 @pytest.mark.parametrize("modus, umgeleitet", [("smtp", True), ("graph", False), ("graph_plus", False)])
@@ -196,7 +198,7 @@ def test_domaenenregel_wirkt_nur_im_rueckweg_smtp(monkeypatch, modus, umgeleitet
         reinject._senden("max@firma.at", ["eva@contoso.example"], b"Subject: x\r\n\r\nx\r\n")
 
 
-# ── Anbindung & Lizenzen ─────────────────────────────────────────────────────
+# ── Lizenz & Konto ─────────────────────────────────────────────────────
 
 def test_verbinden_beschreibt_genau_einen_weg():
     t = (VORLAGEN / "settings_connect.html").read_text(encoding="utf-8")
@@ -216,7 +218,8 @@ def _konto(seite, modus, automatik):
             "default_amount_cents": 5000, "min_amount_cents": 2500, "max_amount_cents": 100000}))
         # Zustand „angebunden“ ohne echte Anbindung
         pg.route("**/settings/connect", lambda r: (lambda a: r.fulfill(
-            response=a, body=a.text().replace("var _HUB_REGISTERED = false", "var _HUB_REGISTERED = true")))(r.fetch()))
+            response=a, body=a.text().replace("var _HUB_REGISTERED = false", "var _HUB_REGISTERED = true").replace(
+                'id="guthaben" style="margin-bottom:18px" hidden>', 'id="guthaben">')))(r.fetch()))
     pg = seite("/settings/connect", vorher=vorher)
     pg.wait_for_function("document.getElementById('acct-badge').textContent !== '…'")
     pg.wait_for_timeout(400)

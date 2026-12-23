@@ -4,20 +4,70 @@
    gleich erscheint. Fehlte ein Reiter auf einer Seite, wirkte sie wie eine
    Sackgasse, sobald man von dort aus weiter will.
 
-   Aufruf:  {% set nav_aktiv = 'erweitert' %}{% include "_nav_einstellungen.html" %}
+   Aufruf:  {% set nav_aktiv = 'betrieb' %}{% include "_nav_einstellungen.html" %}
    Ohne `nav_aktiv` ist kein Reiter hervorgehoben — richtig für Seiten unter
    den Einstellungen, die keinen eigenen Reiter haben (etwa /debug).
+   Kontext: `s` („Exchange lokal“ erscheint nur mit „Hybrid-Nutzer einbeziehen“).
+
+   SMTP-Relay ist ein eigener Hauptmenüpunkt; DMARC und die Warteschlange stehen
+   unter Protokolle.
 #}
 <ul class="nav-sub-tabs">
   <li><a href="/settings" class="nav-sub-tab{% if nav_aktiv == 'allgemein' %} active{% endif %}">Allgemein</a></li>
   <li><a href="/settings/signature" class="nav-sub-tab{% if nav_aktiv == 'signatur' %} active{% endif %}">Signatur</a></li>
   <li><a href="/settings/smime" class="nav-sub-tab{% if nav_aktiv == 'smime' %} active{% endif %}">S/MIME</a></li>
-  <li><a href="/settings/connect" class="nav-sub-tab{% if nav_aktiv == 'anbindung' %} active{% endif %}">Anbindung &amp; Lizenzen</a></li>
-  <li><a href="/settings/routing" class="nav-sub-tab{% if nav_aktiv == 'routing' %} active{% endif %}">Mail-Routing</a></li>
-  <li><a href="/settings/dmarc" class="nav-sub-tab{% if nav_aktiv == 'dmarc' %} active{% endif %}">DMARC <span style="display:inline-block;font-size:10px;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:middle">PREVIEW</span></a></li>
-  {# SMTP-Relay ist ein eigener Hauptmenüpunkt (zwischen S/MIME und
-     Einstellungen), kein Einstellungen-Unterreiter mehr. #}
-  <li><a href="/backup" class="nav-sub-tab{% if nav_aktiv == 'backup' %} active{% endif %}">Update &amp; Backup</a></li>
-  <li><a href="/advanced" class="nav-sub-tab{% if nav_aktiv == 'erweitert' %} active{% endif %}">Erweitert</a></li>
+  <li><a href="/settings/routing" class="nav-sub-tab{% if nav_aktiv == 'mailfluss' %} active{% endif %}">Mailfluss</a></li>
+  <li id="reiter-exchange-lokal"{% if s.HYBRID_POSTFAECHER is not true and nav_aktiv != 'exchange-lokal' %} hidden{% endif %}><a href="/settings/exchange-lokal" class="nav-sub-tab{% if nav_aktiv == 'exchange-lokal' %} active{% endif %}">Exchange lokal</a></li>
+  <li><a href="/settings/connect" class="nav-sub-tab{% if nav_aktiv == 'lizenz' %} active{% endif %}">Lizenz &amp; Konto</a></li>
+  <li><a href="/settings/betrieb" class="nav-sub-tab{% if nav_aktiv == 'betrieb' %} active{% endif %}">Betrieb</a></li>
   <li><a href="/setup" class="nav-sub-tab{% if nav_aktiv == 'einrichtung' %} active{% endif %}">Einrichtung</a></li>
 </ul>
+<script>
+/* Sprungziele. Steht eine Karte auf einer anderen Seite, führt der alte Anker dorthin; liegt
+   das Ziel hinter „Erweiterte Einstellungen“ oder in einem zugeklappten Teil, wird es aufgedeckt. */
+(function () {
+  const ZIELE = {
+    '/settings': ['gateway-name-karte', 'gateway-name', 'benachrichtigungen'],
+    '/settings/signature': ['lexware-fix'],
+    '/settings/smime': ['zertifikatskatalog', 'digicert', 'acme-versand'],
+    '/settings/routing': ['domain-routing', 'hosts-eintraege', 'graph-plus-eingang', 'quell-ip', 'smtp-grenzen', 'smtp-cert',
+                          'postfaecher-hybrid', 'hybrid-postfaecher', 'tenant-streng', 'proxy-quellen'],
+    '/settings/exchange-lokal': ['exchange-lokal-ews', 'ews-bereich', 'ews-org-verwalten'],
+    '/setup': ['exo-ps-cert'],
+    '/relay': ['sende-identitaeten-graph'],
+    '/log/warteschlange': ['maintenance-queue', 'held-mails-table'],
+    '/log/dmarc': ['dmarc-quelle', 'dmarc-befunde', 'dmarc-domaenen', 'dmarc-quellen'],
+  };
+  function ziel() {
+    try { return location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : ''; } catch (e) { return ''; }
+  }
+  function weiterleiten() {
+    const id = ziel();
+    if (!id || document.getElementById(id)) return;
+    const seite = Object.keys(ZIELE).find(p => ZIELE[p].includes(id));
+    if (seite && seite !== location.pathname) location.replace(seite + location.search + '#' + id);
+  }
+  function aufdecken() {
+    const el = document.getElementById(ziel());
+    if (!el) return false;
+    let neu = false;
+    for (let p = el; p && p !== document.body; p = p.parentElement) {
+      if (p.tagName === 'DETAILS' && !p.open) { p.open = true; neu = true; }
+      if (p.hasAttribute('data-aufdecken') && p.hidden) { p.dataset.aufdecken = 'offen'; p.hidden = false; neu = true; }
+      if (p.dataset.adv && p.style.display === 'none') {
+        const schalter = document.getElementById('adv-cb-' + p.dataset.adv);
+        if (schalter) schalter.checked = true;
+        document.querySelectorAll('[data-adv="' + p.dataset.adv + '"]').forEach(e => { e.style.display = ''; });
+        neu = true;
+      }
+    }
+    return neu;
+  }
+  document.addEventListener('DOMContentLoaded', weiterleiten);
+  window.addEventListener('load', aufdecken);   // vor dem Sprung in common.js, nach _initAdv der Seite
+  window.addEventListener('hashchange', function () {
+    weiterleiten();
+    if (aufdecken()) document.getElementById(ziel()).scrollIntoView();
+  });
+})();
+</script>

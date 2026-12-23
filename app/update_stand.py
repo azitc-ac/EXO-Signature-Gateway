@@ -2,6 +2,11 @@
 
 Gemerkt wird, was die Prüfung bei GitHub ergeben hat: Kanal, Fassung, Zeitpunkt. So zeigt der Sammelpunkt ein
 Update auf jeder Seite, ohne selbst nach außen zu gehen.
+
+`taeglich_pruefen()` ist der Einstieg für den Scheduler. Sie fragt GitHub höchstens einmal in 24 Stunden und nur,
+wenn UPDATE_PRUEFUNG eingeschaltet ist; ohne diese Einstellung gibt es keine Verbindung nach außen, die der Admin
+nicht selbst auslöst. Die Abfrage ist ein einfacher Lesezugriff auf das öffentliche Repository: Es gehen weder
+Fassung noch Kennung oder Größe der Installation hinaus.
 """
 from __future__ import annotations
 
@@ -15,6 +20,7 @@ import secure_io
 
 log = logging.getLogger(__name__)
 
+TAKT_S = 24 * 3600
 
 
 def _datei() -> Path:
@@ -53,3 +59,15 @@ def verfuegbar() -> str:
     if not fassung or d.get("kanal") != _kanal():
         return ""
     return fassung if _version_tuple(fassung) > _version_tuple(config.VERSION) else ""
+
+
+def taeglich_pruefen() -> bool:
+    """Bei GitHub nach einer neuen Fassung sehen, höchstens einmal in 24 Stunden. True, wenn gefragt wurde."""
+    import settings_store
+    if settings_store.get("UPDATE_PRUEFUNG") is not True:
+        return False
+    if 0 <= time.time() - int(_lesen().get("geprueft") or 0) < TAKT_S:
+        return False
+    import updater
+    merken(updater.check_update(_kanal(), config.VERSION))
+    return True

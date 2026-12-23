@@ -538,9 +538,9 @@ PAUSCHAL_KEIN_ZUGANG = "Nicht freigegeben/ungültiger Key"
 # Wo im Gateway eine fehlende oder veraltete Zustimmung nachgeholt wird — der Hub kennt den Weg nicht.
 _ZUSTIMMUNG_WEGE = (
     (re.compile(r"[Bb]edingungen für den Zertifikatsbezug|Kostenpflichtige Nutzungsbedingungen"),
-     "Einstellungen → Anbindung & Lizenzen → „Nutzungsbedingungen akzeptieren“"),
+     "Einstellungen → S/MIME → Zertifikatsbezug → „Nutzungsbedingungen akzeptieren“"),
     (re.compile(r"^(Neue Fassung nicht bestätigt|Zustimmung fehlt) — "),
-     "Einstellungen → Anbindung & Lizenzen → Rechtliche Dokumente"),
+     "Einstellungen → Lizenz & Konto → Rechtliche Dokumente"),
 )
 
 

@@ -283,7 +283,7 @@ def deliver_inbound(mail_from: str, rcpt_tos: list[str], content_bytes: bytes) -
         # Ueberspringen unsichtbar (Betrieb laeuft auf INFO), saehe es aus, als
         # sei dieser Weg gegangen worden.
         log.info("SMTP submit: kein Relaispostfach hinterlegt "
-                 "(Einstellungen → Erweitert → SMTP-Übermittlung) — Weg entfällt")
+                 "(Einstellungen → Mailfluss → SMTP-Übermittlung) — Weg entfällt")
         return False
 
     host = settings_store.get("SMTP_SUBMIT_HOST") or "smtp.office365.com"

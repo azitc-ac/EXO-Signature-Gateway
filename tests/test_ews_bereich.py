@@ -669,7 +669,7 @@ def test_neues_kennwort_geheim_und_nie_gerendert(umgebung):
     assert "EWS_BEREICH_NEU_KENNWORT" in settings_store.SECRET_KEYS
     _neu_einrichten(umgebung)
     assert settings_store.public_view()["EWS_BEREICH_NEU_KENNWORT"] == settings_store.MASK
-    seite = (Path(__file__).resolve().parent.parent / "app/webui/templates/settings.html").read_text("utf-8")
+    seite = (Path(__file__).resolve().parent.parent / "app/webui/templates/exchange_lokal.html").read_text("utf-8")
     assert "EWS_BEREICH_NEU_KENNWORT" not in seite
 
 
@@ -725,7 +725,7 @@ def test_ldaps_tls_fehler_nennt_eigene_ca(umgebung, monkeypatch, tmp_path):
 
 def test_karte_nennt_ca_schritt_und_ausstehendes_konto():
     from pathlib import Path
-    seite = (Path(__file__).resolve().parent.parent / "app/webui/templates/settings.html").read_text("utf-8")
+    seite = (Path(__file__).resolve().parent.parent / "app/webui/templates/exchange_lokal.html").read_text("utf-8")
     vor_einrichten = seite[seite.index('id="ews-bereich"'):seite.index('id="ews-bereich-einrichten-btn"')]
     assert "„Eigene CA“" in vor_einrichten and "Domänencontrollers" in vor_einrichten
     assert 'id="ews-bereich-verwerfen-btn"' in seite and "/api/ews-bereich/verwerfen" in seite

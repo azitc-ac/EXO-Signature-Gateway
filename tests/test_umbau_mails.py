@@ -139,8 +139,9 @@ def test_mails_nur_fuer_die_verwaltung(db, monkeypatch):
 
 def test_protokolle_haben_eine_gemeinsame_reiterleiste():
     nav = (VORLAGEN / "_nav_protokolle.html").read_text("utf-8")
-    assert nav.index('"/mails"') < nav.index('"/log"')
-    for datei, aktiv in (("mails.html", "mails"), ("log.html", "technik")):
+    adressen = re.findall(r'^  \("\w+", "([^"]+)"', nav, re.M)
+    assert adressen == ["/mails", "/log/warteschlange", "/log", "/log/dmarc"]
+    for datei, aktiv in (("mails.html", "mails"), ("log.html", "technik"), ("warteschlange.html", "warteschlange"), ("dmarc.html", "dmarc")):
         t = (VORLAGEN / datei).read_text("utf-8")
         assert '{% include "_nav_protokolle.html" %}' in t and f"nav_aktiv = '{aktiv}'" in t, datei
 
@@ -167,7 +168,7 @@ def test_warteschlange_ist_ein_band(monkeypatch):
                                                        "luecke": 1, "doppelt": 0})
     req = SimpleNamespace(state=SimpleNamespace(user_role="admin", angemeldet=True), url=SimpleNamespace(path="/"))
     html = deps.templates.env.get_template("_betriebsbaender.html").render(request=req)
-    assert html.count('href="/advanced#maintenance"') == 1
+    assert html.count('href="/log/warteschlange"') == 1
     assert "5 Mails warten auf dich" in html
     for teil in ("2 nach 2 Tagen aufgegeben", "1 von Exchange zurückgekommen", "1 mit unklarem Zustellstatus",
                  "1 mit einem Empfänger ohne Ergebnis", "900 von 1000"):
@@ -201,7 +202,7 @@ def test_update_erscheint_als_normale_aufgabe_bis_es_eingespielt_ist(stand, monk
     update_stand.merken({"ok": True, "channel": "release", "latest": "1.3.0"})
     assert _offen() == ["Update auf v1.3.0 verfügbar"]
     a = aufgaben.offene()[0]
-    assert not a["dringend"] and not a["banner"] and a["link"] == "/backup"
+    assert not a["dringend"] and not a["banner"] and a["link"] == "/settings/betrieb#update"
     update_stand.merken({"ok": False, "error": "kein Netz"})     # gescheitert: Bekanntes bleibt
     assert _offen() == ["Update auf v1.3.0 verfügbar"]
     stand["UPDATE_CHANNEL"] = "nightly"                          # anderer Kanal: das Ergebnis gilt nicht mehr
@@ -209,6 +210,26 @@ def test_update_erscheint_als_normale_aufgabe_bis_es_eingespielt_ist(stand, monk
     stand["UPDATE_CHANNEL"] = "release"
     monkeypatch.setattr(config, "VERSION", "1.3.0")
     assert _offen() == []
+
+
+def test_taegliche_pruefung_nur_mit_einstellung_und_hoechstens_einmal_am_tag(stand, monkeypatch):
+    import updater
+    rufe = []
+
+    def pruefen(kanal, version):
+        rufe.append(kanal)
+        return {"ok": False, "error": "kein Netz"}               # auch ein Fehlschlag zählt als Versuch
+    monkeypatch.setattr(updater, "check_update", pruefen)
+    for wert in (None, False, "false", ""):
+        stand["UPDATE_PRUEFUNG"] = wert
+        assert update_stand.taeglich_pruefen() is False
+    assert rufe == [], "ohne die Einstellung darf nichts nach außen gehen"
+    stand["UPDATE_PRUEFUNG"] = True
+    assert update_stand.taeglich_pruefen() is True and update_stand.taeglich_pruefen() is False
+    assert rufe == ["release"]
+    d = update_stand._lesen()
+    update_stand.secure_io.write_secret_json(update_stand._datei(), {**d, "geprueft": d["geprueft"] - update_stand.TAKT_S})
+    assert update_stand.taeglich_pruefen() is True
 
 
 def test_abfrage_verraet_nichts_ueber_die_installation(stand, monkeypatch):

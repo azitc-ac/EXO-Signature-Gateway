@@ -266,6 +266,9 @@
   </div>
 </div>
 
+{% with adv_id = "einstellungen" %}{% include "_erweitert_schalter.html" %}{% endwith %}
+{% include "_karte_sende_identitaeten.html" %}
+
 <!-- ── Protokoll ─────────────────────────────────────────────────────────── -->
 <div class="settings-card" style="margin-bottom:20px">
   <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
@@ -300,10 +303,10 @@
   </div>
 </div>
 
-<!-- Mail-Routing: eingerichtet unter Einstellungen → Mail-Routing -->
+<!-- Mailfluss: eingerichtet unter Einstellungen → Mailfluss -->
 <div class="settings-card" style="margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-  <div style="flex:1 1 320px"><strong>Mail-Routing</strong>
-    {% call statuszeile('routing-stand', 'laedt', 'Mail-Routing', '/settings/routing') %}Wird geladen …{% endcall %}</div>
+  <div style="flex:1 1 320px"><strong>Mailfluss</strong>
+    {% call statuszeile('routing-stand', 'laedt', 'Mailfluss', '/settings/routing') %}Wird geladen …{% endcall %}</div>
   <a href="/settings/routing" class="btn secondary btn-sm">Einrichten</a>
 </div>
 
@@ -366,19 +369,19 @@ function zeichneWarnung(r) {
   box.style.display = '';
 }
 
-// Mail-Routing wird unter Einstellungen → Mail-Routing eingerichtet; hier nur
+// Der Mailfluss wird unter Einstellungen → Mailfluss eingerichtet; hier nur
 // der Stand, damit niemand die Karten auf dieser Seite sucht.
 function zeichneRoutingStand(r) {
   const el = document.getElementById('routing-stand');
   if (!el) return;
   const teile = [];
   const n = (r.ziele || []).length;
-  teile.push(anzahlText(n, 'Weiterleitungsziel', 'Weiterleitungsziele'));
+  teile.push(anzahlText(n, 'Zielserver', 'Zielserver'));
   const routen = Object.keys(r.routen || {}).length + Object.keys(r.tenant_routen || {}).length
     + (r.extern_route ? 1 : 0);
-  teile.push(anzahlText(routen, 'Route', 'Routen'));
-  teile.push('Direktversand ' + ((r.direkt && r.direkt.aktiv) ? 'an' : 'aus'));
-  statusZeigen(el, 'aus', teile.join(' · '), {quelle: {text: 'Mail-Routing', href: '/settings/routing'}});
+  teile.push(anzahlText(routen, 'Regel', 'Regeln'));
+  teile.push('Selbst zustellen ' + ((r.direkt && r.direkt.aktiv) ? 'an' : 'aus'));
+  statusZeigen(el, 'aus', teile.join(' · '), {quelle: {text: 'Mailfluss', href: '/settings/routing'}});
 }
 
 // ── Sende-Identitäten ─────────────────────────────────────────────────────────
@@ -946,5 +949,6 @@ idDomaenenLaden();          // Domänen-Dropdown früh füllen (Platten-Cache = 
 setInterval(function () {
   if (_stand && _stand.lernmodus && _stand.lernmodus.aktiv) laden(false);
 }, 10000);
+_initAdv('einstellungen');
 </script>
 {% endblock %}

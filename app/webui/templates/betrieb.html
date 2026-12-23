@@ -1,0 +1,345 @@
+{% extends "base.html" %}
+{% from "_zustimmung.html" import zustimmung_dialog %}
+{% from "_testmail.html" import testmail %}
+{% block content %}
+<h1>Einstellungen</h1>
+
+<div id="page-alert" class="alert" style="display:none"></div>
+
+{% set nav_aktiv = "betrieb" %}
+{% include "_nav_einstellungen.html" %}
+
+{% with adv_id = "einstellungen" %}{% include "_erweitert_schalter.html" %}{% endwith %}
+
+{% include "_betrieb_aktualisierung.html" %}
+
+{% include "_betrieb_backup.html" %}
+
+<h2 style="margin:32px 0 14px;font-size:17px">Betrieb</h2>
+
+<!-- ── Wartungsmodus ─────────────────────────────────────────────────────── -->
+<div class="wizard-step" style="border-color:#78716c22;margin-bottom:20px" id="maintenance">
+  <div class="step-header">
+    <span class="step-badge" style="background:#b45309;font-size:10px">Pause</span>
+    <span class="step-title">Wartungsmodus
+      <span style="font-weight:400;font-size:12px;color:#57534e"> — verarbeitet, aber nicht zugestellt</span>
+    </span>
+  </div>
+  <div class="step-body">
+    <label class="checkbox-label" style="font-weight:600 !important">
+      <input type="checkbox" id="maintenance-toggle" onchange="setMaintenanceMode(this)" {% if s.MAINTENANCE_MODE %}checked{% endif %}>
+      Wartungsmodus aktivieren
+      <span id="maintenance-status-text" class="zustand-text"{% if s.MAINTENANCE_MODE %} data-zustand="warnung">Aktiv — Mails werden zurückgehalten{% else %}>Deaktiviert{% endif %}</span>
+    </label>
+    <p class="hint" style="margin:8px 0 0">
+      Das Gateway bearbeitet Mails, hält sie aber in der <a href="/log/warteschlange">Warteschlange</a> zurück, bis du sie zustellst.
+      <span id="maintenance-wartend"></span>
+    </p>
+  </div>
+</div>
+
+{% include "_betrieb_waechter.html" %}
+
+<!-- ── Neustart ─────────────────────────────────────────────────────────────── -->
+<!-- id=neustart: Ziel des Links aus der Mail zur Zertifikatserneuerung -->
+<div class="wizard-step" id="neustart" style="border-color:#78716c22;margin-bottom:20px">
+  <div class="step-header">
+    <span class="step-badge" style="background:#78716c;font-size:10px">System</span>
+    <strong>Neustart</strong>
+  </div>
+  <div class="step-body">
+    <p class="hint" style="margin:0 0 10px">Nötig nach Einstellungen mit dem Hinweis „Wirkt nach einem Neustart“. Dauert wenige Sekunden.</p>
+    <button class="btn secondary" onclick="restartService(this)">Gateway neu starten</button>
+    <div id="restart-service-status" style="display:none;margin-top:10px"></div>
+    <div data-adv="einstellungen" style="display:none">
+      <h3 style="font-size:14px;margin:16px 0 4px">Ganzen Container neu starten</h3>
+      <p class="hint" style="margin:0 0 10px">Führt <code>docker compose restart</code> auf dem Host aus (~15 s). Nötig nach geänderten Umgebungsvariablen. Braucht den Update-Dienst.</p>
+      <button class="btn secondary" id="restart-container-btn" onclick="restartContainer()">Container neu starten</button>
+      <div id="restart-container-status" hidden style="margin-top:10px"></div>
+    </div>
+  </div>
+</div>
+
+<h2 style="margin:32px 0 14px;font-size:17px">Protokollierung und Diagnose</h2>
+
+<!-- ── Protokollierung ─────────────────────────────────────────────────────────────── -->
+<div class="wizard-step" id="protokollierung" style="border-color:#64748b33;margin-bottom:20px">
+  <div class="step-header">
+    <span class="step-badge" style="background:#64748b;font-size:10px">Logging</span>
+    <strong>Protokollierung</strong>
+  </div>
+  <div class="step-body">
+    <div data-adv="einstellungen" style="display:none">
+    <div class="settings-row">
+      <label for="log-level">Log-Level</label>
+      <div class="settings-control">
+        <select id="log-level">
+          {% for lvl in ["DEBUG","INFO","WARNING","ERROR"] %}
+          <option value="{{ lvl }}"{% if s.LOG_LEVEL == lvl %} selected{% endif %}>{{ lvl }}</option>
+          {% endfor %}
+        </select>
+        <span class="hint">Wirkt erst nach einem Neustart.</span>
+      </div>
+    </div>
+    </div>
+    <div class="settings-row">
+      <label for="log-retention">Log-Aufbewahrung (Tage)</label>
+      <div class="settings-control">
+        <input type="number" class="eng" id="log-retention" value="{{ s.LOG_RETENTION_DAYS }}" min="1" max="365" style="width:80px">
+        <span class="hint">Tägliche Rotation, ältere Dateien werden automatisch gelöscht</span>
+      </div>
+    </div>
+    <div class="settings-row">
+      <label for="krypto-retention">Krypto/Fehler-Aufbewahrung (Tage)</label>
+      <div class="settings-control">
+        <input type="number" class="eng" id="krypto-retention" value="{{ s.KRYPTO_LOG_RETENTION_DAYS }}" min="1" max="3650" style="width:80px">
+        <span class="hint">Detailzeilen hinter den Übersichtszahlen für S/MIME, Fehler/Abweisungen und die Warteschlange — bleiben so lange nachschlagbar (verdichtet, wenige Zeilen)</span>
+      </div>
+    </div>
+    <div data-adv="einstellungen" style="display:none">
+    <div class="settings-row">
+      <label for="log-timezone">Log-Zeitzone</label>
+      <div class="settings-control">
+        <select id="log-timezone">
+          {% for tz in ["UTC","Europe/Berlin","Europe/Vienna","Europe/Zurich","Europe/London","Europe/Paris","Europe/Amsterdam","America/New_York","America/Chicago","America/Denver","America/Los_Angeles","Asia/Tokyo","Asia/Shanghai","Australia/Sydney"] %}
+          <option value="{{ tz }}"{% if s.LOG_TIMEZONE == tz %} selected{% endif %}>{{ tz }}</option>
+          {% endfor %}
+        </select>
+        <span class="hint">Zeitzone für Log-Zeitstempel (IANA-Name). Wirkt sofort nach Speichern.</span>
+      </div>
+    </div>
+    </div>
+    <div class="actions" style="margin-top:8px">
+      <button class="btn secondary" id="logging-btn" data-wache-hinweis="logging-result" data-wache="log-level,log-retention,krypto-retention,log-timezone" onclick="saveLogging()">Speichern</button>
+      <span id="logging-result" style="font-size:12px;margin-left:8px"></span>
+    </div>
+  </div>
+</div>
+
+<!-- ── Support-Bundle ──────────────────────────────────────────────────────── -->
+<div class="wizard-step" id="diagnose" style="border-color:#7c3aed33;margin-bottom:20px">
+  <div class="step-header">
+    <span class="step-badge" style="background:#7c3aed;font-size:10px">Support</span>
+    <strong>Diagnose-Bundle</strong>
+  </div>
+  <div class="step-body">
+    <p style="font-size:13px;color:#555;margin-bottom:14px;line-height:1.6">
+      Erstellt ein ZIP-Paket mit Logs, Konfiguration (Secrets maskiert), Audit-Events
+      und ACME-Status. Lokal speichern und per E-Mail weitergeben — oder direkt an den
+      Provider-Hub übertragen (Registrierung erforderlich).
+    </p>
+
+    <div style="display:flex;flex-direction:column;gap:4px;max-width:240px;margin-bottom:16px">
+      <button class="btn secondary" id="sup-dl-btn" onclick="supportDownload()">Bundle herunterladen</button>
+      <span id="sup-dl-spinner" hidden style="text-align:center"></span>
+      <span style="font-size:11px;color:#94a3b8;text-align:center">lokal speichern · per E-Mail senden</span>
+    </div>
+    <div id="sup-dl-result" style="display:none;margin-bottom:14px"></div>
+
+    <!-- An Hub senden (Anbindung unter Einstellungen → Lizenz &amp; Konto) -->
+    <div style="border-top:1px solid #e2e8f0;padding-top:14px">
+      {% if hub_registered %}
+      <label for="sup-note" style="display:block;font-size:12px;color:#555;margin-bottom:4px">
+        Problem kurz beschreiben (optional)</label>
+      <textarea id="sup-note" rows="3" maxlength="2000" placeholder="z.B. seit heute Morgen kommen Signaturen doppelt an…"
+                style="width:100%;max-width:520px;box-sizing:border-box;font-size:13px;font-family:inherit;
+                       padding:6px 8px;border:1px solid #d1d5db;border-radius:6px;resize:vertical;margin-bottom:10px"></textarea>
+      <div>
+        <button class="btn secondary" id="sup-upload-btn" onclick="supportUpload()">Bundle an Hub senden</button>
+        <span id="sup-upload-spinner" hidden style="margin-left:8px"></span>
+      </div>
+      {% else %}
+      <p class="hint" style="margin:0">
+        Zum direkten Übertragen an den Support-Hub muss dieses Gateway erst registriert und
+        freigegeben sein — einzurichten unter
+        <a href="/settings/connect#anbindung">Einstellungen → Lizenz &amp; Konto → Anbindung</a>.
+      </p>
+      <button class="btn secondary" id="sup-upload-btn" onclick="supportUpload()" disabled
+              title="Erst unter Einstellungen → Lizenz &amp; Konto registrieren" style="margin-top:8px">
+        Bundle an Hub senden
+      </button>
+      <span id="sup-upload-spinner" hidden style="margin-left:8px"></span>
+      {% endif %}
+      <div id="sup-upload-result" style="display:none;margin-top:8px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Test-Mail ────────────────────────────────────────────────────────────── -->
+<div class="wizard-step" id="testmail" style="border-color:#0ea5e933;margin-bottom:20px">
+  <div class="step-header">
+    <span class="step-badge" style="background:#0ea5e9;font-size:10px">Test</span>
+    <strong>Test-Mail senden</strong>
+  </div>
+  <div class="step-body">
+    <p class="hint" style="margin-bottom:12px">Sendet eine Mail durch den lokalen SMTP-Handler inkl. Signatur-Injektion an EXO.</p>
+    {{ testmail() }}
+  </div>
+</div>
+
+<div data-adv="einstellungen" style="display:none">
+<h2 style="margin:32px 0 14px;font-size:17px">Zugang</h2>
+
+<!-- ── Proxy vor der Weboberfläche ────────────────────────────────────────── -->
+<div class="wizard-step" id="vertraute-proxys" style="border-color:#78716c22;margin-bottom:20px">
+  <div class="step-header">
+    <span class="step-badge" style="background:#0369a1;font-size:10px">Security</span>
+    <span class="step-title">Proxy vor der Weboberfläche</span>
+  </div>
+  <div class="step-body">
+    <div class="settings-row" id="tls-proxy">
+      <label class="checkbox-label">
+        <input type="checkbox" id="hinter-tls-proxy" {% if s.WEBUI_HINTER_TLS_PROXY %}checked{% endif %} onchange="hinterTlsProxyToggle()">
+        Der Proxy beendet TLS, das Gateway selbst hat kein Zertifikat
+        <span id="hinter-tls-proxy-result" style="font-size:12px;margin-left:6px"></span>
+      </label>
+      <p class="hint" style="margin:4px 0 0">Das Sitzungs-Cookie wird dann nur noch über https gesendet.</p>
+    </div>
+    <div class="settings-row">
+      <label for="vertraute-proxys-feld">Adresse des Proxys oder Lastverteilers</label>
+      <div class="settings-control">
+        <input type="text" id="vertraute-proxys-feld" placeholder="z.B. 192.0.2.5 oder 192.0.2.0/24"
+               value="{{ (s.WEBUI_VERTRAUTE_PROXYS or []) | join(', ') }}">
+        <button class="btn secondary" id="vertraute-proxys-btn" data-wache="vertraute-proxys-feld" data-wache-hinweis="vertraute-proxys-result"
+                onclick="adressListeSpeichern('vertraute-proxys-feld', 'vertraute-proxys-result', w => ({WEBUI_VERTRAUTE_PROXYS: w})).then(ok => wacheFertig('vertraute-proxys-btn', ok, ok ? undefined : ADRESSLISTE_FALSCH))">Speichern</button>
+        <span id="vertraute-proxys-result" class="speicher-hinweis"></span>
+      </div>
+    </div>
+    <p class="hint" style="margin:0 0 4px 0">
+      Für Verbindungen von ihm gilt die Adresse
+      aus <code>X-Forwarded-For</code> oder dem PROXY-Protokoll (v1/v2), sonst sähe das Gateway alle Nutzer als eine. Leer lassen, wenn nichts davor steht. Wirkt nach einem Neustart.
+    </p>
+  </div>
+</div>
+</div>
+
+{% include "_adressliste.html" %}
+<script>
+// Beim Umschalten ziehen auch die Bänder oben ohne Neuladen nach.
+async function setMaintenanceMode(haken) {
+  const r = await postJSON('/api/maintenance/mode', {enabled: haken.checked});
+  if (!r.ok) { haken.checked = !haken.checked; alert('Fehler beim Speichern: ' + errText(r)); return; }
+  betriebsbaenderAuffrischen();
+  wartungZeigen();
+}
+
+async function wartungZeigen() {
+  const d = await getJSON('/api/maintenance/mails');
+  if (!d.ok) return;
+  const text = document.getElementById('maintenance-status-text');
+  document.getElementById('maintenance-toggle').checked = d.maintenance_mode;
+  text.textContent = d.maintenance_mode ? 'Aktiv — Mails werden zurückgehalten' : 'Deaktiviert';
+  text.dataset.zustand = d.maintenance_mode ? 'warnung' : '';
+  const n = d.mails.length;
+  document.getElementById('maintenance-wartend').textContent =
+    n ? anzahlText(n, 'Mail wartet', 'Mails warten') + ' gerade.' : '';
+}
+wartungZeigen();
+</script>
+
+<script>
+async function hinterTlsProxyToggle() {
+  // Sofort-Schalter (reiner Schalter ohne Begleitfeld)
+  await savePartial({WEBUI_HINTER_TLS_PROXY: document.getElementById('hinter-tls-proxy').checked},
+                    'hinter-tls-proxy-result', 'betrieb:tlsproxy');
+}
+</script>
+
+<script>
+async function supportDownload() {
+  const result = document.getElementById('sup-dl-result');
+  result.style.display = 'none';
+  const d = await knopfAktion('sup-dl-btn', 'Erstelle ZIP…',
+    () => dateiHerunterladen('/api/support/download', 'support-bundle.zip'), {anzeige: 'sup-dl-spinner'});
+  result.innerHTML = d.ok
+    ? `<div class="alert success" style="font-size:13px"><strong>${esc(d.name)}</strong> wurde heruntergeladen.</div>`
+    : `<div class="alert error" style="font-size:13px"><strong>Fehler:</strong> ${esc(d.error)}</div>`;
+  result.style.display = 'block';
+}
+
+async function _doSupportUpload() {
+  const btn     = document.getElementById('sup-upload-btn');
+  const result  = document.getElementById('sup-upload-result');
+  const noteEl  = document.getElementById('sup-note');
+  const note    = noteEl ? noteEl.value.trim() : '';
+  result.style.display = 'none';
+  const d = await knopfAktion(btn, 'Lädt hoch…', () => postJSON('/api/support/upload', {note}),
+                              {anzeige: 'sup-upload-spinner'});
+  result.style.display = 'block';
+  if (!d.ok) {
+    result.innerHTML = `<div class="alert error"><strong>Fehler:</strong> ${esc(errText(d))}</div>`;
+    return;
+  }
+  const a = d.analysis || {};
+  const extra = (a.priority ? ` &nbsp;|&nbsp; Analyse: ${esc(a.priority)}${a.error_hits ? ' ('+esc(a.error_hits)+' Fehler-Treffer)' : ''}` : '');
+  result.innerHTML = `<div class="alert success">
+    <strong>An Hub gesendet!</strong>
+    <code>${esc(d.ticket_id)}</code>${copyBtnHtml(d.ticket_id)} &nbsp;|&nbsp; ${esc(d.size_kb)} KB${extra}
+  </div>`;
+  // Server limits to 1 upload/minute anyway — mirror that client-side so
+  // the button doesn't just bounce off a 429 on a second click.
+  let remaining = 60;
+  const origText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = `Bundle an Hub senden (${remaining}s)`;
+  const tick = setInterval(() => {
+    remaining--;
+    if (remaining <= 0) { clearInterval(tick); btn.disabled = false; btn.textContent = origText; return; }
+    btn.textContent = `Bundle an Hub senden (${remaining}s)`;
+  }, 1000);
+}
+
+</script>
+
+<script>
+async function saveLogging() {
+  wacheFertig('logging-btn', await savePartial({
+    LOG_LEVEL: document.getElementById('log-level').value,
+    LOG_RETENTION_DAYS: parseInt(document.getElementById('log-retention').value, 10) || 30,
+    KRYPTO_LOG_RETENTION_DAYS: parseInt(document.getElementById('krypto-retention').value, 10) || 730,
+    LOG_TIMEZONE: document.getElementById('log-timezone').value,
+  }, 'logging-result', 'betrieb:logging'));
+}
+
+</script>
+
+<script>
+async function restartService(btn) {
+  if (!confirm('Prozess jetzt neu starten?')) return;
+  const status = document.getElementById('restart-service-status');
+  status.className = 'alert warn';
+  return neustartMitMeldung(btn, status);
+}
+
+async function restartContainer() {
+  if (!confirm('Container jetzt neu starten? Die Seite ist ca. 15 Sekunden nicht erreichbar.')) return;
+  const status = 'restart-container-status';
+  // Bei Erfolg gesperrt lassen: Pfeil und Hinweis bleiben bis zum Neuladen.
+  const d = await knopfAktion('restart-container-btn', 'Neustart-Befehl wird an den Update-Dienst übergeben…',
+                              () => postJSON('/api/system/restart-container'),
+                              {anzeige: status, gesperrtLassen: true});
+  if (!d.ok) { showMsg(status, 'Fehler: ' + errText(d), false); return; }
+  laeuftZeigen(status, 'Container wird neu gestartet… Seite lädt in 20 Sekunden neu.');
+  setTimeout(() => location.reload(), 20000);
+}
+
+// ── AVV vor dem Diagnosepaket-Upload (_zustimmung.html) ──────────────
+async function supportUpload() {
+  await zustimmungDann('avv', _doSupportUpload);
+}
+</script>
+
+<!-- ── AVV-Dialog (Diagnosepaket-Upload) ──────────────────────────── -->
+{{ zustimmung_dialog("avv", "Auftragsverarbeitungsvertrag", "support_upload", [
+     ("dpa", "Auftragsverarbeitungsvertrag",
+      "Ich habe den <strong>Auftragsverarbeitungsvertrag</strong> gelesen und schließe ihn ab."),
+   ], "Abschließen &amp; Senden",
+   "Ein Diagnosepaket enthält ein Protokoll der Mailverarbeitung der letzten sieben Tage "
+   "(Absender, Empfänger, Betreff) — also personenbezogene Daten deiner Beschäftigten und "
+   "deren Kommunikationspartner. Nach Art. 28 DSGVO muss dafür vor der Übermittlung ein "
+   "Vertrag bestehen.") }}
+
+<script>
+document.addEventListener('DOMContentLoaded', function () { _initAdv('einstellungen'); });
+</script>
+{% endblock %}

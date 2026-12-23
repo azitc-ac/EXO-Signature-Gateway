@@ -26,7 +26,7 @@ _KARTE = re.compile(r'<div class="settings-card" id="exchange-lokal-ews"([^>]*)>
 def test_karte_folgt_dem_haken(client, an, versteckt):
     settings_store.force_update({"HYBRID_POSTFAECHER": an})
     try:
-        r = client.get("/settings")
+        r = client.get("/settings/exchange-lokal")
         assert r.status_code == 200
         m = _KARTE.search(r.text)
         assert m, "Karte fehlt im Seitenquelltext"
@@ -35,11 +35,12 @@ def test_karte_folgt_dem_haken(client, an, versteckt):
         settings_store.force_update({"HYBRID_POSTFAECHER": False})
 
 
-def test_umschalten_zeigt_und_versteckt_die_karte():
-    t = (Path(__file__).parent.parent / "app/webui/templates/settings.html").read_text(encoding="utf-8")
+def test_umschalten_zeigt_und_versteckt_den_reiter():
+    t = (Path(__file__).parent.parent / "app/webui/templates/settings_routing.html").read_text(encoding="utf-8")
     i = t.index("async function saveHybridPostfaecher(an)")
     rumpf = t[i:t.index("\n}", i)]
-    assert "if (ok) document.getElementById('exchange-lokal-ews').hidden = !an;" in rumpf
+    # Der Reiter folgt dem GESPEICHERTEN Stand: Bei einem Fehler endet die Funktion vorher.
+    assert rumpf.index("return;") < rumpf.index("document.getElementById('reiter-exchange-lokal').hidden = !an;")
 
 
 @pytest.mark.parametrize("pruefung", [abnahme._ews_bereich, abnahme._ews_gruppe, abnahme._ews_kontowechsel, abnahme._ews_zuordnung])

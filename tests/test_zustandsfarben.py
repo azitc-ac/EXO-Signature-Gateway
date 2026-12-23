@@ -20,9 +20,9 @@ DARK = (WURZEL / "app/webui/static/dark-mode.css").read_text(encoding="utf-8")
 
 # (Selektor des Trägers, Attribut, Werte, die das JS setzt, Vorlage, JS-Muster)
 ZUSTAENDE = [
-    (".arm-box", "data-arm", ["ok", "fehler"], ["setup.html", "advanced.html"],
+    (".arm-box", "data-arm", ["ok", "fehler"], ["setup.html", "_betrieb_waechter.html"],
      r"armKasten\('(?:kv|wd)-arm',\s*'(\w*)'"),
-    (".zustand-text", "data-zustand", ["ok", "warnung"], ["advanced.html"],
+    (".zustand-text", "data-zustand", ["ok", "warnung"], ["betrieb.html", "_betrieb_waechter.html"],
      r"\.dataset\.zustand\s*=\s*\w+\s*\?\s*'(\w+)'"),
     ("#fu-badge", "data-fu-state", ["exceeded", "licensed", "community"], ["mailboxes.html"],
      r"badge\.dataset\.fuState\s*=\s*'(\w+)'"),
