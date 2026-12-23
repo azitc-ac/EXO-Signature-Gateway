@@ -181,6 +181,71 @@ def test_unbekannter_banner_mit_passendem_abdruck_wird_ersetzt(kampagne):
     assert "Sommerfest" in aus and "StdBan" not in aus
 
 
+def _ohne_ids(html, *ids):
+    """Der Client behält die Bereiche, verwirft aber ihre Kennung."""
+    import re
+    html = addin_block._KOMMENTAR.sub("", html)
+    for i in ids:
+        assert f'id="{i}"' in html
+        html = re.sub(rf'<div id="{i}"[^>]*>', "<div>", html)
+    return html
+
+
+KURZ = {"Alt": "<p>Messe</p><p>Halle 5</p>", "StdBan": "<p>[StdBan]</p>"}
+BILD = {"Alt": '<img src="https://firma.example/alt.png">', "StdBan": "<p>[StdBan]</p>"}
+
+
+@pytest.fixture(params=[KURZ, BILD], ids=["kurzer Text", "nur Bild"])
+def schwieriger_banner(request, kampagne, monkeypatch):
+    echt = signature_engine.render
+    monkeypatch.setattr(signature_engine, "render",
+                        lambda u, template_name=None, **kw: (request.param[template_name], "") if template_name in request.param
+                        else echt(u, template_name, **kw))
+    return request.param["Alt"]
+
+
+def test_innere_kennung_verloren_wird_trotzdem_getauscht(kampagne, schwieriger_banner):
+    html, k = _entwurf(_teil("banner", "Alt", schwieriger_banner), _teil("disclaimer", "StdDis"))
+    _, aus = _versenden(kampagne, _ohne_ids(html, "exo-zusatz-banner", "exo-zusatz-disclaimer"), k)
+    assert _namen(aus) == ["StdSig", "StdBan", "StdDis"] and "Halle 5" not in aus and "alt.png" not in aus
+
+
+def test_alle_kennungen_verloren_nie_ein_zweiter_banner(kampagne, schwieriger_banner, caplog):
+    html, k = _entwurf(_teil("banner", "Alt", schwieriger_banner))
+    ohne = _ohne_ids(html, "exo-zusatz-banner", "exo-zusatz-s")
+    _, aus = _versenden(kampagne, ohne, k)
+    assert schwieriger_banner in aus and "StdBan" not in aus and "BANNER:" in caplog.text
+    _, aus = _versenden(kampagne, ohne.replace(schwieriger_banner, ""), k)          # wirklich gelöscht
+    assert "StdBan" in aus
+
+
+@pytest.mark.parametrize("hinter", ["Halle 5</p>", "[StdDis]</p>"], ids=["mitten", "am Ende"])
+def test_innere_kennung_verloren_und_hineingeschrieben_bleibt(kampagne, hinter):
+    html, k = _entwurf(_teil("banner", "Alt", KURZ["Alt"]), _teil("disclaimer", "StdDis"))
+    html = _ohne_ids(html, "exo-zusatz-banner", "exo-zusatz-disclaimer").replace(hinter, hinter + "<p>Komm vorbei</p>")
+    _, aus = _versenden(kampagne, html, k)
+    assert "Komm vorbei" in aus and "StdBan" not in aus
+
+
+def test_disclaimer_nur_vom_addin_geht_beim_tausch_nicht_verloren(kampagne):
+    kampagne["BAUSTEIN_DISCLAIMER_GATEWAY"] = False
+    html, k = _entwurf(_teil("banner", "Alt", KURZ["Alt"]), _teil("disclaimer", "StdDis"))
+    _, aus = _versenden(kampagne, _ohne_ids(html, "exo-zusatz-banner", "exo-zusatz-disclaimer"), k)
+    assert aus.count("StdDis") == 1 and "StdBan" not in aus
+
+
+def test_umgebrochener_gueltiger_banner_gilt_nicht_als_geloescht(kampagne, monkeypatch):
+    """Der Client zieht zwei Zeilen zusammen: Der Zeilenvergleich findet nichts, der Abdruck schon."""
+    zwei = "<p>Besuche uns im Mai</p><p>auf der Messe in Graz</p>"
+    echt = signature_engine.render
+    monkeypatch.setattr(signature_engine, "render", lambda u, template_name=None, **kw:
+                        (zwei, "") if template_name == "StdBan" else echt(u, template_name, **kw))
+    html, k = _entwurf(_teil("banner", "StdBan", zwei))
+    html = _ohne_ids(html, "exo-zusatz-banner", "exo-zusatz-s").replace("Mai</p><p>auf", "Mai auf")
+    _, aus = _versenden(kampagne, html, k)
+    assert aus.count("Messe in Graz") == 1
+
+
 def test_banner_im_zitat_bleibt_unberuehrt(kampagne):
     alt, _ = _entwurf(_teil("banner", "Alt"))
     _, aus = _versenden(kampagne, f'<p>Antwort</p><div id="divRplyFwdMsg">Von: x</div><blockquote>{alt}</blockquote>')

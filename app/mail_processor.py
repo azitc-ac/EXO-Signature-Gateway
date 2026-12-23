@@ -341,6 +341,7 @@ def zusatz_im_entwurf(msg: email.message.Message, teile: list[dict],
     am Inhalt prüfen; dort bleibt der Kopf maßgeblich. Gelöschte Slots landen
     in `geloescht` (für die Protokollzeile), auch die, die gelöscht bleiben.
     """
+    import addin_block
     import sig_thread
     kopf = sig_thread.addin_zusatz(msg)
     html = extract_html(msg) or ""
@@ -364,7 +365,8 @@ def zusatz_im_entwurf(msg: email.message.Message, teile: list[dict],
         if t["slot"] in kopf:
             ohne_text = not text_zeilen(t["html"])
             vorhanden = (ohne_text or (block and _anteil_vorhanden(t["html"], block))
-                         or _anteil_vorhanden(t["html"], bereich))
+                         or _anteil_vorhanden(t["html"], bereich)
+                         or addin_block.enthaelt(bereich, addin_block.gesetzter_teil(msg, t["slot"])[1]))
             if not vorhanden and geloescht is not None:
                 geloescht.append(t["slot"])
             if vorhanden or t["slot"] in geloescht_lassen:

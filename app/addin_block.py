@@ -56,6 +56,26 @@ def abdruck(html: str) -> str:
     return f"{len(k)}-{h:x}"
 
 
+def enthaelt(html: str, ab: str) -> bool:
+    """Steht irgendwo in `html` ein Textstück mit diesem Abdruck? Gleitendes Fenster wie `enthaelt` im Add-in.
+    Ein Abdruck ohne Text (`0-0`) ist so nicht zu finden: False."""
+    try:
+        n, ziel = int(ab.partition("-")[0]), int(ab.partition("-")[2], 16)
+    except ValueError:
+        return False
+    k = kern(html)
+    if n <= 0 or len(k) < n:
+        return False
+    h, hoch = 0, pow(257, n - 1, _MODUL)
+    for z in k[:n]:
+        h = (h * 257 + ord(z)) % _MODUL
+    for i in range(n, len(k)):
+        if h == ziel:
+            return True
+        h = ((h - ord(k[i - n]) * hoch) * 257 + ord(k[i])) % _MODUL
+    return h == ziel
+
+
 def teil_markiert(slot: str, html: str) -> str:
     """Banner und Disclaimer einzeln kennzeichnen, damit einer ohne den anderen zu ersetzen ist."""
     return f'<div id="exo-zusatz-{slot}">{html}</div>' if html else ""
@@ -91,6 +111,43 @@ def gesetzter_teil(msg: email.message.Message, slot: str) -> tuple[str, str]:
     return "", ""
 
 
+def _nur_die_teile(msg: email.message.Message, block_html: str) -> set[str]:
+    """Slots aus dem Kopf, wenn `block_html` genau ihren Text enthält, in dieser Reihenfolge und sonst nichts."""
+    slots = [t.strip() for t in (msg.get(sig_thread.ZUSATZ_KOPF) or "").split(";", 1)[0].split(",") if t.strip()]
+    k, pos = kern(block_html), 0
+    for slot in slots:
+        ab = gesetzter_teil(msg, slot)[1]
+        n = ab.partition("-")[0]
+        if not n.isdigit() or abdruck(k[pos:pos + int(n)]) != ab:
+            return set()
+        if not int(n) and "<img" not in block_html.lower():
+            return set()                                      # Teil nur aus Bild, und kein Bild mehr da
+        pos += int(n)
+    return set(slots) if slots and pos == len(k) else set()
+
+
+def _ohne_kennung(msg: email.message.Message, html: str, ab: str, namen: set[str], user, disclaimer: bool) -> str:
+    """`banner_abgleichen` für einen Banner, dessen eigene Kennung (`exo-zusatz-banner`) der Client entfernt hat."""
+    huelle = mail_processor._zusatz_spanne(html)
+    if huelle:
+        slots = _nur_die_teile(msg, html[huelle[0]:huelle[1]])
+        # Der Disclaimer kommt mit heraus, also muss das Gateway ihn wieder anhängen.
+        if "banner" in slots and (disclaimer or "disclaimer" not in slots):
+            _entfernen(msg, slots, ganze_huelle=True)
+            return "entfernt"
+    grenze = mail_processor._find_first_quote_wrapper_pos(html)
+    bereich = html if grenze is None else html[:grenze]
+    da = enthaelt(bereich, ab)
+    vorlagen = [signature_engine.render_zusatz(user, n)[0] for n in sorted(namen - {""})]
+    da = da or any(mail_processor.steht_im_entwurf(html, v) for v in vorlagen)
+    if not da and (not ab or ab.startswith("0-")):            # nur Bild
+        da = bool(_bildnamen(bereich) & set().union(*(_bildnamen(v) for v in vorlagen), set()))
+    if da:
+        log.warning("BANNER: Ein früherer Banner steht ohne Kennung im Entwurf — er bleibt, kein zweiter kommt dazu")
+        return "belassen"
+    return ""
+
+
 def _bildnamen(html: str) -> set[str]:
     """Woran ein Bild wiederzuerkennen ist: Adresse oder Name des Inline-Anhangs."""
     html, _ = signatur_bilder.auslagern(html)
@@ -117,7 +174,7 @@ def _aus_kopf(msg: email.message.Message, slots: set[str]) -> None:
             msg[sig_thread.ZUSATZ_KOPF] = ";".join([",".join(sorted(rest))] + alt.split(";")[1:])
 
 
-def _entfernen(msg: email.message.Message, slots: set[str]) -> None:
+def _entfernen(msg: email.message.Message, slots: set[str], ganze_huelle: bool = False) -> None:
     for teil in msg.walk():
         if teil.get_content_type() != "text/html" or teil.is_multipart():
             continue
@@ -132,7 +189,8 @@ def _entfernen(msg: email.message.Message, slots: set[str]) -> None:
             if s:
                 neu = neu[:s[0]] + neu[s[1]:]
         huelle = mail_processor._zusatz_spanne(neu)
-        if huelle and not kern(neu[huelle[0]:huelle[1]]) and "<img" not in neu[huelle[0]:huelle[1]].lower():
+        if huelle and (ganze_huelle or not kern(neu[huelle[0]:huelle[1]])
+                       and "<img" not in neu[huelle[0]:huelle[1]].lower()):
             neu = neu[:huelle[0]] + neu[huelle[1]:]
         if neu != html:
             mail_processor._set_part_payload(teil, neu, zeichensatz)
@@ -171,12 +229,7 @@ def banner_abgleichen(msg: email.message.Message, gueltig: dict | None, regulaer
         return "belassen"
     spanne = mail_processor.zusatz_teil_spanne(html, "banner")
     if not spanne:
-        alt = _name_zur_kennung(kennung)
-        if alt and mail_processor.steht_im_entwurf(html, signature_engine.render_zusatz(user, alt)[0]):
-            log.warning("BANNER: Der frühere Banner %r steht ohne Kennung im Entwurf — er bleibt, "
-                        "kein zweiter kommt dazu", alt)
-            return "belassen"
-        return ""
+        return _ohne_kennung(msg, html, ab, {_name_zur_kennung(kennung)}, user, bool(disclaimer)) if kennung else ""
     teil = html[spanne[0]:spanne[1]]
     if not kern(teil) and "<img" not in teil.lower():
         return ""                                             # leer: gelöscht

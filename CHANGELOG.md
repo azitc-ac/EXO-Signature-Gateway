@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.128 — 2026-12-23 — Kampagne wechselt vor dem Senden: kein doppelter Banner
+
+- Begann oder endete eine Kampagne, während eine Mail offen war, konnten nach dem Versand zwei Banner darin stehen. Das geschah, wenn Outlook die Kennung des Banners entfernt hatte und er nur aus einem Bild oder sehr kurzem Text bestand. Das Gateway hielt ihn dann für gelöscht und hängte den aktuellen an.
+- Jetzt erkennt das Gateway den Banner auch ohne Kennung. Steht der Bereich noch unverändert da, tauscht es ihn gegen den aktuellen. Ist das nicht sicher, bleibt der vorhandene Banner stehen, und es kommt keiner dazu.
+
+**Zu tun:** Nichts.
+
 ## v1.17.127 — 2026-12-23 — Hub-Konto schließen: Rückfrage nennt Abo und Erstattung
 
 - Schließt du dein Konto beim EXO Signature HUB, endet auch dein Lizenz-Abo sofort, und die nicht genutzte Zeit wird erstattet. Die Rückfrage nennt vorher die Zahl der Lizenzen, den Betrag und dein Guthaben, das ebenfalls erstattet wird. Danach steht da, was mit dem Abo geschah.
