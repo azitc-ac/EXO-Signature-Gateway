@@ -240,13 +240,17 @@ BLOCK = ('<!-- a > b --><div id="exo-sig-s"><style>p{color:red}</style><p>Max Mu
 
 @braucht_node
 def test_abdruck_ist_in_beiden_sprachen_gleich():
-    html = f"<p>Hallo Kunde</p>{BLOCK}<p>PS</p>"
+    html = f"<p>Hallo Kunde</p>{BLOCK}"
     ab = addin_block.abdruck(BLOCK)
     assert _js(f"ExoAnmeldung.block.kern({json.dumps(html)})") == addin_block.kern(html)
     assert _js(f"ExoAnmeldung.block.steht({json.dumps(html)}, '{ab}')") is True
     classic = html.replace('"', "").replace("Söhne", "S&ouml;hne").replace("&nbsp;", " ").replace("<p>", "<p class=MsoNormal>")
     assert _js(f"ExoAnmeldung.block.steht({json.dumps(classic)}, '{ab}')") is True
     assert _js(f"ExoAnmeldung.block.steht({json.dumps(html.replace('234', '235'))}, '{ab}')") is False
+    # Text direkt dahinter kann in den Signaturbereich geschrieben sein; ein Zitat dahinter ist keiner.
+    assert _js(f"ExoAnmeldung.block.steht({json.dumps(html + '<p>PS</p>')}, '{ab}')") is False
+    zitat = html + "<div style='border:none;border-top:solid #E1E1E1 1.0pt'><p>Von: Max</p></div>"
+    assert _js(f"ExoAnmeldung.block.steht({json.dumps(zitat)}, '{ab}')") is True
     assert _js(f"ExoAnmeldung.block.steht({json.dumps('<blockquote>' + html + '</blockquote>')}, '{ab}')") is False
 
 
@@ -254,13 +258,13 @@ def test_abdruck_ist_in_beiden_sprachen_gleich():
 
 OUTLOOK = r"""
 var fall = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-var p = { gesetzt: [], meldungen: [], abrufe: [] }, koepfe = fall.koepfe || {}, sitzung = {}, empf = fall.empf;
-var body = fall.body, h = {};
+var p = { gesetzt: [], meldungen: [], abrufe: [], hinweise: [] }, koepfe = fall.koepfe || {}, sitzung = {}, empf = fall.empf;
+var body = fall.body, h = {}, stelle = -1;
 function ok(v) { return { status: 'ok', value: v }; }
 var item = {
   getComposeTypeAsync: function (cb) { cb(ok({ composeType: 'newMail' })); },
   disableClientSignatureAsync: function (cb) { cb(ok()); },
-  notificationMessages: { replaceAsync: function () {}, removeAsync: function () {} },
+  notificationMessages: { replaceAsync: function (n, m) { p.hinweise.push(m.message); }, removeAsync: function () {} },
   from: { getAsync: function (cb) { cb(ok({ emailAddress: 'erika@firma-test.example' })); } },
   to: { getAsync: function (cb) { cb(ok([{ emailAddress: empf }])); } },
   body: {
@@ -270,6 +274,10 @@ var item = {
     // Wie Outlook im Web: Der Signaturbereich ist div#Signature und wird im Ganzen ersetzt.
     setSignatureAsync: function (t, o, cb) {
       p.gesetzt.push(t);
+      // Outlook classic: ein unsichtbar markierter Bereich ohne div#Signature, im Ganzen ersetzt.
+      if (fall.huelle === false) {
+        body = (stelle < 0 ? body : body.slice(0, stelle)) + t; stelle = body.length - t.length; cb(ok()); return;
+      }
       var neu = '<div id="Signature">' + t + '</div>', a = body.indexOf('<div id="Signature">');
       if (a < 0) body += neu;
       else body = body.slice(0, a) + neu + body.slice(ExoAnmeldung.divEnde(body, a + 20));
@@ -304,6 +312,7 @@ function weiter() {
   if (s.ersetze) body = body.split(s.ersetze[0]).join(s.ersetze[1]);
   if (s.koepfe) Object.assign(koepfe, s.koepfe);
   if (s.body) body = s.body;
+  if (s.sitzung_leer) sitzung = {};
   if (!s.ereignis) return weiter();
   h[s.ereignis]({ completed: function () { setTimeout(weiter, 5); } });
 }
@@ -397,6 +406,68 @@ def test_text_im_signaturbereich_wird_nie_ueberschrieben(lage, ersetze):
 def test_geloeschte_signatur_kehrt_beim_empfaengerwechsel_nicht_zurueck(lage):
     p = _lauf(START, {"body": "<p>Mein Text</p>"}, NACH_INTERN)
     assert p["body"] == "<p>Mein Text</p>"
+
+
+# Andere Signaturvorlage für interne Mails: Auch dann gehört der Entwurf dem, der schreibt.
+
+@pytest.fixture
+def interne_vorlage(lage):
+    lage["TEMPLATE_POLICIES"] = {"sig": "default", "intern": "Kurz", "banner": "Ban", "disclaimer": "Dis"}
+    assert (_antworten()["extern"]["vorlage"], _antworten()["intern"]["vorlage"]) == ("default", "Kurz")
+    return lage
+
+
+ohne_huelle = pytest.mark.parametrize("huelle", [True, False], ids=["Signature", "classic"])
+UNGETAUSCHT = "nicht gewechselt"
+
+
+@ohne_huelle
+def test_andere_vorlage_wechselt_solange_der_block_unberuehrt_ist(interne_vorlage, huelle):
+    p = _lauf(START, NACH_INTERN, NACH_EXTERN, NACH_INTERN, huelle=huelle)
+    assert _vorlagen(p["body"]) == ["Kurz", "Dis"] and "Mein Text" in p["body"]
+    assert p["meldungen"] == [] and not any(UNGETAUSCHT in h for h in p["hinweise"])
+
+
+@ohne_huelle
+@pytest.mark.parametrize("nach, vor", [("default</p>", ""), ("Dis</p>", ""), ("", "SIG ")], ids=["mitten", "am Ende", "im Wort"])
+def test_andere_vorlage_laesst_getippten_text_stehen(interne_vorlage, huelle, nach, vor):
+    ersetze = [nach, nach + "<p>TESTZEILE4</p>"] if nach else [vor, "SIG TESTZEILE4 "]
+    p = _lauf(START, {"ersetze": ersetze}, NACH_INTERN, huelle=huelle)
+    assert "TESTZEILE4" in p["body"] and len(p["gesetzt"]) == 1
+    assert any("nichts ersetzt" in m for m in p["meldungen"])
+    assert any(UNGETAUSCHT in h for h in p["hinweise"])
+
+
+def test_andere_vorlage_bringt_geloeschte_signatur_nicht_zurueck(interne_vorlage):
+    p = _lauf(START, {"body": "<p>Mein Text</p>"}, NACH_INTERN, NACH_EXTERN, NACH_INTERN)
+    assert p["body"] == "<p>Mein Text</p>" and len(p["gesetzt"]) == 1
+
+
+def test_wieder_geoeffneter_entwurf_behaelt_getippten_text(interne_vorlage):
+    """sessionData ist nach dem erneuten Öffnen leer, die Köpfe am Entwurf bleiben."""
+    getippt = {"ersetze": ["default</p>", "default</p><p>TESTZEILE4</p>"], "sitzung_leer": True}
+    p = _lauf(START, getippt, NACH_INTERN)
+    assert "TESTZEILE4" in p["body"] and len(p["gesetzt"]) == 1
+    p = _lauf(START, {"sitzung_leer": True}, NACH_INTERN)
+    assert _vorlagen(p["body"]) == ["Kurz", "Dis"]
+
+
+def test_ohne_eingesetzte_signatur_kommt_die_interne(interne_vorlage):
+    """Beim Öffnen stand nichts zur Wahl: Es gibt nichts zu schützen, die Signatur wird eingesetzt."""
+    leer = {k: v | {"html": "", "vorlage": "", "vorlage_kennung": "", "kennzeichen": ""} for k, v in _antworten().items()
+            if k == "extern"}
+    p = _lauf(START, NACH_INTERN, antworten=_antworten() | leer)
+    assert _vorlagen(p["body"]) == ["Kurz", "Dis"]
+
+
+def test_schlusspruefung_laesst_getippten_text_auch_bei_anderer_vorlage(interne_vorlage):
+    alt = _antworten()["extern"]
+    k = {ZUSATZ: alt["kennzeichen"], VORLAGE: alt["vorlage_kennung"]}
+    body = f'<p>Mein Text</p><div id="Signature">{alt["html"]}</div>'
+    assert _vorlagen(_senden(interne_vorlage, body, k, "max@firma-test.example")["body"]) == ["Kurz", "Dis"]
+    for entwurf in (body.replace("default</p>", "default</p><p>TESTZEILE4</p>"), "<p>Mein Text</p>"):
+        p = _senden(interne_vorlage, entwurf, k, "max@firma-test.example")
+        assert p["gesetzt"] == [] and p["body"] == entwurf
 
 
 def test_nur_zusaetze_vom_addin_werden_auch_herausgenommen(lage):

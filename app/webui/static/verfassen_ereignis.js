@@ -262,7 +262,7 @@
 
   // Zuletzt gesetzter Block dieses Entwurfs (sessionData, Mailbox 1.11 und Outlook mobil):
   // {v: Vorlage, k: Kennzeichen}. Bei Empfänger- oder Absenderwechsel nur neu setzen, wenn sich die
-  // Wahl ändert. Fehlt die API (null), wird jedes Mal gesetzt.
+  // Wahl ändert. Fehlt die API (null), gilt der Kopf am Entwurf; fehlt auch der, wird jedes Mal gesetzt.
   var MERKER = 'exoSignatur';
   function gemerkt(item) {
     if (!item.sessionData || typeof item.sessionData.getAsync !== 'function') return Promise.resolve(null);
@@ -281,25 +281,33 @@
   }
 
   // Was ist nach einem Wechsel zu tun? null = nichts, sonst der Block, der gesetzt wird.
-  //  - Andere Signaturvorlage: der Block der Richtlinie, wie beim Öffnen.
-  //  - Gleiche Vorlage, aber andere Zusätze oder anderes Postfach: neu setzen — aber nur, wenn der Block im
+  //  - Noch nichts eingesetzt (kein Abdruck bekannt): der Block der Richtlinie, wie beim Öffnen.
+  //  - Andere Signaturvorlage, andere Zusätze oder anderes Postfach: neu setzen — aber nur, wenn der Block im
   //    Entwurf noch so dasteht, wie er eingesetzt wurde. Hat jemand hineingeschrieben oder ihn gelöscht,
-  //    bleibt der Entwurf, wie er ist, und das Protokoll nennt den Grund.
-  //  - Von Hand gewählte Signatur: Sie bleibt, nur Banner und Disclaimer wechseln (`nochmal` holt sie).
+  //    bleibt der Entwurf, wie er ist; Leiste und Protokoll nennen den Grund.
+  //  - Von Hand gewählte Signatur: Sie bleibt bei gleicher Vorlage der Richtlinie, nur Banner und Disclaimer
+  //    wechseln (`nochmal` holt sie).
   function wechselPruefen(item, sig, alt, nochmal, protokoll) {
-    if (alt === null) return Promise.resolve(sig.html ? sig : null);
     return ExoAnmeldung.block.lesen(item, EXO_VERFASSEN).then(function (k) {
-      if (!k.hand && (alt.leer || alt.v !== sig.vorlage)) return sig.html ? sig : null;
-      if (k.hand && !alt.leer && alt.v !== sig.vorlage) return sig.html ? sig : null;
-      var vorher = k.wert || alt.k, standAlt = ExoAnmeldung.block.angabe(vorher, 'stand'),
-          standNeu = ExoAnmeldung.block.angabe(sig.kennzeichen, 'stand');
-      if (!standAlt || !standNeu || standAlt === standNeu) return null;
-      return ExoAnmeldung.block.unveraendert(item, ExoAnmeldung.block.angabe(vorher, 'block'), mobil()).then(function (ja) {
+      alt = alt || { v: '', k: '', leer: true };
+      var vorher = k.wert || alt.k, abdruck = ExoAnmeldung.block.angabe(vorher, 'block');
+      // Ohne Merker (wieder geöffneter Entwurf, Client ohne sessionData) sagt der Kopf, welche Vorlage gesetzt ist.
+      var gleich = alt.leer ? !!abdruck && k.vorlage === sig.kennung : alt.v === sig.vorlage;
+      if (!gleich && !sig.html) return null;
+      if (!abdruck) return gleich ? null : sig;
+      if (gleich) {
+        var standAlt = ExoAnmeldung.block.angabe(vorher, 'stand'),
+            standNeu = ExoAnmeldung.block.angabe(sig.kennzeichen, 'stand');
+        if (!standAlt || !standNeu || standAlt === standNeu) return null;
+      }
+      return ExoAnmeldung.block.unveraendert(item, abdruck, mobil()).then(function (ja) {
         if (!ja) {
-          protokoll('Banner oder Disclaimer passen nicht mehr zu Absender oder Empf\u00e4ngern, der Block im Entwurf ' +
-                    'ist aber ver\u00e4ndert oder gel\u00f6scht \u2013 nichts ersetzt');
+          protokoll((gleich ? 'Banner oder Disclaimer passen' : 'Die Signatur passt') + ' nicht mehr zu Absender oder ' +
+                    'Empfängern, der Block im Entwurf ist aber verändert oder gelöscht – nichts ersetzt');
+          hinweis('Signatur nicht gewechselt, weil sie im Entwurf geändert oder gelöscht wurde.');
           return null;
         }
+        if (!gleich) return sig;
         if (k.hand) {
           return nochmal(k.hand).then(function (h) {
             return h.html ? { html: h.html, text: h.text, vorlage: sig.vorlage, kennung: sig.kennung, bilder: h.bilder,

@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.125 — 2026-12-23 — Outlook-Add-in: eigener Text in der Signatur bleibt beim Empfängerwechsel
+
+- Hat deine interne Signatur eine andere Vorlage als die für externe Empfänger, ersetzte das Add-in beim Wechsel der Empfänger den ganzen Signaturblock. Text, den jemand hineingeschrieben hatte, ging dabei verloren, und eine gelöschte Signatur kam zurück. Jetzt wechselt das Add-in nur, solange die Signatur unverändert im Entwurf steht. Das gilt auch beim Wechsel des Absenders, bei wieder geöffneten Entwürfen und bei der Prüfung vor dem Senden.
+- Bleibt die Signatur deshalb stehen, sagt das eine Zeile über dem Entwurf.
+- Outlook classic zeigt dem Add-in nicht, wo die Signatur endet. Steht eigener Text direkt unter der Signatur, wechselt sie dort ebenfalls nicht.
+
+**Zu tun:** Outlook classic nach dem Update ganz beenden und neu starten, damit es den neuen Add-in-Code lädt.
+
 ## v1.17.124 — 2026-12-23 — Abwesenheit: Suche sagt, warum ein Postfach fehlt
 
 - Findet die Suche auf der Seite Abwesenheit ein Postfach nicht, steht dort jetzt, dass die Liste nur Postfächer mit eingeschalteter Signatur oder S/MIME zeigt.

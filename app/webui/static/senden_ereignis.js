@@ -448,8 +448,8 @@
 
   // Schlussprüfung: Hat das Verfassen-Add-in eine andere Vorlage gesetzt, als die Route jetzt
   // für Von und Empfänger nennt (Wechsel nach dem letzten Ereignis, Client ohne Ereignis),
-  // wird die Signatur EINMAL getauscht. Dasselbe, wenn nur Banner oder Disclaimer andere sind — dann aber nur,
-  // solange der Block im Entwurf unverändert dasteht, und eine von Hand gewählte Signatur bleibt dabei.
+  // wird die Signatur EINMAL getauscht. Dasselbe, wenn nur Banner oder Disclaimer andere sind; eine von Hand
+  // gewählte Signatur bleibt dabei. Beides nur, solange der Block im Entwurf unverändert dasteht.
   // Gesetzt wird nur bei bekannter Abweichung:
   //  - ohne Kennung im Kopf (Verfassen-Add-in lief nicht / Handy) bleibt alles, wie es ist,
   //  - Antwort, Weiterleitung und Nur-Text bleiben unberührt (dort entscheidet die Konversation).
@@ -485,15 +485,17 @@
       return holen('');
     }).then(function (d) {
       if (!d || stopp()) return null;
-      if (d.html && d.vorlage_kennung && kopf.vorlage && d.vorlage_kennung !== kopf.vorlage) return setzen(d, d.vorlage_kennung);
+      var andere = !!(d.html && d.vorlage_kennung && kopf.vorlage && d.vorlage_kennung !== kopf.vorlage);
       // Signatur wie gehabt: Stimmen Banner und Disclaimer noch?
       var alt = ExoAnmeldung.block.angabe(kopf.wert, 'stand'), neu = ExoAnmeldung.block.angabe(d.kennzeichen, 'stand');
-      if (!alt || !neu || alt === neu || (d.vorlage_kennung || '') !== kopf.vorlage) return null;
+      if (!andere && (!alt || !neu || alt === neu || (d.vorlage_kennung || '') !== kopf.vorlage)) return null;
       return ExoAnmeldung.block.unveraendert(item, ExoAnmeldung.block.angabe(kopf.wert, 'block'), false).then(function (ja) {
         if (!ja) {
-          diagnose('Schlusspr\u00fcfung: Banner oder Disclaimer passen nicht mehr, der Block im Entwurf ist aber ver\u00e4ndert \u2013 nichts ersetzt');
+          diagnose('Schlusspr\u00fcfung: ' + (andere ? 'Die Signatur passt' : 'Banner oder Disclaimer passen')
+                   + ' nicht mehr, der Block im Entwurf ist aber ver\u00e4ndert oder gel\u00f6scht \u2013 nichts ersetzt');
           return null;
         }
+        if (andere) return stopp() ? null : setzen(d, d.vorlage_kennung);
         return (kopf.hand ? holen(kopf.hand) : Promise.resolve(d)).then(function (n) {
           if (stopp()) return null;
           // Bestand der Block nur aus Banner/Disclaimer und gilt keiner mehr, kommt er heraus.

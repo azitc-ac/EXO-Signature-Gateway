@@ -17,6 +17,7 @@ import subprocess
 
 import pytest
 
+import addin_block
 import settings_store
 import sig_thread
 from webui.routen import addin_senden as asn
@@ -35,9 +36,10 @@ globalThis.Office = { AsyncResultStatus: { Succeeded: 'ok' }, CoercionType: { Ht
   context: { diagnostics: { platform: 'PC' }, mailbox: { item: {
     getComposeTypeAsync: function (cb) { cb(ok({ composeType: f.art })); },
     body: { getTypeAsync: function (cb) { cb(ok(f.typ)); },
+            getAsync: function (t, cb) { cb(ok('<p>ALT</p>')); },
             setSignatureAsync: function (html, o, cb) { p.sigGesetzt.push(html); cb(ok(null)); } },
     internetHeaders: {
-      getAsync: function (k, cb) { var v = {}; if (f.kennung) v[K] = f.kennung; cb(ok(v)); },
+      getAsync: function (k, cb) { var v = {}; if (f.kennung) { v[K] = f.kennung; v['X-Exo-Sig-Zusatz'] = 'keine; stand=s1; block=' + f.abdruck; } cb(ok(v)); },
       setAsync: function (o, cb) { p.kopfGesetzt.push(o[K]); cb(ok(null)); } },
     from: { getAsync: function (cb) { cb(ok({ emailAddress: 'max@firma.example' })); } },
     to: { getAsync: function (cb) { cb(ok([{ emailAddress: 'a@extern.example' }])); } },
@@ -77,7 +79,7 @@ def _lauf(**kw):
         pytest.skip("node fehlt (in der CI vorhanden)")
     f = {"art": "newMail", "typ": "html", "kennung": "alt1234567", "aktiv": True, "route": "ok", "token": "ok",
          "antwort": {"html": "<p>NEU</p>", "vorlage": "Neu", "vorlage_kennung": "neu1234567"},
-         "vorlagekopf": sig_thread.VORLAGE_KOPF, "quelltext": asn.laufzeit_quelltext(BASE)}
+         "abdruck": addin_block.abdruck("<p>ALT</p>"), "vorlagekopf": sig_thread.VORLAGE_KOPF, "quelltext": asn.laufzeit_quelltext(BASE)}
     f.update(kw)
     out = subprocess.run([node, "-e", HARNESS], input=json.dumps(f), capture_output=True, text=True, timeout=30, check=True)
     return json.loads(out.stdout)

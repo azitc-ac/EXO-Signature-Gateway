@@ -333,11 +333,16 @@ var ExoAnmeldung = (function () {
         if (ende < 0) return false;
         eigen = eigen.slice(h.index, ende);
       }
-      var k = kern(eigen);
-      if (parseInt(abdruck, 10) === 0) {                    // Block ohne Text: nur Bild
-        return /\bid\s*=\s*["']?(?:x_)?exo-(?:sig|zusatz)-s(?![\w-])/i.test(eigen) && /<img\b/i.test(eigen) && (!h || !k);
+      var k = kern(eigen), n = parseInt(abdruck, 10);
+      if (n === 0) {                                        // Block ohne Text: nur Bild
+        var m = /<div\b[^>]*\bid\s*=\s*["']?(?:x_)?exo-(?:sig|zusatz)-s(?![\w-])["']?[^>]*>/i.exec(eigen);
+        if (!m) return false;
+        var bis = divEnde(eigen.toLowerCase(), m.index + m[0].length);
+        return bis > 0 && /<img\b/i.test(eigen) && !kern(h ? eigen : eigen.slice(m.index, bis));
       }
-      return (!h || k.length === parseInt(abdruck, 10)) && enthaelt(k, abdruck);
+      // Ohne div#Signature (Outlook classic) ist nicht zu sehen, wo der Signaturbereich endet. Der Block muss dann
+      // das Letzte vor dem Zitat sein: Text dahinter kann hineingeschrieben sein und ginge beim Neusetzen verloren.
+      return (!h || k.length === n) && k.length >= n && enthaelt(k.slice(k.length - n), abdruck);
     }
 
     // Promise<bool>. Ohne Lese-API gilt auf dem Handy der Signaturbereich als unberührt (Outlook ersetzt dort
