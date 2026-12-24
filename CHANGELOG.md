@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.139 — 2026-12-24 — Outlook-Add-ins: die Aufgabe „aktualisieren“ erledigt sich
+
+- Ob du ein Add-in hochladen musst, entscheidet jetzt allein der Vergleich mit dem Admin Center. Liegt dort die Fassung des Gateways oder eine neuere, ist nichts zu tun. Bisher wartete die Aufgabe zusätzlich darauf, dass jedes Postfach die neue Fassung meldet. Für Add-ins aus „Integrierte Apps“ meldet Exchange das nie, deshalb blieb sie auch nach dem Hochladen stehen.
+- Nach „Add-ins hochladen“ verschwindet die Aufgabe sofort.
+- Liegt im Admin Center eine neuere Fassung, steht beim Hochladen „ist schon aktuell“ statt einer Fehlermeldung.
+- Offen bleibt die Aufgabe, wenn das Add-in im Admin Center nicht allen Benutzern zugewiesen ist.
+
+**Zu tun:** Nichts.
+
 ## v1.17.138 — 2026-12-24 — Vertraulichkeit: interne Signatur geht nicht mehr nach außen
 
 Betrifft dich nur, wenn du für interne Mails eine eigene Signatur zugeordnet hast. Kommt zu so einer Mail ein externer Empfänger dazu, ersetzt das Gateway sie beim Versand, falls das Add-in es nicht schon getan hat. Das hatte Lücken:

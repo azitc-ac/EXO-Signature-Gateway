@@ -1088,8 +1088,12 @@ def _addin_rollen() -> dict:
 
 
 def _addin_fassung_art(art: str, name: str) -> dict:
-    """Liefert Exchange den Postfächern noch eine ältere Fassung des
-    Verfassen-Add-ins aus — und muss der Betreiber dafür etwas tun?
+    """Muss der Betreiber das Add-in im Admin Center aktualisieren?
+
+    Das entscheidet der Katalog „Integrierte Apps“ (addin_verteilung.katalog): Liegt dort die Soll-Fassung oder eine
+    neuere, ist nichts hochzuladen. Welche Fassung ein Postfach hat, meldet Exchange für Add-ins aus diesem Katalog nie;
+    ein Postfach ohne Meldung ist deshalb nie ein Mangel. Offen bleibt nur, wenn der Katalog das Add-in nicht allen
+    zuweist. Nur ohne gelesenen Katalog zählt, was Postfächer melden.
 
     Bei Event-Add-ins verlangt JEDE Manifest-Änderung eine neue Bestätigung im
     Admin Center (MS Learn, „Deploy manifest updates“); danach verteilt
@@ -1121,13 +1125,22 @@ def _addin_fassung_art(art: str, name: str) -> dict:
             gemessen.append(email)         # Get-App leer, Outlook hat den Code gemeldet: weder aktuell noch fehlend
             continue
         seit = verarbeitung._zeit((adr.get(email.lower()) or {}).get("aktiviert_seit"))
-        lagen.setdefault(av.einordnen(art, soll, c.get("ist") or "", seit=seit), []).append(email)
-    # Der Katalog („Integrierte Apps“) ist die maßgebliche Quelle: Steht dort eine ältere Fassung und hat noch kein
-    # Postfach die aktuelle, ist das Aktualisieren offen — auch wenn die Postfachprüfung nichts liefert
-    # („gemessen“, nicht abgefragt, nirgends installiert). Ohne gelesenen Katalog bleibt es bei der Postfachsicht.
+        ist = (c.get("ist") or "").strip()
+        lage = av.einordnen(art, soll, ist, seit=seit)
+        lagen.setdefault(av.NICHT_INSTALLIERT if lage == av.ZUWEISUNG and not ist else lage, []).append(email)
     kat = av.katalog(art)
-    if ((kat.get("version") or "").strip() and not av.ist_aktuell(kat["version"], soll)
-            and not any(lagen.get(k) for k in (av.AKTUELL, av.VERTEILUNG, av.ZUWEISUNG, av.AKTUALISIEREN))):
+    im_katalog = (kat.get("version") or "").strip()
+    if im_katalog and av.ist_aktuell(im_katalog, soll):
+        an = av.zuweisung_text(art)
+        if an and an != "alle":
+            return _punkt(name, OFFEN, f"Im Admin Center ist das Add-in nicht allen zugewiesen, sondern: {an}.",
+                          "Admin Center → Einstellungen → Integrierte Apps → Add-in → Benutzer: an alle (Jeder) zuweisen.")
+        da, alle = len(lagen.get(av.AKTUELL, [])) + len(gemessen), sum(len(v) for v in lagen.values()) + len(gemessen)
+        return _punkt(name, OK, f"Im Admin Center liegt Fassung {im_katalog} (gelesen {_datum(kat.get('gelesen'))}). "
+                                "Es ist nichts hochzuladen." + (f" In {da} von {alle} Postfächern hat sich das Add-in gemeldet; "
+                                f"Exchange braucht bis zu {av.STUNDEN} Stunden." if alle else ""))
+    # Ein Postfach mit der neuen Fassung ist jünger als der gelesene Katalog: Dann ist schon aktualisiert.
+    if im_katalog and not lagen.get(av.AKTUELL):
         stand = _addin_stand(art)
         return {**_punkt(name, OFFEN,
                          f"{_fassung_text(soll, stand)} Im Admin Center steht Fassung {kat['version']} "

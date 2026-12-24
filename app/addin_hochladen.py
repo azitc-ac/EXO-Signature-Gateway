@@ -182,6 +182,15 @@ def _grund(d: dict) -> str:
     return ERGEBNIS_TEXT.get(wort) or f"Microsoft meldet: {wort}{' – ' + dazu if dazu else ''}"
 
 
+def _katalog_merken(art: str, fassung: str, zuweisung: dict | None = None) -> None:
+    """Der Stand ist damit bekannt: Die Aufgabe erledigt sich sofort und nicht erst mit der nächsten Prüfung."""
+    import addin_verteilung
+    try:
+        addin_verteilung.katalog_gelesen(art, fassung, zuweisung=zuweisung)
+    except Exception as exc:                                                       # noqa: BLE001
+        log.warning("Add-ins hochladen: Stand von %s nicht gemerkt: %s", art, exc)
+
+
 async def _hochladen(c: httpx.AsyncClient, zugang: str, auswahl: list[dict]) -> None:
     d = await _ruf(c, zugang, "GetAddInDetails", {"ProductIds": None, "GetFullDetails": False})
     if d["ResponseResult"] != "Success":
@@ -192,8 +201,9 @@ async def _hochladen(c: httpx.AsyncClient, zugang: str, auswahl: list[dict]) -> 
         zeile["zustand"] = LAEUFT
         vorhanden = da.get(a["kennung"].lower())
         inhalt = base64.b64encode(a["xml"].encode("utf-8")).decode()
-        if vorhanden and _fassung(vorhanden.get("Version") or "") == _fassung(a["fassung"]):
+        if vorhanden and _fassung(vorhanden.get("Version") or "") >= _fassung(a["fassung"]):
             zeile.update(zustand=FERTIG, text="ist schon aktuell")
+            _katalog_merken(a["art"], vorhanden["Version"])
             continue
         try:                                                # ein Fehler hält die übrigen Add-ins nicht auf
             if vorhanden:
@@ -214,6 +224,7 @@ async def _hochladen(c: httpx.AsyncClient, zugang: str, auswahl: list[dict]) -> 
             zeile.update(zustand=FEHLER, text=fehler)
         else:
             zeile.update(zustand=FERTIG, text=text)
+            _katalog_merken(a["art"], a["fassung"], None if vorhanden else {"an": "Everyone", "standard": "AlwaysEnabled"})
     _lauf.update(zustand=FERTIG if alle_gut else FEHLER,
                  text="Outlook übernimmt die Add-ins innerhalb von bis zu 3 Tagen." if alle_gut
                  else f"Nicht alles hat geklappt. {HANDWEG}")

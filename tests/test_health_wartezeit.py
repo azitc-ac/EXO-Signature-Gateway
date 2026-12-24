@@ -150,7 +150,7 @@ def test_addin_aufrufer_geben_die_aktivierung_mit():
     ab = (APP / "abnahme.py").read_text(encoding="utf-8")
     assert 'av.einordnen(art, a["version"], ist, seit=seit)' in hc
     assert 'seit=verarbeitung._zeit((cfg or {}).get("aktiviert_seit"))' in hc
-    assert 'av.einordnen(art, soll, c.get("ist") or "", seit=seit)' in ab
+    assert 'av.einordnen(art, soll, ist, seit=seit)' in ab
 
 
 # ── Regelprobe kann in der Wartezeit nicht senden (v1.13.9) ─────────────────

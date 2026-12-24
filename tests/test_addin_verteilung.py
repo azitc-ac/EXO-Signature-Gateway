@@ -118,7 +118,7 @@ def test_c_nach_72_stunden_offen_mit_zuweisung(stand, monkeypatch):
     assert p["zustand"] == abnahme.OFFEN
     assert "Zuweisung" in p["zu_tun"] or "Jeder" in p["zu_tun"]
     assert "Aktualisieren" not in p["zu_tun"]
-    assert "2 Postfächer ohne neue Fassung" in p["befund"]                      # alt + nicht installiert
+    assert "1 Postfach ohne neue Fassung" in p["befund"]          # nur das mit alter Fassung, nicht das ohne Meldung
     # Postfachprüfung nach Ablauf: Warnung mit dem Zuweisungsweg.
     r = health_check._check_addins({VERF: "1.10.31", KNOPF: "1.9.163"})["verfassen"]
     assert r["status"] == "warn" and "Zuweisung" in r["detail"]
@@ -218,19 +218,19 @@ def test_katalog_aktuell_ohne_postfach_ist_verteilung_ohne_aufgabe(stand, monkey
     health_check._katalog_merken({VERF: SOLL, KNOPF: "!Drosselung"})
     _postfaecher(stand, {"a@x.example": "1.10.31", "b@x.example": "1.10.31"})
     p = abnahme._addin_fassung()
-    assert p["zustand"] == abnahme.OK and "Im Admin Center aktualisiert" in p["befund"], p
+    assert p["zustand"] == abnahme.OK and f"Im Admin Center liegt Fassung {SOLL}" in p["befund"], p
     assert not _aufgabe_da()
     assert "knopf" not in stand["_ADDIN_KATALOG"]          # Fehler zählt nicht als Lesung
 
 
-def test_katalog_aktuell_aber_72_stunden_spaeter_zuweisung(stand, monkeypatch):
+def test_katalog_aktuell_ist_auch_nach_72_stunden_nichts_hochzuladen(stand, monkeypatch):
     _uhr(monkeypatch, T0)
     health_check._katalog_merken({VERF: SOLL})
     _uhr(monkeypatch, T0 + timedelta(hours=73))
     health_check._katalog_merken({VERF: SOLL})              # erneut gelesen: Uhr bleibt
     _postfaecher(stand, {"a@x.example": "1.10.31"})
     p = abnahme._addin_fassung()
-    assert p["zustand"] == abnahme.OFFEN and "Jeder" in p["zu_tun"], p
+    assert p["zustand"] == abnahme.OK and not _aufgabe_da(), p
 
 
 def test_katalog_alt_ist_aktualisieren_mit_grund_und_datum(stand, monkeypatch):

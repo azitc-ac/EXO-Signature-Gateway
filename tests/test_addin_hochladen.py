@@ -95,6 +95,25 @@ def test_neue_werden_an_alle_verteilt_und_vorhandene_aktualisiert(ms):
     assert "schon aktuell" in stand["addins"][2]["text"]
 
 
+def test_neuere_fassung_im_admin_center_gilt_als_aktuell_und_wird_gemerkt(ms):
+    import addin_verteilung as av
+    ms.katalog = {AUSWAHL[0]["kennung"]: "9.0.0.1", AUSWAHL[1]["kennung"]: "1.0.0"}
+    _, stand = _lauf()
+    assert stand["zustand"] == ah.FERTIG and stand["addins"][0]["text"] == "ist schon aktuell"
+    assert [r[1] for r in ms.rufe if r != "devicecode" and r[1] != "GetAddInDetails"] == ["UpdateAddIn", "UploadAddIn"]
+    assert av.katalog(AUSWAHL[0]["art"])["version"] == "9.0.0.1"
+    for a in AUSWAHL[1:]:
+        assert av.im_katalog_aktuell(a["art"], a["fassung"]) is True
+    assert av.zuweisung_text(AUSWAHL[2]["art"]) == "alle"
+
+
+def test_gescheitertes_hochladen_merkt_nichts(ms):
+    import addin_verteilung as av
+    ms.antwort = {"knopf": "FailedManifestValidation"}
+    _lauf()
+    assert av.katalog("knopf") == {} and av.katalog("verfassen")["version"]
+
+
 @pytest.mark.parametrize("stoerung", ["FailedManifestValidation", 500, httpx.ConnectError("weg")])
 def test_fehler_bei_einem_haelt_die_anderen_nicht_auf(ms, stoerung):
     ms.antwort = {"knopf": stoerung}
