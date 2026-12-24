@@ -926,3 +926,26 @@ def test_keine_endlosschleife_bei_zellen_ohne_zeilen():
     finally:
         sys.setrecursionlimit(alt)
     assert meta["blocks"], meta
+
+
+def test_text_hinter_dem_platzhalter_bleibt_dahinter():
+    import re
+    import template_builder
+    import template_parser
+    for html, soll in [
+        ("<table><tr><td>{{ user.companyName }} &middot; FN 123456a &middot; Wien</td></tr></table>", "{{ user.companyName }} · FN 123456a · Wien"),
+        ('<table><tr><td>Mail: <a href="mailto:{{ user.mail }}">{{ user.mail }}</a> (Büro)</td></tr></table>', "Mail: {{ user.mail }} (Büro)"),
+        ("<table><tr><td>Tel: {{ user.phone }}</td></tr></table>", "Tel: {{ user.phone }}"),
+    ]:
+        neu = template_builder.render_html(template_parser.parse_html(html))
+        text = " ".join(re.sub(r"<[^>]+>|\{%[^%]*%\}", " ", neu).replace("&middot;", "·").split())
+        assert soll in text, text
+
+
+def test_trennlinie_rechts_an_der_linken_spalte_samt_farbe():
+    import template_builder
+    import template_parser
+    html = ('<table><tr><td style="border-right:2px solid #cc0000;padding-right:10px">A<br>B</td><td>C<br>D</td></tr></table>')
+    meta = template_parser.parse_html(html)
+    assert "solid #cc0000" in template_builder.render_html(meta)
+

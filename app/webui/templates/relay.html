@@ -284,8 +284,8 @@
     Nachricht hinausging, an wen und wann, und wie das Gateway sie behandelt hat.
     <em>Abgewiesen</em> steht für eine an der Geräte-, Absender- oder Zielgrenze
     zurückgewiesene Einlieferung; der Grund steht dann in der Betreffspalte.
-    Das übrige Mail-Protokoll — auch der Exchange-Weg — steht in der
-    <a href="/">Übersicht</a>.
+    Alle übrigen Mails stehen unter
+    <a href="/log">Protokolle → Mails</a>.
   </p>
   <div class="tabellen-rollbereich" id="proto-scroll">
     <table id="proto-tabelle" class="config-table" style="min-width:760px;width:100%">
@@ -395,8 +395,9 @@ function zeigeSubmissionHinweis(an) {
   const h = document.getElementById('submission-hinweis');
   if (!h) return;
   if (an) {
-    h.innerHTML = 'Am Gerät als Postausgangsserver <code>' + esc(location.hostname)
-      + ':587</code> mit STARTTLS eintragen, dazu das jeweilige Login.';
+    h.innerHTML = 'Am Gerät als Postausgangsserver <code>' + esc({{ aussenname | tojson }} || location.hostname)
+      + '</code>, Port <code>587</code> mit STARTTLS eintragen, dazu das jeweilige Login.'{% if not tls_da %}
+      + ' <strong>Port 587 öffnet erst, wenn ein TLS-Zertifikat eingerichtet ist, und nach einem Neustart.</strong>'{% endif %};
     h.style.display = '';
   } else {
     h.style.display = 'none';
@@ -888,8 +889,8 @@ async function protokollLaden() {
   if (!events.length) {
     tabelleHinweis(tb, 7, 'Noch keine Einlieferung '
       + 'über Geräte-Relay oder 587-Submission erfasst. Post über den normalen '
-      + 'Exchange-Weg erscheint hier <b>nicht</b> — die steht in der '
-      + '<a href="/">Übersicht</a>.');
+      + 'Exchange-Weg erscheint hier <b>nicht</b> — die steht unter '
+      + '<a href="/log">Protokolle → Mails</a>.');
     return;
   }
   tb.innerHTML = events.map(function (e) {

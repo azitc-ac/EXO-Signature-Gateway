@@ -5,6 +5,17 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.161 — 2026-12-24 — Massenaktion „Vorlage setzen“, Vorschau in der Warteschlange, zwei offene Fenster
+
+- **Postfächer:** Die Massenaktion „Vorlage setzen“ endete immer mit „unbekannte Spalte“. Nach dem Speichern einer Gruppen-Regel zeigt die Liste den neuen Stand sofort. Eine Gruppe nennt Mitglieder, die nicht mehr aktiviert sind, mit ihrer Adresse. Der erste Klick nach dem Umbenennen einer Gruppe wirkt.
+- **Warteschlange:** Die Vorschau einer Mail blieb leer. Sie zeigt jetzt den Inhalt, auch bei reinen Textmails. Bilder aus dem Internet lädt sie nicht nach.
+- **Signaturen:** Speichern zwei Fenster dieselbe Vorlage, überschreibt das zweite nicht mehr still, sondern fragt nach. Beim Übernehmen von HTML in den Baukasten bleibt Text hinter einem Platzhalter an seiner Stelle, und eine Trennlinie zwischen zwei Spalten bleibt erhalten.
+- **Protokolle → Änderungen:** Postfächer stehen mit ihrer Adresse da statt mit einer Kennung, und die Suche findet sie. Hochgeladene Zertifikate nennen das Postfach, ein eingespieltes Backup die gewählten Teile. Ältere Einträge bleiben, wie sie sind.
+- **Einstellungen:** Lehnt das Gateway einen Wert ab, steht der Grund dabei.
+- **SMTP-Relay:** Der Hinweis zu Port 587 nennt den öffentlichen Namen des Gateways und sagt, wenn noch ein TLS-Zertifikat fehlt.
+
+**Zu tun:** Nichts.
+
 ## v1.17.160 — 2026-12-24 — „Erneut senden“ aus Outlook läuft über das Gateway
 
 Wer in Outlook eine gesendete Mail über „Erneut senden“ an andere Empfänger schickt, bekommt jetzt dieselbe Behandlung wie bei einer neuen Mail.

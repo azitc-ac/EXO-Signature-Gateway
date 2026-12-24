@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import re
 import shutil
 import tempfile
 from pathlib import Path
@@ -1533,7 +1534,32 @@ def _nicht_im_protokoll(schluessel: str) -> bool:
     return schluessel.startswith("_") or schluessel in INTERNAL_KEYS or (e is not None and e.art == reg.ZUSTAND)
 
 
-_protokoll_stand = aenderungsprotokoll.Speicherstand(_nicht_im_protokoll, lambda k: k in SECRET_KEYS)
+_KENNUNG_RE = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGNORECASE)
+
+
+class _Protokollstand(aenderungsprotokoll.Speicherstand):
+    """Nennt Postfächer mit ihrer Adresse: Gespeichert sind sie unter der Kennung aus Entra, und nach der sucht niemand."""
+
+    def gespeichert(self, daten: dict) -> None:
+        neu, alt = self._abbild(daten), self._stand
+        self._stand = neu
+        geaendert = [k for k in sorted(set(alt or {}) | set(neu)) if (alt or {}).get(k) != neu.get(k)]
+        if alt is None or not geaendert:
+            return
+        namen: dict[str, str] = {}
+        for stand in (alt, neu):
+            for k, e in (json.loads(stand.get("MAILBOX_CONFIG") or "null") or {}).items():
+                if "@" not in k and isinstance(e, dict) and e.get("primary"):
+                    namen[k] = str(e["primary"])
+
+        def lesbar(text: str | None):
+            return json.loads(_KENNUNG_RE.sub(lambda m: json.dumps(namen.get(m.group(), m.group()), ensure_ascii=False)[1:-1],
+                                              text or "null"))
+        for k in geaendert:
+            aenderungsprotokoll.werte("Einstellungen", k, lesbar(alt.get(k)), lesbar(neu.get(k)), geheim=self._geheim(k))
+
+
+_protokoll_stand = _Protokollstand(_nicht_im_protokoll, lambda k: k in SECRET_KEYS)
 
 
 def _hochzaehlen() -> None:

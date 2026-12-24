@@ -282,6 +282,9 @@ def _als_link_block(td: Knoten) -> dict | None:
     anker = [k for k in _alle(td) if k.tag == "a"]
     if len(anker) != 1:
         return None
+    ganz, link = (_JINJA_IF.sub("", k.nur_text()).strip() for k in (td, anker[0]))
+    if not ganz.endswith(link):
+        return None                 # hinter dem Link steht noch Text: Der Baustein kennt nur Text davor
     href = anker[0].attrs.get("href", "")
     # Text vor dem Anker ist die Beschriftung ("Tel: ", "E-Mail: ").
     vorher = ""
@@ -337,6 +340,10 @@ def _als_feld(td: Knoten) -> dict | None:
         return None
     feld = treffer[0] if treffer else eigene[0]
     if treffer and feld not in BEKANNTE_FELDER:
+        return None
+    # Der Baustein kennt nur Text VOR dem Wert. Steht dahinter welcher, bleibt die Zeile Freitext: Sonst stünde aus
+    # „Firma · FN 123“ „· FN 123 Firma“ da.
+    if _JINJA_IF.sub("", roh[list((_VAR if treffer else _CUSTOM_VAR).finditer(roh))[-1].end():]).strip():
         return None
 
     stil = td.stil()
@@ -474,9 +481,17 @@ def _zweispalter_aus_zeile(tr: Knoten) -> dict | None:
         # ODER als eigene schmale Zelle dazwischen. Nach dem Herausfiltern der
         # Trennzelle traegt `inhalt[1]` den Rahmen nicht mehr — beide Formen
         # muessen deshalb geprueft werden.
-        "divider": ("border-left" in inhalt[1].stil()
+        # Mancher Entwurf setzt ihn auch rechts an die linke Spalte.
+        "divider": ("border-left" in inhalt[1].stil() or "border-right" in inhalt[0].stil()
                     or any(_ist_trennzelle(z) for z in zellen)),
     }
+    for stil in [z.stil() for z in zellen if _ist_trennzelle(z)] + [inhalt[1].stil(), inhalt[0].stil()]:
+        m = re.search(r"border-(?:left|right):[^;]*?(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3})\b", stil)
+        farbe = _farbe_oder_leer(m.group(1)) if m else ""
+        if farbe:
+            if farbe.lower() != "#e2e8f0":          # die Vorgabe des Baukastens
+                b["divider_color"] = farbe
+            break
     for seite, zelle in (("left", inhalt[0]), ("right", inhalt[1])):
         senkrecht = _stil_wert(zelle.stil(), "vertical-align")
         if senkrecht:
@@ -662,6 +677,11 @@ def _block_aus_zelle(td: Knoten, erster: bool, oberste_ebene: bool = True) -> di
             if groesse:
                 b["size"] = groesse
             return b
+    # Schriftgröße und Farbe stehen an der Zelle; der Freitext übernimmt nur deren Inhalt.
+    stil = td.stil()
+    erhalten = [f"{e}:{w}" for e in ("font-size", "color") if (w := _stil_wert(stil, e)) and '"' not in w]
+    if erhalten and not td.kind_elemente():
+        roh = f'<span style="{";".join(erhalten)}">{roh}</span>'
     return {"type": "freetext", "html": roh}
 
 

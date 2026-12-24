@@ -35,6 +35,7 @@ from fastapi import (
 )
 from fastapi.responses import HTMLResponse, JSONResponse
 
+import aenderungsprotokoll
 import portal_store
 import settings_store
 import smime_store as _smime_store
@@ -78,6 +79,7 @@ async def api_smime_upload(
     try:
         info = smime_store.store_p12_slot(email.lower().strip(), p12_bytes, password, andere_adresse=trotzdem == "1")
         log.info("S/MIME cert uploaded for %s by %s (slot %s)", email, user, info.get("slot_id"))
+        aenderungsprotokoll.merke("Zertifikate", "S/MIME-Zertifikat hochgeladen", email.lower().strip())
         return JSONResponse({"ok": True, "info": info})
     except smime_store.AndereAdresse as exc:
         return JSONResponse({"ok": False, "andere_adresse": exc.adressen, "error": str(exc)}, status_code=409)
@@ -365,6 +367,7 @@ async def api_smime_recipient_upload(
         info = smime_store.store_recipient_cert(email.lower().strip(), cert_bytes,
                                                  herkunft="hochgeladen")
         log.info("Recipient S/MIME cert uploaded for %s by %s", email, user)
+        aenderungsprotokoll.merke("Zertifikate", "Empfänger-Zertifikat hochgeladen", email.lower().strip())
         return JSONResponse({"ok": True, "info": info})
     except Exception as exc:
         log.error("Recipient cert upload error: %s", exc)

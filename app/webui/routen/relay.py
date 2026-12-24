@@ -16,12 +16,15 @@ mit dem Betrieb, führt Zähler und gehört nicht in eine Datei, die bei jeder
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
 import aenderungsprotokoll
+import aussenadresse
 import coexistence
+import config
 import dkim_signatur
 import direktversand
 import domain_routing
@@ -56,6 +59,7 @@ async def relay_page(request: Request, user: str = Depends(_require_admin)):
         request=request, name="relay.html",
         context={"active": "relay", "gateway_name": _gateway_name(),
                  "s": settings_store.public_view(),
+                 "aussenname": aussenadresse.ehlo_hostname() or "", "tls_da": Path(config.SMTP_TLS_CERT).exists(),
                  "fenster": list(relay_hosts.FENSTER)},
     )
 

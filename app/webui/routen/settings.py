@@ -31,6 +31,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
+import exo_mailboxes
 import graph_client
 import gruppen
 import settings_store
@@ -141,8 +142,11 @@ async def api_dynamische_gruppen(_=Depends(_require_admin)):
     import dynamische_gruppen as _dg
     namen = gruppen.dynamische_namen()
     dyn = settings_store.get("DYNAMIC_GROUPS") or {}
-    return JSONResponse({"ok": True, "definitionen": {n: dyn[n] for n in namen},
-                         "status": _dg.status()})
+    # Mitglieder, deren Postfach nicht mehr aktiviert ist: Adresse aus der Exchange-Liste ("" = dort auch nicht mehr).
+    mc = settings_store.get("MAILBOX_CONFIG") or {}
+    weg = {k for m in (settings_store.get("INTERNAL_GROUPS") or {}).values() if isinstance(m, list) for k in m if k not in mc}
+    return JSONResponse({"ok": True, "definitionen": {n: dyn[n] for n in namen}, "status": _dg.status(),
+                         "nicht_aktiviert": {k: k if "@" in k else (exo_mailboxes.eintrag_per_guid(k) or {}).get("primary", "") for k in weg}})
 
 
 @router.post("/api/gruppen/dynamisch/vorschau")

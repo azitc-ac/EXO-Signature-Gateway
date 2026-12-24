@@ -352,7 +352,12 @@ def get_preview_html(mail_id: str) -> str | None:
     if not p.exists():
         return None
     try:
-        return json.loads(p.read_text(encoding="utf-8")).get("html_preview") or ""
+        d = json.loads(p.read_text(encoding="utf-8"))
+        if d.get("html_preview"):
+            return d["html_preview"]
+        import html
+        text = mail_processor.extract_text(_email_mod.message_from_bytes(base64.b64decode(d.get("raw_mime_b64") or ""))) or ""
+        return f'<pre style="white-space:pre-wrap;font-family:inherit">{html.escape(text)}</pre>' if text.strip() else ""
     except Exception:
         return None
 

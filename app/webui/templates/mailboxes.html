@@ -411,12 +411,12 @@ async function ankerAnwenden() {
         <select id="mb-massen-aktion" onchange="mbMassenAktion()" aria-label="Aktion"></select>
         <span id="mb-massen-vorlage-teil" style="display:contents" hidden>
           <select id="mb-massen-spalte" onchange="massenVorlagenListe()" aria-label="Welche Vorlage">
-            <option value="mb-template|signatur">Standardsignatur</option>
-            <option value="mb-min-sig|signatur|leer">Antwort-Signatur</option>
-            <option value="mb-intern|signatur|leer">Interne Signatur</option>
-            <option value="mb-banner|banner|leer">Banner</option>
-            <option value="mb-disclaimer|disclaimer|leer">Disclaimer</option>
-            {% if abwesenheit_aktiv() %}<option value="mb-oof|oof|leer">Abwesenheit</option>{% endif %}
+            <option value="sig|signatur">Standardsignatur</option>
+            <option value="min|signatur|leer">Antwort-Signatur</option>
+            <option value="intern|signatur|leer">Interne Signatur</option>
+            <option value="banner|banner|leer">Banner</option>
+            <option value="disclaimer|disclaimer|leer">Disclaimer</option>
+            {% if abwesenheit_aktiv() %}<option value="oof|oof|leer">Abwesenheit</option>{% endif %}
           </select>
           <span>auf</span>
           <select id="mb-massen-vorlage" aria-label="Neue Vorlage"></select>
@@ -2653,7 +2653,7 @@ function _renderGroupsTable() {
           'title="Custom-Variablen für diese Gruppe (z.B. Vertreter)">Variablen (' +
           Object.keys(_groupVars[name] || {}).length + ')</button>' + umwandeln + '</div></td>' +
       '<td style="text-align:center;padding:6px 8px">' +
-        '<button class="btn secondary btn-sm" onclick="removeGroup(\'' + escJsAttr(name) + '\')" ' +
+        '<button class="btn secondary btn-sm" data-group="' + escAttr(name) + '" onclick="removeGroup(this.dataset.group)" ' +
           '>✕</button></td>';
     tbody.appendChild(tr);
   });
@@ -2682,7 +2682,11 @@ function renameGroup(input) {
   (_customPolicies || []).forEach(function(p) {
     if (p.group_name === oldName) p.group_name = newName;
   });
-  _renderGroupsTable();
+  // Die Zeile bleibt stehen: Wer nach dem Tippen gleich auf „Bearbeiten“ klickt, löst erst `change` aus. Neu gebaut
+  // verschwände der Knopf unter der Maus, und der Klick ginge ins Leere.
+  var zeile = input.closest('tr');
+  input.dataset.orig = newName;
+  zeile.querySelectorAll('[data-group]').forEach(function(k) { k.dataset.group = newName; });
   _renderCustomPoliciesTable();
 }
 
@@ -2877,6 +2881,7 @@ async function _gruppenHolen() {
   if (d.ok) {
     _dynGroups = d.definitionen || {};
     _dynStatus = d.status || null;
+    _gruppenNamen = d.nicht_aktiviert || {};
   }
   _dynStatusZeigen();
   return true;
@@ -2996,10 +3001,12 @@ function _postfachZuSchluessel(text) {
   }
   return '';
 }
+var _gruppenNamen = {};     // Mitglieder, die nicht mehr aktiviert sind: Schlüssel → Adresse
 function _schluesselText(k) {
   for (var i = 0; i < _mbAktive.length; i++) {
     if ((_mbAktive[i].config_key || _mbAktive[i].email) === k) return _mbAktive[i].email;
   }
+  if (_mbAktive.length && _gruppenNamen[k] !== undefined) return (_gruppenNamen[k] || k) + ' (nicht mehr aktiviert)';
   return k;
 }
 
@@ -3491,6 +3498,9 @@ async function saveCustomPolicies() {
       var d = await postJSON('/api/settings/custom-policies/save', {policies: _customPolicies});
       // Farbe über die Wache, nicht über style.color — siehe saveGroups().
       wacheFertig('cpol-btn', !!d.ok, d.ok ? '✓ Gespeichert' : '✗ ' + errText(d));
+      // Die Liste oben zeigt, was die Regel festlegt. Ungespeicherte Änderungen dort gehen vor.
+      var offen = document.getElementById('mb-save-btn');
+      if (d.ok && (!offen || offen.disabled || offen.style.display === 'none')) await _postfaecherLaden(true);
     } catch(e) {
       wacheFertig('cpol-btn', false, '✗ ' + e.message);
     }

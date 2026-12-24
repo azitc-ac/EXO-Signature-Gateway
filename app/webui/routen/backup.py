@@ -177,4 +177,9 @@ async def api_backup_restore(
         )
     finally:
         _bm.backup_aufraeumen(data)
+    import aenderungsprotokoll
+    await asyncio.to_thread(aenderungsprotokoll.merke, "Betrieb",
+                            "Backup eingespielt" + ("" if result.get("ok", True) else " – nicht gelungen"),
+                            "alles" if gewaehlt is None else ", ".join(map(str, gewaehlt[:20])) + (
+                                f" und {len(gewaehlt) - 20} weitere" if len(gewaehlt) > 20 else ""))
     return JSONResponse(result)

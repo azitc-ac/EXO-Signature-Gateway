@@ -537,6 +537,9 @@ async def api_save_template_meta(name: str, request: Request, _=Depends(_check_a
         raise HTTPException(400, "Ungültiges JSON")
     if not isinstance(meta, dict) or "blocks" not in meta:
         raise HTTPException(400, "Meta-JSON muss 'blocks' enthalten")
+    stand = meta.pop("stand", "")
+    if stand and stand != _stand(fname):
+        return JSONResponse({"ok": False, "geaendert": _stand(fname), "error": GEAENDERT}, status_code=409)
     meta.setdefault("version", 1)
     # Art absichern. Ein ungültiger Wert wird abgewiesen; fehlt die Art (alte
     # Clients), die bestehende bewahren — NICHT still auf 'signatur' fallen, sonst
@@ -593,7 +596,7 @@ async def api_save_template_meta(name: str, request: Request, _=Depends(_check_a
             except OSError as exc:
                 raise HTTPException(500, f"Die eigene Fassung ließ sich nicht entfernen: {exc}. Sie gilt weiter.")
             log.info("Nutzer-Mail %s entspricht der mitgelieferten Fassung — keine eigene Datei (%s)", schluessel, _)
-            return {"ok": True, "html": html_content, "txt": txt_content, "text_eigen": False, "vorgabe": True}
+            return {"ok": True, "html": html_content, "txt": txt_content, "text_eigen": False, "vorgabe": True, "stand": _stand(fname)}
         meta["vorgabe"] = usermail.vorgabe_abdruck(schluessel)
 
     # Sicherung der bisherigen Fassung, bevor sie ueberschrieben wird.
@@ -654,7 +657,7 @@ async def api_save_template_meta(name: str, request: Request, _=Depends(_check_a
         (Path(config.TEMPLATE_DIR) / f"{fname}.txt").unlink(missing_ok=True)
     signature_engine._reload_env()
     log.info("Template '%s' saved via builder by %s", safe, _)
-    return {"ok": True, "html": html_content,
+    return {"ok": True, "html": html_content, "stand": _stand(fname),
             "txt": signature_engine.textfassung_quelle(fname)[0],
             "fremdes": "" if schluessel else __import__("vorlagen_fremd").meldung(html_content),
             "text_eigen": meta["text_eigen"]}
@@ -826,6 +829,19 @@ async def template_editor(request: Request, user: str = Depends(_check_auth)):
     return _editor_seite(request, request.query_params.get("name") or "default")
 
 
+GEAENDERT = ("Die Vorlage wurde inzwischen an anderer Stelle gespeichert. Lade die Seite neu, um diese Fassung zu sehen. "
+             "Nicht gespeichert.")
+
+
+def _stand(fname: str) -> str:
+    """Kennung der gespeicherten Fassung: Ändert ein zweites Fenster die Vorlage, fällt es beim Speichern auf."""
+    import hashlib
+    try:
+        return hashlib.sha256(Path(config.TEMPLATE_DIR, f"{fname}.html").read_bytes()).hexdigest()[:16]
+    except OSError:
+        return "neu"
+
+
 def _editor_seite(request: Request, name: str, fehler: str = "", eingabe: dict | None = None):
     """Die Editor-Seite. Mit `fehler`: Ein Speichern wurde abgelehnt — die `eingabe` bleibt im Quelltext stehen."""
     import signature_engine as _sig_engine
@@ -844,6 +860,7 @@ def _editor_seite(request: Request, name: str, fehler: str = "", eingabe: dict |
         request=request, name="template_editor.html", status_code=400 if fehler else 200,
         context={
             "html_content": html_path.read_text() if html_path.exists() else "",
+            "stand": _stand(fname),
             # Textfassung: automatisch (Feld gesperrt, zeigt das Ergebnis) oder
             # selbst angepasst — derselbe Weg wie beim Versand.
             "txt_content": _sig_engine.textfassung_quelle(fname)[0],
@@ -921,6 +938,7 @@ async def template_save(
     txt_content: str = Form(""),
     text_eigen: str = Form(""),
     template_name: str = Form("default"),
+    stand: str = Form(""),
     user: str = Depends(_check_auth),
 ):
     # Sanitise template_name: only allow alphanumeric, dash, underscore
@@ -929,6 +947,10 @@ async def template_save(
     html_path = Path(config.TEMPLATE_DIR,
                      "signature.html" if safe_name == "default" else f"{safe_name}.html")
     fehler = _quelltext_fehler(safe_name, html_content, txt_content if text_eigen == "1" else "")
+    if not fehler and stand and stand != _stand(html_path.stem):
+        # Die Seite kommt mit dem neuen Stand zurück: Ein zweites Speichern überschreibt dann bewusst.
+        fehler = ("Die Vorlage wurde inzwischen an anderer Stelle gespeichert. Hier steht noch dein Quelltext. "
+                  "Speicherst du erneut, überschreibst du die andere Fassung.")
     if fehler:
         return _editor_seite(request, safe_name, fehler=fehler, eingabe={
             "html_content": html_content, "txt_content": txt_content, "text_eigen": text_eigen == "1"})

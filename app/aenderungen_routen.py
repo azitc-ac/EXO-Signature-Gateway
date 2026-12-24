@@ -15,6 +15,7 @@ from aenderungen_web import R, Tabelle
 EINSTELLUNGEN = "Einstellungen"
 _VORSCHAU = "Vorschau oder Prüfung, ändert nichts"
 _MESSUNG = "Zähler oder Meldung eines Programms, keine Änderung durch einen Menschen"
+_SELBST = "schreibt ihre Zeile selbst: Das Ziel steht in einem Formular, nicht im JSON-Rumpf"
 _POST = "persönliche Post im Notfall-Postfach, keine Verwaltung"
 _FREMD = "Empfänger im Nachrichtenportal; der Verlauf steht an der Nachricht"
 _ANMELDUNG = "Anmeldung: eigener Eintrag an der Anmeldestelle"
@@ -28,7 +29,7 @@ ROUTEN: dict[str, R | str] = {
     "POST /settings": EINSTELLUNGEN,
     "POST /api/config/import": R(BETRIEB, "Einstellungen importiert"),
     "POST /api/backup/erstellen": R(BETRIEB, "Backup erstellt"),
-    "POST /api/backup/restore": R(BETRIEB, "Backup eingespielt"),
+    "POST /api/backup/restore": _SELBST,
     "POST /api/system/update": R(BETRIEB, "Update gestartet", ("channel", "target_version")),
     "POST /api/system/update/clear": R(BETRIEB, "Meldung zum letzten Update entfernt"),
     "POST /api/system/restart-container": R(BETRIEB, "Neustart des Containers angestoßen"),
@@ -115,12 +116,12 @@ ROUTEN: dict[str, R | str] = {
     "POST /api/setup/tls/import-pfx": R(ZERT, "TLS-Zertifikat importiert"),
     "POST /api/smtp-cert": R(ZERT, "Zertifikat für den SMTP-Eingang importiert"),
     "POST /api/smtp-cert/remove": R(ZERT, "Zertifikat für den SMTP-Eingang entfernt"),
-    "POST /api/smime/upload": R(ZERT, "S/MIME-Zertifikat hochgeladen"),
+    "POST /api/smime/upload": _SELBST,
     "POST /api/smime/delete/{cert_email}": R(ZERT, "S/MIME-Zertifikate eines Postfachs gelöscht", ("cert_email",)),
     "POST /api/smime/delete-slot/{cert_email}/{slot_id}": R(ZERT, "S/MIME-Zertifikat gelöscht", ("cert_email", "slot_id")),
     "POST /api/smime/set-default/{cert_email}/{slot_id}": R(ZERT, "Standard-Zertifikat gewählt", ("cert_email", "slot_id")),
     "POST /api/smime/widerrufen/{cert_email}/{slot_id}": R(ZERT, "S/MIME-Zertifikat widerrufen", ("cert_email", "slot_id")),
-    "POST /api/smime/recipient/upload": R(ZERT, "Empfänger-Zertifikat hochgeladen"),
+    "POST /api/smime/recipient/upload": _SELBST,
     "POST /api/smime/recipient/delete/{cert_email}": R(ZERT, "Empfänger-Zertifikat gelöscht", ("cert_email",)),
     "DELETE /api/smime/aussteller/{fingerabdruck}": R(ZERT, "Vertrauter Aussteller entfernt", ("fingerabdruck",)),
     "DELETE /api/smime/wartend/{fingerabdruck}": R(ZERT, "Wartendes Zertifikat verworfen", ("fingerabdruck",)),

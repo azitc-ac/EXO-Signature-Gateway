@@ -4,8 +4,8 @@
 
 **Einstellungen → Betrieb → „Gateway aktualisieren".**
 
-- Kanal wählen (*Stabil* oder *Beta*), dann *Auf Updates prüfen* und
-  aktualisieren.
+- *Auf Updates prüfen* und aktualisieren. Den Kanal (*Stabil* oder *Beta*) und eine
+  bestimmte Version wählst du, wenn oben rechts *Erweiterte Einstellungen* an ist.
 - Im Kanal *Stabil* lässt sich gezielt eine neuere Version wählen. Läuft eine
   Beta, geht es damit auch zurück auf die letzte stabile Version. Die
   Einstellungen bleiben unverändert; erstelle vorher ein Backup.

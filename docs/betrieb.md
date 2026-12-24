@@ -218,7 +218,7 @@ Einrichten:
    DMARC-Richtlinie. Fehlt etwas, nennt sie den passenden Eintrag. Ein eigener
    PTR für die Ausgangsadresse, der zum HELO-Namen passt, verbessert die
    Zustellbarkeit deutlich.
-4. *Domänen-Routing* (dieselbe Seite): die Route *Externe Empfänger* (oder einzelne Domänen)
+4. *Ausnahmen* (dieselbe Seite): die Route *Externe Empfänger* (oder einzelne Domänen)
    auf `direkt` stellen.
 
 - Solange der Direktversand aus ist, weist Postfix alles ab. Der Container
@@ -370,7 +370,7 @@ voll ist:
   reicht. Reicht er weniger als **14 Tage**, erscheint oben in der Oberfläche ein Band, und die Verwaltung
   bekommt höchstens einmal am Tag eine Mail — auch wenn die Belegung noch niedrig ist. Die Entwarnung kommt
   erst bei mehr als 21 Tagen. Die Prognose braucht mindestens 48 Stunden Verlauf (Messpunkt alle 6 Stunden);
-  danach steht sie auch in der Kachel „Disk frei“ der Übersicht.
+  danach steht sie auch in der Kachel „Speicherplatz“ der Übersicht.
 - **Belegung:** Ab 75 % wird die Kachel orange, ab 90 % rot, mit Band und täglicher Mail. Unter 1 GiB freiem Platz
   nimmt das Gateway keine Post mehr an (der Absender stellt später erneut zu).
 - **Was den Platz belegt:** Band und Mail nennen die größten Posten (täglich gemessen) und den passenden Regler.
@@ -409,7 +409,7 @@ die Seite auf Änderungen.
    selbst; mit `df -Th` prüfst du das Ergebnis. Bei anderen Distributionen erweiterst du Partition und Dateisystem von
    Hand (zum Beispiel `growpart /dev/sda 4`, danach `xfs_growfs /` bzw. `resize2fs /dev/sda4`); die genauen Befehle je
    Distribution stehen auf der Seite von Microsoft.
-6. **Prüfen:** Die Kachel „Disk frei“ der Übersicht zeigt den neuen Platz; Band und Prognose verschwinden, sobald die
+6. **Prüfen:** Die Kachel „Speicherplatz“ der Übersicht zeigt den neuen Platz; Band und Prognose verschwinden, sobald die
    Prognose wieder über 21 Tage liegt.
 
 Das Vergrößern im laufenden Betrieb (ohne Anhalten) beschreibt die Seite nur für Datenträger, nicht für den

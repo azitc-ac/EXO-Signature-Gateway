@@ -158,7 +158,12 @@ async def api_held_mail_preview(mail_id: str, _: str = Depends(_require_admin)):
     html = _held_mails_mod.get_preview_html(mail_id)
     if html is None:
         raise HTTPException(404, "Mail not found")
-    return HTMLResponse(html or "<em>(kein HTML-Inhalt)</em>")
+    # Die Warteschlange zeigt das in einem Rahmen; die Vorgabe DENY (webui/app.py) ließe ihn leer.
+    # Inhalt von Fremden: keine Skripte, nichts von außen nachladen.
+    return HTMLResponse(html or "<p>Die Mail hat keinen lesbaren Text, vermutlich ist sie verschlüsselt oder besteht nur aus Anhängen.</p>", headers={
+        "X-Frame-Options": "SAMEORIGIN", "Cache-Control": "no-store",
+        "Content-Security-Policy": "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; "
+                                   "form-action 'none'; base-uri 'none'; frame-ancestors 'self'"})
 
 @router.delete("/api/maintenance/mails/{mail_id}")
 async def api_held_mail_delete(mail_id: str, _: str = Depends(_require_admin)):

@@ -100,7 +100,7 @@
 
 {# Dialog „Neue Vorlage": Name + Art. Die Art ist Pflicht — sie entscheidet, in
    welche Zuweisungsliste die Vorlage kommt. #}
-<div id="neu-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1000;align-items:center;justify-content:center">
+<div id="neu-modal" data-esc="#neu-abbrechen" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1000;align-items:center;justify-content:center">
   <div class="settings-card" style="max-width:420px;width:90%;background:#fff">
     <h3 style="margin-top:0">Neue Vorlage</h3>
     <div style="margin-bottom:12px">
@@ -126,7 +126,7 @@
     </div>
     <div id="neu-err" style="display:none;color:#991b1b;margin-bottom:10px;font-size:13px"></div>
     <div style="display:flex;gap:8px;justify-content:flex-end">
-      <button class="btn secondary" type="button" onclick="neuSchliessen()">Abbrechen</button>
+      <button class="btn secondary" type="button" id="neu-abbrechen" onclick="neuSchliessen()">Abbrechen</button>
       <button class="btn secondary" type="button" onclick="neuAnlegen()">Anlegen</button>
     </div>
   </div>
@@ -463,6 +463,7 @@
   <form method="post" action="/template" id="raw-form"
         onsubmit="wacheFertig('raw-save-btn', true, 'Wird gespeichert …')">
     <input type="hidden" name="template_name" value="{{ current_template }}">
+    <input type="hidden" name="stand" id="raw-stand" value="{{ stand }}">
     <div class="editor-section">
       <label for="html_content"><strong>HTML-Signatur</strong> (Jinja2)</label>
       <div class="feld-werkzeuge">
@@ -2002,13 +2003,17 @@ window.usermailStandard = async function(key) {
 };
 
 // ── Save builder ──────────────────────────────────────────────────────────────
+let _stand = {{ stand | tojson }};     // Stand der Vorlage beim Öffnen, vom Server
 window.saveBuilder = async function() {
   document.getElementById('save-ok').style.display  = 'none';
   document.getElementById('save-err').style.display = 'none';
   // Die Wache erst NACH knopfAktion anfassen: dessen Freigabe öffnete sonst
   // den eben von der Wache gesperrten Knopf wieder.
-  const d = await knopfAktion('save-builder-btn', 'Speichern…', () =>
-    postJSON(`/api/templates/${encodeURIComponent(TEMPLATE_NAME)}/meta`, buildMeta()));
+  const senden = stand => knopfAktion('save-builder-btn', 'Speichern…', () =>
+    postJSON(`/api/templates/${encodeURIComponent(TEMPLATE_NAME)}/meta`, Object.assign(buildMeta(), {stand: stand})));
+  let d = await senden(_stand);
+  // Zwei offene Fenster: Der Letzte überschriebe sonst still, was der andere gespeichert hat.
+  if (!d.ok && d.geaendert && confirm(errText(d) + '\n\nTrotzdem speichern und die andere Fassung überschreiben?')) d = await senden(d.geaendert);
   if (!d.ok) {
     const box = document.getElementById('save-err');
     box.textContent = 'Speichern fehlgeschlagen: ' + errText(d);
@@ -2016,6 +2021,8 @@ window.saveBuilder = async function() {
     wacheFertig('save-builder-btn', false, '');
     return;
   }
+  _stand = d.stand || '';
+  if (document.getElementById('raw-stand')) document.getElementById('raw-stand').value = _stand;
   document.getElementById('save-ok').style.display = 'block';
   const fremd = document.getElementById('fremd-hinweis');
   fremd.textContent = d.fremdes || '';

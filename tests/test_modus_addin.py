@@ -164,7 +164,7 @@ STELLEN = {
     "app/health_check.py": (7, "behandelt: dgPruefen/braucht_gateway; IMAP-Prüfung nur graph_plus"),
     "app/reinject.py": (4, "ausnahme: Rückweg wird im Modus addin nie gerufen (kein Mailfluss, kein S/MIME)"),
     "app/regel_probe.py": (1, "ausnahme: Hinweis zur fehlenden Mail.Send-Berechtigung nur im Modus smtp; addin hat keine Regelprobe"),
-    "app/handler.py": (2, "ausnahme: gemischte Forks nur in Graph-Modi; Unzustellbarkeitsmeldung nimmt nur im Modus smtp zuerst den Smarthost; addin liefert keine Post"),
+    "app/handler.py": (3, "ausnahme: gemischte Forks nur in Graph-Modi; Unzustellbarkeitsmeldung nimmt nur im Modus smtp zuerst den Smarthost; addin liefert keine Post"),
     "app/acme_state.py": (4, "ausnahme: Log/Docstring; ACME nur mit S/MIME"),
     "app/abnahme.py": (3, "behandelt: NUR_MIT_GATEWAY/gilt_im_modus; _rueckweg und _graph_rueckfall entfallen"),
     "app/webui/app.py": (3, "ausnahme: Zähler und Testmail-Sperre verhalten sich wie Graph-Modi"),
