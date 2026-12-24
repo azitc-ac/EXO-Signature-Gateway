@@ -676,6 +676,10 @@ def _ews_onprem_pruefen(clean: dict, org: str = "1") -> str:
         f = ews_onprem.verbinden_pruefen(clean["EWS_ONPREM_VERBINDEN"])
         if f:
             return f
+    import notbetrieb_anmeldung
+    f = notbetrieb_anmeldung.domaenen_pruefen(clean, org)
+    if f:
+        return f
     import ews_bereich
     for k in ("EWS_LDAP_SERVER", "EWS_LDAP_BASIS", "EWS_BEREICH_OU", "EWS_BEREICH_GRUPPE"):
         if k not in clean:

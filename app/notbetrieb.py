@@ -223,20 +223,30 @@ def ist_onprem(adresse: str) -> bool:
                             (a,)).fetchone() is not None
 
 
-def onprem_ziel(adresse: str) -> str | None:
+def onprem_ziele(adressen) -> dict[str, str | None]:
+    """`onprem_ziel` für viele Adressen mit EINER Abfrage der Organisationen."""
+    orgs = organisationen_von(adressen)
+    return {a: onprem_ziel(a, orgs.get(a, "")) for a in adressen}
+
+
+def onprem_ziel(adresse: str, org: str | None = None) -> str | None:
     """Routing-Ziel für ein On-Prem-Postfach im Notfall, sonst None.
 
     Zuerst eine Domänen-Route (Einstellungen → Mailfluss), sofern sie auf
     ein eigenes Ziel zeigt — nie EXO (im Notfall ausgefallen) und nie der
-    Direktversand (der schickte an den eigenen MX). Sonst NOTBETRIEB_ONPREM_ZIEL,
-    das nur im Notfall gilt und den Normalbetrieb nicht berührt."""
+    Direktversand (der schickte an den eigenen MX). Sonst NOTBETRIEB_ONPREM_ZIEL
+    der Organisation dieses Postfachs, das nur im Notfall gilt und den Normalbetrieb
+    nicht berührt. Steht die Organisation nicht fest, gibt es kein Ziel: Post der
+    einen Firma an das Exchange der anderen wäre schlimmer. `org`: schon bestimmt, "" = unbekannt."""
     import domain_routing
     domain = (adresse or "").rsplit("@", 1)[-1].strip().lower()
     route = domain_routing.route_fuer(domain)
     if route not in (domain_routing.EXO, domain_routing.DIREKT) and route in domain_routing.ziele():
         return route
     import ews_organisation
-    ziel = str(ews_organisation.wert("NOTBETRIEB_ONPREM_ZIEL") or "").strip()
+    if org is None:
+        org = organisationen_von([adresse]).get(adresse, "")
+    ziel = str(ews_organisation.wert("NOTBETRIEB_ONPREM_ZIEL", org) or "").strip() if org else ""
     return ziel if ziel and ziel in domain_routing.ziele() else None
 
 
@@ -250,8 +260,7 @@ def onprem_stand() -> dict:
             "SELECT DISTINCT haupt FROM empfaenger WHERE onprem=1 AND annehmen=1")]
     ziele: dict = {}
     ohne = 0
-    for a in haupt:
-        z = onprem_ziel(a)
+    for z in onprem_ziele(haupt).values():
         if z:
             ziele[z] = ziele.get(z, 0) + 1
         else:
@@ -296,8 +305,8 @@ def onprem_probe(adresse: str = "") -> dict:
     if not postfaecher:
         return {"ok": False, "fehler": "Kein On-Prem-Postfach im Abbild" + (f" für {a}" if a else "") + "."}
     erstes: dict = {}
-    for pf in postfaecher:
-        erstes.setdefault(onprem_ziel(pf) or "", pf)
+    for pf, zid in onprem_ziele(postfaecher).items():
+        erstes.setdefault(zid or "", pf)
     ziele = [_probe_eines_ziels(pf, zid) if zid else
              {"ok": False, "adresse": pf, "fehler": "Kein Ziel — Notfall-Ziel wählen oder Domänen-Route anlegen."}
              for zid, pf in erstes.items()]
@@ -1419,9 +1428,28 @@ def profile_sichern() -> dict:
     return {"ok": True, "adressen": len(zeilen)}
 
 
+def _ad_zeile(spalte: str, wert: str) -> dict | None:
+    if not wert or not _db_pfad().exists():
+        return None
+    with _lock, _conn() as conn:
+        z = conn.execute(f"SELECT upn, mail, domaene, name, sid FROM ad_konten WHERE {spalte}=? LIMIT 2", (wert,)).fetchall()
+    return dict(z[0]) if len(z) == 1 else None                  # mehrdeutig ist unbekannt
+
+
+def ad_konto(adresse: str) -> dict | None:
+    """AD-Konto laut Entra zu UPN, Adresse oder Alias: {upn, mail, domaene, name, sid}."""
+    a = (adresse or "").strip().lower()
+    return (_ad_zeile("upn", a) or _ad_zeile("mail", a)
+            or _ad_zeile("upn", str((profil(a) or {}).get("userPrincipalName") or "").strip().lower()))
+
+
+def ad_konto_nach_sid(sid: str) -> dict | None:
+    return _ad_zeile("sid", (sid or "").strip().lower())
+
+
 def ad_abdeckung() -> dict | None:
-    """Wie viele Benutzerpostfächer haben laut Entra ein Konto im lokalen AD? {nutzer, ohne, beispiele}; None, solange
-    das nie gelesen wurde. Wer keins hat, kann sich im Störfall nicht mit dem lokalen Kennwort anmelden."""
+    """Wie viele Benutzerpostfächer haben laut Entra ein Konto im lokalen AD, und in welcher Domäne?
+    {nutzer, ohne, beispiele, domaenen: {Domäne: Zahl}}; None, solange das nie gelesen wurde. Wer keins hat, kann sich im Störfall nicht mit dem lokalen Kennwort anmelden."""
     if not _db_pfad().exists():
         return None
     with _lock, _conn() as conn:
@@ -1432,7 +1460,33 @@ def ad_abdeckung() -> dict | None:
             "SELECT primary_adr FROM konten k WHERE typ='UserMailbox'"
             " AND NOT EXISTS (SELECT 1 FROM ad_konten a WHERE a.upn=lower(k.upn))"
             " AND NOT EXISTS (SELECT 1 FROM ad_konten a WHERE a.mail=lower(k.primary_adr)) ORDER BY primary_adr")]
-    return {"nutzer": nutzer, "ohne": len(ohne), "beispiele": ohne[:5]}
+        je = {z["domaene"]: z["n"] for z in conn.execute(
+            "SELECT domaene, COUNT(*) AS n FROM ad_konten a WHERE EXISTS (SELECT 1 FROM konten k WHERE k.typ='UserMailbox'"
+            " AND (lower(k.upn)=a.upn OR lower(k.primary_adr)=a.mail)) GROUP BY domaene")}
+    return {"nutzer": nutzer, "ohne": len(ohne), "beispiele": ohne[:5], "domaenen": je}
+
+
+def organisationen_von(adressen) -> dict[str, str]:
+    """{Adresse: Organisation} für lokale Postfächer, in einem Zug für alle. Zuerst der Nachweis per ExchangeGuid, sonst
+    die AD-Domäne laut Entra. Fehlt eine Adresse, steht ihre Organisation nicht fest."""
+    import ews_organisation as eo
+    import notbetrieb_anmeldung
+    klein = {a: a.strip().lower() for a in adressen}
+    if not eo.mehrere():
+        return dict.fromkeys(klein, eo.ERSTE)
+    aus = eo.bekannte(klein) if eo.nachweis_noetig() else {}
+    if len(aus) < len(klein) and _db_pfad().exists():
+        with _lock, _conn() as conn:
+            je = {}
+            for z in conn.execute("SELECT upn, mail, domaene FROM ad_konten"):
+                je[z["upn"]] = z["domaene"]
+                if z["mail"]:
+                    je[z["mail"]] = z["domaene"]
+        org_je = {d: notbetrieb_anmeldung.organisation_der_domaene(d) for d in set(je.values())}
+        for a, k in klein.items():
+            if a not in aus and org_je.get(je.get(k, "")):
+                aus[a] = org_je[je[k]]
+    return aus
 
 
 def profil(adresse: str) -> dict | None:

@@ -1,0 +1,27 @@
+<script>
+// ── Mehrere Organisationen (ews_organisation.py); org_seite/org_anker: die Seite, die sie zeigt ──
+// Die Karte zeigt immer EINE Organisation. Gespeichert und geprüft wird für genau diese.
+const EWS_ORG = {{ ews_org | tojson }}, EWS_ERSTE = '1', EWS_ORGS = {{ ews_orgs.liste | tojson }};
+function ewsPfad(pfad) { return EWS_ORG === EWS_ERSTE ? pfad : pfad + '?org=' + encodeURIComponent(EWS_ORG); }
+function orgFelder(felder, org) { return org === EWS_ERSTE ? felder : {...felder, EWS_ORGANISATION: org}; }
+function ewsFelder(felder) { return orgFelder(felder, EWS_ORG); }
+function ewsOrgZeigen(id) { location.href = {{ org_seite | tojson }} + (id === EWS_ERSTE ? '' : '?org=' + encodeURIComponent(id)) + '#' + {{ org_anker | tojson }}; }
+function ewsOrgWechseln(auswahl) {
+  const ziel = auswahl.value;
+  auswahl.value = EWS_ORG;          // bleibt der Nutzer wegen ungespeicherter Eingaben, stimmt die Anzeige
+  ewsOrgZeigen(ziel);
+}
+async function ewsOrgHinzufuegen() {
+  const d = await knopfAktion('ews-org-neu-btn', null, () => postJSON('/api/ews-organisation', {name: feldWert('ews-org-neu')}));
+  if (d.ok) ewsOrgZeigen(d.id);
+  else showMsg(document.getElementById('ews-org-neu-ergebnis'), '✗ ' + errText(d), false);
+}
+async function ewsOrgEntfernen() {
+  const name = EWS_ORGS.find(o => o.id === EWS_ORG).name;
+  if (!confirm('Organisation „' + name + '“ entfernen? Ihre Einstellungen für Exchange und für die Anmeldung im Notfall werden gelöscht. Auf ihre '
+    + 'Postfächer greift das Gateway danach nicht mehr zu. In deren Active Directory und Exchange ändert sich nichts.')) return;
+  const d = await knopfAktion('ews-org-weg-btn', null, () => postJSON(ewsPfad('/api/ews-organisation/entfernen'), {}));
+  if (d.ok) ewsOrgZeigen(EWS_ERSTE);
+  else showMsg(document.getElementById('ews-org-weg-ergebnis'), '✗ ' + errText(d), false);
+}
+</script>

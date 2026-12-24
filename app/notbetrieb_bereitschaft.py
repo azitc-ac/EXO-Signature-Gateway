@@ -119,7 +119,11 @@ def _anmeldung(mit_netz: bool) -> dict:
     if not mit_netz:
         return _p("Anmeldung (Domänencontroller)", abnahme.UNBEKANNT, "Eingetragen; Erreichbarkeit nicht geprüft.",
                   "Notbetrieb → Bereitschaft → „Jetzt prüfen“.")
-    ok, text = notbetrieb_anmeldung.erreichbar()
+    import ews_organisation
+    je = [(ews_organisation.name(o), *notbetrieb_anmeldung.erreichbar(o)) for o in ews_organisation.alle()
+          if notbetrieb_anmeldung.eingerichtet(o)]
+    ok = all(gut for _n, gut, _t in je)
+    text = "; ".join(f"{n}: {t}" if ews_organisation.mehrere() else t for n, _g, t in je)
     return _p("Anmeldung (Domänencontroller)", abnahme.OK if ok else abnahme.OFFEN, text,
               "" if ok else "Notbetrieb → Anmeldung: Server, CA-Zertifikat und Firewall prüfen.")
 
@@ -127,14 +131,30 @@ def _anmeldung(mit_netz: bool) -> dict:
 def _ad_konten() -> dict:
     """Wer kein Konto im lokalen AD hat, kommt im Störfall nicht hinein, auch wenn der Domänencontroller antwortet."""
     import abnahme
+    import ews_organisation
     import notbetrieb
     import notbetrieb_anmeldung
     name = "Konten für die Anmeldung"
     if not notbetrieb_anmeldung.eingerichtet():
         return _p(name, abnahme.ENTFAELLT, "Kein Domänencontroller eingetragen.")
     ab = notbetrieb.ad_abdeckung()
+    mehrere = ews_organisation.mehrere()
+    if ab is None and mehrere:
+        return _p(name, abnahme.OFFEN, "Noch nicht aus Entra gelesen. Bei mehreren Organisationen kann sich bis dahin niemand anmelden.",
+                  "Das geschieht mit dem nächsten Abgleich, alle 15 Minuten, sobald die Kopie entsperrt ist.")
     if ab is None:
         return _p(name, abnahme.ENTFAELLT, "Noch nicht gelesen, das geschieht mit dem täglichen Abruf der Profile.")
+    # Verzeichnis unbekannt: bei mehreren Organisationen gibt es dort keinen Bind, bei einer scheitert er vermutlich.
+    fremd = {d: z for d, z in ab["domaenen"].items()
+             if not ((o := notbetrieb_anmeldung.organisation_der_domaene(d)) and notbetrieb_anmeldung.eingerichtet(o))}
+    if fremd:
+        zahl = sum(fremd.values())
+        return {**_p(name, abnahme.OFFEN if mehrere else abnahme.OK,
+                     f"{texte.zahl(zahl, 'Benutzerpostfach gehört', 'Benutzerpostfächer gehören')} zu einer AD-Domäne ohne eingetragenes "
+                     f"Verzeichnis und {texte.wort(zahl, 'kann', 'können')} sich im Notfall nicht anmelden: "
+                     + ", ".join(f"{d or 'ohne Angabe'} ({z})" for d, z in sorted(fremd.items())[:5]),
+                     "Notbetrieb → Anmeldung: Gehört die Domäne zum eingetragenen Verzeichnis, nenn sie unter „Weitere Domänennamen“. "
+                     "Gehört sie zu einer anderen Firma, leg diese als weitere Organisation an."), "teilweise": not mehrere}
     n, ohne = ab["nutzer"], ab["ohne"]
     if not ohne:
         return _p(name, abnahme.OK, f"Alle {n} Benutzerpostfächer haben ein Konto im lokalen Active Directory.")

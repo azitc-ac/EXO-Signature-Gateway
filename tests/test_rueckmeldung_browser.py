@@ -87,3 +87,16 @@ def test_selbstbedienung_fragt_vor_dem_verlassen(browser, server):  # noqa: F811
     pg.reload(wait_until="domcontentloaded")
     assert fragen == ["beforeunload"]
     ctx.close()
+
+
+def test_abgelehnter_wert_nennt_den_grund(seite):  # noqa: F811
+    """Der echte Speicherweg: Der Server lehnt die Frist ab und sagt, warum."""
+    pg = seite("/settings/betrieb", breite=1280)
+    pg.evaluate("() => { const e = document.createElement('span'); e.id = 'probe-ergebnis'; document.body.append(e); }")
+    speichern = "async () => await savePartial({LOG_RETENTION_DAYS: -5}, 'probe-ergebnis')"
+    assert pg.evaluate(speichern) is False
+    assert pg.inner_text("#probe-ergebnis").startswith("✗ nicht gespeichert: ") and "von 1 bis 3650" in pg.inner_text("#probe-ergebnis")
+    pg.route("**/settings", lambda r: r.fulfill(status=502, body="<html>Bad Gateway</html>"))
+    assert pg.evaluate(speichern) is False
+    assert pg.inner_text("#probe-ergebnis") == "✗ nicht gespeichert"
+    pg.context.close()

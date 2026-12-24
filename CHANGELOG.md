@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.154 — 2026-12-24 — Ausfallschutz für zwei Firmen in einem Tenant
+
+- **EXO-Ausfallschutz:** Synchronisieren zwei getrennte Active Directorys in denselben Tenant, bekommt jede Firma eigene Domänencontroller und ein eigenes Ziel für Postfächer auf dem lokalen Exchange. Du legst sie unter *Notbetrieb → Anmeldung im Notbetrieb* an. Eine Vertrauensstellung ist nicht nötig.
+- Vor der Anmeldung steht fest, welches Verzeichnis zuständig ist, und nur dieses bekommt das Kennwort. Lässt sich das nicht eindeutig sagen, wird nichts gesendet, und die Person bekommt einen Hinweis. Danach muss das Konto das sein, das Entra zu dem Postfach kennt.
+- Die Bereitschaft prüft jeden Domänencontroller und nennt AD-Domänen, zu denen keiner eingetragen ist. Bei nur einem Active Directory bleibt die Anmeldung, wie sie war.
+- **Einstellungen:** Lehnt das Gateway einen Wert ab, steht der Grund jetzt neben dem Knopf „Speichern“. Bisher stand dort nur „nicht gespeichert“, zum Beispiel bei einer Aufbewahrungsfrist außerhalb der erlaubten Tage.
+
+**Zu tun:** Nur wenn du schon mehrere Exchange-Organisationen angelegt hast: Trage unter *Notbetrieb → Anmeldung im Notbetrieb* für jede den Domänencontroller und die weiteren Domänennamen ein, unter „On-Prem-Postfächer“ das Ziel. Ohne Eintrag kann sich diese Firma im Notfall nicht anmelden, und ihre Post an lokale Postfächer wartet.
+
 ## v1.17.153 — 2026-12-24 — Ausfallschutz nennt, wer sich im Notfall nicht anmelden kann
 
 - **EXO-Ausfallschutz:** Im Notfall melden sich die Benutzer am lokalen Active Directory an. Wer nur ein Cloud-Konto hat, kommt dann nicht hinein. Die Bereitschaft zeigt das jetzt unter „Konten für die Anmeldung“ mit Zahl und Beispielen. Die Angabe kommt aus Entra und wird einmal am Tag mit den Profilen gelesen, neue Berechtigungen sind nicht nötig.

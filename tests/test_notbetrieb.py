@@ -985,7 +985,7 @@ def _ad(upn, sid="", **k):
 
 def test_ad_konto_kommt_aus_demselben_abruf(nb, graph, monkeypatch):
     import notbetrieb_bereitschaft as nbb
-    nb["NOTBETRIEB_LDAP_SERVER"], nb["NOTBETRIEB_LDAP_BASIS"] = "ldaps://dc01", "DC=x"
+    nb["NOTBETRIEB_LDAP_SERVER"], nb["NOTBETRIEB_LDAP_BASIS"] = "ldaps://dc01", "DC=firma,DC=local"
     notbetrieb_rechte.speichern(notbetrieb_rechte.parse(json.dumps({"konten": [
         {"primary": "anna@firma.at", "upn": "anna.muster@firma.at", "typ": "UserMailbox"},
         {"primary": "bert@firma.at", "upn": "Bert.Alt@firma.at", "typ": "UserMailbox"},
@@ -998,7 +998,7 @@ def test_ad_konto_kommt_aus_demselben_abruf(nb, graph, monkeypatch):
         _ad("cloud@firma.at", mail="cloud@firma.at")]}
     assert notbetrieb.profile_sichern()["ok"]
     assert all(f in next(u for _m, u, _p in graph.aufrufe if "/users?$select" in u) for f in notbetrieb.AD_FELDER), "sonst fehlt es immer"
-    assert notbetrieb.ad_abdeckung() == {"nutzer": 3, "ohne": 1, "beispiele": ["cloud@firma.at"]}
+    assert notbetrieb.ad_abdeckung() == {"nutzer": 3, "ohne": 1, "beispiele": ["cloud@firma.at"], "domaenen": {"firma.local": 2}}
     with notbetrieb._conn() as conn:
         z = conn.execute("SELECT * FROM ad_konten WHERE sid='s-1-5-21-1-2-3-1105'").fetchone()
     assert (z["upn"], z["domaene"], z["name"]) == ("anna.muster@firma.at", "firma.local", "anna.muster")
@@ -1234,7 +1234,7 @@ def test_bereitschaft_meldet_luecken_und_wird_bereit(nb, graph, monkeypatch):
     nb["_DIREKTVERSAND_PROBE"] = {"ts": datetime.now(timezone.utc).isoformat(), "zustand": "angekommen",
                                "ordner": "inbox", "minuten": 1.0,
                                "auth": {"spf": "pass", "dkim": "pass", "dmarc": "pass"}}
-    monkeypatch.setattr(nba, "erreichbar", lambda: (True, "ok"))
+    monkeypatch.setattr(nba, "erreichbar", lambda org=None: (True, "ok"))
     erg = nbb.pruefen(mit_netz=True)
     assert erg["bereit"] is True, erg["punkte"]
     # Ohne Netzprüfung ist die Anmeldung UNKLAR, nicht bereit.

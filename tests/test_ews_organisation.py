@@ -344,14 +344,14 @@ def test_verzeichnis_und_notfallziel_je_organisation(welt, monkeypatch):
     monkeypatch.setattr(domain_routing, "ziele", lambda: {"exchange-a": {}, "exchange-b": {}})
     settings_store.update({"NOTBETRIEB_LDAP_SERVER": "ldaps://dc-a.firma.at", "NOTBETRIEB_LDAP_BASIS": "DC=a,DC=at", "NOTBETRIEB_ONPREM_ZIEL": "exchange-a"})
     b = eo.hinzufuegen("Firma B")
-    assert na.einstellungen(b) == {"server": "", "basis": "", "ca": ""}, "nie der Wert der ersten"
+    assert na.einstellungen(b) == {"server": "", "basis": "", "ca": "", "domaenen": ""}, "nie der Wert der ersten"
     with eo.mit(b):
-        assert not na.eingerichtet() and notbetrieb.onprem_ziel(MAX) is None
+        assert not na.eingerichtet() and notbetrieb.onprem_ziel(MAX, b) is None
     eo.schreiben(AD, b)
     assert na.einstellungen()["server"] == "ldaps://dc-a.firma.at" and na.einstellungen(b)["basis"] == "DC=b,DC=at"
     with eo.mit(b):
-        assert na.eingerichtet() and notbetrieb.onprem_ziel(MAX) == "exchange-b"
-    assert notbetrieb.onprem_ziel(MAX) == "exchange-a"
+        assert na.eingerichtet() and notbetrieb.onprem_ziel(MAX, b) == "exchange-b"
+    assert notbetrieb.onprem_ziel(MAX, eo.ERSTE) == "exchange-a"
 
 
 def test_namen_und_hosts_sind_eindeutig(zwei):

@@ -34,7 +34,8 @@ def test_savepartial_gibt_es_nur_einmal():
         "savePartial() steht in common.js. Eigene Fassungen in: " + ", ".join(kopien))
     gemeinsam = (WURZEL / "app" / "webui" / "static" / "common.js").read_text("utf-8")
     assert "async function savePartial(" in gemeinsam, "in common.js verschwunden"
-    assert "return resp.ok" in gemeinsam, "ohne Erfolgswert ist die Wache blind"
+    rumpf = gemeinsam.split("async function _savePartial(", 1)[1].split("\n}\n", 1)[0]
+    assert re.search(r"if \(resp\.ok\).*return true;", rumpf) and rumpf.rstrip().endswith("return false;\n  }"), "ohne Erfolgswert ist die Wache blind"
 
 
 def test_speicherwache_faerbt_nicht_in_js():

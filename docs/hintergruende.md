@@ -123,6 +123,16 @@ Solange der Notfall ausgerufen ist, nimmt das Gateway Post aus dem Internet an �
 
 Liegen Postfächer noch auf einem eigenen Exchange-Server (gemeinsamer Namensraum: Exchange Online führt sie als externe Benutzer mit eigener Adresse), leitet Exchange Online deren Post im Normalbetrieb dorthin. Im Notfall übernimmt das Gateway — über einen Zielserver aus Einstellungen → Mailfluss. Weitergeleitet wird nur, was im Abbild als On-Prem-Postfach steht, nie eine ganze Domäne. Gibt es für die Domäne schon eine Route auf einen Zielserver, gilt diese. Ohne Ziel weist das Gateway solche Post im Notfall ab bzw. legt sie in die Warteschlange; nach der Störung stellt Exchange sie zu.
 
+## Notbetrieb: zwei Firmen in einem Tenant
+
+Synchronisieren zwei getrennte Active Directorys in denselben Microsoft-365-Tenant, legst du die zweite Firma unter *Notbetrieb → Anmeldung im Notbetrieb → „Weitere Firma mit eigenem Active Directory“* an. Jede bekommt eigene Domänencontroller, eine eigene Basis-DN und ein eigenes Ziel für Postfächer auf dem lokalen Exchange. Eine Vertrauensstellung zwischen den Verzeichnissen ist nicht nötig.
+
+Vor jeder Anmeldung bestimmt das Gateway, zu welcher Firma das Konto gehört. Bei einer E-Mail-Adresse nimmt es die Angabe aus Entra, die es einmal am Tag liest. Bei `DOMÄNE\name` zählen die eingetragenen Domänennamen. Gefragt wird nur das Verzeichnis dieser Firma. Ist die Zuordnung nicht eindeutig, wird kein Kennwort gesendet, und die Person bekommt einen Hinweis.
+
+Nach der Anmeldung muss die Kennung (SID) des Kontos zu der passen, die Entra für das Postfach kennt. Eine Adresse, die jemand im Active Directory der anderen Firma einträgt, öffnet deshalb kein fremdes Postfach.
+
+Die Bereitschaft nennt AD-Domänen, zu denen kein Verzeichnis eingetragen ist, und prüft jeden Domänencontroller.
+
 ## Notbetrieb: Weg prüfen
 
 „Weg prüfen“ verbindet sich mit jedem lokalen Zielserver wie die Zustellung und fragt für ein Postfach je Ziel bis zum Empfänger (RCPT) — ohne etwas zu senden. Das Ergebnis zählt zur Bereitschaft. Löst der Name des Ziels nur öffentlich auf, ginge die Post im Notfall über den Internetanschluss zurück ins eigene Netz — ein Eintrag unter Einstellungen → Mailfluss → Hosts-Einträge führt sie direkt hin, die Zertifikatsprüfung bleibt beim Namen.

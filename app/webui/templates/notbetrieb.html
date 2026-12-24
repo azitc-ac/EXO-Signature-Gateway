@@ -389,6 +389,22 @@
     gewohnten Kennwort an; das Gateway prüft es direkt am Domänencontroller (LDAP, nur verschlüsselt).
     Es braucht kein Dienstkonto und speichert kein Kennwort.
   </p>
+  {% if ews_orgs.mehrere %}
+  <div class="settings-row">
+    <label for="ews-org">Organisation</label>
+    <div class="settings-control">
+      <select id="ews-org" onchange="ewsOrgWechseln(this)">
+        {% for o in ews_orgs.liste %}<option value="{{ o.id }}"{% if o.id == ews_org %} selected{% endif %}>{{ o.name }}{% if not o.eingerichtet %} (nicht eingerichtet){% endif %}</option>{% endfor %}
+      </select>
+      <div class="hint" style="margin-top:4px">Die Felder bis „Speichern“ gelten für die gewählte Organisation. Das Gateway bestimmt sie vor der Anmeldung aus
+        dem Konto in Entra und fragt nur ihren Domänencontroller.</div></div>
+  </div>
+  {% endif %}
+  <div class="settings-row"{% if not ews_orgs.mehrere %} hidden{% endif %}>
+    <label for="nb-org-name">Name der Organisation</label>
+    <div class="settings-control"><input type="text" id="nb-org-name" maxlength="60" autocomplete="off"
+      value="{{ (ews_orgs.liste | selectattr('id', 'equalto', ews_org) | first).name }}" placeholder="z. B. Firma Nord"></div>
+  </div>
   <div class="settings-row">
     <label for="nb-ldap-server">Domänencontroller</label>
     <div class="settings-control"><input autocapitalize="none" autocorrect="off" spellcheck="false" type="text" id="nb-ldap-server" value="{{ ldap.server }}"
@@ -403,15 +419,29 @@
       placeholder="DC=firma,DC=local" style="min-width:260px"></div>
   </div>
   <div class="settings-row">
+    <label for="nb-ldap-domaenen">Weitere Domänennamen (optional)</label>
+    <div class="settings-control"><input autocapitalize="none" autocorrect="off" spellcheck="false" type="text" id="nb-ldap-domaenen" value="{{ ldap.domaenen }}"
+      placeholder="CONTOSO, zweigstelle.example" style="min-width:260px">
+      <div class="hint" style="margin-top:4px">Mit Komma getrennt: der kurze Name (NetBIOS) und weitere Domänen dieses Verzeichnisses. Die Domäne der Basis-DN
+        gehört schon dazu. Bei mehreren Organisationen nötig, damit sich jemand als <code>DOMÄNE\name</code> anmelden kann.</div></div>
+  </div>
+  <div class="settings-row">
     <label for="nb-ldap-ca">CA-Zertifikat (PEM, optional)</label>
     <div class="settings-control"><textarea id="nb-ldap-ca" rows="4" style="width:100%;font-family:monospace;font-size:12px"
       placeholder="-----BEGIN CERTIFICATE-----">{{ ldap.ca }}</textarea></div>
   </div>
   <div class="actions">
-    <button class="btn secondary" id="nb-ldap-btn" data-wache="nb-ldap-server,nb-ldap-basis,nb-ldap-ca"
+    <button class="btn secondary" id="nb-ldap-btn" data-wache="nb-org-name,nb-ldap-server,nb-ldap-basis,nb-ldap-domaenen,nb-ldap-ca"
             data-wache-hinweis="nb-ldap-result" onclick="nbLdapSpeichern()">Speichern</button>
     <span id="nb-ldap-result"></span>
   </div>
+  <details id="nb-org-verwalten" style="margin:12px 0">
+    <summary style="cursor:pointer;font-size:13px">Weitere Firma mit eigenem Active Directory{{ preview_marke('exchange-organisationen') }}</summary>
+    <p class="hint">Nur, wenn zwei getrennte Active Directorys in denselben Tenant synchronisieren. Eine Vertrauensstellung ist nicht nötig. Die
+      Organisationen gelten auch unter <a href="/settings/exchange-lokal">Einstellungen → Exchange lokal</a>; dort brauchst du sie nur für einen eigenen Exchange-Server.
+      <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#notbetrieb-zwei-firmen-in-einem-tenant" target="_blank" rel="noopener">Mehr dazu</a></p>
+    {% include "_organisation_verwalten.html" %}
+  </details>
 
   <h3>Zweiter Faktor</h3>
   <p class="hint" style="margin-top:0">
@@ -590,7 +620,7 @@
 {% endif %}
 
 <!-- On-Prem-Postfächer: nur, wenn es welche gibt, ein Ziel gewählt ist oder die gesperrte Kopie die Zahl nicht hergibt -->
-{% if onprem.postfaecher or onprem_ziel or not onprem %}
+{% if onprem.postfaecher or onprem_ziele.values() | select | list or not onprem %}
 <div class="settings-card" id="nb-onprem-karte" style="margin-bottom:18px">
   <h2 style="margin-top:0">{{ nummer() }}On-Prem-Postfächer</h2>
   <p class="hint" style="margin-top:0">
@@ -602,16 +632,19 @@
   {% else %}
   {% call statuszeile('nb-onprem-stand', 'aus') %}Wie viele Postfächer on-prem liegen, steht erst nach dem Entsperren der Kopie hier.{% endcall %}
   {% endif %}
+  {% for o in ews_orgs.liste %}
+  {% set feld = 'nb-onprem-ziel' ~ ('' if o.id == '1' else '-' ~ o.id) %}
   <div class="settings-row">
-    <label for="nb-onprem-ziel">Ziel im Notfall</label>
+    <label for="{{ feld }}">Ziel im Notfall{% if ews_orgs.mehrere %}: {{ o.name }}{% endif %}</label>
     <div class="settings-control">
-      <select id="nb-onprem-ziel" data-vorher="{{ onprem_ziel }}" onchange="nbOnpremZiel(this)">
+      <select id="{{ feld }}" data-org="{{ o.id }}" data-vorher="{{ onprem_ziele[o.id] }}" onchange="nbOnpremZiel(this)">
         <option value="">— keines —</option>
-        {% for z in routing_ziele %}<option value="{{ z }}" {% if z == onprem_ziel %}selected{% endif %}>{{ z }}</option>{% endfor %}
+        {% for z in routing_ziele %}<option value="{{ z }}" {% if z == onprem_ziele[o.id] %}selected{% endif %}>{{ z }}</option>{% endfor %}
       </select>
-      <span id="nb-onprem-ziel-msg"></span>
+      <span id="{{ feld }}-msg"></span>
     </div>
   </div>
+  {% endfor %}
   {% if not routing_ziele %}
   <p class="hint">Noch kein Zielserver angelegt — zuerst unter
     <a href="/settings/routing#weiterleitungsziele">Einstellungen → Mailfluss</a> den On-Prem-Server eintragen.</p>
@@ -707,6 +740,7 @@
 
 </div>
 
+{% with org_seite = "/notbetrieb", org_anker = "nb-anmeldung-karte" %}{% include "_organisation_js.html" %}{% endwith %}
 <script>
 const NB_GRUPPEN = {{ gruppen | tojson }};
 const NB_POSTFAECHER = {{ postfaecher | tojson }};
@@ -1113,7 +1147,7 @@ async function nbEingangSpeichern() {
 // Auswahl ohne Begleitfeld → speichert sofort.
 async function nbOnpremZiel(el) {
   const vorher = el.dataset.vorher;
-  if (await savePartial({NOTBETRIEB_ONPREM_ZIEL: el.value}, 'nb-onprem-ziel-msg')) el.dataset.vorher = el.value;
+  if (await savePartial(orgFelder({NOTBETRIEB_ONPREM_ZIEL: el.value}, el.dataset.org), el.id + '-msg')) el.dataset.vorher = el.value;
   else el.value = vorher;
 }
 
@@ -1129,11 +1163,14 @@ async function nbOnpremProbe() {
 }
 
 async function nbLdapSpeichern() {
-  wacheFertig('nb-ldap-btn', await savePartial({
+  const felder = {
     NOTBETRIEB_LDAP_SERVER: feldWert('nb-ldap-server'),
     NOTBETRIEB_LDAP_BASIS: feldWert('nb-ldap-basis'),
+    NOTBETRIEB_LDAP_DOMAENEN: feldWert('nb-ldap-domaenen'),
     NOTBETRIEB_LDAP_CA: feldWert('nb-ldap-ca'),
-  }, 'nb-ldap-result'));
+  };
+  if (EWS_ORGS.length > 1) felder.EWS_ONPREM_NAME = feldWert('nb-org-name');
+  wacheFertig('nb-ldap-btn', await savePartial(ewsFelder(felder), 'nb-ldap-result'));
 }
 
 async function nbAnmeldungTesten() {

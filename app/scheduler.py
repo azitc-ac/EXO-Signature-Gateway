@@ -1173,7 +1173,7 @@ def _sync_notbetrieb() -> None:
             ps = notbetrieb.status().get("profile_stand") or ""
             alt = (datetime.now(timezone.utc) - datetime.fromisoformat(ps.replace("Z", "+00:00"))
                    ).total_seconds() if ps else None
-            if alt is None or alt > _NOTBETRIEB_RECHTE_INTERVAL:
+            if alt is None or alt > _NOTBETRIEB_RECHTE_INTERVAL or notbetrieb.ad_abdeckung() is None:
                 notbetrieb.profile_sichern()
             notbetrieb.abgleich_alle()
             # Altbestand ohne Kopfdaten im Hintergrund nachtragen, nicht beim

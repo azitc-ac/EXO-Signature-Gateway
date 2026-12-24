@@ -17,6 +17,7 @@ import domain_routing
 import gruppen
 import aussenadresse
 import direktversand
+import ews_organisation
 import notbetrieb
 import notbetrieb_schluessel
 import notbetrieb_eingang
@@ -86,6 +87,9 @@ async def notbetrieb_page(request: Request, _user: str = Depends(_require_admin)
     # führen. Liegt noch eine Kopie, bleibt die Seite für Zurückspielen/Löschen.
     if not notbetrieb.sichtbar():
         return RedirectResponse("/setup#step-mode", status_code=303)
+    org = str(request.query_params.get("org") or ews_organisation.ERSTE)
+    if org not in ews_organisation.alle():
+        org = ews_organisation.ERSTE            # veraltetes Lesezeichen
     regeln = settings_store.get("NOTBETRIEB_REGELN") or []
     webmail_url = aussenadresse.basis() + "/notfall"
     # Kopie und Faktor-Datei tragen Sperren: im Thread, nicht in der Event-Loop. JEDE Stelle, die die Kopie
@@ -121,7 +125,11 @@ async def notbetrieb_page(request: Request, _user: str = Depends(_require_admin)
             "postfaecher": [upn for _key, upn in postfaecher],
             "max_tage": notbetrieb.MAX_TAGE,
             "mess_tage": notbetrieb.MESS_TAGE,
-            "ldap": notbetrieb_anmeldung.einstellungen(),
+            "ldap": notbetrieb_anmeldung.einstellungen(org),
+            "ews_org": org,
+            "ews_orgs": {"mehrere": ews_organisation.mehrere(),
+                         "liste": [{"id": o, "name": ews_organisation.name(o), "eingerichtet": notbetrieb_anmeldung.eingerichtet(o)}
+                                   for o in ews_organisation.alle()]},
             "umfang": notbetrieb.umfang(),
             "onprem": await asyncio.to_thread(_onprem_oder_leer),
             "nur_rolle": settings_store.nur_notbetrieb(),
@@ -130,7 +138,7 @@ async def notbetrieb_page(request: Request, _user: str = Depends(_require_admin)
             "verschluesselung": notbetrieb_schluessel.zustand(),
             "passphrase_bestaetigt": notbetrieb_schluessel.passphrase_bestaetigt(),
             "klartext": notbetrieb_schluessel.klartext_stand() if notbetrieb_schluessel.kopie_vorhanden() else {},
-            "onprem_ziel": str(settings_store.get("NOTBETRIEB_ONPREM_ZIEL") or ""),
+            "onprem_ziele": {o: str(ews_organisation.wert("NOTBETRIEB_ONPREM_ZIEL", o) or "") for o in ews_organisation.alle()},
             "routing_ziele": sorted(domain_routing.ziele()),
         },
     )

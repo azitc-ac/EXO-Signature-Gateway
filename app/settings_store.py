@@ -96,6 +96,7 @@ DEFAULTS: dict = {
     "NOTBETRIEB_LDAP_SERVER": "",
     "NOTBETRIEB_LDAP_BASIS": "",
     "NOTBETRIEB_LDAP_CA": "",
+    "NOTBETRIEB_LDAP_DOMAENEN": "",  # weitere Domänennamen dieses Verzeichnisses (NetBIOS, andere Bäume), mit Komma
     # Abwesenheit automatisch aus dem Kalender aktivieren (opt-in): Termine mit
     # Status „Abwesend" (showAs=oof) ab OOO_CALENDAR_MIN_HOURS Dauer schalten die
     # native Abwesenheit für ihr Zeitfenster ein. Braucht Calendars.Read (Consent).

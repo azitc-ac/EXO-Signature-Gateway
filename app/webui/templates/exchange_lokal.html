@@ -377,51 +377,13 @@
     <span class="hint" style="margin-left:6px">nur, wenn Hybrid-Nutzer dieses Tenants in getrennten Exchange-Organisationen liegen</span></summary>
   {{ preview_hinweis('exchange-organisationen') }}
   <p class="hint" style="margin:12px 0 8px">Jede Organisation hat ihr eigenes Active Directory, ihre EWS-Adresse und ihr Dienstkonto. Die bisherige bleibt, wie sie ist. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#mehrere-exchange-organisationen" target="_blank" rel="noopener">Mehr dazu</a></p>
-  <div class="settings-row">
-    <label for="ews-org-neu">Name der neuen Organisation</label>
-    <div class="settings-control">
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <input type="text" id="ews-org-neu" maxlength="60" style="width:240px;max-width:100%" placeholder="z. B. Firma Nord" autocomplete="off">
-        <button class="btn secondary btn-sm" id="ews-org-neu-btn" type="button" onclick="ewsOrgHinzufuegen()">Hinzufügen</button>
-        <span id="ews-org-neu-ergebnis" style="font-size:12px"></span>
-      </div>
-    </div>
-  </div>
-  {% if ews_org != '1' %}
-  <div class="actions" style="margin-top:10px;flex-wrap:wrap;gap:8px;align-items:center">
-    <button class="btn danger btn-sm" id="ews-org-weg-btn" type="button" onclick="ewsOrgEntfernen()">„{{ (ews_orgs.liste | selectattr('id', 'equalto', ews_org) | first).name }}“ entfernen</button>
-    <span id="ews-org-weg-ergebnis" style="font-size:12px"></span>
-  </div>
-  {% endif %}
+  {% include "_organisation_verwalten.html" %}
   </details>
 </div>
 </div>
 
+{% with org_seite = "/settings/exchange-lokal", org_anker = "exchange-lokal-ews" %}{% include "_organisation_js.html" %}{% endwith %}
 <script>
-// ── Mehrere Exchange-Organisationen (ews_organisation.py) ──
-// Die Karte zeigt immer EINE Organisation. Gespeichert und geprüft wird für genau diese.
-const EWS_ORG = {{ ews_org | tojson }}, EWS_ERSTE = '1', EWS_ORGS = {{ ews_orgs.liste | tojson }};
-function ewsPfad(pfad) { return EWS_ORG === EWS_ERSTE ? pfad : pfad + '?org=' + encodeURIComponent(EWS_ORG); }
-function ewsFelder(felder) { return EWS_ORG === EWS_ERSTE ? felder : {...felder, EWS_ORGANISATION: EWS_ORG}; }
-function ewsOrgZeigen(id) { location.href = '/settings/exchange-lokal' + (id === EWS_ERSTE ? '' : '?org=' + encodeURIComponent(id)) + '#exchange-lokal-ews'; }
-function ewsOrgWechseln(auswahl) {
-  const ziel = auswahl.value;
-  auswahl.value = EWS_ORG;          // bleibt der Nutzer wegen ungespeicherter Eingaben, stimmt die Anzeige
-  ewsOrgZeigen(ziel);
-}
-async function ewsOrgHinzufuegen() {
-  const d = await knopfAktion('ews-org-neu-btn', null, () => postJSON('/api/ews-organisation', {name: feldWert('ews-org-neu')}));
-  if (d.ok) ewsOrgZeigen(d.id);
-  else showMsg(document.getElementById('ews-org-neu-ergebnis'), '✗ ' + errText(d), false);
-}
-async function ewsOrgEntfernen() {
-  const name = EWS_ORGS.find(o => o.id === EWS_ORG).name;
-  if (!confirm('Organisation „' + name + '“ entfernen? Zugangsdaten und Zuordnungen werden gelöscht. Auf ihre Postfächer greift '
-    + 'das Gateway danach nicht mehr zu. In deren Active Directory und Exchange ändert sich nichts.')) return;
-  const d = await knopfAktion('ews-org-weg-btn', null, () => postJSON(ewsPfad('/api/ews-organisation/entfernen'), {}));
-  if (d.ok) ewsOrgZeigen(EWS_ERSTE);
-  else showMsg(document.getElementById('ews-org-weg-ergebnis'), '✗ ' + errText(d), false);
-}
 async function ewsOrgZuordnen() {
   const d = await knopfAktion('ews-org-zuordnen-btn', null, () => postJSON('/api/ews-organisation/zuordnen', {}));
   showMsg(document.getElementById('ews-org-zuordnen-ergebnis'),

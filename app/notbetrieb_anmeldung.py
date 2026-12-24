@@ -22,6 +22,17 @@ ABLAUF
    denselben gibt es in einer anderen Domäne womöglich noch einmal.
 3. `notbetrieb_rechte.zugriff()` liefert, was die Person sehen darf.
 
+MEHRERE ORGANISATIONEN (`ews_organisation`)
+-------------------------------------------
+Zwei Firmen in einem Tenant haben je ein eigenes Active Directory. Welches zuständig ist, steht VOR dem Bind fest
+(`_organisation`): bei einer Adresse aus dem AD-Konto, das Entra dazu nennt (`notbetrieb.ad_konto`), bei DOMÄNE\\name aus
+den eingetragenen Domänennamen. Ist es nicht eindeutig, gibt es keinen Bind. Der Reihe nach alle Verzeichnisse zu
+fragen gäbe Kennwörter der einen Firma an die andere und zählte dort Fehlversuche auf gleichnamige Konten.
+
+Danach entscheidet die SID: Das angemeldete Konto muss das sein, das Entra zu diesem Postfach kennt. `mail` im AD zählt
+nicht, sonst gäbe sich jemand mit Schreibrecht in Verzeichnis B ein Postfach der Firma A. Mit nur einer Organisation
+bleibt es beim bisherigen Weg; ein Widerspruch steht dort nur im Protokoll.
+
 ⚠️ LEERES KENNWORT
 ------------------
 AD beantwortet einen Simple-Bind mit Namen und LEEREM Kennwort als
@@ -33,6 +44,7 @@ senden. Geprüft in tests/test_notbetrieb.py.
 from __future__ import annotations
 
 import logging
+import re
 import ssl
 from urllib.parse import urlparse
 
@@ -57,12 +69,112 @@ class NichtGeprueft(AnmeldeFehler):
 def einstellungen(org: str | None = None) -> dict:
     """Verzeichnis der Organisation `org`, sonst der aktuellen, sonst der ersten (ews_organisation.wert)."""
     return {feld: str(ews_organisation.wert(f"NOTBETRIEB_LDAP_{feld.upper()}", org) or "").strip()
-            for feld in ("server", "basis", "ca")}
+            for feld in ("server", "basis", "ca", "domaenen")}
 
 
-def eingerichtet() -> bool:
-    e = einstellungen()
+def eingerichtet(org: str | None = None) -> bool:
+    """Für `org` bzw. die aktuelle Organisation; ohne beides: für irgendeine."""
+    if org is None and ews_organisation.aktuelle() is None:
+        return any(eingerichtet(o) for o in ews_organisation.alle())
+    e = einstellungen(org)
     return bool(e["server"] and e["basis"])
+
+
+# ── Welches Verzeichnis ist zuständig? ────────────────────────────────────────
+
+UNKLAR = ("Zu diesem Namen steht nicht fest, an welchem Verzeichnis du dich anmeldest. Nimm deine E-Mail-Adresse. "
+          "Hilft das nicht, wende dich an die IT.")
+NICHT_VORGESEHEN = "Für deine Firma ist die Anmeldung im Notfall nicht eingerichtet. Bitte wende dich an die IT."
+NICHT_ABGEGLICHEN = "Dieses Konto gehört zu keinem Postfach in Microsoft 365. Bitte wende dich an die IT."
+
+
+def domaenen_pruefen(neu: dict, org: str) -> str:
+    """Fehlertext oder "" für zu speichernde Felder: Eine Domäne in zwei Organisationen ließe beide unbestimmt."""
+    if not {"NOTBETRIEB_LDAP_BASIS", "NOTBETRIEB_LDAP_DOMAENEN"} & set(neu):
+        return ""
+    alt = einstellungen(org)
+    basis, weitere = _domaenen_aus({"basis": str(neu.get("NOTBETRIEB_LDAP_BASIS", alt["basis"]) or ""),
+                                    "domaenen": str(neu.get("NOTBETRIEB_LDAP_DOMAENEN", alt["domaenen"]) or "")})
+    for d in sorted(weitere):
+        if not re.fullmatch(r"[a-z0-9äöüß_](?:[a-z0-9äöüß_.-]{0,253}[a-z0-9äöüß_])?", d):
+            return f"„{d[:60]}“ ist kein Domänenname. Trenne mehrere mit Komma"
+    for o in ews_organisation.alle():
+        if o == org:
+            continue
+        b, w = domaenen(o)
+        doppelt = sorted((weitere | {basis}) & (w | {b}) - {""})
+        if doppelt:
+            return f"Die Domäne „{doppelt[0]}“ gehört schon zur Organisation „{ews_organisation.name(o)}“"
+    return ""
+
+
+def domaenen(org: str) -> tuple[str, set[str]]:
+    """(Domäne der Basis-DN, eingetragene weitere Namen), alles klein."""
+    return _domaenen_aus(einstellungen(org))
+
+
+def _domaenen_aus(e: dict) -> tuple[str, set[str]]:
+    basis = ".".join(t.split("=", 1)[1].strip() for t in e["basis"].split(",") if t.strip().lower().startswith("dc=")).lower()
+    return basis, {d.strip().lower().rstrip(".") for d in e["domaenen"].replace(";", ",").split(",") if d.strip()}
+
+
+def organisation_der_domaene(name: str) -> str | None:
+    """Organisation mit dieser AD-Domäne (DNS- oder NetBIOS-Name); None, wenn keine oder mehrere sie führen. Eine
+    untergeordnete Domäne gehört zur nächsthöheren eingetragenen."""
+    n = (name or "").strip().lower().rstrip(".")
+    laenge: dict[str, int] = {}
+    for org in ews_organisation.alle():
+        basis, weitere = domaenen(org)
+        passt = [d for d in weitere | {basis} if d and (n == d or ("." in d and n.endswith("." + d)))]
+        if n and passt:
+            laenge[org] = max(map(len, passt))
+    beste = [o for o, l in laenge.items() if l == max(laenge.values())]
+    return beste[0] if len(beste) == 1 else None
+
+
+def _organisation(benutzer: str) -> tuple[str, dict | None]:
+    """(Organisation, AD-Konto laut Entra oder None). Wirft, BEVOR ein Kennwort das Gateway verlässt."""
+    import notbetrieb
+    if not ews_organisation.mehrere():
+        return ews_organisation.ERSTE, None
+    konto = None
+    if "\\" in benutzer:
+        org = organisation_der_domaene(benutzer.split("\\", 1)[0])
+    else:
+        konto = notbetrieb.ad_konto(benutzer)
+        if konto is None:
+            log.warning("Notbetrieb-Anmeldung: zu %s kennt Entra kein Konto im lokalen Active Directory", benutzer)
+            raise NichtGeprueft(UNKLAR)
+        org = organisation_der_domaene(konto["domaene"])
+    if org is None:
+        log.warning("Notbetrieb-Anmeldung: %s gehört zu keiner eingetragenen Organisation%s", benutzer,
+                    f" (Domäne {konto['domaene']})" if konto else "")
+        raise NichtGeprueft(NICHT_VORGESEHEN if konto else UNKLAR)
+    if not eingerichtet(org):
+        log.warning("Notbetrieb-Anmeldung: %s gehört zu %s, dort ist kein Domänencontroller eingetragen", benutzer,
+                    ews_organisation.name(org))
+        raise NichtGeprueft(NICHT_VORGESEHEN)
+    return org, konto
+
+
+def _kandidaten(eintrag: dict, org: str, erwartet: dict | None) -> list[str]:
+    """Adressen des Postfachs zum angemeldeten Konto, siehe MEHRERE ORGANISATIONEN."""
+    import notbetrieb
+    roh = eintrag.get("objectSid")
+    sid = _sid_text((roh[0] if roh else "") if isinstance(roh, list) else roh)
+    konto = notbetrieb.ad_konto_nach_sid(sid) if sid else None
+    entra = [a for a in (konto["mail"], konto["upn"]) if a] if konto else []
+    if not ews_organisation.mehrere():
+        bisher = _postfach_aus(eintrag)
+        if entra and not set(entra) & set(bisher):
+            log.warning("Notbetrieb-Anmeldung: Das AD nennt für dieses Konto %s, Entra %s", ", ".join(bisher[:2]), ", ".join(entra))
+        return bisher
+    if (not konto or organisation_der_domaene(konto["domaene"]) != org
+            or (erwartet is not None and erwartet["sid"] != konto["sid"])):
+        log.warning("Notbetrieb-Anmeldung: Das angemeldete Konto (%s) ist nicht das, das Entra zu diesem Namen kennt%s",
+                    sid or "ohne SID", ews_organisation.zusatz(org))
+        raise AnmeldeFehler(NICHT_ABGEGLICHEN)
+    return entra
 
 
 def _server_teile(url: str) -> tuple[str, int, bool]:
@@ -133,14 +245,15 @@ def _verbinden(e: dict, benutzer: str | None = None, passwort: str | None = None
     return conn
 
 
-def erreichbar() -> tuple[bool, str]:
+def erreichbar(org: str | None = None) -> tuple[bool, str]:
     """Bereitschaft: Ist der DC verschlüsselt erreichbar (TLS samt Zertifikat)?
     Ohne Anmeldung — die prüft „Anmeldung testen“ mit echtem Konto."""
-    if not eingerichtet():
+    org = org or ews_organisation.aktuelle() or ews_organisation.ERSTE
+    if not eingerichtet(org):
         return False, "Domänencontroller nicht eingetragen."
     from ldap3.core.exceptions import LDAPException
     try:
-        conn = _verbinden(einstellungen())
+        conn = _verbinden(einstellungen(org))
     except AnmeldeFehler as exc:
         return False, str(exc)
     except LDAPException as exc:
@@ -252,11 +365,12 @@ def anmelden(benutzer: str, passwort: str, quelle: str = "") -> dict:
         if login_drossel.gesperrt(s):
             return {"ok": False, "error": "Zu viele Fehlversuche — bitte kurz warten.",
                     "warten_s": int(login_drossel.sperr_sekunden(s))}
-    e = einstellungen()
     if not eingerichtet():
         return {"ok": False, "error": "Die Notbetrieb-Anmeldung ist nicht eingerichtet."}
     try:
-        konto = _ldap_pruefen(benutzer, passwort, e)
+        org, erwartet = _organisation(benutzer)
+        konto = _ldap_pruefen(benutzer, passwort, einstellungen(org))
+        kandidaten = _kandidaten(konto, org, erwartet)
     except AnmeldeFehler as exc:
         if not isinstance(exc, NichtGeprueft):
             for s in drossel:
@@ -266,7 +380,7 @@ def anmelden(benutzer: str, passwort: str, quelle: str = "") -> dict:
         log.info("Notbetrieb-Anmeldung abgewiesen: %s (%s)", benutzer, exc)
         return {"ok": False, "error": str(exc)}
     login_drossel.erfolg(schluessel)
-    for kandidat in _postfach_aus(konto):
+    for kandidat in kandidaten:
         zugriff = notbetrieb_rechte.zugriff(kandidat)
         if zugriff:
             log.info("Notbetrieb-Anmeldung: %s → %s (%s Postfächer)", benutzer, zugriff[0]["postfach"],

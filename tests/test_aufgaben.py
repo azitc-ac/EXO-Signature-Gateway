@@ -24,6 +24,7 @@ AB_VERSION = (1, 10, 80)
 
 # „Zu tun“ jenseits von „nichts“, das keine Aufgabe tragen KANN — mit Grund.
 OHNE_AUFGABE: dict[str, str] = {
+    "1.17.154": "deckt die bestehende Aufgabe „notbetrieb-bereit“ ab: Konten ohne eingetragenes Verzeichnis und lokale Postfächer ohne Ziel sind dort offen",
     "1.17.150": "deckt die bestehende Aufgabe „update-dienst“ ab: Sie bleibt offen, solange ein älterer Dienst läuft",
     "1.17.138": "nur die Bitte, zeitnah zu aktualisieren; mit dem Update ist es erledigt",
     "1.17.137": "wie 1.17.125",

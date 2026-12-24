@@ -228,6 +228,7 @@ REGISTER: dict[str, E] = {
     "NOTBETRIEB_LDAP_SERVER": E(art=OPTION, ort="notbetrieb.html"),  # Anmeldung: Domänencontroller
     "NOTBETRIEB_LDAP_BASIS": E(art=OPTION, ort="notbetrieb.html"),   # Anmeldung: Basis-DN
     "NOTBETRIEB_LDAP_CA": E(art=OPTION, ort="notbetrieb.html"),      # Anmeldung: CA des DC (PEM)
+    "NOTBETRIEB_LDAP_DOMAENEN": E(art=OPTION, ort="notbetrieb.html"),  # Anmeldung: weitere Domänennamen
     "OOO_CALENDAR_READ": E(art=OPTION, ort="abwesenheit.html"),   # Hauptschalter Kalender lesen
     "OOO_CALENDAR_AUTO": E(art=OPTION, ort="abwesenheit.html"),   # OOO aus Kalender
     "OOO_CALENDAR_MIN_HOURS": E(art=OPTION, ort="abwesenheit.html"),
