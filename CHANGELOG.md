@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.162 — 2026-12-24 — Zugriff der App: fehlenden Eintrag in Exchange selbst anlegen
+
+- **Einrichtung → Zugriff der App:** Damit die App Postfächer mit Copilot- oder Defender-Lizenz erreicht, muss Exchange sie als Dienstprinzipal kennen. Diesen Eintrag legte bisher nur die Einrichtung von Graph++ an, sonst blieb die Aufgabe „Exchange kennt die App noch nicht“ offen. „Jetzt abgleichen“ legt ihn jetzt an. Rechte gibt der Eintrag allein keine; die Rollen gelten wie bisher nur für die Postfächer des Gateways.
+
+**Zu tun:** Nichts. Hast du die Einschränkung eingeschaltet, holt der nächste Abgleich den Eintrag von selbst nach.
+
 ## v1.17.161 — 2026-12-24 — Massenaktion „Vorlage setzen“, Vorschau in der Warteschlange, zwei offene Fenster
 
 - **Postfächer:** Die Massenaktion „Vorlage setzen“ endete immer mit „unbekannte Spalte“. Nach dem Speichern einer Gruppen-Regel zeigt die Liste den neuen Stand sofort. Eine Gruppe nennt Mitglieder, die nicht mehr aktiviert sind, mit ihrer Adresse. Der erste Klick nach dem Umbenennen einer Gruppe wirkt.

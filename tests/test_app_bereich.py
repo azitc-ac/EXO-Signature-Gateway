@@ -218,3 +218,29 @@ def test_grund_der_fehlenden_freigabe_steht_in_der_aufgabe(tenant, tmp_path, wel
     ab.merken(True, "[STAND]" + json.dumps(stand), welt["soll"])
     befund = abnahme._app_bereich()["befund"]
     assert grund in befund and "Copilot" in befund
+
+
+def test_skript_traegt_die_app_in_exchange_ein(tenant, tmp_path):
+    """Ohne den Eintrag scheitern die Rollen; bei Port 25 und Graph ohne IMAP legte ihn sonst niemand an."""
+    datei = tmp_path / "attrappen.ps1"
+    datei.write_text(datei.read_text(encoding="utf-8-sig") + """
+function Get-ServicePrincipal { [CmdletBinding()] param() if ($script:T.PSObject.Properties['sp']) { $script:T.sp } }
+function New-ServicePrincipal { param($AppId, $ObjectId, $DisplayName)
+  $n = [pscustomobject]@{ AppId = $AppId; ObjectId = $ObjectId; DisplayName = $DisplayName }
+  $script:T | Add-Member sp $n -Force; Sichern; $n }
+""", encoding="utf-8-sig")
+    stand, t = tenant("-Members", A, "-AppObjectId", "o-7")
+    assert stand["rbac"] == sorted(ROLLEN) and stand["rbac_grund"] == ""
+    assert t["sp"] == {"AppId": "app-1", "ObjectId": "o-7", "DisplayName": "GW"}
+
+
+@pytest.mark.parametrize("entfernen", [False, True])
+def test_aufruf_uebergibt_die_objekt_id(monkeypatch, tmp_path, entfernen):
+    rufe = []
+    monkeypatch.setattr(setup_wizard.Path, "exists", lambda self: True)
+    monkeypatch.setattr(setup_wizard, "_dienstprinzipal_id", lambda a: "o-7")
+    monkeypatch.setattr(ab, "merken", lambda *a: None)
+    monkeypatch.setattr(setup_wizard.subprocess, "run", lambda cmd, **k: rufe.append(cmd) or subprocess.CompletedProcess(cmd, 0, "", ""))
+    setup_wizard._app_bereich_lauf("app-1", "firma.example", [A], entfernen)
+    assert ("-AppObjectId" in rufe[0]) is not entfernen and (entfernen or rufe[0][rufe[0].index("-AppObjectId") + 1] == "o-7")
+

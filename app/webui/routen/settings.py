@@ -144,7 +144,7 @@ async def api_dynamische_gruppen(_=Depends(_require_admin)):
     dyn = settings_store.get("DYNAMIC_GROUPS") or {}
     # Mitglieder, deren Postfach nicht mehr aktiviert ist: Adresse aus der Exchange-Liste ("" = dort auch nicht mehr).
     mc = settings_store.get("MAILBOX_CONFIG") or {}
-    weg = {k for m in (settings_store.get("INTERNAL_GROUPS") or {}).values() if isinstance(m, list) for k in m if k not in mc}
+    weg = {k for m in gruppen.interne_gruppen().values() for k in m if k not in mc}
     return JSONResponse({"ok": True, "definitionen": {n: dyn[n] for n in namen}, "status": _dg.status(),
                          "nicht_aktiviert": {k: k if "@" in k else (exo_mailboxes.eintrag_per_guid(k) or {}).get("primary", "") for k in weg}})
 

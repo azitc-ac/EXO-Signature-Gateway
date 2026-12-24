@@ -35,6 +35,7 @@ param(
     [Parameter(Mandatory)][string]$GroupName,
     [string]$Members = "",
     [string]$MembersFile = "",      # Liste als Datei statt als Argument (Linux: 128 KiB je Argument)
+    [string]$AppObjectId = "",      # Objekt-ID des Dienstprinzipals in Entra (nicht die der App-Registrierung)
     [switch]$Entfernen,             # Einschraenkung aufheben: nur Objekte mit der eigenen Gruppe als Scope
     [string]$PolicyDescription = "EXO Signature Gateway - Graph/IMAP nur auf Gateway-Postfaecher"
 )
@@ -164,6 +165,11 @@ try {
     } else {
         try {
             $sp = Get-ServicePrincipal -ErrorAction SilentlyContinue | Where-Object { $_.AppId -eq $AppId } | Select-Object -First 1
+            if (-not $sp -and $AppObjectId) {
+                # Nur ein Verweis auf die App in Entra; Rechte gibt erst die Rollenzuweisung unten.
+                $sp = New-ServicePrincipal -AppId $AppId -ObjectId $AppObjectId -DisplayName ($GroupName -replace ' - App Scope$', '')
+                Write-OK "App in Exchange als Dienstprinzipal eingetragen"
+            }
             if (-not $sp) {
                 $script:rbacGrund = "Exchange kennt die App noch nicht als Dienstprinzipal"
                 Write-Warn "Kein EXO-ServicePrincipal fuer $AppId — RBAC uebersprungen."

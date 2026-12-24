@@ -1262,8 +1262,6 @@ def run_imap_access_setup(app_id: str, tenant_domain: str) -> dict:
       2. Add-MailboxPermission (FullAccess) — grants IMAP access to the active
          mailboxes only (nicht mehr `Get-Mailbox … -ResultSize Unlimited`)
     """
-    import requests as _req
-
     if not _AUTH_CERT_PATH.exists():
         return {
             "ok": False,
@@ -1273,31 +1271,11 @@ def run_imap_access_setup(app_id: str, tenant_domain: str) -> dict:
             ),
         }
 
-    # Get the Entra ID service principal Object ID for New-ServicePrincipal
-    token = _gc._acquire_token()
-    if not token:
-        return {"ok": False, "output": "Graph-Token nicht verfügbar. Einrichtung → Entra App-Registrierung prüfen (Auth-Zertifikat)."}
-
     try:
-        r = _req.get(
-            f"https://graph.microsoft.com/v1.0/servicePrincipals"
-            f"?$filter=appId eq '{_ps_lit(app_id)}'&$select=id",
-            headers={"Authorization": f"Bearer {token}"},
-            timeout=15,
-        )
-        items = r.json().get("value", [])
-        if not items:
-            return {
-                "ok": False,
-                "output": (
-                    f"Kein Entra-Service-Principal für App-ID {app_id} gefunden. "
-                    "App-Registrierung in Azure prüfen."
-                ),
-            }
-        sp_object_id = items[0]["id"]
+        sp_object_id = _dienstprinzipal_id(app_id)
         log.info("Entra SP ObjectId for app %s: %s", app_id, sp_object_id)
     except Exception as exc:
-        return {"ok": False, "output": f"Graph-Abfrage fehlgeschlagen: {exc}"}
+        return {"ok": False, "output": f"Die App ließ sich in Entra nicht nachschlagen: {exc}"}
 
     # Least Privilege: FullAccess NUR auf die aktiven Postfächer, nicht tenantweit
     # auf alle. Als PS-Array-Literal (Adressen einfach-gequotet).
@@ -1566,6 +1544,22 @@ def run_app_access_policy_entfernen() -> dict:
     return _app_bereich_lauf(app_id, tenant, _app_scope_adressen(), entfernen=True)
 
 
+def _dienstprinzipal_id(app_id: str) -> str:
+    """Objekt-ID des Dienstprinzipals der App in Entra. Wirft mit einem Text für den Administrator."""
+    import requests
+    token = _gc._acquire_token()
+    if not token:
+        raise RuntimeError("Graph-Token nicht verfügbar. Einrichtung → Entra App-Registrierung prüfen (Auth-Zertifikat).")
+    r = requests.get("https://graph.microsoft.com/v1.0/servicePrincipals"
+                     f"?$filter=appId eq '{_ps_lit(app_id)}'&$select=id",
+                     headers={"Authorization": f"Bearer {token}"}, timeout=15)
+    r.raise_for_status()
+    treffer = r.json().get("value", [])
+    if not treffer:
+        raise RuntimeError(f"Kein Entra-Service-Principal für App-ID {app_id} gefunden. App-Registrierung in Azure prüfen.")
+    return treffer[0]["id"]
+
+
 @tenant_schreiben
 def _app_bereich_lauf(app_id: str, tenant_domain: str, members: list[str], entfernen: bool = False) -> dict:
     """Skript ausführen und den gemeldeten Zustand merken (app_bereich.merken)."""
@@ -1582,6 +1576,11 @@ def _app_bereich_lauf(app_id: str, tenant_domain: str, members: list[str], entfe
         "-CertPath", str(_AUTH_CERT_PATH),
         "-GroupName", f"{gateway_name} - App Scope",
     ] + (["-Entfernen"] if entfernen else [])
+    if not entfernen:
+        try:
+            cmd += ["-AppObjectId", _dienstprinzipal_id(app_id)]
+        except Exception as exc:                # noqa: BLE001 — nötig nur, wenn Exchange die App noch nicht kennt
+            log.warning("App-Access-Policy: Objekt-ID der App nicht lesbar: %s", exc)
     try:
         # Die Scope-Gruppe wächst mit den aktiven Postfächern — dieselbe Bemessung
         # wie die Verteilerliste (gleicher Abgleich dg_mitglieder.ps1). Liste per Datei.

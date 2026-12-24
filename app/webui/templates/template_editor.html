@@ -463,7 +463,7 @@
   <form method="post" action="/template" id="raw-form"
         onsubmit="wacheFertig('raw-save-btn', true, 'Wird gespeichert …')">
     <input type="hidden" name="template_name" value="{{ current_template }}">
-    <input type="hidden" name="stand" id="raw-stand" value="{{ stand }}">
+    <input type="hidden" name="stand" id="raw-fassung" value="{{ stand }}">
     <div class="editor-section">
       <label for="html_content"><strong>HTML-Signatur</strong> (Jinja2)</label>
       <div class="feld-werkzeuge">
@@ -2022,7 +2022,7 @@ window.saveBuilder = async function() {
     return;
   }
   _stand = d.stand || '';
-  if (document.getElementById('raw-stand')) document.getElementById('raw-stand').value = _stand;
+  if (document.getElementById('raw-fassung')) document.getElementById('raw-fassung').value = _stand;
   document.getElementById('save-ok').style.display = 'block';
   const fremd = document.getElementById('fremd-hinweis');
   fremd.textContent = d.fremdes || '';
