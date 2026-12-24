@@ -16,21 +16,22 @@
 {% if zustand == "frage" %}
   <h1>Dürfen deine Mails digital unterschrieben werden?</h1>
   <p>Die Unterschrift zeigt dem Empfänger, dass eine Mail von <strong>{{ email }}</strong> wirklich von dir ist.
-     Ausgestellt wird sie von <strong>{{ ca }}</strong>. Beantragen kann sie der Server deiner Firma{% if firma %}
-     ({{ firma }}){% endif %} für dich, das Signature Gateway. Dafür braucht er dein Ja zu beidem:</p>
+     Ausgestellt wird sie von <strong>{{ ca }}</strong>. Diese Stelle schreibt eine Mail an dein Postfach und will wissen, ob es
+     wirklich dir gehört. Der Server deiner Firma{% if firma %} ({{ firma }}){% endif %} kann das für dich erledigen.
+     Dafür braucht er dein Ja zu beidem:</p>
   {% if fehler %}<div class="ergebnis schlecht">{{ fehler }}</div>{% endif %}
   <form method="post" action="/einwilligung/{{ token }}" id="form">
     <label class="wahl">
       <input type="checkbox" name="lesen" value="1" id="lesen">
-      <span><strong>Mein Postfach lesen</strong> — nur, um die Mail der Ausgabestelle
-        zu diesem Antrag zu finden.</span>
+      <span><strong>Mein Postfach nach dieser Mail durchsuchen.</strong> Das macht ein Programm,
+        es sucht nur die Mail zu diesem Antrag. Niemand liest dabei mit.</span>
     </label>
     <label class="wahl">
       <input type="checkbox" name="im_namen" value="1" id="im_namen">
-      <span><strong>In meinem Namen antworten</strong> — das Gateway bestätigt der
-        Ausgabestelle, dass das Postfach mir gehört, und reicht den Antrag ein.</span>
+      <span><strong>In meinem Namen darauf antworten,</strong> dass das Postfach mir gehört, und den
+        Antrag einreichen.</span>
     </label>
-    <p class="leise">Ohne beide Haken wird nichts beantragt. Dein Ja gilt für dieses Postfach, auch für
+    <p class="leise">Ohne beide Haken wird nichts beantragt, und deine Mails funktionieren weiter wie bisher. Dein Ja gilt für dieses Postfach, auch für
       spätere Verlängerungen. Zurücknehmen kann es deine IT für dich.</p>
     <div class="knoepfe">
       <button type="submit" name="antwort" value="ja" class="ja" id="ja" disabled>Zustimmen</button>

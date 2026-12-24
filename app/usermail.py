@@ -251,12 +251,12 @@ VORLAGEN: dict[str, dict] = {
         "bloecke": [
             _abs('Deine Mails von **{{ empfaenger }}** sollen eine digitale Unterschrift bekommen. Sie zeigt dem '
                  'Empfänger, dass die Mail wirklich von dir ist. Ausgestellt wird sie von **{{ ca }}**.'),
-            _abs('Damit du dich um nichts kümmern musst, braucht dein Firmenserver (das Signature Gateway) dein Ja '
-                 'zu zwei Dingen:'),
-            _abs('1. **Dein Postfach lesen**, aber nur, um die Mail von {{ ca }} zu diesem Antrag zu finden.'),
-            _abs('2. **In deinem Namen antworten**, damit {{ ca }} weiß, dass das Postfach dir gehört.'),
-            _abs('Der Knopf unten führt zu einer Seite, auf der du zustimmst oder ablehnst. Ohne dein Ja passiert '
-                 'nichts. Der Link gilt 7 Tage.'),
+            _abs('**So läuft das ab:** {{ ca }} schickt eine Mail an dein Postfach und will wissen, ob es wirklich dir '
+                 'gehört. Diese eine Mail kann der Server deiner Firma für dich beantworten. Dann musst du nichts tun.'),
+            _abs('Dafür sucht er die Mail in deinem Postfach und antwortet in deinem Namen. Das macht ein Programm, '
+                 '**niemand liest dabei mit**. Es geschieht nur, wenn du Ja sagst.'),
+            _abs('Der Knopf unten führt zu einer Seite, auf der du zustimmst oder ablehnst. Sagst du Nein, passiert '
+                 'nichts, deine Mails funktionieren weiter wie bisher. Der Link gilt 7 Tage.'),
             _abs('Kommt dir diese Mail komisch vor? Dann klick nichts an und frag kurz deine IT.',
                  color="#6b7280", size="10pt"),
         ],

@@ -512,6 +512,40 @@
      "size": "13pt"
     }
    ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.166",
+   "abgeloest_am": "2026-12-24",
+   "betreff": "Dein Ja wird gebraucht: digitale Unterschrift für deine Mails",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Deine Mails von **{{ empfaenger }}** sollen eine digitale Unterschrift bekommen. Sie zeigt dem Empfänger, dass die Mail wirklich von dir ist. Ausgestellt wird sie von **{{ ca }}**."
+    },
+    {
+     "type": "text",
+     "text": "Damit du dich um nichts kümmern musst, braucht dein Firmenserver (das Signature Gateway) dein Ja zu zwei Dingen:"
+    },
+    {
+     "type": "text",
+     "text": "1. **Dein Postfach lesen**, aber nur, um die Mail von {{ ca }} zu diesem Antrag zu finden."
+    },
+    {
+     "type": "text",
+     "text": "2. **In deinem Namen antworten**, damit {{ ca }} weiß, dass das Postfach dir gehört."
+    },
+    {
+     "type": "text",
+     "text": "Der Knopf unten führt zu einer Seite, auf der du zustimmst oder ablehnst. Ohne dein Ja passiert nichts. Der Link gilt 7 Tage."
+    },
+    {
+     "type": "text",
+     "text": "Kommt dir diese Mail komisch vor? Dann klick nichts an und frag kurz deine IT.",
+     "color": "#6b7280",
+     "size": "10pt"
+    }
+   ]
   }
  ],
  "portal_otp": [

@@ -5,6 +5,16 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.166 — 2026-12-24 — Mitarbeiter und Externe: verständlichere Mails und Seiten
+
+- **Zustimmung zur digitalen Unterschrift:** Mail und Seite erklären zuerst, was geschieht und warum, dann erst, wofür das Ja gilt. Was das Gateway mit der Zustimmung darf, bleibt unverändert.
+- **Meine Signatur:** Der Reiter „Signatur“ ist immer da, auch wenn die IT sie festlegt. Bei geschützten Nachrichten steht oben „Gelesen am …“ und „Beantwortet am …“, der ganze Verlauf unter „Alle Einzelheiten“.
+- **Mail „Empfänger abgelehnt“:** Sie sagt in Worten, was los ist, etwa „Diese Adresse gibt es dort nicht.“ Der Fehlercode steht darunter für die IT.
+- **Hochladen und Nachrichtenportal:** Weniger Fachwörter. Externe lesen schon vor dem Zugangscode, woran sie den Absender erkennen.
+- Jede Mail des Gateways an Mitarbeiter führt unten zur Hilfeseite „Ist diese Mail echt?“.
+
+**Zu tun:** Hast du den Text der Mail „Zustimmung erbeten“ selbst angepasst, bleibt er unverändert. Eine Aufgabe weist dich auf den neuen mitgelieferten Text hin.
+
 ## v1.17.165 — 2026-12-24 — Rückantworten auf Portal-Antworten sind immer geschützt
 
 - **Geändert:** Antwortet ein Empfänger im Nachrichtenportal und dein Mitarbeiter schreibt ihm zurück, verschlüsselt das Gateway diese Mail jetzt immer. Bisher tat es das nur mit „Verschlüsseln“ im Add-in oder `#enc` im Betreff, vom Handy ging sie also ungeschützt hinaus. Das gilt auch bei „Allen antworten“, dann für alle Empfänger.

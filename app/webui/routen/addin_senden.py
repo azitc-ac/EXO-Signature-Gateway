@@ -328,7 +328,7 @@ _OPTIONEN_SEITE = """
 </style>
 <h1>Vertraulich senden</h1>
 <div class="erklaerung" style="margin:0 0 12px">Klick beim Schreiben oben auf <b>„Verschlüsseln“</b>. Dann kann nur der Empfänger die
- Mail lesen. Fehlt ihm der Schlüssel dafür, bekommt er einen Link und einen Code. <b>Der Betreff ist nicht geschützt.</b>
+ Mail lesen. Kann er geschützte Mails nicht direkt öffnen, bekommt er einen Link und einen Code. <b>Der Betreff ist nicht geschützt.</b>
  <a href="/self/hilfe" target="_blank" rel="noopener">Mehr dazu</a></div>
 <div id="status" class="meldung" style="margin-left:0"></div>
 <button id="anmelden" type="button" style="display:none;margin:0 0 12px;padding:6px 14px;border:0;border-radius:4px;background:#0078d4;color:#fff;font-size:12px;cursor:pointer">Anmelden</button>
@@ -337,7 +337,7 @@ _OPTIONEN_SEITE = """
  Deine Mails werden wie bisher behandelt.</div>
 <div id="rahmen" style="display:none">
 <div class="karte"><h2>Für alle meine Mails</h2>
-<div class="zeile"><label><input type="checkbox" id="o-signieren"><span>Alle meine Mails signieren</span></label>
+<div class="zeile"><label><input type="checkbox" id="o-signieren"><span>Alle meine Mails digital unterschreiben („Signieren“)</span></label>
  <div class="erklaerung">Jede Mail bekommt eine digitale Unterschrift. Mit deiner Grußformel hat sie nichts zu tun.</div>
  <div id="z-signieren" class="erklaerung" style="display:none">Das hat deine IT festgelegt.</div>
  <div id="m-signieren" class="meldung"></div></div>
@@ -351,14 +351,14 @@ _OPTIONEN_SEITE = """
  <div id="m-hinweise" class="meldung"></div></div>
 <details id="mehr"><summary>Mehr</summary>
 <div class="zeile"><label><input type="checkbox" id="o-zertifikatshinweis"><span>Anzeigen, bei wem Verschlüsseln klappt</span></label>
- <div class="erklaerung">Zeigt beim Schreiben, für welche Empfänger der Schlüssel (das Zertifikat) da ist.</div>
+ <div class="erklaerung">Zeigt beim Schreiben, wer geschützte Mails direkt öffnen kann.</div>
  <div id="z-zertifikatshinweis" class="erklaerung" style="display:none">Das hat deine IT festgelegt.</div>
  <div id="m-zertifikatshinweis" class="meldung"></div></div>
 <div class="zeile"><label><input type="checkbox" id="o-hinweis_art"><span>Hinweis „Wird signiert/verschlüsselt gesendet“ einblenden</span></label>
  <div class="erklaerung">Zeigt oberhalb der Mail, wie sie gesendet wird.</div>
  <div id="m-hinweis_art" class="meldung"></div></div>
 <div class="zeile"><label><input type="checkbox" id="o-hinweis_ohne"><span>Hinweis „Wird ohne S/MIME gesendet“ einblenden</span></label>
- <div class="erklaerung">Zeigt oberhalb der Mail, dass sie weder signiert noch verschlüsselt wird.</div>
+ <div class="erklaerung">Das ist eine ganz normale Mail: nicht digital unterschrieben und nicht geschützt.</div>
  <div id="m-hinweis_ohne" class="meldung"></div></div>
 </details>
 </div>

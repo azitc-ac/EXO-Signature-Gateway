@@ -95,3 +95,20 @@ def test_antwort_aus_dem_portal_sagt_was_geschuetzt_ist(monkeypatch):
     assert notification.send_portal_reply({"sender_email": "a@firma.example", "recipient_email": "b@x.example", "subject": "Vertrag"}, "Danke")
     assert "wird wieder geschützt zugestellt, auch vom Handy" in da[0] and "Leitest du die Mail an jemand anderen weiter" in da[0]
 
+
+@pytest.mark.parametrize("text, soll", [
+    ("5.1.1 Recipient address rejected: User unknown in virtual mailbox table", "Diese Adresse gibt es dort nicht."),
+    ("5.4.1 Recipient address rejected: Access denied", "Diese Adresse gibt es dort nicht."), ("5.2.2 mailbox full", "Das Postfach ist voll."),
+    ("5.3.4 too big", "Die Mail ist zu groß."), ("5.7.1 blocked", "lässt diese Mail nicht zu"), ("", "hat die Mail abgelehnt"), ("rejected", "hat die Mail abgelehnt")])
+def test_ablehnung_in_worten(text, soll):
+    assert soll in handler._ablehnung_in_worten(text)
+
+
+def test_mail_an_mitarbeiter_fuehrt_zur_hilfe(monkeypatch):
+    import aussenadresse
+    import notification
+    monkeypatch.setattr(aussenadresse, "basis", lambda: "https://gw.firma.example")
+    da = []
+    monkeypatch.setattr(notification, "_graph_send", lambda to, subject, html, *a, **k: da.append(html) or True)
+    assert notification.send_user_cert_ready("a@firma.example", "CASTLE")
+    assert 'href="https://gw.firma.example/self/hilfe#echt"' in da[0]

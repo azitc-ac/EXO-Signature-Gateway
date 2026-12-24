@@ -251,7 +251,7 @@
       fetch('/auth/logout', { method: 'POST', credentials: 'include' })
         .catch(function(e) { console.error('[addin_compose:logout]', e); });
       _abmeldenZeigen();
-      document.getElementById('login-required').style.display = '';
+      showLoginRequired();
       if (_info) _info.abgemeldet();
       showStatus('Abgemeldet.', 'ok');
     }
@@ -333,7 +333,7 @@
           if (_markedSig) {
             // Abgeschotteter Rahmen (sandbox ohne Skripte) wie /self — Vorlagen
             // kommen auch aus importierten Paketen, Freitext-Bausteine sind rohes HTML.
-            sigVorschau(document.getElementById('preview'), d.preview_html || '');
+            sigVorschau(document.getElementById('preview'), d.preview_html || '', true);
             document.getElementById('btn-insert').disabled = false;
             // Kein automatisches Einfügen: Das übernimmt das Verfassen-Add-in über
             // den Signaturbereich. Hier wird nur auf Klick eingefügt.

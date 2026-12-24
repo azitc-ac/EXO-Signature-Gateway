@@ -56,7 +56,9 @@ function vorschauLinksNeuerTab(doc) {
   return n;
 }
 
-function sigVorschau(box, html) {
+/* `einpassen`: zu breite Signaturen verkleinern statt abschneiden. Für die schmalen Seiten der Mitarbeiter; im
+ * Editor bleibt die Größe echt, dort zeigt gerade das Überstehen, was auf dem Telefon geschieht. */
+function sigVorschau(box, html, einpassen) {
   if (!box) return;
   const rahmen = document.createElement('iframe');
   rahmen.setAttribute('sandbox', VORSCHAU_SANDBOX);
@@ -78,7 +80,12 @@ function sigVorschau(box, html) {
   const anpassen = () => {
     try {
       const doc = rahmen.contentDocument;
-      if (doc && doc.body) rahmen.style.height = (doc.body.scrollHeight + 8) + 'px';
+      if (doc && doc.body && einpassen) {
+        doc.body.style.zoom = 1;
+        const breit = doc.documentElement.scrollWidth, platz = doc.documentElement.clientWidth;
+        if (platz && breit > platz) doc.body.style.zoom = Math.max(0.5, platz / breit);
+      }
+      if (doc && doc.body) rahmen.style.height = (doc.body.getBoundingClientRect().height + 8) + 'px';
     } catch (e) {
       rahmen.style.height = '260px';   // Notmaß, falls der Zugriff scheitert
     }

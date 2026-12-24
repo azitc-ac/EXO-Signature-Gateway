@@ -428,6 +428,23 @@ def _betreff_aus(roh) -> str:
         return ""
 
 
+def _ablehnung_in_worten(text: str) -> str:
+    """Was die Ablehnung für den Absender heißt. Der genaue Text steht darunter für die IT."""
+    m = re.search(r"\b5\.(\d+)\.(\d+)", text or "")
+    k = (m.group(1), m.group(2)) if m else ("", "")
+    if k in (("1", "0"), ("1", "1"), ("1", "6"), ("1", "10"), ("4", "1")) or "user unknown" in (text or "").lower():
+        return "Diese Adresse gibt es dort nicht."
+    if k == ("2", "2"):
+        return "Das Postfach ist voll."
+    if k in (("2", "3"), ("3", "4")):
+        return "Die Mail ist zu groß."
+    if k == ("2", "1"):
+        return "Das Postfach nimmt keine Mails an."
+    if k[0] == "7":
+        return "Der Mailserver dort lässt diese Mail nicht zu."
+    return "Der Mailserver dort hat die Mail abgelehnt."
+
+
 def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
               override_body: str | None = None, abgelehnt: dict | None = None,
               grund: str = "Verschlüsseln hat nicht geklappt") -> None:
@@ -451,11 +468,15 @@ def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
         stats.increment("ndr_unterdrueckt")
         return
     if abgelehnt:
-        zeilen = "\n".join(f"  - {a}: {c} {t[:120]}" for a, (c, t) in abgelehnt.items())
-        body = ("Bei diesen Empfängern ist deine Mail NICHT angekommen, ihr Mailserver hat sie abgelehnt. "
-                "Alle übrigen haben sie bekommen.\n\n" + zeilen + "\n\n"
+        zeilen = "\n".join(f"  - {a}: {_ablehnung_in_worten(t)}" for a, (_c, t) in abgelehnt.items())
+        fuer_it = "\n".join(f"  {a}: {c} {t[:160]}" for a, (c, t) in abgelehnt.items())
+        _alle = {a.strip().lower() for a in (_mail_in_arbeit.get() or ("", []))[1]}
+        body = (("Deine Mail ist NICHT angekommen, der Mailserver des Empfängers hat sie abgelehnt.\n\n"
+                 if _alle and _alle <= {a.strip().lower() for a in abgelehnt} else
+                 "Bei diesen Empfängern ist deine Mail NICHT angekommen, ihr Mailserver hat sie abgelehnt. "
+                 "Alle übrigen haben sie bekommen.\n\n") + zeilen + "\n\n"
                 "Das kannst du tun: Prüfe die Adresse auf Tippfehler und sende die Mail noch einmal. Stimmt die "
-                "Adresse, gib diese Meldung an deine IT weiter.\n")
+                "Adresse, gib diese Meldung an deine IT weiter.\n\n\nFür die IT:\n" + fuer_it + "\n")
         subject = "Nicht angekommen: Empfänger abgelehnt"
     elif override_body:
         body = override_body

@@ -59,7 +59,7 @@ def test_verlauf_ohne_zugangsdaten(portal):
     portal_store.delete_message(t)
     r = c.get("/api/self/portal")
     (n,) = r.json()["nachrichten"]
-    assert [e["text"] for e in n["verlauf"]] == ["Bereitgestellt", "Benachrichtigung gescheitert", "Gelöscht"]
+    assert [e["text"] for e in n["verlauf"]] == ["Zum Lesen bereitgelegt", "Benachrichtigung gescheitert", "Gelöscht"]
     assert n["verlauf"][-1]["detail"] == "widerrufen" and n["beendet"]
     assert t not in r.text and "interner Pfad" not in r.text and "no-store" in r.headers["cache-control"]
 

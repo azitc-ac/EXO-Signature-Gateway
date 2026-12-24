@@ -72,8 +72,7 @@ var ExoInfo = (function () {
         z.appendChild(satz(o.satz, o.lage));
         teile.push(z);
       });
-      teile.push(knoten('div', 'exo-info-wert', 'Gateway heute: ' + d.gateway));
-      teile.push(knoten('div', 'exo-info-wert', 'Manifest laut Gateway: ' + (d.manifest || 'unbekannt')));
+      teile.push(knoten('div', 'exo-info-wert', 'Für die IT: Gateway ' + d.gateway + ', Manifest ' + (d.manifest || 'unbekannt')));
       teile.push(knoten('div', 'exo-info-klein', 'Das Manifest ist der Eintrag des Add-ins „' + d.addin
         + '“ in Microsoft 365. Es ändert sich selten und darf älter sein als das Gateway.'));
       teile.push(knoten('div', 'exo-info-klein', d.hinweis));

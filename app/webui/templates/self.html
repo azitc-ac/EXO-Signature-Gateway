@@ -135,7 +135,7 @@
   {% if request.query_params.get("von") == "verfassen" %}
   <p class="sub"><a href="/addin/compose" class="link">← zurück zum Einfügen der Signatur</a></p>
   {% endif %}
-  <p class="sub" id="wer">{{ gateway_name }}</p>
+  <p class="sub" id="wer"></p>
 
   <div id="lade" class="sub">Lädt…</div>
   <div id="fehler" class="hinweis err" hidden></div>
@@ -259,7 +259,7 @@
       <div class="karte">
         <h2>Vertraulich senden</h2>
         <p class="erklaer">Klick beim Schreiben in Outlook oben auf <b>„Verschlüsseln“</b>. Dann kann nur der Empfänger
-          die Mail lesen. Fehlt ihm der Schlüssel dafür, bekommt er stattdessen einen Link und einen Code.<br>
+          die Mail lesen. Kann er geschützte Mails nicht direkt öffnen, bekommt er stattdessen einen Link und einen Code.<br>
           <b>Der Betreff ist nicht geschützt.</b> Schreib dort nichts Vertrauliches hinein.
           <a href="/self/hilfe" target="_blank" rel="noopener" class="link">Ausführlich erklärt</a></p>
       </div>
@@ -269,7 +269,7 @@
         <div id="smime-laden" class="sub">Lädt…</div>
         <div id="smime-fehler" class="hinweis err" hidden></div>
         <div id="smime-rahmen" hidden>
-          <label class="schalter"><input type="checkbox" id="so-signieren"><span>Alle meine Mails signieren</span></label>
+          <label class="schalter"><input type="checkbox" id="so-signieren"><span>Alle meine Mails digital unterschreiben („Signieren“)</span></label>
           <div class="opt-erklaer">Jede Mail bekommt eine digitale Unterschrift. Sie zeigt, dass die Mail wirklich von dir ist. Mit deiner Grußformel hat sie nichts zu tun.</div>
           <div class="opt-erklaer" id="so-signieren-fest" hidden>Das hat deine IT festgelegt.</div>
           <div class="opt-meldung" id="so-signieren-m"></div>
@@ -281,14 +281,14 @@
           <div class="opt-meldung" id="so-hinweise-m"></div>
           <details class="mehr"><summary>Mehr</summary>
           <label class="schalter"><input type="checkbox" id="so-zertifikatshinweis"><span>Anzeigen, bei wem Verschlüsseln klappt</span></label>
-          <div class="opt-erklaer">Zeigt beim Schreiben, für welche Empfänger der Schlüssel (das Zertifikat) da ist.</div>
+          <div class="opt-erklaer">Zeigt beim Schreiben, wer geschützte Mails direkt öffnen kann.</div>
           <div class="opt-erklaer" id="so-zertifikatshinweis-fest" hidden>Das hat deine IT festgelegt.</div>
           <div class="opt-meldung" id="so-zertifikatshinweis-m"></div>
-          <label class="schalter"><input type="checkbox" id="so-hinweis_art"><span>Hinweis „Wird signiert/verschlüsselt gesendet“ einblenden</span></label>
-          <div class="opt-erklaer">Zeigt oberhalb der Mail, wie sie gesendet wird.</div>
+          <label class="schalter"><input type="checkbox" id="so-hinweis_art"><span>Hinweis „Wird signiert/verschlüsselt gesendet“ über der Mail zeigen</span></label>
+          <div class="opt-erklaer">„Signiert“ heißt digital unterschrieben, „verschlüsselt“ heißt: nur der Empfänger kann sie lesen.</div>
           <div class="opt-meldung" id="so-hinweis_art-m"></div>
-          <label class="schalter"><input type="checkbox" id="so-hinweis_ohne"><span>Hinweis „Wird ohne S/MIME gesendet“ einblenden</span></label>
-          <div class="opt-erklaer">Zeigt oberhalb der Mail, dass sie weder signiert noch verschlüsselt wird.</div>
+          <label class="schalter"><input type="checkbox" id="so-hinweis_ohne"><span>Hinweis „Wird ohne S/MIME gesendet“ über der Mail zeigen</span></label>
+          <div class="opt-erklaer">Das ist eine ganz normale Mail: nicht digital unterschrieben und nicht geschützt.</div>
           <div class="opt-meldung" id="so-hinweis_ohne-m"></div>
           </details>
         </div>
@@ -299,9 +299,9 @@
     <section id="p-min" role="tabpanel" aria-labelledby="r-min" hidden>
       <div class="karte">
         <h2>Antwort-Signatur</h2>
-        <p class="erklaer">Ab deiner 2. eigenen Mail im selben Verlauf steht statt der vollen Signatur
-          diese – die volle steht dann ja schon weiter unten im Verlauf.<span id="min-keine-hinweis"> Bei „— keine —“ hängt das
-          Gateway an solche Antworten nichts an, und du schreibst deinen Gruß selbst.</span></p>
+        <p class="erklaer">Schreibst du mit jemandem hin und her, steht unter deiner ersten Mail die volle Signatur.
+          Ab der zweiten steht dort nur noch diese hier, die volle steht ja schon weiter unten.<span id="min-keine-hinweis"> Bei „— keine —“ kommt
+          unter solche Antworten nichts, und du schreibst deinen Gruß selbst.</span></p>
         <div id="min-block">
           <label for="min-sel">Antwort-Signatur</label>
           <select id="min-sel"></select>
@@ -310,7 +310,7 @@
       </div>
       <div class="karte">
         <h2>Vorschau</h2>
-        <p class="sub" style="margin-top:-6px">So sieht deine Antwort in einem laufenden Verlauf aus – der Text ist nur ein Beispiel.</p>
+        <p class="sub" style="margin-top:-6px">So sieht deine zweite Mail an dieselbe Person aus – der Text ist nur ein Beispiel.</p>
         <div class="vorschau">
           <div class="mail-kopf">An: Erika Mustermann · Betreff: AW: AW: Beispiel</div>
           <div class="muster" aria-hidden="true">
@@ -331,7 +331,7 @@
     </section>
 
     <!-- ── Portal: eigene Nachrichten (nur, wenn es welche gibt) ── -->
-    <details class="karte" id="portal-karte" hidden>
+    <details class="karte" id="portal-karte" style="margin-top:16px" hidden>
       <summary><h2 style="display:inline">Meine geschützten Nachrichten</h2> <span class="sub" id="portal-anzahl"></span></summary>
       <p class="erklaer" style="margin-top:10px">Nachrichten, die der Empfänger über einen Link mit Code gelesen hat oder noch lesen kann.
         Hier siehst du, was aus ihnen geworden ist.</p>
@@ -339,7 +339,7 @@
     </details>
   </div>
 
-  <p class="fuss">{{ gateway_name }} · <a href="/self/hilfe" target="_blank" rel="noopener">Hilfe</a> · <a href="#" id="abmelden">Abmelden</a></p>
+  <p class="fuss"><a href="/self/hilfe" target="_blank" rel="noopener">Hilfe: Was bedeutet das alles?</a> · <a href="#" id="abmelden">Abmelden</a></p>
 </div>
 
 {% if im_teams %}
@@ -553,7 +553,7 @@ function keineSig(text) {
         ? 'Von deiner Organisation festgelegt: ' + (ctx.fest[slot] || 'keine') : '';
     });
     el('min-block').hidden = !w.min && istFest('min');
-    if (istFest('sig')) el('sig-speichern').hidden = true;
+    if (istFest('sig') || !w.sig) el('sig-speichern').hidden = true;      // nichts zu wählen, nur Ansicht
     if (istFest('min')) el('min-speichern').hidden = true;
     // Weder wählbar noch festgeschrieben, aber eine Antwort-Signatur wirkt
     // (Standard/Gruppe): Reiter als reine Ansicht — ohne Auswahl und Knopf,
@@ -571,20 +571,15 @@ function keineSig(text) {
     el('abw-mit-sig').hidden = !ctx.oof_mit_signatur;
     gespeichert.sig = el('sig-sel').value;
     gespeichert.min = el('min-sel').value;
-    // Reiter: Abwesenheit, solange die Funktion „Zentrale Abwesenheiten" an ist;
-    // Signatur und Antwort-Signatur, wenn der Nutzer sie wählen darf. Bliebe
-    // sonst nichts übrig, zeigt der Signatur-Reiter die zugewiesene zur Ansicht.
+    // Reiter: Abwesenheit, solange die Funktion „Zentrale Abwesenheiten" an ist; Signatur immer, sonst zur
+    // Ansicht; Antwort-Signatur, wenn der Nutzer sie wählen darf oder eine zugewiesen ist.
     // Die S/MIME-Optionen laden im Hintergrund: Die übrigen Reiter stehen sofort, der S/MIME-Reiter kommt
     // dazu, sobald sie da sind (unten). Sonst bliebe der Inhalt bis zur Antwort ohne gewählten Reiter.
     portalLaden();
     var smimeLaden = smimeOptionenLaden();
     var sichtbar = { abw: ctx.abwesenheit_aktiv !== false,
-                     sig: !!w.sig || istFest('sig'),
+                     sig: true,              // auch zur Ansicht: Jeder will sehen, was unter seinen Mails steht
                      min: !!w.min || istFest('min') || minNurAnsicht };
-    // Ohne Abwesenheit und ohne wählbare Antwort-Signatur zeigt der Signatur-
-    // Reiter die zugewiesene zur Ansicht (eine reine Ansicht der Antwort zählt
-    // dafür nicht).
-    if (!sichtbar.abw && !w.min && !istFest('min')) sichtbar.sig = true;
     sichtbar.smime = false;
     REITER.forEach(function (r) { el('r-' + r).hidden = !sichtbar[r]; });
     var anzahl = REITER.filter(function (r) { return sichtbar[r]; }).length;
@@ -748,7 +743,12 @@ function keineSig(text) {
       var ol = knoten('ol');
       n.verlauf.forEach(function (v) { ol.appendChild(knoten('li', v.zeit + ' – ' + v.text + (v.detail ? ' (' + v.detail + ')' : ''))); });
       if (!n.verlauf.length) ol = knoten('p', 'Für diese Nachricht ist kein Verlauf erfasst.', 'sub');
-      e.appendChild(ol);
+      e.appendChild(knoten('p', (n.gelesen ? 'Gelesen am ' + n.gelesen_am + '.' : 'Noch nicht gelesen.')
+        + (n.beantwortet ? ' Beantwortet am ' + n.beantwortet_am + ', die Antwort liegt in deinem Posteingang.' : '')));
+      var mehr = knoten('details');
+      mehr.appendChild(knoten('summary', 'Alle Einzelheiten', 'sub'));
+      mehr.appendChild(ol);
+      e.appendChild(mehr);
       return e;
     }));
     el('portal-karte').hidden = false;
@@ -871,8 +871,8 @@ function keineSig(text) {
           + (ctx.oof_mit_signatur ? (d.sig_html || '') : '')
           + (ctx.oof_mit_banner ? (d.banner_html || '') : '')
           + (ctx.oof_mit_disclaimer ? (d.disclaimer_html || '') : '');
-        if (oofHtml) sigVorschau(el('vorschau'), oofHtml);
-        else if ((ctx.ooo || {}).text) sigVorschau(el('vorschau'), ctx.ooo.text);
+        if (oofHtml) sigVorschau(el('vorschau'), oofHtml, true);
+        else if ((ctx.ooo || {}).text) sigVorschau(el('vorschau'), ctx.ooo.text, true);
         else if ('text' in (ctx.ooo || {})) el('vorschau').replaceChildren(keineSig('Noch kein Antworttext hinterlegt.'));
         else el('vorschau').replaceChildren(keineSig('Es gilt der Text, der in Outlook unter „Automatische Antworten“ steht.'));
         // Nichts zu senden: vorher sagen, nicht erst beim Speichern.
@@ -884,7 +884,7 @@ function keineSig(text) {
         var neu = d.neu || {}, antwort = d.antwort || {};
         letzteAntwort = antwort;
         // Grund als Text, nie als HTML (eigenständige Seite ohne esc()).
-        if (neu.html) sigVorschau(el('sig-vorschau'), neu.html);
+        if (neu.html) sigVorschau(el('sig-vorschau'), neu.html, true);
         else el('sig-vorschau').replaceChildren(keineSig(neu.grund_text || 'Keine Signatur.'));
         var minBox = el('min-vorschau');
         minBox.replaceChildren();
@@ -893,7 +893,7 @@ function keineSig(text) {
         if (antwort.html) {
           var minRahmen = document.createElement('div');
           minBox.appendChild(minRahmen);
-          sigVorschau(minRahmen, antwort.html);
+          sigVorschau(minRahmen, antwort.html, true);
         }
       } catch (e) { /* Vorschau ist unkritisch */ }
     }, 250);

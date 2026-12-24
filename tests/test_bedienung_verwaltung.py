@@ -317,3 +317,13 @@ def test_portal_code_mit_leerzeichen_und_rueckfrage_beim_neuladen(browser):  # n
     pg.fill("#reply-text", "Liebe Frau")
     assert pg.evaluate(pruef) is True
     pg.close()
+
+
+def test_schmale_vorschau_schneidet_nichts_ab(seite):  # noqa: F811
+    pg = seite("/template", breite=1280)
+    masse = pg.evaluate("""async () => { const mess = async ein => { const b = document.createElement('div'); b.style.width = '300px'; document.body.appendChild(b);
+        sigVorschau(b, '<table style="width:600px"><tr><td>Breit</td></tr></table>', ein); await new Promise(r => setTimeout(r, 900));
+        const d = b.querySelector('iframe').contentDocument; const t = d.querySelector('table').getBoundingClientRect(); b.remove(); return t.right; };
+        return [await mess(true), await mess(undefined)]; }""")
+    assert masse[0] <= 301 and masse[1] >= 600, masse
+    pg.context.close()

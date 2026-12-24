@@ -101,14 +101,14 @@
 </head>
 <body>
 <div class="card">
-  <div class="logo">{{ firma or 'EXO Signature Gateway' }}</div>
-  <h1>Zertifikat hochladen</h1>
+  <div class="logo">{{ firma or 'Deine IT' }}</div>
+  <h1>Datei für deine digitale Unterschrift hochladen</h1>
   <div class="email-badge">{{ email }}</div>
-  <p class="erklaerung">Mit dieser Datei werden deine Mails digital unterschrieben. Du hast sie von deiner IT oder von der Ausgabestelle bekommen.</p>
+  <p class="erklaerung">Mit dieser Datei (sie heißt auch „Zertifikat“) werden deine Mails digital unterschrieben. Du hast sie von deiner IT bekommen oder auf der Seite heruntergeladen, die in der Mail genannt ist.</p>
 
   {% if current_cert %}
   <div class="cert-info">
-    <span class="label">Aktuelles Zertifikat: </span>
+    <span class="label">Bisher hinterlegt: </span>
     <span class="value">{{ current_cert.get("subject", "–") }}</span><br>
     <span class="label">Gültig bis: </span>
     {% if current_cert.get("expired") %}
@@ -122,13 +122,13 @@
   {% endif %}
 
   <div id="form-area">
-    <label for="p12-file">Zertifikatsdatei (Endung .p12 oder .pfx)</label>
+    <label for="p12-file">Die Datei, sie endet auf .p12 oder .pfx</label>
     <input type="file" id="p12-file" accept=".p12,.pfx">
 
-    <label for="p12-password">Passwort (falls vergeben)</label>
+    <label for="p12-password">Passwort der Datei, falls sie eines hat</label>
     <input type="password" id="p12-password" onkeydown="if(event.key==='Enter')doUpload()" placeholder="leer lassen, wenn es keines gibt">
 
-    <button class="btn" id="upload-btn" onclick="doUpload()">Zertifikat hochladen</button>
+    <button class="btn" id="upload-btn" onclick="doUpload()">Datei hochladen</button>
   </div>
 
   <div id="result" class="alert"></div>
@@ -176,13 +176,13 @@ async function doUpload() {
       result.className = 'alert error';
       result.textContent = 'Fehler: ' + (d.detail || 'Unbekannt');
       btn.disabled = false;
-      btn.textContent = 'Zertifikat hochladen';
+      btn.textContent = 'Datei hochladen';
     }
   } catch (e) {
     result.className = 'alert error';
     result.textContent = 'Netzwerkfehler: ' + e.message;
     btn.disabled = false;
-    btn.textContent = 'Zertifikat hochladen';
+    btn.textContent = 'Datei hochladen';
   }
   result.style.display = 'block';
 }

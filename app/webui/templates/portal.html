@@ -85,12 +85,12 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Se
   <span class="lock">🔒</span>
   {% endif %}
   <div>
-    <div class="title">{{ brand_name }} — Verschlüsselte Nachricht</div>
-    <div class="subtitle">Verschlüsselt gespeichert · wird erst in Ihrem Browser entschlüsselt</div>
+    <div class="title">{% if firma %}{{ firma }} — {% endif %}Geschützte Nachricht</div>
+    <div class="subtitle">Verschlüsselt gespeichert, wird erst in Ihrem Browser lesbar</div>
   </div>
 </div>
 <div class="wrap">
-  <div id="loading"><div class="spinner"></div><p style="margin-top:14px;color:var(--muted)">Entschlüsselung läuft…</p></div>
+  <div id="loading"><div class="spinner"></div><p style="margin-top:14px;color:var(--muted)">Die Nachricht wird geöffnet…</p></div>
   <div id="err" style="display:none"></div>
   <div id="otp-screen" style="display:none">
     <div class="card" style="padding:28px 24px;text-align:center">
@@ -99,8 +99,8 @@ body { background: var(--bg); color: var(--text); font-family: -apple-system, Se
       {# Vor dem Code nur der Name aus den Einstellungen: Die Absenderadresse steht in der Nachricht, und die gibt der
          Server erst danach heraus. #}
       <p id="otp-absender" style="font-size:14px;color:var(--text);margin-bottom:8px">
-        {% if firma %}<strong>{{ firma }}</strong> hat Ihnen eine verschlüsselte Nachricht geschickt.
-        {% else %}Ihnen wurde über <strong>{{ brand_name }}</strong> eine verschlüsselte Nachricht geschickt. Den Absender nennt die E-Mail, aus der Sie diesen Link haben.{% endif %}
+        {% if firma %}<strong>{{ firma }}</strong> hat Ihnen eine geschützte Nachricht geschickt. Von wem genau, steht in der E-Mail mit diesem Link.
+        {% else %}Hier liegt eine geschützte Nachricht für Sie. Von wem sie ist, steht in der E-Mail mit diesem Link.{% endif %} Unsicher? Rufen Sie dort an, unter einer Nummer, die Sie schon kennen.
       </p>
       <p style="font-size:14px;color:var(--muted);margin-bottom:18px">
         Zum Schutz dieser Nachricht senden wir Ihnen einen Zugangscode an
@@ -376,7 +376,7 @@ async function loadMessage(){
     var plain;
     try {
       plain = await crypto.subtle.decrypt({name:'AES-GCM', iv:nonce}, cryptoKey, ct);
-    } catch(e){ console.error('[portal:366]', e); showErr('Entschlüsselung fehlgeschlagen — möglicherweise falscher Schlüssel.'); return; }
+    } catch(e){ console.error('[portal:366]', e); showErr('Die Nachricht ließ sich nicht öffnen. Bitte klicken Sie in der E-Mail auf „Nachricht öffnen“ oder kopieren Sie den ganzen Link.'); return; }
 
     var payload = JSON.parse(new TextDecoder().decode(plain));
 

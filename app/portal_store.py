@@ -199,13 +199,13 @@ def create_message(
 
 
 EREIGNISSE = {
-    "bereitgestellt": "Bereitgestellt",
+    "bereitgestellt": "Zum Lesen bereitgelegt",
     "benachrichtigt": "Empfänger benachrichtigt",
     "benachrichtigung_fehler": "Benachrichtigung gescheitert",
     "code_angefordert": "Zugangscode angefordert",
     "code_richtig": "Zugangscode eingegeben",
     "code_falsch": "Falscher Zugangscode",
-    "abgerufen": "Abgerufen",
+    "abgerufen": "Seite mit der Nachricht geöffnet",
     "gelesen": "Zum ersten Mal gelesen",
     "beantwortet": "Beantwortet",
     "antwort_fehler": "Versand der Antwort gescheitert",
