@@ -119,3 +119,147 @@ def test_escape_schliesst_neue_vorlage(seite):  # noqa: F811
     pg.keyboard.press("Escape")
     assert not pg.is_visible("#neu-modal")
     pg.context.close()
+
+
+@pytest.fixture
+def geraete(tmp_path, monkeypatch):
+    import relay_hosts
+    monkeypatch.setattr(relay_hosts, "DB_PATH", tmp_path / "relay_hosts.db")
+    return relay_hosts
+
+
+@pytest.mark.parametrize("bereiche, minuten, geht", [
+    (["10.1.0.0/16"], 15, True), (["192.0.2.10-192.0.2.20"], "120", True), (["fd00::/48"], 1, True), (["quatsch"], 15, False),
+    (["10.1.0.0/16", "quatsch"], 15, False), (["0.0.0.0/0"], 15, False), (["::/0"], 15, False), (["0.0.0.0-255.255.255.255"], 15, False),
+    (["10.1.0.0/16"], 500, False), (["10.1.0.0/16"], 0, False)])
+def test_lernmodus_nimmt_nur_brauchbares(klient, geraete, monkeypatch, bereiche, minuten, geht):
+    da = []
+    monkeypatch.setattr(settings_store, "update", lambda d: da.append(d))
+    r = klient.post("/api/relay/lernmodus", json={"start": True, "bereiche": bereiche, "minuten": minuten})
+    assert (r.status_code == 200) is geht, r.text
+    assert bool(da) is geht and (geht or r.json()["error"])
+
+
+def test_geloeschtes_geraet_wird_nicht_wieder_angelegt(klient, geraete):
+    r = klient.post("/api/relay/geraet", json={"ip": "10.1.1.9", "gesperrt": True, "bestehend": True})
+    assert r.status_code == 409 and geraete.host("10.1.1.9") is None
+
+
+def test_geraeteliste_schickt_nur_geaendertes(seite):  # noqa: F811
+    pg = seite("/relay", breite=1280)
+    da = []
+    pg.route("**/api/relay/geraet", lambda r: (da.append(r.request.post_data_json), r.fulfill(json={"ok": True})))
+    pg.evaluate("""() => { const g = (ip, n) => ({ip: ip, kommentar: n, ansprechpartner: '', extern: 1, gesperrt: 0, gateway: 0, statistik: {}});
+        document.getElementById('geraete-body').innerHTML = '';
+        zeichneGeraete([g('10.1.1.20', 'Warenwirtschaft'), g('10.1.1.21', 'Scanner')]); }""")
+    pg.evaluate("""async () => { const z = document.querySelector("tr[data-relay-ip='10.1.1.21'] input"); z.value = 'Scanner 2';
+        window.laden = () => {}; await geraeteSpeichern(); }""")
+    assert da == [{"ip": "10.1.1.21", "bestehend": True, "kommentar": "Scanner 2"}]
+    pg.context.close()
+
+
+# ── Gruppen umbenennen, zwei Fenster ──
+
+@pytest.fixture
+def speicher(monkeypatch):
+    import copy
+    werte = {"INTERNAL_GROUPS": {"Vertrieb": ["k1"], "Rat": ["k2"]}, "DYNAMIC_GROUPS": {}, "GROUP_VARS": {}, "MAILBOX_CONFIG": {},
+             "CUSTOM_POLICIES": [{"condition_type": "group", "group_name": "Vertrieb", "vorlagen": {"sig": "Marketing"}},
+                                 {"condition_type": "group", "group_name": "Rat", "vorlagen": {"disclaimer": ""}}],
+             "BANNER_CAMPAIGNS": [{"id": "1", "name": "Messe", "group": "Vertrieb"}, {"id": "2", "name": "Alle", "group": ""}],
+             "NOTBETRIEB_REGELN": [{"ziel": "gruppe:Vertrieb", "mail": 5}, {"ziel": "postfach:Vertrieb", "mail": 1}],
+             "SELF_TEMPLATE_GROUPS": ["Vertrieb", "Rat"]}
+    echt = settings_store.get
+    monkeypatch.setattr(settings_store, "get", lambda k, *a: copy.deepcopy(werte[k]) if k in werte else echt(k, *a))
+    monkeypatch.setattr(settings_store, "update", werte.update)
+    return werte
+
+
+def _gruppen_speichern(klient, gruppen_, **mehr):
+    return klient.post("/api/settings/internal-groups/save", json={"groups": gruppen_, "group_vars": {}, "dynamic": {}, **mehr})
+
+
+def test_umbenannte_gruppe_behaelt_regel_kampagne_und_freigabe(klient, speicher):
+    r = _gruppen_speichern(klient, {"Vertrieb DACH": ["k1"], "Rat": ["k2"]}, umbenannt={"Vertrieb": "Vertrieb DACH"})
+    assert r.json() == {"ok": True, "regeln_geaendert": True}
+    assert [p["group_name"] for p in speicher["CUSTOM_POLICIES"]] == ["Vertrieb DACH", "Rat"]
+    assert [c["group"] for c in speicher["BANNER_CAMPAIGNS"]] == ["Vertrieb DACH", ""]
+    assert [n["ziel"] for n in speicher["NOTBETRIEB_REGELN"]] == ["gruppe:Vertrieb DACH", "postfach:Vertrieb"]
+    assert speicher["SELF_TEMPLATE_GROUPS"] == ["Vertrieb DACH", "Rat"]
+
+
+def test_getauschte_namen_und_unfug(klient, speicher):
+    _gruppen_speichern(klient, {"Rat": ["k1"], "Vertrieb": ["k2"]}, umbenannt={"Vertrieb": "Rat", "Rat": "Vertrieb"})
+    assert [p["group_name"] for p in speicher["CUSTOM_POLICIES"]] == ["Rat", "Vertrieb"]
+    for unfug in ({"Rat": "gibt es nicht"}, {"Rat": 7}, ["x"], None):
+        assert _gruppen_speichern(klient, {"Rat": ["k1"], "Vertrieb": ["k2"]}, umbenannt=unfug).json() == {"ok": True, "regeln_geaendert": False}
+
+
+def test_seite_meldet_das_umbenennen(seite):  # noqa: F811
+    pg = seite("/mailboxes", breite=1280)
+    pg.wait_for_function("() => typeof renameGroup === 'function'")
+    da = []
+    pg.route("**/api/settings/internal-groups/save", lambda r: (da.append(r.request.post_data_json), r.fulfill(json={"ok": True, "regeln_geaendert": True})))
+    pg.evaluate("""async () => { _groups = {Alt: []}; _gruppenStand = null; _renderGroupsTable();
+        const um = (a, n) => { const i = document.querySelector('input[data-orig="' + a + '"]'); i.value = n; renameGroup(i); };
+        um('Alt', 'Mitte'); um('Mitte', 'Neu'); await saveGroups(); }""")
+    assert da[0]["umbenannt"] == {"Alt": "Neu"} and da[0]["groups"] == {"Neu": []}
+    pg.context.close()
+
+
+def test_vorgaben_aus_zwei_fenstern_bleiben_beide(seite):  # noqa: F811
+    pg = seite("/mailboxes", breite=1280)
+    pg.wait_for_function("() => typeof savePolicies === 'function' && document.getElementById('policy-min-tpl')")
+    da = []
+    pg.route("**/settings", lambda r: (da.append(r.request.post_data_json), r.fulfill(json={"ok": True})) if r.request.method == "POST" else r.continue_())
+    pg.route("**/api/settings/template-policies", lambda r: r.fulfill(json={"sig": "default", "min": "ausfenster1", "addin": "*"}))
+    pg.evaluate("""async () => { const s = document.getElementById('policy-banner-tpl'); s.add(new Option('B', 'MeinBanner'));
+        _vorgabenBeimLaden = _vorgabenLesen(); s.value = 'MeinBanner'; await savePolicies(); }""")
+    assert da[0]["TEMPLATE_POLICIES"] == {"sig": "default", "min": "ausfenster1", "addin": "*", "banner": "MeinBanner"}
+    pg.context.close()
+
+
+@pytest.mark.parametrize("ja", [True, False])
+def test_regeln_aus_zwei_fenstern_fragen_nach(seite, ja):  # noqa: F811
+    pg = seite("/mailboxes", breite=1280)
+    pg.wait_for_function("() => typeof saveCustomPolicies === 'function'")
+    da = []
+    pg.route("**/api/settings/custom-policies", lambda r: r.fulfill(json=[{"group_name": "Neu", "vorlagen": {}}]))
+    pg.route("**/api/settings/custom-policies/save", lambda r: (da.append(1), r.fulfill(json={"ok": True, "regeln": []})))
+    fragen = pg.evaluate("""async ja => { const f = []; window.confirm = t => { f.push(t); return ja; };
+        _regelnStand = '[]'; await saveCustomPolicies(); return f; }""", ja)
+    assert len(fragen) == 1 and "inzwischen an anderer Stelle" in fragen[0] and len(da) == (1 if ja else 0)
+    pg.context.close()
+
+
+@pytest.mark.parametrize("portal", [True, False])
+def test_hilfe_verspricht_den_link_nur_mit_portal(klient, monkeypatch, portal):
+    echt = settings_store.get
+    monkeypatch.setattr(settings_store, "get", lambda k, *a: portal if k == "SECURE_PORTAL_ENABLED" else echt(k, *a))
+    text = klient.get("/self/hilfe").text
+    assert ("einen Link und einen Code" in text) is portal and ("geht die Mail nicht hinaus" in text) is not portal
+
+
+def test_verwaiste_bezuege_sind_eine_aufgabe(speicher):
+    import abnahme
+    assert abnahme._gruppen_bezuege()["zustand"] == abnahme.OK
+    speicher["INTERNAL_GROUPS"] = {"Rat": ["k2"]}
+    p = abnahme._gruppen_bezuege()
+    assert p["zustand"] == abnahme.OFFEN and p["befund"].count("Vertrieb") == 3 and "Messe" in p["befund"] and "Rat" not in p["befund"]
+    speicher["BANNER_CAMPAIGNS"][0]["end"] = "2020-01-01T00:00"
+    assert "Messe" not in abnahme._gruppen_bezuege()["befund"]
+
+
+def test_loeschen_einer_gruppe_nennt_die_folgen(seite):  # noqa: F811
+    pg = seite("/mailboxes", breite=1280)
+    pg.wait_for_function("() => typeof removeGroup === 'function'")
+    pg.route("**/api/campaigns", lambda r: r.fulfill(json={"ok": True, "campaigns": [{"name": "Messe", "group": "Alt"}, {"name": "Andere", "group": ""}]}))
+    pg.evaluate("""() => { window._fragen = []; window.confirm = t => { _fragen.push(t); return false; };
+        _groups = {Alt: []}; _customPolicies = [{group_name: 'Alt', vorlagen: {}}]; _renderGroupsTable();
+        document.querySelectorAll('details').forEach(d => d.open = true); }""")
+    pg.locator("#gruppen-karte button[data-group='Alt']", has_text="✕").click()
+    pg.wait_for_function("() => _fragen.length === 1")
+    frage = pg.evaluate("() => _fragen[0]")
+    assert "Messe" in frage and "Andere" not in frage and "Gruppen-Regel" in frage
+    assert pg.evaluate("() => 'Alt' in _groups") and pg.locator("#gruppen-karte button[data-group='Alt']", has_text="✕").is_enabled()
+    pg.context.close()

@@ -129,11 +129,18 @@ async def api_save_internal_groups(request: Request, user=Depends(_require_admin
     if dyn != vorher:
         wer = user if isinstance(user, str) else "Verwaltung"
         _dg.grund_vormerken(f"Regel gespeichert von {wer}")
+    # Umbenannte Gruppen: Regeln, Kampagnen, Fenster des Ausfallschutzes und Freigaben nennen sie beim Namen.
+    # In EINEM Speichervorgang, sonst gälte dazwischen die Vorgabe für alle.
+    karte = {a: n for a, n in (data.get("umbenannt") or {}).items() if isinstance(n, str) and n in groups and a != n} \
+        if isinstance(data.get("umbenannt"), dict) else {}
+    if karte:
+        aenderung.update(gruppen.umbenannt_nachziehen(karte))
+        log.info("Gruppen umbenannt: %s", ", ".join(f"{a} → {n}" for a, n in karte.items()))
     settings_store.update(aenderung)
     # Gleich neu rechnen: Änderungen der Mitglieder stehen sofort im Audit, mit
     # dem Grund von oben — nicht erst bei der nächsten Mail.
     gruppen.interne_gruppen()
-    return JSONResponse({"ok": True})
+    return JSONResponse({"ok": True, "regeln_geaendert": "CUSTOM_POLICIES" in aenderung})
 
 
 @router.get("/api/gruppen/dynamisch")

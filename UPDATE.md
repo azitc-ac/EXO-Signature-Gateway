@@ -9,7 +9,8 @@
 - Im Kanal *Stabil* lässt sich gezielt eine neuere Version wählen. Läuft eine
   Beta, geht es damit auch zurück auf die letzte stabile Version. Die
   Einstellungen bleiben unverändert; erstelle vorher ein Backup.
-- Der Container wird neu gebaut und gestartet; laufende SMTP-Verbindungen brechen
+- Der Update-Dienst lädt das fertige, signierte Abbild der neuen Version und startet den
+  Container damit neu. Nur wenn es kein Abbild gibt, baut er es selbst; laufende SMTP-Verbindungen brechen
   dabei kurz ab (wenige Sekunden). Exchange Online stellt solche Mails erneut zu
   — kein Datenverlust.
 - Danach prüft der Update-Dienst bis zu drei Minuten lang, ob die neue Version
@@ -31,7 +32,8 @@ Update-Dienst**).
 Ebenfalls unter **Einstellungen → Betrieb**:
 
 - **Backup erstellen** — umfasst Einstellungen, Signaturvorlagen (samt
-  Baukasten-Daten) und Zertifikate.
+  Baukasten-Daten), S/MIME-Zertifikate mit ihren privaten Schlüsseln, Protokolle und
+  wartende Mails, nicht aber das TLS-Zertifikat. Vergib ein Passwort.
 - **Backup wiederherstellen** — vollständig oder selektiv (einzelne Vorlagen).
 
 Ein Backup über die Kommandozeile ist nicht nötig.

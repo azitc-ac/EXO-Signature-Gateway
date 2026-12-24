@@ -5,6 +5,19 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.163 — 2026-12-24 — Umbenannte Gruppen behalten Regel und Kampagne
+
+- **Postfächer → Gruppen und Regeln:** Benanntest du eine Gruppe um und speichertest nur die Gruppen, verloren ihre Gruppen-Regel, ihre Kampagnen, die Zeitfenster des Ausfallschutzes und die Freigabe zur Selbstbedienung die Zuordnung. Für die Mitglieder galten dann die Vorgaben für alle. Alle vier folgen jetzt dem neuen Namen. Beim Löschen einer Gruppe steht dabei, welche Regel und welche Kampagnen dann nicht mehr wirken.
+- **Neue Aufgabe:** Nennt eine Regel oder Kampagne eine Gruppe, die es nicht gibt, meldet das Gateway es.
+- **Zwei Fenster:** Bei den Vorgaben für alle speichert die Seite nur, was du geändert hast. Wurden Gruppen oder Gruppen-Regeln inzwischen an anderer Stelle geändert, fragt sie nach. Dasselbe gilt für die Geräteliste des SMTP-Relays: Ein älteres Fenster schreibt keine alten Werte mehr zurück.
+- **Gruppen:** Aktivierte Postfächer lassen sich aufnehmen, auch wenn ihre Signatur noch nicht eingeschaltet ist.
+- **Signaturen → Vorschau:** Hängt das Gateway wegen einer Gruppen-Regel oder einer Wahl am Postfach kein Banner oder keinen Disclaimer an, steht das dabei.
+- **SMTP-Relay → Lernmodus:** Er nimmt nur noch gültige Bereiche bis zur Größe /8 und 1 bis 120 Minuten an.
+- **Benachrichtigungen:** Lässt sich die Verteilerliste nicht anlegen, nennt die Seite den Grund.
+- **Hilfeseite für Mitarbeiter:** Sie verspricht Empfängern ohne Schlüssel den Link mit Code nur, wenn das Nachrichtenportal eingeschaltet ist.
+
+**Zu tun:** Hast du früher eine Gruppe umbenannt, zeigt dir eine Aufgabe oben rechts, welche Regel, Kampagne oder Zeitfenster noch den alten Namen trägt. Wähle dort die richtige Gruppe aus.
+
 ## v1.17.162 — 2026-12-24 — Zugriff der App: fehlenden Eintrag in Exchange selbst anlegen
 
 - **Einrichtung → Zugriff der App:** Damit die App Postfächer mit Copilot- oder Defender-Lizenz erreicht, muss Exchange sie als Dienstprinzipal kennen. Diesen Eintrag legte bisher nur die Einrichtung von Graph++ an, sonst blieb die Aufgabe „Exchange kennt die App noch nicht“ offen. „Jetzt abgleichen“ legt ihn jetzt an. Rechte gibt der Eintrag allein keine; die Rollen gelten wie bisher nur für die Postfächer des Gateways.

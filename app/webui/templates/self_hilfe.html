@@ -49,8 +49,13 @@
       <li>Klick oben auf <b>„Verschlüsseln“</b>. Siehst du den Knopf nicht, frag deine IT.</li>
       <li>Senden.</li>
     </ol>
+    {% if portal %}
     <p>Nur der Empfänger kann sie dann lesen. Fehlt ihm der Schlüssel dafür, bekommt er einen Link und einen Code
       und liest die Nachricht im Browser. Er braucht kein Konto und muss nichts installieren.</p>
+    {% else %}
+    <p>Nur der Empfänger kann sie dann lesen. Fehlt ihm der Schlüssel dafür, geht die Mail nicht hinaus, und du bekommst
+      eine Nachricht. Frag dann deine IT, wie du ihm die Unterlagen sicher schicken kannst.</p>
+    {% endif %}
     <p class="achtung"><b>Der Betreff ist nicht geschützt.</b> Schreib „Unterlagen“, nicht „Gehalt von Frau Muster“.</p>
     <p>Klappt das Verschlüsseln nicht, geht die Mail nicht ungeschützt hinaus. Du bekommst dann eine Nachricht mit dem
       Betreff „Nicht angekommen: …“.</p>

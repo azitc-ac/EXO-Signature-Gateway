@@ -1158,6 +1158,7 @@ async def api_setup_notification_dg(request: Request, user: str = Depends(_requi
         "email": result.get("email", ""),
         "fehler": result.get("fehler", 0),
         "output": result.get("output", ""),
+        "error": "" if result.get("ok") else (result.get("output") or "Exchange hat die Liste nicht angenommen."),
     })
 
 

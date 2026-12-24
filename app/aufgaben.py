@@ -77,6 +77,8 @@ AUFGABEN: tuple[Aufgabe, ...] = (
     # Öffnet den Zustimmungsdialog aus base.html — auf jeder Seite.
     Aufgabe("addin-bereitstellen", "Verfassen-Add-in im Admin Center bereitstellen",
             abnahme._addin_bereitgestellt, "/setup#step-addin", seit="1.15.57"),
+    Aufgabe("gruppen-bezuege", "Regel oder Kampagne einer vorhandenen Gruppe zuordnen",
+            abnahme._gruppen_bezuege, "/mailboxes#gruppen-karte", seit="1.17.163"),
     Aufgabe("vertragsbedingungen", "Geänderten Vertragsbedingungen zustimmen",
             abnahme._vertragsbedingungen,
             "#vertragsbedingungen", dringend=True, link_text="Lesen und zustimmen"),

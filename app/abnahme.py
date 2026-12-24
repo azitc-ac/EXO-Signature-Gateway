@@ -1311,6 +1311,19 @@ def _app_bereich() -> dict:
                   {"ok": OK, "offen": OFFEN, "unbekannt": UNBEKANNT, "aus": ENTFAELLT}[zustand], befund, zu_tun)
 
 
+def _gruppen_bezuege() -> dict:
+    """Nennt eine Regel oder Kampagne eine Gruppe, die es nicht gibt? Sie wirkt dann bei niemandem."""
+    import gruppen
+    name = "Regeln und Kampagnen mit vorhandener Gruppe"
+    weg = gruppen.verwaiste_bezuege()
+    if not weg:
+        return _punkt(name, OK, "Jede Regel und Kampagne nennt eine vorhandene Gruppe.")
+    return _punkt(name, OFFEN, "Die Gruppe gibt es nicht mehr, deshalb ohne Wirkung: " + "; ".join(weg[:5])
+                  + (f" und {len(weg) - 5} weitere" if len(weg) > 5 else "") + ".",
+                  "Unter Postfächer → Gruppen und Regeln bzw. Signaturen → Kampagnen die richtige Gruppe wählen oder den "
+                  "Eintrag löschen.")
+
+
 def _aenderungsprotokoll() -> dict:
     """Lassen sich Änderungen gerade festhalten? Sie gehen auch ohne Protokoll durch, dann fehlt der Nachweis."""
     import aenderungsprotokoll
@@ -1836,7 +1849,7 @@ def _quell_ip_liste_leer() -> dict:
 PRUEFUNGEN = (_aussenadresse, _tls, _listener_zertifikate, _tls_neustart, _anmeldung, _naa, _exchange,
               _postfaecher, _signaturvorlage, _nachrichten_vorgabe, _neue_preisliste, _portal_zustellung, _vorlage_standard_doppelt, _rueckweg, _regel_empfaenger, _regel_kennung,
               _regel_auto_ausnahme, _implicit_anmeldung,
-              _rechte_fehlen, _app_bereich, _aenderungsprotokoll, _absender_unbestaetigt, _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_umstieg, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_zuordnung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
+              _rechte_fehlen, _app_bereich, _gruppen_bezuege, _aenderungsprotokoll, _absender_unbestaetigt, _addin_rollen, _addin_bereitgestellt, _addin_fassung, _addin_umstieg, _addin_knopf_fassung, _addin_senden_fassung, _addin_senden_bereitgestellt, _ews_anbindung, _ews_zuordnung, _ews_bereich, _ews_gruppe, _ews_kontowechsel, _dynamische_gruppen_stand, _richtlinien_ruhend, _waechter_code, _key_vault_zugriff, _benachrichtigung, _anmeldenachweis,
               _smime_schluessel, _vertragsbedingungen, _erneuerung_unentschieden,
               _ablauf_ohne_erneuerung, _erneuerung_gescheitert,
               _admin_passwort, _update_dienst, _fair_use, _wartende_zertifikate, _tls_rueckweg, _direktversand_probe, _dmarc_berichte,

@@ -741,13 +741,15 @@ async function geraeteSpeichern() {
     const zeilen = [...document.querySelectorAll('#geraete-body tr[data-relay-ip]')];
     let fehler = null;
     for (const tr of zeilen) {
-      const felder = tr.querySelectorAll('input');
+      // Nur Geändertes: Ein zweites, älteres Fenster schriebe sonst die Werte zurück, die es beim Laden sah.
+      const [name, person] = tr.querySelectorAll('input');
       const rolle = tr.querySelector('select');
-      const r = await postJSON('/api/relay/geraet', Object.assign({
-        ip: tr.dataset.relayIp,
-        kommentar: felder[0] ? felder[0].value : undefined,
-        ansprechpartner: felder[1] ? felder[1].value : undefined,
-      }, rolle ? _ROLLEN[rolle.value] : {}));
+      const neu = {};
+      if (name && name.value !== name.defaultValue) neu.kommentar = name.value;
+      if (person && person.value !== person.defaultValue) neu.ansprechpartner = person.value;
+      if (rolle && !(rolle.selectedOptions[0] || {}).defaultSelected) Object.assign(neu, _ROLLEN[rolle.value]);
+      if (!Object.keys(neu).length) continue;
+      const r = await postJSON('/api/relay/geraet', Object.assign({ ip: tr.dataset.relayIp, bestehend: true }, neu));
       if (!r.ok) { fehler = r.error || 'Fehler beim Speichern'; break; }
     }
     wacheFertig('geraete-btn', !fehler, fehler || undefined);
@@ -756,7 +758,7 @@ async function geraeteSpeichern() {
 }
 
 async function sperreUmschalten(ip, sperren, btn) {
-  const r = await knopfAktion(btn, null, () => postJSON('/api/relay/geraet', { ip: ip, gesperrt: sperren }));
+  const r = await knopfAktion(btn, null, () => postJSON('/api/relay/geraet', { ip: ip, gesperrt: sperren, bestehend: true }));
   if (!r.ok) { showMsg(btn, r.error || 'Fehler', false); return; }
   laden(false);
 }
@@ -807,21 +809,11 @@ async function lernStarten(btn) {
   const r = await knopfAktion(btn, null, () => postJSON('/api/relay/lernmodus', {
       start: true,
       bereiche: bereiche,
-      minuten: parseInt(document.getElementById('lern-minuten').value, 10) || 15,
+      minuten: feldWert('lern-minuten'),
       extern_vorgabe: document.getElementById('lern-extern').checked,
     }));
   if (!r.ok) { showAlert(box, 'error', esc(r.error || 'Fehler.')); return; }
-  // ⚠️ Der Server meldet, wie viele Bereiche er VERSTANDEN hat. Ein Tippfehler
-  // wird sonst gespeichert, wirkt nicht, und der Lernlauf verstreicht
-  // ergebnislos — ohne dass irgendwo etwas dazu stünde.
-  if (r.verstanden < r.eingetragen) {
-    showAlert(box, 'warn', (r.eingetragen - r.verstanden) + ' von ' + r.eingetragen
-      + ' Angaben sind weder ein Netz noch eine Spanne und bleiben wirkungslos. '
-      + 'Erwartet wird <code>192.0.2.0/24</code> oder '
-      + '<code>198.51.100.10-198.51.100.20</code>.');
-  } else {
-    hideAlert(box);
-  }
+  hideAlert(box);
   laden(false);
   betriebsbaenderAuffrischen();                   // Lernmodus-Band oben, ohne Neuladen
 }

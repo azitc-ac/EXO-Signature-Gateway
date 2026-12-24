@@ -79,13 +79,13 @@ Microsoft zeigt nach der Anmeldung eine Zustimmungsseite mit diesen **delegierte
 
 ## Update und Versionswahl
 
-Lädt die aktuelle Version aus dem Git-Repository und baut den Container neu. Voraussetzung: der Update-Dienst (`exo-gateway-updater.service`) muss auf dem Host laufen (Einrichtung → Update-Dienst). Im Kanal „Stabil“ lässt sich gezielt eine neuere Version wählen. Läuft eine Beta, die neuer ist als die letzte stabile Version, geht es damit auch auf diese zurück. Die Einstellungen bleiben dabei unverändert.
+Lädt das fertige, signierte Abbild der neuen Version und startet den Container damit neu; nur wenn es keines gibt, baut der Update-Dienst es aus dem Quelltext. Voraussetzung: der Update-Dienst (`exo-gateway-updater.service`) muss auf dem Host laufen (Einrichtung → Update-Dienst). Im Kanal „Stabil“ lässt sich gezielt eine neuere Version wählen. Läuft eine Beta, die neuer ist als die letzte stabile Version, geht es damit auch auf diese zurück. Die Einstellungen bleiben dabei unverändert.
 
 Startet die neue Version nicht gesund, holt der Update-Dienst die vorige von selbst zurück und nennt den Grund. Einstellungen und Daten fasst er dabei nicht an. War das Gateway schon vorher nicht gesund, bleibt die neue Version stehen, damit ein Update auch reparieren kann.
 
 ## Backup: Geheimnisse im Archiv
 
-**Vertraulich:** Das Archiv enthält alle Geheimnisse des Gateways — die Anmeldedaten der App, das Anmeldezertifikat, die ACME-Kontoschlüssel und die S/MIME-Privatschlüssel samt ihrem Passwort. Das gilt auch mit Key Vault: Dort bleibt eine lokale Rückfallkopie jedes Schlüssels. Bewahre das Archiv so sicher auf wie die Schlüssel selbst, also nicht in einem geteilten Ordner oder Postfach.
+**Vertraulich:** Das Archiv enthält alle Geheimnisse des Gateways — die Anmeldedaten der App, das Anmeldezertifikat, die ACME-Kontoschlüssel und die S/MIME-Privatschlüssel samt ihrem Passwort. Mit Key Vault im Modus „Mit Sicherung“ gilt das ebenso: Dort bleibt eine lokale Rückfallkopie jedes Schlüssels. Bewahre das Archiv so sicher auf wie die Schlüssel selbst, also nicht in einem geteilten Ordner oder Postfach.
 
 ## DMARC-Berichte
 

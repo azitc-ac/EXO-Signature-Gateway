@@ -218,7 +218,7 @@ async def self_hilfe(request: Request):
     Ohne Anmeldung lesbar — wer eine Mail nicht einordnen kann, soll sich dafür nirgends anmelden müssen."""
     return templates.TemplateResponse(
         request=request, name="self_hilfe.html",
-        context={"gateway_name": _gateway_name()})
+        context={"gateway_name": _gateway_name(), "portal": bool(settings_store.get("SECURE_PORTAL_ENABLED"))})
 
 
 # ── Daten ──────────────────────────────────────────────────────────────────────

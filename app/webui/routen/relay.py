@@ -414,6 +414,8 @@ async def api_relay_geraet(request: Request, user: str = Depends(_require_admin)
 
     if daten.get("neu") is True and relay_hosts.host(ip):
         return JSONResponse({"ok": False, "error": f"{ip} ist schon eingetragen. Ändere den Eintrag in der Liste."}, status_code=409)
+    if daten.get("bestehend") is True and not relay_hosts.host(ip):
+        return JSONResponse({"ok": False, "error": f"{ip} steht nicht mehr in der Liste. Lade die Seite neu."}, status_code=409)
 
     felder = {k: daten[k] for k in
               ("dns", "kommentar", "ansprechpartner", "extern", "gesperrt",
@@ -440,6 +442,22 @@ async def api_relay_geraet_loeschen(request: Request,
     return JSONResponse({"ok": weg})
 
 
+def _bereich_fehler(text: str) -> str:
+    """Warum dieser Lernbereich nicht geht, sonst "". Höchstens so groß wie /8: Darüber wäre es das halbe Internet."""
+    import ipaddress
+    try:
+        if "-" in text:
+            a, b = (ipaddress.ip_address(t.strip()) for t in text.split("-", 1))
+            netze = list(ipaddress.summarize_address_range(a, b))
+        else:
+            netze = [ipaddress.ip_network(text, strict=False)]
+    except (ValueError, TypeError):
+        return f"„{text}“ ist weder ein Netz noch eine Spanne. Erwartet wird zum Beispiel 192.0.2.0/24 oder 198.51.100.10-198.51.100.20."
+    if any(n.prefixlen < (8 if n.version == 4 else 32) for n in netze):
+        return f"„{text}“ ist zu groß. Gib nur die Netze an, in denen deine Geräte stehen, höchstens so groß wie /8."
+    return ""
+
+
 @router.post("/api/relay/lernmodus")
 async def api_relay_lernmodus(request: Request,
                               user: str = Depends(_require_admin)):
@@ -464,12 +482,16 @@ async def api_relay_lernmodus(request: Request,
                                    "oder eine Spanne angeben."},
             status_code=400)
 
-    minuten = daten.get("minuten") or smtp_relay.STANDARD_LERNDAUER_MIN
+    for b in bereiche:
+        if fehler := _bereich_fehler(b):
+            return JSONResponse({"ok": False, "error": fehler}, status_code=400)
     try:
-        minuten = int(minuten)
+        minuten = int(daten.get("minuten", smtp_relay.STANDARD_LERNDAUER_MIN))
     except (TypeError, ValueError):
-        minuten = smtp_relay.STANDARD_LERNDAUER_MIN
-    minuten = max(1, min(minuten, smtp_relay.MAX_LERNDAUER_MIN))
+        minuten = 0
+    if not 1 <= minuten <= smtp_relay.MAX_LERNDAUER_MIN:
+        return JSONResponse({"ok": False, "error": f"Minuten: eine Zahl von 1 bis {smtp_relay.MAX_LERNDAUER_MIN}."},
+                            status_code=400)
 
     settings_store.update({
         "SMTP_RELAY_LERN_NETZE": bereiche,

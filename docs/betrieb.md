@@ -518,8 +518,10 @@ Alle Daten bleiben im eigenen Tenant bzw. auf dem eigenen Host — nichts läuft
 
 | Was | Inhalt | Aufbewahrung |
 |---|---|---|
-| **Audit-Log** | Absender, Empfänger, **Betreffzeile**, Message-ID, Aktion, Zeit — **keine** Mailinhalte | `LOG_RETENTION_DAYS` (Vorgabe **30 Tage**), danach automatisch gelöscht |
+| **Audit-Log** | Absender, Empfänger, **Betreffzeile**, Message-ID, Aktion, Zeit — **keine** Mailinhalte | `LOG_RETENTION_DAYS` (Vorgabe **30 Tage**); Zeilen zu S/MIME, Fehlern und Warteschlange `KRYPTO_LOG_RETENTION_DAYS` (Vorgabe **730 Tage**), danach automatisch gelöscht |
 | **Betriebsprotokoll** | technische Logzeilen (rotierend) | `LOG_RETENTION_DAYS` |
+| **Änderungsprotokoll** | wer wann was geändert hat: Konto, IP-Adresse, alter und neuer Wert, Anmeldungen | `AENDERUNGEN_RETENTION_DAYS` (Vorgabe **365 Tage**) |
+| **Wartende Mails** *(bei Störung oder Wartung)* | vollständige Mail mit Inhalt in `data/held_mails/` | bis sie zugestellt oder gelöscht ist |
 | **Secure Message Portal** *(nur wenn genutzt)* | Nachrichteninhalte und Antworten **AES-256-GCM-verschlüsselt**; der Schlüssel liegt im Link-Fragment, nicht in der Datenbank | `SECURE_PORTAL_RETENTION_DAYS` (Vorgabe **30 Tage**), täglicher Cleanup |
 | **SMTP-Relay** *(nur wenn genutzt)* | IP-Adressen der Geräteliste und abgewiesener Quellen samt Absender/Ziel — für die Betriebsübersicht | bis zur manuellen Entfernung |
 | **Notbetrieb-Kopie** *(nur wenn genutzt)* | Mails, Kontakte, Termine der gespiegelten Postfächer in `data/notbetrieb/`, nur verschlüsselt (SQLCipher, AES-256-GCM je Mail); der Schlüssel liegt nie auf der Platte und ist nicht im Backup | Fenster in Tagen (Seite *Notbetrieb*) |
@@ -532,8 +534,10 @@ Datenträger schützt das nur zusammen mit der **Verschlüsselung des Host-Daten
 Azure Disk Encryption). Schalte sie am Host ein.
 
 Die Aufbewahrungsfristen sind in **Einstellungen** änderbar. Ein Backup
-(*Einstellungen → Betrieb*) enthält `data/` und `templates/` — also auch Audit-Log und
-ggf. Portal-Daten; entsprechend geschützt aufbewahren.
+(*Einstellungen → Betrieb*) enthält `templates/` und fast alles aus `data/`: Einstellungen,
+private S/MIME-Schlüssel, Audit-Log, Änderungsprotokoll, wartende Mails und Portal-Daten. Bewahre es
+entsprechend geschützt auf und vergib ein Passwort. Nicht enthalten sind Logdateien, das TLS-Zertifikat und die
+Kopie des Ausfallschutzes; die genaue Liste zeigt die Seite.
 
 ---
 

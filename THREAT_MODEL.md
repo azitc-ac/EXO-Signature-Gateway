@@ -47,19 +47,19 @@ Sicherheit des Hosts sowie DoS auf Bandbreitenebene.
 - **`SMIME_KEY_PASSWORD` liegt in `settings.json`** neben den verschlüsselten
   Schlüsseln. Das schützt gegen Teilkopien, **nicht** gegen Vollzugriff auf
   `data/` — wer das Verzeichnis liest, hat beides. Alternative: Azure Key Vault.
-- **Lieferkette.** Der Update-Watcher läuft als **root** und macht
-  `git reset --hard` ohne Signatur-/Tag-Prüfung. Base-Image per Digest gepinnt,
-  `requirements.lock` aus dem Produktivcontainer, **pwsh-Tarball per SHA256
-  geprüft**. (Härtung vorgesehen: signierte Tags / `git verify-tag` — braucht zuerst
-  eine Tag-Signatur-Infrastruktur.)
+- **Lieferkette.** Der Update-Dienst läuft als **root**. Er wechselt nur auf eine neuere
+  Fassung oder das jüngste Stable-Release und startet das signierte Abbild dazu; gibt es
+  keines, baut er aus dem Quelltext. Die Git-Tags selbst sind nicht signiert. Base-Image per
+  Digest gepinnt, `requirements.lock` mit Prüfsummen, **pwsh-Tarball per SHA256 geprüft**.
 - **CSP ist vorerst nur berichtend** (`Content-Security-Policy-Report-Only`), weil
   die Oberfläche viele Inline-Styles/-Skripte nutzt.
 - **Single Point of Failure.** Ein Container im Mailfluss; fällt er aus, staut
-  Exchange die Post. Milderung: Bypass-Wächter (vorgesehen) stellt bei Ausfall
-  unsigniert zu.
+  Exchange die Post. Milderung: Der Wächter (eigene Azure Function, einzurichten unter
+  *Einrichtung*) stellt bei Ausfall unsigniert zu.
 - **Graph-Berechtigungen sind tenantweit** (`Mail.Send`, `Mail.ReadWrite.All`,
-  `User.Read.All`). Feineres Scoping (ApplicationAccessPolicy / RBAC for
-  Applications) ist vorgesehen.
+  `User.Read.All`), solange die Einschränkung aus ist. *Einrichtung → Zugriff der App*
+  begrenzt den Zugriff auf Postfächer auf die des Gateways (ApplicationAccessPolicy und
+  RBAC for Applications); `User.Read.All` bleibt tenantweit.
 - **Zwei Gateways im selben Tenant** kollidieren, wenn dieselbe Adresse in
   beiden Verteilerlisten steht bzw. beide „Route via"-Regeln aktiv sind
   (Doppelsignatur/Fremdsignatur). Ein Name → genau ein Gateway.

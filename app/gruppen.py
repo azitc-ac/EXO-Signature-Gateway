@@ -87,6 +87,52 @@ def dynamische_namen() -> list[str]:
     return [n for n in gespeichert if n in dyn and not ist_berechnet(n)]
 
 
+def umbenannt_nachziehen(karte: dict) -> dict:
+    """Alles, was eine Gruppe beim Namen nennt, auf die neuen Namen umstellen. `karte`: {alter Name: neuer Name}, alle
+    zugleich (auch getauschte Namen). Zurück: nur die Einstellungen, die sich dadurch ändern."""
+    import copy
+    aus: dict = {}
+
+    def pruefen(schluessel: str, fn) -> None:
+        alt = settings_store.get(schluessel)
+        if not alt:
+            return
+        neu = fn(copy.deepcopy(alt))
+        if neu != alt:
+            aus[schluessel] = neu
+
+    def feld(liste, name: str, vorsatz: str = ""):
+        for e in liste if isinstance(liste, list) else ():
+            wert = e.get(name) if isinstance(e, dict) else None
+            if isinstance(wert, str) and wert.startswith(vorsatz) and wert[len(vorsatz):] in karte:
+                e[name] = vorsatz + karte[wert[len(vorsatz):]]
+        return liste
+    pruefen("CUSTOM_POLICIES", lambda w: feld(w, "group_name"))
+    pruefen("BANNER_CAMPAIGNS", lambda w: feld(w, "group"))
+    pruefen("NOTBETRIEB_REGELN", lambda w: feld(w, "ziel", "gruppe:"))
+    pruefen("SELF_TEMPLATE_GROUPS", lambda w: [karte.get(n, n) if isinstance(n, str) else n for n in w] if isinstance(w, list) else w)
+    return aus
+
+
+def verwaiste_bezuege() -> list[str]:
+    """Was eine Gruppe nennt, die es nicht gibt, in Worten für den Administrator. Beendete Kampagnen zählen nicht."""
+    da = set(settings_store.get("INTERNAL_GROUPS") or {}) | {ALLE}
+    aus = [f"Gruppen-Regel für „{p.get('group_name')}“" for p in settings_store.get("CUSTOM_POLICIES") or []
+           if isinstance(p, dict) and p.get("group_name") and p["group_name"] not in da]
+    import banner_campaigns
+    from datetime import datetime, timezone
+    jetzt = datetime.now(timezone.utc)
+    for c in settings_store.get("BANNER_CAMPAIGNS") or []:
+        g = (c.get("group") or "").strip() if isinstance(c, dict) else ""
+        if g and g not in da and banner_campaigns.status(c, jetzt) in ("aktiv", "geplant"):
+            aus.append(f"Kampagne „{c.get('name') or 'ohne Namen'}“ für „{g}“")
+    for r in settings_store.get("NOTBETRIEB_REGELN") or []:
+        z = str(r.get("ziel") or "") if isinstance(r, dict) else ""
+        if z.startswith("gruppe:") and z[7:] not in da:
+            aus.append(f"Zeitfenster des Ausfallschutzes für „{z[7:]}“")
+    return aus
+
+
 def nur_gespeicherte(gruppen: dict) -> dict:
     """Für den Schreibweg: berechnete Gruppen nie persistieren."""
     return {name: mitglieder for name, mitglieder in (gruppen or {}).items()

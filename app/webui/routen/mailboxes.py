@@ -203,7 +203,7 @@ def filter_zeilen(zeilen: list[dict], q: str = "", typ: str = "", sig: str = "",
             continue
         if typ and (("resource" if t in ("room", "equipment") else t) != typ):
             continue
-        if aktiv and not (z.get("sig") or z.get("smime")):
+        if aktiv and not (z.get("verarbeiten") or z.get("sig") or z.get("smime")):
             continue
         if sig in ("an", "aus") and bool(z.get("sig")) != (sig == "an"):
             continue

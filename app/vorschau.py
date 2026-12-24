@@ -152,6 +152,14 @@ async def zusammenstellen(email: str, fall: str = "neu", vorlage_override: str |
             zusatz_text += (f"{' und '.join(weg)} hängt das Gateway in diesem Fall nicht an "
                            f"(Einstellungen → Signatur: „{einstellung}“).")
 
+        # „Keiner“ kann gewollt sein: per Gruppen-Regel oder am Postfach abgewählt. Dann sagen, wo.
+        herkunft = policies.aufloesen_mit_quelle(email, sender_cfg=sender_cfg)
+        for x in ("banner", "disclaimer"):
+            h = herkunft[x]
+            if (x in entscheid["zusatz"] and not h["vorlage"] and h["ebene"] != policies.EBENE_STANDARD
+                    and not any(t["slot"] == x for t in teile)):
+                zusatz_text = f"{zusatz_text} {SLOT_NAME[x]}: keiner ({quelle_text(h)}).".strip()
+
     ergebnis = {
         "fall": fall, "teile": teile, "zusatz_text": zusatz_text, "html": gesamt_html, "txt": gesamt_txt,
         "signatur_unterdrueckt": entscheid["signatur_unterdrueckt"],

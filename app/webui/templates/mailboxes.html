@@ -857,7 +857,7 @@ async function ankerAnwenden() {
 
 <script>
 var _mbData = [];
-// Alle Postfächer mit Signatur oder S/MIME (schlank) — die Personenauswahlen unten brauchen die
+// Alle aktivierten Postfächer (schlank), auch noch ohne Signatur: Neue sollen vorab in ihre Gruppe — die Personenauswahlen unten brauchen die
 // vollständige Liste, nicht nur die angezeigte Seite.
 var _mbAktive = [];
 async function ladeAktive() {
@@ -1037,15 +1037,14 @@ async function loadPolicies() {
     // Seite — die Auswahl kommt aber per Abruf. Ohne diese Zeile stünde beim
     // Öffnen „noch nicht gespeichert", und bliebe der Abruf erfolglos, wäre
     // der Knopf dauerhaft gesperrt.
+    _vorgabenBeimLaden = _vorgabenLesen();
     wacheNeuMessen('policy-btn');
   } catch(_) {}
 }
 
-async function savePolicies() {
-  return knopfAktion(klickKnopf(), '', async () => {
+// Die Vorgaben für alle, wie sie gerade in den Auswahlen stehen.
+function _vorgabenLesen() {
     var sigSel = document.getElementById('policy-sig-tpl');
-    var res = document.getElementById('policy-save-result');
-
     // Read addin value
     var addinMaster = document.getElementById('policy-addin-all');
     var addinValue = '*';
@@ -1061,7 +1060,7 @@ async function savePolicies() {
     var bannerPolSel = document.getElementById('policy-banner-tpl');
     var disclaimerPolSel = document.getElementById('policy-disclaimer-tpl');
     var oofPolSel = document.getElementById('policy-oof-tpl');
-    var policies = {
+    return {
       sig: sigSel ? sigSel.value : 'default',
       min: minSel ? minSel.value : '',
       intern: internPolSel ? internPolSel.value : '',
@@ -1070,12 +1069,26 @@ async function savePolicies() {
       oof: oofPolSel ? oofPolSel.value : '',
       addin: addinValue,
     };
+}
+var _vorgabenBeimLaden = {};
+async function savePolicies() {
+  return knopfAktion(klickKnopf(), '', async () => {
+    var policies = _vorgabenLesen();
     try {
+      // Nur was hier geändert wurde: Ein zweites Fenster kann inzwischen andere Vorgaben gespeichert haben.
+      var jetzt = await getJSON('/api/settings/template-policies');
+      if (jetzt.abrufFehler || jetzt.ok === false) { wacheFertig('policy-btn', false, '\u2717 ' + errText(jetzt)); return; }
+      delete jetzt.ok;
+      Object.keys(policies).forEach(function(slot) {
+        if (JSON.stringify(policies[slot]) !== JSON.stringify(_vorgabenBeimLaden[slot])) jetzt[slot] = policies[slot];
+      });
+      policies = jetzt;
       var d = await postJSON('/settings', {TEMPLATE_POLICIES: policies});
       // Rückmeldung über die Wache: Sie kennt den Unterschied zwischen
       // „gespeichert" und „noch offen" und färbt über `data-zustand` statt
       // über `style.color` — sonst greift der Dunkelmodus nicht.
       wacheFertig('policy-btn', !!d.ok, d.ok ? undefined : '\u2717 ' + errText(d));
+      if (d.ok) await loadPolicies();     // auch das zeigen, was das andere Fenster gespeichert hat
       if (d.ok) _vorgabenNachfuehren();   // ohne await: Das Speichern wartet nicht auf die Liste
     } catch(e) {
       wacheFertig('policy-btn', false, '\u2717 ' + e.message);
@@ -1104,8 +1117,8 @@ async function saveSelfTplGroups() {
   var namen = _angehakt(document.querySelectorAll('.self-tpl-gruppe:checked'));
   if (await savePartial({ SELF_TEMPLATE_GROUPS: namen }, 'self-tpl-groups-result')) _selfTplFreigabe = namen;
 }
-// Kästchen nach dem Speichern der Gruppen neu aufbauen. Der Haken folgt der gespeicherten Freigabe:
-// Sie hängt am Namen, eine umbenannte Gruppe ist deshalb nicht mehr freigegeben.
+// Kästchen nach dem Speichern der Gruppen neu aufbauen. Der Haken folgt der gespeicherten Freigabe,
+// beim Umbenennen zieht der Server sie nach (gruppen.umbenannt_nachziehen).
 function _selfTplGruppenZeichnen() {
   var box = document.getElementById('self-tpl-gruppen');
   box.innerHTML = _groupNames().sort().map(function (name) {
@@ -2659,6 +2672,8 @@ function _renderGroupsTable() {
   });
 }
 
+var _umbenannt = {};              // seit dem letzten Speichern: gespeicherter Name → neuer Name
+var _regelnNurUmbenannt = false;  // an den Regeln ist sonst nichts offen
 function renameGroup(input) {
   var oldName = input.dataset.orig;
   var newName = (input.value || '').trim();
@@ -2670,6 +2685,10 @@ function renameGroup(input) {
   }
   _groups[newName] = _groups[oldName];
   delete _groups[oldName];
+  var urname = Object.keys(_umbenannt).find(function(a) { return _umbenannt[a] === oldName; }) || oldName;
+  _umbenannt[urname] = newName;                // der Server zieht damit Regeln, Kampagnen und Freigaben nach
+  var regelKnopf = document.getElementById('cpol-btn');
+  if (regelKnopf && regelKnopf.disabled) _regelnNurUmbenannt = true;
   if (_groupVars[oldName] !== undefined) {   // Variablen der Gruppe mitziehen
     _groupVars[newName] = _groupVars[oldName];
     delete _groupVars[oldName];
@@ -2698,8 +2717,13 @@ function addGroup() {
   _renderGroupsTable();
 }
 
-function removeGroup(name) {
-  if (!confirm('Gruppe "' + name + '" löschen?')) return;
+async function removeGroup(name) {
+  var regeln = (_customPolicies || []).filter(function(p) { return p.group_name === name; }).length;
+  var k = await knopfAktion(klickKnopf(), '', function() { return getJSON('/api/campaigns'); });
+  var kampagnen = (k.ok && k.campaigns || []).filter(function(c) { return c.group === name; }).map(function(c) { return c.name; });
+  var folgen = (regeln ? '\n\nIhre Gruppen-Regel wirkt dann nicht mehr, für die Mitglieder gelten die Vorgaben für alle.' : '')
+    + (kampagnen.length ? '\n\nDiese Kampagnen erreichen niemanden mehr: ' + kampagnen.join(', ') + '.' : '');
+  if (!confirm('Gruppe „' + name + '“ löschen?' + folgen)) return;
   delete _groups[name];
   delete _groupVars[name];
   delete _dynGroups[name];
@@ -2890,6 +2914,7 @@ async function _gruppenHolen() {
 async function loadGroups() {
   try {
     if (!await _gruppenHolen()) return;
+    _gruppenStand = await _gruppenStandHolen();
     _renderGroupsTable();
     // Der Ausgangsstand steht erst jetzt — die Zeilen kommen per
     // Abruf. Ohne diese Zeile stünde beim Öffnen „noch nicht
@@ -2903,8 +2928,20 @@ async function loadGroups() {
 async function saveGroups() {
   return knopfAktion(klickKnopf(), '', async () => {
     try {
+      if (!_ueberschreibenOk(_gruppenStand, await _gruppenStandHolen(), 'Die Gruppen wurden')) {
+        _gruppenFehler = 'nicht gespeichert';
+        wacheFertig('groups-btn', false, _gruppenFehler);
+        return false;
+      }
       var d = await postJSON('/api/settings/internal-groups/save',
-                             {groups: _groups, group_vars: _groupVars, dynamic: _dynGroups});
+                             {groups: _groups, group_vars: _groupVars, dynamic: _dynGroups, umbenannt: _umbenannt});
+      if (d.ok) {
+        _selfTplFreigabe = _selfTplFreigabe.map(function(n) { return _umbenannt[n] || n; });
+        _umbenannt = {};
+        _gruppenStand = await _gruppenStandHolen();
+        if (d.regeln_geaendert) _regelnStand = await _regelnStandHolen();
+        if (_regelnNurUmbenannt) { wacheNeuMessen('cpol-btn'); _regelnNurUmbenannt = false; }
+      }
       // Berechnete Mitglieder dynamischer Gruppen kommen erst vom Server — neu holen.
       if (d.ok && await _gruppenHolen()) { _renderGroupsTable(); _selfTplGruppenZeichnen(); }
       // Farbe über die Wache, nicht über style.color: JS-gesetzte Farben
@@ -3459,11 +3496,29 @@ function addCustomPolicy() {
   });
 }
 
+// Zwei Fenster: Regeln und Gruppen gehen als Ganzes zum Server. Hat inzwischen jemand anderes gespeichert, vor dem
+// Überschreiben fragen. Dynamische Gruppen zählen nicht mit, ihre Mitglieder ändern sich von selbst.
+var _regelnStand = null, _gruppenStand = null;
+async function _regelnStandHolen() {
+  var d = await getJSON('/api/settings/custom-policies');
+  return Array.isArray(d) ? JSON.stringify(d) : null;
+}
+async function _gruppenStandHolen() {
+  var g = await getJSON('/api/settings/internal-groups'), d = await getJSON('/api/gruppen/dynamisch');
+  if (g.abrufFehler || !d.ok) return null;
+  return JSON.stringify([Object.keys(g).filter(function(n) { return n !== 'ok' && n !== GRUPPE_ALLE && !d.definitionen[n]; })
+                           .map(function(n) { return [n, g[n]]; }), d.definitionen]);
+}
+function _ueberschreibenOk(vorher, jetzt, was) {
+  return vorher === null || jetzt === null || vorher === jetzt
+    || confirm(was + ' inzwischen an anderer Stelle geändert. Lade die Seite neu, um diesen Stand zu sehen.\n\nTrotzdem speichern und ihn überschreiben?');
+}
 async function loadCustomPolicies() {
   try {
     // Antwort ist eine Liste: im Fehlerfall liefert getJSON ein Objekt.
     var d = await getJSON('/api/settings/custom-policies');
     if (!Array.isArray(d)) return;
+    _regelnStand = JSON.stringify(d);
     // Der Server liefert das Regelformat (policies.regeln) — auch für Altbestand.
     _customPolicies = d.map(function(pol) {
       return {condition_type: 'group', group_name: pol.group_name || '',
@@ -3495,7 +3550,12 @@ async function saveCustomPolicies() {
   return knopfAktion(klickKnopf(), '', async () => {
     _cpolAddinLesen();
     try {
+      if (!_ueberschreibenOk(_regelnStand, await _regelnStandHolen(), 'Die Gruppen-Regeln wurden')) {
+        wacheFertig('cpol-btn', false, 'nicht gespeichert');
+        return;
+      }
       var d = await postJSON('/api/settings/custom-policies/save', {policies: _customPolicies});
+      if (d.ok) _regelnStand = JSON.stringify(d.regeln);
       // Farbe über die Wache, nicht über style.color — siehe saveGroups().
       wacheFertig('cpol-btn', !!d.ok, d.ok ? '✓ Gespeichert' : '✗ ' + errText(d));
       // Die Liste oben zeigt, was die Regel festlegt. Ungespeicherte Änderungen dort gehen vor.

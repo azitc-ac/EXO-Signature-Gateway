@@ -119,7 +119,7 @@ Für Organisationen, in denen ein Teil der Postfächer noch in der lokalen Excha
 - **Abnahme** — *Einrichtung → Verbindungstest & Abnahme* prüft die Anlage als Ganzes (Außenadresse, TLS, Anmeldung, Exchange-Rechte, Postfächer, Rückweg, Vorlagen, Benachrichtigung, Add-in-Anmeldung) und nennt bei jeder Lücke, was zu tun ist.
 - **Berechtigungen prüfen und nachtragen** — der Assistent zeigt je Berechtigung der App-Registrierung, ob sie tatsächlich erteilt ist, und trägt fehlende per Admin-Anmeldung nach, ohne Secret und Zertifikat zu ändern.
 - **Anpassbare Mails an Nutzer** — Portal-Benachrichtigung, Portal-Antwort und Erneuerungsaufforderung sind Vorlagen im selben Editor wie die Signaturen.
-- **Anmeldung und Rollen** — Anmeldung über Entra ID mit den Rollen Admin, Bearbeiter (Vorlagen), Kampagnen-Manager und Self-Service; ein lokaler Notfallzugang bleibt.
+- **Anmeldung und Rollen** — Anmeldung über Entra ID mit den Rollen Admin, Signatur-Editor (Vorlagen), Kampagnen-Manager und Self-Service; ein lokaler Notfallzugang bleibt.
 - **Dashboard & Überwachung** — Mailstatistik, S/MIME-Zähler, Zertifikatsablauf, RAM/Platte/Log-Überwachung.
 - **Graph++: Eingang per Graph statt IMAP** *(Preview)* — bearbeitete Post von außen (vor allem entschlüsselte S/MIME-Post) wird als empfangene Mail über die Graph-API angelegt statt per IMAP abgelegt, mit Absender, Message-ID, Zeiten und Unterhaltung; IMAP bleibt Rückfall.
 - **Selbst gehostet oder in Azure** — jeder x64/ARM64-Host (auch Raspberry Pi) oder vollständig in Azure ohne ausgehenden Port 25.
