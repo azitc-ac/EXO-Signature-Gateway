@@ -385,7 +385,9 @@ def _enc_intern_normal(msg, recipients) -> bool:
 
 
 def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
-              override_body: str | None = None, abgelehnt: dict | None = None) -> None:
+              override_body: str | None = None, abgelehnt: dict | None = None,
+              grund: str = "Verschlüsselungsfehler") -> None:
+    # `grund`: steht mit override_body im Betreff.
     # Nur Absender aus den eigenen Tenant-Domänen bekommen eine Meldung: Bei eingehender Post ist der
     # Absender oft gefälscht — eine Meldung an ihn wäre Rückstreuung (Backscatter). Sind weder
     # Postfächer noch Domänen bekannt (vor der Ersteinrichtung), lässt sich „intern“ nicht belegen: dann
@@ -411,7 +413,7 @@ def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
         subject = "Zustellung fehlgeschlagen: Empfänger abgewiesen"
     elif override_body:
         body = override_body
-        subject = "Zustellung fehlgeschlagen: Verschlüsselungsfehler"
+        subject = f"Zustellung fehlgeschlagen: {grund}"
     else:
         missing_str = "\n".join(f"  - {m}" for m in (missing_certs or []))
         body = (
@@ -2023,7 +2025,7 @@ class SignatureHandler:
                             or (not _addin_vorlage and _anteil >= 0.5
                                 and _anteil > mail_processor.anteil_enthalten(_block, _s_html, _i_html))):
                         if not mail_processor.interne_signatur_entfernen(msg, _i_html):
-                            _send_ndr(sender, recipients, override_body=(
+                            _send_ndr(sender, recipients, grund="interne Signatur an externe Empfänger", override_body=(
                                 "Ihre E-Mail wurde NICHT zugestellt: Sie enthält die Signatur für interne Mails, hat aber "
                                 "externe Empfänger, und die Signatur ließ sich nicht sicher entfernen.\n\n"
                                 "Bitte löschen Sie die Signatur im Entwurf und senden Sie die Mail erneut.\n"))

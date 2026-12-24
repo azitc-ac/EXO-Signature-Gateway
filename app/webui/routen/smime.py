@@ -336,6 +336,7 @@ async def api_smime_recipient_upload(
     user: str = Depends(_require_admin),
     email: str = Form(...),
     cert_file: UploadFile = File(...),
+    trotzdem: str = Form(""),
 ):
     import smime_store
     cert_bytes = await cert_file.read()
@@ -349,6 +350,13 @@ async def api_smime_recipient_upload(
             raise HTTPException(400, "Ungültige Zertifikatsdatei (weder PEM noch DER)")
         cert_bytes = result.stdout
     try:
+        from cryptography import x509
+        import trust_store
+        lautet = trust_store.zertifikat_adressen(x509.load_pem_x509_certificate(cert_bytes))
+        if email.lower().strip() not in lautet and trotzdem != "1":
+            return JSONResponse({"ok": False, "andere_adresse": lautet, "error":
+                                 "Das Zertifikat ist ausgestellt für " + (", ".join(lautet) or "keine E-Mail-Adresse")
+                                 + f", nicht für {email.strip()}."}, status_code=409)
         info = smime_store.store_recipient_cert(email.lower().strip(), cert_bytes,
                                                  herkunft="hochgeladen")
         log.info("Recipient S/MIME cert uploaded for %s by %s", email, user)

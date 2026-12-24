@@ -122,7 +122,7 @@ Azure VMs blockieren ausgehenden Port 25. Mit `REINJECT_MODE=graph` oder `graph_
 
 > **Begriffe:** Der *Modus* (`REINJECT_MODE`) bestimmt, wie der Gateway fertig verarbeitete Mails zurück an Exchange übergibt. IMAP APPEND und Port 587 sind **keine** eigenen Modi, sondern Mechanismen innerhalb von **Graph++** für zwei Sonderfälle (eingehende S/MIME-Entschlüsselung bzw. gemischte Empfänger).
 
-Der Modus wird in der Web-UI unter **Einstellungen → Re-inject-Modus** oder via `REINJECT_MODE` konfiguriert. Es gibt drei Werte: `smtp`, `graph` (Anzeige „Graph-only") und `graph_plus` (Anzeige „Graph++").
+Der Modus wird in der Web-UI unter **Einstellungen → Einrichtung → Modus & Funktionen** gewählt (Einstellung `REINJECT_MODE`). Es gibt drei Werte: `smtp`, `graph` (Anzeige „Graph-only") und `graph_plus` (Anzeige „Graph++").
 
 ### `graph` — „Graph-only" (Azure, nur über Graph)
 
@@ -417,7 +417,7 @@ OS-Datenträger.
 
 ## Debug-Aufzeichnung
 
-Debug-Tab → Aufzeichnung (nur Admin-Rolle). Ab Werk aus. Ein Filter (mindestens Absender, Empfänger, Betreff oder Kopfzeile; alle gesetzten Felder müssen passen) und eine Dauer (Vorgabe 15 Minuten, höchstens 4 Stunden) starten sie; sie endet von selbst. Festgehalten wird die ganze Mail wie sie am Gateway ankam und das Ergebnis nach dem Gateway. Nur Arbeitsspeicher, nie auf der Platte oder im Backup; ein Neustart beendet die Aufzeichnung. Höchstens 20 Mails, je Fassung 256 KB, insgesamt 4 MB. Während sie läuft, zeigt das Gateway ein Banner; nach dem Ende ist der Puffer noch 15 Minuten ansehbar. Die Aufzeichnung enthält Mailinhalte: nur für eigene Testmails oder mit Wissen der Betroffenen einsetzen.
+*Einstellungen → Betrieb → Erweiterte Einstellungen → Diagnose* → Aufzeichnung (nur Admin-Rolle). Ab Werk aus. Ein Filter (mindestens Absender, Empfänger, Betreff oder Kopfzeile; alle gesetzten Felder müssen passen) und eine Dauer (Vorgabe 15 Minuten, höchstens 4 Stunden) starten sie; sie endet von selbst. Festgehalten wird die ganze Mail wie sie am Gateway ankam und das Ergebnis nach dem Gateway. Nur Arbeitsspeicher, nie auf der Platte oder im Backup; ein Neustart beendet die Aufzeichnung. Höchstens 20 Mails, je Fassung 256 KB, insgesamt 4 MB. Während sie läuft, zeigt das Gateway ein Banner; nach dem Ende ist der Puffer noch 15 Minuten ansehbar. Die Aufzeichnung enthält Mailinhalte: nur für eigene Testmails oder mit Wissen der Betroffenen einsetzen.
 
 ## Mail unberührt durchreichen (#nogw)
 
@@ -430,20 +430,20 @@ Alle Nutzer dürfen das Kürzel. Abschalten: Einstellung `NOGW_ERLAUBT` (Vorgabe
 Erreichbar über HTTPS unter dem konfigurierten Hostnamen (**Port 443**) — in
 Azure wie im Self-Hosting. Intern lauscht der Container auf Port 8080; Docker
 bildet `443 → 8080` ab. Alle Einstellungen werden in der Oberfläche gepflegt
-(die `data/settings.json` von Hand zu editieren ist nicht nötig).
+(die `data/settings.json` von Hand zu editieren ist nur für wenige, hier eigens genannte Schalter nötig).
 
 | Seite | Funktion |
 |---|---|
-| **Dashboard** | Mail-Statistiken (Heute / Monat / Jahr), S/MIME-Zähler, Fehler, Zertifikatsablauf, System-Monitoring (RAM, Disk, Logs, In-Flight, Ø Verarbeitungszeit) |
+| **Übersicht** | Mail-Statistiken (Heute / Monat / Jahr), S/MIME-Zähler, Fehler, Zertifikatsablauf, System-Monitoring (RAM, Disk, Logs, In-Flight, Ø Verarbeitungszeit) |
 | **Signaturen** | Signaturen im Baukasten oder als HTML/Plaintext bearbeiten, Banner & Disclaimer, Abwesenheitsvorlagen, Vorschau; Richtlinien/Gruppen-Zuweisung; Banner-Kampagnen |
 | **Abwesenheit** | Wer gerade abwesend ist, Abwesenheit je Postfach setzen, Vorgaben für Ankündigungen (sichtbar, wenn die Funktion eingeschaltet ist) |
 | **Postfächer** | Aktivierte Postfächer verwalten, nach Typ, Signatur und S/MIME filtern, EXO-Verteilerliste synchronisieren, Zertifikate für mehrere Postfächer auf einmal bestellen (Massenoperationen); Status je Postfach (Exchange, Verteilerliste, Graph-Zugriff, Abwesenheit, Signatur, S/MIME, ausgelieferte Fassung der Outlook-Add-ins) |
 | **S/MIME** | Zertifikat-Import, Empfänger-Zertifikate, Azure-Key-Vault-Migration, CASTLE-ACME-Enrollment, Secure Message Portal |
 | **SMTP-Relay** | Geräte im eigenen Netz (Drucker, Scanner) über das Gateway senden lassen — Geräteliste und Lernmodus |
-| **Einstellungen** | Alle Konfigurationsoptionen, Test-Mail, Let's Encrypt, Re-inject-Modus, Entra-App, Lizenz & Konto, Update und Backup |
-| **Log** | Live-Ansicht der Gateway-Logs |
-| **Add-in** | Office-Add-in für Outlook (Signatur-Vorschau und -Auswahl im Verfassenfenster, Self-Service beim Lesen) und App-Paket für die linke Leiste von Outlook und Teams |
-| **Setup** | Erstkonfigurationsassistent (App-Registrierung, Connector, IMAP-Zugriff, Anmeldung prüfen) |
+| **Einstellungen** | Alle Konfigurationsoptionen, Test-Mail, Let's Encrypt, Modus & Funktionen, Entra-App, Lizenz & Konto, Update und Backup |
+| **Protokolle** | Mailprotokoll, Warteschlange, technisches Protokoll, DMARC-Berichte, Änderungen |
+| **Einrichtung → Outlook Add-in** | Office-Add-in für Outlook (Signatur-Vorschau und -Auswahl im Verfassenfenster, Self-Service beim Lesen) und App-Paket für die linke Leiste von Outlook und Teams |
+| **Einrichtung** | Erstkonfigurationsassistent (App-Registrierung, Connector, IMAP-Zugriff, Anmeldung prüfen) |
 | **Diagnose** | Mails aufzeichnen, Rohdaten der Postfachprüfung, ACME-Konto zurücksetzen; erreichbar unter *Einstellungen → Betrieb* mit „Erweiterte Einstellungen“ |
 
 Die Oberfläche folgt der Systemeinstellung für **hellen und dunklen Modus** und ist auf Telefonbreite (ab 320 px) bedienbar.
@@ -520,7 +520,7 @@ Alle Daten bleiben im eigenen Tenant bzw. auf dem eigenen Host — nichts läuft
 |---|---|---|
 | **Audit-Log** | Absender, Empfänger, **Betreffzeile**, Message-ID, Aktion, Zeit — **keine** Mailinhalte | `LOG_RETENTION_DAYS` (Vorgabe **30 Tage**), danach automatisch gelöscht |
 | **Betriebsprotokoll** | technische Logzeilen (rotierend) | `LOG_RETENTION_DAYS` |
-| **Secure Message Portal** *(nur wenn genutzt)* | Nachrichteninhalte und Antworten **AES-256-GCM-verschlüsselt**; der Schlüssel liegt im Link-Fragment, nicht in der Datenbank | `SECURE_PORTAL_RETENTION_DAYS` (Vorgabe **14 Tage**), täglicher Cleanup |
+| **Secure Message Portal** *(nur wenn genutzt)* | Nachrichteninhalte und Antworten **AES-256-GCM-verschlüsselt**; der Schlüssel liegt im Link-Fragment, nicht in der Datenbank | `SECURE_PORTAL_RETENTION_DAYS` (Vorgabe **30 Tage**), täglicher Cleanup |
 | **SMTP-Relay** *(nur wenn genutzt)* | IP-Adressen der Geräteliste und abgewiesener Quellen samt Absender/Ziel — für die Betriebsübersicht | bis zur manuellen Entfernung |
 | **Notbetrieb-Kopie** *(nur wenn genutzt)* | Mails, Kontakte, Termine der gespiegelten Postfächer in `data/notbetrieb/`, nur verschlüsselt (SQLCipher, AES-256-GCM je Mail); der Schlüssel liegt nie auf der Platte und ist nicht im Backup | Fenster in Tagen (Seite *Notbetrieb*) |
 

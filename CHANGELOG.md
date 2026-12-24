@@ -5,6 +5,17 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.143 — 2026-12-24 — Eingaben werden geprüft, statt still Schaden anzurichten
+
+- **Hostname:** Das Feld nahm jeden Text an, auch mit Leerzeichen. Jetzt muss es ein vollständiger Name sein. Aus `https://sig.example.com/` wird von selbst `sig.example.com`.
+- **SMTP-Relay:** Trugst du beim Hinzufügen eine schon vorhandene Geräteadresse ein, wurde der alte Eintrag überschrieben. Jetzt sagt die Seite, dass es das Gerät schon gibt.
+- **Empfänger-Zertifikat:** Lautet das Zertifikat auf eine andere Adresse, fragt die Seite nach, bevor sie es importiert.
+- **Vorlagen:** Ließ sich eine Vorlage nicht speichern, erschien im Quelltext-Editor nur „Internal Server Error“, und die Eingabe war weg. Jetzt bleibt der Text stehen, und die Meldung nennt den Grund. Zu lange Namen werden abgewiesen.
+- **Meldung an den Absender:** Blieb eine Mail wegen der internen Signatur liegen, stand im Betreff fälschlich „Verschlüsselungsfehler“.
+- **Abnahme:** „TLS-Zertifikat in Betrieb“ ist ohne Zertifikat nicht mehr grün.
+
+**Zu tun:** Nichts.
+
 ## v1.17.142 — 2026-12-24 — Aufbewahrungsfristen: unbrauchbare Zahlen werden abgewiesen
 
 Die Felder für Fristen in Tagen nahmen jede Zahl an und meldeten „gespeichert“. Das hatte Folgen:

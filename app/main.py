@@ -638,6 +638,13 @@ def _bootstrap_post(ctype: str, raw: bytes, ip: str, webroot) -> bytes:
     aenderungsprotokoll.merke("Betrieb", "Einrichtungsseite (Port 80) abgeschickt", hostname)
     message = ""
     dns01_block = ""
+    if hostname:
+        import aussenadresse
+        try:
+            hostname = aussenadresse.hostname_lesen(hostname)
+        except ValueError as exc:
+            return _setup_page(hostname=hostname, email=email, pfx_open=pfx_weg,
+                               message=f'<div class="err">{_html_escape(str(exc))}</div>')
     if pfx_weg:
         # Weg 2: PFX-Upload
         if hostname:

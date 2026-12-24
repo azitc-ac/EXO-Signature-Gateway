@@ -676,12 +676,14 @@ async def api_setup_bootstrap_client(request: Request, user: str = Depends(_requ
 @router.post("/api/setup/hostname")
 async def api_setup_hostname(request: Request, user: str = Depends(_require_admin)):
     data = await request.json()
-    hostname = (data.get("hostname") or "").strip()
-    if not hostname:
-        raise HTTPException(400, "hostname darf nicht leer sein")
+    import aussenadresse
+    try:
+        hostname = aussenadresse.hostname_lesen(str(data.get("hostname") or ""))
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
     settings_store.update({"PUBLIC_HOSTNAME": hostname})
     log.info("Public hostname set to %s by %s", hostname, user)
-    return JSONResponse({"ok": True})
+    return JSONResponse({"ok": True, "hostname": hostname})
 
 
 @router.post("/api/setup/change-password")

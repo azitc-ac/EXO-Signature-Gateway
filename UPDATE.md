@@ -2,7 +2,7 @@
 
 ## Empfohlen: über die Weboberfläche
 
-**Einstellungen → Update & Backup → „Gateway aktualisieren".**
+**Einstellungen → Betrieb → „Gateway aktualisieren".**
 
 - Kanal wählen (*Stabil* oder *Beta*), dann *Auf Updates prüfen* und
   aktualisieren.
@@ -22,13 +22,13 @@
 **Voraussetzung:** der Host-Watcher-Dienst (`exo-gateway-updater.service`) läuft.
 Auf Azure-VMs richtet ihn `azure-vm-setup.ps1` automatisch ein; auf anderen Wegen
 einmalig mit `sudo bash install-update-watcher.sh` (siehe **Einrichtung →
-Update-Watcher**).
+Update-Dienst**).
 
 ---
 
 ## Backup & Wiederherstellung
 
-Ebenfalls unter **Update & Backup**:
+Ebenfalls unter **Einstellungen → Betrieb**:
 
 - **Backup erstellen** — umfasst Einstellungen, Signaturvorlagen (samt
   Baukasten-Daten) und Zertifikate.

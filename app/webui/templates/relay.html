@@ -772,7 +772,7 @@ async function geraetHinzufuegen(btn) {
   const kommentar = feldWert('neu-kommentar');
   const box = document.getElementById('neu-result');
   if (!ip) { showAlert(box, 'error', 'Ohne Adresse geht es nicht.'); return; }
-  const r = await knopfAktion(btn, null, () => postJSON('/api/relay/geraet', { ip: ip, kommentar: kommentar }));
+  const r = await knopfAktion(btn, null, () => postJSON('/api/relay/geraet', { ip: ip, kommentar: kommentar, neu: true }));
   if (!r.ok) { showAlert(box, 'error', esc(r.error || 'Fehler beim Speichern.')); return; }
   hideAlert(box);
   document.getElementById('neu-ip').value = '';

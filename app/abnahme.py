@@ -248,6 +248,8 @@ def _tls_neustart() -> dict:
     import tls_stand
     name = "TLS-Zertifikat in Betrieb"
     st = tls_stand.stand()
+    if not st["datei"]:
+        return _punkt(name, ENTFAELLT, "Es ist noch kein lesbares Zertifikat hinterlegt.")
     if not st["neustart_noetig"]:
         return _punkt(name, OK, "Der Dienst bedient das abgelegte Zertifikat.")
     d = st["datei"] or {}
@@ -1376,7 +1378,7 @@ def _ohne_hybrid(name: str) -> dict | None:
     import exo_mailboxes
     if exo_mailboxes.hybrid_eingeschaltet():
         return None
-    return _punkt(name, ENTFAELLT, "Hybrid-Nutzer nicht einbezogen (Einstellungen → Postfächer).")
+    return _punkt(name, ENTFAELLT, "Hybrid-Nutzer nicht einbezogen (Einstellungen → Mailfluss).")
 
 
 def hybrid_ohne_ews() -> list[str]:

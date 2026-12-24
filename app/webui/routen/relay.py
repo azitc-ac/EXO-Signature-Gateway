@@ -408,6 +408,9 @@ async def api_relay_geraet(request: Request, user: str = Depends(_require_admin)
             {"ok": False, "error": f"{ip!r} ist keine gültige IP-Adresse."},
             status_code=400)
 
+    if daten.get("neu") is True and relay_hosts.host(ip):
+        return JSONResponse({"ok": False, "error": f"{ip} ist schon eingetragen. Ändere den Eintrag in der Liste."}, status_code=409)
+
     felder = {k: daten[k] for k in
               ("dns", "kommentar", "ansprechpartner", "extern", "gesperrt",
                "gateway")

@@ -2072,7 +2072,7 @@ async function saveHostname() {
 
     const d = await postJSON('/api/setup/hostname', {hostname});
     if (d.ok) {
-      showAlert(result, 'success', 'Hostname gespeichert: ' + esc(hostname));
+      showAlert(result, 'success', 'Hostname gespeichert: ' + esc(d.hostname));
       setTimeout(() => location.reload(), 1200);
     } else {
       showAlert(result, 'error', 'Fehler: ' + esc(errText(d)));

@@ -472,7 +472,8 @@ def cleanup_expired() -> int:
 def _kopfdaten_loeschen() -> None:
     """Adressen, Betreff und Verlauf beendeter Nachrichten nach der Frist des Mailprotokolls löschen (LOG_RETENTION_DAYS).
     Ist eine Antwort noch nicht belegt zugestellt, bleiben sie."""
-    grenze = (datetime.now(timezone.utc) - timedelta(days=fristen.tage("LOG_RETENTION_DAYS"))).isoformat()
+    tage = fristen.tage("LOG_RETENTION_DAYS")
+    grenze = (datetime.now(timezone.utc) - timedelta(days=tage)).isoformat()
     with _conn() as con:
         offen = "1=0"
         if con.execute("SELECT 1 FROM sqlite_master WHERE name='portal_auftraege'").fetchone():

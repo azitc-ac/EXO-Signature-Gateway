@@ -30,6 +30,7 @@ aussen einen abweichenden Port braucht, setzt ihn in `ADDIN_BASE_URL` mit.
 """
 from __future__ import annotations
 
+import re
 import socket
 import threading
 
@@ -76,6 +77,24 @@ def ehlo_hostname() -> str | None:
         return None
     roh = roh.split("://", 1)[-1].split("/", 1)[0].split(":", 1)[0].strip()
     return roh or None
+
+
+_NAMENSTEIL = re.compile(r"(?!-)[a-z0-9-]{1,63}(?<!-)")
+
+
+def hostname_lesen(text: str) -> str:
+    """Eingetippter öffentlicher Hostname → reiner Name („https://sig.example.com/“ → „sig.example.com“, Umlaute als Punycode).
+    ValueError mit Text für den Administrator, wenn daraus kein Name wird, für den es ein Zertifikat geben kann."""
+    roh = (text or "").strip().lower().split("://", 1)[-1].split("/", 1)[0].split(":", 1)[0].rstrip(".")
+    try:
+        name = roh.encode("idna").decode("ascii")
+    except UnicodeError:
+        name = ""
+    teile = name.split(".")
+    if len(teile) < 2 or len(name) > 253 or teile[-1].isdigit() or not all(_NAMENSTEIL.fullmatch(t) for t in teile):
+        raise ValueError("Das ist kein vollständiger Hostname. Erwartet wird ein Name wie sig.example.com, "
+                         "ohne Leerzeichen und keine IP-Adresse.")
+    return name
 
 
 # ── EHLO-Name ausgehender Verbindungen ───────────────────────────────────────

@@ -20,6 +20,7 @@ from datetime import datetime
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi.routing import APIRoute
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
 import config
@@ -32,9 +33,45 @@ from webui.deps import (
     templates, log, _gateway_name, _check_auth, _require_admin,
 )
 
-router = APIRouter()
 
 _UMSCHRIFT = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ß": "ss", "ẞ": "SS"})
+
+
+# Dateisysteme erlauben 255 Zeichen je Name; Platz für Endungen und Zwischendateien. Länger wird keine Auswahlliste lesbar.
+NAME_MAX = 80
+
+
+def _name_fehler(name: str) -> str:
+    if not name:
+        return "Bitte einen Namen angeben (Buchstaben, Ziffern, - und _)."
+    if len(name) > NAME_MAX:
+        return f"Der Name ist zu lang ({len(name)} Zeichen, höchstens {NAME_MAX})."
+    if _name_reserviert(name):
+        return f"Der Name „{name}“ ist der Standardvorlage vorbehalten."
+    return ""
+
+
+def _schreibfehler(exc: OSError) -> str:
+    return (f"Die Vorlage ließ sich nicht schreiben: {exc.strerror or exc}. Nicht gespeichert. "
+            "Meist sind es die Zugriffsrechte auf dem Vorlagenverzeichnis.")
+
+
+class _VorlagenRoute(APIRoute):
+    """Scheitert das Dateisystem, nennt jede Vorlagen-Route den Grund statt „Internal Server Error“."""
+
+    def get_route_handler(self):
+        weiter = super().get_route_handler()
+
+        async def _mit_grund(request: Request):
+            try:
+                return await weiter(request)
+            except OSError as exc:
+                log.error("Vorlagen: %s %s gescheitert: %s", request.method, request.url.path, exc, exc_info=True)
+                raise HTTPException(500, _schreibfehler(exc)) from exc
+        return _mit_grund
+
+
+router = APIRouter(route_class=_VorlagenRoute)
 
 
 def _neuer_name(roh: str) -> str:
@@ -276,10 +313,8 @@ async def api_rename_template(name: str, request: Request, _=Depends(_check_auth
     import shutil
     daten = await request.json()
     ziel = _neuer_name(daten.get("ziel") or "")
-    if not ziel:
-        raise HTTPException(400, "Ungültiger Name (Buchstaben, Ziffern, - und _).")
-    if _name_reserviert(ziel):
-        raise HTTPException(400, f"Der Name „{ziel}“ ist der Standardvorlage vorbehalten.")
+    if fehler := _name_fehler(ziel):
+        raise HTTPException(400, fehler)
 
     quelle_safe = _re.sub(r"[^a-zA-Z0-9_\-]", "", name).strip("-_") or "default"
     if quelle_safe == "default":
@@ -335,10 +370,8 @@ async def api_create_template(name: str, request: Request, _=Depends(_check_auth
         raise HTTPException(400, "Bitte eine Art wählen (Signatur, Banner oder Disclaimer).")
 
     safe = _neuer_name(name)
-    if not safe:
-        raise HTTPException(400, "Ungültiger Name (Buchstaben, Ziffern, - und _).")
-    if _name_reserviert(safe):
-        raise HTTPException(400, f"Der Name „{safe}“ ist der Standardvorlage vorbehalten.")
+    if fehler := _name_fehler(safe):
+        raise HTTPException(400, fehler)
     verz = Path(config.TEMPLATE_DIR)
     if (verz / f"{safe}.html").exists():
         raise HTTPException(409, f"Es gibt bereits eine Vorlage '{safe}'.")
@@ -383,11 +416,8 @@ async def api_duplicate_template(name: str, request: Request, _=Depends(_check_a
     import shutil
     daten = await request.json()
     ziel = _neuer_name(daten.get("ziel") or "")
-    if not ziel:
-        raise HTTPException(400, "Bitte einen Namen für die Kopie angeben "
-                                 "(Buchstaben, Ziffern, - und _).")
-    if _name_reserviert(ziel):
-        raise HTTPException(400, f"Der Name „{ziel}“ ist der Standardvorlage vorbehalten.")
+    if fehler := _name_fehler(ziel):
+        raise HTTPException(400, fehler)
 
     quelle_safe = _re.sub(r"[^a-zA-Z0-9_\-]", "", name).strip("-_") or "default"
     quelle = "signature" if quelle_safe == "default" else quelle_safe
@@ -882,8 +912,13 @@ async def template_save(
     # Nur bei Änderung schreiben: Ein jüngeres HTML gilt bei Baukasten-Vorlagen
     # als „von Hand geändert“ (signature_engine.quelltext_neuer) — die
     # Textfassung käme dann aus dem HTML statt aus den Bausteinen.
-    if not html_path.exists() or html_path.read_text() != html_content:
-        html_path.write_text(html_content)
+    try:
+        if not html_path.exists() or html_path.read_text() != html_content:
+            html_path.write_text(html_content)
+    except OSError as exc:
+        log.error("Vorlage '%s' ließ sich nicht schreiben: %s", safe_name, exc)
+        return _editor_seite(request, safe_name, fehler=_schreibfehler(exc), eingabe={
+            "html_content": html_content, "txt_content": txt_content, "text_eigen": text_eigen == "1"})
     # Ohne Haken „Selbst anpassen“ ist die Textfassung automatisch; eine alte
     # eigene wird dann verworfen (erneutes Anhaken beginnt mit dem frischen
     # Ergebnis).

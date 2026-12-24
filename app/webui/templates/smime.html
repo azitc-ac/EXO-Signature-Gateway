@@ -1820,7 +1820,16 @@ async function uploadRcptCert(btn) {
   const fd = new FormData();
   fd.append('email', email);
   fd.append('cert_file', file);
-  const d = await knopfAktion(btn, 'Importiere…', () => sendeFormular('/api/smime/recipient/upload', fd));
+  const senden = () => knopfAktion(btn, 'Importiere…', () => sendeFormular('/api/smime/recipient/upload', fd));
+  let d = await senden();
+  if (d.andere_adresse) {
+    if (!confirm(errText(d) + '\n\nMeist kann der Empfänger damit verschlüsselte Mails nicht öffnen. Trotzdem importieren?')) {
+      showAlert(result, 'error', esc(errText(d)) + ' Nichts importiert.');
+      return;
+    }
+    fd.append('trotzdem', '1');
+    d = await senden();
+  }
   if (!d.ok) { showAlert(result, 'error', 'Fehler: ' + esc(errText(d))); return; }
   showAlert(result, 'success',
     `Empfänger-Zertifikat importiert für <strong>${esc(email)}</strong>.<br>` +
