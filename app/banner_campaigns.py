@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import re
 import secrets
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import settings_store
 
@@ -313,6 +313,33 @@ def loeschen(camp_id: str) -> bool:
         return False
     settings_store.update({KEY: rest})
     return True
+
+
+def verschieben(camp_id: str, richtung: str) -> bool:
+    """Kampagne in der Rangfolge einen Platz nach oben oder unten; die obere gewinnt. False = nicht möglich."""
+    campaigns = liste()
+    i = next((n for n, c in enumerate(campaigns) if c.get("id") == (camp_id or "").strip()), None)
+    if i is None or richtung not in ("hoch", "runter"):
+        return False
+    j = i - 1 if richtung == "hoch" else i + 1
+    if not 0 <= j < len(campaigns):
+        return False
+    campaigns[i], campaigns[j] = campaigns[j], campaigns[i]
+    settings_store.update({KEY: campaigns})
+    return True
+
+
+def beenden(camp_id: str, now: datetime | None = None) -> bool:
+    """Ende einer laufenden Kampagne auf jetzt setzen. False = läuft nicht (mehr)."""
+    now = now or datetime.now(timezone.utc)
+    campaigns = liste()
+    for i, c in enumerate(campaigns):
+        if c.get("id") == (camp_id or "").strip() and status(c, now) == "aktiv":
+            # Eine Sekunde zurück: `_aktiv` zählt den Endzeitpunkt selbst noch mit.
+            campaigns[i] = {**c, "end": (now - timedelta(seconds=1)).isoformat(timespec="seconds").replace("+00:00", "Z")}
+            settings_store.update({KEY: campaigns})
+            return True
+    return False
 
 
 def status(camp: dict, now: datetime | None = None) -> str:

@@ -56,7 +56,7 @@ def test_durchleit_zweig_markiert_loop_header():
     import handler
     src = inspect.getsource(handler)
     i = src.index("ist im Gateway nicht aktiviert")
-    j = src.index('_audit("durchgereicht")', i)
+    j = src.index('_audit("durchgereicht", error=_ohne_bearbeitung_grund(', i)
     block = src[i:j]
     # Die nackte (unmarkierte) Variante darf im Durchleit-Zweig NICHT vorkommen —
     # sonst ist X-Sig-Applied nicht gesetzt und die Mail loopt. (Nur den Kommentar

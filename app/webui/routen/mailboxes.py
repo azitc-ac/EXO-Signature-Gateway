@@ -1045,9 +1045,9 @@ async def mailboxes_page(request: Request, user: str = Depends(_require_admin)):
                      if isinstance(e, dict) and e.get("self_templates") is True),
                  "internal_group_names": sorted(gruppen.interne_gruppen().keys()),
                  "gruppe_alle": gruppen.ALLE,
-                 # Karte „Gruppen und Regeln“: offen, sobald es eigene Gruppen oder Regeln gibt.
-                 "gruppen_belegt": bool([g for g in gruppen.interne_gruppen() if g != gruppen.ALLE]
-                                        or settings_store.get("CUSTOM_POLICIES")),
+                 # Setzt schon das Gateway eine gewählte interne Signatur, oder nur das Add-in?
+                 "intern_wirkt": settings_store.addin_modus() or _pol.gateway_signiert_intern({"intern": "x"}),
+                 "intern_nur_addin_text": "Die interne Signatur setzt nur das Outlook-Add-in, nicht das Gateway.",
                  # Regel-Editor der dynamischen Gruppen: Felder aus der EINEN
                  # Liste (graph_client.CUSTOM_VAR_ENTRA_FIELDS) + Gateway-Felder.
                  "dyn_felder": _dyn_felder(),

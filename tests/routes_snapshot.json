@@ -553,6 +553,20 @@
     "name": "api_campaigns_delete"
   },
   {
+    "pfad": "/api/campaigns/end",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_campaigns_end"
+  },
+  {
+    "pfad": "/api/campaigns/move",
+    "methoden": [
+      "POST"
+    ],
+    "name": "api_campaigns_move"
+  },
+  {
     "pfad": "/api/cert/catalog",
     "methoden": [
       "GET"

@@ -517,6 +517,8 @@ async function ankerAnwenden() {
       Speichern
     </button>
     <span id="mb-wache-hinweis" style="font-size:12px;margin-left:8px"></span>
+    <p id="intern-hinweis-liste" style="margin:6px 0 0;font-size:12px;color:#64748b" hidden>{{ intern_nur_addin_text }}
+      <a href="/settings/signature#interne-mails-erweitert">Auch ohne Add-in anhängen</a></p>
   </div>
   <div id="mb-result" style="margin-top:10px;display:none"></div>
 </div>
@@ -569,7 +571,9 @@ async function ankerAnwenden() {
           <span style="font-size:11px;font-weight:400;color:#64748b;display:block">nur wenn alle Empfänger intern sind</span>
         </td>
         <td style="padding:6px 8px">
-          <select id="policy-intern-tpl" aria-label="Interne Signatur" style="font-size:12px;width:160px"></select>
+          <select id="policy-intern-tpl" aria-label="Interne Signatur" style="font-size:12px;width:160px" onchange="internHinweis()"></select>
+          <p id="intern-hinweis-vorgabe" style="margin:4px 0 0;max-width:420px;font-size:12px;color:#64748b" hidden>{{ intern_nur_addin_text }}
+            <a href="/settings/signature#interne-mails-erweitert">Auch ohne Add-in anhängen</a></p>
         </td>
       </tr>
       <!-- Banner -->
@@ -617,8 +621,7 @@ async function ankerAnwenden() {
   </div>
 </div>
 
-{# Selten gebraucht: hinter „Erweiterte Einstellungen“, solange es weder eigene Gruppen noch Regeln gibt (mbErweitert). #}
-<div class="settings-card" id="gruppen-karte" style="margin-top:20px" data-belegt="{{ '1' if gruppen_belegt else '0' }}"{% if not gruppen_belegt %} hidden{% endif %}>
+<div class="settings-card" id="gruppen-karte" style="margin-top:20px">
   <h2 style="margin-bottom:4px">Gruppen und Regeln</h2>
   <p class="hint" style="margin:0 0 14px">Damit bekommen einzelne Teams andere Vorlagen als alle übrigen: zuerst eine Gruppe anlegen, dann eine Regel für sie.</p>
   <!-- Interne Gruppen -->
@@ -1008,6 +1011,7 @@ async function loadPolicies() {
     // Interne Signatur (— keine — + Signaturen)
     var internSel = document.getElementById('policy-intern-tpl');
     if (internSel) _fuelleVorlagenSelect(internSel, 'signatur', d.intern, {mitLeer: true});
+    internHinweis();
 
     // Banner (— keine — + Banner-Vorlagen)
     var bannerPolSel = document.getElementById('policy-banner-tpl');
@@ -1230,6 +1234,7 @@ async function _postfaecherLaden(silent) {
     // Öffnen „noch nicht gespeichert".
     wacheNeuMessen('mb-save-btn');
     _mbSchnappschuss();
+    internHinweis();
     return {ok: true};
   } catch(e) {
     return {ok: false, error: e.message};
@@ -1895,8 +1900,21 @@ function mbHakenInfo(knopf) {
   knopf.setAttribute('aria-expanded', String(!text.hidden));
 }
 
+// Eine interne Signatur ist gewählt, aber nur das Add-in setzt sie: gleich an der Auswahl sagen, nicht erst im Ergebnis.
+var _internNurAddin = {{ (not intern_wirkt) | tojson }};
+function internHinweis() {
+  var vorgabe = document.getElementById('policy-intern-tpl');
+  document.getElementById('intern-hinweis-vorgabe').hidden = !(_internNurAddin && vorgabe && vorgabe.value);
+  var eigene = Array.prototype.some.call(document.querySelectorAll('.mb-intern'),
+    function (s) { return !s.disabled && s.value && s.value !== STANDARD_WAHL; });
+  document.getElementById('intern-hinweis-liste').hidden = !(_internNurAddin && eigene);
+}
+document.addEventListener('change', function (e) {
+  if (e.target.matches && e.target.matches('.mb-intern, .mb-sig')) internHinweis();
+});
+
 // Alles, was nicht allein am Schalter „Erweiterte Einstellungen“ hängt (_toggleAdv blendet nur data-adv):
-// Spalten der Liste, Filter und Aktion „ruhende Wahl“, Gruppenkarte, Vorlagenwahl der Mitarbeiter.
+// Spalten der Liste, Filter und Aktion „ruhende Wahl“, Vorlagenwahl der Mitarbeiter.
 function mbErweitert() {
   var an = document.getElementById('adv-cb-einstellungen').checked;
   var tabelle = document.getElementById('mb-tabelle');
@@ -1906,8 +1924,6 @@ function mbErweitert() {
   var ruhend = document.getElementById('mb-ruhend-filter').checked;
   document.getElementById('ruhend').hidden = !an && !ruhend;      // ein gesetzter Filter bleibt sichtbar
   _mbAktionenListe(an || ruhend);
-  var karte = document.getElementById('gruppen-karte');
-  karte.hidden = !an && karte.dataset.belegt !== '1' && location.hash !== '#interne-gruppen';
   document.getElementById('self-tpl-block').hidden = !an && !document.getElementById('self-service').checked;
 }
 

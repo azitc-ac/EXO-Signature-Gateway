@@ -163,6 +163,21 @@
 </div>
 
 {# Dialog „Vorlagen exportieren“: Auswahl → ZIP im Importformat. #}
+<div id="loeschen-modal" data-esc="#loeschen-nein" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1000;align-items:center;justify-content:center">
+  <div class="settings-card" role="dialog" aria-modal="true" aria-labelledby="loeschen-titel" style="max-width:520px;width:94%;max-height:90vh;overflow-y:auto;background:#fff">
+    <h3 style="margin-top:0" id="loeschen-titel">Vorlage löschen</h3>
+    <p id="loeschen-text" style="margin:0 0 12px;font-size:13px"></p>
+    <div id="loeschen-wahl">
+      <label for="loeschen-ersatz" style="display:block;margin:0 0 4px">Stattdessen gilt überall</label>
+      <select id="loeschen-ersatz" onchange="document.getElementById('loeschen-los').disabled = !this.value"></select>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap">
+      <span id="loeschen-meldung" class="field-msg" style="flex:1 1 100px;margin:0"></span>
+      <button class="btn secondary" type="button" id="loeschen-nein" onclick="document.getElementById('loeschen-modal').style.display='none'">Abbrechen</button>
+      <button class="btn danger" type="button" id="loeschen-los" onclick="loeschenMitErsatz(this)">Ersetzen und löschen</button>
+    </div>
+  </div>
+</div>
 <div id="export-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1000;align-items:center;justify-content:center">
   <div class="settings-card" style="max-width:520px;width:94%;max-height:90vh;overflow-y:auto;background:#fff">
     <h3 style="margin-top:0">Vorlagen exportieren</h3>
@@ -215,6 +230,7 @@
   {{ 'Nachricht' if usermail_key else 'Vorlage' }} „{{ anzeige }}“ gespeichert.
 </div>
 <div id="save-err" class="alert error" style="display:{% if speicher_fehler %}block{% else %}none{% endif %}">{{ speicher_fehler }}</div>
+<div id="fremd-hinweis" class="alert warn" role="status"{% if not fremdes %} hidden{% endif %}>{{ fremdes }}</div>
 {% if outlook_zu_gross %}
 <div class="alert warn" id="outlook-zu-gross">
       Diese Signatur ist für Outlooks Signaturbereich zu groß: rund
@@ -2001,6 +2017,9 @@ window.saveBuilder = async function() {
     return;
   }
   document.getElementById('save-ok').style.display = 'block';
+  const fremd = document.getElementById('fremd-hinweis');
+  fremd.textContent = d.fremdes || '';
+  fremd.hidden = !d.fremdes;
   // ⚠️ Stumm zurücksetzen, NICHT `wacheFertig(…, true)`. Der Kasten darüber
   // meldet den Erfolg bereits; beides zusammen ergäbe zwei gegeneinander
   // versetzte „gespeichert"-Hinweise.
@@ -2383,8 +2402,9 @@ window.importPruefen = async function() {
   d.vorlagen.forEach((v, i) => tbody.appendChild(_importZeile(v, i)));
   document.getElementById('import-tabelle').hidden = !d.vorlagen.length;
   const ub = document.getElementById('import-uebersprungen');
-  ub.innerHTML = d.uebersprungen.map(u => '<li>Übersprungen: <code>' + esc(u.datei) + '</code> — ' + esc(u.grund) + '</li>').join('');
-  ub.hidden = !d.uebersprungen.length;
+  ub.innerHTML = d.uebersprungen.map(u => '<li>Übersprungen: <code>' + esc(u.datei) + '</code> — ' + esc(u.grund) + '</li>').join('')
+    + d.vorlagen.filter(v => v.fremdes).map(v => '<li>' + esc(vorlageAnzeige(v.name)) + ': ' + esc(v.fremdes) + '</li>').join('');
+  ub.hidden = !ub.innerHTML;
   _importKnopfStand();
 };
 function _importZeile(v, i) {
@@ -2510,14 +2530,38 @@ window.renameTemplate = async function(name) {
     window.location.href = '/template?name=' + encodeURIComponent(d.name);
   });
 };
+// Eine benutzte Vorlage geht nur mit Ersatz: Der Server zieht alle Verweise um, dann löscht er.
+let _loeschen = '';
+function loeschenDialog(name, orte, ersatz) {
+  _loeschen = name;
+  document.getElementById('loeschen-text').textContent = '„' + name + '“ wird benutzt von: ' + orte.join(', ') + '. '
+    + (ersatz.length ? 'Wähle, welche Vorlage an ihre Stelle tritt. Danach werden ihre Dateien unwiderruflich gelöscht.'
+      : 'Es gibt keine andere Vorlage dieser Art. Lege zuerst eine an oder nimm sie dort heraus, wo sie benutzt wird.');
+  document.getElementById('loeschen-wahl').hidden = !ersatz.length;
+  const sel = document.getElementById('loeschen-ersatz');
+  sel.innerHTML = '<option value="">— bitte wählen —</option>' + ersatz.map(n =>
+    '<option value="' + escAttr(n) + '">' + esc(vorlageAnzeige(n)) + '</option>').join('');
+  const los = document.getElementById('loeschen-los');
+  los.disabled = !sel.value;                // erst mit gewähltem Ersatz
+  los.hidden = !ersatz.length;
+  showMsg('loeschen-meldung', '', true);
+  document.getElementById('loeschen-modal').style.display = 'flex';
+  (ersatz.length ? sel : document.getElementById('loeschen-nein')).focus();
+}
+window.loeschenMitErsatz = async function(btn) {
+  const ersatz = document.getElementById('loeschen-ersatz').value;
+  if (!ersatz) return;
+  const d = await knopfAktion(btn, null, () => sendJSON('DELETE', '/api/templates/' + encodeURIComponent(_loeschen)
+                                                        + '?ersatz=' + encodeURIComponent(ersatz)));
+  if (!d.ok) { showMsg('loeschen-meldung', '✗ ' + errText(d), false); return; }
+  window.location.href = '/template?name=' + encodeURIComponent(ersatz);
+};
 window.deleteTemplate = async function(name) {
   return knopfAktion(klickKnopf(), '', async () => {
     const v = await getJSON('/api/templates/' + encodeURIComponent(name) + '/verwendung');
-    const orte = (v.ok && v.orte) || [];
-    if (!confirm('Vorlage "' + name + '" wirklich löschen?\n\n'
-        + (orte.length ? 'Sie wird benutzt von: ' + orte.join(', ') + '. Ein fehlender Banner oder Disclaimer entfällt, statt einer '
-          + 'fehlenden Signatur kommt die Standardvorlage.\n\n' : '')
-        + 'Alle Dateien werden unwiderruflich gelöscht.')) return;
+    if (!v.ok) { alert('Gerade nicht feststellbar, wer die Vorlage benutzt: ' + errText(v) + '\n\nSie bleibt erhalten.'); return; }
+    if (v.orte.length) { loeschenDialog(name, v.orte, v.ersatz || []); return; }
+    if (!confirm('Vorlage „' + name + '“ wirklich löschen?\n\nNiemand benutzt sie. Alle Dateien werden unwiderruflich gelöscht.')) return;
     const d = await sendJSON('DELETE', '/api/templates/' + encodeURIComponent(name));
     if (d.ok) {
       window.location.href = '/template?name=default';

@@ -542,6 +542,29 @@ AKTIONSGRUPPEN: dict[str, tuple[str, ...]] = {
 }
 
 
+# Ein Satz je Aktion für die Einzelheiten einer Mail (Protokolle → Mails). Den Grund im Einzelfall nennt die Spalte `error`.
+ERKLAERUNG: dict[str, str] = {
+    "signed": "Das Gateway hat die Signatur aus der Vorlage angehängt und die Mail zugestellt.",
+    "smime_signed": "Das Gateway hat die Mail mit dem Zertifikat des Absenders signiert und zugestellt.",
+    "smime_encrypted": "Das Gateway hat die Mail für die Empfänger verschlüsselt und zugestellt.",
+    "smime_signiert_verschluesselt": "Das Gateway hat die Mail signiert, verschlüsselt und zugestellt.",
+    "smime_decrypted": "Die Mail kam verschlüsselt an. Das Gateway hat sie entschlüsselt und zugestellt.",
+    "smime_signiert_empfangen": "Die Mail kam signiert an. Das Gateway hat die Signatur geprüft.",
+    "portal": "Ein Empfänger hat kein Zertifikat. Er bekam einen Link und liest die Nachricht im Portal.",
+    "durchgereicht": "Das Gateway hat die Mail unverändert weitergegeben, ohne Signatur und S/MIME.",
+    "auto_submitted": "Automatische Mails gibt das Gateway unverändert weiter.",
+    "calendar": "Termine und Einladungen gibt das Gateway unverändert weiter.",
+    "internal_only_skip": "Das Gateway hat die Mail unverändert weitergegeben.",
+    "nogw_durchgereicht": "Das Gateway hat die Mail unverändert weitergegeben.",
+    "held": "Die Mail wartet unter Protokolle → Warteschlange auf deine Freigabe.",
+    "fallback": "Beim Bearbeiten trat ein Fehler auf. Zugestellt wurde das Original.",
+    "ohne_zertifikat": "Verschlüsselung war verlangt, aber ein Empfänger hat kein Zertifikat. Die Mail wurde nicht gesendet, der Absender hat eine Meldung bekommen.",
+    "smime_encrypt_fehler": "Die Mail wurde nicht gesendet, damit nichts unverschlüsselt hinausgeht.",
+    "zustellfehler": "Die Mail ist bearbeitet, ließ sich aber nicht zustellen. Sie wartet unter Protokolle → Warteschlange.",
+    "duplikat_unterdrueckt": "Exchange hat dieselbe Mail noch einmal eingeliefert. Das Gateway hat sie kein zweites Mal zugestellt.",
+}
+
+
 def aktionen(action: str | None) -> tuple[str, ...]:
     """„@gruppe“ → ihre Aktionen; „a,b“ → (a, b); einzelne Aktion → (a,)."""
     if not action:

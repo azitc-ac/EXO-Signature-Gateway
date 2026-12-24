@@ -69,3 +69,21 @@ async def api_campaigns_delete(request: Request, user: str = Depends(_require_ka
     if weg:
         log.info("Banner-Kampagne %s durch %s entfernt", daten.get("id"), user)
     return JSONResponse({"ok": weg})
+
+
+@router.post("/api/campaigns/move")
+async def api_campaigns_move(request: Request, user: str = Depends(_require_kampagnen)):
+    daten = await request.json()
+    if not banner_campaigns.verschieben(daten.get("id") or "", daten.get("richtung") or ""):
+        return JSONResponse({"ok": False, "error": "Die Liste hat sich inzwischen geändert. Lade die Seite neu."}, status_code=409)
+    log.info("Rangfolge der Banner-Kampagnen durch %s geändert: %s %s", user, daten.get("id"), daten.get("richtung"))
+    return JSONResponse({"ok": True})
+
+
+@router.post("/api/campaigns/end")
+async def api_campaigns_end(request: Request, user: str = Depends(_require_kampagnen)):
+    daten = await request.json()
+    if not banner_campaigns.beenden(daten.get("id") or ""):
+        return JSONResponse({"ok": False, "error": "Diese Kampagne läuft nicht mehr. Lade die Seite neu."}, status_code=409)
+    log.info("Banner-Kampagne %s durch %s beendet", daten.get("id"), user)
+    return JSONResponse({"ok": True})

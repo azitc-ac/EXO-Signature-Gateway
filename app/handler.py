@@ -122,6 +122,20 @@ def _is_first_for_mid(sender: str, mid: str) -> bool:
         return True
 
 
+def _ohne_bearbeitung_grund(eingerichtet: bool, eintrag: dict, eigener: bool) -> str:
+    """Warum ging eine Mail ohne Signatur und S/MIME weiter? Steht je Mail im Mailprotokoll, denn die Postfachliste
+    zeigt nur den heutigen Stand, nicht den zum Zeitpunkt der Mail."""
+    if settings_store.nur_notbetrieb():
+        return "nur der Ausfallschutz ist eingerichtet"
+    if not eigener:
+        return "Absender gehört nicht zu diesem Tenant"
+    if not eingerichtet:
+        return "noch kein Postfach aktiviert"
+    if eintrag:
+        return "Signatur und S/MIME waren für dieses Postfach aus"
+    return "Absenderadresse war im Gateway nicht aktiviert"
+
+
 _AUFRAEUM_TAKT = (8, 20, 45)    # Sekunden zwischen den Suchdurchgängen
 
 
@@ -1304,7 +1318,7 @@ class SignatureHandler:
                 log.info("Auto-generated mail (Auto-Submitted: %s) from=%s — forwarding as-is",
                          auto_submitted, sender)
                 reinject.send(sender, recipients, loop_detector.mark_as_signed_bytes(raw))
-                _audit("auto_submitted")
+                _audit("auto_submitted", error=f"als automatisch erzeugt gekennzeichnet ({auto_submitted[:60]})")
                 return "250 OK"
 
             # ── Eigene Adresse, von außen, Echtheitsprüfung durchgefallen: anhalten ─
@@ -1333,7 +1347,7 @@ class SignatureHandler:
             if _has_calendar_part(msg):
                 log.info("Calendar item (text/calendar) from=%s — forwarding as-is", sender)
                 reinject.send(sender, recipients, loop_detector.mark_as_signed_bytes(raw))
-                _audit("calendar")
+                _audit("calendar", error="Termin oder Einladung, bleibt unverändert")
                 return "250 OK"
 
             # ── S/MIME des Absenders bei INTERNEN Absendern: unangetastet ─────
@@ -1640,7 +1654,8 @@ class SignatureHandler:
                 # Mail-Protokoll. relay_ip/relay_id sind
                 # in _relay_quelle/_relay_id bereits gesetzt, sobald es Relay-Post
                 # ist — die relay-fokussierte Ansicht findet die Zeile dann.
-                _audit("durchgereicht")
+                _audit("durchgereicht", error=_ohne_bearbeitung_grund(
+                    bool(_mailbox_cfg), _sender_cfg, _ist_eigener_absender(sender)))
                 return "250 OK"
 
             # ── Loop detection ────────────────────────────────────────────────
@@ -1727,7 +1742,7 @@ class SignatureHandler:
                         # back to us — infinite loop.
                         reinject.send(sender, recipients,
                                       loop_detector.mark_as_signed_bytes(raw))
-                        _audit("internal_only_skip")
+                        _audit("internal_only_skip", error="alle Empfänger intern, interne Mails bekommen keine Signatur")
                         return "250 OK"
                     log.debug("Bifurcated internal fork of a mixed mail (send_to_all) — "
                               "signing + send-to-all instead of skipping: %s", recipients)
@@ -1896,7 +1911,7 @@ class SignatureHandler:
                 stats.increment("nogw_durchgereicht")
                 log.info("#nogw: Mail von %s unberührt durchgereicht (ohne Signatur, Banner, "
                          "Disclaimer und S/MIME)", sender)
-                _audit("nogw_durchgereicht", subject="—")
+                _audit("nogw_durchgereicht", subject="—", error="Absender hat #nogw in den Betreff geschrieben")
                 return "250 OK"
             if _nogw:
                 suppress_html_sig = True
@@ -2455,7 +2470,7 @@ class SignatureHandler:
                             "Bitte wenden Sie sich an Ihren Administrator.\n"))
                         log.warning("Encryption failed for %s — NDR sent to %s", missing, sender)
                         bilanz.eintragen(recipients, bilanz.ABGEWIESEN, "Verschlüsselung fehlgeschlagen, Meldung an den Absender")
-                        _audit("smime_encrypt_fehler")
+                        _audit("smime_encrypt_fehler", error=f"Verschlüsselung für {', '.join(missing)[:200]} fehlgeschlagen, nicht gesendet")
                         return "250 OK"
                     else:
                         _send_ndr(sender, missing)
@@ -2506,7 +2521,7 @@ class SignatureHandler:
                 log.error("S/MIME: Verschlüsselung verlangt, aber nicht erfolgt — "
                           "Versand an %s verweigert", recipients)
                 stats.increment("smime_encrypt_fehler")
-                _audit("smime_encrypt_fehler")
+                _audit("smime_encrypt_fehler", error="Verschlüsselung verlangt, aber nicht erfolgt, nicht gesendet")
                 return "554 5.7.1 Verschlüsselung fehlgeschlagen"
 
             outbound = loop_detector.mark_as_signed_bytes(outbound)
@@ -2518,7 +2533,7 @@ class SignatureHandler:
                     "MAINTENANCE MODE: mail from=%s to=%s held (not delivered) — "
                     "%d mail(s) in queue", sender, recipients, held_mails.count()
                 )
-                _audit("held")
+                _audit("held", error="Wartungsmodus ist eingeschaltet")
                 return "250 OK"
 
             reinject.send(sender, recipients, outbound)

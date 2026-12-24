@@ -288,6 +288,7 @@ async def api_logs_search(q: str = "", time_from: str = "", time_to: str = "",
 async def mails_page(request: Request, user: str = Depends(_require_admin)):
     """Protokolle → Mails: die einzelnen Mails mit Suche. Lädt ihre Zeilen über /api/audit/suche."""
     from datetime import datetime, timedelta
+    import mail_audit
     heute = datetime.now(settings_store.anzeige_zone())
     tage = fristen.tage("LOG_RETENTION_DAYS")
     return templates.TemplateResponse(
@@ -298,6 +299,7 @@ async def mails_page(request: Request, user: str = Depends(_require_admin)):
             "vor_30": (heute - timedelta(days=29)).strftime("%Y-%m-%d"),
             "tage": tage,
             "tage_lang": max(tage, fristen.tage("KRYPTO_LOG_RETENTION_DAYS")),
+            "erklaerung": mail_audit.ERKLAERUNG,
         })
 
 

@@ -314,3 +314,20 @@ def test_aktive_kampagne_nur_ueber_banner_fuer():
              if p.name != "banner_campaigns.py"
              and "aktive_kampagne(" in p.read_text(encoding="utf-8")]
     assert not funde, "aktive_kampagne direkt gerufen — banner_fuer nutzen:\n" + "\n".join(funde)
+
+
+def test_rangfolge_und_vorzeitiges_ende(monkeypatch):
+    lager = {bc.KEY: [{"id": "kmp_aaaaaa", "name": "A", "banner": "A", "enabled": True},
+                      {"id": "kmp_bbbbbb", "name": "B", "banner": "B", "enabled": True},
+                      {"id": "kmp_cccccc", "name": "C", "banner": "C", "enabled": True, "start": "2999-01-01T00:00:00Z"}]}
+    monkeypatch.setattr(bc.settings_store, "get", lambda k, *a: lager.get(k))
+    monkeypatch.setattr(bc.settings_store, "update", lager.update)
+    jetzt = datetime.now(timezone.utc)
+    wer = lambda: bc.aktive_kampagne(lager[bc.KEY], jetzt, None, {})      # noqa: E731
+    assert wer() == "A"
+    assert not bc.verschieben("kmp_aaaaaa", "hoch") and not bc.verschieben("kmp_cccccc", "runter")
+    assert not bc.verschieben("kmp_fehlt1", "hoch") and not bc.verschieben("kmp_aaaaaa", "quer")
+    assert bc.verschieben("kmp_bbbbbb", "hoch") and wer() == "B"
+    assert bc.beenden("kmp_bbbbbb", jetzt) and wer() == "A", "das Ende wirkt sofort, nicht erst eine Sekunde später"
+    assert bc.status(lager[bc.KEY][0], jetzt) == "abgelaufen"
+    assert not bc.beenden("kmp_bbbbbb", jetzt) and not bc.beenden("kmp_cccccc", jetzt), "nur eine laufende lässt sich beenden"

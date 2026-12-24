@@ -126,7 +126,7 @@ def _vorlagenverweise_umbenennen(alt: str, neu: str) -> dict:
                     n_mc[0] += 1
             liste = cfg.get("addin_templates")
             if isinstance(liste, list) and alt in liste:
-                cfg["addin_templates"] = [neu if x == alt else x for x in liste]
+                cfg["addin_templates"] = list(dict.fromkeys(neu if x == alt else x for x in liste))
                 n_mc[0] += 1
     settings_store.aendern("MAILBOX_CONFIG", _umbenennen)
     if n_mc[0]:
@@ -141,7 +141,7 @@ def _vorlagenverweise_umbenennen(alt: str, neu: str) -> dict:
                 tp[feld] = neu
                 n_tp += 1
             elif isinstance(wert, list) and alt in wert:   # addin-Liste
-                tp[feld] = [neu if x == alt else x for x in wert]
+                tp[feld] = list(dict.fromkeys(neu if x == alt else x for x in wert))
                 n_tp += 1
     if n_tp:
         aenderungen["TEMPLATE_POLICIES"] = tp
@@ -158,7 +158,7 @@ def _vorlagenverweise_umbenennen(alt: str, neu: str) -> dict:
                 vorlagen[slot] = neu
                 n_cp += 1
             elif isinstance(wert, list) and alt in wert:   # Add-in-Auswahl einer Gruppe
-                vorlagen[slot] = [neu if x == alt else x for x in wert]
+                vorlagen[slot] = list(dict.fromkeys(neu if x == alt else x for x in wert))
                 n_cp += 1
     if n_cp:
         aenderungen["CUSTOM_POLICIES"] = cp
@@ -279,14 +279,32 @@ async def api_get_templates(_=Depends(_check_auth)):
 
 @router.get("/api/templates/{name}/verwendung")
 async def api_template_verwendung(name: str, _=Depends(_check_auth)):
-    return JSONResponse({"ok": True, "orte": _verwendung(name)})
+    return JSONResponse({"ok": True, "orte": _verwendung(name), "ersatz": _ersatz_auswahl(name)})
+
+
+def _ersatz_auswahl(name: str) -> list[str]:
+    """Vorlagen gleicher Art, die an die Stelle von `name` treten können."""
+    import signature_engine
+    art = signature_engine.vorlagen_art(name)
+    return [n for n in signature_engine.list_templates(art) if n != name]
 
 
 @router.delete("/api/templates/{name}")
-async def api_delete_template(name: str, _=Depends(_check_auth)):
-    """Delete a named template (not 'default')."""
+async def api_delete_template(name: str, ersatz: str = "", _=Depends(_check_auth)):
+    """Vorlage löschen. Ist sie in Gebrauch, nur mit `ersatz`: Sonst zeigten Postfächer, Richtlinien und Kampagnen
+    ins Leere, und in den Mails stünde statt der Firmensignatur die mitgelieferte Beispielvorlage."""
     if not name or name == "default":
         raise HTTPException(400, "Die Standardvorlage kann nicht gelöscht werden.")
+    if not (Path(config.TEMPLATE_DIR) / f"{name}.html").exists() and not (Path(config.TEMPLATE_DIR) / f"{name}.meta.json").exists():
+        raise HTTPException(404, f"Vorlage '{name}' nicht gefunden")
+    orte = _verwendung(name)
+    if orte and not ersatz:
+        raise HTTPException(409, f"Die Vorlage wird benutzt von: {', '.join(orte)}. Wähle zuerst einen Ersatz.")
+    if ersatz:
+        if ersatz not in _ersatz_auswahl(name):
+            raise HTTPException(400, "Diese Ersatzvorlage gibt es nicht (mehr) oder sie hat eine andere Art.")
+        verweise = _vorlagenverweise_umbenennen(name, ersatz)
+        log.info("Template '%s' durch '%s' ersetzt (%s)", name, ersatz, verweise or "keine Verweise")
     html_path = Path(config.TEMPLATE_DIR) / f"{name}.html"
     txt_path = Path(config.TEMPLATE_DIR) / f"{name}.txt"
     meta_path = Path(config.TEMPLATE_DIR) / f"{name}.meta.json"
@@ -638,6 +656,7 @@ async def api_save_template_meta(name: str, request: Request, _=Depends(_check_a
     log.info("Template '%s' saved via builder by %s", safe, _)
     return {"ok": True, "html": html_content,
             "txt": signature_engine.textfassung_quelle(fname)[0],
+            "fremdes": "" if schluessel else __import__("vorlagen_fremd").meldung(html_content),
             "text_eigen": meta["text_eigen"]}
 
 async def _paket_lesen(dateien: list[UploadFile]) -> list[tuple[str, bytes]]:
@@ -871,6 +890,10 @@ def _editor_seite(request: Request, name: str, fehler: str = "", eingabe: dict |
             "usermails": _usermail_liste(),
             "usermail_key": _usermail_key(fname),
             "speicher_fehler": fehler,
+            # Nachrichten haben eigene Platzhalter; die prüft usermail beim Speichern.
+            "fremdes": "" if _usermail_key(fname) else __import__("vorlagen_fremd").meldung(
+                html_path.read_text() if html_path.exists() else "",
+                _sig_engine.textfassung_quelle(fname)[0] if _sig_engine.textfassung_eigen(fname) else ""),
             **(eingabe or {}),
         },
     )

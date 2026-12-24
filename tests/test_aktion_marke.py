@@ -104,5 +104,5 @@ console.log(JSON.stringify([aktionMarke('held'), aktionMarke('<b>x</b>'), aktion
     held, fremd, text, unbekannt, leer = json.loads(aus)
     assert held == '<span class="aktion-marke" data-art="warnung">Warteschlange</span>'
     assert "<b>" not in fremd and "&lt;b&gt;" in fremd and 'data-art="neutral"' in fremd
-    assert text == "Signiert" and unbekannt == "neu_x"
+    assert text == "Signatur angehängt" and unbekannt == "neu_x"
     assert leer == '<span class="aktion-marke" data-art="neutral"></span>'

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block main_klasse %}mittel{% endblock %}
 {% block content %}
 <h1>Signaturen</h1>
 
@@ -12,7 +13,7 @@
 <div class="settings-card" style="margin-bottom:20px">
   <h2 style="margin:0 0 12px">Kampagnen</h2>
   <div class="tabellen-rollbereich">
-    <table class="config-table" style="min-width:720px">
+    <table class="config-table" style="min-width:900px">
       <thead>
         <tr>
           {# Status gleich nach dem Namen: Auf dem Telefon rollt die Tabelle, eine Warnung weiter rechts sähe niemand. #}
@@ -25,6 +26,8 @@
       </tbody>
     </table>
   </div>
+  <p class="hint" style="margin:8px 0 0">Laufen mehrere Kampagnen gleichzeitig, bekommt ein Postfach den Banner der oberen.</p>
+  <div id="k-liste-meldung" role="status" style="display:none;margin-top:10px"></div>
 
   <div style="border-top:1px solid #e2e8f0;margin-top:16px;padding-top:14px">
     <h3 style="font-size:14px;margin:0 0 10px" id="form-titel">Neue Kampagne</h3>
@@ -119,22 +122,43 @@ function zeichneKampagnen(liste) {
     return;
   }
   tb.innerHTML = '';
-  liste.forEach(function (k) {
+  liste.forEach(function (k, nr) {
     const st = _STATUS[k.status] || _STATUS.aus;
     const tr = document.createElement('tr');
     tr.innerHTML =
       '<td>' + esc(k.name || '—') + '</td>'
       + '<td>' + statusHtml(k, st) + '</td>'
-      + '<td><code>' + esc(k.banner || '—') + '</code></td>'
+      + '<td style="min-width:90px"><code>' + esc(k.banner || '—') + '</code></td>'
       + '<td style="font-size:12px;color:#555;white-space:nowrap">' + zeitraumText(k) + '</td>'
       + '<td style="font-size:12px">' + (k.group ? esc(k.group) : '<span style="color:#94a3b8">alle</span>')
         + '<br><span class="hint">' + esc(fuerText(k.fuer)) + '</span></td>'
-      + '<td style="white-space:nowrap">'
+      + '<td style="min-width:300px"><div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end">'
+        + (liste.length > 1 ? pfeil(k, 'hoch', nr === 0) + pfeil(k, 'runter', nr === liste.length - 1) : '')
+        + (k.status === 'aktiv' ? '<button class="btn secondary btn-sm" onclick="kampagneBeenden(\'' + escJsAttr(k.id) + '\', \'' + escJsAttr(k.name || '') + '\', this)">Jetzt beenden</button> ' : '')
         + '<button class="btn secondary btn-sm" onclick="kampagneBearbeiten(' + escAttr(JSON.stringify(k)) + ')">Bearbeiten</button> '
         + '<button class="btn danger btn-sm" onclick="kampagneLoeschen(\'' + escJsAttr(k.id) + '\', this)">Löschen</button>'
-      + '</td>';
+      + '</div></td>';
     tb.appendChild(tr);
   });
+}
+
+function pfeil(k, richtung, aus) {
+  const name = richtung === 'hoch' ? 'Nach oben' : 'Nach unten';
+  return '<button class="btn secondary btn-sm" title="' + name + ': Die obere Kampagne gewinnt" aria-label="' + name + '"'
+    + (aus ? ' disabled' : '') + ' onclick="kampagneSchieben(\'' + escJsAttr(k.id) + '\', \'' + escJsAttr(richtung) + '\', this)">'
+    + (richtung === 'hoch' ? '↑' : '↓') + '</button> ';
+}
+async function kampagneAktion(btn, adresse, daten, fertig) {
+  const r = await knopfAktion(btn, null, () => postJSON(adresse, daten));
+  await ladenK();
+  showAlert(document.getElementById('k-liste-meldung'), r.ok ? 'success' : 'error', r.ok ? fertig : esc(errText(r)));
+}
+function kampagneSchieben(id, richtung, btn) {
+  return kampagneAktion(btn, '/api/campaigns/move', { id: id, richtung: richtung }, 'Reihenfolge gespeichert.');
+}
+function kampagneBeenden(id, name, btn) {
+  if (!confirm('„' + name + '“ jetzt beenden? Neue Mails bekommen dann wieder den sonst zugewiesenen Banner.')) return;
+  return kampagneAktion(btn, '/api/campaigns/end', { id: id }, 'Beendet. Neue Mails tragen den Banner nicht mehr.');
 }
 
 // Status und wie viele Postfächer den Banner bekommen. Bei keinem ist das eine Warnung samt Abhilfe:
@@ -261,9 +285,7 @@ async function kampagneSpeichern(btn) {
 
 async function kampagneLoeschen(id, btn) {
   if (!confirm('Kampagne entfernen?')) return;
-  const r = await knopfAktion(btn, null, () => postJSON('/api/campaigns/delete', { id: id }));
-  if (!r.ok) return;
-  ladenK();
+  return kampagneAktion(btn, '/api/campaigns/delete', { id: id }, 'Gelöscht.');
 }
 
 ladenK();

@@ -490,22 +490,37 @@ def test_sprung_auf_ruhende_wahl_zeigt_filter_und_aktion(seite):  # noqa: F811
 
 # ── Karten unter der Liste ───────────────────────────────────────────────────
 
-@pytest.mark.parametrize("belegt", [False, True])
-def test_gruppenkarte_erst_mit_gruppen_oder_erweitert(seite, monkeypatch, belegt):  # noqa: F811
+def test_gruppenkarte_immer_da_vorlagenwahl_erst_erweitert(seite, monkeypatch):  # noqa: F811
     import settings_store
-    monkeypatch.setitem(settings_store._data, "INTERNAL_GROUPS", {"Vertrieb": []} if belegt else {})
+    monkeypatch.setitem(settings_store._data, "INTERNAL_GROUPS", {})
     monkeypatch.setitem(settings_store._data, "CUSTOM_POLICIES", [])
     monkeypatch.setitem(settings_store._data, "SELF_SERVICE_ENABLED", False)
     pg = seite("/mailboxes", breite=1280)
     pg.wait_for_load_state("networkidle")
     assert pg.is_visible("#vorgaben") and pg.is_visible("#selbstbedienung")
-    assert pg.is_visible("#gruppen-karte") is belegt
-    for selten in ("#self-tpl-block",):
-        assert not pg.is_visible(selten), selten
+    assert pg.is_visible("#gruppen-karte"), "„andere Signatur für ein Team“ ist ein Grundfall"
+    assert not pg.is_visible("#self-tpl-block")
     assert "Gilt für" not in pg.inner_text("#vorgaben")
     pg.check("#adv-cb-einstellungen")
-    for da in ("#gruppen-karte", "#self-tpl-block"):
-        assert pg.is_visible(da), f"{da} muss erreichbar bleiben"
+    assert pg.is_visible("#self-tpl-block")
+    pg.context.close()
+
+
+@pytest.mark.parametrize("ohne_addin", [False, True])
+def test_interne_signatur_sagt_an_der_auswahl_wenn_nur_das_addin_sie_setzt(seite, monkeypatch, ohne_addin):  # noqa: F811
+    import settings_store
+    monkeypatch.setitem(settings_store._data, "SIGN_INTERNAL_ONLY_MAIL", False)
+    monkeypatch.setitem(settings_store._data, "INTERN_OHNE_ADDIN", ohne_addin)
+    pg = seite("/mailboxes", breite=1280)
+    pg.wait_for_load_state("networkidle")
+    assert not pg.is_visible("#intern-hinweis-vorgabe"), "ohne gewählte interne Signatur kein Hinweis"
+    pg.evaluate("""() => { const s = document.getElementById('policy-intern-tpl');
+      s.add(new Option('Intern_kurz', 'Intern_kurz')); s.value = 'Intern_kurz'; s.dispatchEvent(new Event('change', {bubbles: true})); }""")
+    assert pg.is_visible("#intern-hinweis-vorgabe") is (not ohne_addin)
+    if not ohne_addin:
+        pg.click("#intern-hinweis-vorgabe a")
+        pg.wait_for_url("**/settings/signature*")
+        pg.wait_for_function("() => document.getElementById('intern-ohne-addin').offsetParent !== null")
     pg.context.close()
 
 

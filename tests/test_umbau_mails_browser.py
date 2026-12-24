@@ -203,7 +203,7 @@ def test_schnellsuche_auf_deutsch_und_felder_mit_beschriftung_in_einer_zeile(sei
     pg.route("**/api/logs/search*", lambda r: (gesucht.append(parse_qs(urlparse(r.request.url).query)["q"][0]),
                                                r.fulfill(json={"results": [], "count": 0})))
     pg.evaluate("() => { document.getElementById('qs-details').open = true; }")
-    for name, begriff in (("Fehler", "ERROR"), ("Warnungen", "WARNING"), ("Signiert", "signed"),
+    for name, begriff in (("Fehler", "ERROR"), ("Warnungen", "WARNING"), ("Signatur angehängt", "signed"),
                           ("Verschlüsselung", "crypt"), ("Zertifikate", "acme")):
         pg.locator("#qs-details").get_by_role("button", name=name, exact=True).click()
         pg.wait_for_timeout(100)
@@ -230,3 +230,29 @@ def test_anmeldeseite_ohne_menue_zustand_und_konto(browser, server, monkeypatch,
         assert not pg.locator(wahl).first.is_visible(), wahl
     assert pg.is_visible("#local-pw") and not fehler, fehler
     ctx.close()
+
+
+def test_einzelheiten_je_mail_mit_grund_und_sprung_ins_protokoll(seite):  # noqa: F811
+    _mails(2, aktion="durchgereicht")
+    with mail_audit._conn() as c:
+        c.execute("UPDATE mail_log SET error=?, message_id=?, size_bytes=4096 WHERE subject='Betreff 0'",
+                  ("Absenderadresse war im Gateway nicht aktiviert <b>x</b>", "<m1+a@firma.example>"))
+    pg = seite("/mails", breite=1280)
+    _geladen(pg)
+    grund = pg.locator("#mail-zeilen .mail-grund")
+    assert grund.count() == 1 and grund.get_attribute("data-art") == "neutral", "ein Grund ist kein Fehler, also nicht rot"
+    pg.locator("#mail-zeilen .mail-auf").first.click()
+    d = pg.locator("#mail-zeilen tr.mail-details")
+    text = d.inner_text()
+    for teil in ("unverändert weitergegeben", "nicht aktiviert <b>x</b>", "4 KB", "<m1+a@firma.example>"):
+        assert teil in text, (teil, text)
+    ziel = d.locator("a").get_attribute("href")
+    assert "?" not in ziel and ziel.startswith("/log#suche="), "die Kennung gehört nicht in die Adresse, die der Server sieht"
+    pg.locator("#mail-zeilen .mail-auf").first.click()
+    assert d.count() == 0
+    pg.locator("#mail-zeilen .mail-auf").first.click()
+    d.locator("a").click()
+    pg.wait_for_url("**/log")
+    assert pg.input_value("#searchInput") == "<m1+a@firma.example>"
+    pg.wait_for_function("() => /Treffer/.test(document.getElementById('searchStats').textContent)")
+    pg.context.close()

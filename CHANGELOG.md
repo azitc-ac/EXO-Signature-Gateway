@@ -5,6 +5,17 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.157 — 2026-12-24 — Mailprotokoll nennt den Grund, Vorlagen nur mit Ersatz löschen, Kampagnen ordnen
+
+- **Protokolle → Mails:** Geht eine Mail ohne Signatur weiter, steht der Grund dabei, etwa „Absenderadresse war im Gateway nicht aktiviert“. Er gilt für den Zeitpunkt der Mail, die Postfachliste zeigt dagegen nur den heutigen Stand. Ein Klick auf die Uhrzeit öffnet die Einzelheiten mit Message-ID und dem Sprung ins technische Protokoll. Mails von vor dem Update haben keinen nachgetragenen Grund.
+- **Geändert:** Das Ergebnis „Signiert“ heißt jetzt „Signatur angehängt“. Es war mit „S/MIME signiert“ zu verwechseln.
+- **Signaturen → Kampagnen:** Pfeile ändern die Rangfolge, „Jetzt beenden“ beendet eine laufende Kampagne sofort. Scheitert das Löschen, sagt die Seite es jetzt.
+- **Postfächer:** „Gruppen und Regeln“ steht immer da, nicht erst mit „Erweiterte Einstellungen“. Wählst du eine interne Signatur, die nur das Outlook-Add-in setzt, sagt es die Seite gleich an der Auswahl und führt zum passenden Schalter.
+- **Signaturen → Vorlagen:** Eine benutzte Vorlage lässt sich nur noch löschen, wenn du einen Ersatz wählst. Postfächer, Richtlinien und Kampagnen wechseln dann in einem Schritt auf ihn. Bisher zeigten sie danach ins Leere, und statt deiner Signatur ging die mitgelieferte Beispielvorlage hinaus.
+- **Umzug von einem anderen Signaturprodukt:** Enthält eine Vorlage Platzhalter, die das Gateway nicht kennt, etwa `{First name}`, `{rt}` oder `%%DisplayName%%`, nennt der Editor sie beim Öffnen und Speichern, der Import schon vor dem Übernehmen. Dasselbe gilt für vertippte Variablen wie `{{ user.vorname }}` und für Bilder, deren Verweis aus einer anderen Mail stammt. Geändert wird nichts von selbst.
+
+**Zu tun:** Nichts. Hast du früher eine benutzte Vorlage gelöscht, sieh unter *Postfächer* nach, ob dort noch eine Vorlage mit dem Zusatz „(andere Art)“ steht, und wähle eine andere.
+
 ## v1.17.156 — 2026-12-24 — Zugriff der App: fehlende Freigabe wird angelegt und begründet
 
 - **Einrichtung → Zugriff der App:** Hatte die App eine der beiden Exchange-Rollen schon mit einem anderen Bereich, etwa von einem früheren Gateway, legte der Abgleich sie nicht mehr an, und die Aufgabe blieb für immer offen. Jetzt zählt nur die Rolle mit dem Bereich dieses Gateways. Scheitert das Anlegen, nennt die Aufgabe den Grund.

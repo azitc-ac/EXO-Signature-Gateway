@@ -237,6 +237,8 @@ def _pruefen(basis: str, teile: dict[str, bytes]) -> dict:
     # das Überschreiben (Umbenennen geht).
     if e["vorhanden"] and not e["reserviert"] and not e["baukasten"]:
         e["art_vorhanden"] = signature_engine.vorlagen_art(_datei_von_name(name))
+    import vorlagen_fremd
+    e["fremdes"] = vorlagen_fremd.meldung(html, txt)
     return e
 
 

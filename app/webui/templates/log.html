@@ -45,7 +45,7 @@
       <button class="btn secondary btn-sm" onclick="quickSearch('ERROR')">Fehler</button>
       <button class="btn secondary btn-sm" onclick="quickSearch('CRITICAL')">Schwere Fehler</button>
       <button class="btn secondary btn-sm" onclick="quickSearch('WARNING')">Warnungen</button>
-      <button class="btn secondary btn-sm" onclick="quickSearch('signed')">Signiert</button>
+      <button class="btn secondary btn-sm" onclick="quickSearch('signed')">Signatur angehängt</button>
       <button class="btn secondary btn-sm" onclick="quickSearch('crypt')">Verschlüsselung</button>
       <button class="btn secondary btn-sm" onclick="quickSearch('acme')">Zertifikate</button>
     </div>
@@ -125,6 +125,17 @@ async function doSearch() {
     results.style.display = 'block';
   });
 }
+
+// Einstieg aus Protokolle → Mails: Der Suchbegriff steht hinter #, geht also nicht an den Server.
+(function () {
+  const m = /^#suche=(.+)$/.exec(location.hash);
+  if (!m) return;
+  let q = '';
+  try { q = decodeURIComponent(m[1]); } catch (e) { return; }
+  history.replaceState(null, '', location.pathname);
+  document.getElementById('searchInput').value = q;
+  document.addEventListener('DOMContentLoaded', () => doSearch());
+})();
 
 function clearSearch() {
   document.getElementById('searchInput').value = '';

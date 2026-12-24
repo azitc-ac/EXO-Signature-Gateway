@@ -89,6 +89,8 @@ ROUTEN: dict[str, R | str] = {
     "POST /api/usermails/{schluessel}/standard": R(VORL, "Nachrichtentext auf die Vorgabe zurückgesetzt", ("schluessel",)),
     "POST /api/campaigns": EINSTELLUNGEN,
     "POST /api/campaigns/delete": EINSTELLUNGEN,
+    "POST /api/campaigns/move": EINSTELLUNGEN,
+    "POST /api/campaigns/end": EINSTELLUNGEN,
     "POST /api/templates/import/pruefen": _VORSCHAU,
     "POST /api/templates/textfassung": _VORSCHAU,
     "POST /api/templates/{name}/parse": _VORSCHAU,

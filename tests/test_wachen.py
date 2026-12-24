@@ -299,6 +299,8 @@ KAMPAGNEN_DARF: dict[str, str] = {
     "/kampagnen":            "Kampagnen-Seite",
     "/api/campaigns":        "Kampagnen lesen und speichern",
     "/api/campaigns/delete": "Kampagne entfernen",
+    "/api/campaigns/move":   "Rangfolge der Kampagnen",
+    "/api/campaigns/end":    "Laufende Kampagne beenden",
 }
 
 
