@@ -170,7 +170,7 @@ try {
             } else {
                 $grpDn = (Get-DistributionGroup -Identity $GroupName).DistinguishedName
                 if (-not (Get-ManagementScope -Identity $scopeName -ErrorAction SilentlyContinue)) {
-                    New-ManagementScope -Name $scopeName -RecipientRestrictionFilter "MemberOfGroup -eq '$grpDn'" | Out-Null
+                    New-ManagementScope -Name $scopeName -RecipientRestrictionFilter "MemberOfGroup -eq '$($grpDn -replace "'", "''")'" | Out-Null
                     Write-OK "RBAC Management-Scope angelegt ($scopeName)"
                 }
                 foreach ($role in @("Application Mail.Send", "Application Mail.ReadWrite")) {

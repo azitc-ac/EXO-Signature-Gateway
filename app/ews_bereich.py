@@ -1099,7 +1099,7 @@ def plan(p: Parameter) -> list[Schritt]:
     schritte.append(Schritt(
         "scope", "exchange", f"Management Scope {kommentar(scope_name(p.gruppe))} auf die Gruppe",
         f"New-ManagementScope -Name {ps_text.quoted(scope_name(p.gruppe))} "
-        f"-RecipientRestrictionFilter {ps_text.quoted(f'MemberOfGroup -eq {chr(39)}{p.gruppe_dn}{chr(39)}')}",
+        f"-RecipientRestrictionFilter {ps_text.quoted('MemberOfGroup -eq ' + ps_text.quoted(p.gruppe_dn))}",
         {"scope": scope_name(p.gruppe), "gruppe_dn": p.gruppe_dn}))
     schritte.append(Schritt(
         "zuweisung", "exchange", "ApplicationImpersonation für das Dienstkonto, begrenzt auf den Scope",
@@ -1143,7 +1143,7 @@ BESTAND_BEFEHL = (
 
 
 _KLAUSEL = re.compile(r"^(PrimarySmtpAddress|WindowsEmailAddress|EmailAddresses)\s+-eq\s+'([^']+)'$", re.I)
-_GRUPPE = re.compile(r"^MemberOfGroup\s+-eq\s+'([^']+)'$", re.I)
+_GRUPPE = re.compile(r"^MemberOfGroup\s+-eq\s+'((?:[^']|'')+)'$", re.I)
 
 
 def _filter_art(filt: str) -> tuple[str, list[str], str]:
@@ -1152,7 +1152,7 @@ def _filter_art(filt: str) -> tuple[str, list[str], str]:
     flach = re.sub(r"[()]", " ", f).strip()
     m = _GRUPPE.match(re.sub(r"\s+", " ", flach))
     if m:
-        return "gruppe", [], m.group(1)
+        return "gruppe", [], m.group(1).replace("''", "'")
     teile = [t.strip() for t in re.split(r"\s+-or\s+", flach, flags=re.I) if t.strip()]
     adressen = []
     for t in teile:

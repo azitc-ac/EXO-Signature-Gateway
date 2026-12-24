@@ -5,6 +5,14 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.159 — 2026-12-24 — Update-Dienst: nie zurück auf eine ältere Stable
+
+- **Sicherheit:** Der Update-Dienst auf dem Host prüft jetzt selbst, auf welche Fassung er wechselt. Erlaubt sind neuere Fassungen und das jüngste Stable-Release, etwa als Rückweg von einer Beta. Bisher prüfte das nur das Gateway. Ein Auftrag für den früheren Kanal „Nightly“ führt jetzt zum geprüften Beta-Stand.
+- Die automatische Rücknahme nach einem Update, das nicht gesund startet, funktioniert unverändert.
+- **Exchange lokal und Zugriff der App:** Enthält der Verzeichnisname der Gruppe einen Apostroph, legte das Gateway den Verwaltungsbereich nicht richtig an.
+
+**Zu tun:** Nichts. Die neue Regel gilt ab dem nächsten Update.
+
 ## v1.17.158 — 2026-12-24 — Mails und Seiten für Mitarbeiter in Alltagssprache
 
 - **Geändert:** Mails und Seiten für Mitarbeiter duzen jetzt durchgehend und kommen ohne Fachwörter aus. Statt „S/MIME-Zertifikat läuft in 12 Tagen ab“ steht dort „Deine digitale Unterschrift läuft in 12 Tagen ab“. Kam eine Mail nicht an, beginnt der Betreff mit „Nicht angekommen:“, und im Text steht, was zu tun ist. Externe Empfänger werden weiter gesiezt.

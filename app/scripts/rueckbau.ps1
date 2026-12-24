@@ -120,7 +120,7 @@ try {
     $scope = Get-ManagementScope -Identity $rbacScope -ErrorAction SilentlyContinue
     $scopeVerankert = $false
     if ($scope) {
-        $scopeVerankert = $scopeGrp -and ([string]$scope.RecipientFilter -eq ("MemberOfGroup -eq '" + $scopeGrp.DistinguishedName + "'"))
+        $scopeVerankert = $scopeGrp -and ([string]$scope.RecipientFilter -eq ("MemberOfGroup -eq '" + ($scopeGrp.DistinguishedName -replace "'", "''") + "'"))
         if ($scopeVerankert) { Fund 'ManagementScope' $rbacScope 'Anker' 'Filter = eigene App-Scope-Gruppe' $true }
         else { Fund 'ManagementScope' $rbacScope 'Name passt, kein Vermerk' ("Filter: " + [string]$scope.RecipientFilter) $false }
     }

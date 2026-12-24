@@ -6,10 +6,9 @@
 #
 # Aufruf: stand-auschecken.sh <kanal> [<version>]
 #   release  letztes Release-Tag (v*, nach Versionsnummer sortiert);
-#            mit <version> genau dieses Tag (Rollback / gezielte Wahl)
-#   nightly  Zweig `nightly` (täglich 23:59 Berlin der letzte grüne main-Stand,
-#            .github/workflows/nightly.yml)
-#   main     Entwicklungsstand
+#            mit <version> genau dieses Tag, aber nie zurück auf eine ältere
+#            als die laufende (außer auf das jüngste Release, etwa von einer Beta)
+#   main     Beta: jüngster geprüfter Stand (nightly = alter Name dafür)
 #   besitz   nichts auschecken, nur den Besitzer angleichen (Start des Update-Dienstes)
 #
 # Die Erstinstallation klont main. Ohne diesen Schritt bliebe sie dort, obwohl
@@ -43,6 +42,10 @@ besitz_angleichen() {
 }
 trap besitz_angleichen EXIT
 
+# Den Auftrag schreibt das Gateway in data/. Was er verlangen darf, entscheidet deshalb der Host.
+# Der Zweig nightly wird nicht mehr gepflegt; ein Auftrag mit diesem Namen meint Beta.
+[ "$KANAL" != "nightly" ] || KANAL=main
+
 if [ "$KANAL" = "besitz" ]; then
   exit 0                                  # der Abgleich läuft beim Beenden
 elif [ "$KANAL" = "release" ]; then
@@ -51,16 +54,24 @@ elif [ "$KANAL" = "release" ]; then
   # „would clobber existing tag“ ab, behält die alte Fassung und endet mit 1.
   # Scheitert der Abruf (Netz), gelten die vorhandenen Tags.
   git fetch --tags --force 2>&1 || echo "WARNUNG: git fetch --tags fehlgeschlagen — vorhandene Tags gelten"
+  LATEST=$(git tag -l 'v*' | grep -E '^v[0-9]+(\.[0-9]+)+$' | sort -V | tail -1 || true)   # nie eine Beta
   if [ -n "$ZIEL" ]; then
     TAG="v${ZIEL#v}"
-    if ! git rev-parse "$TAG" >/dev/null 2>&1; then
-      echo "FEHLER: Tag $TAG nicht gefunden (git fetch --tags ausgeführt)"
+    if ! [[ "$TAG" =~ ^v[0-9]+(\.[0-9]+)+$ ]] || ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+      echo "FEHLER: Release $TAG nicht gefunden (git fetch --tags ausgeführt)"
+      exit 1
+    fi
+    # Dieselbe Regel wie update_core.ziele: vorwärts immer, zurück nur auf das jüngste Release. Maßgeblich ist der
+    # Stand im Repository, nicht, was der Auftrag über die laufende Fassung sagt.
+    jetzt="v$(git show HEAD:VERSION 2>/dev/null | tr -d '[:space:]' || true)"
+    if [ "$TAG" != "$LATEST" ] && [ "$TAG" != "$jetzt" ] \
+       && [ "$(printf '%s\n' "$TAG" "$jetzt" | sort -V | tail -1)" = "$jetzt" ]; then
+      echo "FEHLER: $TAG ist älter als der laufende Stand $jetzt. Zurück geht es nur auf das jüngste Release ($LATEST)."
       exit 1
     fi
     git reset --hard "$TAG" 2>&1
-    echo "→ Release $TAG ausgecheckt (gezielt gewählt — ggf. Rollback)"
+    echo "→ Release $TAG ausgecheckt (gezielt gewählt)"
   else
-    LATEST=$(git tag -l 'v*' | grep -E '^v[0-9]+(\.[0-9]+)+$' | sort -V | tail -1)   # nie eine Beta
     if [ -z "$LATEST" ]; then echo "FEHLER: Keine Release-Tags gefunden"; exit 1; fi
     git reset --hard "$LATEST" 2>&1
     echo "→ Release $LATEST ausgecheckt"
@@ -70,10 +81,6 @@ elif [ "$KANAL" = "offline" ]; then
   git fetch --force "$3" "refs/tags/v$ZIEL:refs/tags/v$ZIEL" 2>&1 || { echo "FEHLER: v$ZIEL ist nicht im Paket"; exit 1; }
   git reset --hard "v$ZIEL" 2>&1
   echo "→ Release v$ZIEL aus dem Offline-Paket ausgecheckt"
-elif [ "$KANAL" = "nightly" ]; then
-  git fetch origin nightly 2>&1 || { echo "FEHLER: Zweig nightly nicht gefunden"; exit 1; }
-  git reset --hard origin/nightly 2>&1
-  echo "→ Nightly-Stand ausgecheckt"
 elif [ "$KANAL" = "main" ]; then
   # Beta ist der jüngste Stand, dessen Prüfungen bestanden sind: Zu ihm gehört das signierte Abbild. Nur wenn sich
   # dessen Liste nicht lesen lässt, gilt die Spitze von main.

@@ -5,7 +5,7 @@ auch einen, dessen CI noch läuft oder rot ist. Deshalb:
 
 1. Der Kanal ist die Einstellung UPDATE_CHANNEL. Neue Installationen: release;
    Bestand ohne gewählten Kanal und `nightly`: main (Beta) — per Migration v6 und v11.
-2. nightly = Zweig `nightly`, den .github/workflows/nightly.yml täglich auf den
+2. nightly (seit v1.17.136 kein Kanal mehr) = Zweig `nightly`, den .github/workflows/nightly.yml täglich auf den
    jüngsten grünen main-Stand vor 23:59 Berlin setzt (tools/nightly_stand.py).
 3. Unbekannte Kanäle werden abgelehnt — auch im Watcher, der sie sonst als
    main behandeln würde.
@@ -160,10 +160,12 @@ def klon(tmp_path):
     return ziel
 
 
-def test_watcher_holt_nightly(klon):
+def test_auftrag_mit_dem_alten_namen_nightly_meint_beta(klon):
+    """Den Auftrag schreibt das Gateway in data/. Der Zweig nightly wird nicht mehr gepflegt,
+    und was erlaubt ist, entscheidet der Host."""
     r = _watcher_lauf(klon, "nightly")
     assert r.returncode == 0, r.stdout + r.stderr
-    assert (klon / "VERSION").read_text().strip() == "2"
+    assert (klon / "VERSION").read_text().strip() == "1" and "Beta v1" in r.stdout
 
 
 def test_watcher_lehnt_unbekannten_kanal_ab(klon):
@@ -212,22 +214,59 @@ def test_release_nimmt_nie_eine_beta(mit_releases):
     assert (mit_releases / "VERSION").read_text().strip() == "1.10.0"
 
 
-def test_release_mit_zielversion(mit_releases):
-    assert _stand(mit_releases, "release", "1.9.0").returncode == 0
-    assert (mit_releases / "VERSION").read_text().strip() == "1.9.0"
-    r = _stand(mit_releases, "release", "7.7.7")
+def _auf(repo, tag):
+    _git("reset", "-q", "--hard", tag, cwd=repo)
+
+
+@pytest.mark.parametrize("von, ziel, geht", [
+    ("v1.9.0", "1.10.0", True),            # vorwärts
+    ("v1.10.0", "1.10.0", True),           # dieselbe noch einmal
+    ("origin/main", "1.10.0", True),       # von einer Beta zurück auf das jüngste Release
+    ("v1.10.0", "1.9.0", False),           # Stable → ältere Stable
+    ("origin/main", "1.9.0", False),       # auch nicht über den Umweg Beta
+])
+def test_release_mit_zielversion_nie_auf_eine_aeltere(mit_releases, von, ziel, geht):
+    _auf(mit_releases, von)
+    vorher = (mit_releases / "VERSION").read_text().strip()
+    r = _stand(mit_releases, "release", ziel)
+    assert (r.returncode == 0) is geht, r.stdout + r.stderr
+    assert (mit_releases / "VERSION").read_text().strip() == (ziel if geht else vorher)
+    assert geht or "älter als der laufende Stand" in r.stdout
+
+
+@pytest.mark.parametrize("ziel", ["7.7.7", "1.11.0-beta.2", "1.10.0^{commit}", "1.10.0~1"])
+def test_ziel_ist_nur_ein_vorhandenes_release(mit_releases, ziel):
+    _git("tag", "v1.11.0-beta.2", cwd=mit_releases)
+    r = _stand(mit_releases, "release", ziel)
     assert r.returncode != 0 and "nicht gefunden" in r.stdout
 
 
+def test_host_und_oberflaeche_lassen_dieselben_ziele_zu(mit_releases, monkeypatch):
+    tags = [{"version": "1.9.0"}, {"version": "1.10.0"}]
+    import updater
+    monkeypatch.setattr(updater._updater, "list_release_tags", lambda *a, **k: [dict(t) for t in tags])
+    for von in ("v1.9.0", "v1.10.0", "origin/main"):
+        _auf(mit_releases, von)
+        laufend = (mit_releases / "VERSION").read_text().strip().split("-")[0]
+        angeboten = {z["version"] for z in updater.ziele(laufend)}
+        for t in tags:
+            _auf(mit_releases, von)
+            if t["version"] in angeboten:
+                assert _stand(mit_releases, "release", t["version"]).returncode == 0, (von, t)
+            elif t["version"] != laufend:
+                assert _stand(mit_releases, "release", t["version"]).returncode != 0, (von, t)
+
+
 def test_watcher_reicht_die_zielversion_durch(mit_releases):
+    _auf(mit_releases, "v1.9.0~0")
     funktion = subprocess.run(
         ["sed", "-n", "/^do_git_update()/,/^}/p", str(WURZEL / "update-watcher.sh")],
         capture_output=True, text=True, check=True).stdout
-    skript = (f'REPO="{mit_releases}"\nCHANNEL=release\nTARGET_VERSION=1.9.0\n'
+    skript = (f'REPO="{mit_releases}"\nCHANNEL=release\nTARGET_VERSION=1.10.0\n'
               f'{funktion}\ndo_git_update')
     r = subprocess.run(["bash", "-c", skript], capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert (mit_releases / "VERSION").read_text().strip() == "1.9.0"
+    assert (mit_releases / "VERSION").read_text().strip() == "1.10.0"
 
 
 # ── Besitzer: git läuft als root, der Ordner gehört dem Betreiber ─────────────

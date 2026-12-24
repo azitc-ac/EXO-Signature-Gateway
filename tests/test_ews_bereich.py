@@ -814,3 +814,12 @@ def test_uebernahme_nach_einrichtung_nicht_mehr_angeboten(umgebung):
     # Ein neu ausgewerteter Bestand bietet sie wieder an.
     assert "uebernahme" in [s.kennung for s in eb.plan(eb.parameter(
         {"alt": eb.bestand_erkennen(BESTAND, "svc-exo-gateway@firma.at")}, basis=BASIS))]
+
+
+def test_gruppe_mit_apostroph_bleibt_ein_wert():
+    import ews_bereich as eb
+    import ps_text
+    dn = "CN=Gateway,OU=O'Brien,DC=firma,DC=example"
+    filt = "MemberOfGroup -eq " + ps_text.quoted(dn)
+    assert filt == "MemberOfGroup -eq 'CN=Gateway,OU=O''Brien,DC=firma,DC=example'"
+    assert eb._filter_art(filt) == ("gruppe", [], dn), "der eigene Bereich wird beim nächsten Lauf wiedererkannt"
