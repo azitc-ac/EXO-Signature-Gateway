@@ -5,6 +5,18 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.142 — 2026-12-24 — Aufbewahrungsfristen: unbrauchbare Zahlen werden abgewiesen
+
+Die Felder für Fristen in Tagen nahmen jede Zahl an und meldeten „gespeichert“. Das hatte Folgen:
+
+- **Negative Zahl**, etwa -5: Beim nächsten Start löschte das Gateway das ganze Mailprotokoll, beim Änderungsprotokoll ebenso dessen Einträge. Im Portal galten neue Nachrichten sofort als abgelaufen.
+- **Viel zu große Zahl**, etwa 99999999: Das Gateway startete danach nicht mehr.
+- **Leeres Feld, 0 oder 1.5** wurden still durch eine andere Zahl ersetzt.
+
+Jetzt weist die Seite solche Eingaben ab und nennt den erlaubten Bereich. Ein schon gespeicherter unbrauchbarer Wert richtet keinen Schaden mehr an, dann gilt die Vorgabe. Betroffen waren die Aufbewahrung von Mailprotokoll, Krypto- und Fehlereinträgen, Änderungsprotokoll und Portal, dazu die Tage vor der Erneuerung des TLS-Zertifikats und vor der Ablaufwarnung. Die Log-Aufbewahrung darf jetzt bis zu 3650 Tage betragen.
+
+**Zu tun:** Nichts.
+
 ## v1.17.141 — 2026-12-24 — Kanal Beta: fertige Abbilder statt Bauen auf deinem Rechner
 
 - Im Kanal *Beta* lädt der Update-Dienst jetzt wie bei *Stabil* ein fertiges, signiertes Abbild. Das Update ist dadurch schneller und belastet deinen Rechner weniger.

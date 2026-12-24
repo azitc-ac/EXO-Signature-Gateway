@@ -14,6 +14,7 @@ import uvicorn
 from aiosmtpd.controller import Controller
 from aiosmtpd.smtp import SMTP as _BaseSMTP, syntax, MISSING
 
+import fristen
 import config
 import settings_store
 import stats
@@ -1014,7 +1015,7 @@ async def _run_smtp() -> None:
 def main() -> None:
     settings_store.init(config._ENV_SEEDS)
     log_manager.setup(
-        retention_days=int(settings_store.get("LOG_RETENTION_DAYS") or 30),
+        retention_days=fristen.tage("LOG_RETENTION_DAYS"),
         tz_name=settings_store.get("LOG_TIMEZONE") or "UTC",
     )
     log_manager.stufe_anwenden()
@@ -1033,14 +1034,14 @@ def main() -> None:
 
     import aenderungsprotokoll
     aenderungsprotokoll.einrichten(Path(config.DATA_DIR) / "aenderungen.db")
-    aenderungsprotokoll.aufraeumen(int(settings_store.get("AENDERUNGEN_RETENTION_DAYS") or 365))
+    aenderungsprotokoll.aufraeumen(fristen.tage("AENDERUNGEN_RETENTION_DAYS"))
     import mail_audit
     mail_audit.init_db()
     import eingang_schutz
     eingang_schutz.nachtragen()      # Zustellungen vor dem Neustart ohne Protokolleintrag
     mail_audit.prune_old_events(
-        retention_days=int(settings_store.get("LOG_RETENTION_DAYS") or 90),
-        langzeit_days=int(settings_store.get("KRYPTO_LOG_RETENTION_DAYS") or 730),
+        retention_days=fristen.tage("LOG_RETENTION_DAYS"),
+        langzeit_days=fristen.tage("KRYPTO_LOG_RETENTION_DAYS"),
     )
 
     # Bypass-Wächter: bestehenden Einzel-Wächter einmalig ins Mehrwächter-Register

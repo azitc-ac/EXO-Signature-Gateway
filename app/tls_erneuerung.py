@@ -16,6 +16,7 @@ import logging
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import fristen
 import config
 import settings_store
 
@@ -25,7 +26,7 @@ LAUF_DATEI = Path(config.DATA_DIR) / "tls_erneuerung.json"
 
 
 def _tage() -> int:
-    return int(settings_store.get("LE_RENEW_DAYS") or 14)
+    return fristen.tage("LE_RENEW_DAYS")
 
 
 def _lets_encrypt(cert) -> bool:

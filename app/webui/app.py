@@ -25,6 +25,7 @@ from fastapi.staticfiles import StaticFiles
 
 from fastapi.templating import Jinja2Templates
 
+import fristen
 import aenderungen_routen
 import aenderungen_web
 import config
@@ -580,7 +581,7 @@ async def dashboard(request: Request, user: str = Depends(_check_auth)):
             "stand": _ortszeit_kurz(_ol.get("ts")),
         }
     signing_certs = _smime_store.list_certs()
-    warn_days = int(settings_store.get("CERT_WARN_DAYS") or 14)
+    warn_days = fristen.tage("CERT_WARN_DAYS")
     # Nur eigene Signatur-Zertifikate im Störer — Partner-Zertifikate
     # (list_recipient_certs) sind für den Betreiber nicht handhabbar und wirken
     # unter „⚠ Ablaufende Zertifikate" unnötig dringlich; sie bleiben in der

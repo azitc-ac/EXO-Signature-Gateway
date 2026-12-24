@@ -6,6 +6,7 @@ import logging
 import os
 import secrets
 import sqlite3
+import fristen
 import secure_io
 import uuid
 from contextlib import contextmanager
@@ -96,17 +97,12 @@ def _init():
         pass
 
 
-AUFBEWAHRUNG_VORGABE = 30   # Tage (bis v1.12.133: 14)
-
 
 def aufbewahrung_tage() -> int:
     """Aufbewahrung im Portal in Tagen — EINE Quelle für Ablage, Mail und Anzeige.
     Das Portal ist kein Archiv: Die gesendete Mail liegt in den Gesendeten
     Elementen, Antworten kommen per Mail ins Postfach."""
-    try:
-        return int(settings_store.get("SECURE_PORTAL_RETENTION_DAYS") or AUFBEWAHRUNG_VORGABE)
-    except (TypeError, ValueError):
-        return AUFBEWAHRUNG_VORGABE
+    return fristen.tage("SECURE_PORTAL_RETENTION_DAYS")
 
 
 
@@ -476,11 +472,7 @@ def cleanup_expired() -> int:
 def _kopfdaten_loeschen() -> None:
     """Adressen, Betreff und Verlauf beendeter Nachrichten nach der Frist des Mailprotokolls löschen (LOG_RETENTION_DAYS).
     Ist eine Antwort noch nicht belegt zugestellt, bleiben sie."""
-    try:
-        tage = int(settings_store.get("LOG_RETENTION_DAYS") or 30)
-    except (TypeError, ValueError):
-        tage = 30
-    grenze = (datetime.now(timezone.utc) - timedelta(days=tage)).isoformat()
+    grenze = (datetime.now(timezone.utc) - timedelta(days=fristen.tage("LOG_RETENTION_DAYS"))).isoformat()
     with _conn() as con:
         offen = "1=0"
         if con.execute("SELECT 1 FROM sqlite_master WHERE name='portal_auftraege'").fetchone():

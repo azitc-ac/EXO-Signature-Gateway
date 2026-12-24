@@ -7,6 +7,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import fristen
 import gesundheit_store
 import settings_store
 import config
@@ -230,7 +231,7 @@ def _check_tls_cert() -> None:
     if result is None:
         return
     days, expiry_str, domain = result
-    renew_days = int(settings_store.get("LE_RENEW_DAYS") or 14)
+    renew_days = fristen.tage("LE_RENEW_DAYS")
     if days > renew_days or not domain:
         return
     # Auto-Renew abgeschaltet → nicht selbst erneuern, aber den nahenden Ablauf
@@ -262,7 +263,7 @@ def _check_smtp_cert() -> None:
     except Exception as exc:                          # noqa: BLE001
         log.warning("scheduler: separates SMTP-Zert nicht lesbar: %s", exc)
         return
-    renew_days = int(settings_store.get("LE_RENEW_DAYS") or 14)
+    renew_days = fristen.tage("LE_RENEW_DAYS")
     if days > renew_days:
         return
     if settings_store.get("NOTIFY_LE_EVENTS") is not False:
@@ -491,7 +492,7 @@ def _check_smime_lifecycle() -> None:
     import smime_store
     import notification
 
-    warn_days = int(settings_store.get("CERT_WARN_DAYS") or 14)
+    warn_days = fristen.tage("CERT_WARN_DAYS")
     thresholds: list = list(settings_store.get("CERT_RENEWAL_THRESHOLDS") or [30, 14, 7, 1])
     ca_user_config: dict = settings_store.get("CA_USER_CONFIG") or {}
     today = datetime.now().strftime("%Y-%m-%d")
@@ -643,7 +644,7 @@ def _aufraeumen_taeglich() -> None:
         log.warning("scheduler: relay cleanup failed: %s", exc)
     try:
         import aenderungsprotokoll
-        aenderungsprotokoll.aufraeumen(int(settings_store.get("AENDERUNGEN_RETENTION_DAYS") or 365))
+        aenderungsprotokoll.aufraeumen(fristen.tage("AENDERUNGEN_RETENTION_DAYS"))
     except Exception as exc:                                  # noqa: BLE001
         log.warning("scheduler: Änderungsprotokoll nicht aufgeräumt: %s", exc)
 

@@ -18,6 +18,7 @@ import queue as _queue_mod
 import sys
 import threading
 
+import fristen
 import config
 import held_mails as _held_mails_mod
 import gesundheit_store
@@ -288,7 +289,7 @@ async def mails_page(request: Request, user: str = Depends(_require_admin)):
     """Protokolle → Mails: die einzelnen Mails mit Suche. Lädt ihre Zeilen über /api/audit/suche."""
     from datetime import datetime, timedelta
     heute = datetime.now(settings_store.anzeige_zone())
-    tage = int(settings_store.get("LOG_RETENTION_DAYS") or 90)
+    tage = fristen.tage("LOG_RETENTION_DAYS")
     return templates.TemplateResponse(
         request=request, name="mails.html", context={
             "active": "mails", "gateway_name": _gateway_name(),
@@ -296,7 +297,7 @@ async def mails_page(request: Request, user: str = Depends(_require_admin)):
             "vor_7": (heute - timedelta(days=6)).strftime("%Y-%m-%d"),
             "vor_30": (heute - timedelta(days=29)).strftime("%Y-%m-%d"),
             "tage": tage,
-            "tage_lang": max(tage, int(settings_store.get("KRYPTO_LOG_RETENTION_DAYS") or 0)),
+            "tage_lang": max(tage, fristen.tage("KRYPTO_LOG_RETENTION_DAYS")),
         })
 
 
@@ -308,7 +309,7 @@ async def aenderungen_page(request: Request, user: str = Depends(_require_admin)
     return templates.TemplateResponse(request=request, name="aenderungen.html", context={
         "active": "mails", "gateway_name": _gateway_name(),
         "namen": aenderungen_routen.NAMEN, "felder": aenderungen_routen.FELDER,
-        "tage": int(settings_store.get("AENDERUNGEN_RETENTION_DAYS") or 365),
+        "tage": fristen.tage("AENDERUNGEN_RETENTION_DAYS"),
         "auswahl": await asyncio.to_thread(aenderungsprotokoll.auswahl)})
 
 

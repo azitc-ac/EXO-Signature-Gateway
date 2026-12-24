@@ -720,7 +720,7 @@ async function saveEreignis(haken, werte) {
 async function saveTagesbericht() {
   wacheFertig('tagesbericht-btn', await savePartial({
     DAILY_REPORT_TIME: document.getElementById('daily-report-time').value,
-    CERT_WARN_DAYS: parseInt(document.getElementById('cert-warn-days').value, 10) || 14,
+    CERT_WARN_DAYS: feldWert('cert-warn-days'),
   }, 'tagesbericht-result'));
 }
 

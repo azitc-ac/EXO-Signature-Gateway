@@ -55,6 +55,7 @@ def _punkt(name: str, zustand: str, befund: str = "", zu_tun: str = "",
 
 
 import secrets as _secrets
+import fristen
 
 # Einmal je Prozess erzeugtes Token. Wird über /health ausgeliefert; die
 # Abnahme ruft den öffentlichen Namen auf und prüft, ob GENAU dieses Token
@@ -189,7 +190,7 @@ def _tls() -> dict:
     # Schwelle hier neben LE_RENEW_DAYS in der Übersicht ergäbe zwei Antworten
     # auf dieselbe Frage.
     import settings_store
-    schwelle = int(settings_store.get("LE_RENEW_DAYS") or 14)
+    schwelle = fristen.tage("LE_RENEW_DAYS")
     if rest <= 0:
         return _punkt("TLS-Zertifikat", OFFEN, f"abgelaufen seit {-rest} Tagen — die "
                       "Zustellung ans Gateway kann scheitern (450 4.4.317), ausgehende "
@@ -660,7 +661,7 @@ def _ablauf_ohne_erneuerung() -> dict:
     import settings_store
     import smime_store
     name = "Kein abgewähltes Zertifikat läuft unbemerkt ab"
-    warn = int(settings_store.get("CERT_WARN_DAYS") or 14)
+    warn = fristen.tage("CERT_WARN_DAYS")
     cfg_alle = settings_store.get("CA_USER_CONFIG") or {}
     offen = []
     for c in smime_store.list_certs():
