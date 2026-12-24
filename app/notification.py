@@ -1233,6 +1233,9 @@ def _vorlage_rendern(schluessel: str, kopf: str = "", footer: str | None = None,
     betreff, rumpf = ergebnis
     v = usermail.VORLAGEN[schluessel]
     titel = betreff if v.get("ueberschrift", True) else ""
+    if footer is None:                  # an Mitarbeiter: kein „Bericht“, und den Namen des Gateways kennt niemand
+        firma = (settings_store.get("PORTAL_BRAND_NAME") or "").strip()
+        footer = "Automatische Nachricht" + (f" von {_esc(firma)}" if firma else " deiner IT")
     return betreff, _html_wrap(titel, v.get("farbe", "#1e40af"),
                                kopf + rumpf + nachsatz, footer=footer)
 
@@ -1295,7 +1298,7 @@ def send_einwilligung_anfrage(user_email: str, link: str, ca_label: str) -> bool
     für ein Postfach ohne Admin-Einwilligung keinen Weg zum Zertifikat — sie ist
     Teil des Bestellablaufs, keine Benachrichtigung.
     """
-    knopf = _link_knopf(link, "Zur Bestätigungsseite")
+    knopf = _link_knopf(link, "Ansehen und entscheiden")
     gerendert = _vorlage_rendern("einwilligung", nachsatz=knopf,
                                  empfaenger=user_email, ca=ca_label or "")
     if gerendert is None:

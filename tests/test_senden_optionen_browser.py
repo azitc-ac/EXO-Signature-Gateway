@@ -68,7 +68,7 @@ def test_ausgeschaltet_zeigt_keine_schalter_nur_den_satz():
         z = _zustand(seite, {**AN, "aktiv": False})
         assert z["aus"] and not z["rahmen"], z
         assert "deine IT noch nicht freigeschaltet" in seite.inner_text("#aus-hinweis")
-        assert "Knöpfen" in seite.inner_text("body"), "der Weg je Mail steht immer da"
+        assert "„Verschlüsseln“" in seite.inner_text("body"), "der Weg je Mail steht immer da"
     _seite(pruefen)
 
 
@@ -131,7 +131,7 @@ def test_nicht_freigegeben_403_meldet_den_grund():
         }""")
         seite.click("#o-signieren")
         seite.wait_for_function("document.getElementById('m-signieren').getAttribute('data-zustand') === 'fehler'")
-        assert "Administrator" in seite.inner_text("#m-signieren")
+        assert "Deine IT" in seite.inner_text("#m-signieren")
     _seite(pruefen)
 
 

@@ -376,11 +376,10 @@ def _client_wunsch_unerfuellbar(msg, sender, recipients, client_grund: str) -> b
 def _client_wunsch_melden(sender, recipients) -> None:
     kuerzel = (settings_store.get("ENC_TRIGGER") or "#enc").lower()
     _send_ndr(sender, recipients, override_body=(
-        "Ihre E-Mail wurde NICHT zugestellt: Sie haben Verschlüsselung verlangt, die Mail ist "
-        "aber bereits von Ihrem Mailprogramm S/MIME-signiert. Das Gateway kann sie nicht "
-        "zusätzlich mit seiner eigenen Signatur verschlüsseln, ohne Ihre Signatur zu zerstören.\n\n"
-        "Bitte verschlüsseln Sie die Mail in Ihrem Mailprogramm selbst oder senden Sie sie "
-        f"ohne {kuerzel} im Betreff und ohne die Wahl „Verschlüsseln“ nur signiert.\n"))
+        "Deine Mail ist NICHT angekommen. Du wolltest sie verschlüsseln, dein Mailprogramm hatte sie aber "
+        "schon selbst digital unterschrieben. Beides zusammen geht nicht.\n\n"
+        "Das kannst du tun: Schalte in deinem Mailprogramm „Signieren“ für diese Mail aus und sende sie noch "
+        f"einmal mit „Verschlüsseln“ (oder mit {kuerzel} im Betreff).\n"))
     log.warning("Verschlüsselung von %s verlangt, die Mail ist vom Absender signiert — "
                 "nicht gesendet, Meldung an den Absender", sender)
     stats.increment("smime_encrypt_fehler")
@@ -409,7 +408,7 @@ def _betreff_aus(roh) -> str:
 
 def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
               override_body: str | None = None, abgelehnt: dict | None = None,
-              grund: str = "Verschlüsselungsfehler") -> None:
+              grund: str = "Verschlüsseln hat nicht geklappt") -> None:
     # `grund`: steht mit override_body im Betreff.
     # Nur Absender aus den eigenen Tenant-Domänen bekommen eine Meldung: Bei eingehender Post ist der
     # Absender oft gefälscht — eine Meldung an ihn wäre Rückstreuung (Backscatter). Sind weder
@@ -431,25 +430,28 @@ def _send_ndr(original_sender: str, missing_certs: list[str] | None = None,
         return
     if abgelehnt:
         zeilen = "\n".join(f"  - {a}: {c} {t[:120]}" for a, (c, t) in abgelehnt.items())
-        body = ("Ihre E-Mail wurde von folgenden Empfängern abgewiesen. "
-                "An alle übrigen Empfänger wurde sie zugestellt.\n\n" + zeilen + "\n")
-        subject = "Zustellung fehlgeschlagen: Empfänger abgewiesen"
+        body = ("Bei diesen Empfängern ist deine Mail NICHT angekommen, ihr Mailserver hat sie abgelehnt. "
+                "Alle übrigen haben sie bekommen.\n\n" + zeilen + "\n\n"
+                "Das kannst du tun: Prüfe die Adresse auf Tippfehler und sende die Mail noch einmal. Stimmt die "
+                "Adresse, gib diese Meldung an deine IT weiter.\n")
+        subject = "Nicht angekommen: Empfänger abgelehnt"
     elif override_body:
         body = override_body
-        subject = f"Zustellung fehlgeschlagen: {grund}"
+        subject = f"Nicht angekommen: {grund}"
     else:
         missing_str = "\n".join(f"  - {m}" for m in (missing_certs or []))
         body = (
-            f"Ihre E-Mail konnte nicht zugestellt werden, da für folgende\n"
-            f"Empfänger kein S/MIME-Verschlüsselungszertifikat vorliegt:\n\n"
+            f"Deine Mail ist NICHT angekommen, bei keinem Empfänger. Du wolltest sie verschlüsseln, für diese "
+            f"Empfänger fehlt dazu aber der Schlüssel (das Zertifikat):\n\n"
             f"{missing_str}\n\n"
-            f"Bitte wenden Sie sich an Ihren Administrator oder entfernen Sie\n"
-            f"{settings_store.get('ENC_TRIGGER') or '#enc'} aus dem Betreff, um die Mail unverschlüsselt zu senden.\n"
+            f"Das kannst du tun: Bitte den Empfänger um eine digital unterschriebene Mail, danach klappt es oft von "
+            f"selbst. Oder frag deine IT. Ist der Inhalt nicht vertraulich, sende die Mail ohne „Verschlüsseln“ "
+            f"(und ohne {settings_store.get('ENC_TRIGGER') or '#enc'} im Betreff).\n"
         )
-        subject = "Zustellung fehlgeschlagen: Kein Verschlüsselungszertifikat"
+        subject = "Nicht angekommen: Verschlüsseln geht bei diesem Empfänger nicht"
     if bezug := _mail_in_arbeit.get():
         an = ", ".join(bezug[1][:5]) + (f" und {len(bezug[1]) - 5} weitere" if len(bezug[1]) > 5 else "")
-        body = f"Es geht um Ihre E-Mail „{bezug[0] or 'ohne Betreff'}“ an {an}.\n\n" + body
+        body = f"Es geht um deine Mail „{bezug[0] or 'ohne Betreff'}“ an {an}.\n\n" + body
     msg = email.mime.text.MIMEText(body, "plain", "utf-8")
     if abgelehnt:
         # RFC 3464: multipart/report mit maschinenlesbarem Status je Empfänger.
@@ -1628,10 +1630,10 @@ class SignatureHandler:
                 if (_wunsch_enc and not loop_detector.is_signed(msg)
                         and _ist_eigener_absender(sender)):
                     _send_ndr(sender, recipients, override_body=(
-                        "Ihre E-Mail wurde NICHT zugestellt: Sie haben Verschlüsselung "
-                        "verlangt, S/MIME ist für Ihr Postfach aber nicht freigegeben.\n\n"
-                        "Bitte wenden Sie sich an Ihren Administrator oder entfernen Sie "
-                        f"{_enc_kuerzel} aus dem Betreff, um die Mail unverschlüsselt zu senden.\n"))
+                        "Deine Mail ist NICHT angekommen. Du wolltest sie verschlüsseln, für dein Postfach ist das "
+                        "aber nicht eingeschaltet.\n\n"
+                        "Das kannst du tun: Bitte deine IT, es einzuschalten. Ist der Inhalt nicht vertraulich, sende "
+                        f"die Mail ohne „Verschlüsseln“ (und ohne {_enc_kuerzel} im Betreff).\n"))
                     log.warning("Verschlüsselung von %s verlangt, Absender im Gateway nicht aktiviert "
                                 "(S/MIME nicht freigegeben) — nicht gesendet, Meldung an den Absender", sender)
                     stats.increment("smime_encrypt_fehler")
@@ -2055,10 +2057,11 @@ class SignatureHandler:
                             or (not _addin_vorlage and _anteil >= 0.5
                                 and _anteil > mail_processor.anteil_enthalten(_block, _s_html, _i_html))):
                         if not mail_processor.interne_signatur_entfernen(msg, _i_html):
-                            _send_ndr(sender, recipients, grund="interne Signatur an externe Empfänger", override_body=(
-                                "Ihre E-Mail wurde NICHT zugestellt: Sie enthält die Signatur für interne Mails, hat aber "
-                                "externe Empfänger, und die Signatur ließ sich nicht sicher entfernen.\n\n"
-                                "Bitte löschen Sie die Signatur im Entwurf und senden Sie die Mail erneut.\n"))
+                            _send_ndr(sender, recipients, grund="Signatur für Kollegen in einer Mail nach außen", override_body=(
+                                "Deine Mail ist NICHT angekommen. Unter ihr steht die Signatur für Kollegen, sie geht aber "
+                                "auch an jemanden außerhalb der Firma, und die Signatur ließ sich nicht sicher austauschen.\n\n"
+                                "Das kannst du tun: Lösche die Signatur im Entwurf und sende die Mail noch einmal. Die "
+                                "richtige kommt dann von selbst darunter.\n"))
                             log.error("INTERN-KORREKTUR: interne Signatur ließ sich nicht entfernen — Mail von %s an "
                                       "externe Empfänger nicht gesendet, Meldung an den Absender", sender)
                             bilanz.eintragen(recipients, bilanz.ABGEWIESEN, "interne Signatur nicht entfernbar, Meldung an den Absender")
@@ -2325,15 +2328,15 @@ class SignatureHandler:
                 if _enc_ausdruecklich:
                     # Nie im Klartext hinaus.
                     _send_ndr(sender, recipients, override_body=(
-                        "Ihre E-Mail wurde NICHT zugestellt: Ihre S/MIME-Optionen verschlüsseln alle "
-                        "Mails, S/MIME ist für Ihr Postfach aber nicht freigegeben.\n\n"
-                        "Bitte wenden Sie sich an Ihren Administrator oder schalten Sie in Ihren "
-                        "S/MIME-Optionen „Alle meine Mails verschlüsseln“ aus.\n"
+                        "Deine Mail ist NICHT angekommen. Du hast „Alle meine Mails verschlüsseln“ eingeschaltet, für "
+                        "dein Postfach ist das aber nicht freigegeben.\n\n"
+                        "Das kannst du tun: Schalte „Alle meine Mails verschlüsseln“ aus und sende die Mail noch "
+                        "einmal, oder bitte deine IT um die Freigabe.\n"
                         if _enc_standard else
-                        "Ihre E-Mail wurde NICHT zugestellt: Sie haben Verschlüsselung "
-                        "verlangt, S/MIME ist für Ihr Postfach aber nicht freigegeben.\n\n"
-                        "Bitte wenden Sie sich an Ihren Administrator oder entfernen Sie "
-                        f"{enc_trigger} aus dem Betreff, um die Mail unverschlüsselt zu senden.\n"))
+                        "Deine Mail ist NICHT angekommen. Du wolltest sie verschlüsseln, für dein Postfach ist das "
+                        "aber nicht eingeschaltet.\n\n"
+                        "Das kannst du tun: Bitte deine IT, es einzuschalten. Ist der Inhalt nicht vertraulich, sende "
+                        f"die Mail ohne „Verschlüsseln“ (und ohne {enc_trigger} im Betreff).\n"))
                     log.warning("Encryption requested by %s, but S/MIME is disabled for "
                                 "this mailbox — not sent, NDR", sender)
                     stats.increment("smime_encrypt_fehler")
@@ -2437,12 +2440,11 @@ class SignatureHandler:
                             # Nie still verlieren und nie im Klartext: Der Absender erfährt, für wen
                             # die Zustellung scheiterte, und sendet neu.
                             _send_ndr(sender, _portal_fehler, override_body=(
-                                "Ihre E-Mail konnte für folgende Empfänger nicht zugestellt werden: "
-                                "Die geschützte Bereitstellung über das Portal ist fehlgeschlagen.\n\n"
+                                "Bei diesen Empfängern ist deine Mail NICHT angekommen. Sie sollten einen Link zu deiner "
+                                "geschützten Nachricht bekommen, das hat nicht geklappt:\n\n"
                                 + "\n".join(f"  - {m}" for m in _portal_fehler)
-                                + "\n\nDie Nachricht wurde NICHT unverschlüsselt versandt. "
-                                "Bitte senden Sie sie später erneut oder wenden Sie sich an Ihren "
-                                "Administrator.\n"))
+                                + "\n\nEs ist nichts ungeschützt hinausgegangen.\n\nDas kannst du tun: Sende die Mail "
+                                "später noch einmal. Klappt es wieder nicht, gib diese Meldung an deine IT weiter.\n"))
                             stats.increment("smime_encrypt_fehler")
                             bilanz.eintragen(_portal_fehler, bilanz.ABGEWIESEN,
                                              "Portal fehlgeschlagen, Meldung an den Absender")
@@ -2463,11 +2465,11 @@ class SignatureHandler:
                         recipients = _mit_zert
                     elif _enc_fehler:
                         _send_ndr(sender, missing, override_body=(
-                            "Ihre E-Mail konnte nicht zugestellt werden: Die Verschlüsselung "
-                            "für folgende Empfänger ist fehlgeschlagen.\n\n"
+                            "Deine Mail ist NICHT angekommen. Bei diesen Empfängern hat das Verschlüsseln nicht "
+                            "geklappt:\n\n"
                             + "\n".join(f"  - {m}" for m in missing)
-                            + "\n\nDie Nachricht wurde NICHT unverschlüsselt versandt. "
-                            "Bitte wenden Sie sich an Ihren Administrator.\n"))
+                            + "\n\nEs ist nichts ungeschützt hinausgegangen.\n\nDas kannst du tun: Gib diese Meldung an "
+                            "deine IT weiter.\n"))
                         log.warning("Encryption failed for %s — NDR sent to %s", missing, sender)
                         bilanz.eintragen(recipients, bilanz.ABGEWIESEN, "Verschlüsselung fehlgeschlagen, Meldung an den Absender")
                         _audit("smime_encrypt_fehler", error=f"Verschlüsselung für {', '.join(missing)[:200]} fehlgeschlagen, nicht gesendet")
@@ -2618,9 +2620,10 @@ class SignatureHandler:
                                  bilanz.ABGEWIESEN, "Verschlüsselung verlangt, Zustellung fehlgeschlagen")
                 _send_ndr(sender, recipients,
                           override_body=(
-                              "Die Zustellung Ihrer verschlüsselten Mail ist fehlgeschlagen.\n"
-                              "Die unverschlüsselte Version wurde NICHT zugestellt.\n\n"
-                              f"Fehler: {exc}\n"
+                              "Deine verschlüsselte Mail ist NICHT angekommen. Es ist nichts ungeschützt "
+                              "hinausgegangen.\n\n"
+                              "Das kannst du tun: Sende sie später noch einmal. Klappt es wieder nicht, gib diese "
+                              f"Meldung an deine IT weiter.\n\nFür die IT: {exc}\n"
                           ))
                 return "250 OK"
             if settings_store.get("FALLBACK_ON_ERROR"):

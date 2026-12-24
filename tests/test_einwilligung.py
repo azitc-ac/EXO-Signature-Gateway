@@ -285,7 +285,7 @@ def test_ankuendigung_verlangt_keinen_klick_mehr():
     die Ankündigung darf den Inhaber nicht mehr zum Klicken auffordern."""
     import usermail
     _, html = usermail.rendern("cert_pending", "erika@example.org", "Certum")
-    assert "nichts tun" in html
+    assert "nichts anklicken" in html and "echt" in html
     assert "klicken Sie darin" not in html.lower() and "Bitte klicken" not in html
 
 

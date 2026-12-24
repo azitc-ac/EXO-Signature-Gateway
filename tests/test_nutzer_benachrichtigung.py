@@ -41,7 +41,7 @@ def test_vorab_hinweis_nennt_die_ca_und_entkraeftet_den_phishing_verdacht(monkey
     assert "Certum" in h                    # der Name aus dem CA-Absender
     assert "echt" in h                      # ausdrueckliche Entwarnung
     assert "kein Passwort" in h             # was NICHT verlangt wird
-    assert "installieren nichts" in h
+    assert "installierst nichts" in h
 
 
 def test_fertigmeldung_entwertet_die_installationsaufforderung(monkeypatch):
@@ -52,7 +52,7 @@ def test_fertigmeldung_entwertet_die_installationsaufforderung(monkeypatch):
     h = g[0]["html"]
     assert g[0]["to"] == "erika@example.org"
     assert "ignorieren" in h
-    assert "nichts weiter tun" in h
+    assert "Du musst nichts tun" in h
 
 
 def test_ca_name_wird_maskiert(monkeypatch):

@@ -304,7 +304,7 @@ def test_signiert_mit_enc_im_betreff_bekommt_meldung_statt_unverschluesselt(anla
     assert _lauf("max@firma.example", "erika@extern.example", _wunsch(SIGNIERT_KOERPER)).startswith("250")
     assert anlage["zugestellt"] == []
     (s, text), = meldungen
-    assert s == "max@firma.example" and "bereits von Ihrem Mailprogramm S/MIME-signiert" in text
+    assert s == "max@firma.example" and "schon selbst digital unterschrieben" in text
     assert _zeilen(anlage)[0][0] == "smime_encrypt_fehler"
 
 

@@ -622,4 +622,4 @@ def test_ndr_umlaut_betreff_wird_serialisiert(lage, monkeypatch, override):
     handler._send_ndr(CLOUD, ["extern@kunde.example"], override_body=override)
     assert len(roh) == 1
     m = _email.message_from_bytes(roh[0], policy=email.policy.default)
-    assert m["Subject"].startswith("Zustellung fehlgeschlagen:") and "ü" in m["Subject"]
+    assert m["Subject"].startswith("Nicht angekommen:") and "ü" in m["Subject"]

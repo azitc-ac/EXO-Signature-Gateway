@@ -178,7 +178,7 @@ def test_einwilligung_nennt_kurzen_anbieter_und_firma(client, werte, monkeypatch
     # Der Umfang der Zustimmung bleibt wörtlich, was er war.
     assert "Mein Postfach lesen" in html and "In meinem Namen antworten" in html
     werte(PORTAL_BRAND_NAME="")
-    assert "Ihre Organisation Ihre E-Mails" in client.get(link).text
+    assert "Server deiner Firma für dich" in " ".join(client.get(link).text.split())
 
 
 def test_abwahl_nennt_den_kurzen_anbieter(client, werte, monkeypatch):
@@ -203,7 +203,7 @@ def test_hochladen_erklaert_wozu_und_woher(client, werte, monkeypatch):
     monkeypatch.setattr(smime_store, "list_user_certs", lambda e: [])
     werte(PORTAL_BRAND_NAME="Muster GmbH")
     html = client.get("/smime/renew/x").text
-    assert "digital unterschrieben" in html and "von der Zertifizierungsstelle erhalten" in html
+    assert "digital unterschrieben" in html and "von deiner IT" in html
     assert "Zertifikatsdatei (Endung .p12 oder .pfx)" in html and "PKCS12" not in html and "Muster GmbH" in html
 
 

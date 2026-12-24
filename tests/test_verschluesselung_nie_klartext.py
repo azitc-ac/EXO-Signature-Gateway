@@ -110,7 +110,7 @@ def test_gescheitert_ohne_portal_kein_klartext_sondern_ndr(anlage):
     assert _lauf("Vertrag #enc").startswith("250")
     assert anlage["zugestellt"] == []
     (s, m, text), = anlage["ndr"]
-    assert s == ABS and m == [EMPF] and "NICHT unverschlüsselt" in text
+    assert s == ABS and m == [EMPF] and "nichts ungeschützt hinausgegangen" in text
     assert anlage["ereignisse"] == ["smime_encrypt_fehler"]
 
 
@@ -149,7 +149,7 @@ def test_smime_aus_und_enc_verlangt_ndr_statt_klartext(anlage):
     assert _lauf("Vertrag #enc").startswith("250")
     assert anlage["zugestellt"] == [] and aufrufe == []
     (s, m, text), = anlage["ndr"]
-    assert s == ABS and "nicht freigegeben" in text
+    assert s == ABS and "für dein Postfach" in text
     assert anlage["ereignisse"] == ["smime_encrypt_fehler"]
 
 
@@ -396,7 +396,7 @@ def test_portal_ausfall_meldet_dem_absender_genau_die_betroffenen(anlage):
     umschlag.rcpt_tos = [EMPF, "zwei@extern.example"]
     assert asyncio.run(handler.SignatureHandler().handle_DATA(None, _Sitzung(), umschlag)).startswith("250")
     (s, m, text), = anlage["ndr"]
-    assert m == ["zwei@extern.example"] and "NICHT unverschlüsselt" in text
+    assert m == ["zwei@extern.example"] and "nichts ungeschützt hinausgegangen" in text
     assert anlage["ereignisse"] == ["smime_encrypt_fehler", "portal"]
     assert not _klartext_hinaus(anlage)
 
@@ -428,7 +428,7 @@ def test_standardwahl_verschluesseln_ohne_freigabe_ndr_statt_klartext(anlage):
     assert _lauf("Vertrag").startswith("250")
     assert anlage["zugestellt"] == [] and aufrufe == []
     (s, m, text), = anlage["ndr"]
-    assert s == ABS and "nicht freigegeben" in text
+    assert s == ABS and "für dein Postfach" in text
     assert "Alle meine Mails verschlüsseln" in text and "#enc" not in text
     assert anlage["ereignisse"] == ["smime_encrypt_fehler"]
 
@@ -462,7 +462,7 @@ def test_nicht_aktivierter_absender_mit_enc_bekommt_meldung_statt_klartext(anlag
     assert _lauf("Vertrag #enc").startswith("250")
     assert anlage["zugestellt"] == []
     (s, _, text), = anlage["ndr"]
-    assert s == ABS and "nicht freigegeben" in text and "#enc" in text
+    assert s == ABS and "für dein Postfach" in text and "#enc" in text
     assert anlage["ereignisse"] == ["smime_encrypt_fehler"]
 
 

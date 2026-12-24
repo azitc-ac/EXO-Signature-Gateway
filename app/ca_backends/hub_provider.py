@@ -99,12 +99,8 @@ class HubProviderBackend(CABackend):
                               upload_url: str, user_config: dict) -> str:
         label = self._p.get("label") or self._p.get("id", "")
         return f"""
-<p>Die Erneuerung über <strong>{_esc(label)}</strong> wurde automatisch beim
-Zertifikatsdienst beauftragt — Sie müssen nichts weiter tun. Das neue Zertifikat
-wird nach Ausstellung automatisch eingespielt.</p>
-<p style="color:#888;font-size:12px">Falls die automatische Ausstellung
-fehlschlägt, informiert das Gateway den Administrator — Sie selbst müssen nichts
-veranlassen.</p>
+<p><strong>Nichts.</strong> Die Verlängerung ist schon unterwegs, sie kommt von <strong>{_esc(label)}</strong>
+und wird automatisch eingerichtet. Klappt etwas nicht, erfährt es deine IT.</p>
 """
         # ⚠️ Kein Verweis auf den Selbstbedienungs-Upload: Die Bestellung läuft
         # über den Hub, der Postfachinhaber hat kein Zertifikat in der Hand; ein

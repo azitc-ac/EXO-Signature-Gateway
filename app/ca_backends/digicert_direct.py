@@ -41,12 +41,8 @@ class DigiCertDirectBackend(CABackend):
     def get_instructions_html(self, email: str, days_left: int, expiry_str: str,
                               upload_url: str, user_config: dict) -> str:
         return """
-<p>Die Erneuerung wurde automatisch über Ihr <strong>DigiCert-CertCentral-Konto</strong>
-beauftragt — Sie müssen nichts weiter tun. Das neue Zertifikat wird nach
-Ausstellung automatisch eingespielt.</p>
-<p style="color:#888;font-size:12px">Falls die automatische Ausstellung
-fehlschlägt (z.B. Domain-Validierung abgelaufen), informiert das Gateway den
-Administrator — Sie selbst müssen nichts veranlassen.</p>
+<p><strong>Nichts.</strong> Die Verlängerung ist schon unterwegs, sie kommt von DigiCert und wird
+automatisch eingerichtet. Klappt etwas nicht, erfährt es deine IT.</p>
 """
         # ⚠️ Kein Verweis auf den Selbstbedienungs-Upload: Die Bestellung läuft
         # über das Gateway gegen das CertCentral-Konto, der Postfachinhaber hat

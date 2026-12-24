@@ -138,7 +138,7 @@ def test_hinweis_und_aufgabe_nur_bei_ueberarbeiteter_vorgabe(verz):
     assert any(a.pruefung is abnahme._nachrichten_vorgabe for a in aufgaben.AUFGABEN)
 
 
-@pytest.mark.parametrize("k, tage_alt, neuer", [(K, 4000, True), (K, 0, False), ("portal_otp", 4000, False)])
+@pytest.mark.parametrize("k, tage_alt, neuer", [(K, 4000, True), (K, 0, False)])
 def test_fassung_ohne_vermerk_wird_am_datum_gemessen(verz, k, tage_alt, neuer):
     _legen(verz, _eigene(k), k, tage_alt=tage_alt)
     assert usermail.vorgabe_neuer(k) is neuer
@@ -183,3 +183,9 @@ def test_werkzeug_legt_die_abgeloeste_vorgabe_ab():
     assert ablage.ablegen(alt, neu, fruehere, stand, "9.9.9", "2027-01-01") == [K]
     assert not fehlende(stand, {K: _von(neu_meta)}, {K: [_von(f) for f in fruehere[K]]})
     assert fruehere[K][0]["abgeloest_am"] == "2027-01-01" and ablage.ablegen(neu, neu, fruehere, stand, "x", "y") == []
+
+
+def test_ohne_abgeloeste_vorgabe_gibt_es_nichts_neueres(verz, monkeypatch):
+    monkeypatch.setattr(usermail, "fruehere_vorgaben", lambda k: [])
+    _legen(verz, _eigene(), tage_alt=4000)
+    assert usermail.vorgabe_neuer(K) is False

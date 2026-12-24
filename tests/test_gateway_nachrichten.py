@@ -7,6 +7,7 @@ in denselben Baukasten wie die Zertifikatsnachrichten an Postfachinhaber.
 """
 from __future__ import annotations
 
+import re
 import json
 
 import pytest
@@ -66,11 +67,12 @@ def test_portal_nachricht_vorgabe_traegt_link_absender_und_frist(monkeypatch):
     m = g[0]
     assert m["to"] == "max@partner.example"
     assert m["sender"] == "erika@example.org"           # aus dem Absenderpostfach
-    assert m["subject"] == "Verschlüsselte Nachricht von Erika Muster: Vertrag"
+    assert m["subject"] == "Geschützte Nachricht von Erika Muster"
+    assert "Vertrag" not in m["html"], "der Betreff ist vertraulich, die Hinweismail nicht"
     assert 'href="https://p.example/portal/m/abc"' in m["html"]
     assert "Erika Muster &lt;erika@example.org&gt;" in m["html"]
     assert "30 Tage" in m["html"]
-    assert "in Ihrem Browser" in m["html"]
+    assert "nichts installieren" in m["html"]
 
 
 def test_zugangscode_satz_folgt_der_einstellung(monkeypatch):
@@ -78,27 +80,27 @@ def test_zugangscode_satz_folgt_der_einstellung(monkeypatch):
     Vorlage, damit er sich mit umformulieren lässt."""
     g = _abfangen(monkeypatch)
     _portal()
-    assert "Zugangscode" in g[0]["html"]
+    assert "einen Code" in g[0]["html"]
     g = _abfangen(monkeypatch, SECURE_PORTAL_OTP=False)
     _portal()
-    assert "Zugangscode" not in g[0]["html"]
-    assert "Bewahren Sie ihn vertraulich auf" in g[0]["html"]
+    assert "einen Code" not in g[0]["html"]
+    assert "Bewahren Sie den Link vertraulich auf" in g[0]["html"]
 
 
 def test_fremdtext_wird_maskiert_betreff_aber_nicht(monkeypatch):
     """Betreff und Absendername kommen aus der Originalmail, also von aussen."""
     g = _abfangen(monkeypatch)
-    _portal(subject="<script>x</script> & Co", sender_name="A&B")
+    _portal(sender_name="<script>x</script> & Co")
     assert "<script>" not in g[0]["html"]
     assert "&lt;script&gt;x&lt;/script&gt; &amp; Co" in g[0]["html"]
     assert "&amp;lt;" not in g[0]["html"], "doppelt maskiert"
-    assert g[0]["subject"] == "Verschlüsselte Nachricht von A&B: <script>x</script> & Co"
+    assert g[0]["subject"] == "Geschützte Nachricht von <script>x</script> & Co"
 
 
 def test_ohne_namen_steht_die_adresse(monkeypatch):
     g = _abfangen(monkeypatch)
     _portal(sender_name="")
-    assert g[0]["subject"].startswith("Verschlüsselte Nachricht von erika@example.org:")
+    assert g[0]["subject"] == "Geschützte Nachricht von erika@example.org"
 
 
 # ── Zugangscode und Lesebestätigung ──────────────────────────────────────────
@@ -121,7 +123,7 @@ def test_lesebestaetigung_geht_an_den_absender(monkeypatch):
         "subject": "Vertrag", "read_at": "2026-10-08T12:32:00+00:00"})
     m = g[0]
     assert m["to"] == "erika@example.org" and m["sender"] == "erika@example.org"
-    assert m["subject"] == "✓ Lesebestätigung: Vertrag"
+    assert m["subject"] == "✓ Gelesen: Vertrag"
     assert "max@partner.example" in m["html"]
     assert "08.10.2026 14:32 Uhr" in m["html"]
 
@@ -145,6 +147,8 @@ def test_jede_vorlage_rendert_mit_ihren_beispielwerten():
         betreff, html = usermail.rendern(k, **usermail.beispielwerte(k))
         assert betreff and html, k
         for wert in v["beispiel"].values():
+            if (k, wert) == ("portal_notification", v["beispiel"]["betreff"] if k == "portal_notification" else None):
+                continue                        # wählbar, in der Vorgabe absichtlich nicht benutzt (vertraulich)
             if isinstance(wert, str):
                 # maskiert, also nur auf den unkritischen Teil prüfen
                 assert wert.split("<")[0].strip() in html + betreff, (k, wert)
@@ -283,8 +287,8 @@ def test_antwort_vorgabe(monkeypatch):
     m = g[0]
     assert m["to"] == "erika@example.org" and m["sender"] == "erika@example.org"
     assert m["reply_to"] == "max@partner.example"
-    assert m["subject"] == "[verschlüsselt] Re: Vertrag — Antwort von Max Muster"
-    assert "Antwort von Max Muster" in m["html"]
+    assert m["subject"] == "[verschlüsselt] Re: Vertrag (Antwort von Max Muster)"
+    assert "Max Muster hat geantwortet" in m["html"]
     assert "max@partner.example" in m["html"]
     assert "a.pdf" in m["html"]
     assert "Danke, passt so.<br>Gruss" in m["html"]
@@ -316,7 +320,7 @@ def test_antwort_kommt_aus_der_vorlage(monkeypatch, verz):
 def test_antwort_tag_folgt_der_einstellung(monkeypatch):
     g = _abfangen(monkeypatch, SMIME_TAG_ENCRYPTED_ENABLED=False)
     _antwort()
-    assert g[0]["subject"] == "Re: Vertrag — Antwort von Max Muster"
+    assert g[0]["subject"] == "Re: Vertrag (Antwort von Max Muster)"
 
 
 def test_antworttext_wird_nicht_ausgewertet(monkeypatch):
@@ -343,9 +347,9 @@ def test_erneuerung_vorgabe(monkeypatch):
     _erneuerung()
     m = g[0]
     assert m["to"] == "erika@example.org"
-    assert m["subject"] == "⚠ S/MIME-Zertifikat läuft in 14 Tagen ab – erika@example.org"
+    assert m["subject"] == "⚠ Deine digitale Unterschrift läuft in 14 Tagen ab"
     assert "14 Tagen" in m["html"] and "22.10.2026" in m["html"]
-    assert "nicht mehr automatisch digital signiert" in m["html"]
+    assert "aber ohne diese Unterschrift" in m["html"] and "erika@example.org" in m["html"]
     # Die Anleitung der Anbindung hängt darunter, samt Upload-Link
     assert 'href="https://gw.example/smime/renew/tok"' in m["html"]
 
@@ -353,9 +357,9 @@ def test_erneuerung_vorgabe(monkeypatch):
 def test_erneuerung_abgelaufen(monkeypatch):
     g = _abfangen(monkeypatch)
     _erneuerung(tage=-3)
-    assert g[0]["subject"] == "⚠ S/MIME-Zertifikat ABGELAUFEN – erika@example.org"
-    assert "sofortige Erneuerung erforderlich" in g[0]["html"]
-    assert "-3 Tagen" not in g[0]["html"].split("So erneuern")[0]
+    assert g[0]["subject"] == "⚠ Deine digitale Unterschrift ist abgelaufen"
+    assert "ist seit dem <strong>22.10.2026</strong> abgelaufen" in g[0]["html"]
+    assert "-3 Tagen" not in g[0]["html"].split("Das ist zu tun")[0]
 
 
 def test_erneuerung_kommt_aus_der_vorlage(monkeypatch, verz):
@@ -395,16 +399,18 @@ def test_lesebestaetigung_gruen(monkeypatch):
         "sender_email": "e@x.example", "recipient_email": "m@y.example", "subject": "S",
         "read_at": "2026-10-08T12:32:00+00:00"})
     html = g[0]["html"]
-    assert "✓ Sichere Nachricht gelesen" in html
+    assert "✓ Deine geschützte Nachricht wurde gelesen" in html
     assert '<span style="color:#16a34a"><strong>08.10.2026 14:32 Uhr</strong></span>' in html
 
 
 @pytest.mark.parametrize("tage,farbe,text", [
-    (14, "#e67e22", "läuft in <strong>14 Tagen</strong> ab (22.10.2026)"),
-    (5, "#e74c3c", "läuft in <strong>5 Tagen</strong> ab (22.10.2026)"),
-    (-3, "#e74c3c", "ist <strong>ABGELAUFEN</strong>"),
+    (14, "#e67e22", "läuft in 14 Tagen ab"),
+    (5, "#e74c3c", "läuft in 5 Tagen ab"),
+    (-3, "#e74c3c", "ist abgelaufen"),
 ])
 def test_erneuerung_dringlichkeitsfarbe(monkeypatch, tage, farbe, text):
     g = _abfangen(monkeypatch)
     _erneuerung(tage=tage)
-    assert f'<span style="color:{farbe}">{text}</span>' in g[0]["html"]
+    # Die innerste Farbe vor dem Satz zählt: Rot liegt als span im orangen Absatz.
+    davor = g[0]["html"].split(text)[0]
+    assert re.findall(r"color:(#\w{6})", davor)[-1] == farbe

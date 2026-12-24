@@ -56,7 +56,7 @@ def test_automatischer_bezug_nennt_den_tatsaechlichen_weg(name, klasse, aufbau):
     """Wenn schon kein Upload, dann wenigstens die Wahrheit: Der Administrator
     greift ein, der Postfachinhaber kann nichts tun."""
     text = _text(klasse, aufbau).lower()
-    assert "administrator" in text, f"{name} sagt nicht, wer im Fehlerfall handelt"
+    assert "deine it" in text, f"{name} sagt nicht, wer im Fehlerfall handelt"
 
 
 @pytest.mark.parametrize("name,klasse,aufbau", AUTOMATISCH)

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hilfe zu Signatur und geschützten Mails</title>
+{% include "_favicon.html" %}
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, Arial, sans-serif; color: #1e293b;
+         margin: 0; padding: 16px; background: #f8fafc; font-size: 15px; line-height: 1.55; }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: #64748b; font-size: 13px; margin: 0 0 16px; }
+  .karte { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px;
+           padding: 16px 20px; margin-bottom: 16px; }
+  .karte h2 { font-size: 17px; margin: 0 0 8px; }
+  p { margin: 0 0 10px; }
+  ul, ol { margin: 6px 0 10px; padding-left: 22px; }
+  li { margin: 5px 0; }
+  .achtung { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; border-radius: 6px; padding: 10px 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Signatur und geschützte Mails</h1>
+  <p class="sub">Kurz erklärt für alle, die hier Mails schreiben</p>
+
+  {# Welche Teile eingeschaltet sind, steht hier bewusst nicht: Die Seite ist ohne Anmeldung lesbar. #}
+  <div class="karte" id="signatur">
+    <h2>Deine Signatur kommt von selbst</h2>
+    <p>Name, Telefon und Logo setzt deine Firma unter deine Mails, auch wenn du vom Handy schreibst.
+      Du musst sie nicht selbst einfügen.</p>
+    <p>Telefonnummer oder Titel falsch? Die Angaben kommen aus dem Firmenverzeichnis. Sag deiner IT Bescheid,
+      dann stimmen sie überall.</p>
+    <p>Welche Signatur du hast, siehst du unter <a href="/self">„Meine Signatur“</a>.</p>
+  </div>
+{% if abwesenheit_aktiv() %}
+  <div class="karte" id="abwesenheit">
+    <h2>Du bist im Urlaub oder krank</h2>
+    <p>Schalte deine Abwesenheit unter <a href="/self">„Meine Signatur“</a> ein, mit Datum oder ohne Ende.
+      Dort siehst du auch, welchen Text andere bekommen.</p>
+  </div>
+{% endif %}
+  <div class="karte" id="vertraulich">
+    <h2>Eine Mail vertraulich senden</h2>
+    <ol>
+      <li>Schreib die Mail wie immer in Outlook.</li>
+      <li>Klick oben auf <b>„Verschlüsseln“</b>. Siehst du den Knopf nicht, frag deine IT.</li>
+      <li>Senden.</li>
+    </ol>
+    <p>Nur der Empfänger kann sie dann lesen. Fehlt ihm der Schlüssel dafür, bekommt er einen Link und einen Code
+      und liest die Nachricht im Browser. Er braucht kein Konto und muss nichts installieren.</p>
+    <p class="achtung"><b>Der Betreff ist nicht geschützt.</b> Schreib „Unterlagen“, nicht „Gehalt von Frau Muster“.</p>
+    <p>Klappt das Verschlüsseln nicht, geht die Mail nicht ungeschützt hinaus. Du bekommst dann eine Nachricht mit dem
+      Betreff „Nicht angekommen: …“.</p>
+  </div>
+
+  <div class="karte" id="unterschrift">
+    <h2>Was ist die digitale Unterschrift?</h2>
+    <p>Sie zeigt dem Empfänger, dass eine Mail wirklich von dir ist und unterwegs niemand etwas geändert hat. Viele
+      Mailprogramme zeigen dafür ein kleines Siegel an. Mit deiner Grußformel hat sie nichts zu tun.</p>
+    <p>Sie braucht eine Datei, das <b>Zertifikat</b>. Darum kümmert sich deine IT. Fachleute nennen das Ganze
+      <b>S/MIME</b>.</p>
+  </div>
+
+  <div class="karte" id="echt">
+    <h2>Ist diese Mail echt?</h2>
+    <p>Diese Mails verschickt deine Firma. Ein Betreff allein beweist aber nichts, den kann jeder nachmachen. Achte darauf,
+      was die Mail von dir will:</p>
+    <ul>
+      <li><b>„Dein Ja wird gebraucht: digitale Unterschrift für deine Mails“</b>: führt zu einer Seite mit zwei Haken.
+        Du wirst dort nach keinem Passwort gefragt.</li>
+      <li><b>„Deine Mails bekommen eine digitale Unterschrift“</b>: kündigt eine Mail der Ausgabestelle an, oft auf Englisch.
+        In der musst du nichts anklicken.</li>
+      <li><b>„Deine digitale Unterschrift läuft in … Tagen ab“</b>: sagt dir, was zu tun ist. Oft ist es nichts.</li>
+      <li><b>„Nicht angekommen: …“</b>: eine deiner Mails kam nicht an. Darin steht, welche und warum.</li>
+      <li><b>„Gelesen: …“</b>: deine geschützte Nachricht wurde geöffnet.</li>
+    </ul>
+    <p class="achtung"><b>Im Zweifel nichts anklicken</b> und kurz die IT fragen, am besten am Telefon. Keine dieser Mails
+      fragt nach dem Passwort für deinen Computer oder deine Mails.</p>
+  </div>
+</div>
+</body>
+</html>

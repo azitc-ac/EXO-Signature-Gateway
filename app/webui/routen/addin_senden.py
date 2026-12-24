@@ -326,17 +326,20 @@ _OPTIONEN_SEITE = """
  :root[data-theme=dark] .meldung[data-zustand=fehler]{background:#3b1d1d;border-color:#7f1d1d}
  :root[data-theme=dark] h1{color:#60a5fa} :root[data-theme=dark] input:disabled+span{color:#94a3b8}
 </style>
-<h1>Signieren und Verschlüsseln</h1>
+<h1>Vertraulich senden</h1>
+<div class="erklaerung" style="margin:0 0 12px">Klick beim Schreiben oben auf <b>„Verschlüsseln“</b>. Dann kann nur der Empfänger die
+ Mail lesen. Fehlt ihm der Schlüssel dafür, bekommt er einen Link und einen Code. <b>Der Betreff ist nicht geschützt.</b>
+ <a href="/self/hilfe" target="_blank" rel="noopener">Mehr dazu</a></div>
 <div id="status" class="meldung" style="margin-left:0"></div>
 <button id="anmelden" type="button" style="display:none;margin:0 0 12px;padding:6px 14px;border:0;border-radius:4px;background:#0078d4;color:#fff;font-size:12px;cursor:pointer">Anmelden</button>
 <details id="details" style="display:none;font-size:12px;color:#64748b;margin:0 0 12px"><summary>Details</summary><span id="details-text"></span></details>
 <div id="aus-hinweis" class="box" style="display:none">Diese Optionen hat deine IT noch nicht freigeschaltet.
  Deine Mails werden wie bisher behandelt.</div>
 <div id="rahmen" style="display:none">
-<div class="karte"><h2>Beim Senden</h2>
+<div class="karte"><h2>Für alle meine Mails</h2>
 <div class="zeile"><label><input type="checkbox" id="o-signieren"><span>Alle meine Mails signieren</span></label>
- <div class="erklaerung">Jede Mail wird digital signiert, auch ohne Knopfdruck.</div>
- <div id="z-signieren" class="erklaerung" style="display:none">Diese Option hat dein Administrator festgelegt.</div>
+ <div class="erklaerung">Jede Mail bekommt eine digitale Unterschrift. Mit deiner Grußformel hat sie nichts zu tun.</div>
+ <div id="z-signieren" class="erklaerung" style="display:none">Das hat deine IT festgelegt.</div>
  <div id="m-signieren" class="meldung"></div></div>
 <div class="zeile"><label><input type="checkbox" id="o-verschluesseln" disabled><span>Alle meine Mails verschlüsseln</span></label>
  <div class="erklaerung" id="t-verschluesseln"></div>
@@ -347,9 +350,9 @@ _OPTIONEN_SEITE = """
  <div class="erklaerung" id="t-hinweise">Schaltet alle Hinweise unter „Mehr“ gemeinsam.</div>
  <div id="m-hinweise" class="meldung"></div></div>
 <details id="mehr"><summary>Mehr</summary>
-<div class="zeile"><label><input type="checkbox" id="o-zertifikatshinweis"><span>Zertifikatsauswertung einblenden</span></label>
- <div class="erklaerung">Zeigt beim Schreiben, für welche Empfänger ein Zertifikat vorliegt.</div>
- <div id="z-zertifikatshinweis" class="erklaerung" style="display:none">Diese Option hat dein Administrator festgelegt.</div>
+<div class="zeile"><label><input type="checkbox" id="o-zertifikatshinweis"><span>Anzeigen, bei wem Verschlüsseln klappt</span></label>
+ <div class="erklaerung">Zeigt beim Schreiben, für welche Empfänger der Schlüssel (das Zertifikat) da ist.</div>
+ <div id="z-zertifikatshinweis" class="erklaerung" style="display:none">Das hat deine IT festgelegt.</div>
  <div id="m-zertifikatshinweis" class="meldung"></div></div>
 <div class="zeile"><label><input type="checkbox" id="o-hinweis_art"><span>Hinweis „Wird signiert/verschlüsselt gesendet“ einblenden</span></label>
  <div class="erklaerung">Zeigt oberhalb der Mail, wie sie gesendet wird.</div>
@@ -360,7 +363,6 @@ _OPTIONEN_SEITE = """
 </details>
 </div>
 </div>
-<div class="erklaerung" style="margin-left:0">Je Nachricht legst du es mit den Knöpfen „Verschlüsseln“ und „Signieren“ im Menüband fest.</div>
 <div id="info"></div>
 """
 

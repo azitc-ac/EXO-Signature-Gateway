@@ -62,14 +62,11 @@ class CastleAcmeBackend(CABackend):
         # genau diesen Fällen falsch. Ablaufdatum und
         # Resttage nennt die Vorlage „cert_renewal“ selbst (notification.py).
         return """
-<p>Ein neues Zertifikat wurde noch <strong>nicht</strong> beantragt. Bei diesem Bezugsweg
-   (CASTLE Platform) bestellt es das Gateway für Sie; anstoßen kann das nur Ihr
-   Administrator. Bitte wenden Sie sich an ihn, damit die Erneuerung vor dem Ablauf
-   gestartet wird.</p>
+<p>Die Verlängerung ist noch <strong>nicht</strong> gestartet, und das kann nur deine IT.
+   Leite ihr bitte diese Mail weiter.</p>
 <p style="color:#888;font-size:12px">
-  Läuft die Bestellung, erhalten Sie gegebenenfalls eine Anfrage zur Einwilligung und
-  eine Bestätigungs-E-Mail der CASTLE Platform — beides verarbeitet das Gateway bzw.
-  der Link in der Anfrage.
+  Danach bekommst du vielleicht eine Frage nach deiner Zustimmung und eine Mail der CASTLE Platform.
+  In der zweiten musst du nichts anklicken.
 </p>
 """
         # ⚠️ Kein „Manueller Upload als Fallback" mit Link auf das

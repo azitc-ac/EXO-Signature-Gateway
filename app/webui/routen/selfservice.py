@@ -212,6 +212,15 @@ async def self_rechtliches(request: Request):
         context={"gateway_name": _gateway_name()})
 
 
+@router.get("/self/hilfe", response_class=HTMLResponse)
+async def self_hilfe(request: Request):
+    """Infoseite für Mitarbeiter: was die digitale Unterschrift ist, wie man vertraulich sendet, was die Mails bedeuten.
+    Ohne Anmeldung lesbar — wer eine Mail nicht einordnen kann, soll sich dafür nirgends anmelden müssen."""
+    return templates.TemplateResponse(
+        request=request, name="self_hilfe.html",
+        context={"gateway_name": _gateway_name()})
+
+
 # ── Daten ──────────────────────────────────────────────────────────────────────
 
 @router.get("/api/self/context")

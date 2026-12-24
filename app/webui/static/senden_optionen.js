@@ -131,7 +131,7 @@
       meldung(name, 'Gespeichert.', 'ok');
     }, function (e) {
       zurueck();
-      meldung(name, e.http === 403 ? 'Dein Administrator hat das nicht freigegeben.' : 'Nicht gespeichert: ' + e.message, 'fehler');
+      meldung(name, e.http === 403 ? 'Deine IT hat das nicht freigegeben.' : 'Nicht gespeichert: ' + e.message, 'fehler');
     });
   }
 

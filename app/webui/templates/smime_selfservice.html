@@ -104,7 +104,7 @@
   <div class="logo">{{ firma or 'EXO Signature Gateway' }}</div>
   <h1>Zertifikat hochladen</h1>
   <div class="email-badge">{{ email }}</div>
-  <p class="erklaerung">Mit diesem Zertifikat werden Ihre E-Mails digital unterschrieben. Die Datei haben Sie von der Zertifizierungsstelle erhalten.</p>
+  <p class="erklaerung">Mit dieser Datei werden deine Mails digital unterschrieben. Du hast sie von deiner IT oder von der Ausgabestelle bekommen.</p>
 
   {% if current_cert %}
   <div class="cert-info">
@@ -135,7 +135,7 @@
 
   <p class="hint">
     Dieser Link gilt nur für <strong>{{ email }}</strong>.
-    Er läuft nach 30 Tagen ab. Bei Fragen wenden Sie sich an Ihren Administrator.
+    Er läuft nach 30 Tagen ab. Bei Fragen hilft dir deine IT.
   </p>
 </div>
 
@@ -148,7 +148,7 @@ async function doUpload() {
 
   if (!file) {
     result.className = 'alert error';
-    result.textContent = 'Bitte wählen Sie eine Datei mit der Endung .p12 oder .pfx aus.';
+    result.textContent = 'Bitte wähle eine Datei mit der Endung .p12 oder .pfx aus.';
     result.style.display = 'block';
     return;
   }
@@ -167,10 +167,10 @@ async function doUpload() {
     if (resp.ok && d.ok) {
       result.className = 'alert success';
       result.innerHTML =
-        '✓ <strong>Zertifikat erfolgreich importiert.</strong><br>' +
+        '✓ <strong>Fertig, deine Datei ist hinterlegt.</strong><br>' +
         'Gültig bis: ' + (d.info?.expiry || '–') + '<br>' +
         'Ausgestellt für: ' + (d.info?.subject || '–') + '<br><br>' +
-        'Ihr Administrator wurde benachrichtigt. Sie können dieses Fenster schließen.';
+        'Du musst nichts weiter tun und kannst diese Seite schließen. Deine IT weiß Bescheid.';
       document.getElementById('form-area').style.display = 'none';
     } else {
       result.className = 'alert error';

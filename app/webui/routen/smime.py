@@ -534,7 +534,7 @@ async def smime_selfservice_page(token: str, request: Request):
         return HTMLResponse(
             "<html><body style='font-family:sans-serif;padding:40px'>"
             "<h2 style='color:#e74c3c'>Link abgelaufen oder ungültig</h2>"
-            "<p>Bitte fordern Sie beim Administrator einen neuen Link an.</p>"
+            "<p>Bitte frag deine IT nach einem neuen Link.</p>"
             "</body></html>",
             status_code=403,
         )

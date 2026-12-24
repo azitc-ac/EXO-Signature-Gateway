@@ -3339,6 +3339,13 @@
     "name": "self_page"
   },
   {
+    "pfad": "/self/hilfe",
+    "methoden": [
+      "GET"
+    ],
+    "name": "self_hilfe"
+  },
+  {
     "pfad": "/self/rechtliches",
     "methoden": [
       "GET"

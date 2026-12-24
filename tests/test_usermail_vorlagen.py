@@ -38,7 +38,7 @@ def test_vorgabe_enthaelt_die_tragenden_aussagen():
     """Ohne sie ist die Ankündigung von einer Phishing-Mail nicht zu
     unterscheiden — und geschulte Empfänger klicken zu Recht nicht."""
     _, html = usermail.rendern("cert_pending", "erika@example.org", "SwissSign")
-    for satz in ("Diese Mail ist echt", "kein Passwort", "installieren nichts"):
+    for satz in ("Diese Mail ist echt", "kein Passwort", "installierst nichts"):
         assert satz in html, satz
 
 
@@ -46,7 +46,7 @@ def test_vorgabe_der_fertigmeldung_widerspricht_der_ca_mail():
     """Der Grund für diese Nachricht: Die Ausstellungsmail der CA lädt zum
     Installieren ein, hier hält aber der Server den Schlüssel."""
     _, html = usermail.rendern("cert_ready", "erika@example.org", "SwissSign")
-    assert "ignorieren" in html and "nicht in Ihr Mailprogramm" in html
+    assert "ignorieren" in html and "erledigt dein Firmenserver" in html
 
 
 # ── Platzhalter ──────────────────────────────────────────────────────────────
@@ -127,7 +127,7 @@ def test_sandbox_wehrt_zugriff_auf_python_interna_ab(vorlagenverzeichnis):
     assert "subclasses" not in html and "TextIOWrapper" not in html
     # Rückfall auf die Vorgabe statt Preisgabe: Die Sandbox wirft, der Rückfall
     # greift, und die Nachricht geht mit dem geprüften Text hinaus.
-    assert "nichts weiter tun" in html
+    assert "Du musst nichts tun" in html
 
 
 # ── Standard wiederherstellen ────────────────────────────────────────────────

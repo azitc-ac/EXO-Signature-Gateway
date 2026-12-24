@@ -57,6 +57,32 @@
      "size": "13pt"
     }
    ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.158",
+   "abgeloest_am": "2026-12-24",
+   "betreff": "Zertifikat für Ihre E-Mail-Adresse wird eingerichtet",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Für Ihre Adresse **{{ empfaenger }}** wird ein Zertifikat zum digitalen Signieren Ihrer E-Mails eingerichtet — so, wie Sie zugestimmt haben."
+    },
+    {
+     "type": "text",
+     "text": "Dazu erhalten Sie **gleich eine E-Mail von {{ ca }}** — oft in englischer Sprache. **Diese Mail ist echt.** Sie müssen darin **nichts tun**: Den Bestätigungslink klickt der Server mit Ihrer Zustimmung für Sie."
+    },
+    {
+     "type": "text",
+     "text": "Sie geben dabei **kein Passwort** ein und **installieren nichts**. Das Signieren übernimmt danach der Server."
+    },
+    {
+     "type": "text",
+     "text": "Sollten Sie diese Nachricht unerwartet erhalten oder unsicher sein, wenden Sie sich bitte an Ihre IT — klicken Sie im Zweifel nicht.",
+     "color": "#6b7280",
+     "size": "13pt"
+    }
+   ]
   }
  ],
  "cert_ready": [
@@ -73,6 +99,22 @@
     {
      "type": "freetext",
      "html": "<strong>Sie müssen nichts weiter tun.</strong> Falls {{ ca }} Ihnen eine Mail schickt, die zum Installieren des Zertifikats auffordert: Diese können Sie ignorieren — die Signatur setzt der Server, das Zertifikat gehört nicht in Ihr Mailprogramm."
+    }
+   ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.158",
+   "abgeloest_am": "2026-12-24",
+   "betreff": "✓ Digitale Signatur für Ihre E-Mails ist aktiv",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Das Zertifikat für **{{ empfaenger }}** ist eingerichtet. Ihre ausgehenden E-Mails werden ab sofort digital signiert."
+    },
+    {
+     "type": "text",
+     "text": "**Sie müssen nichts weiter tun.** Falls {{ ca }} Ihnen eine Mail schickt, die zum Installieren des Zertifikats auffordert: Diese können Sie ignorieren — die Signatur setzt der Server, das Zertifikat gehört nicht in Ihr Mailprogramm."
     }
    ]
   }
@@ -137,6 +179,66 @@
    "global": {
     "link_color": "#ffffff"
    }
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.158",
+   "abgeloest_am": "2026-12-24",
+   "betreff": "Verschlüsselte Nachricht von {{ absender_name }}: {{ betreff }}",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "🔒 Verschlüsselte Nachricht für Sie",
+     "bold": true,
+     "size": "15pt",
+     "color": "#2563eb"
+    },
+    {
+     "type": "spacer",
+     "height": 10
+    },
+    {
+     "type": "text",
+     "text": "Sie haben eine verschlüsselte Nachricht von **{{ absender }}** erhalten."
+    },
+    {
+     "type": "text",
+     "text": "Betreff: **{{ betreff }}**"
+    },
+    {
+     "type": "spacer",
+     "height": 14
+    },
+    {
+     "type": "box",
+     "filled": true,
+     "fill_color": "#2563eb",
+     "border_width": 0,
+     "radius": 6,
+     "padding": 10,
+     "padding_x": 20,
+     "children": [
+      {
+       "type": "text",
+       "text": "[🔒 Verschlüsselte Nachricht öffnen]({{ link }})",
+       "bold": true
+      }
+     ]
+    },
+    {
+     "type": "spacer",
+     "height": 14
+    },
+    {
+     "type": "text",
+     "text": "Der Link ist {{ tage }} Tage gültig. {% if zugangscode %}Beim Öffnen erhalten Sie einen Zugangscode an diese E-Mail-Adresse.{% else %}Bewahren Sie ihn vertraulich auf — wer diesen Link besitzt, kann die Nachricht lesen.{% endif %}\nDie Entschlüsselung erfolgt ausschließlich in Ihrem Browser; der Server sieht den Inhalt der Nachricht nicht.",
+     "color": "#6b7280",
+     "size": "10pt"
+    }
+   ],
+   "global": {
+    "link_color": "#ffffff"
+   }
   }
  ],
  "portal_read_receipt": [
@@ -157,6 +259,37 @@
     {
      "type": "text",
      "text": "Empfänger: **{{ empfaenger }}**\nBetreff: **{{ betreff }}**\nGelesen am: **{{ gelesen_am }}**"
+    }
+   ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.158",
+   "abgeloest_am": "2026-12-24",
+   "betreff": "✓ Lesebestätigung: {{ betreff }}",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "✓ Sichere Nachricht gelesen",
+     "bold": true,
+     "size": "15pt",
+     "color": "#16a34a"
+    },
+    {
+     "type": "spacer",
+     "height": 10
+    },
+    {
+     "type": "text",
+     "text": "Ihre verschlüsselte Nachricht wurde gelesen."
+    },
+    {
+     "type": "spacer",
+     "height": 8
+    },
+    {
+     "type": "text",
+     "text": "Empfänger: **{{ empfaenger }}**\nBetreff: **{{ betreff }}**\nGelesen am: {farbe=#16a34a}**{{ gelesen_am }}**{/farbe}"
     }
    ]
   }
@@ -197,6 +330,258 @@
      "bold": true,
      "size": "13pt",
      "color": "#1e293b"
+    }
+   ]
+  },
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.158",
+   "abgeloest_am": "2026-12-24",
+   "betreff": "⚠ S/MIME-Zertifikat {% if abgelaufen %}ABGELAUFEN{% else %}läuft in {{ tage }} Tagen ab{% endif %} – {{ empfaenger }}",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "{% if dringend %}{farbe=#e74c3c}⚠ S/MIME-Zertifikat {% if abgelaufen %}abgelaufen – sofortige Erneuerung erforderlich{% else %}läuft in {{ tage }} Tagen ab{% endif %}{/farbe}{% else %}⚠ S/MIME-Zertifikat läuft in {{ tage }} Tagen ab{% endif %}",
+     "bold": true,
+     "size": "15pt",
+     "color": "#e67e22"
+    },
+    {
+     "type": "spacer",
+     "height": 10
+    },
+    {
+     "type": "text",
+     "text": "Das S/MIME-Signaturzertifikat für Ihre E-Mail-Adresse **{{ empfaenger }}** {% if dringend %}{farbe=#e74c3c}{% if abgelaufen %}ist **ABGELAUFEN**{% else %}läuft in **{{ tage }} Tagen** ab ({{ ablauf }}){% endif %}{/farbe}{% else %}{farbe=#e67e22}läuft in **{{ tage }} Tagen** ab ({{ ablauf }}){/farbe}{% endif %}."
+    },
+    {
+     "type": "text",
+     "text": "Ohne gültiges Zertifikat werden Ihre ausgehenden E-Mails **nicht mehr automatisch digital signiert**."
+    },
+    {
+     "type": "spacer",
+     "height": 8
+    },
+    {
+     "type": "text",
+     "text": "So erneuern Sie Ihr Zertifikat:",
+     "bold": true,
+     "size": "13pt",
+     "color": "#1e293b"
+    }
+   ]
+  }
+ ],
+ "cert_mails_ersetzt": [
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.158",
+   "abgeloest_am": "2026-12-24",
+   "betreff": "✓ Deine E-Mail-Adresse ist bei der Zertifizierungsstelle bestätigt",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Das Gateway hat **{{ empfaenger }}** bei {{ ca }} bestätigt — mit der erteilten Zustimmung. **Du musst nichts tun.**"
+    },
+    {
+     "type": "text",
+     "text": "Die Mails von {{ ca }} zu dieser Bestätigung hat das Gateway aus dem Posteingang genommen. Sie hängen als Anhang an, falls du sie lesen möchtest; außerdem liegen sie in „Gelöschte Elemente“."
+    }
+   ]
+  }
+ ],
+ "erneuerung_vorankuendigung": [
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.158",
+   "abgeloest_am": "2026-12-24",
+   "betreff": "Ihr Zertifikat wird verlängert – {{ empfaenger }}",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Das Zertifikat zum digitalen Signieren Ihrer E-Mails (**{{ empfaenger }}**) läuft am **{{ ablauf }}** ab."
+    },
+    {
+     "type": "text",
+     "text": "Das Gateway bestellt {% if ab %}ab dem **{{ ab }}** {% endif %}automatisch ein neues bei **{{ ca }}**. Sie müssen dafür nichts tun."
+    },
+    {
+     "type": "text",
+     "text": "Möchten Sie das nicht, schalten Sie die automatische Verlängerung über den Knopf unten ab. Ihre E-Mails werden nach dem Ablauf dann nicht mehr digital signiert."
+    },
+    {
+     "type": "text",
+     "text": "Sollten Sie diese Nachricht unerwartet erhalten oder unsicher sein, wenden Sie sich bitte an Ihre IT.",
+     "color": "#6b7280",
+     "size": "13pt"
+    }
+   ]
+  }
+ ],
+ "einwilligung": [
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.158",
+   "abgeloest_am": "2026-12-24",
+   "betreff": "Ihre Zustimmung: Zertifikat für {{ empfaenger }}",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Für Ihre Adresse **{{ empfaenger }}** soll ein Zertifikat zum digitalen Signieren Ihrer E-Mails bei **{{ ca }}** beantragt werden."
+    },
+    {
+     "type": "text",
+     "text": "Damit das ohne Ihr Zutun klappt, braucht das Gateway Ihre Zustimmung zu zwei Dingen:"
+    },
+    {
+     "type": "text",
+     "text": "1. **Ihr Postfach lesen** — nur, um die Mail der Zertifizierungsstelle zu dem Antrag zu finden."
+    },
+    {
+     "type": "text",
+     "text": "2. **In Ihrem Namen antworten** — die Zertifizierungsstelle bestätigt so, dass das Postfach Ihnen gehört."
+    },
+    {
+     "type": "text",
+     "text": "Über den Knopf unten gelangen Sie zu einer Seite, auf der Sie beidem zustimmen oder ablehnen. Ohne Ihre Zustimmung wird nichts beantragt. Der Link gilt 7 Tage."
+    },
+    {
+     "type": "text",
+     "text": "Sollten Sie diese Nachricht unerwartet erhalten oder unsicher sein, wenden Sie sich bitte an Ihre IT.",
+     "color": "#6b7280",
+     "size": "13pt"
+    }
+   ]
+  }
+ ],
+ "portal_otp": [
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.158",
+   "abgeloest_am": "2026-12-24",
+   "betreff": "Ihr Zugangscode für die verschlüsselte Nachricht",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "🔑 Ihr Zugangscode",
+     "bold": true,
+     "size": "15pt",
+     "color": "#2563eb"
+    },
+    {
+     "type": "spacer",
+     "height": 10
+    },
+    {
+     "type": "text",
+     "text": "Ihr Zugangscode für die verschlüsselte Nachricht von **{{ absender }}**:"
+    },
+    {
+     "type": "spacer",
+     "height": 12
+    },
+    {
+     "type": "box",
+     "filled": true,
+     "fill_color": "#f1f5f9",
+     "border_width": 0,
+     "radius": 8,
+     "padding": 14,
+     "padding_x": 28,
+     "children": [
+      {
+       "type": "text",
+       "text": "{{ code }}",
+       "bold": true,
+       "size": "24pt",
+       "color": "#1e293b",
+       "align": "center"
+      }
+     ]
+    },
+    {
+     "type": "spacer",
+     "height": 12
+    },
+    {
+     "type": "text",
+     "text": "Der Code ist {{ minuten }} Minuten gültig. Wenn Sie ihn nicht angefordert haben, können Sie diese E-Mail ignorieren — die Nachricht bleibt geschützt.",
+     "color": "#6b7280",
+     "size": "10pt"
+    }
+   ]
+  }
+ ],
+ "portal_ablauf": [
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.158",
+   "abgeloest_am": "2026-12-24",
+   "betreff": "Noch nicht gelesen, läuft bald ab: {{ betreff }}",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Sichere Nachricht noch nicht gelesen",
+     "bold": true,
+     "size": "15pt",
+     "color": "#b45309"
+    },
+    {
+     "type": "spacer",
+     "height": 10
+    },
+    {
+     "type": "text",
+     "text": "Der Empfänger hat Ihre verschlüsselte Nachricht noch nicht geöffnet. Danach wird sie im Portal gelöscht."
+    },
+    {
+     "type": "spacer",
+     "height": 8
+    },
+    {
+     "type": "text",
+     "text": "Empfänger: **{{ empfaenger }}**\nBetreff: **{{ betreff }}**\nVerfügbar bis: {farbe=#b45309}**{{ ablauf }}**{/farbe}"
+    },
+    {
+     "type": "spacer",
+     "height": 8
+    },
+    {
+     "type": "text",
+     "text": "Fragen Sie beim Empfänger nach, ob die Benachrichtigung angekommen ist, oder senden Sie die Nachricht erneut."
+    }
+   ]
+  }
+ ],
+ "portal_reply": [
+  {
+   "ab": "",
+   "abgeloest_mit": "1.17.158",
+   "abgeloest_am": "2026-12-24",
+   "betreff": "Re: {{ betreff }} — Antwort von {{ von }}",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "↩ Antwort von {{ von }}",
+     "bold": true,
+     "size": "15pt",
+     "color": "#2563eb"
+    },
+    {
+     "type": "spacer",
+     "height": 10
+    },
+    {
+     "type": "text",
+     "text": "Sie haben eine Antwort auf Ihre sichere Nachricht erhalten."
+    },
+    {
+     "type": "spacer",
+     "height": 8
+    },
+    {
+     "type": "text",
+     "text": "Von: **{{ von }}**\nE-Mail: **{{ adresse }}**\nBetreff: **{{ betreff }}**{% if anhaenge %}\nAnhänge: **📎 {{ anhaenge }}**{% endif %}"
     }
    ]
   }

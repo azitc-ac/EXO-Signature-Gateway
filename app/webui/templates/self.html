@@ -162,7 +162,7 @@
       <button type="button" role="tab" id="r-abw" data-reiter="abw" aria-controls="p-abw">Abwesenheit</button>
       <button type="button" role="tab" id="r-sig" data-reiter="sig" aria-controls="p-sig">Signatur</button>
       <button type="button" role="tab" id="r-min" data-reiter="min" aria-controls="p-min">Antwort-Signatur</button>
-      <button type="button" role="tab" id="r-smime" data-reiter="smime" aria-controls="p-smime" title="Signieren und Verschlüsseln" hidden>S/MIME</button>
+      <button type="button" role="tab" id="r-smime" data-reiter="smime" aria-controls="p-smime" title="Verschlüsseln und digital unterschreiben" hidden>Geschützte Mails</button>
     </div>
 
     <!-- ── Reiter Abwesenheit ── -->
@@ -256,15 +256,21 @@
     <!-- ── Reiter S/MIME-Optionen: dieselben Endpunkte wie der Aufgabenbereich im Senden-Add-in ── -->
     <section id="p-smime" role="tabpanel" aria-labelledby="r-smime" hidden>
       <div class="karte">
-        <h2>Signieren und Verschlüsseln</h2>
-        <p class="erklaer">Jeder Schalter gilt sofort.
-          Je Nachricht legst du es weiter mit den Knöpfen „Verschlüsseln“ und „Signieren“ im Menüband fest.</p>
+        <h2>Vertraulich senden</h2>
+        <p class="erklaer">Klick beim Schreiben in Outlook oben auf <b>„Verschlüsseln“</b>. Dann kann nur der Empfänger
+          die Mail lesen. Fehlt ihm der Schlüssel dafür, bekommt er stattdessen einen Link und einen Code.<br>
+          <b>Der Betreff ist nicht geschützt.</b> Schreib dort nichts Vertrauliches hinein.
+          <a href="/self/hilfe" target="_blank" rel="noopener" class="link">Ausführlich erklärt</a></p>
+      </div>
+      <div class="karte">
+        <h2>Für alle meine Mails</h2>
+        <p class="erklaer">Jeder Schalter gilt sofort.</p>
         <div id="smime-laden" class="sub">Lädt…</div>
         <div id="smime-fehler" class="hinweis err" hidden></div>
         <div id="smime-rahmen" hidden>
           <label class="schalter"><input type="checkbox" id="so-signieren"><span>Alle meine Mails signieren</span></label>
-          <div class="opt-erklaer">Jede Mail wird digital signiert, auch ohne Knopfdruck.</div>
-          <div class="opt-erklaer" id="so-signieren-fest" hidden>Diese Option hat dein Administrator festgelegt.</div>
+          <div class="opt-erklaer">Jede Mail bekommt eine digitale Unterschrift. Sie zeigt, dass die Mail wirklich von dir ist. Mit deiner Grußformel hat sie nichts zu tun.</div>
+          <div class="opt-erklaer" id="so-signieren-fest" hidden>Das hat deine IT festgelegt.</div>
           <div class="opt-meldung" id="so-signieren-m"></div>
           <label class="schalter"><input type="checkbox" id="so-verschluesseln" disabled><span>Alle meine Mails verschlüsseln</span></label>
           <div class="opt-erklaer" id="so-verschluesseln-t"></div>
@@ -273,9 +279,9 @@
           <div class="opt-erklaer" id="so-hinweise-t"></div>
           <div class="opt-meldung" id="so-hinweise-m"></div>
           <details class="mehr"><summary>Mehr</summary>
-          <label class="schalter"><input type="checkbox" id="so-zertifikatshinweis"><span>Zertifikatsauswertung einblenden</span></label>
-          <div class="opt-erklaer">Zeigt beim Schreiben, für welche Empfänger ein Zertifikat vorliegt.</div>
-          <div class="opt-erklaer" id="so-zertifikatshinweis-fest" hidden>Diese Option hat dein Administrator festgelegt.</div>
+          <label class="schalter"><input type="checkbox" id="so-zertifikatshinweis"><span>Anzeigen, bei wem Verschlüsseln klappt</span></label>
+          <div class="opt-erklaer">Zeigt beim Schreiben, für welche Empfänger der Schlüssel (das Zertifikat) da ist.</div>
+          <div class="opt-erklaer" id="so-zertifikatshinweis-fest" hidden>Das hat deine IT festgelegt.</div>
           <div class="opt-meldung" id="so-zertifikatshinweis-m"></div>
           <label class="schalter"><input type="checkbox" id="so-hinweis_art"><span>Hinweis „Wird signiert/verschlüsselt gesendet“ einblenden</span></label>
           <div class="opt-erklaer">Zeigt oberhalb der Mail, wie sie gesendet wird.</div>
@@ -325,14 +331,14 @@
 
     <!-- ── Portal: eigene Nachrichten (nur, wenn es welche gibt) ── -->
     <details class="karte" id="portal-karte" hidden>
-      <summary><h2 style="display:inline">Meine Portal-Nachrichten</h2> <span class="sub" id="portal-anzahl"></span></summary>
-      <p class="erklaer" style="margin-top:10px">Verschlüsselte Nachrichten, die der Empfänger im Browser abruft, weil er
-        kein eigenes Zertifikat hat. Hier siehst du, was mit deinen Nachrichten geschehen ist.</p>
+      <summary><h2 style="display:inline">Meine geschützten Nachrichten</h2> <span class="sub" id="portal-anzahl"></span></summary>
+      <p class="erklaer" style="margin-top:10px">Nachrichten, die der Empfänger über einen Link mit Code gelesen hat oder noch lesen kann.
+        Hier siehst du, was aus ihnen geworden ist.</p>
       <div id="portal-liste"></div>
     </details>
   </div>
 
-  <p class="fuss">{{ gateway_name }} · Self-Service · <a href="#" id="abmelden">Abmelden</a></p>
+  <p class="fuss">{{ gateway_name }} · <a href="/self/hilfe" target="_blank" rel="noopener">Hilfe</a> · <a href="#" id="abmelden">Abmelden</a></p>
 </div>
 
 {% if im_teams %}

@@ -5,6 +5,15 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.158 — 2026-12-24 — Mails und Seiten für Mitarbeiter in Alltagssprache
+
+- **Geändert:** Mails und Seiten für Mitarbeiter duzen jetzt durchgehend und kommen ohne Fachwörter aus. Statt „S/MIME-Zertifikat läuft in 12 Tagen ab“ steht dort „Deine digitale Unterschrift läuft in 12 Tagen ab“. Kam eine Mail nicht an, beginnt der Betreff mit „Nicht angekommen:“, und im Text steht, was zu tun ist. Externe Empfänger werden weiter gesiezt.
+- **Portal:** Die Hinweismail an Externe nennt den Betreff der geschützten Nachricht nicht mehr, denn er stand dort ungeschützt. In einer eigenen Fassung des Texts bleibt der Platzhalter `{{ betreff }}` möglich.
+- **Meine Signatur und Outlook-Add-in:** Ganz oben steht, wie man eine Mail vertraulich sendet und dass der Betreff nicht geschützt ist. Der Reiter „S/MIME“ heißt „Geschützte Mails“.
+- **Neu ist die Seite `/self/hilfe`:** Sie erklärt Mitarbeitern in Alltagssprache die Signatur, geschützte Mails und welche Nachrichten von dir kommen. Sie ist ohne Anmeldung lesbar und enthält keine Daten. Den Link findest du unter *Postfächer → Selbstbedienung der Mitarbeiter*.
+
+**Zu tun:** Hast du einen Nachrichtentext selbst angepasst, bleibt er unverändert. Eine Aufgabe weist dich darauf hin, dass es einen neuen mitgelieferten Text gibt: Vergleiche beide unter *Signaturen → Vorlagen*. Gib deinen Mitarbeitern den Link zu `/self/hilfe`, bevor die ersten neuen Mails kommen, sonst halten sie die ungewohnten Texte womöglich für Betrug.
+
 ## v1.17.157 — 2026-12-24 — Mailprotokoll nennt den Grund, Vorlagen nur mit Ersatz löschen, Kampagnen ordnen
 
 - **Protokolle → Mails:** Geht eine Mail ohne Signatur weiter, steht der Grund dabei, etwa „Absenderadresse war im Gateway nicht aktiviert“. Er gilt für den Zeitpunkt der Mail, die Postfachliste zeigt dagegen nur den heutigen Stand. Ein Klick auf die Uhrzeit öffnet die Einzelheiten mit Message-ID und dem Sprung ins technische Protokoll. Mails von vor dem Update haben keinen nachgetragenen Grund.
