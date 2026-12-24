@@ -8,7 +8,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'stable-*']
   pull_request:
   workflow_dispatch:
   # Wöchentlich auch ohne Push: Neue Lücken in den festgenagelten
