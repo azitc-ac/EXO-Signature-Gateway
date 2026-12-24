@@ -5,6 +5,12 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.146 — 2026-12-24 — „Letztes Update“ bleibt sichtbar
+
+- Auf der Karte „Gateway aktualisieren“ steht jetzt dauerhaft, wann du zuletzt aktualisiert hast, von welcher Version auf welche, und ob das fertige Abbild geladen oder auf deinem Rechner gebaut wurde, samt Grund. Das Protokoll lässt sich dort aufklappen. Bisher verschwand all das, sobald du den Dialog geschlossen hattest.
+
+**Zu tun:** Nichts.
+
 ## v1.17.145 — 2026-12-24 — Für Mitarbeiter und Empfänger: Abwesenheit, Zugangscode, Fehlermeldungen
 
 - **Abwesenheitstext wurde gelöscht:** Speicherte ein Mitarbeiter seine Abwesenheit auf seiner eigenen Seite, ohne dass ihm eine Abwesenheitsvorlage zugewiesen ist, wurde sein Text in Exchange geleert, auch beim Ausschalten. Absender bekamen dann eine leere Antwort. Jetzt bleibt der Text stehen. Gibt es gar keinen, lässt sich die Abwesenheit nicht einschalten, und die Seite sagt, was zu tun ist.

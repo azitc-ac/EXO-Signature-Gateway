@@ -4949,7 +4949,7 @@ def test_self_smime_reiter_aus_ist_nicht_da(browser, server):
 def test_self_smime_reiter_schalter_speichert_sofort_und_meldet_am_ort(browser, server):
     import copy
     pg, gesendet = _self_mit_optionen(browser, server, _OPT_AN)
-    assert pg.is_visible("#r-smime")
+    pg.locator("#r-smime").wait_for(state="visible", timeout=10000)      # erscheint erst mit der Antwort des Servers
     pg.click("#r-smime")
     assert pg.is_visible("#so-signieren") and pg.is_checked("#so-signieren")
     assert pg.is_disabled("#so-verschluesseln") and "Beispielhinweis" in pg.text_content("#so-verschluesseln-t")

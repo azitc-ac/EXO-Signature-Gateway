@@ -3,7 +3,7 @@
 <div class="settings-card" id="update" style="margin-bottom:20px">
   <h2>Gateway aktualisieren</h2>
   <p class="hint" style="margin-bottom:12px">
-      Lädt die aktuelle Version und baut den Container neu. Voraussetzung: der Update-Dienst läuft auf dem Host (Einrichtung → Update-Dienst). Im Kanal „Stabil“ lässt sich eine bestimmte Version wählen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#update-und-versionswahl" target="_blank" rel="noopener">Mehr dazu</a>
+      Lädt das fertige Abbild der neuen Version. Gibt es keins, baut das Gateway sie selbst. Voraussetzung: der Update-Dienst läuft auf dem Host (Einrichtung → Update-Dienst). Im Kanal „Stabil“ lässt sich eine bestimmte Version wählen. <a href="https://github.com/azitc-ac/EXO-Signature-Gateway/blob/main/docs/hintergruende.md#update-und-versionswahl" target="_blank" rel="noopener">Mehr dazu</a>
     </p>
 
   <!-- Version + Check-Ergebnis -->
@@ -64,6 +64,12 @@
     </button>
   </div>
 
+  <div id="upd-letztes" hidden style="font-size:13px;color:#374151;margin-bottom:8px">
+    <span id="upd-letztes-text"></span>
+    <details><summary style="font-size:12px">Protokoll</summary>
+      <pre id="upd-letztes-log" style="margin:6px 0 0;white-space:pre-wrap;font-size:11px;max-height:260px;overflow-y:auto;color:#64748b"></pre>
+    </details>
+  </div>
   <div id="upd-watcher-badge" style="font-size:12px;margin-bottom:8px"></div>
   <div id="upd-os" style="font-size:12px;color:#64748b;margin-bottom:8px"></div>
   <div id="neuerungen"></div>
@@ -84,6 +90,7 @@
       <button class="btn secondary btn-sm" id="upd-modal-copy" title="Update-Protokoll kopieren" style="flex-shrink:0" onclick="_updCopy(this)">Kopieren</button>
     </div>
     <div style="padding:14px 18px;overflow-y:auto;flex:1">
+      <p id="upd-modal-weg" style="margin:0 0 8px;font-size:13px;color:#374151"></p>
       <pre id="upd-modal-fazit" style="margin:0;white-space:pre-wrap;font-size:13px;color:#374151;line-height:1.55"></pre>
       <details id="upd-modal-details" style="margin-top:12px">
         <summary style="cursor:pointer;font-size:12px;color:#0369a1">Vollständiges Protokoll anzeigen</summary>
@@ -426,6 +433,7 @@ function _updShowSuccess(d) {
   const zeilen = log.split('\n').map(s => s.replace(/\s+$/, '')).filter(s => s.length);
   const fazit = zeilen.slice(-4).join('\n');
   document.getElementById('upd-modal-fazit').textContent = fazit || log;
+  document.getElementById('upd-modal-weg').textContent = d.weg || '';
   document.getElementById('upd-modal-log').textContent = log;
   const det = document.getElementById('upd-modal-details');
   if (det) {
@@ -458,9 +466,22 @@ function _updModalReload() {
   _updClear().catch(() => {}).finally(() => location.reload());
 }
 
-function _updModalLater() {
+async function _updModalLater() {
   document.getElementById('upd-modal').style.display = 'none';
-  _updClear().catch(() => {});
+  await knopfAktion('upd-modal-later', null, async () => {
+    await _updClear().catch(() => {});
+    _updLetztesZeigen((await getJSON('/api/system/update/status')).letztes);
+  });
+}
+
+// „Letztes Update“: bleibt stehen, auch wenn der Dialog geschlossen ist.
+function _updLetztesZeigen(l) {
+  document.getElementById('upd-letztes').hidden = !l;
+  if (!l) return;
+  const fassung = l.version_before && l.version_before !== l.version_after ? l.version_before + ' → ' + l.version_after : (l.version_after || '?');
+  document.getElementById('upd-letztes-text').textContent = 'Letztes Update: ' + (l.zeit || 'Zeit unbekannt') + ', '
+    + (l.state === 'error' ? 'gescheitert (läuft mit ' + (l.version_after || l.version_before || '?') + ').' : fassung + '. ' + (l.weg || ''));
+  document.getElementById('upd-letztes-log').textContent = _kanalAnzeige(l.log);
 }
 
 function _updCopy(btn) {
@@ -572,6 +593,7 @@ window.addEventListener('load', _neuerungenAusAnker);
   _updOsZeigen();
   const d = await getJSON('/api/system/update/status');
   if (d.abrufFehler) return;                  // Container kurzzeitig nicht erreichbar
+  _updLetztesZeigen(d.letztes);
   if (d.state === 'running') {
     _updLaeuft('Aktualisiert…');
     _updShowRunning(d.log || '');

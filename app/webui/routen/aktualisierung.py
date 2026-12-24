@@ -195,7 +195,8 @@ async def api_system_update(request: Request, user: str = Depends(_require_admin
 async def api_system_update_status(user: str = Depends(_require_admin)):
     """Aktuellen Update-Status aus data/.update-status lesen."""
     import updater
-    return JSONResponse(updater.get_status())
+    d = updater.get_status()
+    return JSONResponse({**d, "weg": updater.weg(d.get("log") or ""), "letztes": updater.letztes()})
 
 @router.post("/api/system/update/clear")
 async def api_system_update_clear(user: str = Depends(_require_admin)):
