@@ -36,8 +36,8 @@ import logging
 import ssl
 from urllib.parse import urlparse
 
+import ews_organisation
 import login_drossel
-import settings_store
 
 log = logging.getLogger(__name__)
 
@@ -54,10 +54,10 @@ class NichtGeprueft(AnmeldeFehler):
     ausgefallener Domänencontroller genau die Nutzer aus, die im Notfall hineinmüssen."""
 
 
-def einstellungen() -> dict:
-    return {"server": (settings_store.get("NOTBETRIEB_LDAP_SERVER") or "").strip(),
-            "basis": (settings_store.get("NOTBETRIEB_LDAP_BASIS") or "").strip(),
-            "ca": (settings_store.get("NOTBETRIEB_LDAP_CA") or "").strip()}
+def einstellungen(org: str | None = None) -> dict:
+    """Verzeichnis der Organisation `org`, sonst der aktuellen, sonst der ersten (ews_organisation.wert)."""
+    return {feld: str(ews_organisation.wert(f"NOTBETRIEB_LDAP_{feld.upper()}", org) or "").strip()
+            for feld in ("server", "basis", "ca")}
 
 
 def eingerichtet() -> bool:

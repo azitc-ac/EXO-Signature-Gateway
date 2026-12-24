@@ -19,8 +19,9 @@ Mail-User der jeweils anderen). Maßgeblich ist die ExchangeGuid, die Exchange O
 Postfach gehört zu der Organisation, die selbst ein Postfach mit GENAU dieser GUID nachweist (`_beleg`). Weist es keine
 nach oder mehrere, gibt es keinen Zugriff (`Unklar`) — nie die erste, nie die zuletzt benutzte.
 
-Der Nachweis bleibt Pflicht, sobald es je eine zweite Organisation gab (KEY_NACHWEIS): Nach dem Entfernen einer
-Organisation gingen deren Postfächer sonst an die übrige.
+Der Nachweis bleibt Pflicht, sobald es je eine zweite Organisation MIT EWS-Adresse gab (KEY_NACHWEIS): Nach dem
+Entfernen einer Organisation gingen deren Postfächer sonst an die übrige. Eine Organisation, die nur ein Verzeichnis für
+die Anmeldung im Notfall einträgt, ändert am Zugriff auf Exchange nichts.
 
 Er gilt für die Verbindung, mit der er entstand (`marke`): Zeigt die EWS-Adresse danach auf einen anderen Server, wird
 neu nachgewiesen. Meldet Exchange „Postfach nicht gefunden“, verfällt er (`vergessen`, Umzug zwischen Organisationen).
@@ -57,7 +58,9 @@ KEY_NACHWEIS = "EWS_ORGANISATION_NACHWEIS"
 GEHEIM = ("EWS_ONPREM_KENNWORT", "EWS_BEREICH_NEU_KENNWORT")
 FELDER = (KEY_NAME, "EWS_ONPREM_URL", "EWS_ONPREM_KONTO", "EWS_ONPREM_VERBINDEN", "EWS_ONPREM_CA",
           "EWS_LDAP_SERVER", "EWS_LDAP_BASIS", "EWS_BEREICH_OU", "EWS_BEREICH_GRUPPE", "EWS_BEREICH_AUTO",
-          "EWS_BEREICH_NEU_KONTO", "_EWS_BEREICH_STAND")
+          "EWS_BEREICH_NEU_KONTO", "_EWS_BEREICH_STAND",
+          # Notbetrieb: Verzeichnis für die Anmeldung und Ziel für lokale Postfächer
+          "NOTBETRIEB_LDAP_SERVER", "NOTBETRIEB_LDAP_BASIS", "NOTBETRIEB_LDAP_CA", "NOTBETRIEB_ONPREM_ZIEL")
 MAX_ORGANISATIONEN = 50
 
 _DB = Path(config.DATA_DIR) / "ews_zuordnung.db"
@@ -130,6 +133,8 @@ def schreiben(felder: dict, org: str | None = None) -> None:
         patch = dict(fremd)
         if offen:
             patch[KEY_WEITERE] = {**_weitere(), org: {**_weitere()[org], **offen}}
+            if str(offen.get("EWS_ONPREM_URL") or "").strip():
+                patch[KEY_NACHWEIS] = True
         if geheim:
             alt = settings_store.get(KEY_GEHEIM)
             alt = alt if isinstance(alt, dict) else {}
@@ -162,7 +167,7 @@ def mehrere() -> bool:
 
 
 def nachweis_noetig() -> bool:
-    return mehrere() or settings_store.get(KEY_NACHWEIS) is True
+    return settings_store.get(KEY_NACHWEIS) is True or any(_text("EWS_ONPREM_URL", o) for o in _weitere())
 
 
 def zusatz(org: str | None = None) -> str:
@@ -181,8 +186,7 @@ def hinzufuegen(anzeigename: str) -> str:
         # Eine Kennung wird nie wiederverwendet: Ein alter Nachweis träfe sonst die neue Organisation.
         hoechste = max([int(k) for k in w if str(k).isdigit()] + [1, int(settings_store.get("EWS_ORGANISATION_ZAEHLER") or 1)])
         org = str(hoechste + 1)
-        settings_store.update({KEY_WEITERE: {**w, org: {KEY_NAME: n}}, KEY_NACHWEIS: True,
-                               "EWS_ORGANISATION_ZAEHLER": hoechste + 1})
+        settings_store.update({KEY_WEITERE: {**w, org: {KEY_NAME: n}}, "EWS_ORGANISATION_ZAEHLER": hoechste + 1})
     log.info("Exchange lokal: Organisation %s (%s) angelegt", org, n)
     return org
 
@@ -197,7 +201,7 @@ def entfernen(org: str) -> None:
         alt = settings_store.get(KEY_GEHEIM)
         settings_store.update({KEY_WEITERE: {k: v for k, v in _weitere().items() if k != org},
                                KEY_GEHEIM: {k: v for k, v in (alt if isinstance(alt, dict) else {}).items() if k != org},
-                               KEY_NACHWEIS: True})
+                               KEY_NACHWEIS: nachweis_noetig()})
     with _verbinden() as con:
         con.execute("DELETE FROM zuordnung WHERE org=?", (org,))
     _gescheitert.clear()

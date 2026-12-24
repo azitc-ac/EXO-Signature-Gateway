@@ -313,8 +313,45 @@ def test_kennwoerter_nie_in_ansicht_und_getrennt_abgelegt(zwei):
 
 def test_jeder_schluessel_der_anbindung_gilt_je_organisation():
     """Ein neuer EWS-Schlüssel, der in keiner Liste steht, gälte still für alle Organisationen."""
-    da = {k for k in settings_store.DEFAULTS if k.startswith(("EWS_ONPREM_", "EWS_BEREICH_", "EWS_LDAP_"))}
-    assert da | {"_EWS_BEREICH_STAND"} == set(eo.FELDER) | set(eo.GEHEIM)
+    da = {k for k in settings_store.DEFAULTS if k.startswith(("EWS_ONPREM_", "EWS_BEREICH_", "EWS_LDAP_", "NOTBETRIEB_LDAP_"))}
+    assert da | {"_EWS_BEREICH_STAND", "NOTBETRIEB_ONPREM_ZIEL"} == set(eo.FELDER) | set(eo.GEHEIM)
+
+
+AD = {"NOTBETRIEB_LDAP_SERVER": "ldaps://dc-b.firma.at", "NOTBETRIEB_LDAP_BASIS": "DC=b,DC=at", "NOTBETRIEB_ONPREM_ZIEL": "exchange-b"}
+
+
+def test_organisation_nur_mit_verzeichnis_aendert_am_exchange_nichts(welt):
+    """Sonst verlören Hybrid-Nutzer den Zugriff, solange ihr Nachweis scheitert."""
+    welt.postfaecher["A"][MAX] = (G_ALT, "ohne Nachweis gelesen")      # andere Kennung: Mit Nachweispflicht abgewiesen
+    b = eo.hinzufuegen("Firma B")
+    eo.schreiben(AD, b)
+    assert eo.mehrere() and not eo.nachweis_noetig() and not eo._DB.exists()
+    assert ews_onprem.oof_lesen(MAX)["intern"] == "ohne Nachweis gelesen" and [a[1] for a in welt.aufrufe] == ["GetUserOofSettings"]
+    eo.entfernen(b)
+    assert not eo.nachweis_noetig(), "ihre Entfernung auch nicht"
+    b = eo.hinzufuegen("Firma B")
+    eo.schreiben(_zugang("B"), b)
+    assert eo.nachweis_noetig()
+    _unklar(MAX)
+    eo.schreiben({"EWS_ONPREM_URL": ""}, b)
+    assert eo.nachweis_noetig(), "gab es je zwei mit Exchange, bleibt der Nachweis Pflicht"
+
+
+def test_verzeichnis_und_notfallziel_je_organisation(welt, monkeypatch):
+    import domain_routing
+    import notbetrieb
+    import notbetrieb_anmeldung as na
+    monkeypatch.setattr(domain_routing, "ziele", lambda: {"exchange-a": {}, "exchange-b": {}})
+    settings_store.update({"NOTBETRIEB_LDAP_SERVER": "ldaps://dc-a.firma.at", "NOTBETRIEB_LDAP_BASIS": "DC=a,DC=at", "NOTBETRIEB_ONPREM_ZIEL": "exchange-a"})
+    b = eo.hinzufuegen("Firma B")
+    assert na.einstellungen(b) == {"server": "", "basis": "", "ca": ""}, "nie der Wert der ersten"
+    with eo.mit(b):
+        assert not na.eingerichtet() and notbetrieb.onprem_ziel(MAX) is None
+    eo.schreiben(AD, b)
+    assert na.einstellungen()["server"] == "ldaps://dc-a.firma.at" and na.einstellungen(b)["basis"] == "DC=b,DC=at"
+    with eo.mit(b):
+        assert na.eingerichtet() and notbetrieb.onprem_ziel(MAX) == "exchange-b"
+    assert notbetrieb.onprem_ziel(MAX) == "exchange-a"
 
 
 def test_namen_und_hosts_sind_eindeutig(zwei):

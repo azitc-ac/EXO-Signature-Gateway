@@ -392,7 +392,7 @@ DEFAULTS: dict = {
     # sind die folgenden Schlüssel selbst.
     "EWS_ORGANISATIONEN": {},
     "EWS_ORGANISATION_GEHEIMNISSE": {},      # Geheimnis (SECRET_KEYS)
-    "EWS_ORGANISATION_NACHWEIS": False,      # je eine zweite angelegt: Zuordnung bleibt nachweispflichtig
+    "EWS_ORGANISATION_NACHWEIS": False,      # je eine zweite mit EWS-Adresse: Zuordnung bleibt nachweispflichtig
     "EWS_ORGANISATION_ZAEHLER": 1,           # höchste vergebene Kennung, nie wiederverwendet
     "EWS_ONPREM_NAME": "",       # Anzeigename der ersten Organisation, nur bei mehreren sichtbar
     "EWS_ONPREM_URL": "",        # https://exchange.firma.example/EWS/Exchange.asmx

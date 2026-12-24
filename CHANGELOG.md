@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.153 — 2026-12-24 — Ausfallschutz nennt, wer sich im Notfall nicht anmelden kann
+
+- **EXO-Ausfallschutz:** Im Notfall melden sich die Benutzer am lokalen Active Directory an. Wer nur ein Cloud-Konto hat, kommt dann nicht hinein. Die Bereitschaft zeigt das jetzt unter „Konten für die Anmeldung“ mit Zahl und Beispielen. Die Angabe kommt aus Entra und wird einmal am Tag mit den Profilen gelesen, neue Berechtigungen sind nicht nötig.
+- Vorbereitung für zwei Firmen in einem Tenant: Domänencontroller und Notfall-Ziel lassen sich je Organisation ablegen. Eine Organisation ohne Exchange-Adresse ändert nichts am Zugriff auf das lokale Exchange.
+
+**Zu tun:** Nichts.
+
 ## v1.17.152 — 2026-12-24 — Zuweisung der Add-ins wird nach dem Hochladen nachgelesen
 
 - Nach dem ersten Hochladen eines Add-ins stand dort „allen Benutzern zugewiesen“, sobald Microsoft das Hochladen angenommen hatte. Jetzt liest das Gateway die Zuweisung aus Exchange nach und schreibt das erst, wenn sie belegt ist. Bis dahin heißt es „gesendet, aber noch nicht bestätigt“. Ist das Add-in nicht allen zugewiesen, steht das dort mit dem nächsten Schritt.

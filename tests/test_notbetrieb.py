@@ -978,6 +978,38 @@ def test_profile_sichern_ueber_alle_seiten_und_adressen(nb, graph):
     assert st["profile"] == 2 and st["profile_stand"]
 
 
+def _ad(upn, sid="", **k):
+    return {"userPrincipalName": upn, "onPremisesDomainName": "firma.local" if sid else None,
+            "onPremisesSamAccountName": upn.split("@")[0].upper() if sid else None, "onPremisesSecurityIdentifier": sid or None, **k}
+
+
+def test_ad_konto_kommt_aus_demselben_abruf(nb, graph, monkeypatch):
+    import notbetrieb_bereitschaft as nbb
+    nb["NOTBETRIEB_LDAP_SERVER"], nb["NOTBETRIEB_LDAP_BASIS"] = "ldaps://dc01", "DC=x"
+    notbetrieb_rechte.speichern(notbetrieb_rechte.parse(json.dumps({"konten": [
+        {"primary": "anna@firma.at", "upn": "anna.muster@firma.at", "typ": "UserMailbox"},
+        {"primary": "bert@firma.at", "upn": "Bert.Alt@firma.at", "typ": "UserMailbox"},
+        {"primary": "cloud@firma.at", "upn": "cloud@firma.at", "typ": "UserMailbox"},
+        {"primary": "team@firma.at", "upn": "team@firma.at", "typ": "SharedMailbox"}], "rechte": []})))
+    assert notbetrieb.ad_abdeckung() is None and nbb._ad_konten()["zustand"] == "entfaellt", "nie gelesen ist kein Befund"
+    graph.seiten["/users?$select"] = {"value": [
+        _ad("anna.muster@firma.at", "S-1-5-21-1-2-3-1105", mail="anna@firma.at"),
+        _ad("bert.neu@firma.at", "S-1-5-21-1-2-3-1106", mail="Bert@firma.at"),      # UPN seit dem Rechte-Abbild geändert
+        _ad("cloud@firma.at", mail="cloud@firma.at")]}
+    assert notbetrieb.profile_sichern()["ok"]
+    assert all(f in next(u for _m, u, _p in graph.aufrufe if "/users?$select" in u) for f in notbetrieb.AD_FELDER), "sonst fehlt es immer"
+    assert notbetrieb.ad_abdeckung() == {"nutzer": 3, "ohne": 1, "beispiele": ["cloud@firma.at"]}
+    with notbetrieb._conn() as conn:
+        z = conn.execute("SELECT * FROM ad_konten WHERE sid='s-1-5-21-1-2-3-1105'").fetchone()
+    assert (z["upn"], z["domaene"], z["name"]) == ("anna.muster@firma.at", "firma.local", "anna.muster")
+    assert not [k for k in notbetrieb.profil("anna@firma.at") if k.startswith("onPremises")], "gehört nicht in die Signaturdaten"
+    p = nbb._ad_konten()
+    assert p["teilweise"] and p["befund"].startswith("1 von 3 Benutzerpostfächern hat kein Konto") and "cloud@firma.at" in p["befund"]
+    graph.seiten["/users?$select"] = {"value": [_ad("cloud@firma.at", mail="cloud@firma.at")]}
+    notbetrieb.profile_sichern()
+    assert nbb._ad_konten()["zustand"] == "offen", "niemand käme hinein"
+
+
 def test_profile_sichern_fehler_behaelt_alten_stand(nb, graph):
     graph.seiten["/users?$select"] = {"value": [{"displayName": "Anna", "mail": "anna@firma.at"}]}
     notbetrieb.profile_sichern()
@@ -1191,7 +1223,8 @@ def test_bereitschaft_meldet_luecken_und_wird_bereit(nb, graph, monkeypatch):
     # Alles nachholen — der Abgleich liest auch die Hybrid-Connectoren (keiner kennt die Gateway-IP).
     notbetrieb_rechte.speichern(notbetrieb_rechte.parse(json.dumps({**json.loads(ROH), "connectoren": []})))
     nb["DIREKT_AUSSEN_IP"] = "203.0.113.25"
-    graph.seiten["/users?$select"] = {"value": [{"displayName": "A", "mail": "a@firma.at"}]}
+    graph.seiten["/users?$select"] = {"value": [_ad(f"{n}@firma.at", f"S-1-5-21-1-2-3-{i}", mail=f"{n}@firma.at", displayName=n)
+                                               for i, n in enumerate(("a", "chef"))]}
     notbetrieb.profile_sichern()
     notbetrieb.abgleich_alle()
     nb["NOTBETRIEB_LDAP_SERVER"], nb["NOTBETRIEB_LDAP_BASIS"] = "ldaps://dc01", "DC=x"
@@ -1240,7 +1273,8 @@ def test_aufgabe_notbetrieb_bereit_erscheint_und_verschwindet(nb, graph, monkeyp
     nb["NOTBETRIEB_LDAP_SERVER"], nb["NOTBETRIEB_LDAP_BASIS"] = "ldaps://dc01", "DC=x"
     assert abnahme._notbetrieb_lokal()["zustand"] == abnahme.OFFEN          # noch nichts abgeglichen
     notbetrieb_rechte.speichern(notbetrieb_rechte.parse(ROH))
-    graph.seiten["/users?$select"] = {"value": [{"displayName": "A", "mail": "a@firma.at"}]}
+    graph.seiten["/users?$select"] = {"value": [_ad(f"{n}@firma.at", f"S-1-5-21-1-2-3-{i}", mail=f"{n}@firma.at", displayName=n)
+                                               for i, n in enumerate(("a", "chef"))]}
     notbetrieb.profile_sichern()
     notbetrieb.abgleich_alle()
     p = abnahme._notbetrieb_lokal()

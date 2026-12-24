@@ -235,7 +235,8 @@ def onprem_ziel(adresse: str) -> str | None:
     route = domain_routing.route_fuer(domain)
     if route not in (domain_routing.EXO, domain_routing.DIREKT) and route in domain_routing.ziele():
         return route
-    ziel = str(settings_store.get("NOTBETRIEB_ONPREM_ZIEL") or "").strip()
+    import ews_organisation
+    ziel = str(ews_organisation.wert("NOTBETRIEB_ONPREM_ZIEL") or "").strip()
     return ziel if ziel and ziel in domain_routing.ziele() else None
 
 
@@ -672,6 +673,15 @@ def _schema_kern(conn) -> None:
             adresse TEXT PRIMARY KEY,
             daten   TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS ad_konten (
+            upn     TEXT PRIMARY KEY,
+            mail    TEXT NOT NULL DEFAULT '',
+            domaene TEXT NOT NULL DEFAULT '',
+            name    TEXT NOT NULL DEFAULT '',
+            sid     TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS ad_konten_mail ON ad_konten (mail);
+        CREATE INDEX IF NOT EXISTS ad_konten_sid ON ad_konten (sid);
         CREATE TABLE IF NOT EXISTS ordner (
             postfach TEXT NOT NULL,
             id       TEXT NOT NULL,
@@ -1354,18 +1364,25 @@ def _erledigt(zeile, wie: str, exo_id: str = "") -> None:
 
 # ── Profile für die Signatur ────────────────────────────────────────────────
 
+# Aus welchem lokalen AD Entra das Konto synchronisiert; alle drei leer = reines Cloud-Konto.
+AD_FELDER = ("onPremisesDomainName", "onPremisesSamAccountName", "onPremisesSecurityIdentifier")
+
+
 def profile_sichern() -> dict:
     """Entra-Profile aller Benutzer sichern — dieselben Felder, die die Signatur
     liest (`graph_client._build_select_fields`). Im Normalbetrieb kommt Name,
     Telefon usw. live aus Graph; fällt Microsoft aus, wäre die Signatur leer.
     `graph_client._graph_user_data` fällt dann auf diese Fassung zurück.
     Schlüssel: Mail, UPN und jede SMTP-Proxyadresse (wie die Nachschlage-Reihenfolge
-    dort). Bei einem Fehler bleibt der alte Stand."""
+    dort). Bei einem Fehler bleibt der alte Stand.
+    Dazu aus demselben Abruf das lokale AD-Konto hinter jedem Benutzer (`ad_konten`): Nur Entra weiß, aus welchem
+    Verzeichnis ein Konto stammt, und im Störfall lässt es sich nicht mehr fragen."""
     token = graph_client._acquire_token()
     if not token:
         return {"ok": False, "fehler": "kein Graph-Zugang"}
-    felder = graph_client._build_select_fields() + ",proxyAddresses"
+    felder = ",".join(dict.fromkeys([*graph_client._build_select_fields().split(","), "proxyAddresses", *AD_FELDER]))
     zeilen: dict[str, str] = {}
+    ad: dict[str, tuple] = {}
     url = f"{GRAPH}/users?$select={felder}&$top=999"
     try:
         with httpx.Client(timeout=60) as client:
@@ -1378,7 +1395,11 @@ def profile_sichern() -> dict:
                     adressen = {u.get("mail") or "", u.get("userPrincipalName") or ""}
                     adressen |= {a.split(":", 1)[1] for a in (u.get("proxyAddresses") or [])
                                  if a.lower().startswith("smtp:")}
-                    daten = json.dumps({k: v for k, v in u.items() if k != "proxyAddresses"})
+                    daten = json.dumps({k: v for k, v in u.items() if k != "proxyAddresses" and k not in AD_FELDER})
+                    domaene, name, sid = (str(u.get(f) or "").strip().lower() for f in AD_FELDER)
+                    upn = str(u.get("userPrincipalName") or "").strip().lower()
+                    if sid and upn:
+                        ad[upn] = (upn, str(u.get("mail") or "").strip().lower(), domaene, name, sid)
                     for a in adressen:
                         if a:
                             zeilen[a.lower()] = daten
@@ -1389,10 +1410,29 @@ def profile_sichern() -> dict:
     with _lock, _conn() as conn:
         conn.execute("DELETE FROM profile")
         conn.executemany("INSERT INTO profile (adresse, daten) VALUES (?,?)", zeilen.items())
+        conn.execute("DELETE FROM ad_konten")
+        conn.executemany("INSERT INTO ad_konten (upn, mail, domaene, name, sid) VALUES (?,?,?,?,?)", ad.values())
+        conn.execute("INSERT OR REPLACE INTO meta (k, v) VALUES ('ad_konten_gelesen', '1')")
         conn.execute("INSERT OR REPLACE INTO meta (k, v) VALUES ('profile_stand', ?)",
                      (_iso(datetime.now(timezone.utc)),))
     log.info("Notbetrieb: %s Profiladressen gesichert", len(zeilen))
     return {"ok": True, "adressen": len(zeilen)}
+
+
+def ad_abdeckung() -> dict | None:
+    """Wie viele Benutzerpostfächer haben laut Entra ein Konto im lokalen AD? {nutzer, ohne, beispiele}; None, solange
+    das nie gelesen wurde. Wer keins hat, kann sich im Störfall nicht mit dem lokalen Kennwort anmelden."""
+    if not _db_pfad().exists():
+        return None
+    with _lock, _conn() as conn:
+        if not conn.execute("SELECT 1 FROM meta WHERE k='ad_konten_gelesen'").fetchone():
+            return None
+        nutzer = conn.execute("SELECT COUNT(*) FROM konten WHERE typ='UserMailbox'").fetchone()[0]
+        ohne = [z["primary_adr"].lower() for z in conn.execute(
+            "SELECT primary_adr FROM konten k WHERE typ='UserMailbox'"
+            " AND NOT EXISTS (SELECT 1 FROM ad_konten a WHERE a.upn=lower(k.upn))"
+            " AND NOT EXISTS (SELECT 1 FROM ad_konten a WHERE a.mail=lower(k.primary_adr)) ORDER BY primary_adr")]
+    return {"nutzer": nutzer, "ohne": len(ohne), "beispiele": ohne[:5]}
 
 
 def profil(adresse: str) -> dict | None:

@@ -5,7 +5,7 @@ Deshalb jederzeit abrufbar (Seite Notbetrieb, Abnahme):
 
 - Kopie aktuell (letzter Abgleich, Fehler)
 - Rechte-Abbild und Profile frisch (wer darf was; Signaturdaten ohne Graph)
-- Anmeldung: Domänencontroller verschlüsselt erreichbar
+- Anmeldung: Domänencontroller verschlüsselt erreichbar; wer hat dort überhaupt ein Konto
 - Versand nach außen: Direktversand eingerichtet
 - On-Prem-Postfächer: Ziel vorhanden, letzte Probe angenommen
 - Hybrid-Connector: kennt keiner die Ausgangsadresse des Direktversands
@@ -122,6 +122,30 @@ def _anmeldung(mit_netz: bool) -> dict:
     ok, text = notbetrieb_anmeldung.erreichbar()
     return _p("Anmeldung (Domänencontroller)", abnahme.OK if ok else abnahme.OFFEN, text,
               "" if ok else "Notbetrieb → Anmeldung: Server, CA-Zertifikat und Firewall prüfen.")
+
+
+def _ad_konten() -> dict:
+    """Wer kein Konto im lokalen AD hat, kommt im Störfall nicht hinein, auch wenn der Domänencontroller antwortet."""
+    import abnahme
+    import notbetrieb
+    import notbetrieb_anmeldung
+    name = "Konten für die Anmeldung"
+    if not notbetrieb_anmeldung.eingerichtet():
+        return _p(name, abnahme.ENTFAELLT, "Kein Domänencontroller eingetragen.")
+    ab = notbetrieb.ad_abdeckung()
+    if ab is None:
+        return _p(name, abnahme.ENTFAELLT, "Noch nicht gelesen, das geschieht mit dem täglichen Abruf der Profile.")
+    n, ohne = ab["nutzer"], ab["ohne"]
+    if not ohne:
+        return _p(name, abnahme.OK, f"Alle {n} Benutzerpostfächer haben ein Konto im lokalen Active Directory.")
+    wer = ", ".join(ab["beispiele"]) + (" …" if ohne > len(ab["beispiele"]) else "")
+    befund = (f"{ohne} von {n} Benutzerpostfächern {texte.wort(ohne, 'hat', 'haben')} kein Konto im lokalen Active Directory "
+              f"und {texte.wort(ohne, 'kann', 'können')} sich im Notfall nicht anmelden: {wer}")
+    if ohne >= n:
+        return _p(name, abnahme.OFFEN, befund, "Die Konten müssen aus dem lokalen Active Directory nach Entra synchronisiert sein.")
+    # Wie beim zweiten Faktor: Reine Cloud-Konten kann es gewollt geben, daher gelb und keine Daueraufgabe.
+    return {**_p(name, abnahme.OK, befund, "Betrifft reine Cloud-Konten. Brauchen sie im Notfall ihre Mails, gib jemandem mit "
+                                           "lokalem Konto Zugriff auf das Postfach."), "teilweise": True}
 
 
 def _versand() -> dict:
@@ -360,7 +384,7 @@ def pruefen(mit_netz: bool = True) -> dict:
     except notbetrieb_schluessel.Gesperrt:
         st = {}
     punkte = []
-    for f in (_verschluesselung, lambda: _kopie(st), _abbild, lambda: _profile(st), lambda: _anmeldung(mit_netz), _versand,
+    for f in (_verschluesselung, lambda: _kopie(st), _abbild, lambda: _profile(st), lambda: _anmeldung(mit_netz), _ad_konten, _versand,
               _onprem, _hybrid, _kontakte, _zweitfaktor, lambda: _rueckweg(st), abnahme._tls):
         try:
             punkte.append(f())
