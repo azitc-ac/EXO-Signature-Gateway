@@ -6,6 +6,7 @@ import logging
 import os
 import secrets
 import sqlite3
+import fristen
 import secure_io
 import uuid
 from contextlib import contextmanager
@@ -84,17 +85,12 @@ def _init():
         pass
 
 
-AUFBEWAHRUNG_VORGABE = 30   # Tage (bis v1.12.133: 14)
-
 
 def aufbewahrung_tage() -> int:
     """Aufbewahrung im Portal in Tagen — EINE Quelle für Ablage, Mail und Anzeige.
     Das Portal ist kein Archiv: Die gesendete Mail liegt in den Gesendeten
     Elementen, Antworten kommen per Mail ins Postfach."""
-    try:
-        return int(settings_store.get("SECURE_PORTAL_RETENTION_DAYS") or AUFBEWAHRUNG_VORGABE)
-    except (TypeError, ValueError):
-        return AUFBEWAHRUNG_VORGABE
+    return fristen.tage("SECURE_PORTAL_RETENTION_DAYS")
 
 
 

@@ -19,6 +19,7 @@ import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import fristen
 import gesundheit_store
 import settings_store
 import config
@@ -721,7 +722,7 @@ async def _check_template(email: str, cfg: dict) -> dict:
 def _check_smime_cert(email: str) -> dict:
     """Check S/MIME certificate validity and expiry."""
     import smime_store
-    warn_days = int(settings_store.get("CERT_WARN_DAYS") or 14)
+    warn_days = fristen.tage("CERT_WARN_DAYS")
     try:
         certs = smime_store.list_user_certs(email)
     except Exception as exc:

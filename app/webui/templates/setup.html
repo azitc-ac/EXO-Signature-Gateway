@@ -1808,7 +1808,7 @@ async function renewCert() {
 async function saveLeRenew() {
   wacheFertig('le-renew-btn', await savePartial({
     LE_AUTO_RENEW: document.getElementById('le-auto-renew').checked,
-    LE_RENEW_DAYS: parseInt(document.getElementById('le-renew-days').value, 10) || 14,
+    LE_RENEW_DAYS: feldWert('le-renew-days'),
   }, 'le-renew-result'));
 }
 

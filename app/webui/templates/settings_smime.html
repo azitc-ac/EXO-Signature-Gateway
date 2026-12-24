@@ -702,7 +702,7 @@ async function smime_portalSpeichern() {
   wacheFertig('smime-portal-btn', await savePartial({
     SECURE_PORTAL_ENABLED: document.getElementById('portal-enabled').checked,
     SECURE_PORTAL_BASE_URL: feldWert('portal-base-url'),
-    SECURE_PORTAL_RETENTION_DAYS: parseInt(document.getElementById('portal-retention').value, 10) || 30,
+    SECURE_PORTAL_RETENTION_DAYS: feldWert('portal-retention'),
     ENC_INTERN_NORMAL: document.getElementById('enc-intern-normal').checked,
     SECURE_PORTAL_OTP: document.getElementById('portal-otp').checked,
     PORTAL_BRAND_NAME: feldWert('portal-brand-name'),

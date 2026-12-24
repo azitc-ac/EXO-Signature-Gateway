@@ -131,6 +131,12 @@ def addin_wahl(msg) -> bool | None:
     return True if wert == "1" else False if wert == "0" else None
 
 
+def addin_vorlage(msg) -> str:
+    """Kennung (`vorlage_kennung`) der Vorlage, die das Verfassen-Add-in eingesetzt hat; "" = unbekannt (Handy).
+    Anders als der Text im Entwurf stimmt sie auch, wenn jemand die Signatur bearbeitet hat."""
+    return (msg.get(VORLAGE_KOPF) or "").strip()
+
+
 def addin_text(msg) -> bool:
     """Hat das Add-in den Text-Block in einen Nur-Text-Entwurf gesetzt?"""
     return (msg.get(TEXT_KOPF) or "").strip() == "1"
