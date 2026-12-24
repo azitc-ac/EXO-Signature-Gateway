@@ -422,7 +422,7 @@ def test_befund_nennt_zahlen_und_nie_text():
 OUTLOOK = r"""
 var fall = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 var p = { gesetzt: [], meldungen: [], messungen: [], abrufe: [], hinweise: [] }, koepfe = fall.koepfe || {}, sitzung = fall.sitzung || {}, empf = fall.empf;
-var body = fall.body, h = {}, stelle = -1, angefasst = false;
+var body = fall.body, von = '', h = {}, stelle = -1, angefasst = false;
 function ok(v) { return { status: 'ok', value: v }; }
 var item = {
   getComposeTypeAsync: function (cb) { cb(ok({ composeType: 'newMail' })); },
@@ -451,7 +451,9 @@ var item = {
     } },
   sessionData: { getAsync: function (k, cb) { cb(ok(sitzung[k])); }, setAsync: function (k, v, cb) { sitzung[k] = v; cb(ok()); } },
   internetHeaders: {
-    getAsync: function (n, cb) { var w = {}; n.forEach(function (k) { if (k in koepfe) w[k] = koepfe[k]; }); cb(ok(w)); },
+    // `kopf`: „klein“ = der Client gibt die Namen klein zurück, „unsichtbar“ = er zeigt dem Ereignis keine Köpfe.
+    getAsync: function (n, cb) { var w = {}; n.forEach(function (k) {
+      if (k in koepfe && fall.kopf !== 'unsichtbar') w[fall.kopf === 'klein' ? k.toLowerCase() : k] = koepfe[k]; }); cb(ok(w)); },
     setAsync: function (o, cb) { Object.assign(koepfe, o); cb(ok()); } }
 };
 if (fall.handy) { delete item.internetHeaders; delete item.body.getAsync; delete item.body.setAsync; }
@@ -465,7 +467,7 @@ globalThis.fetch = function (url, o) {
   if (url.indexOf('/meldung') >= 0) { var g = JSON.parse(o.body); (g.art === 'messung' ? p.messungen : p.meldungen).push(g.text); }
   if (url.indexOf('/signatur') < 0) return Promise.resolve({ ok: true, json: function () { return Promise.resolve({ aktiv: true }); } });
   var hand = /[?&]hand=([^&]*)/.exec(url);
-  var a = (empf.indexOf('extern') >= 0 ? 'extern' : 'intern') + (hand ? '+' + hand[1] : '');
+  var a = von + (empf.indexOf('extern') >= 0 ? 'extern' : 'intern') + (hand ? '+' + hand[1] : '');
   p.abrufe.push(a);
   return Promise.resolve({ ok: true, json: function () { return Promise.resolve(fall.antworten[a]); } });
 };
@@ -475,9 +477,13 @@ function weiter() {
   if (!schritte.length) { p.body = body; p.koepfe = koepfe; p.sitzung = sitzung; process.stdout.write(JSON.stringify(p)); process.exit(0); }
   var s = schritte.shift();
   if (s.empf) empf = s.empf;
+  if (s.von) von = s.von;
+  // Outlook classic räumt den Signaturbereich beim Wechsel des Absenders selbst aus.
+  if (s.ausraeumen) { body = body.slice(0, stelle) + '<p class="MsoNormal">&nbsp;</p>'; angefasst = true; }
   if (s.ersetze) { body = body.split(s.ersetze[0]).join(s.ersetze[1]); angefasst = true; }
   if (s.koepfe) Object.assign(koepfe, s.koepfe);
-  if (s.body) { body = s.body; angefasst = true; }
+  if (s.sitzung) Object.assign(sitzung, s.sitzung);
+  if (s.body) { body = s.body; angefasst = !s.unberuehrt; stelle = body.indexOf('<div id="exo-sig-s"'); if (stelle < 0) stelle = body.indexOf('</p>') + 4; }
   if (s.sitzung_leer) sitzung = {};
   if (!s.ereignis) return weiter();
   h[s.ereignis]({ completed: function () { setTimeout(weiter, 5); } });
@@ -882,7 +888,9 @@ def test_aufgabenbereich_setzt_block_und_koepfe(aufgabenbereich):
     assert _vorlagen(p["gesetzt"]) == ["Kurz", "Ban", "Dis"] and len(p["abrufe"]) == 1
     assert p["kopf"] == {ZUSATZ: a["extern"]["kennzeichen"], HAND: sig_thread.vorlage_kennung("Kurz")}
     # Der gelesene Text enthält die Signatur nicht (Outlook classic): Der Lesestand ist gemerkt.
-    assert p["sitzung"].startswith(a["extern"]["kennzeichen"].split("block=")[1].split(";")[0] + "|")
+    m = json.loads(p["sitzung"])
+    assert (m["wert"], m["hand"], m["lesbar"]) == (a["extern"]["kennzeichen"], sig_thread.vorlage_kennung("Kurz"), False)
+    assert m["stand"].startswith(f"{len('<p>Mein Text</p>')}-")
 
 
 def test_aufgabenbereich_holt_nach_empfaengerwechsel_neu(aufgabenbereich):
@@ -895,6 +903,77 @@ def test_aufgabenbereich_ohne_signaturbereich_verdoppelt_die_zusaetze_nicht(aufg
     p, _ = aufgabenbereich(bereich=False, body=f"<p>Mein Text</p>{alt}<p>PS: bis morgen</p>")
     assert _vorlagen(p["body"]) == ["Kurz", "Ban", "Dis"]
     assert "Mein Text" in p["body"] and "PS: bis morgen" in p["body"]
+
+
+
+
+NACH_TEAM = {"von": "team:", "ereignis": "beiAbsender"}
+
+
+@pytest.fixture
+def team(lage):
+    """Zweiter Absender mit eigener Signatur: Seine Antworten stehen unter „team:“."""
+    a = _antworten()
+    logo = _von_hand("Kurz", empfaenger="kunde@extern.example")
+    return {**a, "team:extern": a["extern"] | {"html": logo["marked_html"], "vorlage": "Kurz", "kennzeichen": logo["kennzeichen"],
+                                               "vorlage_kennung": logo["vorlage_kennung"]}}
+
+
+@pytest.mark.parametrize("text", ["&nbsp;", "Mein Text"])
+def test_absenderwechsel_setzt_die_signatur_des_neuen_absenders(team, text):
+    """Outlook classic hat den Signaturbereich schon geleert: Das ist kein Löschen durch den Menschen."""
+    fall = CLASSIC | {"body": CLASSIC_LEER.replace("&nbsp;", text), "antworten": team}
+    p = _lauf(START, {**NACH_TEAM, "ausraeumen": True}, **fall)
+    assert _vorlagen(p["body"]) == ["Kurz", "Ban", "Dis"] and text in p["body"]
+    assert p["meldungen"] == [] and "von Outlook entfernt" in p["messungen"][0]
+
+
+def test_absenderwechsel_laesst_text_in_der_signatur_stehen(team):
+    p = _lauf(START, {"ersetze": ["default</p>", "default</p><p>TESTZEILE4</p>"]}, NACH_TEAM, huelle=False, antworten=team)
+    assert "TESTZEILE4" in p["body"] and len(p["gesetzt"]) == 1
+
+
+def test_empfaengerwechsel_bringt_geloeschte_signatur_auch_ohne_rest_nicht_zurueck(interne_vorlage):
+    """Dieselbe Lage beim Wechsel des Empfängers: Da räumt Outlook nichts aus, also hat jemand gelöscht."""
+    p = _lauf(START, {"ausraeumen": True}, NACH_INTERN, **CLASSIC)
+    assert len(p["gesetzt"]) == 1 and any("nichts ersetzt" in m for m in p["meldungen"])
+
+
+@pytest.mark.parametrize("kopf", [None, "klein", "unsichtbar"])
+@pytest.mark.parametrize("gelesen", ["ja", "umgeschrieben", "ohne Signatur"])
+def test_handwahl_im_aufgabenbereich_dann_empfaengerwechsel(aufgabenbereich, lage, kopf, gelesen):
+    """Von Hand gewählt ist „Kurz“, die Richtlinie nennt immer „default“.
+
+    Der Aufgabenbereich setzt die Signatur, das Ereignis läuft getrennt: Es erfährt die Handwahl aus den Köpfen oder
+    aus der Ablage im Entwurf. In Outlook classic kam sie nicht an, und der Banner blieb nach dem Wechsel stehen."""
+    if kopf == "unsichtbar" and gelesen == "ohne Signatur":
+        gelesen = "umgeschrieben"
+    _, a = aufgabenbereich()
+    block = a["extern"]["marked_html"]
+    steht = f"<p>Mein Text</p>{block}"
+    liest = {"ja": steht, "umgeschrieben": steht.replace("SIG ", "SIG [Bild] "), "ohne Signatur": "<p>Mein Text</p>"}[gelesen]
+    seite, _ = aufgabenbereich(body=liest)                     # die Seite merkt sich, was sie nach dem Einsetzen liest
+    hand = {"body": steht, "koepfe": seite["kopf"], "sitzung": {"exoLesestand": seite["sitzung"]}}
+    fall = {"umgeschrieben": gelesen == "umgeschrieben", "verzoegert": gelesen == "ohne Signatur"}
+    p = _lauf(START, {**hand, "unberuehrt": True}, NACH_INTERN, huelle=False, kopf=kopf, **fall)
+    assert _vorlagen(p["body"]) == ["Kurz", "Dis"], p["meldungen"]
+    assert p["meldungen"] == [] and "Mein Text" in p["body"]
+
+
+def test_getrennte_ablage_je_add_in_nimmt_den_block_der_dasteht(aufgabenbereich, lage):
+    """Gehört der Aufgabenbereich zu einem anderen Add-in, sieht das Ereignis nur dessen Köpfe, nicht dessen Ablage."""
+    seite, a = aufgabenbereich()
+    hand = {"body": f"<p>Mein Text</p>{a['extern']['marked_html']}", "koepfe": seite["kopf"]}
+    p = _lauf(START, hand, NACH_INTERN, huelle=False)
+    assert _vorlagen(p["body"]) == ["Kurz", "Dis"] and p["meldungen"] == []
+
+
+def test_handwahl_bleibt_ueber_mehrere_wechsel_gemerkt(aufgabenbereich, lage):
+    seite, a = aufgabenbereich()
+    hand = {"body": f"<p>Mein Text</p>{a['extern']['marked_html']}", "koepfe": seite["kopf"],
+            "sitzung": {"exoLesestand": seite["sitzung"]}}
+    p = _lauf(START, hand, NACH_INTERN, NACH_EXTERN, NACH_INTERN, huelle=False, kopf="unsichtbar")
+    assert _vorlagen(p["body"]) == ["Kurz", "Dis"] and p["meldungen"] == []
 
 
 # ── Schutz nach außen und Anzeige ────────────────────────────────────────────

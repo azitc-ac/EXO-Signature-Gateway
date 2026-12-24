@@ -520,7 +520,8 @@
         if (kennung) o[EXO_SENDEN.vorlagekopf] = kennung;
         if (d.kennzeichen && EXO_SENDEN.zusatzkopf) o[EXO_SENDEN.zusatzkopf] = d.kennzeichen;
         return asynk(function (cb) { item.internetHeaders.setAsync(o, cb); }).catch(function () { /* Beiwerk */ });
-      }).then(function () { return ExoAnmeldung.block.standMerken(item, d.kennzeichen);
+      }).then(function () { return ExoAnmeldung.block.standMerken(item,
+              { html: d.html, wert: d.kennzeichen, hand: kopf.hand, vorlage: kennung });
       }).then(function () { hinweis('Signatur vor dem Senden angepasst'); });
     }
   }

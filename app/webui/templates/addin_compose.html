@@ -628,7 +628,7 @@
             _ersetztGerade = false;
             if (wr.status === Office.AsyncResultStatus.Succeeded) {
               _kopfSetzen(abruf);
-              if (abruf) ExoAnmeldung.block.standMerken(item, abruf.kennzeichen);
+              if (abruf) ExoAnmeldung.block.standMerken(item, { html: html, wert: abruf.kennzeichen, hand: abruf.kennung });
               showStatus(_istEingefuegt(probe) ? 'Signatur ersetzt ✓' : 'Signatur eingefügt ✓', 'ok');
             } else _einfuegenGescheitert(wr.error);
           });

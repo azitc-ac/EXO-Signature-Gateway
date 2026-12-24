@@ -368,42 +368,60 @@ var ExoAnmeldung = (function () {
     // niemand den Text angefasst hat, ganz fehlen (Outlook classic, office-js #3104). Deshalb merkt sich das Add-in
     // gleich nach dem Setzen, was es liest: Kommt später genau dasselbe, hat niemand etwas geändert.
     var STAND = 'exoLesestand';
-    function lesestand(html) {
+    function pruefwert(text) {
       var h = 0;
-      for (var i = 0; i < html.length; i++) h = (h * 257 + html.charCodeAt(i)) % 2147483647;
-      return html.length + '-' + h.toString(16);
+      for (var i = 0; i < text.length; i++) h = (h * 257 + text.charCodeAt(i)) % 2147483647;
+      return text.length + '-' + h.toString(16);
     }
     function holeHtml(item) { return asynk(function (cb) { item.body.getAsync(Office.CoercionType.Html, cb); }); }
 
-    // Nach jedem Setzen des Blocks aufrufen. Beiwerk: Ein Fehler ändert nichts am Einfügen.
-    function standMerken(item, kennzeichen) {
-      var abdruck = angabe(kennzeichen, 'block');
-      if (!abdruck || !item.body || typeof item.body.getAsync !== 'function' ||
-          !item.sessionData || typeof item.sessionData.setAsync !== 'function') return Promise.resolve();
-      return holeHtml(item).then(function (html) {
-        var wert = typeof html !== 'string' ? '' : abdruck + '|' + lesestand(html) + '|' + (steht(html, abdruck) ? 'ja' : 'nein');
-        return asynk(function (cb) { item.sessionData.setAsync(STAND, wert, cb); });
+    // Der Block in Stücken: An ihnen ist zu sehen, ob von einem Block noch etwas dasteht.
+    function teile(html) {
+      var k = kern(html), n = Math.max(8, Math.ceil(k.length / 6)), aus = [];
+      for (var i = 0; i < k.length; i += n) if (k.length - i >= 8 || !i) aus.push(pruefwert(k.slice(i, i + n)));
+      return aus;
+    }
+    // Ist vom Block nichts mehr da? Nur mit gemerkten Stücken zu beantworten, sonst nein.
+    function fehltGanz(html, stand, block) {
+      if (!stand || angabe(stand.wert, 'block') !== block || !stand.teile || !stand.teile.length) return false;
+      var k = kern(html.slice(0, zitatAb(html)));
+      return !stand.teile.some(function (t) { return fundEnde(k, t) >= 0; });
+    }
+
+    // Nach jedem Setzen des Blocks aufrufen, `was` = {html, wert: Kennzeichen, hand, vorlage} wie in den Köpfen. Diese
+    // Ablage ist zugleich die zweite Quelle für `lesen`. Beiwerk: Ein Fehler ändert nichts am Einfügen.
+    function standMerken(item, was) {
+      var abdruck = angabe(was.wert, 'block');
+      if (!abdruck || !item.sessionData || typeof item.sessionData.setAsync !== 'function') return Promise.resolve();
+      var lesbar = item.body && typeof item.body.getAsync === 'function';
+      return (lesbar ? holeHtml(item).catch(function () { return null; }) : Promise.resolve(null)).then(function (html) {
+        var m = { wert: was.wert, hand: was.hand || '', vorlage: was.vorlage || '', teile: teile(was.html) };
+        if (typeof html === 'string') { m.stand = pruefwert(html); m.lesbar = steht(html, abdruck); }
+        return asynk(function (cb) { item.sessionData.setAsync(STAND, JSON.stringify(m), cb); });
       }).catch(function () { /* ohne Merker gilt der Block im Zweifel als geändert */ });
     }
 
     function gemerkterStand(item) {
-      if (!item.sessionData || typeof item.sessionData.getAsync !== 'function') return Promise.resolve('');
+      if (!item.sessionData || typeof item.sessionData.getAsync !== 'function') return Promise.resolve(null);
       return asynk(function (cb) { item.sessionData.getAsync(STAND, cb); })
-        .then(function (v) { return String(v || ''); }, function () { return ''; });
+        .then(function (v) {
+          var m = v ? JSON.parse(v) : null;
+          return m && typeof m.wert === 'string' ? m : null;
+        }).catch(function () { return null; });
     }
 
     // Was das Add-in liest, für das Protokoll des Gateways: nur Zahlen und Ja/Nein, nie Text aus der Mail.
     // Kurz halten: Die ganze Meldung ist auf 300 Zeichen begrenzt.
     function befund(html, abdruck, stand) {
       var ganz = kern(html), vor = kern(html.slice(0, zitatAb(html))), ende = fundEnde(ganz, abdruck);
-      var s = String(stand || '').split('|');
       return 'gelesen ' + html.length + ', Text ' + ganz.length + ', vor Zitat ' + vor.length +
         ', Block ' + (parseInt(abdruck, 10) || 0) + (ende < 0 ? ' nicht gefunden' : ' gefunden, dahinter ' + (ganz.length - ende)) +
-        (s.length < 3 ? '; kein Lesestand' : '; nach Einf\u00fcgen ' + parseInt(s[1], 10) + ', Block lesbar ' + s[2] +
-          ', gleich ' + (s[1] === lesestand(html) ? 'ja' : 'nein'));
+        (!stand || !stand.stand ? '; kein Lesestand' : '; nach Einf\u00fcgen ' + parseInt(stand.stand, 10) +
+          (angabe(stand.wert, 'block') === abdruck ? '' : ' (anderer Block ' + parseInt(angabe(stand.wert, 'block'), 10) + ')') +
+          ', Block lesbar ' + (stand.lesbar ? 'ja' : 'nein') + ', gleich ' + (stand.stand === pruefwert(html) ? 'ja' : 'nein'));
     }
 
-    // Promise<{ja, grund}>; `grund` nennt auch bei ja, was gelesen wurde. Ohne Lese-API gilt auf dem Handy der Signaturbereich als unberührt (Outlook ersetzt dort
+    // Promise<{ja, fehlt, grund}>; `grund` nennt auch bei ja, was gelesen wurde. Ohne Lese-API gilt auf dem Handy der Signaturbereich als unberührt (Outlook ersetzt dort
     // nur ihn), sonst im Zweifel nein.
     function pruefen(item, abdruck, mobil) {
       if (!abdruck) return Promise.resolve({ ja: false, grund: 'kein Abdruck' });
@@ -412,25 +430,42 @@ var ExoAnmeldung = (function () {
         .then(function (html) {
           if (typeof html !== 'string') return { ja: false, grund: 'nichts gelesen' };
           return gemerkterStand(item).then(function (stand) {
-            return { ja: steht(html, abdruck) || stand.indexOf(abdruck + '|' + lesestand(html) + '|') === 0,
-                     grund: befund(html, abdruck, stand) };
+            return { ja: steht(html, abdruck) ||
+                         !!stand && angabe(stand.wert, 'block') === abdruck && stand.stand === pruefwert(html),
+                     fehlt: fehltGanz(html, stand, abdruck), grund: befund(html, abdruck, stand) };
           });
         }, function (e) { return { ja: !!mobil, grund: 'Lesen gescheitert: ' + ((e && (e.errorCode || e.code || e.name)) || 'unbekannt') }; });
     }
 
     // Köpfe am Entwurf → {wert: Kennzeichen, hand: Kennung der von Hand gewählten Vorlage, vorlage}; ohne API leer.
-    function lesen(item, konf) {
+    // Gelesen wird unabhängig von der Schreibweise: Outlook gibt den Namen nicht überall so zurück, wie er gesetzt wurde.
+    function koepfe(item, konf) {
       var leer = { wert: '', hand: '', vorlage: '' };
       if (!item.internetHeaders || typeof item.internetHeaders.getAsync !== 'function' || !konf.zusatzkopf) {
         return Promise.resolve(leer);
       }
       var namen = [konf.zusatzkopf, konf.handkopf, konf.vorlagekopf].filter(Boolean);
       return asynk(function (cb) { item.internetHeaders.getAsync(namen, cb); }).then(function (w) {
-        w = w || {};
-        var hand = String(w[konf.handkopf] || '');
-        return { wert: String(w[konf.zusatzkopf] || ''), hand: hand === 'nein' ? '' : hand,
-                 vorlage: String(w[konf.vorlagekopf] || '') };
+        var klein = {};
+        Object.keys(w || {}).forEach(function (n) { klein[n.toLowerCase()] = w[n]; });
+        function wert(n) { return String(klein[String(n || '').toLowerCase()] || ''); }
+        var hand = wert(konf.handkopf);
+        return { wert: wert(konf.zusatzkopf), hand: hand === 'nein' ? '' : hand, vorlage: wert(konf.vorlagekopf) };
       }, function () { return leer; });
+    }
+
+    // Was zuletzt eingesetzt wurde. Zwei Quellen: die Köpfe und die Ablage im Entwurf (sessionData, von standMerken).
+    // Nicht jeder Client zeigt dem Ereignis die Köpfe, die der Aufgabenbereich gesetzt hat, und die Ablage kann je
+    // Add-in getrennt sein. Nennen beide verschiedene Blöcke, gilt der, der wirklich im Entwurf steht.
+    function lesen(item, konf) {
+      return Promise.all([gemerkterStand(item), koepfe(item, konf)]).then(function (q) {
+        var s = q[0], k = q[1], bs = s && angabe(s.wert, 'block'), bk = angabe(k.wert, 'block');
+        if (!bs) return k;
+        if (!bk || bs === bk) return s;
+        return pruefen(item, bs, false).then(function (a) {
+          return a.ja ? s : pruefen(item, bk, false).then(function (b) { return b.ja ? k : s; });
+        });
+      });
     }
 
     return { kern: kern, angabe: angabe, zitatAb: zitatAb, steht: steht, befund: befund, pruefen: pruefen,

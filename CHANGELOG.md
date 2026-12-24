@@ -5,6 +5,13 @@ Wichtige Bugfixes werden mit Ursache dokumentiert.
 
 ---
 
+## v1.17.137 — 2026-12-24 — Outlook classic: Handwahl und Absenderwechsel
+
+- **Von Hand gewählte Signatur:** Hattest du im klassischen Outlook eine Signatur von Hand gewählt und danach den Empfänger von extern auf intern geändert, blieb der Banner stehen, mit dem Hinweis „Signatur nicht gewechselt …“. Das Add-in hatte von der Wahl nichts erfahren. Jetzt bleibt deine Signatur, und Banner und Disclaimer passen sich an.
+- **Anderer Absender:** Wählst du im klassischen Outlook einen anderen Absender, etwa ein geteiltes Postfach, entfernt Outlook die bisherige Signatur selbst. Seit v1.17.125 hielt das Add-in das für eine Löschung durch dich, und der Entwurf blieb ohne Signatur. Jetzt kommt wieder die Signatur des neuen Absenders hinein. Hast du etwas in die Signatur geschrieben und steht sie noch da, bleibt sie unverändert.
+
+**Zu tun:** Outlook classic nach dem Update ganz beenden und neu starten, damit es den neuen Add-in-Code lädt.
+
 ## v1.17.136 — 2026-12-24 — Updates: nur noch die Kanäle Stabil und Beta
 
 - Es gibt nur noch zwei Kanäle: **Stabil** mit freigegebenen Versionen und **Beta** mit neuen Funktionen und Korrekturen vor der Freigabe. „Nightly“ und „Entwicklung“ heißen jetzt beide „Beta“; wer dort stand, wird von selbst umgestellt.

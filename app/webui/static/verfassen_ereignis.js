@@ -288,7 +288,9 @@
   //  - Von Hand gewählte Signatur: Sie bleibt, auch wenn die Richtlinie jetzt eine andere nennt; nur Banner und
   //    Disclaimer wechseln (`nochmal` holt sie). Steht sie dem neuen Absender nicht zu, gilt die Richtlinie. Eine
   //    interne Signatur geht auch so nicht nach außen: Das Gateway ersetzt sie beim Versand.
-  function wechselPruefen(item, sig, alt, nochmal, protokoll) {
+  //  - Absender gewechselt und vom Block ist nichts mehr da: Outlook classic räumt den Signaturbereich dabei selbst
+  //    aus. Die Signatur des neuen Absenders kommt hinein, wie Outlook es mit seinen eigenen Signaturen hält.
+  function wechselPruefen(item, sig, alt, nochmal, protokoll, anlass) {
     return ExoAnmeldung.block.lesen(item, EXO_VERFASSEN).then(function (k) {
       alt = alt || { v: '', k: '', leer: true };
       var vorher = k.wert || alt.k, abdruck = ExoAnmeldung.block.angabe(vorher, 'block');
@@ -302,20 +304,21 @@
         if (!standAlt || !standNeu || standAlt === standNeu) return null;
       }
       return ExoAnmeldung.block.pruefen(item, abdruck, mobil()).then(function (p) {
-        if (!p.ja) {
+        if (!p.ja && !(anlass === 'absender' && p.fehlt)) {
           protokoll((gleich ? 'Banner oder Disclaimer passen' : 'Die Signatur passt') + ' nicht mehr zu Absender oder ' +
                     'Empfängern, der Block im Entwurf ist aber verändert oder gelöscht – nichts ersetzt (' + p.grund + ')');
           hinweis('Signatur nicht gewechselt, weil sie im Entwurf geändert oder gelöscht wurde.');
           return null;
         }
         // Auch der gelungene Wechsel in Outlook classic („PC“): Was der Client liest, ist nur so zu sehen.
-        if (plattform() === 'PC') protokoll('Block im Entwurf unverändert, Wechsel (' + p.grund + ')', 'messung');
+        if (plattform() === 'PC') protokoll('Block im Entwurf ' + (p.ja ? 'unverändert' : 'von Outlook entfernt') +
+                                              ', Wechsel (' + p.grund + ')', 'messung');
         if (!gleich) return sig;
         if (k.hand) {
           return nochmal(k.hand).then(function (h) {
             if (h.kennung !== k.hand) return sig.html ? sig : null;
             return h.html ? { html: h.html, text: h.text, vorlage: sig.vorlage, kennung: sig.kennung, bilder: h.bilder,
-                              zusatz: h.zusatz, kennzeichen: h.kennzeichen, hand: true } : null;
+                              zusatz: h.zusatz, kennzeichen: h.kennzeichen, hand: true, handKennung: k.hand } : null;
           });
         }
         // Der Block bestand nur aus Banner/Disclaimer, und jetzt gilt keiner mehr.
@@ -441,7 +444,7 @@
               if (start) return sig;
               return gemerkt(item).then(function (alt) {
                 return wechselPruefen(item, sig, alt, function (hand) { return erneut(hand).then(ausAntwort); },
-                                      function (text, art) { melden(text, zugriff, vorlage, art); });
+                                      function (text, art) { melden(text, zugriff, vorlage, art); }, anlass);
               });
             });
         }).then(function (sig) {
@@ -468,7 +471,8 @@
                 });
               })
               .then(function () { return merken(item, sig); })
-              .then(function () { return istText ? null : ExoAnmeldung.block.standMerken(item, sig.kennzeichen); })
+              .then(function () { return istText ? null : ExoAnmeldung.block.standMerken(item,
+                  { html: sig.html, wert: sig.kennzeichen, hand: sig.handKennung, vorlage: sig.kennung }); })
               .then(function () { return vorlageMelden(item, sig.kennung); })
               // Erst jetzt: Der Kopf sagt „eingesetzt“, fehlt der Block beim Versand, gilt er als gelöscht.
               .then(function () { return zusatzMelden(item, sig, !start && !sig.hand); })
